@@ -396,9 +396,10 @@ lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.ob
   rfl
 
 /-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+@[simp]
 lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
     (trivial G).sheaf.obj.map f g = G.obj.map f g :=
-  rfl
+  (rfl)
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism
 is determined by the image of the unit section, and a global section `s` gives `g ↦ g • s`. -/

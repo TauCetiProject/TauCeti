@@ -28,13 +28,38 @@ every free action of `G`, without sheafification.
   trivial torsor to the coset sheaf.
 * `CategoryTheory.Sheaf.MulActionSheaf.latticeSheafTrivialIsoCosetSheaf i`: the isomorphism
   `K · g ↦ g⁻¹ K` from the sheaf of `K`-lattices in the trivial torsor to the coset sheaf.
+
+## Main results
+
+* `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_of_mono`: the presheaf of left cosets of a
+  monomorphism of sheaves of groups is separated.
 -/
 
 public noncomputable section
 
 open CategoryTheory Opposite TauCeti.CategoryTheory
 
-universe w v u
+universe w w' v u
+
+open CategoryTheory.Sheaf in
+/-- If `i : K ⟶ G` is a monomorphism of sheaves of groups, then the presheaf of left cosets is
+separated, because sections of the trivial `G`-torsor which differ by a section of `K` locally do so
+globally. -/
+theorem TauCeti.CategoryTheory.cosetPresheaf.isSeparated_of_mono {C : Type u} [Category.{v} C]
+    {J : GrothendieckTopology C} {K G : Sheaf J GrpCat.{w}} (i : K ⟶ G) [Mono i] :
+    Presieve.IsSeparated J (cosetPresheaf.{w'} i.hom) :=
+  (cosetPresheaf.isSeparated_iff J i.hom).2 fun V S hS g hg ↦ by
+    obtain ⟨k, hk⟩ := MulActionSheaf.exists_smul_eq_of_locally
+      (X := (Torsor.toMulActionSheaf G).obj (Torsor.trivial G)) i
+      (x := (1 : G.obj.obj (op V))) (y := g) hS fun W f hf ↦ by
+        obtain ⟨k, hk⟩ := hg f hf
+        have h₁ := (Torsor.trivial_sheaf_obj_map_apply f.op (1 : G.obj.obj (op V))).trans
+          (map_one (G.obj.map f.op).hom)
+        exact ⟨k, (Torsor.trivial_smul _ _).trans <|
+          (congrArg (i.hom.app (op W) k * ·) h₁).trans <| (mul_one _).trans <|
+            hk.trans (Torsor.trivial_sheaf_obj_map_apply f.op g).symm⟩
+    exact ⟨k, (mul_one (M := G.obj.obj (op V)) _).symm.trans <|
+      (Torsor.trivial_smul _ _).symm.trans hk⟩
 
 namespace CategoryTheory.Sheaf.MulActionSheaf
 
@@ -74,23 +99,9 @@ lemma trivialToCosetSheaf_hom_app_eq_iff [Mono i] {U : Cᵒᵖ}
     {g g' : ((Torsor.toMulActionSheaf G).obj (Torsor.trivial G)).sheaf.obj.obj U} :
     (trivialToCosetSheaf i).hom.app U g = (trivialToCosetSheaf i).hom.app U g' ↔
       ∃ k : K.obj.obj U, i.hom.app U k • g = g' := by
-  -- Membership in the image of `K` is local, so the presheaf of left cosets is separated.
-  have hsep : Presieve.IsSeparated J (cosetPresheaf.{0} i.hom) :=
-    (cosetPresheaf.isSeparated_iff J i.hom).2 fun V S hS g hg ↦ by
-      obtain ⟨k, hk⟩ := exists_smul_eq_of_locally
-        (X := (Torsor.toMulActionSheaf G).obj (Torsor.trivial G)) i
-        (x := (1 : G.obj.obj (op V))) (y := g) hS fun W f hf ↦ by
-          obtain ⟨k, hk⟩ := hg f hf
-          have h₁ := (Torsor.trivial_sheaf_obj_map_apply f.op (1 : G.obj.obj (op V))).trans
-            (map_one (G.obj.map f.op).hom)
-          exact ⟨k, (Torsor.trivial_smul _ _).trans <|
-            (congrArg (i.hom.app (op W) k * ·) h₁).trans <| (mul_one _).trans <|
-              hk.trans (Torsor.trivial_sheaf_obj_map_apply f.op g).symm⟩
-      exact ⟨k, (mul_one (M := G.obj.obj (op V)) _).symm.trans <|
-        (Torsor.trivial_smul _ _).symm.trans hk⟩
   have key (a b : G.obj.obj U) : (cosetSheaf.π.{0} J i.hom).app U (ULift.up a⁻¹) =
       (cosetSheaf.π J i.hom).app U (ULift.up b⁻¹) ↔ ∃ k : K.obj.obj U, i.hom.app U k * a = b := by
-    rw [cosetSheaf.π_app_eq_iff J i.hom hsep, ← inv_mem_iff,
+    rw [cosetSheaf.π_app_eq_iff J i.hom (cosetPresheaf.isSeparated_of_mono i), ← inv_mem_iff,
       mul_inv_rev, inv_inv, inv_inv, MonoidHom.mem_range]
     exact exists_congr fun k ↦ eq_mul_inv_iff_mul_eq
   exact ((trivialToCosetSheaf_hom_app g).congr (trivialToCosetSheaf_hom_app g')).trans <|

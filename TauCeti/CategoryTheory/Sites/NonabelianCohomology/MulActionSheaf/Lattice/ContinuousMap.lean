@@ -178,7 +178,7 @@ variable {hF} in
 /-- If a lattice `L` of the trivial torsor for a subgroup `H` is contained in a lattice `L'` for a
 subgroup `H'` which contains `H`, then the continuous map to `G ⧸ H` given by `L` lifts the one to
 `G ⧸ H'` given by `L'`. -/
-lemma quotientMapOfLE_apply_eq_of_forall_carrier_subset {H H' : Subgroup G} {V : C}
+private lemma quotientMapOfLE_apply_eq_of_forall_carrier_subset {H H' : Subgroup G} {V : C}
     (L : Lattice (yonedaGrpSheafSubgroupSubtype hF H)
       ((Torsor.toMulActionSheaf _).obj (Torsor.trivial (yonedaGrpSheaf F G (hF G)))) V)
     (L' : Lattice (yonedaGrpSheafSubgroupSubtype hF H')
