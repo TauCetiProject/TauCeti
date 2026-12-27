@@ -96,8 +96,7 @@ theorem weinsteinHandleField_apply (a : ℝ) (v : WeinsteinHandleModel V U) :
   simp [weinsteinHandleField]
 
 /-- **The field of the standard Weinstein handle is a Liouville field** of the form
-`dx ∧ dy ⊕ τ`, for every linear symplectic form `τ` on `U`, since `-a + (1 + a) = 1` and
-`1 / 2 + 1 / 2 = 1`. -/
+`dx ∧ dy ⊕ τ`, for every linear symplectic form `τ` on `U` and every real `a`. -/
 theorem isLinearLiouvilleField_weinsteinHandleField (τ : SymplecticForm U) (a : ℝ) :
     (stdSymplecticFormL2.prodL2 τ).IsLinearLiouvilleField (weinsteinHandleField V U a) :=
   SymplecticForm.isLinearLiouvilleField_iff.2 fun v w ↦ by

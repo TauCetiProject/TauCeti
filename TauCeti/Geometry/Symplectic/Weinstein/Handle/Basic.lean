@@ -24,9 +24,9 @@ trajectory stays in `U` backward in time and converges to `p` as `t → -∞`.
 
 On a Hausdorff manifold without boundary, the index is at most half the dimension
 (`TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`). For `U` small, the local core and cocore meet
-only at `p`, since `φ < φ p` on the rest of the core and `φ p < φ` on the rest of the cocore: no
-trajectory that stays in `U` for all time, but the constant one, converges to `p` in both directions
-of time (`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Trajectories
+only at `p`: no trajectory that stays in `U` for all time, but the constant one, converges to `p` in
+both directions of time
+(`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Trajectories
 that leave `U` and return are not excluded. Every zero of the
 Liouville field of a Weinstein manifold is such a handle
 (`TauCeti.IsWeinstein.isWeinsteinHandleAt`).

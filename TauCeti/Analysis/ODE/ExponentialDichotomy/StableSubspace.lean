@@ -150,12 +150,13 @@ theorem isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero {p : ℝ[X]} (h
 
 /-- **Every operator becomes hyperbolic after an arbitrarily small shift.** Every nonempty open
 interval contains a `δ` such that the space is the direct sum of the stable and the unstable
-subspace of `A - δ`: any `δ` which is not the real part of an eigenvalue will do. -/
+subspace of `A - δ`. -/
 theorem exists_mem_Ioo_isCompl_stableSubspace_unstableSubspace_sub_smul_id (A : E →L[ℝ] E) {a b : ℝ}
     (hab : a < b) : ∃ δ ∈ Ioo a b, IsCompl (A - δ • ContinuousLinearMap.id ℝ E).stableSubspace
       (A - δ • ContinuousLinearMap.id ℝ E).unstableSubspace := by
   set q := (A : E →ₗ[ℝ] E).charpoly
   have hq : q ≠ 0 := (LinearMap.charpoly_monic _).ne_zero
+  -- Any `δ` which is not the real part of an eigenvalue will do.
   obtain ⟨δ, hδ, hδq⟩ := (Ioo_infinite hab).exists_notMem_finite
     ((q.rootSet_finite ℂ).image Complex.re)
   refine ⟨δ, hδ, isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero

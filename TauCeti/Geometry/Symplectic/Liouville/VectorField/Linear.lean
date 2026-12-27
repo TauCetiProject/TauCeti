@@ -47,8 +47,8 @@ the linear models of the core and the cocore of a Weinstein handle.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.isLiouvilleVectorField_iff_isLinearLiouvilleField`: this says that
-  `x ↦ A x` is a Liouville vector field of the constant form `ω`.
+* `TauCeti.SymplecticForm.isLiouvilleVectorField_iff_isLinearLiouvilleField`: `x ↦ A x` is a
+  Liouville vector field of the constant form `ω` exactly when `A` is a linear Liouville field.
 * `TauCeti.SymplecticForm.IsLinearLiouvilleField.apply_exp_smul_apply_exp_smul`: the flow rescales
   `ω` by `e ^ t`.
 * `TauCeti.SymplecticForm.IsLinearLiouvilleField.isIsotropic_stableSubspace`,
@@ -226,12 +226,13 @@ theorem apply_exp_smul_apply (h : ω.IsLinearLiouvilleField A) (t : ℝ) (v w : 
   rw [← h.apply_exp_smul_apply_exp_smul, ← A.exp_add_smul_apply, add_neg_cancel, zero_smul,
     exp_zero, one_apply_eq_self]
 
-/-- **The stable subspace of a linear Liouville field is isotropic.** The flow multiplies `ω v w` by
-`e ^ t`, but contracts `v` and `w`. -/
+/-- **The stable subspace of a linear Liouville field is isotropic**: `ω v w = 0` if `exp (t • A) v`
+and `exp (t • A) w` tend to `0` as `t → ∞`. -/
 theorem isIsotropic_stableSubspace (h : ω.IsLinearLiouvilleField A) :
     ω.IsIsotropic A.stableSubspace := by
   refine isIsotropic_iff.2 fun v hv w hw ↦ ?_
   rw [ContinuousLinearMap.mem_stableSubspace] at hv hw
+  -- The flow multiplies `ω v w` by `e ^ t`, but contracts `v` and `w`.
   have hlim : Tendsto (fun t : ℝ ↦ ω (exp (t • A) v) (exp (t • A) w)) atTop (𝓝 0) := by
     simpa [Function.comp_def] using
       (ω.toBilinForm.toContinuousBilinearMap.isBoundedBilinearMap.continuous.tendsto
@@ -248,17 +249,15 @@ theorem two_mul_finrank_stableSubspace_le (h : ω.IsLinearLiouvilleField A) :
     2 * finrank ℝ A.stableSubspace ≤ finrank ℝ V :=
   h.isIsotropic_stableSubspace.two_mul_finrank_le
 
-/-- **The unstable subspace of a linear Liouville field is coisotropic.** For some `δ` with
-`0 < δ < 1`, the space is the sum of the stable and the unstable subspace of `A - δ`. Let `v` be
-`ω`-orthogonal to the unstable subspace of `A`, which contains that of `A - δ`. Then
-`exp (t • A) v` pairs with a stable vector `s` of `A - δ` as `e ^ t * ω v (exp (-t • A) s)`, which
-is `e ^ ((1 - δ) t) * ω v (exp (-t • (A - δ)) s)` and tends to `0` as `t → -∞`. So `v` is
-unstable. -/
+/-- **The unstable subspace of a linear Liouville field is coisotropic**: every vector which is
+`ω`-orthogonal to all `v` with `exp (t • A) v → 0` as `t → -∞` is itself such a vector. The field is
+not assumed hyperbolic. -/
 theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
     ω.IsCoisotropic A.unstableSubspace := by
   refine isCoisotropic_iff.2 fun v hv ↦ ContinuousLinearMap.mem_unstableSubspace.2 ?_
   rw [mem_orthogonal_iff'] at hv
   beta_reduce at hv
+  -- Split the space into the stable and the unstable subspace of `B = A - δ`, with `0 < δ < 1`.
   obtain ⟨δ, ⟨hδ0, hδ1⟩, hB⟩ :=
     A.exists_mem_Ioo_isCompl_stableSubspace_unstableSubspace_sub_smul_id one_pos
   set B := A - δ • ContinuousLinearMap.id ℝ V
@@ -266,6 +265,8 @@ theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
     have hAB : t • A = t • B + (δ * t) • (1 : V →L[ℝ] V) := by
       simp only [B, smul_sub, smul_smul, ContinuousLinearMap.one_def, mul_comm δ t, sub_add_cancel]
     rw [hAB, exp_add_real_smul_one, smul_apply]
+  -- The orbit of `v` pairs to `0` with the unstable subspace of `B`, which lies in that of `A`. Its
+  -- pairing with a stable vector `s` of `B` is `e ^ ((1 - δ) t) * ω v (exp (-t • B) s)`.
   have hlim (w : V) : Tendsto (fun t : ℝ ↦ ω (exp (t • A) v) w) atBot (𝓝 0) := by
     obtain ⟨s, hs, u, hu, rfl⟩ := Submodule.mem_sup.1 (hB.sup_eq_top ▸ Submodule.mem_top (x := w))
     have hs' : Tendsto (fun t : ℝ ↦ exp (-t • B) s) atBot (𝓝 0) :=
@@ -280,7 +281,7 @@ theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
       beta_reduce
       rw [map_add, hv _ (ContinuousLinearMap.exp_smul_apply_mem_unstableSubspace_iff.2 hu'),
         add_zero, hexp, map_smul, smul_eq_mul, ← mul_assoc, ← Real.exp_add]
-      ring_nf
+      rw [show t + δ * -t = (1 - δ) * t by ring]
     simpa only [hsu, map_zero, mul_zero, Function.comp_def, id_eq,
       LinearMap.toContinuousBilinearMap_apply] using
         (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot (sub_pos.2 hδ1))).mul
