@@ -302,32 +302,25 @@ quasi-separated opens of a quasi-compact quasi-separated source. -/
 private theorem preservesDQCohCoproducts_of_isAffine_target {X Y : Scheme.{u}}
     [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y) [IsAffine Y] [CompactSpace X]
     [QuasiSeparatedSpace X] : PreservesDQCohCoproducts X ι f.totalDirectImage := by
-  let P (U : X.Opens) := ∀ {T : Scheme.{u}} (j : T ⟶ X) [IsOpenImmersion j], j.opensRange = U →
-    PreservesDQCohCoproducts T ι (j ≫ f).totalDirectImage
-  have h : P ⊤ := Scheme.Opens.induction_on_isCompact_isQuasiSeparated ⊤ isCompact_univ
-    isQuasiSeparated_univ (P := P)
-    (fun U hU T j _ hj ↦ by
+  let P (_ : Unit) {T : Scheme.{u}} (j : T ⟶ X) :=
+    CompactSpace T ∧ PreservesDQCohCoproducts T ι (j ≫ f).totalDirectImage
+  obtain ⟨_, h⟩ := Scheme.Opens.exists_forall_openImmersion_of_isCompact_isQuasiSeparated ⊤ P
+    (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
+    (fun U hU ↦ ⟨(), fun j _ hj ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
-      exact preservesDQCohCoproducts_of_isAffine (j ≫ f)) (by
-    intro U V hU _ _ hPU hPV _ T j _ hj
-    let A := j ⁻¹ᵁ U
-    let B := j ⁻¹ᵁ V
-    have hAB : A ⊔ B = ⊤ := by
-      rw [← j.preimage_sup]
-      exact j.preimage_eq_top_of_opensRange_le hj.le
-    have hA : ((j ⁻¹ᵁ U).ι ≫ j).opensRange = U :=
-      j.opensRange_preimage_ι_comp_of_le (le_sup_left.trans hj.ge)
-    -- The inclusion of `A` is quasi-compact: `A` is quasi-compact and `X` is quasi-separated,
-    -- so `A ⟶ X` is quasi-compact, and `j` is separated.
-    have : CompactSpace A := (A.ι ≫ j).compactSpace_of_isCompact_opensRange (by rw [hA]; exact hU)
-    have : QuasiCompact A.ι := .of_comp A.ι j
-    refine preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
-      (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_
-    · rw [← Category.assoc]
-      exact hPU (A.ι ≫ j) hA
-    · rw [← Category.assoc]
-      exact hPV (B.ι ≫ j) (j.opensRange_preimage_ι_comp_of_le (le_sup_right.trans hj.ge)))
-  simpa using h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)
+      exact ⟨inferInstance, preservesDQCohCoproducts_of_isAffine (j ≫ f)⟩⟩) (by
+      intro T j _ A B hAB _ _ _ hA hB _
+      have hT : IsCompact ((A ⊔ B : T.Opens) : Set T) :=
+        (isCompact_iff_compactSpace.mpr hA.1).union (isCompact_iff_compactSpace.mpr hB.1)
+      rw [hAB] at hT
+      have : CompactSpace T := isCompact_univ_iff.mp hT
+      have : CompactSpace A := hA.1
+      have : QuasiCompact A.ι := .of_comp A.ι j
+      refine ⟨inferInstance, preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
+        (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_⟩
+      · simpa only [Category.assoc] using hA.2
+      · simpa only [Category.assoc] using hB.2)
+  simpa using (h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)).2
 
 /-- **Total direct images commute with direct sums of quasi-coherent complexes.** For a
 quasi-compact quasi-separated morphism `f : X ⟶ Y` and a family `Lᵢ` of objects of `D(𝒪_X)` with

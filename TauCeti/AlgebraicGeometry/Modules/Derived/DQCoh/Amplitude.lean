@@ -62,6 +62,8 @@ private theorem totalDirectImage_isLE_of_isAffine [HasDerivedCategory.{w} X.Modu
   obtain ⟨P, hP, _, ⟨e⟩⟩ := DQCoh.exists_iso_Q_obj_of_isAffine_of_isLE hK n
   let F := pushforward f
   have := f.isIso_rightDerivedFunctorUnith_pushforward hP
+  -- Mapping a quotient object unfolds to the quotient of the mapped complex;
+  -- `F.rightDerivedFunctor` is definitionally `f.totalDirectImage`.
   exact TStructure.t.isLE_of_iso ((quotientCompQhIso Y.Modules).symm.app
     ((F.mapHomologicalComplex (.up ℤ)).obj P) ≪≫
       asIso (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj P)) ≪≫
