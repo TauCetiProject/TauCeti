@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Future sound cones at the boundary of a domain of dependence
@@ -94,19 +94,16 @@ theorem mul_norm_comp_inr_le_of_futureDomainOfDependence_eq
     {φ : ℝ × E → ℝ} {L : (ℝ × E) →L[ℝ] ℝ} (hmin : IsLocalMinOn φ Dᶜ q)
     (hd : HasFDerivWithinAt φ L Dᶜ q) :
     c * ‖L.comp (.inr ℝ ℝ E)‖ ≤ L (1, v) := by
-  -- Testing both signs of the spatial displacement bounds the spatial operator norm.
-  have h (u : E) (hu : ‖u‖ ≤ c) : 0 ≤ L (1, v) + L (0, u) := by
-    rw [← map_add, Prod.mk_add_mk, add_zero]
-    exact hmin.hasFDerivWithinAt_nonneg hd
-      (mem_posTangentConeAt_compl_of_futureDomainOfDependence_eq hD hq hS hc hκ
-        (by rwa [add_sub_cancel_left]))
-  rw [mul_comm, ← le_div_iff₀ hc]
-  apply ContinuousLinearMap.opNorm_bound_of_ball_bound hc
-  intro u hu
-  rw [mem_closedBall, dist_zero_right] at hu
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, Real.norm_eq_abs]
-  have hneg := h (-u) (by rwa [norm_neg])
-  rw [show ((0 : ℝ), -u) = -((0 : ℝ), u) by simp, map_neg] at hneg
-  exact abs_le.2 ⟨by linarith [h u hu], by linarith⟩
+  have h := StrongDual.re_apply_add_mul_norm_le_iff (f := L.comp (.inr ℝ ℝ E))
+    (x := 0) (u := L (1, v)) hc.le
+  simp only [map_zero, RCLike.re_to_real, zero_add] at h
+  apply h.2
+  intro y hy
+  rw [mem_closedBall, dist_zero_right] at hy
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, ← sub_nonneg,
+    ← map_sub, Prod.mk_sub_mk, sub_zero]
+  exact hmin.hasFDerivWithinAt_nonneg hd
+    (mem_posTangentConeAt_compl_of_futureDomainOfDependence_eq hD hq hS hc hκ
+      (by simpa using hy))
 
 end TauCeti.CompressibleEuler

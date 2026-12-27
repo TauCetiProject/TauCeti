@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.Development
+public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Boundary
 
 /-!
