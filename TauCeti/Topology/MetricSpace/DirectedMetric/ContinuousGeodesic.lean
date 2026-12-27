@@ -15,6 +15,9 @@ import Mathlib.Topology.Algebra.Polynomial
 /-!
 # Continuous directed geodesics through a prescribed point
 
+Suppose every continuous real path joining two given endpoints is a directed geodesic.
+Then for any strictly intermediate time and any prescribed position, there is a continuous
+geodesic joining the endpoints that passes through that position at that time.
 Lagrange interpolation gives a continuous path with the required three values.
 -/
 
