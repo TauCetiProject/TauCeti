@@ -23,8 +23,8 @@ chain is the identity, its absolute spectral gap is therefore `γ⋆ = 1 - |1 - 
 Under the equilibrium law, the Dirichlet form of a function `f` is
 `a b / (a + b) (f false - f true)²`, which is `a + b` times its variance. So for `a, b ≠ 0` the
 spectral gap is `γ = a + b`. It is larger than `γ⋆` when `a + b > 1`, where the eigenvalue
-`1 - a - b` is negative. The bottleneck ratio is `Φ⋆ = max a b`, the probability of leaving the
-state of smaller mass.
+`1 - a - b` is negative. The bottleneck ratio is `Φ⋆ = max a b`, the probability of leaving a state
+of minimum equilibrium mass. For `a = b` both states have mass `1/2`, and either one attains it.
 
 ## Main statements
 
@@ -121,7 +121,8 @@ theorem twoStateChain_spectralGap (ha : a ≠ 0) (hb : b ≠ 0) :
 /-! ### The bottleneck ratio -/
 
 /-- The sets of states of the two-state chain with equilibrium mass in `(0, 1/2]` have bottleneck
-ratio `max a b`: such a set consists of a single state, the one of smaller mass. -/
+ratio `max a b`: such a set consists of a single state of minimum mass, which is either of the two
+states if `a = b`. -/
 private theorem bottleneckRatioOf_twoStateChain {A : Set Bool}
     (h₀ : 0 < (twoStateEquilibrium a b).real A) (h₁ : (twoStateEquilibrium a b).real A ≤ 1 / 2) :
     (twoStateChain a b).bottleneckRatioOf (twoStateEquilibrium a b) A = max (a : ℝ) b := by
@@ -160,8 +161,8 @@ private theorem bottleneckRatioOf_twoStateChain {A : Set Bool}
     norm_num at h₁
 
 /-- **The bottleneck ratio of the two-state chain** with respect to its equilibrium law is
-`max a b`, if `a` and `b` are nonzero: the state of smaller mass is left with probability
-`max a b`. -/
+`max a b`, if `a` and `b` are nonzero: a state of minimum equilibrium mass is left with probability
+`max a b`. If `a = b`, this holds for both states. -/
 theorem twoStateChain_bottleneckRatio (ha : a ≠ 0) (hb : b ≠ 0) :
     (twoStateChain a b).bottleneckRatio (twoStateEquilibrium a b) = max (a : ℝ) b := by
   have ha' : (0 : ℝ) < a := unitInterval.coe_pos.2 (unitInterval.pos_iff_ne_zero.2 ha)

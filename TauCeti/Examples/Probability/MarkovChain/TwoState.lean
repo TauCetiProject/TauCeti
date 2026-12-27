@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.MarkovChain.Dobrushin
+public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
+import TauCeti.Examples.Probability.MarkovChain.Comparison
 import TauCeti.Probability.MarkovChain.Examples.TwoState.Mixing
 import TauCeti.Probability.MarkovChain.Examples.TwoState.SpectralGap
 import TauCeti.Topology.UnitInterval.Half
@@ -31,6 +34,9 @@ Worked values of the closed forms of `TauCeti.Probability.twoStateChain`.
   at `false` and at `true` are at total variation distance `2` at every time: they never meet, and
   the coupling bound `2 · P(τ > n) = 2` is attained. Its eigenvalue `-1` makes the absolute spectral
   gap `0`, while the spectral gap is `2`.
+* With `a = 0` and `b = 1` the state `false` is absorbing, and the equilibrium law is the point mass
+  there. No function has nonzero variance, so the spectral gap is `0` and not `a + b = 1`: the
+  formula `a + b` needs both switching probabilities to be nonzero.
 
 ## References
 
@@ -44,6 +50,8 @@ noncomputable section
 open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 
 namespace TauCeti.Examples.TwoStateChain
+
+open Dobrushin MarkovChainComparison
 
 /-! ### The chain with `a = 1/2` and `b = 1/4` -/
 
@@ -97,47 +105,35 @@ example :
       Kernel.mixingTime_le_iff]
     norm_num [twoStateChain_tvToStationary]
 
--- The eigenvalues are `1` and `3/5`, so the absolute spectral gap and the spectral gap are both
--- `2/5`, and the relaxation time is `5/2`. The bottleneck ratio is `3/10`.
+/-- The eigenvalues of the chain `(3/10, 1/10)` are `1` and `3/5`, so its absolute spectral gap is
+`2/5`. -/
+theorem absSpectralGap_threeTenths_oneTenth :
+    (twoStateChain threeTenths oneTenth).absSpectralGap = 2 / 5 := by
+  rw [twoStateChain_absSpectralGap _ _ (by norm_num)]
+  norm_num [abs_of_pos]
+
+-- The relaxation time is `5/2`. The spectral gap is `2/5` and the bottleneck ratio is `3/10`.
 example :
-    let a : unitInterval := ⟨3 / 10, by norm_num, by norm_num⟩
-    let b : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
-    let κ := twoStateChain a b
-    let π := twoStateEquilibrium a b
-    κ.absSpectralGap = 2 / 5 ∧ κ.absSpectralGap⁻¹ = 5 / 2 ∧ κ.spectralGap π = 2 / 5 ∧
-      κ.bottleneckRatio π = 3 / 10 := by
-  intro a b κ π
-  have ha : a ≠ 0 := unitInterval.coe_ne_zero.1 (by norm_num [a])
-  have hb : b ≠ 0 := unitInterval.coe_ne_zero.1 (by norm_num [b])
-  have hγ : κ.absSpectralGap = 2 / 5 := by
-    rw [twoStateChain_absSpectralGap a b (by norm_num [a, b])]
-    norm_num [a, b, abs_of_pos]
-  refine ⟨hγ, by rw [hγ]; norm_num, ?_, ?_⟩
-  · rw [twoStateChain_spectralGap ha hb]
-    norm_num [a, b]
-  · rw [twoStateChain_bottleneckRatio ha hb]
-    norm_num [a, b]
+    let κ := twoStateChain threeTenths oneTenth
+    let π := twoStateEquilibrium threeTenths oneTenth
+    κ.absSpectralGap⁻¹ = 5 / 2 ∧ κ.spectralGap π = 2 / 5 ∧ κ.bottleneckRatio π = 3 / 10 := by
+  refine ⟨by rw [absSpectralGap_threeTenths_oneTenth]; norm_num,
+    spectralGap_threeTenths_oneTenth, ?_⟩
+  rw [twoStateChain_bottleneckRatio (unitInterval.coe_ne_zero.1 (by norm_num))
+    (unitInterval.coe_ne_zero.1 (by norm_num))]
+  norm_num
 
 -- The least equilibrium mass is `1/4`. At `ε = 1/4` the spectral lower and upper bounds on the
 -- mixing time are `⌈(3/2) log 2⌉ = 2` and `⌈(5/2) (log 2 + log 2)⌉ = 4`; the mixing time is `3`.
 example :
-    let a : unitInterval := ⟨3 / 10, by norm_num, by norm_num⟩
-    let b : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
-    let κ := twoStateChain a b
-    let π := twoStateEquilibrium a b
+    let κ := twoStateChain threeTenths oneTenth
+    let π := twoStateEquilibrium threeTenths oneTenth
     ⌈(κ.absSpectralGap⁻¹ - 1) * Real.log (1 / (2 * (1 / 4)))⌉₊ = 2 ∧
       ⌈κ.absSpectralGap⁻¹ *
         (Real.log (⨅ x, π.real {x})⁻¹ / 2 + Real.log (2 * (1 / 4))⁻¹)⌉₊ = 4 := by
-  intro a b κ π
-  have hγ : κ.absSpectralGap = 2 / 5 := by
-    rw [twoStateChain_absSpectralGap a b (by norm_num [a, b])]
-    norm_num [a, b, abs_of_pos]
-  have hfalse : π.real {false} = 1 / 4 := by
-    rw [twoStateEquilibrium_real_false_of_add_ne_zero a b (by norm_num [a, b])]
-    norm_num [a, b]
-  have htrue : π.real {true} = 3 / 4 := by
-    rw [twoStateEquilibrium_real_true]
-    norm_num [a, b]
+  intro κ π
+  obtain ⟨hfalse, htrue⟩ : π.real {false} = 1 / 4 ∧ π.real {true} = 3 / 4 :=
+    twoStateEquilibrium_threeTenths_oneTenth
   have hπ : ⨅ x, π.real {x} = 1 / 4 :=
     le_antisymm ((ciInf_le (Set.finite_range _).bddBelow false).trans_eq hfalse)
       (le_ciInf fun x ↦ by cases x <;> norm_num [hfalse, htrue])
@@ -147,10 +143,10 @@ example :
   have h₁ := Real.log_two_gt_d9
   have h₂ := Real.log_two_lt_d9
   constructor
-  · rw [hγ, Nat.ceil_eq_iff two_ne_zero]
+  · rw [absSpectralGap_threeTenths_oneTenth, Nat.ceil_eq_iff two_ne_zero]
     norm_num
     constructor <;> linarith
-  · rw [hγ, hπ, Nat.ceil_eq_iff four_ne_zero]
+  · rw [absSpectralGap_threeTenths_oneTenth, hπ, Nat.ceil_eq_iff four_ne_zero]
     norm_num [hlog]
     constructor <;> linarith
 
@@ -180,5 +176,12 @@ example : (twoStateChain 1 1).absSpectralGap = 0 ∧
   rw [twoStateChain_absSpectralGap 1 1 (by norm_num),
     twoStateChain_spectralGap one_ne_zero one_ne_zero]
   norm_num
+
+/-! ### The absorbing chain `a = 0`, `b = 1` -/
+
+-- The spectral gap is `0`, although `a + b = 1`.
+example : (twoStateChain 0 1).spectralGap (twoStateEquilibrium 0 1) = 0 := by
+  rw [Kernel.spectralGap_bool, twoStateEquilibrium_real_true]
+  simp
 
 end TauCeti.Examples.TwoStateChain

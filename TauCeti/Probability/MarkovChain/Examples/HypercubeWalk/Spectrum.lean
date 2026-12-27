@@ -14,6 +14,7 @@ public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.Cheeger
 import TauCeti.Probability.MarkovChain.Product.SpectralGap
@@ -38,10 +39,11 @@ Expanding in the eigenfunctions gives the law of the walk after `t` steps. The r
 
 ## Main statements
 
-* `TauCeti.Probability.transitionMatrix_hypercubeWalk_mulVec_prod_spin`: the eigenfunctions.
 * `TauCeti.Probability.map_transitionMatrix_hypercubeWalk`: the transition matrix in terms of the
   adjacency matrix of the hypercube.
-* `TauCeti.Probability.isReversible_hypercubeWalk`: the walk is reversible for the uniform law.
+* `TauCeti.Probability.map_transitionMatrix_hypercubeWalk_mulVec_mixerEigenbasis`,
+  `TauCeti.Probability.transitionMatrix_hypercubeWalk_mulVec_prod_spin`: the complex and the real
+  eigenfunctions.
 * `TauCeti.Probability.spectrum_map_transitionMatrix_hypercubeWalk`,
   `TauCeti.Probability.spectrum_transitionMatrix_hypercubeWalk`: the complex and the real spectrum
   are `{1 - k/n : 0 ≤ k ≤ n}`.
@@ -70,57 +72,6 @@ variable {n : ℕ} [NeZero n]
 
 /-! ### The transition matrix and its eigenfunctions -/
 
-/-- One step of the hypercube walk averages a function between its value at the current vertex and
-the mean of its values at the `n` neighbours. -/
-theorem transitionMatrix_hypercubeWalk_mulVec (f : (Fin n → Bool) → ℝ) :
-    (hypercubeWalk n).transitionMatrix *ᵥ f =
-      fun x ↦ (f x + (∑ i, f (bitFlip i x)) / n) / 2 := by
-  have hn := NeZero.ne (n : ℝ)
-  rw [Kernel.transitionMatrix_mulVec]
-  ext x
-  rw [hypercubeWalk_eq_coordinateKernel, Kernel.coordinateKernel_apply,
-    integral_finsetSum_measure fun i _ ↦ Integrable.of_finite.smul_measure ENNReal.coe_ne_top]
-  have hstep (i : Fin n) : ∫ y, f y ∂(uniformOn Set.univ).map (Function.update x i) =
-      (f x + f (bitFlip i x)) / 2 := by
-    have hsum : ∑ b, f (Function.update x i b) = f x + f (bitFlip i x) := by
-      nth_rw 2 [← Function.update_eq_self i x]
-      rw [bitFlip_apply, Fintype.sum_bool]
-      cases x i <;> simp [add_comm]
-    rw [integral_map (measurable_of_countable _).aemeasurable
-      Measurable.of_discrete.aestronglyMeasurable, integral_uniformOn_univ, hsum]
-    simp [div_eq_inv_mul]
-  simp only [integral_smul_measure, Kernel.const_apply, hstep, ← Finset.mul_sum,
-    ← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    ENNReal.coe_toReal, NNReal.coe_inv, NNReal.coe_natCast, smul_eq_mul, nsmul_eq_mul]
-  field_simp
-
-/-- **The eigenfunctions of the hypercube walk.** For every set `S` of coordinates, the product of
-the spins over `S` is an eigenfunction, with eigenvalue `1 - |S| / n`. -/
-theorem transitionMatrix_hypercubeWalk_mulVec_prod_spin (S : Finset (Fin n)) :
-    (hypercubeWalk n).transitionMatrix *ᵥ (fun x ↦ ∏ i ∈ S, spin x i) =
-      (1 - S.card / n : ℝ) • fun x ↦ ∏ i ∈ S, spin x i := by
-  have hn := NeZero.ne (n : ℝ)
-  have hsum : ∑ i : Fin n, (if i ∈ S then (-1 : ℝ) else 1) = n - 2 * S.card := by
-    have h (i : Fin n) : (if i ∈ S then (-1 : ℝ) else 1) = 1 - if i ∈ S then 2 else 0 := by
-      split_ifs <;> norm_num
-    simp [h, Finset.sum_sub_distrib, mul_comm]
-  rw [transitionMatrix_hypercubeWalk_mulVec]
-  ext x
-  simp only [prod_spin_bitFlip, ← Finset.sum_mul, hsum, Pi.smul_apply, smul_eq_mul]
-  field_simp
-  ring
-
-/-- The transition probabilities of the hypercube walk: from `x` the walk stays put with
-probability `1/2`, and moves with probability `1/2` to the vertex obtained by flipping a uniform
-bit. -/
-theorem transitionMatrix_hypercubeWalk_apply (x y : Fin n → Bool) :
-    (hypercubeWalk n).transitionMatrix x y =
-      ((if x = y then 1 else 0) + (Finset.univ.filter fun i ↦ bitFlip i x = y).card / n) / 2 := by
-  have h := congrFun (transitionMatrix_hypercubeWalk_mulVec (Pi.single y 1)) x
-  rw [mulVec_single_one, col_apply] at h
-  rw [h]
-  simp only [Pi.single_apply, Finset.sum_boole]
-
 /-- The complexified transition matrix of the hypercube walk is `(1 + n⁻¹ A) / 2`, where the
 transverse-field mixer `A = TauCeti.mixer (Fin n)` is the adjacency matrix of the hypercube. -/
 theorem map_transitionMatrix_hypercubeWalk :
@@ -131,21 +82,32 @@ theorem map_transitionMatrix_hypercubeWalk :
     Matrix.smul_apply, mixer_apply, Matrix.one_apply]
   by_cases h : x = y <;> simp [h, div_eq_inv_mul]
 
-omit [NeZero n] in
-/-- The hypercube walk is reversible for the uniform law. -/
-theorem isReversible_hypercubeWalk : (hypercubeWalk n).IsReversible (uniformOn Set.univ) := by
-  obtain rfl | hn := eq_or_ne n 0
-  · -- The kernel is zero.
-    rw [hypercubeWalk_eq_coordinateKernel]
-    intro A B _ _
-    simp [Kernel.coordinateKernel_apply]
-  have : NeZero n := ⟨hn⟩
-  refine (Kernel.isReversible_iff_measureReal_mul_transitionMatrix _ _).2 fun x y ↦ ?_
-  have h (i : Fin n) : bitFlip i x = y ↔ bitFlip i y = x := by
-    rw [← Equiv.eq_symm_apply, bitFlip_symm, eq_comm]
-  rw [uniformOn_univ_real_singleton, uniformOn_univ_real_singleton,
-    transitionMatrix_hypercubeWalk_apply, transitionMatrix_hypercubeWalk_apply]
-  simp only [h, eq_comm (a := x)]
+/-- The vectors of the eigenbasis of the mixer are eigenvectors of the complexified transition
+matrix of the hypercube walk: the vector of the set `S` has eigenvalue `1 - |S| / n`. -/
+theorem map_transitionMatrix_hypercubeWalk_mulVec_mixerEigenbasis (S : Finset (Fin n)) :
+    (hypercubeWalk n).transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ mixerEigenbasis (Fin n) S =
+      (1 - S.card / n : ℂ) • mixerEigenbasis (Fin n) S := by
+  have hn := NeZero.ne (n : ℂ)
+  rw [map_transitionMatrix_hypercubeWalk, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec,
+    mixer_mulVec_mixerEigenbasis, Fintype.card_fin]
+  ext x
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
+  field_simp
+  ring
+
+/-- **The eigenfunctions of the hypercube walk.** For every set `S` of coordinates, the product of
+the spins over `S` is an eigenfunction, with eigenvalue `1 - |S| / n`. -/
+theorem transitionMatrix_hypercubeWalk_mulVec_prod_spin (S : Finset (Fin n)) :
+    (hypercubeWalk n).transitionMatrix *ᵥ (fun x ↦ ∏ i ∈ S, spin x i) =
+      (1 - S.card / n : ℝ) • fun x ↦ ∏ i ∈ S, spin x i := by
+  have hS : (fun x ↦ ((∏ i ∈ S, spin x i : ℝ) : ℂ)) = mixerEigenbasis (Fin n) S := by
+    ext x
+    simp
+  ext x
+  refine Complex.ofReal_injective ?_
+  have h := congrFun (map_transitionMatrix_hypercubeWalk_mulVec_mixerEigenbasis S) x
+  rw [← hS, Complex.coe_algebraMap, map_ofReal_mulVec] at h
+  simpa using h
 
 /-! ### The spectrum and the spectral gaps -/
 
@@ -154,17 +116,8 @@ matrix are the numbers `1 - k/n`, for `0 ≤ k ≤ n`. -/
 theorem spectrum_map_transitionMatrix_hypercubeWalk :
     spectrum ℂ ((hypercubeWalk n).transitionMatrix.map (algebraMap ℝ ℂ)) =
       Set.range fun k : Fin (n + 1) ↦ ((1 - k / n : ℝ) : ℂ) := by
-  have hn := NeZero.ne (n : ℂ)
-  have heig (S : Finset (Fin n)) :
-      ((hypercubeWalk n).transitionMatrix.map (algebraMap ℝ ℂ)).mulVecLin
-        (mixerEigenbasis (Fin n) S) = (1 - S.card / n : ℂ) • mixerEigenbasis (Fin n) S := by
-    rw [mulVecLin_apply, map_transitionMatrix_hypercubeWalk, smul_mulVec, add_mulVec, one_mulVec,
-      smul_mulVec, mixer_mulVec_mixerEigenbasis, Fintype.card_fin]
-    ext x
-    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    field_simp
-    ring
-  have hdiag := ((mixerEigenbasis (Fin n)).toMatrix_eq_diagonal_iff _ _ _).2 heig
+  have hdiag := ((mixerEigenbasis (Fin n)).toMatrix_eq_diagonal_iff _ _ _).2 fun S ↦
+    (mulVecLin_apply _ _).trans (map_transitionMatrix_hypercubeWalk_mulVec_mixerEigenbasis S)
   rw [← spectrum_mulVecLin, ← LinearMap.spectrum_toMatrix _ (mixerEigenbasis (Fin n)), hdiag,
     spectrum_diagonal]
   ext z
