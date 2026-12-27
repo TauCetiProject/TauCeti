@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 
 /-!
@@ -191,24 +192,10 @@ diagram are equivalences, then the diagram sends `e` to an equivalence. -/
 lemma isEquivalence_map_of_isEquivalence_edge [Quasicategory C] {p : K ⟶ C}
     (c : (slice p) _⦋0⦌) {x y : K _⦋0⦌} (e : K.Edge x y) (hx : (edge c x).IsEquivalence)
     (hy : (edge c y).IsEquivalence) : (e.map p).IsEquivalence := by
-  -- The cone over `e` is a triangle with these three edges.
-  let s : C _⦋2⦌ := yonedaEquiv ((join.coneIso 1).inv ≫
-    join.map (𝟙 _) (yonedaEquiv.symm e.edge) ≫ (objEquiv c).val)
-  have hs (i : Fin 2) : C.δ i.succ s = yonedaEquiv ((join.coneIso 0).inv ≫
-      join.map (𝟙 _) (yonedaEquiv.symm (K.δ i e.edge)) ≫ (objEquiv c).val) := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_succ_comp_coneIso_inv_assoc,
-      ← join.map_comp_assoc, stdSimplex.δ_comp_yonedaEquiv_symm, Category.comp_id]
-  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_mk'_δ_zero s
-    ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hx) ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hy))
-  · rw [Edge.mk'_edge, ← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc,
-      join.inr_map_assoc, (objEquiv c).property, Edge.map_edge, yonedaEquiv_symm_comp,
-      Equiv.apply_symm_apply]
-  · rw [Edge.mk'_edge, edge_edge]
-    refine Eq.trans ?_ (hs 1).symm
-    rw [e.src_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
-  · rw [Edge.mk'_edge, edge_edge]
-    refine Eq.trans ?_ (hs 0).symm
-    rw [e.tgt_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
+  have h (k : K _⦋0⦌) : (edge c k).edge = (leg c k).edge := by
+    rw [edge_edge, leg_edge, yonedaEquiv_symm_zero]
+  exact (legMapCompStruct c e).isEquivalence₁₂ ((Edge.isEquivalence_iff_of_edge_eq (h x)).1 hx)
+    ((Edge.isEquivalence_iff_of_edge_eq (h y)).1 hy)
 
 end slice
 

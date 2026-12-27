@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.HarderNarasimhan.Basic
+import TauCeti.Order.HarderNarasimhan.Modification
 import TauCeti.Order.LTSeries
 
 /-!
@@ -238,20 +239,10 @@ Harder–Narasimhan series fixes each of its terms. -/
 theorem orderIso_apply_eq {p : LTSeries M} (hp : D.IsHNSeries p) (e : M ≃o M)
     (hr : ∀ x, D.rank (e x) = D.rank x) (hd : ∀ x, D.degree (e x) = D.degree x)
     (hhead : e p.head = p.head) (hlast : e p.last = p.last) (i : Fin (p.length + 1)) :
-    e (p i) = p i := by
-  have hinj : Function.Injective e.toLatticeHom := by
-    rw [OrderIso.coe_toLatticeHom]; exact e.injective
-  have h : (D.comap e.toLatticeHom hinj).IsHNSeries p := by
-    rwa [(D.comap_orderIso_eq_self_iff e).2 ⟨hr, hd⟩]
-  rw [isHNSeries_comap_iff (φ := e.toLatticeHom) hinj
-    fun y _ ↦ by simp] at h
-  have heq := h.eq hp (by simpa only [LTSeries.head_map, OrderIso.coe_toLatticeHom] using hhead)
-    (by simpa only [LTSeries.last_map, OrderIso.coe_toLatticeHom] using hlast)
-  have hi := RelSeries.apply_eq_of_eq heq (by simpa only [LTSeries.map_length] using i.isLt) i.isLt
-  rw [LTSeries.map_apply] at hi
-  -- `(p.map f hf).length` is `p.length` by definition, so `i` is an index of both series.
-  have key : e.toLatticeHom (p i) = p i := hi
-  rwa [OrderIso.coe_toLatticeHom] at key
+    e (p i) = p i :=
+  SlopeGrowthLE.apply_eq_of_forall_slope_add_lt (M := 0) ⟨hr, fun {_ _} _ ↦ by simp [hd]⟩ hp hhead
+    hlast (fun _ _ hij ↦ by
+      simpa using hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hij.le)) i
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- A Harder–Narasimhan series of `M` with all terms in the image of `φ` is the image of a

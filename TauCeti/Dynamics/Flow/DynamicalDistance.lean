@@ -227,7 +227,7 @@ steps are close for that of the flow over the horizon `n * t`, uniformly in `n`.
 theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ) (hε : 0 < ε) :
     ∃ δ > 0, ∀ n : ℕ, 0 < n → ∀ x y, TauCeti.dynamicalDistance (g t) n x y < δ →
       g.dynamicalDistance (n * t) x y < ε := by
-  obtain ⟨V, hV, hVε⟩ := TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact g
+  obtain ⟨V, hV, hVε⟩ := g.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact
     (isCompact_Icc (a := (0 : ℝ)) (b := t)) (Metric.dist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
   exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hε

@@ -62,12 +62,6 @@ theorem algebraicClosureRingEquiv_algebraMap (x : L) :
     IntermediateField.algebraMap_apply, algebraicClosureRingEquiv_coe,
     separableClosureRingEquiv_algebraMap]
 
-/-- The inverse identification sends σ x back to x in the algebraic closure of L. -/
-@[simp↓]
-theorem algebraicClosureRingEquiv_symm_apply_eq_algebraMap (x : L) :
-    (algebraicClosureRingEquiv K L σ).symm (σ x) = algebraMap L (AlgebraicClosure L) x := by
-  rw [← algebraicClosureRingEquiv_algebraMap K L σ x, RingEquiv.symm_apply_apply]
-
 /-- The identification of algebraic closures fixes the image of K. -/
 @[simp]
 theorem algebraicClosureRingEquiv_algebraMap_base (c : K) :

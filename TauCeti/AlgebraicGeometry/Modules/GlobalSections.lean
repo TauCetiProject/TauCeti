@@ -102,10 +102,16 @@ lemma globalSectionsSmul_app
     (globalSectionsSmul M r).app U = (M.smul (X.presheaf.map U.leTop.op r)).asHom :=
   (rfl)
 
+/-- On sections over an open `U`, multiplication by a global function `r` is the scalar action of
+the restriction of `r` to `U`. -/
+lemma globalSectionsSmul_app_apply (M : X.Modules) (r : Γ(X, ⊤)) (U : X.Opens) (s : Γ(M, U)) :
+    (M.globalSectionsSmul r).app U s = X.presheaf.map U.leTop.op r • s := by
+  rw [globalSectionsSmul_app, Scheme.Modules.smul_apply]
+
 /-- On global sections, multiplication by a global function `r` is the scalar action of `r`. -/
 lemma globalSectionsSmul_app_top_apply (M : X.Modules) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
     (M.globalSectionsSmul r).app ⊤ s = r • s := by
-  rw [globalSectionsSmul_app, Scheme.Modules.smul_apply,
+  rw [globalSectionsSmul_app_apply,
     Subsingleton.elim (⊤ : X.Opens).leTop.op (𝟙 _), X.presheaf.map_id, CommRingCat.id_apply]
 
 @[simp]

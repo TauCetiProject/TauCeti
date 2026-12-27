@@ -60,7 +60,7 @@ theorem exists_norm_iteratedFDeriv_smul_le_mul [FiniteDimensional ℝ E] {χ : E
     intro j hj z hz
     have h := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (k := r)
       (fun w _ ↦ hu.contDiffAt) (convex_closedBall y 1) (mem_closedBall_self zero_le_one) hM
-      (fun i _ hi ↦ hflat i hi) (r - j) (Nat.sub_le r j) z hz
+      (Nat.sub_le r j) (fun i _ hi ↦ hflat i hi) hz
     rwa [Nat.sub_sub_self hj, hflat j hj, sub_zero, show r - j + 1 = r + 1 - j by omega] at h
   -- A common bound `c'` for the derivatives of `χ` of order at most `r`.
   have hχc : HasCompactSupport χ :=

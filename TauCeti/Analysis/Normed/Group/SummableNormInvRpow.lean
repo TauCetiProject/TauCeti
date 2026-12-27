@@ -18,7 +18,8 @@ the zeros of an entire function of finite order below `τ`. Then only finitely m
 
 With natural weights `m`, summability of `∑' i, m i * ‖a i‖⁻¹ ^ τ` passes to every larger
 exponent, since only finitely many terms have `‖a i‖ < 1`. At an exponent `p + 1 ≥ τ` it gives
-the hypothesis `∑' i, m i * (R / ‖a i‖) ^ (p + 1) < ∞` of the genus-`p` primary product.
+the hypothesis `∑' i, m i * (R / ‖a i‖) ^ (p + 1) < ∞` of the genus-`p` primary product. The
+unweighted natural-exponent forms state the same for `∑' i, ‖a i‖ ^ -(p + 1)`.
 
 ## Main results
 
@@ -29,6 +30,9 @@ the hypothesis `∑' i, m i * (R / ‖a i‖) ^ (p + 1) < ∞` of the genus-`p` 
   `m i * ‖a i‖⁻¹ ^ τ` passes from `τ` to every `σ ≥ τ`.
 * `Summable.natCast_mul_div_pow_succ`: for `τ ≤ p + 1`, it gives summability of
   `m i * (R / ‖a i‖) ^ (p + 1)` for every `R`.
+* `Summable.norm_pow_inv_of_le`, `Summable.div_norm_pow`: the unweighted forms with natural
+  exponents, summability of `‖a i‖ ^ -(p + 1)` passing to every larger `q` and giving
+  summability of `(R / ‖a i‖) ^ (p + 1)`.
 -/
 
 public section
@@ -93,5 +97,20 @@ theorem natCast_mul_div_pow_succ {m : ι → ℕ} (ha : Summable fun i ↦ (m i 
     (by push_cast; exact hτp)).mul_left (R ^ (p + 1))).congr fun i ↦ ?_
   rw [Real.rpow_natCast, div_eq_mul_inv, mul_pow]
   ring
+
+/-- Summability of `‖a i‖ ^ -(p + 1)` passes to every larger exponent. -/
+theorem norm_pow_inv_of_le {p q : ℕ} (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (hpq : p ≤ q) :
+    Summable fun i ↦ (‖a i‖ ^ (q + 1))⁻¹ := by
+  have hconv (n : ℕ) (i : ι) :
+      ((1 : ℕ) : ℝ) * ‖a i‖⁻¹ ^ ((n + 1 : ℕ) : ℝ) = (‖a i‖ ^ (n + 1))⁻¹ := by
+    rw [Nat.cast_one, one_mul, Real.rpow_natCast, inv_pow]
+  simpa only [hconv] using (h.congr fun i ↦ (hconv p i).symm).natCast_mul_inv_rpow_of_le
+    (by positivity) (σ := ((q + 1 : ℕ) : ℝ)) (by exact_mod_cast Nat.succ_le_succ hpq)
+
+/-- Summability of `‖a i‖ ^ -(p + 1)` gives summability of `(R / ‖a i‖) ^ (p + 1)` for every
+real `R`, the convergence hypothesis of the primary products of constant genus `p`. -/
+theorem div_norm_pow {p : ℕ} (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (R : ℝ) :
+    Summable fun i ↦ (R / ‖a i‖) ^ (p + 1) :=
+  (h.mul_left (R ^ (p + 1))).congr fun i ↦ by rw [div_pow, div_eq_mul_inv]
 
 end Summable
