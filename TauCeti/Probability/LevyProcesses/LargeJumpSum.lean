@@ -8,11 +8,10 @@ module
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-import Mathlib.Order.SuccPred.Fin
-import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -135,12 +134,8 @@ theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
     HasIndepIncrements (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P := by
   intro n t ht
   -- The increments are almost surely integrals against `N` restricted to disjoint strips.
-  have hd : Pairwise (Disjoint on fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ) ×ˢ B) := by
-    intro i j hij
-    have h := (Monotone.pairwise_disjoint_on_Ioc_succ ht).comp_of_injective
-      (Fin.castSucc_injective n) hij
-    simp only [onFun, Fin.orderSucc_castSucc] at h
-    exact h.set_prod_left _ _
+  have hd : Pairwise (Disjoint on fun i : Fin n ↦ Ioc (t i.castSucc) (t i.succ) ×ˢ B) :=
+    fun _ _ hij ↦ (ht.pairwise_disjoint_on_Ioc_castSucc_succ hij).set_prod_left _ _
   have hind := (hN.iIndepFun_restrict (fun i ↦ measurableSet_Ioc.prod hB) hd).comp
     (fun _ μ ↦ ∫ p, f p.2 ∂μ) fun _ ↦
       (hf.comp measurable_snd).stronglyMeasurable.integral_measure.measurable
