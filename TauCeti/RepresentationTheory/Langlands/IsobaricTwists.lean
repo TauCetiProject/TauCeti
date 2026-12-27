@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Multiset.Filter
 public import TauCeti.RepresentationTheory.Langlands.TwistString
 
 /-!
 # Isobaric twists with cuspidal labels
 
-In the combinatorial part of Mok, §2.3, (2.3.1) and (2.3.6), keep each unitary cuspidal
+In the combinatorial part of C. P. Mok, *Endoscopic classification of representations
+of quasi-split unitary groups*, §2.3, (2.3.1) and (2.3.6), keep each unitary cuspidal
 label attached to its doubled exponents. This lets us recover a full multiset of blocks
 and detect stability under duality from the twists. The analytic identification of the
 label and exponent of a twist is separate.
@@ -24,26 +26,52 @@ open Multiset
 
 variable {α : Type*}
 
-/-- Expand each block (cuspidal label, dimension minus one) with its multiplicity. -/
+/-- The multiset of labelled twists. Each occurrence of a block `(a, n)` with cuspidal label
+`a` and dimension `n + 1` contributes the pairs `(a, n - 2 * j)` for `0 ≤ j ≤ n`.
+The second coordinate is twice the twist exponent. -/
 def isobaricTwists (s : Multiset (α × ℕ)) : Multiset (α × ℤ) :=
   s.bind fun p => (twistString p.2).map (Prod.mk p.1)
 
-private theorem count_label [DecidableEq α] {β : Type*} [DecidableEq β]
-    (s : Multiset (α × β)) (a : α) (b : β) :
-    (s.filterMap fun p => if p.1 = a then some p.2 else none).count b = s.count (a, b) := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons p s ih =>
-    obtain ⟨x, y⟩ := p
-    by_cases h : x = a
-    · simp [h, ih, count_cons]
-    · simp [h, Ne.symm h, ih]
+/-- Expand each block and combine the resulting multisets with multiplicity. -/
+theorem isobaricTwists_def (s : Multiset (α × ℕ)) :
+    isobaricTwists s = s.bind fun p => (twistString p.2).map (Prod.mk p.1) := by
+  rw [isobaricTwists]
+
+/-- A labelled twist comes from a block with the same label. -/
+@[simp]
+theorem mem_isobaricTwists {s : Multiset (α × ℕ)} {a : α} {k : ℤ} :
+    (a, k) ∈ isobaricTwists s ↔ ∃ n, (a, n) ∈ s ∧ k ∈ twistString n := by
+  simp only [isobaricTwists_def, mem_bind, Prod.exists, mem_map, Prod.mk.injEq]
+  grind
+
+/-- The empty parameter has no twists. -/
+@[simp]
+theorem isobaricTwists_zero : isobaricTwists (0 : Multiset (α × ℕ)) = 0 := by
+  simp [isobaricTwists_def]
+
+/-- One block contributes its labelled twist string. -/
+@[simp]
+theorem isobaricTwists_singleton (p : α × ℕ) :
+    isobaricTwists {p} = (twistString p.2).map (Prod.mk p.1) := by
+  simp [isobaricTwists_def]
+
+/-- Inserting one block adds its labelled twist string. -/
+@[simp]
+theorem isobaricTwists_cons (p : α × ℕ) (s : Multiset (α × ℕ)) :
+    isobaricTwists (p ::ₘ s) = (twistString p.2).map (Prod.mk p.1) + isobaricTwists s := by
+  rw [isobaricTwists_def, cons_bind, isobaricTwists_def]
+
+/-- Adding parameters adds their multisets of twists. -/
+@[simp]
+theorem isobaricTwists_add (s t : Multiset (α × ℕ)) :
+    isobaricTwists (s + t) = isobaricTwists s + isobaricTwists t := by
+  rw [isobaricTwists_def, add_bind, isobaricTwists_def, isobaricTwists_def]
 
 /-- Each label separately sees exactly the strings of the blocks carrying that label. -/
 theorem filterMap_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a : α) :
     ((isobaricTwists s).filterMap fun p => if p.1 = a then some p.2 else none) =
       (s.filterMap fun p => if p.1 = a then some p.2 else none).bind twistString := by
-  rw [isobaricTwists, filterMap_bind, bind_filterMap]
+  rw [isobaricTwists_def, filterMap_bind, bind_filterMap]
   apply Multiset.bind_congr
   intro p _
   by_cases h : p.1 = a
@@ -57,36 +85,34 @@ theorem isobaricTwists_injective : Function.Injective (isobaricTwists (α := α)
   classical
   intro s t h
   ext ⟨a, n⟩
-  rw [← count_label, ← count_label]
+  rw [← count_filterMap_snd_eq, ← count_filterMap_snd_eq]
   congr 1
   apply eq_of_count_bind_twistString_eq
   intro k
   rw [← filterMap_isobaricTwists, ← filterMap_isobaricTwists, h]
 
-/-- Dualizing each twist expands the blocks with dual labels. -/
-theorem map_isobaricTwists (d : α → α) (s : Multiset (α × ℕ)) :
+/-- Two parameters have the same labelled twists exactly when their blocks agree. -/
+@[simp]
+theorem isobaricTwists_inj {s t : Multiset (α × ℕ)} :
+    isobaricTwists s = isobaricTwists t ↔ s = t :=
+  isobaricTwists_injective.eq_iff
+
+/-- Relabelling and negating the twists expands the blocks with the new labels. -/
+@[simp]
+theorem map_isobaricTwists {β : Type*} (d : α → β) (s : Multiset (α × ℕ)) :
     (isobaricTwists s).map (Prod.map d Neg.neg) = isobaricTwists (s.map (Prod.map d id)) := by
-  rw [isobaricTwists, isobaricTwists, map_bind, bind_map]
+  rw [isobaricTwists_def, isobaricTwists_def, map_bind, bind_map]
   apply Multiset.bind_congr
   intro p _
-  rw [map_map, show Prod.map d Neg.neg ∘ Prod.mk p.1 = Prod.mk (d p.1) ∘ Neg.neg from rfl,
-    ← map_map]
-  suffices (twistString p.2).map Neg.neg = twistString p.2 by rw [this]; rfl
-  apply (Nodup.ext ((nodup_twistString _).map (by intro x y h; omega))
-    (nodup_twistString _)).mpr
-  intro k
-  simp only [mem_map, mem_twistString]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    omega
-  · intro hk
-    exact ⟨-k, by omega, neg_neg _⟩
+  rw [Prod.map_fst, Prod.map_snd, id_eq]
+  conv_rhs => rw [← map_neg_twistString]
+  simp only [map_map, Function.comp_def, Prod.map_apply]
 
 /-- Duality on labels and negation on exponents detect stability of the original blocks.
 The label map can be either ordinary or conjugate duality. -/
 theorem map_isobaricTwists_eq_self_iff (d : α → α) (s : Multiset (α × ℕ)) :
     (isobaricTwists s).map (Prod.map d Neg.neg) = isobaricTwists s ↔
       s.map (Prod.map d id) = s := by
-  rw [map_isobaricTwists, isobaricTwists_injective.eq_iff]
+  simp
 
 end TauCeti.Langlands

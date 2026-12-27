@@ -57,6 +57,16 @@ theorem nodup_twistString (n : ℕ) : (twistString n).Nodup := by
   dsimp at h
   omega
 
+/-- The doubled exponents of one block are symmetric about zero. -/
+@[simp]
+theorem map_neg_twistString (n : ℕ) : (twistString n).map Neg.neg = twistString n := by
+  apply (Nodup.ext ((nodup_twistString n).map neg_injective) (nodup_twistString n)).mpr
+  intro k
+  have h := mem_map_of_injective neg_injective (s := twistString n) (a := -k)
+  rw [neg_neg, mem_twistString] at h
+  rw [h, mem_twistString]
+  omega
+
 /-- At weight `k`, the multiplicity splits into blocks starting there and blocks
 already counted two units higher. Block dimensions are recorded minus one. -/
 theorem count_bind_twistString (s : Multiset ℕ) (k : ℕ) :

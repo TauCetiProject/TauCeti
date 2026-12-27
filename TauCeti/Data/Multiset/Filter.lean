@@ -157,6 +157,17 @@ theorem count_map_fst_filter_snd_eq {β : Type*} [DecidableEq α] [DecidableEq �
   simp only [Prod.mk.injEq]
   tauto
 
+/-- Selecting pairs with first coordinate `a` and retaining their second coordinates
+preserves the multiplicity of each pair `(a, b)` as the multiplicity of `b`. -/
+@[simp]
+theorem count_filterMap_snd_eq {β : Type*} [DecidableEq α] [DecidableEq β]
+    (s : Multiset (α × β)) (a : α) (b : β) :
+    (s.filterMap fun p => if p.1 = a then some p.2 else none).count b = s.count (a, b) := by
+  rw [← map_filter_eq_filterMap Prod.snd (·.1 = a)]
+  have h := count_map_fst_filter_snd_eq (s.map Prod.swap) b a
+  rw [filter_map, map_map] at h
+  exact h.trans (count_map_eq_count' Prod.swap s Prod.swap_injective (a, b))
+
 section Tagged
 
 variable {β : Type*} [Fintype ι] [DecidableEq β] (μ : ι → Multiset α) {g : ι → β}
