@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Closed
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds.FormIntegral
 
 /-!
@@ -33,9 +34,6 @@ length and belong to the core.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength`:
-  the Hamiltonian vector fields of the family are smooth jointly in the neck length, the parameter
-  `τ` and the points of the domain and the target.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_associativityPerturbation_le_of_floer`:
   the integral of a closed two-form over the truncations of a solution is bounded in terms of the
   energy, uniformly over compact sets of members.
@@ -65,34 +63,6 @@ variable {E HM M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] {ω : SmoothTwoForm I M} {φ : RoughForm I M V 2}
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
-
-/-- For `C^(n+1)` Hamiltonians, each component `((L, τ), z) ↦ K_{L,τ}(z)(w)` of the associativity
-family has, in every chart of `M`, a Hamiltonian vector field which is `C^n` jointly in the neck
-length `L > 4`, the parameter `τ`, the point `z` of the plane minus the input punctures and the
-target point. -/
-theorem
-    IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength
-    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
-    (hG : Periodic G 1) (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G))
-    (hG' : Periodic G' 1) (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry G'))
-    (w : ℂ) (α : M) :
-    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (p : ℝ × ℝ) (z : ℝ × ℝ) x ↦
-        associativityPerturbation H Hout G G' p.1 p.2 (Complex.equivRealProdCLM.symm z) x w))
-      ({q : (ℝ × ℝ) × (ℝ × ℝ) | 4 < q.1.1 ∧ q.2 ∈
-        movingEndsDomain (associativityCenter (Real.exp (-(2 * π * q.1.1)) / 4) q.1.2)} ×ˢ
-          (extChartAt I α).target) := by
-  refine hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun q hq x ↦ ?_) α
-  -- The coordinates `(((L, τ), z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
-  have hψ : ContMDiffAt (𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) (n + 1)
-      (fun p : ((ℝ × ℝ) × (ℝ × ℝ)) × M ↦ (p.1.1, (Complex.equivRealProdCLM.symm p.1.2, p.2)))
-      (q, x) :=
-    (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
-      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
-        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
-  exact ((contMDiffAt_associativityPerturbation (n := n + 1) hH hHs hHout hHouts hG hGs hG' hG's
-    hq.1 hq.2 x).comp (q, x) hψ).clm_apply contMDiffAt_const
 
 /-- **Closed two-forms over Floer solutions of the associativity family of bounded energy.** Let `ω`
 be a nondegenerate two-form on a closed manifold `M`, let `H i` and `Hout` be `C³` Hamiltonians of

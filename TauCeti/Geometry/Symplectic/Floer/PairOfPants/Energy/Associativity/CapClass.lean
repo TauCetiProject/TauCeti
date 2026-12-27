@@ -44,8 +44,8 @@ cap class written through the plumbing, it is the identity of
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_action`: the energy
-  identity at cap classes.
+* The energy identity at cap classes:
+  `integral_floerEnergyDensity_associativityPerturbation_eq_action_add_action_add_action_sub_action`
 * `abs_integral_floerEnergyDensity_associativityPerturbation_sub_action_le`: the energy differs from
   the actions and the area of the class by at most `∑ i, B i + Bout + 2 (BG + BG')`.
 
@@ -95,7 +95,8 @@ density, whose loops along the input ends converge to `γ₁`, `γ₂`, `γ₃` 
 on spherical classes. Then for all cap classes `κ₁`, `κ₂`, `κ₃`, `κ` of the four loops, the energy
 of `u` is the sum of the capped actions of the inputs, minus that of the output, plus the area of
 the class `(κ₁ ⊔ κ₂ ⊔ κ₃) -ᵥ κ` of `u`, glued along `u`, minus the integrated curvature. -/
-theorem integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_action
+theorem
+    integral_floerEnergyDensity_associativityPerturbation_eq_action_add_action_add_action_sub_action
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
@@ -184,9 +185,9 @@ theorem integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_
   ring
 
 /-- **The energy cutoff of the associativity family at cap classes.** Under the hypotheses of
-`integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_action`, for Hamiltonians
-with `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG` and `|G'| ≤ BG'`, the energy of `u` differs
-from the combination of capped actions and the area of the class of `u` by at most
+`integral_floerEnergyDensity_associativityPerturbation_eq_action_add_action_add_action_sub_action`,
+for Hamiltonians with `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG` and `|G'| ≤ BG'`, the energy of
+`u` differs from the combination of capped actions and the area of the class of `u` by at most
 `∑ i, B i + Bout + 2 (BG + BG')`, uniformly in `τ` and the neck length `L > 4`. -/
 theorem abs_integral_floerEnergyDensity_associativityPerturbation_sub_action_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -247,9 +248,10 @@ theorem abs_integral_floerEnergyDensity_associativityPerturbation_sub_action_le
         SphericalCapClass.action hσ hdσ (ha y) Hout hc κ +
         PeriodGroup.area _ _ (SphericalCapClass.associativityGlue hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ
           κ₁ κ₂ κ₃ -ᵥ κ))| ≤ ∑ i, B i + Bout + 2 * (BG + BG') := by
-  rw [hω.integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_action hH hHs
-      hHout hHouts hG hGs hG' hG's hL hu hE hA hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc
-      κ₁ κ₂ κ₃ κ, sub_sub_cancel_left, abs_neg]
+  rw [
+    integral_floerEnergyDensity_associativityPerturbation_eq_action_add_action_add_action_sub_action
+      hω hH hHs hHout hHouts hG hGs hG' hG's hL hu hE hA hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂
+      hc₃ hc κ₁ κ₂ κ₃ κ, sub_sub_cancel_left, abs_neg]
   exact ω.abs_setIntegral_hamiltonianCurvature_associativityPerturbation_le hH hHs hHout hHouts hG
     hGs hG' hG's hL τ hB hBout hBG hBG' u _
 

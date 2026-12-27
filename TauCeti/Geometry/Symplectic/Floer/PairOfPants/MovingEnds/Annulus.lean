@@ -55,7 +55,6 @@ open scoped Manifold Real
 
 namespace TauCeti.Floer
 
-open TauCeti.Complex (det_fderiv_realChart_nonneg)
 open TauCeti.ThricePuncturedSphere.Puncture
 
 variable {ι : Type*} {c a : ι → ℂ}
@@ -193,15 +192,6 @@ theorem integrableOn_preimage_puncturedSphereTruncation_apply_mfderiv [Finite ι
   ((hφ.continuousOn_apply_mfderiv (isOpen_movingEndsDomain c) hu (1, 0) (0, 1)).mono
     (preimage_puncturedSphereTruncation_subset ha R)).integrableOn_compact
     (isCompact_preimage_puncturedSphereTruncation c a R)
-
-/-- The end charts of a sphere with moving input ends preserve the orientation. -/
-theorem det_fderiv_movingEndChart_nonneg (c a : ι → ℂ) (e : Option ι) (ζ : ℝ × ℝ) :
-    0 ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
-  cases e with
-  | none => rw [movingEndChart_none]; exact (det_fderiv_positiveEndChart_pos inf ζ).le
-  | some i =>
-    rw [movingEndChart_some]
-    exact det_fderiv_realChart_nonneg (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
 
 /-- **The integral of a two-form over an end annulus.** Let `u` be `C¹` on an open set `U` that
 contains the end `e` of a sphere with moving input ends beyond the height `T`. For `T < b ≤ R`, the
