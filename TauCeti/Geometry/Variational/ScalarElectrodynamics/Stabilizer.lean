@@ -136,7 +136,7 @@ theorem eq_zero_of_generator_eq_zero_of_hasCompactSupport [PreconnectedSpace M]
     [NoncompactSpace M] (hε : HasCompactSupport ε)
     (hs : generator e φ (fun i ↦ vectorFieldDerivation (X i)) ε = 0) : ε = 0 := by
   obtain ⟨_, hc, _⟩ := (generator_eq_zero_iff_exists_const e φ ε X hX).mp hs
-  obtain ⟨y, hy⟩ := Set.nonempty_compl.mpr (IsCompact.ne_univ hε)
+  obtain ⟨y, hy⟩ := Set.nonempty_compl.mpr hε.isCompact.ne_univ
   apply ContMDiffMap.ext
   intro x
   rw [ContMDiffMap.coe_zero, Pi.zero_apply]

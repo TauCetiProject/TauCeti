@@ -62,11 +62,15 @@ theorem raisedFieldStrength_swap (i j : ι) :
 variable {d} (hc : ∀ i j, Commute (d i : Module.End ℝ C^∞⟮J, M; ℝ⟯) (d j))
 
 include hc in
+private theorem deriv_commute_apply (i j : ι) (f : C^∞⟮J, M; ℝ⟯) :
+    d i (d j f) = d j (d i f) := by
+  simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using DFunLike.congr_fun (hc i j).eq f
+
+include hc in
 theorem raisedFieldStrength_add_derivation (ε : C^∞⟮J, M; ℝ⟯) :
     raisedFieldStrength d g (A + fun i ↦ d i ε) = raisedFieldStrength d g A := by
   funext i j
-  have h : d i (d j ε) = d j (d i ε) := DFunLike.congr_fun (hc i j).eq ε
-  simp [raisedFieldStrength, h]
+  simp [raisedFieldStrength, deriv_commute_apply hc i j ε]
 
 variable [Fintype ι]
 
@@ -76,7 +80,7 @@ an arbitrary gauge parameter. The value one recovers the vacuum identity. -/
 theorem sum_deriv_sum_deriv_mul_raisedFieldStrength (ε : C^∞⟮J, M; ℝ⟯) :
     ∑ j, d j (∑ i, d i (ε * raisedFieldStrength d g A i j)) = 0 := by
   refine Finset.sum_map_sum_map_eq_zero_of_alternating Finset.univ d
-    (fun i _ j _ _ f ↦ DFunLike.congr_fun (hc i j).eq f)
+    (fun i _ j _ _ f ↦ deriv_commute_apply hc i j f)
     (U := fun i j ↦ ε * raisedFieldStrength d g A i j) ?_ (fun i _ ↦ by simp)
   intro i _ j _ _
   rw [raisedFieldStrength_swap d g A i j, mul_neg, add_neg_cancel]
