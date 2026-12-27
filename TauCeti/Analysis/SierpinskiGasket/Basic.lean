@@ -17,7 +17,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
 attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
 bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
-in every attractor of the system (`corner_mem_of_isAttractor`).
+in every attractor of the system (`corner_mem_of_isAttractor`), at mutual distance at most `1`
+(`dist_corner_le_one`).
 -/
 
 public section
@@ -60,6 +61,12 @@ theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i :
 theorem corner_injective : Function.Injective corner := fun i j h ↦ by
   have h0 := congrArg (· 0) h
   fin_cases i <;> fin_cases j <;> norm_num [corner_apply_zero] at h0 <;> rfl
+
+/-- The corners are at mutual distance at most `1`. -/
+theorem dist_corner_le_one (i j : Fin 3) : dist (corner i) (corner j) ≤ 1 := by
+  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.sqrt_le_one]
+  simp only [corner_apply_zero, corner_apply_one, Real.dist_eq, sq_abs]
+  fin_cases i <;> fin_cases j <;> norm_num [div_pow]
 
 /-- The similarity centered at `corner i` with scale `1 / 2`. -/
 def cellMap (i : Fin 3) : Plane → Plane :=

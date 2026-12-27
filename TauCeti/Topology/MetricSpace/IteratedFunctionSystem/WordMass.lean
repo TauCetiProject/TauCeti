@@ -82,7 +82,7 @@ theorem prod_le_measure_wordMap_image (hK : F.IsAttractor K) (hμ : F.IsSelfSimi
 even when the images of the attractor overlap. -/
 theorem support_eq_of_pos (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
     (hp : ∀ i, 0 < p i) : μ.support = K := by
-  have hae := (mem_ae_iff_prob_eq_one hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+  have hae := hK.ae_mem hμ
   refine (Measure.support_subset_of_isClosed hK.isCompact.isClosed hae).antisymm fun x hx ↦
     nhds_basis_ball.mem_measureSupport.2 fun ε hε ↦ ?_
   obtain ⟨n, hn⟩ := ((F.tendsto_maxRatio_pow_mul (diam K)).eventually (gt_mem_nhds hε)).exists
@@ -104,7 +104,7 @@ theorem measure_pos_iff_of_isOpen (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarM
     (hp : ∀ i, 0 < p i) {U : Set X} (hU : IsOpen U) : 0 < μ U ↔ (U ∩ K).Nonempty := by
   constructor
   · intro h
-    have ha := (mem_ae_iff_prob_eq_one hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+    have ha := hK.ae_mem hμ
     apply nonempty_of_measure_ne_zero (μ := μ)
     rwa [inter_comm, Measure.measure_inter_eq_of_ae ha, ← pos_iff_ne_zero]
   · rintro ⟨x, hx, hxK⟩
