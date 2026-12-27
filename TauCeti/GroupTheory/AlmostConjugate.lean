@@ -73,8 +73,6 @@ Through the classification of permutation representations by fixed-point counts 
   subgroups of a finite group have the same order and the same index.
 * `Subgroup.almostConjugate_iff_forall_natCard_fixedBy_eq`: almost-conjugacy is equality of the
   fixed-coset counts.
-* `Subgroup.eq_of_forall_mem_natCard_fixedBy_le`: comparison of fixed-coset counts on a
-  finite-index subgroup detects equality with a normal subgroup.
 * `Subgroup.almostConjugate_iff_forall_natCard_cycleType_eq`: two subgroups of a finite symmetric
   group are almost conjugate exactly when they contain equally many permutations of each cycle
   type.
@@ -273,24 +271,6 @@ theorem almostConjugate_iff_forall_natCard_fixedBy_eq :
     rw [← natCard_fixedBy_mul_natCard, ← natCard_fixedBy_mul_natCard, h g, hc]
 
 end Finite
-
-/-- A normal subgroup `H` equals a finite-index subgroup `K` if each element of `K` fixes
-at least as many left cosets of `H` as of `K`. -/
-theorem eq_of_forall_mem_natCard_fixedBy_le [H.Normal] [K.FiniteIndex]
-    (h : ∀ g ∈ K, Nat.card (fixedBy (G ⧸ K) g) ≤ Nat.card (fixedBy (G ⧸ H) g)) :
-    H = K := by
-  have hle : K ≤ H := by
-    intro g hg
-    have hfix : Nonempty (fixedBy (G ⧸ K) g) :=
-      ⟨⟨QuotientGroup.mk 1, by simp [mem_fixedBy, QuotientGroup.eq, hg, inv_mem_iff]⟩⟩
-    obtain ⟨⟨x, hx⟩⟩ := (Nat.card_pos_iff.mp
-      (lt_of_lt_of_le (Nat.card_pos (α := fixedBy (G ⧸ K) g)) (h g hg))).1
-    simpa [mem_fixedBy, QuotientGroup.smul_eq_mk_mul, QuotientGroup.eq_one_iff] using hx
-  have hi : K.index ≤ H.index := by
-    simpa [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h 1 K.one_mem
-  have heq := hi.antisymm (Nat.le_of_dvd index_pos (index_dvd_of_le hle))
-  have := finiteIndex_of_le hle
-  exact (eq_of_index_dvd_index hle heq.dvd).symm
 
 /-! ### Subgroups of permutation groups -/
 

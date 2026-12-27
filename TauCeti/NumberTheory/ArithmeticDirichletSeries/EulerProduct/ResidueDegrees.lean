@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
@@ -105,14 +106,13 @@ theorem dedekindZetaCoeff_eq_count_one_map_inertiaDeg (F : Type*) [Field F] [Num
       exact Ideal.liesOver_span_absNorm_of_prime hprime
     exact ⟨Ideal.isPrime_of_irreducible_absNorm hprime,
       Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v I⟩
-  rw [dedekindZetaCoeff_eq_ncard, ← Nat.card_coe_set_eq, Multiset.count_map,
-    ← Finset.filter_val, ← Finset.card_def,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  rw [dedekindZetaCoeff_eq_ncard, ← Nat.card_coe_set_eq,
+    ← Function.occCount_eq_count_map_univ, Function.occCount_def]
   refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtype hmem).symm.trans
     (Equiv.subtypeEquivRight fun P ↦ ?_))
-  have := P.property.1
-  have := P.property.2
-  rw [← Ideal.absNorm_pow_inertiaDeg v.asIdeal P.val, Nat.pow_eq_self_iff hp.one_lt, eq_comm]
+  have hprime : P.val.IsPrime := P.property.1
+  have hover : P.val.LiesOver v.asIdeal := P.property.2
+  rw [← Ideal.absNorm_pow_inertiaDeg v.asIdeal P.val, Nat.pow_eq_self_iff hp.one_lt]
 
 /-- **Prime-power factorization of Dedekind zeta coefficients.** For every `m : ℕ` (including
 `m = 0`, where both sides are `1`), `dedekindZetaCoeff K m` equals the product over the prime
