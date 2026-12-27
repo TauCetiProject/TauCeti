@@ -52,6 +52,30 @@ namespace LocallyFinite
 
 variable {ι κ X : Type*} [TopologicalSpace X] {f : ι → Set X}
 
+/-- A locally finite union of nowhere dense sets is nowhere dense. -/
+theorem isNowhereDense_iUnion (hf : LocallyFinite f) (hn : ∀ i, IsNowhereDense (f i)) :
+    IsNowhereDense (⋃ i, f i) := by
+  rw [IsNowhereDense, hf.closure_iUnion, interior_eq_empty_iff_dense_compl]
+  let s := fun i ↦ closure (f i)
+  have hc (i) : IsClosed (s i) := isClosed_closure
+  intro x
+  rw [mem_closure_iff_nhds]
+  intro U hU
+  let I := {i | x ∈ s i}
+  have : Finite I := (hf.closure.point_finite x).to_subtype
+  have hD : Dense (⋃ i : I, s i)ᶜ :=
+    (isClosed_isNowhereDense_iff_compl.mp
+      ⟨isClosed_iUnion_of_finite fun i : I ↦ hc i,
+        IsNowhereDense.iUnion fun i : I ↦ (hn i).closure⟩).2
+  obtain ⟨y, hy, hyU, hy'⟩ :=
+    hD.inter_nhds_nonempty (Filter.inter_mem hU (hf.closure.iInter_compl_mem_nhds hc x))
+  refine ⟨y, hyU, ?_⟩
+  rintro h
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
+  by_cases hx : x ∈ s i
+  · exact hy (Set.mem_iUnion.mpr ⟨⟨i, hx⟩, hi⟩)
+  exact Set.mem_iInter₂.mp hy' i hx hi
+
 /-- Let `f` be a locally finite family and, for each `i`, let `g i` be a locally finite family of
 subsets of `f i`. Then all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite
 family. Neither the base nor the fibres need be finite. -/

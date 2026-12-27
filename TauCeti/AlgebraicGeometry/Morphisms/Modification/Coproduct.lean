@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
 # Modifications by components
@@ -40,28 +41,6 @@ variable (r : ∀ i, X i ⟶ Y i) (j : ∀ i, Y i ⟶ Z)
 
 variable [∀ i, IsClosedImmersion (j i)]
 
-private theorem dense_compl_union {T : Type*} [TopologicalSpace T] {κ : Type*}
-    {s : κ → Set T} (hf : LocallyFinite s) (hc : ∀ i, IsClosed (s i))
-    (hd : ∀ i, Dense (s i)ᶜ) : Dense (⋃ i, s i)ᶜ := by
-  intro x
-  rw [mem_closure_iff_nhds]
-  intro U hU
-  let I := {i | x ∈ s i}
-  have : Finite I := (hf.point_finite x).to_subtype
-  have hn (i : I) : IsNowhereDense (s i) :=
-    (isClosed_isNowhereDense_iff_compl.mpr ⟨(hc i).isOpen_compl, hd i⟩).2
-  have hD : Dense (⋃ i : I, s i)ᶜ :=
-    (isClosed_isNowhereDense_iff_compl.mp
-      ⟨isClosed_iUnion_of_finite fun i : I ↦ hc i, IsNowhereDense.iUnion hn⟩).2
-  obtain ⟨y, hy, hyU, hy'⟩ :=
-    hD.inter_nhds_nonempty (Filter.inter_mem hU (hf.iInter_compl_mem_nhds hc x))
-  refine ⟨y, hyU, ?_⟩
-  rintro h
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
-  by_cases hx : x ∈ s i
-  · exact hy (Set.mem_iUnion.mpr ⟨⟨i, hx⟩, hi⟩)
-  exact Set.mem_iInter₂.mp hy' i hx hi
-
 /-- On each member of a locally finite closed cover of a reduced scheme, suppose the
 complement of every other member is dense. Modifications of the members then assemble
 into a modification from the coproduct. -/
@@ -86,7 +65,9 @@ theorem sigmaDesc_of_isClosedImmersion [∀ i, IsModification (r i)]
         (j k.val).isClosedMap.isClosed_range.preimage (j i).continuous
       let U : (Y i).Opens := ⟨(⋃ k, S k)ᶜ, (hs.isClosed_iUnion hclosed).isOpen_compl⟩
       have hu : Dense (U : Set (Y i)) :=
-        dense_compl_union hs hclosed fun k ↦ hn k.property.symm
+        (isClosed_isNowhereDense_iff_compl.mp ⟨hs.isClosed_iUnion hclosed,
+          hs.isNowhereDense_iUnion fun k ↦ (isClosed_isNowhereDense_iff_compl.mpr
+            ⟨(hclosed k).isOpen_compl, hn k.property.symm⟩).2⟩).2
       have h := (dense_isoLocus (r i)).inter_of_isOpen_left hu (r i).isoLocus.isOpen
       refine (dense_preimage (f := r i) (V := (r i).isoLocus ⊓ U) inferInstance h).mono ?_
       intro x hx

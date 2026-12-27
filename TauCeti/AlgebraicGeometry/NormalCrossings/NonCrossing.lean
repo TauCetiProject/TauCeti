@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Branches
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Sober
