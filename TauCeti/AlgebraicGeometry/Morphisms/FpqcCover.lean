@@ -7,12 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Sites.Subcanonical
 
 /-!
-# Fpqc covers by a single morphism
+# Fpqc covers
 
 A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* (`TauCeti.AlgebraicGeometry.IsFpqcCover`) if it
 is flat and surjective, and every affine open of `Y` is the image of a quasi-compact open of `X`:
@@ -22,6 +22,10 @@ for instance because they are locally of finite presentation. The second kind ne
 quasi-compact, and Mathlib's descent results are stated separately for quasi-compact morphisms and
 for morphisms locally of finite presentation. This class allows descent arguments to treat them
 together.
+
+For fpqc covering families, that is, members of Mathlib's `Scheme.fpqcPrecoverage`, we show that
+they are effective epimorphic, so that morphisms descend along them. Finite, jointly surjective
+families of flat quasi-compact morphisms are examples.
 
 ## Main results
 
@@ -34,6 +38,10 @@ together.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base
   change.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
+* `TauCeti.AlgebraicGeometry.effectiveEpiFamily_of_mem_fpqcPrecoverage`: fpqc coverings are
+  effective epimorphic families.
+* `TauCeti.AlgebraicGeometry.ofArrows_mem_fpqcPrecoverage_of_finite`: a finite, jointly surjective
+  family of flat quasi-compact morphisms is an fpqc covering.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isQuotientMap`: fpqc covers are topological quotient maps.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.descendsAlong`: a property of morphisms which is local on
   the target and descends along surjective, flat, quasi-compact morphisms descends along fpqc
@@ -56,6 +64,28 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 variable {X Y Z : Scheme.{u}}
+
+/-- **Descent along fpqc coverings.** An fpqc covering is an effective epimorphic family: morphisms
+on its members which agree wherever two members meet descend uniquely to the target. -/
+theorem effectiveEpiFamily_of_mem_fpqcPrecoverage {ι : Type*} {S : Scheme.{u}} {Z : ι → Scheme.{u}}
+    (f : ∀ i, Z i ⟶ S) (hf : Presieve.ofArrows Z f ∈ Scheme.fpqcPrecoverage S) :
+    EffectiveEpiFamily Z f :=
+  Scheme.fpqcTopology.effectiveEpiFamily_of_generate_ofArrows_mem f
+    (Precoverage.generate_mem_toGrothendieck hf)
+
+/-- A finite, jointly surjective family of flat quasi-compact morphisms is an fpqc covering. -/
+theorem ofArrows_mem_fpqcPrecoverage_of_finite {ι : Type*} [Finite ι] {S : Scheme.{u}}
+    {Z : ι → Scheme.{u}} (f : ∀ i, Z i ⟶ S) [∀ i, Flat (f i)] [∀ i, QuasiCompact (f i)]
+    (hf : ∀ s, ∃ i z, f i z = s) : Presieve.ofArrows Z f ∈ Scheme.fpqcPrecoverage S := by
+  let P : MorphismProperty Scheme.{u} := @Flat
+  let 𝒰 : S.Cover (Scheme.precoverage P) :=
+    { I₀ := ι
+      X := Z
+      f := f
+      mem₀ := (Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨hf, inferInstance⟩ }
+  have : Finite 𝒰.I₀ := ‹_›
+  have hq (i) : QuasiCompact (𝒰.f i) := inferInstanceAs (QuasiCompact (f i))
+  exact ⟨Scheme.presieve₀_mem_qcPrecoverage_iff.mpr (.of_finite (𝒰 := 𝒰)), 𝒰.mem₀⟩
 
 /-- A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* if it is flat and surjective, and every
 affine open of `Y` is the image of a quasi-compact open of `X`. The last condition holds if `f` is
@@ -105,10 +135,8 @@ theorem _root_.TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPreco
     exact ⟨hf, ⟨hs⟩, hqc.mp h₁⟩
 
 /-- Fpqc covers are effective epimorphisms. -/
-instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f := by
-  rw [← Sieve.effectiveEpimorphic_singleton,
-    Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
-  exact fun Z ↦ (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
+instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f :=
+  Scheme.fpqcTopology.effectiveEpi_of_generate_singleton_mem f
     (Precoverage.generate_mem_toGrothendieck
       ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp ‹_›))
 
