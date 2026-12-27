@@ -170,8 +170,9 @@ theorem natCard_smul_cycleIndex [Fintype G] :
     Nat.card_congr (orbitRelQuotientEquivOrbitRelQuotient G (youngSubgroup μ)), mul_comm]
   congr 1
   simp_rw [mergeCount_eq_card_fixedPoints ((partitionEquivConjClasses n).apply_symm_apply _).symm]
-  simpa only [← Nat.card_eq_fintype_card, fixedBy, Set.coe_ofPred, Subgroup.smul_def] using
-    (sum_card_fixedBy_eq_card_orbits_mul_card_group G (Perm (Fin n) ⧸ youngSubgroup μ)).symm
+  have h := sum_card_fixedBy_eq_card_orbits_mul_card_group G (Perm (Fin n) ⧸ youngSubgroup μ)
+  simp only [← Nat.card_eq_fintype_card] at h
+  simpa only [fixedBy, Set.coe_ofPred, Subgroup.smul_def] using h.symm
 
 /-- **The cycle index in `d` variables is the orbit sum of the colourings**: it is the sum, over
 the orbits of `G` on the colourings `c : Fin n → Fin d`, of the monomial `∏_i x_{c(i)}` of one
@@ -240,7 +241,8 @@ theorem stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex (Y : Type*)
   let e := ofMulActionEquivCongr ℂ (quotientStabilizerEquiv (Perm (Fin n)) y)
     (quotientStabilizerEquiv_smul (Perm (Fin n)) y)
   rw [← stableFrobeniusCharacteristic_ofMulAction_quotient]
-  exact congrArg (stableFrobeniusCharacteristic n) (Subtype.ext (Representation.char_iso e).symm)
+  refine congrArg (stableFrobeniusCharacteristic n) (Subtype.ext (funext fun g => ?_))
+  rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply, Representation.char_iso e]
 
 /-- **The cycle index of the trivial group** is the power-sum product `p_{(1ⁿ)} = p_1ⁿ`. -/
 @[simp]
