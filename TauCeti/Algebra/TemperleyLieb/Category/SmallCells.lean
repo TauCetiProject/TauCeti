@@ -31,6 +31,22 @@ namespace TauCeti.TLAlg
 
 variable {R : Type*} [CommRing R] (δ : R)
 
+/-- Semisimplicity is equivalent to nonvanishing of the Gram determinants for cells
+below the all-through cell with the same parity as the strand count. -/
+theorem isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero {K : Type*} [Field K] (δ : K)
+    (n : ℕ) : IsSemisimpleRing (TLAlg K δ n) ↔
+      ∀ k : Fin (n + 1), k ≠ Fin.last n → Even (n + k.val) →
+        ((cellularBasis K δ n).gramMatrix k).det ≠ 0 := by
+  rw [(cellularBasis K δ n).isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero]
+  refine ⟨fun h k _ _ ↦ h k, fun h k ↦ ?_⟩
+  by_cases hk : k = Fin.last n
+  · rw [hk, det_gramMatrix_cellularBasis_last]
+    exact one_ne_zero
+  rcases Nat.even_or_odd (n + k.val) with he | ho
+  · exact h k hk he
+  · rw [det_gramMatrix_cellularBasis_of_odd δ ho]
+    exact one_ne_zero
+
 /-- The Gram determinant of the defect-free cell on two strands is the loop value `δ`. -/
 @[simp]
 theorem det_gramMatrix_cellularBasis_two_zero :
@@ -48,22 +64,12 @@ theorem det_gramMatrix_cellularBasis_two_zero :
 /-- The two-strand diagram algebra over a field is semisimple exactly away from zero. -/
 theorem isSemisimpleRing_two_iff {K : Type*} [Field K] (δ : K) :
     IsSemisimpleRing (TLAlg K δ 2) ↔ δ ≠ 0 := by
-  rw [(cellularBasis K δ 2).isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero]
-  constructor
-  · intro h
-    simpa using h 0
-  · intro h k
-    have hk : k = 0 ∨ k = Fin.last 2 ∨ Odd (2 + k.val) := by fin_cases k <;> decide
-    rcases hk with rfl | rfl | ho
-    · simpa using h
-    · rw [det_gramMatrix_cellularBasis_last]
-      exact one_ne_zero
-    · rw [det_gramMatrix_cellularBasis_of_odd δ ho]
-      exact one_ne_zero
+  simp [isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero, Fin.forall_fin_succ,
+    Nat.even_iff]
 
 /-! ### The two one-defect half-diagrams -/
 
-open HalfDiagram (arc bijective_arc circles_comp_arc)
+open HalfDiagram (arc arc_bijective circles_comp_arc)
 
 private theorem gram_arc (i j : Fin 2) :
     (cellularBasis R δ 3).gramMatrix 1 (arc i) (arc j) = if i = j then δ else 1 := by
@@ -76,16 +82,16 @@ and off-diagonal `1`. -/
 @[simp]
 theorem gramMatrix_cellularBasis_three_one (s t : HalfDiagram 3 1) :
     (cellularBasis R δ 3).gramMatrix 1 s t = if s = t then δ else 1 := by
-  obtain ⟨i, rfl⟩ := bijective_arc.surjective s
-  obtain ⟨j, rfl⟩ := bijective_arc.surjective t
-  simp only [gram_arc, bijective_arc.injective.eq_iff]
+  obtain ⟨i, rfl⟩ := arc_bijective.surjective s
+  obtain ⟨j, rfl⟩ := arc_bijective.surjective t
+  simp only [gram_arc, arc_bijective.injective.eq_iff]
 
 /-- The three-strand Gram determinant with one through strand is the quantum integer
 `[3] = δ² - 1`. -/
 @[simp]
 theorem det_gramMatrix_cellularBasis_three_one :
     ((cellularBasis R δ 3).gramMatrix 1).det = δ ^ 2 - 1 := by
-  let e := Equiv.ofBijective arc bijective_arc
+  let e := Equiv.ofBijective arc arc_bijective
   rw [← Matrix.det_submatrix_equiv_self e, Matrix.det_fin_two]
   simp [Matrix.submatrix_apply, sq]
 
@@ -93,18 +99,8 @@ theorem det_gramMatrix_cellularBasis_three_one :
 The excluded values `1` and `-1` coincide in characteristic two. -/
 theorem isSemisimpleRing_three_iff {K : Type*} [Field K] (δ : K) :
     IsSemisimpleRing (TLAlg K δ 3) ↔ δ ^ 2 ≠ 1 := by
-  rw [(cellularBasis K δ 3).isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero]
-  constructor
-  · intro h
-    simpa [sub_eq_zero] using h 1
-  · intro h k
-    have hk : k = 1 ∨ k = Fin.last 3 ∨ Odd (3 + k.val) := by fin_cases k <;> decide
-    rcases hk with rfl | rfl | ho
-    · simpa [sub_eq_zero] using h
-    · rw [det_gramMatrix_cellularBasis_last]
-      exact one_ne_zero
-    · rw [det_gramMatrix_cellularBasis_of_odd δ ho]
-      exact one_ne_zero
+  simp [isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero, Fin.forall_fin_succ,
+    Nat.even_iff, sub_eq_zero]
 
 section Star
 
@@ -138,7 +134,7 @@ theorem isPosSemidef_cellSesqForm_cellularBasis_three_one_iff [PartialOrder R]
   constructor
   · intro h
     have hm := cellSesqForm_cellularBasis_three_one_sub_sub_self δ (arc 0) (arc 1)
-      (bijective_arc.injective.ne (by decide))
+      (arc_bijective.injective.ne (by decide))
     have hx := (LinearMap.isNonneg_def.mp h.isNonneg)
       ((cellularBasis R δ 3).cellBasis 1 (arc 0) - (cellularBasis R δ 3).cellBasis 1 (arc 1))
     rw [hm] at hx
@@ -165,7 +161,7 @@ theorem exists_pos_and_neg_cellSesqForm_cellularBasis_three_one [PartialOrder R]
     ∃ x y, 0 < (cellularBasis R δ 3).cellSesqForm 1 x x ∧
       (cellularBasis R δ 3).cellSesqForm 1 y y < 0 := by
   let b := (cellularBasis R δ 3).cellBasis 1
-  have h : arc 0 ≠ arc 1 := bijective_arc.injective.ne (by decide)
+  have h : arc 0 ≠ arc 1 := arc_bijective.injective.ne (by decide)
   refine ⟨b (arc 0) + b (arc 1), b (arc 0) - b (arc 1), ?_⟩
   rw [cellSesqForm_cellularBasis_three_one_add_add_self δ _ _ h,
     cellSesqForm_cellularBasis_three_one_sub_sub_self δ _ _ h, two_mul, two_mul]

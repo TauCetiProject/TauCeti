@@ -43,11 +43,11 @@ theorem mapRingHom_cellularBasis_basis (φ : R →+* S) (h : φ δ = δ')
 theorem cellRep_mapRingHom (φ : R →+* S) (h : φ δ = δ') (k : Fin (n + 1)) (a : TLAlg R δ n) :
     (cellularBasis S δ' n).cellRep k (mapRingHom φ h n a) =
       ((cellularBasis R δ n).cellRep k a).map φ :=
-  (cellularBasis R δ n).cellRep_mapRingHom (cellularBasis S δ' n) φ (mapRingHom φ h n)
+  (cellularBasis R δ n).cellRep_eq_map (cellularBasis S δ' n) φ (mapRingHom φ h n)
     (mapRingHom_smul φ h) (mapRingHom_cellularBasis_basis φ h) k a
 
 /-- Coefficient change acts entrywise on the Gram matrix of half-diagrams. -/
-theorem gramMatrix_cellularBasis_map (φ : R →+* S) (h : φ δ = δ') (k : Fin (n + 1)) :
+theorem map_gramMatrix_cellularBasis (φ : R →+* S) (h : φ δ = δ') (k : Fin (n + 1)) :
     ((cellularBasis R δ n).gramMatrix k).map φ = (cellularBasis S δ' n).gramMatrix k :=
   ((cellularBasis R δ n).gramMatrix_eq_map (cellularBasis S δ' n) φ (mapRingHom φ h n)
     (mapRingHom_smul φ h) (mapRingHom_cellularBasis_basis φ h) k).symm
@@ -69,29 +69,6 @@ theorem eval₂_gramPoly (δ : R) (k : Fin (n + 1)) :
   let φ := eval₂RingHom (Int.castRingHom R) δ
   have h : φ X = δ := by simp [φ]
   rw [gramPoly_def, ← coe_eval₂RingHom, RingHom.map_det, RingHom.mapMatrix_apply,
-    gramMatrix_cellularBasis_map _ h]
-
-/-- The Gram entry of the cell with every strand propagating is one. -/
-@[simp]
-theorem gramMatrix_cellularBasis_last (δ : R) (s t : HalfDiagram n n) :
-    (cellularBasis R δ n).gramMatrix (Fin.last n) s t = 1 := by
-  rw [Subsingleton.elim s (HalfDiagram.id n), Subsingleton.elim t (HalfDiagram.id n),
-    gramMatrix_cellularBasis]
-  simp only [Fin.val_last, TLDiagram.mk_glue_id_comp_mk_id_glue_zero, HalfDiagram.through_glue,
-    ↓reduceIte, pow_zero]
-
--- Keep this as a rewrite rule for concrete strand counts. For variable n, simp already
--- combines Matrix.det_unique with gramMatrix_cellularBasis_last.
-/-- The Gram determinant of the all-through cell is one at every loop value. -/
-theorem det_gramMatrix_cellularBasis_last (δ : R) :
-    ((cellularBasis R δ n).gramMatrix (Fin.last n)).det = 1 := by
-  simp
-
-/-- A cell of the wrong parity has empty basis and determinant one. -/
-theorem det_gramMatrix_cellularBasis_of_odd (δ : R) {k : Fin (n + 1)} (h : Odd (n + k.val)) :
-    ((cellularBasis R δ n).gramMatrix k).det = 1 := by
-  have : IsEmpty (HalfDiagram n k) := Fintype.card_eq_zero_iff.mp
-    ((card_halfDiagram n k).trans (halfCount_eq_zero_of_odd h))
-  exact Matrix.det_isEmpty
+    map_gramMatrix_cellularBasis _ h]
 
 end TauCeti.TLAlg

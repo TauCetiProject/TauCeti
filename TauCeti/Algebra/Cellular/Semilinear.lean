@@ -29,7 +29,7 @@ include hs hb
 
 /-- A semilinear ring homomorphism preserving the cellular bases changes the coefficients
 of each cell representation by `φ`. -/
-theorem cellRep_mapRingHom (μ : Λ) (a : A) :
+theorem cellRep_eq_map (μ : Λ) (a : A) :
     c'.cellRep μ (F a) = (c.cellRep μ a).map φ := by
   let f : A →ₛₗ[φ] B := { F.toAddMonoidHom with map_smul' := hs }
   have hf (x) : f x = F x := (rfl)
@@ -46,7 +46,7 @@ are related by entrywise application of `φ`. -/
 theorem gramMatrix_eq_map (μ : Λ) :
     c'.gramMatrix μ = (c.gramMatrix μ).map φ := by
   ext s t
-  have h := c.cellRep_mapRingHom c' φ F hs hb μ (c.basis ⟨μ, s, s⟩)
+  have h := c.cellRep_eq_map c' φ F hs hb μ (c.basis ⟨μ, s, s⟩)
   simpa only [hb, Matrix.map_apply, cellRep_basis, ↓reduceIte] using
     congrArg (fun G ↦ G s t) h
 

@@ -27,13 +27,6 @@ public section
 
 namespace TauCeti
 
-/-- A diagram with one bottom point has exactly one through strand. -/
-@[simp]
-theorem TLDiagram.through_one_left {m : ℕ} (D : TLDiagram 1 m) : D.through = 1 := by
-  have := D.through_le_bottom
-  obtain ⟨k, hk⟩ := D.even_bottom_sub_through
-  omega
-
 namespace HalfDiagram
 
 /-- The half-diagram on three points with its only arc joining `i` to `i + 1`. -/
@@ -90,7 +83,7 @@ theorem circles_comp_arc (i j : Fin 2) :
   fin_cases i <;> fin_cases j <;> decide +kernel
 
 /-- The position of the arc parametrizes all one-defect half-diagrams on three points. -/
-theorem bijective_arc : Function.Bijective arc := by
+theorem arc_bijective : Function.Bijective arc := by
   rw [Fintype.bijective_iff_injective_and_card]
   constructor
   · intro i j

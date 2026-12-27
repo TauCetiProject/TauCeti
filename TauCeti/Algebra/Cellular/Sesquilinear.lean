@@ -88,7 +88,7 @@ theorem coordConj_smul (a : A) (x : c.CellModule μ) :
     (c.cellBasis μ).coordConj (a • x) = κ a • (c.cellBasis μ).coordConj x := by
   apply (c.cellModuleEquiv μ).injective
   simp only [cellModuleEquiv_coordConj, cellModuleEquiv_smul,
-    c.cellRep_mapRingHom c (starRingEnd R) κ hs hb]
+    c.cellRep_eq_map c (starRingEnd R) κ hs hb]
   exact funext ((starRingEnd R).map_mulVec _ _)
 
 /-- The adjoint for the sesquilinear cell form acts by applying the cellular
