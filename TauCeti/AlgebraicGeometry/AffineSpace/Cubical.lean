@@ -11,12 +11,14 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.RingHom.StandardSyntomic
@@ -42,9 +44,14 @@ dimension of its closure by one
 
 A connection on cubical cycles comes from the maps `AlgebraicGeometry.AffineSpace.cubeConn`, which
 replace two adjacent coordinates `x` and `y` by `x + y - x y`. We prove their identities with the
-faces, the projections and each other. They are syntomic of relative dimension one, because they
-factor as a finite map, which adjoins a root of a monic quadratic polynomial, followed by a
-coordinate projection. The dimension formula at the generic points of the fibres follows
+faces, the projections and each other. Away from the face `y = 1`, the inverse image of the face
+`z = 1` in the combined coordinate `z = x + y - x y` is the face `x = 1`, as a scheme pullback
+(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn`), and
+away from the face `x = 1` it is the face `y = 1`
+(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_succ_one_cubeConn`). The
+connection maps are syntomic of relative dimension one, because they factor as a finite map, which
+adjoins a root of a monic quadratic polynomial, followed by a coordinate projection. The dimension
+formula at the generic points of the fibres follows
 (`AlgebraicGeometry.AffineSpace.height_eq_height_cubeConn_add_one`).
 
 The cube and its indexing conventions in the cycle construction are described in
@@ -611,6 +618,90 @@ lemma cubeFace_succ_cubeConn_castSucc {j : Fin (n + 2)} {i : Fin (n + 1)} (h : i
   intro k
   simp only [comp_cubeConn_appTop_coord, comp_cubeFace_appTop_coord, cubeFace_appTop_coord,
     Fin.contractNth_castSucc_castSucc_insertNth_succ _ h, comp_over, cubeConn_appTop_coord]
+
+/-- The equation `z - 1` of the face at `1` in the combined coordinate `z = x + y - x y` pulls back
+along a connection map to `-(x - 1) (y - 1)`: up to sign, it is the product of the equations of the
+faces at `1` in the two coordinates that are combined. -/
+@[simp]
+lemma cubeConn_appTop_cubeFaceEquation_self_one (i : Fin (n + 1)) :
+    (cubeConn S i).appTop (cubeFaceEquation S i 1) =
+      -(cubeFaceEquation S i.castSucc 1 * cubeFaceEquation S i.succ 1) := by
+  simp only [cubeFaceEquation_def, map_sub, map_one, cubeConn_appTop_coord_self]
+  ring
+
+/-- The equation of a face in a coordinate other than the combined one pulls back along a connection
+map to the equation of the corresponding face of the larger cube. -/
+lemma cubeConn_appTop_cubeFaceEquation_of_ne {i j : Fin (n + 1)} (h : j ≠ i) (a : Γ(S, ⊤)) :
+    (cubeConn S i).appTop (cubeFaceEquation S j a) =
+      cubeFaceEquation S (i.succ.succAbove j) a := by
+  rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeConn_appTop_coord_of_ne h,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
+
+/-- The equation of a face in a coordinate `i.succAbove k` other than the combined one `i` pulls
+back along a connection map to the equation of the corresponding face of the larger cube. -/
+@[simp]
+lemma cubeConn_appTop_cubeFaceEquation_succAbove (i : Fin (n + 1)) (k : Fin n) (a : Γ(S, ⊤)) :
+    (cubeConn S i).appTop (cubeFaceEquation S (i.succAbove k) a) =
+      cubeFaceEquation S (i.succ.succAbove (i.succAbove k)) a :=
+  cubeConn_appTop_cubeFaceEquation_of_ne (Fin.succAbove_ne i k) a
+
+/-- The equation of a face in a coordinate before the combined one pulls back along a connection
+map to the equation of the face in the same coordinate. -/
+lemma cubeConn_succ_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 1)}
+    (h : j ≤ i.castSucc) (a : Γ(S, ⊤)) :
+    (cubeConn S i.succ).appTop (cubeFaceEquation S j a) = cubeFaceEquation S j.castSucc a := by
+  have hj : j < i.succ := Fin.le_castSucc_iff.mp h
+  rw [cubeConn_appTop_cubeFaceEquation_of_ne hj.ne, Fin.succAbove_succ_of_le _ _ hj.le]
+
+/-- The equation of a face in a coordinate after the combined one pulls back along a connection
+map to the equation of the face in the next coordinate. -/
+lemma cubeConn_castSucc_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 1)}
+    (h : i.castSucc < j) (a : Γ(S, ⊤)) :
+    (cubeConn S i.castSucc).appTop (cubeFaceEquation S j a) = cubeFaceEquation S j.succ a := by
+  rw [cubeConn_appTop_cubeFaceEquation_of_ne h.ne', Fin.succAbove_succ_of_lt _ _ h]
+
+/-- Let `l` and `l'` be the two combined coordinates of a connection map `z = x + y - x y`. Away
+from the face at `1` in the coordinate `l'`, the inverse image of the face `z = 1` is the face at
+`1` in the coordinate `l`, as a scheme pullback. -/
+private lemma isPullback_morphismRestrict_cubeFace_one_cubeConn_aux {i : Fin (n + 1)}
+    {l l' : Fin (n + 2)}
+    (w : cubeFace S l 1 ≫ cubeConn S i = cubeForget S i ≫ cubeFace S i 1)
+    (h : (cubeConn S i).appTop (cubeFaceEquation S i 1) =
+      -(cubeFaceEquation S l 1 * cubeFaceEquation S l' 1)) :
+    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S l' 1)
+    IsPullback (cubeFace S l 1 ∣_ U) ((cubeFace S l 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
+      (U.ι ≫ cubeConn S i) (cubeFace S i 1) := by
+  set U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S l' 1)
+  have H := isPullback_morphismRestrict (cubeFace S l 1) U
+  have hu : IsUnit (U.ι.appTop (cubeFaceEquation S l' 1)) := by
+    rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
+    exact Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen _ _ le_rfl U.ι_preimage_self.ge
+  -- On `U` the equations `z - 1` and `x - 1` differ by a unit, so they generate the same ideal.
+  refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
+  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ H, Scheme.IdealSheafData.comap_comp,
+    ker_cubeFace, ker_cubeFace]
+  simp only [Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
+  rw [h, map_neg, map_mul, Ideal.span_singleton_neg, Ideal.span_singleton_mul_right_unit hu]
+
+/-- Away from the face `y = 1`, the inverse image of the face `z = 1` under a connection map
+`z = x + y - x y` is the face `x = 1`, as a scheme pullback. -/
+lemma isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn (i : Fin (n + 1)) :
+    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S i.succ 1)
+    IsPullback (cubeFace S i.castSucc 1 ∣_ U)
+      ((cubeFace S i.castSucc 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
+      (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
+  isPullback_morphismRestrict_cubeFace_one_cubeConn_aux (cubeFace_castSucc_one_cubeConn i)
+    (cubeConn_appTop_cubeFaceEquation_self_one i)
+
+/-- Away from the face `x = 1`, the inverse image of the face `z = 1` under a connection map
+`z = x + y - x y` is the face `y = 1`, as a scheme pullback. -/
+lemma isPullback_morphismRestrict_cubeFace_succ_one_cubeConn (i : Fin (n + 1)) :
+    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S i.castSucc 1)
+    IsPullback (cubeFace S i.succ 1 ∣_ U)
+      ((cubeFace S i.succ 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
+      (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
+  isPullback_morphismRestrict_cubeFace_one_cubeConn_aux (cubeFace_succ_one_cubeConn i)
+    (by rw [cubeConn_appTop_cubeFaceEquation_self_one, mul_comm])
 
 /-- Two connection maps commute, up to reindexing. For `i = j` this is the associativity of
 `x + y - x y`. -/

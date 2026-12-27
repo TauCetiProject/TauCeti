@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
