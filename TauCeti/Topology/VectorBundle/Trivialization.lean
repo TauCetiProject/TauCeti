@@ -148,11 +148,15 @@ A vector bundle whose model fibre `F` has dimension one (`hF : finrank 𝕜 F = 
 In a fibre `E b` a nonzero vector `v` is a basis, and `TauCeti.VectorBundle.lineCoord hF hv :
 E b ≃L[𝕜] 𝕜` is the coordinate along it, so that `w = lineCoord hF hv w • v`. Along a continuous
 section `s` that vanishes nowhere these coordinates form a continuous function on the total space
-(`TauCeti.VectorBundle.continuous_lineCoord`). For the model fibre `𝕜` they give a linear
-trivialization over the whole base (`TauCeti.VectorBundle.sectionTrivialization`), with inverse
-`(b, c) ↦ c • s b`. Conversely, a linear trivialization `e` over the whole base of a bundle with
-nontrivial model fibre gives the nowhere-vanishing continuous section `b ↦ e.symm b v₀` for any
-nonzero `v₀` (`Bundle.Trivialization.exists_continuous_forall_ne_zero_of_baseSet_eq_univ`).
+(`TauCeti.VectorBundle.continuous_lineCoord`). Likewise any section is a multiple of a second one
+wherever the latter does not vanish (`TauCeti.VectorBundle.exists_forall_eq_smul`), and near a point
+where the second one is a local frame the factor is continuous wherever the first one is
+(`TauCeti.VectorBundle.exists_eventually_eq_smul_and_continuousAt`). For the model fibre `𝕜` the
+coordinates along `s` give a linear trivialization over the whole base
+(`TauCeti.VectorBundle.sectionTrivialization`), with inverse `(b, c) ↦ c • s b`. Conversely, a
+linear trivialization `e` over the whole base of a bundle with nontrivial model fibre gives the
+nowhere-vanishing continuous section `b ↦ e.symm b v₀` for any nonzero `v₀`
+(`Bundle.Trivialization.exists_continuous_forall_ne_zero_of_baseSet_eq_univ`).
 Over its base set, any linear trivialization gives in the same way a section which is continuous
 and nonzero at each point
 (`Bundle.Trivialization.exists_forall_mem_baseSet_continuousAt_and_ne_zero`), so a vector bundle
@@ -1134,6 +1138,32 @@ theorem continuous_lineCoord {s : ∀ b, E b} (hs : Continuous fun b ↦ TotalSp
     continuousAt_of_eventually_eq_smul hφ.continuousAt continuousAt_id
       (Filter.Eventually.of_forall fun v ↦ ?_) (hs₀ v₀.proj)
   simp only [TotalSpace.mk', lineCoord_smul_self, id]
+
+include hF in
+/-- Wherever a section `τ` of a line bundle does not vanish, every section is a multiple of `τ`. No
+continuity is assumed. -/
+theorem exists_forall_eq_smul (σ τ : ∀ b, E b) :
+    ∃ c : B → 𝕜, ∀ b, τ b ≠ 0 → σ b = c b • τ b := by
+  choose! c hc using fun b (hb : τ b ≠ 0) ↦
+    (⟨lineCoord hF hb (σ b), (lineCoord_smul_self hF hb _).symm⟩ : ∃ c : 𝕜, σ b = c • τ b)
+  exact ⟨c, hc⟩
+
+include hF in
+/-- **The transition between two local frames of a line bundle.** If `τ` is a local frame near
+`b₀`, continuous and vanishing nowhere, then near `b₀` every section `σ` is `c • τ` for a scalar
+function `c` that is continuous wherever `σ` is continuous and nonzero wherever `σ` is nonzero. -/
+theorem exists_eventually_eq_smul_and_continuousAt {σ τ : ∀ b, E b} {b₀ : B}
+    (hτ : ∀ᶠ b in 𝓝 b₀, ContinuousAt (fun b ↦ TotalSpace.mk' F b (τ b)) b ∧ τ b ≠ 0) :
+    ∃ c : B → 𝕜, ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b ∧
+      (ContinuousAt (fun b ↦ TotalSpace.mk' F b (σ b)) b → ContinuousAt c b) ∧
+      (σ b ≠ 0 → c b ≠ 0) := by
+  obtain ⟨c, hc₁⟩ := exists_forall_eq_smul hF σ τ
+  have hc : ∀ᶠ b in 𝓝 b₀, σ b = c b • τ b := hτ.mono fun b hb ↦ hc₁ b hb.2
+  refine ⟨c, ?_⟩
+  filter_upwards [hτ, hc.eventually_nhds] with b ⟨hτc, hτ₀⟩ hcb
+  refine ⟨hcb.self_of_nhds, fun hσc ↦ continuousAt_of_eventually_eq_smul
+    (φ := fun b ↦ TotalSpace.mk' F b (τ b)) hτc hσc (hcb.mono fun b hb ↦ by simp [← hb]) hτ₀,
+    fun hσ₀ hc₀ ↦ hσ₀ (by rw [hcb.self_of_nhds, hc₀, zero_smul])⟩
 
 end LineCoord
 
