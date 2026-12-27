@@ -36,11 +36,8 @@ Both morphisms come from universal properties, and so do the identities between 
 * *From the blowup to `N`.* On `Bl_I X`, with projection `π`, the image ideal of the pullback of
   `φ` is `I·𝒪_{Bl_I X}` (`AlgebraicGeometry.Scheme.Modules.Hom.imageIdealSheaf_pullback`), which
   is effective Cartier, hence invertible. So the pullback of `φ` is a surjection of `π^* F` onto an
-  invertible sheaf. The ideal `I·𝒪_U` is effective Cartier as well, being the image of the
-  injection `φ|_U` of the invertible sheaf `F|_U`, so the inclusion of `U` lifts to the blowup, and
-  the lift is scheme-theoretically dominant
-  (`AlgebraicGeometry.Scheme.IdealSheafData.isSchemeTheoreticallyDominant_blowupLift`). It factors
-  through `π⁻¹(U)`, which is therefore scheme-theoretically dense in `Bl_I X`
+  invertible sheaf. As `U` is scheme-theoretically dense in `X`, its inverse image `π⁻¹(U)` is
+  scheme-theoretically dense in `Bl_I X`
   (`AlgebraicGeometry.Scheme.IdealSheafData.isSchemeTheoreticallyDominant_preimage_blowupToBase`),
   and the universal property of the Nash modification gives a morphism `Bl_I X ⟶ N` over `X`.
 * *From `N` to the blowup.* On `N`, with projection `ν` and universal quotient `q : ν^* F ⟶ L`,
@@ -94,15 +91,6 @@ variable {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent] (U : X.Opens)
   (hF : isFiniteLocallyFree U ((pullback U.ι).obj F))
   (hr : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(pullback U.ι).obj F, hF⟩ x = 1)
   (φ : F ⟶ 𝟙_ X.Modules) (hφ : Mono ((pullback U.ι).map φ ≫ (pullbackObjUnitIso U.ι).hom))
-
-include hF hr hφ in
-/-- Over the open `U`, where `φ` is an injection of an invertible sheaf, the ideal `I·𝒪_U` is
-effective Cartier. -/
-private theorem isEffectiveCartier_comap_ι :
-    (φ.imageIdealSheaf.comap U.ι).IsEffectiveCartier := by
-  rw [← Hom.imageIdealSheaf_pullback]
-  exact InvertibleSheaf.isEffectiveCartier_imageIdealSheaf
-    ⟨_, (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨_, hF⟩).mpr hr⟩ _
 
 /-! ### From the blowup to the Nash modification -/
 
@@ -206,7 +194,6 @@ the universal properties of the blowup and of the Nash modification. -/
 def nashModificationBlowupIso [QuasiCompact U.ι] [IsSchemeTheoreticallyDominant U.ι] :
     nashModification F 1 U hF hr ≅ φ.imageIdealSheaf.blowup :=
   have := φ.imageIdealSheaf.isSchemeTheoreticallyDominant_preimage_blowupToBase U
-    (isEffectiveCartier_comap_ι F U hF hr φ hφ)
   let ν := nashModificationToBase F 1 U hF hr
   let π := φ.imageIdealSheaf.blowupToBase
   let a := nashModificationLift F 1 U hF hr π (blowupQuotientπ F φ) (rank_blowupQuotient F φ)
@@ -253,7 +240,9 @@ def nashModificationQuotientIsoComap [QuasiCompact U.ι] :
 
 /-- The isomorphism of the universal quotient with `I·𝒪_N`, followed by the inclusion of `I·𝒪_N`
 into the structure sheaf, carries the universal quotient map to the pullback of `φ`. -/
-@[reassoc]
+-- Only the unassociated form is a simp lemma: simp unfolds `(pullbackObjUnitIso _).hom` on the
+-- right (`Scheme.Modules.pullbackObjUnitIso_hom`), so the simp linter rejects the `_assoc` form.
+@[simp, reassoc]
 theorem nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι [QuasiCompact U.ι] :
     nashModificationQuotientπ F 1 U hF hr ≫ (nashModificationQuotientIsoComap F U hF hr φ hφ).hom ≫
         (φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr)).sheafι =

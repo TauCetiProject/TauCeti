@@ -123,19 +123,6 @@ lemma imageIdealSheaf_le_of_factor (I : X.IdealSheafData) (ψ : M ⟶ I.sheaf)
   rw [← hψ]
   exact (I.sections_eq_ideal U) ▸ I.sheafι_app_mem U (ψ.app U t)
 
-/-- Precomposing a functional with an isomorphism preserves its image ideal sheaf. -/
-lemma imageIdealSheaf_comp_iso {N : X.Modules} [N.IsQuasicoherent]
-    (φ : N ⟶ SheafOfModules.unit X.ringCatSheaf) (e : M ≅ N) :
-    (e.hom ≫ φ).imageIdealSheaf = φ.imageIdealSheaf := by
-  ext U s
-  simp only [imageIdealSheaf_ideal, mem_imageIdeal]
-  constructor
-  · rintro ⟨t, rfl⟩
-    exact ⟨e.hom.app U t, rfl⟩
-  · rintro ⟨t, rfl⟩
-    obtain ⟨t', ht'⟩ := (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2 t
-    exact ⟨t', congrArg (φ.app U) ht'⟩
-
 /-- A nonzero functional on a quasicoherent sheaf over a reduced scheme has a nonempty
 complement of the support of its image ideal. -/
 -- `show` selects scheme-module morphisms; a unit type ascription infers the generic sheaf Hom.
@@ -213,6 +200,12 @@ lemma imageIdealSheaf_comp_of_epi {N : X.Modules} [N.IsQuasicoherent]
   refine ψ.imageIdealSheaf_le_of_factor _ (Abelian.epiDesc q _ hk) ((cancel_epi q).mp ?_)
   exact (Category.assoc _ _ _).symm.trans <|
     (congrArg (· ≫ _) (Abelian.comp_epiDesc q _ hk)).trans (q ≫ ψ).toImageIdealSheaf_ι
+
+/-- Precomposing a functional with an isomorphism preserves its image ideal sheaf. -/
+lemma imageIdealSheaf_comp_iso {N : X.Modules} [N.IsQuasicoherent]
+    (φ : N ⟶ SheafOfModules.unit X.ringCatSheaf) (e : M ≅ N) :
+    (e.hom ≫ φ).imageIdealSheaf = φ.imageIdealSheaf :=
+  imageIdealSheaf_comp_of_epi φ e.hom
 
 /-- A quasicoherent module embedded in the structure sheaf is its image ideal sheaf. -/
 instance isIso_toImageIdealSheaf [Mono φ] : IsIso φ.toImageIdealSheaf := by

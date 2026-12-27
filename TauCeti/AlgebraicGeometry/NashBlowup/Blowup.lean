@@ -121,43 +121,6 @@ theorem isEffectiveCartier_comap_nashBlowupHom [QuasiCompact (smoothLocusOfDim R
   rwa [← Scheme.IdealSheafData.comap_comp,
     nashModificationPluckerIso_hom_nashModificationToBase] at h
 
-/-- The Nash cotangent bundle is the universal quotient on the Nash modification of `Ω_{X/R}`,
-compatibly with the projections. -/
-private theorem exists_iso_nashCotangentπ_comp_eq :
-    ∃ e : nashCotangent R X d ≅ nashModificationQuotient (X.relativeDifferentials R) d
-        (smoothLocusOfDim R X d) (isFiniteLocallyFree_pullback_relativeDifferentials R _)
-        (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _),
-      nashCotangentπ R X d ≫ e.hom.hom = nashModificationQuotientπ _ d _ _ _ := by
-  obtain ⟨e, he, -⟩ := existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage
-    (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
-    (isFiniteLocallyFree_pullback_relativeDifferentials R _)
-    (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
-    (nashBlowupHom R X d) (nashCotangentπ R X d) (rank_nashCotangent R X d)
-    (nashModificationQuotientπ _ d _ _ _) (rank_nashModificationQuotient _ d _ _ _)
-  exact ⟨ObjectProperty.isoMk _ e, he⟩
-
-/-- The top exterior power of the projection onto the Nash cotangent bundle is the pullback along
-the Plücker isomorphism of the projection onto the universal quotient of
-`N(X, ⋀ᵈ Ω_{X/R}, 1, U)`. -/
-@[reassoc]
-private theorem exteriorPowerFiniteLocallyFree_nashCotangentπ_comp_hom :
-    let hF := isFiniteLocallyFree_pullback_relativeDifferentials R (smoothLocusOfDim R X d).ι
-    let hr := rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d hF
-    (pullbackExteriorPowerComparison (nashBlowupHom R X d) d).app (X.relativeDifferentials R) ≫
-        (nashCotangentπ R X d).exteriorPowerFiniteLocallyFree d ≫
-        ((FiniteLocallyFreeSheaf.exteriorPower _ d).map
-          (exists_iso_nashCotangentπ_comp_eq R X d).choose.hom).hom ≫
-        (nashModificationPluckerQuotientIso _ d _ hF hr).hom =
-      (pullbackCongr
-          (nashModificationPluckerIso_hom_nashModificationToBase _ d _ hF hr).symm).hom.app _ ≫
-        (pullbackComp (nashModificationPluckerIso _ d _ hF hr).hom _).inv.app _ ≫
-        (pullback (nashModificationPluckerIso _ d _ hF hr).hom).map
-          (nashModificationQuotientπ _ 1 _ _ _) := by
-  intro hF hr
-  rw [Hom.exteriorPowerFiniteLocallyFree_comp_exteriorPower_map_hom_assoc,
-    (exists_iso_nashCotangentπ_comp_eq R X d).choose_spec]
-  exact exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom _ d _ hF hr
-
 /-- **The ideal `I·𝒪_{X*}` is the top exterior power of the Nash cotangent bundle.** If
 `φ : ⋀ᵈ Ω_{X/R} ⟶ 𝒪_X` is injective over the smooth locus of dimension `d`, whose inclusion is
 quasi-compact, then `⋀ᵈ L`, for `L` the Nash cotangent bundle, is isomorphic to the inverse image on
@@ -169,9 +132,7 @@ def exteriorPowerNashCotangentIsoComap [QuasiCompact (smoothLocusOfDim R X d).ι
   let P := nashModificationPluckerIso (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
     (isFiniteLocallyFree_pullback_relativeDifferentials R _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
-  (ObjectProperty.ι _).mapIso ((FiniteLocallyFreeSheaf.exteriorPower _ d).mapIso
-      (exists_iso_nashCotangentπ_comp_eq R X d).choose) ≪≫
-    nashModificationPluckerQuotientIso _ d _ _ _ ≪≫
+  nashModificationPluckerQuotientIso _ d _ _ _ ≪≫
     (pullback P.hom).mapIso (nashModificationQuotientIsoComap _ _ _ _ φ hφ) ≪≫
     asIso (Scheme.IdealSheafData.pullbackSheafHom _ P.hom) ≪≫
     eqToIso (congrArg Scheme.IdealSheafData.sheaf (by rw [← Scheme.IdealSheafData.comap_comp,
@@ -180,7 +141,9 @@ def exteriorPowerNashCotangentIsoComap [QuasiCompact (smoothLocusOfDim R X d).ι
 /-- The isomorphism `⋀ᵈ L ≅ I·𝒪_{X*}`, followed by the inclusion of `I·𝒪_{X*}` into the structure
 sheaf, carries the top exterior power of the projection `ν^* Ω_{X/R} ⟶ L`, read through
 `ν^* ⋀ᵈ Ω_{X/R} ≅ ⋀ᵈ ν^* Ω_{X/R}`, to the pullback of `φ`. -/
-@[reassoc]
+-- Only the unassociated form is a simp lemma: simp unfolds `(pullbackObjUnitIso _).hom` on the
+-- right (`Scheme.Modules.pullbackObjUnitIso_hom`), so the simp linter rejects the `_assoc` form.
+@[simp, reassoc]
 theorem exteriorPowerFiniteLocallyFree_exteriorPowerNashCotangentIsoComap_hom_sheafι
     [QuasiCompact (smoothLocusOfDim R X d).ι] :
     (pullbackExteriorPowerComparison (nashBlowupHom R X d) d).app (X.relativeDifferentials R) ≫
@@ -206,6 +169,8 @@ theorem exteriorPowerFiniteLocallyFree_exteriorPowerNashCotangentIsoComap_hom_sh
       (pullback P.hom).map I'.sheafι ≫ (pullbackObjUnitIso P.hom).hom := by
     have h := Scheme.IdealSheafData.eqToHom_sheafιUnit hI
     rw [Scheme.IdealSheafData.sheafιUnit_def, Scheme.IdealSheafData.sheafιUnit_def] at h
+    -- The unit is presented both in `Scheme.Modules` and in `SheafOfModules`, so `rw` cannot
+    -- rewrite with `h` inside this composite; the step is applied as a term.
     exact (congrArg (_ ≫ ·) h).trans (I'.pullbackSheafHom_sheafι P.hom)
   have hq := nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι
     ((exteriorPower d).obj (X.relativeDifferentials R)) (smoothLocusOfDim R X d)
@@ -219,11 +184,14 @@ theorem exteriorPowerFiniteLocallyFree_exteriorPowerNashCotangentIsoComap_hom_sh
   change _ ≫ _ ≫ _ ≫ s = _
   change _ ≫ _ ≫ _ ≫ _ ≫ s = _ at key
   simp only [exteriorPowerNashCotangentIsoComap, Iso.trans_hom, Functor.mapIso_hom, asIso_hom,
-    eqToIso.hom, ObjectProperty.ι_map, Category.assoc]
-  refine (exteriorPowerFiniteLocallyFree_nashCotangentπ_comp_hom_assoc R X d _).trans ?_
+    eqToIso.hom, Category.assoc]
+  refine (exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom_assoc
+    _ d _ hF hr _).trans ?_
   refine (congrArg (_ ≫ _ ≫ ·) key).trans ?_
-  exact (Category.assoc _ _ _).symm.trans
-    ((pullbackComp P.hom ν' ≪≫ pullbackCongr hP).inv_hom_id_app_assoc _ _)
+  -- Both `pullbackCongr`s are `eqToIso`s, so the first is the inverse of the second.
+  have hc : (pullbackCongr hP.symm).hom = (pullbackCongr hP).inv := rfl
+  rw [hc, Iso.trans_hom, NatTrans.comp_app, Category.assoc, Iso.inv_hom_id_app_assoc,
+    Iso.inv_hom_id_app_assoc]
 
 end
 
