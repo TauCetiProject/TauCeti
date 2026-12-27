@@ -60,21 +60,28 @@ def escapingMeasure (k : ℕ) : Measure ℝ :=
   ENNReal.ofReal (1 - Real.exp (-k)) • Measure.dirac 0 +
     ENNReal.ofReal (Real.exp (-k) / 2) • (Measure.dirac (k : ℝ) + Measure.dirac (-k : ℝ))
 
+/-- The escaping measure as a combination of the Dirac measures at `0`, `k` and `-k`. -/
+theorem escapingMeasure_def (k : ℕ) :
+    escapingMeasure k = ENNReal.ofReal (1 - Real.exp (-k)) • Measure.dirac 0 +
+      ENNReal.ofReal (Real.exp (-k) / 2) • (Measure.dirac (k : ℝ) + Measure.dirac (-k : ℝ)) := by
+  rw [escapingMeasure]
+
 /-- The escaping measures are probability measures. -/
 instance isProbabilityMeasure_escapingMeasure (k : ℕ) :
     IsProbabilityMeasure (escapingMeasure k) := by
   constructor
   have h' : 0 ≤ 1 - Real.exp (-k) :=
     sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 k.cast_nonneg))
-  simp only [escapingMeasure, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+  simp only [escapingMeasure_def, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     measure_univ, smul_eq_mul, mul_one, mul_add]
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add h' (by positivity)]
   simp
 
 /-- The escaping measures are admissible. -/
-theorem isAdmissible_escapingMeasure (k : ℕ) : IsAdmissible (escapingMeasure k) :=
-  ((isAdmissible_dirac _).smul ENNReal.ofReal_ne_top).add
+theorem isAdmissible_escapingMeasure (k : ℕ) : IsAdmissible (escapingMeasure k) := by
+  rw [escapingMeasure_def]
+  exact ((isAdmissible_dirac _).smul ENNReal.ofReal_ne_top).add
     (((isAdmissible_dirac _).add (isAdmissible_dirac _)).smul ENNReal.ofReal_ne_top)
 
 /-- The escaping measures converge weakly to `δ₀`. -/
@@ -88,7 +95,7 @@ theorem tendsto_escapingMeasure :
   -- The atom at `0` alone has mass `1 - e^{-k}`.
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds (fun k ↦ ?_)
     fun k ↦ prob_le_one (μ := escapingMeasure k)
-  simp [escapingMeasure, Measure.dirac_apply_of_mem hU]
+  simp [escapingMeasure_def, Measure.dirac_apply_of_mem hU]
 
 /-- The partition function of two sites with coupling `1` for the single-site measure `δ₀` is
 `1`. -/
@@ -103,7 +110,7 @@ theorem le_partitionFunction_escapingMeasure (k : ℕ) :
     ENNReal.ofReal (Real.exp ((k : ℝ) ^ 2 - 2 * k) / 4) ≤
       partitionFunction (fun _ : Sym2 (Fin 2) ↦ 1) (escapingMeasure k) := by
   have hatom : ENNReal.ofReal (Real.exp (-k) / 2) ≤ escapingMeasure k {(k : ℝ)} := by
-    simp only [escapingMeasure, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    simp only [escapingMeasure_def, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul]
     refine le_trans ?_ le_add_self
     refine le_mul_of_one_le_right' ?_

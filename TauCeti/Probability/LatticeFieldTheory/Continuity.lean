@@ -111,7 +111,7 @@ private theorem exists_lintegral_rpow_le
           (f := fun _ t ↦ ENNReal.ofReal (Real.exp (2 * c * t ^ 2))) fun _ ↦ by fun_prop]
     _ ≤ ENNReal.ofReal (C ^ 2) * ∏ _x : V, (B : ℝ≥0∞) := by gcongr
     _ = ((C ^ 2).toNNReal * B ^ Fintype.card V : ℝ≥0) := by
-        simp [ENNReal.ofReal]
+        rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, ENNReal.coe_pow, prod_const, card_univ]
 
 /-- **Continuity of product expectations.** If `ρ_i → ρ` weakly and `∫ exp (c φ²) dρ_i` is
 eventually bounded for every real `c`, then `∫ G dρ_i^{⊗V} → ∫ G dρ^{⊗V}` for every continuous `G`
@@ -124,9 +124,12 @@ theorem tendsto_integral_pi_of_tendsto (hlim : Tendsto ρs l (𝓝 ρ))
     Tendsto (fun i ↦ ∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ))) l
       (𝓝 (∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρ : Measure ℝ)))) := by
   obtain ⟨D, hD⟩ := exists_lintegral_rpow_le hbound hGC
-  exact tendsto_integral_of_rpow_bound hG
+  have h := tendsto_integral_of_rpow_bound (C := D) hG
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
-      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two hD
+      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two
+  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    ProbabilityMeasure.toMeasure_pi] at h
+  exact h hD
 
 variable [DecidableEq V]
 
@@ -150,9 +153,13 @@ theorem tendsto_partitionFunction (hlim : Tendsto ρs l (𝓝 ρ))
     hbound fun φ ↦ by simpa only [Real.abs_exp, one_mul] using hK φ
   simp_rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le] at hD
   simp_rw [partitionFunction_def]
-  exact tendsto_lintegral_of_rpow_bound (g := fun φ ↦ (Real.exp (-hamiltonian J φ)).toNNReal)
-    (by fun_prop) ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
-      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two hD
+  have h := tendsto_lintegral_of_rpow_bound (C := D)
+    (g := fun φ ↦ (Real.exp (-hamiltonian J φ)).toNNReal) (by fun_prop)
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
+      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two
+  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    ProbabilityMeasure.toMeasure_pi, ENNReal.ofNNReal_toNNReal] at h
+  exact h hD
 
 /-- **Continuity of Gibbs expectations in the single-site measure.** If `ρ_i → ρ` weakly and
 `∫ exp (c φ²) dρ_i` is eventually bounded for every real `c`, then `⟨F⟩_{V,J,ρ_i} → ⟨F⟩_{V,J,ρ}` for
