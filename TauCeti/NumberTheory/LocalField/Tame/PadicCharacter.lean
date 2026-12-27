@@ -262,7 +262,6 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
   have hmem {σ : inertiaSubgroup K} : σ ∈ D ↔ inertiaPadicTameCharacter K hℓ σ = 1 :=
     MonoidHom.mem_ker
   refine hasUnitProOrder_iff.2 fun N ↦ ?_
-  have : Finite (D ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen'
   -- The wild inertia group as a subgroup of `D`: the kernel of the tame character on `D`.
   let P : Subgroup D := ((wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)).subgroupOf D
   have hker : ((inertiaTameCharacter K).toMonoidHom.domRestrict D).ker = P := by

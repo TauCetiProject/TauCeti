@@ -190,22 +190,18 @@ theorem factorial_smul_coeff_expPointPolynomial_one_tmul (n : ℕ) (h : H) :
     -- Keep the comparison maps, so that `algEquivSelf` cancels its inverse.
     simp [-CounitAlgebra.algEquivSelf_apply, -CounitAlgebra.algEquivSelf_symm_apply]
 
-omit [Algebra ℚ (A ⊗[R] H)] in
-private theorem tangentBaseChangeLieEquiv_smul (a : A) (d : Derivation R H (CounitAlgebra R H A)) :
-    tangentBaseChangeLieEquiv (R := R) (K := A) (H := H) (a • d) =
-      a • tangentBaseChangeLieEquiv d :=
-  _root_.map_smul _ a d
-
 /-- **The exponential on a line is polynomial**: the value of `exp (a • d)` at `h` is a polynomial
 in `a`. -/
 theorem expValuePoint_smul_apply (a : A) (h : H) :
     (expValuePoint (a • d) (by
-        simpa only [tangentBaseChangeLieEquiv_smul] using
-          exists_iterate_leftInvariantDerivation_smul_eq_zero hd a)).ofConv h =
+        rw [_root_.map_smul]
+        exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd a)).ofConv h =
       (expPointPolynomial (tangentBaseChangeLieEquiv d) hd (1 ⊗ₜ[R] h)).eval a := by
   rw [← Polynomial.coe_aeval_eq_eval, ← expPointAt_apply, expPointAt_eq_toConv_expPoint]
   refine (expValuePoint_apply _ h).trans ?_
-  simp only [tangentBaseChangeLieEquiv_smul]
+  have hsmul : tangentBaseChangeLieEquiv (R := R) (K := A) (H := H) (a • d) =
+      a • tangentBaseChangeLieEquiv d := _root_.map_smul _ a d
+  simp only [hsmul]
 
 /-- **The coordinates of the powers of an exponential are polynomials in the exponent.** -/
 theorem pow_expValuePoint_apply (m : ℕ) (h : H) :

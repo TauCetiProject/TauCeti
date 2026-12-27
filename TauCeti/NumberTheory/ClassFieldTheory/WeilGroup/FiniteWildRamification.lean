@@ -160,20 +160,17 @@ theorem exists_openSubgroup_inertia_forall_apply_eq_one_of_inertiaPadicTameChara
   let c' : CrossedCocycle (β.comp ((η.comp ι : _ →ₜ* Q) : inertiaSubgroup K →* Q)) :=
     c.comap (ι : inertiaSubgroup K →* WeilGroup K)
   have hc' (σ) : c' σ = c (inertiaToWeil K σ) := c.comap_apply (ι : inertiaSubgroup K →* _) σ
-  obtain ⟨U, hU⟩ := (η.comp ι).exists_openSubgroup_map_eq_one
-  have hη := (Subgroup.isOpen_mono (H₁ := U.toSubgroup)
-    (H₂ := ((η.comp ι : _ →ₜ* Q) : inertiaSubgroup K →* Q).ker)
-    (fun σ hσ ↦ MonoidHom.mem_ker.2 (hU σ hσ)) U.isOpen).preimage
-      (continuous_subtypeVal (p := (· ∈ D)))
+  have ho := (η.comp ι).toMonoidHom.continuous_iff_isOpen_ker.1 (η.comp ι).continuous
+  have hη := D.subgroupOf_isOpen _ ho
   -- The kernel `D` of the tame character has pro-order prime to `ℓ`, so the cutoff is open in it.
   have hW := CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_forall_fgContinuous (c := c') (P := D)
     (IsLocalRing.isAdic_maximalIdeal ℤ_[ℓ]) (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
     hη ((hasUnitProOrder_ker_inertiaPadicTameCharacter K hℓ).of_isOpen hη)
     fun h ↦ by simpa only [hc'] using (hc h).comp continuous_subtypeVal
   obtain ⟨N, hN⟩ := D.exists_openNormalSubgroup_comap_le ⟨_, hW⟩
-  refine ⟨N.toOpenSubgroup ⊓ U, fun σ hσ ↦ ?_⟩
+  refine ⟨N.toOpenSubgroup ⊓ ⟨_, ho⟩, fun σ hσ ↦ ?_⟩
   obtain ⟨hσN, hσU⟩ := OpenSubgroup.mem_inf.1 hσ
-  refine ⟨hU σ hσU, fun ht ↦ ?_⟩
+  refine ⟨MonoidHom.mem_ker.1 hσU, fun ht ↦ ?_⟩
   have hσW : (⟨σ, MonoidHom.mem_ker.2 ht⟩ : D) ∈ (c'.wildCutoff D).subgroupOf D :=
     hN (Subgroup.mem_comap.2 hσN)
   exact (hc' σ).symm.trans

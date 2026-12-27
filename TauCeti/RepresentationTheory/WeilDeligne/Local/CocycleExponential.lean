@@ -133,8 +133,6 @@ theorem HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp
   obtain ⟨hN, U, hU⟩ := (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).1 hc
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have : Finite (inertiaSubgroup K ⧸ U.toSubgroup) :=
-    U.toSubgroup.quotient_finite_of_isOpen U.isOpen
   -- Compare the two exponentials at a power of `σ` in `U`.
   obtain ⟨n, hn, -, hσn⟩ :=
     Subgroup.exists_pow_mem_of_index_ne_zero U.toSubgroup.index_ne_zero_of_finite σ
