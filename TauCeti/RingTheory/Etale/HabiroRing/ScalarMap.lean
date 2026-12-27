@@ -7,9 +7,6 @@ module
 
 public import TauCeti.RingTheory.Etale.HabiroRing
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Perfection
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
@@ -98,6 +95,7 @@ noncomputable def scalarMap : R →+* arithmeticHabiroRing R :=
       exact (Λ.completedEtaleFrobenius_algebraMap _).trans <| by simp
 
 /-- The image of `a` under the scalar embedding is the family of the constants `ψ_m⁻¹ a`. -/
+@[simp]
 theorem coe_scalarMap (a : R) :
     (scalarMap h a : TaylorProduct R) = TaylorProduct.constants R fun m ↦ (h.adamsEquiv m).symm a :=
   (rfl)
@@ -105,35 +103,29 @@ theorem coe_scalarMap (a : R) :
 /-- The component of order `m` of the image of `a` under the scalar embedding is `ψ_m⁻¹ a`. -/
 theorem taylor_scalarMap (a : R) (m : ℕ+) :
     taylor m (scalarMap h a) = algebraMap R _ ((h.adamsEquiv m).symm a) := by
-  simp [coe_scalarMap]
+  simp
 
 /-- Multiplication by the image of `a` under the scalar embedding multiplies the coordinates of
 order `m` by `ψ_m⁻¹ a`. -/
 theorem coord_scalarMap_mul (a : R) (f : arithmeticHabiroRing R) (m : ℕ+) (k j : ℕ) :
     TaylorProduct.coord m k j (scalarMap h a * f : arithmeticHabiroRing R) =
       (h.adamsEquiv m).symm a * TaylorProduct.coord m k j (f : TaylorProduct R) := by
-  simp [coe_scalarMap]
+  simp
 
-/-- The scalar embedding is injective: its component of order `1` is the inclusion of constants. -/
+/-- The scalar embedding is injective. -/
 theorem scalarMap_injective : Function.Injective (scalarMap h) := fun a b hab ↦ by
-  simpa [coe_scalarMap] using congr(TaylorProduct.coord 1 0 0 ($hab : TaylorProduct R))
+  simpa using congr(TaylorProduct.coord 1 0 0 ($hab : TaylorProduct R))
 
 section BaseChange
 
 variable {A : Type*} [CommRing A] [Algebra A R] [Algebra.IsEpi ℤ A] [Algebra.FormallyEtale ℤ A]
-
-omit [Algebra.FormallyEtale ℤ R] [Algebra.FormallyEtale ℤ A] in
-private theorem adamsEquiv_symm_algebraMap (m : ℕ+) (a : A) :
-    (h.adamsEquiv m).symm (algebraMap A R a) = algebraMap A R a :=
-  RingHom.congr_fun (Algebra.IsEpi.ringHom_ext (R := ℤ) (Subsingleton.elim _ _) :
-    ((h.adamsEquiv m).symm.toRingHom).comp (algebraMap A R) = algebraMap A R) a
 
 omit [Algebra.FormallyEtale ℤ A] in
 /-- On the image of a ring `A` that is epi over `ℤ`, the scalar embedding is given by the constant
 families. -/
 theorem coe_scalarMap_algebraMap (a : A) :
     (scalarMap h (algebraMap A R a) : TaylorProduct R) = algebraMap R _ (algebraMap A R a) := by
-  simp only [coe_scalarMap, adamsEquiv_symm_algebraMap]
+  simp only [coe_scalarMap, ArithmeticLambdaStructure.IsPerfect.adamsEquiv_symm_algebraMap]
   exact TaylorProduct.constants_const _
 
 /-- The difference of the two sides of the gluing equation of a family at `m → n = p * m`. -/
@@ -166,36 +158,51 @@ private noncomputable abbrev completionMap (p : ℕ) :
     AdicCompletion (span {(p : A)}) A →+* AdicCompletion (span {(p : R)}) R :=
   AdicCompletion.mapₐ (algebraMap A R).toIntAlgHom (span_natCast_le_comap (n := p))
 
-omit [Algebra.IsEpi ℤ A] in
-/-- The defect of the product of `scalarMap h a` with a family over `A` is `ψ_m⁻¹ a` times the image
-of the defect of the family over `A`. -/
+/-- Multiplication by `scalarMap h a` multiplies the defect at `m → n` by `ψ_m⁻¹ a`. -/
 private theorem defect_scalarMap_mul (p : ℕ) [Fact p.Prime] {m n : ℕ+} (hmn : (n : ℕ) = p * m)
-    (a : R) (x : TaylorProduct A) :
-    defect R p hmn (scalarMap h a * TaylorProduct.map (algebraMap A R) x) =
+    (a : R) (f : TaylorProduct R) :
+    defect R p hmn (scalarMap h a * f) =
       algebraMap _ _ (algebraMap R (AdicCompletion (span {(p : R)}) R) ((h.adamsEquiv m).symm a)) *
-        PowerSeries.map (AdjoinRoot.map (completionMap R A p) _ _ (map_cyclotomic n _).symm.dvd)
-          (defect A p hmn x) := by
+        defect R p hmn f := by
+  have hφ := mem_arithmeticHabiroRing_iff.mp (scalarMap h a).property p hmn
+  have hc : cyclotomicReexpand (AdicCompletion (span {(p : R)}) R) p hmn
+      (TaylorProduct.map (algebraMap R _) (scalarMap h a) m) =
+        algebraMap _ _
+          (algebraMap R (AdicCompletion (span {(p : R)}) R) ((h.adamsEquiv m).symm a)) := by
+    rw [coe_scalarMap, TaylorProduct.map_constants, TaylorProduct.constants_apply,
+      AlgHom.commutes, Function.comp_apply]
+  simp only [defect_apply, map_mul, Pi.mul_apply, ← hφ, hc, mul_sub]
+
+omit [Algebra.IsEpi ℤ A] in
+/-- The defect is natural in the coefficients. -/
+private theorem defect_map (p : ℕ) [Fact p.Prime] {m n : ℕ+} (hmn : (n : ℕ) = p * m)
+    (x : TaylorProduct A) :
+    defect R p hmn (TaylorProduct.map (algebraMap A R) x) =
+      PowerSeries.map (AdjoinRoot.map (completionMap R A p) _ _ (map_cyclotomic n _).symm.dvd)
+        (defect A p hmn x) := by
   have hc := AdicCompletion.mapₐ_comp_algebraMap (algebraMap A R).toIntAlgHom
     (span_natCast_le_comap (n := p))
   have hF := isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ (p := p)
     (algebraMap A R).toIntAlgHom span_natCast_le_comap
-  have hφ := (mem_arithmeticHabiroRing_iff.mp (scalarMap h a).property) p hmn
   have hm : TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R))
       (TaylorProduct.map (algebraMap A R) x) =
         TaylorProduct.map (completionMap R A p) (TaylorProduct.map (algebraMap A _) x) := by
     rw [TaylorProduct.map_map, TaylorProduct.map_map, hc, RingHom.toIntAlgHom_toRingHom]
-  rw [defect_apply, map_mul, map_mul, Pi.mul_apply, Pi.mul_apply, map_mul, ← hφ, ← mul_sub, hm,
-    TaylorProduct.map_map _ (completionMap R A p), hF, ← TaylorProduct.map_map, defect_apply,
-    map_sub, map_cyclotomicReexpand, ← TaylorProduct.map_apply, ← TaylorProduct.map_apply,
-    coe_scalarMap, TaylorProduct.map_constants, TaylorProduct.constants_apply, AlgHom.commutes,
-    Function.comp_apply]
+  have hφ : TaylorProduct.map (isFrobeniusLift_id_int.completedEtaleFrobenius R)
+      (TaylorProduct.map (completionMap R A p) (TaylorProduct.map (algebraMap A _) x)) =
+        TaylorProduct.map (completionMap R A p)
+          (TaylorProduct.map (isFrobeniusLift_id_int.completedEtaleFrobenius A)
+            (TaylorProduct.map (algebraMap A _) x)) := by
+    rw [TaylorProduct.map_map, hF, ← TaylorProduct.map_map]
+  simp only [defect_apply, hm, hφ, map_sub, map_cyclotomicReexpand]
+  simp only [TaylorProduct.map_apply]
 
 /-- The basis `ψ_m⁻¹ (b i)` of `R` over `A` obtained from a basis `b`. -/
 private noncomputable def twistedBasis {ι : Type*} (b : Module.Basis ι A R) (m : ℕ+) :
     Module.Basis ι A R :=
   b.map { (h.adamsEquiv m).symm with
     map_smul' := fun a x ↦ by
-      simp [Algebra.smul_def, adamsEquiv_symm_algebraMap h m a] }
+      simp [Algebra.smul_def, h.adamsEquiv_symm_algebraMap m a] }
 
 omit [Algebra.FormallyEtale ℤ R] [Algebra.FormallyEtale ℤ A] in
 private theorem twistedBasis_apply {ι : Type*} (b : Module.Basis ι A R) (m : ℕ+) (i : ι) :
@@ -208,22 +215,21 @@ private theorem coord_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι A R)
     TaylorProduct.coord m k j
         (∑ i, scalarMap h (b i) * TaylorProduct.map (algebraMap A R) (x i) : TaylorProduct R) =
       ∑ i, TaylorProduct.coord m k j (x i) • twistedBasis h b m i := by
-  simp [coe_scalarMap, twistedBasis_apply, Algebra.smul_def, mul_comm]
+  simp [twistedBasis_apply, Algebra.smul_def, mul_comm]
 
 /-- If `∑ i, scalarMap h (b i) * x i` is glued over `R`, each family `x i` is glued over `A`. -/
 private theorem mem_of_sum_mem {ι : Type*} [Fintype ι] (b : Module.Basis ι A R)
     {x : ι → TaylorProduct A}
     (hx : ∑ i, (scalarMap h (b i) : TaylorProduct R) * TaylorProduct.map (algebraMap A R) (x i) ∈
       arithmeticHabiroRing R) (i : ι) : x i ∈ arithmeticHabiroRing A := by
-  revert i
   suffices ∀ (p : ℕ) [Fact p.Prime] ⦃m n : ℕ+⦄ (hmn : (n : ℕ) = p * m) (k j : ℕ),
       (fun i ↦ TaylorProduct.coord n k j (Pi.single n (defect A p hmn (x i)))) = 0 by
-    refine fun i ↦ mem_iff_defect.mpr fun p _ m n hmn ↦ PowerSeries.ext fun k ↦ ?_
+    refine mem_iff_defect.mpr fun p _ m n hmn ↦ PowerSeries.ext fun k ↦ ?_
     simpa using TaylorProduct.coeff_eq_zero_iff_coord_eq_zero.mpr
       fun j _ ↦ congr_fun (this p hmn k j) i
   intro p _ m n hmn k j
   have h0 := mem_iff_defect.mp hx p hmn
-  simp only [map_sum, defect_scalarMap_mul] at h0
+  simp only [map_sum, defect_scalarMap_mul, defect_map] at h0
   refine AdicCompletion.eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero (twistedBasis h b m)
     (span_natCast_le_comap (n := p)) (by simp [Ideal.map_span]) ?_
   let y : TaylorProduct (AdicCompletion (span {(p : R)}) R) :=
@@ -280,9 +286,7 @@ private theorem exists_eq_sum_tmul {ι : Type*} [Fintype ι] (b : Module.Basis �
     (t : R ⊗[ℤ] arithmeticHabiroRing A) :
     ∃ g : ι → arithmeticHabiroRing A, t = ∑ i, b i ⊗ₜ g i := by
   -- The constant families make `H_A` an `A`-module, and scalars from `A` cross the tensor product.
-  let _ : Algebra A (arithmeticHabiroRing A) :=
-    ((algebraMap A (TaylorProduct A)).codRestrict _
-      (algebraMap_algebraMap_mem_arithmeticHabiroRing (A := A) (R := A))).toAlgebra
+  let _ := constAlgebra A A
   have := Algebra.IsEpi.compatibleSMul ℤ A R (arithmeticHabiroRing A)
   induction t with
   | add t t' ht ht' =>
@@ -293,26 +297,11 @@ private theorem exists_eq_sum_tmul {ι : Type*} [Fintype ι] (b : Module.Basis �
     refine ⟨fun i ↦ b.repr a i • f, ?_⟩
     simp only [← smul_tmul, ← sum_tmul, b.sum_repr]
 
-variable (R A) in
-/-- `A` is zero or a principal ideal domain, and `R` is étale over `A`, hence flat. -/
-private theorem free_of_finite [Module.Finite A R] : Module.Free A R := by
-  have := Algebra.IsEpi.isTorsionFree_of_formallySmooth ℤ A
-  rcases subsingleton_or_nontrivial A with _ | _
-  · have := Module.subsingleton A R
-    infer_instance
-  have := Algebra.IsEpi.isDomain ℤ A
-  have := Algebra.IsEpi.isPrincipalIdealRing ℤ A
-  have : Algebra.FormallyEtale A R := .of_restrictScalars (R := ℤ)
-  have : Algebra.FinitePresentation A R := Algebra.FinitePresentation.of_finiteType.mp inferInstance
-  have : Algebra.Etale A R := {}
-  have : Module.IsTorsionFree A R := inferInstance
-  exact Module.free_of_finite_type_torsion_free'
-
 variable (A) in
 /-- **Base change.** If `R` is a finite `A`-algebra, the homomorphism `R ⊗[ℤ] H_A →+* H_R` is
 bijective. -/
 theorem baseChange_bijective [Module.Finite A R] : Function.Bijective (baseChange h A) := by
-  have := free_of_finite R A
+  have := Algebra.IsEpi.free_of_finite_of_formallySmooth ℤ A R
   have key := bijective_sum_scalarMap_mul_map h (Module.Free.chooseBasis A R)
   refine ⟨fun t t' htt' ↦ ?_, fun f ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := exists_eq_sum_tmul R A (Module.Free.chooseBasis A R) t
@@ -343,14 +332,14 @@ noncomputable def baseChangeEquiv [Module.Finite A R] :
     letI := scalarAlgebra h
     R ⊗[ℤ] arithmeticHabiroRing A ≃ₐ[R] arithmeticHabiroRing R :=
   letI := scalarAlgebra h
-  .ofCommutes (.ofBijective _ (baseChange_bijective h A)) fun a ↦
-    (baseChange_tmul h a 1).trans (by rw [map_one, mul_one]; rfl)
+  .ofCommutes (.ofBijective _ (baseChange_bijective h A)) fun a ↦ by
+    simp [algebraMap_scalarAlgebra]
 
 @[simp]
 theorem baseChangeEquiv_tmul [Module.Finite A R] (a : R) (f : arithmeticHabiroRing A) :
     letI := scalarAlgebra h
-    baseChangeEquiv h A (a ⊗ₜ f) = scalarMap h a * map (algebraMap A R) f :=
-  baseChange_tmul h a f
+    baseChangeEquiv h A (a ⊗ₜ f) = scalarMap h a * map (algebraMap A R) f := by
+  simp [baseChangeEquiv]
 
 /-- The component of order `m` of the image of `a ⊗ₜ f` under the base-change isomorphism. -/
 theorem taylor_baseChangeEquiv_tmul [Module.Finite A R] (a : R) (f : arithmeticHabiroRing A)

@@ -15,6 +15,7 @@ import TauCeti.Data.PNat.PrimesLift
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.Unramified.LocalizationAway
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -123,13 +124,11 @@ theorem localizationAut_sub_pow_mem_span (hΔ : discr K ∣ Δ) {p : ℕ} (hp : 
   rw [← ((isRadical_iff_quotient_reduced _).mpr hred).radical, radical_eq_sInf, mem_sInf]
   rintro P ⟨hP, _⟩
   have hpP : (p : ℤ) ∈ (P.under (𝓞 K)).under ℤ := by
-    simpa [Ideal.under, mem_comap] using hP (mem_span_singleton_self _)
+    simpa [mem_under] using hP (mem_span_singleton_self _)
   have : (P.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
     ⟨hmax.eq_of_le IsPrime.ne_top' (by simpa [span_le] using hpP)⟩
-  have hx : σ • x - x ^ Nat.card (ℤ ⧸ (P.under (𝓞 K)).under ℤ) ∈ P.under (𝓞 K) :=
-    hσ (P.under (𝓞 K)) x
-  rwa [← (P.under (𝓞 K)).over_def (span {(p : ℤ)}),
-    Nat.card_congr (Int.quotientSpanNatEquivZMod p).toEquiv, Nat.card_zmod] at hx
+  have hx := hσ (P.under (𝓞 K)) x
+  rwa [natCard_quotient_under_of_liesOver (n := p)] at hx
 
 end Aut
 
@@ -156,7 +155,7 @@ private theorem isUnramifiedAt_primesEquiv_symm (hΔ : discr K ∣ Δ) {p : Nat.
     rw [← Q.over_def ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal,
       Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm]
     exact mem_span_singleton_self _
-  exact isUnramifiedAt_int hΔ hp Q (by simpa [Ideal.under, mem_comap] using this)
+  exact isUnramifiedAt_int hΔ hp Q (by simpa [mem_under] using this)
 
 open scoped Classical in
 /-- **Artin automorphisms.** Let `K / ℚ` be abelian and `discr K ∣ Δ`. This is the monoid
@@ -195,10 +194,8 @@ theorem artinAut_eq_of_isArithFrobAt (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (h : ¬ ((p : ℕ) : ℤ) ∣ Δ)
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] {σ : K ≃ₐ[ℚ] K}
     (hσ : IsArithFrobAt ℤ σ Q) : artinAut hΔ (p : ℕ+) = σ := by
-  have hu : Algebra.IsUnramifiedAt ℤ Q := by
-    have : ((p : ℕ) : ℤ) ∈ Q.under ℤ :=
-      Q.over_def (span {((p : ℕ) : ℤ)}) ▸ mem_span_singleton_self _
-    exact isUnramifiedAt_int hΔ h Q (by simpa [Ideal.under, mem_comap] using this)
+  have hu : Algebra.IsUnramifiedAt ℤ Q :=
+    isUnramifiedAt_int hΔ h Q ((natCast_mem_iff_dvd_of_liesOver Q).mpr dvd_rfl)
   rw [← isUnramifiedAt_ringOfIntegers_rat_iff] at hu
   exact isArithFrobAt_eq_of_isUnramifiedAt
     ((isArithFrobAt_ringOfIntegers_rat_iff _ Q).mpr (isArithFrobAt_artinAut hΔ h Q))
@@ -239,6 +236,7 @@ theorem isPerfect_abelianLambdaStructure (hΔ : discr K ∣ Δ) :
     exact funext fun a ↦ adams_abelianLambdaStructure R hΔ m a
 
 /-- The inverse of the Adams operation `ψ_m` is the action of the inverse of `artinAut hΔ m`. -/
+@[simp]
 theorem adamsEquiv_symm_abelianLambdaStructure (hΔ : discr K ∣ Δ) (m : ℕ+) (a : R) :
     ((isPerfect_abelianLambdaStructure R hΔ).adamsEquiv m).symm a =
       localizationAut Δ R (artinAut hΔ m)⁻¹ a := by

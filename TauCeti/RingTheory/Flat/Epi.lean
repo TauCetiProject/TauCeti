@@ -28,6 +28,10 @@ point of `Spec S`. If `S` is Noetherian, a single denominator suffices to write 
 there is an `s` in `R` whose image is not a zero divisor in `S` and for which `s • a` comes from `R`
 (`Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq`).
 
+If `R` is a principal ideal ring, then so is `S` (`Algebra.IsEpi.isPrincipalIdealRing_of_flat`), and
+every element of `S` is associated to an element of `R`
+(`Algebra.IsEpi.exists_associated_algebraMap`).
+
 If `R` is a domain and `S` is not zero, then `S` is a domain (`Algebra.IsEpi.isDomain_of_flat`) with
 the same field of fractions as `R` (`Algebra.IsEpi.isFractionRing_of_flat`). If `R` is a normal
 ring, one whose localizations at prime ideals are integrally closed domains, then every element of
@@ -99,6 +103,35 @@ theorem exists_algebraMap_mem_nonZeroDivisors_mul_eq [IsNoetherianRing S] (a : S
       simpa using hs₀
   exact hP.isPrime.ne_top (top_unique ((map_denIdeal_eq_top R a).ge.trans
     (Ideal.map_le_iff_le_comap.mpr hle)))
+
+/-- Every element of a flat epimorphic extension of a principal ideal ring is associated to an
+element of the base. -/
+theorem exists_associated_algebraMap [IsPrincipalIdealRing R] (a : S) :
+    ∃ r : R, Associated (algebraMap R S r) a := by
+  -- A generator `s` of the denominator ideal of `a` is a unit in `S`.
+  obtain ⟨s, hs⟩ := (IsPrincipalIdealRing.principal (Algebra.denIdeal (R := R) S a)).principal
+  rw [Ideal.submodule_span_eq] at hs
+  have hsa : s ∈ Algebra.denIdeal S a := hs ▸ Ideal.mem_span_singleton_self s
+  obtain ⟨r, hr⟩ := (Algebra.mem_denIdeal_iff S).mp hsa
+  have hu : IsUnit (algebraMap R S s) := by
+    rw [← Ideal.span_singleton_eq_top, ← Set.image_singleton, ← Ideal.map_span, ← hs,
+      map_denIdeal_eq_top]
+  exact ⟨r, hr ▸ associated_unit_mul_left a _ hu⟩
+
+include R in
+/-- A flat epimorphic extension of a principal ideal ring is a principal ideal ring. -/
+theorem isPrincipalIdealRing_of_flat [IsPrincipalIdealRing R] : IsPrincipalIdealRing S where
+  principal I := by
+    obtain ⟨r, hr⟩ := (IsPrincipalIdealRing.principal (I.comap (algebraMap R S))).principal
+    rw [Ideal.submodule_span_eq] at hr
+    refine ⟨algebraMap R S r, le_antisymm (fun x hx ↦ ?_) ?_⟩
+    · obtain ⟨a, ha⟩ := exists_associated_algebraMap R x
+      have : a ∈ I.comap (algebraMap R S) := I.mem_of_dvd ha.dvd' hx
+      rw [hr] at this
+      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp this
+      exact Ideal.mem_span_singleton.mpr ((map_dvd _ (dvd_mul_right r c)).trans ha.dvd)
+    · rw [Submodule.span_singleton_le_iff_mem, ← Ideal.mem_comap, hr]
+      exact Ideal.mem_span_singleton_self r
 
 section IsDomain
 

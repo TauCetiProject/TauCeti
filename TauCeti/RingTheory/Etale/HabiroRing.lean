@@ -50,9 +50,10 @@ Constant families do not give `H_R` the structure of an `R`-algebra in general: 
 components `a` belongs to `H_R` exactly when every `φ_p` fixes the image of `a`
 (`TauCeti.algebraMap_mem_arithmeticHabiroRing_iff`), so they do precisely when every `φ_p` fixes the
 image of `R`. If a ring `A` is epi over `ℤ`, such as a localization of `ℤ`, and `R` is an
-`A`-algebra, then the constant families from `A` belong to `H_R`. Write `A[q]^ℕ` for the completion
-of `A[q]` at all cyclotomic polynomials; for `A = ℤ` it is the classical Habiro ring. Taylor
-expansion at the roots `ζ_m` is then a ring homomorphism `A[q]^ℕ → H_R`
+`A`-algebra, then the constant families from `A` belong to `H_R` and make it an `A`-algebra
+(`TauCeti.arithmeticHabiroRing.constAlgebra`). Write `A[q]^ℕ` for the completion of `A[q]` at all
+cyclotomic polynomials; for `A = ℤ` it is the classical Habiro ring. Taylor expansion at the roots
+`ζ_m` is then a ring homomorphism `A[q]^ℕ → H_R`
 (`TauCeti.arithmeticHabiroRing.ofCycloCompletion`).
 
 If `R` itself is epi over `ℤ`, for instance `R = ℤ[1/Δ]`, then every `φ_p` is the identity, and
@@ -68,6 +69,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
 * `TauCeti.arithmeticHabiroRing R`: the arithmetic Habiro ring `H_R`, a subring of
   `TauCeti.TaylorProduct R`.
 * `TauCeti.arithmeticHabiroRing.taylor m`: the component `H_R →+* A_m(R)⟦x⟧`.
+* `TauCeti.arithmeticHabiroRing.constAlgebra R A`: the `A`-algebra structure on `H_R` given by the
+  constant families, for `A` epi over `ℤ`.
 * `TauCeti.arithmeticHabiroRing.toPadic R p`, `TauCeti.arithmeticHabiroRing.toLocal R p`: the image
   of `H_R` in the families over `R̂_p` glued along `φ_p`, and its components of order prime to `p`.
 * `TauCeti.arithmeticHabiroRing.map g`: the ring homomorphism `H_R →+* H_S` induced by
@@ -340,6 +343,27 @@ theorem taylor_apply (m : ℕ+) (f : arithmeticHabiroRing R) :
 @[ext]
 theorem ext {f g : arithmeticHabiroRing R} (h : ∀ m, taylor m f = taylor m g) : f = g :=
   Subtype.ext (funext fun m ↦ by simpa using h m)
+
+section Constants
+
+variable (R) (A : Type*) [CommRing A] [Algebra A R] [Algebra.IsEpi ℤ A]
+
+/-- The `A`-algebra structure on the arithmetic Habiro ring of an `A`-algebra `R` given by the
+constant families, for a ring `A` that is epi over `ℤ`, such as `ℤ[1/Δ]`. It is not an instance, as
+for `A = ℤ` there is already the canonical `ℤ`-algebra structure. -/
+@[implicit_reducible]
+noncomputable def constAlgebra : Algebra A (arithmeticHabiroRing R) :=
+  (((algebraMap R (TaylorProduct R)).comp (algebraMap A R)).codRestrict _
+    algebraMap_algebraMap_mem_arithmeticHabiroRing).toAlgebra
+
+/-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
+theorem coe_algebraMap_constAlgebra (a : A) :
+    letI := constAlgebra R A
+    (algebraMap A (arithmeticHabiroRing R) a : TaylorProduct R) =
+      algebraMap R _ (algebraMap A R a) :=
+  (rfl)
+
+end Constants
 
 section Local
 

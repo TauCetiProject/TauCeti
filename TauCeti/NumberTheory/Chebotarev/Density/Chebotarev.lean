@@ -203,13 +203,13 @@ theorem eventually_cofinite_iff_forall_frobeniusClass
 open IsDedekindDomain _root_.Ideal in
 /-- **An algebraic integer fixed by almost all Frobenius maps is a rational integer.** Let `Δ` be a
 nonzero integer, and let `x` be an integer of a number field `K` with `x ^ p ≡ x` modulo every prime
-of `K` that contains the rational prime `p` but not `Δ`. Then `x ∈ ℤ`. Indeed, in a finite Galois
-extension of `ℚ` containing `K` every automorphism is a Frobenius at infinitely many primes, so it
-fixes `x`. -/
+of `K` that contains the rational prime `p` but not `Δ`. Then `x ∈ ℤ`. -/
 theorem mem_range_algebraMap_int_of_forall_pow_sub_self_mem {K : Type*} [Field K] [NumberField K]
     {Δ : ℤ} (hΔ : Δ ≠ 0) {x : 𝓞 K}
     (hx : ∀ (p : ℕ) [Fact p.Prime] (Q : Ideal (𝓞 K)) [Q.IsPrime], (p : 𝓞 K) ∈ Q → (Δ : 𝓞 K) ∉ Q →
       x ^ p - x ∈ Q) : x ∈ (algebraMap ℤ (𝓞 K)).range := by
+  -- In a finite Galois extension `L` of `ℚ` containing `K` every automorphism is a Frobenius at
+  -- infinitely many primes, so it fixes `x`.
   obtain ⟨L, _, _, _, i, -⟩ := exists_isGalois_algHom_isPrimitiveRoot K 1
   let _ : Algebra K L := i.toRingHom.toAlgebra
   let y : 𝓞 L := algebraMap (𝓞 K) (𝓞 L) x
@@ -228,17 +228,13 @@ theorem mem_range_algebraMap_int_of_forall_pow_sub_self_mem {K : Type*} [Field K
     have := Q.isMaximal
     let p := absNorm (Q.asIdeal.under ℤ)
     have hp : Fact p.Prime := ⟨Ideal.prime_of_isMaximal_of_liesOver Q.asIdeal⟩
-    have hpQ : (p : 𝓞 L) ∈ Q.asIdeal := by
-      have : (p : ℤ) ∈ Q.asIdeal.under ℤ :=
-        Q.asIdeal.over_def (span {(p : ℤ)}) ▸ mem_span_singleton_self _
-      simpa [Ideal.under, mem_comap] using this
+    have hpQ : (p : 𝓞 L) ∈ Q.asIdeal := (natCast_mem_iff_dvd_of_liesOver Q.asIdeal).mpr dvd_rfl
     have h1 : y ^ p - y ∈ Q.asIdeal := by
-      have := hx p (Q.asIdeal.under (𝓞 K)) (by simpa [Ideal.under, mem_comap] using hpQ)
-        (by simpa [Ideal.under, mem_comap] using hΔQ)
-      simpa [Ideal.under, mem_comap] using this
-    have h2 : σ • y - y ^ Nat.card (ℤ ⧸ Q.asIdeal.under ℤ) ∈ Q.asIdeal := hσQ y
-    rw [← Q.asIdeal.over_def (span {(p : ℤ)}),
-      Nat.card_congr (Int.quotientSpanNatEquivZMod p).toEquiv, Nat.card_zmod] at h2
+      have := hx p (Q.asIdeal.under (𝓞 K)) (by simpa [mem_under] using hpQ)
+        (by simpa [mem_under] using hΔQ)
+      simpa [mem_under] using this
+    have h2 := hσQ y
+    rw [natCard_quotient_under_of_liesOver (n := p)] at h2
     simpa using add_mem h2 h1
   obtain ⟨q, hq⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := ℚ) (y : L)).mpr fun σ ↦
     congr(($(hσ σ) : L))
