@@ -59,6 +59,17 @@ namespace BialgHom
 
 section Differential
 
+/-- The differential of the conjugate `g l g⁻¹` of a cocharacter is `Ad(g)` applied to the
+differential of `l`. -/
+theorem derivationComp_conjCocharacter {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R (LaurentPolynomial R) (Bialgebra.CounitAlgebra R (LaurentPolynomial R) R)) :
+    derivationComp (B := R) (l.conjCocharacter g) d =
+      Derivation.adDerivation R (Derivation.pointInCounitAlgebra R g)
+        (derivationComp (B := R) l d) := by
+  rw [conjCocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    derivationComp_pointConjugationBialgEquiv, Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
+
 universe u
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
@@ -78,17 +89,6 @@ theorem eq_of_derivationComp_eq [CharZero k] {l l' : H →ₐc[k] LaurentPolynom
     rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
   rw [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
     derivationCompLieHom_apply, derivationCompLieHom_apply, hd, map_smul, map_smul, h]
-
-/-- The differential of the conjugate `g l g⁻¹` of a cocharacter is `Ad(g)` applied to the
-differential of `l`. -/
-theorem derivationComp_conjCocharacter (l : H →ₐc[k] LaurentPolynomial k)
-    (g : WithConv (H →ₐ[k] k))
-    (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
-    derivationComp (B := k) (l.conjCocharacter g) d =
-      Derivation.adDerivation k (Derivation.pointInCounitAlgebra k g)
-        (derivationComp (B := k) l d) := by
-  rw [conjCocharacter_def, derivationComp_comp, LinearMap.comp_apply,
-    derivationComp_pointConjugationBialgEquiv, Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
 /-- **In characteristic zero, a rational point centralizes a cocharacter `l` exactly when its
 adjoint action fixes the unit tangent differential `dl(1)`.** -/

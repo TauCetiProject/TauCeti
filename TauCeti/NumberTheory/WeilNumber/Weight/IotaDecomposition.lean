@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
@@ -77,8 +78,8 @@ that of `G`. No semisimplicity is assumed.
   every eigenvalue has one of these `ι`-weights.
 * `TauCeti.isIotaPure_of_mem_iotaWeightPart`: the eigenvalue of a nonzero eigenvector in the
   `ι`-weight-`β` part is `ι`-pure of weight `β`.
-* `TauCeti.weightPart_le_iotaWeightPart`: over an algebraically closed field, the weight-`n` part in
-  the sense of Weil numbers lies in the `ι`-weight-`n` part, for every `ι`.
+* `TauCeti.weightPart_le_iotaWeightPart`: if the characteristic polynomial of `F` splits, the
+  weight-`n` part in the sense of Weil numbers lies in the `ι`-weight-`n` part, for every `ι`.
 
 ## References
 
@@ -195,14 +196,9 @@ is `ι`-pure of weight `b k` for some `k`. -/
 theorem exists_isIotaPure_of_hasEigenvalue {κ : Type*} {b : κ → ℝ}
     (h : ⨆ k, iotaWeightPart ι q (b k) F = ⊤) {α : Ω} (hα : F.HasEigenvalue α) :
     ∃ k, IsIotaPure ι q (b k) α := by
-  by_contra! hne
-  -- Otherwise all these parts lie in the sum of the other generalized eigenspaces.
-  have hle : ⨆ k, iotaWeightPart ι q (b k) F ≤ ⨆ (μ) (_ : μ ≠ α), F.maxGenEigenspace μ :=
-    iSup_le fun k ↦ iotaWeightPart_eq_iSup_maxGenEigenspace.trans_le <|
-      biSup_mono fun μ hμ ↦ by rintro rfl; exact hne k hμ
-  have hdisj := F.independent_maxGenEigenspace α
-  rw [top_le_iff.1 (h.ge.trans hle), disjoint_top] at hdisj
-  exact hα (le_bot_iff.1 (hdisj ▸ Module.End.eigenspace_le_maxGenEigenspace))
+  refine F.mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top
+    (S := {α | ∃ k, IsIotaPure ι q (b k) α}) (top_le_iff.1 (h.ge.trans (iSup_le fun k ↦ ?_))) hα
+  exact iotaWeightPart_eq_iSup_maxGenEigenspace.trans_le (biSup_mono fun _ hμ ↦ ⟨k, hμ⟩)
 
 /-- An eigenvalue of `F` with a nonzero eigenvector in the `ι`-weight-`β` part of `F` is `ι`-pure of
 weight `β`. -/
@@ -280,11 +276,14 @@ theorem le_iotaWeightPart {U : Submodule Ω V} (hU : U ≤ U.comap F)
     U ≤ iotaWeightPart ι q β F := by
   classical exact Module.End.le_ker_aeval_rootsFactor hU hs h
 
-/-- Over an algebraically closed field, the weight-`n` part of `F`, on which the eigenvalues are
-Weil `q`-numbers of weight `n`, lies in the `ι`-weight-`n` part of `F`, for every `ι`. -/
-theorem weightPart_le_iotaWeightPart [Algebra ℚ Ω] [IsAlgClosed Ω] (n : ℤ) :
+/-- If the characteristic polynomial of `F` splits, the weight-`n` part of `F`, on which the
+eigenvalues are Weil `q`-numbers of weight `n`, lies in the `ι`-weight-`n` part of `F`, for every
+`ι`. -/
+theorem weightPart_le_iotaWeightPart [Algebra ℚ Ω] (hs : F.charpoly.Splits) (n : ℤ) :
     weightPart q n F ≤ iotaWeightPart ι q n F := by
-  refine le_iotaWeightPart weightPart_le_comap (IsAlgClosed.splits _) fun α hα ↦ ?_
+  refine le_iotaWeightPart weightPart_le_comap ?_ fun α hα ↦ ?_
+  · rw [charpoly_restrict_weightPart]
+    exact hs.of_dvd F.charpoly_monic.ne_zero weightFactor_dvd
   have h : IsWeilNumber q n α :=
     (isPure_restrict_weightPart (F := F)).isWeilNumber_of_mem_aroots (by simpa using hα)
   exact h.isIotaPure ι

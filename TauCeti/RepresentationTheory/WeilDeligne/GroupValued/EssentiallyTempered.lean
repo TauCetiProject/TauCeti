@@ -223,7 +223,8 @@ theorem isEssentiallyTempered_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjoi
   have hgr := h.isMonodromyGrading hΦ
   refine isEssentiallyTempered_of_isMonodromyGrading (h.one_lt hΦ) hΦ hI hs ?_
   rwa [((iSupIndep_iotaWeightPart.comp Int.cast_injective).le_iff_eq_of_iSup_eq_top
-    hgr.isInternal.submodule_iSup_eq_top).1 fun k ↦ weightPart_le_iotaWeightPart (ι := ι) k] at hgr
+    hgr.isInternal.submodule_iSup_eq_top).1 fun k ↦
+      weightPart_le_iotaWeightPart (ι := ι) (IsAlgClosed.splits _) k] at hgr
 
 variable {J : HopfIdeal E H}
 
