@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -15,6 +17,10 @@ The value at `x` of the right translate of `f` by `g` is `f (x * g)`. Differenti
 orbit map in `g` at one, in a direction `X`. This gives a function of `x` without putting
 a topology on a space of functions. We use the convention of `mvfderiv`, which is zero
 where the orbit map fails to be differentiable.
+
+The orbit map makes sense even on a monoid, as used in smooth coinduction. On a group
+with differentiable left translations, `rightTranslationDeriv_eq_frameDeriv` identifies
+this derivative with `frameDeriv` along the left-invariant vector field of `X`.
 -/
 
 public noncomputable section
@@ -26,8 +32,12 @@ namespace TauCeti
 
 variable {𝕜 E H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {G : Type*} [Mul G] [One G] [TopologicalSpace G] [ChartedSpace H G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+
+section
+
+variable [Mul G] [One G]
 
 /-- Differentiate `g ↦ f (x * g)` at one in direction `X` for each `x`. -/
 def rightTranslationDeriv (X : TangentSpace I (1 : G)) (f : G → V) : G → V :=
@@ -43,8 +53,7 @@ theorem rightTranslationDeriv_apply (X : TangentSpace I (1 : G)) (f : G → V) (
 theorem rightTranslationDeriv_const (X : TangentSpace I (1 : G)) (v : V) :
     rightTranslationDeriv X (fun _ ↦ v) = 0 := by
   funext x
-  rw [rightTranslationDeriv_apply, mvfderiv_const]
-  rfl
+  rw [rightTranslationDeriv_apply, mvfderiv_const, zero_apply, Pi.zero_apply]
 
 /-- The derivative in direction zero vanishes. -/
 @[simp]
@@ -95,7 +104,33 @@ theorem rightTranslationDeriv_mulHom {R F : Type*} [NormedField R] [NormedAlgebr
     funext g
     exact map_mul χ x g
   rw [rightTranslationDeriv_apply, h, mvfderiv_const_smul_field, Pi.smul_apply,
-    smul_eq_mul, mul_comm]
-  rfl
+    smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+
+end
+
+/-- Right differentiation commutes with precomposition by a left translation. -/
+theorem rightTranslationDeriv_mul_left [Semigroup G] [One G] (X : TangentSpace I (1 : G))
+    (f : G → V) (a : G) :
+    rightTranslationDeriv X (fun y ↦ f (a * y)) = fun x ↦ rightTranslationDeriv X f (a * x) := by
+  funext x
+  simp only [rightTranslationDeriv_apply, mul_assoc]
+
+/-- Differentiating the right translates of a function on a group is the same as
+differentiating along the left-invariant vector field. If the function fails to be
+differentiable at a point, both derivatives vanish there. -/
+theorem rightTranslationDeriv_eq_frameDeriv [Group G]
+    (hL : ∀ a : G, MDifferentiable I I (a * ·)) (X : GroupLieAlgebra I G) (f : G → V) :
+    rightTranslationDeriv X f = frameDeriv I mulInvariantVectorField X f := by
+  funext x
+  rw [rightTranslationDeriv_apply, frameDeriv_apply]
+  by_cases hf : MDifferentiableAt I 𝓘(𝕜, V) f x
+  · exact mvfderiv_comp_apply_of_eq 1 hf (hL x 1) (mul_one x) X
+  have h : ¬ MDifferentiableAt I 𝓘(𝕜, V) (fun g ↦ f (x * g)) 1 := by
+    intro hd
+    apply hf
+    simpa only [Function.comp_def, mul_inv_cancel_left] using
+      hd.comp_of_eq x (hL x⁻¹ x) (inv_mul_cancel x)
+  rw [mvfderiv_zero_of_not_mdifferentiableAt h, mvfderiv_zero_of_not_mdifferentiableAt hf,
+    zero_apply, zero_apply]
 
 end TauCeti

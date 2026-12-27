@@ -214,6 +214,17 @@ theorem coe_smul_unitSphere (e : E ≃ₗᵢ[R] E) (x : sphere (0 : E) 1) :
     ((e • x : sphere (0 : E) 1) : E) = e x :=
   coe_unitSphereEquiv_apply e x
 
+/-- The restriction of an isometry to the unit sphere agrees with its action. -/
+@[simp]
+theorem unitSphereEquiv_apply_eq_smul (e : E ≃ₗᵢ[R] E) (x : sphere (0 : E) 1) :
+    unitSphereEquiv e x = e • x :=
+  Subtype.ext ((coe_unitSphereEquiv_apply e x).trans (coe_smul_unitSphere e x).symm)
+
+/-- The unit-sphere equivalence as a function is the action of the isometry. -/
+theorem coe_unitSphereEquiv_eq_smul (e : E ≃ₗᵢ[R] E) :
+    ⇑(unitSphereEquiv e) = fun x ↦ e • x :=
+  funext (unitSphereEquiv_apply_eq_smul e)
+
 /-- The isometry equivalence of unit spheres induced by a linear isometry equivalence of `E` is
 the action of that isometry on the unit sphere. -/
 @[simp]

@@ -118,15 +118,12 @@ private theorem isGFinite_iff_finiteDimensional_span (κ : K →* G)
   have h : ρ.IsGFinite v ↔ τ.IsGFinite (L v) := by
     constructor
     · exact fun hv ↦ hv.map L
-    · intro hv
-      apply IsGFinite.of_injective L hL
-      exact hv
-  change ρ.IsGFinite v ↔ _
-  rw [h, isGFinite_iff]
+    · exact fun hv ↦ IsGFinite.of_injective L hL hv
+  refine h.trans ?_
   have hkv : (fun k ↦ τ k (L v)) = fun k x ↦ v.val.val (x * κ k) := by
     funext k x
     exact rightRegular_apply (κ k) (L v) x
-  rw [hkv]
+  rw [isGFinite_iff, hkv]
 
 /-- The right translates of a compact-finite vector by elements of `K` span a
 finite-dimensional space of functions on the whole monoid. -/
@@ -162,25 +159,41 @@ def HasDerivative (X : TangentSpace I (1 : G))
     (f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule) : Prop :=
   value g = TauCeti.rightTranslationDeriv X (value f)
 
+/-- The function represented by a derivative vector is the right derivative. -/
+theorem hasDerivative_def (X : TangentSpace I (1 : G))
+    (f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule) :
+    HasDerivative X f g ↔ value g = TauCeti.rightTranslationDeriv X (value f) :=
+  Iff.rfl
+
+/-- For smooth multiplication on a group, one may equivalently differentiate along
+the left-invariant vector field associated to `X`. -/
+theorem hasDerivative_iff_frameDeriv {G : Type*} [Group G] [TopologicalSpace G]
+    [ChartedSpace H G] [ContMDiffMul I ∞ G] {φ : P →* G} {κ : K →* G}
+    (X : GroupLieAlgebra I G) (f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule) :
+    HasDerivative X f g ↔ value g = TauCeti.frameDeriv I mulInvariantVectorField X (value f) := by
+  rw [hasDerivative_def, TauCeti.rightTranslationDeriv_eq_frameDeriv
+    (fun a ↦ (contMDiff_mul_left (I := I) (a := a) (n := ∞)).mdifferentiable (by simp))]
+
 /-- Pointwise criterion for a derivative vector. -/
 theorem hasDerivative_iff (X : TangentSpace I (1 : G))
     (f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule) :
     HasDerivative X f g ↔
       ∀ x, value g x = mvfderiv I (fun a ↦ value f (x * a)) 1 X := by
-  rw [HasDerivative, funext_iff]
+  rw [hasDerivative_def, funext_iff]
   simp only [TauCeti.rightTranslationDeriv_apply]
 
 /-- A compact-finite vector has at most one derivative in a given direction. -/
 theorem HasDerivative.unique {X : TangentSpace I (1 : G)}
     {f g h : (kFiniteContMDiffCoind I φ σ κ).toSubmodule}
-    (hg : HasDerivative X f g) (hh : HasDerivative X f h) : g = h :=
-  value_injective (Eq.trans hg (Eq.symm hh))
+    (hg : HasDerivative X f g) (hh : HasDerivative X f h) : g = h := by
+  rw [hasDerivative_def] at hg hh
+  exact value_injective (hg.trans hh.symm)
 
 /-- The zero vector has zero derivative in every direction. -/
 @[simp]
 theorem HasDerivative.zero (X : TangentSpace I (1 : G)) :
     HasDerivative (φ := φ) (σ := σ) (κ := κ) X 0 0 := by
-  rw [HasDerivative, map_zero]
+  rw [hasDerivative_def, map_zero]
   exact (TauCeti.rightTranslationDeriv_const X (0 : V)).symm
 
 /-- Differentiation of compact-finite vectors is additive whenever the derivatives exist. -/
@@ -188,31 +201,31 @@ theorem HasDerivative.add {X : TangentSpace I (1 : G)}
     {f g f' g' : (kFiniteContMDiffCoind I φ σ κ).toSubmodule}
     (hf : HasDerivative X f f') (hg : HasDerivative X g g') :
     HasDerivative X (f + g) (f' + g') := by
-  rw [HasDerivative, map_add, map_add, TauCeti.rightTranslationDeriv_add _
+  rw [hasDerivative_def] at hf hg ⊢
+  rw [map_add, map_add, TauCeti.rightTranslationDeriv_add _
     (fun x ↦ mdifferentiable_value_mul_left f x 1)
-    (fun x ↦ mdifferentiable_value_mul_left g x 1)]
-  exact congrArg₂ (· + ·) hf hg
+    (fun x ↦ mdifferentiable_value_mul_left g x 1), hf, hg]
 
 /-- Scaling the vector by a coefficient in `R` scales its derivative by the same coefficient. -/
 theorem HasDerivative.const_smul {X : TangentSpace I (1 : G)}
     {f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule} (hg : HasDerivative X f g) (a : R) :
     HasDerivative X (a • f) (a • g) := by
-  rw [HasDerivative, map_smul, map_smul, TauCeti.rightTranslationDeriv_const_smul]
-  exact congrArg (a • ·) hg
+  rw [hasDerivative_def] at hg ⊢
+  rw [map_smul, map_smul, TauCeti.rightTranslationDeriv_const_smul, hg]
 
 /-- The derivative in the zero direction vanishes. -/
 @[simp]
 theorem HasDerivative.zero_direction (f : (kFiniteContMDiffCoind I φ σ κ).toSubmodule) :
     HasDerivative 0 f 0 := by
-  rw [HasDerivative, map_zero, TauCeti.rightTranslationDeriv_zero_direction]
+  rw [hasDerivative_def, map_zero, TauCeti.rightTranslationDeriv_zero_direction]
 
 /-- Derivatives of the same vector add when their directions are added. -/
 theorem HasDerivative.add_direction {X Y : TangentSpace I (1 : G)}
     {f g h : (kFiniteContMDiffCoind I φ σ κ).toSubmodule}
     (hg : HasDerivative X f g) (hh : HasDerivative Y f h) :
     HasDerivative (X + Y) f (g + h) := by
-  rw [HasDerivative, map_add, TauCeti.rightTranslationDeriv_add_direction]
-  exact congrArg₂ (· + ·) hg hh
+  rw [hasDerivative_def] at hg hh ⊢
+  rw [map_add, TauCeti.rightTranslationDeriv_add_direction, hg, hh]
 
 /-- Scaling the direction by a scalar in the ground field scales the derivative
 via the coefficient algebra. This includes real directions and complex coefficients. -/
@@ -220,9 +233,8 @@ theorem HasDerivative.smul_direction [Algebra 𝕜 R] [IsScalarTower 𝕜 R V]
     {X : TangentSpace I (1 : G)} {f g : (kFiniteContMDiffCoind I φ σ κ).toSubmodule}
     (hg : HasDerivative X f g) (a : 𝕜) :
     HasDerivative (a • X) f (algebraMap 𝕜 R a • g) := by
-  rw [HasDerivative, map_smul, TauCeti.rightTranslationDeriv_smul_direction]
-  funext x
-  rw [Pi.smul_apply, algebraMap_smul, Pi.smul_apply, congrFun (show value g = _ from hg) x]
+  rw [hasDerivative_def] at hg ⊢
+  rw [map_smul, TauCeti.rightTranslationDeriv_smul_direction, hg, algebraMap_smul]
 
 section Character
 
@@ -252,7 +264,7 @@ theorem exists_hasDerivative_of_character (κ : K →* G) (χ : G →* F)
   · intro he
     rw [he, map_zero] at hf
     exact zero_ne_one ((congrFun hf 1).trans (map_one χ))
-  · rw [HasDerivative, map_smul, hf, TauCeti.rightTranslationDeriv_mulHom]
+  · rw [hasDerivative_def, map_smul, hf, TauCeti.rightTranslationDeriv_mulHom]
 
 /-- If an extending smooth character has nonzero differential on `X`, then some
 compact-finite vector has a nonzero derivative in that direction. -/
