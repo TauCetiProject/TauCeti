@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Finitely presented modules on a limit come from a finite stage
@@ -169,15 +170,6 @@ theorem exists_pullback_map_eq_pullback_map_of_isFiniteType {i : I}
   -- As above, `hf'` is the claim, with `a` and `b` underlying `a'` and `b'`.
   exact ⟨j.unop.left, j.unop.hom, hf'⟩
 
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- Morphisms with equal pullbacks to a stage have equal pullbacks to every later stage. -/
-private lemma pullback_map_comp_eq {i j k : I} (f : j ⟶ i) (g : k ⟶ j) {M N : (D.obj i).Modules}
-    {a b : M ⟶ N} (h : (PB (D.map f)).map a = (PB (D.map f)).map b) :
-    (PB (D.map (g ≫ f))).map a = (PB (D.map (g ≫ f))).map b := by
-  rw [D.map_comp, ← NatIso.naturality_1 (Scheme.Modules.pullbackComp _ _) a,
-    ← NatIso.naturality_1 (Scheme.Modules.pullbackComp _ _) b, Functor.comp_map, Functor.comp_map,
-    h]
-
 include hc in
 /-- The quasi-separated case of `exists_isIso_pullback_map`, in which the inverse on the limit
 descends to a morphism at a stage. -/
@@ -213,11 +205,12 @@ private theorem exists_isIso_pullback_map_of_quasiSeparatedSpace {i : I}
         Iso.inv_hom_id_app_assoc, IsIso.inv_hom_id_assoc,
         Iso.hom_inv_id_app, Functor.comp_obj])
   obtain ⟨l, t₁, t₂, ht⟩ := IsCofiltered.cospan g₁ g₂
-  replace h₁ := pullback_map_comp_eq g₁ t₁ h₁
-  replace h₂ := pullback_map_comp_eq g₂ t₂ h₂
-  rw [← ht] at h₂
-  have hiso : IsIso ((PB (D.map (t₁ ≫ g₁))).map w) := ⟨(PB (D.map (t₁ ≫ g₁))).map v, by
-    simpa using h₁, by simpa using h₂⟩
+  have hiso : IsIso ((PB (D.map (t₁ ≫ g₁))).map w) := by
+    refine ⟨(PB (D.map (t₁ ≫ g₁))).map v, ?_, ?_⟩
+    · rw [← Functor.map_comp, ← Functor.map_id, D.map_comp, ← Functor.map_eq_map_iff_of_iso
+        (Scheme.Modules.pullbackComp _ _), Functor.comp_map, Functor.comp_map, h₁]
+    · rw [ht, ← Functor.map_comp, ← Functor.map_id, D.map_comp, ← Functor.map_eq_map_iff_of_iso
+        (Scheme.Modules.pullbackComp _ _), Functor.comp_map, Functor.comp_map, h₂]
   refine ⟨l, (t₁ ≫ g₁) ≫ f, ?_⟩
   rw [D.map_comp]
   exact (NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ _) u).mp hiso
@@ -231,26 +224,29 @@ theorem exists_isIso_pullback_map {i : I} [CompactSpace (D.obj i)] {M N : (D.obj
     [M.IsQuasicoherent] [M.IsFiniteType] [N.IsFinitePresentation] (u : M ⟶ N)
     [hu : IsIso ((PB (c.π.app i)).map u)] :
     ∃ (j : I) (f : j ⟶ i), IsIso ((PB (D.map f)).map u) := by
-  have comp_iff {Z W : Scheme.{u}} (h : W ⟶ Z) (g : Z ⟶ D.obj i) :
-      IsIso ((PB h).map ((PB g).map u)) ↔ IsIso ((PB (h ≫ g)).map u) := by
-    rw [← NatIso.isIso_map_iff (Scheme.Modules.pullbackComp h g) u, Functor.comp_map]
   -- Being an isomorphism is local, so it is enough to treat the preimages of an affine open.
   refine exists_map_of_forall_isAffineOpen (fun _ g ↦ IsIso ((PB g).map u))
-    (fun _ _ h g _ ↦ (comp_iff h g).1 inferInstance) (fun Z g hg ↦ ?_) hu fun V hV hπ ↦ ?_
+    (fun _ _ h g _ ↦ ?_) (fun Z g hg ↦ ?_) hu fun V hV hπ ↦ ?_
+  · rw [← NatIso.isIso_map_iff (Scheme.Modules.pullbackComp h g), Functor.comp_map]
+    infer_instance
   · choose U hU hUg using hg
-    exact Scheme.Modules.Hom.isIso_of_fpqc _ (fun z ↦ (U z).ι)
+    refine Scheme.Modules.Hom.isIso_of_fpqc _ (fun z ↦ (U z).ι)
       (Scheme.ofArrows_opens_mem_fpqcTopology U
-        (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩))
-      fun z ↦ (comp_iff _ g).2 (hUg z)
+        (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩)) fun z ↦ ?_
+    rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ g)]
+    exact hUg z
   · -- The stage of `opensDiagram D i V` at `t` is the preimage of `V`, by `opensDiagram_obj`.
     let t : Over i := Over.mk (𝟙 i)
     let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map (𝟙 i) ⁻¹ᵁ V).ι ≫ D.map (𝟙 i)
     let u' : (PB p).obj M ⟶ (PB p).obj N := (PB p).map u
     have : IsAffine ((opensDiagram D i V).obj t) := hV.preimage (D.map (𝟙 i))
-    have : IsIso ((PB ((opensCone D c i V).π.app t)).map u') := (comp_iff _ p).2 hπ
+    have : IsIso ((PB ((opensCone D c i V).π.app t)).map u') := by
+      rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p)]
+      exact hπ
     obtain ⟨j, f, hf⟩ :=
       (isLimitOpensCone D c hc i V).exists_isIso_pullback_map_of_quasiSeparatedSpace u'
-    exact ⟨j, f, (comp_iff _ p).1 hf⟩
+    rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p)] at hf
+    exact ⟨j, f, hf⟩
 
 include hc in
 /-- **Isomorphic pullbacks to a limit are isomorphic at a stage.** Two finitely presented modules on

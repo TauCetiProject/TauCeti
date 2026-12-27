@@ -20,6 +20,7 @@ import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Line bundles over a limit of schemes
@@ -188,10 +189,8 @@ theorem exists_forall_pullback_map_eq_of_isLimit {i : I} [CompactSpace (F.obj i)
   choose j f hf using fun k ↦ exists_pullback_map_eq_of_isLimit hc (hab k)
   obtain ⟨l, fl, g, hg⟩ := IsCofiltered.wideCospan f
   refine ⟨l, fl, fun k ↦ ?_⟩
-  rw [← hg k, F.map_comp,
-    ← NatIso.naturality_1 (pullbackComp _ _) (a k),
-    ← NatIso.naturality_1 (pullbackComp _ _) (b k),
-    Functor.comp_map, Functor.comp_map, hf k]
+  rw [← hg k, F.map_comp, ← Functor.map_eq_map_iff_of_iso (pullbackComp _ _), Functor.comp_map,
+    Functor.comp_map, hf k]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
