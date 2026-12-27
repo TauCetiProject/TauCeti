@@ -76,6 +76,8 @@ through the unit then follow from its definition by regular functions. So every 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.exists_isUniformization`: every abelian scheme over
   `Spec ℂ` is uniformised by `ℂᵍ`, for `g` its relative dimension. The version
   `exists_isUniformization_of_smoothOfRelativeDimension` takes `g` as an argument.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_eq_of_isUniformization`: every complex normed
+  space that uniformises an abelian scheme of relative dimension `g` has complex dimension `g`.
 
 ## References
 
@@ -302,10 +304,16 @@ theorem exists_isUniformization_of_smoothOfRelativeDimension (A : AbelianScheme 
 uniformised by `ℂᵍ`, for `g` the relative dimension of `A`. -/
 theorem exists_isUniformization (A : AbelianScheme (Spec (.of ℂ))) :
     ∃ e : (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) →+
-      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e := by
-  have : Subsingleton (Spec (.of ℂ)) := inferInstanceAs (Subsingleton (PrimeSpectrum ℂ))
-  have := (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
-    congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint ℂ))
-  exact A.exists_isUniformization_of_smoothOfRelativeDimension _
+      Additive (Points (R := ℂ) A.toOver.hom), IsUniformization e :=
+  A.exists_isUniformization_of_smoothOfRelativeDimension _
+
+/-- **The dimension of a uniformising space.** A complex normed space that uniformises an abelian
+scheme over `Spec ℂ`, smooth of relative dimension `g`, has complex dimension `g`. -/
+theorem finrank_eq_of_isUniformization (A : AbelianScheme (Spec (.of ℂ))) {g : ℕ}
+    [SmoothOfRelativeDimension g A.toOver.hom] {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+    (he : IsUniformization e) : Module.finrank ℂ V = g := by
+  obtain ⟨u, hu⟩ := A.exists_isUniformization_of_smoothOfRelativeDimension g
+  rw [hu.finrank_eq he, Module.finrank_fin_fun]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

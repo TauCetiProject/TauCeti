@@ -37,6 +37,8 @@ invariant along the cyclic isogenies of degree `a d`.
 
 * `TauCeti.UpperHalfPlane.qExpansion_vadd`: the `q`-expansion of a translate.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_vadd`: the Laurent `q`-expansion of a translate.
+* `TauCeti.UpperHalfPlane.periodic_of_laurentQExpansion_pnat_mul_eq_expand`: a function whose
+  expansion at period `d h` is a series in `q ^ d` has period `h`.
 * `TauCeti.UpperHalfPlane.vadd_eventuallyEq_smul_iff`: translation by `x` multiplies `f` by `ζ`
   exactly when every nonzero coefficient of `qᵐ` has phase `(𝕢 h x) ^ m = ζ`.
 * `TauCeti.UpperHalfPlane.vadd_eq_smul_iff`: the same characterization on the whole upper
@@ -175,6 +177,30 @@ theorem laurentQExpansion_vadd (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) 
     LaurentSeries.rescale_coe]
   ext n
   simp [HahnSeries.coeff_single_mul, PowerSeries.coeff_coe, u, F]
+
+/-- **A period read off from the exponents.** Let `f` be a holomorphic function of period `d h`,
+meromorphic at `i∞`. If its Laurent `q`-expansion at period `d h` only has exponents divisible by
+`d`, so that it is a series in `q ^ d`, then `f` has period `h`. -/
+theorem periodic_of_laurentQExpansion_pnat_mul_eq_expand (hh : 0 < h) (hfhol : MDiff f) {d : ℕ+}
+    (hfper : Periodic (f ∘ ofComplex) (((d : ℕ) * h : ℝ) : ℂ))
+    (hf : MeromorphicAt (cuspFunction ((d : ℕ) * h) f) 0) {a : LaurentSeries ℂ}
+    (ha : laurentQExpansion ((d : ℕ) * h) f = LaurentSeries.expand ℂ d a) :
+    Periodic (f ∘ ofComplex) h := by
+  have hd : (0 : ℝ) < (d : ℕ) * h := mul_pos (Nat.cast_pos.mpr d.pos) hh
+  refine periodic_comp_ofComplex fun τ ↦ congrFun (eq_of_laurentQExpansion_eq
+    (f := fun τ ↦ f (h +ᵥ τ)) hd ?_ hfhol (meromorphicAt_cuspFunction_vadd hd hfper hf h) hf ?_) τ
+  · simpa only [upperRightHom_smul, Function.comp_def] using hfhol.comp
+      (_root_.UpperHalfPlane.mdifferentiable_smul
+        (g := Matrix.GeneralLinearGroup.upperRightHom h) (by simp))
+  -- translation by `h` multiplies `q` by a `d`-th root of unity
+  · rw [laurentQExpansion_vadd hd hfper hf, ha]
+    refine LaurentSeries.rescale_expand_of_pow_eq_one (Units.ext ?_) a
+    simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one, Periodic.qParam,
+      ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
+    refine ⟨1, ?_⟩
+    have := hh.ne'
+    push_cast
+    field_simp
 
 /-! ### Translation eigenfunctions -/
 

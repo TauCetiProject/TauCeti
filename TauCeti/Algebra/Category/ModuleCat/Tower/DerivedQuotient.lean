@@ -53,7 +53,7 @@ while the derived limit is the `p`-adic Tate module `ℤ_p` of `ℚ/ℤ`, placed
 
 ## References
 
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for derived limits of
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for derived limits of
   derived quotients as derived completions.
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B,
   Paragraph B.1.

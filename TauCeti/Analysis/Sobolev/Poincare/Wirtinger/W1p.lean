@@ -664,19 +664,11 @@ almost everywhere constant, and the only constant in `Lᵖ(E)` is zero, since `E
 measure. -/
 theorem W1p.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p mu ⊤ p}
     (hu : W1p.gradient u = 0) : u = 0 := by
-  obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero
-    (by simpa using isPreconnected_univ) hu
-  simp only [Opens.coe_top, Measure.restrict_univ] at hc
-  have hc0 : c = 0 := by
-    refine ((memLp_const_iff hp).1
-      ((W1p.memLp_value u).ae_eq hc)).resolve_right ?_
-    rw [measure_univ_of_isAddLeftInvariant]
-    exact lt_irrefl _
-  subst hc0
-  refine W1p.ext_value (Lp.ext ?_)
-  simp only [Opens.coe_top, Measure.restrict_univ]
-  filter_upwards [hc] with x hx
-  simp [hx]
+  have h0 := (W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero hu).ae_eq_zero_of_memLp hp
+    (W1p.memLp_value u)
+  refine W1p.ext_value ?_
+  rw [map_zero]
+  exact (Lp.eq_zero_iff_ae_eq_zero).2 (h0.filter_mono (ae_mono Measure.restrict_le_self))
 
 /-- **Two Sobolev functions with the same gradient differ by a constant.** If `U ≤ V` with `U`
 preconnected, and the weak gradients of `u ∈ W^{1,p}(U)` and `v ∈ W^{1,p}(V)` agree almost

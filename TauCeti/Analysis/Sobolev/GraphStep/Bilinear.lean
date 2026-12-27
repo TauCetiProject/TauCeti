@@ -67,7 +67,7 @@ theorem _root_.ContinuousLinearMap.hasWeakFDerivOn_bilin_prev (hp : p⁻¹ + pst
     HasWeakFDerivOn volume ⊤ (fun x ↦ L (prev _ u x) (prev _ v x))
       (fun x ↦ L.precompL E (weakFDeriv _ u x) (prev _ v x) +
         L.precompR E (prev _ u x) (weakFDeriv _ v x)) := by
-  have hp' : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
+  have hp' : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   have : Fact (1 ≤ pstar) := ⟨one_le_of_inv_add_eq_inv hexp⟩
   have hle : pstar⁻¹ ≤ p⁻¹ := hexp ▸ le_self_add
   exact (hasWeakFDerivOn_base_prev _ u).bilin_of_memLp L hpstar hp' hpstar hp'
