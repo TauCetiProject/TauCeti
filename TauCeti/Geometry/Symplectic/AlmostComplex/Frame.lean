@@ -55,6 +55,14 @@ on `J` (`ContDiffOn.unitaryFrame`). Hence a `C^n` family `J_t` of compatible str
 Hamiltonian orbit this is a unitary trivialization: it reads the loop of structures `J_t(x(t))`
 in the fixed structure `J₀`, as the analysis of the asymptotic operator requires.
 
+The inverse `Ψ_J⁻¹ = P ^ (1/2)` carries `J` to `J₀`, and it is as close to the identity as `J` is to
+`J₀`: `‖Ψ_J⁻¹ - 1‖ ≤ ‖J - J₀‖`
+(`TauCeti.SymplecticForm.Compatible.norm_unitaryFrameEquiv_symm_sub_one_le`). Reading a second
+compatible structure `K` in the coordinates `Ψ_J⁻¹`, its inverse frame differs from the identity by
+at most a multiple of `‖K - J‖`
+(`TauCeti.SymplecticForm.Compatible.norm_unitaryFrameEquiv_symm_transport_sub_one_le`). These
+bounds control unitary coframes near the centre of a Darboux chart.
+
 Composed with a linear symplectomorphism (`TauCeti.SymplecticForm.exists_isSymplectomorphism`),
 the unitary frame identifies any complex structure `K₀` on a real vector space, preserving and
 tamed by an antisymmetric form `σ`, with an orthogonal complex structure `J₀` of the same
@@ -326,6 +334,141 @@ theorem _root_.ContDiff.unitaryFrame {P : Type*} [NormedAddCommGroup P] [NormedS
     (hJ : ContDiff ℝ n fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap)
     (hc : ∀ x, ω.Compatible (J x)) : ContDiff ℝ n fun x ↦ ω.unitaryFrame (J x) :=
   contDiffOn_univ.1 (hJ.contDiffOn.unitaryFrame fun x _ ↦ hc x)
+
+/-! ### The inverse of the unitary frame -/
+
+/-- The inverse of the unitary frame is symplectic. -/
+theorem Compatible.apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (u v : V) :
+    ω (hJ.unitaryFrameEquiv.symm u) (hJ.unitaryFrameEquiv.symm v) = ω u v := by
+  simpa using (hJ.apply_unitaryFrame_unitaryFrame hg (hJ.unitaryFrameEquiv.symm u)
+    (hJ.unitaryFrameEquiv.symm v)).symm
+
+/-- The inverse of the unitary frame is complex linear from `(V, J)` to `(V, J₀)`. -/
+theorem Compatible.unitaryFrameEquiv_symm_apply_apply (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (v : V) :
+    hJ.unitaryFrameEquiv.symm (J v) = J₀ (hJ.unitaryFrameEquiv.symm v) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, hJ.unitaryFrameEquiv_apply, ← hJ.apply_unitaryFrame hg,
+    hJ.unitaryFrame_unitaryFrameEquiv_symm_apply]
+
+/-- `ContinuousLinearMap.inverse` of the unitary frame of a compatible structure. This expresses
+the inverse frame of a family without reference to the proofs of compatibility. -/
+theorem Compatible.inverse_unitaryFrame (hJ : ω.Compatible J) :
+    (ω.unitaryFrame J).inverse = hJ.unitaryFrameEquiv.symm := by
+  rw [← hJ.coe_unitaryFrameEquiv, ContinuousLinearMap.inverse_equiv]
+
+/-- The inverse unitary frame is as close to the identity as `J` is to the structure `J₀` whose
+metric is the inner product. -/
+theorem Compatible.norm_unitaryFrameEquiv_symm_sub_one_le (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) :
+    ‖(hJ.unitaryFrameEquiv.symm : V →L[ℝ] V) - 1‖ ≤
+      ‖LinearMap.toContinuousLinearMap J.toLinearMap -
+        LinearMap.toContinuousLinearMap J₀.toLinearMap‖ := by
+  have hH := hJ.isStrictlyPositive_continuousLinearMapOfBilin
+  have hS : (hJ.unitaryFrameEquiv.symm : V →L[ℝ] V).IsPositive := by
+    rw [hJ.coe_unitaryFrameEquiv_symm]
+    exact ContinuousLinearMap.nonneg_iff_isPositive.1 (CFC.sqrt_nonneg _)
+  have hSS (v : V) : hJ.unitaryFrameEquiv.symm (hJ.unitaryFrameEquiv.symm v) = -J₀ (J v) := by
+    have h := congr($(CFC.sqrt_mul_sqrt_self _ hH.nonneg) v)
+    rw [← hJ.coe_unitaryFrameEquiv_symm,
+      continuousLinearMapOfBilin_associatedBilinForm hg hJ.invariant] at h
+    simpa using h
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  set S := hJ.unitaryFrameEquiv.symm
+  set D := LinearMap.toContinuousLinearMap J.toLinearMap -
+    LinearMap.toContinuousLinearMap J₀.toLinearMap
+  set w := ((S : V →L[ℝ] V) - 1) v
+  -- `(S + 1) w = (S² - 1) v = -J₀ (J - J₀) v`, and `S ≥ 0`.
+  have hw : S w + w = -J₀ (D v) := by
+    simp only [w, D, sub_apply, ContinuousLinearEquiv.coe_coe, one_apply_eq_self, map_sub, hSS,
+      LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.apply_apply]
+    abel
+  have h1 : ‖w‖ * ‖w‖ ≤ ‖D v‖ * ‖w‖ := by
+    calc ‖w‖ * ‖w‖ = ⟪w, w⟫ := (real_inner_self_eq_norm_mul_norm w).symm
+      _ ≤ ⟪S w + w, w⟫ := by
+        rw [inner_add_left]
+        exact le_add_of_nonneg_left (hS.inner_nonneg_left w)
+      _ ≤ ‖S w + w‖ * ‖w‖ := real_inner_le_norm _ _
+      _ = ‖D v‖ * ‖w‖ := by
+        rw [hw, norm_neg, norm_apply_eq_norm_of_apply_apply_self_eq_inner fun v ↦ hg v v]
+  obtain h0 | h0 := (norm_nonneg w).eq_or_lt
+  · rw [← h0]
+    positivity
+  · exact (le_of_mul_le_mul_right h1 h0).trans (ContinuousLinearMap.le_opNorm _ _)
+
+/-- The norm of the inverse unitary frame is at most `‖J - J₀‖ + 1`. -/
+theorem Compatible.norm_unitaryFrameEquiv_symm_le (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) :
+    ‖(hJ.unitaryFrameEquiv.symm : V →L[ℝ] V)‖ ≤
+      ‖LinearMap.toContinuousLinearMap J.toLinearMap -
+        LinearMap.toContinuousLinearMap J₀.toLinearMap‖ + 1 := by
+  rw [← sub_add_cancel (hJ.unitaryFrameEquiv.symm : V →L[ℝ] V) 1]
+  exact (norm_add_le _ _).trans
+    (add_le_add (hJ.norm_unitaryFrameEquiv_symm_sub_one_le hg) ContinuousLinearMap.norm_id_le)
+
+/-- The unitary frame `Ψ` is bounded by its inverse, since `Ψ = -J₀ Ψ⁻¹ J₀` and `J₀` is an
+isometry. -/
+theorem Compatible.norm_unitaryFrame_le (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) :
+    ‖ω.unitaryFrame J‖ ≤ ‖(hJ.unitaryFrameEquiv.symm : V →L[ℝ] V)‖ := by
+  have hn := norm_apply_eq_norm_of_apply_apply_self_eq_inner (ω := ω) (J := J₀) fun v ↦ hg v v
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+  have h : ω.unitaryFrame J v = -J₀ ((hJ.unitaryFrameEquiv.symm : V →L[ℝ] V) (J₀ v)) := by
+    rw [unitaryFrame_eq_neg_mul_sqrt_mul hg hJ, hJ.coe_unitaryFrameEquiv_symm]
+    simp
+  rw [h, norm_neg, hn, ← hn v]
+  exact ContinuousLinearMap.le_opNorm _ _
+
+/-- The inverse of the unitary frame of `J` transports every compatible structure `K` to a
+compatible structure, since it is symplectic. -/
+theorem Compatible.transport_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {K : AlmostComplexStructure V} (hK : ω.Compatible K) :
+    ω.Compatible (K.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv) := by
+  have h := hK.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv
+  rwa [isSymplectomorphism_iff_transport_eq.1 (isSymplectomorphism_iff.2
+    (hJ.apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg))] at h
+
+/-- In the linear coordinates given by the unitary frame of `J`, in which `J` becomes `J₀`, the
+inverse unitary frame of a second compatible structure `K` differs from the identity by at most a
+multiple of `‖K - J‖`. -/
+theorem Compatible.norm_unitaryFrameEquiv_symm_transport_sub_one_le (hJ : ω.Compatible J)
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {K : AlmostComplexStructure V} (hK : ω.Compatible K) :
+    ‖((hJ.transport_unitaryFrameEquiv_symm hg hK).unitaryFrameEquiv.symm : V →L[ℝ] V) - 1‖ ≤
+      ‖(hJ.unitaryFrameEquiv.symm : V →L[ℝ] V)‖ ^ 2 *
+        ‖LinearMap.toContinuousLinearMap K.toLinearMap -
+          LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
+  refine (Compatible.norm_unitaryFrameEquiv_symm_sub_one_le _ hg).trans ?_
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  set T := hJ.unitaryFrameEquiv.symm
+  set D := LinearMap.toContinuousLinearMap K.toLinearMap -
+    LinearMap.toContinuousLinearMap J.toLinearMap
+  have hv : J₀ v = T (J (ω.unitaryFrame J v)) := by
+    rw [hJ.unitaryFrameEquiv_symm_apply_apply hg, hJ.unitaryFrameEquiv_symm_apply_unitaryFrame]
+  have hv' : K.transport T.toLinearEquiv v = T (K (ω.unitaryFrame J v)) := by
+    rw [AlmostComplexStructure.transport_apply, ← hJ.unitaryFrameEquiv_apply]
+    rfl
+  calc ‖(LinearMap.toContinuousLinearMap (K.transport T.toLinearEquiv).toLinearMap -
+        LinearMap.toContinuousLinearMap J₀.toLinearMap) v‖
+      = ‖(T : V →L[ℝ] V) (D (ω.unitaryFrame J v))‖ := by
+        simp only [D, sub_apply, map_sub, LinearMap.coe_toContinuousLinearMap', hv, hv',
+          ContinuousLinearEquiv.coe_coe]
+    _ ≤ ‖(T : V →L[ℝ] V)‖ * (‖D‖ * (‖(T : V →L[ℝ] V)‖ * ‖v‖)) := by
+        refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+        gcongr
+        refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+        gcongr
+        exact ContinuousLinearMap.le_of_opNorm_le _ (hJ.norm_unitaryFrame_le hg) v
+    _ = ‖(T : V →L[ℝ] V)‖ ^ 2 * ‖D‖ * ‖v‖ := by ring
+
+/-- The inverse unitary frames of a `C^n` family of compatible structures form a `C^n` family. -/
+theorem _root_.ContDiffOn.inverse_unitaryFrame {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {s : Set P} {n : WithTop ℕ∞} {J : P → AlmostComplexStructure V}
+    (hJ : ContDiffOn ℝ n (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) s)
+    (hc : ∀ x ∈ s, ω.Compatible (J x)) :
+    ContDiffOn ℝ n (fun x ↦ (ω.unitaryFrame (J x)).inverse) s := fun x hx ↦ by
+  have h := contDiffAt_map_inverse (𝕜 := ℝ) (n := n) (hc x hx).unitaryFrameEquiv
+  rw [(hc x hx).coe_unitaryFrameEquiv] at h
+  exact h.comp_contDiffWithinAt x (hJ.unitaryFrame hc x hx)
 
 end TauCeti.SymplecticForm
 
