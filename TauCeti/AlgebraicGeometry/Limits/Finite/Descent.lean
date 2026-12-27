@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Limits.Descent
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Finite.Basic
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
@@ -86,11 +87,10 @@ theorem exists_isPullback_isFinite_etale_pullback_snd (hc : IsLimit c) {i : I} {
     [CompactSpace Y] [QuasiSeparatedSpace Y] (q : Y ⟶ D.obj i) (u : U ⟶ Y) [QuasiCompact u]
     {A : Scheme.{u}} (α : A ⟶ pullback (c.π.app i) q) [IsFinite α]
     [LocallyOfFinitePresentation α]
-    (hα : Etale (pullback.snd α
-      (pullback.map (c.π.app i) (u ≫ q) (c.π.app i) q (𝟙 _) u (𝟙 _) (by simp) (by simp)))) :
+    (hα : Etale (pullback.snd α (pullback.mapSnd (c.π.app i) q (u ≫ q) u rfl))) :
     ∃ (j : I) (a : j ⟶ i) (B : Scheme.{u}) (β : B ⟶ pullback (D.map a) q) (_ : IsFinite β)
-      (_ : LocallyOfFinitePresentation β) (_ : Etale (pullback.snd β
-        (pullback.map (D.map a) (u ≫ q) (D.map a) q (𝟙 _) u (𝟙 _) (by simp) (by simp))))
+      (_ : LocallyOfFinitePresentation β)
+      (_ : Etale (pullback.snd β (pullback.mapSnd (D.map a) q (u ≫ q) u rfl)))
       (b : A ⟶ B), IsPullback b α β
         (pullback.map (c.π.app i) q (D.map a) q (c.π.app j) (𝟙 Y) (𝟙 _) (by simp) (by simp)) := by
   -- Descend `α` as a finite morphism to the diagram `Dⱼ ×_{Dᵢ} Y` with limit `S ×_{Dᵢ} Y`.
@@ -101,14 +101,13 @@ theorem exists_isPullback_isFinite_etale_pullback_snd (hc : IsLimit c) {i : I} {
   obtain ⟨j₁, _, B₁, β₁, _, _, b₁, sq₁⟩ :=
     (hc.pullbackOver q).exists_isPullback_isFinite (Over.mk (𝟙 i)) α
   -- Over the diagram `Dⱼ ×_{Dᵢ} U`, the restriction of `β₁` to `U` becomes étale at a later stage.
-  let m (j : Over i) : pullback (D.map j.hom) (u ≫ q) ⟶ pullback (D.map j.hom) q :=
-    pullback.map _ _ _ _ (𝟙 _) u (𝟙 _) (by simp) (by simp)
-  let mS : pullback (c.π.app i) (u ≫ q) ⟶ pullback (c.π.app i) q :=
-    pullback.map _ _ _ _ (𝟙 _) u (𝟙 _) (by simp) (by simp)
+  let m (j : Over i) := pullback.mapSnd (D.map j.hom) q (u ≫ q) u rfl
+  let mS := pullback.mapSnd (c.π.app i) q (u ≫ q) u rfl
   let p := pullback.snd β₁ (m j₁)
   have hm (j : Over i) : (c.pullbackOver (u ≫ q)).π.app j ≫ m j =
       mS ≫ (c.pullbackOver q).π.app j := by
-    simp only [m, mS, Cone.pullbackOver, pullback.map_comp, Category.comp_id, Category.id_comp]
+    simp only [m, mS, pullback.mapSnd_def, Cone.pullbackOver, pullback.map_comp, Category.comp_id,
+      Category.id_comp]
   have hp : Etale (pullback.snd p ((c.pullbackOver (u ≫ q)).π.app j₁)) := by
     have h₁ := (IsPullback.of_hasPullback p ((c.pullbackOver (u ≫ q)).π.app j₁)).paste_horiz
       (IsPullback.of_hasPullback β₁ (m j₁))
@@ -127,7 +126,8 @@ theorem exists_isPullback_isFinite_etale_pullback_snd (hc : IsLimit c) {i : I} {
   refine ⟨j₂.left, j₂.hom, _, β₂, inferInstance, inferInstance, ?_, _,
     sq₁.of_right' (IsPullback.of_hasPullback β₁ ((D.pullbackOver q).map a₂))⟩
   have hmap : m j₂ ≫ (D.pullbackOver q).map a₂ = (D.pullbackOver (u ≫ q)).map a₂ ≫ m j₁ := by
-    simp only [m, Functor.pullbackOver, pullback.map_comp, Category.comp_id, Category.id_comp]
+    simp only [m, pullback.mapSnd_def, Functor.pullbackOver, pullback.map_comp, Category.comp_id,
+      Category.id_comp]
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
   exact MorphismProperty.pullback_snd_pullback_snd β₁ ((D.pullbackOver q).map a₂)
