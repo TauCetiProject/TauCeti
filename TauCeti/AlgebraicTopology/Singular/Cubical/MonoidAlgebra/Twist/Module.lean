@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Twist
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Twist.Pairing
 
 /-!
 # Twisting the chain module of a space with monoid actions by a weight
@@ -137,17 +136,10 @@ theorem cubicalChainModuleTwist_smul [Monoid G] [TopologicalSpace G] [Continuous
     (x : cubicalChainModule Y G' R) :
     cubicalChainModuleTwist w (a • x) =
       cubicalChainSumTwist u a • cubicalChainModuleTwist w x := by
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, smul_add]
-  | lof p c =>
-    induction a using DirectSum.induction_on with
-    | zero => rw [zero_smul, map_zero, map_zero, zero_smul]
-    | add a a' ha ha' => rw [add_smul, map_add, ha, ha', map_add, add_smul]
-    | of q z =>
-      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof, cubicalChainModuleTwist_lof,
-        cubicalChainModuleTwist_lof, cubicalChainSumTwist_lof, lof_smul_cubicalChainModuleLof,
-        leftAct_def, leftAct_def, twist_map_crossProduct (leftActMap G Y)
-          fun g y ↦ by rw [leftActMap_apply, h]]
+  apply (cubicalChainModuleEquiv Y G' R).injective
+  rw [cubicalChainModuleEquiv_twist, cubicalChainModuleEquiv_smul, cubicalChainModuleEquiv_smul,
+    cubicalChainModuleEquiv_twist]
+  exact cubicalChainSumTwist_cubicalChainSumPairing (leftActMap G Y) (by simpa using h) a _
 
 /-- **The twist is semilinear for a right action**: if `w (op g • y) = w y * u g`, the twist by `w`
 intertwines the action of a chain `a` on `G` with that of the twist of `a` by `u`. -/
@@ -157,17 +149,11 @@ theorem cubicalChainModuleTwist_op_smul [Monoid G] [TopologicalSpace G] [Continu
     (x : cubicalChainModule Y G R) :
     cubicalChainModuleTwist w (op a • x) =
       op (cubicalChainSumTwist u a) • cubicalChainModuleTwist w x := by
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, smul_add]
-  | lof p c =>
-    induction a using DirectSum.induction_on with
-    | zero => rw [op_zero, zero_smul, map_zero, map_zero, op_zero, zero_smul]
-    | add a a' ha ha' => rw [op_add, add_smul, map_add, ha, ha', map_add, op_add, add_smul]
-    | of q z =>
-      rw [← DirectSum.lof_eq_of R, op_lof_smul_cubicalChainModuleLof, cubicalChainModuleTwist_lof,
-        cubicalChainModuleTwist_lof, cubicalChainSumTwist_lof, op_lof_smul_cubicalChainModuleLof,
-        act_def, act_def, twist_map_crossProduct (actMap Y G)
-          fun y g ↦ by rw [actMap_apply, h]]
+  apply (cubicalChainModuleEquiv Y G R).injective
+  rw [cubicalChainModuleEquiv_twist, cubicalChainModuleEquiv_op_smul,
+    cubicalChainModuleEquiv_op_smul, cubicalChainModuleEquiv_twist]
+  exact cubicalChainSumTwist_cubicalChainSumPairing (actMap Y G)
+    (fun y g ↦ by rw [actMap_apply, h]) _ a
 
 end TauCeti
 
