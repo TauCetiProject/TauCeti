@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.FlexiblePrice
+public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 public import TauCeti.NumberTheory.Height.Arakelov.Arch
 import TauCeti.NumberTheory.Height.House
 
@@ -58,6 +59,10 @@ for every algebraic extension `K` of `ℚ`.
 
 ## Main results
 
+* `TauCeti.CoordTensor.archNorm_coeff_mul`, `TauCeti.CoordTensor.archNorm_coeff_npowRec`: the
+  Euclidean norm at an infinite place is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.archNorm_submatrix_flattening_le`: a submatrix of a flattening has at most
+  the Euclidean norm of the tensor.
 * `TauCeti.hasArchObstruction_iff`: the obstruction holds exactly when some power has no
   decomposition.
 * `TauCeti.HasArchObstruction.mono`: the obstruction at rates `(α, γ)` gives it at all larger rates.
@@ -83,6 +88,54 @@ open IsDedekindDomain (HeightOneSpectrum)
 open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral)
 
 variable {K X : Type*} [Field K] [DecidableEq X]
+
+section ArchNorm
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The Euclidean norm at an infinite place `w` of the coordinates of a Kronecker product is the
+product of those of the factors. -/
+theorem CoordTensor.archNorm_coeff_mul (w : InfinitePlace K) (s t : CoordTensor K ι) :
+    w.archNorm (s * t).coeff = w.archNorm s.coeff * w.archNorm t.coeff := by
+  simp_rw [InfinitePlace.archNorm_def, ← sqrt_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  congr 1
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
+    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
+  simp [coeff_mul, mul_pow, finProdFinEquiv_symm_apply]
+
+/-- The Euclidean norm at an infinite place `w` of the coordinates of the Kronecker power
+`npowRec k t` is the `k`-th power of that of `t`. -/
+theorem CoordTensor.archNorm_coeff_npowRec (w : InfinitePlace K) (t : CoordTensor K ι) (k : ℕ) :
+    w.archNorm (npowRec k t).coeff = w.archNorm t.coeff ^ k := by
+  induction k with
+  | zero =>
+    rw [npowRec, pow_zero, InfinitePlace.archNorm_def]
+    simp
+  | succ k ih => rw [npowRec, archNorm_coeff_mul, ih, pow_succ]
+
+/-- The Euclidean norm at an infinite place `w` of the entries of a submatrix of a flattening of a
+tensor `U`, selected by injective maps of rows and columns, is at most that of the coordinates of
+`U`. -/
+theorem CoordTensor.archNorm_submatrix_flattening_le (w : InfinitePlace K) (U : CoordTensor K ι)
+    (S : Finset ι) {κ κ' : Type*} [Fintype κ] [Fintype κ']
+    {ρ : κ → ∀ p : {p // p ∈ S}, Fin (U.dim p)} {γ : κ' → ∀ p : {p // p ∉ S}, Fin (U.dim p)}
+    (hρ : Function.Injective ρ) (hγ : Function.Injective γ) :
+    w.archNorm (fun p : κ × κ' => (U.flattening S).submatrix ρ γ p.1 p.2) ≤
+      w.archNorm U.coeff := by
+  -- The entries are the coordinates of `U` at the combined indices.
+  set e := fun p : κ × κ' =>
+    (Equiv.piEquivPiSubtypeProd (· ∈ S) fun p => Fin (U.dim p)).symm (ρ p.1, γ p.2)
+  have he : Function.Injective e := fun p q h => by
+    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 ((Equiv.injective _) h)
+    exact Prod.ext (hρ h₁) (hγ h₂)
+  have hU : (fun p : κ × κ' => (U.flattening S).submatrix ρ γ p.1 p.2) = U.coeff ∘ e := by
+    funext p
+    simp [e, flattening_apply]
+  rw [hU]
+  exact InfinitePlace.archNorm_comp_le w he U.coeff
+
+end ArchNorm
 
 section Predicates
 

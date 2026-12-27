@@ -10,8 +10,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
@@ -43,6 +49,11 @@ algebraic integers (`TauCeti.arch_nonneg`). These are the forms in which the arc
 an integral tensor enters bounds proved with the product formula, whose logarithmic form is
 `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
+For a matrix `B` over `K`, `‖B‖_w` is the Frobenius norm of the image of `B` under `w.embedding`
+(`NumberField.InfinitePlace.archNorm_eq_frobenius_norm_map`). So the determinant bounds for complex
+matrices hold at every infinite place: Hadamard's inequality `w (det B) ≤ (‖B‖_w / √N) ^ N` for
+`B` of size `N`, and `w (det B) ≤ ‖B‖_w ^ k ‖B - Z‖_w ^ (N - k)` when `Z` has rank at most `k`.
+
 Neither part depends on the number field in which `f` is read. For a finite extension `L / K`, the
 infinite places of `L` above an infinite place `v` of `K` restrict `‖·‖_w` to `‖·‖_v`, and their
 multiplicities add up to `mult v · [L : K]`, so `arch` is unchanged under `K → L`
@@ -57,6 +68,10 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
 
 ## Main results
 
+* `NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`: Hadamard's inequality at an
+  infinite place.
+* `NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`: the determinant
+  near a matrix of low rank, at an infinite place.
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
@@ -153,6 +168,55 @@ theorem archNorm_comp_le {ι : Type*} [Fintype ι] (w : InfinitePlace K) {e : ι
 theorem archNorm_comap {L : Type*} [Field L] (w : InfinitePlace L) (φ : K →+* L) (f : κ → K) :
     (w.comap φ).archNorm f = w.archNorm (φ ∘ f) := by
   simp [archNorm_def]
+
+section Matrix
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Euclidean norm at `w` of the entries of a matrix `B` over `K` is the Frobenius norm of the
+image of `B` under `w.embedding`. -/
+theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K) :
+    w.archNorm (fun p : ι × κ ↦ B p.1 p.2) =
+      (open scoped Matrix.Norms.Frobenius in ‖B.map w.embedding‖) := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [archNorm_def, ← sqrt_sq (norm_nonneg (B.map w.embedding)),
+    Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
+  simp [norm_embedding_eq]
+
+variable [DecidableEq ι]
+
+/-- **Hadamard's inequality at an infinite place.** For a square matrix `B` of size `N` over `K`,
+`w (det B) ≤ (‖B‖_w / √N) ^ N`, where `‖B‖_w` is the Euclidean norm at `w` of the entries of
+`B`. -/
+theorem apply_det_le_archNorm_div_sqrt_pow (w : InfinitePlace K) (B : Matrix ι ι K) :
+    w B.det ≤ (w.archNorm (fun p : ι × ι ↦ B p.1 p.2) / √(Fintype.card ι : ℝ)) ^
+      Fintype.card ι := by
+  rw [archNorm_eq_frobenius_norm_map, ← norm_embedding_eq, RingHom.map_det]
+  exact Matrix.norm_det_le_frobenius_norm_div_sqrt_pow _
+
+/-- **The determinant near a matrix of low rank, at an infinite place.** For square matrices `B`
+and `Z` of size `N` over `K` with `Z` of rank at most `k ≤ N`,
+`w (det B) ≤ ‖B‖_w ^ k * ‖B - Z‖_w ^ (N - k)`, where `‖·‖_w` is the Euclidean norm at `w` of the
+entries. -/
+theorem apply_det_le_archNorm_pow_mul_archNorm_sub_pow (w : InfinitePlace K)
+    (B Z : Matrix ι ι K) {k : ℕ} (hZ : Z.rank ≤ k) (hk : k ≤ Fintype.card ι) :
+    w B.det ≤ w.archNorm (fun p : ι × ι ↦ B p.1 p.2) ^ k *
+      w.archNorm (fun p : ι × ι ↦ (B - Z) p.1 p.2) ^ (Fintype.card ι - k) := by
+  open scoped Matrix.Norms.L2Operator in
+  rw [archNorm_eq_frobenius_norm_map, archNorm_eq_frobenius_norm_map, ← norm_embedding_eq,
+    RingHom.map_det]
+  refine (Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow _ (Z.map w.embedding)
+    ((Z.rank_map _).trans_le hZ) hk).trans ?_
+  -- The `ℓ²` operator norm is at most the Frobenius norm.
+  rw [RingHom.mapMatrix_apply, ← Matrix.map_sub _ (map_sub w.embedding)]
+  exact mul_le_mul
+    (pow_le_pow_left₀ (norm_nonneg _) (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding)) _)
+    (pow_le_pow_left₀ (norm_nonneg _)
+      (Matrix.l2_opNorm_le_frobenius_norm ((B - Z).map w.embedding)) _)
+    (pow_nonneg (norm_nonneg _) _)
+    (pow_nonneg ((norm_nonneg _).trans (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding))) _)
+
+end Matrix
 
 end NumberField.InfinitePlace
 

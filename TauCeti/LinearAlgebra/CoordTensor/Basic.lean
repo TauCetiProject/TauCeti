@@ -75,6 +75,8 @@ parties, even with no party, where a tensor is a scalar.
   the absolute values of the coordinates is multiplicative under the Kronecker product.
 * `TauCeti.CoordTensor.exists_coeff_npowRec_eq_pow`: every power `t_x ^ n` of a coordinate is a
   coordinate of the Kronecker power `npowRec n t`.
+* `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
+  submonoid containing those of `t`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -273,6 +275,18 @@ theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
     rw [npowRec]
     exact ⟨fun p => finProdFinEquiv (y p, x p), by
       simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, hy, pow_succ]⟩
+
+/-- If every coordinate of `t` lies in a submonoid `A`, so does every coordinate of the Kronecker
+power `npowRec n t`: each is a product of coordinates of `t`. -/
+theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S F] {A : S}
+    {t : CoordTensor F ι} (ht : ∀ x, t.coeff x ∈ A) (n : ℕ) (x : ∀ p, Fin ((npowRec n t).dim p)) :
+    (npowRec n t).coeff x ∈ A := by
+  -- `npowRec 0 t = 1` and `npowRec (n + 1) t = npowRec n t * t` by definition, and the
+  -- coordinates of `1` and of a product are `1` and products by definition (`coeff_one`,
+  -- `coeff_mul`).
+  induction n with
+  | zero => exact one_mem A
+  | succ n ih => exact mul_mem (ih _) (ht _)
 
 end Operations
 
