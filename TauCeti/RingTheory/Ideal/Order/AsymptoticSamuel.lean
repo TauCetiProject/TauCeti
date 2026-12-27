@@ -26,7 +26,8 @@ function `v_I` measures how deep the powers of `x` sink into the powers of `I`: 
 
 The convergence gives the laws `v_I(xᵏ) = k · v_I(x)` for `k ≠ 0` and
 `v_I(x) + v_I(y) ≤ v_I(x * y)`. Moreover `ord_I ≤ v_I`, `v_I = ∞` on nilpotent elements and for
-`I = R`, and `v_I(1) = 0` for proper `I`.
+`I = R`, `v_I(1) = 0` for proper `I`, `v_I(-x) = v_I(x)`, and `v_I` does not decrease along ring
+homomorphisms.
 
 The function `v_I` controls the integral closures of the powers of `I`. Over any commutative ring,
 for every natural number `c`,
@@ -164,8 +165,19 @@ theorem asymptoticSamuelFunction_mono (h : I ≤ J) (x : R) :
     (ENNReal.div_le_div_right (ENat.toENNReal_le.2 (adicOrder_mono I h _)) _).trans
       (adicOrder_pow_div_le_asymptoticSamuelFunction J x n)
 
+/-- The asymptotic Samuel function does not decrease along a ring homomorphism:
+`v_I(x) ≤ v_{IS}(f x)`. -/
+theorem asymptoticSamuelFunction_le_asymptoticSamuelFunction_map {S : Type*} [CommSemiring S]
+    (f : R →+* S) (x : R) :
+    I.asymptoticSamuelFunction x ≤ (I.map f).asymptoticSamuelFunction (f x) :=
+  (asymptoticSamuelFunction_le_iff I).2 fun n _ ↦
+    (ENNReal.div_le_div_right (ENat.toENNReal_le.2 (by
+      simpa only [map_pow] using adicOrder_le_adicOrder_map I f (x ^ n))) _).trans
+      (adicOrder_pow_div_le_asymptoticSamuelFunction _ (f x) n)
+
 /-- The power law `v_I(xᵏ) = k · v_I(x)` for `k ≠ 0` (Lejeune-Jalabert–Teissier,
 Remarque 0.2.2). For `k = 0` it fails for `I = R` in a nonzero ring, where `v_R(1) = ∞`. -/
+@[simp]
 theorem asymptoticSamuelFunction_pow (x : R) {k : ℕ} (hk : k ≠ 0) :
     I.asymptoticSamuelFunction (x ^ k) = k * I.asymptoticSamuelFunction x := by
   -- `ord_I((xᵏ)ⁿ) / n = k · (ord_I(x^{kn}) / (kn))`, and the right side runs along a subsequence
@@ -195,6 +207,14 @@ section CommRing
 
 variable {R : Type*} [CommRing R] (I : Ideal R) {x : R}
 
+/-- The asymptotic Samuel function of `-x` is that of `x`. -/
+@[simp]
+theorem asymptoticSamuelFunction_neg (x : R) :
+    I.asymptoticSamuelFunction (-x) = I.asymptoticSamuelFunction x := by
+  simp only [asymptoticSamuelFunction_def]
+  refine iSup_congr fun n ↦ ?_
+  rcases Nat.even_or_odd (n + 1) with h | h <;> simp [h.neg_pow]
+
 /-- If `c < v_I(x)` for a natural number `c`, then `x ∈ (I ^ c)‾`: some power of `x` satisfies
 `xⁿ ∈ (I ^ c) ^ n` with `n ≥ 1`. -/
 theorem mem_integralClosure_pow_of_natCast_lt_asymptoticSamuelFunction {c : ℕ}
@@ -222,7 +242,7 @@ theorem natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow {c : ℕ}
     rw [pow_mul]
     exact mul_le_left h₁
   -- hence `c ≤ ord_I(x ^ (n + k)) / (n + k) + c n / (n + k)`, which tends to `v_I(x)`
-  have hnk : Tendsto (fun k : ℕ ↦ n + k) atTop atTop := 
+  have hnk : Tendsto (fun k : ℕ ↦ n + k) atTop atTop :=
     (tendsto_add_atTop_nat n).congr fun k ↦ Nat.add_comm k n
   have hlim := ((tendsto_adicOrder_pow_div_asymptoticSamuelFunction I x).comp hnk).add
     (ENNReal.Tendsto.const_mul (ENNReal.tendsto_inv_nat_nhds_zero.comp hnk)
