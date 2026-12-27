@@ -87,14 +87,18 @@ central characters on the Sugawara modes.
 * `TauCeti.CurrentAlgebra.sugawaraMode_eq_sum`: `Sₙ` may be computed in any basis.
 * `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_sugawaraMode`: a homothety
   scales `Sₙ` by `u ^ n` at every central value.
+* `TauCeti.CurrentAlgebra.lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul`: the commutator
+  of a current with `∑ᵢ :xᵢ yᵢ:_n`, for the image of the central extension in any topological
+  algebra in which the normally ordered products converge.
 * `TauCeti.CurrentAlgebra.toCompletedEnveloping_mul_sugawaraMode_sub_mul`: the commutator
   `[z_k, Sₙ] = k (z - 2 a w)_{n+k}`.
 * `TauCeti.CurrentAlgebra.toCompletedEnveloping_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm`:
   for `Φ = c κ_L`, the commutator `[z_k, Sₙ] = k (1 - 2 a c) z_{n+k}`.
 * `TauCeti.CurrentAlgebra.sugawaraVirasoro_mul_toCompletedEnveloping_sub_mul`:
   for `Φ = c κ_L` and `1 - 2 a c ≠ 0`, `[Lₘ, z_k] = -k z_{m+k}`.
-* `TauCeti.CurrentAlgebra.neZero_two_of_smul_eq_killingForm`: at the critical level of a nontrivial
-  Lie algebra the characteristic is not two.
+* `TauCeti.CurrentAlgebra.two_mul_ne_zero_of_smul_eq_killingForm`,
+  `TauCeti.CurrentAlgebra.neZero_two_of_smul_eq_killingForm`: at the critical level of a nontrivial
+  Lie algebra `2 a ≠ 0`, and in particular the characteristic is not two.
 * `TauCeti.CurrentAlgebra.sugawaraMode_mem_center`: at the critical level `2 a Φ = κ_L`, the
   Segal--Sugawara modes are central.
 * `TauCeti.CurrentAlgebra.limπ_sugawaraMode`, `TauCeti.CurrentAlgebra.limSmul_sugawaraMode`:
@@ -118,8 +122,10 @@ public section
 noncomputable section
 
 open scoped TensorProduct
-open TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
+open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
 
@@ -131,11 +137,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 local notation "ιK[" x ", " m "]" =>
   toCompletedEnveloping Φ hΦ hΦs a
     (envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a (HahnSeries.single m (1 : K) ⊗ₜ[K] x))
-
-/-- The image of a mode is additive and homogeneous in the coefficient vector. -/
-private theorem sum_smul_toCompletedEnveloping {ι : Type*} (s : Finset ι) (r : ι → K) (v : ι → L)
-    (m : ℤ) : ∑ i ∈ s, r i • ιK[v i, m] = ιK[∑ i ∈ s, r i • v i, m] := by
-  simp only [TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum, map_smul]
 
 variable [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
 
@@ -178,6 +179,65 @@ theorem coordinateCompletedEnvelopingAut_homothety_sugawaraMode
   exact Finset.sum_congr rfl fun i _ ↦
     coordinateCompletedEnvelopingAut_homothety_normalOrderedMode Φ hΦ hΦs a u n _ _
 
+/-- **The commutator of a current with the modes of the normally ordered Casimir field**, for a Lie
+algebra morphism `F` from the central extension to a topological algebra `A` in which the normally
+ordered products converge. Let `z_k` be the image of the mode `z ⊗ tᵏ`, let `κ` be the image of the
+central element, and let `w` be dual to `Φ(z, ·)` under the Killing form. If `Sₙ = ∑ᵢ :xᵢ yᵢ:_n` is
+formed in `A`, then `[z_k, Sₙ] = k z_{n+k} - 2 k κ w_{n+k}`. -/
+theorem lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul {A : Type*} [Ring A] [Algebra K A]
+    [TopologicalSpace A] [IsTopologicalRing A] [T2Space A]
+    (F : ofTwoCocycle (twoCocycleOfBilinear K L Φ hΦ hΦs) →ₗ⁅K⁆ A)
+    (hF : ∀ (n : ℤ) (x y : L), Summable fun m ↦ lieHomNormalOrderedSummand F 0 n m x y)
+    {z w : L} (hw : ∀ y, killingForm K L w y = Φ z y) (k n : ℤ) :
+    F (ofProd _ (HahnSeries.single k (1 : K) ⊗ₜ[K] z, 0)) *
+          TensorProduct.lift (lieHomNormalOrderedMode F hF n) (killingForm K L).casimir -
+        TensorProduct.lift (lieHomNormalOrderedMode F hF n) (killingForm K L).casimir *
+          F (ofProd _ (HahnSeries.single k (1 : K) ⊗ₜ[K] z, 0)) =
+      (k : K) • F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] z, 0)) -
+        (2 * k : K) • (F (centralElement _) *
+          F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] w, 0))) := by
+  classical
+  set b := Module.finBasis K L
+  have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
+  -- The image of the mode `x ⊗ tⁿ⁺ᵏ`, as a linear map in `x`.
+  let G : L →ₗ[K] A :=
+    F.toLinearMap ∘ₗ (ofProdLinearEquiv _).toLinearMap ∘ₗ LinearMap.inl K _ _ ∘ₗ
+      TensorProduct.mk K _ L (HahnSeries.single (n + k) (1 : K))
+  have hG (x : L) : F (ofProd _ (HahnSeries.single (n + k) (1 : K) ⊗ₜ[K] x, 0)) = G x := by simp [G]
+  rw [casimir_killingForm_eq_sum b]
+  simp only [map_sum, TensorProduct.lift.tmul, Finset.mul_sum, Finset.sum_mul,
+    ← Finset.sum_sub_distrib]
+  simp only [lieHom_mul_lieHomNormalOrderedMode_sub_mul, hG, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib, sum_apply_lie_killingDualBasis_add_eq_zero, zero_add]
+  -- The double brackets sum to `z`: the adjoint Casimir operator is the identity.
+  have h₁ : ∑ i, (k : K) • G ⁅⁅z, b i⁆, killingDualBasis b i⁆ = (k : K) • G z := by
+    rw [← Finset.smul_sum, ← map_sum, sum_lie_lie_killingDualBasis]
+  -- The contractions with `Φ z` are both the Killing-dual vector `w`.
+  have h₂ : ∑ i, (k * Φ z (b i)) • (F (centralElement _) * G (killingDualBasis b i)) =
+      (k : K) • (F (centralElement _) * G w) := by
+    simp only [mul_smul, ← mul_smul_comm, ← map_smul, ← Finset.mul_sum, ← map_sum,
+      ← Finset.smul_sum, ← hw]
+    rw [LinearMap.BilinForm.sum_apply_smul_dualBasis hnd b w]
+  have h₃ : ∑ i, (k * Φ z (killingDualBasis b i)) • (F (centralElement _) * G (b i)) =
+      (k : K) • (F (centralElement _) * G w) := by
+    simp only [mul_smul, ← mul_smul_comm, ← map_smul, ← Finset.mul_sum, ← map_sum,
+      ← Finset.smul_sum, ← hw, LieModule.traceForm_comm K L L w]
+    rw [LinearMap.BilinForm.sum_apply_dualBasis_smul hnd b w]
+  -- The central terms vanish, since `∑ᵢ Φ(⁅z, xᵢ⁆, yᵢ) = Φ(z, ∑ᵢ ⁅xᵢ, yᵢ⁆) = 0`.
+  have h₄ : ∑ i, (if n + k = 0 then ((k * (k - 1) / 2 : ℤ) : K) *
+      Φ ⁅z, b i⁆ (killingDualBasis b i) else 0) • F (centralElement _) = 0 := by
+    have hc : ∑ i, Φ ⁅z, b i⁆ (killingDualBasis b i) = 0 := by
+      have hi (i) : Φ ⁅z, b i⁆ (killingDualBasis b i) = Φ z ⁅b i, killingDualBasis b i⁆ := by
+        rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
+      simp only [hi]
+      rw [← map_sum, sum_lie_killingDualBasis_eq_zero, map_zero]
+    rw [← Finset.sum_smul]
+    split_ifs
+    · rw [← Finset.mul_sum, hc, mul_zero, zero_smul]
+    · simp
+  rw [h₁, h₂, h₃, h₄]
+  module
+
 /-- **The commutator of a current with the Segal--Sugawara modes.** For the current generator `z_k`
 of the mode `z ⊗ tᵏ` and the vector `w` dual to `Φ(z, ·)` under the Killing form,
 `[z_k, Sₙ] = k (z - 2 a w)_{n+k}`. -/
@@ -185,40 +245,11 @@ theorem toCompletedEnveloping_mul_sugawaraMode_sub_mul {z w : L}
     (hw : ∀ y, killingForm K L w y = Φ z y) (k n : ℤ) :
     ιK[z, k] * sugawaraMode Φ hΦ hΦs a n - sugawaraMode Φ hΦ hΦs a n * ιK[z, k] =
       (k : K) • ιK[z - (2 * a) • w, n + k] := by
-  classical
-  set b := Module.finBasis K L
-  have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
-  rw [sugawaraMode_eq_sum b, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  simp only [toCompletedEnveloping_mul_normalOrderedMode_sub_mul, Finset.sum_sub_distrib,
-    Finset.sum_add_distrib, sum_apply_lie_killingDualBasis_add_eq_zero, zero_add]
-  -- The double brackets sum to `z`: the adjoint Casimir operator is the identity.
-  have h₁ : ∑ i, (k : K) • ιK[⁅⁅z, b i⁆, killingDualBasis b i⁆, n + k] =
-      (k : K) • ιK[z, n + k] := by
-    rw [sum_smul_toCompletedEnveloping, ← Finset.smul_sum, sum_lie_lie_killingDualBasis,
-      TensorProduct.tmul_smul, map_smul, map_smul]
-  -- The contractions with `Φ z` are both the Killing-dual vector `w`.
-  have h₂ : ∑ i, (k * a * Φ z (b i)) • ιK[killingDualBasis b i, n + k] =
-      (k * a) • ιK[w, n + k] := by
-    simp only [sum_smul_toCompletedEnveloping, ← hw, mul_smul, ← Finset.smul_sum]
-    rw [LinearMap.BilinForm.sum_apply_smul_dualBasis hnd b w]
-  have h₃ : ∑ i, (k * a * Φ z (killingDualBasis b i)) • ιK[b i, n + k] =
-      (k * a) • ιK[w, n + k] := by
-    simp only [sum_smul_toCompletedEnveloping, ← hw, mul_smul, ← Finset.smul_sum,
-      LieModule.traceForm_comm K L L w]
-    rw [LinearMap.BilinForm.sum_apply_dualBasis_smul hnd b w]
-  -- The central terms vanish, since `∑ᵢ Φ(⁅z, xᵢ⁆, yᵢ) = Φ(z, ∑ᵢ ⁅xᵢ, yᵢ⁆) = 0`.
-  have hc : ∑ i, Φ ⁅z, b i⁆ (killingDualBasis b i) = 0 := by
-    have hi (i) : Φ ⁅z, b i⁆ (killingDualBasis b i) = Φ z ⁅b i, killingDualBasis b i⁆ := by
-      rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
-    simp only [hi]
-    rw [← map_sum, sum_lie_killingDualBasis_eq_zero, map_zero]
-  have h₄ : ∑ i, algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (if n + k = 0 then
-      ((k * (k - 1) / 2 : ℤ) : K) * a * Φ ⁅z, b i⁆ (killingDualBasis b i) else 0) = 0 := by
-    rw [← map_sum]
-    split_ifs
-    · rw [← Finset.mul_sum, hc, mul_zero, map_zero]
-    · simp
-  rw [h₁, h₂, h₃, h₄, TensorProduct.tmul_sub, TensorProduct.tmul_smul, map_sub, map_smul,
+  simp only [envelopingι_apply, sugawaraMode, normalOrderedMode_def]
+  refine (lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul _
+    (summable_lieHomNormalOrderedSummand_toCompletedEnveloping Φ hΦ hΦs a) hw k n).trans ?_
+  simp only [LieHom.comp_apply, AlgHom.toLieHom_apply, CentralQuotient.ι_self, AlgHom.commutes,
+    ← Algebra.smul_def, ← envelopingι_apply, TensorProduct.tmul_sub, TensorProduct.tmul_smul,
     map_sub, map_smul]
   module
 
@@ -234,26 +265,31 @@ theorem toCompletedEnveloping_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c
 
 omit [FiniteDimensional K L] in
 /-- At the critical level `2 a Φ = κ_L` of a nontrivial Lie algebra with nondegenerate Killing form
+the scalar `2 a` is not zero. -/
+theorem two_mul_ne_zero_of_smul_eq_killingForm [Nontrivial L]
+    (h : (2 * a) • Φ = killingForm K L) : 2 * a ≠ 0 := fun ha ↦
+  (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (by rw [← h, ha, zero_smul])
+
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` of a nontrivial Lie algebra with nondegenerate Killing form
 the characteristic is not two. -/
 theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
-  ⟨fun h2 ↦ (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (by simp [← h, h2])⟩
+  ⟨left_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)⟩
 
 /-- **The Segal--Sugawara modes are central at the critical level.** If `2 a Φ = κ_L` (in
 arbitrary characteristic; when `2 ≠ 0`, for the affine level form `κ = -Φ` at central value `1` this
 is the critical level `κ = -½ κ_L`), then every `Sₙ` lies in the center of `Û`. -/
 theorem sugawaraMode_mem_center (h : (2 * a) • Φ = killingForm K L) (n : ℤ) :
     sugawaraMode Φ hΦ hΦs a n ∈ Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) := by
-  have hnd := LieAlgebra.IsKilling.killingForm_nondegenerate K L
   refine mem_center_iff_forall_commute_single.2 fun k z ↦ ?_
-  set w := ((killingForm K L).toDual hnd).symm (Φ z)
-  have hw (y : L) : killingForm K L w y = Φ z y := LinearMap.BilinForm.apply_toDual_symm_apply ..
-  have hz : (2 * a) • w = z := by
-    refine sub_eq_zero.1 (hnd.1 _ fun y ↦ ?_)
-    simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, hw]
-    simp [← h]
-  rw [Commute, SemiconjBy, ← sub_eq_zero, toCompletedEnveloping_mul_sugawaraMode_sub_mul hw, hz,
-    sub_self, TensorProduct.tmul_zero, map_zero, map_zero, smul_zero]
+  rcases subsingleton_or_nontrivial L with _ | _
+  · simp [Subsingleton.elim z 0]
+  have ha := two_mul_ne_zero_of_smul_eq_killingForm h
+  rw [Commute, SemiconjBy, ← sub_eq_zero, toCompletedEnveloping_mul_sugawaraMode_sub_mul
+    (w := (2 * a)⁻¹ • z) fun y ↦ by
+      simp only [← h, map_smul, LinearMap.smul_apply, inv_smul_smul₀ ha],
+    smul_inv_smul₀ ha, sub_self, TensorProduct.tmul_zero, map_zero, map_zero, smul_zero]
 
 end Sugawara
 

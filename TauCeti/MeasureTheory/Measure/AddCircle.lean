@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
@@ -13,6 +14,7 @@ public import TauCeti.Topology.Instances.AddCircle.Flow
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.MeasureTheory.Function.ToIntervalMod
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 
 /-!
 # Densities on the additive circle
@@ -43,7 +45,10 @@ This is how wrapped laws on the circle obtain their densities.
 
 Reading the circle in the symmetric chart `(-T/2, T/2]`, on which the distance to `0` is `|x|`,
 also bounds the integral of a radial function `h ↦ g ‖h‖` by twice the integral of `g` over the
-half line (`AddCircle.lintegral_comp_norm_le`).
+half line (`AddCircle.lintegral_comp_norm_le`). In the same way a function integrable for the
+normalized Haar measure lifts to a function integrable on every closed period `[a, a + T]` of the
+real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere properties lift likewise
+(`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
@@ -54,9 +59,17 @@ along an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
 
+Multiplication by a nonzero integer on the circle preserves the lower integral of every function,
+measurable or not (`AddCircle.lintegral_comp_zsmul`).
+
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
 `1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+
+## References
+
+`AddCircle.integrableOn_comp_coe_Icc` is adapted from the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -74,10 +87,6 @@ protected theorem vadd_eq_add {T : ℝ} (t : ℝ) (x : AddCircle T) :
     t +ᵥ x = (t : AddCircle T) + x :=
   QuotientAddGroup.induction_on x fun y ↦ by
     rw [AddAction.Quotient.vadd_coe, vadd_eq_add, QuotientAddGroup.mk_add]
-
-/-- The translation action of `ℝ` on `AddCircle T` is jointly measurable. -/
-instance instMeasurableVAdd₂Real {T : ℝ} : MeasurableVAdd₂ ℝ (AddCircle T) :=
-  ⟨continuous_vadd.measurable⟩
 
 /-- The translation action of `ℝ` on `AddCircle T` preserves every additively left-invariant
 measure. -/
@@ -107,6 +116,12 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- Multiplication by a nonzero integer on the circle `ℝ / Tℤ` preserves the lower integral of
+every function, measurable or not. -/
+theorem lintegral_comp_zsmul (g : AddCircle T → ℝ≥0∞) {n : ℤ} (hn : n ≠ 0) :
+    ∫⁻ y : AddCircle T, g (n • y) = ∫⁻ y : AddCircle T, g y :=
+  (Measure.measurePreserving_zsmul volume hn).lintegral_comp_of_standardBorel g
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
@@ -321,5 +336,27 @@ theorem lintegral_comp_norm_le {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
         rw [lintegral_add_left (hg.indicator measurableSet_Ici),
           lintegral_neg_eq_self fun x ↦ (Ici 0).indicator g x,
           lintegral_indicator measurableSet_Ici, Measure.restrict_congr_set Ioi_ae_eq_Ici, two_mul]
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts to a function
+integrable on every closed period `[a, a + T]` of the real line: the covering map is measure
+preserving from `(a, a + T]` to the circle, and the endpoint `a` is a null set. -/
+theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f t) (Icc a (a + T)) := by
+  have hv : Integrable f := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  rw [integrableOn_Icc_iff_integrableOn_Ioc]
+  exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
+
+/-- A property that holds almost everywhere on `AddCircle T` for the normalized Haar measure holds
+at the image of almost every point of each closed period `[a, a + T]` of the real line. -/
+theorem ae_comp_coe_Icc {p : AddCircle T → Prop} (hp : ∀ᵐ x ∂haarAddCircle, p x) (a : ℝ) :
+    ∀ᵐ t : ℝ ∂volume.restrict (Icc a (a + T)), p t := by
+  have hv : ∀ᵐ x : AddCircle T, p x := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact Measure.ae_smul_measure hp _
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  exact (AddCircle.measurePreserving_mk T a).quasiMeasurePreserving.ae hv
 
 end AddCircle

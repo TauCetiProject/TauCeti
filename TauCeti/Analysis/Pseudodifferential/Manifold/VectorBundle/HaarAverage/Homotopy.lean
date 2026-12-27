@@ -187,18 +187,12 @@ theorem exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le
   borelize G
   set ν : Measure G := Measure.haarMeasure ⊤
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
-  obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
-    (E := CoordinateSpace n) (M := M)
-    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
-    fun x _ ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x))
+  obtain ⟨N, x₀, θ, hθ', hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
   have hc (i : Fin N) : chartAt (CoordinateSpace n) (x₀ i) ∈
       IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas (x₀ i)
-  have hθ' (x : M) := hθ x (mem_univ x)
-  have hθT (i : Fin N) := (hθU i).2
   set T := fun i ↦ trivializationAt V E (x₀ i)
   set T' := fun i ↦ trivializationAt W F (x₀ i)
   -- The readings of `H` are continuous, with margins of closeness `δᵢ` along steps `η`.

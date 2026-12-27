@@ -39,7 +39,8 @@ multiset of the integer characteristic polynomial mapped to `ℝ`. The multiplic
 adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. Consequently the
 characteristic polynomial vanishes at the largest eigenvalue `θ₁` and is nonnegative, indeed
 positive, beyond it; by interlacing, `θ₁` bounds the adjacency spectrum of every induced subgraph,
-including one on an empty vertex type. For a `k`-regular graph,
+including one on an empty vertex type. The smallest eigenvalue `θₙ` is the least element of the
+adjacency spectrum. For a `k`-regular graph,
 `L = k I - A` reverses the order of the eigenvalues and `Q = k I + A` keeps it:
 `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 
@@ -70,6 +71,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
+* `SimpleGraph.smallestEigenvalue_eq_of_isLeast`: the least element of the adjacency spectrum is
+  the smallest eigenvalue.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.count_adjSpectrum_eq_card_sub_rank`: the multiplicity of `θ` is the nullity of
   `θ I - A`.
@@ -84,6 +87,9 @@ adjacency spectrum with multiplicities.
   `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
 * `SimpleGraph.abs_le_maxDegree_of_mem_adjSpectrum`: `|θ| ≤ Δ(G)` for every adjacency eigenvalue
   `θ` (with `SimpleGraph.IsRegularOfDegree.abs_le_of_mem_adjSpectrum` for `k`-regular graphs).
+* `SimpleGraph.secondAdjEigenvalue_mem_erase_adjSpectrum`,
+  `SimpleGraph.le_secondAdjEigenvalue_of_mem_erase_adjSpectrum`: `θ₂` is the greatest element of
+  the adjacency spectrum with one copy of `θ₁` removed.
 * `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
   an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
@@ -347,6 +353,54 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
 
+/-! ### The smallest eigenvalue -/
+
+/-- The smallest adjacency eigenvalue lies in the adjacency spectrum. -/
+theorem smallestEigenvalue_mem_adjSpectrum [Nonempty V] :
+    G.smallestEigenvalue ∈ G.adjSpectrum := by
+  rw [smallestEigenvalue_def, adjSpectrum_def]
+  exact Multiset.mem_map_of_mem _ (mem_univ_val _)
+
+/-- Every element of the adjacency spectrum is at least the smallest adjacency eigenvalue. -/
+theorem smallestEigenvalue_le_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    G.smallestEigenvalue ≤ θ := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.smallestEigenvalue_le_adjEigenvalues i
+
+/-- The smallest adjacency eigenvalue is the least element of the adjacency spectrum: a value
+that lies in the spectrum and bounds it from below is the smallest eigenvalue. -/
+theorem smallestEigenvalue_eq_of_isLeast [Nonempty V] {θ : ℝ}
+    (h : IsLeast {x | x ∈ G.adjSpectrum} θ) : G.smallestEigenvalue = θ :=
+  le_antisymm (G.smallestEigenvalue_le_of_mem_adjSpectrum h.1)
+    (h.2 G.smallestEigenvalue_mem_adjSpectrum)
+
+/-! ### The second eigenvalue -/
+
+/-- Removing one copy of `θ₁` from the adjacency spectrum leaves the multiset of the sorted
+adjacency eigenvalues at the indices other than `0`. -/
+private theorem adjSpectrum_erase_largestEigenvalue [Nonempty V] :
+    G.adjSpectrum.erase G.largestEigenvalue =
+      ((univ : Finset (Fin (Fintype.card V))).erase ⟨0, Fintype.card_pos⟩).val.map
+        G.adjEigenvalues := by
+  rw [adjSpectrum_def, ← Multiset.cons_erase (mem_univ_val ⟨0, Fintype.card_pos⟩),
+    Multiset.map_cons, largestEigenvalue_def, Multiset.erase_cons_head, Finset.erase_val]
+
+/-- On at least two vertices, `θ₂` lies in the adjacency spectrum with one copy of `θ₁` removed.
+Together with `SimpleGraph.le_secondAdjEigenvalue_of_mem_erase_adjSpectrum`, `θ₂` is the greatest
+element of that multiset; this computes `θ₂` from the spectrum as a multiset. -/
+theorem secondAdjEigenvalue_mem_erase_adjSpectrum [Nonempty V] (h : 2 ≤ Fintype.card V) :
+    G.secondAdjEigenvalue ∈ G.adjSpectrum.erase G.largestEigenvalue := by
+  rw [adjSpectrum_erase_largestEigenvalue, G.secondAdjEigenvalue_eq h]
+  exact Multiset.mem_map_of_mem _ (Finset.mem_def.1 (Finset.mem_erase.2 ⟨by simp, mem_univ _⟩))
+
+/-- Every element of the adjacency spectrum with one copy of `θ₁` removed is at most `θ₂`. -/
+theorem le_secondAdjEigenvalue_of_mem_erase_adjSpectrum [Nonempty V] {θ : ℝ}
+    (h : θ ∈ G.adjSpectrum.erase G.largestEigenvalue) : θ ≤ G.secondAdjEigenvalue := by
+  rw [adjSpectrum_erase_largestEigenvalue] at h
+  obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 h
+  have hi0 := (Finset.mem_erase.1 (Finset.mem_def.2 hi)).1
+  exact G.adjEigenvalues_le_secondAdjEigenvalue fun h0 ↦ hi0 (Fin.ext h0)
+
 /-- The Ramanujan property read on the adjacency spectrum: every eigenvalue `θ` with
 `|θ| ≠ q + 1` satisfies `|θ| ≤ 2 √q`. -/
 theorem isRamanujan_iff_adjSpectrum (q : ℕ) :
@@ -364,11 +418,9 @@ variable {G} in
 /-- In a `k`-regular graph every adjacency eigenvalue has absolute value at most `k`. -/
 theorem IsRegularOfDegree.abs_le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
     (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ k := by
-  have : Nonempty V := by
-    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
-    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
-  rw [← hk.maxDegree_eq]
-  exact G.abs_le_maxDegree_of_mem_adjSpectrum hθ
+  rw [adjSpectrum_def] at hθ
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hθ
+  exact abs_adjEigenvalues_le_of_isRegularOfDegree hk i
 
 /-- The characteristic polynomial of the adjacency matrix vanishes at the largest adjacency
 eigenvalue. -/

@@ -126,9 +126,7 @@ theorem X_mul_sq_eq_dickson (h : X * A ^ 2 + X * A * B + B ^ 2 = 1) :
     have hinj := LaurentPolynomial.eval₂_C_T_add_C_mul_T_neg_add_C_injective (1 : R) 0
     simp only [map_one, one_mul, map_zero, add_zero] at hinj
     exact hinj (hk.trans (Chebyshev.eval₂_C_add_T_neg _).symm)
-  have hdeg : (dickson 1 (1 : R) m).natDegree = m :=
-    natDegree_eq_of_le_of_coeff_ne_zero (natDegree_dickson_le 1 1 m)
-      (by simp [coeff_dickson_self 1 (1 : R) hm0])
+  have hdeg : (dickson 1 (1 : R) m).natDegree = m := natDegree_dickson 1 1 m
   have hS : S ≠ 0 := by
     rintro hS
     rw [← hm, hS] at hdeg

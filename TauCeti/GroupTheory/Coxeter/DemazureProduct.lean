@@ -77,6 +77,8 @@ elements of Iwahori–Weyl groups in the study of affine Deligne–Lusztig varie
   `CoxeterSystem.demazureMul_assoc` and `CoxeterSystem.simple_demazureMul_simple_self`: the
   0-Hecke monoid laws; `CoxeterSystem.demazureMul_inv_rev`: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`.
 * `CoxeterSystem.demazureMul_eq_mul_iff`: `u ⋆ v = u v` exactly when `ℓ(u v) = ℓ u + ℓ v`.
+* `CoxeterSystem.mul_demazureMul_of_length_mul`: `(u v) ⋆ w = u ⋆ (v ⋆ w)` when
+  `ℓ(u v) = ℓ u + ℓ v`.
 * `CoxeterSystem.bruhatLE_demazureMul_iff` and `CoxeterSystem.eq_demazureMul_iff`: **`u ⋆ v` is
   the greatest product `x y` with `x ≤ u` and `y ≤ v`**; `CoxeterSystem.demazureMul_mono`: it is
   monotone in both factors.
@@ -473,6 +475,11 @@ theorem demazureMul_eq_mul_of_length_mul {u v : W} (h : ℓ (u * v) = ℓ u + �
   obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced v
   rw [cs.demazureMul_wordProd_of_isReduced hα hβ,
     cs.demazureProd_eq_wordProd_of_isReduced (hα.append_of_length_mul hβ h), cs.wordProd_append]
+
+/-- If the lengths of `u` and `v` add up to that of `u v`, then `(u v) ⋆ w = u ⋆ (v ⋆ w)`. -/
+theorem mul_demazureMul_of_length_mul {u v : W} (h : ℓ (u * v) = ℓ u + ℓ v) (w : W) :
+    cs.demazureMul (u * v) w = cs.demazureMul u (cs.demazureMul v w) := by
+  rw [← cs.demazureMul_eq_mul_of_length_mul h, demazureMul_assoc]
 
 /-! ### The Demazure product and the Bruhat order -/
 

@@ -40,6 +40,9 @@ identity is fixed by every power map, while its values generate a field containi
   character and the exponent cyclotomic field.
 * `FDRep.characterField_eq_map_fixedField_cyclotomicPowerStabilizer`: the same identification for
   the field of values of a representation.
+* `TauCeti.adjoin_range_le_adjoin_range_of_forall_apply_pow_eq`: if every power map fixing one
+  virtual character fixes another, possibly of a different group, then the field of values of the
+  second lies in that of the first.
 * `TauCeti.exists_int_eq_of_forall_apply_pow_eq`: a virtual character fixed by every power map
   coprime to the group order is integer-valued.
 
@@ -193,6 +196,27 @@ theorem fieldOfValues_eq_map_fixedField_stabilizer {G : Type*} [Group G] [Finite
   have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {Monoid.exponent G} ℚ K
   exact IsPrimitiveRoot.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer _ _
     (irreducibleCharacters_subset_virtualCharacters hχ)
+
+/-- **Comparing fields of values through power maps.** Let `f` and `f'` be virtual characters of
+finite groups `G` and `H` whose exponents divide `n ≠ 0`, over an algebraically closed field of
+characteristic zero. If every power map `x ↦ x ^ j` with `j` coprime to `n` that fixes `f` also
+fixes `f'`, then `ℚ(f') ≤ ℚ(f)`. -/
+theorem adjoin_range_le_adjoin_range_of_forall_apply_pow_eq {k G H : Type*} [Field k]
+    [IsAlgClosed k] [CharZero k] [Group G] [Finite G] [Group H] [Finite H] {n : ℕ} [NeZero n]
+    (hG : Monoid.exponent G ∣ n) (hH : Monoid.exponent H ∣ n) {f : G → k} {f' : H → k}
+    (hf : f ∈ virtualCharacters k G) (hf' : f' ∈ virtualCharacters k H)
+    (hpow : ∀ j : ℕ, j.Coprime n → (∀ x, f (x ^ j) = f x) → ∀ y, f' (y ^ j) = f' y) :
+    IntermediateField.adjoin ℚ (Set.range f') ≤ IntermediateField.adjoin ℚ (Set.range f) := by
+  obtain ⟨K, ζ, _, hζ⟩ := HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension ℚ
+    (M := k) n
+  have := IsCyclotomicExtension.isGalois {n} ℚ K
+  -- Both fields are fixed fields of power-map stabilizers in the `n`-th cyclotomic field.
+  rw [hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer hG hf,
+    hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer hH hf']
+  exact IntermediateField.map_mono _ (IntermediateField.fixedField_le fun σ hσ ↦
+    (IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff _ _ _ _).2 <|
+      hpow _ (ZMod.val_coe_unit_coprime _)
+        ((IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff _ _ _ _).1 hσ))
 
 /-- **A virtual character fixed by every power map is integer-valued.** If a virtual character `f`
 of a finite group over an algebraically closed field of characteristic zero satisfies

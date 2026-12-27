@@ -54,7 +54,8 @@ the order hierarchy:
   (`Finpartition.card_parts_eq_card_div`), the part through a point as an element of the parts
   (`Finpartition.partOf`), and `Finpartition.part` lemmas (monotonicity,
   extensionality, interaction with `copy`, `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality
-  bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has
+  bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most one element has a
+  single partition (`Finpartition.subsingleton_of_card_le_one`) and one with at most two elements
   only the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`),
   injective maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces
   for even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
@@ -819,6 +820,11 @@ theorem eq_bot_iff_forall_card_eq_one : P = ⊥ ↔ ∀ B ∈ P.parts, #B = 1 :=
     exact card_singleton i
   · obtain ⟨i, rfl⟩ := card_eq_one.1 (h B hB)
     exact ⟨{i}, mem_bot_iff.2 ⟨i, P.le hB (mem_singleton_self i), rfl⟩, le_rfl⟩
+
+/-- A finite set with at most one element has a single partition. -/
+theorem subsingleton_of_card_le_one (hs : #s ≤ 1) : Subsingleton (Finpartition s) :=
+  subsingleton_of_forall_eq ⊥ fun P => eq_bot_iff_forall_card_eq_one.2 fun _ hB =>
+    ((card_le_card (P.le hB)).trans hs).antisymm (card_pos.2 (P.nonempty_of_mem_parts hB))
 
 /-- If each part of a finite partition of `s` contains exactly one point satisfying `p`, then
 there are as many parts as points of `s` satisfying `p`. -/
