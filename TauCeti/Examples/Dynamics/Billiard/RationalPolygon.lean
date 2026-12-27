@@ -220,21 +220,27 @@ def lShapeSimplePolygon : SimplePolygon ℝ ℂ where
   toPolygon := lShapePolygon
   isSimple := isSimple_lShapePolygon
 
-/-- **The reflection group of the L-shaped hexagon has order `4`**: consecutive sides are
-perpendicular. -/
-theorem natCard_reflectionGroup_lShape :
-    Nat.card (ofSimplePolygon lShapeSimplePolygon).reflectionGroup = 4 := by
+/-- The L-shaped hexagon has six vertices. -/
+theorem numVertices_lShapeSimplePolygon : lShapeSimplePolygon.numVertices = 6 := (rfl)
+
+/-- Consecutive sides of the L-shaped hexagon are perpendicular. -/
+theorem angle_lShapeSimplePolygon (j : Fin lShapeSimplePolygon.numVertices) :
+    ∠ (lShapeSimplePolygon.toPolygon j) (lShapeSimplePolygon.toPolygon (finRotate _ j))
+      (lShapeSimplePolygon.toPolygon (finRotate _ (finRotate _ j))) = π / 2 := by
   have h (j : Fin 6) : ∠ (lShapePolygon j) (lShapePolygon (finRotate _ j))
-      (lShapePolygon (finRotate _ (finRotate _ j))) = ((1 / 2 : ℚ) : ℝ) * π := by
-    have hπ : ((1 / 2 : ℚ) : ℝ) * π = π / 2 := by
-      push_cast
-      ring
-    rw [hπ, EuclideanGeometry.angle, ← InnerProductGeometry.inner_eq_zero_iff_angle_eq_pi_div_two,
+      (lShapePolygon (finRotate _ (finRotate _ j))) = π / 2 := by
+    rw [EuclideanGeometry.angle, ← InnerProductGeometry.inner_eq_zero_iff_angle_eq_pi_div_two,
       finRotate_apply, finRotate_apply]
     fin_cases j <;> simp [lShapePolygon, Complex.inner]
   -- `lShapeSimplePolygon.toPolygon` is `lShapePolygon` by definition, up to the dependent vertex
   -- count.
-  exact (natCard_reflectionGroup_ofSimplePolygon_of_angle lShapeSimplePolygon (fun _ ↦ 1 / 2)
-    h).trans (by decide +kernel)
+  exact h j
+
+/-- **The reflection group of the L-shaped hexagon has order `4`**: consecutive sides are
+perpendicular. -/
+theorem natCard_reflectionGroup_lShape :
+    Nat.card (ofSimplePolygon lShapeSimplePolygon).reflectionGroup = 4 :=
+  (natCard_reflectionGroup_ofSimplePolygon_of_angle lShapeSimplePolygon (fun _ ↦ 1 / 2)
+    fun j ↦ (angle_lShapeSimplePolygon j).trans (by push_cast; ring)).trans (by decide +kernel)
 
 end TauCeti.Examples.RationalPolygon
