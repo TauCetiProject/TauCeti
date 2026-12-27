@@ -57,6 +57,7 @@ universe u
 
 /-- A heap: a ternary operation `heap x y z`, to be thought of as `x * y⁻¹ * z`, which is
 para-associative and satisfies the Mal'cev identities. The empty type is allowed. -/
+@[ext]
 class Heap (α : Type u) where
   /-- The ternary operation of a heap; in a group it is `x * y⁻¹ * z`. -/
   heap : α → α → α → α

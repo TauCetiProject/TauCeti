@@ -31,7 +31,7 @@ determinant.
 
 ## References
 
-* The Stacks Project, Lemma 33.44.8, Tag 0DJ5 (degree and determinant).
+* The Stacks Project, Lemma 33.44.9, Tag 0DJ5 (degree and determinant).
 * W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 -/
 

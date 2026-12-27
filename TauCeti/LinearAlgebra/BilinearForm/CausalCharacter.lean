@@ -130,6 +130,10 @@ theorem IsTimelike.isCausal (h : b.IsTimelike v) : b.IsCausal v := Or.inl h
 @[grind →]
 theorem IsNull.isCausal (h : b.IsNull v) : b.IsCausal v := Or.inr h
 
+/-- The negative of a timelike vector is timelike. -/
+theorem IsTimelike.neg (h : b.IsTimelike v) : b.IsTimelike (-v) := by
+  simpa [isTimelike_iff] using h
+
 /-- A timelike vector is not null. -/
 theorem IsTimelike.not_isNull (h : b.IsTimelike v) : ¬b.IsNull v :=
   fun hn ↦ h.ne.symm hn.1.symm

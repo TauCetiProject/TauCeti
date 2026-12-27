@@ -67,8 +67,7 @@ crossed cocycle for `α.centerAction.comp f`, which is `(α.comp f).centerAction
 @[simp]
 theorem comap_centralTwist {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
     (c.centralTwist a).comap f = (c.comap f).centralTwist
-      ((a.comap f).map (MonoidHom.id _) fun δ z ↦ by
-        rw [MonoidHom.centerAction_comp, MonoidHom.id_apply, MonoidHom.id_apply]) :=
+      (a.comapOfEq f (MonoidHom.centerAction_comp α f).symm) :=
   ext fun δ ↦ by simp
 
 /-- Central twists commute with conjugation. -/

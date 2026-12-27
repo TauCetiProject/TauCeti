@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.NumberTheory.HilbertSymbol.Archimedean
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -36,6 +37,9 @@ off from it.
 
 * The determinant of `splitting x` is the reduced norm of `x` read through `place`, so the
   splitting carries the reduced-norm-one group `unitary ℍ[k,a,b]` into `SL(2, ℝ)`.
+* The splitting carries quaternion conjugation to the adjugate, so the trace of `splitting x` is
+  the reduced trace of `x` read through `place`; and `splitting x` is a scalar matrix exactly when
+  `x` is a scalar.
 * The commutant of the image of the splitting is the real scalars. By the Skolem–Noether theorem
   over `ℝ`, two real splittings with the same place differ by conjugation by an element of
   `GL(2, ℝ)`, and this element is unique up to a nonzero real scalar. The comparison is made over
@@ -58,12 +62,19 @@ off from it.
 
 * `TauCeti.RealSplitting.det_splitting`: the determinant of the splitting is the reduced norm read
   through `place`.
+* `TauCeti.RealSplitting.splitting_star` and `TauCeti.RealSplitting.trace_splitting`: the
+  splitting carries conjugation to the adjugate, and its trace is the reduced trace read through
+  `place`.
+* `TauCeti.RealSplitting.splitting_mem_range_algebraMap_iff`: a quaternion has a scalar image
+  exactly when it is a scalar.
 * `TauCeti.RealSplitting.centralizer_range_splitting`: the matrices commuting with the image of the
   splitting are the real scalars.
 * `TauCeti.RealSplitting.exists_conj_eq_of_place_eq` and
   `TauCeti.RealSplitting.conj_splitting_eq_iff`: real splittings with the same place are conjugate
   by an element of `GL(2, ℝ)`, unique up to `ℝ^×`.
 * `TauCeti.RealSplitting.place_a_pos_or_place_b_pos`: the algebra splits at `place`.
+* `TauCeti.RealSplitting.map_normForm_pos_of_ne`: at every other ring homomorphism `k → ℝ` the
+  reduced norm of a nonzero quaternion is positive.
 * `TauCeti.RealSplitting.anisotropic_normForm_of_ne` and
   `TauCeti.RealSplitting.anisotropic_normForm_of_one_lt_finrank`: the algebra is a division
   algebra when `k` has another real embedding, in particular over a totally real number field of
@@ -225,6 +236,38 @@ theorem det_splitting (x : ℍ[k,a,b]) :
   rw [← S.realAlgEquiv_map, _root_.QuaternionAlgebra.det_apply_eq_normForm_of_algEquiv_matrix,
     QuaternionAlgebra.normForm_map]
 
+/-- The splitting carries quaternion conjugation to the adjugate. -/
+@[simp]
+theorem splitting_star (x : ℍ[k,a,b]) :
+    S.splitting (star x) = (S.splitting x).adjugate := by
+  rw [← S.realAlgEquiv_map, QuaternionAlgebra.map_star,
+    _root_.QuaternionAlgebra.map_star_eq_adjugate_of_algEquiv_matrix, realAlgEquiv_map]
+
+/-- The trace of the splitting is the reduced trace `x + star x = 2 x.re` read through the place. -/
+@[simp]
+theorem trace_splitting (x : ℍ[k,a,b]) : (S.splitting x).trace = 2 * S.place x.re := by
+  rw [← S.realAlgEquiv_map, _root_.QuaternionAlgebra.trace_apply_eq_reducedTrace_of_algEquiv_matrix,
+    _root_.QuaternionAlgebra.reducedTrace_apply]
+  simp [QuaternionAlgebra.re_map]
+
+/-- **The scalar quaternions are the quaternions with scalar image.** The splitting sends `x` to a
+real scalar matrix exactly when `x` is a scalar of `k`. -/
+theorem splitting_mem_range_algebraMap_iff {x : ℍ[k,a,b]} :
+    S.splitting x ∈ Set.range (algebraMap ℝ (Matrix (Fin 2) (Fin 2) ℝ)) ↔
+      x ∈ Set.range (algebraMap k ℍ[k,a,b]) := by
+  constructor
+  · rintro ⟨r, hr⟩
+    have h : QuaternionAlgebra.map a 0 b S.place rfl (map_zero _) rfl x = algebraMap ℝ _ r :=
+      S.realAlgEquiv.injective (by rw [realAlgEquiv_map, AlgEquiv.commutes, hr])
+    have h₁ := congrArg _root_.QuaternionAlgebra.imI h
+    have h₂ := congrArg _root_.QuaternionAlgebra.imJ h
+    have h₃ := congrArg _root_.QuaternionAlgebra.imK h
+    simp only [QuaternionAlgebra.imI_map, QuaternionAlgebra.imJ_map, QuaternionAlgebra.imK_map,
+      _root_.QuaternionAlgebra.algebraMap_eq, map_eq_zero] at h₁ h₂ h₃
+    exact ⟨x.re, by ext <;> simp [h₁, h₂, h₃]⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨S.place c, by rw [_root_.QuaternionAlgebra.coe_algebraMap, splitting_coe]⟩
+
 /-- The splitting on the reduced-norm-one group `unitary ℍ[k,a,b]`, which it carries into
 `SL(2, ℝ)` because its determinant is the reduced norm read through the place. -/
 def unitaryToSpecialLinear : unitary ℍ[k,a,b] →* SL(2, ℝ) where
@@ -321,16 +364,21 @@ theorem place_a_pos_or_place_b_pos : 0 < S.place a ∨ 0 < S.place b := by
     (Units.mk0 _ S.place_b_ne_zero)).mp
     ((hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix _ _).mpr ⟨S.realAlgEquiv⟩)
 
+/-- **Signs at the ramified places.** At every ring homomorphism `σ : k → ℝ` other than the place,
+the reduced norm of a nonzero quaternion is positive. -/
+theorem map_normForm_pos_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) {x : ℍ[k,a,b]} (hx : x ≠ 0) :
+    0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) :=
+  QuaternionAlgebra.map_normForm_pos_of_neg σ (S.ramified σ hσ).1 (S.ramified σ hσ).2 hx
+
 /-- **A quaternion algebra with a real splitting is a division algebra when `k` has another real
 embedding**: if `σ` is a real embedding of `k` other than the place, then the ramification at `σ`
 required by the structure makes the norm form of `ℍ[k,a,b]` anisotropic, so that `ℍ[k,a,b]` is a
 division algebra. -/
 theorem anisotropic_normForm_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) :
     (_root_.QuaternionAlgebra.normForm a 0 b).Anisotropic := by
-  obtain ⟨ha, hb⟩ := S.ramified σ hσ
   intro x hx
   by_contra hx0
-  exact (QuaternionAlgebra.map_normForm_pos_of_neg σ ha hb hx0).ne' (by rw [hx, map_zero])
+  exact (S.map_normForm_pos_of_ne hσ hx0).ne' (by rw [hx, map_zero])
 
 include S in
 /-- Over a totally real number field of degree at least two, a quaternion algebra with a real
