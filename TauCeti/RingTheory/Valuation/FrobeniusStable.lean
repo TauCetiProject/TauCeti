@@ -65,7 +65,8 @@ theorem le_one_of_mem_of_mulVec_mem {σ : K → K} {q : ℕ} (hq : 1 < q)
   obtain ⟨y, hy, j, hmax⟩ := v.exists_forall_mem_le_of_fg hR hN
   have h1 : 1 < v (y j) := hxi.trans_le (hmax x hx i)
   -- The vector `σ(y)` is the image of `φ(y) ∈ N` under the integral matrix `A⁻¹`.
-  have hle := v.map_mulVec_le A.val⁻¹ (hmax _ (hstable y hy)) j
+  have hle := v.map_mulVec_le (A := A.val⁻¹.map v.integer.subtype) (s := j)
+    (fun t ↦ (A.val⁻¹ j t).property) (hmax _ (hstable y hy))
   rw [GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec, Function.comp_apply, hσ] at hle
   exact hle.not_gt (lt_self_pow₀ h1 hq)
 

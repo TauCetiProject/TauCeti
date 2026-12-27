@@ -200,7 +200,7 @@ theorem map_apply_le_of_mem_span_comap_integer {S M : Type*} [Ring S] [AddCommMo
 /-- Let `R` be a ring whose image in `K` is integral. The valuations of the coordinates of the
 vectors of a finitely generated `R`-submodule of `ι → K` have a maximum. -/
 theorem exists_forall_mem_le_of_fg {R K Γ₀ ι : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [LinearOrderedCommGroupWithZero Γ₀] [Finite ι] [Nonempty ι] (v : Valuation K Γ₀)
+    [LinearOrderedCommMonoidWithZero Γ₀] [Finite ι] [Nonempty ι] (v : Valuation K Γ₀)
     (hR : ∀ r, v (algebraMap R K r) ≤ 1) {N : Submodule R (ι → K)} (hN : N.FG) :
     ∃ y ∈ N, ∃ j, ∀ z ∈ N, ∀ k, v (z k) ≤ v (y j) := by
   obtain ⟨n, s, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hN
