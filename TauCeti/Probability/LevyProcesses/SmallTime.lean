@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.Convergence
 public import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
@@ -193,13 +194,14 @@ theorem tendsto_measureReal_forall_sub_notMem (hX : IsLevyProcessInLaw X P)
 
 /-! ### Processes with small increments -/
 
-/-- If `E min (|X_s|, 1) ≤ K s` for arbitrarily small times `s > 0`, then `∫ g dν ≤ K` for every
-continuous `g` with `0 ≤ g ≤ min (1, |x|)` which vanishes near the origin. -/
-private theorem lintegral_ofReal_le_of_frequently
+/-- If `E min (|X_s|, 1) ≤ K s` for arbitrarily small times `s > 0`, then every continuous `g`
+with `0 ≤ g ≤ min (1, |x|)` which vanishes near the origin is integrable, with `∫ g dν ≤ K`. -/
+private theorem integrable_and_integral_le_of_frequently
     (hX : IsLevyProcessInLaw X P) (hT : HasLevyTriplet (P.map (X 1)) T) {K : ℝ≥0}
     (hK : ∃ᶠ s : ℝ≥0 in 𝓝[>] 0, ∫⁻ ω, min ‖X s ω‖ₑ 1 ∂P ≤ K * s) {g : ℝ → ℝ} (hg : Continuous g)
     (hg0 : ∀ x, 0 ≤ g x) (hgle : ∀ x, g x ≤ min 1 |x|) {ε : ℝ} (hε : 0 < ε)
-    (hgε : ∀ x, |x| < ε → g x = 0) : ∫⁻ x, ENNReal.ofReal (g x) ∂T.levyMeasure ≤ K := by
+    (hgε : ∀ x, |x| < ε → g x = 0) :
+    Integrable g T.levyMeasure ∧ ∫ x, g x ∂T.levyMeasure ≤ K := by
   have := hX.isProbabilityMeasure
   have hg1 (x : ℝ) : ‖g x‖ ≤ 1 := by
     rw [Real.norm_of_nonneg (hg0 x)]
@@ -208,9 +210,8 @@ private theorem lintegral_ofReal_le_of_frequently
     refine (Measure.integrableOn_of_bounded (M := 1) (T.measure_abs_ge_lt_top hε).ne
       hg.aestronglyMeasurable (ae_of_all _ hg1)).integrable_of_forall_notMem_eq_zero
       fun x hx ↦ hgε x (not_le.1 hx)
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hg0), ← ENNReal.ofReal_coe_nnreal]
-  refine ENNReal.ofReal_le_ofReal (le_of_tendsto_of_frequently (hX.tendsto_integral_div hT
-    (.ofNormedAddCommGroup g hg 1 hg1) ⟨ε, hε, hgε⟩) ?_)
+  refine ⟨hi, le_of_tendsto_of_frequently (hX.tendsto_integral_div hT
+    (.ofNormedAddCommGroup g hg 1 hg1) ⟨ε, hε, hgε⟩) ?_⟩
   refine (hK.and_eventually self_mem_nhdsWithin).mono fun s ⟨hs, hs0⟩ ↦ ?_
   rw [div_le_iff₀ (NNReal.coe_pos.2 hs0)]
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ?_
@@ -231,23 +232,19 @@ theorem lintegral_min_one_abs_le_of_frequently (hX : IsLevyProcessInLaw X P)
   -- The test functions `g k ↑ min (1, |x|)`, which vanish near the origin.
   let g (k : ℕ) (x : ℝ) : ℝ := max (min 1 |x| - 1 / (k + 1)) 0
   have hgc (k : ℕ) : Continuous (g k) := by fun_prop
-  have hint (k : ℕ) : ∫⁻ x, ENNReal.ofReal (g k x) ∂T.levyMeasure ≤ K :=
-    hX.lintegral_ofReal_le_of_frequently hT hK (hgc k) (fun x ↦ le_max_right _ _)
+  have hint (k : ℕ) : Integrable (g k) T.levyMeasure ∧ ∫ x, g k x ∂T.levyMeasure ≤ K :=
+    hX.integrable_and_integral_le_of_frequently hT hK (hgc k) (fun x ↦ le_max_right _ _)
       (fun x ↦ max_le (sub_le_self _ (by positivity)) (by positivity))
       (by positivity : (0 : ℝ) < 1 / (k + 1))
       fun x hx ↦ max_eq_right (sub_nonpos.2 ((min_le_right _ _).trans hx.le))
-  have hlim (x : ℝ) : Tendsto (fun k ↦ ENNReal.ofReal (g k x)) atTop
-      (𝓝 (ENNReal.ofReal (min 1 |x|))) := by
-    refine ENNReal.tendsto_ofReal ?_
+  have hlim (x : ℝ) : Tendsto (fun k ↦ g k x) atTop (𝓝 (min 1 |x|)) := by
     have h := ((tendsto_const_nhds (x := min 1 |x|)).sub
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))).max (tendsto_const_nhds (x := (0 : ℝ)))
     rwa [sub_zero, max_eq_left (by positivity)] at h
-  calc ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure
-      = ∫⁻ x, liminf (fun k ↦ ENNReal.ofReal (g k x)) atTop ∂T.levyMeasure :=
-        lintegral_congr fun x ↦ (hlim x).liminf_eq.symm
-    _ ≤ liminf (fun k ↦ ∫⁻ x, ENNReal.ofReal (g k x) ∂T.levyMeasure) atTop :=
-        lintegral_liminf_le fun k ↦ (hgc k).measurable.ennreal_ofReal
-    _ ≤ K := liminf_le_of_frequently_le' (Frequently.of_forall hint)
+  rw [← ENNReal.ofReal_coe_nnreal]
+  exact lintegral_ofReal_le_of_tendsto_of_integral_le (.of_forall fun k ↦ (hint k).1)
+    (.of_forall fun k ↦ ae_of_all _ fun x ↦ le_max_right _ _) (ae_of_all _ hlim)
+    (Frequently.of_forall fun k ↦ (hint k).2)
 
 /-- **Gaussian variance of a process with small increments.** If `E min (|X_s|, 1) ≤ K s` for
 arbitrarily small times `s > 0`, then `X` has no Gaussian part: its exponent `ψ` satisfies

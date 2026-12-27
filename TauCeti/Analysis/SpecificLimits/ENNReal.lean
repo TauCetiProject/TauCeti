@@ -16,8 +16,8 @@ import TauCeti.Topology.Instances.ENNReal
 
 * `ENNReal.tendsto_natCast_div_add_atTop`: `n / (n + c) → 1` for finite `c`, the counterpart in
   `ℝ≥0∞` of Mathlib's `tendsto_natCast_div_add_atTop`, which is about division semirings.
-* `ENNReal.exists_eventually_one_sub_le_div_of_tendsto_pow`: if `p nⁿ` has a nonzero limit, then
-  `1 - p n = O(1 / n)`.
+* `ENNReal.exists_eventually_one_sub_le_div_of_liminf_pow_pos`: if `p nⁿ` has a positive lower
+  limit, then `1 - p n = O(1 / n)`.
 -/
 
 public section
@@ -39,15 +39,15 @@ theorem tendsto_natCast_div_add_atTop {c : ℝ≥0∞} (hc : c ≠ ∞) :
   rw [← ENNReal.div_self hn0 (natCast_ne_top n), ← ENNReal.add_div,
     ENNReal.inv_div (.inl (natCast_ne_top n)) (.inl hn0)]
 
-/-- If the powers `p nⁿ` have a nonzero limit, then `1 - p n = O(1 / n)`. The subtraction is
+/-- If the powers `p nⁿ` have a positive lower limit, then `1 - p n = O(1 / n)`. The subtraction is
 truncated, so the terms with `p n > 1` satisfy the bound trivially. -/
-theorem exists_eventually_one_sub_le_div_of_tendsto_pow {p : ℕ → ℝ≥0∞} {L : ℝ≥0∞}
-    (h : Tendsto (fun n ↦ p n ^ n) atTop (𝓝 L)) (hL : L ≠ 0) :
+theorem exists_eventually_one_sub_le_div_of_liminf_pow_pos {p : ℕ → ℝ≥0∞}
+    (h : 0 < liminf (fun n ↦ p n ^ n) atTop) :
     ∃ K : ℝ≥0, ∀ᶠ n : ℕ in atTop, 1 - p n ≤ K / n := by
-  obtain ⟨ε, hε0, hεL⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hL)
+  obtain ⟨ε, hε0, hεL⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 h
   have hε : 0 < (ε : ℝ) := by exact_mod_cast hε0
   refine ⟨(-Real.log ε).toNNReal, ?_⟩
-  filter_upwards [h.eventually (lt_mem_nhds hεL), eventually_gt_atTop 0] with n hn hn0
+  filter_upwards [eventually_lt_of_lt_liminf hεL, eventually_gt_atTop 0] with n hn hn0
   have hn0' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
   rcases le_total 1 (p n) with hp | hp
   · simp [tsub_eq_zero_of_le hp]
@@ -55,10 +55,9 @@ theorem exists_eventually_one_sub_le_div_of_tendsto_pow {p : ℕ → ℝ≥0∞}
   -- `ε < qⁿ ≤ exp (-n (1 - q))`
   have hq : (ε : ℝ) < q ^ n := by exact_mod_cast hn
   have hexp : (q : ℝ) ^ n ≤ Real.exp (-(n * (1 - q))) := by
-    calc (q : ℝ) ^ n ≤ Real.exp (-(1 - q)) ^ n := by
-          gcongr
-          linarith [Real.one_sub_le_exp_neg (1 - (q : ℝ))]
-      _ = Real.exp (-(n * (1 - q))) := by rw [← Real.exp_natCast_mul]; ring_nf
+    have h := Real.one_sub_div_pow_le_exp_neg (n := n) (t := n * (1 - q))
+      (mul_le_of_le_one_right hn0'.le (sub_le_self _ q.coe_nonneg))
+    rwa [mul_div_cancel_left₀ _ hn0'.ne', sub_sub_self] at h
   have hlog : (n : ℝ) * (1 - q) ≤ -Real.log ε := by
     have := (Real.log_lt_iff_lt_exp hε).2 (hq.trans_le hexp)
     linarith

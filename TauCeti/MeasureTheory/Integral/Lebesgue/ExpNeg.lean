@@ -26,8 +26,9 @@ measure is bounded by `1`, with no measurability assumption on `f`.
   zero or probability measure.
 * `AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul`: `∫⁻ x, (1 - e^{-c f x}) ∂μ → 0` as `c → 0`,
   when `f` is almost everywhere finite and `min (f x) 1` has a finite integral.
-* `TauCeti.ae_lt_top_of_eventually_expNeg_le_lintegral`: a function `f` on a probability space is
-  almost surely finite if `E e^{-c f} ≥ e^{-κ c}` for small `c > 0`, with `κ c → 0` as `c → 0`.
+* `Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral`: a function `f` on a probability
+  space is almost surely finite if `E e^{-c f} ≥ e^{-κ c}` for arbitrarily small `c > 0`, with
+  `κ c → 0` as `c → 0`.
 -/
 
 public section
@@ -70,19 +71,20 @@ theorem _root_.AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul {f : α → ℝ
         (Or.inl ENNReal.one_ne_top)
   rwa [lintegral_zero] at h
 
-/-- **Almost sure finiteness from the Laplace transform.** If `E e^{-c f} ≥ e^{-κ c}` for all small
-`c > 0`, with `κ c → 0` as `c → 0`, then `f` is almost surely finite: `e^{-c ∞} = 0`, so
-`E e^{-c f}` is at most the probability that `f` is finite. No measurability of `f` is needed. -/
-theorem ae_lt_top_of_eventually_expNeg_le_lintegral [IsProbabilityMeasure μ] {f : α → ℝ≥0∞}
-    {κ : ℝ≥0∞ → ℝ≥0∞} (hκ : Tendsto κ (𝓝[>] 0) (𝓝 0))
-    (h : ∀ᶠ c in 𝓝[>] 0,
+/-- **Almost sure finiteness from the Laplace transform.** If `E e^{-c f} ≥ e^{-κ c}` for
+arbitrarily small `c > 0`, with `κ c → 0` as `c → 0`, then `f` is almost surely finite:
+`e^{-c ∞} = 0`, so `E e^{-c f}` is at most the probability that `f` is finite. No measurability of
+`f` is needed. -/
+theorem _root_.Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral [IsProbabilityMeasure μ]
+    {f : α → ℝ≥0∞} {κ : ℝ≥0∞ → ℝ≥0∞} (hκ : Tendsto κ (𝓝[>] 0) (𝓝 0))
+    (h : ∃ᶠ c in 𝓝[>] 0,
       (ENNReal.expNeg (κ c) : ℝ≥0∞) ≤ ∫⁻ x, (ENNReal.expNeg (c * f x) : ℝ≥0∞) ∂μ) :
     ∀ᵐ x ∂μ, f x < ∞ := by
   have hlim : Tendsto (fun c ↦ (ENNReal.expNeg (κ c) : ℝ≥0∞)) (𝓝[>] 0) (𝓝 1) := by
     simpa using ENNReal.tendsto_coe.2 ((ENNReal.continuous_expNeg.tendsto _).comp hκ)
   have hone : 1 ≤ ∫⁻ x, {x | f x < ∞}.indicator 1 x ∂μ := by
-    refine le_of_tendsto hlim ?_
-    filter_upwards [h, self_mem_nhdsWithin] with c hc hc0
+    refine le_of_tendsto_of_frequently hlim ((h.and_eventually self_mem_nhdsWithin).mono ?_)
+    rintro c ⟨hc, hc0⟩
     refine hc.trans (lintegral_mono fun x ↦ ?_)
     by_cases hx : f x < ∞
     · simpa [hx] using ENNReal.expNeg_le_one _

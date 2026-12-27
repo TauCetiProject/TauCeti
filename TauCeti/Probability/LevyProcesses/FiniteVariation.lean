@@ -35,7 +35,7 @@ hence for `0 ≤ c ≤ ∞`
 (`TauCeti.IsLevyProcess.tendsto_lintegral_expNeg_pow`). Neither direction uses the Lévy–Itô
 decomposition.
 
-* If `t > 0` and `V < ∞` with positive probability, the limit is positive, so
+* If `t > 0` and `V < ∞` with positive probability, the limit for `c = 1` is positive, so
   `E min (|X_s|, 1) = O(s)` along `s = t / n`. The small-time behaviour of `X` away from the origin
   then bounds `∫ min (1, |x|) dν`, and the characteristic function of `X_s` shows that the exponent
   `ψ` grows at most linearly, while `σ² u² / 2 ≤ -Re ψ(u)`; so `σ² = 0`
@@ -86,23 +86,20 @@ private theorem IsLevyProcessInLaw.lintegral_expNeg_mul_sum_edist (hX : IsLevyPr
       (∫⁻ ω, (ENNReal.expNeg (c * ‖X h ω‖ₑ) : ℝ≥0∞) ∂P) ^ n := by
   let g : ℝ → ℝ≥0∞ := fun x ↦ ENNReal.expNeg (c * ‖x‖ₑ)
   have hg : Measurable g := by fun_prop
-  have hind := (hX.hasIndepIncrements n (fun k ↦ (k : ℕ) * h)
-    fun i j hij ↦ by dsimp only; gcongr; exact hij).comp (fun _ ↦ g) fun _ ↦ hg
+  have hind := (hX.hasIndepIncrements.nat (t := fun i : ℕ ↦ i * h)
+    fun i j hij ↦ by dsimp only; gcongr).comp (fun _ ↦ g) fun _ ↦ hg
   have hprod (ω : Ω) : (ENNReal.expNeg
       (c * ∑ i ∈ Finset.range n, edist (X (i * h) ω) (X ((i + 1) * h) ω)) : ℝ≥0∞) =
-        ∏ i : Fin n, g (X ((i.succ : ℕ) * h) ω - X ((i.castSucc : ℕ) * h) ω) := by
-    rw [Finset.mul_sum, ENNReal.expNeg_sum, ENNReal.ofNNReal_finsetProd,
-      ← Fin.prod_univ_eq_prod_range (fun i ↦
-        (ENNReal.expNeg (c * edist (X (i * h) ω) (X ((i + 1) * h) ω)) : ℝ≥0∞))]
+        ∏ i ∈ Finset.range n, g (X ((i + 1 : ℕ) * h) ω - X (i * h) ω) := by
+    rw [Finset.mul_sum, ENNReal.expNeg_sum, ENNReal.ofNNReal_finsetProd]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [edist_comm, eDist_eq_eNorm_sub]
-    simp [g]
+    rw [edist_comm, eDist_eq_eNorm_sub, Nat.cast_add_one]
   simp_rw [hprod]
-  refine (lintegral_prod_eq_prod_lintegral_of_indepFun Finset.univ _ hind fun i ↦
+  refine (lintegral_prod_eq_prod_lintegral_of_indepFun (Finset.range n) _ hind fun i ↦
     hg.comp ((hX.measurable _).sub (hX.measurable _))).trans ?_
   refine (Finset.prod_congr rfl fun i _ ↦ ?_).trans (by
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin])
-  have hid := (hX.identDistrib_eval_add_sub ((i : ℕ) * h) h).comp hg
+    rw [Finset.prod_const, Finset.card_range])
+  have hid := (hX.identDistrib_eval_add_sub (i * h) h).comp hg
   simpa [g, Function.comp_def, add_mul] using hid.lintegral_eq
 
 /-- **The Laplace transform of the variation of a Lévy process.** For `0 ≤ c ≤ ∞`, the powers
@@ -165,7 +162,8 @@ theorem IsLevyProcess.gaussVar_eq_zero_and_lintegral_lt_top_of_frequently_bounde
         (hX.aemeasurable_eVariationOn _)
     exact fun h0 ↦ h (((lintegral_eq_zero_iff' hm).1 h0).mono fun ω hω ↦ by
       simpa [BoundedVariationOn] using hω)
-  obtain ⟨K, hK⟩ := ENNReal.exists_eventually_one_sub_le_div_of_tendsto_pow hlim hL
+  obtain ⟨K, hK⟩ := ENNReal.exists_eventually_one_sub_le_div_of_liminf_pow_pos
+    (hlim.liminf_eq.symm ▸ pos_iff_ne_zero.2 hL)
   have hsmall : ∃ᶠ s : ℝ≥0 in 𝓝[>] 0,
       ∫⁻ ω, min ‖X s ω‖ₑ 1 ∂P ≤ (2 * K / t : ℝ≥0) * s := by
     refine (tendsto_const_div_atTop_nhdsGT_zero_nat ht).frequently
@@ -244,8 +242,8 @@ theorem IsLevyProcess.ae_boundedVariationOn (hX : IsLevyProcess X P)
       (AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul (by fun_prop)
         (ae_of_all _ fun x ↦ eNorm_ne_top) hν')
     simpa using ENNReal.Tendsto.const_mul h (Or.inr (ENNReal.coe_ne_top (r := t)))
-  exact (ae_lt_top_of_eventually_expNeg_le_lintegral (hκ.mono_left nhdsWithin_le_nhds)
-    (Eventually.of_forall fun c ↦ hX.expNeg_le_lintegral_expNeg_eVariationOn hT hσ hν t c)).mono
+  exact ((hκ.mono_left nhdsWithin_le_nhds).ae_lt_top_of_frequently_expNeg_le_lintegral
+    (Frequently.of_forall fun c ↦ hX.expNeg_le_lintegral_expNeg_eVariationOn hT hσ hν t c)).mono
       fun ω hω ↦ hω.ne
 
 /-- **Lévy processes with paths of finite variation.** Let `X` be a Lévy process and `(b, σ², ν)`
