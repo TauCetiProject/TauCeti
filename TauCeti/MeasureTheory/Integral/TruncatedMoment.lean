@@ -35,8 +35,8 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 
 ## Main results
 
-* `TauCeti.integral_sq_truncate`: the truncated second moment is the second moment of the truncation
-  `Real.truncate x`.
+* `MeasureTheory.Measure.integral_sq_truncate`: the truncated second moment is the second moment of
+  the truncation `Real.truncate x`.
 * `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: for `μ`
   finite on compacts, the truncated second moment is nondecreasing and increases to the second
   moment `∫⁻ y² dμ`.
@@ -151,7 +151,7 @@ theorem truncSecondMoment_def (μ : Measure ℝ) (x : ℝ) :
   (rfl)
 
 /-- The second moment of the truncation `y 1{|y| ≤ x}` is the truncated second moment at `x`. -/
-theorem integral_sq_truncate (μ : Measure ℝ) (x : ℝ) :
+theorem _root_.MeasureTheory.Measure.integral_sq_truncate (μ : Measure ℝ) (x : ℝ) :
     ∫ y, Real.truncate x y ^ 2 ∂μ = truncSecondMoment μ x := by
   rw [truncSecondMoment_def, ← integral_indicator measurableSet_Icc]
   congr 1 with y

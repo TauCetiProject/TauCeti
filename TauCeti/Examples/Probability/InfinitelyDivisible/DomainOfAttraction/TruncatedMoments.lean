@@ -15,8 +15,9 @@ import TauCeti.Probability.LocalLimit.Stable.Nonlattice
 /-!
 # Centering at truncated means: examples
 
-* The lattice and the nonlattice local limit theorems in a stable domain of attraction hold with the
-  truncated means as centering constants, for every index `0 < α ≤ 2`.
+* The lattice and the nonlattice local limit theorems in a stable domain of attraction, with norming
+  constants `a n > 0` for large `n`, hold with the truncated means as centering constants, for every
+  index `0 < α ≤ 2`.
 * Symmetric summands need no centering, for every index.
 * For stable summands `S₀(1, β, s, m)` of index one, the truncated means grow like
   `(2 / π) β s log n`, and the constant term is explicit. Therefore `S n / n` does not converge in
@@ -33,9 +34,10 @@ namespace TauCeti.Examples.DomainOfAttractionTruncatedMoments
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {a b : ℕ → ℝ}
   {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet}
 
-/-- **The lattice local limit theorem centred at truncated means.** For integer summands whose law
-has maximal span `d` on `c + dℤ`, with `(S n - b n) / a n` converging to a law `ν` that is not a
-point mass, `a n / d P(S n = k) - g((k - n E[X 0; |X 0| ≤ |a n|]) / a n) → 0` uniformly over the
+/-- **The lattice local limit theorem centred at truncated means.** Let the integer summands be
+independent and identically distributed, with a law of maximal span `d` on `c + dℤ`. If `a n > 0`
+for large `n` and `(S n - b n) / a n` converges in distribution to a law `ν` that is not a point
+mass, then `a n / d P(S n = k) - g((k - n E[X 0; |X 0| ≤ |a n|]) / a n) → 0` uniformly over the
 integers `k` in `n c + dℤ`, where `g` is the density of `ν` translated by minus its drift. The index
 of `ν` can be any `0 < α ≤ 2`. -/
 example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
@@ -59,8 +61,9 @@ example {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, Ident
 
 variable {X : ℕ → Ω → ℝ}
 
-/-- **Stone's local limit theorem centred at truncated means.** For summands with a nonlattice law,
-with `(S n - b n) / a n` converging to a law `ν` that is not a point mass,
+/-- **Stone's local limit theorem centred at truncated means.** Let the summands be independent and
+identically distributed, with a nonlattice law. If `a n > 0` for large `n` and `(S n - b n) / a n`
+converges in distribution to a law `ν` that is not a point mass, then
 `a n P(S n ∈ [x, x + h]) - h g((x - n E[X 0; |X 0| ≤ |a n|]) / a n) → 0` uniformly in `x` and in
 `h ∈ [0, H]`, where `g` is the density of `ν` translated by minus its drift. The index of `ν` can be
 any `0 < α ≤ 2`. -/
@@ -80,9 +83,10 @@ example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
   · exact hindep.tendstoInDistribution_sum_range_sub_mul_integral_truncate_div hident
       hνα.isStableLaw hT hconv
 
-/-- **Symmetric summands need no centering**, for every index: if `X 0` and `-X 0` have the same
-law and `(S n - b n) / a n` converges to a stable law, then `S n / a n` converges to this law
-translated to have drift `0`. -/
+/-- **Symmetric summands need no centering**, for every index: if the summands are independent and
+identically distributed, `X 0` and `-X 0` have the same law, and `(S n - b n) / a n` converges in
+distribution to a stable law, then `S n / a n` converges to this law translated to have drift
+`0`. -/
 example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hsymm : IdentDistrib (X 0) (fun ω ↦ -X 0 ω) P P) (hν : IsStableLaw ν)
     (hT : HasLevyTriplet ν T)

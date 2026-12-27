@@ -25,8 +25,9 @@ of `Y 1{|Y| ≤ 1}`, which is `Real.truncate 1 Y`.
 
 Both limits are stated for truncation after a shift `δ n → 0`: the variable `Y n + δ n` is truncated
 instead of `Y n`, and `δ n` is subtracted from its truncated mean. The rows `ρ n` of a limit theorem
-are often the centred laws of `(X - b n / k n) / a n`, and one wants to truncate `X` itself at the
-level `a n`. No bound on `k n δ n` is needed. This is why the second limit is stated for a variance:
+are often the centred laws of `(X - b n / k n) / a n`. With `δ n = b n / (k n a n)`, the shifted
+variable is `Y n + δ n = X / a n`, and truncating it at `1` is truncating `X` at `|a n|`. No bound
+on `k n δ n` is needed. This is why the second limit is stated for a variance:
 `k n E[(Y n + δ n)²; |Y n + δ n| ≤ 1]` differs from its value at `δ n = 0` by about `k n δ n ²`,
 which need not tend to `0`.
 
@@ -38,8 +39,8 @@ truncated second moments converge to those of `T`.
 
 ## Main results
 
-* `TauCeti.LevyTriplet.truncVar_compoundPoisson`: the truncated second moment of a compound Poisson
-  triplet is that of its jump measure.
+* `MeasureTheory.Measure.truncVar_compoundPoisson`: the truncated second moment of a compound
+  Poisson triplet is that of its jump measure.
 * `MeasureTheory.TendstoInDistribution.tendsto_natCast_mul_integral_truncate_add_sub_of_iid`,
   `MeasureTheory.TendstoInDistribution.tendsto_natCast_mul_variance_truncate_add_of_iid`: the two
   limits above.
@@ -53,26 +54,27 @@ truncated second moments converge to those of `T`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Set
+open MeasureTheory ProbabilityTheory Filter Set TauCeti
 open scoped ENNReal NNReal Topology
 
-namespace TauCeti.LevyTriplet
+namespace MeasureTheory.Measure
 
 /-- The truncated second moment of the compound Poisson triplet with jump measure `l` is
 `∫_{[-1, 1]} x² dl`. -/
 @[simp]
 theorem truncVar_compoundPoisson (l : Measure ℝ) [IsFiniteMeasure l] :
-    (compoundPoisson l).truncVar = truncSecondMoment l 1 := by
-  rw [truncVar_def, compoundPoisson_gaussVar, NNReal.coe_zero, zero_add, ← truncSecondMoment_def,
-    compoundPoisson_levyMeasure, ← integral_sq_truncate, ← integral_sq_truncate]
+    (LevyTriplet.compoundPoisson l).truncVar = truncSecondMoment l 1 := by
+  rw [LevyTriplet.truncVar_def, LevyTriplet.compoundPoisson_gaussVar, NNReal.coe_zero, zero_add,
+    ← truncSecondMoment_def, LevyTriplet.compoundPoisson_levyMeasure, ← integral_sq_truncate,
+    ← integral_sq_truncate]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
     simp [mem_singleton_iff.1 (notMem_compl_iff.1 hx)]
 
-end TauCeti.LevyTriplet
+end MeasureTheory.Measure
 
 namespace MeasureTheory.TendstoInDistribution
 
-open TauCeti Real
+open Real
 
 variable {ρ : ℕ → Measure ℝ} [∀ n, IsProbabilityMeasure (ρ n)] {k : ℕ → ℕ} {ν : Measure ℝ}
   [IsProbabilityMeasure ν] {T : LevyTriplet} {δ : ℕ → ℝ}
@@ -145,7 +147,7 @@ theorem tendsto_natCast_mul_variance_truncate_add_of_iid
   have hsqU : Tendsto (fun n ↦ k n * ∫ x, truncate 1 x ^ 2 ∂ρ n) atTop (𝓝 T.truncVar) := by
     have h := LevyTriplet.tendsto_truncVar_of_tendsto_exponent h1
       (hρ.tendsto_exponent_compoundPoisson_of_iid hk hT)
-    simpa only [LevyTriplet.truncVar_compoundPoisson, ← integral_sq_truncate,
+    simpa only [Measure.truncVar_compoundPoisson, ← Measure.integral_sq_truncate,
       integral_smul_nnreal_measure, NNReal.smul_def, NNReal.coe_natCast, smul_eq_mul] using h
   -- The second moments of the two truncations differ by a negligible amount.
   have hsq : Tendsto (fun n ↦ k n * ∫ x, (W n x ^ 2 - truncate 1 x ^ 2) ∂ρ n) atTop (𝓝 0) := by
