@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Group.Pow
 public import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
@@ -27,8 +27,13 @@ is trivial near `1` on wild inertia and has finite image on inertia. No topology
   cocycle on `W_K⁰` is locally constant if and only if it is trivial near `1` on wild inertia.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isOpen_forall_exists_eq_ofWild_mul_pow`:
   elements of `W_K⁰` near `1` in inertia are products of a wild element and an `N`-th power.
-* `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isOpen_forall_toTame_eq`: their tame classes
-  are conjugates of powers of a fixed power of the tame generator.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.apply_eq_apply_of_toTame_eq` and
+  `TauCeti.ClassFieldTheory.WeilDiscretization.eventually_exists_apply_eq_pow`: on a subgroup on
+  whose wild elements a crossed cocycle is trivial, its values depend only on the tame class. If the
+  subgroup is open and acts trivially, the values near `1` are `m`-th powers.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isOpen_forall_toTame_eq`: the tame
+  classes of the elements of `W_K⁰` near `1` are conjugates of powers of a fixed power of the tame
+  generator.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isLocallyConstant_comap_toWeil_eq_iff`: the
   criterion. The extension is unique by `TauCeti.CrossedCocycle.eq_of_comap_eq_of_denseRange`.
 
@@ -81,18 +86,6 @@ theorem isLocallyConstant_iff_eventually_ofWild {α : WeilDiscretization Δ →*
     exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
       (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun x ↦
         CrossedCocycle.apply_mul_of_mem (fun _ ↦ CrossedCocycle.mem_ker.1) x hp) hker
-
-/-- The tame relation for powers of an arithmetic Frobenius lift, as an equality of tame classes. -/
-theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
-    (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a)))
-    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
-    toTame Δ (a ^ s * x * (a ^ s)⁻¹) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
-  have h : SemiconjBy (toTame Δ a) (toTame Δ x) (toTame Δ x ^ Nat.card 𝓀[K]) :=
-    mul_inv_eq_iff_eq_mul.1 <| Subtype.ext <| by
-      simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
-  have hs := (h.inv_symm_left.pow_left_pow_pow s).inv_symm_left
-  rw [inv_pow, inv_inv] at hs
-  simpa using mul_inv_eq_iff_eq_mul.2 hs.eq
 
 /-- **Elements of `W_K⁰` near `1`.** Let `M` be an open subgroup of inertia and let `N ≠ 0`.
 Each element of `W_K⁰` that is close enough to `1` in inertia is a product `w * y ^ N`, where `w` is
@@ -159,6 +152,38 @@ theorem exists_isOpen_forall_exists_eq_ofWild_mul_pow {φ : WeilGroup K}
   rw [map_mul, map_pow, toWeil_ofWild, hincl, hy, ← hgx, ← map_pow, ← map_mul,
     inv_mul_cancel_right]
 
+/-- Let the crossed cocycle `c` be trivial on the wild elements of a subgroup `D` of `W_K⁰`. Then the
+value of `c` at an element of `D` depends only on its tame class. -/
+theorem apply_eq_apply_of_toTame_eq {α : WeilDiscretization Δ →* MulAut H} {c : CrossedCocycle α}
+    {D : Subgroup (WeilDiscretization Δ)} (hc : ∀ w, ofWild Δ w ∈ D → c (ofWild Δ w) = 1)
+    {x y : WeilDiscretization Δ} (hx : x ∈ D) (hy : y ∈ D) (h : toTame Δ x = toTame Δ y) : c x = c y := by
+  obtain ⟨w, rfl⟩ := toTame_eq_iff_exists_eq_mul_ofWild.1 h
+  rw [c.apply_mul, hc w ((D.mul_mem_cancel_left hy).1 hx), map_one, mul_one]
+
+/-- **Values of a crossed cocycle near `1` are powers.** Let `N` be an open subgroup of `W_K` whose
+elements in `W_K⁰` act trivially, and let the crossed cocycle `c` be trivial on the wild elements of
+`N`. Then, for each `m ≠ 0`, the value of `c` at each element of `W_K⁰` that is close enough to `1`
+in `W_K` is the `m`-th power of a value of `c` on `N`. -/
+theorem eventually_exists_apply_eq_pow {φ : WeilGroup K}
+    (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)})
+    {α : WeilDiscretization Δ →* MulAut H} {c : CrossedCocycle α} {N : Subgroup (WeilGroup K)}
+    (hN : IsOpen (N : Set (WeilGroup K))) (hα : N.comap (toWeil Δ) ≤ α.ker)
+    (hc : ∀ w, toWeil Δ (ofWild Δ w) ∈ N → c (ofWild Δ w) = 1) {m : ℕ} (hm : m ≠ 0) :
+    ∀ᶠ x in Filter.comap (toWeil Δ) (𝓝 1), ∃ y, toWeil Δ y ∈ N ∧ c x = c y ^ m := by
+  obtain ⟨V, hV, h1V, hVx⟩ := exists_isOpen_forall_exists_eq_ofWild_mul_pow hφ hτ hΔ
+    (hN.preimage (isOpenEmbedding_inertiaToWeil K).continuous) hm (M := N.comap (inertiaToWeil K))
+  filter_upwards [Filter.preimage_mem_comap
+    (((isOpenEmbedding_inertiaToWeil K).isOpenMap _ hV).mem_nhds ⟨1, h1V, map_one _⟩)] with x hx
+  obtain ⟨w, y, hw, ⟨z, hz, hzy⟩, rfl⟩ := hVx x hx
+  have hy : toWeil Δ y ∈ N := hzy ▸ hz
+  have hwN : toWeil Δ (ofWild Δ w) ∈ N := by
+    rw [toWeil_ofWild]
+    exact hw
+  exact ⟨y, hy, by rw [c.apply_mul, MonoidHom.mem_ker.1 (hα hwN), hc w hwN, one_mul,
+    MulAut.one_apply, c.apply_pow_of_eq_one (MonoidHom.mem_ker.1 (hα hy))]⟩
+
 /-- **The tame classes of the elements of `W_K⁰` near `1`.** Let `a` and `b` be lifts to `W_K⁰` of
 an arithmetic Frobenius lift and of the tame generator `τ`, and let `r` and `s` be nonzero. Each
 element of `W_K⁰` that is close enough to `1` in `W_K` has the same tame class as a conjugate of a
@@ -187,11 +212,8 @@ theorem exists_isOpen_forall_toTame_eq {a b : WeilDiscretization Δ}
     Subtype.ext <| by simpa [weilToTameQuotient_apply, hb] using hik
   refine ⟨i, k, ?_⟩
   have hpow := conj_pow (i := r) (a := (toTame Δ ((a ^ s) ^ i))⁻¹) (b := toTame Δ b ^ k)
-  have hcomm : (toTame Δ b ^ k) ^ r = (toTame Δ b ^ r) ^ k := by
-    rw [← zpow_natCast, ← zpow_natCast, zpow_comm]
-  rw [inv_inv, hcomm] at hpow
-  rw [map_mul, toTame_ofWild, one_mul, map_pow, hy, hpow, map_mul, map_mul, map_inv, map_zpow,
-    map_pow _ b]
+  rw [inv_inv, zpow_pow_eq_of_pow_eq rfl, ← hy] at hpow
+  simpa using hpow
 
 /-- The restriction to `W_K⁰` of a locally constant crossed cocycle on `W_K` is trivial near `1` on
 wild inertia and takes finitely many values on inertia. -/
@@ -254,21 +276,24 @@ theorem exists_isLocallyConstant_comap_toWeil_eq_iff {φ : WeilGroup K}
     refine Set.Finite.to_subtype (hfin.subset ?_)
     rintro _ ⟨⟨x, g, -, hgx⟩, rfl⟩
     exact ⟨x, by rw [Set.mem_ofPred_eq, ← hgx, weilToAbsolute_inertiaToWeil]; exact g.property, rfl⟩
-  obtain ⟨V, hV, h1V, hVx⟩ := exists_isOpen_forall_exists_eq_ofWild_mul_pow hφ hτ hΔ
-    M.isOpen' (Nat.card_pos (α := f.range)).ne'
-  have hkill (x : WeilDiscretization Δ) (hx : toWeil Δ x ∈ inertiaToWeil K '' V) : c x = 1 := by
-    obtain ⟨w, y, hwM, hyD, rfl⟩ := hVx x hx
-    have hcy : c y ^ Nat.card f.range = 1 := by
-      simpa [f] using congrArg Subtype.val
-        (pow_card_eq_one' (x := f.rangeRestrict ⟨y, hyD⟩))
-    rw [c.apply_mul, hU w (by simpa using (hM hwM).1), one_mul,
-      c.apply_pow_of_eq_one (by simp [hβD y hyD]), hcy, map_one]
+  -- Near `1`, the values of `c` are powers of values in the finite group `f.range`, so trivial.
+  obtain ⟨V, hV, hVx⟩ := Filter.mem_comap.1 <| eventually_exists_apply_eq_pow hφ hτ hΔ
+    (N := M.toSubgroup.map (inertiaToWeil K)) (c := c)
+    ((isOpenEmbedding_inertiaToWeil K).isOpenMap _ M.isOpen') (fun x hx ↦ hβD x hx)
+    (fun w ⟨g, hg, hgw⟩ ↦ hU w <| by
+      rw [toWeil_ofWild] at hgw
+      simpa [(isOpenEmbedding_inertiaToWeil K).injective hgw] using (hM hg).1)
+    (Nat.card_pos (α := f.range)).ne'
+  have hkill (x : WeilDiscretization Δ) (hx : toWeil Δ x ∈ V) : c x = 1 := by
+    obtain ⟨y, hy, hxy⟩ := hVx hx
+    rw [hxy]
+    simpa [f] using congrArg Subtype.val (pow_card_eq_one' (x := f.rangeRestrict ⟨y, hy⟩))
   have hdense : DenseRange (toWeil Δ) := denseRange_toWeil hφ
     (by
       rw [weilToTameQuotient_apply, hΔ]
       exact Subgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_singleton _))) hτ
     (by rw [hΔ]; exact Subgroup.subset_closure (Set.mem_insert _ _))
   exact CrossedCocycle.exists_isLocallyConstant_comap_eq_of_denseRange hdense hβ c
-    (((isOpenEmbedding_inertiaToWeil K).isOpenMap _ hV).mem_nhds ⟨1, h1V, map_one _⟩) hkill
+    hV hkill
 
 end TauCeti.ClassFieldTheory.WeilDiscretization

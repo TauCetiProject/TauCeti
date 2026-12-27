@@ -86,6 +86,6 @@ theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsActi
 theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
-  ext fun γ ↦ by simp [pointsAction_mk hρ]
+  toCrossedCocycle_injective <| d.inflate_smul (pointsAction_mk hρ) g
 
 end TauCeti.LParameter

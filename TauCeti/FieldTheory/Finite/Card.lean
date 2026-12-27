@@ -27,6 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   and `n` are coprime.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
+* `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
+  semiring exactly when its characteristic is.
 * `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
   has characteristic `p`.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
@@ -68,6 +70,13 @@ theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
   let := Fintype.ofFinite K
   obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
+
+/-- The order of a finite field is invertible in a semiring exactly when its characteristic is. -/
+theorem isUnit_natCast_natCard_iff {K R : Type*} [Field K] [Finite K] [Semiring R] :
+    IsUnit (Nat.card K : R) ↔ IsUnit (ringChar K : R) := by
+  have h : Nat.log (ringChar K) (Nat.card K) ≠ 0 := fun h ↦ by
+    simpa [h, Finite.one_lt_card.ne'] using natCard_eq_ringChar_pow_log K
+  rw [natCard_eq_ringChar_pow_log, Nat.cast_pow, isUnit_pow_iff h]
 
 /-- **The order of a finite field is prime to every integer nonzero in it.** If `(n : K) ≠ 0` in a
 finite field `K`, then `Nat.card K = p ^ k` and `n` are coprime, `p` being the characteristic. -/

@@ -107,11 +107,10 @@ theorem finite_maximalSpectrum_of_compactSpace : Finite (MaximalSpectrum R) := b
       ⋂ i : Set.Ici (n + 1), ((m i).asIdeal : Set R)).Nonempty := by
     refine ((hcl _).preimage (by fun_prop)).isCompact.inter_iInter_nonempty _ (fun i ↦ hcl _)
       fun s ↦ ?_
-    have hs : (m n).asIdeal ⊔ ⨅ i ∈ s, (m i).asIdeal = ⊤ :=
-      Ideal.sup_iInf_eq_top fun i _ ↦ Ideal.isCoprime_iff_sup_eq.1 <|
-        Ideal.isCoprime_of_isMaximal fun h ↦
-          (Nat.lt_of_succ_le i.property).ne (m.injective (MaximalSpectrum.ext h))
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 ((Ideal.eq_top_iff_one _).1 hs)
+    have hs : IsCoprime (m n).asIdeal (⨅ i ∈ s, (m i).asIdeal) :=
+      Ideal.isCoprime_biInf fun i _ ↦ MaximalSpectrum.isCoprime_of_ne <|
+        m.injective.ne (Nat.lt_of_succ_le i.property).ne
+    obtain ⟨a, ha, b, hb, hab⟩ := hs.exists
     exact ⟨b, by simpa [← hab] using ha, by simpa [Submodule.mem_iInf] using hb⟩
   have hxn : x ∈ (m n).asIdeal := hle (by simpa [Submodule.mem_iInf] using hx)
   exact (m n).isMaximal.ne_top ((Ideal.eq_top_iff_one _).2

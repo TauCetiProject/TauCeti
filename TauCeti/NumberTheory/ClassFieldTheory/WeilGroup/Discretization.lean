@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Group.Semiconj
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 
@@ -40,6 +41,8 @@ product.
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
   projection to `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
+  powers of an arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
   the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
@@ -182,12 +185,20 @@ theorem continuous_toWeil : Continuous (toWeil Δ) :=
   continuous_iff_le_induced.2 inf_le_left
 
 /-- The inclusion `W_K⁰ → W_K` as a continuous homomorphism. -/
+-- Exposed, so that a crossed cocycle for an action restricted along `continuousToWeil Δ` is also a
+-- crossed cocycle for the action restricted along `toWeil Δ`.
+@[expose]
 def continuousToWeil : WeilDiscretization Δ →ₜ* WeilGroup K where
   __ := toWeil Δ
   continuous_toFun := continuous_toWeil Δ
 
 @[simp]
 theorem continuousToWeil_apply (w : WeilDiscretization Δ) : continuousToWeil Δ w = toWeil Δ w :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_continuousToWeil :
+    (continuousToWeil Δ : WeilDiscretization Δ →* WeilGroup K) = toWeil Δ :=
   (rfl)
 
 /-- Wild inertia is open in `W_K⁰`. -/
@@ -232,12 +243,25 @@ theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 
 variable {Δ} in
 /-- Two elements of `W_K⁰` have the same class in `Δ` if and only if they differ by an element of
 wild inertia. -/
-theorem toTame_eq_iff_exists_eq_ofWild_mul {x y : WeilDiscretization Δ} :
-    toTame Δ x = toTame Δ y ↔ ∃ w, x = ofWild Δ w * y := by
+theorem toTame_eq_iff_exists_eq_mul_ofWild {x y : WeilDiscretization Δ} :
+    toTame Δ x = toTame Δ y ↔ ∃ w, x = y * ofWild Δ w := by
   refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ by simp [hw]⟩
-  obtain ⟨w, hw⟩ : x * y⁻¹ ∈ (ofWild Δ).range := by
-    rw [range_ofWild, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  exact ⟨w, by rw [hw, inv_mul_cancel_right]⟩
+  obtain ⟨w, hw⟩ : y⁻¹ * x ∈ (ofWild Δ).range := by
+    rw [range_ofWild, MonoidHom.mem_ker, map_mul, map_inv, h, inv_mul_cancel]
+  exact ⟨w, by rw [hw, mul_inv_cancel_left]⟩
+
+variable {Δ} in
+/-- The tame relation for powers of an arithmetic Frobenius lift, as an equality of tame classes. -/
+theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
+    (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a)))
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
+    toTame Δ (a ^ s * x * (a ^ s)⁻¹) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
+  have h : SemiconjBy (toTame Δ a) (toTame Δ x) (toTame Δ x ^ Nat.card 𝓀[K]) :=
+    mul_inv_eq_iff_eq_mul.1 <| Subtype.ext <| by
+      simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
+  have hs := (h.inv_symm_left.pow_left_pow_pow s).inv_symm_left
+  rw [inv_pow, inv_inv] at hs
+  simpa using mul_inv_eq_iff_eq_mul.2 hs.eq
 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
@@ -252,6 +276,13 @@ theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
   refine ⟨.of_comp hc (continuous_toWeil Δ) hι, ?_⟩
   rw [← MonoidHom.coe_range, range_ofWild]
   exact isOpen_ker_toTame Δ
+
+variable {Δ} in
+/-- The image in `W_K⁰` of an open subgroup of wild inertia is open. -/
+theorem isOpen_map_ofWild {P : Subgroup (wildInertiaSubgroup K)}
+    (hP : IsOpen (P : Set (wildInertiaSubgroup K))) :
+    IsOpen (P.map (ofWild Δ) : Set (WeilDiscretization Δ)) :=
+  (isOpenEmbedding_ofWild Δ).isOpenMap _ hP
 
 /-- **The topology of `W_K⁰`, second half.** The topology of `W_K⁰` is the only topology with
 continuous left translations, and so the only group topology, in which wild inertia, with its

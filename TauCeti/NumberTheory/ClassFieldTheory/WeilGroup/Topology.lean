@@ -10,6 +10,7 @@ import TauCeti.Algebra.Group.Hom.Powers
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -64,6 +65,8 @@ topologies; the description used here needs no choice.
   has finite inertia image.
 * `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`: such a homomorphism sends
   every element of the inertia group to an element of finite order.
+* `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
+  contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
   (`TauCeti.ClassFieldTheory.instLocallyCompactSpaceWeilGroup`,
   `TauCeti.ClassFieldTheory.instTotallyDisconnectedSpaceWeilGroup`), and it is not compact
@@ -248,6 +251,17 @@ theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : Wei
   obtain ⟨n, hn, h⟩ := φ.exists_pow_eq_pow_of_finite_image_ker (weilDegree K)
     (finite_image_ker_weilDegree φ hφ) (hw.trans (map_one _).symm)
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, by simpa using h⟩
+
+variable {K} in
+/-- An open subgroup of the Weil group contains a nontrivial power of each element of degree `0`,
+that is of each element of the inertia group. -/
+theorem exists_pow_mem_of_weilDegree_eq_one {N : Subgroup (WeilGroup K)}
+    (hN : IsOpen (N : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
+    ∃ n ≠ 0, w ^ n ∈ N := by
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hN (isCompact_ker_weilDegree K))
+    (MonoidHom.mem_ker.2 hw)
+  exact ⟨n, hn.ne', h.1⟩
 
 /-- **The Weil group is locally compact**: inertia is a compact open neighbourhood of `1`. -/
 instance instLocallyCompactSpaceWeilGroup : LocallyCompactSpace (WeilGroup K) := by

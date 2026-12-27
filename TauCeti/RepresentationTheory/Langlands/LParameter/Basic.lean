@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # L-parameters with relatively discrete coefficients
@@ -53,9 +52,9 @@ that the two definitions agree.
   lift.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
-* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian profinite ring
-  and `H` is of finite type, every L-parameter of a group with a compact open subgroup of invertible
-  pro-order is locally constant.
+* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian adic ring,
+  `H` is of finite type and `η` has open kernel, every L-parameter of a group with a compact open
+  subgroup of invertible pro-order is locally constant.
 
 ## References
 
@@ -370,18 +369,20 @@ theorem LParameter.isLocallyConstant [ContinuousAdd R] {ρ : Q →* Aut H} {η :
   (isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf hA).1 φ.isCondensedFamily
 
 /-- **L-parameters of a group with a compact open subgroup of invertible pro-order are locally
-constant.** Let `R` be a compact Hausdorff noetherian ring, for instance `ℤ_ℓ`, and let `H` be of
-finite type. Let `P` be a compact open subgroup whose pro-order is invertible in `R`, for instance a
-pro-`p` group with `p ≠ ℓ`. There is no condition on the algebra `A`. -/
-theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsTopologicalRing R] [CompactSpace R]
-    [T2Space R] [IsNoetherianRing R] [Algebra.FiniteType R H] [SeparatelyContinuousMul Γ]
-    [DiscreteTopology Q] {ρ : Q →* Aut H} {η : Γ →ₜ* Q} {P : Subgroup Γ}
+constant.** Let `R` be a noetherian ring with the `I`-adic topology for an ideal `I` in the Jacobson
+radical, for instance `ℤ_ℓ`, and let `H` be of finite type. Let `η` have open kernel, and let `P` be
+a compact open subgroup whose pro-order is invertible in `R`, for instance a pro-`p` group with
+`p ≠ ℓ`. There is no condition on the algebra `A`. If `R` is compact and Hausdorff, then `I` can be
+the Jacobson radical, by `IsNoetherianRing.isAdic_jacobson`. -/
+theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsNoetherianRing R]
+    [Algebra.FiniteType R H] [SeparatelyContinuousMul Γ] {I : Ideal R} (hI : IsAdic I)
+    (hIj : I ≤ Ring.jacobson R) {ρ : Q →* Aut H} {η : Γ →ₜ* Q}
+    (hη : IsOpen ((η : Γ →* Q).ker : Set Γ)) {P : Subgroup Γ}
     (hPo : IsOpen (P : Set Γ)) (hPc : IsCompact (P : Set Γ)) (hP : HasUnitProOrder R P)
     (φ : LParameter ρ η A) : IsLocallyConstant φ := by
   have := isCompact_iff_compactSpace.1 hPc
-  have hη : IsOpen ((η : Γ →* Q).ker : Set Γ) := (isOpen_discrete {1}).preimage η.continuous
   have hcut := (CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff_forall_fgContinuous
-    (c := φ.toCrossedCocycle) (IsNoetherianRing.isAdic_jacobson R) le_rfl hPc hP
+    (c := φ.toCrossedCocycle) hI hIj hPc hP
     (hη.preimage continuous_subtypeVal)).2 fun h ↦ by
       simpa using fgContinuousOnCompacts_iff_fgContinuous.1
         (isCondensedFamily_iff.1 (φ.isCondensedFamily.comp continuous_subtypeVal) h)
