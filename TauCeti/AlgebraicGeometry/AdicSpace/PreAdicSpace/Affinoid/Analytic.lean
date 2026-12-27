@@ -11,14 +11,15 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Discreteness
 /-!
 # Tate charts on the analytic locus of an affinoid
 
-The analytic open subspace of a spectrum is quasi-compact. Finite generators of an ideal
+The analytic open subspace of a spectrum is quasi-compact and is empty exactly when the
+separated quotient of the ring is discrete. Finite generators of an ideal
 of definition give an explicit cover by Tate affinoids, even over a non-Tate ring.
 The results take any open immersion with image the analytic points, so they apply to both
 the pre-adic and the adic analytic-locus inclusions.
 
 We transport the rational cover of `ValuationSpectrum.spaAnalytic` and the Tate charts of
 `PreAdicSpace.LocallyTate` to this open subspace. See Wedhorn, *Adic Spaces*,
-arXiv:1910.05934v1, Remarks 7.40 and 7.50.
+arXiv:1910.05934v1, Remarks 7.40 and 7.50 and Proposition 7.49(2).
 -/
 
 public section
@@ -45,19 +46,24 @@ theorem compactSpace_of_range_eq_analyticPoints [IsOpenImmersion i] : CompactSpa
     hi, analyticPoints_presentationLimitPreAdicSpace]
   exact isCompact_val_preimage_spaAnalytic P Aplus
 
+/-- The analytic locus is empty exactly when the separated quotient is discrete. -/
+theorem isEmpty_iff_discrete_separationQuotient_of_range_eq_analyticPoints :
+    IsEmpty U ↔ DiscreteTopology (SeparationQuotient A) := by
+  have : IsHuberRing A := ⟨⟨P⟩⟩
+  have hle : Aplus ≤ powerBoundedSubring A := fun _ ha ↦ mem_powerBoundedSubring.mpr (hAplus ha)
+  have hempty : (Subtype.val ⁻¹' spaAnalytic Aplus : Set (spa Aplus)) = ∅ ↔
+      spaAnalytic Aplus = ∅ := by
+    rw [Subtype.preimage_coe_eq_empty, Set.inter_eq_right.mpr (spaAnalytic_subset_spa Aplus)]
+  rw [← Set.range_eq_empty_iff (f := i.base), hi, analyticPoints_presentationLimitPreAdicSpace]
+  exact hempty.trans (spaAnalytic_eq_empty_iff_discrete_separationQuotient Aplus hle)
+
 /-- For a separated ring, the analytic locus is empty exactly when the topology is discrete. -/
 theorem isEmpty_iff_discreteTopology_of_range_eq_analyticPoints [T0Space A] :
     IsEmpty U ↔ DiscreteTopology A := by
-  have : IsHuberRing A := ⟨⟨P⟩⟩
-  have hle : Aplus ≤ powerBoundedSubring A := fun _ ha ↦ mem_powerBoundedSubring.mpr (hAplus ha)
-  rw [← Set.range_eq_empty_iff (f := i.base), hi, analyticPoints_presentationLimitPreAdicSpace,
-    ← spaAnalytic_eq_empty_iff_discreteTopology Aplus hle]
-  -- The underlying carrier of the presentation limit is the subtype of Spa points.
-  change (Subtype.val ⁻¹' spaAnalytic Aplus : Set (spa Aplus)) = ∅ ↔ _
-  rw [← Set.image_eq_empty (f := (Subtype.val : spa Aplus → ValuationSpectrum A)),
-    Set.image_preimage_eq_of_subset]
-  rw [Subtype.range_coe]
-  exact spaAnalytic_subset_spa Aplus
+  rw [isEmpty_iff_discrete_separationQuotient_of_range_eq_analyticPoints i hi]
+  exact ⟨fun _ ↦ SeparationQuotient.isInducing_mk.isEmbedding.discreteTopology,
+    fun _ ↦ discreteTopology_iff_forall_isOpen.mpr fun _ ↦
+      SeparationQuotient.isQuotientMap_mk.isOpen_preimage.mp (isOpen_discrete _)⟩
 
 omit hi
 
@@ -86,19 +92,7 @@ theorem map_spaBasicOpen_mem_tateAffinoidOpens_of_analyticPoints_subset_range
     (Opens.map i.base).obj (spaBasicOpen Aplus T s) ∈ U.tateAffinoidOpens := by
   have hV := spaBasicOpen_mem_tateAffinoidOpens_of_isTopologicallyNilpotent
     P Aplus hAplus hP hT hs
-  let V : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP) := spaBasicOpen Aplus T s
-  have hsub : V ≤ i.isOpenEmbedding.isOpenMap.functor.obj ⊤ := by
-    intro x hx
-    have han := subset_analyticPoints_of_mem_tateAffinoidOpens hV hx
-    obtain ⟨y, rfl⟩ := hi han
-    exact ⟨y, trivial, rfl⟩
-  let W := (Opens.map i.base).obj V
-  have hr := IsOpenImmersion.range_ofRestrict_comp_base i W
-  have him : i.isOpenEmbedding.isOpenMap.functor.obj W = V :=
-    (Opens.functor_obj_map_obj _ _).trans (inf_eq_right.mpr hsub)
-  rw [him] at hr
-  let e := IsOpenImmersion.isoOfRangeEq _ _ hr
-  exact (mem_propOpens_iff _).mpr
-    ((ObjectProperty.prop_iff_of_iso isTateAffinoid e).mpr ((mem_propOpens_iff _).mp hV))
+  exact (map_base_mem_propOpens_iff isTateAffinoid i
+    ((subset_analyticPoints_of_mem_tateAffinoidOpens hV).trans hi)).mpr hV
 
 end TauCeti.ValuationSpectrum
