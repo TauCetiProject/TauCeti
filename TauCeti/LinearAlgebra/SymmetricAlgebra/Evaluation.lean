@@ -15,6 +15,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Polynomial.Module.Basic
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!
 # Evaluations of elements of a symmetric algebra
@@ -77,6 +78,8 @@ time.
   form whose values on a basis lie in given infinite sets are equal.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
   evaluation `SymmetricAlgebra.lift f` agrees are equal.
+* `TauCeti.SymmetricAlgebra.eq_of_forall_lift_eval_eq`: over an infinite field, a polynomial
+  function on `M`, that is an element of `S(M*)`, is determined by its values at the points of `M`.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
   `K`-valued point of `S(M*)` is the evaluation at a point of `M`.
 * `SymmetricAlgebra.lift_flip_baseChange_injective`: polynomial functions separate the vectors of a
@@ -259,6 +262,28 @@ theorem eq_of_forall_lift_apply_eq [Infinite R] [Module.Free R M] {p q : Symmetr
     p = q :=
   (Module.Free.chooseBasis R M).symmetricAlgebra_funext_set (s := fun _ ↦ Set.univ)
     (fun _ ↦ Set.infinite_univ) fun f _ ↦ h f
+
+/-- **A polynomial function on a vector space over an infinite field is determined by its values**:
+if `p, q ∈ S(M*)` take the same value at every point of `M`, then `p = q`. The space `M` may be
+infinite-dimensional. -/
+theorem eq_of_forall_lift_eval_eq {K M : Type*} [Field K] [Infinite K] [AddCommGroup M]
+    [Module K M] {p q : SymmetricAlgebra K (Module.Dual K M)}
+    (h : ∀ x : M, SymmetricAlgebra.lift (Module.Dual.eval K M x) p =
+      SymmetricAlgebra.lift (Module.Dual.eval K M x) q) : p = q := by
+  rw [← sub_eq_zero]
+  refine eq_of_forall_lift_apply_eq fun f ↦ ?_
+  -- Only a finite-dimensional space `N` of linear forms on `M` occurs in `p - q`, and on `N` the
+  -- functional `f` is the evaluation at a point of `M`.
+  obtain ⟨N, hN, hpq⟩ := SymmetricAlgebra.exists_fg_mem_adjoin_image_ι K (Module.Dual K M) (p - q)
+  have := Module.Finite.iff_fg.2 hN
+  obtain ⟨x, hx⟩ := (Subspace.quotDualCoannihilatorToDual_bijective N).surjective (f ∘ₗ N.subtype)
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have hfx : Set.EqOn (SymmetricAlgebra.lift f) (SymmetricAlgebra.lift (Module.Dual.eval K M x))
+      (Algebra.adjoin K (SymmetricAlgebra.ι K (Module.Dual K M) '' N)) := by
+    refine AlgHom.eqOn_adjoin_iff.2 ?_
+    rintro _ ⟨φ, hφ, rfl⟩
+    simpa using (LinearMap.congr_fun hx ⟨φ, hφ⟩).symm
+  rw [hfx hpq, map_sub, h, sub_self, map_zero]
 
 /-- **The `K`-points of the algebra of polynomial functions are the points.** For a
 finite-dimensional vector space `M` over a field `K`, every `K`-algebra homomorphism
