@@ -7,16 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
+import TauCeti.RingTheory.Finiteness.Pi
 
 /-!
 # Finite generation of a module of linear maps
 
 For a free module `M` with basis indexed by `ι`, the linear maps `M →ₗ[R] N` identify with
-`ι → N`. If `ι` is infinite, this module surjects onto the sequences `ℕ → N`. For nonzero `N`
-these cannot be finitely generated: lifting the shift to a finite free module would impose a
-Cayley–Hamilton recurrence (`Matrix.exists_pow_card_add_sum_eq_sum`) on every sequence,
-including one supported only at the degree of the recurrence.
+`ι → N`. When `M` is nonzero, projection onto any coordinate gives `N` as a quotient. When
+`N` is nonzero, finite generation of the product forces `ι` to be finite by
+`Module.not_finite_pi_of_infinite`.
 
 ## Main results
 
@@ -49,37 +48,11 @@ theorem finite_linearMap_iff {R M N : Type*} [CommSemiring R] [AddCommMonoid M] 
     Module.Finite R (M →ₗ[R] N) ↔ Module.Finite R M ∧ Module.Finite R N := by
   let b := Free.chooseBasis R M
   rw [← Module.Finite.equiv_iff (b.constr R (M' := N))]
-  refine ⟨fun _ ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
+  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
   obtain ⟨i⟩ := b.index_nonempty
   refine ⟨?_, Module.Finite.of_pi (fun _ ↦ N) i⟩
   cases finite_or_infinite (Free.ChooseBasisIndex R M)
   · exact .of_basis b
-  -- Restrict to countably many coordinates and lift the left shift through a finite free cover.
-  let e := Infinite.natEmbedding (Free.ChooseBasisIndex R M)
-  have : Module.Finite R (ℕ → N) := .of_surjective _
-    (LinearMap.funLeft_surjective_of_injective R N e e.injective)
-  obtain ⟨n, p, hp⟩ := Module.Finite.exists_fin' R (ℕ → N)
-  obtain ⟨f, hf⟩ := projective_lifting_property p (LinearMap.funLeft R N Nat.succ ∘ₗ p) hp
-  have hpow (j : ℕ) (v : Fin n → R) : p ((f ^ j) v) 0 = p v j := by
-    induction j generalizing v with
-    | zero => simp
-    | succ j ih =>
-      rw [pow_succ, mul_apply_eq_comp, ih]
-      exact congrFun (LinearMap.congr_fun hf v) j
-  -- A sequence supported at `n` kills all lower terms of the recurrence, but not the leading one.
-  have hCH := Matrix.exists_pow_card_add_sum_eq_sum (LinearMap.toMatrixAlgEquiv' f)
-  rw [Fintype.card_fin] at hCH
-  obtain ⟨_, _, hrec⟩ := hCH
-  obtain ⟨y, hy⟩ := exists_ne (0 : N)
-  obtain ⟨x, hx⟩ := hp (Pi.single n y)
-  let ev : End R (Fin n → R) →ₗ[R] N := LinearMap.proj 0 ∘ₗ p ∘ₗ LinearMap.applyₗ x
-  have hev (j : ℕ) : ev (f ^ j) = p x j := hpow j x
-  have hz (j : Fin n) : ev (f ^ (j : ℕ)) = 0 := by
-    rw [hev, hx, Pi.single_eq_of_ne j.isLt.ne]
-  have h := congrArg (fun A ↦ ev (Matrix.toLinAlgEquiv' A)) hrec
-  simp only [map_add, map_sum, map_smul, map_pow, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv',
-    hz, smul_zero, Finset.sum_const_zero, add_zero] at h
-  rw [hev, hx, Pi.single_eq_same] at h
-  exact (hy h).elim
+  · exact (not_finite_pi_of_infinite h).elim
 
 end Module
