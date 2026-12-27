@@ -468,6 +468,7 @@ lemma toPeriodicCyclic_f_periodicCyclicXIso_hom (r : ℕ) (n : ℤ) :
   ι_preservesColimitIso_hom (HomologicalComplex.eval C _ n) M.periodicCyclicDiagram r
 
 /-- Two morphisms out of `CP(M)_n` agreeing on every stage are equal. -/
+@[ext]
 lemma periodicCyclicX_hom_ext {n : ℤ} {Z : C} {f g : M.periodicCyclic.X n ⟶ Z}
     (h : ∀ r, (M.toPeriodicCyclic r).f n ≫ f = (M.toPeriodicCyclic r).f n ≫ g) : f = g :=
   (isColimitOfPreserves (HomologicalComplex.eval C _ n)

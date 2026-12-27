@@ -41,6 +41,9 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
 * `TauCeti.MixedComplex.periodicCyclicPrincipalPart`: the principal part `CP(M) ⟶ CC(M)[2]`, and
   `TauCeti.MixedComplex.periodicCyclicHomologyPrincipalPart`, the induced map
   `HP_n(M) ⟶ HC_{n - 2}(M)`.
+* `TauCeti.MixedComplex.normShortComplex`: the short complex `CC⁻(M) ⟶ CP(M) ⟶ CC(M)[2]`, and
+  `TauCeti.MixedComplex.normShortComplexSplitting`, its splitting in each degree into regular part
+  and principal part.
 * `TauCeti.MixedComplex.cyclicHomologyNorm`: the norm map `HC_m(M) ⟶ HC⁻_n(M)`, where `n = m + 1`.
 
 ## Main results
@@ -226,7 +229,7 @@ lemma periodicCyclicStagePrincipalPart_naturality (f : M ⟶ N) (r : ℕ) :
 
 end Stages
 
-variable [HasColimitsOfShape ℕ C] (M : MixedComplex C)
+variable (M : MixedComplex C)
 
 /-- The regular part of the elements of the stage `r` in degree `n`, dropping one coefficient of a
 negative power of `u` at a time. -/
@@ -234,6 +237,20 @@ private noncomputable def stageRegularPart (n : ℤ) :
     (r : ℕ) → ((M.periodicCyclicStage r).X n ⟶ M.negativeCyclic.X n)
   | 0 => M.periodicCyclicStageZeroIso.hom.f n
   | r + 1 => M.periodicCyclicStageTail r n ≫ stageRegularPart n r
+
+private lemma stageRegularPart_π (n : ℤ) (r i : ℕ) :
+    M.stageRegularPart n r ≫ M.negativeCyclicπ n i =
+      M.periodicCyclicStageπ r n (i + r) ≫
+        (M.complex.XIsoOfEq (by push_cast; omega)).hom := by
+  induction r with
+  | zero => simp [stageRegularPart]
+  | succ r ih =>
+    simp only [stageRegularPart, Category.assoc, ih, periodicCyclicStageTail_π_assoc,
+      HomologicalComplex.XIsoOfEq_hom_comp_XIsoOfEq_hom]
+    -- the indices `i + r + 1` and `i + (r + 1)` agree by definition
+    rfl
+
+variable [HasColimitsOfShape ℕ C]
 
 /-- The regular part of a Laurent series, a retraction of `CC⁻(M)_n ⟶ CP(M)_n`. -/
 private noncomputable def regularPart (n : ℤ) : M.periodicCyclic.X n ⟶ M.negativeCyclic.X n :=
@@ -338,19 +355,42 @@ private lemma stageRegularPart_add_principalPart (n : ℤ) (r : ℕ) :
     simp
 
 /-- In each degree, the short complex `CC⁻(M) ⟶ CP(M) ⟶ CC(M)[2]` is split: a Laurent series is the
-sum of its regular part and its principal part. -/
-private noncomputable def normShortComplexSplitting (n : ℤ) :
-    (ShortComplex.mk (M.negativeCyclicToPeriodicCyclic.f n) (M.periodicCyclicPrincipalPart.f n)
-      (by rw [← HomologicalComplex.comp_f, negativeCyclicToPeriodicCyclic_principalPart,
-        HomologicalComplex.zero_f])).Splitting where
+sum of its regular part and its principal part. The two maps of the splitting need not
+commute with the differentials. -/
+noncomputable def normShortComplexSplitting (n : ℤ) :
+    (M.normShortComplex.map (HomologicalComplex.eval C _ n)).Splitting where
   r := M.regularPart n
   s := M.principalPartι n
   f_r := M.negativeCyclicToPeriodicCyclic_f_regularPart n
   s_g := M.principalPartι_principalPart n
   id := M.periodicCyclicX_hom_ext fun r ↦ by
+    simp only [ShortComplex.map_X₂, ShortComplex.map_f, ShortComplex.map_g,
+      HomologicalComplex.eval_obj, HomologicalComplex.eval_map]
     rw [Preadditive.comp_add, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc,
       toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, Category.comp_id]
     exact M.stageRegularPart_add_principalPart n r
+
+/-- The retraction `CP(M)_n ⟶ CC⁻(M)_n` of the splitting takes the regular part: its coefficient of
+`u ^ i` on the stage `r` is the coefficient of `u ^ i` there, which has index `i + r`. -/
+@[reassoc (attr := simp)]
+lemma toPeriodicCyclic_f_normShortComplexSplitting_r_π (r : ℕ) (n : ℤ) (i : ℕ) :
+    (M.toPeriodicCyclic r).f n ≫ (M.normShortComplexSplitting n).r ≫ M.negativeCyclicπ n i =
+      M.periodicCyclicStageπ r n (i + r) ≫
+        (M.complex.XIsoOfEq (by push_cast; omega)).hom := by
+  have h : (M.normShortComplexSplitting n).r = M.regularPart n := by rw [normShortComplexSplitting]
+  rw [h, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc]
+  exact M.stageRegularPart_π n r i
+
+/-- The section `CC(M)_{n - 2} ⟶ CP(M)_n` of the splitting sends the column of `u ^ (-i)` to the
+coefficient of `u ^ (-(i + 1))`, the lowest one of the stage `i + 1`. -/
+@[reassoc (attr := simp)]
+lemma cyclicι_normShortComplexSplitting_s (n : ℤ) (i : ℕ) :
+    M.cyclicι (n - 2) i ≫ (M.normShortComplexSplitting n).s =
+      (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫
+        M.periodicCyclicStageιZero (i + 1) n ≫ (M.toPeriodicCyclic (i + 1)).f n := by
+  have h : (M.normShortComplexSplitting n).s = M.principalPartι n := by
+    rw [normShortComplexSplitting]
+  rw [h, cyclicι_principalPartι]
 
 /-- The differential of a principal part, regarded as a Laurent series, is the differential of
 `CC(M)` up to `B` applied to the coefficient of `u ^ (-1)`, which lands in the coefficient of
