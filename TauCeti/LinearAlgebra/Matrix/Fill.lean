@@ -153,7 +153,8 @@ off the diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, an
 the first `k` stages of elimination be positive. Then after `k` stages, an entry `(i, j)`, `i ≠ j`,
 in the rows not yet eliminated (`k ≤ i`) is nonzero exactly when `{i, j}` is an edge of the `k`-th
 elimination graph of `G`. -/
-theorem gaussReduced_apply_ne_zero_iff [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K]
+theorem gaussReduced_apply_ne_zero_iff [DivisionRing K] [PartialOrder K] [IsStrictOrderedRing K]
+    [MulPosReflectLT K]
     {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)} (hA : ∀ i j, i ≠ j → A i j ≤ 0)
     (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
     (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)

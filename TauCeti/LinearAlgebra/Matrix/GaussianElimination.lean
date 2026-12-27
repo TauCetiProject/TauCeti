@@ -236,7 +236,8 @@ theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j
   simp [div_mul_cancel₀ _ hp]
 
 /-- Elimination with nonnegative pivots preserves nonpositivity off the diagonal. -/
-theorem gaussReduced_apply_nonpos [LinearOrder K] [IsStrictOrderedRing K]
+theorem gaussReduced_apply_nonpos [PartialOrder K] [IsStrictOrderedRing K]
+    [MulPosReflectLT K]
     {A : Matrix (Fin n) (Fin n) K} (hA : ∀ i j, i ≠ j → A i j ≤ 0) {k : ℕ}
     (hp : ∀ v : Fin n, (v : ℕ) < k → 0 ≤ gaussPivot A v) {i j : Fin n} (hij : i ≠ j) :
     gaussReduced A k i j ≤ 0 := by
