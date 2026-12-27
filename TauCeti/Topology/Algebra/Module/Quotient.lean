@@ -101,6 +101,11 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace 
   [SeparatelyContinuousAdd M]
 
 omit [SeparatelyContinuousAdd M] in
+/-- Jointly continuous addition descends to a submodule quotient. -/
+instance continuousAdd [ContinuousAdd M] (p : Submodule R M) : ContinuousAdd (M ⧸ p) :=
+  QuotientAddGroup.instContinuousAdd p.toAddSubgroup
+
+omit [SeparatelyContinuousAdd M] in
 /-- Multiplication by a fixed scalar remains continuous on the quotient by a submodule. -/
 instance continuousConstSMul [ContinuousConstSMul R M] (p : Submodule R M) :
     ContinuousConstSMul R (M ⧸ p) where

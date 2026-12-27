@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Subquotient
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.Topology.Algebra.Module.Quotient
-import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -301,7 +299,7 @@ section Filtration
 
 variable {E : Type*} [Field E] [Algebra O E] [IsFractionRing O E]
   {V : Type*} [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V]
-  [TopologicalSpace V] [IsTopologicalAddGroup V] {ρ : ContinuousRep Γ E V}
+  [TopologicalSpace V] [ContinuousAdd V] {ρ : ContinuousRep Γ E V}
   (T : IntegralModel O ρ) (W : Submodule E V) (hW : ∀ g, ∀ x ∈ W, ρ g x ∈ W)
 
 /-- The projection from `V / T` to the coefficients of the quotient representation,
