@@ -20,8 +20,6 @@ ancestor of `ρ` and `a` when the tree is rooted at `b`.
 
 ## Main results
 
-* `TauCeti.dist_eq_gromovProduct_of_mem_treeSegment`: in every metric space, a point common to
-  `[[x, y]]`, `[[x, z]]` and `[[y, z]]` is at distance `(y | z)_x` from `x`.
 * `TauCeti.FourPointCondition.mem_treeSegment_of_mem_of_mem`: under the four-point condition, a
   point common to `[[ρ, a]]` and `[[ρ, b]]` lies on `[[ρ, p]]` for every `p` on `[[a, b]]`.
 * `TauCeti.FourPointCondition.treeSegment_inter_treeSegment_eq`: under the four-point condition, if
@@ -45,15 +43,6 @@ open Set Metric
 namespace TauCeti
 
 variable {T : Type*} [MetricSpace T]
-
-/-- In every metric space, a point `c` common to the segments `[[x, y]]`, `[[x, z]]` and `[[y, z]]`
-is at distance `(y | z)_x` from `x`, where `(y | z)_x` is the Gromov product. -/
-theorem dist_eq_gromovProduct_of_mem_treeSegment {x y z c : T} (hxy : c ∈ treeSegment x y)
-    (hxz : c ∈ treeSegment x z) (hyz : c ∈ treeSegment y z) :
-    dist x c = gromovProduct x y z := by
-  rw [mem_treeSegment] at hxy hxz hyz
-  rw [gromovProduct_eq]
-  linarith [dist_comm y c]
 
 namespace FourPointCondition
 

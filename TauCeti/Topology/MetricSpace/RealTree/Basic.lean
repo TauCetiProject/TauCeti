@@ -41,8 +41,11 @@ four-point condition satisfied by real trees.
   `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
   `[0, d(a, b)] → T` from `a` to `b`.
 * `Real.treeSegment_eq_uIcc`: the segments of `ℝ` are the closed intervals.
-* `Isometry.preimage_treeSegment`: isometries pull back segments to segments. In particular, the
-  segments of a set of real numbers are its closed intervals (`Real.treeSegment_subtype_eq_uIcc`).
+* `Isometry.preimage_treeSegment`: an isometry pulls back the segment between the images of two
+  points to the segment between these points. In particular, the segments of a set of real numbers
+  are its closed intervals (`Real.treeSegment_subtype_eq_uIcc`).
+* `TauCeti.dist_eq_gromovProduct_of_mem_treeSegment`: in every metric space, a point common to
+  `[[x, y]]`, `[[x, z]]` and `[[y, z]]` is at distance `(y | z)_x` from `x`.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
@@ -208,8 +211,7 @@ intervals. -/
 theorem _root_.Real.treeSegment_subtype_eq_uIcc {S : Set ℝ} (a b : S) :
     treeSegment a b = uIcc a b := by
   rw [← isometry_subtypeVal.preimage_treeSegment, Real.treeSegment_eq_uIcc]
-  ext x
-  simp only [mem_preimage, mem_uIcc, Subtype.coe_le_coe]
+  exact (OrderEmbedding.subtype (· ∈ S)).preimage_uIcc a b
 
 /-- A point of `[[a, b]]` lies at distance at most `d(a, b)` from `a`. -/
 theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
@@ -279,6 +281,15 @@ theorem treeSegment_inter_treeSegment_eq_singleton {ρ a b c : T}
   rw [mem_treeSegment] at hρ hxa hca
   rw [mem_singleton_iff, ← dist_le_zero]
   linarith [dist_triangle ρ x a, dist_comm x c]
+
+/-- In every metric space, a point `c` common to the segments `[[x, y]]`, `[[x, z]]` and `[[y, z]]`
+is at distance `(y | z)_x` from `x`, where `(y | z)_x` is the Gromov product. -/
+theorem dist_eq_gromovProduct_of_mem_treeSegment {x y z c : T} (hxy : c ∈ treeSegment x y)
+    (hxz : c ∈ treeSegment x z) (hyz : c ∈ treeSegment y z) :
+    dist x c = gromovProduct x y z := by
+  rw [mem_treeSegment] at hxy hxz hyz
+  rw [gromovProduct_eq]
+  linarith [dist_comm y c]
 
 namespace RealTree
 
@@ -677,11 +688,10 @@ theorem dist_eq_of_treeSegment_inter_eq {ρ a b c : T}
     (h : treeSegment ρ a ∩ treeSegment ρ b = treeSegment ρ c) :
     dist a b = dist ρ a + dist ρ b - 2 * dist ρ c := by
   have hc : c ∈ treeSegment ρ a ∩ treeSegment ρ b := h ▸ right_mem_treeSegment ρ c
-  have hmid := hT.mem_treeSegment_of_treeSegment_inter_eq h
-  have hca := hc.1
-  have hcb := hc.2
-  rw [mem_treeSegment] at hca hcb hmid
-  linarith [dist_comm a c]
+  have hd := dist_eq_gromovProduct_of_mem_treeSegment hc.1 hc.2
+    (hT.mem_treeSegment_of_treeSegment_inter_eq h)
+  rw [gromovProduct_eq] at hd
+  linarith only [hd]
 
 /-- **Real trees satisfy the four-point condition.** -/
 theorem fourPointCondition : FourPointCondition T where
