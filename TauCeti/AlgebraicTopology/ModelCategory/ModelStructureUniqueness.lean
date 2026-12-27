@@ -71,114 +71,85 @@ lemma trivialFibrations_eq (M₁ M₂ : ModelCategory C)
       let _ := M₂
       exact cofibrations_rlp C
 
-/-- If every trivial fibration of a model structure `M₁` belongs to a class of weak equivalences
-`M₂`, and `Z` is fibrant in `M₁`, then maps `X ⟶ Z` that are left homotopic in `M₁` are left
-homotopic for `M₂`. -/
-lemma leftHomotopyRel_of_trivialFibrations_le (M₁ : ModelCategory C)
-    (M₂ : CategoryWithWeakEquivalences C)
-    (htf : (letI := M₁.categoryWithWeakEquivalences; trivialFibrations C) ≤
-      (letI := M₂; weakEquivalences C))
-    {X Z : C} (hZ : letI := M₁; IsFibrant Z) {f g : X ⟶ Z}
-    (h : letI := M₁.categoryWithWeakEquivalences; LeftHomotopyRel f g) :
-    letI := M₂; LeftHomotopyRel f g := by
-  let _ := M₁
-  let _ := M₁.categoryWithWeakEquivalences
-  let _ : IsFibrant Z := hZ
-  obtain ⟨P, hP, ⟨h⟩⟩ := h.exists_very_good_cylinder
-  let _ : P.IsVeryGood := hP
-  have hπ := htf _ (mem_trivialFibrations P.π)
-  have hwe₂ : (letI := M₂; WeakEquivalence P.π) := by
-    let _ := M₂
-    exact (weakEquivalence_iff P.π).2 hπ
-  -- `P` is also a cylinder for `M₂`; only the proof that `P.π` is a weak equivalence changes.
-  let Q : @Cylinder C _ M₂ X :=
-    @Cylinder.mk C _ M₂ X (@Cylinder.toPrecylinder C _ M₁.categoryWithWeakEquivalences X P) hwe₂
-  exact ⟨Q, ⟨{ h := h.h, h₀ := h.h₀, h₁ := h.h₁ }⟩⟩
-
-/-- If two model structures have the same cofibrations, `X` is cofibrant, and `Z` is fibrant in the
-first, then maps `X ⟶ Z` that are right homotopic in the first are right homotopic in the second. -/
+/-- If two model structures have the same cofibrations and `Z` is fibrant in the first, then maps
+`X ⟶ Z` that are right homotopic in the first are right homotopic in the second. -/
 lemma rightHomotopyRel_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Z : C} (hX : letI := M₁; IsCofibrant X) (hZ : letI := M₁; IsFibrant Z)
+    {X Z : C} (hZ : letI := M₁; IsFibrant Z)
     {f g : X ⟶ Z} (h : letI := M₁; RightHomotopyRel f g) :
     letI := M₂; RightHomotopyRel f g := by
-  have hl : (letI := M₁; LeftHomotopyRel f g) := by
-    let _ := M₁
-    let _ : IsCofibrant X := hX
-    let _ : IsFibrant Z := hZ
-    exact h.leftHomotopyRel
-  have htf : (letI := M₁; trivialFibrations C) ≤ (letI := M₂; weakEquivalences C) := by
-    rw [trivialFibrations_eq M₁ M₂ hcof]
+  let _ := M₁
+  let _ : IsFibrant Z := hZ
+  obtain ⟨P, hP, ⟨h⟩⟩ := h.exists_good_pathObject
+  let _ : P.IsGood := hP
+  -- The projection `P.p₀` is a trivial fibration for `M₁`, hence for `M₂`, and `P.ι` is a section.
+  have hp₀ := mem_trivialFibrations P.p₀
+  rw [trivialFibrations_eq M₁ M₂ hcof] at hp₀
+  have hι : (letI := M₂; WeakEquivalence P.ι) := by
     let _ := M₂
-    exact trivialFibrations_sub_weakEquivalences C
-  have hl₂ := leftHomotopyRel_of_trivialFibrations_le M₁ M₂.categoryWithWeakEquivalences htf hZ hl
-  let _ := M₂
-  let _ : IsCofibrant X := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
-    M₂.categoryWithCofibrations hcof X).1 hX
-  exact hl₂.rightHomotopyRel
+    let _ : WeakEquivalence P.p₀ := ((mem_trivialFibrations_iff P.p₀).1 hp₀).2
+    exact weakEquivalence_of_postcomp_of_fac P.ι_p₀
+  -- `P` is also a path object for `M₂`; only the proof that `P.ι` is a weak equivalence changes.
+  let Q : @PathObject C _ M₂.categoryWithWeakEquivalences Z :=
+    @PathObject.mk C _ M₂.categoryWithWeakEquivalences Z
+      (@PathObject.toPrepathObject C _ M₁.categoryWithWeakEquivalences Z P) hι
+  exact ⟨Q, ⟨{ h := h.h, h₀ := h.h₀, h₁ := h.h₁ }⟩⟩
 
-/-- If two model structures have the same cofibrations, `X` is cofibrant, and `Z` is fibrant in
-both, then they have the same right homotopy classes of maps `X ⟶ Z`. The bijection sends the class
-of a map to the class of the same map. -/
+/-- If two model structures have the same cofibrations and `Z` is fibrant in both, then they have
+the same right homotopy classes of maps `X ⟶ Z`. The bijection sends the class of a map to the class
+of the same map. -/
 def rightHomotopyClassEquivOfCofibrationsEq (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Z : C} (hX : letI := M₁; IsCofibrant X)
-    (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) :
+    {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) :
     (letI := M₁; RightHomotopyClass X Z) ≃ (letI := M₂; RightHomotopyClass X Z) :=
   Quot.congrRight fun _ _ ↦
-    ⟨rightHomotopyRel_of_cofibrations_eq M₁ M₂ hcof hX hZ₁,
-      rightHomotopyRel_of_cofibrations_eq M₂ M₁ hcof.symm
-        ((M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
-          M₂.categoryWithCofibrations hcof X).1 hX) hZ₂⟩
+    ⟨rightHomotopyRel_of_cofibrations_eq M₁ M₂ hcof hZ₁,
+      rightHomotopyRel_of_cofibrations_eq M₂ M₁ hcof.symm hZ₂⟩
 
 @[simp]
 lemma rightHomotopyClassEquivOfCofibrationsEq_mk (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Z : C} (hX : letI := M₁; IsCofibrant X)
-    (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
-    rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hX hZ₁ hZ₂
+    {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
+    rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂
         (letI := M₁; RightHomotopyClass.mk g) = (letI := M₂; RightHomotopyClass.mk g) := by
   rfl
 
 @[simp]
 lemma rightHomotopyClassEquivOfCofibrationsEq_symm_mk (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Z : C} (hX : letI := M₁; IsCofibrant X)
-    (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
-    (rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hX hZ₁ hZ₂).symm
+    {X Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (g : X ⟶ Z) :
+    (rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂).symm
         (letI := M₂; RightHomotopyClass.mk g) = (letI := M₁; RightHomotopyClass.mk g) := by
   rfl
 
 /-- The comparison of right homotopy classes for two model structures with the same cofibrations
-commutes with precomposition by a map between cofibrant objects. -/
+commutes with precomposition. -/
 lemma rightHomotopyClassEquivOfCofibrationsEq_precomp (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Y Z : C} (hX : letI := M₁; IsCofibrant X) (hY : letI := M₁; IsCofibrant Y)
-    (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (f : X ⟶ Y)
+    {X Y Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (f : X ⟶ Y)
     (g : letI := M₁; RightHomotopyClass Y Z) :
-    rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hX hZ₁ hZ₂
+    rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂
         (letI := M₁; g.precomp f) =
       (letI := M₂; RightHomotopyClass.precomp
-        (rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hY hZ₁ hZ₂ g) f) := by
+        (rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hZ₁ hZ₂ g) f) := by
   obtain ⟨g, rfl⟩ := (letI := M₁; RightHomotopyClass.mk_surjective g)
   simp only [RightHomotopyClass.precomp_mk, rightHomotopyClassEquivOfCofibrationsEq_mk]
 
-/-- Let `M₁` and `M₂` have the same cofibrations, let `X` and `Y` be cofibrant, and let `Z` be
-fibrant in both. Then precomposition with `f : X ⟶ Y` is bijective on right homotopy classes of
-maps into `Z` for `M₁` exactly when it is for `M₂`. -/
+/-- Let `M₁` and `M₂` have the same cofibrations, and let `Z` be fibrant in both. Then
+precomposition with `f : X ⟶ Y` is bijective on right homotopy classes of maps into `Z` for `M₁`
+exactly when it is for `M₂`. -/
 private lemma bijective_rightHomotopyClass_precomp_iff_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
     (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Y Z : C} (hX : letI := M₁; IsCofibrant X) (hY : letI := M₁; IsCofibrant Y)
-    (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (f : X ⟶ Y) :
+    {X Y Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (f : X ⟶ Y) :
     (letI := M₁; Function.Bijective
       (fun (g : RightHomotopyClass Y Z) => g.precomp f)) ↔
     (letI := M₂; Function.Bijective
       (fun (g : RightHomotopyClass Y Z) => g.precomp f)) := by
-  let eY := rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hY hZ₁ hZ₂
-  let eX := rightHomotopyClassEquivOfCofibrationsEq M₁ M₂ hcof hX hZ₁ hZ₂
+  let eY := rightHomotopyClassEquivOfCofibrationsEq (X := Y) M₁ M₂ hcof hZ₁ hZ₂
+  let eX := rightHomotopyClassEquivOfCofibrationsEq (X := X) M₁ M₂ hcof hZ₁ hZ₂
   have hfun : (eX ∘ (letI := M₁; fun (g : RightHomotopyClass Y Z) => g.precomp f)) =
       ((letI := M₂; fun (g : RightHomotopyClass Y Z) => g.precomp f) ∘ eY) :=
-    funext (rightHomotopyClassEquivOfCofibrationsEq_precomp M₁ M₂ hcof hX hY hZ₁ hZ₂ f)
+    funext (rightHomotopyClassEquivOfCofibrationsEq_precomp M₁ M₂ hcof hZ₁ hZ₂ f)
   rw [← Function.Bijective.of_comp_iff' eX.bijective, hfun,
     Function.Bijective.of_comp_iff _ eY.bijective]
 
@@ -207,7 +178,7 @@ private lemma weakEquivalence_of_cofibrations_eq_of_fibrantObjects_ge_of_isCofib
     let _ : IsCofibrant X := hX
     let _ : IsCofibrant Y := hY
     exact (weakEquivalence_iff_bijective_rightHomotopyClass_precomp f).1 hf Z hZ₁
-  exact (bijective_rightHomotopyClass_precomp_iff_of_cofibrations_eq M₁ M₂ hcof hX hY
+  exact (bijective_rightHomotopyClass_precomp_iff_of_cofibrations_eq M₁ M₂ hcof
     hZ₁ hZ₂ f).1 hb₁
 
 /-- If `M₁` and `M₂` have the same cofibrations and every fibrant object of `M₂` is fibrant in
