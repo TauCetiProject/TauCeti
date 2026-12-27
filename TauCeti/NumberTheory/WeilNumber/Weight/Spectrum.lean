@@ -8,24 +8,26 @@ module
 public import TauCeti.NumberTheory.WeilNumber.Embedding
 public import TauCeti.NumberTheory.WeilNumber.Pure
 
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
 /-!
 # Real weights of a linear endomorphism
 
 For an embedding `ι : Ω →+* ℂ` of a splitting field of the characteristic polynomial,
-`TauCeti.iotaWeights ι q F` collects the distinct real weights of the eigenvalues of `F`.
+`ι.iotaWeights q F` collects the distinct real weights of the eigenvalues of `F`.
 One can compute the set in any larger field with a compatible embedding, even after
-extending the coefficient field. The transport result also holds with multiplicities.
+extending the coefficient ring. The transport result also holds with multiplicities.
 
 We express purity as in `TauCeti.NumberTheory.WeilNumber.Power`, by requiring
-`IsIotaPure ι q β` of every characteristic root. This amounts to invertibility and
-containment of the weight set in `{β}`. Both qualifications matter. The zero space has
-no weights, and a zero eigenvalue contributes the numerical weight zero but fails purity.
+`IsIotaPure ι q β` of every characteristic root. Over a coefficient field this amounts to
+invertibility and containment of the weight set in `{β}`. Both qualifications matter.
+The zero space has no weights, and a zero eigenvalue contributes the numerical weight zero
+but fails purity.
 
 See P. Deligne, *La conjecture de Weil. II*, §1.2, Variante (1.2.4) and (1.2.6).
 -/
@@ -36,40 +38,86 @@ open Module Polynomial
 
 namespace TauCeti
 
-variable {K V Ω : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  [Field Ω] [Algebra K Ω] {ι : Ω →+* ℂ} {q β : ℝ} {F : End K V}
+section FiniteFree
+
+variable {K V Ω : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Module.Free K V]
+  [Module.Finite K V] [Field Ω] [Algebra K Ω] {ι : Ω →+* ℂ} {q β : ℝ} {F : End K V}
 
 /-- The distinct numerical `ι`-weights of the characteristic roots of `F` in `Ω`.
 Take a splitting field to see all the weights. -/
-noncomputable def iotaWeights (ι : Ω →+* ℂ) (q : ℝ) (F : End K V) : Finset ℝ :=
+noncomputable def _root_.RingHom.iotaWeights (ι : Ω →+* ℂ) (q : ℝ) (F : End K V) : Finset ℝ :=
   ((F.charpoly.aroots Ω).map (iotaWeight ι q)).toFinset
 
 theorem iotaWeights_def :
-    iotaWeights ι q F = ((F.charpoly.aroots Ω).map (iotaWeight ι q)).toFinset := (rfl)
+    ι.iotaWeights q F = ((F.charpoly.aroots Ω).map (iotaWeight ι q)).toFinset := (rfl)
 
 @[simp]
 theorem mem_iotaWeights_iff :
-    β ∈ iotaWeights ι q F ↔ ∃ α ∈ F.charpoly.aroots Ω, iotaWeight ι q α = β := by
+    β ∈ ι.iotaWeights q F ↔ ∃ α ∈ F.charpoly.aroots Ω, iotaWeight ι q α = β := by
   rw [iotaWeights_def, Multiset.mem_toFinset, Multiset.mem_map]
 
 /-- The zero space has no weights. -/
 @[simp]
-theorem iotaWeights_of_subsingleton [Subsingleton V] : iotaWeights ι q F = ∅ := by
+theorem iotaWeights_of_subsingleton [Subsingleton V] : ι.iotaWeights q F = ∅ := by
   simp [iotaWeights_def, LinearMap.charpoly_eq_one_of_subsingleton]
 
 /-- Over a splitting field the weight set detects whether the space is nonzero. -/
-theorem iotaWeights_nonempty_iff (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
-    (iotaWeights ι q F).Nonempty ↔ Nontrivial V := by
+theorem _root_.Polynomial.Splits.iotaWeights_nonempty_iff
+    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
+    (ι.iotaWeights q F).Nonempty ↔ Nontrivial V := by
+  have := (algebraMap K Ω).domain_nontrivial
   have hc : (F.charpoly.aroots Ω).card = finrank K V := by
-    rw [aroots_def, ← hs.natDegree_eq_card_roots, natDegree_map, LinearMap.charpoly_natDegree]
-  rw [← finrank_pos_iff (R := K), ← hc, Multiset.card_pos_iff_exists_mem]
+    rw [hs.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero
+      (by simp [F.charpoly_monic.leadingCoeff]),
+      LinearMap.charpoly_natDegree]
+  rw [← finrank_pos_iff_of_free K V, ← hc, Multiset.card_pos_iff_exists_mem]
   simp [Finset.Nonempty]
+
+section BaseChange
+
+variable {Ω' : Type*} [Field Ω'] [Algebra K Ω'] {ι' : Ω' →+* ℂ}
+
+/-- Extension of coefficients preserves the multiset of real weights when the embedding
+of the original splitting field is the restriction of the new embedding. -/
+theorem map_iotaWeight_aroots_charpoly_baseChange (L : Type*) [CommRing L] [Algebra K L]
+    [Algebra L Ω'] [IsScalarTower K L Ω'] (σ : Ω →ₐ[K] Ω')
+    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
+    ((F.baseChange L).charpoly.aroots Ω').map (iotaWeight ι' q) =
+      (F.charpoly.aroots Ω).map (iotaWeight (ι'.comp σ.toRingHom) q) := by
+  rw [LinearMap.charpoly_baseChange, aroots_map, ← hs.map_aroots_algHom σ, Multiset.map_map]
+  exact Multiset.map_congr rfl fun α _ ↦ (iotaWeight_comp σ.toRingHom q α).symm
+
+variable {L : Type*} [CommRing L] [Algebra K L] [Algebra L Ω'] [IsScalarTower K L Ω']
+
+/-- The weight set is independent of the compatible choice of splitting field after
+extending coefficients. -/
+theorem _root_.AlgHom.iotaWeights_baseChange (σ : Ω →ₐ[K] Ω')
+    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
+    ι'.iotaWeights q (F.baseChange L) = (ι'.comp σ.toRingHom).iotaWeights q F := by
+  rw [iotaWeights_def, iotaWeights_def, map_iotaWeight_aroots_charpoly_baseChange L σ hs]
+
+/-- Real purity is preserved and reflected by coefficient extension with compatible
+complex embeddings of the splitting fields. -/
+theorem _root_.AlgHom.forall_isIotaPure_aroots_charpoly_baseChange_iff (σ : Ω →ₐ[K] Ω')
+    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
+    (∀ α ∈ (F.baseChange L).charpoly.aroots Ω', IsIotaPure ι' q β α) ↔
+      ∀ α ∈ F.charpoly.aroots Ω, IsIotaPure (ι'.comp σ.toRingHom) q β α := by
+  rw [LinearMap.charpoly_baseChange, aroots_map, ← hs.map_aroots_algHom σ,
+    Multiset.forall_mem_map_iff]
+  simp only [isIotaPure_comp_iff, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+end BaseChange
+
+end FiniteFree
+
+variable {K V Ω : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [Field Ω] [Algebra K Ω] {ι : Ω →+* ℂ} {q β : ℝ} {F : End K V}
 
 /-- All characteristic roots in `Ω` are pure of weight `β` exactly when `F` is invertible
 and every weight visible in `Ω` equals `β`. This tests purity when `Ω` is a splitting field. -/
 theorem forall_isIotaPure_aroots_charpoly_iff :
     (∀ α ∈ F.charpoly.aroots Ω, IsIotaPure ι q β α) ↔
-      IsUnit F ∧ iotaWeights ι q F ⊆ {β} := by
+      IsUnit F ∧ ι.iotaWeights q F ⊆ {β} := by
   constructor
   · intro h
     refine ⟨?_, fun γ hγ ↦ ?_⟩
@@ -92,41 +140,7 @@ theorem IsPure.forall_isIotaPure_aroots_charpoly [Algebra ℚ K] {n : ℤ}
   have := ι.charZero
   exact fun _ hα ↦ (h.isWeilNumber_of_mem_aroots hα).isIotaPure ι
 
-section BaseChange
-
-variable {Ω' : Type*} [Field Ω'] [Algebra K Ω'] {ι' : Ω' →+* ℂ}
-
-/-- Extension of coefficients preserves the multiset of real weights when the embedding
-of the original splitting field is the restriction of the new embedding. -/
-theorem map_iotaWeight_aroots_charpoly_baseChange (L : Type*) [Field L] [Algebra K L]
-    [Algebra L Ω'] [IsScalarTower K L Ω'] (σ : Ω →ₐ[K] Ω')
-    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
-    ((F.baseChange L).charpoly.aroots Ω').map (iotaWeight ι' q) =
-      (F.charpoly.aroots Ω).map (iotaWeight (ι'.comp σ.toRingHom) q) := by
-  rw [LinearMap.charpoly_baseChange, aroots_map, ← hs.map_aroots_algHom σ, Multiset.map_map]
-  exact Multiset.map_congr rfl fun α _ ↦ (iotaWeight_comp σ.toRingHom q α).symm
-
-variable {L : Type*} [Field L] [Algebra K L] [Algebra L Ω'] [IsScalarTower K L Ω']
-
-/-- The weight set is independent of the compatible choice of splitting field after
-extending coefficients. -/
-theorem iotaWeights_baseChange (σ : Ω →ₐ[K] Ω')
-    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
-    iotaWeights ι' q (F.baseChange L) = iotaWeights (ι'.comp σ.toRingHom) q F := by
-  rw [iotaWeights_def, iotaWeights_def, map_iotaWeight_aroots_charpoly_baseChange L σ hs]
-
-/-- Real purity is preserved and reflected by coefficient extension with compatible
-complex embeddings of the splitting fields. -/
-theorem forall_isIotaPure_aroots_charpoly_baseChange_iff (σ : Ω →ₐ[K] Ω')
-    (hs : (F.charpoly.map (algebraMap K Ω)).Splits) :
-    (∀ α ∈ (F.baseChange L).charpoly.aroots Ω', IsIotaPure ι' q β α) ↔
-      ∀ α ∈ F.charpoly.aroots Ω, IsIotaPure (ι'.comp σ.toRingHom) q β α := by
-  rw [forall_isIotaPure_aroots_charpoly_iff, forall_isIotaPure_aroots_charpoly_iff,
-    LinearMap.isUnit_baseChange_iff, iotaWeights_baseChange σ hs]
-
-end BaseChange
-
-/- An automorphism over the coefficient field permutes the roots with multiplicity. -/
+/- An automorphism over the coefficient ring permutes the roots with multiplicity. -/
 example [IsAlgClosed Ω] (σ : Ω ≃ₐ[K] Ω) :
     (F.charpoly.aroots Ω).map σ = F.charpoly.aroots Ω :=
   (IsAlgClosed.splits _).map_aroots_algHom σ.toAlgHom
@@ -139,7 +153,7 @@ example [Subsingleton V] : ∀ α ∈ F.charpoly.aroots Ω, IsIotaPure ι q β �
 eigenvalues. In an algebraic closure these are the two square roots of -q. -/
 example {q : ℚ} (hq : 1 < q) (ι : ℚ →+* ℂ) :
     let G := Matrix.toLin' !![0, -q; 1, 0]
-    iotaWeights ι q G = ∅ ∧
+    ι.iotaWeights q G = ∅ ∧
       ∃ z : AlgebraicClosure ℚ, z ^ 2 = -↑q ∧ G.charpoly.aroots (AlgebraicClosure ℚ) = {z, -z} := by
   intro G
   have hp : G.charpoly = X ^ 2 + C q := by
@@ -155,24 +169,17 @@ example {q : ℚ} (hq : 1 < q) (ι : ℚ →+* ℂ) :
     nlinarith [sq_nonneg a]
   · obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (-(q : AlgebraicClosure ℚ)) zero_lt_two
     refine ⟨z, hz, ?_⟩
-    have hf : X ^ 2 + C (q : AlgebraicClosure ℚ) = (X - C z) * (X - C (-z)) := by
-      rw [map_neg, sub_neg_eq_add, mul_comm (X - C z), ← sq_sub_sq, ← map_pow,
-        hz, map_neg, sub_neg_eq_add]
-    rw [aroots_def, Polynomial.map_add, Polynomial.map_pow, map_X, map_C, eq_ratCast, hf,
-      roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-      roots_X_sub_C, roots_X_sub_C]
-    rfl
+    simpa using (aroots_quadratic_eq_pair_iff_of_ne_zero' (a := (1 : ℚ)) (b := 0) (c := q)
+      (x1 := z) (x2 := -z) (by simp)).mpr (by simp [← sq, hz, eq_ratCast])
 
 /- The eigenvalues of a diagonal matrix can have different weights. -/
 example {q : ℚ} (hq : 1 < q) (ι : ℚ →+* ℂ) :
-    iotaWeights ι q (Matrix.toLin' (Matrix.diagonal ![1, q])) = {0, 2} := by
+    ι.iotaWeights q (Matrix.toLin' (Matrix.diagonal ![1, q])) = {0, 2} := by
   rw [iotaWeights_def, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
-    Matrix.charpoly_diagonal, Fin.prod_univ_two]
-  rw [aroots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-    aroots_X_sub_C, aroots_X_sub_C]
+    aroots_def, Algebra.algebraMap_self, Polynomial.map_id, Matrix.roots_charpoly_diagonal]
   have h : iotaWeight ι q q = 2 := by
     simpa only [Rat.cast_id] using iotaWeight_ratCast_self (ι := ι) (zero_lt_one.trans hq) hq.ne'
-  simp [h]
+  simp [Finset.univ_fin2, h]
 
 /- The zero eigenvalue has numerical weight zero with multiplicity one on a line. -/
 example (ι : ℚ →+* ℂ) :
@@ -181,8 +188,8 @@ example (ι : ℚ →+* ℂ) :
 
 /- The zero map on a line keeps its numerical weight under scaling by 2. -/
 example (ι : ℚ →+* ℂ) :
-    iotaWeights ι 2 ((2 : ℚ) • (0 : End ℚ ℚ)) ≠
-      (iotaWeights ι 2 (0 : End ℚ ℚ)).image (fun β ↦ iotaWeight ι 2 2 + β) := by
+    ι.iotaWeights 2 ((2 : ℚ) • (0 : End ℚ ℚ)) ≠
+      (ι.iotaWeights 2 (0 : End ℚ ℚ)).image (fun β ↦ iotaWeight ι 2 2 + β) := by
   have h : iotaWeight ι 2 2 = 2 := by
     simpa using iotaWeight_ratCast_self (ι := ι) (q := 2) (by norm_num) (by norm_num)
   norm_num [iotaWeights_def, LinearMap.charpoly_zero, h]
