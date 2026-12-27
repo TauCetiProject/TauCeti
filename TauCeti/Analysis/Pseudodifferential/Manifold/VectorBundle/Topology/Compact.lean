@@ -62,8 +62,9 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
   `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
   Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
 * `continuous_comp`: composition is jointly continuous.
-* `instContinuousMul` and `continuous_pow`: multiplication of operators of order `0` is jointly
-  continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are continuous.
+* `instContinuousMul` and `continuous_pow_of_continuous`: multiplication of operators of order `0`
+  is jointly continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are
+  continuous.
 
 ## References
 
@@ -377,7 +378,7 @@ instance instContinuousMul : ContinuousMul (Ψ 0) where
 
 /-- The powers `P x ^ k`, `k : ℕ`, of a continuous family of classical pseudodifferential operators
 of order `m` form a continuous family of operators of order `k m`, on a compact manifold. -/
-theorem continuous_pow {X : Type*} [TopologicalSpace X]
+theorem continuous_pow_of_continuous {X : Type*} [TopologicalSpace X]
     {P : X → Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hP : ∀ x, P x ∈ Ψ m) (hc : Continuous fun x ↦ (⟨P x, hP x⟩ : Ψ m)) (k : ℕ) :
     Continuous fun x ↦ (⟨P x ^ k, pow_mem_sectionClassicalPseudodifferentialOperators (hP x) k⟩ :

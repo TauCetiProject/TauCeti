@@ -41,8 +41,8 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
   an open set on which inversion is continuous.
 * `continuousAt_of_comp_eq_id`: inversion is continuous from the operators of order `m` to those of
   order `-m`.
-* `continuous_zpow`: the integer powers `A ^ k`, of order `k m`, of the invertible elliptic
-  operators are continuous in `A`.
+* `continuous_zpow_of_continuous`: the integer powers `A ^ k`, of order `k m`, of a continuous
+  family of invertible elliptic operators are continuous.
 
 ## The argument
 
@@ -53,6 +53,22 @@ form a ring with a complete metrizable topology for which composition is jointly
 inversion in such a ring is continuous as soon as the units form a neighbourhood of `1`
 (`IsOpenUnits.of_isUnit_mem_nhds_one`). In order `m`, if `Q x` is inverse to `P x`, then
 `Q x = (Q x₀ ∘ P x)⁻¹ ∘ Q x₀`, where `Q x₀ ∘ P x` has order `0` and tends to `1` as `x → x₀`.
+
+## References
+
+That the operators of order `0` have open units and continuous inversion is classical. They form a
+`Ψ`-algebra in the sense of Gramsch, a Fréchet algebra of operators that contains the inverses of
+its elements that are invertible on `L²`, and such an algebra has both properties.
+
+* B. Gramsch, *Relative Inversion in der Störungstheorie von Operatoren und `Ψ`-Algebren*,
+  Math. Ann. 269 (1984).
+* E. Schrohe, *Spectral invariance, ellipticity, and the Fredholm property for pseudodifferential
+  operators on weighted Sobolev spaces*, Ann. Global Anal. Geom. 10 (1992), 237–254.
+* M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001, §8
+  (the inverse of an invertible elliptic operator on a compact manifold is pseudodifferential).
+
+For the automatic continuity of inversion, due to Arens and Zelazko, see the references in
+`TauCeti.Topology.Algebra.IsOpenUnits`.
 -/
 
 public section
@@ -191,7 +207,7 @@ let `A x` be invertible elliptic classical pseudodifferential operators of order
 of `E` that depend continuously on `x`, for the topology of the coefficient and remainder seminorms
 of the local symbols. Then for every `k : ℤ` the powers `A x ^ k`, of order `k m`, depend
 continuously on `x` for the same topology. In particular the inverses `(A x)⁻¹` do. -/
-theorem continuous_zpow {X : Type*} [TopologicalSpace X]
+theorem continuous_zpow_of_continuous {X : Type*} [TopologicalSpace X]
     {A : X → (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ}
     (hA : ∀ x, (A x : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ Ψ m)
     (hAe : ∀ x, IsSectionClassicalElliptic m
@@ -215,10 +231,10 @@ theorem continuous_zpow {X : Type*} [TopologicalSpace X]
   | ofNat j =>
     simpa only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val] using
       continuous_mk_congr (m' := ((Int.ofNat j : ℤ) : ℝ) * m)
-        (by rw [Int.ofNat_eq_natCast, Int.cast_natCast]) (continuous_pow hA hc j)
+        (by rw [Int.ofNat_eq_natCast, Int.cast_natCast]) (continuous_pow_of_continuous hA hc j)
   | negSucc j =>
     simpa only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val] using
       continuous_mk_congr (m' := ((Int.negSucc j : ℤ) : ℝ) * m) (by push_cast; ring)
-        (continuous_pow hinv hci (j + 1))
+        (continuous_pow_of_continuous hinv hci (j + 1))
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

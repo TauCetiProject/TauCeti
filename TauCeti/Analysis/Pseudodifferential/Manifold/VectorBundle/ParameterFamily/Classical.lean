@@ -32,7 +32,7 @@ that both depend continuously on `y` in the operator norm
 the powers of a family that is continuous there are continuous
 (`TauCeti.IsSectionClassicalElliptic.exists_continuous_negPow_posPow`). For the integer powers,
 continuity holds in the topology of the local symbols itself
-(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_zpow`).
+(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_zpow_of_continuous`).
 
 ## References
 
