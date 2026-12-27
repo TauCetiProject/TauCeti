@@ -47,8 +47,8 @@ example : D.scalarSimilitude (Units.mk0 (2 : ℚ) two_ne_zero) ∉ (D.similitude
 
 /-- The scalar matrix `2` does not satisfy `gᵀ J σ(g) = J`. -/
 example : GeneralLinearGroup.scalar _ (Units.map (algebraMap ℚ (ℚ ⊗[ℚ] F))
-    (Units.mk0 (2 : ℚ) two_ne_zero)) ∉ unitaryMatrices F n ℚ := by
-  rw [mem_unitaryMatrices_iff]
+    (Units.mk0 (2 : ℚ) two_ne_zero)) ∉ quasiSplitUnitaryMatrices F n ℚ := by
+  rw [mem_quasiSplitUnitaryMatrices_iff]
   intro h
   -- `2ᵀ J σ(2) = 4 J`, so comparing the entries `1` of `J` in the upper right corner gives `4 = 1`
   have h₁ : algebraMap ℚ (ℚ ⊗[ℚ] F) (2 * 2) = 1 := by
