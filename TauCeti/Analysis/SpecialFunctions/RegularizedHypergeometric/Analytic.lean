@@ -282,7 +282,7 @@ theorem hasSum_deriv_regularizedHGFun_zero_singleton_left (w c₀ : ℂ) :
     simpa [T] using h
   obtain ⟨u, hu, hle⟩ := TauCeti.exists_summable_bound_of_norm_add_le
     (isCompact_closedBall c₀ 1) Metric.ball_subset_closedBall
-    (fun k => (hT k).continuous.continuousOn)
+    (fun k _ => (hT k).continuous.continuousOn)
     ((summable_norm_regularizedHGFun (by simp) (‖w‖ : ℂ)).mul_left (B' * ‖w‖ ^ N)) htail
   rw [hF]
   refine (hasSum_deriv_of_summable_norm hu (fun k => (hT k).differentiableOn) Metric.isOpen_ball
