@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 public import TauCeti.Analysis.OrthogonalPolynomials.Eigenvalues
 public import TauCeti.LinearAlgebra.Matrix.Arnoldi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Lanczos is the Stieltjes procedure of the spectral measure
@@ -37,6 +38,12 @@ recurrence coefficients satisfy `β_(i+1) > 0` for `i + 1 < g` and `β_g = 0`
 `TauCeti.OrthogonalPolynomials.beta_eq_zero_of_encard_le`): Lanczos is not defined by its
 recurrence, which would divide by `β_g = 0`; the recurrence is a theorem.
 
+The eigenvalues of `T_k`, the Ritz values, are therefore the zeros of `monic μ k`. For `k ≤ g`
+they are `k` distinct reals (`TauCeti.OrthogonalPolynomials.zeros_spec_of_le_encard`, the zeros of
+the orthogonal polynomials of a measure with at least `k` atoms); for `k < g` each lies strictly
+between the least and the greatest atom of `μ`; at `k = g` they are the atoms themselves
+(`TauCeti.OrthogonalPolynomials.mem_roots_monic_iff_mem_support`).
+
 ## Main results
 
 * `Matrix.IsHermitian.lanczosVec_eq_aeval_orthonormal_mulVec`: `q_j = orthonormal μ j (A) b`.
@@ -48,6 +55,10 @@ recurrence, which would divide by `β_g = 0`; the recurrence is a theorem.
   `orthonormalJacobiMatrix μ k` of `μ`, cast to the scalars, for every `k`.
 * `Matrix.IsHermitian.charpoly_lanczosMatrix`: for `k ≤ g`, the characteristic polynomial of
   `T_k` is `monic μ k`.
+* `Matrix.IsHermitian.roots_charpoly_lanczosMatrix`: for `k ≤ g`, the eigenvalues of `T_k`,
+  counted with multiplicity, are the strictly increasing zeros `zeros μ k` of `monic μ k`.
+* `Matrix.IsHermitian.zeros_vectorSpectralMeasure_mem_Ioo`: for `k < g`, every Ritz value lies
+  strictly between the least and the greatest point of the support of `μ`.
 
 ## References
 
@@ -187,5 +198,38 @@ theorem charpoly_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
       (fun n ↦ hA.integrable_vectorSpectralMeasure b _)]
   rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
   exact_mod_cast hk
+
+/-- **The Ritz values.** For a Hermitian matrix `A`, the scalar spectral measure `μ` of `A` at
+`b` and `k` at most the grade `|supp μ|` of `b`, the eigenvalues of the Lanczos matrix `T_k`, the
+roots of its characteristic polynomial counted with multiplicity, are the zeros
+`zeros μ k 0 < ⋯ < zeros μ k (k − 1)` of `monic μ k`, cast to the scalars. In particular they are
+real and simple. -/
+theorem roots_charpoly_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
+    (hk : k ≤ (hA.vectorSpectralMeasure b).support.ncard) :
+    (lanczosMatrix A b k).charpoly.roots =
+      Finset.univ.val.map fun i ↦ (zeros (hA.vectorSpectralMeasure b) k i : 𝕜) := by
+  have hk' : (k : ℕ∞) ≤ (hA.vectorSpectralMeasure b).support.encard := by
+    rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
+    exact_mod_cast hk
+  rw [hA.charpoly_lanczosMatrix b hk,
+    (zeros_spec_of_le_encard (fun n ↦ hA.integrable_vectorSpectralMeasure b _) hk').2.2,
+    Polynomial.map_prod]
+  simp
+
+/-- **The Ritz values lie strictly inside the hull of the support.** For a Hermitian matrix `A`,
+the scalar spectral measure `μ` of `A` at `b` and `k` below the grade `|supp μ|` of `b`, every zero
+of `monic μ k`, that is every eigenvalue of the Lanczos matrix `T_k`, lies strictly between the
+least and the greatest point of the support of `μ`. This fails at `k = |supp μ|`, where the zeros
+are the points of the support. -/
+theorem zeros_vectorSpectralMeasure_mem_Ioo (hA : A.IsHermitian) (b : ι → 𝕜) {k : ℕ}
+    (hk : k < (hA.vectorSpectralMeasure b).support.ncard) (i : Fin k) :
+    zeros (hA.vectorSpectralMeasure b) k i ∈
+      Set.Ioo (sInf (hA.vectorSpectralMeasure b).support)
+        (sSup (hA.vectorSpectralMeasure b).support) := by
+  have hfin := hA.finite_support_vectorSpectralMeasure b
+  refine zeros_mem_Ioo_of_lt_encard (fun n ↦ hA.integrable_vectorSpectralMeasure b _) ?_
+    (by rw [← hfin.cast_ncard_eq]; exact_mod_cast hk) i
+  filter_upwards [Measure.support_mem_ae] with x hx
+  exact ⟨csInf_le hfin.bddBelow hx, le_csSup hfin.bddAbove hx⟩
 
 end Matrix.IsHermitian
