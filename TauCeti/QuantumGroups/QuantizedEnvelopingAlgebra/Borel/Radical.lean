@@ -103,9 +103,12 @@ theorem borelPairing_eq_zero_iff (a : positiveBorel D q) :
   simp only [hτ]
   have hB := (halfPairingWithNorms_nondegenerate (cartanBraiding D q) (cartanBraiding_symm D q) γ
     fun i => (hγ i).isUnit).1
-  exact β.tensorPairing_eq_zero_iff (positiveBorelEquiv hq) (negativeBorelEquiv hq)
+  exact β.tensorPairing_eq_zero_iff (positiveBorelEquiv hq)
+    (negativeBorelEquiv hq).toLinearMap (negativeBorelEquiv hq).surjective
     τ (fun x a b => Subtype.ext (by simp [τ, mul_assoc])) _ hB
-    (fun v w => by rw [borelPairing_positiveBorelEquiv_negativeBorelEquiv, borelPairingCoord_def]) a
+    (fun v w => by
+      rw [LinearEquiv.coe_toLinearMap, borelPairing_positiveBorelEquiv_negativeBorelEquiv,
+        borelPairingCoord_def]) a
 
 include hγ in
 /-- **The right radical of the Borel pairing.** If all norms `γᵢ` are nonzero, `b ∈ B₋` pairs to
@@ -123,10 +126,12 @@ theorem flip_borelPairing_eq_zero_iff (b : negativeBorel D q) :
   have hB : (LinearMap.flip (halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
       γ)).SeparatingLeft :=
     (halfPairingWithNorms_nondegenerate _ _ γ fun i => (hγ i).isUnit).flip.1
-  refine β.flip.tensorPairing_eq_zero_iff (negativeBorelEquiv hq) (positiveBorelEquiv hq)
+  refine β.flip.tensorPairing_eq_zero_iff (negativeBorelEquiv hq)
+    (positiveBorelEquiv hq).toLinearMap (positiveBorelEquiv hq).surjective
     τ (fun x a b => Subtype.ext (by simp [τ, mul_assoc])) _ hB (fun v w => ?_) b
-  rw [LinearMap.flip_apply, borelPairing_positiveBorelEquiv_negativeBorelEquiv,
-    borelPairingCoord_def, ← AddChar.flip_addMonoidAlgebraBilinForm,
+  rw [LinearEquiv.coe_toLinearMap, LinearMap.flip_apply,
+    borelPairing_positiveBorelEquiv_negativeBorelEquiv, borelPairingCoord_def,
+    ← AddChar.flip_addMonoidAlgebraBilinForm,
     ← LinearMap.BilinForm.flip_tmul, LinearMap.flip_apply]
 
 /-! ### The bicharacter of a toral form -/
