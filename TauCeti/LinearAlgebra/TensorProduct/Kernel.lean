@@ -46,6 +46,12 @@ where flatness of the cokernel is its torsion-freeness.
 * `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
+* `LinearMap.injective_baseChange_subtype_ker_of_flat`: for a surjection onto a flat module, the
+  inclusion of the kernel stays injective after every extension of scalars.
+* `LinearMap.subsingleton_tensorProduct_ker`: if moreover the extended surjection is injective, the
+  extension of its kernel vanishes.
+* `LinearMap.surjective_baseChange_codRestrict_ker`: if `L → M → N` becomes exact in the middle
+  after extension of scalars, the extension of `L` maps onto the extension of the kernel of `M → N`.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
@@ -128,6 +134,39 @@ theorem ker_baseChange_of_flat_quotient_range (f : M →ₗ[R] N) [Module.Flat R
   rw [← f.subtype_comp_rangeRestrict, baseChange_comp, ker_comp_of_ker_eq_bot _ (ker_eq_bot.2 hinj),
     ker_baseChange_of_surjective A _ f.surjective_rangeRestrict, ker_comp_of_ker_eq_bot _
       (range f).ker_subtype]
+
+/-- **The kernel of a surjection onto a flat module is universally injective**: its inclusion stays
+injective after extension of scalars to an arbitrary coefficient algebra. -/
+theorem injective_baseChange_subtype_ker_of_flat [Module.Flat R N] {f : M →ₗ[R] N}
+    (hf : Function.Surjective f) : Function.Injective ((ker f).subtype.baseChange A) := by
+  rw [baseChange_eq_lTensor]
+  exact lTensor_injective_of_exact_of_flat f hf _ (ker f).injective_subtype
+    f.exact_subtype_ker_map A
+
+variable {A} in
+/-- If a surjection onto a flat module becomes injective after extension of scalars, then the
+extension of its kernel vanishes. -/
+theorem subsingleton_tensorProduct_ker [Module.Flat R N] {f : M →ₗ[R] N}
+    (hf : Function.Surjective f) (hA : Function.Injective (f.baseChange A)) :
+    Subsingleton (A ⊗[R] ker f) := by
+  refine subsingleton_of_forall_eq 0 fun y ↦ injective_baseChange_subtype_ker_of_flat A hf (hA ?_)
+  simp only [map_zero, ← comp_apply, ← baseChange_comp, f.comp_ker_subtype, baseChange_zero,
+    LinearMap.zero_apply]
+
+variable {A} in
+/-- Let `g : L → M` land in the kernel of a surjection `f : M → N` onto a flat module. If the
+extension of `L → M → N` is exact in the middle, then the extension of `L` maps onto the extension
+of the kernel of `f`. -/
+theorem surjective_baseChange_codRestrict_ker {L : Type*} [AddCommGroup L] [Module R L]
+    [Module.Flat R N] {g : L →ₗ[R] M} {f : M →ₗ[R] N} (hfg : ∀ x, g x ∈ ker f)
+    (hf : Function.Surjective f) (hA : Function.Exact (g.baseChange A) (f.baseChange A)) :
+    Function.Surjective ((g.codRestrict (ker f) hfg).baseChange A) := by
+  intro y
+  have hy : f.baseChange A ((ker f).subtype.baseChange A y) = 0 := by
+    rw [← comp_apply, ← baseChange_comp, f.comp_ker_subtype, baseChange_zero, LinearMap.zero_apply]
+  obtain ⟨x, hx⟩ := (hA _).mp hy
+  refine ⟨x, injective_baseChange_subtype_ker_of_flat A hf ?_⟩
+  rwa [← comp_apply, ← baseChange_comp, subtype_comp_codRestrict]
 
 /-- For a flat scalar extension, the extended kernel of a surjection is finite whenever the
 extended source is finite and the extended target is finitely presented. -/
