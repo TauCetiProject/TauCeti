@@ -41,11 +41,8 @@ example {W : Ω → ℝ} (hW : HasLaw W rademacherMeasure P) :
     rw [show -W ω - W ω = -(2 * W ω) by ring, abs_neg, abs_mul, hω]
     norm_num
   -- the pair is exchangeable since the law of `W` is symmetric
-  have hneg : IdentDistrib W (fun ω => -W ω) P P := by
-    refine hW.identDistrib ⟨hW.aemeasurable.neg, ?_⟩
-    rw [← rademacherMeasure_map_neg, ← hW.map_eq,
-      AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable hW.aemeasurable]
-    rfl
+  have hneg : IdentDistrib W (fun ω => -W ω) P P :=
+    hW.identDistrib ((Measure.measurePreserving_neg rademacherMeasure).fun_comp_hasLaw hW)
   have hexch : P.map (fun ω => (W ω, -W ω)) = P.map fun ω => (-W ω, W ω) := by
     simpa [Function.comp_def] using (hneg.comp (measurable_id.prodMk measurable_neg)).map_eq
   have hcond : P[fun ω => -W ω | mΩ] =ᵐ[P] fun ω => (1 - 2) * W ω :=

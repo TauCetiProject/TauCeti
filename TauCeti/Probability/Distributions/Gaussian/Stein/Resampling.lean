@@ -113,14 +113,8 @@ private theorem condExp_sum_sub_sq_prod [IsProbabilityMeasure P] (hX : ∀ i, Me
   simp only
   rw [integral_finsetSum _ fun i _ => hint' i _]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have h1 : Integrable (X i) P := (hX i).integrable one_le_two
-  have h (ω : Ω) : (X i ω - X i z.1) ^ 2 = X i ω ^ 2 - 2 * X i z.1 * X i ω + X i z.1 ^ 2 := by ring
-  have h' : Integrable (fun ω => X i ω ^ 2 - 2 * X i z.1 * X i ω) P :=
-    (hX i).integrable_sq.sub (h1.const_mul _)
-  simp only [h]
-  rw [integral_add h' (integrable_const _),
-    integral_sub (hX i).integrable_sq (h1.const_mul _), integral_const_mul, hX0 i]
-  simp
+  rw [integral_sub_sq_eq_variance_add (hX i),
+    variance_of_integral_eq_zero (hX i).aemeasurable (hX0 i), hX0 i, zero_sub, neg_sq]
 
 /-- **Normal approximation of a sum of independent variables by resampling.** Let `X₁, …, Xₙ` be
 independent real random variables with `E Xᵢ = 0`, `E|Xᵢ|³ < ∞` and `∑ E Xᵢ² = 1`. Then the
