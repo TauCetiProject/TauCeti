@@ -81,6 +81,25 @@ theorem charmatrixProd_append {d₁ d₂ : ℕ} (X : Fin d₁ → Matrix n n R)
   rw [map_list_prod, List.map_ofFn, List.prod_ofFn]
   simp [Matrix.coe_detMonoidHom, Matrix.charpoly]
 
+/-- The ordered product `charmatrixProd X` is a monic matrix polynomial. -/
+theorem monic_matPolyEquiv_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
+    (matPolyEquiv (charmatrixProd X)).Monic := by
+  induction d with
+  | zero => simp [monic_one]
+  | succ d ih =>
+    rw [charmatrixProd_succ, map_mul, matPolyEquiv_charmatrix]
+    exact (monic_X_sub_C _).mul (ih _)
+
+/-- The ordered product of `d` monic linear matrix factors has degree `d`. -/
+theorem natDegree_matPolyEquiv_charmatrixProd [Nontrivial R] [Nonempty n] {d : ℕ}
+    (X : Fin d → Matrix n n R) : (matPolyEquiv (charmatrixProd X)).natDegree = d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [charmatrixProd_succ, map_mul, matPolyEquiv_charmatrix,
+      (monic_X_sub_C _).natDegree_mul (monic_matPolyEquiv_charmatrixProd _), natDegree_X_sub_C,
+      ih, add_comm]
+
 /-- Simultaneous conjugation by an invertible matrix conjugates `charmatrixProd X`. -/
 theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
