@@ -52,8 +52,9 @@ over a compact group only then.
 * `TauCeti.ContinuousSectionedExtension.isInitialOfBijective`,
   `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff`: a continuous extension with
   bijective classifying map is initial, and conversely if `Γ` is compact.
-* `TauCeti.ContinuousSectionedExtension.existsUnique_comp_cocycleLift_eq`: continuous linear
-  invariants of `H₁(Γ, H; M)` factor uniquely through the kernel of an initial extension.
+* `TauCeti.ContinuousSectionedExtension.existsUnique_comp_cocycleLift_eq`: a linear map from
+  `H₁(Γ, H; M)` to a finitely generated module which is jointly continuous on the classes `[g] ⊗ m`
+  factors uniquely through the classifying map of an initial extension.
 * `TauCeti.ContinuousSectionedExtension.universalIsInitial`: the universal extension is initial
   among the continuous extensions with a section over `H`.
 * `TauCeti.ContinuousSectionedExtension.universalForgetIsInitial`: it is initial among all
@@ -163,13 +164,13 @@ def isInitialOfBijective {E : ContinuousSectionedExtension I H M}
         LinearEquiv.eq_comp_toLinearMap_symm]
       exact congrArg _ (LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x)
 
-/-- If the classifying map `H₁(Γ, H; M)^ → T` of a continuous extension is bijective, then the
+/-- If the classifying map `H₁(Γ, H; M)^ → T` of a continuous extension is injective, then the
 completed relative homology is finitely generated. -/
 lemma finite_completedRelativeBarH1 {E : ContinuousSectionedExtension I H M}
-    (h : Function.Bijective E.classifyingMap) :
+    (h : Function.Injective E.classifyingMap) :
     Module.Finite R (CompletedRelativeBarH1 I H M) :=
   have := SectionedExtension.isContinuous.finite_ker E.property
-  .equiv (LinearEquiv.ofBijective _ h).symm
+  .of_injective E.classifyingMap h
 
 omit [IsNoetherianRing R] [IsAdicComplete I R] in
 /-- **An initial continuous extension classifies continuous cocycles**: if `E` is initial and `φ` is
@@ -334,12 +335,15 @@ trivial action on the kernel and a section over `H`: the unique morphism to `E` 
 def universalIsInitial [IsAdicComplete I R] (hM : finiteAdicRepresentations I M) :
     IsInitial (universal (H := H) hM) :=
   isInitialOfBijective <| by
+    -- The target `(universal hM).obj` of the identity is `completedUniversal I H M` by
+    -- `universal_obj`.
     have h : LinearMap.id = (universal hM).classifyingMap ∘ₗ
         (completedUniversalKerEquiv I H M).toLinearMap :=
-      (kerMap_id _).symm.trans (kerMap_eq_classifyingMap_comp (E := universal (H := H) hM) (𝟙 _))
+      (kerMap_id _).symm.trans <| (congrArg kerMap (id_toHom _)).symm.trans <|
+        kerMap_eq_classifyingMap_comp (E := universal hM) (𝟙 (completedUniversal I H M))
     refine (Function.Bijective.of_comp_iff _ (completedUniversalKerEquiv I H M).bijective).1 ?_
-    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp]
-    exact h ▸ Function.bijective_id
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, ← h]
+    exact Function.bijective_id
 
 end ContinuousSectionedExtension
 

@@ -47,7 +47,7 @@ its classifying map is bijective. So the reductions of a universal extension are
   `TauCeti.SectionedExtension.IsReduction.ker_kerMap`: exactness of the reduction.
 * `TauCeti.SectionedExtension.IsReduction.kerMap_comp_cocycleLift`: compatibility of the
   classifying maps.
-* `TauCeti.SectionedExtension.IsReduction.bijective_cocycleLift`: the reductions of a universal
+* `TauCeti.SectionedExtension.IsReduction.cocycleLift_bijective`: the reductions of a universal
   extension are universal.
 
 ## References
@@ -75,13 +75,13 @@ variable {R : Type u} {Γ : Type v} {G : Type v'} [CommRing R] [Group Γ] [Group
 extension `π : V ⟶ M` over `Γ` with section `s`, and `E'` an extension `π' : V' ⟶ M'` over `G` with
 section `s'`. Then `E'` is the reduction of `E` along `f : Γ → G`, `u : M → M'` and `v : V → V'` if
 `f` is surjective and maps `H` onto `H'`, `v` is surjective with kernel `J V`, and `v` commutes with
-the projections and the sections. It follows that `M'` is `M ⧸ J M` (`surjective_coeff`,
+the projections and the sections. It follows that `M'` is `M ⧸ J M` (`coeff_surjective`,
 `ker_coeff`) and that the kernel of `π'` is `T ⧸ J T`, where `T` is the kernel of `π`
 (`kerEquiv`). -/
 structure IsReduction (J : Ideal R) (E : SectionedExtension R H M) (E' : SectionedExtension R H' M')
     (f : Γ →* G) (u : M ⟶ Rep.res f M') (v : E.left ⟶ Rep.res f E'.left) : Prop where
   /-- The map of groups is surjective. -/
-  surjective_group : Function.Surjective f
+  group_surjective : Function.Surjective f
   /-- The subgroup of `E'` is the image of that of `E`. -/
   map_eq : H.map f = H'
   /-- The map of middle terms commutes with the projections. -/
@@ -108,7 +108,7 @@ lemma apply_eq_zero_iff (h : IsReduction J E E' f u v) {x : E.left.V} :
   exact LinearMap.mem_ker.symm
 
 /-- The map of coefficients of a reduction is surjective. -/
-lemma surjective_coeff (h : IsReduction J E E' f u v) : Function.Surjective u.hom := fun m ↦ by
+lemma coeff_surjective (h : IsReduction J E E' f u v) : Function.Surjective u.hom := fun m ↦ by
   obtain ⟨x, hx⟩ := h.surjective (E'.s m)
   exact ⟨E.hom.hom x, by rw [← h.hom_apply, hx, hom_s_apply]⟩
 
@@ -187,11 +187,11 @@ lemma kerMap_comp_cocycleLift (h : IsReduction J E E' f u v) :
 reduction of `E` modulo `J`, over the quotient `G` of `Γ` by `N = ker f`, is bijective if and only
 if the image of the classifying map `H₁(Γ, H; M) → T` of `E` generates `T` modulo `J T` and the
 preimage of `J T` is the kernel of the projection onto the level at `J` and `N`. -/
-theorem bijective_cocycleLift_iff (h : IsReduction J E E' f u v) :
+theorem cocycleLift_bijective_iff (h : IsReduction J E E' f u v) :
     Function.Bijective E'.cocycleLift ↔ E.cocycleLift.range ⊔ J • ⊤ = ⊤ ∧
       ∀ y, E.cocycleLift y ∈ (J • ⊤ : Submodule R (ker E.toTrivialKernelExtension)) →
         RelativeBarH1.toLevel J f.ker H M y = 0 := by
-  have hmap := RelativeBarH1.map_surjective h.le_comap h.surjective_group h.surjective_coeff
+  have hmap := RelativeBarH1.map_surjective h.le_comap h.group_surjective h.coeff_surjective
   have hcomp (y : RelativeBarH1 H M) : E'.cocycleLift (RelativeBarH1.map f h.le_comap u y) =
       h.kerMap (E.cocycleLift y) := (LinearMap.congr_fun h.kerMap_comp_cocycleLift y).symm
   refine and_comm.trans (and_congr ?_ ?_)
@@ -202,14 +202,14 @@ theorem bijective_cocycleLift_iff (h : IsReduction J E E' f u v) :
   · rw [injective_iff_map_eq_zero, hmap.forall]
     refine forall_congr' fun y ↦ ?_
     rw [hcomp, ← LinearMap.mem_ker, h.ker_kerMap, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
-      RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge h.surjective_group
-        h.surjective_coeff h.ker_coeff]
+      RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge h.group_surjective
+        h.coeff_surjective h.ker_coeff]
 
 /-- **The reductions of a universal extension are universal**: if the classifying map
 `H₁(Γ, H; M) → T` of `E` is bijective, then so is that of every reduction of `E`. -/
-theorem bijective_cocycleLift (h : IsReduction J E E' f u v)
+theorem cocycleLift_bijective (h : IsReduction J E E' f u v)
     (hE : Function.Bijective E.cocycleLift) : Function.Bijective E'.cocycleLift := by
-  refine h.bijective_cocycleLift_iff.2 ⟨by rw [LinearMap.range_eq_top.2 hE.2, top_sup_eq], ?_⟩
+  refine h.cocycleLift_bijective_iff.2 ⟨by rw [LinearMap.range_eq_top.2 hE.2, top_sup_eq], ?_⟩
   intro y hy
   rw [← Submodule.mem_comap, Submodule.comap_smul'' hE.1 (LinearMap.range_eq_top.2 hE.2).ge,
     Submodule.comap_top] at hy
@@ -235,7 +235,9 @@ private lemma ρ_sub_mem_of_hom_mem (g : Γ) {x : E.left.V}
 
 /-- **The reduction of an extension modulo an ideal `J`**, over the same group: the extension
 `V ⧸ J V ⟶ M ⧸ J M` with the section induced by that of `E`. -/
--- Exposed because `isReduction_reduction` regards `Rep.mkQ` as a map to the middle term.
+-- Exposed because `isReduction_reduction` regards `Rep.mkQ` as a map to the middle term. By
+-- definition, `E.left.quotient (J • ⊤) _` is `Rep.of (E.left.ρ.quotientSMulTop J)`, so the lemmas
+-- `quotientSMulTop_apply_mk` compute its action and the projection.
 @[expose] def reduction :
     SectionedExtension R H (M.quotient (J • ⊤) fun g ↦
       Submodule.smul_top_le_comap_smul_top J (M.ρ g)) :=
@@ -243,16 +245,20 @@ private lemma ρ_sub_mem_of_hom_mem (g : Γ) {x : E.left.V}
     (Rep.ofHom (E.hom.hom.quotientSMulTop J))
     (fun g x hx ↦ by
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact (Submodule.Quotient.eq _).2 <| ρ_sub_mem_of_hom_mem J E g <|
-        (Submodule.Quotient.mk_eq_zero _).1 ((E.hom.hom.quotientSMulTop_apply_mk J x).symm.trans hx))
+      have hx' := (Submodule.Quotient.mk_eq_zero _).1 <|
+        (E.hom.hom.quotientSMulTop_apply_mk J x).symm.trans hx
+      exact (E.left.ρ.quotientSMulTop_apply_mk J g x).trans <|
+        (Submodule.Quotient.eq _).2 (ρ_sub_mem_of_hom_mem J E g hx'))
     (Submodule.mapQ _ _ E.s (Submodule.smul_top_le_comap_smul_top J E.s))
     (fun g hg m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      exact congrArg Submodule.Quotient.mk (E.s_ρ_apply g hg m))
+      refine (congrArg _ (M.ρ.quotientSMulTop_apply_mk J g m)).trans ?_
+      rw [Submodule.mapQ_apply, Submodule.mapQ_apply, E.s_ρ_apply g hg]
+      exact (E.left.ρ.quotientSMulTop_apply_mk J g (E.s m)).symm)
     fun m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      exact (E.hom.hom.quotientSMulTop_apply_mk J (E.s m)).trans
-        (congrArg Submodule.Quotient.mk (E.hom_s_apply m))
+      rw [Submodule.mapQ_apply]
+      exact (E.hom.hom.quotientSMulTop_apply_mk J (E.s m)).trans (congrArg _ (E.hom_s_apply m))
 
 @[simp]
 lemma reduction_left : (E.reduction J).left =
@@ -271,7 +277,8 @@ lemma isReduction_reduction :
       (Rep.mkQ M (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (M.ρ g))
       (Rep.mkQ E.left (J • ⊤) fun g ↦
         Submodule.smul_top_le_comap_smul_top J (E.left.ρ g)) where
-  surjective_group := Function.surjective_id
+  -- The linear map underlying `Rep.mkQ` is by definition `Submodule.mkQ`.
+  group_surjective := Function.surjective_id
   map_eq := H.map_id
   hom_apply x := E.hom.hom.quotientSMulTop_apply_mk J x
   apply_s m := (Submodule.mapQ_apply _ _ E.s
@@ -361,7 +368,7 @@ lemma level_s : (E.level J N hN).s = E.levelSection J N hN := (rfl)
 lemma isReduction_level :
     IsReduction J E (E.level J N hN) (QuotientGroup.mk' N) (toLevelCoefficients J N M)
       (toLevelCoefficients J N E.left) where
-  surjective_group := QuotientGroup.mk'_surjective N
+  group_surjective := QuotientGroup.mk'_surjective N
   map_eq := rfl
   hom_apply x := levelCoefficients.map_toLevelCoefficients E.hom x
   apply_s m := (levelSection_toLevelCoefficients J N E hN m).symm

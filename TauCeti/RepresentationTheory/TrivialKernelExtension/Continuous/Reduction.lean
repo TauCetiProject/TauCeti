@@ -39,9 +39,9 @@ by a subgroup of `U`.
 
 * `TauCeti.SectionedExtension.isContinuous.reduction`: the reductions of a continuous extension are
   continuous.
-* `TauCeti.ContinuousSectionedExtension.bijective_cocycleLift_of_isReduction`: if the classifying map
-  of a continuous extension is bijective, its reductions over quotients by open normal subgroups are
-  universal.
+* `TauCeti.ContinuousSectionedExtension.cocycleLift_bijective_of_isReduction`: if the classifying
+  map of a continuous extension is bijective, its reductions over quotients by open normal subgroups
+  are universal.
 * `TauCeti.ContinuousSectionedExtension.isInitialOfIsReduction`: a continuous extension with a
   cofinal family of universal reductions is universal.
 * `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff_of_isReduction`,
@@ -70,6 +70,7 @@ lemma SectionedExtension.isContinuous.reduction {R : Type u} {Γ : Type v} [Comm
     [TopologicalSpace Γ] {I : Ideal R} {H : Subgroup Γ} {M : Rep.{w} R Γ}
     {E : SectionedExtension R H M} (hE : isContinuous I E) (J : Ideal R) :
     isContinuous I (E.reduction J) :=
+  -- The linear map underlying `Rep.mkQ` is by definition `Submodule.mkQ`.
   isContinuous_iff.2 <| (isContinuous_iff.1 hE).of_surjective
     (Rep.mkQ E.left (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g))
     (Submodule.mkQ_surjective _)
@@ -102,13 +103,13 @@ lemma exists_cocycleLift_sub_mem (E : ContinuousSectionedExtension I H M)
 /-- **Reductions of a continuous extension with bijective classifying map**: if the classifying map
 `H₁(Γ, H; M)^ → T` of a continuous extension is bijective, then so is the classifying map of its
 reduction modulo `Iⁿ` over every quotient of `Γ` by an open normal subgroup. -/
-theorem bijective_cocycleLift_of_isReduction {E : ContinuousSectionedExtension I H M}
+theorem cocycleLift_bijective_of_isReduction {E : ContinuousSectionedExtension I H M}
     {G : Type*} [Group G] {H' : Subgroup G} {M' : Rep.{w} R G} {E' : SectionedExtension R H' M'}
     {n : ℕ} {f : Γ →* G} {u : M ⟶ Rep.res f M'} {v : E.obj.left ⟶ Rep.res f E'.left}
     (h : IsReduction (I ^ n) E.obj E' f u v) (hf : IsOpen (f.ker : Set Γ))
     (hE : Function.Bijective E.classifyingMap) : Function.Bijective E'.cocycleLift := by
   let U : OpenNormalSubgroup Γ := { toSubgroup := f.ker, isOpen' := hf }
-  refine h.bijective_cocycleLift_iff.2 ⟨eq_top_iff.2 fun t _ ↦ ?_, fun y hy ↦ ?_⟩
+  refine h.cocycleLift_bijective_iff.2 ⟨eq_top_iff.2 fun t _ ↦ ?_, fun y hy ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := hE.2 t
     obtain ⟨y, -, hy⟩ := E.exists_cocycleLift_sub_mem x U n
     rw [← sub_sub_cancel (E.obj.cocycleLift y) (E.classifyingMap x)]
@@ -124,7 +125,7 @@ family of reductions modulo powers `I ^ n i`, over quotients of `Γ` by normal s
 which is cofinal among the pairs of an open normal subgroup and a power of `I`. If the classifying
 maps of these reductions are bijective, then so is the classifying map `H₁(Γ, H; M)^ → T` of
 `E`. -/
-theorem bijective_classifyingMap_of_isReduction {E : ContinuousSectionedExtension I H M}
+theorem classifyingMap_bijective_of_isReduction {E : ContinuousSectionedExtension I H M}
     {ι : Type*} {G : ι → Type t} [∀ i, Group (G i)] {H' : ∀ i, Subgroup (G i)}
     {M' : ∀ i, Rep.{w} R (G i)} {E' : ∀ i, SectionedExtension R (H' i) (M' i)} {n : ι → ℕ}
     {f : ∀ i, Γ →* G i} {u : ∀ i, M ⟶ Rep.res (f i) (M' i)}
@@ -139,7 +140,7 @@ theorem bijective_classifyingMap_of_isReduction {E : ContinuousSectionedExtensio
     -- Approximate `x` by `y ∈ H₁(Γ, H; M)`. Then `y` vanishes at the level of the `i`-th reduction.
     obtain ⟨y, hy, hxy⟩ := E.exists_cocycleLift_sub_mem x U (n i)
     rw [hx, sub_zero] at hxy
-    have hy' := ((h i).bijective_cocycleLift_iff.1 (hE' i)).2 y hxy
+    have hy' := ((h i).cocycleLift_bijective_iff.1 (hE' i)).2 y hxy
     rw [← CompletedRelativeBarH1.transitionMap_proj le_rfl hi, ← hy,
       ← RelativeBarH1.transitionMap_toLevel le_rfl hU, hy']
     simp
@@ -149,7 +150,7 @@ theorem bijective_classifyingMap_of_isReduction {E : ContinuousSectionedExtensio
     have hT : E.obj.cocycleLift.range = ⊤ :=
       top_le_iff.1 <| Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
         ((Ideal.pow_le_self (Nat.one_le_iff_ne_zero.1 hi)).trans (IsAdicComplete.le_jacobson I))
-        ((h i).bijective_cocycleLift_iff.1 (hE' i)).1.ge
+        ((h i).cocycleLift_bijective_iff.1 (hE' i)).1.ge
     intro t
     obtain ⟨y, rfl⟩ := LinearMap.range_eq_top.1 hT t
     exact ⟨_, classifyingMap_of E y⟩
@@ -167,7 +168,7 @@ def isInitialOfIsReduction {E : ContinuousSectionedExtension I H M}
     (h : ∀ i, IsReduction (I ^ n i) E.obj (E' i) (f i) (u i) (v i))
     (hcof : ∀ (U : OpenNormalSubgroup Γ) (m : ℕ), ∃ i, m ≤ n i ∧ (f i).ker ≤ U.toSubgroup)
     (hE' : ∀ i, Function.Bijective (E' i).cocycleLift) : IsInitial E :=
-  isInitialOfBijective (bijective_classifyingMap_of_isReduction h hcof hE')
+  isInitialOfBijective (classifyingMap_bijective_of_isReduction h hcof hE')
 
 end Bijective
 
@@ -192,8 +193,8 @@ theorem nonempty_isInitial_iff_of_isReduction {E : ContinuousSectionedExtension 
     (hcof : ∀ (U : OpenNormalSubgroup Γ) (m : ℕ), ∃ i, m ≤ n i ∧ (f i).ker ≤ U.toSubgroup) :
     Nonempty (IsInitial E) ↔ ∀ i, Nonempty (IsInitial (E' i)) := by
   simp_rw [nonempty_isInitial_iff, SectionedExtension.nonempty_isInitial_iff]
-  exact ⟨fun hE i ↦ bijective_cocycleLift_of_isReduction (h i) (hopen i) hE,
-    bijective_classifyingMap_of_isReduction h hcof⟩
+  exact ⟨fun hE i ↦ cocycleLift_bijective_of_isReduction (h i) (hopen i) hE,
+    classifyingMap_bijective_of_isReduction h hcof⟩
 
 /-- **Universality of a continuous extension is universality at all levels.** Over a compact group
 `Γ`, a continuous extension `V ⟶ M` is initial among the continuous extensions of `M` if and only
