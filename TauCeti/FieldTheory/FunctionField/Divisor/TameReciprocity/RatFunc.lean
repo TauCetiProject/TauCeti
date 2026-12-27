@@ -68,7 +68,7 @@ private theorem coe_normUnits_tameValue_adicOfIrreducible {q r : k[X]} (hq : q.M
       (RatFunc.polyUnit r hri.ne_zero)) : k) = (q.resultant r)⁻¹ := by
   have hr := ord_adicOfIrreducible_polyUnit hqi hri hqr
   rw [tameValue_of_ord_eq_one_of_ord_eq_zero _
-      ((ord_valuation _ _).symm.trans (ord_polyUnit_self hqi)) hr,
+      ((ord_valuation _ _).symm.trans (ord_valuation_adicOfIrreducible_polyUnit_self hqi)) hr,
     map_inv, normUnits_residueUnit_eq_normResidueOrOne, Units.val_inv_eq_inv_val,
     coe_normResidueOrOne_adicOfIrreducible_polyUnit hqi hq
       (fun h ↦ hqr (hqi.associated_of_dvd hri h))]

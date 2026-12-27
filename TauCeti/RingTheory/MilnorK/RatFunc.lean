@@ -284,7 +284,7 @@ noncomputable def ratFuncResidue (hi : Irreducible π) :
     MilnorK (RatFunc F) →+ MilnorK (F[X] ⧸ Ideal.span {π}) :=
   (map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom).toAddMonoidHom.comp
     ((adicOfIrreducible hi).valuation.milnorResidue (RatFunc.polyUnit π hi.ne_zero)
-      (ord_polyUnit_self hi))
+      (ord_valuation_adicOfIrreducible_polyUnit_self hi))
 
 /-- The residue at `π` in terms of the residue `Valuation.milnorResidue` at the place of `π`, for
 any choice of an element of order one: the two differ by the identification of the residue field of
@@ -295,7 +295,7 @@ theorem ratFuncResidue_eq_map_milnorResidue (hi : Irreducible π) {t : (RatFunc 
       map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom
         ((adicOfIrreducible hi).valuation.milnorResidue t ht x) := by
   rw [Valuation.milnorResidue_eq_milnorResidue _ (RatFunc.polyUnit π hi.ne_zero)
-    (ord_polyUnit_self hi), ratFuncResidue, AddMonoidHom.comp_apply,
+    (ord_valuation_adicOfIrreducible_polyUnit_self hi), ratFuncResidue, AddMonoidHom.comp_apply,
     RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
 
 /-- The residue at `π` kills the symbols of units at `π`. -/
@@ -334,8 +334,8 @@ theorem ratFuncResidue_symbol_ofFn_append (hi : Irreducible π) {n : ℕ}
   congr 2
   funext i
   ext
-  exact (adicOfIrreducibleResidueFieldEquivQuotient_unitPartResidue hi (ord_polyUnit_self hi) (hu i)
-    (hord i)).trans (hag i)
+  exact (adicOfIrreducibleResidueFieldEquivQuotient_unitPartResidue hi
+    (ord_valuation_adicOfIrreducible_polyUnit_self hi) (hu i) (hord i)).trans (hag i)
 
 /-- The residue at `π` lowers degrees by one: it sends `K_{n+1}ᴹ(F(t))` into
 `K_nᴹ(F[t]/(π))`. -/
@@ -348,7 +348,8 @@ has nonzero residue `∂_π` at only finitely many monic irreducible polynomials
 theorem finite_setOf_ratFuncResidue_ne_zero (x : MilnorK (RatFunc F)) :
     {π : {π : F[X] // π.Monic ∧ Irreducible π} | ratFuncResidue F π.property.2 x ≠ 0}.Finite :=
   (finite_setOf_milnorResidue_ne_zero (fun π ↦ (adicOfIrreducible π.property.2).valuation)
-    (fun π ↦ RatFunc.polyUnit π.val π.property.2.ne_zero) (fun π ↦ ord_polyUnit_self π.property.2)
+    (fun π ↦ RatFunc.polyUnit π.val π.property.2.ne_zero)
+    (fun π ↦ ord_valuation_adicOfIrreducible_polyUnit_self π.property.2)
     (fun f ↦ by simpa only [Place.ord_valuation] using
       finite_setOf_ord_adicOfIrreducible_ne_zero (f : RatFunc F)) x).subset
     fun π hπ h ↦ hπ (by simp [ratFuncResidue, h])
@@ -370,7 +371,7 @@ private theorem ord_adicOfIrreducible_C (hi : Irreducible π) (c : Fˣ) :
 private theorem map_milnorSpecialization_map_C (hi : Irreducible π) (x : MilnorK F) :
     map (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom
         ((adicOfIrreducible hi).valuation.milnorSpecialization
-          (RatFunc.polyUnit π hi.ne_zero) (ord_polyUnit_self hi)
+          (RatFunc.polyUnit π hi.ne_zero) (ord_valuation_adicOfIrreducible_polyUnit_self hi)
           (map (RatFunc.C : F →+* RatFunc F) x)) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x := by
   have hq : (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom =
@@ -381,8 +382,8 @@ private theorem map_milnorSpecialization_map_C (hi : Irreducible π) (x : Milnor
     obtain ⟨y, rfl⟩ := (adicOfIrreducible hi).residueFieldEquivValuationSubring.surjective x
     simp
   rw [hq, ← map_map, ← Place.milnorSpecialization_apply _
-    ((Place.ord_valuation _ _).symm.trans (ord_polyUnit_self hi)), ← RatFunc.algebraMap_eq_C,
-    Place.milnorSpecialization_map_algebraMap, map_map]
+    ((Place.ord_valuation _ _).symm.trans (ord_valuation_adicOfIrreducible_polyUnit_self hi)),
+    ← RatFunc.algebraMap_eq_C, Place.milnorSpecialization_map_algebraMap, map_map]
   congr 2
   ext c
   simp
@@ -394,7 +395,8 @@ theorem ratFuncResidue_map_C_mul (hi : Irreducible π) (x : MilnorK F) (y : Miln
     ratFuncResidue F hi (map (RatFunc.C : F →+* RatFunc F) x * y) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x * ratFuncResidue F hi y := by
   have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (RatFunc.C : F →+* RatFunc F)
-    (adicOfIrreducible hi).valuation _ (ord_polyUnit_self hi) (ord_adicOfIrreducible_C hi) x
+    (adicOfIrreducible hi).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hi)
+    (ord_adicOfIrreducible_C hi) x
   rw [← map_milnorSpecialization_map_C hi x]
   simp [ratFuncResidue, Valuation.milnorResidue_mul, h0]
 
@@ -518,12 +520,14 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
   have := Valuation.HasExtension.of_ord_algebraMap_eq_mul he hord
   -- The ramification formula for the residue, read through `F[t]/(p)` and `F'[t]/(q)`.
   have key := Valuation.milnorResidue_map_algebraMap (adicOfIrreducible hp).valuation
-    (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hp) _ (ord_polyUnit_self hq) hord y
+    (adicOfIrreducible hq).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hp) _
+    (ord_valuation_adicOfIrreducible_polyUnit_self hq) hord y
   rw [algebraMap_ratFuncMapAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map
     (adicOfIrreducibleResidueFieldEquivQuotient_comp_algebraMap (algebraMap F F') _
       ((algebraMap_ratFuncMapAlgebra F F').trans (ratFuncMapRingHom_eq_mapRingHom F F')) hp hq hqp))
-    ((adicOfIrreducible hp).valuation.milnorResidue _ (ord_polyUnit_self hp) y)
+    ((adicOfIrreducible hp).valuation.milnorResidue _
+      (ord_valuation_adicOfIrreducible_polyUnit_self hp) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply,
     RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, key, natCast_zsmul, map_nsmul, hmap]
@@ -546,7 +550,8 @@ theorem ratFuncResidue_map_ratFuncMapRingHom_eq_zero {q : F'[X]} (hq : Irreducib
       hy ⟨p₀, p₀.monic, p₀.irreducible⟩ hp₀, map_zero, smul_zero]
   · -- The place of `q` is trivial on `F(t)`.
     have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (ratFuncMapRingHom F F')
-      (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hq) (fun r ↦ by
+      (adicOfIrreducible hq).valuation _ (ord_valuation_adicOfIrreducible_polyUnit_self hq)
+      (fun r ↦ by
         rw [Place.ord_valuation, ratFuncMapRingHom_eq_mapRingHom]
         exact ord_adicOfIrreducible_mapRingHom_eq_zero _ _ hq (fun p hp hqp ↦ h ⟨p, hp, hqp⟩)
           (r : RatFunc F)) y

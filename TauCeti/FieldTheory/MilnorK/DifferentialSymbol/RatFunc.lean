@@ -86,9 +86,9 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
     dlog K (ratFuncResidue k hi x) = 0 := by
   let v := (adicOfIrreducible hi).valuation
   let _ : Algebra k[X] v.valuationSubring :=
-    ((algebraMap k[X] (RatFunc k)).codRestrict v.valuationSubring fun a ↦ by
-      simp only [Valuation.mem_valuationSubring_iff, v, valuation_adicOfIrreducible]
-      exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one _ a).toAlgebra
+    ((algebraMap k[X] (RatFunc k)).codRestrict v.valuationSubring fun a ↦
+      integers_def (adicOfIrreducible hi) ▸
+        algebraMap_mem_integers_adicOfIrreducible hi a).toAlgebra
   have : IsScalarTower k[X] v.valuationSubring (RatFunc k) := .of_algebraMap_eq fun _ ↦ rfl
   let _ : Algebra K v.valuationSubring :=
     ((algebraMap k[X] v.valuationSubring).comp (algebraMap K k[X])).toAlgebra
@@ -116,7 +116,7 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
       ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   let e : IsLocalRing.ResidueField v.valuationSubring →ₐ[K] k[X] ⧸ Ideal.span {π} :=
     { (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom with commutes' := he }
-  have hv := ord_polyUnit_self hi
+  have hv := ord_valuation_adicOfIrreducible_polyUnit_self hi
   rw [ratFuncResidue_eq_map_milnorResidue hi hv,
     show (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom = e from
       (AlgHom.toRingHom_mk _ _).symm,
@@ -135,8 +135,10 @@ private theorem dlog_ratFuncResidue_eq_zero_of_perfectField (K : Type*) [Field K
   have : CharP K p := (algebraMap K k).charP (algebraMap K k).injective p
   have hK := algebraMap_mem_fieldRange_frobenius_of_perfectRing p (R := K) (k := k)
   rw [dlog_eq_zero_iff_dlog_eq_zero (p := p) (B := K)
-    (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
-    (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hK r))] at hx ⊢
+    (fun r ↦ RingHom.mem_range.2 <| RingHom.mem_fieldRange.1 <|
+      algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
+    (fun r ↦ RingHom.mem_range.2 <| RingHom.mem_fieldRange.1 <|
+      algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hK r))] at hx ⊢
   exact dlog_perfectField_ratFuncResidue_eq_zero hi hx
 
 /-- **The differential symbol and the residues of `k(t)`**: if the differential symbol of a class
@@ -189,7 +191,8 @@ theorem injective_dlogModP_ratFunc [CharP (RatFunc k) p]
     have : FiniteDimensional k (k[X] ⧸ Ideal.span {(π : k[X])}) := π.property.1.finite_quotient
     obtain ⟨z, hz, h⟩ := (injective_dlogModP_iff p A).1
       ((injective_dlogModP_iff_injective_dlogModP p
-        (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
+        (fun r ↦ RingHom.mem_range.2 <| RingHom.mem_fieldRange.1 <|
+          algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
         (by simp)).2 (hL _)) _
       (ratFuncResidue_mem_degree π.property.2 hx) (dlog_ratFuncResidue_eq_zero hA π.property.2 h)
     exact ⟨⟨z, hz⟩, h⟩
@@ -294,6 +297,7 @@ theorem injective_dlogModP_two_of_isFractionRing_mvPolynomial (σ : Type*) [Fini
   have h := injective_dlogModP_two_fractionRing_mvPolynomial σ
     (injective_dlogModP_of_ringEquiv p (.refl k) (by simp) hk)
   exact injective_dlogModP_of_ringEquiv p
-    (FractionRing.algEquiv (MvPolynomial σ k) L).toRingEquiv hB h
+    (FractionRing.algEquiv (MvPolynomial σ k) L).toRingEquiv
+    (fun r ↦ RingHom.mem_range.2 (RingHom.mem_fieldRange.1 (hB r))) h
 
 end TauCeti.MilnorK
