@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LaplaceTransform.Fourier.Laplace
+public import TauCeti.Analysis.LaplaceTransform.TwoSided
 public import TauCeti.GroupTheory.SpecificGroups.HyperbolicMotionGroup
 public import TauCeti.RepresentationTheory.Multiplier.Basic
 

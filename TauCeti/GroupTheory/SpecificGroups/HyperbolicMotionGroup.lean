@@ -80,9 +80,40 @@ theorem lorentzBoost_apply_zero (s : ℝ) : lorentzBoost s 0 = 0 := by
   simp only [lorentzBoost, map_zero, mulVec_zero]
 
 /-- A boost is additive in the vector. -/
+@[simp]
 theorem lorentzBoost_apply_add (s : ℝ) (p q : ℝ × ℝ) :
     lorentzBoost s (p + q) = lorentzBoost s p + lorentzBoost s q := by
   simp only [lorentzBoost, map_add, mulVec_add]
+
+/-- A boost commutes with negation. -/
+@[simp]
+theorem lorentzBoost_apply_neg (s : ℝ) (p : ℝ × ℝ) :
+    lorentzBoost s (-p) = -lorentzBoost s p := by
+  simp only [lorentzBoost, map_neg, mulVec_neg]
+
+/-- A boost preserves differences of vectors. -/
+@[simp]
+theorem lorentzBoost_apply_sub (s : ℝ) (p q : ℝ × ℝ) :
+    lorentzBoost s (p - q) = lorentzBoost s p - lorentzBoost s q := by
+  simp only [lorentzBoost, map_sub, mulVec_sub]
+
+/-- A boost commutes with real scalar multiplication. -/
+@[simp]
+theorem lorentzBoost_apply_smul (s r : ℝ) (p : ℝ × ℝ) :
+    lorentzBoost s (r • p) = r • lorentzBoost s p := by
+  simp only [lorentzBoost, map_smul, mulVec_smul]
+
+/-- The boost of rapidity `-s` undoes the boost of rapidity `s`. -/
+@[simp]
+theorem lorentzBoost_neg_apply_apply (s : ℝ) (p : ℝ × ℝ) :
+    lorentzBoost (-s) (lorentzBoost s p) = p := by
+  rw [← lorentzBoost_add, neg_add_cancel, lorentzBoost_zero]
+
+/-- The boost of rapidity `s` undoes the boost of rapidity `-s`. -/
+@[simp]
+theorem lorentzBoost_apply_neg_apply (s : ℝ) (p : ℝ × ℝ) :
+    lorentzBoost s (lorentzBoost (-s) p) = p := by
+  rw [← lorentzBoost_add, add_neg_cancel, lorentzBoost_zero]
 
 /-- Boosts preserve the form `[p, q] = p₁ q₁ - p₂ q₂`. -/
 theorem lorentzBoost_fst_mul_fst_sub_snd_mul_snd (s : ℝ) (p q : ℝ × ℝ) :
@@ -124,8 +155,8 @@ private def boostHom : Multiplicative ℝ →* MulAut (Multiplicative (ℝ × �
   toFun s := AddEquiv.toMultiplicative
     { toFun := lorentzBoost s.toAdd
       invFun := lorentzBoost (-s.toAdd)
-      left_inv p := by simp [← lorentzBoost_add]
-      right_inv p := by simp [← lorentzBoost_add]
+      left_inv := lorentzBoost_neg_apply_apply _
+      right_inv := lorentzBoost_apply_neg_apply _
       map_add' := lorentzBoost_apply_add _ }
   map_one' := MulEquiv.ext fun p ↦ congrArg Multiplicative.ofAdd (lorentzBoost_zero p.toAdd)
   map_mul' s t := MulEquiv.ext fun p ↦
