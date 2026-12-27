@@ -119,11 +119,6 @@ theorem normedFieldContinuousHomEquiv_comp
   ext x
   simp
 
-/-- A map between adic spectra of fields detects equality of maps to a field spectrum. -/
-theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
-    {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by
-  exact ofPair_comp_right_inj v (ofPairHomEquiv _ _ v).toRingHom.injective
-
 /-- A pointing detects equality of morphisms over the base field. -/
 theorem overMk_normedFieldMap_comp_right_inj
     (v : Over.mk (normedFieldMap K Ω) ⟶ Over.mk (normedFieldMap K E))
