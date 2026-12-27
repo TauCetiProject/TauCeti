@@ -24,9 +24,9 @@ cone of the pullback `S(K) ⟶ S(K')`
 `cone(DC' ⟶ DC)[n] ⟶ DDC'`: up to the bidual map of `C'`, the map whose invertibility is the second
 condition for a relative symmetric structure on `f` to be a Poincaré pair.
 
-**Pairings of a mapping cone.** The construction rests on a statement about pairings alone: the
-pairings `Hom_R(cone(g), DL)` are, up to a shift by one degree, the mapping cone of the pullback
-`Hom_R(K, DL) ⟶ Hom_R(K', DL)`. An element `(φ, ψ)` of the latter, with `φ` of degree `n`, gives the
+**Pairings of a mapping cone.** The construction uses a chain map defined for pairings alone, from
+the mapping cone of the pullback `Hom_R(K, DL) ⟶ Hom_R(K', DL)` to the pairings
+`Hom_R(cone(g), DL)`, up to a shift by one degree. An element `(φ, ψ)` of the cone, with `φ` of degree `n`, gives the
 pairing `(x, y) ↦ φ(x₂, y) - (-1)ⁿ ψ(x₁, y)`, for `x = (x₁, x₂)` in `cone(g)_p = K'_(p-1) ⊕ K_p`
 (`TauCeti.ModuleWithInvolution.pairingConeMap`). The duality class is the image of `(φ, ψ)`, after
 replacing `φ` and `ψ` by the pairings `φ₀(·, g ·)` and `ψ₀` of `K` and `K'` with `K'`.

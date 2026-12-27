@@ -169,8 +169,8 @@ theorem isRelativePoincare_relativeOrthogonalSum_iff (hmn : (down ℤ).Rel m n)
     Functor.op_map, homotopyCofiber.arrowFunctor_map, formDualComplexFunctor_map] at key
   simp only [BinaryBicone.op_fst, BinaryBicone.op_snd, Arrow.biprodBicone_inl,
     Arrow.biprodBicone_inr, Quiver.Hom.unop_op, Arrow.rightFunc_map] at key
-  -- By definition, the objects `F.obj` and `G.obj` and the points of the mapped bicones in `key` are
-  -- the mapping cones of the duals, and the duals of the targets, in the goal.
+  -- By definition, the objects `F.obj` and `G.obj` and the points of the mapped bicones in `key`
+  -- are the mapping cones of the duals, and the duals of the targets, in the goal.
   exact key
 
 end Sum
