@@ -131,7 +131,8 @@ namespace IsNormalOn
 
 variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S}
 
-/-- The normal line of a codimension-one immersion is spanned by any normal. -/
+/-- Let `M` be finite-dimensional. At a point where the differential of `F` is injective with image
+of codimension one, the orthogonal complement of that image is the line spanned by any normal. -/
 theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
     (hinj : Injective (mfderiv J I F y)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) (hy : y ∈ s) :
     (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
@@ -140,8 +141,8 @@ theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) {y : S}
     LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, ← hdim,
     Nat.add_sub_cancel_left]
 
-/-- **Uniqueness of normals.** Two normals of a codimension-one immersion on a set differ there by a
-continuous nowhere vanishing factor. -/
+/-- **Uniqueness of normals.** Let `M` be finite-dimensional. Two normals of a codimension-one
+immersion into `M` on a set differ there by a continuous nowhere vanishing factor. -/
 theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
     (hL' : g.IsNormalOn J F L' s) (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
@@ -177,9 +178,8 @@ theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
 
 end IsNormalOn
 
-/-- **Local existence of normals.** Every point of the source of a codimension-one immersion has an
-open neighbourhood on which the immersion has a normal. The proof takes the gradient of a local
-defining function. -/
+/-- **Local existence of normals.** Let `M` be finite-dimensional. Every point of the source of a
+codimension-one immersion into `M` has an open neighbourhood on which the immersion has a normal. -/
 theorem _root_.Manifold.IsImmersion.exists_isNormalOn (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) (y : S) :
     ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNormalOn J F L U := by

@@ -181,9 +181,7 @@ theorem HasSmoothPositiveDensity.exists_contDiffOn_integral_eq {μ : Measure M}
   (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩
 
 /-- **Lebesgue measure has a smooth positive density.** On a finite-dimensional real normed space
-`E`, `volume` has a smooth positive density when it is an additive Haar measure. The density used in
-the proof, in a chart `e` of the maximal atlas, is the absolute Jacobian determinant
-`|det D(e⁻¹)(y)|`. -/
+`E`, `volume` has a smooth positive density when it is an additive Haar measure. -/
 theorem hasSmoothPositiveDensity_volume [FiniteDimensional ℝ E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] :
     HasSmoothPositiveDensity E (volume : Measure E) := by
@@ -206,8 +204,7 @@ theorem hasSmoothPositiveDensity_volume [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- **Smooth positive densities restrict to open subsets.** If `μ` has a smooth positive density on
 a smooth Hausdorff manifold `M`, then so has its restriction `μ.comap Subtype.val` to an open subset
-`U`, for the charts of the maximal atlas of `U`. The density used in the proof, in a chart `e` of
-`U`, is that of `μ` in a chart of `M` extending `e`. -/
+`U`, for the charts of the maximal atlas of `U`. -/
 theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
     [OpensMeasurableSpace M] {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ)
     (U : TopologicalSpace.Opens M) :
@@ -236,10 +233,10 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
 /-! ### Densities read in a chart -/
 
 /-- **Smooth positive weights preserve smooth positive densities.** If `μ` has a smooth positive
-density and `w` is a smooth positive function, then `w μ` has a smooth positive density. The density
-used in the proof, in a chart `e`, is `ρ(y) w(e⁻¹ y)` for a density `ρ` of `μ`. Conversely, on a
-second countable smooth Hausdorff manifold, with `E` finite-dimensional and `volume` an additive
-Haar measure, two such measures that are finite on compact sets differ by such a weight
+density and `w` is a smooth positive function, then `w μ` has a smooth positive density.
+Conversely, on a second countable smooth Hausdorff manifold, with `E` finite-dimensional and
+`volume` an additive Haar measure, two such measures that are finite on compact sets differ by such
+a weight
 (`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`). -/
 theorem HasSmoothPositiveDensity.withDensity [OpensMeasurableSpace M]
     {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ) {w : M → ℝ}
