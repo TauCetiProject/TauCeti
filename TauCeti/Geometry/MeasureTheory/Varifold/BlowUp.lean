@@ -268,6 +268,16 @@ theorem blowUp_restrict (V : Measure (W × grassmannian ℝ E k)) (x : E) (hr : 
   ext p
   simp [blowUpMap, smul_smul, mul_inv_cancel₀ hr]
 
+/-- The dilation of the restriction `restrictOpens V h` of `V` to an open set `W' ⊆ W` is the
+dilation of `V` restricted to the pairs with base point in `W'`. -/
+theorem blowUp_restrictOpens {W' : Opens E} (V : Measure (W × grassmannian ℝ E k)) (h : W' ≤ W)
+    (x : E) (r : ℝ) : blowUp (restrictOpens V h) x r =
+      blowUp (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' (W' : Set E)))) x r := by
+  rw [blowUp_def, blowUp_def, ← map_restrictOpens h, Measure.map_map (by fun_prop)
+    (measurableEmbedding_inclusion_prodMap h).measurable]
+  -- `inclusion h` does not change the underlying point, so both dilation maps agree.
+  simp [Function.comp_def]
+
 /-- If `V` is finite on compact sets and `x ∈ W`, there is a ball `B_δ(x)` such that every dilation
 at `x`, at a scale `s > 0`, of the restriction of `V` to the pairs over `B_δ(x)` is a finite
 measure. By `Euclidean.varifoldTendsto_blowUp_restrict_iff` this restriction does not change the

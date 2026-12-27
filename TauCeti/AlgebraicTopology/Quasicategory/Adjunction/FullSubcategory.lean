@@ -23,6 +23,8 @@ adjoint. The left adjoint is a right Kan extension of the identity of `A` along 
 
 ## Main results
 
+* `SSet.QCat.nonempty_adjunction_of_isLimit_pointwiseCone`: a given retraction `L` is left
+  adjoint to `ι` if both `L` and `L ≫ ι` have pointwise limit cones.
 * `SSet.QCat.exists_adjunction_fullEnhancedSubcategory_ι`: under the hypothesis above on the comma
   quasicategories, `ι` has a left adjoint `L` with `ι ≫ L = 𝟙 A`.
 
@@ -45,7 +47,7 @@ open SSet.Homotopy
 
 /-- A retraction `L` of the inclusion `ι` of a full subcategory is left adjoint to `ι` if the
 pointwise cones of `L` and of `L ≫ ι` are limit cones. -/
-private theorem nonempty_adjunction_of_isLimit_pointwiseCone {C : QCat.{u}}
+theorem nonempty_adjunction_of_isLimit_pointwiseCone {C : QCat.{u}}
     {P : C.obj _⦋0⦌ → Prop}
     (L : (C.obj : SSet) ⟶ (C.obj.fullEnhancedSubcategory P : SSet))
     (hL : (C.obj.fullEnhancedSubcategory P).ι ≫ L = 𝟙 _)
