@@ -632,16 +632,8 @@ instance isInvariantSubring_completionPlus {G : Type*} [Monoid G] [MulSemiringAc
     [UniformContinuousConstSMul G A] (Aplus : Subring A) [IsInvariantSubring G Aplus] :
     IsInvariantSubring G (completionPlus Aplus) where
   smul_mem g x hx := by
-    rw [completionPlus_def] at hx
-    refine Subring.topologicalClosure_minimal _ (t := (completionPlus Aplus).comap
-      (MulSemiringAction.toRingHom G (Completion A) g)) ?_ ?_ hx
-    · rintro _ ⟨a, ha, rfl⟩
-      rw [Subring.mem_comap, MulSemiringAction.toRingHom_apply, Completion.coe_coeRingHom,
-        ← Completion.coe_smul]
-      simpa only [Completion.coe_coeRingHom] using
-        map_mem_completionPlus (IsInvariantSubring.smul_mem g ha)
-    · rw [completionPlus_def]
-      exact (Subring.isClosed_topologicalClosure _).preimage (continuous_const_smul g)
+    rw [completionPlus_def] at hx ⊢
+    exact Completion.mapsTo_smul_closure_image (fun _ hy ↦ IsInvariantSubring.smul_mem g hy) hx
 
 /-! ### The completion of a Huber pair -/
 
