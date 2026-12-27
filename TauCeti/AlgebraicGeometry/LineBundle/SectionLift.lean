@@ -346,12 +346,11 @@ unit global function of the source: the two isomorphisms `f^* M ≅ M'` differ b
 theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
     {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
     ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
-  -- the automorphism `e` of `M'` with `e ∘ Φ = Ψ` is multiplication by the unit attached to it
   obtain ⟨e, he⟩ := hΦ.exists_iso hΨ
-  have h := Scheme.Modules.globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M' (.of e)
-  exact ⟨(Scheme.Modules.unitsGlobalSectionsMulEquivAut M').symm (.of e), fun s ↦
-    ((he s).symm.trans congr($(h.symm).app ⊤ (Φ s))).trans
-      (M'.globalSectionsSmul_app_top_apply _ _)⟩
+  obtain ⟨u, h, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq M' (Iso.refl M') e
+  rw [Iso.refl_hom, Category.id_comp] at h
+  refine ⟨u, fun s ↦ ?_⟩
+  rw [← he, ← h, Scheme.Modules.globalSectionsSmul_app_top_apply]
 
 /-- Given a lift `Φ` of a morphism to an invertible sheaf, the lifts of the morphism are the
 multiples of `Φ` by the unit global functions of the source. -/

@@ -62,14 +62,24 @@ point mass at `-b n / (n a n)`, which therefore tends to `0`.
 
 * `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow`,
   `TauCeti.isRegularlyVarying_abs_of_tendsto_norm_charFun_pow`: the results for a real sequence `a`
-  with convergent moduli.
+  with convergent moduli, where `ν` is not a point mass, respectively is stable with index `α`.
+* `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero`: `|a n| → ∞` for any `ν`, if
+  `μ` is not a point mass and `a n ≠ 0` for large `n`.
+* `TauCeti.not_isDegenerate_of_tendsto_norm_charFun_pow`: if `ν` is not a point mass, neither is
+  `μ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_atTop`: `a n → ∞` when `ν` is not a point mass.
 * `ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming`: `b n / (n a n) → 0` when
   `ν` is not a point mass.
-* `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ a ⌈x⌉₊` is regularly varying with
-  index `1 / α`.
+* `ProbabilityTheory.iIndepFun.isRegularlyVarying_abs_norming`,
+  `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ |a ⌈x⌉₊|`, and `x ↦ a ⌈x⌉₊` if
+  `a n > 0` for large `n`, is regularly varying with index `1 / α`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_div`: `a (m i) / a (n i) → r ^ (1 / α)` when
   `n i → ∞` and `m i / n i → r`.
+* `ProbabilityTheory.iIndepFun.exists_forall_abs_norming_div_le`: Potter's bounds. For `ε > 0` and
+  some constant `C`, `|a m / a n| ≤ C max ((m / n) ^ (1 / α + ε)) ((m / n) ^ (1 / α - ε))` for all
+  `m, n ≥ 1`, whatever the sign of the constants.
+* `ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`: for `ε > 0`,
+  `n ^ (1 / α - ε) ≤ |a n| ≤ n ^ (1 / α + ε)` for all large `n`.
 * `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming`: `a n = n ^ (1 / α) L(n)` for
   `n ≥ 1`, with `L` measurable and slowly varying.
 
@@ -133,24 +143,40 @@ private theorem eventually_norm_charFun_eq_one [IsProbabilityMeasure μ] [IsProb
   rw [Measure.charFun_map_smul_sub_prod_iidSumLaw, smul_eq_mul, inv_mul_eq_div,
     mul_div_cancel_right₀ v hj]
 
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law
+that is not a point mass and `a n ≠ 0` for large `n`, then `|a n| → ∞`. The limit `ν` may be a point
+mass. -/
+theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero [IsProbabilityMeasure μ]
+    (hμ : ¬ IsDegenerate μ) (ha : ∀ᶠ n in atTop, a n ≠ 0)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    Tendsto (fun n ↦ |a n|) atTop atTop := by
+  have : IsProbabilityMeasure ν :=
+    ν.norm_charFun_zero_eq_one_iff.1 (tendsto_nhds_unique (h 0) (by simp))
+  by_contra hcon
+  exact hμ (isDegenerate_of_frequently_norm_charFun_eq_one μ
+    ((eventually_norm_charFun_eq_one h ha hcon).filter_mono nhdsWithin_le_nhds).frequently)
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `ν` is not a point mass,
+then `μ` is not a point mass. -/
+theorem not_isDegenerate_of_tendsto_norm_charFun_pow (hν : ¬ IsDegenerate ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    ¬ IsDegenerate μ := fun hdeg ↦
+  hν <| isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦
+    tendsto_nhds_unique (h t) (by simp [hdeg.norm_charFun_eq_one])
+
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is not a point mass, then `|a n| → ∞`. -/
 theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
     (hν : ¬ IsDegenerate ν)
     (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
     Tendsto (fun n ↦ |a n|) atTop atTop := by
-  have : IsProbabilityMeasure ν :=
-    ν.norm_charFun_zero_eq_one_iff.1 (tendsto_nhds_unique (h 0) (by simp))
   obtain ⟨t₁, ht₁⟩ : ∃ t, ‖charFun ν t‖ ≠ 1 := by
     by_contra! H
     exact hν (isDegenerate_of_forall_norm_charFun_eq_one ν H)
   -- `a n ≠ 0` for large `n`, as `‖φ (t₁ / a n)‖ ^ n = 1` when `a n = 0`.
-  have ha0 : ∀ᶠ n in atTop, a n ≠ 0 :=
-    ((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])
-  by_contra hcon
-  have hdeg := isDegenerate_of_frequently_norm_charFun_eq_one μ
-    ((eventually_norm_charFun_eq_one h ha0 hcon).filter_mono nhdsWithin_le_nhds).frequently
-  exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
+  exact tendsto_abs_atTop_of_tendsto_norm_charFun_pow_of_ne_zero
+    (not_isDegenerate_of_tendsto_norm_charFun_pow hν h)
+    (((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])) h
 
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is stable with index `α`, then
@@ -295,7 +321,19 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_nor
     simp [div_div, mul_comm]
   simpa using hneg.neg
 
-/-- **Norming constants are regularly varying.** If the normalized sums
+/-- **Norming constants are regularly varying**, whatever their sign. If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then `x ↦ |a ⌈x⌉₊|` is regularly varying with index
+`1 / α`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.isRegularlyVarying_abs_norming (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    IsRegularlyVarying α⁻¹ (fun x ↦ |a ⌈x⌉₊|) :=
+  isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)
+
+/-- **Positive norming constants are regularly varying.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
 `a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
 `x ↦ a ⌈x⌉₊` is regularly varying with index `1 / α`. -/
@@ -305,9 +343,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.isRegularlyVarying_norming (hindep : 
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) :
     IsRegularlyVarying α⁻¹ (fun x ↦ a ⌈x⌉₊) :=
-  (isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
-    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr
-      ((tendsto_nat_ceil_atTop.eventually ha).mono fun _ ↦ abs_of_pos)
+  (hindep.isRegularlyVarying_abs_norming hident hν hconv).congr
+    ((tendsto_nat_ceil_atTop.eventually ha).mono fun _ ↦ abs_of_pos)
 
 /-- **Ratios of norming constants.** If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of
 independent identically distributed random variables, with `a n > 0` for large `n`, converge in
@@ -323,6 +360,35 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepF
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ α⁻¹)) :=
   (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_div_of_natCeil
     (Or.inr (inv_pos.2 hν.index_pos)) hn hmn
+
+/-- **Potter's bounds for norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then for every `ε > 0` some constant `C > 0`
+satisfies `|a m / a n| ≤ C max ((m / n) ^ (1 / α + ε)) ((m / n) ^ (1 / α - ε))` for all `m, n ≥ 1`.
+No sign is assumed for the constants, and finitely many of them may vanish; the ratio is `0` when
+`a n = 0`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_forall_abs_norming_div_le
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C > 0, ∀ m n : ℕ, m ≠ 0 → n ≠ 0 →
+      |a m / a n| ≤ C * max (((m : ℝ) / n) ^ (α⁻¹ + ε)) (((m : ℝ) / n) ^ (α⁻¹ - ε)) := by
+  simpa only [abs_div, abs_abs] using (hindep.isRegularlyVarying_abs_norming hident hν hconv)
+    |>.exists_forall_abs_div_le_of_natCeil (a := fun n ↦ |a n|) hε
+
+/-- **Polynomial growth of norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then for every `ε > 0`, eventually
+`n ^ (1 / α - ε) ≤ |a n| ≤ n ^ (1 / α + ε)`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ (α⁻¹ - ε) ≤ |a n| ∧ |a n| ≤ (n : ℝ) ^ (α⁻¹ + ε) :=
+  (hindep.isRegularlyVarying_abs_norming hident hν hconv)
+    |>.eventually_rpow_le_and_le_rpow_of_natCeil (a := fun n ↦ |a n|) hε
 
 /-- **The form of the norming constants.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with

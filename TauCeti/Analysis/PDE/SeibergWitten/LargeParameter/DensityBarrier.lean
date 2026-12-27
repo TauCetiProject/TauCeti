@@ -35,6 +35,11 @@ Taubes's differential inequality for the energy of balls and a bound on the tota
 (`TauCeti.exists_forall_measure_closedBall_le_of_ae_le`), which gives a second form of the
 statement.
 
+The norm of the full curvature also enters these inequalities through the Riemann curvature of `M`,
+and is only known to be of size `r` until `q` is bounded. This gives a term `c q` on the right side
+with `c` independent of `r`. Dividing `q` by `K + c sup q / r` reduces to the case `c = 0`, and for
+large `r` the resulting bound can be solved for `sup q`, which is finite because `M` is compact.
+
 The measure `μ` is arbitrary, and the differential inequality for `q`, the energy bounds and the
 differential inequality for the energy of balls are hypotheses.
 
@@ -42,6 +47,8 @@ differential inequality for the energy of balls are hypotheses.
 
 * `TauCeti.SeibergWitten.exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le`: the uniform
   bound from the energy bounds on balls.
+* `TauCeti.SeibergWitten.exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_add_mul`: the
+  same bound when the right side of the differential inequality is `K r + c q`.
 * `TauCeti.SeibergWitten.exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_of_ae_le`: the
   uniform bound with the upper bound for the energy supplied by Taubes's differential inequality.
 
@@ -100,6 +107,61 @@ theorem exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le [OpensMeasura
   · have hx' : s ≤ ‖α x‖ := not_lt.1 hx
     rw [hscale, mul_right_comm]
     gcongr
+
+/-- **A bound through the zeros of `α`, with a linear term.** The bound of
+`TauCeti.SeibergWitten.exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le` persists when the
+right side of the differential inequality contains a multiple of `q` independent of `r`: if
+`-Δ q + κ r |α|² q ≤ K r + c q` wherever `q > 0`, then `q ≤ C` everywhere for `r ≥ r₀`, where `C`
+and `r₀` do not depend on `r`, `μ`, `α` and `q`. No bound on `q` is assumed. -/
+theorem exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_add_mul
+    [OpensMeasurableSpace M] (hE : finrank ℝ E = 4) {a b c₀ σ₀ s κ K c : ℝ} (ha : 0 < a)
+    (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s) (hκ : 0 < κ) (hK : 0 < K)
+    (hc : 0 ≤ c) :
+    ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r → ∀ (μ : Measure M) (α : ∀ x, V x) (q : M → ℝ),
+      (∀ x, ‖α x‖ < s → ENNReal.ofReal (a / r) ≤ μ (closedBall x (c₀ / √r))) →
+      (∀ x σ, c₀ / √r ≤ σ → σ ≤ σ₀ → μ (closedBall x σ) ≤ ENNReal.ofReal (b * σ ^ 2)) →
+      Continuous q → (∀ x, 0 < q x → ContMDiffAt I 𝓘(ℝ) 2 q x) →
+      (∀ x, 0 < q x →
+        -Manifold.laplaceBeltrami I q x + κ * r * ‖α x‖ ^ 2 * q x ≤ K * r + c * q x) →
+      ∀ x, q x ≤ C := by
+  obtain ⟨C, hC, r₀, hr₀, hbound⟩ :=
+    exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le (I := I) (V := V) hE ha hb hc₀
+      hσ₀ hs hκ zero_le_one
+  refine ⟨2 * C * K, by positivity, max r₀ (2 * c * C), by positivity,
+    fun r hr μ α q hlower hupper hq hq2 hqle x ↦ ?_⟩
+  have hr0 : 0 < r := hr₀.trans_le ((le_max_left _ _).trans hr)
+  -- Normalize `q` by `K + c S / r`, where `S` is its maximum.
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn ⟨x, Set.mem_univ x⟩ hq.continuousOn
+  have hmax (y : M) : q y ≤ q x₀ := hx₀ (Set.mem_univ y)
+  rcases le_or_gt (q x₀) 0 with h0 | hpos
+  · exact (hmax x).trans (h0.trans (by positivity))
+  set t := K + c * q x₀ / r with ht_def
+  have ht : 0 < t := by positivity
+  have hqt : q x₀ ≤ C * t := by
+    rw [← inv_mul_le_iff₀' ht]
+    refine hbound r ((le_max_left _ _).trans hr) μ α (t⁻¹ • q) hlower hupper (hq.const_smul _)
+      (fun y hy ↦ ?_) (fun y hy ↦ ?_) x₀
+    all_goals
+      have hy' : 0 < q y := pos_of_mul_pos_right hy (inv_pos.2 ht).le
+    · simpa only [Pi.smul_def, smul_eq_mul, Pi.mul_def] using
+        (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := t⁻¹)).mul (hq2 y hy')
+    · rw [Manifold.laplaceBeltrami_smul_of_contMDiffAt I _ (hq2 y hy'), Pi.smul_apply, smul_eq_mul,
+        one_mul]
+      have h := hqle y hy'
+      have hle : K * r + c * q y ≤ t * r := by
+        rw [ht_def, add_mul, div_mul_cancel₀ _ hr0.ne']
+        gcongr
+        exact hmax y
+      calc _ = t⁻¹ * (-Manifold.laplaceBeltrami I q y + κ * r * ‖α y‖ ^ 2 * q y) := by ring
+        _ ≤ t⁻¹ * (t * r) := by gcongr; exact h.trans hle
+        _ = r := by rw [← mul_assoc, inv_mul_cancel₀ ht.ne', one_mul]
+  -- For `r ≥ 2 c C` the term with `S` is absorbed.
+  have habs : C * (c * q x₀ / r) ≤ q x₀ / 2 := by
+    rw [← mul_div_assoc, div_le_iff₀ hr0]
+    have := (le_max_right r₀ (2 * c * C)).trans hr
+    nlinarith
+  rw [ht_def, mul_add] at hqt
+  linarith [hmax x]
 
 /-- **A bound through the zeros of `α`, from Taubes's differential inequality.** On a compact
 Riemannian four-manifold, suppose that `-Δ q + κ r |α|² q ≤ K r` wherever `q > 0`, and that a
