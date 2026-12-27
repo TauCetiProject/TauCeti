@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -197,11 +198,12 @@ agree if their residues at every place `v ∈ S` agree. -/
 theorem eq_of_forall_quotientCompletedIdealResidue_eq {R K : Type*} [CommRing R]
     [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
     {N : Ideal R} {S : Finset (HeightOneSpectrum R)} (hN : N = ∏ v ∈ S, v.asIdeal)
-    (hle : ∀ v ∈ S, N ≤ v.asIdeal)
     {x y : integralAdeles R K ⧸ completedIdeal K N}
     (h : ∀ v (hv : v ∈ S),
-      v.quotientCompletedIdealResidue K (hle v hv) x =
-      v.quotientCompletedIdealResidue K (hle v hv) y) : x = y := by
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) x =
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) y) : x = y := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [Ideal.Quotient.eq, hN, mem_completedIdeal_prod_asIdeal_iff]

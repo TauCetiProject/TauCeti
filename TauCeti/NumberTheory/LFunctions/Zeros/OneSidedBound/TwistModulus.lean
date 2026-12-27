@@ -39,7 +39,7 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   places of `D` are disjoint from the modulus of `ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
   auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
-  by conjugation.
+  by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
@@ -140,6 +140,16 @@ theorem disjoint_union_complexConj_auxiliaryPrimePlaces {m : ℕ}
   · obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
     exact D.conjPlace_notMem_auxiliaryPrimePlaces hv (by rwa [HeightOneSpectrum.conjPlace_eq_smul])
 
+/-- No auxiliary place of `D` or place of a twist at level `p₀ p₁ N` is conjugate to an auxiliary
+place of `D` or a place of the twist. -/
+theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {v w : HeightOneSpectrum (𝓞 E)}
+    (hv : v ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
+    (hw : w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _)) :
+    v.conjPlace ≠ w := fun h ↦
+  HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/
 @[simp] theorem twistModulus_le_asIdeal_iff [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -173,9 +183,7 @@ theorem matrix_eq_of_forall_quotientCompletedIdealResidue_eq
         ((D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw))) : A = B := by
   ext i j
   exact FiniteAdeleRing.eq_of_forall_quotientCompletedIdealResidue_eq
-    (D.twistModulus_one_eq_prod ξ)
-    (fun w hw ↦ (D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw)
-    fun w hw ↦ congrFun (congrFun (h w hw) i) j
+    (D.twistModulus_one_eq_prod ξ) fun w hw ↦ congrFun (congrFun (h w hw) i) j
 
 /-- For `c ≠ 0`, the twist modulus is a proper ideal of `𝓞 E`. -/
 @[simp] theorem twistModulus_ne_top {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ}

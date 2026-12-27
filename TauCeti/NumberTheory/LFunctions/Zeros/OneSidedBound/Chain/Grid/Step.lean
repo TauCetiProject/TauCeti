@@ -32,7 +32,8 @@ the two nodes correspond, and the characters of the step have the weights of the
 * `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_gridChar`: if `υ` has weight one and
   trivial tame part, and the finite set `S` of places contains the auxiliary places and, if
   `c` is true, the modulus of `ξ`, then `D.gridChar υ ξ c l r` has weight `D.gridWeight c l r`
-  and tame part `D.gridTamePart ξ c l S`.
+  and tame part `D.gridTamePart ξ c l S`. The form for `υ` of arbitrary weight is
+  `hasWeightTamePart_gridChar_of_weight`.
 
 ## Attribution
 
@@ -215,8 +216,8 @@ local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
 /-- The candidate tame part of the grid characters `D.gridChar υ ξ c l r` on a finite set `S` of
 places: the residue characters `ω ^ (l + 1)`, times those of `ξ ^ (l + 1)` if `c` is true, each
 extended by `1` to `S`. It does not depend on the rank `r`. It is the tame part of
-`D.gridChar υ ξ c l r` when `υ` has weight one and trivial tame part and `S` contains the auxiliary
-places and, if `c` is true, the modulus of `ξ` (`hasWeightTamePart_gridChar`). -/
+`D.gridChar υ ξ c l r` when `υ` has trivial tame part and `S` contains the auxiliary places and, if
+`c` is true, the modulus of `ξ` (`hasWeightTamePart_gridChar_of_weight`). -/
 def gridTamePart {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : Bool) (l : ℕ)
     (S : Finset (HeightOneSpectrum (𝓞 E))) :
     (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle :=
@@ -234,13 +235,11 @@ theorem gridTamePart_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
       else 1 :=
   (rfl)
 
-/-- On `S = D.auxiliaryPrimePlaces ∪ ξ.modulus`, `D.gridTamePart ξ true l S` agrees with
+/-- On every finite set `S` of places, `D.gridTamePart ξ true l S` agrees with
 `D.chainTamePart ξ (l + 1)`. -/
-theorem gridTamePart_eq_chainTamePart [DecidableEq (HeightOneSpectrum (𝓞 E))]
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (l : ℕ)
-    (v : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus)) :
-    D.gridTamePart ξ true l (D.auxiliaryPrimePlaces ∪ ξ.modulus) v =
-      D.chainTamePart ξ (l + 1) v.val := by
+theorem gridTamePart_eq_chainTamePart (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (l : ℕ)
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S) :
+    D.gridTamePart ξ true l S v = D.chainTamePart ξ (l + 1) v.val := by
   rw [gridTamePart_def, Bool.cond_true, Pi.mul_apply, chainTamePart_def]
   congr 1
   · by_cases hv : v.val ∈ D.auxiliaryPrimePlaces
@@ -253,18 +252,22 @@ theorem gridTamePart_eq_chainTamePart [DecidableEq (HeightOneSpectrum (𝓞 E))]
     · rw [CMType.extendTamePart_of_notMem v hv,
         NormOneTameCharacter.residueCharacterAt_of_notMem _ hv, one_pow]
 
-/-- **The weight of a grid character.** If `υ` has weight one and trivial tame part, then on any
-finite set `S` of places containing the auxiliary places and, if `c` is true, the modulus of `ξ`,
-the grid character `D.gridChar υ ξ c l r` has weight `D.gridWeight c l r` and tame part
-`D.gridTamePart ξ c l S`. -/
-theorem hasWeightTamePart_gridChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+/-- **The weight of a grid character, for `υ` of arbitrary weight.** If `υ` has weight `e` and
+trivial tame part, then on any finite set `S` of places containing the auxiliary places and, if `c`
+is true, the modulus of `ξ`, the grid character `D.gridChar υ ξ c l r` has weight
+`⌊r / 2⌋ e - (w₀ + (l + 1) Δ e)` (`c` true) or `⌈r / 2⌉ e - (w₀ + (l + 1) Δ e)` (`c` false), with
+`w₀ = D.initialLiftWeight` and `Δ = 2 (3 ^ D.e') ^ 8`, and tame part `D.gridTamePart ξ c l S`. -/
+theorem hasWeightTamePart_gridChar_of_weight {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
     (c : Bool) (l r : ℕ) {S : Finset (HeightOneSpectrum (𝓞 E))}
     (hauxS : D.auxiliaryPrimePlaces ⊆ S) (hξS : c = true → ξ.modulus ⊆ S) :
-    (P.hostCMType (22 * D.e)).HasWeightTamePart (D.gridWeight c l r) (D.gridTamePart ξ c l S)
-      (D.gridChar υ ξ c l r) := by
-  have h₁ := (D.hasWeightTamePart_untwistedLiftChar hυ (l + 1)).extendTamePart hauxS
+    (P.hostCMType (22 * D.e)).HasWeightTamePart
+      (fun τ ↦ ((r + (!c).toNat) / 2 : ℕ) * e τ -
+        ((D.initialLiftWeight (P.hostPlaceEquiv _ τ) : ℤ) +
+          (2 * (l + 1) * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) * e τ))
+      (D.gridTamePart ξ c l S) (D.gridChar υ ξ c l r) := by
+  have h₁ := (D.hasWeightTamePart_untwistedLiftChar_of_weight hυ (l + 1)).extendTamePart hauxS
   have h₂ : (P.hostCMType (22 * D.e)).HasWeightTamePart 0
       (bif c then CMType.extendTamePart (S := S) (ξ.toTameCharacter ^ (l + 1)).residueCharacter
         else 1)
@@ -276,9 +279,24 @@ theorem hasWeightTamePart_gridChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁
   rw [CMType.extendTamePart_one, one_pow] at h₃
   convert (h₁.mul h₂).mul h₃ using 1
   · funext τ
-    simp [gridWeight_def]
+    simp
     ring
   · simp [gridTamePart_def]
   · exact D.gridChar_def υ ξ c l r
+
+/-- **The weight of a grid character.** If `υ` has weight one and trivial tame part, then on any
+finite set `S` of places containing the auxiliary places and, if `c` is true, the modulus of `ξ`,
+the grid character `D.gridChar υ ξ c l r` has weight `D.gridWeight c l r` and tame part
+`D.gridTamePart ξ c l S`. -/
+theorem hasWeightTamePart_gridChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    (c : Bool) (l r : ℕ) {S : Finset (HeightOneSpectrum (𝓞 E))}
+    (hauxS : D.auxiliaryPrimePlaces ⊆ S) (hξS : c = true → ξ.modulus ⊆ S) :
+    (P.hostCMType (22 * D.e)).HasWeightTamePart (D.gridWeight c l r) (D.gridTamePart ξ c l S)
+      (D.gridChar υ ξ c l r) := by
+  convert D.hasWeightTamePart_gridChar_of_weight ξ hυ c l r hauxS hξS using 1
+  funext τ
+  simp [gridWeight_def, liftWeight_def]
 
 end TauCeti.OneSidedBound.AdmissibleData

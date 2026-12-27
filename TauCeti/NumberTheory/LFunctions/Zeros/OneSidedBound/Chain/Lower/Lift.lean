@@ -252,7 +252,9 @@ private theorem det_eq_det_submatrix_castSucc_mul {R : Type*} [CommRing R] {j : 
         omega)),
     mul_comm, Matrix.det_submatrix_eq_of_range_eq f.injective
       (s := {a | ¬ D.lowerChainBlockNumber (j + 1) a = j + 1})
-      (Set.ext fun a ↦ D.mem_range_castSucc_iff j a) M]
+      (Set.ext fun a ↦ D.mem_range_castSucc_iff j a) M,
+    Matrix.toSquareBlock_def, Matrix.toBlock_def, Matrix.toBlock_def]
+  -- The two sides now differ only in the coercion of `{a | ¬ p a}` to the subtype `{a // ¬ p a}`.
   rfl
 
 private theorem det_toSquareBlock_submatrix_castSucc {R : Type*} [CommRing R] {j : ℕ}
@@ -269,7 +271,7 @@ private theorem det_toSquareBlock_submatrix_castSucc {R : Type*} [CommRing R] {j
       D.GridIndex false 0 (j + 1) := f ∘ Subtype.val
   have hg : Function.Injective g := f.injective.comp Subtype.val_injective
   rw [Matrix.det_toSquareBlock_eq_det_submatrix hg M fun a ↦ ?_]
-  · rfl
+  · rw [Matrix.toSquareBlock_def, Matrix.toBlock_def, Matrix.submatrix_submatrix]
   · constructor
     · intro ha
       obtain ⟨b, rfl⟩ := (D.mem_range_castSucc_iff j a).mpr (by omega)
@@ -314,22 +316,10 @@ theorem mem_lowerChainStepLevel_iff {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p�
         (∀ w ∈ D.auxiliaryPrimePlaces, residueProj E _ w ⟨g, hg⟩ = 1) ∧
         (∀ w ∈ ξ.modulus, residueProj E _ w ⟨g, hg⟩ = 1) := by
   rw [lowerChainStepLevel_def, mem_residueLevel_iff]
-  constructor
-  · rintro ⟨hg, h⟩
-    refine ⟨hg, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-    · have h' := congrFun (Subgroup.mem_bot.mp h) (.inl ⟨w, hw⟩)
-      rw [residuePi_apply] at h'
-      exact h'
-    · have h' := congrFun (Subgroup.mem_bot.mp h) (.inr ⟨w, hw⟩)
-      rw [residuePi_apply] at h'
-      exact h'
-  · rintro ⟨hg, hC, hQ⟩
-    refine ⟨hg, Subgroup.mem_bot.mpr (funext fun i ↦ ?_)⟩
-    rcases i with ⟨w, hw⟩ | ⟨w, hw⟩
-    · rw [residuePi_apply]
-      exact hC w hw
-    · rw [residuePi_apply]
-      exact hQ w hw
+  simp only [Subgroup.mem_bot, funext_iff, Sum.forall, residuePi_apply, Pi.one_apply,
+    Subtype.forall]
+  -- `columnFixingPlaces` at `.inl w` and `.inr w` is `w`, on which the residue groups depend.
+  exact Iff.rfl
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
@@ -429,53 +419,6 @@ theorem lowerChainUpTo_succ {m : ℕ} (υ : U →ₜ* Circle) (ξ : MFoldTwist E
 /-! ### Equivariance under block upper triangular integral points -/
 
 omit [DecidableEq (InfinitePlace E)] in
-/-- When `υ` has trivial tame part at the auxiliary places (with arbitrary weight `e`), the grid
-character `D.gridChar υ ξ true j r` has tame part `D.gridTamePart ξ true j` on
-`D.auxiliaryPrimePlaces ∪ ξ.modulus`. -/
-private theorem exists_hasWeightTamePart_gridChar [DecidableEq (HeightOneSpectrum (𝓞 E))]
-    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (j r : ℕ) :
-    ∃ w, (P.hostCMType (22 * D.e)).HasWeightTamePart w
-      (D.gridTamePart ξ true j (D.auxiliaryPrimePlaces ∪ ξ.modulus))
-      (D.gridChar υ ξ true j r) := by
-  have hpow := ((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul
-    D.hasWeightTamePart_chiM).pow (j + 1)
-  have hmul := D.hasWeightTamePart_chiZero.mul hpow
-  have hchar : D.chiZero * (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ (j + 1) =
-      D.untwistedLiftChar υ (j + 1) := by
-    ext x
-    simp [untwistedLiftChar_def, ThetaLift.untwistedLiftCharacter_apply,
-      ContinuousMonoidHom.zpow_apply]
-  have htame : (fun _ : D.auxiliaryPrimePlaces ↦ (1 : _ →* Circle)) *
-      ((1 : (w : D.auxiliaryPrimePlaces) → _ →* Circle) ^
-        (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) *
-        fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w) ^ (j + 1) =
-      fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ (j + 1) := by
-    funext w; simp
-  rw [hchar, htame] at hmul
-  have h₁ := hmul.extendTamePart (Finset.subset_union_left (s₂ := ξ.modulus))
-  have h₂ := (NormOneTameCharacter.hasWeightTamePart (P.hostCMType (22 * D.e))
-    (ξ.toTameCharacter ^ (j + 1))).extendTamePart
-    (Finset.subset_union_right (s₁ := D.auxiliaryPrimePlaces))
-  have h₃ := (hυ.extendTamePart (Finset.subset_union_left (s₂ := ξ.modulus))).pow (r / 2)
-  rw [CMType.extendTamePart_one, one_pow] at h₃
-  have h123 := (h₁.mul h₂).mul h₃
-  have htame2 :
-      CMType.extendTamePart (S := D.auxiliaryPrimePlaces ∪ ξ.modulus)
-          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ (j + 1)) *
-        CMType.extendTamePart (S := D.auxiliaryPrimePlaces ∪ ξ.modulus)
-          (ξ.toTameCharacter ^ (j + 1)).residueCharacter * 1 =
-      D.gridTamePart ξ true j (D.auxiliaryPrimePlaces ∪ ξ.modulus) := by
-    simp [gridTamePart_def]
-  have hchar2 :
-      D.untwistedLiftChar υ (j + 1) * (ξ.toTameCharacter ^ (j + 1)).toContinuousMonoidHom *
-        υ ^ (r / 2) = D.gridChar υ ξ true j r := by
-    simpa [Bool.toNat_false] using (D.gridChar_def υ ξ true j r).symm
-  rw [htame2, hchar2] at h123
-  exact ⟨_, h123⟩
-
-omit [DecidableEq (InfinitePlace E)] in
 /-- Evaluation of `pairCharacter` for step `j` of the lower chain on integral points `(u, k)`. -/
 theorem pairCharacter_lowerChainStep [DecidableEq (HeightOneSpectrum (𝓞 E))]
     (j : ℕ) {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
@@ -499,7 +442,8 @@ theorem pairCharacter_lowerChainStep [DecidableEq (HeightOneSpectrum (𝓞 E))]
           (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s g.val)) : ℂ) =
         Circle.coeHom (∏ w : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus),
           D.chainTamePart ξ (j + 1) w.val (GeneralLinearGroup.det (residueProj E ι w.val g))) := by
-    obtain ⟨_, hwr⟩ := D.exists_hasWeightTamePart_gridChar hυ ξ j r
+    have hwr := D.hasWeightTamePart_gridChar_of_weight ξ hυ true j r
+      (Finset.subset_union_left (s₂ := ξ.modulus)) fun _ ↦ Finset.subset_union_right
     rw [gridAutChar_def, coe_circleNormOneAutomorphicCharacter_apply]
     have hEq : adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s g.val) =
         finiteAdelicUnitaryGroup.detNormOne E ι g.val :=
@@ -523,16 +467,6 @@ theorem pairCharacter_lowerChainStep [DecidableEq (HeightOneSpectrum (𝓞 E))]
     (Finset.prod_congr rfl fun w _ ↦ ?_)
   rw [← map_inv, ← map_mul]
   exact Circle.coeHom_apply _
-
-omit [DecidableEq (InfinitePlace E)] in
-/-- No place in `D.auxiliaryPrimePlaces ∪ ξ.modulus` is conjugate to another place in the union. -/
-private theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
-    {v w : HeightOneSpectrum (𝓞 E)}
-    (hv : v ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
-    (hw : w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _)) :
-    v.conjPlace ≠ w := fun h ↦
-  HeightOneSpectrum.conjPlace_notMem_of_disjoint
-    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- If `k ∈ K₀(Y_{j + 1})` is block upper triangular at every auxiliary and twist place and
@@ -571,11 +505,11 @@ private theorem intertwines_castSucc_of_blockTriangular [DecidableEq (HeightOneS
   have hmap_k :
       (integralAdelicUnitaryReduction E _ (D.twistModulus ξ 1) k).val.map
         (w.quotientCompletedIdealResidue E hle) = (residueProj E _ w k).val := by
-    rw [hred_k]; rfl
+    rw [hred_k, GeneralLinearGroup.val_map_apply]
   have hmap_k' :
       (integralAdelicUnitaryReduction E _ (D.twistModulus ξ 1) k').val.map
         (w.quotientCompletedIdealResidue E hle) = (residueProj E _ w k').val := by
-    rw [hred_k']; rfl
+    rw [hred_k', GeneralLinearGroup.val_map_apply]
   rw [hmap_k, hmap_k', hk'_proj w hw]
   exact D.mul_submatrix_one_castSucc_of_blockTriangular (h_tri w hw)
 
@@ -634,8 +568,7 @@ private theorem exists_lowerChain_corner [DecidableEq (HeightOneSpectrum (𝓞 E
       (residueProj E _ w k').val = (residueProj E _ w k).val.submatrix f f := by
     have h := congrFun hk' ⟨w, hw⟩
     simp only [residuePi_apply] at h
-    rw [h]
-    rfl
+    rw [h, GeneralLinearGroup.val_mkOfDetNeZero]
   refine ⟨k', hk'_proj, fun w hw ↦ ?_, fun w ↦ ?_,
     D.intertwines_castSucc_of_blockTriangular ξ j k k' h_tri hk'_proj⟩
   · rw [hk'_proj w hw]
@@ -751,12 +684,15 @@ theorem toRepresentation_lowerChainUpTo_eq_smul [DecidableEq (HeightOneSpectrum 
     have hstep := toRepresentation_triangleLift_eq_smul h₄ h₇ W T (hχ := hχ j) (hθ := hθ j)
       k'.prop k.prop hinter (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ j y)
     have hih := ih k' hk'_tri hk'_first
-    rw [lowerChainUpTo_succ, LinearMap.comp_apply, lowerChainLift_def, LinearMap.smul_apply,
-      map_smul, hstep, smul_comm, ← LinearMap.smul_apply, ← lowerChainLift_def, hih, map_smul,
-      smul_smul]
+    simp only [lowerChainUpTo_succ, LinearMap.comp_apply, lowerChainLift_def, LinearMap.smul_apply,
+      map_smul]
+    rw [hstep, hih, map_smul]
+    simp only [smul_smul]
+    -- Row `0` of the triangle `false` uses the characters `gridChar υ ξ (!false) (j + 0)`.
     dsimp only [Bool.not, Nat.add_zero]
     rw [D.pairCharacter_lowerChainStep j hυ ξ (hχ j) k' k,
-      D.prod_chainTamePart_succ ξ j k k' h_tri hk'_tri hk'_proj, LinearMap.comp_apply]
+      D.prod_chainTamePart_succ ξ j k k' h_tri hk'_tri hk'_proj]
+    exact congrArg₂ (· • ·) (mul_comm _ _) rfl
 
 /-! ### The full lower chain as algebraic modular forms on `Y_m` -/
 
@@ -912,24 +848,14 @@ private theorem prod_chainTamePart_eq_chainLevelChar [DecidableEq (HeightOneSpec
             ⟨residueProj E _ w.val h, mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩)) :
           ℂ)) =
       D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ k := by
-  let ePlace := Equiv.Finset.union _ _ (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
-  rw [← Fintype.prod_equiv ePlace
-      (Sum.elim
-        (fun w : D.auxiliaryPrimePlaces ↦ ∏ l : Fin (2 ^ D.e),
-          (D.chainTamePart ξ (l.val + 1) w.val (GeneralLinearGroup.det
-            (BlockTriangularGroup.diagBlock (D.lowerChainBlockNumber (2 ^ D.e)) (l.val + 1)
-              ⟨residueProj E _ w.val h,
-                mem_blockTriangularGroup_iff.mpr (h_tri w.val (Finset.mem_union_left _ w.prop))⟩)) :
-            ℂ))
-        (fun w : ξ.modulus ↦ ∏ l : Fin (2 ^ D.e),
-          (D.chainTamePart ξ (l.val + 1) w.val (GeneralLinearGroup.det
-            (BlockTriangularGroup.diagBlock (D.lowerChainBlockNumber (2 ^ D.e)) (l.val + 1)
-              ⟨residueProj E _ w.val h,
-                mem_blockTriangularGroup_iff.mpr
-                  (h_tri w.val (Finset.mem_union_right _ w.prop))⟩)) : ℂ)))
-      _ (fun u ↦ by rcases u with w | w <;> rfl),
-    Fintype.prod_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr]
+  have hsplit (F : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus) → ℂ) : ∏ w, F w =
+      (∏ w : D.auxiliaryPrimePlaces, F ⟨w.val, Finset.mem_union_left _ w.prop⟩) *
+        ∏ w : ξ.modulus, F ⟨w.val, Finset.mem_union_right _ w.prop⟩ := by
+    rw [← (Equiv.Finset.union _ _ (D.disjoint_auxiliaryPrimePlaces_modulus ξ)).prod_comp,
+      Fintype.prod_sum_type]
+    simp only [Equiv.Finset.union_inl, Equiv.Finset.union_inr]
+  rw [hsplit]
+  dsimp only
   rw [Finset.prod_eq_one fun w _ ↦ Finset.prod_eq_one fun l _ ↦ ?_,
     one_mul, chainLevelChar_apply]
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
@@ -986,7 +912,9 @@ theorem lowerChain_mem_algebraicModularFormsOfLevel
         (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ) := by
   classical
   refine ((D.gridSpace W 0 false 0 (2 ^ D.e)).mem_algebraicModularFormsOfLevel_iff _).2
-    ⟨(lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).prop, fun k g ↦ ?_⟩
+    ⟨(lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).prop,
+      Representation.mem_weightSpace_coind_comp_subtype_iff.1
+        (Representation.mem_weightSpace.2 fun k ↦ ?_)⟩
   obtain ⟨h, hh, hC, hQ⟩ := D.mem_chainLevel_iff.1 k.prop
   have h_tri (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus) :
       (residueProj E _ w h).val.BlockTriangular (D.lowerChainBlockNumber (2 ^ D.e)) := by
@@ -1002,18 +930,9 @@ theorem lowerChain_mem_algebraicModularFormsOfLevel
     rfl
   have hact := toRepresentation_lowerChain_eq_smul h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ
     1 y h h_tri h_first
-  rw [map_one, one_apply_eq_self] at hact
-  have hval : (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val.val (g * h.val) =
-      (∏ w : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus), ∏ l : Fin (2 ^ D.e),
-        (D.chainTamePart ξ (l.val + 1) w.val (GeneralLinearGroup.det
-          (BlockTriangularGroup.diagBlock (D.lowerChainBlockNumber (2 ^ D.e)) (l.val + 1)
-            ⟨residueProj E _ w.val h,
-              mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩)) : ℂ)) •
-        (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val.val g := by
-    have hact_g := congrFun (congrArg (fun f ↦ f.val.val) hact) g
-    rw [Subrepresentation.coe_toRepresentation_apply, Representation.coe_coind_apply] at hact_g
-    simpa [Submodule.coe_smul, Pi.smul_apply] using hact_g
-  rw [← hh, hval, D.prod_chainTamePart_eq_chainLevelChar ξ k h hh hC h_tri]
+  rw [map_one, one_apply_eq_self, D.prod_chainTamePart_eq_chainLevelChar ξ k h hh hC h_tri, hh]
+    at hact
+  exact Subrepresentation.toRepresentation_apply_coe.mp hact
 
 include h₄ h₇ in
 /-- **The lower chain restricted to its level and character**: the linear map into
