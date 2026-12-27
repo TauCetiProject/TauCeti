@@ -882,8 +882,9 @@ def pullbackSectionsLEBaseLinear (g' : X' ⟶ X) (M : X.Modules) (w : CommSq g' 
   have := IsScalarTower.to₁₃₄ Γ(S, W) Γ(S', W') Γ(X', UY) Γ((pullback g').obj M, UY)
   refine LinearMap.restrictScalarsₛₗ (σ := (g'.appLE UX UY eY).hom) (τ := .id Γ(S, W))
     (fun r ↦ ?_) (g'.pullbackSectionsLE M UX UY eY)
+  rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.id_apply,
+    RingHom.comp_apply]
   -- Both ring maps `Γ(S, W) ⟶ Γ(X', UY)` are `appLE` of the common composite of the square.
-  change (g'.appLE UX UY eY) ((f.appLE W UX eX) r) = (f'.appLE W' UY eY') (g.appLE W W' h r)
   rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE,
     Scheme.Hom.appLE_comp_appLE]
   simp only [w.w]
