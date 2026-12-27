@@ -258,13 +258,10 @@ theorem isLimit_iff_isEquivalence_edge (hx : L.IsInitialVertex x) {p : L ⟶ C} 
 /-- A diagram in a quasicategory on a simplicial set with an initial vertex has a limit cone. -/
 theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.IsLimit p c := by
   have hj := slice.rlp_map_of_leftAnodyneExtensions p hx.leftAnodyneExtensions_const
-  have := isSplitEpi_of_rlp_monomorphisms hj
-  have hsurj := surjective_of_epi ((slice.map (const x : Δ[0] ⟶ L) (𝟙 C) (by simp) :
-    slice p ⟶ slice ((const x : Δ[0] ⟶ L) ≫ p)).app (Opposite.op ⦋0⦌))
   obtain ⟨c, hc⟩ : ∃ c, slice.IsLimit ((const x : Δ[0] ⟶ L) ≫ p) c := by
     rw [const_comp]
     exact slice.exists_isLimit_const _
-  obtain ⟨d, rfl⟩ := hsurj c
+  obtain ⟨d, rfl⟩ := exists_app_eq_of_rlp hj c
   rw [slice.isLimit_iff, isTerminalVertex_app_iff_of_rlp_monomorphisms hj] at hc
   exact ⟨d, (slice.isLimit_iff d).2 hc⟩
 

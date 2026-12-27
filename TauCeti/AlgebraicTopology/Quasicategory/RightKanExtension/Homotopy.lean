@@ -75,8 +75,7 @@ theorem exists_homotopy_whiskerRight_ι_eq {S : B.Subcomplex}
       ((hl 0).symm.trans (by rw [ht₀, Equiv.apply_symm_apply]))
   refine ⟨ihomEdgeEquiv _ _ e', curry_injective ?_⟩
   rw [ihomEdgeEquiv_apply_h, ← curry_pre_app, curry_uncurry]
-  -- `e'` is a local definition: `change` unfolds its underlying edge, which no lemma rewrites.
-  change yonedaEquiv.symm (yonedaEquiv l) ≫ _ = _
+  simp only [e', Edge.mk_edge]
   rw [Equiv.symm_apply_apply, h₂]
   exact (congrArg yonedaEquiv.symm (ihomEdgeEquiv_symm_apply_edge _ _ α)).trans
     (Equiv.symm_apply_apply _ _)

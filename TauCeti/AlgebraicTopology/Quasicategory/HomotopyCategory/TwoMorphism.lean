@@ -251,11 +251,12 @@ lemma homotopyClass₂_id :
     homotopyClass₂ (f := f) (g := f) (ihomEdgeEquiv f.hom f.hom (Edge.id _)) = 𝟙 f :=
   homotopyClass₂_eq_id _ (ihomEdgeEquiv_id_h f.hom)
 
-/-- Composing with the class of a constant homotopy `J` does not change the class of `H`. The
-endpoint `g` is only propositionally equal to `f`, so the statement compares underlying maps. -/
-lemma homotopyClass₂_comp_eq_of_h_eq (hg : g = f) (H : Homotopy f.hom g.hom)
-    (J : Homotopy g.hom f.hom) (hJ : J.h = CartesianMonoidalCategory.fst _ _ ≫ f.hom)
-    (K : Homotopy f.hom f.hom) (hK : H.h = K.h) :
+/-- Composing with the class of a constant homotopy `J` does not change the class of `H`. The two
+ends `g` and `h` of `J` are only propositionally equal, so the statement compares underlying
+maps. -/
+lemma homotopyClass₂_comp_eq_of_h_eq (hg : g = h) (H : Homotopy f.hom g.hom)
+    (J : Homotopy g.hom h.hom) (hJ : J.h = CartesianMonoidalCategory.fst _ _ ≫ h.hom)
+    (K : Homotopy f.hom h.hom) (hK : H.h = K.h) :
     homotopyClass₂ H ≫ homotopyClass₂ J = homotopyClass₂ K := by
   subst hg
   obtain rfl : H = K := RelativeMorphism.Homotopy.ext hK
