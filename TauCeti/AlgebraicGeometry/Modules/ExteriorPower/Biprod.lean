@@ -6,22 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Mul
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 
 /-!
-# Wedge products in the exterior powers of a direct sum
+# Wedge products of sections in the exterior powers of a direct sum
 
-For `𝒪_X`-modules `M` and `N` on a scheme `X` and `i + j = n`, the wedge product `a ⊗ b ↦ a ∧ b`
-is a morphism `⋀ⁱ M ⊗ ⋀ʲ N ⟶ ⋀ⁿ (M ⊞ N)`. On sections over an open `U` it is the wedge product
-`TauCeti.exteriorPower.wedgeTensor` of the `Γ(X, U)`-modules `Γ(M, U)` and `Γ(N, U)`.
+For `𝒪_X`-modules `M` and `N` on a scheme `X` and `i + j = n`, the wedge product `a ⊗ b ↦ a ∧ b` is
+the morphism `SheafOfModules.wedgeBiprod : ⋀ⁱ M ⊗ ⋀ʲ N ⟶ ⋀ⁿ (M ⊞ N)`. On sections over an open `U`
+it is compatible with the wedge product `TauCeti.exteriorPower.wedgeTensor` of the `Γ(X, U)`-modules
+`Γ(M, U)` and `Γ(N, U)`, through the comparison maps from the exterior powers and tensor products of
+sections to the sections of the exterior powers and tensor products.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.wedgeBiprod`: the wedge product `⋀ⁱ M ⊗ ⋀ʲ N ⟶ ⋀ⁿ (M ⊞ N)`.
-* `AlgebraicGeometry.Scheme.Modules.wedgeBiprod_naturality`: it is natural in `M` and `N`.
-* `AlgebraicGeometry.Scheme.Modules.wedgeBiprod_app_tmulRight`: its value on sections.
+* `AlgebraicGeometry.Scheme.Modules.wedgeBiprod_app_tmulRight`: the value of
+  `SheafOfModules.wedgeBiprod` on the tensor product of two sections that come from exterior powers
+  of the modules of sections.
 -/
 
 public section
@@ -40,48 +43,14 @@ attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
 
 variable {X : Scheme.{u}} (M N : X.Modules)
 
-/-- The wedge product `⋀ⁱ M ⊗ ⋀ʲ N ⟶ ⋀ⁿ (M ⊞ N)`, `a ⊗ b ↦ a ∧ b`, for `i + j = n`. -/
-def wedgeBiprod (i j n : ℕ) (h : i + j = n) :
-    (exteriorPower i).obj M ⊗ (exteriorPower j).obj N ⟶ (exteriorPower n).obj (M ⊞ N : X.Modules) :=
-  ((exteriorPower i).map (biprod.inl : M ⟶ M ⊞ N) ⊗ₘ
-      (exteriorPower j).map (biprod.inr : N ⟶ M ⊞ N)) ≫
-    SheafOfModules.exteriorPowerMul (R := X.sheaf) (M ⊞ N : X.Modules) i j ≫
-      eqToHom (congrArg (fun k ↦ (exteriorPower k).obj (M ⊞ N : X.Modules)) h)
-
-/-- For `n = i + j`, the map `wedgeBiprod` is the exterior multiplication of `M ⊞ N` after the maps
-induced by the two inclusions. -/
-theorem wedgeBiprod_rfl (i j : ℕ) : wedgeBiprod M N i j (i + j) rfl =
-    ((exteriorPower i).map (biprod.inl : M ⟶ M ⊞ N) ⊗ₘ
-      (exteriorPower j).map (biprod.inr : N ⟶ M ⊞ N)) ≫
-        SheafOfModules.exteriorPowerMul (R := X.sheaf) (M ⊞ N : X.Modules) i j :=
-  congrArg (_ ≫ ·) (Category.comp_id _)
-
-/-- The wedge product `wedgeBiprod` is natural in both modules. -/
-@[reassoc]
-theorem wedgeBiprod_naturality {M' N' : X.Modules} (φ : M ⟶ M') (ψ : N ⟶ N') (i j n : ℕ)
-    (h : i + j = n) :
-    ((exteriorPower i).map φ ⊗ₘ (exteriorPower j).map ψ) ≫ wedgeBiprod M' N' i j n h =
-      wedgeBiprod M N i j n h ≫ (exteriorPower n).map (biprod.map φ ψ : M ⊞ N ⟶ M' ⊞ N') := by
-  subst h
-  let p : M ⊞ N ⟶ M' ⊞ N' := biprod.map φ ψ
-  have hp : ((exteriorPower i).map φ ⊗ₘ (exteriorPower j).map ψ) ≫
-      ((exteriorPower i).map (biprod.inl : M' ⟶ M' ⊞ N') ⊗ₘ
-        (exteriorPower j).map (biprod.inr : N' ⟶ M' ⊞ N')) =
-      ((exteriorPower i).map (biprod.inl : M ⟶ M ⊞ N) ⊗ₘ
-        (exteriorPower j).map (biprod.inr : N ⟶ M ⊞ N)) ≫
-          ((exteriorPower i).map p ⊗ₘ (exteriorPower j).map p) := by
-    simp only [tensorHom_comp_tensorHom, ← Functor.map_comp, p, biprod.inl_map, biprod.inr_map]
-  have hn := SheafOfModules.exteriorPowerMul_naturality (R := X.sheaf) p i j
-  refine (congrArg (_ ≫ ·) (wedgeBiprod_rfl M' N' i j)).trans ?_
-  refine Eq.trans ?_ (congrArg (· ≫ _) (wedgeBiprod_rfl M N i j)).symm
-  refine Eq.trans ?_ ((congrArg (_ ≫ ·) hn).trans (Category.assoc _ _ _).symm)
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hp).trans (Category.assoc _ _ _))
-
-/-- On sections over `U`, the map `wedgeBiprod` is `TauCeti.exteriorPower.wedgeTensor` for the
-`Γ(X, U)`-modules `Γ(M, U)` and `Γ(N, U)`, under `Γ(M ⊞ N, U) ≃ Γ(M, U) × Γ(N, U)`. -/
+/-- On sections over `U`, the map `SheafOfModules.wedgeBiprod` is compatible with
+`TauCeti.exteriorPower.wedgeTensor` for the `Γ(X, U)`-modules `Γ(M, U)` and `Γ(N, U)`: this is its
+value on the tensor product of two sections that come from `⋀ⁱ Γ(M, U)` and `⋀ʲ Γ(N, U)`, under the
+comparison maps `exteriorPowerSections` and `Γ(M ⊞ N, U) ≃ Γ(M, U) × Γ(N, U)`. -/
+@[simp↓]
 theorem wedgeBiprod_app_tmulRight (U : X.Opens) (i j n : ℕ) (h : i + j = n)
     (x : ⋀[Γ(X, U)]^i Γ(M, U)) (y : ⋀[Γ(X, U)]^j Γ(N, U)) :
-    (wedgeBiprod M N i j n h).app U
+    Hom.app (X := X) (SheafOfModules.wedgeBiprod (R := X.sheaf) M N i j n h) U
       (tmulRight _ (N.exteriorPowerSections U j y) (M.exteriorPowerSections U i x)) =
     (M ⊞ N).exteriorPowerSections U n (_root_.exteriorPower.map n
       ((sectionsFunctor U).mapBiprodLinearEquiv M N).symm.toLinearMap
@@ -104,7 +73,8 @@ theorem wedgeBiprod_app_tmulRight (U : X.Opens) (i j n : ℕ) (h : i + j = n)
         (_root_.exteriorPower.map j (F.map (biprod.inr : N ⟶ M ⊞ N)).hom y) := by
     rw [← hl, ← hr]
     exact TauCeti.exteriorPower.map_wedgeTensor_tmul b i j x y
-  refine (congrArg (fun φ ↦ Hom.app (X := X) φ U _) (wedgeBiprod_rfl M N i j)).trans ?_
+  refine (congrArg (fun φ ↦ Hom.app (X := X) φ U _)
+    (SheafOfModules.wedgeBiprod_rfl (R := X.sheaf) M N i j)).trans ?_
   refine (congrArg _ (tensorHom_app_tmulRight ..)).trans ?_
   refine (congrArg₂ (fun s t ↦ Hom.app (X := X)
     (SheafOfModules.exteriorPowerMul (R := X.sheaf) (M ⊞ N : X.Modules) i j) U (tmulRight _ s t))
