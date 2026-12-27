@@ -26,6 +26,10 @@ functors.
   property.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor`: the
   same property as an equality of subgroups of points.
+* `TauCeti.CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff`: two points have
+  the same image exactly when they agree modulo the kernel.
+* `TauCeti.CommHopfAlgCat.mapDomain_eq_of_comp_eq`: two homomorphisms with the same composite with
+  a homomorphism `f` have the same image under `f`, as points.
 * `TauCeti.CommHopfAlgCat.mapDomain_quotientPointsHom_eq_one`: a morphism kills the points of
   every closed subgroup contained in its kernel.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one`: a point killed by a morphism with
@@ -84,6 +88,23 @@ theorem quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor (f : H �
     BialgHom.mapDomain (A := A) f.hom g = 1
   rw [BialgHom.mapDomain_apply]
   exact (mapPointsFunctor_app_eq_one_iff f A g).symm
+
+/-- **Two points have the same image exactly when they agree modulo the kernel.** -/
+theorem mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff (f : H ⟶ K)
+    {A : Type w} [CommRing A] [Algebra R A] {x y : WithConv (K →ₐ[R] A)} :
+    x * y⁻¹ ∈ quotientPointsSubgroup K (kernelHopfIdeal f) (CommAlgCat.of R A) ↔
+      BialgHom.mapDomain f.hom x = BialgHom.mapDomain f.hom y := by
+  refine (mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of R A) (x * y⁻¹)).symm.trans ?_
+  rw [← BialgHom.mapDomain_apply, map_mul, map_inv, mul_inv_eq_one]
+
+/-- Two homomorphisms with the same composite with a homomorphism `f` have the same image under the
+map on points given by `f`. -/
+theorem mapDomain_eq_of_comp_eq {B : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) {u s : K ⟶ B}
+    (h : f ≫ u = f ≫ s) :
+    BialgHom.mapDomain f.hom (toConv u.hom.toAlgHom) =
+      BialgHom.mapDomain f.hom (toConv s.hom.toAlgHom) := by
+  rw [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.mapDomain_toConv_toAlgHom,
+    ← _root_.CommHopfAlgCat.hom_comp, ← _root_.CommHopfAlgCat.hom_comp, h]
 
 /-- A morphism `f` kills the points of every closed subgroup contained in its kernel, that is, cut
 out by a Hopf ideal `I` containing the kernel Hopf ideal of `f`. -/
