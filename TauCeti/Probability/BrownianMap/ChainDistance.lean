@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.CodedTree
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Real.Pointwise
+import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.MetricSpace.Pseudo.TriangleBound
 
 /-!
@@ -186,6 +187,7 @@ theorem abs_sub_le_arcCost (z : C(I, ℝ)) (s t : I) : |z s - z t| ≤ arcCost z
   rw [arcCost_def, abs_le]
   constructor <;> linarith
 
+@[simp]
 theorem arcCost_nonneg (z : C(I, ℝ)) (s t : I) : 0 ≤ arcCost z s t :=
   (abs_nonneg _).trans (abs_sub_le_arcCost z s t)
 
@@ -218,7 +220,7 @@ theorem arcCost_add_const (z : C(I, ℝ)) (c : ℝ) (s t : I) :
 theorem abs_arcCost_sub_arcCost_le (z z' : C(I, ℝ)) (s t : I) :
     |arcCost z s t - arcCost z' s t| ≤ 4 * ‖z - z'‖ := by
   rw [arcCost_def, arcCost_def]
-  exact abs_add_sub_two_mul_sub_le z z' s t (abs_arcMin_sub_arcMin_le z z' s t)
+  exact z.abs_add_sub_two_mul_sub_le z' s t (abs_arcMin_sub_arcMin_le z z' s t)
 
 /-- `A_z(s, t)` is jointly continuous in the labels `z` and the two times `s` and `t`. -/
 @[fun_prop]
@@ -361,6 +363,7 @@ theorem chainDist_smul {a : ℝ} (ha : 0 ≤ a) (g z : C(I, ℝ)) (s t : I) :
   simp only [chainDist_def, chainCosts_smul ha, ← smul_set_iUnion, Real.sInf_smul_of_nonneg ha,
     smul_eq_mul]
 
+@[simp]
 theorem chainDist_nonneg (g z : C(I, ℝ)) (s t : I) : 0 ≤ chainDist g z s t :=
   le_chainDist_iff.2 fun _ _ ↦ nonneg_of_mem_chainCosts
 

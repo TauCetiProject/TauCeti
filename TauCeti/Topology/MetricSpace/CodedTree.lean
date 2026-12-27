@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Order.Monotone.Unimodal
+import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 import TauCeti.Topology.MetricSpace.Length.Dyadic
@@ -74,8 +75,7 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.codingMin_add_const`, `TauCeti.codingDist_add_const`,
   `TauCeti.abs_codingMin_sub_codingMin_le`: `m_{g + c} = m_g + c` and `d_{g + c} = d_g` for a
   constant `c`, and `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`.
-* `TauCeti.abs_add_sub_two_mul_sub_le`: a cost `g s + g t - 2 m` with a `1`-Lipschitz level `m`
-  is `4`-Lipschitz in `g`; for instance `d_g` (`TauCeti.abs_codingDist_sub_codingDist_le`).
+* `TauCeti.abs_codingDist_sub_codingDist_le`: `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`.
 * `Continuous.codingMin`, `Continuous.codingDist`: `m_g(s, t)` and `d_g(s, t)` are jointly
   continuous in `g`, `s` and `t`.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
@@ -369,26 +369,11 @@ theorem lipschitzWith_codingMin (s t : I) : LipschitzWith 1 fun g : C(I, ℝ) �
     rw [Real.dist_eq, dist_eq_norm, NNReal.coe_one, one_mul]
     exact abs_codingMin_sub_codingMin_le g h s t
 
-/-- A cost `g s + g t - 2 m` paying the values at two times minus twice a level `m` is
-`4`-Lipschitz in `g` for the uniform norm when the level is `1`-Lipschitz: if
-`|m - m'| ≤ ‖g - h‖`, then `|(g s + g t - 2 m) - (h s + h t - 2 m')| ≤ 4 ‖g - h‖`. -/
-theorem abs_add_sub_two_mul_sub_le (g h : C(I, ℝ)) (s t : I) {m m' : ℝ}
-    (hm : |m - m'| ≤ ‖g - h‖) :
-    |(g s + g t - 2 * m) - (h s + h t - 2 * m')| ≤ 4 * ‖g - h‖ := by
-  have hs := (g - h).apply_le_norm s
-  have hs' := (h - g).apply_le_norm s
-  have ht := (g - h).apply_le_norm t
-  have ht' := (h - g).apply_le_norm t
-  rw [sub_apply] at hs hs' ht ht'
-  rw [norm_sub_rev] at hs' ht'
-  rw [abs_le] at hm ⊢
-  constructor <;> linarith [hm.1, hm.2]
-
 /-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
 theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
     |codingDist g s t - codingDist h s t| ≤ 4 * ‖g - h‖ := by
   rw [codingDist_def, codingDist_def]
-  exact abs_add_sub_two_mul_sub_le g h s t (abs_codingMin_sub_codingMin_le g h s t)
+  exact g.abs_add_sub_two_mul_sub_le h s t (abs_codingMin_sub_codingMin_le g h s t)
 
 /-- `d_g(s, t)` is `|g s - g t|` exactly when `g` is at least the smaller of `g s` and `g t` between
 `s` and `t`; for instance when `g` is monotone or antitone there. -/
