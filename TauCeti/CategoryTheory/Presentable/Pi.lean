@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Pi
 public import TauCeti.CategoryTheory.ObjectProperty.Pi
 public import TauCeti.CategoryTheory.Pi.Bool
 public import TauCeti.CategoryTheory.Presentable.PreservesCardinalPresentable
+import Mathlib.CategoryTheory.Presentable.Adjunction
 
 /-!
 # Accessible products of categories

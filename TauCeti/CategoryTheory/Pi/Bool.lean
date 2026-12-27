@@ -63,4 +63,34 @@ lemma boolEquivalence_inverse_map_true {X Y : C false × C true} (f : X ⟶ Y) :
     (boolEquivalence C).inverse.map f true = f.2 :=
   rfl
 
+@[simp]
+lemma boolEquivalence_unitIso_hom_app_false (X : ∀ b, C b) :
+    (boolEquivalence C).unitIso.hom.app X false = 𝟙 (X false) :=
+  rfl
+
+@[simp]
+lemma boolEquivalence_unitIso_hom_app_true (X : ∀ b, C b) :
+    (boolEquivalence C).unitIso.hom.app X true = 𝟙 (X true) :=
+  rfl
+
+@[simp]
+lemma boolEquivalence_unitIso_inv_app_false (X : ∀ b, C b) :
+    (boolEquivalence C).unitIso.inv.app X false = 𝟙 (X false) :=
+  rfl
+
+@[simp]
+lemma boolEquivalence_unitIso_inv_app_true (X : ∀ b, C b) :
+    (boolEquivalence C).unitIso.inv.app X true = 𝟙 (X true) :=
+  rfl
+
+@[simp]
+lemma boolEquivalence_counitIso_hom_app (X : C false × C true) :
+    (boolEquivalence C).counitIso.hom.app X = 𝟙 X :=
+  rfl
+
+@[simp]
+lemma boolEquivalence_counitIso_inv_app (X : C false × C true) :
+    (boolEquivalence C).counitIso.inv.app X = 𝟙 X :=
+  rfl
+
 end CategoryTheory.Pi
