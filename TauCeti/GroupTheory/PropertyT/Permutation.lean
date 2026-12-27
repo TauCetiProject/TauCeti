@@ -30,6 +30,8 @@ constants, and the mean is the constant closest to `f`.
 ## Main results
 
 * `Subgroup.IsKazhdanPair.sq_mul_sum_sq_sub_mean_le`: the Poincaré inequality above.
+* `Finset.sum_sq_sub_mean_le_sum_norm_sq`: the mean of a real family also minimizes the sum of
+  squared distances to complex constants, as used to compare `f` with the nearest invariant vector.
 
 ## References
 
@@ -38,6 +40,19 @@ constants, and the mean is the constant closest to `f`.
 -/
 
 public section
+
+namespace Finset
+
+/-- The mean of a real family also minimizes the sum of squared distances to complex constants,
+even for an empty set. -/
+theorem sum_sq_sub_mean_le_sum_norm_sq {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : ℂ) :
+    (∑ i ∈ s, (t i - (∑ j ∈ s, t j) / s.card) ^ 2) ≤ ∑ i ∈ s, ‖(t i : ℂ) - c‖ ^ 2 := by
+  refine (sum_sq_sub_mean_le s t c.re).trans (sum_le_sum fun i _ ↦ ?_)
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im]
+  nlinarith [sq_nonneg c.im]
+
+end Finset
 
 namespace Subgroup
 
