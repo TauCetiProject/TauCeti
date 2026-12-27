@@ -20,10 +20,13 @@ as in `TauCeti.volterra_weaklySingular_existsUnique_solution_clm` makes this int
 by `TauCeti.integral_sub_rpow_mul_exp_neg_le`. The weight varies by a bounded factor within
 each sufficiently short cell, so the estimate controls both traces at every mesh point.
 
-* `IsVolterraCollocation.abs_sub_eval_le_of_nodal_bound` converts a local interpolation
+* `IsVolterraCollocation.abs_sub_eval_le_of_local_error_le` converts a local interpolation
   estimate into a global bound on any sufficiently fine mesh.
-* `exists_graded_volterraCollocation_error_le_of_rpow_bound` applies this to a power mesh.
-* `exists_graded_volterraCollocation_error_le_of_deriv_bound` derives the initial variation
+* `eventually_existsUnique_volterraCollocation_gradedMesh` gives unique solvability
+  for all sufficiently large numbers of cells.
+* `exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le` applies the local estimate
+  to a power mesh given a bound on the solution's variation from zero.
+* `exists_graded_volterraCollocation_error_le_of_abs_rhs_sub_le` derives the initial variation
   estimate from the corresponding bound on the right-hand side.
 
 For a solution with power growth at zero and a corresponding bound on its highest
@@ -103,7 +106,7 @@ private theorem exists_max_weighted_error (ht : IsVolterraMesh T h t)
 most `D` plus `A` times any bound on the nodal errors in that cell. When exponential damping
 at rate `L` reduces the amplified integral to at most one half and every step is at most
 `1/L`, the error on all cells is at most `2D exp(LT)`. -/
-theorem IsVolterraCollocation.abs_sub_eval_le_of_nodal_bound
+theorem IsVolterraCollocation.abs_sub_eval_le_of_local_error_le
     (hp : IsVolterraCollocation t c (fun x s ↦ (x - s) ^ (-α) * K x s) g p)
     (ht : IsVolterraMesh T h t) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hα : α < 1) (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
@@ -155,11 +158,24 @@ theorem IsVolterraCollocation.abs_sub_eval_le_of_nodal_bound
     (exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hs.2.trans (ht.le _)) hL.le))
     (exp_pos _).le (hE.trans hED))
 
+/-- For fixed grading, sufficiently many cells ensure unique solvability of the weakly
+singular collocation equations, uniformly in the right-hand side. -/
+theorem eventually_existsUnique_volterraCollocation_gradedMesh {r : ℝ} (hm : 0 < m)
+    (hT : 0 < T) (hr : 1 ≤ r) (hα : α < 1)
+    (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) :
+    ∀ᶠ N : ℕ in atTop, ∀ g : ℝ → ℝ, ∃! p : Fin N → ℝ[X],
+      IsVolterraCollocation (gradedMesh T r N) c (fun t s ↦ (t - s) ^ (-α) * K t s) g p := by
+  obtain ⟨δ, hδ, hsol⟩ := existsUnique_volterraCollocation hm hα hc hc01 hK
+  filter_upwards [eventually_gt_atTop 0,
+    (tendsto_const_div_atTop_nhds_zero_nat (T * r)).eventually_lt_const hδ] with N hN hstep g
+  exact hsol g N _ _ (isVolterraMesh_gradedMesh hT hr hN) hstep
+
 /-- Graded collocation for a solution with a power singularity. For grading `r ≥ 1`,
 a solution varying by `O(t^β)` at zero with `m`-th derivative of size `O(t^(β-m))` on
 `(0,T]` has uniform collocation error of order `min(rβ,m)`. In particular the grading
 `r = μ / (1 - α)` gives order `min(μ,m)` when `β = 1 - α`. -/
-theorem exists_graded_volterraCollocation_error_le_of_rpow_bound
+theorem exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le
     (hm : 0 < m) (hT : 0 < T) {r : ℝ} (hr : 1 ≤ r) (hα : α < 1)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
@@ -190,7 +206,7 @@ theorem exists_graded_volterraCollocation_error_le_of_rpow_bound
     with N hN hstep hsol
   refine ⟨hsol g, fun p hp i s hs ↦ ?_⟩
   have hlocal := fun j ↦ hinterp N j (p j) ((isVolterraCollocation_iff.mp hp).1 j)
-  refine (hp.abs_sub_eval_le_of_nodal_bound (isVolterraMesh_gradedMesh hT hr hN)
+  refine (hp.abs_sub_eval_le_of_local_error_le (isVolterraMesh_gradedMesh hT hr hN)
     hc01 hα hK hy heq (B := P) ?_ hL hstep ?_ hlocal i hs).trans_eq (by ring)
   · simpa only [Function.uncurry_def, Real.norm_eq_abs] using hP
   · simpa only [L, one_div_one_div] using hsmall
@@ -200,7 +216,7 @@ For Lipschitz data with constant `L`, one can take `G = L * T ^ α` by
 `Real.rpow_le_rpow_sub_mul_rpow_of_le`.
 If the solution is `Cᵐ` on `(0,T]` with `m`-th derivative bounded by `M t^(1-α-m)`,
 grading by `μ / (1-α)` gives uniform error of order `min(μ,m)`. -/
-theorem exists_graded_volterraCollocation_error_le_of_deriv_bound
+theorem exists_graded_volterraCollocation_error_le_of_abs_rhs_sub_le
     (hm : 0 < m) (hT : 0 < T) (hα : α ∈ Ico (0 : ℝ) 1) {μ : ℝ} (hμ : 1 - α ≤ μ)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
@@ -219,9 +235,13 @@ theorem exists_graded_volterraCollocation_error_le_of_deriv_bound
   have hβ := sub_pos.mpr hα.2
   have hr := (one_le_div hβ).mpr hμ
   have hβm : 1 - α ≤ m := (sub_le_self _ hα.1).trans (by exact_mod_cast hm)
-  obtain ⟨C, hvar⟩ := volterra_weaklySingular_exists_abs_sub_zero_le_rpow hα.2 hK hg hy heq
+  obtain ⟨C, hvar⟩ := volterra_weaklySingular_exists_norm_sub_zero_le_rpow hα.2
+    (continuousOn_volterra_mul hK hy) (g := g) (G := G) (y := y)
+    (by simpa only [Real.norm_eq_abs] using hg)
+    (by simpa only [Function.uncurry_def, smul_eq_mul, mul_assoc] using heq)
+  simp only [Real.norm_eq_abs] at hvar
   simpa only [div_mul_cancel₀ μ hβ.ne'] using
-    exists_graded_volterraCollocation_error_le_of_rpow_bound hm hT hr hα.2 hc hc01 hK hy heq
-      hβ.le hβm hvar hd hM
+    exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le hm hT hr hα.2 hc hc01
+      hK hy heq hβ.le hβm hvar hd hM
 
 end TauCeti

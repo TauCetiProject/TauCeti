@@ -15,9 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 A solution with a weakly singular kernel of exponent `-α` typically varies like
 `t^(1 - α)` near zero. The power mesh `tᵢ = T (i / N)^r` shortens the first few cells to
-compensate for this loss of smoothness. The global width bound gives unique solvability
-for all sufficiently large `N`. The local width bound controls the interpolation remainder
-even when the highest derivative grows at the origin.
+compensate for this loss of smoothness. The global width bound is `Tr/N`. The local width bound
+controls the interpolation remainder even when the highest derivative grows at the origin.
 
 `ContDiffOn.exists_abs_sub_eval_le_gradedMesh` combines the inexact interpolation estimate
 `ContDiffOn.abs_sub_eval_le_of_nodal_error_le` away from zero with the Lebesgue constant
@@ -33,7 +32,7 @@ public section
 
 noncomputable section
 
-open Filter Set Polynomial
+open Set Polynomial
 
 namespace TauCeti
 
@@ -90,19 +89,6 @@ theorem isVolterraMesh_gradedMesh (hT : 0 < T) (hr : 1 ≤ r) (hN : 0 < N) :
       exact_mod_cast i.isLt
     exact div_le_div_of_nonneg_right (mul_le_of_le_one_right (by positivity)
       (Real.rpow_le_one (by positivity) hi (sub_nonneg.mpr hr))) hN₀.le
-
-/-- For fixed grading, sufficiently many cells ensure unique solvability of the weakly
-singular collocation equations, uniformly in the right-hand side. -/
-theorem eventually_existsUnique_volterraCollocation_gradedMesh {m : ℕ} (hm : 0 < m)
-    (hT : 0 < T) (hr : 1 ≤ r) {α : ℝ} (hα : α < 1) {c : Fin m → ℝ}
-    (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
-    {K : ℝ → ℝ → ℝ} (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) :
-    ∀ᶠ N : ℕ in atTop, ∀ g : ℝ → ℝ, ∃! p : Fin N → ℝ[X],
-      IsVolterraCollocation (gradedMesh T r N) c (fun t s ↦ (t - s) ^ (-α) * K t s) g p := by
-  obtain ⟨δ, hδ, hsol⟩ := existsUnique_volterraCollocation hm hα hc hc01 hK
-  filter_upwards [eventually_gt_atTop 0,
-    (tendsto_const_div_atTop_nhds_zero_nat (T * r)).eventually_lt_const hδ] with N hN hstep g
-  exact hsol g N _ _ (isVolterraMesh_gradedMesh hT hr hN) hstep
 
 /-- Beyond the first cell, the relative step is at most `r 2^(r-1) / i`. -/
 theorem gradedMesh_sub_le_mul_div (hT : 0 ≤ T) (hr : 1 ≤ r) (i : Fin N) (hi : 0 < i.val) :

@@ -320,25 +320,22 @@ theorem volterra_weaklySingular_existsUnique_solution (hα : α < 1) {K : ℝ �
   simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
     ← mul_assoc] using h
 
-/-- If `g x - g 0` is `O(x^(1-α))` on `[0,T]`, then `y x - y 0` satisfies the same bound
-up to a constant for any continuous solution of the weakly singular Volterra equation. -/
-theorem volterra_weaklySingular_exists_abs_sub_zero_le_rpow (hα : α < 1) {K : ℝ → ℝ → ℝ}
-    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {g y : ℝ → ℝ} {G : ℝ}
-    (hg : ∀ x ∈ Icc 0 T, |g x - g 0| ≤ G * x ^ (1 - α)) (hy : ContinuousOn y (Icc 0 T))
-    (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in 0..x, (x - s) ^ (-α) * K x s * y s) :
-    ∃ C : ℝ, ∀ x ∈ Icc 0 T, |y x - y 0| ≤ C * x ^ (1 - α) := by
-  obtain ⟨P, hP⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn
-    (continuousOn_volterra_mul hK hy)
+/-- Adding a weakly singular integral with continuous factor `F` to `g` preserves
+the variation bound `O(x^(1-α))` from the initial value on `[0,T]`. -/
+theorem volterra_weaklySingular_exists_norm_sub_zero_le_rpow (hα : α < 1) {F : ℝ → ℝ → E}
+    (hF : ContinuousOn (Function.uncurry F) (volterraTriangle T)) {g y : ℝ → E} {G : ℝ}
+    (hg : ∀ x ∈ Icc 0 T, ‖g x - g 0‖ ≤ G * x ^ (1 - α))
+    (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in 0..x, (x - s) ^ (-α) • F x s) :
+    ∃ C : ℝ, ∀ x ∈ Icc 0 T, ‖y x - y 0‖ ≤ C * x ^ (1 - α) := by
+  obtain ⟨P, hP⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hF
   refine ⟨G + P / (1 - α), fun x hx ↦ ?_⟩
   have hzero : y 0 = g 0 := by simpa using heq 0 (left_mem_Icc.mpr (hx.1.trans hx.2))
   rw [heq x hx, hzero, add_sub_right_comm, add_mul]
-  refine (abs_add_le _ _).trans (add_le_add (hg x hx) ?_)
-  rw [← Real.norm_eq_abs]
+  refine (norm_add_le _ _).trans (add_le_add (hg x hx) ?_)
   refine (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_sub_rpow_left
     (K := P) (u := -α) (by linarith) hx.1 ?_).trans_eq ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-    rw [mul_assoc, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _),
-      mul_comm P]
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _), mul_comm P]
     exact mul_le_mul_of_nonneg_left (hP (x, s)
       (mem_volterraTriangle.mpr ⟨hs.1.le, hs.2, hx.2⟩))
       (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _)

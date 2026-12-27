@@ -398,7 +398,8 @@ theorem IsVolterraCollocation.abs_sub_eval_le_sum_integral (hp : IsVolterraCollo
     (hb : τ ≤ t i.succ) (hK : IntervalIntegrable (K τ) volume 0 τ)
     (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
     (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s)
-    {F : Fin N → ℝ → ℝ} (hF : ∀ k ≤ i, IntervalIntegrable (F k) volume 0 τ)
+    {F : Fin N → ℝ → ℝ} (hF : ∀ k ≤ i,
+      IntervalIntegrable (F k) volume (t k.castSucc) (min (t k.succ) τ))
     (he : ∀ k ≤ i, ∀ s ∈ Icc (t k.castSucc) (t k.succ), s ≤ τ →
       |K τ s * (y s - (p k).eval s)| ≤ F k s) :
     |y τ - (p i).eval τ| ≤
@@ -407,14 +408,11 @@ theorem IsVolterraCollocation.abs_sub_eval_le_sum_integral (hp : IsVolterraCollo
   have hcell (k : Fin N) (hk : k ≤ i) {b : ℝ} (ha' : t k.castSucc ≤ b) (hb' : b ≤ t k.succ)
       (hbτ : b ≤ τ) : |∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s)| ≤
         ∫ s in t k.castSucc..b, F k s := by
-    have hn := h0.ge.trans (ht (Fin.zero_le k.castSucc))
     rw [← Real.norm_eq_abs]
     refine intervalIntegral.norm_integral_le_of_norm_le ha' (ae_of_all _ fun s hs ↦ ?_)
-      ((hF k hk).mono_set ?_)
-    · rw [Real.norm_eq_abs]
-      exact he k hk s ⟨hs.1.le, hs.2.trans hb'⟩ (hs.2.trans hbτ)
-    · rw [uIcc_of_le ha', uIcc_of_le (hn.trans (ha'.trans hbτ))]
-      exact Icc_subset_Icc hn hbτ
+      ((hF k hk).mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ha' (le_min hb' hbτ))))
+    rw [Real.norm_eq_abs]
+    exact he k hk s ⟨hs.1.le, hs.2.trans hb'⟩ (hs.2.trans hbτ)
   rw [hp.sub_eval_eq ht h0 hτ ha hK hy heq]
   refine (abs_add_le _ _).trans (add_le_add ((abs_sum_le_sum_abs _ _).trans ?_)
     (hcell i le_rfl ha hb le_rfl))
@@ -438,7 +436,13 @@ theorem IsVolterraCollocation.abs_sub_eval_le_integral (hp : IsVolterraCollocati
   have hsplit := ht.integral_eq_sum_add ha (f := F) (μ := volume) (by rwa [h0])
   rw [h0] at hsplit
   rw [hsplit]
-  exact hp.abs_sub_eval_le_sum_integral ht h0 hτ ha hb hK hy heq (fun _ _ ↦ hF) he
+  refine hp.abs_sub_eval_le_sum_integral ht h0 hτ ha hb hK hy heq (F := fun _ ↦ F) ?_ he
+  intro k hk
+  have hleft := h0.ge.trans (ht (Fin.zero_le k.castSucc))
+  have hτk := (ht (Fin.castSucc_le_castSucc_iff.mpr hk)).trans ha
+  exact hF.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hleft hτk)
+    (mem_uIcc_of_le (le_min (h0.ge.trans (ht (Fin.zero_le k.succ))) (hleft.trans hτk))
+      (min_le_right _ _)))
 
 /-- Let the knots be nondecreasing starting at zero. Suppose `y` solves the equation
 at a collocation point `τ` in cell `i` and the kernel row and its product with `y` are
