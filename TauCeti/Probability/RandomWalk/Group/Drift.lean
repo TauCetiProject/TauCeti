@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomWalk.Group.Speed
+import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.RandomWalk.RateOfEscape
 
@@ -33,6 +34,8 @@ additive function has mean `0`.
 ## Main results
 
 * `MeasureTheory.Measure.walkSpeed_norm_eq_norm_integral`: `l(μ, ‖φ ·‖) = ‖∫ φ dμ‖`.
+* `MeasureTheory.Measure.walkSpeed_abs_eq_abs_integral`: on `ℤ`, for the length `|·|`, the speed is
+  the absolute value of the mean step.
 
 ## References
 
@@ -78,5 +81,14 @@ theorem walkSpeed_norm_eq_norm_integral {M E : Type*} [Monoid M] [MeasurableSpac
     integral_map hofMul.aemeasurable hf.aestronglyMeasurable, hfφ] at h
   exact tendsto_nhds_unique (tendsto_integral_div_walkSpeed hφm.norm (fun _ ↦ norm_nonneg _)
     (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) h
+
+/-- **The speed of a random walk on `ℤ` is its drift**: for the length `|·|` it is the absolute
+value of the mean of the step. If the step is not integrable, both sides are `0`. -/
+theorem walkSpeed_abs_eq_abs_integral (μ : Measure (Multiplicative ℤ))
+    [IsProbabilityMeasure μ] :
+    μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| := by
+  simpa only [Real.norm_eq_abs] using
+    walkSpeed_norm_eq_norm_integral μ (φ := fun g : Multiplicative ℤ ↦ (g.toAdd : ℝ))
+      .of_discrete fun x y ↦ by simp
 
 end MeasureTheory.Measure

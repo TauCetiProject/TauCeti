@@ -51,15 +51,6 @@ public section
 
 open MeasureTheory Measure ProbabilityTheory unitInterval
 
-/-- **The speed of a random walk on `ℤ` is its drift**: for the length `|·|` it is the absolute
-value of the mean of the step. If the step is not integrable, both sides are `0`. -/
-theorem MeasureTheory.Measure.walkSpeed_abs_eq_abs_integral (μ : Measure (Multiplicative ℤ))
-    [IsProbabilityMeasure μ] :
-    μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| := by
-  simpa only [Real.norm_eq_abs] using
-    walkSpeed_norm_eq_norm_integral μ (φ := fun g : Multiplicative ℤ ↦ (g.toAdd : ℝ))
-      .of_discrete fun x y ↦ by simp
-
 namespace TauCeti.Examples.RandomWalk
 
 section NearestNeighbour
