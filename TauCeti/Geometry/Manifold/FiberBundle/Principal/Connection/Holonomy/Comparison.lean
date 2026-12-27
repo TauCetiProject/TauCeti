@@ -66,7 +66,7 @@ equal.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, ``3, 4 and 7 (parallel displacement, the holonomy group, and the holonomy bundle).
+  Chapter II, §§3, 4 and 7 (parallel displacement, the holonomy group, and the holonomy bundle).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.7 (holonomy of principal connections).
 -/

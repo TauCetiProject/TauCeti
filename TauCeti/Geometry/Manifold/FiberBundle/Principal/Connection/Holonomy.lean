@@ -102,7 +102,7 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, `4 (the holonomy group, and its conjugation `Φ(u a) = a⁻¹ Φ(u) a` under change of
+  Chapter II, §4 (the holonomy group, and its conjugation `Φ(u a) = a⁻¹ Φ(u) a` under change of
   the reference point).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.7 (1) (holonomy groups of principal connections and their conjugation).

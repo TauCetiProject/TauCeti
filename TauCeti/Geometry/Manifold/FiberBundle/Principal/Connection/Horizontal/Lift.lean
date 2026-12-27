@@ -128,7 +128,7 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, `3, Proposition 3.1 (existence and uniqueness of horizontal lifts, through the group
+  Chapter II, §3, Proposition 3.1 (existence and uniqueness of horizontal lifts, through the group
   equation in a local section).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.6 (parallel transport of principal connections, defined for all times).

@@ -68,7 +68,7 @@ Assume `c` is invariant under left multiplication by the based holonomies of `A`
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, ``3, 4 and 7 (parallel displacement, the holonomy group and the holonomy bundle).
+  Chapter II, §§3, 4 and 7 (parallel displacement, the holonomy group and the holonomy bundle).
 -/
 
 public section
