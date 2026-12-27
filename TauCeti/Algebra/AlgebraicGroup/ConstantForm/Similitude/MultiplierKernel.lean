@@ -48,6 +48,8 @@ flat (`TauCeti.ConstantFormSimilitude.isShortExact_multiplierCoordinateMap_iff`)
   `O(G_C) ≅ O(GSim(C)) ⧸ I_{ker ν}`.
 * `TauCeti.ConstantFormSimilitude.kernelInclusionCoordinateMap`: the coordinate morphism of the
   inclusion `G_C → GSim(C)`, with `isShortExact_multiplierCoordinateMap_iff`.
+* `TauCeti.ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap`: on
+  points it is `h ↦ (h, 1)`, for value algebras in any universe.
 
 ## References
 
@@ -322,6 +324,36 @@ theorem coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap (A : Co
   rw [kernelInclusionCoordinateMap_def, CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
     mapPointsFunctor_multiplierKernelCoordinateIso_inv]
   exact coe_pointsMulEquiv_quotientPointsHom_multiplierKernelPointsIso_inv_app_apply R n C A g
+
+variable {R n C} in
+/-- **On points the kernel inclusion is `h ↦ (h, 1)`**, for value algebras in any universe. -/
+-- Not `@[simp]`: for the symplectic form the right-hand side should be stated with
+-- `TauCeti.Symplectic.pointsMulEquiv`, as in the lemma of the same name there.
+theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [CommRing A]
+    [Algebra R A] (q : WithConv (ConstantForm.coordinateHopfAlgebra R n C →ₐ[R] A)) :
+    (pointsMulEquiv R n C (A := A)
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R n C).hom q) : GL (Fin n) A × Aˣ) =
+      ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C)
+        (CommAlgCat.of R A) q : GL (Fin n) A), 1) := by
+  -- Every point is the image of the generic point, whose value algebra is in the universe of `R`.
+  let B := ConstantForm.coordinateHopfAlgebra R n C
+  let q₀ : WithConv (B →ₐ[R] B) := toConv (AlgHom.id R B)
+  have hq₀ : (pointsMulEquiv R n C (A := B)
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R n C).hom q₀) : GL (Fin n) B × Bˣ) =
+      ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv n (ConstantForm.definingHopfIdeal R n C)
+        (CommAlgCat.of R B) q₀ : GL (Fin n) B), 1) := by
+    rw [BialgHom.mapDomain_apply]
+    exact (congrArg (fun p ↦ (pointsMulEquiv R n C (A := B) p).val)
+      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ _ q₀).symm).trans
+        (coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap R n C
+          (CommAlgCat.of R B) q₀)
+  have hq : AlgHom.mapValue q.ofConv q₀ = q := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [← hq, BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue, coe_pointsSubgroupMap, hq₀,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+    ← CommHopfAlgCat.mapValue_quotientPointsHom, GeneralLinear.pointsMulEquiv_mapValue]
+  exact Prod.ext rfl (map_one _)
 
 /-- The kernel inclusion is surjective on coordinate rings: `G_C → GSim(C)` is a closed
 immersion. -/

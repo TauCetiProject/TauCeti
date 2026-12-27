@@ -295,25 +295,8 @@ theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [C
         (BialgHom.mapDomain (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom q) :
       GL (Fin (m + m)) A × Aˣ) =
       ((Symplectic.pointsMulEquiv R m (A := A) q : GL (Fin (m + m)) A), 1) := by
-  -- Every point is the image of the generic point, whose value algebra is in the universe of `R`.
-  let B := Symplectic.coordinateHopfAlgebra R m
-  let q₀ : WithConv (B →ₐ[R] B) := toConv (AlgHom.id R B)
-  have hq₀ : (pointsMulEquiv R m B
-        (BialgHom.mapDomain (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom q₀) :
-      GL (Fin (m + m)) B × Bˣ) =
-      ((Symplectic.pointsMulEquiv R m (A := B) q₀ : GL (Fin (m + m)) B), 1) := by
-    rw [BialgHom.mapDomain_apply, ← Symplectic.pointsMulEquiv_coe,
-      ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
-    exact (congrArg (fun p ↦ (pointsMulEquiv R m B p).val)
-      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ _ q₀).symm).trans
-        (ConstantFormSimilitude.coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap R
-          (m + m) (JFin m R) (CommAlgCat.of R B) q₀)
-  have hq : AlgHom.mapValue q.ofConv q₀ = q := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  rw [← hq, BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_mapValue,
-    Symplectic.pointsMulEquiv_mapValue, ConstantFormSimilitude.coe_pointsSubgroupMap, hq₀,
-    GLSymplecticFin.coe_map]
-  simp
+  rw [← Symplectic.pointsMulEquiv_coe, ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap q
 
 end Coordinate
 
