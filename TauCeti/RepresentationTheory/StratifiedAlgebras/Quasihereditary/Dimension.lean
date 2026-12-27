@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Chains
+import TauCeti.Algebra.Module.ProjectiveCover.GlobalDimension
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
@@ -101,11 +102,9 @@ theorem projectiveDimension_le_of_supportedOn
     (h : IsQuasihereditary D) {s : Set I} (hM : D.supportedOn s M)
     {a : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) :
     projectiveDimension M ≤ (a : WithBot ℕ∞) + Order.krullDim I := by
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  apply D.hasProjectiveDimensionLT_of_supportedOn hM
+  apply D.projectiveDimension_le_of_supportedOn hM
   intro i hi
-  apply projectiveDimension_lt_iff.mp
-  exact (h.projectiveDimension_simple_le i).trans_lt
-    ((add_le_add_left (WithBot.coe_le_coe.mpr (hs i hi)) _).trans_lt hn)
+  exact (h.projectiveDimension_simple_le i).trans
+    (add_le_add_left (WithBot.coe_le_coe.mpr (hs i hi)) _)
 
 end TauCeti.StratifiedAlgebras.IsQuasihereditary

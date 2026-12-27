@@ -41,6 +41,15 @@ section
 
 variable [EnoughInjectives (ModuleCat.{v} R)]
 
+/-- A common projective dimension bound for the simples in a support bounds
+the projective dimension of any module supported there. -/
+theorem projectiveDimension_le_of_supportedOn {M : ModuleCat.{v} R} {s : Set I}
+    (hM : D.supportedOn s M) {c : WithBot ℕ∞} (h : ∀ i ∈ s, projectiveDimension (D.L i) ≤ c) :
+    projectiveDimension M ≤ c := by
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
+  apply D.hasProjectiveDimensionLT_of_supportedOn hM
+  exact fun i hi ↦ projectiveDimension_lt_iff.mp ((h i hi).trans_lt hn)
+
 /-- Over a semiprimary ring, the global dimension is the supremum of the projective
 dimensions of the labelled simples. This includes infinite global dimension and the
 empty labelling of the zero ring. -/
@@ -48,10 +57,8 @@ theorem globalDimension_eq_iSup_simple :
     globalDimension.{v} R = ⨆ i, projectiveDimension (D.L i) := by
   refine le_antisymm ?_ (iSup_le fun i ↦ Abelian.projectiveDimension_le_globalDimension (D.L i))
   refine (Abelian.globalDimension_le_iff (ModuleCat.{v} R) _).mpr fun M ↦ ?_
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  apply D.hasProjectiveDimensionLT_of_supportedOn (s := Set.univ) (by simp)
-  exact fun i _ ↦ projectiveDimension_lt_iff.mp ((le_iSup (fun j ↦
-    projectiveDimension (D.L j)) i).trans_lt hn)
+  apply D.projectiveDimension_le_of_supportedOn (s := Set.univ) (by simp)
+  exact fun i _ ↦ le_iSup (fun j ↦ projectiveDimension (D.L j)) i
 
 /-- A finite global dimension bound can be checked on the labelled simple modules. -/
 theorem globalDimension_le_iff (d : ℕ) :
