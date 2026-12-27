@@ -43,7 +43,7 @@ variable {d ι X Y : Type*} [Fintype d] [Fintype ι]
 
 /-- The inverse transforms filtered by the coordinate Haar factors belong to `Lᵖ` and
 satisfy the same randomized estimate as the corresponding convolutions on the line. -/
-theorem memLp_and_eLpNorm_sum_fourierInv_haarStep_le_of_convolution
+theorem memLp_and_eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convolution
     [SFinite (Measure.pi fun _ : ι ↦ ν)] (hp : 1 ≤ p) (j : d) (k : ι → ℤ)
     (hA : ∀ f : ℝ → X, MemLp f p volume →
       eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
@@ -83,7 +83,7 @@ theorem memLp_and_eLpNorm_sum_fourierInv_haarStep_le_of_convolution
   · have hb := eLpNorm_sum_smul_fourierInv_inner_le_of_convolution hK
       (μ := Measure.pi fun _ : ι ↦ ν) (r := fun i z ↦ (z i : ℂ))
       (fun i ↦ (Circle.measurable_coe.comp (measurable_pi_apply i)).aestronglyMeasurable)
-      (zero_lt_one.trans_le hp).ne' hA hv hg hgp
+      hA hv hg hgp
     simpa only [hφ] using hb
 
 variable [DecidableEq d] [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
@@ -120,7 +120,8 @@ theorem MihlinBound.randomized_whitney_cutoff_le_of_haar_convolution
     exact hg.bdd_smul (∫ t, ‖φ t‖) (hi.continuous_fourier.comp hu).aestronglyMeasurable
       (.of_forall fun ξ ↦ Real.norm_fourier_le_integral_norm φ (u ξ))
   obtain ⟨hmem, hbound⟩ :=
-    memLp_and_eLpNorm_sum_fourierInv_haarStep_le_of_convolution (ν := ν) hp j k hA hg hgp
+    memLp_and_eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convolution
+      (ν := ν) hp j k hA hg hgp
   rw [mul_assoc]
   exact (hm.randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le
     (ν := ν) hH hp hp_top a hj k (fun _ ↦ g) hint hmem).trans (mul_le_mul_right hbound _)

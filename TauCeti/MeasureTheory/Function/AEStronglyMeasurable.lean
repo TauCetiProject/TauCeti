@@ -325,6 +325,18 @@ theorem AEStronglyMeasurable.comp_prod_sub
   simp only [Function.comp_def] at hp ⊢
   rw [hp]
 
+/-- Translating the spatial variable by a multiple of a fixed vector preserves a.e.
+strong measurability on the product of space and the line. -/
+theorem AEStronglyMeasurable.comp_sub_smul_prod
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [SFinite μ] [μ.IsAddRightInvariant] {ν : Measure ℝ} [SFinite ν] {g : E → F}
+    (hf : AEStronglyMeasurable g μ) (v : E) :
+    AEStronglyMeasurable (fun z : E × ℝ ↦ g (z.1 - z.2 • v)) (μ.prod ν) := by
+  exact hf.comp_quasiMeasurePreserving (QuasiMeasurePreserving.prod_of_left
+    (f := fun z : E × ℝ ↦ z.1 - z.2 • v)
+    (continuous_fst.sub (continuous_snd.smul continuous_const)).measurable.aemeasurable
+    (.of_forall fun t ↦ (measurePreserving_sub_right μ (t • v)).quasiMeasurePreserving))
+
 /-- A function of two variables that is piecewise in the first variable, equal to `L i y` on the
 measurable set `P i` of a finite family, is almost everywhere strongly measurable for the product
 measure when every slice `L i` is. -/

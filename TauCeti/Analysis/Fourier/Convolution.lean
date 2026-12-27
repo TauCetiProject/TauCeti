@@ -100,3 +100,32 @@ theorem convolution_fourierInv_eq (B : E →L[ℂ] F →L[ℂ] G) (hu : Integrab
 end Bilinear
 
 end Real
+
+/-- Convolution of an inverse Fourier transform along `v` has the line symbol evaluated
+at the frequency component `⟪ξ, v⟫`. No normalization of `v` is necessary. -/
+theorem MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul
+    {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    {g : E → X} {K : ℝ → ℂ} (hK : Integrable K) (hg : Integrable g) (v x : E) :
+    (∫ t : ℝ, K t • 𝓕⁻ g (x - t • v)) = 𝓕⁻ (fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) x := by
+  let L := (innerₗ E).flip ∘ₗ LinearMap.toSpanSingleton ℝ E v
+  let u := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • g ξ
+  have hu : Integrable u := hg.fourierChar_smul (by fun_prop)
+  have hL : Continuous fun z : ℝ × E ↦ L z.1 z.2 :=
+    continuous_snd.inner (𝕜 := ℝ) (continuous_fst.smul (continuous_const (y := v)))
+  have hline (t : ℝ) : VectorFourier.fourierIntegral 𝐞 volume L.flip u t =
+      𝓕⁻ g (x - t • v) := by
+    unfold L
+    rw [VectorFourier.fourierIntegral_flip_comp, LinearMap.flip_flip,
+      LinearMap.toSpanSingleton_apply, Real.fourierInv_eq_fourier_neg, neg_sub]
+    exact TauCeti.fourier_fourierChar_smul g x (t • v)
+  have hsymbol (ξ : E) : VectorFourier.fourierIntegral 𝐞 volume L K ξ = 𝓕 K ⟪ξ, v⟫ := by
+    simp only [VectorFourier.fourierIntegral, L, LinearMap.comp_apply, LinearMap.flip_apply,
+      LinearMap.toSpanSingleton_apply, innerₗ_apply_apply, real_inner_smul_right,
+      Real.fourier_real_eq]
+  simp_rw [← hline]
+  rw [← VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar hL hK hu,
+    Real.fourierInv_eq]
+  exact integral_congr_ae (.of_forall fun ξ ↦ by
+    simp only [hsymbol, u, Circle.smul_def]
+    exact smul_comm _ _ _)

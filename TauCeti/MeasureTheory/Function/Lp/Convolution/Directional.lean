@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -21,9 +22,10 @@ Whitney cube. The coefficients can be dependent and the random measure need only
 s-finite.
 
 We use `TauCeti.measurePreserving_orthogonalLineEquiv` to apply the estimate on almost
-every parallel line. A separate directional Young inequality gives existence of the
-integrals almost everywhere for integrable kernels. Its proof adapts the lower integral
-estimate in `MeasureTheory.eLpNorm_lintegral_convolution_le` to translations by `t • v`.
+every parallel line. For integrable kernels a directional Young inequality gives
+a.e. integrability of the line integrands and an `Lᵖ` output. When the target is complete,
+the Bochner integrals therefore exist almost everywhere. The proof adapts the lower
+integral estimate in `MeasureTheory.eLpNorm_lintegral_convolution_le` to translations by `t • v`.
 
 ## References
 
@@ -44,24 +46,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   [BorelSpace E] {μ : Measure E} [SFinite μ]
   [μ.IsAddRightInvariant] {f : E → X}
 
-/-- Translating the spatial variable by a multiple of a fixed vector preserves a.e.
-strong measurability on the product of space and the line. -/
-theorem AEStronglyMeasurable.comp_sub_smul_prod {Y : Type*} [TopologicalSpace Y] {g : E → Y}
-    (hf : AEStronglyMeasurable g μ) (v : E) :
-    AEStronglyMeasurable (fun z : E × ℝ ↦ g (z.1 - z.2 • v)) (μ.prod volume) := by
-  exact hf.comp_quasiMeasurePreserving (QuasiMeasurePreserving.prod_of_left
-    (f := fun z : E × ℝ ↦ z.1 - z.2 • v)
-    (continuous_fst.sub (continuous_snd.smul continuous_const)).measurable.aemeasurable
-    (.of_forall fun t ↦ (measurePreserving_sub_right μ (t • v)).quasiMeasurePreserving))
-
-/-- An integrable kernel acting along a fixed vector gives an absolutely convergent
-integral almost everywhere and an `Lᵖ` output. This also applies to the zero vector. -/
+/-- For any vector, including zero, the line integrand is `Integrable` almost everywhere
+and the output satisfies `MemLp`. If `X` is complete, the Bochner integral exists a.e. -/
 theorem Integrable.ae_integrable_and_memLp_integral_sub_smul [NormedSpace ℝ X]
     {K : ℝ → ℝ} (hK : Integrable K) (hf : MemLp f p μ) (hp : 1 ≤ p) (v : E) :
     (∀ᵐ x ∂μ, Integrable fun t : ℝ ↦ K t • f (x - t • v)) ∧
       MemLp (fun x ↦ ∫ t : ℝ, K t • f (x - t • v)) p μ := by
   have hp₀ := (zero_lt_one.trans_le hp).ne'
-  have hg := hf.aestronglyMeasurable.comp_sub_smul_prod v
+  have hg := hf.aestronglyMeasurable.comp_sub_smul_prod (ν := volume) v
   have hm : AEStronglyMeasurable (fun z : E × ℝ ↦ K z.2 • f (z.1 - z.2 • v))
       (μ.prod volume) := hK.aestronglyMeasurable.comp_snd.smul hg
   have hbound : eLpNorm (fun x ↦ ∫⁻ t : ℝ, ‖K t‖ₑ * ‖f (x - t • v)‖ₑ) p μ < ∞ := by
@@ -90,14 +82,14 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] {f : E → X}
   {ι Ω 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-  [NormedSpace ℝ X] [NormedField 𝕜] [NormedSpace 𝕜 X]
+  [NormedSpace ℝ X] [TopologicalSpace 𝕜] [SMul 𝕜 X] [ContinuousSMul 𝕜 X]
 
 /-- A randomized convolution estimate on the line holds along every unit direction
 with the same constant. This includes the infinite exponent. -/
 theorem eLpNorm_sum_smul_integral_sub_smul_le_of_convolution
     {K : ι → ℝ → ℝ} (hK : ∀ i, AEStronglyMeasurable (K i) volume)
     {r : ι → Ω → 𝕜} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
-    (hp : p ≠ 0) {C : ℝ≥0∞}
+    {C : ℝ≥0∞}
     (h : ∀ g : ℝ → X, MemLp g p volume →
       eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 • (K i ⋆ g) z.1) p (volume.prod μ) ≤
         C * eLpNorm g p volume)
@@ -120,7 +112,7 @@ theorem eLpNorm_sum_smul_integral_sub_smul_le_of_convolution
     ← eLpNorm_comp_measurePreserving hf.aestronglyMeasurable hline,
     eLpNorm_prod_eq_eLpNorm_eLpNorm (hs.comp_measurePreserving hprod),
     eLpNorm_prod_eq_eLpNorm_eLpNorm hsec.aestronglyMeasurable,
-    ← eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.mpr hp)]
+    ← eLpNorm_const_mul_ennreal hsec.aestronglyMeasurable.eLpNorm_prod_right]
   apply eLpNorm_mono_eNorm_ae (hs.comp_measurePreserving hprod).eLpNorm_prod_right
   filter_upwards [hsec.ae_memLp_prod_right] with y hy
   simpa only [eNorm_eq_self, Function.comp_apply,
