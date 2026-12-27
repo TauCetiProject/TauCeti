@@ -161,11 +161,14 @@ restriction of `D ⊗_A S` along `φ` extended to `S`. -/
 theorem baseChange_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →ₐ[A] R) :
     (D.comap φ).baseChange S =
       (D.baseChange S).comap (Algebra.TensorProduct.map (AlgHom.id S S) φ) := by
+  have hφ : φ.toLinearMap.baseChange S =
+      (Algebra.TensorProduct.map (AlgHom.id S S) φ).toLinearMap := by
+    ext
+    simp
   refine Determinant.ext ?_
   rw [toLaw_baseChange, toLaw_comap, toLaw_comap, toLaw_baseChange,
-    PolynomialLaw.baseChange_comp, LinearMap.toPolynomialLaw_baseChange,
+    PolynomialLaw.baseChange_comp, LinearMap.toPolynomialLaw_baseChange, hφ,
     PolynomialLaw.comp_assoc]
-  congr 2
 
 /-- Scalar extension in two steps `A → S → T` is scalar extension to `T`, under
 `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`. -/
@@ -183,8 +186,8 @@ theorem baseChange_baseChange (T : Type*) [CommSemiring T] [Algebra A T] [Algebr
   · congr 1
     ext
     simp
-  · rw [← TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv]
-    rfl
+  · ext
+    simp
 
 end CommSemiring
 

@@ -204,14 +204,19 @@ theorem baseChange_baseChange (f : M →ₚₗ[R] N) (T : Type*) [CommSemiring T
   have : IsScalarTower R T U := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower R S U := IsScalarTower.of_algebraMap_eq fun a ↦
     congrArg (algebraMap T U) (IsScalarTower.algebraMap_apply R S T a)
-  rw [toFun'_baseChange, toFun_baseChange, comp_toFun', comp_toFun', Function.comp_apply,
-    Function.comp_apply, toFun'_baseChange, LinearMap.toPolynomialLaw_toFun',
-    LinearMap.toPolynomialLaw_toFun', AlgebraTensorModule.cancelBaseChange_cancelBaseChange,
-    LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq,
-    AlgebraTensorModule.cancelBaseChange_cancelBaseChange, ← LinearMap.comp_apply,
-    ← LinearMap.baseChange_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-    LinearEquiv.refl_toLinearMap, LinearMap.baseChange_id, LinearMap.id_apply,
-    LinearEquiv.apply_symm_apply]
+  -- On the output side, the two-step cancellation inverse is the one-step one followed by
+  -- undoing the inner cancellation under `U ⊗[T] -`.
+  have hN (y : U ⊗[R] N) :
+      (AlgebraTensorModule.cancelBaseChange S T U U (S ⊗[R] N)).symm
+          ((AlgebraTensorModule.cancelBaseChange R S U U N).symm y) =
+        (AlgebraTensorModule.cancelBaseChange R S T T N).symm.toLinearMap.baseChange U
+          ((AlgebraTensorModule.cancelBaseChange R T U U N).symm y) := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq,
+      AlgebraTensorModule.cancelBaseChange_cancelBaseChange]
+    simp [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
+  simp only [toFun'_baseChange, toFun_baseChange, comp_toFun', Function.comp_apply,
+    LinearMap.toPolynomialLaw_toFun']
+  rw [AlgebraTensorModule.cancelBaseChange_cancelBaseChange, hN]
 
 /-- Scalar extension preserves homogeneity of a given degree. -/
 theorem IsHomogeneousOfDegree.baseChange {n : ℕ} {f : M →ₚₗ[R] N}
