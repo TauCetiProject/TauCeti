@@ -457,6 +457,16 @@ lemma pullbackCompIsoOfCommSq_id_inv_app (σ : X ⟶ Y)
   simp only [Functor.id_map, eqToHom_map] at hn
   rw [← reassoc_of% hn, eqToHom_trans_assoc]
 
+/-- The comparison around a square whose two paths consist of propositionally equal maps is the
+transport along these equalities. -/
+lemma pullbackCompIsoOfCommSq_hom_app_of_eq {t l : X ⟶ Y} {r b : Y ⟶ Z} (h : t = l) (h' : r = b)
+    (sq : CommSq t l r b) (M : FiniteLocallyFreeSheaf Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app M =
+      (pullback t).map (eqToHom (congrArg (fun k ↦ (pullback k).obj M) h')) ≫
+        eqToHom (congrArg (fun k ↦ (pullback k).obj ((pullback b).obj M)) h) := by
+  subst h h'
+  simp [pullbackCompIsoOfCommSq]
+
 /-- The comparison around a square whose vertical maps are propositionally identities is given by
 the two identity comparisons. For the identity square itself this is
 `pullbackCompIsoOfCommSq_id_inv_app`. -/
