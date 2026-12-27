@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Dolbeault
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
 
 /-!
 # The Dolbeault Laplacians and the conjugate Hodge star
@@ -202,17 +203,10 @@ theorem mapCoeff_conj_delBarLaplacian (o : Manifold.Orientation I M (Fin m)) (hk
       J.delLaplacian o hkl (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) α) := by
   have hconj (c : ℂ) (z : ℂ) : Complex.conjCLE (c • z) = (starRingEnd ℂ) c • Complex.conjCLE z := by
     simp
-  rcases k with _ | k <;> rcases l with _ | l
-  · simp
-  · rw [delBarLaplacian_zero_add_one J o hkl (by omega),
-      delLaplacian_zero_add_one J o hkl (by omega), mapCoeff_conj_delBarCodifferential,
-      J.mapCoeff_delBar_of_map_smul_conj hconj]
-  · rw [delBarLaplacian_add_one_zero, delLaplacian_add_one_zero,
-      J.mapCoeff_delBar_of_map_smul_conj hconj, mapCoeff_conj_delBarCodifferential]
-  · rw [delBarLaplacian_add_one_add_one J o hkl (by omega),
-      delLaplacian_add_one_add_one J o hkl (by omega), map_add, mapCoeff_conj_delBarCodifferential,
-      J.mapCoeff_delBar_of_map_smul_conj hconj, J.mapCoeff_delBar_of_map_smul_conj hconj,
-      mapCoeff_conj_delBarCodifferential]
+  exact map_laplacian_of_intertwining
+    (fun _ ↦ (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)).toAddMonoidHom)
+    (fun _ α ↦ J.mapCoeff_delBar_of_map_smul_conj hconj α)
+    (fun hkl β ↦ mapCoeff_conj_delBarCodifferential J o hkl β) hkl α
 
 /-- **Conjugation exchanges the Dolbeault Laplacians**: `conj (Δ_∂ α) = Δ_∂bar (conj α)`. -/
 theorem mapCoeff_conj_delLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
