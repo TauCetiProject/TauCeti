@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
 import TauCeti.Algebra.HopfAlgebra.Integral.Kac
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.Matrix.PosDef
 
@@ -19,7 +20,9 @@ import Mathlib.LinearAlgebra.Matrix.PosDef
 # Woronowicz matrices of finite corepresentations
 
 Applying the character `f_z` entrywise to a finite coefficient matrix gives the matrix of
-the corresponding convolution action. At `z = 1` this is the Woronowicz matrix `F`.
+the corresponding convolution action by `Module.Basis.toMatrix_convolutionAction`.
+At `z = 1` this is the Woronowicz matrix `F`, with its normalization on simple unitary
+comodules given by `AlgebraicHaar.map_woronowiczCharacter_one_coefficientMatrix`.
 The convolution law gives its inverse, and the star and antipode laws show that evaluation at
 a real parameter is Hermitian on unitary coefficient matrices. Factoring the evaluation at
 `t` as the adjoint square of the invertible evaluation at `t / 2` gives positive definiteness
@@ -70,12 +73,6 @@ section Fintype
 
 variable [Fintype ι]
 
-/-- The convolution action of `f_z` on the comodule is represented by its Woronowicz matrix. -/
-theorem toMatrix_convolutionAction_woronowiczCharacter [DecidableEq ι] (z : ℂ) (b : Basis ι ℂ M) :
-    LinearMap.toMatrix b b (convolutionAction (toConv (h.woronowiczCharacter z).toLinearMap)) =
-      h.woronowiczMatrix z b :=
-  b.toMatrix_convolutionAction _
-
 /-- Addition of character parameters becomes multiplication of the corresponding matrices. -/
 theorem woronowiczMatrix_add (z w : ℂ) (b : Basis ι ℂ M) :
     h.woronowiczMatrix (z + w) b = h.woronowiczMatrix z b * h.woronowiczMatrix w b := by
@@ -125,13 +122,6 @@ theorem posDef_woronowiczMatrix [DecidableEq ι] (t : ℝ) (b : Basis ι ℂ M)
   exact Matrix.PosDef.conjTranspose_mul_self _
     (Matrix.mulVec_injective_iff_isUnit.mpr (h.isUnit_woronowiczMatrix s b))
 
-/-- On a simple comodule, the modular matrix is the transpose of the normalized
-unitarizing matrix from weighted Schur orthogonality. -/
-theorem woronowiczMatrix_one [DecidableEq ι] [IsSimpleOrder (Subcomodule ℂ A M)]
-    (b : Basis ι ℂ M) (hb : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
-    h.woronowiczMatrix 1 b = (unitarizingMatrix h.toLinearMap b)ᵀ :=
-  h.map_woronowiczCharacter_one_coefficientMatrix b hb
-
 /-- On every finite comodule, evaluation at one intertwines its coefficient matrix
 with the coefficient matrix obtained by applying the square of the antipode. -/
 theorem map_antipode_comp_antipode_eq_woronowiczMatrix (b : Basis ι ℂ M) :
@@ -152,8 +142,8 @@ theorem woronowiczMatrix_prod (z : ℂ) (b : Basis ι ℂ M) (c : Basis κ ℂ N
     h.woronowiczMatrix z (b.prod c) =
       Matrix.fromBlocks (h.woronowiczMatrix z b) 0 0 (h.woronowiczMatrix z c) := by
   let _ : Comodule ℂ A (M × N) := Comodule.Prod
-  rw [woronowiczMatrix, coefficientMatrix_prod]
-  ext (i | i) (j | j) <;> simp
+  rw [woronowiczMatrix, coefficientMatrix_prod, Matrix.fromBlocks_map]
+  simp only [Matrix.map_zero _ (map_zero _), woronowiczMatrix]
 
 /-- A tensor product has the Kronecker product of the two Woronowicz matrices
 in the tensor product basis. -/
@@ -163,8 +153,8 @@ theorem woronowiczMatrix_tensorProduct (z : ℂ) (b : Basis ι ℂ M) (c : Basis
     h.woronowiczMatrix z (b.tensorProduct c) =
       h.woronowiczMatrix z b ⊗ₖ h.woronowiczMatrix z c := by
   let _ := Comodule.tensor ℂ A M N
-  ext ⟨i, k⟩ ⟨j, l⟩
-  simp
+  rw [woronowiczMatrix, b.coefficientMatrix_tensorProduct]
+  exact Matrix.map_kronecker _ _ (h.woronowiczCharacter z)
 
 /-- For an involutive antipode every Woronowicz character is the counit, since both
 the modular automorphism and the square of the antipode are the identity. -/
