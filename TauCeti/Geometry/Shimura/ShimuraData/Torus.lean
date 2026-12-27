@@ -67,8 +67,9 @@ def ofTorus.point : (ofTorus T h).Point :=
   ofHom.point _ _ _ _ _
 
 /-- The group of a torus datum is commutative. -/
-instance : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj :=
-  T.instIsCocomm
+instance : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj := by
+  rw [ofTorus_G]
+  infer_instance
 
 /-- The point type of a torus datum has its defining homomorphism as its sole element. -/
 instance : Unique (ofTorus T h).Point where

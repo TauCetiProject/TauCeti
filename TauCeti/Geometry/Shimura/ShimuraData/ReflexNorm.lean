@@ -148,6 +148,9 @@ with values in the finite adelic points of the Shimura datum `(T, h)`. These are
 whereas `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom` has values in the points formed with
 the ring of integers `𝓞 ℚ`; the two are identified by
 `TauCeti.AdelicPoints.finiteAdelicPointsEquiv`. -/
+-- The coordinate algebra of the group of `ofTorus T h` is `T.obj.obj` by definition (`ofTorus_G`).
+-- A cast along that equation would only obstruct computations, so the two are identified by
+-- unfolding, here and in the lemmas below.
 def finiteIdelicReflexNorm :
     (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* (PureDatum.ofTorus T h).FiniteAdelicPoints :=
   (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
@@ -183,6 +186,7 @@ theorem finiteIdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
     Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
   rw [finiteAdelicPointsEquiv_finiteIdelicReflexNorm, ← finiteIdelePointsHom_apply,
     finiteIdelePointsHom_unitEmbedding]
+  -- By `ofTorus_G`, the diagonal of the group of the datum is the diagonal of `T`.
   exact (AdelicPoints.finiteAdelicPointsEquiv_finiteDiagonal _ _).symm
 
 /-- If the cocharacter `μ_h` is trivial, so is the reflex norm on finite ideles. -/
