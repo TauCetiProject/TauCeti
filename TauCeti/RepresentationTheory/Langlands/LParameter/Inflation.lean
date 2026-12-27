@@ -45,7 +45,9 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] {H : _root_.CommHopfAlgCa
   {η : Γ →ₜ* Q} {N : Subgroup Γ} [N.Normal] {ρ' : Γ ⧸ N →* Aut H}
 
 omit [TopologicalSpace R] in
-private theorem pointsAction_mk (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ)) (γ : Γ) :
+/-- If the action `ρ'` of `Γ ⧸ N` induces the action of `Γ` on the coordinate ring, then it induces
+the action of `Γ` on points. -/
+theorem pointsAction_mk (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ)) (γ : Γ) :
     pointsAction ρ' A γ = (pointsAction ρ A).comp (η : Γ →* Q) γ := by
   ext x h
   simp [hρ]
@@ -64,11 +66,16 @@ noncomputable def inflateEquiv :
           (fun γ hγ ↦ CrossedCocycle.mem_ker.2 (c.property γ hγ)) hN⟩, c.property⟩
       invFun φ := ⟨φ.val.toCrossedCocycle, φ.property⟩ }
 
+/-- The underlying crossed cocycle of an inflated L-parameter is the inflated crossed cocycle. -/
+@[simp]
+theorem toCrossedCocycle_inflateEquiv (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ d).val.toCrossedCocycle = d.inflate (pointsAction_mk hρ) := by
+  simp [inflateEquiv]
+
 @[simp]
 theorem inflateEquiv_apply (d : CrossedCocycle (pointsAction ρ' A)) (γ : Γ) :
     (inflateEquiv hN hρ d).val γ = d γ := by
-  rw [← toCrossedCocycle_apply]
-  simp [inflateEquiv]
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_inflateEquiv, CrossedCocycle.inflate_apply]
 
 @[simp]
 theorem inflateEquiv_symm_apply (φ : {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
@@ -82,15 +89,11 @@ theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsActi
       (inflateEquiv hN hρ d).val.map f :=
   ext fun γ ↦ by simp
 
-/-- Inflation commutes with gauge. -/
+/-- Inflation commutes with gauge if `Q` is discrete. -/
 @[simp]
 theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
-    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val := by
-  have h (d : CrossedCocycle (pointsAction ρ' A)) :
-      (inflateEquiv hN hρ d).val.toCrossedCocycle = d.inflate (pointsAction_mk hρ) :=
-    CrossedCocycle.ext fun γ ↦ by simp
-  exact toCrossedCocycle_injective <| by
-    rw [toCrossedCocycle_smul, h, h, CrossedCocycle.inflate_smul]
+    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
+  toCrossedCocycle_injective <| by simp
 
 end TauCeti.LParameter
