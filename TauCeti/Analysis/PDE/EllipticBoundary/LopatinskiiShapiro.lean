@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.Analysis.PDE.EllipticBoundary.HalfLineSolution
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -25,8 +28,10 @@ dimension `m⁺ = deg M⁺`, and the condition says that the boundary map
 `v ↦ ((q h)(D_t) v (0))_h` (`Polynomial.lopatinskiiShapiroMap`) is a linear bijection from that
 space onto `ι → ℂ` (`Polynomial.isLopatinskiiShapiroAt_iff_bijective`). In particular it forces
 the number of boundary conditions to be `m⁺`
-(`Polynomial.IsLopatinskiiShapiroAt.natDegree_plusFactor_eq`), and it is unchanged when the
-boundary operators are replaced by an invertible linear combination of them
+(`Polynomial.IsLopatinskiiShapiroAt.natDegree_plusFactor_eq`), it fails when `p` and all the
+`q h` share a root in the closed upper half-plane
+(`Polynomial.not_isLopatinskiiShapiroAt_of_isRoot`), and it is unchanged when the boundary
+operators are replaced by an invertible linear combination of them
 (`Polynomial.isLopatinskiiShapiroAt_sum_C_mul_iff`). The Dirichlet conditions
 `D_t^k v (0)`, `k < m⁺`, always satisfy it (`Polynomial.isLopatinskiiShapiroAt_X_pow`), by
 uniqueness for the initial value problem.
@@ -39,7 +44,9 @@ the condition holds exactly when the remainders `q h %ₘ M⁺` are linearly ind
 (`Polynomial.isLopatinskiiShapiroAt_iff_linearIndependent`), a condition on polynomials that no
 longer mentions the differential equation. With a single root `a` in the upper half-plane and a
 single boundary operator `q`, it reads `q(a) ≠ 0`
-(`Polynomial.isLopatinskiiShapiroAt_iff_eval_ne_zero`).
+(`Polynomial.isLopatinskiiShapiroAt_iff_eval_ne_zero`). With a double root `a` and two boundary
+operators `q₀`, `q₁`, it reads `(q₀ q₁' - q₀' q₁)(a) ≠ 0`, the Wronskian of the pair at `a`
+(`Polynomial.isLopatinskiiShapiroAt_iff_eval_wronskian_ne_zero`).
 
 ## References
 
@@ -129,6 +136,23 @@ theorem IsLopatinskiiShapiroAt.natDegree_plusFactor_eq [Fintype ι]
   have := finiteDimensional_polyDerivOpKer (plusFactor_ne_zero p)
   rw [← finrank_polyDerivOpKer (plusFactor p), (LinearEquiv.ofBijective _ hb).finrank_eq,
     Module.finrank_fintype_fun_eq_card]
+
+/-- **A common root in the closed upper half-plane.** If `p` and every boundary polynomial `q h`
+vanish at some `σ` with `0 ≤ Im σ`, the Lopatinskii–Shapiro condition fails: the solution `e^{iσt}`
+of `p(D_t) v = 0`, bounded on `[0, ∞)`, and the solution `0` both have vanishing boundary data. -/
+theorem not_isLopatinskiiShapiroAt_of_isRoot {σ : ℂ} (hσ : 0 ≤ σ.im) (hp : p.IsRoot σ)
+    (hq : ∀ h, (q h).IsRoot σ) : ¬IsLopatinskiiShapiroAt p q := by
+  intro H
+  have he : IsBoundedHalfLineSolution p (fun t : ℝ ↦ exp (I * σ * t)) := by
+    obtain ⟨hs, heq⟩ := mem_polyDerivOpKer.mp (cexp_mem_polyDerivOpKer hp)
+    refine isBoundedHalfLineSolution_def.mpr ⟨hs, heq, 1, fun t ht ↦ ?_⟩
+    rw [norm_exp, Real.exp_le_one_iff]
+    simpa using mul_nonneg hσ (Set.mem_Ici.mp ht)
+  have h0 : IsBoundedHalfLineSolution p 0 :=
+    isBoundedHalfLineSolution_def.mpr ⟨contDiff_const, fun t ↦ by simp, 0, fun t _ ↦ by simp⟩
+  have := (H 0).unique ⟨he, fun h ↦ by simp [polyDerivOp_cexp, (hq h).eq_zero]⟩
+    ⟨h0, fun h ↦ by simp⟩
+  simpa using congrFun this 0
 
 /-- **Invariance.** Replacing the boundary operators by an invertible linear combination of them
 does not change the Lopatinskii–Shapiro condition. -/
@@ -243,5 +267,34 @@ theorem isLopatinskiiShapiroAt_iff_eval_ne_zero [Unique ι] {a : ℂ}
     rw [← natDegree_plusFactor_eq_upperRootCount, ha, natDegree_X_sub_C, Fintype.card_unique]
   rw [isLopatinskiiShapiroAt_iff_linearIndependent hreal hm, linearIndependent_unique_iff, ha,
     modByMonic_X_sub_C_eq_C_eval, ne_eq, C_eq_zero]
+
+/-- **A double root.** If `p` has no real root and a single root `a` in the upper half-plane, of
+multiplicity two, so that `M⁺ = (X - a)²`, two boundary operators `q 0` and `q 1` satisfy the
+Lopatinskii–Shapiro condition exactly when their Wronskian `q₀ q₁' - q₀' q₁` does not vanish at
+`a`. The remainder of `q h` modulo `(X - a)²` is `(q h)(a) + (q h)'(a) (X - a)`
+(`Polynomial.modByMonic_X_sub_C_sq`), and the Wronskian at `a` is the determinant of these
+coordinates. -/
+theorem isLopatinskiiShapiroAt_iff_eval_wronskian_ne_zero {q : Fin 2 → ℂ[X]} {a : ℂ}
+    (hreal : ∀ τ : ℝ, p.eval (τ : ℂ) ≠ 0) (ha : plusFactor p = (X - C a) ^ 2) :
+    IsLopatinskiiShapiroAt p q ↔ ((q 0).wronskian (q 1)).eval a ≠ 0 := by
+  have hm : upperRootCount p = Fintype.card (Fin 2) := by
+    rw [← natDegree_plusFactor_eq_upperRootCount, ha, (monic_X_sub_C a).natDegree_pow,
+      natDegree_X_sub_C, Fintype.card_fin]
+  -- The remainder of `q h` modulo `(X - a)²` has the coordinates `q h (a)` and `(q h)' (a)` in
+  -- the basis `1, X - a`; these coordinates form the rows of the matrix `A`.
+  let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun h ↦ ![(q h).eval a, (q h).derivative.eval a]
+  let ψ : (Fin 2 → ℂ) →ₗ[ℂ] ℂ[X] :=
+    Fintype.linearCombination ℂ fun k : Fin 2 ↦ (X - C a) ^ (k : ℕ)
+  have hψ : LinearMap.ker ψ = ⊥ :=
+    LinearMap.ker_eq_bot.mpr (Function.LeftInverse.injective (g := TauCeti.taylorJet a 2)
+      (TauCeti.taylorJet_sum_smul_X_sub_C_pow a))
+  have hrem : (fun h ↦ q h %ₘ plusFactor p) = ψ ∘ A.row := by
+    ext1 h
+    simp [ha, modByMonic_X_sub_C_sq, ψ, A, Fintype.linearCombination_apply, smul_eq_C_mul]
+  have hdet : A.det = ((q 0).wronskian (q 1)).eval a := by
+    simp [A, Matrix.det_fin_two, wronskian]
+  rw [isLopatinskiiShapiroAt_iff_linearIndependent hreal hm, hrem,
+    LinearMap.linearIndependent_iff ψ hψ, Matrix.linearIndependent_row_iff_isUnit,
+    Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, hdet]
 
 end Polynomial

@@ -5,12 +5,14 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.InfinitelyDivisible.Exponent
-import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
+import TauCeti.Probability.LevyProcesses.LargeJumpSum
+import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 
@@ -31,10 +33,11 @@ its jumps of size at most `1`.
 
 This file defines the shells, the shell sums and their limit, and proves the facts about them
 that need only one shell at a time. For a Poisson random measure of intensity `Leb ⊗ ν`, the shell
-sum `M^n_t` has mean `0` and characteristic function `exp (t ∫_{S_n} (e^{iur} - 1 - iur) dν)`
-whenever `ν (S_n) < ∞`. When `∫_{|r| ≤ 1} r² dν < ∞`, every shell has finite measure, the
-exponents converge to `t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν`, so the characteristic functions of
-the shell sums converge to `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
+sum `M^n` is a Lévy process, and `M^n_t` has mean `0` and characteristic function
+`exp (t ∫_{S_n} (e^{iur} - 1 - iur) dν)`, whenever `ν (S_n) < ∞`. When `∫_{|r| ≤ 1} r² dν < ∞`,
+every shell has finite measure, the exponents converge to `t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν`,
+so the characteristic functions of the shell sums converge to
+`exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
 
 ## Main definitions
 
@@ -50,6 +53,8 @@ the shell sums converge to `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_compensatedShellSum`: `E M^n_t = 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedShellSum`: the
   characteristic function of `M^n_t`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_compensatedShellSum`: `M^n` is a Lévy
+  process.
 * `TauCeti.Probability.tendsto_setIntegral_smallJumpShell`: integrals over the shells tend to the
   integral over `{|r| ≤ 1}` for an integrand vanishing at `0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_charFun_map_compensatedShellSum`: the
@@ -214,7 +219,7 @@ private theorem nnvolume_prod_Ioc_smallJumpShell_lt_top (hn : ν (smallJumpShell
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hn
 
 /-- The mark is integrable against `Leb ⊗ ν` on `(0, t] × S_n` when `ν (S_n) < ∞`. -/
-private theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < ∞)
+theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < ∞)
     (t : ℝ≥0) :
     IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Ioc 0 t ×ˢ smallJumpShell n) (nnvolume.prod ν) := by
   refine IntegrableOn.of_bound (nnvolume_prod_Ioc_smallJumpShell_lt_top hn t)
@@ -248,36 +253,6 @@ theorem IsPoissonRandomMeasure.integral_compensatedShellSum
     Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ r)]
   simp
 
-/-- The finite-window formula for the uncompensated shell sum `Y = ∫_{(0,t] × S_n} r dN`:
-`E e^{iuY} = exp (t ∫_{S_n} (e^{iur} - 1) dν)`. -/
-private theorem IsPoissonRandomMeasure.complexMGF_setIntegral_snd_smallJumpShell
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hn : ν (smallJumpShell n) < ∞)
-    (t : ℝ≥0) (u : ℝ) :
-    complexMGF (fun ω ↦ ∫ p in Ioc 0 t ×ˢ smallJumpShell n, p.2 ∂N ω) P (u * I) =
-      cexp ((t : ℝ) • ∫ r in smallJumpShell n, (cexp ((u * r : ℝ) * I) - 1) ∂ν) := by
-  set A := Ioc 0 t ×ˢ smallJumpShell n with hAdef
-  have hA : MeasurableSet A := measurableSet_Ioc.prod (measurableSet_smallJumpShell n)
-  set f : ℝ≥0 × ℝ → ℝ := A.indicator Prod.snd with hfdef
-  have hfC (p : ℝ≥0 × ℝ) : |f p| ≤ 1 := by
-    by_cases hp : p ∈ A
-    · simpa [hfdef, hp] using hp.2.2
-    · simp [hfdef, hp]
-  have hsupp : nnvolume.prod ν (support f) < ∞ :=
-    (measure_mono support_indicator_subset).trans_lt
-      (nnvolume_prod_Ioc_smallJumpShell_lt_top hn t)
-  have hY := hN.complexMGF_integral (measurable_snd.indicator hA) hfC hsupp (u * I)
-  simp_rw [integral_indicator hA] at hY
-  have hexp : (fun p : ℝ≥0 × ℝ ↦ cexp (u * I * (A.indicator Prod.snd p : ℝ)) - 1) =
-      A.indicator fun p ↦ cexp ((u * p.2 : ℝ) * I) - 1 := by
-    ext p
-    by_cases hp : p ∈ A
-    · simp only [indicator_of_mem hp, ofReal_mul]
-      ring_nf
-    · simp [hp]
-  rwa [hexp, integral_indicator hA, hAdef,
-    Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ cexp ((u * r : ℝ) * I) - 1),
-    tsub_zero] at hY
-
 /-- **The characteristic function of a shell sum.** For a Poisson random measure `N` of
 intensity `Leb ⊗ ν` and a shell `S_n` of finite `ν`-measure,
 `E e^{iuM^n_t} = exp (t ∫_{S_n} (e^{iur} - 1 - iur) dν)`. -/
@@ -307,9 +282,11 @@ theorem IsPoissonRandomMeasure.charFun_map_compensatedShellSum
       (P.map Y).map (· + -((t : ℝ) * ∫ r in smallJumpShell n, r ∂ν)) := by
     rw [Measure.map_map (measurable_add_const _) hY]
     exact congrArg P.map (funext fun ω ↦ by rw [compensatedShellSum_def, sub_eq_add_neg]; rfl)
-  rw [hmap, charFun_map_add_const, ← complexMGF_mul_I hY.aemeasurable, hYdef,
-    hN.complexMGF_setIntegral_snd_smallJumpShell hn t u, ← Complex.exp_add,
-    integral_sub hint₁ hint₂]
+  rw [hmap, charFun_map_add_const, hYdef, hN.charFun_map_setIntegral
+    measurable_snd.aestronglyMeasurable
+    (measurableSet_Ioc.prod hS) (nnvolume_prod_Ioc_smallJumpShell_lt_top hn t),
+    Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ cexp ((u * r : ℝ) * I) - 1),
+    tsub_zero, ← Complex.exp_add, integral_sub hint₁ hint₂]
   congr 1
   have hc : ∫ r in smallJumpShell n, ((u * r : ℝ) : ℂ) * I ∂ν =
       (u : ℂ) * I * ((∫ r in smallJumpShell n, r ∂ν : ℝ) : ℂ) := by
@@ -318,6 +295,18 @@ theorem IsPoissonRandomMeasure.charFun_map_compensatedShellSum
     ring
   rw [hc, Complex.real_smul, Real.inner_apply]
   push_cast
+  ring
+
+/-- **The shell sums are Lévy processes.** For a Poisson random measure `N` of intensity `Leb ⊗ ν`
+and a shell `S_n` of finite `ν`-measure, `M^n` is a Lévy process: the sum of the marks of `N` in
+`S_n` with a deterministic drift. -/
+theorem IsPoissonRandomMeasure.isLevyProcess_compensatedShellSum
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hn : ν (smallJumpShell n) < ∞) :
+    IsLevyProcess (compensatedShellSum N ν n) P := by
+  convert (hN.isLevyProcess_setIntegral_Ioc_prod measurable_id (measurableSet_smallJumpShell n)
+    hn).affine (-∫ r in smallJumpShell n, r ∂ν) 1 using 3 with t ω
+  rw [compensatedShellSum_def]
+  simp only [id_eq]
   ring
 
 end Poisson

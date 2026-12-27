@@ -24,8 +24,8 @@ monic polynomial over `A` sends `x` into `J`.
 The point of reaching a *prime* is that `R ⧸ J` is then a **domain**. So a theorem about integral
 elements proved only for domains extends to an arbitrary commutative ring, as long as its
 hypothesis survives pulling back along `Ideal.Quotient.mk J`. The valuative criterion
-`TauCeti.isIntegral_of_forall_valuation_le_one` — the hard direction of Wedhorn's Proposition
-7.18 — is such a theorem, and is what this file was written for.
+`TauCeti.isIntegral_of_forall_valuation_le_one` — the algebraic, topology-free analogue of
+Wedhorn's Proposition 7.18(1) — is such a theorem, and is what this file was written for.
 
 ## Main results
 

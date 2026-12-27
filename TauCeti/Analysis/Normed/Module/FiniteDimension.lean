@@ -69,6 +69,8 @@ vectors span those subspaces.
 * `Module.Basis.continuous_equivFunL_symm_of_continuous`,
   `Module.Basis.continuous_equivFunL_of_continuous`: a family of bases whose vectors depend
   continuously on a parameter has continuously varying frame and coordinate maps.
+* `Module.Basis.norm_repr_le_opNorm_equivFunL_mul`: the coordinates in a finite basis are bounded
+  by a constant multiple of the norm.
 * `Module.Basis.isBounded_of_norm_apply_le`: a set of continuous linear maps whose values on a
   finite basis are uniformly bounded is bounded.
 * `ContinuousLinearEquiv.piRing_apply`, `ContinuousLinearEquiv.piRing_symm_apply`: the
@@ -352,6 +354,13 @@ theorem isBounded_of_norm_apply_le {G : Type*} [NormedAddCommGroup G] [NormedSpa
   refine (Metric.isBounded_iff_subset_closedBall 0).2 ⟨C * max M 0, fun u hu ↦ ?_⟩
   rw [Metric.mem_closedBall, dist_zero_right]
   exact hC (le_max_right _ _) fun i ↦ (h u hu i).trans (le_max_left _ _)
+
+/-- The coordinates of a vector in a finite basis are bounded by its norm, uniformly:
+`‖b.repr v i‖ ≤ ‖b.equivFunL‖ * ‖v‖`. -/
+theorem norm_repr_le_opNorm_equivFunL_mul {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι] (b : Basis ι 𝕜 F)
+    (i : ι) (v : F) : ‖b.repr v i‖ ≤ ‖(b.equivFunL : F →L[𝕜] ι → 𝕜)‖ * ‖v‖ :=
+  (norm_le_pi_norm (b.equivFunL v) i).trans ((b.equivFunL : F →L[𝕜] ι → 𝕜).le_opNorm v)
 
 end Module.Basis
 
