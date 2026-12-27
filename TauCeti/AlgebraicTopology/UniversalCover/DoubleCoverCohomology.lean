@@ -24,6 +24,10 @@ The marked Hurewicz isomorphism of a regular cover with simply connected total s
 cyclic deck group of order two identifies its actual integral first singular homology with
 `ZMod 2`. Its mod-two character supplies the integral Bockstein class.
 
+The coefficient comparisons use the canonical `ModuleCat.instLinear` structure. Consumers
+specializing the generic Kronecker or Bockstein APIs to integers should select this structure
+locally, as this module does, rather than the other integer-linear category instance.
+
 ## References
 
 J. P. May, *A Concise Course in Algebraic Topology* (1999), Chapters 3, 15, 17 and 22,
