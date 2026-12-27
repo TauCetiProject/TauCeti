@@ -82,8 +82,10 @@ variable {K V} in
 /-- `SL(V)` is the image of Mathlib's `SpecialLinearGroup K V`. -/
 theorem range_specialLinearGroup_eq_specialLinearInt :
     ((linearToInt K V).comp SpecialLinearGroup.toLinearEquiv).range = specialLinearInt K V := by
+  have hval (g : SpecialLinearGroup K V) : SpecialLinearGroup.toLinearEquiv g = g.val :=
+    LinearEquiv.ext fun v ↦ SpecialLinearGroup.toLinearEquiv_apply g v
   ext f
-  simp only [MonoidHom.mem_range, mem_specialLinearInt_iff]
+  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, hval, mem_specialLinearInt_iff]
   exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.val, g.property, hg⟩, fun ⟨g, hg, h⟩ ↦ ⟨⟨g, hg⟩, h⟩⟩
 
 variable {K} in
@@ -169,8 +171,10 @@ theorem centralizer_specialLinearInt (hV : 1 < Module.rank K V) :
         map_smul' := fun c v ↦ by
           obtain ⟨d, hd⟩ := h v
           simpa [smul_comm c d, hd c] using congrArg (c • ·) (hd 1).symm }
-    exact LinearMap.exists_smul_eq_of_forall_exists_smul hV (f := LinearMap.id) (g := g)
-      Function.injective_id fun v ↦ (h v).imp fun d hd ↦ by simpa [g] using hd 1
+    obtain ⟨c, hc⟩ := LinearMap.exists_smul_eq_of_forall_exists_smul hV (f := LinearMap.id)
+      (g := g) (LinearMap.ker_eq_bot.1 LinearMap.ker_id) fun v ↦
+        (h v).imp fun d hd ↦ by simpa [g] using hd 1
+    exact ⟨c, fun v ↦ by simpa [g] using hc v⟩
   · obtain ⟨u, hu⟩ := mem_scalarInt_iff.1 hf
     refine mem_centralizer_iff.2 fun h hh ↦ LinearEquiv.ext fun v ↦ ?_
     have hlin := (mem_range_linearToInt_iff K V).1 (specialLinearInt_le_range_linearToInt K V hh)
