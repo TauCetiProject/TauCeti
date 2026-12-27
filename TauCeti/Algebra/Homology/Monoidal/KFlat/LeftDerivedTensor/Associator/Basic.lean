@@ -65,7 +65,8 @@ def derivedTensorAssociator :
   associatorOfIsoCurriedTensor (derivedTensorIsoCurriedTensor D)
 
 /-- The associator of the derived tensor product is the transport of that of `DerivedCategory D`
-along `derivedTensorIsoCurriedTensor`. -/
+along `derivedTensorIsoCurriedTensor`. The body of `derivedTensorAssociator` is not exposed, so
+other modules cannot unfold it and need this equation. -/
 theorem derivedTensorAssociator_eq :
     derivedTensorAssociator D = associatorOfIsoCurriedTensor (derivedTensorIsoCurriedTensor D) :=
   (rfl)
@@ -84,7 +85,7 @@ theorem derivedTensorIsoCurriedTensor_associator (X Y Z : DerivedCategory D) :
   associatorOfIsoCurriedTensor_hom_comp _ X Y Z
 
 /-- The associator of the derived tensor product satisfies the pentagon identity. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem derivedTensorAssociator_pentagon (W X Y Z : DerivedCategory D) :
     ((derivedTensor D).map ((((derivedTensorAssociator D).hom.app W).app X).app Y)).app Z ≫
         (((derivedTensorAssociator D).hom.app W).app (((derivedTensor D).obj X).obj Y)).app Z ≫
@@ -95,7 +96,7 @@ theorem derivedTensorAssociator_pentagon (W X Y Z : DerivedCategory D) :
   associatorOfIsoCurriedTensor_pentagon _ W X Y Z
 
 /-- The associator and the unitors of the derived tensor product satisfy the triangle identity. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem derivedTensorAssociator_triangle (X Y : DerivedCategory D) :
     (((derivedTensorAssociator D).hom.app X).app ((singleFunctor D 0).obj (𝟙_ D))).app Y ≫
         ((derivedTensor D).obj X).map ((derivedTensorLeftUnitor D).hom.app Y) =
@@ -151,7 +152,7 @@ theorem derivedTensorAssociator_hexagon_reverse (X Y Z : DerivedCategory D) :
 
 /-- On complexes, the associator of the derived tensor product intertwines the counits with the
 associator of the total tensor product. No flatness is assumed. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem _root_.CochainComplex.derivedTensorAssociator_hom_app_app_app_comp_counit
     (K L M : CochainComplex D ℤ) :
     (((derivedTensorAssociator D).hom.app (Q.obj K)).app (Q.obj L)).app (Q.obj M) ≫

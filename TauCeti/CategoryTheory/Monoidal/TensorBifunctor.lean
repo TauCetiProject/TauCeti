@@ -92,7 +92,7 @@ theorem associatorOfIsoCurriedTensor_hom_comp (X Y Z : C) :
     obj_map_eq_of_isoCurriedTensor e]
 
 /-- The associator of `T` satisfies the pentagon identity. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem associatorOfIsoCurriedTensor_pentagon (W X Y Z : C) :
     (T.map ((((associatorOfIsoCurriedTensor e).hom.app W).app X).app Y)).app Z ≫
         (((associatorOfIsoCurriedTensor e).hom.app W).app ((T.obj X).obj Y)).app Z ≫
