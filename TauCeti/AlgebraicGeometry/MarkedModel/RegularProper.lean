@@ -20,7 +20,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
@@ -415,16 +414,11 @@ zero ideal of the base. -/
 theorem mem_range_genericFibreInclusion_iff (M : RegularProperModel O F C toField) {y : M.X} :
     y ∈ Set.range M.genericFibreInclusion ↔ (M.toBase y).asIdeal = ⊥ := by
   have : IsDomain O := (IsFractionRing.injective O F).isDomain
-  have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
-    ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
-  have hz (z : Spec (.of F)) :
-      Spec.map (CommRingCat.ofHom (algebraMap O F)) z = genericPoint (Spec (.of O)) := by
-    rw [Subsingleton.elim z (genericPoint _), Scheme.Hom.genericPoint_eq_of_isDominant]
-  have hbot : (genericPoint (Spec (.of O))).asIdeal = ⊥ := by
-    rw [genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot]
-  rw [Scheme.Pullback.range_fst_of_isPullback M.isPullback_genericFibreInclusion]
-  exact ⟨fun ⟨z, h⟩ ↦ by rw [← h, hz, hbot],
-    fun h ↦ ⟨genericPoint _, (hz _).trans (PrimeSpectrum.ext (hbot.trans h.symm))⟩⟩
+  have hι : Set.range M.genericFibreInclusion = M.toBase ⁻¹' {genericPoint (Spec (.of O))} := by
+    rw [genericFibreInclusion_def, Scheme.Hom.comp_base, TopCat.coe_comp,
+      M.genericIso.inv.surjective.range_comp, range_genericFiberι O F M.toBase]
+  rw [hι, Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine]
+  exact PrimeSpectrum.ext_iff.trans (by rw [PrimeSpectrum.asIdeal_bot])
 
 /-- The marked generic fibre of a regular proper model is dense in its total space. -/
 instance isDominant_genericFibreInclusion (M : RegularProperModel O F C toField) :

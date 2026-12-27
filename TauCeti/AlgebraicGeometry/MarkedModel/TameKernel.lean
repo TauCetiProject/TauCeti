@@ -40,9 +40,9 @@ depends on the model is not addressed here.
   horizontal tame symbols with those of `C`.
 * `TauCeti.RegularProperModel.tameKernel_eq_comap`: the tame kernel of the model corresponds to
   that of its total space as an integral scheme.
-* `TauCeti.RegularProperModel.mem_tameKernel_iff_mem_tameKernel_genericFibre`: the tame kernel of
+* `mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zero`: the tame kernel of
   the model is cut out in that of the scheme `C` by the vertical tame symbols.
-* `TauCeti.RegularProperModel.mem_tameKernel_iff_mem_tameKernel_functionField`: for a curve, the
+* `mem_tameKernel_iff_mem_tameKernel_functionField_and_forall_tameHom_eq_zero`: for a curve, the
   tame kernel of the model is cut out in that of the function field by the vertical tame symbols.
 
 ## References
@@ -147,7 +147,7 @@ a regular proper model of `C` exactly when it lies in the tame kernel of the sch
 symbols at the codimension-one points over the nonzero prime ideals of the base are trivial. The
 local rings of `C` are regular (`TauCeti.RegularProperModel.isRegularLocalRing_stalk`), so those of
 codimension one are discrete valuation rings. -/
-theorem mem_tameKernel_iff_mem_tameKernel_genericFibre
+theorem mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zero
     [∀ x : CodimensionOnePoint C, IsDiscreteValuationRing (C.presheaf.stalk (x : C))]
     {c : MilnorK.degree C.functionField 2} :
     c ∈ M.tameKernel ↔ c ∈ C.tameKernel ∧
@@ -174,12 +174,12 @@ variable [C.Over (Spec (.of F))] {M : RegularProperModel O F C (C ↘ Spec (.of 
 /-- A class of the tame kernel of the function field which is killed by the tame symbols at the
 codimension-one points over the nonzero prime ideals of the base lies in the tame kernel of the
 model. -/
-theorem mem_tameKernel_of_mem_tameKernel_functionField
+theorem mem_tameKernel_of_mem_tameKernel_functionField_of_forall_tameHom_eq_zero
     {c : MilnorK.degree C.functionField 2} (hc : c ∈ TauCeti.tameKernel F C.functionField)
     (hv : ∀ p : HeightOneSpectrum O, ∀ y : CodimensionOnePoint M.X,
       (M.toBase y).asIdeal = p.asIdeal → M.tameHom y c = 0) : c ∈ M.tameKernel :=
   have := M.isRegularLocalRing_stalk
-  M.mem_tameKernel_iff_mem_tameKernel_genericFibre.2
+  M.mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zero.2
     ⟨Scheme.tameKernel_functionField_le_tameKernel F hc, hv⟩
 
 variable (M) in
@@ -192,19 +192,21 @@ theorem tameKernel_le_tameKernel_functionField
     MorphismProperty.of_isPullback M.isPullback_genericFibreInclusion M.isProper
   rw [← Scheme.tameKernel_eq_tameKernel_functionField F
     (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1 hC]
-  exact fun c hc ↦ (M.mem_tameKernel_iff_mem_tameKernel_genericFibre.1 hc).1
+  exact fun _ hc ↦
+    (M.mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zero.1 hc).1
 
 /-- **The tame kernel of a model of a curve.** For a regular proper model of a curve, a class lies
 in the tame kernel of the model exactly when it lies in the tame kernel of the function field and
 its tame symbols at the codimension-one points over the nonzero prime ideals of the base are
 trivial. -/
-theorem mem_tameKernel_iff_mem_tameKernel_functionField
+theorem mem_tameKernel_iff_mem_tameKernel_functionField_and_forall_tameHom_eq_zero
     (hC : ∀ x : C, coheight x ≤ 1) {c : MilnorK.degree C.functionField 2} :
     c ∈ M.tameKernel ↔ c ∈ TauCeti.tameKernel F C.functionField ∧
       ∀ p : HeightOneSpectrum O, ∀ y : CodimensionOnePoint M.X,
         (M.toBase y).asIdeal = p.asIdeal → M.tameHom y c = 0 :=
   ⟨fun hc ↦ ⟨M.tameKernel_le_tameKernel_functionField hC hc, fun _ y _ ↦
-    M.mem_tameKernel_iff.1 hc y⟩, fun h ↦ mem_tameKernel_of_mem_tameKernel_functionField h.1 h.2⟩
+    M.mem_tameKernel_iff.1 hc y⟩,
+    fun h ↦ mem_tameKernel_of_mem_tameKernel_functionField_of_forall_tameHom_eq_zero h.1 h.2⟩
 
 end Over
 

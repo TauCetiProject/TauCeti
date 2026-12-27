@@ -127,8 +127,9 @@ the horizontal certificate, and at the generic points of the components of the c
 vertical data. -/
 theorem sound (c : IntegralCertificate M α) (y : CodimensionOnePoint M.X) :
     M.tameHom y (toK2 α) = 0 := by
-  refine M.mem_tameKernel_iff.1 (RegularProperModel.mem_tameKernel_of_mem_tameKernel_functionField
-    c.toSymbolCertificate.toK2_mem_tameKernel fun p y hp ↦ ?_) y
+  refine M.mem_tameKernel_iff.1
+    (RegularProperModel.mem_tameKernel_of_mem_tameKernel_functionField_of_forall_tameHom_eq_zero
+      c.toSymbolCertificate.toK2_mem_tameKernel fun p y hp ↦ ?_) y
   by_cases hpS : p ∈ c.primes
   · exact c.tameHom_eq_zero p hpS y hp
   · exact M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero (c.ord_eq_zero p hpS y hp)

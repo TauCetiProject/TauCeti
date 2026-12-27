@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.OrderOfVanishing.DVR
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 public import TauCeti.FieldTheory.FunctionField.TameKernel.DiscreteValuationRing
-import TauCeti.AlgebraicGeometry.OrderOfVanishing.DVR
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
@@ -65,6 +64,13 @@ def tameHom (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] :
     MilnorK.degree X.functionField 2 →+ Additive (X.residueField x)ˣ :=
   TauCeti.IsDiscreteValuationRing.tameHom (X.presheaf.stalk x) X.functionField
 
+/-- The tame symbol at `x` is the tame symbol of the local ring at `x`. The residue field of `x` is
+by definition that of the local ring, which is how the two sides have the same type. -/
+theorem tameHom_def (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] :
+    X.tameHom x =
+      TauCeti.IsDiscreteValuationRing.tameHom (X.presheaf.stalk x) X.functionField :=
+  (rfl)
+
 variable {X} {x : X} [IsDiscreteValuationRing (X.presheaf.stalk x)]
 
 /-- The tame symbol at `{f, g}` is the residue at `x` of the tame unit of `f` and `g`. -/
@@ -73,14 +79,18 @@ theorem tameHom_toK2_single_of_algebraMap_eq {f g : X.functionFieldˣ} {a : (X.p
       ((IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x)).valuation
         X.functionField).tameUnit f g) (n : ℤ) :
     X.tameHom x (toK2 (Finsupp.single (f, g) n)) =
-      n • Additive.ofMul (Units.map ((X.residue x).hom : _ →* X.residueField x) a) :=
-  TauCeti.IsDiscreteValuationRing.tameHom_toK2_single_of_algebraMap_eq h n
+      n • Additive.ofMul (Units.map ((X.residue x).hom : _ →* X.residueField x) a) := by
+  rw [tameHom_def]
+  -- `X.residue x` is by definition the residue map of the local ring at `x`.
+  exact TauCeti.IsDiscreteValuationRing.tameHom_toK2_single_of_algebraMap_eq h n
 
 /-- **A class is killed by the tame symbol at `x` exactly when it is killed by the tame symbol at
 the place of the function field attached to `x`.** -/
 theorem tameHom_eq_zero_iff_toPlace (k : Type u) [Field k] [X.Over (Spec (.of k))]
     (c : MilnorK.degree X.functionField 2) :
     X.tameHom x c = 0 ↔ (X.toPlace (k := k) x).tameHom c = 0 := by
+  rw [tameHom_def]
+  -- The residue field of `x` is by definition that of the local ring at `x`.
   refine (TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff_tameSymbolHom c).trans ?_
   rw [Place.tameHom_eq_zero_iff_tameSymbolHom, toPlace_valuation]
 
@@ -89,8 +99,10 @@ order zero at `x`.** -/
 theorem tameHom_toK2_eq_zero_of_forall_ord_eq_zero [IsLocallyNoetherian X]
     {α : SymbolCandidate X.functionField}
     (h : ∀ fg ∈ α.support, X.ord (fg.1 : X.functionField) x = 0 ∧
-      X.ord (fg.2 : X.functionField) x = 0) : X.tameHom x (toK2 α) = 0 :=
-  TauCeti.IsDiscreteValuationRing.tameHom_toK2_eq_zero_of_forall_ord_eq_zero fun fg hfg ↦ by
+      X.ord (fg.2 : X.functionField) x = 0) : X.tameHom x (toK2 α) = 0 := by
+  rw [tameHom_def]
+  -- The residue field of `x` is by definition that of the local ring at `x`.
+  exact TauCeti.IsDiscreteValuationRing.tameHom_toK2_eq_zero_of_forall_ord_eq_zero fun fg hfg ↦ by
     simpa only [ord_valuation_maximalIdeal_stalk] using h fg hfg
 
 /-- **Tame symbols are local.** Let `f : W ⟶ X` be a dominant morphism of integral schemes
@@ -113,8 +125,8 @@ theorem Hom.tameHom_functionFieldMap {W : Scheme.{u}} [IsIntegral W] (f : W ⟶ 
       rw [Ring.ordFrac_eq_valuation_inv, Ring.ordFrac_eq_valuation_inv, inv_inj] at hg
       rw [Valuation.ord_def, Valuation.ord_def, hg, one_mul]) c
   rw [one_zsmul] at h
-  -- `X.tameHom x` is by definition the tame symbol of the local ring at `x`, and the residue fields
-  -- and their maps are by definition those of the local rings.
+  rw [tameHom_def, tameHom_def]
+  -- `f.residueFieldMap w` is by definition the map of residue fields induced by `f.stalkMap w`.
   exact h
 
 /-- For a dominant morphism `f : W ⟶ X` inducing an isomorphism of local rings at `w`, a class is
