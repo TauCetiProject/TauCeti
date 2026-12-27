@@ -48,6 +48,12 @@ stability.
 
 ## Main results
 
+* `TauCeti.ButcherTableau.eventually_det_one_sub_mul_diagonal_ne_zero`: the stage matrix is
+  invertible near zero along each ray.
+* `TauCeti.ButcherTableau.isAlgebraicallyStable_of_anStabilityFunction_le`: a bound on `‖K(Z)‖`
+  for all small diagonal `Z` with entries in the closed left half-plane and
+  `det (1 - A Z) ≠ 0` implies algebraic stability without restrictions on the nodes.
+
 * `TauCeti.ButcherTableau.norm_one_add_sum_sq`: the identity for `‖K‖²` above.
 * `TauCeti.ButcherTableau.isANStable_of_isAlgebraicallyStable`: algebraic stability implies
   AN-stability.
@@ -91,6 +97,17 @@ theorem anStabilityFunction_def (z : Fin s → ℂ) :
     T.anStabilityFunction z = 1 + ∑ i, (T.b i : ℂ) * z i *
       ((1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z)⁻¹ *ᵥ fun _ ↦ (1 : ℂ)) i :=
   (rfl)
+
+/-- The AN-stability function at `z = 0` is `1`. -/
+@[simp]
+theorem anStabilityFunction_zero : T.anStabilityFunction 0 = 1 := by
+  simp [anStabilityFunction_def]
+
+/-- Where `det (1 - A Z) = 0`, the AN-stability function takes the junk value `1`. -/
+theorem anStabilityFunction_of_det_eq_zero {z : Fin s → ℂ}
+    (hz : (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z).det = 0) : T.anStabilityFunction z = 1 := by
+  rw [anStabilityFunction_def, nonsing_inv_apply_not_isUnit _ (by simp [hz])]
+  simp
 
 /-- A tableau is **AN-stable** when `‖K(Z)‖ ≤ 1` for every `z` with nonpositive real parts,
 equal entries at equal nodes, and `det (1 - A Z) ≠ 0` (Burrage and Butcher, 1979). -/
@@ -175,20 +192,26 @@ theorem isANStable_of_isAlgebraicallyStable (hT : T.IsAlgebraicallyStable) : T.I
 
 /-! ### The converse -/
 
-/-- Along `z = ε ζ` with `ε → 0`, the matrix `1 - A Z` is eventually invertible and the vector
-`(1 - A Z)⁻¹ 𝟙` tends to `𝟙`. -/
+/-- Along a fixed direction the stage matrix depends continuously on the scale. -/
+private theorem continuous_one_sub_mul_diagonal (ζ : Fin s → ℂ) :
+    Continuous (fun t : ℝ ↦ 1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (t : ℂ) * ζ i) :=
+  continuous_const.sub (continuous_const.mul (Continuous.matrix_diagonal
+    (continuous_pi fun _ ↦ Complex.continuous_ofReal.mul continuous_const)))
+
+/-- Along `z = t ζ` with `t → 0`, the matrix `1 - A Z` is eventually invertible. -/
+theorem eventually_det_one_sub_mul_diagonal_ne_zero (ζ : Fin s → ℂ) :
+    ∀ᶠ t : ℝ in 𝓝 0,
+      (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (t : ℂ) * ζ i).det ≠ 0 := by
+  exact (T.continuous_one_sub_mul_diagonal ζ).matrix_det.continuousAt.eventually_ne (by simp)
+
+/-- As `ε → 0` the stage vector at `z = ε ζ` tends to the constant vector `𝟙`. -/
 private theorem tendsto_one_sub_mul_diagonal_inv_mulVec (ζ : Fin s → ℂ) :
-    (∀ᶠ ε : ℝ in 𝓝 0, (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (ε : ℂ) * ζ i).det ≠ 0) ∧
-      Tendsto (fun ε : ℝ ↦ (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (ε : ℂ) * ζ i)⁻¹ *ᵥ
-        fun _ ↦ (1 : ℂ)) (𝓝 0) (𝓝 fun _ ↦ 1) := by
+    Tendsto (fun ε : ℝ ↦ (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (ε : ℂ) * ζ i)⁻¹ *ᵥ
+      fun _ ↦ (1 : ℂ)) (𝓝 0) (𝓝 fun _ ↦ 1) := by
   set N : ℝ → Matrix (Fin s) (Fin s) ℂ :=
     fun ε ↦ 1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (ε : ℂ) * ζ i
-  have hN : Continuous N := by
-    refine continuous_const.sub (continuous_const.mul (Continuous.matrix_diagonal ?_))
-    exact continuous_pi fun i ↦ (Complex.continuous_ofReal.mul continuous_const)
+  have hN : Continuous N := T.continuous_one_sub_mul_diagonal ζ
   have hN0 : N 0 = 1 := by simp [N]
-  have hdet : ContinuousAt (fun ε ↦ (N ε).det) 0 := hN.matrix_det.continuousAt
-  refine ⟨hdet.eventually_ne (by simp [hN0]), ?_⟩
   have h1 : Tendsto (fun ε ↦ (N ε)⁻¹) (𝓝 0) (𝓝 1) := by
     simpa [hN0] using ((hN.continuousAt (x := 0)).matrix_inv (by simp [hN0])).tendsto
   have h2 := ((continuous_id.matrix_mulVec
@@ -206,7 +229,7 @@ private theorem eventually_two_mul_sum_le_mul_sum {ζ : Fin s → ℂ}
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), 2 * ∑ i, T.b i * (ζ i).re * ‖u ε i‖ ^ 2 ≤
       ε * ∑ i, ∑ j, T.algStabMatrix i j * ⟪ζ i * u ε i, ζ j * u ε j⟫_ℝ := by
   filter_upwards [self_mem_nhdsWithin, hT,
-    nhdsWithin_le_nhds (T.tendsto_one_sub_mul_diagonal_inv_mulVec ζ).1] with ε hε hK hdet
+    nhdsWithin_le_nhds (T.eventually_det_one_sub_mul_diagonal_ne_zero ζ)] with ε hε hK hdet
   have hε : 0 < ε := Set.mem_Ioi.mp hε
   have heq : ∀ i, u ε i = 1 + ∑ j, (T.A i j : ℂ) * ((ε : ℂ) * ζ j * u ε j) := fun i ↦ by
     simp only [hu]
@@ -238,7 +261,7 @@ private theorem sum_mul_re_nonpos_and {ζ : Fin s → ℂ}
     (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal fun i ↦ (ε : ℂ) * ζ i)⁻¹ *ᵥ fun _ ↦ (1 : ℂ)
   have hle := T.eventually_two_mul_sum_le_mul_sum hT (u := u) fun _ ↦ rfl
   have hu : Tendsto u (𝓝[>] 0) (𝓝 fun _ ↦ 1) :=
-    (T.tendsto_one_sub_mul_diagonal_inv_mulVec ζ).2.mono_left nhdsWithin_le_nhds
+    (T.tendsto_one_sub_mul_diagonal_inv_mulVec ζ).mono_left nhdsWithin_le_nhds
   set P : (Fin s → ℂ) → ℝ := fun v ↦ ∑ i, T.b i * (ζ i).re * ‖v i‖ ^ 2
   set Q : (Fin s → ℂ) → ℝ := fun v ↦
     ∑ i, ∑ j, T.algStabMatrix i j * ⟪ζ i * v i, ζ j * v j⟫_ℝ
@@ -289,16 +312,34 @@ theorem isAlgebraicallyStable_of_eventually_anStabilityFunction_le
       simp [Complex.inner]
       ring
 
+/-- **The Burrage–Butcher criterion for small arguments** (Hairer and Wanner, Theorem IV.12.13): if
+there exists `ε > 0` such that `‖K(Z)‖ ≤ 1` for every `z` with `Re (z j) ≤ 0`, `‖z j‖ < ε`, and
+`det (1 - A Z) ≠ 0`, then the tableau is algebraically stable. No condition on the nodes is
+needed. -/
+theorem isAlgebraicallyStable_of_anStabilityFunction_le {ε : ℝ} (hε : 0 < ε)
+    (hT : ∀ z : Fin s → ℂ, (∀ j, (z j).re ≤ 0) → (∀ j, ‖z j‖ < ε) →
+      (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z).det ≠ 0 → ‖T.anStabilityFunction z‖ ≤ 1) :
+    T.IsAlgebraicallyStable := by
+  refine isAlgebraicallyStable_of_eventually_anStabilityFunction_le fun ζ hζ ↦ ?_
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ j, ‖(t : ℂ) * ζ j‖ < ε := by
+    rw [eventually_all]
+    intro j
+    have hlim : Tendsto (fun t : ℝ ↦ ‖(t : ℂ) * ζ j‖) (𝓝[>] 0) (𝓝 0) := by
+      have hc : Continuous (fun t : ℝ ↦ ‖(t : ℂ) * ζ j‖) := by fun_prop
+      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    exact hlim.eventually (gt_mem_nhds hε)
+  filter_upwards [self_mem_nhdsWithin, hsmall,
+    nhdsWithin_le_nhds (T.eventually_det_one_sub_mul_diagonal_ne_zero ζ)] with t ht hlt hdet
+  refine hT _ (fun j ↦ ?_) hlt hdet
+  rw [Complex.re_ofReal_mul]
+  exact mul_nonpos_of_nonneg_of_nonpos (Set.mem_Ioi.mp ht).le (hζ j)
+
 /-- **AN-stability implies algebraic stability for pairwise distinct nodes** (Burrage and
 Butcher, 1979). -/
 theorem isAlgebraicallyStable_of_isANStable (hc : Function.Injective T.c) (hT : T.IsANStable) :
     T.IsAlgebraicallyStable :=
-  isAlgebraicallyStable_of_eventually_anStabilityFunction_le fun ζ hζ ↦ by
-    filter_upwards [self_mem_nhdsWithin,
-      nhdsWithin_le_nhds (T.tendsto_one_sub_mul_diagonal_inv_mulVec ζ).1] with ε hε hdet
-    refine hT _ (fun i ↦ ?_) (fun i j hij ↦ by rw [hc hij]) hdet
-    rw [Complex.re_ofReal_mul]
-    exact mul_nonpos_of_nonneg_of_nonpos (Set.mem_Ioi.mp hε).le (hζ i)
+  isAlgebraicallyStable_of_anStabilityFunction_le zero_lt_one fun z hz _ hdet ↦
+    hT z hz (fun i j hij ↦ by rw [hc hij]) hdet
 
 /-- For a tableau with pairwise distinct nodes, AN-stability is equivalent to algebraic
 stability (Burrage and Butcher, 1979). -/

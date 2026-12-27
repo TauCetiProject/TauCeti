@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.OneStep.Basic
-public import TauCeti.Analysis.ODE.RungeKutta.ANStability
+public import TauCeti.Analysis.ODE.RungeKutta.ANStability.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
@@ -116,7 +116,7 @@ theorem stabilityFunction_of_det_eq_zero {z : ℂ} (hz : (1 - z • T.A.map ((�
 
 /-- For a constant vector `(z, …, z)`, the matrix `1 - A Z` of the AN-stability function is
 `1 - z A`. -/
-private theorem one_sub_mul_diagonal_const (z : ℂ) :
+theorem one_sub_mul_diagonal_const (z : ℂ) :
     1 - T.A.map ((↑) : ℝ → ℂ) * diagonal (fun _ ↦ z) = 1 - z • T.A.map ((↑) : ℝ → ℂ) := by
   rw [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
 
