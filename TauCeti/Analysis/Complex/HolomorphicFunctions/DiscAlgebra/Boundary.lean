@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
 public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Topology.ContinuousMap.Star
-import Mathlib.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Complex.AbsMax
 
 /-!
 # The disc algebra on the boundary circle
@@ -56,17 +56,13 @@ theorem norm_boundary (f : discAlgebra c R) : ‖boundary c R f‖ = ‖f‖ := 
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun z ↦ ?_)
     ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun z ↦ ?_)
   · exact ContinuousMap.norm_coe_le_norm (f : C(closedBall c R, ℂ)) _
-  have hb {w : ℂ} (hw : w ∈ sphere c R) : ‖extend f w‖ ≤ ‖boundary c R f‖ := by
-    rw [extend_apply f ⟨w, sphere_subset_closedBall hw⟩]
-    exact ContinuousMap.norm_coe_le_norm (boundary c R f) ⟨w, hw⟩
-  refine (congrArg _ (extend_apply f z).symm).trans_le ?_
-  rcases (mem_closedBall.1 z.property).eq_or_lt with hz | hz
-  · exact hb hz
-  · have hR : R ≠ 0 := (dist_nonneg.trans_lt hz).ne'
-    refine Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball
-      ⟨differentiableOn_extend f, ?_⟩ (fun w hw ↦ hb (frontier_ball c hR ▸ hw))
-      (subset_closure (mem_ball.2 hz))
-    exact (continuousOn_extend f).mono closure_ball_subset_closedBall
+  have h := DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall
+    ⟨differentiableOn_extend f, (continuousOn_extend f).mono closure_ball_subset_closedBall⟩
+    z.property
+  rw [extend_apply f z] at h
+  refine h.trans_eq ?_
+  rw [ContinuousMap.norm_eq_iSup_norm]
+  exact iSup_congr fun w ↦ congrArg _ (extend_apply f ⟨w, sphere_subset_closedBall w.property⟩)
 
 variable (c R) in
 theorem isometry_boundary : Isometry (boundary c R) :=

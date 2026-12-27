@@ -125,11 +125,6 @@ theorem closure_le_iff {B : NonUnitalSubalgebra ℂ (H →L[ℂ] H)} {S : Operat
   rw [← SetLike.coe_subset_coe, coe_closure, S.isClosed.closure_subset_iff]
   exact Iff.rfl
 
-noncomputable instance instNonUnitalNormedRing (S : OperatorAlgebra H) :
-    NonUnitalNormedRing S :=
-  { NonUnitalSubringClass.toNonUnitalRing S, AddSubgroupClass.normedAddCommGroup S with
-    norm_mul_le x y := norm_mul_le (x : H →L[ℂ] H) y }
-
 variable [CompleteSpace H]
 
 instance instCompleteSpace (S : OperatorAlgebra H) : CompleteSpace S :=
