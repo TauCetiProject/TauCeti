@@ -13,6 +13,7 @@ import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Log.FiniteAverage
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -122,6 +123,13 @@ theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
   rw [← hcoe] at hx
   simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
     ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr hc) hx
+
+/-- At an atom `x` of the proposal `q` of finite positive mass, the importance weight is the
+ratio `p {x} / q {x}` of the masses. -/
+theorem isWeight_eq_measureReal_singleton_div [p.HaveLebesgueDecomposition q] {x : α}
+    (hx : q {x} ≠ 0) (hx' : q {x} ≠ ∞) : isWeight p q x = p.real {x} / q.real {x} := by
+  rw [isWeight_def, Measure.rnDeriv_eq_measure_singleton_div hx hx', ENNReal.toReal_div,
+    measureReal_def, measureReal_def]
 
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=

@@ -42,7 +42,9 @@ and whose second map is `(ξ, η) ↦ [ξ]`
 (`TauCeti.SmoothEmbedding.kerMovingDomainLinearizationToKer`), is exact
 (`TauCeti.SmoothEmbedding.exact_toKerMovingDomainLinearization_kerMovingDomainLinearizationToKer`,
 `TauCeti.SmoothEmbedding.kerMovingDomainLinearizationToKer_surjective`), and its first map is
-injective (`TauCeti.toKerMovingDomainLinearization_injective`).
+injective (`TauCeti.toKerMovingDomainLinearization_injective`). With the domain fixed, a solution
+`ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a vector field `a` with `∂bar a = 0`
+(`TauCeti.SmoothEmbedding.exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero`).
 
 The surface `S` need not be compact and `J` need not be integrable.
 
@@ -259,6 +261,31 @@ theorem exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap :
   exact exact_smoothZeroOneSectionsMap _ _ _ _
     (f.exact_differentialSection_normalClassSection G G' J hn hdim hJ)
     fun x ↦ differentialSection_hasLeftInverse G' _ J (f.isImmersion.mfderiv_injective hn x)
+
+variable [I'.Boundaryless] in
+/-- **Tangential solutions are reparametrizations.** For a pseudoholomorphic embedding `f`, a smooth
+solution `ξ` of `D_f ξ = 0` whose normal class vanishes is `df · a` for a smooth vector field `a` on
+the domain with `∂bar a = 0`. -/
+theorem exists_dbarSmoothL_eq_zero_of_normalClass_eq_zero
+    {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G', (Jf).Fiber⟯}
+    (hξ : linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf ξ = 0)
+    (hξN : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+      (f.normalClassSection G G' J hn hdim hJ).clmApplyLinearMap ξ = 0) :
+    ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯,
+      dbarSmoothL ℂ TS a = 0 ∧
+        (differentialSection G' f.toContMDiffMap J).clmApplyLinearMap a = ξ := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  obtain ⟨a, rfl⟩ :=
+    (f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap G G' J hn
+      hdim hJ ξ).1 hξN
+  refine ⟨a, differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn) ?_,
+    rfl⟩
+  rw [map_zero, ← LinearMap.comp_apply, differentialZeroOneSectionsMap_comp_dbarSmoothL]
+  exact hξ
 
 end ZeroOne
 

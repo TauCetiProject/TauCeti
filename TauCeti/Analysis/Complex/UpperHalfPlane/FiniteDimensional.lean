@@ -11,20 +11,24 @@ import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Holomorphy in finite-dimensional coordinates on the upper half-plane
+
+A complex linear map out of a finite-dimensional normed space is continuous, so composing it
+with a holomorphic upper-half-plane map preserves holomorphy. This transfers holomorphy to the
+finite coordinate models used by induced vector-valued modular forms.
 -/
 
 public section
 
 open scoped UpperHalfPlane Manifold
 
-namespace TauCeti.UpperHalfPlane
+namespace LinearMap
 
-/-- Applying a finite-dimensional complex linear equivalence preserves holomorphy. -/
-theorem mdifferentiable_linearEquiv_comp {E Z : Type*}
+/-- Applying a complex linear map from a finite-dimensional space preserves holomorphy. -/
+theorem comp_mdifferentiable {E Z : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     [NormedAddCommGroup Z] [NormedSpace ℂ Z]
-    (e : E ≃ₗ[ℂ] Z) {F : ℍ → E} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Z) (fun τ ↦ e (F τ)) := by
-  exact e.toContinuousLinearEquiv.toContinuousLinearMap.differentiable.comp_mdifferentiable hF
+    (L : E →ₗ[ℂ] Z) {F : ℍ → E} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Z) (fun τ ↦ L (F τ)) :=
+  (LinearMap.toContinuousLinearMap L).differentiable.comp_mdifferentiable hF
 
-end TauCeti.UpperHalfPlane
+end LinearMap

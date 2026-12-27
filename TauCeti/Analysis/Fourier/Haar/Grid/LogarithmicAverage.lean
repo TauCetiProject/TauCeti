@@ -51,8 +51,8 @@ private theorem inv_smul_integral_sum_randomHaarShiftGeneration
       ((fun y ↦ ((2 : ℝ) ^ j * r)⁻¹ *
         shiftCorrelation k (((2 : ℝ) ^ j * r)⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x) := by
   have hgrid := integral_sum_randomHaarShiftGeneration hr
-    hk hM hks hf (Finset.Ico m n) (fun _ ↦ (1 : ℝ)) x
-  simp only [one_smul] at hgrid
+    hk hM hks hf (Finset.Ico m n) id (fun _ ↦ (1 : ℝ)) x
+  simp only [one_smul, id_eq] at hgrid
   rw [hgrid, Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro j _

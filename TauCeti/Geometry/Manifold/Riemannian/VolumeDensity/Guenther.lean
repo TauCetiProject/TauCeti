@@ -351,7 +351,7 @@ theorem exists_pos_le_riemannianVolume_ball_of_le_injectivityRadius
   let c := ENNReal.ofReal ((dim : ℝ) * modelBallVolume κ dim r) * unitVolume
   have hc : 0 < c :=
     ENNReal.mul_pos (ENNReal.ofReal_pos.mpr
-      (mul_pos (Nat.cast_pos.mpr hdim) (modelBallVolume_pos dim hr hcap))).ne'
+      (mul_pos (Nat.cast_pos.mpr hdim) (modelBallVolume_pos dim hr (fun _ ↦ hcap)))).ne'
       (Metric.measure_ball_pos volume _ zero_lt_one).ne'
   have hcfin : c ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
   refine ⟨c.toReal, ENNReal.toReal_pos hc.ne' hcfin, fun x ↦ ?_⟩

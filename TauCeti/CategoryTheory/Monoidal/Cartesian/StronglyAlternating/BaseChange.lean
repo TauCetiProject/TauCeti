@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.StronglyAlternating
 public import TauCeti.CategoryTheory.Sites.Over.Post
 import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
@@ -76,12 +77,17 @@ noncomputable def baseChangePointsIso (G : Over S) [GrpObj G] :
     (Over.forget ((Over.pullback p).obj U)).op ⋙ yonedaGrpObj ((Over.pullback p).obj G) ≅
       (baseChangeSliceFunctor p U).op ⋙ (Over.forget U).op ⋙ yonedaGrpObj G :=
   NatIso.ofComponents
-    (fun V ↦ MulEquiv.toGrpIso
-      { toEquiv := ((Over.mapPullbackAdj p).homEquiv V.unop.left G).symm
-        map_mul' := Over.mapPullbackAdj_homEquiv_symm_mul p })
-    (fun g ↦ by
+    (fun V ↦ MulEquiv.toGrpIso ((Over.mapPullbackAdj p).homMulEquivOfMonObj V.unop.left G).symm)
+    (fun {V V'} g ↦ by
       ext x
-      exact Adjunction.homEquiv_naturality_left_symm _ g.unop.left x)
+      let adj := Over.mapPullbackAdj p
+      calc
+        _ = (adj.homEquiv V'.unop.left G).symm (g.unop.left ≫ x) :=
+          adj.homMulEquivOfMonObj_symm_apply _
+        _ = (Over.map p).map g.unop.left ≫ (adj.homEquiv V.unop.left G).symm x :=
+          adj.homEquiv_naturality_left_symm g.unop.left x
+        _ = _ := congrArg ((Over.map p).map g.unop.left ≫ ·)
+          (adj.homMulEquivOfMonObj_symm_apply (P := G) x).symm)
 
 /-- The forward components of `baseChangePointsIso` are transposition along
 `Over.map p ⊣ Over.pullback p`. -/
@@ -90,7 +96,7 @@ lemma baseChangePointsIso_hom_app_apply (G : Over S) [GrpObj G]
     (x : V.unop.left ⟶ (Over.pullback p).obj G) :
     ((baseChangePointsIso p U G).hom.app V).hom x =
       ((Over.mapPullbackAdj p).homEquiv V.unop.left G).symm x :=
-  (rfl)
+  (Over.mapPullbackAdj p).homMulEquivOfMonObj_symm_apply x
 
 /-- The inverse components of `baseChangePointsIso` are transposition along
 `Over.map p ⊣ Over.pullback p`. -/
@@ -99,7 +105,7 @@ lemma baseChangePointsIso_inv_app_apply (G : Over S) [GrpObj G]
     (x : (Over.map p).obj V.unop.left ⟶ G) :
     ((baseChangePointsIso p U G).inv.app V).hom x =
       (Over.mapPullbackAdj p).homEquiv V.unop.left G x :=
-  (rfl)
+  (Over.mapPullbackAdj p).homMulEquivOfMonObj_apply x
 
 end Points
 
@@ -151,13 +157,24 @@ of `e`. Its sections over `V ⟶ U ×_S S'` are the sections of the original ext
       (baseChangeSliceFunctor p U) W.rightHom
     infer_instance
   commutatorElement_eq V u v := by
-    -- By definition (`baseChangePointsIso_hom_app_apply`, `baseChangePointsIso_inv_app_apply`),
-    -- the structure maps of the base change are those of `W` composed with transposition along
-    -- `Over.map p ⊣ Over.pullback p`, which turns the base-changed pairing of two transposed
-    -- points into `e` (`Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange`).
+    -- Transposing the base-changed pairing of two transposed points gives the original pairing.
     rw [W.commutatorElement_eq]
-    exact congrArg (W.inl.app _).hom
-      (Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange p e _ _).symm
+    simp only [NatTrans.comp_app, Functor.whiskerLeft_app, GrpCat.hom_comp,
+      MonoidHom.coe_comp, Function.comp_apply]
+    apply congrArg (W.inl.app ((baseChangeSliceFunctor p U).op.obj V)).hom
+    simp only [baseChangePointsIso_hom_app_apply p U M V]
+    let a : (Over.map p).obj V.unop.left ⟶ A :=
+      (W.rightHom.app ((baseChangeSliceFunctor p U).op.obj V)).hom u
+    let b : (Over.map p).obj V.unop.left ⟶ A :=
+      (W.rightHom.app ((baseChangeSliceFunctor p U).op.obj V)).hom v
+    let adj := Over.mapPullbackAdj p
+    -- Give both transported points their explicit slice types before rewriting.
+    change lift a b ≫ e = (adj.homEquiv V.unop.left M).symm
+      (lift (((baseChangePointsIso p U A).inv.app V).hom a)
+        (((baseChangePointsIso p U A).inv.app V).hom b) ≫
+        Functor.LaxMonoidal.μ (Over.pullback p) A A ≫ (Over.pullback p).map e)
+    rw [baseChangePointsIso_inv_app_apply p U A V a, baseChangePointsIso_inv_app_apply p U A V b]
+    exact (Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange p e a b).symm
 
 /-- The sections of the base-changed extension over `V ⟶ U ×_S S'` are the sections of the
 original extension over the composite `V ⟶ U`. -/
@@ -171,8 +188,8 @@ lemma baseChange_inl_app_apply (V : (Over ((Over.pullback p).obj U))ᵒᵖ)
     (m : V.unop.left ⟶ (Over.pullback p).obj M) :
     ((W.baseChange p).inl.app V).hom m =
       (W.inl.app (op ((baseChangeSliceFunctor p U).obj V.unop))).hom
-        (((Over.mapPullbackAdj p).homEquiv V.unop.left M).symm m) :=
-  (rfl)
+        (((Over.mapPullbackAdj p).homEquiv V.unop.left M).symm m) := by
+  exact congrArg (W.inl.app _).hom (baseChangePointsIso_hom_app_apply p U M V m)
 
 /-- The projection of the base-changed extension to the base change of `A` is the transpose of
 the projection of the original extension. -/
@@ -180,8 +197,8 @@ lemma baseChange_rightHom_app_apply (V : (Over ((Over.pullback p).obj U))ᵒᵖ)
     (u : W.middle.obj (op ((baseChangeSliceFunctor p U).obj V.unop))) :
     ((W.baseChange p).rightHom.app V).hom u =
       (Over.mapPullbackAdj p).homEquiv V.unop.left A
-        ((W.rightHom.app (op ((baseChangeSliceFunctor p U).obj V.unop))).hom u) :=
-  (rfl)
+        ((W.rightHom.app (op ((baseChangeSliceFunctor p U).obj V.unop))).hom u) := by
+  exact baseChangePointsIso_inv_app_apply p U A V _
 
 end CommutatorExtension
 

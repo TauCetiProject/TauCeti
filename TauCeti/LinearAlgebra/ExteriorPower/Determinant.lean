@@ -78,14 +78,12 @@ variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] [Fintype ι]
 
 /-- The determinant of the `r`-th compound matrix, as a multiplicative map of square matrices. -/
 private noncomputable def detCompoundHom (R : Type*) [CommRing R] (r : ℕ) :
-    Matrix ι ι R →* R where
-  toFun A := (A.compound r).det
-  map_one' := by simp
-  map_mul' A B := by simp [compound_mul]
+    Matrix ι ι R →* R :=
+  detMonoidHom.comp (compoundMonoidHom R ι r)
 
 private theorem detCompoundHom_apply (r : ℕ) (A : Matrix ι ι R) :
-    detCompoundHom R r A = (A.compound r).det :=
-  rfl
+    detCompoundHom R r A = (A.compound r).det := by
+  simp [detCompoundHom]
 
 /-- When `2` is a unit, transvections have compound matrices of determinant one: the
 multiplicative map `A ↦ det (A.compound r)` takes the same value on `t(c)` and on its conjugate
@@ -136,7 +134,7 @@ private theorem det_compound_of_two_ne_zero {K : Type*} [Field K] (h2 : (2 : K) 
     rw [map_list_prod, List.map_map]
     exact List.prod_eq_one fun x hx ↦ by
       obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx
-      exact det_compound_transvection (Ne.isUnit h2) t.hij t.c r
+      exact (detCompoundHom_apply r _).trans (det_compound_transvection (Ne.isUnit h2) t.hij t.c r)
   have h := hcomp L
   have h' := hcomp L'
   rw [detCompoundHom_apply] at h h'

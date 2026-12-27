@@ -12,6 +12,10 @@ import Mathlib.Analysis.Normed.Operator.Asymptotics
 
 /-!
 # Asymptotic bounds in finite dimensions
+
+This file combines finitely many coordinatewise exponential bounds into one rate and transports
+big-O estimates through finite-dimensional linear maps. These tools let induced modular-form
+coordinates inherit bounds from their representation-valued form.
 -/
 
 public section
@@ -22,10 +26,8 @@ open Asymptotics Filter
 
 variable {α : Type*} {l : Filter α}
 
-/-- Finitely many coordinatewise exponential bounds can be dominated by one exponential rate.
-The sum of the absolute values of the individual rates is a canonical choice that also covers
-negative rates and an empty index type. -/
-theorem finite_pi_isBigO_exp_of_each {ι : Type*} [Fintype ι]
+/-- Finitely many coordinatewise exponential bounds can be dominated by one exponential rate. -/
+theorem exists_isBigO_exp_pi_of_forall {ι : Type*} [Fintype ι]
     (height : α → ℝ) (hheight : ∀ x, 0 ≤ height x)
     {W : Type*} [NormedAddCommGroup W] (F : α → ι → W)
     (hF : ∀ i, ∃ C : ℝ, (fun x ↦ F x i) =O[l] fun x ↦ Real.exp (C * height x)) :
@@ -39,12 +41,16 @@ theorem finite_pi_isBigO_exp_of_each {ι : Type*} [Fintype ι]
   simpa only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), one_mul] using
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hiB (hheight x))
 
-/-- Applying a finite-dimensional linear equivalence preserves a bound in big-O form. -/
-theorem isBigO_linearEquiv_comp {E Z : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [FiniteDimensional ℂ E] [NormedAddCommGroup Z] [NormedSpace ℂ Z]
-    (e : E ≃ₗ[ℂ] Z) {F : α → E} {g : α → ℝ}
-    (hF : F =O[l] g) : (fun x ↦ e (F x)) =O[l] g := by
-  let ec : E ≃L[ℂ] Z := e.toContinuousLinearEquiv
-  exact (ec.isBigO_comp F l).trans hF
-
 end TauCeti
+
+namespace LinearMap
+
+/-- Applying a linear map from a finite-dimensional normed space preserves a big-O bound. -/
+theorem isBigO_comp {𝕜 E Z : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (L : E →ₗ[𝕜] Z) {F : α → E} {g : α → ℝ}
+    (hF : F =O[l] g) : (fun x ↦ L (F x)) =O[l] g :=
+  ((LinearMap.toContinuousLinearMap L).isBigO_comp F l).trans hF
+
+end LinearMap

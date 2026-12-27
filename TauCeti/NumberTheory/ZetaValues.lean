@@ -23,6 +23,8 @@ series (`hasSum_one_div_nat_pow_mul_cos`, `hasSum_one_div_nat_pow_mul_fourier`, 
 
 * `TauCeti.bernoulliFun_ratCast`: `bernoulliFun` at a rational point is the Bernoulli polynomial
   over `ℚ` evaluated there, mapped into `ℝ`.
+* `Polynomial.bernoulli_comp_mul`: the multiplication theorem
+  `Bₖ(mX) = mᵏ/m ∑_{i<m} Bₖ(X + i/m)` in `ℚ[X]`, for `m ≠ 0`.
 * `TauCeti.hasSum_one_sub_cos_div_nat_pow`: exact cosine Fourier series for `B_{2k} - B_{2k}(x)`
   on `[0, 1]`.
 * `TauCeti.neg_one_pow_mul_bernoulli_sub_bernoulliFun_nonneg`: on `[0, 1]`,
@@ -60,6 +62,7 @@ checked directly.
   Bernoulli numbers in the proof of `UpperTheory.V.Odd.PrimeBound` in
   https://github.com/leanprover-community/riemann-hypothesis, the source of the statement.
 * The Fourier series of Bernoulli polynomials: DLMF 24.8.1–24.8.2.
+* The multiplication theorem for Bernoulli polynomials: DLMF 24.4.18.
 -/
 
 public section
@@ -75,6 +78,23 @@ theorem bernoulliFun_ratCast (k : ℕ) (x : ℚ) :
   simp only [bernoulliFun, Polynomial.eval_map, ← map_ratCast (algebraMap ℚ ℝ),
     Polynomial.eval₂_at_apply]
   norm_cast
+
+/-- **Multiplication theorem for the Bernoulli polynomials** (Raabe's formula): for `m ≠ 0`,
+`Bₖ(mX) = mᵏ/m ∑_{i<m} Bₖ(X + i/m)` in `ℚ[X]` (DLMF 24.4.18). -/
+theorem _root_.Polynomial.bernoulli_comp_mul (k : ℕ) {m : ℕ} (hm : m ≠ 0) :
+    (Polynomial.bernoulli k).comp (Polynomial.C (m : ℚ) * Polynomial.X) =
+      Polynomial.C ((m : ℚ) ^ k / m) * ∑ i ∈ Finset.range m,
+        (Polynomial.bernoulli k).comp (Polynomial.X + Polynomial.C ((i : ℚ) / m)) := by
+  refine Polynomial.funext fun x ↦ ?_
+  have h := bernoulliFun_mul k hm x
+  have hl : (m : ℝ) * x = ((m * x : ℚ) : ℝ) := by simp
+  have hr (i : ℕ) : (x : ℝ) + i / m = ((x + i / m : ℚ) : ℝ) := by simp
+  simp only [hl, hr, bernoulliFun_ratCast] at h
+  simp only [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
+    Polynomial.eval_finsetSum, Polynomial.eval_add]
+  rw [← Rat.cast_inj (α := ℝ)]
+  push_cast
+  exact h
 
 /-- `bernoulliFun` at a real point, cast to `ℂ`, is the Bernoulli polynomial over `ℚ` mapped
 into `ℂ` and evaluated there. -/

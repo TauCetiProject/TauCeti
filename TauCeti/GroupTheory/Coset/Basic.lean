@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 
 /-!
 # Evaluating the decomposition of a group into cosets and a subgroup
@@ -26,7 +27,10 @@ unfolding. This file records them:
 * `Subgroup.groupEquivQuotientProdSubgroup_symm_apply`: the pair `(q, x)` goes to `q.out * x`;
 * `Subgroup.groupEquivQuotientProdSubgroup_apply`: an element `g` goes to its coset `⟦g⟧` and the
   element `⟦g⟧.out⁻¹ * g` of `s`, with the projections `groupEquivQuotientProdSubgroup_apply_fst`
-  and `groupEquivQuotientProdSubgroup_apply_snd_coe`.
+  and `groupEquivQuotientProdSubgroup_apply_snd_coe`;
+* `Subgroup.groupEquivQuotientProdSubgroup_mul_coe` and
+  `Subgroup.groupEquivQuotientProdSubgroup_symm_mul`: right multiplication by an element of `s`
+  fixes the coset and multiplies the subgroup component.
 
 For an injective homomorphism `p : M →* N`, `MonoidHom.quotientRangeProdEquiv` inverts this
 decomposition for `p.range`, followed by inversion: the pair of a left coset `q` and `m : M` is the
@@ -163,7 +167,6 @@ namespace Subgroup
 /-- Every left-coset equivalence class of a finite subgroup is finite. -/
 theorem finite_leftRel {G : Type*} [Group G] (K : Subgroup G) [Finite K] (x : G) :
     {y | QuotientGroup.leftRel K y x}.Finite := by
-  let : Finite K.op := Finite.of_equiv K K.equivOp
   simpa only [QuotientGroup.leftRel, MulAction.orbitRel_apply, Set.ofPred_mem_eq] using
     (Finite.finite_mulAction_orbit (M := K.op) x)
 
@@ -211,6 +214,25 @@ theorem groupEquivQuotientProdSubgroup_apply_fst (g : α) :
 theorem groupEquivQuotientProdSubgroup_apply_snd_coe (g : α) :
     ((groupEquivQuotientProdSubgroup (s := s) g).2 : α) = (g : α ⧸ s).out⁻¹ * g := by
   rw [groupEquivQuotientProdSubgroup_apply]
+
+/-- The element of the pair `(q, x * k)` is the element of the pair `(q, x)` times `k`. -/
+@[to_additive /-- The element of the pair `(q, x + k)` is the element of `(q, x)` plus `k`. -/]
+theorem groupEquivQuotientProdSubgroup_symm_mul (q : α ⧸ s) (x k : s) :
+    groupEquivQuotientProdSubgroup.symm (q, x * k) =
+      groupEquivQuotientProdSubgroup.symm (q, x) * k := by
+  rw [groupEquivQuotientProdSubgroup_symm_apply, groupEquivQuotientProdSubgroup_symm_apply,
+    coe_mul, mul_assoc]
+
+/-- Right multiplication by an element `k` of the subgroup fixes the coset component and
+multiplies the subgroup component by `k` on the right. -/
+@[to_additive /-- Right addition of an element `k` of the subgroup fixes the coset
+component and adds `k` to the subgroup component on the right. -/]
+theorem groupEquivQuotientProdSubgroup_mul_coe (g : α) (k : s) :
+    groupEquivQuotientProdSubgroup (g * k) =
+      ((groupEquivQuotientProdSubgroup (s := s) g).1,
+        (groupEquivQuotientProdSubgroup (s := s) g).2 * k) := by
+  rw [← Equiv.eq_symm_apply, groupEquivQuotientProdSubgroup_symm_mul, Prod.mk.eta,
+    Equiv.symm_apply_apply]
 
 /-- **Inverses of coset representatives are a transversal of the image.** For an injective
 `p : M →* N`, every element of `N` is uniquely `p m * q.out⁻¹`, for `q` a left coset of `p.range`

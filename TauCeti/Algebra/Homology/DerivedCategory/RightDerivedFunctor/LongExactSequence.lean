@@ -24,7 +24,9 @@ shows that they make
 a long exact sequence (`CategoryTheory.Functor.rightDerived_exact₁`,
 `CategoryTheory.Functor.rightDerived_exact₂` and `CategoryTheory.Functor.rightDerived_exact₃`),
 natural in morphisms of short exact sequences
-(`CategoryTheory.Functor.rightDerivedδ_naturality`). At its left end, `R⁰F` preserves
+(`CategoryTheory.Functor.rightDerivedδ_naturality`). If `RⁿF(X₂)` and `Rⁿ⁺¹F(X₂)` vanish, the
+connecting morphism is an isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)`
+(`CategoryTheory.Functor.rightDerivedδIso`). At its left end, `R⁰F` preserves
 monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
 does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
 (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`). As a consequence of
@@ -43,6 +45,17 @@ image triangle
 connecting morphisms are defined with Mathlib's standard construction of derived categories
 (`HasDerivedCategory.standard`); apart from that comparison lemma, the statements involve no
 derived category.
+
+The criteria for the connecting morphism to be a monomorphism, an epimorphism or an isomorphism
+(`CategoryTheory.Functor.mono_rightDerivedδ`, `CategoryTheory.Functor.epi_rightDerivedδ`,
+`CategoryTheory.Functor.isIso_rightDerivedδ` and `CategoryTheory.Functor.rightDerivedδIso`) are
+modelled on Mathlib's API for the homology sequence of a short exact sequence of complexes:
+`CategoryTheory.ShortComplex.ShortExact.mono_δ`, `CategoryTheory.ShortComplex.ShortExact.epi_δ`,
+`CategoryTheory.ShortComplex.ShortExact.isIso_δ` and
+`CategoryTheory.ShortComplex.ShortExact.δIso`. The two lemmas cancelling the connecting morphism
+against the inverse of that isomorphism (`CategoryTheory.Functor.rightDerivedδIso_hom_inv_id` and
+`CategoryTheory.Functor.rightDerivedδIso_inv_hom_id`) follow Mathlib's
+`HomologicalComplex.iCyclesIso_hom_inv_id` and `HomologicalComplex.iCyclesIso_inv_hom_id`.
 
 ## References
 
@@ -164,6 +177,62 @@ lemma rightDerived_exact₁ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
       ((F.rightDerivedFunctorPlusHomologyIso n₁).hom.naturality S.f).symm)
     ((Plus.homologyFunctor D 0).homologySequence_exact₁ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n₀ n₁ (by lia))
+
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is a monomorphism when `RⁿF(X₂)` vanishes. -/
+lemma mono_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂)) : Mono (F.rightDerivedδ hS n₀ n₁ h) :=
+  (F.rightDerived_exact₃ hS n₀ n₁ h).mono_g (h₀.eq_of_src _ _)
+
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is an epimorphism when `Rⁿ⁺¹F(X₂)` vanishes. -/
+lemma epi_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) : Epi (F.rightDerivedδ hS n₀ n₁ h) :=
+  (F.rightDerived_exact₁ hS n₀ n₁ h).epi_f (h₁.eq_of_tgt _ _)
+
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is an isomorphism when `RⁿF(X₂)` and
+`Rⁿ⁺¹F(X₂)` vanish. -/
+lemma isIso_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    IsIso (F.rightDerivedδ hS n₀ n₁ h) :=
+  have := F.mono_rightDerivedδ hS n₀ n₁ h h₀
+  have := F.epi_rightDerivedδ hS n₀ n₁ h h₁
+  isIso_of_mono_of_epi _
+
+/-- The isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)` given by the connecting morphism of a short exact
+sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `RⁿF(X₂) = 0` and `Rⁿ⁺¹F(X₂) = 0`. For `X₂` injective and
+`n ≥ 1`, `CategoryTheory.Functor.rightDerivedObjX₁IsoOfShortExact` is an isomorphism between the
+same objects in the other direction, defined without the connecting morphism. -/
+def rightDerivedδIso (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerived n₀).obj S.X₃ ≅ (F.rightDerived n₁).obj S.X₁ :=
+  have := F.isIso_rightDerivedδ hS n₀ n₁ h h₀ h₁
+  asIso (F.rightDerivedδ hS n₀ n₁ h)
+
+/-- The forward map of `CategoryTheory.Functor.rightDerivedδIso` is the connecting morphism. -/
+@[simp]
+lemma rightDerivedδIso_hom (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).hom = F.rightDerivedδ hS n₀ n₁ h := (rfl)
+
+/-- The connecting morphism followed by the inverse of `CategoryTheory.Functor.rightDerivedδIso` is
+the identity. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedδIso_hom_inv_id (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    F.rightDerivedδ hS n₀ n₁ h ≫ (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv = 𝟙 _ :=
+  (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).hom_inv_id
+
+/-- The inverse of `CategoryTheory.Functor.rightDerivedδIso` followed by the connecting morphism is
+the identity. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedδIso_inv_hom_id (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv ≫ F.rightDerivedδ hS n₀ n₁ h = 𝟙 _ :=
+  (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv_hom_id
 
 /-- The connecting morphisms of the long exact sequence of right derived functors are natural in
 morphisms of short exact sequences. -/

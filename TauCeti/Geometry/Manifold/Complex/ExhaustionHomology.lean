@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.Morse.TopHomology
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.AlgebraicTopology.Singular.Basic
 import TauCeti.Geometry.Manifold.Exhaustion
+import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Morse approximation and homology vanishing on pseudoconvex complex manifolds
@@ -56,6 +58,23 @@ singular cohomology `Hᵏ(M; V, N)` vanishes for `k > n + q`
 universal coefficient theorem the vanishing in degree `n + q + 1` uses the freeness of `H_{n+q}`.
 Neither statement makes `H^{n+q}(M; ℤ)` torsion-free: it contains `Ext¹(H_{n+q-1}(M; ℤ), ℤ)`.
 
+Taken in a strong neighbourhood of `f` and relative to the levels of two regular values `a ≤ b`,
+the Morse approximation keeps the sublevel pair: there is an everywhere strongly `q`-pseudoconvex
+Morse function `g` with critical indices at most `n + q` and
+`({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})`
+(`ContMDiffMap.exists_isMorse_sublevelPair_eq_isManifoldStronglyPseudoconvexAt`). Hence the relative
+homology `Hₖ({f ≤ b}, {f ≤ a}; R)` of every regular band vanishes for `k > n + q`, and so does the
+homology `Hₖ({f ≤ b}; R)` of every regular sublevel when `f` is bounded below
+(`TauCeti.isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt`,
+`TauCeti.isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPseudoconvexAt`, and
+their strictly plurisubharmonic forms). With coefficients in a finite-dimensional vector space over
+a field these groups are finite-dimensional
+(`TauCeti.finite_singularHomology_sublevelPair_of_contMDiff`,
+`TauCeti.finite_singularHomology_sublevel_of_contMDiff`), and the Betti numbers of the band in
+degree `k` are at most `dim V` times the number of critical points of `g` of index `k` with values
+in `(a, b]` (`TauCeti.IsMorse.finrank_singularHomology_sublevelPair_le`), which vanishes above
+`n + q`.
+
 ## Main results
 
 * `ContMDiffMap.exists_isMorse_sub_compl_isManifoldStronglyPseudoconvexAt`,
@@ -72,6 +91,12 @@ Neither statement makes `H^{n+q}(M; ℤ)` torsion-free: it contains `Ext¹(H_{n+
   `TauCeti.isZero_singularCohomology_of_isProperMap_of_isManifoldStrictlyPlurisubharmonicAt`:
   vanishing of `Hᵏ(M; V, N)` above degree `n + q` (and above `n` in the strictly
   plurisubharmonic case).
+* `ContMDiffMap.exists_isMorse_sublevelPair_eq_isManifoldStronglyPseudoconvexAt`: a strongly
+  `q`-pseudoconvex Morse function with the same sublevel pair `({g ≤ b}, {g ≤ a})` as `f`.
+* `TauCeti.isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt`,
+  `TauCeti.isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPseudoconvexAt` and
+  their strictly plurisubharmonic forms: vanishing of the homology of regular bands and of regular
+  sublevels above degree `n + q` (and above `n` in the strictly plurisubharmonic case).
 
 ## References
 
@@ -200,6 +225,29 @@ theorem isZero_singularCohomology_of_isProperMap_of_isManifoldStronglyPseudoconv
       isClosed_empty isMorseOn_empty
   exact hgm.isZero_singularCohomology_of_manifoldMorseIndex_le hgp hgbdd hgidx V N hn
 
+/-- **Morse approximation of a regular band preserving strong `q`-pseudoconvexity.** Let `f` be a
+smooth proper everywhere strongly `q`-pseudoconvex function on `M`, and `a ≤ b` regular values of
+`f`. There is a smooth Morse function `g`, everywhere strongly `q`-pseudoconvex with Morse index at
+most `finrank ℂ E + q` at every critical point, for which `a` and `b` are regular values, with
+compact band `g⁻¹[a, b]` and the same sublevel pair `({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})`. -/
+theorem _root_.ContMDiffMap.exists_isMorse_sublevelPair_eq_isManifoldStronglyPseudoconvexAt
+    (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) (q : ℕ)
+    (hf : ∀ x, IsManifoldStronglyPseudoconvexAt E q f x) (hp : IsProperMap f) {a b : ℝ}
+    (hab : a ≤ b) (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
+    (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) :
+    ∃ g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯, IsMorse 𝓘(ℝ, E) g ∧ IsCompact (g ⁻¹' Icc a b) ∧
+      IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) g a ∧ IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) g b ∧
+      sublevelPair g hab = sublevelPair f hab ∧
+      (∀ x, IsManifoldStronglyPseudoconvexAt E q g x) ∧
+      ∀ x ∈ criticalPoints 𝓘(ℝ, E) g, manifoldMorseIndex 𝓘(ℝ, E) g x ≤ finrank ℂ E + q := by
+  have : SigmaCompactSpace M := hp.sigmaCompactSpace
+  obtain ⟨c, -, hc⟩ :=
+    exists_strongCkControl_isManifoldStronglyPseudoconvexAt (by norm_cast) q f hf
+  obtain ⟨g, hg, hgm, hgc, hga, hgb, hgf⟩ :=
+    exists_isMorse_sublevelPair_eq f.contMDiff hp c hab ha hb
+  exact ⟨g, hgm, hgc, hga, hgb, hgf, hc g hg, fun x hx ↦
+    (hc g hg x).manifoldMorseIndex_le_of_mem_criticalPoints (g.contMDiff x) hx⟩
+
 end StronglyPseudoconvex
 
 section StrictlyPlurisubharmonic
@@ -261,5 +309,91 @@ theorem isZero_singularCohomology_of_isProperMap_of_isManifoldStrictlyPlurisubha
       hp hbdd (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) V N (by omega)
 
 end StrictlyPlurisubharmonic
+
+section RegularBand
+
+variable {𝒜 : Type v} [Category.{w} 𝒜] [Abelian 𝒜] [HasCoproducts.{u} 𝒜] {f : M → ℝ}
+
+section StronglyPseudoconvex
+
+variable [FiniteDimensional ℂ E]
+
+/-- **Homology vanishing across a regular band of a smooth strongly `q`-pseudoconvex exhaustion.**
+Let `f : M → ℝ` be a smooth proper everywhere strongly `q`-pseudoconvex function (not assumed to be
+Morse) and `a ≤ b` regular values of `f`. Then `Hₖ({f ≤ b}, {f ≤ a}; R) = 0` for every
+`k > finrank ℂ E + q` and every coefficient object `R` of an abelian category with coproducts.
+With coefficients in a finite-dimensional vector space over a field, these relative Betti numbers
+are finite in every degree (`TauCeti.finite_singularHomology_sublevelPair_of_contMDiff`). -/
+theorem isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
+    {q : ℕ} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
+    (hq : ∀ x, IsManifoldStronglyPseudoconvexAt E q f x) {a b : ℝ} (hab : a ≤ b)
+    (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a) (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (R : 𝒜)
+    {k : ℕ} (hk : finrank ℂ E + q < k) :
+    IsZero ((sublevelPair f hab).singularHomology R k) := by
+  let F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ := ⟨f, hf⟩
+  obtain ⟨g, hgm, hgc, hga, hgb, hgf, -, hgidx⟩ :=
+    F.exists_isMorse_sublevelPair_eq_isManifoldStronglyPseudoconvexAt q hq hp hab ha hb
+  rw [← hgf]
+  exact hgm.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hgc hga hgb
+    (fun x hx ↦ hgidx x hx.1) R hk
+
+/-- **Homology vanishing on a regular sublevel of a smooth strongly `q`-pseudoconvex exhaustion.**
+Let `f : M → ℝ` be a smooth proper bounded-below everywhere strongly `q`-pseudoconvex function (not
+assumed to be Morse) and `b` a regular value of `f`. Then the singular homology `Hₖ({f ≤ b}; R)` of
+the sublevel vanishes for every `k > finrank ℂ E + q` and every coefficient object `R` of an abelian
+category with coproducts. With coefficients in a finite-dimensional vector space over a field, these
+Betti numbers are finite in every degree (`TauCeti.finite_singularHomology_sublevel_of_contMDiff`).
+-/
+theorem isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
+    {q : ℕ} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hp : IsProperMap f) (hbdd : BddBelow (range f))
+    (hq : ∀ x, IsManifoldStronglyPseudoconvexAt E q f x) {b : ℝ}
+    (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (R : 𝒜) {k : ℕ} (hk : finrank ℂ E + q < k) :
+    IsZero (((singularHomologyFunctor 𝒜 k).obj R).obj (TopCat.of {x | f x ≤ b})) := by
+  -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
+  -- homology of `{f ≤ b}` is that of the sublevel pair.
+  obtain ⟨a, hab, _, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := 𝓘(ℝ, E))
+    hf.continuous (hp.isCompact_preimage_Iic hbdd b)
+  exact (isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt hf
+    hp hq hab ha hb R hk).of_iso ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R k)
+
+end StronglyPseudoconvex
+
+/-- **Homology vanishing across a regular band of a smooth strictly plurisubharmonic exhaustion.**
+If `f : M → ℝ` is a smooth proper everywhere strictly plurisubharmonic function and `a ≤ b` are
+regular values of `f`, then `Hₖ({f ≤ b}, {f ≤ a}; R) = 0` for `k > finrank ℂ E` (without assuming
+`FiniteDimensional ℂ E`, as properness of `f` forces `E` to be finite-dimensional whenever `M` is
+nonempty). -/
+theorem isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStrictlyPlurisubharmonicAt
+    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
+    (hpsh : ∀ x, IsManifoldStrictlyPlurisubharmonicAt E f x) {a b : ℝ} (hab : a ≤ b)
+    (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a) (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (R : 𝒜)
+    {k : ℕ} (hk : finrank ℂ E < k) :
+    IsZero ((sublevelPair f hab).singularHomology R k) := by
+  rcases isEmpty_or_nonempty M with _ | _
+  · -- The relative homology is that of the empty space `{f ≤ b}`.
+    have : IsEmpty (sublevelPair f hab).snd := inferInstanceAs (IsEmpty {x : M | f x ≤ a})
+    exact (isZero_singularHomology_of_isEmpty R (TopCat.of {x : M | f x ≤ b}) k).of_iso
+      ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R k).symm
+  · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
+    exact isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
+      (q := 0) hf hp (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) hab ha hb R hk
+
+/-- **Homology vanishing on a regular sublevel of a smooth strictly plurisubharmonic exhaustion.**
+If `f : M → ℝ` is a smooth proper bounded-below everywhere strictly plurisubharmonic function and
+`b` is a regular value of `f`, then `Hₖ({f ≤ b}; R) = 0` for `k > finrank ℂ E` (without assuming
+`FiniteDimensional ℂ E`, as properness of `f` forces `E` to be finite-dimensional whenever `M` is
+nonempty). -/
+theorem isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStrictlyPlurisubharmonicAt
+    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hp : IsProperMap f) (hbdd : BddBelow (range f))
+    (hpsh : ∀ x, IsManifoldStrictlyPlurisubharmonicAt E f x) {b : ℝ}
+    (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) (R : 𝒜) {k : ℕ} (hk : finrank ℂ E < k) :
+    IsZero (((singularHomologyFunctor 𝒜 k).obj R).obj (TopCat.of {x | f x ≤ b})) := by
+  rcases isEmpty_or_nonempty M with _ | _
+  · exact isZero_singularHomology_of_isEmpty R _ k
+  · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
+    exact isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
+      (q := 0) hf hp hbdd (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) hb R hk
+
+end RegularBand
 
 end TauCeti

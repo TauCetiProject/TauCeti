@@ -21,6 +21,12 @@ The right slash action, covariance under a coefficient representation and expone
 on bounded vertical strips at the rational cusps. For complex coordinate families, the
 componentwise scalar slash law can be expressed by matrix multiplication; square families then
 give a determinant transformation law.
+
+## References
+
+F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
+Soc. 38 (2025), Definition 7.3.1, is the source for the right slash convention and the
+vertical-strip exponential growth condition used here.
 -/
 
 public noncomputable section
@@ -48,6 +54,7 @@ def vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ)) : ℍ → V :=
 local notation:100 f " ∣ᵥ[" k "] " γ:100 => vslash k f γ
 
 /-- Real slash multiplies the translate by the weight factor. -/
+@[simp]
 theorem vslashGL_apply (k : ℤ) (f : ℍ → V) (g : GL (Fin 2) ℝ) (τ : ℍ) :
     vslashGL k f g τ = (UpperHalfPlane.denom g τ) ^ (-k) • f (g • τ) := by
   rfl
@@ -134,6 +141,14 @@ theorem isSlashCovariant_iff {k : ℤ} {Γ : Subgroup SL(2, ℤ)}
       ∀ γ : Γ, f ∣ᵥ[k] (γ : SL(2, ℤ)) = fun τ ↦ ρ γ (f τ) := by
   rfl
 
+/-- The zero function is slash covariant for every representation. -/
+theorem IsSlashCovariant.zero (k : ℤ) (Γ : Subgroup SL(2, ℤ))
+    (ρ : Representation ℂ Γ V) : IsSlashCovariant k Γ ρ 0 := by
+  rw [isSlashCovariant_iff]
+  intro γ
+  ext τ
+  simp
+
 /-- Slash covariance at a fixed weight and representation is closed under addition. -/
 theorem IsSlashCovariant.add (k : ℤ) (Γ : Subgroup SL(2, ℤ))
     (ρ : Representation ℂ Γ V) (f g : ℍ → V)
@@ -174,12 +189,13 @@ theorem mdifferentiable_vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ))
     MDifferentiable.clm_apply hs (hf.comp (UpperHalfPlane.mdifferentiable_smul hγ))
 
 /-- Upper-triangular real slash preserves exponential growth on bounded strips. -/
-theorem vslashGL_hasStripExponentialGrowth_of_upperTriangular (k : ℤ) (f : ℍ → V)
+theorem hasStripExponentialGrowth_vslashGL_of_upperTriangular (k : ℤ) (f : ℍ → V)
     (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0) (hC : HasStripExponentialGrowth f) :
     HasStripExponentialGrowth (vslashGL k f g) := by
   rw [hasStripExponentialGrowth_iff]
   intro a b
-  obtain ⟨C, h⟩ := hasStripExponentialGrowth_iff.mp (hC.comp_smul_upperTriangular g hg) a b
+  obtain ⟨C, h⟩ := hasStripExponentialGrowth_iff.mp
+    (hasStripExponentialGrowth_comp_smul_upperTriangular hC g hg) a b
   refine ⟨C, ?_⟩
   rw [show vslashGL k f g = (g 1 1 : ℂ) ^ (-k) • (fun τ ↦ f (g • τ)) by
     funext τ
@@ -196,29 +212,28 @@ theorem hasCuspExponentialGrowth_iff {k : ℤ} {f : ℍ → V} :
       ∀ g : SL(2, ℤ), HasStripExponentialGrowth (vslash k f g) := by
   rfl
 
+/-- The zero function has exponential growth at every rational cusp. -/
+theorem HasCuspExponentialGrowth.zero (k : ℤ) :
+    HasCuspExponentialGrowth k (0 : ℍ → V) := by
+  intro γ
+  rw [zero_vslash]
+  exact HasStripExponentialGrowth.zero
+
 /-- Rational-cusp exponential growth is closed under addition. -/
 theorem HasCuspExponentialGrowth.add (k : ℤ) {f g : ℍ → V}
     (hf : HasCuspExponentialGrowth k f) (hg : HasCuspExponentialGrowth k g) :
     HasCuspExponentialGrowth k (f + g) := by
-  simp only [hasCuspExponentialGrowth_iff, hasStripExponentialGrowth_iff] at hf hg ⊢
-  intro γ a b
-  obtain ⟨C, hC⟩ := hf γ a b
-  obtain ⟨C', hC'⟩ := hg γ a b
-  refine ⟨max C C', ?_⟩
+  intro γ
   rw [add_vslash]
-  exact (TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left C C') hC).add
-    (TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_right C C') hC')
+  exact (hf γ).add (hg γ)
 
 /-- Rational-cusp exponential growth is closed under complex scalar multiplication. -/
 theorem HasCuspExponentialGrowth.smul (k : ℤ) {f : ℍ → V}
     (hf : HasCuspExponentialGrowth k f) (c : ℂ) :
     HasCuspExponentialGrowth k (c • f) := by
-  simp only [hasCuspExponentialGrowth_iff, hasStripExponentialGrowth_iff] at hf ⊢
-  intro γ a b
-  obtain ⟨C, hC⟩ := hf γ a b
-  refine ⟨C, ?_⟩
+  intro γ
   rw [smul_vslash]
-  exact hC.const_smul_left c
+  exact (hf γ).const_smul c
 
 end Analytic
 

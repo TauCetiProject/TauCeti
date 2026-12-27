@@ -45,7 +45,7 @@ theorem internalHomTensorStrength_monad_mul (X : C) :
           R.map (adj.counit.app (X ⊙ₗ m)) := by
   let _ := internalEndMonObj adj
   rw [Category.assoc, internalEndMonObj_mul, internalHomTensorStrength_rightAction,
-    internalHomComp_self_eq_strength_counit, Category.assoc]
+    internalHomComp_eq_strength_eval, internalHomEval_eq_counit_app, Category.assoc]
 
 /-- The free right-module monad maps to the action adjunction monad by tensor strength. -/
 noncomputable def internalHomRightModMonadHom :

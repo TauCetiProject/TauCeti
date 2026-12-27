@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.IntervalSignVariations
 public import TauCeti.FieldTheory.RealClosure.Discs
-import Mathlib.Algebra.Order.CompleteField
-import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.FieldTheory.Perfect
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Polynomial.RealClosed.Normal
 import TauCeti.Algebra.QuadraticAlgebra.Separation
+import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.FieldTheory.RealClosure.ThreeCircles
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # The theorem of three circles and the termination of Descartes' method
@@ -38,13 +39,15 @@ with Propositions 2.39, 2.40 and 2.44 of Basu–Pollack–Roy
   `Polynomial.intervalSignVariations_eq_countP_of_separated`: **short intervals**: if `f` is
   squarefree and `2 |b - a|` is less than the distance between any two distinct roots of `f` in
   `R[i]`, then `V_{a,b}(f) ≤ 1`, and for `a ≤ b` it is the number of roots of `f` in `(a, b)`.
+* `Polynomial.exists_pos_forall_intervalSignVariations_le_one`: for a squarefree `f` over any
+  ordered field `K` there is `δ > 0` in `K` with `V_{a,b}(f) ≤ 1` whenever `|a - b| < δ`.
 * `Polynomial.exists_forall_intervalSignVariations_le_one`: **termination of Descartes'
   method**: for a squarefree `f` over an archimedean ordered field, every interval of some
   uniform subdivision of the segment between `a` and `b` into `2ᴺ` intervals has `V ≤ 1`.
 
 No order between `a` and `b` is assumed in the theorem of three circles, in
-`intervalSignVariations_le_one_of_separated` and in the termination of the bisection: the discs
-and `V_{a,b}` are symmetric in `a, b`.
+`intervalSignVariations_le_one_of_separated`, in the uniform bound `δ` and in the termination of
+the bisection: the discs and `V_{a,b}` are symmetric in `a, b`.
 
 ## Proofs
 
@@ -54,14 +57,16 @@ of the roots of `f` under the Möbius map `z ↦ (z - a)/(b - z)`, and the roots
 circumscribed discs go to the interior of the sector `B`
 (`TauCeti.notMem_circumscribedDiscs_iff`). Two points of the circumscribed discs are at distance
 at most `√3 |b - a|` (`TauCeti.sub_sq_add_sub_sq_le_of_mem_circumscribedDiscs`), so at most one
-root lies in them, and at most one root of `T` lies outside `B`. The termination of the
-bisection method is proved through the order embedding of an archimedean ordered field into `ℝ`
-(`ConditionallyCompleteLinearOrderedField.inducedOrderRingHom`), which keeps `V_{a,b}`
-(`Polynomial.intervalSignVariations_map`): over `ℝ` the distinct complex roots of `f` are
-uniformly separated (`TauCeti.exists_pos_forall_ne_le_sub_sq_add_sub_sq`), and `2ᴺ` intervals
-are short enough for large `N`. Over a non-archimedean real closed field this fails: for an
-infinitesimal `ε > 0`, `f = (x - ε)(x - 2ε)` and `[a, b] = [0, 1]`, the interval `(0, 1/2ᴺ)`
-contains both roots for every `N`.
+root lies in them, and at most one root of `T` lies outside `B`. The uniform bound `δ` over an
+ordered field `K` comes from the least distance between distinct roots over the real closure of
+`K` (`TauCeti.exists_pos_forall_ne_le_sub_sq_add_sub_sq`): the embedding into the real closure
+keeps `V_{a,b}` (`Polynomial.intervalSignVariations_map`), and the real closure is algebraic over
+`K`, so below each of its positive elements there is a positive element of `K`
+(`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`). The bisection method terminates over an
+archimedean ordered field because the `2ᴺ` intervals are shorter than `δ` for large `N`. Over a
+non-archimedean real closed field this fails: for an infinitesimal `ε > 0`,
+`f = (x - ε)(x - 2ε)` and `[a, b] = [0, 1]`, the interval `(0, 1/2ᴺ)` contains both roots for
+every `N`.
 
 The file is adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
 `POLY/RealRoots/Isolation.lean`.
@@ -192,6 +197,30 @@ theorem intervalSignVariations_eq_countP_of_separated {f : R[X]} (hf : Squarefre
 
 end RealClosed
 
+/-- **Short intervals over an ordered field.** For a squarefree `f` over an ordered field `K`
+there is `δ > 0` in `K` such that `V_{a,b}(f) ≤ 1` for all `a, b` in `K` with `|a - b| < δ`. The
+field need not be archimedean or real closed. -/
+theorem exists_pos_forall_intervalSignVariations_le_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {f : K[X]} (hf : Squarefree f) :
+    ∃ δ > 0, ∀ a b : K, |a - b| < δ → intervalSignVariations f a b ≤ 1 := by
+  obtain ⟨R, _, _, _, _, ι, hι, halg⟩ := RealClosure.exists_realClosure K
+  let := ι.toAlgebra
+  obtain ⟨ε, hε, hsep⟩ := exists_pos_forall_ne_le_sub_sq_add_sub_sq
+    ((f.map ι).map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots
+  obtain ⟨x, hx0, hx⟩ := (halg.isAlgebraic (min 1 (ε / 4))).exists_ne_zero_abs_algebraMap_lt
+    (lt_min one_pos (div_pos hε four_pos))
+  rw [RingHom.algebraMap_toAlgebra, lt_min_iff] at hx
+  refine ⟨|x|, abs_pos.2 hx0, fun a b hab ↦ ?_⟩
+  rw [← intervalSignVariations_map hι]
+  refine intervalSignVariations_le_one_of_separated
+    (PerfectField.separable_iff_squarefree.2 hf).map.squarefree
+    fun z hz w hw hzw ↦ lt_of_lt_of_le ?_ (hsep z hz w hw hzw)
+  -- `4 (b - a) ^ 2 < 4 x ^ 2 ≤ 4 |x| < ε` in the real closure.
+  have hsq : (ι b - ι a) ^ 2 < |ι x| ^ 2 := by
+    rw [sq_abs, ← map_sub, ← map_pow, ← map_pow]
+    exact hι (sq_lt_sq.2 (abs_sub_comm a b ▸ hab))
+  linarith [pow_le_of_le_one (abs_nonneg (ι x)) hx.1.le two_ne_zero, hx.2]
+
 /-- **Termination of Descartes' method.** For a squarefree `f` over an archimedean ordered field
 and `a, b` in it, there is `N` such that every interval with endpoints `a + k(b - a)/2ᴺ` and
 `a + (k + 1)(b - a)/2ᴺ`, `k < 2ᴺ`, has `V ≤ 1` (Basu–Pollack–Roy, Remark 10.46, p. 372, and
@@ -202,29 +231,10 @@ theorem exists_forall_intervalSignVariations_le_one {K : Type*} [Field K] [Linea
     [IsStrictOrderedRing K] [Archimedean K] {f : K[X]} (hf : Squarefree f) (a b : K) :
     ∃ N : ℕ, ∀ k : ℕ, k < 2 ^ N →
       intervalSignVariations f (a + k * (b - a) / 2 ^ N) (a + (k + 1) * (b - a) / 2 ^ N) ≤ 1 := by
-  rcases eq_or_ne a b with rfl | hab
-  · exact ⟨0, fun k _ ↦ by simp⟩
-  set ψ := ConditionallyCompleteLinearOrderedField.inducedOrderRingHom K ℝ
-  set φ : K →+* ℝ := ψ.toRingHom
-  have hφ : StrictMono φ := ψ.monotone'.strictMono_of_injective φ.injective
-  have hfφ : Squarefree (f.map φ) :=
-    (PerfectField.separable_iff_squarefree.2 hf).map.squarefree
-  obtain ⟨ε, hε, hsep⟩ := exists_pos_forall_ne_le_sub_sq_add_sub_sq
-    ((f.map φ).map (algebraMap ℝ (QuadraticAlgebra ℝ (-1) 0))).roots
-  have hba : 0 < 4 * (φ b - φ a) ^ 2 :=
-    mul_pos four_pos (sq_pos_of_ne_zero (sub_ne_zero.2 (hφ.injective.ne hab.symm)))
-  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (div_pos hε hba) (show (1 / 4 : ℝ) < 1 by norm_num)
-  rw [lt_div_iff₀ hba] at hN
-  refine ⟨N, fun k _ ↦ ?_⟩
-  rw [← intervalSignVariations_map hφ]
-  refine intervalSignVariations_le_one_of_separated hfφ fun z hz w hw hzw ↦ ?_
-  have e : 4 * (φ (a + (k + 1) * (b - a) / 2 ^ N) - φ (a + k * (b - a) / 2 ^ N)) ^ 2 =
-      (1 / 4) ^ N * (4 * (φ b - φ a) ^ 2) := by
-    simp only [map_add, map_div₀, map_mul, map_sub, map_pow, map_natCast, map_one, map_ofNat]
-    rw [one_div_pow, show (4 : ℝ) ^ N = (2 ^ N) ^ 2 by rw [← pow_mul, mul_comm, pow_mul]; norm_num]
-    field_simp
-    ring
-  rw [e]
-  exact hN.trans_le (hsep z hz w hw hzw)
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_intervalSignVariations_le_one hf
+  obtain ⟨N, hN⟩ := exists_div_pow_lt |a - b| one_lt_two hδ
+  refine ⟨N, fun k _ ↦ h _ _ ?_⟩
+  have e : a + k * (b - a) / 2 ^ N - (a + (k + 1) * (b - a) / 2 ^ N) = (a - b) / 2 ^ N := by ring
+  rwa [e, abs_div, abs_pow, abs_two]
 
 end Polynomial

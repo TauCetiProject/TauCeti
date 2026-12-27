@@ -10,6 +10,10 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 
 /-!
 # Semisimplicity of operators in representations
+
+This file transfers semisimplicity through the operator identities supplied by a representation.
+In particular, a conjugate of a positive power acts semisimply whenever the original group
+element does; this is used for the diagonal cusp blocks in induced representations.
 -/
 
 public section
