@@ -95,6 +95,9 @@ private def coord (K : AbstractSimplicialComplex ι) (w : ι) : C(coordNhd K, �
   ⟨fun x ↦ |x.val w|,
     ((lp.evalCLM ℝ (fun _ : ι ↦ ℝ) ∞ w).continuous.comp continuous_subtypeVal).abs⟩
 
+private theorem coord_apply (K : AbstractSimplicialComplex ι) (w : ι) (x : coordNhd K) :
+    coord K w x = |x.val w| := rfl
+
 open scoped Classical in
 /-- The point of `|K|` read as the bounded function of its barycentric coordinates. -/
 private noncomputable def realizationCoord (K : AbstractSimplicialComplex ι) (y : Realization K) :
@@ -133,8 +136,10 @@ theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
       (i : C(Realization K, U)) (r : C(U, Realization K)),
       (r.comp i).Homotopic (.id _) := by
   let m : C(coordNhd K, ℝ) := ⟨fun x ↦ ‖x.val‖, by fun_prop⟩
+  have hm (x : coordNhd K) : m x = ‖x.val‖ := by simp only [m, ContinuousMap.coe_mk]
   have hlt (x : coordNhd K) : ∃ i, m x / 2 < coord K i x := by
     have := norm_pos_iff.2 x.property.1
+    simp only [hm, coord_apply]
     exact lp.infty_exists_lt_abs_apply (half_pos this).le (half_lt_self this)
   have hlf : LocallyFinite fun i ↦ Function.support (halfThresholdTrunc (coord K) m i) := by
     intro x
@@ -144,13 +149,15 @@ theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
     rintro w ⟨y, hyw, hy⟩
     by_contra hw
     have h₁ := mem_support_halfThresholdTrunc_iff.1 hyw
+    rw [hm, coord_apply] at h₁
     have h₂ : |y.val w| + ε / 2 ≤ ‖y.val‖ / 2 := hy w hw
-    have h₃ : ‖y.val‖ / 2 < |y.val w| := h₁
     linarith
   let ρ := PartitionOfUnity.shrinkOfThreshold (coord K) m hlf hlt
   have hρ (x : coordNhd K) (w : ι) : w ∈ ρ.finsupport x ↔ ‖x.val‖ / 2 < |x.val w| := by
-    rw [ρ.mem_finsupport]
-    exact Set.ext_iff.1 (PartitionOfUnity.support_shrinkOfThreshold (coord K) m hlf hlt w) x
+    have h := Set.ext_iff.1 (PartitionOfUnity.support_shrinkOfThreshold (coord K) m hlf hlt w) x
+    rw [Function.mem_support, mem_ofPred_eq, hm, coord_apply] at h
+    rw [ρ.mem_finsupport, Function.mem_support]
+    exact h
   have hK (x : coordNhd K) : ρ.finsupport x ∈ K := by
     obtain ⟨-, s, hs, ε, hε, h⟩ := x.property
     refine K.isRelLowerSet_faces.mem_of_le hs (fun w hw ↦ ?_)

@@ -193,18 +193,10 @@ def faceSimplex (j : κ ↪ N) (ψ : C(Realization L, Y)) :
   monotone' s _ hst := ⟨Finset.image_subset_image hst, fun x ↦ congrArg ψ (Subtype.ext (by
     simp [StandardSimplex.comap_val]))⟩
 
-/-- The polyhedron of the barycentric subdivision of `L`. -/
+/-- The polyhedron of the barycentric subdivision of `L`, which is by definition the order complex
+of the poset of faces of `L`. -/
 abbrev Sd (L : AbstractSimplicialComplex κ) : Type v :=
   Realization (orderComplex (Face L.toPreAbstractSimplicialComplex))
-
-/-- The canonical homeomorphism from the polyhedron of the barycentric subdivision. -/
-def sdHomeo (L : AbstractSimplicialComplex κ) : Sd L ≃ₜ Realization L :=
-  -- The barycentric subdivision is by definition the order complex of the poset of faces.
-  barycentricSubdivisionRealizationHomeomorph L
-
-theorem sdHomeo_apply (L : AbstractSimplicialComplex κ) (x : Sd L) :
-    sdHomeo L x = barycentricSubdivisionRealizationMap L x :=
-  barycentricSubdivisionRealizationHomeomorph_apply L x
 
 /-- The map of polyhedra induced by `faceSimplex j ψ`. -/
 def sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) : C(Sd L, Model N Y) :=
@@ -212,10 +204,10 @@ def sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) : C(Sd L, Model N Y) :=
 
 /-- The lift of a map `ψ : |L| → Y` through `eval`, for a labelling `j` of the vertices of `L`. -/
 def lift (j : κ ↪ N) (ψ : C(Realization L, Y)) : C(Realization L, Model N Y) :=
-  (sdLift j ψ).comp (sdHomeo L).symm.toContinuousMap
+  (sdLift j ψ).comp (barycentricSubdivisionRealizationHomeomorph L).symm.toContinuousMap
 
 theorem lift_apply (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Realization L) :
-    lift j ψ x = sdLift j ψ ((sdHomeo L).symm x) := rfl
+    lift j ψ x = sdLift j ψ ((barycentricSubdivisionRealizationHomeomorph L).symm x) := rfl
 
 theorem bary_faceSimplex (j : κ ↪ N) (ψ : C(Realization L, Y))
     (s : Face L.toPreAbstractSimplicialComplex) :
@@ -223,7 +215,8 @@ theorem bary_faceSimplex (j : κ ↪ N) (ψ : C(Realization L, Y))
   (mapDomain_faceBarycenter L s _ j.injective.injOn rfl).symm
 
 theorem point_sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Sd L) :
-    point (sdLift j ψ x) = Finsupp.mapDomain j (sdHomeo L x).val := by
+    point (sdLift j ψ x) =
+      Finsupp.mapDomain j (barycentricSubdivisionRealizationHomeomorph L x).val := by
   have h (a : Face L.toPreAbstractSimplicialComplex →₀ ℝ) :
       Finsupp.linearCombination ℝ (bary ∘ faceSimplex j ψ) a =
         Finsupp.mapDomain j (Finsupp.linearCombination ℝ (faceBarycenter L) a) := by
@@ -232,11 +225,11 @@ theorem point_sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Sd L) :
   rw [point, sdLift, linearExtension_realizationMap, linearExtension_apply]
   rw [AbstractSimplicialComplex.coe_orderComplexMap, h,
     ← barycentricSubdivisionLinearMap_eq_linearCombination]
-  rw [sdHomeo_apply]
-  exact congrArg (Finsupp.mapDomain j) (barycentricSubdivisionRealizationMap_val L x).symm
+  exact congrArg (Finsupp.mapDomain j) ((barycentricSubdivisionRealizationMap_val L x).symm.trans
+    (congrArg Subtype.val (barycentricSubdivisionRealizationHomeomorph_apply L x).symm))
 
 theorem eval_sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Sd L) :
-    eval (sdLift j ψ x) = ψ (sdHomeo L x) := by
+    eval (sdLift j ψ x) = ψ (barycentricSubdivisionRealizationHomeomorph L x) := by
   obtain ⟨s, hs⟩ := AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex
     (support_mem _ x)
   have h : ∀ A ∈ (sdLift j ψ x).val.support, A ≤ faceSimplex j ψ s := fun A hA ↦ by
@@ -253,50 +246,13 @@ theorem eval_sdLift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Sd L) :
 /-- `lift j ψ` is a strict lift of `ψ`. -/
 theorem eval_lift (j : κ ↪ N) (ψ : C(Realization L, Y)) (x : Realization L) :
     eval (lift j ψ x) = ψ x := by
-  simp [lift, eval_sdLift]
+  rw [lift_apply]
+  exact (eval_sdLift j ψ _).trans (congrArg ψ (Homeomorph.apply_symm_apply _ x))
 
 section Compare
 
 variable (f : SimplicialMap L.toPreAbstractSimplicialComplex
   (orderComplex (LabelledSimplex N Y)).toPreAbstractSimplicialComplex)
-
-theorem exists_isGreatest_image (s : Face L.toPreAbstractSimplicialComplex) :
-    ∃ A, IsGreatest (s.val.image f : Set (LabelledSimplex N Y)) A :=
-  AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (f.map_face s.property)
-
-/-- The largest labelled simplex in the image of a face under `f`. -/
-def topVertex : Face L.toPreAbstractSimplicialComplex →o LabelledSimplex N Y where
-  toFun s := (exists_isGreatest_image f s).choose
-  monotone' s t hst := (exists_isGreatest_image f t).choose_spec.2 <| Finset.mem_coe.2 <|
-    Finset.image_subset_image hst (exists_isGreatest_image f s).choose_spec.1
-
-theorem le_topVertex {s : Face L.toPreAbstractSimplicialComplex} {v : κ}
-    (hv : v ∈ s.val) : f v ≤ topVertex f s :=
-  (exists_isGreatest_image f s).choose_spec.2 (Finset.mem_coe.2 (Finset.mem_image_of_mem f hv))
-
-theorem topVertex_mem (s : Face L.toPreAbstractSimplicialComplex) :
-    topVertex f s ∈ s.val.image f :=
-  (exists_isGreatest_image f s).choose_spec.1
-
-theorem homotopic_topVertex :
-    (f.realizationMap.comp (sdHomeo L).toContinuousMap).Homotopic
-      (orderComplexMap (topVertex f)).realizationMap := by
-  refine ⟨affineHomotopy _ _ fun x ↦ ?_⟩
-  obtain ⟨s, hs⟩ := AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex
-    (support_mem _ x)
-  refine (orderComplex (LabelledSimplex N Y)).isRelLowerSet_faces.mem_of_le
-    (f.map_face s.property) (Finset.union_subset ?_ ?_)
-    ((support_nonempty _ _).mono Finset.subset_union_left)
-  · have hx : (sdHomeo L).toContinuousMap x = barycentricSubdivisionRealizationMap L x :=
-      sdHomeo_apply L x
-    rw [ContinuousMap.comp_apply, hx,
-      PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
-    exact Finset.image_subset_image (support_barycentricSubdivisionRealizationMap_subset L
-      (fun t ht ↦ hs.2 ht) subset_rfl)
-  · rw [PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
-    refine Finset.image_subset_iff.2 fun t ht ↦ ?_
-    rw [AbstractSimplicialComplex.orderComplexMap_apply]
-    exact Finset.image_subset_image (hs.2 ht) (topVertex_mem f t)
 
 variable (j : κ ↪ N)
 
@@ -313,42 +269,42 @@ theorem joinVertex_apply (v : κ) : joinVertex f j (j v) = (f v).bary := by
 variable {f j}
 
 theorem joinVertex_of_mem (hj : ∀ v w, j v ∉ (f w).verts)
-    {s : Face L.toPreAbstractSimplicialComplex} {b : N} (hb : b ∈ (topVertex f s).verts) :
+    {s : Face L.toPreAbstractSimplicialComplex} {b : N} (hb : b ∈ (f.topVertex s).verts) :
     joinVertex f j b = Finsupp.single b 1 := by
-  obtain ⟨w, -, hw⟩ := Finset.mem_image.1 (topVertex_mem f s)
+  obtain ⟨w, -, hw⟩ := Finset.mem_image.1 (f.isGreatest_topVertex s |>.1)
   exact dite_eq_right fun ⟨v, hv⟩ ↦ hj v w (by rwa [hv, hw])
 
 theorem joinVertex_mem (hj : ∀ v w, j v ∉ (f w).verts)
     (s : Face L.toPreAbstractSimplicialComplex) (b : N)
-    (hb : b ∈ (topVertex f s).verts ∪ s.val.image j) :
-    joinVertex f j b ∈ range (Subtype.val : StandardSimplex (topVertex f s).verts → N →₀ ℝ) := by
+    (hb : b ∈ (f.topVertex s).verts ∪ s.val.image j) :
+    joinVertex f j b ∈ range (Subtype.val : StandardSimplex (f.topVertex s).verts → N →₀ ℝ) := by
   rw [Subtype.range_val]
   rcases Finset.mem_union.1 hb with hb | hb
   · rw [joinVertex_of_mem hj hb]
     exact subset_convexHull ℝ _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hb))
   · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hb
     rw [joinVertex_apply]
-    exact hull_mono (le_topVertex f hv).1 (f v).bary_mem
+    exact hull_mono (f.le_topVertex hv).1 (f v).bary_mem
 
-/-- A common upper bound of `topVertex f s` and of the face `s` of `eval ∘ |f|`, on the disjoint
+/-- A common upper bound of `f.topVertex s` and of the face `s` of `eval ∘ |f|`, on the disjoint
 union of their labels. -/
 def joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
     Face L.toPreAbstractSimplicialComplex →o LabelledSimplex N Y where
   toFun s :=
-    { verts := (topVertex f s).verts ∪ s.val.image j
-      nonempty := (topVertex f s).nonempty.mono Finset.subset_union_left
-      map := (topVertex f s).map.comp
+    { verts := (f.topVertex s).verts ∪ s.val.image j
+      nonempty := (f.topVertex s).nonempty.mono Finset.subset_union_left
+      map := (f.topVertex s).map.comp
         (StandardSimplex.linearExtension (joinVertex f j) (joinVertex_mem hj s)) }
   monotone' s t hst :=
-    ⟨Finset.union_subset_union ((topVertex f).monotone hst).1 (Finset.image_subset_image hst),
-      fun x ↦ (congrArg (topVertex f t).map (Subtype.ext
+    ⟨Finset.union_subset_union (f.topVertex.monotone hst).1 (Finset.image_subset_image hst),
+      fun x ↦ (congrArg (f.topVertex t).map (Subtype.ext
         ((StandardSimplex.coe_linearExtension_apply ..).trans
           (StandardSimplex.coe_linearExtension_apply _ (joinVertex_mem hj s) x).symm))).trans
-        (((topVertex f).monotone hst).2 _)⟩
+        ((f.topVertex.monotone hst).2 _)⟩
 
 theorem topVertex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
-    topVertex f ≤ joinSimplex hj := fun s ↦
-  ⟨Finset.subset_union_left, fun x ↦ congrArg (topVertex f s).map (Subtype.ext (by
+    f.topVertex ≤ joinSimplex hj := fun s ↦
+  ⟨Finset.subset_union_left, fun x ↦ congrArg (f.topVertex s).map (Subtype.ext (by
     refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (Finsupp.linearCombination_apply ..).trans <|
         (Finsupp.sum_congr fun b hb ↦ ?_).trans x.val.sum_single
@@ -357,16 +313,17 @@ theorem topVertex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
 theorem faceSimplex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
     faceSimplex j (eval.comp f.realizationMap) ≤ joinSimplex hj := fun s ↦
   ⟨Finset.subset_union_right, fun x ↦ by
+    -- `s.val.image j` is by definition the set of labels of `faceSimplex j _ s`.
     let x' : StandardSimplex (s.val.image j) := x
     let y := faceInclusion L s (StandardSimplex.comap (f := j) x')
-    have hle : ∀ A ∈ (f.realizationMap y).val.support, A ≤ topVertex f s := fun A hA ↦ by
+    have hle : ∀ A ∈ (f.realizationMap y).val.support, A ≤ f.topVertex s := fun A hA ↦ by
       rw [PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap] at hA
       obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hA
       rw [faceInclusion_val] at hv
-      exact le_topVertex f (StandardSimplex.support_subset _ hv)
+      exact f.le_topVertex (StandardSimplex.support_subset _ hv)
     have hx : x'.val = Finsupp.mapDomain j y.val := by
       rw [faceInclusion_val, ← StandardSimplex.map_val, StandardSimplex.map_comap]
-    refine Eq.trans (congrArg (topVertex f s).map (Subtype.ext ?_)) (eval_eq hle).symm
+    refine Eq.trans (congrArg (f.topVertex s).map (Subtype.ext ?_)) (eval_eq hle).symm
     refine Eq.trans ?_ (linearExtension_realizationMap f bary y).symm
     refine (StandardSimplex.coe_linearExtension_apply ..).trans <|
       (congrArg (Finsupp.linearCombination ℝ (joinVertex f j)) hx).trans ?_
@@ -377,11 +334,12 @@ theorem faceSimplex_le_joinSimplex (hj : ∀ v w, j v ∉ (f w).verts) :
 lift of `eval ∘ |f|`, if the labels used for the lift do not occur in the simplices `f w`. -/
 theorem homotopic_lift (hj : ∀ v w, j v ∉ (f w).verts) :
     f.realizationMap.Homotopic (lift j (eval.comp f.realizationMap)) := by
-  have h := ((homotopic_topVertex f).trans <|
+  have h := ((f.homotopic_realizationMap_topVertex).trans <|
     (AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le
       (topVertex_le_joinSimplex hj)).trans
     (AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le
-      (faceSimplex_le_joinSimplex hj)).symm).comp (.refl (sdHomeo L).symm.toContinuousMap)
+      (faceSimplex_le_joinSimplex hj)).symm).comp
+        (.refl (barycentricSubdivisionRealizationHomeomorph L).symm.toContinuousMap)
   rwa [ContinuousMap.comp_assoc, Homeomorph.toContinuousMap_comp_symm, ContinuousMap.comp_id] at h
 
 end Compare
@@ -405,14 +363,15 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
     have := contractibleSpace_realization_of_isCone
       (K := (⊤ : AbstractSimplicialComplex κ)) (v := v)
       ⟨Finset.singleton_nonempty v, fun σ _ ↦ Finset.insert_nonempty v σ⟩
-    exact (sdHomeo ⊤).contractibleSpace
+    exact (barycentricSubdivisionRealizationHomeomorph ⊤).contractibleSpace
   have h : sdLift j ψ = (sdLift j ψ').comp (orderComplexMap F).realizationMap := by
     rw [sdLift, hF, AbstractSimplicialComplex.orderComplexMap_comp]
     exact PreAbstractSimplicialComplex.SimplicialMap.realizationMap_comp _ _
-  have hc : (sdLift j ψ').Nullhomotopic :=
-    (id_nullhomotopic (Sd (⊤ : AbstractSimplicialComplex κ))).comp_right (sdLift j ψ')
-  rw [lift, h, ContinuousMap.comp_assoc]
-  exact hc.comp_left _
+  have hc : (sdLift j ψ').Nullhomotopic := by
+    simpa only [ContinuousMap.comp_id] using
+      (id_nullhomotopic (Sd (⊤ : AbstractSimplicialComplex κ))).comp_right (sdLift j ψ')
+  have hc' : (sdLift j ψ).Nullhomotopic := h ▸ hc.comp_left _
+  exact hc'.comp_left _
 
 end Lift
 
@@ -460,23 +419,22 @@ def pointSimplex (v : N) (y : Y) : LabelledSimplex N Y :=
 /-- The vertex of the polyhedron of labelled simplices given by `y` and the label `v`. -/
 def basePoint (v : N) (y : Y) : Model N Y := vertex _ (pointSimplex v y)
 
-theorem eval_vertex (A : LabelledSimplex N Y) :
-    ∃ x, eval (vertex (orderComplex (LabelledSimplex N Y)) A) = A.map x :=
-  ⟨_, eval_eq (B := A) fun B hB ↦ by
-    rw [support_vertex, Finset.mem_singleton] at hB
-    exact hB.le⟩
+theorem pointSimplex_map (v : N) (y : Y) : (pointSimplex v y).map = .const _ y := rfl
 
 @[simp]
-theorem eval_basePoint (v : N) (y : Y) : eval (basePoint v y) = y :=
-  (eval_vertex (pointSimplex v y)).choose_spec
+theorem eval_basePoint (v : N) (y : Y) : eval (basePoint v y) = y := by
+  have h : ∀ A ∈ (basePoint v y).val.support, A ≤ pointSimplex v y := fun A hA ↦ by
+    rw [basePoint, support_vertex, Finset.mem_singleton] at hA
+    exact hA.le
+  rw [eval_eq h, pointSimplex_map, ContinuousMap.const_apply]
 
 theorem lift_vertex {κ : Type v} {L : AbstractSimplicialComplex κ} (j : κ ↪ N)
     (ψ : C(Realization L, Y)) (v : κ) :
     lift j ψ (vertex L v) =
       basePoint (j v) (ψ (vertex L v)) := by
   let s : Face L.toPreAbstractSimplicialComplex := ⟨{v}, L.singleton_mem v⟩
-  have hs : (sdHomeo L).symm (vertex L v) = vertex _ s := by
-    rw [Homeomorph.symm_apply_eq, sdHomeo_apply]
+  have hs : (barycentricSubdivisionRealizationHomeomorph L).symm (vertex L v) = vertex _ s := by
+    rw [Homeomorph.symm_apply_eq, barycentricSubdivisionRealizationHomeomorph_apply]
     refine Subtype.ext (Eq.symm ((barycentricSubdivisionRealizationMap_vertex L s).trans ?_))
     ext w
     simp [s, Finsupp.single_apply, eq_comm]
@@ -566,7 +524,8 @@ theorem surjective_homotopyGroupMap_eval (n : ℕ) (v : ℕ) (y : Y) :
   obtain ⟨r, hr⟩ := Sphere.exists_homeomorph_apply_eq
     (θ₀ (vertex _ 0)) (sphereNorthPole (n + 1))
   let θ := θ₀.trans r
-  have hθ : θ (vertex _ 0) = sphereNorthPole (n + 1) := hr
+  have hθ : θ (vertex _ 0) = sphereNorthPole (n + 1) :=
+    (Homeomorph.trans_apply ..).trans hr
   let j : Fin (n + 1 + 2) ↪ ℕ := Fin.valEmbedding.trans (addRightEmbedding v)
   have hj : j 0 = v := by simp [j]
   let α : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1, Model ℕ Y) :=

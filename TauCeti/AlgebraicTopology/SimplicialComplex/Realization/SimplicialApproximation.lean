@@ -111,34 +111,21 @@ private theorem continuous_lineMap_realization (g₀ g₁ : C(Realization K, Rea
   have hc (g : C(Realization K, Realization L)) :=
     isCompact_range (g.continuous.comp (continuous_faceInclusion K σ))
   obtain ⟨V, hV⟩ := exists_finset_support_subset_of_isCompact ((hc g₀).union (hc g₁))
-  have hs := isCompact_setOf_support_subset L (V : Set κ) V.finite_toSet
-  have hmem (p : unitInterval × StandardSimplex σ.val) :
-      AffineMap.lineMap (g₀ (faceInclusion K σ p.2)).val (g₁ (faceInclusion K σ p.2)).val
-        (p.1 : ℝ) ∈ (standardGeometricComplex L).space :=
-    lineMap_mem_realization (h _) p.1
-  let F : unitInterval × StandardSimplex σ.val →
-      {y : Realization L | (y.val.support : Set κ) ⊆ V} := fun p =>
-    ⟨⟨_, hmem p⟩, by
-      intro w hw
-      simp only [AffineMap.lineMap_apply_module, Finset.mem_coe] at hw
-      rcases Finset.mem_union.1 (Finsupp.support_add hw) with hw | hw
-      · exact hV _ (Or.inl ⟨p.2, rfl⟩) (Finsupp.support_smul hw)
-      · exact hV _ (Or.inr ⟨p.2, rfl⟩) (Finsupp.support_smul hw)⟩
-  have hF : Continuous F := by
-    refine (isClosedEmbedding_realization_coe_restrict L hs).isEmbedding.continuous_iff.mpr ?_
-    have hg (g : C(Realization K, Realization L)) :
+  refine continuous_of_support_subset V.finite_toSet (fun p w hw ↦ ?_) fun w ↦ ?_
+  · simp only [AffineMap.lineMap_apply_module, Finset.mem_coe] at hw
+    rcases Finset.mem_union.1 (Finsupp.support_add hw) with hw | hw
+    · exact hV _ (Or.inl ⟨p.2, rfl⟩) (Finsupp.support_smul hw)
+    · exact hV _ (Or.inr ⟨p.2, rfl⟩) (Finsupp.support_smul hw)
+  · have hg (g : C(Realization K, Realization L)) :
         Continuous fun p : unitInterval × StandardSimplex σ.val =>
-          ((g (faceInclusion K σ p.2)).val : κ → ℝ) :=
-      (continuous_realization_coe L).comp
-        ((g.continuous.comp (continuous_faceInclusion K σ)).comp continuous_snd)
+          (g (faceInclusion K σ p.2)).val w :=
+      (continuous_apply w).comp ((continuous_realization_coe L).comp
+        ((g.continuous.comp (continuous_faceInclusion K σ)).comp continuous_snd))
     have ht : Continuous fun p : unitInterval × StandardSimplex σ.val => (p.1 : ℝ) :=
       continuous_subtypeVal.comp continuous_fst
-    have h1 : Continuous fun _ : unitInterval × StandardSimplex σ.val => (1 : ℝ) :=
-      continuous_const
-    convert ((h1.sub ht).smul (hg g₀)).add (ht.smul (hg g₁)) using 1
-    funext p
-    simp [F, AffineMap.lineMap_apply_module]
-  exact continuous_subtypeVal.comp hF
+    refine (((continuous_const (y := (1 : ℝ))).sub ht).mul (hg g₀) |>.add
+      (ht.mul (hg g₁))).congr fun p ↦ ?_
+    simp [AffineMap.lineMap_apply_module]
 
 /-- Two continuous maps into `|L|` whose values at each point of `|K|` lie in a common closed
 simplex of `L` are homotopic, by the straight-line homotopy

@@ -8,9 +8,10 @@ module
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 
 /-!
 # Homotopies between realizations of monotone maps
@@ -21,10 +22,21 @@ general they are not contiguous: for `p < p'` the values `g p` and `f p'` need n
 The homotopy applies `g` at time `t` to the topmost part of total mass `t` of a convex combination
 of a chain in `P`, and `f` to the rest.
 
+Up to homotopy, every simplicial map `f` from a complex `K` to an order complex comes from a
+monotone map: on the barycentric subdivision of `K`, its realization is homotopic to that of the
+monotone map which sends a face `s` of `K` to a greatest element of `f(s)`.
+
+## Main definitions
+
+* `PreAbstractSimplicialComplex.SimplicialMap.topVertex`: the monotone map sending a face to the
+  greatest vertex of its image in an order complex.
+
 ## Main results
 
 * `TauCeti.AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le`: comparable
   monotone maps have homotopic realizations.
+* `PreAbstractSimplicialComplex.SimplicialMap.homotopic_realizationMap_topVertex`: on the
+  barycentric subdivision, a simplicial map `f` to an order complex is homotopic to `f.topVertex`.
 
 ## References
 
@@ -40,7 +52,7 @@ namespace TauCeti.AbstractSimplicialComplex
 
 open _root_.AbstractSimplicialComplex
 
-variable {P Q : Type*} [PartialOrder P] [PartialOrder Q]
+variable {P Q : Type*} [Preorder P] [Preorder Q]
 
 /-- For a combination `x` of elements of `P` with coefficients supported on `s`, the part of the
 coefficient of `p` which lies among the topmost part of `x` of total mass `t`. -/
@@ -138,7 +150,9 @@ private theorem moveTop_mem (hfg : f ≤ g) (t : ℝ) (x : Realization (orderCom
     have hpq := le_or_le_of_mem_orderComplex hx hp hq
     have key {p q : P} (h : p ≤ q ∨ q ≤ p) (hp : topWeight x.val.support t x.val p ≠ x.val p)
         (hq : topWeight x.val.support t x.val q ≠ 0) : f p ≤ g q :=
-      have h : p ≤ q := h.elim id fun h ↦ (h.eq_of_not_lt (not_lt_of_topWeight hx₀ hp hq)).ge
+      have h : p ≤ q := h.elim id fun h ↦ by
+        by_contra hn
+        exact not_lt_of_topWeight hx₀ hp hq (lt_of_le_not_ge h hn)
       (f.monotone h).trans (hfg q)
     rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> rcases h' with ⟨rfl, h'⟩ | ⟨rfl, h'⟩
     · exact hpq.imp (g.monotone ·) (g.monotone ·)
@@ -181,7 +195,7 @@ private theorem continuous_moveTop (hfg : f ≤ g) :
     split_ifs <;> fun_prop
 
 /-- **Comparable monotone maps have homotopic realizations.** If `f ≤ g` are monotone maps between
-partial orders, then the realizations of the simplicial maps of order complexes which they induce
+preorders, then the realizations of the simplicial maps of order complexes which they induce
 are homotopic. -/
 theorem homotopic_realizationMap_orderComplexMap_of_le [DecidableEq Q] (hfg : f ≤ g) :
     (orderComplexMap f).realizationMap.Homotopic (orderComplexMap g).realizationMap := by
@@ -198,3 +212,64 @@ theorem homotopic_realizationMap_orderComplexMap_of_le [DecidableEq Q] (hfg : f 
   · simp [topWeight_one hx₀ hx₁ hp]
 
 end TauCeti.AbstractSimplicialComplex
+
+namespace PreAbstractSimplicialComplex.SimplicialMap
+
+open TauCeti.SetLike (Face)
+open TauCeti.AbstractSimplicialComplex AbstractSimplicialComplex
+
+variable {κ P : Type*} [Preorder P] [DecidableEq P]
+
+section
+
+variable {K : PreAbstractSimplicialComplex κ}
+  (f : SimplicialMap K (orderComplex P).toPreAbstractSimplicialComplex)
+
+private theorem exists_isGreatest_image (s : Face K) :
+    ∃ p, IsGreatest (s.val.image f : Set P) p :=
+  exists_isGreatest_of_mem_orderComplex (f.map_face s.property)
+
+/-- For a simplicial map `f` to the order complex of `P`, the monotone map sending a face `s` to a
+greatest element of the chain `f(s)`. It is unique if `P` is a partial order. -/
+noncomputable def topVertex : Face K →o P where
+  toFun s := (f.exists_isGreatest_image s).choose
+  monotone' s t hst := (f.exists_isGreatest_image t).choose_spec.2 <| Finset.mem_coe.2 <|
+    Finset.image_subset_image hst (f.exists_isGreatest_image s).choose_spec.1
+
+/-- `f.topVertex s` is a greatest element of the image of the face `s`. -/
+theorem isGreatest_topVertex (s : Face K) :
+    IsGreatest (s.val.image f : Set P) (f.topVertex s) :=
+  (f.exists_isGreatest_image s).choose_spec
+
+/-- The value of `f` at a vertex of a face `s` is at most `f.topVertex s`. -/
+theorem le_topVertex {s : Face K} {v : κ} (hv : v ∈ s.val) : f v ≤ f.topVertex s :=
+  (f.isGreatest_topVertex s).2 (Finset.mem_coe.2 (Finset.mem_image_of_mem f hv))
+
+end
+
+/-- **Simplicial maps to order complexes are monotone up to homotopy.** Read on the barycentric
+subdivision of `K`, the realization of a simplicial map `f` from `K` to the order complex of `P` is
+homotopic to the realization of the monotone map `f.topVertex`. -/
+theorem homotopic_realizationMap_topVertex {K : AbstractSimplicialComplex κ}
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex
+      (orderComplex P).toPreAbstractSimplicialComplex) :
+    (f.realizationMap.comp
+      (barycentricSubdivisionRealizationHomeomorph K).toContinuousMap).Homotopic
+        (orderComplexMap f.topVertex).realizationMap := by
+  refine ⟨affineHomotopy _ _ fun x ↦ ?_⟩
+  obtain ⟨s, hs⟩ := exists_isGreatest_of_mem_orderComplex (support_mem _ x)
+  refine (orderComplex P).isRelLowerSet_faces.mem_of_le
+    (f.map_face s.property) (Finset.union_subset ?_ ?_)
+    ((support_nonempty _ _).mono Finset.subset_union_left)
+  · rw [ContinuousMap.comp_apply,
+      TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
+    refine Finset.image_subset_image ?_
+    rw [Homeomorph.coe_toContinuousMap, barycentricSubdivisionRealizationHomeomorph_apply]
+    exact support_barycentricSubdivisionRealizationMap_subset K (fun t ht ↦ hs.2 ht) subset_rfl
+  · -- The barycentric subdivision is by definition the order complex of the poset of faces.
+    refine (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap
+      (orderComplexMap f.topVertex) x).subset.trans (Finset.image_subset_iff.2 fun t ht ↦ ?_)
+    rw [orderComplexMap_apply]
+    exact Finset.image_subset_image (hs.2 ht) (f.isGreatest_topVertex t).1
+
+end PreAbstractSimplicialComplex.SimplicialMap
