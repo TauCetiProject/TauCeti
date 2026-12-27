@@ -79,6 +79,7 @@ theorem coe_restrictIdx_reflectionPerm (i j : {i // p i}) :
   (rfl)
 
 /-- Restricting the roots commutes with exchanging roots and coroots. -/
+@[simp]
 theorem flip_restrictIdx : (P.restrictIdx p hp).flip =
     P.flip.restrictIdx p fun i hi j ↦ by simpa using hp i hi j :=
   (rfl)
@@ -180,12 +181,23 @@ private theorem weightHom_restrictIdx :
 theorem restrictIdx_one : restrictIdx (g := 1) hp (fun _ ↦ by simp) = 1 :=
   weightHom_injective _ <| by rw [weightHom_restrictIdx, map_one, map_one]
 
-/-- Restriction to the roots with `p` is multiplicative. -/
+/-- Restriction to the roots with `p` is multiplicative.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites the product first, and
+`RootPairing.Equiv.restrictIdx_comp_restrictIdx` then applies. -/
 theorem restrictIdx_mul {h : P.Aut} (hh : ∀ i, p (h.indexEquiv i) ↔ p i) :
     restrictIdx hp hg * restrictIdx hp hh =
       restrictIdx (g := g * h) hp fun i ↦ by simpa using (hg _).trans (hh i) :=
   weightHom_injective _ <| by
     rw [map_mul, weightHom_restrictIdx, weightHom_restrictIdx, weightHom_restrictIdx, map_mul]
+
+/-- Restriction to the roots with `p` is multiplicative, stated with `RootPairing.Equiv.comp`, the
+`simp` normal form of products of automorphisms. -/
+@[simp]
+theorem restrictIdx_comp_restrictIdx {h : P.Aut} (hh : ∀ i, p (h.indexEquiv i) ↔ p i) :
+    (restrictIdx hp hg).comp (restrictIdx hp hh) =
+      restrictIdx (g := g.comp h) hp fun i ↦ by simpa using (hg _).trans (hh i) := by
+  simpa only [mul_eq_comp] using restrictIdx_mul hp hg hh
 
 /-- Restriction to the roots with `p` is compatible with powers. -/
 @[simp]

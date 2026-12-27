@@ -93,7 +93,9 @@ section
 variable {b J}
 
 /-- The inverse of an element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of
-`N ⋊ W`. -/
+`N ⋊ W`.
+
+Not a `simp` lemma: `simp` unfolds `RootPairing.weylGroupToPerm` to `indexEquiv`. -/
 theorem coe_weylGroupToPerm_symm_leviPairing (f : (b.leviPairing J).extendedAffineWeylGroup)
     (i : leviRoots P b J) :
     ((((b.leviPairing J).weylGroupToPerm
@@ -106,7 +108,9 @@ theorem coe_weylGroupToPerm_symm_leviPairing (f : (b.leviPairing J).extendedAffi
     root'_linear_extendedAffineWeylGroup] at h
   simpa only [LinearMap.toPerfPair_apply] using h.symm
 
-/-- An element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of `N ⋊ W`. -/
+/-- An element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of `N ⋊ W`.
+
+Not a `simp` lemma: `simp` unfolds `RootPairing.weylGroupToPerm` to `indexEquiv`. -/
 theorem coe_weylGroupToPerm_leviPairing (f : (b.leviPairing J).extendedAffineWeylGroup)
     (i : leviRoots P b J) :
     ((b.leviPairing J).weylGroupToPerm

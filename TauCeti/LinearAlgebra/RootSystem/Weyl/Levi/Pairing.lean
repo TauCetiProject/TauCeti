@@ -262,10 +262,22 @@ variable (b J) in
 theorem leviAut_one : leviAut (b := b) (J := J) (δ := 1) (fun _ ↦ by simp) = 1 :=
   Equiv.restrictIdx_one _
 
-/-- Restriction to the Levi subgroup is multiplicative. -/
+/-- Restriction to the Levi subgroup is multiplicative.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites the product first, and
+`RootPairing.Base.leviAut_comp_leviAut` then applies. -/
 theorem leviAut_mul {ε : P.Aut} (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
     leviAut hδ * leviAut hε = leviAut (δ := δ * ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
   Equiv.restrictIdx_mul _ hδ hε
+
+/-- Restriction to the Levi subgroup is multiplicative, stated with `RootPairing.Equiv.comp`, the
+`simp` normal form of products of automorphisms. -/
+@[simp]
+theorem leviAut_comp_leviAut {ε : P.Aut}
+    (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
+    (leviAut hδ).comp (leviAut hε) =
+      leviAut (δ := δ.comp ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
+  Equiv.restrictIdx_comp_restrictIdx _ hδ hε
 
 /-- Restriction to the Levi subgroup is compatible with powers. -/
 @[simp]
