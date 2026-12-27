@@ -203,7 +203,6 @@ theorem mem_exactOrder_iff {N : ℕ} :
 
 /-- **Base change of pointed curves** along a homomorphism of fields preserves and reflects that the
 curve is elliptic with a marked point of exact order `N`. -/
-@[simp]
 theorem mk_mapAlong_mem_exactOrder_iff {K : Type*} [Field K] [DecidableEq K] (φ : F →+* K)
     (hφ : Function.Injective φ) {W : WeierstrassCurve F} {P : W.toAffine.Point} {N : ℕ} :
     (⟨W.map φ, P.mapAlong φ hφ⟩ : PointedWeierstrassCurve K) ∈ exactOrder K N ↔
