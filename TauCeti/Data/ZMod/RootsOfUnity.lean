@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -21,6 +23,18 @@ points. So the integers in `[L, U]` whose residue satisfies a condition with fin
 solutions number at most the number of solutions times `(U - L) / m + 1`. In particular this
 bounds the integers in `[L, U]` whose residue modulo `m` is an `e`-th root of unity by the number
 of roots times `(U - L) / m + 1`.
+
+Modulo `p ^ r` with `r ≠ 0`, reduction modulo `p` maps the `(p - 1)`-th roots of unity
+isomorphically onto `(ZMod p)ˣ`. A root of unity reducing to `1` is the unique principal
+`(p - 1)`-th root of `1`, since `p - 1` is prime to `p`, and the `p ^ (r - 1)`-th power of any
+lift of a unit modulo `p` is a root of unity with the same reduction. This subgroup of order
+`p - 1` is the tame part of `(ZMod (p ^ r))ˣ`, the group through which the Teichmüller character
+acts at level `p ^ r`; its complement of `p`-power order is not split off here.
+
+## Main definitions
+
+* `ZMod.rootsOfUnityPrimePowEquivUnits p r`: for `r ≠ 0`, the isomorphism
+  `rootsOfUnity (p - 1) (ZMod (p ^ r)) ≃* (ZMod p)ˣ` given by reduction modulo `p`.
 
 ## Main results
 
@@ -103,5 +117,49 @@ theorem card_Icc_filter_pow_eq_one_le {m e L U : ℕ} (he : e ≠ 0) :
   have : Finite {x : ZMod m // x ^ e = 1} := Finite.of_injective g hg
   exact (card_Icc_filter_natCast_le fun x : ZMod m ↦ x ^ e = 1).trans
     (Nat.mul_le_mul_right _ (Nat.card_le_card_of_injective g hg))
+
+section PrimePow
+
+variable (p r : ℕ) [hp : Fact p.Prime] [NeZero r]
+
+/-- Every unit modulo `p` is the reduction of a `(p - 1)`-th root of unity modulo `p ^ r`: the
+`p ^ (r - 1)`-th power of any lift. -/
+private theorem exists_mem_rootsOfUnity_unitsMap_eq (b : (ZMod p)ˣ) :
+    ∃ a ∈ rootsOfUnity (p - 1) (ZMod (p ^ r)), unitsMap (dvd_pow_self p (NeZero.ne r)) a = b := by
+  obtain ⟨a, rfl⟩ := unitsMap_surjective (dvd_pow_self p (NeZero.ne r)) b
+  refine ⟨a ^ p ^ (r - 1), ?_, Units.ext ?_⟩
+  · rw [mem_rootsOfUnity, ← pow_mul, ← Nat.totient_prime_pow hp.out (Nat.pos_of_neZero r),
+      pow_totient]
+  · simp [pow_card_pow]
+
+/-- **Tame roots of unity modulo a prime power.** For a prime `p` and `r ≠ 0`, reduction modulo `p`
+maps the `(p - 1)`-th roots of unity modulo `p ^ r` isomorphically onto `(ZMod p)ˣ`. At `p = 2`
+both groups are trivial. -/
+noncomputable def rootsOfUnityPrimePowEquivUnits :
+    rootsOfUnity (p - 1) (ZMod (p ^ r)) ≃* (ZMod p)ˣ :=
+  MulEquiv.ofBijective
+    ((unitsMap (dvd_pow_self p (NeZero.ne r))).comp (rootsOfUnity (p - 1) (ZMod (p ^ r))).subtype)
+    ⟨(injective_iff_map_eq_one _).2 fun a ha ↦ Subtype.ext <| by
+      -- A root of unity reducing to `1` is the unique principal `(p - 1)`-th root of `1`.
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+      exact (existsUnique_pow_eq_of_unitsMap_eq_one hp.out
+        ((Nat.coprime_self_sub_left hp.out.one_le).2 (Nat.coprime_one_left p)) (map_one _)).unique
+        ⟨ha, (mem_rootsOfUnity _ _).1 a.property⟩ ⟨map_one _, one_pow _⟩,
+    fun b ↦ (exists_mem_rootsOfUnity_unitsMap_eq p r b).elim fun a ha ↦ ⟨⟨a, ha.1⟩, ha.2⟩⟩
+
+/-- The isomorphism `ZMod.rootsOfUnityPrimePowEquivUnits` is reduction modulo `p`. -/
+@[simp]
+theorem rootsOfUnityPrimePowEquivUnits_apply (a : rootsOfUnity (p - 1) (ZMod (p ^ r))) :
+    rootsOfUnityPrimePowEquivUnits p r a = unitsMap (dvd_pow_self p (NeZero.ne r)) a :=
+  (rfl)
+
+/-- The inverse of `ZMod.rootsOfUnityPrimePowEquivUnits` lifts a unit modulo `p` to a root of unity
+with the same reduction. -/
+@[simp]
+theorem unitsMap_rootsOfUnityPrimePowEquivUnits_symm_apply (b : (ZMod p)ˣ) :
+    unitsMap (dvd_pow_self p (NeZero.ne r)) ((rootsOfUnityPrimePowEquivUnits p r).symm b) = b :=
+  (rootsOfUnityPrimePowEquivUnits p r).apply_symm_apply b
+
+end PrimePow
 
 end ZMod

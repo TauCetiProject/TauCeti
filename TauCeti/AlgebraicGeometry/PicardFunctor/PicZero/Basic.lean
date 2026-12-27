@@ -33,8 +33,9 @@ degree zero on every geometric fibre, before representability.
 
 On a fibre which is a proper integral curve over `Ω` with discrete valuation rings as
 codimension-one local rings, the fibre degree is additive (`relativePicardFiberDegree_mul`), by
-Riemann–Roch on that curve, and a class has fibre degree zero there exactly when its restriction
-lies in `Pic⁰` of the fibre, `LineBundleClass.picZero` (`relativePicardFiberDegree_mk_eq_zero_iff`).
+Riemann–Roch on that curve. On any proper integral curve fibre, a class has fibre degree zero
+exactly when its restriction lies in `Pic⁰` of the fibre, `LineBundleClass.picZero`
+(`relativePicardFiberDegree_mk_eq_zero_iff`).
 Every field-valued fibre of a smooth proper geometrically connected family of curves is such a
 curve, so for such `f` the fibre degree is additive at every point
 (`relativePicardFiberDegree_mul_of_smooth`) and the degree-zero subfunctor is closed under
@@ -250,26 +251,19 @@ theorem relativePicardFiberDegree_zpow_of_smooth [IsProper f] [SmoothOfRelativeD
   simpa [φ] using congrArg Multiplicative.toAdd (map_zpow φ c n)
 
 /-- **On a fibre which is a curve, degree zero is membership in `Pic⁰` of the fibre.** If the
-fibre `X_ξ = Spec Ω ×_S X` over `ξ : Spec Ω ⟶ T` is a proper integral curve over `Ω` whose
-codimension-one local rings are discrete valuation rings and whose `H¹(X_ξ, 𝒪)` is
-finite-dimensional, then the class of a line bundle on `X_T` has fibre degree zero at `ξ` exactly
-when its restriction to `X_ξ` lies in `Pic⁰ X_ξ` (`LineBundleClass.picZero`). -/
+fibre `X_ξ = Spec Ω ×_S X` over `ξ : Spec Ω ⟶ T` is a proper integral curve over `Ω`, then the
+class of a line bundle on `X_T` has fibre degree zero at `ξ` exactly when its restriction to `X_ξ`
+lies in `Pic⁰ X_ξ` (`LineBundleClass.picZero`). -/
 lemma relativePicardFiberDegree_mk_eq_zero_iff {T : (Over S)ᵒᵖ} {Ω : Type u} [Field Ω]
     (ξ : Spec (.of Ω) ⟶ T.unop.left) [IsIntegral (pullback (ξ ≫ T.unop.hom) f)]
-    [∀ y : CodimensionOnePoint (pullback (ξ ≫ T.unop.hom) f),
-      IsDiscreteValuationRing ((pullback (ξ ≫ T.unop.hom) f).presheaf.stalk (y : _))]
     [IsProper (pullback.fst (ξ ≫ T.unop.hom) f)]
     (hX : ∀ y : ↥(pullback (ξ ≫ T.unop.hom) f), Order.coheight y ≤ 1)
-    (hH : letI : (pullback (ξ ≫ T.unop.hom) f).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
-      FiniteDimensional Ω
-        (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (pullback (ξ ≫ T.unop.hom) f)).obj 1))
     (a : LineBundleClass (pullback T.unop.hom f)) :
     relativePicardFiberDegree f ξ (QuotientGroup.mk a) = 0 ↔
       letI : (pullback (ξ ≫ T.unop.hom) f).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
       haveI : IsProper (pullback (ξ ≫ T.unop.hom) f ↘ Spec (.of Ω)) :=
         inferInstanceAs (IsProper (pullback.fst (ξ ≫ T.unop.hom) f))
       haveI : Fact (∀ y : ↥(pullback (ξ ≫ T.unop.hom) f), Order.coheight y ≤ 1) := ⟨hX⟩
-      haveI := hH
       Additive.ofMul (LineBundleClass.pullback
         (pullback.map (ξ ≫ T.unop.hom) f T.unop.hom f ξ (𝟙 X) (𝟙 S) (by simp) (by simp)) a) ∈
         LineBundleClass.picZero Ω (pullback (ξ ≫ T.unop.hom) f) := by
@@ -285,7 +279,7 @@ lemma relativePicardFiberDegree_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') {Ω 
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
   rw [relativePicardPresheaf_map_mk, relativePicardFiberDegree_mk_eq_fiberDegree,
     relativePicardFiberDegree_mk_eq_fiberDegree, fiberDegree, fiberDegree,
-    LineBundleClass.pullback_comp, fiberToBaseChange_comp_pullback_map,
+    LineBundleClass.pullback_comp, ← baseChangeMap_def, fiberToBaseChange_comp_baseChangeMap,
     ← LineBundleClass.pullback_comp]
   exact LineBundleClass.apply_pullback_congrHom_hom _ (baseChangeEulerDegree f) _
 

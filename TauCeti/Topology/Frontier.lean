@@ -103,6 +103,8 @@ let alone a holomorphic map.
 
 ## Main results
 
+* `TauCeti.notMem_frontier_iff_eventually` — a point lies off the frontier of a set exactly when
+  membership in the set is constant near the point.
 * `IsPreconnected.inter_frontier_nonempty` — a preconnected set meeting both a set and its
   complement meets the frontier of that set.
 * `IsPreconnected.subset_of_disjoint_frontier` — a preconnected set that meets a set and misses its
@@ -142,11 +144,22 @@ public section
 
 namespace TauCeti
 
-open Set
+open Filter Set
+open scoped Topology
 
 section Straddle
 
 variable {X : Type*} [TopologicalSpace X] {S V : Set X}
+
+/-- A point lies off the frontier of `V` exactly when membership in `V` is constant near it. -/
+theorem notMem_frontier_iff_eventually {x : X} :
+    x ∉ frontier V ↔ ∀ᶠ y in 𝓝 x, y ∈ V ↔ x ∈ V := by
+  by_cases hx : x ∈ V
+  · rw [← mem_interior_iff_notMem_frontier hx, mem_interior_iff_mem_nhds]
+    simp [hx, Filter.Eventually]
+  · rw [← frontier_compl, ← mem_interior_iff_notMem_frontier (mem_compl hx),
+      mem_interior_iff_mem_nhds]
+    simp [hx, Filter.Eventually, compl_def]
 
 /-- **A preconnected set missing the frontier lies in the interior or in the exterior.** If `S` is
 preconnected and disjoint from `frontier V`, then `S ⊆ interior V` or `S ⊆ (closure V)ᶜ`. -/

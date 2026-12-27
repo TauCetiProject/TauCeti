@@ -35,7 +35,8 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
 * `TauCeti.GeneralLinear.standardComodule`: the standard comodule of `O(GLₙ)` on `Rⁿ`.
 * `TauCeti.GeneralLinear.isFaithful_standardComodule`: the standard comodule is faithful.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: a point acts on the standard comodule
-  by the invertible matrix it names.
+  by the invertible matrix it names; `TauCeti.GeneralLinear.piScalarRight_endOfPoint` is the
+  pointwise form.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
@@ -291,6 +292,17 @@ theorem piScalarRight_comp_endOfPoint (g : WithConv (coordinateHopfAlgebra R n �
   simp only [Finset.sum_apply, Matrix.mulVec, dotProduct]
   simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
     Pi.single_apply, pointToGeneralLinear_apply]
+
+/-- Pointwise form of `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: in coordinates, a point
+of `GLₙ` acts on a vector of `A ⊗[R] Rⁿ ≃ Aⁿ` by the invertible matrix it names. -/
+theorem piScalarRight_endOfPoint (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
+    (x : A ⊗[R] (Fin n → R)) :
+    TensorProduct.piScalarRight R A A (Fin n) (Comodule.endOfPoint (Fin n → R) g.ofConv x) =
+      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A) *ᵥ
+        TensorProduct.piScalarRight R A A (Fin n) x := by
+  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n g) x
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply] at h
 
 /-- Under the canonical scalar-extension identification `A ⊗[R] Rⁿ ≃ Aⁿ`, a point `g` of `H` acts
 on the standard comodule corestricted along `f` by the invertible matrix named by the point

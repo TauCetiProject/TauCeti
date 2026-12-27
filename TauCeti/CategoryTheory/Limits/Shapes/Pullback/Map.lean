@@ -150,27 +150,25 @@ namespace CategoryTheory.Limits
 
 section MapSnd
 
-variable {C : Type*} [Category* C] {X Y S : C} (i : X ⟶ Y) (f : Y ⟶ S)
+variable {C : Type*} [Category* C] {X Y S : C} (i : X ⟶ Y) (f : Y ⟶ S) {f' : X ⟶ S}
+  (hi : i ≫ f = f')
 
 /-- The morphism induced by changing the second factor is the base change of that change
 along the second projection. -/
 theorem isPullback_mapSnd_snd {T : C} (π : T ⟶ S)
-    [HasPullback π f] [HasPullback π (i ≫ f)] :
-    IsPullback (pullback.mapSnd π f (i ≫ f) i rfl) (pullback.snd π (i ≫ f))
-      (pullback.snd π f) i := by
-  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f (i ≫ f) i rfl)
-    (IsPullback.of_hasPullback π f)
-  simpa only [pullback.mapSnd_fst, Category.assoc] using
-    (IsPullback.of_hasPullback π (i ≫ f))
+    [HasPullback π f] [HasPullback π f'] :
+    IsPullback (pullback.mapSnd π f f' i hi) (pullback.snd π f') (pullback.snd π f) i := by
+  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f f' i hi) (IsPullback.of_hasPullback π f)
+  simpa only [pullback.mapSnd_fst, hi] using IsPullback.of_hasPullback π f'
 
 /-- Changing the first factor over the base gives a pullback square between the
 morphisms induced by changing the second factor. -/
-theorem isPullback_pullbackMap_left_mapSnd [HasPullbacksAlong f] [HasPullbacksAlong (i ≫ f)]
+theorem isPullback_pullbackMap_left_mapSnd [HasPullbacksAlong f] [HasPullbacksAlong f']
     {T W : Over S} (a : W ⟶ T) :
-    IsPullback ((Over.pullback (i ≫ f)).map a).left (pullback.mapSnd W.hom f (i ≫ f) i rfl)
-      (pullback.mapSnd T.hom f (i ≫ f) i rfl) ((Over.pullback f).map a).left := by
-  refine (IsPullback.of_bot ?_ ?_ (isPullback_mapSnd_snd i f T.hom)).flip
-  · simpa only [Over.pullback_map_left, pullback.lift_snd] using isPullback_mapSnd_snd i f W.hom
+    IsPullback ((Over.pullback f').map a).left (pullback.mapSnd W.hom f f' i hi)
+      (pullback.mapSnd T.hom f f' i hi) ((Over.pullback f).map a).left := by
+  refine (IsPullback.of_bot ?_ ?_ (isPullback_mapSnd_snd i f hi T.hom)).flip
+  · simpa only [Over.pullback_map_left, pullback.lift_snd] using isPullback_mapSnd_snd i f hi W.hom
   · apply pullback.hom_ext <;> simp [Over.pullback_map_left]
 
 end MapSnd

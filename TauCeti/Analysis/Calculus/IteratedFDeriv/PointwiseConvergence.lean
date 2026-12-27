@@ -47,17 +47,17 @@ private local instance : NormedAddCommGroup (X →L[𝕜] Y →L[𝕜] F) :=
 private local instance : NormedSpace 𝕜 (X →L[𝕜] Y →L[𝕜] F) :=
   ContinuousLinearMap.toNormedSpace
 
-/-- Pointwise convergence of a derivative of bilinear coefficients implies convergence
-of the same derivative after evaluating the coefficients at two fixed vectors. -/
+/-- Convergence of derivatives of bilinear coefficients at possibly varying points
+implies convergence after evaluating the coefficients at two fixed vectors. -/
 theorem Filter.Tendsto.iteratedFDeriv_bilinear_apply
-    {x : E} {m : ℕ}
+    {x : E} {x' : ι → E} {m : ℕ}
     {f : ι → E → X →L[𝕜] Y →L[𝕜] F} {f₀ : E → X →L[𝕜] Y →L[𝕜] F}
-    (h : Tendsto (fun i ↦ iteratedFDeriv 𝕜 m (f i) x) l (𝓝 (iteratedFDeriv 𝕜 m f₀ x)))
-    (hf : ∀ i, ContDiffAt 𝕜 m (f i) x) (hf₀ : ContDiffAt 𝕜 m f₀ x)
+    (h : Tendsto (fun i ↦ iteratedFDeriv 𝕜 m (f i) (x' i)) l (𝓝 (iteratedFDeriv 𝕜 m f₀ x)))
+    (hf : ∀ i, ContDiffAt 𝕜 m (f i) (x' i)) (hf₀ : ContDiffAt 𝕜 m f₀ x)
     (u : X) (v : Y) (w : Fin m → E) :
-    Tendsto (fun i ↦ iteratedFDeriv 𝕜 m (fun y ↦ f i y u v) x w) l
+    Tendsto (fun i ↦ iteratedFDeriv 𝕜 m (fun y ↦ f i y u v) (x' i) w) l
       (𝓝 (iteratedFDeriv 𝕜 m (fun y ↦ f₀ y u v) x w)) := by
-  have heval (B : E → X →L[𝕜] Y →L[𝕜] F) (hB : ContDiffAt 𝕜 m B x) :
+  have heval (B : E → X →L[𝕜] Y →L[𝕜] F) (x : E) (hB : ContDiffAt 𝕜 m B x) :
       iteratedFDeriv 𝕜 m (fun y ↦ B y u v) x w = iteratedFDeriv 𝕜 m B x w u v := by
     obtain ⟨U, hU, hBU⟩ := hB.contDiffOn le_rfl (by simp)
     obtain ⟨s, hsU, hs, hx⟩ := mem_nhds_iff.mp hU

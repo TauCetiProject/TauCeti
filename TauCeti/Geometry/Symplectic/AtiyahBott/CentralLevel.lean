@@ -44,7 +44,7 @@ curvature class to vanish, by the top-degree duality of `𝔷_P`
 
 For a volume form `vol` on `Σ`, the harmonic representative of the central curvature is a form
 `vol ξ = (π^* vol) ξ` in the central-curvature level, for a parallel section `ξ` of `𝔷_P`; there is
-at most one, and it is gauge invariant
+exactly one, and it is gauge invariant
 (`TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Harmonic`). Its section
 represents the momentum map on `H⁰(Σ; 𝔷_P)` for the `L²` pairing of sections:
 `⟨μ(A), ξ'⟩ = ∫_Σ κ(ξ, ξ') vol`

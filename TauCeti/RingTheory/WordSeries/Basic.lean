@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Noncommutative formal power series on words
@@ -132,15 +133,6 @@ instance : Mul (WordSeries ι R) :=
 theorem coeff_mul (w : FreeMonoid ι) (f g : WordSeries ι R) :
     coeff w (f * g) = ∑ p ∈ Finset.mulAntidiagonal w, coeff p.1 f * coeff p.2 g := (rfl)
 
-/-- If the coefficients of `f` are a finite left linear combination of those of the series `F k`,
-then the coefficients of `f * g` are the same combination of those of the products `F k * g`. -/
-theorem coeff_mul_eq_sum_of_coeff_eq_sum {κ : Type*} {s : Finset κ} {a : κ → R}
-    {f : WordSeries ι R} {F : κ → WordSeries ι R}
-    (hf : ∀ u, coeff u f = ∑ k ∈ s, a k * coeff u (F k)) (g : WordSeries ι R) (w : FreeMonoid ι) :
-    coeff w (f * g) = ∑ k ∈ s, a k * coeff w (F k * g) := by
-  simp only [coeff_mul, hf, Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
-
 private theorem zero_mul_aux (f : WordSeries ι R) : 0 * f = 0 := by
   ext w
   simp [coeff_mul]
@@ -251,6 +243,21 @@ on the right. -/
       exact Prod.ext (by simpa [h] using hp) h
     simp [this]
   · simp
+
+/-- Scalars acting on the left of the coefficients can be moved out of the left factor of a
+product. -/
+instance {S : Type*} [Semiring S] [Module S R] [IsScalarTower S R R] :
+    IsScalarTower S (WordSeries ι R) (WordSeries ι R) where
+  smul_assoc r f g := by
+    ext w
+    simp [coeff_mul, Finset.smul_sum, smul_mul_assoc]
+
+/-- A series is in the left span of a finite family exactly when its coefficients are a left linear
+combination of those of the family. -/
+theorem mem_span_range_iff_exists_coeff {κ : Type*} [Fintype κ] {F : κ → WordSeries ι R}
+    {f : WordSeries ι R} : f ∈ Submodule.span R (Set.range F) ↔
+      ∃ a : κ → R, ∀ w, coeff w f = ∑ k, a k * coeff w (F k) := by
+  simp [Submodule.mem_span_range_iff_exists_fun, WordSeries.ext_iff, eq_comm]
 
 /-- Constant series, supported on the empty word. -/
 def C : R →+* WordSeries ι R where
