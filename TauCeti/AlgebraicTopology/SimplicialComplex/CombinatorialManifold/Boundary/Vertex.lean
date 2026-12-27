@@ -80,7 +80,9 @@ theorem IsCombinatorialManifold.isBoundaryPoint_vertex_iff
     (I : ModelWithCorners ℝ E H) (v : ι) :
     I.IsBoundaryPoint (vertex K v) ↔
       ({v} : Finset ι) ∈ manifoldBoundary K.toPreAbstractSimplicialComplex := by
-  change vertex K v ∈ I.boundary (Realization K) ↔ _
+  have hmem : vertex K v ∈ I.boundary (Realization K) ↔ I.IsBoundaryPoint (vertex K v) := by
+    rw [ModelWithCorners.boundary, Set.mem_ofPred_eq]
+  rw [← hmem]
   cases n with
   | zero =>
     let := hK.discreteTopology_realization
