@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Enriched.TensorProduct
+public import Mathlib.Tactic.ApplyFun
 
 /-!
 # Underlying comparison for the tensor product of enriched categories
@@ -55,7 +56,8 @@ private lemma tensorPoint_comp {X Y Z : C × D}
 
 /-- Compare the product of the underlying categories with the underlying tensor enrichment.
 An ordinary pair of arrows is mapped by tensoring their unit points. -/
-def tensorEnrichedCategoryUnderlying :
+@[implicit_reducible]
+def tensorEnrichedCategoryUnderlying (C D) :
     ForgetEnrichment V C × ForgetEnrichment V D ⥤ ForgetEnrichment V (C × D) where
   obj X := ForgetEnrichment.of V (ForgetEnrichment.to V X.1, ForgetEnrichment.to V X.2)
   map f := ForgetEnrichment.homOf V
@@ -79,7 +81,7 @@ def tensorEnrichedCategoryUnderlying :
 @[simp]
 lemma tensorEnrichedCategoryUnderlying_map
     {X Y : ForgetEnrichment V C × ForgetEnrichment V D} (f : X ⟶ Y) :
-    ForgetEnrichment.homTo V ((tensorEnrichedCategoryUnderlying V).map f) =
+    ForgetEnrichment.homTo V ((tensorEnrichedCategoryUnderlying V C D).map f) =
       (λ_ (𝟙_ V)).inv ≫
         (ForgetEnrichment.homTo V f.1 ⊗ₘ ForgetEnrichment.homTo V f.2) :=
   rfl
@@ -89,7 +91,7 @@ lemma tensorEnrichedCategoryUnderlying_map
 lemma tensorEnrichedCategoryUnderlying_comp_map {E : Type u₃} [EnrichedCategory V E]
     (H : EnrichedFunctor V (C × D) E)
     {X Y : ForgetEnrichment V C × ForgetEnrichment V D} (f : X ⟶ Y) :
-    ForgetEnrichment.homTo V (((tensorEnrichedCategoryUnderlying V) ⋙ H.forget).map f) =
+    ForgetEnrichment.homTo V (((tensorEnrichedCategoryUnderlying V C D) ⋙ H.forget).map f) =
       ((λ_ (𝟙_ V)).inv ≫
         (ForgetEnrichment.homTo V f.1 ⊗ₘ ForgetEnrichment.homTo V f.2)) ≫ H.map _ _ :=
   rfl
