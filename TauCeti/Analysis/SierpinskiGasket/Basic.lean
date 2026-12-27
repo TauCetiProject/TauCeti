@@ -8,16 +8,18 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 /-!
 # Corner contractions of the Sierpiński gasket
 
 `corner` gives the three vertices of a unit equilateral triangle in `Plane`.
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
-attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
+attractor is the Sierpiński gasket. The similarity law `sierpinskiIFS_isSimilarity` yields
+exact distance scaling along arbitrary words (`dist_wordMap`). This file also records the Lipschitz
 bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
-in every attractor of the system (`corner_mem_of_isAttractor`).
+in every attractor of the system (`corner_mem_of_isAttractor`), at mutual distance at most `1`
+(`dist_corner_le_one`).
 -/
 
 public section
@@ -35,17 +37,14 @@ def corner : Fin 3 → Plane :=
   ![WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2]]
 
 /-- The first corner is the origin. -/
-@[simp]
 theorem corner_zero : corner 0 = WithLp.toLp 2 ![0, 0] := by
   rfl
 
 /-- The second corner has coordinates `(1, 0)`. -/
-@[simp]
 theorem corner_one : corner 1 = WithLp.toLp 2 ![1, 0] := by
   rfl
 
 /-- The third corner has coordinates `(1 / 2, √3 / 2)`. -/
-@[simp]
 theorem corner_two : corner 2 = WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2] := by
   rfl
 
@@ -63,6 +62,12 @@ theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i :
 theorem corner_injective : Function.Injective corner := fun i j h ↦ by
   have h0 := congrArg (· 0) h
   fin_cases i <;> fin_cases j <;> norm_num [corner_apply_zero] at h0 <;> rfl
+
+/-- The corners are at mutual distance at most `1`. -/
+theorem dist_corner_le_one (i j : Fin 3) : dist (corner i) (corner j) ≤ 1 := by
+  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.sqrt_le_one]
+  simp only [corner_apply_zero, corner_apply_one, Real.dist_eq, sq_abs]
+  fin_cases i <;> fin_cases j <;> norm_num [div_pow]
 
 /-- The similarity centered at `corner i` with scale `1 / 2`. -/
 def cellMap (i : Fin 3) : Plane → Plane :=
@@ -117,6 +122,20 @@ theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
 @[simp]
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
   (rfl)
+
+/-- The Sierpiński system is a similarity system with common ratio one half. -/
+theorem sierpinskiIFS_isSimilarity : sierpinskiIFS.IsSimilarity where
+  dist_image i x y := by
+    rw [sierpinskiIFS_apply, dist_cellMap, sierpinskiIFS_ratio]
+    simp [div_eq_mul_inv, mul_comm]
+
+/-- A word of length `m` scales distances by `1 / 2 ^ m`. -/
+theorem dist_wordMap (w : List (Fin 3)) (x y : Plane) :
+    dist (sierpinskiIFS.wordMap w x) (sierpinskiIFS.wordMap w y) = dist x y / 2 ^ w.length := by
+  have ratio : (sierpinskiIFS.wordRatio w : ℝ) = 1 / 2 ^ w.length := by
+    conv_lhs => rw [← List.ofFn_get w, IFS.wordRatio_ofFn]
+    simp [sierpinskiIFS_ratio]
+  rw [sierpinskiIFS_isSimilarity.dist_wordMap, ratio, one_div, inv_mul_eq_div]
 
 /-- The composite of the cell maps along every word is injective. -/
 theorem wordMap_injective (w : List (Fin 3)) : Function.Injective (sierpinskiIFS.wordMap w) :=

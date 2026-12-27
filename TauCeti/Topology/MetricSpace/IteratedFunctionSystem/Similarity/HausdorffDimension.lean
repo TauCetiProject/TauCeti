@@ -40,7 +40,9 @@ images of `U` under the stopping words at scale `ρ` (`TauCeti.IFS.stoppingWords
 disjoint and each has volume at least `(ρ · min rᵢ) ^ n` times that of `U`, while those whose image
 of `K` meets a closed ball of radius `ρ` lie in a ball of radius `(1 + diam U) · ρ`. So at most a
 constant number of them meet the ball, independently of its centre and of `ρ` (Bishop and Peres,
-Lemma 2.2.5).
+Lemma 2.2.5). The count needs only that the volumes of the images add up to at most the volume of
+their union, and is stated in that form, for a bounded set `U`, in
+`TauCeti.IFS.IsSimilarity.exists_card_le_of_sum_hausdorffMeasure_le`.
 
 The measure is the image under a coding map of the product measure on `ℕ → ι` with marginal
 weights `rᵢ ^ s`; it gives `K` mass one. The sequences whose stopping word has an image of `K`
@@ -153,36 +155,30 @@ section Borel
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Counting lemma** (Bishop and Peres, Lemma 2.2.5). For a similarity system and a bounded open
-set `U` witnessing the open set condition with `K ⊆ closure U`, there is a constant `C` such that,
-for every `ρ > 0` and every point `x`, at most `C` stopping words at scale `ρ` send a point of `K`
-within distance `ρ` of `x`. -/
-private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF : F.IsSimilarity)
-    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hU₀ : U.Nonempty) (hKU : K ⊆ closure U)
-    (hU : ∀ i, MapsTo (F i) U U) (hdisj : Pairwise (Disjoint on fun i ↦ F i '' U)) :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)),
-      (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ K, dist (F.wordMap w k) x ≤ ρ) →
-        (T.card : ℝ≥0∞) ≤ C := by
+/-- **Counting lemma** (after Bishop and Peres, Lemma 2.2.5). Let `F` be a similarity system on a
+space of dimension `n` and `U` a bounded set with `μH[n] U ≠ 0`. There is a constant `N` such that,
+for every `ρ > 0` and every point `x`, a finite set `T` of stopping words at scale `ρ` has at most
+`N` elements if each of them sends a point of `closure U` within distance `ρ` of `x` and the
+measures of the images of `U` under the words of `T` add up to at most the measure of their
+union. The last condition holds in particular if the images are measurable and pairwise disjoint. -/
+theorem IsSimilarity.exists_card_le_of_sum_hausdorffMeasure_le [Nonempty ι] [Finite ι]
+    (hF : F.IsSimilarity) (hUb : Bornology.IsBounded U) (hU₀ : μH[finrank ℝ E] U ≠ 0) :
+    ∃ N : ℕ, ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)),
+      (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ closure U, dist (F.wordMap w k) x ≤ ρ) →
+        ∑ w ∈ T, μH[finrank ℝ E] (F.wordMap w '' U) ≤
+          μH[finrank ℝ E] (⋃ w ∈ T, F.wordMap w '' U) → T.card ≤ N := by
   set n := finrank ℝ E
   set c : ℝ≥0 := ⨅ i, F.ratio i
   have hc : 0 < c := F.iInf_ratio_pos
-  have hV₀ : μH[n] U ≠ 0 := hUo.measure_ne_zero _ hU₀
-  have hA₀ : (c : ℝ≥0∞) ^ n * μH[n] U ≠ 0 := mul_ne_zero (by simp [hc.ne']) hV₀
+  have hA₀ : (c : ℝ≥0∞) ^ n * μH[n] U ≠ 0 := mul_ne_zero (by simp [hc.ne']) hU₀
   have hA : (c : ℝ≥0∞) ^ n * μH[n] U ≠ ∞ := ENNReal.mul_ne_top (by simp) hUb.measure_lt_top.ne
-  refine ⟨ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1) /
-    ((c : ℝ≥0∞) ^ n * μH[n] U),
-    ENNReal.div_ne_top (ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne) hA₀,
-    fun ρ hρ x T hT ↦ ?_⟩
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_gt (r := ENNReal.ofReal ((1 + diam U) ^ n) *
+    μH[n] (ball (0 : E) 1) / ((c : ℝ≥0∞) ^ n * μH[n] U))
+    (ENNReal.div_ne_top (ENNReal.mul_ne_top (by simp) measure_ball_lt_top.ne) hA₀)
+  refine ⟨N, fun ρ hρ x T hT hsum ↦ Nat.cast_le (α := ℝ≥0∞) |>.1 (le_trans ?_ hN.le)⟩
   rw [ENNReal.le_div_iff_mul_le (Or.inl hA₀) (Or.inl hA)]
-  -- The images of `U` under the words of `T` are pairwise disjoint and measurable, as injective
-  -- continuous images of an open set, and each has volume at least `(ρ · c) ^ n · vol U`.
-  have hpd : (T : Set (List ι)).PairwiseDisjoint fun w ↦ F.wordMap w '' U :=
-    (pairwiseDisjoint_stoppingWords_wordMap_image (fun i ↦ (hF.injective i).injOn) hU hdisj
-      ρ).subset fun w hw ↦ (hT w hw).1
-  have hmeas (w : List ι) : MeasurableSet (F.wordMap w '' U) :=
-    hUo.measurableSet.image_of_continuousOn_injOn
-      (F.lipschitzWith_wordMap w).continuous.continuousOn (F.wordMap_injective hF.injective w).injOn
-  -- Comparing volumes, `#T · (ρ · c) ^ n · vol U ≤ ((1 + diam U) · ρ) ^ n · vol (ball 0 1)`.
+  -- Each image has volume at least `(ρ · c) ^ n · vol U`. Comparing volumes,
+  -- `#T · (ρ · c) ^ n · vol U ≤ ((1 + diam U) · ρ) ^ n · vol (ball 0 1)`.
   have key : (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U)) ≤
       (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) :=
     calc (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U))
@@ -193,14 +189,34 @@ private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF
           rw [hF.hausdorffMeasure_wordMap_image (Nat.cast_nonneg n), ENNReal.rpow_natCast]
           gcongr
           exact_mod_cast (mul_iInf_ratio_lt_wordRatio (hT w hw).1).le
-      _ = μH[n] (⋃ w ∈ T, F.wordMap w '' U) := (measure_biUnion_finset hpd fun w _ ↦ hmeas w).symm
+      _ ≤ μH[n] (⋃ w ∈ T, F.wordMap w '' U) := hsum
       _ ≤ μH[n] (closedBall x (ρ * (1 + diam U))) := measure_mono <| iUnion₂_subset fun w hw ↦ by
           obtain ⟨hwρ, k, hk, hkx⟩ := hT w hw
-          exact hF.wordMap_image_subset_closedBall hUb (mem_stoppingWords.1 hwρ).1 (hKU hk) hkx
+          exact hF.wordMap_image_subset_closedBall hUb (mem_stoppingWords.1 hwρ).1 hk hkx
       _ = (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) := by
           rw [Measure.addHaar_closedBall _ _ (by positivity)]
           simp [n, mul_pow, ENNReal.ofReal_mul, ENNReal.ofReal_pow, mul_assoc]
   exact (ENNReal.mul_le_mul_iff_right (by simp [hρ.ne']) (by simp)).1 key
+
+/-- For a similarity system and a bounded open set `U` witnessing the open set condition with
+`K ⊆ closure U`, there is a constant `N` such that, for every `ρ > 0` and every point `x`, at most
+`N` stopping words at scale `ρ` send a point of `K` within distance `ρ` of `x`. -/
+private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF : F.IsSimilarity)
+    (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hU₀ : U.Nonempty) (hKU : K ⊆ closure U)
+    (hU : ∀ i, MapsTo (F i) U U) (hdisj : Pairwise (Disjoint on fun i ↦ F i '' U)) :
+    ∃ N : ℕ, ∀ ρ : ℝ≥0, 0 < ρ → ∀ (x : E) (T : Finset (List ι)),
+      (∀ w ∈ T, w ∈ F.stoppingWords ρ ∧ ∃ k ∈ K, dist (F.wordMap w k) x ≤ ρ) → T.card ≤ N := by
+  obtain ⟨N, hN⟩ := hF.exists_card_le_of_sum_hausdorffMeasure_le hUb (hUo.measure_ne_zero _ hU₀)
+  refine ⟨N, fun ρ hρ x T hT ↦ hN ρ hρ x T
+    (fun w hw ↦ ⟨(hT w hw).1, (hT w hw).2.imp fun k hk ↦ ⟨hKU hk.1, hk.2⟩⟩) ?_⟩
+  -- The images of `U` under the words of `T` are pairwise disjoint and measurable, as injective
+  -- continuous images of an open set.
+  exact (measure_biUnion_finset
+    ((pairwiseDisjoint_stoppingWords_wordMap_image (fun i ↦ (hF.injective i).injOn) hU hdisj
+      ρ).subset fun w hw ↦ (hT w hw).1)
+    fun w _ ↦ hUo.measurableSet.image_of_continuousOn_injOn
+      (F.lipschitzWith_wordMap w).continuous.continuousOn
+      (F.wordMap_injective hF.injective w).injOn).ge
 
 /-- The ball estimate behind the theorem of Moran and Hutchinson: under its hypotheses there is a
 measure giving the attractor mass one and every closed ball of radius `r < 1` mass at most a
@@ -211,7 +227,7 @@ private theorem IsAttractor.exists_measure_closedBall_le [Fintype ι] (hK : F.Is
       ∀ (x : E) (r : ℝ), 0 < r → r < 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s := by
   have : Nonempty ι := hK.nonempty_index
   obtain ⟨U, hUo, hUb, hKU, hU, hdisj⟩ := hK.exists_isBounded_of_openSetCondition h
-  obtain ⟨C, hC, hcount⟩ := exists_card_le_of_openSetCondition hF hUo hUb
+  obtain ⟨N, hcount⟩ := exists_card_le_of_openSetCondition hF hUo hUb
     (closure_nonempty_iff.1 (hK.nonempty.mono hKU)) hKU hU hdisj
   -- The image under a coding map of the product measure on `ℕ → ι` with marginal weights
   -- `F.ratio i ^ s`; every subset of the finite discrete type `ι` is measurable.
@@ -228,9 +244,9 @@ private theorem IsAttractor.exists_measure_closedBall_le [Fintype ι] (hK : F.Is
   let P := (PMF.ofFintype _ hp).toMeasure
   have hP (i : ι) : P {i} = (F.ratio i ^ s : ℝ≥0) := by
     simp [P, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton i)]
-  refine ⟨(Measure.infinitePi fun _ : ℕ ↦ P).map π, ?_, C, hC, fun x r hr₀ hr₁ ↦
+  refine ⟨(Measure.infinitePi fun _ : ℕ ↦ P).map π, ?_, N, by simp, fun x r hr₀ hr₁ ↦
     hπ.map_infinitePi_closedBall_le hπm hK (NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs)
-      hP hcount x hr₀ hr₁⟩
+      hP (fun ρ hρ x T hT ↦ Nat.cast_le.2 (hcount ρ hρ x T hT)) x hr₀ hr₁⟩
   rw [Measure.map_apply hπm hK.isCompact.isClosed.measurableSet,
     preimage_eq_univ_iff.2 (range_subset_iff.2 (hπ.apply_mem hK)), measure_univ]
 

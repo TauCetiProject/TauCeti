@@ -37,6 +37,8 @@ commute with `σ`, and its Lie algebra `H⁰(Γ, Ad σ)`.
   any algebra.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_pointCentralizer`: its `R`-points are the centralizer
   of `S`.
+* `TauCeti.HopfIdeal.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff`: the
+  points of the centralizer in `G_K` of an element of `G(K)`, described in `G`.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff`: its Lie algebra is the space of the
   vectors fixed by the adjoint action of `S`.
 
@@ -48,6 +50,7 @@ commute with `σ`, and its Lie algebra `H⁰(Γ, Ad σ)`.
 public section
 
 open WithConv
+open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
@@ -89,6 +92,26 @@ theorem quotientPointsSubgroup_pointCentralizer (S : Set (WithConv (H →ₐ[R] 
   rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Subgroup.mem_centralizer_iff]
   refine forall₂_congr fun s _ ↦ ?_
   rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, commute_iff_eq]
+
+/-- **Points of the centralizer over an extension of the base.** Let `K` be a commutative
+`R`-algebra, `γ ∈ G(K)`, and let `A` be a `K`-algebra. An `A`-point of `G`, regarded as a point of
+`G_K`, lies in the centralizer of `γ` in `G_K` if and only if it commutes with the image of `γ` in
+`G(A)`. -/
+theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff
+    {K : Type*} [CommRing K] [Algebra R K] {A : Type w} [CommRing A] [Algebra R A] [Algebra K A]
+    [IsScalarTower R K A] (γ : WithConv (H →ₐ[R] K)) (x : WithConv (H →ₐ[R] A)) :
+    AlgHom.baseChangePointsMulEquiv (k := R) (K := K) x ∈
+        CommHopfAlgCat.quotientPointsSubgroup (.of K (K ⊗[R] H))
+          (pointCentralizer {AlgHom.baseChangePointsMulEquiv (k := R) γ}) (CommAlgCat.of K A) ↔
+      x ∈ Subgroup.centralizer
+        {(AlgHom.mapValue (IsScalarTower.toAlgHom R K A) γ : WithConv (H →ₐ[R] A))} := by
+  have h : AlgHom.mapValue (Algebra.ofId K A) (AlgHom.baseChangePointsMulEquiv (k := R) γ) =
+      AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (AlgHom.mapValue (IsScalarTower.toAlgHom R K A) γ) :=
+    AlgHom.mapValue_baseChangePointsMulEquiv (Algebra.ofId K A) γ
+  rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_singleton,
+    Subgroup.mem_centralizer_singleton_iff, h, Commute.symm_iff]
+  exact commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective
 
 /-- **The Lie algebra of the centralizer.** It consists of the tangent vectors that the adjoint
 action of each element of `S` fixes. -/

@@ -172,6 +172,12 @@ theorem stoppedValue_of_eq {i : ι} {ω : Ω} (h : τ ω = i) :
     stoppedValue u τ ω = u i ω := by
   simp [stoppedValue, h]
 
+/-- The stopped value at a finite random time `σ` is the value of the process at time `σ`. -/
+@[simp]
+theorem stoppedValue_coe (u : ι → Ω → β) (σ : Ω → ι) :
+    stoppedValue u (fun ω ↦ (σ ω : WithTop ι)) = fun ω ↦ u (σ ω) ω :=
+  funext fun _ ↦ stoppedValue_of_eq rfl
+
 /-- The stopped value of the positive part of a process is the positive part of its stopped
 value. -/
 @[simp]
@@ -179,6 +185,13 @@ theorem stoppedValue_posPart [Lattice β] [AddGroup β] :
     stoppedValue u⁺ τ = (stoppedValue u τ)⁺ := by
   funext ω
   simp only [stoppedValue, Pi.posPart_apply]
+
+/-- The stopped value of the pointwise maximum of two processes is the maximum of their stopped
+values. -/
+@[simp]
+theorem stoppedValue_sup [Max β] {v : ι → Ω → β} :
+    stoppedValue (u ⊔ v) τ = stoppedValue u τ ⊔ stoppedValue v τ :=
+  rfl
 
 /-- Capping a random time at a time `T` which almost surely bounds it does not change the stopped
 value, up to a null set. -/

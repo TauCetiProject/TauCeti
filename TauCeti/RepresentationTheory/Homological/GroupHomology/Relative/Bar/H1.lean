@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RepresentationTheory.Rep.Res
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # The left-coefficient bar presentation of relative `H₁(G, H; M)`
@@ -27,6 +28,8 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
 
 * `TauCeti.RelativeBarH1 H M`: the presentation of `H₁(G, H; M)`, with the classes
   `RelativeBarH1.mk H M g m = [g] ⊗ m` and the universal property `RelativeBarH1.lift`.
+* `TauCeti.RelativeBarH1.mkHom`: for a group `N` acting trivially on `M` through `f : N →* G`, the
+  homomorphism `n ↦ ([f n] ⊗ ·)`.
 * `TauCeti.RelativeBarH1.map`: the map `[g] ⊗ m ↦ [f g] ⊗ u m` induced by a map of pairs `f` and a
   coefficient map `u`.
 * `TauCeti.RelativeBarH1.mapSubgroupOf`: the map `H₁(N, N ∩ H; M) → H₁(N', N' ∩ H'; M')` induced by
@@ -40,6 +43,11 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
   `H₁(G, H; M)`.
 * `TauCeti.RelativeBarH1.liftEquiv`: a `k`-linear map `H₁(G, H; M) → T` is the same as a family
   of `k`-linear maps `α g : M → T` vanishing on `H` and satisfying the cocycle relation.
+* `TauCeti.RelativeBarH1.map_bijective_iff_forall_mem_ker`: for a surjection `f : G →* G'` and an
+  isomorphism of coefficients, `H₁(G, H; M) → H₁(G', f(H); M')` is bijective exactly when the
+  classes `[g] ⊗ m` with `g ∈ ker f` vanish.
+* `TauCeti.RelativeBarH1.map_id_bijective_of_commute`: `H₁(G, H; M) → H₁(G, D; M)` is bijective for
+  `H ≤ D` if some `z ∈ H` commutes with `D` and `z - 1` maps `M` onto itself.
 * `TauCeti.RelativeBarH1.map_cores`: corestriction is natural.
 
 The coefficients of a pair `(N, N ∩ H)` are the restriction `Rep.res N.subtype M`. The rules that
@@ -132,6 +140,35 @@ lemma mk_conj_apply_of_mem {h : G} (hh : h ∈ H) (g : G) (m : M.V) :
     mk H M (h * g * h⁻¹) (M.ρ h m) = mk H M g m := by
   rw [← mk_mul_apply_of_mem_right hh, inv_mul_cancel_right, mk_mul_apply_of_mem_left hh]
 
+/-- An element `z` of `H` does not change the classes `[g] ⊗ m` of the elements `g` commuting with
+it: `[g] ⊗ z • m = [g] ⊗ m`. -/
+lemma mk_apply_apply_of_commute {z g : G} (hz : z ∈ H) (h : Commute z g) (m : M.V) :
+    mk H M g (M.ρ z m) = mk H M g m := by
+  rw [← mk_mul_apply_of_mem_right hz, ← h.eq, mk_mul_apply_of_mem_left hz]
+
+/-- If `z ∈ H` commutes with `g` and `z - 1` maps `M` onto itself, the classes `[g] ⊗ m` vanish. -/
+lemma mk_eq_zero_of_commute {z g : G} (hz : z ∈ H) (h : Commute z g)
+    (hM : Function.Surjective fun m ↦ M.ρ z m - m) : mk H M g = 0 :=
+  LinearMap.ext fun m ↦ by
+    obtain ⟨m, rfl⟩ := hM m
+    simp [mk_apply_apply_of_commute hz h]
+
+variable (H) in
+/-- **The classes `[f n] ⊗ m` of a group acting trivially are additive in `n`.** If a group `N` acts
+trivially on `M` through a homomorphism `f : N →* G`, then `n ↦ ([f n] ⊗ ·)` is a homomorphism from
+`N` to the additive group of `k`-linear maps `M → H₁(G, H; M)`. -/
+def mkHom {N : Type*} [Group N] (f : N →* G) (hf : ∀ n, M.ρ (f n) = 1) :
+    N →* Multiplicative (M.V →ₗ[k] RelativeBarH1 H M) :=
+  .mk' (fun n ↦ .ofAdd (mk H M (f n))) fun n n' ↦ by
+    rw [← ofAdd_add]
+    refine congrArg _ (LinearMap.ext fun m ↦ ?_)
+    rw [map_mul, mk_mul_apply, hf, one_apply_eq_self, LinearMap.add_apply]
+
+variable (H) in
+@[simp]
+lemma mkHom_apply {N : Type*} [Group N] (f : N →* G) (hf : ∀ n, M.ρ (f n) = 1) (n : N) :
+    mkHom H f hf n = Multiplicative.ofAdd (mk H M (f n)) := (rfl)
+
 /-- Two `k`-linear maps out of `H₁(G, H; M)` agree as soon as they agree on every class
 `[g] ⊗ m`. -/
 @[ext]
@@ -151,6 +188,25 @@ lemma induction_on {p : RelativeBarH1 H M → Prop} (x : RelativeBarH1 H M) (zer
     | zero => exact zero
     | add c c' hc hc' => exact add _ _ hc hc'
     | single g m => exact mk g m
+
+/-- A linear map out of `H₁(G, H; M)` kills `J H₁(G, H; M)` as soon as it kills the classes
+`[g] ⊗ m` with `m ∈ J M`. -/
+lemma smul_top_le_ker {N : Type*} [AddCommMonoid N] [Module k N]
+    (φ : RelativeBarH1 H M →ₗ[k] N) {J : Ideal k}
+    (h : ∀ g, ∀ m ∈ J • (⊤ : Submodule k M.V), φ (mk H M g m) = 0) :
+    J • ⊤ ≤ φ.ker := by
+  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
+  rw [LinearMap.mem_ker]
+  induction x using RelativeBarH1.induction_on with
+  | zero => simp
+  | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
+  | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
+
+/-- If an ideal `J` kills `M`, then it kills `H₁(G, H; M)`. -/
+lemma smul_top_eq_bot {J : Ideal k} (hJ : J • (⊤ : Submodule k M.V) = ⊥) :
+    J • (⊤ : Submodule k (RelativeBarH1 H M)) = ⊥ := by
+  simpa using smul_top_le_ker (LinearMap.id : RelativeBarH1 H M →ₗ[k] _)
+    fun g m hm ↦ by simp [(Submodule.eq_bot_iff _).1 hJ m hm]
 
 variable {T : Type*} [AddCommGroup T] [Module k T]
 
@@ -218,6 +274,16 @@ instance : Subsingleton (RelativeBarH1 (⊤ : Subgroup G) M) := by
     hom_ext fun g ↦ by simp [mk_eq_zero_of_mem (Subgroup.mem_top g)]
   exact ⟨fun x y ↦ (LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm⟩
 
+/-- For finite `G` and `M` the relative homology `H₁(G, H; M)` is finite. -/
+instance [Finite G] [Finite M.V] : Finite (RelativeBarH1 H M) :=
+  have : Finite (G →₀ M.V) := .of_injective _ DFunLike.coe_injective
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
+
+/-- For finite `G` and finitely generated `M` the relative homology `H₁(G, H; M)` is finitely
+generated. -/
+instance [Finite G] [Module.Finite k M.V] : Module.Finite k (RelativeBarH1 H M) :=
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
+
 /-! ### Functoriality -/
 
 section Functoriality
@@ -249,6 +315,72 @@ lemma map_comp_map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f 
         (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
         (u ≫ (Rep.resFunctor f).map u') :=
   hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
+
+/-- Let `f : G →* G'` be surjective and `u : M ⟶ Res_f M'` bijective. The induced map
+`H₁(G, H; M) → H₁(G', H'; M')` is bijective exactly when the classes `[g] ⊗ m` with `f g ∈ H'`
+already vanish in `H₁(G, H; M)`. -/
+theorem map_bijective_iff_of_surjective {f : G →* G'} (hf : H ≤ H'.comap f) {u : M ⟶ Rep.res f M'}
+    (hsurj : Function.Surjective f) (hu : Function.Bijective u.hom) :
+    Function.Bijective (map f hf u) ↔ ∀ g ∈ H'.comap f, mk H M g = 0 := by
+  refine ⟨fun h g hg ↦ LinearMap.ext fun m ↦ h.injective ?_, fun h ↦ ⟨?_, fun x ↦ ?_⟩⟩
+  · rw [map_mk, mk_apply_eq_zero_of_mem (Subgroup.mem_comap.1 hg), LinearMap.zero_apply, map_zero]
+  · -- The inverse sends `[f g] ⊗ u m` to `[g] ⊗ m`, which depends on `g` only through `f g`.
+    have hker {a : G} (ha : f a = 1) (g : G) : mk H M (g * a) = mk H M g := LinearMap.ext fun m ↦ by
+      have hact : M.ρ a m = m := hu.injective (by simp [Rep.hom_comm_apply u, ha])
+      rw [mk_mul_apply, hact, h a (Subgroup.mem_comap.2 (ha.symm ▸ H'.one_mem)),
+        LinearMap.zero_apply, add_zero]
+    have hwd {g g' : G} (hg : f g = f g') : mk H M g = mk H M g' := by
+      simpa using hker (a := g'⁻¹ * g) (by simp [hg]) g'
+    let e : M.V ≃ₗ[k] M'.V := .ofBijective u.hom.toLinearMap hu
+    have he (g : G) (m : M'.V) : e.symm (M'.ρ (f g) m) = M.ρ g (e.symm m) := by
+      rw [LinearEquiv.symm_apply_eq]
+      exact (congrArg (M'.ρ (f g)) (e.apply_symm_apply m).symm).trans
+        (Rep.hom_comm_apply u g (e.symm m)).symm
+    let s := Function.surjInv hsurj
+    have hs (g : G') : f (s g) = g := Function.surjInv_eq hsurj g
+    let ψ : RelativeBarH1 H' M' →ₗ[k] RelativeBarH1 H M :=
+      lift (fun g ↦ mk H M (s g) ∘ₗ e.symm.toLinearMap)
+        (fun g g' m ↦ by
+          have he' := he (s g') m
+          rw [hs] at he'
+          simp [hwd (g := s (g * g')) (g' := s g * s g') (by simp [hs]), mk_mul_apply, he'])
+        fun g hg ↦ by rw [h _ (Subgroup.mem_comap.2 ((hs g).symm ▸ hg)), LinearMap.zero_comp]
+    have hψ : ψ ∘ₗ map f hf u = LinearMap.id := hom_ext fun g ↦ LinearMap.ext fun m ↦ by
+      have hem : e.symm (u.hom m) = m := e.symm_apply_apply m
+      simp [ψ, hem, hwd (hs (f g))]
+    exact Function.LeftInverse.injective (LinearMap.congr_fun hψ)
+  · induction x using induction_on with
+    | zero => exact ⟨0, map_zero _⟩
+    | add x y hx hy =>
+      obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := hx, hy
+      exact ⟨x + y, map_add _ _ _⟩
+    | mk g m =>
+      obtain ⟨⟨g, rfl⟩, ⟨m, rfl⟩⟩ := hsurj g, hu.surjective m
+      exact ⟨mk H M g m, map_mk ..⟩
+
+/-- Let `f : G →* G'` be surjective and `u : M ⟶ Res_f M'` bijective. The induced map
+`H₁(G, H; M) → H₁(G', f(H); M')` is bijective exactly when the classes `[g] ⊗ m` with `g ∈ ker f`
+already vanish in `H₁(G, H; M)`. -/
+theorem map_bijective_iff_forall_mem_ker {f : G →* G'} (hf : H.map f = H') {u : M ⟶ Rep.res f M'}
+    (hsurj : Function.Surjective f) (hu : Function.Bijective u.hom) :
+    Function.Bijective (map f (Subgroup.map_le_iff_le_comap.1 hf.le) u) ↔
+      ∀ g ∈ f.ker, mk H M g = 0 := by
+  rw [map_bijective_iff_of_surjective _ hsurj hu]
+  refine ⟨fun h g hg ↦ h g (Subgroup.mem_comap.2 (MonoidHom.mem_ker.1 hg ▸ H'.one_mem)),
+    fun h g hg ↦ ?_⟩
+  obtain ⟨a, ha, hag⟩ := Subgroup.mem_map.1 (hf.ge (Subgroup.mem_comap.1 hg))
+  refine LinearMap.ext fun m ↦ ?_
+  rw [← mk_mul_apply_of_mem_left (H.inv_mem ha), h _ (by simp [MonoidHom.mem_ker, hag])]
+
+/-- **Enlarging the subgroup by elements commuting with `z`.** Let `H ≤ D` be subgroups of `G`, and
+`z ∈ H` an element commuting with `D` such that `z - 1` maps `M` onto itself. Then
+`H₁(G, H; M) → H₁(G, D; M)` is bijective. -/
+theorem map_id_bijective_of_commute {D : Subgroup G} (hHD : H ≤ D) {z : G} (hz : z ∈ H)
+    (hD : ∀ d ∈ D, Commute z d) (hM : Function.Surjective fun m ↦ M.ρ z m - m) :
+    Function.Bijective (map (.id G) (hHD.trans D.comap_id.ge) (𝟙 M) :
+      RelativeBarH1 H M →ₗ[k] RelativeBarH1 D M) :=
+  (map_bijective_iff_of_surjective _ Function.surjective_id Function.bijective_id).2
+    fun d hd ↦ mk_eq_zero_of_commute hz (hD d hd) hM
 
 end Functoriality
 

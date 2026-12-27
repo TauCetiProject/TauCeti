@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Negative powers as Gamma mixtures of exponentials
@@ -37,8 +39,11 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 
 * `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi`: the integrand of Euler's integral
   `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
+* `TauCeti.integral_inv_sqrt_mul_exp_neg_mul_Ioi`: the Laplace transform `√(π / c)` of
+  `x ^ (-1/2)`.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
-  Euler's integral in the inverted variable.
+  Euler's integral in the inverted variable, and `TauCeti.lintegral_rpow_mul_exp_neg_div_Ioi` its
+  form as a lower integral, valid for every `r`.
 * `TauCeti.integral_rpow_mul_exp_neg_pi_mul_Ioi`, `TauCeti.integral_rpow_mul_exp_neg_pi_div_Ioi`:
   the Gaussian averages `π ^ (-s/2) Γ(s/2) r ^ (-s)` of a negative power, in both variables.
 * `TauCeti.integrable_rpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
@@ -86,6 +91,22 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
     one_pos hr).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
   simp [neg_mul]
 
+/-- **The Laplace transform of `x ^ (-1/2)`**: `∫₀^∞ (√x)⁻¹ exp (-c x) dx = √(π / c)`. For `c ≤ 0`
+both sides vanish, the left one because its integrand is not integrable. -/
+theorem integral_inv_sqrt_mul_exp_neg_mul_Ioi (c : ℝ) :
+    ∫ x in Ioi (0 : ℝ), (√x)⁻¹ * exp (-(c * x)) = √(π / c) := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [sqrt_eq_zero_of_nonpos (div_nonpos_of_nonneg_of_nonpos pi_pos.le hc)]
+    refine integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-1 / 2) ?_
+    refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
+    rw [← inv_sqrt_eq_rpow, norm_of_nonneg (by positivity)]
+    exact le_mul_of_one_le_right (by positivity) (one_le_exp (by nlinarith))
+  · have h := integral_rpow_mul_exp_neg_mul_Ioi (a := 1 / 2) (by norm_num) hc
+    rw [Gamma_one_half_eq, ← sqrt_eq_rpow, ← sqrt_mul (by positivity), one_div_mul_eq_div] at h
+    rw [← h]
+    norm_num [inv_sqrt_eq_rpow]
+
 /-- The substitution `t ↦ t⁻¹` turns the integrand `t ^ (a - 1) exp (-r t)` of Euler's integral,
 multiplied by the Jacobian `t⁻²`, into `t ^ (-(a + 1)) exp (-r / t)`. -/
 private lemma abs_neg_mul_rpow_smul_rpow_mul_exp_neg_mul {a r t : ℝ} (ht : 0 < t) :
@@ -113,6 +134,27 @@ theorem integrableOn_rpow_mul_exp_neg_div_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
   rw [← integrableOn_Ioi_comp_rpow_iff _ (p := -1) (by norm_num)] at h
   exact h.congr_fun (fun t (ht : 0 < t) ↦ abs_neg_mul_rpow_smul_rpow_mul_exp_neg_mul ht)
     measurableSet_Ioi
+
+/-- **Euler's integral in the inverted variable**, as a lower integral:
+`∫⁻₀^∞ t ^ (-(a + 1)) exp (-r / t) dt = Γ(a) r ^ (-a)` for `0 < a`, with `r ^ (-a)` computed in
+`ℝ≥0∞`. For `r ≤ 0` both sides are `∞`. -/
+theorem lintegral_rpow_mul_exp_neg_div_Ioi {a : ℝ} (ha : 0 < a) (r : ℝ) :
+    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (-(a + 1)) * exp (-(r / t))) =
+      ENNReal.ofReal (Gamma a) * ENNReal.ofReal r ^ (-a) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ENNReal.ofReal_eq_zero.2 hr, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 ha),
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (Gamma_pos_of_pos ha)).ne', eq_top_iff,
+      ← lintegral_ofReal_rpow_Ioi (-(a + 1))]
+    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ENNReal.ofReal_le_ofReal ?_
+    refine le_mul_of_one_le_right (rpow_nonneg ht.le _) (one_le_exp ?_)
+    rw [← neg_div]
+    exact div_nonneg (neg_nonneg.2 hr) ht.le
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_rpow_mul_exp_neg_div_Ioi ha hr),
+    integral_rpow_mul_exp_neg_div_Ioi ha hr, ENNReal.ofReal_rpow_of_pos hr,
+    ← ENNReal.ofReal_mul (Gamma_pos_of_pos ha).le, one_div, inv_rpow hr.le, rpow_neg hr.le,
+    mul_comm _ (Gamma a)]
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  positivity
 
 /-- The negative power `(1 / (π r²)) ^ a` produced by Euler's integral at the scale `π r²` is
 `π ^ (-a) r ^ (-2a)`. -/

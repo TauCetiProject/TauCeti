@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The Borel functional calculus in von Neumann algebras
@@ -219,8 +220,8 @@ theorem closure_span_isStarProjection (M : VonNeumannAlgebra H) :
     rw [← SetLike.mem_coe, P.topologicalClosure_coe]
     exact mem_closure_span_isStarProjection_of_isStarNormal hy
   rw [← P.topologicalClosure_coe, SetLike.mem_coe, ← realPart_add_I_smul_imaginaryPart x]
-  exact P.topologicalClosure.add_mem (hmem (ℜ x) (realPart_mem hx))
-    (P.topologicalClosure.smul_mem Complex.I (hmem (ℑ x) (imaginaryPart_mem hx)))
+  exact P.topologicalClosure.add_mem (hmem (ℜ x) (StarMemClass.realPart_mem hx))
+    (P.topologicalClosure.smul_mem Complex.I (hmem (ℑ x) (StarMemClass.imaginaryPart_mem hx)))
 
 private theorem star_isStarProjection_subset (M : VonNeumannAlgebra H) :
     star {p : H →L[ℂ] H | p ∈ M ∧ IsStarProjection p} ⊆

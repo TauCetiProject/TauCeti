@@ -41,21 +41,15 @@ namespace ElementaryCollapsesTo
 /-- An elementary collapse removes exactly two faces. -/
 theorem encard_faces_add_two (h : ElementaryCollapsesTo K L) :
     L.faces.encard + 2 = K.faces.encard := by
-  obtain ⟨σ, τ, hfree, hστ, hmem⟩ := h.exists_pair
+  obtain ⟨σ, τ, hfree, hfaces⟩ := h.exists_pair_faces
   have hpair : ({σ, τ} : Set (Finset ι)) ⊆ K.faces := by
     rw [Set.pair_subset_iff]
     exact ⟨hfree.lower_mem, hfree.upper_mem⟩
-  have hfaces : L.faces = K.faces \ {σ, τ} := by
-    ext ω
-    -- `faces` is the set-valued view of a complex, so this exposes its definitional membership
-    -- before rewriting membership in the pair as two inequalities.
-    change (ω ∈ L ↔ ω ∈ K ∧ ω ∉ ({σ, τ} : Set (Finset ι)))
-    simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] using hmem ω
   rw [hfaces]
   calc
     (K.faces \ {σ, τ}).encard + 2 =
         (K.faces \ {σ, τ}).encard + ({σ, τ} : Set (Finset ι)).encard := by
-          rw [Set.encard_pair hστ.ne]
+          rw [Set.encard_pair hfree.lower_ssubset_upper.ne]
     _ = K.faces.encard := Set.encard_sdiff_add_encard_of_subset hpair
 
 /-- An elementary collapse of a finite complex removes exactly two faces. -/

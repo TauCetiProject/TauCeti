@@ -14,6 +14,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
@@ -60,10 +62,14 @@ replaces the rational sections of `L`, and the reduction to integral schemes, by
   `χ(X, M ⊗ c)` of the twist of a module by the class `c` of a line bundle.
 * `AlgebraicGeometry.Scheme.Modules.twistedEulerChar_eq_add`: additivity on short exact sequences
   of coherent modules.
+* `AlgebraicGeometry.Scheme.Modules.twistedEulerChar_pullback_of_isPullback`: extension of the
+  ground field preserves the Euler characteristics of the twists of a quasi-coherent module.
 * `AlgebraicGeometry.Scheme.Modules.exists_mvPolynomial_eval_eq_twistedEulerChar`: Snapper's
   theorem.
 * `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward`: the twists of the direct image
-  along a closed immersion `i` are the twists by the classes pulled back along `i`.
+  along a closed immersion `i` are the twists by the classes pulled back along `i`;
+  `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward_of_isAffineHom` is the same for the
+  direct image of a quasi-coherent module along an affine morphism.
 
 ## References
 
@@ -137,6 +143,24 @@ theorem twistedEulerChar_tensor (M : X.Modules) (L : InvertibleSheaf X) (c : Lin
   exact lengthEulerChar_congr k
     (α_ _ _ _ ≪≫ whiskerLeftIso M (InvertibleSheaf.tensorProductObjIso L K).symm)
 
+/-- **Twists of a free sheaf.** For a finite type `I`, the twist of the free sheaf `𝒪_X^I` by a
+class `c` has `|I|` times the Euler characteristic of the twist of `𝒪_X`, with no finiteness
+hypothesis. -/
+theorem twistedEulerChar_free (I : Type u) [Fintype I] (c : LineBundleClass X) :
+    twistedEulerChar k (FiniteLocallyFreeSheaf.free X I).obj c =
+      Fintype.card I * twistedEulerChar k (InvertibleSheaf.trivial X).obj c := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  have : HasFiniteBiproducts X.Modules := Abelian.hasFiniteBiproducts
+  have : HasBiproduct (C := X.Modules) fun _ : I ↦ L.obj := HasBiproduct.of_hasCoproduct _
+  -- `𝒪_X^I ⊗ L ≅ L ⊗ 𝒪_X^I ≅ ⨁_I L`; `X.ringCatSheaf` and
+  -- `TauCeti.SheafOfModules.ringCatSheaf X.sheaf` are definitionally equal.
+  let e : (FiniteLocallyFreeSheaf.free X I).obj ⊗ L.obj ≅
+      biproduct (C := X.Modules) fun _ : I ↦ L.obj :=
+    β_ _ _ ≪≫ (L.obj.biproductConstIsoTensorFree (R := X.sheaf) I).symm
+  rw [twistedEulerChar_trivial_mk]
+  exact (twistedEulerChar_mk k _ L).trans
+    ((lengthEulerChar_congr k e).trans (lengthEulerChar_biproduct_const k L.obj I))
+
 /-- A zero module has twists of Euler characteristic zero. -/
 theorem twistedEulerChar_of_isZero {M : X.Modules} (hM : IsZero M) (c : LineBundleClass X) :
     twistedEulerChar k M c = 0 := by
@@ -145,6 +169,46 @@ theorem twistedEulerChar_of_isZero {M : X.Modules} (hM : IsZero M) (c : LineBund
     subsingleton_cohomology_of_isZero ((tensorRight L.obj).map_isZero hM) i
   rw [twistedEulerChar_mk, lengthEulerChar_eq_sum_range k _ (n := 0) fun i _ ↦ this i,
     Finset.sum_range_zero]
+
+section BaseChange
+
+variable {k} {K : Type u} [Field K] [Algebra k K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
+  {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of k))
+    (Spec.map (CommRingCat.ofHom (algebraMap k K)))) [CompactSpace X] [QuasiSeparatedSpace X]
+
+include H in
+/-- **Extension of the ground field** preserves the Euler characteristic of the twist of a
+quasi-coherent module by a line-bundle class, on a quasi-compact quasi-separated scheme, for
+instance a proper one. -/
+theorem twistedEulerChar_pullback_of_isPullback (M : X.Modules) [M.IsQuasicoherent]
+    (c : LineBundleClass X) :
+    twistedEulerChar K ((pullback g).obj M) (LineBundleClass.pullback g c) =
+      twistedEulerChar k M c := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  -- `Y` is affine over `X`, so one bound on the degrees of nonzero cohomology serves both.
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  obtain ⟨b, hb⟩ := exists_subsingleton_cohomology_of_isAffineHom X
+  -- Pullback commutes with the twist, and flat base change compares the cohomology.
+  let e : (pullback g).obj M ⊗ ((InvertibleSheaf.pullback g).obj L).obj ≅
+      (pullback g).obj (M ⊗ L.obj) :=
+    whiskerLeftIso _ (eqToIso (InvertibleSheaf.pullback_obj_obj g L)) ≪≫
+      (asIso (Functor.OplaxMonoidal.δ (pullback g) M L.obj)).symm
+  rw [LineBundleClass.pullback_mk, twistedEulerChar_mk, twistedEulerChar_mk,
+    lengthEulerChar_congr K e,
+    lengthEulerChar_eq_eulerCharBelow K _ (n := b) fun i hi ↦ hb g _ i hi,
+    lengthEulerChar_eq_eulerCharBelow k _ (n := b) fun i hi ↦ hb (𝟙 X) _ i hi,
+    eulerCharBelow_pullback_eq_of_isPullback H]
+
+include H in
+/-- **Extension of the ground field** preserves the Euler characteristic of a line-bundle class on a
+quasi-compact quasi-separated scheme, for instance a proper one. -/
+theorem twistedEulerChar_trivial_pullback_of_isPullback (c : LineBundleClass X) :
+    twistedEulerChar K (InvertibleSheaf.trivial Y).obj (LineBundleClass.pullback g c) =
+      twistedEulerChar k (InvertibleSheaf.trivial X).obj c := by
+  rw [← twistedEulerChar_congr (InvertibleSheaf.pullbackTrivialObjIso g),
+    twistedEulerChar_pullback_of_isPullback H]
+
+end BaseChange
 
 variable [IsProper (X ↘ Spec (.of k))]
 
@@ -324,6 +388,20 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))] (i : X ⟶ Y) [IsClosedImmersion i] [i.IsOver (Spec (.of k))]
 
+omit [X.Over (Spec (.of k))] in
+/-- **Twists of a direct image.** For any morphism `f : X ⟶ Y` and line bundle `L` on `Y`, the
+projection formula `f_* M ⊗ L ≅ f_* (M ⊗ f^* L)` identifies the Euler characteristic of the twist of
+`f_* M` by the class of `L` with that of the direct image of the twist of `M` by `f^* L`. -/
+theorem twistedEulerChar_pushforward_mk (f : X ⟶ Y) (M : X.Modules) (L : InvertibleSheaf Y) :
+    Modules.twistedEulerChar k ((Modules.pushforward f).obj M) (.mk L) =
+      Modules.lengthEulerChar k
+        ((Modules.pushforward f).obj (M ⊗ ((InvertibleSheaf.pullback f).obj L).obj)) := by
+  rw [Modules.twistedEulerChar_mk]
+  exact Modules.lengthEulerChar_congr k
+    (f.pushforwardTensorPullbackIso M ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) ≪≫
+      (Modules.pushforward f).mapIso
+        (whiskerLeftIso M (eqToIso (InvertibleSheaf.pullback_obj_obj f L).symm)))
+
 /-- **Twists along a closed immersion.** For a closed immersion `i : X ⟶ Y` over a field, the
 Euler characteristic of the twist of `i_* M` by a class `c` on `Y` is that of the twist of `M` by
 the pullback of `c`. -/
@@ -332,11 +410,19 @@ theorem twistedEulerChar_pushforward (M : X.Modules) (c : LineBundleClass Y) :
     Modules.twistedEulerChar k ((Modules.pushforward i).obj M) c =
       Modules.twistedEulerChar k M (LineBundleClass.pullback i c) := by
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
-  let E := (InvertibleSheaf.toFiniteLocallyFree Y).obj L
-  rw [LineBundleClass.pullback_mk, Modules.twistedEulerChar_mk, Modules.twistedEulerChar_mk,
-    ← i.lengthEulerChar_pushforward k]
-  exact Modules.lengthEulerChar_congr k (i.pushforwardTensorPullbackIso M E ≪≫
-    (Modules.pushforward i).mapIso (whiskerLeftIso M
-      (eqToIso (InvertibleSheaf.pullback_obj_obj i L).symm)))
+  rw [twistedEulerChar_pushforward_mk, i.lengthEulerChar_pushforward k, LineBundleClass.pullback_mk,
+    Modules.twistedEulerChar_mk]
+
+/-- **Twists along an affine morphism.** For an affine morphism `f : X ⟶ Y` over a field and a
+quasi-coherent module `M` on `X`, the Euler characteristic of the twist of `f_* M` by a class `c` on
+`Y` is that of the twist of `M` by the pullback of `c`. -/
+@[simp]
+theorem twistedEulerChar_pushforward_of_isAffineHom (f : X ⟶ Y) [IsAffineHom f]
+    [f.IsOver (Spec (.of k))] (M : X.Modules) [M.IsQuasicoherent] (c : LineBundleClass Y) :
+    Modules.twistedEulerChar k ((Modules.pushforward f).obj M) c =
+      Modules.twistedEulerChar k M (LineBundleClass.pullback f c) := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  rw [twistedEulerChar_pushforward_mk, f.lengthEulerChar_pushforward_of_isAffineHom k,
+    LineBundleClass.pullback_mk, Modules.twistedEulerChar_mk]
 
 end AlgebraicGeometry.Scheme.Hom
