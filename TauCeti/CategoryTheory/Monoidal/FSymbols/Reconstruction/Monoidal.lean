@@ -60,6 +60,15 @@ def tensorator (X Y : Model P) :
     (proj P S X a x ⊗ₘ proj P S Y b y) ≫ φ.basis a b c i ≫
       incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩
 
+/-- The defining formula of the tensorator, which does not need the tensor product to be additive.
+-/
+theorem tensorator_eq_sum (X Y : Model P) :
+    tensorator P S φ X Y =
+      ∑ a, ∑ x : X.basis a, ∑ b, ∑ y : Y.basis b, ∑ c, ∑ i : Fin (N.N a b c),
+        (proj P S X a x ⊗ₘ proj P S Y b y) ≫ φ.basis a b c i ≫
+          incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩ :=
+  (rfl)
+
 variable [MonoidalPreadditive C]
 
 /-- Each native pair of realized summands is sent through the chosen fusion channels. -/
