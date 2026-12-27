@@ -44,8 +44,9 @@ adjoint is quantum induction.
   `Res M ⊗ Res N` and `Res (M ⊗ N)` are the identity on pure tensors.
 * `TauCeti.hopfCoinductionTensorIdentityIso_hom_app_tmul_apply_one`: the tensor identity in
   formulas.
-* `TauCeti.toRightDerivedZero_comp_hopfCoinductionRightDerivedTensorIdentityIso`: in degree
-  zero the tensor identity for the derived functors is the one for coinduction.
+* `whiskerLeft_toRightDerivedZero_app_comp_hopfCoinductionRightDerivedTensorIdentityIso_hom_app`,
+  in the namespace `TauCeti`: in degree zero the tensor identity for the derived functors is the one
+  for coinduction.
 * `TauCeti.hopfCoinductionTensorIdentityIso_def`,
   `TauCeti.hopfCoinductionRightDerivedTensorIdentityIso_def`: the two isomorphisms are those of
   the adjunction between restriction and coinduction.
@@ -242,7 +243,7 @@ theorem hopfCoinductionRightDerivedTensorIdentityIso_def (V V' : P.FullSubcatego
 /-- In degree zero the tensor identity for the derived functors is the tensor identity for
 coinduction, compared along the canonical maps `R ⟶ R⁰`. -/
 @[reassoc]
-theorem toRightDerivedZero_comp_hopfCoinductionRightDerivedTensorIdentityIso
+theorem whiskerLeft_toRightDerivedZero_app_comp_hopfCoinductionRightDerivedTensorIdentityIso_hom_app
     (V V' : P.FullSubcategory) [ExactPairing V V'] (N : Q.FullSubcategory) :
     V ◁ (hopfCoinduction f P Q).toRightDerivedZero.app N ≫
         (hopfCoinductionRightDerivedTensorIdentityIso f h V V' 0).hom.app N =
