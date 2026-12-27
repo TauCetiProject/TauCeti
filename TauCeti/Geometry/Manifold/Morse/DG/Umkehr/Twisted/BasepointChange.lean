@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Orientation.BasepointChang
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.RankOneTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.BasepointChange
+import TauCeti.Algebra.Homology.Homotopy.CommSq
 import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.Naturality
@@ -95,33 +96,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 universe u v
-
-/-- The formal part of the naturality of the twisted Umkehr maps in the basepoint. Let the square of
-`U` and `U'` along `b` and `b₀ ≫ κ` commute up to homotopy. Conjugate the horizontal maps `U` and
-`U''` by isomorphisms, composed with `μ` and `μ'`, to `u` and `u''`, and the vertical maps likewise
-to `t` and `t₀`. If `U'` is natural for `β`, if `b₀` is natural for `μ`, and if the two ways from
-`D₁` to `V` agree, then the conjugate square commutes up to homotopy. -/
-private theorem nonempty_homotopy_of_conjugate {R : Type*} [Ring R] {n : ℤ}
-    {A A' B C C' D D₁ G P P' Q V V' W W' Z : CochainComplex (ModuleCat R) ℤ}
-    {τ : A ≅ A'} {τ' : C ≅ C'} {σ : P ≅ P'} {σ' : V ≅ V'} {ζ : W ≅ W'}
-    {b : A ⟶ B} {β : B ⟶ C} {U : A ⟶ D⟦n⟧} {U' : B ⟶ Z⟦n⟧} {U'' : C ⟶ G⟦n⟧} {μ : D ⟶ P}
-    {b₀ : D ⟶ D₁} {κ : D₁ ⟶ Z} {b₀' : P ⟶ Q} {bμ : D₁ ⟶ Q} {β₀ : Q ⟶ W} {γ : Z ⟶ G} {μ' : G ⟶ V}
-    {ψ : W ⟶ V} {ψ' : W' ⟶ V'} {t : A' ⟶ C'} {t₀ : P' ⟶ W'} {u : A' ⟶ P'⟦n⟧} {u'' : C' ⟶ V'⟦n⟧}
-    (ht : t = τ.inv ≫ b ≫ β ≫ τ'.hom) (hu'' : u'' = τ'.inv ≫ U'' ≫ (μ' ≫ σ'.hom)⟦n⟧')
-    (hu : u = τ.inv ≫ U ≫ (μ ≫ σ.hom)⟦n⟧') (ht₀ : t₀ = σ.inv ≫ b₀' ≫ β₀ ≫ ζ.hom)
-    (h : Homotopy (b ≫ U') (U ≫ (b₀ ≫ κ)⟦n⟧')) (hU : β ≫ U'' = U' ≫ γ⟦n⟧')
-    (hμ : μ ≫ b₀' = b₀ ≫ bμ) (hκ : κ ≫ γ ≫ μ' = bμ ≫ β₀ ≫ ψ)
-    (hψ : ψ ≫ σ'.hom = ζ.hom ≫ ψ') :
-    Nonempty (Homotopy (t ≫ u'') (u ≫ (t₀ ≫ ψ')⟦n⟧')) := by
-  subst ht hu'' hu ht₀
-  have e₁ : (τ.inv ≫ b ≫ β ≫ τ'.hom) ≫ τ'.inv ≫ U'' ≫ (μ' ≫ σ'.hom)⟦n⟧' =
-      τ.inv ≫ (b ≫ U') ≫ (γ ≫ μ' ≫ σ'.hom)⟦n⟧' := by
-    simp only [Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% hU, Functor.map_comp]
-  have e₂ : (b₀ ≫ κ) ≫ γ ≫ μ' ≫ σ'.hom =
-      (μ ≫ σ.hom) ≫ (σ.inv ≫ b₀' ≫ β₀ ≫ ζ.hom) ≫ ψ' := by
-    simp only [Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% hμ, reassoc_of% hκ, hψ]
-  refine ⟨(Homotopy.ofEq e₁).trans (((h.compRight _).compLeft _).trans (Homotopy.ofEq ?_))⟩
-  rw [Category.assoc, Category.assoc, Category.assoc, ← Functor.map_comp, e₂, Functor.map_comp]
 
 namespace IsAdaptedPseudoGradient
 
@@ -242,31 +216,52 @@ theorem nonempty_homotopy_dgMorseComplexTwistedBasepointHom_comp_dgMorseComplexT
   obtain ⟨h⟩ := hX₀.nonempty_homotopy_dgMorseComplexBasepointHom_comp_dgMorseComplexUmkehrHom
     φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ g hθ₀ hθ₀' hθφ hθφ' hθ hθ' H H' K₀ K Tm Tm' T₀ T₁ T
     𝓜 h𝓜 (L₁.tensor.obj 𝓕)
-  -- The untwisted square `h` for `𝓕 ⊗ L₁` is conjugated by the four unfoldings `_def` of the
-  -- twisted maps (in the order: left vertical, upper and lower horizontal, right vertical map), and
-  -- pasted with the naturality squares of the Umkehr map at `g x₁` and of the change of basepoint
-  -- of `-f₀`, with the compatibility of the comparisons of coefficients, and with the naturality
-  -- of the isomorphism moving the twist by `L₀'`. These squares meet at objects which agree only
-  -- after unfolding: `(DGLocalSystem.basepointChange _ _ _).obj _` against the `tensorBimoduleObj`
-  -- it is, and `dgMorseComplexFunctor.obj` against `dgMorseComplex`. So they are pasted by
-  -- unification in `nonempty_homotopy_of_conjugate`, which `rw` could not do.
-  exact nonempty_homotopy_of_conjugate
-    ((hX₁.neg hf₁).dgMorseComplexTwistedBasepointHom_def hf₁.neg _ _ _ _ K T₁ _ hL₁ 𝓕)
-    (hX₀.dgMorseComplexTwistedUmkehrHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀' hθφ'
-      hθ' g rfl H' Tm' T _ _)
-    (hX₀.dgMorseComplexTwistedUmkehrHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
-      rfl H Tm T hN 𝓕)
-    ((hX₀.neg hf₀).dgMorseComplexTwistedBasepointHom_def hf₀.neg _ _ _ _ K₀ T₀ δ hL₀ _) h
-    (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀' hθφ'
+  -- The untwisted square `h` for `𝓕 ⊗ L₁` is transported to the twisted one along a cube
+  -- (`Homotopy.ofCommSq`). Its faces are pasted from the four unfoldings `_def` of the twisted
+  -- maps, the naturality squares of the Umkehr map at `g x₁`, of the change of basepoint of `-f₀`
+  -- and of the isomorphism moving the twist by `L₀'`, and the compatibility of the comparisons of
+  -- coefficients. These squares meet at objects which agree only after unfolding:
+  -- `(DGLocalSystem.basepointChange _ _ _).obj _` against the `tensorBimoduleObj` it is, and
+  -- `dgMorseComplexFunctor.obj` against `dgMorseComplex`. So they are pasted by unification with
+  -- `CommSq.horiz_comp` and `CommSq.vert_comp`, which `rw` could not do.
+  have hlower := CommSq.horiz_comp
+    ⟨hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀' hθφ'
       hθ' g rfl H' Tm' T
-      ((RankOneLocalSystem.tensorBasepointChangeIso (MoorePathBetween.map g δ) L₁ hL₁).hom.app 𝓕))
-    ((hX₀.neg hf₀).dgMorseComplexBasepointHom_naturality hf₀.neg _ _ _ _ K₀ T₀
-      ((RankOneLocalSystem.tensorPullbackMulIso g rfl hN).hom.app 𝓕))
-    (Functor.map_comp_map_comp_map_eq _
+      ((RankOneLocalSystem.tensorBasepointChangeIso (MoorePathBetween.map g δ) L₁ hL₁).hom.app 𝓕)⟩
+    ⟨(Iso.eq_inv_comp _).1 (hX₀.dgMorseComplexTwistedUmkehrHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ hθ₀' hθφ' hθ' g rfl H' Tm' T
+      (RankOneLocalSystem.mul_eq_pullback_of_changeBasepoint g δ hL₀ hN₀ hL₁ hN) _)⟩
+  have hdense₀' (x y : criticalPoints 𝓘(ℝ, E) (-f₀)) :
+      Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀)) :=
+    Ioo_neg_apply_subset_closure_range_neg hdense₀ (Set.equivOfEq criticalPoints_neg x) y
+  have hx₀ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) : θ₀ x = x₀ :=
+    hθ₀ (Set.equivOfEq criticalPoints_neg x)
+  have hx₁ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) : θ₀' x = x₁ :=
+    hθ₀' (Set.equivOfEq criticalPoints_neg x)
+  have hcoeff := CommSq.vert_comp
+    ⟨(hX₀.neg hf₀).dgMorseComplexBasepointHom_naturality hf₀.neg hdense₀' hx₀ hx₁ _ K₀ T₀
+      ((RankOneLocalSystem.tensorPullbackMulIso g rfl hN).hom.app 𝓕)⟩
+    ⟨(Functor.map_comp_map_comp_map_eq _
       (RankOneLocalSystem.changeBasepointPullbackHom_comp_tensorBasepointChangeIso g δ hL₀ hN₀ hL₁
-        hN 𝓕))
-    ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
-      (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀' _)
+        hN 𝓕)).symm⟩
+  have hright := CommSq.vert_comp
+    ⟨(Iso.eq_inv_comp _).1 ((hX₀.neg hf₀).dgMorseComplexTwistedBasepointHom_def hf₀.neg hdense₀'
+      hx₀ hx₁ _ K₀ T₀ δ hL₀ (N.tensor.obj ((DGLocalSystem.pullback R g rfl).obj 𝓕)))⟩
+    ⟨(Category.assoc _ _ _).trans ((whisker_eq _
+      ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg hdense₀' hx₁ _
+        (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀'
+        ((RankOneLocalSystem.tensorBasepointChangeIso δ N hN₀).hom.app
+            ((DGLocalSystem.pullback R g rfl).obj 𝓕) ≫
+          N'.tensor.map (DGLocalSystem.changeBasepointPullbackHom g 𝓕))).symm).trans
+      (Category.assoc _ _ _).symm)⟩
+  exact ⟨h.ofCommSq
+    ⟨(Iso.eq_inv_comp _).1
+      ((hX₁.neg hf₁).dgMorseComplexTwistedBasepointHom_def hf₁.neg _ _ _ _ K T₁ _ hL₁ 𝓕)⟩
+    ⟨hlower.w.trans (whisker_eq _ (((shiftFunctor _ _).map_comp _ _).symm.trans
+      (congrArg _ (Category.assoc _ _ _).symm)))⟩
+    ⟨(Iso.eq_inv_comp _).1 (hX₀.dgMorseComplexTwistedUmkehrHom_def φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθφ hθ g rfl H Tm T hN 𝓕)⟩
+    ((shiftFunctor _ _).map_commSq (hcoeff.horiz_comp hright))⟩
 
 /-- **The twisted Umkehr map on DG Morse homology is natural in the basepoint**: the form of
 `nonempty_homotopy_dgMorseComplexTwistedBasepointHom_comp_dgMorseComplexTwistedUmkehrHom` on DG
