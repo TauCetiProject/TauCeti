@@ -46,6 +46,8 @@ frames by `TauCeti.hasLocalSubbundleFrames_range`.
   larger one is a subbundle.
 * `TauCeti.HasLocalSubbundleFrames.orthogonal`: the orthogonal complement of a subbundle is a
   subbundle.
+* `TauCeti.hasLocalSubbundleFrames_orthogonal_span_singleton`: the orthogonal complement of a
+  nowhere vanishing section is a subbundle of corank one.
 -/
 
 public section
@@ -147,5 +149,31 @@ theorem orthogonal [FiniteDimensional 𝕜 F] (hL : HasLocalSubbundleFrames F (F
   simpa only [inf_top_eq] using hL.orthogonal_inf hasLocalSubbundleFrames_top fun _ ↦ le_top
 
 end HasLocalSubbundleFrames
+
+section Section
+
+variable {V : Π x, E x}
+
+omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **The lines spanned by a nowhere vanishing section form a subbundle**: the section itself is a
+continuous frame. -/
+theorem hasLocalSubbundleFrames_span_singleton
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0) :
+    HasLocalSubbundleFrames F (Fin 1) fun x ↦ 𝕜 ∙ V x :=
+  hasLocalSubbundleFrames_iff.2 fun x ↦ ⟨univ, isOpen_univ, mem_univ x, fun _ ↦ V,
+    { continuousOn _ := hV.continuousOn
+      linearIndependent {x} _ := linearIndependent_unique_iff.2 (hV₀ x)
+      span_eq _ := by rw [range_const] }⟩
+
+/-- **The orthogonal complement of a nowhere vanishing section is a subbundle** of corank one. -/
+theorem hasLocalSubbundleFrames_orthogonal_span_singleton [FiberBundle F E] [VectorBundle 𝕜 F E]
+    [ContinuousFiberNorm F E] {k : ℕ}
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    (hF : finrank 𝕜 F = k + 1) :
+    HasLocalSubbundleFrames F (Fin k) fun x ↦ (𝕜 ∙ V x)ᗮ := by
+  have : FiniteDimensional 𝕜 F := .of_finrank_eq_succ hF
+  simpa [hF] using (hasLocalSubbundleFrames_span_singleton (𝕜 := 𝕜) hV hV₀).orthogonal
+
+end Section
 
 end TauCeti

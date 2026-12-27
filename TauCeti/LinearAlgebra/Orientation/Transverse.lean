@@ -28,7 +28,8 @@ The orientation can also be tested against an arbitrary basis `e` of `V`: `b` is
 when the sign of the determinant `e.det (v, b 0, …, b (k - 1))` matches whether `o` is the
 orientation of `e` (`Orientation.transverse_eq_orientation_iff_det`). This is the form in which
 continuity of induced orientations is checked in local trivializations. The induced orientation
-depends only on the class of `v` modulo `W` (`Orientation.transverse_congr`).
+depends only on the class of `v` modulo `W` (`Orientation.transverse_congr`) and on the ray of `v`
+(`Orientation.transverse_eq_of_sameRay`).
 
 When `W` is the boundary hyperplane of a half-space and `v` points out of it, this is the
 outward-first boundary orientation, and the second half of the file computes it for the two
@@ -68,6 +69,7 @@ fibres.
 * `Orientation.transverse_neg`: reversing the orientation of `V` reverses the induced
   orientation.
 * `Orientation.transverse_congr`: the induced orientation depends only on `v` modulo `W`.
+* `Orientation.transverse_eq_of_sameRay`: the induced orientation depends only on the ray of `v`.
 * `Orientation.transverse_neg_vector`: reversing the vector reverses the induced orientation.
 * `Orientation.transverse_shortExact`: outward-first boundary orientations commute with
   subspace-first orientations of short exact sequences.
@@ -205,6 +207,21 @@ theorem transverse_congr {v' : V} (hv' : v' ∉ W) (hvv' : v' - v ∈ W) :
     simpa only [AlternatingMap.coe_multilinearMap, add_sub_cancel, hzero, add_zero] using
       e.det.toMultilinearMap.cons_add (W.subtype ∘ b) v (v' - v)
   rw [transverse_eq_transverse_iff_det o hV hW hv hv' b e, hdet]
+
+/-- The transverse orientation depends only on the ray of the vector: two vectors `v, v' ∉ W`
+pointing in the same direction induce the same orientation of `W`. -/
+theorem transverse_eq_of_sameRay {v' : V} (hv' : v' ∉ W) (h : SameRay R v v') :
+    o.transverse hV hW hv' = o.transverse hV hW hv := by
+  have : FiniteDimensional R V := .of_finrank_eq_succ hV
+  set b := finBasisOfFinrankEq R W hW
+  set e := finBasisOfFinrankEq R V hV
+  obtain ⟨r, hr, rfl⟩ := h.exists_pos_left (by rintro rfl; exact hv W.zero_mem)
+    (by rintro rfl; exact hv' W.zero_mem)
+  have hdet : e.det (Fin.cons (r • v) (W.subtype ∘ b)) =
+      r * e.det (Fin.cons v (W.subtype ∘ b)) := by
+    simpa only [AlternatingMap.coe_multilinearMap, RingHom.id_apply, smul_eq_mul] using
+      e.det.toMultilinearMap.cons_smul (W.subtype ∘ b) r v
+  rw [transverse_eq_transverse_iff_det o hV hW hv hv' b e, hdet, mul_pos_iff_of_pos_left hr]
 
 /-- Reversing the vector reverses the induced orientation: `-v` and `v` lie on opposite sides of
 `W`. -/
