@@ -38,19 +38,15 @@ family indexed by `U` through `g` gives a family indexed by `E` which agrees wit
 theorem exists_contMDiff_eventuallyEq_id (U : Opens E) {K : Set E} (hKc : Convex ℝ K)
     (hK : IsCompact K) (hKne : K.Nonempty) (hKU : K ⊆ U) :
     ∃ g : E → U, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ g ∧ ∀ x ∈ K, (fun y ↦ (g y : E)) =ᶠ[𝓝 x] id := by
-  classical
   obtain ⟨δ, hδ, hδU⟩ := hK.exists_thickening_subset_open U.isOpen hKU
   have hKV : K ⊆ Metric.thickening δ K := Metric.self_subset_thickening hδ K
   obtain ⟨c, hc⟩ := hKne
-  -- The inclusion of the thickening into `U`, extended by a constant outside `U`.
-  let γ : E → U := fun x ↦ if h : x ∈ U then ⟨x, h⟩ else ⟨c, hKU hc⟩
-  have hγ : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ γ (Metric.thickening δ K) := by
-    rw [← TauCeti.ContMDiffOn.subtypeVal_comp_iff]
-    exact contMDiffOn_id.congr fun x hx ↦ by simp [γ, show x ∈ U from hδU hx]
+  obtain ⟨γ, hγeq, hγ⟩ := TauCeti.exists_contMDiffOn_subtypeVal_comp_eqOn U
+    ⟨c, hKV hc⟩ (contMDiffOn_id (I := 𝓘(ℝ, E)) (n := ∞)) (fun _ hy ↦ hδU hy)
   obtain ⟨g, hg, hgγ⟩ := hγ.exists_contMDiff_eventuallyEq_of_starConvex
     Metric.isOpen_thickening ((hKc.thickening δ).starConvex (hKV hc)) hK.isClosed hKV
   refine ⟨g, hg, fun x hx ↦ ?_⟩
   filter_upwards [hgγ x hx, Metric.isOpen_thickening.mem_nhds (hKV hx)] with y hy hyV
-  simp [hy, γ, show y ∈ U from hδU hyV]
+  simpa only [Function.comp_apply, hy] using hγeq hyV
 
 end TopologicalSpace.Opens

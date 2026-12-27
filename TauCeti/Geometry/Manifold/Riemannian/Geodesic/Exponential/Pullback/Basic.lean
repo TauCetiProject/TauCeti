@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
+import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
@@ -96,6 +97,40 @@ theorem isInvertible_mfderiv_riemannianExp_of_posDef (p : M) (x : TangentSpace I
   have h := hpos (e v) hev
   rw [riemannianExpPullbackMetric_apply] at h
   exact h
+
+omit [I.Boundaryless] [T2Space M] in
+/-- A positive quadratic lower bound for the exponential pullback metric forces the
+exponential differential at that point to be invertible. -/
+theorem isInvertible_mfderiv_riemannianExp_of_mul_norm_sq_le (p : M)
+    (x : TangentSpace I p) {a : ℝ} (ha : 0 < a)
+    (h : ∀ v : TangentSpace I p, a * ‖v‖ ^ 2 ≤ riemannianExpPullbackMetric I M p x v v) :
+    (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x).IsInvertible :=
+  isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦
+    (mul_pos ha (pow_pos (norm_pos_iff.mpr hv) 2)).trans_le (h v)
+
+omit [I.Boundaryless] [T2Space M] in
+/-- An upper quadratic bound for the exponential pullback controls the norm of the
+exponential differential on the given tangent vector. -/
+theorem norm_mfderiv_riemannianExp_le_of_pullback_bound {p : M} {b : ℝ}
+    (x v : TangentSpace I p)
+    (hbound : riemannianExpPullbackMetric I M p x v v ≤ b * ‖v‖ ^ 2) :
+    ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x v‖ ≤ Real.sqrt b * ‖v‖ := by
+  have h : ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) x v‖ ^ 2 ≤ b * ‖v‖ ^ 2 := by
+    simpa only [riemannianExpPullbackMetric_apply, real_inner_self_eq_norm_sq] using hbound
+  exact (Real.le_sqrt_of_sq_le h).trans_eq (by
+    rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)])
+
+omit [I.Boundaryless] [T2Space M] in
+/-- Any set where a Riemannian metric agrees with the exponential pullback lies in the
+exponential domain: positive definiteness forces the exponential differential to be injective. -/
+theorem subset_expDomain_of_eqOn_expPullback (p : M) {U : Set (TangentSpace I p)}
+    {G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
+      (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v)}
+    (hG : EqOn G.inner (riemannianExpPullbackMetric I M p) U) :
+    U ⊆ expDomain I M p := by
+  intro x hx
+  apply mem_expDomain_of_injective_mfderiv_riemannianExp
+  exact (isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦ hG hx ▸ G.pos x v hv).injective
 
 /-- At the origin, the exponential pullback metric is the metric of `T_pM`. -/
 @[simp]

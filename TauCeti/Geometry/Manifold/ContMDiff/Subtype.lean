@@ -35,6 +35,8 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
   `TauCeti.ContMDiffOn.subtypeVal_comp_iff`, and `TauCeti.ContMDiff.subtypeVal_comp_iff`: a map
   into an open submanifold is `C^n` (within a set, at a point, on a set, globally) iff its
   composition with the inclusion is.
+* `exists_contMDiffOn_subtypeVal_comp_eqOn`: a map smooth on a nonempty set can be read in
+  an open submanifold containing its image on that set.
 * `ContMDiff.restrictPreimage`, `ContMDiff.restrict_of_val_eq`: the restriction `f⁻¹(U) → U`
   of a `C^n` map to the preimage of an open subset is `C^n`, and so is any map `U → V` of open
   subsets that agrees with a `C^n` map `f` after the inclusions.
@@ -101,6 +103,18 @@ theorem ContMDiffOn.subtypeVal_comp_iff (U : Opens M') (f : M → U) (s : Set M)
     ContMDiffOn I I' n (Subtype.val ∘ f) s ↔ ContMDiffOn I I' n f s :=
   ⟨fun h a ha => (ContMDiffWithinAt.subtypeVal_comp_iff U f s a).mp (h a ha),
    fun h a ha => (ContMDiffWithinAt.subtypeVal_comp_iff U f s a).mpr (h a ha)⟩
+
+/-- A map smooth on a nonempty set can be read as a map into any open submanifold containing
+its image on that set. The map is still smooth there and agrees with the original map after
+the inclusion. -/
+theorem exists_contMDiffOn_subtypeVal_comp_eqOn (U : Opens M') {f : M → M'} {s : Set M}
+    (hs : s.Nonempty) (hf : ContMDiffOn I I' n f s) (hU : MapsTo f s U) :
+    ∃ q : M → U, EqOn ((Subtype.val : U → M') ∘ q) f s ∧ ContMDiffOn I I' n q s := by
+  classical
+  obtain ⟨x₀, hx₀⟩ := hs
+  let q (x : M) : U := if hx : x ∈ s then ⟨f x, hU hx⟩ else ⟨f x₀, hU hx₀⟩
+  have hq : EqOn ((Subtype.val : U → M') ∘ q) f s := fun x hx ↦ by simp [q, hx]
+  exact ⟨q, hq, (ContMDiffOn.subtypeVal_comp_iff U q s).mp (hf.congr hq)⟩
 
 /-- A map into an open submanifold is `C^n` iff its composition with the inclusion is, at every
 regularity. -/

@@ -134,4 +134,30 @@ theorem exists_isGeodesicCurveOn_Ioo_isometry_domRestrict_Icc_of_isCompact_close
   exact exists_isGeodesicCurveOn_Ioo_isometry_domRestrict_Icc_of_ball_subset_expDomain
     hExp hpos (hq.trans_lt hR')
 
+/-- Two distinct points in an intrinsic ball are joined by a geodesic staying in that ball
+if the first point's distance to the center plus the distance between the points is less than
+the radius, and the closed ball is compact. -/
+theorem exists_isGeodesicCurveOn_mapsTo_ball {x y : M}
+    (hK : IsCompact (closedBall p R)) (hne : x ≠ y) (hsmall : dist p x + dist x y < R) :
+    ∃ γ : ℝ → M, IsGeodesicCurveOn I γ (Icc 0 (dist x y)) ∧ γ 0 = x ∧ γ (dist x y) = y ∧
+      MapsTo γ (Icc 0 (dist x y)) (ball p R) := by
+  have hKx : IsCompact (closedBall x (dist x y)) :=
+    hK.of_isClosed_subset isClosed_closedBall
+      (closedBall_subset_closedBall' (by linarith [dist_comm x p]))
+  have hpos := dist_pos.mpr hne
+  obtain ⟨γ, a, b, hsub, hγ, h₀, h₁, _, hiso⟩ :=
+    exists_isGeodesicCurveOn_Ioo_isometry_domRestrict_Icc_of_isCompact_closedBall
+      (I := I) hKx hpos le_rfl
+  refine ⟨γ, hγ.mono (uniqueDiffOn_Icc hpos) hsub, h₀, h₁, fun t ht ↦ ?_⟩
+  have ht0 : (0 : ℝ) ∈ Icc 0 (dist x y) := ⟨le_rfl, hpos.le⟩
+  have hdist : dist (γ t) (γ 0) = t := by
+    calc
+      dist (γ t) (γ 0) = dist (⟨t, ht⟩ : Icc 0 (dist x y)) ⟨0, ht0⟩ :=
+        hiso.dist_eq ⟨t, ht⟩ ⟨0, ht0⟩
+      _ = t := by rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg ht.1]
+  rw [h₀] at hdist
+  exact mem_ball.mpr <| (dist_triangle (γ t) x p).trans_lt <| by
+    rw [hdist, dist_comm x p]
+    linarith [ht.2]
+
 end TauCeti.Manifold
