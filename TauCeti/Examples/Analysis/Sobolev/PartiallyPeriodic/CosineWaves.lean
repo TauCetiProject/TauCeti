@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.IntegrationByParts
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.OfWeakDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Strip
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -47,16 +48,8 @@ local notation "Λ₀" => AddSubgroup.zmultiples (EuclideanSpace.single (0 : Fin
 private theorem isAddFundamentalDomain_interval :
     IsAddFundamentalDomain Λ₀ {x : EuclideanSpace ℝ (Fin 1) | x 0 ∈ Ico 0 (2 * Real.pi)}
       volume := by
-  refine IsAddFundamentalDomain.mk' ((measurableSet_Ico.preimage
-    (by fun_prop : Measurable fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0)).nullMeasurableSet)
-    fun x ↦ ?_
-  obtain ⟨m, hm, huniq⟩ := existsUnique_add_zsmul_mem_Ico Real.two_pi_pos (x 0) 0
-  refine ⟨⟨m • τ, AddSubgroup.zsmul_mem_zmultiples τ m⟩, ?_, ?_⟩
-  · simpa [AddSubgroup.vadd_def, add_comm] using hm
-  · rintro ⟨a, ha⟩ hax
-    obtain ⟨l, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp ha
-    have hlm : l = m := huniq l (by simpa [AddSubgroup.vadd_def, add_comm] using hax)
-    exact Subtype.ext (by simp [hlm])
+  simpa using
+    EuclideanSpace.isAddFundamentalDomain_setOf_apply_mem_Ico Real.two_pi_pos (0 : Fin 1) 0 volume
 
 /-- A bounded continuous `2π`-periodic function is an element of `H⁰_Λ`. -/
 private theorem exists_ae_eq_of_periodic {u : EuclideanSpace ℝ (Fin 1) → ℝ} (hu : Continuous u)
