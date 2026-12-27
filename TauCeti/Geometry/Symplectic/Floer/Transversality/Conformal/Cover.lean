@@ -340,7 +340,7 @@ theorem exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top [Unifor
   have hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ) :=
     ω.memLp_top_floerConformalJetCoeff hUae hJc hJ'c hG'c hρ.isWeight.aemeasurable
       (hw.add (continuousValue p hρ x).continuous.aestronglyMeasurable) hJC hJ'K hG'K
-      (fun z ↦ hJ z _) (fun z ↦ hG z _) hXs hXt hxB
+      (fun z ↦ hJ z _) (fun z ↦ hG z _) hXt hxB
   -- Finitely many Hamiltonian variations along `u`, in `W` over `O`, span a complement of the
   -- range of `D_u`.
   have hW' (z : ℝ × ℝ) (hz : z ∈ O) : W ∩ O ×ˢ univ ∈ 𝓝 (z, u z) :=
