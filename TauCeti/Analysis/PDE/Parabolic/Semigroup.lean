@@ -18,8 +18,8 @@ constructs the **Dirichlet semigroup** `e^{-tL}` on `L²(Ω)` (`TauCeti.PDE.diri
 strongly continuous contraction semigroup whose generator is `-L` with the Dirichlet boundary
 condition, that is, minus the Dirichlet realization `TauCeti.PDE.dirichletOperator` of `L`. The
 motivating example is `L = -Δ` on a domain where the Dirichlet energy form is coercive on `H¹₀(Ω)`
-(for instance a bounded `Ω`): there `e^{-tL}` is meant to be the heat semigroup of `Ω` with zero
-boundary values, with `t ↦ e^{-tL} u₀` the solution of
+(for instance a bounded `Ω`, `n ≥ 1`): there `e^{-tL}` is meant to be the heat semigroup of `Ω` with
+zero boundary values, with `t ↦ e^{-tL} u₀` the solution of
 
 `∂ₜu + L u = 0` in `Ω`, `u = 0` on `∂Ω`, `u(0) = u₀`.
 
