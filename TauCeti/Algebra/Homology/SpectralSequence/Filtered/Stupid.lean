@@ -57,6 +57,11 @@ their classes in `H^{-p}(K)`
 (`CochainComplex.liftCycles_homologyMap_homologyπ_iso_hom_EInftyToAbutment`), and they generate
 the second page.
 
+At the first page the spectral sequence degenerates only if all differentials of `K` vanish
+(`CochainComplex.degeneratesAt_one_stupidFiltrationSpectralSequence_iff`). A nonzero differential
+into `K^{-p}` is also what keeps `H^{-p}(F_p) ⟶ H^{-p}(K)` from being a monomorphism
+(`CochainComplex.mono_homologyMap_stupidFiltration_arrow_iff`).
+
 Every morphism of complexes respects the brutal filtrations
 (`CochainComplex.stupidFiltration_factors`), so the filtration functors form a functor
 `CochainComplex.stupidFiltrationFunctor C : CochainComplex C ℤ ⥤ EInt ⥤ CochainComplex C ℤ`.
@@ -714,6 +719,67 @@ lemma isIso_stupidFiltration_EInftyToAbutment (p q : ℤ) (hq : q = 0) :
     Abelian.SpectralObject.isIso_abutmentFiltrationι _ (isZero_spectralObject_H_top _ _ _ _
       (ShortComplex.isZero_homology_of_isZero_X₂ _ hX))
   exact Abelian.SpectralObject.isIso_EInftyToAbutment _ _ _ _
+
+/-! ### Degeneration at the first page -/
+
+/-- **The spectral sequence of the brutal filtration degenerates at the first page exactly for the
+complexes with zero differential.** -/
+lemma degeneratesAt_one_stupidFiltrationSpectralSequence_iff :
+    K.stupidFiltrationSpectralSequence.DegeneratesAt 1 ↔ ∀ i j, K.d i j = 0 := by
+  rw [SpectralSequence.degeneratesAt_iff _ 1 le_rfl]
+  refine ⟨fun h i j ↦ ?_, fun h r hr pq pq' ↦ ?_⟩
+  · by_cases hij : i + 1 = j
+    · obtain ⟨p, rfl⟩ : ∃ p, i = -(p + 0) := ⟨-i, by simp⟩
+      obtain rfl : j = -(p - 1 + 0) := by omega
+      simpa [stupidFiltrationSpectralSequence_first_page_d_eq (K := K) p (p - 1) 0 rfl rfl] using
+        h 1 le_rfl (p, 0) (p - 1, 0)
+    · exact K.shape i j hij
+  · obtain rfl | hr : r = 1 ∨ 2 ≤ r := by omega
+    · by_cases hrel : (ComplexShape.up' (⟨-1, 1 - 1⟩ : ℤ × ℤ)).Rel pq pq'
+      · obtain ⟨p, q⟩ := pq
+        obtain ⟨p', q'⟩ := pq'
+        simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq] at hrel
+        obtain rfl : q = q' := by omega
+        by_cases hq : q = 0
+        · simp [stupidFiltrationSpectralSequence_first_page_d_eq (K := K) p p' q (by omega) hq, h]
+        · exact (K.isZero_stupidFiltrationSpectralSequence_page_X 1 le_rfl _ _ hq).eq_of_src _ _
+      · exact (K.stupidFiltrationSpectralSequence.page 1).shape _ _ hrel
+    · exact K.stupidFiltrationSpectralSequence_page_d_eq_zero r hr pq pq'
+
+/-- In the degree `n = -p`, the first one of the subcomplex `F_p = σ^{≥ n} K`, the map
+`H^n(F_p) ⟶ H^n(K)` is a monomorphism exactly when the differential of `K` into `K^n` vanishes. -/
+lemma mono_homologyMap_stupidFiltration_arrow_iff (p : ℤ) :
+    Mono (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)) ↔
+      K.d (-p - 1) (-p) = 0 := by
+  have hprev : (ComplexShape.up ℤ).prev (-p) = -p - 1 := by simp
+  have := isIso_stupidFiltration_arrow_f (K := K) (p := p) (i := -p) le_rfl
+  have hF := (K.stupidFiltration p : CochainComplex C ℤ).isIso_homologyπ (-p - 1) (-p) hprev
+    ((isZero_stupidFiltration_X (by omega)).eq_of_src _ _)
+  have hnat := HomologicalComplex.homologyπ_naturality (K.stupidFiltration p).arrow (-p)
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · -- a boundary of `K` is a cycle of `F_p`, and its class dies in `H^n(K)`
+    let x : K.X (-p - 1) ⟶ (K.stupidFiltration p : CochainComplex C ℤ).cycles (-p) :=
+      (K.stupidFiltration p : CochainComplex C ℤ).liftCycles
+        (K.d (-p - 1) (-p) ≫ (stupidFiltrationXIso (K := K) (p := p) le_rfl).hom) (-p + 1)
+        (by simp) (by
+          rw [Category.assoc, stupidFiltrationXIso_hom_d (K := K) le_rfl (by omega),
+            HomologicalComplex.d_comp_d_assoc, zero_comp])
+    have hx : x ≫ HomologicalComplex.cyclesMap (K.stupidFiltration p).arrow (-p) =
+        K.toCycles (-p - 1) (-p) := by
+      rw [← cancel_mono (K.iCycles (-p))]
+      simp [x]
+    have hx₀ : x = 0 := by
+      rw [← cancel_mono ((K.stupidFiltration p : CochainComplex C ℤ).homologyπ (-p)),
+        ← cancel_mono (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)),
+        Category.assoc, hnat, reassoc_of% hx]
+      simp
+    rw [← K.toCycles_i, ← hx, hx₀, zero_comp, zero_comp]
+  · have := K.isIso_homologyπ (-p - 1) (-p) hprev h
+    have : Mono ((K.stupidFiltration p : CochainComplex C ℤ).homologyπ (-p) ≫
+        HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)) := by
+      rw [hnat]
+      infer_instance
+    exact (mono_comp_iff_of_isIso _ _).1 this
 
 /-! ### Functoriality -/
 
