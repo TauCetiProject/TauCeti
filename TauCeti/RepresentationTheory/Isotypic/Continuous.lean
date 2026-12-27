@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
-public import Mathlib.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Isotypic.Topology
 
@@ -91,9 +90,10 @@ theorem isotypicEquivPi_apply_of_mem [DecidableEq ι]
     (hσ : Representation.IsCompleteIrreducibleFamily σ) {i : ι} {v : V}
     (hv : v ∈ π.toRepresentation.isotypicComponent (σ i)) :
     π.isotypicEquivPi hσ v = Pi.single i ⟨v, hv⟩ := by
-  rw [← ContinuousLinearEquiv.eq_symm_apply, isotypicEquivPi_symm_apply,
-    Finset.sum_eq_single i (fun j _ hji ↦ by simp [Pi.single_eq_of_ne hji]) (by simp)]
-  simp
+  have := hσ.isIrreducible
+  have : π.toRepresentation.IsSemisimpleRepresentation :=
+    (Representation.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).2 inferInstance
+  exact Representation.piIsotypicComponentEquivL_symm_apply_of_mem _ _ _ hv
 
 end Family
 
@@ -145,6 +145,19 @@ def isotypicMap (f : ContIntertwiningMap π π') (σ : Representation k G W) :
 theorem coe_isotypicMap_apply (f : ContIntertwiningMap π π') (σ : Representation k G W)
     (v : π.toRepresentation.isotypicComponent σ) : (f.isotypicMap σ v : V') = f v :=
   (rfl)
+
+/-- The isotypic blocks of the identity are identities. -/
+@[simp]
+theorem isotypicMap_id (σ : Representation k G W) :
+    (ContIntertwiningMap.id : ContIntertwiningMap π π).isotypicMap σ = .id k _ :=
+  ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl
+
+/-- The isotypic blocks of a composite are the composites of the isotypic blocks. -/
+theorem isotypicMap_comp {V'' : Type*} [AddCommGroup V''] [TopologicalSpace V'']
+    [IsTopologicalAddGroup V''] [Module k V''] {π'' : ContRepresentation k G V''}
+    (f : ContIntertwiningMap π' π'') (g : ContIntertwiningMap π π') (σ : Representation k G W) :
+    (f.comp g).isotypicMap σ = f.isotypicMap σ ∘L g.isotypicMap σ :=
+  ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl
 
 /-- **Intertwining maps are block diagonal.** The isotypic decompositions of the source and the
 target turn a continuous intertwining map into the product of its isotypic blocks. -/

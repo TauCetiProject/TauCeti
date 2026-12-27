@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.EventuallyConst
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.BranchPoint
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
@@ -81,11 +82,9 @@ private theorem contMDiffAt_one_and_eq_zero_of_isLocalDiffeomorphAt
       D t (φ x) = 0 := by
   have hxR : IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 φ x := hx.restrictScalars ℝ
   have hc : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 (fun y ↦ TotalSpace.mk' F y (t y))
-      (φ x) := by
-    refine (((ht _).of_le (by simp)).comp _ hxR.contMDiffAt_localInverse).congr_of_eventuallyEq ?_
-    filter_upwards [hxR.localInverse_eventuallyEq_right] with y hy
-    simp only [Function.comp_apply, id_eq] at hy ⊢
-    rw [hy]
+      (φ x) :=
+    (hxR.contMDiffAt_comp_iff (g := fun y ↦ TotalSpace.mk' F y (t y)) le_rfl).1
+      ((ht x).of_le (by simp))
   refine ⟨hc, ContinuousLinearMap.ext fun w ↦ ?_⟩
   have h := hD.cauchyRiemannOperatorPullback_sectionPullback (hφ.isPseudoholomorphicAt x)
     (hc.mdifferentiableAt one_ne_zero)

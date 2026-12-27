@@ -40,8 +40,8 @@ the removal of an arbitrary finite-energy puncture
 * `TauCeti.isWeakCauchyRiemannOn_ball_of_forall_add_pow_eq`: a weak solution off the branch point
   is a weak solution across it, with the exponent `2 + 2 / d`.
 * `TauCeti.contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow`: for the linear equation
-  `∂bar w + Z w = 0` with smooth `Z`, a `C¹` solution off the branch point is smooth at it and
-  solves the equation there.
+  `∂bar w + Z w = 0`, for smooth `Z` with values `Z z v` of type `(0,1)`, that is, complex
+  antilinear, a `C¹` solution off the branch point is smooth at it and solves the equation there.
 
 ## References
 
@@ -119,7 +119,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ
 
 /-- **The linear Cauchy–Riemann equation across a branch point.** Let `w (z₀ + ζᵈ) = U ζ` for a `C¹`
 map `U` near `0`, and let `w` be a `C¹` solution of `∂bar w + Z w = 0` on a punctured disc about
-`z₀`, for a smooth zeroth-order term `Z` near `z₀`. Then `w` is smooth at `z₀` and solves the
+`z₀`, for a zeroth-order term `Z` which is smooth near `z₀` and whose values `Z z v : ℂ → F` are
+complex antilinear, that is, forms of type `(0,1)`. Then `w` is smooth at `z₀` and solves the
 equation there. -/
 theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDimensional ℝ F]
     {z₀ : ℂ} {d : ℕ} (hd : d ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) {U w : ℂ → F}

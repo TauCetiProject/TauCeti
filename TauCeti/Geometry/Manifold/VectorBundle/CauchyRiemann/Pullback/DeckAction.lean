@@ -203,10 +203,12 @@ def deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] :
         ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ).map_smul c _ }
   map_one' := by
     refine LinearMap.ext fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
+    -- The tangent spaces at `(1 : Γ)⁻¹ • x` and `x` are compared as the model space `E`:
+    -- `TangentSpace I y` is `E` by definition, for every `y`.
     have hd : @Eq (E →L[ℝ] E) (mfderiv I I (fun y : M ↦ (1 : Γ)⁻¹ • y) x)
         (ContinuousLinearMap.id ℝ E) :=
       (mfderiv_congr (f' := id) (funext fun y ↦ by rw [inv_one, one_smul, id])).trans mfderiv_id
-    -- Evaluate the form on the constant vector `v` of the model space.
+    -- Evaluate the form on the constant vector `v` of the model space, by the same unfolding.
     exact (congrArg (fun T : E →L[ℝ] E ↦
       deckFiberEquiv hφ Ψ 1 x (θ ((1 : Γ)⁻¹ • x) (T v))) hd).trans
         (deckFiberEquiv_one hφ Ψ (fun y ↦ θ y (v : E)) x)
@@ -214,6 +216,9 @@ def deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] :
     refine LinearMap.ext fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
     have hd := ContMDiffConstSMul.mfderiv_const_smul_comp (I := I) (n := ∞) (by simp) h⁻¹ g⁻¹ x rfl
       (mul_inv_rev g h).symm v
+    -- The vector `d((g * h)⁻¹) v`, tangent at `(g * h)⁻¹ • x`, is treated as a constant element of
+    -- the model space `E`, on which `θ y` is evaluated for every `y`. This is allowed because
+    -- `TangentSpace I y` is `E` by definition; the last step rewrites this element of `E`.
     refine (deckFiberEquiv_mul hφ Ψ g h
       (fun y ↦ θ y (mfderiv I I (fun y : M ↦ (g * h)⁻¹ • y) x v : E)) x).trans ?_
     exact congrArg (fun w : E ↦ deckFiberEquiv hφ Ψ g x
@@ -301,16 +306,20 @@ theorem contMDiff_deckFormRepresentation [CompleteSpace F] [T2Space M] [FiniteDi
       TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x) := by
   refine (Manifold.contMDiff_hom_iff _).2 fun X hX ↦ ?_
   -- On a vector field `X`, the moved form is the moved section `θ Y`, for `Y` the image of `X`
-  -- under `g⁻¹`.
+  -- under `g⁻¹`. The value of `Y` at `y` is a tangent vector at `g⁻¹ • g • y`; it is read as one at
+  -- the equal point `y` through the model space, since `TangentSpace I _` is `E` by definition.
   let Y (y : M) : TangentSpace I y :=
     (mfderiv I I (fun z : M ↦ g⁻¹ • z) (g • y) (X (g • y)) : E)
   have hY : ContMDiff I I.tangent ∞ fun y ↦ (⟨y, Y y⟩ : TangentBundle I M) := by
     have hg (g : Γ) : ContMDiff I I ∞ fun y : M ↦ g • y := contMDiff_const_smul g
     refine (((hg g⁻¹).contMDiff_tangentMap (by simp)).comp (hX.comp (hg g))).congr fun y ↦ ?_
+    -- The base points are equal, and the vectors are the same element of `E`: the two tangent
+    -- spaces, at equal but not syntactically equal points, both unfold to `E`.
     exact TotalSpace.ext (inv_smul_smul g y).symm HEq.rfl
   refine (contMDiff_deckSectionRepresentation hφ hΨ le_rfl g (hθ.clm_bundle_apply hY)).congr
     fun x ↦ congrArg (TotalSpace.mk' F x) ?_
   rw [deckFormRepresentation_apply, deckSectionRepresentation_apply]
+  -- Again the tangent vectors at `g⁻¹ • x` and `g⁻¹ • g • g⁻¹ • x` are compared in `E`.
   exact congrArg (fun w : E ↦ deckFiberEquiv hφ Ψ g x (θ (g⁻¹ • x) w))
     (congrArg (fun z ↦ (mfderiv I I (fun z : M ↦ g⁻¹ • z) z (X z) : E)) (smul_inv_smul g x)).symm
 

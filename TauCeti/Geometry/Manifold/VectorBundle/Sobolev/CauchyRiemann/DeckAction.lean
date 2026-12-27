@@ -19,8 +19,9 @@ actions `η ↦ η ∘ g⁻¹` on sections of `W` and `θ ↦ θ ∘ d(g⁻¹)` 
 so they act on all Sobolev spaces, and the realizations `W^{k+1,p} → W^{k,p}` of `D'` commute with
 them: they form a continuous intertwining map
 (`TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap`). This map is an instance of
-`TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap`, so for a finite group `Γ` and
-`1 < p < ∞` the blocks of `D'` between the isotypic components are Fredholm
+`TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap`
+(`TauCeti.IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap`), so for a
+finite group `Γ` and `1 < p < ∞` the blocks of `D'` between the isotypic components are Fredholm
 (`TauCeti.IsRealCauchyRiemannOperator.isFredholm_isotypicMap_sobolevIntertwiningMap`), with indices
 adding up to the index of `D'`
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_sum_isotypicMap`).
@@ -122,7 +123,7 @@ act on the closed Riemann surface `M` by biholomorphisms with `φ ∘ g = φ`, a
 operator on `W ≅ φ*V` which corresponds to `φ*D`. Its realization `W^{k+1,p} → W^{k,p}`,
 `1 ≤ p < ∞`, is a continuous intertwining map between the deck actions on Sobolev sections and on
 Sobolev `(0,1)`-forms. -/
-@[expose] def deckIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+def deckIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ⊤) (k : ℕ) :
     ContIntertwiningMap
       (SobolevSection.representation A (isSmoothSectionMap_deckSectionRepresentation hinv hΨ)
@@ -135,6 +136,19 @@ Sobolev `(0,1)`-forms. -/
     (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv Ψ (hg g⁻¹) (hθ (g⁻¹ • x))) hD' hDs
     (fun g s ↦ funext fun x ↦ apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
       hinv hΨ hD hφ hDD' (hg g⁻¹) ((s.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp))) μ hp k
+
+/-- `deckIntertwiningMap` is the intertwining map `sobolevIntertwiningMap` of the equivariant
+operator `D'`, so the results on the blocks of the latter apply to it. -/
+theorem deckIntertwiningMap_eq_sobolevIntertwiningMap (μ : Measure ℂ) [μ.IsAddHaarMeasure]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤) (k : ℕ) :
+    deckIntertwiningMap hinv hΨ A hg hD' hD hφ hDD' hDs μ hp k =
+      sobolevIntertwiningMap A (isSmoothSectionMap_deckSectionRepresentation hinv hΨ)
+        (isSmoothSectionMap_deckFormRepresentation hinv hΨ)
+        (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv Ψ (hg g⁻¹) (hθ (g⁻¹ • x))) hD' hDs
+        (fun g s ↦ funext fun x ↦
+          apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback hinv hΨ hD hφ hDD'
+            (hg g⁻¹) ((s.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp))) μ hp k :=
+  (rfl)
 
 /-- The continuous linear map underlying `deckIntertwiningMap` is the realization of `D'`. -/
 @[simp]

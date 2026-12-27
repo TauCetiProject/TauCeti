@@ -120,11 +120,7 @@ private theorem isLinear_generalizedNormalCauchyRiemannOperator
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
   let K := generalizedNormalComplexStructure hJu hne
   -- A complex model fibre `ℂ^k` of `(N_u, J_N)`.
-  obtain ⟨k, hk⟩ : ∃ k, 2 * k + 2 = finrank ℝ E :=
-    ⟨_, two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two hJu hne hne.choose⟩
-  have : Fact (finrank ℝ R = 2 * finrank ℂ (Fin k → ℂ)) := ⟨by
-    rw [finrank_fin_fun, finrank_fin_fun]
-    omega⟩
+  obtain ⟨k, _⟩ := exists_fact_finrank_generalizedNormal_eq_two_mul hJu hne
   have hD := isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ)
   have hd {σ : Π x, K.Fiber x}
       (hσ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞

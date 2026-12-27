@@ -67,6 +67,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
   equivalence.
+* `Representation.isCompleteIrreducibleFamily_iff`: a family of pairwise inequivalent irreducible
+  representations is complete exactly when every irreducible representation is equivalent to a
+  member.
 * `Representation.exists_isCompleteIrreducibleFamily`: finite complete families exist when `k[G]` is
   semisimple.
 
@@ -383,6 +386,7 @@ theorem eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero [∀ i, Nontrivi
   have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
   rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
   exact hw (f.injective (h.trans (map_zero f).symm))
+
 /-- **A semisimple representation is the sum of the isotypic components** of a family of
 representations to one of which each irreducible subrepresentation is equivalent. -/
 theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
@@ -407,28 +411,50 @@ variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Mod
   {σ : ∀ i, Representation k G (W i)}
 
 /-- A family of representations `σ i` of `G` over `k` is a **complete family of irreducible
-representations** if its members are irreducible and pairwise inequivalent and every simple left
-ideal of the group algebra is isomorphic to one of them. When `k[G]` is semisimple every irreducible
-representation is then equivalent to exactly one member
-(`Representation.IsCompleteIrreducibleFamily.exists_nonempty_equiv`). -/
+representations** if its members are irreducible and pairwise inequivalent and every simple
+`k[G]`-module is isomorphic to one of them. The last condition is stated for the quotients of `k[G]`
+by maximal left ideals, which are all the simple modules up to isomorphism, so that it involves no
+choice of universe. Every irreducible representation is then equivalent to exactly one member
+(`Representation.IsCompleteIrreducibleFamily.exists_nonempty_equiv`). To show that a family is
+complete, use `Representation.isCompleteIrreducibleFamily_iff`. -/
 structure IsCompleteIrreducibleFamily (σ : ∀ i, Representation k G (W i)) : Prop where
   /-- The members of the family are irreducible. -/
   isIrreducible (i : ι) : (σ i).IsIrreducible
   /-- Equivalent members of the family are equal. -/
   eq_of_equiv (i j : ι) : Nonempty ((σ i).Equiv (σ j)) → i = j
-  /-- Every simple left ideal of the group algebra belongs to a member of the family. -/
+  /-- Every quotient of `k[G]` by a maximal left ideal is isomorphic to a member of the family. -/
   exists_linearEquiv (I : Ideal k[G]) :
-    IsSimpleModule k[G] I → ∃ i, Nonempty (I ≃ₗ[k[G]] (σ i).asModule)
+    I.IsMaximal → ∃ i, Nonempty ((k[G] ⧸ I) ≃ₗ[k[G]] (σ i).asModule)
 
-/-- When the group algebra is semisimple, every irreducible representation is equivalent to a member
-of a complete family of irreducible representations. -/
-theorem IsCompleteIrreducibleFamily.exists_nonempty_equiv [IsSemisimpleRing k[G]]
+/-- Every irreducible representation is equivalent to a member of a complete family of irreducible
+representations. -/
+theorem IsCompleteIrreducibleFamily.exists_nonempty_equiv
     (hσ : IsCompleteIrreducibleFamily σ) {V : Type*} [AddCommGroup V] [Module k V]
     (τ : Representation k G V) [τ.IsIrreducible] : ∃ i, Nonempty (τ.Equiv (σ i)) := by
-  have : IsSimpleModule k[G] τ.asModule := (irreducible_iff_isSimpleModule_asModule τ).1 ‹_›
-  obtain ⟨I, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule k[G] τ.asModule
-  obtain ⟨i, ⟨e'⟩⟩ := hσ.exists_linearEquiv I (.congr e.symm)
+  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1
+    ((irreducible_iff_isSimpleModule_asModule τ).1 ‹_›)
+  obtain ⟨i, ⟨e'⟩⟩ := hσ.exists_linearEquiv I hI
   exact ⟨i, TauCeti.Representation.nonempty_equiv_iff.2 ⟨e.trans e'⟩⟩
+
+universe u v in
+/-- **Criterion for completeness.** A family of representations is a complete family of irreducible
+representations exactly when its members are irreducible and pairwise inequivalent and every
+irreducible representation is equivalent to a member. It is enough to test the last condition on
+representations in the universe of `k[G]`. -/
+theorem isCompleteIrreducibleFamily_iff {k : Type u} {G : Type v} [Field k] [Monoid G]
+    {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+    {σ : ∀ i, Representation k G (W i)} :
+    IsCompleteIrreducibleFamily σ ↔
+      (∀ i, (σ i).IsIrreducible) ∧ (∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) ∧
+        ∀ (V : Type (max u v)) [AddCommGroup V] [Module k V] (τ : Representation k G V),
+          τ.IsIrreducible → ∃ i, Nonempty (τ.Equiv (σ i)) := by
+  refine ⟨fun hσ ↦ ⟨hσ.isIrreducible, hσ.eq_of_equiv, fun V _ _ τ _ ↦ hσ.exists_nonempty_equiv τ⟩,
+    fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, fun I hI ↦ ?_⟩⟩
+  have : IsSimpleModule k[G] (k[G] ⧸ I) := isSimpleModule_iff_quot_maximal.2 ⟨I, hI, ⟨.refl _ _⟩⟩
+  obtain ⟨i, hi⟩ := h₃ _ (ofModule' (k := k) (G := G) (k[G] ⧸ I))
+    ((TauCeti.Representation.isIrreducible_ofModule'_iff _).2 this)
+  obtain ⟨e⟩ := TauCeti.Representation.nonempty_equiv_iff.1 hi
+  exact ⟨i, ⟨(TauCeti.Representation.ofModule'AsModuleEquiv _).symm.trans e⟩⟩
 
 variable (k G) in
 /-- **A group with semisimple group algebra has a finite complete family of irreducible
@@ -440,19 +466,23 @@ theorem exists_isCompleteIrreducibleFamily [IsSemisimpleRing k[G]] :
   -- Choose a simple left ideal in each isotypic component of the group algebra.
   choose I hI hIe using fun i ↦ (e.symm i).property
   refine ⟨n, I, fun i ↦ (TauCeti.Representation.isIrreducible_ofModule'_iff _).2 (hI i),
-    fun i j hij ↦ ?_, fun J hJ ↦ ?_⟩
+    fun i j hij ↦ ?_, fun M hM ↦ ?_⟩
   · obtain ⟨f⟩ := TauCeti.Representation.nonempty_equiv_iff.1 hij
     refine e.symm.injective (Subtype.ext ?_)
     rw [hIe, hIe]
     exact ((TauCeti.Representation.ofModule'AsModuleEquiv (I i)).symm.trans
       (f.trans (TauCeti.Representation.ofModule'AsModuleEquiv (I j)))).isotypicComponent_eq
-  · refine ⟨e ⟨_, J, hJ, rfl⟩, ?_⟩
+  · have : IsSimpleModule k[G] (k[G] ⧸ M) :=
+      isSimpleModule_iff_quot_maximal.2 ⟨M, hM, ⟨.refl _ _⟩⟩
+    obtain ⟨J, ⟨g⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule k[G] (k[G] ⧸ M)
+    have hJ : IsSimpleModule k[G] J := .congr g.symm
+    refine ⟨e ⟨_, J, hJ, rfl⟩, ?_⟩
     have h := hIe (e ⟨_, J, hJ, rfl⟩)
     rw [e.symm_apply_apply] at h
     have := hI (e ⟨_, J, hJ, rfl⟩)
     obtain ⟨f⟩ := isIsotypicOfType_submodule_iff.1 (.isotypicComponent k[G] k[G] _) J
       (J.le_isotypicComponent.trans h.le)
-    exact ⟨f.trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩
+    exact ⟨(g.trans f).trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩
 
 end CompleteFamily
 
