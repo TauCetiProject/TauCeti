@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
 import TauCeti.Analysis.SierpinskiGasket.LevelForm
 import TauCeti.Analysis.SierpinskiGasket.Neighbors
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.Extension
 
 /-!
@@ -88,8 +89,8 @@ private theorem sum_single_wordMap_corner {m : ℕ} {x : Plane} (hx : x ∈ vert
       have hyx : (y : Plane) ≠ x := fun h ↦ by simp [h] at hy
       rw [Pi.single_eq_same, Pi.single_eq_of_ne hyx, sub_zero]
     have hcard : #({y | s(x, y.val) ∈ edges m} : Finset ↥(vertices m)) = 4 := by
-      rw [← card_neighbors_of_notMem_vertices_zero hx hx₀,
-        ← map_neighborFinset_levelGraph ⟨x, hx⟩, card_map]
+      rw [← degree_levelGraph_of_notMem_vertices_zero ⟨x, hx⟩ hx₀,
+        ← SimpleGraph.card_neighborFinset_eq_degree]
       congr 1
       ext
       simp
@@ -161,7 +162,7 @@ private theorem ruleExtension_single_nonneg_and {K : Set Plane} (hK : sierpinski
       y ∉ vertices 0 ∧ dist x y ≤ (1 / 2) ^ m * Metric.diam K) := by
   classical
   have hnn (z : Plane) : 0 ≤ (Pi.single x 1 : Plane → ℝ) z := by
-    rw [Pi.single_apply]; split_ifs <;> norm_num
+    simpa using (Pi.single_nonneg.2 zero_le_one : (0 : Plane → ℝ) ≤ Pi.single x 1) z
   obtain hy | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hy
   · rw [eqOn_ruleExtension m _ hy]
     refine ⟨hnn y, fun h ↦ ?_⟩
@@ -405,8 +406,7 @@ private theorem exists_tendsto_scaledLaplacian {K : Set Plane} (hK : sierpinskiI
     have hmem : ∀ᶠ n in (l : Filter ℕ), u n x ∈ Set.Icc (-(A + B)) (A + B) := by
       filter_upwards [hl (eventually_ge_atTop m)] with n hn
       exact abs_le.1 (hbound n (monotone_vertices hn hm))
-    obtain ⟨a, -, ha⟩ := isCompact_Icc.ultrafilter_le_nhds (l.map fun n ↦ u n x)
-      (le_principal_iff.2 hmem)
+    obtain ⟨a, -, ha⟩ := isCompact_Icc.exists_tendsto_of_eventually_mem hmem
     exact ⟨a, ha⟩
   choose! g hg using hlim
   refine ⟨u, g, l, inferInstance, hl, hu, fun i ↦ ?_, fun m x hx ↦ ?_⟩
