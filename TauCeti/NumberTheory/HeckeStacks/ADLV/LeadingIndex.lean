@@ -60,6 +60,11 @@ variety of `b`, Viehmann labels the stratum of `M` by the extended semi-module `
 index and is `⊥` elsewhere. It is bounded above by `TauCeti.semiModuleJump` and grows by at
 least one under translation by `h` when `σ` fixes `ϖ`.
 
+The map `TauCeti.ADLV.superbasicFrobenius m σ ϖ` is defined over any commutative ring `K`. In this
+generality it is bijective for `σ` bijective and `ϖ` a unit, and the composition rules for the
+linear maps `b_n` hold. For a valuation `v` on a commutative ring it raises leading indices by `m`,
+and `Submodule.superbasicPhi` is defined.
+
 The proof needs no completeness of `K`: elementary row operations over `O` raise the sum of the
 leading indices of a basis while keeping its span and its determinant, and that sum is bounded by
 the valuation of the determinant, so the operations stop at a basis with distinct residues.

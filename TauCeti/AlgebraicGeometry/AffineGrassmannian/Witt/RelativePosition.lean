@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 

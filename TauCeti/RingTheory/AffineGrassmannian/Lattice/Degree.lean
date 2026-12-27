@@ -120,8 +120,8 @@ theorem valuation_det_eq_degree {v : AddValuation K (WithTop ℤ)}
     v g.val.det = (g • standard R K ι).degree := by
   have := hR.isDomain
   have := hR.isFractionRing
-  have := AddValuation.isDiscreteValuationRing_of_map_eq_one hR hvϖ
-  have hϖ := AddValuation.irreducible_of_map_eq_one hR hvϖ
+  have := hR.isDiscreteValuationRing_of_map_eq_one hvϖ
+  have hϖ := hR.irreducible_of_map_eq_one hvϖ
   have hξ : IsUnit (algebraMap R K ϖ) :=
     (AddValuation.ne_zero_of_map_eq_one hvϖ).isUnit
   have hdet : v g.val.det ≠ ⊤ := v.ne_top_iff.mpr (g.isUnit.map Matrix.detMonoidHom).ne_zero
@@ -129,10 +129,9 @@ theorem valuation_det_eq_degree {v : AddValuation K (WithTop ℤ)}
   have hzpow (n : ℤ) : v (hξ.unit ^ n : Kˣ) = n := by
     rw [Units.val_zpow_eq_zpow_val, IsUnit.unit_spec, AddValuation.map_zpow_of_map_eq_one hvϖ]
   have hone : AddValuation.toValuation v ((hξ.unit ^ (-n) * g.det : Kˣ) : K) = 1 := by
-    have : v ((hξ.unit ^ (-n) * g.det : Kˣ) : K) = 0 := by
-      rw [Units.val_mul, v.map_mul, hzpow, GeneralLinearGroup.val_det_apply, ← hn]
-      norm_cast; omega
-    exact congrArg Multiplicative.ofAdd (congrArg OrderDual.toDual this)
+    rw [← (AddValuation.toValuation v).map_one, AddValuation.toValuation_eq_toValuation_iff,
+      v.map_one, Units.val_mul, v.map_mul, hzpow, GeneralLinearGroup.val_det_apply, ← hn]
+    norm_cast; omega
   obtain ⟨w, hw⟩ := hR.exists_of_le_one hone.le
   have hwu : IsUnit w := hR.isUnit_of_one' (hw ▸ hone)
   have hscalar : GeneralLinearGroup.scalar (Fin 1) g.det • standard R K (Fin 1) =

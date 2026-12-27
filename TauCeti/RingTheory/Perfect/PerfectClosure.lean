@@ -57,8 +57,6 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
   ring comes from a perfect field of characteristic `p`.
 * `PrimeSpectrum.funext_of_forall_perfectField`: so functions on this spectrum are equal if they
   agree at the points defined by maps to perfect fields.
-* `PrimeSpectrum.comap_bot_mem_zeroLocus_iff`: such a point lies in `V(I)` exactly when the map
-  kills `I`.
 * `TauCeti.eq_zero_of_forall_map_perfectField_eq_zero`: an element of a reduced ring of
   characteristic `p` is zero if it vanishes in every perfect field.
 
@@ -295,13 +293,5 @@ theorem eq_zero_of_forall_map_perfectField_eq_zero {A : Type u} [CommRing A] [Is
   refine (nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_).eq_zero
   obtain ⟨K, _, _, _, φ, rfl⟩ := P.exists_ringHom_perfectField_ker_eq hp
   exact h φ
-
-/-- The point of `Spec B` defined by a map `φ` from `B` to a domain, for instance to a field, lies
-in the closed set `V(I)` exactly when `φ` kills `I`. -/
-theorem _root_.PrimeSpectrum.comap_bot_mem_zeroLocus_iff {B K : Type*} [CommRing B] [CommRing K]
-    [IsDomain K] (φ : B →+* K) (I : Ideal B) :
-    PrimeSpectrum.comap φ ⊥ ∈ PrimeSpectrum.zeroLocus (I : Set B) ↔ I ≤ RingHom.ker φ := by
-  rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,
-    PrimeSpectrum.asIdeal_bot, RingHom.ker_eq_comap_bot]
 
 end TauCeti

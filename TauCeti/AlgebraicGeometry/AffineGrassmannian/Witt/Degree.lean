@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
@@ -182,7 +183,8 @@ private theorem length_quotient_iInf_le_iff_wittTypeLeIdeal {ι : Type*} [Finite
         (fun _ : Unit ↦ (∑ i, (((Λ i).awayNatCastBaseChange (WittVector.map φ)).degree -
           (L.awayNatCastBaseChange (WittVector.map φ)).degree) - k).toNat) ≤ RingHom.ker φ := by
   let := (WittVector.map (p := p) φ).toAlgebra
-  obtain ⟨e⟩ := nonempty_quotient_range_toPiRelQuotient_equiv (WittVector.map (p := p) φ) hF hΛ
+  obtain ⟨e⟩ := nonempty_quotient_range_toPiRelQuotient_awayNatCastBaseChange_equiv
+    (WittVector.map (p := p) φ) hF hΛ
   rw [wittTypeLeIdeal_unit_le_ker_iff φ (RingHom.algebraMap_toAlgebra _), e.length_eq]
   have hadd := Submodule.length_quotient_iInf_add_length_quotient_range
     (fun i ↦ ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule)

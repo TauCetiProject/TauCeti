@@ -203,7 +203,8 @@ theorem bddBelow_leadingIndices_wittLattice :
       (M.toSubmodule : Set (Fin h → Localization.Away (p : 𝕎 K)))) := by
   let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
   refine M.fg.bddBelow_leadingIndices fun c ↦ ?_
-  rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff]
+  rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff,
+    Valuation.mem_integer_iff]
   exact WittVector.integers_awayAddVal.map_le_one c
 
 /-- A lattice `M` in `X_μ(b)` is stable under `bσ`, and its function `φ_M`, translated by the degree
@@ -351,6 +352,17 @@ def superbasicStratumSet {A : Type u} [CommRing A]
     PrimeSpectrum.comap φ ⊥ = x ∧
       HasSuperbasicLabel r d E (Λ.awayNatCastBaseChange (WittVector.map φ))}
 
+/-- A point of `Spec A` lies in the stratum exactly when some perfect field over it has the
+label. -/
+theorem mem_superbasicStratumSet_iff {A : Type u} [CommRing A]
+    {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (Fin h → Localization.Away (p : 𝕎 A))} {x : PrimeSpectrum A} :
+    x ∈ superbasicStratumSet r d E Λ ↔
+      ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p) (φ : A →+* K),
+        PrimeSpectrum.comap φ ⊥ = x ∧
+          HasSuperbasicLabel r d E (Λ.awayNatCastBaseChange (WittVector.map φ)) :=
+  Iff.rfl
+
 section Family
 
 variable {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
@@ -423,6 +435,7 @@ theorem comap_bot_mem_superbasicStratumSet_iff {K : Type u} [Field K] [CharP K p
     PrimeSpectrum.comap φ ⊥ ∈ superbasicStratumSet r d E Λ ↔
       HasSuperbasicLabel r d E (Λ.awayNatCastBaseChange (WittVector.map φ)) := by
   obtain ⟨Z, -, hZ⟩ := exists_isLocallyClosed_hasSuperbasicLabel_iff r d E Λ
+  rw [mem_superbasicStratumSet_iff]
   refine ⟨fun ⟨K', _, _, _, φ', he, hφ'⟩ ↦ ?_, fun h ↦ ⟨K, _, _, _, φ, rfl, h⟩⟩
   rwa [← hZ, ← he, hZ]
 
@@ -442,7 +455,7 @@ theorem pairwise_disjoint_superbasicStratumSet :
       superbasicStratumSet r e.1 e.2 Λ) := by
   rintro ⟨d, E⟩ ⟨d', E'⟩ hne
   refine Set.disjoint_left.mpr fun x hx hx' ↦ hne ?_
-  obtain ⟨K, _, _, _, φ, rfl, hE⟩ := hx
+  obtain ⟨K, _, _, _, φ, rfl, hE⟩ := mem_superbasicStratumSet_iff.mp hx
   have hE' := (comap_bot_mem_superbasicStratumSet_iff φ).mp hx'
   obtain rfl : d = d' := hE.degree_eq.symm.trans hE'.degree_eq
   exact Prod.ext rfl (hE.eq hE')
@@ -543,6 +556,7 @@ theorem mem_superbasicStratum_field_iff {K : Type w} [Field K] [CharP K p]
     ⟨CommRingCat.of K, isReducedFpAlgebra_iff.mpr ⟨inferInstance, CharP.cast_eq_zero K p⟩⟩
   have hid : Λ.awayNatCastBaseChange (WittVector.map (RingHom.id K)) = Λ := by
     rw [WittVector.map_id, awayNatCastBaseChange_id]
+  rw [mem_superbasicStratum]
   refine ⟨fun h ↦ hid ▸ h (RingHom.id K), fun h K' _ _ _ φ ↦ ?_⟩
   refine (comap_bot_mem_superbasicStratumSet_iff (A := A) φ).mp ?_
   rw [Subsingleton.elim (PrimeSpectrum.comap φ ⊥) (PrimeSpectrum.comap (RingHom.id K) ⊥)]

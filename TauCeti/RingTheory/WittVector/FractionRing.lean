@@ -69,9 +69,10 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
-* `WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
-  `v(p) = 1`; its ring of integers is `W(k)` (`WittVector.integers_awayAddVal`), and maps induced
-  by ring maps `W(k) → W(L)` preserve it (`WittVector.awayAddVal_awayNatCastMap`).
+* `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
+  `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
+  induced by ring maps `W(k) → W(L)` preserve it
+  (`TauCeti.WittVector.awayAddVal_awayNatCastMap`).
 * `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
   map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
 * `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
@@ -311,7 +312,7 @@ end WittVector.FractionRing
 
 /-! ### The valuation of `W(k)[1/p]` -/
 
-namespace WittVector
+namespace TauCeti.WittVector
 
 section Away
 
@@ -338,7 +339,7 @@ theorem awayAddVal_apply (x : Localization.Away (p : WittVector p k)) :
 theorem awayAddVal_natCast_p :
     awayAddVal p k (p : Localization.Away (p : WittVector p k)) = 1 := by
   rw [awayAddVal_apply, map_natCast]
-  exact Valuation.addVal_eq_coe.mpr (FractionRing.valuation_natCast_p p k)
+  exact Valuation.addVal_eq_coe.mpr (WittVector.FractionRing.valuation_natCast_p p k)
 
 /-- `W(k)` is the ring of integers of the valuation of `W(k)[1/p]`. -/
 theorem integers_awayAddVal :
@@ -381,7 +382,7 @@ theorem awayAddVal_awayNatCastMap {L : Type*} [Field L] [CharP L p] [PerfectRing
 
 end Away
 
-end WittVector
+end TauCeti.WittVector
 
 /-! ### Maps of coefficient rings -/
 

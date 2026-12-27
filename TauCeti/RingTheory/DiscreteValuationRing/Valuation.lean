@@ -33,9 +33,9 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
   valuation rings with an irreducible element in its image preserves the valuations of the fraction
   fields.
-* `AddValuation.isDiscreteValuationRing_of_map_eq_one`: the ring of integers of a `ℤ`-valued
+* `Valuation.Integers.isDiscreteValuationRing_of_map_eq_one`: the ring of integers of a `ℤ`-valued
   additive valuation which takes the value `1` on it is a discrete valuation ring, in which the
-  elements of valuation `1` are irreducible (`AddValuation.irreducible_of_map_eq_one`).
+  elements of valuation `1` are irreducible (`Valuation.Integers.irreducible_of_map_eq_one`).
 -/
 
 public section
@@ -106,7 +106,7 @@ theorem valuation_map_eq_of_irreducible {S : Type*} [CommRing S] [IsDomain S]
 
 end TauCeti.IsDiscreteValuationRing
 
-namespace AddValuation
+namespace Valuation.Integers
 
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {v : AddValuation K (WithTop ℤ)} {ϖ : R}
 
@@ -115,8 +115,12 @@ valuation `1` is irreducible. -/
 theorem irreducible_of_map_eq_one
     (hR : (AddValuation.toValuation v).Integers R) (hϖ : v (algebraMap R K ϖ) = 1) :
     Irreducible ϖ := by
-  have hunit {x : R} : IsUnit x ↔ v (algebraMap R K x) = 0 := hR.isUnit_iff_valuation_eq_one
-  have hnn (x : R) : 0 ≤ v (algebraMap R K x) := hR.map_le_one x
+  have hunit {x : R} : IsUnit x ↔ v (algebraMap R K x) = 0 := by
+    rw [hR.isUnit_iff_valuation_eq_one, ← (AddValuation.toValuation v).map_one,
+      AddValuation.toValuation_eq_toValuation_iff, v.map_one]
+  have hnn (x : R) : 0 ≤ v (algebraMap R K x) :=
+    (AddValuation.mem_integer_toValuation_iff v).mp
+      ((Valuation.mem_integer_iff _ _).mpr (hR.map_le_one x))
   refine ⟨fun h ↦ by simp [hunit, hϖ] at h, fun a b hab ↦ ?_⟩
   have ha := hnn a
   have hb := hnn b
@@ -137,14 +141,17 @@ theorem isDiscreteValuationRing_of_map_eq_one [IsDomain R]
     (hR : (AddValuation.toValuation v).Integers R) (hϖ : v (algebraMap R K ϖ) = 1) :
     IsDiscreteValuationRing R := by
   refine IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
-    ⟨ϖ, irreducible_of_map_eq_one hR hϖ, fun {x} hx ↦ ?_⟩
+    ⟨ϖ, hR.irreducible_of_map_eq_one hϖ, fun {x} hx ↦ ?_⟩
   have hx0 : algebraMap R K x ≠ 0 := (map_ne_zero_iff _ hR.hom_inj).mpr hx
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr hx0)
-  have hnn : 0 ≤ v (algebraMap R K x) := hR.map_le_one x
+  have hnn : 0 ≤ v (algebraMap R K x) :=
+    (AddValuation.mem_integer_toValuation_iff v).mp
+      ((Valuation.mem_integer_iff _ _).mpr (hR.map_le_one x))
   rw [← hn] at hnn
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (WithTop.coe_nonneg.mp hnn)
   have hpow : v (algebraMap R K (ϖ ^ n)) = v (algebraMap R K x) := by
     rw [_root_.map_pow, AddValuation.map_pow_of_map_eq_one hϖ, ← hn]
-  exact ⟨n, associated_of_dvd_dvd (hR.dvd_of_le hpow.le) (hR.dvd_of_le hpow.ge)⟩
+  have hpow := (AddValuation.toValuation_eq_toValuation_iff v).mpr hpow
+  exact ⟨n, associated_of_dvd_dvd (hR.dvd_of_le hpow.ge) (hR.dvd_of_le hpow.le)⟩
 
-end AddValuation
+end Valuation.Integers

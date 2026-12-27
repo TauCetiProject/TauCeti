@@ -19,7 +19,11 @@ import TauCeti.NumberTheory.HeckeStacks.ADLV.StratumNonempty
 Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}`, valuation ring `O` and an element
 `ϖ` of valuation `1`, and let `σ` be an automorphism of `K` preserving `v`. The superbasic element
 `b = TauCeti.ADLV.superbasicElement m ϖ` of `GL_h(K)` sends `e_i` to `e_{i+m}`, where
-`e_{i+h} = ϖ e_i`, so that `x ↦ b σ(x)` is `TauCeti.ADLV.superbasicFrobenius m σ ϖ`.
+`e_{i+h} = ϖ e_i`, so that `x ↦ b σ(x)` is `TauCeti.ADLV.superbasicFrobenius m σ ϖ`. The
+element `b` and its algebraic properties (its action on vectors, its entries, its images under ring
+homomorphisms, the relations between the `b_m` and the valuation of `det b`) are treated over any
+commutative ring `K` with a unit `ϖ`, for instance `W(A)[1/p]` with `ϖ = p`. That `K` is a field is
+only used from the section on the points of the locus onward.
 
 A coset `g GL_h(O)` is the lattice `M = g O^h`. The lattice `M` has Hodge type `μ` exactly when
 `g⁻¹ b σ(g)` lies in the double coset `GL_h(O) ϖ^μ GL_h(O)`, that is, when the coset lies in the

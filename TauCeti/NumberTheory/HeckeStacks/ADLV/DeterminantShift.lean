@@ -279,7 +279,8 @@ theorem existsUnique_extendedSemiModule_superbasicPhi
     (hmem _).mpr (hH.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) ((hmem x).mp hx))
   have hbdd := Submodule.FG.bddBelow_leadingIndices (v := v)
     (g • standard R K (Fin h)).fg fun r ↦ by
-      rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff]
+      rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff,
+        Valuation.mem_integer_iff]
       exact hR.map_le_one r
   refine ⟨hstab, ?_⟩
   obtain ⟨E, hE, -⟩ := existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq hσ hσs hϖ hfix
