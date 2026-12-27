@@ -98,7 +98,7 @@ def stableCyclesEquivalenceInverseCompHomotopyInclusionIso :
 
 /-- On the stable class of the cycles of `P`, the comparison from `P` to the chosen
 resolution lifts the inverse of the chosen identification of degree-zero cycles. -/
-theorem stableCyclesEquivalenceInverseCompHomotopyInclusionIso_hom_app
+theorem homotopyInclusion_map_comp_stableCyclesEquivalenceInverseCompHomotopyInclusionIso_hom_app
     (P : TotallyAcyclicComplex.{v} A) :
     (homotopyInclusion A).map
         (stableCyclesEquivalenceInverseObjIso (P := P) (Iso.refl _)).inv ≫
