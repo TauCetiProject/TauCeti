@@ -50,6 +50,8 @@ subgroups in the low-degree classification, where the order of a subgroup bounds
   has cycle type `(2, 3)`.
 * `Equiv.Perm.isThreeCycle_of_orderOf_eq_three`: an order-three permutation on five points is a
   three-cycle.
+* `Equiv.Perm.cycleType_of_sq_eq_one_of_card_le_six`: an involution on at most six points has
+  cycle type `0`, `(2)`, `(2, 2)` or `(2, 2, 2)`.
 * `Equiv.Perm.isSwap_pow_prod_erase_two_cycleType_and_odd`: if a permutation has exactly one
   2-cycle and all its other cycles have odd length, an explicit odd power is a transposition.
 * `Equiv.Perm.exists_odd_isSwap_pow`: the corresponding existential form.
@@ -230,6 +232,19 @@ theorem _root_.Equiv.Perm.cycleType_eq_two_three_of_orderOf_eq_six {σ : Equiv.P
   simp only [smul_eq_mul] at this
   simp only [Multiset.insert_eq_cons, Multiset.card_cons, Multiset.card_singleton]
   omega
+
+/-- An involution on at most six points is the identity, a transposition, a double transposition or
+a triple transposition. -/
+theorem _root_.Equiv.Perm.cycleType_of_sq_eq_one_of_card_le_six {σ : Equiv.Perm α}
+    (hcard : Fintype.card α ≤ 6) (hσ : σ ^ 2 = 1) :
+    σ.cycleType = 0 ∨ σ.cycleType = {2} ∨ σ.cycleType = {2, 2} ∨ σ.cycleType = {2, 2, 2} := by
+  have h := Equiv.Perm.cycleType_of_pow_prime_eq_one hσ
+  have hle := σ.sum_cycleType_le
+  rw [h, Multiset.sum_replicate, smul_eq_mul] at hle
+  rw [h]
+  generalize σ.cycleType.card = k at hle
+  have hk : k ≤ 3 := by omega
+  interval_cases k <;> simp [Multiset.replicate_succ]
 
 /-- A permutation of order `3` on five points is a three-cycle. -/
 theorem _root_.Equiv.Perm.isThreeCycle_of_orderOf_eq_three {σ : Equiv.Perm α}

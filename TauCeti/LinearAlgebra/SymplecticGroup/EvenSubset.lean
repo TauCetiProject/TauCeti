@@ -70,7 +70,8 @@ on `W` fixes every pair, and bijective because both groups have order `720`
   `TauCeti.EvenSubset.matrix_cycleRange_four`: the values on `(12)`, `(12)(34)(56)` and `(12345)`.
 * `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_three`,
   `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five`: the values on
-  the representatives `(12)(34)` and `(12)(35)(46)` of the other classes of involutions.
+  the double transposition `(12)(34)` and on `(12)(35)(46)`, a second representative of the class
+  of the triple transposition `(12)(34)(56)`.
 * `TauCeti.EvenSubset.matrix_swap`: transpositions act by symplectic transvections.
 * `TauCeti.EvenSubset.permMulEquivSymplecticGroup`: the isomorphism `S₆ ≃* Sp₄(𝔽₂)`.
 

@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
 import all TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
 import TauCeti.Algebra.Group.Conj
+import TauCeti.GroupTheory.Perm.Recognition
+import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -17,7 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 
 The exceptional isomorphism `S₆ ≃* Sp₄(𝔽₂)` of `TauCeti.EvenSubset.permMulEquivSymplecticGroup`
 sorts the involutions of `Sp₄(𝔽₂)` by the cycle types of involutions of six letters: the
-identity, the transpositions, the double transpositions and the triple transpositions. This file
+identity, the transpositions, the double transpositions and the triple transpositions
+(`Equiv.Perm.cycleType_of_sq_eq_one_of_card_le_six`). This file
 computes, for each of these four classes, the two invariants of an involution `A` that separate
 them in `Sp₄(𝔽₂)`:
 
@@ -38,7 +41,8 @@ only computes the diagonal. In the basis `e₁, …, e₄` of `TauCeti.EvenSubse
 (12)(35)(46) ↦ I₄ + E₁₂ + E₃₄,
 ```
 
-and also by the image `(I₂, I₂; 0, I₂)` of `(12)(34)(56)`.
+the class of the triple transpositions being also represented by the image `(I₂, I₂; 0, I₂)` of
+`(12)(34)(56)`.
 
 Transported to Mathlib's `Matrix.symplecticGroup (Fin 2) (ZMod 2)` with its form `Matrix.J`, this
 gives `TauCeti.EvenSubset.isConj_iff_rank_sub_one_eq_and_diag_mul_J_eq_zero_iff`: two involutions
@@ -70,8 +74,9 @@ theorems), which take different values on the four classes.
   `TauCeti.EvenSubset.isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_three_iff` and
   `isConj_permMulEquivSymplecticGroup_swap_zero_one_mul_swap_two_four_mul_swap_three_five_iff`:
   the invariants cutting out each nontrivial class.
-* `TauCeti.EvenSubset.diag_mul_J_ne_zero_iff_of_sq_eq_one`: the diagonal of `A J` is nonzero
-  exactly when `rank (A - 1) = 1`, or `rank (A - 1) = 2` and `A` is in the class of `(12)(34)`.
+* `TauCeti.EvenSubset.diag_mul_J_ne_zero_iff_of_sq_eq_one`: for an involution `A`, the diagonal
+  of `A J` is nonzero exactly when `rank (A - 1) = 1`, or `rank (A - 1) = 2` and `A` is in the
+  class of `(12)(34)`.
 
 ## Implementation notes
 
@@ -80,8 +85,9 @@ The rank of `A - 1` only depends on the conjugacy class of `A`
 above, each `A - 1` being a product through `𝔽₂ʳ` with an `r × r` identity submatrix. The
 diagonal of `A J` is evaluated by the kernel over all involutions of six letters. Conversely,
 `rank (A - 1) = 1`, or `rank (A - 1) = 2` together with a vanishing diagonal of `A J`, forces `A` to
-be an involution: for every other permutation the kernel finds a nonzero `2 × 2`, respectively
-`3 × 3`, minor of `A - 1`. So the classes of `(12)` and `(12)(35)(46)` are cut out by the two
+be an involution: for every permutation that is not an involution the kernel finds a nonzero
+`2 × 2` minor of `A - 1`, and for every such permutation for which the diagonal of `A J` also
+vanishes a nonzero `3 × 3` minor. So the classes of `(12)` and `(12)(35)(46)` are cut out by the two
 invariants among all elements of `Sp₄(𝔽₂)`, not only among its involutions.
 
 ## References
@@ -118,8 +124,7 @@ private theorem rank_matrix_sub_one_eq_of_eq_mul {σ : Perm (Fin 6)} {r : ℕ}
     (rows cols : Fin r → Fin 4) (hBC : matrix σ - 1 = B * C)
     (h₁ : (matrix σ - 1).submatrix rows cols = 1) : (matrix σ - 1).rank = r := by
   refine le_antisymm ?_ ?_
-  · rw [hBC]
-    exact (rank_mul_le_left _ _).trans (rank_le_width _)
+  · exact (rank_le_iff_exists_eq_mul _ r).mpr ⟨B, C, hBC⟩
   · have h := rank_submatrix_le_of_finite_width (matrix σ - 1) rows cols
     rwa [h₁, rank_one, Fintype.card_fin] at h
 
@@ -213,23 +218,12 @@ theorem diag_matrix_mul_form_eq_zero_of_cycleType_eq_two_two_two {σ : Perm (Fin
 
 /-! ### The four classes of involutions of `Sp₄(𝔽₂)` -/
 
-/-- An involution of six letters is the identity, a transposition, a double transposition or a
-triple transposition. -/
-private theorem cycleType_of_sq_eq_one {σ : Perm (Fin 6)} (h : σ ^ 2 = 1) :
-    σ.cycleType = 0 ∨ σ.cycleType = {2} ∨ σ.cycleType = {2, 2} ∨ σ.cycleType = {2, 2, 2} := by
-  have hσ := Perm.cycleType_of_pow_prime_eq_one h
-  have hle := Perm.sum_cycleType_le σ
-  rw [hσ, Multiset.sum_replicate, smul_eq_mul, Fintype.card_fin] at hle
-  rw [hσ]
-  generalize σ.cycleType.card = k at hle
-  have hk : k ≤ 3 := by omega
-  interval_cases k <;> simp [Multiset.replicate_succ]
-
 /-- A permutation of six letters that is not an involution has a nonzero `2 × 2` minor of
 `matrix σ - 1`, checked by the kernel over all permutations. -/
 private theorem exists_minor_two_ne_zero_of_sq_ne_one :
-    ∀ σ : Perm (Fin 6), σ ^ 2 ≠ 1 → ∃ i j k l : Fin 4,
-      (matrix σ - 1) i k * (matrix σ - 1) j l - (matrix σ - 1) i l * (matrix σ - 1) j k ≠ 0 := by
+    ∀ σ : Perm (Fin 6), σ ^ 2 ≠ 1 →
+      ∃ i j k l : Fin 4, (matrix σ - 1).pairMinor (i, j) (k, l) ≠ 0 := by
+  simp only [pairMinor_eq]
   decide +kernel
 
 /-- A permutation of six letters that is not an involution, and for which the diagonal of
@@ -247,7 +241,8 @@ private theorem sq_eq_one_of_rank_matrix_sub_one_eq_one {σ : Perm (Fin 6)}
   by_contra hσ
   obtain ⟨i, j, k, l, hikjl⟩ := exists_minor_two_ne_zero_of_sq_ne_one σ hσ
   have hle := rank_submatrix_le_of_finite_width (matrix σ - 1) ![i, j] ![k, l]
-  rw [rank_of_det_ne_zero (by rwa [det_fin_two]), Fintype.card_fin, h] at hle
+  rw [rank_of_det_ne_zero (by rw [det_fin_two]; simpa [pairMinor_eq] using hikjl),
+    Fintype.card_fin, h] at hle
   omega
 
 /-- A permutation `σ` of six letters with `rank (matrix σ - 1) = 2` and vanishing diagonal of
@@ -256,9 +251,7 @@ private theorem sq_eq_one_of_rank_matrix_sub_one_eq_two {σ : Perm (Fin 6)}
     (h : (matrix σ - 1).rank = 2) (hdiag : diag (matrix σ * form) = 0) : σ ^ 2 = 1 := by
   by_contra hσ
   obtain ⟨i, k, hik⟩ := exists_minor_three_ne_zero_of_sq_ne_one σ hσ hdiag
-  have hle := rank_submatrix_le_of_finite_width (matrix σ - 1) i.succAbove k.succAbove
-  rw [rank_of_det_ne_zero hik, Fintype.card_fin, h] at hle
-  omega
+  exact hik (rank_le_iff_forall_det_submatrix_eq_zero.mp h.le i.succAboveEmb k.succAboveEmb)
 
 /-- The values of the two invariants `rank (A - 1)` and the vanishing of the diagonal of `A J` on
 the four classes of involutions of six letters. -/
@@ -267,7 +260,8 @@ private theorem rank_and_diag_of_sq_eq_one {σ : Perm (Fin 6)} (h : σ ^ 2 = 1) 
     σ.cycleType = {2} ∧ (matrix σ - 1).rank = 1 ∧ diag (matrix σ * form) ≠ 0 ∨
     σ.cycleType = {2, 2} ∧ (matrix σ - 1).rank = 2 ∧ diag (matrix σ * form) ≠ 0 ∨
     σ.cycleType = {2, 2, 2} ∧ (matrix σ - 1).rank = 2 ∧ diag (matrix σ * form) = 0 := by
-  rcases cycleType_of_sq_eq_one h with hc | hc | hc | hc
+  rcases Perm.cycleType_of_sq_eq_one_of_card_le_six (Fintype.card_fin 6).le h with
+    hc | hc | hc | hc
   · obtain rfl := Perm.cycleType_eq_zero.mp hc
     refine Or.inl ⟨hc, by simp, ?_⟩
     rw [matrix_one, one_mul]
