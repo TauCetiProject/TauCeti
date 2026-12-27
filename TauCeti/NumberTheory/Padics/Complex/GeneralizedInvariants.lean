@@ -76,10 +76,8 @@ private theorem smul_sum_cyclotomic_orbit {z c : ℂ_[p]}
     dsimp only at ht
     rw [Subgroup.smul_def t (g • z)] at ht
     simpa only [Subgroup.smul_def, algEquiv_smul_sub, ht, hc, f] using hm
-  have hi : Function.Injective f := by
-    intro x y h
-    have h' : g • x = g • y := sub_left_injective h
-    simpa using congrArg (fun a : ℂ_[p] ↦ g⁻¹ • a) h'
+  have hi : Function.Injective f :=
+    sub_left_injective.comp (MulAction.injective (β := ℂ_[p]) g)
   have hb := (hfin.injOn_iff_bijOn_of_mapsTo hm).mp hi.injOn
   have hs : ∑ x ∈ hfin.toFinset, f x = ∑ x ∈ hfin.toFinset, x := by
     rw [← Set.Finite.coe_toFinset hfin] at hb
