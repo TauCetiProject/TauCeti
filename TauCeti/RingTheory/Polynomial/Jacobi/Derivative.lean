@@ -270,7 +270,7 @@ theorem coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le (α β 
 
 /-- Two-step coefficient recurrence for symmetric Jacobi polynomials, obtained by
 taking the coefficient of `X ^ i` in the Jacobi differential equation. -/
-theorem coeff_jacobi_self_add_two (α : R) (n i : ℕ) :
+theorem coeff_jacobi_same_add_two (α : R) (n i : ℕ) :
     ((i : R) + 2) * (i + 1) * (jacobi α α n).coeff (i + 2) =
       ((i : R) * (i + 2 * α + 1) - n * (n + 2 * α + 1)) * (jacobi α α n).coeff i := by
   have h := congrArg (·.coeff i) (one_sub_X_sq_mul_derivative_derivative_jacobi α α n)

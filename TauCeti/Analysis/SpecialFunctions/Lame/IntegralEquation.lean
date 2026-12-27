@@ -9,10 +9,12 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Algebra.Polynomial.Expand
+import Mathlib.Data.Finsupp.Pointwise
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
@@ -124,15 +126,17 @@ private lemma integral_lameSnOperator_mul (hk : k ^ 2 < 1) (n : ℕ) (A B : ℝ[
   have hc (A : ℝ[X]) := continuous_eval_jacobiSn k A
   have hW := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -2 * legendreK k)
     (b := 2 * legendreK k)
-    (f := fun x ↦ (derivative A).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x) *
-      B.eval (jacobiSn k x) - A.eval (jacobiSn k x) *
-        ((derivative B).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x)))
+    (f := fun x ↦ B.eval (jacobiSn k x) *
+      ((derivative A).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x)) -
+      (derivative B).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x) * A.eval (jacobiSn k x))
     (f' := fun x ↦ (lameSnOperator n k A).eval (jacobiSn k x) * B.eval (jacobiSn k x) -
       A.eval (jacobiSn k x) * (lameSnOperator n k B).eval (jacobiSn k x))
     (fun x _ ↦ by
-      convert ((hasDerivAt_eval_jacobiSn_deriv hk n A x).mul
-        (hasDerivAt_eval_jacobiSn hk B x)).sub ((hasDerivAt_eval_jacobiSn hk A x).mul
-          (hasDerivAt_eval_jacobiSn_deriv hk n B x)) using 1
+      have hw := (hasDerivAt_const x (1 : ℝ)).mul_wronskian
+        (hasDerivAt_eval_jacobiSn hk B x) (hasDerivAt_eval_jacobiSn_deriv hk n B x)
+        (hasDerivAt_eval_jacobiSn hk A x) (hasDerivAt_eval_jacobiSn_deriv hk n A x)
+      simp only [one_mul, zero_mul, add_zero] at hw
+      apply hw.congr_deriv
       ring)
     ((((hc _).mul (hc B)).sub ((hc A).mul (hc _))).intervalIntegrable _ _)
   -- the boundary terms agree, since `sn(±2K) = 0` and `cn`, `dn` are even
@@ -285,17 +289,14 @@ private lemma lameMoment_rec (hk : k ^ 2 < 1) {R : ℝ[X]} (hR : lameSnOperator 
 /-- The polynomial `∑ⱼ pⱼ kʲ μⱼ Xʲ`, with `pⱼ` the coefficients of `Pₙ` and `μⱼ` the moments, whose
 value at `sn α` is `∫ Pₙ(k sn α sn θ) R(sn θ) dθ`. -/
 private def lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) : ℝ[X] :=
-  ∑ j ∈ Finset.range (n + 1), monomial j ((jacobi (0 : ℝ) 0 n).coeff j * k ^ j * lameMoment k R j)
+  AddMonoidAlgebra.ofCoeff ((fun j ↦ k ^ j * lameMoment k R j) • (jacobi (0 : ℝ) 0 n).coeff)
 
 /-- The coefficients of `lameKernelPoly`. -/
 private lemma coeff_lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) (i : ℕ) :
     (lameKernelPoly n k R).coeff i = (jacobi (0 : ℝ) 0 n).coeff i * k ^ i * lameMoment k R i := by
-  rw [lameKernelPoly, finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
-  split_ifs with hi
-  · rfl
-  · rw [coeff_eq_zero_of_natDegree_lt ((natDegree_jacobi_le _ _ _).trans_lt (by omega)),
-      zero_mul, zero_mul]
+  rw [lameKernelPoly, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.coe_pointwise_smul]
+  change k ^ i * lameMoment k R i * (jacobi (0 : ℝ) 0 n).coeff i = _
+  rw [mul_comm, mul_assoc]
 
 /-- The integral `∫_{−2K}^{2K} Pₙ(k sn α sn θ) R(sn θ) dθ` is the value of `lameKernelPoly` at
 `sn α`. -/
@@ -309,9 +310,13 @@ private lemma integral_aeval_shiftedLegendre_mul (n : ℕ) (k : ℝ) (R : ℝ[X]
     ((natDegree_comp_C_mul_X_le _ _).trans_lt (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ _)))
   simp only [eval_comp, eval_mul, eval_C, eval_X, comp_C_mul_X_coeff] at h
   simp_rw [aeval_shiftedLegendre]
-  rw [h, lameKernelPoly, eval_finsetSum]
+  have hd : (lameKernelPoly n k R).natDegree ≤ n := by
+    refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦ ?_
+    rw [coeff_lameKernelPoly, natDegree_le_iff_coeff_eq_zero.mp (natDegree_jacobi_le _ _ _) i hi,
+      zero_mul, zero_mul]
+  rw [h, eval_eq_sum_range' (Nat.lt_succ_of_le hd)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [eval_monomial, mul_pow]
+  rw [coeff_lameKernelPoly, mul_pow]
   ring
 
 /-- The integral solves Lamé's equation: `L Q = −h Q` for `Q = lameKernelPoly n k R`, from the
@@ -320,7 +325,7 @@ private lemma lameSnOperator_lameKernelPoly (hk : k ^ 2 < 1) {R : ℝ[X]}
     (hR : lameSnOperator n k R = -(C h * R)) :
     lameSnOperator n k (lameKernelPoly n k R) = -(C h * lameKernelPoly n k R) := by
   have hμ := lameMoment_rec hk hR
-  have hL := coeff_jacobi_self_add_two (0 : ℝ) n
+  have hL := coeff_jacobi_same_add_two (0 : ℝ) n
   ext i
   simp only [lameSnOperator, coeff_add, coeff_sub, coeff_neg, coeff_C_mul,
     coeff_derivative_derivative, coeff_X_mul_derivative, coeff_X_sq_mul_derivative_derivative,

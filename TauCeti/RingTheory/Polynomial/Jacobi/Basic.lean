@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Polynomial.Eval.SMul
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Binomial
 
-import Mathlib.Algebra.Module.Rat
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
