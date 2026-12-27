@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Normal
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
@@ -22,19 +24,20 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 Over any field and in every characteristic, the scheme-theoretic derived subgroup `[G, G]` of a
 reductive affine group `G` is semisimple.
 
-Over an algebraically closed field the argument is the classical one. The solvable radical
-`R(G)` is a central torus, hence a central closed diagonalizable subgroup, so the determinant
-argument of `BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal` shows that
-`R(G) ∩ [G, G]` is finite. The solvable radical of the normal subgroup `[G, G]` lies in
-`R(G) ∩ [G, G]`, and a finite connected smooth group is trivial. Over a general field,
-formation of the derived subgroup commutes with extension to an algebraic closure, where the
-geometric definition of semisimplicity is tested.
+Over an algebraically closed field the argument is the classical one. The solvable radical `R(G)` is
+a central torus, hence a central closed diagonalizable subgroup, so the determinant argument of
+`BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal` shows that `R(G) ∩ [G, G]` is finite.
+The solvable radical of the normal subgroup `[G, G]` lies in `R(G) ∩ [G, G]`, and a finite
+connected smooth group is trivial. Over a general field, formation of the derived subgroup commutes
+with extension to an algebraic closure, where the geometric definition of semisimplicity is tested.
+Finiteness of `R(G) ∩ [G, G]` descends as well, because the base change of the solvable radical is
+contained in the solvable radical of the base change.
 
 ## Main declarations
 
 * `TauCeti.reductiveCommHopfAlgProperty.moduleFinite_quotient_solvableRadical_sup_derived`:
-  over an algebraically closed field, the solvable radical of a reductive group meets its derived
-  subgroup in a finite subgroup scheme.
+  the solvable radical of a reductive group meets its derived subgroup in a finite subgroup
+  scheme.
 * `TauCeti.reductiveCommHopfAlgProperty.semisimple_derived`: the derived subgroup of a reductive
   group is semisimple.
 
@@ -56,11 +59,9 @@ noncomputable section
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- **The solvable radical of a reductive group meets the derived subgroup finitely.** Over an
-algebraically closed field, in every characteristic, the coordinate algebra
-`H ⧸ (R(H) ⊔ [H, H])` of the intersection of the solvable radical with the derived subgroup is
-finite-dimensional. -/
-theorem moduleFinite_quotient_solvableRadical_sup_derived [IsAlgClosed k]
+/-- Over an algebraically closed field, the solvable radical of a reductive group meets the derived
+subgroup finitely. -/
+private theorem moduleFinite_quotient_solvableRadical_sup_derived_of_isAlgClosed [IsAlgClosed k]
     (hH : reductiveCommHopfAlgProperty k H) :
     Module.Finite k (H ⧸ (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H ⊔
       CommHopfAlgCat.derivedDefiningIdeal H.obj).toIdeal) := by
@@ -84,6 +85,33 @@ theorem moduleFinite_quotient_solvableRadical_sup_derived [IsAlgClosed k]
   have hfinite := BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal π hπ
     (hker ▸ hH.isCentral_solvableRadicalDefiningIdeal)
   rwa [hker] at hfinite
+
+/-- **The solvable radical of a reductive group meets the derived subgroup finitely.** Over any
+field, in every characteristic, the coordinate algebra `H ⧸ (R(H) ⊔ [H, H])` of the intersection
+of the solvable radical with the derived subgroup is finite-dimensional. -/
+theorem moduleFinite_quotient_solvableRadical_sup_derived
+    (hH : reductiveCommHopfAlgProperty k H) :
+    Module.Finite k (H ⧸ (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H ⊔
+      CommHopfAlgCat.derivedDefiningIdeal H.obj).toIdeal) := by
+  let K := AlgebraicClosure k
+  let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
+  let I := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H ⊔
+    CommHopfAlgCat.derivedDefiningIdeal H.obj
+  have hle : FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G ⊔
+      CommHopfAlgCat.derivedDefiningIdeal (R := K) G.obj ≤
+        CommHopfAlgCat.baseChangeHopfIdeal (K := K) I := by
+    rw [CommHopfAlgCat.baseChangeHopfIdeal_sup]
+    exact sup_le_sup (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_le H)
+      (CommHopfAlgCat.baseChangeHopfIdeal_derivedDefiningIdeal H.obj).ge
+  have := (hH.baseChange (K := K)).moduleFinite_quotient_solvableRadical_sup_derived_of_isAlgClosed
+  let q := CommHopfAlgCat.quotientMapOfLe G.obj hle ≫
+    (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).hom
+  have : Module.Finite K (CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.quotient H.obj I)) :=
+    Module.Finite.of_surjective q.hom.toLinearMap <|
+      (ConcreteCategory.bijective_of_isIso
+        (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).hom).surjective.comp
+          (CommHopfAlgCat.quotientMapOfLe_surjective G.obj hle)
+  exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat K
 
 /-- **The derived subgroup of a reductive group is semisimple**, in every characteristic. The
 ground field need not be algebraically closed, and the group need not split. -/
