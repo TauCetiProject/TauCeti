@@ -100,8 +100,8 @@ theorem isConnectingTrajectory_of_forall_fin_one {y : Fin 2 → ℝ → V} {g : 
     (hy₀ : y 0 = x₀) (hy₁ : y (Fin.last 1) = x₁)
     (hg : ∀ j, ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j)) :
     ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
-  subst hy₀ hy₁
-  exact hg 0
+  have h := hg 0
+  rwa [Fin.castSucc_zero, ← Fin.last_zero, Fin.succ_last, hy₀, hy₁] at h
 
 end IsConnectingTrajectory
 

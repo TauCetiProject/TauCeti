@@ -298,13 +298,21 @@ theorem exists_subseq_tendsto_mk_or_broken
       (tendsto_subtype_rng.2 (hflow 0) : Tendsto w' atTop _)).congr fun n ↦ ?_
     exact ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨τ 0 n, rfl⟩
   · -- Two levels: the subsequence converges to a once-broken trajectory.
-    have hu : ω.IsConnectingTrajectory H J K x₀ (y 1) (g 0) := hy₀ ▸ hg 0
-    have hv : ω.IsConnectingTrajectory H J K (y 1) x₁ (g 1) := hy₁ ▸ hg 1
+    have hu : ω.IsConnectingTrajectory H J K x₀ (y 1) (g 0) := by
+      have h := hg 0
+      rwa [Fin.castSucc_zero, Fin.succ_zero_eq_one, hy₀] at h
+    have hv : ω.IsConnectingTrajectory H J K (y 1) x₁ (g 1) := by
+      have h := hg 1
+      simp only [Fin.castSucc_one, Fin.succ_one_eq_two, Nat.reduceAdd, Fin.reduceLast] at h hy₁
+      rwa [hy₁] at h
+    have hd : Tendsto (fun n ↦ τ 1 n - τ 0 n) atTop atTop := by
+      have h := hdiv 0
+      rwa [Fin.castSucc_zero, Fin.succ_zero_eq_one] at h
     have hu_lt := hu.hamiltonianAction_lt hH2 hHper hJ2 hK hJt hx₀ (hy 1) (hgns 0)
     have hv_lt := hv.hamiltonianAction_lt hH2 hHper hJ2 hK hJt (hy 1) hx₁ (hgns 1)
     exact .inr ⟨y 1, hy 1, fun h ↦ hu_lt.ne (congrArg _ h), fun h ↦ hv_lt.ne (congrArg _ h),
       ⟨⟨g 0, hu.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hu⟩,
-      ⟨⟨g 1, hv.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hv⟩, τ 0, τ 1, hdiv 0,
+      ⟨⟨g 1, hv.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hv⟩, τ 0, τ 1, hd,
       hflow 0, hflow 1⟩
 
 /-- **A compactness criterion in the moduli space.** Under the assumptions of

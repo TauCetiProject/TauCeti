@@ -538,6 +538,16 @@ theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y�
     (hy.prodMk_nhds hz)
   exact h s hs
 
+/-- **Convergence along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of
+the times converge to `e`, then `ϕ (c n) (x n) → ϕ e u`. -/
+theorem tendsto_apply_of_tendsto_sub [AddGroup τ] (ϕ : Flow τ α) {ι : Type*} {l : Filter ι}
+    {x : ι → α} {a c : ι → τ} {u : α} {e : τ}
+    (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (he : Filter.Tendsto (fun n ↦ c n - a n) l (nhds e)) :
+    Filter.Tendsto (fun n ↦ ϕ (c n) (x n)) l (nhds (ϕ e u)) :=
+  ((ϕ.cont'.tendsto (e, u)).comp (he.prodMk_nhds hu)).congr fun n ↦
+    ((congrArg (ϕ · (x n)) (sub_add_cancel (c n) (a n)).symm).trans (ϕ.map_add _ _ _)).symm
+
 /-- **Limits along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of the
 times converge to `e`, then the limit of `ϕ (c n) (x n)` is `ϕ e u`. -/
 theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι : Type*}
@@ -546,9 +556,7 @@ theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι
     (hf : Filter.Tendsto (fun n ↦ ϕ (c n) (x n)) l (nhds f))
     (he : Filter.Tendsto (fun n ↦ c n - a n) l (nhds e)) :
     ϕ e u = f :=
-  tendsto_nhds_unique ((ϕ.cont'.tendsto (e, u)).comp (he.prodMk_nhds hu))
-    (hf.congr fun n ↦ (congrArg (ϕ · (x n)) (sub_add_cancel (c n) (a n)).symm).trans
-      (ϕ.map_add _ _ _))
+  tendsto_nhds_unique (ϕ.tendsto_apply_of_tendsto_sub hu he) hf
 
 /-- **Homotopy along flow lines.** Two maps into a space `Z` embedded in `α` which send each `y` to
 the flow line of `p y` at the times `τ₀ y` and `τ₁ y` are homotopic, provided the flow line stays
