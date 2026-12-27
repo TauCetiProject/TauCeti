@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # The quadratic estimate for Floer pairs of pants
@@ -63,25 +63,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {B : Set V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The angular derivative of `ξ ∘ φ'_r` at a point `ζ` of the end chart is at most `20 π` times the
-conformal jet of `ξ` over `√ρ`, at the image point. -/
-private theorem norm_fderiv_comp_positiveEndChart_stdComplexLineImag_le {r : Puncture}
-    {ξ : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
-    (hξ : DifferentiableAt ℝ ξ (positiveEndChart r ζ)) :
-    ‖fderiv ℝ (ξ ∘ positiveEndChart r) ζ stdComplexLineImag‖ ≤
-      20 * Real.pi * ((√(cylindricalWeight (positiveEndChart r ζ)))⁻¹ *
-        ‖jet cylindricalWeight ξ (positiveEndChart r ζ)‖) := by
-  set z := positiveEndChart r ζ
-  have h₁ := norm_fderiv_comp_positiveEndChart_le r hζ hξ
-    (B := (√(cylindricalWeight z))⁻¹ * (2 * ‖jet cylindricalWeight ξ z‖)) (by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-      gcongr
-      exact norm_fderiv_le_two_mul_norm_jet _ ξ z)
-  refine ((ContinuousLinearMap.le_opNorm_of_le _ (c := 1) ?_).trans_eq (mul_one _)).trans
-    (h₁.trans_eq (by ring))
-  simp [stdComplexLineImag_eq]
-
 /-- **From the end chart back to the plane.** Let `z = φ'_r(ζ)` lie at height at least `T₀` and `2`
 on the end `r`, let `v` solve the Floer equation at `z`, and let `ξ` be differentiable there. If
 `D'` is the linearized operator of the end datum along `v ∘ φ'_r`, then a bound
@@ -109,7 +90,7 @@ private theorem norm_floerLinearization_le_of_comp_positiveEndChart {r : Punctur
     ‖ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ (positiveEndChart r ζ)‖ ≤
-      (1 + C) * (A * (20 * Real.pi + 1)) * ‖ξ (positiveEndChart r ζ)‖ *
+      (1 + C) * (A * (4 * (5 * Real.pi) + 1)) * ‖ξ (positiveEndChart r ζ)‖ *
         ‖jet cylindricalWeight ξ (positiveEndChart r ζ)‖ := by
   have hζ₀ : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
   have hζ₂ : 2 ≤ ζ.1 := (le_max_right _ _).trans hζ
@@ -133,32 +114,14 @@ private theorem norm_floerLinearization_le_of_comp_positiveEndChart {r : Punctur
     (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
     (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) rfl
     (by rw [hKz]) (by rw [hKz])]
-  set D := ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v ξ z
-  rw [hD] at h
-  have hr := positiveEndChartScale_pos r ζ
-  have hinv := (J z (v z)).mul_norm_le_mul_norm_smul_sub_smul
-    (sq_positiveEndChartScale_eq_sq_add_sq r ζ).symm hr D
-  rw [← stdComplexLineReal_eq, hz, hJeq ζ hζ₀, ← hz] at hinv
-  rw [← hz, hJeq ζ hζ₀] at h
-  have hdt := norm_fderiv_comp_positiveEndChart_stdComplexLineImag_le (by linarith) hξ
-  have h0 := norm_le_inv_sqrt_mul_norm_jet (Real.sqrt_pos.1 hρ) ξ
-  -- The conformal scale is at least `ρ^(-1/2)`.
-  have hscale : 1 ≤ positiveEndChartScale r ζ * √(cylindricalWeight z) := by
-    simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-      one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ
-  have hrD : positiveEndChartScale r ζ * ‖D‖ ≤ (1 + C) * (A * ‖ξ z‖ *
-      ((20 * Real.pi + 1) * ((√(cylindricalWeight z))⁻¹ * ‖jet cylindricalWeight ξ z‖))) := by
-    have hC₀ : 0 ≤ C := (norm_nonneg _).trans hC
-    refine hinv.trans (mul_le_mul (by linarith) (h.trans ?_) (norm_nonneg _) (by linarith))
-    gcongr
-    linarith
-  calc ‖D‖ ≤ (positiveEndChartScale r ζ * √(cylindricalWeight z)) * ‖D‖ :=
-        le_mul_of_one_le_left (norm_nonneg _) hscale
-    _ = √(cylindricalWeight z) * (positiveEndChartScale r ζ * ‖D‖) := by ring
-    _ ≤ √(cylindricalWeight z) * _ := mul_le_mul_of_nonneg_left hrD hρ.le
-    _ = _ := by field_simp
+  rw [hD, hz, hJeq ζ hζ₀] at h
+  -- The conformal scale of the end chart is comparable to `ρ^(-1/2)`.
+  have := (positiveEndBandChart r).norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le
+    (ζ := ζ) (ξ := ξ) (by rw [positiveEndBandChart_chart]; exact Real.sqrt_pos.1 hρ)
+    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ)
+    (positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi r (by linarith))
+  rw [positiveEndBandChart_chart] at this
+  exact this hξ _ hA hC h
 
 /-- **The quadratic estimate on an end.** Beyond the heights `T₀` and `2` of the end `r`, and for
 the angular coordinate in `[0, 1]`, the error of the linearized operator at a solution `v` with
@@ -196,7 +159,7 @@ private theorem exists_pos_forall_positiveEndChart_norm_floerLinearization_le {r
     hL (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
     (Kt := positiveEndHamiltonian H r) (fun _ _ ↦ hJe.contDiffAt) (fun _ _ ↦ contDiffAt_const)
     (fun _ _ ↦ hHe.contDiffAt) (10 * Real.pi * C + CX)
-  refine ⟨δ, hδ, (1 + |CJ|) * (A * (20 * Real.pi + 1)), by positivity,
+  refine ⟨δ, hδ, (1 + |CJ|) * (A * (4 * (5 * Real.pi) + 1)), by positivity,
     fun E' b w hw ζ hζ hζt hξ ↦ ?_⟩
   have hζ₀ : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
   have hζ₂ : 0 < ζ.1 := two_pos.trans_le ((le_max_right _ _).trans hζ)

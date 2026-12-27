@@ -33,6 +33,9 @@ end lift, are the two instances.
 * `TauCeti.SymplecticForm.norm_floerConformalJetCoeff_chart_comp_transferCoeff_sub_le`: the
   linearized operator read through a conformal band chart is the rotated operator of the cylinder
   data, up to the Floer operator.
+* `TauCeti.ConformalBandChart.norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le`: a quadratic
+  bound on a section and an operator value read in the chart is a quadratic bound by the conformal
+  jet on the plane.
 -/
 
 public section
@@ -155,3 +158,59 @@ theorem norm_floerConformalJetCoeff_chart_comp_transferCoeff_sub_le (ω : Symple
     _ = _ := by ring
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.ConformalBandChart
+
+open TauCeti.ConformalSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {U : Set (ℝ × ℝ)}
+  (Φ : ConformalBandChart U) {ρ : ℝ × ℝ → ℝ} {ξ : ℝ × ℝ → V} {ζ : ℝ × ℝ} {M : ℝ}
+
+/-- **The angular derivative in the chart is bounded by the conformal jet.** Where the weighted
+conformal scale `r √ρ` is at most `M`, the derivative of `ξ ∘ φ` in the angular direction is at most
+`4 M` times the conformal jet `(√ρ ξ, ∂s ξ, ∂t ξ)` of `ξ` over `√ρ`, at the image point. -/
+theorem norm_fderiv_comp_chart_stdComplexLineImag_le_mul_norm_jet (hρ : 0 < ρ (Φ.chart ζ))
+    (hM : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M) (hξ : DifferentiableAt ℝ ξ (Φ.chart ζ)) :
+    ‖fderiv ℝ (ξ ∘ Φ.chart) ζ stdComplexLineImag‖ ≤
+      4 * M * ((√(ρ (Φ.chart ζ)))⁻¹ * ‖jet ρ ξ (Φ.chart ζ)‖) := by
+  have h := Φ.norm_fderiv_comp_chart_le (ζ := ζ)
+    (B := (√(ρ (Φ.chart ζ)))⁻¹ * (2 * ‖jet ρ ξ (Φ.chart ζ)‖)) hξ (Real.sqrt_pos.2 hρ) (by
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
+      gcongr
+      exact norm_fderiv_le_two_mul_norm_jet ρ ξ _)
+  refine ((ContinuousLinearMap.le_opNorm_of_le _ (c := 1) ?_).trans_eq (mul_one _)).trans
+    (h.trans ((mul_le_mul_of_nonneg_left hM (by positivity)).trans_eq (by ring)))
+  simp [stdComplexLineImag_eq]
+
+/-- **From the chart back to the plane.** Let `(a, b) = dφ(ζ)(1, 0)`, let the weighted conformal
+scale `r √ρ` lie between `1` and `M` at `ζ`, and let `J₀` be an almost complex structure of norm at
+most `C`. A quadratic bound `‖a D - b J₀ D‖ ≤ A ‖ξ(z)‖ (‖∂t (ξ ∘ φ)(ζ)‖ + ‖ξ(z)‖)`, `z = φ(ζ)`, of a
+vector `D` gives a bound of `‖D‖` by `‖ξ(z)‖` and the conformal jet of `ξ` at `z`. For `D` the value
+of a linearized Floer operator at `z`, `a D - b J₀ D` is its reading in the chart. -/
+theorem norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le (hρ : 0 < ρ (Φ.chart ζ))
+    (h1 : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) (hM : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M)
+    (hξ : DifferentiableAt ℝ ξ (Φ.chart ζ)) [FiniteDimensional ℝ V] (J₀ : AlmostComplexStructure V)
+    {D : V} {A C : ℝ} (hA : 0 ≤ A) (hC : ‖J₀.toLinearMap.toContinuousLinearMap‖ ≤ C)
+    (h : ‖(fderiv ℝ Φ.chart ζ stdComplexLineReal).1 • D -
+        (fderiv ℝ Φ.chart ζ stdComplexLineReal).2 • J₀ D‖ ≤
+      A * ‖ξ (Φ.chart ζ)‖ *
+        (‖fderiv ℝ (ξ ∘ Φ.chart) ζ stdComplexLineImag‖ + ‖ξ (Φ.chart ζ)‖)) :
+    ‖D‖ ≤ (1 + C) * (A * (4 * M + 1)) * ‖ξ (Φ.chart ζ)‖ * ‖jet ρ ξ (Φ.chart ζ)‖ := by
+  have hdt := Φ.norm_fderiv_comp_chart_stdComplexLineImag_le_mul_norm_jet hρ hM hξ
+  have h0 := norm_le_inv_sqrt_mul_norm_jet hρ ξ
+  rw [stdComplexLineReal_eq] at h
+  set z := Φ.chart ζ
+  have hs : 0 < √(ρ z) := Real.sqrt_pos.2 hρ
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans hC
+  have hrD : Φ.scale ζ * ‖D‖ ≤ (1 + C) * (A * ‖ξ z‖ *
+      ((4 * M + 1) * ((√(ρ z))⁻¹ * ‖jet ρ ξ z‖))) := by
+    refine (J₀.mul_norm_le_mul_norm_smul_sub_smul (Φ.sq_scale ζ).symm (Φ.scale_pos ζ) D).trans
+      (mul_le_mul (by linarith) (h.trans ?_) (norm_nonneg _) (by linarith))
+    gcongr
+    linarith
+  calc ‖D‖ ≤ (Φ.scale ζ * √(ρ z)) * ‖D‖ := le_mul_of_one_le_left (norm_nonneg _) h1
+    _ = √(ρ z) * (Φ.scale ζ * ‖D‖) := by ring
+    _ ≤ √(ρ z) * _ := mul_le_mul_of_nonneg_left hrD hs.le
+    _ = _ := by field_simp
+
+end TauCeti.ConformalBandChart
