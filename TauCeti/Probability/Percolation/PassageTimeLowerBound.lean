@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.TimeConstant
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Combinatorics.SimpleGraph.Paths
+import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 import TauCeti.Probability.ProductMeasure
 
@@ -247,52 +247,14 @@ theorem measure_passageTime_lt_le {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {
 
 /-! ### Linear growth and positivity -/
 
-/-- Under `(2d - 1) ν{0} < 1` there are `λ ≥ 0` and `c > 0` with
-`(2d - 1) exp(λ c) E exp(-λ τ) < 1`: as `λ → ∞`, `E exp(-λ τ)` tends to `ν{0}`. -/
-private theorem exists_mul_exp_mul_lintegral_lt_one [IsProbabilityMeasure ν]
-    (h0 : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ν {0} < 1) :
-    ∃ lam : ℝ, 0 ≤ lam ∧ ∃ c : ℝ≥0, 0 < c ∧ ((2 * d - 1 : ℕ) : ℝ≥0∞) *
-      ENNReal.ofReal (Real.exp (lam * c)) *
-        ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν < 1 := by
-  -- By dominated convergence, `E exp(-n τ) → ν{0}`.
-  have hlim : Tendsto (fun n : ℕ ↦ ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂ν) atTop
-      (𝓝 (ν {0})) := by
-    rw [← lintegral_indicator_one (measurableSet_singleton 0)]
-    refine tendsto_lintegral_of_dominated_convergence 1 (fun n ↦ by fun_prop)
-      (fun n ↦ .of_forall fun t ↦ ?_) (by simp) (.of_forall fun t ↦ ?_)
-    · rw [Pi.one_apply, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_nonpos]
-      positivity
-    · rcases eq_or_ne t 0 with rfl | ht
-      · simp
-      have ht' : (0 : ℝ) < t := by positivity
-      rw [Set.indicator_of_notMem (by simpa using ht), ← ENNReal.ofReal_zero]
-      refine ENNReal.tendsto_ofReal (Real.tendsto_exp_neg_atTop_nhds_zero.comp ?_)
-      exact tendsto_natCast_atTop_atTop.atTop_mul_const ht'
-  obtain ⟨n, hn⟩ := ((ENNReal.Tendsto.const_mul hlim (.inr (ENNReal.natCast_ne_top _))).eventually
-    (gt_mem_nhds h0)).exists
-  -- Then `exp(n c) → 1` as `c → 0`.
-  have hc : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (n * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))) *
-      (((2 * d - 1 : ℕ) : ℝ≥0∞) * ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂ν)) atTop
-      (𝓝 (((2 * d - 1 : ℕ) : ℝ≥0∞) * ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂ν)) := by
-    have h1 : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (n * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))))
-        atTop (𝓝 1) := by
-      rw [← ENNReal.ofReal_one, ← Real.exp_zero]
-      refine ENNReal.tendsto_ofReal ((Real.continuous_exp.tendsto 0).comp ?_)
-      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (n : ℝ)
-    simpa only [one_mul] using
-      ENNReal.Tendsto.mul_const h1 (.inr (hn.trans ENNReal.one_lt_top).ne)
-  obtain ⟨k, hk⟩ := (hc.eventually (gt_mem_nhds hn)).exists
-  refine ⟨n, n.cast_nonneg, ((k : ℝ≥0) + 1)⁻¹, by positivity, ?_⟩
-  rw [mul_right_comm, mul_comm]
-  exact hk
-
 /-- Under `(2d - 1) ν{0} < 1` there is `c > 0` such that, in every nonzero lattice direction `x`,
 the probabilities `P(T(0, n x) < c n)` are summable. -/
 private theorem exists_pos_tsum_measure_passageTime_nsmul_lt_ne_top [IsProbabilityMeasure ν]
     (h0 : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ν {0} < 1) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ x : Fin d → ℤ, x ≠ 0 →
       ∑' n : ℕ, Measure.infinitePi (fun _ ↦ ν) {τ | passageTime τ 0 (n • x) < c * n} ≠ ∞ := by
-  obtain ⟨lam, hlam, c, hc, hr⟩ := exists_mul_exp_mul_lintegral_lt_one ν h0
+  obtain ⟨lam, hlam, c, hc, hr⟩ :=
+    exists_mul_exp_mul_lintegral_lt_one (ENNReal.natCast_ne_top _) ν h0
   set r := ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
     ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν
   refine ⟨c, hc, fun x hx ↦ ne_top_of_le_ne_top (b := ∑' n : ℕ, 2 * d * r ^ n * (1 - r)⁻¹) ?_
