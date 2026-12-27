@@ -113,6 +113,21 @@ theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
 
+/-- Off the skeleton, a forward orbit visits the complement of every compact set
+at arbitrarily late times. Otherwise the compact tail bound and the initial arc trap it. -/
+theorem _root_.ContinuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton (b : ℝ)
+    (hcont : ContinuousOn (fun t ↦ flowOf Z t x) (Icc 0 b))
+    (hx : x ∉ liouvilleSkeleton Z) {K : Set M} (hk : IsCompact K) :
+    ∃ t ≥ b, flowOf Z t x ∉ K := by
+  by_contra! h
+  apply hx
+  refine mem_liouvilleSkeleton.mpr
+    ⟨K ∪ (fun t ↦ flowOf Z t x) '' Icc 0 b, hk.union (isCompact_Icc.image_of_continuousOn hcont),
+      fun t ht ↦ ?_⟩
+  rcases le_total b t with hb | hb
+  · exact Or.inl (h t hb)
+  · exact Or.inr ⟨t, ⟨ht, hb⟩, rfl⟩
+
 /-- A point whose forward trajectory tends to infinity, leaving every compact set for good, lies
 off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_tendsto
