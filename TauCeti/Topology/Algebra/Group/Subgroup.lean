@@ -23,6 +23,7 @@ import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 import TauCeti.GroupTheory.Commutator.Basic
@@ -456,14 +457,13 @@ theorem isOpen_map_conj_iff [SeparatelyContinuousMul G] (g : G) {H : Subgroup G}
   simp [ConjAct.toConjAct_smul]
 
 omit [IsTopologicalGroup G] in
-/-- Each coset of an open subgroup has open stabilizer, since it is a conjugate of the subgroup. -/
+/-- Each coset of an open subgroup has open stabilizer. -/
 theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient [SeparatelyContinuousMul G]
     (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
     IsOpen (MulAction.stabilizer G x : Set G) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  have hg : ((g : G ⧸ (U : Subgroup G))) = g • ((1 : G) : G ⧸ (U : Subgroup G)) := by simp
-  rw [hg, MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulAction.stabilizer_quotient,
-    MulEquiv.toMonoidHom_eq_coe, Subgroup.isOpen_map_conj_iff]
+  rw [TauCeti.stabilizer_quotientGroup_mk, ← TauCeti.map_conj_eq_conj_smul,
+    Subgroup.isOpen_map_conj_iff]
   exact U.isOpen
 
 omit [IsTopologicalGroup G] in

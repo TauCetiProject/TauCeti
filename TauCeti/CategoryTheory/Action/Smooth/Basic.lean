@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import Mathlib.GroupTheory.GroupAction.Quotient
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.CategoryTheory.Action.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Smooth `G`-sets
