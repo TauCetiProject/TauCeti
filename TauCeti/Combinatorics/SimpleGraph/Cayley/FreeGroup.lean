@@ -41,17 +41,17 @@ theorem mulCayley_range_of_adj_iff {x y : FreeGroup α} :
     (mulCayley (Set.range (of : α → FreeGroup α))).Adj x y ↔
       ∃ s, y.toWord = x.toWord ++ [s] ∨ x.toWord = y.toWord ++ [s] := by
   have key (x : FreeGroup α) (a : α) : ∃ s, (x * of a).toWord = x.toWord ++ [s] ∨
-      x.toWord = (x * of a).toWord ++ [s] :=
-    (toWord_mul_mk_eq_append_or_eq_append a true x).elim
+      x.toWord = (x * of a).toWord ++ [s] := by
+    rw [← mk_eq_of]
+    exact (toWord_mul_mk_eq_append_or_eq_append a true x).elim
       (fun h ↦ ⟨_, .inl h⟩) fun h ↦ ⟨_, .inr h⟩
   have hadj {x y : FreeGroup α} {s : α × Bool} (h : y.toWord = x.toWord ++ [s]) :
       (mulCayley (Set.range (of : α → FreeGroup α))).Adj x y := by
     have hy : y = x * mk [s] := by rw [← mk_toWord (x := y), h, ← mul_mk, mk_toWord]
     refine (mulCayley_adj' _ _ _).2 ⟨fun hxy ↦ by simp [hxy] at h, of s.1, ⟨s.1, rfl⟩, ?_⟩
     obtain ⟨a, _ | _⟩ := s
-    · have ha : mk [(a, false)] = (of a)⁻¹ := (inv_mk_singleton (a, true)).symm
-      exact .inr (by rw [hy, ha, inv_mul_cancel_right])
-    · exact .inl hy.symm
+    · exact .inr (by rw [hy, mk_eq_inv_of, inv_mul_cancel_right])
+    · exact .inl (by rw [hy, mk_eq_of])
   refine ⟨fun h ↦ ?_, fun ⟨s, h⟩ ↦ h.elim hadj fun h ↦ (hadj h).symm⟩
   obtain ⟨-, _, ⟨a, rfl⟩, rfl | rfl⟩ := (mulCayley_adj' _ _ _).1 h
   · exact key x a

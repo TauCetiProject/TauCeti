@@ -18,7 +18,7 @@ different ends, since for `i < j` the vertex `xⁱ` separates the `i`-th ray fro
 
 ## Main results
 
-* `FreeGroup.card_end_mulCayley_range_of_eq_top`: the Cayley graph of a free group for at least two
+* `FreeGroup.card_end_mulCayley_range_eq_top`: the Cayley graph of a free group for at least two
   free generators has infinitely many ends.
 * `Group.Generators.numberOfEnds_eq_top_of_lift_injective`: a free basis with at least two elements
   gives infinitely many ends.
@@ -34,7 +34,7 @@ open Filter Set SimpleGraph
 
 /-- **The Cayley graph of a free group for at least two free generators has infinitely many ends.**
 The set of generators may be infinite. -/
-theorem FreeGroup.card_end_mulCayley_range_of_eq_top (ι : Type*) [Nontrivial ι] :
+theorem FreeGroup.card_end_mulCayley_range_eq_top (ι : Type*) [Nontrivial ι] :
     ENat.card (mulCayley (range (of : ι → FreeGroup ι))).end = ⊤ := by
   classical
   obtain ⟨x, y, hxy⟩ := exists_pair_ne ι
@@ -70,4 +70,4 @@ theorem Group.Generators.numberOfEnds_eq_top_of_lift_injective {G ι : Type*} [G
   have he : P.val = e ∘ FreeGroup.of := funext fun _ ↦
     ((MulEquiv.ofBijective_apply _ _ _).trans FreeGroup.lift_apply_of).symm
   rw [numberOfEnds_eq_card_end, he, range_comp, ← (e.mulCayleyIso _).card_end_eq,
-    FreeGroup.card_end_mulCayley_range_of_eq_top]
+    FreeGroup.card_end_mulCayley_range_eq_top]
