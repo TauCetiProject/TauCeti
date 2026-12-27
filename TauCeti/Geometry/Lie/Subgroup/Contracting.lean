@@ -7,10 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
-public import TauCeti.Geometry.Lie.Exponential.Units.Basic
-
-import TauCeti.Geometry.Lie.Subgroup.CartanChart
-import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 
 /-!
 # Exponential images of contracting subgroups

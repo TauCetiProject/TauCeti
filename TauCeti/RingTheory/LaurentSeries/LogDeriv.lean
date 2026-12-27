@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Primitive
 
@@ -102,16 +103,14 @@ the coefficients of `u⁻¹ u'` below `X⁻¹` vanish. -/
 theorem coeff_logDeriv_of_lt_neg_one [IsDomain R] (u : R⸨X⸩ˣ) {n : ℤ} (hn : n < -1) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff n = 0 := by
   obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_of_ne (by omega), _root_.PowerSeries.coeff_coe]
-  simp [show n < 0 by omega]
+  exact (exists_eq_single_add_ofPowerSeries_iff.1 ⟨_, hv⟩).1 n hn
 
 /-- **The residue of `du / u` is the order of `u`**: over an integral domain, the coefficient of
 `X⁻¹` in the logarithmic derivative of a unit is its order. -/
 theorem coeff_neg_one_logDeriv [IsDomain R] (u : R⸨X⸩ˣ) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff (-1) = ((u : R⸨X⸩).order : R) := by
-  obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_same, _root_.PowerSeries.coeff_coe]
-  simp
+  refine _root_.LaurentSeries.coeff_neg_one_of_mul_eq_derivative u.ne_zero ?_
+  simp [Derivation.logDeriv_apply, laurentSeriesDerivation_apply]
 
 /-- **The residue of a logarithmic derivative is the order.** Over a field, the coefficient of
 `X⁻¹` in `f' / f` is the order of `f`. -/
@@ -119,7 +118,8 @@ theorem _root_.LaurentSeries.coeff_neg_one_derivative_mul_inv {K : Type*} [Field
     (_root_.LaurentSeries.derivative K f * f⁻¹).coeff (-1) = f.order := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  simpa [laurentSeriesDerivation_apply, mul_comm] using coeff_neg_one_logDeriv (Units.mk0 f hf)
+  exact _root_.LaurentSeries.coeff_neg_one_of_mul_eq_derivative hf
+    (by rw [mul_comm, inv_mul_cancel_right₀ hf])
 
 /-- **Logarithmic derivatives over a `ℚ`-algebra**: a Laurent series without coefficients below
 `X⁻¹` whose residue is an integer `m` is the logarithmic derivative of the unit
@@ -127,14 +127,7 @@ theorem _root_.LaurentSeries.coeff_neg_one_derivative_mul_inv {K : Type*} [Field
 theorem exists_logDeriv_eq [Algebra ℚ R] {f : R⸨X⸩} (hf : ∀ n < -1, f.coeff n = 0) {m : ℤ}
     (hm : f.coeff (-1) = m) : ∃ u : R⸨X⸩ˣ, (laurentSeriesDerivation R).logDeriv (.ofMul u) = f := by
   -- Split `f` as `m X⁻¹ + g` with `g` a power series.
-  set g : R⟦X⟧ := PowerSeries.mk fun k ↦ f.coeff k
-  have hfg : f = single (-1) (m : R) + ofPowerSeries ℤ R g := by
-    ext n
-    rw [coeff_add, _root_.PowerSeries.coeff_coe, coeff_single]
-    rcases lt_trichotomy n (-1) with hn | rfl | hn
-    · simp [hn.ne, show n < 0 by omega, hf n hn]
-    · simp [hm]
-    · simp [hn.ne', show ¬n < 0 by omega, g, Int.natAbs_of_nonneg (show 0 ≤ n by omega)]
+  obtain ⟨g, hfg⟩ := exists_eq_single_add_ofPowerSeries_iff.2 ⟨hf, hm⟩
   -- The unit power series `v = exp (∫ g dX)` has `v⁻¹ v' = g`.
   set w : R⟦X⟧ := (exp R).subst (primitive g)
   have hw : constantCoeff w = 1 := constantCoeff_subst_exp (constantCoeff_primitive g)

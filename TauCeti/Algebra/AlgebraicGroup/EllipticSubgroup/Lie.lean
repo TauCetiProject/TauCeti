@@ -68,17 +68,13 @@ theorem isEllipticIn_quotientPointsSubgroup_iff :
     IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ↔
       ∀ d ∈ I.lieSubalgebra (B := k), (∀ γ ∈ Γ, Derivation.adjointRepresentation k H k γ d = d) →
         ∀ g, Derivation.adjointRepresentation k H k g d = d := by
-  have hC (S : Set (WithConv (H →ₐ[k] k))) :
-      CommHopfAlgCat.quotientPointsSubgroup H.obj (pointCentralizer S ⊔ I) (CommAlgCat.of k k) =
-        centralizer S ⊓ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
-    rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
-    -- The lemma is about `CommHopfAlgCat.of k H`, which is `H.obj` by eta for structures.
-    exact congrArg (· ⊓ _) (quotientPointsSubgroup_pointCentralizer S)
-  rw [isEllipticIn_def, ← centralizer_univ, ← hC, ← hC,
+  rw [isEllipticIn_def, ← centralizer_univ, inf_comm,
+    inf_comm (centralizer (Γ : Set (WithConv (H →ₐ[k] k)))),
+    ← quotientPointsSubgroup_sup_pointCentralizer, ← quotientPointsSubgroup_sup_pointCentralizer,
     isFiniteRelIndex_quotientPointsSubgroup_iff_lieSubalgebra_le]
   simp only [IsMemLE.le_iff_mem_imp_mem, mem_lieSubalgebra_sup_iff,
     mem_lieSubalgebra_pointCentralizer_iff, Set.mem_univ, true_imp_iff, SetLike.mem_coe]
-  exact ⟨fun h d hd hΓ ↦ (h ⟨hΓ, hd⟩).1, fun h d hd ↦ ⟨h d hd.2 hd.1, hd.2⟩⟩
+  exact ⟨fun h d hd hΓ ↦ (h ⟨hd, hΓ⟩).2, fun h d hd ↦ ⟨hd.1, h d hd.1 hd.2⟩⟩
 
 /-- Over an algebraically closed field of characteristic zero, let `N` be a normal closed subgroup.
 A subgroup `Γ` is elliptic in `N(k)` exactly when the vectors of `Lie N` fixed by `Γ` are fixed by

@@ -41,6 +41,7 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 ## Main results
 
 * `IsCyclotomicExtension.card_aut_eq_totient`: `#Gal(L / K) = φ n` when `Φ_n` is irreducible.
+* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base.
 * `IsCyclotomicExtension.isCyclic_aut`: the group is cyclic when `(ZMod n)ˣ` is.
 * `IsCyclotomicExtension.autEquivPow_symm_inv_unitOfCoprime_apply`: the inverse of the
   arithmetic Frobenius `x ↦ x ^ ℓ` raises `n`-th roots of unity to the power `(ℓ⁻¹ : ZMod n).val`.
@@ -60,6 +61,11 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
   extensions of the base.
 * `IsCyclotomicExtension.isCyclic_aut_of_charP`: in positive characteristic every cyclotomic Galois
   group is cyclic.
+* `IsCyclotomicExtension.exists_surjective_restrict_of_isPrimitiveRoot`: restriction maps the Galois
+  group of a normal extension containing a primitive `n`-th root of unity onto that at level `n`.
+* `IsCyclotomicExtension.zpow_apply_eq_self_of_exponent_aut_dvd`,
+  `IsCyclotomicExtension.exponent_aut_dvd_iff`: the exponent of the Galois group at level `n`
+  divides `i` exactly when the `i`-th powers of automorphisms fix the `n`-th roots of unity.
 * `IsCyclotomicExtension.exists_surjective_restrict_of_dvd`: for `n ∣ m`, restriction maps the
   Galois group at level `m` onto that at level `n`.
 * `IsCyclotomicExtension.exists_apply_eq_inv_of_dvd`: an automorphism inverting the `m`-th roots
@@ -124,6 +130,18 @@ theorem card_aut_eq_totient (h : Irreducible (cyclotomic n K)) :
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
   rw [Nat.card_congr (autEquivPow L h).toEquiv, Nat.card_eq_fintype_card,
     ZMod.card_units_eq_totient]
+
+/-- **The degree of an `n`-th cyclotomic extension divides `φ n`**, as its Galois group embeds in
+`(ZMod n)ˣ`. -/
+theorem finrank_dvd_totient (L : Type*) [Field L] [Algebra K L] [IsCyclotomicExtension {n} K L] :
+    Module.finrank K L ∣ n.totient := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have : NeZero n := ⟨hn⟩
+  have : IsGalois K L := isGalois {n} K L
+  have : FiniteDimensional K L := finiteDimensional {n} K L
+  rw [← IsGalois.card_aut_eq_finrank, ← ZMod.card_units_eq_totient, ← Nat.card_eq_fintype_card]
+  exact Subgroup.card_dvd_of_injective _ ((zeta_spec n K L).autToPow_injective K)
 
 /-- The inverse of the arithmetic Frobenius `σ_ℓ : x ↦ x ^ ℓ`, the image of
 `(ZMod.unitOfCoprime ℓ hcop)⁻¹` under `(autEquivPow L h).symm`, raises `n`-th roots of
@@ -267,6 +285,21 @@ namespace IsCyclotomicExtension
 
 variable (F : Type*) [Field F]
 
+/-- **Restriction to the roots of unity.** Let `K` be a normal extension of `F` containing a
+primitive `n`-th root of unity. An `n`-th cyclotomic extension `L` of `F` embeds in `K`, and
+restriction along the embedding maps `Gal(K / F)` onto `Gal(L / F)`. -/
+theorem exists_surjective_restrict_of_isPrimitiveRoot {n : ℕ} {K : Type*} [Field K]
+    [Algebra F K] [Normal F K] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :
+    ∃ (ι : L →ₐ[F] K) (r : Gal(K/F) →* Gal(L/F)), Function.Surjective r ∧
+      ∀ σ x, ι (r σ x) = σ (ι x) := by
+  -- The `n`-th roots of unity of `K` generate a copy of `L` inside `K`; restrict along it.
+  obtain ⟨e⟩ := nonempty_algEquiv_adjoin_of_exists_isPrimitiveRoot {n} F L K
+    fun _ hm _ ↦ ⟨ζ, Set.mem_singleton_iff.1 hm ▸ hζ⟩
+  have : IsGalois F L := isGalois {n} F L
+  let ι : L →ₐ[F] K := (IntermediateField.val _).comp e.toAlgHom
+  exact ⟨ι, ι.restrictNormalHom, ι.restrictNormalHom_surjective, ι.restrictNormalHom_commutes⟩
+
 /-- **Restriction between levels.** For `n ∣ m`, an `n`-th cyclotomic extension `L` of `F` embeds
 in an `m`-th one `L'`, and restriction along the embedding maps `Gal(L' / F)` onto `Gal(L / F)`. -/
 theorem exists_surjective_restrict_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
@@ -275,16 +308,49 @@ theorem exists_surjective_restrict_of_dvd {n m : ℕ} [NeZero m] (hnm : n ∣ m)
     ∃ (ι : L →ₐ[F] L') (r : Gal(L'/F) →* Gal(L/F)), Function.Surjective r ∧
       ∀ σ x, ι (r σ x) = σ (ι x) := by
   obtain ⟨k, rfl⟩ := hnm
-  have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * k))⟩
-  -- The `n`-th roots of unity of `L'` generate a copy `M` of `L` inside `L'`; restrict along it.
-  have hη : IsPrimitiveRoot (zeta (n * k) F L' ^ k) n :=
-    (zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)
-  let M := IntermediateField.adjoin F {zeta (n * k) F L' ^ k}
-  have : IsCyclotomicExtension {n} F M := hη.intermediateField_adjoin_isCyclotomicExtension F
-  have : IsGalois F L := isGalois {n} F L
   have : IsGalois F L' := isGalois {n * k} F L'
-  let ι : L →ₐ[F] L' := M.val.comp (algEquiv {n} F M L).symm.toAlgHom
-  exact ⟨ι, ι.restrictNormalHom, ι.restrictNormalHom_surjective, ι.restrictNormalHom_commutes⟩
+  exact exists_surjective_restrict_of_isPrimitiveRoot F
+    ((zeta_spec (n * k) F L').pow (NeZero.pos _) (mul_comm n k)) L
+
+/-- Let `L` be an `n`-th cyclotomic extension of `F`. If the exponent of `Gal(L / F)` divides `i`,
+then the `i`-th power of every automorphism of every extension `K` of `F` fixes the `n`-th roots of
+unity of `K`. -/
+theorem zpow_apply_eq_self_of_exponent_aut_dvd {n : ℕ} [NeZero n] (L : Type*) [Field L]
+    [Algebra F L] [IsCyclotomicExtension {n} F L] {i : ℤ}
+    (h : (Monoid.exponent Gal(L/F) : ℤ) ∣ i) {K : Type*} [Field K] [Algebra F K] (σ : Gal(K/F))
+    {x : K} (hx : x ^ n = 1) : (σ ^ i) x = x := by
+  have hn : orderOf x ∣ n := orderOf_dvd_of_pow_eq_one hx
+  have : NeZero (orderOf x) := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne n) hn⟩
+  -- The restriction of `σ` to `M = F(x)` lies in a quotient of `Gal(L / F)`.
+  let M := IntermediateField.adjoin F {x}
+  have : IsCyclotomicExtension {orderOf x} F M :=
+    (IsPrimitiveRoot.orderOf x).intermediateField_adjoin_isCyclotomicExtension F
+  have : IsGalois F M := isGalois {orderOf x} F M
+  obtain ⟨-, r, hr, -⟩ := exists_surjective_restrict_of_dvd F hn L M
+  obtain ⟨τ, hτ⟩ := hr (M.val.restrictNormalHom σ)
+  have hσ := M.val.restrictNormalHom_commutes (σ ^ i)
+    ⟨x, IntermediateField.mem_adjoin_simple_self F x⟩
+  rw [map_zpow, ← hτ, ← map_zpow, Group.exponent_dvd_iff_forall_zpow_eq_one.1 h, map_one] at hσ
+  exact hσ.symm
+
+/-- **The exponent of a cyclotomic Galois group.** Let `K` be a normal extension of `F` containing a
+primitive `n`-th root of unity `ζ`, and let `L` be an `n`-th cyclotomic extension of `F`. The
+exponent of `Gal(L / F)` divides `i` exactly when the `i`-th powers of the automorphisms of `K / F`
+fix `ζ`. -/
+theorem exponent_aut_dvd_iff {n : ℕ} [NeZero n] {K : Type*} [Field K] [Algebra F K] [Normal F K]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ n) (L : Type*) [Field L] [Algebra F L]
+    [IsCyclotomicExtension {n} F L] {i : ℤ} :
+    (Monoid.exponent Gal(L/F) : ℤ) ∣ i ↔ ∀ σ : Gal(K/F), (σ ^ i) ζ = ζ := by
+  refine ⟨fun h σ ↦ zpow_apply_eq_self_of_exponent_aut_dvd F L h σ hζ.pow_eq_one, fun h ↦ ?_⟩
+  obtain ⟨ι, r, hr, hι⟩ := exists_surjective_restrict_of_isPrimitiveRoot F hζ L
+  rw [Group.exponent_dvd_iff_forall_zpow_eq_one, hr.forall]
+  intro σ
+  -- The image in `K` of a primitive `n`-th root of unity of `L` is a power of `ζ`.
+  have hξ := zeta_spec n F L
+  have hinj : Function.Injective ι := ι.injective
+  obtain ⟨k, -, hk⟩ := hζ.eq_pow_of_pow_eq_one (hξ.map_of_injective hinj).pow_eq_one
+  rw [← map_zpow, ← (hξ.autToPow_injective F).eq_iff, map_one, hξ.autToPow_eq_one_iff]
+  exact hinj (by rw [hι, ← hk, map_pow, h σ])
 
 /-- **Inversion descends in level.** For `n ∣ m`, if an automorphism of an `m`-th cyclotomic
 extension of `F` inverts the `m`-th roots of unity, then some automorphism of any `n`-th cyclotomic

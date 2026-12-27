@@ -75,7 +75,8 @@ noncomputable def KGroup.prodEquiv : (E.prod E').KGroup n ≃* E.KGroup n × E'.
   .ofBijective ((KGroup.map (isConflationExact_fst_prod E E') n).prod
       (KGroup.map (isConflationExact_snd_prod E E') n)) <| by
     rw [KGroup.map_def, KGroup.map_def]
-    exact Functor.classifyingSpaceHomotopyGroupHom_prod_bijective _ _ _ _
+    exact Functor.classifyingSpaceHomotopyGroupHom_prod_bijective
+      (Functor.isWeakHomotopyEquivalence_classifyingSpaceMap _) _ _
 
 /-- The two components of `KGroup.prodEquiv` are the maps induced by the two projections. -/
 theorem KGroup.prodEquiv_apply (x : (E.prod E').KGroup n) :
