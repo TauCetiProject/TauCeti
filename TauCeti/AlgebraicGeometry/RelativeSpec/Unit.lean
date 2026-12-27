@@ -53,25 +53,8 @@ variable {X : Scheme.{u}} (A : CommMon X.Modules) [A.X.IsQuasicoherent]
 
 /-- The chart of the relative spectrum over an affine open `U` lies over `U`. -/
 lemma top_le_preimage_relativeSpecToBase (U : X.AffineZariskiSite) :
-    ⊤ ≤ A.relativeSpecCover.f U ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) := by
-  rw [A.relativeSpecToBase_preimage U, Scheme.Hom.preimage_opensRange]
-
-/-- The chart comparisons are compatible with restriction between affine opens: the charts are
-glued along the spectra of the restriction maps of `A`. -/
-private lemma relativeGluingDataSectionsIso_hom_naturality {U U' : X.AffineZariskiSite}
-    (i : U ⟶ U') :
-    A.relativeSpec.presheaf.map
-        (homOfLE (Scheme.Hom.preimage_mono _ ((toOpensFunctor X).map i).le)).op ≫
-      (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U).hom =
-    (relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U').hom ≫
-      A.sectionsPresheaf.map ((toOpensFunctor X).map i).op := by
-  rw [relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U
-      (A.top_le_preimage_relativeSpecToBase U),
-    relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U'
-      (A.top_le_preimage_relativeSpecToBase U')]
-  exact (Scheme.Hom.map_appLE_assoc _ _ _ _).trans
-    (Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _
-      (map_comp_relativeGluingDataChart A.coequifibered_toSectionsPresheaf i).symm _ _)
+    ⊤ ≤ A.relativeSpecCover.f U ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) :=
+  top_le_preimage_relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
 
 /-- Sections of the function algebra of `Spec_X A` above an affine open are the sections of `A`.
 
@@ -108,7 +91,8 @@ private def affineSectionsIso :
   Functor.isoWhiskerLeft _ A.relativeSpecToBase.pushforwardStructureAlgebraPresheafIso ≪≫
     NatIso.ofComponents
       (fun U ↦ relativeGluingDataSectionsIso A.coequifibered_toSectionsPresheaf U.unop)
-      (fun i ↦ relativeGluingDataSectionsIso_hom_naturality A i.unop)
+      (fun i ↦
+        relativeGluingDataSectionsIso_hom_naturality A.coequifibered_toSectionsPresheaf i.unop)
 
 /-- The extension of the affine section comparisons to all opens, using that both presheaves
 of rings are sheaves and that affine opens are cover-dense. -/

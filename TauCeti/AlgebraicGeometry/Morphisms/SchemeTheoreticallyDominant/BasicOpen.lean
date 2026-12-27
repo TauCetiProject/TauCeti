@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.Algebra.Regular.SMul
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -45,18 +47,12 @@ to every open is a nonzerodivisor. -/
 theorem res_mem_nonZeroDivisors (t : Γ(X, ⊤))
     [IsSchemeTheoreticallyDominant (X.basicOpen t).ι] (U : X.Opens) :
     X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t ∈ nonZeroDivisors Γ(X, U) := by
-  rw [mem_nonZeroDivisors_iff_right]
-  intro x hx
-  refine (X.basicOpen t).ι.app_injective U ?_
   have hle : (X.basicOpen t).ι ''ᵁ (X.basicOpen t).ι ⁻¹ᵁ U ≤ X.basicOpen t :=
     (Scheme.Hom.image_le_opensRange _ _).trans (X.basicOpen t).opensRange_ι.le
   have ht : IsUnit ((X.basicOpen t).ι.app U (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t)) :=
     (congrArg IsUnit ((ConcreteCategory.congr_hom (Scheme.Opens.ι_app _ U) _).trans
       (TopCat.Presheaf.restrict_restrict _ le_top t))).mpr (X.isUnit_res_of_le_basicOpen t hle)
-  have h := congrArg ((X.basicOpen t).ι.app U) hx
-  rw [map_mul, map_zero] at h
-  rw [map_zero]
-  exact ht.mul_left_eq_zero.mp h
+  exact mem_nonZeroDivisors_of_injective ((X.basicOpen t).ι.app_injective U) ht.mem_nonZeroDivisors
 
 /-- If the restrictions of `t` to the members of an affine open cover are nonzerodivisors, then the
 open where `t` is invertible is scheme-theoretically dense. -/
@@ -65,24 +61,18 @@ theorem isSchemeTheoreticallyDominant_ι_basicOpen (t : Γ(X, ⊤)) {ι : Type*}
     (h : ∀ i, X.presheaf.map (homOfLE (le_top : (U i).val ≤ ⊤)).op t ∈
       nonZeroDivisors Γ(X, (U i).val)) :
     IsSchemeTheoreticallyDominant (X.basicOpen t).ι := by
-  rw [isSchemeTheoreticallyDominant_iff]
-  refine IdealSheafData.ext_of_iSup_eq_top U hU fun i ↦ ?_
-  rw [Scheme.Hom.ker_apply, IdealSheafData.ideal_bot, Pi.bot_apply, ← le_bot_iff]
-  intro x hx
-  let s := X.presheaf.map (homOfLE (le_top : (U i).val ≤ ⊤)).op t
-  have hs : X.basicOpen s ≤ (X.basicOpen t).ι ''ᵁ (X.basicOpen t).ι ⁻¹ᵁ (U i).val := by
-    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
-      Scheme.basicOpen_res, inf_comm]
-  -- `x` vanishes where `t` is invertible, so it is killed by a power of `t`.
-  have hx' : algebraMap Γ(X, (U i).val) Γ(X, X.basicOpen s) x =
-      algebraMap Γ(X, (U i).val) Γ(X, X.basicOpen s) 0 :=
-    (TopCat.Presheaf.restrict_restrict hs _ x).symm.trans <| (congrArg _
-      ((ConcreteCategory.congr_hom (Scheme.Opens.ι_app _ (U i).val) x).symm.trans
-        (RingHom.mem_ker.mp hx))).trans <| (map_zero _).trans (map_zero _).symm
-  have := (U i).property.isLocalization_basicOpen s
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalization.exists_of_eq (M := Submonoid.powers s) hx'
-  rw [mul_zero] at hn
-  exact (mem_nonZeroDivisors_iff.mp (pow_mem (h i) n)).1 x hn
+  -- The open is the complement of the effective Cartier divisor of zeros of `t`.
+  have hI : (IdealSheafData.ofIdealTop (Ideal.span {t})).IsEffectiveCartier := by
+    refine (IdealSheafData.isEffectiveCartier_iff _).mpr fun x ↦ ?_
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.ge (Set.mem_univ x))
+    exact ⟨U i, hi, _, (TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).mpr (h i), by
+      rw [IdealSheafData.ofIdealTop_ideal, Ideal.map_span, Set.image_singleton]⟩
+  have hc : (IdealSheafData.ofIdealTop (Ideal.span {t})).support.compl = X.basicOpen t := by
+    refine Opens.ext ?_
+    rw [Closeds.coe_compl, IdealSheafData.coe_support_ofIdealTop, Scheme.zeroLocus_span,
+      Scheme.zeroLocus_singleton, compl_compl]
+  rw [← hc]
+  exact hI.isSchemeTheoreticallyDominant_support_compl_ι
 
 /-- If `t` is invertible, the open where it is invertible is scheme-theoretically dense. -/
 theorem isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit {t : Γ(X, ⊤)} (ht : IsUnit t) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.AffineZariskiSite
 public import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
@@ -197,6 +198,16 @@ instance isOpenImmersion_deformationSpaceChart (U : Y.AffineZariskiSite) :
     IsOpenImmersion (I.deformationSpaceChart U) :=
   isOpenImmersion_relativeGluingDataChart _ U
 
+/-- The charts of the deformation space are compatible with restriction. The transition map is the
+spectrum of the restriction map of `extendedReesPresheaf I` (`extendedReesPresheaf_map`). -/
+-- Not a simp lemma: `i` occurs in the left-hand side only inside proofs, so `simp` cannot find it.
+@[reassoc]
+lemma map_comp_deformationSpaceChart {U V : Y.AffineZariskiSite} (i : U ⟶ V) :
+    Spec.map (CommRingCat.ofHom (Ideal.extendedReesAlgebra.map _ (I.idealOn_le_comap i))) ≫
+        I.deformationSpaceChart V =
+      I.deformationSpaceChart U :=
+  map_comp_relativeGluingDataChart I.coequifibered_toExtendedReesPresheaf i
+
 /-- The image of the chart over `U` is the part of the deformation space over `U`. -/
 @[simp]
 lemma opensRange_deformationSpaceChart (U : Y.AffineZariskiSite) :
@@ -263,6 +274,25 @@ def deformationSpaceSectionsIso (U : Y.AffineZariskiSite) :
       CommRingCat.of (I.idealOn U).extendedReesAlgebra :=
   relativeGluingDataSectionsIso I.coequifibered_toExtendedReesPresheaf U
 
+/-- The identification of the functions over `U` with the extended Rees algebra of `I(U)` is
+pullback to the chart over `U`. -/
+lemma deformationSpaceSectionsIso_hom (U : Y.AffineZariskiSite)
+    (e : ⊤ ≤ I.deformationSpaceChart U ⁻¹ᵁ I.deformationSpaceToBase ⁻¹ᵁ U.toOpens) :
+    (I.deformationSpaceSectionsIso U).hom =
+      (I.deformationSpaceChart U).appLE _ ⊤ e ≫ (Scheme.ΓSpecIso _).hom :=
+  relativeGluingDataSectionsIso_hom I.coequifibered_toExtendedReesPresheaf U e
+
+/-- The identifications of the functions over the affine opens of `Y` with the extended Rees
+algebras are compatible with restriction. -/
+@[reassoc]
+lemma deformationSpaceSectionsIso_hom_naturality {U V : Y.AffineZariskiSite} (i : U ⟶ V) :
+    I.deformationSpace.presheaf.map
+        (homOfLE (I.deformationSpaceToBase.preimage_mono (toOpens_mono i.le))).op ≫
+      (I.deformationSpaceSectionsIso U).hom =
+    (I.deformationSpaceSectionsIso V).hom ≫
+      CommRingCat.ofHom (Ideal.extendedReesAlgebra.map _ (I.idealOn_le_comap i)) :=
+  relativeGluingDataSectionsIso_hom_naturality I.coequifibered_toExtendedReesPresheaf i
+
 /-- The functions pulled back from `U` correspond to the scalars of the extended Rees algebra. -/
 @[simp]
 lemma deformationSpaceSectionsIso_hom_app (U : Y.AffineZariskiSite) (r : Γ(Y, U.toOpens)) :
@@ -288,15 +318,10 @@ private lemma parameter_mem_nonZeroDivisors (U : Y.AffineZariskiSite) :
       (homOfLE (le_top : I.deformationSpaceToBase ⁻¹ᵁ U.toOpens ≤ ⊤)).op
         I.deformationSpaceParameter ∈ nonZeroDivisors Γ(I.deformationSpace, _) := by
   let e := (I.deformationSpaceSectionsIso U).commRingCatIsoToRingEquiv
-  rw [mem_nonZeroDivisors_iff_right]
-  intro x hx
-  refine e.injective (Ideal.extendedReesAlgebra.isSMulRegular_tInv (I.idealOn U) ?_)
-  have h := congrArg e hx
-  rw [map_mul, map_zero, mul_comm] at h
-  rw [map_zero]
-  dsimp only
-  rw [smul_zero, smul_eq_mul]
-  exact (congrArg (· * e x) (I.deformationSpaceSectionsIso_hom_parameter U).symm).trans h
+  refine mem_nonZeroDivisors_of_injective e.injective ?_
+  exact (congrArg (· ∈ nonZeroDivisors _) (I.deformationSpaceSectionsIso_hom_parameter U)).mpr
+    ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).mp
+      (Ideal.extendedReesAlgebra.isSMulRegular_tInv _))
 
 /-- **The parameter of the deformation space is a nonzerodivisor**: the open where it is invertible
 is scheme-theoretically dense. -/
@@ -324,11 +349,8 @@ theorem comap_deformationSpaceToBase_le :
   let at' : (I.idealOn U').extendedReesAlgebra :=
     ⟨LaurentPolynomial.C a * LaurentPolynomial.T 1,
       Ideal.C_mul_T_mem_extendedReesAlgebra_iff.mpr (by simpa using ha)⟩
-  have h : algebraMap _ _ a = Ideal.extendedReesAlgebra.tInv (I.idealOn U') * at' := by
-    refine Subtype.ext ?_
-    rw [Subalgebra.coe_algebraMap, Subalgebra.coe_mul, Ideal.extendedReesAlgebra.coe_tInv,
-      ← LaurentPolynomial.C_eq_algebraMap, mul_left_comm, ← LaurentPolynomial.T_add,
-      neg_add_cancel, LaurentPolynomial.T_zero, mul_one]
+  have h : algebraMap _ _ a = Ideal.extendedReesAlgebra.tInv (I.idealOn U') * at' :=
+    (Ideal.extendedReesAlgebra.C_mul_T_one_mul_tInv _).symm.trans (mul_comm _ _)
   refine ⟨e.symm at', e.injective ?_⟩
   rw [map_mul, e.apply_symm_apply]
   exact (I.deformationSpaceSectionsIso_hom_app U' a).trans (h.trans

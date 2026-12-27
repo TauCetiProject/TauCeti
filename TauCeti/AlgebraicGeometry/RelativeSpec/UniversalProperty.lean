@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Counit
 public import TauCeti.AlgebraicGeometry.RelativeSpec.PullbackAlgebra
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Unit
-public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 
 /-!

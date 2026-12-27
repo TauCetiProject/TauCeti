@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # The zero section of affine space, and the zero locus of functions
@@ -115,9 +116,7 @@ theorem isPullback_homOfVector_zero {n A : Type u} [CommRing A] (t : n → A) {I
       rw [homOfVector_appTop_coord, homOfVector_appTop_coord] at h
       exact h.trans (map_zero _)
     let φ : CommRingCat.of A ⟶ Γ(s.pt, ⊤) := (Scheme.ΓSpecIso (.of A)).inv ≫ s.fst.appTop
-    have hφ : s.pt.toSpecΓ ≫ Spec.map φ = s.fst := by
-      rw [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv,
-        Category.comp_id]
+    have hφ : s.pt.toSpecΓ ≫ Spec.map φ = s.fst := Scheme.toSpecΓ_SpecMap_eq_iff.mpr rfl
     let ψ : CommRingCat.of (A ⧸ I) ⟶ Γ(s.pt, ⊤) :=
       CommRingCat.ofHom (Ideal.Quotient.lift I φ.hom fun a ha ↦
         (Ideal.span_le (I := RingHom.ker φ.hom)).mpr (Set.range_subset_iff.mpr hs₂) ha)

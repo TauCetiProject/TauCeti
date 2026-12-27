@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Rees
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Iso
 import TauCeti.RingTheory.ReesAlgebra.Extended.SpecialFiber
 
 /-!
@@ -182,16 +183,10 @@ private lemma isPullback_coneToReesSpec :
     j.ker.reesAlgebra).hom
   have : IsIso φ := inferInstanceAs (IsIso ((ObjectProperty.ι _).map
     ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app j.ker.reesAlgebra)))
-  have h := isPullback_relativeSpecPullbackFst
-    (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j
-  refine h.of_iso (asIso (CommMon.relativeSpecMap φ)).symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    ?_ ?_ ?_ ?_
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv]
-    exact (IsIso.inv_hom_id_assoc _ _).symm
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp]
-    exact CommMon.relativeSpecMap_relativeSpecToBase φ
-  · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
-  · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
+  have h := (isPullback_relativeSpecPullbackFst
+    (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j).precomp_iso
+      (asIso (CommMon.relativeSpecMap φ))
+  rwa [asIso_hom, CommMon.relativeSpecMap_relativeSpecToBase] at h
 
 variable [IsClosedImmersion j]
 
@@ -270,13 +265,9 @@ theorem isPullback_normalConeToDeformationSpace :
   have h₁ : IsPullback (i.normalConeToCone ≫ i.liftCoborder.coneToDeformationSpace)
       (i.normalConeToBase ≫ i.liftCoborder) i.liftCoborder.ker.deformationSpaceToAffineLine
         (AffineSpace.zeroSection (ULift.{u} Unit) _) := by
-    refine i.liftCoborder.isPullback_coneToDeformationSpace.of_iso (asIso i.normalConeToCone).symm
-      (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
-    · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.inv_hom_id_assoc]
-    · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
-        ← Category.assoc, normalConeToCone_toBase]
-    · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
-    · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
+    have h := i.liftCoborder.isPullback_coneToDeformationSpace.precomp_iso
+      (asIso i.normalConeToCone)
+    rwa [asIso_hom, ← Category.assoc, normalConeToCone_toBase] at h
   have h₂ := (isPullback_comp_eqToHom i.ker_liftCoborder h₁).paste_horiz
     (i.ker.isPullback_deformationSpaceMap_toAffineLine_of_flat ι)
   rw [AffineSpace.zeroSection_map] at h₂

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
@@ -31,7 +32,8 @@ of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instan
 
 ## Main declarations
 
-* `Scheme.AffineZariskiSite.relativeGluingDataSectionsIso`: the functions over `U` are `F(U)`.
+* `Scheme.AffineZariskiSite.relativeGluingDataSectionsIso`: the functions over `U` are `F(U)`,
+  compatibly with restriction (`relativeGluingDataSectionsIso_hom_naturality`).
 * `Scheme.AffineZariskiSite.relativeGluingDataLift`: the morphism `T ⟶ (relativeGluingData H).glued`
   induced by ring homomorphisms `F(U) → Γ(T, q⁻¹ U)`.
 * `Scheme.AffineZariskiSite.exists_ι_comp_eq_of_comp_toBase`: every morphism over `X` has this form
@@ -62,6 +64,11 @@ variable {X T : Scheme.{u}} {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
 
 /-! ### Functions on the glued scheme -/
 
+/-- The chart of the glued scheme over an affine open `U` of `X` lies over `U`. -/
+lemma top_le_preimage_relativeGluingDataChart (U : X.AffineZariskiSite) :
+    ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
+  rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
+
 /-- The functions on the part of the glued scheme over an affine open `U` of `X` are `F(U)`. -/
 def relativeGluingDataSectionsIso (U : X.AffineZariskiSite) :
     Γ((relativeGluingData H).glued, (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens) ≅ F.obj (op U) :=
@@ -70,7 +77,8 @@ def relativeGluingDataSectionsIso (U : X.AffineZariskiSite) :
         (relativeGluingData_toBase_preimage H U).symm)).op ≪≫
     (relativeGluingDataChart H U).appIso ⊤ ≪≫ Scheme.ΓSpecIso _
 
-/-- The identification of the functions over `U` with `F(U)` is pullback to the chart. -/
+/-- The identification of the functions over `U` with `F(U)` is pullback to the chart. The
+inequality is `top_le_preimage_relativeGluingDataChart H U`. -/
 lemma relativeGluingDataSectionsIso_hom (U : X.AffineZariskiSite)
     (e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens) :
     (relativeGluingDataSectionsIso H U).hom =
@@ -80,14 +88,26 @@ lemma relativeGluingDataSectionsIso_hom (U : X.AffineZariskiSite)
   congr 1
   exact Scheme.Hom.map_appLE _ _ _
 
+/-- The identifications of the functions over the affine opens of `X` with the rings `F(U)` are
+compatible with restriction. -/
+@[reassoc]
+lemma relativeGluingDataSectionsIso_hom_naturality {U V : X.AffineZariskiSite} (i : U ⟶ V) :
+    (relativeGluingData H).glued.presheaf.map
+        (homOfLE ((relativeGluingData H).toBase.preimage_mono (toOpens_mono i.le))).op ≫
+      (relativeGluingDataSectionsIso H U).hom =
+    (relativeGluingDataSectionsIso H V).hom ≫ F.map i.op := by
+  rw [relativeGluingDataSectionsIso_hom H U (top_le_preimage_relativeGluingDataChart H U),
+    relativeGluingDataSectionsIso_hom H V (top_le_preimage_relativeGluingDataChart H V),
+    Scheme.Hom.map_appLE_assoc]
+  exact Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _ (map_comp_relativeGluingDataChart H i).symm _ _
+
 /-- Under the identification of the functions over `U` with `F(U)`, pullback along the structure
 morphism is the structure map `Γ(X, U) ⟶ F(U)`. -/
 @[reassoc (attr := simp)]
 lemma toBase_app_relativeGluingDataSectionsIso_hom (U : X.AffineZariskiSite) :
     (relativeGluingData H).toBase.app U.toOpens ≫ (relativeGluingDataSectionsIso H U).hom =
       α.app (op U) := by
-  have e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
-    rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
+  have e := top_le_preimage_relativeGluingDataChart H U
   have hU : IsAffineOpen U.toOpens := U.property
   -- The structure map, with its source stated as the ring of functions on `U`.
   let a : Γ(X, U.toOpens) ⟶ F.obj (op U) := α.app (op U)
@@ -143,12 +163,12 @@ lemma relativeGluingDataChart_appTop_function (U : X.AffineZariskiSite) :
 
 /-- Under the identification of the functions over `U` with `F(U)`, the function
 `relativeGluingDataFunction H s hs` is `s U`. -/
+@[simp]
 lemma relativeGluingDataSectionsIso_hom_function (U : X.AffineZariskiSite) :
     (relativeGluingDataSectionsIso H U).hom
       ((relativeGluingData H).glued.presheaf.map (homOfLE le_top).op
         (relativeGluingDataFunction H s hs)) = s U := by
-  have e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
-    rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
+  have e := top_le_preimage_relativeGluingDataChart H U
   have h : (relativeGluingData H).glued.presheaf.map (homOfLE le_top).op ≫
       (relativeGluingDataChart H U).appLE _ ⊤ e = (relativeGluingDataChart H U).appTop :=
     (Scheme.Hom.map_appLE _ _ _).trans (Scheme.Hom.appLE_eq_app (relativeGluingDataChart H U)
@@ -261,8 +281,8 @@ theorem exists_ι_comp_eq_of_comp_toBase {q : T ⟶ X} {f : T ⟶ (relativeGluin
   have hψ : V.toSpecΓ ≫ Spec.map ψ = k := by
     have h : V.topIso.hom ≫ V.topIso.inv = 𝟙 _ := V.topIso.hom_inv_id
     rw [Scheme.Opens.toSpecΓ, Category.assoc, ← Spec.map_comp, Category.assoc, Category.assoc, h,
-      Category.comp_id, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc,
-      toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+      Category.comp_id]
+    exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr rfl
   have ha : a ≫ ψ = q.app U.toOpens := Scheme.Opens.toSpecΓ_SpecMap_injective <| by
     rw [Spec.map_comp, reassoc_of% hψ, Scheme.Opens.toSpecΓ_naturality, ← hU.isoSpec_hom, ← hk₁,
       Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]

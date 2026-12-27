@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.ReesAlgebra.Extended.Lift
 
 /-!

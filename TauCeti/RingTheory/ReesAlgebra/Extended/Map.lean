@@ -6,12 +6,15 @@ Authors: GromovWitten Contributors, Codex, The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.ReesAlgebra.Extended
+public import TauCeti.RingTheory.ReesAlgebra.Map
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Localization
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Maps of extended Rees algebras
@@ -103,6 +106,15 @@ theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
   rw [coe_map, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
     ← C_eq_algebraMap, ← C_eq_algebraMap, LaurentPolynomial.mapRingHom_C]
 
+/-- The inclusion of the Rees algebra in the extended Rees algebra commutes with coefficient
+comparison. -/
+@[simp]
+theorem map_toExtendedRees (f : R →+* S) (h : I ≤ J.comap f) (x : reesAlgebra I) :
+    map f h (toExtendedRees I x) = toExtendedRees J (reesAlgebra.map f h x) := by
+  apply Subtype.ext
+  rw [coe_map, coe_toExtendedRees, coe_toExtendedRees, reesAlgebra.coe_map,
+    LaurentPolynomial.mapRingHom_toLaurent]
+
 /-- The symbol map to the special fibre commutes with coefficient comparison. -/
 @[simp]
 theorem toAssociatedGraded_map (f : R →+* S) (h : I ≤ J.comap f)
@@ -155,6 +167,8 @@ theorem map_surjective (f : R →+* S) (h : I ≤ J.comap f) (hf : Function.Surj
 
 section Localization
 
+open scoped AlgebraMonoidAlgebra
+
 variable [Algebra R S]
 
 /-- An element of `(I S)ⁿ`, multiplied by a power of `r`, comes from `Iⁿ`. -/
@@ -172,28 +186,15 @@ private lemma exists_pow_mul_eq_of_map_eq (r : R) [IsLocalization.Away r S]
     (h : I ≤ J.comap (algebraMap R S)) {x y : I.extendedReesAlgebra}
     (hxy : map (algebraMap R S) h x = map (algebraMap R S) h y) :
     ∃ k : ℕ, algebraMap R I.extendedReesAlgebra r ^ k * x = algebraMap R _ r ^ k * y := by
-  -- The coefficients of `x - y` are killed by powers of `r`; take the largest one.
-  have hc (n : ℤ) : algebraMap R S ((x : R[T;T⁻¹]).coeff n) =
-      algebraMap R S ((y : R[T;T⁻¹]).coeff n) := by
-    have := congrArg (fun z : J.extendedReesAlgebra ↦ (z : S[T;T⁻¹]).coeff n) hxy
-    simpa using this
-  have hex (n : ℤ) :
-      ∃ k : ℕ, r ^ k * (x : R[T;T⁻¹]).coeff n = r ^ k * (y : R[T;T⁻¹]).coeff n := by
-    obtain ⟨⟨_, k, rfl⟩, hk⟩ :=
-      IsLocalization.exists_of_eq (M := Submonoid.powers r) (hc n)
-    exact ⟨k, hk⟩
-  choose k hk using hex
-  let s := (x : R[T;T⁻¹]).coeff.support ∪ (y : R[T;T⁻¹]).coeff.support
-  refine ⟨s.sup k, Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_))⟩
-  rw [Subalgebra.coe_mul, Subalgebra.coe_mul, Subalgebra.coe_pow, Subalgebra.coe_algebraMap,
-    ← map_pow, ← Algebra.smul_def, ← Algebra.smul_def, AddMonoidAlgebra.coeff_smul,
-    AddMonoidAlgebra.coeff_smul, smul_apply, smul_apply, smul_eq_mul,
-    smul_eq_mul]
-  by_cases hn : n ∈ s
-  · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := k) hn)
-    rw [hm, add_comm, pow_add, mul_assoc, mul_assoc, hk]
-  · rw [Finset.mem_union, not_or, Finsupp.notMem_support_iff, Finsupp.notMem_support_iff] at hn
-    rw [hn.1, hn.2]
+  -- The Laurent polynomials over `S` are the localization of those over `R`.
+  have := AddMonoidAlgebra.isLocalization_coefficients R (M := ℤ) (S := S) (Submonoid.powers r)
+  have hxy' : algebraMap R[T;T⁻¹] S[T;T⁻¹] x = algebraMap R[T;T⁻¹] S[T;T⁻¹] y := by
+    have h' := congrArg Subtype.val hxy
+    rwa [coe_map, coe_map] at h'
+  obtain ⟨⟨_, _, ⟨k, rfl⟩, rfl⟩, hk⟩ := IsLocalization.exists_of_eq
+    (M := Algebra.algebraMapSubmonoid R[T;T⁻¹] (Submonoid.powers r)) hxy'
+  refine ⟨k, Subtype.ext ?_⟩
+  simpa using hk
 
 /-- **The extended Rees algebra commutes with localization.** If `S` is the localization of `R`
 away from `r` and `J = I S`, the comparison `R[It, t⁻¹] → S[Jt, t⁻¹]` is the localization away

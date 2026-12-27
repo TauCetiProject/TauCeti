@@ -66,11 +66,7 @@ theorem ringHom_ext_of_mem_nonZeroDivisors {f g : I.extendedReesAlgebra →+* S}
         ← C_eq_algebraMap, mul_neg_one]
     rw [hx, map_mul, map_mul, map_pow, map_pow, hr, ht]
   · lift n to ℕ using hn'
-    have hx : (⟨C r * T (n : ℤ), hn⟩ : I.extendedReesAlgebra) * tInv I ^ n =
-        algebraMap R _ r := by
-      refine Subtype.ext ?_
-      rw [Subalgebra.coe_mul, Subalgebra.coe_pow, coe_tInv, T_pow, Subalgebra.coe_algebraMap,
-        ← C_eq_algebraMap, mul_neg_one, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+    have hx := C_mul_T_mul_tInv_pow hn
     refine mul_cancel_right_mem_nonZeroDivisors (pow_mem hs n) |>.mp ?_
     rw [← map_pow, ← map_mul, hx, ← hr, ← hx, map_mul, map_pow, map_pow, ht]
 
@@ -148,10 +144,8 @@ theorem lift_tInv : lift f hs h (tInv I) = s := by
 /-- The homomorphism `lift f hs h` sends `a t`, for `a ∈ I`, to the quotient of `f a` by `s`. -/
 theorem lift_C_mul_T_one_mul {a : R} (ha : C a * T 1 ∈ I.extendedReesAlgebra) :
     lift f hs h ⟨C a * T 1, ha⟩ * s = f a := by
-  refine (congrArg _ (lift_tInv f hs h).symm).trans <| (map_mul _ _ _).symm.trans <|
-    (congrArg _ (Subtype.ext ?_)).trans (lift_algebraMap f hs h a)
-  rw [Subalgebra.coe_mul, coe_tInv, Subalgebra.coe_algebraMap, ← C_eq_algebraMap, mul_T_assoc,
-    add_neg_cancel, T_zero, mul_one]
+  have h' := congrArg (lift f hs h) (C_mul_T_one_mul_tInv ha)
+  rwa [map_mul, lift_tInv, lift_algebraMap] at h'
 
 end Lift
 
