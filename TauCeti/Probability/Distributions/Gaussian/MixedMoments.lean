@@ -22,14 +22,17 @@ import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 The fourth centered moment of four linear observables is the sum of the three products of
 their pairwise covariances. The formula allows repeated observables and singular covariance.
 For a multivariate Gaussian this gives the coordinate identity
-`E[Zᵢ Zⱼ Zₖ Zₗ] = Sᵢⱼ Sₖₗ + Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ` for centered coordinates.
+`E[Zᵢ Zⱼ Zₖ Zₗ] = Sᵢⱼ Sₖₗ + Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ` for centered coordinates, together with the
+centered second coordinate moment `E[Zᵢ Zⱼ] = Sᵢⱼ` and the coordinate-product covariance
+`cov(Zᵢ Zⱼ, Zₖ Zₗ) = Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ`.
 
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
 specialized to the multivariate law and to standard Gaussian inner-product observables (mean
 zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
-finite `Lᵖ` membership). Finite products of affine linear observables are integrable, and so are
-polynomials in linear observables. Polarizing the existing scalar fourth-moment formula avoids any
-invertibility requirement.
+finite `Lᵖ` membership). Products of two continuous linear functionals lie in every finite `Lᵖ`
+(`ProbabilityTheory.IsGaussian.memLp_mul_dual`), finite products of affine linear observables are
+integrable, and so are polynomials in linear observables. Polarizing the existing scalar
+fourth-moment formula avoids any invertibility requirement.
 
 For a jointly Gaussian pair of real random variables it gives
 `E[(X - E X)² (Y - E Y)²] = Var X Var Y + 2 cov(X, Y)²`, so the centred squares have covariance
@@ -55,6 +58,17 @@ namespace ProbabilityTheory.IsGaussian
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
+
+/-- The product of two continuous linear functionals lies in `Lᵖ` for every finite `p` under any
+Gaussian measure. -/
+theorem memLp_mul_dual (μ : Measure E) [IsGaussian μ] (L₁ L₂ : StrongDual ℝ E)
+    (p : ℝ≥0∞) (hp : p ≠ ∞) : MemLp (fun x ↦ L₁ x * L₂ x) p μ := by
+  have : ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
+    rw [ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← two_mul,
+      ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]⟩
+  have h2p : 2 * p ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp
+  exact (IsGaussian.memLp_dual μ L₁ (2 * p) h2p).fun_mul
+    (IsGaussian.memLp_dual μ L₂ (2 * p) h2p)
 
 /-- Finite products of affine linear observables of a Gaussian measure are integrable,
 including real or complex observables and the empty product. -/
@@ -193,6 +207,52 @@ theorem integral_mul_mul_mul_multivariateGaussian
     (∫ x, x i * x j * x k * x l ∂multivariateGaussian 0 S) =
       S i j * S k l + S i k * S j l + S i l * S j k := by
   simpa using integral_mul_mul_mul_sub_multivariateGaussian 0 hS i j k l
+
+/-- The centered second coordinate moment of a multivariate Gaussian equals the corresponding entry
+of its positive-semidefinite covariance parameter. -/
+@[simp]
+theorem integral_mul_sub_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (i j : ι) :
+    (∫ x, (x i - m i) * (x j - m j) ∂multivariateGaussian m S) = S i j := by
+  simpa [covariance] using covariance_eval_multivariateGaussian (μ := m) hS i j
+
+/-- The second coordinate moment of a centered multivariate Gaussian equals the corresponding entry
+of its positive-semidefinite covariance parameter. -/
+@[simp]
+theorem integral_mul_multivariateGaussian {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i j : ι) :
+    (∫ x, x i * x j ∂multivariateGaussian 0 S) = S i j := by
+  simpa [covariance] using
+    covariance_eval_multivariateGaussian (μ := (0 : EuclideanSpace ℝ ι)) hS i j
+
+/-- Covariance of two coordinate products under a centered multivariate Gaussian law:
+`cov(xᵢ xⱼ, xₖ xₗ) = Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ`. -/
+theorem covariance_mul_multivariateGaussian {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
+    (i j k l : ι) :
+    cov[fun x : EuclideanSpace ℝ ι ↦ x i * x j,
+        fun x ↦ x k * x l; multivariateGaussian 0 S] =
+      S i k * S j l + S i l * S j k := by
+  have hL2 (a b : ι) :
+      MemLp (fun x : EuclideanSpace ℝ ι ↦ x a * x b) 2 (multivariateGaussian 0 S) :=
+    IsGaussian.memLp_mul_dual _ (EuclideanSpace.proj a) (EuclideanSpace.proj b) 2 (by simp)
+  rw [covariance_eq_sub (hL2 i j) (hL2 k l),
+    Pi.mul_def, integral_mul_multivariateGaussian hS i j,
+    integral_mul_multivariateGaussian hS k l]
+  have hmul : (fun x : EuclideanSpace ℝ ι ↦ (x i * x j) * (x k * x l)) =
+      fun x ↦ x i * x j * x k * x l := funext fun x ↦ by ring
+  rw [hmul, integral_mul_mul_mul_multivariateGaussian hS i j k l]
+  ring
+
+/-- Covariance of two centered coordinate products under a multivariate Gaussian law:
+`cov((xᵢ - mᵢ)(xⱼ - mⱼ), (xₖ - mₖ)(xₗ - mₗ)) = Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ`. -/
+theorem covariance_mul_sub_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (i j k l : ι) :
+    cov[fun x : EuclideanSpace ℝ ι ↦ (x i - m i) * (x j - m j),
+        fun x ↦ (x k - m k) * (x l - m l); multivariateGaussian m S] =
+      S i k * S j l + S i l * S j k := by
+  have hmap : (multivariateGaussian 0 S).map (m + ·) = multivariateGaussian m S := by
+    simpa using map_const_add_multivariateGaussian 0 S m
+  rw [← hmap, covariance_map_fun (by fun_prop) (by fun_prop) (by fun_prop)]
+  simpa using covariance_mul_multivariateGaussian hS i j k l
 
 section StdGaussianInner
 

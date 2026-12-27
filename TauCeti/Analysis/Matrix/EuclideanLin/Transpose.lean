@@ -23,6 +23,8 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.inner_toEuclideanLin_eq_inner_transpose`: `⟪a, L u⟫ = ⟪Lᵀ a, u⟫` for a real matrix.
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
+* `Matrix.inner_toEuclideanLin_add`: `⟪x + y, A (x + y)⟫ = ⟪x, A x⟫ + ⟪(A + Aᵀ) x, y⟫ + ⟪y, A y⟫`
+  for a real square matrix.
 * `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
 * `Matrix.norm_toEuclideanLin_piLpExtendByZero_sq_sub_norm_sq`: the same identity for a vector
   extended by zero along an embedding `f`, in terms of the submatrix of the columns in the range
@@ -56,6 +58,17 @@ theorem inner_toEuclideanLin_eq_inner_transpose (L : Matrix m n ℝ)
 theorem adjoint_toEuclideanLin_eq_toEuclideanLin_transpose (L : Matrix m n ℝ) :
     LinearMap.adjoint L.toEuclideanLin = Lᵀ.toEuclideanLin := by
   rw [← toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
+
+/-- Expanding the real quadratic form `x ↦ ⟪x, A x⟫` at a sum `x + y` gives
+`⟪x, A x⟫ + ⟪(A + Aᵀ) x, y⟫ + ⟪y, A y⟫`. -/
+theorem inner_toEuclideanLin_add (A : Matrix n n ℝ) (x y : EuclideanSpace ℝ n) :
+    ⟪x + y, A.toEuclideanLin (x + y)⟫_ℝ =
+      ⟪x, A.toEuclideanLin x⟫_ℝ + ⟪(A + Aᵀ).toEuclideanLin x, y⟫_ℝ +
+        ⟪y, A.toEuclideanLin y⟫_ℝ := by
+  rw [map_add, inner_add_left, inner_add_right, inner_add_right,
+    inner_toEuclideanLin_eq_inner_transpose A x y, real_inner_comm (A.toEuclideanLin x) y,
+    map_add, LinearMap.add_apply, inner_add_left]
+  abel
 
 omit [DecidableEq m] in
 /-- The defect `‖L u‖² - ‖u‖²` of a matrix from an isometry is the quadratic form of

@@ -40,6 +40,7 @@ the sum of the entries `N a (t a)`.
 * `Matrix.trace_commutator_mul_of_commutator_eq_smul`: if `H * X - X * H = c • X`, then
   `trace ((X * Y - Y * X) * H) = c * trace (X * Y)`.
 * `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
+* `Matrix.trace_mul_mul_mul`: four-fold entry sum expansion of `trace (M₁ * M₂ * M₃ * M₄)`.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
@@ -127,6 +128,19 @@ theorem sub_single_trace_eq_sum_sum {R n : Type*} [AddCommGroup R] [Fintype n] [
       map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
   simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, h]
   rw [← matrix_eq_sum_single A]
+
+/-- Four-fold entry sum expansion of `tr (M₁ * M₂ * M₃ * M₄)`. The matrices may be rectangular. -/
+theorem trace_mul_mul_mul {R m n p q : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+    (M₁ : Matrix m n R) (M₂ : Matrix n p R) (M₃ : Matrix p q R) (M₄ : Matrix q m R) :
+    (M₁ * M₂ * M₃ * M₄).trace =
+      ∑ i, ∑ j, ∑ k, ∑ l, M₁ i j * M₂ j k * M₃ k l * M₄ l i := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm]
+  trans ∑ k, ∑ j, ∑ l, M₁ i j * M₂ j k * M₃ k l * M₄ l i
+  · exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_comm
+  · exact Finset.sum_comm
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
