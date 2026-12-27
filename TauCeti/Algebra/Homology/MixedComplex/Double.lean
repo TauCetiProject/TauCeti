@@ -72,20 +72,21 @@ noncomputable def double : MixedComplex C where
   shape_B i j h := dite_eq_right (by omega)
   B_B i j l := by
     by_cases h : i = n ∧ j = n + 1
-    · rw [dite_eq_right (c := j = n ∧ l = n + 1) (by omega), comp_zero]
+    · rw [dite_eq_left h, dite_eq_right, comp_zero]
+      omega
     · rw [dite_eq_right h, zero_comp]
   d_B_add_B_d i := by
     by_cases h₀ : i = n
     · subst h₀
-      rw [dite_eq_right (c := i - 1 = i ∧ i = i + 1) (by omega), dite_eq_left ⟨rfl, rfl⟩,
-        HomologicalComplex.double_d d (down_rel i) (by simp)]
+      rw [HomologicalComplex.double_d d (down_rel i) (by simp)]
       simp [reassoc_of% hβd]
     by_cases h₁ : i = n + 1
     · subst h₁
+      -- The degree `n + 1 - 1` below `n + 1` has to be named before it can be replaced by `n`.
       obtain ⟨m, hm⟩ : ∃ m, m = n + 1 - 1 := ⟨_, rfl⟩
-      rw [dite_eq_right (c := n + 1 = n ∧ n + 1 + 1 = n + 1) (by omega), ← hm]
+      rw [← hm]
       obtain rfl : m = n := by omega
-      rw [dite_eq_left ⟨rfl, rfl⟩, HomologicalComplex.double_d d (down_rel m) (by simp)]
+      rw [HomologicalComplex.double_d d (down_rel m) (by simp)]
       simp [reassoc_of% hdβ]
     · exact (isZero_double_X d (down_rel n) i h₁ h₀).eq_of_src _ _
 
@@ -114,7 +115,7 @@ lemma double_complex_d :
 lemma double_B :
     (double n d β hdβ hβd).B n (n + 1) =
       (doubleXIso n d β hdβ hβd).hom ≫ β ≫ (doubleXSuccIso n d β hdβ hβd).inv := by
-  refine (dite_eq_left (c := n = n ∧ n + 1 = n + 1) ⟨rfl, rfl⟩).trans ?_
+  refine (dite_eq_left ⟨rfl, rfl⟩).trans ?_
   simp only [XIsoOfEq_rfl, Iso.refl_hom, Iso.refl_inv, Category.id_comp, Category.comp_id,
     doubleXIso, doubleXSuccIso]
 
@@ -219,6 +220,16 @@ section ModuleCat
 
 variable {R : Type*} [Ring R] {X₀ X₁ : ModuleCat.{v} R} (n : ℤ) (d : X₁ ⟶ X₀) (β : X₀ ⟶ X₁)
   (hdβ : d ≫ β = 0) (hβd : β ≫ d = 0)
+
+/-- Every element of `X₀` is a cycle of `double n d β`. -/
+lemma exists_doubleXIso_hom_iCycles_eq (x : X₀) :
+    ∃ z : (double n d β hdβ hβd).complex.cycles n,
+      (doubleXIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles n z) = x := by
+  have h : (double n d β hdβ hβd).complex.d n (n - 1) = 0 :=
+    (HomologicalComplex.isZero_double_X d (down_rel n) _ (by omega) (by omega)).eq_zero_of_tgt _
+  refine ⟨(double n d β hdβ hβd).complex.moduleCatCyclesMk ((doubleXIso n d β hdβ hβd).inv x)
+    (n - 1) (by simp) (by rw [h]; rfl), ?_⟩
+  rw [iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply]
 
 /-- The homology of `double n d β` in degree `n` is the cokernel of `d`. -/
 noncomputable def doubleHomologyEquiv :

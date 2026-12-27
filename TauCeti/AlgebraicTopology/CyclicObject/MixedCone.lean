@@ -486,6 +486,25 @@ lemma homologyπ_mixedComplexHomologyIso_hom :
     ← homologyπ_naturality]
   exact homologyπ_extendHomologyIso_hom_assoc _ _ _ _
 
+/-- For a cyclic module, the identification `mixedComplexHomologyIso` sends the class of a cycle `z`
+to the class of the same element `c` of `Xₙ`. -/
+lemma mixedComplexHomologyIso_hom_homologyπ {R : Type*} [Ring R]
+    (X : CyclicObject (ModuleCat.{v} R)) {n : ℕ} (z : X.mixedComplex.complex.cycles n)
+    (c : ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).cycles n)
+    (hc : ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).iCycles n c =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom
+        (X.mixedComplex.complex.iCycles n z)) :
+    (X.mixedComplexHomologyIso n).hom (X.mixedComplex.complex.homologyπ n z) =
+      ((AlgebraicTopology.alternatingFaceMapComplex _).obj X.toSimplicial).homologyπ n c := by
+  have h : ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
+      cyclesMap X.hochschildComplexIso.hom n) z = c := by
+    refine moduleCat_iCycles_injective _ n (Eq.trans ?_ hc.symm)
+    rw [← ModuleCat.comp_apply, Category.assoc, cyclesMap_i, hochschildComplexIso_hom_f]
+    exact ConcreteCategory.congr_hom ((congrArg _ (Category.comp_id _)).trans
+      (extendCyclesIso_hom_iCycles _ e (embeddingDownNatDownInt_f n))) z
+  rw [← ModuleCat.comp_apply, homologyπ_mixedComplexHomologyIso_hom, ← Category.assoc,
+    ModuleCat.comp_apply, h]
+
 /-- The identification `mixedComplexHomologyIso` is natural. -/
 @[reassoc]
 lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
