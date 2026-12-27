@@ -191,11 +191,9 @@ lemma whiskerRight_comp_chainComplexPairing (X : SSet.{w}) {M' : C}
     (NatTrans.mapHomologicalComplex ((tensoringLeft C).map g) _).app (X.chainComplex S) ≫
         X.chainComplexPairing μ' =
       X.chainComplexPairing ((g ▷ S) ≫ μ') := by
-  ext n : 1
-  -- morphisms out of `M ⊗ Cₙ(X; S) ≅ Cₙ(X; M ⊗ S)` are determined on the simplices of `X`
-  rw [← cancel_epi (((chainComplexFunctorObjCompMapIso (tensorLeft M) S).inv.app X).f n)]
-  ext x
-  simp [ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f_assoc X (tensorLeft M),
-    whisker_exchange_assoc]
+  unfold chainComplexPairing
+  rw [mapHomologicalComplex_app_comp_chainComplexFunctorObjCompMapIso_hom_app_assoc X
+    ((tensoringLeft C).map g) S, Functor.map_comp, NatTrans.comp_app]
+  rfl
 
 end SSet
