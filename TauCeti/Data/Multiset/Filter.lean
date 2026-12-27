@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Multiset.Filter
+import Mathlib.Order.Interval.Set.Monotone
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Filtering a finite sum of multisets
@@ -83,12 +85,8 @@ theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α]
       grind
   | succ M ih =>
     -- Cut `[t 0, t (M + 1)]` into `[t 0, t M]`, `(t M, t (M + 1))` and `{t (M + 1)}`.
-    have h0 : t 0 ≤ t M := by
-      suffices ∀ m ≤ M, t 0 ≤ t m from this M le_rfl
-      intro m hm
-      induction m with
-      | zero => exact le_rfl
-      | succ m ihm => exact (ihm (by omega)).trans (ht m (by omega)).le
+    have h0 : t 0 ≤ t M := (strictMonoOn_Iic_of_lt_succ fun k hk ↦ ht k (by omega)).monotoneOn
+      (Set.mem_Iic.2 M.zero_le) Set.self_mem_Iic M.zero_le
     have h1 : t M < t (M + 1) := ht M (Nat.lt_succ_self M)
     rw [Finset.sum_range_succ, Finset.sum_range_succ _ (M + 1), add_add_add_comm,
       ← ih fun k hk ↦ ht k (by omega)]
