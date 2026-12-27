@@ -61,7 +61,8 @@ at every site of `S`, has entry size `0`, and so do its two terms, which form a 
   `TauCeti.cutPrice_eq_bot_iff`: the values of the cut price.
 * `TauCeti.cutPrice_of_forall`: on a set of sites on one side of the cut, the cut price of a
   nonzero tensor is `0`.
-* `TauCeti.cutPrice_eq_zero_of_eq_zero`: for `g = 0`, the cut price of a nonzero tensor is `0`.
+* `TauCeti.cutPrice_value_zero_of_coeff_ne_zero`: for the value `g = 0`, the cut price of a nonzero
+  tensor is `0`.
 * `TauCeti.cutPrice_one`: the unit tensor has cut price `0`.
 * `TauCeti.cutPrice_mul`, `TauCeti.cutPrice_smul`, `TauCeti.cutPrice_le_of_restrictLE`,
   `TauCeti.cutPrice_pad`: the cut price is additive under `⊗`, invariant under nonzero scaling and
@@ -177,9 +178,9 @@ theorem cutPrice_of_forall (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A)
     le_antisymm hle (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hT))
   rw [cutPrice_of_coeff_ne_zero hT, h1, Nat.cast_one, Real.logb_one, mul_zero, WithBot.coe_zero]
 
-/-- For `g = 0`, the cut price of a nonzero tensor is `0`. -/
-theorem cutPrice_eq_zero_of_eq_zero (hg : g = 0) (hT : T.coeff ≠ 0) : cutPrice A g S T = 0 := by
-  rw [cutPrice_of_coeff_ne_zero hT, hg, zero_mul, WithBot.coe_zero]
+/-- For the value `g = 0`, the cut price of a nonzero tensor is `0`. -/
+theorem cutPrice_value_zero_of_coeff_ne_zero (hT : T.coeff ≠ 0) : cutPrice A 0 S T = 0 := by
+  rw [cutPrice_of_coeff_ne_zero hT, zero_mul, WithBot.coe_zero]
 
 /-- The unit tensor has cut price `0`: its flattening rank is `1`. -/
 @[simp]
@@ -268,7 +269,7 @@ theorem cutPrice_sum_of_isBlockFamily (hg : 0 ≤ g) (hS : S.Nonempty) {d : S �
     obtain ⟨⟨a, ha, haA⟩, ⟨b, hb, hbA⟩⟩ := hcut
     rw [cutWidth_of_mem_of_notMem ha haA hb hbA]
     rcases hg.eq_or_lt with rfl | hg
-    · simp only [softMax_zero, key _ (cutPrice_eq_zero_of_eq_zero rfl)]
+    · simp only [softMax_zero, key _ cutPrice_value_zero_of_coeff_ne_zero]
       exact hf.entrySize_sum_eq_sup _
     have hsum := hf.flatRank_sum (S := univ.filter fun s : S => (s : X) ∈ A)
       (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) (by simpa using haA) (by simpa using hbA)
