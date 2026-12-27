@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.CategoryTheory.Inserter.Accessible
-public import TauCeti.CategoryTheory.Presentable.Dense
+public import Mathlib.CategoryTheory.Presentable.Dense
 
 import all Mathlib.CategoryTheory.Inserter.Accessible
-import Mathlib.CategoryTheory.Presentable.Dense
 
 /-!
 # The canonical diagram of an object of an inserter
@@ -49,14 +47,11 @@ the `κ`-presentable objects of `K` over `E.obj`. It forgets the structure maps.
 @[expose]
 def presentableProjection (E : Inserter F G) :
     CostructuredArrow ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι E ⥤
-      CostructuredArrow (isCardinalPresentable K κ).ι E.obj where
-  obj X := CostructuredArrow.mk
-    (Y := (⟨X.left.obj.obj, X.left.property⟩ : (isCardinalPresentable K κ).FullSubcategory))
-    X.hom.hom
-  map f := CostructuredArrow.homMk (ObjectProperty.homMk f.left.hom.hom) (by
-    simpa only [Inserter.comp_hom, ObjectProperty.ι_map, ObjectProperty.homMk_hom,
-      CostructuredArrow.mk_left, CostructuredArrow.mk_hom_eq_self] using
-      congrArg Inserter.Hom.hom (ObjectProperty.CostructuredArrow.left_hom_comp_hom f))
+      CostructuredArrow (isCardinalPresentable K κ).ι E.obj :=
+  letI Q := (isCardinalPresentable K κ).inverseImage (Inserter.proj F G)
+  CostructuredArrow.post Q.ι (Inserter.proj F G) E ⋙
+    CostructuredArrow.pre ((isCardinalPresentable K κ).lift (Q.ι ⋙ Inserter.proj F G)
+      fun X ↦ X.property) (isCardinalPresentable K κ).ι E.obj
 
 @[simp]
 lemma presentableProjection_obj_left_obj {E : Inserter F G}
@@ -79,45 +74,10 @@ lemma presentableProjection_map_left_hom {E : Inserter F G}
     ((presentableProjection κ E).map f).left.hom = f.left.hom.hom :=
   rfl
 
-private lemma left_hom_hom_comp {E : Inserter F G}
-    {X Y : CostructuredArrow
-      ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι E} (f : X ⟶ Y) :
-    f.left.hom.hom ≫ Y.hom.hom = X.hom.hom := by
-  have h := ObjectProperty.CostructuredArrow.left_hom_comp_hom
-    ((presentableProjection κ E).map f)
-  simpa only [presentableProjection_obj_left_obj, presentableProjection_obj_hom,
-    presentableProjection_map_left_hom] using h
-
 section CommonPentagon
 
 variable [IsCardinalAccessibleCategory K κ] [G.IsCardinalAccessible κ]
   [F.PreservesCardinalPresentable κ]
-
-/-- One step: given `T ⟶ T₁` over `E.obj` and a map `f : X ⟶ T` from the underlying object of an
-object of the diagram, the structure maps of `X` and of `E` are compatible with a map `F T ⟶ G T'`
-after passing to a further stage `T₁ ⟶ T'`. -/
-private lemma exists_pentagon (E : Inserter F G) (X : Δ κ E)
-    {T T₁ : CostructuredArrow (isCardinalPresentable K κ).ι E.obj}
-    (u₀ : T ⟶ T₁) (f : X.left.obj.obj ⟶ T.left.obj) (hf : f ≫ T.hom = X.hom.hom) :
-    ∃ (T' : CostructuredArrow (isCardinalPresentable K κ).ι E.obj) (u : T₁ ⟶ T')
-      (σ : F.obj T.left.obj ⟶ G.obj T'.left.obj),
-      F.map f ≫ σ = X.left.obj.hom ≫ G.map f ≫ G.map u₀.left.hom ≫ G.map u.left.hom ∧
-      F.map T.hom ≫ E.hom = σ ≫ G.map T'.hom := by
-  let O₀ := isCardinalPresentable K κ
-  have : IsFiltered (CostructuredArrow O₀.ι E.obj) := isFiltered_of_isCardinalFiltered _ κ
-  have : PreservesColimitsOfShape (CostructuredArrow O₀.ι E.obj) G :=
-    G.preservesColimitsOfShape_of_isCardinalAccessible_of_essentiallySmall κ _
-  let hG := isColimitOfPreserves G (O₀.ι.denseAt E.obj)
-  obtain ⟨T', u, σ, hσ, hσ'⟩ := IsCardinalPresentable.exists_of_square κ hG
-    (F.map f) (F.map T.hom ≫ E.hom) (X.left.obj.hom ≫ G.map f ≫ G.map u₀.left.hom) (by
-      dsimp
-      simp only [Category.id_comp]
-      rw [← F.map_comp_assoc, hf, X.hom.comm]
-      simp only [Category.assoc, ← G.map_comp,
-        ObjectProperty.CostructuredArrow.left_hom_comp_hom u₀, hf, ObjectProperty.ι_obj])
-  dsimp at u σ hσ hσ'
-  simp only [Category.id_comp] at hσ'
-  exact ⟨T', u, σ, by simpa only [Category.assoc] using hσ, hσ'⟩
 
 /-- Let `X i` be fewer than `κ` objects of the diagram over `E`, with maps `f i` over `E.obj` from
 their underlying objects to `T`. Then at some later stage `T ⟶ T'` there is one map `F T ⟶ G T'`
@@ -137,30 +97,30 @@ private lemma exists_common_pentagon {ι : Type w} (hι : HasCardinalLT ι κ)
     (isColimitOfPreserves G ((isCardinalPresentable K κ).ι.denseAt E.obj)) (F.map T.hom ≫ E.hom) T
   dsimp at u₀ σ₀ hσ₀
   simp only [Category.id_comp] at hσ₀
-  choose T₁' u₁ σ₁ hσ₁ hσ₁' using fun i ↦ exists_pentagon κ E (X i) u₀ (f i) (hf i)
-  -- The index `none` stands for the first map `σ₀`; it is needed when `ι` is empty.
-  let T₂ : Option ι → CostructuredArrow (isCardinalPresentable K κ).ι E.obj
-    | none => T₁ | some i => T₁' i
-  let ν : ∀ j, T ⟶ T₂ j
-    | none => u₀ | some i => u₀ ≫ u₁ i
-  let σ₂ : ∀ j, F.obj T.left.obj ⟶ G.obj (T₂ j).left.obj
-    | none => σ₀ | some i => σ₁ i
-  have hσ₂ : ∀ j, σ₂ j ≫ G.map (T₂ j).hom = F.map T.hom ≫ E.hom
-    | none => hσ₀ | some i => (hσ₁' i).symm
-  have hJ : HasCardinalLT (Option ι) κ := by
-    rwa [hasCardinalLT_option_iff _ _ (Cardinal.IsRegular.aleph0_le Fact.out)]
-  obtain ⟨U, u, a, ha, h⟩ := G.exists_common_stage κ hJ E.obj ν σ₂ hσ₂
-  refine ⟨U, u, σ₀ ≫ G.map (a none).left.hom, ?_, fun i ↦ ?_⟩
-  · rw [Category.assoc, ← G.map_comp, ObjectProperty.CostructuredArrow.left_hom_comp_hom (a none)]
+  -- For every `i`, both composites agree over `E.obj`, hence at a later stage `T₂ i`.
+  have heq (i : ι) : (F.map (f i) ≫ σ₀) ≫ G.map T₁.hom =
+      ((X i).left.obj.hom ≫ G.map (f i) ≫ G.map u₀.left.hom) ≫ G.map T₁.hom := by
+    simp only [Category.assoc]
+    rw [hσ₀, ← F.map_comp_assoc, hf, (X i).hom.comm, ← G.map_comp, ← G.map_comp,
+      ObjectProperty.CostructuredArrow.left_hom_comp_hom u₀, hf]
+    -- Both sides are now `(X i).left.obj.hom` followed by the image of `(X i).hom.hom`.
+    rfl
+  have (i : ι) : IsCardinalPresentable (X i).left.obj.obj κ := (X i).left.property
+  choose T₂ a ha using fun i ↦ IsCardinalPresentable.exists_eq_of_isColimit' κ
+    (isColimitOfPreserves G ((isCardinalPresentable K κ).ι.denseAt E.obj)) (i := T₁)
+    (F.map (f i) ≫ σ₀) ((X i).left.obj.hom ≫ G.map (f i) ≫ G.map u₀.left.hom) (by
+      dsimp
+      simpa only [Category.id_comp] using heq i)
+  dsimp at a ha
+  obtain ⟨U, b, c, hc⟩ := IsCardinalFiltered.wideSpan a hι
+  refine ⟨U, u₀ ≫ c, σ₀ ≫ G.map c.left.hom, ?_, fun i ↦ ?_⟩
+  · rw [Category.assoc, ← G.map_comp, ObjectProperty.CostructuredArrow.left_hom_comp_hom c]
     exact hσ₀
-  · have hu : u.left.hom = u₀.left.hom ≫ (u₁ i).left.hom ≫ (a (some i)).left.hom := by
-      have := congrArg (fun q : T ⟶ U ↦ q.left.hom) (ha (some i))
-      simpa only [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom, ν,
-        Category.assoc] using this.symm
-    have h' : σ₀ ≫ G.map (a none).left.hom = σ₁ i ≫ G.map (a (some i)).left.hom := h none (some i)
-    have h'' := congrArg (· ≫ G.map (a (some i)).left.hom) (hσ₁ i)
-    simp only [Category.assoc] at h''
-    rw [h', h'', hu, G.map_comp, G.map_comp]
+  · have h := congrArg (· ≫ G.map (b i).left.hom) (ha i)
+    simp only [Category.assoc, ← G.map_comp] at h
+    rw [← hc i]
+    simpa only [CostructuredArrow.comp_left, ObjectProperty.FullSubcategory.comp_hom,
+      G.map_comp, Category.assoc] using h.symm
 
 end CommonPentagon
 
@@ -211,7 +171,7 @@ private lemma exists_join {ι : Type w} (hι : HasCardinalLT ι κ) (hΛ : HasCa
   obtain ⟨U, -, g, -, -⟩ := exists_family_maps κ Λ hι hΛ E X T f hf
   exact ⟨U, fun i ↦ ⟨g i⟩⟩
 
-private lemma exists_coequalize_underlying {ι : Type w} [Nonempty ι]
+private lemma exists_coequalize_underlying {ι : Type w}
     (hι : HasCardinalLT ι κ) (hΛ : HasCardinalLT Λ κ) (E : Inserter F G) (X : Δ κ E)
     (d : CostructuredArrow (isCardinalPresentable K κ).ι E.obj)
     (f : ι → (d.left.obj ⟶ X.left.obj.obj))
@@ -223,25 +183,15 @@ private lemma exists_coequalize_underlying {ι : Type w} [Nonempty ι]
   let T' := IsCardinalFiltered.coeq g hι
   let u := IsCardinalFiltered.coeqHom g hι
   let u' : X.left.obj.obj ⟶ T'.left.obj := u.left.hom
-  let Y : ι → Δ κ E := fun _ ↦ X
-  have hu (i : ι) : u' ≫ T'.hom = (Y i).hom.hom := by
-    simpa only [u', T', Y, presentableProjection_obj_left_obj,
-      presentableProjection_obj_hom] using
-      ObjectProperty.CostructuredArrow.left_hom_comp_hom u
-  obtain ⟨U, q, a, -, ha⟩ := exists_family_maps κ Λ hι hΛ E Y T'
-    (fun _ ↦ u') (fun i ↦ hu i)
-  simp only [Y] at ha
-  let i₀ : ι := Classical.arbitrary _
-  refine ⟨U, a i₀, fun i j ↦ ?_⟩
-  have h (i : ι) : f i ≫ u' =
-      (IsCardinalFiltered.toCoeq g hι).left.hom := by
-    exact congrArg (fun q : d ⟶ T' ↦ q.left.hom)
-      (IsCardinalFiltered.coeq_condition g hι i)
-  calc
-    f i ≫ (a i₀).left.hom.hom = (f i ≫ u') ≫ q := by rw [ha i₀, Category.assoc]
-    _ = (IsCardinalFiltered.toCoeq g hι).left.hom ≫ q := by rw [h i]
-    _ = (f j ≫ u') ≫ q := by rw [h j]
-    _ = f j ≫ (a i₀).left.hom.hom := by rw [ha i₀, Category.assoc]
+  have hu : u' ≫ T'.hom = X.hom.hom :=
+    ObjectProperty.CostructuredArrow.left_hom_comp_hom u
+  obtain ⟨U, q, a, -, ha⟩ := exists_family_maps κ Λ (ι := PUnit)
+    (hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out)) hΛ E (fun _ ↦ X) T'
+    (fun _ ↦ u') (fun _ ↦ hu)
+  refine ⟨U, a ⟨⟩, fun i j ↦ ?_⟩
+  have h (i : ι) : f i ≫ u' = (IsCardinalFiltered.toCoeq g hι).left.hom :=
+    congrArg (fun q : d ⟶ T' ↦ q.left.hom) (IsCardinalFiltered.coeq_condition g hι i)
+  rw [ha, ← Category.assoc, ← Category.assoc, h i, h j]
 
 end Constructions
 
@@ -268,8 +218,8 @@ lemma isCardinalFiltered_costructuredArrow (hΛ : HasCardinalLT Λ κ)
   refine ⟨fun ι X hι ↦ exists_join κ Λ hι hΛ E X, fun ι j k f hι hι' ↦ ?_⟩
   let _ := hι'
   have hf (i : ι) : (f i).left.hom.hom ≫ k.hom.hom =
-      ((presentableProjection κ E).obj j).hom := by
-    simpa only [presentableProjection_obj_hom] using left_hom_hom_comp κ (f i)
+      ((presentableProjection κ E).obj j).hom :=
+    ObjectProperty.CostructuredArrow.left_hom_comp_hom ((presentableProjection κ E).map (f i))
   obtain ⟨U, a, ha⟩ := exists_coequalize_underlying κ Λ hι hΛ E k
     ((presentableProjection κ E).obj j) (fun i ↦ (f i).left.hom.hom) hf
   let i₀ : ι := Classical.arbitrary _

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Inserter.Accessible.Basic
 public import TauCeti.CategoryTheory.Inserter.Small
-public import Mathlib.CategoryTheory.Presentable.Retracts
 
 import Mathlib.CategoryTheory.Inserter.Limits
 import Mathlib.CategoryTheory.Presentable.Uniformization
@@ -72,29 +71,38 @@ instance isCardinalAccessible_proj (κ : Cardinal.{w}) [Fact κ.IsRegular]
     have := F.preservesColimitsOfShape_of_isCardinalAccessible κ J
     infer_instance
 
-/-- Let `K` be `κ`-accessible, let `L` be locally small, let `F` and `G` be `κ`-accessible and let
-`F` preserve `κ`-presentable objects. Suppose that `K` has and `F` and `G` preserve colimits of
-chains indexed by a nonempty well-ordered type `Λ` without maximum and with fewer than `κ` elements.
-Then every object `E` of the inserter is the colimit of the canonical diagram of the objects over
-`E` with `κ`-presentable underlying object. -/
+/-- Let `K` be `κ`-accessible, let `F` and `G` be `κ`-accessible and let `F` preserve
+`κ`-presentable objects. Suppose that `K` has and `F` and `G` preserve colimits of chains indexed by
+a nonempty well-ordered type `Λ` without maximum and with fewer than `κ` elements. Then every object
+`E` of the inserter is the colimit of the canonical diagram of the objects over `E` with
+`κ`-presentable underlying object. -/
 theorem isDenseAt_ι_inverseImage_proj (κ : Cardinal.{w}) [Fact κ.IsRegular]
     (Λ : Type*) [LinearOrder Λ] [Nonempty Λ] [NoMaxOrder Λ] [WellFoundedLT Λ]
     (hΛ : HasCardinalLT Λ κ) (E : Inserter F G)
-    [IsCardinalAccessibleCategory K κ] [LocallySmall.{w} L]
+    [IsCardinalAccessibleCategory K κ]
     [F.IsCardinalAccessible κ] [G.IsCardinalAccessible κ] [F.PreservesCardinalPresentable κ]
     [HasColimitsOfShape Λ K] [PreservesColimitsOfShape Λ F] [PreservesColimitsOfShape Λ G] :
     ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι.isDenseAt E := by
-  have := isCardinalFiltered_costructuredArrow κ Λ hΛ E
   have := final_presentableProjection κ Λ hΛ E
-  have : HasColimitsOfShape (CostructuredArrow
-      ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι E) K :=
-    HasCardinalFilteredColimits.hasColimitsOfShape K κ _
-  have : PreservesColimitsOfShape (CostructuredArrow
-      ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι E) F :=
+  let P := isCardinalPresentable K κ
+  let Q := P.inverseImage (Inserter.proj F G)
+  let D := CostructuredArrow.proj Q.ι E ⋙ Q.ι
+  -- The underlying diagram of `D` is the canonical diagram of `E.obj`, restricted along a final
+  -- functor.
+  have : PreservesColimitsOfShape (CostructuredArrow P.ι E.obj) F :=
     F.preservesColimitsOfShape_of_isCardinalAccessible_of_essentiallySmall κ _
-  exact ⟨isColimitOfReflects (Inserter.proj F G)
-    ((Functor.Final.isColimitWhiskerEquiv (presentableProjection κ E) _).symm
-      ((isCardinalPresentable K κ).ι.denseAt E.obj))⟩
+  have : PreservesColimit (D ⋙ Inserter.proj F G) F :=
+    inferInstanceAs (PreservesColimit
+      (presentableProjection κ E ⋙ CostructuredArrow.proj P.ι E.obj ⋙ P.ι) F)
+  let c : Cocone (D ⋙ Inserter.proj F G) := (Inserter.proj F G).mapCocone
+    ((Functor.LeftExtension.mk (𝟭 _) Q.ι.rightUnitor.inv).coconeAt E)
+  have hD : IsColimit c := (Functor.Final.isColimitWhiskerEquiv (presentableProjection κ E) _).symm
+    (P.ι.denseAt E.obj)
+  have : HasColimit (D ⋙ Inserter.proj F G) := ⟨⟨_, hD⟩⟩
+  have : PreservesColimit D (Inserter.proj F G) :=
+    preservesColimit_of_preserves_colimit_cocone (isColimitCoconeOfPreserves hD) hD
+  have : ReflectsColimit D (Inserter.proj F G) := reflectsColimit_of_reflectsIsomorphisms _ _
+  exact ⟨isColimitOfReflects (Inserter.proj F G) hD⟩
 
 /-- Let `K` be `κ`-accessible, let `L` be locally small, let `F` and `G` be `κ`-accessible and let
 `F` preserve `κ`-presentable objects. Suppose that for some infinite cardinal `lam < κ` the category

@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.Small
 
 The projection from an inserter is faithful, so local smallness passes from its codomain to the
 inserter. Small and essentially small classes of underlying objects likewise lift to their inverse
-images in the inserter when the target category is locally small.
+images in the inserter when the target category is locally small. These two instances are modelled
+on Joël Riou's instances for comma categories in `Mathlib/CategoryTheory/ObjectProperty/Comma.lean`.
 -/
 
 public section
