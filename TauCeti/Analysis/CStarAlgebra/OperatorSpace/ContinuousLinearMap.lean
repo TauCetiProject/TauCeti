@@ -57,22 +57,20 @@ variable {m n p q : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
   {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [NormedAddCommGroup K] [InnerProductSpace ℂ K]
 
-private theorem eq_of_forall_nonneg_ge_iff {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (h : ∀ c, 0 ≤ c → (a ≤ c ↔ b ≤ c)) : a = b :=
-  le_antisymm ((h b hb).2 le_rfl) ((h a ha).1 le_rfl)
-
 private theorem sum_norm_sq_le_opNorm (x : Matrix m n (H →L[ℂ] K)) (ξ : n → H) :
     ∑ i, ‖∑ j, x i j (ξ j)‖ ^ 2 ≤ ‖ofPiLpEntries (of.symm x)‖ ^ 2 * ∑ j, ‖ξ j‖ ^ 2 :=
   (norm_ofPiLpEntries_le_iff (opNorm_nonneg (ofPiLpEntries (of.symm x)))).1 le_rfl ξ
 
 private theorem opNorm_submatrix_equiv (x : Matrix m n (H →L[ℂ] K)) (e : p ≃ m) (f : q ≃ n) :
     ‖ofPiLpEntries (of.symm (x.submatrix e f))‖ = ‖ofPiLpEntries (of.symm x)‖ := by
-  refine eq_of_forall_nonneg_ge_iff (opNorm_nonneg _) (opNorm_nonneg _) fun c hc ↦ ?_
-  rw [norm_ofPiLpEntries_le_iff hc, norm_ofPiLpEntries_le_iff hc,
-    (f.arrowCongr (.refl H)).forall_congr_left]
-  refine forall_congr' fun ξ ↦ ?_
-  rw [← e.sum_comp, ← f.sum_comp]
-  simp [← f.sum_comp]
+  have key {c : ℝ} (hc : 0 ≤ c) : ‖ofPiLpEntries (of.symm (x.submatrix e f))‖ ≤ c ↔
+      ‖ofPiLpEntries (of.symm x)‖ ≤ c := by
+    rw [norm_ofPiLpEntries_le_iff hc, norm_ofPiLpEntries_le_iff hc,
+      (f.arrowCongr (.refl H)).forall_congr_left]
+    refine forall_congr' fun ξ ↦ ?_
+    rw [← e.sum_comp, ← f.sum_comp]
+    simp [← f.sum_comp]
+  exact le_antisymm ((key (opNorm_nonneg _)).2 le_rfl) ((key (opNorm_nonneg _)).1 le_rfl)
 
 private theorem opNorm_fromBlocks (x : Matrix m n (H →L[ℂ] K)) (y : Matrix p q (H →L[ℂ] K)) :
     ‖ofPiLpEntries (of.symm (fromBlocks x 0 0 y))‖ =
@@ -120,11 +118,13 @@ noncomputable def continuousLinearMap : OperatorSpace (H →L[ℂ] K) where
   finMatrixNorm _ _ x := ‖ofPiLpEntries (of.symm x)‖
   finMatrixNorm_nonneg _ := opNorm_nonneg _
   finMatrixNorm_one_one x := by
-    refine eq_of_forall_nonneg_ge_iff (opNorm_nonneg _) (opNorm_nonneg _) fun c hc ↦ ?_
-    rw [norm_ofPiLpEntries_le_iff hc, opNorm_le_iff hc, (Equiv.funUnique (Fin 1) H).forall_congr]
-    intro ξ
-    rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow]
-    simp
+    have key {c : ℝ} (hc : 0 ≤ c) : ‖ofPiLpEntries (of.symm x)‖ ≤ c ↔ ‖x 0 0‖ ≤ c := by
+      rw [norm_ofPiLpEntries_le_iff hc, opNorm_le_iff hc,
+        (Equiv.funUnique (Fin 1) H).forall_congr]
+      intro ξ
+      rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow]
+      simp
+    exact le_antisymm ((key (opNorm_nonneg _)).2 le_rfl) ((key (opNorm_nonneg _)).1 le_rfl)
   finMatrixNorm_fromBlocks_zero₁₂_zero₂₁ x y := by
     exact (opNorm_submatrix_equiv _ _ _).trans (opNorm_fromBlocks x y)
   finMatrixNorm_scalarMulMul_le α x β := by exact opNorm_scalarMulMul_le α x β
@@ -173,11 +173,13 @@ C⋆-algebra `B(H)`. -/
 theorem continuousLinearMap_self [CompleteSpace H] :
     continuousLinearMap H H = instCStarAlgebra := by
   refine ext_of_square fun n x ↦ ?_
-  refine eq_of_forall_nonneg_ge_iff (matrixNorm_continuousLinearMap x ▸ opNorm_nonneg _)
-    (matrixNorm_nonneg x) fun c hc ↦ ?_
-  rw [matrixNorm_continuousLinearMap_le_iff hc, matrixNorm_eq_norm_ofMatrix,
-    norm_le_iff_forall_sum_norm_sq_le hc]
-  simp only [ofMatrix_apply]
+  have key {c : ℝ} (hc : 0 ≤ c) :
+      (continuousLinearMap H H).matrixNorm x ≤ c ↔ matrixNorm x ≤ c := by
+    rw [matrixNorm_continuousLinearMap_le_iff hc, matrixNorm_eq_norm_ofMatrix,
+      norm_le_iff_forall_sum_norm_sq_le hc]
+    simp only [ofMatrix_apply]
+  exact le_antisymm ((key (matrixNorm_nonneg x)).2 le_rfl)
+    ((key (matrixNorm_continuousLinearMap x ▸ opNorm_nonneg _)).1 le_rfl)
 
 end OperatorSpace
 

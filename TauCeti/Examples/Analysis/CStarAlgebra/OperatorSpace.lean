@@ -9,12 +9,12 @@ public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
-# Examples of operator spaces
+# Entrywise supremum norms are not an operator space structure
 
-* The entrywise supremum norms on the matrices over `ℂ` are not the matrix norms of an operator
-  space (`not_exists_operatorSpace_entrywise_sup`). Ruan's second axiom fails for the all-ones
-  `2 × 2` matrix `x` and `α = [1, 1]`, `β = αᵀ`: here `‖α‖ = ‖β‖ = √2`, so the axiom would bound
-  `α x β = 4` by `2`.
+The entrywise supremum norms on the matrices over `ℂ` are not the matrix norms of an operator
+space (`not_exists_operatorSpace_entrywise_sup`). Ruan's second axiom fails for the all-ones
+`2 × 2` matrix `x` and `α = [1, 1]`, `β = αᵀ`: here `‖α‖ = ‖β‖ = √2`, so the axiom would bound
+`α x β = 4` by `2`.
 -/
 
 public section

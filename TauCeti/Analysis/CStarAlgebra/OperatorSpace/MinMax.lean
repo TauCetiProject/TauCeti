@@ -385,10 +385,15 @@ theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)}
     have key := (matrixNorm_map_le_maximal (φ.mkContinuous c hφ) x).trans <|
       mul_le_mul_of_nonneg_right (φ.mkContinuous_norm_le hc hφ)
         (@matrixNorm_nonneg _ _ _ (maximal E) _ _ _ _ x)
-    rw [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix,
-      ← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l))]
-      at key
-    exact key
+    -- Flattening `[φ (x p q)]` and exchanging the two pairs of indices gives `[f i j (x p q)]`.
+    have hx : (Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ))).submatrix
+        (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)) =
+          of fun (i : m × Fin k) (j : n × Fin l) ↦ f i.1 j.1 (x i.2 j.2) := by
+      ext i j
+      simp [φ]
+    rwa [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix,
+      ← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)),
+      hx] at key
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
     have h1 := h 1 1 (of fun _ _ ↦ a)
     rw [@matrixNorm_of_unique _ _ _ (maximal E), of_apply,

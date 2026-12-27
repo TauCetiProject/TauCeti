@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.MinMax
-import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
-import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
 # The operator space of a commutative C⋆-algebra
@@ -121,8 +119,12 @@ theorem minimal_eq_instCStarAlgebra (A : Type*) [NonUnitalCommCStarAlgebra A] [P
   refine ext_of_square fun k x ↦ ?_
   have h := induced_minimal u
   rw [minimal_continuousMap] at h
+  have hu : x.map u.toLinearMap = x.map π := by
+    -- `u` is `π` as a linear isometry, by definition.
+    rfl
   rw [← h, matrixNorm_induced]
-  exact (NonUnitalStarAlgHom.isCompleteIsometry π hπ).matrixNorm_map x
+  exact (congrArg matrixNorm hu).trans
+    ((NonUnitalStarAlgHom.isCompleteIsometry π hπ).matrixNorm_map x)
 
 end OperatorSpace
 

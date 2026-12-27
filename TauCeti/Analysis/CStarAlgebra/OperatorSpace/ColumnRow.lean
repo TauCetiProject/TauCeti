@@ -12,6 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Norm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
 /-!
 # Column and row Hilbert spaces
@@ -30,18 +31,22 @@ the completely bounded norm of the identity `Rₙ → Cₙ` is `√n`.
 
 * `TauCeti.ColumnHilbertSpace`, `TauCeti.RowHilbertSpace`: the operator spaces `C(H)` and `R(H)`,
   with the isometries `ColumnHilbertSpace.of : H ≃ₗᵢ[ℂ] C(H)`,
-  `RowHilbertSpace.of : StrongDual ℂ H ≃ₗᵢ[ℂ] R(H)` and the conjugate-linear
+  `RowHilbertSpace.toCLM : R(H) ≃ₗᵢ[ℂ] (H →L[ℂ] ℂ)` and the conjugate-linear
   `RowHilbertSpace.bra : H →ₗᵢ⋆[ℂ] R(H)`, `x ↦ ⟪x, ·⟫`.
 * `ColumnHilbertSpace.matrixNorm_map_of_sq`, `RowHilbertSpace.matrixNorm_map_bra_sq`: the matrix
   norms in terms of the Gram matrices `[∑ᵢ ⟪x i j, x i k⟫]` and `[∑ⱼ ⟪x i j, x k j⟫]`.
-* `RowHilbertSpace.matrixNorm_transpose_map_bra`: `R(H)` is the conjugate of the opposite of
-  `C(H)`.
+* `RowHilbertSpace.matrixNorm_transpose_map_bra`: `RowHilbertSpace.bra` identifies the conjugate of
+  the opposite of `C(H)` with a subspace of `R(H)`, which is all of `R(H)` when `H` is a Hilbert
+  space (`RowHilbertSpace.bra_surjective`).
 * `ColumnHilbertSpace.matrixNorm_euclidean_sq`, `RowHilbertSpace.matrixNorm_euclidean_sq`: the
   formulas `‖∑ₐ xₐ* xₐ‖` and `‖∑ₐ xₐ xₐ*‖` for `Cₙ` and `Rₙ`.
 * `RowHilbertSpace.matrixNorm_le_iff_forall_column`,
   `ColumnHilbertSpace.matrixNorm_le_iff_forall_row`: a matrix over `R(H)`, as a map from `C(H)` to
-  scalar matrices, has completely bounded norm equal to its norm over `R(H)`, and conversely. These
-  are the dualities `C(H)* = R(H)` and `R(H)* = C(H)` on the matrix norms.
+  scalar matrices, has completely bounded norm equal to its norm over `R(H)`, and conversely. The
+  first is the duality `C(H)* = R(H)` on the matrix norms. The second says that `C(H)` embeds
+  completely isometrically in `R(H)*`.
+* `RowHilbertSpace.exists_forall_eq_toCLM_apply`: when `H` is a Hilbert space, every bounded
+  functional on `R(H)` is the evaluation at a vector of `H`, so that `R(H)* = C(H)`.
 * `RowHilbertSpace.toColumn`, `RowHilbertSpace.isLeast_matrixNorm_map_toColumn_le`: the identity
   `Rₙ → Cₙ` and its completely bounded norm `√n`.
 
@@ -71,7 +76,7 @@ space it is `H`, through `ColumnHilbertSpace.of`. -/
 def ColumnHilbertSpace : Type _ := ℂ →L[ℂ] H
 
 /-- The **row Hilbert space** `R(H) = B(H, ℂ)` of a complex inner product space `H`. As a normed
-space it is the dual of `H`, through `RowHilbertSpace.of`. -/
+space it is the dual of `H`, through `RowHilbertSpace.toCLM`. -/
 def RowHilbertSpace : Type _ := H →L[ℂ] ℂ
 
 noncomputable instance ColumnHilbertSpace.instNormedAddCommGroup :
@@ -125,6 +130,11 @@ theorem toCLM_of (x : H) : toCLM (of H x) = toSpanSingleton ℂ x := by
 theorem of_symm_apply (x : ColumnHilbertSpace H) : (of H).symm x = toCLM x 1 := by
   simp [of]
 
+/-- Two elements of `C(H)` are equal when the operators `ℂ → H` agree at `1`. -/
+@[ext]
+theorem ext {x y : ColumnHilbertSpace H} (h : toCLM x 1 = toCLM y 1) : x = y :=
+  (of H).symm.injective (by simpa using h)
+
 instance instCompleteSpace [CompleteSpace H] : CompleteSpace (ColumnHilbertSpace H) :=
   (of H).toIsometryEquiv.symm.completeSpace
 
@@ -165,8 +175,11 @@ matrices `xₐ`, the coordinates of its entries, and its norm is `‖∑ₐ xₐ
 theorem matrixNorm_euclidean_sq {ι : Type*} [Fintype ι] (x : ι → Matrix m n ℂ) :
     matrixNorm (Matrix.of fun i j ↦ of (EuclideanSpace ℂ ι) (WithLp.toLp 2 fun a ↦ x a i j)) ^ 2 =
       ‖ofMatrix (∑ a, (x a)ᴴ * x a)‖ := by
-  refine (matrixNorm_map_of_sq (Matrix.of fun i j ↦
-    (WithLp.toLp 2 fun a ↦ x a i j : EuclideanSpace ℂ ι))).trans ?_
+  have hx : (Matrix.of fun i j ↦ of (EuclideanSpace ℂ ι) (WithLp.toLp 2 fun a ↦ x a i j)) =
+      (Matrix.of fun i j ↦ (WithLp.toLp 2 fun a ↦ x a i j : EuclideanSpace ℂ ι)).map (of _) := by
+    ext i j : 1
+    simp only [Matrix.of_apply, Matrix.map_apply]
+  rw [hx, matrixNorm_map_of_sq]
   congr 2
   ext j k
   simp only [Matrix.of_apply, PiLp.inner_apply, RCLike.inner_apply, Matrix.sum_apply,
@@ -188,12 +201,9 @@ theorem matrixNorm_map_of_row_le_one [Unique m] {x : Matrix m n H}
     (hx : Orthonormal ℂ (x default)) : matrixNorm (x.map (of H)) ≤ 1 := by
   rw [matrixNorm_map_of_le_iff zero_le_one]
   intro v
-  have h : ⟪∑ j, v j • x default j, ∑ j, v j • x default j⟫_ℂ = ((∑ j, ‖v j‖ ^ 2 : ℝ) : ℂ) := by
-    rw [hx.inner_sum]
-    simp [RCLike.conj_mul]
-  have h' : ‖∑ j, v j • x default j‖ ^ 2 = ∑ j, ‖v j‖ ^ 2 := by
-    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), h, RCLike.re_to_complex, Complex.ofReal_re]
-  simpa using h'.le
+  have h := hx.synthesisMapIsometry.norm_map (WithLp.toLp 2 v)
+  rw [hx.synthesisMapIsometry_apply] at h
+  simp [h, EuclideanSpace.norm_sq_eq]
 
 end ColumnHilbertSpace
 
@@ -213,31 +223,23 @@ theorem matrixNorm_def (x : Matrix m n (RowHilbertSpace H)) :
   letI := continuousLinearMap H ℂ
   matrixNorm_induced toCLM.toLinearIsometry x
 
-variable (H) in
-/-- The isometry of the dual of `H` onto the row space `R(H) = B(H, ℂ)`. -/
-noncomputable def of : StrongDual ℂ H ≃ₗᵢ[ℂ] RowHilbertSpace H :=
-  toCLM.symm
-
-@[simp]
-theorem toCLM_of (f : StrongDual ℂ H) : toCLM (of H f) = f :=
-  toCLM.apply_symm_apply f
-
-@[simp]
-theorem of_symm_apply (f : RowHilbertSpace H) : (of H).symm f = toCLM f :=
-  (rfl)
+/-- Two elements of `R(H)` are equal when the functionals on `H` agree at every vector. -/
+@[ext]
+theorem ext {f g : RowHilbertSpace H} (h : ∀ y, toCLM f y = toCLM g y) : f = g :=
+  toCLM.injective (ContinuousLinearMap.ext h)
 
 variable (H) in
 /-- The conjugate-linear isometry `H → R(H)`, `x ↦ ⟪x, ·⟫`. It is surjective when `H` is a Hilbert
 space (`RowHilbertSpace.bra_surjective`). -/
 noncomputable def bra : H →ₗᵢ⋆[ℂ] RowHilbertSpace H :=
-  (of H).toLinearIsometry.comp (InnerProductSpace.toDualMap ℂ H)
+  toCLM.symm.toLinearIsometry.comp (InnerProductSpace.toDualMap ℂ H)
 
 @[simp]
 theorem toCLM_bra_apply (x y : H) : toCLM (bra H x) y = ⟪x, y⟫_ℂ := by
   simp [bra]
 
 theorem bra_surjective [CompleteSpace H] : Function.Surjective (bra H) := fun f ↦ by
-  refine ⟨(InnerProductSpace.toDual ℂ H).symm (toCLM f), toCLM.injective ?_⟩
+  refine ⟨(InnerProductSpace.toDual ℂ H).symm (toCLM f), ?_⟩
   ext y
   simp
 
@@ -253,8 +255,10 @@ theorem sum_norm_sum_apply_sq_le (f : Matrix m n (RowHilbertSpace H)) (ξ : n �
     ∑ i, ‖∑ j, toCLM (f i j) (ξ j)‖ ^ 2 ≤ matrixNorm f ^ 2 * ∑ j, ‖ξ j‖ ^ 2 :=
   (matrixNorm_le_iff (matrixNorm_nonneg _)).1 le_rfl ξ
 
-/-- The row space is the conjugate of the opposite of the column space: the conjugate transpose
-`[⟪x i j, ·⟫]ⱼᵢ ∈ M_{n,m}(R(H))` of a matrix `x ∈ M_{m,n}(C(H))` has the same norm as `x`. -/
+/-- The conjugate transpose `[⟪x i j, ·⟫]ⱼᵢ ∈ M_{n,m}(R(H))` of a matrix `x ∈ M_{m,n}(C(H))` has the
+same norm as `x`. So `RowHilbertSpace.bra` identifies the conjugate of the opposite of `C(H)` with a
+subspace of `R(H)`, which is all of `R(H)` when `H` is a Hilbert space
+(`RowHilbertSpace.bra_surjective`). -/
 theorem matrixNorm_transpose_map_bra (x : Matrix m n H) :
     matrixNorm (xᵀ.map (bra H)) = matrixNorm (x.map (ColumnHilbertSpace.of H)) := by
   rw [matrixNorm_def, ColumnHilbertSpace.matrixNorm_def]
@@ -279,12 +283,12 @@ variable (ι) in
 /-- The isometry of `ℂⁿ` onto the row space `Rₙ = R(ℂⁿ)` that sends the standard basis to the dual
 basis: `c ↦ (v ↦ ∑ a, c a v a)`. -/
 noncomputable def ofEuclidean : EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] RowHilbertSpace (EuclideanSpace ℂ ι) :=
-  have h (c : EuclideanSpace ℂ ι) : of _ (∑ a, c a • EuclideanSpace.proj a) =
-      bra (EuclideanSpace ℂ ι) (WithLp.toLp 2 fun a ↦ conj (c a)) := toCLM.injective <| by
+  have h (c : EuclideanSpace ℂ ι) : toCLM.symm (∑ a, c a • EuclideanSpace.proj a) =
+      bra (EuclideanSpace ℂ ι) (WithLp.toLp 2 fun a ↦ conj (c a)) := by
     ext v
     simp [PiLp.inner_apply, mul_comm]
   .ofSurjective
-    { toFun c := of _ (∑ a, c a • EuclideanSpace.proj a)
+    { toFun c := toCLM.symm (∑ a, c a • EuclideanSpace.proj a)
       map_add' c d := by simp [add_smul, Finset.sum_add_distrib]
       map_smul' z c := by simp [SemigroupAction.mul_smul, Finset.smul_sum]
       norm_map' c := by
@@ -298,10 +302,16 @@ theorem toCLM_ofEuclidean_apply (c v : EuclideanSpace ℂ ι) :
     toCLM (ofEuclidean ι c) v = ∑ a, c a * v a := by
   simp [ofEuclidean]
 
+@[simp]
+theorem ofEuclidean_symm_apply [DecidableEq ι] (f : RowHilbertSpace (EuclideanSpace ℂ ι)) (a : ι) :
+    (ofEuclidean ι).symm f a = toCLM f (EuclideanSpace.single a 1) := by
+  obtain ⟨c, rfl⟩ := (ofEuclidean ι).surjective f
+  simp
+
 /-- The isometry `ℂⁿ → Rₙ` is the conjugate-linear isometry `RowHilbertSpace.bra` after complex
 conjugation of the coordinates. -/
 theorem ofEuclidean_eq_bra (c : EuclideanSpace ℂ ι) :
-    ofEuclidean ι c = bra _ (WithLp.toLp 2 fun a ↦ conj (c a)) := toCLM.injective <| by
+    ofEuclidean ι c = bra _ (WithLp.toLp 2 fun a ↦ conj (c a)) := by
   ext v
   simp [PiLp.inner_apply, mul_comm]
 
@@ -310,9 +320,12 @@ matrices `xₐ`, the coordinates of its entries, and its norm is `‖∑ₐ xₐ
 theorem matrixNorm_euclidean_sq (x : ι → Matrix m n ℂ) :
     matrixNorm (Matrix.of fun i j ↦ ofEuclidean ι (WithLp.toLp 2 fun a ↦ x a i j)) ^ 2 =
       ‖ofMatrix (∑ a, x a * (x a)ᴴ)‖ := by
-  simp only [ofEuclidean_eq_bra]
-  refine (matrixNorm_map_bra_sq (Matrix.of fun i j ↦
-    (WithLp.toLp 2 fun a ↦ conj (x a i j) : EuclideanSpace ℂ ι))).trans ?_
+  have hx : (Matrix.of fun i j ↦ ofEuclidean ι (WithLp.toLp 2 fun a ↦ x a i j)) =
+      (Matrix.of fun i j ↦ (WithLp.toLp 2 fun a ↦ conj (x a i j) : EuclideanSpace ℂ ι)).map
+        (bra _) := by
+    ext i j : 1
+    simp only [Matrix.of_apply, Matrix.map_apply, ofEuclidean_eq_bra]
+  rw [hx, matrixNorm_map_bra_sq]
   congr 2
   ext j k
   simp only [Matrix.of_apply, PiLp.inner_apply, RCLike.inner_apply, Matrix.sum_apply,
@@ -332,6 +345,19 @@ theorem toColumn_ofEuclidean (c : EuclideanSpace ℂ ι) :
     toColumn ι (ofEuclidean ι c) = ColumnHilbertSpace.of _ c := by
   simp [toColumn]
 
+@[simp]
+theorem toColumn_symm_of (c : EuclideanSpace ℂ ι) :
+    (toColumn ι).symm (ColumnHilbertSpace.of _ c) = ofEuclidean ι c := by
+  simp [toColumn]
+
+/-- The identity `Rₙ → Cₙ` sends a functional on `ℂⁿ` to the vector of its values at the standard
+basis. -/
+theorem toColumn_apply [DecidableEq ι] (f : RowHilbertSpace (EuclideanSpace ℂ ι)) :
+    toColumn ι f = ColumnHilbertSpace.of _
+      (WithLp.toLp 2 fun a ↦ toCLM f (EuclideanSpace.single a 1)) := by
+  obtain ⟨c, rfl⟩ := (ofEuclidean ι).surjective f
+  simp
+
 /-- The identity `Rₙ → Cₙ` has completely bounded norm at most `√n`. -/
 theorem matrixNorm_map_toColumn_le (f : Matrix m n (RowHilbertSpace (EuclideanSpace ℂ ι))) :
     matrixNorm (f.map (toColumn ι)) ≤ √(Fintype.card ι) * matrixNorm f := by
@@ -339,41 +365,29 @@ theorem matrixNorm_map_toColumn_le (f : Matrix m n (RowHilbertSpace (EuclideanSp
   -- `f` is given by the scalar matrices `xₐ`, and `‖∑ₐ xₐ* xₐ‖ ≤ ∑ₐ ‖xₐ xₐ*‖ ≤ n ‖∑ₐ xₐ xₐ*‖`.
   let x (a : ι) : Matrix m n ℂ := Matrix.of fun i j ↦ (ofEuclidean ι).symm (f i j) a
   have hf : f = Matrix.of fun i j ↦ ofEuclidean ι (WithLp.toLp 2 fun a ↦ x a i j) := by
-    ext i j : 2
-    simp [x]
+    ext i j : 1
+    simp [x, -ofEuclidean_symm_apply]
   have hfc : f.map (toColumn ι) = Matrix.of fun i j ↦
       ColumnHilbertSpace.of (EuclideanSpace ℂ ι) (WithLp.toLp 2 fun a ↦ x a i j) := by
-    ext i j : 2
-    simp [x, toColumn]
-  have hmul (a : ι) :
-      ofMatrix (x a * (x a)ᴴ) = ofMatrix (x a) * (ofMatrix (x a)).conjTranspose := by
-    ext i j
-    simp [Matrix.mul_apply, CStarMatrix.mul_apply]
-  have hmul' (a : ι) :
-      ofMatrix ((x a)ᴴ * x a) = (ofMatrix (x a)).conjTranspose * ofMatrix (x a) := by
-    ext i j
-    simp [Matrix.mul_apply, CStarMatrix.mul_apply]
-  have hsum (y : ι → Matrix m m ℂ) : ofMatrix (∑ a, y a) = ∑ a, ofMatrix (y a) := by
-    ext i j
-    simp [Matrix.sum_apply, CStarMatrix.sum_apply]
-  have hsum' (y : ι → Matrix n n ℂ) : ofMatrix (∑ a, y a) = ∑ a, ofMatrix (y a) := by
-    ext i j
-    simp [Matrix.sum_apply, CStarMatrix.sum_apply]
+    ext i j : 1
+    simp [x, toColumn, -ofEuclidean_symm_apply]
   have hpos (a : ι) : 0 ≤ ofMatrix (x a * (x a)ᴴ) :=
     nonneg_iff_posSemidef.2 (posSemidef_self_mul_conjTranspose (x a))
   rw [← sq_le_sq₀ (matrixNorm_nonneg _) (by positivity [matrixNorm_nonneg f]), mul_pow,
     Real.sq_sqrt (Nat.cast_nonneg _), hfc, ColumnHilbertSpace.matrixNorm_euclidean_sq, hf,
-    matrixNorm_euclidean_sq, hsum']
+    matrixNorm_euclidean_sq, ← ofMatrixₗ_apply (R := ℂ), ← ofMatrixₗ_apply (R := ℂ), map_sum,
+    map_sum]
+  simp only [ofMatrixₗ_apply]
   refine (norm_sum_le _ _).trans ?_
   rw [← nsmul_eq_mul, ← Finset.card_univ]
   refine Finset.sum_le_card_nsmul _ _ _ fun a _ ↦ ?_
-  rw [hmul', norm_conjTranspose_mul_self, ← norm_mul_conjTranspose_self, ← hmul, hsum]
+  rw [ofMatrix_mul, ofMatrix_conjTranspose, norm_conjTranspose_mul_self,
+    ← norm_mul_conjTranspose_self, ← ofMatrix_conjTranspose, ← ofMatrix_mul]
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
     (Finset.single_le_sum (fun b _ ↦ hpos b) (Finset.mem_univ a)) (hpos a)
 
 /-- **The completely bounded norm of the identity `Rₙ → Cₙ` is `√n`**: `√n` is the least constant
-`c ≥ 0` with `‖f‖_{M_{k,l}(Cₙ)} ≤ c ‖f‖_{M_{k,l}(Rₙ)}` for all matrices `f` over `ℂⁿ`. The lower
-bound comes from the column of the basis vectors, of norm `1` over `Rₙ` and `√n` over `Cₙ`. At level
+`c ≥ 0` with `‖f‖_{M_{k,l}(Cₙ)} ≤ c ‖f‖_{M_{k,l}(Rₙ)}` for all matrices `f` over `ℂⁿ`. At level
 one the map is isometric, `RowHilbertSpace.toColumn`. -/
 theorem isLeast_matrixNorm_map_toColumn_le :
     IsLeast {c : ℝ | 0 ≤ c ∧ ∀ (k l : ℕ)
@@ -382,6 +396,7 @@ theorem isLeast_matrixNorm_map_toColumn_le :
   classical
   refine ⟨⟨Real.sqrt_nonneg _, fun _ _ f ↦ matrixNorm_map_toColumn_le f⟩, fun c ⟨hc, h⟩ ↦ ?_⟩
   let e := Fintype.equivFin ι
+  -- The column of the basis vectors has norm `1` over `Rₙ` and `√n` over `Cₙ`.
   let f : Matrix ι Unit (RowHilbertSpace (EuclideanSpace ℂ ι)) :=
     Matrix.of fun a _ ↦ ofEuclidean ι (EuclideanSpace.single a 1)
   have hf : matrixNorm f ≤ 1 := by
@@ -391,7 +406,7 @@ theorem isLeast_matrixNorm_map_toColumn_le :
   have hfc : matrixNorm (f.map (toColumn ι)) ^ 2 = Fintype.card ι := by
     have : f.map (toColumn ι) = (Matrix.of fun a _ ↦ EuclideanSpace.single a 1 :
         Matrix ι Unit (EuclideanSpace ℂ ι)).map (ColumnHilbertSpace.of _) := by
-      ext a u : 2
+      ext a u : 1
       simp [f]
     rw [this, ColumnHilbertSpace.matrixNorm_map_of_column_sq]
     simp
@@ -463,13 +478,27 @@ theorem matrixNorm_le_iff_forall_column {f : Matrix m n (RowHilbertSpace H)} {c 
   conv_lhs => rw [hξ j]
   simp [x, mul_comm]
 
+/-- When `H` is a Hilbert space, every bounded functional on the row space `R(H)` is the evaluation
+`f ↦ f x` at a vector `x` of `H`. With `ColumnHilbertSpace.matrixNorm_le_iff_forall_row` this is the
+duality `R(H)* = C(H)`. For incomplete `H` it fails, since `R(H)*` is complete. -/
+theorem exists_forall_eq_toCLM_apply [CompleteSpace H] (φ : StrongDual ℂ (RowHilbertSpace H)) :
+    ∃ x : H, ∀ f, φ f = toCLM f x := by
+  -- `y ↦ conj (φ ⟪y, ·⟫)` is a bounded functional on `H`, so it is `⟪x, ·⟫` for some `x`.
+  let ψ : StrongDual ℂ H :=
+    ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ).comp (φ.comp (bra H).toContinuousLinearMap)
+  refine ⟨(InnerProductSpace.toDual ℂ H).symm ψ, fun f ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := bra_surjective f
+  rw [toCLM_bra_apply, ← inner_conj_symm, InnerProductSpace.toDual_symm_apply]
+  simp [ψ]
+
 end Duality
 
 end RowHilbertSpace
 
-/-- **The dual of the row space is the column space.** A matrix `x` over `C(H)` is a map
-`f ↦ [f (x i j)]` from `R(H)` to the scalar matrices `M_{m,n}`, and its norm over `C(H)` is the
-completely bounded norm of that map: it is at most `c` exactly when
+/-- **The column space embeds completely isometrically in the dual of the row space**, and is all of
+it when `H` is a Hilbert space (`RowHilbertSpace.exists_forall_eq_toCLM_apply`). A matrix `x` over
+`C(H)` is a map `f ↦ [f (x i j)]` from `R(H)` to the scalar matrices `M_{m,n}`, and its norm over
+`C(H)` is the completely bounded norm of that map: it is at most `c` exactly when
 `‖[f p q (x i j)]‖ ≤ c ‖f‖` for all matrices `f` over `R(H)`. -/
 theorem ColumnHilbertSpace.matrixNorm_le_iff_forall_row {x : Matrix m n H} {c : ℝ} (hc : 0 ≤ c) :
     matrixNorm (x.map (of H)) ≤ c ↔
@@ -477,7 +506,14 @@ theorem ColumnHilbertSpace.matrixNorm_le_iff_forall_row {x : Matrix m n H} {c : 
         ‖ofMatrix (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
           RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1))‖ ≤ c * matrixNorm f := by
   refine ⟨fun h k l f ↦ ?_, fun h ↦ ?_⟩
-  · rw [← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n)]
+  · have hx : (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
+        RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1)).submatrix
+          (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n) =
+        Matrix.of fun (i : Fin k × m) (j : Fin l × n) ↦
+          RowHilbertSpace.toCLM (f i.1 j.1) (x i.2 j.2) := by
+      ext i j
+      simp
+    rw [← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n), hx]
     refine (RowHilbertSpace.norm_ofMatrix_apply_le f x).trans ?_
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)

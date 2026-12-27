@@ -11,9 +11,10 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Scalar C⋆-matrices as operators on `EuclideanSpace`
@@ -125,25 +126,20 @@ open scoped Matrix Matrix.Norms.L2Operator in
 spaces. -/
 theorem norm_ofMatrix_eq_l2_opNorm [DecidableEq m] (α : Matrix l m ℂ) : ‖ofMatrix α‖ = ‖α‖ := by
   refine (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 ?_
-  have h : (ofMatrix α).conjTranspose * ofMatrix α = ofMatrix (αᴴ * α) := by
-    ext i j
-    simp [mul_apply, Matrix.mul_apply]
-  rw [← norm_conjTranspose_mul_self, h, ← Matrix.l2_opNorm_conjTranspose_mul_self,
-    ← Matrix.l2_opNorm_toEuclideanCLM, ← norm_toEuclideanCLM, toEuclideanCLM_apply,
-    Equiv.symm_apply_apply]
+  rw [← norm_conjTranspose_mul_self, ← ofMatrix_conjTranspose, ← ofMatrix_mul,
+    ← Matrix.l2_opNorm_conjTranspose_mul_self, ← Matrix.l2_opNorm_toEuclideanCLM,
+    ← norm_toEuclideanCLM, toEuclideanCLM_apply, Equiv.symm_apply_apply]
 
+open scoped Matrix.Norms.L2Operator in
 /-- A rectangular scalar matrix `α` has norm at most `c` in `CStarMatrix` exactly when
 `∑ i, |∑ j, α i j v j|² ≤ c² ∑ j, |v j|²` for every vector `v`. -/
 theorem norm_ofMatrix_le_iff_forall_sum_norm_sq_le {α : Matrix l m ℂ} {c : ℝ} (hc : 0 ≤ c) :
     ‖ofMatrix α‖ ≤ c ↔
       ∀ v : m → ℂ, ∑ i, ‖∑ j, α i j * v j‖ ^ 2 ≤ c ^ 2 * ∑ j, ‖v j‖ ^ 2 := by
   classical
-  rw [norm_ofMatrix_eq_l2_opNorm, Matrix.l2_opNorm_def, ContinuousLinearMap.opNorm_le_iff hc,
-    (WithLp.equiv 2 (m → ℂ)).forall_congr_left]
-  refine forall_congr' fun v => ?_
-  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, PiLp.norm_sq_eq_of_L2,
-    PiLp.norm_sq_eq_of_L2]
-  simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
+  rw [norm_ofMatrix_eq_l2_opNorm, ← sq_le_sq₀ (norm_nonneg _) hc,
+    Matrix.l2_opNorm_sq_le_iff (sq_nonneg c)]
+  simp only [Matrix.mulVec, dotProduct]
 
 /-- A rectangular scalar matrix `α` has norm at most `c` in `CStarMatrix` exactly when
 `|∑ i j, w i α i j v j| ≤ c ‖w‖ ‖v‖` for all vectors `w` and `v`. -/
@@ -186,23 +182,14 @@ theorem norm_ofMatrix_le_iff_forall_norm_sum_le {α : Matrix l m ℂ} {c : ℝ} 
 `CStarMatrix.norm_ofMatrix_replicateRow` for vectors of `EuclideanSpace`. -/
 theorem norm_ofMatrix_replicateRow_ofLp {ι : Type*} [Unique ι] (w : EuclideanSpace ℂ m) :
     ‖ofMatrix (Matrix.replicateRow ι w.ofLp)‖ = ‖w‖ := by
-  let v := (WithCStarModule.equiv ℂ (m → ℂ)).symm w.ofLp
-  have h := norm_ofMatrix_replicateRow (ι := ι) v
-  refine h.trans ?_
-  rw [EuclideanSpace.norm_eq, eq_comm,
-    Real.sqrt_eq_iff_eq_sq (by positivity) ((norm_nonneg _).trans_eq h),
-    WithCStarModule.norm_sq_eq_sum]
-  simp [v]
+  classical
+  rw [norm_ofMatrix_eq_l2_opNorm, Matrix.l2_opNorm_replicateRow, WithLp.toLp_ofLp]
 
 /-- A scalar matrix with one column has the Euclidean norm of the column. -/
 theorem norm_ofMatrix_replicateCol_ofLp {ι : Type*} [Unique ι] (v : EuclideanSpace ℂ m) :
     ‖ofMatrix (Matrix.replicateCol ι v.ofLp)‖ = ‖v‖ := by
-  have h := norm_ofMatrix_replicateRow_ofLp (ι := ι)
-    (WithLp.toLp 2 fun i => star (v i) : EuclideanSpace ℂ m)
-  have hv : ‖(WithLp.toLp 2 fun i => star (v i) : EuclideanSpace ℂ m)‖ = ‖v‖ := by
-    simp [EuclideanSpace.norm_eq]
-  rw [← norm_conjTranspose, ← hv, ← h]
-  congr 1
+  classical
+  rw [norm_ofMatrix_eq_l2_opNorm, Matrix.l2_opNorm_replicateCol, WithLp.toLp_ofLp]
 
 /-- A scalar matrix `α` acts on families `ξ` of vectors of an inner product space with norm at most
 `‖α‖`: `∑ i, ‖∑ j, α i j • ξ j‖² ≤ ‖α‖² ∑ j, ‖ξ j‖²`. -/

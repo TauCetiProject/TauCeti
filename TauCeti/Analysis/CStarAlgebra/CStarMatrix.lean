@@ -268,6 +268,15 @@ lemma ofMatrix_symm_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
 lemma ofMatrix_symm_conjTranspose {m : Type*} [Star A] (M : CStarMatrix m n A) :
     ofMatrix.symm M.conjTranspose = (ofMatrix.symm M)ᴴ := (rfl)
 
+/-- `CStarMatrix.ofMatrix` respects multiplication of rectangular matrices. -/
+lemma ofMatrix_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
+    (M : Matrix m n A) (N : Matrix n k A) :
+    ofMatrix (M * N) = ofMatrix M * ofMatrix N := (rfl)
+
+/-- `CStarMatrix.ofMatrix` preserves the conjugate transpose of rectangular matrices. -/
+lemma ofMatrix_conjTranspose {m : Type*} [Star A] (M : Matrix m n A) :
+    ofMatrix Mᴴ = (ofMatrix M).conjTranspose := (rfl)
+
 /-- Reading a C⋆-matrix as an ordinary matrix sends `star` to the conjugate transpose. -/
 @[simp]
 lemma ofMatrix_symm_star [Star A] (M : CStarMatrix n n A) :
