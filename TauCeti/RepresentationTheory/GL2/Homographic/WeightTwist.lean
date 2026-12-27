@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GL2.Homographic.Basic
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Ring.Commutator.Bol
 
 /-!
@@ -17,14 +18,15 @@ integer `k` the formula
 `g ⋆ₖ v = (a - c δ)^(-k) (g v)`, for `g = !![a, b; c, d]`,
 
 is again an action of `GL₂(R)`, the *twist of weight `k`*. When `δ` is multiplication by the
-coordinate `z` on functions with `(g f)(z) = f(g⁻¹ z)`, this is the action on sections of `O(k)`.
+coordinate `z` on functions with `(g f)(z) = f(g⁻¹ z)`, this is the automorphic action of weight
+`k` on functions of `z`.
 
 An element `u` is a *homographic derivative* for `δ` when `[δ, u] = 1` and
 `g u g⁻¹ = (det g)⁻¹ (a - c δ)² u`. This is the behaviour of `u = -d/dz`, the action of the
 upper nilpotent of `gl₂` on functions of `z`. Bol's identity then says that `u^(n + 1)` intertwines
 the twist of weight `-n` with the twist of weight `n + 2` tensored with `det^(n + 1)`. For `n = 0`
-it is the equivariance of the exterior derivative from functions to differentials,
-`Ω¹ = O(2) ⊗ det`.
+it is the equivariance of the exterior derivative from functions to differentials, on which
+`g (f dz) = det g · (a - c z)^(-2) (g f) dz`.
 
 ## Main definitions
 
@@ -51,14 +53,6 @@ it is the equivariance of the exterior derivative from functions to differential
 public section
 
 open Matrix Matrix.GeneralLinearGroup
-
-/-- If `[δ, u] = 1`, then the commutator of `u` with the denominator `a - c δ` is `c`. -/
-theorem Matrix.GeneralLinearGroup.mul_homographicDenom {R A : Type*} [CommRing R] [Ring A]
-    [Algebra R A] {δ u : A} (h : δ * u - u * δ = 1) (g : GL (Fin 2) R) :
-    u * g.homographicDenom δ = g.homographicDenom δ * u + algebraMap R A (g 1 0) := by
-  rw [homographicDenom_def, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc,
-    sub_eq_iff_eq_add'.1 h, ← Algebra.commutes, smul_add, ← Algebra.algebraMap_eq_smul_one]
-  abel
 
 namespace MonoidHom
 
@@ -142,8 +136,8 @@ theorem map_weightTwist {B : Type*} [Ring B] [Algebra R B] (h : ρ.IsHomographic
     f (h.weightTwist k g) = (h.map f).weightTwist k g := by
   have hu : Units.map (f : A →* B) (h.homographicUnit g) = (h.map f).homographicUnit g :=
     Units.ext (by simp)
-  rw [weightTwist_apply, weightTwist_apply, ← hu, ← map_zpow, map_mul, Units.coe_map]
-  rfl
+  rw [weightTwist_apply, weightTwist_apply, ← hu, ← map_zpow, map_mul, Units.coe_map,
+    MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 end IsHomographic
 
@@ -159,12 +153,6 @@ structure IsHomographicDeriv (ρ : GL (Fin 2) R →* A) (δ u : A) : Prop where
     ρ g * u * ρ g⁻¹ = (det g)⁻¹ • (g.homographicDenom δ ^ 2 * u)
 
 variable {u : A}
-
-omit [Algebra R A] in
-private theorem conj_eq_iff_semiconjBy {g : GL (Fin 2) R} {x y : A} :
-    ρ g * x * ρ g⁻¹ = y ↔ SemiconjBy (ρ g) x y := by
-  rw [← coe_toHomUnits ρ g, ← coe_toHomUnits ρ g⁻¹, map_inv, Units.mul_inv_eq_iff_eq_mul,
-    SemiconjBy]
 
 /-- The matrices at which the law of a homographic derivative holds are closed under
 multiplication. -/
@@ -185,6 +173,12 @@ private theorem conj_eq_mul (h : ρ.IsHomographic δ) {g g' : GL (Fin 2) R}
   rw [SemiconjBy, mul_smul_comm, ((hyd.pow_right 2).mul_right hg).eq, smul_mul_assoc]
 
 namespace IsHomographicDeriv
+
+/-- The law of a homographic derivative is preserved by algebra homomorphisms. -/
+theorem map {B : Type*} [Ring B] [Algebra R B] (hu : ρ.IsHomographicDeriv δ u) (f : A →ₐ[R] B) :
+    ((f : A →* B).comp ρ).IsHomographicDeriv (f δ) (f u) where
+  mul_sub_mul_eq_one := by simpa using congrArg f hu.mul_sub_mul_eq_one
+  conj_eq g := by simpa [Units.smul_def] using congrArg f (hu.conj_eq g)
 
 /-- **Bol's identity.** The power `u^(n + 1)` intertwines the twist of weight `-n` with the twist of
 weight `n + 2` multiplied by `det^(n + 1)`. -/

@@ -57,6 +57,8 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
 * `Matrix.GeneralLinearGroup.mobiusAut_mobius` and `TauCeti.RatFunc.mobiusAutHom`: substitution
   composes the coefficient matrices in the opposite order, so inversion gives a group
   homomorphism `GL₂(k) →* Aut(k(X)/k)`.
+* `Matrix.GeneralLinearGroup.mobiusAutHom_mobius`: this action carries the linear fractional
+  transformation of `B` to that of `B A⁻¹`.
 * `Matrix.GeneralLinearGroup.mul_algebraMap_mobius` and
   `Matrix.GeneralLinearGroup.pow_mul_aeval_algebraMap_mobius`: in a `k(X)`-algebra, the image `m`
   of `(a X + b) / (c X + d)` satisfies `a x + b = (c x + d) m`, and clearing the denominator of
@@ -445,6 +447,17 @@ variable {K : Type*} [Field K] (A : GL (Fin 2) K)
 @[simp]
 theorem mobiusAutHom_apply_X : mobiusAutHom A X = mobius A⁻¹ :=
   mobiusAut_X _
+
+/-- `A` carries the linear fractional transformation of `B` to that of `B A⁻¹`. In particular it
+carries its own linear fractional transformation to `X`. -/
+@[simp]
+theorem mobiusAutHom_mobius (B : GL (Fin 2) K) : mobiusAutHom A (mobius B) = mobius (B * A⁻¹) :=
+  mobiusAut_mobius _ _
+
+/-- Linear fractional substitutions fix the constant rational functions. -/
+@[simp]
+theorem mobiusAutHom_C (a : K) : mobiusAutHom A (C a) = C a := by
+  rw [← algebraMap_eq_C, AlgEquiv.commutes]
 
 end Matrix.GeneralLinearGroup
 

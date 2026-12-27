@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Group.Units.Hom
 
 /-!
 # Operators that transform by homographies under `GL₂`
@@ -100,6 +101,13 @@ theorem _root_.Commute.homographicDenom_right {x δ : A} (h : Commute x δ) (g :
     Commute x (g.homographicDenom δ) :=
   (Algebra.commute_algebraMap_right _ _).sub_right (h.smul_right _)
 
+/-- If `[δ, u] = 1`, then the commutator of `u` with the denominator `a - c δ` is `c`. -/
+theorem mul_homographicDenom {δ u : A} (h : δ * u - u * δ = 1) (g : GL (Fin 2) R) :
+    u * g.homographicDenom δ = g.homographicDenom δ * u + algebraMap R A (g 1 0) := by
+  rw [homographicDenom_def, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc,
+    sub_eq_iff_eq_add'.1 h, ← Algebra.commutes, smul_add, ← Algebra.algebraMap_eq_smul_one]
+  abel
+
 end Matrix.GeneralLinearGroup
 
 namespace MonoidHom
@@ -118,11 +126,6 @@ structure IsHomographic (ρ : GL (Fin 2) R →* A) (δ : A) : Prop where
     ρ g * δ * ρ g⁻¹ * g.homographicDenom δ = g 1 1 • δ - algebraMap R A (g 0 1)
 
 variable {ρ : GL (Fin 2) R →* A} {δ : A}
-
-omit [Algebra R A] in
-private theorem val_inv_toHomUnits (g : GL (Fin 2) R) :
-    (↑(ρ.toHomUnits g)⁻¹ : A) = ρ g⁻¹ := by
-  rw [← map_inv, coe_toHomUnits]
 
 private theorem conj_homographicDenom (g g' : GL (Fin 2) R) :
     ρ g * g'.homographicDenom δ * ρ g⁻¹ = g'.homographicDenom (ρ g * δ * ρ g⁻¹) := by
@@ -223,7 +226,7 @@ theorem homographicUnit_mul (g g' : GL (Fin 2) R) :
     h.homographicUnit (g * g') =
       ρ.toHomUnits g * h.homographicUnit g' * (ρ.toHomUnits g)⁻¹ * h.homographicUnit g :=
   Units.ext <| by
-    simpa [val_inv_toHomUnits] using h.homographicDenom_mul g g'
+    simpa using h.homographicDenom_mul g g'
 
 /-- **The conjugate of `δ` is its homography**: `g δ g⁻¹ = (d δ - b) (a - c δ)⁻¹`. -/
 theorem conj_eq (g : GL (Fin 2) R) :
@@ -248,7 +251,7 @@ theorem commute_conj_homographicUnit (g g' : GL (Fin 2) R) :
     Commute (ρ.toHomUnits g * h.homographicUnit g' * (ρ.toHomUnits g)⁻¹)
       (h.homographicUnit g) := by
   rw [← Commute.units_val_iff]
-  simpa [val_inv_toHomUnits, conj_homographicDenom] using
+  simpa [conj_homographicDenom] using
     ((h.commute_conj g).homographicDenom_right g).symm.homographicDenom_right g' |>.symm
 
 /-- **An element transforming by homographies has empty spectrum**: `x - δ` is the denominator of
