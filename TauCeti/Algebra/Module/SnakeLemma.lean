@@ -49,7 +49,8 @@ different universes.
 * `Function.Exact.mapQ_range`: the cokernel row `coker i₁ → coker i₂ → coker i₃` is exact.
 * `Function.Exact.snakeδ`: the connecting map `ker i₃ → coker i₁`, with exactness
   `Function.Exact.restrict_ker_snakeδ` at `ker i₃` and `Function.Exact.snakeδ_mapQ_range` at
-  `coker i₁`.
+  `coker i₁`. It is injective if `i₂` is (`Function.Exact.snakeδ_injective`) and surjective if
+  `i₂` is (`Function.Exact.snakeδ_surjective`).
 * `LinearMap.snakeδ_prodMap_eq_zero`: the connecting map of a direct sum, with split rows,
   vanishes.
 * `LinearMap.finiteDimensional_ker₂_of_finiteDimensional_ker₁₃` and
@@ -165,6 +166,25 @@ theorem Function.Exact.snakeδ_mapQ_range (hf : Exact f₁ f₂) (hg : Exact g�
   SnakeLemma.exact_δ'_left i₁ i₂ i₃ f₁ f₂ hf g₁ g₂ hg h₁ h₂ (ker i₃).subtype
     (exact_subtype_ker_map i₃) (range i₁).mkQ (exact_map_mkQ_range i₁) (range i₂).mkQ
     (exact_map_mkQ_range i₂) hf₂ hg₁ _ (mapQ_mkQ ..) (range i₁).mkQ_surjective
+
+/-- The connecting map of the snake lemma is injective when the middle vertical map is injective. -/
+theorem Function.Exact.snakeδ_injective (hf : Exact f₁ f₂) (hg : Exact g₁ g₂)
+    (hf₂ : Surjective f₂) (hg₁ : Injective g₁)
+    (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Injective i₂) :
+    Injective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
+  have : Subsingleton (ker i₂) := Submodule.subsingleton_iff_eq_bot.2 (ker_eq_bot.2 hi₂)
+  exact (injective_iff_eq_zero_of_exact (hf.restrict_ker_snakeδ hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
+
+/-- The connecting map of the snake lemma is surjective when the middle vertical map is
+surjective. -/
+theorem Function.Exact.snakeδ_surjective (hf : Exact f₁ f₂) (hg : Exact g₁ g₂)
+    (hf₂ : Surjective f₂) (hg₁ : Injective g₁)
+    (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Surjective i₂) :
+    Surjective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
+  have : Subsingleton (N₂ ⧸ range i₂) := Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 hi₂)
+  exact (surjective_iff_eq_zero_of_exact (hf.snakeδ_mapQ_range hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
 
 /-- **The connecting map of a direct sum vanishes.** For the split rows
 `0 → M₁ → M₁ × M₃ → M₃ → 0` and `0 → N₁ → N₁ × N₃ → N₃ → 0` and the vertical maps `j₁`,
