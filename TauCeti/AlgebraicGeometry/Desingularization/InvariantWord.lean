@@ -13,6 +13,7 @@ public import Mathlib.Order.WellFoundedSet
 import TauCeti.Data.NNRat.BoundedDen
 import TauCeti.Data.List.Lex
 import TauCeti.Order.WellFounded.ListLex
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # Invariant words of Bierstone and Milman
@@ -66,7 +67,7 @@ words is eventually constant
   counters, then by their tails.
 * `TauCeti.InvariantWord.tail_lt_tail_iff`: the tails are compared at the first entry where they
   differ; no tail is a proper prefix of another (`TauCeti.InvariantWord.tail_eq_of_prefix`).
-* `TauCeti.InvariantWord.truncate_mono`: truncation is monotone.
+* `TauCeti.InvariantWord.truncate_monotone`: truncation is monotone.
 * `TauCeti.InvariantWord.isWF_of_length_residuals_le`: well-foundedness of sets of words of bounded
   depth with well-founded first entries and bounded denominators.
 
@@ -119,11 +120,13 @@ theorem tail_def (w : InvariantWord) :
 theorem length_tail (w : InvariantWord) : w.tail.length = w.residuals.length + 1 := by
   simp [tail_def]
 
+@[simp]
 theorem getElem_tail_of_lt {k : ℕ} (hk : k < w.residuals.length) :
     w.tail[k]'(by simp; omega) = toLex ((w.residuals[k].1 : WithTop ℚ≥0), w.residuals[k].2) := by
   simp only [tail_def]
   rw [List.getElem_append_left (by simpa using hk), List.getElem_map]
 
+@[simp]
 theorem getElem_tail_length :
     w.tail[w.residuals.length]'(by simp) = toLex (w.terminal, 0) := by
   simp [tail_def, List.getElem_append_right]
@@ -159,9 +162,13 @@ lexicographically. The scheduling order is the order of keys. -/
 def key (w : InvariantWord) : Lex (ℕ → ℕ∞) ×ₗ ℕ ×ₗ List (WithTop ℚ≥0 ×ₗ ℕ) :=
   toLex (toLex w.hilbertSamuel, toLex (w.firstCounter, w.tail))
 
+theorem key_def (w : InvariantWord) :
+    w.key = toLex (toLex w.hilbertSamuel, toLex (w.firstCounter, w.tail)) :=
+  (rfl)
+
 theorem key_injective : Function.Injective key := by
   rintro ⟨H, s, r, hr, t, ht⟩ ⟨H', s', r', hr', t', ht'⟩ h
-  simp only [key, toLex_inj, Prod.mk.injEq] at h
+  simp only [key_def, toLex_inj, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl, h⟩ := h
   obtain ⟨hmap, hlast⟩ := List.append_inj' h rfl
   have hinj : Function.Injective fun e : ℚ≥0 × ℕ ↦ toLex ((e.1 : WithTop ℚ≥0), e.2) :=
@@ -187,7 +194,7 @@ their tails. -/
 theorem lt_iff : w < w' ↔ toLex w.hilbertSamuel < toLex w'.hilbertSamuel ∨
     w.hilbertSamuel = w'.hilbertSamuel ∧ (w.firstCounter < w'.firstCounter ∨
       w.firstCounter = w'.firstCounter ∧ w.tail < w'.tail) := by
-  simp only [lt_iff_key_lt, key, Prod.Lex.toLex_lt_toLex, toLex_inj]
+  simp only [lt_iff_key_lt, key_def, Prod.Lex.toLex_lt_toLex, toLex_inj]
 
 /-- Two invariant words with the same first entry and first counter are compared by their
 tails. -/
@@ -245,7 +252,7 @@ theorem lt_of_terminal_eq_zero (hH : w.hilbertSamuel = w'.hilbertSamuel)
 
 /-- A word ending in `∞` lies above every word with the same first entry and first counter whose
 residual entries strictly extend its own. -/
-theorem lt_of_terminal_eq_top (hH : w.hilbertSamuel = w'.hilbertSamuel)
+theorem gt_of_terminal_eq_top (hH : w.hilbertSamuel = w'.hilbertSamuel)
     (hs : w.firstCounter = w'.firstCounter) (hr : w.residuals <+: w'.residuals)
     (hne : w.residuals ≠ w'.residuals) (htop : w.terminal = ⊤) : w' < w := by
   refine lt_of_le_of_ne (not_lt.mp fun h ↦ ?_) fun h ↦ hne (congrArg residuals h).symm
@@ -263,7 +270,7 @@ theorem truncate_def (w : InvariantWord) (k : ℕ) :
 
 @[simp]
 theorem truncate_eq_key {k : ℕ} (hk : w.residuals.length < k) : w.truncate k = w.key := by
-  rw [truncate_def, key, List.take_of_length_le (by simp; omega)]
+  rw [truncate_def, key_def, List.take_of_length_le (by simp; omega)]
 
 theorem truncate_eq_truncate_iff {k : ℕ} :
     w.truncate k = w'.truncate k ↔ w.hilbertSamuel = w'.hilbertSamuel ∧
@@ -271,10 +278,10 @@ theorem truncate_eq_truncate_iff {k : ℕ} :
   simp only [truncate_def, toLex_inj, Prod.mk.injEq]
 
 /-- **Truncation is monotone.** -/
-theorem truncate_mono (k : ℕ) : Monotone fun w : InvariantWord ↦ w.truncate k := by
+theorem truncate_monotone (k : ℕ) : Monotone fun w : InvariantWord ↦ w.truncate k := by
   intro w w' h
   rw [le_iff_key_le] at h
-  simp only [key, Prod.Lex.toLex_le_toLex] at h
+  simp only [key_def, Prod.Lex.toLex_le_toLex] at h
   simp only [truncate_def, Prod.Lex.toLex_le_toLex]
   rcases h with h | ⟨h₁, h | ⟨h₂, h⟩⟩
   · exact Or.inl h
@@ -283,7 +290,7 @@ theorem truncate_mono (k : ℕ) : Monotone fun w : InvariantWord ↦ w.truncate 
 
 /-- A decrease of a truncation forces a decrease of the word. -/
 theorem lt_of_truncate_lt {k : ℕ} (h : w.truncate k < w'.truncate k) : w < w' :=
-  (truncate_mono k).reflect_lt h
+  (truncate_monotone k).reflect_lt h
 
 /-! ### Well-foundedness -/
 
@@ -329,7 +336,7 @@ theorem isWF_of_length_residuals_le {S : Set InvariantWord} (n : ℕ)
       (h : toLex (a, toLex (s, l)) ∈ key '' S) :
       ∃ w ∈ S, toLex w.hilbertSamuel = a ∧ w.firstCounter = s ∧ w.tail = l := by
     obtain ⟨w, hw, hkey⟩ := h
-    simp only [key, toLex_inj, Prod.mk.injEq] at hkey
+    simp only [key_def, toLex_inj, Prod.mk.injEq] at hkey
     exact ⟨w, hw, hkey.1, hkey.2.1, hkey.2.2⟩
   rw [← Set.isPWO_iff_isWF]
   refine Set.PartiallyWellOrderedOn.subsetProdLex (hH.isPWO.mono ?_) fun a ↦ ?_
@@ -369,11 +376,8 @@ theorem exists_forall_ge_eq_of_antitone_of_length_residuals_le {S : Set Invarian
     (hden : ∀ k, ∀ w ∈ S, ∃ D : ℕ, ∀ w' ∈ S, w'.truncate k = w.truncate k →
       ∀ e ∈ w'.residuals[k]?, e.1.den ≤ D)
     {w : ℕ → InvariantWord} (hw : ∀ j, w j ∈ S) (h : Antitone w) :
-    ∃ j₀, ∀ j, j₀ ≤ j → w j = w j₀ := by
-  have : WellFoundedLT S := isWF_of_length_residuals_le n hH hlen hden
-  obtain ⟨j₀, hj₀⟩ := WellFoundedLT.antitone_chain_condition (f := fun j ↦ (⟨w j, hw j⟩ : S))
-    fun i j hij ↦ h hij
-  exact ⟨j₀, fun j hj ↦ congrArg Subtype.val (hj₀ j hj).symm⟩
+    ∃ j₀, ∀ j, j₀ ≤ j → w j = w j₀ :=
+  (isWF_of_length_residuals_le n hH hlen hden).exists_forall_ge_eq_of_antitone hw h
 
 /-! ### Examples -/
 

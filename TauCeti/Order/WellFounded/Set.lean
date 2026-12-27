@@ -20,6 +20,9 @@ the partially well-ordered sets as those covered by finitely many `Ici a`. For e
 by a finitely generated cone, this identifies supports of Hahn series with sets bounded by
 finitely many translated cones.
 
+Once a set is known to be well-founded, it is used through its chain condition: a nonincreasing
+sequence of its elements is eventually constant.
+
 ## Main results
 
 * `Set.IsPWO.of_finite_inter_Iic`: a set of a linear order meeting each `Iic a`, for `a` in the
@@ -29,6 +32,8 @@ finitely many translated cones.
   one of them.
 * `Set.isPWO_iff_exists_finset_subset_biUnion_Ici`: if every `Ici a` is partially well-ordered,
   a set is partially well-ordered exactly when finitely many `Ici a` cover it.
+* `Set.IsWF.exists_forall_ge_eq_of_antitone`: a nonincreasing sequence in a well-founded set is
+  eventually constant.
 -/
 
 public section
@@ -83,6 +88,15 @@ theorem isPWO_iff_exists_finset_subset_biUnion_Ici (h : ∀ a : α, (Ici a).IsPW
   rintro ⟨t, ht⟩
   refine ((t.isPWO_sup (f := Ici)).mpr fun a _ ↦ h a).mono ?_
   rwa [Finset.sup_set_eq_biUnion]
+
+/-- **Antitone chain condition in a well-founded set.** A nonincreasing sequence of elements of a
+well-founded set is eventually constant. -/
+theorem IsWF.exists_forall_ge_eq_of_antitone (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j, f j ∈ s)
+    (h : Antitone f) : ∃ j₀, ∀ j, j₀ ≤ j → f j = f j₀ := by
+  have : WellFoundedLT s := hs
+  obtain ⟨j₀, hj₀⟩ := WellFoundedLT.antitone_chain_condition (f := fun j ↦ (⟨f j, hf j⟩ : s))
+    fun i j hij ↦ h hij
+  exact ⟨j₀, fun j hj ↦ congrArg Subtype.val (hj₀ j hj).symm⟩
 
 end PartialOrder
 

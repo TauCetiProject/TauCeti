@@ -39,9 +39,10 @@ either empty or `a :: t` with `a` in a well-founded set `H` and `t` in a set `T 
 theorem isWF_of_forall_eq_nil_or_cons {S : Set (List α)} {H : Set α} {T : α → Set (List α)}
     (hH : H.IsWF) (hT : ∀ a ∈ H, (T a).IsWF)
     (hS : ∀ l ∈ S, l = [] ∨ ∃ a ∈ H, ∃ t ∈ T a, l = a :: t) : S.IsWF := by
-  -- As for `List.wellFoundedOn_kbKey_of_forall_eq_cons`: the pairs `(a, t)` with `a ∈ H` and
-  -- `t ∈ T a` are well-founded for the lexicographic order of pairs, and on nonempty lists the
-  -- lexicographic order is that order.
+  -- The pairs `(a, t)` with `a ∈ H` and `t ∈ T a` are well-founded for the lexicographic order of
+  -- pairs, and on nonempty lists the lexicographic order is that order. (This argument was first
+  -- written for the Kleene–Brouwer order, `List.wellFoundedOn_kbKey_of_forall_eq_cons`, which is
+  -- now derived from this lemma.)
   let P : Set (α × List α) := {p | p.1 ∈ H ∧ p.2 ∈ T p.1}
   have hP : P.WellFoundedOn (Function.onFun (Prod.Lex (· < ·) (· < ·)) fun p => (p.1, p.2)) := by
     refine Set.WellFoundedOn.prod_lex_of_wellFoundedOn_fiber (f := Prod.fst) (g := Prod.snd)
