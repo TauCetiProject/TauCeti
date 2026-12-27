@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 
 For an extension `E` of an `R`-algebra `S`, the conormal module `E.Cotangent` is `J ⧸ J²` for `J`
 the kernel of `E.Ring → S`. This file compares it with `I ⧸ I²` for an ideal `I` which is equal to
-`J` but given in another form, for instance by generators.
+`J` but given in another form, for instance by generators. It also records that linear maps out of
+`E.Cotangent` are determined by their values on classes of elements of `J`.
 
 ## Main definitions
 
@@ -21,6 +22,11 @@ the kernel of `E.Ring → S`. This file compares it with `I ⧸ I²` for an idea
   ideal equal to its kernel, linearly over the ring of the extension.
 * `Algebra.Extension.cotangentEquivOfEqKerₛₗ`: the same map, semilinear along the isomorphism from
   the quotient by the ideal.
+
+## Main results
+
+* `Algebra.Extension.Cotangent.hom_ext`: linear maps out of the conormal module agree when they
+  agree on classes of elements of the kernel.
 -/
 
 public section
@@ -29,6 +35,17 @@ namespace Algebra.Extension
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (E : Algebra.Extension R S)
   {I : Ideal E.Ring} (hI : I = E.ker)
+
+/-- Two linear maps out of the conormal module `J ⧸ J²` of an extension agree when they agree on the
+classes of elements of the kernel `J`. -/
+@[ext]
+theorem Cotangent.hom_ext {E : Algebra.Extension R S} {T M : Type*} [Semiring T] [AddCommMonoid M]
+    [Module T E.Cotangent]
+    [Module T M] {f g : E.Cotangent →ₗ[T] M} (H : ∀ x, f (Cotangent.mk x) = g (Cotangent.mk x)) :
+    f = g :=
+  LinearMap.ext fun z ↦ by
+    obtain ⟨x, rfl⟩ := Cotangent.mk_surjective z
+    exact H x
 
 /-- The conormal module `I ⧸ I²` of an ideal equal to the kernel of an extension `E` is the conormal
 module of `E`. The map is the identity on classes of elements of the ideal. -/

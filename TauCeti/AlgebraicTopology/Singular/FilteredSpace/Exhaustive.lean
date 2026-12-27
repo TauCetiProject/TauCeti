@@ -34,7 +34,10 @@ the exhaustiveness hypothesis of the convergence theorems for filtered complexes
 * if `X a = ∅` and the relative homology `H_{1-(p+q)}(X (i + 1), X i)` vanishes for all large
   `i`, the spectral sequence converges strongly: on a late enough page the object at `(p, q)` is
   the graded piece `F_{q+1} H / F_q H` of `H_{-(p+q)}(Y)`
-  (`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive`).
+  (`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive`), naturally in maps of
+  filtered spaces and in the coefficients
+  (`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality`,
+  `TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_hom_coefficient_naturality`).
 
 The filtration of the abutment vanishes at a stage `X a = ∅`, by
 `CochainComplex.isZero_filtrationAbutmentFiltration` and
@@ -148,5 +151,64 @@ def filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive
     ((chainFiltration ((singularChainComplexFunctor _).obj M) X _).isZero_homology_of_eq_bot
       (singularChainFiltration_eq_bot M (Set.subset_empty_iff.1 (ha ▸ hX hra))) _)
     fun i hi ↦ isZero_homology_cokernel_singularChainFiltration M _ _ (hvanish i hi)
+
+/-- **Strong convergence for exhaustive filtrations of spaces is natural.** Let `g : Y ⟶ Y'` carry
+each stage `X q` of a filtration of `Y` into the stage `X' q` of a filtration of `Y'`, both
+satisfying the hypotheses of `TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive` at
+`pq = (p, q)` on page `r`. Through these isomorphisms, the morphism of spectral sequences induced by
+`g` is, on the object at `pq`, the map induced by `g` on the graded pieces `F_{q+1} H / F_q H` of
+the filtrations of the abutments. -/
+@[reassoc]
+theorem filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality {Y' : TopCat.{w}}
+    {X' : ℤ → Set Y'} (hX' : Monotone X') (g : Y ⟶ Y') (hg : ∀ q, Set.MapsTo g (X q) (X' q))
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q)
+    (hK' : ∀ K : Set Y', IsCompact K → ∃ q, K ⊆ X' q) {a : ℤ} (ha : X' a = ∅)
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hvanish : ∀ i, pq.2 + r - 1 ≤ i → ∀ n : ℕ, pq.1 + pq.2 - 1 = -n →
+      IsZero ((TopPair.ofInclusion (hX (Int.le_add_one le_rfl) : X i ⊆ X (i + 1))).singularHomology
+        M n))
+    (hvanish' : ∀ i, pq.2 + r - 1 ≤ i → ∀ n : ℕ, pq.1 + pq.2 - 1 = -n →
+      IsZero ((TopPair.ofInclusion
+        (hX' (Int.le_add_one le_rfl) : X' i ⊆ X' (i + 1))).singularHomology M n)) :
+    ((filteredSpaceSpectralSequenceMap M hX hX' g hg).hom r hr).f pq ≫
+        (filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M hX' hK' ha r hr pq hra
+          hvanish').hom =
+      (filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M hX hK
+          (Set.mapsTo_empty_iff.1 (ha ▸ hg a)) r hr pq hra hvanish).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) hX hX' g hg)) pq.2
+          (pq.1 + pq.2) := by
+  rw [filteredSpaceSpectralSequenceMap_def]
+  exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality ..
+
+/-- **Strong convergence for exhaustive filtrations of spaces is natural in the coefficients.**
+For a filtration of `Y` satisfying the hypotheses of
+`TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive` at `pq = (p, q)` on page `r` for
+the coefficients `M` and `M'`, these isomorphisms carry the morphism of spectral sequences induced
+by `φ : M ⟶ M'` on the object at `pq` to the map induced by `φ` on the graded pieces
+`F_{q+1} H / F_q H` of the filtrations of the abutments. On the pieces `F_q H` themselves, the map
+is the restriction of `Hₙ(Y; M) ⟶ Hₙ(Y; M')`, by
+`TauCeti.spectralObjectMap_filteredSpaceCoefficientFiltrationMap_comp_abutmentFiltrationι`. -/
+@[reassoc]
+theorem filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive_hom_coefficient_naturality
+    {M} {M' : ModuleCat.{w} k} (φ : M ⟶ M')
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) {a : ℤ} (ha : X a = ∅)
+    (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hvanish : ∀ i, pq.2 + r - 1 ≤ i → ∀ n : ℕ, pq.1 + pq.2 - 1 = -n →
+      IsZero ((TopPair.ofInclusion (hX (Int.le_add_one le_rfl) : X i ⊆ X (i + 1))).singularHomology
+        M n))
+    (hvanish' : ∀ i, pq.2 + r - 1 ≤ i → ∀ n : ℕ, pq.1 + pq.2 - 1 = -n →
+      IsZero ((TopPair.ofInclusion (hX (Int.le_add_one le_rfl) : X i ⊆ X (i + 1))).singularHomology
+        M' n)) :
+    ((filteredSpaceSpectralSequenceCoefficientMap hX φ).hom r hr).f pq ≫
+        (filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M' hX hK ha r hr pq hra
+          hvanish').hom =
+      (filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive M hX hK ha r hr pq hra
+          hvanish).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ)) pq.2
+          (pq.1 + pq.2) := by
+  rw [filteredSpaceSpectralSequenceCoefficientMap_def]
+  exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality ..
 
 end TauCeti

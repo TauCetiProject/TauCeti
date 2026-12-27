@@ -123,7 +123,7 @@ private theorem map_circleLoop (φ : B →⋆ₐ[ℂ] C) (hφ : Continuous (φ :
     NonUnitalRingHom.ext fun _ ↦ rfl
   refine GrothendieckAddGroup.addHom_ext fun y ↦ ?_
   simp only [hcoe, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    GrothendieckAddGroup.congr_of, GrothendieckAddGroup.lift_apply_of, ProjectionKZero.map_of,
+    GrothendieckAddGroup.congr_of, GrothendieckAddGroup.lift_of, ProjectionKZero.map_of,
     ProjectionMonoid.idempotentMonoidEquiv_apply, ← ProjectionMonoid.map_toIdempotentMonoid]
 
 private theorem map_evalRingHom_circleLoop (x : ProjectionKZero B) :
