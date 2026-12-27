@@ -70,9 +70,9 @@ projections can be used directly at points of the support. -/
   r x := (r x.val).toMul
   locallyFinite := locallyFinite_of_finite _
 
-instance (r : ratEquivalences X k) : Finite (RatEquivFamily.ofDirectSum r).ι := by
-  unfold RatEquivFamily.ofDirectSum
-  infer_instance
+open Classical in
+instance (r : ratEquivalences X k) : Finite (RatEquivFamily.ofDirectSum r).ι :=
+  inferInstanceAs (Finite r.support)
 
 open Classical in
 /-- The members are indexed by the support of the direct sum element. -/
@@ -109,6 +109,7 @@ lemma RatEquivFamily.component_ofDirectSum (r : ratEquivalences X k) (x : r.supp
     (ofDirectSum r).component x =
       AlgebraicCycle.map (vanishingIdeal ⟨closure {x.val.val}, isClosed_closure⟩).subschemeι
         height height (AlgebraicCycle.div (r x.val).toMul) :=
+  -- At `x`, the fields are by definition its reduced closure, the inclusion and `r x.val`.
   component_def _ _
 
 variable [X.Over (Spec (.of κ))]
@@ -138,21 +139,21 @@ lemma coe_ratEquivBoundary_of [dec : DecidableEq (pointsOfDimension X (k + 1))]
     (ratEquivBoundary κ X k (DirectSum.of _ x r) : AlgebraicCycle X ℤ) =
       AlgebraicCycle.map (vanishingIdeal ⟨closure {x.val}, isClosed_closure⟩).subschemeι
         height height (AlgebraicCycle.div r.toMul) := by
-  rw [Subsingleton.elim dec (by clear dec; classical exact inferInstance)]
-  clear dec
   classical
-  rw [ratEquivBoundary, DirectSum.toAddMonoid_of]
-  rfl
+  -- Use the same inferred equality on the subtype as in `ratEquivBoundary` for `DirectSum.of`.
+  cases Subsingleton.elim dec (by clear dec; exact inferInstance)
+  rw [ratEquivBoundary, DirectSum.toAddMonoid_of, AddMonoidHom.mk'_apply]
 
 /-- The family on the support represents the boundary, with no compactness hypothesis. -/
 theorem RatEquivFamily.cycle_ofDirectSum (r : ratEquivalences X k) :
     (ofDirectSum r).cycle = (ratEquivBoundary κ X k r : AlgebraicCycle X ℤ) := by
   classical
-  let : Fintype (ofDirectSum r).ι := by unfold ofDirectSum; infer_instance
+  let : Fintype (ofDirectSum r).ι := (inferInstance : Fintype r.support)
   let b := (cyclesOfDimension X k).subtype.comp (ratEquivBoundary κ X k)
   have h := congrArg b (DirectSum.sum_support_of r)
   rw [map_sum, ← Finset.sum_coe_sort] at h
   refine (cycle_eq_sum _).trans (Eq.trans ?_ h)
+  -- The index type of `ofDirectSum r` is `r.support` by definition, with the same `univ`.
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   exact (component_ofDirectSum r x).trans (coe_ratEquivBoundary_of κ x.val (r x.val)).symm
 
