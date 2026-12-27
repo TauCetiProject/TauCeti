@@ -5,8 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Cofinite
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Constraint
+import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.PartitionOfUnity.LocallyConstant
+import TauCeti.LinearAlgebra.Prod.Ker
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Evaluation at finitely many points on the conformal Sobolev space
@@ -25,6 +33,18 @@ the linearization of the evaluation of maps at marked points.
   (`TauCeti.ConformalSobolev.range_pointEval`): the range depends only on the partition of the
   index set according to equality of the points. For distinct points the evaluation map is onto
   (`TauCeti.ConformalSobolev.pointEval_surjective`).
+* **Operators together with evaluation.** Let `U` be connected, let `D` be a bounded operator on
+  `W^{1,p}_0(U, V)` and let `T` be a subspace of its target which spans the cokernel of `D` off null
+  sets: `S ⊔ T = ⊤` for every closed subspace `S` of finite codimension that contains `D ξ` for the
+  test sections `ξ` supported in a connected open subset of `U` of full measure. Then
+  `ξ ↦ (D ξ, (ξ (z i))ᵢ)` and `T × 0` together span a dense subspace of the pairs `(y, a)` with `a`
+  in the range of the evaluation map
+  (`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`). If the range
+  of `D` has finite codimension, they span all of these pairs
+  (`TauCeti.ConformalSobolev.range_prod_pointEval_sup_prod_bot_eq`), and when `T` is spanned by a
+  set, finitely many of its elements suffice
+  (`TauCeti.ConformalSobolev.exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq`). The
+  hypothesis on `T` is what unique continuation gives when `D` is a real Cauchy–Riemann operator.
 
 ## References
 
@@ -36,7 +56,7 @@ public section
 
 noncomputable section
 
-open Function Set
+open Function MeasureTheory Set
 open scoped ENNReal Manifold
 
 namespace TauCeti.ConformalSobolev
@@ -104,5 +124,112 @@ theorem pointEval_surjective [Finite κ] (hρ : HasBoundedGeometry U ρ) (hp : 2
     Surjective (pointEval (V := V) p hρ z) :=
   LinearMap.range_eq_top.1 ((range_pointEval hρ hp hpt hz).trans
     (LinearMap.range_eq_top.2 (LinearMap.funLeft_surjective_of_injective ℝ V z hzi)))
+
+/-! ### Operators together with evaluation -/
+
+section Operator
+
+variable [FiniteDimensional ℝ V] [Finite κ] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+  {z : κ → ℝ × ℝ} {D : W1p V U ρ p →L[ℝ] Y} {T : Submodule ℝ Y}
+
+/-- **An operator together with evaluation has dense range, up to a subspace spanning its
+cokernel.** Let `U` be a connected open set with a weight of bounded geometry, let `2 < p < ∞`, and
+let `z i` be finitely many points of `U`, possibly with repetitions. Let `D` be a bounded operator
+on `W^{1,p}_0(U, V)` and `T` a subspace of its target `Y` such that `S ⊔ T = ⊤` for every closed
+subspace `S` of finite codimension that contains `D ξ` for all test sections `ξ` supported in some
+connected open `Ω ⊆ U` of full measure. Then the pairs `(D ξ + t, (ξ (z i))ᵢ)`, `t ∈ T`, are dense
+in the pairs `(y, a)` for which `a` agrees at coinciding points. The range of `D` need not be
+closed. -/
+theorem topologicalClosure_range_prod_pointEval_sup_prod_bot_eq (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) (hU : IsPreconnected U) (hz : ∀ i, z i ∈ U)
+    (hT : ∀ Ω : Set (ℝ × ℝ), IsOpen Ω → IsPreconnected Ω → Ω ⊆ U → volume (U \ Ω) = 0 →
+      ∀ S : Submodule ℝ Y, IsClosed (S : Set Y) → S.CoFG →
+        (∀ ξ : testSection V U, tsupport (ξ : ℝ × ℝ → V) ⊆ Ω → D (toW1p p hρ.isWeight ξ) ∈ S) →
+          S ⊔ T = ⊤) :
+    ((D.prod (pointEval p hρ z)).range ⊔ T.prod ⊥).topologicalClosure =
+      (⊤ : Submodule ℝ Y).prod (LinearMap.funLeft ℝ V z).range := by
+  cases nonempty_fintype κ
+  rw [← range_pointEval hρ hp hpt hz]
+  refine le_antisymm (Submodule.topologicalClosure_minimal _ (sup_le ?_ ?_) ?_) ?_
+  · rintro _ ⟨ξ, rfl⟩
+    exact ⟨trivial, ξ, rfl⟩
+  · exact Submodule.prod_mono le_top bot_le
+  · rw [Submodule.prod_coe]
+    exact isClosed_univ.prod (Submodule.isClosed_of_finiteDimensional _)
+  rintro ⟨y, _⟩ ⟨-, ξ, rfl⟩
+  refine (Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero _ _).2 fun Λ hΛ ↦ ?_
+  have hD (ζ : W1p V U ρ p) : Λ (D ζ, pointEval p hρ z ζ) = 0 :=
+    hΛ _ (Submodule.mem_sup_left ⟨ζ, rfl⟩)
+  -- The restriction of `Λ` to the first factor vanishes on `T` and on `D ξ` for the test sections
+  -- `ξ` supported in the complement of the points, which is connected and of full measure.
+  have hZ : (range z).Finite := finite_range z
+  -- Finite sets are null for Lebesgue measure on the plane, the product of that on the line.
+  have : NullSingletonClass (volume : Measure (ℝ × ℝ)) :=
+    inferInstanceAs (NullSingletonClass (volume.prod volume))
+  have hS := hT (U \ range z) (hρ.isWeight.isOpen.sdiff hZ.isClosed)
+    (hU.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank (by simp [one_add_one_eq_two])
+      hρ.isWeight.isOpen (hZ.isClosed.preimage continuous_subtypeVal)
+      (hZ.preimage Subtype.val_injective.injOn).isDiscrete) sdiff_subset
+    (measure_mono_null (by simp) (hZ.measure_zero volume))
+    (Λ.comp (ContinuousLinearMap.inl ℝ Y (κ → V))).ker
+    (Λ.comp (ContinuousLinearMap.inl ℝ Y (κ → V))).isClosed_ker (Submodule.CoFG.ker _)
+    fun ζ hζ ↦ by
+      have hev : pointEval p hρ z (toW1p p hρ.isWeight ζ) = 0 := by
+        ext i
+        rw [pointEval_toW1p hρ hp hpt, comp_apply,
+          image_eq_zero_of_notMem_tsupport fun hi ↦ (hζ hi).2 (mem_range_self i), Pi.zero_apply]
+      simpa [hev] using hD (toW1p p hρ.isWeight ζ)
+  rw [sup_eq_left.2 fun t ht ↦ by
+    simpa using hΛ (t, 0) (Submodule.mem_sup_right ⟨ht, zero_mem _⟩)] at hS
+  have hinl (w : Y) : Λ (w, 0) = 0 := by
+    simpa using (hS ▸ trivial : w ∈ (Λ.comp (ContinuousLinearMap.inl ℝ Y (κ → V))).ker)
+  have hadd : ((y, pointEval p hρ z ξ) : Y × (κ → V)) =
+      (y - D ξ, 0) + (D ξ, pointEval p hρ z ξ) := by simp
+  exact (congrArg Λ hadd).trans (by rw [map_add, hinl, hD, add_zero])
+
+variable [CompleteSpace Y]
+
+/-- **An operator together with evaluation has the largest possible range, up to a subspace
+spanning its cokernel.** Under the hypotheses of
+`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`, if the range of
+`D` has finite codimension, then the pairs `(D ξ + t, (ξ (z i))ᵢ)`, `t ∈ T`, are exactly the pairs
+`(y, a)` for which `a` agrees at coinciding points. -/
+theorem range_prod_pointEval_sup_prod_bot_eq (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) (hU : IsPreconnected U) (hz : ∀ i, z i ∈ U) (hD : D.range.CoFG)
+    (hT : ∀ Ω : Set (ℝ × ℝ), IsOpen Ω → IsPreconnected Ω → Ω ⊆ U → volume (U \ Ω) = 0 →
+      ∀ S : Submodule ℝ Y, IsClosed (S : Set Y) → S.CoFG →
+        (∀ ξ : testSection V U, tsupport (ξ : ℝ × ℝ → V) ⊆ Ω → D (toW1p p hρ.isWeight ξ) ∈ S) →
+          S ⊔ T = ⊤) :
+    (D.prod (pointEval p hρ z)).range ⊔ T.prod ⊥ =
+      (⊤ : Submodule ℝ Y).prod (LinearMap.funLeft ℝ V z).range := by
+  cases nonempty_fintype κ
+  have : FiniteDimensional ℝ (Y ⧸ D.range) := hD
+  have := ContinuousLinearMap.finiteDimensional_quotient_range_prod D (pointEval p hρ z)
+  rw [← topologicalClosure_range_prod_pointEval_sup_prod_bot_eq hρ hp hpt hU hz hT]
+  exact (Submodule.isClosed_mono_of_finiteDimensional_quotient
+    (D.prod (pointEval p hρ z)).isClosed_range_of_finite_coker
+      le_sup_left).submodule_topologicalClosure_eq.symm
+
+omit [CompleteSpace Y] in
+/-- **Finitely many directions suffice for an operator with evaluation.** Let the range of `D` have
+finite codimension. If the range of `ξ ↦ (D ξ, (ξ (z i))ᵢ)` and the pairs `(t, 0)`, for `t` in the
+span of a set `s`, together span the pairs `(y, a)` for which `a` agrees at coinciding points, then
+finitely many elements of `s` already do. -/
+theorem exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) (hz : ∀ i, z i ∈ U) (hD : D.range.CoFG) {s : Set Y}
+    (hs : (D.prod (pointEval p hρ z)).range ⊔ (Submodule.span ℝ s).prod ⊥ =
+      (⊤ : Submodule ℝ Y).prod (LinearMap.funLeft ℝ V z).range) :
+    ∃ (n : ℕ) (d : Fin n → Y), (∀ i, d i ∈ s) ∧
+      (D.prod (pointEval p hρ z)).range ⊔ (Submodule.span ℝ (range d)).prod ⊥ =
+        (⊤ : Submodule ℝ Y).prod (LinearMap.funLeft ℝ V z).range := by
+  cases nonempty_fintype κ
+  rw [← range_pointEval hρ hp hpt hz] at hs ⊢
+  have : FiniteDimensional ℝ (Y ⧸ D.range) := hD
+  have : FiniteDimensional ℝ (W1p V U ρ p ⧸ (pointEval p hρ z).ker) := Submodule.CoFG.ker _
+  obtain ⟨n, d, hds, hd⟩ := Submodule.exists_fin_sup_span_range_eq_top
+    (LinearMap.range_prod_sup_prod_bot_eq_iff.1 hs)
+  exact ⟨n, d, hds, LinearMap.range_prod_sup_prod_bot_eq_iff.2 hd⟩
+
+end Operator
 
 end TauCeti.ConformalSobolev
