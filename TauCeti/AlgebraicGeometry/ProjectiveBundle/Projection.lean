@@ -57,8 +57,8 @@ rank-one quotients of `M`.
   quasi-coherent module is separated.
 * `ProjectiveBundles.projectiveBundle.isProper_projection`: the projective bundle of a
   quasi-coherent module of finite type is proper.
-* `ProjectiveBundles.projectiveBundle.isLocallyNoetherian_projectiveBundle`: the projective bundle
-  of a quasi-coherent module of finite type over a locally Noetherian scheme is locally Noetherian.
+* `AlgebraicGeometry.Scheme.Modules.isLocallyNoetherian_projectiveBundle`: the projective bundle of
+  a quasi-coherent module of finite type over a locally Noetherian scheme is locally Noetherian.
 * `ProjectiveBundles.projectiveBundle.locallyOfFinitePresentation_projection`: the projective
   bundle of a finitely presented module is locally of finite presentation.
 
@@ -195,8 +195,9 @@ instance isProper_projection (E : S.Modules) [E.IsQuasicoherent] [E.IsFiniteType
 
 /-- **The projective bundle of a quasi-coherent module of finite type over a locally Noetherian
 scheme is locally Noetherian**: it is of finite type over the base. -/
-instance isLocallyNoetherian_projectiveBundle [IsLocallyNoetherian S] (E : S.Modules)
-    [E.IsQuasicoherent] [E.IsFiniteType] : IsLocallyNoetherian (projectiveBundle S E) :=
+instance _root_.AlgebraicGeometry.Scheme.Modules.isLocallyNoetherian_projectiveBundle
+    [IsLocallyNoetherian S] (E : S.Modules) [E.IsQuasicoherent] [E.IsFiniteType] :
+    IsLocallyNoetherian (projectiveBundle S E) :=
   LocallyOfFiniteType.isLocallyNoetherian (projection S E)
 
 /-- **The projective bundle of a finitely presented module is locally of finite presentation**

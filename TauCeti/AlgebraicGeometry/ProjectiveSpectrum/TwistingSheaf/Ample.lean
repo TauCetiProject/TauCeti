@@ -70,14 +70,13 @@ theorem isAmple_pullback_twistingSheaf {Y : Scheme.{u}} (e : Y ⟶ Proj 𝒜) [I
         ⟨twistingSheaf 𝒜 (n : ℤ),
           isInvertible_twistingSheaf_of_iSup_eq_top f hf hcover n⟩)).IsAmple := by
   have := isInvertible_twistingSheaf_of_iSup_eq_top f hf hcover (n : ℤ)
-  refine TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pullback_of_forall_exists_isAffineOpen
-    e fun y ↦ ?_
+  refine e.isAmple_pullback_of_forall_exists_isAffineOpen fun y ↦ ?_
   obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.symm ▸ Opens.mem_top (e y))
   refine ⟨1, Nat.one_pos, ⟨twistingSheaf 𝒜 (n : ℤ), inferInstance⟩,
     (pow_one _).symm, toTwistingSheaf 𝒜 rfl ⊤
       ⟨f i ^ n, by simpa using SetLike.pow_mem_graded n (hf i)⟩, ?_, ?_⟩
   · rw [twistingSheaf.nonvanishingLocus_toTwistingSheaf f hf hcover]
-    exact fun h ↦ hi ((e y).isPrime.mem_of_pow_mem n h)
+    exact Proj.le_basicOpen_pow 𝒜 (f i) n hi
   · rw [twistingSheaf.nonvanishingLocus_toTwistingSheaf f hf hcover]
     exact isAffineOpen_basicOpen 𝒜 _
       (by simpa using SetLike.pow_mem_graded n (hf i)) hn

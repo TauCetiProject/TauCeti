@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 public import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 
 /-!
 # Relative ampleness of the twisting sheaves of a relative `Proj`
@@ -86,15 +87,14 @@ theorem isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top
   have : CompactSpace (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V) := isCompact_iff_compactSpace.mp
     (quasiCompact_iff_forall_isAffineOpen.mp ‹QuasiCompact (g ≫ A.relativeProjToBase)› V hV)
   have : IsAffineHom (g ∣_ (A.relativeProjToBase ⁻¹ᵁ V)) :=
-    MorphismProperty.of_isPullback (isPullback_morphismRestrict g _).flip inferInstance
+    IsZariskiLocalAtTarget.restrict ‹IsAffineHom g› _
   let g' := g ∣_ (A.relativeProjToBase ⁻¹ᵁ V) ≫ e.inv
   have hg' : g' ≫ A.relativeProjCover.f U = (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V).ι ≫ g :=
     (Category.assoc _ _ _).trans <|
       (congrArg _ (IsOpenImmersion.isoOfRangeEq_inv_fac _ _ hrange)).trans (morphismRestrict_ι g _)
   have : IsAffineHom (Y := Proj 𝒜) g' := inferInstanceAs (IsAffineHom (_ ≫ e.inv))
-  -- `(g ≫ p) ⁻¹ᵁ V` is `g ⁻¹ᵁ p ⁻¹ᵁ V` by definition (`Scheme.Hom.comp_preimage`)
-  change (LineBundleClass.pullback (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V).ι _).IsAmple
-  rw [LineBundleClass.pullback_comp, ← hg', ← LineBundleClass.pullback_comp,
+  rw [Scheme.Hom.comp_preimage, LineBundleClass.pullback_comp, ← hg',
+    ← LineBundleClass.pullback_comp,
     A.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf U n _
       (Proj.isInvertible_twistingSheaf_of_iSup_eq_top (fun f : 𝒜 1 ↦ (f : ⨁ n, Γ(A.X n, V)))
         (fun f ↦ f.property) (h V hV) n)]

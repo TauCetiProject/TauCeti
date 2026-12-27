@@ -169,7 +169,7 @@ theorem isRelativelyAmple_contractionClass [QuasiCompact (L.contractionToBase f 
   rename_i h
   rw [contractionToBase_def] at h ⊢
   rw [contractionClass_def]
-  exact projectiveBundle.isRelativelyAmple_pullback_twistingSheaf S _ _ one_pos
+  exact S.isRelativelyAmple_pullback_twistingSheaf _ _ one_pos
 
 /-- The morphism `c : X ⟶ Q` is quasi-compact. -/
 instance quasiCompact_toContraction : QuasiCompact (L.toContraction f hL) := by
@@ -208,11 +208,6 @@ variable [UniversallyClosed f] [QuasiSeparated f]
 /-- The morphism `c : X ⟶ Q` is universally closed when `f` is universally closed and
 quasi-separated. -/
 instance universallyClosed_toContraction : UniversallyClosed (L.toContraction f hL) := by
-  rw [toContraction_def]
-  infer_instance
-
-/-- The morphism `c : X ⟶ Q` is surjective when `f` is universally closed and quasi-separated. -/
-instance surjective_toContraction : Surjective (L.toContraction f hL) := by
   rw [toContraction_def]
   infer_instance
 

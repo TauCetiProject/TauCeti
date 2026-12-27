@@ -95,8 +95,8 @@ the base.
   class along any morphism is ample.
 * `LineBundleClass.IsAmple.pullback` and `LineBundleClass.isAmple_pullback_iff_of_isIso`:
   affine pullback preserves ampleness, and isomorphic schemes have corresponding ample classes.
-  `LineBundleClass.isAmple_pullback_of_forall_exists_isAffineOpen` is the form of the first in which
-  the source is quasi-compact and the target need not be.
+  `AlgebraicGeometry.Scheme.Hom.isAmple_pullback_of_forall_exists_isAffineOpen` is the form of the
+  first in which the source is quasi-compact and the target need not be.
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_pos_forall_mk_eq`: the defining
   sections can be taken in any line bundle representing the relevant power.
@@ -286,8 +286,8 @@ theorem IsAmple.mul_pullback {Y : Scheme.{u}} {f : X ⟶ Y} {a : LineBundleClass
 morphism with `X` quasi-compact and `a` a class on `Y`. If every point of the image of `e` lies in
 an affine nonvanishing locus of a global section of a positive power of `a`, then the pullback of
 `a` to `X` is ample. The scheme `Y` need not be quasi-compact. -/
-theorem isAmple_pullback_of_forall_exists_isAffineOpen {Y : Scheme.{u}} {a : LineBundleClass Y}
-    (e : X ⟶ Y) [IsAffineHom e] [CompactSpace X]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isAmple_pullback_of_forall_exists_isAffineOpen
+    {Y : Scheme.{u}} {a : LineBundleClass Y} (e : X ⟶ Y) [IsAffineHom e] [CompactSpace X]
     (h : ∀ x : X, ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf Y) (_ : mk L = a ^ n) (s : Γ(L.obj, ⊤)),
       e x ∈ L.obj.nonvanishingLocus s ∧ IsAffineOpen (L.obj.nonvanishingLocus s)) :
     (pullback e a).IsAmple where
@@ -312,7 +312,7 @@ theorem IsAmple.pullback {Y : Scheme.{u}} {a : LineBundleClass Y} (h : a.IsAmple
     [IsAffineHom e] : (pullback e a).IsAmple :=
   have := h.compactSpace
   have := QuasiCompact.compactSpace_of_compactSpace e
-  isAmple_pullback_of_forall_exists_isAffineOpen e fun x ↦
+  e.isAmple_pullback_of_forall_exists_isAffineOpen fun x ↦
     h.exists_isAffineOpen_nonvanishingLocus (e x)
 
 /-- **Ampleness is invariant under isomorphisms of schemes**: for an isomorphism `e : X ⟶ Y`, the
