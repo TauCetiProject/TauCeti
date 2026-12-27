@@ -39,6 +39,8 @@ extension of the degree map works.
   For commutative multiplication, `summand_le_orthogonal` gives pairwise orthogonality.
 * Over a division ring, `finrank_primitive_succ_add_finrank` computes the primitive dimension
   in a finite-dimensional piece up to the middle under hard Lefschetz in the preceding degree.
+  Under hard Lefschetz in every degree up to the middle, `finrank_sub_eq_of_powMul_bijective`
+  equates the dimensions of the pieces of complementary degrees `i` and `r - i`.
 * Suppose the scalars form a division ring and left multiplication commutes with scalars.
   Assume the pieces from `a` to `b` have the same finite dimension and the power from
   `a` to `b` is injective. For `a < q ≤ (a + b) / 2`, the complementary
@@ -97,6 +99,20 @@ variable {ℓ} in
   simp [ht]
 
 variable [SetLike.GradedMul A] {ℓ}
+
+/-- If the pieces above the top degree `r` vanish, a product `ℓ ^ n * z` landing above `r`
+vanishes. -/
+theorem pow_mul_eq_zero_of_eq_bot (hA : ∀ n, r < n → A n = ⊥) {n i : ℕ} {z : R} (hz : z ∈ A i)
+    (h : r < n + i) : (ℓ : R) ^ n * z = 0 := by
+  have hm := (powMul ℓ i (i + n) (Nat.le_add_right i n) ⟨z, hz⟩).property
+  rw [coe_powMul, Nat.add_sub_cancel_left, hA _ (by omega)] at hm
+  exact (Submodule.mem_bot K).mp hm
+
+variable (ℓ) in
+/-- If the pieces above the top degree `r` vanish, every vector of degree zero is primitive. -/
+theorem primitive_zero_eq_top_of_eq_bot (hA : ∀ n, r < n → A n = ⊥) : primitive ℓ r 0 = ⊤ :=
+  eq_top_iff.mpr fun x _ ↦
+    mem_primitive_iff.mpr (pow_mul_eq_zero_of_eq_bot hA x.property (by omega))
 
 /-- The image of `primitive ℓ r i` in degree `q` under multiplication by `ℓ ^ (q - i)`. -/
 def summand (ℓ : A 1) (r q : ℕ) (i : Fin (q + 1)) : Submodule K (A q) :=
@@ -197,6 +213,14 @@ theorem form_def (r q : ℕ) :
   simp only [form_def, LinearMap.smul_apply, smul_eq_mul, domRestrict₁₂_apply, compr₂_apply,
     LinearMap.mul_apply', LinearMap.comp_apply, mulLeft_apply]
 
+variable {ℓ deg} in
+/-- In the top degree `r = n + 2 * q`, the degree of `ℓ ^ n * (x * y)` for `x` and `y` of degree `q`
+is `(-1) ^ q` times their signed form. -/
+theorem deg_pow_mul_mul_eq_neg_one_pow_mul_form {n : ℕ} (hn : n + q + q = r) (x y : A q) :
+    deg ((ℓ : R) ^ n * ((x : R) * y)) = (-1) ^ q * form ℓ deg r q x y := by
+  rw [form_apply, show r - 2 * q = n by omega, ← mul_assoc ((-1 : K) ^ q), ← mul_pow]
+  simp
+
 variable {deg} in
 /-- In the middle degree the signed form is independent of the degree-one class. -/
 theorem form_eq_of_two_mul_eq (h : 2 * q = r) (ℓ ℓ' : A 1) :
@@ -235,6 +259,19 @@ variable {K R : Type*} [CommRing K] [CommSemiring R] [Algebra K R]
 /-- Commutativity makes the signed form symmetric. -/
 theorem isSymm_form (r q : ℕ) : (form ℓ deg r q).IsSymm :=
   ⟨fun x y ↦ by rw [form_apply, form_apply, mul_comm x.val]⟩
+
+/-- Over a field in which `2` is invertible, the primitive subspace of a finite-dimensional piece
+has a basis that is orthogonal for the signed form. -/
+theorem exists_orthogonal_basis_primitive {K R : Type*} [Field K] [NeZero (2 : K)] [CommRing R]
+    [Algebra K R] {A : ℕ → Submodule K R} (ℓ : A 1) (deg : R →ₗ[K] K) (r q : ℕ)
+    [FiniteDimensional K (A q)] :
+    ∃ b : Basis (Fin (finrank K (primitive ℓ r q))) K (primitive ℓ r q),
+      Pairwise fun j j' ↦ form ℓ deg r q (b j) (b j') = 0 := by
+  let := invertibleOfNonzero (two_ne_zero' K)
+  obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis (K := K)
+    (V := primitive ℓ r q) (LinearMap.BilinForm.isSymm_iff.mp
+      ((isSymm_form ℓ deg r q).restrict (primitive ℓ r q)))
+  exact ⟨b, fun j j' h ↦ hb h⟩
 
 variable [SetLike.GradedMul A]
 
@@ -378,6 +415,17 @@ theorem finrank_primitive_succ_add_finrank {K R : Type*} [DivisionRing K] [Semir
   have hi := powMul_succ_injective_of_powMul_injective (by omega) hl.injective
   simpa only [finrank_range_of_inj hi] using
     Submodule.finrank_add_eq_of_isCompl (isCompl_range_powMul_primitive hq hl).symm
+
+/-- Under hard Lefschetz in every degree up to the middle, the pieces of complementary degrees
+`i` and `r - i` have the same dimension. -/
+theorem finrank_sub_eq_of_powMul_bijective {K R : Type*} [Semiring K] [Semiring R] [Module K R]
+    [SMulCommClass K R R] {A : ℕ → Submodule K R} [SetLike.GradedMul A] {ℓ : A 1} {r i : ℕ}
+    (hl : ∀ p (hp : 2 * p ≤ r), Bijective (powMul ℓ p (r - p) (by omega))) (hi : i ≤ r) :
+    finrank K (A (r - i)) = finrank K (A i) := by
+  rcases le_total (2 * i) r with h | h
+  · exact (LinearEquiv.ofBijective _ (hl i h)).finrank_eq.symm
+  · have := (LinearEquiv.ofBijective _ (hl (r - i) (by omega))).finrank_eq
+    rwa [show r - (r - i) = i by omega] at this
 
 variable {K R : Type*} [Semiring K] [AddCommMonoid R] [Module K R]
 

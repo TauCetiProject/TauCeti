@@ -38,6 +38,8 @@ primitive pieces reduces the Hodge–Riemann relations for their tensor product 
   `n - b ≤ i ≤ min a n`, of the degree-`n` piece.
 * `TauCeti.TruncatedBivariate.deg`: the coefficient of `x ^ a * y ^ b`.
 * `TauCeti.TruncatedBivariate.lefschetzClass`: the degree-one class `x + y`.
+* `TauCeti.TruncatedBivariate.evalMul`: the linear map `p ↦ p (e₁, e₂) * w` into an algebra, for
+  `e₁ ^ (a + 1) * w = 0` and `e₂ ^ (b + 1) * w = 0`.
 
 ## Main results
 
@@ -47,6 +49,9 @@ primitive pieces reduces the Hodge–Riemann relations for their tensor product 
 * `TauCeti.TruncatedBivariate.grading_eq_bot_of_lt` and
   `TauCeti.TruncatedBivariate.eq_zero_of_forall_deg_mul_eq_zero`: the pieces vanish above the
   top degree `a + b`, and the degree pairing between complementary degrees is nondegenerate.
+* `TauCeti.TruncatedBivariate.eq_of_mem_grading` and
+  `TauCeti.TruncatedBivariate.eq_of_mem_grading₂`: linear and bilinear maps agreeing on monomials
+  agree on the homogeneous pieces.
 * `TauCeti.TruncatedBivariate.powMul_bijective`: hard Lefschetz for `x + y`.
 * `TauCeti.TruncatedBivariate.posDef_restrict_primitive`: the Hodge–Riemann relations for
   `x + y`.
@@ -165,6 +170,62 @@ variable {K a b}
   rintro ⟨rfl, rfl⟩
   rfl
 
+section EvalMul
+
+variable {R : Type*} [CommRing R] [Algebra K R] {e₁ e₂ w : R}
+
+/-- If `e₁ ^ (a + 1)` and `e₂ ^ (b + 1)` kill `w`, then so does `p (e₁, e₂)` for every `p` in the
+ideal `(x ^ (a + 1), y ^ (b + 1))`. -/
+theorem aeval_mul_eq_zero_of_mem_ideal (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 0)
+    {p : MvPolynomial (Fin 2) K} (hp : p ∈ ideal K a b) : aeval ![e₁, e₂] p * w = 0 := by
+  rw [ideal_def] at hp
+  induction hp using Submodule.span_induction with
+  | mem p hp =>
+    rcases hp with rfl | rfl
+    · simpa using h₁
+    · simpa using h₂
+  | zero => simp
+  | add p q _ _ hp hq => rw [map_add, add_mul, hp, hq, add_zero]
+  | smul c p _ hp => rw [smul_eq_mul, map_mul, mul_assoc, hp, mul_zero]
+
+variable (K a b) in
+/-- The `K`-linear map `K[x, y] / (x ^ (a + 1), y ^ (b + 1)) → R`, `p ↦ p (e₁, e₂) * w`, for
+`e₁ ^ (a + 1) * w = 0` and `e₂ ^ (b + 1) * w = 0`. -/
+def evalMul (e₁ e₂ w : R) (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 0) :
+    TruncatedBivariate K a b →ₗ[K] R :=
+  ((ideal K a b).restrictScalars K).liftQ
+      ((LinearMap.mulRight K w).comp (aeval ![e₁, e₂]).toLinearMap)
+      (le_iff_mem_imp_mem.mpr fun _ hp ↦
+        LinearMap.mem_ker.mpr (aeval_mul_eq_zero_of_mem_ideal h₁ h₂ hp)) ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv K (ideal K a b)).symm.toLinearMap
+
+/-- `evalMul` sends the class of a polynomial `p` to `p (e₁, e₂) * w`. -/
+theorem evalMul_mk (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 0)
+    (p : MvPolynomial (Fin 2) K) :
+    evalMul K a b e₁ e₂ w h₁ h₂ (Ideal.Quotient.mk _ p) = aeval ![e₁, e₂] p * w := by
+  rw [evalMul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Ideal.Quotient.mk_eq_mk,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply, LinearMap.comp_apply,
+    AlgHom.toLinearMap_apply, LinearMap.mulRight_apply]
+
+/-- `evalMul` sends the monomial `x ^ i * y ^ j` to `e₁ ^ i * e₂ ^ j * w`. -/
+theorem evalMul_x_pow_mul_y_pow (h₁ : e₁ ^ (a + 1) * w = 0)
+    (h₂ : e₂ ^ (b + 1) * w = 0) (i j : ℕ) :
+    evalMul K a b e₁ e₂ w h₁ h₂ (x ^ i * y ^ j) = e₁ ^ i * e₂ ^ j * w := by
+  rw [x_def, y_def, ← map_pow, ← map_pow, ← map_mul, evalMul_mk]
+  simp
+
+/-- `evalMul` intertwines multiplication by `(x + y) ^ n` with multiplication by
+`(e₁ + e₂) ^ n`. -/
+theorem evalMul_add_pow_mul (h₁ : e₁ ^ (a + 1) * w = 0)
+    (h₂ : e₂ ^ (b + 1) * w = 0) (n : ℕ) (t : TruncatedBivariate K a b) :
+    evalMul K a b e₁ e₂ w h₁ h₂ ((x + y) ^ n * t) =
+      (e₁ + e₂) ^ n * evalMul K a b e₁ e₂ w h₁ h₂ t := by
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective t
+  rw [x_def, y_def, ← map_add, ← map_pow, ← map_mul, evalMul_mk, evalMul_mk]
+  simp [mul_assoc]
+
+end EvalMul
+
 variable (K a b)
 
 /-- The degree-`n` piece: the image of the homogeneous polynomials of total degree `n`. -/
@@ -250,6 +311,30 @@ theorem span_x_pow_mul_y_pow (n : ℕ) :
   dsimp only
   rw [show n - i = j by omega]
 
+/-- Two linear maps out of `K[x, y] / (x ^ (a + 1), y ^ (b + 1))` agree on the degree-`m` piece if
+they agree on the monomials `x ^ i * y ^ (m - i)` with `i ≤ m`. -/
+theorem eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M] {m : ℕ}
+    {f g : TruncatedBivariate K a b →ₗ[K] M}
+    (h : ∀ i ≤ m, f (x ^ i * y ^ (m - i)) = g (x ^ i * y ^ (m - i)))
+    {t : TruncatedBivariate K a b} (ht : t ∈ grading K a b m) : f t = g t := by
+  rw [← span_x_pow_mul_y_pow] at ht
+  refine (Submodule.span_le (p := LinearMap.eqLocus f g)).mpr ?_ ht
+  rintro _ ⟨i, rfl⟩
+  exact h i (by have := Finset.mem_Icc.mp i.property; omega)
+
+/-- Two bilinear maps out of `K[x, y] / (x ^ (a + 1), y ^ (b + 1))` and
+`K[x, y] / (x ^ (a' + 1), y ^ (b' + 1))` agree on the pieces of degrees `m` and `m'` if they agree
+on the pairs of monomials `x ^ i * y ^ (m - i)` and `x ^ j * y ^ (m' - j)` with `i ≤ m` and
+`j ≤ m'`. -/
+theorem eq_of_mem_grading₂ {M : Type*} [AddCommMonoid M] [Module K M] {a' b' m m' : ℕ}
+    {f g : TruncatedBivariate K a b →ₗ[K] TruncatedBivariate K a' b' →ₗ[K] M}
+    (h : ∀ i ≤ m, ∀ j ≤ m', f (x ^ i * y ^ (m - i)) (x ^ j * y ^ (m' - j)) =
+      g (x ^ i * y ^ (m - i)) (x ^ j * y ^ (m' - j)))
+    {t : TruncatedBivariate K a b} (ht : t ∈ grading K a b m)
+    {t' : TruncatedBivariate K a' b'} (ht' : t' ∈ grading K a' b' m') : f t t' = g t t' :=
+  eq_of_mem_grading (f := f.flip t') (g := g.flip t')
+    (fun i hi ↦ eq_of_mem_grading (h i hi) ht') ht
+
 variable (K a b)
 
 /-- The monomial basis `x ^ i * y ^ (n - i)`, `n - b ≤ i ≤ min a n`, of the degree-`n` piece. -/
@@ -318,6 +403,13 @@ def lefschetzClass : grading K a b 1 :=
 
 @[simp] theorem coe_lefschetzClass :
     (lefschetzClass K a b : TruncatedBivariate K a b) = x + y := (rfl)
+
+variable {K a b} in
+/-- Multiplication by `(x + y) ^ n` raises the degree by `n`. -/
+theorem x_add_y_pow_mul_mem_grading {m : ℕ} {t : TruncatedBivariate K a b}
+    (ht : t ∈ grading K a b m) (n : ℕ) : (x + y) ^ n * t ∈ grading K a b (m + n) := by
+  have h := (powMul (lefschetzClass K a b) m (m + n) (Nat.le_add_right m n) ⟨t, ht⟩).property
+  rwa [coe_powMul, coe_lefschetzClass, Nat.add_sub_cancel_left] at h
 
 end CommRing
 
