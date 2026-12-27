@@ -21,7 +21,7 @@ are identities on the image of `F`, it is a strict retraction of the inclusion
 
 For arbitrary chosen isomorphisms the inclusion `inducedFunctor F` is an equivalence, but an
 inverse chosen by the equivalence machinery is not under control. The equivalence
-`CategoryTheory.InducedCategory.retractionEquivalence` has the retraction as its inverse. Choosing
+`TauCeti.InducedCategory.retractionEquivalence` has the retraction as its inverse. Choosing
 the isomorphisms by hand allows retractions of several categories to commute strictly with given
 functors between them, which is what strict colimit arguments in the category of groupoids
 require. This is how a fundamental groupoid is retracted onto its full subgroupoid on a set of
@@ -35,7 +35,7 @@ basepoints, compatibly with the fundamental groupoids of subspaces.
   conjugation by the chosen isomorphisms.
 * `TauCeti.InducedCategory.inducedFunctor_comp_retraction`: it is a retraction of the inclusion
   when the chosen isomorphisms are identities on the image of `F`.
-* `CategoryTheory.InducedCategory.retractionEquivalence`: the equivalence formed by the inclusion
+* `TauCeti.InducedCategory.retractionEquivalence`: the equivalence formed by the inclusion
   and the retraction, for arbitrary chosen isomorphisms.
 
 ## References
@@ -93,19 +93,13 @@ theorem inducedFunctor_comp_retraction (hr : ∀ s, r (F s) = s)
   -- The two sides differ only in how the endpoints of the `eqToHom`s are written.
   rfl
 
-end TauCeti.InducedCategory
-
-namespace CategoryTheory.InducedCategory
-
-variable {C : Type*} [Category C] {S : Type*} (F : S → C) (r : C → S) (e : ∀ x, x ≅ F (r x))
-
 /-- The equivalence between the induced category on `F` and `C` whose functor is the inclusion and
 whose inverse is conjugation by chosen isomorphisms `e x : x ≅ F (r x)`. Its unit and counit are
 given by these isomorphisms. -/
 @[expose]
 def retractionEquivalence : InducedCategory C F ≌ C where
   functor := inducedFunctor F
-  inverse := TauCeti.InducedCategory.retraction F r e
+  inverse := retraction F r e
   unitIso := NatIso.ofComponents (fun s ↦ InducedCategory.isoMk (e (F s))) fun {s _} f ↦ by
     ext
     -- On underlying morphisms, the composite functor conjugates `f.hom` by definition.
@@ -123,7 +117,7 @@ theorem retractionEquivalence_functor :
 
 @[simp]
 theorem retractionEquivalence_inverse :
-    (retractionEquivalence F r e).inverse = TauCeti.InducedCategory.retraction F r e := (rfl)
+    (retractionEquivalence F r e).inverse = retraction F r e := (rfl)
 
 @[simp]
 theorem retractionEquivalence_counitIso_hom_app (x : C) :
@@ -132,6 +126,14 @@ theorem retractionEquivalence_counitIso_hom_app (x : C) :
 @[simp]
 theorem retractionEquivalence_counitIso_inv_app (x : C) :
     (retractionEquivalence F r e).counitIso.inv.app x = (e x).hom := (rfl)
+
+end TauCeti.InducedCategory
+
+namespace CategoryTheory.InducedCategory
+
+open TauCeti.InducedCategory (retractionEquivalence)
+
+variable {C : Type*} [Category C] {S : Type*} (F : S → C) (r : C → S) (e : ∀ x, x ≅ F (r x))
 
 @[simp]
 theorem retractionEquivalence_unitIso_hom_app_hom (s : InducedCategory C F) :

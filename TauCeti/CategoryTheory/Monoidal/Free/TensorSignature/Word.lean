@@ -160,7 +160,7 @@ theorem wordCoupon_hom (g : S.Coupon) :
 in the other direction. -/
 @[expose]
 noncomputable def wordModelEquiv : S.WordModel ≌ S.FreeMonoidal :=
-  InducedCategory.retractionEquivalence (listTensor FreeMonoidal.of)
+  TauCeti.InducedCategory.retractionEquivalence (listTensor FreeMonoidal.of)
     S.boundaryWord S.normalizeWordIso
 
 @[simp]
@@ -191,7 +191,7 @@ of evaluations by `CategoryTheory.Equivalence.invFunIdAssoc`. -/
 @[simp]
 theorem wordModelEquiv_counitIso_hom_app (A : S.FreeMonoidal) :
     S.wordModelEquiv.counitIso.hom.app A = (S.normalizeWordIso A).inv :=
-  InducedCategory.retractionEquivalence_counitIso_hom_app _ _ _ A
+  TauCeti.InducedCategory.retractionEquivalence_counitIso_hom_app _ _ _ A
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal in
 @[simp]
@@ -281,7 +281,7 @@ theorem eval_comp_toWordModel :
 @[simp]
 theorem wordModelEquiv_counitIso_inv_app (A : S.FreeMonoidal) :
     S.wordModelEquiv.counitIso.inv.app A = (S.normalizeWordIso A).hom :=
-  InducedCategory.retractionEquivalence_counitIso_inv_app _ _ _ A
+  TauCeti.InducedCategory.retractionEquivalence_counitIso_inv_app _ _ _ A
 
 @[simp]
 theorem wordModelEquiv_unitIso_hom_app_hom (l : S.WordModel) :
