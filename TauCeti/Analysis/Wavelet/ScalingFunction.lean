@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.MeasureTheory.Function.L2Space.Orthonormal
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
@@ -160,8 +161,9 @@ theorem IsOrthonormalMRA.scalingSpace_eq {V : ℤ → Submodule ℝ L2R}
     (hV : IsOrthonormalMRA V φ) : scalingSpace φ = V :=
   funext hV.topologicalClosure_span_waveletAtom
 
-/-- The squared norm of the projection of `g` onto the scaling space of level `j` is the sum of the
-squares of the coefficients `⟪φ_{j,k}, g⟫`. -/
+/-- If the integer translates of `φ` are orthonormal, then the squared norm of the projection of `g`
+onto the scaling space of level `j` is the sum of the squares of the coefficients
+`⟪φ_{j,k}, g⟫`. -/
 theorem hasSum_norm_sq_inner_waveletAtom
     (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) (j : ℤ) (g : L2R) :
     HasSum (fun k : ℤ ↦ ‖⟪waveletAtom j k φ, g⟫‖ ^ 2) (‖(scalingSpace φ j).starProjection g‖ ^ 2) :=
@@ -183,8 +185,8 @@ private theorem coeFn_addConvolutionL_ae_eq_inner (hi : Integrable φ) (g : L2R)
     Lp.addConvolutionL volume 2
       ((hi.comp_neg.inv_pow_finrank_smul_comp_inv_smul ((2 : ℝ) ^ (-j))).toL1 _) g =ᵐ[volume]
     fun s ↦ (2 : ℝ) ^ ((j : ℝ) / 2) * ⟪waveletAtom j 0 φ, translateLp volume 2 s g⟫ := by
-  have hsq : (2 : ℝ) ^ ((j : ℝ) / 2) * 2 ^ ((j : ℝ) / 2) = 2 ^ j := by
-    rw [← Real.rpow_add two_pos, add_halves, Real.rpow_intCast]
+  have hsq : ((2 : ℝ) ^ ((j : ℝ) / 2)) ^ 2 = 2 ^ j := by
+    rw [Real.rpow_div_two_sq two_pos.le, Real.rpow_intCast]
   have hconv := Lp.coeFn_addConvolutionL_toL1_toLp (μ := volume)
     (hi.comp_neg.inv_pow_finrank_smul_comp_inv_smul ((2 : ℝ) ^ (-j))) (Lp.memLp g)
   rw [Lp.toLp_coeFn] at hconv
@@ -208,12 +210,13 @@ private theorem eNorm_sq_addConvolutionL (hi : Integrable φ) (g : L2R) (j : ℤ
   refine lintegral_congr_ae ?_
   filter_upwards [coeFn_addConvolutionL_ae_eq_inner hi g j] with s hs
   rw [hs, eNorm_mul, mul_pow, Real.eNorm_of_nonneg (by positivity),
-    ← ENNReal.ofReal_pow (by positivity), sq ((2 : ℝ) ^ ((j : ℝ) / 2)),
-    ← Real.rpow_add two_pos, add_halves, Real.rpow_intCast]
+    ← ENNReal.ofReal_pow (by positivity), Real.rpow_div_two_sq two_pos.le,
+    Real.rpow_intCast]
 
-/-- For some shift `t ∈ [0, 2^{-j})`, the projection of `g(· + t)` onto the scaling space of level
-`j` has the norm of the convolution of `g` with `2^j φ(−2^j ·)`: the square of the latter is the
-average over `t` of the squares of the former. -/
+/-- If `φ` is integrable with orthonormal integer translates, then for some shift
+`t ∈ [0, 2^{-j})` the projection of `g(· + t)` onto the scaling space of level `j` has the norm of
+the convolution of `g` with `2^j φ(−2^j ·)`: the square of the latter is the average over `t` of the
+squares of the former. -/
 private theorem exists_norm_starProjection_translateLp_eq
     (ho : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k φ) (hi : Integrable φ) (g : L2R) (j : ℤ) :
     ∃ t ∈ Ico (0 : ℝ) (2 ^ (-j)),

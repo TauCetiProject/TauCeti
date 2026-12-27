@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -122,8 +123,8 @@ theorem setLIntegral_eNorm_waveletAtom_sq (j k : ℤ) (f : L2R) (s : Set ℝ) :
   have h := setLIntegral_comp_add_smul volume (fun x ↦ ‖f x‖ₑ ^ 2) (-(k : ℝ)) h2.ne' s
   simp only [smul_eq_mul, neg_add_eq_sub, Module.finrank_self, pow_one] at h
   have hsq : ‖(2 : ℝ) ^ ((j : ℝ) / 2)‖ₑ ^ 2 = ENNReal.ofReal (2 ^ j) := by
-    rw [Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_pow (by positivity), sq,
-      ← Real.rpow_add two_pos, add_halves, Real.rpow_intCast]
+    rw [Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_pow (by positivity),
+      Real.rpow_div_two_sq two_pos.le, Real.rpow_intCast]
   calc _ = ∫⁻ x in (fun x ↦ (2 : ℝ) ^ j * x - k) ⁻¹' s,
         ENNReal.ofReal (2 ^ j) * ‖f (2 ^ j * x - k)‖ₑ ^ 2 := by
         refine lintegral_congr_ae (ae_restrict_of_ae ?_)
