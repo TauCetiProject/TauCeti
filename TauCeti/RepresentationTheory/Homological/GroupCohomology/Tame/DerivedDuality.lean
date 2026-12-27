@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basic
-public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.TorAmplitude
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DerivedCochains
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Duality

@@ -40,7 +40,8 @@ domain.
 Counting those invariants against `ρ.invariants` needs only an invertible `|G|`. An invariant
 functional factors through the averaging projection onto `ρ.invariants`, and every functional on
 `ρ.invariants` extends through it, so the invariant functionals are the `k`-dual of
-`ρ.invariants`: the dual has as many invariants as the representation itself.
+`ρ.invariants`. Over a field the two spaces of invariants have the same `finrank`, hence the same
+dimension if `ρ.invariants` is finite-dimensional.
 
 For a one-dimensional representation the dual is the inverse character: `Dual V ⊗ V` is the trivial
 line.
@@ -64,8 +65,8 @@ the tensor product of the duals is the dual of the tensor product, through
   `TauCeti.Representation.apply_of_mem_invariants_dual` the elimination direction.
 * `Representation.dualAnnihilator_coinvariantsKer`,
   `Representation.finrank_coinvariants_eq_finrank_invariants_dual`: the invariant
-  functionals are the annihilator of the coinvariant kernel, so **the coinvariants have as many
-  dimensions as the dual has invariants**, for any group. The equality of ranks holds over a
+  functionals are the annihilator of the coinvariant kernel. So over a field **the coinvariants and
+  the invariants of the dual have the same `finrank`**, for any group. The equality holds over a
   commutative ring if the coinvariants modulo torsion are free, for instance for finitely generated
   modules over a principal ideal domain.
 * `Representation.coinvariantsPairing`: the pairing of coinvariants with invariants given by an
@@ -77,10 +78,11 @@ the tensor product of the duals is the dual of the tensor product, through
   **for finitely generated `X` over a principal ideal domain the coinvariants of `X` modulo torsion
   are the dual of the invariants of `Y`**. This isomorphism is
   `Representation.coinvariantsQuotTorsionEquiv`.
-* `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
-  invariants as the representation** whenever `|G|` is invertible in the field `k`. If `|G|`
-  is invertible in a commutative ring, the invariants of the dual are the dual of the invariants, by
-  `Representation.dualInvariantsEquivOfIsUnit`.
+* `Representation.dualInvariantsEquivOfIsUnit`: if `|G|` is invertible in the commutative ring `k`,
+  **the invariants of the dual are the dual of the invariants**.
+* `TauCeti.Representation.finrank_invariants_dual`: if `|G|` is invertible in the field `k`, **the
+  invariants of the dual and those of the representation have the same `finrank`**, hence the same
+  dimension if the latter are finite-dimensional.
 * `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
   invariant functionals with its dual when precomposition by the action preserves the projection
   and precomposition by the projection preserves every invariant functional.
@@ -351,7 +353,7 @@ private theorem bijective_dualRestrict_invariants (hG : IsUnit (Nat.card G : k))
     have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hG)
     have := Module.subsingleton k ρ.dual.invariants
     have := Module.subsingleton k (Module.Dual k ρ.invariants)
-    exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    exact Function.bijective_of_subsingleton' _
 
 /-- **The invariants of the dual are the dual of the invariants** when `|G|` is invertible in `k`.
 Restricting functionals to the invariants identifies the invariant functionals with the `k`-dual of
@@ -385,8 +387,10 @@ section Finite
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 variable [Invertible (Nat.card G : k)]
 
-/-- **The dual of a representation has as many invariants as the representation**, whenever `|G|`
-is invertible in `k`, by `Representation.dualInvariantsEquivOfIsUnit`. -/
+/-- **The invariants of the dual have the `finrank` of the invariants**, whenever `|G|` is
+invertible in `k`, by `Representation.dualInvariantsEquivOfIsUnit`. So the two spaces have the same
+dimension if the invariants are finite-dimensional. Otherwise both `finrank`s are `0`, by
+convention. -/
 theorem finrank_invariants_dual (ρ : Representation k G V) :
     finrank k ρ.dual.invariants = finrank k ρ.invariants := by
   have hG : IsUnit (Nat.card G : k) := isUnit_of_invertible _

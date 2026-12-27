@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
-public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.EulerCharacteristic
-import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
 # The cohomology of finite-wild quotients of the discretized Weil group
@@ -51,7 +49,8 @@ The hypotheses on `Δ`, `P`, `k` and `A` are those above.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.finrank_homology_baseChange_derivedCochains_quotient`
   and `finrank_H0_add_finrank_H2_quotient`: the Euler characteristic is zero.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.derivedDualityIsoQuotient` and
-  `derivedDualityIsoQuotient_hom_naturality`: the natural duality isomorphism.
+  `derivedDualityIsoQuotient_hom_naturality`: the natural duality isomorphism;
+  `derivedDualityIsoQuotient_hom` identifies it with the one for an extension of the tame group.
 
 ## References
 
@@ -75,52 +74,30 @@ universe u w w'
 variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {Δ : Subgroup (tameQuotient K)}
   {P : Subgroup (wildInertiaSubgroup K)} [(P.map (ofWild Δ)).Normal]
-
-/-- The order of the kernel of `W_K⁰ / P → Δ` is invertible in each ring in which the residue
-characteristic is invertible, if `P` is an open subgroup of wild inertia. -/
-theorem isUnit_natCard_ker_quotientToTame (hP : IsOpen (P : Set (wildInertiaSubgroup K))) (p : ℕ)
-    [CharP 𝓀[K] p] {k : Type*} [Semiring k] (hp : IsUnit (p : k)) :
-    IsUnit (Nat.card (quotientToTame (Δ := Δ) P).ker : k) :=
-  have := finite_ker_quotientToTame (Δ := Δ) hP
-  have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[K] p⟩
-  (isPGroup_ker_quotientToTame p hP).isUnit_natCard hp
-
-variable (hΔ : Δ ≤ (weilToTameQuotient K).range) {q : ℕ} (e : TameGroup q ≃* Δ)
-
-variable (P) in
-/-- The quotient of `W_K⁰ / P` by the kernel of its projection to `Δ` is the tame group. This is the
-form in which `W_K⁰ / P` is an extension of the tame group in
-`TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Extension`. -/
-def presentedGroupEquivQuotientKer :
-    PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃*
-      (WeilDiscretization Δ ⧸ P.map (ofWild Δ)) ⧸ (quotientToTame (Δ := Δ) P).ker :=
-  ((TameGroup.presentedGroupEquiv q).trans e).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (quotientToTame_surjective P hΔ)).symm
-
-@[simp]
-theorem quotientKerEquivOfSurjective_presentedGroupEquivQuotientKer
-    (x : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}) :
-    QuotientGroup.quotientKerEquivOfSurjective _ (quotientToTame_surjective P hΔ)
-      (presentedGroupEquivQuotientKer P hΔ e x) = e (TameGroup.presentedGroupEquiv q x) := by
-  simp [presentedGroupEquivQuotientKer]
-
-variable (hP : IsOpen (P : Set (wildInertiaSubgroup K))) (p : ℕ) [CharP 𝓀[K] p]
+  (hΔ : Δ ≤ (weilToTameQuotient K).range) {q : ℕ} (e : TameGroup q ≃* Δ)
+  (hP : IsOpen (P : Set (wildInertiaSubgroup K))) (p : ℕ) [CharP 𝓀[K] p]
 
 section CommRing
 
-variable {k : Type u} [CommRing k] (hp : IsUnit (p : k))
-  (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ)))
+variable {k : Type u} [CommRing k] (A : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ)))
 
-include hΔ e hP hp
+include hΔ e hP
 
 /-- **The cohomology of `W_K⁰ / P` is zero in degrees at least three**, with coefficients in a
-module over a ring in which the residue characteristic is invertible. -/
-theorem isZero_groupCohomology_quotient_add_three (n : ℕ) :
-    Limits.IsZero (groupCohomology A (n + 3)) :=
-  isZero_groupCohomology_add_three_of_quotient (presentedGroupEquivQuotientKer P hΔ e)
-    (isUnit_natCard_ker_quotientToTame hP p hp) A n
+module on which multiplication by the residue characteristic is bijective, for instance a module
+over a ring in which the residue characteristic is invertible. -/
+theorem isZero_groupCohomology_quotient_add_three (hA : Function.Bijective fun a : A ↦ p • a)
+    (n : ℕ) : Limits.IsZero (groupCohomology A (n + 3)) := by
+  have := finite_ker_quotientToTame (Δ := Δ) hP
+  have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[K] p⟩
+  obtain ⟨m, hm⟩ := IsPGroup.iff_card.1 (isPGroup_ker_quotientToTame (Δ := Δ) p hP)
+  refine isZero_groupCohomology_add_three_of_quotient (presentedGroupEquivQuotientKer P hΔ e) A ?_ n
+  rw [hm, ← smul_iterate]
+  exact hA.iterate m
 
-variable [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+variable (hp : IsUnit (p : k)) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+
+include hp
 
 /-- **`RΓ(W_K⁰ / P, A)` is a perfect complex** for a representation `A` on a finite projective
 module over a ring in which the residue characteristic is invertible. -/
@@ -181,6 +158,20 @@ def derivedDualityIsoQuotient [Module.Finite k A] [Module.Projective k A] :
     (isUnit_natCard_ker_quotientToTame hP p hp) A
     (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
       (quotientToTame_surjective P hΔ)).toMonoidHom) (by simpa using hF) (by simpa using hτ)
+
+/-- The duality isomorphism for `W_K⁰ / P` is the one for `W_K⁰ / P` as an extension of the tame
+group, for the character of the quotient by the kernel of `W_K⁰ / P → Δ` that corresponds to `χ`.
+With `TauCeti.TameCohomology.derivedDualityIsoOfQuotient_hom` this expresses it through the duality
+isomorphism of the tame group. -/
+theorem derivedDualityIsoQuotient_hom [Module.Finite k A] [Module.Projective k A] :
+    (derivedDualityIsoQuotient hΔ e hP p hp hF hτ A).hom =
+      (derivedDualityIsoOfQuotient (presentedGroupEquivQuotientKer P hΔ e)
+        (isUnit_natCard_ker_quotientToTame hP p hp) A
+        (χ := χ.comp (QuotientGroup.quotientKerEquivOfSurjective _
+          (quotientToTame_surjective P hΔ)).toMonoidHom)
+        (by simpa using hF) (by simpa using hτ)).hom :=
+  -- This is the definition of `derivedDualityIsoQuotient`.
+  (rfl)
 
 variable {A} {B : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ))} (φ : A ⟶ B)
 

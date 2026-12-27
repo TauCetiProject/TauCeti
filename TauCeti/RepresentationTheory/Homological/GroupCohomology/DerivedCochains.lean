@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 
@@ -90,7 +89,9 @@ variable {k S} in
 `S` is invertible in `k`. -/
 theorem isIso_derivedInflation (hS : IsUnit (Nat.card S : k)) : IsIso (derivedInflation k S) := by
   have (A : Rep.{u} k G) : IsIso ((derivedInflation k S).app A) := by
-    have := quasiIso_cochainsInfNatTrans_app A hS
+    have hA : Function.Bijective fun a : A ↦ (Nat.card S : k) • a := hS.smul_bijective
+    have := quasiIso_cochainsInfNatTrans_app A (S := S)
+      (by simpa only [Nat.cast_smul_eq_nsmul] using hA)
     have h : IsIso (Q.map (HomologicalComplex.extendMap ((cochainsInfNatTrans k S).app A)
         embeddingUpNat)) := by
       rw [isIso_Q_map_iff_quasiIso, HomologicalComplex.quasiIso_extendMap_iff]

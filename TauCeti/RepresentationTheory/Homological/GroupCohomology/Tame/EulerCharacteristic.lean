@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Exte
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
 import TauCeti.Algebra.Homology.ModuleCat.Extend
-import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 
 /-!
@@ -92,7 +91,7 @@ theorem finrank_homology_complexBaseChange_extend_tameComplex [Module.Finite k A
       (HomologicalComplex.finrankSupport_X_subset_Icc L 0 2),
     HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _
       (Finset.Icc 0 2) (HomologicalComplex.finrankSupport_homology_subset_Icc _ 0 2),
-    show Finset.Icc (0 : ℤ) 2 = {0, 1, 2} from rfl] at hsum
+    show Finset.Icc (0 : ℤ) 2 = {0, 1, 2} by ext i; simp; lia] at hsum
   have key : (0 : ℤ) = finrank K (L.homology 0) - finrank K (L.homology 1) +
       finrank K (L.homology 2) := by
     simpa [ComplexShape.χ, hX₀, hX₁, hX₂, Int.negOnePow_even 2 even_two, sub_eq_add_neg,

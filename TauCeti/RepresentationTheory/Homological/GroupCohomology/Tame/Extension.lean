@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.DerivedDuality
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Group
-public import TauCeti.RepresentationTheory.Rep.Dual
-import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
-import TauCeti.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!
 # The cohomology of an extension of the tame group
@@ -70,19 +66,20 @@ section CommRing
 open DerivedDeRham DerivedCategory TauCeti.groupCohomology
 
 variable {k W : Type u} [CommRing k] [Group W] {q : ℕ} {P : Subgroup W} [P.Normal]
-  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (hP : IsUnit (Nat.card P : k))
-  (A : Rep.{u} k W)
+  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)
 
-include e hP in
-/-- **The cohomology of an extension of the tame group is zero in degrees at least three**, if the
-order of the kernel `P` is invertible in `k`. -/
-theorem isZero_groupCohomology_add_three_of_quotient (n : ℕ) :
+include e in
+/-- **The cohomology of an extension of the tame group is zero in degrees at least three**, if
+multiplication by the order of the kernel `P` is bijective on the coefficients `A`, for instance if
+this order is invertible in `k`. -/
+theorem isZero_groupCohomology_add_three_of_quotient (A : Rep.{u} k W)
+    (hA : Function.Bijective fun a : A ↦ Nat.card P • a) (n : ℕ) :
     Limits.IsZero (groupCohomology A (n + 3)) :=
-  have := isIso_HInfRes_f_of_isUnit_natCard A hP (n + 2)
+  have := isIso_HInfRes_f_of_bijective_nsmul A hA (n + 2)
   (isZero_groupCohomology_add_three e (A.quotientToInvariants P) n).of_iso
     (asIso (HInfRes A P (n + 3)).f).symm
 
-variable [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
 
 include e hP in
 /-- **The derived cohomology of an extension of the tame group is perfect** for representations on
@@ -123,12 +120,13 @@ def derivedDualityIsoOfQuotient [Module.Finite k A] [Module.Projective k A] :
         (derivedInflationIso hP).app (Rep.twistedDual (χ.comp (QuotientGroup.mk' P)) A))
 
 /-- The duality isomorphism for the extension is the one for the tame group and the representation
-`A^P`, under the inflation isomorphisms and the identification of `(A^∨(χ))^P` with `(A^P)^∨(χ)`.
-The last two instance arguments follow from the first two, by
-`Representation.finite_invariants_of_isUnit` and `Representation.projective_invariants_of_isUnit`;
-they are needed to state the formula. -/
-theorem derivedDualityIsoOfQuotient_hom [Module.Finite k A] [Module.Projective k A]
-    [Module.Finite k (A.quotientToInvariants P)] [Module.Projective k (A.quotientToInvariants P)] :
+`A^P`, under the inflation isomorphisms and the identification of the invariants of `A^∨(χ)` with
+`(A^P)^∨(χ)`. -/
+theorem derivedDualityIsoOfQuotient_hom [Module.Finite k A] [Module.Projective k A] :
+    letI : Module.Finite k (A.quotientToInvariants P) :=
+      Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+    letI : Module.Projective k (A.quotientToInvariants P) :=
+      Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
     (derivedDualityIsoOfQuotient e hP A hF hτ).hom =
       (derivedCoefficientDual k).map ((derivedInflation k P).app A).op ≫
         (derivedDualityIso e (A.quotientToInvariants P) hF hτ).hom ≫

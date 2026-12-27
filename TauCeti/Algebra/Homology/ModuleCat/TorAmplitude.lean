@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.CategoryTheory
-import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.GroupTheory.Index.Exact
 

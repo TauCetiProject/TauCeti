@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Dimension
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
-import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # The inflation-restriction sequence in every positive degree
@@ -64,7 +63,7 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
   for every normal subgroup `S`.
 * `TauCeti.groupCohomology.cochainsInfNatTrans`,
   `TauCeti.groupCohomology.quasiIso_cochainsInfNatTrans_app`: inflation of inhomogeneous cochains,
-  which is a quasi-isomorphism when the order of `S` is a unit of `k`.
+  which is a quasi-isomorphism when multiplication by the order of `S` is bijective on `A`.
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.isZero_of_isZero_res_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` when
@@ -248,15 +247,16 @@ theorem isIso_infNatTrans_zero_app : IsIso ((infNatTrans k S 0).app A) := by
   rw [h]
   infer_instance
 
-/-- **Inflation of cochains is a quasi-isomorphism** along a normal subgroup `S` whose order is
-invertible in `k`. -/
-theorem quasiIso_cochainsInfNatTrans_app (hS : IsUnit (Nat.card S : k)) :
+/-- **Inflation of cochains is a quasi-isomorphism** along a normal subgroup `S` when
+multiplication by the order of `S` is bijective on `A`, for instance when the order is a unit of
+`k`. -/
+theorem quasiIso_cochainsInfNatTrans_app (hS : Function.Bijective fun a : A ↦ Nat.card S • a) :
     QuasiIso ((cochainsInfNatTrans k S).app A) where
   quasiIsoAt n := by
     rw [quasiIsoAt_iff_isIso_homologyMap, homologyMap_cochainsInfNatTrans_app]
     cases n with
     | zero => exact isIso_infNatTrans_zero_app A
-    | succ n => exact isIso_HInfRes_f_of_isUnit_natCard A hS n
+    | succ n => exact isIso_HInfRes_f_of_bijective_nsmul A hS n
 
 /-- **Counting along the inflation-restriction sequence.** If `Hⁱ(S, A) = 0` for `0 < i ≤ n`, the
 order of `Hⁿ⁺¹(G, A)` divides the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
