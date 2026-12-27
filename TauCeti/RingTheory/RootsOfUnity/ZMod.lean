@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -58,6 +59,8 @@ their additive homomorphisms to `ZMod n`.
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
+* `IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`: if `μ_k` is cyclic and `ζ` is a primitive `k`-th
+  root of unity, then every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`.
 * `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
   that is given as an element of `μ_k`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
@@ -242,6 +245,19 @@ theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
     (IsPrimitiveRoot.mem_zpowers_rootsOfUnity (ζ := ⟨ζ, h.mem_rootsOfUnity⟩)
       (coe_submonoidClass_iff.1 h) x.toMul)
   exact AddSubgroup.mem_zmultiples_iff.2 ⟨i, congrArg Additive.ofMul hi⟩
+
+open scoped TensorProduct in
+/-- If `ζ` is a primitive `k`-th root of unity and `μ_k` is cyclic (as it is over a domain), then
+every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`. -/
+theorem exists_toRootsOfUnity_tmul_eq {ζ : M} (hζ : IsPrimitiveRoot ζ k) {N : Type*}
+    [AddCommGroup N] (t : Additive (rootsOfUnity k M) ⊗[ℤ] N) :
+    ∃ a : N, .ofMul hζ.toRootsOfUnity ⊗ₜ a = t := by
+  have h : IsPrimitiveRoot (hζ.toRootsOfUnity : Mˣ) k :=
+    coe_units_iff.1 (by rwa [val_toRootsOfUnity_coe])
+  have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
+    (Submodule.span_singleton_eq_top_iff _ _).2 fun ξ ↦
+      AddSubgroup.mem_zmultiples_iff.1 (h.mem_zmultiples_ofMul_of_isCyclic ξ)
+  exact (TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t).imp fun _ ↦ .symm
 
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates

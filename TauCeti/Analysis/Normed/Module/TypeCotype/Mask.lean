@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomSums.MomentBound.Double
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.Order.Fin.Embedding
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.Norm.Index
@@ -48,6 +49,11 @@ comparable to the double norm of `x` because `θ` and its entrywise inverse are 
 upper bound passes through independent entries and uses the contraction principle there. All
 four estimates hold at every moment, including infinity, except that the upper bound needs
 `1 ≤ s`. Zero padding reduces rectangular arrays to square ones.
+
+The triangular constant also controls every threshold multiplier on a rectangular array, which
+keeps the entries `(i, j)` with `c j ≤ r i` for arbitrary labels of the rows and columns in a
+linear order (`TauCeti.TypeCotype.doubleNorm_ite_le_maskConst_lower_mul`): sorting rows and
+columns together by their labels makes the kept entries lower triangular.
 
 For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
 law under passage to Bochner spaces:
@@ -271,6 +277,29 @@ theorem doubleNorm_smul_le_maskConst_full_mul_enorm [ν.IsNegInvariant]
     dsimp [b, y, Function.extend]
     split <;> simp [smul_smul, mul_comm, hc0]
   simpa only [heq, y, doubleNorm_extend_zero, hscale, mul_assoc] using h
+
+/-- **Threshold multipliers.** For a sign-symmetric unimodular probability law, restricting a
+rectangular array to the entries `(i, j)` with `c j ≤ r i`, for arbitrary labels of the rows and
+columns in a linear order, costs at most the triangular truncation constant. The labels need not
+be monotone or distinct. This holds at every moment, including infinity. -/
+theorem doubleNorm_ite_le_maskConst_lower_mul {ι κ α : Type*} [Fintype ι] [Fintype κ]
+    [LinearOrder α] [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (r : ι → α) (c : κ → α)
+    (x : ι × κ → E) :
+    doubleNorm ν s (fun ij ↦ if c ij.2 ≤ r ij.1 then x ij else 0) ≤
+      maskConst E .lower ν s * doubleNorm ν s x := by
+  obtain ⟨M, e₁, e₂, he⟩ := Fin.exists_embedding_le_iff r c
+  let a : Fin M × Fin M → 𝕜 := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0
+  have h := doubleNorm_smul_le_maskConst_mul (s := s) hν (Function.extend (Prod.map e₁ e₂) x 0)
+    (M := .lower) (a := a) (Mask.allowed_lower_iff.2 fun _ ↦ rfl)
+  have heq : a • Function.extend (Prod.map e₁ e₂) x 0 =
+      Function.extend (Prod.map e₁ e₂) (fun ij ↦ if c ij.2 ≤ r ij.1 then x ij else 0) 0 := by
+    have hinj := e₁.injective.prodMap e₂.injective
+    ext ij
+    by_cases hij : ∃ kl, Prod.map e₁ e₂ kl = ij
+    · obtain ⟨kl, rfl⟩ := hij
+      simp [a, hinj.extend_apply, he]
+    · simp [Function.extend_apply' _ _ _ hij]
+  simpa only [heq, doubleNorm_extend_zero] using h
 
 /-- For a sign-symmetric unimodular probability law, a constant bounds the mask constant exactly
 when it passes every finite test with multipliers of the class. -/

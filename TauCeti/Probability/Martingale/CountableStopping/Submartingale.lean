@@ -65,6 +65,10 @@ Real values:
   almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`.
 * `MeasureTheory.Submartingale.lintegral_ofReal_stoppedValue_le_of_countable_range`:
   `E[X_τ⁺] ≤ E[X_T⁺]`, with a version over the events known at `τ`.
+* `MeasureTheory.Submartingale.tendsto_eLpNorm_stoppedValue_of_countable_range`: for a finite
+  measure and `X` bounded below by an integrable function, if the values of `X` converge almost
+  surely along a sequence of countable-range stopping times bounded by `T`, then they converge in
+  `L¹`.
 * `MeasureTheory.Submartingale.stoppedProcess_of_countable_range` and
   `MeasureTheory.Submartingale.stopIndicator_of_countable_range`: on an index with a least element,
   the stopped process is a submartingale, also with the indicator of `{⊥ < τ}`
@@ -92,7 +96,7 @@ lemma. The general case is obtained by restricting to the level sets of `σ`.
 public section
 
 open Filter Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -540,6 +544,24 @@ theorem Submartingale.integral_abs_stoppedValue_le_of_countable_range (hX : Subm
     ∫ ω, |stoppedValue X τ ω| ∂μ ≤ 2 * ∫ ω, (X T ω)⁺ ∂μ - ∫ ω, X r ω ∂μ :=
   hX.integral_abs_stoppedValue_le_of_integrable hτ hc hr hb
     (hX.integrable_stoppedValue_of_countable_range hτ hc hr hb)
+
+omit [SigmaFiniteFiltration μ ℱ] in
+/-- Let `X` be a real submartingale for a finite measure which up to time `T` is bounded below by an
+integrable function `Z`. If the values of `X` along a sequence of countable-range stopping times
+almost surely bounded by `T` converge almost surely, then they converge in `L¹` to the same limit.
+The limit is integrable, by `uniformIntegrable_stoppedValue_of_countable_range` and
+`MeasureTheory.UniformIntegrable.memLp_of_ae_tendsto`. -/
+theorem Submartingale.tendsto_eLpNorm_stoppedValue_of_countable_range [IsFiniteMeasure μ]
+    (hX : Submartingale X ℱ μ) {τ : ℕ → Ω → WithTop ι} (hτ : ∀ n, IsStoppingTime ℱ (τ n))
+    (hc : ∀ n, (range (τ n)).Countable) {T : ι} (hb : ∀ n, ∀ᵐ ω ∂μ, τ n ω ≤ T) {Z : Ω → ℝ}
+    (hZ : Integrable Z μ) (hZX : ∀ i ≤ T, Z ≤ᵐ[μ] X i) {g : Ω → ℝ}
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue X (τ n) ω) atTop (𝓝 (g ω))) :
+    Tendsto (fun n ↦ eLpNorm (stoppedValue X (τ n) - g) 1 μ) atTop (𝓝 0) := by
+  have hui := hX.uniformIntegrable_stoppedValue_of_countable_range hτ hc hb le_rfl
+    ENNReal.one_ne_top (uniformIntegrable_const le_rfl ENNReal.one_ne_top
+      (memLp_one_iff_integrable.2 (hX.integrable T))) (memLp_one_iff_integrable.2 hZ) fun _ ↦ hZX
+  exact tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
+    (hui.memLp_of_ae_tendsto hlim one_ne_zero) hui.unifIntegrable hlim
 
 section OrderBot
 
