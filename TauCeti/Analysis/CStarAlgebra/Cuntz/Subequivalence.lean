@@ -40,7 +40,9 @@ subequivalence is `AntisymmRel CuntzLE`.
 * `a` and `a²` are mutually subequivalent (`TauCeti.antisymmRel_cuntzLE_mul_self`), and so are
   `x⋆ x` and `x x⋆` (`TauCeti.antisymmRel_cuntzLE_star_mul_self_mul_star_self`), since
   `x⋆ x ≼ (x⋆ x)² = x⋆ (x x⋆) x ≼ x x⋆`.
-* The order implies subequivalence: `a ≤ b` gives `a ≼ b` (`TauCeti.CuntzLE.of_le`).
+* The order implies subequivalence: `a ≤ b` gives `a ≼ b` (`TauCeti.CuntzLE.of_le`). Hence
+  Murray–von Neumann subequivalence implies Cuntz subequivalence: if `v⋆ v = a` and `v v⋆ ≤ b`,
+  then `a ≼ b` (`TauCeti.cuntzLE_of_star_mul_self_eq_of_mul_star_self_le`).
 * Perturbation: `‖a - b‖ < ε` gives `(a - ε)₊ ≼ b`
   (`TauCeti.cuntzLE_cfcₙ_max_sub_zero_of_norm_sub_lt`).
 * Hence `a ≼ b` holds iff `(a - ε)₊ ≼ b` for every `ε > 0`
@@ -289,6 +291,13 @@ theorem CuntzLE.of_le {a b : {a : A // 0 ≤ a}} (h : a ≤ b) : CuntzLE a b := 
     (fun t _ ↦ hμnn t) (fun t _ ↦ hμ1 t) (by positivity) fun t _ ↦ hμ2 t
   rw [hra]
   linarith
+
+/-- **Murray–von Neumann subequivalence implies Cuntz subequivalence**: if some `v` has
+`v⋆ v = a` and `v v⋆ ≤ b`, then `a ≼ b`, since `v⋆ v ≼ v v⋆ ≤ b`. -/
+theorem cuntzLE_of_star_mul_self_eq_of_mul_star_self_le {a b : {a : A // 0 ≤ a}} {v : A}
+    (hv : star v * v = a) (hvb : v * star v ≤ b) : CuntzLE a b := by
+  obtain rfl : a = ⟨star v * v, star_mul_self_nonneg v⟩ := Subtype.ext hv.symm
+  exact (cuntzLE_star_mul_self_mul_star_self v).trans (CuntzLE.of_le hvb)
 
 /-- **Perturbation**: if `‖a - b‖ < ε`, the cutdown `(a - ε)₊` is Cuntz subequivalent to `b`.
 Kirchberg–Rørdam, Lemma 2.2, sharpen this to `(a - ε)₊ = d⋆ b d` for a contraction `d`. -/

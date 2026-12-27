@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Module.Quotient
@@ -51,6 +53,8 @@ over itself.
 
 ## Main results
 
+* `IsCompact.ideal_smul`: the multiple of a compact submodule by a finitely generated ideal is
+  compact.
 * `Submodule.FG.isCompact`: over a compact semiring, a finitely generated submodule of a
   topological module is compact.
 * `Submodule.span_eq_top_of_dense_closure`: over a compact ring, a finite set spans a Hausdorff
@@ -75,6 +79,8 @@ over itself.
   quotients by closed submodules, and the self-module witness.
 * `TauCeti.IsCompactModule.of_finite`: a finitely generated Hausdorff topological module over a
   compact totally disconnected ring is a compact module.
+* `TauCeti.IsCompactModule.of_isModuleTopology`: a finitely generated module with the module
+  topology over a noetherian compact totally disconnected ring is a compact module.
 * `TauCeti.IsCompactModule.pi`: a product of compact modules is a compact module.
 * `TotallyBounded.span`: over a compact ring, the span of a totally bounded subset of a
   nonarchimedean module is totally bounded.
@@ -90,6 +96,20 @@ over itself.
 public section
 
 open Filter Topology
+
+/-- The multiple `J • N` of a compact submodule `N` by a finitely generated ideal `J` is compact.
+The scalar action need only be continuous in the module variable; the ring carries no topology. -/
+theorem IsCompact.ideal_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M] {N : Submodule R M}
+    (hN : IsCompact (N : Set M)) {J : Ideal R} (hJ : J.FG) :
+    IsCompact ((J • N : Submodule R M) : Set M) := by
+  induction J, hJ using Submodule.fg_induction with
+  | singleton r =>
+    rw [Submodule.ideal_span_singleton_smul, Submodule.coe_pointwise_smul]
+    exact hN.smul r
+  | sup J K _ _ hJ hK =>
+    rw [Submodule.sup_smul, Submodule.coe_sup]
+    exact hJ.add hK
 
 section CompactSemiring
 
@@ -331,6 +351,15 @@ theorem of_finite [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpa
     (eq_moduleTopology R M).symm ▸ nonarchimedeanAddGroup_moduleTopology (A := R)
   refine ⟨inferInstance, inferInstance, ⟨?_⟩, inferInstance⟩
   simpa using (Module.Finite.fg_top (R := R) (M := M)).isCompact
+
+/-- **Finitely generated modules over noetherian rings are compact modules for the module
+topology.** Over a noetherian compact totally disconnected ring the module topology of a finitely
+generated module is Hausdorff. -/
+theorem of_isModuleTopology [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
+    [IsNoetherianRing R] [Module.Finite R M] [IsModuleTopology R M] : IsCompactModule R M :=
+  have := IsModuleTopology.toContinuousAdd R M
+  have := t2Space_of_isModuleTopology_of_isNoetherianRing R (M := M)
+  .of_finite
 
 /-- **Products of compact modules are compact modules.** By Tychonoff's theorem, the product of
 any family of compact modules, with the product topology, is a compact module. -/

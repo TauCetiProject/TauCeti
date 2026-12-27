@@ -193,37 +193,34 @@ theorem hasRationalWeight_prod_iff :
 variable (D)
 
 /-- A datum with trivial center has trivial weight. -/
-theorem weightCocharacter_eq_unit_comp_counit
+theorem weightCocharacter_eq_trivialCocharacter
     (h : centerDefiningIdeal D.G.obj.obj = HopfIdeal.augmentation ℚ D.G.obj.obj) :
     D.weightCocharacter = CommHopfAlgCat.ofHom
-      ((Bialgebra.unitBialgHom ℝ (LaurentPolynomial ℝ)).comp
-        (Bialgebra.counitBialgHom ℝ (baseChange (K := ℝ) D.G.obj.obj))) := by
+      (trivialCocharacter ℝ (baseChange (K := ℝ) D.G.obj.obj)) := by
   have hℝ := (centerDefiningIdeal_baseChange_eq_augmentation_iff (K := ℝ) _).mpr h
   have hw := (centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one _).mp hℝ
     (CommAlgCat.of ℝ (LaurentPolynomial ℝ)) _ D.isCentralPoint_weightCocharacter
   apply CommHopfAlgCat.hom_ext
   rw [CommHopfAlgCat.hom_ofHom]
-  ext a : 1
-  simpa only [ofConv_toConv, BialgHom.coe_toAlgHom, AlgHom.convOne_apply, BialgHom.comp_apply,
-    Bialgebra.unitBialgHom_apply, Bialgebra.counitBialgHom_apply] using
-    congrArg (fun p ↦ p.ofConv a) hw
+  apply BialgHom.coe_toAlgHom_injective
+  apply toConv_injective
+  rw [BialgHom.toAlgHom_convOne]
+  exact hw
 
 /-- A datum with trivial center has rational weight. -/
 theorem hasRationalWeight_of_centerDefiningIdeal_eq_augmentation
     (h : centerDefiningIdeal D.G.obj.obj = HopfIdeal.augmentation ℚ D.G.obj.obj) :
     D.HasRationalWeight := by
-  refine ⟨(Bialgebra.unitBialgHom ℚ (LaurentPolynomial ℚ)).comp
-    (Bialgebra.counitBialgHom ℚ D.G.obj.obj), ?_⟩
-  rw [BialgHom.baseChangeCocharacter_unitBialgHom_comp_counitBialgHom,
-    D.weightCocharacter_eq_unit_comp_counit h, CommHopfAlgCat.hom_ofHom]
+  refine ⟨trivialCocharacter ℚ D.G.obj.obj, ?_⟩
+  rw [BialgHom.baseChangeCocharacter_trivialCocharacter,
+    D.weightCocharacter_eq_trivialCocharacter h, CommHopfAlgCat.hom_ofHom]
 
 /-- The adjoint datum has trivial weight. -/
 @[simp]
 theorem weightCocharacter_adjoint :
     D.adjoint.weightCocharacter = CommHopfAlgCat.ofHom
-      ((Bialgebra.unitBialgHom ℝ (LaurentPolynomial ℝ)).comp
-        (Bialgebra.counitBialgHom ℝ (baseChange (K := ℝ) D.adjoint.G.obj.obj))) :=
-  D.adjoint.weightCocharacter_eq_unit_comp_counit D.centerDefiningIdeal_adjoint
+      (trivialCocharacter ℝ (baseChange (K := ℝ) D.adjoint.G.obj.obj)) :=
+  D.adjoint.weightCocharacter_eq_trivialCocharacter D.centerDefiningIdeal_adjoint
 
 /-- The adjoint datum always has rational weight. -/
 @[simp]

@@ -54,13 +54,8 @@ theorem isCentralPoint_of_basePointsAdjointLieEquiv_eq_self
       simp only [zpow_zero]
       exact Units.ext (smul_left_injective k hv0 (heig.symm.trans (one_smul k v).symm)))
     exact hne (by simp [hn])
-  have he := hc.mapValue e.symm.toAlgEquiv.toAlgHom
-  have hcancel : AlgHom.mapValue e.symm.toAlgEquiv.toAlgHom
-      (toConv (e.toBialgHom.comp l).toAlgHom) = toConv l.toAlgHom := by
-    -- The two projections of the bialgebra equivalence give the same underlying algebra map.
-    simpa only [AlgEquiv.mapValueMulEquiv_symm_apply, AlgEquiv.mapValueMulEquiv_apply,
-      AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using!
-      e.toAlgEquiv.mapValueMulEquiv.symm_apply_apply (toConv l.toAlgHom)
-  rwa [hcancel] at he
+  apply (HopfAlgebra.isCentralPoint_mapValue_iff (φ := e.toBialgHom.toAlgHom) e.injective).mp
+  rw [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom]
+  exact hc
 
 end BialgHom

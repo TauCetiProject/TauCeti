@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import TauCeti.Algebra.BrauerGroup.Group
 public import TauCeti.Algebra.Quaternion.CentralSimple
+public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 import TauCeti.Algebra.BrauerGroup.Splitting
 import TauCeti.Algebra.BrauerGroup.Division

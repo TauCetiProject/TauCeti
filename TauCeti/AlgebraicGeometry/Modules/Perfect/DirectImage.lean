@@ -44,20 +44,11 @@ theorem isPerfect_totalDirectImage_obj_iff (hUV : U ⊔ V = ⊤)
     (hK : IsZero ((X.homOfLE (inf_le_left : V ⊓ U ≤ V)).derivedRestrict.obj K)) :
     isPerfect X (V.ι.totalDirectImage.obj K) ↔ isPerfect V K := by
   let e := V.ι.totalDirectImageCompDerivedRestrictIso.app K
-  refine ⟨fun h ↦ (isPerfect V).prop_of_iso e (isPerfect_derivedRestrict V.ι h),
-    fun h ↦ (isPerfect_iff_exists_isOpenImmersion _).2 fun x ↦ ?_⟩
-  obtain hx | hx : x ∈ U ∨ x ∈ V := by
-    simpa using (hUV ▸ TopologicalSpace.Opens.mem_top x : x ∈ U ⊔ V)
-  · -- On `U` the total direct image is zero.
-    let := HasDerivedCategory.standard U.toScheme.Modules
-    exact ⟨U, U.ι, inferInstance, by simpa using hx, 0, isStrictlyPerfect_zero U,
-      ⟨(Q.map_isZero (isZero_zero _)).iso
-        ((V.isZero_derivedRestrict_totalDirectImage_obj_iff U K).2 hK)⟩⟩
-  · -- On `V` it is `K`.
-    obtain ⟨W, hW, P, hP, ⟨f⟩⟩ := (isPerfect_iff K).1 h ⟨x, hx⟩
-    let := HasDerivedCategory.standard W.toScheme.Modules
-    exact ⟨W, W.ι ≫ V.ι, inferInstance, ⟨⟨⟨x, hx⟩, hW⟩, rfl⟩, P, hP,
-      ⟨f ≪≫ W.ι.derivedRestrict.mapIso e.symm ≪≫
-        (Scheme.Hom.derivedRestrictComp W.ι V.ι _ rfl).app _⟩⟩
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  refine ⟨fun h ↦ (isPerfect V).prop_of_iso e (isPerfect_derivedRestrict V.ι h), fun h ↦
+    (isPerfect_iff_of_sup_eq_top hUV _).2 ⟨?_, ?_⟩⟩
+  · exact (isPerfect U).prop_of_isZero
+      ((V.isZero_derivedRestrict_totalDirectImage_obj_iff U K).2 hK)
+  · exact (isPerfect V).prop_of_iso e.symm h
 
 end AlgebraicGeometry.Scheme.Modules

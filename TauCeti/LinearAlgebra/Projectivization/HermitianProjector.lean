@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Projector
 
 import Mathlib.LinearAlgebra.Matrix.Action
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -22,7 +24,8 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 For a vector `x : ι → K` over a field with an involution `star`,
 `TauCeti.rankOneHermitianProjector x` is the matrix `x x* / (x* x)`, with entries
 `x i * star (x j) / ∑ k, star (x k) * x k`. When `x* x ≠ 0` it is the orthogonal projector onto the
-line spanned by `x` for the Hermitian form `star v ⬝ᵥ w`. It is unchanged when `x` is rescaled, so
+line spanned by `x` for the Hermitian form `star v ⬝ᵥ w`, of rank one
+(`TauCeti.rank_rankOneHermitianProjector`). It is unchanged when `x` is rescaled, so
 it descends to a map `Projectivization.hermitianProjector : ℙ K (ι → K) → Matrix ι ι K`.
 
 The *Hermitian projector locus* `TauCeti.hermitianProjectorLocus ι K` consists of the star
@@ -149,6 +152,17 @@ theorem trace_rankOneHermitianProjector {x : ι → K} (hx : star x ⬝ᵥ x ≠
     (rankOneHermitianProjector x).trace = 1 := by
   rw [rankOneHermitianProjector, trace_smul, trace_vecMulVec, dotProduct_comm x, smul_eq_mul,
     inv_mul_cancel₀ hx]
+
+/-- The Hermitian projector of a vector `x` with `x* x ≠ 0` has rank `1`. -/
+theorem rank_rankOneHermitianProjector {x : ι → K} (hx : star x ⬝ᵥ x ≠ 0) :
+    (rankOneHermitianProjector x).rank = 1 := by
+  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx (by simp [dotProduct, h])
+  rw [rankOneHermitianProjector_def, ← smul_vecMulVec]
+  refine rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i) (Ne.isUnit ?_)
+  rw [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (mul_ne_zero (inv_ne_zero hx) hi) (star_ne_zero.mpr hi)
 
 /-- A vector `x` with `x* x ≠ 0` has the same Hermitian projector as `y` if and only if `x` and
 `y` span the same line. -/

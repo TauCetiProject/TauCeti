@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
 
 /-!
 # Cobounded, metrically proper and geometric actions
