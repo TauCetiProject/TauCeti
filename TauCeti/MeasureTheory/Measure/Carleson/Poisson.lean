@@ -155,12 +155,12 @@ theorem setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le {F : Typ
   have hcone (x : EuclideanSpace ℝ (Fin n)) :
       ⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ≤
         (2 ^ (n + 1)) ^ p * maximalFunction volume f x ^ p := by
-    refine iSup₂_le fun q hq => ?_
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ hp₀.le]
-    have h := eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction_of_dist_le f
-      (snd_pos_of_mem_coneAt zero_le_one hq).le (mem_coneAt.1 hq).le
+    have h := iSup_coneAt_eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction f
+      zero_le_one x
     rw [one_add_one_eq_two, ENNReal.ofReal_ofNat] at h
-    exact ENNReal.rpow_le_rpow h hp₀.le
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ hp₀.le]
+    exact iSup₂_le fun q hq => ENNReal.rpow_le_rpow ((le_iSup₂ (f := fun q _ =>
+      ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ) q hq).trans h) hp₀.le
   have hmax := lintegral_rpow_maximalFunction_le volume hf.eNorm hp
   rw [finrank_euclideanSpace_fin] at hmax
   calc ∫⁻ q in univ ×ˢ Ioi 0, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ∂ν
