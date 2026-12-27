@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates
+public import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Coordinates
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 

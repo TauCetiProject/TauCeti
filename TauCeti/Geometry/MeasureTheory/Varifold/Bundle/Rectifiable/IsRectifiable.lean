@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Rectifiable.Varifold
 
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Geometry.Manifold.Measure.Image
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 
 /-!
 # Rectifiable and integral varifolds on a Riemannian manifold
@@ -104,6 +106,34 @@ theorem IsIntegerRectifiable.isRectifiable (hV : IsIntegerRectifiable V) : IsRec
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := hV
   exact ⟨S, _, hS, hSm, measurable_from_nat.comp_aemeasurable hθ, rfl⟩
 
+/-- The zero varifold is integral. -/
+theorem IsIntegerRectifiable.zero :
+    IsIntegerRectifiable (0 : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)) :=
+  ⟨∅, 0, .empty, .empty, aemeasurable_const,
+    (rectifiableVarifold_eq_zero_of_null measure_empty).symm⟩
+
+/-- The zero varifold is rectifiable. -/
+theorem IsRectifiable.zero :
+    IsRectifiable (0 : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)) :=
+  IsIntegerRectifiable.zero.isRectifiable
+
+/-- A multiple of a rectifiable varifold is rectifiable. -/
+theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiable (c • V) := by
+  obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
+  exact ⟨S, c • θ, hS, hSm, hθ.const_smul c,
+    (rectifiableVarifold_smul_of_aemeasurable hθ c).symm⟩
+
+/-- An integer multiple of an integral varifold is integral. -/
+theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
+    IsIntegerRectifiable ((n : ℝ≥0∞) • V) := by
+  obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
+  refine ⟨S, fun x ↦ n * θ x, hS, hSm,
+    (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
+  rw [← rectifiableVarifold_smul (ENNReal.natCast_ne_top n)]
+  congr 1
+  ext x
+  simp
+
 variable [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [SecondCountableTopology M] [I.Boundaryless]
 
@@ -161,18 +191,7 @@ theorem IsRectifiable.eq_of_weight_eq (h₁ : IsRectifiable V₁) (h₂ : IsRect
   obtain ⟨S₂, θ₂, hS₂, hS₂m, -, rfl⟩ := h₂
   exact rectifiableVarifold_eq_of_weight_eq hS₁ hS₁m hS₂ hS₂m h
 
-/-! ### Closure properties -/
-
-/-- The zero varifold is integral. -/
-theorem IsIntegerRectifiable.zero :
-    IsIntegerRectifiable (0 : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)) :=
-  ⟨∅, 0, .empty, .empty, aemeasurable_const,
-    (rectifiableVarifold_eq_zero_of_null measure_empty).symm⟩
-
-/-- The zero varifold is rectifiable. -/
-theorem IsRectifiable.zero :
-    IsRectifiable (0 : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)) :=
-  IsIntegerRectifiable.zero.isRectifiable
+/-! ### Sums and restrictions -/
 
 /-- The sum of two rectifiable varifolds is rectifiable. -/
 theorem IsRectifiable.add (h₁ : IsRectifiable V₁) (h₂ : IsRectifiable V₂) :
@@ -199,23 +218,6 @@ theorem IsIntegerRectifiable.add (h₁ : IsIntegerRectifiable V₁) (h₂ : IsIn
   congr 1
   ext x
   by_cases hx₁ : x ∈ S₁ <;> by_cases hx₂ : x ∈ S₂ <;> simp [hx₁, hx₂]
-
-/-- A multiple of a rectifiable varifold is rectifiable. -/
-theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiable (c • V) := by
-  obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
-  exact ⟨S, c • θ, hS, hSm, hθ.const_smul c,
-    (rectifiableVarifold_smul_of_aemeasurable hS hSm hθ c).symm⟩
-
-/-- An integer multiple of an integral varifold is integral. -/
-theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
-    IsIntegerRectifiable ((n : ℝ≥0∞) • V) := by
-  obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
-  refine ⟨S, fun x ↦ n * θ x, hS, hSm,
-    (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
-  rw [← rectifiableVarifold_smul hS hSm (ENNReal.natCast_ne_top n)]
-  congr 1
-  ext x
-  simp
 
 /-- The restriction `V⌞A` of a rectifiable varifold to the planes over a measurable set is
 rectifiable. -/
@@ -277,6 +279,16 @@ section Pieces
 variable {ι : Type*} [Countable ι] {f : ι → EuclideanSpace ℝ (Fin k) → M}
   {U : ι → Set (EuclideanSpace ℝ (Fin k))}
 
+/-- The union of the images of countably many immersed pieces is rectifiable and null-measurable. -/
+private theorem iUnion_image_facts (hU : ∀ j, MeasurableSet (U j))
+    (hd : ∀ j, ∀ u ∈ U j, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)
+    (hi : ∀ j, ∀ u ∈ U j, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u)) :
+    CountablyRectifiable k (⋃ j, f j '' U j) ∧ NullMeasurableSet (⋃ j, f j '' U j) μHE[k] :=
+  ⟨.iUnion fun j ↦ Manifold.countablyRectifiable_image_of_mdifferentiableAt
+      finrank_euclideanSpace_fin (hU j) (hd j),
+    (MeasurableSet.iUnion fun j ↦
+      Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet⟩
+
 /-- **Rectifiable varifolds from immersed pieces.** Let `f j` be countably many maps to `M` that are
 differentiable with injective differential at the points of measurable sets `U j ⊆ ℝ^k`, and let `S`
 be the union of the images `f j (U j)`. If the weight of `V` is `θ μHE[k]⌞S` and the plane of
@@ -291,20 +303,14 @@ theorem eq_rectifiableVarifold_of_immersions (hU : ∀ j, MeasurableSet (U j))
       (p.val.snd.range : Submodule ℝ E) =
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
     V = rectifiableVarifold I k (⋃ j, f j '' U j) θ := by
-  have hS : CountablyRectifiable k (⋃ j, f j '' U j) := .iUnion fun j ↦
-    Manifold.countablyRectifiable_image_of_mdifferentiableAt finrank_euclideanSpace_fin (hU j)
-      (hd j)
-  have hSm : NullMeasurableSet (⋃ j, f j '' U j) μHE[k] := (MeasurableSet.iUnion fun j ↦
-    Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet
+  obtain ⟨hS, hSm⟩ := iUnion_image_facts hU hd hi
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm
   refine (eq_rectifiableVarifold_iff hS hSm hT).2 ⟨hw, ?_⟩
   have htan := ae_all_iff.2 fun j ↦ Manifold.isTangentPlaneField_iff.1 hT (f j) (U j) (hU j)
     (fun u hu ↦ ⟨hd j u hu, hi j u hu⟩) (subset_iUnion (fun j ↦ f j '' U j) j)
   have hac : weight V ≪ μHE[k] := hw ▸ (withDensity_absolutelyContinuous _ _).trans
     Measure.restrict_le_self.absolutelyContinuous
-  filter_upwards [hV, ae_of_ae_map measurable_proj.aemeasurable (weight_def V ▸ hac.ae_le htan)]
-    with p ⟨j, u, hu, hup, hpu⟩ hp
-  rw [proj_apply] at hp
+  filter_upwards [hV, ae_proj_of_ae_weight (hac.ae_le htan)] with p ⟨j, u, hu, hup, hpu⟩ hp
   refine Eq.trans hpu ((hp j u hu hup).symm.trans ?_)
   -- The tangent spaces at `f j u` and at the base point of `p` are the model space.
   exact congrArg (β := Submodule ℝ E) (fun x : M ↦ T x) hup
@@ -340,10 +346,7 @@ private theorem exists_immersions (hS : CountablyRectifiable k S)
     refine hac.ae_le ((ae_restrict_iff'₀ hSm).2 ?_)
     filter_upwards [htan, measure_eq_zero_iff_ae_notMem.1 hnull] with x hx hx' hxS
     exact ⟨by_contra fun h ↦ hx' ⟨hxS, h⟩, hx⟩
-  filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hT,
-    ae_of_ae_map measurable_proj.aemeasurable (weight_def (rectifiableVarifold I k S θ) ▸ h)]
-    with p hp hp'
-  rw [proj_apply] at hp'
+  filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hT, ae_proj_of_ae_weight h] with p hp hp'
   obtain ⟨j, u, hu, hup⟩ := mem_iUnion.1 hp'.1
   refine ⟨j, u, hu, hup, Eq.trans hp (Eq.trans ?_ (hp'.2 j u hu hup))⟩
   -- The tangent spaces at `f j u` and at the base point of `p` are the model space.
@@ -369,11 +372,8 @@ theorem isRectifiable_iff_exists_immersions : IsRectifiable V ↔
     obtain ⟨t, U, f, hU, hd, hi, hsub, hw, hV⟩ := exists_immersions (I := I) (θ := θ) hS hSm
     exact ⟨t, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
   · rintro ⟨t, U, f, θ, hU, hd, hi, hθ, hw, hV⟩
-    exact ⟨_, θ, .iUnion fun j ↦
-      Manifold.countablyRectifiable_image_of_mdifferentiableAt finrank_euclideanSpace_fin (hU j)
-      (hd j),
-      (MeasurableSet.iUnion fun j ↦ Manifold.measurableSet_image_of_injective_mfderiv (hU j)
-        (hd j) (hi j)).nullMeasurableSet, hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+    obtain ⟨hS, hSm⟩ := iUnion_image_facts hU hd hi
+    exact ⟨_, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
 omit [Countable ι] in
 /-- **Integral varifolds and immersed pieces.** A `k`-varifold on `M` is integral exactly when it is
@@ -395,11 +395,8 @@ theorem isIntegerRectifiable_iff_exists_immersions : IsIntegerRectifiable V ↔
       exists_immersions (I := I) (θ := fun x ↦ (θ x : ℝ≥0∞)) hS hSm
     exact ⟨t, U, f, θ, hU, hd, hi, hθ.mono_measure (Measure.restrict_mono_set _ hsub), hw, hV⟩
   · rintro ⟨t, U, f, θ, hU, hd, hi, hθ, hw, hV⟩
-    exact ⟨_, θ, .iUnion fun j ↦
-      Manifold.countablyRectifiable_image_of_mdifferentiableAt finrank_euclideanSpace_fin (hU j)
-      (hd j),
-      (MeasurableSet.iUnion fun j ↦ Manifold.measurableSet_image_of_injective_mfderiv (hU j)
-        (hd j) (hi j)).nullMeasurableSet, hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+    obtain ⟨hS, hSm⟩ := iUnion_image_facts hU hd hi
+    exact ⟨_, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
 end Pieces
 

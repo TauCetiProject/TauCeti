@@ -93,6 +93,7 @@ theorem coe_homeomorphProd_apply_snd (p : grassmannBundle V E k) :
   LinearIsometryEquiv.coe_grassmannianCongr_apply _ _
 
 /-- The point of `G_k(E)` of a pair `(x, P)` is `(x, U_x⁻¹ P U_x)`. -/
+@[simp]
 theorem homeomorphProd_symm_apply (x : B) (P : Euclidean.grassmannian ℝ V k) :
     (homeomorphProd k U hb hU).symm (x, P) =
       fiberIncl V E k x (((U x).grassmannianCongr k).symm P) :=

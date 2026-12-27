@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.GrassmannBundle
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -74,32 +76,46 @@ def rectifiableVarifold : Measure (grassmannBundle E (TangentSpace I : M → Typ
       fun x ↦ fiberIncl E (TangentSpace I : M → Type _) k x (h.choose x)
   else 0
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] in
-/-- A point of the Grassmann bundle is determined by its base point and the range of its plane. -/
-private theorem eq_fiberIncl_of_range_eq [∀ x : M, CompleteSpace (TangentSpace I x)]
-    {p : grassmannBundle E (TangentSpace I : M → Type _) k}
-    {P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k}
-    (h : p.val.snd.range =
-      (P p.val.proj : TangentSpace I p.val.proj →L[ℝ] TangentSpace I p.val.proj).range) :
-    p = fiberIncl E (TangentSpace I : M → Type _) k (proj p) (P (proj p)) := by
-  refine Eq.trans ?_
-    (congrArg (fun x ↦ fiberIncl E (TangentSpace I : M → Type _) k x (P x)) (proj_apply p).symm)
-  obtain ⟨⟨x, Q⟩, hQ⟩ := p
-  refine Subtype.ext ((congrArg (TotalSpace.mk x) (congrArg Subtype.val
-    (Euclidean.grassmannian.ext_range (P := ⟨Q, mem_grassmannBundle.1 hQ⟩) (Q := P x) h))).trans
-      (coe_fiberIncl_apply x (P x)).symm)
+/-- The varifold of a null set is zero. -/
+theorem rectifiableVarifold_eq_zero_of_null (hS : μHE[k] S = 0) :
+    rectifiableVarifold I k S θ = 0 := by
+  rw [rectifiableVarifold, Measure.restrict_eq_zero.2 hS, withDensity_zero_left]
+  split_ifs
+  · exact Measure.map_zero _
+  · rfl
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] in
-/-- The converse of `eq_fiberIncl_of_range_eq`. -/
-private theorem range_snd_of_eq_fiberIncl [∀ x : M, CompleteSpace (TangentSpace I x)]
-    {p : grassmannBundle E (TangentSpace I : M → Type _) k}
-    {P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k}
-    (h : p = fiberIncl E (TangentSpace I : M → Type _) k (proj p) (P (proj p))) :
-    p.val.snd.range =
-      (P p.val.proj : TangentSpace I p.val.proj →L[ℝ] TangentSpace I p.val.proj).range := by
-  generalize proj p = x at h
-  subst h
-  rw [coe_fiberIncl_apply]
+/-! ### Linearity in the multiplicity
+
+For a fixed set `S`, which need not be rectifiable, `v(S, θ)` is linear in `θ`. -/
+
+/-- The varifold `v(S, θ)` is additive in the multiplicity. -/
+theorem rectifiableVarifold_add_left (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
+    rectifiableVarifold I k S (θ₁ + θ₂) =
+      rectifiableVarifold I k S θ₁ + rectifiableVarifold I k S θ₂ := by
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · rw [withDensity_add_left₀ hθ₁, Measure.map_add _ _ h.choose_spec.1]
+  · rw [add_zero]
+
+/-- Scaling the multiplicity by a finite constant scales the varifold. -/
+theorem rectifiableVarifold_smul {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · rw [withDensity_smul' _ _ hc, Measure.map_smul _ h.choose_spec.1.aemeasurable]
+  · rw [smul_zero]
+
+/-- Scaling an almost everywhere measurable multiplicity by any `c`, finite or not, scales the
+varifold. -/
+theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k].restrict S))
+    (c : ℝ≥0∞) : rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
+      withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.map_smul _ h.choose_spec.1.aemeasurable]
+  · rw [smul_zero]
+
+/-! ### Independence of the tangent plane field, and the weight -/
 
 variable [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [SecondCountableTopology M] [I.Boundaryless]
@@ -216,8 +232,7 @@ theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
       have h : ∀ᵐ x ∂weight V, T x = (P x : TangentSpace I x →L[ℝ] TangentSpace I x).range :=
         hw ▸ (withDensity_absolutelyContinuous _ _).ae_le
           ((ae_restrict_iff'₀ hSm).2 (hT.ae_eq hP hS hSm))
-      filter_upwards [ae_of_ae_map measurable_proj.aemeasurable (weight_def V ▸ h)] with p hp
-      rwa [proj_apply] at hp
+      exact ae_proj_of_ae_weight h
     constructor
     · rintro rfl
       refine ⟨weight_rectifiableVarifold hS hSm, ?_⟩
@@ -232,11 +247,11 @@ theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
           (proj_fiberIncl x (P x))).symm
       filter_upwards [h, h'] with p hp hp'
       rw [hp]
-      exact range_snd_of_eq_fiberIncl hp'
+      exact eq_fiberIncl_iff_range_eq.1 hp'
     · rintro ⟨hw, hV⟩
       have h : id =ᵐ[V] (fun x ↦ fiberIncl E (TangentSpace I : M → Type _) k x (P x)) ∘ proj := by
         filter_upwards [hV, hPT hw] with p hp hp'
-        exact eq_fiberIncl_of_range_eq (hp.trans hp')
+        exact eq_fiberIncl_iff_range_eq.2 (hp.trans hp')
       rw [rectifiableVarifold_eq_map hS hSm hPm hP, ← hw, weight_def,
         Measure.map_map hPm measurable_proj, ← Measure.map_congr h, Measure.map_id]
   · have hV := Measure.eq_zero_of_isEmpty V
@@ -282,10 +297,8 @@ theorem ae_map_mfderiv_range_rectifiableVarifold {V : Type*} [NormedAddCommGroup
     have h₁ : ∀ᵐ x ∂weight (rectifiableVarifold I k S θ), x ∈ e.source →
         T x = (P x : TangentSpace I x →L[ℝ] TangentSpace I x).range :=
       hw.ae_le ((ae_restrict_iff'₀ hSm).2 (hae.mono fun x hx hxS hxe ↦ hx ⟨hxS, hxe⟩ hxS))
-    filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hP,
-      ae_of_ae_map measurable_proj.aemeasurable (weight_def (rectifiableVarifold I k S θ) ▸ h₁)]
+    filter_upwards [ae_range_eq_rectifiableVarifold hS hSm hP, ae_proj_of_ae_weight h₁]
       with p hp hp' hpe
-    rw [proj_apply] at hp'
     rw [hp, ← hp' hpe]
     exact Submodule.map_comap_eq_of_surjective (hd.mfderiv_surjective hpe) _
   · exact .of_forall fun p ↦ hE.elim p
@@ -375,12 +388,6 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
 
 /-! ### Restriction and sums -/
 
-/-- The varifold of a null set is zero. -/
-theorem rectifiableVarifold_eq_zero_of_null (hS : μHE[k] S = 0) :
-    rectifiableVarifold I k S θ = 0 := by
-  rw [← Measure.measure_univ_eq_zero, rectifiableVarifold_univ (.of_null hS) (.of_null hS),
-    setLIntegral_measure_zero _ _ hS]
-
 /-- **Restriction law**: `v(S, θ)⌞A = v(S ∩ A, θ)` for a measurable set `A`. -/
 theorem restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hA : MeasurableSet A) :
@@ -396,22 +403,6 @@ theorem restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S θ), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold I k (S ∩ A) θ), Measure.restrict_zero]
 
-/-- The varifold `v(S, θ)` is additive in the multiplicity. -/
-theorem rectifiableVarifold_add_left (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
-    rectifiableVarifold I k S (θ₁ + θ₂) =
-      rectifiableVarifold I k S θ₁ + rectifiableVarifold I k S θ₂ := by
-  rcases rectifiableVarifold_cases I hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · have hadd : (μHE[k].restrict S).withDensity (θ₁ + θ₂) =
-        (μHE[k].restrict S).withDensity θ₁ + (μHE[k].restrict S).withDensity θ₂ := by
-      ext B hB
-      simp only [withDensity_apply _ hB, add_apply, Pi.add_apply]
-      exact lintegral_add_left' hθ₁.restrict _
-    simp only [rectifiableVarifold_eq_map hS hSm hPm hP]
-    rw [hadd, Measure.map_add _ _ hPm]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S _), Measure.eq_zero_of_isEmpty
-      (_ + _)]
-
 /-- **Sum law**: `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, where the multiplicities are
 extended by zero off `S₁` and off `S₂`. -/
 theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiable k S₁)
@@ -421,7 +412,7 @@ theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiabl
       rectifiableVarifold I k (S₁ ∪ S₂) (S₁.indicator θ₁ + S₂.indicator θ₂) := by
   have hS := hS₁.union hS₂
   have hSm := hS₁m.union hS₂m
-  rw [rectifiableVarifold_add_left hS hSm (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
+  rw [rectifiableVarifold_add_left (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
     ← rectifiableVarifold_eq_indicator hS hSm hS₁m subset_union_left,
     ← rectifiableVarifold_eq_indicator hS hSm hS₂m subset_union_right]
 
@@ -440,27 +431,5 @@ theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
   rcases hxS.1 with hx₁ | hx₂
   · simp [hx₁, show x ∉ S₂ from fun hx₂ ↦ hx ⟨hx₁, hx₂⟩]
   · simp [hx₂, show x ∉ S₁ from fun hx₁ ↦ hx ⟨hx₁, hx₂⟩]
-
-/-- Scaling the multiplicity by a finite constant scales the varifold. -/
-theorem rectifiableVarifold_smul (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) {c : ℝ≥0∞} (hc : c ≠ ∞) :
-    rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
-  rcases rectifiableVarifold_cases I hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · simp only [rectifiableVarifold_eq_map hS hSm hPm hP]
-    rw [withDensity_smul' _ _ hc, Measure.map_smul _ hPm.aemeasurable]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S (c • θ)), Measure.eq_zero_of_isEmpty
-      (c • _)]
-
-/-- Scaling an almost everywhere measurable multiplicity by any `c`, finite or not, scales the
-varifold. -/
-theorem rectifiableVarifold_smul_of_aemeasurable (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S)) (c : ℝ≥0∞) :
-    rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
-  rcases rectifiableVarifold_cases I hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · simp only [rectifiableVarifold_eq_map hS hSm hPm hP]
-    rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
-      withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.map_smul _ hPm.aemeasurable]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S (c • θ)), Measure.eq_zero_of_isEmpty
-      (c • _)]
 
 end TauCeti.grassmannBundle

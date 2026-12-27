@@ -48,6 +48,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
   analytic.
+* `Bundle.IsContinuousRiemannianBundle.vectorSpace`: the standard metric of an inner product space
+  is continuous.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
   map whose tangent map preserves the inner products has injective tangent map and is
   differentiable.
@@ -305,6 +307,12 @@ instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
   Bundle.instIsContMDiffRiemannianBundle (riemannianMetricVectorSpace E)
 
 end IsContMDiffRiemannianBundle
+
+/-- The standard Riemannian metric of a real inner product space is continuous. -/
+theorem Bundle.IsContinuousRiemannianBundle.vectorSpace (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] :
+    IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ω)
 
 namespace Bundle.ContMDiffRiemannianMetric
 

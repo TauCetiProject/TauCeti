@@ -328,14 +328,9 @@ theorem rectifiableVarifold_add_left (hS : CountablyRectifiable k S)
   rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
   · have hPW (μ : Measure W) : AEMeasurable (P ∘ Subtype.val) μ :=
       (hPm.comp measurable_subtypeVal).aemeasurable
-    have hadd : (μHE[k].restrict S).withDensity (θ₁ + θ₂) =
-        (μHE[k].restrict S).withDensity θ₁ + (μHE[k].restrict S).withDensity θ₂ := by
-      ext B hB
-      simp only [withDensity_apply _ hB, add_apply, Pi.add_apply]
-      exact lintegral_add_left' hθ₁.restrict _
     simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
     have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
-    rw [← graphPlan_add (hPW _) (hPW _), hadd, he.comap_add]
+    rw [← graphPlan_add (hPW _) (hPW _), withDensity_add_left₀ hθ₁, he.comap_add]
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S _), Measure.eq_zero_of_isEmpty
       (_ + _)]
 

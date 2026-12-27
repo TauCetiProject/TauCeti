@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Manifold
-public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
+public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
-import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCover
+import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.GrassmannBundle.Euclidean
-import TauCeti.Geometry.Manifold.Riemannian.SubsetLipschitz
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
+import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
@@ -23,10 +25,13 @@ import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 
 A field of `k`-planes on a Riemannian manifold `M` is a choice `P x` of a point of the Grassmannian
 of each tangent space, and it is measurable when `x ↦ (x, P x)` is a measurable map from `M` to the
-Grassmann bundle `G_k(TM)`. This file shows that a countably `k`-rectifiable null-measurable subset
-of `M` has a measurable tangent plane field
-(`TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBundle`). In a
-Euclidean chart the field is the image of a measurable field of approximate tangent planes under the
+Grassmann bundle `G_k(TM)`. Let `M` be second countable and without boundary, and let `k ≤ dim M`.
+This file shows that a countably `k`-rectifiable null-measurable subset of `M` has a measurable
+tangent plane field
+(`TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBundle`). For
+`k > dim M` there are no `k`-planes, but for every `k` there is a tangent plane field with values in
+the subspaces of the tangent spaces (`TauCeti.Manifold.exists_isTangentPlaneField`). In a Euclidean
+chart the field is the image of a measurable field of approximate tangent planes under the
 differential of the inverse chart, and the fields of countably many charts are glued.
 
 ## References
@@ -52,14 +57,14 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
 
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M]
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The plane of a point of `G_k(TM)` given by an equation, read in the model space. -/
-private theorem range_snd_of_eq [∀ x : M, CompleteSpace (TangentSpace I x)]
-    {p : grassmannBundle E (TangentSpace I : M → Type _) k} {x : M}
-    {P : TangentSpace I x →L[ℝ] TangentSpace I x} (h : p.val = ⟨x, P⟩) :
-    (p.val.snd.range : Submodule ℝ E) = P.range := by
-  obtain ⟨_, hp⟩ := p
+/-- Equal endomorphisms of tangent spaces of `M` have the same range in `E`. All tangent spaces of
+`M` are `E`, so that the ranges can be compared although the base points are not syntactically
+equal. -/
+private theorem range_snd_eq_of_eq
+    {p q : TotalSpace (E →L[ℝ] E) fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
+    (h : p = q) : (p.snd.range : Submodule ℝ E) = q.snd.range := by
   subst h
   rfl
 
@@ -71,8 +76,7 @@ private theorem exists_continuous_imagePlane_opens (W : Opens V) {g : W → M}
       Continuous h ∧ ∀ q, (h q).val.proj = g q.1 ∧
         ((h q).val.snd.range : Submodule ℝ E) =
           (q.2 : V →L[ℝ] V).range.map (mfderiv 𝓘(ℝ, V) I g q.1 : V →L[ℝ] E).toLinearMap := by
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
+  have := IsContinuousRiemannianBundle.vectorSpace V
   have hJ (p : grassmannBundle V (TangentSpace 𝓘(ℝ, V) : W → Type _) k) :
       grassmannBundle.jacobian g (mfderiv 𝓘(ℝ, V) I g) p ≠ 0 :=
     (grassmannBundle.jacobian_pos (hi _)).ne'
@@ -84,33 +88,25 @@ private theorem exists_continuous_imagePlane_opens (W : Opens V) {g : W → M}
         fun y ↦ (hg y).continuousAt_inCoordinates_mfderiv
     exact hc.comp ((grassmannBundle.opensHomeomorph W k).symm.continuous.subtype_mk _)
   · set p := (grassmannBundle.opensHomeomorph W k).symm q
-    have hq : grassmannBundle.opensHomeomorph W k p = q := Homeomorph.apply_symm_apply _ q
-    have hq₁ : p.val.proj = q.1 := by rw [← grassmannBundle.opensHomeomorph_apply_fst, hq]
-    have hq₂ : (p.val.snd : V →L[ℝ] V) = (q.2 : V →L[ℝ] V) := by
-      rw [← grassmannBundle.coe_opensHomeomorph_apply_snd, hq]
+    have hq₁ : p.val.proj = q.1 := grassmannBundle.proj_opensHomeomorph_symm_apply q
+    have hq₂ : (p.val.snd : V →L[ℝ] V) = (q.2 : V →L[ℝ] V) :=
+      grassmannBundle.coe_opensHomeomorph_symm_apply_snd q
     have hp := grassmannBundle.coe_imagePlane_apply (F' := E) g (mfderiv 𝓘(ℝ, V) I g) ⟨p, hJ p⟩
     have h : (mfderiv 𝓘(ℝ, V) I g p.val.proj ∘L p.val.snd).range.starProjection.range =
         p.val.snd.range.map (mfderiv 𝓘(ℝ, V) I g p.val.proj).toLinearMap := by
       rw [Submodule.range_starProjection, ContinuousLinearMap.toLinearMap_comp,
         LinearMap.range_comp]
-    have key : ∀ y, p.val.proj = y → (p.val.snd : V →L[ℝ] V).range.map
-        (mfderiv 𝓘(ℝ, V) I g p.val.proj : V →L[ℝ] E).toLinearMap =
-          (p.val.snd : V →L[ℝ] V).range.map (mfderiv 𝓘(ℝ, V) I g y : V →L[ℝ] E).toLinearMap := by
-      rintro _ rfl
-      rfl
     refine ⟨(congrArg TotalSpace.proj hp).trans (congrArg g hq₁), ?_⟩
-    exact (range_snd_of_eq hp).trans (h.trans ((key _ hq₁).trans
-      (congrArg (fun Q : V →L[ℝ] V ↦
-        Q.range.map (mfderiv 𝓘(ℝ, V) I g q.1 : V →L[ℝ] E).toLinearMap) hq₂)))
+    -- The tangent spaces of `M` are `E` and those of `W` are `V`, at every point. So the planes
+    -- over different points can be compared in `E`, and the base points and the planes replaced in
+    -- turn.
+    have h₁ := congrArg (fun A : V →L[ℝ] E ↦ (p.val.snd : V →L[ℝ] V).range.map A.toLinearMap)
+      (mfderiv_congr_point (I := 𝓘(ℝ, V)) (I' := I) (f := g) hq₁)
+    have h₂ := congrArg (fun Q : V →L[ℝ] V ↦
+      Q.range.map (mfderiv 𝓘(ℝ, V) I g q.1 : V →L[ℝ] E).toLinearMap) hq₂
+    exact (range_snd_eq_of_eq hp).trans (h.trans (h₁.trans h₂))
 
 end Chart
-
-omit [FiniteDimensional ℝ E] in
-private theorem map_map_eq_self {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {A : V →L[ℝ] E} {B : E →L[ℝ] V} (h : B ∘L A = ContinuousLinearMap.id ℝ V)
-    (p : Submodule ℝ V) : (p.map A.toLinearMap).map B.toLinearMap = p := by
-  rw [← Submodule.map_comp, ← ContinuousLinearMap.toLinearMap_comp, h]
-  exact Submodule.map_id _
 
 variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
@@ -129,8 +125,7 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
         ∀ (C : Set M) (hC : C ⊆ e.source) (T : ∀ x : M, Submodule ℝ (TangentSpace I x)),
           (∀ x (hx : x ∈ C), (T x : Submodule ℝ E) = (s ⟨x, hC hx⟩).val.snd.range) →
             Manifold.IsTangentPlaneField I k (S ∩ C) T := by
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
+  have := IsContinuousRiemannianBundle.vectorSpace V
   have hd : e.MDifferentiable I 𝓘(ℝ, V) :=
     ⟨he.mdifferentiableOn one_ne_zero, he'.mdifferentiableOn one_ne_zero⟩
   have hl := he.locallyLipschitzOn_of_isOpen e.open_source
@@ -160,13 +155,12 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
       (hS.mono inter_subset_left) (inter_subset_right.trans hC) fun x hx ↦ ?_).2
       (hP.mono (image_mono (inter_subset_inter_right S hC)))
     have hxe := hC hx.2
-    have key : ∀ x', x' = x → (mfderiv I 𝓘(ℝ, V) e x : E →L[ℝ] V) = mfderiv I 𝓘(ℝ, V) e x' := by
-      rintro _ rfl
-      rfl
+    -- The tangent spaces of `M` are `E`, so that the differentials of `e` at the equal points `x`
+    -- and `e.symm (e x)` are maps between the same spaces.
     have hcomp : (mfderiv I 𝓘(ℝ, V) e x : E →L[ℝ] V) ∘L
         (mfderiv 𝓘(ℝ, V) I g ⟨e x, e.map_source hxe⟩ : V →L[ℝ] E) =
           ContinuousLinearMap.id ℝ V := by
-      rw [hdg, key _ (e.left_inv hxe)]
+      rw [hdg, ← mfderiv_congr_point (e.left_inv hxe)]
       exact hd.comp_symm_deriv (e.map_source hxe)
     have hTx : (T x : Submodule ℝ E) = (P (e x) : V →L[ℝ] V).range.map
         (mfderiv 𝓘(ℝ, V) I g ⟨e x, e.map_source hxe⟩ : V →L[ℝ] E).toLinearMap :=
@@ -174,16 +168,17 @@ private theorem exists_measurable_section_chart {V : Type*} [NormedAddCommGroup 
     have h : (T x : Submodule ℝ E).map (mfderiv I 𝓘(ℝ, V) e x : E →L[ℝ] V).toLinearMap =
         (P (e x) : V →L[ℝ] V).range := by
       rw [hTx]
-      exact map_map_eq_self hcomp _
+      exact (Submodule.map_comp _ _ _).symm.trans ((congrArg (fun A : V →L[ℝ] V ↦
+        (P (e x) : V →L[ℝ] V).range.map A.toLinearMap) hcomp).trans (Submodule.map_id _))
     exact h.symm
 
 variable [I.Boundaryless] [SecondCountableTopology M]
 
 variable (I) in
 /-- **Measurable tangent plane fields.** A countably `k`-rectifiable null-measurable subset `S` of a
-Riemannian manifold `M` without boundary, with `k ≤ dim M`, has a tangent plane field with values in
-the Grassmannians of the tangent spaces that is a measurable section of the Grassmann bundle
-`G_k(TM)`. -/
+second countable Riemannian manifold `M` without boundary, with `k ≤ dim M`, has a tangent plane
+field with values in the Grassmannians of the tangent spaces that is a measurable section of the
+Grassmann bundle `G_k(TM)`. -/
 theorem CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBundle
     (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) (hk : k ≤ finrank ℝ E) :
     ∃ P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k,
@@ -194,28 +189,20 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBund
   · refine ⟨fun x ↦ isEmptyElim x, measurable_of_empty _, ?_⟩
     exact Manifold.isTangentPlaneField_iff.2 fun _ _ _ _ _ ↦
       Filter.Eventually.of_forall fun x ↦ isEmptyElim x
-  obtain ⟨t, e, ht, he, he', hcov⟩ := Manifold.exists_countable_euclidean_charts I 1 M
-  have htne : t.Nonempty := by
-    obtain ⟨i, -⟩ := mem_iUnion.1 (hcov ▸ mem_univ x₀)
-    exact ⟨i, i.property⟩
-  obtain ⟨u, hu⟩ := ht.exists_eq_range htne
-  let i (n : ℕ) : t := ⟨u n, hu ▸ mem_range_self n⟩
+  obtain ⟨t, e, -, he, he', hcov⟩ := Manifold.exists_countable_euclidean_charts I 1 M
   -- A measurable partition of `M` into subsets of the domains of the charts.
-  let C : ℕ → Set M := disjointed fun n ↦ (e (i n)).source
-  have hCm (n) : MeasurableSet (C n) :=
-    .disjointed (fun n ↦ (e (i n)).open_source.measurableSet) n
-  have hCe (n) : C n ⊆ (e (i n)).source := disjointed_subset _ n
-  have hCd : Pairwise (Disjoint on C) := disjoint_disjointed _
-  have hCu : ⋃ n, C n = univ := by
-    refine iUnion_disjointed.trans (eq_univ_of_forall fun x ↦ ?_)
-    obtain ⟨⟨j, hj⟩, hx⟩ := mem_iUnion.1 (hcov ▸ mem_univ x)
-    obtain ⟨n, rfl⟩ := hu ▸ hj
-    exact mem_iUnion.2 ⟨n, hx⟩
+  choose j hj using fun x ↦ mem_iUnion.1 (hcov ▸ mem_univ x)
+  obtain ⟨C, hCm, hCd, hCu, hC⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ)
+    ⟨x₀, mem_univ x₀⟩ isLindelof_univ (fun x ↦ (e (j x)).source)
+    (fun x _ ↦ (e (j x)).open_source.mem_nhds (hj x))
+    (fun x _ ↦ (e (j x)).open_source.measurableSet)
+  choose c _ hCe using hC
+  replace hCu : ⋃ n, C n = univ := eq_univ_of_univ_subset hCu
   obtain ⟨P₀⟩ : Nonempty (Euclidean.grassmannian ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) k) :=
     (finiteGrassmannian.nonempty_iff_le.2 hk).map
       (Euclidean.grassmannian.finiteGrassmannianHomeomorph k (LinearIsometryEquiv.refl ℝ _))
   choose s hsm hsp hsT using fun n ↦
-    exists_measurable_section_chart (he (i n)) (he' (i n)) hS hSm P₀
+    exists_measurable_section_chart (he (j (c n))) (he' (j (c n))) hS hSm P₀
   -- Glue the fields of the charts.
   have hag (m n : ℕ) (x : M) (hm : x ∈ C m) (hn : x ∈ C n) :
       s m ⟨x, hCe m hm⟩ = s n ⟨x, hCe n hn⟩ := by
@@ -237,11 +224,12 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField_grassmannBund
   refine Manifold.isTangentPlaneField_of_iUnion_eq_univ hCm hCu fun n ↦
     hsT n (C n) (hCe n) _ fun x hx ↦ ?_
   rw [← hσ n x hx, ← hP x]
-  exact (range_snd_of_eq (grassmannBundle.coe_fiberIncl_apply x (P x))).symm
+  -- The planes are compared in `E`, which is every tangent space of `M`.
+  exact (range_snd_eq_of_eq (grassmannBundle.coe_fiberIncl_apply x (P x))).symm
 
 variable (I) in
-/-- A countably `k`-rectifiable null-measurable subset of a Riemannian manifold without boundary has
-a tangent plane field, also when `k` exceeds the dimension of the manifold. -/
+/-- A countably `k`-rectifiable null-measurable subset of a second countable Riemannian manifold
+without boundary has a tangent plane field, also when `k` exceeds the dimension of the manifold. -/
 theorem Manifold.exists_isTangentPlaneField (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     ∃ T : ∀ x : M, Submodule ℝ (TangentSpace I x), Manifold.IsTangentPlaneField I k S T := by

@@ -8,14 +8,14 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
-import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCover
+import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.SubsetLipschitz
 import TauCeti.Geometry.MeasureTheory.Rectifiable.ImmersedCover
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
-import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 
 /-!
 # Tangent planes of rectifiable subsets of a Riemannian manifold
@@ -47,7 +47,9 @@ agree almost everywhere on their intersection
 ## Main declarations
 
 * `TauCeti.Manifold.IsTangentPlaneField`: tangent plane fields.
-* `TauCeti.Manifold.exists_immersed_cover`: immersed pieces cover a rectifiable set.
+* `TauCeti.Manifold.IsTangentPlaneField.mono_ae`,
+  `TauCeti.Manifold.isTangentPlaneField_iUnion_iff`: the notion depends on the set only up to null
+  sets, and can be checked on the sets of a countable union.
 * `TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`: almost everywhere uniqueness.
 * `TauCeti.Manifold.isTangentPlaneField_image_iff`,
   `TauCeti.Manifold.isTangentPlaneField_iff_chart`: change of charts, and comparison with the
@@ -110,6 +112,22 @@ namespace IsTangentPlaneField
 theorem mono (hT : IsTangentPlaneField I k S T) (h : S₁ ⊆ S) : IsTangentPlaneField I k S₁ T :=
   fun f U hU hf hfU ↦ hT f U hU hf (hfU.trans h)
 
+/-- A tangent plane field of a set is one of every set contained in it up to a null set. -/
+theorem mono_ae (hT : IsTangentPlaneField I k S T) (h : S₁ ≤ᵐ[μHE[k]] S) :
+    IsTangentPlaneField I k S₁ T := by
+  intro f U hU hf hfU
+  have hfc : ContinuousOn f U := fun u hu ↦ (hf u hu).1.continuousAt.continuousWithinAt
+  -- Remove from `U` the preimage of a measurable null set containing `S₁ \ S`.
+  let Z := toMeasurable μHE[k] (S₁ \ S)
+  have hZ : μHE[k] Z = 0 := (measure_toMeasurable _).trans (ae_subset.1 h)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ, hT f (f ⁻¹' Zᶜ ∩ U)
+    (hfc.measurableSet_preimage_inter hU (measurableSet_toMeasurable _ _).compl)
+    (fun u hu ↦ hf u hu.2) (by
+      rintro _ ⟨u, hu, rfl⟩
+      exact by_contra fun hS ↦
+        hu.1 (subset_toMeasurable _ _ ⟨hfU (mem_image_of_mem f hu.2), hS⟩))] with x hxZ hx u hu hux
+  exact hx u ⟨fun h ↦ hxZ (hux ▸ h), hu⟩ hux
+
 /-- A field equal almost everywhere on `S` to a tangent plane field of `S` is one. -/
 theorem congr (hT : IsTangentPlaneField I k S T) (h : ∀ᵐ x ∂μHE[k], x ∈ S → T x = T₁ x) :
     IsTangentPlaneField I k S T₁ := by
@@ -133,6 +151,22 @@ theorem isTangentPlaneField_of_iUnion_eq_univ {ι : Type*} [Countable ι] {C : �
       exact ⟨hfU (mem_image_of_mem f hu.2), hu.1⟩)] with x hx u hu hux
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hCu ▸ mem_univ (f u))
   exact hx i u ⟨hi, hu⟩ hux
+
+/-- **Tangent plane fields of a countable union.** A field is tangent to the union of countably many
+null-measurable sets exactly when it is tangent to each of them. -/
+theorem isTangentPlaneField_iUnion_iff {ι : Type*} [Countable ι] {S : ι → Set M}
+    (hS : ∀ i, NullMeasurableSet (S i) μHE[k]) :
+    IsTangentPlaneField I k (⋃ i, S i) T ↔ ∀ i, IsTangentPlaneField I k (S i) T := by
+  refine ⟨fun h i ↦ h.mono (subset_iUnion S i), fun h f U hU hf hfU ↦ ?_⟩
+  have hfc : ContinuousOn f U := fun u hu ↦ (hf u hu).1.continuousAt.continuousWithinAt
+  -- Up to null sets the `S i` are measurable, and cut `U` into pieces of the `S i`.
+  choose A hAS hA hAe using fun i ↦ (hS i).exists_measurable_subset_ae_eq
+  filter_upwards [ae_all_iff.2 fun i ↦ (hAe i).mem_iff, ae_all_iff.2 fun i ↦ h i f (f ⁻¹' A i ∩ U)
+    (hfc.measurableSet_preimage_inter hU (hA i)) (fun u hu ↦ hf u hu.2) (by
+      rintro _ ⟨u, hu, rfl⟩
+      exact hAS i hu.1)] with x hxA hx u hu hux
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hfU (mem_image_of_mem f hu))
+  exact hx i u ⟨by rw [mem_preimage, hux, hxA i, ← hux]; exact hi, hu⟩ hux
 
 end Definition
 
@@ -164,9 +198,8 @@ theorem IsTangentPlaneField.ae_eq_range_mfderiv (hT : IsTangentPlaneField I (fin
   have hae (i) := hT (f ∘ (e i).symm) ((e i).symm ⁻¹' A ∩ (e i).target)
     (ContinuousOn.measurableSet_preimage_inter (e i).continuousOn_symm
       (e i).open_target.measurableSet hA)
-    (fun u hu ↦ ⟨(hder i u hu).mdifferentiableAt, by
-      rw [(hder i u hu).mfderiv]
-      exact (hi _ hu.1).comp ((hd i).symm.mfderiv_injective hu.2)⟩) (by
+    (fun u hu ↦ ⟨(hder i u hu).mdifferentiableAt,
+      injective_mfderiv_comp (hi _ hu.1) ((hd i).symm.mfderiv_injective hu.2)⟩) (by
     rintro _ ⟨u, hu, rfl⟩
     exact hS (mem_image_of_mem f hu.1))
   filter_upwards [ae_all_iff.2 hae] with x hx y hy hyx
@@ -247,9 +280,8 @@ private theorem IsTangentPlaneField.image (hT : IsTangentPlaneField I k S T)
       ((mfderiv J I e.symm (f u)).comp (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) J f u)) :=
     (hd.mdifferentiableAt_symm (hfS u hu).1).hasMFDerivAt.comp u (hf u hu).1.hasMFDerivAt
   have hgi (u) (hu : u ∈ U) :
-      Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (e.symm ∘ f) u) := by
-    rw [(hg u hu).mfderiv]
-    exact (hd.symm.mfderiv_injective (hfS u hu).1).comp (hf u hu).2
+      Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (e.symm ∘ f) u) :=
+    injective_mfderiv_comp (hd.symm.mfderiv_injective (hfS u hu).1) (hf u hu).2
   have hae := hT (e.symm ∘ f) U hU (fun u hu ↦ ⟨(hg u hu).mdifferentiableAt, hgi u hu⟩) (by
     rintro _ ⟨u, hu, rfl⟩
     exact (hfS u hu).2)
@@ -292,22 +324,12 @@ section Euclidean
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-variable (V) in
-private theorem isContinuousRiemannianBundle_vectorSpace :
-    IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
-
 /-- **Comparison with approximate tangent planes.** On a rectifiable subset of a Euclidean space,
 the tangent plane fields defined by immersed pieces are those defined by approximate tangent
 planes. -/
 theorem isTangentPlaneField_iff_euclidean {S : Set V} {T : V → Submodule ℝ V}
     (hS : CountablyRectifiable k S) :
     IsTangentPlaneField 𝓘(ℝ, V) k S T ↔ TauCeti.IsTangentPlaneField k S T := by
-  -- The tangent spaces of a vector space are the space itself.
-  have hd (f : EuclideanSpace ℝ (Fin k) → V) (u : EuclideanSpace ℝ (Fin k)) :
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) 𝓘(ℝ, V) f u : EuclideanSpace ℝ (Fin k) →L[ℝ] V) =
-        fderiv ℝ f u := mfderiv_eq_fderiv
   constructor
   · intro hT
     refine TauCeti.isTangentPlaneField_iff.2 fun A hA hAm hAfin ↦ ?_
@@ -319,21 +341,19 @@ theorem isTangentPlaneField_iff_euclidean {S : Set V} {T : V → Submodule ℝ V
       hT₀.ae_eq_range_fderiv (hU n) (fun u hu ↦ (hf n u hu).1.hasFDerivAt.hasFDerivWithinAt)
         (fun u hu ↦ (hf n u hu).2) (hsub n), ae_all_iff.2 fun n ↦
       hT (f n) (U n) (hU n) (fun u hu ↦ ⟨(hf n u hu).1.mdifferentiableAt,
-        (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ] V ↦ Injective A) (hd _ _)).mpr
-          (hf n u hu).2⟩) ((hsub n).trans hA)] with x hx h₀ h hxA
+        injective_mfderiv_iff_injective_fderiv.2 (hf n u hu).2⟩) ((hsub n).trans hA)]
+      with x hx h₀ h hxA
     obtain ⟨n, u, hu, rfl⟩ : ∃ n, x ∈ f n '' U n :=
       mem_iUnion.1 (by_contra fun h ↦ hx ⟨hxA, h⟩)
     rw [h₀ n u hu rfl]
-    exact ((h n u hu rfl).trans
-      (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ] V ↦ A.range) (hd _ _))).symm
+    exact ((h n u hu rfl).trans (range_mfderiv_eq_range_fderiv _ _)).symm
   · intro hT f U hU hf hfU
     refine (hT.ae_eq_range_fderiv hU (f' := fderiv ℝ f)
       (fun u hu ↦ (hf u hu).1.differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-      (fun u hu ↦ (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ] V ↦ Injective A)
-        (hd _ _)).mp (hf u hu).2) hfU).mono fun x hx u hu hux ↦ ?_
+      (fun u hu ↦ injective_mfderiv_iff_injective_fderiv.1 (hf u hu).2) hfU).mono
+        fun x hx u hu hux ↦ ?_
     subst hux
-    exact (hx u hu rfl).trans
-      (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ] V ↦ A.range) (hd _ _)).symm
+    exact (hx u hu rfl).trans (range_mfderiv_eq_range_fderiv _ _).symm
 
 variable [MeasurableSpace M] [BorelSpace M]
 
@@ -349,178 +369,19 @@ theorem isTangentPlaneField_iff_chart {T : ∀ x : M, Submodule ℝ (TangentSpac
     (hSe : S ⊆ e.source)
     (h : ∀ x ∈ S, T' (e x) = (T x).map (mfderiv I 𝓘(ℝ, V) e x).toLinearMap) :
     IsTangentPlaneField I k S T ↔ TauCeti.IsTangentPlaneField k (e '' S) T' :=
-  have := isContinuousRiemannianBundle_vectorSpace V
+  have := IsContinuousRiemannianBundle.vectorSpace V
   (isTangentPlaneField_image_iff (J := 𝓘(ℝ, V)) he he' hSe h).symm.trans
     (isTangentPlaneField_iff_euclidean
       (hS.image_of_locallyLipschitzOn ((he.locallyLipschitzOn_of_isOpen e.open_source).mono hSe)))
 
 end Euclidean
 
-/-! ### Immersed pieces of a rectifiable set -/
+/-! ### Uniqueness -/
 
 section Rectifiable
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] {T T₁ T₂ : ∀ x : M, Submodule ℝ (TangentSpace I x)}
-
-variable (I) in
-/-- **Immersed pieces of a rectifiable set.** A countably `k`-rectifiable null-measurable subset `S`
-of `M` is the union of a `μHE[k]`-null set and of the images of countably many measurable sets
-`U i ⊆ ℝ^k` under maps `f i` that are differentiable at every point of `U i`, with injective
-differential. -/
-theorem exists_immersed_cover (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
-    ∃ (t : Set ℕ) (U : t → Set (EuclideanSpace ℝ (Fin k)))
-      (f : t → EuclideanSpace ℝ (Fin k) → M), (∀ i, MeasurableSet (U i)) ∧
-      (∀ i, ∀ u ∈ U i, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u ∧
-        Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u)) ∧
-      (∀ i, f i '' U i ⊆ S) ∧ μHE[k] (S \ ⋃ i, f i '' U i) = 0 := by
-  have := isContinuousRiemannianBundle_vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
-  obtain ⟨t, e, ht, he, he', hcov⟩ := exists_countable_euclidean_charts I 1 M
-  have := ht.to_subtype
-  have hd (i) : (e i).MDifferentiable I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
-    ⟨(he i).mdifferentiableOn one_ne_zero, (he' i).mdifferentiableOn one_ne_zero⟩
-  have hl (i) := (he i).locallyLipschitzOn_of_isOpen (e i).open_source
-  have hl' (i) := (he' i).locallyLipschitzOn_of_isOpen (e i).open_target
-  have hsub (i) : S ∩ (e i).source ⊆ (e i).source := inter_subset_right
-  -- Take pieces of the images of `S` in the charts, and move them back to `M`.
-  choose U f hU hf hfU hnull using fun i ↦
-    ((hS.mono inter_subset_left).image_of_locallyLipschitzOn
-      ((hl i).mono (hsub i))).exists_immersed_cover ((e i).nullMeasurableSet_image
-        ((hl i).hasLusinN_euclideanHausdorffMeasure k)
-        (hSm.inter (e i).open_source.measurableSet.nullMeasurableSet) (hsub i))
-  have hUt (i n u) (hu : u ∈ U i n) : f i n u ∈ (e i).target ∧ (e i).symm (f i n u) ∈ S := by
-    obtain ⟨x, hx, hxu⟩ := hfU i n (mem_image_of_mem _ hu)
-    rw [← hxu, (e i).left_inv hx.2]
-    exact ⟨(e i).map_source hx.2, hx.1⟩
-  have hder (i n u) (hu : u ∈ U i n) := ((hd i).mdifferentiableAt_symm
-    (hUt i n u hu).1).hasMFDerivAt.comp u (hf i n u hu).1.mdifferentiableAt.hasMFDerivAt
-  obtain ⟨g, hg⟩ := exists_injective_nat (t × ℕ)
-  let φ : range g ≃ t × ℕ := (Equiv.ofInjective g hg).symm
-  refine ⟨range g, fun j ↦ U (φ j).1 (φ j).2, fun j ↦ (e (φ j).1).symm ∘ f (φ j).1 (φ j).2,
-    fun j ↦ hU _ _, fun j u hu ↦ ⟨(hder _ _ u hu).mdifferentiableAt, ?_⟩, ?_, ?_⟩
-  · rw [(hder _ _ u hu).mfderiv]
-    refine ((hd _).symm.mfderiv_injective (hUt _ _ u hu).1).comp ?_
-    exact (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) ↦
-      Injective A) mfderiv_eq_fderiv).mpr (hf _ _ u hu).2
-  · rintro j _ ⟨u, hu, rfl⟩
-    exact (hUt _ _ u hu).2
-  · refine measure_mono_null (t := ⋃ i, (e i).symm '' (e i '' (S ∩ (e i).source) \
-      ⋃ n, f i n '' U i n)) ?_ (measure_iUnion_null fun i ↦ hasLusinN_def.1
-        ((hl' i).hasLusinN_euclideanHausdorffMeasure k) _ ?_ (hnull i))
-    · rintro x ⟨hxS, hx⟩
-      obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov ▸ mem_univ x)
-      refine mem_iUnion.2 ⟨i, e i x, ⟨mem_image_of_mem _ ⟨hxS, hi⟩, fun h ↦ hx ?_⟩,
-        (e i).left_inv hi⟩
-      obtain ⟨n, u, hu, hux⟩ := mem_iUnion.1 h
-      refine mem_iUnion.2 ⟨φ.symm (i, n), u, by simpa using hu, ?_⟩
-      simp only [Equiv.apply_symm_apply, Function.comp_apply, hux, (e i).left_inv hi]
-    · rintro _ ⟨⟨x, hx, rfl⟩, -⟩
-      exact (e i).map_source hx.2
-
-/-- **Images of immersed pieces.** Let `f : ℝ^k → M` be differentiable at the points of a measurable
-set `U`. Then `f(U)` is countably `k`-rectifiable, and it is measurable when the differential of `f`
-is injective at the points of `U`. -/
-private theorem image_facts {f : EuclideanSpace ℝ (Fin k) → M} {U : Set (EuclideanSpace ℝ (Fin k))}
-    (hU : MeasurableSet U) (hf : ∀ u ∈ U, MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I f u) :
-    CountablyRectifiable k (f '' U) ∧
-      ((∀ u ∈ U, Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I f u)) →
-        MeasurableSet (f '' U)) := by
-  have := isContinuousRiemannianBundle_vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
-  obtain ⟨t, e, ht, he, he', hcov⟩ := exists_countable_euclidean_charts I 1 M
-  have := ht.to_subtype
-  have hd (i) : (e i).MDifferentiable I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
-    ⟨(he i).mdifferentiableOn one_ne_zero, (he' i).mdifferentiableOn one_ne_zero⟩
-  have hfc : ContinuousOn f U := fun u hu ↦ (hf u hu).continuousAt.continuousWithinAt
-  let U' (i : t) := f ⁻¹' (e i).source ∩ U
-  have hU' (i) : MeasurableSet (U' i) :=
-    ContinuousOn.measurableSet_preimage_inter hfc hU (e i).open_source.measurableSet
-  have hUu : f '' U = ⋃ i, f '' U' i := by
-    rw [← image_iUnion, ← iUnion_inter, ← preimage_iUnion, hcov, preimage_univ, univ_inter]
-  have hg (i) (u) (hu : u ∈ U' i) :
-      HasMFDerivAt 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E)))
-        (e i ∘ f) u ((mfderiv I 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) (e i) (f u)).comp
-          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I f u)) :=
-    ((hd i).mdifferentiableAt hu.1).hasMFDerivAt.comp u (hf u hu.2).hasMFDerivAt
-  have hgd (i) (u) (hu : u ∈ U' i) :
-      HasFDerivWithinAt (e i ∘ f) (fderiv ℝ (e i ∘ f) u) (U' i) u :=
-    (hg i u hu).mdifferentiableAt.differentiableAt.hasFDerivAt.hasFDerivWithinAt
-  -- Each part of the image is a preimage under the chart, and an image under its inverse.
-  have himg (i) : f '' U' i = (e i).symm '' ((e i ∘ f) '' U' i) := by
-    rw [image_image]
-    exact image_congr fun u hu ↦ ((e i).left_inv hu.1).symm
-  have hsub (i) : (e i ∘ f) '' U' i ⊆ (e i).target := by
-    rintro _ ⟨u, hu, rfl⟩
-    exact (e i).map_source hu.1
-  rw [hUu]
-  refine ⟨.iUnion fun i ↦ ?_, fun hi ↦ .iUnion fun i ↦ ?_⟩
-  · rw [himg]
-    exact (CountablyRectifiable.of_hasFDerivWithinAt (hgd i)).image_of_locallyLipschitzOn
-      (((he' i).locallyLipschitzOn_of_isOpen (e i).open_target).mono (hsub i))
-  · have hm : MeasurableSet ((e i ∘ f) '' U' i) :=
-      measurableSet_image_of_injective_fderiv (hU' i) (hgd i) fun u hu ↦ by
-        have h : Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k))
-            𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) (e i ∘ f) u) := by
-          rw [(hg i u hu).mfderiv]
-          exact ((hd i).mfderiv_injective hu.1).comp (hi u hu.2)
-        exact (congrArg (fun A : EuclideanSpace ℝ (Fin k) →L[ℝ]
-          EuclideanSpace ℝ (Fin (finrank ℝ E)) ↦ Injective A) mfderiv_eq_fderiv).mp h
-    rw [himg, (e i).symm_image_eq_source_inter_preimage (hsub i), inter_comm]
-    exact ContinuousOn.measurableSet_preimage_inter (e i).continuousOn
-      (e i).open_source.measurableSet hm
-
-section Image
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {f : N → M} {A : Set N}
-
-/-- `image_facts` for a source manifold `N` of dimension `k`. -/
-private theorem image_facts_manifold (hk : finrank ℝ F = k) (hA : MeasurableSet A)
-    (hf : ∀ y ∈ A, MDifferentiableAt J I f y) :
-    CountablyRectifiable k (f '' A) ∧
-      ((∀ y ∈ A, Injective (mfderiv J I f y)) → MeasurableSet (f '' A)) := by
-  subst hk
-  obtain ⟨t, e, ht, he, he', hcov⟩ := exists_countable_euclidean_charts J 1 N
-  have := ht.to_subtype
-  have hd (i) : (e i).MDifferentiable J 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ F))) :=
-    ⟨(he i).mdifferentiableOn one_ne_zero, (he' i).mdifferentiableOn one_ne_zero⟩
-  -- Parametrize the part of `A` in the domain of each chart by a subset of `ℝ^k`.
-  let U (i : t) := (e i).symm ⁻¹' A ∩ (e i).target
-  have hU (i) : MeasurableSet (U i) := ContinuousOn.measurableSet_preimage_inter
-    (e i).symm.continuousOn (e i).open_target.measurableSet hA
-  have hUA : f '' A = ⋃ i, (f ∘ (e i).symm) '' U i := by
-    refine Subset.antisymm ?_ (iUnion_subset fun i ↦ ?_)
-    · rintro _ ⟨y, hy, rfl⟩
-      obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov ▸ mem_univ y)
-      refine mem_iUnion.2 ⟨i, e i y, ⟨?_, (e i).map_source hi⟩, ?_⟩
-      · rwa [mem_preimage, (e i).left_inv hi]
-      · rw [Function.comp_apply, (e i).left_inv hi]
-    · rintro _ ⟨u, hu, rfl⟩
-      exact mem_image_of_mem f hu.1
-  have hg (i) (u) (hu : u ∈ U i) := (hf _ hu.1).hasMFDerivAt.comp u
-    ((hd i).mdifferentiableAt_symm hu.2).hasMFDerivAt
-  have h (i) := image_facts (hU i) fun u hu ↦ (hg i u hu).mdifferentiableAt
-  rw [hUA]
-  refine ⟨.iUnion fun i ↦ (h i).1, fun hi ↦ .iUnion fun i ↦ (h i).2 fun u hu ↦ ?_⟩
-  rw [(hg i u hu).mfderiv]
-  exact (hi _ hu.1).comp ((hd i).symm.mfderiv_injective hu.2)
-
-/-- Let `N` be a second countable manifold of dimension `k`. The image of a measurable subset of `N`
-under a map to `M` that is differentiable at its points is countably `k`-rectifiable. -/
-theorem countablyRectifiable_image_of_mdifferentiableAt (hk : finrank ℝ F = k)
-    (hA : MeasurableSet A) (hf : ∀ y ∈ A, MDifferentiableAt J I f y) :
-    CountablyRectifiable k (f '' A) :=
-  (image_facts_manifold hk hA hf).1
-
-/-- The image of a measurable subset of a second countable manifold under a map to `M` that is
-differentiable with injective differential at its points is measurable. -/
-theorem measurableSet_image_of_injective_mfderiv (hA : MeasurableSet A)
-    (hf : ∀ y ∈ A, MDifferentiableAt J I f y) (hi : ∀ y ∈ A, Injective (mfderiv J I f y)) :
-    MeasurableSet (f '' A) :=
-  (image_facts_manifold rfl hA hf).2 hi
-
-end Image
 
 namespace IsTangentPlaneField
 

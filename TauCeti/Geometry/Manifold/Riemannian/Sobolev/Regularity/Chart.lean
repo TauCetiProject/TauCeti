@@ -46,7 +46,7 @@ In the basis-adapted coordinates `(Module.finBasis ℝ E).euclideanEquivL ∘ ex
 * When the metric is `Cᵏ`, the coefficient matrix is `Cᵏ` on the coordinate domain
   (`TauCeti.Manifold.SobolevH1.contDiffOn_chartMatrix`).
 
-The imported module `TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates` supplies
+The imported module `TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Coordinates` supplies
 `exists_testFunction_eq_chartInvMap`, which reads a smooth function with compact support in
 `chartSet p U` back as a test function on `U`.
 `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates` supplies

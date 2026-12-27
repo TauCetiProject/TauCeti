@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ImmersionHausdorff
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.ImmersedSheet
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Rectifiable.IsRectifiable
-import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Measure.Image
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -49,7 +50,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [EMetricSpace N] [ChartedSpace G N] [IsManifold J 1 N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {f : M → N}
   (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 1 f)
 
@@ -58,8 +59,6 @@ include hf in
 measurable. -/
 private theorem range_facts (hi : ∀ x, Injective (mfderiv I J f x)) :
     CountablyRectifiable (finrank ℝ E) (range f) ∧ MeasurableSet (range f) := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   have hd (x : M) (_ : x ∈ univ) := hf.mdifferentiableAt one_ne_zero (x := x)
   rw [← image_univ]
   exact ⟨Manifold.countablyRectifiable_image_of_mdifferentiableAt rfl .univ hd,
@@ -72,8 +71,6 @@ the measure `μ` on `M`, is `θ μHE[k]` on the range of `f`, then this varifold
 theorem immersionMeasure_eq_rectifiableVarifold {μ : Measure M} {m : ℕ} {θ : N → ℝ≥0∞}
     (hμ : (m : ℝ≥0∞) • μ.map f = (μHE[finrank ℝ E].restrict (range f)).withDensity θ) :
     immersionMeasure I J hi μ m = rectifiableVarifold J (finrank ℝ E) (range f) θ := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have hlift := continuous_immersionLift I J hi hf
   have hw := (weight_immersionMeasure I J hi μ m hlift.aemeasurable).trans hμ
@@ -92,14 +89,13 @@ theorem immersionMeasure_eq_rectifiableVarifold {μ : Measure M} {m : ℕ} {θ :
     exact ae_smul_measure
       ((ae_map_iff hlift.aemeasurable (isSigmaCompact_range hlift).measurableSet).2
         (.of_forall fun x ↦ mem_range_self x)) _
-  filter_upwards [hrange, ae_of_ae_map measurable_proj.aemeasurable
-    (weight_def (immersionMeasure I J hi μ m) ▸ hac.ae_le htan)] with p ⟨x, hx⟩ hp
+  filter_upwards [hrange, ae_proj_of_ae_weight (hac.ae_le htan)] with p ⟨x, hx⟩ hp
   subst hx
-  have h := hp x (mem_univ x) (proj_immersionLift I J (hi x)).symm
+  have hfx := (proj_immersionLift I J (hi x)).symm.trans (proj_apply _)
+  have h := hp x (mem_univ x) hfx
   refine (range_snd_immersionLift I J (hi x)).trans (h.symm.trans ?_)
   -- The base point of the lift is `f x`; the tangent spaces of `N` are the model space.
-  exact congrArg (β := Submodule ℝ F) (fun y : N ↦ T y)
-    ((proj_immersionLift I J (hi x)).symm.trans (proj_apply _))
+  exact congrArg (β := Submodule ℝ F) (fun y : N ↦ T y) hfx
 
 section Volume
 
@@ -115,8 +111,6 @@ volume of `M`, is `v(f(M), θ)`, where `θ(y)` is `m` times the number of points
 theorem immersionMeasure_riemannianVolume_eq_rectifiableVarifold :
     immersionMeasure I J hi (riemannianVolume I M) m = rectifiableVarifold J (finrank ℝ E) (range f)
       fun y ↦ m * ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   refine immersionMeasure_eq_rectifiableVarifold hi hf ?_
   rw [map_riemannianVolume_eq_withDensity_encard hf hinner,
     ← withDensity_indicator (range_facts hf hi).2,
@@ -133,8 +127,6 @@ multiplicity `m`, is `v(f(M), m)`. -/
 theorem immersionMeasure_riemannianVolume_eq_rectifiableVarifold_of_injective (hinj : Injective f) :
     immersionMeasure I J hi (riemannianVolume I M) m =
       rectifiableVarifold J (finrank ℝ E) (range f) fun _ ↦ m := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   refine immersionMeasure_eq_rectifiableVarifold hi hf ?_
   rw [map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff hf hinj hinner,
     withDensity_const]
@@ -142,8 +134,6 @@ theorem immersionMeasure_riemannianVolume_eq_rectifiableVarifold_of_injective (h
 /-- The varifold of an isometric immersion, for the Riemannian volume, is rectifiable. -/
 theorem isRectifiable_immersionMeasure_riemannianVolume :
     IsRectifiable (immersionMeasure I J hi (riemannianVolume I M) m) := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   rw [immersionMeasure_riemannianVolume_eq_rectifiableVarifold hi hf hinner m]
   obtain ⟨hS, hSm⟩ := range_facts hf hi
   exact isRectifiable_rectifiableVarifold hS hSm.nullMeasurableSet
@@ -155,8 +145,6 @@ the Riemannian volume, is integral when it is finite on compact sets. By
 theorem isIntegerRectifiable_immersionMeasure_riemannianVolume
     [IsFiniteMeasureOnCompacts (immersionMeasure I J hi (riemannianVolume I M) m)] :
     IsIntegerRectifiable (immersionMeasure I J hi (riemannianVolume I M) m) := by
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   have h := immersionMeasure_riemannianVolume_eq_rectifiableVarifold hi hf hinner m
   obtain ⟨hS, hSm⟩ := range_facts hf hi
   have hθ : AEMeasurable (fun y ↦ (m * ((f ⁻¹' {y}).encard : ℝ≥0∞)))

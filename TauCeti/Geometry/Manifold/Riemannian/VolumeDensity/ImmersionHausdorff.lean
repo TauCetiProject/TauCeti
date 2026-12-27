@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.SubsetLipschitz
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Integral.FiberCardinality
 
 /-!
@@ -54,60 +55,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
   [MeasurableSpace N] [BorelSpace N] {f : M → N}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 1 M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] [BorelSpace M]
-  [SecondCountableTopology M] [FiniteDimensional ℝ F] [IsManifold J 1 N] [IsRiemannianManifold J N]
-  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] [MeasurableSpace N]
-  [BorelSpace N] in
-/-- Composition with a map `f` whose tangent map preserves the inner products does not change the
-Riemannian Jacobian. -/
-theorem riemannianJacobian_comp_of_inner_mfderiv {P ι : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ P) {g : P → M} {y : P}
-    (hf : MDifferentiableAt I J f (g y)) (hg : MDifferentiableAt 𝓘(ℝ, P) I g y)
-    (hinner : ∀ v w : TangentSpace I (g y),
-      ⟪mfderiv I J f (g y) v, mfderiv I J f (g y) w⟫_ℝ = ⟪v, w⟫_ℝ) :
-    riemannianJacobian (I := J) b (f ∘ g) y = riemannianJacobian (I := I) b g y := by
-  simp only [riemannianJacobian_eq_sqrt_det_gram]
-  congr 2
-  ext i j
-  rw [Matrix.gram_apply, Matrix.gram_apply, mfderiv_comp y hf hg]
-  exact hinner _ _
-
 /-- The area formula for an isometric immersion on a measurable subset `u` of a chart source. -/
 private theorem riemannianVolume_eq_lintegral_encard_of_subset_chart (hf : ContMDiff I J 1 f)
     (hinner : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
     {α : M} {u : Set M} (hu : MeasurableSet u) (huα : u ⊆ (chartAt H α).source) :
     AEMeasurable (fun y ↦ ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] ∧
       riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] := by
-  -- Parametrize `u` by `g = e⁻¹ ∘ L` on `s = L⁻¹ (e '' u)`, where `e` is the chart at `α` and `L`
-  -- is a linear isomorphism from a Euclidean space.
-  let P := EuclideanSpace ℝ (Fin (finrank ℝ E))
-  have hP : finrank ℝ P = finrank ℝ E := finrank_euclideanSpace_fin
-  let L : P ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
-  let e := extChartAt I α
-  let g : P → M := e.symm ∘ L
-  let O : Set P := L ⁻¹' e.target
-  let s : Set P := L ⁻¹' (e '' u)
-  have hue : u ⊆ e.source := by rwa [extChartAt_source]
-  have hO : IsOpen O := (isOpen_extChartAt_target α).preimage L.continuous
-  have hsO : s ⊆ O := by
-    rintro y ⟨z, hz, hzy⟩
-    exact mem_preimage.2 (hzy ▸ e.map_source (hue hz))
-  have hs : MeasurableSet s := by
-    let : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    exact (hu.image_extChartAt α hue).preimage L.continuous.measurable
-  have hgs : g '' s = u := by
-    rw [image_comp, image_preimage_eq _ L.surjective]
-    exact e.symm_image_image_of_subset_source hue
-  have hginj : InjOn g s := fun y hy y' hy' h ↦
-    L.injective (e.symm.injOn (hsO hy) (hsO hy') h)
-  have hg : ContMDiffOn 𝓘(ℝ, P) I 1 g O := (contMDiffOn_extChartAt_symm α).comp
-    L.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy
-  have hgd {y : P} (hy : y ∈ O) : MDifferentiableAt 𝓘(ℝ, P) I g y :=
-    (hg.contMDiffAt (hO.mem_nhds hy)).mdifferentiableAt one_ne_zero
-  have : IsContinuousRiemannianBundle P (fun x : P ↦ TangentSpace 𝓘(ℝ, P) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, P)) (n := 1)
+  -- Parametrize `u` by a map `g` on a subset `s` of a Euclidean space.
+  have hP : finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) = finrank ℝ E :=
+    finrank_euclideanSpace_fin
+  obtain ⟨O, s, g, hO, hs, hsO, hg, hgD, hginj, hgs, hvol⟩ :=
+    exists_euclidean_parametrization_of_subset_chart (I := I) hu huα
+  have := IsContinuousRiemannianBundle.vectorSpace (EuclideanSpace ℝ (Fin (finrank ℝ E)))
   have hfg : LocallyLipschitzOn O (f ∘ g) :=
     (hf.comp_contMDiffOn hg).locallyLipschitzOn_of_isOpen hO
   -- The fibres of `f` in `u` are those of `f ∘ g` in `s`.
@@ -119,16 +78,13 @@ private theorem riemannianVolume_eq_lintegral_encard_of_subset_chart (hf : ContM
   · have h := hfg.aemeasurable_tsum_fiber_of_isOpen (I := J) hO hs.nullMeasurableSet hsO
       (w := fun _ ↦ 1) aemeasurable_const
     simpa only [ENNReal.tsum_set_one, hfib, hP] using h
-  have hvol := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := I)
-    (by simp) hs hginj (fun y hy ↦ hgd (hsO hy)) (fun _ ↦ 1)
-  simp only [lintegral_one, Measure.restrict_apply_univ, mul_one, b.addHaar_eq_volume, hgs] at hvol
   have harea := b.lintegral_riemannianJacobian_eq_lintegral_encard (I := J) hO hfg
     hs.nullMeasurableSet hsO
   simp only [hfib, finrank_euclideanSpace_fin] at harea
   rw [hvol, ← harea]
   exact setLIntegral_congr_fun hs fun y hy ↦ congrArg ENNReal.ofReal
     (riemannianJacobian_comp_of_inner_mfderiv b.toBasis (hf.mdifferentiableAt one_ne_zero)
-      (hgd (hsO hy)) (hinner (g y))).symm
+      (mdifferentiableAt_of_isInvertible_mfderiv (hgD y (hsO hy))) (hinner (g y))).symm
 
 /-- The area formula for an isometric immersion on a measurable set. -/
 private theorem riemannianVolume_eq_lintegral_encard (hf : ContMDiff I J 1 f)
@@ -139,21 +95,11 @@ private theorem riemannianVolume_eq_lintegral_encard (hf : ContMDiff I J 1 f)
   rcases isEmpty_or_nonempty M with hM | hM
   · simp [Set.eq_empty_of_isEmpty]
   -- A countable measurable partition of `M` into subsets of chart sources.
-  obtain ⟨t, ht, htu⟩ := countable_cover_nhds fun x : M ↦ chart_source_mem_nhds H x
-  have htne : t.Nonempty := by
-    obtain ⟨x, hx, -⟩ := mem_iUnion₂.1 (htu ▸ mem_univ (Classical.arbitrary M))
-    exact ⟨x, hx⟩
-  obtain ⟨a, ha⟩ := ht.exists_eq_range htne
-  let C : ℕ → Set M := disjointed fun n ↦ (chartAt H (a n)).source
-  have hCm (n) : MeasurableSet (C n) :=
-    .disjointed (fun n ↦ (chartAt H (a n)).open_source.measurableSet) n
-  have hCa (n) : C n ⊆ (chartAt H (a n)).source := disjointed_subset _ n
-  have hCd : Pairwise (Disjoint on C) := disjoint_disjointed _
-  have hCu : ⋃ n, C n = univ := by
-    refine iUnion_disjointed.trans (eq_univ_of_forall fun x ↦ ?_)
-    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (htu ▸ mem_univ x)
-    obtain ⟨n, rfl⟩ := ha ▸ hy
-    exact mem_iUnion.2 ⟨n, hxy⟩
+  obtain ⟨C, hCm, hCd, hCu, hC⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ)
+    univ_nonempty isLindelof_univ (fun x : M ↦ (chartAt H x).source)
+    (fun x _ ↦ chart_source_mem_nhds H x) (fun x _ ↦ (chartAt H x).open_source.measurableSet)
+  choose a _ hCa using hC
+  replace hCu : ⋃ n, C n = univ := eq_univ_of_univ_subset hCu
   have key (n) := riemannianVolume_eq_lintegral_encard_of_subset_chart hf hinner
     (hu.inter (hCm n)) (inter_subset_right.trans (hCa n))
   have hsum (y : N) : ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =

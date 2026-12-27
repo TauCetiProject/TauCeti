@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates
+public import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Coordinates
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null

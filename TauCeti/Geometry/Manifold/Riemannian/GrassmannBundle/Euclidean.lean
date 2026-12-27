@@ -21,6 +21,11 @@ point and a `k`-plane of `E`:
 * `TauCeti.grassmannBundle.vectorSpaceHomeomorph E k : G_k(TE) ≃ₜ E × G(E, k)`;
 * `TauCeti.grassmannBundle.opensHomeomorph W k : G_k(TW) ≃ₜ W × G(E, k)`.
 
+The base point and the plane of the point that corresponds to a pair are given by
+`TauCeti.grassmannBundle.vectorSpaceHomeomorph_symm_apply`,
+`TauCeti.grassmannBundle.proj_opensHomeomorph_symm_apply` and
+`TauCeti.grassmannBundle.coe_opensHomeomorph_symm_apply_snd`.
+
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, §38.
@@ -82,6 +87,7 @@ theorem coe_vectorSpaceHomeomorph_apply_snd [CompleteSpace E]
   (coe_homeomorphProd_apply_snd ..).trans (conj_fromTangentSpaceₗᵢ _ _)
 
 /-- A pair `(x, P)`, as a point of `G_k(TE)`. -/
+@[simp]
 theorem vectorSpaceHomeomorph_symm_apply [CompleteSpace E] (x : E)
     (P : Euclidean.grassmannian ℝ E k) :
     (vectorSpaceHomeomorph E k).symm (x, P) = fiberIncl E (TangentSpace 𝓘(ℝ, E) : E → Type _) k x
@@ -127,5 +133,18 @@ theorem coe_opensHomeomorph_apply_snd [CompleteSpace E]
   rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
   -- `opensTangentIsometry x` is the identity of `E`.
   rfl
+
+/-- The base point of the point of `G_k(TW)` of a pair `(x, P)` is `x`. -/
+@[simp]
+theorem proj_opensHomeomorph_symm_apply [CompleteSpace E] (q : W × Euclidean.grassmannian ℝ E k) :
+    ((opensHomeomorph W k).symm q).val.proj = q.1 := by
+  rw [← opensHomeomorph_apply_fst, Homeomorph.apply_symm_apply]
+
+/-- The plane of the point of `G_k(TW)` of a pair `(x, P)` is `P`, read in `E = T_x W`. -/
+@[simp]
+theorem coe_opensHomeomorph_symm_apply_snd [CompleteSpace E]
+    (q : W × Euclidean.grassmannian ℝ E k) :
+    (((opensHomeomorph W k).symm q).val.snd : E →L[ℝ] E) = (q.2 : E →L[ℝ] E) := by
+  rw [← coe_opensHomeomorph_apply_snd, Homeomorph.apply_symm_apply]
 
 end TauCeti.grassmannBundle
