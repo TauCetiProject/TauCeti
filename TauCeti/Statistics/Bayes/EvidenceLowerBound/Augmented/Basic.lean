@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The augmented proposal of importance-weighted variational inference
@@ -47,6 +50,15 @@ space of the selected sample and the others.
   set where some weight is positive.
 * `MeasureTheory.Measure.isProbabilityMeasure_iwJoint`: it is a probability measure when `q` is a
   probability measure, `p` is σ-finite and `q ≪ p`.
+* `MeasureTheory.Measure.iwJoint_le_smul`, `MeasureTheory.Measure.fst_iwJoint_le_smul`:
+  upper bounds on the joint measure and the selected marginal.
+* `MeasureTheory.Measure.fst_iwJoint_absolutelyContinuous_left` and
+  `MeasureTheory.Measure.fst_iwJoint_absolutelyContinuous_right`: the selected marginal is
+  absolutely continuous with respect to both input measures.
+* `MeasureTheory.Measure.fst_iwJoint_zero`: a single sample retains its proposal law for
+  σ-finite inputs with `q ≪ p`.
+* `MeasureTheory.Measure.integral_log_inv_mul_add_sum_isWeight_iwJoint`: the expectation of the
+  log average weight is unchanged by selection.
 
 ## Implementation notes
 
@@ -66,7 +78,7 @@ weights, so each of the `n + 1` positions contributes the same integral against 
 public section
 
 open MeasureTheory Finset TauCeti
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -90,7 +102,7 @@ theorem iwJoint_def (p q : Measure Z) (n : ℕ) :
 
 /-- The density of `iwJoint p q n` is `n + 1` times the probability `w(z) / (w(z) + ∑_i w(z' i))`
 of selecting the first of the samples `z, z' 0, …, z' (n - 1)`. -/
-private theorem isWeight_div_inv_mul_eq (p q : Measure Z) (x : Z × (Fin n → Z)) :
+theorem isWeight_div_inv_mul_eq (p q : Measure Z) (x : Z × (Fin n → Z)) :
     isWeight p q x.1 / ((n + 1 : ℝ)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))) =
       (n + 1) * (isWeight p q x.1 / (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))) := by
   rw [div_mul_eq_div_div, div_inv_eq_mul, mul_div_right_comm, mul_comm]
@@ -104,12 +116,9 @@ private theorem ofReal_isWeight_div_inv_mul (p q : Measure Z) (x : Z × (Fin n �
   rw [isWeight_div_inv_mul_eq, ENNReal.ofReal_mul (by positivity)]
   norm_cast
 
-/-- Moving the sample at position `m` to the front preserves the sum of the weights, so the
-probability `w(y m) / ∑_j w(y j)` of selecting `m` is that of selecting the first sample of
-`(y m, Fin.removeNth m y)`. -/
-private theorem isWeight_div_sum_eq (p q : Measure Z) (y : Fin (n + 1) → Z) (m : Fin (n + 1)) :
-    isWeight p q (y m) / ∑ j, isWeight p q (y j) =
-      isWeight p q (y m) / (isWeight p q (y m) + ∑ i, isWeight p q (Fin.removeNth m y i)) := by
+/-- Separating the sample at position `m` preserves the total weight. -/
+theorem isWeight_add_sum_removeNth (p q : Measure Z) (y : Fin (n + 1) → Z) (m : Fin (n + 1)) :
+    isWeight p q (y m) + ∑ i, isWeight p q (Fin.removeNth m y i) = ∑ j, isWeight p q (y j) := by
   rw [Fin.sum_univ_succAbove _ m]
   simp [Fin.removeNth_apply]
 
@@ -154,7 +163,7 @@ theorem lintegral_iwJoint [SigmaFinite q] {f : Z × (Fin n → Z) → ℝ≥0∞
   have hcomp (m : Fin (n + 1)) (y : Fin (n + 1) → Z) :
       ENNReal.ofReal (isWeight p q (y m) / ∑ j, isWeight p q (y j)) * f (y m, Fin.removeNth m y) =
         (fun x ↦ ENNReal.ofReal (g x) * f x) (MeasurableEquiv.piFinSuccAbove (fun _ ↦ Z) m y) := by
-    simp [hg_def, isWeight_div_sum_eq p q y m]
+    simp [hg_def, isWeight_add_sum_removeNth p q y m]
   have hterm (m : Fin (n + 1)) :
       ∫⁻ y, ENNReal.ofReal (isWeight p q (y m) / ∑ j, isWeight p q (y j)) *
           f (y m, Fin.removeNth m y) ∂Measure.pi (fun _ : Fin (n + 1) ↦ q) =
@@ -205,7 +214,7 @@ theorem integral_iwJoint [SigmaFinite q] {E : Type*} [NormedAddCommGroup E] [Nor
   have hcomp (m : Fin (n + 1)) (y : Fin (n + 1) → Z) :
       (isWeight p q (y m) / ∑ j, isWeight p q (y j)) • f (y m, Fin.removeNth m y) =
         (fun x ↦ g x • f x) (MeasurableEquiv.piFinSuccAbove (fun _ ↦ Z) m y) := by
-    simp [hg_def, isWeight_div_sum_eq p q y m]
+    simp [hg_def, isWeight_add_sum_removeNth p q y m]
   have hterm (m : Fin (n + 1)) :
       ∫ y, (isWeight p q (y m) / ∑ j, isWeight p q (y j)) • f (y m, Fin.removeNth m y)
           ∂Measure.pi (fun _ : Fin (n + 1) ↦ q) =
@@ -294,5 +303,132 @@ theorem isProbabilityMeasure_iwJoint [SigmaFinite p] [IsProbabilityMeasure q] (h
       fun j ↦ (measurePreserving_eval (fun _ ↦ q) j).hasLaw]
       with y hy using ⟨0, hy 0⟩
   exact ⟨by rw [iwJoint_univ, measure_congr (ae_eq_univ.2 (ae_iff.1 h)), measure_univ]⟩
+
+/-! ### Domination and marginals -/
+
+/-- The augmented proposal is bounded by `n + 1` times the original product measure. -/
+theorem iwJoint_le_smul (p q : Measure Z) (n : ℕ) :
+    iwJoint p q n ≤ (n + 1 : ℝ≥0) • q.prod (Measure.pi fun _ : Fin n ↦ q) := by
+  rw [iwJoint_def, ENNReal.smul_def, ← withDensity_const]
+  refine withDensity_mono (ae_of_all _ fun x ↦ ?_)
+  have hnn : 0 ≤ isWeight p q x.fst := isWeight_nonneg p q _
+  have hsum : 0 ≤ ∑ i, isWeight p q (x.snd i) := sum_nonneg fun _ _ ↦ isWeight_nonneg p q _
+  have hdiv : isWeight p q x.fst / (isWeight p q x.fst + ∑ i, isWeight p q (x.snd i)) ≤ 1 :=
+    div_le_one_of_le₀ (le_add_of_nonneg_right hsum) (add_nonneg hnn hsum)
+  have hle : isWeight p q x.fst /
+      ((n + 1 : ℝ)⁻¹ * (isWeight p q x.fst + ∑ i, isWeight p q (x.snd i))) ≤ n + 1 := by
+    rw [isWeight_div_inv_mul_eq]
+    exact (mul_le_mul_of_nonneg_left hdiv (by positivity)).trans_eq (mul_one _)
+  calc ENNReal.ofReal (isWeight p q x.fst /
+        ((n + 1 : ℝ)⁻¹ * (isWeight p q x.fst + ∑ i, isWeight p q (x.snd i))))
+      ≤ ENNReal.ofReal ((n : ℝ) + 1) := ENNReal.ofReal_le_ofReal hle
+    _ = ((n + 1 : ℝ≥0) : ℝ≥0∞) := by
+        rw [ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast,
+          ENNReal.ofReal_one]
+        simp
+
+/-- For a finite proposal the selected marginal is at most `(n + 1) q(Z)ⁿ` times the proposal. -/
+theorem fst_iwJoint_le_smul (p q : Measure Z) [IsFiniteMeasure q] (n : ℕ) :
+    (iwJoint p q n).fst ≤ ((n + 1 : ℝ≥0) * (q Set.univ).toNNReal ^ n) • q := by
+  refine (Measure.fst_mono (iwJoint_le_smul p q n)).trans_eq ?_
+  rw [Measure.fst, Measure.map_smul _ measurable_fst.aemeasurable,
+    Measure.map_fst_prod, Measure.pi_univ]
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.smul_def,
+    smul_smul, ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_toNNReal (measure_ne_top q _)]
+
+/-- The first marginal of `iwJoint p q n` is absolutely continuous with respect to `q`, with no
+assumptions on `p` or `q`. -/
+theorem fst_iwJoint_absolutelyContinuous_right (p q : Measure Z) (n : ℕ) :
+    (iwJoint p q n).fst ≪ q :=
+  ((Measure.absolutelyContinuous_of_le_smul (iwJoint_le_smul p q n)).map measurable_fst).trans
+    Measure.quasiMeasurePreserving_fst.absolutelyContinuous
+
+/-- The selected marginal is absolutely continuous with respect to the model. -/
+theorem fst_iwJoint_absolutelyContinuous_left (p q : Measure Z) (n : ℕ) :
+    (iwJoint p q n).fst ≪ p := by
+  refine Measure.AbsolutelyContinuous.mk fun s hs hps ↦ ?_
+  rw [Measure.fst_apply hs, iwJoint_def, withDensity_apply_eq_zero (by fun_prop),
+    measure_eq_zero_iff_ae_notMem]
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+    (Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := q) hps)] with x hx
+  exact fun h ↦ h.1 (by simp [isWeight_def, hx h.2])
+
+/-- For σ-finite `p` and `q` with `q ≪ p`, the proposal is absolutely continuous with respect to
+the selected marginal. -/
+theorem right_absolutelyContinuous_fst_iwJoint [SigmaFinite p] [SigmaFinite q]
+    (hqp : q ≪ p) (n : ℕ) : q ≪ (iwJoint p q n).fst := by
+  have hQ_P : q.prod (Measure.pi fun _ : Fin n ↦ q) ≪ iwJoint p q n := by
+    rw [iwJoint_def]
+    refine absolutelyContinuous_withDensity_ofReal (by fun_prop) ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_isWeight_pos hqp)] with x hx
+    exact div_pos hx (mul_pos (by positivity)
+      (add_pos_of_pos_of_nonneg hx (sum_nonneg fun _ _ ↦ isWeight_nonneg p q _)))
+  refine Measure.AbsolutelyContinuous.mk fun s hs hρs ↦ ?_
+  rw [Measure.fst_apply hs, ← Set.prod_univ] at hρs
+  have h := hQ_P hρs
+  rw [Measure.prod_prod, Measure.pi_univ, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin] at h
+  by_cases hq : q Set.univ = 0
+  · exact nonpos_iff_eq_zero.1 ((measure_mono (Set.subset_univ s)).trans_eq hq)
+  exact (mul_eq_zero.mp h).resolve_right (pow_ne_zero _ hq)
+
+/-- For a single sample and σ-finite measures with `q ≪ p`, the joint measure is `q ⊗ q⁰`. -/
+theorem iwJoint_zero [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) :
+    iwJoint p q 0 = q.prod (Measure.pi fun _ : Fin 0 ↦ q) := by
+  have : ∀ _ : Fin 0, IsProbabilityMeasure q := Fin.elim0
+  rw [iwJoint_def]
+  refine (withDensity_congr_ae ?_).trans withDensity_one
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_isWeight_pos hqp)] with x hx
+  simp [div_self hx.ne']
+
+/-- At `n = 0`, for σ-finite `p` and `q` with `q ≪ p`, the first marginal of `iwJoint p q 0` is
+`q` itself. -/
+@[simp]
+theorem fst_iwJoint_zero [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) :
+    (iwJoint p q 0).fst = q := by
+  have : ∀ _ : Fin 0, IsProbabilityMeasure q := Fin.elim0
+  rw [iwJoint_zero hqp, Measure.fst_prod]
+
+/-- The selected point almost surely has strictly positive weight, even when the selection
+procedure has total mass less than one. -/
+theorem ae_isWeight_pos_fst_iwJoint (p q : Measure Z) (n : ℕ) :
+    ∀ᵐ z ∂(iwJoint p q n).fst, 0 < isWeight p q z := by
+  rw [Measure.fst, ae_map_iff measurable_fst.aemeasurable
+    (measurableSet_lt measurable_const (measurable_isWeight p q)), iwJoint_def]
+  refine (ae_withDensity_iff (by fun_prop)).2 (ae_of_all _ fun x hx ↦ ?_)
+  exact (isWeight_nonneg p q _).lt_of_ne fun h ↦ hx (by simp [← h])
+
+/-- Under the augmented proposal the expected log average weight equals `L_(n+1)`. -/
+theorem integral_log_inv_mul_add_sum_isWeight_iwJoint (p q : Measure Z) [IsProbabilityMeasure q]
+    (n : ℕ) :
+    ∫ x, Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.fst + ∑ i, isWeight p q (x.snd i)))
+        ∂iwJoint p q n = iwElbo p q (n + 1) := by
+  by_cases hint : Integrable
+      (fun x : Z × (Fin n → Z) ↦
+        Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.fst + ∑ i, isWeight p q (x.snd i))))
+      (iwJoint p q n)
+  swap
+  · rw [integral_undef hint, iwElbo_add_one_eq_integral_prod,
+      integral_undef (fun hi ↦ hint (hi.smul_measure_nnreal.mono_measure (iwJoint_le_smul p q n)))]
+  rw [integral_iwJoint hint, iwElbo_eq_integral_pi]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  by_cases hz : ∑ j, isWeight p q (y j) = 0
+  · simp [isWeight_add_sum_removeNth, hz]
+  simp_rw [smul_eq_mul, isWeight_add_sum_removeNth, ← sum_mul, ← sum_div, div_self hz, one_mul]
+  norm_cast
+
+/-- Density of the selected marginal times the unused coordinates with respect to the
+original product measure. -/
+theorem fst_iwJoint_prod_eq_withDensity (p q : Measure Z) [IsFiniteMeasure q] (n : ℕ) :
+    (iwJoint p q n).fst.prod (Measure.pi fun _ : Fin n ↦ q) =
+      (q.prod (Measure.pi fun _ : Fin n ↦ q)).withDensity fun x ↦
+        ENNReal.ofReal (isWeight (iwJoint p q n).fst q x.fst) := by
+  set ρ := (iwJoint p q n).fst
+  have hρq : ρ ≪ q := fst_iwJoint_absolutelyContinuous_right p q n
+  have h1 : ρ = q.withDensity fun z ↦ ENNReal.ofReal (isWeight ρ q z) :=
+    (Measure.withDensity_rnDeriv_eq ρ q hρq).symm.trans
+      (withDensity_congr_ae ofReal_isWeight_ae_eq.symm)
+  conv_lhs => rw [h1]
+  exact prod_withDensity_left (by fun_prop)
 
 end MeasureTheory.Measure
