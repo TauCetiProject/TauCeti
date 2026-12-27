@@ -48,8 +48,8 @@ The bijection sends the standard lattice to the standard lattice and commutes wi
   (1995), 335–340.
 * X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1
   and Lemma 1.1.5.
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI),
-  Theorem 15.92.16.
+* [The Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/0BNI),
+  Theorem 15.93.16.
 -/
 
 public section

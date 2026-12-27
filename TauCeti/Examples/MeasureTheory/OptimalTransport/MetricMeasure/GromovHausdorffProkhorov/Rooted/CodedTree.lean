@@ -9,9 +9,10 @@ public import TauCeti.Examples.Topology.MetricSpace.RealTree.CodedTree
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.CodedTree
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Tent
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RealTree
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
-import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 
 /-!
 # Examples of classes of coded trees
@@ -19,7 +20,10 @@ import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 * The tent of height `1` codes the segment `[0, 1]` with Lebesgue measure, rooted at `0`. It is at
   distance at least `1 / 2` from a point, and the Lipschitz bound is `6`.
 * Multiplying a function by `1 + ε` moves its class by at most `6 |ε| ‖g‖`, for `ε` of any sign.
-* The trees coded by a uniformly convergent sequence of functions converge.
+* The trees coded by a uniformly convergent sequence of functions converge, and so do their
+  diameters.
+* When `g` is smallest at `0`, the diameter of the tree is between its height `max g - g 0` and
+  twice its height.
 * The class of the tree coded by a random continuous function is a random variable.
 * The tent of height `a > 0` codes the segment `[0, a]` with its uniform measure, rooted at `0`, by
   scaling the tree coded by the tent of height `1`. Scaling by `0` gives a point. For a negative
@@ -27,6 +31,8 @@ import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 * For `c ≥ 0`, the tree coded by `(2 / c) g` is the tree coded by `2 g` scaled by `c⁻¹`.
 * When `g` is smallest at `0` and `g 0 = g 1`, the class of the tree coded by `g` depends
   continuously on the time at which it is re-rooted, and its unrooted class does not depend on it.
+* The segment `[0, 1]` with a point mass at `0` is a real tree, but no continuous function codes it
+  as a measured space, since its measure does not have full support.
 -/
 
 public section
@@ -130,6 +136,23 @@ example {g : ℕ → C(I, ℝ)} {g₀ : C(I, ℝ)} (h : Tendsto g atTop (𝓝 g�
     Tendsto (fun n ↦ codedTreeClass (g n)) atTop (𝓝 (codedTreeClass g₀)) :=
   (continuous_codedTreeClass.tendsto g₀).comp h
 
+/-- When `g n` converges uniformly to `g₀`, the diameters of the trees coded by `g n` converge to
+the diameter of the tree coded by `g₀`. -/
+example {g : ℕ → C(I, ℝ)} {g₀ : C(I, ℝ)} (h : Tendsto g atTop (𝓝 g₀)) :
+    Tendsto (fun n ↦ diam (univ : Set (CodedTree (g n)))) atTop
+      (𝓝 (diam (univ : Set (CodedTree g₀)))) := by
+  have hc : Continuous fun g ↦ (codedTreeClass g).forgetRoot.toGHSpace.diam := by fun_prop
+  simpa [Function.comp_def] using (hc.tendsto g₀).comp h
+
+/-- When `g` is smallest at `0`, the diameter of the tree is between `max g - g 0` and
+`2 (max g - g 0)`. The first bound is attained by the tent of height `1` (`diam_codedTree_tent`),
+and the second by two tents of height `1 / 2` (`diam_codedTree_twoTents`). -/
+example {g : C(I, ℝ)} (h : ∀ s, g 0 ≤ g s) :
+    (codedTreeClass g).forgetRoot.toGHSpace.diam ∈
+      Icc ((⨆ s, g s) - g 0) (2 * ((⨆ s, g s) - g 0)) := by
+  rw [← height_codedTreeClass h]
+  exact ⟨RootedGHPSpace.height_le_diam _, RootedGHPSpace.diam_le_two_mul_height _⟩
+
 /-- The class of the tree coded by a random continuous function is a random variable. -/
 example {Ω : Type*} [MeasurableSpace Ω] {X : Ω → C(I, ℝ)} (hX : Measurable X) :
     Measurable fun ω ↦ codedTreeClass (X ω) := by
@@ -146,5 +169,17 @@ example {g : C(I, ℝ)} (hg : codingDist g 0 1 = 0) :
     Continuous fun u ↦ codedTreeClass (reroot g hg u) := by
   simp only [codedTreeClass_reroot]
   fun_prop
+
+/-- The segment `[0, 1]` with the point mass at `0` is a real tree, but not the class of a coded
+tree with its mass measure, whatever the root: the point mass does not have full support. -/
+example (x : I) : IsRealTree (toRootedGHPSpace I x (diracProba 0)).Rep ∧
+    toRootedGHPSpace I x (diracProba 0) ∉ range codedTreeClass := by
+  refine ⟨(isRealTree_rep_toRootedGHPSpace_iff _ _).2 (isRealTree_Icc zero_le_one), ?_⟩
+  rintro ⟨g, hg⟩
+  have : (diracProba (0 : I) : Measure I).IsOpenPosMeasure :=
+    (isOpenPosMeasure_measure_toRootedGHPSpace_iff x _).1
+      (hg ▸ g.isOpenPosMeasure_measure_codedTreeClass)
+  exact isOpen_compl_singleton.measure_ne_zero (diracProba (0 : I) : Measure I)
+    ⟨1, one_ne_zero⟩ (by simp)
 
 end TauCeti.Examples.CodedTree
