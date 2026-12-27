@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
 public import Mathlib.CategoryTheory.Filtered.Final
+public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
+public import Mathlib.CategoryTheory.Limits.Shapes.Preorder.WellOrderContinuous
 public import Mathlib.Order.SuccPred.Basic
 
 /-!
@@ -20,7 +22,9 @@ stages on the same side of the step (`ComposableArrows.isIso_stepFunctor_map`), 
 stage other than `n` to its successor (`ComposableArrows.isIso_stepFunctor_map_succ`), and `f` from
 a stage up to `n` to a stage after `n` (`ComposableArrows.stepFunctorArrowIso`). If `J` has no
 maximum, the step function is final (`ComposableArrows.final_monotone_stepIndex_functor`), so that a
-colimit of `mk₁ f` is also one of `stepFunctor f n`.
+colimit of `mk₁ f` is also one of `stepFunctor f n`. The functor `stepFunctor f n` is always
+well-order-continuous (`ComposableArrows.isWellOrderContinuous_stepFunctor`), since it is constant
+on an interval below each limit stage.
 
 Such diagrams describe transfinite compositions in which a given summand or cell is attached at one
 stage only.
@@ -29,6 +33,8 @@ stage only.
 public section
 
 universe v u w
+
+open CategoryTheory.Limits
 
 namespace CategoryTheory.ComposableArrows
 
@@ -121,5 +127,33 @@ lemma stepFunctorArrowIso_hom_right_comp {n j k : J} (φ : j ⟶ k) (hj : j ≤ 
     (ψ : stepIndex n k ⟶ Fin.last 1) :
     (stepFunctorArrowIso f φ hj hk).hom.right ≫ (mk₁ f).map ψ = 𝟙 Y :=
   mk₁ArrowIso_hom_right_comp f _ _ _ ψ
+
+/-- If `m` is on the same side of the step as some earlier stage `j₀`, then `stepFunctor f n` is
+constant from `j₀` to `m`, so its value at `m` is the colimit of its values before `m`. -/
+private lemma nonempty_isColimit_stepFunctor {n m : J} (j₀ : Set.Iio m)
+    (h : stepIndex n j₀ = stepIndex n m) :
+    Nonempty (IsColimit ((Set.principalSegIio m).cocone (stepFunctor f n))) := by
+  have : Nonempty (Set.Iio m) := ⟨j₀⟩
+  have hc : ((Set.principalSegIio m).monotone.functor ⋙
+      stepFunctor f n).IsEventuallyConstantFrom j₀ := fun j φ ↦
+    isIso_stepFunctor_map f (homOfLE (leOfHom φ) : (j₀ : J) ⟶ j)
+      (le_antisymm (monotone_stepIndex _ (leOfHom φ))
+        ((monotone_stepIndex _ j.property.le).trans h.ge))
+  have : IsIso (((Set.principalSegIio m).cocone (stepFunctor f n)).ι.app j₀) :=
+    isIso_stepFunctor_map f (homOfLE j₀.property.le : (j₀ : J) ⟶ m) h
+  exact ⟨hc.isColimitOfIsIso _⟩
+
+/-- For every linear order `J` and every `n : J`, the functor `stepFunctor f n` is
+well-order-continuous: its value at a limit stage is the colimit of its values before that stage. -/
+instance isWellOrderContinuous_stepFunctor (n : J) :
+    (stepFunctor f n).IsWellOrderContinuous where
+  nonempty_isColimit m hm := by
+    by_cases h : n < m
+    · obtain ⟨j, hnj, hjm⟩ := (not_covBy_iff h).1 (hm.isSuccPrelimit n)
+      exact nonempty_isColimit_stepFunctor f ⟨j, hjm⟩
+        ((stepIndex_of_lt hnj).trans (stepIndex_of_lt h).symm)
+    · obtain ⟨j, hjm⟩ := not_isMin_iff.1 hm.not_isMin
+      exact nonempty_isColimit_stepFunctor f ⟨j, hjm⟩
+        ((stepIndex_of_le (hjm.le.trans (not_lt.1 h))).trans (stepIndex_of_le (not_lt.1 h)).symm)
 
 end CategoryTheory.ComposableArrows

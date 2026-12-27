@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.TransfiniteComposition
-public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import Mathlib.SetTheory.Cardinal.Order
 public import TauCeti.CategoryTheory.ComposableArrows.Step
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
@@ -59,34 +58,6 @@ private def summandChains : WithTop α ⥤ Discrete α ⥤ C :=
 private lemma summandChains_map_app {j k : WithTop α} (φ : j ⟶ k) (i : α) :
     ((summandChains f).map φ).app ⟨i⟩ = (stepFunctor (f i) (i : WithTop α)).map φ :=
   rfl
-
-/-- If the `i`-th summand is at the same stage at `j₀ < m` as at `m`, then its chain is constant
-from `j₀` to `m`, so its value at `m` is the colimit of its values before `m`. -/
-private lemma nonempty_isColimit_stepFunctor (i : α) {m : WithTop α} (j₀ : Set.Iio m)
-    (h : stepIndex (i : WithTop α) j₀ = stepIndex (i : WithTop α) m) :
-    Nonempty (IsColimit
-      ((Set.principalSegIio m).cocone (stepFunctor (f i) (i : WithTop α)))) := by
-  have : Nonempty (Set.Iio m) := ⟨j₀⟩
-  have hc : ((Set.principalSegIio m).monotone.functor ⋙
-      stepFunctor (f i) (i : WithTop α)).IsEventuallyConstantFrom j₀ := fun j φ ↦
-    isIso_stepFunctor_map (f i) (homOfLE (leOfHom φ) : (j₀ : WithTop α) ⟶ j)
-      (le_antisymm (monotone_stepIndex _ (leOfHom φ))
-        ((monotone_stepIndex _ j.property.le).trans h.ge))
-  have : IsIso (((Set.principalSegIio m).cocone
-      (stepFunctor (f i) (i : WithTop α))).ι.app j₀) :=
-    isIso_stepFunctor_map (f i) (homOfLE j₀.property.le : (j₀ : WithTop α) ⟶ m) h
-  exact ⟨hc.isColimitOfIsIso _⟩
-
-/-- Each summand chain is well-order-continuous. -/
-private instance (i : α) : (stepFunctor (f i) (i : WithTop α)).IsWellOrderContinuous where
-  nonempty_isColimit m hm := by
-    by_cases h : (i : WithTop α) < m
-    · obtain ⟨j, hij, hjm⟩ := (not_covBy_iff h).1 (hm.isSuccPrelimit (i : WithTop α))
-      exact nonempty_isColimit_stepFunctor f i ⟨j, hjm⟩
-        ((stepIndex_of_lt hij).trans (stepIndex_of_lt h).symm)
-    · obtain ⟨j, hjm⟩ := not_isMin_iff.1 hm.not_isMin
-      exact nonempty_isColimit_stepFunctor f i ⟨j, hjm⟩
-        ((stepIndex_of_le (hjm.le.trans (not_lt.1 h))).trans (stepIndex_of_le (not_lt.1 h)).symm)
 
 -- Colimits of functors to `Discrete α ⥤ C` are computed componentwise, and the component of
 -- `summandChains f` at `⟨i⟩` is `stepFunctor (f i) i` by definition of `summandChains`.
