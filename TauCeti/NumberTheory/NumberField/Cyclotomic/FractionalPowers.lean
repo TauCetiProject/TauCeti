@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Galois
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Radicals
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
 # Equality of fractional evaluations at prime powers

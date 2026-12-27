@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 
 /-!
@@ -30,7 +31,7 @@ values unchanged.
 
 public section
 
-open Polynomial NumberField IsDedekindDomain
+open Polynomial NumberField
 
 namespace IsCyclotomicExtension.Rat
 
@@ -44,9 +45,8 @@ theorem irreducible_X_pow_sub_C_of_not_dvd (hm : ¬ p ∣ m) {n : ℕ} (hn : n �
   have : NumberField K := IsCyclotomicExtension.numberField {m} ℚ K
   have : NeZero m := ⟨fun h ↦ hm (h ▸ dvd_zero _)⟩
   obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 K)
-  let w : HeightOneSpectrum (𝓞 K) := ⟨P, hP, Ideal.ne_bot_of_liesOver_of_ne_bot
-    (p := Ideal.span {(p : ℤ)}) (by simp [hp.out.ne_zero]) P⟩
-  have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
+  let w := TauCeti.NumberField.heightOneSpectrumOfLiesOver p P
+  have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by simpa [w] using hPp
   have hord : (w.valuation K).ord (p : K) = 1 := by
     rw [Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp [hp.out.ne_zero])]
     have hv := w.intValuation_natCast_eq_exp_neg_ramificationIdx

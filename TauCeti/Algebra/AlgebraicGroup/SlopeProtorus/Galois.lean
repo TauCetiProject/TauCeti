@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 public import TauCeti.FieldTheory.Galois.CompatibleRoots
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
 # Galois conjugacy of points of the slope protorus
 
 Evaluations of `K[ℚ]` sending the monomial `[1]` to `a` correspond to compatible roots
 of `a` via `TauCeti.SlopeProtorus.pointsMulEquiv`. Irreducibility of all `X ^ n - a` makes
-these evaluations conjugate over `K`. In contrast, for `a = c ^ d` with `c` nonzero in
-`K` and `d > 1` prime to the characteristic, the relation `[1 / d] = c` can distinguish
-two evaluations.
+these evaluations conjugate over `K` in an algebraically closed target. For `a = c ^ d`
+with `c` nonzero in `K` and `d > 1`, the relation `[1 / d] = c` distinguishes two
+evaluations when the target has divisible units and a primitive `d`-th root of unity.
 -/
 
 public section
@@ -48,10 +47,11 @@ theorem exists_algEquiv_comp_eq_of_forall_irreducible {a : K}
   exact ⟨σ, by simpa using congrArg ofConv he⟩
 
 variable (Ω) in
-/-- At a nonzero `d`-th power, two evaluations can disagree on an equality when
-`d > 1` is prime to the characteristic. -/
-theorem exists_apply_eq_and_apply_ne_of_apply_single_eq_pow {c : K} (hc : c ≠ 0)
-    {d : ℕ+} (hd : 1 < (d : ℕ)) [NeZero ((d : ℕ) : Ω)] :
+omit [IsAlgClosed Ω] in
+/-- At a nonzero `d`-th power with `d > 1`, two evaluations can disagree on an equality
+if the target has divisible units and a primitive `d`-th root of unity. -/
+theorem exists_apply_eq_and_apply_ne_of_apply_single_eq_pow [IsRootableBy Ωˣ ℕ]
+    {c : K} (hc : c ≠ 0) {d : ℕ+} (hd : 1 < (d : ℕ)) [HasEnoughRootsOfUnity Ω (d : ℕ)] :
     ∃ f g : CoordinateRing K →ₐ[K] Ω,
       f (MonoidAlgebra.single (ofAdd 1) 1) = algebraMap K Ω c ^ (d : ℕ) ∧
       g (MonoidAlgebra.single (ofAdd 1) 1) = algebraMap K Ω c ^ (d : ℕ) ∧
