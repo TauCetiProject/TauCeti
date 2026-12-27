@@ -360,12 +360,6 @@ theorem IsMultiplicative.of_mul_eq_one (hF : F.IsMultiplicative) (h : F * G = 1)
   have hu : IsUnit F := hf.isUnit_iff.2 (IsUnit.of_mul_eq_one _ hdiag)
   exact hu.mul_left_cancel (h.trans hFG'.symm) ▸ hG'.isMultiplicative
 
-/-- If `F * G = 1`, then `F` is multiplicative exactly when `G` is. -/
-theorem isMultiplicative_iff_of_mul_eq_one (h : F * G = 1) :
-    F.IsMultiplicative ↔ G.IsMultiplicative :=
-  ⟨fun hF ↦ hF.of_mul_eq_one h, fun hG ↦ hG.of_mul_eq_one <|
-    funext fun n ↦ mul_eq_one_symm (congrFun h n)⟩
-
 /-- The Möbius functions of the partition lattices form a multiplicative sequence. -/
 theorem isMultiplicative_mu :
     IsMultiplicative (fun _ ↦ IncidenceAlgebra.mu R : PartitionIncidence R) :=
