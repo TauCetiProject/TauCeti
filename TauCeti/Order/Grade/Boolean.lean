@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Grade
 import TauCeti.Order.Grade
 
 /-!
@@ -18,12 +17,11 @@ import TauCeti.Order.Grade
 
 Let `[a, b]` be an interval of an `ℕ`-graded order that is isomorphic to the lattice of finite
 subsets of a type. The grade of an element of `[a, b]` is then the grade of `a` plus the cardinality
-of the corresponding subset, so the binomial theorem can be written as a sum over `[a, b]`.
+of the corresponding subset (`OrderIso.grade_eq_add_card_apply`), so the binomial theorem can be
+written as a sum over `[a, b]`.
 
 ## Main results
 
-* `OrderIso.grade_eq_add_card_apply`: the grade of an element of `[a, b]` in terms of the
-  corresponding subset.
 * `OrderIso.sum_Icc_pow_mul_pow_eq_add_pow`: the binomial theorem over `[a, b]`.
 -/
 
@@ -34,18 +32,6 @@ open Finset
 namespace OrderIso
 
 variable {α P : Type*} [Preorder P] [GradeOrder ℕ P] {a b : P}
-
-/-- If an interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of finite subsets
-of `α`, then the grade of an element of `[a, b]` is the grade of `a` plus the cardinality of the
-corresponding subset. -/
-theorem grade_eq_add_card_apply (e : Set.Icc a b ≃o Finset α) (s : Set.Icc a b) :
-    grade ℕ (s : P) = grade ℕ a + #(e s) := by
-  let f : Finset α ↪o P := e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
-  have hf : (Set.range f).OrdConnected :=
-    ((e.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe) ▸ Set.ordConnected_Icc
-  have hab : a ≤ b := s.property.1.trans s.property.2
-  have h0 : e ⟨a, le_rfl, hab⟩ = ∅ := e.map_bot' (fun x => x.property.1) fun _ => bot_le
-  simpa [f, ← h0] using f.grade_apply_eq_add_card hf (e s)
 
 /-- The binomial theorem over an interval `[a, b]` of an `ℕ`-graded preorder that is isomorphic to
 the lattice of finite subsets of a type:

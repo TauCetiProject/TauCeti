@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
 import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 import TauCeti.Order.Grade
 import TauCeti.Order.Grade.Boolean
@@ -53,11 +54,12 @@ variable {P R : Type*} [PartialOrder P] [LocallyFiniteOrder P] [GradeOrder ℕ P
 
 /-- **The Dehn–Sommerville equations** for an interval `[a, b]` of a graded poset. Suppose that
 `[a, t]` is isomorphic to the lattice of subsets of a set with `grade t - grade a` elements for
-every `a ≤ t < b`, and that `μ(t, b) = (-1)^(grade b - grade t)` for every `a ≤ t < b`. Then
+every `a ≤ t < b`, and that `μ(t, b) = (-1)^(grade b - grade t)` in the commutative ring `R` for
+every `a ≤ t < b`. Then, for every `x` in `R`,
 `∑_{a ≤ t < b} (x - 1)^(grade t - grade a)` is equal to
 `∑_{a ≤ t < b} (-1)^(grade b - 1 - grade t) * x^(grade t - grade a)`. -/
 theorem sum_Ico_sub_one_pow_grade_sub [DecidableEq P] [CommRing R] {a b : P}
-    (hμ : ∀ t, a ≤ t → t < b → mu ℤ t b = (-1) ^ (grade ℕ b - grade ℕ t))
+    (hμ : ∀ t, a ≤ t → t < b → mu R t b = (-1) ^ (grade ℕ b - grade ℕ t))
     (hbool : ∀ t, a ≤ t → t < b →
       Nonempty (Set.Icc a t ≃o Finset (Fin (grade ℕ t - grade ℕ a)))) (x : R) :
     ∑ t ∈ Ico a b, (x - 1) ^ (grade ℕ t - grade ℕ a) =
@@ -66,10 +68,10 @@ theorem sum_Ico_sub_one_pow_grade_sub [DecidableEq P] [CommRing R] {a b : P}
   swap
   · simp [Ico_eq_empty fun h => hab h.le]
   -- Möbius inversion on `[a, b]` for the function `s ↦ (-1)^(grade s) * x^(grade s - grade a)`.
-  have h := sum_Icc_neg_one_pow_grade_smul_sum_Icc (R := ℤ) hab
+  have h := sum_Icc_neg_one_pow_grade_smul_sum_Icc (R := R) hab
     (fun t hat htb => htb.eq_or_lt.elim (by rintro rfl; simp) (hμ t hat))
     fun s => (-1 : R) ^ grade ℕ s * x ^ (grade ℕ s - grade ℕ a)
-  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] at h
+  simp only [smul_eq_mul] at h
   -- For `t < b` the inner sum is a binomial expansion.
   have hexp : ∀ t ∈ Ico a b, (-1 : R) ^ grade ℕ t *
       ∑ s ∈ Icc a t, (-1) ^ grade ℕ s * x ^ (grade ℕ s - grade ℕ a) =
@@ -125,8 +127,12 @@ theorem sum_card_grade_mul_X_sub_one_pow
     -- The grade of `⊥` is zero, because `[⊥, ⊥]` has one element.
     obtain ⟨e⟩ := hbool ⊥ hbt
     have h0 : grade ℕ (⊥ : P) = 0 := by simpa using e.grade_eq_add_card
+    have hμX (t : P) (ht : t < ⊤) :
+        mu ℤ[X] t ⊤ = (-1) ^ (grade ℕ (⊤ : P) - grade ℕ t) := by
+      rw [← map_mu (Int.castRingHom ℤ[X]) (map_one _), hμ t ht.ne]
+      simp
     simpa [h0] using sum_Ico_sub_one_pow_grade_sub (a := (⊥ : P)) (b := ⊤)
-      (fun t _ ht => hμ t ht.ne) (fun t _ ht => h0.symm ▸ hbool t ht.ne) (X : ℤ[X])
+      (fun t _ => hμX t) (fun t _ ht => h0.symm ▸ hbool t ht.ne) (X : ℤ[X])
   rw [key fun i => (X - 1) ^ i, key fun i => (-1) ^ (grade ℕ (⊤ : P) - 1 - i) * X ^ i] at h
   rw [h]
   exact sum_congr rfl fun i _ => by ring
