@@ -254,8 +254,9 @@ theorem IsMultiplicativeWith.mul (hF : F.IsMultiplicativeWith f) (hG : G.IsMulti
         ← Finpartition.prod_prod_filter_le T.property.2, ← prod_mul_distrib, ← prod_coe_sort,
         ← prod_mul_distrib]
       refine prod_congr rfl fun b _ ↦ ?_
-      rw [Finpartition.card_parts_iccOrderIso_apply,
-        Finpartition.prod_parts_iccOrderIso_apply h T b fun u ↦ f #u, mul_comm]
+      rw [Finpartition.card_parts_iccOrderIso_apply, Finpartition.parts_iccOrderIso_apply,
+        prod_image, mul_comm]
+      exact (Finpartition.injOn_filter_le T.property.1).mono (coe_subset.2 (filter_subset _ _))
     -- Through `e`, the sum over `[σ, π]` is a sum over families, which factors.
     rw [Pi.mul_apply, IncidenceAlgebra.mul_apply,
       sum_subtype (p := (· ∈ Set.Icc σ π)) (F := inferInstance) _ fun _ ↦ mem_Icc]
