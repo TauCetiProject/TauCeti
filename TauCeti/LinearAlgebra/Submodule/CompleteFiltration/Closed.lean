@@ -46,7 +46,7 @@ theorem map_mkQ : IsCompleteFiltration fun n => (F n).map K.mkQ where
     rw [← LinearMap.mem_ker, Submodule.ker_mkQ, ← hK]
     refine (Submodule.mem_iInf _).2 fun n => ?_
     have h := Submodule.mem_comap.2 (hy n)
-    rwa [Submodule.comap_map_eq, Submodule.ker_mkQ, sup_comm] at h
+    rwa [Submodule.comap_map_mkQ] at h
   exists_limit y hy := by
     choose a ha e using fun n => Submodule.mem_map.1 (hy n)
     obtain ⟨L, hL⟩ := hF.exists_limit (fun n => ∑ i ∈ Finset.range n, a i) fun n => by
