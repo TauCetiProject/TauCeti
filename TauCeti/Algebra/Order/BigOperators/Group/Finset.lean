@@ -37,6 +37,7 @@ disjoint block sums.
 * `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
+* `Finset.abs_sum_le_sum_of_abs_le`: sum separate entrywise absolute-value bounds.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
@@ -54,6 +55,8 @@ disjoint block sums.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
 * `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
+* `Finset.eq_of_sum_le_one`: a family that is nonnegative on `s` and sums to at most `1` over `s`
+  takes the value `1` at most once on `s`.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -95,6 +98,11 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 theorem abs_sum_le_sum_abs_lattice {ι : Type*} (u : ι → E) (s : Finset ι) :
     |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
   le_sum_of_subadditive abs abs_zero.le abs_add_le s u
+
+/-- The absolute value of a finite sum is bounded by the sum of any entrywise bounds. -/
+theorem abs_sum_le_sum_of_abs_le {ι : Type*} {s : Finset ι} {f g : ι → E}
+    (h : ∀ i ∈ s, |f i| ≤ g i) : |∑ i ∈ s, f i| ≤ ∑ i ∈ s, g i :=
+  (abs_sum_le_sum_abs_lattice f s).trans (sum_le_sum h)
 
 /-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
 theorem sum_inf_le_sum_inf_of_nonneg {ι : Type*} (S : Finset ι) (u : ι → E)
@@ -212,6 +220,20 @@ theorem card_filter_odd_le_sum {ι : Type*} (s : Finset ι) (d : ι → ℕ) :
     #{i ∈ s | Odd (d i)} ≤ ∑ i ∈ s, d i := by
   rw [card_filter]
   exact sum_le_sum fun i _ ↦ by split_ifs with h; exacts [h.pos, Nat.zero_le _]
+
+/-- Two entries equal to `1` of a family that is nonnegative on `s` and sums to at most `1` over
+`s` are the same entry. -/
+theorem eq_of_sum_le_one {ι M : Type*} [AddCommMonoidWithOne M] [PartialOrder M]
+    [IsOrderedCancelAddMonoid M] [NeZero (1 : M)] {s : Finset ι} {f : ι → M}
+    (h0 : ∀ i ∈ s, 0 ≤ f i) (hs : ∑ i ∈ s, f i ≤ 1) {a b : ι} (ha : a ∈ s) (hb : b ∈ s)
+    (hfa : f a = 1) (hfb : f b = 1) : a = b := by
+  classical
+  by_contra hab
+  have h := sum_le_sum_of_subset_of_nonneg (insert_subset ha (singleton_subset_iff.2 hb))
+    fun i hi _ ↦ h0 i hi
+  rw [sum_pair hab, hfa, hfb] at h
+  have h1 : (1 : M) ≤ 0 := le_of_add_le_add_left (a := 1) (by simpa using h.trans hs)
+  exact one_ne_zero (h1.antisymm (hfa ▸ h0 a ha))
 
 end Finset
 

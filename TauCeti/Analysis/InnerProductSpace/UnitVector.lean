@@ -34,6 +34,7 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
+* `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
@@ -101,6 +102,12 @@ for `x = 0`. -/
 @[simp]
 theorem real_inner_inv_norm_smul_self (x : F) : ⟪‖x‖⁻¹ • x, x⟫_ℝ = ‖x‖ := by
   simp [real_inner_smul_left, pow_two, ← mul_assoc]
+
+/-- The component of `y` along the direction `‖x‖⁻¹ • x` is at most `‖y‖` in absolute value. For
+`x = 0` it is `0`. -/
+theorem abs_real_inner_inv_norm_smul_le (x y : F) : |⟪‖x‖⁻¹ • x, y⟫_ℝ| ≤ ‖y‖ :=
+  (abs_real_inner_le_norm _ _).trans <| mul_le_of_le_one_left (norm_nonneg y) <|
+    mem_closedBall_zero_iff.1 (inv_norm_smul_mem_unitClosedBall x)
 
 /-- **The norm as a supremum of coefficients.** In a real inner product space, `‖x‖` is the
 supremum of `⟪f, x⟫` over the closed unit ball, attained at `‖x‖⁻¹ • x`. -/

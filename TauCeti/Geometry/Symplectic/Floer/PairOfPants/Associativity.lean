@@ -434,13 +434,10 @@ whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, at the end `∞
 theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 < L) (τ : ℝ)
     (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
     associativityPerturbation H Hout G G' L τ w =
-      pairOfPantsPerturbation (Pi.single inf Hout) w := by
-  funext y
-  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
-    ← associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
-      (G := G) (G' := G') hL τ hHout hw y]
-  ext v
-  simp
+      pairOfPantsPerturbation (Pi.single inf Hout) w :=
+  eq_pairOfPantsPerturbation_single_inf_of_cylindricalEndLift_inf
+    (fun _ x v hz ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v) hw
 
 /-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the
 associativity family is the pair-of-pants datum whose only nonzero Hamiltonian is the output

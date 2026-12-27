@@ -21,6 +21,8 @@ criterion, its scaling law, its comparison with the operator norm
 (`ContinuousLinearMap.sq_norm_le_bilinearHilbertSchmidtEnergy`,
 `ContinuousLinearMap.bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm`), and
 invariance under linear isometric equivalences of the inputs and linear isometries of the output.
+The scaling law of the normalized size `(½ ∑_{i,j} ‖T eᵢ e'ⱼ‖²)^{1/2}` is
+`ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul`.
 -/
 
 public noncomputable section
@@ -103,6 +105,14 @@ theorem bilinearHilbertSchmidtEnergy_smul (c : 𝕜) (T : E →L[𝕜] E₂ →L
   simp [bilinearHilbertSchmidtEnergy_eq_sum
     (stdOrthonormalBasis 𝕜 E) (stdOrthonormalBasis 𝕜 E₂),
     Finset.mul_sum, norm_smul, mul_pow]
+
+/-- The normalized Hilbert–Schmidt size `(½ ∑_{i,j} ‖T eᵢ e'ⱼ‖²)^{1/2}` of a bilinear map is
+homogeneous of degree one. -/
+theorem sqrt_half_bilinearHilbertSchmidtEnergy_smul (c : 𝕜) (T : E →L[𝕜] E₂ →L[𝕜] F) :
+    √(2⁻¹ * (c • T).bilinearHilbertSchmidtEnergy) =
+      ‖c‖ * √(2⁻¹ * T.bilinearHilbertSchmidtEnergy) := by
+  rw [bilinearHilbertSchmidtEnergy_smul, mul_left_comm, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (norm_nonneg c)]
 
 /-- Negating a bilinear map preserves its energy. -/
 @[simp]

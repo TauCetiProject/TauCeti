@@ -480,6 +480,19 @@ theorem zeroOnePartSobolevL_coe (w : zeroOneSobolevSections A μ p k) :
     zeroOnePartSobolevL A μ p k w = w :=
   Subtype.ext (zeroOnePartEnd_of_mem w.property)
 
+/-- A Sobolev `(0,1)`-form is represented by a one-form which is of type `(0,1)` at every point, not
+only almost everywhere. -/
+theorem SobolevSection.exists_isZeroOneForm_represents (w : zeroOneSobolevSections A μ p k) :
+    ∃ θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x,
+      (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) ∧
+        (w : SobolevSection A.tangentHom μ p k).Represents θ := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
+  refine ⟨fun x ↦ (ofComplexManifold ℂ M).zeroOnePart (θ x),
+    fun x ↦ isZeroOneForm_zeroOnePart (θ x), fun i ↦ ?_⟩
+  have h := chartValueL_zeroOnePartSobolevL_ae_coord (hθ i)
+  rwa [zeroOnePartSobolevL_coe] at h
+
 /-- An element of `W^{k,p}` of `V`-valued one-forms is fixed by the `(0,1)`-projection exactly when
 it is a `(0,1)`-form. -/
 theorem coe_zeroOnePartSobolevL_eq_self_iff {w : SobolevSection A.tangentHom μ p k} :

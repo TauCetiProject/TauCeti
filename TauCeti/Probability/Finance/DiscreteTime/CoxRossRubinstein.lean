@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.FactorsThrough
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # The Cox–Ross–Rubinstein tree
@@ -35,6 +37,9 @@ down move. For `0 ≤ q ≤ 1` these products are nonnegative and it is a probab
 * `TauCeti.Finance.crrMeasure_singleton`: the mass of a path.
 * `TauCeti.Finance.isProbabilityMeasure_crrMeasure`: the path measure is a probability measure
   for `0 ≤ q ≤ 1`.
+* `TauCeti.Finance.crrMeasure_eq_pi`, `TauCeti.Finance.integral_prod_crrMeasure`,
+  `TauCeti.Finance.integral_crrPrice`: for `0 ≤ q ≤ 1`, the path measure as a product measure, and
+  the means of a product of functions of the single moves and of the price.
 * `TauCeti.Finance.crrFiltration_zero`, `TauCeti.Finance.measurableSet_crrFiltration_iff`: time
   zero carries no information, and a set is known at time `t` iff it depends only on the first
   `t` moves.
@@ -115,6 +120,11 @@ theorem crrPrice_of_le (S₀ a b : ℝ) {t : ℕ} (ht : T ≤ t) (ω : Fin T →
   simp only [crrPrice]
   congr 1
   exact prod_congr (filter_true_of_mem fun k _ ↦ k.isLt.trans_le ht) fun _ _ ↦ rfl
+
+/-- The price started at `S₀` is `S₀` times the price started at `1`. -/
+theorem crrPrice_eq_mul_crrPrice_one (S₀ a b : ℝ) (t : ℕ) (ω : Fin T → Bool) (i : Fin 1) :
+    crrPrice T S₀ a b t ω i = S₀ * crrPrice T 1 a b t ω i := by
+  rw [crrPrice_def, crrPrice_def, one_mul]
 
 /-- One step of the price multiplies it by `1 + b` after an up move and `1 + a` after a down
 move. -/
@@ -271,6 +281,37 @@ theorem isProbabilityMeasure_crrMeasure {q : ℝ} (hq₀ : 0 ≤ q) (hq₁ : q �
     rw [← Fintype.prod_sum (fun (_ : Fin T) (x : Bool) ↦ if x then q else 1 - q)]
     simp
   simp [hsum]
+
+/-- For `0 ≤ q ≤ 1`, the path measure is the product over the periods of the law that gives an up
+move the mass `q` and a down move the mass `1 - q`. -/
+theorem crrMeasure_eq_pi {q : ℝ} (hq : q ∈ Set.Icc 0 1) :
+    crrMeasure T q = Measure.pi fun _ ↦ ProbabilityTheory.bernoulliMeasure true false ⟨q, hq⟩ := by
+  have := isProbabilityMeasure_crrMeasure (T := T) hq.1 hq.2
+  refine Measure.ext_of_measureReal_singleton fun ω ↦ ?_
+  rw [Probability.measureReal_pi_bernoulliMeasure_singleton, measureReal_def,
+    crrMeasure_singleton, ENNReal.toReal_ofReal]
+  exact prod_nonneg fun k _ ↦ by split_ifs <;> linarith [hq.1, hq.2]
+
+/-- For `0 ≤ q ≤ 1`, the mean under the path measure of a product of functions `g k` of the
+single moves is the product of the means `q g k true + (1 - q) g k false`. -/
+theorem integral_prod_crrMeasure {𝕜 : Type*} [RCLike 𝕜] {q : ℝ} (hq : q ∈ Set.Icc 0 1)
+    (g : Fin T → Bool → 𝕜) :
+    ∫ ω, ∏ k, g k (ω k) ∂crrMeasure T q = ∏ k, (q * g k true + (1 - q) * g k false) := by
+  rw [crrMeasure_eq_pi hq, integral_fintype_prod_eq_prod]
+  simp only [ProbabilityTheory.integral_bernoulliMeasure, RCLike.real_smul_eq_coe_mul,
+    RCLike.ofReal_sub, RCLike.ofReal_one]
+
+/-- For `0 ≤ q ≤ 1`, the mean of the price at time `t` under the path measure is
+`S₀ (q (1 + b) + (1 - q) (1 + a)) ^ min T t`. -/
+theorem integral_crrPrice {q : ℝ} (hq : q ∈ Set.Icc 0 1) (S₀ a b : ℝ) (t : ℕ) (i : Fin 1) :
+    ∫ ω, crrPrice T S₀ a b t ω i ∂crrMeasure T q =
+      S₀ * (q * (1 + b) + (1 - q) * (1 + a)) ^ min T t := by
+  simp only [crrPrice_def, prod_filter]
+  rw [integral_const_mul, integral_prod_crrMeasure hq
+    fun k x ↦ if (k : ℕ) < t then if x then 1 + b else 1 + a else 1,
+    ← Fin.card_filter_val_lt, ← prod_const, prod_filter]
+  refine congrArg _ (prod_congr rfl fun k _ ↦ ?_)
+  by_cases hk : (k : ℕ) < t <;> simp [hk]
 
 /-! ### Checks -/
 

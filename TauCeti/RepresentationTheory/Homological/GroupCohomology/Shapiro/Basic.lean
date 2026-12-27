@@ -8,9 +8,11 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Shapiro
 public import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 
 public import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 
 /-!
@@ -147,8 +149,7 @@ theorem map_resCoindToHom_comp_coindIso_hom {B : Rep.{u} k G} (f : res S.subtype
   rw [coindIso_hom, ← map_comp]
   -- The adjunct followed by the counit is `f` again.
   congr 1
-  exact ((resCoindAdjunction k S.subtype).homEquiv_counit _ _ _).symm.trans
-    ((resCoindHomEquiv.{u} S.subtype B A).toEquiv.symm_apply_apply f)
+  exact resMap_resCoindToHom_comp_counit S.subtype B A f
 
 /-- **Restriction through Shapiro's lemma.** For a `G`-representation `B`, the map induced by the
 unit `B ⟶ Coind_S^G Res_S B` of restriction–coinduction, followed by Shapiro's isomorphism, is
@@ -195,29 +196,20 @@ isomorphisms carry the map it induces on cohomology to the map of the pair `(f',
 (`TauCeti.groupCohomology.coindIso_hom_comp_map`). -/
 noncomputable def coindPullback (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A') :
     res f (coind S.subtype (res S.subtype A)) ⟶ coind S'.subtype (res S'.subtype A') :=
-  Rep.ofHom
-    { toFun F := ⟨fun x ↦ φ.hom (F.val (f x)), fun s x ↦ by
-        have hF := F.property (f' s) (f x)
-        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply,
-          hf'] at hF ⊢
-        rw [map_mul, hF]
-        exact Rep.hom_comm_apply φ s _⟩
-      map_add' F F' := by
-        ext x
-        simp
-      map_smul' c F := by
-        ext x
-        simp
-      isIntertwining' y := by
-        ext F x
-        simp }
+  -- Composition with `f` lands in the functions that are covariant for the restriction of
+  -- `A.ρ.comp f` to `S'`, where `φ` is equivariant.
+  Rep.ofHom ((Representation.coindMap S'.subtype (φ.hom.res S'.subtype)).comp
+    (Representation.coindPrecomp (α := f') (MonoidHom.ext hf') fun s ↦ congrArg A.ρ (hf' s).symm))
 
 /-- `coindPullback` sends `F` to `x ↦ φ (F (f x))`. -/
 @[simp]
 theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
     (F : coind S.subtype (res S.subtype A)) (x : G') :
-    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
-  (rfl)
+    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) := by
+  -- The value of a composite of morphisms and of `Representation.coindMap` is unfolded by
+  -- definition. The two steps are the value lemmas of `res` and of `coindPrecomp`.
+  refine (congrFun (Representation.IntertwiningMap.coe_res φ.hom S'.subtype) _).trans ?_
+  exact congrArg φ.hom (Representation.coindPrecomp_apply _ _ F x)
 
 /-- **Shapiro's isomorphism is natural along compatible pairs.** For a compatible pair `(f, φ)`
 and a homomorphism `f' : S' →* S` lying over `f`, with `φ'` the linear map of `φ` seen as a
@@ -276,10 +268,7 @@ theorem map_id_eq_zero_iff_of_comp_eq_resCoindToHom {Γ : Type u} [Group Γ] {X 
     (coindIso (res f B) n).toLinearEquiv.injective
   have he : Function.Injective (map (MonoidHom.id G) e.hom n) :=
     ((functor k G n).mapIso e).toLinearEquiv.injective
-  -- the map along the bijection `f` is the `hom` of Mathlib's `mapIso` for the inverse of `f`
-  have hd : Function.Injective (map f (𝟙 (res f B)) n) :=
-    (mapIso (MulEquiv.ofBijective f hf).symm (LinearEquiv.refl k B.V)
-      (fun _ ↦ LinearMap.ext fun _ ↦ by simp) n (A := res f B)).toLinearEquiv.injective
+  have hd := (map_bijective hf (φ := 𝟙 (res f B)) Function.bijective_id n).injective
   refine (map_eq_zero_iff _ he).symm.trans <| (map_eq_zero_iff _ hc).symm.trans ?_
   rw [← hS, hD]
   exact map_eq_zero_iff _ hd

@@ -56,6 +56,8 @@ The lemmas about pure tensors state the ones of
   `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
 * `TauCeti.LinearScalarExtension.incl_comp_map_smul` and `TauCeti.LinearScalarExtension.isoLift`:
   the converse, an `E`-linear functor restricts to a semilinear one and is its extension.
+* `TauCeti.LinearScalarExtension.naturality_of_tmul`: a family of morphisms between additive
+  functors on the extension of scalars which is natural on pure tensors is natural.
 
 ## References
 
@@ -123,6 +125,13 @@ instance : Preadditive (LinearScalarExtension φ C) :=
 def tmul {X Y : C} (a : E) (f : X ⟶ Y) : (mk X : LinearScalarExtension φ C) ⟶ mk Y :=
   letI := φ.toAlgebra
   LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f
+
+/-- The pure tensor `a ⊗ f` is the pure tensor of the linear tensor product
+`TauCeti.LinearTensor k (SingleObj E) C` of `a`, as a morphism of `SingleObj E`, and `f`. -/
+theorem tmul_def {X Y : C} (a : E) (f : X ⟶ Y) :
+    letI := φ.toAlgebra
+    tmul (φ := φ) a f = LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f :=
+  (rfl)
 
 /-- Pure tensors compose by the product of the scalars and the composite of the morphisms. -/
 @[reassoc (attr := simp)]
@@ -600,6 +609,26 @@ theorem isoWhiskerLeft_isoLift :
   (isoWhiskerLeft_liftUnique _ _ _).trans (Iso.refl_trans _)
 
 end Universal
+
+section Naturality
+
+variable {k : Type w} [CommSemiring k] {E : Type w'} [CommRing E] {φ : k →+* E}
+  {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
+  {D : Type u₂} [Category.{v₂} D] [Preadditive D]
+
+/-- A family of morphisms between two additive functors on the extension of scalars is natural as
+soon as it is natural with respect to pure tensors. -/
+theorem naturality_of_tmul {F G : LinearScalarExtension φ C ⥤ D} [F.Additive] [G.Additive]
+    (α : ∀ X, F.obj X ⟶ G.obj X)
+    (h : ∀ {X Y : C} (a : E) (f : X ⟶ Y),
+      F.map (tmul (φ := φ) a f) ≫ α (mk Y) = α (mk X) ≫ G.map (tmul a f))
+    {X Y : LinearScalarExtension φ C} (t : X ⟶ Y) : F.map t ≫ α Y = α X ≫ G.map t := by
+  induction t using hom_induction_on with
+  | tmul a f => exact h a f
+  | add t t' ht ht' => simp only [F.map_add, G.map_add, Preadditive.add_comp,
+      Preadditive.comp_add, ht, ht']
+
+end Naturality
 
 end LinearScalarExtension
 
