@@ -166,9 +166,7 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
       Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
   rw [← hA.holonomyInvariants_eq_invariants hp x₀ hx₀]
-  refine mem_holonomyInvariants.2 fun _ hh ↦ ?_
-  obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
-  exact hA.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv ξ
+  exact hA.evalKerAdCovariantDeriv_mem_holonomyInvariants hβ ξ
 
 variable [FiniteDimensional ℝ EB] [IB.Boundaryless]
 
