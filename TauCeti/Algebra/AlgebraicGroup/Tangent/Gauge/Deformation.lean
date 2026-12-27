@@ -134,8 +134,9 @@ theorem pointGauge_dualNumberPoint_eq_iff {A : Derivation R H (Bialgebra.CounitA
   rw [← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd,
     ← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd',
     pointGauge_dualNumberPoint_dualNumberTangentEquiv, dualNumberTangentEquiv.injective.eq_iff,
-    Prod.mk.injEq, and_iff_right rfl, mapValueLinear_sndHom_dualNumberTangentEquiv,
-    mapValueLinear_sndHom_dualNumberTangentEquiv, sub_eq_iff_eq_add', eq_sub_iff_add_eq, eq_comm]
+    Prod.mk.injEq, and_iff_right rfl]
+  simp only [mapValueLinear_sndHom_dualNumberTangentEquiv]
+  exact ⟨fun h ↦ by rw [← h, sub_sub_cancel], fun h ↦ by rw [h, sub_sub_cancel]⟩
 
 /-- **Gauge equivalence of first-order deformations.** Two lifts `A + ε C` and `A + ε C'` of `A`
 are carried to one another by a point of `G(B[ε])` over the identity exactly when `C - C'` lies

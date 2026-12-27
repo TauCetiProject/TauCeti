@@ -270,6 +270,7 @@ theorem dualNumberPoint_add (x y : Derivation R H (Bialgebra.CounitAlgebra R H B
 
 /-- Subtracting tangent vectors divides their dual-number points:
 `1 + ε (x - y) = (1 + ε x) (1 + ε y)⁻¹`. -/
+@[simp]
 theorem dualNumberPoint_sub (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     (x - y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint⁻¹ :=
   eq_mul_inv_of_mul_eq (by rw [← dualNumberPoint_add, sub_add_cancel])

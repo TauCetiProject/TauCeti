@@ -39,9 +39,9 @@ ker ∇_ad → ker (𝔤/𝔫 → 𝔤/𝔟) → coker (𝔫 → 𝔟) → coker
 ```
 
 (all terms tensored with `B`), whose outer terms are the infinitesimal automorphisms and the
-first-order deformations of the connection `D + A`. When `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose
-neutral element is the differential of `2ρ^∨`, as for a principal `sl₂`-triple in characteristic
-zero, the first map is injective and the last map is surjective.
+first-order deformations of the connection `D + A`. Over a field of characteristic zero, when
+`∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the differential of `2ρ^∨`, the first
+map is injective and the last map is surjective.
 
 The connection `∇_ad` is linear over the base ring `R` only, so all modules are `R`-modules. For
 `B = R⸨t⸩` and `D = d/dt` this is the punctured formal disc.

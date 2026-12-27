@@ -130,12 +130,14 @@ noncomputable def operArrowSetoid : Setoid (operArrows e D A ψ) :=
 variable {e D A ψ}
 
 /-- The definition of `Derivation.operDeformations`. -/
+@[simp]
 theorem mem_operDeformations_iff {d : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])} :
     d ∈ operDeformations e A ψ ↔
       d ∈ dualNumberLifts H A ∧ HasOperSymbol e d fun i ↦ inl (ψ i) :=
   Iff.rfl
 
 /-- The definition of `Derivation.operArrows`. -/
+@[simp]
 theorem mem_operArrows_iff {g : WithConv (H →ₐ[R] B[ε])} :
     g ∈ operArrows e D A ψ ↔ g ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker ∧
       HasOperSymbol e (D.mapCoeffsToDualNumber.pointGauge g (mapValue (inlAlgHom R B B) A))

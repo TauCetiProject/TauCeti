@@ -71,7 +71,7 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
 * `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
-  lowers the weight by at most `2`.
+  lowers the weight by at least `2`.
 * `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
   `x ↦ ⁅x, f⁆ - δ x - c x`, for every derivation `δ` of `B` and every scalar `c`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
@@ -264,7 +264,7 @@ theorem eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
   rw [LieFiltration.ofEigenspaceAd_layer] at hy
   exact Submodule.disjoint_def.1 hdisj y hy (hle hfy)
 
-/-- **Bracketing with `f` lowers positive weights by at most `2`.** If `y ∈ B ⊗ 𝔤` has positive
+/-- **Bracketing with `f` lowers positive weights by at least `2`.** If `y ∈ B ⊗ 𝔤` has positive
 weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
 theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Type*} [CommRing B]
     [Algebra K B] {i : ℤ} {y : B ⊗[K] 𝔤}
@@ -277,7 +277,7 @@ theorem mem_baseChange_layer_add_two_of_lie_mem (t : IsSl2Triple h e f) {B : Typ
   obtain ⟨z, hz, hyz⟩ := Submodule.exists_mem_baseChange_add_lie_mem
     (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) hyf
   rw [← add_lie] at hyz
-  rw [eq_neg_of_add_eq_zero_left (eq_zero_of_mem_baseChange_of_lie_mem
+  rw [eq_neg_of_add_eq_zero_left (Submodule.eq_zero_of_mem_baseChange_of_lie_mem
     (fun _ ↦ t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e)
     (add_mem hy (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hz)) hyz)]
   exact neg_mem hz

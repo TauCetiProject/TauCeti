@@ -32,6 +32,8 @@ submodules that need not be Lie submodules also pass to the base change.
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 * `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
   `⁅x, m⁆` survives base change.
+* `Submodule.eq_zero_of_mem_baseChange_of_lie_mem`: injectivity of `x ↦ ⁅x, m⁆` modulo a submodule
+  survives flat base change.
 
 ## References
 
@@ -158,5 +160,20 @@ theorem exists_mem_baseChange_add_lie_mem {m : M} {p r : Submodule R M} {q : Sub
     refine ⟨a • x, smul_mem _ a hx, ?_⟩
     rw [smul_lie (L := A ⊗[R] L) a x ((1 : A) ⊗ₜ[R] m), ← smul_add]
     exact smul_mem _ a hxv
+
+/-- If `x ↦ ⁅x, m⁆` is injective from `q` to `M ⧸ r`, then `x ↦ ⁅x, 1 ⊗ₜ m⁆` is injective from
+`q.baseChange A` to the quotient by `r.baseChange A`, for a flat algebra `A`. -/
+theorem eq_zero_of_mem_baseChange_of_lie_mem [Module.Flat R A] {m : M} {r : Submodule R M}
+    {q : Submodule R L} (h : ∀ x ∈ q, ⁅x, m⁆ ∈ r → x = 0) {x : A ⊗[R] L}
+    (hx : x ∈ q.baseChange A) (hxr : ⁅x, (1 : A) ⊗ₜ[R] m⁆ ∈ r.baseChange A) : x = 0 := by
+  let g : L →ₗ[R] M := (LieModule.toEnd R L M : L →ₗ[R] Module.End R M).flip m
+  have hg (z : A ⊗[R] L) : g.baseChange A z = ⁅z, (1 : A) ⊗ₜ[R] m⁆ := by
+    induction z with
+    | tmul a z => simp [g]
+    | add y z hy hz => rw [map_add, hy, hz, add_lie (L := A ⊗[R] L) y z ((1 : A) ⊗ₜ[R] m)]
+  have hbot : q ⊓ r.comap g = ⊥ := (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 hz.2
+  rw [← mem_bot A, ← baseChange_bot, ← hbot, baseChange_inf_of_flat, baseChange_comap_of_flat,
+    mem_inf, mem_comap, hg]
+  exact ⟨hx, hxr⟩
 
 end Submodule

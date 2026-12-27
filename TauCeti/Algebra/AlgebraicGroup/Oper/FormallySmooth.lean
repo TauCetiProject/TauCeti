@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Exponential
+import TauCeti.Algebra.Lie.Graded.BaseChange
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
