@@ -20,6 +20,8 @@ the scheme-side form of `GeneralLinear.coordinateHopfAlgebraBaseChangeIso`.
 
 * `TauCeti.GeneralLinear.groupSchemeBaseChangeIso`: the canonical base-change isomorphism for
   general linear group schemes.
+* `TauCeti.GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm`: base change does not change
+  the matrix of a point.
 * `TauCeti.GeneralLinear.hopfIdealBaseChangeIso`: the corresponding comparison for a closed
   subgroup presented by compatible Hopf ideals before and after base change, unfolded by
   `TauCeti.GeneralLinear.hopfIdealBaseChangeIso_def`.
@@ -47,6 +49,23 @@ noncomputable def groupSchemeBaseChangeIso :
     (AlgebraicGeometry.hopfSpec (CommRingCat.of S)).mapIso
       (coordinateHopfAlgebraBaseChangeIso R S n).symm.op ≪≫
     eqToIso (groupScheme_def S n).symm
+
+/-! ## Points under base change -/
+
+/-- **Base change of `GLₙ` does not change matrices of points**: a point of the base change of
+`GLₙ/R` with values in an `S`-algebra has the same matrix when it is restricted to `O(GLₙ/R)` and
+when it is read in `O(GLₙ/S)`. -/
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm {A : Type*} [CommRing A] [Algebra S A]
+    [Algebra R A] [IsScalarTower R S A]
+    (f : WithConv (CommHopfAlgCat.baseChange (K := S) (coordinateHopfAlgebra R n) →ₐ[S] A)) :
+    pointsMulEquiv (R := R) n ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S)
+        (A := coordinateHopfAlgebra R n) (R := A)).symm f) =
+      pointsMulEquiv (R := S) n
+        (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso R S n).inv.hom f) := by
+  ext i j
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    pointToGeneralLinear_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply_apply, coordinateHopfAlgebraBaseChangeIso_inv_hom_X]
 
 /-! ## Closed subgroups under base change -/
 

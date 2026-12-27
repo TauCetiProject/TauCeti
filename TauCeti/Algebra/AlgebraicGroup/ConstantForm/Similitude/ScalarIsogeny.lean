@@ -86,6 +86,8 @@ the fppf quotient statement is then the first isomorphism theorem for affine gro
 * `TauCeti.ConstantFormSimilitude.mem_quotientPointsSubgroup_kernelHopfIdeal_scalarMulMap_iff`
   and `TauCeti.ConstantFormSimilitude.isCentral_kernelHopfIdeal_scalarMulMap`: the
   scheme-theoretic kernel is the antidiagonal `μ₂`, and it is central.
+* `TauCeti.ConstantFormSimilitude.isCentralPoint_of_pointsMulEquiv_fst_eq_scalar`: a similitude
+  whose matrix is scalar is a central point.
 * `TauCeti.ConstantFormSimilitude.isCentralIsogeny_scalarMulMap`: multiplication by scalars is a
   central isogeny.
 * `TauCeti.ConstantFormSimilitude.isIso_kernelFppfQuotientHom_scalarMulMap`: `GSim(C)` is the
@@ -676,6 +678,22 @@ theorem isCentral_kernelHopfIdeal_scalarMulMap :
   rw [map_mul, map_mul]
   refine Prod.ext (mul_comm _ _) (Subtype.ext ?_)
   rw [Prod.snd_mul, Prod.snd_mul, Subgroup.coe_mul, Subgroup.coe_mul, hχ.2]
+  exact Matrix.GeneralLinearGroup.scalar_commute _ _
+
+variable {R n C} in
+/-- A similitude whose matrix is scalar is a central point of `GSim(C)`. -/
+theorem isCentralPoint_of_pointsMulEquiv_fst_eq_scalar {A : Type w} [CommRing A] [Algebra R A]
+    {g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)}
+    {c : Aˣ} (hc : (pointsMulEquiv R n C (A := A) g : GL (Fin n) A × Aˣ).1 =
+      Matrix.GeneralLinearGroup.scalar (Fin n) c) :
+    HopfAlgebra.IsCentralPoint g := by
+  rw [HopfAlgebra.isCentralPoint_def]
+  intro B _ _ φ h
+  apply (pointsMulEquiv R n C (A := B)).injective
+  rw [map_mul, map_mul, pointsMulEquiv_mapValue]
+  refine Subtype.ext (Prod.ext ?_ (mul_comm _ _))
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.fst_mul, Prod.fst_mul, coe_pointsSubgroupMap,
+    Prod.map_fst, hc, Matrix.GeneralLinearGroup.map_scalar]
   exact Matrix.GeneralLinearGroup.scalar_commute _ _
 
 /-- **`𝔾_m × G_C → GSim(C)` is a central isogeny**, over every commutative ring and for every

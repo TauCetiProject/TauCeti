@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
@@ -63,6 +64,8 @@ None of these identities uses a property of `C`.
   `O(GLₙ) ⊗[R] R[T;T⁻¹]` of `GLₙ × 𝔾_m`, with the coordinate morphisms `inl` and `inr` of its two
   projections, the generic matrix `matrixCoord` and the multiplier coordinate
   `multiplierCoord`.
+* `TauCeti.ConstantFormSimilitude.tensorProductIsoAmbient`: its presentation as a tensor product,
+  under which `inl` and `inr` are the inclusions of the two factors.
 * `TauCeti.ConstantFormSimilitude.relationMatrix`: the matrix of defining relations
   `X C Xᵀ - r C`.
 * `TauCeti.ConstantFormSimilitude.definingHopfIdeal`: the Hopf ideal its entries generate, and
@@ -82,7 +85,8 @@ None of these identities uses a property of `C`.
 * `TauCeti.ConstantFormSimilitude.pointsSubgroup` and
   `TauCeti.ConstantFormSimilitude.pointsMulEquiv`: the points are the pairs `(h, r)` with
   `h C hᵀ = r C`, with `pointsMulEquiv_fst` and `pointsMulEquiv_snd` computing the two
-  components, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
+  components, `pointsMulEquiv_mapDomain_inl_comp_coordinateMap` identifying the first one with the
+  projection to `GLₙ`, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
   componentwise map `pointsSubgroupMap`, read for algebra homomorphisms as `pointsMulEquiv_comp`;
   `coordinateHopfAlgebra_algHom_ext`: algebra homomorphisms out of the coordinate Hopf algebra
   are determined by their similitudes.
@@ -132,6 +136,26 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
   _root_.CommHopfAlgCat.ofHom
     (Bialgebra.TensorProduct.includeRight (R := R)
       (H₁ := GeneralLinear.coordinateHopfAlgebra R n) (H₂ := R[T;T⁻¹]))
+
+/-- The coordinate Hopf algebra of `GLₙ × 𝔾_m`, presented as a tensor product. -/
+noncomputable def tensorProductIsoAmbient :
+    _root_.CommHopfAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R n ⊗[R] R[T;T⁻¹]) ≅
+      ambientHopfAlgebra R n :=
+  Iso.refl _
+
+/-- On the left tensor factor `tensorProductIsoAmbient` is `inl`. -/
+@[reassoc (attr := simp)]
+theorem includeLeft_comp_tensorProductIsoAmbient_hom :
+    CommHopfAlgCat.includeLeft (GeneralLinear.coordinateHopfAlgebra R n) (.of R R[T;T⁻¹]) ≫
+      (tensorProductIsoAmbient R n).hom = inl R n :=
+  Category.comp_id _
+
+/-- On the right tensor factor `tensorProductIsoAmbient` is `inr`. -/
+@[reassoc (attr := simp)]
+theorem includeRight_comp_tensorProductIsoAmbient_hom :
+    CommHopfAlgCat.includeRight (GeneralLinear.coordinateHopfAlgebra R n) (.of R R[T;T⁻¹]) ≫
+      (tensorProductIsoAmbient R n).hom = inr R n :=
+  Category.comp_id _
 
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
@@ -720,6 +744,19 @@ theorem pointsMulEquiv_fst
         Matrix (Fin n) (Fin n) A) =
       (matrixCoord R n).map fun x ↦ f.ofConv ((coordinateMap R n C).hom x) := by
   rw [pointsMulEquiv, quotientPointsMulEquiv_fst, coordinateMap_def]
+
+/-- The matrix of a point of `GSim(C)` is the matrix of its image under the projection to `GLₙ`. -/
+theorem pointsMulEquiv_mapDomain_inl_comp_coordinateMap
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)) :
+    GeneralLinear.pointsMulEquiv n (BialgHom.mapDomain (inl R n ≫ coordinateMap R n C).hom f) =
+      (pointsMulEquiv R n C (A := A) f : GL (Fin n) A × Aˣ).1 := by
+  refine Units.ext ?_
+  rw [pointsMulEquiv_fst, matrixCoord_def]
+  ext i j
+  rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
+    Matrix.map_apply, Matrix.map_apply, GeneralLinear.genericMatrix_apply,
+    CommHopfAlgCat.hom_comp]
+  exact BialgHom.mapDomain_apply_apply _ _ _
 
 variable (A) in
 /-- **The multiplier on points**, `(h, r) ↦ r`, on the similitudes of `C`. -/
