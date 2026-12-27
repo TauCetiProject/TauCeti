@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Groebner.PurePower
+public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
 import TauCeti.Algebra.MvPolynomial.ConstantCoeff
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.InfinitelyManyVariables
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Shape
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.SquaresOfVariables
 
 /-!
 # Fat points at the origin
@@ -21,6 +24,16 @@ than `dim A` as soon as some `n i ≥ 2`. These ideals show that the count of po
 dropped from the results that find a single generator of `A` by separating the points.
 
 * `TauCeti.zeroLocus_span_range_X_pow`: the only point of `I` is the origin.
+* `TauCeti.pointMultiplicity_span_range_X_pow_zero` and
+  `TauCeti.pointMultiplicity_span_range_X_pow_of_ne_zero`: for finite `σ` the origin has
+  multiplicity `∏ i, n i = dim A`, and every other point multiplicity `0`. Every polynomial
+  vanishing at the origin has a power in `I`, so `A` is local and is its own local ring at the
+  origin (`MvPolynomial.pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical`). For
+  `(x², y²)` the multiplicity is `4`.
+* `TauCeti.pointMultiplicity_span_range_X_sq_zero_ne_rootMultiplicity_minpoly`: for at least
+  two variables, all of exponent `2`, the multiplicity of the origin (`2 ^ |σ|` for finite `σ`)
+  differs from its multiplicity `2` as a root of the minimal polynomial `T²` of each variable
+  class, so by `Ideal.exists_shape_iff` no variable generates `A`.
 * `MvPolynomial.not_surjective_aeval_mk_span_range_X_sq`: for finitely many but at least two
   variables, all of exponent `2`, no element of `A` generates `A` as a `k`-algebra. The class of
   `f` minus its constant term is a sum of `|σ|` elements of square zero, so its power `|σ| + 1`
@@ -42,7 +55,11 @@ dropped from the results that find a single generator of `A` by separating the p
 
 * B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS Regional Conference Series in
   Mathematics 97, AMS, 2002, Proposition 2.3 and the paragraph before it (the shape lemma and the
-  linear change of coordinates, for radical ideals).
+  linear change of coordinates, for radical ideals), Proposition 2.5 (the local ring at a point).
+* D. A. Cox, *Stickelberger and the Eigenvalue Theorem*, arXiv:2007.12573, p. 1 (the multiplicity
+  of a point).
+* D. A. Cox and C. D'Andrea, *Subresultants and the Shape Lemma*, arXiv:2112.10306, Lemma 2.2
+  (multiplicities and the shape lemma).
 -/
 
 public section
@@ -61,6 +78,70 @@ theorem zeroLocus_span_range_X_pow (K : Type*) [Field K] [Algebra k K] {n : σ �
     zeroLocus K (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ k))) = {0} := by
   ext a
   simp [zeroLocus_span, funext_iff, pow_eq_zero_iff (hn _)]
+
+/-- Every polynomial vanishing at the origin has a power in the ideal `(X i ^ n i | i ∈ σ)`, as
+every variable does. -/
+private theorem vanishingIdeal_zero_le_radical_span_range_X_pow (n : σ → ℕ) :
+    vanishingIdeal k {(0 : σ → k)} ≤
+      (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ k))).radical := by
+  intro p hp
+  have hX : Ideal.span (Set.range (X : σ → MvPolynomial σ k)) ≤
+      (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ k))).radical :=
+    Ideal.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦ ⟨n i, Ideal.subset_span ⟨i, rfl⟩⟩
+  refine hX <| (Set.image_univ (f := (X : σ → MvPolynomial σ k)) ▸ mem_ideal_span_X_image).mpr ?_
+  intro m hm
+  by_contra! h
+  obtain rfl : m = 0 := Finsupp.ext fun i ↦ h i (Set.mem_univ i)
+  rw [mem_vanishingIdeal_singleton_iff] at hp
+  exact mem_support_iff.mp hm (by simpa [constantCoeff_eq] using hp)
+
+/-- **The multiplicity of a fat point.** For finitely many variables, the origin is a point of
+multiplicity `∏ i, n i` of the ideal `(X i ^ n i | i ∈ σ)`: the whole quotient, of that dimension
+(`TauCeti.finrank_quotient_span_range_X_pow`), is local at the origin. For `(x ^ 2, y ^ 2)` this is
+`4`. When some `n i` is `0` the ideal is the unit ideal and both sides are `0`. -/
+@[simp]
+theorem pointMultiplicity_span_range_X_pow_zero [Fintype σ] (n : σ → ℕ) :
+    pointMultiplicity (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ k))) 0 =
+      ∏ i, n i := by
+  rw [pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical
+    (vanishingIdeal_zero_le_radical_span_range_X_pow n), finrank_quotient_span_range_X_pow]
+
+/-- Away from the origin, the ideal `(X i ^ n i | i ∈ σ)` has multiplicity `0`: a point `a ≠ 0` is
+not a zero of `X i ^ n i` for a coordinate with `a i ≠ 0`. -/
+theorem pointMultiplicity_span_range_X_pow_of_ne_zero (n : σ → ℕ) {a : σ → k} (ha : a ≠ 0) :
+    pointMultiplicity (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ k))) a = 0 := by
+  refine pointMultiplicity_eq_zero_of_notMem fun hmem ↦ ha <| funext fun i ↦ ?_
+  simp only [zeroLocus_span, Set.forall_mem_range] at hmem
+  exact eq_zero_of_pow_eq_zero (by simpa using hmem i)
+
+/-- **The squares of the variables fail the shape criterion.** For at least two variables, the
+multiplicity of the origin as a point of `(X i ^ 2 | i ∈ σ)` is not its multiplicity `2` as a
+root of the minimal polynomial `T ^ 2` of the class of any variable `X j`: it is `2 ^ |σ|` for
+finitely many variables, and `0` for infinitely many, where the quotient is infinite-dimensional.
+So, by the criterion `Ideal.exists_shape_iff`, the ideal is not generated by a polynomial in `X j`
+and polynomials `X i - g i (X j)`. For `(x ^ 2, y ^ 2)` the multiplicity is `4`. -/
+theorem pointMultiplicity_span_range_X_sq_zero_ne_rootMultiplicity_minpoly [Nontrivial σ]
+    (j : σ) :
+    pointMultiplicity (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial σ k))) 0 ≠
+      (minpoly k (Ideal.Quotient.mk (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial σ k)))
+        (X j))).rootMultiplicity 0 := by
+  rw [minpoly_quotient_mk_X_span_range_X_sq, ← sub_zero Polynomial.X, ← map_zero Polynomial.C,
+    Polynomial.rootMultiplicity_X_sub_C_pow]
+  cases finite_or_infinite σ
+  · have := Fintype.ofFinite σ
+    rw [pointMultiplicity_span_range_X_pow_zero, Finset.prod_const, Finset.card_univ]
+    have h2 : 2 ≤ Fintype.card σ := Fintype.one_lt_card
+    have h4 : 2 ^ 2 ≤ 2 ^ Fintype.card σ := Nat.pow_le_pow_right two_pos h2
+    omega
+  · rw [pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical
+      (vanishingIdeal_zero_le_radical_span_range_X_pow _),
+      finrank_of_not_finite not_moduleFinite_quotient_span_range_X_sq]
+    simp
+
+/-- The origin is a point of multiplicity `4` of `(x², y²)`. -/
+example : pointMultiplicity
+    (Ideal.span (Set.range fun i ↦ (X i ^ 2 : MvPolynomial (Fin 2) k))) 0 = 4 := by
+  simp
 
 end TauCeti
 
