@@ -49,6 +49,7 @@ open Complex Real
 namespace Complex
 
 /-- Rotation by `exp (2πi / e)` does not change `e`-th powers. For `e = 0` both sides are `1`. -/
+@[simp]
 theorem exp_two_pi_mul_I_div_mul_pow (e : ℕ) (z : ℂ) :
     (exp (2 * π * I / e) * z) ^ e = z ^ e := by
   obtain rfl | he := eq_or_ne e 0

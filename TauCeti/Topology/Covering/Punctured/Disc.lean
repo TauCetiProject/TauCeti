@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Cyclic
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Quotient.ActingGroup
+public import TauCeti.Analysis.Normed.Ring.Basic
 
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -46,8 +47,6 @@ unique, but only unique up to the rotations of `𝔻*` by `e`-th roots of unity.
 * `TauCeti.pow_mem_ball_zero_one_diff_singleton_iff`: for `e ≠ 0`, `z ^ e` lies in the punctured
   unit ball exactly when `z` does.
 * `TauCeti.puncturedDiscPow`: the map `z ↦ z ^ e` from `𝔻*` to itself, for `e ≠ 0`.
-* `TauCeti.mul_mem_puncturedDisc_of_norm_eq_one`: in a normed ring with multiplicative
-  norm, multiplication by an element of norm `1` maps each punctured ball about `0` to itself.
 * `TauCeti.exists_path_pow_im_neg`: a point of `𝔻*` whose `e`-th power lies in the lower
   half-plane is joined over that half-plane to an `e`-th root of a given point.
 * `TauCeti.puncturedDiscPow_mul`: the power maps compose, `z ^ (e * f) = (z ^ f) ^ e`.
@@ -147,14 +146,6 @@ theorem zpowers_puncturedDiscCircle_eq_top :
   -- of the mapped loop `puncturedDiscCircle`.
   exact puncturedDiscStarConvex.fundamentalGroupMulEquivInt_sphereLoop puncturedDiscRadius_pos
     puncturedDiscSphere_subset
-
-/-- In a normed ring with multiplicative norm, multiplication by an element of norm `1` maps each
-punctured ball about `0` to itself. -/
-theorem mul_mem_puncturedDisc_of_norm_eq_one {𝕜 : Type*} [NormedRing 𝕜] [NormMulClass 𝕜] {r : ℝ}
-    {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(ball (0 : 𝕜) r \ {0})) : ζ * w ∈ ball (0 : 𝕜) r \ {0} := by
-  have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
-  refine ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 w.property.1)), ?_⟩
-  exact norm_ne_zero_iff.1 (h.trans_ne (norm_ne_zero_iff.2 w.property.2))
 
 /-- The scalar action of the `e`-th roots of unity on the punctured disc is rotation. -/
 noncomputable instance puncturedDiscSMul [NeZero e] :

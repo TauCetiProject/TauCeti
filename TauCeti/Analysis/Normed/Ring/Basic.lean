@@ -53,6 +53,9 @@ the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
 (`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
 
+Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
+about `0` to itself (`TauCeti.mul_mem_puncturedDisc_of_norm_eq_one`).
+
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
@@ -70,6 +73,15 @@ pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic
 public section
 
 namespace TauCeti
+
+/-- In a normed ring with multiplicative norm, multiplication by an element of norm `1` maps each
+punctured ball about `0` to itself. -/
+theorem mul_mem_puncturedDisc_of_norm_eq_one {𝕜 : Type*} [NormedRing 𝕜] [NormMulClass 𝕜] {r : ℝ}
+    {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
+    ζ * w ∈ Metric.ball (0 : 𝕜) r \ {0} := by
+  have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
+  refine ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 w.property.1)), ?_⟩
+  exact norm_ne_zero_iff.1 (h.trans_ne (norm_ne_zero_iff.2 w.property.2))
 
 /-- If `‖u‖ ≤ ρ`, then `w₀ - w₁ * u` lies in the closed ball of radius `‖w₁‖ * ρ` about `w₀`. -/
 theorem sub_mul_mem_closedBall_of_norm_le {R : Type*} [NonUnitalSeminormedRing R]
