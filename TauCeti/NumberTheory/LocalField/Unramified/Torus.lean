@@ -62,9 +62,9 @@ def enlarge (M : FiniteUnramifiedSubextension k (AlgebraicClosure k)) (h : L.fie
     T.UnramifiedSplittingField where
   field := M
   split := by
-    let _ : Algebra L.field.val M.val :=
-      (IntermediateField.inclusion (show L.field.val ≤ M.val from h)).toAlgebra
-    have : IsScalarTower k L.field.val M.val := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    let i := IntermediateField.inclusion (Subtype.coe_le_coe.mpr h)
+    let := i.toAlgebra
+    have := IsScalarTower.of_algHom i
     exact (splitTorusCommHopfAlgProperty M.val).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L.field.val) k M.val T.obj)
       (L.split.baseChange M.val)
@@ -76,8 +76,8 @@ theorem enlarge_field (M : FiniteUnramifiedSubextension k (AlgebraicClosure k))
 
 end UnramifiedSplittingField
 
-/-- Unramifiedness expressed in terms of a finite subfield of the maximal unramified
-extension, with no choice of bundled splitting field. -/
+/-- A torus is unramified exactly when it splits over a finite subextension of
+the maximal unramified extension of `k`. -/
 theorem isUnramified_iff :
     T.IsUnramified ↔ ∃ L : IntermediateField k (AlgebraicClosure k), Module.Finite k L ∧
       L ≤ maximalUnramifiedExtension k (AlgebraicClosure k) ∧
