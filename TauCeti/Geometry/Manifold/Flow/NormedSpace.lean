@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Geometry.Manifold.Flow.Complete
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -14,7 +15,7 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
-# Translation, dilation, rotation and linear fields as maximal flows
+# Maximal flows on normed spaces
 
 The maximal flow of a constant field on a real normed space is translation, and the maximal flow
 of the multiple `x ↦ c • x` of the position field is the dilation `x ↦ e^(c t) • x`. On the real
@@ -26,6 +27,10 @@ time, not just locally or at points where their totalized values happen to be de
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
 No completeness or finite-dimensionality assumption is needed for translation and dilation. The
 exponential of an operator needs `E` to be complete.
+On a real Banach space a globally Lipschitz field is complete
+(`LipschitzWith.isCompleteVectorField`). Its maximal flow agrees with the global flow
+given by the Lipschitz ODE theory (`LipschitzWith.flowOf_eq_flowOfLipschitz`), even when the
+field is not differentiable.
 
 ## References
 
@@ -35,9 +40,31 @@ exponential of an operator needs `E` to be complete.
 public section
 
 open Set
-open scoped Manifold
+open scoped Manifold NNReal
 
 namespace TauCeti
+
+/-- A globally Lipschitz field on a real Banach space is complete. Each orbit of the
+Lipschitz flow provides a global solution through its starting point. -/
+theorem _root_.LipschitzWith.isCompleteVectorField {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) :
+    IsCompleteVectorField (I := 𝓘(ℝ, E)) v :=
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    ⟨fun t ↦ flowOfLipschitz v hv t x, (flowOfLipschitz v hv).map_zero_apply x,
+      isMIntegralCurve_iff_isIntegralCurve.mpr (isIntegralCurve_flowOfLipschitz hv x)⟩
+
+/-- **The maximal flow of a globally Lipschitz field on a Banach space** agrees at every time
+with the global flow given by the Lipschitz ODE theory. -/
+theorem _root_.LipschitzWith.flowOf_eq_flowOfLipschitz {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) (t : ℝ) :
+    flowOf (I := 𝓘(ℝ, E)) v t = flowOfLipschitz v hv t := by
+  funext x
+  have ht := hv.isCompleteVectorField.mem_maximalIntegralCurveInterval x t
+  obtain ⟨γ, a, b, hγ, hx, h0, ht', heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  refine (flowOf_apply (I := 𝓘(ℝ, E)) v t x).trans (heq.trans ?_)
+  rw [← hx]
+  exact eq_flowOfLipschitz_of_isIntegralCurveOn hv (isMIntegralCurveOn_iff_isIntegralCurveOn.mp hγ)
+    (ordConnected_Ioo.uIcc_subset h0 ht')
 
 section Translation
 
@@ -63,8 +90,8 @@ theorem isCompleteVectorField_const (v : E) :
 theorem flowOf_const (v : E) (t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun _ : E ↦ v) t x = x + t • v := by
   simpa only [zero_smul, add_zero] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const)
-      (isMIntegralCurve_translation v x) t
+    (isMIntegralCurve_translation v x).flowOf_eq
+      (fun _ ↦ contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const _) t
 
 end Translation
 
@@ -99,7 +126,8 @@ theorem isCompleteVectorField_dilation (c : ℝ) :
 theorem flowOf_dilation (c t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) t x = Real.exp (c * t) • x := by
   simpa only [mul_zero, Real.exp_zero, one_smul] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_dilation c 1) (isMIntegralCurve_dilation c x) t
+    (isMIntegralCurve_dilation c x).flowOf_eq
+      (fun _ ↦ contMDiff_dilation c 1 _) t
 
 end Dilation
 
@@ -120,16 +148,14 @@ theorem _root_.ContinuousLinearMap.isMIntegralCurve_exp_smul_apply (A : E →L[�
 /-- Every bounded linear vector field on a real Banach space is complete. -/
 theorem _root_.ContinuousLinearMap.isCompleteVectorField (A : E →L[ℝ] E) :
     IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) :=
-  (isCompleteVectorField_iff_exists_isMIntegralCurve (A.contMDiff_vectorField 1)).mpr
-    fun x ↦ ⟨_, by simp, A.isMIntegralCurve_exp_smul_apply x⟩
+  A.lipschitzWith.isCompleteVectorField
 
 /-- The maximal flow of the linear field `x ↦ A x` is the exponential `x ↦ exp (t • A) x`. -/
 @[simp]
 theorem _root_.ContinuousLinearMap.flowOf_apply (A : E →L[ℝ] E) (t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) t x = exp (t • A) x := by
   simpa using
-    flowOf_eq_of_isMIntegralCurve (A.contMDiff_vectorField 1)
-      (A.isMIntegralCurve_exp_smul_apply x) t
+    (A.isMIntegralCurve_exp_smul_apply x).flowOf_eq (fun _ ↦ A.contMDiff_vectorField 1 _) t
 
 end Linear
 
@@ -173,8 +199,8 @@ theorem flowOf_planarRotation (ω t : ℝ) (p : ℝ × ℝ) :
         Real.sin (ω * t) * p.1 + Real.cos (ω * t) * p.2) := by
   simpa only [mul_zero, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, sub_zero,
     zero_add, Prod.mk.eta] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_planarRotation ω 1)
-      (isMIntegralCurve_planarRotation ω p) t
+    (isMIntegralCurve_planarRotation ω p).flowOf_eq
+      (fun _ ↦ contMDiff_planarRotation ω 1 _) t
 
 /-- At angular velocity one, the point `(1, 0)` reaches `(0, 1)` at time `π / 2`, fixing the
 orientation and time normalization of the rotation formula. -/
