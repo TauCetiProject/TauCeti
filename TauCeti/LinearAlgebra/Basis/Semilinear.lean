@@ -61,6 +61,8 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
   isomorphisms preserve the rank and `finrank`.
 * `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
   sends each vector of a basis to a multiple of the corresponding vector of a second basis.
+* `LinearMap.repr_eq_repr_apply_of_forall_eq`: if coordinates on a module `U` with a map `U → V`
+  are coordinates on `V`, this remains true after applying compatible semilinear maps to both bases.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
 * `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
@@ -399,6 +401,25 @@ theorem repr_apply_of_forall_apply_eq_smul {ι R S M M' : Type*} [Semiring R] [S
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy, add_mul]
   | smul c x _ hx => simp [hx, mul_assoc]
+
+/-- Let the linear maps `f : U → V` and `f' : U' → V'` form a commutative square with the
+`σ`-semilinear maps `Ψ : U → U'` and `Φ : V → V'`, let `Φ` carry a basis `e` to a basis `e'`, and
+let `Ψ` carry a basis `b` to a basis `b'`. If the coordinates of `x` in `b` are the coordinates of
+`f x` in `e` at the indices `g j`, the same holds for `f'`, `b'` and `e'`. -/
+theorem repr_eq_repr_apply_of_forall_eq {R S U U' V V' ι κ : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid U] [Module R U] [AddCommMonoid U'] [Module S U'] [AddCommMonoid V]
+    [Module R V] [AddCommMonoid V'] [Module S V'] {Φ : V →ₛₗ[σ] V'} {Ψ : U →ₛₗ[σ] U'}
+    {f : U →ₗ[R] V} {f' : U' →ₗ[S] V'} (hf : ∀ x, f' (Ψ x) = Φ (f x)) {e : Module.Basis ι R V}
+    {e' : Module.Basis ι S V'} (he : ∀ i, e' i = Φ (e i)) {b : Module.Basis κ R U}
+    {b' : Module.Basis κ S U'} (hb : ∀ j, b' j = Ψ (b j)) {g : κ → ι}
+    (h : ∀ x j, b.repr x j = e.repr (f x) (g j)) (x : U') (j : κ) :
+    b'.repr x j = e'.repr (f' x) (g j) := by
+  have hcoord : b'.coord j = e'.coord (g j) ∘ₗ f' := b'.ext fun k ↦ by
+    rw [comp_apply, Module.Basis.coord_apply, Module.Basis.coord_apply, hb, hf,
+      repr_apply_of_forall_apply_eq_smul (a := 1) (b := b) (b' := b') fun i ↦ by simp [hb],
+      repr_apply_of_forall_apply_eq_smul (a := 1) (b := e) (b' := e') fun i ↦ by simp [he], h,
+      Pi.one_apply, Pi.one_apply]
+  exact LinearMap.congr_fun hcoord x
 
 variable {ι R S M : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [AddCommMonoid M] [Module R M]
   [Fintype ι] [DecidableEq ι]
