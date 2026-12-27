@@ -177,12 +177,9 @@ theorem exists_basis_span_range_comp_inl_eq :
   let φ := (Module.finBasis ℝ E).equivFunL
   let M := L.toIntSubmodule.map (φ.toLinearEquiv.restrictScalars ℤ).toLinearMap
   let eM : L.toIntSubmodule ≃ₗ[ℤ] M := (φ.toLinearEquiv.restrictScalars ℤ).submoduleMap _
-  have : DiscreteTopology M := by
-    have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
-    refine .of_continuous_injective (f := eM.symm) (continuous_induced_rng.2 ?_) eM.symm.injective
-    refine (φ.symm.continuous.comp continuous_subtypeVal).congr fun x ↦ ?_
-    -- Restricting scalars leaves the inverse function of φ unchanged.
-    exact ((φ.toLinearEquiv.restrictScalars ℤ).submoduleMap_symm_apply L.toIntSubmodule x).symm
+  -- Restricting scalars does not change φ, so the carrier of M is the image of L under φ.
+  have : DiscreteTopology M :=
+    (φ.toHomeomorph.isEmbedding.homeomorphImage (L : Set E)).discreteTopology
   have : Module.Finite ℤ L.toIntSubmodule := .equiv eM.symm
   have : Module.Free ℤ L.toIntSubmodule := .of_equiv eM.symm
   -- A `ℤ`-basis of `L`, read in `E`.
