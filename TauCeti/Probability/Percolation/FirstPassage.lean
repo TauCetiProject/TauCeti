@@ -33,6 +33,8 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 * `TauCeti.FirstPassage.pathWeight τ x p`: the total weight of the edges that path crosses.
 * `TauCeti.FirstPassage.passageTime τ x y`: the infimum of the weights of the paths from `x` to
   `y`, and `0` if there is no path (which happens only for infinite `ι`).
+* `TauCeti.FirstPassage.minIncidentWeight τ x`: the infimum of the incident edge weights
+  at `x`, a minimum for a finite nonempty set of directions.
 
 ## Main results
 
@@ -398,6 +400,81 @@ theorem passageTime_comp_equiv {κ : Type*} [DecidableEq κ]
   refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
   · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
   · exact hweight p.val
+
+/-- The infimum of the weights of all edges incident to the lattice site `x`. -/
+noncomputable def minIncidentWeight (τ : ι × (ι → ℤ) → ℝ≥0) (x : ι → ℤ) : ℝ≥0 :=
+  ⨅ i : ι, min (τ (i, x)) (τ (i, x - Pi.single i 1))
+
+/-- Unfolding `minIncidentWeight`. -/
+theorem minIncidentWeight_def (τ : ι × (ι → ℤ) → ℝ≥0) (x : ι → ℤ) :
+    minIncidentWeight τ x = ⨅ i : ι, min (τ (i, x)) (τ (i, x - Pi.single i 1)) :=
+  (rfl)
+
+/-- At the origin, the backward incident edges are `(i, -eᵢ)`. -/
+@[simp]
+theorem minIncidentWeight_zero (τ : ι × (ι → ℤ) → ℝ≥0) :
+    minIncidentWeight τ 0 = ⨅ i : ι, min (τ (i, 0)) (τ (i, -Pi.single i 1)) := by
+  simp only [minIncidentWeight_def, zero_sub]
+
+/-- Translating the edge weights by `z` translates `minIncidentWeight` by `z`. -/
+@[simp]
+theorem minIncidentWeight_translate (τ : ι × (ι → ℤ) → ℝ≥0) (z x : ι → ℤ) :
+    minIncidentWeight (translateWeights z τ) x = minIncidentWeight τ (x + z) := by
+  simp only [minIncidentWeight_def, translateWeights_apply, sub_add_eq_add_sub]
+
+/-- A lower bound for the incident weight is exactly a lower bound for every forward and
+backward edge. The nonempty condition excludes the empty infimum in `ℝ≥0`. -/
+@[simp]
+theorem le_minIncidentWeight_iff [Nonempty ι] {x : ι → ℤ} {a : ℝ≥0} :
+    a ≤ minIncidentWeight τ x ↔ ∀ i, a ≤ τ (i, x) ∧ a ≤ τ (i, x - Pi.single i 1) := by
+  simp only [minIncidentWeight_def, le_ciInf_iff', le_min_iff]
+
+/-- The minimal incident weight at `x` is at most the weight of any forward edge at `x`. -/
+theorem minIncidentWeight_le_apply (τ : ι × (ι → ℤ) → ℝ≥0) (x : ι → ℤ) (i : ι) :
+    minIncidentWeight τ x ≤ τ (i, x) :=
+  (ciInf_le (OrderBot.bddBelow _) i).trans (min_le_left _ _)
+
+/-- The minimal incident weight at `x` is at most the weight of any backward edge at `x`. -/
+theorem minIncidentWeight_le_apply_sub (τ : ι × (ι → ℤ) → ℝ≥0) (x : ι → ℤ) (i : ι) :
+    minIncidentWeight τ x ≤ τ (i, x - Pi.single i 1) :=
+  (ciInf_le (OrderBot.bddBelow _) i).trans (min_le_right _ _)
+
+/-- Every nonempty lattice path starting at `x` has travel time at least `minIncidentWeight τ x`. -/
+theorem minIncidentWeight_le_pathWeight (τ : ι × (ι → ℤ) → ℝ≥0) {x : ι → ℤ} {s : ι × Bool}
+    {p : List (ι × Bool)} : minIncidentWeight τ x ≤ pathWeight τ x (s :: p) := by
+  obtain ⟨i, b⟩ := s
+  rw [pathWeight_cons]
+  refine (ciInf_le (OrderBot.bddBelow _) i).trans ?_
+  cases b with
+  | false => exact (min_le_right _ _).trans le_self_add
+  | true => exact (min_le_left _ _).trans le_self_add
+
+/-- Any two distinct sites connected by a lattice path have passage time at least the minimal
+incident weight at the destination. -/
+theorem minIncidentWeight_le_passageTime_of_exists_pathEnd (τ : ι × (ι → ℤ) → ℝ≥0) {x y : ι → ℤ}
+    (hxy : x ≠ y) (hp : ∃ p, pathEnd x p = y) :
+    minIncidentWeight τ y ≤ passageTime τ x y := by
+  rw [passageTime_comm]
+  obtain ⟨p, rfl⟩ := hp
+  have hyx : ∃ q, pathEnd (pathEnd x p) q = x :=
+    ⟨(p.map fun s ↦ (s.fst, !s.snd)).reverse, pathEnd_reverse x p⟩
+  refine le_passageTime τ hyx fun q hq ↦ ?_
+  cases q with
+  | nil => exact absurd (by simpa only [pathEnd_nil] using hq) hxy.symm
+  | cons s q => exact minIncidentWeight_le_pathWeight τ
+
+/-- On a finite-dimensional lattice, the passage time between distinct sites is at least the
+minimal incident weight at the destination. -/
+theorem minIncidentWeight_le_passageTime [Finite ι] (τ : ι × (ι → ℤ) → ℝ≥0) {x y : ι → ℤ}
+    (hxy : x ≠ y) : minIncidentWeight τ y ≤ passageTime τ x y :=
+  minIncidentWeight_le_passageTime_of_exists_pathEnd τ hxy (exists_pathEnd_eq x y)
+
+/-- The distinctness hypothesis `x ≠ y` in `minIncidentWeight_le_passageTime` is necessary:
+for constant unit weights on `ℤ¹`, `minIncidentWeight = 1 > 0 = passageTime τ 0 0`. -/
+example :
+    ¬ minIncidentWeight (fun _ : Fin 1 × (Fin 1 → ℤ) ↦ (1 : ℝ≥0)) 0 ≤
+      passageTime (fun _ : Fin 1 × (Fin 1 → ℤ) ↦ (1 : ℝ≥0)) 0 0 := by
+  simp [minIncidentWeight_def]
 
 /-- For constant weights `c`, the passage time from `0` to `n eᵢ` is `n c`. -/
 theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :
