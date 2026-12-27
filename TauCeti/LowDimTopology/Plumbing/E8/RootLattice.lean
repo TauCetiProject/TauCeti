@@ -72,7 +72,7 @@ theorem e8PlumbingRootEquiv_single (i : Fin 8) :
   apply congrArg typeE₈CoordinateEquiv
   ext j
   simp [LinearEquiv.piCongrLeft, LinearEquiv.piCongrLeft', Pi.single_apply,
-    Equiv.eq_symm_apply]
+    Equiv.symm_apply_eq]
 
 /-- Equality of the forms, on all vectors, with the orientation-reversal sign. -/
 theorem integralForm_e8PlumbingRootEquiv (x y : Fin 8 → ℤ) :
@@ -121,6 +121,11 @@ theorem e8Plumbing_intersectionMatrix_det : e8Plumbing.intersectionMatrix.det = 
 def e8PlumbingPrincipalMatrix (k : ℕ) (hk : k ≤ 8) : Matrix (Fin k) (Fin k) ℤ :=
   e8Plumbing.intersectionMatrix.submatrix (Fin.castLE hk) (Fin.castLE hk)
 
+private theorem e8Plumbing_adj_chain (i j : Fin 7) :
+    e8Plumbing.toSimpleGraph.Adj (Fin.castLE (by decide : 7 ≤ 8) i)
+      (Fin.castLE (by decide : 7 ≤ 8) j) ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
+  fin_cases i <;> fin_cases j <;> norm_num [e8Plumbing_adj]
+
 /-- Before the branch vertex is included, the positive block is the native chain Cartan matrix. -/
 theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
     -e8PlumbingPrincipalMatrix k (hk.trans (by decide)) = CartanMatrix.A k := by
@@ -136,13 +141,9 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
         (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i)
         (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j) ↔
         i.val + 1 = j.val ∨ j.val + 1 = i.val := by
-      rw [e8Plumbing_adj]
-      norm_num only [Fin.ext_iff, Fin.val_castLE, Fin.val_natCast]
-      have hi := i.isLt
-      have hj := j.isLt
-      omega
+      convert e8Plumbing_adj_chain (Fin.castLE hk i) (Fin.castLE hk j) using 1
     simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
-      PlumbingGraph.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
+      e8Plumbing.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
       Matrix.of_apply, if_neg hij]
     split_ifs <;> norm_num
 
@@ -238,8 +239,10 @@ theorem integralForm_e8PlumbingCovectorRootEquiv (k x : Fin 8 → ℤ) :
     (e8PlumbingRootEquiv x) = _
   rw [LinearMap.apply_symm_toPerfPair_self, LinearEquiv.dualMap_apply,
     LinearEquiv.symm_apply_apply, _root_.Module.Basis.toDualEquiv_apply]
-  rw [← (Pi.basisFun ℤ (Fin 8)).sum_repr x, map_sum]
-  simp [_root_.Module.Basis.toDual_apply_left, mul_comm]
+  conv_lhs => rw [← (Pi.basisFun ℤ (Fin 8)).sum_repr x]
+  rw [map_sum]
+  simp only [LinearMap.map_smul, _root_.Module.Basis.toDual_apply_left,
+    Pi.basisFun_repr, smul_eq_mul, mul_comm]
 
 /-- The representing vector is unique for evaluation on all marked lattice vectors. -/
 theorem e8PlumbingCovectorRootEquiv_unique (k : Fin 8 → ℤ) (w : typeE₈RootLattice)
