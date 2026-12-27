@@ -145,9 +145,11 @@ theorem Place.tameHom_map (e : K ≃ₐ[k] K') (P : Place k K) (x : MilnorK.degr
   | zero => simp
   | add α β hα hβ => simp only [map_add, hα, hβ]
   | single fg n =>
-    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single]
-    exact congrArg Additive.ofMul ((congrArg (· ^ n) (P.tameValue_map e fg.1 fg.2)).trans
-      (map_zpow _ _ n).symm)
+    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+    exact congrArg Additive.ofMul <| by
+      rw [map_zpow]
+      exact congrArg (· ^ n) (P.tameValue_map e fg.1 fg.2)
 
 /-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
 theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :

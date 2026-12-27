@@ -14,8 +14,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 Let `W` be a Weierstrass curve over a field `F` and let `K / F` be a normal extension. The group
 `Gal(K/F)` acts on the function field `K(W)` through the coefficients
-(`WeierstrassCurve.functionFieldGaloisAction`) and fixes `F(W)`. Conversely an automorphism of `K(W)`
-over `F(W)` preserves the constants `K`, because `K / F` is normal, and is determined by its
+(`WeierstrassCurve.functionFieldGaloisAction`) and fixes `F(W)`. Conversely an automorphism of
+`K(W)` over `F(W)` preserves the constants `K`, because `K / F` is normal, and is determined by its
 restriction to them, because `K(W) = F(W) · K`. So the coefficient action is an isomorphism
 `Gal(K/F) ≃* Gal(K(W)/F(W))`. The extension can be infinite, and neither separability nor
 ellipticity is needed.

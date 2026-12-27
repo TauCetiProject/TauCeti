@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
 public import TauCeti.RingTheory.Algebraic.Basic
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.Compositum
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Algebraic extensions of the constant field
@@ -15,7 +17,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 Adjoining an arbitrary algebraic extension of constants to a function field produces an
 algebraic extension of it, and a function field over the enlarged constants, even when the
 extension is infinite.  An element of `F` transcendental over `k` stays transcendental over `k'`
-in `F'`.  If the extension of constants is normal or Galois, so is the extension of `F`.
+in `F'`.  If the extension of constants is Galois, so is the extension of `F`.
 
 ## Reference
 
@@ -58,30 +60,14 @@ theorem isAlgebraic_of_constantCompositum_eq_top
   rw [h] at halg
   exact IntermediateField.topEquiv.isAlgebraic_iff.mp halg
 
-/-- A normal extension of the constant field produces a normal compositum over the original
-field. -/
-theorem normal_of_constantCompositum_eq_top [Normal k k']
-    (hcomp : constantCompositum F k' F' = ⊤) : Normal F F' := by
-  have := isAlgebraic_of_constantCompositum_eq_top (k := k) hcomp
-  refine normal_iff.2 fun x ↦ ⟨Algebra.IsIntegral.isIntegral x, ?_⟩
-  -- It suffices that the minimal polynomials of the constants split.
-  refine IntermediateField.splits_of_mem_adjoin F F' (S := Set.range (algebraMap k' F')) ?_
-    (by rw [← constantCompositum_def, hcomp]; exact IntermediateField.mem_top)
-  rintro _ ⟨c, rfl⟩
-  refine ⟨Algebra.IsIntegral.isIntegral _,
-    .of_dvd (g := (minpoly k c).map (algebraMap k F')) ?_ ?_ ?_⟩
-  · rw [IsScalarTower.algebraMap_eq k k' F', ← Polynomial.map_map]
-    exact (Normal.splits ‹_› c).map _
-  · exact Polynomial.map_ne_zero (minpoly.ne_zero (Normal.isIntegral ‹_› c))
-  · rw [IsScalarTower.algebraMap_eq k F F', ← Polynomial.map_map, Polynomial.map_dvd_map']
-    exact minpoly.dvd _ _ (by simp [Polynomial.aeval_algebraMap_apply])
-
 /-- A Galois extension of the constant field produces a Galois compositum over the original
 field. -/
 theorem isGalois_of_constantCompositum_eq_top [IsGalois k k']
-    (hcomp : constantCompositum F k' F' = ⊤) : IsGalois F F' where
-  to_isSeparable := isSeparable_of_constantCompositum_eq_top (k := k) hcomp
-  to_normal := normal_of_constantCompositum_eq_top (k := k) hcomp
+    (hcomp : constantCompositum F k' F' = ⊤) : IsGalois F F' :=
+  .tower_top_of_fieldRange_sup_fieldRange_eq_top (F := k) (H := k') <|
+    (AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top
+      (IsScalarTower.toAlgHom k k' F')).1 <| by
+        rwa [IsScalarTower.coe_toAlgHom', ← constantCompositum_def]
 
 /-- The compositum is finitely generated over the new constants. A finite field-generating
 set for `F / k` also generates `F' / k'`, since the two fields generate the compositum. -/

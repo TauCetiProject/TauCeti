@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.ConstantExtension
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent
 import TauCeti.RepresentationTheory.Invariants
 
@@ -99,6 +99,7 @@ theorem coe_tameKernelGaloisRepresentation_apply (σ : k' ≃ₐ[k] k')
     (tameKernelGaloisRepresentation k' W σ x : MilnorK.degree (W⁄k').toAffine.FunctionField 2) =
       MilnorK.degreeMap (functionFieldGaloisAction W σ :
         (W⁄k').toAffine.FunctionField →+* (W⁄k').toAffine.FunctionField) 2 x :=
+  -- The representation is by definition the general one at `functionFieldGaloisEquiv W σ`.
   (tameKernel.coe_galoisRepresentation_apply k k' (functionFieldGaloisEquiv W σ) x).trans <|
     congrArg (MilnorK.degreeMap · 2 x.val) <|
       RingHom.ext fun z ↦ functionFieldGaloisEquiv_apply W σ z
@@ -112,6 +113,7 @@ theorem tameKernelQuotientGaloisRepresentation_mk (σ : k' ≃ₐ[k] k')
       tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) =
         (tameKernelGaloisRepresentation k' W σ x : tameKernel k' (W⁄k').toAffine.FunctionField ⧸
           tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) :=
+  -- Both representations are by definition the general ones at `functionFieldGaloisEquiv W σ`.
   tameKernel.quotientGaloisRepresentation_mk k k' (functionFieldGaloisEquiv W σ) x
 
 /-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` as that
@@ -135,8 +137,8 @@ end Action
 variable [FiniteDimensional k k']
 
 variable {W} in
-/-- **The kernel of restriction to `k'(W)` is killed by `[k' : k]`** on the tame kernel, for a finite
-extension `k' / k`. -/
+/-- **The kernel of restriction to `k'(W)` is killed by `[k' : k]`** on the tame kernel, for a
+finite extension `k' / k`. -/
 theorem finrank_nsmul_eq_zero_of_tameKernelRestriction_eq_zero
     {x : tameKernel k W.toAffine.FunctionField}
     (hx : tameKernel.restriction k k' W.toAffine.FunctionField
@@ -150,7 +152,8 @@ variable {k' W} in
 /-- **Integral Galois descent for the tame kernel up to the degree**: `[k' : k]` times a Galois
 invariant class of the tame kernel of `k'(W) / k'` is the restriction of a class of the tame kernel
 of `k(W) / k`. -/
-theorem finrank_nsmul_mem_range_tameKernelRestriction {y : tameKernel k' (W⁄k').toAffine.FunctionField}
+theorem finrank_nsmul_mem_range_tameKernelRestriction
+    {y : tameKernel k' (W⁄k').toAffine.FunctionField}
     (hy : y ∈ (tameKernelGaloisRepresentation k' W).invariants) :
     finrank k k' • y ∈ (tameKernel.restriction k k' W.toAffine.FunctionField
       (W⁄k').toAffine.FunctionField).range := by
@@ -185,8 +188,9 @@ theorem coe_tameKernelGaloisDescent_apply
     (tameKernelGaloisDescent k' W R hR x :
       R ⊗[ℤ] tameKernel k' (W⁄k').toAffine.FunctionField) =
         (tameKernel.restriction k k' W.toAffine.FunctionField
-          (W⁄k').toAffine.FunctionField).baseChange R x :=
-  tameKernel.coe_galoisDescent_apply ..
+          (W⁄k').toAffine.FunctionField).baseChange R x := by
+  rw [tameKernelGaloisDescent, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    tameKernel.coe_galoisDescent_apply]
 
 /-- **The inverse of `WeierstrassCurve.tameKernelGaloisDescent` is the transfer divided by
 `[k' : k]`**, for every list `l` that generates `k'(W)` over `k(W)`. -/
@@ -227,8 +231,9 @@ theorem coe_tameKernelQuotientGaloisDescent_apply
       R ⊗[ℤ] (tameKernel k' (W⁄k').toAffine.FunctionField ⧸
         tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField)) =
           (tameKernel.quotientRestriction k k' W.toAffine.FunctionField
-            (W⁄k').toAffine.FunctionField).baseChange R x :=
-  tameKernel.coe_quotientGaloisDescent_apply ..
+            (W⁄k').toAffine.FunctionField).baseChange R x := by
+  rw [tameKernelQuotientGaloisDescent, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    tameKernel.coe_quotientGaloisDescent_apply]
 
 /-- **The inverse of `WeierstrassCurve.tameKernelQuotientGaloisDescent` is the transfer divided by
 `[k' : k]`**, for every list `l` that generates `k'(W)` over `k(W)`. -/

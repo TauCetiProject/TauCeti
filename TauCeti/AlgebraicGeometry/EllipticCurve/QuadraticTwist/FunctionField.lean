@@ -151,6 +151,7 @@ section Bijective
 variable [W.IsElliptic] [IsGalois K M] (hD : t ^ 2 - 4 * n ≠ 0)
   (hθ : θ ^ 2 - algebraMap K M t * θ + algebraMap K M n = 0)
 
+omit [W.IsElliptic] in
 /-- The functions on `W` over `M` form a field. -/
 private theorem isField_functionField_tensorProduct : IsField (W.FunctionField ⊗[K] M) :=
   TauCeti.isField_tensorProduct_of_isIntegrallyClosedIn W.isIntegrallyClosedIn_functionField M

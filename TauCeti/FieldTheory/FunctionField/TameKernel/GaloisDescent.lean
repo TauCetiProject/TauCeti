@@ -41,14 +41,11 @@ The constants `k'` need not be fixed by `G`; the action on the tame kernel of `F
 * `TauCeti.tameKernel.transfer`: the transfer between the tame kernels.
 * `TauCeti.tameKernel.galoisDescent`: the isomorphism of `R ⊗ tameKernel k F` with the invariants of
   `R ⊗ tameKernel k' F'`, for a ring `R` in which `[F' : F]` is invertible.
-* `TauCeti.tameKernel.quotientRestriction`, `TauCeti.tameKernel.quotientTransfer`,
-  `TauCeti.tameKernel.quotientGaloisRepresentation`, `TauCeti.tameKernel.quotientGaloisDescent`:
-  the same modulo constants and torsion.
+* `TauCeti.tameKernel.quotientTransfer`, `TauCeti.tameKernel.quotientGaloisDescent`: the same modulo
+  constants and torsion.
 
 ## Main results
 
-* `TauCeti.tameKernel.quotientRestriction_apply_mem_invariants`: restriction has invariant values
-  modulo constants and torsion.
 * `TauCeti.towerTransfer_mem_tameKernel`: the transfer preserves tame kernels.
 * `TauCeti.tameKernel.transfer_comp_restriction`, `TauCeti.tameKernel.restriction_comp_transfer`:
   the two composites.
@@ -187,89 +184,6 @@ end Transfer
 
 /-! ### Constants and torsion -/
 
-section QuotientAction
-
-variable (k k' F F' : Type*) [Field k] [Field F] [Algebra k F] [Field k'] [Field F']
-  [Algebra k k'] [Algebra k' F'] [Algebra F F'] [Algebra k F'] [IsScalarTower k k' F']
-  [IsScalarTower k F F']
-
-variable {k F F'} in
-/-- Restriction maps constants and torsion to constants and torsion. -/
-theorem restriction_apply_mem_constantsSupTorsion [Algebra.IsIntegral F F'] {x : tameKernel k F}
-    (hx : x ∈ constantsSupTorsion k F) :
-    restriction k k' F F' x ∈ constantsSupTorsion k' F' :=
-  mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (algebraMap F F') 2)
-    (fun y ↦ ⟨MilnorK.degreeMap (algebraMap k k') 2 y, by
-      rw [MilnorK.degreeMap_algebraMap_degreeMap_algebraMap,
-        MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, sub_self]
-      exact .zero⟩) hx (coe_restriction_apply k' x)
-
-variable {k' F F'} in
-/-- The Galois action preserves constants and torsion if `k' / k` is normal, since `k'` is then
-stable under automorphisms. -/
-theorem galoisRepresentation_apply_mem_constantsSupTorsion [Normal k k'] (σ : F' ≃ₐ[F] F')
-    {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
-    galoisRepresentation k k' F F' σ x ∈ constantsSupTorsion k' F' := by
-  let τ : k' ≃ₐ[k] k' := (σ.restrictScalars k).restrictNormal k'
-  have hτ : (σ : F' →+* F').comp (algebraMap k' F') = (algebraMap k' F').comp (τ : k' →+* k') :=
-    RingHom.ext fun c ↦ ((σ.restrictScalars k).restrictNormal_commutes k' c).symm
-  refine mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (σ : F' →+* F') 2)
-    (fun y ↦ ⟨MilnorK.degreeMap (τ : k' →+* k') 2 y, ?_⟩) hx
-    (coe_galoisRepresentation_apply k k' σ x)
-  rw [MilnorK.degreeMap_degreeMap, hτ, ← MilnorK.degreeMap_degreeMap, sub_self]
-  exact .zero
-
-/-- **Restriction modulo constants and torsion.** -/
-noncomputable def quotientRestriction [Algebra.IsIntegral F F'] :
-    tameKernel k F ⧸ constantsSupTorsion k F →ₗ[ℤ] tameKernel k' F' ⧸ constantsSupTorsion k' F' :=
-  (QuotientAddGroup.map _ _ (restriction k k' F F').toAddMonoidHom <|
-    le_iff_mem_imp_mem.2 fun _ hx ↦ AddSubgroup.mem_comap.2 <|
-      restriction_apply_mem_constantsSupTorsion k' hx).toIntLinearMap
-
-/-- **The Galois action modulo constants and torsion**, for a normal extension `k' / k` of the
-constants. -/
-noncomputable def quotientGaloisRepresentation [Normal k k'] :
-    Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F' ⧸ constantsSupTorsion k' F') where
-  toFun σ := (QuotientAddGroup.map _ _ (galoisRepresentation k k' F F' σ).toAddMonoidHom <|
-    le_iff_mem_imp_mem.2 fun _ hx ↦ AddSubgroup.mem_comap.2 <|
-      galoisRepresentation_apply_mem_constantsSupTorsion k σ hx).toIntLinearMap
-  map_one' := LinearMap.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-    simp only [AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.map_mk, map_one,
-      LinearMap.toAddMonoidHom_coe, one_apply_eq_self]
-  map_mul' σ τ := LinearMap.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-    simp only [AddMonoidHom.coe_toIntLinearMap, QuotientAddGroup.map_mk, map_mul,
-      LinearMap.toAddMonoidHom_coe, mul_apply_eq_comp]
-
-variable {k F F'}
-
-/-- Restriction modulo constants and torsion is induced by restriction. -/
-@[simp]
-theorem quotientRestriction_mk [Algebra.IsIntegral F F'] (x : tameKernel k F) :
-    quotientRestriction k k' F F' (x : tameKernel k F ⧸ constantsSupTorsion k F) =
-      (restriction k k' F F' x : tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
-  (rfl)
-
-variable (k) in
-/-- The Galois action modulo constants and torsion is induced by the Galois action. -/
-@[simp]
-theorem quotientGaloisRepresentation_mk [Normal k k'] (σ : F' ≃ₐ[F] F') (x : tameKernel k' F') :
-    quotientGaloisRepresentation k k' F F' σ (x : tameKernel k' F' ⧸ constantsSupTorsion k' F') =
-      (galoisRepresentation k k' F F' σ x : tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
-  (rfl)
-
-/-- **Restriction modulo constants and torsion has Galois invariant values.** -/
-theorem quotientRestriction_apply_mem_invariants [Normal k k'] [Algebra.IsIntegral F F']
-    (x : tameKernel k F ⧸ constantsSupTorsion k F) :
-    quotientRestriction k k' F F' x ∈ (quotientGaloisRepresentation k k' F F').invariants := by
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-  refine (Representation.mem_invariants _ _).2 fun σ ↦ ?_
-  rw [quotientRestriction_mk, quotientGaloisRepresentation_mk,
-    (Representation.mem_invariants _ _).1 (restriction_apply_mem_invariants k' x) σ]
-
-end QuotientAction
-
 section QuotientTransfer
 
 variable {k k' : Type u} {F F' : Type v} [Field k] [Field F] [Algebra k F] [Field k'] [Field F']
@@ -279,8 +193,8 @@ variable {k k' : Type u} {F F' : Type v} [Field k] [Field F] [Algebra k F] [Fiel
 /-- **The transfer of a constant field extension preserves constants and torsion**: up to torsion,
 it is the transfer of `k' / k` on the image of `K₂ᴹ(k')`. This uses that `k` is the exact constant
 field of `F`. -/
-theorem transfer_apply_mem_constantsSupTorsion [FiniteDimensional F F'] [IsGalois F F'] {l : List F'}
-    (h : adjoin F {b | b ∈ l} = ⊤) (hF' : IsFunctionField k' F')
+theorem transfer_apply_mem_constantsSupTorsion [FiniteDimensional F F'] [IsGalois F F']
+    {l : List F'} (h : adjoin F {b | b ∈ l} = ⊤) (hF' : IsFunctionField k' F')
     (hunr : ∀ P' : Place k' F', P'.ramificationIdx F = 1)
     (hex : IsIntegrallyClosedIn k F) (hcomp : constantCompositum F k' F' = ⊤)
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
@@ -308,12 +222,14 @@ variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
 
 section
 
-variable [FiniteDimensional F F'] [IsGalois F F'] {l : List F'} (h : adjoin F {b | b ∈ l} = ⊤)
+variable {l : List F'} (h : adjoin F {b | b ∈ l} = ⊤)
 
 /-- **The transfer modulo constants and torsion** of a finite Galois extension of the exact constant
 field, for a list `l` that generates `F' / F`. -/
 noncomputable def quotientTransfer :
     tameKernel k' F' ⧸ constantsSupTorsion k' F' →ₗ[ℤ] tameKernel k F ⧸ constantsSupTorsion k F :=
+  haveI := finiteDimensional_of_constantCompositum_eq_top (k := k) hcomp
+  haveI := isGalois_of_constantCompositum_eq_top (k := k) hcomp
   have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top hcomp
   have hunr := Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k) hcomp
   (QuotientAddGroup.map _ _ (transfer k h hF' hunr).toAddMonoidHom <|
@@ -322,7 +238,7 @@ noncomputable def quotientTransfer :
 
 /-- The transfer modulo constants and torsion is induced by the transfer. -/
 @[simp]
-theorem quotientTransfer_mk (x : tameKernel k' F') :
+theorem quotientTransfer_mk [FiniteDimensional F F'] [IsGalois F F'] (x : tameKernel k' F') :
     quotientTransfer hF hex hcomp h (x : tameKernel k' F' ⧸ constantsSupTorsion k' F') =
       (transfer k h (hF.of_constantCompositum_eq_top hcomp)
         (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k) hcomp) x :
@@ -330,9 +246,11 @@ theorem quotientTransfer_mk (x : tameKernel k' F') :
   (rfl)
 
 /-- **Restriction followed by transfer** modulo constants and torsion is `[F' : F]`. -/
-theorem quotientTransfer_comp_quotientRestriction :
+theorem quotientTransfer_comp_quotientRestriction [Algebra.IsIntegral F F'] :
     quotientTransfer hF hex hcomp h ∘ₗ quotientRestriction k k' F F' =
       finrank F F' • LinearMap.id := by
+  have := finiteDimensional_of_constantCompositum_eq_top (k := k) hcomp
+  have := isGalois_of_constantCompositum_eq_top (k := k) hcomp
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
   have := LinearMap.congr_fun (transfer_comp_restriction (k := k) h
@@ -343,9 +261,10 @@ theorem quotientTransfer_comp_quotientRestriction :
     quotientRestriction_mk, quotientTransfer_mk, this, QuotientAddGroup.mk_nsmul]
 
 /-- **Transfer followed by restriction** modulo constants and torsion is the norm. -/
-theorem quotientRestriction_comp_quotientTransfer :
+theorem quotientRestriction_comp_quotientTransfer [FiniteDimensional F F'] :
     quotientRestriction k k' F F' ∘ₗ quotientTransfer hF hex hcomp h =
       (quotientGaloisRepresentation k k' F F').norm := by
+  have := isGalois_of_constantCompositum_eq_top (k := k) hcomp
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
   have := LinearMap.congr_fun (restriction_comp_transfer (k := k) h
@@ -391,12 +310,14 @@ theorem coe_quotientGaloisDescent_apply [Algebra.IsIntegral F F']
 
 /-- **The inverse of Galois descent modulo constants and torsion is the transfer divided by the
 degree**, for every list `l` that generates the extension. -/
-theorem finrank_nsmul_quotientGaloisDescent_symm_apply [FiniteDimensional F F'] [IsGalois F F']
+theorem finrank_nsmul_quotientGaloisDescent_symm_apply
     {l : List F'} (h : adjoin F {b | b ∈ l} = ⊤) (hR : IsUnit (finrank F F' : R))
     (y : ((quotientGaloisRepresentation k k' F F').baseChange R).invariants) :
     finrank F F' • (quotientGaloisDescent F F' hF hex hcomp R hR).symm y =
       (quotientTransfer hF hex hcomp h).baseChange R
         (y : R ⊗[ℤ] (tameKernel k' F' ⧸ constantsSupTorsion k' F')) := by
+  have := finiteDimensional_of_constantCompositum_eq_top (k := k) hcomp
+  have := isGalois_of_constantCompositum_eq_top (k := k) hcomp
   rw [← IsGalois.card_aut_eq_finrank]
   exact Representation.card_nsmul_baseChangeInvariantsEquivOfTransfer_symm_apply _ R _ _ _
     (quotientRestriction_comp_quotientTransfer hF hex hcomp h) y
