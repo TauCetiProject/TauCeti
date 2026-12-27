@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.AlgebraicGeometry.Frobenius.Basic
 
 /-!
 # The structure morphism to `Spec ℤ/n`
@@ -75,9 +76,7 @@ theorem exists_isClosedImmersion_natCast_eq_zero (n : ℕ) :
   refine ⟨pullback (specULiftZIsTerminal.from X) (Spec.map φ), pullback.fst _ _, inferInstance, ?_,
     fun f hf ↦ ⟨pullback.lift f (toSpecZMod _ hf) (specULiftZIsTerminal.hom_ext _ _),
       pullback.lift_fst _ _ _⟩⟩
-  have h : (n : ULift.{u} (ZMod n)) = 0 := ULift.ext (by simp)
-  have h' := congr((pullback.snd (specULiftZIsTerminal.from X) (Spec.map φ)).appTop
-    ((ΓSpecIso (.of (ULift.{u} (ZMod n)))).inv $h))
-  rwa [map_natCast, map_natCast, map_zero, map_zero] at h'
+  exact natCast_eq_zero_of_hom (pullback.snd (specULiftZIsTerminal.from X) (Spec.map φ))
+    (natCast_spec_eq_zero (.of (ULift.{u} (ZMod n))))
 
 end AlgebraicGeometry.Scheme

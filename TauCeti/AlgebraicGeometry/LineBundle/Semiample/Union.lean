@@ -220,9 +220,9 @@ variable {R : Type u} [CommRing R] [IsNoetherianRing R] {p : ℕ} [Fact p.Prime]
 
 /-- **Serre vanishing and Frobenius.** For an ample line bundle `A` on `Z` and `N` large, sections
 of `A` over the restriction of the `N`-th power of Frobenius to `V(I)` extend to `Z`. -/
-private theorem eventually_exists_subschemeι_comp_eq {Z : Scheme.{u}} (f : Z ⟶ Spec (.of R))
-    [IsProper f] (hZ : (p : Γ(Z, ⊤)) = 0) {A : InvertibleSheaf Z} (hA : (mk A).IsAmple)
-    (I : Z.IdealSheafData) :
+private theorem eventually_exists_comp_totalSpaceProj_eq_and_subschemeι_comp_eq {Z : Scheme.{u}}
+    (f : Z ⟶ Spec (.of R)) [IsProper f] (hZ : (p : Γ(Z, ⊤)) = 0) {A : InvertibleSheaf Z}
+    (hA : (mk A).IsAmple) (I : Z.IdealSheafData) :
     ∀ᶠ N : ℕ in atTop, ∀ t : I.subscheme ⟶
         ((totalSpaceScheme Z).obj ((InvertibleSheaf.toFiniteLocallyFree Z).obj A)).left,
       t ≫ totalSpaceProj _ = I.subschemeι ≫ Z.iterateFrobenius p hZ N →
@@ -232,7 +232,7 @@ private theorem eventually_exists_subschemeι_comp_eq {Z : Scheme.{u}} (f : Z �
     (A.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hA f I.sheaf)] with N hN t ht
   obtain ⟨e⟩ := (mk_eq_pullback_mk_iff (Z.iterateFrobenius p hZ N)
     (K := A.objTensorPow (p ^ N)) (L := A)).mp (by rw [mk_objTensorPow, pullback_iterateFrobenius])
-  exact exists_subschemeι_comp_eq_of_subsingleton_cohomology_one _ e I
+  exact exists_comp_totalSpaceProj_eq_and_subschemeι_comp_eq _ e I
     ((Scheme.Modules.subsingleton_cohomology_congr (β_ I.sheaf _) 1).mp (hN 1 one_pos)) ht
 
 variable {T V₁ V₂ X Z W : Scheme.{u}} {j₁ : T ⟶ V₁} {j₂ : T ⟶ V₂} {i₁ : V₁ ⟶ X} {i₂ : V₂ ⟶ X}
@@ -264,7 +264,7 @@ private theorem exists_section_of_mem_range [IsContraction c] [IsFinite q] [Univ
   obtain ⟨l, hl, -, hlr⟩ := exists_isPullback_totalSpaceProj_of_mk_eq i₂
     ((InvertibleSheaf.pullback g).obj A) L (by rw [hLA, pullback_mk])
   obtain ⟨N, hN⟩ := exists_glue_of_contraction hpush hX hZ ha hl hcq
-    (eventually_exists_subschemeι_comp_eq f hZ hA _)
+    (eventually_exists_comp_totalSpaceProj_eq_and_subschemeι_comp_eq f hZ hA _)
   refine ⟨N, fun y ↦ ?_⟩
   obtain ⟨s₀, hs₀⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hL y
   obtain ⟨s, hs, hsy⟩ := exists_totalSpace_lift_of_section i₁ (pullback_mk i₁ L).symm s₀
@@ -338,10 +338,7 @@ private theorem isSemiample_of_isGeometricPushout [IsContraction c] [IsFinite q]
   obtain ⟨N, hN⟩ := exists_section_of_mem_range hpush.isPushout hX f hZ hcq hbm ha hLA
   -- Finitely many exponents suffice at the points of `V₂` outside the preimage of `range q`.
   have hq : IsClosed (Set.range q) := q.isClosedMap.isClosed_range
-  have hjq : Set.range (j₂ ≫ g) ⊆ Set.range q := by
-    rw [← hcq]
-    rintro _ ⟨τ, rfl⟩
-    exact ⟨c τ, (Scheme.Hom.comp_apply _ _ _).symm⟩
+  have hjq : Set.range (j₂ ≫ g) ⊆ Set.range q := hcq ▸ Scheme.Hom.range_comp_subset_range c q
   choose! k hk U hU hs using fun z (hz : z ∉ Set.range q) ↦
     exists_section_of_notMem_range hpush.isPushout hX hZ ha hLA hq hjq hz
   have hqc : IsCompact (Set.range q)ᶜ := TopologicalSpace.NoetherianSpace.isCompact _
