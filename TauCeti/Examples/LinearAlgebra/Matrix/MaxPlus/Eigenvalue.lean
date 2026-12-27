@@ -23,16 +23,17 @@ and `Matrix.eigenvalue_eq_maxCycleMean`.
 * `epsilon = (ε)` sends every vector to `(ε)`. It has no cycle mean and no real eigenvalue: `ε`
   is not admitted as an eigenvalue, and the hypothesis that some cycle mean exists cannot be
   dropped from `Matrix.exists_isGreatest_cycleMeans_eigenvalues`.
-* The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` have the cycle means and the eigenvalues
-  `a` and `b`, with eigenvectors `(0, ε)` and `(ε, 0)`. So `diag(0, 1)` has the two eigenvalues
-  `0` and `1`, the greatest being its maximum cycle mean `1`, and `[[1, ε], [ε, 2]]` (Baccelli,
-  Cohen, Olsder and Quadrat, Example 3.26) has the eigenvalues `1` and `2`. Their patterns are not
-  irreducible: an irreducible matrix has a single eigenvalue and finite eigenvectors.
+* The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` of the cyclicity examples have the cycle
+  means and the eigenvalues `a` and `b`, with eigenvectors `(0, ε)` and `(ε, 0)`. So `diag(0, 1)`
+  has the two eigenvalues `0` and `1`, the greatest being its maximum cycle mean `1`, and
+  `[[1, ε], [ε, 2]]` (Baccelli, Cohen, Olsder and Quadrat, Example 3.26) has the eigenvalues `1`
+  and `2`. Their patterns are not irreducible: an irreducible matrix has a single eigenvalue and
+  finite eigenvectors.
 * The loop `(3)`, the swap `[[ε, 0], [0, ε]]` and `[[0, 1], [1, ε]]` are irreducible, with the
   single eigenvalues `3`, `0` and `1`.
-* `irreducibleThree = [[1, -2, ε], [ε, ε, 3], [0, ε, -1]]` is irreducible, with cycle means `1`
-  (the loop at the first index), `-1` (the loop at the last index) and `1 / 3` (the three-cycle).
-  Its only eigenvalue is `1`, with eigenvector `(0, 1, -1)`.
+* `irreducibleThree = [[1, -2, ε], [ε, ε, 3], [0, ε, -1]]` is irreducible, with maximum cycle
+  mean `1` (the loop at the first index); the loop at the last index and the three-cycle have the
+  smaller means `-1` and `1 / 3`. Its only eigenvalue is `1`, with eigenvector `(0, 1, -1)`.
 * On the empty index type the pattern is irreducible, vacuously, but there is no eigenvalue: the
   nonemptiness hypothesis of `Matrix.eigenvalue_eq_maxCycleMean` cannot be dropped.
 
@@ -96,47 +97,6 @@ theorem not_isIrreducible_mpPattern_epsilon : ¬epsilon.mpPattern.IsIrreducible 
 
 /-! ### Two-index diagonal matrices -/
 
-/-- The diagonal max-plus matrix `[[a, ε], [ε, b]]`. -/
-def diagTwo (a b : ℝ) : Matrix (Fin 2) (Fin 2) (WithBot ℝ) :=
-  !![(a : WithBot ℝ), ⊥; ⊥, (b : WithBot ℝ)]
-
-/-- Unfolds `diagTwo`. -/
-theorem diagTwo_def (a b : ℝ) : diagTwo a b = !![(a : WithBot ℝ), ⊥; ⊥, (b : WithBot ℝ)] :=
-  (rfl)
-
-/-- A closed walk of finite weight in `diagTwo a b` stays at its first index. -/
-private theorem eq_of_cycleWeight_diagTwo_ne_bot {a b : ℝ} {k : ℕ} {c : Fin (k + 1) → Fin 2}
-    (hc : (diagTwo a b).cycleWeight c ≠ ⊥) (t : Fin (k + 1)) : c t = c 0 := by
-  have hstep (s : Fin (k + 1)) : c (s + 1) = c s := by
-    have hs := (cycleWeight_ne_bot_iff _ c).mp hc s
-    by_contra hne
-    revert hs hne
-    generalize c s = u
-    generalize c (s + 1) = v
-    fin_cases u <;> fin_cases v <;> simp [diagTwo_def]
-  induction t using Fin.induction with
-  | zero => rfl
-  | succ s ih => rw [← Fin.coeSucc_eq_succ, hstep, ih]
-
-/-- The cycle means of `diagTwo a b` are its two loop weights. -/
-theorem cycleMeans_diagTwo (a b : ℝ) : (diagTwo a b).cycleMeans = {a, b} := by
-  ext μ
-  constructor
-  · intro hμ
-    obtain ⟨k, c, hc⟩ := (mem_cycleMeans_iff _ μ).mp hμ
-    have hconst := eq_of_cycleWeight_diagTwo_ne_bot (hc ▸ WithBot.coe_ne_bot)
-    have hweight : (diagTwo a b).cycleWeight c = (k + 1) • diagTwo a b (c 0) (c 0) := by
-      simp [cycleWeight_def, hconst]
-    have hdiag (i : Fin 2) : diagTwo a b i i = ↑(![a, b] i) := by
-      fin_cases i <;> simp [diagTwo_def]
-    rw [hweight, hdiag, ← WithBot.coe_nsmul, WithBot.coe_inj] at hc
-    rw [← nsmul_right_injective k.succ_ne_zero hc]
-    generalize c 0 = i
-    fin_cases i <;> simp
-  · rintro (rfl | rfl)
-    · exact mem_cycleMeans_of_apply_self_eq (i := 0) (by simp [diagTwo_def])
-    · exact mem_cycleMeans_of_apply_self_eq (i := 1) (by simp [diagTwo_def])
-
 /-- The vector `(0, ε)` is an eigenvector of `diagTwo a b` for the eigenvalue `a`. -/
 theorem isEigenpair_diagTwo_left (a b : ℝ) : (diagTwo a b).IsEigenpair a ![0, ⊥] := by
   refine ⟨⟨0, by simp⟩, fun i ↦ ?_⟩
@@ -158,10 +118,9 @@ theorem eigenvalues_diagTwo (a b : ℝ) :
   · rintro (rfl | rfl)
     exacts [⟨_, isEigenpair_diagTwo_left ν b⟩, ⟨_, isEigenpair_diagTwo_right a ν⟩]
 
-/-- The pattern of finite entries of `diagTwo a b` is not irreducible: its eigenvector `(0, ε)`
-has the coordinate `⊥`. -/
-theorem not_isIrreducible_mpPattern_diagTwo (a b : ℝ) :
-    ¬(diagTwo a b).mpPattern.IsIrreducible := fun h ↦
+/-- The eigenvector `(0, ε)` has the coordinate `⊥`, so the pattern of finite entries of
+`diagTwo a b` is not irreducible (`not_isIrreducible_mpPattern_diagTwo`). -/
+example (a b : ℝ) : ¬(diagTwo a b).mpPattern.IsIrreducible := fun h ↦
   (isEigenpair_diagTwo_left a b).apply_ne_bot_of_isIrreducible h 1 (by simp)
 
 /-- `diag(0, 1)` has the two eigenvalues `0` and `1`. -/
@@ -169,10 +128,8 @@ example : {ν | ∃ x, (diagTwo 0 1).IsEigenpair ν x} = {0, 1} :=
   eigenvalues_diagTwo 0 1
 
 /-- The greatest eigenvalue of `diag(0, 1)` is its maximum cycle mean `1`. -/
-example : IsGreatest {ν | ∃ x, (diagTwo 0 1).IsEigenpair ν x} 1 := by
-  refine isGreatest_eigenvalues_of_isGreatest_cycleMeans ?_
-  rw [cycleMeans_diagTwo]
-  exact ⟨by simp, by simp [upperBounds]⟩
+example : IsGreatest {ν | ∃ x, (diagTwo 0 1).IsEigenpair ν x} 1 :=
+  isGreatest_eigenvalues_of_isGreatest_cycleMeans (isGreatest_cycleMeans_diagTwo zero_le_one)
 
 /-- `[[1, ε], [ε, 2]]`, Baccelli, Cohen, Olsder and Quadrat, Example 3.26, has the two
 eigenvalues `1` and `2`. -/
