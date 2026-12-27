@@ -142,6 +142,12 @@ theorem FullyFaithful.modObjEquiv_apply (hF : F.FullyFaithful) (M X : C) [MonObj
     (m : ModObj M X) : hF.modObjEquiv M X m = letI := m; F.modObjObj M X :=
   (rfl)
 
+/-- The action of `M` on `X` attached to the image under `F` of an action is this action. -/
+@[simp]
+theorem FullyFaithful.modObjEquiv_symm_modObjObj (hF : F.FullyFaithful) (M X : C) [MonObj M]
+    [m : ModObj M X] : (hF.modObjEquiv M X).symm (F.modObjObj M X) = m :=
+  (hF.modObjEquiv M X).symm_apply_apply m
+
 /-- The action morphism of the action of `M` on `X` that comes from an action of `F.obj M` on
 `F.obj X`. -/
 theorem FullyFaithful.map_modObjEquiv_symm_smul (hF : F.FullyFaithful) (M X : C) [MonObj M]

@@ -94,7 +94,8 @@ theorem ComoduleAlgebra.coe_gradingEquivSpecModObj_symm_specModObjOfIsCocomm
 with values in an algebra `T`, and let `y` be the point `g • x` for the action given by the grading.
 Then `a (g • x) = χ^i(g) a(x)` for each function `a` of degree `i`. -/
 theorem GradedAlgebra.apply_eq_mul_of_map_eq_smul_map (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜]
-    {T : Type u} [CommRing T] [Algebra R T] (g : AddMonoidAlgebra R ι →ₐ[R] T) (x y : A →ₐ[R] T)
+    {T : Type u} [CommRing T] [Algebra R T] (g : AddMonoidAlgebra R ι →ₐ[R] T)
+    (x y : A →ₐ[R] T)
     (h : letI : ModObj ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj
             (op (CommAlgCat.of R (AddMonoidAlgebra R ι))))
           ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A))) :=
@@ -132,7 +133,7 @@ theorem GradedAlgebra.specModObjOfIsCocomm_isModHom_iff (𝒜 : ι → Submodule
       ∀ i, ∀ a ∈ 𝒜 i, f a ∈ ℬ i := by
   let := comoduleAlgebra 𝒜
   let := comoduleAlgebra ℬ
-  exact (ComoduleAlgebra.specModObjOfIsCocomm_isModHom_iff f).trans
+  exact (AlgHom.specModObjOfIsCocomm_isModHom_iff f).trans
     (coactAlgHom_comp_eq_iff 𝒜 ℬ f)
 
 end

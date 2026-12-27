@@ -24,6 +24,9 @@ need not be commutative. For a commutative monoid object in a braided category,
 * `CategoryTheory.ModObj.whiskerLeft_one_comp_rightSMul`: the law `x · 1 = x`.
 * `CategoryTheory.ModObj.rightSMul_whiskerRight_comp_rightSMul`: the law
   `(x · g) · h = x · (g * h)`.
+* `CategoryTheory.ModObj.lift_snd_inv_fst_comp_rightSMul`: the law `x · g⁻¹ = g • x`.
+* `CategoryTheory.ModObj.rightSMul_comp_eq_iff_isModHom`: a morphism is equivariant if and only if
+  it commutes with the right actions.
 -/
 
 public section
@@ -51,8 +54,7 @@ theorem comp_rightSMul {Z : C} (f : Z ⟶ X ⊗ G) :
 theorem whiskerLeft_one_comp_rightSMul : X ◁ MonObj.one ≫ rightSMul G X = (ρ_ X).hom := by
   have h : snd X (𝟙_ C) ≫ MonObj.one = (1 : X ⊗ 𝟙_ C ⟶ G) := by
     rw [Hom.one_def, toUnit_unique (snd _ _) (toUnit _)]
-  rw [comp_rightSMul, whiskerLeft_snd, whiskerLeft_fst, h, inv_one, _root_.one_smul,
-    rightUnitor_hom]
+  simp [comp_rightSMul, h, rightUnitor_hom]
 
 /-- The associativity law `(x · g) · h = x · (g * h)` of the right action. -/
 theorem rightSMul_whiskerRight_comp_rightSMul :
@@ -63,8 +65,24 @@ theorem rightSMul_whiskerRight_comp_rightSMul :
     rw [Hom.mul_def, ← Category.assoc]
     congr 1
     ext <;> simp
-  rw [comp_rightSMul, whiskerRight_snd, whiskerRight_fst, comp_rightSMul, smul_smul, ← mul_inv_rev,
-    comp_rightSMul, whiskerLeft_snd, whiskerLeft_fst, comp_smul, GrpObj.comp_inv, h,
-    associator_hom_fst]
+  simp [comp_rightSMul, comp_smul, GrpObj.comp_inv, smul_smul, h]
+
+/-- The left action is recovered from the right action: `g • x = x · g⁻¹`. -/
+@[simp]
+theorem lift_snd_inv_fst_comp_rightSMul :
+    lift (snd G X) (fst G X)⁻¹ ≫ rightSMul G X = γ[G, X] := by
+  simp [comp_rightSMul, Hom.smul_def]
+
+variable {G X} in
+/-- A morphism is equivariant for the left actions if and only if it commutes with the right
+actions. -/
+theorem rightSMul_comp_eq_iff_isModHom {Y : C} [ModObj G Y] (f : X ⟶ Y) :
+    rightSMul G X ≫ f = f ▷ G ≫ rightSMul G Y ↔ IsModHom G f := by
+  refine ⟨fun h ↦ ⟨?_⟩, fun _ ↦ ?_⟩
+  · rw [selfLeftAction_actionHomRight, ← lift_snd_inv_fst_comp_rightSMul G X,
+      ← lift_snd_inv_fst_comp_rightSMul G Y]
+    simp only [Category.assoc, h, lift_whiskerRight_assoc, comp_lift_assoc, GrpObj.comp_inv,
+      whiskerLeft_snd, whiskerLeft_fst]
+  · rw [comp_rightSMul, whiskerRight_snd, whiskerRight_fst, rightSMul_def, IsModHom.map_smul]
 
 end CategoryTheory.ModObj

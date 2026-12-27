@@ -280,12 +280,11 @@ theorem coactAlgHom_comp_eq_iff {B : Type*} [Semiring B] [Algebra R B] (ℬ : ι
       ∀ i, ∀ a ∈ 𝒜 i, f a ∈ ℬ i := by
   let := comoduleAlgebra 𝒜
   let := comoduleAlgebra ℬ
-  have h := Comodule.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace (ι := ι) f.toLinearMap
+  have h := LinearMap.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace (ι := ι) f.toLinearMap
   simp only [addWeightSpace_comoduleAlgebra, AlgHom.toLinearMap_apply] at h
-  rw [← h, eq_comm, ← AlgHom.toLinearMap_injective.eq_iff, AlgHom.comp_toLinearMap,
-    AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
-    TensorProduct.AlgebraTensorModule.map_eq, ComoduleAlgebra.toLinearMap_coactAlgHom,
-    ComoduleAlgebra.toLinearMap_coactAlgHom]
+  rw [← h, eq_comm, ← AlgHom.toLinearMap_injective.eq_iff]
+  simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
+    TensorProduct.AlgebraTensorModule.map_eq, ComoduleAlgebra.toLinearMap_coactAlgHom]
 
 /-- **The coinvariants of a graded algebra are its elements of degree zero.** -/
 theorem mem_coinvariants_comoduleAlgebra {a : A} :
