@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Topology.Sheaves.Skyscraper
 public import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.CategoryTheory.Adjunction.EpiMono
 
 /-!
 # Extension by zero along an open subset
@@ -148,24 +149,18 @@ noncomputable def extendByZeroIsoSheafify [HasZeroObject A] [HasZeroMorphisms A]
     (TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify U _)
 
 /-- The counit `j_! j^* F ⟶ F` of extension by zero from an open subset is a monomorphism. -/
-instance mono_extendByZeroAdjunction_counit_app [HasZeroObject A] [HasFiniteLimits A]
+instance mono_extendByZeroAdjunction_counit_app [HasZeroObject A]
     [HasSheafify (Opens.grothendieckTopology X) A] (F : X.Sheaf A) :
     Mono ((U.extendByZeroAdjunction A).counit.app F) := by
-  let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
-  have h := TauCeti.CategoryTheory.SheafExtensionByZero.mono_sheafAdjunctionContinuous_counit_app U
-    (Opens.grothendieckTopology X) F
-  unfold extendByZeroAdjunction
-  -- the counit is the one on the slice site, composed with two isomorphisms
-  rw [← Adjunction.homEquiv_symm_id, Adjunction.homEquiv_ofNatIsoRight_symm_apply,
-    Adjunction.homEquiv_counit, Adjunction.comp_counit_app, Category.id_comp]
-  have h₁ : IsIso ((U.sheafEquivOver.symm.functor ⋙ (Over.forget U).sheafPullback A
+  -- the counit on the slice site, composed with an equivalence and transported along an isomorphism
+  have := Adjunction.mono_comp_counit_app_of_equivalence
+    ((Over.forget U).sheafAdjunctionContinuous A ((Opens.grothendieckTopology X).over U)
+      (Opens.grothendieckTopology X)) U.sheafEquivOver.symm F
+  rw [extendByZeroAdjunction, Adjunction.ofNatIsoRight_counit]
+  have h : IsIso ((U.sheafEquivOver.symm.functor ⋙ (Over.forget U).sheafPullback A
       ((Opens.grothendieckTopology X).over U) (Opens.grothendieckTopology X)).map
       (U.overPullbackSheafEquivOver.inv.app F)) := inferInstance
-  have : IsIso (U.sheafEquivOver.symm.toAdjunction.counit.app
-      (((Over.forget U).sheafPushforwardContinuous A ((Opens.grothendieckTopology X).over U)
-        (Opens.grothendieckTopology X)).obj F)) :=
-    inferInstanceAs (IsIso (U.sheafEquivOver.symm.counit.app _))
-  exact mono_comp' (@IsIso.mono_of_iso _ _ _ _ _ h₁) (mono_comp' inferInstance h)
+  exact mono_comp' (@IsIso.mono_of_iso _ _ _ _ _ h) this
 
 end Extension
 

@@ -34,6 +34,9 @@ interval of a preorder, see `TauCeti.CategoryTheory.SheafExtensionByZero`.
 * `CategoryTheory.Functor.preservesLimitsOfShape_lan_op_of_fullyFaithful` and
   `CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful` give preservation
   of limits for presheaves and sheaves respectively.
+* `CategoryTheory.Functor.mono_lanAdjunction_op_counit_app_of_fullyFaithful` and
+  `CategoryTheory.Functor.mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful` show that the
+  counit of extension by zero is a monomorphism, for presheaves and sheaves respectively.
 
 ## References
 
@@ -85,5 +88,54 @@ lemma preservesFiniteLimits_sheafPullback_of_fullyFaithful [HasFiniteLimits A]
   have : PreservesFiniteLimits (sheafPullbackConstruction.sheafPullback G A J K) :=
     comp_preservesFiniteLimits _ _
   exact preservesFiniteLimits_of_natIso (sheafPullbackConstruction.sheafPullbackIso G A J K).symm
+
+/-- For a fully faithful functor `G` with downward closed essential image, the counit of extension
+by zero of presheaves is a monomorphism: it is an isomorphism on the essential image of `G`, and its
+source is zero elsewhere. -/
+lemma mono_lanAdjunction_op_counit_app_of_fullyFaithful (F : Dᵒᵖ ⥤ A) :
+    let := hasPointwiseLeftKanExtension_op_of_fullyFaithful hG hclosed (A := A)
+    Mono ((G.op.lanAdjunction A).counit.app F) := by
+  intro hLan
+  have := hG.full
+  have := hG.faithful
+  have (d : Dᵒᵖ) : Mono (((G.op.lanAdjunction A).counit.app F).app d) := by
+    by_cases hd : G.essImage d.unop
+    · obtain ⟨c, ⟨e⟩⟩ := hd
+      have : IsIso (((G.op.lanAdjunction A).counit.app F).app (G.op.obj (op c))) :=
+        IsIso.of_isIso_fac_left (G.op.lanUnit_app_app_lanAdjunction_counit_app_app F (op c))
+      have := (NatTrans.isIso_app_iff_of_iso ((G.op.lanAdjunction A).counit.app F) e.op).2 this
+      exact inferInstance
+    · let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
+      have h := G.op.isPointwiseLeftKanExtensionLeftKanExtensionUnit (G.op ⋙ F) d
+      exact (h.isInitialOfNotEssImage hclosed hd).isZero.mono _
+  exact NatTrans.mono_of_mono_app _
+
+/-- For a continuous fully faithful functor `G` with downward closed essential image and left exact
+sheafification on the target site, the counit of extension by zero of sheaves is a monomorphism. -/
+lemma mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful
+    (J : GrothendieckTopology C) (K : GrothendieckTopology D) [G.IsContinuous J K]
+    [HasSheafify K A] (F : Sheaf K A) :
+    let := hasPointwiseLeftKanExtension_op_of_fullyFaithful hG hclosed (A := A)
+    Mono ((G.sheafAdjunctionContinuous A J K).counit.app F) := by
+  intro hLan
+  let adj := sheafPullbackConstruction.sheafAdjunctionContinuous G A J K
+  have h : adj.counit.app F =
+      (presheafToSheaf K A).map ((G.op.lanAdjunction A).counit.app F.obj) ≫
+        (sheafificationAdjunction K A).counit.app F := by
+    refine (Adjunction.map_restrictFullyFaithful_counit_app
+      ((G.op.lanAdjunction A).comp (sheafificationAdjunction K A))
+      (L := sheafPullbackConstruction.sheafPullback G A J K)
+      (R := G.sheafPushforwardContinuous A J K)
+      (fullyFaithfulSheafToPresheaf J A) (Functor.FullyFaithful.id _)
+      (Iso.refl _) (Iso.refl _) F).trans ?_
+    -- both comparison isomorphisms are identities
+    exact ((Category.id_comp _).trans (eq_whisker (CategoryTheory.Functor.map_id _ _) _)).trans
+      ((Category.id_comp _).trans (Adjunction.comp_counit_app _ _ _))
+  have : Mono (adj.counit.app F) := by
+    rw [h]
+    have := mono_lanAdjunction_op_counit_app_of_fullyFaithful hG hclosed F.obj
+    exact mono_comp' ((presheafToSheaf K A).map_mono _) inferInstance
+  rw [← Adjunction.leftAdjointUniq_hom_app_counit _ adj]
+  infer_instance
 
 end CategoryTheory.Functor
