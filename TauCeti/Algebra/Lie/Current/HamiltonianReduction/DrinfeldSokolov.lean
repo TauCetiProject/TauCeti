@@ -94,16 +94,15 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 section Restrict
 
-variable {ι ν K 𝔤 S : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] [FiniteDimensional K 𝔤]
-  [Fintype ν] [CommRing S] [Algebra K S]
+variable {ι ν K 𝔤 S : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν] [CommRing S]
+  [Algebra K S]
   (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤) (p : ν → 𝔤)
 
 /-- **Restriction of functions on connections to the slice** `d + (f + ∑ j, q j ⊗ p j) dt`, as
 functions of the tuple `q` of Laurent series. -/
 def restrictSlice : LaurentCoordinateAlgebra ι K →ₐ[K] LaurentCoordinateAlgebra ν K :=
-  haveI := Module.Finite.finite_basis c
   pullback (fun N ↦ connectionCoordinates c κ (sliceConnection f p (genericTuple ν K N)))
-    fun N i ↦ by
+    (fun _ ↦ exists_isPoleBound_connectionCoordinates c κ _) fun N i ↦ by
       rw [← connectionCoordinates_map, map_sliceConnection]
       simp [HahnSeries.mapAlgHom_apply]
 
@@ -113,7 +112,6 @@ slice: `q_(i,j)` restricts to `δ_(j,0) κ(f, c i) + ∑ l, κ(p l, c i) q_(l,j)
 theorem restrictSlice_coord (i : ι) (j : ℤ) :
     restrictSlice c κ f p (coord i j) =
       algebraMap K _ (if j = 0 then κ f (c i) else 0) + ∑ l, κ (p l) (c i) • coord l j := by
-  have := Module.Finite.finite_basis c
   ext N : 1
   rw [restrictSlice, proj_pullback, eval_coord, sliceConnection_def, map_add, map_add,
     AlgHom.commutes]
@@ -121,8 +119,7 @@ theorem restrictSlice_coord (i : ι) (j : ℤ) :
 
 /-- Restriction to the slice is continuous. -/
 theorem continuous_restrictSlice : Continuous (restrictSlice c κ f p) :=
-  haveI := Module.Finite.finite_basis c
-  continuous_pullback _ _
+  continuous_pullback _ _ _
 
 /-- The value of the restriction of `g` at `q` is the value of `g` at the connection
 `d + (f + ∑ j, q j ⊗ p j) dt`. -/
@@ -130,9 +127,8 @@ theorem continuous_restrictSlice : Continuous (restrictSlice c κ f p) :=
 theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
     (g : LaurentCoordinateAlgebra ι K) :
     eval q hq (restrictSlice c κ f p g) = evalConnection c κ (sliceConnection f p q) g := by
-  have := Module.Finite.finite_basis c
   obtain ⟨N, hN⟩ := id hq
-  rw [restrictSlice, eval_pullback _ _ hq hN]
+  rw [restrictSlice, eval_pullback _ _ _ hq hN]
   refine (AlgHom.congr_fun (evalConnection_eq_eval c κ (funext fun i ↦ ?_) _) g).symm
   rw [← connectionCoordinates_map, map_sliceConnection]
   simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
@@ -209,7 +205,7 @@ by composing with a linear projection of `𝔤` onto the part of nonnegative wei
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
       (projSlice ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection (c := c) hκb N)))
-    fun N j ↦ by
+    (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
           (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) j,
         map_projSlice, map_genericConnection hκb _ (a := genericConnection (c := c) hκb N)]
@@ -218,7 +214,7 @@ def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgeb
 variable (c) in
 /-- The invariant extension is continuous. -/
 theorem continuous_extendSlice : Continuous (extendSlice c hκb t p) :=
-  continuous_pullback _ _
+  continuous_pullback _ _ _
 
 /-- **The values of the invariant extension**: at a connection `d + a dt` over a commutative
 `K`-algebra `S`, where `a - f` has nonnegative weight, it is the value of `u` at the
@@ -230,7 +226,7 @@ theorem evalConnection_extendSlice {a : S⸨X⸩ ⊗[K] 𝔤}
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p a)
         (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
-  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ hN]
+  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
   simp only [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
       (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) _, map_projSlice,
     map_genericConnection hκb _ (map_stageEval_genericTuple hN), projSlice_eq_self ha]

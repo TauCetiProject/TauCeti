@@ -542,6 +542,13 @@ theorem exists_isPoleBound [Finite ι] (q : ι → LaurentSeries R) : ∃ N, IsP
   exact ⟨N, isPoleBound_iff.2 fun i j hj ↦
     HahnSeries.coeff_eq_zero_of_lt_order (by have := hN i; omega)⟩
 
+/-- The sum of two tuples of Laurent series satisfies a common pole bound. -/
+theorem IsPoleBound.add {R : Type*} [AddMonoid R] {q q' : ι → LaurentSeries R} {N : ℕ}
+    (hq : IsPoleBound q N) (hq' : IsPoleBound q' N) : IsPoleBound (q + q') N :=
+  isPoleBound_iff.2 fun i j hj ↦ by
+    rw [Pi.add_apply, HahnSeries.coeff_add, isPoleBound_iff.1 hq i j hj,
+      isPoleBound_iff.1 hq' i j hj, add_zero]
+
 /-- Applying a zero-preserving map to the coefficients preserves pole bounds. -/
 theorem IsPoleBound.map {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S]
     {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (f : F) :
@@ -1019,17 +1026,19 @@ theorem ext_of_forall_eval_eq [IsDomain k] [Infinite k] {x y : LaurentCoordinate
 
 section Pullback
 
-variable {κ : Type*} [Finite κ] (η : ∀ N, κ → LaurentSeries (Stage ι k N))
+variable {κ : Type*} (η : ∀ N, κ → LaurentSeries (Stage ι k N))
+  (hb : ∀ N, ∃ M, IsPoleBound (η N) M)
   (hη : ∀ N j, (η (N + 1) j).map (stageRestrict (k := k) N.le_succ) = η N j)
 
 /-- **Pullback of functions along a map of tuples.** A compatible family of `κ`-tuples of Laurent
-series over the stages of the `ι`-tuples is a map from the ind-affine space of `ι`-tuples to that of
-`κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of `η N` under
+series with bounded poles over the stages of the `ι`-tuples is a map from the ind-affine space of
+`ι`-tuples to that of `κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of `η N` under
 evaluation at `q`. This is the homomorphism `f ↦ f ∘ η` of coordinate algebras
 (`TauCeti.LaurentCoordinateAlgebra.eval_pullback`). For a map of tuples which is defined over every
-`k`-algebra and natural, one takes as `η N` its value at the generic tuple. -/
+`k`-algebra and natural, one takes as `η N` its value at the generic tuple. For finite `κ` the
+hypothesis `hb` holds by `TauCeti.LaurentCoordinateAlgebra.exists_isPoleBound`. -/
 def pullback : LaurentCoordinateAlgebra κ k →ₐ[k] LaurentCoordinateAlgebra ι k :=
-  (AlgHom.pi fun N ↦ eval (η N) (exists_isPoleBound (η N))).codRestrict
+  (AlgHom.pi fun N ↦ eval (η N) (hb N)).codRestrict
     (compatibleSubalgebra ι k) fun x ↦ mem_compatibleSubalgebra.2 fun N ↦ by
       rw [AlgHom.pi_apply, AlgHom.pi_apply, ← AlgHom.comp_apply, ← eval_map]
       simp only [hη]
@@ -1037,25 +1046,25 @@ def pullback : LaurentCoordinateAlgebra κ k →ₐ[k] LaurentCoordinateAlgebra 
 /-- The image of `f ∘ η` in the stage `N` is the value of `f` at the tuple `η N`. -/
 @[simp]
 theorem proj_pullback (N : ℕ) (x : LaurentCoordinateAlgebra κ k) :
-    proj N (pullback η hη x) = eval (η N) (exists_isPoleBound (η N)) x :=
+    proj N (pullback η hb hη x) = eval (η N) (hb N) x :=
   (rfl)
 
 /-- **The values of the pullback**: the value of `f ∘ η` at a tuple `q` with poles bounded by `N` is
 the value of `f` at the image of `η N` under evaluation at `q`. -/
 theorem eval_pullback {R : Type*} [CommRing R] [Algebra k R] {q : ι → LaurentSeries R}
     (hq : ∃ N, IsPoleBound q N) {N : ℕ} (hN : IsPoleBound q N) (x : LaurentCoordinateAlgebra κ k) :
-    eval q hq (pullback η hη x) =
-      eval (fun j ↦ (η N j).map (stageEval (k := k) q N)) (exists_isPoleBound _) x := by
+    eval q hq (pullback η hb hη x) =
+      eval (fun j ↦ (η N j).map (stageEval (k := k) q N)) ((hb N).imp fun _ h ↦ h.map _) x := by
   rw [eval_eq_comp hq hN, AlgHom.comp_apply, proj_pullback, ← AlgHom.comp_apply, ← eval_map]
 
 /-- Pullback along a map of tuples is continuous. -/
-theorem continuous_pullback : Continuous (pullback η hη) := by
+theorem continuous_pullback : Continuous (pullback η hb hη) := by
   refine continuous_of_continuousAt_zero _ ?_
   rw [ContinuousAt, map_zero, hasBasis_nhds_zero.tendsto_right_iff]
   intro N _
-  obtain ⟨M, hM⟩ := exists_isPoleBound (η N)
+  obtain ⟨M, hM⟩ := hb N
   filter_upwards [hasBasis_nhds_zero.mem_of_mem (i := M) trivial] with x hx
-  exact (proj_pullback η hη N x).trans (eval_eq_zero_of_proj_eq_zero _ hM hx)
+  exact (proj_pullback η hb hη N x).trans (eval_eq_zero_of_proj_eq_zero _ hM hx)
 
 end Pullback
 

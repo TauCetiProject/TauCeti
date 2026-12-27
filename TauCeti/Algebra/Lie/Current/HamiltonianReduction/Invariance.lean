@@ -6,26 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Basic
-import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.LinearAlgebra.PolynomialFamily
 
 /-!
 # Gauge invariant functions on the level sets of the moment map
 
-Let `κ` be an invariant symmetric form on a Lie algebra `L` over a field `K`, and let `𝔫` be a Lie
-subalgebra. The Hamiltonian reduction of the space of connections `d + A dt` by `𝔫((t))` consists of
+Let `κ` be an invariant symmetric form on a Lie algebra `L` over a commutative ring `K`, and let `𝔫`
+be a Lie subalgebra. The Hamiltonian reduction of the space of connections `d + A dt` by `𝔫((t))` consists of
 the classes of the functions in the normalizer of the ideal `I` of a level set of the moment map
 (`TauCeti.CurrentAlgebra.levelIdeal`). This file describes both `I` and its normalizer through the
 values of functions at connections.
 
-* If `κ` identifies `L` with its dual, which forces `L` to be finite-dimensional, and `K` is
-  infinite, then `I` consists of all functions which vanish at the connections in the level set
+* If `K` is an infinite field and `κ` identifies `L` with its dual, which forces `L` to be
+  finite-dimensional, then `I` consists of all functions which vanish at the connections in the level set
   (`TauCeti.CurrentAlgebra.mem_levelIdeal_iff_forall_evalConnection_eq_zero`). A linear projection
   of `L` onto `𝔫` gives a retraction of the space of connections onto the level set, and pullback
   along the retraction is the identity modulo `I`. Hence the normalizer consists of the functions
   which are invariant on the level set under the infinitesimal gauge transformations by `𝔫((t))`
   (`TauCeti.CurrentAlgebra.mem_normalizer_levelIdeal_iff_forall_evalFirstOrder`).
-* In characteristic zero, and for a coisotropic ideal `I`, the functions in the normalizer are also
+* If `K` is a `ℚ`-algebra, and for a coisotropic ideal `I`, the functions in the normalizer are also
   invariant on the level set under the gauge transformations by the exponentials of the
   `ad`-nilpotent `x ∈ 𝔫((t))`
   (`TauCeti.CurrentAlgebra.evalConnection_expGauge_of_mem_normalizer`). Along the curve
@@ -67,12 +67,12 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] (b : Basis ι K L)
-  {κ : LinearMap.BilinForm K L} {𝔫 : LieSubalgebra K L} {A₀ : currentAlgebra K L}
-
 /-! ### Functions vanishing on the level set -/
 
 section VanishingIdeal
+
+variable {ι K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] (b : Basis ι K L)
+  {κ : LinearMap.BilinForm K L} {𝔫 : LieSubalgebra K L} {A₀ : currentAlgebra K L}
 
 variable (κ 𝔫 A₀) in
 /-- For a projection `p` of `L` onto `𝔫`, the functions `q_(i,j) - Φ_x` with
@@ -155,11 +155,13 @@ end VanishingIdeal
 
 section Gauge
 
-variable (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+variable {ι K L : Type*} [CommRing K] [Algebra ℚ K] [LieRing L] [LieAlgebra K L] (b : Basis ι K L)
+  {κ : LinearMap.BilinForm K L} {𝔫 : LieSubalgebra K L} {A₀ : currentAlgebra K L}
+  (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- If the ideal of the level set is coisotropic, the gauge transformations by the exponentials of
 the currents in `𝔫` preserve the level set. -/
-theorem expGauge_mem_levelSet [CharZero K]
+theorem expGauge_mem_levelSet
     (hc : (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 A₀)) {A x : currentAlgebra K L}
     (hA : A ∈ levelSet κ 𝔫 A₀) (hx : x ∈ 𝔫.baseChange K⸨X⸩) :
     (vectorFieldDerivation K L 1).expGauge x A ∈ levelSet κ 𝔫 A₀ := by
@@ -189,7 +191,7 @@ theorem expGauge_mem_levelSet [CharZero K]
 
 section Curve
 
-variable [CharZero K] {S T : Type*} [CommRing S] [Algebra K S] [CommRing T] [Algebra K T]
+variable {S T : Type*} [CommRing S] [Algebra K S] [CommRing T] [Algebra K T]
 
 variable (S) in
 /-- The extension of the coefficients of currents from `K` to `S`. -/
@@ -269,7 +271,7 @@ end Curve
 coisotropic. On the level set, a function in the normalizer of the ideal has the same value at a
 connection and at its gauge transform by `exp x`, for every `x ∈ 𝔫((t))`. The statement has content
 for `ad`-nilpotent `x`; for other `x` the gauge transformation is the identity by convention. -/
-theorem evalConnection_expGauge_of_mem_normalizer [CharZero K]
+theorem evalConnection_expGauge_of_mem_normalizer
     (hc : (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 A₀))
     {g : LaurentCoordinateAlgebra ι K}
     (hg : g ∈ (affinePoisson b hκ hκs).normalizer (levelIdeal b κ 𝔫 A₀)) {A x : currentAlgebra K L}
@@ -291,8 +293,7 @@ theorem evalConnection_expGauge_of_mem_normalizer [CharZero K]
     rw [← Polynomial.coe_aeval_eq_eval, hG, ← Algebra.algebraMap_self_apply s,
       curve_algebraMap hxn, hext, Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]
   -- Its derivative vanishes, because `g` is invariant to first order.
-  have hG' : G.derivative = 0 := by
-    refine Polynomial.funext fun s ↦ ?_
+  have hG'₀ (s : K) : G.derivative.eval s = 0 := by
     have hε : (DualNumber.eps : DualNumber K) ^ 2 = 0 := by rw [sq, DualNumber.eps_mul_eps]
     have hsx : s • x ∈ 𝔫.baseChange K⸨X⸩ := by
       rw [← algebraMap_smul K⸨X⸩ s x]
@@ -305,6 +306,14 @@ theorem evalConnection_expGauge_of_mem_normalizer [CharZero K]
       evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer b hκ hκs hg
         (expGauge_mem_levelSet b hκ hκs hc hA hsx) (neg_mem hx)] at h
     simpa [algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h
+  -- So it is zero, because its values at the rational numbers determine its coefficients.
+  have hG' : G.derivative = 0 := by
+    ext n
+    rcases lt_or_ge n (G.derivative.natDegree + 1) with hn | hn
+    · refine eq_zero_of_forall_sum_range_pow_smul_eq_zero (R := ℚ) (fun r ↦ ?_) hn
+      simpa [Polynomial.eval_eq_sum_range, Algebra.smul_def, mul_comm] using hG'₀ (algebraMap ℚ K r)
+    · exact Polynomial.coeff_eq_zero_of_natDegree_lt hn
+  have : HasUniqueDiv K := .of_module_rat K
   have hG₁ := hG₀ 1
   have hG₂ := hG₀ 0
   rw [Polynomial.eq_C_of_derivative_eq_zero hG', Polynomial.eval_C] at hG₁ hG₂

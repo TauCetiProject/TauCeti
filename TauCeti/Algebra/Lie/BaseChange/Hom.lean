@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
@@ -146,15 +147,6 @@ theorem LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map {R A B L : Type*} [Comm
     {x : A ⊗[R] L} (hx : IsNilpotent (ad R (A ⊗[R] L) x)) (c : B) :
     IsNilpotent (ad R (B ⊗[R] L) (c • map g LieHom.id x)) := by
   obtain ⟨N, hN⟩ := hx
-  have h (n : ℕ) (b : B) (u : A ⊗[R] L) :
-      (ad R (B ⊗[R] L) (c • map g LieHom.id x) ^ n) (b • map g LieHom.id u) =
-        (c ^ n * b) • map g LieHom.id ((ad R (A ⊗[R] L) x ^ n) u) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, ad_apply, smul_lie, lie_smul, smul_smul,
-        ← LieHom.map_lie, pow_succ' (ad R (A ⊗[R] L) x), mul_apply_eq_comp, ad_apply, pow_succ',
-        mul_assoc]
   refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
   -- The multiples of the elements of the image span `B ⊗ L`.
   induction z with
@@ -162,7 +154,10 @@ theorem LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map {R A B L : Type*} [Comm
   | tmul b y =>
     have hb : b ⊗ₜ[R] y = b • map g LieHom.id (1 ⊗ₜ[R] y) := by
       simp [TensorProduct.smul_tmul']
-    rw [hb, h, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
+    -- Pull out the scalars of `B`, and use that the image of `x` acts through `ad x`.
+    rw [hb, TauCeti.ad_pow_apply_eq_ad_pow_apply R B, map_smul, map_smul, smul_pow,
+      LinearMap.smul_apply, TauCeti.ad_pow_apply_eq_ad_pow_apply B R, ← LieHom.map_ad_pow, hN,
+      LinearMap.zero_apply, map_zero, smul_zero, smul_zero, LinearMap.zero_apply]
 
 namespace LieHom
 

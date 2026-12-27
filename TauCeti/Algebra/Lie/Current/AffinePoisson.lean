@@ -370,10 +370,8 @@ theorem exists_isPoleBound_connectionCoordinates (A : S⸨X⸩ ⊗[k] L) :
   | add A B hA hB =>
     obtain ⟨M, hM⟩ := hA
     obtain ⟨N, hN⟩ := hB
-    refine ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ ?_⟩
-    rw [map_add, Pi.add_apply, HahnSeries.coeff_add,
-      isPoleBound_iff.1 (hM.mono (le_max_left M N)) i j hj,
-      isPoleBound_iff.1 (hN.mono (le_max_right M N)) i j hj, add_zero]
+    rw [map_add]
+    exact ⟨max M N, (hM.mono (le_max_left M N)).add (hN.mono (le_max_right M N))⟩
   | tmul f x =>
     obtain ⟨N, hN⟩ := exists_isPoleBound fun _ : Unit ↦ f
     exact ⟨N, isPoleBound_iff.2 fun i j hj ↦ by
@@ -436,11 +434,8 @@ def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k �
       (connectionCoordinates b κ B i).map (inrHom k k)) <| by
     obtain ⟨M, hM⟩ := exists_isPoleBound_connectionCoordinates b κ A
     obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates b κ B
-    have hA := (hM.mono (le_max_left M N)).map (inlHom k k)
-    have hB := (hN.mono (le_max_right M N)).map (inrHom k k)
-    exact ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ by
-      rw [HahnSeries.coeff_add, isPoleBound_iff.1 hA i j hj, isPoleBound_iff.1 hB i j hj,
-        add_zero]⟩
+    exact ⟨max M N, ((hM.mono (le_max_left M N)).map (inlHom k k)).add
+      ((hN.mono (le_max_right M N)).map (inrHom k k))⟩
 
 @[simp]
 theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
