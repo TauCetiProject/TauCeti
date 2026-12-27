@@ -33,6 +33,7 @@ radius `r` of the analytic affine line over that point.
 * `MulRingSeminorm.gaussNorm`: the Gauss seminorm of radius `r`.
 * `MulRingSeminorm.gaussNorm_C`, `MulRingSeminorm.gaussNorm_X`: it extends `p` and gives `X` the
   value `r`.
+* `MulRingSeminorm.gaussNorm_X_sub_C`: it gives `X - C b` the value `max r (p b)`.
 * `MulRingSeminorm.gaussNorm_eq_zero_iff`: its kernel.
 
 ## References
@@ -90,6 +91,14 @@ theorem gaussNorm_C (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 < r) (a : R) :
 theorem gaussNorm_X (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 < r) :
     p.gaussNorm hp r hr X = r := by
   simp [gaussNorm_apply]
+
+/-- The Gauss seminorm of radius `r` gives the linear polynomial `X - C b` the value
+`max r (p b)`. -/
+@[simp]
+theorem gaussNorm_X_sub_C (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 < r) (b : R) :
+    p.gaussNorm hp r hr (X - C b) = max r (p b) := by
+  rw [gaussNorm_apply, ← gaussNorm_map_mk_kerLift p hr.le]
+  simp [Polynomial.gaussNorm_X_sub_C hr.le, kerLift_mk]
 
 /-- A polynomial has Gauss seminorm zero exactly when all its coefficients lie in the kernel
 of `p`. -/
