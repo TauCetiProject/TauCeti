@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ContravariantForm
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
 
 /-!
@@ -292,15 +293,14 @@ private theorem span_integrableRelations_le_comap_twist :
       smul_zero] at h
 
 /-- The `K`-linear map `S` of `V(λ)` with `S(P u_λ) = θ(P) u_λ`. -/
-private def twistMap : V →ₗ[K] V where
-  toFun := IrreducibleIntegrable.semilinearMap (span_integrableRelations_le_comap_twist hq)
-  map_add' := map_add _
-  map_smul' c v := by
-    rw [← algebraMap_smul U c v, LinearMap.map_smulₛₗ, twistHom_apply, AlgEquiv.commutes,
-      algebraMap_smul, RingHom.id_apply]
+private def twistMap : V →ₗ[K] V :=
+  (IrreducibleIntegrable.semilinearMap
+    (span_integrableRelations_le_comap_twist hq)).restrictScalarsₛₗ (τ := .id K) fun c ↦
+      (twistHom_apply hq _).trans ((twist hq).commutes c)
 
 private theorem twistMap_apply (v : V) : twistMap hq v =
-    IrreducibleIntegrable.semilinearMap (span_integrableRelations_le_comap_twist hq) v := (rfl)
+    IrreducibleIntegrable.semilinearMap (span_integrableRelations_le_comap_twist hq) v :=
+  LinearMap.restrictScalarsₛₗ_apply _ _ _
 
 private theorem twistMap_smul (P : U) (v : V) :
     twistMap hq (P • v) = twist hq P • twistMap hq v := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+public import TauCeti.Analysis.RCLike.SemilinearMap
 public import TauCeti.LinearAlgebra.Complex.Complexification
 import Mathlib.Analysis.Normed.Module.Normalize
 
@@ -462,12 +463,11 @@ def conjCLE : Complexification X ≃L⋆[ℂ] Complexification X :=
 variable (X) in
 /-- Complex conjugation on `TauCeti.Complexification X` as a continuous real-linear map. -/
 def conjCLM : Complexification X →L[ℝ] Complexification X :=
-  ⟨{ toFun := conj X
-     map_add' := map_add (conj X)
-     map_smul' := fun r z ↦ by ext <;> simp },
-    (conjCLE X).continuous⟩
+  ⟨(conj X).toRealLinearMap Complex.continuous_conj,
+    (conjCLE X).continuous.congr fun z ↦ (congrFun ((conj X).coe_toRealLinearMap _) z).symm⟩
 
-@[simp] theorem coe_conjCLM : ⇑(conjCLM X) = conj X := (rfl)
+@[simp] theorem coe_conjCLM : ⇑(conjCLM X) = conj X :=
+  (conj X).coe_toRealLinearMap _
 
 end TauCeti.Complexification
 

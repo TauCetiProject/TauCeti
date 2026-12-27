@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.Analysis.Normed.Module.Complexification
+public import TauCeti.Analysis.RCLike.SemilinearMap
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 public import TauCeti.LinearAlgebra.TotallyReal.Complex
 import TauCeti.LinearAlgebra.Complex.RealForm
@@ -173,17 +174,17 @@ def tmulConjCLE [ContinuousNeg W] : ℂ ⊗[ℝ] W ≃L⋆[ℂ] ℂ ⊗[ℝ] W :
 
 variable (W) in
 /-- Complex conjugation `tmulConj W` on `ℂ ⊗[ℝ] W` viewed as a continuous `ℝ`-linear map. -/
-def tmulConjCLM [ContinuousNeg W] : ℂ ⊗[ℝ] W →L[ℝ] ℂ ⊗[ℝ] W where
-  toFun := tmulConj W
-  map_add' := map_add (tmulConj W)
-  map_smul' _ _ := complexification_ext (by simp) (by simp)
-  cont := (tmulConjCLE W).continuous
+def tmulConjCLM [ContinuousNeg W] : ℂ ⊗[ℝ] W →L[ℝ] ℂ ⊗[ℝ] W :=
+  ⟨(tmulConj W).toRealLinearMap Complex.continuous_conj,
+    (tmulConjCLE W).continuous.congr fun u ↦
+      (congrFun ((tmulConj W).coe_toRealLinearMap _) u).symm⟩
 
 @[simp] theorem coe_tmulConjCLE [ContinuousNeg W] : ⇑(tmulConjCLE W) = tmulConj W := (rfl)
 @[simp] theorem tmulConjCLE_symm [ContinuousNeg W] : (tmulConjCLE W).symm = tmulConjCLE W := by
   ext; rfl
 @[simp] theorem tmulConjCLM_apply [ContinuousNeg W] (u : ℂ ⊗[ℝ] W) :
-    tmulConjCLM W u = tmulConj W u := (rfl)
+    tmulConjCLM W u = tmulConj W u :=
+  congrFun ((tmulConj W).coe_toRealLinearMap _) u
 
 instance instT2SpaceComplexification [T2Space W] : T2Space (ℂ ⊗[ℝ] W) :=
   (isEmbedding_realPart_prod_imaginaryPart W).t2Space

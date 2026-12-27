@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.Algebra.Group.Action.Opposite
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightExtension
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -55,16 +56,11 @@ attribute [local instance] moduleBase
 /-- For a homomorphism `B → C` of `A`-algebras, the map `X → C ⊗_B X`, `x ↦ 1 ⊗ x`, of
 `TauCeti.BalancedExtension.includeRight` is `A`-linear. -/
 private noncomputable def includeRightBase : X →ₗ[A] BalancedExtension (f : B →+* C) X :=
-  { includeRight (f : B →+* C) X with
-    map_smul' := fun a x ↦ by
-      -- The underlying function of the linear map being defined is that of `includeRight`.
-      change includeRight (f : B →+* C) X (a • x) = a • includeRight (f : B →+* C) X x
-      rw [includeRight_apply, includeRight_apply]
-      exact (tmul_smul' (φ := f) 1 a x).trans (smul_tmul' a 1 x).symm }
+  (includeRight (f : B →+* C) X).restrictScalarsₛₗ (τ := .id A) f.commutes
 
 private theorem includeRightBase_apply (x : X) :
     includeRightBase f X x = tmul (f : B →+* C) 1 x :=
-  includeRight_apply (f := (f : B →+* C)) x
+  (LinearMap.restrictScalarsₛₗ_apply _ _ _).trans (includeRight_apply (f := (f : B →+* C)) x)
 
 /-- **Extension of scalars commutes with tensoring.** For a homomorphism `f : B →ₐ[A] C` of
 `A`-algebras, `C ⊗_B (X ⊗[A] M) ≃ (C ⊗_B X) ⊗[A] M`, sending `c ⊗ (x ⊗ m)` to `(c ⊗ x) ⊗ m`. -/

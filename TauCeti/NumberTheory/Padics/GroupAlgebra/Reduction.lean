@@ -313,8 +313,9 @@ theorem compPadicReductionMk_apply (x : M) :
 
 /-- For surjective `f`, the composite `compPadicReductionMk` is surjective. -/
 theorem compPadicReductionMk_surjective (hf : Function.Surjective f) :
-    Function.Surjective (compPadicReductionMk p G f) := by
-  simpa [Function.comp_def, Function.Surjective] using hf.comp (padicReductionMk_surjective p G M)
+    Function.Surjective (compPadicReductionMk p G f) := fun y ↦
+  (hf.comp (padicReductionMk_surjective p G M) y).imp fun x hx ↦
+    (compPadicReductionMk_apply p G f x).trans hx
 
 /-- For injective `f`, the composite `compPadicReductionMk` vanishes exactly on `pM`. -/
 theorem compPadicReductionMk_eq_zero_iff (hf : Function.Injective f) (x : M) :

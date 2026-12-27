@@ -156,10 +156,10 @@ noncomputable def gradedIota (N : ℕ) :
 theorem gradedIota_mk (N : ℕ) (x : factorialIdeal R N) :
     gradedIota R N (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨iota R x, iota_mem_weightIdeal x.property⟩ :=
-  -- The second step holds by definition, through `Submodule.mapQ_apply`, which is proved by `rfl`. It cannot
-  -- be rewritten with here: the classes are typed at `Submodule.Subquotient`, whose quotient
-  -- instances are elaborated over a general ring, and `simp` does not match them with those of
-  -- `Submodule.mapQ_apply`.
+  -- The second step holds by definition, through `Submodule.mapQ_apply`, which is proved by `rfl`.
+  -- It cannot be rewritten with here: the classes are typed at `Submodule.Subquotient`, whose
+  -- quotient instances are elaborated over a general ring, and `simp` does not match them with
+  -- those of `Submodule.mapQ_apply`.
   (LinearMap.restrictScalarsₛₗ_apply _ _ _).trans (rfl)
 
 /-- **The graded comparison.** Under the graded equivalences, the graded Taylor map sends the

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -459,18 +460,15 @@ def pullbackGenericSemilinearStalkOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : Y �
     (E : FiniteLocallyFreeSheaf X) (y : Y) :
     ((genericFiber X).obj E).obj →ₛₗ[(Scheme.stalkSubringEquivOfIso e y :
       X.stalkSubring (e.hom y) →+* Y.stalkSubring y)]
-      ((genericFiber Y).obj ((pullback e.hom).obj E)).obj where
-  toFun := pullbackGenericSemilinear e.hom E
-  map_add' := map_add _
-  map_smul' a v :=
-    ((pullbackGenericSemilinear e.hom E).map_smulₛₗ (a : X.functionField) v).trans
-      (congrArg (· • _) (Scheme.coe_stalkSubringEquivOfIso_apply e y a).symm)
+      ((genericFiber Y).obj ((pullback e.hom).obj E)).obj :=
+  (pullbackGenericSemilinear e.hom E).restrictScalarsₛₗ fun a ↦
+    (Scheme.coe_stalkSubringEquivOfIso_apply e y a).symm
 
 /-- Restricting scalars on the pullback map leaves its value unchanged. -/
 @[simp] theorem pullbackGenericSemilinearStalkOfIso_apply {Y : Scheme.{u}} [IsIntegral Y]
     (e : Y ≅ X) (E : FiniteLocallyFreeSheaf X) (y : Y) (v : ((genericFiber X).obj E).obj) :
     pullbackGenericSemilinearStalkOfIso e E y v = pullbackGenericSemilinear e.hom E v :=
-  (rfl)
+  LinearMap.restrictScalarsₛₗ_apply _ _ _
 
 /-- For `e : Y ≅ X`, `localLattice (e^* E) y` is the image of `localLattice E (e.hom y)`. -/
 theorem localLattice_pullback_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)

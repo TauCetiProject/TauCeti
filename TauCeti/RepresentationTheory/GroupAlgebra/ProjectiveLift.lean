@@ -204,7 +204,8 @@ theorem liftBaseChange_reductionLinearMap_bijective [instM : Module O T]
   ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
       obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
       rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
-      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp ((reductionLinearMap_apply f x).symm.trans hz))
+      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp
+        ((hfker x).mp ((reductionLinearMap_apply f x).symm.trans hz))
       rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul]
       simp [Algebra.smul_def, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ],
     fun t ↦ by
