@@ -22,12 +22,13 @@ symmetric matrix which is negative on the edges and zero at the distinct nonadja
 diagonal is arbitrary. The *Colin de Verdière invariant* `μ(G)` is the largest corank of a
 generalized Laplacian of `G` which has exactly one negative eigenvalue, of multiplicity one, and
 satisfies the *strong Arnold hypothesis*: the only symmetric matrix `X` with `M * X = 0` that
-vanishes on the diagonal and on the edges is `0`.
+vanishes on the diagonal and on the edges is `0`. On the empty vertex type there are no such
+generalized Laplacians, and `μ(G) = 0` by convention.
 
 On a nonempty vertex type such matrices exist: the Laplacian plus the identity, with the diagonal
 entry at one vertex replaced by `-1`, is nonsingular with exactly one negative eigenvalue. One
 negative eigenvalue means rank at least one, so `μ(G) ≤ n - 1`. The matrix `-J`, with all
-entries `-1`, shows that this bound is attained by the complete graph. For an edgeless graph the
+entries `-1`, attains this bound for every nonempty complete graph. For an edgeless graph the
 generalized Laplacians are the diagonal matrices, and the strong Arnold hypothesis allows at most
 one zero on the diagonal, so `μ = 1` as soon as there are two vertices.
 
@@ -39,7 +40,8 @@ one zero on the diagonal, so `μ = 1` as soon as there are two vertices.
 
 ## Main results
 
-* `SimpleGraph.colinDeVerdiereMatrices_nonempty`: the invariant is the maximum of a nonempty set.
+* `SimpleGraph.colinDeVerdiereMatrices_nonempty`: on a nonempty vertex type, the set of
+  Colin de Verdière matrices is nonempty.
 * `SimpleGraph.Iso.colinDeVerdiere_eq`: the invariant depends only on the isomorphism class.
 * `SimpleGraph.colinDeVerdiere_le_card_sub_one`: `μ(G) ≤ n - 1`.
 * `SimpleGraph.colinDeVerdiere_top`, `SimpleGraph.colinDeVerdiere_bot`: the values on complete and
@@ -116,8 +118,8 @@ theorem hasStrongArnold_bot_diagonal_iff [DecidableEq V] {d : V → ℝ} :
     by_contra hxy
     have h0 := h (single x y 1 + single y x 1) (by simp [IsSymm, add_comm])
       (fun z ↦ by
-        change diag _ z = 0
-        rw [diag_add, diag_single_of_ne _ _ _ hxy,
+        rw [← Matrix.diag_apply (single x y (1 : ℝ) + single y x 1) z, diag_add,
+          diag_single_of_ne _ _ _ hxy,
           diag_single_of_ne _ _ _ (Ne.symm hxy), add_zero]
         rfl) (by simp) (by simp [Matrix.mul_add, TauCeti.diagonal_mul_single, hx, hy])
     simpa [single_apply, hxy, Ne.symm hxy] using congrFun (congrFun h0 x) y
@@ -266,7 +268,8 @@ theorem exists_mem_colinDeVerdiereMatrices_card_sub_rank_eq [Nonempty V] (G : Si
 
 /-! ### Complete and edgeless graphs -/
 
-/-- **Complete graphs**: `μ(Kₙ) = n - 1`, attained by the matrix with all entries `-1`. -/
+/-- **Complete graphs**: `μ(Kₙ) = n - 1`. For `n ≥ 1`, the matrix with all entries `-1`
+attains this value. For `n = 0`, the value is `0` by convention. -/
 @[simp]
 theorem colinDeVerdiere_top : (⊤ : SimpleGraph V).colinDeVerdiere = Fintype.card V - 1 := by
   refine (colinDeVerdiere_le_card_sub_one _).antisymm ?_
