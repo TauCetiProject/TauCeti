@@ -75,6 +75,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.ae_tendsto_upperQuantile_of_tendsto_cdf` — deduce lower- and
   upper-quantile convergence along an arbitrary filter from pointwise cdf convergence on a dense
   set, either at a continuity point of the limiting quantile or at almost every interior level;
+* `MeasureTheory.Measure.tendsto_cdf_of_tendsto_quantile_of_continuousAt` — conversely,
+  quantile convergence at a dense set of levels gives cdf convergence at the continuity points of
+  the limiting cdf;
 * `MeasureTheory.Measure.cdf_quantile` and `MeasureTheory.Measure.quantile_cdf` — the exact
   inverse laws, when the cumulative distribution function is continuous, respectively strictly
   increasing where its values lie strictly between `0` and `1`; together they give
@@ -136,7 +139,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` its parameterized-family form;
 * `MeasureTheory.Measure.map_quantile_volume_Ioo` — inverse transform sampling: the quantile
   function pushes the uniform law on `Ioo 0 1` forward to the original law, packaged as
-  `MeasureTheory.Measure.measurePreserving_quantile`, and
+  `MeasureTheory.Measure.measurePreserving_quantile`, with
+  `MeasureTheory.Measure.measurePreserving_quantile_unitInterval` its form on `unitInterval`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
 * `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral` — the integral over the levels of
@@ -780,6 +784,32 @@ theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
       measurableSet_Ioo.nullMeasurableSet] with u hu hcont
   exact tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu hcont
 
+/-- Quantile convergence at the levels of a dense set that lie in `(0, 1)` gives cdf convergence
+along an arbitrary filter at every continuity point of the limiting cdf. -/
+theorem tendsto_cdf_of_tendsto_quantile_of_continuousAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
+    (hq : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 →
+      Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)))
+    {x : ℝ} (hx : ContinuousAt (cdf ν) x) :
+    Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)) := by
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · rcases lt_or_ge c 0 with hc0 | hc0
+    · exact .of_forall fun i ↦ hc0.trans_le (cdf_nonneg _ x)
+    -- By continuity, `cdf ν` exceeds `c` at some `y < x`; take a level between.
+    obtain ⟨y, hyx, hcy⟩ := (hx.eventually_const_lt hc).exists_lt
+    obtain ⟨u, huD, hcu, huy⟩ := hD.exists_between hcy
+    have hu : u ∈ Ioo (0 : ℝ) 1 := ⟨hc0.trans_lt hcu, huy.trans_le (cdf_le_one ν y)⟩
+    have hux : ν.quantile u < x := ((ν.quantile_le_iff hu.1 hu.2).2 huy.le).trans_lt hyx
+    filter_upwards [(hq u huD hu).eventually_lt_const hux] with i hi
+    exact hcu.trans_le (((μ i).quantile_le_iff hu.1 hu.2).1 hi.le)
+  · rcases lt_or_ge 1 c with hc1 | hc1
+    · exact .of_forall fun i ↦ (cdf_le_one _ x).trans_lt hc1
+    obtain ⟨u, huD, hxu, huc⟩ := hD.exists_between hc
+    have hu : u ∈ Ioo (0 : ℝ) 1 := ⟨(cdf_nonneg ν x).trans_lt hxu, huc.trans_le hc1⟩
+    filter_upwards [(hq u huD hu).eventually_const_lt ((ν.lt_quantile_iff hu.1 hu.2).2 hxu)]
+      with i hi
+    exact (((μ i).lt_quantile_iff hu.1 hu.2).1 hi).trans huc
+
 /-- Pointwise CDF convergence on a dense set gives upper-quantile convergence along an arbitrary
 filter at an interior continuity point of the limiting upper quantile. -/
 theorem tendsto_upperQuantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
@@ -1168,6 +1198,14 @@ interval. -/
 theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
+
+/-- Inverse transform sampling on the unit interval: the quantile function of a probability law on
+`ℝ`, as a function on `unitInterval` with its Lebesgue measure, has that law. -/
+theorem measurePreserving_quantile_unitInterval (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    MeasurePreserving (fun u : unitInterval ↦ μ.quantile u) volume μ := by
+  have h := measurePreserving_quantile μ
+  rw [restrict_Ioo_eq_restrict_Icc] at h
+  exact h.comp unitInterval.measurePreserving_subtypeVal
 
 /-- **Integrals over the levels.** The integral over the levels `Ioo 0 1` of a function composed
 with the quantile function of a real probability law is its integral against the law. -/
