@@ -53,11 +53,11 @@ theorem spanImage_apply (i : t) : (b.spanImage t i : M) = b i := by
 @[simp]
 theorem spanImage_repr_apply (x : span R (b '' t)) (i : t) :
     (b.spanImage t).repr x i = b.repr x i := by
-  refine (b.spanImage t).comp_apply_eq_of_apply ((b.spanImage t).coord i) LinearMap.id
-    (b.coord i) (span R (b '' t)).subtype (fun j => ?_) x
-  rw [LinearMap.id_apply, coord_apply, repr_self, subtype_apply, coord_apply, spanImage_apply,
-    repr_self]
-  exact (Finsupp.single_apply_left Subtype.val_injective j i (1 : R)).symm
+  have h := (b.spanImage t).comp_apply_eq_of_apply ((b.spanImage t).coord i) LinearMap.id
+    (b.coord i) (span R (b '' t)).subtype (fun j => by
+      rw [LinearMap.id_apply, coord_apply, repr_self, subtype_apply, coord_apply, spanImage_apply,
+        repr_self, Finsupp.single_apply_left Subtype.val_injective]) x
+  simpa only [LinearMap.id_apply, coord_apply, subtype_apply] using h
 
 /-- The vectors of the span of the `b i` with `i ∈ t` that lie in the span of the `b i` with `i ∈ s`
 are the span of the basis vectors at the indices of `t` that lie in `s`. -/

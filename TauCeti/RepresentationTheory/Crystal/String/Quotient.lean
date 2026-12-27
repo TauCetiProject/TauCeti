@@ -34,18 +34,29 @@ see `TauCeti.apply_mem_span_le_stringLength`, at `l` and at `l + 1`.
 
 Now let `f` raise `ε` by one and lower `φ` by one, and let `e` go back along the steps of `f`. Then
 `f` preserves `ε + φ`. Let `ε b₀ + φ b₀ = l`, and let `x j` be the class of `G (fʲ b₀)`, for the `j`
-for which `fʲ b₀` is defined. If the multiple is `c (ε b) • G (fᵏ b)` for `F`, and
-`c (φ b) • G (eᵏ b)` for an endomorphism `E`, then the induced endomorphisms satisfy
-`F (x j) = c (ε b₀ + j) • x (j + k)` and `E (x (j + k)) = c (φ b₀ - (j + k)) • x j`.
+for which `fʲ b₀` is defined. Let `E` be another endomorphism that maps `W l` and `W (l + 1)` into
+themselves. This is again a separate hypothesis: `e` can be defined outside the image of `f`, and
+can lower `ε + φ` there. If the multiple is `c (ε b) • G (fᵏ b)` for `F`, and `c (φ b) • G (eᵏ b)`
+for `E`, then the induced endomorphisms satisfy `F (x j) = c (ε b₀ + j) • x (j + k)` and
+`E (x (j + k)) = c (φ b₀ - (j + k)) • x j`.
 
 An example is a module with a lower global basis, where `F` and `E` are the `k`-th divided powers of
 the operators of a simple root, and `c m = [m + k choose k]`. The formulas for `k = 1` are not
-proved here. Let the divided powers satisfy the recursion `F 0 = 1` and
-`F 1 ∘ F j = [j + 1] F (j + 1)` for `j < k`, let `[1], …, [k]` be nonzerodivisors in `A`, and let
-`F k` lower the weight `φ - ε` by `2 k`. Then the formula for `F k` at every `b` follows from the
-one for `F 1` by `TauCeti.dividedPower_apply_sub_mem_span` and
-`TauCeti.apply_sub_mem_span_stringLength_lt`, and similarly for `E k`, with `ε` and `φ` exchanged.
-This does not apply if one of `[1], …, [k]` is a zero divisor, as can happen at a root of unity. If
+proved here. The formula for `F k` follows from the one for `F 1` in two steps, for `A` commutative.
+
+* Let `F 1 (G b)` be `[ε b + 1] • G (f b)`, or `0` if `f b` is not defined, up to a combination of
+  the `G b'` with `ε b' > ε b + 1`, for every `b`. This bound is on `ε` alone, not on `ε + φ`. If
+  `F 1` lowers the weight `φ - ε` by `2`, then for the `b'` that occur it is equivalent to
+  `ε b' + φ b' > ε b + φ b`. Let `F 0 = 1` and `F 1 ∘ F j = [j + 1] F (j + 1)` for `j < k`, and let
+  `[1], …, [k]` be nonzerodivisors in `A`.
+  Then `F k (G b)` is `[ε b + k choose k] • G (fᵏ b)` up to a combination of the `G b'` with
+  `ε b' > ε b + k`, by `TauCeti.dividedPower_apply_sub_mem_span`.
+* If `F k` lowers the weight `φ - ε` by `2 k`, then these `b'` can be taken to have
+  `ε b' + φ b' > ε b + φ b`, by `TauCeti.apply_sub_mem_span_stringLength_lt`.
+
+For `E k` the roles of `ε` and `φ` are exchanged: `e` raises `φ` by one, the bounds are
+`φ b' > φ b + 1` for `E 1` and `φ b' > φ b + k` for `E k`, and `E k` raises `φ - ε` by `2 k`. This
+does not apply if one of `[1], …, [k]` is a zero divisor, as can happen at a root of unity. If
 the crystal is seminormal and `b₀` is the upper end of its string, then `ε b₀ = 0` and `φ b₀ = l`,
 and the results are `F (x j) = [j + k choose k] • x (j + k)` and
 `E (x (j + k)) = [l - j choose k] • x j`. These are the formulas for the Weyl lattice of highest
