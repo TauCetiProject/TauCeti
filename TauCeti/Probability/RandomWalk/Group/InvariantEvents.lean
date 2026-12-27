@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Regular.Basic
 public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.Probability.MarkovChain.TailInvariants
 import TauCeti.Probability.RandomWalk.Group.TailEntropy
 
@@ -48,8 +49,9 @@ is an invariant function.
 
 All declarations are in the namespace `MeasureTheory.Measure`.
 
-* `eq_of_mconvolutionPower_apply_singleton_ne_zero`: if `μ^{*m}` and `μ^{*n}` charge a common point,
-  then `Λ m = Λ n` for every bounded space–time harmonic family `Λ` of the walk.
+* `eq_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero`: if `μ^{*m}` and `μ^{*n}`
+  charge a common point, then `Λ m = Λ n` for every bounded space–time harmonic family `Λ` of the
+  walk.
 * `exists_measurableSet_invariants_ae_eq_multiplicativeWalk`: every tail event of the walk started
   at a left-regular point agrees almost surely with a shift-invariant event.
 * `pathTail_trivial_iff_invariants_trivial_multiplicativeWalk`: the tail σ-algebra is trivial
@@ -99,10 +101,10 @@ private theorem real_mul_le_of_eq_integral_succ {E : ℕ → M → ℝ} (hE0 : �
   have : MeasurableMul₂ M := ⟨measurable_of_countable _⟩
   have hm (n : ℕ) : Measurable (E n) := measurable_of_countable _
   rw [Kernel.eq_integral_pow_of_eq_integral_succ hm hC hE k n z, multiplicativeWalk_pow_apply,
-    integral_map (by fun_prop) (hm _).aestronglyMeasurable, mul_comm]
-  refine (mul_le_mul_of_nonneg_left (measureReal_mono (by simp)) (hE0 _ _)).trans
-    (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun g => hE0 _ _) (.of_bound
-      (measurable_of_countable _).aestronglyMeasurable C (ae_of_all _ fun g => hC _ _)) _)
+    integral_map (by fun_prop) (hm _).aestronglyMeasurable]
+  exact measureReal_singleton_mul_le_integral (g := fun g => E (n + k) (z * g))
+    (ae_of_all _ fun g => hE0 _ _) (.of_bound (measurable_of_countable _).aestronglyMeasurable C
+      (ae_of_all _ fun g => hC _ _)) a
 
 /-- The bound `real_mul_le_of_eq_integral_succ` along `J` moves by `a`, of which `i` last `m + d`
 steps and the others `m` steps. -/
@@ -168,7 +170,8 @@ private theorem pow_mul_sub_le_of_forall_sub_le (hC : ∀ n y, |Λ n y| ≤ C)
 
 /-- If `μ^{*m}` and `μ^{*(m+d)}` charge `a`, then the time increments `Λ (n + d) - Λ n` of a bounded
 space–time harmonic family are nonpositive. -/
-private theorem add_le_of_mconvolutionPower_apply_singleton_ne_zero (hC : ∀ n y, |Λ n y| ≤ C)
+private theorem add_le_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero
+    (hC : ∀ n y, |Λ n y| ≤ C)
     (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂multiplicativeWalk μ y) {m d : ℕ} {a : M}
     (hm : μ.mconvolutionPower m {a} ≠ 0) (hd : μ.mconvolutionPower (m + d) {a} ≠ 0) (n : ℕ)
     (z : M) : Λ (n + d) z ≤ Λ n z := by
@@ -199,16 +202,18 @@ private theorem add_le_of_mconvolutionPower_apply_singleton_ne_zero (hC : ∀ n 
 `Λ n y = ∫ Λ (n + 1) dκ(y)` for the kernel `κ` of the random walk with step law `μ` on a countable
 discrete monoid. If the walk can reach a common point `a` from `1` in `m` steps and in `n` steps,
 then `Λ m = Λ n`. -/
-theorem eq_of_mconvolutionPower_apply_singleton_ne_zero (hC : ∀ n y, |Λ n y| ≤ C)
+theorem eq_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero
+    (hC : ∀ n y, |Λ n y| ≤ C)
     (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂multiplicativeWalk μ y) {m n : ℕ} {a : M}
     (hm : μ.mconvolutionPower m {a} ≠ 0) (hn : μ.mconvolutionPower n {a} ≠ 0) : Λ m = Λ n := by
   wlog hmn : m ≤ n generalizing m n
   · exact (this hn hm (le_of_not_ge hmn)).symm
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn
   refine funext fun z => le_antisymm ?_
-    (add_le_of_mconvolutionPower_apply_singleton_ne_zero hC hΛ hm hn m z)
-  have h := add_le_of_mconvolutionPower_apply_singleton_ne_zero (Λ := fun n y => -Λ n y)
-    (fun n y => (abs_neg _).trans_le (hC n y)) (fun n y => by rw [integral_neg, ← hΛ]) hm hn m z
+    (add_le_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero hC hΛ hm hn m z)
+  have h := add_le_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero
+    (Λ := fun n y => -Λ n y) (fun n y => (abs_neg _).trans_le (hC n y))
+    (fun n y => by rw [integral_neg, ← hΛ]) hm hn m z
   exact neg_le_neg_iff.1 h
 
 end SpaceTime
@@ -236,7 +241,8 @@ theorem exists_measurableSet_invariants_ae_eq_multiplicativeWalk {x : M} (hx : I
     obtain ⟨b, hb, hb0⟩ := h.choose_spec
     obtain rfl := hx hb
     simp only [u, dite_eq_left h]
-    exact congrFun (eq_of_mconvolutionPower_apply_singleton_ne_zero hΛC hΛ hb0 ha) _
+    exact congrFun
+      (eq_of_eq_integral_succ_of_mconvolutionPower_apply_singleton_ne_zero hΛC hΛ hb0 ha) _
   have hae : ∀ᵐ ω ∂markovChainLaw (dirac x) (multiplicativeWalk μ), ∀ n, u (ω n) = Λ n (ω n) := by
     refine ae_all_iff.2 fun n => ae_of_ae_map (f := fun ω : ℕ → M => ω n)
       (measurable_pi_apply n).aemeasurable (p := fun y => u y = Λ n y) ?_

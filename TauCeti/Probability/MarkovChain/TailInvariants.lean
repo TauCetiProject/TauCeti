@@ -85,13 +85,13 @@ variable [IsMarkovKernel κ]
 /-- **Bounded tail functions are limits of space–time harmonic families along the chain.** Let `κ`
 be a Markov kernel and `f` a tail-measurable function on path space with `|f| ≤ C`. There are
 measurable functions `Λ n` with `|Λ n| ≤ C` and `Λ n y = ∫ Λ (n + 1) dκ(y)` such that, for every
-finite initial measure, `Λ n (X n)` converges almost surely to `f`. -/
+initial measure, `Λ n (X n)` converges almost surely to `f`. -/
 theorem exists_eq_integral_succ_ae_tendsto_of_measurable_pathTail
     {f : (ℕ → α) → ℝ} (hf : Measurable[pathTail α] f) {C : ℝ} (hC : ∀ ω, |f ω| ≤ C) :
     ∃ Λ : ℕ → α → ℝ, (∀ n, Measurable (Λ n)) ∧ (∀ n y, |Λ n y| ≤ C) ∧
       (∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) ∧
-      ∀ (ν : Measure α) [IsFiniteMeasure ν],
-        ∀ᵐ ω ∂markovChainLaw ν κ, Tendsto (fun n => Λ n (ω n)) atTop (𝓝 (f ω)) := by
+      ∀ ν : Measure α, ∀ᵐ ω ∂markovChainLaw ν κ,
+        Tendsto (fun n => Λ n (ω n)) atTop (𝓝 (f ω)) := by
   -- `f` is a function `F n` of the path seen from time `n`, and `F n = F (n + 1) ∘ shift`.
   obtain ⟨F, hF, hFf⟩ := measurable_pathTail_iff_exists_comp_shift_iterate_eq.1 hf
   have hFC (n : ℕ) (ω : ℕ → α) : |F n ω| ≤ C := by
@@ -104,11 +104,11 @@ theorem exists_eq_integral_succ_ae_tendsto_of_measurable_pathTail
   have hfm : Measurable f :=
     hf.mono (tailProcess_le_ambient 0 fun k _ => measurable_pi_apply k) le_rfl
   -- Take `Λ n y = 𝔼_y (F n)`.
-  refine ⟨fun n y => ∫ ω, F n ω ∂markovChainLaw (Measure.dirac y) κ, fun n => ?_, fun n y => ?_,
-    fun n y => ?_, fun ν _ => ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq hF hFf ν
-      (.of_mem_Icc _ _ hfm.aemeasurable (ae_of_all _ fun ω => abs_le.1 (hC ω)))⟩
-  · simp only [← markovChainKernel_apply]
+  have hΛm (n : ℕ) : Measurable fun y => ∫ ω, F n ω ∂markovChainLaw (Measure.dirac y) κ := by
+    simp only [← markovChainKernel_apply]
     exact (hF n).stronglyMeasurable.integral_kernel.measurable
+  refine ⟨fun n y => ∫ ω, F n ω ∂markovChainLaw (Measure.dirac y) κ, hΛm, fun n y => ?_,
+    fun n y => ?_, fun ν => ?_⟩
   · simpa using norm_integral_le_of_norm_le_const (μ := markovChainLaw (Measure.dirac y) κ)
       (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hFC n ω))
   · have h := integral_markovChainLaw_dirac_comp_shift_iterate κ 1 y (f := F (n + 1))
@@ -116,6 +116,13 @@ theorem exists_eq_integral_succ_ae_tendsto_of_measurable_pathTail
     simp only [Function.iterate_one, pow_one] at h
     rw [← h]
     exact congrArg (∫ ω, · ω ∂_) (hFs n).symm
+  · -- The path law is the mixture over `ν` of the laws started at fixed states.
+    rw [Measure.markovChainLaw_eq_comp]
+    refine Measure.ae_comp_of_ae_ae (measurableSet_tendsto_fun
+      (fun n => (hΛm n).comp (measurable_pi_apply n)) hfm) (ae_of_all _ fun x => ?_)
+    rw [markovChainKernel_apply]
+    exact ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq hF hFf (Measure.dirac x)
+      (.of_mem_Icc _ _ hfm.aemeasurable (ae_of_all _ fun ω => abs_le.1 (hC ω)))
 
 /-- The bounded real case of `exists_measurable_invariants_ae_eq_of_tendsto_tvDist`. -/
 private theorem exists_measurable_invariants_ae_eq_of_tendsto_tvDist_of_bounded
@@ -123,20 +130,11 @@ private theorem exists_measurable_invariants_ae_eq_of_tendsto_tvDist_of_bounded
     {f : (ℕ → α) → ℝ} (hf : Measurable[pathTail α] f) {C : ℝ} (hC : ∀ ω, |f ω| ≤ C) :
     ∃ g : (ℕ → α) → ℝ, Measurable[MeasurableSpace.invariants (shift α)] g ∧
       ∀ ν : Measure α, f =ᵐ[markovChainLaw ν κ] g := by
-  have hfm : Measurable f :=
-    hf.mono (tailProcess_le_ambient 0 fun k _ => measurable_pi_apply k) le_rfl
   obtain ⟨Λ, hΛm, hΛC, hΛ, hlim⟩ :=
     exists_eq_integral_succ_ae_tendsto_of_measurable_pathTail (κ := κ) hf hC
   -- `Λ n` does not depend on `n`, so `Λ 0 (X n) → f` almost surely.
-  have hg := measurable_invariants_shift_limsup (hΛm 0)
-  refine ⟨_, hg, fun ν => ?_⟩
-  -- The path law is the mixture over `ν` of the laws started at fixed states.
-  rw [Measure.markovChainLaw_eq_comp]
-  refine Measure.ae_comp_of_ae_ae
-    (measurableSet_eq_fun hfm (hg.mono (MeasurableSpace.invariants_le _) le_rfl))
-    (ae_of_all _ fun x => ?_)
-  rw [markovChainKernel_apply]
-  filter_upwards [hlim (Measure.dirac x)] with ω hω
+  refine ⟨_, measurable_invariants_shift_limsup (hΛm 0), fun ν => ?_⟩
+  filter_upwards [hlim ν] with ω hω
   refine (Tendsto.limsup_eq (hω.congr fun n => ?_)).symm
   exact congrFun (eq_of_tendsto_tvDist_of_eq_integral_succ hκ hΛm hΛC hΛ n) (ω n)
 
