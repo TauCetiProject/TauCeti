@@ -11,6 +11,7 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Process.SimpleProcess.Grid
 public import TauCeti.Probability.Process.TimeMeasure
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -54,7 +55,8 @@ indistinguishability (`TauCeti.Probability.IsItoIntegral.congr`), so it determin
 integrals exactly up to indistinguishability (`TauCeti.Probability.isItoIntegral_iff_indist`).
 
 Against an adapted integrator the Itô integral is almost everywhere strongly measurable at each
-time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`).
+time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`), and its running maximum is almost
+everywhere measurable (`TauCeti.Probability.IsItoIntegral.aemeasurable_iSup_eNorm`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
@@ -210,6 +212,13 @@ theorem IsItoIntegral.aestronglyMeasurable (hW : Adapted ℱ W) (hI : IsItoInteg
   obtain ⟨n, τ, a, hτ, ha, -, hKI⟩ := hI.exists_approx t
   exact hKI.aestronglyMeasurable fun k ↦ ((Finance.stronglyAdapted_simpleGains (hτ k) (ha k)
     hW.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable
+
+/-- Against an adapted integrator, the running maximum of the absolute value of an Itô integral is
+almost everywhere measurable. -/
+theorem IsItoIntegral.aemeasurable_iSup_eNorm (hI : IsItoIntegral ℱ P W H I) (hW : Adapted ℱ W)
+    (t : ℝ≥0) : AEMeasurable (fun ω ↦ ⨆ s ≤ t, ‖I s ω‖ₑ) P :=
+  aemeasurable_iSup_le_eNorm (fun s _ ↦ (hI.aestronglyMeasurable hW s).eNorm)
+    (hI.ae_continuous.mono fun _ hω _ _ ↦ hω.continuousWithinAt)
 
 /-- **Uniqueness of the Itô integral.** Against a pre-Brownian motion relative to the
 filtration, two Itô integrals of the same integrand are indistinguishable. Neither path
