@@ -230,15 +230,6 @@ theorem closure_sectionChartSobolevExtension_subset_continuousVectors_linHom (hq
       (continuous_sectionChartSobolevRepresentation_apply he' φ t' χ hχ b' hφ hχφ τ hτ
         (contMDiff_totalSpaceMk_representation_apply hΨ hτΨ) q))
 
-omit [NeZero n] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-omit hΦ hΨ hσΦ hτΨ in
-/-- Real and complex scalars commute on `H^q(M; F)`. Instance search finds this only in the other
-order: in this order it compares two real module structures on `H^q(M; F)` and runs out of
-heartbeats. The real normed space of bounded operators into `H^q(M; F)` needs it. -/
-local instance instSMulCommClassSectionChartSobolevSpace :
-    SMulCommClass ℂ ℝ (sectionChartSobolevSpace he' φ t' χ hχ b' q) :=
-  SMulCommClass.symm ℝ ℂ _
-
 variable [MeasurableSpace G] [BorelSpace G]
 
 /-- **The Haar average is a Bochner integral of operators.** For smooth isometric actions of a
@@ -274,6 +265,9 @@ private theorem exists_average
       m, (∀ g u, Q (σ g u) = τ g (Q u)) ∧
         ∀ u x (ℓ : F x →L[ℂ] ℂ), ℓ (Q u x) = ∫ g, ℓ (τ g (P (σ g⁻¹ u)) x) ∂haarProb G := by
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
+  -- For `ρ = Diffeomorph.smulMonoidHom _ ∞ G M`, by definition `ρ g` is the map `g • ·` and
+  -- `(ρ g).symm x` is `g⁻¹ • x`, so the smoothness, fibre and section arguments below typecheck.
+  -- This relies on the exposed bodies of `Diffeomorph.smulMonoidHom` and `Diffeomorph.constSmul`.
   obtain ⟨Q, hQ, hPQ, hQG⟩ :=
     exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
       (IG := IG) (haarProb G) (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M)
