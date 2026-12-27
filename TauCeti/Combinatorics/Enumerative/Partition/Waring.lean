@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.NatSub
 import TauCeti.Data.Multiset.Count.Factorial
@@ -228,10 +229,7 @@ theorem eq_sum_neg_one_pow_mul_waringCoeff_smul_prod_map {A : Type*} [CommRing A
     ring
   -- The recursion for `b` and `P` as a sum over `range n`, with the constant term split off.
   have hPn : n • b n = ∑ i ∈ range n, b i * P (n - i) := by
-    rw [hP n, sum_filter, Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j ↦ if i < n then b i * P j else 0), sum_range_succ, ite_eq_right (lt_irrefl n),
-      add_zero]
-    exact sum_congr rfl fun i hi ↦ ite_eq_left (mem_range.1 hi)
+    rw [hP n, sum_antidiagonal_filter_fst_lt_eq_sum_range]
   rw [sum_range_eq_add_Ico _ hn] at hPn
   simp only [hb, one_mul, Nat.sub_zero] at hPn
   simp only [neg_mul_neg, smul_neg]

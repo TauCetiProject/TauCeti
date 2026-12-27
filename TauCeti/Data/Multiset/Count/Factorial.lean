@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.Factorial
+import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
 # Factorials of the multiplicities of a multiset
@@ -42,7 +43,10 @@ theorem prod_factorial_count_eq_count_mul_erase {α : Type*} [DecidableEq α] (s
   rw [← toFinsupp_singleton, ← toFinsupp_add, add_comm, singleton_add, cons_erase hi] at h
   simpa [Finsupp.prod, count_erase_self, one_le_count_iff_mem.mpr hi] using h
 
-/-- For a multiset `s` of natural numbers, `∏ᵢ (count i s)!` divides `s.sum * (card s - 1)!`. -/
+/-- For a multiset `s` of natural numbers, `∏ᵢ (count i s)!` divides `s.sum * (card s - 1)!`.
+
+The argument is adapted from `prod_factorial_dvd` in B. Braams,
+[lean-POLY](https://github.com/bjbraams/lean-POLY), `POLY/Symmetric/PowerSum.lean`. -/
 theorem prod_factorial_count_dvd_sum_mul_factorial (s : Multiset ℕ) :
     ∏ i ∈ s.toFinset, (s.count i)! ∣ s.sum * (card s - 1)! := by
   -- Write `s.sum = ∑ᵢ count i s * i`; each summand is divisible, through the multinomial
@@ -51,8 +55,8 @@ theorem prod_factorial_count_dvd_sum_mul_factorial (s : Multiset ℕ) :
   refine Finset.dvd_sum fun i hi ↦ ?_
   have hi' := mem_toFinset.1 hi
   have hfac : ∏ j ∈ (s.erase i).toFinset, ((s.erase i).count j)! ∣ (card s - 1)! := by
-    have h := Nat.prod_factorial_dvd_factorial_sum (s.erase i).toFinset (s.erase i).count
-    rwa [toFinset_sum_count_eq, card_erase_of_mem hi', ← Nat.sub_one] at h
+    have h := Dvd.intro_left _ (s.erase i).countPerms_mul_prod_factorial
+    rwa [card_erase_of_mem hi', ← Nat.sub_one] at h
   rw [prod_factorial_count_eq_count_mul_erase s hi', smul_eq_mul, mul_assoc]
   exact mul_dvd_mul_left _ (hfac.mul_left _)
 
