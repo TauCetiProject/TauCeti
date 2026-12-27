@@ -67,7 +67,7 @@ indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordina
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
 the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
 (`Set.ncard_preimage_fst`). Pairing a function with a constant second coordinate does not
-change the number of values it takes (`Set.ncard_image_prod_const`).
+change the number of values it takes (`Set.ncard_image_prodMk_const`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -677,7 +677,7 @@ theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
 /-- Pairing `f` with a constant second coordinate `c` does not change the number of values it
 takes on `A`. -/
 @[simp]
-theorem ncard_image_prod_const {ι α β : Type*} (A : Set ι) (f : ι → α) (c : β) :
+theorem ncard_image_prodMk_const {ι α β : Type*} (A : Set ι) (f : ι → α) (c : β) :
     ((fun s ↦ (f s, c)) '' A).ncard = (f '' A).ncard := by
   rw [← image_image (fun x ↦ (x, c)) f]
   exact ncard_image_of_injective _ fun x y h ↦ congrArg Prod.fst h

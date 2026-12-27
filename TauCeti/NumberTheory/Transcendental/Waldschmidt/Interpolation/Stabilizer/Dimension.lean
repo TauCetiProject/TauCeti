@@ -152,7 +152,7 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
       hcard hb hV U
     rw [hSS, finrank_top, finrank_fin_fun] at h
     simp only [pow_zero, Submodule.waldschmidtMultidegree_zero, Matrix.cons_val_zero,
-      Matrix.cons_val_one, ncard_image_prod_const]
+      Matrix.cons_val_one, ncard_image_prodMk_const]
     have h2 : 0 < 2 * T₁ := by omega
     calc (n + 1 + 1) * T₀ ^ (n + 1) * (2 * T₁)
         < (S₀ + 1) * ((finrank K U + 1) * T₀ ^ finrank K U *
@@ -226,7 +226,7 @@ theorem lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal (b : Fin 
     (Derivation.mem_logarithmic_iff.mpr hD)
   have hle := ncard_mul_waldschmidtMultidegree_le α b F r S₀ p hfin hx ha hnext hT hF hdim
   rw [hN] at hle
-  simp only [pow_zero, ncard_image_prod_const] at hle
+  simp only [pow_zero, ncard_image_prodMk_const] at hle
   by_cases hU : p.waldschmidtStabilizerDirections = ⊤
   · -- For `U = Kᵐ` the ideal `p` lies in the coset ideal of `G`, which is zero.
     have hp := p.le_waldschmidtCosetIdeal_stabilizer hx ha
