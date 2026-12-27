@@ -7,12 +7,18 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Holomorphy
 public import TauCeti.Analysis.PDE.Wave.Operator
+public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.FDeriv.Bilinear
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.Taylor.Integral
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -36,19 +42,19 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   `R₋(α)(t, x) = R(α)(-t, x)`.
 * `two_mul_sub_two_mul_fderiv_rieszFunction`,
   `two_mul_sub_two_mul_fderiv_rieszFunction_neg_fst`: `2 (α - 2) ∂ᵥR(α) = R(α - 2) ∂ᵥγ` inside
-  the future cone, and its past analogue, for every `α ∈ ℂ`.
-* `hasFDerivAt_sq_sub_sq_norm`: the derivative of `γ` is `v ↦ -2 η(p, v)` for the Lorentz form
-  `η`.
+  the future cone, and its past analogue, for every `α ∈ ℂ`, where `γ` is
+  `TauCeti.minkowskiNormSq`.
 
 ## Implementation notes
 
 Write `R(α + 2) = C(α + 2, n) γ^a` on the future cone with `a = (α - n + 1)/2`. For `Re a > 1`
 the cone power `γ^a`, extended by zero, is differentiable everywhere, since `|γ^a| ≤ |γ|^{Re a}`
-vanishes to order greater than one on the light cone. For `Re a > 3` this allows two integrations
-by parts along each coordinate direction, Mathlib's
-`integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`, and the classical computation
-`□γ^a = 2a(2a + n - 1) γ^{a-1}` together with `C(α, n) = α (α - n + 1) C(α + 2, n)` gives the
-identity for `Re α > n + 5`. Both sides are holomorphic in `α` on the half-plane `Re α > n - 1`
+vanishes to order greater than one on the light cone. For `Re a > 3` it is therefore `C²`, which
+allows two integrations by parts along each coordinate direction
+(`TauCeti.integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply`), and the
+classical computation `□γ^a = 2a(2a + n - 1) γ^{a-1}` together with
+`C(α, n) = α (α - n + 1) C(α + 2, n)` gives the identity for `Re α > n + 5`. Both sides are
+holomorphic in `α` on the half-plane `Re α > n - 1`
 (`TauCeti.Minkowski.analyticOnNhd_integral_rieszFunction_mul`), so the identity theorem extends
 it there. The past case follows by the time reversal `(t, x) ↦ (-t, x)`, which commutes with `□`.
 
@@ -84,33 +90,17 @@ omit [InnerProductSpace ℝ E] in
 private theorem conePow_of_le {b : ℂ} {p : ℝ × E} (hp : p.1 ≤ ‖p.2‖) : conePow b p = 0 :=
   ite_eq_right hp.not_gt
 
-/-- `γ(t, x) = t² - ‖x‖²` is minus the Lorentz form on the diagonal. -/
-private theorem sq_sub_sq_norm_eq (q : ℝ × E) : q.1 ^ 2 - ‖q.2‖ ^ 2 = -lorentzForm q q := by
-  rw [lorentzForm_apply, real_inner_self_eq_norm_sq]
-  ring
-
-/-- The derivative of `γ(t, x) = t² - ‖x‖²` is `v ↦ -2 η(p, v) = 2 (t v₀ - ⟪x, v'⟫)` for the
-Lorentz form `η` (`TauCeti.lorentzForm`). -/
-theorem hasFDerivAt_sq_sub_sq_norm (p : ℝ × E) :
-    HasFDerivAt (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) (-2 • lorentzForm p) p := by
-  have h := (lorentzForm (E := E)).hasFDerivAt_of_bilinear (hasFDerivAt_id p) (hasFDerivAt_id p)
-  refine (h.neg.congr_of_eventuallyEq
-    (Eventually.of_forall fun q ↦ sq_sub_sq_norm_eq q)).congr_fderiv
-    (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp [lorentzForm_comm p v]
-  ring
-
 /-- Inside the future cone the cone power `γ^b` is differentiable for every `b`, with derivative
 `v ↦ -2 b γ^{b-1} η(p, v)`. -/
 private theorem hasFDerivAt_conePow_of_norm_lt (b : ℂ) {p : ℝ × E} (hp : ‖p.2‖ < p.1) :
     HasFDerivAt (conePow b) ((-2 • lorentzForm p).smulRight (b * conePow (b - 1) p)) p := by
   have hd := (hasStrictDerivAt_cpow_const (c := b)
-    (ofReal_mem_slitPlane.mpr (sq_sub_sq_norm_pos hp))).hasDerivAt.comp_ofReal.hasFDerivAt.comp p
-      (hasFDerivAt_sq_sub_sq_norm p)
+    (ofReal_mem_slitPlane.mpr ((minkowskiNormSq_def p).symm ▸ sq_sub_sq_norm_pos hp))
+    ).hasDerivAt.comp_ofReal.hasFDerivAt.comp p (hasFDerivAt_minkowskiNormSq p)
   refine (hd.congr_of_eventuallyEq ?_).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   · filter_upwards [(isOpen_lt continuous_snd.norm continuous_fst).mem_nhds hp] with q hq
-    simp [conePow_of_norm_lt hq]
-  · simp [conePow_of_norm_lt hp]
+    simp [conePow_of_norm_lt hq, minkowskiNormSq_def]
+  · simp [conePow_of_norm_lt hp, minkowskiNormSq_def]
     ring
 
 /-- For `Re b > 1`, the cone power `γ^b` is differentiable everywhere, with derivative
@@ -131,7 +121,8 @@ private theorem hasFDerivAt_conePow {b : ℂ} (hb : 1 < b.re) (p : ℝ × E) :
       · rw [conePow_of_le hq, norm_zero]
         exact norm_nonneg _
     have hO : (fun q : ℝ × E ↦ |q.1 ^ 2 - ‖q.2‖ ^ 2|) =O[𝓝 p] fun q ↦ ‖q - p‖ := by
-      simpa [hγp] using (hasFDerivAt_sq_sub_sq_norm p).isBigO_sub.norm_left.norm_right
+      simpa [hγp, minkowskiNormSq_def] using
+        (hasFDerivAt_minkowskiNormSq p).isBigO_sub.norm_left.norm_right
     have hT : Tendsto (fun q : ℝ × E ↦ |q.1 ^ 2 - ‖q.2‖ ^ 2| ^ (b.re - 1)) (𝓝 p) (𝓝 0) := by
       have hc : Continuous fun q : ℝ × E ↦ |q.1 ^ 2 - ‖q.2‖ ^ 2| ^ (b.re - 1) :=
         (by fun_prop : Continuous fun q : ℝ × E ↦ |q.1 ^ 2 - ‖q.2‖ ^ 2|).rpow_const
@@ -157,16 +148,16 @@ private theorem rieszFunction_eq_mul_conePow (α : ℂ) (p : ℝ × E) :
 
 /-- **The derivative recursion of the Riesz functions.** Inside the future cone,
 `2 (α - 2) ∂ᵥR(α) = R(α - 2) ∂ᵥγ` for every `α ∈ ℂ` and every direction `v`, where
-`γ(t, x) = t² - ‖x‖²`. -/
+`γ(t, x) = t² - ‖x‖²` is `TauCeti.minkowskiNormSq`. -/
 theorem two_mul_sub_two_mul_fderiv_rieszFunction (α : ℂ) {p : ℝ × E} (hp : ‖p.2‖ < p.1)
     (v : ℝ × E) :
     2 * (α - 2) * fderiv ℝ (rieszFunction α) p v =
-      rieszFunction (α - 2) p * fderiv ℝ (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) p v := by
+      rieszFunction (α - 2) p * fderiv ℝ minkowskiNormSq p v := by
   have hR : rieszFunction (E := E) α = fun q ↦
       rieszConst (finrank ℝ E) α * conePow ((α - finrank ℝ E - 1) / 2) q :=
     funext (rieszFunction_eq_mul_conePow α)
   rw [hR, ((hasFDerivAt_conePow_of_norm_lt _ hp).const_mul _).fderiv,
-    (hasFDerivAt_sq_sub_sq_norm p).fderiv, rieszFunction_eq_mul_conePow,
+    (hasFDerivAt_minkowskiNormSq p).fderiv, rieszFunction_eq_mul_conePow,
     rieszConst_eq_mul_rieszConst_add_two _ (α - 2), sub_add_cancel,
     show (α - 2 - finrank ℝ E - 1) / 2 = (α - finrank ℝ E - 1) / 2 - 1 by ring]
   simp
@@ -177,14 +168,11 @@ the past cone, `2 (α - 2) ∂ᵥR₋(α) = R₋(α - 2) ∂ᵥγ`. -/
 theorem two_mul_sub_two_mul_fderiv_rieszFunction_neg_fst (α : ℂ) {p : ℝ × E}
     (hp : ‖p.2‖ < -p.1) (v : ℝ × E) :
     2 * (α - 2) * fderiv ℝ (fun q : ℝ × E ↦ rieszFunction α (-q.1, q.2)) p v =
-      rieszFunction (α - 2) (-p.1, p.2) * fderiv ℝ (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) p v := by
-  let e := (LinearIsometryEquiv.negFst ℝ ℝ E).toContinuousLinearEquiv
-  have he (q : ℝ × E) : e q = (-q.1, q.2) := LinearIsometryEquiv.negFst_apply ℝ ℝ E q
-  have h := two_mul_sub_two_mul_fderiv_rieszFunction α (p := e p) (by simpa [he] using hp) (e v)
-  rw [show (fun q : ℝ × E ↦ rieszFunction α (-q.1, q.2)) = rieszFunction α ∘ e from
-      funext fun q ↦ by simp [he], e.comp_right_fderiv, (hasFDerivAt_sq_sub_sq_norm p).fderiv]
-  rw [(hasFDerivAt_sq_sub_sq_norm (e p)).fderiv] at h
-  simpa [he] using h
+      rieszFunction (α - 2) (-p.1, p.2) * fderiv ℝ minkowskiNormSq p v := by
+  have h := two_mul_sub_two_mul_fderiv_rieszFunction α (p := (-p.1, p.2)) hp (-v.1, v.2)
+  rw [fderiv_comp_neg_fst, (hasFDerivAt_minkowskiNormSq p).fderiv]
+  rw [(hasFDerivAt_minkowskiNormSq _).fderiv] at h
+  simpa using h
 
 private theorem continuous_conePow {b : ℂ} (hb : 1 < b.re) : Continuous (conePow (E := E) b) :=
   continuous_iff_continuousAt.mpr fun p ↦ (hasFDerivAt_conePow hb p).continuousAt
@@ -202,22 +190,16 @@ private theorem continuous_conePowSecond {b : ℂ} (hb : 3 < b.re) (v : ℝ × E
   unfold conePowSecond
   fun_prop
 
-private theorem continuous_iteratedFDeriv_apply {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ)
-    (v : ℝ × E) : Continuous fun p ↦ iteratedFDeriv ℝ 2 φ p ![v, v] := by
-  have := hφ.continuous_iteratedFDeriv (m := 2) le_rfl
-  fun_prop
-
-private theorem hasCompactSupport_iteratedFDeriv_apply {φ : ℝ × E → ℂ}
-    (hc : HasCompactSupport φ) (v : ℝ × E) :
-    HasCompactSupport fun p ↦ iteratedFDeriv ℝ 2 φ p ![v, v] :=
-  (hc.iteratedFDeriv (𝕜 := ℝ) 2).comp_left (g := fun T : (ℝ × E) [×2]→L[ℝ] ℂ ↦ T ![v, v])
-    (by simp)
-
-/-- The derivative of `γ^b` along `v`, for `Re b > 1`. -/
-private theorem hasLineDerivAt_conePow {b : ℂ} (hb : 1 < b.re) (p v : ℝ × E) :
-    HasLineDerivAt ℝ (conePow b) (((-2 * lorentzForm p v : ℝ) : ℂ) * (b * conePow (b - 1) p))
-      p v := by
-  simpa using (hasFDerivAt_conePow hb p).hasLineDerivAt v
+/-- For `Re b > n + 1`, the cone power `γ^b` is `Cⁿ`. -/
+private theorem contDiff_conePow {n : ℕ} {b : ℂ} (hb : n + 1 < b.re) :
+    ContDiff ℝ n (conePow (E := E) b) := by
+  induction n generalizing b with
+  | zero => exact contDiff_zero.mpr (continuous_conePow (by simpa using hb))
+  | succ n ih =>
+    push_cast at hb
+    refine contDiff_succ_iff_hasFDerivAt.mpr ⟨_, ?_, hasFDerivAt_conePow (by linarith)⟩
+    exact (by fun_prop : ContDiff ℝ n fun p : ℝ × E ↦ -2 • lorentzForm p).smulRight
+      (contDiff_const.mul (ih (b := b - 1) (by simp; linarith)))
 
 /-- The derivative along `v` of `∂ᵥγ^b = -2 η(·, v) b γ^{b-1}`, for `Re b > 2`, is
 `conePowSecond b v`. -/
@@ -235,19 +217,17 @@ private theorem hasLineDerivAt_conePowSecond {b : ℂ} (hb : 2 < b.re) (p v : �
   simp
   ring
 
-/-- The second derivative of `z ↦ φ (a + L z)` along `w` is that of `φ` along `L w`. -/
-private theorem iteratedFDeriv_two_comp_add_clm {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ) (a : ℝ × E) (L : F →L[ℝ] ℝ × E)
-    (y w : F) :
-    iteratedFDeriv ℝ 2 (fun z ↦ φ (a + L z)) y ![w, w] =
-      iteratedFDeriv ℝ 2 φ (a + L y) ![L w, L w] := by
-  have h := L.iteratedFDeriv_comp_right (f := fun q ↦ φ (a + q))
-    (hφ.comp (contDiff_const.add contDiff_id)) y le_rfl
-  rw [show (fun z ↦ φ (a + L z)) = (fun q ↦ φ (a + q)) ∘ L from rfl, h,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_comp_add_left]
-  congr 1
-  funext i
-  fin_cases i <;> rfl
+/-- For `Re b > 3`, the second derivative of `γ^b` twice along `v` is `conePowSecond b v`. -/
+private theorem fderiv_fderiv_conePow {b : ℂ} (hb : 3 < b.re) (p v : ℝ × E) :
+    fderiv ℝ (fderiv ℝ (conePow b)) p v v = conePowSecond b v p := by
+  have hF : (fun q ↦ fderiv ℝ (conePow b) q v) =
+      fun q ↦ ((-2 * lorentzForm q v : ℝ) : ℂ) * (b * conePow (b - 1) q) := by
+    funext q
+    simp [(hasFDerivAt_conePow (by linarith) q).fderiv]
+  have h := (((contDiff_conePow (n := 2) (by norm_num; linarith)).contDiffAt
+    (x := p)).hasFDerivAt_fderiv_apply le_rfl v).hasLineDerivAt v
+  rw [hF] at h
+  simpa using h.unique (hasLineDerivAt_conePowSecond (by linarith) p v)
 
 section FiniteDimensional
 
@@ -259,43 +239,20 @@ private theorem waveOp_eq_iteratedFDeriv {ι : Type*} [Fintype ι] (e : Orthonor
     {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ) (p : ℝ × E) :
     waveOp (fun t x ↦ φ (t, x)) p.1 p.2 = iteratedFDeriv ℝ 2 φ p ![(1, 0), (1, 0)] -
       ∑ i, iteratedFDeriv ℝ 2 φ p ![(0, e i), (0, e i)] := by
-  have ht : (fun s ↦ φ (s, p.2)) = fun s ↦ φ ((0, p.2) + ContinuousLinearMap.inl ℝ ℝ E s) := by
-    funext s
-    simp
-  have hx : (fun y ↦ φ (p.1, y)) = fun y ↦ φ ((p.1, 0) + ContinuousLinearMap.inr ℝ ℝ E y) := by
-    funext y
-    simp
-  have h1 : deriv (deriv fun s ↦ φ (s, p.2)) p.1 =
-      iteratedFDeriv ℝ 2 (fun s ↦ φ (s, p.2)) p.1 ![1, 1] := by
-    rw [show deriv (deriv fun s ↦ φ (s, p.2)) = iteratedDeriv 2 (fun s ↦ φ (s, p.2)) by
-      rw [iteratedDeriv_succ, iteratedDeriv_one], iteratedDeriv_eq_iteratedFDeriv]
-    congr 1
-    funext i
-    fin_cases i <;> rfl
-  rw [waveOp_def, InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ e, h1, ht, hx]
-  simp only [iteratedFDeriv_two_comp_add_clm hφ]
-  simp
+  have ht := (hφ.contDiffAt (x := (0, p.2) + p.1 • (1, 0))).deriv_deriv_comp_add_smul
+  simp only [Prod.smul_mk, smul_eq_mul, mul_one, smul_zero, Prod.mk_add_mk, zero_add,
+    add_zero] at ht
+  rw [waveOp_def, ht, hφ.contDiffAt.laplacian_comp_prodMk_eq_sum e]
+  simp [iteratedFDeriv_two_apply]
 
 /-- Reversing time commutes with the wave operator: for `ψ(t, x) = φ(-t, x)`,
 `□ψ(t, x) = □φ(-t, x)`. -/
-private theorem waveOp_comp_neg_fst {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ) (t : ℝ) (x : E) :
+private theorem waveOp_comp_neg_fst (φ : ℝ × E → ℂ) (t : ℝ) (x : E) :
     waveOp (fun t x ↦ φ (-t, x)) t x = waveOp (fun t x ↦ φ (t, x)) (-t) x := by
-  let L : ℝ × E →L[ℝ] ℝ × E := (-ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.id ℝ E)
-  have hL (q : ℝ × E) : L q = (-q.1, q.2) := rfl
-  have hψ : ContDiff ℝ 2 fun q : ℝ × E ↦ φ (-q.1, q.2) := hφ.comp (by fun_prop)
-  have hD (v : ℝ × E) : iteratedFDeriv ℝ 2 (fun q : ℝ × E ↦ φ (-q.1, q.2)) (t, x) ![v, v] =
-      iteratedFDeriv ℝ 2 φ (-t, x) ![(-v.1, v.2), (-v.1, v.2)] := by
-    simpa [hL] using iteratedFDeriv_two_comp_add_clm hφ 0 L (t, x) v
-  have hneg (q : ℝ × E) (T : (ℝ × E) [×2]→L[ℝ] ℂ) : T ![-q, -q] = T ![q, q] := by
-    have h : ![-q, -q] = fun i ↦ (-1 : ℝ) • ![q, q] i := by
-      funext i
-      fin_cases i <;> simp
-    rw [h, T.map_smul_univ]
-    simp
-  rw [waveOp_eq_iteratedFDeriv (stdOrthonormalBasis ℝ E) hψ (t, x),
-    waveOp_eq_iteratedFDeriv (stdOrthonormalBasis ℝ E) hφ (-t, x)]
-  simp only [hD, neg_zero]
-  rw [show ((-(1 : ℝ), (0 : E)) : ℝ × E) = -(1, 0) by simp, hneg]
+  have h := iteratedDeriv_comp_neg 2 (fun s ↦ φ (s, x)) t
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h
+  rw [waveOp_def, waveOp_def, h]
+  simp
 
 /-- Summing the second derivatives of `γ^b` with the signs of `□`:
 `□γ^b = 2b(2b + n - 1) γ^{b-1}` on the interior of the future cone, `0` elsewhere. -/
@@ -333,40 +290,10 @@ private theorem integral_conePow_mul_iteratedFDeriv {ν : Measure (ℝ × E)} [�
     {b : ℂ} (hb : 3 < b.re) {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 2 φ) (hc : HasCompactSupport φ)
     (v : ℝ × E) :
     ∫ p, conePow b p * iteratedFDeriv ℝ 2 φ p ![v, v] ∂ν = ∫ p, conePowSecond b v p * φ p ∂ν := by
-  -- The first derivative `F₁ = ∂ᵥγ^b` and its derivative along `v`.
-  set F₁ : ℝ × E → ℂ := fun q ↦ ((-2 * lorentzForm q v : ℝ) : ℂ) * (b * conePow (b - 1) q)
-  have hF₁ (p : ℝ × E) := hasLineDerivAt_conePow (b := b) (by linarith) p v
-  have hF₂ (p : ℝ × E) := hasLineDerivAt_conePowSecond (b := b) (by linarith) p v
-  -- The derivatives of `φ` along `v`.
-  set ψ : ℝ × E → ℂ := fun q ↦ fderiv ℝ φ q v
-  set D : ℝ × E → ℂ := fun q ↦ iteratedFDeriv ℝ 2 φ q ![v, v]
-  have hφ₁ (p : ℝ × E) : HasLineDerivAt ℝ φ (ψ p) p v :=
-    ((hφ.differentiable (by norm_num)) p).hasFDerivAt.hasLineDerivAt v
-  have hψ (p : ℝ × E) : HasLineDerivAt ℝ ψ (D p) p v := by
-    have h := ((((hφ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) p
-      ).hasFDerivAt.clm_apply (hasFDerivAt_const v p)).hasLineDerivAt v
-    simpa [D, iteratedFDeriv_two_apply] using h
-  -- Continuity and compact supports.
-  have cG := continuous_conePow (E := E) (b := b) (by linarith)
-  have cF₁ : Continuous F₁ :=
-    (by fun_prop : Continuous fun q : ℝ × E ↦ ((-2 * lorentzForm q v : ℝ) : ℂ)).mul
-      (continuous_const.mul (continuous_conePow (b := b - 1) (by simp; linarith)))
-  have cF₂ := continuous_conePowSecond (E := E) hb v
-  have cψ : Continuous ψ := (hφ.continuous_fderiv (by norm_num)).clm_apply continuous_const
-  have cD : Continuous D := continuous_iteratedFDeriv_apply hφ v
-  have sψ : HasCompactSupport ψ := hc.fderiv_apply (𝕜 := ℝ) v
-  have sD : HasCompactSupport D := hasCompactSupport_iteratedFDeriv_apply hc v
-  have hint {f g : ℝ × E → ℂ} (hf : Continuous f) (hg : Continuous g) (hs : HasCompactSupport g) :
-      Integrable (fun p ↦ ContinuousLinearMap.mul ℝ ℂ (f p) (g p)) ν := by
-    simp only [ContinuousLinearMap.mul_apply']
-    exact (hf.mul hg).integrable_of_hasCompactSupport hs.mul_left
-  have h₁ := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
-    (hint cF₁ cψ sψ) (hint cG cD sD) (hint cG cψ sψ) (fun p _ ↦ hF₁ p) (fun p _ ↦ hψ p)
-  have h₂ := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
-    (hint cF₂ hφ.continuous hc) (hint cF₁ cψ sψ) (hint cF₁ hφ.continuous hc) (fun p _ ↦ hF₂ p)
-    (fun p _ ↦ hφ₁ p)
-  simp only [ContinuousLinearMap.mul_apply'] at h₁ h₂
-  rw [h₁, h₂, neg_neg]
+  have h := integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply (μ := ν)
+    (ContinuousLinearMap.mul ℝ ℂ)
+    (fun p _ ↦ (contDiff_conePow (n := 2) (b := b) (by norm_num; linarith)).contDiffAt) hφ hc v v
+  simpa [iteratedFDeriv_two_apply, fderiv_fderiv_conePow hb] using h
 
 /-- For `Re b > 3`, `∫ γ^b □φ = ∫ 2b(2b + n - 1) γ^{b-1} φ`. -/
 private theorem integral_conePow_mul_waveOp {ν : Measure (ℝ × E)} [ν.IsAddHaarMeasure]
@@ -377,8 +304,8 @@ private theorem integral_conePow_mul_waveOp {ν : Measure (ℝ × E)} [ν.IsAddH
   set D : ℝ × E → ℝ × E → ℂ := fun v p ↦ iteratedFDeriv ℝ 2 φ p ![v, v]
   have cG := continuous_conePow (E := E) (b := b) (by linarith)
   have hD (v : ℝ × E) : Integrable (fun p ↦ conePow b p * D v p) ν :=
-    (cG.mul (continuous_iteratedFDeriv_apply hφ v)).integrable_of_hasCompactSupport
-      (hasCompactSupport_iteratedFDeriv_apply hc v).mul_left
+    (cG.mul (hφ.continuous_iteratedFDeriv_apply le_rfl ![v, v])).integrable_of_hasCompactSupport
+      (hc.iteratedFDeriv_apply (𝕜 := ℝ) ![v, v]).mul_left
   have hS (v : ℝ × E) : Integrable (fun p ↦ conePowSecond b v p * φ p) ν :=
     ((continuous_conePowSecond hb v).mul hφ.continuous).integrable_of_hasCompactSupport hc.mul_left
   calc ∫ p, conePow b p * waveOp (fun t x ↦ φ (t, x)) p.1 p.2 ∂ν
@@ -474,7 +401,7 @@ theorem integral_rieszFunction_add_two_neg_fst_mul_waveOp [Nontrivial E] {μ : M
     fun p ↦ rieszFunction (α + 2) p * waveOp (fun t x ↦ (φ ∘ e) (t, x)) p.1 p.2
   have h₂ := he.integral_comp e.toHomeomorph.measurableEmbedding
     fun p ↦ rieszFunction α p * (φ ∘ e) p
-  simp only [e, Function.comp_apply, LinearIsometryEquiv.negFst_apply, waveOp_comp_neg_fst hφ,
+  simp only [e, Function.comp_apply, LinearIsometryEquiv.negFst_apply, waveOp_comp_neg_fst φ,
     neg_neg, Prod.mk.eta] at h₁ h₂ key
   rw [h₁, key, ← h₂]
 
