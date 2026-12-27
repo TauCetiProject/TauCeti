@@ -63,6 +63,8 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 * `LinearMap.isPerfPair_baseChangePairing`: the extension of a perfect pairing with a finite
   projective side is perfect; for a bilinear form this is the instance
   `LinearMap.BilinForm.isPerfPair_baseChange`.
+* `LinearMap.BilinMap.bijective_baseChange`: the same for a bilinear map with values in a free
+  module of rank one, such as the similitude line of a symplectic module, rather than in `R`.
 * `LinearMap.BilinForm.orthogonal_baseChange`: for a perfect form on a finite projective
   module, taking the orthogonal complement of a direct summand commutes with base change.
 -/
@@ -170,6 +172,31 @@ instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerf
     [Projective R M] [Module.Finite R M] : (B.baseChange S).IsPerfPair := by
   rw [BilinForm.baseChange_eq_baseChangePairing]
   infer_instance
+
+/-- **Extension of scalars preserves perfect bilinear maps into a line.** Let `C` be a bilinear map
+on a finite projective module `M` with values in a free module `N` of rank one. If `C` identifies
+`M` with `M →ₗ[R] N`, then its base change identifies `S ⊗[R] M` with
+`S ⊗[R] M →ₗ[S] S ⊗[R] N`. -/
+theorem BilinMap.bijective_baseChange [Projective R M] [Module.Finite R M]
+    {C : LinearMap.BilinMap R M N} (hN : Nonempty (N ≃ₗ[R] R)) (hC : Function.Bijective C) :
+    Function.Bijective (BilinMap.baseChange S C) := by
+  obtain ⟨e⟩ := hN
+  let E : S ⊗[R] N ≃ₗ[S] S :=
+    (LinearEquiv.baseChange R S N R e).trans (TensorProduct.AlgebraTensorModule.rid R S S)
+  have hp : Function.Bijective (C.compr₂ e.toLinearMap) := by
+    convert (LinearEquiv.congrRight e).bijective.comp hC using 1
+    ext x y
+    simp
+  have h : (C.compr₂ e.toLinearMap).baseChangePairing S =
+      (BilinMap.baseChange S C).compr₂ E.toLinearMap := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+    refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+    simp [E, Algebra.smul_def, mul_comm]
+  rw [← EquivLike.comp_bijective _ (LinearEquiv.congrRight E)]
+  convert bijective_baseChangePairing S _ hp using 1
+  rw [h]
+  ext x y
+  simp
 
 end Semiring
 

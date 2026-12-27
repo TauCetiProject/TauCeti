@@ -253,8 +253,8 @@ theorem isFrobeniusLift_adicCompletion_iff
       φ (algebraMap R _ x) - algebraMap R _ x ^ p := by
   refine ⟨fun h x ↦ h.dvd_sub_pow _, fun h ↦ ⟨fun x ↦ ?_⟩⟩
   -- `x` is congruent modulo `p` to the image of some `r : R`.
-  obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 x
-  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hr
+  obtain ⟨r, hr⟩ := exists_algebraMap_pow_dvd_sub x 1
+  rw [pow_one, map_natCast] at hr
   have h₁ : (p : AdicCompletion (Ideal.span {(p : R)}) R) ∣ φ x - φ (algebraMap R _ r) := by
     simpa using map_dvd φ hr
   have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)

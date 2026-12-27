@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.ModuleTopology.StablyPseudoCoherent
+import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Pseudoflat modules
@@ -15,6 +18,7 @@ tests whether tensoring with `B` preserves the inclusion of the relations of a f
 presentation whenever the quotient is stably `m`-pseudocoherent. This is the vanishing of
 the first Tor group for that quotient. We work directly with the tensor test throughout.
 
+* `IsPseudoFlat.of_equiv` transports pseudoflatness along a linear equivalence.
 * `IsPseudoFlat.injective_rTensor` applies to finite projective presentations in any universe.
 * `IsPseudoFlat.iff_injective_rTensor` gives the equivalent test in the universe of the ring.
 * `IsPseudoFlat.of_flat` and `IsPseudoFlat.mono` give flat modules as examples and allow
@@ -52,22 +56,30 @@ variable {A B m}
 theorem of_flat [Module.Flat A B] : IsPseudoFlat A B m :=
   ⟨fun _ K _ ↦ Module.Flat.rTensor_preserves_injective_linearMap K.subtype K.subtype_injective⟩
 
-/-- Increasing the index reduces the class of modules on which injectivity must be tested. -/
+/-- An `m`-pseudoflat module is `n`-pseudoflat for every `n ≥ m`. -/
 theorem mono {n : ℕ∞} (h : IsPseudoFlat A B m) (hmn : m ≤ n) : IsPseudoFlat A B n :=
   ⟨fun d K hK ↦ h.out d K (hK.mono hmn)⟩
 
-/-- The test applies to a finite projective presentation in any universe. Pull back the
-relations to a finite free cover and use a section to split the map on relations. -/
+/-- Pseudoflatness is preserved by linear equivalences. -/
+theorem of_equiv {B' : Type*} [AddCommMonoid B'] [Module A B'] (e : B ≃ₗ[A] B')
+    (h : IsPseudoFlat A B m) : IsPseudoFlat A B' m := by
+  refine ⟨fun n K hK x y hxy ↦ ?_⟩
+  have hinj := (e.symm.lTensor K).injective
+  rw [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor] at hinj
+  apply hinj
+  apply h.out n K hK
+  rw [← LinearMap.lTensor_rTensor_comm, ← LinearMap.lTensor_rTensor_comm, hxy]
+
+/-- If `B` is `m`-pseudoflat, `P` is finite projective and `P ⧸ K` is stably
+`m`-pseudocoherent, then `K ⊗[A] B → P ⊗[A] B` is injective. -/
 theorem injective_rTensor (h : IsPseudoFlat A B m) {P : Type*} [AddCommGroup P] [Module A P]
     [Module.Finite A P] [Module.Projective A P] (K : Submodule A P)
     (hK : IsStablyPseudoCoherent A (P ⧸ K) m) : Function.Injective (K.subtype.rTensor B) := by
-  obtain ⟨d, p, hp⟩ := Module.Finite.exists_fin' A P
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  obtain ⟨d, p, s, hp, -, hs⟩ := Module.Finite.exists_comp_eq_id_of_projective A P
   have hps (x : P) : p (s x) = x := LinearMap.congr_fun hs x
-  have hL : IsStablyPseudoCoherent A ((Fin d → A) ⧸ K.comap p) m := by
-    have e := (K.mkQ.comp p).quotKerEquivOfSurjective (K.mkQ_surjective.comp hp)
-    rw [LinearMap.ker_comp, Submodule.ker_mkQ] at e
-    exact hK.of_equiv e.symm
+  have hL : IsStablyPseudoCoherent A ((Fin d → A) ⧸ K.comap p) m :=
+    hK.of_equiv (p.quotientComapEquivOfSupEqTop K
+      (by rw [LinearMap.range_eq_top.2 hp, top_sup_eq])).symm
   let i : K →ₗ[A] K.comap p := s.restrict fun x hx ↦ by
     rwa [Submodule.mem_comap, hps]
   let j : K.comap p →ₗ[A] K := p.restrict fun _ hx ↦ hx

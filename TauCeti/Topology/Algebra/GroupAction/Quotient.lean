@@ -13,6 +13,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
@@ -104,6 +105,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
   homeomorphisms of a weakly locally compact space, the orbit space is compact exactly when some
   compact set meets every orbit.
+* `IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq`: an invariant
+  compact open set is the inverse image of a unique compact open set of the orbit space.
 * `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the specialization of
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
   `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
@@ -554,6 +557,23 @@ theorem MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact [Continuous
   obtain ⟨y, hy, hyx⟩ := hsub (mem_univ (Quotient.mk (MulAction.orbitRel G X) x))
   obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hyx)
   exact ⟨g, hy⟩
+
+open scoped Pointwise in
+/-- For an action of a group on a topological space, a compact open set `U` that is stable under
+the group is the inverse image of a unique compact open set of the orbit space. The action need not
+be continuous. -/
+@[to_additive IsOpen.existsUnique_isOpen_isCompact_preimage_addQuotientMk_addOrbitRel_eq /-- For an
+action of an additive group on a topological space, a compact open set `U` that is stable under the
+group is the inverse image of a unique compact open set of the orbit space. The action need not be
+continuous. -/]
+theorem _root_.IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq
+    {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) (hU : ∀ g : G, g • U = U) :
+    ∃! V : Set (Quotient (MulAction.orbitRel G X)), IsOpen V ∧ IsCompact V ∧
+      Quotient.mk (MulAction.orbitRel G X) ⁻¹' V = U := by
+  have hsat := isInvariantBlock_iff_preimage_image_quotientMk.1 fun g ↦ (hU g).subset
+  exact ⟨_, ⟨isQuotientMap_quotient_mk'.isOpen_preimage.1 (hsat.symm ▸ hUo),
+    hUc.image continuous_quotient_mk', hsat⟩, fun V ⟨_, _, hV⟩ ↦
+      Quotient.mk_surjective.preimage_injective (hV.trans hsat.symm)⟩
 
 end Compact
 
