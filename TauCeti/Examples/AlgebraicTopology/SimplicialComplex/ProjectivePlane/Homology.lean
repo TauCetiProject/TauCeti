@@ -312,6 +312,7 @@ theorem exists_boundary_eq_iff {c : OrderedSimplicialChain K ℤ 1} (hc : bounda
 noncomputable abbrev cycles₁ :=
   LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom
 
+/-- The kernel of the degree-one differential is a `ℤ`-module. -/
 noncomputable local instance cycles₁Module : Module ℤ cycles₁ :=
   (LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom).module
 

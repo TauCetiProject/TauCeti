@@ -64,11 +64,20 @@ private theorem isCombinatorialSphere_of_eq_pentagon
     {L : _root_.PreAbstractSimplicialComplex (Fin 6)} {a b c d e : Fin 6}
     (hL : L = stellarSubdivision (stellarSubdivision (simplexBoundary {a, c, d}) {a, c} b) {d, a} e)
     (h₁ : ({a, c, d} : Finset (Fin 6)).card = 1 + 2)
-    (h₂ : ({a, c} : Finset (Fin 6)) ∈ simplexBoundary {a, c, d})
     (h₃ : ({b} : Finset (Fin 6)) ∉ simplexBoundary {a, c, d})
-    (h₄ : ({d, a} : Finset (Fin 6)) ∈ stellarSubdivision (simplexBoundary {a, c, d}) {a, c} b)
     (h₅ : ({e} : Finset (Fin 6)) ∉ stellarSubdivision (simplexBoundary {a, c, d}) {a, c} b) :
     IsCombinatorialSphere L 1 := by
+  have h₂ : ({a, c} : Finset (Fin 6)) ∈ simplexBoundary {a, c, d} := by
+    clear hL h₃ h₅
+    simp only [mem_simplexBoundary]
+    revert h₁ a c d
+    decide
+  have h₄ : ({d, a} : Finset (Fin 6)) ∈
+      stellarSubdivision (simplexBoundary {a, c, d}) {a, c} b := by
+    clear hL h₂ h₅
+    simp only [mem_stellarSubdivision_iff, mem_simplexBoundary] at h₃ ⊢
+    revert h₃ h₁ a b c d
+    decide
   rw [hL]
   exact ((isCombinatorialSphere_simplexBoundary h₁).stellarSubdivision h₂ h₃).stellarSubdivision
     h₄ h₅
@@ -79,22 +88,22 @@ theorem isCombinatorialSphere_link (v : Fin 6) :
   fin_cases v
   case' «0» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 1) (b := 2) (c := 3) (d := 4) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   case' «1» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 4) (d := 3) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   case' «2» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 4) (d := 5) (e := 3)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   case' «3» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 2) (c := 5) (d := 1) (e := 4)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   case' «4» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 3) (c := 1) (d := 2) (e := 5)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   case' «5» =>
     refine isCombinatorialSphere_of_eq_pentagon (a := 0) (b := 1) (c := 3) (d := 2) (e := 4)
-      (SetLike.ext fun τ => ?_) ?_ ?_ ?_ ?_ ?_
+      (SetLike.ext fun τ => ?_) ?_ ?_ ?_
   all_goals
     first
     | (simp only [mem_link, mem_K, mem_stellarSubdivision_iff, mem_simplexBoundary];
@@ -112,27 +121,29 @@ theorem manifoldBoundary_eq_bot : manifoldBoundary K.toPreAbstractSimplicialComp
 
 /-! ### A non-bounding edge loop -/
 
-/-- Every pair of distinct vertices spans an edge of `K`. -/
-theorem pair_mem {a b : Fin 6} (h : a ≠ b) :
+/-- Every pair of vertices of `K` is a face, including the singleton when the vertices agree. -/
+theorem pair_mem (a b : Fin 6) :
     ({a, b} : Finset (Fin 6)) ∈ K.toPreAbstractSimplicialComplex :=
-  mem_K.mpr (by revert h; revert b; revert a; decide)
+  mem_K.mpr (by revert a b; decide)
 
 /-- The edge `{a, b}` of `K`. -/
 abbrev edge (a b : Fin 6) (h : a ≠ b := by decide) : RealizationCell K 1 :=
-  ⟨⟨{a, b}, pair_mem h⟩, Finset.card_pair h⟩
+  ⟨⟨{a, b}, pair_mem a b⟩, Finset.card_pair h⟩
 
 /-- The vertex set of `edge a b` is `{a, b}`. -/
 @[simp]
 theorem edge_val (a b : Fin 6) (h : a ≠ b) : (edge a b h).val.val = {a, b} := rfl
 
 /-- The triangle `{a, b, c}` of `K`. -/
-abbrev tri (a b c : Fin 6) (h : ({a, b, c} : Finset (Fin 6)) ∈ triangles := by decide)
-    (hc : ({a, b, c} : Finset (Fin 6)).card = 3 := by decide) : RealizationCell K 2 :=
-  ⟨⟨{a, b, c}, mem_K.mpr ⟨Finset.insert_nonempty _ _, _, h, subset_rfl⟩⟩, hc⟩
+abbrev tri (a b c : Fin 6) (h : ({a, b, c} : Finset (Fin 6)) ∈ triangles := by decide) :
+    RealizationCell K 2 :=
+  ⟨⟨{a, b, c}, mem_K.mpr ⟨Finset.insert_nonempty _ _, _, h, subset_rfl⟩⟩, by
+    revert h a b c
+    decide⟩
 
 /-- The vertex set of `tri a b c` is `{a, b, c}`. -/
 @[simp]
-theorem tri_val (a b c : Fin 6) (h hc) : (tri a b c h hc).val.val = {a, b, c} := rfl
+theorem tri_val (a b c : Fin 6) (h) : (tri a b c h).val.val = {a, b, c} := rfl
 
 /-- Every `2`-cell of `K` spans one of its ten listed triangles. -/
 theorem val_mem_triangles (t : RealizationCell K 2) : t.val.val ∈ triangles := by

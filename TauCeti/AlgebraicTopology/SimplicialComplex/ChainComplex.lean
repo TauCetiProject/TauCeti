@@ -322,7 +322,6 @@ noncomputable def orderedSimplicialChainComplexXLinearEquiv (n : ℕ) :
 
 /-- Under the canonical identification with concrete chains, the chain-complex differential is
 the ordered simplicial boundary. -/
-@[simp]
 theorem orderedSimplicialChainComplexXLinearEquiv_d_apply (n : ℕ)
     (x : (orderedSimplicialChainComplex K R).X (n + 1)) :
     orderedSimplicialChainComplexXLinearEquiv R n
