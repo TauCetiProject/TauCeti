@@ -193,6 +193,20 @@ theorem antipode_mul (g : L →ₐ[k] R) :
   have h := congrArg g.comp H.lift_antipode_id_comp_comul
   simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
 
+/-- A left inverse of a point agrees with its inverse in the groupoid. -/
+theorem antipode_eq_of_mul (g l : L →ₐ[k] R) (hl : l.comp H.target = g.comp H.source)
+    (left : H.mul l g hl = (g.comp H.target).comp H.counit) :
+    g.comp H.antipode = l := by
+  have hr : g.comp H.target = (g.comp H.antipode).comp H.source := by
+    rw [AlgHom.comp_assoc, H.antipode_comp_source]
+  have assoc := H.mul_assoc l g (g.comp H.antipode) hl hr
+  simp only [left, H.mul_antipode] at assoc
+  have h₁ := H.mul_counit l
+  have h₂ := H.counit_mul (g.comp H.antipode)
+  simp only [hl] at h₁
+  simp only [← hr] at h₂
+  exact h₂.symm.trans (assoc.trans h₁)
+
 end Mul
 
 section Points

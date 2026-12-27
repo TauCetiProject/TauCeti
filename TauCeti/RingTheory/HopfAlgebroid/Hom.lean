@@ -62,21 +62,8 @@ attribute [simp] arr_comp_source arr_comp_target counit_comp_arr
 
 variable {H : CommHopfAlgebroid k B L} {H' : CommHopfAlgebroid k B' L'} (f : Hom H H')
 
-/-- A left inverse of a point agrees with its inverse in the groupoid. -/
-private theorem antipode_eq_of_mul (g l : L →ₐ[k] L') (hl : l.comp H.target = g.comp H.source)
-    (left : H.mul l g hl = (g.comp H.target).comp H.counit) :
-    g.comp H.antipode = l := by
-  have hr : g.comp H.target = (g.comp H.antipode).comp H.source := by
-    rw [AlgHom.comp_assoc, H.antipode_comp_source]
-  have assoc := H.mul_assoc l g (g.comp H.antipode) hl hr
-  simp only [left, H.mul_antipode] at assoc
-  have h₁ := H.mul_counit l
-  have h₂ := H.counit_mul (g.comp H.antipode)
-  simp only [hl] at h₁
-  simp only [← hr] at h₂
-  exact h₂.symm.trans (assoc.trans h₁)
-
 /-- A morphism of commutative Hopf algebroids commutes with the antipode. -/
+@[simp]
 theorem arr_comp_antipode : f.arr.comp H.antipode = H'.antipode.comp f.arr := by
   have hl : (H'.antipode.comp f.arr).comp H.target = f.arr.comp H.source := by
     rw [AlgHom.comp_assoc, f.arr_comp_target, ← AlgHom.comp_assoc, H'.antipode_comp_target,
@@ -90,7 +77,7 @@ theorem arr_comp_antipode : f.arr.comp H.antipode = H'.antipode.comp f.arr := by
         AlgHom.id_comp]
     rw [h, H'.lift_antipode_id_comp_comul, AlgHom.comp_assoc, f.counit_comp_arr,
       ← AlgHom.comp_assoc, ← f.arr_comp_target, AlgHom.comp_assoc]
-  apply antipode_eq_of_mul (H := H) f.arr _ hl
+  apply H.antipode_eq_of_mul f.arr _ hl
   simpa only [AlgHom.comp_assoc] using left
 
 end Hom

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.RingTheory.IsGaloisGroup.Defs
+public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.RingTheory.HopfAlgebroid.Hom
 public import TauCeti.RingTheory.Invariant.Free
 
@@ -216,137 +217,14 @@ private theorem actionComul_target [Finite G] (b : B) :
   rw [actionComul_apply]
   exact actionSum_target k B G _ _ (Pushout.inl_comp _ _) b
 
-private theorem actionComul_coassoc [Finite G] :
-    (Pushout.lift ((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-          (actionTarget k B G)) (Pi.constAlgHom k G B)).comp (actionComul k B G))
-      (Pushout.inr ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-          (actionTarget k B G)) (Pi.constAlgHom k G B)) (by
-        classical
-        have := Fintype.ofFinite G
-        refine AlgHom.ext fun b ↦ ?_
-        have h := DFunLike.congr_fun (Pushout.inl_comp
-          ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp (actionTarget k B G))
-          (Pi.constAlgHom k G B)) b
-        simp only [AlgHom.comp_apply] at h ⊢
-        rw [actionComul_target, h])).comp (actionComul k B G) =
-    (Pushout.lift
-      ((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-          (actionTarget k B G)) (Pi.constAlgHom k G B)).comp
-        (Pushout.inl (actionTarget k B G) (Pi.constAlgHom k G B)))
-      ((Pushout.lift
-        ((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-            (actionTarget k B G)) (Pi.constAlgHom k G B)).comp
-          (Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)))
-        (Pushout.inr ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-            (actionTarget k B G)) (Pi.constAlgHom k G B)) (by
-          rw [AlgHom.comp_assoc, Pushout.inl_comp])).comp (actionComul k B G)) (by
-        classical
-        have := Fintype.ofFinite G
-        refine AlgHom.ext fun b ↦ ?_
-        have h := actionComul_const k B G b
-        have h' := DFunLike.congr_fun (Pushout.inl_comp (actionTarget k B G)
-          (Pi.constAlgHom k G B)) b
-        simp only [AlgHom.comp_apply] at h' ⊢
-        rw [h, Pushout.lift_inl, AlgHom.comp_apply, ← h'])).comp (actionComul k B G) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  simp only [AlgHom.comp_apply, lift_actionComul]
-  simp only [actionComul_apply, actionSum, Fintype.sum_prod_type, map_sum, map_mul]
-  exact actionSum_coassoc k B G
-    (((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-      (actionTarget k B G)) (Pi.constAlgHom k G B))).comp
-        (Pushout.inl (actionTarget k B G) (Pi.constAlgHom k G B)))
-    (((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-      (actionTarget k B G)) (Pi.constAlgHom k G B))).comp
-        (Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)))
-    (Pushout.inr ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
-      (actionTarget k B G)) (Pi.constAlgHom k G B)) φ
-
-private theorem lift_counit_actionComul [Finite G] :
-    (Pushout.lift ((Pi.constAlgHom k G B).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1)) (.id k (G → B))
-      (by ext; simp [actionTarget_apply])).comp (actionComul k B G) = .id k (G → B) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_eq_single 1]
-  · conv_rhs => rw [AlgHom.id_apply, ← Finset.univ_sum_single φ]
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    simp [← Pi.single_mul_right]
-  · intro g _ hg
-    simp [hg.symm]
-  · simp
-
-private theorem lift_target_actionComul [Finite G] :
-    (Pushout.lift (.id k (G → B)) ((actionTarget k B G).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1))
-      (by ext; simp [actionTarget_apply])).comp (actionComul k B G) = .id k (G → B) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  rw [AlgHom.comp_apply, lift_actionComul]
-  conv_rhs => rw [AlgHom.id_apply, ← Finset.univ_sum_single φ]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  rw [Finset.sum_eq_single 1]
-  · have : actionTarget k B G 1 = 1 := map_one _
-    simp [this]
-  · intro g' _ hg'
-    have : actionTarget k B G 0 = 0 := map_zero _
-    simp [hg'.symm, this]
-  · simp
-
 private theorem actionAntipode_single [DecidableEq G] (g : G) (b : B) :
     actionAntipode k B G (Pi.single g b) = Pi.single g⁻¹ (g⁻¹ • b) := by
-  ext x
+  funext x
   rw [actionAntipode_apply]
-  by_cases hx : x = g⁻¹
-  · subst hx; simp
-  · have : x⁻¹ ≠ g := fun h ↦ hx (by rw [← h, inv_inv])
-    simp [hx, this]
-
-omit [MulSemiringAction G B] [SMulCommClass G k B] in
-private theorem actionAntipode_sum [Fintype G] [DecidableEq G]
-    (c e : G → G → B) (x : G) :
-    (∑ g : G, ∑ h : G, (Pi.single g⁻¹ (c g h) : G → B) *
-      (Pi.single h (e g h) : G → B) : G → B) x =
-      c x⁻¹ x * e x⁻¹ x := by
-  rw [Finset.sum_apply, Finset.sum_eq_single x⁻¹]
-  · rw [Finset.sum_apply, Finset.sum_eq_single x]
-    · simp
-    · intro g _ hg
-      simp [hg.symm]
-    · simp
-  · intro g _ hg
-    have : x ≠ g⁻¹ := fun h ↦ hg (by rw [h, inv_inv])
-    simp [this]
-  · simp
-
-private theorem lift_id_antipode_actionComul [Finite G] :
-    (Pushout.lift (.id k (G → B)) (actionAntipode k B G)
-      (by ext; simp [actionTarget_apply, actionAntipode_apply])).comp (actionComul k B G) =
-      (Pi.constAlgHom k G B).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_comm]
-  simp only [AlgHom.id_apply, actionAntipode_single, smul_one]
-  ext x
-  have swap (g h : G) := mul_comm (Pi.single h (φ (h * g)) : G → B) (Pi.single g⁻¹ 1)
-  simp only [swap]
-  rw [actionAntipode_sum B G (fun _ _ ↦ 1) (fun g h ↦ φ (h * g))]
-  simp
-
-private theorem lift_antipode_id_actionComul [Finite G] :
-    (Pushout.lift (actionAntipode k B G) (.id k (G → B))
-      (by ext; simp [actionTarget_apply, actionAntipode_apply])).comp (actionComul k B G) =
-      (actionTarget k B G).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  rw [AlgHom.comp_apply, lift_actionComul]
-  simp only [AlgHom.id_apply, actionAntipode_single]
-  ext x
-  rw [actionAntipode_sum B G (fun g h ↦ g⁻¹ • φ (g * h)) (fun _ _ ↦ 1)]
-  simp [actionTarget_apply]
+  have h := congrFun (Pi.single_comp_equiv (Equiv.inv G) g b) x
+  rw [Function.comp_apply] at h
+  rw [show (Pi.single g b : G → B) x⁻¹ = (Pi.single g⁻¹ b : G → B) x from h]
+  exact Pi.apply_single (fun (i : G) (y : B) ↦ i • y) (fun i ↦ smul_zero i) g⁻¹ b x
 
 /-- **The Hopf algebroid of the action groupoid** of a finite group `G` on `Spec B`: the ring of
 functions on the arrows is `G → B`, the source is `b ↦ (g ↦ b)` and the target is
@@ -364,11 +242,68 @@ noncomputable def action [Finite G] : CommHopfAlgebroid k B (G → B) where
     exact AlgHom.ext fun b ↦ actionComul_target k B G b
   antipode_comp_source := by ext; simp [actionTarget_apply, actionAntipode_apply]
   antipode_comp_target := by ext; simp [actionTarget_apply, actionAntipode_apply]
-  lift_counit_id_comp_comul := lift_counit_actionComul k B G
-  lift_id_counit_comp_comul := lift_target_actionComul k B G
-  coassoc := actionComul_coassoc k B G
-  lift_id_antipode_comp_comul := lift_id_antipode_actionComul k B G
-  lift_antipode_id_comp_comul := lift_antipode_id_actionComul k B G
+  lift_counit_id_comp_comul := by
+    classical
+    have := Fintype.ofFinite G
+    refine AlgHom.ext fun φ ↦ ?_
+    rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_eq_single 1]
+    · conv_rhs => rw [AlgHom.id_apply, ← Finset.univ_sum_single φ]
+      refine Finset.sum_congr rfl fun g _ ↦ ?_
+      simp [← Pi.single_mul_right]
+    · intro g _ hg
+      simp [hg.symm]
+    · simp
+  lift_id_counit_comp_comul := by
+    classical
+    have := Fintype.ofFinite G
+    refine AlgHom.ext fun φ ↦ ?_
+    rw [AlgHom.comp_apply, lift_actionComul]
+    conv_rhs => rw [AlgHom.id_apply, ← Finset.univ_sum_single φ]
+    refine Finset.sum_congr rfl fun g _ ↦ ?_
+    rw [Finset.sum_eq_single 1]
+    · have : actionTarget k B G 1 = 1 := map_one _
+      simp [this]
+    · intro g' _ hg'
+      have : actionTarget k B G 0 = 0 := map_zero _
+      simp [hg'.symm, this]
+    · simp
+  coassoc := by
+    classical
+    have := Fintype.ofFinite G
+    refine AlgHom.ext fun φ ↦ ?_
+    simp only [AlgHom.comp_apply, lift_actionComul]
+    simp only [actionComul_apply, actionSum, Fintype.sum_prod_type, map_sum, map_mul]
+    exact actionSum_coassoc k B G
+      (((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
+        (actionTarget k B G)) (Pi.constAlgHom k G B))).comp
+          (Pushout.inl (actionTarget k B G) (Pi.constAlgHom k G B)))
+      (((Pushout.inl ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
+        (actionTarget k B G)) (Pi.constAlgHom k G B))).comp
+          (Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)))
+      (Pushout.inr ((Pushout.inr (actionTarget k B G) (Pi.constAlgHom k G B)).comp
+        (actionTarget k B G)) (Pi.constAlgHom k G B)) φ
+  lift_id_antipode_comp_comul := by
+    classical
+    have := Fintype.ofFinite G
+    refine AlgHom.ext fun φ ↦ ?_
+    rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_comm]
+    simp only [AlgHom.id_apply, actionAntipode_single, smul_one]
+    ext x
+    have swap (g h : G) := mul_comm (Pi.single h (φ (h * g)) : G → B) (Pi.single g⁻¹ 1)
+    simp only [swap]
+    refine (Fintype.sum_single_mul_single_apply (Equiv.inv G)
+      (fun _ _ ↦ 1) (fun g h ↦ φ (h * g)) x).trans ?_
+    simp
+  lift_antipode_id_comp_comul := by
+    classical
+    have := Fintype.ofFinite G
+    refine AlgHom.ext fun φ ↦ ?_
+    rw [AlgHom.comp_apply, lift_actionComul]
+    simp only [AlgHom.id_apply, actionAntipode_single]
+    ext x
+    refine (Fintype.sum_single_mul_single_apply (Equiv.inv G)
+      (fun g h ↦ g⁻¹ • φ (g * h)) (fun _ _ ↦ 1) x).trans ?_
+    simp [actionTarget_apply]
 
 section Lemmas
 
@@ -394,6 +329,8 @@ theorem action_counit : (action k B G).counit = Pi.evalAlgHom k (fun _ : G ↦ B
 theorem action_antipode_apply (φ : G → B) (g : G) : (action k B G).antipode φ g = g • φ g⁻¹ :=
   (rfl)
 
+end Lemmas
+
 /-- Comultiplication sums over the pairs of labels whose product indexes the input. -/
 theorem action_comul_apply [Fintype G] [DecidableEq G] (φ : G → B) :
     (action k B G).comul φ =
@@ -410,8 +347,6 @@ theorem lift_action_comul [Fintype G] [DecidableEq G] {R : Type*} [CommRing R] [
     Pushout.lift u v h ((action k B G).comul φ) =
       ∑ g : G, ∑ g' : G, u (Pi.single g (φ (g * g'))) * v (Pi.single g' 1) :=
   lift_actionComul k B G u v h φ
-
-end Lemmas
 
 section Codiscrete
 

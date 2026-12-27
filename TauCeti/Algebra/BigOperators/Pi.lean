@@ -77,6 +77,24 @@ open Finset
 
 variable {ι : Type*}
 
+/-- At coordinate `x`, the product of singles indexed by `σ i` and `j` contributes only
+when `i = σ.symm x` and `j = x`. -/
+theorem Fintype.sum_single_mul_single_apply {κ R : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] [NonUnitalNonAssocSemiring R] (σ : ι ≃ κ) (c e : ι → κ → R) (x : κ) :
+    (∑ i, ∑ j, (Pi.single (σ i) (c i j) : κ → R) * (Pi.single j (e i j) : κ → R) : κ → R) x =
+      c (σ.symm x) x * e (σ.symm x) x := by
+  classical
+  rw [Finset.sum_apply, Finset.sum_eq_single (σ.symm x)]
+  · rw [Finset.sum_apply, Finset.sum_eq_single x]
+    · simp
+    · intro j _ hj
+      simp [hj.symm]
+    · simp
+  · intro i _ hi
+    have h : x ≠ σ i := fun hx ↦ hi (σ.eq_symm_apply.mpr hx.symm)
+    simp [h]
+  · simp
+
 /-- Decomposing a dependent two-argument function `f : ∀ i j, M i j` as the iterated product of
 pointwise `Pi.mulSingle` factors. -/
 @[to_additive /-- Decomposing a dependent two-argument function `f : ∀ i j, M i j` as the iterated
