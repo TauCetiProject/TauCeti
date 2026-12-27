@@ -11,6 +11,8 @@ public import Mathlib.Data.Multiset.Count
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Order
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Range
 
@@ -246,5 +248,20 @@ theorem add_eq_replicate_one_add_map_add_one_iff {D H : Multiset ℕ} (hD : 0 �
       have hs := hsucc (j + 1)
       rw [hshift]
       split_ifs <;> omega
+
+/-- To compare the nonnegative multiplicities of two integer multisets, one may assume
+they already agree at every larger index. Finite support supplies the base case. -/
+theorem count_eq_of_step {u v : Multiset ℤ}
+    (step : ∀ k : ℕ, (∀ m : ℕ, k < m → u.count (m : ℤ) = v.count (m : ℤ)) →
+      u.count (k : ℤ) = v.count (k : ℤ)) (k : ℕ) :
+    u.count (k : ℤ) = v.count (k : ℤ) := by
+  refine Nat.strong_decreasing_induction ?_ step k
+  obtain ⟨M, hM⟩ := (u + v).toFinset.exists_le
+  refine ⟨M.toNat, fun m hm => ?_⟩
+  have h : (m : ℤ) ∉ u + v := fun h => by
+    have := hM _ (mem_toFinset.mpr h)
+    omega
+  rw [mem_add, not_or] at h
+  rw [count_eq_zero_of_notMem h.1, count_eq_zero_of_notMem h.2]
 
 end Multiset
