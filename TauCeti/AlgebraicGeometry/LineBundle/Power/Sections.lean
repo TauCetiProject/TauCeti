@@ -213,8 +213,8 @@ open MonoidalCategory
 
 /-- **Pullback of a product of sections of tensor powers.** For `g : T ⟶ S` and a line bundle `L`
 on `S`, the comparison `g^* (L^{⊗(n + 1)}) ≅ (g^* L)^{⊗(n + 1)}` sends the pullback of the product
-`x ⊗ e` of sections of `L^{⊗ n}` and `L` to the product of the comparison of `g^* x` with
-`g^* e`. -/
+`e ⊗ x` of sections of `L` and `L^{⊗ n}`, a section of `L ⊗ L^{⊗ n} = L^{⊗(n + 1)}`, to the product
+`g^* e ⊗ y`, where `y` is the comparison `g^* (L^{⊗ n}) ≅ (g^* L)^{⊗ n}` applied to `g^* x`. -/
 theorem mapTensorPowIso_succ_hom_hom_app_pullbackSections_tmulRight {S T : Scheme.{u}}
     (g : T ⟶ S) (L : InvertibleSheaf S) (n : ℕ) (U : S.Opens) (e : Γ(L.obj, U))
     (x : Γ((TauCeti.tensorPow L n).obj, U)) :

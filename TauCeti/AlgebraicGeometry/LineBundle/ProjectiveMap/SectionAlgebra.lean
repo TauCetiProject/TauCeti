@@ -514,24 +514,7 @@ theorem toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections
       (L.tensorZPow n).obj.presheaf.map
         (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op
         ((L.objTensorPowIso n).hom.hom.app _ t) := by
-  -- `f_* L^{⊗ n} ≅ (⨁ₙ f_* Symⁿ L)ₙ` is the direct image of `L^{⊗ n} ⟶ Symⁿ L`, followed by the
-  -- identification of the degree-`n` component
-  have hs : (pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom =
-      (Scheme.Modules.pushforward f).map
-          (SheafOfModules.tensorPowToSymmetricPower (R := X.sheaf) L.obj n ≫
-            eqToHom (gradedSymmetricAlgebra_obj_obj_X ((toQuasicoherent X).obj L) n).symm :
-              TauCeti.tensorPow L.obj n ⟶
-                ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n) ≫
-        eqToHom (pushforward_obj_obj_X f _ n).symm := by
-    rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom]
-    -- the composite mixes the category structures of `X.Modules` and of `SheafOfModules`, so
-    -- `Functor.map_comp` and `eqToHom_map` only apply up to instances
-    erw [Functor.map_comp, eqToHom_map]
-    rw [Category.assoc, eqToHom_trans]
-    -- both sides are `f_* (L^{⊗ n} ⟶ Symⁿ L)` followed by a transport between the same modules,
-    -- written in the category structures of `X.Modules` and of `SheafOfModules`
-    rfl
-  rw [hs]
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
   -- the composite applied to `t` is the application of its factors; `rw [Hom.comp_app]` cannot
   -- see this, as `Symⁿ L` as a quasicoherent sheaf and as a sheaf of modules agree only after
   -- unfolding
