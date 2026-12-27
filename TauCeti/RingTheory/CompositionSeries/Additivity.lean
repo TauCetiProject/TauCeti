@@ -45,6 +45,12 @@ isomorphic to `S` into the two halves.
   `TauCeti.jordanHolderMultiplicity_le_of_surjective`: a submodule and a quotient — more generally
   the source of an injective map into `M` and the target of a surjective map out of `M` — each
   contribute at most `M`'s multiplicity.
+* `TauCeti.jordanHolderMultiplicity_mono`: the multiplicity is monotone in a submodule.
+* `TauCeti.jordanHolderMultiplicity_map_add_inf_ker`: `[f(p) : S] + [p ⊓ ker f : S] = [p : S]`.
+* `TauCeti.jordanHolderMultiplicity_sup_add_inf`: the modular law
+  `[p ⊔ q : S] + [p ⊓ q : S] = [p : S] + [q : S]`.
+* `TauCeti.jordanHolderMultiplicity_sup_of_disjoint`: `[p ⊔ q : S] = [p : S] + [q : S]` for
+  disjoint `p` and `q`.
 * `TauCeti.jordanHolderMultiplicity_prod`: `[M × N : S] = [M : S] + [N : S]`.
 * `TauCeti.jordanHolderMultiplicity_pi`: additivity on a finite product of modules.
 
@@ -185,6 +191,47 @@ theorem jordanHolderMultiplicity_le_of_surjective [IsNoetherian R M] [IsArtinian
   rw [jordanHolderMultiplicity_eq_add_of_exact (LinearMap.ker g).subtype g
     (Submodule.injective_subtype _) hg (LinearMap.exact_subtype_ker_map g)]
   exact Nat.le_add_left _ _
+
+/-- The multiplicity of `S` in a submodule is monotone in the submodule. -/
+theorem jordanHolderMultiplicity_mono [IsNoetherian R M] [IsArtinian R M] {p q : Submodule R M}
+    (h : p ≤ q) : jordanHolderMultiplicity R p S ≤ jordanHolderMultiplicity R q S :=
+  jordanHolderMultiplicity_le_of_injective (Submodule.inclusion h) (Submodule.inclusion_injective h)
+
+/-- The multiplicity of `S` in a submodule is the sum of its multiplicities in the image of the
+submodule under a linear map and in the part of the submodule killed by that map. -/
+theorem jordanHolderMultiplicity_map_add_inf_ker [IsNoetherian R M] [IsArtinian R M]
+    (f : M →ₗ[R] N) (p : Submodule R M) [IsNoetherian R (p.map f)] [IsArtinian R (p.map f)] :
+    jordanHolderMultiplicity R (p.map f) S +
+        jordanHolderMultiplicity R (p ⊓ LinearMap.ker f : Submodule R M) S =
+      jordanHolderMultiplicity R p S := by
+  rw [add_comm]
+  refine (jordanHolderMultiplicity_eq_add_of_exact
+    (Submodule.inclusion (inf_le_left : p ⊓ LinearMap.ker f ≤ p)) (f.submoduleMap p)
+    (Submodule.inclusion_injective _) (f.submoduleMap_surjective p) fun x ↦ ?_).symm
+  simp [Subtype.ext_iff]
+
+/-- **The modular law for multiplicities**: `[p ⊔ q : S] + [p ⊓ q : S] = [p : S] + [q : S]`. -/
+theorem jordanHolderMultiplicity_sup_add_inf [IsNoetherian R M] [IsArtinian R M]
+    (p q : Submodule R M) :
+    jordanHolderMultiplicity R (p ⊔ q : Submodule R M) S +
+        jordanHolderMultiplicity R (p ⊓ q : Submodule R M) S =
+      jordanHolderMultiplicity R p S + jordanHolderMultiplicity R q S := by
+  have hp := jordanHolderMultiplicity_map_add_inf_ker (S := S) q.mkQ p
+  have hpq := jordanHolderMultiplicity_map_add_inf_ker (S := S) q.mkQ (p ⊔ q)
+  rw [Submodule.ker_mkQ] at hp hpq
+  rw [inf_of_le_right (le_sup_right : q ≤ p ⊔ q)] at hpq
+  have hmap : (p ⊔ q).map q.mkQ = p.map q.mkQ := by simp [Submodule.map_sup]
+  have := jordanHolderMultiplicity_eq_of_linearEquiv (LinearEquiv.ofEq _ _ hmap) S
+  lia
+
+/-- The multiplicity of `S` in the sum of two disjoint submodules is the sum of its
+multiplicities. -/
+theorem jordanHolderMultiplicity_sup_of_disjoint [IsNoetherian R M] [IsArtinian R M]
+    {p q : Submodule R M} (h : Disjoint p q) :
+    jordanHolderMultiplicity R (p ⊔ q : Submodule R M) S =
+      jordanHolderMultiplicity R p S + jordanHolderMultiplicity R q S := by
+  rw [← jordanHolderMultiplicity_sup_add_inf, h.eq_bot,
+    jordanHolderMultiplicity_eq_zero_of_subsingleton (M := (⊥ : Submodule R M)), add_zero]
 
 /-- A simple module occurs in a finite-length module exactly when it is a quotient
 of one of its submodules. -/
