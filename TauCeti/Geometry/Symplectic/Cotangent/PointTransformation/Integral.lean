@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.PointTransformation.Form
-public import Mathlib.MeasureTheory.Function.Jacobian
+public import TauCeti.MeasureTheory.Function.Jacobian.Density
 
 /-!
 # Invariance of the integrated vertical forms
@@ -35,6 +35,8 @@ def cotangentChartChange (σ : S → S) (f : S → E → F) (g : S → F → E) 
     E × StrongDual ℝ E → F × StrongDual ℝ F :=
   cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det|
 
+/-- At a fixed spatial point the multiplier is the absolute Jacobian of `σ`. -/
+@[simp]
 theorem cotangentChartChange_apply (σ : S → S) (f : S → E → F) (g : S → F → E) (x : S) :
     cotangentChartChange σ f g x =
       cotangentPointTransform (f x) (g x) |(fderiv ℝ σ x).det| :=
@@ -43,23 +45,6 @@ theorem cotangentChartChange_apply (σ : S → S) (f : S → E → F) (g : S →
 variable [FiniteDimensional ℝ S] [MeasurableSpace S] [BorelSpace S]
   (μ : Measure S) [μ.IsAddHaarMeasure] (σ : OpenPartialHomeomorph S S)
   {f : S → E → F} {g : S → F → E} {z : S → E × StrongDual ℝ E}
-
-private theorem compare_integrals (hσ : DifferentiableOn ℝ σ σ.source)
-    {l k : S → ℝ} (h : ∀ x ∈ σ.source, l x = |(fderiv ℝ σ x).det| * k (σ x)) :
-    (IntegrableOn l σ.source μ ↔ IntegrableOn k σ.target μ) ∧
-    (∫ x in σ.source, l x ∂μ) = ∫ y in σ.target, k y ∂μ := by
-  have hd (x) (hx : x ∈ σ.source) : HasFDerivAt σ (fderiv ℝ σ x) x :=
-    (hσ.differentiableAt (σ.open_source.mem_nhds hx)).hasFDerivAt
-  have he : EqOn l (fun x ↦ |(fderiv ℝ σ x).det| • k (σ x)) σ.source :=
-    fun x hx ↦ h x hx
-  have hm := σ.open_source.measurableSet
-  constructor
-  · have hi : σ '' σ.source = σ.target := σ.toPartialEquiv.image_source_eq_target
-    rw [integrableOn_congr_fun he hm, ← hi]
-    exact (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul μ hm
-      (fun x hx ↦ (hd x hx).hasFDerivWithinAt) σ.injOn k).symm
-  · exact (setIntegral_congr_fun hm he).trans
-      (integral_target_eq_integral_abs_det_fderiv_smul μ hd k).symm
 
 variable (hσ : DifferentiableOn ℝ σ σ.source)
   (hf : ∀ x ∈ σ.source, DifferentiableAt ℝ (f x) (z (σ x)).1)
@@ -79,12 +64,14 @@ theorem integral_cotangentLiouvilleForm_cotangentChartChange
     let k := fun y ↦ cotangentLiouvilleForm (z y) (fun _ ↦ v y)
     (IntegrableOn l σ.source μ ↔ IntegrableOn k σ.target μ) ∧
     (∫ x in σ.source, l x ∂μ) = ∫ y in σ.target, k y ∂μ := by
-  refine compare_integrals μ σ hσ fun x hx ↦ ?_
+  refine σ.integrableOn_iff_and_integral_eq_of_eq_abs_det_smul μ hσ fun x hx ↦ ?_
   exact cotangentLiouvilleForm_cotangentPointTransform _ (hf x hx)
     (hg x hx) (hA x hx) (hi x hx) (fun _ ↦ v (σ x))
 
-/-- The weak two-form on variations, with no regularity requirement on the family
-beyond integrability of the pairing for a finite integral. -/
+/-- The two-form evaluated on two phase variations is integrable in either chart
+if it is integrable in the other, and the integrals agree. We require fibrewise
+differentiability of the field charts and the inverse derivative, with no spatial
+regularity assumption on `f`, `g`, `z`, `v` or `w`. -/
 theorem integral_strongDualCotangentSymplecticForm_cotangentChartChange
     (v w : S → E × StrongDual ℝ E) :
     let D := fun x ↦ fderiv ℝ (cotangentChartChange σ f g x) (z (σ x))
@@ -92,7 +79,7 @@ theorem integral_strongDualCotangentSymplecticForm_cotangentChartChange
     let k := fun y ↦ strongDualCotangentSymplecticForm (v y) (w y)
     (IntegrableOn l σ.source μ ↔ IntegrableOn k σ.target μ) ∧
     (∫ x in σ.source, l x ∂μ) = ∫ y in σ.target, k y ∂μ := by
-  refine compare_integrals μ σ hσ fun x hx ↦ ?_
+  refine σ.integrableOn_iff_and_integral_eq_of_eq_abs_det_smul μ hσ fun x hx ↦ ?_
   exact strongDualCotangentSymplecticForm_fderiv_cotangentPointTransform _
     (hf x hx) (hg x hx) (hA x hx) (hi x hx) (v (σ x)) (w (σ x))
 

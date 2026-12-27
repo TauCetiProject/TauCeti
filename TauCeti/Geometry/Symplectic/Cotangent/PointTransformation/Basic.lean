@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.StrongDual
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Congr
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
@@ -37,16 +38,25 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- The local cotangent lift, including the change of density coordinate `r`. -/
-@[expose] def cotangentPointTransform (f : E → F) (g : F → E) (r : ℝ) (z : E × StrongDual ℝ E) :
+def cotangentPointTransform (f : E → F) (g : F → E) (r : ℝ) (z : E × StrongDual ℝ E) :
     F × StrongDual ℝ F :=
   (f z.1, r • z.2.comp (fderiv ℝ g (f z.1)))
 
+/-- In components the momentum is pulled back by the inverse derivative and scaled by `r`. -/
+theorem cotangentPointTransform_def (f : E → F) (g : F → E) (r : ℝ) :
+    cotangentPointTransform f g r = fun z ↦ (f z.1, r • z.2.comp (fderiv ℝ g (f z.1))) :=
+  (rfl)
+
 variable {f : E → F} {g : F → E} (r : ℝ) {z : E × StrongDual ℝ E}
 
+/-- The configuration coordinate changes by `f`. -/
+@[simp]
 theorem cotangentPointTransform_fst (f : E → F) (g : F → E) (r : ℝ) (z : E × StrongDual ℝ E) :
     (cotangentPointTransform f g r z).1 = f z.1 :=
   (rfl)
 
+/-- The momentum acts on the variation pulled back along `g`, with multiplier `r`. -/
+@[simp]
 theorem cotangentPointTransform_snd_apply (f : E → F) (g : F → E) (r : ℝ)
     (z : E × StrongDual ℝ E) (v : F) :
     (cotangentPointTransform f g r z).2 v = r * z.2 (fderiv ℝ g (f z.1) v) :=
@@ -57,14 +67,16 @@ theorem cotangentPointTransform_snd_fderiv (hf : DifferentiableAt ℝ f z.1)
     (hg : DifferentiableAt ℝ g (f z.1)) (hi : g ∘ f =ᶠ[𝓝 z.1] id) (v : E) :
     (cotangentPointTransform f g r z).2 (fderiv ℝ f z.1 v) = r * z.2 v := by
   rw [cotangentPointTransform_snd_apply,
-    ← ContinuousLinearMap.comp_apply (fderiv ℝ g (f z.1)), ← fderiv_comp _ hg hf,
-    hi.fderiv_eq, fderiv_id, ContinuousLinearMap.id_apply]
+    fderiv_apply_fderiv_of_eventually_leftInverse hf hg hi]
 
+/-- The identity chart with unit density multiplier fixes each phase point. -/
+@[simp]
 theorem cotangentPointTransform_id (z : E × StrongDual ℝ E) :
     cotangentPointTransform id id 1 z = z := by
   refine Prod.ext rfl (ContinuousLinearMap.ext fun v ↦ ?_)
   rw [cotangentPointTransform_snd_apply, fderiv_id, ContinuousLinearMap.id_apply, one_mul]
 
+/-- Successive cotangent transforms compose and their density multipliers multiply. -/
 theorem cotangentPointTransform_comp {h : F → G} {k : G → F} (s : ℝ)
     (hg : DifferentiableAt ℝ g (f z.1)) (hk : DifferentiableAt ℝ k (h (f z.1)))
     (hi : k (h (f z.1)) = f z.1) :
@@ -76,7 +88,9 @@ theorem cotangentPointTransform_comp {h : F → G} {k : G → F} (s : ℝ)
     cotangentPointTransform_snd_apply, cotangentPointTransform_snd_apply,
     Function.comp_apply, fderiv_comp _ hg' hk, hi, ContinuousLinearMap.comp_apply, mul_assoc]
 
-theorem cotangentPointTransform_inverse (hr : r ≠ 0) (hf : DifferentiableAt ℝ f z.1)
+/-- The inverse chart with reciprocal multiplier undoes the cotangent transform. -/
+theorem cotangentPointTransform_inv_cotangentPointTransform (hr : r ≠ 0)
+    (hf : DifferentiableAt ℝ f z.1)
     (hg : DifferentiableAt ℝ g (f z.1)) (hi : g ∘ f =ᶠ[𝓝 z.1] id) :
     cotangentPointTransform g f r⁻¹ (cotangentPointTransform f g r z) = z := by
   have h : g (f z.1) = z.1 := hi.eq_of_nhds
@@ -85,7 +99,7 @@ theorem cotangentPointTransform_inverse (hr : r ≠ 0) (hf : DifferentiableAt �
     cotangentPointTransform_snd_fderiv r hf hg hi, inv_mul_cancel_left₀ hr]
 
 /-- In linear coordinates this is the standard continuous linear cotangent lift. -/
-theorem cotangentPointTransform_linear (e : E ≃L[ℝ] F) :
+theorem _root_.ContinuousLinearEquiv.cotangentPointTransform_eq_cotangent (e : E ≃L[ℝ] F) :
     cotangentPointTransform e e.symm 1 = e.cotangent := by
   funext y
   refine Prod.ext (by rw [cotangentPointTransform_fst, e.cotangent_apply_fst])

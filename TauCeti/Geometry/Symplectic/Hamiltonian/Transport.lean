@@ -76,6 +76,34 @@ theorem eq_hamiltonianVectorField_neg_iff (ω : SymplecticForm V) (H : V → ℝ
 
 variable {ω₁ : SymplecticForm V} {ω₂ : SymplecticForm W} {e : V ≃ₗ[ℝ] W}
 
+section
+
+variable {D : V →L[ℝ] W} {r : ℝ} {x : V} {y : W}
+  {H H' : V → ℝ} {K K' : W → ℝ}
+
+/-- A surjective linear map transports a Hamiltonian vector when the symplectic
+pairing and the differential of the Hamiltonian transform by the same factor. -/
+theorem map_hamiltonianVectorField_of_surjective (hD : Function.Surjective D)
+    (hω : ∀ u v, ω₂ (D u) (D v) = r * ω₁ u v)
+    (hHK : ∀ u, fderiv ℝ K y (D u) = r * fderiv ℝ H x u) :
+    D (ω₁.hamiltonianVectorField H x) = ω₂.hamiltonianVectorField K y := by
+  rw [eq_hamiltonianVectorField_iff]
+  intro w
+  obtain ⟨v, rfl⟩ := hD w
+  rw [hω, hHK, apply_hamiltonianVectorField]
+
+/-- If the symplectic pairing and both Hamiltonian differentials transform by the
+same factor, the Poisson bracket acquires one copy of that factor. -/
+theorem poissonBracket_eq_mul_of_surjective (hD : Function.Surjective D)
+    (hω : ∀ u v, ω₂ (D u) (D v) = r * ω₁ u v)
+    (hHK : ∀ u, fderiv ℝ K y (D u) = r * fderiv ℝ H x u)
+    (hHK' : ∀ u, fderiv ℝ K' y (D u) = r * fderiv ℝ H' x u) :
+    ω₂.poissonBracket K K' y = r * ω₁.poissonBracket H H' x := by
+  rw [poissonBracket_eq_fderiv, poissonBracket_eq_fderiv,
+    ← map_hamiltonianVectorField_of_surjective hD hω hHK', hHK]
+
+end
+
 /-- **Linear symplectomorphisms carry Hamiltonian vector fields.** If `e : (V, ω₁) → (W, ω₂)` is a
 linear symplectomorphism, then `e` carries the Hamiltonian vector field of `H` at `x` to the
 Hamiltonian vector field of `H ∘ e⁻¹` at `e x`. -/

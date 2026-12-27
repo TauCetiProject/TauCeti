@@ -33,25 +33,13 @@ variable {S H M : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ S H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] {a b x : M}
 
-theorem DensityBundle.symm_trivializationAt_abs_det_mul
-    (hx : x ∈ (chartAt H a).source ∩ (chartAt H b).source) (t : ℝ) :
-    (trivializationAt ℝ (DensityBundle I M) b).symm x
-      (|(tangentCoordChange I b a x).det| * t) =
-        (trivializationAt ℝ (DensityBundle I M) a).symm x t := by
-  have hm : x ∈ (trivializationAt ℝ (DensityBundle I M) a).baseSet ∩
-      (trivializationAt ℝ (DensityBundle I M) b).baseSet := by
-    simpa only [DensityBundle.baseSet_trivializationAt] using hx
-  have hc := DFunLike.congr_fun (DensityBundle.coordChangeL_trivializationAt (I := I) hx) t
-  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hm,
-    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] at hc
-  rw [← hc, Trivialization.symm_apply_apply_mk _ hm.2]
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {g : F → E}
   {z : E × StrongDual ℝ E}
 
 /-- The density obtained by evaluating the momentum on a vertical variation is intrinsic. -/
-theorem cotangentPointTransform_density (hx : x ∈ (chartAt H a).source ∩ (chartAt H b).source)
+theorem DensityBundle.symm_trivializationAt_cotangentPointTransform_snd_fderiv
+    (hx : x ∈ (chartAt H a).source ∩ (chartAt H b).source)
     (hf : DifferentiableAt ℝ f z.1) (hg : DifferentiableAt ℝ g (f z.1))
     (hi : g ∘ f =ᶠ[𝓝 z.1] id) (v : E) :
     (trivializationAt ℝ (DensityBundle I M) b).symm x
@@ -62,7 +50,7 @@ theorem cotangentPointTransform_density (hx : x ∈ (chartAt H a).source ∩ (ch
     DensityBundle.symm_trivializationAt_abs_det_mul hx]
 
 /-- The vertical two-form gives the same density in the two field charts. -/
-theorem cotangentPointTransform_symplectic_density
+theorem DensityBundle.symm_trivializationAt_strongDualCotangentSymplecticForm_fderiv
     (hx : x ∈ (chartAt H a).source ∩ (chartAt H b).source) (hf : DifferentiableAt ℝ f z.1)
     (hg : DifferentiableAt ℝ g (f z.1))
     (hA : DifferentiableAt ℝ (fderiv ℝ g) (f z.1)) (hi : g ∘ f =ᶠ[𝓝 z.1] id)

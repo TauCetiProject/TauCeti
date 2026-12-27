@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Jacobian
+public import TauCeti.MeasureTheory.Function.Jacobian.Density
 public import TauCeti.Analysis.Complex.RealChart
 
 /-!
@@ -55,9 +55,7 @@ theorem integral_image_eq_integral_of_eq_abs_det_smul (hs : MeasurableSet s) (hi
     ∫ z in φ '' s, g z = ∫ w in s, f w := by
   -- Lebesgue measure on `ℝ × ℝ` is the product measure, an additive Haar measure.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  rw [integral_image_eq_integral_abs_det_fderiv_smul volume hs
-    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) hinj]
-  exact setIntegral_congr_fun hs fun w hw ↦ (hf w hw).symm
+  exact (volume : Measure (ℝ × ℝ)).integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ hf
 
 /-- **Change of variables for the integrability of a density.** If a density `f` on a measurable
 set `s` is `|det dφ|` times `g ∘ φ`, for a change of coordinates `φ` that is injective and
@@ -68,9 +66,7 @@ theorem integrableOn_image_iff_of_eq_abs_det_smul (hs : MeasurableSet s) (hinj :
     IntegrableOn g (φ '' s) ↔ IntegrableOn f s := by
   -- Lebesgue measure on `ℝ × ℝ` is the product measure, an additive Haar measure.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hs
-    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) hinj]
-  exact integrableOn_congr_fun (fun w hw ↦ (hf w hw).symm) hs
+  exact (volume : Measure (ℝ × ℝ)).integrableOn_image_iff_of_eq_abs_det_smul hs hinj hφ hf
 
 /-- **Change of variables for the size of a density.** If a density `f` on a measurable set `s`
 is `det dφ` times `g ∘ φ`, for a change of coordinates `φ` that is injective and differentiable
