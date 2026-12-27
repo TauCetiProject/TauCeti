@@ -100,6 +100,8 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
   residue at only finitely many monic irreducible polynomials.
 * `TauCeti.MilnorK.ratFuncResidue_ofUnit`, `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit`: in degree
   one the residues are the orders, `∂_π{f} = ord_π f` and `∂_∞{f} = -deg f`.
+* `TauCeti.MilnorK.map_ratFuncInftyResidue`: the residue `Valuation.milnorResidue` at the place at
+  infinity is `∂_∞` followed by the inclusion of `F` in the residue field at infinity.
 * `TauCeti.MilnorK.ratFuncInftyResidue_ofUnit_mul_ofUnit`: in degree two `∂_∞` is the tame symbol
   at infinity, read through the degrees and leading coefficients.
 * `TauCeti.MilnorK.ratFuncResidue_map_C_mul`, `TauCeti.MilnorK.ratFuncInftyResidue_map_C_mul`,
@@ -216,6 +218,14 @@ theorem leadingCoeffSpecialization_map_C (x : MilnorK F) :
     leadingCoeffSpecialization F (map (RatFunc.C : F →+* RatFunc F) x) = x :=
   RingHom.congr_fun leadingCoeffSpecialization_comp_map_C x
 
+/-- The inclusion of `F` in the residue field at infinity is inverse to the identification of that
+residue field with `F`. -/
+private theorem algebraMap_comp_inftyResidueFieldToConst :
+    (((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
+      (algebraMap F (infty F).ResidueField)).comp (inftyResidueFieldToConst F) = RingHom.id _ := by
+  ext y
+  simp [inftyResidueFieldToConst, ← inftyResidueFieldEquiv_apply]
+
 /-- The specialization at the place at infinity with respect to the uniformizer `t⁻¹` is the
 leading-coefficient specialization followed by the inclusion of `F` in the residue field at
 infinity. -/
@@ -226,12 +236,9 @@ theorem map_comp_leadingCoeffSpecialization {t : (RatFunc F)ˣ}
         (infty F).valuation.milnorSpecialization t ht := by
   obtain rfl : t = (Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹ :=
     Units.ext (by rw [htX, Units.val_inv_eq_inv_val, Units.val_mk0])
-  have h : (((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
-      (algebraMap F (infty F).ResidueField)).comp (inftyResidueFieldToConst F) = RingHom.id _ := by
-    ext y
-    simp [inftyResidueFieldToConst, ← inftyResidueFieldEquiv_apply]
   ext x
-  rw [RingHom.comp_apply, leadingCoeffSpecialization_apply, map_map, h, map_id, RingHom.id_apply]
+  rw [RingHom.comp_apply, leadingCoeffSpecialization_apply, map_map,
+    algebraMap_comp_inftyResidueFieldToConst, map_id, RingHom.id_apply]
 
 /-- **`K_*ᴹ(F)` embeds in `K_*ᴹ(F(t))`**: the map induced by the inclusion of constants is a
 split injection, split by `TauCeti.MilnorK.leadingCoeffSpecialization`. -/
@@ -473,6 +480,18 @@ noncomputable def degreeRatFuncInftyResidue (n : ℕ) :
 theorem coe_degreeRatFuncInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
     (degreeRatFuncInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
   LinearMap.coe_restrict_apply _ y
+
+/-- The residue `Valuation.milnorResidue` of the place at infinity, with respect to any uniformizer,
+is `∂_∞` followed by the inclusion of `F` in the residue field at infinity. -/
+theorem map_ratFuncInftyResidue (t : (RatFunc F)ˣ)
+    (ht : (infty F).valuation.ord (t : RatFunc F) = 1) (y : MilnorK (RatFunc F)) :
+    map (((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
+      (algebraMap F (infty F).ResidueField)) (ratFuncInftyResidue F y) =
+        (infty F).valuation.milnorResidue t ht y := by
+  rw [Valuation.milnorResidue_eq_milnorResidue _ (Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹
+      (by simp [ord_valuation]) t ht, ratFuncInftyResidue, AddMonoidHom.comp_apply,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, map_map,
+    algebraMap_comp_inftyResidueFieldToConst, map_id, RingHom.id_apply]
 
 /-- In degree one the residue at infinity is the order at infinity: `∂_∞{f} = -deg f`. -/
 @[simp]

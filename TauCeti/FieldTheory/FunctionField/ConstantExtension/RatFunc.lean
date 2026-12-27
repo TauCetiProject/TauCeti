@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 
 /-!
 # Constant field extensions of the rational function field
@@ -36,6 +38,8 @@ single place.
 * `TauCeti.constantCompositum_eq_top_of_X_mem`: a compositum `F · k'` inside `k'(X)` containing
   `X` is all of `k'(X)`.
 * `TauCeti.constantCompositum_ratFunc_eq_top`: `k'(X)` is the compositum of `k(X)` and `k'`.
+* `TauCeti.normal_ratFunc`: `k'(X) / k(X)` is normal if `k' / k` is.
+* `TauCeti.finrank_ratFunc_eq_finrank`: `[k'(X) : k(X)] = [k' : k]`.
 * `TauCeti.constantCompositum_eq_top_of_algebraMap_X_mem`: a compositum inside an extension `E`
   of `k'(X)` containing `X` and a generator of `E / k'(X)` is all of `E`.
 * `TauCeti.constantCompositum_adjoin_simple_ratFunc_eq_top`: if `z` generates `E` over `k'(X)`,
@@ -92,6 +96,21 @@ theorem constantCompositum_ratFunc_eq_top [Algebra (RatFunc k) (RatFunc k')]
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
     constantCompositum (RatFunc k) k' (RatFunc k') = ⊤ :=
   constantCompositum_eq_top_of_X_mem (hX ▸ IntermediateField.algebraMap_mem _ RatFunc.X)
+
+/-- `k'(X)` is generated over `k(X)` by the image of all of `k'`. -/
+private theorem adjoin_image_univ_eq_top [Algebra (RatFunc k) (RatFunc k')]
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    IntermediateField.adjoin (RatFunc k) (algebraMap k' (RatFunc k') '' Set.univ) = ⊤ := by
+  rw [Set.image_univ, ← constantCompositum_def, constantCompositum_ratFunc_eq_top hX]
+
+/-- **`k'(X) / k(X)` is normal if `k' / k` is normal**, for any `k(X)`-algebra structure on `k'(X)`
+sending `X` to `X`. -/
+theorem normal_ratFunc [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')]
+    [IsScalarTower k (RatFunc k) (RatFunc k')] [Normal k k']
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Normal (RatFunc k) (RatFunc k') :=
+  IntermediateField.normal_of_adjoin_image_eq_top (K := k)
+    (adjoin_image_univ_eq_top hX)
 
 section AdjoinSimple
 
@@ -311,6 +330,23 @@ theorem relativeDegree_adicOfIrreducible_X_sub_C_algebraMap
     (adicOfIrreducible (irreducible_X_sub_C (algebraMap k k' c)))
   rwa [restrict_adicOfIrreducible_X_sub_C_algebraMap hX, degree_adicOfIrreducible_X_sub_C,
     degree_adicOfIrreducible_X_sub_C, mul_one, mul_one, eq_comm] at h
+
+omit [Algebra.IsIntegral (RatFunc k) (RatFunc k')] in
+/-- **The degree of a constant extension of `k(X)`**: `[k'(X) : k(X)] = [k' : k]` for every
+extension `k' / k`, with `finrank = 0` if it is infinite, and any `k(X)`-algebra structure on
+`k'(X)` sending `X` to `X`. -/
+theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
+    Module.finrank (RatFunc k) (RatFunc k') = Module.finrank k k' := by
+  by_cases hfin : FiniteDimensional (RatFunc k) (RatFunc k')
+  · -- The relative degree at the place of `X` is `[k' : k]`.
+    have hf := relativeDegree_adicOfIrreducible_X_sub_C_algebraMap hX 0
+    have : FiniteDimensional k k' := .of_finrank_pos (hf ▸ one_le_relativeDegree ..)
+    exact le_antisymm (IntermediateField.finrank_le_of_adjoin_image_eq_top
+      (adjoin_image_univ_eq_top hX)) (hf ▸ relativeDegree_le_finrank k (RatFunc k) _)
+  · rw [Module.finrank_of_not_finite hfin, Module.finrank_of_not_finite fun _ ↦ hfin <|
+      finiteDimensional_of_constantCompositum_eq_top (k := k)
+        (constantCompositum_ratFunc_eq_top hX)]
 
 /-- **A rational finite place of `k(X)` is unramified in `k'(X)` exactly when `k' / k` is
 separable**, when `k(X)` is embedded in `k'(X)` by `X ↦ X`. For `c ∈ k`, the only place above the
