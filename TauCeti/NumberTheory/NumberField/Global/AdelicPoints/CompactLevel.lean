@@ -33,7 +33,8 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
   {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S)
   (v : HeightOneSpectrum R) [CompactSpace (v.adicCompletionIntegers K)]
 
-/-- The local integral points form a compact subgroup at every place outside `S`. -/
+/-- At a place `v ∉ S` with compact local integers, the integral points of the model form
+a compact subgroup of the local points. -/
 theorem isCompact_localPoints (hv : v ∉ S) :
     IsCompact (M.localPoints v hv : Set (LocalPoints R K H v)) := by
   rw [localPoints_def]
@@ -44,14 +45,16 @@ theorem isCompact_localPoints (hv : v ∉ S) :
   rw [h]
   exact isCompact_iff_compactSpace.mpr inferInstance
 
-/-- Outside `S` the subgroup defining the restricted product is compact. -/
+/-- At a place outside `S` with compact local integers, the subgroup defining the
+restricted product is compact. -/
 theorem isCompact_level (hv : v ∉ S) : IsCompact (M.level v : Set (LocalPoints R K H v)) := by
   rw [M.level_of_notMem hv]
   exact M.isCompact_localPoints v hv
 
-/-- Bundle the restricting subgroup at `v ∉ S` as a compact open subgroup. Its underlying
-subgroup is definitionally `M.level v`, for use in the restricted product. -/
-@[expose] noncomputable def levelCompactOpenSubgroup (hv : v ∉ S) :
+/-- The restricting subgroup at `v ∉ S` with compact local integers, as a compact open
+subgroup of the local points. The underlying subgroup is `M.level v`, as recorded by
+`levelCompactOpenSubgroup_toSubgroup`. -/
+noncomputable def levelCompactOpenSubgroup (hv : v ∉ S) :
     CompactOpenSubgroup (LocalPoints R K H v) where
   toSubgroup := M.level v
   isOpen' := M.isOpen_level v
@@ -61,7 +64,7 @@ subgroup is definitionally `M.level v`, for use in the restricted product. -/
 @[simp]
 theorem levelCompactOpenSubgroup_toSubgroup (hv : v ∉ S) :
     (M.levelCompactOpenSubgroup v hv).toSubgroup = M.level v :=
-  rfl
+  (rfl)
 
 /-- Membership in the compact open level is membership in the restricting subgroup. -/
 @[simp]
@@ -73,6 +76,6 @@ theorem mem_levelCompactOpenSubgroup (hv : v ∉ S) {x : LocalPoints R K H v} :
 @[simp]
 theorem coe_levelCompactOpenSubgroup (hv : v ∉ S) :
     (M.levelCompactOpenSubgroup v hv : Set (LocalPoints R K H v)) = M.level v :=
-  rfl
+  (rfl)
 
 end TauCeti.IntegralModel.SIntegerModel

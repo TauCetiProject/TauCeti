@@ -786,19 +786,49 @@ lemma isIso_singularHomologyπ_of_isIso_comp [IsIso (Hom.fst f)] {n : ℕ}
     exact h
   exact IsIso.of_isIso_comp_left (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n) _
 
+variable {P P'} in
+/-- If `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism and a map of pairs `(X, A) ⟶ (X', A')` induces an
+epimorphism on `Hₙ`, then `Hₙ(X') ⟶ Hₙ(X', A')` is an epimorphism. -/
+lemma epi_singularHomologyπ_of_epi_singularHomologyMap {n : ℕ} (hP : Epi (P.singularHomologyπ R n))
+    (hf : Epi (TopPair.singularHomologyMap f R n)) : Epi (P'.singularHomologyπ R n) := by
+  have : Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n ≫ P'.singularHomologyπ R n) := by
+    rw [singularHomologyπ_naturality]
+    exact epi_comp' hP hf
+  exact epi_of_epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n) _
+
+variable {P P'} in
+/-- For isomorphic pairs, `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism for one exactly when it is for the
+other. -/
+lemma epi_singularHomologyπ_iff_of_iso (e : P ≅ P') {n : ℕ} :
+    Epi (P.singularHomologyπ R n) ↔ Epi (P'.singularHomologyπ R n) :=
+  ⟨fun h ↦ epi_singularHomologyπ_of_epi_singularHomologyMap e.hom R h
+      (singularHomologyMapIso R e n).isIso_hom.epi_of_iso,
+    fun h ↦ epi_singularHomologyπ_of_epi_singularHomologyMap e.inv R h
+      (singularHomologyMapIso R e n).isIso_inv.epi_of_iso⟩
+
+/-- A map of pairs `(X, A) ⟶ (X, B)` given by the identity of `X` carries the map
+`Hₙ(X) ⟶ Hₙ(X, A)` to the map `Hₙ(X) ⟶ Hₙ(X, B)`. -/
+@[reassoc]
+lemma singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id {X A B : TopCat.{w}}
+    {i : A ⟶ X} {j : B ⟶ X} {hi : Topology.IsEmbedding i} {hj : Topology.IsEmbedding j}
+    (f : TopPair.of i hi ⟶ TopPair.of j hj) (hf : Hom.fst f = 𝟙 X) (n : ℕ) :
+    (TopPair.of i hi).singularHomologyπ R n ≫ TopPair.singularHomologyMap f R n =
+      (TopPair.of j hj).singularHomologyπ R n := by
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n = 𝟙 _ := by
+    rw [hf]
+    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
+      (SSet.homologyMap_id _ R n)
+  rw [← singularHomologyπ_naturality, hid]
+  exact Category.id_comp _
+
 /-- For subsets `S' ⊆ S` of `X`, the map `Hₙ(X) ⟶ Hₙ(X, S)` factors through `Hₙ(X) ⟶ Hₙ(X, S')`,
 via the map induced by the identity of `X` as a map of pairs `(X, S') ⟶ (X, S)`. -/
 @[reassoc]
 lemma singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id {X : TopCat.{w}}
     {S S' : Set X} (h : Set.MapsTo (𝟙 X) S' S) (n : ℕ) :
     (ofSubset S').singularHomologyπ R n ≫ TopPair.singularHomologyMap (ofSubsetMap (𝟙 X) h) R n =
-      (ofSubset S).singularHomologyπ R n := by
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (ofSubsetMap (𝟙 X) h))) R n = 𝟙 _ := by
-    rw [ofSubsetMap_fst]
-    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id X)).trans
-      (SSet.homologyMap_id _ R n)
-  rw [← singularHomologyπ_naturality, hid]
-  exact Category.id_comp _
+      (ofSubset S).singularHomologyπ R n :=
+  singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id R _ (ofSubsetMap_fst _ _) n
 
 /-- **Relative homology only depends on the singular simplices.** A map of pairs
 `f : (X, A) ⟶ (Y, B)` that is bijective on the singular simplices of the ambient spaces, and for
@@ -825,6 +855,21 @@ singular homology functor. It is exact by `TopPair.singularHomology_exact_space`
 abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex C :=
   .mk (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map P.map) (P.singularHomologyπ R n)
     (P.homologyMap_comp_singularHomologyπ R n)
+
+/-- For a map of pairs `f : (X, A) ⟶ (Y, B)` that is an isomorphism on the singular simplicial sets
+of the ambient spaces, and for which only points of `A` are sent into `B`, the map
+`Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism as soon as `Hₙ(Y) ⟶ Hₙ(Y, B)` is. -/
+theorem epi_singularHomologyπ_of_isIso_toSSet {P Q : TopPair.{w}} (f : P ⟶ Q)
+    (hf : IsIso (TopCat.toSSet.map (Hom.fst f)))
+    (hPQ : Hom.fst f ⁻¹' Set.range Q.map ⊆ Set.range P.map) {n : ℕ}
+    (hQ : Epi (Q.singularHomologyπ R n)) : Epi (P.singularHomologyπ R n) := by
+  have := isIso_singularHomologyMap_of_bijective_toSSet R f
+    (fun _ ↦ (CategoryTheory.isIso_iff_bijective _).1 inferInstance) hPQ n
+  have h : Epi (SSet.homologyMap (TopCat.toSSet.map (Hom.fst f)) R n) :=
+    ((SSet.homologyFunctor R n).map_isIso (TopCat.toSSet.map (Hom.fst f))).epi_of_iso
+  have := epi_comp' h hQ
+  rw [singularHomologyπ_naturality] at this
+  exact (epi_comp_iff_of_isIso _ (TopPair.singularHomologyMap f R n)).1 this
 
 end Homology
 

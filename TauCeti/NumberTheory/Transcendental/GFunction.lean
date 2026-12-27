@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Transcendental.EFunction.Basic
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.NumberTheory.LcmUpto
+import TauCeti.RingTheory.Algebraic.Basic
 import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
@@ -284,10 +285,8 @@ protected theorem sum_antidiagonal_mul {a b : ℕ → ℂ} (ha : IsGFunction a) 
   obtain ⟨C₂, hC₂, hhb⟩ := hb.exists_house_le
   obtain ⟨D₁, hD₁, d₁, hd₁⟩ := ha.den_le
   obtain ⟨D₂, hD₂, d₂, hd₂⟩ := hb.den_le
-  have halg (n : ℕ) : IsAlgebraic ℚ (∑ ij ∈ Finset.antidiagonal n, a ij.1 * b ij.2) := by
-    rw [← mem_algebraicClosure_iff]
-    exact sum_mem fun ij _ ↦
-      mem_algebraicClosure_iff.mpr ((ha.isAlgebraic ij.1).mul (hb.isAlgebraic ij.2))
+  have halg (n : ℕ) : IsAlgebraic ℚ (∑ ij ∈ Finset.antidiagonal n, a ij.1 * b ij.2) :=
+    IsAlgebraic.sum fun ij _ ↦ (ha.isAlgebraic ij.1).mul (hb.isAlgebraic ij.2)
   have hmk : (PowerSeries.mk fun n ↦ ∑ ij ∈ Finset.antidiagonal n, a ij.1 * b ij.2) =
       PowerSeries.mk a * PowerSeries.mk b := by
     ext n
