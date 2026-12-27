@@ -169,9 +169,8 @@ theorem integrableOn_cpow_mul_abs_add_cpow {a b : ℂ} {γ : ℝ} (ha : 0 < a.re
       refine (integrableOn_cpow_mul_add_cpow h1b hba hk0).congr_fun (fun t (ht : 0 < t) ↦ ?_)
         measurableSet_Ioi
       beta_reduce
-      rw [show t + k + γ = t by rw [hk]; ring, abs_of_pos ht,
-        show -(1 - b + (b - a)) = a - 1 by ring, show 1 - b - 1 = -b by ring, add_comm k t,
-        mul_comm]
+      rw [show t + k + γ = t by rw [hk]; ring, abs_of_pos ht]
+      ring_nf
   · refine (integrableOn_cpow_mul_add_cpow ha hba hγ).congr_fun (fun t (ht : 0 < t) ↦ ?_)
       measurableSet_Ioi
     rw [abs_of_pos (by linarith : 0 < t + γ), add_comm t γ, add_sub_cancel]

@@ -95,6 +95,20 @@ theorem signedMellin_dilation_centre (σ ω : ℂ) (f : ℝ → ℂ) (ε : ℤˣ
         zero_mul, zero_add, mul_zero, Real.exp_zero, one_mul, add_zero, smul_eq_mul]
     rw [signedMellin_def, hF, mellin_const_smul, smul_eq_mul, signedMellin_def]
 
+/-- Precomposing with a dilation `x ↦ r x` keeps a function compactly supported with `0` outside its
+topological support (for `r = 0` the composite is the constant `f 0 = 0`); for `r = ε = ±1` this
+passes from `f` to the function `x ↦ f(εx)` whose Mellin transform is `F_ε`. -/
+theorem hasCompactSupport_comp_mul_and_zero_notMem_tsupport {M : Type*} [Zero M] {f : ℝ → M}
+    (hfc : HasCompactSupport f) (hf0 : (0 : ℝ) ∉ tsupport f) (r : ℝ) :
+    HasCompactSupport (fun x ↦ f (r * x)) ∧ (0 : ℝ) ∉ tsupport fun x ↦ f (r * x) := by
+  refine ⟨?_, fun h ↦ hf0 <| by
+    simpa only [Set.mem_preimage, mul_zero] using
+      tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h⟩
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [zero_mul, image_eq_zero_of_notMem_tsupport hf0]
+    exact HasCompactSupport.zero
+  · simpa only [smul_eq_mul] using hfc.comp_smul hr
+
 /-- **Infinitesimal operators** in the signed Mellin realization. For a `C¹` function `f` with
 compact support not containing `0`, `(f')_ε(λ) = -ε(λ - 1) F_ε(λ - 1)`; for every `f`,
 `(x f)_ε(λ) = ε F_ε(λ + 1)`. -/
@@ -106,17 +120,12 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
   have hr2 : (r : ℂ) * r = 1 := by
     simpa only [hr, ofReal_intCast, Int.cast_mul, Int.cast_one] using
       congrArg (Int.cast : ℤ → ℂ) (Int.units_coe_mul_self ε)
-  have hr0 : r ≠ 0 := fun h ↦ by simp [h] at hr2
   have hcoord : (r : ℂ) = ((ε : ℤ) : ℂ) := ofReal_intCast _
   set F : ℝ → ℂ := fun x => f (r * x) with hFdef
   constructor
   · intro hf hfc hf0
     have hFc : ContDiff ℝ 1 F := hf.comp (contDiff_const.mul contDiff_id)
-    have hFcs : HasCompactSupport F := by
-      simpa only [hFdef, smul_eq_mul] using hfc.comp_smul hr0
-    have hF0 : (0 : ℝ) ∉ tsupport F := fun h ↦ hf0 <| by
-      simpa only [Set.mem_preimage, mul_zero] using
-        tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h
+    obtain ⟨hFcs, hF0⟩ := hasCompactSupport_comp_mul_and_zero_notMem_tsupport hfc hf0 r
     -- the chain rule: `F' x = r f'(r x)`, and `r² = 1`
     have hder (x : ℝ) : deriv f (r * x) = (r : ℂ) • deriv F x := by
       rw [hFdef, deriv_comp_mul_left r f x, Complex.real_smul, smul_eq_mul, ← mul_assoc,

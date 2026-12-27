@@ -127,8 +127,11 @@ theorem integrableOn_triangularKernel_integrand {σ : ℂ} (hσ : σ.re = 0) (ω
   -- `|α x + a| = |α| |x + a / α|`, with the constant `|α|^{-z}` in front
   have hfac (x : ℝ) : ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z) =
       ((|α| : ℝ) : ℂ) ^ (-z) * ((|x + g.a / α| : ℝ) : ℂ) ^ (-z) := by
-    rw [← ofReal_mul_cpow (abs_nonneg _), ← ofReal_mul, ← abs_mul, mul_add,
-      mul_div_cancel₀ _ hα0, hα, mul_assoc]
+    rw [← ofReal_mul_cpow (abs_nonneg _), ← ofReal_mul, ← abs_mul]
+    congr 3
+    field_simp
+    rw [hα]
+    ring
   have hbase := (integrableOn_cpow_mul_abs_add_cpow hw hwz hz (div_ne_zero ha hα0)).const_mul
     (((|α| : ℝ) : ℂ) ^ (-z))
   -- the multiplier has the constant modulus `e^{Re ω τ}` when `Re σ = 0`

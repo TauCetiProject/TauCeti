@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
 public import TauCeti.RepresentationTheory.TriangularGroup.SignedMellin
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.MellinTransform.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.MellinTransform.AEInversion
 import TauCeti.Analysis.MellinTransform.Decay
 
@@ -91,10 +91,9 @@ private theorem ae_eq_mellinInv_signedMellin (ε η : ℤˣ)
       (Int.cast_units_ne_zero ε)
   -- the affine map `x ↦ η(e^τ εx + a)` carries null sets to null sets
   have hq : QuasiMeasurePreserving (fun x ↦ η * (Real.exp g.τ * (ε * x) + g.a)) volume volume := by
-    convert (measurePreserving_add_right volume ((η : ℝ) * g.a)).quasiMeasurePreserving.comp
-      (Measure.quasiMeasurePreserving_smul volume hm) using 1
+    convert Measure.quasiMeasurePreserving_add_smul volume ((η : ℝ) * g.a) hm using 1
     funext x
-    simp only [Function.comp_apply, smul_eq_mul]
+    simp only [smul_eq_mul]
     ring
   have hinv := hf.mellinInv_mellin_ae_eq (by simpa only [← funext (signedMellin_def f η)] using hF)
   filter_upwards [(hq.restrict (s := {x : ℝ | 0 < x ∧ 0 < η * (Real.exp g.τ * (ε * x) + g.a)})
@@ -249,12 +248,7 @@ theorem signedMellin_triangularAction (hσ : σ.re = 0) (ω : ℂ) (hf : ContDif
   -- each `x ↦ f(ηx)` is `C²` with compact positive closed support
   have key (η : ℤˣ) : ContDiffOn ℝ 2 (fun x ↦ f (η * x)) (Ioi 0) ∧
       IsCompact (tsupport (fun x ↦ f (η * x)) ∩ Ioi 0) := by
-    have hη0 : ((η : ℤ) : ℝ) ≠ 0 := Int.cast_units_ne_zero η
-    have hc' : HasCompactSupport fun x ↦ f (η * x) := by
-      simpa only [smul_eq_mul] using hfc.comp_smul hη0
-    have h0 : (0 : ℝ) ∉ tsupport fun x ↦ f (η * x) := fun h ↦ hf0 <| by
-      simpa only [Set.mem_preimage, mul_zero] using
-        tsupport_comp_subset_preimage (f := fun x : ℝ ↦ η * x) f (by fun_prop) h
+    obtain ⟨hc', h0⟩ := hasCompactSupport_comp_mul_and_zero_notMem_tsupport hfc hf0 (η : ℝ)
     refine ⟨(hf.comp (contDiff_const.mul contDiff_id)).contDiffOn, ?_⟩
     have hset : tsupport (fun x ↦ f (η * x)) ∩ Ioi 0 = tsupport (fun x ↦ f (η * x)) ∩ Ici 0 := by
       ext x
