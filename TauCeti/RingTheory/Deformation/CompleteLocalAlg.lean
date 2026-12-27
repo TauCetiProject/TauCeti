@@ -350,6 +350,15 @@ theorem eq_of_forall_toTruncation_eq {a b : A.obj.left}
   · simp only [toTruncation_hom_left_hom_apply] at h
     simpa [SModEq.sub_mem] using Ideal.Quotient.eq.mp (h n)
 
+/-- The quotient map `A → A ⧸ 𝔪_A ^ (n + 1)` as a map of `Λ`-algebras to the ring underlying the
+object `A.truncation n` of `C_Λ`. The target of `toTruncation` is instead the image of that object
+in `\hat{C}_Λ`. -/
+theorem exists_algHom_truncation_apply_eq_mk (n : ℕ) :
+    ∃ f : A.obj.left →ₐ[Λ] (A.truncation n).obj.left,
+      ∀ x, f x = Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (n + 1)) x :=
+  -- The inclusion of `C_Λ` in `\hat{C}_Λ` preserves the carrier and the algebra structure.
+  ⟨(A.toTruncation n).hom.left.hom, A.toTruncation_hom_left_hom_apply n⟩
+
 variable {A} in
 /-- An element of an object `A` of `\hat{C}_Λ` is determined by its classes, as elements of the
 objects `A.truncation n` of `C_Λ`. In contrast to `eq_of_forall_toTruncation_eq`, the quotient maps

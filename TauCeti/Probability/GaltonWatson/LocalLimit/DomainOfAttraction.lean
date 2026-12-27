@@ -6,20 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
-public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.GaltonWatson.Forest
-public import TauCeti.Probability.InfinitelyDivisible.Stable
+public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Support
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Uncentered
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.Lattice
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
 # The size of Bienaymé–Galton–Watson trees and forests in a stable domain of attraction
@@ -38,10 +41,13 @@ with `a n = n ^ (1 / α) L(n)`, where `L` is slowly varying,
 
 `P(|T| = n) ∼ d g(0) / (n ^ (1 + 1 / α) L(n))` along `n ≡ 1 (mod d)`.
 
-The constant depends on the norming through `μ`. For critical offspring laws of finite variance, and
-for those whose generating function has the expansion `w + c (1 - w) ^ α + o(|1 - w| ^ α)`, the
-norming is a power of `n` and the constants are explicit: see
-`MeasureTheory.Measure.tendsto_bgwLaw_vertexCount` and
+The constant depends on the norming through `μ`. If `ν` has a finite mean, the hypotheses imply that
+`ν` is critical, that `1 < α ≤ 2`, and that `∫ e^{-l x} dμ(x) = e^{t l ^ α}` for some `t > 0` and
+all `l ≥ 0`, and then `g(0) = t ^ (-1/α) / (α Γ(1 - 1/α))`. For a critical law in the domain of
+attraction of a stable law of index `α > 1`, the norming can be chosen with `t = 1`. For critical
+offspring laws of finite variance, and for those whose generating function has the expansion
+`w + c (1 - w) ^ α + o(|1 - w| ^ α)`, the norming is a power of `n` and the constants are explicit:
+see `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount` and
 `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_isLittleO`.
 
 For the total number of vertices `|F_r|` of `r` independent BGW trees, the estimate is uniform in
@@ -69,6 +75,11 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
   limit as an asymptotic equivalence, for the centering `n` and a limit law of index at least one.
 * `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount`: the
   equivalence written with the slowly varying factor of the norming constants.
+* `ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_offspringMean_lt_top`: the
+  equivalence with an explicit constant, for offspring laws of finite mean and any norming.
+* `ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction`:
+  for a critical offspring law in the domain of attraction of a stable law of index `α > 1`, a
+  norming exists for which the constant is `d / (α Γ(1 - 1/α))`.
 
 ## References
 
@@ -90,8 +101,8 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory Filter Asymptotics TauCeti
-open scoped Topology
+open MeasureTheory Measure ProbabilityTheory Filter Asymptotics TauCeti TauCeti.Probability
+open scoped ENNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -279,5 +290,83 @@ theorem exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount (hindep :
   filter_upwards [eventually_ge_atTop 1] with n hn
   rw [haL n hn, add_comm 1, Real.rpow_add_one (by positivity)]
   ring
+
+/-! ### Critical laws -/
+
+/-- **The size of a BGW tree with offspring numbers of finite mean.** Let `ν` be an offspring law of
+finite mean and of span `d`, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for
+large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to a law `μ`
+that is not a point mass. Then `μ` is stable with an index `1 < α ≤ 2`, there is `t > 0` with
+`log ∫ e^{-l x} dμ(x) = t l ^ α` for `l ≥ 0`, and as `n → ∞` along `n ≡ 1 (mod d)`
+`P(|T| = n) ∼ d t ^ (-1/α) / (α Γ(1 - 1/α)) / (n · a n)`. The hypotheses imply that `ν` is critical.
+If `ν` has infinite mean, the index can be less than `1`. -/
+theorem exists_isEquivalent_bgwLaw_vertexCount_of_offspringMean_lt_top (hindep : iIndepFun ξ P)
+    (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hμ : ¬ IsDegenerate μ)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
+      atTop id (fun _ ↦ P) μ) :
+    ∃ α ∈ Set.Ioc (1 : ℝ) 2, IsStableLawWithIndex α μ ∧ ∃ t : ℝ, 0 < t ∧
+      (∀ l, 0 ≤ l → cgf id μ (-l) = t * l ^ α) ∧
+      (fun n : ℕ ↦ (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+        ~[atTop ⊓ 𝓟 {n | n ≡ 1 [MOD ν.offspringSpan]}]
+        fun n ↦ ν.offspringSpan * (t ^ (-1 / α) / (α * Real.Gamma (1 - 1 / α))) / (n * a n) := by
+  have hstep : Measurable fun k : ℕ ↦ (k : ℝ) - 1 := .of_discrete
+  have hint : Integrable (fun ω ↦ (ξ 0 ω : ℝ) - 1) P :=
+    ((hlaw 0).integrable_comp (offspringMean_lt_top_iff.1 hmean)).sub (integrable_const 1)
+  have hleft := measureReal_lt_neg_eventuallyEq_zero (μ := P) (Y := fun ω ↦ (ξ 0 ω : ℝ) - 1)
+    (c := -1) (.of_forall fun ω ↦ by simp)
+  obtain ⟨α, hα, hstable, t, ht, hcgf, hdens⟩ := (hindep.comp _ fun _ ↦
+    hstep).exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable
+      (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hstep) hint ha hμ
+      (by simpa [Finset.sum_sub_distrib] using hconv) (hleft.trans_isLittleO (isLittleO_zero _ _))
+  refine ⟨α, hα, hstable, t, ht, hcgf, ?_⟩
+  have h := hindep.isEquivalent_bgwLaw_vertexCount_of_tendstoInDistribution hlaw ha hstable hα.1.le
+    hconv
+  rwa [hdens, stableDensity_zero_right hα] at h
+
+/-- **The size of a critical BGW tree in a stable domain of attraction.** Let `ν` be a critical
+offspring law of span `d` in the domain of attraction of a stable law with index `α > 1`, and let
+`ξ 0, ξ 1, …` be independent of law `ν`. Then there are norming constants `a n > 0` such that
+`(ξ 0 + ⋯ + ξ (n - 1) - n) / a n` converges in distribution to the spectrally positive stable law
+`stableMeasure α 1 (stableScale α) (stableLocation α)`, with Laplace exponent `l ^ α`. They are of
+the form `a n = n ^ (1 / α) L(n)` for `n ≥ 1`, with `L` measurable and slowly varying, and
+`P(|T| = n) ∼ d / (α Γ(1 - 1/α)) / (n ^ (1 + 1 / α) L(n))` as `n → ∞` along `n ≡ 1 (mod d)`. For
+`α = 2` the constant is `d / (2 √π)`. The variance of `ν` may be infinite also when `α = 2`. -/
+theorem exists_isEquivalent_bgwLaw_vertexCount_of_isInDomainOfAttraction [IsProbabilityMeasure ν]
+    (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hcrit : ν.offspringMean = 1) {α : ℝ}
+    (hμ : IsStableLawWithIndex α μ) (hα : 1 < α)
+    (hattr : IsInDomainOfAttraction (ν.map fun k : ℕ ↦ (k : ℝ)) μ) :
+    ∃ (_ : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)))
+      (a : ℕ → ℝ), (∀ n, 0 < a n) ∧
+      TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n) atTop id
+        (fun _ ↦ P) (stableMeasure α 1 (stableScale α) (stableLocation α)) ∧
+      ∃ L : ℝ → ℝ, Measurable L ∧ IsRegularlyVarying 0 L ∧
+        (∀ n : ℕ, 1 ≤ n → a n = (n : ℝ) ^ α⁻¹ * L n) ∧
+        (fun n : ℕ ↦ (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n})
+          ~[atTop ⊓ 𝓟 {n | n ≡ 1 [MOD ν.offspringSpan]}]
+          fun n ↦ ν.offspringSpan * (1 / (α * Real.Gamma (1 - 1 / α))) /
+            ((n : ℝ) ^ (1 + α⁻¹) * L n) := by
+  have hα' : α ∈ Set.Ioc 1 2 := ⟨hα, hμ.index_le_two⟩
+  have hcast : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
+  have hleft := measureReal_lt_neg_eventuallyEq_zero (μ := ν) (Y := fun k ↦ (k : ℝ)) (c := 0)
+    (.of_forall fun k ↦ k.cast_nonneg)
+  obtain ⟨hprob, hstable, a, ha, hconv⟩ :=
+    hattr.exists_tendstoInDistribution_stableScale hμ hα fun _ ↦
+      (hleft.trans_isLittleO (isLittleO_zero _ _)).congr
+        (fun x ↦ (map_measureReal_apply hcast measurableSet_Iio).symm)
+        fun x ↦ (map_measureReal_apply hcast measurableSet_Ioi).symm
+  have hmean : ∫ y, y ∂ν.map (fun k : ℕ ↦ (k : ℝ)) = 1 :=
+    (integral_map .of_discrete (by fun_prop)).trans
+      (integral_natCast_eq_one_of_offspringMean_eq_one hcrit)
+  have hconv' : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
+      atTop id (fun _ ↦ P) (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
+    refine ((hindep.comp _ fun _ ↦ hcast).tendstoInDistribution_pi_sum_sub_div_iff fun i ↦
+      (HasLaw.mk hcast.aemeasurable rfl).comp (hlaw i)).1 ?_
+    simpa [hmean] using hconv
+  obtain ⟨L, hL, hL0, haL, hequiv⟩ :=
+    hindep.exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount hlaw (.of_forall ha)
+      hstable hα.le hconv'
+  refine ⟨hprob, a, ha, hconv', L, hL, hL0, haL, ?_⟩
+  rwa [← stablePDFReal_def, ← stableDensity_one, stableDensity_one_zero hα'] at hequiv
 
 end ProbabilityTheory.iIndepFun
