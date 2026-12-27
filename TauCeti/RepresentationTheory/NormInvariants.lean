@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.BaseChange
 
 /-!
 # The norm of a finite group into the invariants
@@ -18,10 +19,19 @@ precomposition with the action (`Representation.norm_comp_self`), so it factors 
 coinvariants as well, giving the norm map `V_G → V^G` from the coinvariants to the invariants
 whose kernel and cokernel are the Tate cohomology groups in degrees `-1` and `0`.
 
+The norm also occurs as one of the two composites of a restriction map `res : U → V` and a transfer
+map `tr : V → U`, as in Galois descent: `tr ∘ res` is multiplication by `|G|` and `res ∘ tr` is the
+norm. If `|G|` is invertible, `res` is then an isomorphism from `U` onto the invariants of `V`, with
+inverse `tr / |G|`.
+
 ## Main definitions
 
 * `Representation.normInvariants`: the norm `V →ₗ[k] ρ.invariants`.
 * `Representation.normCoinvariants`: the norm `ρ.Coinvariants →ₗ[k] ρ.invariants`.
+* `Representation.invariantsEquivOfTransfer`: the isomorphism `U ≃ₗ[k] ρ.invariants` given by a
+  restriction and a transfer map, when `|G|` is invertible in `k`.
+* `Representation.baseChangeInvariantsEquivOfTransfer`: the isomorphism
+  `A ⊗ U ≃ₗ[A] (A ⊗ V)^G` for a `k`-algebra `A` in which `|G|` is invertible.
 
 ## Main results
 
@@ -32,9 +42,15 @@ whose kernel and cokernel are the Tate cohomology groups in degrees `-1` and `0`
 * `Representation.Coinvariants.mk_norm_apply`: the class of `N x` in the coinvariants is `|G|`
   times the class of `x`.
 * `Representation.Coinvariants.ker_le_ker_norm`: the norm vanishes on the coinvariant kernel.
+* `Representation.norm_apply_of_mem_invariants`: the norm is `|G|` on the invariants.
+* `Representation.norm_baseChange`: the norm commutes with extension of scalars.
+* `Representation.card_nsmul_invariantsEquivOfTransfer_symm_apply`: the inverse of
+  `Representation.invariantsEquivOfTransfer` is `tr / |G|`.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace Representation
 
@@ -73,5 +89,96 @@ theorem Coinvariants.mk_norm_apply (x : V) :
 theorem Coinvariants.ker_le_ker_norm : Coinvariants.ker ρ ≤ LinearMap.ker ρ.norm := fun x hx ↦ by
   rw [LinearMap.mem_ker, ← Coinvariants.lift_mk ρ ρ.norm ρ.norm_comp_self,
     (Coinvariants.mk_eq_zero ρ).2 hx, map_zero]
+
+/-- On an invariant vector the norm is multiplication by `|G|`. -/
+theorem norm_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
+    ρ.norm v = Nat.card G • v := by
+  simp [norm, (mem_invariants ρ v).1 hv, Nat.card_eq_fintype_card]
+
+/-- **The norm commutes with extension of scalars.** -/
+theorem norm_baseChange (A : Type*) [CommRing A] [Algebra k A] :
+    (ρ.baseChange A).norm = ρ.norm.baseChange A := by
+  simp only [norm, baseChange_apply]
+  exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
+
+section Transfer
+
+variable {U : Type*} [AddCommGroup U] [Module k U] {res : U →ₗ[k] V} {tr tr' : V →ₗ[k] U}
+
+/-- **Descent along a transfer.** Let `res : U → V` and `tr : V → U` be linear maps such that
+`tr ∘ res` is multiplication by `|G|` and `res ∘ tr` is the norm of `V`. If `|G|` is invertible,
+then `res` is an isomorphism from `U` onto the invariants of `V`. Its inverse is `tr / |G|`
+(`Representation.card_nsmul_invariantsEquivOfTransfer_symm_apply`). -/
+noncomputable def invariantsEquivOfTransfer (hG : IsUnit (Nat.card G : k))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm) :
+    U ≃ₗ[k] ρ.invariants :=
+  have h₁' (x : U) : tr (res x) = (Nat.card G : k) • x := by
+    simpa [Nat.cast_smul_eq_nsmul] using LinearMap.congr_fun h₁ x
+  have h₂' (v : V) : res (tr v) = ρ.norm v := LinearMap.congr_fun h₂ v
+  .ofBijective
+    (res.codRestrict ρ.invariants fun x ↦ (mem_invariants _ _).2 fun g ↦
+      -- `|G| res x = res (tr (res x))` is a norm
+      hG.smul_left_cancel.1 <| by
+        rw [← map_smul (ρ g), ← map_smul, ← h₁', h₂', self_norm_apply])
+    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ hG.smul_left_cancel.1 <| by
+        rw [← h₁', show res x = 0 from congrArg Subtype.val hx, map_zero, smul_zero],
+      fun v ↦ by
+        obtain ⟨u, hu⟩ := hG
+        refine ⟨(↑u⁻¹ : k) • tr v, Subtype.ext ?_⟩
+        rw [LinearMap.codRestrict_apply, map_smul, h₂', norm_apply_of_mem_invariants ρ v.property,
+          ← Nat.cast_smul_eq_nsmul k, ← hu, smul_smul, Units.inv_mul, one_smul]⟩
+
+/-- `Representation.invariantsEquivOfTransfer` is the restriction map. -/
+@[simp]
+theorem coe_invariantsEquivOfTransfer_apply (hG : IsUnit (Nat.card G : k))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm) (x : U) :
+    (ρ.invariantsEquivOfTransfer hG h₁ h₂ x : V) = res x :=
+  (rfl)
+
+/-- **The inverse of `Representation.invariantsEquivOfTransfer` is the transfer divided by `|G|`.**
+This holds for every `tr'` such that `res ∘ tr'` is the norm, not only for the transfer that
+occurs in the definition. -/
+theorem card_nsmul_invariantsEquivOfTransfer_symm_apply (hG : IsUnit (Nat.card G : k))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm)
+    (h₂' : res ∘ₗ tr' = ρ.norm) (v : ρ.invariants) :
+    Nat.card G • (ρ.invariantsEquivOfTransfer hG h₁ h₂).symm v = tr' v := by
+  rw [← map_nsmul, LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_invariantsEquivOfTransfer_apply, ← LinearMap.comp_apply, h₂',
+    norm_apply_of_mem_invariants ρ v.property, Submodule.coe_smul_of_tower]
+
+variable (A : Type*) [CommRing A] [Algebra k A]
+
+/-- **Descent along a transfer after extension of scalars.** Let `res : U → V` and `tr : V → U` be
+linear maps such that `tr ∘ res` is multiplication by `|G|` and `res ∘ tr` is the norm of `V`. If
+`|G|` is invertible in the `k`-algebra `A`, then `A ⊗ res` is an isomorphism from `A ⊗ U` onto the
+invariants of `A ⊗ V`. For `k = ℤ` one can take `A = ℚ`, or `A = ℤ[1/|G|]`. -/
+noncomputable def baseChangeInvariantsEquivOfTransfer (hG : IsUnit (Nat.card G : A))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm) :
+    A ⊗[k] U ≃ₗ[A] (ρ.baseChange A).invariants :=
+  (ρ.baseChange A).invariantsEquivOfTransfer (res := res.baseChange A) (tr := tr.baseChange A) hG
+    (by rw [← LinearMap.baseChange_comp, h₁, ← Nat.cast_smul_eq_nsmul k, LinearMap.baseChange_smul,
+      LinearMap.baseChange_id, Nat.cast_smul_eq_nsmul k])
+    (by rw [← LinearMap.baseChange_comp, h₂, norm_baseChange])
+
+/-- `Representation.baseChangeInvariantsEquivOfTransfer` is the base change of the restriction
+map. -/
+@[simp]
+theorem coe_baseChangeInvariantsEquivOfTransfer_apply (hG : IsUnit (Nat.card G : A))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm) (x : A ⊗[k] U) :
+    (ρ.baseChangeInvariantsEquivOfTransfer A hG h₁ h₂ x : A ⊗[k] V) = res.baseChange A x :=
+  (rfl)
+
+/-- **The inverse of `Representation.baseChangeInvariantsEquivOfTransfer` is the base change of the
+transfer divided by `|G|`**, for every `tr'` such that `res ∘ tr'` is the norm. -/
+theorem card_nsmul_baseChangeInvariantsEquivOfTransfer_symm_apply (hG : IsUnit (Nat.card G : A))
+    (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm)
+    (h₂' : res ∘ₗ tr' = ρ.norm) (v : (ρ.baseChange A).invariants) :
+    Nat.card G • (ρ.baseChangeInvariantsEquivOfTransfer A hG h₁ h₂).symm v =
+      tr'.baseChange A (v : A ⊗[k] V) :=
+  (ρ.baseChange A).card_nsmul_invariantsEquivOfTransfer_symm_apply hG _ _
+    (by rw [← LinearMap.baseChange_comp, h₂', norm_baseChange]) v
+
+end Transfer
 
 end Representation

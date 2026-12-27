@@ -44,6 +44,8 @@ carried out after a finite constant field extension.
   separable `k' / k`, a compositum finite over the original field has finite constants.
 * `TauCeti.isSeparable_of_constantCompositum_eq_top`: the compositum of a separable constant
   field extension is separable over the original field.
+* `TauCeti.isGalois_of_constantCompositum_eq_top`: the compositum of a Galois constant field
+  extension is Galois over the original field.
 * `TauCeti.isPurelyInseparable_of_constantCompositum_eq_top`: the compositum of a purely
   inseparable constant field extension is purely inseparable over the original field.
 * `TauCeti.separableClosure_eq_bot_of_constantCompositum_eq_top`: for a separable constant field
@@ -96,6 +98,26 @@ end CommRing
 
 variable [Field k] [Algebra k k'] [Algebra k F] [Algebra k F']
 variable [IsScalarTower k k' F'] [IsScalarTower k F F']
+
+/-- A Galois extension of the constant field produces a Galois compositum over the original
+field. -/
+theorem isGalois_of_constantCompositum_eq_top [IsGalois k k']
+    (hcomp : constantCompositum F k' F' = ⊤) : IsGalois F F' where
+  to_isSeparable := isSeparable_of_constantCompositum_eq_top (k := k) hcomp
+  to_normal := by
+    have := isSeparable_of_constantCompositum_eq_top (k := k) hcomp
+    refine normal_iff.2 fun x ↦ ⟨Algebra.IsIntegral.isIntegral x, ?_⟩
+    -- It suffices that the minimal polynomials of the constants split.
+    refine IntermediateField.splits_of_mem_adjoin F F' (S := Set.range (algebraMap k' F')) ?_
+      (by rw [← constantCompositum_def, hcomp]; exact IntermediateField.mem_top)
+    rintro _ ⟨c, rfl⟩
+    refine ⟨Algebra.IsIntegral.isIntegral _,
+      .of_dvd (g := (minpoly k c).map (algebraMap k F')) ?_ ?_ ?_⟩
+    · rw [IsScalarTower.algebraMap_eq k k' F', ← Polynomial.map_map]
+      exact (IsGalois.splits k c).map _
+    · exact Polynomial.map_ne_zero (minpoly.ne_zero (IsGalois.integral k c))
+    · rw [IsScalarTower.algebraMap_eq k F F', ← Polynomial.map_map, Polynomial.map_dvd_map']
+      exact minpoly.dvd _ _ (by simp [Polynomial.aeval_algebraMap_apply])
 
 /-- A compositum with finite constants is finite over the original field. The ambient field
 `F'` is assumed to be precisely the compositum of `F` and `k'`. -/
