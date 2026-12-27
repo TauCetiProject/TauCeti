@@ -83,6 +83,14 @@ namespace PlaneForest
     verticesFrom (t :: ts) i = t.vertices.map (i :: ·) ++ verticesFrom ts (i + 1) := by
   rw [verticesFrom]
 
+/-- The addresses of a concatenation of two forests are those of the first forest, followed by those
+of the second one with its numbering continued. -/
+@[simp] theorem verticesFrom_append (ts ts' : PlaneForest α) (i : ℕ) :
+    verticesFrom (ts ++ ts') i = verticesFrom ts i ++ verticesFrom ts' (i + ts.length) := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [ih, Nat.add_assoc, Nat.add_comm 1]
+
 /-- The addresses of a forest numbered from `i` are the words `(i + k) :: v` with `v` an address
 of the tree at position `k`. -/
 theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
