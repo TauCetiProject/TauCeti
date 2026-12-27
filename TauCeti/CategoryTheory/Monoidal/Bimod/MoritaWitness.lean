@@ -47,14 +47,17 @@ noncomputable local instance : Bicategory (Mon C) := Bimod.monBicategory
 variable (e : Bicategory.Equivalence A B) (f : Bicategory.Equivalence B D)
 
 instance : IsIso (e.adj.comp f.adj).unit := by
-  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compUnit, Bicategory.Equivalence.adj, bicategoricalComp]
+  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compUnit,
+    Bicategory.Equivalence.adj, bicategoricalComp]
   infer_instance
 
 instance : IsIso (e.adj.comp f.adj).counit := by
-  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compCounit, Bicategory.Equivalence.adj, bicategoricalComp]
+  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compCounit,
+    Bicategory.Equivalence.adj, bicategoricalComp]
   infer_instance
 
 /-- Compose coherent witnesses, with inverse factors in reverse order. -/
+@[simps! hom inv]
 noncomputable def comp : Bicategory.Equivalence A D where
   hom := e.hom ≫ f.hom
   inv := f.inv ≫ e.inv
@@ -67,26 +70,30 @@ noncomputable def comp : Bicategory.Equivalence A D where
 /-- The composite unit retains the unit of the existing composed adjunction. -/
 @[simp]
 theorem comp_unit_hom :
-    (comp e f).unit.hom = e.unit.hom ⊗≫ e.hom ◁ f.unit.hom ▷ e.inv ⊗≫ 𝟙 _ := rfl
+    (comp e f).unit.hom = e.unit.hom ⊗≫ e.hom ◁ f.unit.hom ▷ e.inv ⊗≫
+      𝟙 ((e.hom ≫ f.hom) ≫ (f.inv ≫ e.inv)) := rfl
 
 /-- The composite counit retains the counit of the existing composed adjunction. -/
 @[simp]
 theorem comp_counit_hom :
-    (comp e f).counit.hom = 𝟙 _ ⊗≫ f.inv ◁ e.counit.hom ▷ f.hom ⊗≫ f.counit.hom := rfl
+    (comp e f).counit.hom = 𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) ⊗≫ f.inv ◁ e.counit.hom ▷ f.hom ⊗≫ f.counit.hom := rfl
 
 /-- The inverse unit reverses the whiskered unit comparison. -/
 @[simp]
 theorem comp_unit_inv :
-    (comp e f).unit.inv = 𝟙 _ ⊗≫ e.hom ◁ f.unit.inv ▷ e.inv ⊗≫ e.unit.inv := by
+    (comp e f).unit.inv = 𝟙 ((e.hom ≫ f.hom) ≫ (f.inv ≫ e.inv)) ⊗≫ e.hom ◁ f.unit.inv ▷ e.inv ⊗≫ e.unit.inv := by
   apply (cancel_mono (comp e f).unit.hom).1
-  simp [comp_unit_hom, bicategoricalComp] <;> bicategory
+  rw [Iso.inv_hom_id, comp_unit_hom]
+  simp [bicategoricalComp] <;> bicategory
 
 /-- The inverse counit reverses the whiskered counit comparison. -/
 @[simp]
 theorem comp_counit_inv :
-    (comp e f).counit.inv = f.counit.inv ⊗≫ f.inv ◁ e.counit.inv ▷ f.hom ⊗≫ 𝟙 _ := by
+    (comp e f).counit.inv = f.counit.inv ⊗≫ f.inv ◁ e.counit.inv ▷ f.hom ⊗≫
+      𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) := by
   apply (cancel_mono (comp e f).counit.hom).1
-  simp [comp_counit_hom, bicategoricalComp] <;> bicategory
+  rw [Iso.inv_hom_id, comp_counit_hom]
+  simp [bicategoricalComp] <;> bicategory
 
 /-- The chosen unit comparison on right modules, using the regular and composition maps. -/
 noncomputable def rightModUnit :
@@ -112,7 +119,6 @@ theorem rightModUnit_inv :
     (rightModUnit e).inv = (rightModTensorCompIso e.hom e.inv).hom ≫
       rightModTensorMap e.unit.inv ≫ (rightModTensorRegularIso A).hom := by
   simp only [rightModUnit, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Category.assoc]
-  rfl
 
 /-- The forward counit map retains the chosen bimodule counit. -/
 @[simp]
@@ -125,7 +131,6 @@ theorem rightModCounit_hom :
 theorem rightModCounit_inv :
     (rightModCounit e).inv = (rightModTensorRegularIso B).inv ≫
       rightModTensorMap e.counit.inv ≫ (rightModTensorCompIso e.inv e.hom).inv := by
-  simp only [rightModCounit, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Category.assoc]
-  rfl
+  simp only [rightModCounit, Iso.trans_inv, Functor.mapIso_inv, Category.assoc]
 
 end Bimod.MoritaWitness
