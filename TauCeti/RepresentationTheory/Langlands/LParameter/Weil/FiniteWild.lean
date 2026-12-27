@@ -167,9 +167,15 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   -- The parameter of the universal cocycle `c` maps under `g` to the parameter that `g` classifies.
   have hmap {A : Type u} [CommRing A] [Algebra R A] (g : B →ₐ[R] A) :
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
-    -- The functor of points acts on morphisms by `AlgHom.mapValue`, by definition.
+    -- The cocycle that `g` classifies is the image of the universal cocycle under `g`.
     have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
-      e.homEquiv_eq (CommAlgCat.ofHom g)
+      (e.homEquiv_eq (CommAlgCat.ofHom g)).trans <|
+        (crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
+          (fun S ↦ pointsAction ρ' S) (fun _ _ f γ x ↦ mapValue_pointsAction ρ' f.hom γ x)
+          (CommAlgCat.ofHom g) c).trans <| CrossedCocycle.ext fun γ ↦
+            ((CrossedCocycle.map_apply _ _ c γ).trans
+              (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom g) (c γ))).trans
+              (CrossedCocycle.map_apply _ _ c γ).symm
     rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.
