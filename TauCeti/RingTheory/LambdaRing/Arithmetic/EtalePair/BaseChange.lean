@@ -98,8 +98,10 @@ variable {P hA f} {Q : EtaleLambdaPair.{u, u}}
 the morphism to the base change. -/
 theorem baseChange_hom_ext {φ ψ : P.baseChange hA f ⟶ Q} (hbase : φ.base = ψ.base)
     (h : P.toBaseChange hA f ≫ φ = P.toBaseChange hA f ≫ ψ) : φ = ψ := by
-  refine hom_ext hbase (TensorAlong.ringHom_ext (RingHom.ext fun a ↦ ?_) (congrArg Hom.alg h))
-  exact (φ.alg_algebraMap a).trans (hbase ▸ (ψ.alg_algebraMap a).symm)
+  refine hom_ext hbase (TensorAlong.ringHom_ext (RingHom.ext fun a ↦ ?_)
+    -- By definition, the map of algebras of `P.toBaseChange hA f` is `includeRightRingHom`.
+    (congrArg Hom.alg h))
+  rw [RingHom.comp_apply, RingHom.comp_apply, φ.alg_algebraMap, ψ.alg_algebraMap, hbase]
 
 variable (hA)
 
@@ -129,8 +131,10 @@ theorem baseChangeDesc_alg_tmul (a : A) (r : P.alg) :
 
 @[reassoc (attr := simp)]
 theorem toBaseChange_baseChangeDesc :
-    P.toBaseChange hA f ≫ baseChangeDesc hA φ g h = φ :=
-  hom_ext h (TensorAlong.liftRingHom_comp_includeRightRingHom _ _ _)
+    P.toBaseChange hA f ≫ baseChangeDesc hA φ g h = φ := by
+  refine hom_ext h (RingHom.ext fun r ↦ ?_)
+  rw [comp_alg, RingHom.comp_apply, toBaseChange_alg_apply, baseChangeDesc_alg_tmul]
+  simp
 
 end
 
@@ -267,7 +271,7 @@ theorem adamsTwist_map_alg_tmul (n : ℕ+) {P Q : EtaleLambdaPair.{u, u}} (φ : 
 /-- The natural morphism `(A, R) ⟶ (A, R^(n))`, consisting of `ψ_n` and `r ↦ 1 ⊗ r`. -/
 def toAdamsTwist (n : ℕ+) : 𝟭 EtaleLambdaPair.{u, u} ⟶ adamsTwist n where
   app P := P.toBaseChange P.isPerfectlyCovered (P.base.adams n)
-  naturality _ _ φ := (toBaseChange_adamsTwist_map n φ).symm
+  naturality _ _ φ := by simp
 
 @[simp]
 theorem toAdamsTwist_app (n : ℕ+) (P : EtaleLambdaPair.{u, u}) :

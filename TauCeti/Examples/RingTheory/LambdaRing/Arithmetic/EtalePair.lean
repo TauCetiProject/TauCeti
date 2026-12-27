@@ -43,6 +43,8 @@ example (f : self.obj toric ⟶ self.obj toric) :
     f.alg (MvPolynomial.X () : MvPolynomial Unit ℤ) ≠
       (MvPolynomial.X () + 1 : MvPolynomial Unit ℤ) := fun hf ↦ by
   let g : ArithmeticLambdaHom (int.mvPolynomial Unit) (int.mvPolynomial Unit) := f.base.hom
+  -- By definition, the algebra of `self.obj toric` is `ℤ[T]` over itself, so that `algebraMap` is
+  -- the identity.
   have hg : g (MvPolynomial.X ()) = MvPolynomial.X () + 1 := (f.alg_algebraMap _).symm.trans hf
   have h := congrArg (MvPolynomial.eval fun _ ↦ 1) (g.map_adams 2 (MvPolynomial.X ()))
   simp [hg] at h
@@ -136,26 +138,30 @@ theorem toCompletion_completedFrobenius :
       CommRingCat.ofHom conj ≫ (toCompletion 3).app gaussianPair := by
   rw [toCompletion_app, completedFrobenius_app]
   refine CommRingCat.hom_ext <| ringHom_ext ?_
-  refine (IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one _ (n := 4)
-    (R := Gaussian) (by decide) (by rw [pow_mul i 2 2, i_sq, neg_one_sq])).trans
-      (congrArg (algebraMap Gaussian _) (Eq.trans ?_ conj_i.symm))
-  rw [pow_succ, i_sq, neg_one_mul]
+  -- By definition, the ring of `algFunctor.obj gaussianPair` is `Gaussian`, and a composite in
+  -- `CommRingCat` is the composite of the ring homomorphisms.
+  change (gaussianPair.isFrobeniusLift_adams_base 3).completedEtaleFrobenius Gaussian
+    (algebraMap Gaussian _ i) = algebraMap Gaussian _ (conj i)
+  rw [IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one _ (n := 4)
+    (R := Gaussian) (by decide) (by rw [pow_mul i 2 2, i_sq, neg_one_sq]), conj_i, pow_succ, i_sq,
+    neg_one_mul]
 
 /-- The Frobenius of the `3`-adic completion is the completion of complex conjugation. -/
 example : (completedFrobenius 3).app gaussianPair = (completion 3).map conjHom := by
-  have hc : (toCompletion 3).app gaussianPair ≫ (completion 3).map conjHom =
-      CommRingCat.ofHom conj ≫ (toCompletion 3).app gaussianPair := by
-    rw [← conjHom_alg]
-    exact ((toCompletion 3).naturality conjHom).symm
   rw [completedFrobenius_app]
   -- The completion of conjugation is a Frobenius lift, because it agrees with one on
   -- `ℤ[i, 1 / 2]`.
   refine CommRingCat.hom_ext (IsFrobeniusLift.eq_completedEtaleFrobenius _
     (Subsingleton.elim _ _) (isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ ?_)).symm
-  have hx := congr(($(toCompletion_completedFrobenius.trans hc.symm)).hom x)
-  rw [toCompletion_app, completedFrobenius_app] at hx
-  exact hx ▸ ((gaussianPair.isFrobeniusLift_adams_base
-    3).isFrobeniusLift_completedEtaleFrobenius Gaussian).dvd_sub_pow _
+  -- By definition, a composite in `CommRingCat` is the composite of the ring homomorphisms.
+  have hx : (gaussianPair.isFrobeniusLift_adams_base 3).completedEtaleFrobenius Gaussian
+      (algebraMap Gaussian _ x) = algebraMap Gaussian _ (conj x) := by
+    have h := congr(($toCompletion_completedFrobenius).hom x)
+    rwa [toCompletion_app, completedFrobenius_app] at h
+  have h := ((gaussianPair.isFrobeniusLift_adams_base
+    3).isFrobeniusLift_completedEtaleFrobenius Gaussian).dvd_sub_pow (algebraMap Gaussian _ x)
+  rw [hx, ← conjHom_alg, ← completion_map_algebraMap 3 conjHom x] at h
+  exact h
 
 /-! ### Base change to the toric ring -/
 
@@ -174,6 +180,7 @@ example (n : ℕ+) :
     ((toAdamsTwist n).app (self.obj toric)).base.hom (MvPolynomial.X () : MvPolynomial Unit ℤ) =
       (MvPolynomial.X () ^ (n : ℕ) : MvPolynomial Unit ℤ) := by
   rw [toAdamsTwist_app, toBaseChange_base]
+  -- By definition, the base of `self.obj toric` is `ℤ[T]`, and `adams n` is given by `adamsHom n`.
   exact (congrFun ((int.mvPolynomial Unit).coe_adamsHom n) _).trans (int.mvPolynomial_adams_X n ())
 
 end TauCeti.EtalePairExamples

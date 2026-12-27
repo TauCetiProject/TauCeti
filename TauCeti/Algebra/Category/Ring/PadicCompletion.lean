@@ -59,12 +59,16 @@ theorem padicCompletion_map_algebraMap (a : A) :
     ((padicCompletion p).map f).hom (algebraMap A (AdicCompletion (span {(p : A)}) A) a) =
       algebraMap B (AdicCompletion (span {(p : B)}) B) (f.hom a) := by
   rw [padicCompletion_map_hom]
+  -- By definition, `f.hom.toIntAlgHom` and `f.hom` are the same map.
   exact AdicCompletion.mapₐ_of f.hom.toIntAlgHom _ a
 
 /-- The natural map from a commutative ring to its `p`-adic completion. -/
 noncomputable def toPadicCompletion : 𝟭 CommRingCat.{u} ⟶ padicCompletion p where
   app A := ofHom (algebraMap A (AdicCompletion (span {(p : A)}) A))
-  naturality _ _ f := hom_ext <| RingHom.ext fun a ↦ (padicCompletion_map_algebraMap p f a).symm
+  naturality _ _ f := by
+    ext a
+    -- By definition, a composite in `CommRingCat` is the composite of the ring homomorphisms.
+    exact (padicCompletion_map_algebraMap p f a).symm
 
 @[simp]
 theorem toPadicCompletion_app (A : CommRingCat.{u}) :

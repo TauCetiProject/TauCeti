@@ -204,6 +204,7 @@ end
 @[expose, simps obj_base obj_alg map_base]
 def self : PerfectlyCoveredLambdaRingCat.{u} ⥤ EtaleLambdaPair.{u, u} where
   obj A := { base := A.obj, isPerfectlyCovered := A.property, alg := A.obj }
+  -- By definition, `algebraMap` of a ring over itself is the identity.
   map f := { base := f.hom, alg := f.hom.hom, alg_algebraMap _ := rfl }
 
 @[simp]
@@ -283,6 +284,7 @@ def homEquivOfInt (R : Type v) [CommRing R] [Algebra.Etale ℤ R] (Q : EtaleLamb
   invFun g :=
     { base := ArithmeticLambdaRingCat.ofHom default
       alg := g
+      -- There is only one ring homomorphism from `ℤ` to `Q.alg`.
       alg_algebraMap := RingHom.congr_fun <| Subsingleton.elim (g.comp (algebraMap ℤ R))
         ((algebraMap Q.base Q.alg).comp
           ((default : ArithmeticLambdaHom ArithmeticLambdaStructure.int Q.base.lambda) :

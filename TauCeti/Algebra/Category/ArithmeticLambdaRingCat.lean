@@ -192,11 +192,11 @@ theorem isoOfRingEquiv_inv (f : ArithmeticLambdaHom A.lambda B.lambda) (e : A �
 /-- A `Λ`-map which is an isomorphism of rings is an isomorphism of `Λ`-rings. -/
 instance reflectsIsomorphisms_forget₂ :
     (forget₂ ArithmeticLambdaRingCat.{u} CommRingCat.{u}).ReflectsIsomorphisms where
-  reflects f _ :=
-    have hf : Function.Bijective f.hom :=
-      ConcreteCategory.bijective_of_isIso
+  reflects f _ := by
+    have hf : Function.Bijective f.hom := by
+      simpa using ConcreteCategory.bijective_of_isIso
         ((forget₂ ArithmeticLambdaRingCat CommRingCat).map f)
-    (isoOfRingEquiv f.hom (RingEquiv.ofBijective f.hom hf) fun _ ↦ rfl).isIso_hom
+    exact (isoOfRingEquiv f.hom (RingEquiv.ofBijective f.hom hf) (by simp)).isIso_hom
 
 -- Reducible in implicit arguments, so that `simp` lemmas about objects which depend on
 -- `(A.adams n).hom` still apply after `hom_adams`.

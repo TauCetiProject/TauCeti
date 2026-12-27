@@ -58,6 +58,7 @@ second component. -/
 theorem completion_map_hom {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) :
     ((completion p).map φ).hom =
       (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom :=
+  -- By definition, `algFunctor.map φ` is given by `φ.alg`.
   CommRingCat.padicCompletion_map_hom p (algFunctor.map φ)
 
 /-- The completion of a morphism of pairs extends its second component. -/
@@ -65,11 +66,13 @@ theorem completion_map_hom {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) :
 theorem completion_map_algebraMap {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) (r : P.alg) :
     ((completion p).map φ).hom (algebraMap P.alg (AdicCompletion (span {(p : P.alg)}) P.alg) r) =
       algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg) (φ.alg r) :=
+  -- By definition, `algFunctor.map φ` is given by `φ.alg`.
   CommRingCat.padicCompletion_map_algebraMap p (algFunctor.map φ) r
 
 /-- The natural map from `R` to its `p`-adic completion. -/
 def toCompletion : algFunctor.{u, v} ⟶ completion p where
   app P := (CommRingCat.toPadicCompletion p).app (algFunctor.obj P)
+  -- By definition, `completion p` is `algFunctor` followed by `CommRingCat.padicCompletion p`.
   naturality _ _ φ := (CommRingCat.toPadicCompletion p).naturality (algFunctor.map φ)
 
 @[simp]
@@ -91,6 +94,7 @@ theorem isFrobeniusLift_adams_base (P : EtaleLambdaPair.{u, v}) :
 `ψ_p` of `A`, is natural in the pair `(A, R)`. -/
 def completedFrobenius : completion.{u, v} p ⟶ completion p where
   app P := CommRingCat.ofHom ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)
+  -- By definition, a composite in `CommRingCat` is the composite of the ring homomorphisms.
   naturality P Q φ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
     ((P.isFrobeniusLift_adams_base p).semiconj_completedEtaleFrobenius_of_semiconj
       (Q.isFrobeniusLift_adams_base p) (φ.base.hom.map_adams _)
