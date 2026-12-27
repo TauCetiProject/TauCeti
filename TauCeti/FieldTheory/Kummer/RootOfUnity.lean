@@ -24,9 +24,9 @@ prime to `q`, the reduced monomials `∏ (xⱼ ^ N) ^ rⱼ` with `0 ≤ rⱼ < q
 over `K(ω)`.
 
 The argument is Yu's. Put `K' = K(x₁, …, xₙ)`. The Kummer condition makes `X ^ q - x₀ ^ q`
-irreducible over `K'`, so `ζ` is not a `q`-th power in `K'` (in particular `ζ ≠ 1`, so `u ≥ 1`).
-Hence `ζ` is a root of unity of maximal `q`-power order in `K'`, and `X ^ (q ^ m) - ζ` is
-irreducible over `K'` (`IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C`). Since the minimal
+irreducible over `K'` (`TauCeti.irreducible_X_pow_sub_C_of_finrank_adjoin_insert_eq`), so `ζ` is
+not a `q`-th power in `K'`. Hence `X ^ (q ^ m) - ζ` is irreducible over `K'`
+(`IsPrimitiveRoot.irreducible_X_pow_prime_pow_sub_C`). Since the minimal
 polynomial of `ω` over `K'` thus comes from `K`, the fields `K(ω)` and `K'` are linearly disjoint
 over `K` (`IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts`), so
 `[K(ω) K' : K(ω)] = [K' : K]`.
@@ -61,50 +61,6 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 variable {ι : Type*} [Fintype ι] {q : ℕ}
 
-/-- Under the Kummer condition `[K(x₀, x) : K] = q ^ (n + 1)`, the subfield `K' = K(x)` generated
-by the `xⱼ` alone has degree exactly `qⁿ`, and `X ^ q - x₀ ^ q` is irreducible over `K'`. -/
-private theorem finrank_adjoin_range_eq_and_irreducible (hq : q.Prime) {x : ι → L}
-    (hx : ∀ j, ∃ a : K, algebraMap K L a = x j ^ q) {x₀ : L} {a₀ : K}
-    (hx₀ : algebraMap K L a₀ = x₀ ^ q)
-    (hdeg : finrank K (adjoin K (insert x₀ (Set.range x))) = q ^ (Fintype.card ι + 1)) :
-    finrank K (adjoin K (Set.range x)) = q ^ Fintype.card ι ∧
-      Irreducible (X ^ q - C (algebraMap K (adjoin K (Set.range x)) a₀)) := by
-  set K' := adjoin K (Set.range x)
-  have hbig : adjoin K (insert x₀ (Set.range x)) = (K'⟮x₀⟯).restrictScalars K := by
-    rw [restrictScalars_adjoin_eq_sup, Set.insert_eq, adjoin_union, sup_comm]
-  have hle' : K' ≤ (K'⟮x₀⟯).restrictScalars K := by
-    rw [restrictScalars_adjoin_eq_sup]
-    exact le_sup_left
-  have h := finrank_bot_mul_relfinrank hle'
-  rw [← hbig, hdeg, hbig, relfinrank_restrictScalars] at h
-  -- `x₀` is a root of `X ^ q - a₀`, so its minimal polynomial over `K'` divides it.
-  have hint : IsIntegral K' x₀ :=
-    IsIntegral.of_pow hq.pos (hx₀ ▸ isIntegral_algebraMap.tower_top)
-  have hmo : (X ^ q - C (algebraMap K K' a₀)).Monic := monic_X_pow_sub_C _ hq.ne_zero
-  have hdvd : minpoly K' x₀ ∣ X ^ q - C (algebraMap K K' a₀) :=
-    minpoly.dvd K' x₀ (by simp [← hx₀, ← IsScalarTower.algebraMap_apply])
-  have hdeg₀ : finrank K' K'⟮x₀⟯ ≤ q := by
-    rw [adjoin.finrank hint]
-    exact (natDegree_le_of_dvd hdvd hmo.ne_zero).trans (natDegree_X_pow_sub_C _).le
-  have hle := finrank_adjoin_range_le_pow hq.ne_zero hx
-  have hq1 := hq.one_lt
-  -- Both factors of `q ^ (n + 1) = [K' : K] [K'(x₀) : K']` reach their upper bounds.
-  have hK' : finrank K K' = q ^ Fintype.card ι := by
-    refine le_antisymm hle ?_
-    by_contra! hlt
-    have : finrank K K' * finrank K' K'⟮x₀⟯ < q ^ Fintype.card ι * q :=
-      Nat.mul_lt_mul_of_lt_of_le hlt hdeg₀ (by omega)
-    rw [h, ← pow_succ] at this
-    exact this.false
-  refine ⟨hK', ?_⟩
-  have hx₀deg : (minpoly K' x₀).natDegree = q := by
-    rw [hK', pow_succ] at h
-    rw [← adjoin.finrank hint]
-    exact Nat.eq_of_mul_eq_mul_left (pow_pos hq.pos _) h
-  rw [eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hmo hdvd
-    (by rw [natDegree_X_pow_sub_C, hx₀deg])]
-  exact minpoly.irreducible hint
-
 /-- **Yu's degree identity (2.97).** Let `q` be a prime and `ζ ∈ K` a primitive `q ^ u`-th root
 of unity, with `u ≠ 1` if `q = 2`. Let the `q`-th powers of `x₁, …, xₙ ∈ L` lie in
 `K`, let `x₀ ^ q = ζ ^ k d ^ q` with `d ∈ K`, and assume the Kummer condition
@@ -117,29 +73,17 @@ theorem finrank_adjoin_range_eq_pow_of_pow_eq_primitiveRoot (hq : q.Prime) {u : 
     (hdeg : finrank K (adjoin K (insert x₀ (Set.range x))) = q ^ (Fintype.card ι + 1))
     {ω : L} {m : ℕ} (hω : ω ^ q ^ m = algebraMap K L ζ) :
     finrank K⟮ω⟯ (adjoin K⟮ω⟯ (Set.range x)) = q ^ Fintype.card ι := by
+  have hK' := finrank_adjoin_range_eq_pow_of_finrank_adjoin_insert_eq hq.ne_zero hx hx₀ hdeg
+  have hirr₀ := irreducible_X_pow_sub_C_of_finrank_adjoin_insert_eq hq.ne_zero hx hx₀ hdeg
   set K' := adjoin K (Set.range x)
-  obtain ⟨hK', hirr₀⟩ := finrank_adjoin_range_eq_and_irreducible hq hx hx₀ hdeg
-  -- `ζ` is not a `q`-th power in `K'`: otherwise `y ^ k d` would be a root of the irreducible
-  -- polynomial `X ^ q - ζ ^ k d ^ q` of degree `q ≥ 2`.
+  -- `ζ` is not a `q`-th power in `K'`: otherwise `y ^ k d` would be a `q`-th root of
+  -- `ζ ^ k d ^ q`, against the irreducibility of `X ^ q - ζ ^ k d ^ q`.
   have hnot (y : K') : y ^ q ≠ algebraMap K K' ζ := fun hy ↦ by
-    have h1 := degree_eq_one_of_irreducible_of_root hirr₀ (x := y ^ k * algebraMap K K' d)
-      (by rw [IsRoot.def, eval_sub, eval_pow, eval_X, eval_C, mul_pow, ← pow_mul, mul_comm k q,
-        pow_mul, hy, map_mul, map_pow, map_pow, sub_self])
-    rw [degree_X_pow_sub_C hq.pos] at h1
-    exact hq.one_lt.ne' (by exact_mod_cast h1)
-  have hu : u ≠ 0 := by
-    rintro rfl
-    have h1 : ζ = 1 := IsPrimitiveRoot.one_right_iff.1 (by simpa using hζ)
-    exact hnot 1 (by rw [one_pow, h1, map_one])
-  -- Hence `ζ` has maximal `q`-power order in `K'`.
-  have hmax (ξ : K') : ¬IsPrimitiveRoot ξ (q ^ (u + 1)) := fun hξ ↦ by
-    have h1 : IsPrimitiveRoot (ξ ^ q) (q ^ u) := hξ.pow (pow_pos hq.pos _) (pow_succ' q u)
-    have : NeZero (q ^ u) := ⟨pow_ne_zero _ hq.ne_zero⟩
-    obtain ⟨i, -, hi⟩ := h1.eq_pow_of_pow_eq_one (ξ := algebraMap K K' ζ)
-      (by rw [← map_pow, hζ.pow_eq_one, map_one])
-    exact hnot (ξ ^ i) (by rw [← hi, ← pow_mul, ← pow_mul, mul_comm])
+    have h : (y ^ k) ^ q = (y ^ q) ^ k := by ring
+    exact (irreducible_X_pow_sub_C_iff_of_prime hq).1 hirr₀ (y ^ k * algebraMap K K' d)
+      (by simp [mul_pow, h, hy])
   have hirr := (hζ.map_of_injective (algebraMap K K').injective).irreducible_X_pow_prime_pow_sub_C
-    hq hu hu2 hmax m
+    hq hu2 hnot m
   -- So the minimal polynomial of `ω` over `K'` is `X ^ q ^ m - ζ`, which comes from `K`.
   have hmin : (X ^ q ^ m - C ζ).map (algebraMap K K') = minpoly K' ω := by
     refine minpoly.eq_of_irreducible_of_monic (by simpa using hirr) ?_
