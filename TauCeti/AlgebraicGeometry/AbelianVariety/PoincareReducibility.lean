@@ -52,7 +52,7 @@ there to the existence of a homomorphism `r : A ⟶ B` with `r ∘ i = [n]` for 
 ## References
 
 * D. Mumford, *Abelian Varieties*, §19, Theorem 1.
-* J. S. Milne, *Abelian Varieties* (2008), §10, Proposition 10.1.
+* J. S. Milne, *Abelian Varieties* (2022), Proposition 12.1.
 -/
 
 public section

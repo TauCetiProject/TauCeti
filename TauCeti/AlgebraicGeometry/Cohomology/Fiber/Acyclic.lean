@@ -40,7 +40,8 @@ of the base:
   the fibres over `U ∖ {s₀}` for a neighbourhood `U` of the closed point `s₀`, then it is acyclic on
   the fibre over `s₀`;
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_fiber_of_finite`: over a Jacobson base,
-  if `H^*(X, M) = 0` and `M` is acyclic on the fibres over all but finitely many closed points, then `M` is acyclic on every fibre.
+  if `H^*(X, M) = 0` and `M` is acyclic on the fibres over all but finitely many closed points,
+  then `M` is acyclic on every fibre.
 
 The last statement replaces the Leray spectral sequence in the proof that an ample line bundle on
 an abelian variety induces a surjection onto the translation-invariant line bundles.
@@ -216,7 +217,8 @@ theorem subsingleton_cohomology_fiber_of_isolated
   have hinf : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U' ⊓ f ⁻¹ᵁ V)) :=
     f.subsingleton_cohomologyOn_preimage M hM (W := U' ⊓ V)
       ((TopologicalSpace.noetherianSpace_set_iff _).mp
-        (noetherianSpace_of_isAffineOpen U' hU') _ Set.inter_subset_left) (fun s hs ↦ h s (hle hs.1) hs.2) n
+        (noetherianSpace_of_isAffineOpen U' hU') _ Set.inter_subset_left)
+      (fun s hs ↦ h s (hle hs.1) hs.2) n
   have hsup : Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U' ⊔ f ⁻¹ᵁ V)) := by
     rw [hcover]
     exact (cohomologyOnTopIso M n).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
