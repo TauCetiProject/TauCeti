@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # The unit-circle integral for the lower incomplete Gamma function
@@ -57,10 +57,8 @@ public theorem integral_exp_eq_mul_tricomiIncompleteGamma (a z : ℂ) :
     simp only [div_eq_mul_inv]
     exact (continuous_const.mul (differentiable_one_div_Gamma.continuous.comp
       (by fun_prop))).mul (differentiable_tricomiIncompleteGamma_left z).continuous
-  refine congrFun (hL.ext_on ((Set.countable_range fun n : ℕ => -(n : ℂ)).dense_compl ℂ)
-    hR ?_) a
-  intro b hb
-  have hb' : ∀ n : ℕ, b ≠ -n := fun n h => hb ⟨n, h.symm⟩
+  refine congrFun (eq_of_forall_ne_intCast hL hR fun b hb => ?_) a
+  have hb' : ∀ n : ℕ, b ≠ -n := fun n => by simpa using hb (-n)
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -π) (b := π)
     (fun θ _ => hasDerivAt_tricomiIncompleteGamma_circle b z θ)
     (by apply Continuous.intervalIntegrable; fun_prop)
@@ -69,7 +67,6 @@ public theorem integral_exp_eq_mul_tricomiIncompleteGamma (a z : ℂ) :
   have hs := two_sin (π * b)
   rw [neg_mul] at hs
   apply mul_left_cancel₀ (inv_ne_zero (Gamma_ne_zero hb'))
-  dsimp only
   rw [h, mul_div_assoc, ← Gamma_mul_sin_pi_mul hb']
   calc
     _ = 2 * sin (π * b) * tricomiIncompleteGamma b z := by rw [hs]; ring
