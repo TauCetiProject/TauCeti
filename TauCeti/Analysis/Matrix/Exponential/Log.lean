@@ -45,7 +45,8 @@ topology is the native matrix topology.
 * `Matrix.PosDef.cfc_log_inv`: `log P⁻¹ = -log P` for positive definite `P`.
 * `Matrix.PosDef.cfc_log_smul`: `log (c • P) = log c • 1 + log P` for positive definite `P` and
   `c > 0`.
-* `Matrix.PosDef.rpow_eq_exp_smul_cfc_log`: `P ^ s = exp (s • log P)` for positive definite `P`.
+* `Matrix.PosDef.rpow_eq_exp_smul_cfc_log`: `P ^ s = exp (s • log P)` for positive definite `P`,
+  and `Matrix.PosSemidef.cfc_log_rpow`: `log (P ^ s) = s • log P` for positive semidefinite `P`.
 * `Matrix.contDiffOn_cfc_log`, `Matrix.contDiffOn_rpow`, `Matrix.contDiffOn_sqrt`: the logarithm,
   every real power and the square root are `C^n` on the positive definite matrices.
 * `DifferentiableAt.matrix_cfc_log`: the logarithm of a positive definite map is
@@ -221,6 +222,14 @@ theorem PosDef.rpow_eq_exp_smul_cfc_log {P : Matrix n n 𝕜} (hP : P.PosDef) (s
     P ^ s = exp (s • cfc Real.log P) := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact CFC.rpow_eq_exp_smul_log P s (isStrictlyPositive_iff_posDef.2 hP)
+
+/-- The logarithm of a real power of a positive semidefinite matrix is the rescaled logarithm:
+`log (P ^ s) = s • log P`. For a singular `P` and `s ≠ 0` both sides use `Real.log 0 = 0` on the
+kernel; for `s = 0` both sides vanish, because `P ^ 0 = 1` and `Real.log 1 = 0`. -/
+@[simp]
+theorem PosSemidef.cfc_log_rpow {P : Matrix n n 𝕜} (hP : P.PosSemidef) (s : ℝ) :
+    cfc Real.log (P ^ s) = s • cfc Real.log P :=
+  TauCeti.cfc_log_rpow hP.nonneg (P.finite_real_spectrum.continuousOn _) s
 
 /-- Every real power `P ↦ P ^ s` is `C^n` on the positive definite matrices, for every
 `n : ℕ∞ω`. -/
