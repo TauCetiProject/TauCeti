@@ -33,6 +33,9 @@ This file proves that these bimodule endofunctors are the objects of the Drinfel
   isomorphism `U ⊗ F 𝟙 ≅ F U` given by the left lineators at the unit
   (`CategoryTheory.Functor.LeftLinear.μₗUnitNatIso`), which is the counit of the equivalence.
 
+The faithful functor `TauCeti.RegularBimoduleFunctor.forget` forgets the lineators; its composite
+with `ofCenter` is tensoring on the right (`TauCeti.RegularBimoduleFunctor.ofCenterForgetIso`).
+
 No linearity, rigidity or finiteness is assumed. For tensor categories this is the description
 of the centre as the dual category of `C` with respect to its regular bimodule structure. The
 compatibility of the equivalence with composition of functors, which identifies the bimodule
@@ -197,6 +200,16 @@ theorem id_hom (F : RegularBimoduleFunctor C) : Hom.hom (𝟙 F) = 𝟙 F.toFunc
 @[simp]
 theorem comp_hom {F G H : RegularBimoduleFunctor C} (τ : F ⟶ G) (σ : G ⟶ H) :
     (τ ≫ σ).hom = τ.hom ≫ σ.hom := rfl
+
+variable (C) in
+/-- Forget the two module structures and their compatibility. -/
+@[expose, simps]
+def forget : RegularBimoduleFunctor C ⥤ (C ⥤ C) where
+  obj F := F.toFunctor
+  map f := f.hom
+
+instance : (forget C).Faithful where
+  map_injective h := hom_ext h
 
 /-- An isomorphism of bimodule endofunctors of the regular bimodule, from a natural isomorphism
 whose forward map commutes with the left and the right lineators. -/
@@ -368,6 +381,25 @@ theorem ofCenter_obj_δᵣ (Z : Center C) (m d : C) :
     δᵣ ((ofCenter C).obj Z).toFunctor m d =
       (α_ m d Z.1).hom ≫ m ◁ (Z.2.β d).inv ≫ (α_ m Z.1 d).inv :=
   Z.2.tensorRightRightLinear_δᵣ m d
+
+/-- The underlying endofunctor of `ofCenter` is tensoring on the right. -/
+noncomputable def ofCenterForgetIso :
+    ofCenter C ⋙ forget C ≅ Center.forget C ⋙ tensoringRight C :=
+  Iso.refl _
+
+@[simp]
+theorem ofCenterForgetIso_hom_app (X : Center C) :
+    (ofCenterForgetIso (C := C)).hom.app X = 𝟙 _ := (rfl)
+
+@[simp]
+theorem ofCenterForgetIso_inv_app (X : Center C) :
+    (ofCenterForgetIso (C := C)).inv.app X = 𝟙 _ := (rfl)
+
+theorem ofCenterForgetIso_hom_app_app (X : Center C) (m : C) :
+    ((ofCenterForgetIso (C := C)).hom.app X).app m = 𝟙 (m ⊗ X.1) := (rfl)
+
+theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
+    ((ofCenterForgetIso (C := C)).inv.app X).app m = 𝟙 (m ⊗ X.1) := (rfl)
 
 variable (C) in
 /-- The unit of `TauCeti.RegularBimoduleFunctor.centerEquivalence`: an object `Z` of the centre

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.CategoryTheory.Monoidal.End
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
 public import TauCeti.CategoryTheory.Monoidal.Center.RegularBimodule.Basic
 public import TauCeti.CategoryTheory.Monoidal.Functor.LiftFaithful
-public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
 # Composition of regular-bimodule endofunctors
@@ -19,8 +19,11 @@ composition.  With Mathlib's convention for endofunctor composition, `F ⊗ G` h
 functor `F.toFunctor ⋙ G.toFunctor`: first `F`, then `G`.  This is the convention for which
 tensoring on the right is monoidal.
 
-The equivalence between the Drinfeld centre and regular-bimodule endofunctors is upgraded to a
-monoidal equivalence.  Consequently it identifies the groups of invertible isomorphism classes.
+The forgetful functor `TauCeti.RegularBimoduleFunctor.forget` to endofunctors is strict monoidal,
+and the monoidal structure is induced along it.  The equivalence between the Drinfeld centre and
+regular-bimodule endofunctors is upgraded to a monoidal equivalence, for which the comparison
+`TauCeti.RegularBimoduleFunctor.ofCenterForgetIso` with tensoring on the right is a monoidal
+natural isomorphism.  Consequently it identifies the groups of invertible isomorphism classes.
 
 For the fusion-category interpretation, [eno10, §2.1] assumes an algebraically closed field of
 characteristic zero and semisimple module categories.  Proposition 7.1(ii) identifies the second
@@ -85,14 +88,7 @@ def tensorUnit : RegularBimoduleFunctor C where
   rightLinear := Functor.RightLinear.id C C
   μₗ_whiskerRight_μᵣ _ _ _ := by simp
 
-@[simp]
-theorem tensorObj_μᵣ (F G : RegularBimoduleFunctor C) (m d : C) :
-    μᵣ (tensorObj F G).toFunctor m d =
-      μᵣ G.toFunctor (F.toFunctor.obj m) d ≫ G.toFunctor.map (μᵣ F.toFunctor m d) :=
-  rfl
-
 /-- Horizontal composition of morphisms of regular-bimodule endofunctors. -/
-@[expose, simps! hom]
 def tensorHom {F₁ F₂ G₁ G₂ : RegularBimoduleFunctor C} (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂) :
     tensorObj F₁ G₁ ⟶ tensorObj F₂ G₂ where
   hom := f.hom ◫ g.hom
@@ -100,15 +96,9 @@ def tensorHom {F₁ F₂ G₁ G₂ : RegularBimoduleFunctor C} (f : F₁ ⟶ F�
   μᵣ_comp_app m d :=
     NatTrans.μᵣ_comp_app_hcomp f.hom g.hom f.μᵣ_comp_app g.μᵣ_comp_app m d
 
-/-- Forget the two module structures and their compatibility. -/
-@[expose, simps]
-def forget (C : Type u) [Category.{v} C] [MonoidalCategory C] :
-    RegularBimoduleFunctor C ⥤ (C ⥤ C) where
-  obj F := F.toFunctor
-  map f := f.hom
-
-instance : (forget C).Faithful where
-  map_injective h := hom_ext h
+@[simp]
+theorem tensorHom_hom {F₁ F₂ G₁ G₂ : RegularBimoduleFunctor C} (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂) :
+    (tensorHom f g).hom = f.hom ◫ g.hom := (rfl)
 
 /-- Associativity of composition, lifted to regular-bimodule endofunctors. -/
 noncomputable def associator (F G H : RegularBimoduleFunctor C) :
@@ -152,10 +142,11 @@ theorem monoidal_tensorUnit_toFunctor_obj (m : C) :
     (𝟙_ (RegularBimoduleFunctor C)).toFunctor.obj m = m :=
   rfl
 
-/-- The data exhibiting the forgetful functor as a strict monoidal inducing functor. -/
-private noncomputable def forgetInducingData : Monoidal.InducingFunctorData (forget C) := by
-  letI : MonoidalCategory (C ⥤ C) := endofunctorMonoidalCategory C
-  exact
+/-- Regular-bimodule endofunctors are monoidal under ordinary composition. The structure
+operations are those of `monoidalCategoryStruct`; the coherence laws are induced along the faithful
+forgetful functor, whose structure isomorphisms are identities. -/
+noncomputable instance monoidalCategory : MonoidalCategory (RegularBimoduleFunctor C) :=
+  Monoidal.induced (forget C)
     { μIso := fun _ _ ↦ Iso.refl _
       εIso := Iso.refl _
       whiskerLeft_eq := by
@@ -195,51 +186,77 @@ private noncomputable def forgetInducingData : Monoidal.InducingFunctorData (for
         change (rightUnitor X).hom.hom.app m = _
         simp [rightUnitor, forget, tensorObj, tensorUnit] }
 
-/-- Regular-bimodule endofunctors are monoidal under ordinary composition. The public
-structure operations are explicit; only the coherence proofs use the private inducing data. -/
-noncomputable instance monoidalCategory : MonoidalCategory (RegularBimoduleFunctor C) where
-  toMonoidalCategoryStruct := monoidalCategoryStruct
-  tensorHom_def := by exact (Monoidal.induced (forget C) forgetInducingData).tensorHom_def
-  id_tensorHom_id := by exact (Monoidal.induced (forget C) forgetInducingData).id_tensorHom_id
-  tensorHom_comp_tensorHom := by
-    exact (Monoidal.induced (forget C) forgetInducingData).tensorHom_comp_tensorHom
-  whiskerLeft_id := by exact (Monoidal.induced (forget C) forgetInducingData).whiskerLeft_id
-  id_whiskerRight := by exact (Monoidal.induced (forget C) forgetInducingData).id_whiskerRight
-  triangle := by exact (Monoidal.induced (forget C) forgetInducingData).triangle
-  pentagon := by exact (Monoidal.induced (forget C) forgetInducingData).pentagon
-  leftUnitor_naturality := by
-    exact (Monoidal.induced (forget C) forgetInducingData).leftUnitor_naturality
-  rightUnitor_naturality := by
-    exact (Monoidal.induced (forget C) forgetInducingData).rightUnitor_naturality
-  associator_naturality := by
-    exact (Monoidal.induced (forget C) forgetInducingData).associator_naturality
-
-/-- Forgetting the module structures is strict monoidal. Only the coherence proofs refer to
-private inducing data; all four public structure maps are identities. -/
+/-- Forgetting the module structures is strict monoidal, with the structure induced by
+`monoidalCategory`. -/
 noncomputable instance forgetMonoidal : (forget C).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ ↦ Iso.refl _
-      μIso_hom_natural_left := by
-        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_left
-      μIso_hom_natural_right := by
-        exact
-          (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).μIso_hom_natural_right
-      associativity := by
-        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).associativity
-      left_unitality := by
-        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).left_unitality
-      right_unitality := by
-        exact (Monoidal.fromInducedCoreMonoidal (forget C) forgetInducingData).right_unitality }
+  Monoidal.fromInducedMonoidal (forget C) _
+
+@[simp]
+theorem monoidal_tensorObj_toFunctor_map (F G : RegularBimoduleFunctor C) {m m' : C}
+    (f : m ⟶ m') : (F ⊗ G).toFunctor.map f = G.toFunctor.map (F.toFunctor.map f) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorUnit_toFunctor_map {m m' : C} (f : m ⟶ m') :
+    (𝟙_ (RegularBimoduleFunctor C)).toFunctor.map f = f :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorObj_μₗ (F G : RegularBimoduleFunctor C) (c m : C) :
+    μₗ (F ⊗ G).toFunctor c m =
+      μₗ G.toFunctor c (F.toFunctor.obj m) ≫ G.toFunctor.map (μₗ F.toFunctor c m) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorObj_δₗ (F G : RegularBimoduleFunctor C) (c m : C) :
+    δₗ (F ⊗ G).toFunctor c m =
+      G.toFunctor.map (δₗ F.toFunctor c m) ≫ δₗ G.toFunctor c (F.toFunctor.obj m) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorObj_μᵣ (F G : RegularBimoduleFunctor C) (m d : C) :
+    μᵣ (F ⊗ G).toFunctor m d =
+      μᵣ G.toFunctor (F.toFunctor.obj m) d ≫ G.toFunctor.map (μᵣ F.toFunctor m d) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorObj_δᵣ (F G : RegularBimoduleFunctor C) (m d : C) :
+    δᵣ (F ⊗ G).toFunctor m d =
+      G.toFunctor.map (δᵣ F.toFunctor m d) ≫ δᵣ G.toFunctor (F.toFunctor.obj m) d :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorUnit_μₗ (c m : C) :
+    μₗ (𝟙_ (RegularBimoduleFunctor C)).toFunctor c m = 𝟙 (c ⊗ m) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorUnit_δₗ (c m : C) :
+    δₗ (𝟙_ (RegularBimoduleFunctor C)).toFunctor c m = 𝟙 (c ⊗ m) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorUnit_μᵣ (m d : C) :
+    μᵣ (𝟙_ (RegularBimoduleFunctor C)).toFunctor m d = 𝟙 (m ⊗ d) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorUnit_δᵣ (m d : C) :
+    δᵣ (𝟙_ (RegularBimoduleFunctor C)).toFunctor m d = 𝟙 (m ⊗ d) :=
+  rfl
+
+@[simp]
+theorem monoidal_tensorHom_hom {F₁ F₂ G₁ G₂ : RegularBimoduleFunctor C} (f : F₁ ⟶ F₂)
+    (g : G₁ ⟶ G₂) : Hom.hom (f ⊗ₘ g) = f.hom ◫ g.hom := (rfl)
 
 @[simp]
 theorem monoidal_whiskerLeft_hom (F : RegularBimoduleFunctor C)
     {G H : RegularBimoduleFunctor C} (g : G ⟶ H) :
-    Hom.hom (F ◁ g) = 𝟙 F.toFunctor ◫ g.hom := rfl
+    Hom.hom (F ◁ g) = 𝟙 F.toFunctor ◫ g.hom := (rfl)
 
 @[simp]
 theorem monoidal_whiskerRight_hom {F G : RegularBimoduleFunctor C} (f : F ⟶ G)
-    (H : RegularBimoduleFunctor C) : Hom.hom (f ▷ H) = f.hom ◫ 𝟙 H.toFunctor := rfl
+    (H : RegularBimoduleFunctor C) : Hom.hom (f ▷ H) = f.hom ◫ 𝟙 H.toFunctor := (rfl)
 
 @[simp]
 theorem monoidal_associator_hom (F G H : RegularBimoduleFunctor C) :
@@ -296,12 +313,6 @@ theorem monoidal_rightUnitor_inv (F : RegularBimoduleFunctor C) :
   -- The induced structure copies this associator or unitor before projecting through `isoMk`.
   change (rightUnitor F).inv.hom = _
   simp [rightUnitor]
-
-/-- The underlying endofunctor of `ofCenter` is tensoring on the right. -/
-@[expose]
-noncomputable def ofCenterForgetIso :
-    ofCenter C ⋙ forget C ≅ Center.forget C ⋙ tensoringRight C :=
-  Iso.refl _
 
 /-- The existing natural comparison commutes with the regular left lineators. -/
 private instance ofCenterUnitIso_leftLinear :
@@ -364,25 +375,16 @@ noncomputable def ofCenterTensorIso (X Y : Center C) :
     (by exact ofCenterTensorIso_leftLinear X Y) (by
     intro m d
     -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
-    change μᵣ (tensorObj ((ofCenter C).obj X) ((ofCenter C).obj Y)).toFunctor m d ≫
+    change μᵣ ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor m d ≫
       (α_ (m ⊗ d) X.1 Y.1).hom =
         (α_ m X.1 Y.1).hom ▷ d ≫ μᵣ ((ofCenter C).obj (X ⊗ Y)).toFunctor m d
-    rw [tensorObj_μᵣ, ofCenter_obj_μᵣ, ofCenter_obj_μᵣ, ofCenter_obj_μᵣ,
+    rw [monoidal_tensorObj_μᵣ, ofCenter_obj_μᵣ, ofCenter_obj_μᵣ, ofCenter_obj_μᵣ,
       Center.tensor_β]
-    simp only [Functor.comp_obj,
-      Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom, whiskerRightIso_hom]
+    simp only [Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom, whiskerRightIso_hom]
     dsimp only [ofCenter, selfRightAction_actionObj, Functor.flip_obj_obj,
       curriedTensor_obj_obj, Functor.flip_obj_map, Functor.flip_map_app,
       curriedTensor_map_app, curriedTensor_obj_map]
     monoidal)
-
-@[simp]
-theorem ofCenterForgetIso_hom_app_app (X : Center C) (m : C) :
-    ((ofCenterForgetIso (C := C)).hom.app X).app m = 𝟙 (m ⊗ X.1) := rfl
-
-@[simp]
-theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
-    ((ofCenterForgetIso (C := C)).inv.app X).app m = 𝟙 (m ⊗ X.1) := rfl
 
 theorem ofCenterUnitIso_hom_hom :
     (ofCenterUnitIso (C := C)).hom.hom = (rightUnitorNatIso C).inv := by
@@ -439,9 +441,8 @@ private theorem ofCenterUnitIso_image :
     ε (forget C) ≫ (forget C).map (ofCenterUnitIso (C := C)).hom ≫
         (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
       ε (Center.forget C ⋙ tensoringRight C) := by
-  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map,
-    ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Center.forget_ε,
-    ofCenterUnitIso_hom_hom]
+  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map, ofCenterForgetIso_hom_app,
+    Center.forget_ε, ofCenterUnitIso_hom_hom]
   ext m
   -- Expose natural-transformation composition and the endofunctor tensor's component action.
   change (𝟙 m ≫ (rightUnitorNatIso C).inv.app m ≫ 𝟙 _) =
@@ -455,9 +456,8 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
       ((ofCenterForgetIso (C := C)).hom.app X ⊗ₘ
         (ofCenterForgetIso (C := C)).hom.app Y) ≫
         μ (Center.forget C ⋙ tensoringRight C) X Y := by
-  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map,
-    ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Center.forget_μ,
-    ofCenterTensorIso_hom_hom]
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map, ofCenterForgetIso_hom_app,
+    Center.forget_μ, ofCenterTensorIso_hom_hom]
   ext m
   -- Expose vertical composition while keeping horizontal composition opaque.
   change (𝟙 _ ≫ (tensorRightTensor X.1 Y.1).inv.app m ≫ 𝟙 _) =
@@ -474,6 +474,14 @@ noncomputable instance ofCenterMonoidal : (ofCenter C).Monoidal :=
   by exact (Functor.CoreMonoidal.ofFaithful (ofCenterForgetIso (C := C))
     (ofCenterUnitIso (C := C)) (ofCenterTensorIso (C := C))
     ofCenterUnitIso_image ofCenterTensorIso_image).toMonoidal
+
+/-- The comparison of the underlying endofunctor of `ofCenter` with tensoring on the right is a
+monoidal natural isomorphism. -/
+instance ofCenterForgetIso_hom_isMonoidal :
+    NatTrans.IsMonoidal (ofCenterForgetIso (C := C)).hom :=
+  Functor.CoreMonoidal.isMonoidal_ofFaithful (ofCenterForgetIso (C := C))
+    (ofCenterUnitIso (C := C)) (ofCenterTensorIso (C := C))
+    ofCenterUnitIso_image ofCenterTensorIso_image
 
 @[simp]
 theorem ofCenter_ε_hom_app (m : C) :
@@ -515,18 +523,17 @@ example : (centerEquivalence C).IsMonoidal := inferInstance
 
 /-- The group isomorphism between invertible isomorphism classes in the centre and invertible
 regular-bimodule endofunctors under composition. -/
-@[expose]
 noncomputable def invertibleClassMulEquiv :
     (Skeleton (Center C))ˣ ≃* (Skeleton (RegularBimoduleFunctor C))ˣ :=
   Units.mapEquiv (Skeleton.mulEquiv (centerEquivalence C))
 
 @[simp]
 theorem invertibleClassMulEquiv_val (X : (Skeleton (Center C))ˣ) :
-    ↑(invertibleClassMulEquiv (C := C) X) = Skeleton.monoidHom (ofCenter C) (↑X) := rfl
+    ↑(invertibleClassMulEquiv (C := C) X) = Skeleton.monoidHom (ofCenter C) (↑X) := (rfl)
 
 @[simp]
 theorem invertibleClassMulEquiv_symm_val (F : (Skeleton (RegularBimoduleFunctor C))ˣ) :
     ↑((invertibleClassMulEquiv (C := C)).symm F) =
-      Skeleton.monoidHom (toCenter C) (↑F) := rfl
+      Skeleton.monoidHom (toCenter C) (↑F) := (rfl)
 
 end TauCeti.RegularBimoduleFunctor
