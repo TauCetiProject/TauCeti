@@ -43,6 +43,9 @@ The numerators are `πⁿ` and `[ϖ]`; the second one adds only the fraction `[�
 
 ## References
 
+The numerator presentation adapts `isOpen_span_windowNumerators` and
+`hasDenominatorPower_windowNumerators` from `TauCeti.RingTheory.WittVector.Window.Localization`.
+
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1.1.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic], §8.1.
 -/

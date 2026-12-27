@@ -665,7 +665,8 @@ theorem isRingOfIntegralElements_completedPlusSubring (P : PairOfDefinition A) (
 
 /-- **The plus ring as an integral closure.** If `A⁺` contains the ring of definition `A₀` and is
 integral over it, then `A_U⁺` is the integral closure in `A⟨T/s⟩` of the completed ring of
-definition. The subring `A⁺` need not be open or integrally closed: `A⁺ = A₀` is allowed. -/
+definition. Containment of `A₀` implies that `A⁺` is open. Integral closedness of `A⁺` is not
+required: `A⁺ = A₀` is allowed. -/
 theorem completedPlusSubring_eq_integralClosure (P : PairOfDefinition A) (Aplus : Subring A)
     (hP : P.ringOfDefinition ≤ Aplus) (hAplus : ∀ a ∈ Aplus, IsIntegral P.ringOfDefinition a)
     (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
