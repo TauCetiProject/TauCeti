@@ -31,7 +31,8 @@ free generator (`Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE`).
 Along the inclusion `U.ι` of an open, pulling back sections over `U` is a bijection onto the global
 sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). More generally, along
 an open immersion the comparison of restriction with pullback sends a restricted section to the
-pulled-back section (`Scheme.Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv`).
+pulled-back section (`Scheme.Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv`,
+`Scheme.Modules.restrictFunctorIsoPullback_hom_val_app`).
 Along an open immersion `g`, pulling back sections over an open in the image of `g` is bijective
 (`Scheme.Hom.bijective_pullbackSections_of_le_opensRange`), so products of sections generate the
 sections of a tensor product there exactly when they do after pullback
@@ -383,6 +384,18 @@ theorem
     ← N.presheaf.map_comp_apply, ← op_comp, homOfLE_comp,
     show homOfLE _ = 𝟙 (j ''ᵁ U) from homOfLE_refl _, op_id,
     N.presheaf.map_id, ConcreteCategory.id_apply]
+
+/-- Along an open immersion `j`, the comparison `N|_Z ≅ j^* N` is on sections over `U` the pullback
+of sections from `j(U)`. The sections of `N|_Z` over `U` are by definition those of `N` over
+`j(U)`, and `restrictAppIso` is this identification. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictFunctorIsoPullback_hom_val_app
+    (N : Y.Modules) (j : Z ⟶ Y) [IsOpenImmersion j] (U : Z.Opens) (s : Γ(N, j ''ᵁ U)) :
+    ((restrictFunctorIsoPullback j).hom.app N).val.app (.op U) s =
+      j.pullbackSectionsLE N (j ''ᵁ U) U (j.preimage_image_eq U).ge s :=
+  (Modules.Hom.app_apply _ U _).symm.trans <|
+    (congrArg (((restrictFunctorIsoPullback j).hom.app N).app U)
+      (restrictAppIso_inv_apply j N U s).symm).trans <|
+    restrictFunctorIsoPullback_hom_app_restrictAppIso_inv N j U s
 
 /-- Pulling back sections over `U` along the open immersion `U.ι : U ⟶ Y` identifies them with the
 global sections of the pullback to `U`. The global open is given as any `T` equal to `⊤`, such as

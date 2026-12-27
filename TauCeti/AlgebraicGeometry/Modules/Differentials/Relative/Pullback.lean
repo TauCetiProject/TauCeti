@@ -210,23 +210,14 @@ theorem relativeDifferentialsPullbackHom_of_isOpenImmersion [IsOpenImmersion g']
     Iso.inv_hom_id_assoc]
   apply (g' ≫ f).relativeDifferentials_hom_ext
   intro W a
-  let s : Γ(X, g' ''ᵁ W.unop) := (g'.appIso W.unop).inv a
-  have hs : g'.appLE (g' ''ᵁ W.unop) W.unop (g'.preimage_image_eq W.unop).ge s = a := by
-    rw [← Scheme.Hom.appIso_hom']
-    exact CommRingCat.hom_inv_apply (g'.appIso W.unop) a
-  have h : ((Modules.restrictFunctorIsoPullback g').hom.app f.relativeDifferentials).val.app
-      (.op W.unop) (f.universalDerivation.d s) =
-        g'.pullbackSectionsLE f.relativeDifferentials (g' ''ᵁ W.unop) W.unop
-          (g'.preimage_image_eq W.unop).ge (f.universalDerivation.d s) :=
-    (Modules.Hom.app_apply _ W.unop _).symm.trans <|
-      (congrArg (((Modules.restrictFunctorIsoPullback g').hom.app f.relativeDifferentials).app
-        W.unop) (Modules.restrictAppIso_inv_apply g' _ W.unop _).symm).trans <|
-      Modules.restrictFunctorIsoPullback_hom_app_restrictAppIso_inv f.relativeDifferentials g'
-        W.unop (f.universalDerivation.d s)
+  have hs : g'.appLE (g' ''ᵁ W.unop) W.unop (g'.preimage_image_eq W.unop).ge
+      ((g'.appIso W.unop).inv a) = a := by simp [← Scheme.Hom.appIso_hom']
   refine (Modules.Hom.comp_val_app_apply_of_eq W.unop
     (f.relativeDifferentialsRestrictIso_inv_app_d g' W.unop a)
-    (Modules.Hom.comp_val_app_apply_of_eq W.unop h ((Modules.Hom.app_apply _ W.unop _).symm.trans
-      (sq.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d _ W.unop _ s)))).trans ?_
+    (Modules.Hom.comp_val_app_apply_of_eq W.unop
+      (Modules.restrictFunctorIsoPullback_hom_val_app _ g' W.unop _)
+      ((Modules.Hom.app_apply _ W.unop _).symm.trans
+        (sq.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d _ W.unop _ _)))).trans ?_
   refine (congrArg f'.universalDerivation.d hs).trans ?_
   exact (Modules.Hom.comp_val_app_apply_of_eq W.unop
     (Scheme.Hom.relativeDifferentials_congr_hom_app_d _ sq.w a)

@@ -346,30 +346,18 @@ theorem cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     cotangentMap R f =
       (Scheme.Modules.restrictFunctorIsoPullback f).inv.app (Y.relativeDifferentials R) ≫
         (relativeDifferentialsRestrictIso R f).hom := by
-  have C := f.commSq_specMap_algebraMap_self R
-  rw [cotangentMap_eq_relativeDifferentialsPullbackHom R f C, relativeDifferentialsPullbackHom,
-    C.relativeDifferentialsPullbackHom_of_isOpenImmersion
-      (Scheme.Hom.isZero_relativeDifferentials_of_isOpenImmersion _)]
-  simp only [Category.assoc]
-  rw [NatTrans.naturality_assoc, cancel_epi,
-    ← cancel_epi (relativeDifferentialsRestrictIso R f).inv, Iso.inv_hom_id]
+  rw [← cancel_epi ((restrictFunctorIsoPullback f).hom.app (Y.relativeDifferentials R)),
+    Iso.hom_inv_id_app_assoc, ← cancel_epi (relativeDifferentialsRestrictIso R f).inv,
+    Iso.inv_hom_id]
   refine X.relativeDifferentials_hom_ext R fun U a ↦ ?_
-  -- Over `U`, the restriction of a morphism to `X` is that morphism over `f ''ᵁ U`.
-  have hr (s : Γ((Y.relativeDifferentials R).restrict f, U.unop)) := ConcreteCategory.congr_hom
-    (restrictFunctor_map_app_restrictAppIso_hom f (Y.relativeDifferentialsOverSpecIso R).inv _) s
-  simp only [ConcreteCategory.comp_apply, restrictAppIso_hom_apply] at hr
-  -- Follow `d a` through the six morphisms; the function on `X` is carried to `Y` and back.
+  have hs : f.appLE (f ''ᵁ U.unop) U.unop (f.preimage_image_eq U.unop).ge
+      ((f.appIso U.unop).inv a) = a := by simp [← Scheme.Hom.appIso_hom']
   refine (comp_val_app_apply_of_eq U.unop ((app_apply _ U.unop _).symm.trans
-      (relativeDifferentialsRestrictIso_inv_app_d R f U.unop a)) <|
-    comp_val_app_apply_of_eq U.unop ((app_apply _ U.unop _).symm.trans <| (hr _).trans <|
-      (app_apply _ (f ''ᵁ U.unop) _).trans (Y.relativeDifferentialsOverSpecIso_inv_app_d R _)) <|
-    comp_val_app_apply_of_eq U.unop
-      ((Y ↘ Spec (.of R)).relativeDifferentialsRestrictIso_hom_app_d f U.unop _) <|
-    comp_val_app_apply_of_eq U.unop (Scheme.Hom.relativeDifferentials_congr_hom_app_d _ C.w _) <|
-    comp_val_app_apply_of_eq U.unop (Scheme.Hom.relativeDifferentialsCompIso_hom_app_d _ _ _ _)
-      (X.relativeDifferentialsOverSpecIso_hom_app_d R _)).trans ?_
-  rw [Iso.inv_hom_id_apply]
-  exact (id_val_app_apply U.unop _).symm
+      (relativeDifferentialsRestrictIso_inv_app_d R f U.unop a))
+    (comp_val_app_apply_of_eq U.unop (restrictFunctorIsoPullback_hom_val_app _ f U.unop _)
+      ((app_apply _ U.unop _).symm.trans
+        (cotangentMap_app_pullbackSectionsLE_d R f _ U.unop _ _)))).trans ?_
+  exact (congrArg (X.universalDerivation R).d hs).trans (id_val_app_apply U.unop _).symm
 
 /-- Along an open immersion over `Spec R`, `cotangentMap R f` is an isomorphism. -/
 instance isIso_cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
