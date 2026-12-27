@@ -41,7 +41,8 @@ The object formula is exposed so that the transition components accept exterior 
 @[expose] def powerTower : ComplexTower.{max u v} R (.down ℕ) where
   obj n := koszulComplex (Fintype.linearCombination R (x ^ (n.unop + 1)))
   map {m n} f := map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
-    (Fintype.linearCombination_pow_comp_mulLeft x (leOfHom f.unop))
+    (Fintype.linearCombination_pow_comp_mulLeft x
+      (by have := leOfHom f.unop; omega))
   map_id n := by
     simp only [Nat.sub_self, pow_zero, LinearMap.mulLeft_one]
     exact map_id
@@ -61,7 +62,8 @@ theorem powerTower_obj (n : ℕᵒᵖ) :
 /-- The transition chain map is induced by coordinatewise multiplication. -/
 theorem powerTower_map {m n : ℕᵒᵖ} (f : m ⟶ n) :
     (powerTower x).map f = map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
-      (Fintype.linearCombination_pow_comp_mulLeft x (leOfHom f.unop)) :=
+      (Fintype.linearCombination_pow_comp_mulLeft x
+        (by have := leOfHom f.unop; omega)) :=
   (rfl)
 
 /-- Each component is the exterior power of coordinatewise multiplication. -/

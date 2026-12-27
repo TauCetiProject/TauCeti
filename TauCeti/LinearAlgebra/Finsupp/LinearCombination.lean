@@ -457,16 +457,14 @@ theorem Fintype.linearCombination_comp_mulLeft {ι S M : Type*} [Fintype ι] [Co
   simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearMap.mulLeft_apply,
     Pi.mul_apply, ← mul_smul, mul_comm (c _) _]
 
-/-- Scaling by the missing powers intertwines the two linear forms. -/
+/-- Scaling by a power adds its exponent to that of the coefficient family. -/
 theorem Fintype.linearCombination_pow_comp_mulLeft {ι : Type*} [Fintype ι]
-    {S : Type*} [CommSemiring S] (y : ι → S)
-    {n m : ℕ} (h : n ≤ m) :
-    Fintype.linearCombination S (y ^ (n + 1)) ∘ₗ LinearMap.mulLeft S (y ^ (m - n)) =
-      Fintype.linearCombination S (y ^ (m + 1)) := by
-  have he : m - n + (n + 1) = m + 1 := by omega
+    {S : Type*} [CommSemiring S] (y : ι → S) {k n m : ℕ} (h : k + n = m) :
+    Fintype.linearCombination S (y ^ n) ∘ₗ LinearMap.mulLeft S (y ^ k) =
+      Fintype.linearCombination S (y ^ m) := by
   rw [Fintype.linearCombination_comp_mulLeft]
-  change Fintype.linearCombination S (y ^ (m - n) * y ^ (n + 1)) = _
-  rw [← pow_add, he]
+  change Fintype.linearCombination S (y ^ k * y ^ n) = _
+  rw [← pow_add, h]
 
 section Reindex
 
