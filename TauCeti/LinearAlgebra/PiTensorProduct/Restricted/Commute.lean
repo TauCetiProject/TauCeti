@@ -31,7 +31,7 @@ tensor product of representations of the factors.
 
 ## Main results
 
-* `TauCeti.RestrictedTensor.pairwise_commute_of_mem`: operators chosen from the algebras commute.
+* `TauCeti.pairwise_commute_of_mem`: operators chosen from the algebras commute.
 * `TauCeti.RestrictedTensor.ofCommute_tprod`: its value on pure tensors.
 * `TauCeti.RestrictedTensor.ofCommute_tprod_ref`: it sends the pure tensor of the references to `u`.
 
@@ -43,7 +43,7 @@ tensor product of representations of the factors.
 
 public noncomputable section
 
-namespace TauCeti.RestrictedTensor
+namespace TauCeti
 
 variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {B : ι → Subalgebra R (Module.End R M)}
@@ -55,6 +55,8 @@ theorem pairwise_commute_of_mem {a : ι → Module.End R M} (ha : ∀ i, a i ∈
     s.Pairwise (Function.onFun Commute a) :=
   fun i _ j _ hij ↦ hB hij _ (ha i) _ (ha j)
 
+namespace RestrictedTensor
+
 /-- The value at `u` of a product of operators from pairwise commuting algebras depends only on
 the values of the operators at `u`. -/
 private theorem noncommProd_apply_congr {u : M} {a b : ι → Module.End R M} (ha : ∀ i, a i ∈ B i)
@@ -65,16 +67,18 @@ private theorem noncommProd_apply_congr {u : M} {a b : ι → Module.End R M} (h
   induction S using Finset.induction_on with
   | empty => simp
   | insert j S hj ih =>
-    have hc : Commute (a j) (S.noncommProd b (pairwise_commute_of_mem hB hb S)) :=
-      Finset.noncommProd_commute _ _ _ _ fun i hi ↦
-        hB (ne_of_mem_of_not_mem hi hj).symm _ (ha j) _ (hb i)
-    have hc' : Commute (b j) (S.noncommProd b (pairwise_commute_of_mem hB hb S)) :=
-      Finset.noncommProd_commute _ _ _ _ fun i hi ↦
-        hB (ne_of_mem_of_not_mem hi hj).symm _ (hb j) _ (hb i)
+    set P := S.noncommProd b (pairwise_commute_of_mem hB hb S)
+    -- Operators in `B j` commute with the product `P` of the operators `b i`, `i ∈ S`.
+    have hP (c : Module.End R M) (hc : c ∈ B j) (x : M) : c (P x) = P (c x) :=
+      LinearMap.congr_fun (Finset.noncommProd_commute _ _ _ _ fun i hi ↦
+        hB (ne_of_mem_of_not_mem hi hj).symm _ hc _ (hb i)).eq x
     rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hj,
-      Finset.noncommProd_insert_of_notMem _ _ _ _ hj, mul_apply_eq_comp,
-      ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi), ← mul_apply_eq_comp, hc.eq,
-      mul_apply_eq_comp, h j (Finset.mem_insert_self j S), ← mul_apply_eq_comp, ← hc'.eq]
+      Finset.noncommProd_insert_of_notMem _ _ _ _ hj, mul_apply_eq_comp, mul_apply_eq_comp]
+    calc a j (S.noncommProd a (pairwise_commute_of_mem hB ha S) u)
+      _ = a j (P u) := by rw [ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
+      _ = P (a j u) := hP _ (ha j) u
+      _ = P (b j u) := by rw [h j (Finset.mem_insert_self j S)]
+      _ = b j (P u) := (hP _ (hb j) u).symm
 
 variable {u : M} {W : ι → Submodule R M} (hW : ∀ i, ∀ w ∈ W i, ∃ a ∈ B i, a u = w)
 
@@ -195,4 +199,6 @@ theorem ofCommute_tprod_ref :
     (fun i ↦ (B i).one_mem) (by simp)).trans ?_
   rw [Finset.noncommProd_empty, one_apply_eq_self]
 
-end TauCeti.RestrictedTensor
+end RestrictedTensor
+
+end TauCeti

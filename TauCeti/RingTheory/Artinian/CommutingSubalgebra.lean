@@ -26,7 +26,8 @@ nonzero vectors are such vectors `u`. The statement here does not need `M` to be
 The vector `u` is found by treating the algebras one at a time. If `u` has the property for the
 algebras in `S`, and `j ∉ S`, choose a nonzero `v = a u` with `a ∈ A j` for which `A j • v` is
 minimal. Then `v` has the property for `A j`, and it keeps it for the algebras in `S`, because `a`
-commutes with them.
+commutes with them. The step for one algebra is
+`TauCeti.exists_mem_apply_ne_zero_forall_exists_apply_apply_eq`.
 -/
 
 public section
@@ -37,7 +38,7 @@ variable {ι R E : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E]
 
 /-- If `u` lies in an Artinian submodule stable under an algebra `A` of endomorphisms and `u ≠ 0`,
 then some nonzero `a u` with `a ∈ A` generates a simple `A`-module. -/
-private theorem exists_mem_apply_ne_zero_forall_exists_apply_apply_eq
+theorem exists_mem_apply_ne_zero_forall_exists_apply_apply_eq
     {A : Subalgebra R (Module.End R E)} {M : Submodule R E} [IsArtinian R M]
     (hM : ∀ a ∈ A, ∀ x ∈ M, a x ∈ M) {u : E} (huM : u ∈ M) (hu : u ≠ 0) :
     ∃ a ∈ A, a u ≠ 0 ∧ ∀ b ∈ A, b (a u) ≠ 0 → ∃ c ∈ A, c (b (a u)) = a u := by
