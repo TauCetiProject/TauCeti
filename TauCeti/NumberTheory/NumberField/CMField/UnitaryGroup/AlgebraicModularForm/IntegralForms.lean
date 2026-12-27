@@ -55,8 +55,6 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
 * `TauCeti.CMType.exists_forall_weylGauge_le`: the gauge of an algebraic modular form is bounded.
 * `TauCeti.CMType.weylGauge_apply_mul_of_mem_integralOn`: the gauge of a form of level `(K, χ)` is
   invariant under the elements of `K` integral at the induced primes.
-* `TauCeti.CMType.mem_integralFormsOfLevel_iff_mem_integralFormsAt_one`: a form of level `(K, χ)`
-  is integral exactly when its underlying coinduced function is integral at the base point `1`.
 * `TauCeti.CMType.mem_integralFormsOfLevel_iff_forall_rep`: integrality is tested on the coordinates
   of the values at integral representatives.
 
@@ -229,13 +227,6 @@ theorem mem_integralFormsOfLevel {φ : (X).algebraicModularFormsOfLevel ρ K χ}
     φ ∈ Φ.integralFormsOfLevel μ e p j K χ ↔
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val.val g).coords ≤ 1 := by
   simp [integralFormsOfLevel]
-
-/-- A form of level `(K, χ)` is integral exactly when its underlying coinduced function is integral
-at the base point `1`. -/
-theorem mem_integralFormsOfLevel_iff_mem_integralFormsAt_one
-    {φ : (X).algebraicModularFormsOfLevel ρ K χ} :
-    φ ∈ Φ.integralFormsOfLevel μ e p j K χ ↔ φ.val ∈ Φ.integralFormsAt μ e p j 1 :=
-  Iff.rfl
 
 omit [IsUltrametricDist F] in
 variable {μ e} in

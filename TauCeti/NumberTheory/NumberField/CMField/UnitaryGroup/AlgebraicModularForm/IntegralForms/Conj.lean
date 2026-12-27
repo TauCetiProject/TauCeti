@@ -72,8 +72,9 @@ theorem mem_integralFormsAt_conj_iff (ι : PrimePadicIso) (d : finiteAdelicUnita
 double cosets `Γ \ G / K`. If the forms `φ` and `φ'` of level `K` and character `χ` are integral at
 the conjugate pair `ι.conj` and at the pair `ι` respectively, at a common base point, then their
 unweighted class inner product satisfies `‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1`. For members of
-`TauCeti.CMType.integralFormsOfLevel`, take the base point `1`, by
-`TauCeti.CMType.mem_integralFormsOfLevel_iff_mem_integralFormsAt_one`. -/
+`TauCeti.CMType.integralFormsOfLevel`, take the base point `1`: rewriting with
+`TauCeti.CMType.mem_integralFormsOfLevel`, `TauCeti.CMType.mem_integralFormsAt` and `mul_one`
+turns their membership into the hypotheses. -/
 theorem norm_iso_levelClassInnerProductSpace_inner_le_one (ι : PrimePadicIso)
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
     [Fintype (DoubleCoset.Quotient
