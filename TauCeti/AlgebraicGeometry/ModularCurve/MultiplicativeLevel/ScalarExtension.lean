@@ -50,7 +50,7 @@ The last four assume that `N` is invertible in `K`.
   is flat over `K`.
 * `TauCeti.weakArithmeticForms.extendScalars_injective`: `M(N, K) → M(N, K')` is injective if
   `K → K'` is.
-* `TauCeti.weakArithmeticForms.span_range_extendScalars`: the forms which come from `K` span
+* `TauCeti.weakArithmeticForms.span_range_extendScalars_eq_top`: the forms which come from `K` span
   `M(N, K')` if `K'` is flat over `K`.
 * `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff`: descent of coefficients, if
   `K'` is faithfully flat over `K`.
@@ -212,8 +212,9 @@ theorem eval_extendScalars {A : Type u} [CommRing A] [Algebra K A] [Algebra K' A
 /-- Extension of scalars along the identity of `K` is the identity. -/
 @[simp]
 theorem extendScalars_self (f : weakArithmeticForms K N k) : extendScalars K k f = f :=
-  Subtype.ext <| funext₂ fun A X ↦
-    (mem_weakArithmeticForms.mp f.property).extendScalarsRule_of (K' := K) (A := A) X
+  Subtype.ext <| funext₂ fun A X ↦ by
+    rw [coe_extendScalars]
+    exact (mem_weakArithmeticForms.mp f.property).extendScalarsRule_of (K' := K) (A := A) X
 
 /-- Extension of scalars is transitive in towers `K → K' → K''`. -/
 @[simp]
@@ -223,6 +224,7 @@ theorem extendScalars_extendScalars (K'' : Type u) [CommRing K''] [Algebra K K''
   Subtype.ext <| funext₂ fun A X ↦ by
     let : Algebra K' A := .compHom A (algebraMap K' K'')
     let : Algebra K A := .compHom A (algebraMap K K'')
+    -- the algebra structures of `A` over `K` and `K'` factor through `K''` by definition
     have : IsScalarTower K' K'' A := .of_algebraMap_eq' rfl
     have : IsScalarTower K K'' A := .of_algebraMap_eq' rfl
     have : IsScalarTower K K' A := .of_algebraMap_eq fun x ↦
@@ -276,12 +278,42 @@ private theorem weightDefect_baseChange (r : R) :
     ChangeRing.mapAlgHom_apply, ChangeRing.map_universalChange_u_zpow, ChangeRing.map_algebraMap,
     RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
 
-/-- Extension of scalars of weak arithmetic modular forms is a base change map, for any compatible
-structure of a `K`-module on the forms over `K'`. -/
-private theorem isBaseChange_extendScalars [Module.Flat K K']
-    [Module K (weakArithmeticForms K' N k)] [IsScalarTower K K' (weakArithmeticForms K' N k)]
-    (hU : U.IsUniversal K) (h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k)
-    (hh : ∀ f, h f = extendScalars K' k f) : IsBaseChange K' h := by
+end MuMarkedWeierstrassCurve.IsUniversal
+
+namespace weakArithmeticForms
+
+section BaseChange
+
+/-- The structure of a `K`-module on the forms over `K'` given by `K → K'`. It is used only to state
+that extension of scalars is a base change map. -/
+private noncomputable abbrev moduleOfAlgebra : Module K (weakArithmeticForms K' N k) :=
+  .compHom _ (algebraMap K K')
+
+-- the low priority keeps the structure of a `K`-module on the forms over `K` itself
+attribute [local instance 10] moduleOfAlgebra
+
+private theorem isScalarTower_of_algebra : IsScalarTower K K' (weakArithmeticForms K' N k) :=
+  -- `K` acts through `K'` by definition of `Module.compHom`
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+attribute [local instance] isScalarTower_of_algebra
+
+/-- Extension of scalars as a `K`-linear map. -/
+private noncomputable def extendScalarsLinearMap (k : ℤ) :
+    weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k :=
+  { extendScalars K' k with map_smul' := (extendScalars K' k).map_smulₛₗ }
+
+private theorem coe_extendScalarsLinearMap :
+    ⇑(extendScalarsLinearMap (K := K) (N := N) K' k) = extendScalars K' k :=
+  rfl
+
+variable [Module.Flat K K'] (hN : IsUnit (N : K))
+
+include hN in
+/-- Extension of scalars of weak arithmetic modular forms is a base change map. -/
+private theorem isBaseChange_extendScalarsLinearMap :
+    IsBaseChange K' (extendScalarsLinearMap (K := K) (N := N) K' k) := by
+  obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
   let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
   have hi : IsBaseChange K' i.toLinearMap := TensorProduct.isBaseChange K R K'
   refine IsBaseChange.of_left_exact_of_injective K' (h₂ := i.toLinearMap)
@@ -290,50 +322,30 @@ private theorem isBaseChange_extendScalars [Module.Flat K K']
     (LinearMap.ext fun f ↦ ?_) (LinearMap.ext fun r ↦ (hU.weightDefect_baseChange K' r).symm) hi
     (ChangeRing.isBaseChange_mapAlgHom hi).liftBaseChange_injective hU.exact_eval_weightDefect
     hU.eval_injective (hU.baseChange K').exact_eval_weightDefect (hU.baseChange K').eval_injective
-  refine Eq.trans ?_ ((congrArg _ (hh f)).trans (eval_extendScalars _ f)).symm
-  exact (eval_map U i f).symm
-
-end MuMarkedWeierstrassCurve.IsUniversal
-
-namespace weakArithmeticForms
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    coe_extendScalarsLinearMap, eval_extendScalars, MuMarkedWeierstrassCurve.eval_map,
+    AlgHom.toLinearMap_apply]
 
 /-- **Weak arithmetic modular forms commute with flat extension of scalars.** Let `N` be invertible
 in `K` and let `K'` be a flat `K`-algebra, for example an extension of a field `K`. Then
 `K' ⊗ M(N, K) ≃ M(N, K')` for the modules `M` of weak arithmetic modular forms of weight `k`, by
 `a ⊗ f ↦ a • f` (`baseChangeEquiv_tmul`). -/
-noncomputable def baseChangeEquiv [Module.Flat K K'] (hN : IsUnit (N : K)) (k : ℤ) :
+noncomputable def baseChangeEquiv (k : ℤ) :
     K' ⊗[K] weakArithmeticForms K N k ≃ₗ[K'] weakArithmeticForms K' N k :=
-  let : Module K (weakArithmeticForms K' N k) := .compHom _ (algebraMap K K')
-  have : IsScalarTower K K' (weakArithmeticForms K' N k) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k :=
-    { extendScalars K' k with map_smul' := (extendScalars K' k).map_smulₛₗ }
-  have hh : IsBaseChange K' h := by
-    obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
-    exact hU.isBaseChange_extendScalars K' h fun _ ↦ rfl
-  hh.equiv
-
-section BaseChange
-
-variable [Module.Flat K K'] (hN : IsUnit (N : K))
+  (isBaseChange_extendScalarsLinearMap K' hN).equiv
 
 @[simp]
 theorem baseChangeEquiv_tmul (a : K') (f : weakArithmeticForms K N k) :
     baseChangeEquiv K' hN k (a ⊗ₜ f) = a • extendScalars K' k f := by
-  let : Module K (weakArithmeticForms K' N k) := .compHom _ (algebraMap K K')
-  have : IsScalarTower K K' (weakArithmeticForms K' N k) := .of_algebraMap_smul fun _ _ ↦ rfl
-  exact IsBaseChange.equiv_tmul _ a f
+  rw [baseChangeEquiv, IsBaseChange.equiv_tmul, coe_extendScalarsLinearMap]
 
 include hN in
 /-- If `N` is invertible in `K` and `K'` is flat over `K`, the weak arithmetic modular forms over
 `K'` are spanned by those which come from `K`. -/
-theorem span_range_extendScalars :
+theorem span_range_extendScalars_eq_top :
     Submodule.span K' (Set.range (extendScalars (K := K) (N := N) K' k)) = ⊤ := by
-  let : Module K (weakArithmeticForms K' N k) := .compHom _ (algebraMap K K')
-  have : IsScalarTower K K' (weakArithmeticForms K' N k) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k :=
-    { extendScalars K' k with map_smul' := (extendScalars K' k).map_smulₛₗ }
-  obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
-  exact (hU.isBaseChange_extendScalars K' h fun _ ↦ rfl).span_range_eq_top
+  rw [← coe_extendScalarsLinearMap]
+  exact (isBaseChange_extendScalarsLinearMap K' hN).span_range_eq_top
 
 end BaseChange
 

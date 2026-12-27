@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
@@ -20,8 +21,9 @@ import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representabili
 Let `K` be a commutative ring and `N ≥ 1`. A `μ_N`-marked Weierstrass curve `U` over a `K`-algebra
 `R` is *universal* (`TauCeti.MuMarkedWeierstrassCurve.IsUniversal`) if every marked curve over every
 `K`-algebra `A` is the base change of `U` along exactly one homomorphism `R → A` of `K`-algebras. In
-other words, `R` corepresents the functor of marked Weierstrass curves. No isomorphisms are divided
-out: the equation is part of the structure.
+other words, `R` corepresents the functor of marked Weierstrass curves
+(`TauCeti.MuMarkedWeierstrassCurve.functor`), with universal element `U`. No isomorphisms are
+divided out: the equation is part of the structure.
 
 If `N` is invertible in `K`, a universal marked curve exists
 (`TauCeti.MuMarkedWeierstrassCurve.exists_isUniversal`), also when `Y₁(N)` is not a fine moduli
@@ -31,7 +33,10 @@ of functions is `R`.
 
 ## Main declarations
 
+* `TauCeti.MuMarkedWeierstrassCurve.functor`: the functor of marked curves on `K`-algebras.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal`: the universal property.
+* `TauCeti.MuMarkedWeierstrassCurve.isUniversal_iff`: the universal property, in terms of unique
+  homomorphisms.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.lift`: the homomorphism classifying a marked curve.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.algEquiv`: uniqueness.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.coaction`: the coaction `R → R[u, u⁻¹, r, s, t]`,
@@ -196,51 +201,75 @@ end Existence
 
 /-! ### Universal marked curves -/
 
+variable (K N) in
+/-- The functor of `μ_N`-marked Weierstrass curves on `K`-algebras. Homomorphisms act by base
+change. -/
+@[expose, simps obj] noncomputable def functor : CommAlgCat.{u} K ⥤ Type u where
+  obj A := MuMarkedWeierstrassCurve A N
+  map φ := ↾fun X ↦ X.map (φ.hom : _ →+* _)
+  map_id _ := ConcreteCategory.hom_ext _ _ fun X ↦ X.map_id
+  map_comp φ ψ := ConcreteCategory.hom_ext _ _ fun X ↦ by simp [AlgHom.comp_toRingHom]
+
+/-- The functor of marked curves sends a homomorphism to base change along it. -/
+@[simp]
+theorem functor_map_apply {A B : CommAlgCat.{u} K} (φ : A ⟶ B) (X : MuMarkedWeierstrassCurve A N) :
+    (functor K N).map φ X = X.map (φ.hom : A →+* B) :=
+  (rfl)
+
 variable {R : Type u} [CommRing R] [Algebra K R]
 
 variable (K) in
-/-- A marked curve `U` over a `K`-algebra `R` is **universal** if every marked curve over every
-`K`-algebra `A` is the base change of `U` along exactly one homomorphism `R → A` of `K`-algebras. -/
+/-- A marked curve `U` over a `K`-algebra `R` is **universal** if `R` corepresents the functor of
+marked curves on `K`-algebras, with universal element `U`. Equivalently, every marked curve over
+every `K`-algebra `A` is the base change of `U` along exactly one homomorphism `R → A` of
+`K`-algebras (`isUniversal_iff`). -/
 def IsUniversal (U : MuMarkedWeierstrassCurve R N) : Prop :=
-  ∀ ⦃A : Type u⦄ [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N),
-    ∃! φ : R →ₐ[K] A, U.map (φ : R →+* A) = X
-
-/-- The defining property of a universal marked curve. -/
-theorem isUniversal_iff {U : MuMarkedWeierstrassCurve R N} :
-    U.IsUniversal K ↔ ∀ ⦃A : Type u⦄ [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N),
-      ∃! φ : R →ₐ[K] A, U.map (φ : R →+* A) = X :=
-  Iff.rfl
+  ∃ e : (functor K N).CorepresentableBy (.of K R), e.homEquiv (𝟙 _) = U
 
 namespace IsUniversal
 
 variable {U : MuMarkedWeierstrassCurve R N} (hU : U.IsUniversal K)
   {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
+/-- The ring of a universal marked curve corepresents the functor of marked curves. -/
+noncomputable def corepresentableBy : (functor K N).CorepresentableBy (.of K R) :=
+  hU.choose
+
+/-- The bijection of the corepresentation sends a homomorphism to the base change of the universal
+marked curve along it. -/
+@[simp]
+theorem corepresentableBy_homEquiv_apply {A : CommAlgCat.{u} K} (φ : .of K R ⟶ A) :
+    hU.corepresentableBy.homEquiv φ = U.map (φ.hom : R →+* A) := by
+  rw [Functor.CorepresentableBy.homEquiv_eq, corepresentableBy, hU.choose_spec, functor_map_apply]
+
 /-- The homomorphism which **classifies** a marked curve `X` over a `K`-algebra `A`: the one along
 which the universal marked curve is carried to `X`. -/
 noncomputable def lift (X : MuMarkedWeierstrassCurve A N) : R →ₐ[K] A :=
-  (hU X).choose
+  (hU.corepresentableBy.homEquiv (Y := .of K A) |>.symm X).hom
 
 /-- The universal marked curve is carried to `X` by the homomorphism classifying `X`. -/
 @[simp]
 theorem map_lift (X : MuMarkedWeierstrassCurve A N) : U.map (hU.lift X : R →+* A) = X :=
-  (hU X).choose_spec.1
-
-/-- The classifying homomorphism is the only one which carries the universal marked curve to `X`. -/
-theorem eq_lift {X : MuMarkedWeierstrassCurve A N} {φ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = X) :
-    φ = hU.lift X :=
-  (hU X).choose_spec.2 φ h
-
-/-- A homomorphism classifies the marked curve which it produces. -/
-@[simp]
-theorem lift_map (φ : R →ₐ[K] A) : hU.lift (U.map (φ : R →+* A)) = φ :=
-  (hU.eq_lift rfl).symm
+  (hU.corepresentableBy_homEquiv_apply _).symm.trans (Equiv.apply_symm_apply _ X)
 
 include hU in
 /-- Homomorphisms out of `R` are equal if they carry the universal marked curve to the same
 curve. -/
 theorem algHom_ext {φ ψ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = U.map (ψ : R →+* A)) : φ = ψ :=
-  (hU.eq_lift h).trans (hU.lift_map ψ)
+  congrArg CommAlgCat.Hom.hom <| hU.corepresentableBy.homEquiv.injective
+    (a₁ := CommAlgCat.ofHom φ) (a₂ := CommAlgCat.ofHom ψ) <|
+      (hU.corepresentableBy_homEquiv_apply (CommAlgCat.ofHom φ)).trans
+        (h.trans (hU.corepresentableBy_homEquiv_apply (CommAlgCat.ofHom ψ)).symm)
+
+/-- The classifying homomorphism is the only one which carries the universal marked curve to `X`. -/
+theorem eq_lift {X : MuMarkedWeierstrassCurve A N} {φ : R →ₐ[K] A} (h : U.map (φ : R →+* A) = X) :
+    φ = hU.lift X :=
+  hU.algHom_ext (h.trans (hU.map_lift X).symm)
+
+/-- A homomorphism classifies the marked curve which it produces. -/
+@[simp]
+theorem lift_map (φ : R →ₐ[K] A) : hU.lift (U.map (φ : R →+* A)) = φ :=
+  (hU.eq_lift rfl).symm
 
 /-- The universal marked curve is classified by the identity. -/
 @[simp]
@@ -253,6 +282,27 @@ theorem lift_map_algHom (X : MuMarkedWeierstrassCurve A N) (φ : A →ₐ[K] B) 
     hU.lift (X.map (φ : A →+* B)) = φ.comp (hU.lift X) := by
   refine (hU.eq_lift ?_).symm
   rw [AlgHom.comp_toRingHom, ← map_map, map_lift]
+
+end IsUniversal
+
+/-- A marked curve `U` is universal if and only if every marked curve over every `K`-algebra is the
+base change of `U` along exactly one homomorphism of `K`-algebras. -/
+theorem isUniversal_iff {U : MuMarkedWeierstrassCurve R N} :
+    U.IsUniversal K ↔ ∀ ⦃A : Type u⦄ [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N),
+      ∃! φ : R →ₐ[K] A, U.map (φ : R →+* A) = X := by
+  refine ⟨fun hU A _ _ X ↦ ⟨hU.lift X, hU.map_lift X, fun φ h ↦ hU.eq_lift h⟩, fun h ↦ ?_⟩
+  -- the values of `Equiv.ofBijective f _` are those of `f` by definition
+  refine ⟨{ homEquiv := .ofBijective (fun φ ↦ (functor K N).map φ U) ⟨fun φ ψ hφ ↦ ?_, fun X ↦ ?_⟩
+            homEquiv_comp := fun φ ψ ↦ Functor.map_comp_apply (functor K N) ψ φ U },
+    Functor.map_id_apply (functor K N) (.of K R) U⟩
+  · exact CommAlgCat.hom_ext ((h _).unique hφ rfl)
+  · obtain ⟨φ, hφ, -⟩ := h X
+    exact ⟨CommAlgCat.ofHom φ, hφ⟩
+
+namespace IsUniversal
+
+variable {U : MuMarkedWeierstrassCurve R N} (hU : U.IsUniversal K)
+  {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
 /-- The **coaction** `R → R[u, u⁻¹, r, s, t]` on the ring of the universal marked curve `U`. It
 classifies the transform of `U` by the universal change of variables. -/
@@ -289,26 +339,28 @@ variable {R' : Type u} [CommRing R'] [Algebra K R'] {U' : MuMarkedWeierstrassCur
 `algEquiv` carries `U` to `U'` (`map_algEquiv`), and it is the only isomorphism which does
 (`eq_algEquiv`). -/
 noncomputable def algEquiv : R ≃ₐ[K] R' :=
-  .ofAlgHom (hU.lift U') (hU'.lift U) (by rw [← lift_map_algHom, map_lift, lift_self])
-    (by rw [← lift_map_algHom, map_lift, lift_self])
+  CommAlgCat.algEquivOfIso (hU.corepresentableBy.uniqueUpToIso hU'.corepresentableBy)
+
+/-- The isomorphism `algEquiv` carries the universal marked curve `U` to `U'`. -/
+@[simp]
+theorem map_algEquiv : U.map (hU.algEquiv hU' : R →+* R') = U' := by
+  have h := hU.corepresentableBy.homEquiv_uniqueUpToIso_hom hU'.corepresentableBy
+  rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply] at h
+  exact h.trans U'.map_id
 
 /-- The isomorphism `algEquiv` is the classifying homomorphism. -/
 @[simp]
 theorem coe_algEquiv : (hU.algEquiv hU' : R →ₐ[K] R') = hU.lift U' :=
-  (rfl)
-
-/-- The isomorphism `algEquiv` carries the universal marked curve `U` to `U'`. -/
-@[simp]
-theorem map_algEquiv : U.map (hU.algEquiv hU' : R →+* R') = U' :=
-  hU.map_lift U'
+  hU.eq_lift (hU.map_algEquiv hU')
 
 /-- An isomorphism of `K`-algebras which carries `U` to `U'` is `algEquiv`. -/
 theorem eq_algEquiv {e : R ≃ₐ[K] R'} (h : U.map (e : R →+* R') = U') : e = hU.algEquiv hU' :=
-  AlgEquiv.coe_toAlgHom_injective (hU.eq_lift h)
+  AlgEquiv.coe_toAlgHom_injective ((hU.eq_lift h).trans (hU.coe_algEquiv hU').symm)
 
 /-- The inverse of `algEquiv` is `algEquiv` with the two universal marked curves exchanged. -/
 @[simp]
 theorem algEquiv_symm : (hU.algEquiv hU').symm = hU'.algEquiv hU :=
+  -- the inverse of `uniqueUpToIso` is defined by exchanging the two corepresentations
   (rfl)
 
 end AlgEquiv
@@ -319,7 +371,7 @@ include hU in
 theorem baseChange (K' : Type u) [CommRing K'] [Algebra K K'] :
     (U.map ((Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R) :
       R →+* K' ⊗[K] R)).IsUniversal K' := by
-  intro A _ _ X
+  refine isUniversal_iff.mpr fun A _ _ X ↦ ?_
   let : Algebra K A := .compHom A (algebraMap K K')
   have : IsScalarTower K K' A := .of_algebraMap_eq' rfl
   let e := Algebra.TensorProduct.liftEquivRight K K' R A
@@ -375,21 +427,26 @@ private theorem exists_isUniversal_flat (hN : IsUnit (N : K)) :
   obtain ⟨a, ha⟩ := Spec.map_surjective
     (e.inv ≫ Z.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K (Universal.EllipticRingOver K))))
   let : Algebra K R := a.hom.toAlgebra
+  have haR : CommRingCat.ofHom (algebraMap K R) = a := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  rw [← haR] at ha
   have hflat : Module.Flat K R := by
     have : Flat (Spec.map (CommRingCat.ofHom (algebraMap K (Universal.EllipticRingOver K)))) :=
       Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr
         (inferInstanceAs (Module.Flat K (Universal.EllipticRingOver K))))
-    exact Flat.SpecMap_iff.mp (ha ▸ inferInstance : Flat (Spec.map a))
+    exact RingHom.flat_algebraMap_iff.mp (Flat.SpecMap_iff.mp (ha ▸ inferInstance :
+      Flat (Spec.map (CommRingCat.ofHom (algebraMap K R)))))
   obtain ⟨U, hU⟩ := exists_classifyingMap_eq D (A := R) e.inv ha.symm
   have hmap {A : Type u} [CommRing A] [Algebra K A] (φ : R →ₐ[K] A) :
       classifyingMap D (U.map (φ : R →+* A)) ≫ e.hom =
         Spec.map (CommRingCat.ofHom (φ : R →+* A)) := by
     rw [classifyingMap_map, hU, Category.assoc, e.inv_hom_id, Category.comp_id]
-  refine ⟨R, inferInstance, inferInstance, U, fun A _ _ X ↦ ?_, hflat⟩
+  refine ⟨R, inferInstance, inferInstance, U, isUniversal_iff.mpr fun A _ _ X ↦ ?_, hflat⟩
   obtain ⟨f, hf⟩ := Spec.map_surjective (classifyingMap D X ≫ e.hom)
   have hfK : f.hom.comp (algebraMap K R) = algebraMap K A := by
     refine congrArg CommRingCat.Hom.hom (Spec.map_injective
-      (?_ : Spec.map (a ≫ f) = Spec.map (CommRingCat.ofHom (algebraMap K A))))
+      (?_ : Spec.map (CommRingCat.ofHom (algebraMap K R) ≫ f) =
+        Spec.map (CommRingCat.ofHom (algebraMap K A))))
     rw [Spec.map_comp, ha, hf, Category.assoc, e.hom_inv_id_assoc,
       reassoc_of% classifyingMap_comp_hom D X]
     exact (toUniversalCurve K X.curve).base_structureMap

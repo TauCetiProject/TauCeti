@@ -62,6 +62,9 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
       [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
     obtain ⟨b, rfl⟩ := Spec.map_surjective b
     let : Algebra k R := b.hom.toAlgebra
+    have hb : CommRingCat.ofHom (algebraMap k R) = b := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    rw [← hb]
     obtain ⟨D, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
     let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
       toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm

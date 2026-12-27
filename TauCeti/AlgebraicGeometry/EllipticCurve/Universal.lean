@@ -815,7 +815,8 @@ theorem exists_isReduced_map_eq {k : Type u} [CommRing k] [IsReduced k] (a : k �
   let : Algebra k R := a.toAlgebra
   ⟨Universal.EllipticRingOver k, inferInstance, inferInstance, inferInstance,
     Universal.ellipticCurveOver k, inferInstance, W.specializeEllipticOver k,
-    W.map_specializeEllipticOver k, (W.specializeEllipticOver k).comp_algebraMap⟩
+    W.map_specializeEllipticOver k,
+    (W.specializeEllipticOver k).comp_algebraMap.trans a.algebraMap_toAlgebra⟩
 
 variable (C : VariableChange R)
 

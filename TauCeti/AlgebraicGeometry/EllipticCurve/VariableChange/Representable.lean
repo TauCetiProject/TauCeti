@@ -381,6 +381,8 @@ theorem isBaseChange_mapAlgHom {K K' B B' : Type u} [CommRing K] [CommRing K'] [
     [CommRing B'] [Algebra K B] [Algebra K B'] [Algebra K K'] [Algebra K' B']
     [IsScalarTower K K' B'] {f : B →ₐ[K] B'} (hf : IsBaseChange K' f.toLinearMap) :
     IsBaseChange K' (mapAlgHom f).toLinearMap := by
+  -- below, `algebraMap B B'` is `f` and `algebraMap (ChangeRing B) (ChangeRing B')` is `map f`, by
+  -- definition of `RingHom.toAlgebra`
   let : Algebra B B' := (f : B →+* B').toAlgebra
   let : Algebra (ChangeRing B) (ChangeRing B') := (map (f : B →+* B')).toAlgebra
   have : IsScalarTower B (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq'
