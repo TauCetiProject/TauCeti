@@ -53,8 +53,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_pow_eq_zero (D : M.
     D.d (X := op U) (a ^ p) = 0 := by
   let δ : Derivation ℤ Γ(X, U) Γ(M, U) :=
     .mk' (D.d (X := op U)).toIntLinearMap fun a b ↦ D.d_mul a b
-  have hδ (b : Γ(X, U)) : δ b = D.d (X := op U) b := by
-    simp only [δ, Derivation.coe_mk', AddMonoidHom.coe_toIntLinearMap]
+  have hδ (b : Γ(X, U)) : δ b = D.d (X := op U) b :=
+    congr_fun (Derivation.coe_mk' _ _) b
   rw [← hδ]
   exact δ.map_pow_eq_zero_of_natCast_eq_zero (natCast_app_eq_zero hX U) a
 
