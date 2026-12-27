@@ -37,8 +37,9 @@ trees of each positive size. Every simply generated law is invariant under the m
   `TauCeti.PlaneTree.simplyGeneratedLaw_singleton`: evaluation on sets and at a tree.
 * `TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw`: almost every tree has the prescribed size.
 * `TauCeti.PlaneTree.lintegral_simplyGeneratedLaw`: integrals as normalized weighted sums.
-* `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`: the law is a probability measure
-  when its normalizer is nonzero and finite.
+* `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`,
+  `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw_iff`: the law is a probability measure
+  exactly when its normalizer is nonzero and finite.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff`: the law is the zero measure exactly when
   its normalizer is zero or infinite.
 * `TauCeti.PlaneTree.isZeroOrProbabilityMeasure_simplyGeneratedLaw`: every simply generated law
@@ -150,6 +151,15 @@ theorem simplyGeneratedLaw_eq_zero_iff (w : ℕ → ℝ≥0∞) (n : ℕ) :
   rw [← Measure.measure_univ_eq_zero, simplyGeneratedLaw_apply]
   simp only [Set.indicator_univ]
   rw [← partitionFunction_def, ENNReal.div_eq_zero_iff]
+
+/-- A simply generated law is a probability measure exactly when its normalizer is nonzero and
+finite. -/
+theorem isProbabilityMeasure_simplyGeneratedLaw_iff (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    IsProbabilityMeasure (simplyGeneratedLaw w n) ↔
+      partitionFunction w n ≠ 0 ∧ partitionFunction w n ≠ ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_simplyGeneratedLaw w n h.1 h.2⟩
+  rw [← not_or, ← simplyGeneratedLaw_eq_zero_iff]
+  exact h.ne_zero
 
 /-- Every simply generated law is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) :

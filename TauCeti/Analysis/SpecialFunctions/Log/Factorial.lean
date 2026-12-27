@@ -41,9 +41,12 @@ every real `x ≥ 0`.
   for `1 ≤ x`.
 * `Real.abs_log_floor_factorial_sub_le`: `|log ⌊x⌋₊! - (x log x - x)| ≤ (1 / 2) log x + 1`
   for `1 ≤ x`.
+* `Stirling.add_half_div_exp_one_pow_le_factorial_sq`: `((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`
+  for every `m`, including `m = 0`.
 * `TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow`: `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
+* `TauCeti.tendsto_factorial_mul_div_pow_atTop`: `n! (b / n) ^ n → ∞` for `e ≤ b`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
 -/
 
@@ -175,6 +178,47 @@ theorem sum_log_div_le (hx : 0 ≤ x) : ∑ k ∈ Finset.Icc 1 ⌊x⌋₊, log (
 
 end Real
 
+namespace Stirling
+
+open Real in
+/-- A lower bound for the squared factorial, valid for every natural `m`:
+`((m + 1/2) / e) ^ (2 m + 1) ≤ (m!) ^ 2`. -/
+theorem add_half_div_exp_one_pow_le_factorial_sq (m : ℕ) :
+    ((m + 1 / 2) / exp 1) ^ (2 * m + 1) ≤ (m ! : ℝ) ^ 2 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · have h : (1 / 2 : ℝ) / exp 1 ≤ 1 :=
+      (div_le_one (exp_pos 1)).2 (by linarith [one_le_exp zero_le_one])
+    simpa using h
+  have hm' : (1 : ℝ) ≤ m := mod_cast Nat.one_le_iff_ne_zero.2 hm
+  -- `(1 + 1 / (2 m)) ^ (2 m) ≤ e` replaces `m + 1/2` by `m` in the base.
+  have hbase : ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ m ^ (2 * m) * exp 1 := by
+    have h : (m : ℝ) + 1 / 2 ≤ m * exp (1 / (2 * m)) := by
+      have := mul_le_mul_of_nonneg_left (add_one_le_exp (1 / (2 * m : ℝ))) m.cast_nonneg
+      refine le_trans (le_of_eq ?_) this
+      field_simp
+      ring
+    calc ((m : ℝ) + 1 / 2) ^ (2 * m) ≤ (m * exp (1 / (2 * m))) ^ (2 * m) := by gcongr
+      _ = m ^ (2 * m) * exp 1 := by
+        rw [mul_pow, ← exp_natCast_mul]
+        congr 2
+        push_cast
+        field_simp
+  calc ((m + 1 / 2) / exp 1) ^ (2 * m + 1)
+      = ((m : ℝ) + 1 / 2) ^ (2 * m) * (m + 1 / 2) / exp 1 ^ (2 * m + 1) := by
+        rw [div_pow, pow_succ ((m : ℝ) + 1 / 2)]
+    _ ≤ m ^ (2 * m) * exp 1 * (2 * π * m) / exp 1 ^ (2 * m + 1) := by
+        gcongr
+        nlinarith [two_le_pi]
+    _ = (√(2 * π * m) * (m / exp 1) ^ m) ^ 2 := by
+        rw [mul_pow, sq_sqrt (by positivity), div_pow, div_pow, ← pow_mul, ← pow_mul, pow_succ,
+          mul_comm m 2]
+        field_simp
+    _ ≤ (m ! : ℝ) ^ 2 := by
+        gcongr
+        exact le_factorial_stirling m
+
+end Stirling
+
 namespace TauCeti
 
 open Filter
@@ -208,5 +252,23 @@ theorem eventually_factorial_succ_mul_pow_le {d : ℝ} (hd : 0 < d) (hde : d < R
   have hfac := Real.log_factorial_le (n + 1)
   push_cast at hfac ⊢
   linarith only [hfac, herr]
+
+/-- For `e ≤ b`, the quantity `n! (b / n) ^ n` tends to infinity with `n`: by Stirling's lower bound
+it is at least `√(2πn)`. For `0 ≤ b < e` it tends to `0` instead. -/
+theorem tendsto_factorial_mul_div_pow_atTop {b : ℝ} (hb : Real.exp 1 ≤ b) :
+    Tendsto (fun n : ℕ ↦ (n ! : ℝ) * (b / n) ^ n) atTop atTop := by
+  have hb0 : 0 < b := (Real.exp_pos 1).trans_le hb
+  refine tendsto_atTop_mono' _ ?_ (Real.tendsto_sqrt_atTop.comp
+    (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : 0 < 2 * Real.pi)))
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  calc √(2 * Real.pi * n) ≤ √(2 * Real.pi * n) * (b / Real.exp 1) ^ n :=
+        le_mul_of_one_le_right (Real.sqrt_nonneg _)
+          (one_le_pow₀ ((one_le_div (Real.exp_pos 1)).2 hb))
+    _ = √(2 * Real.pi * n) * (n / Real.exp 1) ^ n * (b / n) ^ n := by
+        rw [mul_assoc (√_), ← mul_pow]
+        field_simp
+    _ ≤ n ! * (b / n) ^ n := by
+        gcongr
+        exact le_factorial_stirling n
 
 end TauCeti

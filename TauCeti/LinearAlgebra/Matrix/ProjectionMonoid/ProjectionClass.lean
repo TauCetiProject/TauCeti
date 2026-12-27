@@ -50,6 +50,16 @@ theorem projectionClass_def (hp : IsStarProjection p) :
       (diagonal fun _ : Fin 1 ↦ p) (isStarProjection_diagonal_iff.2 fun _ ↦ hp))) :=
   (rfl)
 
+/-- In `K₀(K⁺)`, the class of a projection `p` of `K` is the class of the `1 × 1` matrix with entry
+`p`, seen as an element of the unitization `K⁺`. -/
+theorem coe_projectionClass (hp : IsStarProjection p) :
+    (projectionClass R hp : ProjectionKZero (Unitization R K)) =
+      GrothendieckAddGroup.of (ProjectionMonoid.mk (diagonal fun _ : Fin 1 ↦ (p : Unitization R K))
+        (isStarProjection_diagonal_iff.2 fun _ ↦ hp.inr)) := by
+  rw [projectionClass_def, coe_ofProjectionKZero, ProjectionKZero.map_of_mk]
+  congr 2
+  simp [diagonal_map]
+
 /-- **Murray–von Neumann invariance.** Projections `p = v⋆ v` and `q = v v⋆` have the same class in
 `K₀(K)`. -/
 theorem projectionClass_eq_of_star_mul_self_eq (hp : IsStarProjection p) (hq : IsStarProjection q)
@@ -81,6 +91,14 @@ theorem map_projectionClass (φ : K →⋆ₙₐ[R] L) (hp : IsStarProjection p)
   rw [projectionClass_def, projectionClass_def, map_ofProjectionKZero, ProjectionKZero.map_of_mk]
   congr 3
   simp [diagonal_map]
+
+/-- Unital star homomorphisms preserve the class of the unit. -/
+theorem map_projectionClass_one {A B : Type*} [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+    [Ring B] [StarRing B] [Algebra R B] [StarModule R B] (φ : A →⋆ₐ[R] B) :
+    map φ.toNonUnitalStarAlgHom (projectionClass R (.one A)) = projectionClass R (.one B) := by
+  rw [map_projectionClass]
+  congr 1
+  simp
 
 /-- The homomorphism `z ↦ z • p` sends the class `[1]` of `K₀(R)` to the class of `p`. -/
 theorem map_smulProjection_one (hp : IsStarProjection p) :

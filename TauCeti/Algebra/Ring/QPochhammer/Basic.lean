@@ -63,7 +63,9 @@ factorial.
   and over a field `TauCeti.qPochhammer_pow_succ_eq_div`.
 * `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
   `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
-* `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
+* `TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer`: summation by parts, a formula for `x` times the
+  sum of the terms `(b_0 + ⋯ + b_n) q ^ n (x; q)_n`, and its special case
+  `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
@@ -222,15 +224,27 @@ theorem qPochhammer_succ (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = qPochhammer x q n * (1 - x * q ^ n) := by
   simp [qPochhammer_def, prod_range_succ]
 
-/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`, since
+/-- **Summation by parts for q-Pochhammer products.** With the partial sums `s_n = ∑_{m ≤ n} b_m`,
+`x ∑_{n < N} s_n q ^ n (x; q)_n = ∑_{n < N} b_n (x; q)_n - (∑_{n < N} b_n) (x; q)_N`, since
 `x q ^ n (x; q)_n = (x; q)_n - (x; q)_{n + 1}`. -/
-theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
-    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+theorem mul_sum_sum_mul_pow_mul_qPochhammer (x q : R) (b : ℕ → R) (N : ℕ) :
+    x * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * q ^ n * qPochhammer x q n =
+      ∑ n ∈ range N, b n * qPochhammer x q n - (∑ n ∈ range N, b n) * qPochhammer x q N := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [sum_range_succ, ih, qPochhammer_succ]
+    simp only [sum_range_succ _ N, mul_add, ih, qPochhammer_succ]
     ring
+
+/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`. This is
+`TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer` for the coefficients `1, 0, 0, …`. -/
+theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
+    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+  cases N with
+  | zero => simp
+  | succ N =>
+    simpa [mul_add, mul_sum, mul_assoc, sum_range_succ'] using
+      mul_sum_sum_mul_pow_mul_qPochhammer x q (Pi.single 0 1) (N + 1)
 
 /-- Concatenation of q-Pochhammer products: `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`. -/
 theorem qPochhammer_add (x q : R) (m n : ℕ) :
@@ -455,6 +469,26 @@ theorem prod_div_pow_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
     ∏ j ∈ range d, x / (x ^ (j + 1) - 1) = x⁻¹ ^ d.choose 2 / qPochhammer x⁻¹ x⁻¹ d := by
   rw [prod_congr rfl fun j _ ↦ div_pow_succ_sub_one_eq hx j, prod_div_distrib, prod_pow_eq_pow_sum,
     sum_range_id, Nat.choose_two_right, qPochhammer_def]
+
+/-- Reversing a shifted finite quotient removes negative powers of the base. In particular,
+this identity does not divide by either parameter. -/
+theorem qPochhammer_div_qPochhammer_mul_inv_pow (a b : K) {q : K} (hq : q ≠ 0) (n : ℕ) :
+    qPochhammer (b * (q ^ n)⁻¹) q n / qPochhammer (a * (q ^ n)⁻¹) q n =
+      ∏ r ∈ range n, (b - q ^ (r + 1)) / (a - q ^ (r + 1)) := by
+  rw [qPochhammer_def, qPochhammer_def, ← prod_div_distrib, ← prod_range_reflect]
+  refine prod_congr rfl fun r hr ↦ ?_
+  have hrn : r + 1 ≤ n := mem_range.mp hr
+  have hp : q ^ n = q ^ (n - 1 - r) * q ^ (r + 1) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  rw [hp]
+  have hfactor (c : K) :
+      1 - c * (q ^ (n - 1 - r) * q ^ (r + 1))⁻¹ * q ^ (n - 1 - r) =
+        (q ^ (r + 1) - c) / q ^ (r + 1) := by
+    field_simp [hq]
+  rw [hfactor, hfactor, div_div_div_cancel_right₀ (pow_ne_zero _ hq)]
+  rw [← neg_sub b (q ^ (r + 1)), ← neg_sub a (q ^ (r + 1)), neg_div_neg_eq]
 
 end Field
 

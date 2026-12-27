@@ -73,6 +73,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
+* `Matrix.norm_map_le_mul_norm`: if `0 ≤ c` and `‖f x‖ ≤ c * ‖x‖` for all `x`, then
+  `‖A.map f‖ ≤ c * ‖A‖` in the entrywise norm.
 * `Matrix.norm_adjugate_fin_two`, `Matrix.norm_inv_fin_two_of_det_eq_one`: adjugation and
   determinant-one inversion preserve the entrywise norm in dimension two. For this height on
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
@@ -136,6 +138,14 @@ theorem norm_mul_le_two_mul_norm {R m n : Type*} [NonUnitalSeminormedRing R]
     [Fintype m] [Fintype n] (A : Matrix m (Fin 2) R) (B : Matrix (Fin 2) n R) :
     ‖A * B‖ ≤ 2 * ‖A‖ * ‖B‖ := by
   simpa using norm_mul_le_card_mul_norm A B
+
+/-- A map that multiplies norms by at most `c ≥ 0` does so for the entrywise norm of matrices. -/
+theorem norm_map_le_mul_norm {α β m n : Type*} [SeminormedAddCommGroup α]
+    [SeminormedAddCommGroup β] [Fintype m] [Fintype n] (A : Matrix m n α) (f : α → β) {c : ℝ}
+    (hc : 0 ≤ c) (hf : ∀ a, ‖f a‖ ≤ c * ‖a‖) : ‖A.map f‖ ≤ c * ‖A‖ := by
+  refine (norm_le_iff (by positivity)).2 fun i j ↦ (hf (A i j)).trans ?_
+  gcongr
+  exact norm_apply_le_norm A
 
 /-- The adjugate of a two-by-two matrix has the same entrywise norm as the original matrix. -/
 theorem norm_adjugate_fin_two {R : Type*} [SeminormedCommRing R]
@@ -311,8 +321,7 @@ theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace
   · simpa only [RingHom.mapMatrix_apply] using
       h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix
   -- The inverse matrices depend continuously on the point.
-  have hM : Continuous fun x ↦ M.map (FunLike.evalRingHom _ x) :=
-    continuous_matrix fun i j ↦ by simpa using (M i j).continuous
+  have hM := M.continuous_map_evalRingHom
   have hinv : Continuous fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) := by
     -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
     have hval : Topology.IsEmbedding (Units.val : GL n A → Matrix n n A) :=

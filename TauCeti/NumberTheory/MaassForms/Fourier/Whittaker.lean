@@ -1,0 +1,487 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.MaassForms.Fourier.Mode
+public import TauCeti.NumberTheory.MaassForms.SpectralParameter
+import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.Integral
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace
+import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.K
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Topology.LimUnder
+
+/-!
+# The Fourier–Whittaker expansion of a Maass form
+
+Let `f` be a Maass form of level `N`, nebentypus `χ` and eigenvalue `λ`, let `σ ∈ SL₂(ℤ)`, and let
+`w = cuspWidthGamma0 N σ` be the width of the cusp `σ ∞`. Write `e(t) = exp(2πit)`. The *allowed
+frequencies* at that cusp are the real numbers `ν` with `e(ν) = cuspMultiplier χ σ`; they form a
+coset `ν₀ + ℤ`, and are the integers at a regular cusp. At an allowed frequency `ν` the Fourier mode
+`g_ν` of `f` (`TauCeti.MaassForms.fourierModeAt`) solves `g_ν'' = ((2πν/w)² - λ/y²) g_ν`. This file
+proves that at an allowed frequency `ν ≠ 0` it is the decaying solution,
+
+`g_ν(y) = 2 a(ν) √y K_μ(2π|ν|y/w)`, `μ² = 1/4 - λ`,
+
+where `μ = besselOrder λ` is `i r` for `λ = 1/4 + r²` and real for an exceptional eigenvalue, and
+defines the **Fourier coefficients** `a(ν)` of `f`. The Fourier expansion of `f` becomes the
+**Fourier–Whittaker expansion**
+
+`f(σ(x + iy)) = c(y) + 2 √y ∑_{ν ≠ 0} a(ν) K_μ(2π|ν|y/w) e(νx/w)`,
+
+where `ν` runs over the allowed frequencies, and the constant term `c` occurs only at a regular
+cusp. For a cusp form there is no constant term.
+
+## Why the modes decay
+
+Since `f` is square-integrable, `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`
+(`TauCeti.MaassForms.IsSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq`). Let `ν ≠ 0` be
+an allowed frequency. For large `y` the coefficient `(2πν/w)² - λ/y²` is nonnegative, so `|g_ν|²` is
+convex there, and a convex function integrable against `y⁻²` is nonincreasing. Hence `g_ν` is
+bounded as `y → ∞`, which excludes the exponentially growing solutions of the equation.
+
+## The coefficients
+
+The coefficient `a(ν)` is defined without reference to Bessel functions, as the limit of
+`√(|ν|/w) e^{2π|ν|y/w} g_ν(y)` as `y → ∞`. At an allowed frequency the limit exists, since
+`K_μ(u) ~ √(π/(2u)) e^{-u}`. The coefficients are additive in `f`, also for forms of different
+eigenvalues. At `∞`, where the allowed frequencies are the integers, the reflection `z ↦ -conj z`
+exchanges the coefficients of index `n` and `-n`, and the coefficients of `z ↦ f (d z)` are
+`√d a(n / d)` for `d ∣ n`, and `0` otherwise.
+
+## Main definitions
+
+* `TauCeti.MaassForms.fourierCoefficientAt N σ f ν`: the Fourier coefficient at the cusp `σ ∞`.
+* `TauCeti.MaassForms.fourierCoefficient f n`: the `n`-th Fourier coefficient at the cusp `∞`.
+
+## Main results
+
+* `TauCeti.MaassForms.IsMaassForm.fourierModeAt_eq`: the modes at the nonzero allowed frequencies,
+  with `TauCeti.MaassForms.fourierCoefficientAt_eq_of_eventually_eq` for the uniqueness of the
+  coefficient.
+* `TauCeti.MaassForms.IsMaassForm.tendsto_fourierCoefficientAt`: the limit formula for the
+  coefficients at the allowed frequencies.
+* `TauCeti.MaassForms.IsMaassForm.hasSum_fourierCoefficientAt`: the expansion of a Maass form at any
+  cusp, with the special cases
+  `TauCeti.MaassForms.IsMaassForm.hasSum_fourierCoefficientAt_of_isRegularCusp`,
+  `TauCeti.MaassForms.IsMaassForm.hasSum_fourierCoefficientAt_of_constantTerm_eq_zero` and
+  `TauCeti.MaassForms.IsMaassCuspForm.hasSum_fourierCoefficientAt` of a regular cusp, of a cusp
+  without constant term, and of a cusp form.
+* `TauCeti.MaassForms.IsMaassForm.fourierModeAt_one_eq`,
+  `TauCeti.MaassForms.fourierCoefficient_eq_of_eventually_eq`,
+  `TauCeti.MaassForms.IsMaassForm.tendsto_fourierCoefficient`: the modes, the uniqueness of the
+  coefficients and their limit formula at `∞`.
+* `TauCeti.MaassForms.IsMaassForm.hasSum_fourierCoefficient`,
+  `TauCeti.MaassForms.IsMaassCuspForm.hasSum_fourierCoefficient`: the expansion at `∞`.
+* `TauCeti.MaassForms.IsAutomorphic.fourierCoefficient_reflection`,
+  `TauCeti.MaassForms.IsMaassForm.fourierCoefficient_comp_scaleGL_smul`: the coefficients of the
+  reflection and of a dilate.
+
+## References
+
+* H. Iwaniec, *Spectral Methods of Automorphic Forms*, 2nd ed., Graduate Studies in Mathematics
+  **53**, AMS, 2002, Chapter 1 and §3.4 (the Fourier expansion of an automorphic form).
+* W. Duke, Ö. Imamoglu and Á. Tóth, *Geometric invariants for real quadratic fields*, Ann. of
+  Math. **184** (2016), §5, (5.6)–(5.7) (the normalization `2 √y a(n) K_{ir}(2π|n|y)`).
+-/
+
+public noncomputable section
+
+open Complex UpperHalfPlane CongruenceSubgroup Set Filter Topology Asymptotics
+open TauCeti.UpperHalfPlane
+open scoped MatrixGroups Real InnerProductSpace
+
+namespace TauCeti.MaassForms
+
+variable {N : ℕ} {χ : DirichletCharacter ℂ N} {σ : SL(2, ℤ)} {f g : ℍ → ℂ} {lam ν y : ℝ}
+
+/-! ### The modes are Whittaker functions -/
+
+/-- **The modes of nonzero frequency of a Maass form are bounded at the cusp**: at a frequency
+`ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, `g_ν(y) = O(1)` as `y → ∞`. -/
+theorem IsMaassForm.isBigO_fourierModeAt [NeZero N] (hf : IsMaassForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (hν0 : ν ≠ 0) :
+    fourierModeAt N σ f ν =O[atTop] fun _ ↦ (1 : ℝ) := by
+  set w : ℝ := (cuspWidthGamma0 N σ : ℝ) with hw
+  have hw0 : 0 < w := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
+  set G := fourierModeAt N σ f ν
+  have hG : ContDiffOn ℝ 2 G (Ioi 0) :=
+    contDiffOn_fourierModeAt (n := 2) (fun z ↦ hf.isSmooth.contDiffAt 2 z) σ ν
+  have hG' : ContDiffOn ℝ 1 (deriv G) (Ioi 0) := hG.deriv_of_isOpen isOpen_Ioi (by norm_num)
+  -- beyond some height the coefficient `(2πν/w)² - λ/y²` is nonnegative
+  have hq : ∀ᶠ y : ℝ in atTop, 0 ≤ (2 * π * ν / w) ^ 2 - lam / y ^ 2 := by
+    have h0 : Tendsto (fun y : ℝ ↦ lam / y ^ 2) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)
+    have hpos : 0 < (2 * π * ν / w) ^ 2 := by positivity
+    filter_upwards [h0.eventually_lt_const hpos] with y hy using (sub_pos.mpr hy).le
+  obtain ⟨Y₀, hY₀⟩ := eventually_atTop.mp hq
+  set Y := max Y₀ w
+  have hY : 0 < Y := hw0.trans_le (le_max_right _ _)
+  have hsub : Ioi Y ⊆ Ioi 0 := Ioi_subset_Ioi hY.le
+  have hconv : ConvexOn ℝ (Ici Y) fun y ↦ ‖G y‖ ^ 2 := by
+    refine (convex_Ici Y).convexOn_norm_sq_of_hasDerivWithinAt2_nonneg (f' := deriv G)
+      (f'' := deriv (deriv G)) (hG.continuousOn.mono fun y hy ↦ hY.trans_le hy) ?_ ?_ ?_ <;>
+      rw [interior_Ici] <;> intro y hy
+    · exact ((hG.differentiableOn two_ne_zero).differentiableAt
+        (Ioi_mem_nhds (hsub hy))).hasDerivAt.hasDerivWithinAt
+    · exact ((hG'.differentiableOn one_ne_zero).differentiableAt
+        (Ioi_mem_nhds (hsub hy))).hasDerivAt.hasDerivWithinAt
+    · have hode := hf.deriv_deriv_fourierModeAt hν (hsub hy)
+      have hsm : deriv (deriv G) y = ((2 * π * ν / w) ^ 2 - lam / y ^ 2 : ℝ) • G y := by
+        rw [hode, real_smul, hw]
+        push_cast
+        rfl
+      rw [hsm, real_inner_smul_right, real_inner_self_eq_norm_sq]
+      have := hY₀ y ((le_max_left _ _).trans (mem_Ioi.mp hy).le)
+      positivity
+  have hint := hf.isSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq hf.isAutomorphic
+    hf.continuous.aestronglyMeasurable σ ν
+  have hanti := hconv.antitoneOn_of_integrableOn_div_sq
+    (hint.mono_set (Ioi_subset_Ioi (le_max_right _ _)))
+  refine IsBigO.of_bound ‖G Y‖ ((eventually_ge_atTop Y).mono fun y hy ↦ ?_)
+  rw [norm_one, mul_one]
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hanti self_mem_Ici hy hy)
+
+/-- At a frequency `ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, the mode of a Maass form is a multiple
+of `√y K_μ(2π|ν|y/w)`. -/
+private theorem IsMaassForm.exists_fourierModeAt_eq [NeZero N] (hf : IsMaassForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (hν0 : ν ≠ 0) :
+    ∃ α : ℂ, ∀ y : ℝ, 0 < y → fourierModeAt N σ f ν y =
+      α * √y * positiveAxisBesselK (besselOrder lam) (2 * π * |ν| / cuspWidthGamma0 N σ * y) := by
+  set w : ℝ := (cuspWidthGamma0 N σ : ℝ) with hw
+  have hw0 : 0 < w := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
+  have hc : 0 < 2 * π * |ν| / w := by positivity
+  have hG : ContDiffOn ℝ 2 (fourierModeAt N σ f ν) (Ioi 0) :=
+    contDiffOn_fourierModeAt (n := 2) (fun z ↦ hf.isSmooth.contDiffAt 2 z) σ ν
+  have hG' : ContDiffOn ℝ 1 (deriv (fourierModeAt N σ f ν)) (Ioi 0) :=
+    hG.deriv_of_isOpen isOpen_Ioi (by norm_num)
+  refine exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO hc
+    (hG.differentiableOn two_ne_zero) (hG'.differentiableOn one_ne_zero) (fun y hy ↦ ?_)
+    hc (by simpa using hf.isBigO_fourierModeAt hν hν0)
+  have habs : ((|ν| : ℝ) : ℂ) ^ 2 = (ν : ℂ) ^ 2 := by rw [← ofReal_pow, sq_abs, ofReal_pow]
+  rw [hf.deriv_deriv_fourierModeAt hν hy, besselOrder_sq, ← ofReal_natCast, ← hw]
+  push_cast
+  rw [div_pow, div_pow, mul_pow _ ((|ν| : ℝ) : ℂ), habs]
+  ring
+
+/-! ### The Fourier coefficients -/
+
+variable (N) in
+/-- **The Fourier coefficient** `a(ν)` of `f` at the cusp `σ ∞`, for the real frequency `ν`: the
+limit of `√(|ν|/w) e^{2π|ν|y/w} g_ν(y)` as `y → ∞`, where `g_ν = fourierModeAt N σ f ν` and `w` is
+the width of the cusp. For a Maass form and an allowed frequency `ν` the limit exists
+(`IsMaassForm.tendsto_fourierCoefficientAt`), and for `ν ≠ 0` it is the coefficient in
+`g_ν(y) = 2 a(ν) √y K_μ(2π|ν|y/w)` (`IsMaassForm.fourierModeAt_eq`). If the limit does not exist,
+the value is unspecified. At `ν = 0` it is `0`; the mode of frequency `0` is the constant term. -/
+def fourierCoefficientAt (σ : SL(2, ℤ)) (f : ℍ → ℂ) (ν : ℝ) : ℂ :=
+  limUnder atTop fun y : ℝ ↦ ((√(|ν| / cuspWidthGamma0 N σ) *
+    Real.exp (2 * π * |ν| / cuspWidthGamma0 N σ * y) : ℝ) : ℂ) * fourierModeAt N σ f ν y
+
+variable (N) in
+theorem fourierCoefficientAt_def (σ : SL(2, ℤ)) (f : ℍ → ℂ) (ν : ℝ) :
+    fourierCoefficientAt N σ f ν = limUnder atTop fun y : ℝ ↦
+      ((√(|ν| / cuspWidthGamma0 N σ) *
+        Real.exp (2 * π * |ν| / cuspWidthGamma0 N σ * y) : ℝ) : ℂ) * fourierModeAt N σ f ν y :=
+  (rfl)
+
+/-- The coefficient of frequency `0` is `0`. -/
+@[simp]
+theorem fourierCoefficientAt_zero_right (σ : SL(2, ℤ)) (f : ℍ → ℂ) :
+    fourierCoefficientAt N σ f 0 = 0 := by
+  rw [fourierCoefficientAt_def]
+  simpa using (tendsto_const_nhds (x := (0 : ℂ)) (f := atTop (α := ℝ))).limUnder_eq
+
+@[simp]
+theorem fourierCoefficientAt_zero_left (σ : SL(2, ℤ)) (ν : ℝ) :
+    fourierCoefficientAt N σ 0 ν = 0 := by
+  rw [fourierCoefficientAt_def]
+  simpa using (tendsto_const_nhds (x := (0 : ℂ)) (f := atTop (α := ℝ))).limUnder_eq
+
+/-- If the mode of frequency `ν ≠ 0` is `2 a √y K_μ(2π|ν|y/w)` for large `y`, the limit defining the
+coefficient is `a`. -/
+private theorem tendsto_fourierCoefficientAt_of_eq [NeZero N] {μ a : ℂ} (hν0 : ν ≠ 0)
+    (h : ∀ᶠ y : ℝ in atTop, fourierModeAt N σ f ν y =
+      2 * a * √y * positiveAxisBesselK μ (2 * π * |ν| / cuspWidthGamma0 N σ * y)) :
+    Tendsto (fun y : ℝ ↦ ((√(|ν| / cuspWidthGamma0 N σ) *
+      Real.exp (2 * π * |ν| / cuspWidthGamma0 N σ * y) : ℝ) : ℂ) * fourierModeAt N σ f ν y)
+      atTop (𝓝 a) := by
+  have hw0 : (0 : ℝ) < cuspWidthGamma0 N σ := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
+  have ht := (tendsto_sqrt_mul_exp_mul_positiveAxisBesselK μ
+    (c := 2 * π * |ν| / cuspWidthGamma0 N σ) (by positivity)).const_mul a
+  rw [mul_one] at ht
+  refine ht.congr' ?_
+  filter_upwards [h] with y hy
+  have hs : √(2 * (2 * π * |ν| / cuspWidthGamma0 N σ) * y / π) =
+      2 * √(|ν| / cuspWidthGamma0 N σ) * √y := by
+    rw [show 2 * (2 * π * |ν| / cuspWidthGamma0 N σ) * y / π =
+      2 ^ 2 * (|ν| / cuspWidthGamma0 N σ) * y by field_simp,
+      Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+  rw [hy, hs]
+  push_cast
+  ring
+
+/-- **Uniqueness of the coefficient**: if the mode of frequency `ν ≠ 0` is `2 a √y K_μ(2π|ν|y/w)`
+for large `y`, for some order `μ`, then `a` is the Fourier coefficient. -/
+theorem fourierCoefficientAt_eq_of_eventually_eq [NeZero N] {μ a : ℂ} (hν0 : ν ≠ 0)
+    (h : ∀ᶠ y : ℝ in atTop, fourierModeAt N σ f ν y =
+      2 * a * √y * positiveAxisBesselK μ (2 * π * |ν| / cuspWidthGamma0 N σ * y)) :
+    fourierCoefficientAt N σ f ν = a :=
+  (fourierCoefficientAt_def N σ f ν).trans (tendsto_fourierCoefficientAt_of_eq hν0 h).limUnder_eq
+
+/-- **The modes of a Maass form are Whittaker functions.** For a Maass form `f` of eigenvalue `λ`
+and a frequency `ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, the mode of `f` at the cusp `σ ∞` of width
+`w` is `g_ν(y) = 2 a(ν) √y K_μ(2π|ν|y/w)`, where `μ = besselOrder λ`. -/
+theorem IsMaassForm.fourierModeAt_eq [NeZero N] (hf : IsMaassForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (hν0 : ν ≠ 0) (hy : 0 < y) :
+    fourierModeAt N σ f ν y = 2 * fourierCoefficientAt N σ f ν * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |ν| / cuspWidthGamma0 N σ * y) := by
+  obtain ⟨α, hα⟩ := hf.exists_fourierModeAt_eq hν hν0
+  have h2 (y : ℝ) (hy : 0 < y) := (hα y hy).trans
+    (by rw [mul_div_cancel₀ α two_ne_zero] : _ = 2 * (α / 2) * √y * _)
+  rw [h2 y hy, fourierCoefficientAt_eq_of_eventually_eq hν0 ((eventually_gt_atTop 0).mono h2)]
+
+/-- **The limit formula for the Fourier coefficients** of a Maass form: `a(ν) = lim_{y → ∞} √(|ν|/w)
+e^{2π|ν|y/w} g_ν(y)`, for every `ν` with `e(ν) = cuspMultiplier χ σ`. -/
+theorem IsMaassForm.tendsto_fourierCoefficientAt [NeZero N] (hf : IsMaassForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) :
+    Tendsto (fun y : ℝ ↦ ((√(|ν| / cuspWidthGamma0 N σ) *
+      Real.exp (2 * π * |ν| / cuspWidthGamma0 N σ * y) : ℝ) : ℂ) * fourierModeAt N σ f ν y)
+      atTop (𝓝 (fourierCoefficientAt N σ f ν)) := by
+  rcases eq_or_ne ν 0 with rfl | hν0
+  · simp
+  · exact tendsto_fourierCoefficientAt_of_eq hν0
+      ((eventually_gt_atTop 0).mono fun y hy ↦ hf.fourierModeAt_eq hν hν0 hy)
+
+/-- **The Fourier coefficients are additive on Maass forms**, whose eigenvalues and nebentypen may
+differ, at a frequency `ν` that is allowed for both: `e(ν) = cuspMultiplier χ σ` and
+`e(ν) = cuspMultiplier χ' σ`. -/
+theorem IsMaassForm.fourierCoefficientAt_add [NeZero N] {χ' : DirichletCharacter ℂ N} {lam' : ℝ}
+    (hf : IsMaassForm N χ lam f) (hg : IsMaassForm N χ' lam' g)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ)
+    (hν' : cexp (2 * π * I * ν) = cuspMultiplier χ' σ) :
+    fourierCoefficientAt N σ (f + g) ν =
+      fourierCoefficientAt N σ f ν + fourierCoefficientAt N σ g ν := by
+  refine (fourierCoefficientAt_def N σ (f + g) ν).trans (Tendsto.limUnder_eq
+    (((hf.tendsto_fourierCoefficientAt hν).add (hg.tendsto_fourierCoefficientAt hν')).congr
+      fun y ↦ ?_))
+  rw [fourierModeAt_add hf.continuous hg.continuous, mul_add]
+
+/-- The Fourier coefficients of a scalar multiple of a Maass form, at a frequency `ν` with
+`e(ν) = cuspMultiplier χ σ`. -/
+theorem IsMaassForm.fourierCoefficientAt_const_smul [NeZero N] (hf : IsMaassForm N χ lam f)
+    (c : ℂ) (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) :
+    fourierCoefficientAt N σ (c • f) ν = c * fourierCoefficientAt N σ f ν := by
+  refine tendsto_nhds_unique ((hf.const_smul c).tendsto_fourierCoefficientAt hν)
+    (((hf.tendsto_fourierCoefficientAt hν).const_mul c).congr fun y ↦ ?_)
+  rw [fourierModeAt_const_smul, mul_left_comm]
+
+/-! ### The expansion -/
+
+open scoped Classical in
+/-- **The Fourier–Whittaker expansion of a Maass form at any cusp**: for
+`e(ν) = cuspMultiplier χ σ`,
+`f(σ(x + iy)) - c(y) = 2 √y ∑_{n ∈ ℤ} a(ν + n) K_μ(2π|ν + n|y/w) e((ν + n)x/w)`,
+where `c` is the constant term if the cusp `σ ∞` is regular, and `0` if it is irregular. A summand
+with `ν + n = 0` is `0`. -/
+theorem IsMaassForm.hasSum_fourierCoefficientAt [NeZero N] (hf : IsMaassForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (x : ℝ) (hy : 0 < y) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficientAt N σ f (ν + n) * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |ν + n| / cuspWidthGamma0 N σ * y) *
+        cexp (2 * π * I * (ν + n) * x / cuspWidthGamma0 N σ))
+      (f (σ • pt x y) - if IsRegularCusp χ σ then constantTerm N σ f y else 0) := by
+  have hνn (n : ℤ) : cexp (2 * π * I * ((ν + n : ℝ) : ℂ)) = cuspMultiplier χ σ := by
+    rw [ofReal_add, ofReal_intCast, exp_two_pi_mul_I_mul_add_intCast, hν]
+  have hsum := hf.hasSum_fourierModeAt hν x hy
+  split_ifs with hσ
+  · -- at a regular cusp `ν` is an integer `m`, and the mode at `n = -m` is the constant term
+    obtain ⟨m, hm⟩ := exp_two_pi_mul_I_mul_eq_one_iff.mp (hν.trans ((isRegularCusp_iff χ σ).mp hσ))
+    obtain rfl : ν = m := by exact_mod_cast hm
+    refine (hsum.sub (hasSum_ite_eq (-m) (constantTerm N σ f y))).congr_fun fun n ↦ ?_
+    rcases eq_or_ne n (-m) with rfl | hn
+    · simp
+    · have h0 : (m : ℝ) + n ≠ 0 := fun h ↦ hn (eq_neg_of_add_eq_zero_right (by exact_mod_cast h))
+      rw [ite_eq_right hn, sub_zero, hf.fourierModeAt_eq (hνn n) h0 hy]
+  · rw [sub_zero]
+    refine hsum.congr_fun fun n ↦ ?_
+    have h0 : ν + n ≠ 0 := fun h ↦ hσ ((isRegularCusp_iff χ σ).mpr (by simp [← hνn n, h]))
+    rw [hf.fourierModeAt_eq (hνn n) h0 hy]
+
+/-- **The Fourier–Whittaker expansion without constant term.** Let `f` be a Maass form and
+`e(ν) = cuspMultiplier χ σ`. If the cusp `σ ∞` is irregular, or if the constant term of `f` there
+vanishes at the height `y`, then
+`f(σ(x + iy)) = 2 √y ∑_{n ∈ ℤ} a(ν + n) K_μ(2π|ν + n|y/w) e((ν + n)x/w)`. -/
+theorem IsMaassForm.hasSum_fourierCoefficientAt_of_constantTerm_eq_zero [NeZero N]
+    (hf : IsMaassForm N χ lam f) (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (x : ℝ)
+    (hy : 0 < y) (hc : IsRegularCusp χ σ → constantTerm N σ f y = 0) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficientAt N σ f (ν + n) * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |ν + n| / cuspWidthGamma0 N σ * y) *
+        cexp (2 * π * I * (ν + n) * x / cuspWidthGamma0 N σ)) (f (σ • pt x y)) := by
+  have h := hf.hasSum_fourierCoefficientAt hν x hy
+  split_ifs at h with hσ
+  · rwa [hc hσ, sub_zero] at h
+  · rwa [sub_zero] at h
+
+/-- **The Fourier–Whittaker expansion of a Maass form at a regular cusp**, with constant term `c`:
+`f(σ(x + iy)) - c(y) = 2 √y ∑_{n ∈ ℤ} a(n) K_μ(2π|n|y/w) e(nx/w)`. The summand at `n = 0` is `0`. -/
+theorem IsMaassForm.hasSum_fourierCoefficientAt_of_isRegularCusp [NeZero N]
+    (hf : IsMaassForm N χ lam f) (hσ : IsRegularCusp χ σ) (x : ℝ) (hy : 0 < y) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficientAt N σ f n * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| / cuspWidthGamma0 N σ * y) *
+        cexp (2 * π * I * n * x / cuspWidthGamma0 N σ))
+      (f (σ • pt x y) - constantTerm N σ f y) := by
+  have h := hf.hasSum_fourierCoefficientAt (ν := 0)
+    (by simpa using hσ.exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier 0) x hy
+  rw [ite_eq_left hσ] at h
+  simpa using h
+
+/-- **The Fourier–Whittaker expansion of a Maass cusp form at any cusp**: for
+`e(ν) = cuspMultiplier χ σ`,
+`f(σ(x + iy)) = 2 √y ∑_{n ∈ ℤ} a(ν + n) K_μ(2π|ν + n|y/w) e((ν + n)x/w)`. -/
+theorem IsMaassCuspForm.hasSum_fourierCoefficientAt [NeZero N] (hf : IsMaassCuspForm N χ lam f)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (x : ℝ) (hy : 0 < y) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficientAt N σ f (ν + n) * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |ν + n| / cuspWidthGamma0 N σ * y) *
+        cexp (2 * π * I * (ν + n) * x / cuspWidthGamma0 N σ)) (f (σ • pt x y)) :=
+  hf.toIsMaassForm.hasSum_fourierCoefficientAt_of_constantTerm_eq_zero hν x hy fun hσ ↦
+    (isCuspidal_iff_constantTerm_eq_zero hf.isAutomorphic.apply_cuspGeneratorGamma0_smul).mp
+      hf.isCuspidal σ hσ y hy
+
+/-! ### The cusp `∞` -/
+
+/-- **The `n`-th Fourier coefficient** `a(n)` of `f` at the cusp `∞`, in the normalization
+`f(x + iy) = c(y) + 2 √y ∑_{n ≠ 0} a(n) K_μ(2π|n|y) e(nx)`. The width of `∞` is `1` at every
+positive level, so the coefficient does not depend on a level (`fourierCoefficientAt_one`). -/
+def fourierCoefficient (f : ℍ → ℂ) (n : ℤ) : ℂ :=
+  fourierCoefficientAt 1 1 f n
+
+/-- At every positive level the coefficients at the cusp `1 ∞ = ∞` are `fourierCoefficient f`. -/
+@[simp]
+theorem fourierCoefficientAt_one [NeZero N] (f : ℍ → ℂ) (n : ℤ) :
+    fourierCoefficientAt N 1 f n = fourierCoefficient f n := by
+  simp only [fourierCoefficient, fourierCoefficientAt_def, fourierModeAt_one, cuspWidthGamma0_one]
+
+/-- The coefficient at `∞` as the limit of `√|n| e^{2π|n|y} ∫₀¹ f(x + iy) e(-nx) dx`. -/
+theorem fourierCoefficient_eq_limUnder (f : ℍ → ℂ) (n : ℤ) :
+    fourierCoefficient f n = limUnder atTop fun y : ℝ ↦
+      ((√|(n : ℝ)| * Real.exp (2 * π * |(n : ℝ)| * y) : ℝ) : ℂ) *
+        ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x)) * f (pt x y) := by
+  simp only [fourierCoefficient, fourierCoefficientAt_def, fourierModeAt_one, cuspWidthGamma0_one,
+    Nat.cast_one, div_one, ofReal_intCast]
+
+@[simp]
+theorem fourierCoefficient_zero_left (n : ℤ) : fourierCoefficient 0 n = 0 :=
+  fourierCoefficientAt_zero_left 1 n
+
+@[simp]
+theorem fourierCoefficient_zero_right (f : ℍ → ℂ) : fourierCoefficient f 0 = 0 := by
+  rw [fourierCoefficient, Int.cast_zero, fourierCoefficientAt_zero_right]
+
+/-- **The limit formula for the Fourier coefficients at `∞`** of a Maass form:
+`a(n) = lim_{y → ∞} √|n| e^{2π|n|y} ∫₀¹ f(x + iy) e(-nx) dx`, for every integer `n`. -/
+theorem IsMaassForm.tendsto_fourierCoefficient [NeZero N] (hf : IsMaassForm N χ lam f) (n : ℤ) :
+    Tendsto (fun y : ℝ ↦ ((√|(n : ℝ)| * Real.exp (2 * π * |(n : ℝ)| * y) : ℝ) : ℂ) *
+      ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x)) * f (pt x y))
+      atTop (𝓝 (fourierCoefficient f n)) := by
+  simpa only [fourierCoefficientAt_one, fourierModeAt_one, cuspWidthGamma0_one, Nat.cast_one,
+    div_one, ofReal_intCast] using hf.tendsto_fourierCoefficientAt
+      ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
+
+/-- **The modes at `∞` of a Maass form are Whittaker functions**: for an integer `n ≠ 0`, the mode
+of frequency `n` at `∞` of a Maass form of eigenvalue `λ` is `g_n(y) = 2 a(n) √y K_μ(2π|n|y)`,
+where `μ = besselOrder λ`. -/
+theorem IsMaassForm.fourierModeAt_one_eq [NeZero N] (hf : IsMaassForm N χ lam f) {n : ℤ}
+    (hn : n ≠ 0) (hy : 0 < y) :
+    fourierModeAt N 1 f n y = 2 * fourierCoefficient f n * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| * y) := by
+  simpa using hf.fourierModeAt_eq
+    ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
+    (Int.cast_ne_zero.mpr hn) hy
+
+/-- **Uniqueness of the coefficient at `∞`**: if the mode of frequency `n ≠ 0` at `∞` is
+`2 a √y K_μ(2π|n|y)` for large `y`, for some order `μ`, then `a` is the `n`-th Fourier
+coefficient. -/
+theorem fourierCoefficient_eq_of_eventually_eq [NeZero N] {n : ℤ} {μ a : ℂ} (hn : n ≠ 0)
+    (h : ∀ᶠ y : ℝ in atTop, fourierModeAt N 1 f n y =
+      2 * a * √y * positiveAxisBesselK μ (2 * π * |(n : ℝ)| * y)) :
+    fourierCoefficient f n = a := by
+  rw [← fourierCoefficientAt_one (N := N)]
+  exact fourierCoefficientAt_eq_of_eventually_eq (Int.cast_ne_zero.mpr hn) (by simpa using h)
+
+/-- **The coefficients at `∞` are additive on Maass forms**, whose levels, nebentypen and
+eigenvalues may differ. -/
+theorem IsMaassForm.fourierCoefficient_add [NeZero N] {M : ℕ} [NeZero M]
+    {χ' : DirichletCharacter ℂ M} {lam' : ℝ} (hf : IsMaassForm N χ lam f)
+    (hg : IsMaassForm M χ' lam' g) (n : ℤ) :
+    fourierCoefficient (f + g) n = fourierCoefficient f n + fourierCoefficient g n := by
+  refine (fourierCoefficient_eq_limUnder (f + g) n).trans (Tendsto.limUnder_eq
+    (((hf.tendsto_fourierCoefficient n).add (hg.tendsto_fourierCoefficient n)).congr fun y ↦ ?_))
+  have h := fourierModeAt_add (N := 1) (σ := 1) (ν := n) (y := y) hf.continuous hg.continuous
+  simp only [fourierModeAt_one, ofReal_intCast] at h
+  rw [h, mul_add]
+
+/-- The coefficients at `∞` of a scalar multiple of a Maass form. -/
+theorem IsMaassForm.fourierCoefficient_const_smul [NeZero N] (hf : IsMaassForm N χ lam f) (c : ℂ)
+    (n : ℤ) : fourierCoefficient (c • f) n = c * fourierCoefficient f n := by
+  simpa using hf.fourierCoefficientAt_const_smul c
+    ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
+
+/-- **The Fourier–Whittaker expansion of a Maass form at `∞`**, with constant term `c`:
+`f(x + iy) - c(y) = 2 √y ∑_{n ∈ ℤ} a(n) K_μ(2π|n|y) e(nx)`. The summand at `n = 0` is `0`. -/
+theorem IsMaassForm.hasSum_fourierCoefficient [NeZero N] (hf : IsMaassForm N χ lam f) (x : ℝ)
+    (hy : 0 < y) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficient f n * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| * y) * cexp (2 * π * I * n * x))
+      (f (pt x y) - constantTerm N 1 f y) := by
+  simpa using hf.hasSum_fourierCoefficientAt_of_isRegularCusp (isRegularCusp_one_right χ) x hy
+
+/-- **The Fourier–Whittaker expansion of a Maass cusp form at `∞`**:
+`f(x + iy) = 2 √y ∑_{n ∈ ℤ} a(n) K_μ(2π|n|y) e(nx)`. -/
+theorem IsMaassCuspForm.hasSum_fourierCoefficient [NeZero N] (hf : IsMaassCuspForm N χ lam f)
+    (x : ℝ) (hy : 0 < y) :
+    HasSum (fun n : ℤ ↦ 2 * fourierCoefficient f n * √y *
+      positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| * y) * cexp (2 * π * I * n * x))
+      (f (pt x y)) := by
+  simpa using hf.hasSum_fourierCoefficientAt (σ := 1) (ν := 0) (by simp) x hy
+
+/-! ### Reflection and dilation -/
+
+/-- **The reflection reverses the Fourier coefficients**: `z ↦ f (-conj z)` has `n`-th coefficient
+`a(-n)`. -/
+theorem IsAutomorphic.fourierCoefficient_reflection (hf : IsAutomorphic N χ f) (n : ℤ) :
+    fourierCoefficient (MaassForms.reflection f) n = fourierCoefficient f (-n) := by
+  simp only [fourierCoefficient, fourierCoefficientAt_def]
+  refine Filter.limUnder_congr ?_
+  filter_upwards [eventually_gt_atTop 0] with y hy
+  rw [hf.fourierModeAt_one_reflection n hy, Int.cast_neg, abs_neg]
+
+/-- **The Fourier coefficients of a dilate**: for a Maass form `f` with coefficients `a(n)`, the
+`n`-th coefficient of `z ↦ f (d z)` is `√d a(n / d)` if `d ∣ n`, and `0` otherwise. -/
+theorem IsMaassForm.fourierCoefficient_comp_scaleGL_smul [NeZero N] (hf : IsMaassForm N χ lam f)
+    (d : ℕ) [NeZero d] (n : ℤ) :
+    fourierCoefficient (fun z ↦ f (scaleGL d • z)) n =
+      if (d : ℤ) ∣ n then √d * fourierCoefficient f (n / d) else 0 := by
+  have hd : (0 : ℝ) < d := Nat.cast_pos.mpr (NeZero.pos d)
+  have hmode (y : ℝ) (hy : 0 < y) :=
+    hf.isAutomorphic.fourierModeAt_one_comp_scaleGL_smul (M := 1) d n hy
+  simp only [fourierModeAt_one, ofReal_intCast] at hmode
+  rw [fourierCoefficient_eq_limUnder]
+  refine Tendsto.limUnder_eq ?_
+  split_ifs with hdn
+  · refine (((hf.tendsto_fourierCoefficient (n / d)).comp
+      (tendsto_id.const_mul_atTop hd)).const_mul (√d : ℂ)).congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with y hy
+    rw [hmode y hy, ite_eq_left hdn]
+    obtain ⟨m, rfl⟩ := hdn
+    rw [Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr (NeZero.ne d))]
+    simp only [Function.comp_apply, id]
+    rw [← mul_assoc, ← ofReal_mul, ← mul_assoc, ← Real.sqrt_mul hd.le, Int.cast_mul,
+      Int.cast_natCast, abs_mul, abs_of_pos hd,
+      show 2 * π * |(m : ℝ)| * (d * y) = 2 * π * (d * |(m : ℝ)|) * y by ring]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with y hy
+    rw [hmode y hy, ite_eq_right hdn, mul_zero]
+
+end TauCeti.MaassForms

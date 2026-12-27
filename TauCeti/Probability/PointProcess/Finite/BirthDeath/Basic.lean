@@ -190,7 +190,8 @@ private theorem lintegral_birthDeathProposal_weighted (μ : Measure S) (W : Set 
       p * ∫⁻ ξ, F (insert ξ x) ∂(μ.restrict W).weighted φ + ((1 - p : ℝ≥0) : ℝ≥0∞) *
         if x = ∅ then F ∅ else (x.card : ℝ≥0∞)⁻¹ * ∑ η ∈ x, F (x.erase η) := by
   rw [birthDeathProposal_def, lintegral_add_measure, lintegral_smul_measure,
-    lintegral_smul_measure, lintegral_map hF (measurable_insert_config_left x)]
+    lintegral_smul_measure,
+    lintegral_map hF (measurable_apply_insert (F := fun y ↦ y) measurable_id x)]
   simp only [smul_eq_mul]
   split_ifs with hx
   · rw [lintegral_dirac' _ hF]
@@ -225,8 +226,9 @@ theorem isProbabilityMeasure_birthDeathProposal (hc : ∫⁻ u in W, (φ u : ℝ
     Measure.isProbabilityMeasure_weighted_iff.2 ⟨pos_iff_ne_zero.2 hc, hc'⟩
   constructor
   rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
-    Measure.map_apply (measurable_insert_config_left x) .univ, Set.preimage_univ, measure_univ,
-    smul_eq_mul, smul_eq_mul, mul_one, mul_one, ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
+    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
+    Set.preimage_univ, measure_univ, smul_eq_mul, smul_eq_mul, mul_one, mul_one,
+    ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
     ENNReal.coe_one]
 
 /-- The birth–death proposal depends measurably on the configuration, for every birth density. -/
@@ -267,7 +269,8 @@ instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] :
     IsFiniteKernel (birthDeathProposalKernel μ W φ p) := by
   refine ⟨⟨p + 1, by finiteness, fun x ↦ ?_⟩⟩
   rw [birthDeathProposalKernel_apply, birthDeathProposal_def, add_apply, smul_apply, smul_apply,
-    ite_dirac_erase_univ, Measure.map_apply (measurable_insert_config_left x) .univ,
+    ite_dirac_erase_univ,
+    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
     Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
   exact add_le_add (mul_le_of_le_one_right' prob_le_one) (by exact_mod_cast tsub_le_self)
 

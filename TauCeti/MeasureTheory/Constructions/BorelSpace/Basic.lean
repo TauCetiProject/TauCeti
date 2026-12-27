@@ -51,6 +51,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 ## Main results
 
 * `IsSigmaCompact.measurableSet`
+* `ContinuousOn.measurable_indicator`
 * `ContinuousOn.measurableSet_preimage_inter`
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
@@ -66,6 +67,8 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
   parametrized continuously by a σ-compact space is measurable in a Hausdorff space with
   measurable open sets. No action laws are required.
+* `ContinuousVAdd.measurableVAdd₂`: a jointly continuous additive action is jointly measurable if
+  the acting type or the space is second countable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -75,6 +78,14 @@ public section
 
 open MeasureTheory Topology
 
+/-- A jointly continuous additive action is jointly measurable if the acting type or the space is
+second countable. This is the additive form of `ContinuousSMul.measurableSMul₂`. -/
+instance (priority := 100) ContinuousVAdd.measurableVAdd₂ {M α : Type*} [TopologicalSpace M]
+    [MeasurableSpace M] [OpensMeasurableSpace M] [TopologicalSpace α]
+    [SecondCountableTopologyEither M α] [MeasurableSpace α] [BorelSpace α] [VAdd M α]
+    [ContinuousVAdd M α] : MeasurableVAdd₂ M α :=
+  ⟨continuous_vadd.measurable⟩
+
 /-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
 theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {s : Set X} (hs : IsSigmaCompact s) :
@@ -82,6 +93,15 @@ theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X
   obtain ⟨K, hK, hk⟩ := hs
   rw [← hk]
   exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
+
+/-- A function that is continuous on a measurable set, extended by zero, is measurable. -/
+theorem ContinuousOn.measurable_indicator {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y] [Zero Y]
+    {f : X → Y} {s : Set X} (hf : ContinuousOn f s) (hs : MeasurableSet s) :
+    Measurable (s.indicator f) := by
+  classical
+  rw [← Set.piecewise_eq_indicator]
+  exact hf.measurable_piecewise continuousOn_const hs
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/
