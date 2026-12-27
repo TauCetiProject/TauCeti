@@ -392,11 +392,6 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
-/-- The vertex of `d` has positive degree iff it has finitely many darts, that is, iff `d` is a
-periodic point of the rotation. -/
-theorem vertexDegree_pos_iff {d : D} : 0 < M.vertexDegree d ↔ d ∈ periodicPts M.σ := by
-  rw [vertexDegree_def, minimalPeriod_pos_iff_mem_periodicPts]
-
 /-- The face of `d` has positive degree iff it is finite, that is, iff `d` is a periodic point of
 the face permutation. -/
 theorem faceDegree_pos_iff {d : D} : 0 < M.faceDegree d ↔ d ∈ periodicPts M.facePerm := by

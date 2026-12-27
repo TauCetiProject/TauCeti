@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import Mathlib.Logic.Equiv.Bool
 import TauCeti.Examples.Combinatorics.CombinatorialMap.Bipartite
+import TauCeti.GroupTheory.Perm.ProdCongr
 
 /-!
 # Examples of locally finite maps
@@ -55,15 +56,14 @@ example : loop.ballDarts 0 1 = Set.univ := by
 /-- The bi-infinite path: the vertices are the integers, the dart `(n, true)` goes from `n` to
 `n + 1` and the dart `(n, false)` goes from `n` to `n - 1`. The rotation exchanges the two darts at
 a vertex. -/
-def line : LocallyFiniteMap (ℤ × Bool) where
-  σ := (Equiv.refl ℤ).prodCongr boolNot
-  α := Involutive.toPerm (fun x ↦ (cond x.2 (x.1 + 1) (x.1 - 1), !x.2))
-    (by rintro ⟨n, _ | _⟩ <;> simp)
-  α_involutive := by rintro ⟨n, _ | _⟩ <;> simp
-  α_free := by rintro ⟨n, _ | _⟩ <;> simp
-  σ_periodic d := mk_mem_periodicPts two_pos <| by
-    have h : Involutive ((Equiv.refl ℤ).prodCongr boolNot) := by rintro ⟨n, _ | _⟩ <;> simp
-    exact congrFun (h.iterate_even even_two) d
+def line : LocallyFiniteMap (ℤ × Bool) :=
+  have hα : Involutive fun x : ℤ × Bool ↦ (cond x.2 (x.1 + 1) (x.1 - 1), !x.2) := by
+    rintro ⟨n, _ | _⟩ <;> simp
+  { σ := Equiv.prodCongrRight fun _ ↦ boolNot
+    α := hα.toPerm
+    α_involutive := hα.toPerm_involutive
+    α_free := by rintro ⟨n, _ | _⟩ <;> simp
+    σ_periodic d := mk_mem_periodicPts two_pos (Prod.ext rfl (Bool.not_not d.2)) }
 
 /-- The rotation of the line exchanges the two darts at a vertex. -/
 @[simp]
@@ -78,39 +78,30 @@ theorem line_α_true (n : ℤ) : line.α (n, true) = (n + 1, false) := (rfl)
 @[simp]
 theorem line_α_false (n : ℤ) : line.α (n, false) = (n - 1, true) := (rfl)
 
+/-- The face permutation of the line adds `1` to the vertex of a rightward dart and subtracts `1`
+from the vertex of a leftward dart. -/
+theorem line_facePerm :
+    line.facePerm = Equiv.prodCongrLeft fun b ↦ Equiv.addRight (cond b 1 (-1) : ℤ) := by
+  ext1 ⟨n, b⟩
+  cases b <;> simp [sub_eq_add_neg]
+
 /-- For every integer `k`, the `k`-th power of the face permutation adds `k` to the vertex of a
 rightward dart and subtracts `k` from the vertex of a leftward dart. -/
 theorem line_facePerm_zpow_apply (k n : ℤ) (b : Bool) :
     (line.facePerm ^ k) (n, b) = (cond b (n + k) (n - k), b) := by
-  induction k with
-  | zero => cases b <;> simp
-  | succ k ih =>
-    rw [add_comm, zpow_one_add, Perm.mul_apply, ih]
-    cases b <;> simp <;> ring
-  | pred k ih =>
-    rw [sub_eq_neg_add, zpow_add, zpow_neg_one, Perm.mul_apply, ih, Perm.inv_eq_iff_eq]
-    cases b <;> simp <;> ring
+  rw [line_facePerm, Perm.prodCongrLeft_zpow]
+  cases b <;> simp [sub_eq_add_neg]
 
 /-- Two darts of the line start at the same vertex iff they have the same first component. -/
 theorem vertexOf_line_eq_iff {x y : ℤ × Bool} :
     line.vertexOf x = line.vertexOf y ↔ x.1 = y.1 := by
-  have hσ : Involutive line.σ := fun ⟨n, b⟩ ↦ by simp
-  obtain ⟨n, b⟩ := x
-  obtain ⟨m, c⟩ := y
-  rw [vertexOf_eq_vertexOf_iff, hσ.sameCycle_iff, line_σ_apply]
-  cases b <;> cases c <;> simp
+  have h : ∀ b c : Bool, boolNot.SameCycle b c := by decide
+  rw [vertexOf_eq_vertexOf_iff, line, Perm.sameCycle_prodCongrRight_iff, and_iff_left (h _ _)]
 
 /-- Two darts of the line lie in the same face iff they have the same direction. -/
 theorem faceOf_line_eq_iff {x y : ℤ × Bool} : line.faceOf x = line.faceOf y ↔ x.2 = y.2 := by
-  obtain ⟨n, b⟩ := x
-  obtain ⟨m, c⟩ := y
-  rw [faceOf_eq_faceOf_iff]
-  constructor
-  · rintro ⟨k, hk⟩
-    rw [line_facePerm_zpow_apply] at hk
-    exact (Prod.mk.inj hk).2
-  · rintro rfl
-    exact ⟨cond b (m - n) (n - m), by rw [line_facePerm_zpow_apply]; cases b <;> simp⟩
+  rw [faceOf_eq_faceOf_iff, line_facePerm, Perm.sameCycle_prodCongrLeft_iff, and_iff_right]
+  exact ⟨cond x.2 (y.1 - x.1) (x.1 - y.1), by cases x.2 <;> simp⟩
 
 /-- The line has two faces, that of the rightward darts and that of the leftward darts. -/
 theorem faceCount_line : line.faceCount = 2 := by

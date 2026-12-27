@@ -171,7 +171,8 @@ theorem boundaryDist_ne_top_iff {ρ d : D} :
     M.boundaryDist ρ d ≠ ⊤ ↔ M.graph.Reachable (M.vertexOf ρ) (M.vertexOf d) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨x, hx, hxd⟩ := M.exists_rootDist_eq_boundaryDist ρ d
-    exact (M.reachable_vertexOf_of_faceOf_eq hx.symm).trans (M.rootDist_ne_top_iff.1 (hxd ▸ h))
+    exact (reachable_vertexOf_iff.2 (M.mem_orbit_cartographicGroup_of_faceOf_eq hx)).trans
+      (M.rootDist_ne_top_iff.1 (hxd ▸ h))
   · exact ne_top_of_le_ne_top (M.rootDist_ne_top_iff.2 h) (M.boundaryDist_le_rootDist ρ d)
 
 /-- In a connected map, all boundary distances are finite. -/

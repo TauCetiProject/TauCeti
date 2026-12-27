@@ -39,8 +39,6 @@ kept.
 * `TauCeti.CombinatorialMap.graph_adj_iff`: two distinct vertices are adjacent exactly when an
   edge of the multigraph joins them.
 * `TauCeti.CombinatorialMap.reachable_vertexOf_α`: the two ends of an edge lie in one component.
-* `TauCeti.CombinatorialMap.reachable_vertexOf_of_faceOf_eq`: the vertices of a face lie in one
-  component.
 * `TauCeti.CombinatorialMap.rootDist_α_right_le`: crossing an edge increases the distance from the
   root by at most `1`.
 * `TauCeti.CombinatorialMap.α_mem_ballDarts_iff`, `TauCeti.CombinatorialMap.ballDarts_mono`,
@@ -110,15 +108,6 @@ theorem neighborSet_graph_subset (v : M.Vertex) :
   obtain ⟨-, d, rfl, rfl⟩ := M.graph_adj_iff_exists_dart.1 hw
   exact ⟨d, rfl, rfl⟩
 
-/-- The vertices of a face lie in one connected component of the graph. -/
-theorem reachable_vertexOf_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
-    M.graph.Reachable (M.vertexOf d) (M.vertexOf d') := by
-  rw [← SimpleGraph.ConnectedComponent.eq]
-  refine (M.faceOf_eq_faceOf_iff.1 h).apply_eq_of_apply_eq
-    (f := fun x ↦ M.graph.connectedComponentMk (M.vertexOf x)) fun x ↦ ?_
-  rw [facePerm_apply, vertexOf_σ]
-  exact SimpleGraph.ConnectedComponent.sound (M.reachable_vertexOf_α x).symm
-
 /-! ### Distances from a root dart -/
 
 /-- The extended graph distance from the vertex of `ρ` to the vertex of `d`. It is `⊤` when no path
@@ -135,6 +124,7 @@ theorem rootDist_eq_zero_iff {ρ d : D} : M.rootDist ρ d = 0 ↔ M.vertexOf ρ 
   SimpleGraph.edist_eq_zero_iff
 
 /-- The root is at distance `0` from itself. -/
+@[simp]
 theorem rootDist_self (ρ : D) : M.rootDist ρ ρ = 0 := by simp
 
 /-- The distance between the vertices of two darts is symmetric. -/
