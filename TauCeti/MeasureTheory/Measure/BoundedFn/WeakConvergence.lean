@@ -20,8 +20,9 @@ together with asymptotic uniform equicontinuity with respect to a totally bounde
 `T` (van der Vaart, Theorem 18.14; van der Vaart–Wellner, Theorems 1.5.4 and 1.5.7).
 
 Every tight Borel measure `L` on `ℓ^∞(T)` is concentrated on the closed separable subspace
-`TauCeti.BoundedFn.uniformContinuousSet ρ` of bounded `ρ`-uniformly continuous functions for some
-totally bounded semimetric `ρ` on `T` (`TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`).
+`TauCeti.BoundedFn.uniformContinuousSubmodule ρ` of bounded `ρ`-uniformly continuous functions for
+some totally bounded semimetric `ρ` on `T`
+(`TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`).
 Conversely, if `(T, ρ)` is totally bounded, every finite-dimensional marginal converges weakly, and
 `X` is asymptotically uniformly `ρ`-equicontinuous, then `X` converges weakly in `ℓ^∞(T)` to a
 tight Borel probability measure concentrated on `UC(T, ρ)`.
@@ -33,7 +34,7 @@ tight Borel probability measure concentrated on `UC(T, ρ)`.
 
 ## Main results
 
-* `TauCeti.TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero`: if `X i`
+* `TauCeti.TendstoInOuterDistribution.measure_uniformContinuousSubmodule_compl_eq_zero`: if `X i`
   converges weakly to `L` along a non-trivial filter and is asymptotically uniformly
   `ρ`-equicontinuous, then `L` is concentrated on `UC(T, ρ)`.
 * `TauCeti.tendstoInOuterDistribution_of_marginal_of_equicontinuous`: weak convergence of all
@@ -132,12 +133,12 @@ end BoundedFn
 
 /-- If `X i` converges weakly to `L` and is asymptotically uniformly `ρ`-equicontinuous, then `L`
 is concentrated on `UC(T, ρ)`. -/
-theorem TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero
+theorem TendstoInOuterDistribution.measure_uniformContinuousSubmodule_compl_eq_zero
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {l : Filter ι} [l.NeBot]
     {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)}
     {ρ : T → T → ℝ} (h : TendstoInOuterDistribution X l L μ)
     (heq : IsAsymptoticallyUniformlyEquicontinuous ρ X l μ) :
-    L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0 := by
+    L (BoundedFn.uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 := by
   let G : ℕ → ℕ → Set (BoundedFn T) := fun m k ↦
     {z | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ((m : ℝ) + 1)⁻¹ < |z s - z t|}
   have hGopen (m k : ℕ) : IsOpen (G m k) := by
@@ -162,7 +163,7 @@ theorem TendstoInOuterDistribution.measure_uniformContinuousSet_compl_eq_zero
     rintro ω ⟨s, t, hst, hgt⟩
     exact ⟨s, t, hst.trans hk, hgt⟩
   refine measure_mono_null (fun z hz ↦ ?_) (measure_iUnion_null hGm)
-  rw [mem_compl_iff, BoundedFn.mem_uniformContinuousSet_iff_le] at hz
+  rw [mem_compl_iff, SetLike.mem_coe, BoundedFn.mem_uniformContinuousSubmodule_iff_le] at hz
   push Not at hz
   obtain ⟨ε, hε, hbad⟩ := hz
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
@@ -417,14 +418,15 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
       TendstoInOuterDistribution (fun i ω ↦ BoundedFn.marginal t (X i ω)) l Lm μ)
     (heq : IsAsymptoticallyUniformlyEquicontinuous ρ X l μ) :
     ∃ L : Measure (BoundedFn T), IsProbabilityMeasure L ∧ IsTightMeasureSet {L} ∧
-      L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0 ∧
+      L (BoundedFn.uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 ∧
       TendstoInOuterDistribution X l L μ := by
   rcases l.eq_or_neBot with rfl | hl
   · refine ⟨Measure.dirac 0, inferInstance, ?_, ?_,
       tendstoInOuterDistribution_iff.2 fun _ ↦ tendsto_bot⟩
     · simpa using isTightMeasureSet_range_dirac_iff.2
         ⟨{0}, isCompact_singleton, fun _ : Unit ↦ mem_singleton (0 : BoundedFn T)⟩
-    · simp [Measure.dirac_apply' _ (BoundedFn.isClosed_uniformContinuousSet ρ).measurableSet.compl]
+    · simp [Measure.dirac_apply' _
+        (BoundedFn.uniformContinuousSubmodule ρ).isClosed.measurableSet.compl]
   choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
   choose π₀ hπS hπρ using fun k t ↦ hS k t
   let π : ∀ k, T → S k := fun k t ↦ ⟨π₀ k t, hπS k t⟩
@@ -447,7 +449,7 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
   obtain ⟨P, hPt, hPcl⟩ := exists_mapClusterPt_of_isTightMeasureSet (l := atTop) (ν := Lp) htight
   have hconv := tendstoInOuterDistribution_of_mapClusterPt_piecewise heq hπρ (Lp := Lp) hL hPcl
   exact ⟨(P : Measure (BoundedFn T)), inferInstance, hPt,
-    hconv.measure_uniformContinuousSet_compl_eq_zero heq, hconv⟩
+    hconv.measure_uniformContinuousSubmodule_compl_eq_zero heq, hconv⟩
 
 /-! ### Converse to weak convergence in `ℓ^∞(T)` -/
 
@@ -457,7 +459,7 @@ theorem TendstoInOuterDistribution.isAsymptoticallyUniformlyEquicontinuous
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)] {l : Filter ι}
     {X : ∀ i, Ω i → BoundedFn T} {L : Measure (BoundedFn T)}
     {ρ : T → T → ℝ} (h : TendstoInOuterDistribution X l L μ)
-    (hUC : L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0) :
+    (hUC : L (BoundedFn.uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0) :
     IsAsymptoticallyUniformlyEquicontinuous ρ X l μ := by
   intro ε hε η hη
   by_cases hL : IsFiniteMeasure L
@@ -489,7 +491,7 @@ theorem TendstoInOuterDistribution.exists_semimetric_isAsymptoticallyUniformlyEq
     ∃ ρ : T → T → ℝ, (∀ t, ρ t t = 0) ∧ (∀ s t, ρ s t = ρ t s) ∧
       (∀ r s t, ρ r t ≤ ρ r s + ρ s t) ∧
       (∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) ∧
-      L (BoundedFn.uniformContinuousSet ρ)ᶜ = 0 ∧
+      L (BoundedFn.uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 ∧
       IsAsymptoticallyUniformlyEquicontinuous ρ X l μ := by
   obtain ⟨ρ, h0, hsymm, htri, htb, hUC⟩ := BoundedFn.exists_semimetric_of_isTightMeasureSet hL
   exact ⟨ρ, h0, hsymm, htri, htb, hUC, h.isAsymptoticallyUniformlyEquicontinuous hUC⟩

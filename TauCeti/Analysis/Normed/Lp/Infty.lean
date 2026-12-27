@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
@@ -44,13 +45,12 @@ limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
-For any `ρ : T → T → ℝ`, `TauCeti.BoundedFn.uniformContinuousSet ρ` is the set `UC(T, ρ)` of
-elements of `ℓ^∞(T)` that are uniformly continuous with respect to `ρ`. It is a closed linear
-subspace of `ℓ^∞(T)` (`TauCeti.BoundedFn.isClosed_uniformContinuousSet`,
-`TauCeti.BoundedFn.zero_mem_uniformContinuousSet`, `TauCeti.BoundedFn.add_mem_uniformContinuousSet`,
-`TauCeti.BoundedFn.smul_mem_uniformContinuousSet`), coincides with uniform continuity when
-`ρ = dist` (`TauCeti.BoundedFn.mem_uniformContinuousSet_dist_iff`), and is separable whenever
-`(T, ρ)` is totally bounded (`TauCeti.BoundedFn.isSeparable_uniformContinuousSet`). For any finite
+For any `ρ : T → T → ℝ`, `TauCeti.BoundedFn.uniformContinuousSubmodule ρ` is the closed linear
+subspace `UC(T, ρ)` of elements of `ℓ^∞(T)` that are uniformly continuous with respect to `ρ`.
+It is monotone in `ρ` (`TauCeti.BoundedFn.uniformContinuousSubmodule_mono`), coincides with
+uniform continuity when `ρ = dist` (`TauCeti.BoundedFn.mem_uniformContinuousSubmodule_dist_iff`),
+and is separable whenever `(T, ρ)` is totally bounded
+(`TauCeti.BoundedFn.isSeparable_uniformContinuousSubmodule`). For any finite
 type `ι` and map `π : T → ι`, `TauCeti.BoundedFn.precompCLM π` is the continuous linear
 precomposition map `(ι → ℝ) →L[ℝ] ℓ^∞(T)`. On any
 totally bounded subset `K ⊆ ℓ^∞(T)`, finitely many coordinates approximate every coordinate
@@ -482,96 +482,68 @@ end iSupAbs
 
 /-! ### Uniformly continuous bounded functions and finite coordinate nets -/
 
-/-- The set `UC(T, ρ)` of bounded real functions on `T` that are uniformly continuous with respect
-to `ρ : T → T → ℝ`. -/
-def uniformContinuousSet (ρ : T → T → ℝ) : Set (BoundedFn T) :=
-  {z | ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}
+/-- The closed linear subspace `UC(T, ρ)` of bounded real functions on `T` that are uniformly
+continuous with respect to `ρ : T → T → ℝ`. -/
+def uniformContinuousSubmodule (ρ : T → T → ℝ) : ClosedSubmodule ℝ (BoundedFn T) where
+  carrier := {z | ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε}
+  zero_mem' ε hε := ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
+  add_mem' {z w} hz hw ε hε := by
+    obtain ⟨δ₁, hδ₁, hz₁⟩ := hz (ε / 2) (half_pos hε)
+    obtain ⟨δ₂, hδ₂, hw₂⟩ := hw (ε / 2) (half_pos hε)
+    refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun s t hst ↦ ?_⟩
+    have h1 := hz₁ s t (hst.trans_le (min_le_left _ _))
+    have h2 := hw₂ s t (hst.trans_le (min_le_right _ _))
+    have hsub : |(z + w) s - (z + w) t| = |(z s - z t) + (w s - w t)| := by
+      simp only [FunLike.coe_add, Pi.add_apply]; congr 1; ring
+    rw [hsub]
+    exact (abs_add_le _ _).trans_lt (by linarith)
+  smul_mem' c {z} hz ε hε := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · exact ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
+    obtain ⟨δ, hδ, hst⟩ := hz (ε / |c|) (div_pos hε (abs_pos.2 hc))
+    refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+    have hsub : |(c • z) s - (c • z) t| = |c| * |z s - z t| := by
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
+    rw [hsub]
+    exact (mul_lt_mul_of_pos_left (hst s t hρ) (abs_pos.2 hc)).trans_eq
+      (mul_div_cancel₀ ε (abs_ne_zero.2 hc))
+  isClosed' := by
+    rw [← closure_subset_iff_isClosed]
+    intro z hz ε hε
+    obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / 3) (by positivity)
+    rw [dist_eq_norm] at hzw
+    obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
+    refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
+    linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst s t hρ]
 
-/-- Membership in `TauCeti.BoundedFn.uniformContinuousSet`. -/
-theorem mem_uniformContinuousSet_iff {ρ : T → T → ℝ} {z : BoundedFn T} :
-    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε :=
+/-- Membership in `TauCeti.BoundedFn.uniformContinuousSubmodule`. -/
+theorem mem_uniformContinuousSubmodule_iff {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ε :=
   Iff.rfl
 
-/-- Equivalent characterization of `TauCeti.BoundedFn.uniformContinuousSet` with non-strict
+/-- Equivalent characterization of `TauCeti.BoundedFn.uniformContinuousSubmodule` with non-strict
 inequality `|z s - z t| ≤ ε`. -/
-theorem mem_uniformContinuousSet_iff_le {ρ : T → T → ℝ} {z : BoundedFn T} :
-    z ∈ uniformContinuousSet ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| ≤ ε := by
+theorem mem_uniformContinuousSubmodule_iff_le {ρ : T → T → ℝ} {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule ρ ↔ ∀ ε > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| ≤ ε := by
+  rw [mem_uniformContinuousSubmodule_iff]
   refine ⟨fun h ε hε ↦ (h ε hε).imp fun _ ⟨hδ, hst⟩ ↦ ⟨hδ, fun s t h ↦ (hst s t h).le⟩,
     fun h ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hst⟩ := h (ε / 2) (half_pos hε)
   exact ⟨δ, hδ, fun s t h ↦ (hst s t h).trans_lt (half_lt_self hε)⟩
 
-/-- `0` belongs to `UC(T, ρ)` for every `ρ`. -/
-@[simp]
-theorem zero_mem_uniformContinuousSet (ρ : T → T → ℝ) :
-    (0 : BoundedFn T) ∈ uniformContinuousSet ρ :=
-  fun ε hε ↦ ⟨1, one_pos, fun _ _ _ ↦ by simpa using hε⟩
-
-/-- `UC(T, ρ)` is closed under addition. -/
-theorem add_mem_uniformContinuousSet {ρ : T → T → ℝ} {z w : BoundedFn T}
-    (hz : z ∈ uniformContinuousSet ρ) (hw : w ∈ uniformContinuousSet ρ) :
-    z + w ∈ uniformContinuousSet ρ := by
-  intro ε hε
-  obtain ⟨δ₁, hδ₁, hz₁⟩ := hz (ε / 2) (half_pos hε)
-  obtain ⟨δ₂, hδ₂, hw₂⟩ := hw (ε / 2) (half_pos hε)
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun s t hst ↦ ?_⟩
-  have h1 := hz₁ s t (hst.trans_le (min_le_left _ _))
-  have h2 := hw₂ s t (hst.trans_le (min_le_right _ _))
-  have hsub : |(z + w) s - (z + w) t| = |(z s - z t) + (w s - w t)| := by
-    simp only [FunLike.coe_add, Pi.add_apply]; congr 1; ring
-  rw [hsub]
-  exact (abs_add_le _ _).trans_lt (by linarith)
-
-/-- `UC(T, ρ)` is closed under scalar multiplication. -/
-theorem smul_mem_uniformContinuousSet {ρ : T → T → ℝ} (c : ℝ) {z : BoundedFn T}
-    (hz : z ∈ uniformContinuousSet ρ) :
-    c • z ∈ uniformContinuousSet ρ := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  intro ε hε
-  obtain ⟨δ, hδ, hst⟩ := hz (ε / |c|) (div_pos hε (abs_pos.2 hc))
-  refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
-  have hsub : |(c • z) s - (c • z) t| = |c| * |z s - z t| := by
-    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
-  rw [hsub]
-  exact (mul_lt_mul_of_pos_left (hst s t hρ) (abs_pos.2 hc)).trans_eq
-    (mul_div_cancel₀ ε (abs_ne_zero.2 hc))
-
-/-- `UC(T, ρ)` is closed under negation. -/
-theorem neg_mem_uniformContinuousSet {ρ : T → T → ℝ} {z : BoundedFn T}
-    (hz : z ∈ uniformContinuousSet ρ) :
-    -z ∈ uniformContinuousSet ρ := by
-  simpa using smul_mem_uniformContinuousSet (-1) hz
-
-/-- `UC(T, ρ)` is closed under subtraction. -/
-theorem sub_mem_uniformContinuousSet {ρ : T → T → ℝ} {z w : BoundedFn T}
-    (hz : z ∈ uniformContinuousSet ρ) (hw : w ∈ uniformContinuousSet ρ) :
-    z - w ∈ uniformContinuousSet ρ := by
-  rw [sub_eq_add_neg]
-  exact add_mem_uniformContinuousSet hz (neg_mem_uniformContinuousSet hw)
-
 /-- `UC(T, ρ)` is monotone in `ρ`. -/
-theorem uniformContinuousSet_mono {ρ₁ ρ₂ : T → T → ℝ} (hρ : ∀ s t, ρ₁ s t ≤ ρ₂ s t) :
-    uniformContinuousSet ρ₁ ⊆ uniformContinuousSet ρ₂ := fun _ hz ε hε ↦
-  let ⟨δ, hδ, h⟩ := hz ε hε
-  ⟨δ, hδ, fun s t hst ↦ h s t ((hρ s t).trans_lt hst)⟩
+theorem uniformContinuousSubmodule_mono {ρ₁ ρ₂ : T → T → ℝ} (hρ : ∀ s t, ρ₁ s t ≤ ρ₂ s t) :
+    uniformContinuousSubmodule ρ₁ ≤ uniformContinuousSubmodule ρ₂ := fun _ hz ↦
+  mem_uniformContinuousSubmodule_iff.2 fun ε hε ↦
+    let ⟨δ, hδ, h⟩ := mem_uniformContinuousSubmodule_iff.1 hz ε hε
+    ⟨δ, hδ, fun s t hst ↦ h s t ((hρ s t).trans_lt hst)⟩
 
 /-- On a pseudometric space, `UC(T, dist)` consists of the uniformly continuous bounded
 functions. -/
 @[simp]
-theorem mem_uniformContinuousSet_dist_iff [PseudoMetricSpace T] {z : BoundedFn T} :
-    z ∈ uniformContinuousSet (dist : T → T → ℝ) ↔ UniformContinuous (z : T → ℝ) := by
-  simp only [mem_uniformContinuousSet_iff, Metric.uniformContinuous_iff, Real.dist_eq]
-
-/-- `UC(T, ρ)` is closed in `ℓ^∞(T)` for every `ρ : T → T → ℝ`. -/
-theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniformContinuousSet ρ) := by
-  rw [← closure_subset_iff_isClosed]
-  intro z hz ε hε
-  obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / 3) (by positivity)
-  rw [dist_eq_norm] at hzw
-  obtain ⟨δ, hδ, hst⟩ := hw (ε / 3) (by positivity)
-  refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
-  linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst s t hρ]
+theorem mem_uniformContinuousSubmodule_dist_iff [PseudoMetricSpace T] {z : BoundedFn T} :
+    z ∈ uniformContinuousSubmodule (dist : T → T → ℝ) ↔ UniformContinuous (z : T → ℝ) := by
+  simp only [mem_uniformContinuousSubmodule_iff, Metric.uniformContinuous_iff, Real.dist_eq]
 
 /-- Precomposition by `π : T → ι` as a continuous linear map `(ι → ℝ) →L[ℝ] ℓ^∞(T)` for a finite
 index type `ι`. -/
@@ -596,9 +568,9 @@ theorem norm_precompCLM_apply_le {ι : Type*} [Fintype ι] (π : T → ι) (v : 
   simpa using (precompCLM π).le_of_opNorm_le (show ‖precompCLM π‖ ≤ 1 from by exact_mod_cast h) v
 
 /-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
-theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
+theorem isSeparable_uniformContinuousSubmodule {ρ : T → T → ℝ}
     (htb : ∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) :
-    IsSeparable (uniformContinuousSet ρ) := by
+    IsSeparable (uniformContinuousSubmodule ρ : Set (BoundedFn T)) := by
   choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
   choose π hπS hπρ using fun k t ↦ hS k t
   let f (k : ℕ) : (S k → ℝ) →L[ℝ] BoundedFn T :=
@@ -606,7 +578,8 @@ theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
   have hsep_union : IsSeparable (⋃ k : ℕ, range (f k)) :=
     isSeparable_iUnion.2 fun k ↦ isSeparable_range (f k).continuous
   refine hsep_union.closure.mono fun z hz ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hst⟩ := hz (ε / 2) (half_pos hε)
+  obtain ⟨δ, hδ, hst⟩ :=
+    mem_uniformContinuousSubmodule_iff.1 (SetLike.mem_coe.1 hz) (ε / 2) (half_pos hε)
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
   rw [one_div] at hk
   refine ⟨f k fun s : S k ↦ z s.val, mem_iUnion.2 ⟨k, ⟨fun s : S k ↦ z s.val, rfl⟩⟩, ?_⟩

@@ -18,8 +18,9 @@ import TauCeti.Topology.MetricSpace.Bounded
 # Tight Borel measures on `ℓ^∞(T)` and intrinsic semimetrics
 
 Every tight Borel measure `L` on `ℓ^∞(T)` is concentrated on the closed separable subspace
-`TauCeti.BoundedFn.uniformContinuousSet ρ` of bounded `ρ`-uniformly continuous functions for some
-totally bounded semimetric `ρ` on `T` (`TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`).
+`TauCeti.BoundedFn.uniformContinuousSubmodule ρ` of bounded `ρ`-uniformly continuous functions for
+some totally bounded semimetric `ρ` on `T`
+(`TauCeti.BoundedFn.exists_semimetric_of_isTightMeasureSet`).
 For any finite Borel measure concentrated on `UC(T, ρ)`, the closures of the modulus events
 `{∃ s t, ρ s t < (k + 1)⁻¹ ∧ ε < |z s - z t|}` have measure tending to `0`
 (`TauCeti.BoundedFn.tendsto_measure_closure_modulus_zero`).
@@ -29,11 +30,11 @@ When the increments `z ↦ z s - z t` of a tight Borel measure `L` have a unifor
 (`TauCeti.BoundedFn.totallyBounded_of_isTightMeasureSet_of_le_measure`). Whenever the increments of
 a tight Borel measure `L` are equicontinuous in `L`-probability with respect to `ρ : T → T → ℝ`,
 `L` is concentrated on `UC(T, ρ)`
-(`TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet`). In
+(`TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet`). In
 particular, when the increments lie in `L²(L)`, the canonical distance
 `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L` satisfies `L`-probability equicontinuity via
-Chebyshev's inequality, yielding concentration on `UC(T, ρ)`
-(`TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp`).
+Chebyshev's inequality, yielding concentration on `UC(T, ρ)` via
+`TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_memLp`.
 
 ## Main results
 
@@ -43,9 +44,9 @@ Chebyshev's inequality, yielding concentration on `UC(T, ρ)`
   is concentrated on `UC(T, ρ)` for some totally bounded semimetric `ρ` on `T`.
 * `TauCeti.BoundedFn.totallyBounded_of_isTightMeasureSet_of_le_measure`: total boundedness of
   `(T, ρ)` from tightness of `L` and a uniform lower tail at scale `ρ s t`.
-* `TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet`:
+* `TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet`:
   concentration of a tight Borel measure `L` on `UC(T, ρ)` from equicontinuity in `L`-probability.
-* `TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp`:
+* `TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_memLp`:
   concentration on `UC(T, ρ)` for a tight Borel measure with `L²` increments for
   `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
 
@@ -72,7 +73,8 @@ variable {T : Type*}
 closures of the modulus events `{z | ∃ s t, ρ s t < (k + 1)⁻¹ ∧ ε < |z s - z t|}` have
 `L`-measure tending to `0`. -/
 theorem tendsto_measure_closure_modulus_zero {L : Measure (BoundedFn T)} [IsFiniteMeasure L]
-    {ρ : T → T → ℝ} (hUC : L (uniformContinuousSet ρ)ᶜ = 0) {ε : ℝ} (hε : 0 < ε) :
+    {ρ : T → T → ℝ} (hUC : L (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0)
+    {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun k : ℕ ↦ L (closure
       {z : BoundedFn T | ∃ s t, ρ s t < ((k : ℝ) + 1)⁻¹ ∧ ε < |z s - z t|})) atTop (𝓝 0) := by
   let F : ℕ → Set (BoundedFn T) := fun k ↦
@@ -80,9 +82,10 @@ theorem tendsto_measure_closure_modulus_zero {L : Measure (BoundedFn T)} [IsFini
   have hFanti : Antitone F := fun k₁ k₂ hk ↦ closure_mono fun z ⟨s, t, hst, hgt⟩ ↦
     ⟨s, t, hst.trans_le (inv_anti₀ (by positivity)
       (by exact_mod_cast Nat.add_le_add_right hk 1)), hgt⟩
-  have hFinter : (⋂ k, F k) ⊆ (uniformContinuousSet ρ)ᶜ := by
+  have hFinter : (⋂ k, F k) ⊆ (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ := by
     intro z hz hUCz
-    obtain ⟨δ, hδ, hst⟩ := (mem_uniformContinuousSet_iff.1 hUCz) (ε / 2) (half_pos hε)
+    obtain ⟨δ, hδ, hst⟩ :=
+      (mem_uniformContinuousSubmodule_iff.1 (SetLike.mem_coe.1 hUCz)) (ε / 2) (half_pos hε)
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
     rw [one_div] at hk
     obtain ⟨w, ⟨s, t, hρst, hgt⟩, hzw⟩ :=
@@ -100,7 +103,7 @@ theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
     ∃ ρ : T → T → ℝ, (∀ t, ρ t t = 0) ∧ (∀ s t, ρ s t = ρ t s) ∧
       (∀ r s t, ρ r t ≤ ρ r s + ρ s t) ∧
       (∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) ∧
-      L (uniformContinuousSet ρ)ᶜ = 0 := by
+      L (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 := by
   classical
   obtain ⟨K, hKc, -, hKcar⟩ := hL.exists_seq_isCompact_measure_compl_le
   have (n : ℕ) : CompactSpace (K n) := isCompact_iff_compactSpace.1 (hKc n)
@@ -132,7 +135,7 @@ theorem exists_semimetric_of_isTightMeasureSet {L : Measure (BoundedFn T)}
     exact ⟨s, hufin.mem_toFinset.2 hs, by rw [hdist, dist_comm]; exact hts⟩
   · refine measure_mono_null (compl_subset_compl.2 ?_) (hKcar L rfl)
     intro z hz
-    rw [mem_uniformContinuousSet_iff]
+    rw [SetLike.mem_coe, mem_uniformContinuousSubmodule_iff]
     intro ε hε
     obtain ⟨n, hzn⟩ := mem_iUnion.1 hz
     refine ⟨min (2⁻¹ ^ Encodable.encode n) ε, lt_min (by positivity) hε, fun s t hst ↦ ?_⟩
@@ -226,10 +229,10 @@ private theorem measure_inter_not_exists_pos_abs_sub_lt_eq_zero
 /-- **Concentration on `UC(T, ρ)` for a tight Borel measure.** Let `L` be a tight Borel measure on
 `ℓ^∞(T)` and `ρ : T → T → ℝ`. Suppose that for all `ε > 0` and `η > 0` there exists `δ > 0` such
 that `L {z | ε ≤ |z s - z t|} ≤ η` whenever `ρ s t < δ`. Then `L (UC(T, ρ))ᶜ = 0`. -/
-theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet
+theorem measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet
     {L : Measure (BoundedFn T)} (hL : IsTightMeasureSet {L}) {ρ : T → T → ℝ}
     (hprob : ∀ ε > 0, ∀ η > 0, ∃ δ > 0, ∀ s t, ρ s t < δ → L {z | ε ≤ |z s - z t|} ≤ η) :
-    L (uniformContinuousSet ρ)ᶜ = 0 := by
+    L (uniformContinuousSubmodule ρ : Set (BoundedFn T))ᶜ = 0 := by
   obtain ⟨K, hKc, -, hKcar⟩ := hL.exists_seq_isCompact_measure_compl_le
   have hnull : L (⋃ n : ℕ, ⋃ m : ℕ,
       K n ∩ {z | ¬∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ((m : ℝ) + 1)⁻¹}) = 0 :=
@@ -240,7 +243,7 @@ theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet
   rw [mem_union, not_or, mem_compl_iff, not_not] at hgood
   obtain ⟨hmem, hnotbad⟩ := hgood
   obtain ⟨n, hzn⟩ := mem_iUnion.1 hmem
-  refine hz (mem_uniformContinuousSet_iff.2 fun ε hε ↦ ?_)
+  refine hz (SetLike.mem_coe.2 (mem_uniformContinuousSubmodule_iff.2 fun ε hε ↦ ?_))
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
   rw [one_div] at hm
   have hok : ∃ δ > 0, ∀ s t, ρ s t < δ → |z s - z t| < ((m : ℝ) + 1)⁻¹ := by
@@ -278,11 +281,12 @@ private theorem measure_abs_sub_le_of_memLp {L : Measure (BoundedFn T)}
 /-- **Concentration on `UC(T, ρ)` for a tight Borel measure with `L²` increments.** If `L` is a
 tight Borel measure on `ℓ^∞(T)` whose increments `z ↦ z s - z t` lie in `L²(L)`, then
 `L (UC(T, ρ))ᶜ = 0` for `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`. -/
-theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp
+theorem measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_memLp
     {L : Measure (BoundedFn T)} (hL : IsTightMeasureSet {L})
     (h2 : ∀ s t : T, MemLp (fun z : BoundedFn T ↦ z s - z t) 2 L) :
-    L (uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L))ᶜ = 0 :=
-  measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet hL
+    L (uniformContinuousSubmodule (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L) :
+      Set (BoundedFn T))ᶜ = 0 :=
+  measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet hL
     fun _ hε _ hη ↦ measure_abs_sub_le_of_memLp h2 hε hη
 
 end TauCeti.BoundedFn

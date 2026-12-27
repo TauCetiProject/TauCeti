@@ -27,7 +27,7 @@ concentrated on `UC(T, ρ)` (van der Vaart, Lemma 18.15).
 * `TauCeti.BoundedFn.totallyBounded_of_isTightMeasureSet_of_gaussian`: for a tight centred
   Gaussian law `L` on `ℓ^∞(T)`, `(T, ρ)` is totally bounded for
   `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
-* `TauCeti.BoundedFn.measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_gaussian`:
+* `TauCeti.BoundedFn.measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_gaussian`:
   for a tight centred Gaussian law `L` on `ℓ^∞(T)`, `L (UC(T, ρ))ᶜ = 0` for
   `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`.
 
@@ -92,11 +92,12 @@ theorem totallyBounded_of_isTightMeasureSet_of_gaussian {L : Measure (BoundedFn 
 Lemma 18.15). If `L` is a tight Borel law on `ℓ^∞(T)` whose increments `z ↦ z s - z t` are centred
 Gaussian, then `L` is concentrated on `UC(T, ρ)` for the intrinsic standard-deviation semimetric
 `ρ = TauCeti.canonicalDist (fun t z ↦ z t) L`. -/
-theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_gaussian
+theorem measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_gaussian
     {L : Measure (BoundedFn T)} (hL : IsTightMeasureSet {L})
     (hG : ∀ s t : T, ∃ v : ℝ≥0, L.map (fun z : BoundedFn T ↦ z s - z t) = gaussianReal 0 v) :
-    L (uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L))ᶜ = 0 :=
-  measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp hL fun s t ↦
+    L (uniformContinuousSubmodule (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L) :
+      Set (BoundedFn T))ᶜ = 0 :=
+  measure_uniformContinuousSubmodule_compl_eq_zero_of_isTightMeasureSet_of_memLp hL fun s t ↦
     let ⟨_, hst⟩ := hG s t
     (HasLaw.mk (measurable_sub_eval s t).aemeasurable hst).memLp
       (memLp_id_gaussianReal' 2 (by simp))
