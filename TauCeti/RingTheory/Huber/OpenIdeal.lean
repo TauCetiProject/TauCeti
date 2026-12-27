@@ -59,7 +59,7 @@ needs, in addition, an `I`-adically complete ring of definition.
   ring, a set spanning an open ideal keeps doing so under small perturbations of its elements —
   the open-ideal clause of Wedhorn's Proposition 7.34. The proof is Nakayama's lemma in the
   `I`-adically complete ring of definition.
-* `TauCeti.Huber.PairOfDefinition.isAdic_map_idealOfDefinition`: for compatible rings of
+* `TauCeti.Huber.PairOfDefinition.isAdic_map_idealOfDefinition_of_mem_nhds`: for compatible rings of
   definition, a continuous map extending the source ideal of definition to an open ambient ideal
   makes its extension an ideal of definition in the target ring of definition.
 * `TauCeti.Huber.PairOfDefinition.addSubgroupClosure_pow_mul_mem_nhds`: for any subset `T`
@@ -478,7 +478,8 @@ theorem isAdic_map_idealOfDefinition_of_mem_nhds {B : Type*} [CommRing B] [Topol
   have hc₀ : ContinuousAt (f ∘ (Subtype.val : P.ringOfDefinition → A)) 0 :=
     hf.comp (x := (0 : P.ringOfDefinition)) continuous_subtypeVal.continuousAt
   have hc : Continuous f₀ := continuous_of_continuousAt_zero f₀ <|
-    Q.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.isInducing.continuousAt_iff.mpr hc₀
+    Q.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.isInducing.continuousAt_iff.mpr <| by
+      simpa only [f₀, Function.comp_def, RingHom.coe_restrict_apply] using hc₀
   have hrad := P.isAdic_idealOfDefinition.map_le_radical_of_continuous
     Q.isAdic_idealOfDefinition hc
   apply Q.isAdic_idealOfDefinition.isAdic_iff_isOpen_and_exists_pow_le.mpr
@@ -514,16 +515,6 @@ theorem isAdic_map_idealOfDefinition_of_mem_nhds {B : Type*} [CommRing B] [Topol
   have hgI : g ∈ P.idealOfDefinition := hG ▸ Ideal.subset_span hg
   convert Ideal.mem_map_of_mem f₀ hgI using 1
   exact Subtype.ext hgt.symm
-
-omit [SeparatelyContinuousAdd A] in
-/-- The open-ideal form of the criterion for compatible rings of definition. -/
-theorem isAdic_map_idealOfDefinition {B : Type*} [CommRing B] [TopologicalSpace B]
-    [SeparatelyContinuousMul B] (P : PairOfDefinition A) (Q : PairOfDefinition B)
-    (f : A →+* B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
-    (hf : Continuous f) (hopen : IsOpen (P.extendedIdealOfDefinition.map f : Set B)) :
-    IsAdic (P.idealOfDefinition.map (f.restrict _ _ h)) :=
-  P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt
-    (hopen.mem_nhds (Ideal.zero_mem _))
 
 end PairOfDefinition
 

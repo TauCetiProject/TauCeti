@@ -227,7 +227,8 @@ private theorem exists_pairOfDefinition_of_continuous [IsHuberRing B] (P : PairO
       isOpen_ringOfDefinition := Q.isOpen_ringOfDefinition
       idealOfDefinition := P.idealOfDefinition.map (f.restrict _ _ h)
       fg_idealOfDefinition := P.fg_idealOfDefinition.map _
-      isAdic_idealOfDefinition := P.isAdic_map_idealOfDefinition Q f h hf hI }
+      isAdic_idealOfDefinition := P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h
+        hf.continuousAt (hI.mem_nhds (zero_mem _)) }
   exact ⟨Q', h, rfl⟩
 
 end

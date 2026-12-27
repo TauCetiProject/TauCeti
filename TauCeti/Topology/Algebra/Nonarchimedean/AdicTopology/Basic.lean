@@ -225,8 +225,9 @@ theorem isAdic_iff_isOpen_and_exists_pow_le {J : Ideal R} (hI : IsAdic I) :
       rw [pow_mul]
       exact Ideal.pow_right_mono hk n
 
-/-- If the image of one ideal of definition defines the target topology, the image of every
-ideal of definition does. The two source ideals contain powers of each other. -/
+/-- If the extension to the target ring of one ideal of definition defines the target topology,
+the extension to the target ring of every ideal of definition does. The two source ideals
+contain powers of each other. -/
 theorem map_of_isAdic_map {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal R}
     (hI : IsAdic I) (hJ : IsAdic J) {g : R →+* S} (hg : IsAdic (J.map g)) :
     IsAdic (I.map g) := by
