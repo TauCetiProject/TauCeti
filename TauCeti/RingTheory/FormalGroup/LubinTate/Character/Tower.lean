@@ -140,15 +140,13 @@ private theorem exists_character_sub_mem [Normal K L] (u : Oˣ) (m : ℕ) :
   · exact ⟨1, by simp⟩
   obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
   have := isGalois_adjoin K hπ hf ht ht'
-  let e := autAdjoinEquivUnits K hπ hf ht ht'
   obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := K⟮t⟯) L
-    (e.symm (Units.map (Ideal.Quotient.mk (maximalIdeal O ^ (m + 1))).toMonoidHom u))
+    ((autAdjoinEquivUnits K hπ hf ht ht').symm
+      (Units.map (Ideal.Quotient.mk (maximalIdeal O ^ (m + 1))) u))
   refine ⟨σ, Ideal.Quotient.eq.mp ?_⟩
   rw [← coe_autAdjoinEquivUnits_eq_mk_character K hπ hf hL ht ht'
-    fun x ↦ (AlgEquiv.restrictNormal_commutes σ K⟮t⟯ x).symm]
-  have h := congrArg e hσ
-  rw [e.apply_symm_apply] at h
-  exact congrArg Units.val h
+    fun x ↦ (AlgEquiv.restrictNormalHom_apply K⟮t⟯ σ x).symm, hσ, MulEquiv.apply_symm_apply,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Lubin–Tate character is surjective** on `Gal(L/K)` for a normal extension `L/K`; for
 example when `L` is a separable closure of `K`. -/
@@ -190,9 +188,12 @@ end Surjective
 
 section Tower
 
+-- In this section `L` and `f` are given explicitly to `splits_map_iterate_torsionField`: unifying
+-- them against the expected statement about `torsionField K L f` is slow.
 /-- The Lubin–Tate character of `Gal(K_π/K)` is injective. -/
 private theorem character_torsionField_injective [FaithfulSMul O (torsionField K L f)] :
-    Function.Injective (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (hL m)) := by
+    Function.Injective
+      (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (L := L) (f := f) (hL m)) := by
   refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ AlgEquiv.coe_toAlgHom_injective ?_
   have hσ := (mem_ker_character_iff hπ hf _).mp hσ
   refine algHom_ext_of_eq_adjoin K (torsionField_eq_adjoin K L f) ?_
@@ -213,7 +214,7 @@ def autTorsionFieldEquivUnits : Gal(torsionField K L f/K) ≃ₜ* Oˣ :=
   have := isAbelianGalois_torsionField K L hπ hf
   have : T2Space O := hO.isHausdorff_iff.mp inferInstance
   ContinuousMulEquiv.ofBijectiveOfCompact
-    (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (hL m))
+    (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (L := L) (f := f) (hL m))
     (continuous_character hπ hf _ hO)
     ⟨character_torsionField_injective K hπ hf hL, character_surjective K hπ hf _⟩
 
@@ -222,7 +223,7 @@ def autTorsionFieldEquivUnits : Gal(torsionField K L f/K) ≃ₜ* Oˣ :=
 theorem autTorsionFieldEquivUnits_apply (σ : Gal(torsionField K L f/K)) :
     haveI : FaithfulSMul O (torsionField K L f) := .trans O K _
     autTorsionFieldEquivUnits K hπ hf hL hO σ =
-      character K hπ hf (fun m ↦ splits_map_iterate_torsionField K (hL m)) σ := by
+      character K hπ hf (fun m ↦ splits_map_iterate_torsionField K (L := L) (f := f) (hL m)) σ := by
   have := isAbelianGalois_torsionField K L hπ hf
   have : T2Space O := hO.isHausdorff_iff.mp inferInstance
   exact congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ
@@ -265,7 +266,8 @@ theorem autTorsionFieldEquivUnits_eq_character {σ : Gal(L/K)}
   have : FaithfulSMul O L := .trans O K L
   have : FaithfulSMul O (torsionField K L f) := .trans O K _
   rw [autTorsionFieldEquivUnits_apply]
-  exact (character_eq_of_commutes hπ hf (fun m ↦ splits_map_iterate_torsionField K (hL m)) hL
+  exact (character_eq_of_commutes hπ hf
+    (fun m ↦ splits_map_iterate_torsionField K (L := L) (f := f) (hL m)) hL
     ((torsionField K L f).val.restrictScalars O) h).symm
 
 end Tower

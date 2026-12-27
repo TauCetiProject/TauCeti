@@ -21,10 +21,12 @@ division field.
 
 ## Main definitions
 
-* `TauCeti.LubinTate.torsionField`: the union of the division fields.
+* `TauCeti.LubinTate.torsionField`: the compositum of the division fields.
 
 ## Main results
 
+* `TauCeti.IsLubinTatePolynomial.mem_torsionField_iff`: the torsion field is the union of the
+  division fields.
 * `TauCeti.LubinTate.torsionField_le_iff`: the torsion field is the smallest intermediate field
   containing the roots of all iterates.
 * `TauCeti.LubinTate.splits_map_iterate_torsionField`: an iterate of `f` splits over the torsion
@@ -111,6 +113,15 @@ end LubinTate
 open LubinTate
 
 namespace IsLubinTatePolynomial
+
+/-- The torsion field of a Lubin–Tate polynomial is the union of its division fields. -/
+theorem mem_torsionField_iff {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ} {f : O[X]}
+    {K L : Type*} [Field K] [Field L] [Algebra O L] [Algebra K L]
+    (hf : IsLubinTatePolynomial π q f) {x : L} :
+    x ∈ torsionField K L f ↔ ∃ m, x ∈ divisionField K L f m := by
+  rw [torsionField_def, ← SetLike.mem_coe,
+    coe_iSup_of_directed (monotone_divisionField K L hf).directed_le]
+  simp
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {f g : O[X]}
   (K : Type*) {L : Type*} [Field K] [Algebra O K] [Field L] [Algebra O L] [Algebra K L]
