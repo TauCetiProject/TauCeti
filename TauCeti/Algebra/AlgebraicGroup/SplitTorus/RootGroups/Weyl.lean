@@ -263,6 +263,15 @@ private theorem weylElement_mul_rootPoints_self_of_eq (i : ι) (u w : Aˣ) (a : 
         linear_combination (-((↑u⁻¹ : A) ^ 2 * a)) * Units.mul_inv w
 
 open Polynomial in
+/-- For a monic `f : A[X]`, the map `A → A[X][f⁻¹]` is injective. -/
+private theorem injective_algebraMap_localizationAway_of_monic {f : A[X]} (hf : f.Monic) :
+    Function.Injective (algebraMap A (Localization.Away f)) := by
+  rw [IsScalarTower.algebraMap_eq A A[X] (Localization.Away f), RingHom.coe_comp,
+    Polynomial.algebraMap_eq]
+  exact (IsLocalization.injective _ (Submonoid.powers_le.mpr hf.mem_nonZeroDivisors)).comp
+    C_injective
+
+open Polynomial in
 /-- **A Weyl element maps its root group to the opposite one:**
 `n_i(u) x_i(a) n_i(u)⁻¹ = x_{-i}(-u⁻² a)`. -/
 theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
@@ -273,12 +282,9 @@ theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
   let f : A[X] := (X + C (a - u)) * (X + C (u : A))
   let φ : A →ₐ[R] Localization.Away f := IsScalarTower.toAlgHom R A (Localization.Away f)
   have hφ : Function.Injective φ := by
-    have hf : Submonoid.powers f ≤ nonZeroDivisors A[X] := Submonoid.powers_le.mpr
-      ((monic_X_add_C _).mul (monic_X_add_C _)).mem_nonZeroDivisors
-    change Function.Injective (algebraMap A (Localization.Away f))
-    rw [IsScalarTower.algebraMap_eq A A[X] (Localization.Away f), RingHom.coe_comp]
-    refine (IsLocalization.injective _ hf).comp fun x y h ↦ C_injective ?_
-    simpa only [Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] using h
+    simp only [φ, IsScalarTower.coe_toAlgHom']
+    exact injective_algebraMap_localizationAway_of_monic
+      ((monic_X_add_C _).mul (monic_X_add_C _))
   have hC (c : A) : algebraMap A[X] (Localization.Away f) (C c) = φ c := by
     rw [← algebraMap_eq (R := A)]
     exact (IsScalarTower.algebraMap_apply A A[X] _ c).symm
@@ -286,7 +292,7 @@ theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
   rw [map_mul] at hunit
   set t := algebraMap A[X] (Localization.Away f) X
   set U := Units.map φ.toMonoidHom u
-  have hUi : (↑U⁻¹ : Localization.Away f) = φ ↑u⁻¹ := rfl
+  have hUi : (↑U⁻¹ : Localization.Away f) = φ ↑u⁻¹ := Units.coe_map_inv _ u
   have hu : φ u * φ ↑u⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
   have h₁ : IsUnit (1 - (φ a + t) * ↑U⁻¹) := by
     have : 1 - (φ a + t) * ↑U⁻¹ =
@@ -341,9 +347,7 @@ theorem weylElement_reflectionPerm_self (i : ι) (u : Aˣ) :
     linear_combination (-(↑u⁻¹ : A)) * Units.mul_inv u] at h₂
   -- `n_i(v) (x_{-i}(u) x_i(v) x_{-i}(u)) = (x_i(v) x_{-i}(u) x_i(v)) n_i(v) = n_i(v) n_i(v)`.
   have hσ : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i :=
-    P.root.injective <| by
-      rw [root_reflectionPerm, reflection_apply_self, root_reflectionPerm, reflection_apply_self,
-        neg_neg]
+    P.indexNeg.neg_neg i
   refine mul_left_cancel (a := D.weylElement i (-u⁻¹)) ?_
   rw [D.weylElement_def (P.reflectionPerm i i), hσ, ← mul_assoc, ← mul_assoc, h₂,
     mul_assoc _ _ (D.rootPoints i _), h₁, mul_assoc, mul_assoc, h₂]
