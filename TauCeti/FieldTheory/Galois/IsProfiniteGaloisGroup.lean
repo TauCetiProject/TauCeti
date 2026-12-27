@@ -21,7 +21,7 @@ import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 This file axiomatizes an abstract profinite group `Γ` acting on a Galois field extension `Ω / K`
 as its Galois group with open point stabilizers (`TauCeti.IsProfiniteGaloisGroup Γ K Ω`), unifying
-`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), profinite groups acting faithfully with open
+`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), compact groups acting faithfully with open
 stabilizers on a field, over its fixed subfield (`IsProfiniteGaloisGroup.of_isOpen_stabilizer`), and
 the closed subgroups `H` of `Γ` acting over their fixed fields `FixedPoints.intermediateField H`
 (`IsProfiniteGaloisGroup.of_isClosed`).
@@ -51,7 +51,7 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   extension `Ω / K` as its Galois group with open stabilizers.
 * `TauCeti.IsProfiniteGaloisGroup.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies
   `IsProfiniteGaloisGroup`.
-* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: a profinite group acting faithfully with
+* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: a compact group acting faithfully with
   open stabilizers on a field satisfies `IsProfiniteGaloisGroup` over the fixed subfield.
 * `TauCeti.IsProfiniteGaloisGroup.of_isClosed`: a closed subgroup `H` of `Γ` satisfies
   `IsProfiniteGaloisGroup` over its fixed field `FixedPoints.intermediateField H`.
@@ -124,12 +124,20 @@ instance of_isGalois {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGaloi
     IsProfiniteGaloisGroup Gal(Ω/K) K Ω where
   isOpen_stabilizer := stabilizer_isOpen_of_isIntegral
 
-/-- A profinite group `Γ` acting faithfully on a field `Ω` with open point stabilizers is the
-Galois group of `Ω` over its fixed field. This is Artin's theorem for profinite groups. -/
+/-- A compact group `Γ` acting faithfully on a field `Ω` with open point stabilizers is the Galois
+group of `Ω` over its fixed field. This is Artin's theorem for profinite groups: the hypotheses
+imply that `Γ` is Hausdorff and totally disconnected. -/
 theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-    [CompactSpace Γ] [T2Space Γ] [TotallyDisconnectedSpace Γ] [Field Ω] [MulSemiringAction Γ Ω]
-    [FaithfulSMul Γ Ω] (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
+    [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω] [FaithfulSMul Γ Ω]
+    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
     IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
+  -- Two different group elements differ at a point, and a fibre of its orbit map separates them.
+  have : TotallySeparatedSpace Γ := totallySeparatedSpace_iff_exists_isClopen.mpr fun g g' hne ↦ by
+    obtain ⟨x, hx⟩ : ∃ x : Ω, g • x ≠ g' • x := by
+      by_contra! H
+      exact hne (FaithfulSMul.eq_of_smul_eq_smul H)
+    exact ⟨{k | k • x = g • x},
+      (isLocallyConstant_smul_of_isOpen_stabilizer (h x)).isClopen_fiber _, rfl, hx.symm⟩
   have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
     { faithful := inferInstance
       commutes := inferInstance

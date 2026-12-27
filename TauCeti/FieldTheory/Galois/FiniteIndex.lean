@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FiniteOrbit
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -39,8 +40,6 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 ## Main results
 
-* `IntermediateField.smulCommClass_fixedField` and `IntermediateField.isInvariant_fixedField`: `U`
-  acts linearly over `M^U`, and `M^U` is its field of invariants.
 * `IntermediateField.isIntegral_fixedField_iff_finite_orbit`: `x` is integral over `M^U` exactly
   when its `U`-orbit is finite.
 * `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: the minimal polynomial of `x` over
@@ -85,18 +84,6 @@ variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 section Orbit
 
 variable {U : Subgroup (M ≃ₐ[K] M)} {x : M}
-
-/-- The action of `U` is linear over the fixed field of `U`. -/
-instance smulCommClass_fixedField (U : Subgroup (M ≃ₐ[K] M)) :
-    SMulCommClass U (fixedField U) M where
-  smul_comm u a y := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * u • y) (a.property u)
-
-/-- The fixed field of `U` is the field of invariants of `U`. -/
-instance isInvariant_fixedField (U : Subgroup (M ≃ₐ[K] M)) :
-    Algebra.IsInvariant (fixedField U) M U where
-  isInvariant x hx := ⟨⟨x, hx⟩, rfl⟩
 
 /-- **An element with a finite orbit is integral over the fixed field**: it is a root of the
 product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
