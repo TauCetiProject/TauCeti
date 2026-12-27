@@ -22,11 +22,13 @@ in the lattice `M_ℓ ⊆ M`.
 
 * `RootPairing.levelLattice_baseChange`, `RootPairing.mem_levelLattice_baseChange_iff`: the lattice
   `M_ℓ` of `P.baseChange S` is the image of the lattice `M_ℓ` of `P`.
+* `RootPairing.mem_span_rootLevel_smul_root_baseChange_iff`: the same for the `ℤ`-span of the
+  `ℓ_β β` in `S ⊗ M`, which is how the translations of the level-`ℓ` affine Weyl group are given.
 -/
 
 public section
 
-open Set TensorProduct
+open Set TauCeti TensorProduct
 
 namespace RootPairing
 
@@ -49,5 +51,15 @@ theorem mem_levelLattice_baseChange_iff {v : S ⊗[R] M} :
     v ∈ (P.baseChange S).levelLattice d ℓ ↔ ∃ t ∈ P.levelLattice d ℓ, 1 ⊗ₜ t = v := by
   rw [levelLattice_baseChange, AddSubgroup.mem_map]
   rfl
+
+variable {S d ℓ} in
+/-- The `ℤ`-span in `S ⊗ M` of the `ℓ_β β` consists of the `1 ⊗ t` for `t` in the lattice `M_ℓ` of
+`P`. -/
+theorem mem_span_rootLevel_smul_root_baseChange_iff {v : S ⊗[R] M} :
+    v ∈ Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : S) • (P.baseChange S).root i) ↔
+      ∃ t ∈ P.levelLattice d ℓ, 1 ⊗ₜ t = v := by
+  rw [← P.mem_levelLattice_baseChange_iff, levelLattice_def,
+    ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
+  simp only [Nat.cast_smul_eq_nsmul]
 
 end RootPairing
