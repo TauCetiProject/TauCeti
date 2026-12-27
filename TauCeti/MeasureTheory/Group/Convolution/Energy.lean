@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Convolutions of indicators and multiplicative energy
@@ -103,13 +105,13 @@ theorem indicator_one_mconvolution_indicator_one_nonneg (A B : Set G) (μ : Meas
   exact integral_nonneg fun _ ↦ mul_nonneg (indicator_nonneg (fun _ _ ↦ zero_le_one) _)
     (indicator_nonneg (fun _ _ ↦ zero_le_one) _)
 
-/-- The convolution of the indicators of measurable sets `A` and `B`, where `A` has finite
-measure, is at most `μ.real A`. -/
-theorem indicator_one_mconvolution_indicator_one_le_measureReal [MeasurableMul G]
-    [MeasurableInv G] (hA : MeasurableSet A) (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (x : G) :
+/-- The convolution of the indicators of sets `A` and `B`, where `A` has finite (outer) measure,
+is at most `μ.real A`. Neither set needs to be measurable. -/
+theorem indicator_one_mconvolution_indicator_one_le_measureReal (hAfin : μ A ≠ ∞) (x : G) :
     (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ≤ μ.real A := by
-  rw [indicator_one_mconvolution_indicator_one_apply hA hB, RCLike.ofReal_real_eq_id, id]
-  exact measureReal_mono inter_subset_left hAfin
+  rw [mconvolution_def, indicator_one_mul_indicator_one_inv_mul]
+  exact integral_le_measureReal hAfin
+    (.of_forall (indicator_le_indicator_of_subset inter_subset_left fun _ ↦ zero_le_one))
 
 variable [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
 
@@ -124,15 +126,9 @@ theorem integrable_indicator_one_mconvolution_indicator_one (hA : MeasurableSet 
 so `MeasureTheory.Measure.mulEnergy` is its squared `L²` norm. -/
 theorem memLp_two_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
     (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    MemLp (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) 2 μ := by
-  have hi := integrable_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
-  rw [memLp_two_iff_integrable_sq hi.aestronglyMeasurable]
-  refine (hi.const_mul (μ.real A)).mono (hi.aestronglyMeasurable.pow 2) (.of_forall fun x ↦ ?_)
-  have h0 := indicator_one_mconvolution_indicator_one_nonneg A B μ x
-  rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (mul_nonneg measureReal_nonneg h0),
-    sq]
-  exact mul_le_mul_of_nonneg_right
-    (indicator_one_mconvolution_indicator_one_le_measureReal hA hB hAfin x) h0
+    MemLp (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) 2 μ :=
+  ((integrable_indicator_iff hA).2 (integrableOn_const hAfin)).memLp_mconvolution
+    (memLp_indicator_const 2 hB.nullMeasurableSet (1 : ℝ) (.inr hBfin)) one_le_two
 
 /-- The integral of the convolution of the indicators of sets `A` and `B` of finite measure is
 `μ.real A * μ.real B`. -/
@@ -292,24 +288,6 @@ theorem ofReal_sq_measureReal_mul_sq_measureReal_le_ofReal_mulEnergy_mul (hA : M
   rw [hAB, ENNReal.mul_top (ENNReal.ofReal_pos.2 (mulEnergy_pos hA hB hA0 hB0)).ne']
   exact le_top
 
-/-- **Trivial bound for the multiplicative energy.** For measurable sets `A` and `B` of finite
-measure, `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`. -/
-theorem mulEnergy_le_sq_measureReal_mul_measureReal (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B := by
-  have hint : ∫ x, (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ∂μ = μ.real A * μ.real B := by
-    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
-  calc μ.mulEnergy A B
-      ≤ ∫ x, μ.real A * (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ∂μ := by
-        refine integral_mono (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin
-          hBfin).integrable_sq ((integrable_indicator_one_mconvolution_indicator_one hA hB hAfin
-          hBfin).const_mul _) fun x ↦ ?_
-        rw [sq]
-        exact mul_le_mul_of_nonneg_right
-          (indicator_one_mconvolution_indicator_one_le_measureReal hA hB hAfin x)
-          (indicator_one_mconvolution_indicator_one_nonneg A B μ x)
-    _ = μ.real A ^ 2 * μ.real B := by rw [integral_const_mul, hint]; ring
-
 /-- **Monotonicity of the multiplicative energy.** If `A' ⊆ A` and `B' ⊆ B`, where `A` and `B`
 are measurable sets of finite measure, then `μ.mulEnergy A' B' ≤ μ.mulEnergy A B`. The subsets
 need not be measurable. -/
@@ -348,6 +326,36 @@ theorem mulEnergy_mono_right {B' : Set G} (hA : MeasurableSet A) (hB : Measurabl
     (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) (hB' : B' ⊆ B) :
     μ.mulEnergy A B' ≤ μ.mulEnergy A B :=
   mulEnergy_mono hA hB hAfin hBfin subset_rfl hB'
+
+/-- **Trivial bound for the multiplicative energy.** For sets `A` and `B` of finite (outer)
+measure, `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`. Neither set needs to be measurable. -/
+theorem mulEnergy_le_sq_measureReal_mul_measureReal (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B := by
+  -- Reduce to the measurable hulls, which have the same measure and larger energy.
+  set A' := toMeasurable μ A
+  set B' := toMeasurable μ B
+  have hA : MeasurableSet A' := measurableSet_toMeasurable μ A
+  have hB : MeasurableSet B' := measurableSet_toMeasurable μ B
+  have hA'fin : μ A' ≠ ∞ := by rwa [measure_toMeasurable]
+  have hB'fin : μ B' ≠ ∞ := by rwa [measure_toMeasurable]
+  have hint : ∫ x, (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ∂μ =
+      μ.real A' * μ.real B' := by
+    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hA'fin hB'fin
+  calc μ.mulEnergy A B
+      ≤ μ.mulEnergy A' B' :=
+        mulEnergy_mono hA hB hA'fin hB'fin (subset_toMeasurable μ A) (subset_toMeasurable μ B)
+    _ ≤ ∫ x, μ.real A' * (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ∂μ := by
+        refine integral_mono (memLp_two_indicator_one_mconvolution_indicator_one hA hB hA'fin
+          hB'fin).integrable_sq ((integrable_indicator_one_mconvolution_indicator_one hA hB hA'fin
+          hB'fin).const_mul _) fun x ↦ ?_
+        rw [sq]
+        exact mul_le_mul_of_nonneg_right
+          (indicator_one_mconvolution_indicator_one_le_measureReal hA'fin x)
+          (indicator_one_mconvolution_indicator_one_nonneg A' B' μ x)
+    _ = μ.real A ^ 2 * μ.real B := by
+        rw [integral_const_mul, hint, measureReal_def, measureReal_def, measure_toMeasurable,
+          measure_toMeasurable, measureReal_def, measureReal_def]
+        ring
 
 end Invariant
 
