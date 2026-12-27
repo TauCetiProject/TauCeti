@@ -207,8 +207,7 @@ ordinal. -/
 theorem finite_coe_iff_exists_isInjFunc :
     (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
   simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
-  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
-    lift_lt_aleph0]
+  rw [finite_coe_iff_card_lt_aleph0]
   refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
   obtain ⟨n, hn⟩ := lt_aleph0.1 h
   exact ⟨n, hn.le⟩
