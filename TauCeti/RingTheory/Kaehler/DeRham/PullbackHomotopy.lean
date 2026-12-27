@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.Lie
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Tower

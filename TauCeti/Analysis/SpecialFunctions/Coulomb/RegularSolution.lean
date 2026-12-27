@@ -858,7 +858,7 @@ theorem coulombEnergyA_eq_gamma {ε : ℝ} (hε : ε ≠ 0) (ℓ : ℕ) :
   -- `Γ(1 + ℓ + κ)/Γ(κ - ℓ) = (κ - ℓ)_{2ℓ+1} = κ (κ² - 1²) ⋯ (κ² - ℓ²)`
   have hP : Gamma (1 + ℓ + κ) / Gamma (κ - ℓ) =
       κ * ∏ m ∈ range ℓ, (κ ^ 2 - ((m : ℂ) + 1) ^ 2) := by
-    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast _ (2 * ℓ + 1),
+    rw [div_eq_mul_inv, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add _ (2 * ℓ + 1),
       mul_prod_sq_sub_sq_eq_descPochhammer_eval, descPochhammer_eval_eq_ascPochhammer]
     rw [show κ - ℓ + ((2 * ℓ + 1 : ℕ) : ℂ) = 1 + ℓ + κ by push_cast; ring,
       show κ + ℓ - ((2 * ℓ + 1 : ℕ) : ℂ) + 1 = κ - ℓ by push_cast; ring]
