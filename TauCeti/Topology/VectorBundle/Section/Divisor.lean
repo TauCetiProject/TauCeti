@@ -47,7 +47,6 @@ Density cannot be dropped: the zero sections of any two line bundles have the sa
 * `TauCeti.VectorBundle.SameDivisor.exists_continuousLinearEquiv`: line bundles with sections having
   the same divisor, nonzero on a dense set, are isomorphic by an isomorphism carrying one section to
   the other.
-* `TauCeti.VectorBundle.eq_of_apply_eq_of_dense`: such an isomorphism is unique.
 * `TauCeti.VectorBundle.sameDivisor_iff_exists_continuousLinearEquiv`: the converse holds as well.
 
 ## References
@@ -127,30 +126,6 @@ theorem refl (hF : Module.finrank 𝕜 F = 1) (s : ∀ b, E b) : SameDivisor �
   sameDivisor_linearEquiv_comp hF (Φ := fun b ↦ .refl 𝕜 (E b)) continuous_id s
 
 end SameDivisor
-
-/-- **A linear map out of a line bundle is determined by the image of one section.** Two families of
-linear maps `Φ b, Ψ b : E b → E' b` out of a line bundle, continuous on total spaces, are equal if
-they agree on a section `s` of `E` whose nonvanishing points are dense. -/
-theorem eq_of_apply_eq_of_dense [TopologicalSpace F'] [T2Space F']
-    [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E'] (hF : Module.finrank 𝕜 F = 1)
-    (hs : Dense {b | s b ≠ 0}) {Φ Ψ : ∀ b, E b →ₗ[𝕜] E' b}
-    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
-    (hΨ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Ψ v.proj v.snd))
-    (h : ∀ b, Φ b (s b) = Ψ b (s b)) : Φ = Ψ := by
-  have := Module.nontrivial_of_finrank_pos (R := 𝕜) (hF ▸ one_pos)
-  funext b₀
-  obtain ⟨σ, hσ⟩ := VectorBundle.exists_eventually_continuousAt_and_ne_zero 𝕜 F (V := E) b₀
-  obtain ⟨hσc, hσ₀⟩ := hσ.self_of_nhds
-  -- `Φ` and `Ψ` agree on a frame `σ` where `s ≠ 0`, hence at the limit point `b₀`.
-  have key : Φ b₀ (σ b₀) = Ψ b₀ (σ b₀) :=
-    ContinuousAt.section_eq_of_frequently_eq (F := F') (s := fun b ↦ Φ b (σ b))
-      (t := fun b ↦ Ψ b (σ b))
-      (ContinuousAt.comp (f := fun b ↦ TotalSpace.mk' F b (σ b)) hΦ.continuousAt hσc)
-      (ContinuousAt.comp (f := fun b ↦ TotalSpace.mk' F b (σ b)) hΨ.continuousAt hσc)
-      ((mem_closure_iff_frequently.1 (hs b₀)).mono fun b hb ↦ by
-        rw [← lineCoord_smul_self hF hb (σ b), map_smul, map_smul, h])
-  ext v
-  rw [← lineCoord_smul_self hF hσ₀ v, map_smul, map_smul, key]
 
 end Line
 
