@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Markoff.Hurwitz
 import Mathlib.Algebra.Group.Subgroup.Actions
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Data.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -20,7 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 Swapping two coordinates and then applying a Markoff–Hurwitz Vieta move gives
 `markoffHurwitzRotation`, fixing the third coordinate. We restrict it to
-`markoffHurwitzConic` and compute its iterates using powers of
+`markoffHurwitzConic` (as `markoffHurwitzConicRotation`) and to the nonzero points of the surface
+(as `markoffHurwitzNonzeroRotation`), and compute its iterates using powers of
 `markoffHurwitzRotationMatrix`, whose characteristic polynomial is quadratic. The rotation
 matrix `!![0, 1; -1, a]` has determinant one and trace `a`, and if `μ` is a root of
 `X² - a X + 1` then `(1, μ)` is an eigenvector with eigenvalue `μ`. Periodicity of a triple
@@ -189,6 +191,36 @@ def markoffHurwitzConicRotation (c k : R) (i : Fin 3) (a : R) :
     ↑((markoffHurwitzConicRotation c k i a ^ n) x) =
       (markoffHurwitzRotation c i ^ n) (x : Fin 3 → R) := by
   rw [markoffHurwitzConicRotation, Equiv.Perm.subtypePerm_pow, Equiv.Perm.subtypePerm_apply]
+
+/-- The rotation `markoffHurwitzRotation c i` about coordinate `i`, as a permutation of the nonzero
+points of the Markoff–Hurwitz surface of coefficient `c` and level `k`. -/
+def markoffHurwitzNonzeroRotation (c k : R) (i : Fin 3) :
+    Equiv.Perm ↥(markoffHurwitzSet 3 c k \ {0}) :=
+  (markoffHurwitzRotation c i).subtypePerm fun x ↦ by
+    simp only [Set.mem_sdiff, Set.mem_singleton_iff, markoffHurwitzRotation_eq_zero_iff,
+      apply_mem_markoffHurwitzSet_iff (markoffHurwitzRotation_mem_markoffHurwitzGroup c i)]
+
+/-- The rotation of a nonzero point is the ambient rotation of the underlying triple. -/
+@[simp] theorem coe_markoffHurwitzNonzeroRotation_apply {c k : R} {i : Fin 3}
+    (x : ↥(markoffHurwitzSet 3 c k \ {0})) :
+    ↑(markoffHurwitzNonzeroRotation c k i x) = markoffHurwitzRotation c i (x : Fin 3 → R) :=
+  congrArg Subtype.val (Equiv.Perm.subtypePerm_apply _ _ _)
+
+/-- The powers of the rotation of the nonzero points act as the powers of the ambient rotation. -/
+@[simp] theorem coe_markoffHurwitzNonzeroRotation_pow_apply {c k : R} {i : Fin 3} (n : ℕ)
+    (x : ↥(markoffHurwitzSet 3 c k \ {0})) :
+    ↑((markoffHurwitzNonzeroRotation c k i ^ n) x) =
+      (markoffHurwitzRotation c i ^ n) (x : Fin 3 → R) := by
+  rw [markoffHurwitzNonzeroRotation, Equiv.Perm.subtypePerm_pow, Equiv.Perm.subtypePerm_apply]
+
+/-- A nonzero point has the same period under the rotation of the nonzero points as its
+underlying triple has under the ambient rotation. -/
+theorem minimalPeriod_markoffHurwitzNonzeroRotation {c k : R} {i : Fin 3}
+    (x : ↥(markoffHurwitzSet 3 c k \ {0})) :
+    Function.minimalPeriod (markoffHurwitzNonzeroRotation c k i) x =
+      Function.minimalPeriod (markoffHurwitzRotation c i) (x : Fin 3 → R) :=
+  (Function.Semiconj.minimalPeriod_eq_of_injective (f := Subtype.val)
+    (fun y ↦ coe_markoffHurwitzNonzeroRotation_apply y) Subtype.val_injective x).symm
 
 /-- Multiplication by the rotation matrix gives the two unfixed coordinates after rotation. -/
 theorem markoffHurwitzRotationMatrix_mulVec (c : R) (i : Fin 3) (x : Fin 3 → R) :
