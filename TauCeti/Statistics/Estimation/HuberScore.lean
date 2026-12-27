@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Calculus.FDeriv.Clamp
 
@@ -28,6 +30,8 @@ Huber's location M-estimator (van der Vaart, *Asymptotic Statistics*, Examples 5
 * `TauCeti.hasDerivAt_huberScore_of_abs_lt`, `TauCeti.hasDerivAt_huberScore_of_lt_abs`, and
   `TauCeti.deriv_huberScore`: `ψₖ` has derivative `1` on `(-k, k)` and `0` outside `[-k, k]`, and
   its totalized derivative `deriv (huberScore k)` equals `(Ioo (-k) k).indicator 1`.
+* `TauCeti.integral_deriv_huberScore`: `∫ x, deriv (huberScore k) x ∂μ = μ.real (Ioo (-k) k)`
+  for any measure `μ` on `ℝ`.
 * `TauCeti.sub_huberScore_mul_huberScore_sub_nonneg`: for `|y| ≤ k`,
   `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, the variational inequality of `ψₖ(x)` as the nearest point of
   `[-k, k]` to `x`.
@@ -39,7 +43,7 @@ The definition and its basic bounds are adapted from the project `lean-CKSD`
 
 public section
 
-open Set
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -128,6 +132,12 @@ theorem deriv_huberScore (k : ℝ) : deriv (huberScore k) = (Ioo (-k) k).indicat
       fderiv_max_min_eq_indicator (w := fun y ↦ y + k) (by fun_prop) (η := 2 * k) (by linarith) x,
       hpre]
     by_cases hx : x ∈ Ioo (-k) k <;> simp [hx]
+
+/-- The integral of the derivative of the Huber score against any measure `μ` on `ℝ` equals
+`μ.real (Ioo (-k) k)`. -/
+theorem integral_deriv_huberScore (k : ℝ) (μ : Measure ℝ) :
+    ∫ x, deriv (huberScore k) x ∂μ = μ.real (Ioo (-k) k) := by
+  rw [deriv_huberScore, integral_indicator_one measurableSet_Ioo]
 
 /-- The variational inequality of the clipping: for every `y` with `|y| ≤ k`,
 `(y - ψₖ(x)) (ψₖ(x) - x) ≥ 0`, that is, `ψₖ(x)` is the nearest point of `[-k, k]` to `x`. -/

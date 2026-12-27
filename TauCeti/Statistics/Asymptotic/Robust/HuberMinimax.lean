@@ -46,7 +46,8 @@ measure of the form `(1 - ε) Φ + ε H₀` with `H₀` symmetric and carried by
 Together, `TauCeti.huber_minimax`, `TauCeti.huber_asymptoticVariance_leastFavorable`, and
 `TauCeti.huber_minimax_le_of_absolutelyContinuous` establish Huber's saddle-point property for the
 asymptotic variance functional `V(ψ, G) = ∫ ψ² dG / (∫ ψ' dG)²`: at `ψ = ψₖ`, `G₀` maximizes
-`∫ ψₖ² dG / G((-k, k))²` over all contaminations `G = (1 - ε) Φ + ε H` (`TauCeti.huber_minimax`);
+`∫ ψₖ² dG / G((-k, k))²` over all contaminations `G = (1 - ε) Φ + ε H` (`TauCeti.huber_minimax`,
+with `∫ ψₖ' dG = G((-k, k))` by `TauCeti.integral_deriv_huberScore`);
 at `G = G₀`, this value equals `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`
 (`TauCeti.huber_asymptoticVariance_leastFavorable`); and every locally absolutely continuous score
 `ψ ∈ L²(G₀)` with `∫ ψ' dG₀ ≠ 0` has `∫ ψ² dG₀ / (∫ ψ' dG₀)² ≥ (∫ ψₖ² dG₀)⁻¹`
@@ -67,7 +68,6 @@ at `G = G₀`, this value equals `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`
 * `TauCeti.exists_contamination_huberLeastFavorableMeasure`: `G₀ = (1 - ε) Φ + ε H₀` for a
   symmetric probability measure `H₀` with `H₀ (Icc (-k) k) = 0`.
 * `TauCeti.integral_deriv_huberLeastFavorableMeasure`: integration by parts `∫ ψ' dG₀ = ∫ ψ ψₖ dG₀`.
-* `TauCeti.integral_deriv_huberScore_huberLeastFavorableMeasure`: `∫ ψₖ' dG₀ = G₀((-k, k))`.
 * `TauCeti.integral_sq_huberScore_huberLeastFavorableMeasure`: `∫ ψₖ² dG₀ = G₀((-k, k))`.
 * `TauCeti.huber_asymptoticVariance_leastFavorable`: `V(ψₖ, G₀) = (∫ ψₖ² dG₀)⁻¹`.
 * `TauCeti.huber_minimax`: upper half of the saddle point,
@@ -632,13 +632,6 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   ring
 
-/-- The integral of the derivative of the Huber score against Huber's least favourable measure
-equals `G₀((-k, k))`. -/
-theorem integral_deriv_huberScore_huberLeastFavorableMeasure (ε k : ℝ) :
-    ∫ x, deriv (huberScore k) x ∂huberLeastFavorableMeasure ε k =
-      (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) := by
-  rw [deriv_huberScore, integral_indicator_one measurableSet_Ioo]
-
 /-- **Fisher information identity for Huber's least favourable measure.** For every `k ≥ 0`,
 `∫ ψₖ² dG₀ = G₀((-k, k))`. -/
 theorem integral_sq_huberScore_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 ≤ k) :
@@ -658,7 +651,7 @@ theorem integral_sq_huberScore_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (
     exact (integrable_const (1 : ℝ)).indicator measurableSet_Ioo
   have hibp := integral_deriv_huberLeastFavorableMeasure ε hk hac hψ hψ'
   simp_rw [sq]
-  rw [← hibp, integral_deriv_huberScore_huberLeastFavorableMeasure]
+  rw [← hibp, integral_deriv_huberScore]
 
 /-- At Huber's least favourable law, the asymptotic variance `∫ ψₖ² dG₀ / G₀((-k, k))²` equals
 `1 / I(G₀) = (∫ ψₖ² dG₀)⁻¹`. -/
