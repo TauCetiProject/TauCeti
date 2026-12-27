@@ -62,8 +62,8 @@ boundary zeros.
 
 ## Main results
 
-* `TauCeti.PowerSeries.order_taylor_mul_eq_rootMultiplicity`: on the closed disc, the
-  multiplicity of a zero of `e * P` is its root multiplicity for `P`.
+* `TauCeti.PowerSeries.order_taylor_mul_eq_rootMultiplicity`: over a complete `K`, on the closed
+  disc, the multiplicity of a zero of `e * P` is its root multiplicity for `P`.
 * `TauCeti.PowerSeries.order_taylor_map_eq_rootMultiplicity`: the same in a complete normed field
   extension.
 * `TauCeti.PowerSeries.IsDistinguished.card_filter_roots_map_norm_le_le`,

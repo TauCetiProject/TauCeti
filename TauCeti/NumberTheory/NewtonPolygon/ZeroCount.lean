@@ -73,11 +73,11 @@ eigenvalues with their algebraic multiplicities.
 * `PowerSeries.card_filter_roots_norm_lt_of_isUnit_mul`: when the prepared polynomial splits, the
   left endpoint of a finite face is the number of its roots in the corresponding open disc.
 * `PowerSeries.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`,
-  `PowerSeries.IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`: over an
+  `PowerSeries.IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`: over a complete
   algebraically closed field, the multiplicity of a slope `σ` is the number of zeros of norm
   `b ^ σ`, counted with multiplicity.
-* `PowerSeries.exists_card_eq_isGoodZero_of_isFiniteFace`: over an algebraically closed field,
-  the left endpoint of the finite face of slope `σ` is the number of zeros of norm less than
+* `PowerSeries.exists_card_eq_isGoodZero_of_isFiniteFace`: over a complete algebraically closed
+  field, the left endpoint of the finite face of slope `σ` is the number of zeros of norm less than
   `b ^ σ`, counted with multiplicity.
 * `PowerSeries.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq`,
   `PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq`: in an
@@ -173,10 +173,10 @@ theorem card_filter_roots_norm_lt_of_isUnit_mul {l : ℕ}
 
 variable [CompleteSpace K] [IsAlgClosed K] [DecidableEq K]
 
-/-- **Zeros on a sphere, with multiplicity.** Over an algebraically closed field, if the Newton
-polygon of a series `f` has a finite face of slope `σ`, the zeros of `f` of norm `b ^ σ`, counted
-with multiplicity, form a multiset `Z` with as many elements as the multiplicity of the slope `σ`:
-`f` has a good zero of order `Z.count a` at every `a` of norm `b ^ σ`. -/
+/-- **Zeros on a sphere, with multiplicity.** Over a complete algebraically closed field, if the
+Newton polygon of a series `f` has a finite face of slope `σ`, the zeros of `f` of norm `b ^ σ`,
+counted with multiplicity, form a multiset `Z` with as many elements as the multiplicity of the
+slope `σ`: `f` has a good zero of order `Z.count a` at every `a` of norm `b ^ σ`. -/
 theorem exists_card_eq_newtonSlopeMultiplicity_isGoodZero {l : ℕ}
     (hface : IsFiniteFace (f.newtonPolygon v) σ l j) :
     ∃ Z : Multiset K, Multiset.card Z = f.newtonSlopeMultiplicity v σ ∧
@@ -192,10 +192,10 @@ theorem exists_card_eq_newtonSlopeMultiplicity_isGoodZero {l : ℕ}
   rw [Multiset.count_filter_of_pos (p := fun α ↦ ‖α‖ = b ^ σ) ha]
   exact isGoodZero_count_roots_of_isUnit_mul hu hmul hfd.ne_zero ha.le
 
-/-- **Zeros in an open disc, with multiplicity.** Over an algebraically closed field, if the Newton
-polygon of a series `f` has a finite face of slope `σ` from `l` to `j`, the zeros of `f` of norm
-less than `b ^ σ`, counted with multiplicity, form a multiset `Z` with exactly `l` elements: `f`
-has a good zero of order `Z.count a` at every `a` of norm less than `b ^ σ`. -/
+/-- **Zeros in an open disc, with multiplicity.** Over a complete algebraically closed field, if
+the Newton polygon of a series `f` has a finite face of slope `σ` from `l` to `j`, the zeros of `f`
+of norm less than `b ^ σ`, counted with multiplicity, form a multiset `Z` with exactly `l`
+elements: `f` has a good zero of order `Z.count a` at every `a` of norm less than `b ^ σ`. -/
 theorem exists_card_eq_isGoodZero_of_isFiniteFace {l : ℕ}
     (hface : IsFiniteFace (f.newtonPolygon v) σ l j) :
     ∃ Z : Multiset K, Multiset.card Z = l ∧ (∀ a ∈ Z, ‖a‖ < b ^ σ) ∧
@@ -211,10 +211,10 @@ theorem exists_card_eq_isGoodZero_of_isFiniteFace {l : ℕ}
   rw [Multiset.count_filter_of_pos (p := fun α ↦ ‖α‖ < b ^ σ) ha]
   exact isGoodZero_count_roots_of_isUnit_mul hu hmul hfd.ne_zero ha.le
 
-/-- **Zeros of an entire series on a sphere, with multiplicity.** Over an algebraically closed
-field, for every real `σ` the zeros of a nonzero entire series `f` of norm `b ^ σ`, counted with
-multiplicity, form a multiset with as many elements as the multiplicity of the slope `σ` of the
-Newton polygon of `f`. -/
+/-- **Zeros of an entire series on a sphere, with multiplicity.** Over a complete algebraically
+closed field, for every real `σ` the zeros of a nonzero entire series `f` of norm `b ^ σ`, counted
+with multiplicity, form a multiset with as many elements as the multiplicity of the slope `σ` of
+the Newton polygon of `f`. -/
 theorem IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero (hf : f.IsEntire)
     (hf0 : f ≠ 0) (σ : ℝ) :
     ∃ Z : Multiset K, Multiset.card Z = f.newtonSlopeMultiplicity v σ ∧

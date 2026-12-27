@@ -56,9 +56,9 @@ extensions of `K`: each `φⱼ` turns such a series into a restricted series ove
   multiplicities.
 * `TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`: the prepared
   polynomial has its roots in the closed disc.
-* `TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`: over an algebraically closed
-  field, a series distinguished of degree `s` at `c ≥ 0` has exactly `s` zeros in the closed disc,
-  counted with multiplicity.
+* `TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`: over a complete algebraically
+  closed field, a series distinguished of degree `s` at `c ≥ 0` has exactly `s` zeros in the closed
+  disc, counted with multiplicity.
 * `PowerSeries.IsRestricted.finite_setOf_norm_le_and_evalAt_eq_zero`: a nonzero restricted
   series has finitely many zeros in the closed disc.
 * `PowerSeries.IsRestricted.eq_zero_of_infinite_of_evalAt_eq_zero`: the identity principle for
@@ -194,10 +194,10 @@ theorem IsDistinguished.sum_le_of_isGoodZero (hfd : IsDistinguished c s f)
         Multiset.sum_count_eq_card fun a ha ↦ Finset.mem_union_right _ (Multiset.mem_toFinset.2 ha)
     _ ≤ P.natDegree := Polynomial.card_roots' P
 
-/-- **Zeros in a closed disc, with multiplicity.** Over an algebraically closed field, the zeros
-of a series `f` restricted at `c ≥ 0` and distinguished of degree `s` there, in the closed disc of
-radius `c` and counted with multiplicity, form a multiset `Z` with exactly `s` elements: `f` has a
-good zero of order `Z.count a` at every `a` of norm at most `c`. -/
+/-- **Zeros in a closed disc, with multiplicity.** Over a complete algebraically closed field, the
+zeros of a series `f` restricted at `c ≥ 0` and distinguished of degree `s` there, in the closed
+disc of radius `c` and counted with multiplicity, form a multiset `Z` with exactly `s` elements:
+`f` has a good zero of order `Z.count a` at every `a` of norm at most `c`. -/
 theorem IsDistinguished.exists_card_eq_isGoodZero [IsAlgClosed K] [DecidableEq K]
     (hfd : IsDistinguished c s f) (hc : 0 ≤ c) (hfr : f.IsRestricted c) :
     ∃ Z : Multiset K, Multiset.card Z = s ∧ (∀ a ∈ Z, ‖a‖ ≤ c) ∧
