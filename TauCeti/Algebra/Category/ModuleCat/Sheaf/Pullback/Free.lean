@@ -91,7 +91,6 @@ lemma freeYonedaEquiv_homEquiv_pullbackFreeYonedaIso_hom_comp (U : C) {N : Sheaf
 
 /-- Composition with the inverse of `pullbackFreeYonedaIso φ U` does not change the classified
 section over `F U`. -/
-@[simp]
 lemma freeYonedaEquiv_pullbackFreeYonedaIso_inv_comp (U : C) {N : SheafOfModules.{u} R}
     (g : (pullback φ).obj ((freeYonedaFunctor S).obj U) ⟶ N) :
     freeYonedaEquiv R (F.obj U) N ((pullbackFreeYonedaIso φ U).inv ≫ g) =

@@ -66,12 +66,12 @@ private lemma torCoherent_succ (n : ℕ) (h : TorCoherent.{u, u + 1} n) :
   -- underlying sheaf of rings, over which `restrictFunctor` has its values
   let R' := (U.isOpenEmbedding.sheafPullback CommRingCat).obj R
   let φ : ringCatSheaf R ⟶ ((Opens.map _).sheafPushforwardContinuous RingCat.{u} _ _).obj
-    (ringCatSheaf R') := toRestrict (ringCatSheaf R) U.isOpenEmbedding
+    (ringCatSheaf R') := U.isOpenEmbedding.toPushforwardSheafPullback _
   let ρ : SheafOfModules.{u} (ringCatSheaf R) ⥤ SheafOfModules.{u} (ringCatSheaf R') :=
     restrictFunctor (ringCatSheaf R) U.isOpenEmbedding
   let ι : ρ ≅ SheafOfModules.pullback φ := restrictFunctorIsoPullback _ U.isOpenEmbedding
   have : PreservesFiniteLimits (SheafOfModules.pullback φ) :=
-    preservesFiniteLimits_pullback_toRestrict _ U.isOpenEmbedding
+    preservesFiniteLimits_pullback_toPushforwardSheafPullback _ U.isOpenEmbedding
   let W := isFinitePresentation (ringCatSheaf R')
   let := HasDerivedCategory.standard (SheafOfModules.{u} (ringCatSheaf R'))
   have hW (M : SheafOfModules.{u} (ringCatSheaf R)) [M.IsFinitePresentation] :
