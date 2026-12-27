@@ -117,8 +117,7 @@ private lemma relativeSpecLift_appLE (φ : A ⟶ q.pushforwardStructureAlgebra)
         (Scheme.ΓSpecIso (CommRingCat.of Γ(A.X, U.toOpens))).hom ≫ liftSections φ U := by
   let W := q ⁻¹ᵁ U.toOpens
   let P := A.relativeSpecToBase ⁻¹ᵁ U.toOpens
-  let ι : Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec :=
-    relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
+  let ι : Spec (CommRingCat.of Γ(A.X, U.toOpens)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
   have hι : ⊤ ≤ ι ⁻¹ᵁ P := A.top_le_preimage_relativeSpecToBase U
   have hcomp : ∀ {Z : Scheme.{u}} (f : Z ⟶ Spec (CommRingCat.of Γ(A.X, U.toOpens))),
       ⊤ ≤ (f ≫ ι) ⁻¹ᵁ P :=
@@ -137,11 +136,13 @@ private lemma relativeSpecLift_appLE (φ : A ⟶ q.pushforwardStructureAlgebra)
     Scheme.Hom.appLE_ΓSpecIso_hom_naturality ι (liftSections φ U) rfl hι _
   have htop : W.toSpecΓ.appLE ⊤ ⊤ le_top = (Scheme.ΓSpecIso Γ(T, W)).hom ≫ W.topIso.inv :=
     (Scheme.Hom.appLE_eq_app W.toSpecΓ (U := ⊤)).trans (Scheme.Opens.toSpecΓ_appTop W)
+  have hlift : W.ι ≫ relativeSpecLift φ = W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι :=
+    (ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
+      (liftSections_naturality φ) U).trans
+        (congrArg (W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ·) (A.relativeSpecCover_f U).symm)
   -- Compose with the inclusion `q⁻¹ U ⟶ T`, where the lift is the chart map.
   rw [← cancel_mono W.topIso.inv, ← hW, Scheme.Hom.appLE_comp_appLE,
-    hcongr (W.ι ≫ relativeSpecLift φ) _
-      (ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
-        (liftSections_naturality φ) U) _ (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
+    hcongr (W.ι ≫ relativeSpecLift φ) _ hlift _ (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U)))]
   have h1 : (W.toSpecΓ ≫ Spec.map (liftSections φ U) ≫ ι).appLE P ⊤
       (hcomp (W.toSpecΓ ≫ Spec.map (liftSections φ U))) =
       (Spec.map (liftSections φ U) ≫ ι).appLE P ⊤ (hcomp _) ≫ W.toSpecΓ.appLE ⊤ ⊤ le_top :=
@@ -183,7 +184,7 @@ lemma ι_relativeSpecLift (φ : A ⟶ q.pushforwardStructureAlgebra) (U : X.Affi
       U.toOpens).toRingHom.comp (sectionsAlgHom φ U.toOpens).toRingHom) := by
     ext x
     exact liftSections_apply φ U x
-  rw [← h]
+  rw [← h, relativeSpecCover_f]
   exact ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
     (liftSections_naturality φ) U
 

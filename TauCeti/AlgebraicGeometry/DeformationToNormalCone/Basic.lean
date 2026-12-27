@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.AffineZariskiSite
 public import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
+import TauCeti.RingTheory.ReesAlgebra.Extended.Localization
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
 public import Mathlib.AlgebraicGeometry.AffineSpace

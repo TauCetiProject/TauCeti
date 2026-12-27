@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # The zero section of affine space, and the zero locus of functions
@@ -60,11 +60,8 @@ lemma zeroSection_appTop_coord (i : n) : (zeroSection n Y).appTop (coord Y i) = 
 
 /-- The zero section of affine space is a closed immersion, as a section of a separated
 morphism. -/
-instance isClosedImmersion_zeroSection : IsClosedImmersion (zeroSection n Y) := by
-  have h : IsClosedImmersion (zeroSection n Y ≫ 𝔸(n; Y) ↘ Y) := by
-    rw [zeroSection_over]
-    infer_instance
-  exact .of_comp _ (𝔸(n; Y) ↘ Y)
+instance isClosedImmersion_zeroSection : IsClosedImmersion (zeroSection n Y) :=
+  (zeroSection n Y).isClosedImmersion_of_comp_eq_id (zeroSection_over n Y)
 
 variable {Y} in
 /-- The zero section is natural in the base. -/
@@ -115,15 +112,10 @@ theorem isPullback_homOfVector_zero {n A : Type u} [CommRing A] (t : n → A) {I
       dsimp only at h
       rw [homOfVector_appTop_coord, homOfVector_appTop_coord] at h
       exact h.trans (map_zero _)
-    let φ : CommRingCat.of A ⟶ Γ(s.pt, ⊤) := (Scheme.ΓSpecIso (.of A)).inv ≫ s.fst.appTop
-    have hφ : s.pt.toSpecΓ ≫ Spec.map φ = s.fst := Scheme.toSpecΓ_SpecMap_eq_iff.mpr rfl
-    let ψ : CommRingCat.of (A ⧸ I) ⟶ Γ(s.pt, ⊤) :=
-      CommRingCat.ofHom (Ideal.Quotient.lift I φ.hom fun a ha ↦
-        (Ideal.span_le (I := RingHom.ker φ.hom)).mpr (Set.range_subset_iff.mpr hs₂) ha)
-    have hψ : π ≫ ψ = φ := CommRingCat.hom_ext (Ideal.Quotient.lift_comp_mk _ _ _)
-    have hl : (s.pt.toSpecΓ ≫ Spec.map ψ) ≫ Spec.map π = s.fst := by
-      rw [Category.assoc, ← Spec.map_comp, hψ, hφ]
-    refine ⟨s.pt.toSpecΓ ≫ Spec.map ψ, hl, ?_, fun {m} hm _ ↦ ?_⟩
+    have hker : I ≤ RingHom.ker ((Scheme.ΓSpecIso (.of A)).inv ≫ s.fst.appTop).hom :=
+      Ideal.span_le.mpr (Set.range_subset_iff.mpr hs₂)
+    have hl : s.fst.liftQuotient I hker ≫ Spec.map π = s.fst := s.fst.liftQuotient_comp I hker
+    refine ⟨s.fst.liftQuotient I hker, hl, ?_, fun {m} hm _ ↦ ?_⟩
     · exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ f) hl).trans hs₁)
     · exact (cancel_mono (Spec.map π)).mp (hm.trans hl.symm)
 

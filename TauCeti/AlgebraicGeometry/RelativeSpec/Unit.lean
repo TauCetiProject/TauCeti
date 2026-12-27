@@ -53,8 +53,9 @@ variable {X : Scheme.{u}} (A : CommMon X.Modules) [A.X.IsQuasicoherent]
 
 /-- The chart of the relative spectrum over an affine open `U` lies over `U`. -/
 lemma top_le_preimage_relativeSpecToBase (U : X.AffineZariskiSite) :
-    ⊤ ≤ A.relativeSpecCover.f U ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) :=
-  top_le_preimage_relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
+    ⊤ ≤ A.relativeSpecCover.f U ⁻¹ᵁ (A.relativeSpecToBase ⁻¹ᵁ U.toOpens) := by
+  rw [relativeSpecCover_f]
+  exact top_le_preimage_relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
 
 /-- Sections of the function algebra of `Spec_X A` above an affine open are the sections of `A`.
 
@@ -79,9 +80,10 @@ lemma relativeSpecCoverFunctionAlgebraSectionsRingEquiv_apply (U : X.AffineZaris
     A.relativeSpecCoverFunctionAlgebraSectionsRingEquiv U x =
       (Scheme.ΓSpecIso (CommRingCat.of Γ(A.X, U.val))).hom
         ((A.relativeSpecCover.f U).appLE _ ⊤ (A.top_le_preimage_relativeSpecToBase U)
-          (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val x)) :=
-  ConcreteCategory.congr_hom (relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U
-    (A.top_le_preimage_relativeSpecToBase U)) _
+          (A.relativeSpecToBase.pushforwardStructureAlgebraSectionsRingEquiv U.val x)) := by
+  simp only [relativeSpecCover_f]
+  exact ConcreteCategory.congr_hom
+    (relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf U _) _
 
 /-- The section comparisons over affine opens, as an isomorphism of presheaves of rings on the
 small affine Zariski site. -/
@@ -181,6 +183,7 @@ lemma relativeSpecPushforwardIso_hom_naturality (f : A ⟶ B) :
         (B.top_le_preimage_relativeSpecToBase V),
       relativeGluingDataSectionsIso_hom A.coequifibered_toSectionsPresheaf V
         (A.top_le_preimage_relativeSpecToBase V)]
+    simp only [← relativeSpecCover_f]
     exact (Scheme.Hom.appLE_comp_appLE_assoc (B.relativeSpecCover.f V) g _ _ ⊤ hle
       (B.top_le_preimage_relativeSpecToBase V) _).trans
         (Scheme.Hom.appLE_ΓSpecIso_hom_naturality _ _

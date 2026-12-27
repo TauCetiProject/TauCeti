@@ -356,27 +356,36 @@ lemma relativeSpecCover_X (U : X.AffineZariskiSite) :
     A.relativeSpecCover.X U = Spec (CommRingCat.of Γ(A.X, U.val)) :=
   (rfl)
 
+/-- The member of the cover of the relative spectrum indexed by `U` is the chart over `U` of the
+scheme glued from the presheaf of sections of `A`. -/
+lemma relativeSpecCover_f (U : X.AffineZariskiSite) :
+    A.relativeSpecCover.f U = relativeGluingDataChart A.coequifibered_toSectionsPresheaf U :=
+  (rfl)
+
 /-- Over an affine open `U`, the structure morphism of the relative spectrum is `Spec` of the
 structure map `Γ(X, U) ⟶ Γ(A.X, U)`. -/
 @[reassoc]
 lemma relativeSpecCover_f_relativeSpecToBase
     (U : X.AffineZariskiSite) :
     A.relativeSpecCover.f U ≫ A.relativeSpecToBase =
-      Spec.map (A.toSectionsPresheaf.app (op U.val)) ≫ U.property.fromSpec :=
-  relativeGluingDataChart_toBase A.coequifibered_toSectionsPresheaf U
+      Spec.map (A.toSectionsPresheaf.app (op U.val)) ≫ U.property.fromSpec := by
+  rw [relativeSpecCover_f]
+  exact relativeGluingDataChart_toBase A.coequifibered_toSectionsPresheaf U
 
 /-- The preimage of an affine open `U` under the structure morphism of the relative spectrum is the
 image of the chart `Spec Γ(A.X, U)`. -/
 lemma relativeSpecToBase_preimage (U : X.AffineZariskiSite) :
-    A.relativeSpecToBase ⁻¹ᵁ U.val = (A.relativeSpecCover.f U).opensRange :=
-  relativeGluingData_toBase_preimage A.coequifibered_toSectionsPresheaf U
+    A.relativeSpecToBase ⁻¹ᵁ U.val = (A.relativeSpecCover.f U).opensRange := by
+  simp only [relativeSpecCover_f]
+  exact relativeGluingData_toBase_preimage A.coequifibered_toSectionsPresheaf U
 
 /-- Over an affine open `U` of `X`, the relative spectrum is `Spec Γ(A.X, U)`: the chart of the
 relative spectrum over `U` is the base change of the structure morphism along `U ⟶ X`. -/
 lemma isPullback_relativeSpecCover (U : X.AffineZariskiSite) :
     IsPullback (Spec.map (A.toSectionsPresheaf.app (op U.val)) ≫ U.property.isoSpec.inv)
-      (A.relativeSpecCover.f U) U.val.ι A.relativeSpecToBase :=
-  isPullback_relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
+      (A.relativeSpecCover.f U) U.val.ι A.relativeSpecToBase := by
+  rw [relativeSpecCover_f]
+  exact isPullback_relativeGluingDataChart A.coequifibered_toSectionsPresheaf U
 
 /-- The structure morphism of the relative spectrum is affine. -/
 instance isAffineHom_relativeSpecToBase :

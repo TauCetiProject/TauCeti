@@ -181,8 +181,6 @@ private lemma isPullback_coneToReesSpec :
       j.ker.reesCommMon.relativeSpecToBase j := by
   let φ := ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app
     j.ker.reesAlgebra).hom
-  have : IsIso φ := inferInstanceAs (IsIso ((ObjectProperty.ι _).map
-    ((GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso j).hom.app j.ker.reesAlgebra)))
   have h := (isPullback_relativeSpecPullbackFst
     (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj j.ker.reesAlgebra) j).precomp_iso
       (asIso (CommMon.relativeSpecMap φ))
@@ -224,13 +222,8 @@ private def normalConeToCone : i.normalCone ⟶ i.liftCoborder.coneCommMon.relat
   CommMon.relativeSpecMap (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map
     (eqToHom i.normalConeAlgebra_def.symm)).hom
 
-private instance isIso_normalConeToCone : IsIso i.normalConeToCone := by
-  have : IsIso (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map
-      (eqToHom i.normalConeAlgebra_def.symm)).hom :=
-    inferInstanceAs (IsIso ((ObjectProperty.ι _).map
-      (GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.map
-        (eqToHom i.normalConeAlgebra_def.symm))))
-  exact CommMon.isIso_relativeSpecMap _
+private instance isIso_normalConeToCone : IsIso i.normalConeToCone :=
+  CommMon.isIso_relativeSpecMap _
 
 private lemma normalConeToCone_toBase :
     i.normalConeToCone ≫ i.liftCoborder.coneCommMon.relativeSpecToBase = i.normalConeToBase :=
