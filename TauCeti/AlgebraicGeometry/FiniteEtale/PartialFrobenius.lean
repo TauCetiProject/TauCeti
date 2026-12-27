@@ -260,7 +260,9 @@ theorem exists_isPullback_snd_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClos
   obtain ⟨U₀, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
     (F := pullbackEquivariant _ (Scheme.partialFrobenius_fst hQ ha)) ((baseChange q hq).obj T)
   refine ⟨U₀, fun {R pr₁ pr₂} hR ↦ ?_⟩
-  -- the isomorphism `e` on underlying schemes
+  -- The isomorphism `e` on underlying schemes. These are the pullbacks below, with structure
+  -- morphism `pullback.snd` and the endomorphisms of `pullbackEquivariant_obj_act` and
+  -- `baseChange_obj_act`, only by unfolding `pullbackEquivariant` and `baseChange`.
   let e' : Limits.pullback U₀.obj.hom (pullback.fst f (c ≫ g)) ⟶
       Limits.pullback T.cover.obj.hom q :=
     e.hom.hom.hom.left
@@ -300,6 +302,9 @@ theorem exists_isPullback_fst_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClos
   obtain ⟨V, hV⟩ := exists_isPullback_snd_of_isAlgClosed h.flip ha
     ((partialFrobeniusFlipEquivalence h ha).functor.obj T) c
   refine ⟨V, fun {R pr₁ pr₂} hR ↦ ?_⟩
+  -- The flipped cover is `T` with the endomorphism `complementAct`, by
+  -- `complementFunctor_obj_cover` and `complementFunctor_obj_act`. The type of `ε` and the use of
+  -- `hε₃` below match only by unfolding `partialFrobeniusFlipEquivalence` and `complementFunctor`.
   obtain ⟨(ε : R ⟶ T.cover.obj.left), hε₁, hε₂, hε₃⟩ := hV hR.flip
   have hsq : ε ≫ T.cover.obj.hom ≫ fst = pr₁ ≫ c := hε₂.w
   refine ⟨ε, hε₁, hε₂, T.comp_act_eq_of_comp_complementAct_eq _ ε ?_ hε₃

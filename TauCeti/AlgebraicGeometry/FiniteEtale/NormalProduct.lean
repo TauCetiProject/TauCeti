@@ -29,9 +29,12 @@ Let `k` be a finite field, `X` a connected smooth `k`-scheme, `Y` an integral no
 `P = X ×_k Y`. This file proves that every finite étale cover `T` of `P` equivariant for the partial
 Frobenius `id × Frob_Y` is split by a product of covers of the factors: there are a Galois cover `U`
 of `X` and a finite étale cover `V` of `Y` with `T ×_X U ≅ U ×_k V`, compatibly with the partial
-Frobenius. This is the essential surjectivity part of Drinfeld's lemma for these factors. The
-uniqueness of such data follows from the connectedness of the factors alone and is in
-`TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct`.
+Frobenius. This is the key step for essential surjectivity in Drinfeld's lemma for these factors;
+the description of equivariant covers by finite sets with actions of the fundamental groups of the
+factors is not treated here. The full faithfulness of base change from `X`, and the rigidity of
+equivariant morphisms such as `U ×_k V ⟶ T`
+(`TauCeti.FiniteEtaleScheme.Equivariant.ext_of_partialFrobenius_comp_eq_comp_act`), only need
+connectedness and are in `TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct`.
 
 ## Proof
 
@@ -199,10 +202,10 @@ private theorem exists_comp_eq_of_isPullback {A B U V R R₀ Rm : Scheme.{u}} [C
       (by rw [Category.assoc, Category.assoc, ht₂, hl₂, ho₂])
     rw [reassoc_of% h₂, hl₁, reassoc_of% h₁]
 
-/-- **Descent to a fibre of `V`.** The extensions of the previous lemma for a finite, jointly
-surjective family of flat points `b i` of a `V`-scheme `E`, all over the point `c` of `Y`, glue: the
-restriction of `ε` to `A ×_k E` extends to an equivariant morphism `τ : U ×_k E ⟶ T`. -/
-private theorem exists_comp_eq_of_isPullback_of_flat {ι : Type*} [Finite ι]
+/-- **Descent to a fibre of `V`.** The extensions of the previous lemma for an fpqc covering of a
+`V`-scheme `E` by points `b i`, all over the point `c` of `Y`, glue: the restriction of `ε` to
+`A ×_k E` extends to an equivariant morphism `τ : U ×_k E ⟶ T`. -/
+private theorem exists_comp_eq_of_isPullback_of_mem_fpqcPrecoverage {ι : Type*}
     {A B E U V R R₀ RE : Scheme.{u}} [ConnectedSpace B] [PreconnectedSpace U] [Nonempty A]
     {c : B ⟶ Y} {U₀ : FiniteEtaleScheme X} {pr₁ : R₀ ⟶ U₀.obj.left} {pr₂ : R₀ ⟶ B}
     (hR₀ : IsPullback pr₁ pr₂ (U₀.obj.hom ≫ f) (c ≫ g)) {δ : R₀ ⟶ T.cover.obj.left}
@@ -216,7 +219,7 @@ private theorem exists_comp_eq_of_isPullback_of_flat {ι : Type*} [Finite ι]
     (hε₁ : ε ≫ T.cover.obj.hom ≫ fst = r₁ ≫ y ≫ u)
     (hε₂ : ε ≫ T.cover.obj.hom ≫ snd = r₂ ≫ v)
     (hε₃ : Scheme.partialFrobenius hR ha ≫ ε = ε ≫ T.act) {m : E ⟶ V} (b : ι → (B ⟶ E))
-    [∀ i, Flat (b i)] [∀ i, QuasiCompact (b i)] (hb : ∀ x, ∃ i t, b i t = x)
+    (hb : Presieve.ofArrows (fun _ ↦ B) b ∈ Scheme.fpqcPrecoverage E)
     (hbc : ∀ i, b i ≫ m ≫ v = c) {e₁ : RE ⟶ U} {e₂ : RE ⟶ E}
     (hE : IsPullback e₁ e₂ (u ≫ f) (m ≫ v ≫ g)) :
     ∃ τ : RE ⟶ T.cover.obj.left, τ ≫ T.cover.obj.hom ≫ fst = e₁ ≫ u ∧
@@ -234,7 +237,8 @@ private theorem exists_comp_eq_of_isPullback_of_flat {ι : Type*} [Finite ι]
   have hπ₂ (i) : π i ≫ e₂ = pullback.snd _ _ ≫ b i := hE.lift_snd _ _ _
   have hπ (i) : IsPullback (π i) (pullback.snd _ _) e₂ (b i) :=
     .of_right (by rw [hπ₁]; exact .of_hasPullback _ _) (hπ₂ i) hE
-  have := effectiveEpiFamily_of_isPullback_of_flat hb hπ
+  have := effectiveEpiFamily_of_mem_fpqcPrecoverage π
+    (Precoverage.mem_coverings_of_isPullback b hb _ _ _ hπ)
   have hglue {Z : Scheme.{u}} (i j) (s : Z ⟶ _) (t : Z ⟶ _) (hst : s ≫ π i = t ≫ π j) :
       s ≫ σ i = t ≫ σ j := by
     refine comp_eq_comp_of_partialFrobenius ha T (.of_hasPullback _ _) (.of_hasPullback _ _)
@@ -259,8 +263,8 @@ private theorem exists_comp_eq_of_isPullback_of_flat {ι : Type*} [Finite ι]
   · refine EffectiveEpiFamily.hom_ext _ π _ _ fun i ↦ ?_
     rw [← Scheme.partialFrobenius_naturality_assoc hE ha (.of_hasPullback _ _)
       ((hπ₁ i).trans (Category.comp_id _).symm) (hπ₂ i), hfac, hσ₃, reassoc_of% hfac i]
-  · have := effectiveEpiFamily_of_isPullback_of_flat hb fun i ↦
-      .of_hasPullback (s ≫ e₂) (b i)
+  · have := effectiveEpiFamily_of_mem_fpqcPrecoverage _
+      (Precoverage.mem_coverings_of_isPullback b hb (s ≫ e₂) _ _ fun _ ↦ .of_hasPullback _ _)
     refine EffectiveEpiFamily.hom_ext _ (fun i ↦ pullback.fst (s ≫ e₂) (b i)) _ _ fun i ↦ ?_
     let l := (hπ i).lift (pullback.fst (s ≫ e₂) (b i) ≫ s) (pullback.snd _ _)
       (by rw [Category.assoc, pullback.condition])
@@ -420,8 +424,8 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   have hA : Nonempty (Over.mk x).left := inferInstanceAs (Nonempty (Spec _))
   refine ⟨U, V, hU, fun {S pr₁ pr₂} hS ↦ ?_⟩
   obtain ⟨β, hβ₁, hβ₂, hβ₃, hβ₄⟩ := exists_comp_eq_of_genericFibre h ha T hf' hR hε₂' hε₁
-    (exists_comp_eq_of_isPullback_of_flat h ha T _ hδ₁ hδ₂ hδ₃ hU' hf' hR hε₂' hε₁ hε₃ b
-      (fun i ↦ ⟨i, default, hb i _⟩)
+    (exists_comp_eq_of_isPullback_of_mem_fpqcPrecoverage h ha T _ hδ₁ hδ₂ hδ₃ hU' hf' hR hε₂' hε₁
+      hε₃ b (ofArrows_mem_fpqcPrecoverage_of_finite b fun i ↦ ⟨i, default, hb i _⟩)
       fun i ↦ by rw [← pullback.condition, reassoc_of% hbz i]) hS
   let j := hS.lift (pullback.fst (x ≫ f) (V.obj.hom ≫ g) ≫ y.left) (pullback.snd _ _)
     (by rw [Category.assoc, hf', hR.w])

@@ -161,7 +161,8 @@ theorem isIso_of_isPullback_comp {V : FiniteEtaleScheme Y}
   have hγ₁ : γ ≫ fst = pr₁ := by rw [Category.assoc, hβ₁]
   have hγ₂ : γ ≫ snd = pr₂ ≫ V.obj.hom := by rw [Category.assoc, hβ₂]
   have hγ : IsPullback γ pr₂ snd V.obj.hom := .of_right (by rwa [hγ₁]) hγ₂ h
-  -- `S` is an equivariant cover of `P`, through the partial Frobenius
+  -- `S` is an equivariant cover of `P`, through the partial Frobenius. The scheme underlying
+  -- `ofHom γ` and its structure morphism are `S` and `γ` by definition, see `ofHom_obj`.
   have : IsFinite γ := MorphismProperty.of_isPullback hγ.flip inferInstance
   have : Etale γ := MorphismProperty.of_isPullback hγ.flip inferInstance
   let S' : Equivariant (Scheme.partialFrobenius h ha) :=
@@ -229,6 +230,9 @@ theorem isPullback_of_isPullback_comp {V : FiniteEtaleScheme Y}
         pullback.lift_snd_assoc, Category.assoc, Scheme.partialFrobenius_fst, hβ'₂]
   have hj' : IsPullback (j ≫ β') r (pullback.snd _ _ ≫ pullback.fst _ _) y :=
     .of_right (by rwa [Category.assoc, hβ'₁]) (by rw [Category.assoc, hβ'₂, hj.w]) hT
+  -- The hypotheses are stated for the pullback of `T` along `q`, with structure morphism
+  -- `pullback.snd` and the endomorphism of `baseChange_obj_act`. They match
+  -- `(baseChange q hq).obj T` only by unfolding `baseChange` and `FiniteEtaleScheme.pullback`.
   have : IsIso β' := isIso_of_isPullback_comp hQ ha (T := (baseChange q hq).obj T) hS hβ'₂ hβ'₃
     hβ'₄ hj hj'
   exact .of_iso_pullback ⟨hβ₁⟩ (asIso β' ≪≫ hT.isoPullback)
