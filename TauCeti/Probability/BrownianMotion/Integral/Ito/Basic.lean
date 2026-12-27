@@ -506,6 +506,12 @@ theorem const {ξ : Ω → ℝ} (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W
     IsItoIntegral ℱ P W (fun _ ω ↦ ξ ω) (fun t ω ↦ ξ ω * W t ω) :=
   (const_sub_initial hcont hξ).congr (hW₀.mono fun _ hω _ ↦ by simp [hω])
 
+/-- When `W` is `P`-a.s. continuous with `W 0 =ᵐ[P] 0`, it is an Itô integral of the constant `1`
+against itself. -/
+theorem one (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) (hW₀ : W 0 =ᵐ[P] 0) :
+    IsItoIntegral ℱ P W (fun _ _ ↦ 1) W := by
+  simpa using const (ξ := fun _ ↦ 1) hcont hW₀ stronglyMeasurable_const
+
 /-! ### Linearity and initial multipliers -/
 
 /-- Multiplying an integrand by a bounded `ℱ 0`-measurable random variable `ξ` multiplies its Itô
