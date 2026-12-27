@@ -269,9 +269,8 @@ theorem rightTrace_rightPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
 first closed over `X`. -/
 theorem leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace {X Y : C}
     (h : X ⊗ Y ⟶ X ⊗ Y) :
-    leftTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
-      h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
-        (ρ_ X).hom) = rightTrace (leftPartialTrace h) := by
+    leftTrace (rightPartialTrace h) = rightTrace (leftPartialTrace h) := by
+  rw [rightPartialTrace_def]
   have e := leftTrace_conj (ρ_ X) (X ◁ η_ Y Yᘁ ≫ ((α_ X Y Yᘁ).inv ≫ h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom) ≫
     X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y))
   simp only [Category.assoc] at e ⊢
