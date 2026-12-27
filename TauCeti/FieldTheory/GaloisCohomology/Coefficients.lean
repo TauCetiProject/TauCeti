@@ -435,7 +435,7 @@ theorem mem_H0_unitsCoeff_iff {u : UnitsCoeff K} :
   · rintro ⟨a, ha⟩ σ
     refine Additive.toMul.injective ?_
     rw [Additive.toMul_smul, ← ha]
-    exact AlgEquiv.smul_units_map_algebraMap σ a
+    rw [RingHom.toMonoidHom_eq_coe, AlgEquiv.smul_units_map_algebraMap]
 
 variable (K)
 
@@ -489,7 +489,7 @@ theorem mem_H0_kummerCoeff_iff {x : KummerCoeff K n} :
     apply Additive.toMul.injective
     apply Subtype.ext
     simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, ← ha]
-    exact AlgEquiv.smul_units_map_algebraMap σ a
+    exact Units.ext (by simp)
 
 variable (K)
 

@@ -93,7 +93,7 @@ private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
   have hσ : σ y ^ n = y ^ n := by rw [← map_pow, hy', σ.commutes]
   have hzn : z ^ n = 1 := Units.ext <| (algebraMap L E).injective <| by
     rwa [hz, mul_pow, mul_eq_right₀ (pow_ne_zero _ (ne_zero_of_pow_eq_algebraMap hy)), ← map_pow,
-      ← map_one (algebraMap L E)] at hσ
+      ← map_one (algebraMap L E), ← Units.val_pow_eq_pow_val, ← Units.val_one] at hσ
   obtain ⟨k, hk⟩ := hζ.exists_rootHom_eq (u := ofMul z) (by rw [← ofMul_pow, hzn, ofMul_one])
   refine ⟨k, fun x hx ↦ ?_⟩
   obtain ⟨c, rfl⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) (hx.trans hy.symm)
@@ -142,6 +142,7 @@ noncomputable def kummerExponent (hζ : IsPrimitiveRoot ζ n)
       choose_exists_kummerExponent_mul hζ hE σ.toMul a.toMul b.toMul) fun σ τ ↦
     AddMonoidHom.ext fun a ↦ by
       obtain ⟨x, hx⟩ := hE a.toMul a.toMul.isUnit
+      simp only [add_apply, AddMonoidHom.mk'_apply, toMul_add]
       exact hζ.apply_mul_eq_add_of_forall_apply_eq (ne_zero_of_pow_eq_algebraMap hx)
         (fun σ ↦ (exists_kummerExponent hζ hE σ a.toMul).choose_spec x hx) σ.toMul τ.toMul
 
@@ -152,8 +153,10 @@ variable (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x
 /-- **The defining property of the Kummer exponent**: `σ x = ζ ^ κ σ a * x` if `x ^ n = a`. -/
 theorem apply_eq_rootHom_kummerExponent_mul (σ : Gal(E/L)) {a : Fˣ} {x : E}
     (hx : x ^ n = algebraMap F E a) :
-    σ x = algebraMap L E ((hζ.rootHom (hζ.kummerExponent hE (ofMul σ) (ofMul a))).toMul : Lˣ) * x :=
-  (exists_kummerExponent hζ hE σ a).choose_spec x hx
+    σ x =
+      algebraMap L E ((hζ.rootHom (hζ.kummerExponent hE (ofMul σ) (ofMul a))).toMul : Lˣ) * x := by
+  simpa only [kummerExponent, AddMonoidHom.mk'_apply, toMul_ofMul] using
+    (exists_kummerExponent hζ hE σ a).choose_spec x hx
 
 /-- The Kummer exponent `κ σ a` is the unique `k` with `σ x = ζ ^ k * x`, for any one `n`-th root
 `x` of `a`. -/
@@ -193,9 +196,9 @@ theorem kummerExponent_restrictNormalHom {F' : Type*} [CommRing F'] [Algebra F' 
       hζ.kummerExponent hE (ofMul σ) ((Units.map (f : F' →* F)).toAdditive a) := by
   obtain ⟨x, hx⟩ := hK a.toMul a.toMul.isUnit
   have hx' : (x : E) ^ n = algebraMap F E (Units.map (f : F' →* F) a.toMul) := by
-    have h := congrArg (algebraMap K E) hx
-    rwa [map_pow, IsScalarTower.algebraMap_apply F' L K, ← IsScalarTower.algebraMap_apply L K E,
-      ← hf, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply F L E] at h
+    rw [Units.coe_map, MonoidHom.coe_ofClass, IsScalarTower.algebraMap_apply F L E,
+      ← RingHom.comp_apply (algebraMap F L), hf, IsScalarTower.algebraMap_apply L K E,
+      ← IsScalarTower.algebraMap_apply F' L K, ← hx, map_pow, IntermediateField.algebraMap_apply]
   exact ((kummerExponent_eq_iff_restrictNormalHom hζ hE hx').2
     (apply_eq_rootHom_kummerExponent_mul hζ hK _ hx)).symm
 

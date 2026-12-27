@@ -228,9 +228,10 @@ theorem exists_eq_mul_coboundary [Algebra.IsIntegral L E] [NeZero n]
   obtain ⟨w, h, v, hv, hwv, hwn, hcd⟩ := exists_eq_mul_coboundary_aux hc hd
   refine ⟨w, .desc _ (Units.map (algebraMap L E : L →* E)) ?_
     (Units.map_injective (algebraMap L E).injective), hwn, hcd⟩
-  have hh : IsLocallyConstant fun σ : Gal(E/L) ↦ σ • h :=
-    .desc _ Units.val (Algebra.IsIntegral.isIntegral (h : E)).isLocallyConstant_apply
-      Units.val_injective
+  have hh : IsLocallyConstant fun σ : Gal(E/L) ↦ σ • h := by
+    refine .desc _ Units.val ?_ Units.val_injective
+    convert (Algebra.IsIntegral.isIntegral (R := L) (h : E)).isLocallyConstant_apply using 2 with σ
+    rw [Function.comp_apply, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
   have hcomp : Units.map (algebraMap L E : L →* E) ∘ w = v * fun σ ↦ σ • h := funext hwv
   exact hcomp ▸ hv.mul hh
 
@@ -262,7 +263,7 @@ theorem inflation {K : IntermediateField L E} [Normal L K] {x : powerClassQuotie
     by rw [powerClassHom_apply, powerClassHom_apply, powerClassMap_mk], fun σ ↦ ?_, fun σ τ ↦ ?_⟩
   · rw [hU, hu, map_mul, map_pow]
   · rw [hU, ← map_mul, hc, map_mul, ← map_mul r]
-    exact congrArg _ (Units.ext (IsScalarTower.algebraMap_apply L K E _).symm)
+    exact congrArg _ (Units.ext <| by simp [U, r, ← IsScalarTower.algebraMap_apply L K E])
 
 end IsConnectingCocycle
 
@@ -279,7 +280,9 @@ theorem isConnectingCocycle_one_iff [IsGalois L E] {x : powerClassQuotient Eˣ n
   have hfix (σ : Gal(E/L)) : σ • (u / h ^ n) = u / h ^ n := by
     rw [smul_div', smul_pow', hu, ← hh, div_pow, mul_div_assoc, div_div_cancel_left, div_eq_mul_inv]
   obtain ⟨a, ha⟩ := (mem_range_iff_exists_units_map_eq (algebraMap L E) (u / h ^ n)).1 <|
-    (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ congrArg Units.val (hfix σ)
+    (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ by
+      simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] using
+        congrArg Units.val (hfix σ)
   refine ⟨powerClassHom Lˣ n a, ?_⟩
   rw [powerClassHom_apply, powerClassMap_mk, ha, ← powerClassHom_apply, map_div, map_pow,
     powerClassQuotient_pow_eq_one, div_one]

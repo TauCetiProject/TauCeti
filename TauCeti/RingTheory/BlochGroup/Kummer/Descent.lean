@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.BlochGroup.Exterior
 public import TauCeti.RingTheory.BlochGroup.Kummer.Hom
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Exterior
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.Algebra.Ring.CyclicDilog.ConnectingCocycle
 import TauCeti.FieldTheory.Kummer.Degree
-import TauCeti.RingTheory.BlochGroup.Kummer.ConnectingCocycle
 
 /-!
 # Descent of the Kummer homomorphism
@@ -149,7 +149,7 @@ private theorem toMul_mem_range_of_powerClassMap_eq {K : IntermediateField L E}
     y.toMul ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
   have hL : (Units.map (algebraMap K E : K →* E)).comp (Units.map (algebraMap L K : L →* K)) =
       Units.map (algebraMap L E : L →* E) :=
-    MonoidHom.ext fun a ↦ Units.ext (IsScalarTower.algebraMap_apply L K E _).symm
+    MonoidHom.ext fun a ↦ Units.ext <| by simp [← IsScalarTower.algebraMap_apply L K E]
   rw [← hxy, MonoidHom.toAdditive_apply_apply, toMul_ofMul, ← hL]
   exact powerClassMap_mem_range_comp n _ hx
 
@@ -302,8 +302,8 @@ theorem isConnectingCocycle_kummerHom_mk (hn : Odd n) (hζ : IsPrimitiveRoot ζ 
         rw [kummerValueOfPow_one hζ', projExteriorBoundary_of_coe_one]
         exact hζ.isConnectingCocycle_one_kummerExteriorPairing_zero hE
       rw [projExteriorBoundary_of_coe_of_ne hX hX1]
-      exact isConnectingCocycle_kummerValueOfPow (u := Units.mk0 X hX) (v := Units.mk0 (1 - X) hX1)
-        hn hζ hE (by simp)
+      simpa only [Units.val_mk0] using isConnectingCocycle_kummerValueOfPow
+        (u := Units.mk0 X hX) (v := Units.mk0 (1 - X) hX1) hn hζ hE (by simp)
   | neg X h =>
     simpa only [map_neg, toMul_neg] using hζ.isConnectingCocycle_inv_kummerExteriorPairing_neg hE h
   | add α β hα hβ =>

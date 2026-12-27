@@ -33,4 +33,4 @@ theorem AlgEquiv.coe_toMul_smul {R A : Type*} [CommSemiring R] [Semiring A] [Alg
 theorem AlgEquiv.smul_units_map_algebraMap {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] (g : A ≃ₐ[R] A) (a : Rˣ) :
     g • Units.map (algebraMap R A : R →* A) a = Units.map (algebraMap R A : R →* A) a :=
-  Units.ext (g.commutes a)
+  Units.ext <| by simp
