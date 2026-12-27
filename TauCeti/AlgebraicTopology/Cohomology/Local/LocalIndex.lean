@@ -118,7 +118,7 @@ theorem
     {E E' : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup E'] [NormedSpace ℂ E']
     {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
-    {k : Type w} [CommRing k] (e : OpenPartialHomeomorph (E × N) (E' × N))
+    {k : Type*} [CommRing k] (e : OpenPartialHomeomorph (E × N) (E' × N))
     (a : E) (R M : ModuleCat.{w} k) [Module.Projective k R]
     {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, 0) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
@@ -142,7 +142,7 @@ theorem
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro α
-  have (j : ℕ) := projective_singularHomology_complSingleton_subtype_of_mem_nhds R
+  have (j : ℕ) := R.projective_singularHomology_complSingleton_subtype_of_mem_nhds
     (OpenPartialHomeomorph.refl N) (OpenPartialHomeomorph.mem_refl_source _) hU j
   apply ((TopPair.ofSubset (X := TopCat.of U)
     ({(⟨0, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set U)).singularKronecker_bijective_of_projective_homology

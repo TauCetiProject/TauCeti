@@ -126,7 +126,7 @@ theorem projective_singularHomology_complSingleton (n : ℕ) :
 include hx in
 /-- Local homology of a neighbourhood of a point with a finite-dimensional real chart is
 projective for projective coefficients. The neighbourhood need not be open. -/
-theorem projective_singularHomology_complSingleton_subtype_of_mem_nhds
+theorem _root_.ModuleCat.projective_singularHomology_complSingleton_subtype_of_mem_nhds
     {U : Set M} (hU : U ∈ 𝓝 x) (n : ℕ) :
     Projective ((TopPair.ofSubset
       ({(⟨x, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set (TopCat.of U))).singularHomology R n) := by

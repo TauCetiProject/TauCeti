@@ -409,10 +409,12 @@ open CategoryTheory.Limits
 
 attribute [local instance 1100] ModuleCat.instLinear
 
-variable (N : Type) [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+universe w
 
-private local instance : NormedSpace ℝ N := NormedSpace.restrictScalars ℝ ℂ N
-private local instance : IsScalarTower ℝ ℂ N := IsScalarTower.restrictScalars ℝ ℂ N
+section ComplexOrientation
+
+variable (N : Type*) [AddCommGroup N] [Module ℂ N] [Module ℝ N]
+  [IsScalarTower ℝ ℂ N] [FiniteDimensional ℂ N]
 
 /-- The canonical complex orientation of a finite-dimensional complex normal space, indexed by its
 real dimension. -/
@@ -428,6 +430,25 @@ theorem normalSliceComplexOrientation_def :
         (finCongr (finrank_real_eq_two_mul_finrank_complex (V := N)).symm)
         (complexOrientation N) := by
   rfl
+
+/-- Complex-linear equivalences carry the complex orientation to the reindexed target
+orientation. -/
+theorem normalSliceComplexOrientation_map {P : Type*}
+    [AddCommGroup P] [Module ℂ P] [Module ℝ P] [IsScalarTower ℝ ℂ P]
+    [FiniteDimensional ℂ P]
+    (f : N ≃ₗ[ℂ] P) :
+    (normalSliceComplexOrientation N).map _ (f.restrictScalars ℝ) =
+      Orientation.reindex ℝ P
+        (finCongr (f.restrictScalars ℝ).finrank_eq.symm) (normalSliceComplexOrientation P) := by
+  simp only [normalSliceComplexOrientation, Orientation.map_reindex, f.map_complexOrientation,
+    Orientation.reindex_finCongr_reindex_finCongr]
+
+end ComplexOrientation
+
+variable (N : Type) [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+
+private local instance : NormedSpace ℝ N := NormedSpace.restrictScalars ℝ ℂ N
+private local instance : IsScalarTower ℝ ℂ N := IsScalarTower.restrictScalars ℝ ℂ N
 
 /-- The positive integral local homology generator selected by the complex orientation.
 The all-dimensional local homology isomorphism also defines this generator when N is zero. -/
@@ -451,10 +472,10 @@ def normalSliceFiberCohomologyClass :
     (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of N))).singularCohomology
       (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
       (finrank ℝ N) :=
-  cast (congrArg (fun L : Linear ℤ (ModuleCat ℤ) =>
+  eqToHom (congrArg (fun L : Linear ℤ (ModuleCat ℤ) =>
     letI := L
     ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of N))).singularCohomology
-      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ N) : Type))
+      (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ) (finrank ℝ N)))
       (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
     ((LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation N)
       (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
@@ -466,25 +487,12 @@ theorem kronecker_normalSliceFiberCohomologyClass :
     (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of N))).singularKronecker ℤ
       (finrank ℝ N) (normalSliceFiberCohomologyClass N)).hom
         (normalSliceFiberOrientation N).val) = 1 := by
-  -- Transport the evaluation from the linear structure used by the native equivalence.
-  have aux (L : Linear ℤ (ModuleCat ℤ)) (h : Linear.preadditiveIntLinear = L) :
-      letI := L
-      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of N))).singularKronecker ℤ
-        (finrank ℝ N)
-        (cast (congrArg (fun L' : Linear ℤ (ModuleCat ℤ) =>
-          letI := L'
-          ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of N))).singularCohomology
-            (ModuleCat.of ℤ (ULift ℤ)) ℤ (ModuleCat.of ℤ ℚ)
-              (finrank ℝ N) : Type)) h)
-          ((LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation N)
-            (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
-            (ModuleCat.of ℤ ℚ)).symm 1))).hom (normalSliceFiberOrientation N).val) = 1 := by
-    subst L
-    rw [← LocalOrientation.cohomologyEquiv_apply]
-    exact (LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation N)
-      (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
-      (ModuleCat.of ℤ ℚ)).apply_symm_apply 1
-  exact aux _ (Subsingleton.elim _ _)
+  rw [normalSliceFiberCohomologyClass,
+    TopPair.singularKronecker_eqToHom _ _ _ _ (Subsingleton.elim _ _),
+    ← LocalOrientation.cohomologyEquiv_apply]
+  exact (LocalOrientation.cohomologyEquiv (normalSliceFiberOrientation N)
+    (OpenPartialHomeomorph.refl _) (OpenPartialHomeomorph.mem_refl_source _)
+    (ModuleCat.of ℤ ℚ)).apply_symm_apply 1
 
 /-- Evaluation on the positive orientation characterizes the rational normal cohomology class. -/
 theorem eq_normalSliceFiberCohomologyClass_iff
@@ -566,85 +574,16 @@ theorem _root_.ContinuousMap.singularCohomologyMap_normalSliceCohomologyClass
 /-- For a contractible tangent space and a finite-dimensional real normed normal space, the
 cohomology of the product pair vanishes outside the real dimension of the normal space. The
 projection comparison works in all degrees. -/
-theorem isZero_normalSliceCohomology_of_ne (E F : Type) [TopologicalSpace E]
+theorem isZero_normalSliceCohomology_of_ne (E F : Type w) [TopologicalSpace E]
     [ContractibleSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {k : Type*} [CommRing k]
-    (R M : ModuleCat k) [Module.Projective k R] (d : ℕ) (hd : d ≠ finrank ℝ F) :
+    (R M : ModuleCat.{w} k) [Module.Projective k R] (d : ℕ) (hd : d ≠ finrank ℝ F) :
     IsZero ((prodThomPair E F).singularCohomology R k M d) := by
   let b : E := (ContractibleSpace.hequiv_unit E).some.symm ()
   have h := isZero_singularCohomology_complSingleton_of_ne R M
     (OpenPartialHomeomorph.refl F) (x := (0 : F))
     (OpenPartialHomeomorph.mem_refl_source _) rfl hd
   exact h.of_iso (prodThomPairFiberSingularCohomologyIso F R k M b d)
-
-private theorem singularHomologyMap_complZeroPairIso_inv_of_orientation {F G : Type}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-    {d : ℕ} (ω : Orientation ℝ F (Fin d)) (ω' : Orientation ℝ G (Fin d))
-    (hF : finrank ℝ F = d) (hG : finrank ℝ G = d) (f : F ≃L[ℝ] G)
-    (hω : ω.map _ f.toLinearEquiv = ω') :
-    (TopPair.singularHomologyMap f.complZeroPairIso.hom
-      (ModuleCat.of ℤ (ULift ℤ)) d).hom
-      ((Orientation.localHomologyIso (ModuleCat.of ℤ (ULift ℤ)) ω hF).inv 1) =
-      (Orientation.localHomologyIso (ModuleCat.of ℤ (ULift ℤ)) ω' hG).inv 1 := by
-  cases d with
-  | succ d =>
-    have h := Orientation.localOrientation_map f ω hF hG
-    rw [hω] at h
-    have hh := congrArg Subtype.val h.symm
-    rw [LocalOrientation.coe_map] at hh
-    rw [Orientation.localHomologyIso_inv_one, Orientation.localHomologyIso_inv_one]
-    exact hh
-  | zero =>
-    have hpos :
-        (TopPair.singularHomologyMap f.complZeroPairIso.hom
-          (ModuleCat.of ℤ (ULift ℤ)) 0).hom
-          ((Orientation.localHomologyIso (ModuleCat.of ℤ (ULift ℤ))
-            (positiveOrientation : Orientation ℝ F (Fin 0)) hF).inv 1) =
-          (Orientation.localHomologyIso (ModuleCat.of ℤ (ULift ℤ))
-            (positiveOrientation : Orientation ℝ G (Fin 0)) hG).inv 1 := by
-      rw [Orientation.localHomologyIso_positiveOrientation,
-        Orientation.localHomologyIso_positiveOrientation,
-        singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass_apply,
-        singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass_apply]
-      let j : C(F, G) := ⟨f, f.continuous⟩
-      have hj : j ⁻¹' ({0} : Set G) ⊆ {0} := by
-        intro x hx
-        exact f.injective (by simpa [j] using hx)
-      have h := localHomologyPointClass_map_apply (ModuleCat.of ℤ (ULift ℤ)) j hj (0 : F) 1
-      rw [localHomologyMap_def] at h
-      have hp : f.complZeroPairIso.hom =
-          TopPair.ofSubsetMap (X := TopCat.of F) (Y := TopCat.of G)
-            (B := ({0}ᶜ : Set F)) (B' := ({0}ᶜ : Set G)) (TopCat.ofHom j)
-            ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hj)) := by
-        apply TopPair.hom_ext_of_fst
-        ext x
-        rw [ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-        erw [TopPair.ofSubsetMap_fst_apply]
-        rfl
-      rw [hp]
-      simpa [j] using h
-    rcases Orientation.eq_or_eq_neg_of_isEmpty ω with h | h
-    · subst ω
-      rw [Orientation.map_positiveOrientation_of_isEmpty] at hω
-      subst ω'
-      exact hpos
-    · subst ω
-      rw [Orientation.map_neg, Orientation.map_positiveOrientation_of_isEmpty] at hω
-      subst ω'
-      rw [Orientation.localHomologyIso_neg_inv, Orientation.localHomologyIso_neg_inv]
-      simpa using congrArg Neg.neg hpos
-
-/-- Complex-linear equivalences carry the complex orientation to the reindexed target
-orientation. -/
-theorem normalSliceComplexOrientation_map {P : Type}
-    [NormedAddCommGroup P] [NormedSpace ℂ P] [FiniteDimensional ℂ P]
-    (f : N ≃ₗ[ℂ] P) :
-    (normalSliceComplexOrientation N).map _ (f.restrictScalars ℝ) =
-      Orientation.reindex ℝ P
-        (finCongr (f.restrictScalars ℝ).finrank_eq.symm) (normalSliceComplexOrientation P) := by
-  simp only [normalSliceComplexOrientation, Orientation.map_reindex, f.map_complexOrientation,
-    Orientation.reindex_finCongr_reindex_finCongr]
 
 private theorem normalSliceFiberOrientation_reindex {d : ℕ} (h : finrank ℝ N = d) :
     (show LocalOrientation N 0 d from
@@ -678,7 +617,7 @@ theorem normalSliceFiberOrientation_map {P : Type}
             isLocalOrientation_inv_one _⟩) := by
     apply Subtype.ext
     rw [LocalOrientation.coe_map]
-    exact singularHomologyMap_complZeroPairIso_inv_of_orientation
+    exact Orientation.singularHomologyMap_complZeroPairIso_inv_of_orientation
       (normalSliceComplexOrientation N) ω rfl h
       (f.restrictScalars ℝ).toContinuousLinearEquiv hω
   have hp := normalSliceFiberOrientation_reindex P h

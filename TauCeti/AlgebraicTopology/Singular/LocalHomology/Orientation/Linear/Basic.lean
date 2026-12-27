@@ -403,6 +403,53 @@ theorem localOrientation_map (f : F ≃L[ℝ] G) (ω : Orientation ℝ F (Fin (n
     ContinuousLinearEquiv.complZeroPairIso_symm, TopPair.singularHomologyMap_comp,
     ConcreteCategory.comp_apply]
 
+/-- A continuous linear equivalence preserving an orientation carries its selected
+local homology generator to the generator of the target, in every dimension. -/
+theorem singularHomologyMap_complZeroPairIso_inv_of_orientation {F G : Type w}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {d : ℕ} (ω : Orientation ℝ F (Fin d)) (ω' : Orientation ℝ G (Fin d))
+    (hF : finrank ℝ F = d) (hG : finrank ℝ G = d) (f : F ≃L[ℝ] G)
+    (hω : ω.map _ f.toLinearEquiv = ω') :
+    (TopPair.singularHomologyMap f.complZeroPairIso.hom
+      (ModuleCat.of ℤ (ULift.{w} ℤ)) d).hom
+      ((Orientation.localHomologyIso (ModuleCat.of ℤ (ULift.{w} ℤ)) ω hF).inv 1) =
+      (Orientation.localHomologyIso (ModuleCat.of ℤ (ULift.{w} ℤ)) ω' hG).inv 1 := by
+  cases d with
+  | succ d =>
+    have h := Orientation.localOrientation_map f ω hF hG
+    rw [hω] at h
+    have hh := congrArg Subtype.val h.symm
+    rw [LocalOrientation.coe_map] at hh
+    rw [Orientation.localHomologyIso_inv_one, Orientation.localHomologyIso_inv_one]
+    exact hh
+  | zero =>
+    have hpos :
+        (TopPair.singularHomologyMap f.complZeroPairIso.hom
+          (ModuleCat.of ℤ (ULift.{w} ℤ)) 0).hom
+          ((Orientation.localHomologyIso (ModuleCat.of ℤ (ULift.{w} ℤ))
+            (positiveOrientation : Orientation ℝ F (Fin 0)) hF).inv 1) =
+          (Orientation.localHomologyIso (ModuleCat.of ℤ (ULift.{w} ℤ))
+            (positiveOrientation : Orientation ℝ G (Fin 0)) hG).inv 1 := by
+      rw [Orientation.localHomologyIso_positiveOrientation,
+        Orientation.localHomologyIso_positiveOrientation,
+        singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass_apply,
+        singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass_apply]
+      rw [ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
+      simpa using localHomologyPointClass_map_apply (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (ContinuousMap.ofClass (f : F →L[ℝ] G)) (S := {0}) (T := {0})
+        (fun x hx ↦ f.map_eq_zero_iff.1 (show f x = 0 from hx)) (0 : F) 1
+    rcases Orientation.eq_or_eq_neg_of_isEmpty ω with h | h
+    · subst ω
+      rw [Orientation.map_positiveOrientation_of_isEmpty] at hω
+      subst ω'
+      exact hpos
+    · subst ω
+      rw [Orientation.map_neg, Orientation.map_positiveOrientation_of_isEmpty] at hω
+      subst ω'
+      rw [Orientation.localHomologyIso_neg_inv, Orientation.localHomologyIso_neg_inv]
+      simpa using congrArg Neg.neg hpos
+
 /-- Reversing an orientation reverses the local orientation it selects. -/
 @[simp]
 theorem localOrientation_neg (ω : Orientation ℝ F (Fin (n + 1))) (hF : finrank ℝ F = n + 1) :
