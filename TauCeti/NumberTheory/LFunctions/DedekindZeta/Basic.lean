@@ -27,6 +27,8 @@ statement about `dedekindZetaC K`.
 
 ## Main results
 
+* `RingEquiv.dedekindZetaC_eq`: the field-isomorphism invariance of the series extends to the
+  whole plane by applying the canonical continuation to equal functions.
 * `TauCeti.LFunctions.dedekindZetaC_conj`: reflection symmetry
   `dedekindZetaC K (conj s) = conj (dedekindZetaC K s)`.
 * `TauCeti.LFunctions.meromorphicNFOn_dedekindZetaC`: it is in meromorphic normal form on `ℂ`.
