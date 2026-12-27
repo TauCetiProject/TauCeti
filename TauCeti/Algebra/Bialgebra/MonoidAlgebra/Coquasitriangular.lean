@@ -44,63 +44,53 @@ variable [CommMonoid G]
 /-- The coquasitriangular structure on `k[G]` of a bicharacter `χ` of a commutative monoid `G`, with
 `r(g, h) = χ(g, h)`. -/
 def ofBicharacter (χ : G →* G →* kˣ) : CoquasitriangularStructure k (MonoidAlgebra k G) where
-  r := bicharacterForm χ
-  isUnit_toConv := isUnit_iff_exists.2 ⟨toConv (bicharacterForm χ⁻¹),
-    by rw [toConv_bicharacterForm_mul, mul_inv_cancel, toConv_bicharacterForm_one],
-    by rw [toConv_bicharacterForm_mul, inv_mul_cancel, toConv_bicharacterForm_one]⟩
-  mul_left x y := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x x' hx hx' => simp only [add_mul, map_add, LinearMap.comp_add, toConv_add, hx, hx']
-    | single g a =>
-      induction y using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add y y' hy hy' => simp only [mul_add, map_add, LinearMap.comp_add, toConv_add, hy, hy']
-      | single g' a' =>
-        ext h
-        simp [bicharacterForm_single, single_mul_single, mul_mul_mul_comm]
+  r := bicharacterForm (fun g h ↦ (χ g h : k))
+  isUnit_toConv := by
+    refine isUnit_iff_exists.2 ⟨toConv (bicharacterForm (fun g h ↦ (↑((χ g h)⁻¹) : k))), ?_, ?_⟩
+    · rw [toConv_bicharacterForm_mul]
+      ext g h
+      simp [← Units.val_mul]
+    · rw [toConv_bicharacterForm_mul]
+      ext g h
+      simp [← Units.val_mul]
+  mul_left := bicharacterForm_mul_left _ (by intro g g' h; simp)
   mul_right y z := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add y y' hy hy' => simp only [add_mul, mul_add, map_add, LinearMap.comp_add, toConv_add,
-        hy, hy']
-    | single g a =>
-      induction z using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add z z' hz hz' => simp only [add_mul, mul_add, map_add, LinearMap.comp_add, toConv_add,
-          hz, hz']
-      | single g' a' =>
-        ext h
-        simp [bicharacterForm_single, single_mul_single, mul_mul_mul_comm, mul_comm]
+    let f := fun g h ↦ (χ g h : k)
+    have hflip (x : MonoidAlgebra k G) :
+        bicharacterForm f ∘ₗ (TensorProduct.mk k _ _).flip x =
+          bicharacterForm (fun a b ↦ f b a) ∘ₗ TensorProduct.mk k _ _ x := by
+      rw [← bicharacterForm_comp_comm]
+      ext g
+      simp [f]
+    rw [hflip, hflip, hflip, mul_comm y z]
+    exact bicharacterForm_mul_left _ (by intro g g' h; simp [f]) z y
   comm := by
     ext g h
     simp [bicharacterForm_single, single_mul_single, mul_comm]
 
 /-- The form of the structure is the bilinear extension of the bicharacter. -/
 theorem ofBicharacter_r (χ : G →* G →* kˣ) :
-    (ofBicharacter χ).r = bicharacterForm χ :=
+    (ofBicharacter χ).r = bicharacterForm (fun g h ↦ (χ g h : k)) :=
   (rfl)
 
 /-- Evaluation on two basis elements with coefficients. -/
 @[simp]
 theorem ofBicharacter_r_single_tmul_single (χ : G →* G →* kˣ) (g h : G) (a b : k) :
     (ofBicharacter χ).r (single g a ⊗ₜ single h b) = a * b * χ g h :=
-  bicharacterForm_single χ g h a b
+  bicharacterForm_single (fun g h ↦ (χ g h : k)) g h a b
 
 /-- The coquasitriangular structure of `χ` is cotriangular exactly when `χ(g, h) χ(h, g) = 1` for
 all `g` and `h`. -/
 theorem isCotriangular_ofBicharacter_iff (χ : G →* G →* kˣ) :
     (ofBicharacter χ).IsCotriangular ↔ ∀ g h, χ g h * χ h g = 1 := by
-  have h : (ofBicharacter χ).IsCotriangular ↔ toConv (bicharacterForm (χ.flip * χ)) = 1 := by
-    rw [isCotriangular_def, ofBicharacter_r, ← toConv_bicharacterForm_mul,
-      ← bicharacterForm_comp_comm]
-  rw [h]
-  refine ⟨fun h g g' ↦ ?_, fun h ↦ ?_⟩
-  · have := congr($h (single g 1 ⊗ₜ single g' 1))
-    simpa [bicharacterForm_single, ← Units.val_mul, mul_comm] using this
-  · rw [← toConv_bicharacterForm_one]
-    congr
+  rw [isCotriangular_def, ofBicharacter_r, bicharacterForm_comp_comm,
+    toConv_bicharacterForm_mul]
+  constructor
+  · intro h g g'
+    have := congr($h (single g' 1 ⊗ₜ single g 1))
+    simpa [← Units.val_mul] using this
+  · intro h
     ext g g'
-    simp [h g' g]
+    simp [← Units.val_mul, h g' g]
 
 end TauCeti.CoquasitriangularStructure

@@ -172,7 +172,8 @@ private theorem mul_eq_toConv_mul'_comm_rTensor {f g : WithConv ((H ⊗[k] H) �
   -- Pull the identity for `r₁₃ * r₂₃` back along the exchange of the first two factors.
   let σ := Coalgebra.TensorProduct.map
     (_root_.Bialgebra.TensorProduct.comm k H H).toBialgHom.toCoalgHom (CoalgHom.id k H)
-  have hσ (x y z : H) : σ (x ⊗ₜ y ⊗ₜ z) = y ⊗ₜ x ⊗ₜ z := rfl
+  have hσ (x y z : H) : σ (x ⊗ₜ y ⊗ₜ z) = y ⊗ₜ x ⊗ₜ z := by
+    simp [σ, _root_.Bialgebra.TensorProduct.comm]
   have hσf : σ.convPrecomp f = g := by
     ext x y z
     simp [hσ, hf, hg]

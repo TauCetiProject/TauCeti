@@ -433,6 +433,7 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A] [Semiri
   [HopfAlgebra R B] (φ : SkewHopfPairing R A B)
 
 /-- Applying the antipode in both arguments preserves a skew Hopf pairing. -/
+@[simp]
 theorem apply_antipode_antipode (a : A) (b : B) :
     φ (HopfAlgebra.antipode R a) (HopfAlgebra.antipode R b) = φ a b := by
   let f := WithConv.toConv (TensorProduct.lift φ.toLinearMap ∘ₗ
