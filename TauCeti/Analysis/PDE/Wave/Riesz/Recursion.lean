@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Wave.Riesz.Holomorphy
 public import TauCeti.Analysis.PDE.Wave.Operator
 import TauCeti.Geometry.Hyperbolic.Hyperboloid.Tangent
+import TauCeti.Analysis.Calculus.ContDiff.Puncture
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.SecondDerivative
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -38,6 +39,8 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 
 * `hasFDerivAt_rieszFunction_add_two_of_norm_lt`: for `α ≠ 0`, in the open future cone
   `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the Lorentz form.
+* `smul_fderiv_rieszFunction_add_two_of_norm_lt`: for every `α`, in the open future cone
+  `α ∂R(α + 2) = -R(α) η(p, ·)`, that is `2α ∂_μR(α + 2) = R(α) ∂_μγ`.
 * `hasFDerivAt_rieszFunction_add_two`, `contDiff_rieszFunction_add_two`: for `Re α > n + 1`,
   `R(α + 2)` is `C¹` on all of Minkowski space, with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the
   Lorentz form; that is, `2α ∂_μR(α + 2) = R(α) ∂_μγ` with `γ(t, x) = t² - ‖x‖²`.
@@ -77,20 +80,6 @@ namespace TauCeti.Minkowski
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- `γ(t, x) = t² - ‖x‖²` is `TauCeti.minkowskiNormSq`, whose derivative is `-2 η(p, ·)`. -/
-private theorem hasFDerivAt_sq_sub_sq_norm (p : ℝ × E) :
-    HasFDerivAt (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) (-2 • lorentzForm p) p := by
-  rw [show (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) = minkowskiNormSq from
-    funext fun q ↦ (minkowskiNormSq_def q).symm]
-  exact hasFDerivAt_minkowskiNormSq p
-
-/-- The half-plane `Re α > n + 1` does not contain `α = 0`. -/
-private theorem ne_zero_of_finrank_add_one_lt_re {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < α.re) :
-    α ≠ 0 := by
-  rintro rfl
-  simp only [zero_re] at hα
-  linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ finrank ℝ E)]
-
 /-- **The derivative of the Riesz function in the open future cone.** For `α ≠ 0` and
 `‖x‖ < t`, `R(α + 2)` is differentiable at `p = (t, x)` with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η`
 the Minkowski (Lorentz) form; equivalently `2α ∂_μR(α + 2) = R(α) ∂_μγ`, `γ(t, x) = t² - ‖x‖²`. -/
@@ -102,20 +91,35 @@ theorem hasFDerivAt_rieszFunction_add_two_of_norm_lt {α : ℂ} (hα : α ≠ 0)
   -- In the open future cone, `R(α + 2)` is `C(α + 2, n) γ^w`, `w = (α + 1 - n)/2`.
   have hγ := sq_sub_sq_norm_pos hp
   have hloc : rieszFunction (α + 2) =ᶠ[𝓝 p] fun q : ℝ × E ↦ rieszConst n (α + 2) *
-      ((q.1 ^ 2 - ‖q.2‖ ^ 2 : ℝ) : ℂ) ^ ((α + 2 - n - 1) / 2) := by
+      (minkowskiNormSq q : ℂ) ^ ((α + 2 - n - 1) / 2) := by
     filter_upwards [(isOpen_lt continuous_snd.norm continuous_fst).mem_nhds hp] with q hq
+    rw [minkowskiNormSq_def]
     exact rieszFunction_of_norm_lt hq
-  have hd := ofRealCLM.hasFDerivAt.comp p (hasFDerivAt_sq_sub_sq_norm p)
+  have hd := ofRealCLM.hasFDerivAt.comp p (hasFDerivAt_minkowskiNormSq p)
   have hc := ((hasStrictDerivAt_cpow_const (c := (α + 2 - n - 1) / 2)
-    (ofReal_mem_slitPlane.2 hγ)).hasDerivAt.comp_hasFDerivAt
+    (ofReal_mem_slitPlane.2 (by rwa [minkowskiNormSq_def]))).hasDerivAt.comp_hasFDerivAt
     p hd).const_mul (rieszConst n (α + 2))
   refine (hc.congr_of_eventuallyEq hloc).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   have hw : (α + 2 - n - 1) / 2 - 1 = (α - n - 1) / 2 := by ring
-  simp only [rieszFunction_of_norm_lt hp, hw]
+  simp only [rieszFunction_of_norm_lt hp, minkowskiNormSq_def, hw]
   rw [rieszConst_eq_mul_rieszConst_add_two n α]
   simp
   field_simp
   ring
+
+/-- **The derivative identity of the Riesz function in the open future cone**, for every `α`:
+at `p = (t, x)` with `‖x‖ < t`, `α ∂R(α + 2) = -R(α) η(p, ·)`, `η` the Minkowski (Lorentz) form;
+equivalently `2α ∂_μR(α + 2) = R(α) ∂_μγ`, `γ(t, x) = t² - ‖x‖²`. For `α = 0` both sides vanish,
+since `C(0, n) = 0`. -/
+theorem smul_fderiv_rieszFunction_add_two_of_norm_lt (α : ℂ) {p : ℝ × E} (hp : ‖p.2‖ < p.1) :
+    α • fderiv ℝ (rieszFunction (α + 2)) p = (lorentzForm p).smulRight (-rieszFunction α p) := by
+  rcases eq_or_ne α 0 with rfl | hα
+  · refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp [rieszFunction_of_norm_lt hp, rieszConst_zero]
+  · rw [(hasFDerivAt_rieszFunction_add_two_of_norm_lt hα hp).fderiv]
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp
+    field_simp
 
 /-- On the light cone `‖x‖ = t`, the derivative of `R(α + 2)` vanishes for `Re α > n + 1`:
 `‖R(α + 2)(q)‖ ≤ ‖C(α + 2, n)‖ |γ(q)|^s` with `s = (Re α + 1 - n)/2 > 1`, and `γ(q) = O(q - p)`. -/
@@ -127,39 +131,21 @@ private theorem hasFDerivAt_rieszFunction_add_two_of_norm_eq {α : ℂ}
   have hs : 1 < s := by
     simp only [hsdef, add_re, re_ofNat]
     linarith
-  have hγp : p.1 ^ 2 - ‖p.2‖ ^ 2 = 0 := by rw [hp]; ring
-  obtain ⟨K, hK0, hK⟩ := (hasFDerivAt_sq_sub_sq_norm p).isBigO_sub.exists_pos
+  have hγp : minkowskiNormSq p = 0 := by rw [minkowskiNormSq_def, hp]; ring
+  obtain ⟨K, hK0, hK⟩ := (hasFDerivAt_minkowskiNormSq p).isBigO_sub.exists_pos
   set C := ‖rieszConst n (α + 2)‖
-  have hbound : ∀ᶠ q in 𝓝 p, ‖q - p‖⁻¹ * ‖rieszFunction (α + 2) q‖ ≤
-      C * K ^ s * ‖q - p‖ ^ (s - 1) := by
-    filter_upwards [hK.bound] with q hq
-    simp only [hγp, sub_zero, Real.norm_eq_abs] at hq
-    have hR : ‖rieszFunction (α + 2) q‖ ≤ C * (K * ‖q - p‖) ^ s := by
-      rcases lt_or_ge ‖q.2‖ q.1 with h | h
-      · rw [norm_rieszFunction_of_norm_lt h]
-        have hγ := sq_sub_sq_norm_pos h
-        exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hγ.le
-          ((le_abs_self _).trans hq) (by linarith)) (norm_nonneg _)
-      · rw [rieszFunction_of_le h, norm_zero]
-        positivity
-    rcases eq_or_ne ‖q - p‖ 0 with hd | hd
-    · rw [hd, Real.zero_rpow (by linarith)]
-      simp
-    calc ‖q - p‖⁻¹ * ‖rieszFunction (α + 2) q‖ ≤ ‖q - p‖⁻¹ * (C * (K * ‖q - p‖) ^ s) :=
-          mul_le_mul_of_nonneg_left hR (by positivity)
-      _ = C * K ^ s * ‖q - p‖ ^ (s - 1) := by
-          rw [Real.mul_rpow hK0.le (norm_nonneg _), Real.rpow_sub_one hd]
-          field_simp
-  have hlim : Tendsto (fun q : ℝ × E ↦ C * K ^ s * ‖q - p‖ ^ (s - 1)) (𝓝 p) (𝓝 0) := by
-    have h0 : Tendsto (fun q : ℝ × E ↦ ‖q - p‖) (𝓝 p) (𝓝 0) := by
-      simpa using ((continuous_id.sub continuous_const).norm.tendsto p :
-        Tendsto (fun q : ℝ × E ↦ ‖q - p‖) (𝓝 p) (𝓝 ‖p - p‖))
-    have h1 := ((Real.continuousAt_rpow_const 0 (s - 1) (Or.inr (by linarith))).tendsto.comp
-      h0).const_mul (C * K ^ s)
-    simpa [Real.zero_rpow (show s - 1 ≠ 0 by linarith)] using h1
-  rw [hasFDerivAt_iff_tendsto]
-  refine squeeze_zero' (Eventually.of_forall fun q ↦ by positivity) ?_ hlim
-  simpa [rieszFunction_of_le hp.ge] using hbound
+  refine hasFDerivAt_zero_of_isBigO_rpow (rieszFunction_of_le hp.ge) ?_ hs
+  refine Asymptotics.IsBigO.of_bound (C * K ^ s) (Eventually.filter_mono nhdsWithin_le_nhds ?_)
+  filter_upwards [hK.bound] with q hq
+  rw [hγp, sub_zero, Real.norm_eq_abs, minkowskiNormSq_def] at hq
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _), mul_assoc,
+    ← Real.mul_rpow hK0.le (norm_nonneg _)]
+  rcases lt_or_ge ‖q.2‖ q.1 with h | h
+  · rw [norm_rieszFunction_of_norm_lt h]
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (sq_sub_sq_norm_pos h).le
+      ((le_abs_self _).trans hq) (by linarith)) (norm_nonneg _)
+  · rw [rieszFunction_of_le h, norm_zero]
+    positivity
 
 /-- **The derivative of the Riesz function.** For `Re α > n + 1`, `R(α + 2)` is differentiable
 everywhere on Minkowski space, with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the Minkowski (Lorentz)
@@ -170,7 +156,8 @@ theorem hasFDerivAt_rieszFunction_add_two {α : ℂ} (hα : (finrank ℝ E : ℝ
     HasFDerivAt (rieszFunction (α + 2))
       ((lorentzForm p).smulRight (-(α⁻¹ * rieszFunction α p))) p := by
   rcases lt_trichotomy ‖p.2‖ p.1 with hp | hp | hp
-  · exact hasFDerivAt_rieszFunction_add_two_of_norm_lt (ne_zero_of_finrank_add_one_lt_re hα) hp
+  · exact hasFDerivAt_rieszFunction_add_two_of_norm_lt
+      (ne_zero_of_re_pos (lt_trans (by positivity) hα)) hp
   · -- On the light cone both sides vanish.
     rw [rieszFunction_of_le hp.ge, mul_zero, neg_zero, ContinuousLinearMap.smulRight_zero]
     exact hasFDerivAt_rieszFunction_add_two_of_norm_eq hα hp
@@ -196,22 +183,6 @@ theorem contDiff_rieszFunction_add_two {α : ℂ} (hα : (finrank ℝ E : ℝ) +
   exact hc.smul ((ContinuousLinearMap.compL ℝ (ℝ × E) ℝ ℂ ofRealCLM).continuous.comp
     lorentzForm.continuous)
 
-/-- The radial derivative in an orthonormal frame: for a real-linear `L : ℝ × E → ℂ`,
-`η(p, (1, 0)) L(1, 0) - ∑ᵢ η(p, (0, bᵢ)) L(0, bᵢ) = -L p`, `η` the Lorentz form. The signs of
-`□ = ∂ₜ² - Δ` combine the components of `∂R(α + 2)` into this radial derivative. -/
-private theorem lorentzForm_mul_sub_sum_eq_neg {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (L : ℝ × E →L[ℝ] ℂ) (p : ℝ × E) :
-    (lorentzForm p (1, 0) * L (1, 0) - ∑ i, lorentzForm p (0, b i) * L (0, b i) : ℂ) = -L p := by
-  have hp : p = p.1 • ((1 : ℝ), (0 : E)) + ∑ i, ⟪b i, p.2⟫_ℝ • ((0 : ℝ), b i) := by
-    ext
-    · simp [Prod.fst_sum]
-    · simp [Prod.snd_sum, b.sum_repr']
-  rw [congrArg L hp, map_add, map_smul, map_sum]
-  simp_rw [map_smul, real_smul]
-  simp only [lorentzForm_apply, inner_zero_right, mul_one, mul_zero, zero_sub, sub_zero,
-    ofReal_neg, real_inner_comm (b _) p.2]
-  ring
-
 section Integral
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -231,8 +202,7 @@ theorem integral_rieszFunction_mul_comp_smul {ν : Measure (ℝ × E)} [ν.IsAdd
   congr 1
   have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.2 hc.ne'
   simp only [ofReal_inv, ofReal_pow]
-  rw [inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hc.le]; exact Real.pi_ne_zero.symm),
-    ← cpow_natCast, ← cpow_neg, ← cpow_neg, ← cpow_add _ _ hc0]
+  rw [inv_cpow_ofReal_nonneg hc.le, ← cpow_natCast, ← cpow_neg, ← cpow_neg, ← cpow_add _ _ hc0]
   congr 1
   push_cast
   ring
@@ -251,8 +221,7 @@ private theorem integral_rieszFunction_add_two_mul_fderiv_fderiv {ν : Measure (
     (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) (hφ1.clm_apply contDiff_const)
     (hc.fderiv_apply (𝕜 := ℝ) v) v
   have hfd (p : ℝ × E) : fderiv ℝ (fun q ↦ fderiv ℝ φ q v) p v = fderiv ℝ (fderiv ℝ φ) p v v := by
-    rw [fderiv_clm_apply ((hφ1.differentiable one_ne_zero) p) (differentiableAt_const _)]
-    simp
+    simp [(hφ.contDiffAt.hasFDerivAt_fderiv_apply le_rfl v).fderiv]
   simp only [ContinuousLinearMap.mul_apply', hfd, (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
     ContinuousLinearMap.smulRight_apply] at h
   rw [h, ← integral_neg, ← integral_const_mul]
@@ -351,24 +320,20 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
   set ν := (volume : Measure ℝ).prod μ with hν
   let b := stdOrthonormalBasis ℝ E
-  have hα0 : α ≠ 0 := ne_zero_of_finrank_add_one_lt_re hα
+  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
   have hR2 : Continuous (rieszFunction (E := E) (α + 2)) :=
     continuous_rieszFunction (by simp only [add_re, re_ofNat]; linarith)
   have hR : Continuous (rieszFunction (E := E) α) := continuous_rieszFunction hα
-  -- Products of a continuous function with one vanishing off `tsupport φ` are integrable.
-  have hint {h g : ℝ × E → ℂ} (hh : Continuous h) (hg : Continuous g)
-      (hg0 : ∀ p ∉ tsupport φ, g p = 0) : Integrable (fun p ↦ h p * g p) ν :=
-    (hh.mul hg).integrable_of_hasCompactSupport (hc.mono' fun p hp ↦ by
-      by_contra hpt
-      exact hp (by simp [hg0 p hpt]))
   have hD2 (v : ℝ × E) : Integrable (fun p ↦ rieszFunction (α + 2) p *
       fderiv ℝ (fderiv ℝ φ) p v v) ν :=
-    hint hR2 (hφ.continuous_fderiv_fderiv_apply le_rfl v v)
+    integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℂ) hc hR2
+      (hφ.continuous_fderiv_fderiv_apply le_rfl v v)
       fun p hp ↦ by simp [fderiv_fderiv_of_notMem_tsupport hp]
   have hD1 (v : ℝ × E) : Integrable (fun p ↦ rieszFunction α p *
       (lorentzForm p v * fderiv ℝ φ p v)) ν :=
-    hint hR ((by fun_prop : Continuous fun p : ℝ × E ↦ (lorentzForm p v : ℂ)).mul
-      ((hφ.continuous_fderiv two_ne_zero).clm_apply continuous_const))
+    integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℂ) hc hR
+      ((by fun_prop : Continuous fun p : ℝ × E ↦ (lorentzForm p v : ℂ)).mul
+        ((hφ.continuous_fderiv two_ne_zero).clm_apply continuous_const))
       fun p hp ↦ by simp [fderiv_of_notMem_tsupport ℝ hp]
   calc ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂ν
       = ∫ p, (rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
@@ -387,10 +352,13 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
         have hfun : (fun p ↦ rieszFunction α p * (lorentzForm p (1, 0) * fderiv ℝ φ p (1, 0) -
             ∑ i, lorentzForm p (0, b i) * fderiv ℝ φ p (0, b i))) =
             fun p ↦ -(rieszFunction α p * fderiv ℝ φ p p) :=
-          funext fun p ↦ by rw [lorentzForm_mul_sub_sum_eq_neg b, mul_neg]
+          funext fun p ↦ by
+            have h := lorentzForm_smul_sub_sum_eq_neg p b (fderiv ℝ φ p : ℝ × E →ₗ[ℝ] ℂ)
+            simp only [ContinuousLinearMap.coe_coe, real_smul] at h
+            rw [h, mul_neg]
         rw [hfun, integral_neg,
-          integral_rieszFunction_mul_fderiv_apply_self (by linarith) (hφ.of_le one_le_two) hc, ← hν,
-          neg_mul, neg_neg, ← mul_assoc, inv_mul_cancel₀ hα0, one_mul]
+          integral_rieszFunction_mul_fderiv_apply_self (by linarith) (hφ.of_le one_le_two) hc, ← hν]
+        simp [neg_mul, inv_mul_cancel_left₀ hα0]
 
 /-- **The recursion of the Riesz functions**, `□R(α + 2) = R(α)` tested against functions: for
 `Re α > n - 1` and a compactly supported `C²` function `φ` on Minkowski space `ℝ × E`,

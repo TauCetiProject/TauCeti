@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 
 /-!
@@ -100,18 +99,14 @@ theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis 
     waveOp (Function.curry φ) p.1 p.2 = fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
       ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) := by
   obtain ⟨t, x⟩ := p
-  -- The time slice is `φ` along the line `γ s = (s, x)`, with `γ' = (1, 0)` and `γ'' = 0`.
-  have hγ : (deriv fun s : ℝ ↦ (s, x)) = fun _ ↦ ((1 : ℝ), (0 : E)) :=
-    funext fun s ↦ ((hasDerivAt_id' s).prodMk (hasDerivAt_const s x)).deriv
-  have htt : deriv (deriv fun s ↦ Function.curry φ s x) t =
-      fderiv ℝ (fderiv ℝ φ) (t, x) (1, 0) (1, 0) := by
-    have h := iteratedDeriv_two_comp (f := φ) (γ := fun s : ℝ ↦ (s, x)) (t := t) hφ
-      (by fun_prop : ContDiff ℝ 2 fun s : ℝ ↦ (s, x)).contDiffAt
-    simp only [iteratedDeriv_eq_iterate, Function.iterate_succ, Function.iterate_zero,
-      Function.comp_apply, hγ, deriv_const', id, map_zero, add_zero] at h
-    exact h
+  -- The time slice is `φ` along the line `s ↦ (0, x) + s • (1, 0) = (s, x)`.
+  have hline (s : ℝ) : ((0 : ℝ), x) + s • ((1 : ℝ), (0 : E)) = (s, x) := by ext <;> simp
+  have htt := (show ContDiffAt ℝ 2 φ ((0, x) + t • (1, 0)) by
+    rwa [hline]).deriv_deriv_comp_add_smul
+  simp only [hline] at htt
   have hx : Function.curry φ t = fun y ↦ φ (t, y) := funext (Function.curry_apply φ t)
-  rw [waveOp_def, htt, hx, hφ.laplacian_comp_prodMk_eq_sum b]
+  rw [waveOp_def, hx, hφ.laplacian_comp_prodMk_eq_sum b]
+  simp only [Function.curry_apply, htt]
 
 /-- The wave operator of a `C^(k+2)` function `φ` on `ℝ × E`, read as a function on `ℝ × E`, is
 `C^k`. -/

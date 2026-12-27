@@ -270,14 +270,10 @@ theorem rieszFunction_smul {c : ℝ} (hc : 0 < c) (α : ℂ) (p : ℝ × E) :
       ring
     have hc2 : ((c ^ 2 : ℝ) : ℂ) ^ ((α - finrank ℝ E - 1) / 2) =
         (c : ℂ) ^ (α - finrank ℝ E - 1) := by
-      have hlog : (log (c : ℂ) * 2).im = 0 := by
-        rw [← ofReal_log hc.le]
-        simp
-      have h1 : -Real.pi < (log (c : ℂ) * 2).im := by rw [hlog]; linarith [Real.pi_pos]
-      have h2 : (log (c : ℂ) * 2).im ≤ Real.pi := by rw [hlog]; exact Real.pi_pos.le
-      conv_rhs => rw [show α - finrank ℝ E - 1 = 2 * ((α - finrank ℝ E - 1) / 2) by ring,
-        cpow_mul _ h1 h2, cpow_two]
-      rw [ofReal_pow]
+      rw [← Real.rpow_two, ← cpow_mul_ofReal_nonneg hc.le]
+      congr 1
+      push_cast
+      ring
     rw [hγ, ofReal_mul, ofReal_mul_cpow (by positivity), hc2]
     ring
   · rw [rieszFunction_of_le (not_lt.1 (mt hlt.1 hp)), rieszFunction_of_le (not_lt.1 hp), mul_zero]
