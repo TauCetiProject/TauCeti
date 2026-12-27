@@ -33,7 +33,7 @@ resulting resolution product `F` of degree-one theta sections `L.translatedTheta
 `θ(F) = 1` (hence `F ≠ 0`), is invariant under signed translations along `q₁ · 𝔞₀`, has
 ultrametrically integral finite-point values (since `‖ι(a₁⁴ - 64)‖ = 1`), and has conjugates at
 finite points bounded by `exp(⌈M⌉₊) ^ (q₁²)`
-(`TauCeti.OneSidedBound.Parameters.norm_map_apply_finVec_le_of_isResolutionProduct`), where `M`
+(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_of_isCMLattice`), where `M`
 is the uniform bound over all CM lattices for `d` on the conjugates of torsion translates of
 `L.translatedTheta t` at `0`
 (`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`). For `θ = 0`
@@ -105,25 +105,6 @@ private theorem sq_q₁_pow_card_infinitePlace_le (P : Parameters) (s : ℕ) {n 
         push_cast
         ring
 
-/-- Every nonzero lattice-invariant form on the standard space of data has an injective entire
-theta map, because it is a nonzero scalar multiple of a theta functional. -/
-private theorem entireThetaHom_injective_of_ne_zero (P : Parameters) (s : ℕ) {n : Type*}
-    [Fintype n] [DecidableEq n] {θ : (P.hostWeilData s).spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
-    (hθ : ReproducingModel.IsLatticeInvariant
-      (FramedHermitianSpace.standard (P.hostField s) n).rationalVectors θ) (hθ0 : θ ≠ 0) :
-    Function.Injective ((P.hostWeilData s).entireThetaHom θ) := by
-  obtain ⟨ν, θ₀, _, _, hθ₀⟩ :=
-    (P.hostWeilData s).exists_isProbabilityMeasure_isThetaFunctional
-      (FramedHermitianSpace.standard (P.hostField s) n)
-  obtain ⟨k, hk, rfl⟩ := hθ₀.exists_ne_zero_eq_smul
-    ((P.hostWeilData s).isSelfDualLattice_rationalVectors _) hθ hθ0
-  intro f₁ f₂ hf
-  refine (P.hostWeilData s).entireThetaHom_injective _ hθ₀ (funext fun y ↦ ?_)
-  have hy := congrFun hf y
-  simp only [entireThetaHom_apply, entireTheta_apply, _root_.smul_apply, smul_eq_mul,
-    mul_assoc] at hy ⊢
-  exact mul_left_cancel₀ hk hy
-
 /-- For a CM lattice `L` with covolume `‖Ω₀‖² √d / 2`, the scale `Ω₀ / q₁(s)` matches the
 `q₁(s)`-fold repeated cyclotomic frame of bound `q₁(s)²`. -/
 private theorem covolume_eq_repeated_frame (P : Parameters) (s : ℕ) {L : PeriodPair} {Ω₀ : ℂ}
@@ -154,7 +135,8 @@ theorem exists_isVacuumScale_hostWeilData (P : Parameters) (s : ℕ) {n : Type*}
   by_cases hθ0 : θ = 0
   · refine ⟨1, one_ne_zero, fun x ↦ by simp [hθ0, isIntegral_zero],
       fun σ x ↦ by simp [hθ0, Real.exp_nonneg]⟩
-  have hinj := P.entireThetaHom_injective_of_ne_zero s hθ hθ0
+  have hinj := (P.hostWeilData s).entireThetaHom_injective_of_ne_zero
+    (FramedHermitianSpace.standard (P.hostField s) n) hθ hθ0
   set M : ℝ := (PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
     P.prime_d.squarefree P.d_mod_eight).choose
   obtain ⟨L, t, a₁, Ω₀, hC, -, hlat, hcov⟩ :=
@@ -171,11 +153,8 @@ theorem exists_isVacuumScale_hostWeilData (P : Parameters) (s : ℕ) {n : Type*}
     (κ := Fin (P.q₁ s)) hC.isCMPoint hC.isNormalizedPointed (P.isPrimitiveRoot_hostRoot s)
     (P.covolume_eq_repeated_frame s hcov) hθ hne hδ hperiod
   have hF0 : F ≠ 0 := fun hzero ↦ by
-    have h0 := hF.theta_translate 0
-    simp only [hzero, map_zero, Matrix.mulVec_zero, Pi.zero_apply, neg_zero, one_nsmul,
-      AppellHumbertData.twistedTranslate_zero, PeriodPair.monomialSection_apply, pow_one, pow_zero,
-      mul_one, L.translatedTheta_zero hC.isNormalizedPointed.notMem, Finset.prod_const_one] at h0
-    exact zero_ne_one h0
+    have h0 := hF.theta_eq_one_of_monomialSection hC.isNormalizedPointed.notMem
+    simp [hzero] at h0
   refine (P.hostWeilData s).exists_isVacuumScale_of_forall_norm_le hθ hinj
     (δ := ((P.q₁ s : ℕ) : P.hostField s)) (N := P.q₁ s ^ 2)
     (pow_ne_zero 2 (P.q₁_pos s).ne') (by rw [map_natCast]; exact natCast_mem _ _)
@@ -188,8 +167,8 @@ theorem exists_isVacuumScale_hostWeilData (P : Parameters) (s : ℕ) {n : Type*}
       exact hinv γ₀ hγ₀)
     (B := Real.exp (⌈M⌉₊ : ℝ) ^ (P.q₁ s ^ 2))
     (fun σ x ↦ (show Fintype.card ((Fin (P.q₁ s) × Fin (P.q₁ s)) × n) = P.q₁ s ^ 2 by
-      simp [hn, sq]) ▸ P.norm_map_apply_finVec_le_of_isResolutionProduct s hC hF
-      (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s
+      simp [hn, sq]) ▸ hF.norm_map_apply_finVec_le_of_isCMLattice P.prime_d.squarefree
+      P.d_mod_eight hC (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s
         (P.baseField_int_mul_mem_lattice hC.isCMPoint) hδ hperiod i) σ x)
     (fun p _ ι x ↦ hint (PadicAlgCl p) (ι : ℂ →+* PadicAlgCl p)
       (hC.norm_map_pow_four_sub_sixty_four_eq_one P.d_mod_eight P.prime_d.squarefree _) x) ?_
