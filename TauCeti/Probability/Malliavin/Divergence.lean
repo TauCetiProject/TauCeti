@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Derivative
 import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # The divergence operator
@@ -23,7 +24,7 @@ The **divergence** `δ`, or Skorokhod integral, chooses a divergence of `u` on i
 is zero elsewhere. The domain consists of those `u` for which a divergence exists, equivalently
 those satisfying `|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`. Two divergences of `u` differ
 by a vector orthogonal to the functionals of `W`. When `gaussianL2 W P = ⊤`, the domain of `D`
-is dense in `L²(P)`, so on its domain `δ` agrees with the Hilbert space adjoint of `D`.
+is dense in `L²(P)`, so each `u` in the domain of `δ` has a unique divergence.
 Every divergence has mean zero, and `W h` is a divergence of the constant `h`.
 
 ## Main definitions
@@ -230,8 +231,7 @@ theorem mem_divergenceDom_iff [CompleteSpace H] (hW : IsIsonormal W P)
     ∫ ω, divergence W P u ω ∂P = 0 := by
   by_cases hu : u ∈ divergenceDom W P
   · exact (isDivergence_divergence hu).integral_eq_zero hW
-  · rw [divergence_of_notMem hu, integral_congr_ae (Lp.coeFn_zero ℝ 2 P)]
-    simp
+  · rw [divergence_of_notMem hu, Lp.integral_coeFn_zero]
 
 /-! ### Linearity -/
 

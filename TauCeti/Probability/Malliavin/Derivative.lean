@@ -424,11 +424,10 @@ theorem topologicalClosure_sobolev12 (hW : IsIsonormal W P) :
   have : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
   have hK : K ≤ gaussianL2 W P := Submodule.topologicalClosure_minimal _ hW.sobolev12_le_gaussianL2
     (isClosed_gaussianL2 hW.isonormalSigma_le)
-  refine le_antisymm hK fun F hF ↦ ?_
-  -- The part `v` of `F` orthogonal to `𝔻^{1,2}` is orthogonal to every power `(W h) ^ n`.
-  rw [← Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hK] at hF
-  obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.1 hF
-  suffices v = 0 by rwa [this, add_zero]
+  suffices K.orthogonal ⊓ gaussianL2 W P = ⊥ by
+    simpa only [this, sup_bot_eq] using Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hK
+  -- A functional orthogonal to `𝔻^{1,2}` is orthogonal to every power `(W h) ^ n`.
+  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
   refine Lp.eq_zero_iff_ae_eq_zero.2 <| hW.ae_eq_zero_of_forall_integral_mul_pow_eq_zero
     (mem_gaussianL2_iff.1 hv.2) (Lp.memLp v) fun h n ↦ ?_
   have hf := (EuclideanSpace.proj (0 : Fin 1) :
