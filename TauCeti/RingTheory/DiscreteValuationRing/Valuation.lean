@@ -118,12 +118,9 @@ theorem irreducible_of_map_eq_one
   have hunit {x : R} : IsUnit x ↔ v (algebraMap R K x) = 0 := by
     rw [hR.isUnit_iff_valuation_eq_one, ← (AddValuation.toValuation v).map_one,
       AddValuation.toValuation_eq_toValuation_iff, v.map_one]
-  have hnn (x : R) : 0 ≤ v (algebraMap R K x) :=
-    (AddValuation.mem_integer_toValuation_iff v).mp
-      ((Valuation.mem_integer_iff _ _).mpr (hR.map_le_one x))
   refine ⟨fun h ↦ by simp [hunit, hϖ] at h, fun a b hab ↦ ?_⟩
-  have ha := hnn a
-  have hb := hnn b
+  have ha := hR.zero_le_map_algebraMap a
+  have hb := hR.zero_le_map_algebraMap b
   rw [hab, _root_.map_mul, v.map_mul] at hϖ
   rw [hunit, hunit]
   generalize v (algebraMap R K a) = x at *
@@ -144,9 +141,7 @@ theorem isDiscreteValuationRing_of_map_eq_one [IsDomain R]
     ⟨ϖ, hR.irreducible_of_map_eq_one hϖ, fun {x} hx ↦ ?_⟩
   have hx0 : algebraMap R K x ≠ 0 := (map_ne_zero_iff _ hR.hom_inj).mpr hx
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr hx0)
-  have hnn : 0 ≤ v (algebraMap R K x) :=
-    (AddValuation.mem_integer_toValuation_iff v).mp
-      ((Valuation.mem_integer_iff _ _).mpr (hR.map_le_one x))
+  have hnn := hR.zero_le_map_algebraMap x
   rw [← hn] at hnn
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (WithTop.coe_nonneg.mp hnn)
   have hpow : v (algebraMap R K (ϖ ^ n)) = v (algebraMap R K x) := by

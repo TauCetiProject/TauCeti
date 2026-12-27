@@ -234,9 +234,10 @@ variable {R : Type*} [CommRing R] [Algebra R K] [FaithfulSMul R K] {m : ℕ} {σ
   {μ : Fin h → ℕ} {ϖ : R}
 
 /-- **The extended semi-module of a lattice over any ring of integers.** The same statement as
-`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq` for the lattice `g R^h`
-over any ring `R` of integers of `v`, in terms of `Submodule.superbasicPhi`: the lattice is stable
-under `bσ`, and exactly one extended semi-module for `μ` has the function `a ↦ φ_M(a + d)`. -/
+`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq` for the lattice
+`M = g R^h` over any ring `R` of integers of `v`, in terms of `Submodule.superbasicPhi`: if `g` lies
+in the locus and `det g` has valuation `d`, then `M` is stable under `bσ`, and exactly one extended
+semi-module for `μ` has the function `a ↦ φ_M(a + d)`. -/
 theorem existsUnique_extendedSemiModule_superbasicPhi
     (hR : (AddValuation.toValuation v).Integers R) (hσ : ∀ c, v (σ c) = v c)
     (hσs : Function.Surjective σ) (hϖ : v (algebraMap R K ϖ) = 1)
@@ -277,11 +278,7 @@ theorem existsUnique_extendedSemiModule_superbasicPhi
   have hstab (x) (hx : x ∈ g • standard R K (Fin h)) :
       superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ g • standard R K (Fin h) :=
     (hmem _).mpr (hH.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) ((hmem x).mp hx))
-  have hbdd := Submodule.FG.bddBelow_leadingIndices (v := v)
-    (g • standard R K (Fin h)).fg fun r ↦ by
-      rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff,
-        Valuation.mem_integer_iff]
-      exact hR.map_le_one r
+  have hbdd := (g • standard R K (Fin h)).fg.bddBelow_leadingIndices_of_integers hR
   refine ⟨hstab, ?_⟩
   obtain ⟨E, hE, -⟩ := existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq hσ hσs hϖ hfix
     hdet hg

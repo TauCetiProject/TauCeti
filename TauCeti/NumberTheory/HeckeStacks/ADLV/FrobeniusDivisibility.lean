@@ -64,9 +64,9 @@ For the standard lattice `O^h` one gets `φ (a) = ⌊(a + m) / h⌋` for every `
 * `TauCeti.ADLV.frobeniusDivisibility_map_superbasicFrobenius`: for `σ` fixing `ϖ`, the linear
   superbasic map `b_n` translates `φ` by `n`, `φ_{b_n M}(a + n) = φ_M(a)`.
 * `TauCeti.ADLV.frobeniusDivisibility_span_single`: `φ` of the standard lattice.
-* `Submodule.superbasicPhi_eq_frobeniusDivisibility`: for stable submodules, `φ_M` agrees with
-  `Submodule.superbasicPhi`, for which `Submodule.superbasicPhi_eq_of_coe_eq_image` is the
-  translation by `b_n`.
+* `Submodule.superbasicPhi_eq_frobeniusDivisibility`: for stable submodules `M` with `A(M)` bounded
+  below, `φ_M` agrees with `Submodule.superbasicPhi`, for which
+  `Submodule.superbasicPhi_add_of_coe_eq_image` is the translation by `b_n`.
 
 ## References
 
@@ -256,17 +256,10 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
     -- Take `x` with `b σ(x) = ϖ^n w`; it has leading index `a`, so it lies in `M`.
     obtain ⟨x, hx⟩ := superbasicFrobenius_surjective (m := m) hσs hϖ0.isUnit (ϖ ^ n • w)
     have hxa : leadingIndex v x = a := by
-      have h1 := leadingIndex_superbasicFrobenius (m := m) hσ hϖ x
-      rw [hx, leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ n), hw,
-        ← WithTop.coe_add] at h1
-      induction hℓ : leadingIndex v x using WithTop.recTopCoe with
-      | top =>
-        rw [hℓ, WithTop.top_add] at h1
-        exact absurd h1 WithTop.coe_ne_top
-      | coe c =>
-        rw [hℓ, ← WithTop.coe_natCast, ← WithTop.coe_add, WithTop.coe_inj] at h1
-        rw [WithTop.coe_inj]
-        linarith
+      rw [← leadingIndex_superbasicFrobenius_eq_add_iff (m := m) hσ hϖ, hx,
+        leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ n), hw, ← WithTop.coe_add]
+      congr 1
+      ring
     refine ⟨x, mem_of_Ici_subset_leadingIndices ha hxa.ge, hxa, ?_⟩
     rw [hx, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hϖ0), one_smul]
     exact hwM
@@ -324,12 +317,11 @@ theorem frobeniusDivisibility_map_superbasicFrobenius (hϖ : v ϖ = 1) (hfix : �
   set T := superbasicFrobenius (h := h) n (RingHom.id K) ϖ
   have hT : Function.Injective T := (superbasicFrobenius_bijective Function.bijective_id
     (AddValuation.ne_zero_of_map_eq_one hϖ).isUnit).1
-  have hℓ (x : Fin h → K) : leadingIndex v (T x) = leadingIndex v x + n :=
-    leadingIndex_superbasicFrobenius (fun _ => rfl) hϖ x
+  have hℓ (x : Fin h → K) := leadingIndex_superbasicFrobenius_eq_add_iff (m := n) (x := x) (a := a)
+    (σ := RingHom.id K) (fun _ => rfl) hϖ
   have hcomm (c : K) (x : Fin h → K) :
       c • superbasicFrobenius m σ ϖ (T x) = T (c • superbasicFrobenius m σ ϖ x) := by
-    rw [map_smul, superbasicFrobenius_superbasicFrobenius_id hfix,
-      superbasicFrobenius_id_superbasicFrobenius, add_comm]
+    rw [map_smul, superbasicFrobenius_superbasicFrobenius_id_comm hfix]
   have hA : a + n ∈ leadingIndices v ((M.map (T.restrictScalars
       (AddValuation.toValuation v).integer) : Submodule _ _) : Set (Fin h → K)) ↔
       a ∈ leadingIndices v (M : Set (Fin h → K)) := by
@@ -343,13 +335,10 @@ theorem frobeniusDivisibility_map_superbasicFrobenius (hϖ : v ϖ = 1) (hfix : �
     simp only [Set.mem_ofPred_eq, Submodule.mem_map, LinearMap.coe_restrictScalars]
     constructor
     · rintro ⟨_, ⟨x, hx, rfl⟩, hxa, y, hy, hyx⟩
-      rw [hℓ, WithTop.coe_add, WithTop.coe_natCast,
-        WithTop.add_right_inj (WithTop.natCast_ne_top n)] at hxa
       rw [hcomm] at hyx
-      exact ⟨x, hx, hxa, hT hyx ▸ hy⟩
+      exact ⟨x, hx, (hℓ x).mp hxa, hT hyx ▸ hy⟩
     · rintro ⟨x, hx, hxa, hk⟩
-      refine ⟨T x, ⟨x, hx, rfl⟩, ?_, _, hk, (hcomm _ x).symm⟩
-      rw [hℓ, hxa, WithTop.coe_add, WithTop.coe_natCast]
+      exact ⟨T x, ⟨x, hx, rfl⟩, (hℓ x).mpr hxa, _, hk, (hcomm _ x).symm⟩
   · rw [frobeniusDivisibility_of_notMem (mt hA.mp ha), frobeniusDivisibility_of_notMem ha]
 
 /-- **The standard lattice.** For the standard lattice `O^h` and `a ≥ 0`,
@@ -390,9 +379,9 @@ theorem frobeniusDivisibility_span_single (hσ : ∀ c, v (σ c) = v c) (hϖ : v
   · rw [← Int.ofNat_le, Int.toNat_of_nonneg hnn]
     exact (Int.le_ediv_iff_mul_le hh).mpr hn
 
-/-- Both forms of Viehmann's function agree on a submodule `M` that is stable under `Φ`. The
-function `Submodule.superbasicPhi` is defined over any ring of scalars, and `M'` is `M` as a
-submodule over the valuation ring. -/
+/-- Both forms of Viehmann's function agree on a submodule `M` that is stable under `Φ` and whose
+set `A(M)` of leading indices is bounded below. The function `Submodule.superbasicPhi` is defined
+over any ring of scalars, and `M'` is `M` as a submodule over the valuation ring. -/
 theorem _root_.Submodule.superbasicPhi_eq_frobeniusDivisibility {R : Type*} [CommSemiring R]
     [Algebra R K] {M : Submodule R (Fin h → K)} {ϖ : R} (hϖ : v (algebraMap R K ϖ) = 1)
     (hσ : ∀ c, v (σ c) = v c) (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
@@ -419,7 +408,7 @@ theorem _root_.Submodule.superbasicPhi_eq_frobeniusDivisibility {R : Type*} [Com
 open scoped Pointwise in
 /-- The shift for `Submodule.superbasicPhi`: if `σ` fixes `ϖ` and `M' = b_n M`, then
 `φ_{M'}(a + n) = φ_M(a)`. -/
-theorem _root_.Submodule.superbasicPhi_eq_of_coe_eq_image {R : Type*} [CommSemiring R]
+theorem _root_.Submodule.superbasicPhi_add_of_coe_eq_image {R : Type*} [CommSemiring R]
     [Algebra R K] {M M' : Submodule R (Fin h → K)} {ϖ : R} {n : ℕ}
     (hϖ : v (algebraMap R K ϖ) = 1) (hfix : σ (algebraMap R K ϖ) = algebraMap R K ϖ)
     (hM' : (M' : Set (Fin h → K)) =
@@ -429,17 +418,13 @@ theorem _root_.Submodule.superbasicPhi_eq_of_coe_eq_image {R : Type*} [CommSemir
   have hinj : Function.Injective T :=
     (superbasicFrobenius_bijective Function.bijective_id
       (AddValuation.ne_zero_of_map_eq_one hϖ).isUnit).injective
-  have hT (x : Fin h → K) (a : ℤ) : leadingIndex v (T x) = (a + n : ℤ) ↔ leadingIndex v x = a := by
-    rw [leadingIndex_superbasicFrobenius (fun _ ↦ rfl) hϖ, WithTop.coe_add, WithTop.coe_natCast,
-      WithTop.add_right_inj (WithTop.natCast_ne_top n)]
+  have hT (x : Fin h → K) := leadingIndex_superbasicFrobenius_eq_add_iff (m := n) (x := x) (a := a)
+    (σ := RingHom.id K) (fun _ ↦ rfl) hϖ
   have hmem (x : Fin h → K) : T x ∈ M' ↔ x ∈ M := by
     rw [← SetLike.mem_coe, hM', hinj.mem_set_image, SetLike.mem_coe]
   have hsmul (k : ℕ) (z : Fin h → K) : T (ϖ ^ k • z) = ϖ ^ k • T z := by
     rw [← algebraMap_smul K, map_smulₛₗ, RingHom.id_apply, algebraMap_smul]
-  have hcomm (x : Fin h → K) : superbasicFrobenius m σ (algebraMap R K ϖ) (T x) =
-      T (superbasicFrobenius m σ (algebraMap R K ϖ) x) := by
-    rw [superbasicFrobenius_superbasicFrobenius_id hfix,
-      superbasicFrobenius_id_superbasicFrobenius, add_comm]
+  have hcomm (x : Fin h → K) := superbasicFrobenius_superbasicFrobenius_id_comm hfix m n x
   have hpow (k : ℕ) (x : Fin h → K) : T x ∈ ϖ ^ k • M' ↔ x ∈ ϖ ^ k • M := by
     rw [← SetLike.mem_coe, Submodule.coe_pointwise_smul, hM', ← Set.image_smul,
       Set.image_image, ← SetLike.mem_coe, Submodule.coe_pointwise_smul, ← Set.image_smul]
@@ -451,8 +436,8 @@ theorem _root_.Submodule.superbasicPhi_eq_of_coe_eq_image {R : Type*} [CommSemir
   constructor
   · rintro ⟨y, hy, ha, hk⟩
     obtain ⟨x, hx, rfl⟩ := hM'.subset hy
-    exact ⟨x, hx, (hT x a).mp ha, (hpow k _).mp (hcomm x ▸ hk)⟩
+    exact ⟨x, hx, (hT x).mp ha, (hpow k _).mp (hcomm x ▸ hk)⟩
   · rintro ⟨x, hx, ha, hk⟩
-    exact ⟨T x, (hmem x).mpr hx, (hT x a).mpr ha, hcomm x ▸ (hpow k _).mpr hk⟩
+    exact ⟨T x, (hmem x).mpr hx, (hT x).mpr ha, hcomm x ▸ (hpow k _).mpr hk⟩
 
 end TauCeti.ADLV

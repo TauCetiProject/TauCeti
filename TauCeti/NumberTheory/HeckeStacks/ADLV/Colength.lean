@@ -23,7 +23,7 @@ successive quotients of this filtration have length at most one. So the leading 
 `O`-submodules `M ⊆ N`, for instance lattices, determine the length of `N / M`: it is the number of
 leading indices of `N` that are not leading indices of `M`
 (`TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`). This turns statements about lattices into
-counts of integers.
+counts of integers. Where an element `ϖ` occurs it has valuation `v(ϖ) = 1`.
 
 ## Main results
 
@@ -33,8 +33,9 @@ counts of integers.
   of the vectors of leading index at least `c` is the number of integers `≥ c` outside `A(M)`;
   `Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices` is the same statement over
   any ring of integers of `v`, such as `W(k)`.
-* `Submodule.length_quotient_eq_encard_superbasicPhi`: the numbers of integers `a ≥ c` with
-  `φ_M(a - m) < n`, for Viehmann's function `φ_M`, are colengths of `bσ(M) ∩ ϖ ^ n M`.
+* `Valuation.Integers.length_quotient_eq_encard_superbasicPhi_lt`: for `M` with `A(M)` bounded
+  below, the numbers of integers `a ≥ c` with `φ_M(a - m) < n`, for Viehmann's function `φ_M`, are
+  colengths of `bσ(M) ∩ ϖ ^ n M`.
 * `TauCeti.ADLV.mem_diagonal_iff_le_leadingIndex`: the vectors of leading index at least `c` form a
   diagonal lattice.
 
@@ -202,8 +203,8 @@ theorem length_quotient_comap_subtype_eq_encard
         (by rw [hdiff, Set.ncard_sdiff_singleton_of_mem hc, hn, Nat.add_sub_cancel]),
       hdiff, add_comm, Set.encard_sdiff_singleton_add_one hc]
 
-/-- The colength of `M` in the lattice of the vectors of leading index at least `c` is the number of
-integers `≥ c` that are not leading indices of `M`. -/
+/-- If `v(ϖ) = 1` for some `ϖ`, the colength of `M` in the lattice of the vectors of leading index
+at least `c` is the number of integers `≥ c` that are not leading indices of `M`. -/
 theorem length_leadingIndexSubmodule_quotient_eq_encard [NeZero h] {ϖ : K} (hϖ : v ϖ = 1)
     (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (c : ℤ) :
     Module.length (AddValuation.toValuation v).integer
@@ -227,8 +228,9 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {R : Type*} [C
   [Algebra R K]
 
 /-- The colength formula `TauCeti.ADLV.length_leadingIndexSubmodule_quotient_eq_encard` over any
-ring `R` of integers of `v`: if `F` consists of the vectors of leading index at least `c`, then the
-length of `F / (F ∩ M)` is the number of integers `≥ c` that are not leading indices of `M`. -/
+ring `R` of integers of `v`: if `v(ϖ) = 1` for some `ϖ` and `F` consists of the vectors of leading
+index at least `c`, then the length of `F / (F ∩ M)` is the number of integers `≥ c` that are not
+leading indices of `M`. -/
 theorem _root_.Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices [NeZero h]
     (hR : (AddValuation.toValuation v).Integers R) {ϖ : K} (hϖ : v ϖ = 1) {c : ℤ}
     {F M : Submodule R (Fin h → K)} (hF : ∀ x, x ∈ F ↔ (c : WithTop ℤ) ≤ leadingIndex v x) :
@@ -239,7 +241,9 @@ theorem _root_.Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices
   let : Algebra R O := hR.equivInteger.toRingHom.toAlgebra
   have : IsScalarTower R O (Fin h → K) := .of_algebraMap_smul fun r x ↦ by
     ext i
-    exact congrArg (· * x i) (hR.coe_equivInteger_apply r) |>.trans (Algebra.smul_def r (x i)).symm
+    rw [Pi.smul_apply, Pi.smul_apply, Subring.smul_def, smul_eq_mul, Algebra.smul_def,
+      RingHom.algebraMap_toAlgebra, RingEquiv.coe_toRingHom,
+      hR.coe_equivInteger_apply]
   have hsurj : Function.Surjective (algebraMap R O) := hR.equivInteger.surjective
   obtain ⟨M, rfl⟩ : ∃ M' : Submodule O (Fin h → K), M'.restrictScalars R = M :=
     ⟨{ M with
@@ -254,11 +258,13 @@ theorem _root_.Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices
     (M.comap (leadingIndexSubmodule v h c).subtype)).length_eq.trans
       (Module.length_eq_of_surjective hsurj)
 
-/-- **Viehmann's function counts colengths.** Let `F` be the lattice of the vectors of leading index
-at least `c`. The colength in `F` of `F ∩ bσ(M) ∩ ϖ ^ n M` is the number of `a` with `c ≤ a`
-and `φ_M(a - m) < n`. -/
-theorem _root_.Submodule.length_quotient_eq_encard_superbasicPhi [NeZero h] {σ : K →+* K}
-    {M : Submodule R (Fin h → K)} {ϖ : R} {m : ℕ} (hR : (AddValuation.toValuation v).Integers R)
+/-- **Viehmann's function counts colengths.** Let `R` be a ring of integers of `v` and `v(ϖ) = 1`,
+let `M` be an `R`-submodule of `K^h` with `A(M)` bounded below, and let `F` be the lattice of the
+vectors of leading index at least `c`. The colength in `F` of `F ∩ bσ(M) ∩ ϖ ^ n M` is the number of
+`a` with `c ≤ a` and `φ_M(a - m) < n`. -/
+theorem _root_.Valuation.Integers.length_quotient_eq_encard_superbasicPhi_lt [NeZero h]
+    {σ : K →+* K} {M : Submodule R (Fin h → K)} {ϖ : R} {m : ℕ}
+    (hR : (AddValuation.toValuation v).Integers R)
     (hϖ : v (algebraMap R K ϖ) = 1) (hσ : ∀ c, v (σ c) = v c)
     (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) {c : ℤ} (n : ℕ)
     {F P : Submodule R (Fin h → K)} (hF : ∀ x, x ∈ F ↔ (c : WithTop ℤ) ≤ leadingIndex v x)
@@ -282,7 +288,8 @@ section Lattice
 variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {R : Type*} [CommRing R]
   [Algebra R K]
 
-/-- The vectors of leading index at least `c` form a diagonal lattice. -/
+/-- Let `R` be the ring of integers of `v` and `v(ϖ) = 1`. The vectors of leading index at least `c`
+form a diagonal lattice over `R`. -/
 theorem mem_diagonal_iff_le_leadingIndex [FaithfulSMul R K]
     (hR : (AddValuation.toValuation v).Integers R) {ϖ : R} (hϖ : v (algebraMap R K ϖ) = 1)
     (hξ : IsUnit (algebraMap R K ϖ)) (c : ℤ) {x : Fin h → K} :

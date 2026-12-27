@@ -464,14 +464,15 @@ section Valuation
 
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {v : AddValuation K (WithTop ℤ)}
 
-/-- A vector lies in `diag(ϖ^k) R^ι` exactly when `k i ≤ v(x i)` for all `i`. -/
+/-- Let `R` be the ring of integers of `v` and `v(ϖ) = 1`. A vector lies in `diag(ϖ^k) R^ι` exactly
+when `k i ≤ v(x i)` for all `i`. -/
 theorem mem_diagonal_iff_forall_le {ι : Type*} [Fintype ι] [DecidableEq ι] [FaithfulSMul R K]
     (hR : (AddValuation.toValuation v).Integers R) {ϖ : R} (hϖ : v (algebraMap R K ϖ) = 1)
     (hξ : IsUnit (algebraMap R K ϖ)) {k : ι → ℤ} {x : ι → K} :
     x ∈ diagonal k hξ ↔ ∀ i, (k i : WithTop ℤ) ≤ v (x i) := by
-  have h0 (y : K) : (∃ b, algebraMap R K b = y) ↔ 0 ≤ v y := by
-    rw [← AddValuation.mem_integer_toValuation_iff, Valuation.mem_integer_iff]
-    exact ⟨fun ⟨b, hb⟩ ↦ hb ▸ hR.map_le_one b, fun hy ↦ hR.exists_of_le_one hy⟩
+  have h0 (y : K) : (∃ b, algebraMap R K b = y) ↔ 0 ≤ v y :=
+    ⟨fun ⟨b, hb⟩ ↦ hb ▸ hR.zero_le_map_algebraMap b, fun hy ↦ hR.exists_of_le_one
+      ((Valuation.mem_integer_iff _ _).mp ((AddValuation.mem_integer_toValuation_iff v).mpr hy))⟩
   have hk (n : ℤ) : v (hξ.unit ^ n : Kˣ) = n := by
     rw [Units.val_zpow_eq_zpow_val, IsUnit.unit_spec, AddValuation.map_zpow_of_map_eq_one hϖ]
   rw [mem_diagonal]

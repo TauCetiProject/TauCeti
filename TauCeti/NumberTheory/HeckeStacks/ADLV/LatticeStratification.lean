@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
-import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.Topology.LocallyClosed
 
@@ -48,8 +47,8 @@ maps into the locally closed set above. The superbasic element `b_n`, which lies
 The sets are locally closed for the following reason. For `n ≥ 0` and `c ∈ ℤ` let `F_c` be the
 lattice of the vectors of leading index at least `c`. The colength in `F_c` of
 `F_c ∩ bσ(M) ∩ p ^ n M` is the number of integers `a ≥ c` with `φ_M(a - m) < n`
-(`Submodule.length_quotient_eq_encard_superbasicPhi`), and these numbers determine `φ_M`. On the
-other hand the colength of an intersection of lattices is semicontinuous
+(`Valuation.Integers.length_quotient_eq_encard_superbasicPhi_lt`), and these numbers determine
+`φ_M`. On the other hand the colength of an intersection of lattices is semicontinuous
 (`TauCeti.AffineGrassmannian.exists_ideal_length_quotient_iInf_le_iff`), and finitely many of these
 numbers determine the label
 (`TauCeti.ExtendedSemiModule.exists_finite_forall_encard_eq_imp_eq`).
@@ -67,15 +66,19 @@ numbers determine the label
 
 * `TauCeti.ADLV.existsUnique_hasSuperbasicLabel`: every point of `X_μ(b)` over a perfect field has
   exactly one label.
+* `TauCeti.ADLV.superbasicFrobenius_mem_of_hasRelativePosition`: such a point is stable under `bσ`.
 * `TauCeti.ADLV.HasSuperbasicLabel.A_eq`: the semi-module of the label is `A(M) - d`.
 * `TauCeti.ADLV.isLocallyClosed_superbasicStratumSet`: the strata are locally closed.
 * `TauCeti.ADLV.pairwise_disjoint_superbasicStratumSet` and
   `TauCeti.ADLV.iUnion_superbasicStratumSet`: they partition each determinant component.
+* `TauCeti.ADLV.superbasicStratumSet_awayNatCastBaseChange`: the strata of a base change along
+  `f : A → A'` are the preimages under `Spec A' → Spec A`.
 * `TauCeti.ADLV.map_mem_superbasicStratum_iff`: the stratum is represented, on perfect algebras over
   `S`, by the locally closed set.
 * `TauCeti.ADLV.mem_superbasicStratum_field_iff`: the points of the stratum over a perfect field are
   the lattices with label `E` in degree `d`.
-* `TauCeti.ADLV.wittSuperbasicElement_smul_mem_superbasicStratum_iff`: the shift by `b_n`.
+* `TauCeti.ADLV.superbasicStratumSet_wittSuperbasicElement_smul` and
+  `TauCeti.ADLV.wittSuperbasicElement_smul_mem_superbasicStratum_iff`: the shift by `b_n`.
 
 ## References
 
@@ -196,26 +199,33 @@ theorem coe_wittFrobeniusTwist_wittSuperbasicElement :
   · rintro ⟨y, hy, rfl⟩
     exact ⟨_, ⟨y, hy, rfl⟩, hb y⟩
 
-omit [NeZero h] in
-/-- The leading indices of a lattice over `W(K)` are bounded below. -/
-theorem bddBelow_leadingIndices_wittLattice :
-    BddBelow (leadingIndices (WittVector.awayAddVal p K)
-      (M.toSubmodule : Set (Fin h → Localization.Away (p : 𝕎 K)))) := by
-  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
-  refine M.fg.bddBelow_leadingIndices fun c ↦ ?_
-  rw [← Algebra.algebraMap_eq_smul_one, ← AddValuation.mem_integer_toValuation_iff,
-    Valuation.mem_integer_iff]
-  exact WittVector.integers_awayAddVal.map_le_one c
+/-- A lattice `M` in `X_μ(b)` is stable under `bσ`, because the entries of `μ` are nonnegative. -/
+theorem superbasicFrobenius_mem_of_hasRelativePosition (hM : HasRelativePosition
+    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) (fun i ↦ (μ i : ℤ)) M
+      (wittFrobeniusTwist r (wittSuperbasicElement p h m K) M))
+    {x : Fin h → Localization.Away (p : 𝕎 K)} (hx : x ∈ M) :
+    superbasicFrobenius m (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+      (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M := by
+  refine hM.hasRelativePositionLE.ge (fun i ↦ Int.natCast_nonneg _) (SetLike.mem_coe.mp ?_)
+  rw [coe_wittFrobeniusTwist_wittSuperbasicElement]
+  exact Set.mem_image_of_mem _ hx
 
-/-- A lattice `M` in `X_μ(b)` is stable under `bσ`, and its function `φ_M`, translated by the degree
-of `M`, belongs to exactly one extended semi-module for `μ`. -/
-private theorem mapsTo_and_existsUnique_φ_eq (hM : HasRelativePosition
+/-- A lattice with a label is stable under `bσ`. -/
+theorem HasSuperbasicLabel.superbasicFrobenius_mem (hM : HasSuperbasicLabel r d E M)
+    {x : Fin h → Localization.Away (p : 𝕎 K)} (hx : x ∈ M) :
+    superbasicFrobenius m (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+      (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M :=
+  superbasicFrobenius_mem_of_hasRelativePosition hM.hasRelativePosition hx
+
+/-- For a lattice `M` in `X_μ(b)` the function `φ_M`, translated by the degree of `M`, belongs to
+exactly one extended semi-module for `μ`. -/
+private theorem existsUnique_φ_eq (hM : HasRelativePosition
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) (fun i ↦ (μ i : ℤ)) M
       (wittFrobeniusTwist r (wittSuperbasicElement p h m K) M)) :
-    letI σ := Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)
-    (∀ x ∈ M, superbasicFrobenius m σ (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M) ∧
-      ∃! E : ExtendedSemiModule m h μ, E.φ = fun a ↦
-        M.toSubmodule.superbasicPhi (WittVector.awayAddVal p K) σ (p : 𝕎 K) m (a + M.degree) := by
+    ∃! E : ExtendedSemiModule m h μ, E.φ = fun a ↦
+      M.toSubmodule.superbasicPhi (WittVector.awayAddVal p K)
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) (p : 𝕎 K) m
+          (a + M.degree) := by
   let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) M
   have hσ : wittFrobeniusGL p (Fin h) r K = GeneralLinearGroup.map
@@ -240,13 +250,13 @@ private theorem mapsTo_and_existsUnique_φ_eq (hM : HasRelativePosition
       (Localization.Away (p : 𝕎 K)) := by
     rw [map_natCast]
     infer_instance
-  exact existsUnique_extendedSemiModule_superbasicPhi
+  exact (existsUnique_extendedSemiModule_superbasicPhi
     WittVector.integers_awayAddVal (WittVector.awayAddVal_awayNatCastMap _)
     (RingHom.surjective_of_surjective_of_isLocalizationAway _ _ _
       (Localization.awayNatCastMap_algebraMap p _) hsurj
       (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))) (by simp) _ (by simp)
     (valuation_det_eq_degree WittVector.integers_awayAddVal
-      (ϖ := (p : 𝕎 K)) (by simp) g) hg
+      (ϖ := (p : 𝕎 K)) (by simp) g) hg).2
 
 /-- **Every point of the superbasic locus has exactly one label.** A lattice `M` in `X_μ(b)` over a
 perfect field has a unique extended semi-module for `μ` as its label in its degree. -/
@@ -254,7 +264,7 @@ theorem existsUnique_hasSuperbasicLabel (hM : HasRelativePosition
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) (fun i ↦ (μ i : ℤ)) M
       (wittFrobeniusTwist r (wittSuperbasicElement p h m K) M)) :
     ∃! E : ExtendedSemiModule m h μ, HasSuperbasicLabel r M.degree E M :=
-  let ⟨E, hE, huniq⟩ := (mapsTo_and_existsUnique_φ_eq hM).2
+  let ⟨E, hE, huniq⟩ := existsUnique_φ_eq hM
   ⟨E, ⟨hM, rfl, hE⟩, fun E' hE' ↦ huniq E' hE'.φ_eq⟩
 
 /-- A lattice has at most one label. -/
@@ -270,8 +280,9 @@ theorem HasSuperbasicLabel.A_eq (hM : HasSuperbasicLabel r d E M) :
   ext a
   rw [← E.φ_ne_bot_iff, hM.φ_eq, Set.mem_vadd_set_iff_neg_vadd_mem, neg_neg, vadd_eq_add,
     add_comm d, ne_eq, Submodule.superbasicPhi_eq_bot_iff (by simp)
-      (WittVector.awayAddVal_awayNatCastMap _) bddBelow_leadingIndices_wittLattice
-      (mapsTo_and_existsUnique_φ_eq hM.hasRelativePosition).1, not_not, coe_toSubmodule]
+      (WittVector.awayAddVal_awayNatCastMap _)
+      (M.fg.bddBelow_leadingIndices_of_integers WittVector.integers_awayAddVal)
+      (fun _ ↦ hM.superbasicFrobenius_mem), not_not, coe_toSubmodule]
 
 /-- **The label counts colengths.** Let `F` be the lattice of the vectors of leading index at least
 `c`. If `M` has label `E` in degree `d`, the colength in `F` of `F ∩ bσ(M) ∩ p ^ n M` is the number
@@ -294,8 +305,9 @@ theorem HasSuperbasicLabel.length_quotient_eq_encard (hM : HasSuperbasicLabel r 
     congr 1
     ring
   simp only [hφ]
-  refine Submodule.length_quotient_eq_encard_superbasicPhi WittVector.integers_awayAddVal
-    (by simp) (WittVector.awayAddVal_awayNatCastMap _) bddBelow_leadingIndices_wittLattice n
+  refine WittVector.integers_awayAddVal.length_quotient_eq_encard_superbasicPhi_lt
+    (by simp) (WittVector.awayAddVal_awayNatCastMap _)
+    (M.fg.bddBelow_leadingIndices_of_integers WittVector.integers_awayAddVal) n
     (fun x ↦ mem_diagonal_iff_le_leadingIndex WittVector.integers_awayAddVal (by simp) _ c) ?_
   rw [iInf_bool_eq, Submodule.coe_inf, Bool.cond_true, Bool.cond_false, coe_toSubmodule,
     coe_wittFrobeniusTwist_wittSuperbasicElement, toSubmodule_scalar_smul, coe_toSubmodule]
@@ -319,7 +331,7 @@ theorem hasSuperbasicLabel_wittSuperbasicElement_smul_iff (n : ℕ) :
     rw [wittSuperbasicElement_def, valuation_det_superbasicElement, hone, nsmul_one,
       ← WithTop.coe_natCast, WithTop.coe_inj, ← wittSuperbasicElement_def] at hdet
     rw [degree_GL_smul (Submonoid.powers (p : 𝕎 K)), ← hdet, add_comm]
-  have hφ (a : ℤ) := Submodule.superbasicPhi_eq_of_coe_eq_image (m := m) (n := n)
+  have hφ (a : ℤ) := Submodule.superbasicPhi_add_of_coe_eq_image (m := m) (n := n)
     (M := M.toSubmodule) (M' := (wittSuperbasicElement p h n K • M).toSubmodule)
     (v := WittVector.awayAddVal p K) (ϖ := (p : 𝕎 K))
     (σ := Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) (by simp)
@@ -362,6 +374,18 @@ theorem mem_superbasicStratumSet_iff {A : Type u} [CommRing A]
         PrimeSpectrum.comap φ ⊥ = x ∧
           HasSuperbasicLabel r d E (Λ.awayNatCastBaseChange (WittVector.map φ)) :=
   Iff.rfl
+
+/-- **The shift preserves the strata.** Translation of a family by the superbasic element `b_n`
+moves the stratum of `E` in degree `d` to degree `d + n`. -/
+@[simp]
+theorem superbasicStratumSet_wittSuperbasicElement_smul {A : Type u} [CommRing A] (n : ℕ)
+    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (Fin h → Localization.Away (p : 𝕎 A))) :
+    superbasicStratumSet r (d + n) E (wittSuperbasicElement p h n A • Λ) =
+      superbasicStratumSet r d E Λ := by
+  ext x
+  simp only [mem_superbasicStratumSet_iff, awayNatCastBaseChange_GL_smul, map_wittSuperbasicElement,
+    hasSuperbasicLabel_wittSuperbasicElement_smul_iff]
 
 section Family
 
@@ -439,6 +463,19 @@ theorem comap_bot_mem_superbasicStratumSet_iff {K : Type u} [Field K] [CharP K p
   refine ⟨fun ⟨K', _, _, _, φ', he, hφ'⟩ ↦ ?_, fun h ↦ ⟨K, _, _, _, φ, rfl, h⟩⟩
   rwa [← hZ, ← he, hZ]
 
+/-- **The strata commute with base change.** The stratum of the base change of `Λ` along
+`f : A → A'` is the preimage of the stratum of `Λ` under `Spec A' → Spec A`. -/
+@[simp]
+theorem superbasicStratumSet_awayNatCastBaseChange {A' : (isReducedFpAlgebra.{u} p).FullSubcategory}
+    (f : A.obj →+* A'.obj) :
+    superbasicStratumSet r d E (Λ.awayNatCastBaseChange (WittVector.map f)) =
+      PrimeSpectrum.comap f ⁻¹' superbasicStratumSet r d E Λ := by
+  ext x
+  obtain ⟨K, _, _, _, φ, rfl⟩ := x.exists_ringHom_perfectField_comap_bot_eq
+    (isReducedFpAlgebra_iff.mp A'.property).2
+  rw [Set.mem_preimage, ← PrimeSpectrum.comap_comp_apply, comap_bot_mem_superbasicStratumSet_iff,
+    comap_bot_mem_superbasicStratumSet_iff, WittVector.map_comp, awayNatCastBaseChange_comp]
+
 /-- **The strata are locally closed.** -/
 theorem isLocallyClosed_superbasicStratumSet : IsLocallyClosed (superbasicStratumSet r d E Λ) := by
   obtain ⟨Z, hZ, hZl⟩ := exists_isLocallyClosed_hasSuperbasicLabel_iff r d E Λ
@@ -501,6 +538,7 @@ noncomputable def superbasicStratum :
 
 /-- A lattice lies in the stratum exactly when its base change to every perfect field has the
 label. -/
+@[simp]
 theorem mem_superbasicStratum {Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
     (Fin h → Localization.Away (p : 𝕎 S.obj))} :
     Λ ∈ (superbasicStratum r d E k).obj S ↔
@@ -529,21 +567,16 @@ theorem map_mem_superbasicStratum_iff (f : S ⟶ T)
     (perfectAlgebraWittLatticeFunctor p h k).map f Λ ∈ (superbasicStratum r d E k).obj T ↔
       Set.range (PrimeSpectrum.comap (f.hom.hom : S.obj →+* T.obj)) ⊆
         superbasicStratumSet r d E Λ := by
-  let A : (isReducedFpAlgebra.{w} p).FullSubcategory :=
+  let A (S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory) :
+      (isReducedFpAlgebra.{w} p).FullSubcategory :=
     ⟨CommRingCat.of S.obj, isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩
-  have key ⦃K : Type w⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : T.obj →+* K) :
-      PrimeSpectrum.comap (f.hom.hom : S.obj →+* T.obj) (PrimeSpectrum.comap φ ⊥) ∈
-        superbasicStratumSet r d E Λ ↔ HasSuperbasicLabel r d E
-          (((perfectAlgebraWittLatticeFunctor p h k).map f Λ).awayNatCastBaseChange
-            (WittVector.map φ)) := by
-    rw [perfectAlgebraWittLatticeFunctor_map_apply, ← awayNatCastBaseChange_comp,
-      ← WittVector.map_comp, ← PrimeSpectrum.comap_comp_apply]
-    exact comap_bot_mem_superbasicStratumSet_iff (A := A) _
-  rw [mem_superbasicStratum, Set.range_subset_iff]
-  refine ⟨fun h x ↦ ?_, fun h K _ _ _ φ ↦ (key φ).mp (h _)⟩
+  rw [mem_superbasicStratum, perfectAlgebraWittLatticeFunctor_map_apply, ← Set.preimage_eq_univ_iff,
+    ← superbasicStratumSet_awayNatCastBaseChange (A := A S) (A' := A T), Set.eq_univ_iff_forall]
+  refine ⟨fun h x ↦ ?_, fun h K _ _ _ φ ↦
+    (comap_bot_mem_superbasicStratumSet_iff (A := A T) φ).mp (h _)⟩
   obtain ⟨K, _, _, _, φ, rfl⟩ :=
     x.exists_ringHom_perfectField_comap_bot_eq T.property.natCast_eq_zero
-  exact (key φ).mpr (h φ)
+  exact (comap_bot_mem_superbasicStratumSet_iff (A := A T) φ).mpr (h φ)
 
 /-- **The points of the stratum over a perfect field** `K` are the lattices over `W(K)` with label
 `E` in degree `d`. -/

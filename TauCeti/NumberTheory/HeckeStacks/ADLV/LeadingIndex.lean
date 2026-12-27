@@ -89,7 +89,7 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
   The linear maps `b_n` compose as `b_n b_m = b_{n+m}`
   (`TauCeti.ADLV.superbasicFrobenius_id_superbasicFrobenius`), and commute with `b σ` when `σ`
-  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id`); so
+  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id_comm`); so
   `TauCeti.ADLV.leadingIndices_image_superbasicFrobenius`, `A(b_n M) = n + A(M)`, relates the
   leading indices of lattices in different determinant components.
 * `Submodule.coe_le_superbasicPhi_iff`: if `A(M)` is bounded below, `n ≤ φ_M(a)` exactly
@@ -453,6 +453,14 @@ theorem leadingIndex_superbasicFrobenius [NeZero h] {m : ℕ} {σ : K →+* K} {
     rw [map_superbasicFrobenius_apply_add hσ hϖ]
     exact add_le_add_left (leadingIndex_le x j) _
 
+/-- The vector `b σ(x)` has leading index `a + m` exactly when `x` has leading index `a`. -/
+theorem leadingIndex_superbasicFrobenius_eq_add_iff [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) {a : ℤ} :
+    leadingIndex v (superbasicFrobenius m σ ϖ x) = ((a + m : ℤ) : WithTop ℤ) ↔
+      leadingIndex v x = a := by
+  rw [leadingIndex_superbasicFrobenius hσ hϖ, WithTop.coe_add, WithTop.coe_natCast,
+    WithTop.add_right_inj (WithTop.natCast_ne_top m)]
+
 /-- The superbasic Frobenius `b σ` is surjective when `σ` is surjective and `ϖ` is a unit. -/
 theorem superbasicFrobenius_surjective [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
     (hσ : Function.Surjective σ) (hϖ : IsUnit ϖ) :
@@ -518,6 +526,15 @@ theorem superbasicFrobenius_superbasicFrobenius_id [NeZero h] {σ : K →+* K} {
   rw [← superbasicFrobenius_id_superbasicFrobenius]
   ext k
   simp [hfix]
+
+/-- If `σ` fixes `ϖ`, the linear superbasic map `b_n` commutes with the superbasic Frobenius
+`b_m σ`. -/
+theorem superbasicFrobenius_superbasicFrobenius_id_comm [NeZero h] {σ : K →+* K} {ϖ : K}
+    (hfix : σ ϖ = ϖ) (m n : ℕ) (x : Fin h → K) :
+    superbasicFrobenius m σ ϖ (superbasicFrobenius n (RingHom.id K) ϖ x) =
+      superbasicFrobenius n (RingHom.id K) ϖ (superbasicFrobenius m σ ϖ x) := by
+  rw [superbasicFrobenius_superbasicFrobenius_id hfix, superbasicFrobenius_id_superbasicFrobenius,
+    add_comm]
 
 end
 
@@ -601,6 +618,16 @@ theorem _root_.Submodule.FG.bddBelow_leadingIndices {R : Type*} [Semiring R] [Mo
   | smul c x _ hx =>
     rw [← smul_one_smul K c x]
     exact hx.trans (leadingIndex_le_leadingIndex_smul (hR c) x)
+
+/-- If `R` is a ring of integers for `v`, the leading indices of a finitely generated `R`-submodule
+of `K^h` are bounded below. -/
+theorem _root_.Submodule.FG.bddBelow_leadingIndices_of_integers {K R : Type*} [CommRing K]
+    {v : AddValuation K (WithTop ℤ)} [CommRing R] [Algebra R K] {M : Submodule R (Fin h → K)}
+    (hM : M.FG) (hR : (AddValuation.toValuation v).Integers R) :
+    BddBelow (leadingIndices v (M : Set (Fin h → K))) :=
+  hM.bddBelow_leadingIndices fun c ↦ by
+    rw [← Algebra.algebraMap_eq_smul_one]
+    exact hR.zero_le_map_algebraMap c
 
 /-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
 theorem bddBelow_leadingIndices_span {ι : Type*} [Finite ι] (u : ι → Fin h → K) :
@@ -1395,16 +1422,14 @@ its leading indices. -/
     ⟨x, hx, hi, by simpa using hF x hx⟩
   simp [he] at hn
 
-/-- The inequality `n ≤ φ_M(a)` says that `a + m` is a leading index of `bσ(M) ∩ ϖ^n M`, where
-`bσ = TauCeti.ADLV.superbasicFrobenius m σ ϖ`. -/
+/-- If `A(M)` is bounded below, the inequality `n ≤ φ_M(a)` says that `a + m` is a leading index of
+`bσ(M) ∩ ϖ^n M`, where `bσ = TauCeti.ADLV.superbasicFrobenius m σ ϖ`. -/
 theorem coe_le_superbasicPhi_iff_add_mem_leadingIndices :
     (n : WithBot ℕ) ≤ M.superbasicPhi v σ ϖ m a ↔ a + m ∈ leadingIndices v
       (superbasicFrobenius m σ (algebraMap R K ϖ) '' M ∩ (↑(ϖ ^ n • M) : Set (Fin h → K))) := by
   rw [coe_le_superbasicPhi_iff hϖ hσ hbdd, mem_leadingIndices]
-  have hadd (x : Fin h → K) : leadingIndex v (superbasicFrobenius m σ (algebraMap R K ϖ) x) =
-      ((a + m : ℤ) : WithTop ℤ) ↔ leadingIndex v x = a := by
-    rw [leadingIndex_superbasicFrobenius hσ hϖ, WithTop.coe_add, WithTop.coe_natCast,
-      WithTop.add_right_inj (WithTop.natCast_ne_top m)]
+  have hadd (x : Fin h → K) := leadingIndex_superbasicFrobenius_eq_add_iff (m := m) (x := x)
+    (a := a) hσ hϖ
   constructor
   · rintro ⟨x, hx, ha, hn⟩
     exact ⟨_, ⟨⟨x, hx, rfl⟩, hn⟩, (hadd x).mpr ha⟩
