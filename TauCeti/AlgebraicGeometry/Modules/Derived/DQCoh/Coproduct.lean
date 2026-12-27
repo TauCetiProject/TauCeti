@@ -303,24 +303,20 @@ private theorem preservesDQCohCoproducts_of_isAffine_target {X Y : Scheme.{u}}
     [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y) [IsAffine Y] [CompactSpace X]
     [QuasiSeparatedSpace X] : PreservesDQCohCoproducts X ι f.totalDirectImage := by
   let P (_ : Unit) {T : Scheme.{u}} (j : T ⟶ X) :=
-    CompactSpace T ∧ PreservesDQCohCoproducts T ι (j ≫ f).totalDirectImage
-  obtain ⟨_, h⟩ := Scheme.Opens.exists_forall_openImmersion_of_isCompact_isQuasiSeparated ⊤ P
+    PreservesDQCohCoproducts T ι (j ≫ f).totalDirectImage
+  obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨(), fun j _ hj ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
-      exact ⟨inferInstance, preservesDQCohCoproducts_of_isAffine (j ≫ f)⟩⟩) (by
-      intro T j _ A B hAB _ _ _ hA hB _
-      have hT : IsCompact ((A ⊔ B : T.Opens) : Set T) :=
-        (isCompact_iff_compactSpace.mpr hA.1).union (isCompact_iff_compactSpace.mpr hB.1)
-      rw [hAB] at hT
-      have : CompactSpace T := isCompact_univ_iff.mp hT
-      have : CompactSpace A := hA.1
+      exact preservesDQCohCoproducts_of_isAffine (j ≫ f)⟩) (by
+      intro T j _ _ A B hA' _ hAB _ _ _ hA hB _
+      have : CompactSpace A := isCompact_iff_compactSpace.mp hA'
       have : QuasiCompact A.ι := .of_comp A.ι j
-      refine ⟨inferInstance, preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
-        (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_⟩
-      · simpa only [Category.assoc] using hA.2
-      · simpa only [Category.assoc] using hB.2)
-  simpa using (h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)).2
+      refine preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
+        (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_
+      · simpa only [P, Category.assoc] using hA
+      · simpa only [P, Category.assoc] using hB)
+  simpa only [P, Category.id_comp] using h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)
 
 /-- **Total direct images commute with direct sums of quasi-coherent complexes.** For a
 quasi-compact quasi-separated morphism `f : X ⟶ Y` and a family `Lᵢ` of objects of `D(𝒪_X)` with

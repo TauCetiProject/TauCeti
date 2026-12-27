@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
 /-!
@@ -108,12 +107,12 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   let P (_ : Unit) {T : Scheme.{u}} (j : T ⟶ X) :=
     ∀ [HasDerivedCategory.{u} T.Modules] {L : DerivedCategory T.Modules},
       DQCoh T L → DQCoh Y ((j ≫ f).totalDirectImage.obj L)
-  obtain ⟨_, h⟩ := Scheme.Opens.exists_forall_openImmersion_of_isCompact_isQuasiSeparated ⊤ P
+  obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨(), fun j _ hj _ L hL ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
       exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL⟩)
-    (fun j _ A B hAB _ _ _ hA hB hW _ L hL ↦
+    (fun j _ _ A B _ _ hAB _ _ _ hA hB hW _ L hL ↦
       (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB
         (fun hM ↦ by simpa only [Category.assoc] using hA hM)
         (fun hM ↦ by simpa only [Category.assoc] using hB hM)

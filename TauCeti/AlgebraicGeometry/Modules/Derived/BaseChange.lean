@@ -197,8 +197,8 @@ theorem exists_totalDirectImage_two_opens_triangles
     {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
     [HasDerivedCategory.{w₂} Y.Modules] (f : X ⟶ Y)
     (U V : X.Opens) (hUV : U ⊔ V = ⊤)
-    [HasDerivedCategory.{u} U.toScheme.Modules] [HasDerivedCategory.{u} V.toScheme.Modules]
-    [HasDerivedCategory.{u} (U ⊓ V).toScheme.Modules] (K : DerivedCategory X.Modules) :
+    [HasDerivedCategory.{w₃} U.toScheme.Modules] [HasDerivedCategory.{w₃} V.toScheme.Modules]
+    [HasDerivedCategory.{w₄} (U ⊓ V).toScheme.Modules] (K : DerivedCategory X.Modules) :
     ∃ T₁ T₂ : Triangle (DerivedCategory Y.Modules),
       T₁ ∈ distTriang _ ∧ T₂ ∈ distTriang _ ∧
       Nonempty (f.totalDirectImage.obj K ≅ T₁.obj₁) ∧

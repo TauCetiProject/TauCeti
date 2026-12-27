@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
 /-!
@@ -136,12 +135,12 @@ private theorem exists_totalDirectImage_isLE_of_isAffine_target
   let P (N : ℕ) {T : Scheme.{u}} (j : T ⟶ X) :=
     ∀ ⦃L : DerivedCategory T.Modules⦄, DQCoh T L → ∀ n : ℤ, L.IsLE n →
       ((j ≫ f).totalDirectImage.obj L).IsLE (n + N)
-  obtain ⟨N, hN⟩ := Scheme.Opens.exists_forall_openImmersion_of_isCompact_isQuasiSeparated ⊤ P
+  obtain ⟨N, hN⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun a b c ↦ max a (max b c + 1)) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨0, fun j _ hj L hL n _ ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
       simpa using totalDirectImage_isLE_of_isAffine (j ≫ f) hL n⟩) (by
-      intro T j _ A B hAB a b c hA hB hW L hL n _
+      intro T j _ _ A B _ _ hAB a b c hA hB hW L hL n _
       have := totalDirectImage_isLE_of_two_opens (j ≫ f) A B hAB (a := a) (b := b) (c := c)
         (fun hM m hm ↦ by simpa only [Category.assoc] using hA hM m hm)
         (fun hM m hm ↦ by simpa only [Category.assoc] using hB hM m hm)
