@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.ThetaFunctional
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.FinitePart
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Rational
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
 
 /-!
@@ -26,8 +25,10 @@ the flipped space of `V` (`TauCeti.WeilData.pairFlipSpace`), `D` is the transpor
 This file establishes the four compatibility laws of the joining map:
 
 * **Theta functionals**: for theta functionals `θ` of `Hom(V′, V^♭ ⊕ V'')`, `θ₁` of `Hom(V, V′)`
-  and `θ₂` of `Hom(V′, V'')`, there is a constant `z` (of modulus one for right-invariant
-  probability measures, and nonzero in general) with `θ(f ⊛ f′) = z · θ₁(f) · θ₂(f′)`.
+  and `θ₂` of `Hom(V′, V'')` for right-invariant probability measures, there is a constant `z` of
+  modulus one with `θ(f ⊛ f′) = z · θ₁(f) · θ₂(f′)`; more generally, for any nonzero
+  lattice-invariant continuous linear forms `θ`, `θ₁`, `θ₂`, there is `z ≠ 0` with
+  `θ(f ⊛ f′) = z · θ₁(f) · θ₂(f′)`.
 * **Heisenberg operators**: `ϱ` acts factorwise on `f ⊛ f′` through the flip and splitting, in
   particular translating by the block matrix `(w†; w′)` in the frame coordinates of
   `Hom(V′, V^♭ ⊕ V'')` agrees with translating `f` by `w` and `f′` by `w′`; the finite Heisenberg
@@ -96,13 +97,6 @@ namespace TauCeti.WeilData
 
 open ReproducingModel adelicUnitaryGroup
 
-private theorem pairSigns_sumElim_comp_sumProdDistrib_symm
-    {n n' n'' : Type*} {s : n → ℤˣ} {s' : n' → ℤˣ} {s'' : n'' → ℤˣ} :
-    pairSigns (Sum.elim (-s) s'') s' ∘ (Equiv.sumProdDistrib n n'' n').symm =
-      Sum.elim (pairSigns (-s) s') (pairSigns s'' s') := by
-  funext x
-  rcases x with ⟨i, j⟩ | ⟨i, j⟩ <;> simp
-
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' n'' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype n'']
   [DecidableEq n'']
@@ -120,8 +114,8 @@ variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc
 def arrowProduct :
     W.spaceOfData (pairSigns s' s) →L[ℂ] W.spaceOfData (pairSigns s'' s') →L[ℂ]
       W.spaceOfData (pairSigns (Sum.elim (-s) s'') s') :=
-  (W.boxProd (pairSigns_sumElim_comp_sumProdDistrib_symm (s := s) (s' := s') (s'' := s''))).comp
-    (W.pairFlip hc s s').map
+  (W.boxProd (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl
+      s')).comp (W.pairFlip hc s s').map
 
 variable {s s' s''}
 
@@ -129,10 +123,8 @@ variable {s s' s''}
 theorem arrowProduct_apply (f : W.spaceOfData (pairSigns s' s))
     (f' : W.spaceOfData (pairSigns s'' s')) :
     W.arrowProduct hc s s' s'' f f' =
-      W.boxProd (by funext x; rcases x with ⟨i, j⟩ | ⟨i, j⟩ <;> simp :
-        pairSigns (Sum.elim (-s) s'') s' ∘ (Equiv.sumProdDistrib n n'' n').symm =
-          Sum.elim (pairSigns (-s) s') (pairSigns s'' s'))
-        ((W.pairFlip hc s s').map f) f' :=
+      W.boxProd (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl
+          s') ((W.pairFlip hc s s').map f) f' :=
   (rfl)
 
 /-- Joining the vacua gives the vacuum. -/
@@ -185,40 +177,29 @@ theorem exists_norm_eq_one_apply_arrowProduct
   obtain ⟨ν_flip, θ_flip, _, _, hθ_flip⟩ :=
     W.exists_isProbabilityMeasure_isThetaFunctional (V'.hom (W.pairFlipSpace hc V))
   obtain ⟨z₁, hz₁, h_flip⟩ := W.exists_norm_eq_one_apply_pairFlip_map hc V V' hθ₁ hθ_flip
-  have h_frame : (V'.hom ((W.pairFlipSpace hc V).sum V'')).frame =
-      (((V'.hom (W.pairFlipSpace hc V)).sum (V'.hom V'')).reindex
-        (Equiv.sumProdDistrib n n'' n').symm).frame := by
-    have h := V'.frame_hom_of_target_blocks (e := Equiv.refl (n ⊕ n''))
-      (T := (W.pairFlipSpace hc V).sum V'') (T₁ := W.pairFlipSpace hc V) (T₂ := V'') (by simp)
-    have h_eq : (Equiv.sumProdDistrib n n'' n').symm.trans
-        ((Equiv.refl (n ⊕ n'')).prodCongr (Equiv.refl n')) =
-        (Equiv.sumProdDistrib n n'' n').symm :=
-      Equiv.ext fun x ↦ by rcases x with ⟨i, j⟩ | ⟨i, j⟩ <;> rfl
-    rwa [h_eq] at h
+  have h_frame := V'.frame_hom_of_target_blocks (e := Equiv.refl (n ⊕ n''))
+    (T := (W.pairFlipSpace hc V).sum V'') (T₁ := W.pairFlipSpace hc V) (T₂ := V'') (by simp)
   obtain ⟨z₂, hz₂, h_box⟩ := hθ.exists_norm_eq_one_apply_boxProd_of_blocks
-    pairSigns_sumElim_comp_sumProdDistrib_symm h_frame hθ_flip hθ₂
+    (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl s')
+    h_frame hθ_flip hθ₂
   refine ⟨z₂ * z₁, by rw [norm_mul, hz₂, hz₁, one_mul], fun f f' ↦ ?_⟩
   rw [arrowProduct_apply, h_box, h_flip]
   ring
 
-/-- **Theta functionals on joined data (arbitrary measures)**: for theta functionals `θ` of
-`Hom(V′, V^♭ ⊕ V'')`, `θ₁` of `Hom(V, V′)` and `θ₂` of `Hom(V′, V'')` for any measures on the
-quotients, there is `z ≠ 0` with `θ(f ⊛ f′) = z · θ₁(f) · θ₂(f′)`. -/
+/-- **Lattice-invariant forms on joined data**: for nonzero continuous linear forms `θ` of
+`Hom(V′, V^♭ ⊕ V'')`, `θ₁` of `Hom(V, V′)` and `θ₂` of `Hom(V′, V'')` invariant under the
+respective lattices of rational vectors, there is `z ≠ 0` with
+`θ(f ⊛ f′) = z · θ₁(f) · θ₂(f′)`. -/
 theorem exists_ne_zero_apply_arrowProduct
     (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
     (V'' : FramedHermitianSpace E s'')
-    {ν : Measure ((((n ⊕ n'') × n' → InfiniteAdeleRing E) × ((n ⊕ n'') × n' → 𝔸ᶠ[E])) ⧸
-      (V'.hom ((W.pairFlipSpace hc V).sum V'')).rationalVectors.range)}
     {θ : W.spaceOfData (pairSigns (Sum.elim (-s) s'') s') →L[ℂ] ℂ}
-    (hθ : IsThetaFunctional (V'.hom ((W.pairFlipSpace hc V).sum V'')).rationalVectors ν θ)
-    {ν₁ : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
-      (V.hom V').rationalVectors.range)}
+    (hθ : IsLatticeInvariant (V'.hom ((W.pairFlipSpace hc V).sum V'')).rationalVectors θ)
+    (hθ_ne : θ ≠ 0)
     {θ₁ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-    (hθ₁ : IsThetaFunctional (V.hom V').rationalVectors ν₁ θ₁)
-    {ν₂ : Measure (((n'' × n' → InfiniteAdeleRing E) × (n'' × n' → 𝔸ᶠ[E])) ⧸
-      (V'.hom V'').rationalVectors.range)}
+    (hθ₁ : IsLatticeInvariant (V.hom V').rationalVectors θ₁) (hθ₁_ne : θ₁ ≠ 0)
     {θ₂ : W.spaceOfData (pairSigns s'' s') →L[ℂ] ℂ}
-    (hθ₂ : IsThetaFunctional (V'.hom V'').rationalVectors ν₂ θ₂) :
+    (hθ₂ : IsLatticeInvariant (V'.hom V'').rationalVectors θ₂) (hθ₂_ne : θ₂ ≠ 0) :
     ∃ z : ℂ, z ≠ 0 ∧ ∀ f f', θ (W.arrowProduct hc s s' s'' f f') = z * (θ₁ f * θ₂ f') := by
   obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ :=
     W.exists_isProbabilityMeasure_isThetaFunctional (V'.hom ((W.pairFlipSpace hc V).sum V''))
@@ -226,11 +207,11 @@ theorem exists_ne_zero_apply_arrowProduct
   obtain ⟨ν₀₂, θ₀₂, _, _, hθ₀₂⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V'.hom V'')
   obtain ⟨z, hz, h⟩ := W.exists_norm_eq_one_apply_arrowProduct hc V V' V'' hθ₀ hθ₀₁ hθ₀₂
   obtain ⟨k, hk, rfl⟩ := hθ₀.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors _)
-    hθ.isLatticeInvariant hθ.ne_zero
+    hθ hθ_ne
   obtain ⟨k₁, hk₁, rfl⟩ := hθ₀₁.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors _)
-    hθ₁.isLatticeInvariant hθ₁.ne_zero
+    hθ₁ hθ₁_ne
   obtain ⟨k₂, hk₂, rfl⟩ := hθ₀₂.exists_ne_zero_eq_smul (W.isSelfDualLattice_rationalVectors _)
-    hθ₂.isLatticeInvariant hθ₂.ne_zero
+    hθ₂ hθ₂_ne
   have hz₀ : z ≠ 0 := norm_ne_zero_iff.1 (hz ▸ one_ne_zero)
   refine ⟨k * z * (k₁ * k₂)⁻¹,
     mul_ne_zero (mul_ne_zero hk hz₀) (inv_ne_zero (mul_ne_zero hk₁ hk₂)), fun f f' ↦ ?_⟩
@@ -251,81 +232,11 @@ theorem dataHeisenbergRep_arrowProduct
       W.arrowProduct hc s s' s''
         (W.dataHeisenbergRep (pairSigns s' s) ((W.pairFlip hc s s').equiv x) f)
         (W.dataHeisenbergRep (pairSigns s'' s') x' f') := by
-  rw [arrowProduct_apply, arrowProduct_apply, ← boxProd_dataHeisenbergRep,
-    CoordChange.map_dataHeisenbergRep]
-
-omit [DecidableEq (InfinitePlace E)] in
-/-- Over a commutative `StarRing` receiving `E` via a star-preserving `Algebra`, the form adjoint
-for `V.gram.map` and `V'.gram.map` has conjugate transpose `V'.gram.map * w * V.gram⁻¹.map`. -/
-private theorem conjTranspose_formAdjoint_gram_map {R : Type*} [CommRing R] [StarRing R]
-    [Algebra E R] (hstar : ∀ x : E, algebraMap E R (star x) = star (algebraMap E R x))
-    (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s') (w : Matrix n' n R) :
-    (formAdjoint (V.gram.map (algebraMap E R)) (V'.gram.map (algebraMap E R)) w)ᴴ =
-      V'.gram.map (algebraMap E R) * w * V.gram⁻¹.map (algebraMap E R) := by
-  have hJ : (V.gram.map (algebraMap E R))⁻¹ = V.gram⁻¹.map (algebraMap E R) :=
-    Matrix.inv_eq_right_inv (by
-      rw [← Matrix.map_mul, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram),
-        Matrix.map_one _ (map_zero _) (map_one _)])
-  have hJ_inv_herm : (V.gram⁻¹.map (algebraMap E R))ᴴ = V.gram⁻¹.map (algebraMap E R) := by
-    rw [← conjTranspose_map _ hstar, V.isHermitian_gram.inv.eq]
-  have hJ'_herm : (V'.gram.map (algebraMap E R))ᴴ = V'.gram.map (algebraMap E R) := by
-    rw [← conjTranspose_map _ hstar, V'.isHermitian_gram.eq]
-  simp only [formAdjoint_def, conjTranspose_mul, hJ, hJ_inv_herm, hJ'_herm,
-    conjTranspose_conjTranspose, Matrix.mul_assoc]
-
-/-- The flip carries the frame coordinates of the form adjoint `w† : V′ → V^♭` to the frame
-coordinates of `w : V → V′`. -/
-private theorem pairFlip_equiv_formAdjoint_frameCoords
-    (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
-    (w : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E]) :
-    (W.pairFlip hc s s').equiv (adelicUncurry E n n'
-        ((((W.pairFlipSpace hc V).frame.1⁻¹ : GL n _) : Matrix n n _) *
-            formAdjoint (V.gram.map (algebraMap E _)) (V'.gram.map (algebraMap E _)) w.1 *
-            (V'.frame.1 : Matrix n' n' _),
-          (((W.pairFlipSpace hc V).frame.2⁻¹ : GL n _) : Matrix n n _) *
-            formAdjoint (V.gram.map (algebraMap E _)) (V'.gram.map (algebraMap E _)) w.2 *
-            (V'.frame.2 : Matrix n' n' _))) =
-      adelicUncurry E n' n
-        (((V'.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * w.1 * (V.frame.1 : Matrix n n _),
-          ((V'.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * w.2 * (V.frame.2 : Matrix n n _)) := by
-  rw [pairFlip_equiv_adelicUncurry]
-  congr 1
-  refine Prod.ext ?_ ?_
-  · -- At the infinite places: `ε_{s′} x_{V′}* = x_{V′}⁻¹ J_{V′}⁻¹` and `(x_V⁻¹)* ε_s = J_V x_V`.
-    have hV' : diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) *
-        (V'.frame.1 : Matrix n' n' (InfiniteAdeleRing E))ᴴ =
-          ((V'.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * V'.gram⁻¹.map (algebraMap E _) := by
-      rw [← V'.inv_frame_fst_mul_inv_gram_map_mul_inv_star, ← star_eq_conjTranspose, coe_units_inv,
-        nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 V'.frame.1.isUnit.star)]
-    have hV := V.star_inv_frame_fst_mul_diagonal
-    rw [star_eq_conjTranspose] at hV
-    simp only [frame_fst_pairFlipSpace, conjTranspose_mul,
-      conjTranspose_formAdjoint_gram_map (fun x ↦ algebraMap_star_comm x)]
-    simp only [← Matrix.mul_assoc, hV']
-    rw [V'.mul_inv_gram_map_mul_gram_map]
-    simp only [Matrix.mul_assoc, hV]
-    rw [← Matrix.mul_assoc (V.gram⁻¹.map _), ← Matrix.map_mul,
-      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram),
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
-  · -- At the finite places: `x_{V′}* = x_{V′}⁻¹ J_{V′}⁻¹` and `(x_{V^♭}⁻¹)* = -J_V x_{V^♭}`.
-    have hV' : (V'.frame.2 : Matrix n' n' 𝔸ᶠ[E])ᴴ =
-        ((V'.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * V'.gram⁻¹.map (algebraMap E _) := by
-      rw [← Matrix.one_mul (_ᴴ), ← V'.inv_frame_snd_mul_inv_gram_map_mul_inv_star,
-        ← star_eq_conjTranspose, coe_units_inv,
-        nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 V'.frame.2.isUnit.star)]
-    have hV := (W.pairFlipSpace hc V).star_inv_frame_snd
-    rw [star_eq_conjTranspose, gram_pairFlipSpace, val_frame_snd_pairFlipSpace,
-      Matrix.map_neg _ (map_neg _)] at hV
-    simp only [conjTranspose_mul,
-      conjTranspose_formAdjoint_gram_map (fun x ↦ algebraMap_star_comm x)]
-    simp only [← Matrix.mul_assoc, hV']
-    rw [V'.mul_inv_gram_map_mul_gram_map]
-    simp only [Matrix.mul_assoc, hV, Matrix.mul_smul, Matrix.neg_mul, Matrix.mul_neg, smul_neg,
-      smul_smul, mul_comm (W.pairFlipScalar c), W.star_pairFlipScalar_mul_self hc, neg_smul,
-      one_smul, neg_neg]
-    rw [← Matrix.mul_assoc (V.gram⁻¹.map _), ← Matrix.map_mul,
-      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram),
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+  rw [arrowProduct_apply, arrowProduct_apply, CoordChange.map_dataHeisenbergRep]
+  simpa only [Equiv.prodCongr_refl_refl, Equiv.trans_refl] using
+    (W.boxProd_dataHeisenbergRep
+      (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl s')
+      x x' ((W.pairFlip hc s s').map f) f').symm
 
 /-- **Heisenberg operators in frame coordinates**: translating `f ⊛ f′` by the block matrix
 `(w†; w′)` in the frame coordinates of `Hom(V′, V^♭ ⊕ V'')` (where `w†` is the form adjoint of `w`
@@ -403,36 +314,32 @@ theorem finHeisenbergOp_arrowProduct (y : (n ⊕ n'') × n' → 𝔸ᶠ[E])
             (fun q : n'' × n' ↦ y (Sum.inr q.1, q.2)) f') := by
   set z₁ : n × n' → 𝔸ᶠ[E] := fun p ↦ y (Sum.inl p.1, p.2)
   set z₂ : n'' × n' → 𝔸ᶠ[E] := fun p ↦ y (Sum.inr p.1, p.2)
-  have hy : Sum.elim z₁ z₂ ∘ (Equiv.sumProdDistrib n n'' n').symm.symm = y := by
+  have hy : Sum.elim z₁ z₂ ∘
+      ((Equiv.sumProdDistrib n n'' n').symm.trans
+        ((Equiv.refl (n ⊕ n'')).prodCongr (.refl n'))).symm = y := by
+    rw [Equiv.prodCongr_refl_refl, Equiv.trans_refl]
     funext ⟨i, j⟩
     cases i <;> rfl
   have h_fin : (W.pairFlip hc s s').finEquiv z₁ =
       fun q : n' × n ↦ ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * star (y (Sum.inl q.2, q.1)) := by
     funext q
     simp [z₁]
-  have h_semi_flip : W.semichar ((W.pairFlip hc s s').finEquiv z₁) = (W.semichar z₁)⁻¹ := by
-    have h_dot : ∑ p : n' × n, star ((W.pairFlip hc s s').finEquiv z₁ p) *
-        (W.pairFlip hc s s').finEquiv z₁ p = -(∑ p : n × n', star (z₁ p) * z₁ p) := by
-      have h := coe_star_mul_self_eq_neg_one hc
-      rw [← Finset.sum_neg_distrib]
-      refine Fintype.sum_equiv (Equiv.prodComm n' n) _ _ fun p ↦ ?_
-      rw [pairFlip_finEquiv_apply, Equiv.prodComm_apply, star_mul', star_star]
-      linear_combination (z₁ p.swap * star (z₁ p.swap)) * h
-    rw [semichar_apply, semichar_apply, h_dot, mul_neg, AddChar.map_neg_eq_inv]
   have h_semi_z₁ : W.semichar z₁ = W.semichar fun q : n' × n ↦ y (Sum.inl q.2, q.1) := by
     rw [semichar_apply, semichar_apply]
     congr 2
     exact Fintype.sum_equiv (Equiv.prodComm n n') _ _ fun _ ↦ rfl
   have h_map := (W.pairFlip hc s s').map_finHeisenbergOp z₁ f
-  rw [h_semi_flip, RingHom.id_apply, ← Circle.coe_mul, ← mul_inv, ← sq] at h_map
+  rw [W.semichar_pairFlip_finEquiv hc s s' z₁, RingHom.id_apply, ← Circle.coe_mul, ← mul_inv,
+    ← sq] at h_map
   have h_inv : W.finHeisenbergOp (pairSigns (-s) s') z₁ ((W.pairFlip hc s s').map f) =
       (((W.semichar z₁ ^ 2 : Circle) : ℂ)) •
         (W.pairFlip hc s s').map (W.finHeisenbergOp (pairSigns s' s)
           ((W.pairFlip hc s s').finEquiv z₁) f) := by
     rw [h_map, smul_smul, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one, one_smul]
-  rw [arrowProduct_apply, arrowProduct_apply, ← hy, ← boxProd_finHeisenbergOp, h_inv,
-    ContinuousLinearMap.map_smul₂, h_fin, h_semi_z₁]
-  rfl
+  rw [arrowProduct_apply, arrowProduct_apply]
+  conv_lhs => rw [← hy]
+  rw [← boxProd_finHeisenbergOp, h_inv, ContinuousLinearMap.map_smul₂, h_fin, h_semi_z₁,
+    Circle.smul_def]
 
 end ArrowProduct
 
@@ -443,26 +350,14 @@ section FinitePart
 variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
   (s : n → ℤˣ) (s' : n' → ℤˣ) (s'' : n'' → ℤˣ)
 
-/-- The linear isomorphism on finite parts induced by the flip `TauCeti.WeilData.pairFlip`. -/
-private def pairFlipFinitePartEquiv :
-    W.finitePart (pairSigns s' s) ≃ₗ[ℂ] W.finitePart (pairSigns (-s) s') :=
-  LinearEquiv.ofBijective
-    (((W.pairFlip hc s s').map.toLinearMap.domRestrict (W.finitePart (pairSigns s' s))).codRestrict
-      (W.finitePart (pairSigns (-s) s')) fun f ↦
-        (W.pairFlip hc s s').map_mem_finitePart_iff.2 f.property)
-    ⟨fun f g h ↦ Subtype.ext ((W.pairFlip hc s s').map_bijective.injective
-        (congrArg Subtype.val h)),
-      fun ⟨y, hy⟩ ↦ by
-        obtain ⟨x, rfl⟩ := (W.pairFlip hc s s').map_bijective.surjective y
-        exact ⟨⟨x, (W.pairFlip hc s s').map_mem_finitePart_iff.1 hy⟩, rfl⟩⟩
-
 /-- **The joining map on finite parts**: the linear isomorphism
 `𝒮_f(Hom(V, V′)) ⊗ 𝒮_f(Hom(V′, V'')) ≃ 𝒮_f(Hom(V′, V^♭ ⊕ V''))` sending `f ⊗ f′` to `f ⊛ f′`. -/
 def arrowFinitePartEquiv :
     W.finitePart (pairSigns s' s) ⊗[ℂ] W.finitePart (pairSigns s'' s') ≃ₗ[ℂ]
       W.finitePart (pairSigns (Sum.elim (-s) s'') s') :=
-  (TensorProduct.congr (W.pairFlipFinitePartEquiv hc s s') (LinearEquiv.refl ℂ _)).trans
-    (W.finitePartTensorEquiv pairSigns_sumElim_comp_sumProdDistrib_symm)
+  (TensorProduct.congr (W.pairFlip hc s s').finitePartEquiv (LinearEquiv.refl ℂ _)).trans
+    (W.finitePartTensorEquiv
+      (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl s'))
 
 variable {s s' s''}
 
@@ -474,8 +369,8 @@ theorem coe_arrowFinitePartEquiv_tmul (f : W.finitePart (pairSigns s' s))
         W.spaceOfData (pairSigns (Sum.elim (-s) s'') s')) =
       W.arrowProduct hc s s' s'' f f' := by
   rw [arrowFinitePartEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    coe_finitePartTensorEquiv_tmul, arrowProduct_apply]
-  rfl
+    coe_finitePartTensorEquiv_tmul, CoordChange.coe_finitePartEquiv_apply, LinearEquiv.refl_apply,
+    arrowProduct_apply]
 
 end FinitePart
 
@@ -597,20 +492,9 @@ theorem arrowProduct_pairWeilRep [DecidableEq (InfinitePlace E)] {c : (integralA
         (W.pairWeilRep s' s'' b₁ b₂ h₄ h₇ (g', g'') f') =
       W.tripleWeilRep s s' s'' a₁ a₂ b₁ b₂ h₄ h₇ (g, g', g'')
         (W.arrowProduct hc s s' s'' f f') := by
-  have h_blocks :
-      (onHom E s' (Sum.elim (-s) s'') (g', sumHom E (-s) s'' (negEquiv E s g, g'')) :
-          GL ((n ⊕ n'') × n') (InfiniteAdeleRing E) × GL ((n ⊕ n'') × n') 𝔸ᶠ[E]) =
-        reindexEquiv E (Equiv.sumProdDistrib n n'' n').symm
-          (Sum.elim (pairSigns (-s) s') (pairSigns s'' s'))
-          (sumHom E _ _ (onHom E s' (-s) (g', negEquiv E s g), onHom E s' s'' (g', g''))) := by
-    have h := coe_onHom_of_target_blocks (e := Equiv.refl (n ⊕ n'')) g'
-      (h := sumHom E (-s) s'' (negEquiv E s g, g'')) (h₁ := negEquiv E s g) (h₂ := g'')
-      (by rw [coe_reindexEquiv]; simp)
-    have h_eq : (Equiv.sumProdDistrib n n'' n').symm.trans
-        ((Equiv.refl (n ⊕ n'')).prodCongr (Equiv.refl n')) =
-        (Equiv.sumProdDistrib n n'' n').symm :=
-      Equiv.ext fun x ↦ by rcases x with ⟨i, j⟩ | ⟨i, j⟩ <;> rfl
-    rwa [h_eq] at h
+  have h_blocks := coe_onHom_of_target_blocks (e := Equiv.refl (n ⊕ n'')) g'
+    (h := sumHom E (-s) s'' (negEquiv E s g, g'')) (h₁ := negEquiv E s g) (h₂ := g'')
+    (by rw [coe_reindexEquiv]; simp)
   have h_char :
       (pairCharacter s' (-s) (a₂⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n')
           (a₁⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n) (g', negEquiv E s g) : ℂ) *
@@ -622,7 +506,8 @@ theorem arrowProduct_pairWeilRep [DecidableEq (InfinitePlace E)] {c : (integralA
     ring
   rw [arrowProduct_apply, arrowProduct_apply, ← pairWeilRep_pairFlip, tripleWeilRep_apply,
     pairWeilRep_apply, pairWeilRep_apply, ContinuousLinearMap.map_smul₂, map_smul, smul_smul,
-    h_char, W.dataWeilRep_boxProd h₄ h₇ pairSigns_sumElim_comp_sumProdDistrib_symm h_blocks]
+    h_char, W.dataWeilRep_boxProd h₄ h₇
+      (pairSigns_comp_sumProdDistrib (ε := Sum.elim (-s) s'') (e := Equiv.refl _) rfl s') h_blocks]
 
 /-- **`tripleCharacter` is trivial on rational points**:
 `tripleCharacter (γ, δ, η) = 1` for `γ ∈ Γ_V`, `δ ∈ Γ_{V′}`, `η ∈ Γ_{V''}`. -/
@@ -635,13 +520,10 @@ theorem tripleCharacter_eq_one_of_mem_rationalPoints
   have h_third :
       pairCharacter s' (-s) (normOneAutomorphicRestriction W.υ ^ Fintype.card n')
           (normOneAutomorphicRestriction W.υ ^ Fintype.card n) (δ, negEquiv E s γ) = 1 := by
-    rw [pairCharacter_apply, det_negEquiv,
-      mem_normOneAutomorphicCharacters_iff.1
-        (normOneAutomorphicRestriction W.υ ^ Fintype.card n').property _
-        (det_mem_principalSubgroup_of_mem_rationalPoints hγ),
-      mem_normOneAutomorphicCharacters_iff.1
-        (normOneAutomorphicRestriction W.υ ^ Fintype.card n).property _
-        (det_mem_principalSubgroup_of_mem_rationalPoints hδ), inv_one, mul_one]
+    simpa only [pairCharacter_apply, det_negEquiv] using
+      pairCharacter_eq_one_of_mem_rationalPoints
+        (normOneAutomorphicRestriction W.υ ^ Fintype.card n')
+        (normOneAutomorphicRestriction W.υ ^ Fintype.card n) hδ hγ
   rw [tripleCharacter_apply, pairCharacter_eq_one_of_mem_rationalPoints a₁ a₂ hγ hδ,
     pairCharacter_eq_one_of_mem_rationalPoints b₁ b₂ hδ hη, h_third, one_mul, one_mul]
 
