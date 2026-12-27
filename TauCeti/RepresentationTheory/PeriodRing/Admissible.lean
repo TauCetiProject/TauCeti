@@ -188,7 +188,7 @@ theorem periodAction_baseChange₂ {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁]
     Φ.baseChange₂ B (ρ₁.periodAction B g x) (ρ₂.periodAction B g y) =
       ρ₃.periodAction B g (Φ.baseChange₂ B x y) := by
   simpa only [periodAction_apply] using
-    Φ.baseChange₂_tensorMap (MulSemiringAction.toAlgHom F B g) (ρ₁ g) (ρ₂ g) (ρ₃ g) (hΦ g) x y
+    LinearMap.baseChange₂_tensorMap (MulSemiringAction.toAlgHom F B g) _ _ _ (hΦ g) x y
 
 /-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
 base change `(ρ g).baseChange B`. -/

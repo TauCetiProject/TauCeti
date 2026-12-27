@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Contraction
 public import TauCeti.Geometry.Symplectic.Complex.HermitianForm
+import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 
 /-!
 # Wedge and contraction by complex vectors
@@ -105,14 +106,13 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 complexification of `x ↦ u ∧ x` (`TauCeti.complexWedgeLeft_tmul`). -/
 def complexWedgeLeft (n : ℕ) :
     ℂ ⊗[ℝ] V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^n V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V :=
-  TensorProduct.AlgebraTensorModule.lift <| LinearMap.toSpanSingleton ℂ _ <|
-    LinearMap.baseChangeHom ℝ ℂ _ _ ∘ₗ ExteriorAlgebra.wedgeLeftₗ ℝ V n
+  (ExteriorAlgebra.wedgeLeftₗ ℝ V n).baseChange₂ ℂ
 
 /-- Wedge with `c ⊗ u` is `c` times the complexification of `x ↦ u ∧ x`. -/
 @[simp]
 theorem complexWedgeLeft_tmul (n : ℕ) (c : ℂ) (u : V) :
     complexWedgeLeft n (c ⊗ₜ u) = c • (ExteriorAlgebra.wedgeLeft u n).baseChange ℂ := by
-  simp [complexWedgeLeft]
+  simp [complexWedgeLeft, LinearMap.baseChange₂_tmul]
 
 end Wedge
 
@@ -124,8 +124,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 times the complexification of the contraction by `⟪u, ·⟫`. -/
 private def complexKoszulDifferential (n : ℕ) :
     ℂ ⊗[ℝ] V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^n V :=
-  TensorProduct.AlgebraTensorModule.lift <| LinearMap.toSpanSingleton ℂ _ <|
-    LinearMap.baseChangeHom ℝ ℂ _ _ ∘ₗ koszulDifferentialₗ ℝ V n ∘ₗ innerₗ V
+  (koszulDifferentialₗ ℝ V n ∘ₗ innerₗ V).baseChange₂ ℂ
 
 /-- **Contraction by a complex vector** `i_θ`, from `ℂ ⊗[ℝ] ⋀ⁿ⁺¹ V` to `ℂ ⊗[ℝ] ⋀ⁿ V`,
 conjugate-linear in `θ ∈ ℂ ⊗[ℝ] V`: on `θ = c ⊗ u` it is `conj c` times the complexification
@@ -142,7 +141,7 @@ def complexContraction (n : ℕ) :
 theorem complexContraction_tmul (n : ℕ) (c : ℂ) (u : V) :
     complexContraction n (c ⊗ₜ u) =
       starRingEnd ℂ c • (koszulDifferential (innerₗ V u) n).baseChange ℂ := by
-  simp [complexContraction, complexKoszulDifferential, tmulConj_tmul]
+  simp [complexContraction, complexKoszulDifferential, tmulConj_tmul, LinearMap.baseChange₂_tmul]
 
 /-- Conjugating the coefficients commutes with exterior multiplication:
 `conj (θ ∧ x) = conj θ ∧ conj x`. -/

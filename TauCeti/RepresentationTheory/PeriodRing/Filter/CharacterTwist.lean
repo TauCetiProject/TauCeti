@@ -92,7 +92,7 @@ theorem mul_lsmul_baseChange_eq_of_smul_twist_of_periodComparisonFilter_surjecti
     hsurj_μ hsurj φ f_μ f f' hf hβ_μ hβ hβ'
   refine LinearMap.ext fun x ↦ ?_
   have hx := (LinearMap.congr_fun₂ hcomp ((1 : B) ⊗ₜ[F] a) x).symm
-  simpa [hab, mul_apply_eq_comp, LinearMap.baseChange₂_one_tmul] using hx
+  simpa [hab, mul_apply_eq_comp, LinearMap.baseChange₂_tmul] using hx
 
 /-- For the twist `ρ' = μ • ρ`, with `ρ_μ` and `ρ` admissible along `l`, if `B`-linear extensions
 `β_μ, β, β'` agree with `φ ⊗ f_μ`, `φ ⊗ f`, `φ ⊗ f'` on `periodInvariantsFilter B E l` and

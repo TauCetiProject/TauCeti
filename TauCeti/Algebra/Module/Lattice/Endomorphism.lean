@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Adjoin.FG
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -88,12 +89,8 @@ finite `R`-module. -/
 theorem Module.End.finite_adjoin_of_mapsTo [IsNoetherianRing R] {L : Submodule R V} (hL : L.FG)
     (hspan : Submodule.span K (L : Set V) = ⊤) {s : Set (Module.End K V)}
     (hs : ∀ f ∈ s, Set.MapsTo f L L) : Module.Finite R (Algebra.adjoin R s) := by
-  have hA (f : Module.End K V) (hf : f ∈ Algebra.adjoin R s) : Set.MapsTo f L L := by
-    induction hf using Algebra.adjoin_induction with
-    | mem f hf => exact hs f hf
-    | algebraMap r => exact fun x hx ↦ by simpa [Module.algebraMap_end_apply] using L.smul_mem r hx
-    | add _ _ _ _ hf hg => exact fun x hx ↦ L.add_mem (hf hx) (hg hx)
-    | mul _ _ _ _ hf hg => exact fun x hx ↦ hf (hg hx)
+  have hA (f : Module.End K V) (hf : f ∈ Algebra.adjoin R s) : Set.MapsTo f L L :=
+    fun _ hx ↦ L.smul_mem_of_mem_adjoin hs hf hx
   obtain ⟨t, ht⟩ := hL
   have : Module.Finite R L := Module.Finite.iff_fg.mpr ⟨t, ht⟩
   -- evaluation at the finite generating set `t` of `L`
@@ -155,14 +152,9 @@ theorem Algebra.finite_adjoin_of_finite_of_smul_mem {R K A V : Type*} [CommRing 
     [Module K V] [IsScalarTower R K V] [Module A V] [IsScalarTower R A V] [FaithfulSMul A V]
     (L : Submodule R V) [L.IsFullLattice K] {s : Set A} (hs : s.Finite)
     (h : ∀ a ∈ s, ∀ v ∈ L, a • v ∈ L) : Module.Finite R (Algebra.adjoin R s) := by
-  have hL (a) (ha : a ∈ Algebra.adjoin R s) : ∀ v ∈ L, a • v ∈ L := by
-    induction ha using Algebra.adjoin_induction with
-    | mem a ha => exact h a ha
-    | algebraMap r => exact fun v hv ↦ by simpa using L.smul_mem r hv
-    | add _ _ _ _ ha hb => exact fun v hv ↦ by simpa [add_smul] using add_mem (ha v hv) (hb v hv)
-    | mul _ _ _ _ ha hb => exact fun v hv ↦ by simpa [mul_smul] using ha _ (hb v hv)
   let φ : Algebra.adjoin R s →ₐ[R] Module.End R L :=
-    ((Algebra.lsmul R R V).comp (Algebra.adjoin R s).val).restrictEnd L fun a ↦ hL a a.property
+    ((Algebra.lsmul R R V).comp (Algebra.adjoin R s).val).restrictEnd L
+      fun a _ hv ↦ L.smul_mem_of_mem_adjoin h a.property hv
   have hφv (a : Algebra.adjoin R s) (v : L) : (φ a v : V) = (a : A) • (v : V) :=
     AlgHom.coe_restrictEnd_apply _ L _ a v
   have hφ : Function.Injective φ := by

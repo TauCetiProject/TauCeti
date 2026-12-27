@@ -172,6 +172,6 @@ theorem baseChange₂_compl₁₂_eq_compr₂_of_periodComparisonFilter_surjecti
     fun x₂ hx₂ ↦ ?_
   simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, hβ₁ x₁ hx₁, hβ₂ x₂ hx₂]
   rw [hβ₃ _ (baseChange₂_mem_periodInvariantsFilter B E l Φ hΦ hx₁ hx₂)]
-  exact Φ.baseChange₂_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
+  exact LinearMap.baseChange₂_tensorMap φ f₁ f₂ f₃ hf x₁ x₂
 
 end Representation

@@ -28,8 +28,8 @@ characteristic other than two, trace duality behaves as duality of lattices shou
 * the trace dual of a full lattice is a full lattice when `R` is noetherian
   (`TauCeti.QuaternionAlgebra.isFullLattice_traceDual`), identified with `Hom_R(I, R)` by
   `x ↦ (y ↦ trd (x y))` (`TauCeti.QuaternionAlgebra.traceDualEquivDual`);
-* it is an involution, `(I^♯)^♯ = I`, on full lattices that are projective `R`-modules
-  (`TauCeti.QuaternionAlgebra.traceDual_traceDual_of_projective`), hence on all full lattices when
+* it is an involution, `(I^♯)^♯ = I`, on full lattices that are reflexive `R`-modules
+  (`TauCeti.QuaternionAlgebra.traceDual_traceDual_of_isReflexive`), hence on all full lattices when
   `R` is a Dedekind domain (`TauCeti.QuaternionAlgebra.traceDual_traceDual`); no freeness is
   needed, which matters over the ring of integers of a number field;
 * it turns left multiplication into right multiplication: `(β I)^♯ = I^♯ β⁻¹` and
@@ -241,12 +241,12 @@ theorem algebraMap_traceDualEquivDual_apply (I : Submodule R ℍ[F,c₁,c₂,c�
   simp [traceDualEquivDual]
 
 include hB in
-/-- **Trace duality is an involution on projective lattices.** If the reduced trace pairing is
-nondegenerate, then `(I^♯)^♯ = I` for every full lattice `I` that is a projective `R`-module. -/
-theorem traceDual_traceDual_of_projective (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLattice F]
-    [Module.Projective R I] : traceDual (traceDual I) = I := by
+/-- **Trace duality is an involution on reflexive lattices.** If the reduced trace pairing is
+nondegenerate, then `(I^♯)^♯ = I` for every full lattice `I` that is a reflexive `R`-module,
+for instance a projective one. -/
+theorem traceDual_traceDual_of_isReflexive (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLattice F]
+    [Module.IsReflexive R I] : traceDual (traceDual I) = I := by
   rw [traceDual_eq_linearMap_dualSubmodule, traceDual_eq_linearMap_dualSubmodule]
-  have : Module.Finite R I := Submodule.IsLattice.finite F I
   exact LinearMap.dualSubmodule_dualSubmodule_of_isReflexive reducedTraceForm_apply_comm hB.1 I
 
 section Dedekind
