@@ -194,19 +194,15 @@ private theorem mem_range_castSucc_iff (j : ℕ) (a : D.GridIndex false 0 (j + 1
     a ∈ Set.range (ThetaLift.GridIndex.castSucc false
         (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') 0 j) ↔
       D.lowerChainBlockNumber (j + 1) a ≠ j + 1 := by
-  rcases a with n | ⟨p, _⟩ | ⟨l, b⟩
-  · simp only [lowerChainBlockNumber_inl, ne_eq, Nat.zero_ne_add_one, not_false_eq_true, iff_true]
-    exact ⟨.inl n, by simp [ThetaLift.GridIndex.castSucc_apply]⟩
-  · exact p.elim0
-  · refine Fin.lastCases ?_ (fun l' ↦ ?_) l
-    · simp only [lowerChainBlockNumber_inr_inr, Fin.val_last, ne_eq, not_true_eq_false, iff_false,
-        Set.mem_range, not_exists]
-      rintro (n | ⟨p, _⟩ | ⟨l', b'⟩) h
-      · simp [ThetaLift.GridIndex.castSucc_apply] at h
-      · exact p.elim0
-      · simp [ThetaLift.GridIndex.castSucc_apply, Fin.castSucc_ne_last] at h
-    · simp only [lowerChainBlockNumber_inr_inr, Fin.val_castSucc, ne_eq, Nat.add_right_cancel_iff,
-        l'.isLt.ne, not_false_eq_true, iff_true]
+  refine ⟨?_, fun ha ↦ ?_⟩
+  · rintro ⟨b, rfl⟩
+    rw [lowerChainBlockNumber_castSucc]
+    exact (Nat.lt_succ_of_le (D.lowerChainBlockNumber_le j b)).ne
+  · rcases a with n | ⟨p, _⟩ | ⟨l, b⟩
+    · exact ⟨.inl n, by simp [ThetaLift.GridIndex.castSucc_apply]⟩
+    · exact p.elim0
+    · obtain ⟨l', rfl⟩ := Fin.exists_castSucc_eq.mpr fun hl : l = Fin.last j ↦
+        ha (by rw [hl, lowerChainBlockNumber_inr_inr, Fin.val_last])
       exact ⟨.inr (.inr (l', b)), by simp [ThetaLift.GridIndex.castSucc_apply]⟩
 
 private theorem mul_submatrix_one_castSucc_of_blockTriangular {R : Type*} [CommRing R] {j : ℕ}
@@ -498,19 +494,9 @@ private theorem intertwines_castSucc_of_blockTriangular [DecidableEq (HeightOneS
   refine D.matrix_eq_of_forall_quotientCompletedIdealResidue_eq ξ fun w hw ↦ ?_
   have hle := (D.twistModulus_le_asIdeal_iff ξ one_ne_zero w).mpr hw
   rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_submatrix_one]
-  have hred_k := integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction
-    (ι := D.GridIndex false 0 (j + 1)) hle k
-  have hred_k' := integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction
-    (ι := D.GridIndex false 0 j) hle k'
-  have hmap_k :
-      (integralAdelicUnitaryReduction E _ (D.twistModulus ξ 1) k).val.map
-        (w.quotientCompletedIdealResidue E hle) = (residueProj E _ w k).val := by
-    rw [hred_k, GeneralLinearGroup.val_map_apply]
-  have hmap_k' :
-      (integralAdelicUnitaryReduction E _ (D.twistModulus ξ 1) k').val.map
-        (w.quotientCompletedIdealResidue E hle) = (residueProj E _ w k').val := by
-    rw [hred_k', GeneralLinearGroup.val_map_apply]
-  rw [hmap_k, hmap_k', hk'_proj w hw]
+  simp only [← GeneralLinearGroup.val_map_apply,
+    ← integralAdelicUnitaryGroup.residueProj_eq_map_integralAdelicUnitaryReduction hle]
+  rw [hk'_proj w hw]
   exact D.mul_submatrix_one_castSucc_of_blockTriangular (h_tri w hw)
 
 omit [DecidableEq (InfinitePlace E)] in
