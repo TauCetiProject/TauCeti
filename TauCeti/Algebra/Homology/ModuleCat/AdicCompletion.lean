@@ -219,26 +219,4 @@ theorem limπ_homologyToLimReduction_eq_iff_smodEq (i : ι) (n : ℕ) (u v : K.h
     ← K.ker_homologyMap_cokernel_π_smul_id (fun a ↦ (h a).pow n)]
   exact LinearMap.sub_mem_ker_iff.symm
 
-variable {i j : ι} (hij : c.Rel i j)
-
-/-- If `r` acts injectively on each term of `K` and `telescope (K.homology j) r` is injective,
-the Bockstein connecting map at each level sends the corresponding class of any compatible
-family in the homology of the reductions to zero. -/
-theorem δ_limπ_homologyReductionTower_eq_zero (hj : Function.Injective (telescope (K.homology j) r))
-    (x : (K.homologyReductionTower r i).lim) (n : ℕ) :
-    ((K.shortExact_smul_id_cokernel fun a ↦ (h a).pow n).δ i j hij).hom
-      ((K.homologyReductionTower r i).limπ n x) = 0 := by
-  let δ (m : ℕ) := ((K.shortExact_smul_id_cokernel fun a ↦ (h a).pow m).δ i j hij).hom
-  let y : ℕ → K.homology j := fun m ↦ δ m ((K.homologyReductionTower r i).limπ m x)
-  have hy : telescope (K.homology j) r y = 0 := by
-    ext m
-    rw [telescope_apply, Pi.zero_apply, sub_eq_zero]
-    have hx := LinearMap.congr_fun
-      ((K.homologyReductionTower r i).transition_comp_limπ m) x
-    rw [LinearMap.comp_apply, homologyReductionTower_transition] at hx
-    have he := congrArg ModuleCat.Hom.hom (K.homologyMap_reductionSucc_δ h i j hij m)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_smul] at he
-    exact (congrArg (δ m) hx.symm).trans (LinearMap.congr_fun he _)
-  exact congrFun (hj (hy.trans (map_zero _).symm)) n
-
 end HomologicalComplex

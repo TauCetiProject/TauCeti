@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.ProZero
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
 # Towers of kernels of powers
@@ -186,3 +187,23 @@ theorem isProZero_powerKernelTower_of_isNilpotent (f : Module.End R M) (hf : IsN
   exact f.isProZero_powerKernelTower_iff.mpr ⟨k, fun _ ↦ by simp [hk]⟩
 
 end Module.End
+
+/-- If the only compatible sequence of `r`-power roots in `M` is zero, then the
+`r`-adic Tate module of `M` vanishes. -/
+theorem Function.Injective.subsingleton_lim_powerKernelTower
+    {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {r : R}
+    (h : Function.Injective (TauCeti.telescope M r)) :
+    Subsingleton (Algebra.lsmul R R M r).powerKernelTower.lim := by
+  let t := (Algebra.lsmul R R M r).powerKernelTower
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  let y : ℕ → M := fun n ↦ t.limπ n x
+  have hy : TauCeti.telescope M r y = 0 := by
+    ext n
+    rw [TauCeti.telescope_apply, Pi.zero_apply, sub_eq_zero]
+    have hx := LinearMap.congr_fun (t.transition_comp_limπ n) x
+    rw [LinearMap.comp_apply] at hx
+    exact (congrArg Subtype.val hx.symm).trans
+      ((Module.End.powerKernelTower_transition_apply _ _ _).trans (Algebra.lsmul_apply R R M r _))
+  refine t.lim_ext fun n ↦ ?_
+  rw [map_zero]
+  exact Subtype.ext (congrFun (h (hy.trans (map_zero _).symm)) n)
