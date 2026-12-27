@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.ShiftedGamma
-import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 /-!
 # The gamma factor of the completed Kloosterman moment `L`-functions
@@ -29,7 +28,8 @@ with `j ≥ n` and `j ≡ n (mod 2)`.
 
 Mathlib's gamma function takes the junk value `0` at its poles, so `G_d(s)` vanishes exactly at
 the poles `s = j - 2m` with `1 ≤ j ≤ d` and `m ∈ ℕ`. It is analytic everywhere else and in
-meromorphic normal form on `ℂ`, and the points where it vanishes are exactly its poles.
+meromorphic normal form on `ℂ`, and the points where it vanishes are exactly its poles; these
+regularity facts are those of `TauCeti.hodgeGammaFactor`, transported along the constant.
 
 For instance `G_0 = 1`; for `k = 3`, `G_1(s) = π^{-1/2} Γ_ℝ(s - 1)`; and for `k = 5`, the
 duplication formula `Γ_ℝ(z) Γ_ℝ(z + 1) = Γ_ℂ(z)` gives `G_2(s) = π^{-3/2} Γ_ℂ(s - 2)`. The latter
@@ -216,46 +216,40 @@ theorem meromorphicOrderAt_kloostermanGammaFactor_intCast (d : ℕ) (n : ℤ) :
     meromorphicOrderAt_hodgeGammaFactor]
   rw [← realShiftFactors, gammaPoleOrder_realShiftFactors]
 
+/-- `G_d` is analytic exactly where it does not vanish. -/
+theorem analyticAt_kloostermanGammaFactor_iff {d : ℕ} {s : ℂ} :
+    AnalyticAt ℂ (kloostermanGammaFactor d) s ↔ kloostermanGammaFactor d s ≠ 0 := by
+  rw [kloostermanGammaFactor_eq_const_mul_hodgeGammaFactor]
+  dsimp only
+  set c : ℂ := (Real.pi : ℂ) ^ (-((d : ℂ) * (d + 1) / 4))
+  have hc : c ≠ 0 := cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))
+  rw [mul_ne_zero_iff_left hc, ← analyticAt_hodgeGammaFactor_iff]
+  refine ⟨fun h ↦ ?_, analyticAt_const.mul⟩
+  simpa [inv_mul_cancel_left₀ hc] using (analyticAt_const (v := c⁻¹)).fun_mul h
+
 /-- `G_d` is analytic at every point where it does not vanish. -/
 theorem analyticAt_kloostermanGammaFactor {d : ℕ} {s : ℂ} (hs : kloostermanGammaFactor d s ≠ 0) :
-    AnalyticAt ℂ (kloostermanGammaFactor d) s := by
-  have hprod : ∀ j ∈ Icc 1 d, Gammaℝ (s - j) ≠ 0 := by
-    rw [kloostermanGammaFactor_eq_cpow_mul_prod] at hs
-    exact prod_ne_zero_iff.mp (right_ne_zero_of_mul hs)
-  rw [funext (kloostermanGammaFactor_eq_cpow_mul_prod d)]
-  exact analyticAt_const.mul <| Finset.analyticAt_fun_prod _ fun j hj ↦
-    (analyticAt_Gammaℝ_of_ne_zero (hprod j hj)).fun_comp (f := fun x ↦ x - (j : ℂ))
-      (by fun_prop)
+    AnalyticAt ℂ (kloostermanGammaFactor d) s :=
+  analyticAt_kloostermanGammaFactor_iff.mpr hs
 
 /-- `G_d` has a pole exactly where it vanishes, that is, at the points `j - 2m` with `1 ≤ j ≤ d`
 and `m ∈ ℕ` (`kloostermanGammaFactor_eq_zero_iff`). -/
 theorem meromorphicOrderAt_kloostermanGammaFactor_neg_iff {d : ℕ} {s : ℂ} :
     meromorphicOrderAt (kloostermanGammaFactor d) s < 0 ↔ kloostermanGammaFactor d s = 0 := by
-  refine ⟨fun h ↦ by_contra fun hs ↦
-    h.not_ge (analyticAt_kloostermanGammaFactor hs).meromorphicOrderAt_nonneg, fun hs ↦ ?_⟩
-  -- A zero `s = j - 2m` is an integer at which the factor `Γ((s - j)/2)` has a pole.
-  obtain ⟨j, hj, m, rfl⟩ := kloostermanGammaFactor_eq_zero_iff.mp hs
-  have hpos : 0 < #((Icc 1 d).filter fun i : ℕ ↦
-      (j : ℤ) - 2 * m ≤ i ∧ Even ((i : ℤ) - (j - 2 * m))) :=
-    card_pos.mpr ⟨j, mem_filter.mpr ⟨hj, by omega, ⟨m, by ring⟩⟩⟩
-  rw [show (j : ℂ) - 2 * m = ((j - 2 * m : ℤ) : ℂ) by push_cast; ring,
-    meromorphicOrderAt_kloostermanGammaFactor_intCast]
-  exact_mod_cast (show -(_ : ℤ) < 0 from neg_neg_of_pos (Int.natCast_pos.mpr hpos))
-
-/-- `G_d` is analytic exactly where it does not vanish. -/
-theorem analyticAt_kloostermanGammaFactor_iff {d : ℕ} {s : ℂ} :
-    AnalyticAt ℂ (kloostermanGammaFactor d) s ↔ kloostermanGammaFactor d s ≠ 0 :=
-  ⟨fun h hs ↦ (meromorphicOrderAt_kloostermanGammaFactor_neg_iff.mpr hs).not_ge
-    h.meromorphicOrderAt_nonneg, analyticAt_kloostermanGammaFactor⟩
+  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [kloostermanGammaFactor_eq_const_mul_hodgeGammaFactor]
+  dsimp only
+  simp_rw [mul_eq_zero, cpow_eq_zero_iff, hπ, false_and, false_or, ← smul_eq_mul,
+    meromorphicOrderAt_fun_const_smul_eq_meromorphicOrderAt (cpow_ne_zero_iff.mpr (.inl hπ))]
+  exact meromorphicOrderAt_hodgeGammaFactor_neg_iff
 
 /-- `G_d` is in meromorphic normal form on `ℂ`: its junk value at each pole is `0`. -/
 theorem meromorphicNFOn_kloostermanGammaFactor (d : ℕ) :
     MeromorphicNFOn (kloostermanGammaFactor d) Set.univ := fun s _ ↦ by
-  rw [meromorphicNFAt_iff_analyticAt_or]
-  by_cases hs : kloostermanGammaFactor d s = 0
-  · exact .inr ⟨meromorphic_kloostermanGammaFactor d s,
-      meromorphicOrderAt_kloostermanGammaFactor_neg_iff.mpr hs, hs⟩
-  · exact .inl (analyticAt_kloostermanGammaFactor hs)
+  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  simp_rw [kloostermanGammaFactor_eq_const_mul_hodgeGammaFactor, ← smul_eq_mul]
+  exact (meromorphicNFAt_fun_const_smul_iff_meromorphicNFAt (cpow_ne_zero_iff.mpr (.inl hπ))).mpr
+    (meromorphicNFOn_hodgeGammaFactor _ (Set.mem_univ s))
 
 /-- `G_d(s) ≠ 0` whenever `Re s > d`, so `G_d` is analytic on that half-plane
 (`analyticAt_kloostermanGammaFactor`). -/
