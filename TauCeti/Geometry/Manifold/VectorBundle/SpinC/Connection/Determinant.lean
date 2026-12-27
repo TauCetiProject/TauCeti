@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
@@ -46,6 +47,11 @@ bundle: its model `ℂ` is the standard line of `U(1)`, on which `Spinᶜ(n)` ac
 associated with `Q` by the standard character
 (`TauCeti.SpinCStructure.covariantDerivative_determinantLine_connectionForm`): the `Spinᶜ`
 connection is compatible with the unitary connection on the determinant line.
+
+## Main definitions
+
+* `TauCeti.SpinCStructure.DetConnection`: the connection forms on the determinant circle bundle,
+  with the action of its gauge group.
 
 ## Main results
 
@@ -111,6 +117,39 @@ local notation "detInl(" n ")" =>
 -- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
 -- `minSmoothness ℝ 1 = 1`.
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+section DetConnection
+
+variable [IsManifold IB ∞ B] (s : SpinCStructure F E n)
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P IB IC(n)]
+
+variable (IB) in
+/-- **The connections on the determinant line** of a smooth `Spinᶜ` structure `s`: the connection
+forms on its determinant circle bundle, the first unknown of the Seiberg–Witten equations, with the
+action of the gauge group of that bundle. -/
+abbrev DetConnection : Type _ :=
+  connectionForms Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1)
+
+/-- **The gauge action on the connections on the determinant line**, the action of the gauge group
+of the determinant circle bundle on its connection forms. It is the action of the sub-action
+`TauCeti.PrincipalBundle.connectionForms`, stated for `DetConnection` so that instance search finds
+it without unfolding the bundle. -/
+instance : MulAction (gaugeGroup Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1))
+    (s.DetConnection IB) :=
+  SubMulAction.mulAction _
+
+/-- The scalar action underlying the gauge action on the connections on the determinant line,
+stated directly so that instance search finds it without unfolding the bundle. -/
+instance : SMul (gaugeGroup Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1)) (s.DetConnection IB) :=
+  SemigroupAction.toSMul
+
+variable {s} in
+/-- A connection on the determinant line is a connection form. -/
+theorem DetConnection.isConnectionForm (A : s.DetConnection IB) : IsConnectionForm A.val :=
+  mem_connectionForms_iff.1 A.property
+
+end DetConnection
 
 variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [FiberBundle F E] [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB]

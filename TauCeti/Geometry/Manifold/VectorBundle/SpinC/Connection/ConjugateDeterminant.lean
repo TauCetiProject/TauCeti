@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Conjugate
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.SmoothConjugate
 
 /-!
@@ -29,14 +30,15 @@ of the Dirac operators of `s` and `s'`.
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.DetConnection`: the connection forms on the determinant circle bundle.
-* `TauCeti.SpinCStructure.detConnectionChargeConjEquiv`: the bijection `A ↦ Ā`.
+* `TauCeti.SpinCStructure.detConnectionChargeConjEquiv`: the bijection `A ↦ Ā` of the connection
+  forms on the determinant circle bundles (`TauCeti.SpinCStructure.DetConnection`).
 
 ## Main results
 
 * `TauCeti.SpinCStructure.mpullback_detConnectionChargeConjEquiv` and
   `TauCeti.SpinCStructure.eq_detConnectionChargeConjEquiv`: the equation `ι'^* Ā = -ι^* A`
-  characterizes `Ā`.
+  characterizes `Ā`; `TauCeti.SpinCStructure.mpullback_detConnectionChargeConjEquiv_symm` is the
+  same equation for the inverse.
 * `TauCeti.SpinCStructure.circleCurvature_detConnectionChargeConjEquiv`: `F_Ā = -F_A`.
 * `TauCeti.SpinCStructure.coe_detConnectionChargeConjEquiv_add_mpullback_proj`: the conjugate of
   `A + π^* a` is `Ā - π^* a`.
@@ -122,13 +124,6 @@ variable [IsManifold IB ∞ B]
     (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P IB
       (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))]
 
-variable (IB) in
-/-- **The connections on the determinant line** of a smooth `Spinᶜ` structure `s`: the connection
-forms on its determinant circle bundle, the first unknown of the Seiberg–Witten equations. -/
-abbrev DetConnection : Type _ :=
-  {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.P))
-    (EuclideanSpace ℝ (Fin 1)) 1 // IsConnectionForm A}
-
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
 
 /-- For a connection form `A` on the determinant circle bundle of `s` there is exactly one
@@ -140,7 +135,7 @@ private theorem existsUnique_conjugate (A : s.DetConnection IB) :
       IsConnectionForm A' ∧ SmoothForm.mpullback _ s.contMDiff_conjDetInl A' =
         -SmoothForm.mpullback _
           (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) A.val :=
-  A.property.existsUnique_isConnectionForm_mpullback_eq_neg
+  A.isConnectionForm.existsUnique_isConnectionForm_mpullback_eq_neg
     (hf := contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
     (hf' := s.contMDiff_conjDetInl)
     (φ' := (det (realCliffordForm n 0) hQ).comp χ)
@@ -156,7 +151,7 @@ private theorem existsUnique_conjugate_symm (A' : s.chargeConj.DetConnection IB)
       IsConnectionForm A ∧ SmoothForm.mpullback _
           (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) A =
         -SmoothForm.mpullback _ s.contMDiff_conjDetInl A'.val :=
-  A'.property.existsUnique_isConnectionForm_mpullback_eq_neg
+  A'.isConnectionForm.existsUnique_isConnectionForm_mpullback_eq_neg
     (hf := s.contMDiff_conjDetInl)
     (hf' := contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
     (φ := (det (realCliffordForm n 0) hQ).comp χ)
@@ -168,14 +163,15 @@ private theorem existsUnique_conjugate_symm (A' : s.chargeConj.DetConnection IB)
 connection forms on the determinant circle bundle of `s` to those on that of the charge conjugate,
 characterized by `ι'^* Ā = -ι^* A` for `ι : p ↦ [p, 1]` and `ι' : p ↦ [[p, 1], 1]`. -/
 def detConnectionChargeConjEquiv : s.DetConnection IB ≃ s.chargeConj.DetConnection IB where
-  toFun A := ⟨(s.existsUnique_conjugate A).choose, (s.existsUnique_conjugate A).choose_spec.1.1⟩
+  toFun A := ⟨(s.existsUnique_conjugate A).choose,
+    mem_connectionForms_iff.2 (s.existsUnique_conjugate A).choose_spec.1.1⟩
   invFun A' := ⟨(s.existsUnique_conjugate_symm A').choose,
-    (s.existsUnique_conjugate_symm A').choose_spec.1.1⟩
+    mem_connectionForms_iff.2 (s.existsUnique_conjugate_symm A').choose_spec.1.1⟩
   left_inv A := Subtype.ext <| (s.existsUnique_conjugate_symm _).unique
-    (s.existsUnique_conjugate_symm _).choose_spec.1 ⟨A.property,
+    (s.existsUnique_conjugate_symm _).choose_spec.1 ⟨A.isConnectionForm,
       (neg_eq_iff_eq_neg.2 (s.existsUnique_conjugate A).choose_spec.1.2).symm⟩
   right_inv A' := Subtype.ext <| (s.existsUnique_conjugate _).unique
-    (s.existsUnique_conjugate _).choose_spec.1 ⟨A'.property,
+    (s.existsUnique_conjugate _).choose_spec.1 ⟨A'.isConnectionForm,
       (neg_eq_iff_eq_neg.2 (s.existsUnique_conjugate_symm A').choose_spec.1.2).symm⟩
 
 /-- The conjugate connection satisfies `ι'^* Ā = -ι^* A`. -/
@@ -196,6 +192,16 @@ theorem mpullback_detConnectionChargeConjEquiv (A : s.DetConnection IB) :
   (SmoothForm.mpullback_congr _ s.contMDiff_conjDetInl s.fiberwiseMap_conjDetInl.symm _).trans
     (s.mpullback_conjDetInl_detConnectionChargeConjEquiv A)
 
+/-- **The defining property of the inverse of conjugation**: the pullback of `A` along
+`p ↦ [p, 1]` is minus the pullback of its conjugate `Ā` along `p ↦ [[p, 1], 1]`. -/
+theorem mpullback_detConnectionChargeConjEquiv_symm (A' : s.chargeConj.DetConnection IB) :
+    SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
+        (s.detConnectionChargeConjEquiv.symm A').val =
+      -SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
+        (R := s.chargeConj.P) n hQ).comp s.contMDiff_fiberwiseMap_chargeConjInl) A'.val :=
+  (s.existsUnique_conjugate_symm A').choose_spec.1.2.trans <| congrArg Neg.neg <|
+    SmoothForm.mpullback_congr s.contMDiff_conjDetInl _ s.fiberwiseMap_conjDetInl _
+
 /-- **Uniqueness of the conjugate connection**: a connection form whose pullback along
 `p ↦ [[p, 1], 1]` is minus the pullback of `A` along `p ↦ [p, 1]` is `Ā`. -/
 theorem eq_detConnectionChargeConjEquiv {A : s.DetConnection IB}
@@ -206,30 +212,32 @@ theorem eq_detConnectionChargeConjEquiv {A : s.DetConnection IB}
           A.val) :
     A' = s.detConnectionChargeConjEquiv A :=
   Subtype.ext <| (s.existsUnique_conjugate A).unique
-    ⟨A'.property, (SmoothForm.mpullback_congr s.contMDiff_conjDetInl _
+    ⟨A'.isConnectionForm, (SmoothForm.mpullback_congr s.contMDiff_conjDetInl _
       s.fiberwiseMap_conjDetInl _).trans h⟩
-    ⟨(s.detConnectionChargeConjEquiv A).property,
+    ⟨(s.detConnectionChargeConjEquiv A).isConnectionForm,
       s.mpullback_conjDetInl_detConnectionChargeConjEquiv A⟩
 
 /-- **Conjugation negates the curvature**: `F_Ā = -F_A`. -/
 @[simp]
 theorem circleCurvature_detConnectionChargeConjEquiv (A : s.DetConnection IB) :
-    (s.detConnectionChargeConjEquiv A).property.circleCurvature = -A.property.circleCurvature :=
-  A.property.circleCurvature_eq_neg_of_mpullback_eq_neg _
+    (s.detConnectionChargeConjEquiv A).isConnectionForm.circleCurvature =
+      -A.isConnectionForm.circleCurvature :=
+  A.isConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg _
     (s.mpullback_conjDetInl_detConnectionChargeConjEquiv A)
 
 /-- **Conjugation reverses translations**: the conjugate of `A + π^* a` is `Ā - π^* a`, for a
 `u(1)`-valued one-form `a` on the base. -/
 theorem coe_detConnectionChargeConjEquiv_add_mpullback_proj (A : s.DetConnection IB)
     (a : SmoothForm IB B (EuclideanSpace ℝ (Fin 1)) 1) :
-    (s.detConnectionChargeConjEquiv ⟨_, A.property.add_mpullback_proj a⟩).val =
+    (s.detConnectionChargeConjEquiv
+        ⟨_, mem_connectionForms_iff.2 (A.isConnectionForm.add_mpullback_proj a)⟩).val =
       (s.detConnectionChargeConjEquiv A).val +
         SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1)) (-a) :=
   (s.existsUnique_conjugate _).unique
-    ⟨(s.detConnectionChargeConjEquiv _).property,
+    ⟨(s.detConnectionChargeConjEquiv _).isConnectionForm,
       s.mpullback_conjDetInl_detConnectionChargeConjEquiv _⟩
-    ⟨(s.detConnectionChargeConjEquiv A).property.add_mpullback_proj (-a),
-      IsConnectionForm.mpullback_add_mpullback_proj_neg_eq_neg
+    ⟨(s.detConnectionChargeConjEquiv A).isConnectionForm.add_mpullback_proj (-a),
+      mpullback_add_mpullback_proj_neg_eq_neg_of_mpullback_eq_neg
         (s.mpullback_conjDetInl_detConnectionChargeConjEquiv A) a⟩
 
 end TauCeti.SpinCStructure

@@ -165,9 +165,7 @@ private theorem fiberwiseMap_frameFiber_chargeConj_comp_chargeConjInl :
           s.chargeConjInl =
       fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal(n)) s.frameFiber :=
   (ManifoldTotalSpace.fiberwiseMap_comp (E' := s.chargeConj.P) _ _).symm.trans
-    (congrArg fiberwiseMap (funext fun _ ↦ funext fun p ↦
-      OrthonormalFrameBundle.Fiber.ext ((s.chargeConj.frame_frameFiber _).trans
-        ((s.frameAt_chargeConjInl p).trans (s.frame_frameFiber p).symm))))
+    (congrArg fiberwiseMap (funext fun _ ↦ funext s.frameFiber_chargeConjInl))
 
 variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]

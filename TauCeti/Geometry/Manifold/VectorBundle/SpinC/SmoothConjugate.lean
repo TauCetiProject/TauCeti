@@ -78,14 +78,6 @@ instance contMDiffFiberBundle_chargeConj (s : SpinCStructure F E n)
     ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC :=
   Extend.contMDiffFiberBundle IC (contMDiff_realChargeConj n hQ)
 
-/-- The frame of `[p, 1]` in the charge conjugate is the frame of `p`, as points of the orthonormal
-frame bundle. -/
-@[simp]
-theorem frameFiber_chargeConjInl (s : SpinCStructure F E n) {x : B} (p : s.P x) :
-    s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
-  OrthonormalFrameBundle.Fiber.ext ((s.chargeConj.frame_frameFiber _).trans
-    ((s.frameAt_chargeConjInl p).trans (s.frame_frameFiber p).symm))
-
 variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]
 
@@ -95,7 +87,6 @@ theorem contMDiff_fiberwiseMap_frameFiber_chargeConj (s : SpinCStructure F E n)
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber)) :
     ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.chargeConj.frameFiber) := by
-  have (x : B) := nonempty_fiber_of_nonempty SpinC s.P x
   refine contMDiff_fiberwiseMap_of_comp
     (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange n hQ)
     s.chargeConj.frameFiber_op_smul s.contMDiff_fiberwiseMap_chargeConjInl ?_

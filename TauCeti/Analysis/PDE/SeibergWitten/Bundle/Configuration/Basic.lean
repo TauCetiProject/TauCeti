@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
+import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 
 /-!
@@ -19,8 +21,10 @@ group `C^∞(B, U(1))` acts on configurations by
 `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`.
 
 The connection is on the determinant line, on which `u` acts by `u²`; this is the reason for the
-factor two. With `u⁻¹ du = i λ_u` for the real one-form `λ_u` (`ContMDiffMap.circleLogDeriv`), the
-translated connection is `A + π^* (i (-2 λ_u))`.
+factor two. So `u` acts on `A` as the gauge transformation `u²` of the determinant circle bundle,
+through the gauge action on its connection forms (`TauCeti.PrincipalBundle.connectionForms`). With
+`u⁻¹ du = i λ_u` for the real one-form `λ_u` (`ContMDiffMap.circleLogDeriv`), the translated
+connection is `A + π^* (i (-2 λ_u))`.
 
 For a Riemannian four-manifold `B`, a metric connection on `TB` and a real two-form `η`, a
 configuration is a *solution* when the Seiberg–Witten map
@@ -46,6 +50,8 @@ topologies and Sobolev completions are not constructed.
 
 * `TauCeti.SpinCStructure.MonopoleConfiguration.circleCurvature_connection_smul`: gauge
   transformations preserve the curvature.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.coe_connection_smul`: the gauge transform of the
+  connection is `A - 2 u⁻¹ du`.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.isSolution_iff`: the equations
   `(F_A - η)⁺ = q(ψ)`, `D_A ψ = 0`.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.isSolution_smul_iff`: gauge transformations preserve
@@ -88,7 +94,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
 
-variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
 
@@ -96,7 +102,7 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
 
 section Configuration
 
-variable {F : Type*} {E : B → Type} [TopologicalSpace (TotalSpace F E)]
+variable {F : Type*} {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   (s : SpinCStructure F E 4) [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
 
@@ -112,23 +118,45 @@ structure MonopoleConfiguration where
 
 namespace MonopoleConfiguration
 
-variable {s}
+variable {s} [IB.Boundaryless]
 
-/-- A gauge transformation `u : B → U(1)` acts by `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`. -/
+/-- A gauge transformation `u : B → U(1)` acts by `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`: on the
+connection as the gauge transformation `u²` of the determinant circle bundle. -/
 instance : SMul C^∞⟮IB, B; 𝓡 1, Circle⟯ (s.MonopoleConfiguration o hQ b ρ hρ IB) where
   smul u c :=
-    { connection := ⟨_, c.connection.property.add_mpullback_proj
-        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv))⟩
+    { connection :=
+        (gaugeGroupEquivContMDiffMap Circle (spinCDetCircleBundle 4 hpos s.P) IB (𝓡 1)).symm
+          (u ^ 2) • c.connection
       spinor := ⟨fun x ↦ (u x : ℂ) • c.spinor x,
         u.contMDiff_coe_circle.smul_totalSpace c.spinor.contMDiff⟩ }
+
+/-- A gauge transformation `u` acts on the connection as the gauge transformation `u²` of the
+determinant circle bundle. -/
+theorem connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
+    (u • c).connection =
+      (gaugeGroupEquivContMDiffMap Circle (spinCDetCircleBundle 4 hpos s.P) IB (𝓡 1)).symm
+        (u ^ 2) • c.connection :=
+  (rfl)
 
 /-- The gauge transform of the connection is `A - 2 u⁻¹ du = A + i (-2 λ_u)`. -/
 theorem coe_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     (u • c).connection.val = c.connection.val +
       SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)) :=
-  (rfl)
+        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)) := by
+  -- `realToCircleLieAlgebra` is the inverse of the coordinate `circleGroupLieAlgebraEquiv`.
+  have hξ : realToCircleLieAlgebra =
+      (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) :=
+    ContinuousLinearMap.ext fun t ↦
+      (realToCircleLieAlgebra_apply t).trans (circleGroupLieAlgebraEquiv_symm_apply t).symm
+  rw [connection_smul, SubMulAction.val_smul,
+    c.connection.isConnectionForm.gaugeGroup_smul_eq_add_mpullback_proj,
+    ContMDiffMap.mpullback_leftMaurerCartanForm_circle, map_inv, MulEquiv.apply_symm_apply,
+    ContMDiffMap.circleLogDeriv_inv, pow_two, ContMDiffMap.circleLogDeriv_mul, hξ]
+  -- It remains that `λ_{(u²)⁻¹} = -(λ_u + λ_u)` is `(-2) • λ_u`.
+  congr 3
+  rw [← two_smul ℝ, ← neg_smul]
 
 /-- The gauge transform of the spinor is `u ψ`. -/
 @[simp]
@@ -137,30 +165,10 @@ theorem spinor_smul_apply (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (u • c).spinor x = (u x : ℂ) • c.spinor x :=
   (rfl)
 
-/-- The one-form `π^* (i (-2 λ_u))` by which a gauge transformation `u` translates connections, as
-an additive function of `u`. -/
-private def gaugeTranslation :
-    Additive C^∞⟮IB, B; 𝓡 1, Circle⟯ →+
-      SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P))
-        (EuclideanSpace ℝ (Fin 1)) 1 :=
-  AddMonoidHom.mk' (fun u ↦
-      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.toMul.circleLogDeriv)))
-    fun u v ↦ by
-      rw [toMul_add, ContMDiffMap.circleLogDeriv_mul, smul_add, LinearMap.map_add,
-        LinearMap.map_add]
-
-/-- The gauge transform of the connection, in terms of `gaugeTranslation`. -/
-private theorem coe_connection_smul_eq_add_gaugeTranslation (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
-    (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
-    (u • c).connection.val = c.connection.val + gaugeTranslation (.ofMul u) :=
-  (rfl)
-
 /-- The constant gauge transformation `1` acts trivially. -/
 private theorem one_smul_aux (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     (1 : C^∞⟮IB, B; 𝓡 1, Circle⟯) • c = c :=
-  MonopoleConfiguration.ext
-    (Subtype.ext <| add_eq_left.2 (gaugeTranslation (s := s) (IB := IB)).map_zero)
+  MonopoleConfiguration.ext (by rw [connection_smul, one_pow, map_one, one_smul])
     (ContMDiffSection.ext fun x ↦ by
       rw [spinor_smul_apply, ContMDiffMap.coe_one, Pi.one_apply, Circle.coe_one, one_smul])
 
@@ -168,10 +176,7 @@ private theorem one_smul_aux (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
 private theorem mul_smul_aux (u v : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) : (u * v) • c = u • v • c :=
   MonopoleConfiguration.ext
-    (Subtype.ext <| by
-      rw [coe_connection_smul_eq_add_gaugeTranslation, coe_connection_smul_eq_add_gaugeTranslation,
-        coe_connection_smul_eq_add_gaugeTranslation, ofMul_mul, AddMonoidHom.map_add, add_assoc,
-        add_comm (gaugeTranslation (.ofMul v))])
+    (by rw [connection_smul, connection_smul, connection_smul, mul_pow, map_mul, mul_smul])
     (ContMDiffSection.ext fun x ↦ by
       rw [spinor_smul_apply, spinor_smul_apply, spinor_smul_apply, ContMDiffMap.coe_mul,
         Pi.mul_apply, Circle.coe_mul, mul_smul])
@@ -188,15 +193,21 @@ theorem spinor_smul_eq_zero_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
   simp [DFunLike.ext_iff]
 
 /-- **Gauge transformations preserve the curvature**, since `u⁻¹ du` is closed. -/
-@[simp]
-theorem circleCurvature_connection_smul [IB.Boundaryless] (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+theorem circleCurvature_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
-    (u • c).connection.property.circleCurvature = c.connection.property.circleCurvature := by
-  have h : mextDerivₗ IB 1 ((-2 : ℝ) • u.circleLogDeriv) = 0 := by
-    rw [_root_.map_smul, show mextDerivₗ IB 1 u.circleLogDeriv = 0 from Subtype.ext <| by
-      rw [mextDerivₗ_apply, u.mextDeriv_circleLogDeriv]; rfl, smul_zero]
-  exact (c.connection.property.circleCurvature_add_mpullback_proj_mapCoeff _
-    (u • c).connection.property).trans (by rw [h, add_zero])
+    (u • c).connection.isConnectionForm.circleCurvature =
+      c.connection.isConnectionForm.circleCurvature := by
+  have hu : mextDerivₗ IB 1 u.circleLogDeriv = 0 :=
+    Subtype.ext <| by rw [mextDerivₗ_apply, u.mextDeriv_circleLogDeriv, Submodule.coe_zero]
+  -- The curvature of a translate `A + π^* (i θ)` is `F_A + dθ`, here with `dθ = 0`.
+  have key : ∀ A' (hA' : IsConnectionForm A'), A' = c.connection.val +
+      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)) →
+      hA'.circleCurvature = c.connection.isConnectionForm.circleCurvature := by
+    rintro _ hA' rfl
+    rw [c.connection.isConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff _ hA',
+      _root_.map_smul, hu, smul_zero, add_zero]
+  exact key _ _ (coe_connection_smul u c)
 
 end MonopoleConfiguration
 
@@ -225,19 +236,28 @@ the Seiberg–Witten map with perturbation `η⁺` vanishes, for a real two-form
 unfolded form the equations are `(F_A - η)⁺ = q(ψ)` and `D_A ψ = 0`
 (`TauCeti.SpinCStructure.MonopoleConfiguration.isSolution_iff`). -/
 def MonopoleConfiguration.IsSolution (c : s.MonopoleConfiguration o hQ b ρ hρ IB) : Prop :=
-  s.monopoleMap o hQ b ρ hρ hs cov rfl hcov c.connection.property c.spinor
+  s.monopoleMap o hQ b ρ hρ hs cov rfl hcov c.connection.isConnectionForm c.spinor
     (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η)) = 0
 
 variable {hs hcov η}
 
+/-- `(A, ψ)` is a solution exactly when the Seiberg–Witten map with perturbation `η⁺` vanishes at
+it. -/
+theorem MonopoleConfiguration.isSolution_def {c : s.MonopoleConfiguration o hQ b ρ hρ IB} :
+    c.IsSolution hs hcov η ↔
+      s.monopoleMap o hQ b ρ hρ hs cov rfl hcov c.connection.isConnectionForm c.spinor
+        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η)) = 0 :=
+  Iff.rfl
+
 /-- `(A, ψ)` is a solution exactly when `(F_A - η)⁺ = q(ψ)` and `D_A ψ = 0`. -/
 theorem MonopoleConfiguration.isSolution_iff {c : s.MonopoleConfiguration o hQ b ρ hρ IB} :
     c.IsSolution hs hcov η ↔
-      (∀ x, s.selfDualPartForm o hQ b x (c.connection.property.circleCurvature.val x - η.val x) =
+      (∀ x, s.selfDualPartForm o hQ b x
+          (c.connection.isConnectionForm.circleCurvature.val x - η.val x) =
         s.quadraticTwoFormSelfDual o hQ b ρ hρ (c.spinor x)) ∧
       ∀ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs c.connection.val cov
         (rfl : (-1 : ℂ) = -1) hcov c.spinor x = 0 := by
-  rw [IsSolution, monopoleMap_eq_zero_iff]
+  rw [isSolution_def, monopoleMap_eq_zero_iff]
   simp only [selfDualCurvatureSection_apply, selfDualPartSection_apply,
     SmoothBundleForm.toContMDiffSection_apply, map_sub, sub_eq_iff_eq_add]
 
@@ -251,7 +271,7 @@ theorem MonopoleConfiguration.isSolution_smul_iff (u : C^∞⟮IB, B; 𝓡 1, Ci
   refine and_congr (forall_congr' fun x ↦ ?_) (forall_congr' fun x ↦ ?_)
   · rw [quadraticTwoFormSelfDual_smul_of_norm_eq_one _ (Circle.norm_coe (u x))]
   · rw [halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul s hs _ cov rfl hcov
-      c.connection.property u ((c.spinor.contMDiff x).mdifferentiableAt (by simp)),
+      c.connection.isConnectionForm u ((c.spinor.contMDiff x).mdifferentiableAt (by simp)),
       smul_eq_zero_iff_right (Circle.coe_ne_zero (u x))]
 
 variable (o hQ b ρ hρ hs hcov η) in

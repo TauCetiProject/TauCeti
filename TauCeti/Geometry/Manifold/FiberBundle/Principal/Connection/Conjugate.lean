@@ -30,12 +30,12 @@ the conjugate of `A` is `f'_* A₀ - π^* a`. Its curvature is `F_{A'} = -F_A`.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mpullback_fiberwiseMap_eq`: a connection form is
-  determined by its pullback along a map of fibres.
+* `TauCeti.PrincipalBundle.mpullback_add_mpullback_proj_neg_eq_neg_of_mpullback_eq_neg`:
+  conjugation reverses translations by forms on the base.
 * `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isConnectionForm_mpullback_eq_neg`:
-  existence and uniqueness of the conjugate connection.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_add_mpullback_proj_neg_eq_neg`: conjugation
-  reverses translations by forms on the base.
+  existence and uniqueness of the conjugate connection, which uses that a connection form is
+  determined by its pullback along a map of fibres
+  (`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mpullback_fiberwiseMap_eq`).
 * `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg`:
   conjugation negates the curvature.
 
@@ -53,9 +53,9 @@ noncomputable section
 
 open Bundle Manifold MulOpposite
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (fiberwiseMap proj proj_fiberwiseMap)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
 
-namespace TauCeti.PrincipalBundle.IsConnectionForm
+namespace TauCeti.PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -81,38 +81,11 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q) (EuclideanSpace ℝ (Fin 1)) 1}
   {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q') (EuclideanSpace ℝ (Fin 1)) 1}
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- **A connection form is determined by its pullback along a map of fibres.** -/
-theorem eq_of_mpullback_fiberwiseMap_eq {H : Type*}
-    {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
-    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
-    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
-    {R : B → Type*} [TopologicalSpace (TotalSpace H R)] [∀ b, TopologicalSpace (R b)]
-    [FiberBundle H R] [∀ b, MulAction Hᵐᵒᵖ (R b)] [PrincipalBundle H R]
-    [ContMDiffFiberBundle ∞ H R IB IH] {g : ∀ b, P b → R b}
-    {η η' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H R) EH 1}
-    (hη : IsConnectionForm η) (hη' : IsConnectionForm η')
-    (hg : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) g))
-    (h : SmoothForm.mpullback _ hg η = SmoothForm.mpullback _ hg η') : η = η' := by
-  refine sub_eq_zero.1 ((hη.isAdTensorialForm_sub hη').eq_of_mpullback_fiberwiseMap_eq .zero hg ?_)
-  rw [map_sub, h, sub_self, map_zero]
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Circleᵐᵒᵖ (Q b)]
-  [PrincipalBundle Circle Q] in
-/-- The pullback to `P` of `π^* a`, for a form `a` on the base, along a map of fibres `f`. -/
-private theorem mpullback_fiberwiseMap_mpullback_proj {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k : ℕ} (a : SmoothForm IB B F k) :
-    SmoothForm.mpullback _ hf
-        (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle Q IB (𝓡 1)) a) =
-      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a := by
-  rw [SmoothForm.mpullback_mpullback]
-  exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ proj_fiberwiseMap f x) _
-
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Circleᵐᵒᵖ (Q b)]
   [PrincipalBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q' b)] [PrincipalBundle Circle Q'] in
 /-- **Conjugation reverses translations.** If `A'` is conjugate to `A`, `f'^* A' = -f^* A`, then
 `A' - π^* a` is conjugate to `A + π^* a`, for a `u(1)`-valued one-form `a` on the base. -/
-theorem mpullback_add_mpullback_proj_neg_eq_neg
+theorem mpullback_add_mpullback_proj_neg_eq_neg_of_mpullback_eq_neg
     (h : SmoothForm.mpullback _ hf' A' = -SmoothForm.mpullback _ hf A)
     (a : SmoothForm IB B (EuclideanSpace ℝ (Fin 1)) 1) :
     SmoothForm.mpullback _ hf' (A' +
@@ -121,6 +94,8 @@ theorem mpullback_add_mpullback_proj_neg_eq_neg
         SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle Q IB (𝓡 1)) a) := by
   rw [map_add, map_add, h, mpullback_fiberwiseMap_mpullback_proj,
     mpullback_fiberwiseMap_mpullback_proj, map_neg, neg_add]
+
+namespace IsConnectionForm
 
 /-- **Existence and uniqueness of the conjugate connection.** Let `f : P → Q` and `f' : P → Q'` be
 maps of fibres from a principal `G`-bundle to circle bundles, equivariant along characters `φ` and
@@ -141,10 +116,11 @@ theorem existsUnique_isConnectionForm_mpullback_eq_neg [IB.Boundaryless] [Finite
   -- The pushforwards of `A₀` are conjugate, and `A = f_* A₀ + π^* a`, so `f'_* A₀ - π^* a` is
   -- conjugate to `A`.
   have hA₀' := (hA₀.pushforwardForm (hf := hf') hφ' hfφ').add_mpullback_proj (-a)
-  have hpull := mpullback_add_mpullback_proj_neg_eq_neg (hf := hf) (hf' := hf') (h₀'.trans <| by
-    rw [h₀, hφφ']
-    exact LinearMap.congr_fun (SmoothForm.mapCoeff_neg_left (F := EG)
-      (G := EuclideanSpace ℝ (Fin 1)) (φ.groupLieAlgebraMap IG (𝓡 1))) A₀) a
+  have hpull := mpullback_add_mpullback_proj_neg_eq_neg_of_mpullback_eq_neg (hf := hf) (hf' := hf')
+    (h₀'.trans <| by
+      rw [h₀, hφφ']
+      exact LinearMap.congr_fun (SmoothForm.mapCoeff_neg_left (F := EG)
+        (G := EuclideanSpace ℝ (Fin 1)) (φ.groupLieAlgebraMap IG (𝓡 1))) A₀) a
   rw [← ha] at hpull
   exact ⟨_, ⟨hA₀', hpull⟩, fun A'' ⟨hA'', h''⟩ ↦
     hA''.eq_of_mpullback_fiberwiseMap_eq hA₀' hf' (h''.trans hpull.symm)⟩
@@ -166,4 +142,6 @@ theorem circleCurvature_eq_neg_of_mpullback_eq_neg [IB.Boundaryless]
     ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
     SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mapCoeff, h, map_neg, map_neg]
 
-end TauCeti.PrincipalBundle.IsConnectionForm
+end IsConnectionForm
+
+end TauCeti.PrincipalBundle

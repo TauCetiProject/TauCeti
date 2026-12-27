@@ -12,13 +12,13 @@ public import TauCeti.Topology.VectorBundle.Associated.Basic
 # Smoothness of sections under maps of associated bundles over a change of structure group
 
 Let `φ : P → Q` be a smooth map of fibres from a principal `G`-bundle to a principal `H`-bundle, and
-let `L : F ≃ F'` be a real-linear equivalence of model fibres. Suppose that a family of maps
+let `L : F ≃ F'` be a `𝕜`-linear equivalence of model fibres. Suppose that a family of maps
 `Ψ : P ×_G F → Q ×_H F'` is given in frames by `Ψ [p, v] = [φ p, L v]`. Then a section `σ` of
 `P ×_G F` is smooth at a point exactly when `Ψ σ` is
 (`TauCeti.AssociatedBundle.contMDiffAt_comp_iff_of_apply_mk_eq_mk`).
 
-Only real linearity of `L` is used, so this covers conjugate-linear maps of complex bundles such as
-charge conjugation of spinors, `[p, ψ] ↦ [[p, 1], j ψ]`.
+For `𝕜 = ℝ` only real linearity of `L` is used, so this covers conjugate-linear maps of complex
+bundles such as charge conjugation of spinors, `[p, ψ] ↦ [[p, 1], j ψ]`.
 
 ## References
 
@@ -34,23 +34,23 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti.AssociatedBundle
 
-variable {n : ℕ∞ω} {B G H F F' : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+variable {n : ℕ∞ω} {𝕜 B G H F F' : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
-  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+  {EH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH]
+  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners 𝕜 EH HH}
   [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH n H]
   {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [DistribMulAction G F] [ContinuousSMul G F]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [DistribMulAction H F'] [ContinuousSMul H F']
-  [ContMDiffSMul IH 𝓘(ℝ, F') n H F']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [DistribMulAction G F] [ContinuousSMul G F]
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [DistribMulAction H F'] [ContinuousSMul H F']
+  [ContMDiffSMul IH 𝓘(𝕜, F') n H F']
 
 /-- **Smoothness of sections is invariant under maps of associated bundles.** Let `φ : P → Q` be a
 `C^n` map of fibres of principal bundles and `L : F ≃ F'` a linear equivalence. If
@@ -58,11 +58,11 @@ variable {n : ℕ∞ω} {B G H F F' : Type*}
 theorem contMDiffAt_comp_iff_of_apply_mk_eq_mk
     {φ : ∀ b, P b → Q b}
     (hφ : ContMDiff (IB.prod IG) (IB.prod IH) n (fiberwiseMap (F := G) (F' := H) φ))
-    (L : F ≃L[ℝ] F') {Ψ : ∀ b, AssociatedBundle G P F b → AssociatedBundle H Q F' b}
+    (L : F ≃L[𝕜] F') {Ψ : ∀ b, AssociatedBundle G P F b → AssociatedBundle H Q F' b}
     (hΨ : ∀ b (p : P b) (v : F), Ψ b (mk G p v) = mk H (φ b p) (L v))
     {σ : ∀ b, AssociatedBundle G P F b} {x : B} :
-    ContMDiffAt IB (IB.prod 𝓘(ℝ, F')) n (fun b ↦ TotalSpace.mk' F' b (Ψ b (σ b))) x ↔
-      ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n (fun b ↦ TotalSpace.mk' F b (σ b)) x := by
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, F')) n (fun b ↦ TotalSpace.mk' F' b (Ψ b (σ b))) x ↔
+      ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n (fun b ↦ TotalSpace.mk' F b (σ b)) x := by
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
   -- Near `x`, `σ = [s, w]` with `s` the preferred section of `P` at `x`, and `Ψ σ = [φ s, L w]`
   -- has coordinate `h • L w`, with `h` the coordinate of `φ s`.

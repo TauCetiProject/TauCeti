@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Smoothness of equivariant maps out of a principal bundle
@@ -13,7 +14,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 Let `Q` be a principal `H`-bundle and `R` a principal `K`-bundle over `B`, and let `g : Q → R` be a
 map of fibres equivariant along a smooth map `ψ : H → K`. The values of `g` on one smooth local
 section determine it, so `g` is smooth as soon as its composite with one smooth map of fibres
-`f : P → Q`, from any bundle `P` with nonempty fibres, is smooth
+`f : P → Q`, from any fibre bundle `P` with nonempty model fibre, is smooth
 (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_of_comp`).
 
 The case of interest is the canonical map `f : p ↦ [p, 1]` to an extension `Q = P ×_χ H` of the
@@ -48,7 +49,6 @@ variable {n : ℕ∞ω} {𝕜 B F H K : Type*} [NontriviallyNormedField 𝕜]
   [Group K] [TopologicalSpace K] [ChartedSpace HK K] [ContMDiffMul IK n K]
   {P Q R : B → Type*}
   [TopologicalSpace (TotalSpace F P)] [∀ b, TopologicalSpace (P b)] [FiberBundle F P]
-  [∀ b, Nonempty (P b)]
   [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
   [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
   [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)] [FiberBundle K R]
@@ -64,6 +64,7 @@ theorem contMDiff_fiberwiseMap_of_comp [Nonempty F] {f : ∀ b, P b → Q b}
     (hgf : ContMDiff (IB.prod IF) (IB.prod IK) n
       (fiberwiseMap (F := F) (F' := K) fun b ↦ g b ∘ f b)) :
     ContMDiff (IB.prod IH) (IB.prod IK) n (fiberwiseMap (F := H) (F' := K) g) := by
+  have (b : B) := nonempty_fiber_of_nonempty F P b
   intro q₀
   -- Near `q₀`, every point is `f (σ b) · h` for a local section `σ` of `P`.
   let v : F := Classical.arbitrary F

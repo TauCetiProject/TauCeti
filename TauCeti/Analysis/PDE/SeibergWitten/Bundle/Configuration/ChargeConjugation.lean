@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.ChargeConjugation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.ChargeConjugation
 
@@ -27,8 +28,6 @@ is a symmetry of the Seiberg–Witten equations and of their gauge groups:
 * it carries the solutions for `s` with perturbation `η` exactly to the solutions for `s'` with
   perturbation `-η`, since `F_Ā = -F_A`, `q(j ψ) = -q(ψ)` and `D_Ā (j ψ) = j (D_A ψ)`;
 * hence it descends to a bijection of the solution quotients.
-
-It also preserves the reducible configurations, those with `ψ = 0`.
 
 ## Main definitions
 
@@ -127,28 +126,44 @@ theorem spinor_monopoleConfigurationChargeConjEquiv
       s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj (map_one _) c.spinor :=
   (rfl)
 
+/-- The connection of the configuration with conjugate `c` is the inverse conjugate of the
+connection of `c`. -/
+@[simp]
+theorem connection_monopoleConfigurationChargeConjEquiv_symm
+    (c : s.chargeConj.MonopoleConfiguration o hQ b ρ' hρ' IB) :
+    ((s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB).symm c).connection =
+      s.detConnectionChargeConjEquiv.symm c.connection :=
+  (rfl)
+
+/-- The spinor of the configuration with conjugate `c` is `j⁻¹` applied to the spinor of `c`. -/
+@[simp]
+theorem spinor_monopoleConfigurationChargeConjEquiv_symm
+    (c : s.chargeConj.MonopoleConfiguration o hQ b ρ' hρ' IB) :
+    ((s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB).symm c).spinor =
+      (s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj (map_one _)).symm c.spinor :=
+  (rfl)
+
 /-- **Charge conjugation inverts gauge transformations**: `conj (u • c) = ū • conj c`. -/
 theorem monopoleConfigurationChargeConjEquiv_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB (u • c) =
       u⁻¹ • s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB c := by
   ext1
-  · refine Subtype.ext ?_
-    rw [MonopoleConfiguration.coe_connection_smul, ContMDiffMap.circleLogDeriv_inv, smul_neg,
-      map_neg]
-    exact s.coe_detConnectionChargeConjEquiv_add_mpullback_proj c.connection _
+  · -- The gauge transform of the connection is its translate by `π^* (i (-2 λ_u))`.
+    have hA : (u • c).connection = ⟨_, mem_connectionForms_iff.2
+        (c.connection.isConnectionForm.add_mpullback_proj _)⟩ :=
+      Subtype.ext (MonopoleConfiguration.coe_connection_smul u c)
+    refine Subtype.ext ?_
+    rw [connection_monopoleConfigurationChargeConjEquiv, hA,
+      coe_detConnectionChargeConjEquiv_add_mpullback_proj,
+      MonopoleConfiguration.coe_connection_smul, connection_monopoleConfigurationChargeConjEquiv,
+      ContMDiffMap.circleLogDeriv_inv, smul_neg]
+    simp only [map_neg]
   · refine ContMDiffSection.ext fun x ↦ ?_
     rw [MonopoleConfiguration.spinor_smul_apply]
     simp only [spinor_monopoleConfigurationChargeConjEquiv,
       halfSpinorSectionChargeConjEquiv_apply, MonopoleConfiguration.spinor_smul_apply]
     rw [map_smulₛₗ, ContMDiffMap.coe_inv, Pi.inv_apply, Circle.coe_inv_eq_conj]
-
-/-- Charge conjugation preserves the reducible configurations, those with zero spinor. -/
-theorem spinor_monopoleConfigurationChargeConjEquiv_eq_zero_iff
-    (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
-    (s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB c).spinor = 0 ↔
-      c.spinor = 0 := by
-  simp
 
 end Configuration
 
@@ -183,14 +198,12 @@ theorem isSolution_monopoleConfigurationChargeConjEquiv_iff
       (hj := hj)]
     simp only [connection_monopoleConfigurationChargeConjEquiv,
       spinor_monopoleConfigurationChargeConjEquiv, halfSpinorSectionChargeConjEquiv_apply,
-      circleCurvature_detConnectionChargeConjEquiv]
-    rw [show (-c.connection.property.circleCurvature).val x - (-η).val x =
-      -(c.connection.property.circleCurvature.val x - η.val x) from (neg_sub_neg _ _).trans
-        (neg_sub _ _).symm]
+      circleCurvature_detConnectionChargeConjEquiv, Submodule.coe_neg, Pi.neg_apply]
+    rw [neg_sub_neg, ← neg_sub]
   · have h := s.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv (hρ' := hρ')
       (hj := hj) hs (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) c.connection.val
       (s.detConnectionChargeConjEquiv c.connection).val cov (map_one _) rfl rfl hcov
-      c.connection.property (s.detConnectionChargeConjEquiv c.connection).property
+      c.connection.isConnectionForm (s.detConnectionChargeConjEquiv c.connection).isConnectionForm
       (s.mpullback_detConnectionChargeConjEquiv c.connection)
       ((c.spinor.contMDiff x).mdifferentiableAt (by simp))
     have hψ : ⇑(s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj (map_one _) c.spinor) =
@@ -218,6 +231,16 @@ theorem coe_monopoleSolutionsChargeConjEquiv (c : monopoleSolutions o hQ b ρ h�
       s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB c :=
   (rfl)
 
+/-- The inverse of charge conjugation of solutions is that of the underlying configurations. -/
+@[simp]
+theorem coe_monopoleSolutionsChargeConjEquiv_symm
+    (c : monopoleSolutions o hQ b ρ' hρ' (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) hcov
+      (-η)) :
+    ((monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η).symm c :
+        s.MonopoleConfiguration o hQ b ρ hρ IB) =
+      (s.monopoleConfigurationChargeConjEquiv o hQ b hρ hρ' j hj IB).symm c :=
+  (rfl)
+
 /-- Charge conjugation of solutions inverts gauge transformations. -/
 theorem monopoleSolutionsChargeConjEquiv_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : monopoleSolutions o hQ b ρ hρ hs hcov η) :
@@ -242,6 +265,16 @@ def monopoleModuliChargeConjEquiv :
 theorem monopoleModuliChargeConjEquiv_mk (c : monopoleSolutions o hQ b ρ hρ hs hcov η) :
     monopoleModuliChargeConjEquiv hρ hρ' j hj hs hcov η (Quotient.mk _ c) =
       Quotient.mk _ (monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η c) :=
+  (rfl)
+
+/-- The inverse of charge conjugation of the solution quotients sends the class of a solution to
+the class of the solution with that conjugate. -/
+@[simp]
+theorem monopoleModuliChargeConjEquiv_symm_mk
+    (c : monopoleSolutions o hQ b ρ' hρ' (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) hcov
+      (-η)) :
+    (monopoleModuliChargeConjEquiv hρ hρ' j hj hs hcov η).symm (Quotient.mk _ c) =
+      Quotient.mk _ ((monopoleSolutionsChargeConjEquiv hρ hρ' j hj hs hcov η).symm c) :=
   (rfl)
 
 end Solutions
