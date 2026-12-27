@@ -18,12 +18,13 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Descent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Descent of cocharacter classes along extensions of algebraically closed fields
 
-Let `G` be an affine group of finite type over an algebraically closed field `k` of characteristic
-zero, and let `K` be an algebraically closed extension of `k`. This file proves that every conjugacy
+Let `G` be an affine group of finite type over an algebraically closed field `k`,
+and let `K` be an algebraically closed extension of `k`. This file proves that every conjugacy
 class of cocharacters of `G_K` contains the base change of a cocharacter of `G`: classes of
 cocharacters have no moduli.
 
@@ -32,7 +33,7 @@ image of a cocharacter of `G_K` is a torus, so it is conjugate into `B_K`, and t
 connected and solvable, into `T_K`. Finally, every cocharacter of the base change of the split torus
 `T` is defined over `k`, because the characters of `T_K` are.
 
-Now let `k` be any field of characteristic zero, for instance `ℚ` in `ℂ`. Applied over the algebraic
+Now let `k` be any field, for instance `ℚ` in `ℂ`. Applied over the algebraic
 closure of `k` in `K`, the result gives each class over `K` a representative with algebraic
 coefficients. Hence the stabilizer of the class in the automorphism group of `K` over `k` is open,
 although `K` may be transcendental over `k`. This is the openness needed for the field of definition
@@ -41,13 +42,13 @@ of a class over `ℂ`, such as the reflex field of a Shimura datum, to be a numb
 ## Main results
 
 * `TauCeti.CocharacterClass.exists_ofHom_baseChangeCocharacter_eq`: for a group of
-  finite type over an algebraically closed field of characteristic zero, every cocharacter class
-  over an algebraically closed extension is represented by the base change of a cocharacter.
+  finite type over an algebraically closed field, every cocharacter class over an
+  algebraically closed extension is represented by the base change of a cocharacter.
 * `TauCeti.CocharacterClass.exists_ofHom_eq_forall_isIntegral_coeff`: for a group of
-  finite type over a field of characteristic zero, every class over an algebraically closed
-  extension has a representative with algebraic coefficients.
+  finite type over a field, every class over an algebraically closed extension has
+  a representative with algebraic coefficients.
 * `TauCeti.CocharacterClass.isOpen_stabilizer_of_isAlgClosed`: for a group of finite type
-  over a field of characteristic zero, the stabilizer of a class over an algebraically closed
+  over a field, the stabilizer of a class over an algebraically closed
   extension is open.
 
 ## References
@@ -84,17 +85,16 @@ private theorem exists_map_mkQuotient_eq {H : CommHopfAlgCat.{u} k} (J : HopfIde
   refine ⟨baseChangeLiftQuotient J _ hle, ?_⟩
   rw [map_ofHom, baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient, ofHom_innerConjugation]
 
-variable [CharZero k] [IsAlgClosed k] [IsAlgClosed K]
+variable [IsAlgClosed k] [IsAlgClosed K]
 
-/-- **Cocharacter classes descend along extensions of algebraically closed fields** of
-characteristic zero: every conjugacy class of cocharacters of `G_K` contains the base change of a
+/-- **Cocharacter classes descend along extensions of algebraically closed fields**:
+every conjugacy class of cocharacters of `G_K` contains the base change of a
 cocharacter of `G`. -/
 theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
     ∃ μ₀ : H →ₐc[k] LaurentPolynomial k,
       ofHom (CommHopfAlgCat.ofHom (μ₀.baseChangeCocharacter K)) = X := by
   refine CocharacterClass.induction_on X fun μ ↦ ?_
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   let H' : FiniteTypeCommHopfAlgCat.{u, u} k := ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 ‹_›⟩
   -- Choose a Borel subgroup `B` over `k`, and a maximal torus `T` of `B`.
   obtain ⟨B, hBmin⟩ := HopfIdeal.exists_minimal_isBorelCandidate H'
@@ -107,8 +107,10 @@ theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebr
       (HopfIdeal.torusCommHopfAlgProperty_quotient_ker
         (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H') μ))
   obtain ⟨ν, hν⟩ := exists_map_mkQuotient_eq B μ g hg
-  -- The base change of `B` is connected and solvable, so its torus conjugates into `T`.
+  -- The base change of `B` is smooth, connected and solvable, so its torus conjugates into `T`.
   let S' : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K) S
+  have : Algebra.Smooth k S := (smoothCommHopfAlgProperty_iff _).mp hBmin.prop.smooth
+  have : IsReduced S' := isReduced_of_smooth K S'
   have : ConnectedSpace (PrimeSpectrum S') :=
     (hBmin.prop.geometricallyConnected.baseChange k K S.obj).connectedSpace
   have : Group.IsSolvable (WithConv (S' →ₐ[K] K)) :=
@@ -133,10 +135,10 @@ end IsAlgClosed
 
 section Stabilizer
 
-variable {k K : Type u} [Field k] [CharZero k] [Field K] [IsAlgClosed K] [Algebra k K]
+variable {k K : Type u} [Field k] [Field K] [IsAlgClosed K] [Algebra k K]
   {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
 
-/-- Over an algebraically closed extension of a field of characteristic zero, every cocharacter
+/-- Over an algebraically closed extension of a field, every cocharacter
 class of a finite-type group is represented by a cocharacter whose coefficients are algebraic over
 the base field. -/
 theorem exists_ofHom_eq_forall_isIntegral_coeff (X : CocharacterClass (baseChange (K := K) H)) :
@@ -153,7 +155,7 @@ theorem exists_ofHom_eq_forall_isIntegral_coeff (X : CocharacterClass (baseChang
     simpa using (Algebra.IsIntegral.isIntegral (R := k) ((μ (1 ⊗ₜ h)).coeff n)).algebraMap
 
 /-- **The stabilizer of a cocharacter class is open** in the automorphism group of an
-algebraically closed extension of a field of characteristic zero, for a group of finite type. The
+algebraically closed extension of a field, for a group of finite type. The
 extension may be transcendental, unlike in `TauCeti.CocharacterClass.isOpen_stabilizer`. -/
 theorem isOpen_stabilizer_of_isAlgClosed (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by

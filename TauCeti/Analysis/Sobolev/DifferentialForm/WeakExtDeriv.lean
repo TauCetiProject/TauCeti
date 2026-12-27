@@ -23,7 +23,7 @@ requiring the individual coefficient derivatives of `u` to be functions.
 
 The measure is arbitrary for locality, linearity and uniqueness. The classical agreement theorem
 assumes an additive Haar measure. For other measures the identity describes
-the adjoint of directional differentiation relative to that measure, as in `HasWeakFDerivOn`.
+minus the adjoint of directional differentiation relative to that measure, as in `HasWeakFDerivOn`.
 When open sets are measurable, local integrability ensures that every tested integrand is
 integrable (`HasWeakExtDerivOn.integrable_testFunction` and
 `HasWeakExtDerivOn.integrable_lineDeriv_testFunction`), so none of the integrals is a junk value.
