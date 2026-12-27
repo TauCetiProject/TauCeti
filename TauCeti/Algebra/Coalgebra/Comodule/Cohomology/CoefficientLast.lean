@@ -65,9 +65,27 @@ theorem cochainComplexFunctorIsoCoefficientLast_app (M : ComoduleCat.{u, v, max 
       hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M :=
   (rfl)
 
+/-- The forward component of the cochain comparison moves the coefficient factor last. -/
+@[simp]
+theorem cochainComplexFunctorIsoCoefficientLast_hom_app (M : ComoduleCat.{u, v, max v w} R H) :
+    (cochainComplexFunctorIsoCoefficientLast R H).hom.app M =
+      (hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M).hom :=
+  (rfl)
+
+/-- The inverse component of the cochain comparison moves the coefficient factor first. -/
+@[simp]
+theorem cochainComplexFunctorIsoCoefficientLast_inv_app (M : ComoduleCat.{u, v, max v w} R H) :
+    (cochainComplexFunctorIsoCoefficientLast R H).inv.app M =
+      (hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M).inv :=
+  (rfl)
+
 /-- The coefficient-last complex functor is additive in the coefficient morphism. -/
 instance : (coefficientLastComplexFunctor.{u, v, w} R H).Additive :=
   Functor.additive_of_iso (cochainComplexFunctorIsoCoefficientLast R H)
+
+/-- The coefficient-last complex functor preserves scalar multiplication of coefficient maps. -/
+instance : (coefficientLastComplexFunctor.{u, v, w} R H).Linear R :=
+  Functor.linear_of_iso R (cochainComplexFunctorIsoCoefficientLast R H)
 
 variable {M N : ComoduleCat.{u, v, max v w} R H}
 
@@ -145,6 +163,22 @@ theorem cohomologyFunctorIsoCoefficientLast_hom_app (n : ℕ)
         (hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M).hom n :=
   (rfl)
 
+/-- The inverse cohomology comparison is induced by the inverse tensor permutation of cochains. -/
+@[simp]
+theorem cohomologyFunctorIsoCoefficientLast_inv_app (n : ℕ)
+    (M : ComoduleCat.{u, v, max v w} R H) :
+    (cohomologyFunctorIsoCoefficientLast R H n).inv.app M =
+      HomologicalComplex.homologyMap
+        (hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M).inv n :=
+  (rfl)
+
+end TauCeti.Comodule.Cohomology
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open TauCeti TauCeti.Comodule.Cohomology
+
+variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
 variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, max v w} R H)}
 
 /-- A short exact coefficient sequence gives a short exact sequence of coefficient-last
@@ -158,12 +192,13 @@ theorem map_coefficientLastComplexFunctor_shortExact (hX : X.ShortExact) :
 for the same short exact sequence of coefficients. -/
 theorem δ_comp_cohomologyFunctorIsoCoefficientLast_hom (hX : X.ShortExact) (i j : ℕ)
     (hij : i + 1 = j) :
-    δ hX i j hij ≫ (cohomologyFunctorIsoCoefficientLast R H j).hom.app X.X₁ =
+    TauCeti.Comodule.Cohomology.δ hX i j hij ≫
+      (cohomologyFunctorIsoCoefficientLast R H j).hom.app X.X₁ =
       (cohomologyFunctorIsoCoefficientLast R H i).hom.app X.X₃ ≫
-        (map_coefficientLastComplexFunctor_shortExact hX).δ i j hij :=
+        hX.map_coefficientLastComplexFunctor_shortExact.δ i j hij :=
   HomologicalComplex.HomologySequence.δ_naturality
     (X.mapNatTrans (cochainComplexFunctorIsoCoefficientLast R H).hom)
     (map_cochainComplexFunctor_shortExact hX)
-    (map_coefficientLastComplexFunctor_shortExact hX) i j hij
+    hX.map_coefficientLastComplexFunctor_shortExact i j hij
 
-end TauCeti.Comodule.Cohomology
+end CategoryTheory.ShortComplex.ShortExact
