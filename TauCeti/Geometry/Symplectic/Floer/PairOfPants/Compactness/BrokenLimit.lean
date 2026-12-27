@@ -958,6 +958,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
     hint_v, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχt, hmE,
     fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩, ?_⟩
   choose k σ hσ htop hb hheavy hlight γ Zq w μ hγm hγ hw hbase using fun q ↦ hch q (hψ.comp hχ)
+  -- The facts on the levels used by lower semicontinuity.
+  choose hZq _ _ hper hconvq _ hintq _ hμ _ using fun q i ↦ hw q i
   -- The pieces carry no more than the energy of the solutions, by lower semicontinuity.
   have hEtot := not_lt.1 fun h ↦
     have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hC hCW
@@ -965,10 +967,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
       (fun α ↦ (hXt α).of_le (by norm_num)) hJtC hKH hH (fun q ↦ (hHs q).of_le (by norm_num)) hJe he
       he_inj (fun _ ↦ hpC _) (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
       (fun y hy ↦ (he.continuous.tendsto _).comp (hptχ y hy)) hint_v
-      (fun z hz ↦ ((hm z hz).mono fun _ h ↦ h.comp hχt).frequently) htop hσ (fun q i ↦ (hw q i).1)
-      (fun q i ↦ (hw q i).2.2.2.1) (fun q i y hy ↦ (hw q i).2.2.2.2.1.tendsto_at hy)
-      (fun q i ↦ (hw q i).2.2.2.2.2.2.1)
-      (fun q i z hz ↦ ((hw q i).2.2.2.2.2.2.2.2.1 z hz).frequently) h).exists
+      (fun z hz ↦ ((hm z hz).mono fun _ h ↦ h.comp hχt).frequently) htop hσ hZq hper
+      (fun q i y hy ↦ (hconvq q i).tendsto_at hy) hintq
+      (fun q i z hz ↦ (hμ q i z hz).frequently) h).exists
     hn.not_ge (hE _)
   refine ⟨k, σ, γ, Zq, w, μ, hEtot, fun q ↦ ?_⟩
   -- The chain with trees starts at the orbit `γ' 0` at which the loops of `v` end, since `v` is a
