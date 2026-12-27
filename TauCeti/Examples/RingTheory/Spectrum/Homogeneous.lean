@@ -153,7 +153,7 @@ theorem exists_forall_eq_or_eq_polynomial :
 /-- For a semifield `k` and `t` of degree two, the basic open `D(t)` identifies the homogeneous
 spectrum of `k[t]` with Sierpiński space. The generic point `(0)` maps to `True` and the closed
 point `(t)` to `False`. -/
-theorem isHomeomorph_polynomial (k : Type*) [Semifield k] :
+theorem isHomeomorph_mem_basicOpen_polynomial (k : Type*) [Semifield k] :
     IsHomeomorph fun r : HomogeneousSpectrum
         (gradeBy k ((AddMonoidHom.mulLeft (2 : ℤ)).comp (Nat.castAddMonoidHom ℤ))) ↦
       r ∈ basicOpen _ (single 1 1 : k[ℕ]) := by
@@ -175,12 +175,15 @@ theorem isHomeomorph_polynomial (k : Type*) [Semifield k] :
     isOpen_singleton_true.continuous_piecewise_of_specializes
       continuous_const continuous_const (fun _ ↦ hpq)⟩
   · intro r
-    rcases hall r with h | h <;>
-      simp only [h, Set.piecewise, hpt, hqt, Set.mem_singleton_iff] <;> simp <;> rfl
+    rcases hall r with rfl | rfl
+    · exact Set.piecewise_eq_of_mem _ _ _ (Set.mem_singleton_iff.2 (eq_true hpt))
+    · exact Set.piecewise_eq_of_notMem _ _ _ fun h ↦ hqt (of_eq_true (Set.mem_singleton_iff.1 h))
   · intro b
     by_cases hb : b
-    · simpa [Set.piecewise, hb] using hpt
-    · simpa [Set.piecewise, hb] using hqt
+    · rw [Set.piecewise_eq_of_mem _ _ _ (Set.mem_singleton_iff.2 (eq_true hb))]
+      exact propext ⟨fun _ ↦ hb, fun _ ↦ hpt⟩
+    · rw [Set.piecewise_eq_of_notMem _ _ _ (fun h ↦ hb (of_eq_true (Set.mem_singleton_iff.1 h)))]
+      exact propext ⟨fun h ↦ (hqt h).elim, fun h ↦ (hb h).elim⟩
 
 end Polynomial
 
