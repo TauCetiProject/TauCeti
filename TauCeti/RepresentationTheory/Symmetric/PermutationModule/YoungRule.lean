@@ -86,10 +86,11 @@ theorem sum_char_permutationModule_mul_char_permutationModule (ν ξ : n.Partiti
   have hξ : ξ.parts.card ≤ Fintype.card (Fin n) := by simpa using ξ.card_parts_le
   have key := congrArg (fun p : MvPolynomial (Fin n) R => p.coeff (partWeight (Fin n) ξ))
     (sum_card_fixedPoints_smul_psumPart_partition (σ := Fin n) R ν)
-  simpa only [← Nat.cast_smul_eq_nsmul R, coeff_sum, AddMonoidAlgebra.coeff_smul_apply,
+  simp only [← Nat.cast_smul_eq_nsmul R, coeff_sum, AddMonoidAlgebra.coeff_smul_apply,
     smul_eq_mul, coeff_partWeight_psumPart_partition R _ ξ hξ,
-    coeff_hsymmPart_partWeight ν ξ (by rwa [YoungDiagram.colLen_zero_ofPartition]),
-    char_permutationModule] using key
+    coeff_hsymmPart_partWeight ν ξ (by rwa [YoungDiagram.colLen_zero_ofPartition])] at key
+  rw [← key]
+  exact Finset.sum_congr rfl fun π _ => by rw [char_permutationModule, char_permutationModule]
 
 /-- **The unnormalized pairing of a Specht character with a permutation character**:
 for a Young diagram `D` and a partition `μ` of its size, `∑_π χ^{D}(π) ψ^μ(π) = |D|! · m`.
@@ -104,13 +105,19 @@ theorem sum_spechtChar_shapePartition_mul_char_permutationModule (D : YoungDiagr
     (spechtSubrepresentation (R := ℚ) D).toRepresentation (permutationModule (R := ℚ) μ).ρ
   rw [← spechtMultiplicity_def, Nat.card_perm, Nat.card_fin,
     inv_mul_eq_iff_eq_mul₀ (Nat.cast_ne_zero.mpr D.card.factorial_ne_zero)] at h
-  have hinv (π : Perm (Fin D.card)) := spechtChar_eq_of_isConj (shapePartition D)
-    (Perm.isConj_iff_cycleType_eq.mpr (Perm.cycleType_inv π))
-  simp only [← spechtChar_shapePartition, hinv, char_permutationModule] at h
-  norm_cast at h
-  have hR := congrArg (Int.cast : ℤ → R) h
+  have hZ : ∑ π : Perm (Fin D.card), spechtChar (shapePartition D) π *
+        (Nat.card {q : Perm (Fin D.card) ⧸ youngSubgroup μ // π • q = q} : ℤ) =
+      (D.card.factorial : ℤ) * spechtMultiplicity D μ := by
+    refine Int.cast_injective (α := ℚ) ?_
+    push_cast
+    rw [← h]
+    refine Finset.sum_congr rfl fun π _ => ?_
+    rw [mul_comm, char_permutationModule, ← spechtChar_shapePartition, spechtChar_eq_of_isConj _
+      (Perm.isConj_iff_cycleType_eq.mpr (Perm.cycleType_inv π).symm)]
+  have hR := congrArg (Int.cast : ℤ → R) hZ
   push_cast at hR
-  simpa only [char_permutationModule, mul_comm] using hR
+  rw [← hR]
+  exact Finset.sum_congr rfl fun π _ => by rw [char_permutationModule]
 
 /-- The pairing of `χ^λ` with `ψ^ν` vanishes unless `λ` dominates `ν`: this is the vanishing of the
 Specht multiplicity outside the dominance cone. -/
@@ -215,8 +222,10 @@ This identity holds even when `n!` vanishes in `R`. -/
 theorem sum_spechtChar_mul_char_permutationModule (l ν : n.Partition) :
     ∑ π, (spechtChar l π : R) * (permutationModule (R := R) ν).ρ.character π =
       (n.factorial : R) * kostkaNumber l ν := by
-  obtain ⟨⟨D, rfl⟩, rfl⟩ := YoungDiagram.equivPartition.surjective l
-  simpa only [spechtMultiplicity_eq_kostkaNumber] using!
-    sum_spechtChar_shapePartition_mul_char_permutationModule (R := R) D ν
+  obtain ⟨D, hc, rfl⟩ : ∃ (D : YoungDiagram) (hc : D.card = n), D.toPartition hc = l :=
+    ⟨_, _, YoungDiagram.toPartition_ofPartition (p := l)⟩
+  subst hc
+  rw [toPartition_eq_shapePartition, sum_spechtChar_shapePartition_mul_char_permutationModule,
+    spechtMultiplicity_eq_kostkaNumber]
 
 end TauCeti
