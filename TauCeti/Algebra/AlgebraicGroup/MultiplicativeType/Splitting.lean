@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -111,14 +110,8 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
       (FiniteTypeCommHopfAlgCat.baseChange (K := E) H) :=
     (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mpr
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hspanE)
-  rw [← DiagonalizableGroup.essImage_coordinateRingFunctor E] at hsplitE
-  obtain ⟨G, ⟨j⟩⟩ := hsplitE
-  refine ⟨M, ?_⟩
-  rw [← DiagonalizableGroup.essImage_coordinateRingFunctor M]
-  refine ⟨G, ⟨?_⟩⟩
-  exact ((DiagonalizableGroup.baseChangeCoordinateRingIso E M G).symm ≪≫
-    (FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := M)).mapIso j) ≪≫
-    FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k M H
+  exact ⟨M, (DiagonalizableGroup.groupLikeSpannedProperty M).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k M H) (hsplitE.baseChange M)⟩
 
 /-- Every finite-type group of multiplicative type is diagonalizable over a finite algebraic
 extension. -/

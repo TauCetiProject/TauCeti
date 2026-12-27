@@ -111,12 +111,7 @@ theorem exists_isAffineOpen_abelJacobiMapOfDegreeToPicZeroFppf_app_eq_of_two_mul
       ∃ D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op T'),
         (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app (op T') (ULift.up D) =
           (relativePicardDegreeZeroFppfSheaf f).obj.map j.op σ := by
-  let B (Q : (Over (Spec (.of k)))ᵒᵖ) :
-      (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj Q :=
-    ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d Q⟩
-  let b (Q : (Over (Spec (.of k)))ᵒᵖ) :=
-    (abelMapOfDegreeToPicardDegreeFppf f d).app Q (ULift.up (B Q))
-  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) (b (op Taff))
+  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) (basePointClass f hx₀ d (op Taff))
     ((relativePicardDegreeZeroFppfSheafIso f).hom.app (op Taff) σ)
   obtain ⟨U, hU, hp, D, hD⟩ :=
     exists_isAffineOpen_abelMapOfDegreeToPicardDegreeFppf_app_eq_of_two_mul_genus_sub_two_lt
@@ -130,10 +125,8 @@ theorem exists_isAffineOpen_abelJacobiMapOfDegreeToPicZeroFppf_app_eq_of_two_mul
   simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply, a,
     relativePicardDegreeTranslateEquiv_apply_val, relativePicardDegreeZeroFppfSheafIso_hom_app_val]
   have hσ := NatTrans.naturality_apply (relativePicardDegreeZeroFppfSheafι f).hom j.op σ
-  have hb := relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app f j.op (B (op Taff))
-  rw [relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint f hx₀ d j.op] at hb
   exact (((relativePicardFppfSheaf f).obj.map j.op).hom.map_add _ _).trans
-    (congrArg₂ (· + ·) hσ.symm hb)
+    (congrArg₂ (· + ·) hσ.symm (map_basePointClass_val f hx₀ d j.op))
 
 section Represented
 

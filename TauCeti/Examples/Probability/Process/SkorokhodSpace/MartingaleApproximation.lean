@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Examples.Probability.Process.SkorokhodSpace.FiniteDimensional
 public import TauCeti.Probability.Process.SkorokhodSpace.MartingaleApproximation
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
@@ -20,34 +21,64 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 These examples check `TauCeti.Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable`.
 
-* The form with an algebra of functions: if every function of a subalgebra `A` of the bounded
+* The forms with an algebra of functions: if every function of a subalgebra `A` of the bounded
   continuous functions is a uniform limit of functions `g` for which the processes `g (X i)` are
-  martingale approximable, then the laws of `f (X i)` are tight for every `f ∈ A`.
+  martingale approximable, then the laws of `f (X i)` are tight for every `f ∈ A`. The conditions
+  are stated with suprema over the family and, for a sequence, with upper limits.
 * Lines with random starting points: for `X i t = ξ i + t`, the laws of `f (X i)` are tight for
   every bounded `C¹` function `f` with bounded derivative, whatever the random variables `ξ i`. Here
   the approximation is exact and `p = ∞`. For `ξ i = i` the paths `X i` escape to infinity, so their
   own laws are not tight.
+* Conditions on upper limits are weaker than conditions on suprema: for the sequence of paths
+  `1_{[1, ∞)}, 0, 0, …`, every function of the paths is martingale approximable along `atTop`, but
+  the paths themselves are not along `⊤`, because the first path jumps at the fixed time `1`.
 * The exponent `p = 1` does not suffice: the deterministic ramps `t ↦ min ((n + 1) t) 1`, and all
   their powers, have drifts of `L¹` norm at most `1`, but the point masses at the ramps are not
   tight.
 -/
 
-open Filter MeasureTheory Set TauCeti.Cadlag
+open Filter MeasureTheory Set TauCeti.Cadlag TauCeti.Examples.SkorokhodFiniteDimensional
 open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 public noncomputable section
 
 namespace TauCeti.Examples.SkorokhodMartingaleApproximation
 
--- The real-valued case as Ethier and Kurtz state it, for an algebra of functions.
-example {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)}
+section Algebra
+
+variable {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+-- The real-valued case as Ethier and Kurtz state it, for an algebra of functions, with the
+-- conditions of martingale approximability uniform in the index.
+example {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)}
     {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {X : ∀ i, Ω i → Cadlag E}
     (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t) (A : Subalgebra ℝ (E →ᵇ ℝ))
     (hA : (A : Set (E →ᵇ ℝ)) ⊆
-      closure {g | IsMartingaleApproximable F μ fun i t ω ↦ g (X i ω t)}) :
+      closure {g | IsMartingaleApproximable F μ (fun i t ω ↦ g (X i ω t)) ⊤}) :
     ∀ f ∈ A, IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ map f (X i ω)) := fun _ hf ↦
-  isTightMeasureSet_map_of_isMartingaleApproximable hX (hA hf) (hA (pow_mem hf 2))
+  have hA' := hA.trans (closure_mono fun _ hg ↦ hg.mono le_top)
+  isTightMeasureSet_map_of_isMartingaleApproximable hX (hA' hf) (hA' (pow_mem hf 2))
+
+-- For a sequence, upper limits may replace the suprema (Ethier and Kurtz, Remark 9.5(b)).
+example {Ω : ℕ → Type*} {m : ∀ n, MeasurableSpace (Ω n)} {F : ∀ n, Filtration ℝ≥0 (m n)}
+    {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)] {X : ∀ n, Ω n → Cadlag E}
+    (hX : ∀ n, Adapted (F n) fun t ω ↦ X n ω t) (A : Subalgebra ℝ (E →ᵇ ℝ))
+    (hA : (A : Set (E →ᵇ ℝ)) ⊆ closure {g | ∀ T : ℝ≥0, ∀ ε : ℝ≥0∞, 0 < ε →
+      ∃ (Y Z : ∀ n, ℝ≥0 → Ω n → ℝ) (p : ℝ≥0∞), 1 < p ∧
+        (∀ n, HasMartingaleDrift (F n) (μ n) (Y n) (Z n)) ∧
+        limsup (fun n ↦ ∫⁻ ω, ⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y n q ω - g (X n ω q)‖ₑ ∂μ n)
+          atTop < ε ∧
+        limsup (fun n ↦ ∫⁻ ω, eLpNorm (Z n · ω) p (nnvolume.restrict (Iic T)) ∂μ n) atTop < ∞}) :
+    ∀ f ∈ A, IsTightMeasureSet (range fun n ↦ (μ n).map fun ω ↦ map f (X n ω)) := fun _ hf ↦ by
+  have hA' := hA.trans (closure_mono (t :=
+      {g | IsMartingaleApproximable F μ (fun n t ω ↦ g (X n ω t)) atTop}) fun g hg ↦
+    (isMartingaleApproximable_iff_limsup (g := fun n t ω ↦ g (X n ω t))).2 fun T ε hε ↦
+      let ⟨Y, Z, p, hp, hY, hYε, hZ⟩ := hg T ε hε
+      ⟨Y, Z, p, hp, .of_forall hY, hYε, hZ⟩)
+  rw [← Nat.cofinite_eq_atTop] at hA'
+  exact isTightMeasureSet_map_of_isMartingaleApproximable hX (hA' hf) (hA' (pow_mem hf 2))
+
+end Algebra
 
 /-! ### Lines with random starting points -/
 
@@ -59,17 +90,17 @@ theorem line_apply (a : ℝ) (t : ℝ≥0) : line a t = a + t := by
   simp [line]
 
 /-- If `φ` is bounded and `C¹` with bounded derivative, then the processes `φ (ξ i + t)` are
-martingale approximable, for any random variables `ξ i` known at time `0`. -/
-theorem isMartingaleApproximable_comp_line {ι : Type*} {Ω : ι → Type*}
+martingale approximable along any filter, for any random variables `ξ i` known at time `0`. -/
+theorem isMartingaleApproximable_comp_line {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {F : ∀ i, Filtration ℝ≥0 (m i)} {μ : ∀ i, Measure (Ω i)}
     [∀ i, IsProbabilityMeasure (μ i)] {ξ : ∀ i, Ω i → ℝ} (hξ : ∀ i, Measurable[F i 0] (ξ i))
     {φ φ' : ℝ → ℝ} (hφ : ∀ x, HasDerivAt φ (φ' x) x) (hφ' : Continuous φ') {K C : ℝ}
     (hK : ∀ x, ‖φ x‖ ≤ K) (hC : ∀ x, ‖φ' x‖ ≤ C) :
-    IsMartingaleApproximable F μ fun i t ω ↦ φ (line (ξ i ω) t) := by
+    IsMartingaleApproximable F μ (fun i t ω ↦ φ (line (ξ i ω) t)) l := by
   have hφc : Continuous φ := continuous_iff_continuousAt.2 fun x ↦ (hφ x).continuousAt
   have hξm (i) : Measurable (ξ i) := (hξ i).mono ((F i).le 0) le_rfl
-  refine .of_hasMartingaleDrift (Z := fun i s ω ↦ φ' (line (ξ i ω) s)) (fun i ↦ ?_) fun T ↦
-    ⟨∞, ENNReal.ofReal C, ENNReal.one_lt_top, ENNReal.ofReal_ne_top, fun i ↦ ?_⟩
+  refine .of_hasMartingaleDrift (Z := fun i s ω ↦ φ' (line (ξ i ω) s)) (.of_forall fun i ↦ ?_)
+    fun T ↦ ⟨∞, ENNReal.ofReal C, ENNReal.one_lt_top, ENNReal.ofReal_ne_top, .of_forall fun i ↦ ?_⟩
   · refine .of_eq_add_setIntegral (Y₀ := fun ω ↦ φ (ξ i ω)) (fun t ω ↦ ?_)
       (hφc.measurable.comp (hξ i)).stronglyMeasurable
       (.of_bound (hφc.measurable.comp (hξm i)).aestronglyMeasurable K (ae_of_all _ fun _ ↦ hK _)) ?_
@@ -116,6 +147,59 @@ example : ¬IsTightMeasureSet (range fun n : ℕ ↦ Measure.dirac (line n)) := 
   obtain ⟨C, hC⟩ := (hK.image continuous_eval_zero).isBounded.exists_norm_le
   obtain ⟨n, hn⟩ := exists_nat_gt C
   exact (hC _ (mem_image_of_mem _ (hKn n))).not_gt (by simpa [line_apply] using hn)
+
+/-! ### Upper limits are weaker than suprema -/
+
+/-- The sequence of paths `1_{[1, ∞)}, 0, 0, …`. -/
+def firstJump : ℕ → Cadlag ℝ := Function.update (fun _ ↦ const 0) 0 (unitStep 1)
+
+/-- The first path of the sequence is `1_{[1, ∞)}`. -/
+theorem firstJump_zero : firstJump 0 = unitStep 1 := Function.update_self ..
+
+/-- The other paths of the sequence are constant. -/
+theorem firstJump_of_ne_zero {n : ℕ} (hn : n ≠ 0) : firstJump n = const 0 :=
+  Function.update_of_ne hn ..
+
+section FirstJump
+
+variable {Ω : Type*} {m : MeasurableSpace Ω} {F : Filtration ℝ≥0 m} {μ : Measure Ω}
+
+-- All functions of the paths are martingale approximable along `atTop`, since all paths but the
+-- first are constant.
+example [IsFiniteMeasure μ] (φ : ℝ → ℝ) : IsMartingaleApproximable (fun _ ↦ F) (fun _ ↦ μ)
+    (fun n t _ ↦ φ (firstJump n t)) atTop := by
+  refine .of_martingale ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+  simpa only [firstJump_of_ne_zero hn, const_apply] using martingale_const F μ (φ 0)
+
+-- The paths themselves are not martingale approximable along `⊤`.
+example [IsProbabilityMeasure μ] : ¬IsMartingaleApproximable (fun _ ↦ F) (fun _ ↦ μ)
+    (fun n t _ ↦ firstJump n t) ⊤ := by
+  intro h
+  have h01 (n : ℕ) (t : ℝ≥0) : firstJump n t = 0 ∨ firstJump n t = 1 := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [firstJump_zero, unitStep_apply]
+      exact (ite_eq_or_eq _ _ _).symm
+    · simp [firstJump_of_ne_zero hn]
+  -- The paths take the values `0` and `1`, so they are equal to their squares.
+  have hsq (n : ℕ) (t : ℝ≥0) : firstJump n t ^ 2 = firstJump n t := by
+    rcases h01 n t with h | h <;> simp [h]
+  have hbound (n : ℕ) (t : ℝ≥0) (_ : Ω) : ‖firstJump n t‖ ≤ (1 : ℝ≥0) := by
+    rcases h01 n t with h | h <;> simp [h]
+  have h2 : IsMartingaleApproximable (fun _ ↦ F) (fun _ ↦ μ) (fun n t _ ↦ firstJump n t ^ 2) ⊤ := by
+    simpa only [hsq] using h
+  obtain ⟨δ, hδ, hle⟩ := h.exists_eventually_measure_le_dist_le h2
+    (fun _ _ ↦ stronglyMeasurable_const) (fun n _ ↦ (firstJump n).isCadlag.isRightContinuous)
+    hbound 1 one_pos (η := 1 / 2) (by simp)
+  -- The increment of the first path over `[1 - min δ 1, 1]` is `1`.
+  have hinc := eventually_top.1 hle 0 (fun _ ↦ 1 - min δ 1) (isStoppingTime_const _ _)
+    (fun _ ↦ tsub_le_self) (min δ 1) (min_le_left _ _)
+  have hlt : ¬(1 : ℝ≥0) ≤ 1 - min δ 1 := (tsub_lt_self one_pos (lt_min hδ one_pos)).not_ge
+  rw [tsub_add_cancel_of_le (min_le_right _ _)] at hinc
+  simp only [firstJump_zero, unitStep_apply, le_rfl, ite_true, ite_eq_right hlt, dist_zero_right,
+    norm_one, ofPred_true, measure_univ] at hinc
+  simp at hinc
+
+end FirstJump
 
 /-! ### The exponent `p = 1` does not suffice -/
 
