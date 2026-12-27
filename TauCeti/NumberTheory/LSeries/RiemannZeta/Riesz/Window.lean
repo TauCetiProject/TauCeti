@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.FirstRieszSum
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
-import TauCeti.Analysis.Complex.Hadamard.RieszWindow
+import TauCeti.Analysis.Complex.Hadamard.Riesz
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.InverseSquare
