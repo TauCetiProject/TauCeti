@@ -26,10 +26,13 @@ For `R⁺ = R°` and `M` the finitely supported functions from a set `Σ` to `�
 
 ## Main results
 
-* `TauCeti.Huber.IsRingOfIntegralElements.isPerfectoidTateRing_addMonoidAlgebra`: under the
+Both are in the namespace `TauCeti.Huber`.
+
+* `IsRingOfIntegralElements.isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra`: under the
   hypotheses above, `A₀[1/ϖ]` is a perfectoid Tate ring.
-* `TauCeti.Huber.IsRingOfIntegralElements.isPerfectoidTateRing_addMonoidAlgebra_finsupp`: the case
-  `M = Σ →₀ N`, for an additive commutative monoid `N` on which multiplication by `p` is bijective.
+* `IsRingOfIntegralElements.isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra_finsupp`: the
+  case `M = Σ →₀ N`, for an additive commutative monoid `N` on which multiplication by `p` is
+  bijective.
 
 ## References
 
@@ -53,7 +56,8 @@ elements of a perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a pseudouniformiser
 `ϖ ^ p ∣ p` in `R⁺`, and let `M` be an additive commutative monoid on which multiplication by `p`
 is bijective. Let `A₀` be the `ϖ`-adic completion of `R⁺[M]`. Then `A = A₀[1/ϖ]`, with the
 topology whose neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring. -/
-theorem isPerfectoidTateRing_addMonoidAlgebra (hplus : IsRingOfIntegralElements Rplus)
+theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra
+    (hplus : IsRingOfIntegralElements Rplus)
     (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
     {M : Type*} [AddCommMonoid M] (hM : Function.Bijective fun m : M ↦ p • m)
     {π : AddMonoidAlgebra Rplus M} (hπ : algebraMap Rplus (AddMonoidAlgebra Rplus M) ϖ = π)
@@ -85,7 +89,8 @@ let `N` be an additive commutative monoid on which multiplication by `p` is bije
 the `ϖ`-adic completion of the monoid algebra over `R⁺` of the finitely supported functions
 `Σ → N`, for a set `Σ` which can be infinite. Then `A = A₀[1/ϖ]`, with the topology whose
 neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring. -/
-theorem isPerfectoidTateRing_addMonoidAlgebra_finsupp (hplus : IsRingOfIntegralElements Rplus)
+theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra_finsupp
+    (hplus : IsRingOfIntegralElements Rplus)
     (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
     {S N : Type*} [AddCommMonoid N] (hN : Function.Bijective fun a : N ↦ p • a)
     {π : AddMonoidAlgebra Rplus (S →₀ N)}
@@ -98,11 +103,8 @@ theorem isPerfectoidTateRing_addMonoidAlgebra_finsupp (hplus : IsRingOfIntegralE
     (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦
       (awayNhd (algebraMap _ (AdicCompletion (span {π}) (AddMonoidAlgebra Rplus (S →₀ N))) π) A n :
         Set A)) :
-    ∃ (_ : IsTateRing A) (_ : CompleteSpace A) (_ : T2Space A), IsPerfectoidTateRing p A := by
-  refine hplus.isPerfectoidTateRing_addMonoidAlgebra hϖ hdvd ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩ hπ h
-  · exact Finsupp.ext fun s ↦ hN.1 (by simpa using DFunLike.congr_fun hxy s)
-  · obtain ⟨g, hg⟩ := hN.2.hasRightInverse
-    have hg0 : g 0 = 0 := hN.1 (by simpa using hg 0)
-    exact ⟨x.mapRange g hg0, Finsupp.ext fun s ↦ by simpa using hg (x s)⟩
+    ∃ (_ : IsTateRing A) (_ : CompleteSpace A) (_ : T2Space A), IsPerfectoidTateRing p A :=
+  hplus.isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra hϖ hdvd
+    (Finsupp.mapRange_bijective (fun a : N ↦ p • a) (smul_zero p) hN) hπ h
 
 end TauCeti.Huber.IsRingOfIntegralElements
