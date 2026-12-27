@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar
+public import TauCeti.Topology.LocalSpace
 
 /-!
 # The comparison map from the Balmer spectrum to the spectrum of the central ring
@@ -21,8 +22,9 @@ ring.
 The preimage of the vanishing locus of a scalar `r` is the support of the cone of `r`, so the
 comparison map is continuous, and it is spectral. It is natural for monoidal triangle functors.
 It detects units: a scalar is invertible exactly when it lies in none of the primes in the image.
-Hence, if the Balmer spectrum is local, that is, if it has a point to which all points specialize,
-then the central ring is a local ring, and the comparison map takes this point to the closed point.
+Hence, if the Balmer spectrum is a local space, that is, if it has a point to which all points
+specialize, then the central ring is a local ring, and the comparison map takes this point to the
+closed point.
 
 The comparison map preserves specialization, as every continuous map does. As the closure of a point
 of the Balmer spectrum consists of smaller primes, it reverses inclusions.
@@ -136,10 +138,11 @@ variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
 
 /-- **Naturality of the comparison map** (Balmer 2010, Theorem 5.3(c)). For a monoidal triangle
 functor `F : C ⥤ D`, the comparison maps commute with the maps of spectra induced by `F` and by
-the ring homomorphism `F.mapEndTensorUnit` between the central rings. -/
+the ring homomorphism `F.mapEndTensorUnitRingHom` between the central rings. -/
 theorem comparisonMap_comap (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ] [F.IsTriangulated]
     (P : Spc D) :
-    comparisonMap (comap F P) = PrimeSpectrum.comap F.mapEndTensorUnit (comparisonMap P) := by
+    comparisonMap (comap F P) =
+      PrimeSpectrum.comap F.mapEndTensorUnitRingHom (comparisonMap P) := by
   ext r
   simp [inverseImage_trW_iff, MorphismProperty.cancel_left_of_respectsIso,
     MorphismProperty.cancel_right_of_respectsIso]
@@ -165,10 +168,9 @@ theorem mem_comparisonMap_iff_not_isUnit {M : Spc C} (hM : ∀ P : Spc C, P ⤳ 
     fun ⟨P, hP⟩ ↦ comparisonMap_le_comparisonMap (specializes_iff.1 (hM P)) hP⟩
 
 /-- **The central ring of a local category is local** (Balmer 2010, Theorem 4.5). If the Balmer
-spectrum has a point to which all points specialize, the endomorphism ring of the tensor unit is a
-local ring. -/
-theorem isLocalRing_end_tensorUnit {M : Spc C} (hM : ∀ P : Spc C, P ⤳ M) :
-    IsLocalRing (End (𝟙_ C)) :=
+spectrum is a local space, the endomorphism ring of the tensor unit is a local ring. -/
+theorem isLocalRing_end_tensorUnit [IsLocalSpace (Spc C)] : IsLocalRing (End (𝟙_ C)) :=
+  have ⟨M, hM⟩ := IsLocalSpace.exists_forall_specializes (X := Spc C)
   have := PrimeSpectrum.nonempty_iff_nontrivial.1 ⟨comparisonMap M⟩
   .of_nonunits_add fun a b ha hb ↦ by
     rw [mem_nonunits_iff, ← mem_comparisonMap_iff_not_isUnit hM] at ha hb ⊢

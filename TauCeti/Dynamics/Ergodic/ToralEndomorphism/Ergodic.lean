@@ -12,6 +12,7 @@ import Mathlib.Dynamics.Ergodic.Function
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -51,6 +52,8 @@ toral endomorphism is ergodic iff no eigenvalue of `A` is a root of unity.
   probability iff `det A ≠ 0`.
 * `TauCeti.ergodic_toralEndomorphism_of_forall_infinite`,
   `TauCeti.not_ergodic_toralEndomorphism_of_finite`, `TauCeti.ergodic_toralEndomorphism_iff`.
+* `TauCeti.sum_mFourier_comp_toralEndomorphism_of_mapsTo`: a sum of monomials over a finite set of
+  frequencies that the frequency map permutes is invariant.
 
 ## References
 
@@ -122,6 +125,21 @@ theorem measurePreserving_toralEndomorphism_iff :
   ⟨det_ne_zero_of_measurePreserving_toralEndomorphism, measurePreserving_toralEndomorphism⟩
 
 omit [DecidableEq ι] in
+/-- **Invariant trigonometric polynomials.** If the frequency map `n ↦ Aᵀ *ᵥ n` is injective and
+maps a finite set `O` of frequencies into itself, the sum of the Fourier monomials over `O` is
+invariant under the toral endomorphism of `A`. -/
+theorem sum_mFourier_comp_toralEndomorphism_of_mapsTo {O : Finset (ι → ℤ)}
+    (hinj : Function.Injective (Aᵀ *ᵥ ·)) (hmaps : MapsTo (Aᵀ *ᵥ ·) (O : Set (ι → ℤ)) O) :
+    (fun x ↦ ∑ m ∈ O, mFourier m x) ∘ toralEndomorphism A = fun x ↦ ∑ m ∈ O, mFourier m x := by
+  have himage : O.image (Aᵀ *ᵥ ·) = O :=
+    Finset.eq_of_subset_of_card_le (Finset.image_subset_iff.2 hmaps)
+      (Finset.card_image_of_injective O hinj).ge
+  funext x
+  simp only [Function.comp_apply, toralEndomorphism_def, mFourier_smulVecHom]
+  conv_rhs => rw [← himage]
+  rw [Finset.sum_image fun a _ b _ hab ↦ hinj hab]
+
+omit [DecidableEq ι] in
 /-- **Ergodicity from infinite frequency orbits.** If every nonzero frequency `n : ι → ℤ` has an
 infinite orbit under `n ↦ Aᵀ *ᵥ n`, the toral endomorphism of `A` is ergodic for the Haar
 probability. Such an `A` has `det A ≠ 0`: a nonzero kernel vector of `Aᵀ` has orbit `{n, 0}`. -/
@@ -132,37 +150,16 @@ theorem ergodic_toralEndomorphism_of_forall_infinite
   have hA : A.det ≠ 0 := by
     simpa using Matrix.det_ne_zero_of_forall_infinite_orbit h
   refine Ergodic.of_preimage_eq (measurePreserving_toralEndomorphism hA) fun s hs hinv ↦ ?_
-  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
-  have hP : HasSum (fun n ↦ ‖mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ)) n‖ ^ 2)
-      (volume.real s) := by
-    convert UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp
-      (memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℂ) (.inr (measure_ne_top _ s))) using 1
-    rw [← integral_indicator_one hs]
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ s <;> simp [hx]
-  have hfm : AEStronglyMeasurable (s.indicator (1 : UnitAddTorus ι → ℂ)) volume :=
-    aestronglyMeasurable_const.indicator hs
   have hfinv : s.indicator (1 : UnitAddTorus ι → ℂ) ∘ toralEndomorphism A = s.indicator 1 := by
     funext x
     rw [Function.comp_apply, ← indicator_comp_right, hinv, Pi.one_comp]
-  set c := mFourierCoeff (s.indicator (1 : UnitAddTorus ι → ℂ))
-  have hzero (n : ι → ℤ) (hn : n ≠ 0) : c n = 0 := by
-    by_contra hc
-    have hfin := hP.summable.tendsto_cofinite_zero.eventually
-      (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
-    rw [eventually_cofinite] at hfin
-    refine h n hn (hfin.subset ?_)
-    rintro _ ⟨k, rfl⟩
-    simp [c, mFourierCoeff_iterate_transpose_mulVec_of_comp_eq hA hfm (.of_eq hfinv)]
-  have hc0 : c 0 = volume.real s := by
-    simp [c, UnitAddTorus.mFourierCoeff_zero_eq_integral, integral_indicator hs]
-  have heq := hP.unique (hasSum_single 0 fun n hn ↦ by simp [hzero n hn])
-  rw [hc0, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at heq
-  have h01 : volume.real s = 0 ∨ volume.real s = 1 :=
-    IsIdempotentElem.iff_eq_zero_or_one.1 (by rw [IsIdempotentElem, ← sq, ← heq])
-  rcases h01 with h0 | h1
-  · exact .inl ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 h0)
-  · exact .inr ((prob_compl_eq_zero_iff hs).2 ((ENNReal.toReal_eq_one_iff _).1 h1))
+  refine UnitAddTorus.eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero hs fun n hn ↦
+    UnitAddTorus.mFourierCoeff_eq_zero_of_infinite
+      (memLp_indicator_const 2 hs.nullMeasurableSet (1 : ℂ) (.inr (measure_ne_top _ s))) (h n hn)
+      ?_
+  rintro _ ⟨k, rfl⟩
+  exact mFourierCoeff_iterate_transpose_mulVec_of_comp_eq hA
+    (aestronglyMeasurable_const.indicator hs) (.of_eq hfinv) n k
 
 omit [DecidableEq ι] in
 /-- **Non-ergodicity from a finite frequency orbit.** If some nonzero frequency has a finite orbit
@@ -178,31 +175,19 @@ theorem not_ergodic_toralEndomorphism_of_finite {n : ι → ℤ} (hn : n ≠ 0)
   have hinj : Function.Injective F := mulVec_injective_of_det_ne_zero (by rwa [det_transpose])
   set O := hfin.toFinset
   have hmem (k : ℕ) : F^[k] n ∈ O := by simp [O]
-  have hmaps : ∀ m ∈ O, F m ∈ O := by
+  have hmaps : MapsTo F (O : Set (ι → ℤ)) O := by
     intro m hm
     obtain ⟨k, rfl⟩ : m ∈ range fun k : ℕ ↦ F^[k] n := by simpa [O] using hm
     simpa [Function.iterate_succ_apply'] using hmem (k + 1)
-  have himage : O.image F = O :=
-    Finset.eq_of_subset_of_card_le (Finset.image_subset_iff.2 hmaps)
-      (Finset.card_image_of_injective O hinj).ge
-  set g : UnitAddTorus ι → ℂ := fun x ↦ ∑ m ∈ O, mFourier m x • (1 : ℂ)
-  have hg : g ∘ toralEndomorphism A = g := by
-    funext x
-    simp only [g, Function.comp_apply, toralEndomorphism_def, mFourier_smulVecHom]
-    conv_rhs => rw [← himage]
-    rw [Finset.sum_image fun a _ b _ hab ↦ hinj hab]
+  set g : UnitAddTorus ι → ℂ := fun x ↦ ∑ m ∈ O, mFourier m x
+  have hg : g ∘ toralEndomorphism A = g := sum_mFourier_comp_toralEndomorphism_of_mapsTo hinj hmaps
   have hgm : AEStronglyMeasurable g volume :=
-    (continuous_finsetSum _ fun m _ ↦ (mFourier m).continuous.smul continuous_const :
+    (continuous_finsetSum _ fun m _ ↦ (mFourier m).continuous :
       Continuous g).aestronglyMeasurable
   obtain ⟨c, hc⟩ := herg.ae_eq_const_of_ae_eq_comp_ae hgm (by rw [hg])
-  rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hc
-  have h1 := congrFun (UnitAddTorus.mFourierCoeff_congr_ae hc) n
-  have hn0 : n ∈ O := hmem 0
-  rw [UnitAddTorus.mFourierCoeff_sum_mFourier_smul,
-    ← Function.const_def,
-    UnitAddTorus.mFourierCoeff_const, Pi.single_eq_of_ne hn] at h1
-  simp only [hn0, ite_true] at h1
-  exact one_ne_zero h1
+  refine UnitAddTorus.not_sum_mul_mFourier_ae_eq_const (a := 1) hn (hmem 0) one_ne_zero c ?_
+  simp only [Pi.one_apply, one_mul]
+  exact hc
 
 omit [DecidableEq ι] in
 /-- **Fourier criterion for ergodicity of toral endomorphisms.** The toral endomorphism of an

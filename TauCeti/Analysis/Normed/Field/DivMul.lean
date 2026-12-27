@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 
 /-!
-# Dividing and multiplying back by the same element in a normed division ring
+# Norm bounds for quotients in a normed division ring
 
 In a division ring `x / p * p` is `x` when `p ≠ 0` and `0` when `p = 0`, since `x / 0 = 0`. Hence
 neither multiplying back nor clearing `x` with it enlarges the norm, whatever `p` is:
@@ -17,7 +17,12 @@ neither multiplying back nor clearing `x` with it enlarges the norm, whatever `p
 * `TauCeti.norm_sub_div_mul_self_le`: `‖x - x / p * p‖ ≤ ‖x‖`.
 
 A nonzero factor moves across a norm bound: `‖x * r‖ * a ≤ ‖y‖ ↔ ‖x‖ * a ≤ ‖y / r‖` for `r ≠ 0`
-(`TauCeti.norm_mul_mul_le_iff_mul_le_norm_div`).
+(`TauCeti.norm_mul_mul_le_iff_mul_le_norm_div`). If both `q u` and `q / u` lie in the open unit
+ball, then so does `q` (`TauCeti.norm_lt_one_of_norm_mul_lt_one_of_norm_div_lt_one`).
+
+When `T₁` and `T₂` are added to the numerator and denominator of `A₁ / A₂`, the change of the
+quotient is bounded in terms of `‖T₁ - T₂‖` and `‖A₁ - A₂‖`
+(`TauCeti.norm_add_div_add_sub_div_le`).
 
 ## Attribution
 
@@ -55,5 +60,29 @@ theorem norm_sub_div_mul_self_le (x p : K) : ‖x - x / p * p‖ ≤ ‖x‖ := 
 theorem norm_mul_mul_le_iff_mul_le_norm_div {x y r : K} {a : ℝ} (hr : r ≠ 0) :
     ‖x * r‖ * a ≤ ‖y‖ ↔ ‖x‖ * a ≤ ‖y / r‖ := by
   rw [norm_mul, norm_div, le_div_iff₀ (norm_pos_iff.2 hr), mul_right_comm]
+
+/-- If `u ≠ 0` and both `q u` and `q / u` have norm less than one, then so does `q`: the annulus
+`‖q‖ < ‖u‖ < ‖q‖⁻¹` is empty unless `‖q‖ < 1`. -/
+theorem norm_lt_one_of_norm_mul_lt_one_of_norm_div_lt_one {q u : K} (hu : u ≠ 0)
+    (h : ‖q * u‖ < 1) (h' : ‖q / u‖ < 1) : ‖q‖ < 1 := by
+  have e : ‖q‖ ^ 2 = ‖q * u‖ * ‖q / u‖ := by
+    rw [norm_mul, norm_div]
+    field_simp [norm_ne_zero_iff.mpr hu]
+  exact (sq_lt_one_iff₀ (norm_nonneg q)).mp
+    (e ▸ (mul_le_of_le_one_right (norm_nonneg _) h'.le).trans_lt h)
+
+/-- The change of a quotient `A₁ / A₂` when `T₁` and `T₂` are added to numerator and denominator is
+controlled by the differences `T₁ - T₂` and `A₁ - A₂`. -/
+theorem norm_add_div_add_sub_div_le {A₁ A₂ T₁ T₂ : K} (hA : A₂ ≠ 0) (hS : A₂ + T₂ ≠ 0) :
+    ‖(A₁ + T₁) / (A₂ + T₂) - A₁ / A₂‖ ≤
+      ‖T₁ - T₂‖ / ‖A₂ + T₂‖ + ‖T₂‖ * ‖A₁ - A₂‖ / (‖A₂‖ * ‖A₂ + T₂‖) := by
+  have h : (A₁ + T₁) / (A₂ + T₂) - A₁ / A₂ =
+      (T₁ - T₂) / (A₂ + T₂) - (A₁ - A₂) / A₂ * T₂ / (A₂ + T₂) := by
+    rw [← sub_div, sub_div A₁, div_self hA, sub_one_mul, sub_sub_sub_cancel_right,
+      eq_div_iff hS, sub_mul, div_mul_cancel₀ _ hS, mul_add, div_mul_cancel₀ _ hA,
+      add_sub_add_left_eq_sub]
+  rw [h]
+  refine (norm_sub_le _ _).trans_eq ?_
+  rw [norm_div, norm_div, norm_mul, norm_div, div_mul_eq_mul_div, div_div, mul_comm ‖T₂‖]
 
 end TauCeti

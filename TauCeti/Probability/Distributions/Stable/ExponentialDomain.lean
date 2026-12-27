@@ -140,12 +140,12 @@ theorem integrable_exp_mul_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| 
       s = 0 ∨ α = 2 ∨ t = 0 ∨ |β| = 1 ∧ β * t ≤ 0 := by
   rcases eq_zero_or_pos s with rfl | hs
   · have hmem : t ∈ integrableExpSet id (stableMeasure α β 0 m) := by
-      rw [integrableExpSet_id_stableMeasure_zero_scale hα hβ]
+      rw [integrableExpSet_id_stableMeasure_zero_scale]
       exact mem_univ t
     simpa only [integrableExpSet, mem_ofPred_eq, id_eq, true_or, iff_true] using hmem
   rcases hα.2.eq_or_lt with rfl | hα2
   · have hmem : t ∈ integrableExpSet id (stableMeasure 2 β s m) := by
-      rw [integrableExpSet_id_stableMeasure_two hβ]
+      rw [integrableExpSet_id_stableMeasure_two]
       exact mem_univ t
     simpa only [integrableExpSet, mem_ofPred_eq, id_eq, true_or, or_true, iff_true] using hmem
   have hmem := mem_integrableExpSet_id_stableMeasure_iff_one_zero (α := α) (β := β)

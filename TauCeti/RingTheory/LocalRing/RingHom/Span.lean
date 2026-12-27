@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.Span.Pi
+import TauCeti.RingTheory.LocalRing.Module
+
+/-!
+# Spanning families of vectors along local homomorphisms
+
+A homomorphism `f : R → S` to a local ring that reflects units also reflects spanning families of
+vectors: if the images of vectors of `R^κ`, for `κ` finite, span `S^κ`, then the vectors span
+`R^κ`. The homomorphism need not be surjective. By Nakayama's lemma spanning can be checked over the
+residue fields, and there it descends along the field extension
+(`TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top`). For surjective `f`, where `S` need not
+be local, see
+`RingHom.span_range_eq_top_of_span_range_comp_eq_top`.
+
+## Main results
+
+* `RingHom.span_range_comp_eq_top_iff_of_isLocalHom`: vectors of `R^κ` span if and only if their
+  images span `S^κ`.
+-/
+
+public section
+
+open TauCeti.IsLocalRing in
+/-- Let `f : R → S` be a homomorphism to a local ring that reflects units, not necessarily
+surjective, so that `R` is local too. Vectors `U i` of `R^κ`, for a finite type `κ`, span
+`R^κ` if and only if their images span `S^κ`. -/
+theorem RingHom.span_range_comp_eq_top_iff_of_isLocalHom {R S ι κ : Type*} [CommRing R]
+    [CommRing S] [IsLocalRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] {U : ι → κ → R} :
+    Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤ ↔ Submodule.span R (Set.range U) = ⊤ := by
+  refine ⟨fun h ↦ ?_, Submodule.span_range_comp_eq_top f⟩
+  have := f.domain_isLocalRing
+  rw [span_eq_top_iff_span_image_residue_eq_top, ← Set.range_comp] at h ⊢
+  -- over the residue fields spanning descends along the field extension induced by `f`
+  let : Algebra (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) :=
+    (IsLocalRing.ResidueField.map f).toAlgebra
+  exact TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top
+    (A := IsLocalRing.ResidueField R) (k := IsLocalRing.ResidueField S)
+    (v := fun i ↦ IsLocalRing.residue R ∘ U i) (by
+      simpa only [Function.comp_def, RingHom.algebraMap_toAlgebra,
+        IsLocalRing.ResidueField.map_residue] using h)

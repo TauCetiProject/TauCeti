@@ -25,6 +25,9 @@ Likewise, preimages under an open quotient map commute with `coborder`, so local
 descends along open quotient maps (`IsOpenQuotientMap.isLocallyClosed_preimage_iff`), and so does
 continuity on a set (`IsOpenQuotientMap.continuousOn_comp_iff`).
 
+The disjoint union of the members of an open cover maps to the space by an open quotient map
+(`TauCeti.isOpenQuotientMap_sigma_val_of_isOpen`).
+
 Every homeomorphism is an open quotient map (`IsHomeomorph.isOpenQuotientMap`), and discrete
 topologies descend along coinducing, quotient, and open quotient maps
 (`Topology.IsCoinducing.discreteTopology`, `Topology.IsQuotientMap.discreteTopology`,
@@ -77,6 +80,19 @@ theorem IsOpenQuotientMap.continuousOn_comp_iff (hπ : IsOpenQuotientMap π) {Z 
 /-- A homeomorphism is an open quotient map. -/
 theorem IsHomeomorph.isOpenQuotientMap (hπ : IsHomeomorph π) : IsOpenQuotientMap π :=
   ⟨hπ.surjective, hπ.continuous, hπ.isOpenMap⟩
+
+namespace TauCeti
+
+/-- The map from the disjoint union of the members of an open cover to the space is an open quotient
+map. -/
+theorem isOpenQuotientMap_sigma_val_of_isOpen {ι : Type*} {U : ι → Set X}
+    (hU : ∀ i, IsOpen (U i)) (hcover : ∀ x, ∃ i, x ∈ U i) :
+    IsOpenQuotientMap fun x : Σ i, U i ↦ (x.2 : X) where
+  surjective x := let ⟨i, hi⟩ := hcover x; ⟨⟨i, x, hi⟩, rfl⟩
+  continuous := continuous_sigma fun _ ↦ continuous_subtypeVal
+  isOpenMap := isOpenMap_sigma.2 fun i ↦ (hU i).isOpenMap_subtypeVal
+
+end TauCeti
 
 /-- A coinducing map out of a discrete space has discrete codomain. -/
 theorem Topology.IsCoinducing.discreteTopology [DiscreteTopology X]

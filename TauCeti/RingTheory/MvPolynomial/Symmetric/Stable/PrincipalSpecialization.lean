@@ -59,6 +59,9 @@ functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate
 
 * `TauCeti.SymmetricFunction.coeff_stablePrincipalSpecialization`: for `k < d`, the coefficient of
   `q^k` in `ps_q(x)` is the coefficient of `q^k` in `x(1, q, …, q^(d-1))`.
+* `TauCeti.SymmetricFunction.coeff_stablePrincipalSpecialization_of_stableSchur`: over any
+  commutative semiring, the coefficient of `q^k` in `ps_q(s_λ)` is the number of semistandard
+  tableaux of shape `λ` with entry sum `k`.
 * `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableHsymm_succ`,
   `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableEsymm_succ`,
   `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stablePsum_eq`: the recursions for
@@ -79,6 +82,11 @@ functions to `R⟦q⟧` with these values on the `h_r`, since the `h_r` generate
   Sections 2 and 3, Examples: the specialization `x_i = q^(i-1)`.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.8, Proposition 7.8.3: the principal
   specializations of `e_r`, `h_r` and `p_r`, and §7.21 for the value on `s_λ`.
+* C. Defant (AxiomProver), `EnumerativeCombinatorics/PlanePartition/ReversePlanePartition.lean` in
+  the repository AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0): the statement of
+  `coeff_stablePrincipalSpecialization_of_stableSchur` is that of its
+  `coeff_principalSpecialization_schurFun_eq_card`.
 -/
 
 public section
@@ -118,6 +126,25 @@ theorem coeff_stablePrincipalSpecialization (x : SymmetricFunction R) {k d : ℕ
       (aeval (fun i : Fin d => (Polynomial.X : Polynomial R) ^ (i : ℕ))
         (specialization R d x)).coeff k :=
   coeff_limitPrincipalSpecialization _ x hk
+
+/-- **The stable principal specialization of a Schur function counts tableaux by entry sum**: the
+coefficient of `q^k` in `s_μ(1, q, q², …)` is the number of semistandard tableaux of shape `μ`, with
+entries in `ℕ`, whose entries sum to `k`. -/
+theorem coeff_stablePrincipalSpecialization_of_stableSchur (μ : YoungDiagram) (k : ℕ) :
+    PowerSeries.coeff k (stablePrincipalSpecialization R
+        (DirectSum.of _ μ.card (stableSchur R (shapePartition μ)))) =
+      (Nat.card {T : SemistandardYoungTableau μ // ∑ c ∈ μ.cells, T c.1 c.2 = k} : R) := by
+  -- a tableau with entry sum `k` has its entries in the alphabet `{0, …, k}`
+  have hle (T : SemistandardYoungTableau μ) (hT : ∑ c ∈ μ.cells, T c.1 c.2 = k) (i j : ℕ)
+      (h : (i, j) ∈ μ) : T i j < k + 1 :=
+    Nat.lt_succ_of_le (hT ▸ Finset.single_le_sum (f := fun c : ℕ × ℕ ↦ T c.1 c.2)
+      (fun _ _ ↦ Nat.zero_le _) ((YoungDiagram.mem_cells _).mpr h))
+  rw [coeff_stablePrincipalSpecialization _ k.lt_succ_self, specialization_of,
+    coe_stableSymmetricProj_stableSchur, schurPoly_fin_shapePartition, aeval_pow_diagramSchurPoly]
+  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, eq_comm (a := k),
+    Finset.sum_boole]
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+    Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype fun {T} ↦ hle T)]
 
 private theorem coeff_stablePrincipalSpecialization_eq_finPrincipal (x : SymmetricFunction R)
     {k d : ℕ} (hk : k < d) :

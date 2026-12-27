@@ -115,6 +115,7 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
   `KaehlerDifferential.D R A (s i) = b i` vanish.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
+* `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
 
 ## Implementation notes
 
@@ -519,6 +520,32 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
   rw [pPow_apply, Function.iterate_fixed hX, hX]
 
 end Polynomial
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- The `p`-th power of a compatible derivation pair `P : Derivation.couple k R S` in exponential
+characteristic `p`. -/
+def Compatible.pPow (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (P.val.1.pPow p) (P.val.2.pPow p) <| funext fun r ↦ by
+    simpa [Derivation.pPow_apply] using Compatible.iterate_apply P p r
+
+/-- The upper derivation of `Compatible.pPow p P` is `P.val.1.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_left (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.1 = P.val.1.pPow p :=
+  Compatible.mk_left _ _ _
+
+/-- The base derivation of `Compatible.pPow p P` is `P.val.2.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_right (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.2 = P.val.2.pPow p :=
+  Compatible.mk_right _ _ _
+
+end Compatible
 
 end Derivation
 

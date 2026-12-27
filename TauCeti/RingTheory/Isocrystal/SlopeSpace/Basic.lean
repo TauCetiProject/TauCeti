@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
+import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -59,8 +60,12 @@ The following assume that `σ` preserves a valuation `v` with `v π` neither `0`
 * `LinearMap.slopeSpace_eq_span_image`: the slope spaces in terms of a decent basis.
 * `LinearMap.HasNewtonSlopes.finrank_slopeSpace`: the dimension of a slope space is the
   multiplicity of the slope.
+* `LinearMap.HasNewtonSlopes.slopeSpace_eq_top_iff`: one slope space is everything exactly when all
+  Newton slopes are equal to that slope.
 * `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
   multiplicities.
+* `LinearMap.HasNewtonSlopes.of_forall_mem_slopeSpace`: if `Φ` has Newton slopes, then the slopes of
+  any basis of vectors with a slope are Newton slopes.
 * `LinearMap.HasNewtonSlopes.eq_of_antitone`: two decreasing tuples of Newton slopes are equal.
 
 ## References
@@ -251,7 +256,7 @@ theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Mod
     simpa only [e, Basis.mk_apply] using h
   have hcoord (j : t) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
     simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using
-      repr_iterate (f w) he j
+      repr_iterate (e := e) (d := fun j ↦ π ^ b j) (f w) he j
   -- By minimality of the support, `Ψ ^ N w` is a multiple of `w`.
   have hw : Ψ^[N] w = (σ^[N] (g w i) * π ^ b i * (g w i)⁻¹) • w := by
     refine hg ((hv.eq_smul_of_support_subset (mem_range_self g _) (fun j hj ↦ ?_) hi).trans ?_)
@@ -392,6 +397,17 @@ theorem HasNewtonSlopes.finrank_slopeSpace [Fintype ι] (hv : ∀ x, v (σ x) = 
   rw [slopeSpace_eq_span_image hv hπ hvπ e fun i ↦ ⟨r, a i, hr, ha i, he i⟩,
     e.linearIndependent.finrank_span_image, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
 
+/-- If `σ` preserves a valuation `v`, and `v π` is neither `0` nor `1`, then the slope space of
+slope `q` is the whole space if and only if all Newton slopes are `q`. -/
+theorem HasNewtonSlopes.slopeSpace_eq_top_iff (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+    (hvπ : v π ≠ 1) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) {q : ℚ} :
+    Φ.slopeSpace π q = ⊤ ↔ ∀ i, s i = q := by
+  obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
+  rw [slopeSpace_eq_span_image hv hπ hvπ e fun i ↦ ⟨r, a i, hr, ha i, he i⟩]
+  refine ⟨fun htop i ↦ ?_, fun hs ↦ by simp [hs, e.span_eq]⟩
+  by_contra hi
+  exact e.linearIndependent.notMem_span_image (s := {i | s i = q}) hi (htop ▸ Submodule.mem_top)
+
 /-- **Uniqueness of Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is neither `0` nor
 `1`, any two tuples of Newton slopes of `Φ` take every value with the same multiplicity. -/
 theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
@@ -399,6 +415,38 @@ theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
     (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t) (q : ℚ) :
     Finset.card {i | s i = q} = Finset.card {j | t j = q} :=
   (hs.finrank_slopeSpace hv hπ hvπ q).symm.trans (ht.finrank_slopeSpace hv hπ hvπ q)
+
+/-- **The slopes of a homogeneous basis are the Newton slopes.** Suppose that `σ` preserves a
+valuation `v`, that `v π` is neither `0` nor `1`, and that `Φ` has Newton slopes. If `e` is a basis
+such that every `e i` lies in the slope space of slope `s i`, then `s` is a tuple of Newton slopes.
+No iterate of `Φ` need be diagonal on `e`. -/
+theorem HasNewtonSlopes.of_forall_mem_slopeSpace {κ : Type*} (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) {t : κ → ℚ} (h : Φ.HasNewtonSlopes π t) (e : Basis ι L V)
+    {s : ι → ℚ} (he : ∀ i, e i ∈ Φ.slopeSpace π (s i)) : Φ.HasNewtonSlopes π s := by
+  -- The slope spaces are independent, and the `e i` span, so they span each slope space.
+  have hs (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) =
+      Φ.slopeSpace π q := by
+    have hle (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) ≤
+        Φ.slopeSpace π q :=
+      Submodule.span_le.2 (by rintro _ ⟨⟨i, rfl⟩, rfl⟩; exact he i)
+    have htop : ⨆ q, Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) = ⊤ := by
+      rw [← Submodule.span_iUnion, eq_top_iff, ← e.span_eq]
+      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact Set.mem_iUnion.2 ⟨s i, ⟨i, rfl⟩, rfl⟩)
+    simpa [htop] using ((iSupIndep_slopeSpace hv hπ hvπ Φ).iSup_inf_eq_of_le hle q).symm
+  obtain ⟨e', r, a, hr, ha, he'⟩ := hasNewtonSlopes_iff.1 h
+  have ht (q : ℚ) : Submodule.span L (Set.range fun j : {j // t j = q} ↦ e' j) =
+      Φ.slopeSpace π q := by
+    rw [slopeSpace_eq_span_image hv hπ hvπ e' fun i ↦ ⟨r, a i, hr, ha i, he' i⟩,
+      Set.image_eq_range]
+    -- The index types `{j // t j = q}` and `↥{j | t j = q}` agree by definition.
+    rfl
+  -- So each slope has the same multiplicity in `s` and in `t`.
+  let ε : ι ≃ κ := Equiv.ofFiberEquiv fun q ↦
+    ((Basis.span (e.linearIndependent.comp _ Subtype.val_injective)).map
+      (LinearEquiv.ofEq _ _ ((hs q).trans (ht q).symm))).indexEquiv
+        (Basis.span (e'.linearIndependent.comp _ Subtype.val_injective))
+  have hε : t ∘ ε = s := funext fun i ↦ Equiv.ofFiberEquiv_map _ i
+  exact hε ▸ h.comp_equiv ε
 
 /-- **Uniqueness of decreasing Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is
 neither `0` nor `1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/

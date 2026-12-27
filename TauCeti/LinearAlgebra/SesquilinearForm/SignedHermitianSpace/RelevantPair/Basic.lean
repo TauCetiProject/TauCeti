@@ -57,6 +57,8 @@ and its character are built. On a module over the split algebra the norm conditi
   (`TauCeti.SignedHermitianSpace.isRelevantPair_iff_nonempty_relevantFrame`).
 * `TauCeti.SignedHermitianSpace.RelevantFrame.finrank_eq`,
   `TauCeti.SignedHermitianSpace.IsRelevantPair.finrank_eq`: `dim V = dim W + 2 r + 1`.
+* `TauCeti.SignedHermitianSpace.form_apply_apply_eq_mul_of_intertwine`:
+  maps intertwining the embeddings inherit the ambient scaling factor on the smaller spaces.
 * `TauCeti.SignedHermitianSpace.IsRelevantPair.map`: relevance is invariant under isometries
   intertwining the embeddings.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.map_isometryEquivOfFormEq`,
@@ -181,7 +183,20 @@ structure RelevantFrame (i : W →ₗ[K] V) (r : ℕ) where
 section Intertwine
 
 variable {HW' : SignedHermitianSpace K W' σ 1} {HV' : SignedHermitianSpace K V' σ 1}
-  {i : W →ₗ[K] V} {i' : W' →ₗ[K] V'} (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
+  {i : W →ₗ[K] V} {i' : W' →ₗ[K] V'}
+
+/-- When two maps intertwine the isometric embeddings, scaling the ambient form by
+`c` forces the same scaling on the smaller spaces. -/
+theorem form_apply_apply_eq_mul_of_intertwine
+    (hmap : ∀ w w', HV.form (i w) (i w') = HW.form w w')
+    (hmap' : ∀ w w', HV'.form (i' w) (i' w') = HW'.form w w')
+    (φ : W → W') (ψ : V → V') (c : K)
+    (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
+    (hi : ∀ w, ψ (i w) = i' (φ w)) (x y : W) :
+    HW'.form (φ x) (φ y) = c * HW.form x y := by
+  rw [← hmap', ← hi, ← hi, hψ, hmap]
+
+variable (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
   (hi : ∀ w, ψ (i w) = i' (φ w))
 include hi
 

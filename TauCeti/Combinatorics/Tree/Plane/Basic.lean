@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Order.Group.Nat
 # Labelled plane trees
 
 `TauCeti.PlaneTree` is the type of finite rooted trees with labelled nodes and ordered children.
-Its `label` and `children` determine the tree. The recursor `TauCeti.PlaneTree.rec'` supports
+Its `label` and `children` determine the tree, and `TauCeti.PlaneTree.nodeEquiv` identifies trees
+with the pairs of a label and a list of children. The recursor `TauCeti.PlaneTree.rec'` supports
 definitions and proofs from results on the children, `TauCeti.PlaneTree.size` counts nodes, and
 `TauCeti.PlaneTree.labels` lists the labels of all nodes. `TauCeti.PlaneTree.leaf` is the tree
 with one node, and a `TauCeti.PlaneForest` is an ordered list of plane trees, whose
@@ -61,6 +62,22 @@ def children : PlaneTree α → List (PlaneTree α)
 @[ext] theorem ext {s t : PlaneTree α} (hl : s.label = t.label)
     (hc : s.children = t.children) : s = t := by
   rw [← node_label_children s, ← node_label_children t, hl, hc]
+
+/-- A plane tree is a root label together with the ordered list of the subtrees at the children of
+the root. -/
+def nodeEquiv (α : Type*) : α × List (PlaneTree α) ≃ PlaneTree α where
+  toFun p := node p.1 p.2
+  invFun t := (t.label, t.children)
+  left_inv p := by simp
+  right_inv t := by simp
+
+/-- `TauCeti.PlaneTree.nodeEquiv` builds the tree with the given root label and children. -/
+@[simp] theorem nodeEquiv_apply (p : α × List (PlaneTree α)) :
+    nodeEquiv α p = node p.1 p.2 := (rfl)
+
+/-- The inverse of `TauCeti.PlaneTree.nodeEquiv` reads the root label and the children. -/
+@[simp] theorem nodeEquiv_symm_apply (t : PlaneTree α) :
+    (nodeEquiv α).symm t = (t.label, t.children) := (rfl)
 
 /-- The plane tree with one node, labelled `a`. -/
 def leaf (a : α) : PlaneTree α := node a []
@@ -157,6 +174,16 @@ so it lowers the number of nodes. -/
 theorem size_append_lt_size_node_cons (a : α) (ts f : PlaneForest α) :
     size (ts ++ f) < size (.node a ts :: f) := by
   simp [size_def]
+
+/-- A tree is a forest of one tree: `t ↦ [t]` is a bijection from the plane trees with `n` nodes
+onto the plane forests of one tree with `n` nodes. -/
+theorem bijOn_singleton (n : ℕ) :
+    Set.BijOn (fun t : PlaneTree α ↦ [t]) {t | t.size = n}
+      {f : PlaneForest α | f.length = 1 ∧ f.size = n} := by
+  refine ⟨fun t ht ↦ by simpa using ht, List.singleton_injective.injOn, ?_⟩
+  rintro f ⟨hf, hn⟩
+  obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
+  exact ⟨t, by simpa using hn, rfl⟩
 
 end PlaneForest
 

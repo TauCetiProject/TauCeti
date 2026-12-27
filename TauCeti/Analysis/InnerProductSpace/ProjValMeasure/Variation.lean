@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Polarization
 public import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.MeasureCauchySchwarz
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 
 /-!
@@ -33,8 +34,9 @@ and absolutely continuous with respect to both `P.diag ξ` and `P.diag ψ`
 
 For every set `B` (not necessarily measurable), the local Cauchy–Schwarz variation estimate
 `(P.polarizedComplexMeasure ψ ξ).variation B ≤ (P.diag ψ B) ^ (1 / 2) * (P.diag ξ B) ^ (1 / 2)`
-holds (`polarizedComplexMeasure_variation_apply_le`), and summing over simple functions yields the
-variation Cauchy–Schwarz inequalities `lintegral_variation_polarizedComplexMeasure_le` and
+holds (`polarizedComplexMeasure_variation_apply_le`), and the Cauchy–Schwarz inequality for three
+measures (`MeasureTheory.sq_lintegral_mul_le_of_forall_sq_apply_le`) then yields the variation
+Cauchy–Schwarz inequalities `lintegral_variation_polarizedComplexMeasure_le` and
 `lintegral_variation_polarizedComplexMeasure_le_left` for every `g : X → ℝ≥0∞`.
 
 The finite-variation instance makes this property available to the vector-measure
@@ -190,40 +192,6 @@ theorem variation_polarizedComplexMeasure_self (P : ProjValMeasure X H) (ξ : H)
     Measure.variation_withDensityᵥ (integrable_const _)]
   simp
 
-/-- Simple-function Cauchy–Schwarz inequality for the variation of a polarized spectral measure. -/
-private theorem simpleFunc_lintegral_variation_le (P : ProjValMeasure X H) (ψ ξ : H)
-    (s : SimpleFunc X ℝ≥0∞) :
-    s.lintegral (P.polarizedComplexMeasure ψ ξ).variation ≤
-      ‖ψ‖ₑ * (∫⁻ t, s t ^ 2 ∂(P.diag ξ)) ^ (1 / 2 : ℝ) := by
-  have hhalf_sq (x : ℝ≥0∞) : (x ^ (1 / 2 : ℝ)) ^ (2 : ℝ) = x := by
-    rw [one_div, ENNReal.rpow_inv_rpow two_ne_zero]
-  have hψ : (∑ c ∈ s.range, P.diag ψ (s ⁻¹' {c})) ^ (1 / 2 : ℝ) = ‖ψ‖ₑ := by
-    rw [s.sum_range_measure_preimage_singleton, P.diag_univ, ENNReal.sq_rpow_one_half]
-  have hξ : ∑ c ∈ s.range, c ^ 2 * P.diag ξ (s ⁻¹' {c}) = ∫⁻ t, s t ^ 2 ∂(P.diag ξ) := by
-    rw [← SimpleFunc.map_lintegral (fun c => c ^ 2) s,
-      ← (s.map (fun c => c ^ 2)).lintegral_eq_lintegral]
-    simp only [SimpleFunc.coe_map, Function.comp_apply]
-  calc s.lintegral (P.polarizedComplexMeasure ψ ξ).variation
-      = ∑ c ∈ s.range, c * (P.polarizedComplexMeasure ψ ξ).variation (s ⁻¹' {c}) := by
-        rw [SimpleFunc.lintegral]
-    _ ≤ ∑ c ∈ s.range, (P.diag ψ (s ⁻¹' {c})) ^ (1 / 2 : ℝ) *
-          (c * (P.diag ξ (s ⁻¹' {c})) ^ (1 / 2 : ℝ)) := by
-        refine Finset.sum_le_sum fun c _ => ?_
-        calc c * (P.polarizedComplexMeasure ψ ξ).variation (s ⁻¹' {c})
-            ≤ c * ((P.diag ψ (s ⁻¹' {c})) ^ (1 / 2 : ℝ) *
-                (P.diag ξ (s ⁻¹' {c})) ^ (1 / 2 : ℝ)) :=
-              mul_le_mul_right (P.polarizedComplexMeasure_variation_apply_le ψ ξ _) _
-          _ = (P.diag ψ (s ⁻¹' {c})) ^ (1 / 2 : ℝ) *
-                (c * (P.diag ξ (s ⁻¹' {c})) ^ (1 / 2 : ℝ)) := by ring
-    _ ≤ (∑ c ∈ s.range, ((P.diag ψ (s ⁻¹' {c})) ^ (1 / 2 : ℝ)) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) *
-          (∑ c ∈ s.range, (c * (P.diag ξ (s ⁻¹' {c})) ^ (1 / 2 : ℝ)) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) :=
-        ENNReal.inner_le_Lp_mul_Lq s.range _ _ (Real.HolderConjugate.two_two)
-    _ = ‖ψ‖ₑ * (∫⁻ t, s t ^ 2 ∂(P.diag ξ)) ^ (1 / 2 : ℝ) := by
-        rw [← hψ, ← hξ]
-        congr 2 <;> refine Finset.sum_congr rfl fun c _ => ?_
-        · exact hhalf_sq _
-        · rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ENNReal.rpow_two, hhalf_sq]
-
 /-- **Cauchy–Schwarz inequality for the variation of a polarized spectral measure** (in the right
 vector): for every `g : X → ℝ≥0∞` (with no measurability hypothesis),
 `∫⁻ t, g t ∂|μ_(ψ,ξ)| ≤ ‖ψ‖ₑ * (∫⁻ t, g t ^ 2 ∂(P.diag ξ)) ^ (1 / 2)`. -/
@@ -232,7 +200,14 @@ theorem lintegral_variation_polarizedComplexMeasure_le (P : ProjValMeasure X H) 
     ∫⁻ t, g t ∂(P.polarizedComplexMeasure ψ ξ).variation ≤
       ‖ψ‖ₑ * (∫⁻ t, g t ^ 2 ∂(P.diag ξ)) ^ (1 / 2 : ℝ) := by
   rw [lintegral_def]
-  refine iSup₂_le fun s hs => (P.simpleFunc_lintegral_variation_le ψ ξ s).trans ?_
+  refine iSup₂_le fun s hs => ?_
+  have h := ENNReal.sq_le_mul_iff.1 <| sq_lintegral_mul_le_of_forall_sq_apply_le
+    (fun B _ => ENNReal.sq_le_mul_iff.2 <| by
+      simpa only [one_div] using P.polarizedComplexMeasure_variation_apply_le ψ ξ B)
+    (aemeasurable_const (b := 1)) s.measurable.aemeasurable
+  simp only [one_mul, one_pow, lintegral_one, ← one_div, P.diag_univ, ENNReal.sq_rpow_one_half] at h
+  rw [← s.lintegral_eq_lintegral]
+  refine h.trans ?_
   gcongr with t
   exact hs t
 

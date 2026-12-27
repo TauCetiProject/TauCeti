@@ -89,6 +89,7 @@ private lemma bijective_restrict_one (hc : IsColimit c) (Y : C) :
   have hS := TauCeti.injectiveCokernelSequence_shortExact Y
   refine ⟨(injective_iff_map_eq_zero _).mpr ?_, ?_⟩
   · intro e he
+    have := subsingleton_of_injective.{w} c.pt S.X₂ 0
     obtain ⟨a, rfl⟩ := hS.exists_mk₀_comp_extClass_eq e
     have hlocal (i : J) : ∃ b : X i ⟶ S.X₂, b ≫ S.g = c.inj i ≫ a :=
       (hS.mk₀_comp_extClass_eq_zero_iff _).1 <| by
@@ -99,6 +100,7 @@ private lemma bijective_restrict_one (hc : IsColimit c) (Y : C) :
     intro i
     simpa using hb i
   · intro e
+    have (i : J) := subsingleton_of_injective.{w} (X i) S.X₂ 0
     choose a ha using fun i ↦ hS.exists_mk₀_comp_extClass_eq (e i)
     refine ⟨(mk₀ (Cofan.IsColimit.desc hc a)).comp hS.extClass (zero_add 1), ?_⟩
     ext i

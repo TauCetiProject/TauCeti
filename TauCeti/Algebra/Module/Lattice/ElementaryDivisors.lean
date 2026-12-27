@@ -12,13 +12,13 @@ public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -43,7 +43,10 @@ The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
 `𝔪 L ≤ M` (`Submodule.forall_latticeElementaryDivisors_le_one_iff`), and they are all `n` exactly
 when `M = t ^ n L` for a uniformizer `t` (`Submodule.latticeElementaryDivisors_eq_replicate_iff`).
 Their sum is the index `Submodule.lengthIndex L M`
-(`Submodule.lengthIndex_eq_sum_latticeElementaryDivisors`).
+(`Submodule.lengthIndex_eq_sum_latticeElementaryDivisors`). Bounds for the elementary divisors bound
+the growth of the index of `L ⊓ W` and `M ⊓ W` with the subspace `W`
+(`Submodule.lengthIndex_inf_sub_lengthIndex_inf_le_mul`,
+`Submodule.mul_le_lengthIndex_inf_sub_lengthIndex_inf`).
 
 The elementary divisors are the uniformizer-independent
 `Matrix.GeneralLinearGroup.cartanExponents` of the change-of-basis matrix between lattice bases.
@@ -340,6 +343,32 @@ theorem forall_latticeElementaryDivisors_le_one_iff :
   obtain ⟨t, π, ht, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
   simpa [h𝔪] using forall_latticeElementaryDivisors_le_iff (L := L) (M := M) ht hπ (n := 1)
 
+/-- If all elementary divisors of `(L, M)` are at most `n`, then for subspaces `P ≤ Q` the index of
+the intersections with `Q` exceeds the index of the intersections with `P` by at most
+`n · (dim Q - dim P)`. -/
+theorem lengthIndex_inf_sub_lengthIndex_inf_le_mul {n : ℤ}
+    (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ n) {P Q : Submodule K V} (hPQ : P ≤ Q) :
+    lengthIndex (L ⊓ Q.restrictScalars R) (M ⊓ Q.restrictScalars R) -
+        lengthIndex (L ⊓ P.restrictScalars R) (M ⊓ P.restrictScalars R) ≤
+      n * (finrank K Q - finrank K P) := by
+  obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
+  have hn := lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul K
+    ((forall_latticeElementaryDivisors_le_iff ht hπ).1 h) hPQ
+  rwa [Units.val_zpow_eq_zpow_val, hπ, Ring.log_ordFrac_zpow_of_prime ht.prime] at hn
+
+/-- If all elementary divisors of `(L, M)` are at least `n`, then for subspaces `P ≤ Q` the index of
+the intersections with `Q` exceeds the index of the intersections with `P` by at least
+`n · (dim Q - dim P)`. -/
+theorem mul_le_lengthIndex_inf_sub_lengthIndex_inf {n : ℤ}
+    (h : ∀ a ∈ L.latticeElementaryDivisors K M, n ≤ a) {P Q : Submodule K V} (hPQ : P ≤ Q) :
+    n * (finrank K Q - finrank K P) ≤
+      lengthIndex (L ⊓ Q.restrictScalars R) (M ⊓ Q.restrictScalars R) -
+        lengthIndex (L ⊓ P.restrictScalars R) (M ⊓ P.restrictScalars R) := by
+  have hn := lengthIndex_inf_sub_lengthIndex_inf_le_mul (L := M) (M := L) (n := -n)
+    (by simpa [latticeElementaryDivisors_swap L M] using h) hPQ
+  simp only [← neg_lengthIndex (L ⊓ _)] at hn
+  linarith
+
 /-- All elementary divisors of `(L, M)` are `n` exactly when `M = t ^ n L`, for a uniformizer `t`
 viewed as a unit `π` of `K`. -/
 theorem latticeElementaryDivisors_eq_replicate_iff {t : R} (ht : Irreducible t) {π : Kˣ}
@@ -387,8 +416,8 @@ theorem lengthIndex_eq_sum_latticeElementaryDivisors :
     simpa [B, hbc, Matrix.diagonal_apply] using h
   have := lengthIndex_map_right_self_eq_log_ordFrac_det K L (g := g)
     (hdet ▸ zpow_ne_zero _ ht₀)
-  rw [hM, hdet, map_zpow₀, Ring.ordFrac_irreducible ht, WithZero.log_zpow, WithZero.log_exp] at this
-  rw [this, hD, smul_eq_mul, mul_one, Finset.sum_map_val]
+  rw [hM, hdet, Ring.log_ordFrac_zpow_of_prime ht.prime] at this
+  rw [this, hD, Finset.sum_map_val]
 
 end Inclusion
 

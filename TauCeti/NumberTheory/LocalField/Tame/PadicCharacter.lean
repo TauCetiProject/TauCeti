@@ -130,6 +130,21 @@ theorem inertiaPadicTameCharacter_surjective :
       exact congrArg Additive.ofMul hσ
   exact fun y ↦ (h y.toAdd).imp fun _ ↦ congrArg Multiplicative.ofAdd
 
+/-- Every tame generator projects to a topological generator of the `ℓ`-adic tame twist. -/
+theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    (Subgroup.zpowers (inertiaPadicTameCharacter K hℓ τ)).topologicalClosure = ⊤ := by
+  have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
+  let t := PrimeToPTateModule.toPadicTateTwist (E := AlgebraicClosure K) ℓ hℓ
+  have hs : Function.Surjective t.toMonoidHom := by
+    intro y
+    obtain ⟨σ, hσ⟩ := inertiaPadicTameCharacter_surjective K hℓ y
+    exact ⟨inertiaTameCharacter K σ, (inertiaPadicTameCharacter_apply σ).symm.trans hσ⟩
+  have ht := hs.denseRange.topologicalClosure_map_subgroup t.continuous hτ
+  rw [inertiaPadicTameCharacter_apply]
+  rwa [MonoidHom.map_zpowers] at ht
+
 /-- **The kernel of the `ℓ`-adic tame character**: `σ ∈ I_K` has trivial `ℓ`-adic tame character
 exactly when it fixes every `ℓ ^ n`-th root of a uniformizer `π`, for every `n`. -/
 theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
@@ -183,7 +198,8 @@ theorem inertiaPadicTameCharacter_conjNormal [Fact ℓ.Prime]
   -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
   exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
     (inertiaPadicTameCharacter_conj w σ.property).trans <|
-      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
+      congrArg Multiplicative.ofAdd ((galoisRepresentation_apply (F := K) _ _).trans
+        (smul_eq_cyclotomicCharacter_smul _ _))
 
 /-- **Conjugation by a Frobenius lift is the `q`-th power on the `ℓ`-adic tame character**: for an
 arithmetic Frobenius lift `φ` and `σ ∈ I_K`, `t_ℓ(φ σ φ⁻¹) = t_ℓ(σ) ^ q`, since `φ` raises every
