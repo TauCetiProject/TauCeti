@@ -13,6 +13,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -116,6 +117,12 @@ theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator 
     FreeAlgebra.hom_ext (funext fun i => by simp)
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
     (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
+
+/-- If there are no indices besides `i` and `j`, then `θᵢ` and `θⱼ` generate the half algebra. -/
+theorem adjoin_pair_halfGenerator_eq_top {i j : I} (hI : ∀ k, k = i ∨ k = j) :
+    Algebra.adjoin R {halfGenerator χ hχ i, halfGenerator χ hχ j} = ⊤ := by
+  have h : (Set.univ : Set I) = {i, j} := (Set.eq_univ_of_forall hI).symm
+  rw [← Set.image_pair, ← h, Set.image_univ, adjoin_range_halfGenerator]
 
 /-- **Induction on the half algebra**: a property that holds for scalars and for the simple
 generators and is stable under sums and products holds for all elements. -/
@@ -435,6 +442,12 @@ theorem halfRemove_generator_mul (i j : I) (x : Half χ hχ) :
   rw [SigmaDerivation.leibniz, halfRemove_generator, halfScale_generator, smul_mul_assoc, add_comm]
   split_ifs <;> simp
 
+/-- The left skew derivative at `i` sends `θᵢⁿ⁺¹` to `(1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) θᵢⁿ`. -/
+theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
+    halfRemove χ hχ i (halfGenerator χ hχ i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
+  rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
+
 /-- Left multiplication by a generator is adjoint to the left skew derivative. -/
 theorem halfPairing_generator_mul_left (i : I) (x y : Half χ hχ) :
     halfPairing χ hχ (halfGenerator χ hχ i * x) y =
@@ -591,6 +604,22 @@ theorem halfRemoveRight_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfScale χ hχ c x) =
       c i • halfScale χ hχ c (halfRemoveRight χ hχ i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
+
+variable {χ hχ} in
+/-- If `Lᵢ x = 0`, then `Lᵢᵐ (x y) = (σᵢᵐ x) (Lᵢᵐ y)`, where `σᵢ` is the scaling `θⱼ ↦ χᵢⱼ θⱼ`. -/
+theorem iterate_halfRemove_mul_of_left_eq_zero {i : I} {x : Half χ hχ}
+    (hx : halfRemove χ hχ i x = 0) (m : ℕ) (y : Half χ hχ) :
+    (halfRemove χ hχ i)^[m] (x * y) =
+      halfScale χ hχ (χ i ^ m) x * (halfRemove χ hχ i)^[m] y := by
+  have hs (k : ℕ) : (halfScale χ hχ (χ i))^[k] x = halfScale χ hχ (χ i ^ k) x := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, ← AlgHom.comp_apply, halfScale_comp_halfScale,
+        pow_succ']
+  rw [← hs]
+  exact SigmaDerivation.iterate_mul_of_left_eq_zero _
+    (fun k => by rw [hs, halfRemove_halfScale, hx, map_zero, smul_zero]) m y
 
 variable {χ hχ} in
 /-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/

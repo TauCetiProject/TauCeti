@@ -201,7 +201,7 @@ theorem mobius_mul (A B : SL(2, ℂ)) (p : UpperHalfSpace ℂ) :
   refine toQuaternion_injective ?_
   rw [toQuaternion_mobius, toQuaternion_mobius, toQuaternion_mobius,
     comp _ _ _ _ (coe_mul_toQuaternion_add_ne_zero B p)]
-  simp only [SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
+  simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
     Quaternion.coeComplex_add, Quaternion.coeComplex_mul]
   refine congrArg₂ (· * ·) ?_ (congrArg _ ?_) <;> noncomm_ring
 
@@ -389,7 +389,7 @@ theorem mem_center_iff_forall_smul_eq {A : SL(2, ℂ)} :
   have hC : conj (A 1 1) = A 1 1 := by
     linear_combination A 1 1 * hCC - conj (A 1 1) * hdd
   rw [hC] at ha
-  refine SpecialLinearGroup.mem_center_iff.mpr ⟨A 1 1, ?_, ?_⟩
+  refine Matrix.SpecialLinearGroup.mem_center_iff.mpr ⟨A 1 1, ?_, ?_⟩
   · simpa [sq, ← ha] using hdet
   · ext i k
     fin_cases i <;> fin_cases k <;> simp [ha, hb, hc]

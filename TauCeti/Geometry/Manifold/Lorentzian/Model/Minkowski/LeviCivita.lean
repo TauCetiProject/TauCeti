@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 
 /-!
@@ -59,15 +58,8 @@ theorem leviCivita_minkowskiMetric_eq_fderiv
 /-- **Affine lines are geodesics** of Minkowski space. -/
 theorem isGeodesicOn_add_smul_minkowskiMetric
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (p v : ℝ × E) :
-    cov.IsGeodesicOn (fun s : ℝ ↦ p + s • v) univ := by
-  let X : Π q : ℝ × E, TangentSpace 𝓘(ℝ, ℝ × E) q := fun _ ↦ v
-  have hX : IsMIntegralCurveOn (fun s : ℝ ↦ p + s • v) X univ :=
-    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
-      (((hasDerivAt_id' t).smul_const v).const_add p).congr_deriv (one_smul ℝ v) |>.hasDerivWithinAt
-  refine isGeodesicOn_of_isMIntegralCurveOn hX uniqueDiffOn_univ
-    (fun _ _ ↦ contMDiffAt_vectorSpace_iff_contDiffAt.2 contDiffAt_const)
-    fun t _ ↦ ?_
-  rw [leviCivita_minkowskiMetric_eq_fderiv hcov (differentiableAt_const v)]
-  exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (x := p + t • v) v)
+    cov.IsGeodesicOn (fun s : ℝ ↦ p + s • v) univ :=
+  isGeodesicOn_add_smul_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v) p v
 
 end TauCeti.Manifold

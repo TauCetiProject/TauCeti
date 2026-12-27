@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 public import TauCeti.RingTheory.Derivation.LogDeriv

@@ -64,6 +64,9 @@ base field here need not be, so the pairing below takes its values in the top fi
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
   `a` in `M` comes from `R` (`TauCeti.mem_range_algebraMap_of_pow_eq`).
+* `TauCeti.exists_pow_eq_kummerField`, `TauCeti.exists_pow_eq_kummerField_range_units`:
+  `K(Δ^{1/n})` contains `n`-th roots of the elements of `Δ` if `E` does, also when `Δ` is the image
+  of the units of a ring over which `K` is an algebra.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
@@ -231,6 +234,19 @@ theorem exists_pow_eq_kummerField (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = alg
   intro a ha
   obtain ⟨x, hx⟩ := hroots a ha
   exact ⟨⟨x, mem_kummerField_of_pow_eq ha hx⟩, Subtype.ext (by simpa using hx)⟩
+
+/-- Let `R → K` be a homomorphism. If every unit of `R` has an `n`-th root in `E`, then it has one
+in the Kummer field of the image of `Rˣ` in `Kˣ`. -/
+theorem exists_pow_eq_kummerField_range_units {R : Type*} [CommSemiring R] [Algebra R K]
+    [Algebra R E] [IsScalarTower R K E]
+    (hroots : ∀ a : R, IsUnit a → ∃ x : E, x ^ n = algebraMap R E a) (a : R) (ha : IsUnit a) :
+    ∃ y : kummerField E n (Units.map (algebraMap R K : R →* K)).range,
+      y ^ n = algebraMap R _ a := by
+  have h := exists_pow_eq_kummerField (E := E) (n := n)
+    (Δ := (Units.map (algebraMap R K : R →* K)).range) (by
+      rintro _ ⟨u, rfl⟩
+      simpa [← IsScalarTower.algebraMap_apply R K E] using hroots u u.isUnit)
+  simpa [← IsScalarTower.algebraMap_apply R K] using h _ ⟨ha.unit, rfl⟩
 
 /-- The Kummer field `K(Δ^{1/n})` is generated over `K` by the `n`-th roots of the elements of `Δ`
 that it contains, viewed as elements of `K(Δ^{1/n})` itself. -/

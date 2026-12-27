@@ -116,14 +116,16 @@ def W1p.sobolevEmbeddingTopL (hpstar : pstar ≠ ∞)
   exact (W1p0.sobolevEmbeddingL hpstar hexp).comp <|
     (ContinuousLinearMap.id ℝ (W1p mu ⊤ p)).codRestrict (w1p0Submodule mu ⊤ p).toSubmodule
       fun u => (ClosedSubmodule.mem_toSubmodule_iff _ _).2
-        (W1p.mem_w1p0Submodule_top (ne_top_of_inv_add_inv_eq_inv hexp) u)
+        (W1p.mem_w1p0Submodule_top
+          (ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp) u)
 
 private theorem W1p.sobolevEmbeddingTopL_apply (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) (u : W1p mu ⊤ p) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     W1p.sobolevEmbeddingTopL hpstar hexp u = W1p0.sobolevEmbeddingL hpstar hexp
       ⟨u, (ClosedSubmodule.mem_toSubmodule_iff _ _).2
-        (W1p.mem_w1p0Submodule_top (ne_top_of_inv_add_inv_eq_inv hexp) u)⟩ :=
+        (W1p.mem_w1p0Submodule_top
+          (ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp) u)⟩ :=
   (rfl)
 
 /-- The whole-space Sobolev embedding does not change the function. -/

@@ -100,19 +100,16 @@ private theorem lowerFace_ne_upperFace {C C₀ : PlumbingCube V} {w : V}
 
 omit [Fintype V] in
 /-- The upper face of a cube in a direction `w` is the upper face of `C₀` in the direction `v`
-only for the same direction and the same cube, once both cubes carry the direction set `T`. -/
+only for the same direction and the same cube, once both cubes carry the same direction set. -/
 private theorem eq_of_upperFace_eq {C C₀ : PlumbingCube V} {w : V}
-    (hCdir : C.directions = T) (hC₀dir : C₀.directions = T) (hv : v ∈ T)
-    (hw : w ∈ C.directions) (hvC₀ : v ∈ C₀.directions)
+    (hdir : C.directions = C₀.directions) (hw : w ∈ C.directions) (hvC₀ : v ∈ C₀.directions)
     (hface : C.upperFace w hw = C₀.upperFace v hvC₀) : w = v ∧ C = C₀ := by
-  have hdir : T.erase w = T.erase v := by
-    have := congrArg PlumbingCube.directions hface
-    simpa [hCdir, hC₀dir] using this
-  have hwv : w = v := ((Finset.erase_inj T hv).mp hdir.symm).symm
-  subst hwv
-  have hbase : C.base + Pi.single w (1 : ℤ) = C₀.base + Pi.single w (1 : ℤ) := by
+  have herase : C₀.directions.erase w = C₀.directions.erase v := by
+    simpa [hdir] using congrArg PlumbingCube.directions hface
+  obtain rfl : v = w := (Finset.erase_inj _ hvC₀).mp herase.symm
+  have hbase : C.base + Pi.single v (1 : ℤ) = C₀.base + Pi.single v (1 : ℤ) := by
     simpa using congrArg PlumbingCube.base hface
-  exact ⟨rfl, PlumbingCube.ext (by simpa using hbase) (hCdir.trans hC₀dir.symm)⟩
+  exact ⟨rfl, PlumbingCube.ext (by simpa using hbase) hdir⟩
 
 /-! ### Injectivity on a fixed direction set -/
 
@@ -137,9 +134,8 @@ theorem latticeDifferential_ne_zero_of_directions_eq
     rw [latticeDifferentialOnGenerator_apply]
     refine Finset.sum_eq_zero fun w _ => ?_
     rw [ite_eq_right (lowerFace_ne_upperFace w.property hvC₀ (hC₀max C hCmem)),
-      ite_eq_right fun hface => hCne (eq_of_upperFace_eq (hdir C hCmem)
-          (hdir C₀ hC₀mem) hv w.property hvC₀
-        hface).2]
+      ite_eq_right fun hface => hCne (eq_of_upperFace_eq
+        ((hdir C hCmem).trans (hdir C₀ hC₀mem).symm) w.property hvC₀ hface).2]
     exact add_zero 0
   -- The cube `C₀` itself contributes exactly one power of `U`.
   have hself : P.latticeDifferentialOnGenerator k C₀ F =
@@ -149,7 +145,7 @@ theorem latticeDifferential_ne_zero_of_directions_eq
     · intro w _ hwv
       rw [ite_eq_right (lowerFace_ne_upperFace w.property hvC₀ le_rfl),
         ite_eq_right fun hface => hwv (Subtype.ext
-          (eq_of_upperFace_eq (hdir C₀ hC₀mem) (hdir C₀ hC₀mem) hv w.property hvC₀ hface).1)]
+          (eq_of_upperFace_eq rfl w.property hvC₀ hface).1)]
       exact add_zero 0
     · rw [ite_eq_right (lowerFace_ne_upperFace hvC₀ hvC₀ le_rfl), ite_eq_left rfl]
       exact zero_add _

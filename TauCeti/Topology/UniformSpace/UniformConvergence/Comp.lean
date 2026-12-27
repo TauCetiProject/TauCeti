@@ -62,8 +62,9 @@ convergence (`Set.Finite.tendstoUniformlyOn_iff`), that uniform convergence alon
 `map g l` is uniform convergence of the reindexed family `F ∘ g` along `l`
 (`TauCeti.tendstoUniformlyOn_map_iff`), and that two families converging uniformly along the same
 filter converge jointly (`TendstoUniformlyOn.prodMk_same`), which is the form needed to compose
-with maps of several variables, and that multiplying by a constant scalar preserves uniform
-convergence (`TendstoUniformlyOn.const_smul`).
+with maps of several variables, that a family with values in a product of any number of spaces
+converges uniformly iff its coordinates do (`TauCeti.tendstoUniformlyOnFilter_pi_iff`), and that
+multiplying by a constant scalar preserves uniform convergence (`TendstoUniformlyOn.const_smul`).
 -/
 
 public section
@@ -201,6 +202,15 @@ theorem TendstoUniformlyOn.prodMk_same {F' : ι → α → γ} {f' : α → γ}
     (h : TendstoUniformlyOn F f p s) (h' : TendstoUniformlyOn F' f' p s) :
     TendstoUniformlyOn (fun i x ↦ (F i x, F' i x)) (fun x ↦ (f x, f' x)) p s :=
   fun _ hu ↦ Filter.tendsto_diag.eventually (h.prodMk h' _ hu)
+
+/-- For the product uniformity, functions into a product of any number of spaces converge uniformly
+along two filters iff all their coordinates do. -/
+theorem TauCeti.tendstoUniformlyOnFilter_pi_iff {κ : Type*} {δ : κ → Type*}
+    [∀ i, UniformSpace (δ i)] {F : ι → α → ∀ i, δ i} {f : α → ∀ i, δ i} {q : Filter α} :
+    TendstoUniformlyOnFilter F f p q ↔
+      ∀ i, TendstoUniformlyOnFilter (fun k x ↦ F k x i) (fun x ↦ f x i) p q := by
+  simp only [tendstoUniformlyOnFilter_iff_tendsto, Pi.uniformity, tendsto_iInf, tendsto_comap_iff,
+    Function.comp_def]
 
 /-- The graphs `a ↦ (a, F i a)` of a family converging uniformly on `s` converge uniformly on `s`
 to the graph of the limit. -/

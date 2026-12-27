@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.SmoothOpen
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
-public import TauCeti.AlgebraicGeometry.NashModification.Basic
+public import TauCeti.AlgebraicGeometry.NashModification.UniversalProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Components
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
@@ -29,12 +29,14 @@ The main case is a base field `k`. There, if `X` is pure of dimension `d` and it
 needed: for `X` the disjoint union of a plane and a line, the Nash blowup in dimension `2` is the
 plane.
 
-The Nash blowup and its projection are abbreviations for a Nash modification and its projection.
-So the results on Nash modifications apply directly. In particular
+The Nash blowup, its projection and the Nash cotangent bundle are abbreviations for a Nash
+modification, its projection and its universal quotient. So the results on Nash modifications apply
+directly. In particular
 `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase` says that `ν` is proper, and
 `AlgebraicGeometry.Scheme.Modules.nashModificationRestrictIso` is the isomorphism
-`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`. Over a reduced ring the Nash blowup is reduced, even if `X` is not,
-by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
+`ν⁻¹(X_sm^{(d)}) ≅ X_sm^{(d)}`, and `AlgebraicGeometry.Scheme.Modules.rank_nashModificationQuotient`
+says that the Nash cotangent bundle has rank `d`. Over a reduced ring the Nash blowup is reduced,
+even if `X` is not, by the instances `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim` and
 `AlgebraicGeometry.Scheme.Hom.isReduced_image`.
 
 ## Main definitions
@@ -115,34 +117,19 @@ abbrev nashBlowupι : nashBlowup R X d ⟶ Scheme.Modules.grassmannian (X.relati
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
 
 /-- The **Nash cotangent bundle** `L` on the Nash blowup: the quotient of `ν^* Ω_{X/R}` classified
-by the inclusion of the Nash blowup into the relative Grassmannian. -/
-def nashCotangent : FiniteLocallyFreeSheaf (nashBlowup R X d) :=
-  (nashBlowupHom R X d).grassmannianClassifiedQuotient (nashBlowupι R X d)
-    (Scheme.Modules.nashModificationι_grassmannianToBase _ _ _ _ _)
+by the inclusion of the Nash blowup into the relative Grassmannian. It has rank `d`. -/
+abbrev nashCotangent : FiniteLocallyFreeSheaf (nashBlowup R X d) :=
+  Scheme.Modules.nashModificationQuotient (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
+    (isFiniteLocallyFree_pullback_relativeDifferentials R _)
+    (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
 
 /-- The quotient map `ν^* Ω_{X/R} ⟶ L` onto the Nash cotangent bundle. -/
-def nashCotangentπ :
+abbrev nashCotangentπ :
     (Scheme.Modules.pullback (nashBlowupHom R X d)).obj (X.relativeDifferentials R) ⟶
       (nashCotangent R X d).obj :=
-  (nashBlowupHom R X d).grassmannianClassifiedQuotientπ (nashBlowupι R X d)
-    (Scheme.Modules.nashModificationι_grassmannianToBase _ _ _ _ _)
-
-/-- The map `ν^* Ω_{X/R} ⟶ L` onto the Nash cotangent bundle is an epimorphism. -/
-instance epi_nashCotangentπ : Epi (nashCotangentπ R X d) :=
-  inferInstanceAs (Epi (Scheme.Hom.grassmannianClassifiedQuotientπ _ _ _))
-
-/-- The Nash cotangent bundle has rank `d`. -/
-@[simp]
-theorem rank_nashCotangent (x : nashBlowup R X d) : (nashCotangent R X d).rank x = d :=
-  Scheme.Hom.rank_grassmannianClassifiedQuotient _ _ _ x
-
-/-- The Nash cotangent bundle is the quotient classified by the inclusion of the Nash blowup into
-the relative Grassmannian. -/
-@[simp]
-theorem grassmannianClassifyingHom_nashCotangentπ :
-    (nashCotangentπ R X d).grassmannianClassifyingHom (rank_nashCotangent R X d) =
-      nashBlowupι R X d :=
-  Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ _ _
+  Scheme.Modules.nashModificationQuotientπ (X.relativeDifferentials R) d (smoothLocusOfDim R X d)
+    (isFiniteLocallyFree_pullback_relativeDifferentials R _)
+    (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _)
 
 /-- **The Nash cotangent bundle over the smooth locus.** Over `X_sm^{(d)}` the quotient map
 `ν^* Ω_{X/R} ⟶ L` is an isomorphism, so that `L` is the identity quotient there. -/
@@ -170,7 +157,8 @@ instance isIso_pullback_map_nashCotangentπ :
     fun x ↦ le_of_eq ?_
   rw [← FiniteLocallyFreeSheaf.rank_eq_of_iso (F := ⟨_, hM⟩) e,
     FiniteLocallyFreeSheaf.rank_pullback_apply, FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply,
-    rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d, rank_nashCotangent]
+    rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d,
+    Scheme.Modules.rank_nashModificationQuotient]
 
 section Smooth
 

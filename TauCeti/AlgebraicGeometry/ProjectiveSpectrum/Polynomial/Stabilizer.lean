@@ -24,8 +24,14 @@ of the graded substitutions `Matrix.polynomialActionGraded` by the matrix and it
 criterion concerns the underlying closed subset; stabilizers of nonreduced closed subschemes
 require their scheme structure as well.
 
+A coordinate homeomorphism fixes a point exactly when pulling back along the matrix preserves the
+homogeneous prime of the point (`Matrix.GeneralLinearGroup.polynomialProjHomeomorph_eq_self_iff`).
+Since projective space is a `T0` space, this also describes the stabilizer of the closure of a
+point, such as the closure of the generic point of an integral projective variety.
+
 This criterion permits the setwise stabilizer of a projective variety to be constructed as
-a subspace stabilizer in the representation on forms.
+a subspace stabilizer in the representation on forms. The setwise stabilizer itself is the
+subgroup `Set.polynomialProjStabilizer` of the general linear group.
 
 ## References
 
@@ -129,6 +135,18 @@ theorem polynomialProjHomeomorph_inv (g : GL σ R) :
   simp only [HomogeneousIdeal.mem_iff, mem_polynomialProjHomeomorph_asHomogeneousIdeal,
     mem_polynomialProjHomeomorph_symm_asHomogeneousIdeal]
 
+/-- A projective coordinate homeomorphism fixes a point exactly when pulling back polynomials
+along the matrix carries the homogeneous prime of the point onto itself. -/
+theorem polynomialProjHomeomorph_eq_self_iff (g : GL σ R)
+    (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) :
+    polynomialProjHomeomorph g x = x ↔
+      x.asHomogeneousIdeal.toIdeal.comap (polynomialAction (g : Matrix σ σ R)) =
+        x.asHomogeneousIdeal.toIdeal := by
+  rw [ProjectiveSpectrum.ext_iff, ← HomogeneousIdeal.toIdeal_injective.eq_iff]
+  refine Eq.congr_left (Ideal.ext fun p ↦ ?_)
+  rw [HomogeneousIdeal.mem_iff, mem_polynomialProjHomeomorph_asHomogeneousIdeal, Ideal.mem_comap,
+    HomogeneousIdeal.mem_iff, RingHom.coe_coe]
+
 /-- A polynomial vanishes on the image of a set exactly when its pullback vanishes on the set. -/
 @[simp]
 theorem mem_vanishingIdeal_image_polynomialProjHomeomorph (g : GL σ R)
@@ -168,6 +186,26 @@ theorem map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq (g : GL σ R)
 end Matrix.GeneralLinearGroup
 
 open Matrix.GeneralLinearGroup
+
+open scoped Pointwise in
+/-- The setwise stabilizer of a subset of polynomial projective space: the invertible matrices
+whose projective coordinate homeomorphism maps the subset onto itself. It is the preimage of the
+stabilizer `MulAction.stabilizer` of `Z` in the homeomorphism group under
+`polynomialProjHomeomorph`, which is a homomorphism on `(GL σ R)ᵐᵒᵖ` because composition in that
+group is `f * g = g.trans f`. -/
+def Set.polynomialProjStabilizer (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) :
+    Subgroup (GL σ R) :=
+  ((MulAction.stabilizer _ Z).comap
+    (MonoidHom.mk' (fun g : (GL σ R)ᵐᵒᵖ ↦ polynomialProjHomeomorph g.unop)
+      (fun g h ↦ polynomialProjHomeomorph_mul h.unop g.unop))).unop
+
+/-- An invertible matrix lies in the setwise stabilizer of `Z` exactly when its projective
+coordinate homeomorphism maps `Z` onto itself. -/
+@[simp]
+theorem Set.mem_polynomialProjStabilizer
+    {Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))} {g : GL σ R} :
+    g ∈ Z.polynomialProjStabilizer ↔ polynomialProjHomeomorph g '' Z = Z :=
+  Iff.rfl
 
 /-- Once the degree-`n` equations cut out a projective subset, their invariance detects its
 setwise stabilizer. -/

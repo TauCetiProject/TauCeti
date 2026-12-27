@@ -56,9 +56,14 @@ injective.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.toConv_comp_convMul_of_forall`: post-composition of a convolution product with a linear
+  map which need not be multiplicative.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
 * `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
+* `LinearMap.comp_algebraLinearMap_comp_convMul` and
+  `LinearMap.comp_convMul_algebraLinearMap_comp`: a linear map between algebras commutes with
+  convolution by a functional on the left and on the right.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -146,6 +151,18 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
 
+/-- Let `ψ : S → B` be a linear map between algebras which carries each product `α x * β y` to
+`α' x * β' y`. Then `ψ ∘ (α * β) = α' * β'` for the convolution product. -/
+theorem toConv_comp_convMul_of_forall {S B : Type*} [Semiring S] [Algebra R S] [Semiring B]
+    [Algebra R B] (ψ : S →ₗ[R] B) {α β : WithConv (C →ₗ[R] S)} {α' β' : WithConv (C →ₗ[R] B)}
+    (h : ∀ x y, ψ (α.ofConv x * β.ofConv y) = α'.ofConv x * β'.ofConv y) :
+    toConv (ψ ∘ₗ (α * β).ofConv) = α' * β' := by
+  ext c
+  rw [ofConv_toConv, comp_apply, convMul_apply, convMul_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | tmul x y => simp [h]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- Convolving the identity of an algebra carrying a comultiplication with a functional, viewed
 as an algebra-valued map, is the contraction of the comultiplication with that functional:
 `c ↦ ∑ c₁ φ(c₂)`. -/
@@ -171,6 +188,37 @@ theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
   induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b c => simp [Algebra.smul_def]
+
+section LinearCoefficients
+
+variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the left by a functional `φ`:
+`L ∘ (φ * f) = φ * (L ∘ f)`, where `φ` takes values in the base ring. The map `L` need not be
+multiplicative. For an algebra map see `LinearMap.algHom_comp_convMul_distrib`. -/
+theorem comp_algebraLinearMap_comp_convMul (L : A →ₗ[R] B) (φ : C →ₗ[R] R)
+    (f : WithConv (C →ₗ[R] A)) :
+    L ∘ₗ (toConv (Algebra.linearMap R A ∘ₗ φ) * f).ofConv =
+      (toConv (Algebra.linearMap R B ∘ₗ φ) * toConv (L ∘ₗ f.ofConv)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.smul_def]
+
+/-- A linear map `L : A → B` of algebras commutes with convolution on the right by a functional `φ`:
+`L ∘ (f * φ) = (L ∘ f) * φ`, where `φ` takes values in the base ring. -/
+theorem comp_convMul_algebraLinearMap_comp (L : A →ₗ[R] B) (f : WithConv (C →ₗ[R] A))
+    (φ : C →ₗ[R] R) :
+    L ∘ₗ (f * toConv (Algebra.linearMap R A ∘ₗ φ)).ofConv =
+      (toConv (L ∘ₗ f.ofConv) * toConv (Algebra.linearMap R B ∘ₗ φ)).ofConv := by
+  ext c
+  simp only [convMul_apply, comp_apply]
+  induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x y => simp [← Algebra.commutes, ← Algebra.smul_def]
+
+end LinearCoefficients
 
 end LinearMap
 
