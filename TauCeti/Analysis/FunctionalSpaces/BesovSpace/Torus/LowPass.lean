@@ -12,7 +12,6 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Low-frequency cut-offs on the torus
@@ -24,8 +23,9 @@ series `c : ℤᵈ → ℂ` is the trigonometric polynomial `S_m c = ∑_{k < m}
 the ball of radius `2^{m-1} φ.rOut` and they converge to those of `c` as `m → ∞`. This file bounds
 `S_m c` in `Lᵖ(𝕋ᵈ)` in terms of the regularity of `c`: uniformly in `m` when `c` is the coefficient
 sequence of an `Lᵖ` function, and by a weighted `ℓ^q` sequence when `c` is an element of a periodic
-Besov space `B^s_{p,q}(𝕋ᵈ)` with `s < 0`. For `s > 0` the cut-offs converge in `Lᵖ(𝕋ᵈ)`, which gives
-the inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)`.
+Besov space `B^s_{p,q}(𝕋ᵈ)` with `s < 0`. For `s > 0` the cut-offs converge in `Lᵖ(𝕋ᵈ)`
+to the image of `c` under the inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)`
+(`TauCeti.UnitAddTorus.BesovSpace.toLpCLM`).
 
 ## Main declarations
 
@@ -34,8 +34,7 @@ the inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.norm_lowPassLp_mFourierCoeff_le`: `‖S_m f̂‖_p ≤ ‖𝓕⁻ φ‖_{L¹(ℝᵈ)} ‖f‖_p`.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_lp_lowPassLp_sub_le_of_neg`: for `s < 0`, the sequence
   `2^{sj} ‖S_{j - N} u‖_p` is bounded by an `ℓ^q` sequence of norm at most `(2^{-s} - 1)⁻¹ ‖u‖`.
-* `TauCeti.UnitAddTorus.BesovSpace.toLpCLM`: the inclusion `B^s_{p,q}(𝕋ᵈ) → Lᵖ(𝕋ᵈ)` for `s > 0`,
-  of norm at most `(1 - 2^{-s})⁻¹`.
+* `TauCeti.UnitAddTorus.BesovSpace.tendsto_lowPassLp`: for `s > 0`, `S_m u → u` in `Lᵖ(𝕋ᵈ)`.
 
 ## References
 
@@ -162,63 +161,10 @@ theorem exists_lp_lowPassLp_sub_le_of_neg (hs : s < 0) (N : ℕ) (u : BesovSpace
   rw [lowPassLp_eq_sum]
   exact ha (fun k ↦ by rw [lp.coe_toNorm, norm_weightedBlocks_apply]) N j
 
-/-! ### The inclusion into `Lᵖ` at positive regularity -/
-
-/-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` are absolutely summable in `Lᵖ(𝕋ᵈ)`. -/
-private theorem summable_norm_littlewoodPaleyBlockLp (hs : 0 < s) (u : BesovSpace φ s p q) :
-    Summable fun j ↦ ‖littlewoodPaleyBlockLp φ p j u.coeff‖ :=
-  ((summable_geometric_of_lt_one (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two
-    (neg_neg_of_pos hs))).mul_left ‖u‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-    fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
-      (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)
-
-variable (φ p q) in
-/-- **The inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)` for `s > 0`.** The blocks `Δⱼ u` of
-`u ∈ B^s_{p,q}(𝕋ᵈ)` sum absolutely in `Lᵖ(𝕋ᵈ)` to a function with the Fourier coefficients of `u`,
-of norm at most `(1 - 2^{-s})⁻¹ ‖u‖`. -/
-def toLpCLM (hs : 0 < s) :
-    BesovSpace φ s p q →L[ℂ] Lp ℂ p (volume : Measure (UnitAddTorus d)) :=
-  LinearMap.mkContinuous
-    { toFun u := ∑' j, littlewoodPaleyBlockLp φ p j u.coeff
-      map_add' u v := by
-        simp only [coeff_add, map_add]
-        exact (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.tsum_add
-          (summable_norm_littlewoodPaleyBlockLp hs v).of_norm
-      map_smul' a u := by
-        simp only [coeff_smul, map_smul, RingHom.id_apply]
-        exact (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.tsum_const_smul a }
-    (1 - 2 ^ (-s))⁻¹ fun u ↦ by
-      have hr : (2 : ℝ) ^ (-s) < 1 :=
-        Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hs)
-      exact (tsum_of_norm_bounded ((hasSum_geometric_of_lt_one (by positivity) hr).mul_left ‖u‖)
-        fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
-          (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)).trans_eq (mul_comm _ _)
-
-/-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` sum to `toLpCLM φ p q hs u` in `Lᵖ(𝕋ᵈ)`. -/
-theorem hasSum_littlewoodPaleyBlockLp_toLpCLM (hs : 0 < s) (u : BesovSpace φ s p q) :
-    HasSum (fun j ↦ littlewoodPaleyBlockLp φ p j u.coeff) (toLpCLM φ p q hs u) :=
-  (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.hasSum
-
 /-- For `s > 0`, the cut-offs `S_m u` converge to `toLpCLM φ p q hs u` in `Lᵖ(𝕋ᵈ)`. -/
 theorem tendsto_lowPassLp (hs : 0 < s) (u : BesovSpace φ s p q) :
     Tendsto (fun m ↦ lowPassLp φ p m u.coeff) atTop (𝓝 (toLpCLM φ p q hs u)) := by
   simpa only [lowPassLp_eq_sum] using (hasSum_littlewoodPaleyBlockLp_toLpCLM hs u).tendsto_sum_nat
-
-/-- The function `toLpCLM φ p q hs u` has the Fourier coefficients of `u`. -/
-@[simp]
-theorem mFourierCoeff_toLpCLM (hs : 0 < s) (u : BesovSpace φ s p q) :
-    mFourierCoeff (toLpCLM φ p q hs u) = u.coeff :=
-  funext fun n ↦ by
-    have h := ((mFourierCoeffCLM p n).continuous.tendsto _).comp (tendsto_lowPassLp hs u)
-    simp only [Function.comp_def, mFourierCoeffCLM_apply] at h
-    exact tendsto_nhds_unique h (tendsto_const_nhds.congr' <|
-      (eventually_mFourierCoeff_lowPassLp_eq φ p u.coeff n).mono fun _ ↦ Eq.symm)
-
-/-- The operator norm of `toLpCLM φ p q hs` is at most `(1 - 2^{-s})⁻¹`, independently of `p`
-and `q`. -/
-theorem norm_toLpCLM_le (hs : 0 < s) : ‖toLpCLM φ p q hs‖ ≤ (1 - 2 ^ (-s))⁻¹ :=
-  LinearMap.mkContinuous_norm_le _ (inv_nonneg.2 (sub_nonneg.2
-    (Real.rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos_of_nonneg hs.le)))) _
 
 end BesovSpace
 

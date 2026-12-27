@@ -106,6 +106,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 * `TauCeti.UnitAddTorus.BesovSpace.inclusion` and `TauCeti.UnitAddTorus.BesovSpace.inclusionOfLT`:
   the inclusions `B^s_{p,q}(𝕋ᵈ) ⊆ B^{s'}_{p,q'}(𝕋ᵈ)` for `s' ≤ s` and `q ≤ q'`, of norm at most
   one, and for `s' < s` and arbitrary `q, q'`, as continuous linear maps.
+* `TauCeti.UnitAddTorus.BesovSpace.toLpCLM`: the inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)` for `s > 0`,
+  of norm at most `(1 - 2^{-s})⁻¹`, sending `u` to the sum of its blocks, a function with the
+  Fourier coefficients of `u` (`TauCeti.UnitAddTorus.BesovSpace.mFourierCoeff_toLpCLM`).
 * `TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_le_of_le`: **Bernstein's inequality
   for the blocks**, `‖Δⱼ c‖_r ≤ C 2^{j d (1/p - 1/r)} ‖Δⱼ c‖_p` for `p ≤ r`, from Nikol'skii's
   inequality on the torus
@@ -1113,6 +1116,65 @@ theorem norm_inclusionOfLT_le (hs : s' < s) (u : BesovSpace φ s p q) :
   norm_le_of_coeff_eq_of_lt hs (coeff_inclusionOfLT hs u).symm
 
 end Inclusion
+
+/-! ### The inclusion into `Lᵖ` at positive regularity -/
+
+/-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` are absolutely summable in `Lᵖ(𝕋ᵈ)`. -/
+private theorem summable_norm_littlewoodPaleyBlockLp (hs : 0 < s) (u : BesovSpace φ s p q) :
+    Summable fun j ↦ ‖littlewoodPaleyBlockLp φ p j u.coeff‖ :=
+  ((summable_geometric_of_lt_one (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two
+    (neg_neg_of_pos hs))).mul_left ‖u‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+    fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
+      (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)
+
+variable (φ p q) in
+/-- **The inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)` for `s > 0`.** The blocks `Δⱼ u` of
+`u ∈ B^s_{p,q}(𝕋ᵈ)` sum absolutely in `Lᵖ(𝕋ᵈ)` to a function with the Fourier coefficients of `u`,
+of norm at most `(1 - 2^{-s})⁻¹ ‖u‖`. -/
+def toLpCLM (hs : 0 < s) :
+    BesovSpace φ s p q →L[ℂ] Lp ℂ p (volume : Measure (UnitAddTorus d)) :=
+  LinearMap.mkContinuous
+    { toFun u := ∑' j, littlewoodPaleyBlockLp φ p j u.coeff
+      map_add' u v := by
+        simp only [coeff_add, map_add]
+        exact (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.tsum_add
+          (summable_norm_littlewoodPaleyBlockLp hs v).of_norm
+      map_smul' a u := by
+        simp only [coeff_smul, map_smul, RingHom.id_apply]
+        exact (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.tsum_const_smul a }
+    (1 - 2 ^ (-s))⁻¹ fun u ↦ by
+      have hr : (2 : ℝ) ^ (-s) < 1 :=
+        Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hs)
+      exact (tsum_of_norm_bounded ((hasSum_geometric_of_lt_one (by positivity) hr).mul_left ‖u‖)
+        fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
+          (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)).trans_eq (mul_comm _ _)
+
+/-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` sum to `toLpCLM φ p q hs u` in `Lᵖ(𝕋ᵈ)`. -/
+theorem hasSum_littlewoodPaleyBlockLp_toLpCLM (hs : 0 < s) (u : BesovSpace φ s p q) :
+    HasSum (fun j ↦ littlewoodPaleyBlockLp φ p j u.coeff) (toLpCLM φ p q hs u) :=
+  (summable_norm_littlewoodPaleyBlockLp hs u).of_norm.hasSum
+
+/-- The function `toLpCLM φ p q hs u` has the Fourier coefficients of `u`. -/
+@[simp]
+theorem mFourierCoeff_toLpCLM (hs : 0 < s) (u : BesovSpace φ s p q) :
+    mFourierCoeff (toLpCLM φ p q hs u) = u.coeff :=
+  funext fun n ↦ by
+    obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
+    -- The partial sums over `j ≤ M` have the coefficient `u.coeff n` as soon as `N ≤ M`.
+    have h := ((hasSum_littlewoodPaleyBlockLp_toLpCLM hs u).mapL
+      (mFourierCoeffCLM p n)).tendsto_sum_nat
+    simp only [mFourierCoeffCLM_apply] at h
+    refine tendsto_nhds_unique h (tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_ge_atTop (N + 1)] with m hm
+    obtain ⟨M, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.zero_lt_succ N |>.trans_le hm)
+    refine (sum_mFourierCoeff_littlewoodPaleyBlockLp (hN.trans ?_) u.coeff).symm
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
+
+/-- The operator norm of `toLpCLM φ p q hs` is at most `(1 - 2^{-s})⁻¹`, independently of `p`
+and `q`. -/
+theorem norm_toLpCLM_le (hs : 0 < s) : ‖toLpCLM φ p q hs‖ ≤ (1 - 2 ^ (-s))⁻¹ :=
+  LinearMap.mkContinuous_norm_le _ (inv_nonneg.2 (sub_nonneg.2
+    (Real.rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos_of_nonneg hs.le)))) _
 
 /-! ### The Bernstein embedding -/
 
