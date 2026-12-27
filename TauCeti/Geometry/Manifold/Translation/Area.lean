@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Geometry.Manifold.SMulGroupoid.Measure
-public import TauCeti.Geometry.Manifold.Translation.Rotate
 public import TauCeti.Geometry.Manifold.Translation.Surface
 public import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Analysis.Complex.Conformal.Area
@@ -45,8 +44,6 @@ condition that the set of cone points is null.
 * `TauCeti.TranslationSurface.measurePreserving_area`: homeomorphisms that respect the cone points
   and are translations in the translation charts preserve the flat area.
 * `TauCeti.TranslationSurface.area_ofMarkedPoints`: marked points do not change the flat area.
-* `TauCeti.TranslationSurface.area_rotate`: multiplying the charts by a unit complex number does not
-  change the flat area.
 
 ## References
 
@@ -314,37 +311,6 @@ theorem area_ofMarkedPoints [SecondCountableTopology X] [ChartedSpace ℂ X]
     exact hS.measure_zero _
   · exact atlas_ofMarkedPoints_subset_maximalAtlas S hS
       ((ofMarkedPoints S hS).mem_atlas_iff.2 (.inl ⟨_, chart_mem_atlas ℂ q, rfl⟩))
-
-/-- **Rotating a translation surface does not change the flat area.** -/
-@[simp]
-theorem area_rotate (η : Circle) : (T.rotate η).area = T.area := by
-  refine (eq_area (by simp) fun q ↦ ?_).symm
-  set χ := (chartAt ℂ (T.complConePointsRotate η q)).liftOpenEmbedding
-    T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal with hχ
-  set χ' := (chartAt ℂ q).liftOpenEmbedding
-    (T.rotate η).isOpen_compl_conePoints.isOpenEmbedding_subtypeVal with hχ'
-  -- The charts `χ'` of the rotated surface and `χ` of the surface have the same source, and there
-  -- `χ'` is `χ` followed by the rotation.
-  have hsource : χ'.source = χ.source := by
-    ext x
-    simp [hχ, hχ', chartAt_rotate]
-  have htarget : χ'.target = (rotation η).symm ⁻¹' χ.target := by
-    simp [hχ, hχ', chartAt_rotate]
-  have heq : EqOn χ' (rotation η ∘ χ) χ'.source := by
-    rintro _ ⟨y, -, rfl⟩
-    have hy := (chartAt ℂ (T.complConePointsRotate η q)).liftOpenEmbedding_apply
-      T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal (x := T.complConePointsRotate η y)
-    rw [complConePointsRotate_apply T η y] at hy
-    rw [hχ', OpenPartialHomeomorph.liftOpenEmbedding_apply, chartAt_rotate_apply,
-      Function.comp_apply, hχ, hy, rotation_apply, complConePointsRotate_apply]
-  have hpre : rotation η ⁻¹' χ'.target = χ.target := by
-    rw [htarget, ← preimage_comp]
-    simp
-  have hR := (rotation η).measurePreserving.restrict_preimage χ'.open_target.measurableSet
-  rw [Measure.map_congr ((ae_restrict_mem χ'.open_source.measurableSet).mono fun _ hx ↦ heq hx),
-    hsource, ← AEMeasurable.map_map_of_aemeasurable (rotation η).continuous.aemeasurable
-      (χ.continuousOn.aemeasurable χ.open_source.measurableSet),
-    T.map_restrict_area ((translationGroupoid ℂ).chart_mem_maximalAtlas _), ← hR.map_eq, hpre]
 
 end TranslationSurface
 

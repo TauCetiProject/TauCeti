@@ -22,28 +22,28 @@ surface and `A` a rotation, this is the action of rotations on translation surfa
 
 ## Main results
 
-* `TauCeti.hasGroupoid_translationGroupoid_chartedSpaceComp`: the composition of a translation atlas
-  with a continuous linear equivalence is a translation atlas.
-* `TauCeti.transHomeomorph_mem_maximalAtlas_translationGroupoid`: the same for the charts of the
-  maximal atlas.
-* `TauCeti.hasMFDerivAt_id_chartedSpaceComp`: the identity of `M`, from the first atlas to the
-  second, has the derivative `A`.
-* `TauCeti.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff`,
-  `TauCeti.flowOf_parallelVectorField_chartedSpaceComp`: the flow of `A w` for the new atlas is the
-  flow of `w`.
+* `ContinuousLinearEquiv.hasGroupoid_translationGroupoid_chartedSpaceComp`: the composition of a
+  translation atlas with a continuous linear equivalence is a translation atlas.
+* `ContinuousLinearEquiv.transHomeomorph_mem_maximalAtlas_translationGroupoid`: the same for the
+  charts of the maximal atlas.
+* `ContinuousLinearEquiv.hasMFDerivAt_id_chartedSpaceComp`: the identity of `M`, from the first
+  atlas to the second, has the derivative `A`.
+* `ContinuousLinearEquiv.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff`,
+  `ContinuousLinearEquiv.flowOf_parallelVectorField_chartedSpaceComp`: the flow of `A w` for the new
+  atlas is the flow of `w`.
 -/
 
 public section
 
 noncomputable section
 
-open Set Filter Topology
+open Set Filter Topology TauCeti
 open scoped Manifold
 
-namespace TauCeti
+namespace ContinuousLinearEquiv
 
 variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
-  [NormedSpace ℝ E'] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] (A : E ≃L[ℝ] E')
+  [NormedSpace ℝ E'] (A : E ≃L[ℝ] E') {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
 
 section Atlas
 
@@ -75,7 +75,7 @@ theorem transHomeomorph_mem_maximalAtlas_translationGroupoid {e : OpenPartialHom
     letI := A.toHomeomorph.chartedSpaceComp M
     e.transHomeomorph A.toHomeomorph ∈ (translationGroupoid E').maximalAtlas M := by
   let := A.toHomeomorph.chartedSpaceComp M
-  have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
+  have := A.hasGroupoid_translationGroupoid_chartedSpaceComp M
   refine mem_maximalAtlas_translationGroupoid_iff.2 fun y hy ↦ ?_
   obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he y hy
   refine ⟨A c, ?_⟩
@@ -141,8 +141,8 @@ theorem mem_flowDomain_parallelVectorField_chartedSpaceComp_iff :
     (t, x) ∈ flowDomain (parallelVectorField (A w) : (x : M) → TangentSpace 𝓘(ℝ, E') x) ↔
       (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) := by
   let := A.toHomeomorph.chartedSpaceComp M
-  have h (y : M) := hasMFDerivAt_id_chartedSpaceComp A y
-  have h' (y : M) := hasMFDerivAt_id_chartedSpaceComp_symm A y
+  have h (y : M) := A.hasMFDerivAt_id_chartedSpaceComp y
+  have h' (y : M) := A.hasMFDerivAt_id_chartedSpaceComp_symm y
   rw [mem_flowDomain, mem_flowDomain]
   refine ⟨fun ht ↦ MDifferentiable.maximalIntegralCurveInterval_subset (f := id)
       (fun y ↦ (h' y).mdifferentiableAt) (fun y ↦ ?_) x ht,
@@ -164,15 +164,15 @@ theorem flowOf_parallelVectorField_chartedSpaceComp [HasGroupoid M (translationG
     flowOf (parallelVectorField (A w) : (x : M) → TangentSpace 𝓘(ℝ, E') x) t x =
       flowOf (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) t x := by
   let := A.toHomeomorph.chartedSpaceComp M
-  have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
-  have h (y : M) := hasMFDerivAt_id_chartedSpaceComp A y
+  have := A.hasGroupoid_translationGroupoid_chartedSpaceComp M
+  have h (y : M) := A.hasMFDerivAt_id_chartedSpaceComp y
   refine (MDifferentiable.apply_flowOf_of_mem_imp (f := id) (fun y ↦ (h y).mdifferentiableAt)
     (fun y ↦ contMDiff_parallelVectorField M (A w) 1 y) (fun y ↦ ?_)
-    (mem_flowDomain_parallelVectorField_chartedSpaceComp_iff A).1).symm
+    A.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff.1).symm
   rw [(h y).mfderiv, parallelVectorField_def, parallelVectorField_def]
   -- Both sides are `A w`, on the left in the tangent space at `y`, which is `E'` by definition.
   rfl
 
 end Flow
 
-end TauCeti
+end ContinuousLinearEquiv

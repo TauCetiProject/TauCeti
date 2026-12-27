@@ -183,7 +183,7 @@ private theorem exists_partialDiffeomorph_mfderiv_parallelVectorField_eq
 
 /-- A straight line of velocity `w` in the target of a chart of the maximal translation atlas is an
 integral curve of the parallel vector field of `w`. -/
-theorem isMIntegralCurveOn_parallelVectorField_symm
+theorem isMIntegralCurveOn_symm_add_smul_parallelVectorField
     (he : e ∈ (translationGroupoid E).maximalAtlas M) {z : E} {s : Set ℝ}
     (hs : ∀ t ∈ s, z + t • w ∈ e.target) :
     IsMIntegralCurveOn (fun t ↦ e.symm (z + t • w))
@@ -407,7 +407,7 @@ theorem isMIntegralCurve_parallelVectorField_quotientMk
   have hmem : ∀ᶠ r : ℝ in 𝓝 t, z + r • w ∈ (hf.localInverseAt (z + t • w)).target :=
     (show ContinuousAt (fun r : ℝ ↦ z + r • w) t by fun_prop).eventually
       ((hf.localInverseAt _).open_target.mem_nhds hf.self_mem_localInverseAt_target)
-  have hcurve := isMIntegralCurveOn_parallelVectorField_symm (w := w)
+  have hcurve := isMIntegralCurveOn_symm_add_smul_parallelVectorField (w := w)
     (localInverseAt_mem_maximalAtlas_translationGroupoid h hf (z + t • w))
     (s := {r | z + r • w ∈ (hf.localInverseAt (z + t • w)).target}) fun _ hr ↦ hr
   simp only [hf.localInverseAt_symm] at hcurve

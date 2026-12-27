@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Isometry
+public import TauCeti.Geometry.Manifold.Translation.Area
 public import TauCeti.Geometry.Manifold.Translation.LinearChange
 public import TauCeti.Geometry.Manifold.Translation.Surface
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -38,13 +39,15 @@ be unfolded elsewhere.
   maximal translation atlas of the rotated surface.
 * `TauCeti.TranslationSurface.complConePointsRotate_flowOf_parallelVectorField`: the straight lines
   of velocity `η * w` of the rotated surface are the straight lines of velocity `w` of the surface.
+* `TauCeti.TranslationSurface.area_rotate`: multiplying the charts by a unit complex number does not
+  change the flat area.
 -/
 
 public section
 
 noncomputable section
 
-open Set Filter Topology
+open Set Filter MeasureTheory Topology
 open scoped Manifold
 
 namespace TauCeti
@@ -61,7 +64,7 @@ theorem IsConeChart.transHomeomorph_rotation {X : Type*} [TopologicalSpace X] {S
   obtain ⟨hsource, hcenter, ⟨r, hr, hball⟩, hS, hcharts⟩ := hφ
   have hatlas {e : OpenPartialHomeomorph ↥Sᶜ ℂ}
       (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥Sᶜ) :=
-    transHomeomorph_mem_maximalAtlas_translationGroupoid (rotation η).toContinuousLinearEquiv he
+    (rotation η).toContinuousLinearEquiv.transHomeomorph_mem_maximalAtlas_translationGroupoid he
   let := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
   refine ⟨hsource, by simp [hcenter], ⟨r, hr, ?_⟩, hS, fun q hq ↦ ?_⟩
   · ext z
@@ -84,8 +87,9 @@ def rotate : TranslationSurface X where
   finite_conePoints := T.finite_conePoints
   translationAtlas :=
     (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥T.conePointsᶜ
-  hasGroupoid := hasGroupoid_translationGroupoid_chartedSpaceComp ↥T.conePointsᶜ
-    (rotation η).toContinuousLinearEquiv
+  hasGroupoid :=
+    (rotation η).toContinuousLinearEquiv.hasGroupoid_translationGroupoid_chartedSpaceComp
+      ↥T.conePointsᶜ
   multiplicity := T.multiplicity
   multiplicity_pos := T.multiplicity_pos
   exists_isConeChart p := by
@@ -174,8 +178,8 @@ theorem transHomeomorph_rotation_mem_maximalAtlas_rotate
       (translationGroupoid ℂ).maximalAtlas ↥(T.rotate η).conePointsᶜ :=
   -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
   -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
-  transHomeomorph_mem_maximalAtlas_translationGroupoid (M := ↥T.conePointsᶜ)
-    (rotation η).toContinuousLinearEquiv he
+  (rotation η).toContinuousLinearEquiv.transHomeomorph_mem_maximalAtlas_translationGroupoid
+    (M := ↥T.conePointsᶜ) he
 
 /-! ### The straight lines of the rotated surface -/
 
@@ -190,8 +194,8 @@ theorem mem_flowDomain_parallelVectorField_rotate_iff {x : ↥(T.rotate η).cone
         (x : ↥T.conePointsᶜ) → TangentSpace 𝓘(ℝ, ℂ) x) :=
   -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
   -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
-  mem_flowDomain_parallelVectorField_chartedSpaceComp_iff (M := ↥T.conePointsᶜ)
-    (rotation η).toContinuousLinearEquiv
+  (rotation η).toContinuousLinearEquiv.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff
+    (M := ↥T.conePointsᶜ)
 
 variable (T η w t) in
 /-- The trajectories of the rotated surface with the velocity `η * w` are those of the surface with
@@ -201,8 +205,42 @@ theorem complConePointsRotate_flowOf_parallelVectorField (x : ↥(T.rotate η).c
       flowOf (parallelVectorField w) t (T.complConePointsRotate η x) :=
   -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
   -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
-  flowOf_parallelVectorField_chartedSpaceComp (M := ↥T.conePointsᶜ)
-    (rotation η).toContinuousLinearEquiv w t x
+  (rotation η).toContinuousLinearEquiv.flowOf_parallelVectorField_chartedSpaceComp
+    (M := ↥T.conePointsᶜ) w t x
+
+/-! ### The flat area of the rotated surface -/
+
+/-- **Rotating a translation surface does not change the flat area.** -/
+@[simp]
+theorem area_rotate [MeasurableSpace X] [BorelSpace X] (T : TranslationSurface X) (η : Circle) :
+    (T.rotate η).area = T.area := by
+  refine (eq_area (by simp) fun q ↦ ?_).symm
+  set χ := (chartAt ℂ (T.complConePointsRotate η q)).liftOpenEmbedding
+    T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal with hχ
+  set χ' := (chartAt ℂ q).liftOpenEmbedding
+    (T.rotate η).isOpen_compl_conePoints.isOpenEmbedding_subtypeVal with hχ'
+  -- The charts `χ'` of the rotated surface and `χ` of the surface have the same source, and there
+  -- `χ'` is `χ` followed by the rotation.
+  have hsource : χ'.source = χ.source := by
+    ext x
+    simp [hχ, hχ', chartAt_rotate]
+  have htarget : χ'.target = (rotation η).symm ⁻¹' χ.target := by
+    simp [hχ, hχ', chartAt_rotate]
+  have heq : EqOn χ' (rotation η ∘ χ) χ'.source := by
+    rintro _ ⟨y, -, rfl⟩
+    have hy := (chartAt ℂ (T.complConePointsRotate η q)).liftOpenEmbedding_apply
+      T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal (x := T.complConePointsRotate η y)
+    rw [complConePointsRotate_apply T η y] at hy
+    rw [hχ', OpenPartialHomeomorph.liftOpenEmbedding_apply, chartAt_rotate_apply,
+      Function.comp_apply, hχ, hy, rotation_apply, complConePointsRotate_apply]
+  have hpre : rotation η ⁻¹' χ'.target = χ.target := by
+    rw [htarget, ← preimage_comp]
+    simp
+  have hR := (rotation η).measurePreserving.restrict_preimage χ'.open_target.measurableSet
+  rw [Measure.map_congr ((ae_restrict_mem χ'.open_source.measurableSet).mono fun _ hx ↦ heq hx),
+    hsource, ← AEMeasurable.map_map_of_aemeasurable (rotation η).continuous.aemeasurable
+      (χ.continuousOn.aemeasurable χ.open_source.measurableSet),
+    T.map_restrict_area ((translationGroupoid ℂ).chart_mem_maximalAtlas _), ← hR.map_eq, hpre]
 
 end TranslationSurface
 

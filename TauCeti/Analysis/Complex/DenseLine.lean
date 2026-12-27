@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ConstMulAction
+import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Topology.Algebra.Module.DenseLine
 
 /-!
@@ -29,16 +30,12 @@ public section
 
 open Set
 
-/-- The numbers `1` and `i` span `ℂ` over `ℝ`. -/
-private theorem Complex.span_one_I_eq_top : Submodule.span ℝ {1, Complex.I} = ⊤ := by
-  simpa [Set.pair_comm] using Complex.basisOneI.span_eq
-
 /-- If the slope of `w` is irrational, then the translates of each line of direction `w` by the
 points of `ℤ + iℤ` are dense in the plane. -/
 theorem Complex.dense_setOf_add_mul_add_intCast {w : ℂ} (hw : Irrational (w.im / w.re)) (z : ℂ) :
     Dense {u : ℂ | ∃ (t : ℝ) (m n : ℤ), u = z + t * w + (m + n * Complex.I)} := by
   simpa [Complex.re_add_im] using
-    TauCeti.dense_setOf_add_smul_add_zsmul Complex.span_one_I_eq_top hw z
+    TauCeti.dense_setOf_add_smul_add_zsmul (RCLike.span_one_I (K := ℂ)) hw z
 
 /-- If `L` contains `ℤ + iℤ` and the slope of `w` is irrational, then the images in `ℂ / L` of the
 lines of direction `w` are dense. -/
@@ -47,4 +44,4 @@ theorem Submodule.dense_range_quotientMk_add_mul (L : Submodule ℤ ℂ) (h₁ :
     Dense (range fun t : ℝ ↦
       (_root_.Quotient.mk _ (z + t * w) : AddAction.orbitRel.Quotient L ℂ)) := by
   simpa [Complex.re_add_im] using
-    L.dense_range_quotientMk_add_smul Complex.span_one_I_eq_top h₁ hI hw z
+    L.dense_range_quotientMk_add_smul (RCLike.span_one_I (K := ℂ)) h₁ hI hw z
