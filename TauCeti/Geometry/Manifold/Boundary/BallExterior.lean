@@ -225,7 +225,7 @@ bicollar `TauCeti.sphereBicollar φ r` of its boundary sphere, charted by
 `TauCeti.IsBicollar.sideChartedSpace` on the half-space `EuclideanHalfSpace (n + 1)`. Its manifold
 boundary is the sphere of radius `r`
 (`Topology.IsOpenEmbedding.boundary_ballExteriorChartedSpace`). -/
-@[instance_reducible, expose]
+@[instance_reducible]
 def ballExteriorChartedSpace (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     ChartedSpace (EuclideanHalfSpace (n + 1)) (ballExterior φ r) :=
   haveI : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
@@ -325,7 +325,7 @@ theorem contMDiff_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
 open Function in
 /-- For an open embedding `φ` and `r > 0`, the inverse bicollar reads every boundary point of the
 ball exterior as a radial point at time zero. -/
-theorem exists_invFunOn_sphereBicollar_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+private theorem exists_invFunOn_sphereBicollar_boundary (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
       (Fact.out : Module.finrank ℝ E = n + 1)
     letI : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
@@ -363,7 +363,7 @@ open Function in
 /-- If `φ` is a `C^k` local diffeomorphism, for `k ≤ ∞`, and `r > 0`, then the inverse bicollar
 reads the boundary of the ball exterior `TauCeti.ballExterior φ r` smoothly as a point of the round
 unit sphere. -/
-theorem contMDiff_invFunOn_sphereBicollar_boundary {k : WithTop ℕ∞}
+private theorem contMDiff_invFunOn_sphereBicollar_boundary {k : WithTop ℕ∞}
     [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
     (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r) :
     letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
@@ -400,7 +400,7 @@ open Function in
 sphere by a `C^k` diffeomorphism when `φ` is an open embedding and a `C^k` local diffeomorphism,
 `k ≤ ∞`, and `r > 0`. Its forward map reads the first component of the inverse bicollar; the
 inverse is the radial parametrization. -/
-@[expose] def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 1)) k X]
+def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 1)) k X]
     (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr

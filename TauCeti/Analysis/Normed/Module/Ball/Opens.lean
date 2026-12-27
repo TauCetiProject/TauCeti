@@ -91,6 +91,14 @@ theorem compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles (v : spher
 
 end SphereWithoutPoles
 
+/-- The open metric ball as an open subtype; this is the actual bounded source. -/
+def openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) : Opens E :=
+  ⟨ball c r, isOpen_ball⟩
+
+@[simp] theorem coe_openBall {E : Type*} [PseudoMetricSpace E] (c : E) (r : ℝ) :
+    (openBall c r : Set E) = ball c r := by
+  rw [openBall, Opens.coe_mk]
+
 variable (F : Type*) [NormedAddCommGroup F]
 
 /-- The exterior of the closed ball of radius `R` about the origin. -/
