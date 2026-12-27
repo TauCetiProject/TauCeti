@@ -212,7 +212,7 @@ theorem roots_charpoly_lanczosMatrix (hA : A.IsHermitian) (b : ι → 𝕜) {k :
     rw [← (hA.finite_support_vectorSpectralMeasure b).cast_ncard_eq]
     exact_mod_cast hk
   rw [hA.charpoly_lanczosMatrix b hk,
-    (zeros_spec_of_le_encard (fun n ↦ hA.integrable_vectorSpectralMeasure b _) hk').2.2,
+    monic_eq_prod_zeros_of_le_encard (fun n ↦ hA.integrable_vectorSpectralMeasure b _) hk',
     Polynomial.map_prod]
   simp
 

@@ -42,6 +42,10 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
 * `card_roots_monic_of_le_encard`, `nodup_roots_monic_of_le_encard`, `zeros_spec_of_le_encard`:
   if `μ` has finite moments and its support has at least `n` points, `monic μ n` has `n` real
   roots, all simple, and is the product of the `X - zeros μ n i` with strictly increasing zeros.
+* `zeros_strictMono_of_le_encard`, `eval_monic_zeros_of_le_encard`,
+  `monic_eq_prod_zeros_of_le_encard`, `mem_roots_monic_iff_of_le_encard` and
+  `neg_one_pow_mul_eval_derivative_monic_zeros_pos_of_le_encard`: the separate statements about
+  the zeros under the same hypotheses, including the alternating sign of the derivative.
 * `exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard`, `zeros_mem_Ioo_of_lt_encard`: if
   the support has more than `n` points, the zeros are separated by the support, and lie inside
   every interval carrying `μ`.
@@ -250,6 +254,55 @@ theorem zeros_spec_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.enca
     exact Fintype.prod_equiv (finCongr hlen) _ _ fun i => by
       simp only [hget, finCongr_apply_coe, l]
 
+/-- If `μ` has finite moments and its support has at least `n` points, the indexed zeros of
+`monic μ n` are strictly increasing. -/
+theorem zeros_strictMono_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
+    StrictMono (zeros μ n) :=
+  (zeros_spec_of_le_encard hint hn).1
+
+/-- If `μ` has finite moments and its support has at least `n` points, distinct indices give
+distinct zeros of `monic μ n`. -/
+theorem zeros_injective_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
+    Function.Injective (zeros μ n) :=
+  (zeros_strictMono_of_le_encard hint hn).injective
+
+/-- If `μ` has finite moments and its support has at least `n` points, `monic μ n` vanishes at
+each of its indexed zeros. -/
+theorem eval_monic_zeros_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
+    (monic μ n).eval (zeros μ n i) = 0 :=
+  (zeros_spec_of_le_encard hint hn).2.1 i
+
+/-- If `μ` has finite moments and its support has at least `n` points, every indexed zero belongs
+to the roots of `monic μ n`. -/
+theorem zeros_mem_roots_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
+    zeros μ n i ∈ (monic μ n).roots :=
+  (mem_roots (monic_ne_zero μ n)).2 (eval_monic_zeros_of_le_encard hint hn i)
+
+/-- If `μ` has finite moments and its support has at least `n` points, `monic μ n` is the product
+of the linear factors at its indexed zeros. -/
+theorem monic_eq_prod_zeros_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
+    monic μ n = ∏ i, (X - C (zeros μ n i)) :=
+  (zeros_spec_of_le_encard hint hn).2.2
+
+/-- **The derivative alternates in sign at the zeros.** If `μ` has finite moments and its support
+has at least `n` points, the derivative of `monic μ n` at its `j`-th zero has the sign
+`(-1)^{n-1-j}`. -/
+theorem neg_one_pow_mul_eval_derivative_monic_zeros_pos_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (j : Fin n) :
+    0 < (-1 : ℝ) ^ (n - 1 - j : ℕ) * (derivative (monic μ n)).eval (zeros μ n j) := by
+  rw [monic_eq_prod_zeros_of_le_encard hint hn, ← Lagrange.nodal]
+  exact Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono
+    (zeros_strictMono_of_le_encard hint hn) j
+
+/-- If `μ` has finite moments and its support has at least `n` points, the roots of `monic μ n`
+are exactly the indexed zeros `zeros μ n i`. -/
+theorem mem_roots_monic_iff_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) {x : ℝ} :
+    x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
+  rw [mem_roots (monic_ne_zero μ n), IsRoot.def, monic_eq_prod_zeros_of_le_encard hint hn]
+  simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff,
+    Finset.mem_univ, true_and, sub_eq_zero]
+  exact exists_congr fun _ => eq_comm
+
 /-- **The zeros lie inside an interval carrying the measure.** If `μ` has finite moments, is
 concentrated on `[a, b]`, and its support has more than `n` points, every zero of `monic μ n` lies
 in `(a, b)`. -/
@@ -257,7 +310,7 @@ theorem zeros_mem_Ioo_of_lt_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.
     (hn : (n : ℕ∞) < μ.support.encard) (i : Fin n) : zeros μ n i ∈ Set.Ioo a b := by
   obtain ⟨⟨t, ht, hlt⟩, ⟨t', ht', hgt⟩⟩ :=
     exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard hint hab hn
-      ((mem_roots (monic_ne_zero μ n)).2 ((zeros_spec_of_le_encard hint hn.le).2.1 i))
+      (zeros_mem_roots_of_le_encard hint hn.le i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
 end FiniteMoments
@@ -295,39 +348,36 @@ theorem zeros_spec (n : ℕ) :
 
 /-- The indexed zeros of a monic orthogonal polynomial are strictly increasing. -/
 theorem zeros_strictMono (n : ℕ) : StrictMono (zeros μ n) :=
-  (hμ.zeros_spec n).1
+  zeros_strictMono_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
 
 /-- Distinct indices give distinct zeros of a monic orthogonal polynomial. -/
 theorem zeros_injective (n : ℕ) : Function.Injective (zeros μ n) :=
-  (hμ.zeros_strictMono n).injective
+  zeros_injective_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
 
 /-- A monic orthogonal polynomial vanishes at each of its indexed zeros. -/
 @[simp]
 theorem eval_monic_zeros (n : ℕ) (i : Fin n) : (monic μ n).eval (zeros μ n i) = 0 :=
-  (hμ.zeros_spec n).2.1 i
+  eval_monic_zeros_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) i
 
 /-- Every indexed zero belongs to the roots of the monic orthogonal polynomial. -/
 theorem zeros_mem_roots (n : ℕ) (i : Fin n) : zeros μ n i ∈ (monic μ n).roots :=
-  (mem_roots (monic_ne_zero μ n)).2 (hμ.eval_monic_zeros n i)
+  zeros_mem_roots_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) i
 
 /-- A monic orthogonal polynomial is the product of the linear factors at its indexed zeros. -/
 theorem monic_eq_prod_zeros (n : ℕ) : monic μ n = ∏ i, (X - C (zeros μ n i)) :=
-  (hμ.zeros_spec n).2.2
+  monic_eq_prod_zeros_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
 
 /-- **The derivative alternates in sign at the zeros.** For an orthogonality measure `μ`, the
 derivative of `monic μ n` at its `j`-th zero has the sign `(-1)^{n-1-j}`. -/
 theorem neg_one_pow_mul_eval_derivative_monic_zeros_pos (n : ℕ) (j : Fin n) :
-    0 < (-1 : ℝ) ^ (n - 1 - j : ℕ) * (derivative (monic μ n)).eval (zeros μ n j) := by
-  rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal]
-  exact Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hμ.zeros_strictMono n) j
+    0 < (-1 : ℝ) ^ (n - 1 - j : ℕ) * (derivative (monic μ n)).eval (zeros μ n j) :=
+  neg_one_pow_mul_eval_derivative_monic_zeros_pos_of_le_encard hμ.integrable_pow
+    (hμ.natCast_le_encard_support n) j
 
 /-- The roots of `monic μ n` are exactly the indexed zeros `zeros μ n i`. -/
 theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :
-    x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x := by
-  rw [mem_roots (monic_ne_zero μ n), IsRoot.def, hμ.monic_eq_prod_zeros]
-  simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff,
-    Finset.mem_univ, true_and, sub_eq_zero]
-  exact exists_congr fun _ => eq_comm
+    x ∈ (monic μ n).roots ↔ ∃ i, zeros μ n i = x :=
+  mem_roots_monic_iff_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
 
 /-- **The zeros lie inside the interval of orthogonality.** If an orthogonality measure `μ` is
 concentrated on `[a, b]`, every zero of `monic μ n` lies in `(a, b)` (DLMF §18.2(vi)). -/
