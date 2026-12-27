@@ -276,7 +276,7 @@ theorem lefschetzZeta_mul_prod_even_eq_prod_odd [Algebra ℚ k]
     f.lefschetzZeta k * ∏ i ∈ s with Even i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧) =
       ∏ i ∈ s with Odd i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧) := by
   rw [lefschetzZeta_eq_subst hs]
-  exact LinearMap.subst_exp_mul_prod_even_eq_prod_odd s fun i ↦ singularHomologyMap k i f
+  exact LinearMap.subst_exp_mul_prod_even_eq_prod_odd s _root_.id fun i ↦ singularHomologyMap k i f
 
 /-- **The determinant formula for the Lefschetz zeta function.** Let `X` have finite-dimensional
 singular homology over a field `k` of characteristic zero, vanishing outside a finite set `s` of
@@ -295,7 +295,7 @@ theorem lefschetzZeta_eq_prod_odd_mul_inv [Algebra ℚ k]
       (∏ i ∈ s with Odd i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧)) *
         (∏ i ∈ s with Even i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧))⁻¹ := by
   rw [lefschetzZeta_eq_subst hs]
-  exact LinearMap.subst_exp_eq_prod_odd_mul_inv s fun i ↦ singularHomologyMap k i f
+  exact LinearMap.subst_exp_eq_prod_odd_mul_inv s _root_.id fun i ↦ singularHomologyMap k i f
 
 /-- The Lefschetz zeta function of a self-map of a contractible space is `(1 - t)⁻¹`: every iterate
 has Lefschetz number one, so `ζ_f = exp (∑ₙ tⁿ / n)`. -/

@@ -359,7 +359,7 @@ theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ} (hn : K.d 
   -- the trace–determinant formula on the homology
   have hH : E * ∏ i ∈ Finset.range (n + 1) with Even i,
       ((homologyMap φ i).hom.charpoly.reverse : k⟦X⟧) = B' :=
-    LinearMap.subst_exp_mul_prod_even_eq_prod_odd _ fun i ↦ (homologyMap φ i).hom
+    LinearMap.subst_exp_mul_prod_even_eq_prod_odd _ _root_.id fun i ↦ (homologyMap φ i).hom
   -- the determinant form of the Hopf trace formula, read in `k⟦X⟧`
   have hC := congrArg (Polynomial.coeToPowerSeries.ringHom (R := k))
     (prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap φ hn)
