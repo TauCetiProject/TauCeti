@@ -14,8 +14,8 @@ public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 Let `φ` be a diffeomorphism of a locally compact Hausdorff smooth manifold. On its mapping
 torus, both the suspension vector field `T = ∂_t` and its negative are complete. The maximal
 flow of `T` translates the real coordinate of a representative by the elapsed time, and that of
-`-T` translates it by the opposite amount. In particular, if `φ^d x = x`, then the orbit through
-`[t, x]` returns to `[t, x]` at time `d`. These descriptions allow manifolds with boundary.
+`-T` translates it by the opposite amount. If `φ^d x = x`, both flows return `[t, x]` to itself at
+time `d`. These descriptions allow manifolds with boundary.
 
 ## Main results
 
@@ -24,8 +24,9 @@ flow of `T` translates the real coordinate of a representative by the elapsed ti
   run backwards.
 * `TauCeti.SmoothMappingTorus.isCompleteVectorField_timeVectorField` and
   `TauCeti.SmoothMappingTorus.isCompleteVectorField_neg_timeVectorField`: both fields are complete.
-* `TauCeti.SmoothMappingTorus.flowOf_timeVectorField_mk_of_isPeriodicPt`: periodic points of `φ`
-  give returns of the suspension flow.
+* `TauCeti.SmoothMappingTorus.flowOf_timeVectorField_mk_of_isPeriodicPt` and
+  `TauCeti.SmoothMappingTorus.flowOf_neg_timeVectorField_mk_of_isPeriodicPt`: periodic points of
+  `φ` give returns of both flows.
 
 ## References
 
@@ -89,7 +90,14 @@ theorem flowOf_neg_timeVectorField (s : ℝ) (y : SmoothMappingTorus φ) :
 `[t, x]` to itself at time `d`. -/
 theorem flowOf_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x)
     (t : ℝ) : flowOf (timeVectorField φ) d (mk φ t x) = mk φ t x := by
-  rw [flowOf_timeVectorField, flow_mk, mk_add_natCast, hx.eq]
+  rw [flowOf_timeVectorField, flow_mk]
+  exact periodic_mk hx t
+
+/-- The reversed suspension also returns `[t, x]` to itself at time `d` when `φ^d x = x`. -/
+theorem flowOf_neg_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x)
+    (t : ℝ) : flowOf (-timeVectorField φ) d (mk φ t x) = mk φ t x := by
+  rw [flowOf_neg_timeVectorField, flow_mk]
+  exact (periodic_mk hx).neg t
 
 end SmoothMappingTorus
 
