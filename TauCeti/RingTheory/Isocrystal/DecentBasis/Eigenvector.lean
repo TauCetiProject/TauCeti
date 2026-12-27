@@ -392,10 +392,10 @@ private theorem exists_iterate_companion_eq_of_slope
   -- the map `x ↦ A σ(x)`, as a `φ`-semilinear map of `O`-modules
   let C : (Fin (n + 1) → L) →ₛₗ[φ] (Fin (n + 1) → L) :=
     ((Matrix.companion a).mulVecSemilinear σ).restrictScalarsₛₗ hσ
-  let Ψ := algebraMap O L π ^ (-c) • C.semilinearIterate (RingHom.coe_pow φ (n + 1 - i₀)).symm
+  let Ψ := C.smulIterate (algebraMap O L π ^ (-c)) (RingHom.coe_pow φ (n + 1 - i₀)).symm
   have hΨ (x : Fin (n + 1) → L) :
       Ψ x = algebraMap O L π ^ (-c) • ((Matrix.companion a).mulVecSemilinear σ)^[n + 1 - i₀] x := by
-    rw [LinearMap.smul_apply, semilinearIterate_apply, coe_restrictScalarsₛₗ]
+    rw [smulIterate_apply, coe_restrictScalarsₛₗ]
   -- `Ψ` preserves the weights of extremal vectors, and does not increase the largest weight of the
   -- coordinates of any vector
   have hscale (γ : ℤᵐ⁰) : v (algebraMap O L π ^ (-c)) ^ (n + 1 - i₀ : ℕ) *

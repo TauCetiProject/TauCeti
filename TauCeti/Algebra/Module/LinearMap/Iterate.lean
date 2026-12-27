@@ -26,8 +26,8 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 ## Main results
 
 * `LinearMap.semilinearIterate`: the iterate with a specified scalar twist.
-* `LinearMap.zpowSMulIterate`: the multiple `u ^ c • φ^[n]` of an iterate by a power of a unit, with
-  a specified scalar twist.
+* `LinearMap.smulIterate`: the multiple `a • φ^[n]` of an iterate by a scalar, with a specified
+  scalar twist.
 * `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
   scalar twist is the identity.
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
@@ -93,24 +93,24 @@ def semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ)
     (v : V) : φ.semilinearIterate hn v = φ^[n] v := (rfl)
 
-/-- The multiple `u ^ c • φ^[n]` of the `n`-fold iterate of a `σ`-semilinear map by a power of a
-unit `u`. It is `τ`-semilinear when `τ = σ^[n]`. -/
-def zpowSMulIterate {E V : Type*} [CommSemiring E] [AddCommMonoid V] [Module E V]
-    {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ} (hn : (σ : E → E)^[n] = τ) :
-    V →ₛₗ[τ] V :=
-  u ^ c • φ.semilinearIterate hn
+/-- The multiple `a • φ^[n]` of the `n`-fold iterate of a `σ`-semilinear map by a scalar `a` whose
+action commutes with the one of `E`. It is `τ`-semilinear when `τ = σ^[n]`. -/
+def smulIterate {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V] [DistribSMul S V]
+    [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) : V →ₛₗ[τ] V :=
+  a • φ.semilinearIterate hn
 
-/-- The underlying function of `LinearMap.zpowSMulIterate`. -/
-@[simp] theorem coe_zpowSMulIterate {E V : Type*} [CommSemiring E] [AddCommMonoid V]
-    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ}
-    (hn : (σ : E → E)^[n] = τ) : ⇑(φ.zpowSMulIterate u c hn) = u ^ c • φ^[n] := by
-  simp [zpowSMulIterate]
+/-- The underlying function of `LinearMap.smulIterate`. -/
+@[simp] theorem coe_smulIterate {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    [DistribSMul S V] [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) : ⇑(φ.smulIterate a hn) = a • φ^[n] := by
+  simp [smulIterate]
 
-/-- The value of `LinearMap.zpowSMulIterate` at a vector. As for
-`LinearMap.restrictScalarsₛₗ_apply`, `simp` proves this by `LinearMap.coe_zpowSMulIterate`. -/
-theorem zpowSMulIterate_apply {E V : Type*} [CommSemiring E] [AddCommMonoid V]
-    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (u : Eˣ) (c : ℤ) {n : ℕ}
-    (hn : (σ : E → E)^[n] = τ) (x : V) : φ.zpowSMulIterate u c hn x = u ^ c • φ^[n] x := by
+/-- The value of `LinearMap.smulIterate` at a vector. As for `LinearMap.restrictScalarsₛₗ_apply`,
+`simp` proves this by `LinearMap.coe_smulIterate`. -/
+theorem smulIterate_apply {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    [DistribSMul S V] [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) (x : V) : φ.smulIterate a hn x = a • φ^[n] x := by
   simp
 
 /-- The iterate of a semilinear endomorphism is linear when the corresponding iterate

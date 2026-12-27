@@ -231,10 +231,10 @@ theorem span_range_basis {ι : Type*} [Finite ι] {σ₀ : A₀ →+* A₀}
     Φ.IsPureModel ϖ c d (span A₀ (Set.range e)) := by
   have : RingHomSurjective σ₀ := ⟨hσ₀⟩
   have hσ' := RingHom.pow_apply_algebraMap hσ d
-  let Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm
+  let Θ := Φ.smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm
   have hΘe (i : ι) : Θ (e i) = e' i := by simp [Θ, he]
   refine .of_fg hd (fg_span (Set.finite_range e)) e.isBaseChange_span ?_
-  rw [← Φ.coe_zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm]
+  rw [← Φ.coe_smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm]
   have hσd : Injective (σ ^ d) := by simpa using hσi.iterate d
   have hrepr (z : M) (i : ι) : e'.repr (Θ z) i = (σ ^ d) (e.repr z i) := by
     rw [repr_apply_of_forall_apply_eq_smul (b := e) (a := 1) (by simp [hΘe]), Pi.one_apply, mul_one]
@@ -255,7 +255,7 @@ noncomputable def frobeniusEquiv (h : Φ.IsPureModel ϖ c d M₀) {τ τ' : A₀
     [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
     (hτ : ∀ a, σ^[d] (algebraMap A₀ A a) = algebraMap A₀ A (τ a)) : M₀ ≃ₛₗ[τ] M₀ :=
   let Θ : M →ₛₗ[τ] M :=
-    (Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
+    (Φ.smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm).restrictScalarsₛₗ (by simpa using hτ)
   have hΘ : Set.BijOn Θ M₀ M₀ := by simpa [Θ] using h.bijOn
   .ofBijective (Θ.restrict fun _ hx ↦ hΘ.mapsTo hx) ((bijective_restrict_iff _).2 hΘ)
 
@@ -274,7 +274,7 @@ protected theorem bijective (h : Φ.IsPureModel ϖ c d M₀) {σ₀ : A₀ →+*
     (hσ₀ : Surjective σ₀) : Bijective Φ := by
   have : RingHomSurjective σ₀ := ⟨hσ₀⟩
   have hσ' := RingHom.pow_apply_algebraMap hσ d
-  let Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm
+  let Θ := Φ.smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm
   have hbij : Set.BijOn (Θ.restrictScalarsₛₗ hσ') M₀ M₀ := by simpa [Θ] using h.bijOn
   have hΘ : Bijective Θ := h.isBaseChange.bijective_of_bijective h.isBaseChange
     (σ₀ ^ d).surjective (by simpa using hσb.iterate d) hσ'
@@ -312,14 +312,14 @@ theorem baseChange {B₀ B : Type*} [CommRing B₀] [CommRing B] [Algebra A₀ B
     exact fg_span (T.finite_toSet.image f)
   · have : RingHomSurjective σ₀ := ⟨hσ₀⟩
     have : RingHomSurjective τ₀ := ⟨hτ₀⟩
-    rw [← Ψ.coe_zpowSMulIterate _ c (RingHom.coe_pow τ d).symm]
+    rw [← Ψ.coe_smulIterate (_ ^ c) (RingHom.coe_pow τ d).symm]
     refine hf.bijOn_span_image h.isBaseChange (σ₀ ^ d).surjective (by simpa using hτb.iterate d)
       (RingHom.pow_apply_algebraMap hσ d) (RingHom.pow_apply_algebraMap hτ d)
       (RingHom.pow_apply_algebraMap hτ' d)
-      (θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm) (fun x ↦ ?_) (by simpa using h.bijOn)
+      (θ := Φ.smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm) (fun x ↦ ?_) (by simpa using h.bijOn)
     have hit : Ψ^[d] (f x) = f (Φ^[d] x) :=
       ((Semiconj.iterate_right (f := f) (fun x ↦ (hΨ x).symm) d).eq x).symm
-    rw [zpowSMulIterate_apply, zpowSMulIterate_apply, hit, ← hsmul, map_zpow]
+    rw [smulIterate_apply, smulIterate_apply, hit, ← hsmul, map_zpow]
 
 end Automorphism
 
@@ -341,10 +341,10 @@ the twisted Frobenius `ϖ ^ c • Φ ^ d` of a `(c, d)`-pure model is bijective 
 theorem bijective_zpow_smul_iterate (h : Φ.IsPureModel ϖ c d M₀) [IsLocalization.Away π A]
     (hπ : algebraMap A₀ A π = ϖ) (hσϖ : σ ϖ = ϖ) : Bijective (ϖ ^ c • Φ^[d]) := by
   have hbij := h.bijOn
-  rw [← Φ.coe_zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm] at hbij ⊢
-  set Θ := Φ.zpowSMulIterate ϖ c (RingHom.coe_pow σ d).symm with hΘ'
+  rw [← Φ.coe_smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm] at hbij ⊢
+  set Θ := Φ.smulIterate (ϖ ^ c) (RingHom.coe_pow σ d).symm with hΘ'
   have hΘ (n : ℕ) (x : M) : Θ (ϖ ^ n • x) = ϖ ^ n • Θ x := by
-    simp only [hΘ', zpowSMulIterate_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
+    simp only [hΘ', smulIterate_apply, ← zpow_natCast ϖ n, iterate_map_zpow_smul Φ hσϖ]
     exact smul_comm _ _ _
   refine ⟨(injective_iff_map_eq_zero Θ).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨n, hn⟩ := h.exists_pow_smul_mem hπ x
@@ -372,7 +372,7 @@ theorem exists_of_mul {m : ℕ} (h : Φ.IsPureModel ϖ (c * m) (d * m) M₀)
   have hm : 0 < m := Nat.pos_of_mul_pos_left h.pos
   have : RingHomSurjective σ₀ := ⟨hσ₀⟩
   let Θ (j : ℕ) : M →ₛₗ[σ₀ ^ (d * j)] M :=
-    (Φ.zpowSMulIterate ϖ (c * j) (RingHom.coe_pow σ (d * j)).symm).restrictScalarsₛₗ
+    (Φ.smulIterate (ϖ ^ (c * j)) (RingHom.coe_pow σ (d * j)).symm).restrictScalarsₛₗ
       (RingHom.pow_apply_algebraMap hσ (d * j))
   have hΘ' (j : ℕ) : ⇑(Θ j) = ϖ ^ (c * j) • Φ^[d * j] := by simp [Θ]
   have hΘ (j : ℕ) : ⇑(Θ j) = (ϖ ^ c • Φ^[d])^[j] := by
