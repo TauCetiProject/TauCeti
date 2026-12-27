@@ -19,16 +19,15 @@ extra circle reindexes by its inverse. The input equivalence can be composed
 from the circle equivalence for adjoining a crossingless component and an
 identification of that state with the merge source.
 
-These are per-resolution identities needed for KhovanovHomology §7.7, maps of movies:
-the birth-then-merge side of Jacobsson's movie move 9 and the time-reversed split-then-death side
+These per-resolution identities are the local birth-then-merge computation behind
+Jacobsson's movie move 9 and its time-reversed split-then-death computation: both
 agree with the identity after reindexing the surviving circles. Jacobsson, *An invariant of
 link cobordisms from Khovanov homology*, §5 (movie move 9), p. 1245 and Figure 35 on p. 1247,
 computes these Morse maps; §3.3.2 describes the elementary Morse maps.
 
-The geometric birth disc and band must supply `e` and the condition that the born circle meets
-the saddle. The cube compatibility, signs and chain-level assembly remain to be constructed
-before these identities give the local comparison `F_L − εF_R = dH + Hd` required by §7.7.
-This file supplies neither that chain homotopy nor the geometric movie relation.
+The equivalence `e` and the condition that the born circle meets the saddle are hypotheses.
+The results concern a single resolution and assert nothing about crossing signs,
+compatibility with the cube differential, or chain homotopies.
 -/
 
 public section
