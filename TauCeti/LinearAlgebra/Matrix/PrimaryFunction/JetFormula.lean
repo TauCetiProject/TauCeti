@@ -31,19 +31,18 @@ contrast to the definition of `TauCeti.primaryFunction` through a Hermite interp
 `(A - μ) P_μ` are known.
 
 On the generalized eigenspace of `μ`, `(A - μ)^{r_μ}` vanishes
-(`TauCeti.sub_smul_one_pow_jordanIndex_mulVec_eq_zero`), so the value of a polynomial `p` at `A`
-on a generalized eigenvector is its Taylor polynomial at `μ` of degree below `r_μ`
+(`Module.End.maxGenEigenspace_eq_genEigenspace_rootMultiplicity`), so the value of a polynomial
+`p` at `A` on a generalized eigenvector is its Taylor polynomial at `μ` of degree below `r_μ`
 (`TauCeti.aeval_mulVec_eq_sum_of_mem_maxGenEigenspace`, the matrix case of
 `Module.End.aeval_apply_eq_sum_of_mem_genEigenspace`). For a Hermite interpolant the Taylor
 coefficients are the normalized jet `jet μ j / j!`, which gives the action of the primary function
 on generalized eigenvectors (`TauCeti.primaryFunction_mulVec_of_mem_maxGenEigenspace`) and then the
-jet formula. The first two statements hold over any field; the two about the primary function need
-characteristic zero, where every jet has a Hermite interpolant and the factorials are invertible.
+jet formula. The statement about polynomials holds over any field; the two about the primary
+function need characteristic zero, where every jet has a Hermite interpolant and the factorials
+are invertible.
 
 ## Main results
 
-* `TauCeti.sub_smul_one_pow_jordanIndex_mulVec_eq_zero`: `(A - μ)^{r_μ}` kills the generalized
-  eigenspace of `μ`.
 * `TauCeti.aeval_mulVec_eq_sum_of_mem_maxGenEigenspace`: a polynomial at `A` acts on a generalized
   eigenvector for `μ` through its Hasse derivatives at `μ` of orders below `r_μ`.
 * `TauCeti.primaryFunction_mulVec_of_mem_maxGenEigenspace`: the primary function acts on a
@@ -63,17 +62,6 @@ open scoped Nat
 namespace TauCeti
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-
-/-- On the generalized eigenspace of `A` for `μ`, the matrix `A - μ` is nilpotent of order at most
-the index of `μ`: `(A - μ)^{r_μ}` kills every generalized eigenvector for `μ`. For `μ` not an
-eigenvalue the index is `0` and the generalized eigenspace is `0`. -/
-theorem sub_smul_one_pow_jordanIndex_mulVec_eq_zero {A : Matrix n n K} {μ : K} {v : n → K}
-    (hv : v ∈ maxGenEigenspace A.mulVecLin μ) : (A - μ • 1) ^ jordanIndex A μ *ᵥ v = 0 := by
-  rw [maxGenEigenspace_eq_genEigenspace_rootMultiplicity (.of_finite K _), minpoly_mulVecLin,
-    ← jordanIndex_def, mem_genEigenspace_nat, LinearMap.mem_ker] at hv
-  have hsub : (A - μ • 1).mulVecLin = A.mulVecLin - μ • 1 :=
-    LinearMap.ext fun w ↦ by simp
-  rw [← mulVecLin_apply, mulVecLin_pow, hsub, hv]
 
 /-- **Polynomials on a generalized eigenspace.** On a generalized eigenvector `v` of `A` for `μ`,
 the value of a polynomial `p` at `A` is given by the Taylor expansion of `p` at `μ`, truncated

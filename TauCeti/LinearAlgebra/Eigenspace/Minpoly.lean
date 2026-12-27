@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -121,11 +122,9 @@ theorem maxGenEigenspace_eq_genEigenspace_rootMultiplicity {f : End K V} (hf : I
   -- Write the minimal polynomial as `(X - μ)^m * q` with `q` coprime to `X - μ`.
   obtain ⟨q, hq, hdvd⟩ :=
     (minpoly K f).exists_eq_pow_rootMultiplicity_mul_and_not_dvd (minpoly.ne_zero hf) μ
-  have hX (j : ℕ) : aeval f ((X - C μ) ^ j) = (f - μ • 1) ^ j := by
-    simp [Algebra.algebraMap_eq_smul_one]
   have hle := ker_aeval_le_ker_aeval_of_isCoprime (f := f) (P := (X - C μ) ^ k)
     (hq ▸ minpoly.aeval K f) ((irreducible_X_sub_C μ).coprime_iff_not_dvd.2 hdvd).pow_left
-  rw [hX, hX] at hle
-  exact mem_genEigenspace_nat.2 (hle hk)
+  rw [← genEigenspace_nat_eq_ker_aeval, ← genEigenspace_nat_eq_ker_aeval] at hle
+  exact hle (mem_genEigenspace_nat.2 hk)
 
 end Module.End
