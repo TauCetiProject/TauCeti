@@ -18,7 +18,9 @@ import TauCeti.Data.ENNReal.InterpolatedExponent
 
 A function lying in both `L^{p₀}` and `L^{p₁}` lies in `Lᵖ` for every `0 < p₀ ≤ p ≤ p₁`, on an
 arbitrary measure space. Pointwise, `‖f‖ ^ p ≤ ‖f‖ ^ {p₀} + ‖f‖ ^ {p₁}` when `p₁` is finite,
-according as `‖f‖ ≤ 1` or not, and `‖f‖ ^ p ≤ ‖f‖_∞ ^ {p - p₀} ‖f‖ ^ {p₀}` when `p₁ = ∞`.
+according as `‖f‖ ≤ 1` or not, and `‖f‖ ^ p ≤ ‖f‖_∞ ^ {p - p₀} ‖f‖ ^ {p₀}` when `p₁ = ∞`. The
+latter gives `‖f‖_p ^ p ≤ C ^ (p - p₀) ‖f‖_{p₀} ^ {p₀}` whenever `‖f‖ ≤ C` almost everywhere
+(`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`).
 
 This inclusion `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` for `0 < p₀ ≤ p ≤ p₁` is what lets an operator bounded
 into two `Lᵖ` spaces be compared with its values in the intermediate space, as in the Riesz–Thorin
@@ -91,6 +93,24 @@ namespace MeasureTheory
 variable {α ε : Type*} {mα : MeasurableSpace α} {μ : Measure α} [TopologicalSpace ε]
   [ContinuousENorm ε]
 
+/-- **`Lᵖ`–`L^∞` interpolation for a bounded function.** If `‖f‖ ≤ C` almost everywhere and
+`0 < p ≤ q < ∞`, then `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p`. -/
+theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {f : α → ε} {p q C : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) (hpq : p ≤ q) (hq : q ≠ ∞)
+    (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
+    eLpNorm f q μ ^ q.toReal ≤ C ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal := by
+  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  have hq0 : q ≠ 0 := (hp.bot_lt.trans_le hpq).ne'
+  have hr : 0 ≤ q.toReal - p.toReal := sub_nonneg.2 (ENNReal.toReal_mono hq hpq)
+  rw [eLpNorm_eq_eLpNorm' hq0 hq hf, eLpNorm_eq_eLpNorm' hp hp' hf,
+    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hq0 hq),
+    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hp hp'),
+    ← lintegral_const_mul'' _ (hf.eNorm.pow_const _)]
+  refine lintegral_mono_ae (hC.mono fun x hx ↦ ?_)
+  calc ‖f x‖ₑ ^ q.toReal = ‖f x‖ₑ ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
+    _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
+
 /-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` for every `p₀ ≤ p ≤ p₁`, provided
 `p₀ ≠ 0`. -/
 theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : MemLp f p₀ μ)
@@ -99,27 +119,19 @@ theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : Me
   · rwa [top_le_iff.1 h₁] at hf₁
   have hp0 : p ≠ 0 := (hp₀.bot_lt.trans_le h₀).ne'
   have hmeas := hf₀.aestronglyMeasurable
-  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2
-    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_)
-  have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
-    hf₀.eLpNorm_lt_top
   have hle : p₀.toReal ≤ p.toReal := ENNReal.toReal_mono hp h₀
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 ?_
   rcases eq_or_ne p₁ ∞ with rfl | hp₁
-  · -- `f` is essentially bounded by `C`, so `‖f‖ ^ p ≤ C ^ (p - p₀) * ‖f‖ ^ p₀`.
-    set C := eLpNormEssSup f μ
-    have hC : C ≠ ∞ := by simpa [C, eLpNorm_exponent_top hmeas] using hf₁.eLpNorm_lt_top.ne
-    have hr : 0 ≤ p.toReal - p₀.toReal := sub_nonneg.2 hle
-    calc ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ
-        ≤ ∫⁻ a, C ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal ∂μ := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with a ha
-          calc ‖f a‖ₑ ^ p.toReal = ‖f a‖ₑ ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal := by
-                rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
-            _ ≤ C ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal := by gcongr
-      _ < ∞ := by
-        rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hr hC)]
-        exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hr hC) hI₀
+  · -- `f` is essentially bounded by `C = ‖f‖_∞`, so `‖f‖_p ^ p ≤ C ^ (p - p₀) ‖f‖_{p₀} ^ p₀`.
+    rw [← ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp)]
+    exact (eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hmeas hp₀ h₀ hp
+      (ae_le_eLpNormEssSup.mono fun _ h ↦ h.trans eLpNormEssSup_le_eLpNorm_top)).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hle) hf₁.eLpNorm_ne_top)
+        (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hf₀.eLpNorm_ne_top))
   · -- `‖f‖ ^ p` is dominated by `‖f‖ ^ p₀` where `‖f‖ ≤ 1` and by `‖f‖ ^ p₁` elsewhere.
+    rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas]
+    have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
+      hf₀.eLpNorm_lt_top
     have hI₁ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
       (hp0.bot_lt.trans_le h₁).ne' hp₁ hf₁.eLpNorm_lt_top
     have hle₁ : p.toReal ≤ p₁.toReal := ENNReal.toReal_mono hp₁ h₁
