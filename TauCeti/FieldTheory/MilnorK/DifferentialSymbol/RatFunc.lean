@@ -104,7 +104,7 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
   have := Algebra.FormallySmooth.comp K k k[X]
   have := Algebra.FormallySmooth.comp K k[X] v.valuationSubring
   -- The identification of the residue field with `k[t]/(π)` is `K`-linear.
-  have he (r : K) : (residueFieldEquivQuotient hi).toRingHom
+  have he (r : K) : (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom
       (algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r) = algebraMap K _ r := by
     have h : algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r =
         IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) (algebraMap K k[X] r),
@@ -113,13 +113,14 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
         IsLocalRing.ResidueField.algebraMap_eq]
       refine congrArg _ (Subtype.ext ?_)
       simp only [← ValuationSubring.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-    rw [h, RingEquiv.coe_toRingHom, residueFieldEquivQuotient_residue,
+    rw [h, RingEquiv.coe_toRingHom, adicOfIrreducibleResidueFieldEquivQuotient_residue,
       ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   let e : IsLocalRing.ResidueField v.valuationSubring →ₐ[K] k[X] ⧸ Ideal.span {π} :=
-    { (residueFieldEquivQuotient hi).toRingHom with commutes' := he }
+    { (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom with commutes' := he }
   have hv := ord_polyUnit_self hi
   rw [ratFuncResidue_eq_map_milnorResidue hi hv,
-    show (residueFieldEquivQuotient hi).toRingHom = e from (AlgHom.toRingHom_mk _ _).symm,
+    show (adicOfIrreducibleResidueFieldEquivQuotient hi).toRingHom = e from
+      (AlgHom.toRingHom_mk _ _).symm,
     ← map_dlog, v.dlog_milnorResidue_eq_zero _ hv hx, map_zero]
 
 /-- The case of `TauCeti.MilnorK.dlog_ratFuncResidue_eq_zero` where `k` contains a perfect
@@ -155,9 +156,8 @@ private theorem dlog_eq_zero_of_dlog_map_C_eq_zero
     (h : dlog A (map (RatFunc.C : k →+* RatFunc k) c) = 0) : dlog A c = 0 := by
   have hX := dlog_ratFuncResidue_eq_zero hA (irreducible_X (R := k))
     (x := map RatFunc.C c * ofUnit (Units.mk0 RatFunc.X RatFunc.X_ne_zero)) (by simp [h])
-  rw [ratFuncResidue_map_C_mul, ratFuncResidue_ofUnit, Units.val_mk0, ← RatFunc.algebraMap_X,
-    ord_adicOfIrreducible_algebraMap_irreducible irreducible_X irreducible_X,
-    ite_eq_left (.refl _), Int.cast_one, mul_one] at hX
+  rw [ratFuncResidue_map_C_mul, ratFuncResidue_ofUnit, Units.val_mk0,
+    ord_adicOfIrreducible_X_self, Int.cast_one, mul_one] at hX
   let e : k[X] ⧸ Ideal.span {(X : k[X])} →ₐ[k] k :=
     Ideal.Quotient.liftₐ _ (aeval (0 : k)) fun a ha ↦ by
       obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.1 ha

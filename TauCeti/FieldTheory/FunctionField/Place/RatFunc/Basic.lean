@@ -33,8 +33,8 @@ becomes the bijection `TauCeti.Place.ratFuncEquiv`.
 * `TauCeti.Place.inftyResidueFieldEquiv`: the identification of its residue field with `k`.
 * `TauCeti.Place.adicOfIrreducible`: the finite place of an irreducible polynomial `q`, with
   `TauCeti.Place.adicOfIrreducibleResidueFieldEquiv` identifying its residue field with `k[X]/(q)`;
-  `TauCeti.Place.residueFieldEquivQuotient` is the same identification for the residue field of the
-  valuation subring.
+  `TauCeti.Place.adicOfIrreducibleResidueFieldEquivQuotient` is the same identification for the
+  residue field of the valuation subring.
 * `TauCeti.Place.ratFuncEquiv` and `TauCeti.Place.ratFuncEquivMonicIrreducible`: the classification
   of the places of `k(x)`, indexed by the height-one primes of `k[X]` and by the monic irreducible
   polynomials respectively.
@@ -386,18 +386,19 @@ theorem adicOfIrreducibleResidueFieldEquiv_mk {q : k[X]} (hq : Irreducible q) (r
 `k[X] / (q)`, for the residue field of the valuation subring. This is the form for reduced unit
 parts and the residues of Milnor K-theory, which take values in that residue field; compare
 `TauCeti.Place.residueFieldEquivValuationSubring`. -/
-def residueFieldEquivQuotient {q : k[X]} (hq : Irreducible q) :
+def adicOfIrreducibleResidueFieldEquivQuotient {q : k[X]} (hq : Irreducible q) :
     IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring ≃+*
       k[X] ⧸ Ideal.span {q} :=
   (adicOfIrreducible hq).residueFieldEquivValuationSubring.symm.trans
     (adicOfIrreducibleResidueFieldEquiv hq).symm.toRingEquiv
 
 @[simp]
-theorem residueFieldEquivQuotient_residueFieldEquivValuationSubring {q : k[X]}
+theorem adicOfIrreducibleResidueFieldEquivQuotient_residueFieldEquivValuationSubring {q : k[X]}
     (hq : Irreducible q) (x : (adicOfIrreducible hq).ResidueField) :
-    residueFieldEquivQuotient hq ((adicOfIrreducible hq).residueFieldEquivValuationSubring x) =
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        ((adicOfIrreducible hq).residueFieldEquivValuationSubring x) =
       (adicOfIrreducibleResidueFieldEquiv hq).symm x := by
-  simp [residueFieldEquivQuotient]
+  simp [adicOfIrreducibleResidueFieldEquivQuotient]
 
 /-- Reduction at a place equal to `P` is reduction at `P` followed by the cast between the residue
 fields. -/
@@ -411,9 +412,11 @@ private theorem residue_eq_cast {P Q : Place k (RatFunc k)} (h : P = Q) (x : P.i
 /-- The residue of a polynomial at the place of an irreducible polynomial `q` is its class
 modulo `q`. -/
 @[simp]
-theorem residueFieldEquivQuotient_residue {q : k[X]} (hq : Irreducible q) (r : k[X])
+theorem adicOfIrreducibleResidueFieldEquivQuotient_residue {q : k[X]} (hq : Irreducible q)
+    (r : k[X])
     (hr : algebraMap k[X] (RatFunc k) r ∈ (adicOfIrreducible hq).valuation.valuationSubring) :
-    residueFieldEquivQuotient hq (IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) r, hr⟩) =
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        (IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) r, hr⟩) =
       Ideal.Quotient.mk _ r := by
   -- The only step not handled by `simp`: the place of `q` is `ofPrime` of its height-one prime,
   -- so reduction at it is reduction at `ofPrime` followed by a cast of residue fields.
@@ -428,7 +431,7 @@ theorem residueFieldEquivQuotient_residue {q : k[X]} (hq : Irreducible q) (r : k
     rw [algebraMap_residueField, ← residue_eq_cast (adicOfIrreducible_def hq).symm _
       (by rw [hx, integers_def]; exact hr)]
     exact congrArg _ (Subtype.ext hx.symm)
-  simpa [residueFieldEquivQuotient, AlgEquiv.symm_apply_eq] using key
+  simpa [adicOfIrreducibleResidueFieldEquivQuotient, AlgEquiv.symm_apply_eq] using key
 
 /-! ### The classification -/
 
