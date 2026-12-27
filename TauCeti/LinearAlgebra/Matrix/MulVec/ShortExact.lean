@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -89,6 +90,13 @@ theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
   simpa only [Matrix.mul_assoc, Units.inv_mul, Units.mul_inv, Matrix.mul_one] using hh
 
 end
+
+/-- Over a commutative ring, frame invariance in the simp normal form for matrix inverses. -/
+@[simp] theorem shortExact_changeBasis_inv_iff [CommRing R] [Fintype p]
+    [DecidableEq m] [DecidableEq n] [DecidableEq p] {A : Matrix n m R} {B : Matrix p n R}
+    (Q : (Matrix m m R)ˣ) (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
+    (P.val * A * Q.val).ShortExact (T.val * B * P.val⁻¹) ↔ A.ShortExact B := by
+  rw [← coe_units_inv, shortExact_changeBasis_iff]
 
 section
 variable {q : Type*} [Fintype q]
