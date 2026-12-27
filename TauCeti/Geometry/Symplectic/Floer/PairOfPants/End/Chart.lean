@@ -43,9 +43,10 @@ The sign-normalized charts and their Hamiltonians are developed in
 ## Main results
 
 * `TauCeti.Floer.continuousAt_endSign_mul_re_endCoord`,
-  `TauCeti.Floer.isOpen_endSign_mul_re_endCoord_lt`: in real coordinates the signed longitudinal
-  coordinate of an end is continuous away from its center, and the part of `S` where it is less
-  than a bound is open.
+  `TauCeti.Floer.isOpen_inter_preimage_fst_positiveEndCoord`: in real coordinates the signed
+  longitudinal coordinate of an end is continuous away from its center, and the part of `S` where it
+  lies in an open set is open; in particular the parts where it is less or greater than a bound
+  (`TauCeti.Floer.isOpen_fst_positiveEndCoord_lt`, `TauCeti.Floer.isOpen_lt_fst_positiveEndCoord`).
 * `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, the output end lies beyond `r`
   exactly off the disc `‖w‖ ≤ 2 exp (2πr)`; so beyond the height `1` it lies off the disc
   `‖w‖ ≤ 8` (`TauCeti.Floer.eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf`), and off the disc
@@ -191,16 +192,6 @@ theorem continuousAt_endSign_mul_re_endCoord (q : Puncture) {z : ℝ × ℝ}
       z :=
   continuousAt_const.mul ((q.contDiffAt_re_endCoord hz (n := 0)).continuousAt.comp
     Complex.equivRealProdCLM.symm.continuous.continuousAt)
-
-/-- The part of `S` on which the signed longitudinal coordinate `±s` of the end `q` is less than
-`a` is open in real coordinates. -/
-theorem isOpen_endSign_mul_re_endCoord_lt (q : Puncture) (a : ℝ) :
-    IsOpen (thricePuncturedSphereReal ∩
-      (fun z : ℝ × ℝ ↦ q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-        Iio a) :=
-  ContinuousOn.isOpen_inter_preimage (fun _ hz ↦ (continuousAt_endSign_mul_re_endCoord q
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)).continuousWithinAt)
-    isOpen_thricePuncturedSphereReal isOpen_Iio
 
 /-! ### Coordinates of the positive end chart -/
 
@@ -349,6 +340,23 @@ theorem contMDiffAt_coe_snd_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞}
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.prodMk contMDiff_const).contMDiffAt)
   refine h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
   simp [f, snd_positiveEndCoord]
+
+/-- The part of `S` whose heights on the end `q` lie in an open set is open in real coordinates. -/
+theorem isOpen_inter_preimage_fst_positiveEndCoord (q : Puncture) {O : Set ℝ} (hO : IsOpen O) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' O) :=
+  ContinuousOn.isOpen_inter_preimage (fun _ hz ↦
+    (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.continuousWithinAt)
+    isOpen_thricePuncturedSphereReal hO
+
+/-- The part of `S` below the height `a` of the end `q` is open in real coordinates. -/
+theorem isOpen_fst_positiveEndCoord_lt (q : Puncture) (a : ℝ) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Iio a) :=
+  isOpen_inter_preimage_fst_positiveEndCoord q isOpen_Iio
+
+/-- The part of `S` beyond the height `a` of the end `q` is open in real coordinates. -/
+theorem isOpen_lt_fst_positiveEndCoord (q : Puncture) (a : ℝ) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi a) :=
+  isOpen_inter_preimage_fst_positiveEndCoord q isOpen_Ioi
 
 /-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
 point of `S` strictly beyond the height `R₀` of `q`. -/
