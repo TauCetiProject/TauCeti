@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Lift
 
 /-!
 # Shared Euler-operator and Cartier-form machinery
@@ -181,23 +182,20 @@ theorem cartierForm_mem_cycles (S : Finset ι) :
   exact pow_smul_ι_D_mem_cycles (s j) (p - 1)
 
 include hb in
+/-- The local Cartier lift sends `ds_S` to `(∏ i ∈ S, s i ^ (p - 1)) ds_S`. -/
+private theorem cartierLift_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
+    cartierLift p b s (b.ExteriorAlgebra S) = cartierForm b s p S := by
+  rw [cartierForm_eq_prod hb, b.exteriorAlgebra_eq_prod_map_sort, map_list_prod, List.map_map,
+    List.map_map]
+  simp only [Function.comp_def, cartierLift_ι_basis, hb]
+
+include hb in
 /-- The inverse Cartier operator sends `ds_S` to the class of `(∏ i ∈ S, s i ^ (p - 1)) ds_S`. -/
 theorem inverseCartier_basis [Fact p.Prime] [CharP A p] (S : Finset ι) :
     inverseCartier p R A (b.ExteriorAlgebra S) =
       Ideal.Quotient.mk _ ⟨cartierForm b s p S, cartierForm_mem_cycles hb S⟩ := by
-  have h : (⟨cartierForm b s p S, cartierForm_mem_cycles hb S⟩ : (isDGAlgebra R A).cycles) =
-      (S.sort.map fun j ↦ (⟨_, pow_smul_ι_D_mem_cycles (R := R) (s j) (p - 1)⟩ :
-        (isDGAlgebra R A).cycles)).prod := by
-    refine Subtype.ext ?_
-    refine (cartierForm_eq_prod hb S).trans ?_
-    rw [← Subalgebra.coe_val, map_list_prod, List.map_map]
-    rfl
-  rw [h, b.exteriorAlgebra_eq_prod_map_sort, map_list_prod, map_list_prod, List.map_map,
-    List.map_map, List.map_map]
-  congr 1
-  refine List.map_congr_left fun j _ ↦ ?_
-  simp only [Function.comp_apply, ← hb]
-  exact inverseCartier_ι_D p R A (s j)
+  rw [← quotientMk_cartierLift p b s fun i ↦ (hb i).symm]
+  exact congrArg _ (Subtype.ext (cartierLift_basis hb S))
 
 end CartierForm
 
