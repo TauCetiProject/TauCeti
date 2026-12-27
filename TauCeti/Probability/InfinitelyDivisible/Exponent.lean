@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
@@ -52,11 +53,15 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   continuous.
 * `TauCeti.LevyTriplet.norm_exponent_le`: `‖ψ(t)‖ ≤ C (1 + t²)`, with an explicit `C`.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
+* `TauCeti.LevyTriplet.zero_exponent`, `TauCeti.LevyTriplet.exponent_add`: the exponent of the zero
+  triplet is `0`, and the exponent of `T + S` is the sum of the exponents.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
+* `TauCeti.HasLevyTriplet.conv`, `TauCeti.HasLevyTriplet.map_add`: triplets add under convolution,
+  hence under sums of independent random variables.
 
 The integrand bound, the integrability and the properties of the exponent, except for its growth
 bound `TauCeti.LevyTriplet.norm_exponent_le`, are adapted from the `lean-CKMA` project
@@ -354,6 +359,21 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
   push_cast
   ring
 
+/-- The Lévy–Khintchine exponent of the zero triplet is `0`. -/
+@[simp]
+theorem zero_exponent (u : ℝ) : (0 : LevyTriplet).exponent u = 0 := by
+  simp [exponent_def]
+
+/-- **The exponent of a sum of triplets.** The Lévy–Khintchine exponent of `T + S` is the sum of the
+exponents of `T` and `S`. -/
+@[simp]
+theorem exponent_add (T S : LevyTriplet) (u : ℝ) :
+    (T + S).exponent u = T.exponent u + S.exponent u := by
+  simp only [exponent_def, add_drift, add_gaussVar, add_levyMeasure,
+    integral_add_measure (T.integrable_levyIntegrand u) (S.integrable_levyIntegrand u)]
+  push_cast
+  ring
+
 /-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite, the
 truncation term integrates separately and
 `ψ(t) = i (b - ∫ x 1_{|x| ≤ 1} dν) t - σ² t² / 2 + ∫ (e^{itx} - 1) dν(x)`. -/
@@ -427,5 +447,24 @@ theorem HasLevyTriplet.measure_eq {μ ν : Measure ℝ} {T : LevyTriplet} (hμ :
   have := hμ.isProbabilityMeasure
   have := hν.isProbabilityMeasure
   exact Measure.ext_of_charFun <| funext fun t ↦ by rw [hμ.charFun_eq, hν.charFun_eq]
+
+/-- **Convolutions.** If `μ` has triplet `T` and `ν` has triplet `S`, then `μ ∗ ν` has triplet
+`T + S`. -/
+theorem HasLevyTriplet.conv {μ ν : Measure ℝ} {T S : LevyTriplet} (hμ : HasLevyTriplet μ T)
+    (hν : HasLevyTriplet ν S) : HasLevyTriplet (μ ∗ ν) (T + S) := fun t ↦ by
+  have := hμ.isProbabilityMeasure
+  have := hν.isProbabilityMeasure
+  rw [charFun_conv, hμ.charFun_eq, hν.charFun_eq, LevyTriplet.exponent_add, Complex.exp_add]
+
+/-- **Independent sums.** If `X` and `Y` are independent and their laws have the triplets `T` and
+`S`, then the law of `X + Y` has the triplet `T + S`. -/
+theorem HasLevyTriplet.map_add {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
+    {T S : LevyTriplet} (hX : HasLevyTriplet (P.map X) T) (hY : HasLevyTriplet (P.map Y) S)
+    (hXm : AEMeasurable X P) (hYm : AEMeasurable Y P) (hXY : ProbabilityTheory.IndepFun X Y P) :
+    HasLevyTriplet (P.map (X + Y)) (T + S) := by
+  have := hX.isProbabilityMeasure
+  have := hY.isProbabilityMeasure
+  rw [hXY.map_add_eq_map_conv_map₀' hXm hYm inferInstance inferInstance]
+  exact hX.conv hY
 
 end TauCeti
