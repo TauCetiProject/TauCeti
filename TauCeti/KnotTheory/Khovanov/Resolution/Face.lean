@@ -88,6 +88,7 @@ private theorem forall_card_circlesAt_eq_one_of_eq_of_ne {t t' : Fin n → Bool}
     · exact hjc' ▸ hc'
     exact absurd (h j hjc hjc') hj
 
+include hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' in
 /-- If one route around a face merges twice, both edges of the other route also merge. -/
 theorem card_circlesAt_eq_two_of_merge_merge
     (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2) :
@@ -99,6 +100,7 @@ theorem card_circlesAt_eq_two_of_merge_merge
   exact ⟨(D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mpr (by omega),
     (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₂u hc₂').mpr (by omega)⟩
 
+include hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' in
 /-- If one route around a face splits twice, both edges of the other route also split.
 This is the merge-count lemma applied to the face with all edges reversed. -/
 theorem card_circlesAt_eq_two_of_split_split
