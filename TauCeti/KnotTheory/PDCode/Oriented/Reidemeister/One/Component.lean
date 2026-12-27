@@ -15,8 +15,8 @@ public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
 inserting a kink into an arc. Every old half-edge stays on its original component,
 all four slots of the kink belong to the component of the cut arc, and each
 crossing-free circle keeps its label. Both orientations of the cut arc and both
-over-strand choices are included. The directed successor follows the kink in three steps
-and stays unchanged elsewhere. `CrossinglessLabeling.cast` keeps the orientation at each
+over-strand choices are included. See `PDCode.componentPerm_iterate_reidemeisterOne` for the
+three-step successor across the kink. `CrossinglessLabeling.cast` keeps the orientation at each
 unchanged label. The correspondence holds for arbitrary native codes.
 
 The component bijection commutes with orientation reversal: reversing after inserting
@@ -141,22 +141,6 @@ including incoming half-edges. -/
 @[simp] theorem reidemeisterOneComponentEquiv_symm_inr
     (i : Fin (D.reidemeisterOne h b).crossinglessComponentCount) :
     (D.reidemeisterOneComponentEquiv h b).symm (.inr i) = .inr (finCongr (by simp) i) := (rfl)
-
-/-- On old half-edges the directed successor takes three steps across the inserted kink and one
-step elsewhere. In particular, on outgoing half-edges this follows the original orientation. -/
-theorem componentPerm_iterate_reidemeisterOne (x : Fin (4 * n)) :
-    ((D.reidemeisterOne h b).toPDCode.componentPerm ^[
-        if x = h ∨ x = D.edgePair.val h then 3 else 1])
-        (halfEdgeSuccEquiv n (.inl x)) =
-      halfEdgeSuccEquiv n (.inl (D.toPDCode.componentPerm x)) := by
-  have hturn := crossingTurn_eq_permCongr_sumCongr (D.toPDCode.reidemeisterOne_halfEdge h b)
-  rcases eq_or_ne x h with rfl | hx
-  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
-      oppositeCrossingSlot_apply]
-  rcases eq_or_ne x (D.edgePair.val h) with rfl | hx'
-  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
-      oppositeCrossingSlot_apply]
-  · simp [hx, hx', PDCode.reidemeisterOne_edgePair_inl_of_ne, hturn, Equiv.permCongr_apply]
 
 /-- **Kink insertion commutes with orientation reversal on components.** Inserting a kink and then
 reversing every component sends each component where reversing first and then inserting the same
