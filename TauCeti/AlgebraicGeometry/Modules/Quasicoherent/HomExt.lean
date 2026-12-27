@@ -61,11 +61,14 @@ theorem hom_ext_of_iSup_eq_top_of_isAffineOpen {ι : Type*} {U : ι → X.Opens}
     (h : ∀ i, f.app (U i) = g.app (U i)) : f = g := by
   refine hom_ext_of_iSup_eq_top U hU fun i ↦ ?_
   have : IsAffine (U i) := hU' i
-  refine (sectionsFunctor_map_top_bijective _ _).injective (ModuleCat.hom_ext ?_)
-  ext t
-  have key (φ : M ⟶ N) := ConcreteCategory.congr_hom
-    (restrictFunctor_map_app_restrictAppTopIso_hom φ (U i)) t
-  refine (ConcreteCategory.bijective_of_isIso (N.restrictAppTopIso (U i)).hom).injective ?_
-  exact (key f).trans ((ConcreteCategory.congr_hom (h i) _).trans (key g).symm)
+  have key : ((restrictFunctor (U i).ι).map f).app ⊤ = ((restrictFunctor (U i).ι).map g).app ⊤ := by
+    rw [← cancel_mono (N.restrictAppTopIso (U i)).hom,
+      restrictFunctor_map_app_restrictAppTopIso_hom,
+      restrictFunctor_map_app_restrictAppTopIso_hom, h i]
+  refine (sectionsFunctor_map_top_bijective _ _).injective
+    (ModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_))
+  exact (sectionsFunctor_map_hom_apply ⊤ ((restrictFunctor (U i).ι).map f) t).trans
+    ((ConcreteCategory.congr_hom key t).trans
+      (sectionsFunctor_map_hom_apply ⊤ ((restrictFunctor (U i).ι).map g) t).symm)
 
 end AlgebraicGeometry.Scheme.Modules

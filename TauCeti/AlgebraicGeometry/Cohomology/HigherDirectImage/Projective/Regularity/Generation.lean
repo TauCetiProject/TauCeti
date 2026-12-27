@@ -170,6 +170,7 @@ theorem epi_counit_app_of_isMumfordRegular [F.IsQuasicoherent] (hF : isMumfordRe
     have h : ((tensorRight (TauCeti.tensorPow L n) ⋙ tensorLeft L) ⋙ P).map (cokernel.π ε) = 0 := by
       simpa using
         pushforward_map_twistingSheaf_whiskerLeft_eq_zero_of_isMumfordRegular hn ih
+    rw [TauCeti.tensorPow_succ]
     refine (NatIso.naturality_1 (Functor.isoWhiskerRight e P) (cokernel.π ε)).symm.trans ?_
     rw [h, zero_comp, comp_zero]
 

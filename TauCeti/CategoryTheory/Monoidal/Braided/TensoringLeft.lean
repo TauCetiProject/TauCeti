@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.End
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Left tensoring as a monoidal functor
@@ -92,9 +93,8 @@ def tensorRightCompTensorLeftIso (A B : C) :
     tensorRight A ⋙ tensorLeft B ≅ tensorRight (B ⊗ A) :=
   NatIso.ofComponents (fun M ↦ (α_ B M A).symm ≪≫ whiskerRightIso (β_ B M) A ≪≫ α_ M B A)
     fun f ↦ by
-      have h := congr($(braiding_naturality_right B f) ▷ A)
-      simp only [comp_whiskerRight] at h
-      simp [← reassoc_of% h]
+      simpa using
+        TauCeti.whiskerLeft_tensorHom_comp_associator_inv_braiding_associator_hom B f (𝟙 A)
 
 /-- The components of `tensorRightCompTensorLeftIso` braid `B` past `M`. -/
 @[simp] lemma tensorRightCompTensorLeftIso_hom_app (A B M : C) :
