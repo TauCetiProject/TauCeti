@@ -514,11 +514,8 @@ theorem Majorizes.mem_of_forall_robinHood_mem {ι : Type*} [Fintype ι] [Decidab
     {K : Set (ι → M)}
     (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : M), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
     {x y : ι → M} (hxy : Majorizes x y) (hy : y ∈ K) : x ∈ K := by
-  obtain ⟨s, hs⟩ := Fintype.exists_equiv_fin_antitone_comp_symm x
-  obtain ⟨t, ht⟩ := Fintype.exists_equiv_fin_antitone_comp_symm y
-  have hmv : Monovary x (y ∘ s.trans t.symm) := by
-    simpa [Function.comp_def] using (hs.monovary ht).comp_right s
-  obtain ⟨_, _, hx⟩ := ((majorizes_comp_perm_right_iff _).2 hxy).exists_mem_of_monovary
+  obtain ⟨σ, hmv⟩ := Fintype.exists_perm_monovary_comp x y
+  obtain ⟨_, _, hx⟩ := ((majorizes_comp_perm_right_iff σ).2 hxy).exists_mem_of_monovary
     (K := fun _ ↦ K) (fun _ ↦ hK) hmv (comp_perm_mem_of_forall_robinHood_mem hK _ hy)
   exact hx
 

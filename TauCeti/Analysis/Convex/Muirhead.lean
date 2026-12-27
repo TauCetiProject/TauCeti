@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.SchurConvex
+import TauCeti.Analysis.Convex.Majorization.SchurConvex
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!

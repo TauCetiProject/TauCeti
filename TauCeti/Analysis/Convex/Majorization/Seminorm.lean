@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.Convex.Majorization
-import TauCeti.Analysis.Convex.SchurConvex
+import TauCeti.Analysis.Convex.Majorization.SchurConvex
 
 /-!
 # Permutation-invariant seminorms are contracted by doubly stochastic matrices

@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
-import TauCeti.Analysis.Convex.Majorization
 import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
