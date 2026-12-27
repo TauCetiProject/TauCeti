@@ -520,7 +520,7 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComp
     intro x hx v
     rw [show (2 + L * R) * L * ‖x - c‖ = (2 + L * R) * (L * ‖x - c‖) by ring]
     refine (AlmostComplexStructure.norm_apply_adjoint_apply_sub_le hJ (hS x hx) v).trans ?_
-    have hε := (norm_nonneg _).trans (hS x hx)
+    have _hε := (norm_nonneg _).trans (hS x hx)
     have hle : 2 + L * ‖x - c‖ ≤ 2 + L * R := by linarith [hεM x hx]
     gcongr
   · -- The norm of `F x = G x ∘ S x` is at most `‖G x‖ ‖S x‖²`.
