@@ -291,6 +291,22 @@ theorem dense_preimage_nashModificationToBase
     toNashModification_nashModificationToBase]
   exact x.property
 
+/-- The part of the Nash modification over `U` is scheme-theoretically dense in it: it contains the
+image of `U`, which is scheme-theoretically dense in the scheme-theoretic image of `σ_U`. -/
+instance isSchemeTheoreticallyDominant_preimage_nashModificationToBase :
+    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι := by
+  have hrange : Set.range (toNashModification F r U hF hr) ⊆
+      Set.range (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι := by
+    rintro _ ⟨x, rfl⟩
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      toNashModification_nashModificationToBase]
+    exact x.property
+  have : IsSchemeTheoreticallyDominant
+      (IsOpenImmersion.lift _ _ hrange ≫ (nashModificationToBase F r U hF hr ⁻¹ᵁ U).ι) := by
+    rw [IsOpenImmersion.lift_fac]
+    infer_instance
+  exact .of_comp (IsOpenImmersion.lift _ _ hrange) _
+
 /-- If the open `U` is dense, and reduced or quasi-compact in `X`, it is a modification witness for
 the projection of the Nash modification: `U` and its preimage are dense, and the projection is an
 isomorphism over `U`. -/
