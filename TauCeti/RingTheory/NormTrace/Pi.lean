@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.RingTheory.Norm.Basic
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.LinearAlgebra.Trace.Pi
@@ -23,13 +24,12 @@ For an algebra equivalent to a finite product of finite free algebras,
 The scalar-extension identities used by the number-field local-global development live in
 `TauCeti.RingTheory.NormTrace.BaseChange`.
 
-For a finite product of copies of a commutative ring, `Algebra.trace_pi_apply` identifies
-the trace with summation. `Algebra.linearMap_pi_apply` gives the diagonal and
-`Algebra.trace_pi_linearMap` computes their composite. The lemmas
-`Algebra.linearMap_pi_comp_equiv`, `Algebra.trace_pi_comp_equiv` and
-`Algebra.normalized_trace_pi_comp_equiv` give invariance under reindexing.
-When the cardinality is a unit,
-`Algebra.normalized_trace_pi_linearMap` gives a left inverse to the diagonal.
+For a finite product of copies of a commutative ring, `Algebra.trace_pi_self` identifies
+the trace with summation. The theorem `Algebra.trace_pi_linearMap` computes the trace of the
+diagonal. Both `Algebra.trace_pi_comp_equiv` and
+`Algebra.ringInverse_card_smul_trace_pi_comp_equiv` describe reindexing.
+When the cardinality is a unit, `Algebra.ringInverse_card_smul_trace_pi_comp_linearMap`
+gives a left inverse to the diagonal.
 
 ## References
 
@@ -129,46 +129,36 @@ open scoped Ring
 
 variable {κ : Type*}
 
-omit [Fintype ι] in
-/-- The diagonal into a product of copies of the base ring is the algebra linear map. -/
-@[simp]
-theorem Algebra.linearMap_pi_apply (x : K) (i : ι) :
-    Algebra.linearMap K (ι → K) x i = x := by
-  rw [Algebra.linearMap_apply, Pi.algebraMap_apply, Algebra.algebraMap_self_apply]
-
 /-- The trace of a split algebra is summation over its factors. -/
-theorem Algebra.trace_pi_apply (x : ι → K) :
+theorem Algebra.trace_pi_self (x : ι → K) :
     Algebra.trace K (ι → K) x = ∑ i, x i := by
   simp only [Algebra.trace_pi, Algebra.trace_self, LinearMap.id_apply]
 
 /-- The trace of the diagonal is multiplication by the number of factors. -/
 theorem Algebra.trace_pi_linearMap (x : K) :
     Algebra.trace K (ι → K) (Algebra.linearMap K (ι → K) x) = (Fintype.card ι : K) * x := by
-  simp only [Algebra.trace_pi_apply, Algebra.linearMap_pi_apply, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul]
-
-omit [Fintype ι] in
-/-- Reindexing preserves the diagonal. -/
-theorem Algebra.linearMap_pi_comp_equiv (e : κ ≃ ι) (x : K) :
-    Algebra.linearMap K (ι → K) x ∘ e = Algebra.linearMap K (κ → K) x := by
-  funext i
-  simp only [Function.comp_apply, Algebra.linearMap_pi_apply]
+  rw [Algebra.linearMap_apply, Algebra.trace_algebraMap_of_basis (Pi.basisFun K ι), nsmul_eq_mul]
 
 omit [Fintype ι] in
 /-- Reindexing preserves the trace. -/
 theorem Algebra.trace_pi_comp_equiv (e : κ ≃ ι) (x : ι → K) :
     Algebra.trace K (κ → K) (x ∘ e) = Algebra.trace K (ι → K) x := by
-  exact Algebra.trace_eq_of_algEquiv (AlgEquiv.piCongrLeft' K (fun _ : ι ↦ K) e.symm) x
+  have h : AlgEquiv.piCongrLeft' K (fun _ : ι ↦ K) e.symm x = x ∘ e := by
+    rw [AlgEquiv.piCongrLeft'_apply]
+    -- For a constant family, reindexing evaluates at `e.symm.symm`, definitionally `e`.
+    rfl
+  rw [← h, Algebra.trace_eq_of_algEquiv]
 
 /-- Reindexing preserves the trace scaled by the inverse cardinality. -/
-theorem Algebra.normalized_trace_pi_comp_equiv [Fintype κ] (e : κ ≃ ι) (x : ι → K) :
+theorem Algebra.ringInverse_card_smul_trace_pi_comp_equiv [Fintype κ] (e : κ ≃ ι) (x : ι → K) :
     ((Fintype.card κ : K)⁻¹ʳ • Algebra.trace K (κ → K)) (x ∘ e) =
       ((Fintype.card ι : K)⁻¹ʳ • Algebra.trace K (ι → K)) x := by
   rw [LinearMap.smul_apply, LinearMap.smul_apply, Algebra.trace_pi_comp_equiv,
     Fintype.card_congr e]
 
 /-- If the cardinality is a unit, the normalized trace splits the diagonal. -/
-theorem Algebra.normalized_trace_pi_linearMap (h : IsUnit (Fintype.card ι : K)) :
+theorem Algebra.ringInverse_card_smul_trace_pi_comp_linearMap
+    (h : IsUnit (Fintype.card ι : K)) :
     ((Fintype.card ι : K)⁻¹ʳ • Algebra.trace K (ι → K)).comp
       (Algebra.linearMap K (ι → K)) = LinearMap.id := by
   apply LinearMap.ext

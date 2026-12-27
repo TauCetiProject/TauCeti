@@ -94,6 +94,7 @@ algebra map `R → (ι → A)` of the product algebra.
   characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `TauCeti.Algebra.linearMap_pi_comp`: precomposition preserves the diagonal.
 * `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
@@ -455,6 +456,12 @@ variable {R A}
 theorem AlgHom.funLeft_apply (f : ι' → ι) (g : Π i, A i) (j : ι') :
     AlgHom.funLeft R A f g j = g (f j) := by
   rfl
+
+/-- Precomposition along any map of index types preserves the diagonal. -/
+theorem Algebra.linearMap_pi_comp (f : ι' → ι) (x : R) :
+    Algebra.linearMap R (ι → R) x ∘ f = Algebra.linearMap R (ι' → R) x := by
+  -- For a constant family, `funLeft` acts by precomposition.
+  exact (AlgHom.funLeft R (fun _ : ι ↦ R) f).commutes x
 
 /-- Precomposition with the identity map is the identity algebra homomorphism. -/
 @[simp]
