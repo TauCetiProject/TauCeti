@@ -74,20 +74,27 @@ theorem Scheme.Hom.exists_elementaryEtale_isFinite_flat_surjective {X S : Scheme
   have : IsFinite q := hfin
   -- Its image `W` is open, as `q` is flat and locally of finite presentation.
   let W : U.Opens := ⟨Set.range q, q.isOpenMap.isOpen_range⟩
-  have huW : u ∈ W := ⟨v, hvu⟩
+  have hqv : q v = u :=
+    (Scheme.Hom.comp_apply V.ι _ v).trans ((congrArg (pullback.snd f φ) (V.ι_apply v)).trans hvu)
+  have huW : u ∈ W := ⟨v, hqv⟩
   -- Membership in the preimage of `W` is membership of the image in `W`, the range of `q`.
   have hvW : v ∈ q ⁻¹ᵁ W := ⟨v, rfl⟩
   let u' : (W : Scheme.{u}) := ⟨u, huW⟩
   refine ⟨W, W.ι ≫ φ, u', inferInstance, hφu, ?_, q ⁻¹ᵁ W, q ∣_ W,
     (q ⁻¹ᵁ W).ι ≫ V.ι ≫ pullback.fst f φ, inferInstance, inferInstance, inferInstance, ⟨?_⟩,
-    ?_, ⟨v, hvW⟩, Subtype.ext ((morphismRestrict_base_coe q W _).trans hvu), hvx⟩
-  · -- The inclusion `W.ι` sends `u'` to `u` by definition, so `hres` applies to its image.
+    ?_, ⟨v, hvW⟩, Subtype.ext ((morphismRestrict_base_coe q W _).trans hqv), ?_⟩
+  · -- The inclusion `W.ι` sends `u'` to `u`, so `hres` applies to its image.
     rw [Scheme.residueFieldMap_comp]
-    exact @IsIso.comp_isIso _ _ _ _ _ _ _ hres inferInstance
+    have : IsIso (φ.residueFieldMap (W.ι u')) := by
+      rwa [Scheme.Opens.ι_apply]
+    exact IsIso.comp_isIso' this inferInstance
   · rintro ⟨_, y, rfl⟩
     exact ⟨⟨y, ⟨y, rfl⟩⟩, Subtype.ext (morphismRestrict_base_coe q W _)⟩
   · rw [morphismRestrict_ι_assoc]
     simp [q, pullback.condition]
+  · refine (Scheme.Hom.comp_apply _ _ _).trans <| (Scheme.Hom.comp_apply _ _ _).trans ?_
+    rw [Scheme.Opens.ι_apply, Scheme.Opens.ι_apply]
+    exact hvx
 
 /-- **Étale-local finite locally free refinement of a quasi-finite fppf covering** (Stacks,
 Lemma 37.48.1 (0DET), for coverings with locally quasi-finite members). Let `f i : X i ⟶ S` be a
