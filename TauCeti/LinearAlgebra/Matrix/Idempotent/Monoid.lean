@@ -37,7 +37,9 @@ commutative monoid with zero the empty matrix. No cancellation is assumed.
   `piEquiv_mk` and `piEquiv_symm_single_mk`), transposition over the opposite ring (`opEquiv`), the
   complement relation `mk_add_mk_one_sub` (`[f] + [1 - f] = [1]`), the ring
   group-completion normal form `exists_of_mk_sub_of_mk_one_eq`, and the division-ring rank
-  isomorphisms `finrankAddEquiv : IdempotentMonoid D ≃+ ℕ` and `grothendieckAddGroupEquivInt`.
+  isomorphisms `finrankAddEquiv : IdempotentMonoid D ≃+ ℕ` and `grothendieckAddGroupEquivInt`, by
+  which every class is a multiple of `[1]` (`finrankAddEquiv_nsmul_mk_one`,
+  `grothendieckAddGroupEquivInt_zsmul_of_mk_one`).
 * `IsIdempotentElem.idempotentEquivalent_one`: over a division ring every idempotent matrix is
   equivalent to an identity matrix.
 
@@ -331,6 +333,12 @@ theorem map_id : map (NonUnitalRingHom.id R) = AddMonoidHom.id (IdempotentMonoid
 theorem map_comp (φ : R →ₙ+* S) (ψ : S →ₙ+* T) : map (ψ.comp φ) = (map ψ).comp (map φ) := by
   ext n e he; rw [AddMonoidHom.comp_apply, map_mk, map_mk, map_mk]
   exact mk_congr_matrix _ _ (by ext; rfl)
+
+/-- Applying the maps induced by `φ` and then by `ψ` is applying the map induced by `ψ ∘ φ`. -/
+@[simp]
+theorem map_map (φ : R →ₙ+* S) (ψ : S →ₙ+* T) (x : IdempotentMonoid R) :
+    map ψ (map φ x) = map (ψ.comp φ) x := by
+  rw [map_comp, AddMonoidHom.comp_apply]
 
 section Flatten
 
@@ -760,6 +768,12 @@ theorem finrankAddEquiv_symm_apply (n : ℕ) :
     (finrankAddEquiv D).symm n = mk (1 : Matrix (Fin n) (Fin n) D) IsIdempotentElem.one :=
   (rfl)
 
+/-- Over a division ring every class in `V(D)` is a multiple of the class `[1]` of the `1 × 1`
+identity matrix, namely its rank times `[1]`. -/
+theorem finrankAddEquiv_nsmul_mk_one (a : IdempotentMonoid D) :
+    finrankAddEquiv D a • mk (1 : Matrix (Fin 1) (Fin 1) D) .one = a := by
+  rw [nsmul_mk_one, ← finrankAddEquiv_symm_apply, AddEquiv.symm_apply_apply]
+
 variable {D} in
 /-- **Over a division ring every idempotent matrix is equivalent to an identity matrix**, whose
 size is the right `D`-dimension of the column range of the idempotent. -/
@@ -782,6 +796,17 @@ theorem grothendieckAddGroupEquivInt_of_mk {ι : Type*} [Fintype ι] (e : Matrix
       (Module.finrank Dᵐᵒᵖ (range (e.mulVecBilin D Dᵐᵒᵖ)) : ℤ) := by
   rw [grothendieckAddGroupEquivInt, _root_.Algebra.GrothendieckAddGroup.addEquivInt_of,
     finrankAddEquiv_mk]
+
+/-- Over a division ring every class in the group completion of `V(D)` is an integer multiple of the
+class `[1]` of the `1 × 1` identity matrix. -/
+theorem grothendieckAddGroupEquivInt_zsmul_of_mk_one
+    (k : _root_.Algebra.GrothendieckAddGroup (IdempotentMonoid D)) :
+    grothendieckAddGroupEquivInt D k • _root_.Algebra.GrothendieckAddGroup.of
+      (mk (1 : Matrix (Fin 1) (Fin 1) D) .one) = k := by
+  obtain ⟨a, b, rfl⟩ := _root_.Algebra.GrothendieckAddGroup.exists_eq_sub_of k
+  rw [map_sub, grothendieckAddGroupEquivInt, _root_.Algebra.GrothendieckAddGroup.addEquivInt_of,
+    _root_.Algebra.GrothendieckAddGroup.addEquivInt_of, sub_smul, natCast_zsmul, natCast_zsmul,
+    ← map_nsmul, ← map_nsmul, finrankAddEquiv_nsmul_mk_one, finrankAddEquiv_nsmul_mk_one]
 
 end DivisionRing
 

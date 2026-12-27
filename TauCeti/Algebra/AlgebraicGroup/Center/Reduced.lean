@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # The reduced center of an affine group
@@ -82,13 +83,8 @@ noncomputable def reducedCenterDefiningIdeal : HopfIdeal k H :=
 center is a closed subgroup of the center. -/
 theorem centerDefiningIdeal_le_reducedCenterDefiningIdeal :
     centerDefiningIdeal H ≤ reducedCenterDefiningIdeal H := by
-  intro x hx
-  rw [reducedCenterDefiningIdeal, HopfIdeal.mem_comapOfSurjective]
-  have hzero : (mkQuotient H (centerDefiningIdeal H)).hom x = 0 :=
-    (mkQuotient_eq_zero_iff H (centerDefiningIdeal H) x).mpr hx
-  rw [hzero]
-  exact HopfIdeal.mem_toIdeal.mp
-    (HopfIdeal.reduction k (centerCoordinateHopfAlgebra H)).toIdeal.zero_mem
+  rw [reducedCenterDefiningIdeal]
+  exact le_comapOfSurjective_mkQuotient _
 
 /-- The ideal defining the reduced center is central. -/
 theorem isCentral_reducedCenterDefiningIdeal :

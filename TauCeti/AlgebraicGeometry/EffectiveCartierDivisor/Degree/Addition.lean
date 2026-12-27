@@ -23,7 +23,7 @@ subtraction. Consequently addition is finite flat of degree `d + 1`.
 
 ## References
 
-* The Stacks Project, Tags 0B9I and 0B9J.
+* The Stacks Project, Tags 0B9G (adding a point), 0B9I and 0B9J (the universal divisor).
 -/
 
 public section
@@ -129,7 +129,7 @@ theorem homEquiv_effectiveCartierAddition_val :
 theorem universalIdeal_le_ker_lift_effectiveCartierAddition :
     e'.universalIdeal ιCartierSucc ≤
       (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left.ker := by
-  rw [← graphSection_comp_pullback_map_eq_lift]
+  rw [← graphSection_comp_baseChangeMap_eq_lift]
   simp only [← Scheme.IdealSheafData.map_ker,
     Scheme.IdealSheafData.le_map_iff_comap_le,
     e'.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,

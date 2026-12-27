@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorSquare
 
@@ -52,6 +53,7 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.smul_tprod`: the action on `M^{⊗h}` is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
+* `TauCeti.DiagonalTensorPower.nsmul_eq_zero`: an integer killing `M` kills `M^{⊗h}` for `h ≠ 0`.
 * `TauCeti.DiagonalTensorPower.map_id`, `TauCeti.DiagonalTensorPower.map_comp`: functoriality of
   `M^{⊗h}` in `M`.
 * `TauCeti.DiagonalTensorPower.map_smul_of_equivariant`, `TauCeti.DiagonalTensorPower.map_smul`:
@@ -209,6 +211,13 @@ theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPow
   obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
   exact LinearMap.congr_fun hφψ t
 
+/-- If `n` kills `M`, then it kills every positive tensor power of `M`. -/
+theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
+    (t : DiagonalTensorPower G M h) : n • t = 0 := by
+  obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
+  rw [← map_nsmul, ← natCast_zsmul, PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero t
+    ⟨0, Nat.pos_of_ne_zero hh⟩ fun x ↦ by rw [natCast_zsmul, hM], map_zero]
+
 /-! ### The diagonal action -/
 
 section Action
@@ -348,6 +357,13 @@ noncomputable def mulPairing (i j : ℕ) :
   LinearMap.toAddMonoidHom'.comp
     ((TensorProduct.mk ℤ (⨂[ℤ]^i M) (⨂[ℤ]^j M)).compr₂
       TensorPower.mulEquiv.toLinearMap).toAddMonoidHom
+
+/-- Concatenation in `DiagonalTensorPower G M` is the concatenation `TensorPower.mulEquiv` of the
+underlying tensor powers. -/
+theorem mulPairing_equiv {i j : ℕ} (s : ⨂[ℤ]^i M) (t : ⨂[ℤ]^j M) :
+    mulPairing G M i j (equiv G M i s) (equiv G M j t) =
+      equiv G M (i + j) (TensorPower.mulEquiv (s ⊗ₜ t)) :=
+  (rfl)
 
 @[simp]
 theorem mulPairing_tprod_tprod {i j : ℕ} (x : Fin i → M) (y : Fin j → M) :

@@ -130,8 +130,7 @@ theorem finrank_normEigenspace [FiniteDimensional K V] (A : End K V) (r : ℝ) :
     finrank K (A.normEigenspace r) = ∑ᶠ (μ : K) (_ : ‖μ‖ = r), finrank K (A.eigenspace μ) := by
   have hind : iSupIndep fun μ : K ↦ ⨆ (_ : ‖μ‖ = r), A.eigenspace μ :=
     A.eigenspaces_iSupIndep.mono fun _ ↦ iSup_le fun _ ↦ le_rfl
-  rw [normEigenspace_def, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-    (Submodule.finite_ne_bot_of_iSupIndep hind)]
+  rw [normEigenspace_def, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
   classical
   refine finsum_congr fun μ ↦ ?_
   rw [finsum_eq_if]
@@ -244,10 +243,9 @@ theorem iSup_normEigenspace_zpow_dualMap_eq_top [FiniteDimensional K V] {q : ℝ
     ⟨Submodule.eq_top_of_finrank_eq ?_, fun μ hμ ↦ hgeom μ ((hasEigenvalue_dualMap_iff A μ).1 hμ)⟩
   have hD := eigenspaces_iSupIndep A.dualMap
   have hV := A.eigenspaces_iSupIndep
-  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hD
-      (Submodule.finite_ne_bot_of_iSupIndep hD), Subspace.dual_finrank_eq,
-    ← finrank_top K V, ← hdiag, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hV
-      (Submodule.finite_ne_bot_of_iSupIndep hV)]
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hD,
+    Subspace.dual_finrank_eq,
+    ← finrank_top K V, ← hdiag, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hV]
   exact finsum_congr fun μ ↦ finrank_eigenspace_dualMap A μ
 
 /-! ### Weight patterns -/
@@ -284,7 +282,6 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     ∑ᶠ i, A.weightPattern q i = finrank K V := by
   have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal h
-    (Submodule.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep)
 
 /-- **Weight patterns add under direct sums.** -/
 @[simp]
@@ -336,8 +333,7 @@ theorem weightPattern_tensorProduct [FiniteDimensional K V] [FiniteDimensional K
   have hind : iSupIndep fun j ↦ C (j, i - j) :=
     hC.submodule_iSupIndep.comp fun _ _ h ↦ (Prod.ext_iff.1 h).1
   rw [weightPattern, show normEigenspace (TensorProduct.map A B) (√q ^ i) = ⨆ j, C (j, i - j) from
-    (congrFun heq i).symm, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-    (Submodule.finite_ne_bot_of_iSupIndep hind)]
+    (congrFun heq i).symm, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind]
   exact finsum_congr fun j ↦ Submodule.finrank_map₂_tensorProductMk _ _
 
 /-- **Intertwined endomorphisms have equal weight patterns.** In particular this holds for similar
