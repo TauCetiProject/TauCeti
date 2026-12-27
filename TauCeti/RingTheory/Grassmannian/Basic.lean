@@ -68,6 +68,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   image of its kernel.
 * `Module.Grassmannian.fg_toSubmodule`: over a finite module, every point is finitely generated.
 * `Module.Grassmannian.eq_of_le`: comparable points of `G(k, M; R)` are equal.
+* `Module.Grassmannian.toSubmodule_cast` and `Module.Grassmannian.map_cast`: transport of a point
+  along an equality of quotient ranks keeps its kernel and commutes with base change.
 * `Module.Grassmannian.rankAtStalk_toSubmodule`: a point of `G(k, M; R)` is a subbundle of rank
   `l` when `M` is finite flat of constant rank `k + l`.
 * `Module.Grassmannian.toSubmodule_eq_top_zero`, `Module.Grassmannian.isEmpty_of_rankAtStalk_lt`,
@@ -94,6 +96,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   `Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff`: transport along a linear
   equivalence, in particular `baseChangeEquiv`, preserves and reflects containment of kernels
   of any two ranks.
+* `Module.Grassmannian.map_toSubmodule_baseChangeEquiv_le_iff`: a linear map carries one point into
+  another exactly when its base change does so before `baseChangeEquiv`.
 * `LinearEquiv.grassmannianCongr_refl` and `LinearEquiv.grassmannianCongr_trans`: functoriality
   of `grassmannianCongr` in the linear equivalence.
 * `Module.Grassmannian.map_grassmannianCongr_baseChange`: transport along the base change of a
@@ -188,6 +192,13 @@ theorem eq_of_le {N₁ N₂ : G(k, M; R)} (h : N₁.toSubmodule ≤ N₂.toSubmo
   have hx' : Submodule.factor h (N₁.toSubmodule.mkQ x) = Submodule.factor h 0 := by
     simpa using hx
   simpa using hbij.1 hx'
+
+/-- Transport of a point along an equality of quotient ranks leaves the kernel unchanged. -/
+@[simp]
+theorem toSubmodule_cast {k' : ℕ} (h : k = k') (N : G(k, M; R)) :
+    (cast (congrArg (fun n ↦ G(n, M; R)) h) N).toSubmodule = N.toSubmodule := by
+  subst h
+  rfl
 
 section Extreme
 
@@ -355,6 +366,14 @@ theorem baseChangeMkQ_tmul {A B : Type w} [CommRing A] [Algebra R A] [CommRing B
 section BaseChange
 
 variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- Transport along an equality of quotient ranks commutes with base change of points. -/
+@[simp]
+theorem map_cast (f : A →ₐ[R] B) {k' : ℕ} (h : k = k') (N : G(k, A ⊗[R] M; A)) :
+    map f (cast (congrArg (fun n ↦ G(n, A ⊗[R] M; A)) h) N) =
+      cast (congrArg (fun n ↦ G(n, B ⊗[R] M; B)) h) (map f N) := by
+  subst h
+  rfl
 
 /-- The base change map `B ⊗[R] M → B ⊗[A] ((A ⊗[R] M) ⧸ N)` sends the image of `x ∈ A ⊗[R] M`
 to `1 ⊗ₜ [x]`. -/
@@ -646,6 +665,21 @@ theorem toSubmodule_baseChangeEquiv_le_iff {l : ℕ} (N : G(k, A ⊗[R'] (R' ⊗
     (baseChangeEquiv R' N).toSubmodule ≤ (baseChangeEquiv R' P).toSubmodule ↔
       N.toSubmodule ≤ P.toSubmodule :=
   LinearEquiv.toSubmodule_grassmannianCongr_le_iff _ N P
+
+variable {R'} in
+/-- A linear map `f : M → M'` carries the image of `N` under `A ⊗[R'] (R' ⊗[R] M) ≃ A ⊗[R] M` into
+the image of `P` exactly when its base change to `R'` carries `N` into `P`. -/
+theorem map_toSubmodule_baseChangeEquiv_le_iff {l : ℕ} {M' : Type*} [AddCommGroup M'] [Module R M']
+    (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) (P : G(l, A ⊗[R'] (R' ⊗[R] M'); A)) (f : M →ₗ[R] M') :
+    (baseChangeEquiv R' N).toSubmodule.map (f.baseChange A) ≤ (baseChangeEquiv R' P).toSubmodule ↔
+      N.toSubmodule.map ((f.baseChange R').baseChange A) ≤ P.toSubmodule := by
+  -- by definition `f.baseChange A` is `AlgebraTensorModule.lTensor A A f`
+  have h : f.baseChange A ∘ₗ (AlgebraTensorModule.cancelBaseChange R R' A A M).toLinearMap =
+      (AlgebraTensorModule.cancelBaseChange R R' A A M').toLinearMap ∘ₗ
+        (f.baseChange R').baseChange A :=
+    AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) f
+  rw [toSubmodule_baseChangeEquiv, toSubmodule_baseChangeEquiv, ← Submodule.map_comp, h,
+    Submodule.map_comp, Submodule.map_le_map_iff_of_injective (LinearEquiv.injective _)]
 
 variable {R'} in
 /-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/
