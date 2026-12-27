@@ -292,14 +292,9 @@ private theorem exists_eq_sum_tmul {ι : Type*} [Fintype ι] (b : Module.Basis �
   -- The constant families make `H_A` an `A`-module, and scalars from `A` cross the tensor product.
   let _ := constAlgebra A A
   have := Algebra.IsEpi.tensorProduct_compatibleSMul ℤ A R (arithmeticHabiroRing A)
-  induction t with
-  | add t t' ht ht' =>
-    obtain ⟨g, rfl⟩ := ht
-    obtain ⟨g', rfl⟩ := ht'
-    exact ⟨g + g', by simp [tmul_add, Finset.sum_add_distrib]⟩
-  | tmul a f =>
-    refine ⟨fun i ↦ b.repr a i • f, ?_⟩
-    simp only [← smul_tmul, ← sum_tmul, b.sum_repr]
+  obtain ⟨t, rfl⟩ := mapOfCompatibleSMul_surjective ℤ A ℤ R _ t
+  obtain ⟨c, rfl⟩ := eq_repr_basis_left b t
+  exact ⟨c, by simp [Finsupp.sum_fintype]⟩
 
 variable (A) in
 /-- **Base change.** If `R` is a finite `A`-algebra, the homomorphism `R ⊗[ℤ] H_A →+* H_R` is

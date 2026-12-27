@@ -100,15 +100,18 @@ there is already the canonical `ℤ`-algebra structure. -/
 @[implicit_reducible]
 noncomputable def constAlgebra : Algebra A (habiroRing R hΔ) :=
   haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  arithmeticHabiroRing.constAlgebra R A
+  letI := arithmeticHabiroRing.constAlgebra R A
+  ((RingEquiv.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm : _ →+* _).comp
+    (algebraMap A (arithmeticHabiroRing R))).toAlgebra
 
 /-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
 @[simp]
 theorem coe_algebraMap_constAlgebra (a : A) :
     letI := constAlgebra R A hΔ
-    (algebraMap A (habiroRing R hΔ) a : TaylorProduct R) = algebraMap R _ (algebraMap A R a) :=
-  haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  arithmeticHabiroRing.coe_algebraMap_constAlgebra R A a
+    (algebraMap A (habiroRing R hΔ) a : TaylorProduct R) =
+      algebraMap R _ (algebraMap A R a) := by
+  have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
+  simp [RingHom.algebraMap_toAlgebra, RingEquiv.coe_subringCongr_apply]
 
 end habiroRing
 

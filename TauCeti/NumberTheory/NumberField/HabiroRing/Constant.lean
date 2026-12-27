@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.HabiroRing
+import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.Chebotarev.Kronecker
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
@@ -68,9 +69,8 @@ theorem algebraMap_mem_habiroRing_iff {Δ : ℤ} {R : Type*} [CommRing R] [Algeb
     filter_upwards [(finite_setOf_mem_asIdeal
       (Int.cast_ne_zero.mpr hΔ0 : (Δ : 𝓞 K) ≠ 0)).eventually_cofinite_notMem] with Q hΔQ
     have := Fact.mk (CharP.prime_ringChar (𝓞 K ⧸ Q.asIdeal))
-    set p := ringChar (𝓞 K ⧸ Q.asIdeal) with hp
-    have hpQ : (p : 𝓞 K) ∈ Q.asIdeal := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast, hp, ringChar.Nat.cast_ringChar]
+    set p := ringChar (𝓞 K ⧸ Q.asIdeal)
+    have hpQ : (p : 𝓞 K) ∈ Q.asIdeal := (Ideal.ringChar_quotient_dvd_iff p).mp dvd_rfl
     have h : algebraMap (𝓞 K) R (x ^ p - x) ∈ Q.asIdeal.map (algebraMap (𝓞 K) R) := by
       rw [map_sub, map_pow]
       refine span_singleton_le_iff_mem _ |>.mpr ?_
