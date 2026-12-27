@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
 public import TauCeti.RingTheory.Huber.StableUniform
 
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.Huber.LocalizationTopology.UniversalProperty
 import TauCeti.RingTheory.Huber.OpenIdeal
 
@@ -83,13 +84,17 @@ private theorem continuous_localized_retraction (P : PairOfDefinition A)
     hσ.preimage_mem_nhds (by rw [map_zero]; exact P.hasBasis_nhds_zero.mem_of_mem trivial)
   obtain ⟨m, -, hm⟩ := P'.hasBasis_nhds_zero.mem_iff.mp hU
   let N := locIdealImage P T s S n
-  refine ⟨m, fun x hx b hb ↦ hn (map_mul_mem_of_mem_span r N (P'.idealOfDefinition ^ m) ?_
-    (locSubring_subset_span_image P P' T s S S' hx) b hb)⟩
+  have hcoeff (i : P'.ringOfDefinition) :
+      algebraMap P'.ringOfDefinition S' i = algebraMap B S' (i : B) := by
+    rw [IsScalarTower.algebraMap_apply P'.ringOfDefinition B S',
+      Algebra.algebraMap_ofSubsemiring_apply]
+  refine ⟨m, fun x hx b hb ↦ hn ?_⟩
+  rw [← hcoeff b]
+  refine Submodule.map_mul_mem_of_mem_span r N (P'.idealOfDefinition ^ m) ?_
+    (locSubring_subset_span_image P P' T s S S' hx) b hb
   intro z hz i hi
   obtain ⟨a, ha, rfl⟩ := hz
-  rw [hrF]
-  have hiB : r (algebraMap P'.ringOfDefinition S' i) = algebraMap A S (σ (i : B)) := hrB i
-  rw [hiB]
+  rw [hrF, hcoeff, hrB]
   obtain ⟨j, hj, hje⟩ := (P.mem_idealImage _).mp (hm ((P'.mem_idealImage _).mpr ⟨i, hi, rfl⟩))
   rw [← hje]
   rw [mul_comm]

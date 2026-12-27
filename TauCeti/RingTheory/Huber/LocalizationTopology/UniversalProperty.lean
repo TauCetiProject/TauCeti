@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
+import TauCeti.Algebra.Algebra.Operations
+
 /-!
 # The localisation topology: the universal property
 
@@ -27,8 +29,6 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Main results
 
-* `map_mul_mem_of_mem_span`: for an additive map `f`, an additive subgroup `W` and an ideal
-  `J` of `R`, `f (x · b) ∈ W` for all `b ∈ J` extends from `x ∈ X` to the `R`-span of `X`.
 * `continuous_of_forall_exists_pow_mul_locSubring_mem`: an additive map `f` from `Aₛ` to a
   nonarchimedean additive group is continuous for the localisation topology if, for every open
   additive subgroup `G`, some `m` satisfies `f (x · b) ∈ G` for all `x ∈ D` and `b ∈ Iᵐ`.
@@ -49,7 +49,7 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Provenance
 
-The declarations here other than `map_mul_mem_of_mem_span`, `locTopology_congr_pairOfDefinition`,
+The declarations here other than `locTopology_congr_pairOfDefinition`,
 `isInducing_locTopology_of_preimage_subset` and the two `…_of_isBounded_submonoidClosure` forms
 for an arbitrary numerator set are relocated from the AINTLIB port recorded in
 `LocalizationTopology.Basic`; see that module's Provenance section for the source file and commit.
@@ -70,26 +70,6 @@ open TauCeti.Localization
 public section
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A]
-
-/-- Let `f : S →+ B` be additive, `W` an additive subgroup of `B` and `J` an ideal of `R`.
-If `f (x · b) ∈ W` for every `x ∈ X` and `b ∈ J`, the same holds for every `x` in the
-`R`-span of `X`, where we view `b` in the `R`-algebra `S`. -/
-theorem map_mul_mem_of_mem_span {R S B : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
-    [AddGroup B] (f : S →+ B) (W : AddSubgroup B) (J : Ideal R) {X : Set S}
-    (h : ∀ x ∈ X, ∀ b ∈ J, f (x * algebraMap R S b) ∈ W)
-    {x : S} (hx : x ∈ Submodule.span R X) :
-    ∀ b ∈ J, f (x * algebraMap R S b) ∈ W := by
-  induction hx using Submodule.span_induction with
-  | mem x hx => exact h x hx
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b hb
-    rw [add_mul, map_add]
-    exact W.add_mem (hx b hb) (hy b hb)
-  | smul a x _ hx =>
-    intro b hb
-    rw [Algebra.smul_def, Algebra.commutes a x, mul_assoc, ← map_mul]
-    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
 
 namespace PairOfDefinition
 
@@ -148,13 +128,17 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     rw [← Algebra.adjoin_eq_span]
     rwa [locSubring_eq_adjoin] at hx
   clear hx
-  refine map_mul_mem_of_mem_span f.toAddMonoidHom G.toAddSubgroup
-    (P.idealOfDefinition ^ m) ?_ hx'
+  have hcoeff (b : P.ringOfDefinition) :
+      algebraMap P.ringOfDefinition S b = algebraMap A S (b : A) := by
+    rw [IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
+      Algebra.algebraMap_ofSubsemiring_apply]
+  intro c hc
+  rw [← hcoeff c]
+  refine Submodule.map_mul_mem_of_mem_span f.toAddMonoidHom G.toAddSubgroup
+    (P.idealOfDefinition ^ m) ?_ hx' c hc
   intro μ hμmem b hb
   rw [OpenAddSubgroup.mem_toAddSubgroup, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  -- The scalar map from the subring is definitionally the restriction of the map from A.
-  change f (μ * algebraMap A S (b : A)) ∈ G
-  rw [mul_comm, map_mul]
+  rw [hcoeff, mul_comm, map_mul]
   have hb' := hm 1 (Subring.one_mem _) b hb
   rw [one_mul] at hb'
   exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
@@ -217,7 +201,7 @@ private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
     ∀ r : locSubring P T s S, f ((locSubring P T s S).subtype (r * d)) ∈ (W : Set B) := by
   intro r
   rw [mul_comm]
-  refine map_mul_mem_of_mem_span (f.comp (locSubring P T s S).subtype.toAddMonoidHom)
+  refine Submodule.map_mul_mem_of_mem_span (f.comp (locSubring P T s S).subtype.toAddMonoidHom)
     W (⊤ : Ideal (locSubring P T s S)) ?_ hd r trivial
   rintro _ ⟨b, hb, rfl⟩ y _
   -- Unfold the composite and the identity algebra map to expose the subtype product.

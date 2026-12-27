@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -79,6 +80,8 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 * `Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff`, `Submodule.algebraMap_zpow_mem_one_iff`:
   for a nonzero nonunit `a` of `O ⊆ E`, `aᵐ ∈ O ∙ aⁿ` exactly when `n ≤ m`, and `aⁿ` lies in `O`
   exactly when `0 ≤ n`.
+* `Submodule.map_mul_mem_of_mem_span`: for additive `f`, a subgroup `W` and an ideal
+  `J` of `R`, `f (x · b) ∈ W` for all `b ∈ J` extends from `x ∈ X` to the `R`-span of `X`.
 * `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
   multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
   subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
@@ -88,6 +91,26 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 public section
 
 namespace Submodule
+
+/-- Let `f : S →+ B` be additive, `W` an additive subgroup of `B` and `J` an ideal of `R`.
+If `f (x · b) ∈ W` for every `x ∈ X` and `b ∈ J`, the same holds for every `x` in the
+`R`-span of `X`, where we view `b` in the `R`-algebra `S`. -/
+theorem map_mul_mem_of_mem_span {R S B : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    [AddGroup B] (f : S →+ B) (W : AddSubgroup B) (J : Ideal R) {X : Set S}
+    (h : ∀ x ∈ X, ∀ b ∈ J, f (x * algebraMap R S b) ∈ W)
+    {x : S} (hx : x ∈ Submodule.span R X) :
+    ∀ b ∈ J, f (x * algebraMap R S b) ∈ W := by
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact h x hx
+  | zero => simp
+  | add x y _ _ hx hy =>
+    intro b hb
+    rw [add_mul, map_add]
+    exact W.add_mem (hx b hb) (hy b hb)
+  | smul a x _ hx =>
+    intro b hb
+    rw [Algebra.smul_def, Algebra.commutes a x, mul_assoc, ← map_mul]
+    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
 
 section Semiring
 
