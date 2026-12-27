@@ -17,6 +17,12 @@ For a step size `0 ≤ u < 1`, the error between `exp (-(m * u))` and `(1 - u) ^
 Enlarging the rate from `u` to `u / (1 - u)` gives a lower bound without an error term:
 `exp (-(m * (u / (1 - u)))) ≤ (1 - u) ^ m` for every real `u < 1`
 (`Real.exp_neg_mul_div_one_sub_le_one_sub_pow`).
+
+Two further bounds are relative to `exp (-(m * u))`, so they stay useful when `m * u` is large:
+`(1 - m * u ^ 2) * exp (-(m * u)) ≤ (1 - u) ^ m` for every real `u ≤ 1`
+(`Real.one_sub_mul_sq_mul_exp_neg_le_one_sub_pow`), and lowering the exponent by `k` costs at most
+a factor `exp (k * u)`: `(1 - u) ^ (m - k) ≤ exp (k * u) * exp (-(m * u))` for `0 ≤ u ≤ 1`
+(`Real.one_sub_pow_sub_le_exp_mul_exp_neg`).
 -/
 
 public section
@@ -57,5 +63,40 @@ theorem exp_neg_mul_div_one_sub_le_one_sub_pow {u : ℝ} (hu : u < 1) (m : ℕ) 
   rw [← le_log_iff_exp_le hpos]
   convert one_sub_inv_le_log_of_pos hpos using 1
   field
+
+/-- A lower bound for `(1 - u) ^ m` relative to `exp (-(m * u))`: the relative error is at most
+`m * u ^ 2`. -/
+theorem one_sub_mul_sq_mul_exp_neg_le_one_sub_pow {u : ℝ} (hu : u ≤ 1) (m : ℕ) :
+    (1 - m * u ^ 2) * exp (-(m * u)) ≤ (1 - u) ^ m := by
+  rcases le_or_gt 1 (m * u ^ 2) with h | h
+  · exact (mul_nonpos_of_nonpos_of_nonneg (by linarith) (exp_nonneg _)).trans
+      (pow_nonneg (by linarith) m)
+  rcases m.eq_zero_or_pos with rfl | hm
+  · simp
+  have hsq : u ^ 2 ≤ 1 :=
+    (le_mul_of_one_le_left (sq_nonneg u) (Nat.one_le_cast.2 hm)).trans h.le
+  have hbase : (1 - u ^ 2) * exp (-u) ≤ 1 - u := by
+    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos u)]
+    nlinarith [add_one_le_exp u]
+  calc
+    (1 - m * u ^ 2) * exp (-(m * u)) ≤ (1 - u ^ 2) ^ m * exp (-(m * u)) := by
+      gcongr
+      simpa [sub_eq_add_neg] using one_add_mul_le_pow (a := -u ^ 2) (by linarith) m
+    _ = ((1 - u ^ 2) * exp (-u)) ^ m := by rw [mul_pow, ← exp_natCast_mul, mul_neg]
+    _ ≤ (1 - u) ^ m :=
+      pow_le_pow_left₀ (mul_nonneg (by linarith) (exp_nonneg _)) hbase m
+
+/-- An upper bound for a power of `1 - u` whose exponent is lowered by `k`, with truncated
+subtraction, relative to `exp (-(m * u))`. -/
+theorem one_sub_pow_sub_le_exp_mul_exp_neg {u : ℝ} (hu : 0 ≤ u) (hu₁ : u ≤ 1) (m k : ℕ) :
+    (1 - u) ^ (m - k) ≤ exp (k * u) * exp (-(m * u)) := by
+  have hmk : (m : ℝ) ≤ (m - k : ℕ) + k := by exact_mod_cast le_tsub_add
+  calc
+    (1 - u) ^ (m - k) ≤ exp (-u) ^ (m - k) :=
+      pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg u) _
+    _ = exp (-((m - k : ℕ) * u)) := by rw [← exp_natCast_mul, mul_neg]
+    _ ≤ exp (k * u) * exp (-(m * u)) := by
+      rw [← exp_add, exp_le_exp]
+      nlinarith
 
 end Real
