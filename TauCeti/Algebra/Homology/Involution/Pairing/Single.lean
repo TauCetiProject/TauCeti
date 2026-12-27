@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Involution.PairingComplex
+public import TauCeti.Algebra.Homology.Involution.Pairing.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 
 /-!

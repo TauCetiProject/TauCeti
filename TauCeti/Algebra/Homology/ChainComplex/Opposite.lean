@@ -15,7 +15,9 @@ import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 The opposite of a chain complex is a cochain complex in the opposite category. Read as a chain
 complex along `n ↦ -n`, it has the opposite of `K₋ₙ` in degree `n`. This gives an equivalence
 `ChainComplex.opEquivalence` between `(ChainComplex C ℤ)ᵒᵖ` and `ChainComplex Cᵒᵖ ℤ`, the
-counterpart for chain complexes of Mathlib's `CochainComplex.opEquivalence`. It preserves and
+counterpart for chain complexes of Mathlib's `CochainComplex.opEquivalence`. The homology of the
+regraded opposite of `K` in degree `n` is the opposite of `H₋ₙ(K)`, naturally in `K`
+(`ChainComplex.opEquivalenceHomologyIso`). So the equivalence preserves and
 reflects quasi-isomorphisms (`ChainComplex.quasiIsoAt_opEquivalence_map_iff`,
 `ChainComplex.quasiIso_opEquivalence_map_iff`), and exchanges monomorphisms and epimorphisms on
 homology (`ChainComplex.mono_homologyMap_opEquivalence_map_iff`,
@@ -39,24 +41,37 @@ noncomputable def opEquivalence : (ChainComplex C ℤ)ᵒᵖ ≌ ChainComplex C�
 
 variable {C}
 
-/-- On homology, the map of regraded opposite complexes induced by a chain map `f` is the opposite
-of the map induced by `f`. -/
+/-- The homology in degree `i` of the regraded opposite of `K` is the opposite of the homology of `K`
+in degree `-i`. -/
+noncomputable def opEquivalenceHomologyIso [CategoryWithHomology C] (K : ChainComplex C ℤ) (i : ℤ) :
+    ((opEquivalence C).functor.obj (op K)).homology i ≅ op (K.homology (-i)) :=
+  -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
+  K.op.restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective i (-i) rfl ≪≫
+    K.homologyOp (-i)
+
+/-- Under `opEquivalenceHomologyIso`, the map of regraded opposite complexes induced by a chain map
+`f` is the opposite of the map induced by `f` on homology. -/
+@[reassoc]
+theorem opEquivalenceHomologyIso_hom_naturality [CategoryWithHomology C] {K L : ChainComplex C ℤ}
+    (f : K ⟶ L) (i : ℤ) :
+    homologyMap ((opEquivalence C).functor.map f.op) i ≫ (opEquivalenceHomologyIso K i).hom =
+      (opEquivalenceHomologyIso L i).hom ≫ (homologyMap f (-i)).op := by
+  have h := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
+    embeddingDownIntUpInt neg_surjective ((opFunctor C (.down ℤ)).map f.op) i (-i) rfl =≫
+      (K.homologyOp (-i)).hom
+  rw [Category.assoc, Category.assoc, homologyOp_hom_naturality] at h
+  rw [opEquivalenceHomologyIso, opEquivalenceHomologyIso, Iso.trans_hom, Iso.trans_hom,
+    Category.assoc]
+  -- The map of regraded opposites is by definition the restriction of the opposite of `f`.
+  exact h
+
+/-- `opEquivalenceHomologyIso_hom_naturality` as an isomorphism of arrows. -/
 private noncomputable def homologyMapOpEquivalenceIso [CategoryWithHomology C]
     {K L : ChainComplex C ℤ} (f : K ⟶ L) (i : ℤ) :
     Arrow.mk (homologyMap ((opEquivalence C).functor.map f.op) i) ≅
       Arrow.mk (homologyMap f (-i)).op :=
-  -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
-  Arrow.isoMk
-    (restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective L.op i (-i) rfl ≪≫
-      L.homologyOp (-i))
-    (restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective K.op i (-i) rfl ≪≫
-      K.homologyOp (-i)) <| by
-    have h := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
-      embeddingDownIntUpInt neg_surjective ((opFunctor C (.down ℤ)).map f.op) i (-i) rfl =≫
-        (K.homologyOp (-i)).hom
-    rw [Category.assoc, Category.assoc, homologyOp_hom_naturality] at h
-    rw [Iso.trans_hom, Iso.trans_hom, Category.assoc]
-    exact h.symm
+  Arrow.isoMk (opEquivalenceHomologyIso L i) (opEquivalenceHomologyIso K i)
+    (opEquivalenceHomologyIso_hom_naturality f i).symm
 
 /-- The map of regraded opposite complexes induced by a chain map `f` is a monomorphism on homology
 in degree `i` if and only if `f` is an epimorphism on homology in degree `-i`. -/

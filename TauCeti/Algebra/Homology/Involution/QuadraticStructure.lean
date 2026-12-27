@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Norm
-public import TauCeti.Algebra.Homology.Involution.PairingSingle
+public import TauCeti.Algebra.Homology.Involution.Pairing.Single
 public import TauCeti.Algebra.Homology.Involution.WuClass
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 

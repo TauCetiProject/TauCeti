@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Algebra.Homology.ChainComplex.Opposite
 import TauCeti.Algebra.Homology.HomologicalComplex.Refinements
+import TauCeti.Algebra.Homology.Involution.Opposite
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products
 
@@ -410,111 +411,8 @@ theorem acyclic_homotopyFixedPoints (h : X.Acyclic) : (X.homotopyFixedPoints T h
 /-! ### Homotopy orbits
 
 The opposite of the homotopy orbits of an involution is the complex of homotopy fixed points of the
-opposite involution, so the statements for homotopy orbits follow from those above in the opposite
-category. -/
-
-section Opposite
-
-variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-variable {X Y : ChainComplex C ℤ} {T : X ⟶ X} {T' : Y ⟶ Y}
-
-/-- The opposite of an involution is an involution. -/
-private lemma op_involution (hT : T ≫ T = 𝟙 X) :
-    (opEquivalence C).functor.map T.op ≫ (opEquivalence C).functor.map T.op =
-      𝟙 ((opEquivalence C).functor.obj (op X)) := by
-  rw [← Functor.map_comp, ← op_comp, hT, op_id, CategoryTheory.Functor.map_id]
-
-/-- The opposite of a chain map commuting with the involutions commutes with their opposites. -/
-private lemma op_equivariant {f : X ⟶ Y} (hf : T ≫ f = f ≫ T') :
-    (opEquivalence C).functor.map T'.op ≫ (opEquivalence C).functor.map f.op =
-      (opEquivalence C).functor.map f.op ≫ (opEquivalence C).functor.map T.op := by
-  rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, hf]
-
-variable [HasCoproductsOfShape ℕ C] (hT : T ≫ T = 𝟙 X) (hT' : T' ≫ T' = 𝟙 Y)
-
-/-- The inclusions of the summands of `X_{hC₂}` are compatible with identifications of degrees. -/
-@[reassoc]
-private lemma homotopyOrbitsIncl_op_comp_XIsoOfEq {n a b : ℤ} (s : ℕ) (hab : a = b)
-    (h : -a + s = -n) :
-    (X.homotopyOrbitsIncl T hT s h).op ≫ (((opEquivalence C).functor.obj (op X)).XIsoOfEq hab).hom =
-      (X.homotopyOrbitsIncl T hT s (hab ▸ h)).op := by
-  subst hab
-  simp
-
-/-- The homotopy fixed points of the opposite of the involution `T`. -/
-private noncomputable abbrev opFixedPoints : ChainComplex Cᵒᵖ ℤ :=
-  ((opEquivalence C).functor.obj (op X)).homotopyFixedPoints ((opEquivalence C).functor.map T.op)
-    (op_involution hT)
-
-/-- The coefficient in position `s` of the homotopy fixed points of the opposite of `T`. -/
-private noncomputable abbrev opFixedPointsCoeff (n : ℤ) (s : ℕ) :
-    (opFixedPoints hT).X n ⟶ ((opEquivalence C).functor.obj (op X)).X (n + s) :=
-  ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff _ (op_involution hT) n s
-
-/-- The comparison between the opposite of the homotopy orbits of `T` and the homotopy fixed points
-of the opposite of `T`: the coefficient in position `s` is the opposite of the inclusion
-`x ↦ x ⊗ e_s`. -/
-private noncomputable def opOrbitsHom :
-    (opEquivalence C).functor.obj (op (X.homotopyOrbits T hT)) ⟶ opFixedPoints hT where
-  f n := homotopyFixedPointsLift _ _ _ n fun s ↦
-    (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op
-  comm' n m h := by
-    simp only [ComplexShape.down_Rel] at h
-    refine homotopyFixedPoints_hom_ext fun s ↦ ?_
-    rcases s with _ | s
-    · have h' := X.homotopyOrbitsIncl_zero_d T hT (n := -m) (m := -n) (p := -(m + (0 : ℕ)))
-        (q := -(n + (0 : ℕ))) (by omega) (by omega)
-      simp [← op_comp, h']
-    · have hs : (m + (s + 1 : ℕ)).negOnePow = (n + s).negOnePow := by
-        congr 1; push_cast; omega
-      have h' := X.homotopyOrbitsIncl_succ_d T hT (n := -m) (m := -n) s
-        (p := -(m + (s + 1 : ℕ))) (q := -(n + (s + 1 : ℕ))) (by omega) (by omega)
-        (by push_cast; omega)
-      rw [Int.negOnePow_neg, hs] at h'
-      simp [homotopyFixedPoints_d_coeff_succ _ _ _ h, ← op_comp, h',
-        homotopyOrbitsIncl_op_comp_XIsoOfEq, homotopyOrbitsIncl_op_comp_XIsoOfEq_assoc,
-        Units.smul_def]
-
-@[reassoc]
-private lemma opOrbitsHom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
-    (opOrbitsHom hT).f n ≫ opFixedPointsCoeff hT n s = (X.homotopyOrbitsIncl T hT s h).op :=
-  homotopyFixedPointsLift_coeff _ _ _ n _ s
-
-/-- The comparison is an isomorphism in each degree, because the opposite of a coproduct is a
-product. -/
-private instance isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
-  let g : (X.homotopyOrbits T hT).X (-n) ⟶ ((opFixedPoints hT).X n).unop :=
-    X.homotopyOrbitsDesc T hT fun s p h ↦ (X.XIsoOfEq (show p = -(n + s) by omega)).hom ≫
-      (opFixedPointsCoeff hT n s).unop
-  have hg (s : ℕ) (h : -(n + s) + s = -n) :
-      X.homotopyOrbitsIncl T hT s h ≫ g = (opFixedPointsCoeff hT n s).unop := by
-    simp [g]
-  refine ⟨g.op, Quiver.Hom.unop_inj ?_, homotopyFixedPoints_hom_ext fun s ↦ ?_⟩
-  · refine homotopyOrbits_hom_ext (hT := hT) (n := -n) fun s p h ↦ ?_
-    obtain rfl : p = -(n + s) := by omega
-    rw [unop_comp, Quiver.Hom.unop_op, reassoc_of% hg s h, ← unop_comp,
-      opOrbitsHom_f_coeff hT n s h]
-    simp
-  · rw [Category.assoc, opOrbitsHom_f_coeff hT n s (by omega), ← op_comp, hg]
-    simp
-
-private instance isIso_opOrbitsHom : IsIso (opOrbitsHom hT) := Hom.isIso_of_components _
-
-/-- The comparison is natural. -/
-private lemma opOrbitsHom_naturality (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
-    (opEquivalence C).functor.map (homotopyOrbitsMap hT hT' f hf).op ≫ opOrbitsHom hT =
-      opOrbitsHom hT' ≫ homotopyFixedPointsMap (op_involution hT') (op_involution hT)
-        ((opEquivalence C).functor.map f.op) (op_equivariant hf) := by
-  ext n : 1
-  refine homotopyFixedPoints_hom_ext fun s ↦ ?_
-  have h : -(n + s) + s = -n := by omega
-  rw [comp_f, comp_f, Category.assoc, Category.assoc, homotopyFixedPointsMap_f_coeff,
-    opOrbitsHom_f_coeff hT n s h, opOrbitsHom_f_coeff_assoc hT' n s h, opEquivalence_functor_map_f,
-    opEquivalence_functor_map_f, ← op_comp, ← op_comp]
-  simp
-
-end Opposite
+opposite involution (`ChainComplex.homotopyOrbitsOpIso`), so the statements for homotopy orbits
+follow from those above in the opposite category. -/
 
 section Orbits
 
@@ -531,12 +429,13 @@ theorem epi_homologyMap_homotopyOrbitsMap {n : ℤ} [Epi (homologyMap f n)]
     (h : ∀ j < n, QuasiIsoAt f j) : Epi (homologyMap (homotopyOrbitsMap hT hT' f hf) n) := by
   obtain ⟨n, rfl⟩ := neg_surjective n
   have := (mono_homologyMap_opEquivalence_map_iff f n).2 inferInstance
-  have := mono_homologyMap_homotopyFixedPointsMap (op_involution hT') (op_involution hT)
-    ((opEquivalence C).functor.map f.op) (op_equivariant hf) (n := n)
+  have := mono_homologyMap_homotopyFixedPointsMap (opEquivalence_map_op_comp_self hT')
+    (opEquivalence_map_op_comp_self hT) ((opEquivalence C).functor.map f.op)
+    (opEquivalence_map_op_comm hf) (n := n)
     fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
   rw [← mono_homologyMap_opEquivalence_map_iff,
-    ← mono_comp_iff_of_mono _ (homologyMap (opOrbitsHom hT) n), ← homologyMap_comp,
-    opOrbitsHom_naturality hT hT' f hf, homologyMap_comp]
+    ← mono_comp_iff_of_mono _ (homologyMap (homotopyOrbitsOpIso hT).hom n), ← homologyMap_comp,
+    homotopyOrbitsOpIso_hom_naturality hT hT' f hf, homologyMap_comp]
   exact mono_comp _ _
 
 /-- **Homotopy orbits and homology, one degree at a time.** Let `f : X ⟶ Y` be a chain map commuting
@@ -545,11 +444,13 @@ with the involutions. If `f` is a quasi-isomorphism in all degrees at most `n`, 
 theorem quasiIsoAt_homotopyOrbitsMap {n : ℤ} (h : ∀ j ≤ n, QuasiIsoAt f j) :
     QuasiIsoAt (homotopyOrbitsMap hT hT' f hf) n := by
   obtain ⟨n, rfl⟩ := neg_surjective n
-  have := quasiIsoAt_homotopyFixedPointsMap (op_involution hT') (op_involution hT)
-    ((opEquivalence C).functor.map f.op) (op_equivariant hf) (n := n)
+  have := quasiIsoAt_homotopyFixedPointsMap (opEquivalence_map_op_comp_self hT')
+    (opEquivalence_map_op_comp_self hT) ((opEquivalence C).functor.map f.op)
+    (opEquivalence_map_op_comm hf) (n := n)
     fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
   rw [← quasiIsoAt_opEquivalence_map_iff,
-    ← quasiIsoAt_iff_comp_right _ (opOrbitsHom hT), opOrbitsHom_naturality hT hT' f hf]
+    ← quasiIsoAt_iff_comp_right _ (homotopyOrbitsOpIso hT).hom,
+    homotopyOrbitsOpIso_hom_naturality hT hT' f hf]
   exact quasiIsoAt_comp _ _ _
 
 /-- **Homotopy orbits preserve quasi-isomorphisms.** A quasi-isomorphism `f : X ⟶ Y` commuting with
