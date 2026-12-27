@@ -127,8 +127,12 @@ theorem _root_.LinearMap.IsOrthoᵢ.exists_mem_span_apply_eq_mul
     isUnit_one (PadicInt.mkUnits hd1).isUnit u.isUnit
   have hv : (x : ℚ_[p]) • b i + (y : ℚ_[p]) • b j ∈
       Submodule.span (PadicInt.subring p) (Set.range b) :=
-    add_mem (Submodule.smul_mem _ (x : PadicInt.subring p) (Submodule.subset_span ⟨i, rfl⟩))
-      (Submodule.smul_mem _ (y : PadicInt.subring p) (Submodule.subset_span ⟨j, rfl⟩))
+    add_mem (Submodule.smul_mem _
+      (⟨↑x, (PadicInt.mem_subring_iff p).mpr (by simpa using x.norm_le_one)⟩ : PadicInt.subring p)
+      (Submodule.subset_span ⟨i, rfl⟩))
+      (Submodule.smul_mem _
+        (⟨↑y, (PadicInt.mem_subring_iff p).mpr (by simpa using y.norm_le_one)⟩ : PadicInt.subring p)
+        (Submodule.subset_span ⟨j, rfl⟩))
   have hQv : Q ((x : ℚ_[p]) • b i + (y : ℚ_[p]) • b j) = Q (b i) * u := by
     have hcoe := congrArg ((↑) : ℤ_[p] → ℚ_[p]) hxy
     simp only [PadicInt.coe_add, PadicInt.coe_mul, PadicInt.coe_pow, PadicInt.coe_one,
