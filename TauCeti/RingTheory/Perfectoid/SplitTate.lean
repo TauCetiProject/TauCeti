@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Huber.FiniteEtaleSplitRoot
 public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Frobenius over rings without nonsplit finite étale covers
@@ -23,50 +21,12 @@ This is the Frobenius step in the proof of Lemma 15.3 of P. Scholze,
 *Étale cohomology of diamonds*, with the additional condition on `y`.
 -/
 
-open Polynomial
-
 public section
 
 namespace TauCeti.Huber
 
 variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
   [NonarchimedeanRing R] [CompleteSpace R] [T2Space R] [IsFiniteEtaleSplit R]
-
-/-- In a complete Hausdorff nonarchimedean ring without nonsplit finite étale covers,
-let `a` be power-bounded and a unit in the ring. If an integer exponent `n > 1` equals `a y` for a
-topologically nilpotent `y`, then `x^n - a x = f` has a power-bounded solution for
-each power-bounded `f`. -/
-theorem exists_pow_sub_mul_eq {n : ℕ} (hn : 1 < n)
-    (a f : powerBoundedSubring R) (ha : IsUnit (a : R))
-    {y : R} (hy : IsTopologicallyNilpotent y) (h : (n : R) = (a : R) * y) :
-    ∃ x : powerBoundedSubring R, x ^ n - a * x = f := by
-  cases subsingleton_or_nontrivial R with
-  | inl hs => exact ⟨0, Subsingleton.elim _ _⟩
-  | inr hR =>
-    let P := X ^ n - C a * X - C f
-    have hP : P.IsMonicOfDegree n := by
-      simpa only [P, sub_sub] using (isMonicOfDegree_X_pow (powerBoundedSubring R) n).sub
-        ((natDegree_linear_le (a := a) (b := f)).trans_lt hn)
-    have hd : 0 < P.natDegree := by rw [hP.natDegree_eq]; exact Nat.zero_lt_of_lt hn
-    let Q := P.map (powerBoundedSubring R).subtype
-    let B := AdjoinRoot Q
-    let : TopologicalSpace B := moduleTopology R B
-    have : Module.Finite R B := (hP.monic.map _).finite_adjoinRoot
-    have : NonarchimedeanRing B := nonarchimedeanRing_of_isModuleTopology R B
-    let z := AdjoinRoot.root Q
-    have hz : IsPowerBounded z := isPowerBounded_adjoinRoot_root hP.monic
-    have ht : IsTopologicallyNilpotent (z ^ (n - 1) * algebraMap R B y) :=
-      (hz.pow _).isTopologicallyNilpotent_mul (hy.map (continuous_algebraMap R B))
-    obtain ⟨u, hu⟩ := ha
-    obtain ⟨x, hx⟩ := exists_isRoot_powerBoundedSubring_of_mk_derivative_eq hP.monic hd (-u) ht (by
-      simp only [P, Polynomial.map_sub, Polynomial.map_pow, map_X, Polynomial.map_mul, map_C,
-        derivative_X_pow, derivative_C_mul_X, derivative_C, sub_zero,
-        _root_.map_sub, _root_.map_mul, _root_.map_pow, AdjoinRoot.mk_C, AdjoinRoot.mk_X,
-        Units.val_neg,
-        hu, map_neg, h, Subring.coe_subtype, z, Q, ← AdjoinRoot.algebraMap_eq]
-      rw [neg_mul, mul_sub, mul_one, neg_sub]
-      rw [mul_comm (AdjoinRoot.root Q ^ (n - 1)), ← mul_assoc])
-    exact ⟨x, sub_eq_zero.mp (by simpa [IsRoot.def, P] using hx)⟩
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
