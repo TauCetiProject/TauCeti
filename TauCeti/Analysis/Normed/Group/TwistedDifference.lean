@@ -14,9 +14,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.NeumannSeries
 /-!
 # The image of a twisted difference `φ - c • ρ` between two spaces
 
-Let `φ, ρ : V → W` be continuous additive maps from a complete normed group `V` to a Hausdorff
+Let `φ, ρ : V → W` be continuous additive maps from a complete seminormed group `V` to a Hausdorff
 topological group `W`. Let `μ` be an automorphism of `V` which scales the norm by a factor `r` and
-is compatible with a permutation of `W` through `φ` and through `ρ`. Two series give elements of
+is compatible with an injective map of `W` through `φ` and through `ρ`. Two series give elements of
 the image of `x ↦ φ x - ρ (μ x)`.
 
 * If `φ (a (j + 1)) = ρ (a j)` for a sequence `a` in `V` with `‖a j‖ ≤ C * s ^ j` and `r * s < 1`,
@@ -26,7 +26,7 @@ the image of `x ↦ φ x - ρ (μ x)`.
 
 If `V = W`, `ρ` is the identity and `φ` is invertible, then `a j = φ ^ (-j) (a 0)` and
 `b j = φ ^ j (b 0)`. In general `V` and `W` may be different spaces, so `φ` need not be an
-endomorphism. All estimates are in the norm of `V`.
+endomorphism. All estimates are in the seminorm of `V`.
 
 ## The example of the Fargues–Fontaine curve
 
@@ -70,7 +70,7 @@ open scoped NNReal
 
 namespace AddMonoidHom
 
-variable {V W : Type*} [NormedAddCommGroup V] [CompleteSpace V] [AddCommGroup W]
+variable {V W : Type*} [SeminormedAddCommGroup V] [CompleteSpace V] [AddCommGroup W]
   [TopologicalSpace W] [IsTopologicalAddGroup W] [T2Space W]
 
 /-- The series for `φ`: let `μ` be an endomorphism of `V` with `‖μ x‖ ≤ r * ‖x‖`, compatible with a
@@ -82,13 +82,9 @@ theorem apply_mem_range_sub_of_norm_le (φ ρ : V →+ W) (hφ : Continuous φ) 
     {r s : ℝ≥0} (hrs : r * s < 1) (hμ : ∀ x, ‖μ x‖ ≤ r * ‖x‖) {a : ℕ → V} {C : ℝ}
     (ha : ∀ j, φ (a (j + 1)) = ρ (a j)) (haC : ∀ j, ‖a j‖ ≤ C * s ^ j) :
     φ (a 0) ∈ Set.range fun x => φ x - ρ (μ x) := by
-  have hpow : ∀ (j : ℕ) (x : V), ‖μ^[j] x‖ ≤ r ^ j * ‖x‖ := by
-    intro j x
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
-      exact (hμ _).trans (by gcongr)
+  have hpow : ∀ (j : ℕ) (x : V), ‖μ^[j] x‖ ≤ r ^ j * ‖x‖ := fun j x =>
+    le_geom (u := fun k => ‖μ^[k] x‖) r.coe_nonneg j fun k _ => by
+      simpa only [Function.iterate_succ_apply'] using hμ (μ^[k] x)
   let f : ℕ → V := fun j => μ^[j] (a j)
   have hf : Summable f := by
     refine Summable.of_norm_bounded
@@ -106,12 +102,13 @@ theorem apply_mem_range_sub_of_norm_le (φ ρ : V →+ W) (hφ : Continuous φ) 
   have hf0 : f 0 = a 0 := by simp only [f, Function.iterate_zero_apply]
   exact ⟨∑' j, f j, by simp only [hsum, hf0, add_sub_cancel_left]⟩
 
-/-- The series for `ρ`: let `μ` be an automorphism of `V` with `r * ‖x‖ ≤ ‖μ x‖`, compatible with a
-permutation `ν` of `W` through `φ` and `ρ`. If `ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ C * t ^ j`
-with `t < r`, then `ρ (b 0)` is in the image of `x ↦ φ x - ρ (μ x)`. A preimage is
-`-∑ μ ^ (-j - 1) (b j)`. -/
+/-- The series for `ρ`: let `μ` be an automorphism of `V` with `r * ‖x‖ ≤ ‖μ x‖`, compatible with
+an injective map `ν` of `W` through `φ` and `ρ`. If `ρ (b (j + 1)) = φ (b j)` and
+`‖b j‖ ≤ C * t ^ j` with `t < r`, then `ρ (b 0)` is in the image of `x ↦ φ x - ρ (μ x)`. A preimage
+is `-∑ μ ^ (-j - 1) (b j)`. -/
 theorem apply_mem_range_sub_of_le_norm (φ ρ : V →+ W) (hφ : Continuous φ) (hρ : Continuous ρ)
-    (μ : V ≃+ V) {ν : W ≃ W} (hφμ : Function.Semiconj φ μ ν) (hρμ : Function.Semiconj ρ μ ν)
+    (μ : V ≃+ V) {ν : W → W} (hν : Function.Injective ν) (hφμ : Function.Semiconj φ μ ν)
+    (hρμ : Function.Semiconj ρ μ ν)
     {r t : ℝ≥0} (htr : t < r) (hμ : ∀ x, r * ‖x‖ ≤ ‖μ x‖) {b : ℕ → V} {C : ℝ}
     (hb : ∀ j, ρ (b (j + 1)) = φ (b j)) (hbC : ∀ j, ‖b j‖ ≤ C * t ^ j) :
     ρ (b 0) ∈ Set.range fun x => φ x - ρ (μ x) := by
@@ -121,39 +118,39 @@ theorem apply_mem_range_sub_of_le_norm (φ ρ : V →+ W) (hφ : Continuous φ) 
     simpa only [μ.apply_symm_apply] using hμ (μ.symm x)
   -- this is the series for `φ`, applied to `ρ`, `φ` and `μ.symm`
   obtain ⟨x, hx⟩ := ρ.apply_mem_range_sub_of_norm_le φ hρ hφ μ.symm.toAddMonoidHom
-    (hρμ.inverses_right μ.apply_symm_apply ν.symm_apply_apply)
-    (hφμ.inverses_right μ.apply_symm_apply ν.symm_apply_apply)
+    (hρμ.inverses_right μ.apply_symm_apply (Function.leftInverse_invFun hν))
+    (hφμ.inverses_right μ.apply_symm_apply (Function.leftInverse_invFun hν))
     ((inv_mul_lt_one₀ hr).2 htr) hμ' hb hbC
   refine ⟨-μ.symm x, ?_⟩
   simp only [← hx, map_neg, μ.apply_symm_apply, AddEquiv.coe_toAddMonoidHom]
   abel
 
-/-- Let `μ` be an automorphism of `V` with `‖μ x‖ = r * ‖x‖`, compatible with a permutation `ν` of
-`W` through `φ` and `ρ`. If `φ (a (j + 1)) = ρ (a j)` and `‖a j‖ ≤ C * s ^ j` with `r * s < 1`, and
-if `ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ D * t ^ j` with `t < r`, then `φ (a 0) + ρ (b 0)` is in
-the image of `x ↦ φ x - ρ (μ x)`. -/
+/-- Let `μ` be an automorphism of `V` with `‖μ x‖ = r * ‖x‖`, compatible with an injective map
+`ν` of `W` through `φ` and `ρ`. If `φ (a (j + 1)) = ρ (a j)` and `‖a j‖ ≤ C * s ^ j` with
+`r * s < 1`, and if `ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ D * t ^ j` with `t < r`, then
+`φ (a 0) + ρ (b 0)` is in the image of `x ↦ φ x - ρ (μ x)`. -/
 theorem add_mem_range_sub_of_norm_eq_mul (φ ρ : V →+ W) (hφ : Continuous φ) (hρ : Continuous ρ)
-    (μ : V ≃+ V) {ν : W ≃ W} (hφμ : Function.Semiconj φ μ ν) (hρμ : Function.Semiconj ρ μ ν)
+    (μ : V ≃+ V) {ν : W → W} (hν : Function.Injective ν) (hφμ : Function.Semiconj φ μ ν)
+    (hρμ : Function.Semiconj ρ μ ν)
     {r s t : ℝ≥0} (hrs : r * s < 1) (htr : t < r) (hμ : ∀ x, ‖μ x‖ = r * ‖x‖)
     {a b : ℕ → V} {C D : ℝ}
     (ha : ∀ j, φ (a (j + 1)) = ρ (a j)) (haC : ∀ j, ‖a j‖ ≤ C * s ^ j)
     (hb : ∀ j, ρ (b (j + 1)) = φ (b j)) (hbD : ∀ j, ‖b j‖ ≤ D * t ^ j) :
     φ (a 0) + ρ (b 0) ∈ Set.range fun x => φ x - ρ (μ x) := by
-  obtain ⟨x, hx⟩ := φ.apply_mem_range_sub_of_norm_le ρ hφ hρ μ.toAddMonoidHom hφμ hρμ hrs
+  have h1 := φ.apply_mem_range_sub_of_norm_le ρ hφ hρ μ.toAddMonoidHom hφμ hρμ hrs
     (fun x => (hμ x).le) ha haC
-  obtain ⟨z, hz⟩ := φ.apply_mem_range_sub_of_le_norm ρ hφ hρ μ hφμ hρμ htr
+  have h2 := φ.apply_mem_range_sub_of_le_norm ρ hφ hρ μ hν hφμ hρμ htr
     (fun x => (hμ x).ge) hb hbD
-  refine ⟨x + z, ?_⟩
-  simp only [← hx, ← hz, map_add, AddEquiv.coe_toAddMonoidHom]
-  abel
+  exact (φ - ρ.comp μ.toAddMonoidHom).range.add_mem h1 h2
 
-/-- Let `μ` be an automorphism of `V` with `‖μ x‖ = r * ‖x‖` and `r < 1`, compatible with a
-permutation `ν` of `W` through `φ` and `ρ`. If every `y : W` is a sum `φ (a 0) + ρ (b 0)` for a
+/-- Let `μ` be an automorphism of `V` with `‖μ x‖ = r * ‖x‖` and `r < 1`, compatible with
+an injective map `ν` of `W` through `φ` and `ρ`. If every `y : W` is a sum `φ (a 0) + ρ (b 0)` for a
 bounded sequence `a` with `φ (a (j + 1)) = ρ (a j)` and a sequence `b` with
 `ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ C * t ^ j` for some `t < r`, then `x ↦ φ x - ρ (μ x)` is
 surjective. -/
 theorem sub_surjective_of_norm_eq_mul (φ ρ : V →+ W) (hφ : Continuous φ) (hρ : Continuous ρ)
-    (μ : V ≃+ V) {ν : W ≃ W} (hφμ : Function.Semiconj φ μ ν) (hρμ : Function.Semiconj ρ μ ν)
+    (μ : V ≃+ V) {ν : W → W} (hν : Function.Injective ν) (hφμ : Function.Semiconj φ μ ν)
+    (hρμ : Function.Semiconj ρ μ ν)
     {r : ℝ≥0} (hr : r < 1) (hμ : ∀ x, ‖μ x‖ = r * ‖x‖)
     (h : ∀ y : W, ∃ (a b : ℕ → V) (C : ℝ) (t : ℝ≥0), y = φ (a 0) + ρ (b 0) ∧ t < r ∧
       (∀ j, φ (a (j + 1)) = ρ (a j)) ∧ (∀ j, ‖a j‖ ≤ C) ∧
@@ -161,15 +158,16 @@ theorem sub_surjective_of_norm_eq_mul (φ ρ : V →+ W) (hφ : Continuous φ) (
     Function.Surjective fun x => φ x - ρ (μ x) := by
   intro y
   obtain ⟨a, b, C, t, rfl, htr, ha, haC, hb, hbC⟩ := h y
-  exact φ.add_mem_range_sub_of_norm_eq_mul ρ hφ hρ μ hφμ hρμ (s := 1) (by rwa [mul_one]) htr hμ
+  exact φ.add_mem_range_sub_of_norm_eq_mul ρ hφ hρ μ hν hφμ hρμ (s := 1) (by rwa [mul_one]) htr hμ
     ha (by simpa using haC) hb hbC
 
 end AddMonoidHom
 
 namespace ContinuousLinearMap
 
-variable {E V W : Type*} [NormedField E] [NormedAddCommGroup V] [NormedSpace E V] [CompleteSpace V]
-  [AddCommGroup W] [TopologicalSpace W] [IsTopologicalAddGroup W] [T2Space W] [Module E W]
+variable {E V W : Type*} [NormedField E] [SeminormedAddCommGroup V] [NormedSpace E V]
+  [CompleteSpace V] [AddCommGroup W] [TopologicalSpace W] [IsTopologicalAddGroup W] [T2Space W]
+  [Module E W]
 
 /-- Let `φ, ρ : V → W` be continuous linear maps and `c` a scalar. If `φ (a (j + 1)) = ρ (a j)` and
 `‖a j‖ ≤ C * s ^ j` with `‖c‖ * s < 1`, and if `ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ D * t ^ j`
@@ -181,16 +179,12 @@ theorem add_mem_range_sub_smul_of_norm_le (φ ρ : V →L[E] W) {c : E} {s t : �
     (hb : ∀ j, ρ (b (j + 1)) = φ (b j)) (hbD : ∀ j, ‖b j‖ ≤ D * t ^ j) :
     φ (a 0) + ρ (b 0) ∈ Set.range fun x => φ x - c • ρ x := by
   have hc0 : c ≠ 0 := nnNorm_pos.1 (zero_le.trans_lt htc)
-  let μ : V ≃+ V := DistribMulAction.toAddEquiv V (Units.mk0 c hc0)
-  let ν : W ≃+ W := DistribMulAction.toAddEquiv W (Units.mk0 c hc0)
-  have hμ : ∀ x, μ x = c • x := fun x => by
-    rw [DistribMulAction.toAddEquiv_apply, Units.smul_mk0]
-  have hν : ∀ y, ν y = c • y := fun y => by
-    rw [DistribMulAction.toAddEquiv_apply, Units.smul_mk0]
-  have key := (φ : V →+ W).add_mem_range_sub_of_norm_eq_mul (ρ : V →+ W) φ.continuous ρ.continuous
-    μ (ν := ν.toEquiv) (fun x => by simp [hμ, hν]) (fun x => by simp [hμ, hν]) hcs htc
-    (fun x => by rw [hμ, norm_smul, coe_nnNorm]) ha haC hb hbD
-  simpa [hμ] using key
+  let μ : V ≃+ V := DistribMulAction.toAddEquiv₀ V c hc0
+  have hμ : ∀ x, μ x = c • x := fun _ => rfl
+  simpa only [AddMonoidHom.coe_ofClass, hμ, map_smul] using
+    (φ : V →+ W).add_mem_range_sub_of_norm_eq_mul (ρ : V →+ W) φ.continuous ρ.continuous μ
+      (ν := (c • ·)) (MulAction.injective₀ hc0) (fun x => by simp [hμ]) (fun x => by simp [hμ])
+      hcs htc (fun x => by rw [hμ, norm_smul, coe_nnNorm]) ha haC hb hbD
 
 /-- Let `φ, ρ : V → W` be continuous linear maps and `c` a scalar with `‖c‖ < 1`. If every `y : W`
 is a sum `φ (a 0) + ρ (b 0)` for a bounded sequence `a` with `φ (a (j + 1)) = ρ (a j)` and a
