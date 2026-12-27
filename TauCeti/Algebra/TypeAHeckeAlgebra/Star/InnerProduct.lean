@@ -22,7 +22,7 @@ open scoped InnerProductSpace
 namespace TauCeti.TypeAHeckeAlgebra
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : 𝕜ˣ} {n : ℕ}
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace 𝕜 V]
 
 /-- If the generators act symmetrically, the action of `star x` is adjoint to that of `x`. -/
 theorem inner_rep_star [Fact (IsSelfAdjoint (q : 𝕜))]

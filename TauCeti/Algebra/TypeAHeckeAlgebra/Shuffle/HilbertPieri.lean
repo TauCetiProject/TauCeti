@@ -58,32 +58,40 @@ theorem orthogonalFamily_range_shuffleHilbertRep_seminormalCentralIdempotent
   orthogonalFamily_range_rep_seminormalCentralIdempotent hn
     (isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq Fact.out) hρ)
 
+/-- At the image of a positive real parameter, the additive contents in the
+seminormal splitting criterion are nonzero. -/
+theorem additiveContent_sq_ne_zero_of_pos_real {r : ℝˣ}
+    (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q) {n : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : 𝕜) ^ 2) d ≠ 0 := by
+  intro d hd hdn
+  simpa only [map_additiveContent, map_pow, h] using
+    (map_ne_zero (algebraMap ℝ 𝕜)).mpr (additiveContent_sq_ne_zero hq d hd hdn)
+
 open scoped Classical in
 /-- The Young summands of a positive-real Hilbert shuffle of a seminormal simple have dimension
 `f^Λ` on horizontal strips and zero otherwise. The rest carrier can be any inner-product space
 linearly identified with that simple representation over `𝕜`, where the parameter is the image
-of a positive real unit `r`. The witness `hn` specifies the Young projectors and may be obtained
-by transporting `additiveContent_sq_ne_zero hq` along `h`. -/
+of a positive real unit `r`. -/
 theorem finrank_range_shuffleHilbertRep_seminormalCentralIdempotent
     {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}
     {r : ℝˣ} (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
     (ν : l.Partition) (Λ : (k + l).Partition)
     (e : (StandardYoungTableau (ofPartition ν) → 𝕜) ≃ₗ[𝕜] U)
     (he : ∀ i, e.toLinearMap ∘ₗ
-      seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν (T q i) =
+      seminormalBlockRep (additiveContent_sq_ne_zero_of_pos_real hq h) ν (T q i) =
         ρ (T q i) ∘ₗ e.toLinearMap) :
     Module.finrank 𝕜 (LinearMap.range
-      (shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ))) =
+      (shuffleHilbertRep k ρ
+        (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ))) =
       if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
       else 0 := by
-  let z := seminormalCentralIdempotent hn Λ
+  let z := seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ
   let e' := (LinearEquiv.piCongrRight (fun _ : ShuffleMask k l => e)).trans
     (WithLp.linearEquiv 2 𝕜 (ShuffleMask k l → U)).symm
   have hinter := compLeft_comp_shuffleRep (k := k) e.toLinearMap he z
   have hcomp : shuffleHilbertRep k ρ z ∘ₗ e'.toLinearMap =
       e'.toLinearMap ∘ₗ shuffleRep k
-        (seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν) z := by
+        (seminormalBlockRep (additiveContent_sq_ne_zero_of_pos_real hq h) ν) z := by
     have hact (g : ShuffleMask k l → U) :
         shuffleHilbertRep k ρ z (WithLp.toLp 2 g) = WithLp.toLp 2 (shuffleRep k ρ z g) := by
       exact PiLp.ext fun S => shuffleHilbertRep_apply k ρ z (WithLp.toLp 2 g) S
@@ -101,16 +109,16 @@ open scoped Classical in
 private theorem shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_interlacedBy
     {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}
     {r : ℝˣ} (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
     (ν : l.Partition)
     (e : (StandardYoungTableau (ofPartition ν) → 𝕜) ≃ₗ[𝕜] U)
     (he : ∀ i, e.toLinearMap ∘ₗ
-      seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν (T q i) =
+      seminormalBlockRep (additiveContent_sq_ne_zero_of_pos_real hq h) ν (T q i) =
         ρ (T q i) ∘ₗ e.toLinearMap) (Λ : (k + l).Partition)
     (hΛ : ¬ (ofPartition Λ).InterlacedBy (ofPartition ν)) :
-    shuffleHilbertRep k ρ (seminormalCentralIdempotent hn Λ) = 0 := by
+    shuffleHilbertRep k ρ
+      (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ) = 0 := by
   let : FiniteDimensional 𝕜 U := FiniteDimensional.of_surjective e.toLinearMap e.surjective
-  have hd := finrank_range_shuffleHilbertRep_seminormalCentralIdempotent hq h hn ν Λ e he
+  have hd := finrank_range_shuffleHilbertRep_seminormalCentralIdempotent hq h ν Λ e he
   rw [ite_eq_right hΛ, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hd
   exact hd
 
@@ -122,18 +130,18 @@ Orthogonality and dimensions are given separately by
 theorem isInternal_range_shuffleHilbertRep_seminormalCentralIdempotent
     {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}
     {r : ℝˣ} (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
     (ν : l.Partition)
     (e : (StandardYoungTableau (ofPartition ν) → 𝕜) ≃ₗ[𝕜] U)
     (he : ∀ i, e.toLinearMap ∘ₗ
-      seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν (T q i) =
+      seminormalBlockRep (additiveContent_sq_ne_zero_of_pos_real hq h) ν (T q i) =
         ρ (T q i) ∘ₗ e.toLinearMap) :
     DirectSum.IsInternal (fun Λ :
       {Λ : (k + l).Partition // (ofPartition Λ).InterlacedBy (ofPartition ν)} =>
         LinearMap.range (shuffleHilbertRep k ρ
-          (seminormalCentralIdempotent hn Λ.val))) :=
-  isInternal_range_rep_seminormalCentralIdempotent hn (shuffleHilbertRep k ρ) _
-    (shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_interlacedBy hq h hn ν e he)
+          (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ.val))) :=
+  isInternal_range_rep_seminormalCentralIdempotent
+    (additiveContent_sq_ne_zero_of_pos_real hq h) (shuffleHilbertRep k ρ) _
+    (shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_interlacedBy hq h ν e he)
 
 open scoped Classical in
 /-- The orthogonal Pieri isometry sends a shuffle vector to its projections onto the horizontal
@@ -141,25 +149,25 @@ strip summands. Each summand has the norm inherited from the orthonormal-mask sp
 theorem exists_linearIsometryEquiv_piLp_range_shuffleHilbertRep_seminormalCentralIdempotent
     {ρ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 U}
     {r : ℝˣ} (hq : 0 < (r : ℝ)) (h : algebraMap ℝ 𝕜 r = q)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k + l → additiveContent ((q : 𝕜) ^ 2) d ≠ 0)
     (ν : l.Partition)
     (hρ : ∀ i, (ρ (T q i)).IsSymmetric)
     (e : (StandardYoungTableau (ofPartition ν) → 𝕜) ≃ₗ[𝕜] U)
     (he : ∀ i, e.toLinearMap ∘ₗ
-      seminormalBlockRep (fun d hd hdl => hn d hd (hdl.trans (Nat.le_add_left l k))) ν (T q i) =
+      seminormalBlockRep (additiveContent_sq_ne_zero_of_pos_real hq h) ν (T q i) =
         ρ (T q i) ∘ₗ e.toLinearMap) :
     ∃ E : (PiLp 2 fun _ : ShuffleMask k l => U) ≃ₗᵢ[𝕜]
       (PiLp 2 fun Λ :
         {Λ : (k + l).Partition // (ofPartition Λ).InterlacedBy (ofPartition ν)} =>
           LinearMap.range (shuffleHilbertRep k ρ
-            (seminormalCentralIdempotent hn Λ.val))),
+            (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ.val))),
       ∀ f Λ, (E f Λ).val = shuffleHilbertRep k ρ
-        (seminormalCentralIdempotent hn Λ.val) f := by
+        (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_pos_real hq h) Λ.val) f := by
   let : Fact (IsSelfAdjoint (q : 𝕜)) := ⟨by
     rw [← h]
     exact IsSelfAdjoint.algebraMap 𝕜 (IsSelfAdjoint.all _)⟩
-  exact exists_linearIsometryEquiv_piLp_range_rep_seminormalCentralIdempotent hn
+  exact exists_linearIsometryEquiv_piLp_range_rep_seminormalCentralIdempotent
+    (additiveContent_sq_ne_zero_of_pos_real hq h)
     (isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq Fact.out) hρ) _
-    (shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_interlacedBy hq h hn ν e he)
+    (shuffleHilbertRep_seminormalCentralIdempotent_eq_zero_of_not_interlacedBy hq h ν e he)
 
 end TauCeti.TypeAHeckeAlgebra

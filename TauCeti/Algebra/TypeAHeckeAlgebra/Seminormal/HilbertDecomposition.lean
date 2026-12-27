@@ -10,7 +10,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Star
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 import TauCeti.Algebra.TypeAHeckeAlgebra.Star.InnerProduct
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 
 /-!
 # Orthogonal Young decomposition of a symmetric Hecke representation
@@ -22,10 +21,15 @@ an orthogonal sum isometric to the carrier, with zero summands optionally omitte
 
 public section
 
+open scoped InnerProductSpace
+
 namespace TauCeti.TypeAHeckeAlgebra
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : 𝕜ˣ} {n : ℕ}
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+section Seminormed
+
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   {ρ : TypeAHeckeAlgebra 𝕜 q n →ₐ[𝕜] Module.End 𝕜 V}
 
 /-- In a representation with symmetric generators, a central Young idempotent acts
@@ -51,12 +55,16 @@ theorem orthogonalFamily_range_rep_seminormalCentralIdempotent
       (fun Λ => LinearMap.range (ρ (seminormalCentralIdempotent hn Λ)))
       (fun Λ => Submodule.subtypeₗᵢ _) := by
   classical
-  apply OrthogonalFamily.of_pairwise
-  apply LinearMap.IsSymmetric.pairwise_isOrtho_range
-  · intro Λ
-    exact (isSymmetricProjection_rep_seminormalCentralIdempotent hn hρ Λ).isSymmetric
-  intro Λ Μ hΛΜ
-  rw [← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hΛΜ, map_zero]
+  rintro Λ Μ hΛΜ ⟨_, ⟨f, rfl⟩⟩ ⟨_, ⟨g, rfl⟩⟩
+  change ⟪ρ (seminormalCentralIdempotent hn Λ) f, ρ (seminormalCentralIdempotent hn Μ) g⟫_𝕜 = 0
+  rw [(isSymmetricProjection_rep_seminormalCentralIdempotent hn hρ Λ).isSymmetric,
+    ← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, ite_eq_right hΛΜ,
+    map_zero, LinearMap.zero_apply, inner_zero_right]
+
+end Seminormed
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  {ρ : TypeAHeckeAlgebra 𝕜 q n →ₐ[𝕜] Module.End 𝕜 V}
 
 open scoped Classical in
 /-- The map taking a vector to its Young projections is an isometry onto the `PiLp 2`
