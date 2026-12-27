@@ -682,17 +682,17 @@ private theorem kummerTwistRotationAction_smul (ζ : rootsOfUnity m M) (x : E) :
   rfl
 
 include hB hζ₀ in
-/-- The twist of the base is the fixed field of the rotations. -/
-private theorem mem_range_algebraMap_iff_forall_smul_eq (x : E) :
+/-- The rotations are linear over the twist of the base, which is their fixed field. -/
+private theorem smulCommClass_and_isInvariant_kummerTwistRotationAction :
     letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
-    x ∈ (algebraMap B E).range ↔ ∀ ζ : rootsOfUnity m M, ζ • x = x := by
+    SMulCommClass (rootsOfUnity m M) B E ∧ Algebra.IsInvariant B E (rootsOfUnity m M) := by
   let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
   have hsmul := kummerTwistRotationAction_smul hy hgen hm σ hσ hσσ δ hδ e
-  constructor
-  · rintro ⟨f, rfl⟩ ζ
-    rw [hsmul, hB, kummerTwistRotation_kummerTwistBase, ← hB, e.symm_apply_apply]
+  refine ⟨⟨fun ζ f x ↦ ?_⟩, ⟨fun x hx ↦ ?_⟩⟩
+  · have hf : ζ • algebraMap B E f = algebraMap B E f := by
+      rw [hsmul, hB, kummerTwistRotation_kummerTwistBase, ← hB, e.symm_apply_apply]
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hf]
   · -- A function fixed by a rotation of order `m` comes from the twist of the base.
-    intro hx
     obtain ⟨f, hf⟩ := (mem_range_kummerTwistBase_iff hy hgen hm σ hσ hσσ δ hδ
       (ζ := hζ₀.toRootsOfUnity) (by simpa using hζ₀) (e x)).2
         (e.symm_apply_eq.1 ((hsmul _ x).symm.trans (hx _)))
@@ -704,11 +704,11 @@ private theorem isGaloisGroup_kummerTwistRotationAction :
     letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
     IsGaloisGroup (rootsOfUnity m M) B E := by
   let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
-  have hfix := mem_range_algebraMap_iff_forall_smul_eq hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
-  refine ⟨⟨fun {ζ η} h ↦ ?_⟩, ⟨fun ζ f x ↦ ?_⟩, ⟨fun x hx ↦ (hfix x).2 hx⟩⟩
-  · exact kummerTwistRotation_injective hy hgen hm σ hσ hσσ δ hδ ha (AlgEquiv.ext fun x ↦ by
-      simpa [kummerTwistRotationAction_smul hy hgen hm σ hσ hσσ δ hδ e] using h (e.symm x))
-  · rw [Algebra.smul_def, Algebra.smul_def, smul_mul', (hfix _).1 ⟨f, rfl⟩ ζ]
+  obtain ⟨hcomm, hinv⟩ :=
+    smulCommClass_and_isInvariant_kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
+  refine ⟨⟨fun {ζ η} h ↦ ?_⟩, hcomm, hinv⟩
+  exact kummerTwistRotation_injective hy hgen hm σ hσ hσσ δ hδ ha (AlgEquiv.ext fun x ↦ by
+    simpa [kummerTwistRotationAction_smul hy hgen hm σ hσ hσσ δ hδ e] using h (e.symm x))
 
 /-- **The Galois group of the reflection twist over the twist of the base** is the group of `m`-th
 roots of unity of `M`, acting by the rotations, if `a ≠ -1` and `M` contains a primitive `m`-th root
@@ -734,15 +734,14 @@ include hδ hB hζ₀ in
 the group of rotations (`TauCeti.kummerTwistRotationEquiv`). -/
 theorem isGalois_of_algebraMap_eq_kummerTwistBase : IsGalois B E := by
   let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
-  have hfix := mem_range_algebraMap_iff_forall_smul_eq hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
-  -- The extension is Galois over the fixed field of the finite group of rotations, which is `B`.
-  have := IsGalois.of_fixed_field E (rootsOfUnity m M)
-  let i : B →+* FixedPoints.subfield (rootsOfUnity m M) E :=
-    (algebraMap B E).codRestrict _ fun f ↦ (hfix _).1 ⟨f, rfl⟩
-  have hi : Function.Bijective i := ⟨i.injective, fun x ↦
-    ((hfix x).2 x.property).imp fun _ hf ↦ Subtype.ext hf⟩
-  exact .of_equiv_equiv (f := (RingEquiv.ofBijective i hi).symm) (g := .refl E) <|
-    RingHom.ext fun x ↦ congrArg Subtype.val ((RingEquiv.ofBijective i hi).apply_symm_apply x)
+  obtain ⟨_, hinv⟩ :=
+    smulCommClass_and_isInvariant_kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
+  -- The rotations need not act faithfully, but their image in the automorphism group does.
+  let G := (MulSemiringAction.toAlgAut (rootsOfUnity m M) B E).range
+  have : Finite G := .of_surjective _ (MonoidHom.rangeRestrict_surjective _)
+  have : IsGaloisGroup G B E := ⟨inferInstance, inferInstance,
+    ⟨fun x hx ↦ hinv.isInvariant x fun ζ ↦ hx ⟨_, ζ, rfl⟩⟩⟩
+  exact IsGaloisGroup.isGalois G B E
 
 include hδ hB ha hζ₀ in
 /-- **The reflection twist has degree `m` over the twist of the base.** -/
