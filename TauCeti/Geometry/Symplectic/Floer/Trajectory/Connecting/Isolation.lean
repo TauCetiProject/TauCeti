@@ -76,15 +76,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {u v : ℝ × ℝ → V}
 
-/-- If `x ≤ r / (2 (a + 1))` then `a x ≤ r / 2`, for `a, r ≥ 0`. This absorbs the quadratic error
-terms below. -/
-private theorem mul_le_half_of_le_div {a r x : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r)
-    (hx : x ≤ r / (2 * (a + 1))) : a * x ≤ r / 2 := by
-  have h := div_mul_add_mul_div_le_half (a := 0) (b := a) (K := a + 1) hr (by positivity)
-    (by linarith)
-  rw [mul_zero, zero_add] at h
-  exact (mul_le_mul_of_nonneg_left hx ha).trans h
-
 /-- **The linearized operator is bounded below transversally to translation.** If the kernel of the
 linearized operator `D_u` at a nonstationary connecting trajectory `u` has dimension one, then
 `‖x‖ ≤ C ‖D_u x‖` for all `x` in `W^{1,2}` that are `L²`-orthogonal to `∂_s u`. -/

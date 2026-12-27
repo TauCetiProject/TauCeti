@@ -203,7 +203,7 @@ theorem eventually_isCompact_and_exists_isOpenEmbedding_slice (hq : 2 < q) (hqt 
     have := (ContinuousLinearMap.surjective_prod_iff_finrank_ker_add D ℓ hs).1 hsurj
     rw [hd, Module.finrank_self] at this
     omega
-  have hΦ := eventually_isCompact_and_exists_isOpenEmbedding_levelSet
+  have hΦ := HasStrictFDerivAt.eventually_isCompact_and_exists_isOpenEmbedding_levelSet
     (hS.prodMk ℓ.hasStrictFDerivAt) hsurj
     (ContinuousLinearMap.isFredholm_prod_iff.2 (.of_surjective hs)) hker
   obtain ⟨ε, hε, hεS⟩ := Metric.eventually_nhds_iff.1 hSiff
@@ -413,8 +413,10 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
       rw [Subtype.image_preimage_coe]
       exact ext fun ξ ↦ ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨h.1.trans_lt hρr, h.2⟩, h.1⟩⟩
     · have hξ (z : ℝ × ℝ) : ‖(G (inclusion hXr ξ)).val z - w.val z‖ ≤ η / 2 := by
-        exact (congrArg norm (add_sub_cancel_left _ _)).trans_le
-          ((norm_continuousValue_apply_le_of_norm_le ξ.property.1.le z).trans hr'η)
+        have hGz : (G (inclusion hXr ξ)).val z = w.val z + continuousValue q ξ.val z := by
+          simp [G]
+        rw [hGz, add_sub_cancel_left]
+        exact (norm_continuousValue_apply_le_of_norm_le ξ.property.1.le z).trans hr'η
       filter_upwards [eventually_nhds_mk_exists_slice w _ hη hξ hnear (hunif _)]
       rintro _ ⟨ζ, hζ, hlζ, v, hv, rfl⟩
       exact ⟨⟨ζ, hζ.trans_lt hρr, funext hv ▸ isConnectingTrajectory_val v, hlζ⟩, hζ,

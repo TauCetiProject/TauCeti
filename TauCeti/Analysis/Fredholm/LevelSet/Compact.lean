@@ -40,8 +40,8 @@ closed pieces about a point are compact.
   parameter form a compact set.
 * `IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq`: near `Z` there are finitely many
   solutions at each parameter at which they are nondegenerate.
-* `TauCeti.eventually_isCompact_and_exists_isOpenEmbedding_levelSet`: near a regular point, small
-  closed pieces of the level set are compact and small open pieces are open subsets of `𝕜ⁿ`.
+* `HasStrictFDerivAt.eventually_isCompact_and_exists_isOpenEmbedding_levelSet`: near a regular
+  point, small closed pieces of the level set are compact and small open pieces are open subsets of `𝕜ⁿ`.
 
 ## References
 
@@ -109,8 +109,8 @@ theorem _root_.IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq (hZ : IsCompa
 surjective Fredholm derivative whose kernel has dimension `n`. Then, for all small `r > 0`, the
 part of the level set of `f` through `a` in the closed ball of radius `r` about `a` is compact, and
 its part in the open ball is homeomorphic to an open subset of `𝕜ⁿ`. -/
-theorem eventually_isCompact_and_exists_isOpenEmbedding_levelSet {f : E → F} {f' : E →L[𝕜] F}
-    {a : E} (hf : HasStrictFDerivAt f f' a) (hf' : Surjective f') (hFred : f'.IsFredholm) {n : ℕ}
+theorem _root_.HasStrictFDerivAt.eventually_isCompact_and_exists_isOpenEmbedding_levelSet
+    {f : E → F} {f' : E →L[𝕜] F} {a : E} (hf : HasStrictFDerivAt f f' a) (hf' : Surjective f') (hFred : f'.IsFredholm) {n : ℕ}
     (hn : Module.finrank 𝕜 f'.ker = n) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), IsCompact (closedBall a r ∩ {x | f x = f a}) ∧
       ∃ e : ↥(ball a r ∩ {x | f x = f a}) → (Fin n → 𝕜), IsOpenEmbedding e := by
@@ -128,7 +128,8 @@ theorem eventually_isCompact_and_exists_isOpenEmbedding_levelSet {f : E → F} {
     rwa [← inter_assoc, inter_eq_left.2 hrN] at h
   · -- The open piece is an open subset of the domain of the chart.
     let i : ↥(ball a r ∩ {x | f x = f a}) → {x | f x = f a} := inclusion inter_subset_right
-    have hsrc (x) : i x ∈ φ.source := hrφ (ball_subset_closedBall x.property.1)
+    have hsrc (x) : i x ∈ φ.source :=
+      hrφ (ball_subset_closedBall (by simpa [i, Subtype.dist_eq] using x.property.1))
     have hi : IsOpenEmbedding i := by
       refine .inclusion _ ?_
       convert (isOpen_ball (x := a) (ε := r)).preimage
