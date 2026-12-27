@@ -41,8 +41,9 @@ of the covariance, which contributes the Jacobian `√(det S)` and turns the iso
 form into the one of `S⁻¹`.
 
 The real-valued density is continuous in the observation
-(`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
-and scaled density has a positive lower bound on each ball
+(`continuous_multivariateGaussianPDFReal`), and for a positive semidefinite covariance parameter it
+is at most its value at the mean (`multivariateGaussianPDFReal_le`). For a positive covariance
+determinant the shifted and scaled density has a positive lower bound on each ball
 (`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
 finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
@@ -276,6 +277,26 @@ theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matr
   have hπ : (0 : ℝ) ≤ (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) := Real.rpow_nonneg (by positivity) _
   rw [multivariateGaussianPDFReal]
   exact mul_nonneg (mul_nonneg hπ hdet) (Real.exp_nonneg _)
+
+/-- For a positive semidefinite covariance parameter the density expression is at most its value
+`(2π)^(-d/2) (det S)^(-1/2)` at the mean. -/
+theorem multivariateGaussianPDFReal_le (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x ≤
+      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) := by
+  have hq : 0 ≤ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ := by
+    generalize x - m = y
+    simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
+      hS.inv.dotProduct_mulVec_nonneg y.ofLp
+  have hdet := hS.det_nonneg
+  rw [multivariateGaussianPDFReal]
+  exact mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (by linarith))
+
+/-- The `ℝ≥0∞`-valued density is continuous in the observation for every mean and covariance
+parameter. -/
+@[fun_prop]
+theorem continuous_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
+    Continuous (multivariateGaussianPDF m S) :=
+  ENNReal.continuous_ofReal.comp (continuous_multivariateGaussianPDFReal m S)
 
 /-- The `ℝ≥0∞`-valued density is positive wherever the determinant is. -/
 theorem multivariateGaussianPDF_pos (hdet : 0 < S.det) (m : EuclideanSpace ℝ ι)
