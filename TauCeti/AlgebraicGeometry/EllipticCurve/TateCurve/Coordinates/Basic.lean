@@ -114,6 +114,18 @@ theorem tateUniformizationY_zpow_mul (q u : Kˣ) (k : ℤ) :
     (fun n : ℤ ↦ ((q : K) ^ n * (u : K)) ^ 2 / (1 - (q : K) ^ n * (u : K)) ^ 3)
   simpa [zpow_add₀ q.ne_zero, mul_assoc] using h
 
+/-- At `q = 1` the first Tate coordinate is `0`, by the conventions on divergent sums and at
+poles. -/
+@[simp]
+theorem tateUniformizationX_one_left (u : Kˣ) : tateUniformizationX 1 u = 0 := by
+  simp [tateUniformizationX_def, tsum_const]
+
+/-- At `q = 1` the second Tate coordinate is `0`, by the conventions on divergent sums and at
+poles. -/
+@[simp]
+theorem tateUniformizationY_one_left (u : Kˣ) : tateUniformizationY 1 u = 0 := by
+  simp [tateUniformizationY_def, tsum_const]
+
 /-- Multiplication of the parameter by `q` leaves the first Tate coordinate unchanged. -/
 @[simp]
 theorem tateUniformizationX_self_mul (q u : Kˣ) :
