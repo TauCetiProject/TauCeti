@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Analysis.SpecialFunctions.Gaussian.TemperateGrowth
 
 /-!
 # Radial moments of the Gaussian
@@ -67,16 +68,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The even radial moments `x ↦ ‖x‖^{2j} exp (-b ‖x‖²)` of a Gaussian are integrable for
 `b > 0`. -/
 theorem integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) (j : ℕ) :
-    Integrable fun x : E ↦ ‖x‖ ^ (2 * j) * Real.exp (-b * ‖x‖ ^ 2) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (integrable_const (‖(0 : E)‖ ^ (2 * j) * Real.exp (-b * ‖(0 : E)‖ ^ 2))).congr
-      (.of_forall fun x ↦ by rw [Subsingleton.elim x 0])
-  · refine (integrable_fun_norm_addHaar (volume : Measure E)
-      (f := fun r : ℝ ↦ r ^ (2 * j) * Real.exp (-b * r ^ 2))).2 ?_
-    refine ((integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff (finrank ℝ E - 1 + 2 * j)).2 hb).congr_fun
-      (fun r _ ↦ ?_) measurableSet_Ioi
-    simp only [smul_eq_mul, pow_add]
-    ring
+    Integrable fun x : E ↦ ‖x‖ ^ (2 * j) * Real.exp (-b * ‖x‖ ^ 2) :=
+  Measure.integrable_norm_pow_mul_exp_neg_mul_sq_norm volume hb (2 * j)
 
 /-- For `b > 0`, the function `x ↦ K * exp (-b ‖x‖²) * (a + M ‖x‖²)` is integrable. -/
 theorem integrable_mul_exp_neg_mul_sq_norm_mul_add {b : ℝ} (hb : 0 < b) (K a M : ℝ) :
