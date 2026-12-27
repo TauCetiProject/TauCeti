@@ -75,19 +75,22 @@ theorem bijective_smul_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
   rw [he]
   exact isUnit_one.neg.pow _
 
+/-- The fundamental cycle generates the relative cubical homology of the cube pair, stated for the
+linear map `a ↦ a • [Iᵐ⁺¹]`. -/
+theorem bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
+    Function.Bijective (LinearMap.toSpanSingleton k _
+      (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
+        (cubeBoundaryPairCycle k m))) := by
+  convert bijective_smul_homologyπ_cubeBoundaryPairCycle k m using 1
+  funext a
+  exact LinearMap.toSpanSingleton_apply ..
+
 /-- **The relative cubical homology of the cube pair is free on the fundamental cycle**: the
 isomorphism `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` of relative normalized cubical homology sending `a` to
 `a • [Iᵐ⁺¹]` (`TauCeti.cubicalHomologyCubeBoundaryPairEquiv_apply`), for every ring `k`. -/
 def cubicalHomologyCubeBoundaryPairEquiv (m : ℕ) :
     k ≃ₗ[k] ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology (m + 1) :=
-  LinearEquiv.ofBijective (LinearMap.toSpanSingleton k
-    (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology (m + 1))
-    (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)))
-    (by
-      convert bijective_smul_homologyπ_cubeBoundaryPairCycle k m using 1
-      funext a
-      exact LinearMap.toSpanSingleton_apply ..)
+  LinearEquiv.ofBijective _ (bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle k m)
 
 @[simp]
 theorem cubicalHomologyCubeBoundaryPairEquiv_apply (m : ℕ) (a : k) :

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.ReplacementCell
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Relative
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.DirectSum
 
 /-!
 # The fibration comparison over the cells of positive dimension

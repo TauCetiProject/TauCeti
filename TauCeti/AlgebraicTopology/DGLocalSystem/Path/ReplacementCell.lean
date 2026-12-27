@@ -314,8 +314,9 @@ def cellReplacementPullbackHomologyEquiv (q : ℕ) :
     (⨁ _ : cell C (m + 1),
         ((normalizedCubicalChainComplex k).obj (TopCat.of (Fiber p b))).homology q) ≃ₗ[k]
       ((cellReplacementPullbackPair p C (m + 1)).cubicalChainComplex k).homology (q + (m + 1)) :=
-  TopPair.cubicalHomologyDirectSumEquiv k
-    (isColimitCofanCellCubeReplacementPullbackPairι p C (m + 1)) (q + (m + 1)) fun j ↦
+  TopPair.cubicalHomologyDirectSumEquiv k (q + (m + 1))
+    (TopPair.isColimitCofanCubicalHomologyOfIsColimit k
+      (isColimitCofanCellCubeReplacementPullbackPairι p C (m + 1)) _) fun j ↦
       (cellCubeFiberHomotopyEquiv p γ j).cubicalHomologyCubeBoundaryEquiv k q
 
 /-- **`TauCeti.cellReplacementPullbackHomologyEquiv` appends the radial paths of the cells**: for a

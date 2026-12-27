@@ -33,6 +33,8 @@ homogeneous components (`TauCeti.exists_relative_boundary_of_forall_homogeneous`
 
 ## Main results
 
+* `TauCeti.d_mem_range_map_f_iff`, `TauCeti.sub_d_mem_range_map_f_iff`: relative cycles and relative
+  boundaries of a pair, read on the chains of a space in which the pair embeds.
 * `TauCeti.exists_add_differential_sub_mem_cubicalChainModuleSupportedIn_of_quasiIso`: a
   quasi-isomorphism of relative cubical chains, read on the chains of `Z` and `Y`, makes every
   relative cycle a relative boundary.
@@ -58,7 +60,7 @@ open NormalizedCubicalChain in
 /-- The differential of a chain of the ambient space of a pair is a chain of the subspace exactly
 when the differential of its push-forward along an embedding `ι` is supported in the image of the
 subspace. -/
-private theorem d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [TopologicalSpace Y]
+theorem d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [TopologicalSpace Y]
     {ι : C(P.fst, Y)} (hι : IsEmbedding ι) {m : ℕ}
     (c : ((normalizedCubicalChainComplex R).obj P.fst).X m) :
     ((normalizedCubicalChainComplex R).obj P.fst).d m (m - 1) c ∈
@@ -76,6 +78,25 @@ private theorem d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [Topologica
       cubicalChainModuleDifferential_lof_succ,
       cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff, ← map_boundary_apply,
       map_mem_supportedIn_image_iff R hι]
+
+open NormalizedCubicalChain in
+/-- A chain `c` of the ambient space of a pair differs from the boundary of a chain `a` by a chain
+of the subspace exactly when, after push-forward along an embedding `ι`, it does so by a chain
+supported in the image of the subspace. -/
+theorem sub_d_mem_range_map_f_iff (P : TopPair.{u}) {Y : Type u} [TopologicalSpace Y]
+    {ι : C(P.fst, Y)} (hι : IsEmbedding ι) {m : ℕ}
+    (c : ((normalizedCubicalChainComplex R).obj P.fst).X m)
+    (a : ((normalizedCubicalChainComplex R).obj P.fst).X (m + 1)) :
+    c - ((normalizedCubicalChainComplex R).obj P.fst).d (m + 1) m a ∈
+        LinearMap.range (((normalizedCubicalChainComplex R).map P.map).f m).hom ↔
+      cubicalChainModuleLof Y H R m (map R ι m (normalizedCubicalChainComplexXEquiv P.fst m c)) -
+          cubicalChainModuleDifferential Y H R (cubicalChainModuleLof Y H R (m + 1)
+            (map R ι (m + 1) (normalizedCubicalChainComplexXEquiv P.fst (m + 1) a))) ∈
+        cubicalChainModuleSupportedIn H R (ι '' Set.range P.map) := by
+  rw [TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff, map_sub,
+    normalizedCubicalChainComplexXEquiv_d_apply,
+    cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff,
+    ← map_boundary_apply, ← map_sub, map_mem_supportedIn_image_iff R hι]
 
 /-! ### Quasi-isomorphisms of relative chains, read on chains of other spaces
 
