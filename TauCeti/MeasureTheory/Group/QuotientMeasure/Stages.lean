@@ -24,8 +24,10 @@ These results have additive versions.
 
 For closed subgroups of a second countable locally compact Hausdorff group and right Haar measures,
 the unfolding hypotheses hold if the modular character of `G` agrees with that of `H₁` on `H₁` and
-with that of `H₂` on `H₂`. Then the modular characters of `H₂` and `H₁` agree on `H₁`, so all three
-quotient measures of `TauCeti/MeasureTheory/Group/QuotientMeasure/Subgroup.lean` are defined.
+with that of `H₂` on `H₂`. Then the modular characters of `H₂` and `H₁` agree on `H₁`, so the
+three quotient measures `ν₁.quotientMeasure μ`, `ν₂.quotientMeasure μ` and
+`(measureSubgroupOf h ν₁).quotientMeasure ν₂`, for `h : H₁ ≤ H₂`, all satisfy Weil's integration
+formula.
 
 In the statements `H₁` is viewed as the subgroup `H₁.subgroupOf H₂` of `H₂`, and
 `Subgroup.measureSubgroupOf` transports `ν₁` to it.
