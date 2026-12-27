@@ -17,21 +17,30 @@ right adjoint in `D`: it sends `Y` to `r.obj ((ihom (i.obj X)).obj (i.obj Y))`. 
 is closed monoidal if `C` is. The subcategory need not be closed under the internal Homs of `C`,
 in contrast to `CategoryTheory.ObjectProperty.fullMonoidalClosedSubcategory`.
 
+The construction parallels `CategoryTheory.Monoidal.Reflective.monoidalClosed` in
+`Mathlib.CategoryTheory.Monoidal.Braided.Reflection`, which treats reflective subcategories with a
+strong monoidal reflector.
+
 This is how the internal Hom of lisse sheaves is defined: it is the coreflection of the internal
 Hom of solid sheaves.
 
 ## Main definitions
 
-* `CategoryTheory.Adjunction.tensorLeftAdjunction`: for `i ⊣ r` with `i` fully faithful and strong
-  monoidal, and `i.obj X` closed, the adjunction `tensorLeft X ⊣ i ⋙ ihom (i.obj X) ⋙ r`.
+* `CategoryTheory.Adjunction.tensorLeftAdjunctionOfCoreflective`: for `i ⊣ r` with `i` fully
+  faithful and strong monoidal, and `i.obj X` closed, the adjunction
+  `tensorLeft X ⊣ i ⋙ ihom (i.obj X) ⋙ r`.
 * `CategoryTheory.Adjunction.monoidalClosedOfCoreflective`: under the same hypotheses on `i ⊣ r`,
   the closed monoidal structure on `D` when `C` is closed monoidal.
 
 ## Main results
 
-* `CategoryTheory.Adjunction.map_tensorLeftAdjunction_counit_app` and
-  `CategoryTheory.Adjunction.tensorLeftAdjunction_unit_app`: the evaluation and the coevaluation
-  in terms of those of `C`, under the hypotheses of `tensorLeftAdjunction`.
+* `CategoryTheory.Adjunction.map_tensorLeftAdjunctionOfCoreflective_counit_app` and
+  `CategoryTheory.Adjunction.tensorLeftAdjunctionOfCoreflective_unit_app`: the evaluation and
+  the coevaluation in terms of those of `C`, under the hypotheses of
+  `tensorLeftAdjunctionOfCoreflective`.
+* `CategoryTheory.Adjunction.map_ihom_ev_app_monoidalClosedOfCoreflective` and
+  `CategoryTheory.Adjunction.ihom_coev_app_monoidalClosedOfCoreflective`: the same formulas for
+  `ihom.ev` and `ihom.coev` of the closed structure `monoidalClosedOfCoreflective`.
 
 ## References
 
@@ -58,40 +67,41 @@ variable (X : D) [Closed (i.obj X)]
 /-- Let `i ⊣ r` with `i` fully faithful and strong monoidal, and let `i.obj X` be closed. Then
 tensoring on the left with `X` is left adjoint to the coreflection `i ⋙ ihom (i.obj X) ⋙ r` of the
 ambient internal Hom. -/
-noncomputable def tensorLeftAdjunction : tensorLeft X ⊣ i ⋙ ihom (i.obj X) ⋙ r :=
+noncomputable def tensorLeftAdjunctionOfCoreflective : tensorLeft X ⊣ i ⋙ ihom (i.obj X) ⋙ r :=
   (adj.comp (ihom.adjunction (i.obj X))).restrictFullyFaithful (.id D) (.ofFullyFaithful i)
     (Functor.leftUnitor _ ≪≫ Monoidal.commTensorLeft i X) (Functor.rightUnitor _).symm
 
-/-- The image under `i` of the counit of `tensorLeftAdjunction` is the counit of `i ⊣ r` followed by
-the evaluation of `C`. -/
+/-- The image under `i` of the counit of `tensorLeftAdjunctionOfCoreflective` is the counit of
+`i ⊣ r` followed by the evaluation of `C`. -/
 @[simp]
-theorem map_tensorLeftAdjunction_counit_app (Y : D) :
-    i.map ((adj.tensorLeftAdjunction X).counit.app Y) =
+theorem map_tensorLeftAdjunctionOfCoreflective_counit_app (Y : D) :
+    i.map ((adj.tensorLeftAdjunctionOfCoreflective X).counit.app Y) =
       OplaxMonoidal.δ i X (r.obj ((ihom (i.obj X)).obj (i.obj Y))) ≫
         i.obj X ◁ adj.counit.app ((ihom (i.obj X)).obj (i.obj Y)) ≫
           (ihom.ev (i.obj X)).app (i.obj Y) := by
-  simp [tensorLeftAdjunction]
+  simp [tensorLeftAdjunctionOfCoreflective]
 
-/-- The unit of `tensorLeftAdjunction` is the unit of `i ⊣ r` followed by the coreflection of the
-coevaluation of `C`. -/
-theorem tensorLeftAdjunction_unit_app (Y : D) :
-    (adj.tensorLeftAdjunction X).unit.app Y =
+/-- The unit of `tensorLeftAdjunctionOfCoreflective` is the unit of `i ⊣ r` followed by the
+coreflection of the coevaluation of `C`. -/
+theorem tensorLeftAdjunctionOfCoreflective_unit_app (Y : D) :
+    (adj.tensorLeftAdjunctionOfCoreflective X).unit.app Y =
       adj.unit.app Y ≫ r.map ((ihom.coev (i.obj X)).app (i.obj Y) ≫
         (ihom (i.obj X)).map (LaxMonoidal.μ i X Y)) := by
-  rw [← Functor.id_map ((adj.tensorLeftAdjunction X).unit.app Y), tensorLeftAdjunction,
-    map_restrictFullyFaithful_unit_app]
+  rw [← Functor.id_map ((adj.tensorLeftAdjunctionOfCoreflective X).unit.app Y),
+    tensorLeftAdjunctionOfCoreflective, map_restrictFullyFaithful_unit_app]
   simp
 
 end Closed
 
 /-- Let `i ⊣ r` with `i : D ⥤ C` fully faithful and strong monoidal, and let `C` be closed monoidal.
 Then `D` is closed monoidal, and its internal Hom is the coreflection of the internal Hom of `C`. -/
--- The body is exposed so that `ihom X` and its adjunction unfold to `tensorLeftAdjunction`.
+-- The body is exposed so that `ihom X` and its adjunction unfold to
+-- `tensorLeftAdjunctionOfCoreflective`.
 @[expose, implicit_reducible]
 noncomputable def monoidalClosedOfCoreflective [MonoidalClosed C] : MonoidalClosed D where
   closed X :=
     { rightAdj := i ⋙ ihom (i.obj X) ⋙ r
-      adj := adj.tensorLeftAdjunction X }
+      adj := adj.tensorLeftAdjunctionOfCoreflective X }
 
 section MonoidalClosed
 
@@ -103,10 +113,31 @@ theorem ihom_monoidalClosedOfCoreflective (X : D) :
     letI := adj.monoidalClosedOfCoreflective
     ihom X = i ⋙ ihom (i.obj X) ⋙ r := (rfl)
 
-/-- The tensor-Hom adjunction of `monoidalClosedOfCoreflective` is `tensorLeftAdjunction`. -/
+/-- The tensor-Hom adjunction of `monoidalClosedOfCoreflective` is
+`tensorLeftAdjunctionOfCoreflective`. -/
 theorem ihom_adjunction_monoidalClosedOfCoreflective (X : D) :
     letI := adj.monoidalClosedOfCoreflective
-    ihom.adjunction X = adj.tensorLeftAdjunction X := (rfl)
+    ihom.adjunction X = adj.tensorLeftAdjunctionOfCoreflective X := (rfl)
+
+/-- The image under `i` of the evaluation of `monoidalClosedOfCoreflective` is the counit of `i ⊣ r`
+followed by the evaluation of `C`. -/
+@[simp]
+theorem map_ihom_ev_app_monoidalClosedOfCoreflective (X Y : D) :
+    letI := adj.monoidalClosedOfCoreflective
+    i.map ((ihom.ev X).app Y) =
+      OplaxMonoidal.δ i X (r.obj ((ihom (i.obj X)).obj (i.obj Y))) ≫
+        i.obj X ◁ adj.counit.app ((ihom (i.obj X)).obj (i.obj Y)) ≫
+          (ihom.ev (i.obj X)).app (i.obj Y) :=
+  adj.map_tensorLeftAdjunctionOfCoreflective_counit_app X Y
+
+/-- The coevaluation of `monoidalClosedOfCoreflective` is the unit of `i ⊣ r` followed by the
+coreflection of the coevaluation of `C`. -/
+theorem ihom_coev_app_monoidalClosedOfCoreflective (X Y : D) :
+    letI := adj.monoidalClosedOfCoreflective
+    (ihom.coev X).app Y =
+      adj.unit.app Y ≫ r.map ((ihom.coev (i.obj X)).app (i.obj Y) ≫
+        (ihom (i.obj X)).map (LaxMonoidal.μ i X Y)) :=
+  adj.tensorLeftAdjunctionOfCoreflective_unit_app X Y
 
 end MonoidalClosed
 
