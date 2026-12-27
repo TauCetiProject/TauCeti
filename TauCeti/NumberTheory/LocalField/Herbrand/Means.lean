@@ -24,13 +24,14 @@ presents the same datum in two further ways, both linear in the slopes. With `s_
   slopes of the piecewise affine function of slope `ε p^k` on `[s_k, s_{k+1}]`, the inverse
   Herbrand function of `L/K`;
 * the **means** are `m_k = ∑_{j ≤ k} (p - 1) s_j / p^{k+1-j}`, the weighted averages of
-  `s_k, s_{k-1}, …, s_1, 0, 0, …` with weights `(p - 1)/p, (p - 1)/p², …`; the last one determines
-  the discriminant exponent of `L/K`.
+  `s_k, s_{k-1}, …, s_1, 0, 0, …` with weights `(p - 1)/p, (p - 1)/p², …`; the last one, `m_w`,
+  gives the discriminant exponent `c = f (e - 1 + e m_w)` of `L/K`, for the residue degree `f` and
+  ramification index `e`.
 
 This file defines the two transforms for an arbitrary sequence `s : ℕ → ℚ` and proves the
 identities that pass between the three presentations. They are pure arithmetic; that they compute
 the invariants of `L/K` is proved elsewhere (`TauCeti.coe_herbrand_inverseHerbrand_swanSlope`,
-`TauCeti.rams_eq_map_slopeRam` and `TauCeti.mean_eq_slopeMean`).
+`Polynomial.IsEisensteinAt.rams_eq_map_slopeRam` and `TauCeti.mean_eq_slopeMean`).
 
 Entries are indexed from `1`, the entry of index `0` being the convention `s_0 = 0`; it is a
 hypothesis exactly in the identities that need it.
@@ -60,8 +61,9 @@ public section
 namespace TauCeti
 
 /-- The `k`-th **ram** `r_k = ∑_{j < k} ε p^j (s_{j+1} - s_j)` of a sequence of slopes `s`, for
-tame ramification index `ε` and residue characteristic `p`. It is the value at `s_k` of the
-piecewise affine function that sends `s_0` to `0` and has slope `ε p^j` on `[s_j, s_{j+1}]`. -/
+tame ramification index `ε` and residue characteristic `p`. When `s_0 ≤ s_1 ≤ ⋯ ≤ s_k`, it is
+the value at `s_k` of the piecewise affine function that sends `s_0` to `0` and has slope `ε p^j` on
+`[s_j, s_{j+1}]` for `j < k`. -/
 def slopeRam (p ε : ℕ) (s : ℕ → ℚ) (k : ℕ) : ℚ :=
   ∑ j ∈ Finset.range k, (ε : ℚ) * (p : ℚ) ^ j * (s (j + 1) - s j)
 

@@ -35,6 +35,8 @@ On `[-1, 0]` both functions are the identity
 
 * `TauCeti.coe_herbrand_inverseHerbrand_eq_integral`: Serre's integral formula
   `ψ_{L/K}(u) = (1 / f) ∫_0^u [G : G^t H] dt`.
+* `TauCeti.coe_herbrand_inverseHerbrand_sub_of_forall_eq`: `ψ_{L/K}` is affine of slope `c / f`
+  where the orbit count is the constant `c`.
 * `TauCeti.coe_herbrand_inverseHerbrand_of_swanSlope_le_of_le`:
   `ψ_{L/K}(u) = r_k + ε p ^ k (u - s_k)` for `s_k ≤ u ≤ s_{k+1}`.
 * `TauCeti.coe_herbrand_inverseHerbrand_swanSlope`: `ψ_{L/K}(s_k) = r_k`.
@@ -67,7 +69,8 @@ variable (K L M : Type*)
 
 /-- **Serre's integral formula for local fields.** For `u ≥ -1`, the inverse Herbrand function
 `ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` of a separable extension `L/K` is
-`ψ_{L/K}(u) = ∫_0^u [G : G^t H] / f(L/K) dt`, the integrand being the orbit count of `L/K`. -/
+`ψ_{L/K}(u) = ∫_0^u [G : G^t H] / f(L/K) dt`, the integrand being the normalized
+orbit count: the orbit count `[G : G^t H]` of `L/K` divided by the residue degree `f(L/K)`. -/
 theorem coe_herbrand_inverseHerbrand_eq_integral (u : RamificationIndexDomain) :
     (herbrand L M (inverseHerbrand K M u) : ℝ) =
       ∫ t in (0 : ℝ)..u, (embeddingOrbitCount K L M ⟨max t (-1), le_max_right t (-1)⟩ : ℝ) /
@@ -84,18 +87,15 @@ theorem coe_herbrand_inverseHerbrand_eq_integral (u : RamificationIndexDomain) :
     embeddingOrbitCount_def, upperRamificationGroup_eq_isLocalRing_upperRamificationGroup,
     Subtype.coe_mk, max_eq_left ht']
 
-/-- Over an interval `(a, b]` on which the orbit count is the constant `c`, the function
-`ψ_{L/K}` increases by `c / f * (b - a)`. -/
-private theorem coe_herbrand_inverseHerbrand_sub_of_forall_eq {a b : RamificationIndexDomain}
+/-- Over an interval `(a, b]` on which the orbit count `[G : G^t H]` of `L/K` is the constant `c`,
+the inverse Herbrand function `ψ_{L/K} = φ_{M/L} ∘ ψ_{M/K}` increases by `c / f(L/K) * (b - a)`. -/
+theorem coe_herbrand_inverseHerbrand_sub_of_forall_eq {a b : RamificationIndexDomain}
     (hab : a ≤ b) {c : ℕ}
     (hc : ∀ t : RamificationIndexDomain, a < t → t ≤ b → embeddingOrbitCount K L M t = c) :
     (herbrand L M (inverseHerbrand K M b) : ℝ) - herbrand L M (inverseHerbrand K M a) =
       c / inertiaDegree K L * ((b : ℝ) - a) := by
-  have hint (x y : ℝ) : IntervalIntegrable (fun t : ℝ ↦
-      (embeddingOrbitCount K L M ⟨max t (-1), le_max_right t (-1)⟩ : ℝ) / inertiaDegree K L)
-      volume x y :=
-    (Monotone.intervalIntegrable fun _ _ h ↦ Nat.cast_le.2 (embeddingOrbitCount_mono K L M
-      (Subtype.mk_le_mk.2 (max_le_max_right _ h)))).div_const _
+  have hint (x y : ℝ) := (intervalIntegrable_embeddingOrbitCount K L M x y).div_const
+    (inertiaDegree K L : ℝ)
   rw [coe_herbrand_inverseHerbrand_eq_integral, coe_herbrand_inverseHerbrand_eq_integral,
     intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _), mul_comm, ← smul_eq_mul,
     ← intervalIntegral.integral_const]

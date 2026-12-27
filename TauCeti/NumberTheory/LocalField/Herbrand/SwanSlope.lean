@@ -71,6 +71,7 @@ subfields of `L` (`TauCeti.slopePolygon_eq_of_embeddingOrbitCount_eq`).
 * `TauCeti.map_swanSlope_succ_range`, `TauCeti.monotoneOn_swanSlope`,
   `TauCeti.getElem_artinSlopeList`: `s_1 ≤ ⋯ ≤ s_w` are the Swan slopes, and the `s_k + 1` are the
   entries of `artinSlopeList K L M`.
+* `TauCeti.swanSlope_eq_zero_of_wildRamificationExponent_lt`: `s_k = 0` for `k > w(L/K)`.
 
 ## References
 
@@ -462,6 +463,21 @@ private theorem countP_swanSlopes_lt (u : ℝ) :
     Multiset.countP_map, ← Multiset.countP_eq_card_filter]
   simp
 
+/-- The entry of index `k` of `artinSlopeList K L M` is `s_{k+1} + 1`. -/
+theorem getElem_artinSlopeList {k : ℕ} (hk : k < (artinSlopeList K L M).length) :
+    (artinSlopeList K L M)[k] = (swanSlope K L M (k + 1) : ℝ) + 1 := by
+  have hlist : artinSlopeList K L M =
+      ((swanSlopes K L M).sort (· ≤ ·)).map fun s : ℚ ↦ (s : ℝ) + 1 := by
+    rw [Multiset.map_sort_of_imp (r' := (· ≤ ·)) (hs := fun a _ b _ h ↦ by simpa using h),
+      Multiset.eq_sort_iff]
+    refine ⟨pairwise_le_artinSlopeList K L M, ?_⟩
+    rw [coe_artinSlopeList, artinSlopes_def, Multiset.map_map]
+    simp
+  have hk' : k < ((swanSlopes K L M).sort (· ≤ ·)).length := by
+    simpa only [hlist, List.length_map] using hk
+  simp only [hlist, List.getElem_map, swanSlope_def, List.getD_cons_succ,
+    List.getD_eq_getElem _ _ hk']
+
 variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [ValuativeExtension K L]
 
@@ -536,6 +552,12 @@ theorem map_swanSlope_succ_range :
   rw [List.getElem_map, List.getElem_range, swanSlope_def, List.getD_cons_succ,
     List.getD_eq_getElem _ _ h₂]
 
+/-- Past the wild ramification exponent, the `k`-th Swan slope takes the default value `0`. -/
+@[simp]
+theorem swanSlope_eq_zero_of_wildRamificationExponent_lt {k : ℕ}
+    (hk : wildRamificationExponent K L < k) : swanSlope K L M k = 0 := by
+  rw [swanSlope_def, List.getD_eq_default _ _ (by simpa using hk)]
+
 /-- For `k < w(L/K)`, the slope `s_{k+1}` is a member of `swanSlopes K L M`. -/
 theorem swanSlope_succ_mem {k : ℕ} (hk : k < wildRamificationExponent K L) :
     swanSlope K L M (k + 1) ∈ swanSlopes K L M := by
@@ -556,20 +578,6 @@ theorem monotoneOn_swanSlope :
   rw [swanSlope_def, swanSlope_def, List.getD_eq_getElem _ _ (hlt hk),
     List.getD_eq_getElem _ _ (hlt hl)]
   exact hsort.getElem_le_getElem_of_le hkl
-
-/-- The entry of index `k` of `artinSlopeList K L M` is `s_{k+1} + 1`. -/
-theorem getElem_artinSlopeList {k : ℕ} (hk : k < (artinSlopeList K L M).length) :
-    (artinSlopeList K L M)[k] = (swanSlope K L M (k + 1) : ℝ) + 1 := by
-  have hlist : artinSlopeList K L M =
-      ((swanSlopes K L M).sort (· ≤ ·)).map fun s : ℚ ↦ (s : ℝ) + 1 := by
-    rw [Multiset.map_sort_of_imp (r' := (· ≤ ·)) (hs := fun a _ b _ h ↦ by simpa using h),
-      Multiset.eq_sort_iff]
-    refine ⟨pairwise_le_artinSlopeList K L M, ?_⟩
-    rw [coe_artinSlopeList, artinSlopes_def, Multiset.map_map]
-    simp
-  have hk' : k < ((swanSlopes K L M).sort (· ≤ ·)).length := by simpa using hk
-  simp only [hlist, List.getElem_map, swanSlope_def, List.getD_cons_succ,
-    List.getD_eq_getElem _ _ hk']
 
 /-- For `k < w(L/K)`, the slope `s_{k+1}` is less than `x` exactly when more than `k` Swan slopes
 are less than `x`. -/
