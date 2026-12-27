@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
