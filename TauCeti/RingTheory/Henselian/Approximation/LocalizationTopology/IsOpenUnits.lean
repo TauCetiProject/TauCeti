@@ -7,36 +7,32 @@ module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.RingTheory.Henselian.Approximation.LocalizationTopology
-public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Topology.Algebra.IsOpenUnits
-import TauCeti.Topology.Algebra.PointTopology.Localization
 
 /-!
 # Units of `R[1/t]` for the `(t, I)`-adic topology
 
 Let `S = R[1/t]` carry the `(t, I)`-adic topology, and let `t I` lie in the Jacobson radical of `R`,
 as it does when the pair `(R, t I)` is henselian. Then the units of `S` are open and inversion is
-continuous on them. So the `S`-points of a principal open subset of an affine scheme are an open
-subspace of all `S`-points, which is what glues the topologies on the `S`-points of affine open
-subsets.
+continuous on them. These are the hypotheses of
+`TauCeti.PointTopology.isOpenEmbedding_localization`, by which the `S`-points of a principal open
+subset of an affine scheme are an open subspace of all `S`-points.
 
 ## Main results
 
 * `TauCeti.HenselianApproximation.localizedTopology_isOpenUnits`: `R[1/t]` has open units if
   `t I` lies in the Jacobson radical of `R`.
-* `TauCeti.HenselianApproximation.isOpenEmbedding_localization_localizedTopology`: under the same
-  hypothesis, restriction from the points of `A[1/f]` with values in `R[1/t]` to those of `A` is an
-  open embedding.
 
 ## References
 
 * O. Gabber and L. Ramero, *Almost ring theory*, Springer, 2003, 5.4.10 to 5.4.19.
+* The proof follows Mathlib's `IsOpenUnits.of_isAdic`, the case of an `I`-adic topology.
 -/
 
 public section
 
 open Topology
-open scoped TauCeti.PointTopology
 
 namespace TauCeti.HenselianApproximation
 
@@ -60,27 +56,8 @@ theorem localizedTopology_isOpenUnits (hI : filtrationIdeal t I 1 ≤ Ring.jacob
   obtain ⟨u, hu⟩ := hu
   refine ⟨Units.map (algebraMap R S).toMonoidHom u, ?_, hn ?_⟩
   · simp [hu, hax]
-  · refine mem_localizedSubgroup.mpr ⟨-↑u⁻¹ * a, Ideal.mul_mem_left _ _
-      (filtrationIdeal_antitone t I n.le_succ ha), ?_⟩
-    have h : -↑u⁻¹ * a = ↑u⁻¹ - 1 := by
-      rw [eq_sub_of_add_eq hu.symm, mul_sub, neg_mul, Units.inv_mul]
-      ring
-    simp [h]
-
-/-- **Principal open subsets have open sets of points over `R[1/t]`.** Let `t I` lie in the Jacobson
-radical of `R`, and let `B` be a localization of the `k`-algebra `A` away from `f`. For the
-`(t, I)`-adic topology on `S = R[1/t]`, restriction to `A` is an open embedding of the `S`-points of
-`B` in the `S`-points of `A`. -/
-theorem isOpenEmbedding_localization_localizedTopology
-    (hI : filtrationIdeal t I 1 ≤ Ring.jacobson R)
-    {k A B : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A] [CommSemiring B] [Algebra k B]
-    [Algebra A B] [IsScalarTower k A B] [Algebra k S] (f : A) [IsLocalization.Away f B] :
-    letI := localizedTopology t I S
-    IsOpenEmbedding fun x : B →ₐ[k] S ↦ x.comp (IsScalarTower.toAlgHom k A B) := by
-  let := localizedTopology t I S
-  have := localizedTopology_isTopologicalRing t I S
-  have := localizedTopology_isOpenUnits S hI
-  have h : IsOpenEmbedding (Units.val : Sˣ → S) := IsOpenUnits.isOpenEmbedding_unitsVal
-  exact PointTopology.isOpenEmbedding_localization f h.isEmbedding h.isOpen_range
+  · refine mem_localizedSubgroup.mpr ⟨↑u⁻¹ - 1, ?_, by simp⟩
+    exact Ideal.mem_of_dvd _ (Units.dvd_val_inv_sub_one_iff.mpr (by simp [hu]))
+      (filtrationIdeal_antitone t I n.le_succ ha)
 
 end TauCeti.HenselianApproximation
