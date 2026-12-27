@@ -34,8 +34,8 @@ section
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] {x y : A}
 
-/-- If `x` is tangent to `N` and the line `exp(t y)` normalizes `N`, then
-`exp(x + y)` agrees with `exp(y)` modulo `N`. -/
+/-- Let `N` be a closed subgroup. If `x` is tangent to `N` and every `exp(t y)` normalizes
+`N`, then `exp(x + y)` agrees with `exp(y)` modulo `N`. -/
 theorem expUnit_add_mul_inv_mem_of_normalizer (N : Subgroup Aˣ) (hN : IsClosed (N : Set Aˣ))
     (hx : x ∈ N.linearLieAlgebra)
     (hy : ∀ t : ℝ, TauCeti.expUnit (t • y) ∈ normalizer (N : Set Aˣ)) :
@@ -53,8 +53,8 @@ section
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
   {N : Subgroup Rˣ} {v w : R}
 
-/-- An element of a subgroup normalized by a flow acts trivially on
-the generator modulo the subgroup tangent space. -/
+/-- Let `N` be a closed subgroup that the exponential line of `v` normalizes.
+Conjugation by an element of `N` fixes `v` modulo the Lie algebra of `N`. -/
 theorem conjLinear_sub_mem_linearLieAlgebra_of_mem (N : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
     (hv : ∀ t : ℝ, expUnit (t • v) ∈ Subgroup.normalizer (N : Set Rˣ))
     {a : Rˣ} (ha : a ∈ N) : Units.conjLinear ℝ a v - v ∈ N.linearLieAlgebra := by

@@ -93,8 +93,8 @@ theorem prodSub_surjective_of_sup_eq_top (h : U ⊔ W = ⊤) : Function.Surjecti
 
 end Submodule
 
-/-- A linear choice of the second summand on a sum of submodules, extended to the
-ambient module. This does not require disjointness of the submodules. -/
+/-- In a semisimple module, there is a linear map `p` on the ambient module with values
+in `W` such that `x - p x ∈ V` for every `x ∈ V ⊔ W`. The submodules need not be disjoint. -/
 theorem Submodule.exists_linearMap_mem_and_sub_mem {R E : Type*} [Ring R]
     [AddCommGroup E] [Module R E] [IsSemisimpleModule R E] (V W : Submodule R E) :
     ∃ p : E →ₗ[R] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by

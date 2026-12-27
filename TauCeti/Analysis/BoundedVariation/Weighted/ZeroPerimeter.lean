@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Basic
 import TauCeti.Analysis.BoundedVariation.Poincare
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 
 /-!
 # Sets of zero weighted perimeter
@@ -33,12 +34,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {W : E → ℝ} {s : Set E}
 
-/-- The open ball `B(0, r)` as an open set. -/
-private def ballOpens (r : ℝ) : Opens E := ⟨ball 0 r, isOpen_ball⟩
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem coe_ballOpens (r : ℝ) : (ballOpens (E := E) r : Set E) = ball 0 r := rfl
-
 /-- **Functions of zero weighted variation are constant.** For a `C¹` weight `W`, a locally
 integrable function `u` with zero weighted variation on `E` is almost everywhere equal to a
 constant. -/
@@ -51,19 +46,19 @@ theorem ae_eq_const_of_weightedVariation_eq_zero {u : E → ℝ}
     -- `e^{−W}` has a positive lower bound on `closedBall 0 (n + 1)`.
     obtain ⟨m, hm, hmW⟩ := (isCompact_closedBall (0 : E) (n + 1)).exists_forall_le'
       (hW.continuous.neg.rexp).continuousOn fun x _ => Real.exp_pos (-W x)
-    have hTV : totalVariationOn volume (ballOpens (n + 1)) u = 0 := by
+    have hTV : totalVariationOn volume (ballOpens E (n + 1)) u = 0 := by
       have hle := (mul_totalVariationOn_le_weightedVariation (m := m.toNNReal) hW
-        (Ω := ballOpens (n + 1)) (hu.locallyIntegrableOn _) fun x hx => by
+        (Ω := ballOpens E (n + 1)) (hu.locallyIntegrableOn _) fun x hx => by
           rw [← SetLike.mem_coe, coe_ballOpens] at hx
           rw [Real.coe_toNNReal _ hm.le]
           exact hmW x (ball_subset_closedBall hx)).trans (weightedVariation_mono le_top)
       rw [h0, nonpos_iff_eq_zero, mul_eq_zero] at hle
       have hm' : (m.toNNReal : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (Real.toNNReal_pos.2 hm).ne'
       exact hle.resolve_left hm'
-    have hconv : Convex ℝ (ballOpens (E := E) (n + 1) : Set E) := by
+    have hconv : Convex ℝ (ballOpens E (n + 1) : Set E) := by
       rw [coe_ballOpens]
       exact convex_ball 0 _
-    have hsub : ball (0 : E) 1 ⊆ (ballOpens (E := E) (n + 1) : Set E) := by
+    have hsub : ball (0 : E) 1 ⊆ (ballOpens E (n + 1) : Set E) := by
       rw [coe_ballOpens]
       exact ball_subset_ball (by linarith [n.cast_nonneg (α := ℝ)])
     have := ae_eq_setAverage_of_totalVariationOn_eq_zero hconv (hu.locallyIntegrableOn _) hsub

@@ -434,20 +434,16 @@ theorem not_integrable_id_inverseWishartMeasure (hp : 0 < p) (hS : S.PosDef)
   exact Probability.not_integrable_id_inverseGammaMeasure (by linarith) (by norm_num)
     (by linarith) hgamma
 
-/-- In dimension zero the identity is integrable against every valid inverse-Wishart law, the
-whole mass sitting at a single point. -/
-theorem integrable_id_inverseWishartMeasure_zero {n : ℝ} (hn : -1 < n)
-    (S : Matrix (Fin 0) (Fin 0) ℝ) :
-    Integrable id (inverseWishartMeasure n S) := by
-  rw [inverseWishartMeasure_zero hn]
-  exact integrable_dirac (by simp)
+/-- In dimension zero the identity is integrable against every inverse-Wishart law, since the
+space of symmetric matrices is a single point. -/
+theorem integrable_id_inverseWishartMeasure_zero (n : ℝ) (S : Matrix (Fin 0) (Fin 0) ℝ) :
+    Integrable id (inverseWishartMeasure n S) :=
+  .of_subsingleton_codomain
 
-/-- In dimension zero every valid inverse-Wishart law has mean zero, the unique symmetric
-matrix. -/
-theorem integral_id_inverseWishartMeasure_zero {n : ℝ} (hn : -1 < n)
-    (S : Matrix (Fin 0) (Fin 0) ℝ) :
-    ∫ B, B ∂inverseWishartMeasure n S = 0 := by
-  rw [inverseWishartMeasure_zero hn, integral_dirac]
+/-- In dimension zero every inverse-Wishart law has mean zero, the unique symmetric matrix. -/
+theorem integral_id_inverseWishartMeasure_zero (n : ℝ) (S : Matrix (Fin 0) (Fin 0) ℝ) :
+    ∫ B, B ∂inverseWishartMeasure n S = 0 :=
+  Subsingleton.elim _ _
 
 end TauCeti.Probability
 
