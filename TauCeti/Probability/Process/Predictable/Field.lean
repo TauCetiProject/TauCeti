@@ -485,25 +485,20 @@ theorem IsPredictableField.exists_ae_eq_const_of_indep {P : Measure Ω} {T : ℝ
     Measure.AbsolutelyContinuous.rfl.prod (toFinite_absolutelyContinuous ν)
   have hτ' : (Probability.timeMeasure T).prod ν ≪ τ :=
     Measure.AbsolutelyContinuous.rfl.prod (absolutelyContinuous_toFinite ν)
-  -- integrate the field against a bounded multiple of `k`
-  set w : ℝ≥0 × E → ℝ := fun z ↦ k z / (1 + k z ^ 2)
-  have hw : Measurable w := hk.div (by fun_prop)
-  have hkw (z : ℝ≥0 × E) : 0 ≤ k z * w z := by
-    simp only [w, mul_div_assoc', ← sq]
-    positivity
-  have hint : Integrable (fun z ↦ k z * w z) τ := by
-    refine .of_bound (hk.mul hw).aestronglyMeasurable 1 (.of_forall fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (hkw z)]
-    simp only [w, mul_div_assoc', ← sq]
-    exact div_le_one_of_le₀ (by linarith) (by positivity)
-  have hc : ∫ z, k z * w z ∂τ ≠ 0 := fun hc ↦ hf <| by
+  -- integrate the field against `k⁻¹`; the product `k k⁻¹` is the indicator of `k ≠ 0`
+  have hc : ∫ z, k z * (k z)⁻¹ ∂τ ≠ 0 := fun hc ↦ hf <| by
+    have h₀ (z : ℝ≥0 × E) : 0 ≤ k z * (k z)⁻¹ := by
+      by_cases h : k z = 0 <;> simp [h]
+    have hint : Integrable (fun z ↦ k z * (k z)⁻¹) τ :=
+      .of_bound (hk.mul hk.inv).aestronglyMeasurable 1 (.of_forall fun z ↦ by
+        rw [Real.norm_of_nonneg (h₀ z)]
+        exact mul_inv_le_one)
     refine hfk.trans (hτ'.ae_le ?_)
-    filter_upwards [(integral_eq_zero_iff_of_nonneg hkw hint).1 hc] with z hz
-    have : (1 : ℝ) + k z ^ 2 ≠ 0 := by positivity
-    simpa [w, this] using hz
-  set G : Ω → ℝ := fun ω ↦ (∫ z, g z.1 z.2 ω * w z ∂τ) / ∫ z, k z * w z ∂τ
-  have hG : Measurable[ℱ T] G := ((hg.mul (.of_measurable (f := fun s y ↦ w (s, y))
-    hw)).measurable_integral (ν := ν.toFinite) T).div_const _
+    filter_upwards [(integral_eq_zero_iff_of_nonneg h₀ hint).1 hc] with z hz
+    simpa using hz
+  set G : Ω → ℝ := fun ω ↦ (∫ z, g z.1 z.2 ω * (k z)⁻¹ ∂τ) / ∫ z, k z * (k z)⁻¹ ∂τ
+  have hG : Measurable[ℱ T] G := ((hg.mul (.of_measurable (f := fun s y ↦ (k (s, y))⁻¹)
+    hk.inv)).measurable_integral (ν := ν.toFinite) T).div_const _
   have hFG : F =ᵐ[P] G := by
     filter_upwards [h] with ω hω
     rw [eq_div_iff hc, ← integral_const_mul]

@@ -28,8 +28,9 @@ integrable and the integral is the Walsh integral of `g`.
 For a functional `F` of the noise up to the time `a` and a deterministic `f` that vanishes up to
 `a`, both integrals of `F f` are `F W(f)`, and `F` need not be square integrable. The Skorokhod
 integral only needs `F` to be a functional of the noise on a set of times disjoint from the support
-of `f`. The Walsh integral needs the time order: if `F` is the indicator of `W(k) > 0`, for `k ≠ 0`
-supported after `T`, then no predictable field agrees with `F f`.
+of `f`. The Walsh integral needs the time order: if `f ≠ 0` on `(0, T] × E` and `F` is the
+indicator of `W(k) > 0`, for `k ≠ 0` supported after `T`, then no predictable field agrees with
+`F f`.
 
 ## Main results
 
@@ -78,13 +79,6 @@ theorem IsIsonormal.isSkorokhodIntegral_mul_of_mem_timeSlab (hW : IsIsonormal W 
   refine hW.isSkorokhodIntegral_mul e (timeSlab ν J) ?_ hFint
     ((Submodule.mem_orthogonal _ _).2 fun ψ hψ ↦ inner_eq_zero_of_mem_timeSlab hJK hψ hφ)
   rwa [← isonormalSigma_restrict] at hF
-
-/-- Information contained in the noise on some functions is contained in the whole noise. -/
-private theorem le_isonormalSigma {m : MeasurableSpace Ω}
-    {K : Set (Lp ℝ 2 ((volume : Measure ℝ).prod ν))} (h : m ≤ Probability.blockSigma W K) :
-    m ≤ isonormalSigma W := by
-  rw [isonormalSigma_def]
-  exact h.trans (Probability.blockSigma_mono (subset_univ _))
 
 section Coordinates
 
@@ -159,7 +153,7 @@ private theorem isSkorokhodIntegral_step (hW : IsIsonormal W P)
     (fun n ↦ .of_forall fun ω ↦ ?_) ?_
     (fun n ↦ (measurable_integral_mul (elementaryWalsh.isPredictableField
       (elementaryWalsh.step_mem (t₀ := t₀) (W := W) hr ⟨C, hC⟩ ha hA hνA)) _ t₀ T).mono
-      (le_isonormalSigma (hℱ T)) le_rfl) ?_
+      ((hℱ T).trans (blockSigma_le_isonormalSigma W _)) le_rfl) ?_
   · -- the coordinates of `a ψ`
     simp only
     rw [← integral_add_timeMeasure_prod_mul (T := T) (t₀ := t₀) (e n)
@@ -174,7 +168,7 @@ private theorem isSkorokhodIntegral_step (hW : IsIsonormal W P)
     simp only [martingaleMeasure_eq_cylindricalWiener]
     rw [← hω, Pi.sub_apply]
   · simp only [martingaleMeasure_def]
-    exact (ha.mono (le_isonormalSigma (hℱ r)) le_rfl).mul
+    exact (ha.mono ((hℱ r).trans (blockSigma_le_isonormalSigma W _)) le_rfl).mul
       ((measurable_isonormalSigma W _).sub (measurable_isonormalSigma W _))
 
 /-- The elementary case of `IsWalshIntegral.isSkorokhodIntegral`. -/
@@ -224,9 +218,10 @@ theorem isSkorokhodIntegral [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P 
   have hpm (i : ℕ) := elementaryWalsh.isPredictableField (hp i)
   refine .of_tendsto (fun n ↦ hW.measurable _) (l := atTop)
     (.of_forall fun i ↦ isSkorokhodIntegral_of_mem_elementaryWalsh hW.toIsIsonormal hℱ (hp i) e T)
-    (fun n ↦ (measurable_integral_mul hg (e n) t₀ T).mono (le_isonormalSigma (hℱ T)) le_rfl) hIm
-    (fun n ↦ MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two ?_)
-    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two (hI.tendsto_eLpNorm_sub hW
+    (fun n ↦ (measurable_integral_mul hg (e n) t₀ T).mono
+      ((hℱ T).trans (blockSigma_le_isonormalSigma W _)) le_rfl) hIm
+    (fun n ↦ MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two ?_)
+    (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two (hI.tendsto_eLpNorm_sub hW
       (fun i ↦ isWalshIntegral_of_mem (hp i) T) hpg))
   have hlim := ENNReal.Tendsto.const_mul (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy
     (.of_forall fun i ↦ ((hpm i).sub hg).measurable.aemeasurable) hpg)
@@ -255,18 +250,22 @@ theorem ae_eq_of_isSkorokhodIntegral [SigmaFinite ν] (hI : IsWalshIntegral ℱ 
     I =ᵐ[P] S := by
   obtain ⟨J, hJm, hJ⟩ := hI.exists_of_le hW le_rfl
   have hJS := hJ.isSkorokhodIntegral hW hℱ hfin
-    (hJm.measurable.mono (le_isonormalSigma (hℱ T)) le_rfl) e
+    (hJm.measurable.mono ((hℱ T).trans (blockSigma_le_isonormalSigma W _)) le_rfl) e
   exact (hI.ae_eq hJ hW).trans (hJS.ae_eq hW.toIsIsonormal
     (hS.congr_ae hG .rfl hJS.measurable_integrand hS.measurable))
 
 /-- **Agreement for a past functional times a deterministic function of the future.** Let `F` be a
-functional of the noise in the times `(t₀, t₀ + a]`, let `φ ∈ L²(dt ⊗ ν)` be supported in the times
-`(t₀ + a, t₀ + T]`, and let `g` be a field that agrees with `F φ` when times are counted from `t₀`.
-If `I` is a Walsh integral of `g` and `S` is a Skorokhod integral of the coordinates of `F φ`, then
-`I = S` almost surely. No moment of `F` is assumed. -/
+functional of the noise up to the time `t₀ + a` that the filtration knows at the time `a`, let
+`φ ∈ L²(dt ⊗ ν)` be supported in the times `(t₀ + a, t₀ + T]`, and let `g` be a field that agrees
+with `F φ` when times are counted from `t₀`. If `I` is a Walsh integral of `g` and `S` is a
+Skorokhod integral of the coordinates of `F φ`, then `I = S` almost surely. No moment of `F` is
+assumed. The noise before `t₀` may enter `F`; a functional of the noise in the times `(t₀, t₀ + a]`
+alone is always known at the time `a`, by
+`TauCeti.IsSpaceTimeWhiteNoise.naturalFiltration_le`. -/
 theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω → ℝ}
     (hI : IsWalshIntegral ℱ t₀ W P T g I) (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    (hF : Measurable[naturalFiltration W hW.measurable t₀ a] F)
+    (hF : Measurable[ℱ a] F)
+    (hFW : Measurable[Probability.blockSigma W (timeSlab ν (Iic (t₀ + a)))] F)
     (hφ : φ ∈ timeSlab ν (Ioc (t₀ + a) (t₀ + T)))
     (hg : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
       g z.1 z.2 ω = F ω * φ (t₀ + z.1, z.2))
@@ -283,7 +282,7 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
     · exact indicator_of_mem hza _
     · rw [hz fun h ↦ hza (by simpa using h.1)]
       exact indicator_of_notMem hza _
-  have hFf := hW.isWalshIntegral_mul_deterministic (hF.mono (hW.naturalFiltration_le a) le_rfl)
+  have hFf := hW.isWalshIntegral_mul_deterministic hF
     (timeSlab_mono (Ioc_subset_Ioc_left (by simp)) hφ) hf
     (fun s y hs ↦ indicator_of_notMem (notMem_Ioi.2 hs) _) hfφ
   refine ((hI.congr hFf.isPredictableField (hg.mono fun ω hω ↦ ?_) .rfl).ae_eq hFf hW).trans ?_
@@ -304,36 +303,10 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
       simp [e.repr_apply_apply, h n]
     have hFint : Integrable F P := by
       simpa [hn] using (hS.integrable_integrand n).mul_const ⟪e n, φ⟫⁻¹
-    rw [naturalFiltration_apply] at hF
     exact (hW.toIsIsonormal.isSkorokhodIntegral_mul_of_mem_timeSlab e
-      (Ioc_disjoint_Ioc_of_le le_rfl) hF hFint hφ).ae_eq hW.toIsIsonormal hS
+      (Iic_disjoint_Ioc le_rfl) hFW hFint hφ).ae_eq hW.toIsIsonormal hS
 
 end IsWalshIntegral
-
-/-- A nonzero variable `W k` of a white noise is positive with probability neither zero nor one, so
-the indicator of this event is not almost surely constant. -/
-private theorem IsIsonormal.not_ae_eq_const_indicator_pos (hW : IsIsonormal W P)
-    {k : Lp ℝ 2 ((volume : Measure ℝ).prod ν)} (hk : k ≠ 0) (c : ℝ) :
-    ¬ ({ω | 0 < W k ω}.indicator 1 : Ω → ℝ) =ᵐ[P] fun _ ↦ c := fun h ↦ by
-  have := hW.isProbabilityMeasure
-  have hint := (hW.memLp_two k).integrable one_le_two
-  have h₀ : W k =ᵐ[P] 0 := by
-    by_cases hc : c = 0
-    · have hle : 0 ≤ᵐ[P] fun ω ↦ -W k ω := by
-        filter_upwards [h] with ω hω
-        by_contra hlt
-        simp_all
-      filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hle hint.neg).1
-        (by rw [integral_neg, hW.integral_eq_zero, neg_zero])] with ω hω
-      simpa using hω
-    · refine (integral_eq_zero_iff_of_nonneg_ae ?_ hint).1 (hW.integral_eq_zero k)
-      filter_upwards [h] with ω hω
-      by_contra hlt
-      have : ω ∉ {ω | 0 < W k ω} := fun h' ↦ hlt (le_of_lt h')
-      simp_all
-  have hnorm := hW.integral_sq k
-  rw [integral_congr_ae (h₀.mono fun ω hω ↦ by rw [hω]; simp : _ =ᵐ[P] fun _ ↦ (0 : ℝ))] at hnorm
-  exact hk (by simpa using hnorm.symm)
 
 /-- **The Walsh integral needs the time order.** Let `φ ≠ 0` be supported in the times
 `(t₀, t₀ + T]`, let `k ≠ 0` be supported in the times after `t₀ + T`, and let `F` be the indicator
