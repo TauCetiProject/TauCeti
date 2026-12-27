@@ -78,8 +78,9 @@ namespace TauCeti.FiniteEtaleScheme.Equivariant
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 /-- Let `U` be connected and let `σ₁`, `σ₂` be equivariant morphisms from `U ×_k B₁` and `U ×_k B₂`,
-with `B₁` and `B₂` over `E`, to an equivariant cover `T`. If `σ₁` and `σ₂` agree over some nonempty
-`y : A ⟶ U`, at pairs of points with the same image in `U ×_k E`, they agree at all such pairs. -/
+with `B₁` and `B₂` over `E`, to an equivariant cover `T` of `S`. Suppose that the composites of `σ₁`
+and `σ₂` to `S` agree at pairs of points with the same image in `U ×_k E`. If `σ₁` and `σ₂` agree at
+the pairs of this kind lying over some nonempty `y : A ⟶ U`, they agree at all of them. -/
 private theorem comp_eq_comp_of_partialFrobenius (ha : Nat.card k = p ^ a) {S : Scheme.{u}}
     {φ : S ⟶ S} (T : Equivariant φ) {A E U B₁ B₂ R₁ R₂ : Scheme.{u}} [PreconnectedSpace U]
     [Nonempty A] {u : U ⟶ Spec (.of k)} {v : E ⟶ Spec (.of k)} {b₁ : B₁ ⟶ E} {b₂ : B₂ ⟶ E}
@@ -136,9 +137,10 @@ variable {P X Y : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.
   (T : Equivariant (Scheme.partialFrobenius h ha))
 
 /-- **Extension over a point of the second factor.** Let `ε` be an equivariant morphism from
-`A ×_k V` to `T`, where `A` lies over `U` and `V` over `Y`. Let `b` be a point of `V` over the point
-`c` of `Y`, with `T ×_Y c ≅ U₀ ×_k c`. If all morphisms `A ⟶ U₀` over `X` extend to `U`, the
-restriction of `ε` to `A ×_k b` extends to an equivariant morphism `σ : U ×_k b ⟶ T`. -/
+`A ×_k V` to `T`, where `A` lies over `U` and `V` over `Y`. Let `B` be connected and `b : B ⟶ V` a
+point over the point `c : B ⟶ Y`, with `T ×_Y c ≅ U₀ ×_k c`. If all morphisms `A ⟶ U₀`
+over `X` extend to `U`, the restriction of `ε` to `A ×_k b` extends to an equivariant morphism
+`σ : U ×_k b ⟶ T`. -/
 private theorem exists_comp_eq_of_isPullback {A B U V R R₀ Rm : Scheme.{u}} [ConnectedSpace B]
     {c : B ⟶ Y} {U₀ : FiniteEtaleScheme X} {pr₁ : R₀ ⟶ U₀.obj.left} {pr₂ : R₀ ⟶ B}
     (hR₀ : IsPullback pr₁ pr₂ (U₀.obj.hom ≫ f) (c ≫ g)) {δ : R₀ ⟶ T.cover.obj.left}
@@ -202,9 +204,10 @@ private theorem exists_comp_eq_of_isPullback {A B U V R R₀ Rm : Scheme.{u}} [C
       (by rw [Category.assoc, Category.assoc, ht₂, hl₂, ho₂])
     rw [reassoc_of% h₂, hl₁, reassoc_of% h₁]
 
-/-- **Descent to a fibre of `V`.** The extensions of the previous lemma for an fpqc covering of a
-`V`-scheme `E` by points `b i`, all over the point `c` of `Y`, glue: the restriction of `ε` to
-`A ×_k E` extends to an equivariant morphism `τ : U ×_k E ⟶ T`. -/
+/-- **Descent to a fibre of `V`.** Let `U` be connected and `A` nonempty. The extensions of the
+previous lemma for an fpqc covering of a `V`-scheme `E` by points `b i : B ⟶ E` with `B` connected,
+all over the point `c : B ⟶ Y`, glue: the restriction of `ε` to `A ×_k E` extends to an equivariant
+morphism `τ : U ×_k E ⟶ T`. -/
 private theorem exists_comp_eq_of_isPullback_of_mem_fpqcPrecoverage {ι : Type*}
     {A B E U V R R₀ RE : Scheme.{u}} [ConnectedSpace B] [PreconnectedSpace U] [Nonempty A]
     {c : B ⟶ Y} {U₀ : FiniteEtaleScheme X} {pr₁ : R₀ ⟶ U₀.obj.left} {pr₂ : R₀ ⟶ B}
@@ -275,9 +278,10 @@ private theorem exists_comp_eq_of_isPullback_of_mem_fpqcPrecoverage {ι : Type*}
       (by rw [reassoc_of% hl₂, ← pullback.condition_assoc, Category.assoc, hs₂, Category.assoc]),
       Category.assoc]
 
-/-- **Equivariant extension from the generic fibre.** If `Y` is normal and `S = U ×_k V` is smooth
-over `Y`, a morphism to `T` over `X ×_k Y`, defined on the fibres of `S` over the generic points of
-`Y` and equivariant there, extends to an equivariant morphism on `S`. -/
+/-- **Equivariant extension from the generic fibre.** If `Y` is normal,
+`Y.fromGenericPointScheme` is quasi-compact and `S = U ×_k V` is smooth over `Y`, a morphism to `T`
+over `X ×_k Y`, defined on the fibres of `S` over the generic points of `Y` and equivariant there,
+extends to an equivariant morphism on `S`. -/
 private theorem exists_comp_eq_of_pullback_fromGenericPointScheme [IsNormalScheme Y]
     [QuasiCompact Y.fromGenericPointScheme] {U V S : Scheme.{u}} {u : U ⟶ X} {v : V ⟶ Y}
     {pr₁ : S ⟶ U} {pr₂ : S ⟶ V} (hS : IsPullback pr₁ pr₂ (u ≫ f) (v ≫ g)) [Smooth (pr₂ ≫ v)]
@@ -302,8 +306,9 @@ private theorem exists_comp_eq_of_pullback_fromGenericPointScheme [IsNormalSchem
 
 /-- **Extension from the generic fibre, relative to `ε`.** Suppose that the restriction of
 `ε : A ×_k V ⟶ T` to the fibre `A ×_k V_η` over the generic points of `Y` extends to an equivariant
-morphism `U ×_k V_η ⟶ T`. If `Y` is normal, `U` is smooth over `k` and `V` is étale over `Y`, then
-`ε` extends to an equivariant morphism `U ×_k V ⟶ T`. -/
+morphism `U ×_k V_η ⟶ T`. If `Y` is normal, `Y.fromGenericPointScheme` is quasi-compact, `U` is
+smooth over `k` and `V` is étale over `Y`, then `ε` extends to an equivariant
+morphism `U ×_k V ⟶ T`. -/
 private theorem exists_comp_eq_of_genericFibre [IsNormalScheme Y]
     [QuasiCompact Y.fromGenericPointScheme] {A R S U V : Scheme.{u}} {u : U ⟶ X}
     [Smooth (u ≫ f)] {y : A ⟶ U} {v : V ⟶ Y} [Etale v] {r₁ : R ⟶ A} {r₂ : R ⟶ V}

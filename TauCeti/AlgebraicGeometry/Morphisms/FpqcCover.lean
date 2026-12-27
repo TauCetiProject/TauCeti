@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
-# Fpqc covers by a single morphism
+# Fpqc covers
 
 A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* (`TauCeti.AlgebraicGeometry.IsFpqcCover`) if it
 is flat and surjective, and every affine open of `Y` is the image of a quasi-compact open of `X`:
@@ -22,6 +22,10 @@ for instance because they are locally of finite presentation. The second kind ne
 quasi-compact, and Mathlib's descent results are stated separately for quasi-compact morphisms and
 for morphisms locally of finite presentation. This class allows descent arguments to treat them
 together.
+
+For fpqc covering families, that is, members of Mathlib's `Scheme.fpqcPrecoverage`, we show that
+they are effective epimorphic, so that morphisms descend along them. Finite, jointly surjective
+families of flat quasi-compact morphisms are examples.
 
 ## Main results
 
