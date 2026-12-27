@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Compact
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -176,8 +177,7 @@ theorem comp_of_exists_etaleAtlas_pullback {f : F ⟶ G} {g : G ⟶ H} (hf : Qua
   -- `F ×_H T` is the fibre product of `F` and `G ×_H T` over `G`.
   have := hg t
   have := hf.compactSpace_of_isPullback (hG t) (.of_hasPullback f (pullback.fst g t))
-  exact (SurjectiveOnPoints.of_isIso ((IsPullback.of_hasPullback f (pullback.fst g t)).paste_vert
-    (.of_hasPullback g t)).isoPullback.hom).compactSpace
+  exact (SurjectiveOnPoints.of_isIso (pullbackRightPullbackFstIso g t f).hom).compactSpace
 
 /-- **Composites** of quasi-compact morphisms are quasi-compact (Stacks, Lemma 67.8.5 (03HG)). The
 intermediate presheaf `G` needs an étale atlas and `H` a representable diagonal; both hold for
@@ -197,10 +197,8 @@ theorem of_comp_surjective {E : SchemePresheaf.{u}} {p : E ⟶ F} {f : F ⟶ G}
   intro T _ t
   have := h t
   -- `E ×_G T ⟶ F ×_G T` is a base change of `p`.
-  have sq : IsPullback (pullback.fst (p ≫ f) t) (pullback.lift (pullback.fst (p ≫ f) t ≫ p)
-      (pullback.snd (p ≫ f) t) (by simp [pullback.condition])) p (pullback.fst f t) :=
-    .of_bot (by simpa using IsPullback.of_hasPullback (p ≫ f) t) (by simp) (.of_hasPullback f t)
-  exact (SurjectiveOnPoints.isStableUnderBaseChange.of_isPullback sq hp).compactSpace
+  exact (SurjectiveOnPoints.isStableUnderBaseChange.of_isPullback
+    (IsPullback.pullbackLift_fst_comp p f t).flip hp).compactSpace
 
 /-- If `f ≫ g` is quasi-compact and `g` is quasi-separated, then `f` is quasi-compact, provided that
 the base changes of the source of `f ≫ g` to affine schemes have étale atlases. -/
