@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Quotient.Ideal
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Base change of the modules `U_R 1_μ`
@@ -61,14 +61,13 @@ theorem map_specializedMap_integralFormWeightIdeal (μ : X) :
 /-! ### The isomorphism -/
 
 private theorem map_specializedBaseChangeEquiv_integralFormWeightIdeal (μ : X) :
-    (integralFormWeightIdeal D R μ).map ((specializedBaseChangeEquiv D R S :
-      S ⊗[R] IntegralFormBaseChange D R →+* IntegralFormBaseChange D S).comp
-        Algebra.TensorProduct.includeRightRingHom) = integralFormWeightIdeal D S μ := by
-  have h : (specializedBaseChangeEquiv D R S :
-      S ⊗[R] IntegralFormBaseChange D R →+* IntegralFormBaseChange D S).comp
-        Algebra.TensorProduct.includeRightRingHom =
+    (integralFormWeightIdeal D R μ).map
+        (specializedBaseChangeEquiv D R S).toAlgHom.baseChangeRingHom =
+      integralFormWeightIdeal D S μ := by
+  have h : (specializedBaseChangeEquiv D R S).toAlgHom.baseChangeRingHom =
       (specializedMap D R S : IntegralFormBaseChange D R →+* IntegralFormBaseChange D S) :=
-    RingHom.ext fun u => (specializedBaseChangeEquiv_tmul S 1 u).trans (one_smul _ _)
+    RingHom.ext fun u => (AlgHom.baseChangeRingHom_apply _ u).trans <|
+      (specializedBaseChangeEquiv_tmul S 1 u).trans (one_smul _ _)
   rw [h]
   exact map_specializedMap_integralFormWeightIdeal D R S μ
 
@@ -76,15 +75,19 @@ variable (D R) in
 /-- **Base change.** The isomorphism `S ⊗_R U_R 1_μ ≃ U_S 1_μ`, `s ⊗ u 1_μ ↦ s u 1_μ`. -/
 noncomputable def weightQuotientBaseChangeEquiv (μ : X) :
     S ⊗[R] WeightQuotient D R μ ≃ₗ[S] WeightQuotient D S μ :=
-  (integralFormWeightIdeal D R μ).baseChangeQuotientEquiv (specializedBaseChangeEquiv D R S)
-    (map_specializedBaseChangeEquiv_integralFormWeightIdeal S μ)
+  -- With the codomain stated, unification does not unfold the two ideals.
+  let e : _ ≃ₗ[IntegralFormBaseChange D S] WeightQuotient D S μ :=
+    Submodule.quotEquivOfEq _ _ (map_specializedBaseChangeEquiv_integralFormWeightIdeal S μ)
+  ((specializedBaseChangeEquiv D R S).quotientBaseChangeEquiv (integralFormWeightIdeal D R μ)).trans
+    (e.restrictScalars S)
 
 @[simp]
 theorem weightQuotientBaseChangeEquiv_tmul_mk {μ : X} (s : S) (u : IntegralFormBaseChange D R) :
     weightQuotientBaseChangeEquiv D R S μ (s ⊗ₜ Submodule.Quotient.mk u) =
       Submodule.Quotient.mk (s • specializedMap D R S u) := by
-  rw [weightQuotientBaseChangeEquiv, Ideal.baseChangeQuotientEquiv_tmul_mk,
-    specializedBaseChangeEquiv_tmul]
+  rw [weightQuotientBaseChangeEquiv, LinearEquiv.trans_apply,
+    AlgEquiv.quotientBaseChangeEquiv_tmul_mk, LinearEquiv.restrictScalars_apply,
+    Submodule.quotEquivOfEq_mk, specializedBaseChangeEquiv_tmul]
 
 /-- The base-change isomorphism is linear along `U_R → U_S`. -/
 @[simp]
