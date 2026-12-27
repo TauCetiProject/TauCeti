@@ -106,14 +106,15 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 �
 
 /-- Let `X` be a walk, progressively measurable for `ℱ`, with every increment `X t - X s`, `s ≤ t`,
 independent of `ℱ s`. For `f` continuous and vanishing at infinity, `f (X)` has martingale drift
-`A_n f (X)`. For Schwartz functions this is Dynkin's martingale; as `A_n` is continuous for uniform
-convergence, it extends to the uniform limits of Schwartz functions. -/
+`A_n f (X)`. -/
 theorem hasMartingaleDrift_walk {n : ℕ} (hX : IsLevyProcessInLaw X P)
     (hT : HasLevyTriplet (P.map (X 1)) (walkTriplet n)) (hℱ : IsStronglyProgressive ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     (f : C₀(ℝ, ℝ)) :
     HasMartingaleDrift ℱ P (fun t ω ↦ f (X t ω))
       fun t ω ↦ levyGenerator (walkTriplet n) f (X t ω) := by
+  -- For Schwartz functions this is Dynkin's martingale. As `A_n` is continuous for uniform
+  -- convergence, it extends to the uniform limits of Schwartz functions.
   have := hX.isProbabilityMeasure
   have hXm := hℱ.stronglyMeasurable_uncurry
   -- `A_n` as an operator on bounded continuous functions.
@@ -196,15 +197,17 @@ example (hX : ∀ n, IsLevyProcessInLaw (X n) (μ n))
   exact lintegral_eLpNorm_levyGenerator_walkTriplet_le
     (hF n).stronglyMeasurable_uncurry.measurable hf hM n S
 
-/-- For the same walks, the processes `f (X_n)` are martingale approximable for every continuous
-function `f` vanishing at infinity: `f` is a uniform limit of Schwartz functions `g`, for which the
-drifts `A_n g (X_n)` are bounded by `sup |g''| / 2`. -/
+/-- Let the walks `X_n` be progressively measurable for filtrations of whose past their increments
+are independent. Then the processes `f (X_n)` are martingale approximable for every continuous
+function `f` vanishing at infinity. -/
 theorem isMartingaleApproximable_walk (hX : ∀ n, IsLevyProcessInLaw (X n) (μ n))
     (hT : ∀ n, HasLevyTriplet ((μ n).map (X n 1)) (walkTriplet n))
     (hF : ∀ n, IsStronglyProgressive (F n) (X n))
     (hindep : ∀ n, ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (X n t - X n s) inferInstance) (F n s) (μ n)) (f : C₀(ℝ, ℝ)) :
     IsMartingaleApproximable F μ fun n t ω ↦ f (X n t ω) := by
+  -- `f` is a uniform limit of Schwartz functions `g`, for which the drifts `A_n g (X_n)` are
+  -- bounded by `sup |g''| / 2`.
   have hμ (n : ℕ) := (hX n).isProbabilityMeasure
   refine .of_forall_exists_dist_le fun ε hε ↦ ?_
   obtain ⟨g, hg⟩ := (SchwartzMap.denseRange_toZeroAtInftyCLM ℝ ℝ ℝ).exists_dist_lt f hε

@@ -105,4 +105,4 @@ theorem SchwartzMap.hasHilbertTransformAt {E : Type*} [NormedAddCommGroup E] [No
       (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x :=
   TauCeti.hasHilbertTransformAt_of_holderOnWith le_rfl ENNReal.one_ne_top
     (memLp_one_iff_integrable.2 φ.integrable) one_pos one_pos
-    ((φ.lipschitzWith_seminorm ℝ).holderWith.holderOnWith _)
+    ((φ.lipschitzWith ℝ).holderWith.holderOnWith _)

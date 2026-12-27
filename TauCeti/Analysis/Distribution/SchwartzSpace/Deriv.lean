@@ -157,24 +157,25 @@ theorem coe_derivCLM_pow (m : ℕ) (f : 𝓢(ℝ, F)) :
       show ⇑(derivCLM 𝕜 F f) = deriv f from funext (derivCLM_apply 𝕜 f)]
 
 variable (𝕜) in
-/-- The derivative of a Schwartz function `f` on `ℝ` is at most the seminorm `p_{0,1}(f)`. -/
-theorem norm_deriv_le_seminorm (f : 𝓢(ℝ, F)) (x : ℝ) :
-    ‖deriv f x‖ ≤ SchwartzMap.seminorm 𝕜 0 1 f := by
-  simpa only [norm_deriv_eq_norm_fderiv] using f.norm_fderiv_le_seminorm 𝕜 x
-
-variable (𝕜) in
 /-- The derivative of a Schwartz function `f` on `ℝ` is Lipschitz with constant the seminorm
 `p_{0,1}(f')`. -/
 theorem lipschitzWith_deriv (f : 𝓢(ℝ, F)) :
     LipschitzWith (SchwartzMap.seminorm 𝕜 0 1 (derivCLM 𝕜 F f)).toNNReal (deriv f) := by
   have h : ⇑(derivCLM 𝕜 F f) = deriv f := funext (derivCLM_apply 𝕜 f)
-  simpa only [h] using (derivCLM 𝕜 F f).lipschitzWith_seminorm 𝕜
+  simpa only [h] using (derivCLM 𝕜 F f).lipschitzWith 𝕜
 
 end RCLike
 
 section Seminorm
 
 variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+variable (𝕜) in
+/-- The norm of the derivative of a Schwartz function `f` on `ℝ` is at most the seminorm
+`p_{0,1}(f)` at every point. -/
+theorem norm_deriv_le_seminorm (f : 𝓢(ℝ, F)) (x : ℝ) :
+    ‖deriv f x‖ ≤ SchwartzMap.seminorm 𝕜 0 1 f := by
+  simpa only [norm_deriv_eq_norm_fderiv] using f.norm_fderiv_le_seminorm 𝕜 x
 
 /-- A directional derivative raises the order of differentiation of a Schwartz seminorm by one:
 `p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.LevyProcesses.Generator
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.Martingale.Basic
@@ -19,8 +20,9 @@ import TauCeti.Probability.Process.TimeIntegral
 
 Let `X` be a Lévy process in law, progressively measurable for a filtration `ℱ` such that every
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`. If `f` and `g` are bounded continuous
-functions with values in a normed space and `t⁻¹ (E f (x + X t) - f x) → g x` as `t ↓ 0`, uniformly
-in `x`, then `f (X t) - ∫_0^t g (X s) ds` is an `ℱ`-martingale
+functions with values in a normed space and `t⁻¹ (E f (x + X t) - f x) → g x` as `t ↓ 0`, for every
+`x`, with difference quotients bounded uniformly in `x` and in small `t`, then
+`f (X t) - ∫_0^t g (X s) ds` is an `ℱ`-martingale
 (`TauCeti.IsLevyProcessInLaw.martingale_comp_sub_setIntegral`). If the law of `X 1` has triplet `T`,
 this applies to every Schwartz function `f` with values in a Banach space, with
 `g = levyGenerator T f`
@@ -68,29 +70,36 @@ private theorem continuous_setIntegral_comp (hX : IsLevyProcessInLaw X P) (f : �
     (A : Set Ω) : Continuous fun t ↦ ∫ ω in A, f (X t ω) ∂P := by
   have := hX.isProbabilityMeasure
   refine continuous_iff_continuousAt.2 fun t ↦ ?_
-  exact ((hX.tendstoInMeasure t).mono_ac
-    Measure.restrict_le_self.absolutelyContinuous).tendsto_integral_comp f
-      (.of_forall fun s ↦ (hX.aemeasurable s).aestronglyMeasurable.restrict)
+  have hm (s : ℝ≥0) : AEStronglyMeasurable (fun ω ↦ f (X s ω)) (P.restrict A) :=
+    (hX.integrable_comp f s).1.restrict
+  refine tendsto_integral_of_integral_norm_sq_le (B := ‖f‖ ^ 2 * (P.restrict A).real univ)
+    (.of_forall fun s ↦ .of_bound (hm s) ‖f‖ (ae_of_all _ fun _ ↦ f.norm_coe_le_norm _))
+    (.of_forall fun s ↦ ?_) (((hX.tendstoInMeasure t).mono_ac
+      Measure.restrict_le_self.absolutelyContinuous).continuous_comp f.continuous (.of_forall hm))
+  refine (Real.le_norm_self _).trans (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω ↦ ?_))
+  rw [norm_pow, norm_norm]
+  gcongr
+  exact f.norm_coe_le_norm _
 
 /-- If `E` is not complete, all expectations are `0` by convention, so the difference quotients
 `t⁻¹ (E f (x + X t) - f x)` can only converge if `f = 0`, and then to `0`. -/
 private theorem eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E) {f g : ℝ →ᵇ E}
-    (hfg : TendstoUniformly (fun (t : ℝ≥0) (x : ℝ) ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x))
-      g (𝓝[>] 0)) : f = 0 ∧ g = 0 := by
+    (hfg : ∀ x, Tendsto (fun t : ℝ≥0 ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)) (𝓝[>] 0)
+      (𝓝 (g x))) : f = 0 ∧ g = 0 := by
   simp only [integral_of_not_completeSpace hE, zero_sub] at hfg
   have hf : f = 0 := by
     ext x
     have ht : Tendsto (fun t : ℝ≥0 ↦ (t : ℝ)) (𝓝[>] 0) (𝓝 0) :=
       (NNReal.continuous_coe.tendsto' 0 0 NNReal.coe_zero).mono_left nhdsWithin_le_nhds
     have h : Tendsto (fun _ : ℝ≥0 ↦ -f x) (𝓝[>] 0) (𝓝 0) := by
-      refine (by simpa using ht.smul (hfg.tendsto_at x) :
+      refine (by simpa using ht.smul (hfg x) :
         Tendsto (fun t : ℝ≥0 ↦ (t : ℝ) • (t : ℝ)⁻¹ • -f x) (𝓝[>] 0) (𝓝 0)).congr' ?_
       filter_upwards [self_mem_nhdsWithin] with t ht
       exact smul_inv_smul₀ (NNReal.coe_ne_zero.2 (mem_Ioi.1 ht).ne') _
     simpa using tendsto_nhds_unique tendsto_const_nhds h
   refine ⟨hf, ?_⟩
   ext x
-  exact tendsto_nhds_unique (hfg.tendsto_at x) (by simp [hf])
+  exact tendsto_nhds_unique (hfg x) (by simp [hf])
 
 /-- For an event `A` of `ℱ r`, the right derivative at `u = r` of `u ↦ E[f (X u); A]` is
 `E[g (X r); A]`, by the Markov property at time `r`. -/
@@ -98,8 +107,10 @@ private theorem hasDerivWithinAt_setIntegral (hX : IsLevyProcessInLaw X P)
     (hℱ : StronglyAdapted ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     {f g : ℝ →ᵇ E}
-    (hfg : TendstoUniformly (fun (t : ℝ≥0) (x : ℝ) ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x))
-      g (𝓝[>] 0)) {r : ℝ≥0} {A : Set Ω} (hA : MeasurableSet[ℱ r] A) :
+    (hfg : ∀ x, Tendsto (fun t : ℝ≥0 ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)) (𝓝[>] 0)
+      (𝓝 (g x)))
+    {C : ℝ} (hC : ∀ᶠ t : ℝ≥0 in 𝓝[>] 0, ∀ x, ‖(t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)‖ ≤ C)
+    {r : ℝ≥0} {A : Set Ω} (hA : MeasurableSet[ℱ r] A) :
     HasDerivWithinAt (fun u : ℝ ↦ ∫ ω in A, f (X u.toNNReal ω) ∂P) (∫ ω in A, g (X r ω) ∂P)
       (Ioi (r : ℝ)) r := by
   by_cases hE : CompleteSpace E
@@ -121,15 +132,10 @@ private theorem hasDerivWithinAt_setIntegral (hX : IsLevyProcessInLaw X P)
       setIntegral_congr_ae (ℱ.le r A hA) ((hM h).mono fun _ h _ ↦ h)]
   have hlim : Tendsto (fun h : ℝ≥0 ↦ ∫ ω in A, (h : ℝ)⁻¹ •
       (∫ ω', f (X r ω + X h ω') ∂P - f (X r ω)) ∂P) (𝓝[>] 0) (𝓝 (∫ ω in A, g (X r ω) ∂P)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ ‖g‖ + 1)
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C)
       (.of_forall fun h ↦ (((hint h).sub (hX.integrable_comp f r)).smul _).1.restrict) ?_
-      (integrable_const _) (ae_of_all _ fun ω ↦ hfg.tendsto_at _)
-    filter_upwards [Metric.tendstoUniformly_iff.1 hfg 1 one_pos] with h hh
-    refine ae_of_all _ fun ω ↦ ?_
-    rw [← sub_add_cancel (_ • _) (g (X r ω)), add_comm ‖g‖]
-    refine norm_add_le_of_le ?_ (g.norm_coe_le_norm _)
-    rw [← dist_eq_norm, dist_comm]
-    exact (hh _).le
+      (integrable_const _) (ae_of_all _ fun ω ↦ hfg _)
+    exact hC.mono fun h hh ↦ ae_of_all _ fun ω ↦ hh _
   have hsub : Tendsto (fun u : ℝ ↦ (u - r).toNNReal) (𝓝[>] (r : ℝ)) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun u hu ↦ ?_⟩
     · have : Continuous fun u : ℝ ↦ (u - r).toNNReal := by fun_prop
@@ -149,8 +155,10 @@ private theorem setIntegral_comp_sub (hX : IsLevyProcessInLaw X P)
     (hℱ : StronglyAdapted ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     {f g : ℝ →ᵇ E}
-    (hfg : TendstoUniformly (fun (t : ℝ≥0) (x : ℝ) ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x))
-      g (𝓝[>] 0)) {s t : ℝ≥0} (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    (hfg : ∀ x, Tendsto (fun t : ℝ≥0 ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)) (𝓝[>] 0)
+      (𝓝 (g x)))
+    {C : ℝ} (hC : ∀ᶠ t : ℝ≥0 in 𝓝[>] 0, ∀ x, ‖(t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)‖ ≤ C)
+    {s t : ℝ≥0} (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
     ∫ u in (s : ℝ)..t, ∫ ω in A, g (X u.toNNReal ω) ∂P =
       ∫ ω in A, f (X t ω) ∂P - ∫ ω in A, f (X s ω) ∂P := by
   by_cases hE : CompleteSpace E
@@ -163,20 +171,22 @@ private theorem setIntegral_comp_sub (hX : IsLevyProcessInLaw X P)
   · simpa only [Real.toNNReal_coe] using h
   · have hsu : s ≤ u.toNNReal := NNReal.le_toNNReal_of_coe_le hu.1.le
     have hu0 : (u.toNNReal : ℝ) = u := Real.coe_toNNReal _ (s.coe_nonneg.trans hu.1.le)
-    simpa only [hu0] using hX.hasDerivWithinAt_setIntegral hℱ hindep hfg (ℱ.mono hsu A hA)
+    simpa only [hu0] using hX.hasDerivWithinAt_setIntegral hℱ hindep hfg hC (ℱ.mono hsu A hA)
 
 /-- **Dynkin's martingale for a Lévy process.** Let `X` be a Lévy process in law, progressively
 measurable for `ℱ`, with every increment `X t - X s`, `s ≤ t`, independent of `ℱ s`. If `f` and `g`
 are bounded continuous functions with values in a normed space and the difference quotients
-`t⁻¹ (E f (x + X t) - f x)` tend to `g x` as `t ↓ 0`, uniformly in `x`, then
-`f (X t) - ∫_0^t g (X s) ds` is an `ℱ`-martingale. If the space is not complete, the convergence
-forces `f = g = 0`, as its integrals are `0` by convention. -/
+`t⁻¹ (E f (x + X t) - f x)` tend to `g x` as `t ↓ 0` for every `x`, and are bounded uniformly in `x`
+for small `t`, then `f (X t) - ∫_0^t g (X s) ds` is an `ℱ`-martingale. In particular, this holds if
+they converge uniformly in `x`. If the space is not complete, the convergence forces `f = g = 0`, as
+its integrals are `0` by convention. -/
 theorem martingale_comp_sub_setIntegral (hX : IsLevyProcessInLaw X P)
     (hℱ : IsStronglyProgressive ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     {f g : ℝ →ᵇ E}
-    (hfg : TendstoUniformly (fun (t : ℝ≥0) (x : ℝ) ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x))
-      g (𝓝[>] 0)) :
+    (hfg : ∀ x, Tendsto (fun t : ℝ≥0 ↦ (t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)) (𝓝[>] 0)
+      (𝓝 (g x)))
+    {C : ℝ} (hC : ∀ᶠ t : ℝ≥0 in 𝓝[>] 0, ∀ x, ‖(t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)‖ ≤ C) :
     Martingale (fun t ω ↦ f (X t ω) - ∫ s in Iic t, g (X s ω) ∂nnvolume) ℱ P := by
   by_cases hE : CompleteSpace E
   swap
@@ -210,8 +220,8 @@ theorem martingale_comp_sub_setIntegral (hX : IsLevyProcessInLaw X P)
       (∫ u in (0 : ℝ)..s, ∫ ω in A, g (X u.toNNReal ω) ∂P) -
         ∫ u in (0 : ℝ)..t, ∫ ω in A, g (X u.toNNReal ω) ∂P := by
     rw [intervalIntegral.integral_interval_sub_left (hii 0 s) (hii 0 t),
-      intervalIntegral.integral_symm, hX.setIntegral_comp_sub hℱ.stronglyAdapted hindep hfg hst hA,
-      neg_sub]
+      intervalIntegral.integral_symm, hX.setIntegral_comp_sub hℱ.stronglyAdapted hindep hfg hC hst
+        hA, neg_sub]
   rw [integral_sub (hX.integrable_comp f s).integrableOn (hint s).integrableOn,
     integral_sub (hX.integrable_comp f t).integrableOn (hint t).integrableOn, hfub, hfub]
   exact sub_eq_sub_iff_sub_eq_sub.2 h
@@ -227,12 +237,15 @@ theorem martingale_schwartzMap_comp_sub_setIntegral_levyGenerator [CompleteSpace
     (f : 𝓢(ℝ, E)) :
     Martingale (fun t ω ↦ f (X t ω) - ∫ s in Iic t, levyGenerator T f (X s ω) ∂nnvolume) ℱ P := by
   obtain ⟨C, hC⟩ := exists_forall_norm_levyGenerator_schwartzMap_le T f
-  simpa only [SchwartzMap.toBoundedContinuousFunction_apply,
-    BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
-    hX.martingale_comp_sub_setIntegral hℱ hindep (f := f.toBoundedContinuousFunction)
-      (g := .ofNormedAddCommGroup _ (continuous_levyGenerator_schwartzMap T f) C hC)
-      (by simpa only [SchwartzMap.toBoundedContinuousFunction_apply,
-        BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
-          hX.tendstoUniformly_generator hT f)
+  have hlim := hX.tendstoUniformly_generator hT f
+  -- The uniform limit is bounded, so the difference quotients are too.
+  have hbound : ∀ᶠ t : ℝ≥0 in 𝓝[>] 0, ∀ x,
+      ‖(t : ℝ)⁻¹ • (∫ ω, f (x + X t ω) ∂P - f x)‖ ≤ C + 1 := by
+    filter_upwards [Metric.tendstoUniformly_iff.1 hlim 1 one_pos] with t ht x
+    exact (norm_le_norm_add_norm_sub _ _).trans
+      (add_le_add (hC x) (by simpa only [dist_eq_norm] using (ht x).le))
+  exact hX.martingale_comp_sub_setIntegral hℱ hindep (f := f.toBoundedContinuousFunction)
+    (g := .ofNormedAddCommGroup _ (continuous_levyGenerator_schwartzMap T f) C hC)
+    hlim.tendsto_at hbound
 
 end TauCeti.IsLevyProcessInLaw

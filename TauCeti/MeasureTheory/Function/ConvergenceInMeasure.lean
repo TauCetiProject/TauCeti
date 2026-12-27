@@ -7,8 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -72,10 +70,6 @@ with families converging in measure
   measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
   countably generated filter, with measurability required only eventually.
-* `MeasureTheory.TendstoInMeasure.tendsto_integral_of_dominated`: dominated convergence of integrals
-  along a countably generated filter, for convergence in measure;
-  `MeasureTheory.TendstoInMeasure.tendsto_integral_comp` is the case of a bounded continuous
-  function of the converging family, on a finite measure space.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
@@ -386,21 +380,6 @@ theorem prodMk {α ι E₁ E₂ : Type*} [MeasurableSpace α] {μ : Measure α}
   simpa only [Prod.edist_eq, le_max_iff, Set.ofPred_or] using
     measure_union_le {x | ε ≤ edist (f₁ i x) (g₁ x)} {x | ε ≤ edist (f₂ i x) (g₂ x)}
 
-/-- **Dominated convergence in measure.** If the `f i` converge to `g` in measure along a countably
-generated filter and are eventually bounded in norm, almost everywhere, by an integrable function,
-then their integrals converge to that of `g`. -/
-theorem tendsto_integral_of_dominated {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated]
-    {f : ι → α → E} {g : α → E} {bound : α → ℝ} (h : TendstoInMeasure μ f l g)
-    (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hbound : Integrable bound μ)
-    (hfb : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ bound x) :
-    Tendsto (fun i ↦ ∫ x, f i x ∂μ) l (𝓝 (∫ x, g x ∂μ)) := by
-  refine tendsto_of_subseq_tendsto fun u hu ↦ ?_
-  obtain ⟨v, hv, hlim⟩ := (h.comp hu).exists_seq_tendsto_ae
-  have huv := hu.comp hv.tendsto_atTop
-  exact ⟨v, tendsto_integral_filter_of_dominated_convergence bound (huv.eventually hf)
-    (huv.eventually hfb) hbound hlim⟩
-
 /-- A continuous transformation preserves convergence in measure on a finite measure space
 along an arbitrary filter, provided the transformed functions are eventually almost everywhere
 strongly measurable. The transformation need not be uniformly continuous or bounded. -/
@@ -442,20 +421,6 @@ theorem continuous_comp {α ι E₁ E₂ : Type*} [MeasurableSpace α] {μ : Mea
     (hlim.mono fun x hx ↦ (hφ.tendsto (g x)).comp hx)
   have hzero := tendstoInMeasure_iff_tendsto_toNNReal.mp hcomp ε hε
   exact (not_lt_of_ge (ge_of_tendsto' hzero (fun n ↦ hbadbound (ks n)))) hδ
-
-/-- If the `f i` converge to `g` in measure on a finite measure space along a countably generated
-filter, then the integrals of `φ (f i)` converge to that of `φ g`, for `φ` bounded and
-continuous. -/
-theorem tendsto_integral_comp {α ι S E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] [PseudoEMetricSpace S] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {l : Filter ι} [l.IsCountablyGenerated] {f : ι → α → S} {g : α → S}
-    (h : TendstoInMeasure μ f l g) (φ : BoundedContinuousFunction S E)
-    (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) :
-    Tendsto (fun i ↦ ∫ x, φ (f i x) ∂μ) l (𝓝 (∫ x, φ (g x) ∂μ)) :=
-  have hm : ∀ᶠ i in l, AEStronglyMeasurable (fun x ↦ φ (f i x)) μ :=
-    hf.mono fun _ hi ↦ φ.continuous.comp_aestronglyMeasurable hi
-  (h.continuous_comp φ.continuous hm).tendsto_integral_of_dominated hm (integrable_const ‖φ‖)
-    (.of_forall fun _ ↦ ae_of_all _ fun _ ↦ φ.norm_coe_le_norm _)
 
 /-- A continuous binary transformation preserves convergence in measure on a finite measure
 space along an arbitrary filter, provided the transformed functions are eventually

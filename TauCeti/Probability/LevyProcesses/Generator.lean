@@ -48,7 +48,8 @@ applied to `ℓ ∘ f` for the continuous linear forms `ℓ`, with a bound propo
 * `TauCeti.levyGenerator_compoundPoisson`: the generator is `∫ (f (x + y) - f x) dl(y)` for the
   compound Poisson process with finite jump measure `l`, for values in a Banach space.
 * `TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`: the jump integrand is integrable
-  for a bounded differentiable function with a Lipschitz derivative.
+  at `x` for a bounded function `f`, differentiable with a Lipschitz derivative near `x`, if
+  `y ↦ f (x + y)` is a.e. strongly measurable for the Lévy measure.
 * `TauCeti.norm_levyGenerator_le`: a bound for `L f (x)`, for a bounded function `f` with a
   Lipschitz derivative near `x`.
 * `TauCeti.continuous_levyGenerator`: `L f` is continuous for a bounded twice continuously
@@ -85,8 +86,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 `L f (x) = b f'(x) + σ² f''(x) / 2 + ∫ (f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)) dν(y)`,
 for `f : ℝ → E` with values in a real normed space. As usual for `deriv` and the Bochner integral,
 a derivative that does not exist and an integral that does not converge are read as `0`, and so is
-every integral if `E` is not complete. The integrand is integrable for a bounded differentiable `f`
-with a Lipschitz derivative (`TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`). -/
+every integral if `E` is not complete. The integrand is integrable for a bounded continuous `f`,
+differentiable with a Lipschitz derivative near `x`
+(`TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`). -/
 def levyGenerator (T : LevyTriplet) (f : ℝ → E) (x : ℝ) : E :=
   T.drift • deriv f x + ((T.gaussVar : ℝ) / 2) • iteratedDeriv 2 f x +
     ∫ y, (f (x + y) - f x - Real.truncate 1 y • deriv f x) ∂T.levyMeasure
@@ -190,23 +192,28 @@ theorem _root_.ContinuousLinearMap.levyGenerator_comp_left [CompleteSpace E] [Co
   simp only [levyGenerator_apply, hd, L.iteratedDeriv_comp_left hf le_rfl, map_add, map_smul,
     ← L.integral_comp_comm hfi, map_sub, Function.comp_apply]
 
-/-- **Integrability of the jump integrand.** For a bounded differentiable function `f` with a
-Lipschitz derivative, `y ↦ f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)` is integrable against every Lévy
-measure: it is `O(y²)` on `|y| ≤ 1` and bounded on `|y| > 1`. -/
+/-- **Integrability of the jump integrand.** Let `f` be bounded by `C`, and differentiable with
+`K`-Lipschitz derivative on `[x - 1, x + 1]`. If `y ↦ f (x + y)` is almost everywhere strongly
+measurable for the Lévy measure, for instance if `f` is continuous, then
+`y ↦ f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)` is integrable against it: it is `O(y²)` on `|y| ≤ 1` and
+bounded on `|y| > 1`. -/
 theorem LevyTriplet.integrable_sub_sub_truncate_smul_deriv {K : ℝ≥0} {C : ℝ}
-    (hf : Differentiable ℝ f) (hK : LipschitzWith K (deriv f)) (hC : ∀ x, ‖f x‖ ≤ C) (x : ℝ) :
+    (hfm : AEStronglyMeasurable (fun y ↦ f (x + y)) T.levyMeasure)
+    (hf : ∀ z ∈ Metric.closedBall x 1, DifferentiableAt ℝ f z)
+    (hK : LipschitzOnWith K (deriv f) (Metric.closedBall x 1)) (hC : ∀ z, ‖f z‖ ≤ C) :
     Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure :=
   (T.integrable_min_one_sq.const_mul (K + 2 * C)).mono'
-    (((hf.continuous.comp (by fun_prop)).aestronglyMeasurable.sub
-      aestronglyMeasurable_const).sub
-        ((Real.measurable_truncate 1).aestronglyMeasurable.smul_const _))
-    (ae_of_all _ (hK.lipschitzOnWith.norm_sub_sub_truncate_smul_deriv_le (fun z _ ↦ hf z) hC))
+    ((hfm.sub aestronglyMeasurable_const).sub
+      ((Real.measurable_truncate 1).aestronglyMeasurable.smul_const _))
+    (ae_of_all _ (hK.norm_sub_sub_truncate_smul_deriv_le hf hC))
 
 /-- The jump integrand of the Lévy generator of a Schwartz function is integrable. -/
 theorem LevyTriplet.integrable_schwartzMap_sub_sub_truncate_smul_deriv (f : 𝓢(ℝ, E)) (x : ℝ) :
     Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure :=
-  T.integrable_sub_sub_truncate_smul_deriv f.differentiable
-    (f.lipschitzWith_deriv ℝ) (f.norm_le_seminorm ℝ) x
+  T.integrable_sub_sub_truncate_smul_deriv
+    (f.continuous.comp (continuous_const_add x)).aestronglyMeasurable
+    (fun _ _ ↦ f.differentiableAt) (f.lipschitzWith_deriv ℝ).lipschitzOnWith
+    (f.norm_le_seminorm ℝ)
 
 /-- **Bound for the Lévy generator.** Let `f` be bounded by `C`, and differentiable with
 `K`-Lipschitz derivative on `[x - 1, x + 1]`. Then
