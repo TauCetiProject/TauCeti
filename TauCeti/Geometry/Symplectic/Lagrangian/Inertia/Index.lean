@@ -144,6 +144,23 @@ section Symmetry
 
 variable (σ L₁ L₂ L₃)
 
+/-- Replacing the last cyclic pairing by the pairing in the opposite order
+negates the signature. In a symplectic plane, choose a vertical vector `v` and
+a horizontal vector `w` with `σ v w = 1`. For the lines spanned in order by
+`v`, `w` and the graph direction `w - v`, the signature changes from `+1` to `-1`. -/
+theorem signature_eq_neg_inertiaIndex_of_reverse_last
+    (Q : QuadraticForm ℝ (L₁ × L₂ × L₃))
+    (hQ : ∀ x, Q x = σ x.1 x.2.1 + σ x.2.1 x.2.2 + σ x.1 x.2.2) :
+    (sigPos Q : ℤ) - sigNeg Q = -σ.inertiaIndex L₁ L₂ L₃ := by
+  let e := (LinearEquiv.refl ℝ L₁).prodCongr
+    ((LinearEquiv.neg ℝ (M := ↥L₂)).prodCongr (LinearEquiv.refl ℝ L₃))
+  have h : Q.Equivalent (-σ.inertiaForm L₁ L₂ L₃) := by
+    refine ⟨⟨e, ?_⟩⟩
+    rintro ⟨x, y, z⟩
+    rw [hQ]
+    simp [e, inertiaForm_apply, ← σ.neg_eq x z, add_comm, add_left_comm]
+  rw [inertiaIndex_def, h.sigPos_eq, h.sigNeg_eq, sigPos_neg, sigNeg_neg, neg_sub]
+
 /-- The inertia index is invariant under cyclic permutations of its entries. -/
 theorem inertiaIndex_rotate : σ.inertiaIndex L₂ L₃ L₁ = σ.inertiaIndex L₁ L₂ L₃ := by
   -- The cyclic permutation `(x₁, x₂, x₃) ↦ (x₂, x₃, x₁)` carries one inertia form to the other.
