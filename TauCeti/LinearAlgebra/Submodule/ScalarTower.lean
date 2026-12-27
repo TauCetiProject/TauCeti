@@ -12,10 +12,8 @@ public import Mathlib.LinearAlgebra.Span.Basic
 
 Let `S` be a ring over a ring `R`, let `M` be an `S`-module and let `N` be an `S`-submodule of `M`.
 
-## Main results
+## Main result
 
-* `Submodule.coe_restrictScalarsEquiv_apply`: the equivalence between `N` as an `R`-submodule and
-  `N` does not change the vector of `M`.
 * `Submodule.map_mem_of_restrictScalars_eq_span`: a map that is semilinear over `R` and fixes
   vectors which span `N` over `R` maps `N` into itself.
 -/
@@ -23,14 +21,6 @@ Let `S` be a ring over a ring `R`, let `M` be an `S`-module and let `N` be an `S
 public section
 
 namespace Submodule
-
-/-- The equivalence `Submodule.restrictScalarsEquiv` does not change the vector of the ambient
-module. -/
-@[simp]
-theorem coe_restrictScalarsEquiv_apply {R S M : Type*} [Semiring R] [Semiring S]
-    [SMul R S] [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
-    (N : Submodule S M) (x : N.restrictScalars R) :
-    (N.restrictScalarsEquiv R S M x : M) = x := (rfl)
 
 /-- Let `N` be an `S`-submodule that is the `R`-span of the `v i` with `i ∈ s`. A map that is
 semilinear over `R` and fixes these `v i` maps `N` into itself. -/

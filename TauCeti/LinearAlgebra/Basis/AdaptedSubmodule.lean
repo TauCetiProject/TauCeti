@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.LinearAlgebra.Submodule.ScalarTower
 
 /-!
 # Submodules over a larger ring that are spanned by part of a basis
@@ -55,8 +54,12 @@ noncomputable def adaptedSubmodule : Basis s R N :=
 /-- The vector of `Module.Basis.adaptedSubmodule` at `i` is `b i`. -/
 @[simp]
 theorem coe_adaptedSubmodule (i : s) : (b.adaptedSubmodule hN i : M) = b i := by
-  rw [adaptedSubmodule, map_apply, LinearEquiv.restrictScalars_apply,
-    coe_restrictScalarsEquiv_apply, coe_ofSpanEq, Function.comp_apply]
+  -- `Submodule.restrictScalarsEquiv_apply` takes its argument in `N`. Here `x` is in
+  -- `N.restrictScalars R`, which has the same elements, so the lemma is restated for it.
+  have h (x : N.restrictScalars R) : (N.restrictScalarsEquiv R S M x : M) = x :=
+    congrArg Subtype.val (N.restrictScalarsEquiv_apply R S M x)
+  rw [adaptedSubmodule, map_apply, LinearEquiv.restrictScalars_apply, h, coe_ofSpanEq,
+    Function.comp_apply]
 
 /-- The coordinates in `Module.Basis.adaptedSubmodule` are the coordinates in `b`. -/
 @[simp]
