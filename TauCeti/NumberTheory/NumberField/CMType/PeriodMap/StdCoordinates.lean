@@ -107,8 +107,8 @@ theorem IsPeriodMap.exists_eigenline [DecidableEq n] {V : Type*} [AddCommGroup V
   set Y : V := e.symm (((1 : ℂ), 0), 0) with hY
   have heY : e Y = (((1 : ℂ), 0), 0) := by rw [hY, e.apply_symm_apply]
   refine ⟨Y, ?_, ?_, ?_⟩
-  · rw [hY, Ne, ← map_zero e.symm, e.symm.injective.eq_iff, Prod.mk_eq_zero, Prod.mk_eq_zero]
-    simp
+  · rw [hY, e.symm.map_ne_zero_iff]
+    simp [Prod.mk_eq_zero]
   · intro c
     refine e.injective ?_
     rw [he, map_smul, heY]
