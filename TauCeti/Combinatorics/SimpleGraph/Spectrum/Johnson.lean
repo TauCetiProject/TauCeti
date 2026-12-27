@@ -178,8 +178,7 @@ theorem isLeast_adjSpectrum_kneserGraph (hk : 1 ≤ k) (hv : 2 * k ≤ Fintype.c
     exact Nat.choose_le_choose _ (by omega)
   have habs : |(-1 : ℝ) ^ (j + 1) * ((Fintype.card α - k - (j + 1)).choose (k - (j + 1)) : ℝ)| ≤
       (Fintype.card α - k - 1).choose (k - 1) := by
-    rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, Nat.abs_cast]
-    exact_mod_cast hle
+    simpa [abs_mul] using (Nat.cast_le (α := ℝ)).2 hle
   exact neg_le_of_abs_le habs
 
 /-- The smallest adjacency eigenvalue of `KG(n, k)` is `-C(n - k - 1, k - 1)` for `1 ≤ k` and
