@@ -145,6 +145,37 @@ section CommSemiring
 
 variable [CommSemiring A]
 
+/-- Clearing denominators in `T(φ ∘ f)`: if every element of `B` is a fraction `φ x / φ s` with
+`s ∈ S`, then every `y ∈ T(φ ∘ f)` satisfies `y * φ s ^ 2 = φ p` for some `s ∈ S` and some
+`p ∈ T(f)`. -/
+theorem exists_mul_sq_eq_of_mem_preorderingClosure_comp [CommSemiring B]
+    (φ : A →+* B) {S : Submonoid A} (hS : ∀ y : B, ∃ s ∈ S, ∃ x, y * φ s = φ x) (f : ι → A)
+    {y : B} (hy : y ∈ preorderingClosure (φ ∘ f)) :
+    ∃ s ∈ S, ∃ p ∈ preorderingClosure f, y * φ s ^ 2 = φ p := by
+  rw [preorderingClosure_def] at hy
+  induction hy using Subsemiring.closure_induction with
+  | mem y hy =>
+    rcases hy with ⟨z, rfl⟩ | ⟨j, rfl⟩
+    · obtain ⟨s, hs, x, hx⟩ := hS z
+      exact ⟨s, hs, x * x, mul_self_mem_preorderingClosure f x, by rw [map_mul, ← hx]; ring⟩
+    · exact ⟨1, S.one_mem, f j, apply_mem_preorderingClosure f j, by simp⟩
+  | zero => exact ⟨1, S.one_mem, 0, zero_mem _, by simp⟩
+  | one => exact ⟨1, S.one_mem, 1, one_mem _, by simp⟩
+  | add y z _ _ hy hz =>
+    obtain ⟨s, hs, p, hp, hy⟩ := hy
+    obtain ⟨t, ht, q, hq, hz⟩ := hz
+    refine ⟨s * t, S.mul_mem hs ht, t ^ 2 * p + s ^ 2 * q,
+      add_mem (mul_mem (sq_mem_preorderingClosure f t) hp)
+        (mul_mem (sq_mem_preorderingClosure f s) hq), ?_⟩
+    simp only [map_add, map_mul, map_pow, ← hy, ← hz]
+    ring
+  | mul y z _ _ hy hz =>
+    obtain ⟨s, hs, p, hp, hy⟩ := hy
+    obtain ⟨t, ht, q, hq, hz⟩ := hz
+    refine ⟨s * t, S.mul_mem hs ht, p * q, mul_mem hp hq, ?_⟩
+    simp only [map_mul, ← hy, ← hz]
+    ring
+
 /-- `T(g)` contains the subsemiring of sums of squares. -/
 theorem sumSq_le_preorderingClosure (g : ι → A) :
     Subsemiring.sumSq A ≤ preorderingClosure g := by

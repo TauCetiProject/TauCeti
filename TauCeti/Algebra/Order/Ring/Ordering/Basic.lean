@@ -14,8 +14,10 @@ import Mathlib.Tactic.Ring
 
 We describe adjoining one element to a preordering and its least-extension property. The
 underlying subsemiring `P + a P` (`Subsemiring.adjoinOfSqMem`) only needs `a ^ 2 ∈ P`.
-Nonempty directed suprema preserve preorderings. The nonnegative cone of a linearly ordered
-strict ordered commutative ring is an ordering. At an ordering of a commutative ring, the
+Adding elements of a cone containing all squares to squares from a submonoid gives another
+submonoid (`Submonoid.sqAddCone`). Nonempty directed suprema preserve preorderings.
+The nonnegative cone of a linearly ordered strict ordered commutative ring is an ordering.
+At an ordering of a commutative ring, the
 support is a prime ideal, so products of elements outside it stay outside it, and multiplication
 by a nonnegative element outside the support preserves and reflects membership. Over a field, a
 preordering that contains one sign of every element is an ordering, an ordering is maximal among
@@ -30,6 +32,26 @@ Lemma 2.1. The proper extension to an ordering is proved in
 -/
 
 public section
+
+namespace Submonoid
+
+variable {A : Type*} [CommSemiring A] {T : Subsemiring A}
+
+/-- Squares from `M` plus elements of `T` form a multiplicative set. -/
+def sqAddCone (M : Submonoid A) (hT : ∀ x : A, IsSquare x → x ∈ T) : Submonoid A where
+  carrier := {x | ∃ b ∈ M, ∃ t ∈ T, b ^ 2 + t = x}
+  one_mem' := ⟨1, M.one_mem, 0, T.zero_mem, by simp⟩
+  mul_mem' := by
+    rintro _ _ ⟨b, hb, s, hs, rfl⟩ ⟨c, hc, t, ht, rfl⟩
+    exact ⟨b * c, M.mul_mem hb hc, b ^ 2 * t + (c ^ 2 + t) * s,
+      T.add_mem (T.mul_mem (hT _ (.sq b)) ht)
+        (T.mul_mem (T.add_mem (hT _ (.sq c)) ht) hs), by ring⟩
+
+/-- Membership in the multiplicative set of squares from `M` plus elements of `T`. -/
+@[simp] theorem mem_sqAddCone {hT : ∀ x : A, IsSquare x → x ∈ T} {M : Submonoid A} {x : A} :
+    x ∈ M.sqAddCone hT ↔ ∃ b ∈ M, ∃ t ∈ T, b ^ 2 + t = x := .rfl
+
+end Submonoid
 
 namespace Subsemiring
 

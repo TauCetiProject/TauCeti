@@ -87,6 +87,18 @@ theorem mem_support_comap_nonneg {R F : Type*} [Ring R] [Ring F] [PartialOrder F
   simp only [mem_support, mem_comap, mem_nonneg, map_neg, neg_nonneg]
   exact le_antisymm_iff.symm.trans eq_comm
 
+/-- A spanning cone is detected by a homomorphism nonnegative on it whose kernel is
+contained in the cone. -/
+theorem mem_iff_nonneg_of_ker {R K : Type*} [Ring R] [Ring K] [PartialOrder K]
+    [IsOrderedAddMonoid K] (P : Subsemiring R) (hP : P.IsSpanning) (π : R →+* K)
+    (hnn : ∀ a ∈ P, 0 ≤ π a) (hπ : ∀ a, π a = 0 → a ∈ P) (a : R) :
+    a ∈ P ↔ 0 ≤ π a := by
+  refine ⟨hnn a, fun ha ↦ ?_⟩
+  rcases isSpanning_def.mp hP a with h | h
+  · exact h
+  have he : π a = 0 := le_antisymm (by simpa using hnn _ h) ha
+  exact hπ a he
+
 section Field
 
 variable {K L : Type*} [Field K] [Field L] {P : Subsemiring L}

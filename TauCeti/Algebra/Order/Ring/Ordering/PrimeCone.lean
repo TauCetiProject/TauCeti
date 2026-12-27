@@ -10,8 +10,7 @@ public import TauCeti.FieldTheory.RealClosure.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 
 import TauCeti.Algebra.Order.Ring.Ordering.Extension
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Ordering.PreorderingClosure
 
 /-! # Prime cones are pullbacks of orderings of real closed fields
 
@@ -55,26 +54,6 @@ public section
 
 universe u
 
-/-- Clear a square denominator from `M` to test membership in the image of `P`. -/
-private def TauCeti.coneOfFractions {A K : Type*} [CommSemiring A] [CommSemiring K]
-    {P : Subsemiring A}
-    (hP : ∀ a : A, a ^ 2 ∈ P) (M : Submonoid A) (π : A →+* K) : Subsemiring K where
-  carrier := {x | ∃ c ∈ P, ∃ d ∈ M, π c = π d ^ 2 * x}
-  zero_mem' := ⟨0, P.zero_mem, 1, M.one_mem, by simp⟩
-  one_mem' := ⟨1, P.one_mem, 1, M.one_mem, by simp⟩
-  add_mem' := by
-    rintro x y ⟨c, hc, d, hd, hx⟩ ⟨c', hc', d', hd', hy⟩
-    refine ⟨d' ^ 2 * c + d ^ 2 * c', P.add_mem (P.mul_mem (hP d') hc)
-      (P.mul_mem (hP d) hc'), d * d',
-      M.mul_mem hd hd', ?_⟩
-    simp only [map_add, map_mul, map_pow, hx, hy]
-    ring
-  mul_mem' := by
-    rintro x y ⟨c, hc, d, hd, hx⟩ ⟨c', hc', d', hd', hy⟩
-    refine ⟨c * c', P.mul_mem hc hc', d * d', M.mul_mem hd hd', ?_⟩
-    simp only [map_mul, hx, hy]
-    ring
-
 namespace TauCeti
 
 variable {A : Type*} [CommRing A]
@@ -93,27 +72,21 @@ theorem exists_linearOrder_fractionRing_quotient {T : Subsemiring A}
   set π : A →+* k := (algebraMap (A ⧸ 𝔭) k).comp (Ideal.Quotient.mk 𝔭)
   have hπ (u : A) : π u = 0 ↔ u ∈ 𝔭 := by
     simp [π, Ideal.Quotient.eq_zero_iff_mem]
-  -- the preordering `{t / u² | t ∈ T, u ∉ 𝔭}` of `k`
   have : 𝔭.IsPrime := (Ideal.Quotient.isDomain_iff_prime 𝔭).mp inferInstance
-  let P := coneOfFractions (fun a ↦ hT _ (.sq a)) 𝔭.primeCompl π
-  have hP : P.IsPreordering :=
-    { mem_of_isSquare := by
-        rintro _ ⟨w, rfl⟩
-        obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A ⧸ 𝔭) w
-        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-        obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-        have hb' : π b ≠ 0 := by
-          simpa [π] using IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := k) hb
-        refine ⟨a ^ 2, hT _ (.sq a), b, fun h ↦ hb' ((hπ b).2 h), ?_⟩
-        simp only [π, RingHom.comp_apply, map_pow] at hb' ⊢
-        field_simp
-      neg_one_notMem := by
-        rintro ⟨t, ht, u, hu, h⟩
-        refine h𝔭 t ht u hu ((hπ _).1 ?_)
-        rw [map_add, map_pow, h]
-        ring }
-  obtain ⟨o, ho, hnn⟩ := hP.exists_linearOrder
-  exact ⟨o, ho, fun t ht => hnn _ ⟨t, ht, 1, 𝔭.primeCompl.one_mem, by simp [π]⟩⟩
+  have hfrac (y : k) : ∃ b ∈ 𝔭.primeCompl, ∃ a, y * π b = π a := by
+    obtain ⟨⟨a, b, hb⟩, e⟩ := IsLocalization.surj (nonZeroDivisors (A ⧸ 𝔭)) y
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+    exact ⟨b, fun h ↦ nonZeroDivisors.ne_zero hb ((Ideal.Quotient.eq_zero_iff_mem).2 h), a, e⟩
+  let f := (Subtype.val : T → A)
+  have hle : preorderingClosure f ≤ T := preorderingClosure_le_iff.2 ⟨hT, fun t ↦ t.prop⟩
+  have hneg : -1 ∉ preorderingClosure (π ∘ f) := by
+    intro h
+    obtain ⟨u, hu, t, ht, e⟩ := exists_mul_sq_eq_of_mem_preorderingClosure_comp π hfrac f h
+    apply h𝔭 t (hle ht) u hu
+    exact (hπ _).1 (by simp [map_add, map_pow, ← e])
+  obtain ⟨o, ho, hnn⟩ := ((isPreordering_preorderingClosure_iff _).2 hneg).exists_linearOrder
+  exact ⟨o, ho, fun t ht ↦ hnn _ (apply_mem_preorderingClosure (π ∘ f) ⟨t, ht⟩)⟩
 
 /-- **Homomorphisms to real closed fields with a given kernel.** Let `T` be a subsemiring of `A`
 containing every square and `𝔭` a prime ideal such that `u² + t ∉ 𝔭` for all `t ∈ T` and
@@ -144,15 +117,6 @@ namespace IsOrdering
 
 variable {A : Type*} [CommRing A] {P : Subsemiring A}
 
-private theorem mem_iff_nonneg_of_ker (hP : P.IsOrdering) {K : Type*} [Field K]
-    [LinearOrder K] [IsStrictOrderedRing K] (π : A →+* K) (hnn : ∀ a ∈ P, 0 ≤ π a)
-    (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) (a : A) : a ∈ P ↔ 0 ≤ π a := by
-  refine ⟨hnn a, fun ha ↦ ?_⟩
-  rcases isSpanning_def.mp hP.isSpanning a with h | h
-  · exact h
-  have he : π a = 0 := le_antisymm (by simpa using hnn _ h) ha
-  exact (mem_support.mp ((hπ a).mp he)).1
-
 /-- An ordering `P` of a commutative ring `A` is the pullback of an ordering of the fraction field
 `K` of `A ⧸ supp P` along the canonical map `A → K`. The ordering of `K` is the one in which `a / b`
 is nonnegative exactly when `a * b ∈ P`. -/
@@ -165,13 +129,15 @@ theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
   have := hP.isPrime_supportIdeal
   set π := (algebraMap (A ⧸ P.supportIdeal hP.isSpanning) K).comp
     (Ideal.Quotient.mk (P.supportIdeal hP.isSpanning))
-  have hπ (a : A) : π a = 0 ↔ a ∈ P.support := by simp [π, Ideal.Quotient.eq_zero_iff_mem]
+  have hπ (a : A) (ha : π a = 0) : a ∈ P := by
+    have hs : a ∈ P.support := by simpa [π, Ideal.Quotient.eq_zero_iff_mem] using ha
+    exact (mem_support.mp hs).1
   obtain ⟨o, ho, hnn⟩ := TauCeti.exists_linearOrder_fractionRing_quotient
     (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal K
   let := o
   refine ⟨nonneg K, isOrdering_nonneg K, ?_⟩
   ext a
-  exact (hP.mem_iff_nonneg_of_ker π hnn hπ a).symm
+  exact (P.mem_iff_nonneg_of_ker hP.isSpanning π hnn hπ a).symm
 
 end IsOrdering
 
@@ -185,8 +151,9 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
   · have := hP.isPrime_supportIdeal
     obtain ⟨F, _, _, _, hF, φ, hnn, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
       (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal
-    refine ⟨F, _, _, ‹_›, hF, φ, hP.mem_iff_nonneg_of_ker φ hnn fun a ↦ ?_⟩
-    rw [← RingHom.mem_ker, hker, mem_supportIdeal]
+    refine ⟨F, _, _, ‹_›, hF, φ, P.mem_iff_nonneg_of_ker hP.isSpanning φ hnn fun a ha ↦ ?_⟩
+    rw [← RingHom.mem_ker, hker, mem_supportIdeal] at ha
+    exact (mem_support.mp ha).1
   · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
       ext a
       simp [hφ]

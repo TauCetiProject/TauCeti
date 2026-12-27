@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Ring.Semireal.Basic
+import TauCeti.Algebra.Order.Ring.Ordering.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
@@ -186,47 +187,35 @@ theorem radical_le_realRadical (I : Ideal A) : I.radical ≤ I.realRadical :=
 
 variable {T : Subsemiring A}
 
-/-- Squares from `M` plus elements of `T` form a multiplicative set. -/
-private def sqAddCone (hT : ∀ x : A, IsSquare x → x ∈ T) (M : Submonoid A) : Submonoid A where
-  carrier := {x | ∃ b ∈ M, ∃ t ∈ T, b ^ 2 + t = x}
-  one_mem' := ⟨1, M.one_mem, 0, T.zero_mem, by simp⟩
-  mul_mem' := by
-    rintro _ _ ⟨b, hb, s, hs, rfl⟩ ⟨c, hc, t, ht, rfl⟩
-    exact ⟨b * c, M.mul_mem hb hc, b ^ 2 * t + (c ^ 2 + t) * s,
-      T.add_mem (T.mul_mem (hT _ (.sq b)) ht)
-        (T.mul_mem (T.add_mem (hT _ (.sq c)) ht) hs), by ring⟩
-
-private theorem mem_sqAddCone {hT : ∀ x : A, IsSquare x → x ∈ T} {M : Submonoid A} {x : A} :
-    x ∈ sqAddCone hT M ↔ ∃ b ∈ M, ∃ t ∈ T, b ^ 2 + t = x := .rfl
-
 /-- An ideal avoiding all `b² + t` extends to a prime ideal disjoint from `M` in which
 membership of `u² + t` for `t ∈ T` forces membership of `u`. -/
 theorem exists_isPrime_of_sq_add_notMem (I : Ideal A) (hT : ∀ x : A, IsSquare x → x ∈ T)
     (M : Submonoid A) (h : ∀ b ∈ M, ∀ t ∈ T, b ^ 2 + t ∉ I) :
     ∃ P : Ideal A, P.IsPrime ∧ I ≤ P ∧ Disjoint (M : Set A) P ∧
       ∀ t ∈ T, ∀ u ∉ P, u ^ 2 + t ∉ P := by
-  have hI : Disjoint (I : Set A) (sqAddCone hT M) := Set.disjoint_right.2 <| by
-    rintro _ ⟨b, hb, t, ht, rfl⟩
+  have hI : Disjoint (I : Set A) (M.sqAddCone hT) := Set.disjoint_right.2 <| by
+    intro x hx
+    obtain ⟨b, hb, t, ht, rfl⟩ := Submonoid.mem_sqAddCone.mp hx
     exact h b hb t ht
-  obtain ⟨P, hIP, hP⟩ := zorn_le_nonempty₀ {J : Ideal A | Disjoint (J : Set A) (sqAddCone hT M)}
+  obtain ⟨P, hIP, hP⟩ := zorn_le_nonempty₀ {J : Ideal A | Disjoint (J : Set A) (M.sqAddCone hT)}
     (fun c hc hc' K hK ↦ ⟨sSup c, Set.disjoint_left.2 fun x hx ↦ by
       obtain ⟨J, hJ, hxJ⟩ := (Submodule.mem_sSup_of_directed ⟨K, hK⟩ hc'.directedOn).1 hx
       exact Set.disjoint_left.1 (hc hJ) hxJ, fun _ ↦ le_sSup⟩) I hI
   refine ⟨P, isPrime_of_maximally_disjoint P _ hP.prop fun _ ↦ hP.not_prop_of_gt,
     hIP, Set.disjoint_left.2 fun b hb hbP ↦ ?_, fun s hs b hb hbs ↦ ?_⟩
   · exact Set.disjoint_left.1 hP.prop (P.pow_mem_of_mem hbP 2 two_pos)
-      (mem_sqAddCone.2 ⟨b, hb, 0, T.zero_mem, add_zero _⟩)
+      (Submonoid.mem_sqAddCone.2 ⟨b, hb, 0, T.zero_mem, add_zero _⟩)
   have h := hP.not_prop_of_gt (Submodule.lt_sup_iff_notMem.2 hb)
   simp only [Set.mem_ofPred_eq, Set.not_disjoint_iff, SetLike.mem_coe, Submodule.mem_sup,
     mem_span_singleton] at h
   obtain ⟨_, ⟨p, hp, _, ⟨r, rfl⟩, rfl⟩, hM⟩ := h
   -- The square of `p + b * r`, plus `r ^ 2 * s`, lies both in `P` and in the submonoid.
-  obtain ⟨m, hm, t, ht, hmt⟩ := mem_sqAddCone.1 (mul_mem hM hM)
+  obtain ⟨m, hm, t, ht, hmt⟩ := Submonoid.mem_sqAddCone.1 (mul_mem hM hM)
   have hmem : (p + b * r) * (p + b * r) + r * r * s ∈ P := by
     rw [show (p + b * r) * (p + b * r) + r * r * s =
       (p + 2 * (b * r)) * p + r * r * (b ^ 2 + s) by ring]
     exact P.add_mem (P.mul_mem_left _ hp) (P.mul_mem_left _ hbs)
-  exact Set.disjoint_left.1 hP.prop hmem <| mem_sqAddCone.2
+  exact Set.disjoint_left.1 hP.prop hmem <| Submonoid.mem_sqAddCone.2
     ⟨m, hm, t + r * r * s, T.add_mem ht (T.mul_mem (hT _ ⟨r, rfl⟩) hs),
        by rw [← hmt, add_assoc]⟩
 
