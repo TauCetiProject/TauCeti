@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.Dimension.SpanSingleton
 
 /-!
 # Finite-dimensional affine spans and bases
@@ -108,11 +109,8 @@ theorem Set.Nonempty.rank_vectorSpan_insert_of_notMem_affineSpan {s : Set P} (hs
   have hq' : q ∈ _root_.affineSpan k s := _root_.subset_affineSpan k s hq
   have hv : p -ᵥ q ∉ vectorSpan k s := by
     rwa [← direction_affineSpan, AffineSubspace.vsub_right_mem_direction_iff_mem hq']
-  have hv0 : p -ᵥ q ≠ 0 := fun h ↦ hv (h ▸ zero_mem _)
-  have h := Submodule.rank_sup_add_rank_inf_eq (k ∙ (p -ᵥ q)) (vectorSpan k s)
-  rw [((Submodule.disjoint_span_singleton' hv0).2 hv).symm.eq_bot, rank_bot, add_zero,
-    Module.rank_eq_one_iff_finrank_eq_one.2 (finrank_span_singleton hv0), add_comm] at h
-  rw [← h, ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
+  rw [← TauCeti.rank_sup_span_singleton_eq_add_one hv, sup_comm,
+    ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
     AffineSubspace.direction_affineSpan_insert hq', direction_affineSpan]
 
 /-- Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span

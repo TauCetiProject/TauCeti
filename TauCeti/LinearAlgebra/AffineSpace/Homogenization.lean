@@ -91,8 +91,7 @@ theorem rank_span_image_ofPoint {K : Type u} {V : Type v} {P : Type*} [DivisionR
     simpa using congrArg weight hp
   have hdir : vectorSpan K (ofPoint (R := K) '' s) =
       (vectorSpan K s).map (ofVector (R := K) (P := P)) := by
-    rw [← direction_affineSpan, ← AffineSubspace.map_span, AffineSubspace.map_direction,
-      direction_affineSpan, ofPoint_linear]
+    rw [← AffineMap.map_vectorSpan, ofPoint_linear]
   have hmap := (Submodule.equivMapOfInjective _ ofVector_injective
     (vectorSpan K s)).lift_rank_eq (M' := (vectorSpan K s).map (ofVector (R := K) (P := P)))
   rw [Cardinal.lift_id'.{v, u}, Cardinal.lift_umax.{v, u}] at hmap
