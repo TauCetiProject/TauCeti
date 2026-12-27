@@ -216,8 +216,6 @@ private theorem sum_prod_uniformOn_real_compl_singleton :
   -- Without boxes both sides are `0`.
   rcases isEmpty_or_nonempty β with hβ | hβ
   · simp
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set β)) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have h1 (c : β) :
       (uniformOn (Set.univ : Set β)).real {c}ᶜ = 1 - 1 / (Fintype.card β : ℝ) := by
     rw [probReal_compl_eq_one_sub (measurableSet_singleton c), ← coe_singleton,
@@ -232,8 +230,6 @@ theorem integral_card_emptyBoxes :
       Fintype.card β * (1 - 1 / Fintype.card β : ℝ) ^ Fintype.card α := by
   rcases isEmpty_or_nonempty β with hβ | hβ
   · simp
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set β)) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   rw [uniformOn_univ_pi, integral_card_emptyBoxes_pi, sum_prod_uniformOn_real_compl_singleton]
 
 /-- **The variance of the number of empty boxes for uniform balls.** If the `k = Fintype.card α`
@@ -248,8 +244,6 @@ theorem variance_card_emptyBoxes_le :
       simp
     rw [h0, variance_zero]
     simp
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set β)) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   rw [uniformOn_univ_pi, ← sum_prod_uniformOn_real_compl_singleton]
   exact variance_card_emptyBoxes_pi_le _
 

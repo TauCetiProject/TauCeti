@@ -88,7 +88,8 @@ theorem integral_card_fixedPoints_uniformOn {G α : Type*} [Group G] [Finite G]
   -- Burnside's lemma: the fixed points of all elements number `#orbits * #G` in total.
   have h := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group G α
   simp only [Fintype.card_subtype, MulAction.mem_fixedBy] at h
-  rw [integral_uniformOn_univ, ← Nat.cast_sum, h, smul_eq_mul, Nat.cast_mul, mul_comm,
-    mul_inv_cancel_right₀ hG, Fintype.card_eq_nat_card]
+  rw [integral_uniformOn_univ, ← Nat.cast_sum, h]
+  simp only [smul_eq_mul, Nat.cast_mul, Fintype.card_eq_nat_card] at hG ⊢
+  field_simp
 
 end TauCeti.Probability
