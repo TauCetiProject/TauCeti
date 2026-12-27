@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.BaseChange
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.Character.Twist.Equality
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -38,6 +39,18 @@ theorem symmetricPower_charTwist {R G M : Type*} [CommSemiring R] [Monoid G]
   refine MonoidHom.ext fun g ↦ SymmetricPower.ext fun m ↦ ?_
   simp [(SymmetricPower.tprod R).map_smul_univ]
 
+/-- Faithfully flat extension of scalars preserves and reflects equality of
+symmetric powers under the given identification of the two spaces. -/
+@[simp]
+theorem symmetricPower_baseChange_eq_iff {R G M : Type*} [CommRing R] [Monoid G]
+    [AddCommGroup M] [Module R M] {ρ σ : Representation R G M}
+    (S : Type*) [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S] (d : ℕ) :
+    (σ.baseChange S).symmetricPower d = (ρ.baseChange S).symmetricPower d ↔
+      σ.symmetricPower d = ρ.symmetricPower d := by
+  rw [DFunLike.ext_iff, DFunLike.ext_iff]
+  simp only [symmetricPower_apply, baseChange_apply,
+    SymmetricPower.map_baseChange_eq_iff]
+
 variable {K G V : Type*} [Field K] [AddCommGroup V] [Module K V] {d : ℕ}
 
 section Monoid
@@ -54,16 +67,6 @@ theorem symmetricPower_two_eq_iff :
     exists_or, exists_eq_left, one_smul, neg_smul] using
     SymmetricPower.map_eq_map_iff (f := σ g) (g := ρ g) (d := 2) (by decide)
 
-/-- Extension of the coefficient field preserves and reflects equality of
-symmetric powers under the given identification of the two spaces. -/
-@[simp]
-theorem symmetricPower_baseChange_eq_iff (L : Type*) [Field L] [Algebra K L] (d : ℕ) :
-    (σ.baseChange L).symmetricPower d = (ρ.baseChange L).symmetricPower d ↔
-      σ.symmetricPower d = ρ.symmetricPower d := by
-  rw [DFunLike.ext_iff, DFunLike.ext_iff]
-  simp only [symmetricPower_apply, baseChange_apply,
-    SymmetricPower.map_baseChange_eq_iff]
-
 end Monoid
 
 section Group
@@ -71,12 +74,14 @@ section Group
 variable [Group G] {ρ σ : Representation K G V}
 
 /-- Equality on a positive symmetric power is equivalent to a twist of order dividing
-the degree, provided the representation space is nonzero. -/
-theorem symmetricPower_eq_iff_exists_charTwist [Nontrivial V] (hd : d ≠ 0) :
+the degree. -/
+theorem symmetricPower_eq_iff_exists_charTwist (hd : d ≠ 0) :
     σ.symmetricPower d = ρ.symmetricPower d ↔
       ∃ χ : G →* Kˣ, χ ^ d = 1 ∧ σ = charTwist χ ρ := by
   constructor
   · intro h
+    rcases subsingleton_or_nontrivial V with hV | hV
+    · exact ⟨1, MonoidHom.ext fun g ↦ by simp, MonoidHom.ext fun _ ↦ Subsingleton.elim _ _⟩
     have hscalar (g : G) : ∃ a : K, a ^ d = 1 ∧ σ g = a • ρ g :=
       (SymmetricPower.map_eq_map_iff hd).mp
         (by simpa using DFunLike.congr_fun h g)
@@ -95,15 +100,15 @@ theorem index_eqLocus_dvd_of_symmetricPower_eq (h : σ.symmetricPower d = ρ.sym
     (σ.eqLocus ρ).index ∣ d := by
   rcases eq_or_ne d 0 with rfl | hd
   · exact dvd_zero _
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · have he : σ.eqLocus ρ = ⊤ :=
-      top_unique fun g _ ↦ MonoidHom.mem_eqLocus.mpr (Subsingleton.elim _ _)
-    simp [he]
   obtain ⟨χ, hχ, rfl⟩ := (symmetricPower_eq_iff_exists_charTwist hd).mp h
   have hle : χ.range ≤ rootsOfUnity d K := by
     rintro _ ⟨g, rfl⟩
     exact (mem_rootsOfUnity _ _).mpr (by simpa using DFunLike.congr_fun hχ g)
-  rw [eqLocus_charTwist, Subgroup.index_ker]
+  have hker : χ.ker ≤ (charTwist χ ρ).eqLocus ρ := by
+    intro g hg
+    simp [MonoidHom.mem_eqLocus, MonoidHom.mem_ker.mp hg]
+  refine (Subgroup.index_dvd_of_le hker).trans ?_
+  rw [Subgroup.index_ker]
   exact (Subgroup.card_dvd_of_le hle).trans (TauCeti.card_rootsOfUnity_dvd d)
 
 /-- The symmetric squares agree exactly when the two lifts have the same image

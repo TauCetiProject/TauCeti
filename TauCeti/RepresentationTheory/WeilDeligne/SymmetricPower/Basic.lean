@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.WeilDeligne.InertialType
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+import TauCeti.RepresentationTheory.SymmetricPower.Twist
 
 /-!
 # Symmetric powers of raw Weil–Deligne parameters
@@ -226,9 +227,7 @@ theorem sym_twist (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W)) :
     (D.twist χ hχ).sym m = (D.sym m).twist (χ ^ m)
       (Subgroup.isOpen_mono (fun w hw ↦ by simp_all [MonoidHom.mem_ker]) hχ) := by
   refine WeilDeligneParameter.ext ?_ (by simp)
-  ext w : 1
-  refine SymmetricPower.ext fun v ↦ ?_
-  simp [Representation.symmetricPower_apply, MultilinearMap.map_smul_univ]
+  rw [sym_r, twist_r, twist_r, sym_r, Representation.symmetricPower_charTwist]
 
 /-! ### Inertial types -/
 

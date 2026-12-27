@@ -7,7 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -80,32 +83,32 @@ theorem map_eq_one_iff (hd : d ≠ 0) {f : Module.End K V} :
     map (ι := Fin d) f = 1 ↔ ∃ a : K, a ^ d = 1 ∧ f = a • 1 := by
   simpa only [Module.End.one_eq_id, map_id] using map_eq_map_iff (f := f) (g := 1) hd
 
-/-- Extension of the coefficient field preserves and reflects equality of symmetric powers. -/
+/-- Faithfully flat extension of scalars preserves and reflects equality of symmetric powers. -/
 @[simp]
-theorem map_baseChange_eq_iff (L : Type*) [Field L] [Algebra K L] (d : ℕ) :
-    map (ι := Fin d) (f.baseChange L) = map (g.baseChange L) ↔
+theorem map_baseChange_eq_iff {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {f g : M →ₗ[R] N} (S : Type*) [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] (d : ℕ) :
+    map (ι := Fin d) (f.baseChange S) = map (g.baseChange S) ↔
       map (ι := Fin d) f = map g := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · constructor <;> intro _ <;> refine SymmetricPower.ext fun m ↦ ?_ <;>
-      rw [map_tprod, map_tprod] <;> exact congrArg (tprod _) (funext fun i ↦ Fin.elim0 i)
-  rw [map_eq_map_iff hd, map_eq_map_iff hd]
+  have hspan := TauCeti.span_one_tmul_eq_top (R := R) (A := S) (X := (id : M → M)) (by simp)
+  -- Compare both maps on products of generators from the original module.
+  let e := SymmetricAlgebra.scalarTensorBialgEquiv (k := R) (K := S) (M := N)
+  have hinj : Function.Injective (e ∘ Algebra.TensorProduct.includeRight (R := R) (A := S)
+      (B := SymmetricAlgebra R N)) :=
+    e.injective.comp (Module.FaithfullyFlat.tensorProduct_mk_injective (SymmetricAlgebra R N))
+  have hcompare (m : Fin d → M) :
+      map (f.baseChange S) (⨂ₛ[S] i, (1 : S) ⊗ₜ[R] m i) =
+        map (g.baseChange S) (⨂ₛ[S] i, (1 : S) ⊗ₜ[R] m i) ↔
+      map f (⨂ₛ[R] i, m i) = map g (⨂ₛ[R] i, m i) := by
+    rw [← (toSymmetricAlgebra_injective (R := S) (M := S ⊗[R] N) d).eq_iff,
+      ← (toSymmetricAlgebra_injective (R := R) (M := N) d).eq_iff, ← hinj.eq_iff]
+    simp only [map_tprod, toSymmetricAlgebra_tprod, LinearMap.baseChange_tmul, map_prod,
+      Function.comp_apply, Algebra.TensorProduct.includeRight_apply, e,
+      SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι]
   constructor
-  · rintro ⟨a, ha, h⟩
-    by_cases hg : ∀ v, g v = 0
-    · have : g = 0 := LinearMap.ext hg
-      subst g
-      refine ⟨1, one_pow _, (LinearMap.baseChange_inj K V L).mp ?_⟩
-      simpa using h
-    obtain ⟨v, hv⟩ := not_forall.mp hg
-    obtain ⟨ℓ, hℓ⟩ := Module.Projective.exists_dual_eq_one K hv
-    have he : algebraMap K L (ℓ (f v)) = a := by
-      have ht := LinearMap.congr_fun h (1 ⊗ₜ[K] v)
-      simpa [hℓ, Algebra.algebraMap_eq_smul_one] using congrArg (ℓ.baseChange L) ht
-    refine ⟨ℓ (f v), (algebraMap K L).injective ?_, (LinearMap.baseChange_inj K V L).mp ?_⟩
-    · rw [map_pow, he, ha, map_one]
-    · rw [LinearMap.baseChange_smul, ← algebraMap_smul L, he, h]
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨algebraMap K L a, by rw [← map_pow, ha, map_one],
-      by rw [LinearMap.baseChange_smul, algebraMap_smul]⟩
+  · exact fun h ↦ SymmetricPower.ext fun m ↦ (hcompare m).mp (LinearMap.congr_fun h _)
+  · intro h
+    exact LinearMap.ext_on_range (span_tprod_comp_eq_top_of_span_eq_top hspan)
+      fun m ↦ (hcompare m).mpr (LinearMap.congr_fun h _)
 
 end SymmetricPower

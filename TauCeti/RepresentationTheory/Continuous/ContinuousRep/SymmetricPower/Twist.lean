@@ -14,8 +14,8 @@ import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 # Continuous twists between lifts of a symmetric power
 
 Two continuous actions on a Hausdorff vector space that agree on a positive symmetric
-power agree on an open subgroup of index dividing the degree. Thus the character
-relating them is locally constant. For the symmetric square this gives the continuous
+power agree on an open subgroup of index dividing the degree. Thus a character
+relating them can be chosen locally constant. For the symmetric square this gives the continuous
 quadratic ambiguity in lifting through the central quotient by `{±1}`. Restricting to
 the open subgroup removes that ambiguity without making any assumption about inertia.
 
@@ -61,7 +61,7 @@ theorem isOpen_eqLocus_of_symmetricPower_eq (hd : d ≠ 0)
     Subgroup.finiteIndex_iff.mpr (ne_zero_of_dvd_ne_zero hd hi)
   exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_eqLocus σ ρ)
 
-variable [TopologicalSpace K] [ContinuousMul K] [ContinuousSMul K V] [Nontrivial V]
+variable [TopologicalSpace K] [ContinuousMul K] [ContinuousSMul K V]
 
 /-- Two jointly continuous actions induce the same positive symmetric power precisely
 when they differ by a continuous character of order dividing the degree. -/
@@ -70,6 +70,10 @@ theorem symmetricPower_eq_iff_exists_twist (hd : d ≠ 0) :
       ∃ χ : G →ₜ* Kˣ, χ ^ d = 1 ∧ σ = ρ.twist χ := by
   constructor
   · intro h
+    rcases subsingleton_or_nontrivial V with hV | hV
+    · refine ⟨1, ContinuousMonoidHom.ext fun g ↦ by simp, ?_⟩
+      rw [twist_one]
+      exact ext fun _ _ ↦ Subsingleton.elim _ _
     obtain ⟨χ, hpow, hχ⟩ :=
       (Representation.symmetricPower_eq_iff_exists_charTwist hd).mp h
     have hopen := isOpen_eqLocus_of_symmetricPower_eq hd h
@@ -86,7 +90,7 @@ theorem symmetricPower_eq_iff_exists_twist (hd : d ≠ 0) :
       Representation.charTwist_one]
 
 /-- Continuous lifts of a fixed representation modulo the central signs differ by a
-continuous quadratic character, possibly trivial. The character is unique by
+continuous quadratic character, possibly trivial. On a nonzero space the character is unique by
 `TauCeti.ContinuousRep.twist_injective`. -/
 theorem mk'_comp_toHomUnits_eq_iff_exists_twist :
     (QuotientGroup.mk' (Subgroup.zpowers (-1 : (Module.End K V)ˣ))).comp
