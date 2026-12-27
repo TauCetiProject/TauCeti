@@ -1,0 +1,395 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.FundamentalGroup.VanKampen.Basic
+public import Mathlib.GroupTheory.FreeGroup.Basic
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+
+import Mathlib.GroupTheory.FreeGroup.Reduce
+import TauCeti.AlgebraicTopology.FundamentalGroupoid.Pushout
+import TauCeti.CategoryTheory.Groupoid.SingleObj
+import TauCeti.Topology.Homotopy.Path
+
+/-!
+# Van Kampen with a disconnected intersection
+
+Suppose that the interiors of two sets cover a space. Fix a basepoint in the intersection.
+A loop which goes out in the first set and returns in the second records the path component
+where it changes sets. The base component contributes the identity.
+
+The homomorphism `TauCeti.vanKampenComponentHom` reads these letters in the free group on
+the other path components. For path-connected pieces it is onto, and its kernel is the
+normal closure of the images of the two fundamental groups. In particular, the canonical
+map from their free product is onto exactly when the overlap is path connected.
+
+We use the groupoid pushout in the form `TauCeti.FundamentalGroupoid.glueTwo`. As in
+`TauCeti.AlgebraicTopology.FundamentalGroupoid.Circle`, the two pieces carry difference
+functors to a one-object groupoid. Labelling entire path components makes the functors
+agree on the overlap, even when it has infinitely many components.
+
+## References
+
+* R. Brown, *Topology and Groupoids*, 3rd ed., Sections 6.7–6.8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Set
+open FundamentalGroupoid (mk)
+open scoped Monoid.Coprod
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X] {A B : Set X} {x : X}
+
+namespace VanKampen
+
+private abbrev leg (S : Set X) := FundamentalGroupoid.map (ContinuousMap.subtypeVal S)
+
+private abbrev pt {S : Set X} {y : X} (hy : y ∈ S) := mk (⟨y, hy⟩ : S)
+
+private abbrev Letters (hxA : x ∈ A) (hxB : x ∈ B) :=
+  {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩}
+
+variable (hxA : x ∈ A) (hxB : x ∈ B)
+
+open Classical in
+private def letter (c : ZerothHomotopy ↥(A ∩ B)) : FreeGroup (Letters hxA hxB) :=
+  if h : c ≠ .mk ⟨x, mem_inter hxA hxB⟩ then FreeGroup.of ⟨c, h⟩ else 1
+
+open Classical in
+private def weight (y : FundamentalGroupoid A) : FreeGroup (Letters hxA hxB) :=
+  if h : y.as.val ∈ B then letter hxA hxB (.mk ⟨y.as.val, y.as.property, h⟩) else 1
+
+private lemma weight_inter {y : X} (hyA : y ∈ A) (hyB : y ∈ B) :
+    weight hxA hxB (pt hyA) = letter hxA hxB (.mk ⟨y, hyA, hyB⟩) :=
+  dite_eq_left hyB
+
+@[simp]
+private lemma weight_base : weight hxA hxB (pt hxA) = 1 := by
+  rw [weight_inter hxA hxB hxA hxB]
+  simp [letter]
+
+private lemma compatible :
+    FundamentalGroupoid.map (ContinuousMap.inclusion inter_subset_left) ⋙
+        SingleObj.differenceFunctor (weight hxA hxB) =
+    FundamentalGroupoid.map (ContinuousMap.inclusion (inter_subset_right : A ∩ B ⊆ B)) ⋙
+        SingleObj.differenceFunctor (fun _ ↦ (1 : FreeGroup (Letters hxA hxB))) := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun a b f ↦ ?_
+  obtain ⟨p, -⟩ := Quotient.exists_rep (f : Path.Homotopic.Quotient a.as b.as)
+  have hw (z : FundamentalGroupoid ↥(A ∩ B)) :
+      weight hxA hxB ((FundamentalGroupoid.map
+        (ContinuousMap.inclusion inter_subset_left)).obj z) =
+        letter hxA hxB (.mk z.as) := weight_inter hxA hxB z.as.property.1 z.as.property.2
+  simp only [Functor.comp_map, SingleObj.differenceFunctor_map, hw, ZerothHomotopy.sound p,
+    mul_inv_cancel, eqToHom_refl, Category.id_comp, Category.comp_id]
+
+variable (hCover : interior A ∪ interior B = univ)
+
+private def readComponents : FundamentalGroupoid X ⥤ SingleObj (FreeGroup (Letters hxA hxB)) :=
+  FundamentalGroupoid.glueTwo hCover _ _ (compatible hxA hxB)
+
+private lemma read_left {a b : FundamentalGroupoid A} (p : a ⟶ b) :
+    (readComponents hxA hxB hCover).map ((leg A).map p) =
+      weight hxA hxB b * (weight hxA hxB a)⁻¹ := by
+  have h := Functor.congr_hom (FundamentalGroupoid.map_subtypeVal_comp_glueTwo_left
+    hCover _ _ (compatible hxA hxB)) p
+  simpa only [readComponents, Functor.comp_map, eqToHom_refl, Category.id_comp, Category.comp_id,
+    SingleObj.differenceFunctor_map] using h
+
+private lemma read_right {a b : FundamentalGroupoid B} (p : a ⟶ b) :
+    (readComponents hxA hxB hCover).map ((leg B).map p) = (1 : FreeGroup (Letters hxA hxB)) := by
+  have h := Functor.congr_hom (FundamentalGroupoid.map_subtypeVal_comp_glueTwo_right
+    hCover _ _ (compatible hxA hxB)) p
+  simpa only [readComponents, Functor.comp_map, eqToHom_refl, Category.id_comp, Category.comp_id,
+    SingleObj.differenceFunctor_map, mul_inv_cancel] using h
+
+end VanKampen
+
+open VanKampen
+
+variable (hxA : x ∈ A) (hxB : x ∈ B) (hCover : interior A ∪ interior B = univ)
+
+/-- Record switches between the two pieces of a cover in the free group on the non-base
+path components of the intersection. Going out in `A` and returning in `B` gives a positive
+letter. As in `FundamentalGroup`, the later segment acts on the left. -/
+def vanKampenComponentHom : FundamentalGroup X x →*
+    FreeGroup {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩} :=
+  (SingleObj.toEnd _).symm.toMonoidHom.comp ((readComponents hxA hxB hCover).mapEnd (mk x))
+
+private lemma vanKampenComponentHom_apply (g : FundamentalGroup X x) :
+    vanKampenComponentHom hxA hxB hCover g = (readComponents hxA hxB hCover).map g.asHom :=
+  rfl
+
+/-- The component homomorphism kills the image of the free product of the piece groups. -/
+@[simp]
+theorem vanKampenComponentHom_comp_vanKampenLift :
+    (vanKampenComponentHom hxA hxB hCover).comp (vanKampenLift A B x hxA hxB) = 1 := by
+  apply Monoid.Coprod.hom_ext
+  · ext g
+    erw [MonoidHom.comp_apply, MonoidHom.comp_apply, vanKampenLift_apply_inl,
+      vanKampenComponentHom_apply]
+    exact (read_left hxA hxB hCover g.asHom).trans (mul_inv_cancel (weight hxA hxB (pt hxA)))
+  · ext g
+    erw [MonoidHom.comp_apply, MonoidHom.comp_apply, vanKampenLift_apply_inr,
+      vanKampenComponentHom_apply]
+    exact read_right hxA hxB hCover g.asHom
+
+/-- A product of loops from the two pieces has trivial component word. -/
+@[simp]
+theorem vanKampenComponentHom_vanKampenLift
+    (w : FundamentalGroup A ⟨x, hxA⟩ ∗ FundamentalGroup B ⟨x, hxB⟩) :
+    vanKampenComponentHom hxA hxB hCover (vanKampenLift A B x hxA hxB w) = 1 :=
+  DFunLike.congr_fun (vanKampenComponentHom_comp_vanKampenLift hxA hxB hCover) w
+
+open Classical in
+/-- **Reading a crossing.** Follow a path in `A` to `y` and return along the reverse of a
+path in `B`. The resulting loop gives the generator for the component of `y` if it differs
+from the base component, and the identity otherwise. -/
+theorem vanKampenComponentHom_fromPath_trans_symm {y : X} (p q : Path x y)
+    (hp : ∀ t, p t ∈ A) (hq : ∀ t, q t ∈ B) :
+    vanKampenComponentHom hxA hxB hCover
+        (FundamentalGroup.fromPath (.mk (p.trans q.symm))) =
+      if h : ZerothHomotopy.mk (⟨y, p.target ▸ hp 1, q.target ▸ hq 1⟩ : ↥(A ∩ B)) ≠
+          .mk ⟨x, hxA, hxB⟩ then FreeGroup.of ⟨_, h⟩ else 1 := by
+  have ya : y ∈ A := p.target ▸ hp 1
+  have yb : y ∈ B := q.target ▸ hq 1
+  let a := p.codRestrict (x := ⟨x, hxA⟩) (y := ⟨y, ya⟩) hp
+  let b := q.symm.codRestrict (x := ⟨y, yb⟩) (y := ⟨x, hxB⟩) (fun t ↦ hq _)
+  have e : (FundamentalGroup.fromPath (.mk (p.trans q.symm))).asHom =
+      (leg A).map (FundamentalGroupoid.fromPath (.mk a)) ≫
+      (leg B).map (FundamentalGroupoid.fromPath (.mk b)) := by
+    rw [← Path.map_codRestrict (x := ⟨x, hxA⟩) (y := ⟨y, ya⟩) p hp,
+      ← Path.map_codRestrict (x := ⟨y, yb⟩) (y := ⟨x, hxB⟩) q.symm (fun t ↦ hq _)]
+    -- Composition of path classes is represented by concatenation.
+    rfl
+  rw [vanKampenComponentHom_apply, e]
+  erw [Functor.map_comp, SingleObj.comp_as_mul, read_right, read_left,
+    weight_inter hxA hxB ya yb, weight_base, inv_one, mul_one]
+  exact one_mul (letter hxA hxB (.mk ⟨y, ya, yb⟩))
+
+variable (hA : IsPathConnected A) (hB : IsPathConnected B)
+
+include hA hB in
+/-- Every word in the non-base components occurs if both pieces are path connected. -/
+theorem vanKampenComponentHom_surjective :
+    Function.Surjective (vanKampenComponentHom hxA hxB hCover) := by
+  rw [← MonoidHom.range_eq_top, eq_top_iff, ← FreeGroup.closure_range_of, Subgroup.closure_le]
+  rintro _ ⟨⟨c, hc⟩, rfl⟩
+  obtain ⟨⟨y, hyA, hyB⟩, rfl⟩ := ZerothHomotopy.mk_surjective c
+  obtain ⟨p, hp⟩ := hA.joinedIn x hxA y hyA
+  obtain ⟨q, hq⟩ := hB.joinedIn x hxB y hyB
+  exact ⟨_, (vanKampenComponentHom_fromPath_trans_symm hxA hxB hCover p q hp hq).trans
+    (dite_eq_left hc)⟩
+
+include hCover hA hB in
+/-- **Sharpness of the overlap hypothesis in based van Kampen.** For path-connected
+pieces, the two inclusion images generate the fundamental group precisely when their
+intersection is path connected. -/
+theorem vanKampenLift_surjective_iff :
+    Function.Surjective (vanKampenLift A B x hxA hxB) ↔ IsPathConnected (A ∩ B) := by
+  refine ⟨fun hs ↦ ?_, vanKampenLift_surjective hxA hxB hCover⟩
+  have he (c : ZerothHomotopy ↥(A ∩ B)) : c = .mk ⟨x, hxA, hxB⟩ := by
+    by_contra h
+    let i : Letters hxA hxB := ⟨c, h⟩
+    obtain ⟨g, hg⟩ := vanKampenComponentHom_surjective hxA hxB hCover hA hB (FreeGroup.of i)
+    obtain ⟨w, rfl⟩ := hs g
+    exact FreeGroup.of_ne_one i
+      (hg.symm.trans (vanKampenComponentHom_vanKampenLift hxA hxB hCover w))
+  rw [isPathConnected_iff_pathConnectedSpace, pathConnectedSpace_iff_zerothHomotopy]
+  exact ⟨⟨.mk ⟨x, hxA, hxB⟩⟩, ⟨fun c d ↦ (he c).trans (he d).symm⟩⟩
+
+namespace VanKampen
+
+variable {K : Type*} [Group K]
+
+-- Choose the reference path to a point in B whenever possible, and in A otherwise.
+include hCover hA hB in
+private lemma exists_paths :
+    ∃ τ : ∀ y : FundamentalGroupoid X, mk x ⟶ y,
+      (∀ y : B, ∃ p : pt hxB ⟶ mk y, τ (mk y.val) = (leg B).map p) ∧
+      (∀ y : A, y.val ∉ B → ∃ p : pt hxA ⟶ mk y, τ (mk y.val) = (leg A).map p) := by
+  classical
+  let : PathConnectedSpace A := isPathConnected_iff_pathConnectedSpace.mp hA
+  let : PathConnectedSpace B := isPathConnected_iff_pathConnectedSpace.mp hB
+  have ha (y : X) (hy : y ∉ B) : y ∈ A := by
+    have h : y ∈ interior A ∪ interior B := hCover ▸ mem_univ y
+    exact interior_subset (h.resolve_right fun hb ↦ hy (interior_subset hb))
+  let p (y : A) := (FundamentalGroupoid.nonempty_hom (pt hxA) (mk y)).some
+  let q (y : B) := (FundamentalGroupoid.nonempty_hom (pt hxB) (mk y)).some
+  refine ⟨fun y ↦ if h : y.as ∈ B then (leg B).map (q ⟨y.as, h⟩)
+    else (leg A).map (p ⟨y.as, ha y.as h⟩), ?_, ?_⟩
+  · exact fun y ↦ ⟨q y, dite_eq_left y.property⟩
+  · exact fun y hy ↦ ⟨p y, dite_eq_right hy⟩
+
+-- Extend a homomorphism killing the piece groups to the groupoid, normalized on B.
+include hCover hA hB in
+private lemma exists_normalized (φ : FundamentalGroup X x →* K)
+    (hφ : ∀ w, φ (vanKampenLift A B x hxA hxB w) = 1) :
+    ∃ F : FundamentalGroupoid X ⥤ SingleObj K,
+      (∀ g : FundamentalGroup X x, F.map g.asHom = φ g) ∧
+      (∀ y : B, ∀ p : pt hxB ⟶ mk y, F.map ((leg B).map p) = (1 : K)) ∧
+      (∀ y : A, y.val ∉ B → ∀ p : pt hxA ⟶ mk y, F.map ((leg A).map p) = (1 : K)) := by
+  obtain ⟨τ, hτB, hτA⟩ := exists_paths hxA hxB hCover hA hB
+  -- On each factor the lift is the inclusion functor on endomorphisms.
+  rw [vanKampenLift_def] at hφ
+  have hbase : φ (.of (τ (mk x))) = 1 := by
+    obtain ⟨p, hp⟩ := hτB ⟨x, hxB⟩
+    exact (congrArg (fun f ↦ φ (.of f)) hp).trans (hφ (Monoid.Coprod.inr (.of p)))
+  let F := Groupoid.functorOfEndHom (mk x) τ φ
+  have hf {y : FundamentalGroupoid X} (p : mk x ⟶ y) :
+      F.map p = φ (.of (p ≫ inv (τ y))) := by
+    rw [Groupoid.functorOfEndHom_map]
+    -- Multiplication of endomorphisms reverses composition.
+    exact (map_mul φ (.of (p ≫ inv (τ y))) (.of (τ (mk x)))).trans (by rw [hbase, mul_one])
+  refine ⟨F, fun g ↦ ?_, fun y p ↦ ?_, fun y hy p ↦ ?_⟩
+  · rw [hf, ← Groupoid.inv_eq_inv]
+    exact (map_mul φ (.of (τ (mk x)))⁻¹ g).trans (by rw [map_inv, hbase, inv_one, one_mul])
+  · obtain ⟨q, hq⟩ := hτB y
+    erw [hf, hq, ← Functor.map_inv, ← Functor.map_comp]
+    exact hφ (Monoid.Coprod.inr (.of (p ≫ inv q)))
+  · obtain ⟨q, hq⟩ := hτA y hy
+    erw [hf, hq, ← Functor.map_inv, ← Functor.map_comp]
+    exact hφ (Monoid.Coprod.inl (.of (p ≫ inv q)))
+
+-- Values of paths in A starting at x depend only on the endpoint, since loops die.
+-- On the overlap they are constant on each path component, since B has value one.
+include hA in
+private lemma exists_labels (F : FundamentalGroupoid X ⥤ SingleObj K)
+    (hloop : ∀ g : pt hxA ⟶ pt hxA, F.map ((leg A).map g) = (1 : K))
+    (hr : ∀ y : B, ∀ p : pt hxB ⟶ mk y, F.map ((leg B).map p) = (1 : K))
+    (hl : ∀ y : A, y.val ∉ B → ∀ p : pt hxA ⟶ mk y, F.map ((leg A).map p) = (1 : K))
+    (conn : ∀ y : B, pt hxB ⟶ mk y) :
+    ∃ f : FreeGroup (Letters hxA hxB) →* K,
+      ∀ (y : A) (p : pt hxA ⟶ mk y), F.map ((leg A).map p) = f (weight hxA hxB (mk y)) := by
+  let : PathConnectedSpace A := isPathConnected_iff_pathConnectedSpace.mp hA
+  let path (y : A) := (FundamentalGroupoid.nonempty_hom (pt hxA) (mk y)).some
+  let v (y : A) : K := F.map ((leg A).map (path y))
+  have hv (y : A) (p : pt hxA ⟶ mk y) : F.map ((leg A).map p) = v y := by
+    have h := hloop (p ≫ inv (path y))
+    rw [Functor.map_comp, Functor.map_inv, Functor.map_comp, Functor.map_inv,
+      SingleObj.comp_as_mul, SingleObj.inv_as_inv] at h
+    exact (inv_mul_eq_one.mp h).symm
+  let w : ZerothHomotopy ↥(A ∩ B) → K := ZerothHomotopy.lift
+    (fun y ↦ v ⟨y.val, y.property.1⟩) (by
+      rintro ⟨y, ya, yb⟩ ⟨z, za, zb⟩ p
+      let a := FundamentalGroupoid.map (ContinuousMap.inclusion (inter_subset_left : A ∩ B ⊆ A))
+      let b := FundamentalGroupoid.map (ContinuousMap.inclusion (inter_subset_right : A ∩ B ⊆ B))
+      let t := FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p)
+      have h := hr ⟨z, zb⟩ (conn ⟨y, yb⟩ ≫ b.map t)
+      erw [Functor.map_comp, Functor.map_comp, SingleObj.comp_as_mul, hr, mul_one] at h
+      erw [← hv ⟨z, za⟩ (path ⟨y, ya⟩ ≫ a.map t), Functor.map_comp, Functor.map_comp,
+        SingleObj.comp_as_mul]
+      -- Both inclusions of the overlap into X are the same composite.
+      erw [h, one_mul])
+  have hw : w (.mk ⟨x, hxA, hxB⟩) = 1 := hloop (path ⟨x, hxA⟩)
+  refine ⟨FreeGroup.lift (fun c : Letters hxA hxB ↦ w c.val), fun ⟨y, ya⟩ p ↦ ?_⟩
+  by_cases yb : y ∈ B
+  · rw [hv, weight_inter hxA hxB ya yb, letter]
+    split
+    · rw [FreeGroup.lift_apply_of]
+      rfl
+    · next h =>
+      rw [map_one]
+      exact (congrArg w (not_not.mp h)).trans hw
+  · rw [hl _ yb, weight, dite_eq_right yb, map_one]
+
+end VanKampen
+
+include hA hB in
+/-- **Universal property of the component map.** A homomorphism killing the two inclusion
+images factors uniquely through the free group on the non-base components. -/
+theorem existsUnique_comp_vanKampenComponentHom {K : Type*} [Group K]
+    (φ : FundamentalGroup X x →* K) (hφ : ∀ w, φ (vanKampenLift A B x hxA hxB w) = 1) :
+    ∃! f : FreeGroup {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩} →* K,
+      f.comp (vanKampenComponentHom hxA hxB hCover) = φ := by
+  let : PathConnectedSpace A := isPathConnected_iff_pathConnectedSpace.mp hA
+  let : PathConnectedSpace B := isPathConnected_iff_pathConnectedSpace.mp hB
+  obtain ⟨F, he, hr, hl⟩ := exists_normalized hxA hxB hCover hA hB φ hφ
+  have hloop (g : pt hxA ⟶ pt hxA) : F.map ((leg A).map g) = (1 : K) := by
+    have hg := hφ (Monoid.Coprod.inl (.of g))
+    rw [vanKampenLift_apply_inl] at hg
+    exact (he _).trans hg
+  obtain ⟨f, hf⟩ := exists_labels hxA hxB hA F hloop hr hl
+    (fun y ↦ (FundamentalGroupoid.nonempty_hom _ _).some)
+  let G := readComponents hxA hxB hCover ⋙ SingleObj.mapHom _ _ f
+  have hleft : leg A ⋙ F = leg A ⋙ G := by
+    refine Groupoid.functor_singleObj_ext_of_map_eq (pt hxA)
+      (FundamentalGroupoid.nonempty_hom _) fun ⟨y⟩ p ↦ ?_
+    rw [Functor.comp_map, hf]
+    simp only [G, Functor.comp_map, SingleObj.mapHom_apply_map, read_left, weight_base,
+      inv_one, mul_one]
+  have hright : leg B ⋙ F = leg B ⋙ G := by
+    refine Groupoid.functor_singleObj_ext_of_map_eq (pt hxB)
+      (FundamentalGroupoid.nonempty_hom _) fun ⟨y⟩ p ↦ ?_
+    rw [Functor.comp_map, hr]
+    simp only [G, Functor.comp_map, SingleObj.mapHom_apply_map, read_right, map_one]
+  -- The two restrictions determine the entire functor by the groupoid pushout.
+  have hc : FundamentalGroupoid.map (ContinuousMap.inclusion inter_subset_left) ⋙ (leg A ⋙ G) =
+      FundamentalGroupoid.map (ContinuousMap.inclusion inter_subset_right) ⋙ (leg B ⋙ G) := by
+    simp only [leg, ← Functor.assoc, ← FundamentalGroupoid.map_comp,
+      ContinuousMap.subtypeVal_comp_inclusion]
+  have hFG := (FundamentalGroupoid.eq_glueTwo hCover _ _ hc hleft hright).trans
+    (FundamentalGroupoid.eq_glueTwo hCover _ _ hc (G := G) rfl rfl).symm
+  have hfac : f.comp (vanKampenComponentHom hxA hxB hCover) = φ := by
+    ext g
+    rw [MonoidHom.comp_apply, vanKampenComponentHom_apply, ← he, hFG]
+    rfl
+  exact ⟨f, hfac, fun _ h ↦ (MonoidHom.cancel_right
+    (vanKampenComponentHom_surjective hxA hxB hCover hA hB)).mp (h.trans hfac.symm)⟩
+
+include hA hB in
+/-- **Van Kampen modulo the piece groups.** The loops with trivial component word are
+exactly the products of conjugates of loops from the two pieces. -/
+theorem ker_vanKampenComponentHom :
+    (vanKampenComponentHom hxA hxB hCover).ker =
+      Subgroup.normalClosure (range (vanKampenLift A B x hxA hxB)) := by
+  refine le_antisymm ?_ (Subgroup.normalClosure_le_normal ?_)
+  · let N := Subgroup.normalClosure (range (vanKampenLift A B x hxA hxB))
+    obtain ⟨f, hf, -⟩ := existsUnique_comp_vanKampenComponentHom hxA hxB hCover hA hB
+      (QuotientGroup.mk' N)
+      (fun w ↦ (QuotientGroup.eq_one_iff _).2 (Subgroup.subset_normalClosure (mem_range_self w)))
+    intro g hg
+    apply (QuotientGroup.eq_one_iff g).1
+    rw [← QuotientGroup.mk'_apply, ← hf, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hg, map_one]
+  · exact (MonoidHom.range_le_ker_iff _ _).mpr
+      (vanKampenComponentHom_comp_vanKampenLift hxA hxB hCover)
+
+/-- Killing the images of the two groups leaves the free group on the non-base
+path components of the intersection. -/
+def vanKampenComponentEquiv :
+    FundamentalGroup X x ⧸ Subgroup.normalClosure (range (vanKampenLift A B x hxA hxB)) ≃*
+      FreeGroup {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩} :=
+  QuotientGroup.liftEquiv _ (vanKampenComponentHom_surjective hxA hxB hCover hA hB)
+    (ker_vanKampenComponentHom hxA hxB hCover hA hB).symm
+
+/-- The quotient isomorphism reads the component word of a representative loop. -/
+@[simp]
+theorem vanKampenComponentEquiv_mk (g : FundamentalGroup X x) :
+    vanKampenComponentEquiv hxA hxB hCover hA hB (QuotientGroup.mk g) =
+      vanKampenComponentHom hxA hxB hCover g := by
+  rw [vanKampenComponentEquiv, QuotientGroup.liftEquiv_mk]
+
+include hA hB in
+/-- **Free fundamental group criterion.** The component word identifies the fundamental
+group itself with the free group precisely when both inclusion homomorphisms are trivial.
+In particular this applies to a cover by two simply connected sets. -/
+theorem vanKampenComponentHom_bijective_iff :
+    Function.Bijective (vanKampenComponentHom hxA hxB hCover) ↔
+      (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩).range = ⊥ ∧
+      (FundamentalGroup.map (ContinuousMap.subtypeVal B) ⟨x, hxB⟩).range = ⊥ := by
+  rw [Function.Bijective, and_iff_left (vanKampenComponentHom_surjective hxA hxB hCover hA hB),
+    ← MonoidHom.ker_eq_bot_iff, ker_vanKampenComponentHom hxA hxB hCover hA hB]
+  rw [Subgroup.normalClosure_eq_bot_iff, ← MonoidHom.coe_range, ← Subgroup.coe_bot,
+    SetLike.coe_subset_coe, le_bot_iff, vanKampenLift_def]
+  -- Both inclusion maps take the basepoint to x by definition.
+  erw [Monoid.Coprod.range_lift, sup_eq_bot_iff]
+  rfl
+
+end TauCeti
