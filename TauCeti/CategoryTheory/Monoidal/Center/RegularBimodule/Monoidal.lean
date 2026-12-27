@@ -451,8 +451,13 @@ private theorem ofCenterTensorIso_image (X Y : Center C) :
     ofCenterForgetIso, Iso.refl_hom, NatTrans.id_app, Center.forget_μ,
     ofCenterTensorIso_hom_hom]
   ext m
-  -- Horizontal composition is opaque; use its public component formula.
-  simp [endofunctorMonoidalCategory_tensorMap_app]
+  -- Expose vertical composition while keeping horizontal composition opaque.
+  change (𝟙 _ ≫ (tensorRightTensor X.1 Y.1).inv.app m ≫ 𝟙 _) =
+    (𝟙 (tensorRight X.1) ⊗ₘ 𝟙 (tensorRight Y.1)).app m ≫
+      (μ (tensoringRight C) X.1 Y.1).app m ≫
+      ((tensoringRight C).map (𝟙 (X.1 ⊗ Y.1))).app m
+  rw [endofunctorMonoidalCategory_tensorMap_app]
+  simp
 
 /-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
 functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
