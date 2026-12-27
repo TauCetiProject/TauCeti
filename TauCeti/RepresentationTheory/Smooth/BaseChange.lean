@@ -19,10 +19,10 @@ For a compact group `G` and `B` flat over `A`, the comparison map `B ⊗_A V^G �
 (`Representation.invariantsBaseChangeMap`) of a smooth representation is bijective, and hence so is
 the map `B ⊗_A V^U → (B ⊗_A V)^U` for a compact subgroup `U` of any topological group. Injectivity
 is flatness alone. For surjectivity, an invariant vector of `B ⊗_A V` is a finite sum `∑ bₖ ⊗ vₖ`,
-and the `vₖ` are fixed by an open subgroup `W`. Then `W` has finite index in the compact group `G`,
-and so does its normal core `N`. The vector lies in `B ⊗_A V^N`, it is invariant under the finite
-group `G/N` there by flatness, and flat base change commutes with the invariants of a finite group
-(`Representation.invariantsBaseChangeMap_bijective`), while `(V^N)^{G/N} ⊆ V^G`.
+and the `vₖ` are fixed by an open subgroup `W`, which has finite index in the compact group `G`. A
+vector of `V^W` is invariant as soon as it is fixed by representatives of the finitely many cosets
+of `W`, and flat base change preserves vectors cut out by finitely many elements
+(`Representation.mem_range_lTensor_subtype_of_finite`).
 
 ## Main results
 
@@ -111,44 +111,17 @@ variable {B : Type*} [CommRing B] [Algebra A B] [TopologicalSpace G] [Separately
 a smooth representation is surjective. -/
 theorem invariantsBaseChangeMap_surjective_of_compactSpace [CompactSpace G] :
     Function.Surjective (invariantsBaseChangeMap (A := B) ρ) := by
-  classical
   intro x
-  obtain ⟨W, hW, y, hy⟩ := exists_isOpen_mem_range_lTensor_invariants (ρ := ρ) (x : B ⊗[A] V)
-  have : W.FiniteIndex :=
-    have := Subgroup.quotient_finite_of_isOpen W hW
-    Subgroup.finiteIndex_of_finite_quotient
-  let N := W.normalCore
-  let τ := ρ.quotientToInvariants N
-  -- The vectors fixed by `W` are fixed by `N ≤ W`.
-  have hNW : invariants (ρ.comp W.subtype) ≤ invariants (ρ.comp N.subtype) := fun v hv ↦
-    (mem_invariants _ _).2 fun h ↦ by
-      simpa using (mem_invariants _ _).1 hv ⟨h, W.normalCore_le h.property⟩
-  let y' := (Submodule.inclusion hNW).lTensor B y
-  have hy' : (invariants (ρ.comp N.subtype)).subtype.lTensor B y' = x := by
-    rw [← hy, ← LinearMap.lTensor_comp_apply, Submodule.subtype_comp_inclusion]
-  -- By flatness, `y'` is invariant under the finite group `G ⧸ N`.
-  have hinv : y' ∈ (baseChange B τ).invariants := by
-    intro g
-    induction g using QuotientGroup.induction_on with | H g => ?_
-    apply Module.Flat.lTensor_preserves_injective_linearMap (M := B) _
-      (invariants (ρ.comp N.subtype)).injective_subtype
-    -- The base change of the inclusion `V^N → V` is `G`-equivariant.
-    have h := LinearMap.congr_fun
-      (((ρ.quotientToInvariants_lift N).baseChange B).isIntertwining' g) y'
-    have hx : (ρ g).lTensor B (x : B ⊗[A] V) = x := by
-      simpa [LinearMap.baseChange_eq_lTensor] using (mem_invariants _ _).1 x.property g
-    simpa [LinearMap.baseChange_eq_lTensor, hy', hx] using h
-  obtain ⟨z, hz⟩ := (τ.invariantsBaseChangeMap_bijective (A := B)).2 ⟨y', hinv⟩
-  -- The `G ⧸ N`-invariants of `V^N` are `G`-invariant.
-  have hφ (w : τ.invariants) :
-      ((invariants (ρ.comp N.subtype)).subtype ∘ₗ τ.invariants.subtype) w ∈ ρ.invariants := by
-    refine (mem_invariants _ _).2 fun g ↦ ?_
-    simpa [τ] using congrArg Subtype.val ((mem_invariants _ _).1 w.property (g : G ⧸ N))
-  refine ⟨(LinearMap.codRestrict _ _ hφ).lTensor B z, Subtype.ext ?_⟩
-  have hz' := congrArg Subtype.val hz
-  rw [coe_invariantsBaseChangeMap] at hz'
-  rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply,
-    LinearMap.subtype_comp_codRestrict, LinearMap.lTensor_comp_apply, hz', hy']
+  obtain ⟨W, hW, hx⟩ := exists_isOpen_mem_range_lTensor_invariants (ρ := ρ) (x : B ⊗[A] V)
+  have := Subgroup.quotient_finite_of_isOpen W hW
+  -- A vector fixed by `W` and by representatives of the finitely many cosets of `W` is invariant.
+  obtain ⟨y, hy⟩ := ρ.mem_range_lTensor_subtype_of_finite (P := ρ.invariants)
+    (Set.finite_range (Quotient.out : G ⧸ W → G)) (fun v hv h g ↦ by
+      obtain ⟨w, hw⟩ := QuotientGroup.mk_out_eq_mul W g
+      have hg : ρ (g * w) v = v := hw ▸ h _ ⟨(g : G ⧸ W), rfl⟩
+      rwa [map_mul, mul_apply_eq_comp, show ρ w v = v from hv w] at hg)
+    hx fun t _ ↦ (mem_invariants _ _).1 x.property t
+  exact ⟨y, Subtype.ext ((ρ.coe_invariantsBaseChangeMap y).trans hy)⟩
 
 /-- **Flat change of coefficients commutes with the invariants of a compact group.** For a smooth
 representation `V` of a compact group `G` and `B` flat over `A`, the comparison map
