@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.Basic
 public import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.Action.ConjAct
 
 /-!
@@ -54,6 +55,12 @@ instance normal_range_toModuleAut_subgroupOf :
   normal_subgroupOf_of_le_normalizer (semilinearGroup_le_normalizer_range_toModuleAut K V)
 
 end
+
+/-- The scalar subgroup of a vector space over a finite field is cyclic. -/
+instance isCyclic_range_toModuleAut (K : Type*) [Field K] [Finite K] (V : Type*)
+    [AddCommGroup V] [Module K V] :
+    IsCyclic (toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range :=
+  isCyclic_of_surjective _ (MonoidHom.rangeRestrict_surjective _)
 
 variable (K : Type*) [DivisionRing K] (V : Type*) [AddCommGroup V] [Module K V]
 

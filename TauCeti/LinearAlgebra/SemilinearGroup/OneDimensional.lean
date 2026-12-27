@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.SemilinearGroup.Card
 public import TauCeti.LinearAlgebra.SemilinearGroup.Scalars
+import TauCeti.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
 # Semilinear groups in dimension one
@@ -24,17 +26,21 @@ namespace TauCeti
 
 open DistribMulAction Module
 
-/-- In field coordinates, the semilinear maps of a line are scalar multiples of
-field automorphisms. -/
-theorem mem_semilinearGroup_self_iff (K : Type*) [Field K] {f : K ≃ₗ[ℤ] K} :
+/-- Over a division ring, the semilinear maps of a line in coordinates are left
+scalar multiples of ring automorphisms. -/
+theorem mem_semilinearGroup_self_iff (K : Type*) [DivisionRing K] {f : K ≃ₗ[ℤ] K} :
     f ∈ semilinearGroup K K ↔ ∃ a : Kˣ, ∃ σ : RingAut K, ∀ x : K, f x = a * σ x := by
   rw [mem_semilinearGroup_iff]
   constructor
   · rintro ⟨σ, hσ⟩
-    refine ⟨Units.mk0 (f 1) (f.map_ne_zero_iff.mpr one_ne_zero), σ, fun x ↦ ?_⟩
-    simpa [mul_comm] using hσ x 1
+    let a := Units.mk0 (f 1) (f.map_ne_zero_iff.mpr one_ne_zero)
+    refine ⟨a, σ.trans (Units.conjRingEquiv a⁻¹), fun x ↦ ?_⟩
+    rw [RingEquiv.trans_apply, Units.conjRingEquiv_apply, inv_inv, ← mul_assoc,
+      ← mul_assoc, Units.mul_inv, one_mul]
+    simpa [a] using hσ x 1
   · rintro ⟨a, σ, ha⟩
-    exact ⟨σ, fun c x ↦ by simp [ha, mul_left_comm]⟩
+    refine ⟨σ.trans (Units.conjRingEquiv a), fun c x ↦ ?_⟩
+    simp [ha, mul_assoc]
 
 section
 
@@ -64,26 +70,15 @@ end
 
 variable (K : Type*) [Field K] (V : Type*) [AddCommGroup V] [Module K V]
 
-/-- The scalar subgroup of a vector space over a finite field is cyclic. -/
-instance isCyclic_range_toModuleAut [Finite K] :
-    IsCyclic (toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range :=
-  isCyclic_of_surjective _ (MonoidHom.rangeRestrict_surjective _)
-
 /-- The semilinear group of a line over a field of order `p ^ e` has order
 `(p ^ e - 1) * e`. -/
 theorem natCard_semilinearGroup_of_finrank_eq_one (hV : finrank K V = 1)
     {p e : ℕ} (hp : p.Prime) (hK : Nat.card K = p ^ e) :
     Nat.card (semilinearGroup K V) = (p ^ e - 1) * e := by
   have := Module.nontrivial_of_finrank_eq_succ hV
-  have h : Function.Bijective (toModuleAut K V : Kˣ →* (V ≃ₗ[K] V)) := by
-    constructor
-    · obtain ⟨v, hv⟩ := exists_ne (0 : V)
-      intro a b hab
-      exact Units.ext (smul_left_injective K hv (LinearEquiv.congr_fun hab v))
-    · intro f
-      obtain ⟨a, rfl⟩ := LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one hV f
-      exact ⟨a, rfl⟩
-  rw [natCard_semilinearGroup K V hp hK, ← Nat.card_congr (Equiv.ofBijective _ h),
-    Nat.card_units, hK, mul_comm]
+  have := Module.finite_of_finrank_eq_succ hV
+  rw [natCard_semilinearGroup K V hp hK, natCard_linearEquiv_eq_natCard_GL K hV hV,
+    natCard_GL, Fintype.card_fin, hK]
+  simp [mul_comm]
 
 end TauCeti

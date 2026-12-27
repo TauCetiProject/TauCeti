@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Primitive
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Affine maps with scalar linear part
@@ -74,8 +75,27 @@ linear part given by the action of `g.right`. -/
     (mulEquivComapLinearHom K).symm f • x = f • x := by
   rw [← mulEquivComapLinearHom_smul, MulEquiv.apply_symm_apply]
 
+/-- The translation coordinate of the inverse identification is the image of zero. -/
+@[simp] theorem toAdd_mulEquivComapLinearHom_symm_left {K : Type*} [Ring K]
+    (f : (toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
+      (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K)) :
+    ((mulEquivComapLinearHom K).symm f).left.toAdd = (f : K ≃ᵃ[ℤ] K) 0 := by
+  rw [← smul_zero_eq_toAdd_left, mulEquivComapLinearHom_symm_smul, Subgroup.smul_def,
+    AffineEquiv.smul_def]
+
+/-- The unit coordinate of the inverse identification is the linear part evaluated at one. -/
+@[simp] theorem coe_mulEquivComapLinearHom_symm_right {K : Type*} [Ring K]
+    (f : (toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
+      (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K)) :
+    (((mulEquivComapLinearHom K).symm f).right : K) = (f : K ≃ᵃ[ℤ] K).linear 1 := by
+  rw [coe_right_eq_smul_one_sub_smul_zero, mulEquivComapLinearHom_symm_smul,
+    mulEquivComapLinearHom_symm_smul]
+  simpa [Subgroup.smul_def, AffineEquiv.smul_def] using
+    (f.val.toAffineMap.linear_apply_vsub 1 0).symm
+
 /-- Affine maps over ℤ with nonzero scalar linear part act doubly transitively. -/
-instance isMultiplyPretransitive_two_comap_range_toModuleAut (K : Type*) [DivisionRing K] :
+instance isMultiplyPretransitive_two_comap_linearHom_range_toModuleAut
+    (K : Type*) [DivisionRing K] :
     IsMultiplyPretransitive ((toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
       (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K)) K 2 := by
   let e := mulEquivComapLinearHom K
@@ -84,17 +104,14 @@ instance isMultiplyPretransitive_two_comap_range_toModuleAut (K : Type*) [Divisi
     (f := f) Function.bijective_id).mp inferInstance
 
 /-- Over a ring without zero divisors the action on distinct ordered pairs is free. -/
-instance isCancelSMul_embedding_two_comap_range_toModuleAut (K : Type*) [Ring K]
+instance isCancelSMul_embedding_two_comap_linearHom_range_toModuleAut (K : Type*) [Ring K]
     [NoZeroDivisors K] :
     IsCancelSMul ((toModuleAut ℤ K : Kˣ →* (K ≃ₗ[ℤ] K)).range.comap
       (linearHom : (K ≃ᵃ[ℤ] K) →* K ≃ₗ[ℤ] K)) (Fin 2 ↪ K) := by
-  let e := mulEquivComapLinearHom K
-  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g x hx ↦ ?_
-  obtain ⟨a, rfl⟩ := e.surjective g
-  apply e.map_eq_one_iff.mpr
-  apply isCancelSMul_iff_eq_one_of_smul_eq.mp (isCancelSMul_embedding_two (F := K)) a x
+  refine IsCancelSMul.of_smul_eq (M := AffineGroup K) (mulEquivComapLinearHom K).symm
+    (MulEquiv.injective _) ?_
+  intro g x
   ext i
-  rw [smul_apply, ← mulEquivComapLinearHom_smul, ← smul_apply]
-  exact DFunLike.congr_fun hx i
+  rw [smul_apply, mulEquivComapLinearHom_symm_smul, smul_apply]
 
 end TauCeti.AffineGroup
