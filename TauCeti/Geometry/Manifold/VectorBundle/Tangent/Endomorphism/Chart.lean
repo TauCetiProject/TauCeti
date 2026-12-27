@@ -30,6 +30,8 @@ Cauchy–Riemann operator of an almost complex structure, depend on the field th
 
 ## Main results
 
+* `TauCeti.EndomorphismField.contDiffOn_inChart`: for a fixed `C^n` field it is `C^n` on the chart
+  target.
 * `TauCeti.EndomorphismField.contDiffOn_uncurry_inChart`: it is jointly `C^k` in the field and the
   point.
 * `TauCeti.EndomorphismField.fderiv_uncurry_inChart`: its joint derivative.
@@ -66,10 +68,30 @@ theorem inChart_def (A : EndomorphismField I n M) (x : M) (z : E) :
       ((extChartAt I x).symm z) x ((extChartAt I x).symm z) (A ((extChartAt I x).symm z)) :=
   (rfl)
 
+/-- The zero field reads as zero in a chart. -/
+@[simp]
+theorem inChart_zero (x : M) (z : E) : (0 : EndomorphismField I n M).inChart x z = 0 := by
+  ext v
+  simp [inChart, ContinuousLinearMap.inCoordinates]
+
 /-- The chart expression is additive in the field. -/
 @[simp]
 theorem inChart_add (A B : EndomorphismField I n M) (x : M) (z : E) :
     (A + B).inChart x z = A.inChart x z + B.inChart x z := by
+  ext v
+  simp [inChart, ContinuousLinearMap.inCoordinates]
+
+/-- The chart expression commutes with negation of the field. -/
+@[simp]
+theorem inChart_neg (A : EndomorphismField I n M) (x : M) (z : E) :
+    (-A).inChart x z = -A.inChart x z := by
+  ext v
+  simp [inChart, ContinuousLinearMap.inCoordinates]
+
+/-- The chart expression commutes with subtraction of fields. -/
+@[simp]
+theorem inChart_sub (A B : EndomorphismField I n M) (x : M) (z : E) :
+    (A - B).inChart x z = A.inChart x z - B.inChart x z := by
   ext v
   simp [inChart, ContinuousLinearMap.inCoordinates]
 
@@ -79,6 +101,22 @@ theorem inChart_smul (r : ℝ) (A : EndomorphismField I n M) (x : M) (z : E) :
     (r • A).inChart x z = r • A.inChart x z := by
   ext v
   simp [inChart, ContinuousLinearMap.inCoordinates]
+
+/-- The chart expression of a `Cⁿ` endomorphism field is `Cⁿ` on the chart target. -/
+theorem contDiffOn_inChart (A : EndomorphismField I n M) (x : M) :
+    ContDiffOn ℝ n (A.inChart x) (extChartAt I x).target := by
+  let e := trivializationAt E (TangentSpace I) x
+  have hA : ContMDiffOn I 𝓘(ℝ, E →L[ℝ] E) n
+      (fun y ↦ (trivializationAt (E →L[ℝ] E)
+        (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) x ⟨y, A y⟩).2) e.baseSet :=
+    ((trivializationAt (E →L[ℝ] E) (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y)
+      x).contMDiffOn_section_iff (IB := I) (n := (n : ℕ∞ω)) (s := fun y ↦ A y)
+        e.open_baseSet fun _ hy ↦ ⟨hy, hy⟩).1 A.contMDiff.contMDiffOn
+  have hφ : ContMDiffOn 𝓘(ℝ, E) I n (extChartAt I x).symm (extChartAt I x).target :=
+    (contMDiffOn_extChartAt_symm (n := ∞) x).of_le (by exact_mod_cast le_top)
+  refine contMDiffOn_iff_contDiffOn.1 ((hA.comp hφ fun _ hz ↦
+    TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz).congr fun z _ ↦ ?_)
+  rw [Function.comp_apply, hom_trivializationAt_apply, inChart_def]
 
 variable [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] {k : ℕ}
 
@@ -110,8 +148,8 @@ theorem contDiffOn_uncurry_inChart (x : M) :
   have h := contMDiff_snd.comp_contMDiffOn (he.comp (hev.comp_contMDiffOn hsymm) fun q hq ↦ by
     have hz := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hq.2
     exact e.mem_source.2 ⟨hz, hz⟩)
-  -- The second component of the trivialization of the Hom bundle is `inCoordinates` by definition.
-  exact contMDiffOn_iff_contDiffOn.1 h
+  exact contMDiffOn_iff_contDiffOn.1 <| h.congr fun q _ ↦ by
+    simp only [e, Function.comp_apply, hom_trivializationAt_apply, inChart_def]
 
 /-- **The derivative of the chart expression** in the field and the point: at `(A, z)` it sends
 `(Y, w)` to `Y.inChart x z + D(A.inChart x)(z) w`. -/

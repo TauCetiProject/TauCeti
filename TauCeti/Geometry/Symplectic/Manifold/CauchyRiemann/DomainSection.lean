@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
 public import TauCeti.Geometry.Manifold.Instances.CayleySlice
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.EndomorphismField
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Quasilinear
 
@@ -56,7 +57,7 @@ equation. For `p > 2` and `k ≥ 1` these are the `J`-holomorphic maps, which ar
   `TauCeti.IsCayleySlice.contMDiffOn_universalCauchyRiemann`: it is `C^k` over a `C^k` family of
   endomorphism fields, and over the Banach manifolds of almost complex structures.
 * `TauCeti.universalCauchyRiemann_eq_zero_iff_isWeakCauchyRiemannOn`,
-  `TauCeti.universalCauchyRiemann_eq_zero_iff_contMDiffOn`: its zeros.
+  `TauCeti.universalCauchyRiemann_eq_zero_iff_contMDiffOn_and_mfderiv_I_mul`: its zeros.
 
 ## References
 
@@ -90,13 +91,6 @@ private def applyIPairing : (E →L[ℝ] E) →L[ℝ] (ℂ →L[ℝ] E) →L[ℝ
 private theorem applyIPairing_apply (A : E →L[ℝ] E) (D : ℂ →L[ℝ] E) :
     applyIPairing E A D = A (D Complex.I) := by
   simp [applyIPairing]
-
-/-- An almost complex structure read in a chart is its endomorphism field read in the chart. -/
-@[simp]
-theorem ContMDiffAlmostComplexStructure.inChart_toEndomorphism {n : ℕ∞}
-    (J : ContMDiffAlmostComplexStructure I n N) (x : N) :
-    EndomorphismField.inChart J.toEndomorphism x = J.inChart x :=
-  funext fun z ↦ by rw [EndomorphismField.inChart_def, J.inChart_def]
 
 variable [FiniteDimensional ℝ E]
 
@@ -283,7 +277,7 @@ pseudoholomorphic maps.** Let `p > 2` and `k ≥ 1`, and let `J` be a `C^k` almo
 on `N`. For a map `u` of class `W^{1,p}` with values in the target of the chart `φ` at `x₀`, the
 pair `(J, u)` is a zero of the section exactly when `φ⁻¹ ∘ u : Ω → N` is of class `C^k` and its
 derivative intertwines multiplication by `i` with `J` at every point of `Ω`. -/
-theorem universalCauchyRiemann_eq_zero_iff_contMDiffOn (hp : 2 < p) (hk : k ≠ 0)
+theorem universalCauchyRiemann_eq_zero_iff_contMDiffOn_and_mfderiv_I_mul (hp : 2 < p) (hk : k ≠ 0)
     {J : ContMDiffAlmostComplexStructure I (k : ℕ∞) N}
     (hu : u ∈ mapsToSet (extChartAt I x₀).target) :
     universalCauchyRiemann x₀ (J.toEndomorphism, u) = 0 ↔
