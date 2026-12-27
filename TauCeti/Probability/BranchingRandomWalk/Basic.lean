@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.NCard
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.MeasurableSpace.Option
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The presampled field of a branching random walk
@@ -51,12 +52,19 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   at `u`.
 * `TauCeti.BranchingRandomWalk.present_congr`, `TauCeti.BranchingRandomWalk.position_congr`:
   presence and position of `u` only read the families at strict prefixes of `u`.
+* `TauCeti.BranchingRandomWalk.generation_congr`, `TauCeti.BranchingRandomWalk.pathMeasure_congr`:
+  generation `n` and its path measure only read the families at addresses of length less
+  than `n`.
+* `TauCeti.BranchingRandomWalk.measurePreserving_subtree`: the field rooted at a fixed address
+  has the field law.
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: both measure-valued maps are measurable.
 * `TauCeti.BranchingRandomWalk.lintegral_pathMeasure`,
   `TauCeti.BranchingRandomWalk.lintegral_population`: integrals against them are sums over
   the generation, and `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure` computes their
   expectations as sums over addresses.
+* `TauCeti.BranchingRandomWalk.lintegral_pathMeasure_succ`: integrals against the path measure of
+  generation `n + 1` are sums over the children of the members of generation `n`.
 
 ## References
 
@@ -127,6 +135,11 @@ theorem fieldLaw_map_eval (L : Measure Family) [IsProbabilityMeasure L] (u : Add
     (fieldLaw L).map (fun ω ↦ ω u) = L :=
   Measure.infinitePi_map_eval _ u
 
+/-- The field law is zero unless the family law is a probability measure. -/
+theorem fieldLaw_eq_zero {L : Measure Family} (hL : ¬ IsProbabilityMeasure L) :
+    fieldLaw L = 0 :=
+  TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hL (h [])
+
 /-- The field rooted at `u`, including the family at `u` itself: `subtree ω u v = ω (u ++ v)`. -/
 def subtree (ω : Environment) (u : Address) : Environment := fun v ↦ ω (u ++ v)
 
@@ -143,6 +156,15 @@ def subtree (ω : Environment) (u : Address) : Environment := fun v ↦ ω (u ++
 @[fun_prop]
 theorem measurable_subtree (u : Address) : Measurable fun ω : Environment ↦ subtree ω u :=
   measurable_pi_iff.2 fun v ↦ measurable_pi_apply (u ++ v)
+
+/-- Under the field law, the field rooted at any fixed address has the field law. -/
+theorem measurePreserving_subtree (L : Measure Family) (u : Address) :
+    MeasurePreserving (fun ω : Environment ↦ subtree ω u) (fieldLaw L) (fieldLaw L) := by
+  by_cases hL : IsProbabilityMeasure L
+  · exact TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ ↦ L)
+      fun _ _ h ↦ List.append_cancel_left h
+  · rw [fieldLaw_eq_zero hL]
+    exact ⟨measurable_subtree u, Measure.map_zero _⟩
 
 /-! ### Presence -/
 
@@ -251,6 +273,16 @@ theorem measurable_encard_generation (n : ℕ) :
     Measurable fun ω : Environment ↦ (generation n ω).encard :=
   measurable_encard.comp (measurable_generation n)
 
+/-- Generation `n` only reads the families at the addresses of length less than `n`. -/
+theorem generation_congr {n : ℕ} {ω ω' : Environment}
+    (h : ∀ u : Address, u.length < n → ω u = ω' u) : generation n ω = generation n ω' := by
+  ext u
+  simp only [mem_generation, and_congr_right_iff]
+  intro hu
+  refine present_congr fun k hk ↦ h _ ?_
+  rw [List.length_take]
+  omega
+
 /-! ### Positions and ancestral paths -/
 
 /-- The position of `u`, relative to a root at zero: the sum of the displacements stored along
@@ -323,6 +355,16 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
   ext k
   simp [path_apply, List.take_take, Nat.min_eq_left (Nat.le_of_lt_succ k.isLt)]
 
+/-- The ancestral path of a child is that of its parent followed by the position of the child. -/
+@[simp] theorem path_append_singleton {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n)
+    (i : ℕ) :
+    path (n + 1) ω (u ++ [i]) =
+      Fin.snoc (path n ω u) (position ω u + (ω u (i - 1)).getD 0) := by
+  refine funext fun k ↦ Fin.lastCases ?_ (fun k ↦ ?_) k
+  · rw [Fin.snoc_last, path_apply_last ω (by simp [hu]), position_append_singleton]
+  · rw [Fin.snoc_castSucc, path_apply, path_apply, Fin.val_castSucc,
+      List.take_append_of_le_length (by omega)]
+
 /-- The ancestral path of `u` only reads the families at the strict prefixes of `u`. -/
 theorem path_congr {ω ω' : Environment} {u : Address}
     (h : ∀ k < u.length, ω (u.take k) = ω' (u.take k)) (n : ℕ) : path n ω u = path n ω' u := by
@@ -331,6 +373,18 @@ theorem path_congr {ω ω' : Environment} {u : Address}
   rw [List.length_take] at hk
   rw [List.take_take, Nat.min_eq_left (by omega)]
   exact h k (by omega)
+
+/-- The ancestral path of a child `w ++ [i + 1]` of an address `w` of length `n` extends the path
+of `w` by the position of `w` plus the displacement stored in slot `i` of the family at `w`. -/
+theorem path_succ_append_singleton {n : ℕ} (ω : Environment) {w : Address} (hw : w.length = n)
+    (i : ℕ) :
+    path (n + 1) ω (w ++ [i + 1]) = Fin.snoc (path n ω w) (position ω w + (ω w i).getD 0) := by
+  ext k
+  refine Fin.lastCases ?_ (fun k ↦ ?_) k
+  · rw [Fin.snoc_last, path_apply_last ω (by simp [hw]), position_append_singleton,
+      Nat.add_sub_cancel]
+  · rw [Fin.snoc_castSucc, path_apply, path_apply, Fin.val_castSucc,
+      List.take_append_of_le_length (by omega)]
 
 /-- The ancestral path of a fixed address is measurable. -/
 @[fun_prop]
@@ -366,6 +420,24 @@ theorem lintegral_pathMeasure (n : ℕ) (ω : Environment) (F : (Fin (n + 1) →
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
 
+/-- The value at a fixed address of a function of the ancestral path, counted when the address
+belongs to generation `n`, is a measurable function of the field. -/
+theorem measurable_indicator_generation {n : ℕ} {F : (Fin (n + 1) → ℝ) → ENNReal}
+    (hF : Measurable F) (w : Address) :
+    Measurable fun ω ↦ (generation n ω).indicator (fun v ↦ F (path n ω v)) w := by
+  classical
+  simp only [indicator_apply]
+  exact Measurable.ite (measurableSet_mem_generation n w) (hF.comp (measurable_path n w))
+    measurable_const
+
+/-- For an address of length `n`, counting a function of its ancestral path when it belongs to
+generation `n` is counting it when it is present. -/
+theorem indicator_generation_eq_indicator_present {n : ℕ} (F : (Fin (n + 1) → ℝ) → ENNReal)
+    (ω : Environment) {w : Address} (hw : w.length = n) :
+    (generation n ω).indicator (fun v ↦ F (path n ω v)) w =
+      {ω | Present ω w}.indicator (fun ω ↦ F (path n ω w)) ω := by
+  by_cases hp : Present ω w <;> simp [hw, hp]
+
 theorem pathMeasure_apply (n : ℕ) (ω : Environment) (s : Set (Fin (n + 1) → ℝ)) :
     pathMeasure n ω s =
       ∑' u : Address, (generation n ω).indicator (fun u ↦ s.indicator 1 (path n ω u)) u := by
@@ -399,16 +471,68 @@ theorem lintegral_population (n : ℕ) (ω : Environment) (g : ℝ → ENNReal) 
   congr 1 with u
   by_cases hu : u ∈ generation n ω <;> simp [hu, lintegral_dirac]
 
+/-- Integration against the population measure is integration of a function of the last position
+against the path measure. No measurability of the integrand is needed. -/
+theorem lintegral_population_eq_lintegral_pathMeasure (n : ℕ) (ω : Environment)
+    (g : ℝ → ENNReal) :
+    ∫⁻ x, g x ∂population n ω = ∫⁻ x, g (x (Fin.last n)) ∂pathMeasure n ω := by
+  rw [lintegral_population, lintegral_pathMeasure]
+  refine tsum_congr fun u ↦ ?_
+  by_cases hu : u ∈ generation n ω
+  · rw [indicator_of_mem hu, indicator_of_mem hu, path_apply_last ω (mem_generation.1 hu).1]
+  · rw [indicator_of_notMem hu, indicator_of_notMem hu]
+
+/-- Integration against the path measure of generation `n + 1` sums over the children of the
+members of generation `n`. No measurability of the integrand is needed. -/
+theorem lintegral_pathMeasure_succ (n : ℕ) (ω : Environment)
+    (F : (Fin (n + 2) → ℝ) → ENNReal) :
+    ∫⁻ x, F x ∂pathMeasure (n + 1) ω =
+      ∑' u : Address, (generation n ω).indicator (fun u ↦ ∑' i, (ω u i).elim 0
+        fun y ↦ F (Fin.snoc (path n ω u) (position ω u + y))) u := by
+  have hinj : Function.Injective fun p : Address × ℕ ↦ p.1 ++ [p.2 + 1] := fun p q h ↦ by
+    obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
+    exact Prod.ext h₁ (by simpa using h₂)
+  rw [lintegral_pathMeasure, ← hinj.tsum_eq,
+    tsum_prod (f := fun u i ↦ (generation (n + 1) ω).indicator (fun v ↦ F (path (n + 1) ω v))
+      (u ++ [i + 1]))]
+  · refine tsum_congr fun u ↦ ?_
+    by_cases hu : u ∈ generation n ω
+    · obtain ⟨hl, hp⟩ := mem_generation.1 hu
+      rw [indicator_of_mem hu]
+      refine tsum_congr fun i ↦ ?_
+      cases h : ω u i <;> simp [indicator, hl, hp, h]
+    · have hc (i : ℕ) : u ++ [i + 1] ∉ generation (n + 1) ω := fun h ↦ by
+        obtain ⟨hl, hp⟩ := mem_generation.1 h
+        exact hu (mem_generation.2
+          ⟨by simpa using hl, ((present_append_singleton ω u _).1 hp).1⟩)
+      simp only [indicator_of_notMem hu, indicator_of_notMem (hc _), tsum_zero]
+  · -- Every member of generation `n + 1` is a child, with a positive last letter.
+    intro v hv
+    obtain ⟨hl, hp⟩ := mem_generation.1 (mem_of_indicator_ne_zero hv)
+    rcases List.eq_nil_or_concat' v with rfl | ⟨u, i, rfl⟩
+    · simp at hl
+    · exact ⟨(u, i - 1), by simp [Nat.sub_add_cancel ((present_append_singleton ω u i).1 hp).2.1]⟩
+
+/-- The path measure of generation `n` only reads the families at the addresses of length less
+than `n`. -/
+theorem pathMeasure_congr {n : ℕ} {ω ω' : Environment}
+    (h : ∀ u : Address, u.length < n → ω u = ω' u) : pathMeasure n ω = pathMeasure n ω' := by
+  rw [pathMeasure_def, pathMeasure_def, generation_congr h]
+  congr 1 with u : 1
+  by_cases hu : u ∈ generation n ω'
+  · rw [indicator_of_mem hu, indicator_of_mem hu]
+    refine congrArg _ (path_congr (fun k hk ↦ h _ ?_) n)
+    rw [List.length_take]
+    have := (mem_generation.1 hu).1
+    omega
+  · rw [indicator_of_notMem hu, indicator_of_notMem hu]
+
 /-- The path measure is a measurable function of the field. -/
 @[fun_prop]
 theorem measurable_pathMeasure (n : ℕ) : Measurable (pathMeasure n) := by
   refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
   simp_rw [pathMeasure_apply]
-  refine Measurable.tsum fun u ↦ ?_
-  classical
-  simp only [Set.indicator_apply (s := generation n _)]
-  exact Measurable.ite (measurableSet_mem_generation n u)
-    ((measurable_const.indicator hs).comp (measurable_path n u)) measurable_const
+  exact Measurable.tsum fun u ↦ measurable_indicator_generation (measurable_one.indicator hs) u
 
 /-- The population measure is a measurable function of the field. -/
 @[fun_prop]
@@ -422,13 +546,11 @@ theorem lintegral_lintegral_pathMeasure (n : ℕ) (μ : Measure Environment)
     ∫⁻ ω, ∫⁻ x, F x ∂pathMeasure n ω ∂μ =
       ∑' u : Address, ∫⁻ ω in {ω | u ∈ generation n ω}, F (path n ω u) ∂μ := by
   classical
-  simp_rw [lintegral_pathMeasure, Set.indicator_apply (s := generation n _)]
-  rw [lintegral_tsum fun u ↦ ?_]
-  · congr 1 with u
-    rw [← lintegral_indicator (measurableSet_mem_generation n u)]
-    simp only [Set.indicator_apply, mem_ofPred_eq]
-  · exact (Measurable.ite (measurableSet_mem_generation n u)
-      (hF.comp (measurable_path n u)) measurable_const).aemeasurable
+  simp_rw [lintegral_pathMeasure]
+  rw [lintegral_tsum fun u ↦ (measurable_indicator_generation hF u).aemeasurable]
+  congr 1 with u
+  rw [← lintegral_indicator (measurableSet_mem_generation n u)]
+  simp only [Set.indicator_apply, mem_ofPred_eq]
 
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by

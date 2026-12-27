@@ -286,6 +286,12 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * x + s • extDeriv R S x := by
   simp [extDeriv]
 
+/-- The exterior derivative commutes with multiplication by a scalar whose Kähler differential
+vanishes. -/
+theorem extDeriv_smul_of_D_eq_zero {s : S} (hs : KaehlerDifferential.D R S s = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) : extDeriv R S (s • x) = s • extDeriv R S x := by
+  rw [extDeriv_smul, hs, map_zero, zero_mul, zero_add]
+
 /-- The logarithmic differential `u⁻¹ du` of a unit `u` is closed: its exterior derivative is
 `du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
 theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :
@@ -719,6 +725,28 @@ theorem map_id : map (AlgHom.id R A) = TauCeti.DGAlgHom.id (isDGAlgebra R A) :=
 theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
+
+/-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
+`ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/
+theorem map_eq_semilinearMap (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f x = ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) x := by
+  have h : (RingHomClass.toRingHom (map f) :
+      ExteriorAlgebra A Ω[A⁄R] →+* ExteriorAlgebra B Ω[B⁄R]) =
+      ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) :=
+    ExteriorAlgebra.ringHom_ext
+      (fun a ↦ by
+        rw [RingHom.coe_coe, map_algebraMap, ExteriorAlgebra.semilinearMap_algebraMap,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe])
+      (fun ω ↦ by
+        rw [RingHom.coe_coe, map_ι, ExteriorAlgebra.semilinearMap_ι])
+  simpa only [RingHom.coe_coe] using RingHom.congr_fun h x
+
+/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
 
 end Functoriality
 

@@ -8,11 +8,13 @@ module
 -- This import is public: `TestFunction` supplies `𝓓(Ω, ℝ)`, `Opens`, `lineDeriv`,
 -- `LocallyIntegrableOn` and the Bochner integral `∫ … ∂μ` appearing in every statement below.
 public import Mathlib.Analysis.Distribution.TestFunction
--- The next two imports are private: integration by parts is used only to prove that a classical
--- derivative is a weak one, and the injectivity of locally integrable functions into distributions
--- only to prove uniqueness, so downstream importers pay for neither.
+-- This import is private: integration by parts is used only to prove that a classical derivative
+-- is a weak one, so downstream importers do not pay for it.
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.Distribution.Distribution
+-- This import is public: distributions `𝓓'(Ω, F)`, their derivatives and the distribution
+-- `Distribution.ofFun` of a locally integrable function appear in the statement of
+-- `Distribution.lineDerivOp_ofFun_of_contDiffOn`; uniqueness also uses the injectivity of `ofFun`.
+public import Mathlib.Analysis.Distribution.Distribution
 -- This import is private: `locallyIntegrableOn_finsetSum` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_deriv`.
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -120,8 +122,8 @@ calculus of variations behind `TauCeti.HasWeakLineDerivOn.ae_eq`, get it from th
 ## The measure
 
 The defining identity is *not* the distributional derivative for an arbitrary `μ`, and is not
-advertised as one. Integrating against `μ` produces the adjoint of `∂_v` relative to `μ`: for a
-weighted `μ = volume.withDensity w`, the identity reads `∂_v (w • u) = w • u'` in the sense of
+advertised as one. Integrating against `μ` produces minus the adjoint of `∂_v` relative to `μ`: for
+a weighted `μ = volume.withDensity w`, the identity reads `∂_v (w • u) = w • u'` in the sense of
 distributions, a condition on `u` and `u'` in which the weight cannot be cancelled: it constrains
 `w • u'`, not `u'`, so a constant `u` need not have weak derivative `0`. When `μ` is an additive
 Haar measure on a finite-dimensional `E` with its Borel σ-algebra, hence a positive multiple of
@@ -205,6 +207,8 @@ weaken them for no gain.
 * `ContDiffOn.hasWeakFDerivOn_fderiv`: for an additive Haar measure on a finite-dimensional `E`
   with its Borel σ-algebra and a complete `F`, a `C¹` function on `Ω` has its classical derivative
   as weak derivative.
+* `Distribution.lineDerivOp_ofFun_of_contDiffOn`: under the same assumptions, the distributional
+  derivative of a `C¹` function on `Ω` is its classical derivative.
 * `TauCeti.hasWeakFDerivOn_of_forall_integral_fderiv_smul`: for a complete `F`, any `μ` and
   functions `u` and `U` that are locally integrable on the whole space, integration by parts on
   the whole space against every smooth function with compact support makes `U` a weak derivative
@@ -275,8 +279,9 @@ For the intended `μ`, an additive Haar measure on a finite-dimensional `E` with
 and `[μ.IsAddHaarMeasure]` on such an `E` is the hypothesis of every result identifying the two
 (`TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt` and `TauCeti.hasWeakLineDerivOn_const` among
 them). For a `μ` that is not translation invariant the
-identity is instead the adjoint of `∂_v` relative to `μ` — with a weight `w` it describes
-`∂_v (w • u)`, so a constant need not have weak derivative `0`; see the module docstring. -/
+identity instead makes `u'` minus the adjoint of `∂_v` relative to `μ`, applied to `u` — with a
+weight `w` it describes `∂_v (w • u)`, so a constant need not have weak derivative `0`; see the
+module docstring. -/
 def HasWeakLineDerivOn (μ : Measure E) (Ω : Opens E) (u u' : E → F) (v : E) : Prop :=
   CompleteSpace F ∧ LocallyIntegrableOn u Ω μ ∧ LocallyIntegrableOn u' Ω μ ∧
     ∀ φ : 𝓓(Ω, ℝ), ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ = -∫ x, (φ : E → ℝ) x • u' x ∂μ
@@ -1014,6 +1019,26 @@ theorem _root_.ContDiffOn.hasWeakFDerivOn_fderiv (hu : ContDiffOn ℝ 1 u Ω) :
 
 end Classical
 
+section Distribution
+
+open LineDeriv
+
+variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
+
+/-- **Classical derivatives are distributional derivatives.** For a function `f` of class `C¹` on
+`Ω`, the derivative along `v` of the distribution `f` is the distribution `x ↦ f'(x) v`. -/
+theorem _root_.Distribution.lineDerivOp_ofFun_of_contDiffOn {f : E → F} (μ : Measure E)
+    [μ.IsAddHaarMeasure] (hf : ContDiffOn ℝ 1 f Ω) (v : E) :
+    ∂_{v} (Distribution.ofFun Ω f μ ⊤) = Distribution.ofFun Ω (fun x ↦ fderiv ℝ f x v) μ ⊤ := by
+  have h := (hf.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakLineDerivOn v
+  obtain ⟨-, h₁, h₂, h⟩ := hasWeakLineDerivOn_iff_testFunction.1 h
+  ext φ
+  rw [Distribution.lineDerivOp_apply_apply, map_neg, Distribution.ofFun_apply h₁,
+    Distribution.ofFun_apply h₂, neg_eq_iff_eq_neg, ← h]
+  simp only [lineDerivOp, TestFunction.lineDerivCLM_apply_of_le le_top]
+
+end Distribution
+
 /-! ### `C¹` functions and test functions are weakly differentiable
 
 A function of class `C¹` on `Ω`, and in particular a test function, has its classical derivative
@@ -1051,11 +1076,11 @@ theorem hasWeakFDerivOn_testFunction (φ : 𝓓(Ω, ℝ)) :
     HasWeakFDerivOn μ Ω (φ : E → ℝ) fun x => innerSL ℝ (∇ (φ : E → ℝ) x) :=
   hasWeakFDerivOn_gradient_of_contDiffOn (φ.contDiff.of_le (by simp)).contDiffOn
 
-omit [BorelSpace E] [μ.IsAddHaarMeasure] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The gradient of a test function vanishes off its support, so pairing a field `g` with it
 over any set `s` containing that support is the same as over the whole space. -/
 theorem _root_.TestFunction.setIntegral_inner_gradient_eq_integral_inner_gradient
-    (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
+    [CompleteSpace E] (φ : 𝓓(Ω, ℝ)) (g : E → E) {s : Set E} (hs : tsupport (φ : E → ℝ) ⊆ s) :
     ∫ x in s, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = ∫ x, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [gradient, fderiv_of_notMem_tsupport ℝ fun h => hx (hs h)]

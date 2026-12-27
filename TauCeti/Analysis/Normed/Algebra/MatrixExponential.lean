@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Matrix.Mul
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -41,7 +42,8 @@ The file also records the exponential identities that are specific to matrices: 
 laws `exp A * exp (-A) = 1` and `exp (-A) * exp A = 1`, together with their forms against an
 arbitrary factor, for an arbitrary matrix over any complete normed entry ring; the invariance of
 the trace under conjugation by the two exponential weights in either order, which needs
-commutative entries; the entrywise effect of conjugating by the exponential line of a real
+commutative entries, as does passing conjugation by an invertible matrix inside a product of
+exponentials; the entrywise effect of conjugating by the exponential line of a real
 diagonal matrix; the half-split identity `exp A = exp (A / 2) * exp (A / 2)`; and, for a
 Hermitian matrix `K`, the positivity of `Tr (exp K)` and of `x ↦ Tr (exp K * x)`, and the
 criterion `det (exp K) = 1 ↔ trace K = 0`.
@@ -72,7 +74,8 @@ exponential of its eigenvalue.
 
 * `Matrix.exp_series_hasSum_exp_apply`: the rational exponential series at a matrix entry.
 * `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
-  exponential.
+  exponential; `Matrix.exp_smul_map`: applying a continuous `𝕜`-algebra homomorphism entrywise
+  commutes with `M ↦ exp (c • M)` for `c : 𝕜`.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -114,6 +117,9 @@ exponential of its eigenvalue.
   unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
+* `Matrix.list_prod_map_exp_conj`: conjugation by an invertible matrix passes inside a product of
+  matrix exponentials, `∏ exp (U A U⁻¹) = U (∏ exp A) U⁻¹`, extending Mathlib's `Matrix.exp_conj`
+  to lists.
 * `Matrix.exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply`: conjugating by the exponential
   line of a real diagonal matrix `diagonal d` multiplies entry `(i, j)` by `e^{t (d j - d i)}`.
 * `Matrix.exp_eq_mul_exp_half`: the exponential of a matrix is the square of its half.
@@ -306,6 +312,16 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
   (NormedSpace.map_exp (Matrix.reindexRingEquiv R e) (continuous_id.matrix_reindex e e) M).symm
 
 end EntrySeries
+
+/-- Applying a continuous `𝕜`-algebra homomorphism to the entries of a matrix commutes with
+`M ↦ exp (c • M)`, for every scalar `c : 𝕜`. -/
+theorem exp_smul_map {𝕜 R S F l : Type*} [NormedField 𝕜] [NormedAlgebra ℚ 𝕜] [NormedRing R]
+    [NormedAlgebra 𝕜 R] [CompleteSpace R] [Ring S] [TopologicalSpace S] [IsTopologicalRing S]
+    [T2Space S] [Algebra 𝕜 S] [FunLike F R S] [AlgHomClass F 𝕜 R S] [Fintype l] [DecidableEq l]
+    (f : F) (hf : Continuous f) (c : 𝕜) (M : Matrix l l R) :
+    exp (c • M.map f) = (exp (c • M)).map f := by
+  let +nondep : NormedAlgebra ℚ R := .restrictScalars ℚ 𝕜 R
+  rw [← Matrix.map_smul _ _ fun a ↦ map_smul f c a, exp_map f hf]
 
 section StrictBlockTriangular
 
@@ -656,6 +672,18 @@ theorem trace_exp_neg_mul_mul_exp (A x : Matrix m m 𝔸) :
 theorem trace_exp_mul_mul_exp_neg (A x : Matrix m m 𝔸) :
     (NormedSpace.exp A * x * NormedSpace.exp (-A)).trace = x.trace := by
   rw [Matrix.trace_mul_comm (NormedSpace.exp A * x) (NormedSpace.exp (-A)), exp_neg_mul_exp_mul]
+
+/-- Conjugation by an invertible matrix passes inside a product of matrix exponentials. -/
+theorem list_prod_map_exp_conj {U : Matrix m m 𝔸} (hU : IsUnit U) (L : List (Matrix m m 𝔸)) :
+    ((L.map fun A ↦ U * A * U⁻¹).map NormedSpace.exp).prod =
+      U * (L.map NormedSpace.exp).prod * U⁻¹ := by
+  have hdet : IsUnit U.det := (isUnit_iff_isUnit_det U).mp hU
+  have hUU : U⁻¹ * U = 1 := nonsing_inv_mul U hdet
+  have h := list_prod_map_mul_eq_mul_list_prod_map L U
+    (fun A ↦ NormedSpace.exp (U * A * U⁻¹)) NormedSpace.exp
+    fun A _ ↦ by rw [exp_conj U A hU, Matrix.mul_assoc, hUU, Matrix.mul_one]
+  rw [List.map_map, Function.comp_def, ← h, Matrix.mul_assoc, mul_nonsing_inv U hdet,
+    Matrix.mul_one]
 
 end CommutativeEntries
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.Single.Coproduct
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -51,7 +52,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
 
 ## Main definitions and results
 
-* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms.
+* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms
+  and shifts.
 * `CategoryTheory.Limits.IsZero.isKFlat`: every zero complex is K-flat.
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
   under homotopy equivalence and shifts.
@@ -157,6 +159,13 @@ lemma isKFlat_shift_iff (K : CochainComplex C ℤ) (n : ℤ) : (K⟦n⟧).IsKFla
   ⟨fun _ ↦ isKFlat_of_iso (K := (K⟦n⟧)⟦-n⟧)
     ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
     fun _ ↦ inferInstance⟩
+
+variable (C) in
+instance : (CochainComplex.kFlat C).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n := ⟨fun K hK ↦ by
+    rw [kFlat_iff] at hK
+    rw [ObjectProperty.prop_shift_iff, kFlat_iff]
+    infer_instance⟩
 
 end CochainComplex
 

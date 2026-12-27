@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
 public import TauCeti.Geometry.Manifold.Morse.DG.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
-import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CollaredHomotopy
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Manifold
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
 
 /-!
 # Representing chain systems of the Morse trajectory spaces are unique up to homotopy
@@ -26,24 +25,21 @@ and `∂L(x, y)` for its boundary, the trajectories that break
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex`) is the twisted complex of the Barraud–Cornea
 cocycle of a twisting chain system on the trajectory spaces, chosen to represent their
 fundamental classes relative to the boundary. This file shows that the choice does not matter
-among chain systems representing the same relative classes in index differences at most three,
-and among chain systems representing the fundamental classes in every index difference in which
-the boundaries are collared, in particular in index differences at most two.
+among chain systems representing the same relative classes, in every index difference and with
+coefficients in every commutative ring.
 
 Two twisting chain systems representing the same relative classes are joined by a homotopy
-(`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`) as soon as the composition maps
-are associative and land in the boundaries, and the maps
-`H_n(L(x, y)) → H_n(L(x, y), ∂L(x, y))`, `n = ind x - ind y - 1`, are injective whenever
-`ind y < ind x`. The first two conditions hold for the trajectory spaces in every index difference.
-This file checks the third when no two critical points have Morse indices differing by more than
-three. By the long exact sequence of the pair it suffices that `H_n(∂L(x, y))` vanishes:
+(`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`) as soon as the composition maps are
+associative and land in the boundaries, and the maps `H_n(L(x, y)) → H_n(L(x, y), ∂L(x, y))`,
+`n = ind x - ind y - 1`, are injective whenever `ind y < ind x`. The first two conditions hold for
+the trajectory spaces in every index difference. This file checks the third, also in every index
+difference. By the long exact sequence of the pair it suffices that `H_n(∂L(x, y))` vanishes:
 
 * if `ind x ≤ ind y + 1`, then the boundary is empty
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`);
-* if `ind x = ind y + 2` or `ind x = ind y + 3`, then the boundary is a manifold of dimension
-  `n - 1` (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`): a discrete set
-  of trajectories broken once in index difference two, and a one-dimensional manifold in index
-  difference three, also at its corners, the trajectories broken twice. So its cubical homology
+* if `ind y + 2 ≤ ind x`, then the boundary is a manifold of dimension `n - 1`, also at its corners,
+  the trajectories that break more than once
+  (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`). So its cubical homology
   vanishes in degree `n`, above its dimension
   (`TauCeti.isZero_normalizedCubicalChainComplex_homology_of_lt`).
 
@@ -55,29 +51,16 @@ specified isomorphism is obtained by applying
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` to a homotopy given by
 `nonempty_homotopy_of_isRepresenting`.
 
-When the boundary `∂L(x, y)` is collared, the injectivity holds in every index difference, since
-the unbroken trajectories form a manifold of dimension `n`, open in the compact space `L(x, y)`:
-this is the general uniqueness theorem for spaces with collared boundaries
-(`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy_of_isCollared`).
 With coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, the
-fundamental class relative to a collared boundary is unique
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel_of_isCollared`).
-So if the boundaries are collared whenever some trajectory breaks, any two twisting chain systems
-representing the fundamental classes are homotopic
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isCollared`) and give
-isomorphic DG Morse complexes
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso_of_isCollared`), in
-every index difference; under the same collars and charts of the boundaries such chain systems
-exist (`IsMorseSmale.exists_isRepresenting_of_isCollared`). In index differences at most two the
-boundaries are collared, so there any two twisting chain systems representing the fundamental
-classes are homotopic
+fundamental class relative to the boundary is unique
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel`).
+So any two twisting chain systems representing the fundamental classes are homotopic
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`) and give
 isomorphic DG Morse complexes
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`), and representing
-chain systems of the fundamental classes exist
-(`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). So the DG Morse complex of a
-representing chain system does not depend on the chain system, up to isomorphism. This is the
-uniqueness half of Barraud and Cornea's representing chain systems.
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`). Such chain systems
+exist (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). So the DG Morse complex of a
+representing chain system does not depend on the chain system, up to isomorphism. This
+is the uniqueness half of Barraud and Cornea's representing chain systems.
 
 Representing chain systems of the fundamental classes are also natural under diffeomorphisms. Let
 `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a
@@ -90,7 +73,7 @@ chain system of `X'` representing the fundamental classes
 (`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`) represents the fundamental classes of the
 trajectory spaces of `X` (`exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback`,
 in the namespace `TauCeti.IsAdaptedPseudoGradient`).
-In index differences at most two, with coefficients in a ring whose only unit is `1`, the DG Morse
+With coefficients in a ring whose only unit is `1`, the DG Morse
 complex of `f' ∘ σ` of any representing chain system is therefore isomorphic to the DG Morse
 complex of `f'` of any representing chain system
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph`).
@@ -99,18 +82,15 @@ complex of `f'` of any representing chain system
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary`: in index difference at
-  most three, `H_n(L(x, y)) → H_n(L(x, y), ∂L(x, y))` is injective for `n = ind x - ind y - 1`.
-* `nonempty_homotopy_of_isRepresenting`: in index differences at most three, two twisting chain
-  systems representing the same classes are homotopic.
+* `injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary`: the map
+  `H_n(L(x, y)) → H_n(L(x, y), ∂L(x, y))` is injective for `n = ind x - ind y - 1`.
+* `nonempty_homotopy_of_isRepresenting`: two twisting chain systems representing the same classes
+  are homotopic, in every index difference and with coefficients in every commutative ring.
 * `nonempty_dgMorseComplex_iso_of_isRepresenting`: so their DG Morse complexes are isomorphic.
-* `nonempty_homotopy_of_isCollared`, `nonempty_dgMorseComplex_iso_of_isCollared`: in every index
-  difference, when the boundaries are collared, with coefficients in a ring whose only unit is `1`,
-  two chain systems representing the fundamental classes are homotopic and give isomorphic DG
-  Morse complexes.
-* `nonempty_homotopy_of_subsingleton_units`, `nonempty_dgMorseComplex_iso`: the same in index
-  differences at most two, with no hypothesis on the boundaries.
-* `nonempty_dgMorseComplex_iso_of_diffeomorph`: in the same range, the DG Morse complexes of
+* `nonempty_homotopy_of_subsingleton_units`, `nonempty_dgMorseComplex_iso`: with coefficients in a
+  ring whose only unit is `1`, two chain systems representing the fundamental classes are homotopic
+  and give isomorphic DG Morse complexes.
+* `nonempty_dgMorseComplex_iso_of_diffeomorph`: with these coefficients, the DG Morse complexes of
   representing chain systems are invariant under diffeomorphisms.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -154,15 +134,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
-/-- **The trajectory spaces satisfy the injectivity condition of homotopy uniqueness** in index
-difference at most three: for `n = ind x - ind y - 1`, the map
+/-- **The trajectory spaces satisfy the injectivity condition of homotopy uniqueness**, in every
+index difference: for `n = ind x - ind y - 1`, the map
 `H_n(L(x, y)) → H_n(L(x, y), ∂L(x, y))` of normalized cubical homology is injective, with
 coefficients in any ring. By the long exact sequence of the pair its kernel comes from
 `H_n(∂L(x, y))`, which vanishes because the boundary is empty in index difference at most one, and
-a manifold of dimension `n - 1` in index differences two and three. -/
+a manifold of dimension `n - 1` otherwise. -/
 theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
-    (k : Type (max u v)) [Ring k] {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3) :
+    (k : Type (max u v)) [Ring k] (x y : criticalPoints 𝓘(ℝ, E) f) :
     Function.Injective (HomologicalComplex.homologyMap
       (cokernel.π ((normalizedCubicalChainComplex k).map
         (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
@@ -179,7 +158,7 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
   · -- Otherwise the boundary is a manifold of dimension `ind x - ind y - 2`, one less than the
     -- degree `ind x - ind y - 1`.
     obtain ⟨_⟩ := h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-      (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2) hxy
+      (p := x) (r := y) (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
       fun _ ↦ by omega
     have : IsZero (((normalizedCubicalChainComplex k).obj
         (TopCat.of (hX.morseBrokenTrajectorySpaceBoundary c x y))).homology
@@ -191,15 +170,13 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
     -- `TopPair.ofSubset` is `TopCat.of` of the subset, by unfolding the abbreviation.
     exact this
 
-/-- **Representing chain systems of the Morse trajectory spaces are unique up to homotopy** in
-index differences at most three. If no two critical points have Morse indices differing by more
-than three, then any two twisting chain systems on the trajectory spaces representing the same
-classes of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` are joined by a homotopy of twisting chain
-systems. -/
+/-- **Representing chain systems of the Morse trajectory spaces are unique up to homotopy**, in
+every index difference and with coefficients in every commutative ring `k`
+(Barraud–Damian–Humilière–Oancea, Proposition 5.2.8). Any two twisting chain systems on the
+trajectory spaces representing the same classes of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` are
+joined by a homotopy of twisting chain systems. -/
 theorem nonempty_homotopy_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {k : Type (max u v)} [CommRing k]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3)
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -220,18 +197,15 @@ theorem nonempty_homotopy_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E
   hS.nonempty_homotopy hS' (hX.morseBrokenTrajectorySpaceComp_assoc hc)
     (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense)
     fun x y _ ↦ h.injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary hf hc
-      hdense k (hind x y)
+      hdense k x y
 
-/-- **The DG Morse complex does not depend on the representing chain system** in index
-differences at most three. If no two critical points have Morse indices differing by more than
-three, then two twisting chain systems on the trajectory spaces representing the same classes give
-isomorphic DG Morse complexes, with coefficients in any DG local system. A specified isomorphism is
+/-- **The DG Morse complex does not depend on the representing chain system.** Two twisting chain
+systems on the trajectory spaces representing the same classes give isomorphic DG Morse complexes,
+in every index difference and with coefficients in any DG local system. A specified isomorphism is
 obtained by applying `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` to a homotopy
 given by `nonempty_homotopy_of_isRepresenting`. -/
 theorem nonempty_dgMorseComplex_iso_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {k : Type (max u v)} [CommRing k]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 3)
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -252,7 +226,7 @@ theorem nonempty_dgMorseComplex_iso_of_isRepresenting [Fintype (criticalPoints �
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :
     Nonempty (hX.dgMorseComplex hf hdense hθ hc S 𝓕 ≅ hX.dgMorseComplex hf hdense hθ hc S' 𝓕) := by
   classical
-  exact (h.nonempty_homotopy_of_isRepresenting hf hc hdense hind hS hS').map fun T ↦
+  exact (h.nonempty_homotopy_of_isRepresenting hf hc hdense hS hS').map fun T ↦
     hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc h T 𝓕
 
 end SameClasses
@@ -270,22 +244,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
-/-- **Representing chain systems of the fundamental classes are unique up to homotopy when the
-boundaries are collared**, in every index difference (Barraud–Damian–Humilière–Oancea,
-Proposition 5.2.8, given the collars). Let `k` be a commutative ring whose only unit is `1`, such
-as `ZMod 2`, and suppose that the boundary `∂L(x, y)` is collared whenever `ind y + 1 < ind x`.
-Let `S` and `S'` be twisting chain systems on the trajectory spaces representing classes `μ x y`
-and `μ' x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local homology at
-every unbroken trajectory. Then these classes agree
-(`existsUnique_isFundamentalClassRel_of_isCollared`), and there is a homotopy from `S` to `S'`, by
-`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy_of_isCollared` applied to the
-inclusions of the unbroken trajectories. -/
-theorem nonempty_homotopy_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+/-- **Representing chain systems of the fundamental classes are unique up to homotopy**, in every
+index difference. Let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`. Let `S`
+and `S'` be twisting chain systems on the trajectory spaces representing classes `μ x y` and
+`μ' x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local homology at every
+unbroken trajectory. Then these classes agree (`existsUnique_isFundamentalClassRel`), and there is a
+homotopy from `S` to `S'` (`nonempty_homotopy_of_isRepresenting`). -/
+theorem nonempty_homotopy_of_subsingleton_units [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-          hX.morseBrokenTrajectorySpace c x y))
     {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -309,11 +275,6 @@ theorem nonempty_homotopy_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)
       (ι := hX.morseBrokenTrajectorySpaceComp hc)
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ') :
     Nonempty (S.Homotopy S') := by
-  -- In index difference one the boundary is empty, hence collared too.
-  have hcol' (x y : criticalPoints 𝓘(ℝ, E) f) :
-      IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-        hX.morseBrokenTrajectorySpace c x y) :=
-    h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y)
   -- `S'` represents the classes `μ`, which are the classes `μ'`.
   replace hS' : TwistingChainSystem.IsRepresenting
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
@@ -321,59 +282,21 @@ theorem nonempty_homotopy_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ :=
     (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ by
       have hyx' := Nat.cast_lt.1 hyx
-      rw [(h.existsUnique_isFundamentalClassRel_of_isCollared hf hc hdense k hyx'
-        (hcol' x y)).unique (hμ x y hyx') (hμ' x y hyx')]
+      rw [(h.existsUnique_isFundamentalClassRel hf hc hdense k hyx').unique (hμ x y hyx')
+        (hμ' x y hyx')]
       exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hyx
-  have := h.compactSpace_morseBrokenTrajectorySpace hf hc
-  let (x y : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (EuclideanSpace ℝ
-      (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat))
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ :=
-    (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-      fun _ ↦ by omega).some
-  -- Write the boundaries as complements of the unbroken trajectories, as the general theorem does.
-  suffices ∀ {A : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y))},
-      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-          TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ = A x y) →
-      ∀ {ν : ∀ x y : criticalPoints 𝓘(ℝ, E) f, ((TopPair.ofSubset (A x y)).cubicalChainComplex
-        k).homology ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y -
-          1).toNat},
-      TwistingChainSystem.IsRepresenting
-        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (ι := hX.morseBrokenTrajectorySpaceComp hc) A S ν →
-      TwistingChainSystem.IsRepresenting
-        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (ι := hX.morseBrokenTrajectorySpaceComp hc) A S' ν →
-      Nonempty (S.Homotopy S') from this (fun _ _ ↦ by rw [Subtype.range_coe, compl_compl]) hS hS'
-  intro A hA ν hS hS'
-  obtain rfl := funext₂ hA
-  exact hS.nonempty_homotopy_of_isCollared hS'
-    (F := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ EuclideanSpace ℝ
-      (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat))
-    (fun x y ↦ (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
-      |>.isOpenEmbedding_subtypeVal)
-    (fun _ _ _ ↦ finrank_euclideanSpace_fin)
-    (fun x y _ ↦ by rw [Subtype.range_coe, compl_compl]; exact hcol' x y)
-    (hX.morseBrokenTrajectorySpaceComp_assoc hc) fun x z y ↦ by
-      rw [Subtype.range_coe, compl_compl]
-      exact hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense x z y
+  exact h.nonempty_homotopy_of_isRepresenting hf hc hdense hS hS'
 
-/-- **The DG Morse complex does not depend on the representing chain system when the boundaries
-are collared**, in every index difference. Let `k` be a commutative ring whose only unit is `1`,
-such as `ZMod 2`, and suppose that the boundary `∂L(x, y)` is collared whenever
-`ind y + 1 < ind x`. Let `S` and `S'` be twisting chain systems on the trajectory spaces
-representing classes of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local
-homology at every unbroken trajectory, the fundamental classes relative to the boundary. Then for
-every DG local system `𝓕` the DG Morse complexes of `S` and `S'` are isomorphic, through the
-continuation isomorphism `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` of a
-homotopy from `S` to `S'` (`nonempty_homotopy_of_isCollared`). -/
-theorem nonempty_dgMorseComplex_iso_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+/-- **The DG Morse complex does not depend on the representing chain system**, in every index
+difference. Let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`. Let `S` and `S'`
+be twisting chain systems on the trajectory spaces representing classes of
+`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local homology at every unbroken
+trajectory, the fundamental classes relative to the boundary. Then for every DG local system `𝓕`
+the DG Morse complexes of `S` and `S'` are isomorphic, through the continuation isomorphism
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` of a homotopy from `S` to `S'`
+(`nonempty_homotopy_of_subsingleton_units`). -/
+theorem nonempty_dgMorseComplex_iso [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-          hX.morseBrokenTrajectorySpace c x y))
     {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -400,91 +323,8 @@ theorem nonempty_dgMorseComplex_iso_of_isCollared [Fintype (criticalPoints 𝓘(
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :
     Nonempty (hX.dgMorseComplex hf hdense hθ hc S 𝓕 ≅ hX.dgMorseComplex hf hdense hθ hc S' 𝓕) := by
   classical
-  exact (h.nonempty_homotopy_of_isCollared hf hc hdense k hcol hμ hμ' hS hS').map
+  exact (h.nonempty_homotopy_of_subsingleton_units hf hc hdense k hμ hμ' hS hS').map
     (hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc h · 𝓕)
-
-/-- **Representing chain systems of the fundamental classes are unique up to homotopy** in index
-difference at most two (Barraud–Damian–Humilière–Oancea, Proposition 5.2.8, in this range).
-Suppose that no two critical points have Morse indices differing by more than two, as for every
-Morse function on a surface, and let `k` be a commutative ring whose only unit is `1`, such as
-`ZMod 2`. Let `S` and `S'` be twisting chain systems on the trajectory spaces representing classes
-`μ x y` and `μ' x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local
-homology at every unbroken trajectory, as the chain systems of
-`exists_isRepresenting_of_subsingleton_units` do. Then these classes agree, and there is a homotopy
-from `S` to `S'`. This is `nonempty_homotopy_of_isCollared`: in index difference two the boundary
-is collared. -/
-theorem nonempty_homotopy_of_subsingleton_units [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2)
-    {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
-    (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsFundamentalClassRel (μ x y))
-    (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsFundamentalClassRel (μ' x y))
-    {S S' : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) k}
-    (hS : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ)
-    (hS' : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ') :
-    Nonempty (S.Homotopy S') :=
-  h.nonempty_homotopy_of_isCollared hf hc hdense k
-    (fun x y _ ↦ h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_two hf hc (hdense x y)
-      (hind x y)) hμ hμ' hS hS'
-
-/-- **The DG Morse complex does not depend on the representing chain system** in index difference
-at most two. Suppose that no two critical points have Morse indices differing by more than two,
-and let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`. Let `S` and `S'` be
-twisting chain systems on the trajectory spaces representing classes `μ x y` and `μ' x y` of
-`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` that generate the local homology at every unbroken
-trajectory, the fundamental classes relative to the boundary. Then for every DG local system `𝓕`
-the DG Morse complexes of `S` and `S'` are isomorphic, through the continuation isomorphism
-`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` of a homotopy from `S` to `S'`
-(`nonempty_dgMorseComplex_iso_of_isCollared`: in index difference two the boundary is collared). -/
-theorem nonempty_dgMorseComplex_iso [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2)
-    {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
-    (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsFundamentalClassRel (μ x y))
-    (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsFundamentalClassRel (μ' x y))
-    {S S' : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) k}
-    (hS : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ)
-    (hS' : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ')
-    {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :
-    Nonempty (hX.dgMorseComplex hf hdense hθ hc S 𝓕 ≅ hX.dgMorseComplex hf hdense hθ hc S' 𝓕) :=
-  h.nonempty_dgMorseComplex_iso_of_isCollared hf hc hdense k
-    (fun x y _ ↦ h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_two hf hc (hdense x y)
-      (hind x y)) hμ hμ' hS hS' hθ 𝓕
 
 end FundamentalClasses
 
@@ -583,11 +423,10 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
     fun x y hyx ↦ (hμ x y (by exact_mod_cast hyx)).2⟩
 
 include hσX in
-/-- **The DG Morse complex is invariant under diffeomorphisms** in index differences at most two.
-Let `σ : M → M'` be a diffeomorphism intertwining a Morse–Smale pseudo-gradient `X` adapted to
-`f' ∘ σ` with a pseudo-gradient `X'` adapted to `f'`, where no two critical points of `f'` have
-Morse indices differing by more than two, and let `k` be a commutative ring whose only unit is
-`1`, such as `ZMod 2`. Then the DG Morse complex of `f' ∘ σ` of any twisting chain system `S`
+/-- **The DG Morse complex is invariant under diffeomorphisms.** Let `σ : M → M'` be a
+diffeomorphism intertwining a Morse–Smale pseudo-gradient `X` adapted to `f' ∘ σ` with a
+pseudo-gradient `X'` adapted to `f'`, and let `k` be a commutative ring whose only unit is `1`,
+such as `ZMod 2`. Then the DG Morse complex of `f' ∘ σ` of any twisting chain system `S`
 representing the fundamental classes, evaluated through `θ ∘ σ`, is isomorphic to the DG Morse
 complex of `f'` of any twisting chain system `S'` representing the fundamental classes, evaluated
 through `θ`, with coefficients in every DG local system `𝓕`. The isomorphism is the continuation
@@ -598,8 +437,6 @@ theorem IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph [Countable ι]
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f')
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f', Ioo (f' y) (f' x) ⊆ closure (range c))
     (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
-      manifoldMorseIndex 𝓘(ℝ, E) f' x ≤ manifoldMorseIndex 𝓘(ℝ, E) f' y + 2)
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
       ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -640,15 +477,10 @@ theorem IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph [Countable ι]
         (ne_apply_of_comp rfl hc) S 𝓕 ≅
       hX'.dgMorseComplex hf hdense hθ hc S' 𝓕) := by
   classical
-  have hind' : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
-      manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x ≤ manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y + 2 :=
-    fun x y ↦ by
-      simpa only [hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl] using
-        hind (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)
   obtain ⟨ν, hν, hSν⟩ :=
     exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback hX hX' hσX hc k hμ' hS'
   exact (h.nonempty_dgMorseComplex_iso ((isMorse_comp_diffeomorph_iff σ).2 hf)
-    (ne_apply_of_comp rfl hc) (Ioo_subset_closure_range_of_comp rfl hdense) k hind' hμ hν hS hSν
+    (ne_apply_of_comp rfl hc) (Ioo_subset_closure_range_of_comp rfl hdense) k hμ hν hS hSν
     (comp_apply_eq_of_comp rfl hθ) 𝓕).map
     (· ≪≫ hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕)
 

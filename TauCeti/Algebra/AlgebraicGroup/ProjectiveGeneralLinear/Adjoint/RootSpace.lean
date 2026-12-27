@@ -23,6 +23,9 @@ The calculation uses the inner-derivation model of the tangent algebra. The ambi
 weight criterion from `HopfIdeal.Adjoint.WeightSpace` detects off-diagonal entries
 of an inner representative and differences of its diagonal entries. Scalar matrices
 act trivially, so this detects the whole root space without dividing by the rank.
+In terms of matrices, a matrix whose tangent vector has weight `α` vanishes at every off-diagonal
+position `(i, j)` with `ε_i - ε_j ≠ α` (`apply_eq_zero_of_mem_adjointWeightSpace`), and the tangent
+vector of a diagonal matrix has trivial weight (`mem_adjointWeightSpace_one_of_isDiag`).
 The characteristic API follows `SpecialLinear.Adjoint.Comodule`.
 
 ## References
@@ -151,6 +154,14 @@ theorem rootVector_ne_zero [Nontrivial R]
   have he : (1 : R) = 0 := rootVector_smul_left_injective p (by simp [h])
   exact one_ne_zero he
 
+/-- The normalized root vector of `(i, j)` is the tangent vector given by the matrix unit
+`E_ij`. -/
+theorem cotangentLinearEquiv_rootVector (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
+    Derivation.cotangentLinearEquiv (R := R) (B := R) (rootVector (R := R) p) =
+      tangentOfMatrix (r + 1) (single p.val.1 p.val.2 1) :=
+  tangentEnd_injective (r + 1) <| by
+    rw [tangentEnd_cotangentLinearEquiv_rootVector, tangentEnd_tangentOfMatrix]
+
 variable [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra (r + 1) R))]
 
 /-- A tangent vector has torus weight `α` exactly when its ambient matrix entries
@@ -219,6 +230,43 @@ private theorem mem_adjointWeightSpace_iff_of_inner
       simp [conjugationMatrix_apply, Matrix.one_apply, hik,
         hoff i k hik (by rwa [hweight] at hw)]
     · simp [conjugationMatrix_apply, hik, hlj]
+
+/-- A matrix whose tangent vector has torus weight `α` vanishes at every off-diagonal position
+`(i, j)` with `ε_i - ε_j ≠ α`. -/
+theorem apply_eq_zero_of_mem_adjointWeightSpace {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    {X : Matrix (Fin (r + 1)) (Fin (r + 1)) R}
+    (hX : (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm (tangentOfMatrix (r + 1) X) ∈
+      Derivation.adjointWeightSpace (diagonalTorusCoordinateMap r R).hom α)
+    {p : SplitTorus.CoordinateRootIndex (Fin (r + 1))}
+    (hp : Multiplicative.ofAdd ((diagonalRootDatum.{u} r).root p) ≠ α) :
+    X p.val.1 p.val.2 = 0 := by
+  have h := (mem_adjointWeightSpace_iff _ _).1 hX (finProdFinEquiv p.val)
+    (finProdFinEquiv (p.val.2, p.val.2)) ?_
+  · rw [LinearEquiv.apply_symm_apply,
+      tangentMatrix_eq_of_tangentEnd_eq _ _ X (tangentEnd_tangentOfMatrix _ X)] at h
+    simpa [conjugationMatrix_apply, Matrix.one_apply, p.property] using h
+  · refine fun hw ↦ hp (hw ▸ Multiplicative.toAdd.injective ?_)
+    ext i
+    simp
+
+/-- The tangent vector of a diagonal matrix has trivial torus weight. -/
+theorem mem_adjointWeightSpace_one_of_isDiag
+    {X : Matrix (Fin (r + 1)) (Fin (r + 1)) R} (hX : X.IsDiag) :
+    (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm (tangentOfMatrix (r + 1) X) ∈
+      Derivation.adjointWeightSpace (diagonalTorusCoordinateMap r R).hom 1 := by
+  refine (mem_adjointWeightSpace_iff _ _).2 fun a b hab ↦ ?_
+  have hne : a ≠ b := by
+    rintro rfl
+    exact hab (by simp [SplitTorus.weightCharacter_eq_one_iff])
+  rw [LinearEquiv.apply_symm_apply,
+    tangentMatrix_eq_of_tangentEnd_eq _ _ X (tangentEnd_tangentOfMatrix _ X)]
+  obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective a
+  obtain ⟨⟨k, l⟩, rfl⟩ := finProdFinEquiv.surjective b
+  by_cases hik : i = k <;> by_cases hlj : l = j
+  · simp_all
+  · simp [conjugationMatrix_apply, hX hlj, Matrix.one_apply, hlj]
+  · simp [conjugationMatrix_apply, hX hik, Matrix.one_apply, hik]
+  · simp [conjugationMatrix_apply, hik, hlj]
 
 /-- An elementary projective root vector belongs to its datum's adjoint weight space. -/
 theorem rootVector_mem_adjointWeightSpace

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -29,55 +30,40 @@ namespace LinearEquiv
 
 open Module
 
-variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
-  [Module R M'] [Module.Free R M] [Module.Finite R M] {σ σ' : R →+* R} [RingHomInvPair σ σ']
+variable {R S M M' : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid M'] [Module S M'] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
   [RingHomInvPair σ' σ]
 
 /-- Endomorphisms related by a semilinear equivalence `j`, `T' (j x) = j (T x)`, have traces
-related by its twist: `tr T' = σ (tr T)`. -/
-theorem trace_eq_map_trace (j : M ≃ₛₗ[σ] M') {T : M →ₗ[R] M} {T' : M' →ₗ[R] M'}
+related by its twist: `tr T' = σ (tr T)`. Without a finite basis both traces vanish. -/
+theorem trace_eq_map_trace (j : M ≃ₛₗ[σ] M') {T : M →ₗ[R] M} {T' : M' →ₗ[S] M'}
     (h : ∀ x, T' (j x) = j (T x)) :
-    LinearMap.trace R M' T' = σ (LinearMap.trace R M T) := by
+    LinearMap.trace S M' T' = σ (LinearMap.trace R M T) := by
   classical
-  let b := Module.Free.chooseBasis R M
-  -- `j` carries the basis `b` of `M` to a basis of `M'`.
-  have hli : LinearIndependent R fun i ↦ j (b i) :=
-    b.linearIndependent.map_of_injective_injectiveₛ σ' j.toAddEquiv.toAddMonoidHom
-      (fun _ _ hab ↦ by simpa using congrArg σ hab) j.injective fun r x ↦ by simp [map_smulₛₗ]
-  have hsp : ⊤ ≤ Submodule.span R (Set.range fun i ↦ j (b i)) := by
-    intro y _
-    rw [← j.apply_symm_apply y, ← b.sum_repr (j.symm y), map_sum]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [map_smulₛₗ]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  let b' := Basis.mk hli hsp
-  rw [LinearMap.trace_eq_matrix_trace R b' T', LinearMap.trace_eq_matrix_trace R b T,
-    Matrix.trace, Matrix.trace, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hT : T' (b' i) = ∑ k, σ (b.repr (T (b i)) k) • b' k := by
-    rw [Basis.mk_apply, h, ← b.sum_repr (T (b i)), map_sum]
-    simp [b', map_smulₛₗ]
-  simp only [Matrix.diag, LinearMap.toMatrix_apply, hT, b'.repr_sum_self]
+  by_cases hb : ∃ s : Finset M, Nonempty (Basis s R M)
+  · obtain ⟨s, ⟨b⟩⟩ := hb
+    rw [LinearMap.trace_eq_matrix_trace S (b.mapₛₗ j) T', LinearMap.trace_eq_matrix_trace R b T,
+      Matrix.trace, Matrix.trace, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [LinearMap.toMatrix_apply, h]
+  · have hb' : ¬ ∃ s : Finset M', Nonempty (Basis s S M') := fun ⟨_, ⟨b'⟩⟩ ↦
+      hb ⟨_, ⟨(b'.mapₛₗ j.symm).reindexFinsetRange⟩⟩
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
+      TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb']
 
 end LinearEquiv
 
 namespace LinearMap
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}
-  [RingHomInvPair σ σ] [RingHomCompTriple σ σ (RingHom.id R)]
+  [RingHomInvPair σ σ]
 
 /-- Conjugating an endomorphism by a `σ`-semilinear involution `K` twists its trace by `σ`:
 `tr (K ∘ f ∘ K) = σ (tr f)`. For a conjugate-linear involution of a complex vector space the
 traces are complex conjugate. Without a finite basis both traces vanish. -/
 theorem trace_comp_comp_of_involutive {K : M →ₛₗ[σ] M} (hK : Function.Involutive K)
-    (f : M →ₗ[R] M) : trace R M ((K.comp f).comp K) = σ (trace R M f) := by
-  by_cases hb : ∃ s : Finset M, Nonempty (Module.Basis s R M)
-  · obtain ⟨s, ⟨b⟩⟩ := hb
-    have : Module.Free R M := .of_basis b
-    have : Module.Finite R M := .of_basis b
-    exact (LinearEquiv.ofInvolutive K hK).trace_eq_map_trace fun x ↦ by
-      simp [LinearEquiv.coe_ofInvolutive, hK x]
-  · simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb]
+    (f : M →ₗ[R] M) : trace R M ((K.comp f).comp K) = σ (trace R M f) :=
+  (LinearEquiv.ofInvolutive K hK).trace_eq_map_trace fun x ↦ by
+    simp [LinearEquiv.coe_ofInvolutive, hK x]
 
 end LinearMap
 

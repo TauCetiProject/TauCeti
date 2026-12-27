@@ -7,13 +7,15 @@ module
 
 public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Finiteness and clearing denominators under localization
 
-Pulling Mathlib's `multiple_mem_span_of_mem_localization_span` back along an injective linear map
-clears denominators in a localized span; conversely, the localizing elements act invertibly on the
-localized span, so this characterizes membership in it. This applies to arbitrary spanning sets in
+Applying the membership criterion for localized submodules to the image of a linear map
+characterizes the scalar span of that image by clearing denominators. For an injective map,
+the resulting criterion pulls back to membership in the original span.
+This applies to arbitrary spanning sets in
 modules, including lifts of a basis along an injective algebra map, and to subalgebras generated
 over a fraction field inside an extension of prime localizations.
 
@@ -26,6 +28,8 @@ the form recorded here, it suffices to find, around every closed point of `Spec 
 * `Submodule.exists_finset_smul_mem_span_of_fg_span_image`: a submodule whose image in a module
   over a localization spans a finitely generated submodule is finitely generated up to the
   localizing submonoid.
+* `LinearMap.mem_span_image_iff_exists_smul_eq`: a vector lies in the span of the image
+  of a submodule over a localization exactly when a denominator multiple lies in the image.
 * `LinearMap.apply_mem_span_image_iff_exists_smul_mem_span`: an injective linear map sends an
   element into the localized span of the image of a set if and only if a multiple of that element
   by a denominator lies in the original span.
@@ -45,20 +49,25 @@ variable {A K B L : Type*} [CommSemiring A] [CommSemiring K] [Algebra A K]
   [AddCommMonoid B] [AddCommMonoid L] [Module A B] [Module A L] [Module K L]
   [IsScalarTower A K L]
 
+/-- An element belongs to the scalar span of the image of a submodule if and only if a
+denominator multiple belongs to the image. No injectivity of the linear map is required. -/
+theorem mem_span_image_iff_exists_smul_eq (f : B →ₗ[A] L) (M : Submonoid A)
+    [IsLocalization M K] (P : Submodule A B) {y : L} :
+    y ∈ Submodule.span K (f '' P) ↔ ∃ a ∈ M, ∃ x ∈ P, a • y = f x := by
+  let := isLocalizedModule_id M L K
+  simpa only [Submodule.localized'_eq_span, Submodule.map_coe, LinearMap.id_apply,
+    Set.image_id', Submodule.mem_map, Subtype.exists, exists_prop, eq_comm] using
+    (P.map f).map_mem_localized'_iff K M LinearMap.id y
+
 /-- An injective linear map sends `x` into the span over a localization of the image of `s` if
 and only if a multiple of `x` by an element of the localizing submonoid lies in the original span
 of `s`. -/
 theorem apply_mem_span_image_iff_exists_smul_mem_span {f : B →ₗ[A] L} (hf : Function.Injective f)
     (M : Submonoid A) [IsLocalization M K] {s : Set B} {x : B} :
     f x ∈ Submodule.span K (f '' s) ↔ ∃ a ∈ M, a • x ∈ Submodule.span A s := by
-  refine ⟨fun hx ↦ ?_, fun ⟨a, ha, hax⟩ ↦ ?_⟩
-  · obtain ⟨⟨a, ha⟩, hax⟩ := multiple_mem_span_of_mem_localization_span M K (f '' s) (f x) hx
-    refine ⟨a, ha, (Submodule.apply_mem_span_image_iff_mem_span hf).mp ?_⟩
-    simpa only [map_smul, Submonoid.smul_def] using hax
-  · have h := Submodule.span_le_restrictScalars A K (f '' s)
-      (Submodule.apply_mem_span_image_of_mem_span f hax)
-    rw [Submodule.restrictScalars_mem, map_smul, ← algebraMap_smul K a (f x)] at h
-    exact (Submodule.smul_mem_iff_of_isUnit _ (IsLocalization.map_units K ⟨a, ha⟩)).mp h
+  rw [← Submodule.span_span_of_tower A, ← Submodule.map_span, Submodule.map_coe,
+    mem_span_image_iff_exists_smul_eq f M]
+  simp only [← map_smul, hf.eq_iff, exists_eq_right']
 
 end LinearMap
 

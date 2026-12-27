@@ -24,6 +24,12 @@ category `Bimod R R` of endomorphisms of `R` a monoidal category, under `Bimod.t
 file records that instance and describes its structure maps on representatives in the tensor
 products of the underlying objects.
 
+For bimodules in `ModuleCat R`, import `Mathlib.Algebra.Category.ModuleCat.Colimits`,
+`Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed` and
+`Mathlib.CategoryTheory.Monoidal.Closed.Braided`. Mathlib then supplies coequalizers and
+preservation of colimits by tensoring on both sides, so `Bimod.monoidalCategory` can be
+synthesized without a separate module-category tensor-right instance.
+
 ## Main definitions
 
 * `Bimod.tensorπ P Q : P.X ⊗ Q.X ⟶ (P.tensorBimod Q).X`: the quotient map onto `P ⊗_S Q`, and
