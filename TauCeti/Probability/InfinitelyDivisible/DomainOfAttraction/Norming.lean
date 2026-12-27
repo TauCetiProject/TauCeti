@@ -54,9 +54,11 @@ the moduli is locally uniform.
 
 For the centering, `(S n - b n) / a n` has the law of the sum of `n` independent random variables
 with the law of `(X 0 - b n / n) / a n`. These laws converge to the point mass at `0`. If `X 0` is
-not almost surely constant, this forces `1 / a n → 0`, so the laws of `X 0 / a n` converge to the
-same point mass. The two variables differ by the constant `b n / (n a n)`, which therefore tends to
-`0` (`MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq`).
+not almost surely constant, this forces `1 / a n → 0`
+(`MeasureTheory.TendstoInDistribution.tendsto_inv_zero_of_isDegenerate`), so the laws of `X 0 / a n`
+converge to the same point mass. The two variables differ by the constant `b n / (n a n)`, which
+therefore tends to `0`
+(`MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq`).
 
 ## Main results
 
@@ -285,39 +287,6 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_atTop (hindep : iInde
     (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr'
       (ha.mono fun _ ↦ abs_of_pos)
 
-/-- If `Y` is not almost surely constant and `(Y - d n) / a n → 0` in distribution, then
-`1 / a n → 0`. -/
-private theorem tendsto_inv_of_tendstoInDistribution_sub_div {Y : Ω → ℝ} {d : ℕ → ℝ}
-    (hY0 : ¬ IsDegenerate (P.map Y))
-    (h : TendstoInDistribution (fun n ω ↦ (Y ω - d n) / a n) atTop (fun _ ↦ (0 : ℝ)) (fun _ ↦ P)
-      P) : Tendsto (fun n ↦ (a n)⁻¹) atTop (𝓝 0) := by
-  by_contra hcon
-  obtain ⟨ε, hε, hfreq⟩ : ∃ ε > 0, ∃ᶠ n in atTop, ε ≤ |(a n)⁻¹| := by
-    simpa only [Metric.tendsto_nhds, not_forall, not_eventually, not_lt, dist_zero_right,
-      Real.norm_eq_abs, exists_prop] using hcon
-  obtain ⟨v, hv⟩ := (eventually_norm_charFun_lt_one hY0).exists
-  -- Along a subsequence `v a n` converges, and there `‖φ v‖` is the modulus at `v a n` of the
-  -- characteristic function of `(Y - d n) / a n`, which converges to `1`.
-  obtain ⟨k, hk, hkε⟩ := extraction_of_frequently_atTop hfreq
-  obtain ⟨u, -, m, hm, hu⟩ := tendsto_subseq_of_bounded (x := fun j ↦ v * a (k j))
-    (Metric.isBounded_closedBall (x := (0 : ℝ)) (r := |v| * ε⁻¹)) fun j ↦ by
-      rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_mul]
-      gcongr
-      simpa [abs_inv] using inv_anti₀ hε (hkε j)
-  have hlim := (tendsto_charFun_apply_of_tendsto
-    (h.tendsto.comp (hk.comp hm).tendsto_atTop) hu).norm
-  refine hv.ne (tendsto_nhds_unique (tendsto_const_nhds.congr fun j ↦ ?_)
-    (hlim.trans_eq (by simp)))
-  have ha0 : a (k (m j)) ≠ 0 := by
-    simpa using abs_pos.1 (hε.trans_le (hkε (m j)))
-  have hY : AEMeasurable Y P :=
-    (((h.forall_aemeasurable (k (m j))).mul_const (a (k (m j)))).add_const (d (k (m j)))).congr
-      (.of_forall fun ω ↦ by simp [ha0])
-  have hmap : P.map (fun ω ↦ (Y ω - d (k (m j))) / a (k (m j))) =
-      (P.map Y).map fun x ↦ (x - d (k (m j))) / a (k (m j)) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY, Function.comp_def]
-  simp [hmap, Measure.norm_charFun_map_sub_div, ha0]
-
 /-- **The centering constants are `o(n a n)`, for summands that are not constant.** If the
 normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random
 variables converge in distribution, and the law of `X 0` is not a point mass, then
@@ -342,7 +311,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_nor
       aemeasurable_const).2 fun t ↦ ?_
     simpa [hmap, charFun_dirac] using hrows.tendsto_charFun_pow_of_iid tendsto_id
       (j := fun _ ↦ 1) (c := 0) (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
-  have hinv := tendsto_inv_of_tendstoInDistribution_sub_div hX0 h1
+  have hinv := h1.tendsto_inv_zero_of_isDegenerate (isDegenerate_iff.2 ⟨0, by simp⟩) hX0
   have h2 : TendstoInDistribution (fun n ω ↦ (X 0 ω - 0) / a n) atTop (fun _ ↦ (0 : ℝ))
       (fun _ ↦ P) P :=
     tendstoInDistribution_of_ae_tendsto (fun _ ↦ by fun_prop) aemeasurable_const

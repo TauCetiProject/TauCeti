@@ -22,8 +22,8 @@ import TauCeti.Probability.LocalLimit.Stable.Nonlattice
 * For stable summands `S₀(1, β, s, m)` of index one, the truncated means grow like
   `(2 / π) β s log n`, and the constant term is explicit. Therefore `S n / n` does not converge in
   distribution when `β ≠ 0` and `s ≠ 0`: at index one a centering is needed.
-* The limit law must not be a point mass: for the constant summands `X i = 1`, with `a n = 1 / 2`
-  and `b n = n`, the conclusion about truncated means fails.
+* Truncated-mean centering can fail for a point-mass limit: for the constant summands `X i = 1`,
+  with `a n = 1 / 2` and `b n = n`, the conclusion about truncated means fails.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Set TauCeti TauCeti.Probability
@@ -145,9 +145,9 @@ example {β m : ℝ} {s : ℝ≥0} (hs : s ≠ 0) (hindep : iIndepFun X P)
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   rw [mul_div_cancel_left₀ _ hn', sub_sub_cancel, mul_div_cancel_left₀ _ hK, Function.comp_apply]
 
-/-- **The limit must not be a point mass.** For `X i = 1`, `a n = 1 / 2` and `b n = n` the
-normalized sums vanish, so they converge to the point mass at `0`, but
-`(n E[X 0; |X 0| ≤ |a n|] - b n) / a n = -2 n` does not converge. -/
+/-- **Truncated-mean centering can fail for a point-mass limit.** For `X i = 1`,
+`a n = 1 / 2` and `b n = n` the normalized sums vanish, so they converge to the point mass at `0`,
+but `(n E[X 0; |X 0| ≤ |a n|] - b n) / a n = -2 n` does not converge. -/
 example : TendstoInDistribution
       (fun (n : ℕ) (_ : Ω) ↦ (∑ _i ∈ Finset.range n, (1 : ℝ) - n) / (1 / 2)) atTop id (fun _ ↦ P)
       (Measure.dirac 0) ∧
