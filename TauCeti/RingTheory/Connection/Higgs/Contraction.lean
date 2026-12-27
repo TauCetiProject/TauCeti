@@ -55,7 +55,7 @@ theorem IsGriffithsTransversal.contract_mem (hc : c.IsGriffithsTransversal F) (�
   rw [contract_apply, ← hz, LinearMap.tensorComponent_rTensor]
   exact Submodule.coe_mem _
 
-/-- The graded Higgs field along one functional, before bundling its linearity in the functional. -/
+/-- The graded Higgs field along one functional, before bundling its linearity. -/
 private noncomputable def grHiggsContractAux (hc : c.IsGriffithsTransversal F) {i j : ℤ} (hij : j + 1 = i)
     (φ : Ω →ₗ[A] A) :
     (F i ⧸ (F (i + 1)).comap (F i).subtype) →ₗ[A] F j ⧸ (F (j + 1)).comap (F j).subtype :=
