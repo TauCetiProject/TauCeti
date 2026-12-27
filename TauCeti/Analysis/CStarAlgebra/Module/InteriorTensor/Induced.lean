@@ -383,6 +383,7 @@ theorem rTensor_smul (c : ℂ) (T : AdjointableMap Bᵐᵒᵖ E E') :
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp [smul_tmul']
 
 /-- `T ⊗ 1` depends continuously on `T`. -/
+@[fun_prop]
 theorem continuous_rTensor :
     Continuous fun T : AdjointableMap Bᵐᵒᵖ E E' ↦ rTensor φ T := by
   let L : AdjointableMap Bᵐᵒᵖ E E' →+

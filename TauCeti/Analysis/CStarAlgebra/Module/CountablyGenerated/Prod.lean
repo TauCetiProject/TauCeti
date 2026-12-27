@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Countable generation of a direct sum of two Hilbert C⋆-modules
@@ -46,21 +45,12 @@ theorem IsCountablyGenerated.prod (hE : IsCountablyGenerated A E)
   obtain ⟨t, ht, htd⟩ := isCountablyGenerated_iff.1 hF
   refine isCountablyGenerated_of_topologicalClosure_eq_top
     ((hs.image (inl A E F)).union (ht.image (inr A E F))) (eq_top_iff.2 fun z _ ↦ ?_)
-  set P := (Submodule.span ℂ {z | ∃ a : A, ∃ x ∈ inl A E F '' s ∪ inr A E F '' t,
-    a • x = z}).topologicalClosure
-  have hPc : IsClosed (P : Set C⋆ᵐᵒᵈ(A, E × F)) := Submodule.isClosed_topologicalClosure _
-  have hl (x : E) : inl A E F x ∈ P := by
-    refine (map_continuous (inl A E F)).apply_mem_of_dense_span hsd hPc ?_ x
-    rintro _ ⟨a, x, hx, rfl⟩
-    exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
-      ⟨a, _, Or.inl ⟨x, hx, rfl⟩, ((inl A E F).map_smul_coeff a x).symm⟩
-  have hr (y : F) : inr A E F y ∈ P := by
-    refine (map_continuous (inr A E F)).apply_mem_of_dense_span htd hPc ?_ y
-    rintro _ ⟨a, y, hy, rfl⟩
-    exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
-      ⟨a, _, Or.inr ⟨y, hy, rfl⟩, ((inr A E F).map_smul_coeff a y).symm⟩
   rw [← inl_fst_add_inr_snd z]
-  exact add_mem (hl _) (hr _)
+  exact add_mem
+    (apply_mem_topologicalClosure_span_smul (inl A E F) (inl A E F).map_smul_coeff hsd
+      (fun x hx ↦ Or.inl ⟨x, hx, rfl⟩) _)
+    (apply_mem_topologicalClosure_span_smul (inr A E F) (inr A E F).map_smul_coeff htd
+      (fun y hy ↦ Or.inr ⟨y, hy, rfl⟩) _)
 
 /-- A direct sum of two Hilbert C⋆-modules is countably generated if and only if both summands
 are. -/

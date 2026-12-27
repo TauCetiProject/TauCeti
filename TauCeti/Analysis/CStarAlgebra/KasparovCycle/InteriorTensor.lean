@@ -189,7 +189,7 @@ theorem IsOperatorHomotopic.interiorTensor (h : P.IsOperatorHomotopic Q) :
   refine isOperatorHomotopic_iff.2 ⟨fun t ↦ (R t).interiorTensor S χ hχ hK hF, ?_,
     fun t ↦ by simp [hS t], fun t ↦ NonUnitalStarAlgHom.ext fun a ↦ by simp [hφ t], rfl, rfl⟩
   simp only [op_interiorTensor]
-  exact continuous_rTensor.comp hc
+  fun_prop
 
 /-- Equal left actions `χ = χ'` give unitarily equivalent interior tensor products of a cycle. The
 modules `E ⊗_B F` for `χ` and for `χ'` are then equal only propositionally, so the two cycles are

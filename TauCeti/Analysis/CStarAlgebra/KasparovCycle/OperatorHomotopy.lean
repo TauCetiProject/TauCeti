@@ -144,7 +144,7 @@ theorem prod {P' Q' : KasparovCycle α β F} (h : P.IsOperatorHomotopic Q)
   obtain ⟨R, hc, hS, hφ, rfl, rfl⟩ := h
   obtain ⟨R', hc', hS', hφ', rfl, rfl⟩ := h'
   exact ⟨fun t ↦ (R t).prod (R' t), by
-      simp only [op_prod]; exact continuous_prodMap.comp (hc.prodMk hc'),
+      simp only [op_prod]; fun_prop,
     fun t ↦ by simp [hS t, hS' t],
     fun t ↦ NonUnitalStarAlgHom.ext fun a ↦ by simp [hφ t, hφ' t], rfl, rfl⟩
 
@@ -168,8 +168,9 @@ theorem isOperatorHomotopic_perturb (K : AdjointableMap B E E)
   · exact KasparovCycle.ext (by simp) (by simp) (by simp)
 
 /-- A cycle is operator homotopic to the cycle with the self-adjoint operator `(F + F*) / 2`. -/
-theorem isOperatorHomotopic_selfAdjointPart : P.IsOperatorHomotopic P.selfAdjointPart :=
-  P.isOperatorHomotopic_perturb _ _ _ _
+theorem isOperatorHomotopic_selfAdjointPart : P.IsOperatorHomotopic P.selfAdjointPart := by
+  rw [selfAdjointPart_def]
+  exact P.isOperatorHomotopic_perturb _ _ _ _
 
 /-! ### The rotation homotopy -/
 

@@ -391,20 +391,32 @@ private theorem realPart_op_sub_op :
   push_cast
   module
 
+private theorem realPart_op_sub_op_mem_odd :
+    (ℜ P.op : AdjointableMap B E E) - P.op ∈ P.grading.operatorGrading.odd := by
+  rw [realPart_op_sub_op]
+  exact Submodule.smul_mem _ _ (sub_mem P.op_mem_odd (StarGrading.star_mem_odd P.op_mem_odd))
+
+private theorem realPart_op_sub_op_mul_rep_mem (a : A) :
+    ((ℜ P.op : AdjointableMap B E E) - P.op) * P.rep a ∈ compactOperator B E E := by
+  rw [realPart_op_sub_op, smul_mul_assoc]
+  exact Submodule.smul_mem _ _ (P.op_sub_star_mul_rep_mem a)
+
+private theorem rep_mul_realPart_op_sub_op_mem (a : A) :
+    P.rep a * ((ℜ P.op : AdjointableMap B E E) - P.op) ∈ compactOperator B E E := by
+  rw [realPart_op_sub_op, mul_smul_comm]
+  exact Submodule.smul_mem _ _ (P.rep_mul_op_sub_star_mem a)
+
 /-- The cycle with the operator `ℜ F = (F + F*) / 2`, a perturbation of `F` by
 `ℜ F - F = (F* - F) / 2`. -/
-@[expose] noncomputable def selfAdjointPart : KasparovCycle α β E :=
-  P.perturb ((ℜ P.op : AdjointableMap B E E) - P.op)
-    (by
-      rw [realPart_op_sub_op]
-      exact Submodule.smul_mem _ _
-        (sub_mem P.op_mem_odd (StarGrading.star_mem_odd P.op_mem_odd)))
-    (fun a ↦ by
-      rw [realPart_op_sub_op, smul_mul_assoc]
-      exact Submodule.smul_mem _ _ (P.op_sub_star_mul_rep_mem a))
-    (fun a ↦ by
-      rw [realPart_op_sub_op, mul_smul_comm]
-      exact Submodule.smul_mem _ _ (P.rep_mul_op_sub_star_mem a))
+noncomputable def selfAdjointPart : KasparovCycle α β E :=
+  P.perturb ((ℜ P.op : AdjointableMap B E E) - P.op) P.realPart_op_sub_op_mem_odd
+    P.realPart_op_sub_op_mul_rep_mem P.rep_mul_realPart_op_sub_op_mem
+
+/-- `selfAdjointPart` is the perturbation of the cycle by `ℜ F - F`. -/
+theorem selfAdjointPart_def : P.selfAdjointPart =
+    P.perturb ((ℜ P.op : AdjointableMap B E E) - P.op) (by exact P.realPart_op_sub_op_mem_odd)
+      (by exact P.realPart_op_sub_op_mul_rep_mem)
+      (by exact P.rep_mul_realPart_op_sub_op_mem) := (rfl)
 
 @[simp]
 theorem grading_selfAdjointPart : P.selfAdjointPart.grading = P.grading := (rfl)
@@ -414,7 +426,7 @@ theorem rep_selfAdjointPart : P.selfAdjointPart.rep = P.rep := (rfl)
 
 @[simp]
 theorem op_selfAdjointPart : P.selfAdjointPart.op = (ℜ P.op : AdjointableMap B E E) := by
-  rw [selfAdjointPart, op_perturb, add_sub_cancel]
+  rw [selfAdjointPart_def, op_perturb, add_sub_cancel]
 
 /-- The operator of `selfAdjointPart` is self-adjoint. -/
 theorem isSelfAdjoint_op_selfAdjointPart : IsSelfAdjoint P.selfAdjointPart.op :=

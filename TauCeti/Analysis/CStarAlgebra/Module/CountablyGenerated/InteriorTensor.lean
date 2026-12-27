@@ -58,11 +58,8 @@ theorem isCountablyGenerated (hE : IsCountablyGenerated Bᵐᵒᵖ E)
   -- first `x ⊗ y ∈ P` for a generator `x` and every `y`, then for every `x`
   have h₁ (x : E) (hx : x ∈ s) (y : F) : tmul E φ x y ∈ P := by
     rw [← tmulLeft_apply]
-    refine (map_continuous (tmulLeft φ x)).apply_mem_of_dense_span htd hPc ?_ y
-    rintro _ ⟨a, y, hy, rfl⟩
-    rw [tmulLeft_apply]
-    exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
-      ⟨a, _, Set.mem_image2_of_mem hx hy, coeff_smul_tmul a x y⟩
+    exact apply_mem_topologicalClosure_span_smul (tmulLeft φ x) (tmulLeft φ x).map_smul_coeff htd
+      (fun y hy ↦ by simpa using Set.mem_image2_of_mem hx hy) y
   have h₂ (x : E) (y : F) : tmul E φ x y ∈ P := by
     rw [← tmulRight_apply]
     refine (tmulRight E φ y).continuous.apply_mem_of_dense_span hsd hPc ?_ x

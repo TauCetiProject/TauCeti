@@ -153,6 +153,7 @@ theorem prodMap_mem_compactOperator_iff {T : AdjointableMap A E E'}
       (comp_mem_compactOperator_left _ (comp_mem_compactOperator_right hU _))
 
 /-- The block-diagonal map depends continuously on its blocks. -/
+@[fun_prop]
 theorem continuous_prodMap : Continuous fun p : AdjointableMap A E E' × AdjointableMap A F F' ↦
     prodMap p.1 p.2 := by
   simp only [prodMap_def]
