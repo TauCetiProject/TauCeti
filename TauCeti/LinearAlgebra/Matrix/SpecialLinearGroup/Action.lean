@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 public import Mathlib.Algebra.Group.Equiv.TypeTags
+public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 
 /-!
 # The integral special linear action on the plane
@@ -19,6 +21,12 @@ The upper and lower unipotent subgroups act by shears. We compute their action a
 fixed vectors, and show that their only common fixed vector is zero. In particular, the
 upper shear sends `(0, 1)` to `(1, 1)` and fixes `(1, 0)`, distinguishing column multiplication
 from the row-vector convention.
+
+Over a commutative ring `R`, reducing the entries to `R` turns this into the action of
+`ℤ² ⋊ SL₂(ℤ)` on the plane `R × R` by affine maps `w ↦ g w + v`
+(`TauCeti.slTwoAffinePerm`), built from translations (`TauCeti.slTwoTranslationPerm`) and
+Mathlib's linear action of `SL₂(R)` on column vectors (`TauCeti.slTwoLinearPerm`). For
+`R = ℤ/m` this is the action whose generators give the Margulis graphs.
 -/
 
 public section
@@ -115,5 +123,67 @@ theorem slTwoAction_fixed_iff (v : Multiplicative (Fin 2 → ℤ)) :
     fin_cases i <;> simp [h0, h1]
   · rintro rfl g
     exact map_one (slTwoAction g)
+
+/-! ### The affine action on `R × R` -/
+
+section Affine
+
+variable (R : Type*) [CommRing R]
+
+/-- The linear action of `SL₂(ℤ)` on the plane `R × R` through the reduction of its entries to
+`R`: Mathlib's action of `SL₂(R)` on column vectors `Fin 2 → R`, transported to `R × R` by
+`Equiv.permutationRepresentation`. -/
+def slTwoLinearPerm : SpecialLinearGroup (Fin 2) ℤ →* Equiv.Perm (R × R) :=
+  ((finTwoArrowEquiv R).permutationRepresentation (G := SpecialLinearGroup (Fin 2) R)).comp
+    (SpecialLinearGroup.map (Int.castRingHom R))
+
+/-- The matrix formula for the linear action of `SL₂(ℤ)` on `R × R`. -/
+@[simp]
+theorem slTwoLinearPerm_apply (g : SpecialLinearGroup (Fin 2) ℤ) (w : R × R) :
+    slTwoLinearPerm R g w =
+      ((g 0 0 : R) * w.1 + (g 0 1 : R) * w.2, (g 1 0 : R) * w.1 + (g 1 1 : R) * w.2) := by
+  ext <;> simp [slTwoLinearPerm, SpecialLinearGroup.smul_def, mulVec, dotProduct,
+    Fin.sum_univ_two]
+
+/-- The translations of the plane `R × R` by the reductions of the vectors of `ℤ²`. -/
+def slTwoTranslationPerm : Multiplicative (Fin 2 → ℤ) →* Equiv.Perm (R × R) where
+  toFun v := Equiv.addRight ((toAdd v 0 : R), (toAdd v 1 : R))
+  map_one' := by ext w <;> simp
+  map_mul' v v' := by
+    ext w <;> simp only [toAdd_mul, Pi.add_apply, Int.cast_add, Equiv.coe_addRight,
+      Prod.fst_add, Prod.snd_add, Equiv.Perm.coe_mul, Function.comp_apply] <;> ring
+
+/-- The translation of `R × R` by the reduction of `v ∈ ℤ²`. -/
+@[simp]
+theorem slTwoTranslationPerm_apply (v : Multiplicative (Fin 2 → ℤ)) (w : R × R) :
+    slTwoTranslationPerm R v w = (w.1 + (toAdd v 0 : R), w.2 + (toAdd v 1 : R)) :=
+  (rfl)
+
+/-- The affine action of `ℤ² ⋊ SL₂(ℤ)` on the plane `R × R` through the reduction of entries to
+`R`: the element `(v, g)` acts by `w ↦ g w + v`. -/
+def slTwoAffinePerm :
+    Multiplicative (Fin 2 → ℤ) ⋊[slTwoAction] SpecialLinearGroup (Fin 2) ℤ →*
+      Equiv.Perm (R × R) :=
+  SemidirectProduct.lift (slTwoTranslationPerm R) (slTwoLinearPerm R) fun g ↦ by
+    refine MonoidHom.ext fun v ↦ Equiv.ext fun w ↦ ?_
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+      Equiv.Perm.coe_mul, Function.comp_apply]
+    obtain ⟨w, rfl⟩ := (slTwoLinearPerm R g).surjective w
+    rw [Equiv.Perm.inv_def, Equiv.symm_apply_apply]
+    ext <;> simp [SpecialLinearGroup.smul_def, mulVec, dotProduct, Fin.sum_univ_two] <;> ring
+
+/-- The translations of `ℤ² ⋊ SL₂(ℤ)` act on `R × R` by translations. -/
+@[simp]
+theorem slTwoAffinePerm_inl (v : Multiplicative (Fin 2 → ℤ)) :
+    slTwoAffinePerm R (SemidirectProduct.inl v) = slTwoTranslationPerm R v :=
+  SemidirectProduct.lift_inl _ _ _ v
+
+/-- The matrices of `ℤ² ⋊ SL₂(ℤ)` act on `R × R` linearly. -/
+@[simp]
+theorem slTwoAffinePerm_inr (g : SpecialLinearGroup (Fin 2) ℤ) :
+    slTwoAffinePerm R (SemidirectProduct.inr g) = slTwoLinearPerm R g :=
+  SemidirectProduct.lift_inr _ _ _ g
+
+end Affine
 
 end TauCeti
