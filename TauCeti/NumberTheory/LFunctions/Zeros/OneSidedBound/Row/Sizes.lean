@@ -106,10 +106,11 @@ private theorem row_slack_cost_le {x x₁ b n g : ℕ} {C : ℝ} (hx₁ : x ≤ 
     _ = _ := by ring
 
 /-- Sum the row costs of `m` lifts over all places. The first reference row has length `x b`
-at the places in `A` and vanishes elsewhere; the next reference rows have weight `κ`. The first
-row's extra allowance is `b + x b / x₁`, and the common allowance per row is `g²`. If the latter
-costs at most `b` boxes per diagram, each lift at each place contributes at most
-`78 b log b` in excess. The chain length `m` is unrestricted. -/
+at the places in `A` and vanishes elsewhere; the next reference rows have weight `κ`. Assume
+`2 ≤ b`, `0 ≤ C ≤ 23 log b`, and rows capped at `2 x b`. If the common row allowance `g²`
+costs at most `b` boxes per diagram and the extra first-row allowance is `b + x b / x₁`,
+the total excess over the reference cost is at most `78 m f b log b`, where `f` counts the
+places. The chain length `m` is unrestricted. -/
 theorem _root_.Finset.sum_row_size_sum_le_add_linear_error {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Finset ι) (κ : ι → ℕ) (n : ℕ → ℕ) (r : ℕ → ι → ℕ → ℕ) {x x₁ b m k g : ℕ} {C : ℝ}
     (hx₁ : x ≤ x₁) (hxb : x ≤ b) (hb : 2 ≤ b)
@@ -166,11 +167,9 @@ theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq
     interval_cases b <;> norm_num at hb
   refine (Finset.sum_row_size_sum_le_add_linear_error A κ n r hx₁ hxb hb₂ hC hCb hg hcap hrow).trans
     (add_le_add_right ?_ _)
-  let L := Real.log (b : ℝ)
-  change (m : ℝ) * (Fintype.card ι * (78 * L * b)) ≤ Fintype.card ι * (x * b : ℕ) * L ^ 3 / 2
-  have hL : 13 ≤ L := hb
+  set L := Real.log (b : ℝ)
   have h : 78 * L ≤ L ^ 3 / 2 := by
-    have hs : 156 ≤ L ^ 2 := by nlinarith only [hL, sq_nonneg (L - 13)]
+    have hs : 156 ≤ L ^ 2 := by nlinarith only [hb, sq_nonneg (L - 13)]
     nlinarith [mul_le_mul_of_nonneg_right hs (by positivity : 0 ≤ L)]
   push_cast
   calc
