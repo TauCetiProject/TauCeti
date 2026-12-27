@@ -146,6 +146,11 @@ instance : (forget φ).ReflectsIsomorphisms where
   reflects f hf :=
     (isoMk (@asIso _ _ _ _ ((forget φ).map f) hf) f.isHorizontal).isIso_hom
 
+/-- A morphism commutes with the connections: `∇ (f m) = (f ⊗ 1) (∇ m)`. -/
+theorem connection_map {M N : FrobeniusConnectionModuleCat φ} (f : M ⟶ N) (m : M.carrier) :
+    N.connection (f.hom.hom.f m) = f.hom.hom.f.hom.rTensor Ω (M.connection m) :=
+  (ModuleConnection.isHorizontal_iff _ _ _).mp f.isHorizontal m
+
 section Relation
 
 variable (M : FrobeniusConnectionModuleCat φ)

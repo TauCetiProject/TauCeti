@@ -43,6 +43,17 @@ attribute [simp] DifferentialEndomorphism.formMap_d
 
 namespace DifferentialEndomorphism
 
+/-- Two differential endomorphisms are equal if they agree on the ring and on the one-forms. -/
+@[ext]
+theorem ext {R A Ω : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid Ω]
+    [Module A Ω] [Module R Ω] {d : Derivation R A Ω} {φ ψ : DifferentialEndomorphism d}
+    (hring : ∀ a, φ.ringHom a = ψ.ringHom a) (hform : ∀ ω, φ.formMap ω = ψ.formMap ω) : φ = ψ := by
+  obtain ⟨σ, f, _⟩ := φ
+  obtain ⟨τ, g, _⟩ := ψ
+  obtain rfl : σ = τ := RingHom.ext hring
+  obtain rfl : f = g := LinearMap.ext hform
+  rfl
+
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (D : Derivation R A A)
   (σ : A →+* A) (u : A) (h : ∀ a, D (σ a) = u * σ (D a))
 
