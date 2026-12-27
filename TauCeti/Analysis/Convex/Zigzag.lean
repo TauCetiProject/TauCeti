@@ -51,17 +51,17 @@ theorem ZigzagConcave.concaveOn (hU : ZigzagConcave 𝕂 U) (x y : E) {c : 𝕂}
     (hc : ‖c‖ = 1) : ConcaveOn ℝ univ (fun z ↦ U (x + z) (y + c • z)) :=
   hU x y c hc
 
-/-- If a zigzag-concave function is nonpositive at the base point, it is nonpositive
-at one endpoint of any zigzag segment through that point. -/
-theorem ZigzagConcave.exists_nonpos_move (hU : ZigzagConcave 𝕂 U) {x y : E}
-    (hxy : U x y ≤ 0) {c : 𝕂} (hc : ‖c‖ = 1) (v : E) {a d : ℝ} (ha : 0 ≤ a) (hd : 0 ≤ d) :
-    ∃ u : ℝ, (u = -a ∨ u = d) ∧ U (x + u • v) (y + c • (u • v)) ≤ 0 := by
+/-- On any zigzag segment through `(x, y)`, a zigzag-concave function takes a value
+at most `U x y` at one of the endpoints. -/
+theorem ZigzagConcave.exists_endpoint_le (hU : ZigzagConcave 𝕂 U) (x y : E)
+    {c : 𝕂} (hc : ‖c‖ = 1) (v : E) {a d : ℝ} (ha : 0 ≤ a) (hd : 0 ≤ d) :
+    ∃ u : ℝ, (u = -a ∨ u = d) ∧ U (x + u • v) (y + c • (u • v)) ≤ U x y := by
   have h := (hU.concaveOn x y hc).comp_linearMap (LinearMap.toSpanSingleton ℝ E v)
   have hmin := h.min_le_of_mem_Icc (by simp) (by simp)
     (show (0 : ℝ) ∈ Icc (-a) d from ⟨neg_nonpos.mpr ha, hd⟩)
   simp only [Function.comp_apply, LinearMap.toSpanSingleton_apply, zero_smul, smul_zero,
     add_zero] at hmin
-  rcases min_le_iff.mp (hmin.trans hxy) with h | h
+  rcases min_le_iff.mp hmin with h | h
   · exact ⟨-a, .inl rfl, h⟩
   · exact ⟨d, .inr rfl, h⟩
 

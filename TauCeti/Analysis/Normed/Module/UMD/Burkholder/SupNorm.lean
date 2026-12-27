@@ -144,7 +144,7 @@ private theorem lower_rank (hU : ZigzagConcave ℝ U) (hδ : 0 < δ) (hd : δ < 
   obtain ⟨L, R, v, hL, hR, hv⟩ := OnStep.move (hi ▸ h i : OnStep b δ (k + 1) _ _ _) hδ hd
   obtain ⟨A, B, z, hA, hB, hz⟩ := OnStep.move (hj ▸ h j : OnStep b δ (m + 1) _ _ _) hδ hd
   let V : ι → ℝ := Pi.single i v - Pi.single j z
-  obtain ⟨u, hu, hU'⟩ := hU.exists_nonpos_move hxy (by simp : ‖(-1 : ℝ) ^ k‖ = 1)
+  obtain ⟨u, hu, hU'⟩ := hU.exists_endpoint_le x y (by simp : ‖(-1 : ℝ) ^ k‖ = 1)
     V (lt_min hL hB).le (lt_min hR hA).le
   have h₁ : -L ≤ u ∧ u ≤ R ∧ -A ≤ -u ∧ -u ≤ B := by
     rcases hu with rfl | rfl
@@ -165,7 +165,7 @@ private theorem lower_rank (hU : ZigzagConcave ℝ U) (hδ : 0 < δ) (hd : δ < 
       simpa [hj, V, W, hli, hs, sub_eq_add_neg] using hz (-u) h₁.2.2.1 h₁.2.2.2
     exact ⟨r l, le_rfl, by simpa [V, W, hli, hlj] using h l, by simp [hli, hlj]⟩
   choose r' hr' hstep he using hall
-  refine ⟨r', sum_lt_sum (fun l _ ↦ hr' l) ?_, _, _, W, hstep, hU', sum_robinHood w j i u⟩
+  refine ⟨r', sum_lt_sum (fun l _ ↦ hr' l) ?_, _, _, W, hstep, hU'.trans hxy, sum_robinHood w j i u⟩
   have : (u = -L ∨ u = R) ∨ (-u = -A ∨ -u = B) := by
     rcases hu with rfl | rfl <;> simp only [neg_neg, neg_inj] <;> grind [min_choice]
   rcases this with hi' | hj'
