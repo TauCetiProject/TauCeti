@@ -289,7 +289,9 @@ theorem symmetricDiagramSchurPoly_eq_det_hsymmInt (N : ℕ) (μ : YoungDiagram) 
   refine Subtype.ext ?_
   rw [coe_symmetricDiagramSchurPoly, diagramSchurPoly_eq_det_hsymmInt N μ hr,
     ← Subalgebra.val_apply, AlgHom.map_det]
-  congr 1
+  refine congrArg Matrix.det ?_
+  ext i j : 1
+  simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Subalgebra.val_apply]
 
 /-- **The Jacobi--Trudi identity for partitions.**  In a finite alphabet `σ`, the Schur polynomial
 of a partition `μ` is `det (h_{μᵢ - i + j})_{0 ≤ i, j < r}` for every `r` at least the number of

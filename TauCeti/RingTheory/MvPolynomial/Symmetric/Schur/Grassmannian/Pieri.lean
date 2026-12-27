@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Young.Rect.Partitions
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Chern
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.AlgHom
 import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DualJacobiTrudi
@@ -121,8 +121,62 @@ structure IsGrassmannianColumnPieri (σ : Set.Iic (YoungDiagram.rect n m) → A)
     d i * σ μ = ∑ ν : Set.Iic (YoungDiagram.rect n m) with
       ν.val.IsVerticalStrip μ.val ∧ ν.val.card = μ.val.card + (i + 1), σ ν
 
+private theorem interlacedBy_bot_and_card_eq_iff {μ : YoungDiagram} {k : ℕ} :
+    μ.InterlacedBy ⊥ ∧ μ.card = k ↔ μ = YoungDiagram.rect 1 k := by
+  constructor
+  · rintro ⟨h, hk⟩
+    have hrow : μ.colLen 0 ≤ 1 := YoungDiagram.rowLen_eq_zero_iff.mp
+      (Nat.eq_zero_of_le_zero (by simpa using h.rowLen_succ_le 0))
+    have hlen : μ.rowLen 0 = k := (YoungDiagram.card_eq_rowLen_of_colLen_le_one hrow).symm.trans hk
+    ext ⟨i, j⟩
+    simp [YoungDiagram.mem_iff_of_colLen_le_one hrow, hlen, eq_comm, and_comm]
+  · rintro rfl
+    simp
+
+variable {σ : Set.Iic (YoungDiagram.rect n m) → A}
+
+open scoped Classical in
+/-- The special element of degree `j + 1` is the class of the one-row diagram of that size. -/
+theorem IsGrassmannianRowPieri.apply_rect {c : Fin m → A} (h : IsGrassmannianRowPieri σ c)
+    (hn : 0 < n) (j : Fin m) :
+    σ ⟨YoungDiagram.rect 1 (j + 1), YoungDiagram.le_rect_iff.mpr
+      (by simpa using And.intro (Nat.succ_le_of_lt hn) (Nat.succ_le_of_lt j.isLt))⟩ = c j := by
+  let μ : Set.Iic (YoungDiagram.rect n m) := ⟨YoungDiagram.rect 1 (j + 1),
+    YoungDiagram.le_rect_iff.mpr
+      (by simpa using And.intro (Nat.succ_le_of_lt hn) (Nat.succ_le_of_lt j.isLt))⟩
+  have heq : (univ.filter fun ν : Set.Iic (YoungDiagram.rect n m) ↦
+      ν.val.InterlacedBy ⊥ ∧ ν.val.card = j + 1) = {μ} := by
+    ext ν
+    simpa only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ] using
+      (interlacedBy_bot_and_card_eq_iff (μ := ν.val) (k := j + 1))
+  have hbot : (⊥ : Set.Iic (YoungDiagram.rect n m)).val = ⊥ := rfl
+  have hcard : (⊥ : YoungDiagram).card = 0 := rfl
+  simpa only [h.apply_bot, mul_one, hbot, hcard, zero_add, heq, sum_singleton] using
+    (h.mul_apply j ⊥).symm
+
+open scoped Classical in
+/-- The special element of degree `i + 1` is the class of the one-column diagram of that size. -/
+theorem IsGrassmannianColumnPieri.apply_rect {d : Fin n → A} (h : IsGrassmannianColumnPieri σ d)
+    (hm : 0 < m) (i : Fin n) :
+    σ ⟨YoungDiagram.rect (i + 1) 1, YoungDiagram.le_rect_iff.mpr
+      (by simpa using And.intro (Nat.succ_le_of_lt i.isLt) (Nat.succ_le_of_lt hm))⟩ = d i := by
+  let μ : Set.Iic (YoungDiagram.rect n m) := ⟨YoungDiagram.rect (i + 1) 1,
+    YoungDiagram.le_rect_iff.mpr
+      (by simpa using And.intro (Nat.succ_le_of_lt i.isLt) (Nat.succ_le_of_lt hm))⟩
+  have heq : (univ.filter fun ν : Set.Iic (YoungDiagram.rect n m) ↦
+      ν.val.IsVerticalStrip ⊥ ∧ ν.val.card = i + 1) = {μ} := by
+    ext ν
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ,
+      YoungDiagram.isVerticalStrip_iff_interlacedBy_transpose,
+      show (⊥ : YoungDiagram).transpose = ⊥ by ext c; simp]
+    rw [← YoungDiagram.card_transpose ν.val, interlacedBy_bot_and_card_eq_iff,
+      YoungDiagram.transpose_eq_iff_eq_transpose, YoungDiagram.transpose_rect]
+  have hbot : (⊥ : Set.Iic (YoungDiagram.rect n m)).val = ⊥ := rfl
+  have hcard : (⊥ : YoungDiagram).card = 0 := rfl
+  simpa only [h.apply_bot, mul_one, hbot, hcard, zero_add, heq, sum_singleton] using
+    (h.mul_apply i ⊥).symm
+
 variable {B F : Type*} [Semiring B] [FunLike F A B] [RingHomClass F A B]
-  {σ : Set.Iic (YoungDiagram.rect n m) → A}
 
 /-- Ring homomorphisms preserve the Pieri rule for horizontal strips. -/
 theorem IsGrassmannianRowPieri.map {c : Fin m → A} (h : IsGrassmannianRowPieri σ c) (f : F) :
@@ -235,7 +289,8 @@ theorem mk_symmetricDiagramSchurPoly_eq_det_hsymm (μ : YoungDiagram) {r : ℕ}
   rw [symmetricDiagramSchurPoly_eq_det_hsymmInt n μ hr,
     RingHom.map_det (S := symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R)]
   congr 1
-  ext i j
+  ext i j : 1
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply]
   exact mk_hsymmInt _
 
 /-- **The dual Giambelli formula in the Grassmannian quotient**: the class of `s_μ` is
@@ -247,51 +302,43 @@ theorem mk_symmetricDiagramSchurPoly_eq_det_esymm (μ : YoungDiagram) {r : ℕ}
       (Matrix.of fun i j : Fin r ↦ elementaryCoefficient (fun i : Fin n ↦
         Ideal.Quotient.mk (grassmannianIdeal n m R) (symmetricEsymm (Fin n) R (i + 1)))
           ((μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
-  have h : symmetricDiagramSchurPoly n R μ = (Matrix.of fun i j : Fin r ↦
-      elementaryCoefficient (fun i : Fin n ↦ symmetricEsymm (Fin n) R (i + 1))
-        ((μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
-    refine Subtype.ext ?_
-    rw [coe_symmetricDiagramSchurPoly, diagramSchurPoly_eq_det_esymmInt n μ hr,
-      ← Subalgebra.val_apply, ← AlgHom.coe_toRingHom, RingHom.map_det]
-    congr 1
-    ext i j : 1
-    rw [Matrix.of_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-      RingHom.map_elementaryCoefficient, ← elementaryCoefficient_esymm]
-    simp
-  rw [h, RingHom.map_det (S := symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R)]
-  congr 1
-  ext i j
-  simp
+  rw [symmetricDiagramSchurPoly_eq_det_esymmInt n μ hr]
+  exact RingHom.map_det_elementaryCoefficient (Ideal.Quotient.mk _) _
+    (fun i j : Fin r ↦ (μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))
 
 /-! ### The homomorphism defined by a Pieri rule -/
 
 variable {A : Type*} [Semiring A] [Algebra R A] {σ : Set.Iic (YoungDiagram.rect n m) → A}
 
+private theorem adjoin_range_image_X {ι B : Type*} [CommSemiring B] [Algebra R B]
+    {f : MvPolynomial ι R →ₐ[R] B} (hf : Function.Surjective f) :
+    Algebra.adjoin R (Set.range fun i ↦ f (X i)) = ⊤ := by
+  apply aeval_surjective_iff_adjoin_range_eq_top.mp
+  change Function.Surjective (aeval (f ∘ X))
+  rwa [← aeval_unique f]
+
 /-- The classes of the `h_k` generate the Grassmannian quotient. -/
 private theorem adjoin_range_mk_symmetricHsymm :
     Algebra.adjoin R (Set.range fun k : ℕ ↦ Ideal.Quotient.mk (grassmannianIdeal n m R)
       (symmetricHsymm (Fin n) R (k + 1))) = ⊤ := by
-  have h : Function.Surjective ((Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp
-      (hsymmAlgHom (Fin n) R n)) :=
+  let f := (Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp (hsymmAlgHom (Fin n) R n)
+  have hf : Function.Surjective f :=
     (Ideal.Quotient.mkₐ_surjective R _).comp (hsymmAlgHom_surjective (by simp))
-  rw [eq_top_iff, ← (AlgHom.range_eq_top _).mpr h, ← Algebra.map_top, ← adjoin_range_X,
-    AlgHom.map_adjoin]
-  refine Algebra.adjoin_mono ?_
-  rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-  exact ⟨i, by simp⟩
+  have h := adjoin_range_image_X
+    (B := symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R) (f := f) hf
+  simp only [f, AlgHom.comp_apply, hsymmAlgHom_X, Ideal.Quotient.mkₐ_eq_mk] at h
+  rw [eq_top_iff, ← h]
+  exact Algebra.adjoin_mono (fun _ ⟨i, hi⟩ ↦ ⟨(i : ℕ), hi⟩)
 
 /-- The classes of `e₁, …, eₙ` generate the Grassmannian quotient. -/
 private theorem adjoin_range_mk_symmetricEsymm :
     Algebra.adjoin R (Set.range fun i : Fin n ↦ Ideal.Quotient.mk (grassmannianIdeal n m R)
       (symmetricEsymm (Fin n) R (i + 1))) = ⊤ := by
-  have h : Function.Surjective ((Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp
-      (esymmAlgHom (Fin n) R n)) :=
+  let f := (Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp (esymmAlgHom (Fin n) R n)
+  have hf : Function.Surjective f :=
     (Ideal.Quotient.mkₐ_surjective R _).comp (esymmAlgHom_surjective R (by simp))
-  rw [eq_top_iff, ← (AlgHom.range_eq_top _).mpr h, ← Algebra.map_top, ← adjoin_range_X,
-    AlgHom.map_adjoin]
-  refine Algebra.adjoin_mono ?_
-  rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-  exact ⟨i, by simp⟩
+  simpa [f] using adjoin_range_image_X
+    (B := symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R) (f := f) hf
 
 variable (R) in
 /-- The linear map out of the Grassmannian quotient which sends the class of `s_μ` to `σ_μ`. -/
@@ -355,8 +402,7 @@ def algHom (h : IsGrassmannianRowPieri σ c) :
 theorem algHom_mk_symmetricDiagramSchurPoly (h : IsGrassmannianRowPieri σ c)
     (μ : Set.Iic (YoungDiagram.rect n m)) :
     h.algHom R (Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n R μ)) = σ μ := by
-  rw [← grassmannianSchurBasis_apply]
-  exact schurLift_basis μ
+  rw [algHom, AlgHom.ofLinearMap_apply, ← grassmannianSchurBasis_apply, schurLift_basis]
 
 /-- The homomorphism defined by a Pieri rule sends the class of `h_r` to the special element
 `c_r`. -/
@@ -405,8 +451,7 @@ def algHom (h : IsGrassmannianColumnPieri σ d) :
 theorem algHom_mk_symmetricDiagramSchurPoly (h : IsGrassmannianColumnPieri σ d)
     (μ : Set.Iic (YoungDiagram.rect n m)) :
     h.algHom R (Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n R μ)) = σ μ := by
-  rw [← grassmannianSchurBasis_apply]
-  exact schurLift_basis μ
+  rw [algHom, AlgHom.ofLinearMap_apply, ← grassmannianSchurBasis_apply, schurLift_basis]
 
 /-- The homomorphism defined by a dual Pieri rule sends the class of `e_r` to the special element
 `d_r`. -/
@@ -444,13 +489,11 @@ theorem IsGrassmannianRowPieri.eq_det {c : Fin m → A} (h : IsGrassmannianRowPi
     σ μ = (Matrix.of fun i j : Fin r ↦
       elementaryCoefficient c ((μ.val.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
   rw [← h.algHom_mk_symmetricDiagramSchurPoly (R := ℤ) μ,
-    mk_symmetricDiagramSchurPoly_eq_det_hsymm μ.val hr,
-    AlgHom.map_det (S := symmetricSubalgebra (Fin n) ℤ ⧸ grassmannianIdeal n m ℤ)]
-  congr 1
-  ext i j
-  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-    ← AlgHom.coe_toRingHom, RingHom.map_elementaryCoefficient]
-  simp
+    mk_symmetricDiagramSchurPoly_eq_det_hsymm μ.val hr]
+  simpa using RingHom.map_det_elementaryCoefficient (h.algHom ℤ).toRingHom
+    (fun l : Fin m ↦ Ideal.Quotient.mk (grassmannianIdeal n m ℤ)
+      (symmetricHsymm (Fin n) ℤ (l + 1)))
+    (fun i j : Fin r ↦ (μ.val.rowLen i : ℤ) - (i : ℕ) + (j : ℕ))
 
 /-- **The dual Pieri rule implies the dual Giambelli formula**: a family satisfying the Pieri rule
 for vertical strips in the `n × m` rectangle is given by the determinants
@@ -462,13 +505,11 @@ theorem IsGrassmannianColumnPieri.eq_det {d : Fin n → A} (h : IsGrassmannianCo
     σ μ = (Matrix.of fun i j : Fin r ↦
       elementaryCoefficient d ((μ.val.colLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
   rw [← h.algHom_mk_symmetricDiagramSchurPoly (R := ℤ) μ,
-    mk_symmetricDiagramSchurPoly_eq_det_esymm μ.val hr,
-    AlgHom.map_det (S := symmetricSubalgebra (Fin n) ℤ ⧸ grassmannianIdeal n m ℤ)]
-  congr 1
-  ext i j
-  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-    ← AlgHom.coe_toRingHom, RingHom.map_elementaryCoefficient]
-  simp
+    mk_symmetricDiagramSchurPoly_eq_det_esymm μ.val hr]
+  simpa using RingHom.map_det_elementaryCoefficient (h.algHom ℤ).toRingHom
+    (fun l : Fin n ↦ Ideal.Quotient.mk (grassmannianIdeal n m ℤ)
+      (symmetricEsymm (Fin n) ℤ (l + 1)))
+    (fun i j : Fin r ↦ (μ.val.colLen i : ℤ) - (i : ℕ) + (j : ℕ))
 
 end Giambelli
 
@@ -488,7 +529,7 @@ private theorem bijective_of_apply_mk_symmetricDiagramSchurPoly
   have h : f.toLinearMap = ((grassmannianSchurBasis n m R).equiv b (.refl _)).toLinearMap :=
     (grassmannianSchurBasis n m R).ext fun μ ↦ by
       rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, grassmannianSchurBasis_apply]
-      exact hf μ
+      simpa only [AlgHom.toLinearMap_apply, Equiv.refl_apply] using hf μ
   rw [← AlgHom.coe_toLinearMap, h]
   exact LinearEquiv.bijective _
 

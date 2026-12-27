@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.VarSeq
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -125,6 +126,18 @@ theorem algebraicIndependent_esymm (R : Type*) [CommRing R] {σ : Type*} [Fintyp
 theorem esymmAlgHom_X {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ} (i : Fin n) :
     esymmAlgHom σ R n (X i) = TauCeti.symmetricEsymm σ R (i + 1) :=
   Subtype.ext (by simp [esymmAlgHom_apply])
+
+/-- Substitution of the elementary symmetric polynomials into the variable sequence gives
+the full elementary sequence, including its unit at zero and its vanishing tail. -/
+@[simp]
+theorem esymmAlgHom_varSeq {σ R : Type*} [Fintype σ] [CommSemiring R] {n : ℕ}
+    (hn : Fintype.card σ = n) (k : ℕ) :
+    esymmAlgHom σ R n (TauCeti.varSeq n R k) = TauCeti.symmetricEsymm σ R k := by
+  rcases k with _ | k
+  · simp
+  rcases lt_or_ge k n with hk | hk
+  · rw [TauCeti.varSeq_succ_of_lt hk, esymmAlgHom_X]
+  · rw [TauCeti.varSeq_succ_of_le hk, map_zero, TauCeti.symmetricEsymm_eq_zero_of_lt (by omega)]
 
 /-- `(esymmAlgEquiv σ R hn).symm` sends `e_{i+1}` to the variable `i`. -/
 @[simp]
