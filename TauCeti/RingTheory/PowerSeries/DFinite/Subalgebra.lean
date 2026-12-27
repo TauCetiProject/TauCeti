@@ -21,6 +21,8 @@ is D-finite over `k` when `k` has positive characteristic and collects the D-fin
 
 ## Main results
 
+* `PowerSeries.exists_equation_of_natCast_eq_zero`: if a positive integer `p` vanishes in the
+  nontrivial coefficient semiring, every series satisfies an equation of order `p`.
 * `PowerSeries.isDFinite_of_charP`: in characteristic `p`, every series is D-finite, since
   `(d⁄dX)^[p] = 0`.
 
@@ -36,17 +38,29 @@ open Polynomial
 
 namespace PowerSeries
 
+section CommSemiring
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- If a positive integer `p` vanishes in a nontrivial semiring `R`, then every series over an
+`R`-algebra satisfies the equation `f⁽ᵖ⁾ = 0`, of order `p`, with coefficients in `R[X]`. -/
+theorem exists_equation_of_natCast_eq_zero [Nontrivial R] {p : ℕ} (hp : p ≠ 0)
+    (hpR : (p : R) = 0) (f : A⟦X⟧) :
+    ∃ c : Fin (p + 1) → R[X], c (Fin.last p) ≠ 0 ∧ ∑ i, c i • (d⁄dX)^[i] f = 0 := by
+  refine ⟨Pi.single (Fin.last p) 1, by simp, ?_⟩
+  rw [Finset.sum_eq_single (Fin.last p) (fun i _ hi ↦ by simp [hi]) (by simp)]
+  simp [iterate_derivative_eq_zero_of_natCast_eq_zero hp
+    (by rw [← map_natCast (algebraMap R A), hpR, map_zero])]
+
+end CommSemiring
+
 variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
 /-- **Positive characteristic** (Stanley EC2, Note after Theorem 6.4.6): if `k` has
 characteristic `p`, every series over `K` is D-finite over `k`, since `(d⁄dX)^[p] f = 0`. -/
-theorem isDFinite_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (f : K⟦X⟧) : IsDFinite k f := by
-  have hp : (d⁄dX)^[p] f = 0 := iterate_derivative_eq_zero_of_natCast_eq_zero
-    (Nat.Prime.ne_zero Fact.out) (by rw [← map_natCast (algebraMap k K), CharP.cast_eq_zero,
-      map_zero]) f
-  refine isDFinite_def.2 ⟨p, fun i ↦ if i = Fin.last p then 1 else 0, by simp, ?_⟩
-  rw [Fin.sum_univ_castSucc]
-  simp [hp, Fin.castSucc_ne_last]
+theorem isDFinite_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (f : K⟦X⟧) : IsDFinite k f :=
+  isDFinite_def.2 ⟨p, exists_equation_of_natCast_eq_zero (Nat.Prime.ne_zero Fact.out)
+    (CharP.cast_eq_zero k p) f⟩
 
 variable (k K) in
 /-- The D-finite series over `k` form a `k`-subalgebra of `K⟦X⟧` (Stanley EC2, Theorem 6.4.9). -/
