@@ -45,7 +45,8 @@ variable {K : Type*} [CommRing K]
 
 omit [Fintype ι] in
 /-- Every maximal minor, even one with repeated columns, is bounded by the
-maximum of the Plücker coordinates. -/
+supremum of the absolute values of the Plücker coordinates, which is zero when
+there are no Plücker coordinates. -/
 theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
     (x : Matrix (Fin p) ι K) (e : Fin p → ι) :
     v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
