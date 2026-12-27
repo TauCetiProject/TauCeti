@@ -133,12 +133,6 @@ section Points
 
 variable {D D' : PureDatum} (P : D.SpecialPair) (g : D ⟶ D')
 
-/-- The hypothesis of `TauCeti.Shimura.reflexNorm_comp` for the map to the image torus. -/
-private theorem baseChangeMap_mapTorus_comap_comp_lift_eq :
-    baseChangeMap (K := ℝ) (P.mapTorus g).comap ≫ P.lift = (P.map g).lift := by
-  have h := P.baseChangeMap_mapTorus_comap_comp_lift g
-  rwa [baseChangeFunctor_map] at h
-
 /-- A morphism `g : (G, X) → (G', X')` sends a point of the torus of a special pair, viewed in `G`,
 to its image in the image torus, viewed in `G'`. -/
 theorem mapDomain_comap_mapDomain_inclusion_comap {R : Type*} [CommRing R] [Algebra ℚ R]
@@ -158,6 +152,9 @@ variable {D D' : PureDatum} (P : D.SpecialPair) (g : D ⟶ D')
   [Algebra (P.map g).datum.reflexField P.datum.reflexField]
   [IsScalarTower (P.map g).datum.reflexField P.datum.reflexField ℂ]
 
+-- `SpecialPair.baseChangeMap_mapTorus_comap_comp_lift` is stated with the map of the base change
+-- functor, which is `baseChangeMap` by definition (`CommHopfAlgCat.baseChangeFunctor_map`).
+
 /-- **The reflex norm of the image of a special pair.** Let `P = (T, h)` be a special pair of
 `(G, X)` and `g : (G, X) → (G', X')` a morphism. The reflex norm of `P` followed by `T → g(T)` is
 the norm of the reflex field of `P` over that of the image pair, followed by the reflex norm of the
@@ -167,7 +164,7 @@ theorem reflexNorm_comp_mapTorus :
       (multiplicativeGroupNorm ℚ (P.map g).datum.reflexField P.datum.reflexField).comp
         (P.map g).reflexNorm := by
   have h := Shimura.reflexNorm_comp (T := P.torus) (T' := (P.map g).torus) (h := P.lift)
-    (h' := (P.map g).lift) (P.mapTorus g).comap (P.baseChangeMap_mapTorus_comap_comp_lift_eq g)
+    (h' := (P.map g).lift) (P.mapTorus g).comap (P.baseChangeMap_mapTorus_comap_comp_lift g)
   exact h
 
 /-- **Functoriality of the reflex norm of special pairs, on ideles.** Let `P = (T, h)` be a special
@@ -183,7 +180,7 @@ theorem mapDomain_idelicReflexNorm
           (ideleNormMap (P.map g).datum.reflexField P.datum.reflexField a)) := by
   have h := Shimura.mapDomain_idelicReflexNorm (T := P.torus) (T' := (P.map g).torus)
     (h := P.lift) (h' := (P.map g).lift) (P.mapTorus g).comap
-    (P.baseChangeMap_mapTorus_comap_comp_lift_eq g) a
+    (P.baseChangeMap_mapTorus_comap_comp_lift g) a
   exact (P.mapDomain_comap_mapDomain_inclusion_comap g _).trans (congrArg _ h)
 
 /-- **Functoriality of the reflex norm of special pairs, on finite ideles.** Let `P = (T, h)` be a
@@ -199,7 +196,7 @@ theorem mapDomain_finiteIdelicReflexNorm
           (Units.map (finiteAdeleNorm (P.map g).datum.reflexField P.datum.reflexField) a)) := by
   have h := Shimura.mapDomain_finiteIdelicReflexNorm (T := P.torus) (T' := (P.map g).torus)
     (h := P.lift) (h' := (P.map g).lift) (P.mapTorus g).comap
-    (P.baseChangeMap_mapTorus_comap_comp_lift_eq g) a
+    (P.baseChangeMap_mapTorus_comap_comp_lift g) a
   exact (P.mapDomain_comap_mapDomain_inclusion_comap g _).trans (congrArg _ h)
 
 end PureDatum.SpecialPair

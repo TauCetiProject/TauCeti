@@ -78,7 +78,7 @@ theorem isPushout_baseChangeTensorAlgebra : Algebra.IsPushout C (C ⊗[F] R) k (
 
 /-- If `k` is free over `C`, then `k ⊗_F R` is free over `C ⊗_F R`. -/
 theorem free_baseChangeTensorAlgebra [Module.Free C k] : Module.Free (C ⊗[F] R) (k ⊗[F] R) :=
-  .of_basis (isPushout_baseChangeTensorAlgebra.out.basis (Module.Free.chooseBasis C k))
+  isPushout_baseChangeTensorAlgebra.out.free
 
 /-- In a tower `l/k/C/F`, the algebra structures of `k ⊗_F R` over `C ⊗_F R` and of `l ⊗_F R` over
 `C ⊗_F R` and `k ⊗_F R` form a tower. -/

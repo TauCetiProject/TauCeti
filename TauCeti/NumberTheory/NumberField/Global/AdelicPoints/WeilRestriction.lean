@@ -795,8 +795,7 @@ idele of `b` to the diagonal image of the rational point `unitsPointsHom f b`. -
 theorem idelePointsHom_unitEmbedding (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹]) (b : Eˣ) :
     idelePointsHom f (IdeleGroup.unitEmbedding (𝓞 E) E b) =
       AdelicPoints.diagonal (𝓞 F) F H (unitsPointsHom f b) := by
-  rw [idelePointsHom_apply, unitsPointsHom_apply, AdelicPoints.diagonal_def,
-    ← BialgHom.mapDomain_mapValue_apply, ← AdelicPoints.diagonal_def]
+  rw [idelePointsHom_apply, unitsPointsHom_apply, ← AdelicPoints.mapDomain_diagonal]
   congr 1
   rw [ContinuousMulEquiv.symm_apply_eq, multiplicativeGroupAdelicPointsContinuousMulEquiv_diagonal]
   simp

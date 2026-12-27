@@ -142,9 +142,11 @@ theorem multiplicativeGroupNorm_self :
     apply (multiplicativeGroupPoints A B R).injective
     have h (z : B ⊗[A] R) : Algebra.TensorProduct.lid B (B ⊗[A] R)
         ((Algebra.TensorProduct.cancelBaseChange A B B B R).symm z) = z := by
-      induction z with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul b t => simp [TensorProduct.smul_tmul']
+      -- both algebra equivalences are built on the linear equivalences of the same name
+      change TensorProduct.lid B (B ⊗[A] R)
+        ((TensorProduct.AlgebraTensorModule.cancelBaseChange A B B B R).symm z) = z
+      rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid,
+        LinearEquiv.apply_symm_apply]
     rw [multiplicativeGroupPoints_mapDomain_multiplicativeGroupNorm_eq_norm, NormTorus.norm_self]
     exact Units.ext (h _)
   exact BialgHom.ext fun z ↦ by simpa using congr($(key (toConv (AlgHom.id A _))).ofConv z)
