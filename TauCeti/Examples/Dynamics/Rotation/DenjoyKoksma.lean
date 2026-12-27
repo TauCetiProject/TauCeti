@@ -96,11 +96,18 @@ private lemma indicator_sub_indicator_le_one (s : Set ℝ) (x y : ℝ) :
   linarith
 
 /-- The indicator of an order-connected set `s` has variation at most `2` on `[0, 1]`, and so has
-the indicator of its complement: both are monotone on one side of a point `c ∈ s` and antitone on
+the indicator of its complement: both are monotone on one side of any point of `s` and antitone on
 the other. -/
-private lemma eVariationOn_indicator_le_two {s : Set ℝ} (hs : s.OrdConnected) {c : ℝ}
-    (hc : c ∈ s) : eVariationOn (s.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 ∧
+private lemma eVariationOn_indicator_le_two {s : Set ℝ} (hs : s.OrdConnected) :
+    eVariationOn (s.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 ∧
       eVariationOn (sᶜ.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 := by
+  obtain rfl | ⟨c, hc⟩ := s.eq_empty_or_nonempty
+  · have h (b : ℝ) : eVariationOn (fun _ : ℝ ↦ b) (Icc 0 1) ≤ 2 := by
+      rw [eVariationOn.constant_on (Set.subsingleton_singleton.anti
+        ((Set.image_subset_range _ _).trans Set.range_const_subset))]
+      exact zero_le
+    rw [Set.indicator_empty, Set.compl_empty, Set.indicator_univ]
+    exact ⟨h 0, h 1⟩
   have h₀ (u : Set ℝ) (t : ℝ) : 0 ≤ u.indicator (1 : ℝ → ℝ) t :=
     Set.indicator_nonneg (fun _ _ ↦ zero_le_one) t
   have hl {a b : ℝ} (hb : b ≤ c) (hab : a ≤ b) (ha : a ∈ s) : b ∈ s := hs.out ha hc ⟨hab, hb⟩
@@ -262,8 +269,7 @@ private lemma eVariationOn_indicator_Icc_le :
     eVariationOn (fun t ↦ (Icc (0.554175 : ℝ) 0.631190).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
   refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
-    (eVariationOn_indicator_le_two (s := Icc (0.554175 : ℝ) 0.631190) Set.ordConnected_Icc
-      (c := 0.6) (by norm_num)).1
+    (eVariationOn_indicator_le_two (s := Icc (0.554175 : ℝ) 0.631190) Set.ordConnected_Icc).1
   rcases ht.2.lt_or_eq with h | rfl
   · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
   · rw [Int.fract_one, Set.indicator_of_notMem (by norm_num), Set.indicator_of_notMem (by norm_num)]
@@ -318,8 +324,7 @@ private lemma eVariationOn_indicator_Ico_le :
     eVariationOn (fun t ↦ (Ico (0 : ℝ) (3 / 10)).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
   refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
-    (eVariationOn_indicator_le_two (s := Ico (3 / 10 : ℝ) 1) Set.ordConnected_Ico
-      (c := 1 / 2) (by norm_num)).2
+    (eVariationOn_indicator_le_two (s := Ico (3 / 10 : ℝ) 1) Set.ordConnected_Ico).2
   rcases ht.2.lt_or_eq with h | rfl
   · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
     by_cases h' : t < 3 / 10
