@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.Index.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 -- `index_map_mk'_of_neg_one_mem` and its companion: the index of the image in `PSL(2, R)`.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
 # The projective index of a subgroup
@@ -190,3 +191,19 @@ theorem map_mapGL_adjoinNegOne {n R S : Type*} [Fintype n] [DecidableEq n] [Comm
 end SpecialLinearGroup
 
 end Subgroup
+
+namespace TauCeti
+
+open Matrix.SpecialLinearGroup
+open scoped MatrixGroups
+
+variable {Γ : Subgroup SL(2, ℤ)} {g : SL(2, ℤ)} {h : ℕ}
+
+/-- `±Γ` contains `g (-Tʰ) g⁻¹` as soon as `Γ` contains `g Tʰ g⁻¹`. -/
+theorem conj_neg_T_pow_mem_adjoinNegOne
+    (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ) :
+    g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ.adjoinNegOne := by
+  rw [Subgroup.mem_adjoinNegOne_iff, mul_neg, neg_mul, neg_neg]
+  exact Or.inr hΓ
+
+end TauCeti

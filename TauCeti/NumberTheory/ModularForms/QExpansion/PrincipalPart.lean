@@ -6,6 +6,8 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import Mathlib.Data.Finsupp.Pointwise
 
 /-!
 # Inclusive principal parts of scalar Laurent q-expansions
@@ -42,6 +44,47 @@ theorem principalPart_apply (h : ℝ) (f : ℍ → ℂ) (n : ℕ) :
       (TauCeti.UpperHalfPlane.laurentQExpansion h f).coeff (-(n : ℤ)) := by
   classical
   simp only [principalPart, Finsupp.onFinset_apply]
+
+/-! ### Twists of principal parts -/
+
+/-- The twist of principal parts by a unit `u`: the coefficient of `q⁻ⁿ` is multiplied by `u⁻ⁿ`.
+It is the effect on principal parts of rescaling a Laurent series by `u`. -/
+def principalTwist (u : ℂˣ) : Module.End ℂ (ℕ →₀ ℂ) :=
+  Algebra.lsmul ℂ ℂ (ℕ →₀ ℂ) (fun n : ℕ ↦ ((u ^ (-(n : ℤ)) : ℂˣ) : ℂ))
+
+@[simp]
+theorem principalTwist_apply (u : ℂˣ) (p : ℕ →₀ ℂ) (n : ℕ) :
+    principalTwist u p n = ((u ^ (-(n : ℤ)) : ℂˣ) : ℂ) * p n := by
+  simp only [principalTwist, Algebra.lsmul_coe, Finsupp.coe_pointwise_smul, smul_eq_mul,
+    Pi.mul_apply]
+
+/-- Twisting by `1` is the identity. -/
+@[simp]
+theorem principalTwist_one : principalTwist 1 = 1 := by
+  ext p n
+  simp
+
+/-- Applying two twists is twisting by their product. -/
+theorem principalTwist_principalTwist (u v : ℂˣ) (p : ℕ →₀ ℂ) :
+    principalTwist u (principalTwist v p) = principalTwist (u * v) p := by
+  ext n
+  simp only [principalTwist_apply, mul_zpow, Units.val_mul]
+  ring
+
+/-- Twists commute. -/
+theorem principalTwist_comm (u v : ℂˣ) (p : ℕ →₀ ℂ) :
+    principalTwist u (principalTwist v p) = principalTwist v (principalTwist u p) := by
+  rw [principalTwist_principalTwist, principalTwist_principalTwist, mul_comm]
+
+/-- If the Laurent expansion of `G` is that of `F` rescaled by `u`, the principal part of `G` is
+the twist of that of `F` by `u`. -/
+theorem principalPart_eq_principalTwist_of_laurentQExpansion_eq_rescale {h : ℝ} {F G : ℍ → ℂ}
+    {u : ℂˣ}
+    (hG : laurentQExpansion h G = TauCeti.LaurentSeries.rescale u (laurentQExpansion h F)) :
+    principalPart h G = principalTwist u (principalPart h F) := by
+  ext n
+  rw [principalPart_apply, hG, TauCeti.LaurentSeries.coeff_rescale, principalTwist_apply,
+    principalPart_apply]
 
 /-- On a complex linear space of meromorphic cusp functions, actual principal parts are linear. -/
 def principalMap (h : ℝ) (W : Submodule ℂ (ℍ → ℂ))
