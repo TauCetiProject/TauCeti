@@ -33,7 +33,7 @@ basis-sum condition in terms of projections. For this frame-function condition, 
 *Measures on the Closed Subspaces of a Hilbert Space*, 1957, §1.
 
 The projection of `w` onto the line `𝕜 ∙ v` has norm `‖⟪v, w⟫‖ / ‖v‖`
-(`Submodule.norm_starProjection_singleton_apply`). Composed with a symmetric operator `T`, it is
+(`Submodule.norm_starProjection_singleton`). Composed with a symmetric operator `T`, it is
 `x ↦ ‖v‖⁻² ⟪T v, x⟫ v`, of operator norm `‖T v‖ / ‖v‖`
 (`LinearMap.IsSymmetric.norm_starProjection_singleton_comp`). In the other order, any continuous
 linear map `T` composed with this projection is the normalized rank-one operator
@@ -139,24 +139,6 @@ exists_orthonormalBasis_eq_rankOne_iff_isSymmetricProjection_and_finrank_range_e
   )
 
 end TauCeti
-
-namespace Submodule
-
-open scoped InnerProductSpace
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- The projection of `w` onto the line `𝕜 ∙ v` has norm `‖⟪v, w⟫‖ / ‖v‖`. -/
-theorem norm_starProjection_singleton_apply (v w : E) :
-    ‖(𝕜 ∙ v).starProjection w‖ = ‖⟪v, w⟫_𝕜‖ / ‖v‖ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  rw [starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
-    abs_of_nonneg (by positivity)]
-  field_simp
-
-end Submodule
 
 namespace LinearMap.IsSymmetric
 

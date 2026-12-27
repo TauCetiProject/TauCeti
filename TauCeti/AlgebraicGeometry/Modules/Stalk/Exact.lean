@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
 public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
@@ -34,6 +35,9 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   exactly when all its stalk complexes are
   (`AlgebraicGeometry.Scheme.Modules.shortExact_iff_forall_shortExact_map_stalkFunctor`), for
   instance the one given by a commutative square with two opposite sides isomorphisms on each stalk;
+* a pullback square is bicartesian if on each stalk one of the two maps into the final corner is an
+  isomorphism
+  (`AlgebraicGeometry.Scheme.Modules.bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map`);
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
   of the map on stalks, over the original local ring;
 * a module vanishes exactly when all its stalks do
@@ -128,6 +132,19 @@ theorem shortExact_shortComplex_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃
     · exact .of_isPullback_isPushout (IsPullback.of_vert_isIso sqx) (IsPushout.of_vert_isIso sqx)
   exact ShortComplex.shortExact_of_iso (sq.shortComplexMapIso (F := stalkFunctor x)).symm
     hx.shortExact_shortComplex
+
+/-- A pullback square of `𝒪_X`-modules is bicartesian if on the stalks at every point one of the two
+maps into the final corner is an isomorphism. -/
+theorem bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map {M₁ M₂ M₃ M₄ : X.Modules}
+    {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃} {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄} (sq : IsPullback t l r b)
+    (h : ∀ x : X, IsIso ((stalkFunctor x).map r) ∨ IsIso ((stalkFunctor x).map b)) :
+    BicartesianSq t l r b := by
+  refine .of_shortExact_shortComplex sq.toCommSq
+    (shortExact_shortComplex_of_forall_isIso_stalkFunctor_map sq.toCommSq fun x ↦ ?_)
+  have sqx := sq.map (stalkFunctor x)
+  obtain hx | hx := h x
+  · exact .inr ⟨sqx.isIso_snd_of_isIso, hx⟩
+  · exact .inl ⟨sqx.isIso_fst_of_isIso, hx⟩
 
 /-- The stalk of a cokernel is the quotient of the target stalk by the image of the stalk map.
 This equivalence is linear over the scheme's original local ring. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.Derivative.TwoParameter
 import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 import TauCeti.Geometry.Lie.Tangent.LieEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
@@ -33,9 +33,7 @@ to the derivation-valued group adjoint representation.
 
 ## References
 
-* The two-parameter Clairaut argument adapts
-  `TauCeti.Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`; its
-  mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which in turn adapts
+* The mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which adapts
   Sébastien Gouëzel's `ContDiffAt.isSymmSndFDerivAt`.
 -/
 
@@ -88,11 +86,8 @@ private theorem ContMDiffMap.hasDerivAt_comp_conj_mulInvariantExp_smul
     simpa only [F, timeFDeriv_apply] using h
   have hs : fderiv ℝ F (0, 0) (0, 1) =
       mvfderiv I f g (-mulInvariantVectorField X g) := by
-    have hvec : mulInvariantVectorField (-X) g = -mulInvariantVectorField X g := by
-      -- Rewrite negation as scalar multiplication to use linearity of the invariant vector field.
-      rw [show -X = (-1 : ℝ) • X by simp]
-      exact congrFun (mulInvariantVectorField_smul (I := I) (G := G) (-1) X) g |>.trans
-        (by simp)
+    have hvec : mulInvariantVectorField (-X) g = -mulInvariantVectorField X g :=
+      congrFun (mulInvariantVectorField_neg X) g
     have h := spatialFDeriv_mulInvariantExp_mul_mulInvariantExp f g X (-X) 0
     dsimp only at h
     rw [zero_smul, mulInvariantExp_zero, one_mul, hvec] at h
@@ -148,9 +143,14 @@ private theorem mvfderiv_conjugationGenerator_eq_bracket
     (RXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
     (LXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt]
   simp only [sub_apply]
-  have hcomm :=
-    mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute f (1 : G) X Y
-  rw [mulRightInvariantVectorField_one, mulInvariantVectorField_one] at hcomm
+  have hL : (LYf : G → ℝ) = frameDeriv I mulInvariantVectorField Y f := funext fun g ↦ by
+    rw [frameDeriv_apply, tangentToLeftInvariantDerivation_apply]
+  have hR : (RXf : G → ℝ) = frameDeriv I mulRightInvariantVectorField X f := funext fun g ↦ by
+    rw [frameDeriv_apply, rightInvariantDerivative_apply]
+  have hcomm := congrFun (frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+    (f.contMDiff.of_le (by simp))) 1
+  rw [← hL, ← hR, frameDeriv_apply, frameDeriv_apply, mulRightInvariantVectorField_one,
+    mulInvariantVectorField_one] at hcomm
   rw [← hcomm]
   have hbridge := congrArg
     (fun D : LeftInvariantDerivation I G => D f 1)

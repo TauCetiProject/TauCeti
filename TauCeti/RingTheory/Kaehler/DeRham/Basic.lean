@@ -726,6 +726,39 @@ theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
 
+/-- An `A`-algebra homomorphism `g : B →ₐ[A] C` carries the pullback to `B` of a form of `A` to its
+pullback to `C`. -/
+@[simp]
+theorem map_restrictScalars_map_toAlgHom [Algebra A B] [Algebra A C] [IsScalarTower R A B]
+    [IsScalarTower R A C] (g : B →ₐ[A] C) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map (g.restrictScalars R) (map (IsScalarTower.toAlgHom R A B) x) =
+      map (IsScalarTower.toAlgHom R A C) x := by
+  have h : (g.restrictScalars R).comp (IsScalarTower.toAlgHom R A B) =
+      IsScalarTower.toAlgHom R A C := by ext; simp
+  rw [← h, map_comp, DGAlgHom.comp_apply]
+
+/-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
+`ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/
+theorem map_eq_semilinearMap (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f x = ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) x := by
+  have h : (RingHomClass.toRingHom (map f) :
+      ExteriorAlgebra A Ω[A⁄R] →+* ExteriorAlgebra B Ω[B⁄R]) =
+      ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) :=
+    ExteriorAlgebra.ringHom_ext
+      (fun a ↦ by
+        rw [RingHom.coe_coe, map_algebraMap, ExteriorAlgebra.semilinearMap_algebraMap,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe])
+      (fun ω ↦ by
+        rw [RingHom.coe_coe, map_ι, ExteriorAlgebra.semilinearMap_ι])
+  simpa only [RingHom.coe_coe] using RingHom.congr_fun h x
+
+/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
+
 end Functoriality
 
 end TauCeti.KaehlerDeRham
