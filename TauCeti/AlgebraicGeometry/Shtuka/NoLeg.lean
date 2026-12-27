@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.FieldTheory.IsSepClosed
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
-import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.VectorBundle
 
 /-!

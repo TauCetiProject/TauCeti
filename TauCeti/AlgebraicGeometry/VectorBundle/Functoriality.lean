@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -16,7 +17,8 @@ Pulling back a finite locally free sheaf along the identity is naturally isomorp
 original sheaf; `pullbackIsoIdOfEq` is this comparison for a morphism equal to the identity.
 Pullback along a composite is naturally isomorphic to successive pullback, and
 `pullbackCompIsoOfEq` is this comparison for a commutative triangle `f ≫ g = h`. The pullback of
-the structure sheaf is the structure sheaf.
+the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
+(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence.
 
@@ -42,6 +44,14 @@ noncomputable section
 namespace FiniteLocallyFreeSheaf
 
 variable {X Y Z W : Scheme.{u}}
+
+/-- Pullback of finite locally free sheaves along a flat surjective morphism is faithful. -/
+instance faithful_pullback_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
+    (pullback f).Faithful where
+  map_injective {E F} u v huv := by
+    replace huv := congr(($huv).hom)
+    rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
+    exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/

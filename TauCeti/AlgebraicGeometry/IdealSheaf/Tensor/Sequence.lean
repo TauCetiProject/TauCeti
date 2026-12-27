@@ -246,7 +246,9 @@ theorem finrank_cohomology_zero_tensor_eq_of_pullbackSectionsLE_eq_zero
     ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).injective
   -- Pushforward sections over ⊤ are definitionally sections over its inverse image.
   -- Thus hi accepts the equality he directly, without rewriting the dependent section type.
-  obtain ⟨a, ha⟩ := (exact_sections (I.shortExact_tensor_toPushforwardSubscheme E.obj)
+  have hS := I.shortExact_tensor_toPushforwardSubscheme E.obj
+  have := hS.mono_f
+  obtain ⟨a, ha⟩ := (Scheme.Modules.exact_app_of_mono hS.exact ⊤
     ((ρ_ E.obj).inv.app ⊤ s)).mp (hi (he.trans (map_zero _).symm))
   refine ⟨(cohomologyZeroBaseLinearEquiv k X _).symm a, ?_⟩
   apply (cohomologyZeroBaseLinearEquiv k X E.obj).injective

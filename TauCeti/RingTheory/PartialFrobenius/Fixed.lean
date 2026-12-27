@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Elements fixed by the partial Frobenius of `Ω ⊗ V`
@@ -54,13 +55,12 @@ theorem apply_eq_self_iff_mem_range_of_isBaseChange {V W : Type*} [AddCommGroup 
     let b := hi.basis (Module.Basis.ofVectorSpace K V)
     have hb (j) : b j = i (Module.Basis.ofVectorSpace K V j) := hi.basis_apply _ j
     -- `F` acts on coordinates by `σ`, so the coordinates of `w` are fixed by `σ`.
-    have hrepr : (b.repr w).mapRange σ (map_zero σ) = b.repr w := by
-      apply b.repr.symm.injective
-      conv_rhs => rw [b.repr.symm_apply_apply, ← hw, ← b.linearCombination_repr w]
-      simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, map_finsuppSum, hb, hFi]
+    have hrepr (j) : σ (b.repr w j) = b.repr w j := by
+      simpa [hw] using (F.repr_apply_of_forall_apply_eq_smul (b := b) (b' := b) (a := fun _ ↦ 1)
+        (fun j ↦ by simp [hb, hFi]) w j).symm
     choose c hc using fun j ↦
       (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) (b.repr w j)).1
-        ((hσ _).symm.trans congr($hrepr j))
+        ((hσ _).symm.trans (hrepr j))
     rw [← LinearMap.coe_range, SetLike.mem_coe, ← b.linearCombination_repr w,
       Finsupp.linearCombination_apply]
     refine Submodule.sum_mem _ fun j _ ↦ ?_

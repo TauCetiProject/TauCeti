@@ -16,7 +16,6 @@ import Mathlib.AlgebraicGeometry.Morphisms.Basic
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Affine
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Sites.BigZariski
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
@@ -37,9 +36,6 @@ Quasi-coherent descent data on an fpqc covering family come from a finite locall
 sheaf exactly when their components are finite locally free. The rank of a component at a
 point is the rank of that sheaf at the image point. Descent data with invertible components
 come from an invertible sheaf.
-
-Pullback of finite locally free sheaves along a flat surjective morphism is faithful
-(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
 
 ## References
 
@@ -147,14 +143,6 @@ theorem isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
 end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- Pullback of finite locally free sheaves along a flat surjective morphism is faithful. -/
-instance FiniteLocallyFreeSheaf.faithful_pullback_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
-    [Surjective f] : (FiniteLocallyFreeSheaf.pullback f).Faithful where
-  map_injective {E F} u v huv := by
-    replace huv := congr(($huv).hom)
-    rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
-    exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
 
 /-- A finite locally free sheaf has rank `n` everywhere if and only if every pullback
 in the fpqc covering family has rank `n` everywhere. -/
