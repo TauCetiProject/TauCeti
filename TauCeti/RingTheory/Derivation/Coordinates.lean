@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
-public import TauCeti.GroupTheory.NoncommPiCoprod
+public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod

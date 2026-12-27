@@ -901,6 +901,14 @@ theorem ofUnit_mul_of_mem_degree (a : Fˣ) {n : ℕ} {x : MilnorK F} (hx : x ∈
   rw [involute_of_mem_degree hx, mul_neg_one_pow_mul] at h
   rw [← h, neg_one_pow_mul_neg_one_pow_mul]
 
+/-- Over a field, moving the first entry of a Milnor symbol past the `n` other entries to the end
+multiplies the symbol by `(-1) ^ n`: `{a, b₁, …, bₙ} = (-1) ^ n {b₁, …, bₙ, a}`. -/
+theorem symbol_cons_eq_zsmul_symbol_append_singleton (a : Fˣ) (l : List Fˣ) :
+    symbol (a :: l) = (-1 : ℤ) ^ l.length • symbol (l ++ [a]) := by
+  rw [symbol_cons, symbol_append, symbol_singleton,
+    ofUnit_mul_of_mem_degree a (symbol_mem_degree l), zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+    Int.cast_one]
+
 /-- **Graded commutativity** of Milnor K-theory: for `x ∈ K_mᴹ(F)` and `y ∈ K_nᴹ(F)`,
 `x y = (-1) ^ (m n) y x`. -/
 theorem mul_comm_of_mem_degree {m n : ℕ} {x y : MilnorK F} (hx : x ∈ degree F m)

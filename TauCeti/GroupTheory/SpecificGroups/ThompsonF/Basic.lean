@@ -59,6 +59,9 @@ Multiplication is composition, `(f * g) t = f (g t)`.
   `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear;
   conversely, a dyadic piecewise linear map is affine with slope a power of `2` on every interval
   free of subdivision points.
+* `TauCeti.IsDyadicPLWith.eventually_nhdsGT_zero_apply_eq`,
+  `TauCeti.IsDyadicPLWith.eventually_nhdsLT_one_apply_eq`: near `0` and near `1`, a dyadic
+  piecewise linear map has the slope of the first and of the last interval of the subdivision.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
   linear order automorphism fixing `0` and `1` are the images of those of the map, and the slopes
   are inverse. Hence the inverse is dyadic piecewise linear (`TauCeti.IsDyadicPL.symm`).
@@ -197,6 +200,24 @@ theorem exists_zpow_affine (h : IsDyadicPLWith f p k) {a b : ℝ} (h0 : 0 ≤ a)
     (h1.trans h.last_eq.ge) hp
   refine ⟨k i, fun t ht ↦ ?_⟩
   rw [h.apply_eq i t (hi ht), h.apply_eq i a (hi (left_mem_Icc.2 hab.le))]
+  ring
+
+/-- To the right of `0`, a dyadic piecewise linear map has the slope of its first interval. -/
+theorem eventually_nhdsGT_zero_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+    (h : IsDyadicPLWith f p k) : ∀ᶠ t in 𝓝[>] 0, f t = f 0 + (2 : ℝ) ^ k 0 * t := by
+  have h0 : p (Fin.castSucc 0) = 0 := h.head_eq
+  have hlt : 0 < p (Fin.succ 0) := h0 ▸ h.strictMono Fin.castSucc_lt_succ
+  filter_upwards [Ioc_mem_nhdsGT hlt] with t ht
+  rw [h.apply_eq 0 t ⟨h0.trans_le ht.1.le, ht.2⟩, h0, sub_zero]
+
+/-- To the left of `1`, a dyadic piecewise linear map has the slope of its last interval. -/
+theorem eventually_nhdsLT_one_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+    (h : IsDyadicPLWith f p k) :
+    ∀ᶠ t in 𝓝[<] 1, f t = f 1 + (2 : ℝ) ^ k (Fin.last n) * (t - 1) := by
+  have h1 : p (Fin.last n).succ = 1 := h.last_eq
+  have hlt : p (Fin.last n).castSucc < 1 := h1 ▸ h.strictMono Fin.castSucc_lt_succ
+  filter_upwards [Ico_mem_nhdsLT hlt] with t ht
+  rw [h.apply_eq _ t ⟨ht.1, ht.2.le.trans_eq h1.symm⟩, h.apply_eq _ 1 ⟨hlt.le, h1.ge⟩]
   ring
 
 private theorem isDyadic_apply_point (h : IsDyadicPLWith f p k) (h0 : (f 0).IsDyadic)

@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 import TauCeti.RingTheory.Polynomial.Chebyshev.Taylor
 import TauCeti.RingTheory.PowerSeries.Eulerian
+import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 
 /-!
 # The formal point of the Tate curve
@@ -332,19 +333,6 @@ private theorem exists_tQ_eq : ∃ Q₂ : (Polynomial ℚ)⟦X⟧,
 private theorem mk_id_mul_one_sub_X_sq : (mk fun a : ℕ ↦ (a : R)) * (1 - X) ^ 2 = X := by
   simpa using powerSeries_mk_pow_mul_one_sub_X_pow R one_ne_zero
 
-/-- `∑_{a ≥ 2} a (a - 1) / 2 · uᵃ = u² / (1 - u)³`. -/
-private theorem mk_choose_two_mul_one_sub_X_pow_three :
-    (mk fun a : ℕ ↦ (a.choose 2 : R)) * (1 - X) ^ 3 = X ^ 2 := by
-  -- `∑_{a ≥ 2} a (a - 1) / 2 · uᵃ = u² (1 + u + u² + ⋯)³`
-  have h : (mk fun a : ℕ ↦ (a.choose 2 : R)) = X ^ 2 * mk 1 ^ 3 := by
-    rw [mk_one_pow_eq_mk_choose_add]
-    refine PowerSeries.ext fun n ↦ ?_
-    rw [coeff_mk, coeff_X_pow_mul', coeff_mk]
-    split_ifs with hn
-    · rw [Nat.add_sub_cancel' hn]
-    · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
-  rw [h, mul_assoc, ← mul_pow, mk_one_mul_one_sub_eq_one, one_pow, mul_one]
-
 private theorem mk_sq_mul_one_sub_X_pow_four :
     (mk fun a : ℕ ↦ (a : ℚ) ^ 2) * (1 - X) ^ 4 = X - X ^ 3 := by
   have h : (mk fun a : ℕ ↦ (a : ℚ) ^ 2) * (1 - X) ^ 3 = X * (1 + X) := by
@@ -491,7 +479,8 @@ theorem constantCoeff_tateFormalX_mul_one_sub_X_sq :
 @[simp]
 theorem constantCoeff_tateFormalY_mul_one_sub_X_pow_three :
     constantCoeff (tateFormalY R) * (1 - X) ^ 3 = X ^ 2 := by
-  rw [constantCoeff_tateFormalY, mk_choose_two_mul_one_sub_X_pow_three]
+  rw [constantCoeff_tateFormalY]
+  simpa using mk_choose_add_sub_mul_one_sub_pow R (le_refl 2)
 
 private theorem coeff_zero_two_mul_tateFormalY_add :
     coeff 0 (2 * tateFormalY ℚ + tateFormalX ℚ) = mk fun a ↦ (a : ℚ) ^ 2 := by

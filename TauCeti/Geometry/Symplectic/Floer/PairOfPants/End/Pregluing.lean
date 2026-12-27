@@ -229,7 +229,7 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    refine preglue_apply_eq_of_apply_eq ?_
+    refine preglue_congr_left ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
       positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h
@@ -268,6 +268,17 @@ theorem preglueEnd_positiveEndChart_of_add_one_le (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {s : ℝ} (hs : R + 1 ≤ s) (t : ℝ) :
     preglueEnd q x u v R (positiveEndChart q (s, t)) = v (s - 2 * R, t) :=
   preglueEndChart_chart_of_add_one_le (isEndChart_positiveEndChart q) hx hv hR hs t
+
+/-- **The cylinder in the pre-glued pair of pants.** If the loop `x` and the map `v` have period one
+in `t` and `R ≥ 0`, then the pre-glued pair of pants, read in the positive end chart and translated
+by `2R`, is `v` at every point `(s, t)` with `s + R ≥ 1`. -/
+theorem preglueEnd_positiveEndChart_add_of_one_le (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : 1 ≤ ζ.1 + R) :
+    preglueEnd q x u v R (positiveEndChart q (ζ + (2 * R, 0))) = v ζ := by
+  have h := preglueEnd_positiveEndChart_of_add_one_le (q := q) (u := u) hx hv hR
+    (by linarith : R + 1 ≤ ζ.1 + 2 * R) ζ.2
+  rw [add_sub_cancel_right] at h
+  rwa [show ζ + (2 * R, 0) = (ζ.1 + 2 * R, ζ.2) from Prod.ext rfl (add_zero _)]
 
 /-- **The pre-glued pair of pants is smooth at a point of the end chart.** If the loop `x` is `Cⁿ`,
 `x` and the map `v` have period one in `t`, and `R ≥ 1`, then the pre-glued pair of pants is `Cⁿ`

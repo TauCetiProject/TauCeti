@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Expand
 public import TauCeti.Data.PNat.PrimesLift
+public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
 # `Λ`-structures on torsion-free rings
@@ -21,9 +20,8 @@ pairwise commuting ring endomorphisms `ψ_p`, one for each prime `p`, with `ψ_p
 for the sequence `n ↦ ψ_n(a)` hold because `ψ_n = ψ_p ∘ ψ_{n/p}`. Likewise, a ring homomorphism to
 a torsion-free ring is a `Λ`-map as soon as it commutes with the Adams operations at the primes.
 
-Two families of examples are constructed this way: the unique `Λ`-structure on `ℤ`, whose Adams
-operations are all the identity, and the toric `Λ`-structure on a polynomial ring over `ℤ`, whose
-Adams operations raise every variable to a power.
+The unique `Λ`-structure on `ℤ`, whose Adams operations are all the identity, is constructed this
+way.
 
 ## Main definitions
 
@@ -33,13 +31,15 @@ Adams operations raise every variable to a power.
   given by commuting lifts of the `p`-th power maps.
 * `TauCeti.ArithmeticLambdaHom.ofMapAdams`: ring homomorphisms commuting with the Adams operations
   at the primes are `Λ`-maps, if the target is torsion-free.
-* `TauCeti.ArithmeticLambdaStructure.int` and `TauCeti.ArithmeticLambdaStructure.toric`: the
-  `Λ`-structures on `ℤ` and on `ℤ[X_i : i ∈ σ]`.
+* `TauCeti.ArithmeticLambdaStructure.int`: the `Λ`-structure on `ℤ`.
 
 ## Main results
 
 * `TauCeti.ArithmeticLambdaStructure.ext_of_adams`: over a torsion-free ring, a `Λ`-structure is
   determined by its Adams operations at the primes.
+* `TauCeti.ArithmeticLambdaStructure.isFrobeniusLift_adams`: the Adams operation `ψ_p` at a prime
+  `p` is a Frobenius lift, over any ring.
+* `TauCeti.ArithmeticLambdaHom.instUniqueInt`: `ℤ` is initial among rings with a `Λ`-structure.
 * `TauCeti.ArithmeticLambdaStructure.existsUnique_adams_eq`: commuting lifts of the `p`-th power
   maps on a torsion-free ring are the Adams operations of exactly one `Λ`-structure.
 
@@ -93,6 +93,12 @@ theorem ext_of_adams {Λ Λ' : ArithmeticLambdaStructure A}
   ext1
   refine RingHom.ext fun a ↦ eq_of_ghostComponent_eq fun n ↦ ?_
   simpa using congrArg (· a) (DFunLike.congr_fun hψ n)
+
+omit [HasUniqueDiv A] in
+/-- For a prime `p`, the Adams operation `ψ_p` is a Frobenius lift. The ring may have torsion. -/
+theorem isFrobeniusLift_adams (Λ : ArithmeticLambdaStructure A) {p : ℕ+} (hp : p.Prime) :
+    DeltaRing.IsFrobeniusLift p (Λ.adams p) :=
+  ⟨fun a ↦ Ideal.mem_span_singleton.1 (Λ.adams_sub_pow_mem_span hp a)⟩
 
 /-! ### `Λ`-structures from Adams operations -/
 
@@ -170,7 +176,7 @@ theorem existsUnique_adams_eq :
 
 end OfFrobeniusLifts
 
-/-! ### Examples -/
+/-! ### The integers -/
 
 /-- The canonical `Λ`-structure on `ℤ`, whose Adams operations are all the identity. -/
 def int : ArithmeticLambdaStructure ℤ :=
@@ -186,27 +192,16 @@ instance : Unique (ArithmeticLambdaStructure ℤ) where
   default := int
   uniq _ := ext_of_adams fun _ _ ↦ Subsingleton.elim _ _
 
-variable (σ : Type*)
-
-/-- The toric `Λ`-structure on `ℤ[X_i : i ∈ σ]`: the Adams operation `ψ_n` raises every variable
-to its `n`-th power. -/
-def toric : ArithmeticLambdaStructure (MvPolynomial σ ℤ) :=
-  ofAdams
-    { toFun n := (MvPolynomial.expand n : MvPolynomial σ ℤ →ₐ[ℤ] MvPolynomial σ ℤ).toRingHom
-      map_one' := by ext <;> simp
-      map_mul' m n := by ext <;> simp [pow_mul] }
-    fun p hp a ↦ have := Fact.mk hp
-      Ideal.mem_span_singleton.2 (MvPolynomial.natCast_dvd_expand_sub_pow p a)
-
-theorem toric_adams_apply (n : ℕ+) (f : MvPolynomial σ ℤ) :
-    (toric σ).adams n f = MvPolynomial.expand n f := by
-  simp [toric]
-
-@[simp]
-theorem toric_adams_X (n : ℕ+) (i : σ) :
-    (toric σ).adams n (MvPolynomial.X i) = MvPolynomial.X i ^ (n : ℕ) := by
-  simp [toric_adams_apply]
-
 end ArithmeticLambdaStructure
+
+/-- Every ring with a `Λ`-structure receives exactly one `Λ`-map from `ℤ`. -/
+instance ArithmeticLambdaHom.instUniqueInt (Λ : ArithmeticLambdaStructure A) :
+    Unique (ArithmeticLambdaHom ArithmeticLambdaStructure.int Λ) where
+  default :=
+    { Int.castRingHom A with
+      map_coaction' := RingHom.congr_fun <| Subsingleton.elim
+        ((map (Int.castRingHom A)).comp ArithmeticLambdaStructure.int.coaction)
+        (Λ.coaction.comp (Int.castRingHom A)) }
+  uniq f := ext <| RingHom.congr_fun <| Subsingleton.elim (f : ℤ →+* A) _
 
 end TauCeti
