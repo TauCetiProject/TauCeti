@@ -103,8 +103,8 @@ def ofIso {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) : IsoO
     exact (congrArg (_ ≫ ·) (restrictOpenHom_map hV _)).trans <|
       h.trans (congrArg (· ≫ _) (restrictOpenHom_map hV _)).symm
   trivialization_comp_app_last :=
-    (Functor.map_comp _ _ _).symm.trans
-      (congrArg (FiniteLocallyFreeSheaf.pullback (ι V)).map (trivialization_hom_comp_app_last e.hom))
+    (Functor.map_comp _ _ _).symm.trans <|
+      congrArg (FiniteLocallyFreeSheaf.pullback (ι V)).map (trivialization_hom_comp_app_last e.hom)
 
 @[simp] lemma ofIso_app_hom {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens)
     (j : Fin (k + 1)) : ((ofIso e V).app j).hom =
