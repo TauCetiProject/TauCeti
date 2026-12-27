@@ -59,8 +59,9 @@ By Minkowski's theorem (`IsCompact.convexHull_extremePoints`) the compact convex
 convex hull of its extreme points. The finiteness does not use that `M` is connected; for
 disconnected `M` the set `Δ` need not be convex.
 
-The rationality of the polytope with respect to the weight lattice of `T` and the description of
-its local cones are not treated here.
+The rationality of the polytope with respect to the weight lattice of `T` is proved in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Rational`. The description of its local
+cones is not treated here.
 
 ## Main results
 
@@ -75,6 +76,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `eventually_add_smul_mem_closedChamber_and_apply_mem_range`: if every root vanishing at `p ∈ Δ`
   vanishes at `q`, and `B q` vanishes on the isotropy algebra of a point `m` with `μ m = B p`, then
   `Δ` contains a segment around `p` in the direction `q`.
+* `exists_finite_forall_exists_stabilizer_mem`: finitely many subgroups occur as stabilizers of
+  suitable points in the fibres of `μ` over `t`.
 
 ## References
 
@@ -213,23 +216,28 @@ private theorem finite_setOf_mem_extremePoints_and_stabilizer_eq [CompactSpace M
       simp [hξp]
 
 include hF in
-/-- **The moment image has finitely many extreme points.** Let a compact connected Lie group `G`
-act smoothly on a compact symplectic manifold `(M, σ)`, with equivariant momentum map `μ`. Then the
-set of the points `q` of the closed Weyl chamber whose covectors `B q` are values of `μ` has
-finitely many extreme points. -/
-theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpace M]
-    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic) :
-    ({q : t | q ∈ closedChamber α X ∧
-      B (q : GroupLieAlgebra I G) ∈ range μ}.extremePoints ℝ).Finite := by
+/-- **Finitely many stabilizers suffice over `t`.** Let a compact connected Lie group `G` act
+smoothly on a compact manifold `M`, with equivariant momentum map `μ`. There is a finite set of
+subgroups of `G` such that every fibre `μ⁻¹(B p)` over a point `p ∈ t`, if nonempty, has a point
+whose stabilizer is one of them. -/
+theorem exists_finite_forall_exists_stabilizer_mem [CompactSpace M]
+    (h : σ.IsEquivariantMomentMap μ) :
+    ∃ S : Set (Subgroup G), S.Finite ∧ ∀ p : t, B (p : GroupLieAlgebra I G) ∈ range μ →
+      ∃ m : M, μ m = B p ∧ stabilizer G m ∈ S := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
-  set Δ : Set t := {q | q ∈ closedChamber α X ∧ B (q : GroupLieAlgebra I G) ∈ range μ}
-  -- It suffices to treat the extreme points whose set of vanishing roots is a given set `Z`.
-  suffices hZ : ∀ Z : Set ι, {p ∈ Δ.extremePoints ℝ | {i | α i p = 0} = Z}.Finite from
-    (Set.finite_iUnion hZ).subset fun p hp ↦ mem_iUnion.2 ⟨_, hp, rfl⟩
+  -- It suffices to treat the points whose set of vanishing roots is a given set `Z`.
+  suffices hZ : ∀ Z : Set ι, ∃ S : Set (Subgroup G), S.Finite ∧ ∀ p : t, {i | α i p = 0} = Z →
+      B (p : GroupLieAlgebra I G) ∈ range μ → ∃ m : M, μ m = B p ∧ stabilizer G m ∈ S by
+    choose S hS hSm using hZ
+    refine ⟨⋃ Z, S Z, finite_iUnion hS, fun p hp ↦ ?_⟩
+    obtain ⟨m, hm, hmS⟩ := hSm _ p rfl hp
+    exact ⟨m, hm, mem_iUnion.2 ⟨_, hmS⟩⟩
   intro Z
-  rcases eq_empty_or_nonempty {p ∈ Δ.extremePoints ℝ | {i | α i p = 0} = Z} with h0 | ⟨p₀, -, hp₀⟩
-  · exact h0 ▸ finite_empty
+  by_cases hZ : ∃ p₀ : t, {i | α i p₀ = 0} = Z
+  swap
+  · exact ⟨∅, finite_empty, fun p hp ↦ (hZ ⟨p, hp⟩).elim⟩
+  obtain ⟨p₀, hp₀⟩ := hZ
   -- The covectors of these points have the same coadjoint stabilizer.
   have hL {p : t} (hp : {i | α i p = 0} = Z) :
       (coadjointRepresentation ℝ I G).stabilizer (B p) =
@@ -243,15 +251,29 @@ theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpa
   -- has a point whose stabilizer lies in a finite set `S`.
   obtain ⟨S, hS, hSL⟩ := ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem I I'
     (M := M) (isClosed_stabilizer_coadjointRepresentation I (B p₀))
-  refine (hS.biUnion fun K _ ↦ hD.finite_setOf_mem_extremePoints_and_stabilizer_eq hB hsep
-    (X := X) h hσ Z K).subset fun p hp ↦ ?_
-  obtain ⟨m, hm⟩ := hp.1.1.2
+  refine ⟨S, hS, fun p hp ⟨m, hm⟩ ↦ ?_⟩
   obtain ⟨l, hl, hlS⟩ := hSL m
-  have hlm : μ (l • m) = B p := h.apply_smul_eq_of_mem_stabilizer (hL hp.2 ▸ hl) hm
+  have hlm : μ (l • m) = B p := h.apply_smul_eq_of_mem_stabilizer (hL hp ▸ hl) hm
   have hle : stabilizer G (l • m) ≤ (coadjointRepresentation ℝ I G).stabilizer (B p₀) :=
-    hL hp.2 ▸ hlm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation (l • m)
+    hL hp ▸ hlm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation (l • m)
   rw [inf_eq_left.2 hle] at hlS
-  exact mem_biUnion hlS ⟨hp.1, hp.2, l • m, hlm, rfl⟩
+  exact ⟨l • m, hlm, hlS⟩
+
+include hF in
+/-- **The moment image has finitely many extreme points.** Let a compact connected Lie group `G`
+act smoothly on a compact symplectic manifold `(M, σ)`, with equivariant momentum map `μ`. Then the
+set of the points `q` of the closed Weyl chamber whose covectors `B q` are values of `μ` has
+finitely many extreme points. -/
+theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpace M]
+    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic) :
+    ({q : t | q ∈ closedChamber α X ∧
+      B (q : GroupLieAlgebra I G) ∈ range μ}.extremePoints ℝ).Finite := by
+  obtain ⟨S, hS, hSm⟩ := hD.exists_finite_forall_exists_stabilizer_mem hB hsep hF h
+  refine (Set.finite_iUnion fun Z : Set ι ↦ hS.biUnion fun K _ ↦
+    hD.finite_setOf_mem_extremePoints_and_stabilizer_eq hB hsep (X := X) h hσ Z K).subset
+    fun p hp ↦ ?_
+  obtain ⟨m, hm, hmS⟩ := hSm p hp.1.2
+  exact mem_iUnion.2 ⟨_, mem_biUnion hmS ⟨hp, rfl, m, hm, rfl⟩⟩
 
 include hT hF ht hX in
 /-- **The image of the chamber map has finitely many extreme points**, for a compact connected Lie
