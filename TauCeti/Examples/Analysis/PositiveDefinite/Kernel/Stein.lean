@@ -125,7 +125,7 @@ theorem ksdSq_gaussianKernel_eq_mmd_sq (σ : ℝ) {c : ℝ} (hc : 0 ≤ c)
   refine (posSemidef_gaussianKernel σ).ksdSq_eq_mmd_sq (contDiff_gaussianKernel σ) (C := 1)
     (D := d / σ ^ 2) (fun x ↦ (gaussianKernel_self σ x).le)
     (fun x ↦ by simp [kernelMixedDivergence_gaussianKernel]) continuous_neg
-    (fun x ↦ by positivity) (hasGradientAt_const_mul_exp_neg_norm_sq c) ?_ ?_ hμ.neg
+    (hasGradientAt_const_mul_exp_neg_norm_sq c) ?_ ?_ hμ.neg
   · refine ((integrable_exp_neg_norm_sq (d := d) one_half_pos).const_mul c).congr
       (.of_forall fun x ↦ ?_)
     simp only

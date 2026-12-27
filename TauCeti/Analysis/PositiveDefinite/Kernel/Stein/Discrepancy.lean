@@ -109,25 +109,45 @@ theorem _root_.TauCeti.integral_mul_steinKernel_eq_zero {y : E}
     real_inner_comm (b x) (∇ (k x) y)]
   ring
 
+omit [BorelSpace E] [FiniteDimensional ℝ E] [MeasurableSpace E] in
+/-- The positive part of a density with the score `b` has the score `b`: where the density vanishes,
+so does its gradient. -/
+private theorem hasGradientAt_max_zero [CompleteSpace E] {p : E → ℝ} {x : E}
+    (hp : HasGradientAt p (p x • b x) x) :
+    HasGradientAt (fun x ↦ max (p x) 0) (max (p x) 0 • b x) x := by
+  have hc : ContinuousAt p x := hp.hasFDerivAt.continuousAt
+  rcases lt_trichotomy (p x) 0 with h | h | h
+  · rw [max_eq_right h.le, zero_smul]
+    refine (hasGradientAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [hc.eventually_lt_const h] with y hy using max_eq_right hy.le
+  · rw [hasGradientAt_iff_isLittleO] at hp ⊢
+    simp only [h, zero_smul, inner_zero_left, sub_zero, max_self] at hp ⊢
+    refine (Asymptotics.isBigO_of_le _ fun y ↦ ?_).trans_isLittleO hp
+    simpa using abs_max_sub_max_le_abs (p y) 0 0
+  · rw [max_eq_left h.le]
+    refine hp.congr_of_eventuallyEq ?_
+    filter_upwards [hc.eventually_const_lt h] with y hy using max_eq_left hy.le
+
 /-- **The Stein identity for a positive semidefinite kernel.** Let `P` have the integrable
-nonnegative density `p` for a Haar measure, and let `b` be a score of `p`, that is `∇p = p b`. Let
-`k` be positive semidefinite and `C²`, with a bounded diagonal. Then the Stein kernel `k_b(·, y)`
-has the integral `0` for `P`, for every `y`. -/
+density `p` for a Haar measure, and let `b` be a score of `p`, that is `∇p = p b`. Let `k` be
+positive semidefinite and `C²`, with a bounded diagonal. Then the Stein kernel `k_b(·, y)` has the
+integral `0` for `P`, for every `y`. If `p` takes negative values, `P` has the positive part of `p`
+as density. -/
 theorem integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
-    (hC : ∀ x, k x x ≤ C) (hp₀ : ∀ x, 0 ≤ p x) (hp : ∀ x, HasGradientAt p (p x • b x) x)
-    (hpi : Integrable p μ) (y : E) :
+    (hC : ∀ x, k x x ≤ C) (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p μ) (y : E) :
     ∫ x, TauCeti.steinKernel k b x y ∂μ.withDensity (fun x ↦ ENNReal.ofReal (p x)) = 0 := by
   have hpm : Measurable fun x ↦ ENNReal.ofReal (p x) :=
     (continuous_iff_continuousAt.2 fun x ↦
       (hp x).hasFDerivAt.continuousAt).measurable.ennreal_ofReal
   rw [integral_withDensity_eq_integral_toReal_smul hpm (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (hp₀ _), smul_eq_mul]
+  simp only [ENNReal.toReal_ofReal', smul_eq_mul]
   have hG : ContDiff ℝ 1 fun x ↦ ∇ (k x) y :=
     (hkc.gradient_slice_right (m := 1) le_rfl).comp (contDiff_id.prodMk contDiff_const)
   have hky : ContDiff ℝ 2 fun x ↦ k x y := hkc.comp (contDiff_id.prodMk contDiff_const)
-  refine integral_mul_steinKernel_eq_zero hp (hky.differentiable two_ne_zero)
+  refine integral_mul_steinKernel_eq_zero (p := fun x ↦ max (p x) 0)
+    (fun x ↦ hasGradientAt_max_zero (hp x)) (hky.differentiable two_ne_zero)
     (hG.differentiable one_ne_zero) ?_
-  refine hpi.smul_bdd (√(C * k y y) * ‖b y‖ + √(C * kernelMixedDivergence k y y))
+  refine hpi.pos_part.smul_bdd (√(C * k y y) * ‖b y‖ + √(C * kernelMixedDivergence k y y))
     ((hky.continuous.smul continuous_const).add hG.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_add_le _ _).trans (add_le_add ?_ ?_))
   · rw [norm_smul]
@@ -179,21 +199,21 @@ theorem ksdSq_eq_norm_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncur
   rw [← real_inner_self_eq_norm_sq, inner_kernelMeanEmbedding _ hμ hμ, ksdSq_def]
 
 /-- The kernel Stein discrepancy of the target `P` itself is `0`, for a positive semidefinite `C²`
-kernel with a bounded diagonal and an integrable nonnegative density `p` with the score `b`. -/
+kernel with a bounded diagonal and an integrable density `p` with the score `b`. -/
 theorem ksdSq_withDensity_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
-    (hC : ∀ x, k x x ≤ C) {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ} (hp₀ : ∀ x, 0 ≤ p x)
+    (hC : ∀ x, k x x ≤ C) {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ}
     (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p ν) :
     ksdSq k b (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) = 0 := by
-  simp only [ksdSq_def, hk.integral_steinKernel_eq_zero hkc hC hp₀ hp hpi, integral_zero]
+  simp only [ksdSq_def, hk.integral_steinKernel_eq_zero hkc hC hp hpi, integral_zero]
 
 /-- **The kernel Stein discrepancy is a maximum mean discrepancy.** Let `P` have the integrable
-nonnegative density `p` for a Haar measure `ν`, and let `b` be a continuous score of `p`. Let `k` be
-positive semidefinite and `C²`, and let `k` and its mixed divergence be bounded on the diagonal. For
-a finite measure `μ`, and if `b` is integrable for `μ` and `P`, the squared kernel Stein discrepancy
-of `μ` is the squared maximum mean discrepancy of `μ` and `P` for the Stein kernel. -/
+density `p` for a Haar measure `ν`, and let `b` be a continuous score of `p`. Let `k` be positive
+semidefinite and `C²`, and let `k` and its mixed divergence be bounded on the diagonal. For a finite
+measure `μ`, and if `b` is integrable for `μ` and `P`, the squared kernel Stein discrepancy of `μ`
+is the squared maximum mean discrepancy of `μ` and `P` for the Stein kernel. -/
 theorem ksdSq_eq_mmd_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
     (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b)
-    {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ} (hp₀ : ∀ x, 0 ≤ p x)
+    {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ}
     (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p ν)
     (hbp : Integrable b (ν.withDensity fun x ↦ ENNReal.ofReal (p x))) {μ : Measure E}
     [IsFiniteMeasure μ] (hbμ : Integrable b μ) :
@@ -206,7 +226,7 @@ theorem ksdSq_eq_mmd_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurr
   have h0 : (hk.steinKernel hkc b).kernelMeanEmbedding
       (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) = 0 := by
     rw [← norm_eq_zero, ← sq_eq_zero_iff, ← hk.ksdSq_eq_norm_sq hkc hP,
-      hk.ksdSq_withDensity_eq_zero hkc hC hp₀ hp hpi]
+      hk.ksdSq_withDensity_eq_zero hkc hC hp hpi]
   rw [mmd_def, h0, sub_zero, hk.ksdSq_eq_norm_sq hkc hμ]
 
 end Matrix.PosSemidef
