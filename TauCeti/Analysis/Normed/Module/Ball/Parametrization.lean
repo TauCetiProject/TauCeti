@@ -75,12 +75,14 @@ private theorem image_closedUnitBallParam_of_subset_closedBall {s : Set E}
   exact congrArg (preimage Subtype.val) <| image_congr fun _ hx ↦
     L.coe_closedUnitBallParam_of_mem_closedBall (hs hx)
 
+@[simp]
 theorem image_closedUnitBallParam_ball :
     L.closedUnitBallParam '' ball 0 1 = {y : closedBall (0 : F) 1 | ‖(y : F)‖ < 1} := by
   rw [L.image_closedUnitBallParam_of_subset_closedBall ball_subset_closedBall,
     L.image_unitBallHomeomorph_ball]
   exact Set.ext fun _ ↦ mem_ball_zero_iff
 
+@[simp]
 theorem image_closedUnitBallParam_closedBall : L.closedUnitBallParam '' closedBall 0 1 = univ := by
   rw [L.image_closedUnitBallParam_of_subset_closedBall Subset.rfl,
     L.image_unitBallHomeomorph_closedBall]

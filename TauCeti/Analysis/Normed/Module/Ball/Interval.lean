@@ -9,6 +9,7 @@ public import Mathlib.Logic.Equiv.PartialEquiv
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.MetricSpace.Isometry
 
 /-!
 # The interval as a one-cell
@@ -18,6 +19,14 @@ real unit ball, extended by projection to the interval. Its partial equivalence 
 the open ball with the open interval. The equations `TauCeti.intervalCellMap_source` and
 `TauCeti.intervalCellMap_target` identify these sets, and `TauCeti.intervalCellMap_apply` and
 `TauCeti.intervalCellMap_symm_apply` give the two coordinate formulas.
+
+`TauCeti.finOneIntervalCellMap` uses the same interval coordinate on `Fin 1 → ℝ`.
+It is continuous and identifies the open unit ball with the open interval.
+The coordinate agrees with `edgeIntervalParam` in lean-low-dimensional-topology.
+[CanonicalHandleCW] · [Apache License 2.0]
+
+[CanonicalHandleCW]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/CanonicalHandleCW.lean
+[Apache License 2.0]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 
 public section
@@ -80,16 +89,61 @@ theorem continuous_intervalCellMap : Continuous intervalCellMap :=
 theorem continuous_intervalCellMap_symm : Continuous intervalCellMap.symm :=
   (continuous_const.mul continuous_subtypeVal).sub continuous_const
 
+@[simp]
 theorem image_ball_intervalCellMap : intervalCellMap '' ball 0 1 = Ioo 0 1 := by
   simpa only [intervalCellMap_source, intervalCellMap_target] using
     intervalCellMap.image_source_eq_target
 
+@[simp]
 theorem image_sphere_intervalCellMap : intervalCellMap '' sphere 0 1 = {0, 1} := by
   rw [Real.sphere_eq_pair 0 zero_le_one, image_pair, intervalCellMap_apply, intervalCellMap_apply]
   norm_num [projIcc_left, projIcc_right]
 
+@[simp]
 theorem image_closedBall_intervalCellMap : intervalCellMap '' closedBall 0 1 = univ := by
   rw [← ball_union_sphere, image_union, image_ball_intervalCellMap, image_sphere_intervalCellMap,
     Ioo_union_both zero_le_one, unitInterval.univ_eq_Icc]
+
+/-- The interval cell map on the sole coordinate of `Fin 1 → ℝ`. -/
+def finOneIntervalCellMap : (Fin 1 → ℝ) → I :=
+  intervalCellMap ∘ IsometryEquiv.funUnique (Fin 1) ℝ
+
+/-- The value of the map is the scalar interval cell map of its sole coordinate. -/
+theorem finOneIntervalCellMap_apply (v : Fin 1 → ℝ) :
+    finOneIntervalCellMap v = intervalCellMap (v default) :=
+  (rfl)
+
+/-- On the closed unit ball the interval coordinate is the affine map from `[-1, 1]` to `I`. -/
+theorem coe_finOneIntervalCellMap_apply_of_mem_closedBall {v : Fin 1 → ℝ}
+    (hv : v ∈ closedBall 0 1) : (finOneIntervalCellMap v : ℝ) = (v default + 1) / 2 :=
+  coe_intervalCellMap_apply_of_mem_closedBall
+    ((IsometryEquiv.funUnique (Fin 1) ℝ).isometry.mapsTo_closedBall 0 1 hv)
+
+theorem continuous_finOneIntervalCellMap : Continuous finOneIntervalCellMap :=
+  continuous_intervalCellMap.comp (IsometryEquiv.funUnique (Fin 1) ℝ).continuous
+
+theorem injOn_finOneIntervalCellMap_ball : InjOn finOneIntervalCellMap (ball 0 1) := by
+  have h : InjOn intervalCellMap (ball 0 1) := by
+    simpa only [intervalCellMap_source] using intervalCellMap.injOn
+  exact h.comp (IsometryEquiv.funUnique (Fin 1) ℝ).injective.injOn
+    ((IsometryEquiv.funUnique (Fin 1) ℝ).isometry.mapsTo_ball 0 1)
+
+theorem image_ball_finOneIntervalCellMap : finOneIntervalCellMap '' ball 0 1 = Ioo 0 1 := by
+  rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_ball]
+  exact image_ball_intervalCellMap
+
+theorem image_closedBall_finOneIntervalCellMap :
+    finOneIntervalCellMap '' closedBall 0 1 = univ := by
+  rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_closedBall]
+  exact image_closedBall_intervalCellMap
+
+theorem image_sphere_finOneIntervalCellMap : finOneIntervalCellMap '' sphere 0 1 = {0, 1} := by
+  rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_sphere]
+  exact image_sphere_intervalCellMap
+
+theorem finOneIntervalCellMap_mem_Ioo_of_mem_ball {v : Fin 1 → ℝ} (hv : v ∈ ball 0 1) :
+    finOneIntervalCellMap v ∈ Ioo 0 1 := by
+  rw [← image_ball_finOneIntervalCellMap]
+  exact mem_image_of_mem finOneIntervalCellMap hv
 
 end TauCeti

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Module.Ball.Interval
 public import TauCeti.Analysis.Normed.Module.Ball.Parametrization
 public import TauCeti.LowDimTopology.Surface.HandlePolygon.Basic
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
-import Mathlib.Topology.MetricSpace.Isometry
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.CWComplex.Classical.ClosedBall
 import TauCeti.Topology.MetricSpace.PartialEquiv
@@ -30,9 +29,10 @@ closed disk. The quotient has finite CW type for every genus.
 * `TauCeti.HandlePolygon.finite_cwComplex` shows that this structure is finite.
 * `TauCeti.HandlePolygon.cellOneEquiv` indexes the edges by `Fin g × Fin 2`.
 * `TauCeti.HandlePolygon.map_one_apply` and `TauCeti.HandlePolygon.map_two_apply` give the
-  edge and face characteristic maps in the coordinates `edgeParam` and `faceParam`.
-* `TauCeti.HandlePolygon.edgeParam_apply` and `TauCeti.HandlePolygon.faceParam_apply` give
-  these coordinates on the whole domain.
+  edge and face characteristic maps in the coordinates `TauCeti.finOneIntervalCellMap` and
+  `TauCeti.HandlePolygon.faceParam`.
+* `TauCeti.finOneIntervalCellMap_apply` and `TauCeti.HandlePolygon.faceParam_apply` give these
+  coordinates on the whole domain.
 * `TauCeti.HandlePolygon.openCell_zero`, `TauCeti.HandlePolygon.openCell_one`, and
   `TauCeti.HandlePolygon.openCell_two` identify the vertex, open edges and open face.
 * `TauCeti.HandlePolygon.card_cell_zero` counts one vertex.
@@ -56,6 +56,8 @@ noncomputable section
 open Set Metric Filter Topology
 
 namespace TauCeti.HandlePolygon
+
+open PolygonBoundary (Disk)
 
 -- Each edge is represented by one of the first two sides in its block.
 private abbrev Edge (g : ℕ) := Fin g × Fin 2
@@ -108,58 +110,21 @@ private theorem edgePath_ne_vertex {g : ℕ} (d : Edge g) {t : unitInterval}
   rw [edgePath, ne_eq, mk_eq_vertex_iff d.1.pos, sidePoint_mem_vertices_iff, not_or]
   exact ⟨ht.1.ne', ht.2.ne⟩
 
-/-- The interval parameter of an edge, increasing from `0` to `1` on the closed unit ball. -/
-def edgeParam : (Fin 1 → ℝ) → unitInterval :=
-  intervalCellMap ∘ IsometryEquiv.funUnique (Fin 1) ℝ
-
-/-- The edge coordinate is the interval cell map of its sole real coordinate. -/
-theorem edgeParam_apply (v : Fin 1 → ℝ) : edgeParam v = intervalCellMap (v default) :=
-  (rfl)
-
-/-- The positive affine coordinate of an edge on the closed unit ball. -/
-theorem edgeParam_val {v : Fin 1 → ℝ} (hv : v ∈ closedBall 0 1) :
-    (edgeParam v : ℝ) = (v default + 1) / 2 :=
-  coe_intervalCellMap_apply_of_mem_closedBall
-    ((IsometryEquiv.funUnique (Fin 1) ℝ).isometry.mapsTo_closedBall 0 1 hv)
-
-private theorem continuous_edgeParam : Continuous edgeParam :=
-  continuous_intervalCellMap.comp (IsometryEquiv.funUnique (Fin 1) ℝ).continuous
-
-private theorem edgeParam_image_ball : edgeParam '' ball 0 1 = Ioo 0 1 := by
-  rw [edgeParam, image_comp, IsometryEquiv.image_ball]
-  exact image_ball_intervalCellMap
-
-private theorem edgeParam_image_closedBall : edgeParam '' closedBall 0 1 = univ := by
-  rw [edgeParam, image_comp, IsometryEquiv.image_closedBall]
-  exact image_closedBall_intervalCellMap
-
-private theorem edgeParam_image_sphere : edgeParam '' sphere 0 1 = {0, 1} := by
-  rw [edgeParam, image_comp, IsometryEquiv.image_sphere]
-  exact image_sphere_intervalCellMap
-
-private theorem edgeParam_mem_Ioo {v : Fin 1 → ℝ} (hv : v ∈ ball 0 1) : edgeParam v ∈ Ioo 0 1 :=
-  edgeParam_image_ball ▸ mem_image_of_mem edgeParam hv
-
-private theorem edgeParam_injOn_ball : InjOn edgeParam (ball 0 1) := by
-  have h := intervalCellMap.injOn
-  rw [intervalCellMap_source] at h
-  exact h.comp (IsometryEquiv.funUnique (Fin 1) ℝ).injective.injOn
-    ((IsometryEquiv.funUnique (Fin 1) ℝ).isometry.mapsTo_ball 0 1)
-
 private def edgeMap {g : ℕ} (d : Edge g) : (Fin 1 → ℝ) → HandlePolygon g :=
-  edgePath d ∘ edgeParam
+  edgePath d ∘ finOneIntervalCellMap
 
 private theorem edgeMap_apply {g : ℕ} (d : Edge g) (v : Fin 1 → ℝ) :
-    edgeMap d v = edgePath d (edgeParam v) := rfl
+    edgeMap d v = edgePath d (finOneIntervalCellMap v) := rfl
 
 private theorem continuous_edgeMap {g : ℕ} (d : Edge g) : Continuous (edgeMap d) :=
-  (continuous_edgePath d).comp continuous_edgeParam
+  (continuous_edgePath d).comp continuous_finOneIntervalCellMap
 
 private theorem edgeMap_injOn_ball {g : ℕ} (d : Edge g) : InjOn (edgeMap d) (ball 0 1) := by
   intro v hv w hw h
   rw [edgeMap_apply, edgeMap_apply] at h
-  have ht := (edgePath_coordinates_eq_of_mem_Ioo_of_eq (edgeParam_mem_Ioo hv) h).2
-  exact edgeParam_injOn_ball hv hw ht
+  have ht :=
+    (edgePath_coordinates_eq_of_mem_Ioo_of_eq (finOneIntervalCellMap_mem_Ioo_of_mem_ball hv) h).2
+  exact injOn_finOneIntervalCellMap_ball hv hw ht
 
 private def edgeCell {g : ℕ} (d : Edge g) :
     PartialEquiv (Fin 1 → ℝ) (HandlePolygon g) :=
@@ -169,23 +134,23 @@ private theorem coe_edgeCell {g : ℕ} (d : Edge g) : ⇑(edgeCell d) = edgeMap 
 
 private theorem edgePath_mem_image_closedBall {g : ℕ} (d : Edge g) (t : unitInterval) :
     edgePath d t ∈ edgeMap d '' closedBall 0 1 := by
-  rw [edgeMap, image_comp, edgeParam_image_closedBall]
+  rw [edgeMap, image_comp, image_closedBall_finOneIntervalCellMap]
   exact mem_image_of_mem (edgePath d) (mem_univ t)
 
 private theorem edgeMap_eq_vertex_of_mem_sphere {g : ℕ} (d : Edge g) {v : Fin 1 → ℝ}
     (hv : v ∈ sphere 0 1) : edgeMap d v = vertex g := by
-  have h : edgeParam v ∈ ({0, 1} : Set unitInterval) :=
-    edgeParam_image_sphere ▸ mem_image_of_mem edgeParam hv
+  have h : finOneIntervalCellMap v ∈ ({0, 1} : Set unitInterval) :=
+    image_sphere_finOneIntervalCellMap ▸ mem_image_of_mem finOneIntervalCellMap hv
   rw [edgeMap_apply, edgePath, mk_eq_vertex_iff d.1.pos, sidePoint_mem_vertices_iff]
   simpa only [mem_insert_iff, mem_singleton_iff] using h
 
 private theorem continuousOn_edgeCell_symm {g : ℕ} (d : Edge g) :
     ContinuousOn (edgeCell d).symm (edgeCell d).target := by
   refine (edgeMap_injOn_ball d).continuousOn_toPartialEquiv_ball_symm
-    (continuous_edgeMap d).continuousOn (isCompact_closedBall 0 1) (disjoint_left.mpr ?_)
-  rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, h⟩
+    (continuous_edgeMap d).continuousOn (isCompact_closedBall 0 1) (Set.disjoint_image_image ?_)
+  intro v hv w hw h
   rw [edgeMap_eq_vertex_of_mem_sphere d hv, edgeMap_apply] at h
-  exact edgePath_ne_vertex d (edgeParam_mem_Ioo hw) h
+  exact edgePath_ne_vertex d (finOneIntervalCellMap_mem_Ioo_of_mem_ball hw) h.symm
 
 private abbrev squareLinearEquiv : (Fin 2 → ℝ) ≃L[ℝ] ℂ :=
   TauCeti.periodCoordEquiv TauCeti.im_conj_one_mul_I_ne_zero
@@ -239,11 +204,11 @@ private theorem faceMap_ne_mk_of_norm_eq_one (g : ℕ) {v : Fin 2 → ℝ} (hv :
 private theorem continuousOn_faceCell_symm (g : ℕ) :
     ContinuousOn (faceCell g).symm (faceCell g).target := by
   refine (faceMap_injOn_ball g).continuousOn_toPartialEquiv_ball_symm
-    (continuous_faceMap g).continuousOn (isCompact_closedBall 0 1) (disjoint_left.mpr ?_)
-  rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, h⟩
+    (continuous_faceMap g).continuousOn (isCompact_closedBall 0 1) (Set.disjoint_image_image ?_)
+  intro v hv w hw h
   rw [faceMap_apply g v] at h
   exact faceMap_ne_mk_of_norm_eq_one g hw
-    (squareLinearEquiv.norm_closedUnitBallParam_eq_one_of_mem_sphere hv) h
+    (squareLinearEquiv.norm_closedUnitBallParam_eq_one_of_mem_sphere hv) h.symm
 
 private theorem faceMap_image_closedBall (g : ℕ) : faceMap g '' closedBall 0 1 = univ := by
   rw [faceMap, image_comp, faceParam, squareLinearEquiv.image_closedUnitBallParam_closedBall,
@@ -274,31 +239,36 @@ private theorem coe_vertexCell_symm (g : ℕ) : ⇑(vertexCell g).symm = fun _ �
 
 private theorem disjoint_vertex_edge {g : ℕ} (d : Edge g) :
     Disjoint (vertexCell g '' ball 0 1) (edgeCell d '' ball 0 1) := by
-  rw [coe_vertexCell, coe_edgeCell, disjoint_left]
-  rintro _ ⟨v, _, rfl⟩ ⟨w, hw, h⟩
+  rw [coe_vertexCell, coe_edgeCell]
+  refine Set.disjoint_image_image ?_
+  intro _ _ w hw h
   rw [edgeMap_apply] at h
-  exact edgePath_ne_vertex d (edgeParam_mem_Ioo hw) h
+  exact edgePath_ne_vertex d (finOneIntervalCellMap_mem_Ioo_of_mem_ball hw) h.symm
 
 private theorem disjoint_face_vertex (g : ℕ) :
     Disjoint (faceCell g '' ball 0 1) (vertexCell g '' ball 0 1) := by
-  rw [coe_faceCell, coe_vertexCell, disjoint_left]
-  rintro _ ⟨v, hv, rfl⟩ ⟨w, _, h⟩
+  rw [coe_faceCell, coe_vertexCell]
+  refine Set.disjoint_image_image ?_
+  intro v hv _ _ h
   rw [vertex_eq_mk_one] at h
-  exact faceMap_ne_mk_of_norm_eq_one g hv (by simp) h.symm
+  exact faceMap_ne_mk_of_norm_eq_one g hv (by simp) h
 
 private theorem disjoint_face_edge {g : ℕ} (d : Edge g) :
     Disjoint (faceCell g '' ball 0 1) (edgeCell d '' ball 0 1) := by
-  rw [coe_faceCell, coe_edgeCell, disjoint_left]
-  rintro _ ⟨v, hv, rfl⟩ ⟨w, _, h⟩
+  rw [coe_faceCell, coe_edgeCell]
+  refine Set.disjoint_image_image ?_
+  intro v hv w _ h
   rw [edgeMap_apply, edgePath] at h
-  exact faceMap_ne_mk_of_norm_eq_one g hv (norm_sidePoint (edgeSide d) (edgeParam w)) h.symm
+  exact faceMap_ne_mk_of_norm_eq_one g hv (norm_sidePoint (edgeSide d) (finOneIntervalCellMap w)) h
 
 private theorem disjoint_edge_edge {g : ℕ} {d e : Edge g} (hde : d ≠ e) :
     Disjoint (edgeCell d '' ball 0 1) (edgeCell e '' ball 0 1) := by
-  rw [coe_edgeCell, coe_edgeCell, disjoint_left]
-  rintro _ ⟨v, hv, rfl⟩ ⟨w, _, h⟩
+  rw [coe_edgeCell, coe_edgeCell]
+  refine Set.disjoint_image_image ?_
+  intro v hv w _ h
   rw [edgeMap_apply, edgeMap_apply] at h
-  exact hde (edgePath_coordinates_eq_of_mem_Ioo_of_eq (edgeParam_mem_Ioo hv) h.symm).1
+  exact hde
+    (edgePath_coordinates_eq_of_mem_Ioo_of_eq (finOneIntervalCellMap_mem_Ioo_of_mem_ball hv) h).1
 
 private abbrev Cell (g : ℕ) : ℕ → Type
   | 0 => PUnit
@@ -445,14 +415,15 @@ def cellOneEquiv (g : ℕ) (hg : 0 < g) :
   Equiv.cast (cwComplex_cell_eq g hg 1)
 
 /-- The edge characteristic map traverses its representative side in increasing
-`edgeParam` coordinate. On the closed unit ball the coordinate is given by `edgeParam_val`. -/
+`finOneIntervalCellMap` coordinate. On the closed unit ball this coordinate is affine by
+`coe_finOneIntervalCellMap_apply_of_mem_closedBall`. -/
 theorem map_one_apply (g : ℕ) (hg : 0 < g)
     (i : letI := cwComplex g hg; RelCWComplex.cell (univ : Set (HandlePolygon g)) 1)
     (v : Fin 1 → ℝ) :
     letI := cwComplex g hg
     RelCWComplex.map (C := univ) 1 i v =
       mk g (sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)
-        (edgeParam v)) := by
+        (finOneIntervalCellMap v)) := by
   let := cwComplex g hg
   rw [cellOneEquiv, cwComplex_map_eq, cellMap_one, coe_edgeCell, edgeMap_apply, edgePath, edgeSide]
 
@@ -482,7 +453,7 @@ theorem openCell_one (g : ℕ) (hg : 0 < g)
       sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)) '' Ioo 0 1 := by
   let := cwComplex g hg
   rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap_one, coe_edgeCell, edgeMap, image_comp,
-    edgeParam_image_ball]
+    image_ball_finOneIntervalCellMap]
   rfl
 
 /-- The open `2`-cell is the image of the interior of the disk. -/

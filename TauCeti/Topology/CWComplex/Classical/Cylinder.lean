@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
-public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
 import Mathlib.Tactic.TypeStar

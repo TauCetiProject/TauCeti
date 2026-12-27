@@ -52,10 +52,9 @@ open Set Metric Topology
 
 namespace TauCeti
 
-namespace HandlePolygon
+open PolygonBoundary (Disk)
 
-/-- The closed complex unit disk underlying the polygon. -/
-abbrev Disk := PolygonBoundary.Disk
+namespace HandlePolygon
 
 /-- A side is indexed by its handle and its position in the block `a, b, a⁻¹, b⁻¹`. -/
 abbrev Side (g : ℕ) := Fin g × Fin 4
