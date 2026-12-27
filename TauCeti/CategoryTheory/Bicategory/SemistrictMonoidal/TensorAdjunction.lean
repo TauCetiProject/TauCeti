@@ -143,7 +143,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
   apply eq_of_heq
-  dsimp only [tensorLeft, tensorRight]
+  dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
@@ -151,6 +151,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
+  dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
   simp only [tensorLeft_map₂,
     tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_inv, tensorMapComp_hom,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
@@ -175,7 +176,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
   apply eq_of_heq
-  dsimp only [tensorLeft, tensorRight]
+  dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
@@ -183,6 +184,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
+  dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
   simp only [tensorLeft_map₂,
     tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_hom, tensorMapComp_inv,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
