@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.AllDegrees
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.ProjectionFormula
@@ -50,14 +51,14 @@ Both `h_K ∘ N_{α/K}` and `cor ∘ h_{K⟮α⟯}` are additive, so they agree 
 these symbols, or equivalently, by graded commutativity, by the symbols `{y, a₁, …, a_h}` with
 `y ∈ K⟮α⟯ˣ` and `aᵢ ∈ Kˣ`. They also agree on the image of `K_hᴹ(K)`, where both are multiplication
 by `[K⟮α⟯ : K]`, and so in degree zero. The symbols `{y, a₁, …, a_h}` generate `K_{h+1}ᴹ(K⟮α⟯)`
-when `[K⟮α⟯ : K] = 2`, and when `[K⟮α⟯ : K] = p` for a field `K` whose irreducible polynomials all
-have `p`-power degree (Weibel, Exercise III.7.6;
-`TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq_two` and
-`TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq`). In these two cases the Galois
-symbol is therefore compatible with the simple transfer on all of `K_*ᴹ(K⟮α⟯)`.
+when every polynomial over `K` of degree less than `[K⟮α⟯ : K]` splits
+(`TauCeti.MilnorK.degree_succ_eq_span_symbol_cons_of_splits`), and the Galois symbol is then
+compatible with the simple transfer on all of `K_*ᴹ(K⟮α⟯)`. This holds when `[K⟮α⟯ : K] = 2`, and
+when `[K⟮α⟯ : K] = p` for a field `K` whose irreducible polynomials all have `p`-power degree
+(Weibel, Exercise III.7.6).
 
-The compatibility on all of `K_hᴹ(L)` for an arbitrary finite extension needs the residue
-comparison of Gille–Szamuely (Corollary 7.5.4 and Proposition 7.5.5) and is not proved here.
+The compatibility on all of `K_hᴹ(L)` for an arbitrary finite extension is not proved here;
+Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Proposition 7.5.5).
 
 ## Main definitions
 
@@ -70,7 +71,10 @@ comparison of Gille–Szamuely (Corollary 7.5.4 and Proposition 7.5.5) and is no
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
   `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (N_{L/K} b)`.
-* `TauCeti.kummerTensorCor_galoisSymbol_symbol_snoc`: the same statement for the Galois symbol.
+* `TauCeti.kummerTensorCor_kummerCupProduct_algebraMap`: corestriction of the cup product over `L`
+  of the Kummer classes of `a₁, …, a_h ∈ Kˣ` is `[L : K]` times their cup product over `K`.
+* `TauCeti.kummerTensorCor_galoisSymbol_symbol_snoc`: the same statement as
+  `TauCeti.kummerTensorCor_kummerCupProduct_snoc` for the Galois symbol.
 * `TauCeti.galoisSymbol_simpleTransfer_symbol_snoc`: for `L = K⟮α⟯`, the Galois symbol of the
   simple transfer of `{a₁, …, a_h, b}` is the corestriction of its Galois symbol.
 * `TauCeti.kummerTensorCor_galoisSymbol_degreeMap_algebraMap`:
@@ -78,16 +82,18 @@ comparison of Gille–Szamuely (Corollary 7.5.4 and Proposition 7.5.5) and is no
 * `TauCeti.galoisSymbol_simpleTransfer_zero`: compatibility with the simple transfer in degree zero.
 * `TauCeti.galoisSymbol_simpleTransfer_of_mem_span`: compatibility with the simple transfer on the
   span of the symbols `{y, a₁, …, a_h}` with `y ∈ K⟮α⟯ˣ` and `aᵢ ∈ Kˣ`.
+* `TauCeti.galoisSymbol_simpleTransfer_of_splits`: compatibility with the simple transfer on all of
+  `K_*ᴹ(K⟮α⟯)` when every polynomial over `K` of degree less than `[K⟮α⟯ : K]` splits.
 * `TauCeti.galoisSymbol_simpleTransfer_of_finrank_eq_two`,
-  `TauCeti.galoisSymbol_simpleTransfer_of_finrank_eq`: compatibility with the simple transfer on all
-  of `K_*ᴹ(K⟮α⟯)` for a quadratic extension, and for an extension of degree `p` of a field whose
-  irreducible polynomials have `p`-power degree.
+  `TauCeti.galoisSymbol_simpleTransfer_of_finrank_eq`: the cases of a quadratic extension, and of an
+  extension of degree `p` of a field whose irreducible polynomials have `p`-power degree.
 
 ## References
 
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, first edition,
-  Cambridge University Press (2006), §7.5, Proposition 7.5.5, of which the main results are the
-  case of symbols whose first entries come from the base field.
+  Cambridge University Press (2006), §7.5, Proposition 7.5.5, proved here on the span of the
+  symbols with at most one entry outside the base field, and on all of `K_*ᴹ(K⟮α⟯)` when every
+  polynomial over `K` of degree less than `[K⟮α⟯ : K]` splits.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, Lemma 6.1.4 and Exercise 7.6, for the generation of the
   Milnor K-groups by symbols with one entry outside the base field.
@@ -358,6 +364,22 @@ theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a
   refine hproj.trans ?_
   rw [corestriction_resMap_kummerMapCanonical K n L σ hnL b, snocTopPairing_def]
 
+/-- **Corestriction of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`,
+`cor_{L/K} ((a₁) ⌣ ⋯ ⌣ (a_h)) = [L : K] ((a₁) ⌣ ⋯ ⌣ (a_h))`, the cup product on the left being over
+`L` of the images of the `aᵢ` in `L`. -/
+theorem kummerTensorCor_kummerCupProduct_algebraMap (hn : IsUnit (n : K)) {h : ℕ}
+    (a : Fin h → Kˣ) :
+    kummerTensorCor K n L σ h (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
+        fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
+      Module.finrank K L • kummerCupProduct K n hn a := by
+  -- the transported cup product is a restriction, and `cor ∘ res = [L : K]`
+  rw [kummerTensorCor_def, ConcreteCategory.comp_apply, resMap_kummerCupProduct_eq_res K n L σ hn a,
+    ← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup]
+  exact ContinuousCohomology.corestriction_res (G := AbsoluteGaloisGroup K)
+    σ.fieldRange.fixingSubgroup
+    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
+    (isOpen_fixingSubgroup_fieldRange K L σ) h (kummerCupProduct K n hn a)
+
 /-- **Corestriction of the Galois symbol of a class from the base**: for `x ∈ K_hᴹ(K)` with image
 `res x` in `K_hᴹ(L)`, `cor_{L/K} h_L(res x) = [L : K] h_K(x)`. -/
 @[simp]
@@ -372,27 +394,12 @@ theorem kummerTensorCor_galoisSymbol_degreeMap_algebraMap (hn : IsUnit (n : K)) 
     AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
       have hs : MilnorK.degreeMap (algebraMap K L) h
           ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
-          ⟨MilnorK.symbol (List.ofFn fun i ↦ Units.map (algebraMap K L : K →* L) (a i)),
+          ⟨MilnorK.symbol (List.ofFn fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)),
             MilnorK.symbol_ofFn_mem_degree _⟩ :=
         Subtype.ext (by simp [List.map_ofFn, Function.comp_def])
-      -- transport the symbol to `Gal(Kˢ/σ(L))` as a restriction, then `cor ∘ res = [L : K]`
-      have hcor := ContinuousCohomology.corestriction_res (G := AbsoluteGaloisGroup K)
-        σ.fieldRange.fixingSubgroup
-        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-        (isOpen_fixingSubgroup_fieldRange K L σ) h (kummerCupProduct K n hn a)
-      rw [show σ.fieldRange.fixingSubgroup.index = Module.finrank K L by
-        rw [← galoisSubgroup_toSubgroup]; exact galoisSubgroup_index K L σ] at hcor
-      have key : kummerTensorCor K n L σ h (kummerCupProduct L n hnL
-          fun i ↦ Units.map (algebraMap K L : K →* L) (a i)) =
-          Module.finrank K L • kummerCupProduct K n hn a := by
-        rw [kummerTensorCor_def, ConcreteCategory.comp_apply, ← hcor]
-        exact congrArg (ConcreteCategory.hom (ContinuousCohomology.corestriction
-          (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup
-          (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-          (isOpen_fixingSubgroup_fieldRange K L σ) h)) (resMap_kummerCupProduct_eq_res K n L σ hn a)
       simpa only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
         smul_apply, LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe, hs,
-        galoisSymbol_symbol] using key
+        galoisSymbol_symbol] using kummerTensorCor_kummerCupProduct_algebraMap K n L σ hn a
   exact DFunLike.congr_fun H x
 
 /-- **Corestriction of the Galois symbol** on symbols whose first entries come from the base:
@@ -474,42 +481,38 @@ theorem galoisSymbol_simpleTransfer_of_mem_span (hα : IsIntegral K α)
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) (h + 1) x) := by
   have := IntermediateField.adjoin.finiteDimensional hα
   have hnL : IsUnit (n : K⟮α⟯) := by simpa using hn.map (algebraMap K K⟮α⟯)
-  -- the two sides agree on an additive subgroup, which contains the generators of the span
-  let E := AddMonoidHom.eqLocus
-    ((galoisSymbol hn (h + 1)).comp (MilnorK.simpleTransfer hα (h + 1)).toAddMonoidHom)
-    ((kummerTensorCor K n K⟮α⟯ τ (h + 1)).hom.toLinearMap.toAddMonoidHom.comp
-      (galoisSymbol hnL (h + 1)))
-  suffices hE : x ∈ E from hE
-  have hle : Submodule.span ℤ (Set.image2 (fun y l ↦ MilnorK.symbol (y :: l)) Set.univ
-      {l : List K⟮α⟯ˣ | l.length = h ∧
-        ∀ u ∈ l, u ∈ (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯)).range}) ≤
-      E.toIntSubmodule.map (MilnorK.degree K⟮α⟯ (h + 1)).subtype := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨y, -, l, ⟨hl, hlK⟩, rfl⟩
-    -- write the entries of `l` as images of units of `K`
-    obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯))) := by
-      rwa [Set.range_list_map]
-    rw [List.length_map] at hl
-    subst hl
-    -- `{y, a₁, …, a_h} = (-1) ^ h {a₁, …, a_h, y}`, and the second symbol is the known case
-    have hsnoc : List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯) (l.get i))
-        y : Fin (l.length + 1) → K⟮α⟯ˣ) =
-        l.map (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯)) ++ [y] := by
-      rw [List.ofFn_succ', List.concat_eq_append]
-      simp
-    have hsign : MilnorK.symbol (y :: l.map (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯))) =
-        ((-1 : ℤ) ^ l.length) • MilnorK.symbol (List.ofFn (Fin.snoc
-          (fun i ↦ Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯) (l.get i)) y)) := by
-      rw [hsnoc, MilnorK.symbol_cons, MilnorK.symbol_append, MilnorK.symbol_singleton,
-        MilnorK.ofUnit_mul_of_mem_degree y (by
-          simpa using MilnorK.symbol_mem_degree
-            (l.map (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯)))),
-        zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
-    refine ⟨((-1 : ℤ) ^ l.length) • ⟨_, MilnorK.symbol_ofFn_mem_degree _⟩, ?_, hsign.symm⟩
-    exact zsmul_mem (galoisSymbol_simpleTransfer_symbol_snoc K n hα τ hn l.get y) _
-  obtain ⟨z, hz, hzx⟩ := hle hx
-  rw [Subtype.ext hzx] at hz
-  exact hz
+  -- both sides are additive in `x`, and they agree on the symbols `{a₁, …, a_h, y}`
+  have H := MilnorK.degree_linearMap_apply_eq_of_mem_span_symbol_cons
+    (f := ((galoisSymbol hn (h + 1)).comp
+      (MilnorK.simpleTransfer hα (h + 1)).toAddMonoidHom).toIntLinearMap)
+    (g := ((kummerTensorCor K n K⟮α⟯ τ (h + 1)).hom.toLinearMap.toAddMonoidHom.comp
+      (galoisSymbol hnL (h + 1))).toIntLinearMap)
+    (fun a y ↦ by
+      simpa only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
+        LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe] using
+        galoisSymbol_simpleTransfer_symbol_snoc K n hα τ hn a y) hx
+  simpa only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
+    LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe] using H
+
+/-- **The Galois symbol is compatible with the simple transfer when all polynomials of smaller
+degree split**: if every polynomial over `K` of degree less than `[K⟮α⟯ : K]` splits, then
+`h_K ∘ N_{α/K} = cor ∘ h_{K⟮α⟯}` on all of `K_hᴹ(K⟮α⟯)`, for any `K`-embedding
+`τ : K⟮α⟯ →ₐ[K] Kˢ`. -/
+theorem galoisSymbol_simpleTransfer_of_splits (hα : IsIntegral K α)
+    (τ : K⟮α⟯ →ₐ[K] SeparableClosure K) (hn : IsUnit (n : K))
+    (hK : ∀ f : Polynomial K, f.natDegree < Module.finrank K K⟮α⟯ → f.Splits) {h : ℕ}
+    (x : MilnorK.degree K⟮α⟯ h) :
+    haveI := IntermediateField.adjoin.finiteDimensional hα
+    galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
+      kummerTensorCor K n K⟮α⟯ τ h
+        (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) := by
+  cases h with
+  | zero => exact galoisSymbol_simpleTransfer_zero K n hα τ hn x
+  | succ h =>
+    refine galoisSymbol_simpleTransfer_of_mem_span K n hα τ hn ?_
+    rw [← MilnorK.degree_succ_eq_span_symbol_cons_of_splits
+      (IntermediateField.adjoin.powerBasis hα) fun f hf ↦ hK f (by rwa [PowerBasis.finrank])]
+    exact x.property
 
 /-- **The Galois symbol is compatible with the simple transfer of a quadratic extension**: if
 `[K⟮α⟯ : K] = 2`, then `h_K ∘ N_{α/K} = cor ∘ h_{K⟮α⟯}` on all of `K_hᴹ(K⟮α⟯)`, for any
@@ -520,13 +523,9 @@ theorem galoisSymbol_simpleTransfer_of_finrank_eq_two (hα : IsIntegral K α)
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
       kummerTensorCor K n K⟮α⟯ τ h
-        (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) := by
-  cases h with
-  | zero => exact galoisSymbol_simpleTransfer_zero K n hα τ hn x
-  | succ h =>
-    refine galoisSymbol_simpleTransfer_of_mem_span K n hα τ hn ?_
-    rw [← MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq_two hdeg]
-    exact x.property
+        (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) :=
+  galoisSymbol_simpleTransfer_of_splits K n hα τ hn
+    (fun _ hf ↦ .of_natDegree_le_one (by omega)) x
 
 /-- **The Galois symbol is compatible with the simple transfer of an extension of degree `p` of a
 field whose irreducible polynomials have `p`-power degree**, as when `p` is a prime and every finite
@@ -539,14 +538,8 @@ theorem galoisSymbol_simpleTransfer_of_finrank_eq {p : ℕ}
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
       kummerTensorCor K n K⟮α⟯ τ h
-        (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) := by
-  cases h with
-  | zero => exact galoisSymbol_simpleTransfer_zero K n hα τ hn x
-  | succ h =>
-    have := IntermediateField.adjoin.finiteDimensional hα
-    refine galoisSymbol_simpleTransfer_of_mem_span K n hα τ hn ?_
-    rw [← MilnorK.degree_succ_eq_span_symbol_cons_of_finrank_eq
-      (hdeg ▸ Module.finrank_pos.ne') hK hdeg]
-    exact x.property
+        (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) :=
+  galoisSymbol_simpleTransfer_of_splits K n hα τ hn
+    (fun _ hf ↦ .of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow hK (hdeg ▸ hf)) x
 
 end TauCeti
