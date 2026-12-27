@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Invertible
 public import TauCeti.Algebra.MonoidAlgebra.Trace
 public import TauCeti.RingTheory.IntegralOrder.Overorder
 public import TauCeti.RepresentationTheory.GroupAlgebra.Average
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Maximal orders
@@ -218,7 +219,7 @@ finite. Then the group ring `R[G]` is contained in a maximal `R`-order in `F[G]`
 finite `G`, for example, `ℤ[G]` lies in a maximal order of `ℚ[G]`. -/
 theorem groupRing_exists_le_isMaximalOrder (G : Type*) [Group G] [NeZero (Nat.card G : F)] :
     ∃ Γ, groupRingSubalgebra R F G ≤ Γ ∧ IsMaximalOrder F Γ :=
-  have : Finite G := Nat.finite_of_card_ne_zero fun h => NeZero.ne (Nat.card G : F) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : F))
   (groupRing_isOrder R F G).exists_le_isMaximalOrder MonoidAlgebra.nondegenerate_regularTraceForm
 
 end Existence
