@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.BallCutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Algebra.Support

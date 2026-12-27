@@ -86,6 +86,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
   supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball`: every ball has a compactly
+  supported Schwartz cutoff that is `1` on the ball and at most `1` in norm.
 * `IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`: for compact sets `K` and `L`
   there is a Schwartz function supported in a ball about `0` and equal to `1` on the differences
   `K - L`.
@@ -626,6 +628,19 @@ theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- For every ball of a finite-dimensional space there is a compactly supported Schwartz function
+that is equal to `1` on the ball and at most `1` in norm everywhere. -/
+theorem SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball
+    [FiniteDimensional ℝ E] (x : E) (R : ℝ) :
+    ∃ η : 𝓢(E, ℂ), HasCompactSupport η ∧ (∀ y, ‖η y‖ ≤ 1) ∧ ∀ y ∈ ball x R, η y = 1 := by
+  let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hφ : φ.rIn = 1 := rfl
+  have hs : 0 < max R 1 := lt_max_of_lt_right one_pos
+  refine ⟨φ.cutoffAt x hs.ne', φ.hasCompactSupport_cutoffAt x _, φ.norm_cutoffAt_le_one x _,
+    fun y hy ↦ φ.cutoffAt_eq_one_of_mem_closedBall hs ?_⟩
+  rw [hφ, mul_one]
+  exact ball_subset_closedBall (ball_subset_ball (le_max_left R 1) hy)
 
 /-- **Cutoffs for differences of compact sets.** For compact sets `K` and `L` of a
 finite-dimensional space there is a Schwartz function `χ` supported in a ball about `0` and equal
