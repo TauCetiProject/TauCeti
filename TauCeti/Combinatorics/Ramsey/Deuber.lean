@@ -530,14 +530,9 @@ theorem exists_mono_ap_and_diff [Finite κ] (k : ℕ) (χ : ℕ → κ) :
   obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ x 0)
   obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ x 1)
   -- The row `0` contains `a + j d` for `j ≤ k`, and the row `1` contains `d`.
-  have hmem (j : ℕ) (hj : j ≤ k) : ((a + j * d : ℕ) : ℤ) ∈ mpcSet k 1 x := by
-    refine mpcRow_subset_mpcSet x 0 (mem_mpcRow.2 ⟨![1, (j : ℤ)],
-      fun i hi ↦ absurd hi (Fin.not_lt_zero i), by simp, fun i hi ↦ ?_,
-      by simp [Fin.sum_univ_two, ha, hd]⟩)
-    obtain rfl : i = 1 := by omega
-    simpa using hj
-  have hdmem : (d : ℤ) ∈ mpcSet k 1 x := by
-    simpa [hd] using mpcRow_subset_mpcSet x 1 (natCast_mul_mem_mpcRow (p := k) (c := 1) x 1)
+  have hmem (j : ℕ) (hj : j ≤ k) : ((a + j * d : ℕ) : ℤ) ∈ mpcSet k 1 x :=
+    mem_mpcSet_two.2 (.inl ⟨j, by simpa using hj, by simp [ha, hd]⟩)
+  have hdmem : (d : ℤ) ∈ mpcSet k 1 x := mem_mpcSet_two.2 (.inr (by simp [hd]))
   refine ⟨a, d, by omega, by omega, by exact_mod_cast (hx _ (hmem k le_rfl)).2, fun j hj ↦ ?_⟩
   simpa only [Int.toNat_natCast] using hχ _ hdmem _ (hmem j hj)
 
