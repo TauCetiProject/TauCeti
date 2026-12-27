@@ -27,11 +27,14 @@ Zeros are counted without multiplicity. The coefficient vector is a random vecto
 
 ## Main results
 
-* `TauCeti.lintegral_encard_zeros_pow_eq_setLIntegral`: **Kac's formula** on a Borel set.
-* `TauCeti.lintegral_encard_zeros_pow_eq`: the mean number of real zeros is `4 ∫₀¹ ρₙ`.
-* `TauCeti.lintegral_encard_zeros_pow_quarter`: each of `(−∞, −1)`, `(−1, 0)`, `(0, 1)` and
-  `(1, ∞)` carries the mean number `∫₀¹ ρₙ` of zeros.
-* `TauCeti.lintegral_encard_zeros_pow_one`: a random line has on average one real zero.
+* `ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq_setLIntegral`: **Kac's formula** on a
+  Borel set.
+* `ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq`: the mean number of real zeros is
+  `4 ∫₀¹ ρₙ`.
+* `ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_quarter`: each of `(−∞, −1)`, `(−1, 0)`,
+  `(0, 1)` and `(1, ∞)` carries the mean number `∫₀¹ ρₙ` of zeros.
+* `ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_one`: a random line has on average one real
+  zero.
 * `TauCeti.tendsto_lintegral_encard_zeros_pow_sub_log`: the mean number of real zeros minus
   `(2/π) log n` tends to `C₁`.
 
@@ -58,7 +61,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
 /-- **Kac's formula.** If the coefficients `a 0, …, a n` are independent standard normal variables,
 then the mean number of zeros of `∑ i, a i * t ^ i` in a Borel set `B` is the integral over `B` of
 Kac's intensity `ρₙ`. -/
-theorem lintegral_encard_zeros_pow_eq_setLIntegral
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq_setLIntegral
     (ha : HasLaw a (stdGaussian (EuclideanSpace ℝ (Fin (n + 1)))) P) {B : Set ℝ}
     (hB : MeasurableSet B) :
     ∫⁻ ω, {t ∈ B | ∑ i, a ω i * t ^ (i : ℕ) = 0}.encard ∂P =
@@ -74,36 +77,36 @@ theorem lintegral_encard_zeros_pow_eq_setLIntegral
 
 /-- **The mean number of real zeros of a random polynomial** of degree `n` with independent standard
 normal coefficients is `4 ∫₀¹ ρₙ`, where `ρₙ` is Kac's intensity. -/
-theorem lintegral_encard_zeros_pow_eq
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq
     (ha : HasLaw a (stdGaussian (EuclideanSpace ℝ (Fin (n + 1)))) P) :
     ∫⁻ ω, {t : ℝ | ∑ i, a ω i * t ^ (i : ℕ) = 0}.encard ∂P =
       ENNReal.ofReal (4 * ∫ t in (0 : ℝ)..1, kacIntensity n t) := by
-  simpa [lintegral_kacIntensity] using lintegral_encard_zeros_pow_eq_setLIntegral ha .univ
+  simpa [lintegral_kacIntensity] using ha.lintegral_encard_zeros_pow_eq_setLIntegral .univ
 
 /-- Each of the intervals `(−∞, −1)`, `(−1, 0)`, `(0, 1)` and `(1, ∞)` contains on average `∫₀¹ ρₙ`
 zeros, a quarter of all real zeros, of a random polynomial of degree `n` with independent standard
 normal coefficients. -/
-theorem lintegral_encard_zeros_pow_quarter
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_quarter
     (ha : HasLaw a (stdGaussian (EuclideanSpace ℝ (Fin (n + 1)))) P) {B : Set ℝ}
     (hB : B ∈ ({Iio (-1), Ioo (-1) 0, Ioo 0 1, Ioi 1} : Set (Set ℝ))) :
     ∫⁻ ω, {t ∈ B | ∑ i, a ω i * t ^ (i : ℕ) = 0}.encard ∂P =
       ENNReal.ofReal (∫ t in (0 : ℝ)..1, kacIntensity n t) := by
   rcases hB with rfl | rfl | rfl | rfl
-  · rw [lintegral_encard_zeros_pow_eq_setLIntegral ha measurableSet_Iio,
+  · rw [ha.lintegral_encard_zeros_pow_eq_setLIntegral measurableSet_Iio,
       lintegral_kacIntensity_Iio_neg_one]
-  · rw [lintegral_encard_zeros_pow_eq_setLIntegral ha measurableSet_Ioo,
+  · rw [ha.lintegral_encard_zeros_pow_eq_setLIntegral measurableSet_Ioo,
       lintegral_kacIntensity_Ioo_neg_one_zero]
-  · rw [lintegral_encard_zeros_pow_eq_setLIntegral ha measurableSet_Ioo,
+  · rw [ha.lintegral_encard_zeros_pow_eq_setLIntegral measurableSet_Ioo,
       lintegral_kacIntensity_Ioo_zero_one]
-  · rw [lintegral_encard_zeros_pow_eq_setLIntegral ha measurableSet_Ioi,
+  · rw [ha.lintegral_encard_zeros_pow_eq_setLIntegral measurableSet_Ioi,
       lintegral_kacIntensity_Ioi_one]
 
 /-- A random line `a 0 + a 1 * t` with independent standard normal coefficients has on average
 exactly one real zero. -/
-theorem lintegral_encard_zeros_pow_one {a : Ω → EuclideanSpace ℝ (Fin 2)}
-    (ha : HasLaw a (stdGaussian (EuclideanSpace ℝ (Fin 2))) P) :
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_one
+    {a : Ω → EuclideanSpace ℝ (Fin 2)} (ha : HasLaw a (stdGaussian (EuclideanSpace ℝ (Fin 2))) P) :
     ∫⁻ ω, {t : ℝ | a ω 0 + a ω 1 * t = 0}.encard ∂P = 1 := by
-  simpa [Fin.sum_univ_two, integral_kacIntensity_one] using lintegral_encard_zeros_pow_eq ha
+  simpa [Fin.sum_univ_two] using ha.lintegral_encard_zeros_pow_eq
 
 end Formula
 
@@ -117,7 +120,7 @@ theorem tendsto_lintegral_encard_zeros_pow_sub_log {Ω : ℕ → Type*} [∀ n, 
       (∫⁻ ω, {t : ℝ | ∑ i, a n ω i * t ^ (i : ℕ) = 0}.encard ∂P n).toReal -
         2 / Real.pi * Real.log n) atTop (𝓝 kacConstant) := by
   refine tendsto_four_mul_integral_kacIntensity_sub_log.congr fun n ↦ ?_
-  rw [lintegral_encard_zeros_pow_eq (ha n), ENNReal.toReal_ofReal]
+  rw [(ha n).lintegral_encard_zeros_pow_eq, ENNReal.toReal_ofReal]
   exact mul_nonneg zero_le_four
     (intervalIntegral.integral_nonneg zero_le_one fun t _ ↦ kacIntensity_nonneg n t)
 
