@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.PositiveDefinite.FejerRiesz
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Cube
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Symbols of lattice autoregressions
@@ -60,10 +60,10 @@ simultaneous autoregression with coefficients supported on positive lags only.
   `sarToCar b` vanishes at `0` and is symmetric.
 * `TauCeti.Probability.sarSymbol_normSq_eq`: the symbol identity
   `|P(u)|² = (1 + ∑_s b_s²) P*(u)` for `b_0 = 0`, with `P*` the symbol of `sarToCar b`.
-* `TauCeti.Probability.integral_exp_latticePairing_mul_I`, `TauCeti.Probability.integral_carSymbol`:
+* `TauCeti.integral_Icc_cexp_sum_mul_intCast_mul_I`, `TauCeti.Probability.integral_carSymbol`:
   over the frequency cube `[-π, π]^ι`, every character `u ↦ e^{i ⟨s, u⟩}` with `s ≠ 0` has mean
   `0`, and `P*` has mean `1 - c_0`; the same holds over every period cube `[a, a + 2π]^ι`
-  (`TauCeti.Probability.integral_add_two_pi_exp_latticePairing_mul_I`,
+  (`TauCeti.integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I`,
   `TauCeti.Probability.integral_add_two_pi_carSymbol`).
 * `TauCeti.Probability.carSymbol_pos`: a symbol `P*` with `c_0 = 0` and without zeros is positive.
 * `TauCeti.Probability.exists_polynomial_carSymbol_eq`: in dimension one, every nonnegative
@@ -379,43 +379,6 @@ theorem sarSymbol_normSq_eq {b : (ι → ℤ) →₀ ℝ} (hb : b 0 = 0) (u : ι
         simp only [L]
         ring
 
-/-- Over the period cube `[a, a + 2π]^ι`, the character `u ↦ e^{i ⟨s, u⟩}` integrates to the
-volume `(2π)^|ι|` for `s = 0` and to `0` for every other lattice point `s`. -/
-theorem integral_add_two_pi_exp_latticePairing_mul_I (s : ι → ℤ) (a : ℝ) :
-    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi),
-        Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
-      if s = 0 then (((2 * Real.pi) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
-  classical
-  have h1 (m : ℤ) : ∫ t in Set.Icc a (a + 2 * Real.pi), Complex.exp ((m : ℂ) * t * Complex.I) =
-      if m = 0 then 2 * (Real.pi : ℂ) else 0 := by
-    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le
-      (le_add_of_nonneg_right Real.two_pi_pos.le)]
-    exact integral_add_two_pi_cexp_intCast_mul_mul_I m a
-  have hprod (u : ι → ℝ) : Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
-      ∏ k, Complex.exp ((s k : ℂ) * (u k : ℂ) * Complex.I) := by
-    rw [← Complex.exp_sum, latticePairing_def, Complex.ofReal_sum, Finset.sum_mul]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Complex.ofReal_mul, Complex.ofReal_intCast]
-  rw [volume_pi, Measure.restrict_pi_pi]
-  simp_rw [hprod]
-  rw [integral_fintype_prod_eq_prod
-    (f := fun k (t : ℝ) ↦ Complex.exp ((s k : ℂ) * (t : ℂ) * Complex.I))]
-  simp_rw [h1]
-  split_ifs with hs
-  · simp [hs]
-  · obtain ⟨k, hk⟩ := Function.ne_iff.1 hs
-    exact Finset.prod_eq_zero (Finset.mem_univ k) (ite_eq_right hk)
-
-/-- Over the frequency cube `[-π, π]^ι`, the character `u ↦ e^{i ⟨s, u⟩}` integrates to the
-volume `(2π)^|ι|` for `s = 0` and to `0` for every other lattice point `s`. -/
-theorem integral_exp_latticePairing_mul_I (s : ι → ℤ) :
-    ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi,
-        Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
-      if s = 0 then (((2 * Real.pi) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
-  have h : -Real.pi + 2 * Real.pi = Real.pi := by ring
-  simpa only [h] using integral_add_two_pi_exp_latticePairing_mul_I s (-Real.pi)
-
 /-- Over the period cube `[a, a + 2π]^ι`, the symbol `P*` of coefficients `c` integrates to
 `(2π)^|ι| (1 - c_0)`: its mean is `1 - c_0`. -/
 theorem integral_add_two_pi_carSymbol (c : (ι → ℤ) →₀ ℝ) (a : ℝ) :
@@ -438,10 +401,16 @@ theorem integral_add_two_pi_carSymbol (c : (ι → ℤ) →₀ ℝ) (a : ℝ) :
   have hre : ∫ u, carSymbol c u ∂μ = (∫ u, sarSymbol c u ∂μ).re := by
     simp_rw [← re_sarSymbol, hsar]
     exact integral_re (integrable_finsetSum _ fun s _ ↦ (hint s).const_mul _)
+  have hchar (s : ι → ℤ) :
+      ∫ u in Set.univ.pi fun _ : ι ↦ Set.Icc a (a + 2 * Real.pi),
+          Complex.exp ((latticePairing s u : ℂ) * Complex.I) =
+        if s = 0 then (((2 * Real.pi) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
+    simpa [Set.pi_univ_Icc, latticePairing_def, mul_comm] using
+      integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I s a
   rw [hre]
   simp_rw [hsar, Finsupp.sum]
   rw [integral_finsetSum _ fun s _ ↦ (hint s).const_mul _]
-  simp_rw [integral_const_mul, hμ, integral_add_two_pi_exp_latticePairing_mul_I, mul_ite, mul_zero,
+  simp_rw [integral_const_mul, hμ, hchar, mul_ite, mul_zero,
     Finset.sum_ite_eq', Finsupp.mem_support_iff]
   rw [sub_apply, single_eq_same]
   split_ifs with h
@@ -459,16 +428,14 @@ theorem integral_carSymbol (c : (ι → ℤ) →₀ ℝ) :
 /-- The symbol `P*` of coefficients `c` with `c_0 = 0` and without zeros is positive. -/
 theorem carSymbol_pos {c : (ι → ℤ) →₀ ℝ} (hc0 : c 0 = 0) (hP : ∀ u, carSymbol c u ≠ 0)
     (u : ι → ℝ) : 0 < carSymbol c u := by
-  by_contra hneg
-  have hlt : carSymbol c u < 0 := lt_of_le_of_ne (not_lt.1 hneg) (hP u)
-  have hall : ∀ v, carSymbol c v < 0 := fun v ↦ by
-    by_contra h
-    obtain ⟨v', hv'⟩ := intermediate_value_univ u v (continuous_carSymbol c) ⟨hlt.le, not_lt.1 h⟩
-    exact hP _ hv'
-  have hle := integral_nonpos
-    (μ := volume.restrict (Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi)) fun v ↦ (hall v).le
-  rw [integral_carSymbol, hc0, sub_zero, mul_one] at hle
-  exact (pow_pos Real.two_pi_pos _).not_ge hle
+  rcases isPreconnected_univ.forall_lt_or_forall_lt (g := fun _ ↦ (0 : ℝ))
+      (continuous_carSymbol c).continuousOn continuousOn_const (fun v _ ↦ hP v) with hneg | hpos
+  · have hle := integral_nonpos
+      (μ := volume.restrict (Set.univ.pi fun _ : ι ↦ Set.Icc (-Real.pi) Real.pi))
+      fun v ↦ (hneg v trivial).le
+    rw [integral_carSymbol, hc0, sub_zero, mul_one] at hle
+    exact absurd hle (pow_pos Real.two_pi_pos _).not_ge
+  · exact hpos u trivial
 
 section DimOne
 
@@ -588,16 +555,15 @@ theorem exists_sar_eq_car_of_dim_one (c : (ι → ℤ) →₀ ℝ) (hc0 : c 0 = 
   have hnorm : ∀ u, ‖sarSymbol b u‖ ^ 2 = carSymbol c u / r.coeff 0 ^ 2 := fun u ↦ by
     rw [eq_const_of_unique u, hsym, norm_div, div_pow, hr, Function.const_apply,
       Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  refine ⟨b, σ2 / r.coeff 0 ^ 2, ?_, by positivity, fun s hs ↦ ?_, fun u h ↦ ?_, fun u ↦ ?_⟩
-  · rw [hb, _root_.sum_apply]
-    refine Finset.sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne fun h ↦ ?_
-    have := congrFun h default
-    simp only [Pi.zero_apply] at this
-    omega
-  · obtain ⟨k, -, hk⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hs)
+  have hposSupport : ∀ s ∈ b.support, 0 < s default := by
+    intro s hs
+    obtain ⟨k, -, hk⟩ := Finset.mem_biUnion.1 (Finsupp.support_finsetSum hs)
     rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hk)]
     dsimp only
     omega
+  have hb0 : b 0 = 0 :=
+    Finsupp.notMem_support_iff.mp fun h ↦ (lt_irrefl (0 : ℤ)) (hposSupport 0 h)
+  refine ⟨b, σ2 / r.coeff 0 ^ 2, hb0, by positivity, hposSupport, fun u h ↦ ?_, fun u ↦ ?_⟩
   · have h' := hnorm u
     rw [h, norm_zero, zero_pow two_ne_zero] at h'
     exact (div_pos (hpos u) (by positivity)).ne' h'.symm
