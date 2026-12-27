@@ -195,16 +195,6 @@ theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u)
     rw [Kernel.integral_comp h]
     exact (integral_congr_ae (ae_of_all _ fun y => (hu y).symm)).trans ih
 
-/-- **What holds along the chain from one state holds almost everywhere.** Let `κ` be irreducible
-with respect to `φ`. A measurable property that holds almost surely for every `n`-step law from one
-state `o` holds `φ`-almost everywhere. -/
-theorem ae_of_forall_ae_pow_apply {φ : Measure α} [IsIrreducible φ κ] {p : α → Prop}
-    (hp : MeasurableSet {y | p y}) {o : α} (h : ∀ n, ∀ᵐ y ∂(κ ^ n) o, p y) : ∀ᵐ y ∂φ, p y := by
-  rw [ae_iff]
-  by_contra hφ
-  obtain ⟨n, hn⟩ := ‹IsIrreducible φ κ›.irreducible hp.compl (pos_iff_ne_zero.2 hφ) o
-  exact hn.ne' (ae_iff.1 (h n))
-
 /-- **A nonnegative harmonic function vanishing at one state vanishes almost everywhere** for a
 measure `φ` with respect to which `κ` is irreducible (every `φ`-positive set of states is reached
 from every state with positive probability), provided the function is measurable and integrable for

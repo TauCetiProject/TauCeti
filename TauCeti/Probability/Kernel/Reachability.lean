@@ -24,7 +24,9 @@ communicating. Positive, and likewise infinite, singleton mass of an invariant m
 along reachability, so under counting-measure irreducibility every nonzero invariant measure
 charges every singleton, and one under which some integrable function has a nonzero integral gives
 every singleton a mass in `(0, ∞)`. A state with finitely many reachable states reaches a state
-from which every reachable state can return.
+from which every reachable state can return. For a kernel irreducible with respect to any measure
+`φ`, a measurable property that holds almost surely for every `n`-step law from one state holds
+`φ`-almost everywhere (`ProbabilityTheory.Kernel.ae_of_forall_ae_pow_apply`).
 -/
 
 public section
@@ -130,6 +132,16 @@ theorem communicates_equivalence :
     exact h.symm
   · intro x y z hxy hyz
     exact hxy.trans hyz
+
+/-- **What holds along the chain from one state holds almost everywhere.** Let `κ` be irreducible
+with respect to `φ`. A measurable property that holds almost surely for every `n`-step law from one
+state `o` holds `φ`-almost everywhere. -/
+theorem ae_of_forall_ae_pow_apply {φ : Measure S} [IsIrreducible φ κ] {p : S → Prop}
+    (hp : MeasurableSet {y | p y}) {o : S} (h : ∀ n, ∀ᵐ y ∂(κ ^ n) o, p y) : ∀ᵐ y ∂φ, p y := by
+  rw [ae_iff]
+  by_contra hφ
+  obtain ⟨n, hn⟩ := ‹IsIrreducible φ κ›.irreducible hp.compl (pos_iff_ne_zero.2 hφ) o
+  exact hn.ne' (ae_iff.1 (h n))
 
 /-- Under counting-measure irreducibility every state reaches every other state. -/
 theorem exists_pos_pow_apply_singleton [IsIrreducible Measure.count κ] (x y : S) :
