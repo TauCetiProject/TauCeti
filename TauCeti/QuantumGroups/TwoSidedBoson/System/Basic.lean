@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
-import TauCeti.RingTheory.Ideal.Operations.LinearMap
+public import TauCeti.RepresentationTheory.Crystal.Basis.Word
 
 /-!
 # Boson operators for several indices, and the lattice spanned by words
@@ -17,18 +15,20 @@ A `TauCeti.BosonSystem` consists of a graded vector space `V` with a `TauCeti.Tw
 every index `i`, Kashiwara's lowering and raising operators `Fᵢ`, `Eᵢ` for the strings of the left
 action and `Fᵢ'`, `Eᵢ'` for those of the right action, and a vector `u` of degree zero. For `i ≠ j`
 it is assumed that `Fᵢ` commutes with `Fⱼ'`, `Eᵢ` with `Fⱼ'`, and `Eᵢ'` with `Fⱼ`. It is also
-assumed that the scaling operators act on the part of degree `β` through a weight, that `r - l S` is
-locally nilpotent on the kernel of the removal operator of the other side, for both sides, and that
-the `(βᵢ + 1)`-st powers of the two removal operators at `i` are zero on the part of degree `β`.
+assumed that the scaling operators act on the part of degree `β` through a weight that is additive
+in `β`, that `r - l S` is locally nilpotent on the kernel of the left removal operator, and
+`l - r S` on the kernel of the right one, and that the `(βᵢ + 1)`-st powers of the two removal
+operators at `i` are zero on the part of degree `β`.
 
 The names lowering and raising refer to the weight, as for the negative half of a quantum group: the
 lowering operator `Fᵢ` adds the unit vector of `i` to the degree.
 
-For a ring `A` that acts on `V`, the `A`-span of the words `F_(i₁) ⋯ F_(iₙ) u` of content `β` is
-`TauCeti.BosonSystem.lattice`. If `A` is local, the vectors congruent to such a word modulo the
-maximal ideal form `TauCeti.BosonSystem.classes`. The intended example is Lusztig's half algebra
-with `u = 1`, where these are the homogeneous parts of Kashiwara's `L(∞)` and of the preimage of
-`B(∞)` in it.
+For a ring `A` that acts on `V`, the lattice `TauCeti.BosonSystem.lattice` of degree `β` is the
+`A`-span of the words `F_(i₁) ⋯ F_(iₙ) u` of content `β`. If `A` is local, the vectors congruent to
+such a word modulo the maximal ideal form `TauCeti.BosonSystem.classes`. These are the cases of
+`TauCeti.wordLattice` and `TauCeti.wordClasses` for the operators `Fᵢ` and the vector `u`. The
+intended example is Lusztig's half algebra with `u = 1`, where they are the homogeneous parts of
+Kashiwara's `L(∞)` and of the preimage of `B(∞)` in it.
 
 ## Main definitions
 
@@ -39,16 +39,19 @@ with `u = 1`, where these are the homogeneous parts of Kashiwara's `L(∞)` and 
 
 ## Main results
 
-* `TauCeti.BosonSystem.param_ne_zero`: the parameters are not zero if there is a nonzero homogeneous
-  vector.
-* `TauCeti.BosonSystem.finite_setOf_isWord`, `TauCeti.BosonSystem.lattice_fg`: there are finitely
-  many words of given content, so the lattices are finitely generated.
-* `TauCeti.BosonSystem.iSup_lattice`: the sum of the lattices is spanned by all words.
+* `TauCeti.BosonSystem.isGenericQuantumParameter`: if `V` is not zero, then no parameter is zero or
+  a root of unity.
+* `TauCeti.BosonSystem.E_F_eq_self`, `TauCeti.BosonSystem.flipE_flipF_eq_self`: `Eᵢ Fᵢ = 1` and
+  `Eᵢ' Fᵢ' = 1` on `V`.
+* `TauCeti.BosonSystem.exists_isPrimitive_of_apply_eq_zero`: the vectors of a degree that does not
+  contain `i` are primitive at `i`, of weight `m ≥ 0`.
 
 ## References
 
 * M. Kashiwara, *On crystal bases of the q-analogue of universal enveloping algebras*, Duke
-  Math. J. 63 (1991), §§3-4.
+  Math. J. 63 (1991), §§3-4, for the crystal lattice of the half algebra and `B(∞)`.
+* M. Kashiwara, *The crystal base and Littelmann's refined Demazure character formula*, Duke
+  Math. J. 71 (1993), for using the operators of both sides together.
 -/
 
 public section
@@ -57,15 +60,15 @@ noncomputable section
 
 namespace TauCeti
 
-open Finsupp _root_.IsLocalRing
+open Finsupp TwoSidedBoson
 
 /-- A graded vector space with a two-sided boson action for every index `i`, together with
 Kashiwara's lowering and raising operators `Fᵢ`, `Eᵢ` for the left strings and `Fᵢ'`, `Eᵢ'` for the
 right strings, and a vector `u` of degree zero. For `i ≠ j` the operators `Fᵢ` and `Eᵢ` commute with
-`Fⱼ'`, and `Eᵢ'` with `Fⱼ`. On both sides `r - l S` is locally nilpotent on the kernel of the
-removal operator, the scaling operators act through a weight, and the removal operators at `i` are
-nilpotent of order `βᵢ + 1` on degree `β`. The intended example is Lusztig's half algebra with
-`u = 1`. -/
+`Fⱼ'`, and `Eᵢ'` with `Fⱼ`. The operator `r - l S` is locally nilpotent on the kernel of the left
+removal operator, and `l - r S` on the kernel of the right one. The scaling operators act through a
+weight, and the removal operators at `i` are nilpotent of order `βᵢ + 1` on degree `β`. The intended
+example is Lusztig's half algebra with `u = 1`. -/
 structure BosonSystem (I K V : Type*) [Field K] [AddCommGroup V] [Module K V] where
   /-- The parameter of the index `i`. -/
   param : I → K
@@ -82,9 +85,13 @@ structure BosonSystem (I K V : Type*) [Field K] [AddCommGroup V] [Module K V] wh
   /-- The homogeneous parts. -/
   piece : (I →₀ ℕ) → Submodule K V
   /-- The weight of the degree `β` at the index `i`. -/
-  wt : I → (I →₀ ℕ) → ℤ
+  wt : I → (I →₀ ℕ) →+ ℤ
   /-- The vector of degree zero. -/
   u : V
+  /-- The homogeneous parts are independent. -/
+  iSupIndep_piece : iSupIndep piece
+  /-- The homogeneous parts span `V`. -/
+  iSup_piece : ⨆ β, piece β = ⊤
   /-- `Fᵢ` and `Eᵢ` are Kashiwara's operators for the left strings. -/
   isStringOperators (i : I) : (boson i).IsStringOperators (F i) (E i)
   /-- `Fᵢ'` and `Eᵢ'` are Kashiwara's operators for the right strings. -/
@@ -113,10 +120,8 @@ structure BosonSystem (I K V : Type*) [Field K] [AddCommGroup V] [Module K V] wh
   /-- The left removal operator at `i` is nilpotent of order `βᵢ + 1` on degree `β`. -/
   removeLeft_pow {i : I} {β : I →₀ ℕ} {x : V} (hx : x ∈ piece β) :
     ((boson i).removeLeft ^ (β i + 1)) x = 0
-  /-- The degree zero has weight zero. -/
-  wt_zero (i : I) : wt i 0 = 0
-  /-- Adding the unit vector of `i` to the degree subtracts `2` from the weight at `i`. -/
-  wt_add_single (i : I) (β : I →₀ ℕ) : wt i (β + single i 1) = wt i β - 2
+  /-- The unit vector of `i` has weight `-2` at `i`. -/
+  wt_single_one_self (i : I) : wt i (single i 1) = -2
   /-- The vector `u` has degree zero. -/
   u_mem_piece : u ∈ piece 0
 
@@ -136,6 +141,8 @@ def flip : BosonSystem I K V where
   piece := S.piece
   wt := S.wt
   u := S.u
+  iSupIndep_piece := S.iSupIndep_piece
+  iSup_piece := S.iSup_piece
   isStringOperators := S.flip_isStringOperators
   flip_isStringOperators i := by
     simpa only [TwoSidedBoson.flip_flip] using S.isStringOperators i
@@ -152,8 +159,7 @@ def flip : BosonSystem I K V where
     simpa only [TwoSidedBoson.flip_removeRight] using S.removeLeft_pow hx
   removeLeft_pow hx := by
     simpa only [TwoSidedBoson.flip_removeLeft] using S.removeRight_pow hx
-  wt_zero := S.wt_zero
-  wt_add_single := S.wt_add_single
+  wt_single_one_self := S.wt_single_one_self
   u_mem_piece := S.u_mem_piece
 
 @[simp] theorem flip_flip : S.flip.flip = S := by
@@ -173,78 +179,67 @@ variable {S}
 
 /-- Adding `n` times the unit vector of `i` to the degree subtracts `2 n` from the weight at
 `i`. -/
-theorem wt_add_single_nat (i : I) (β : I →₀ ℕ) (n : ℕ) :
+theorem wt_add_single (i : I) (β : I →₀ ℕ) (n : ℕ) :
     S.wt i (β + single i n) = S.wt i β - 2 * n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [single_add, ← add_assoc, S.wt_add_single, ih]
-    push_cast
-    ring
+  rw [map_add, ← Finsupp.smul_single_one, map_nsmul, S.wt_single_one_self, nsmul_eq_mul]
+  ring
 
 /-- The vector `u` is primitive of weight zero at every index. -/
 theorem isPrimitive_u (i : I) : (S.boson i).IsPrimitive 0 S.u where
   removeLeft_eq_zero := by simpa using S.removeLeft_pow (i := i) S.u_mem_piece
   removeRight_eq_zero := by simpa using S.removeRight_pow (i := i) S.u_mem_piece
-  scale_eq := by simpa only [S.wt_zero] using S.scale_eq (i := i) S.u_mem_piece
+  scale_eq := by simpa only [map_zero] using S.scale_eq (i := i) S.u_mem_piece
 
 /-- `Eᵢ` is zero on the parts whose degree does not contain `i`. -/
 theorem E_eq_zero_of_apply_eq_zero {i : I} {β : I →₀ ℕ} (hβ : β i = 0) {x : V}
     (hx : x ∈ S.piece β) : S.E i x = 0 :=
   (S.isStringOperators i).E_eq_zero x (by simpa [hβ] using S.removeLeft_pow (i := i) hx)
 
-/-- **The parameters are not zero** if there is a nonzero homogeneous vector: for the parameter `0`
-the divided power `l^(1)` is zero, so the axioms for `Fᵢ` and `Eᵢ` make `Lᵢ` injective, and `Lᵢ` is
-nilpotent on homogeneous vectors. -/
-theorem param_ne_zero {β : I →₀ ℕ} {x : V} (hx : x ∈ S.piece β) (hx0 : x ≠ 0) (i : I) :
-    S.param i ≠ 0 := by
-  intro h
-  have hq : quantumInteger (S.param i) 1 = 0 := by simp [quantumInteger_def, h]
-  have hL (y : V) (hy : (S.boson i).removeLeft y = 0) : y = 0 := by
-    have h1 := (S.isStringOperators i).E_dividedLeft_succ 0 y hy
-    rw [TwoSidedBoson.dividedLeft_succ, Nat.cast_zero, zero_add, hq] at h1
-    simpa using h1.symm
+/-- **The parameters are generic**, that is, neither zero nor roots of unity, if `V` is not zero. -/
+theorem isGenericQuantumParameter [Nontrivial V] (i : I) :
+    IsGenericQuantumParameter (S.param i) := by
+  -- Otherwise the left removal operator at `i` is injective. It is nilpotent on homogeneous
+  -- vectors, so they are all zero.
+  by_contra h
   have hinj : Function.Injective (S.boson i).removeLeft :=
-    (injective_iff_map_eq_zero _).2 hL
-  refine hx0 ((hinj.iterate (β i + 1)) ?_)
-  rw [← pow_apply_eq_iterate, ← pow_apply_eq_iterate, S.removeLeft_pow hx, map_zero]
+    (injective_iff_map_eq_zero _).2 fun y hy => by
+      by_contra hy0
+      exact h ((S.isStringOperators i).isGenericQuantumParameter hy hy0)
+  have hbot (β : I →₀ ℕ) : S.piece β = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun x hx => hinj.iterate (β i + 1) ?_
+    rw [← pow_apply_eq_iterate, ← pow_apply_eq_iterate, S.removeLeft_pow hx, map_zero]
+  exact bot_ne_top (α := Submodule K V) (by simpa only [hbot, iSup_bot] using S.iSup_piece)
 
-/-! ### Words -/
+/-- `Eᵢ Fᵢ = 1`. -/
+@[simp] theorem E_F_eq_self (i : I) (x : V) : S.E i (S.F i x) = x := by
+  have hx : x ∈ ⨆ β, S.piece β := by simp [S.iSup_piece]
+  induction hx using Submodule.iSup_induction' with
+  | mem β x hx =>
+    exact (S.isStringOperators i).E_F_eq_self_of_removeLeft_pow_eq_zero (S.removeLeft_pow hx)
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
+
+/-- `Eᵢ' Fᵢ' = 1`. -/
+@[simp] theorem flipE_flipF_eq_self (i : I) (x : V) : S.flipE i (S.flipF i x) = x :=
+  S.flip.E_F_eq_self i x
+
+/-- In a degree that does not contain `i` every vector is primitive at `i`, of some weight
+`m ≥ 0`. -/
+theorem exists_isPrimitive_of_apply_eq_zero {i : I} {β : I →₀ ℕ} (hβ : β i = 0) {x : V}
+    (hx : x ∈ S.piece β) : ∃ m : ℕ, (S.boson i).IsPrimitive m x := by
+  have hprim : (S.boson i).IsPrimitive (S.wt i β) x :=
+    ⟨by simpa [hβ] using S.removeLeft_pow (i := i) hx,
+      by simpa [hβ] using S.removeRight_pow (i := i) hx, S.scale_eq hx⟩
+  obtain ⟨m, -, hm⟩ := hprim.exists_le (s := 0) fun hw =>
+    (S.isStringOperators i).eq_zero_of_isPrimitive (S.isAdLocallyNilpotentOnKer i) hw hprim
+  exact ⟨m, hm⟩
+
+/-! ### Words, lattices and classes -/
 
 variable (S) in
-/-- `S.IsWord β x`: the vector `x` is obtained from `u` by lowering operators on the left whose
-indices have content `β`. -/
-inductive IsWord : (I →₀ ℕ) → V → Prop
-  /-- The empty word is `u`. -/
-  | nil : IsWord 0 S.u
-  /-- A word is extended on the left by an operator `Fᵢ`. -/
-  | cons (i : I) {β : I →₀ ℕ} {x : V} : IsWord β x → IsWord (β + single i 1) (S.F i x)
-
-/-- A word is `u`, or it is `Fᵢ y` for a word `y`. -/
-theorem isWord_iff_eq_or_exists {β : I →₀ ℕ} {x : V} : S.IsWord β x ↔
-    β = 0 ∧ x = S.u ∨ ∃ i γ y, β = γ + single i 1 ∧ S.IsWord γ y ∧ x = S.F i y := by
-  constructor
-  · rintro (_ | ⟨i, h⟩)
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inr ⟨i, _, _, rfl, h, rfl⟩
-  · rintro (⟨rfl, rfl⟩ | ⟨i, γ, y, rfl, h, rfl⟩)
-    exacts [.nil, h.cons i]
-
-/-- The words are the vectors `F_(i₁) ⋯ F_(iₙ) u`, and the content of such a word is the number of
-occurrences of each index. -/
-theorem isWord_iff_exists_list {β : I →₀ ℕ} {x : V} : S.IsWord β x ↔
-    ∃ w : List I, (w.map fun i => single i 1).sum = β ∧ (w.map S.F).prod S.u = x := by
-  constructor
-  · intro h
-    induction h with
-    | nil => exact ⟨[], by simp, by simp⟩
-    | cons i _ ih =>
-      obtain ⟨w, rfl, rfl⟩ := ih
-      exact ⟨i :: w, by simp [add_comm], by simp⟩
-  · rintro ⟨w, rfl, rfl⟩
-    induction w with
-    | nil => simpa using IsWord.nil
-    | cons i w ih => simpa [add_comm] using ih.cons i
+/-- `S.IsWord β x`: the vector `x` is obtained from `u` by lowering operators `Fᵢ` whose indices
+have content `β`. -/
+abbrev IsWord : (I →₀ ℕ) → V → Prop := IsOperatorWord S.F S.u
 
 /-- A word of content `β` has degree `β`. -/
 theorem IsWord.mem_piece {β : I →₀ ℕ} {x : V} (h : S.IsWord β x) : x ∈ S.piece β := by
@@ -252,173 +247,44 @@ theorem IsWord.mem_piece {β : I →₀ ℕ} {x : V} (h : S.IsWord β x) : x ∈
   | nil => exact S.u_mem_piece
   | cons i _ ih => exact S.F_mem_piece ih
 
-/-- The only word of content zero is `u`. -/
-@[simp] theorem isWord_zero {x : V} : S.IsWord 0 x ↔ x = S.u := by
-  refine ⟨fun h => ?_, fun h => h ▸ .nil⟩
-  rcases isWord_iff_eq_or_exists.1 h with ⟨-, h⟩ | ⟨i, γ, y, h, -⟩
-  · exact h
-  · simpa using DFunLike.congr_fun h i
-
-/-- There is a word of every content. -/
-theorem exists_isWord (β : I →₀ ℕ) : ∃ x, S.IsWord β x := by
-  induction β using Finsupp.induction_linear with
-  | zero => exact ⟨S.u, .nil⟩
-  | add β γ hβ hγ =>
-    obtain ⟨_, h⟩ := hβ
-    obtain ⟨_, h'⟩ := hγ
-    obtain ⟨w, rfl, -⟩ := isWord_iff_exists_list.1 h
-    obtain ⟨w', rfl, -⟩ := isWord_iff_exists_list.1 h'
-    exact ⟨_, isWord_iff_exists_list.2 ⟨w ++ w', by simp, rfl⟩⟩
-  | single i n =>
-    exact ⟨_, isWord_iff_exists_list.2 ⟨List.replicate n i, by simp, rfl⟩⟩
-
-/-- There are finitely many words of given content. -/
-theorem finite_setOf_isWord (β : I →₀ ℕ) : {x | S.IsWord β x}.Finite := by
-  obtain ⟨n, hn⟩ : ∃ n, β.degree = n := ⟨_, rfl⟩
-  induction n generalizing β with
-  | zero =>
-    obtain rfl := (Finsupp.degree_eq_zero_iff β).1 hn
-    simp
-  | succ n ih =>
-    refine (β.support.finite_toSet.biUnion
-      (t := fun i => S.F i '' {x | S.IsWord (β - single i 1) x}) fun i hi =>
-        (ih _ ?_).image _).subset fun x hx => ?_
-    · have h1 : β - single i 1 + single i 1 = β :=
-        Finsupp.sub_add_single_one_cancel (by simpa using hi)
-      rw [← h1, map_add, Finsupp.degree_single] at hn
-      omega
-    · rcases isWord_iff_eq_or_exists.1 hx with ⟨rfl, -⟩ | ⟨i, γ, y, rfl, hy, rfl⟩
-      · simp at hn
-      · exact Set.mem_biUnion (x := i) (by simp) ⟨y, by simpa using hy, rfl⟩
-
-/-! ### The lattices -/
-
 section Lattice
 
 variable (S) (A : Type*) [Semiring A] [Module A V]
 
-/-- The `A`-span of the words of content `β`. -/
-def lattice (β : I →₀ ℕ) : Submodule A V := Submodule.span A {x | S.IsWord β x}
-
-/-- The lattice of degree `β` as a span. -/
-theorem lattice_def (β : I →₀ ℕ) : S.lattice A β = Submodule.span A {x | S.IsWord β x} := (rfl)
+/-- The `A`-span of the words of content `β` in the lowering operators `Fᵢ`. -/
+abbrev lattice (β : I →₀ ℕ) : Submodule A V := wordLattice A S.F S.u β
 
 variable {S A}
-
-/-- A submodule contains the lattice of degree `β` exactly when it contains the words of content
-`β`. -/
-theorem lattice_le_iff {β : I →₀ ℕ} {N : Submodule A V} :
-    S.lattice A β ≤ N ↔ ∀ x, S.IsWord β x → x ∈ N := Submodule.span_le
-
-/-- The lattices are finitely generated. -/
-theorem lattice_fg (β : I →₀ ℕ) : (S.lattice A β).FG := Submodule.fg_span (finite_setOf_isWord β)
-
-/-- The words are in the lattices. -/
-theorem IsWord.mem_lattice {β : I →₀ ℕ} {x : V} (h : S.IsWord β x) : x ∈ S.lattice A β :=
-  Submodule.subset_span h
-
-/-- The lattice of degree zero is spanned by `u`. -/
-theorem lattice_zero : S.lattice A 0 = Submodule.span A {S.u} := by
-  simp only [lattice_def, isWord_zero, Set.ofPred_eq_eq_singleton]
-
-/-- If `u = 0`, then all lattices are zero. -/
-theorem lattice_eq_bot (hu : S.u = 0) (β : I →₀ ℕ) : S.lattice A β = ⊥ := by
-  refine eq_bot_iff.2 (lattice_le_iff.2 fun x hx => ?_)
-  obtain ⟨w, -, rfl⟩ := isWord_iff_exists_list.1 hx
-  rw [hu, map_zero]
-  exact zero_mem _
-
-/-- The sum of the lattices of all degrees is spanned by all words `F_(i₁) ⋯ F_(iₙ) u`. -/
-theorem iSup_lattice : ⨆ β, S.lattice A β =
-    Submodule.span A (Set.range fun w : List I => (w.map S.F).prod S.u) := by
-  simp only [lattice_def, ← Submodule.span_iUnion, isWord_iff_exists_list]
-  congr 1
-  ext x
-  simp
 
 /-- The vectors of the lattice of degree `β` have degree `β`. -/
 theorem mem_piece_of_mem_lattice [SMul A K] [IsScalarTower A K V] {β : I →₀ ℕ} {x : V}
     (h : x ∈ S.lattice A β) : x ∈ S.piece β :=
-  (Submodule.restrictScalars_mem A _ _).1
-    (lattice_le_iff.2 (fun _ hy => (Submodule.restrictScalars_mem A _ _).2 hy.mem_piece) h)
+  (Submodule.restrictScalars_mem A _ _).1 (wordLattice_le_iff.2
+    (fun _ hy => (Submodule.restrictScalars_mem A _ _).2 (IsWord.mem_piece hy)) h)
 
-variable [LinearMap.CompatibleSMul V V A K]
-
-/-- `Fᵢ` maps the lattice of degree `β` into that of degree `β + αᵢ`. -/
-theorem F_mem_lattice {β : I →₀ ℕ} {x : V} (i : I) (h : x ∈ S.lattice A β) :
-    S.F i x ∈ S.lattice A (β + single i 1) := by
-  have hle : S.lattice A β ≤ (S.lattice A (β + single i 1)).comap ((S.F i).restrictScalars A) :=
-    lattice_le_iff.2 fun y hy => by
-      rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
-      exact (hy.cons i).mem_lattice
-  simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using hle h
-
-/-- `Fᵢ` preserves congruences modulo an ideal multiple of the lattices. -/
-theorem F_mem_smul_lattice {I' : Ideal A} {β : I →₀ ℕ} {x : V} (i : I)
-    (h : x ∈ I' • S.lattice A β) : S.F i x ∈ I' • S.lattice A (β + single i 1) :=
-  Submodule.map_mem_smul (fun _ => F_mem_lattice i) h
-
-/-- `Fᵢ'` maps the lattice of the words in the operators on the right of degree `β` into that of
-degree `β + αᵢ`. -/
-theorem flipF_mem_lattice_flip {β : I →₀ ℕ} {x : V} (i : I) (h : x ∈ S.flip.lattice A β) :
-    S.flipF i x ∈ S.flip.lattice A (β + single i 1) := by
-  simpa only [flip_F] using F_mem_lattice i h
+/-- `Fᵢ'` maps the lattice of degree `β` for the operators on the right into that of degree
+`β + αᵢ`. -/
+theorem flipF_mem_lattice_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
+    (i : I) (h : x ∈ S.flip.lattice A β) : S.flipF i x ∈ S.flip.lattice A (β + single i 1) := by
+  simpa only [flip_F] using apply_mem_wordLattice i h
 
 end Lattice
-
-/-! ### The classes of the words -/
 
 section Classes
 
 variable (S) (A : Type*) [CommSemiring A] [IsLocalRing A] [Module A V]
 
-/-- The vectors congruent to a word of content `β` modulo the maximal ideal. -/
-def classes (β : I →₀ ℕ) : Set V :=
-  {x | ∃ w, S.IsWord β w ∧ x - w ∈ maximalIdeal A • S.lattice A β}
+/-- The vectors congruent, modulo the maximal ideal, to a word of content `β` in the lowering
+operators `Fᵢ`. -/
+abbrev classes (β : I →₀ ℕ) : Set V := wordClasses A S.F S.u β
 
 variable {S A}
 
-/-- Membership in `S.classes A β`. -/
-theorem mem_classes {β : I →₀ ℕ} {x : V} : x ∈ S.classes A β ↔
-    ∃ w, S.IsWord β w ∧ x - w ∈ maximalIdeal A • S.lattice A β := Iff.rfl
-
-/-- A word is a member of its class. -/
-theorem IsWord.mem_classes {β : I →₀ ℕ} {x : V} (h : S.IsWord β x) : x ∈ S.classes A β :=
-  BosonSystem.mem_classes.2 ⟨x, h, by simp⟩
-
-/-- The members of the classes are in the lattices. -/
-theorem mem_lattice_of_mem_classes {β : I →₀ ℕ} {x : V} (h : x ∈ S.classes A β) :
-    x ∈ S.lattice A β := by
-  obtain ⟨w, hw, h⟩ := mem_classes.1 h
-  simpa using add_mem (Submodule.smul_le_right h) hw.mem_lattice
-
-/-- A vector congruent to a member of `S.classes A β` is a member. -/
-theorem mem_classes_of_sub_mem {β : I →₀ ℕ} {x y : V} (h : x ∈ S.classes A β)
-    (hxy : y - x ∈ maximalIdeal A • S.lattice A β) : y ∈ S.classes A β := by
-  obtain ⟨w, hw, h⟩ := mem_classes.1 h
-  exact mem_classes.2 ⟨w, hw, by simpa using add_mem hxy h⟩
-
-/-- A vector in a class of positive degree is congruent to the image of a word under a lowering
-operator. -/
-theorem exists_sub_F_mem_of_mem_classes {β : I →₀ ℕ} {x : V} (hβ : β ≠ 0)
-    (h : x ∈ S.classes A β) : ∃ i γ y, β = γ + single i 1 ∧ S.IsWord γ y ∧
-      x - S.F i y ∈ maximalIdeal A • S.lattice A β := by
-  obtain ⟨w, hw, h⟩ := mem_classes.1 h
-  rcases isWord_iff_eq_or_exists.1 hw with ⟨h0, -⟩ | ⟨i, γ, y, h1, hy, rfl⟩
-  · exact absurd h0 hβ
-  · exact ⟨i, γ, y, h1, hy, h⟩
-
-/-- `Fᵢ` maps the classes of degree `β` into those of degree `β + αᵢ`. -/
-theorem F_mem_classes [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V} (i : I)
-    (h : x ∈ S.classes A β) : S.F i x ∈ S.classes A (β + single i 1) := by
-  obtain ⟨w, hw, h⟩ := mem_classes.1 h
-  exact mem_classes.2 ⟨_, hw.cons i, by simpa using F_mem_smul_lattice i h⟩
-
-/-- `Fᵢ'` maps the classes of the words in the operators on the right of degree `β` into those of
-degree `β + αᵢ`. -/
-theorem flipF_mem_classes_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V} (i : I)
-    (h : x ∈ S.flip.classes A β) : S.flipF i x ∈ S.flip.classes A (β + single i 1) := by
-  simpa only [flip_F] using F_mem_classes i h
+/-- `Fᵢ'` maps the classes of degree `β` for the operators on the right into those of degree
+`β + αᵢ`. -/
+theorem flipF_mem_classes_flip [LinearMap.CompatibleSMul V V A K] {β : I →₀ ℕ} {x : V}
+    (i : I) (h : x ∈ S.flip.classes A β) : S.flipF i x ∈ S.flip.classes A (β + single i 1) := by
+  simpa only [flip_F] using apply_mem_wordClasses i h
 
 end Classes
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.StringFamily
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.Basic
-import TauCeti.RingTheory.LocalRing.MaximalIdeal.FiniteOrder
 
 /-!
 # Stable lattices of a two-sided boson system along one index
@@ -20,8 +19,8 @@ it into the lattice one degree lower.
 Suppose that the lattices of all degrees at most `β` are stable. For one index `i`, those of the
 degrees `β - βᵢ αᵢ + j αᵢ`, `j ≤ βᵢ`, form a string family in the sense of
 `TauCeti.TwoSidedBoson.IsStringFamily`. This file translates the results on string families to the
-lattices of the system. They are used in the induction on the degree that proves the stability of
-all lattices.
+lattices of the system. They are the steps for proving stability by induction on the degree when
+every parameter is the image of an element of the maximal ideal of `A`.
 
 ## Main results
 
@@ -30,6 +29,17 @@ all lattices.
   primitive vectors in them.
 * `TauCeti.BosonSystem.exists_isPrimitive_sub_mem`: a vector that `Eᵢ` and `Eᵢ'` kill modulo the
   maximal ideal is congruent to a primitive vector.
+
+## References
+
+* M. Kashiwara, *On crystal bases of the q-analogue of universal enveloping algebras*, Duke
+  Math. J. 63 (1991), §§3-4, for the crystal lattice of the half algebra and the induction on the
+  degree.
+* M. Kashiwara, *The crystal base and Littelmann's refined Demazure character formula*, Duke
+  Math. J. 71 (1993), for using the operators of both sides together.
+
+The argument with lattices stable under the operators of both sides is not Kashiwara's: it replaces
+the part of his induction that uses tensor products.
 -/
 
 public section
@@ -65,7 +75,8 @@ variable {A : Type*} [Semiring A] [Module A V]
 
 /-- If the lattices of all degrees at most `β` are stable, then that of degree `β` is stable for the
 system with the two sides exchanged. -/
-theorem IsStable.flip {β : I →₀ ℕ} (hst : ∀ γ ≤ β, IsStable S A γ) : IsStable S.flip A β where
+theorem isStable_flip_of_forall_le {β : I →₀ ℕ} (hst : ∀ γ ≤ β, IsStable S A γ) :
+    IsStable S.flip A β where
   lattice_flip := by rw [flip_flip, (hst β le_rfl).lattice_flip]
   E_mem {i γ x} h hx := by
     rw [(hst β le_rfl).lattice_flip] at hx
@@ -78,11 +89,11 @@ theorem IsStable.flip {β : I →₀ ℕ} (hst : ∀ γ ≤ β, IsStable S A γ)
 
 /-- If the lattices of the degrees `γ` and `γ + αᵢ` are stable, then `Fᵢ'` maps the first into the
 second. -/
-theorem IsStable.flipF_mem [LinearMap.CompatibleSMul V V A K] {β γ : I →₀ ℕ} {i : I}
-    (hsβ : IsStable S A β) (hsγ : IsStable S A γ) (hβ : β = γ + single i 1) {x : V}
-    (hx : x ∈ S.lattice A γ) : S.flipF i x ∈ S.lattice A β := by
-  rw [← hsγ.lattice_flip] at hx
-  rw [← hsβ.lattice_flip, hβ]
+theorem IsStable.flipF_mem [LinearMap.CompatibleSMul V V A K] {γ : I →₀ ℕ} {i : I}
+    (hsγ : IsStable S A (γ + single i 1)) (hsγ' : IsStable S A γ) {x : V}
+    (hx : x ∈ S.lattice A γ) : S.flipF i x ∈ S.lattice A (γ + single i 1) := by
+  rw [← hsγ'.lattice_flip] at hx
+  rw [← hsγ.lattice_flip]
   exact flipF_mem_lattice_flip i hx
 
 /-- **The string family at an index.** If the lattices of all degrees at most `β` are stable, then
@@ -99,67 +110,42 @@ theorem isStringFamily_lattice [SMul A K] [IsScalarTower A K V] [LinearMap.Compa
   have hi (j : ℕ) : (β.erase i + single i j : I →₀ ℕ) i = j := by simp
   exact {
     scale_eq := fun {j} _ x hx => by
-      rw [S.scale_eq (mem_piece_of_mem_lattice hx), wt_add_single_nat]
+      rw [S.scale_eq (mem_piece_of_mem_lattice hx), wt_add_single]
     removeRight_pow := fun {j} _ x hx => by
       simpa only [hi] using S.removeRight_pow (i := i) (mem_piece_of_mem_lattice hx)
     F_mem := fun {j} _ x hx => by
       rw [hsucc]
-      exact F_mem_lattice i hx
-    flipF_mem := fun {j} hj x hx => (hst _ (hle hj)).flipF_mem (hst _ (hle hj.le)) (hsucc j) hx
+      exact apply_mem_wordLattice i hx
+    flipF_mem := fun {j} hj x hx => by
+      have h := hst _ (hle hj)
+      rw [hsucc] at h ⊢
+      exact h.flipF_mem (hst _ (hle hj.le)) hx
     E_mem := fun {j} hj x hx => (hst _ (hle hj)).E_mem (hsucc j) hx
     flipE_mem := fun {j} hj x hx => (hst _ (hle hj)).flipE_mem (hsucc j) hx
     E_eq_zero := fun {x} hx => E_eq_zero_of_apply_eq_zero (hi 0) (mem_piece_of_mem_lattice hx) }
-
-/-- If the lattices of all degrees at most `β` are stable, then `Eᵢ Fᵢ = 1` on the lattice of
-degree `β`. -/
-theorem E_F_eq_self_of_isStable [SMul A K] [IsScalarTower A K V] [LinearMap.CompatibleSMul V V A K]
-    {β : I →₀ ℕ} (hst : ∀ γ ≤ β, IsStable S A γ) (i : I) {x : V} (hx : x ∈ S.lattice A β) :
-    S.E i (S.F i x) = x :=
-  (isStringFamily_lattice hst i).E_F_eq_self (S.isStringOperators i) (j := β i) le_rfl
-    (by simpa only [Finsupp.erase_add_single] using hx)
 
 end Semiring
 
 section LocalRing
 
-variable {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K] {i : I}
-  (hpA : S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
+variable {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K] [Module A V]
+  [IsScalarTower A K V] {i : I} (hpA : S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
+  {β γ : I →₀ ℕ}
 include hpA
 
-/-- Let the parameter of `i` be the image of an element of the maximal ideal of a local ring. For a
-primitive vector of weight `m ≥ 0` at `i`, the vector `κ_(m+1)` vanishes. -/
-theorem adString_eq_zero {m : ℕ} {c : V} (hc : (S.boson i).IsPrimitive m c) :
-    (S.boson i).adString c (m + 1) = 0 :=
-  (S.isAdLocallyNilpotentOnKer i).adString_eq_zero
-    (IsLocalRing.not_isOfFinOrder_of_mem_coeSubmodule_maximalIdeal hpA) hc
-
-/-- Let the parameter of `i` be the image of an element of the maximal ideal of a local ring. In a
-degree that does not contain `i` every vector is primitive for `i`, of some weight `m ≥ 0`. -/
-theorem exists_isPrimitive_of_apply_eq_zero {β : I →₀ ℕ} (hβ : β i = 0) {x : V}
-    (hx : x ∈ S.piece β) : ∃ m : ℕ, (S.boson i).IsPrimitive m x := by
-  have hprim : (S.boson i).IsPrimitive (S.wt i β) x :=
-    ⟨by simpa [hβ] using S.removeLeft_pow (i := i) hx,
-      by simpa [hβ] using S.removeRight_pow (i := i) hx, S.scale_eq hx⟩
-  rcases lt_or_ge (S.wt i β) 0 with h | h
-  · rw [(S.isAdLocallyNilpotentOnKer i).eq_zero_of_isPrimitive
-      (IsLocalRing.not_isOfFinOrder_of_mem_coeSubmodule_maximalIdeal hpA) h hprim]
-    exact ⟨0, isPrimitive_zero _ _⟩
-  · exact ⟨(S.wt i β).toNat, by rwa [Int.toNat_of_nonneg h]⟩
-
-variable [Module A V] [IsScalarTower A K V] {β γ : I →₀ ℕ}
-
-/-- Let the lattices of all degrees at most `β = γ + n αᵢ` be stable, and let the parameter of `i`
-be the image of an element of the maximal ideal of `A`. If the lattice of degree `γ` contains a
-primitive vector `c` of weight `m ≥ 0` at `i`, then that of degree `β` contains the string lattice
-`Λ_n` of `c`. -/
-theorem stringLattice_le_lattice (hst : ∀ γ ≤ β, IsStable S A γ) {n m : ℕ} {c : V}
-    (hβ : β = γ + single i n) (hc : c ∈ S.lattice A γ) (hprim : (S.boson i).IsPrimitive m c) :
-    stringLattice A (S.boson i) m c n ≤ S.lattice A β := by
-  have hγ : β.erase i + single i (γ i) = γ := by
-    rw [hβ, Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.erase_add_single]
-  have hi : γ i + n = β i := by simp [hβ]
+/-- Let the lattices of all degrees at most `γ + n αᵢ` be stable, and let the parameter of `i` be
+the image of an element of the maximal ideal of `A`. If the lattice of degree `γ` contains a
+primitive vector `c` of weight `m ≥ 0` at `i`, then that of degree `γ + n αᵢ` contains the string
+lattice `Λ_n` of `c`. -/
+theorem stringLattice_le_lattice {n : ℕ} (hst : ∀ κ ≤ γ + single i n, IsStable S A κ) {m : ℕ}
+    {c : V} (hc : c ∈ S.lattice A γ) (hprim : (S.boson i).IsPrimitive m c) :
+    stringLattice A (S.boson i) m c n ≤ S.lattice A (γ + single i n) := by
+  have hγ : (γ + single i n).erase i + single i (γ i) = γ := by
+    rw [Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.erase_add_single]
+  have hi : γ i + n = (γ + single i n : I →₀ ℕ) i := by simp
   have h := (isStringFamily_lattice hst i).stringLattice_le hpA (S.isStringOperators i)
-    (S.flip_isStringOperators i) (i := γ i) (n := n) hprim (adString_eq_zero hpA hprim)
+    (S.flip_isStringOperators i) (i := γ i) (n := n) hprim
+    ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim)
     (by simpa only [hγ] using hc) hi.le
   simpa only [hi, Finsupp.erase_add_single] using h
 
@@ -172,18 +158,18 @@ theorem E_flipF_mem_lattice_of_isStable (hst : ∀ γ ≤ β, IsStable S A γ) {
     (by simpa only [Finsupp.erase_add_single] using hx)
   simpa only [Finsupp.erase_add_single] using h
 
-/-- Let the lattices of all degrees at most `β = γ + αᵢ` be stable, and let the parameter of `i` be
-the image of an element of the maximal ideal `𝔪` of `A`. If `Eᵢ` and `Eᵢ'` map a vector `x` of the
-lattice of degree `β` into `𝔪` times the lattice of degree `γ`, then `x` is congruent modulo `𝔪` to
-a primitive vector of the lattice. -/
-theorem exists_isPrimitive_sub_mem (hst : ∀ γ ≤ β, IsStable S A γ) (hβ : β = γ + single i 1)
-    {x : V} (hx : x ∈ S.lattice A β) (hE : S.E i x ∈ maximalIdeal A • S.lattice A γ)
+/-- Let the lattices of all degrees at most `γ + αᵢ` be stable, and let the parameter of `i` be the
+image of an element of the maximal ideal `𝔪` of `A`. If `Eᵢ` and `Eᵢ'` map a vector `x` of the
+lattice of degree `γ + αᵢ` into `𝔪` times the lattice of degree `γ`, then `x` is congruent modulo
+`𝔪` to a primitive vector of the lattice. -/
+theorem exists_isPrimitive_sub_mem (hst : ∀ κ ≤ γ + single i 1, IsStable S A κ)
+    {x : V} (hx : x ∈ S.lattice A (γ + single i 1)) (hE : S.E i x ∈ maximalIdeal A • S.lattice A γ)
     (hE' : S.flipE i x ∈ maximalIdeal A • S.lattice A γ) :
-    ∃ (m : ℕ) (c : V), (S.boson i).IsPrimitive m c ∧ c ∈ S.lattice A β ∧
-      x - c ∈ maximalIdeal A • S.lattice A β := by
-  have hγ : β.erase i + single i (γ i) = γ := by
-    rw [hβ, Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.erase_add_single]
-  have hi : γ i + 1 = β i := by simp [hβ]
+    ∃ (m : ℕ) (c : V), (S.boson i).IsPrimitive m c ∧ c ∈ S.lattice A (γ + single i 1) ∧
+      x - c ∈ maximalIdeal A • S.lattice A (γ + single i 1) := by
+  have hγ : (γ + single i 1).erase i + single i (γ i) = γ := by
+    rw [Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.erase_add_single]
+  have hi : γ i + 1 = (γ + single i 1 : I →₀ ℕ) i := by simp
   have h := (isStringFamily_lattice hst i).exists_isPrimitive_sub_mem hpA (S.isStringOperators i)
     (S.flip_isStringOperators i) (S.isAdLocallyNilpotentOnKer i) (j := γ i) hi.le (x := x)
     (by simpa only [hi, Finsupp.erase_add_single] using hx) (by simpa only [hγ] using hE)
@@ -194,16 +180,17 @@ theorem exists_isPrimitive_sub_mem (hst : ∀ γ ≤ β, IsStable S A γ) (hβ :
 lattices of degree `γ` for the two sides agree and contain the string lattice `Λ_n` of a primitive
 vector `c` of weight `m ≥ 0` at `i`. Then `Λ_(n+1)` is contained in the sum of the lattices of
 degree `γ + αᵢ` of the two sides. -/
-theorem stringLattice_succ_le_sup (hβ : β = γ + single i 1)
-    (hγ : S.flip.lattice A γ = S.lattice A γ) {n m : ℕ} {c : V}
+theorem stringLattice_succ_le_sup (hγ : S.flip.lattice A γ = S.lattice A γ) {n m : ℕ} {c : V}
     (hprim : (S.boson i).IsPrimitive m c)
     (h : stringLattice A (S.boson i) m c n ≤ S.lattice A γ) :
-    stringLattice A (S.boson i) m c (n + 1) ≤ S.lattice A β ⊔ S.flip.lattice A β := by
-  refine ((S.isStringOperators i).stringLattice_succ_le hpA hprim (adString_eq_zero hpA hprim)
+    stringLattice A (S.boson i) m c (n + 1) ≤
+      S.lattice A (γ + single i 1) ⊔ S.flip.lattice A (γ + single i 1) := by
+  refine ((S.isStringOperators i).stringLattice_succ_le hpA hprim
+    ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim)
     (S.flip_isStringOperators i) n).trans (sup_le_sup ?_ ?_) <;>
     refine Submodule.map_le_iff_le_comap.2 fun x hx => ?_ <;>
-    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, hβ]
-  · exact F_mem_lattice i (h hx)
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+  · exact apply_mem_wordLattice i (h hx)
   · exact flipF_mem_lattice_flip i (hγ ▸ h hx)
 
 end LocalRing
