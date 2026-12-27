@@ -24,6 +24,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Bochner
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.CliffordTwoForm.Codifferential
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
@@ -77,13 +78,14 @@ is two-dimensional at scales above `r^(-1/2)`, as measured by the energy of the 
 ## What is assumed
 
 The bound is uniform over all `θ`, `ζ` and `χ` satisfying the hypotheses for a given set of
-constants. Besides the equations these are: bounds on the curvature of `M` and of the reference
-connection; `|ζ|` and `|d d* ζ|` of size `r`, which holds for `ζ = η - (r / 4) ω` with `η` fixed
-since `ω` is coclosed; the bound `|χ|² ≤ 2`; and the estimate form of the vector equation. The last
-two are conclusions of `TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero` and
+constants. Besides the equations these are: `|ζ|` and `|d d* ζ|` of size `r`, which holds for
+`ζ = η - (r / 4) ω` with `η` fixed since `ω` is coclosed; the bound `|χ|² ≤ 2`; and the estimate
+form of the vector equation. The last two are conclusions of
+`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero` and
 `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`. The lower
 and upper density bounds for the measure `μ`, which is the energy of the solution in the
-application, are hypotheses here.
+application, are hypotheses here. The curvature of `M` and of the reference connection is bounded
+because `M` is compact.
 
 ## Main results
 
@@ -628,12 +630,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
     (hJp : ∀ x, cov.hom cov J x = 0)
     (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
-    {a b c₀ σ₀ s C_R Cᵥ Λ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀)
-    (hs : 0 < s) (hC_R : 0 ≤ C_R) (hCᵥ : 0 ≤ Cᵥ) (hΛ : 0 ≤ Λ)
-    (hRT : ∀ x (u w z : TangentSpace I x),
-      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
-    (hR : ∀ x (u w : TangentSpace I x) (t : V x),
-      ‖cov.curvatureTensor x u w t‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖t‖) :
+    {a b c₀ σ₀ s Λ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀)
+    (hs : 0 < s) (hΛ : 0 ≤ Λ) :
     ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
       ∀ (θ : SmoothForm I M ℝ 1) (ζ : SmoothForm I M ℝ 2) (χ : Π y : M, V y) (μ : Measure M),
       CMDiff ∞ (T% χ) →
@@ -658,6 +656,18 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
         r / (4 * √2) * (1 - ‖χ x‖ ^ 2) + C := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact ⟨1, one_pos, 1, one_pos, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ x ↦ isEmptyElim x⟩
+  -- Compactness bounds the curvature of `M` and of `∇`.
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  obtain ⟨C_R₀, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) isCompact_univ
+  obtain ⟨Cᵥ₀, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  set C_R := max C_R₀ 0
+  set Cᵥ := max Cᵥ₀ 0
+  have hC_R : 0 ≤ C_R := le_max_right _ _
+  have hCᵥ : 0 ≤ Cᵥ := le_max_right _ _
   obtain ⟨C, hC, r₀, hr₀, hbound⟩ :=
     exists_forall_le_of_neg_laplaceBeltrami_add_norm_sq_mul_le_add_mul (I := I) (V := V)
       (o.fact_finrank_tangentSpace x₀).out ha hb hc₀ hσ₀ hs one_half_pos
@@ -680,7 +690,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
     simp only [hq_def] at hle
     linarith
   · refine le_trans ?_ (neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm o hcov hcomp
-      hcd hskew hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ (hRT y) (hR y) hr0 hχ hD
+      hcd hskew hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ
+      (fun u w z ↦ (hRT y (Set.mem_univ y) u w z).trans (by gcongr; exact le_max_left _ _))
+      (fun u w t ↦ (hR y (Set.mem_univ y) u w t).trans (by gcongr; exact le_max_left _ _)) hr0 hχ hD
       hF (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl)
     rw [one_div_mul_eq_div]
     gcongr

@@ -9,11 +9,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Radial
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.SquaredComparison
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.BishopGromov.Complete
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.DistRpow
 
 /-!
@@ -45,15 +48,13 @@ amount. The resulting smooth function `ψ` satisfies, uniformly in `p` and in sm
 * `Δ ψ ≤ B` everywhere, and `Δ ψ ≤ -c ε^(-n)` on the ball of radius `ε` about `p`.
 
 Integrating `Δ ψ` against `u` bounds the average of `u` over the ball of radius `ε` by
-`∫ ψ g + B ∫ u`, and `ε → 0` gives the value at `p`. The same identity with `u = 1` bounds the
-volume of balls by a multiple of the `n`-th power of the radius, which is what is needed to estimate
-`∫ ψ g`.
+`∫ ψ g + B ∫ u`, and `ε → 0` gives the value at `p`. To estimate `∫ ψ g`, the volume of balls is
+bounded by a multiple of the `n`-th power of the radius
+(`TauCeti.Manifold.exists_forall_riemannianVolume_closedBall_le`).
 
 ## Main results
 
 * `TauCeti.Manifold.exists_forall_le_of_neg_laplaceBeltrami_le`: the potential estimate.
-* `TauCeti.Manifold.exists_forall_riemannianVolume_closedBall_le`: the volume of every ball is at
-  most a constant times the `n`-th power of its radius.
 
 ## References
 
@@ -421,10 +422,7 @@ private theorem exists_testFunction (hn : 3 ≤ finrank ℝ E) :
 
 variable [MeasurableSpace M] [BorelSpace M]
 
-/-- Smoothness supplies the Riemannian bundle continuity used to define the volume. -/
-local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 omit [IsRiemannianManifold I M] in
 /-- Integrating the Laplacian of the test function against a nonnegative function `u` bounds the
@@ -436,50 +434,26 @@ private theorem mul_setIntegral_closedBall_le {ψ u : M → ℝ} {B m ε : ℝ} 
     m * ∫ y in closedBall p ε, u y ∂riemannianVolume I M ≤
       ∫ y, ψ y * -laplaceBeltrami I u y ∂riemannianVolume I M +
         B * ∫ y, u y ∂riemannianVolume I M := by
-  have hint {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hψ2 : ContMDiff I 𝓘(ℝ) 2 ψ := hψ.of_le (by simp)
   have hgreen := integral_mul_laplaceBeltrami_right_eq_left hψ2
     (HasCompactSupport.of_compactSpace ψ) hu
   have hle : ∫ y, laplaceBeltrami I ψ y * u y ∂riemannianVolume I M ≤
       ∫ y, (B * u y - (closedBall p ε).indicator (fun y ↦ m * u y) y) ∂riemannianVolume I M := by
-    refine integral_mono (hint ((continuous_laplaceBeltrami hψ2).mul hu.continuous))
-      (((hint hu.continuous).const_mul B).sub
-        (((hint hu.continuous).const_mul m).indicator measurableSet_closedBall)) fun y ↦ ?_
+    refine integral_mono
+      ((continuous_laplaceBeltrami hψ2).mul hu.continuous).integrable_of_compactSpace
+      ((hu.continuous.integrable_of_compactSpace.const_mul B).sub
+        ((hu.continuous.integrable_of_compactSpace.const_mul m).indicator
+          measurableSet_closedBall)) fun y ↦ ?_
     by_cases hy : y ∈ closedBall p ε
     · simp only [indicator_of_mem hy]
       nlinarith [mul_le_mul_of_nonneg_right (hψm y (mem_closedBall'.1 hy)) (hu0 y),
         mul_nonneg hB (hu0 y)]
     · simp only [indicator_of_notMem hy, sub_zero]
       exact mul_le_mul_of_nonneg_right (hψB y) (hu0 y)
-  rw [integral_sub ((hint hu.continuous).const_mul B)
-    (((hint hu.continuous).const_mul m).indicator measurableSet_closedBall),
+  rw [integral_sub (hu.continuous.integrable_of_compactSpace.const_mul B)
+    ((hu.continuous.integrable_of_compactSpace.const_mul m).indicator measurableSet_closedBall),
     integral_indicator measurableSet_closedBall, integral_const_mul, integral_const_mul] at hle
   simp only [mul_neg, integral_neg, hgreen]
-  linarith
-
-/-- **Volume growth of balls.** The balls of a closed Riemannian manifold of dimension `n ≥ 3` have
-volume at most a constant times the `n`-th power of the radius, for every centre and every
-radius `r > 0`. For small radii this is the test function identity with `u = 1`; large radii follow
-from the finiteness of the total volume. -/
-theorem exists_forall_riemannianVolume_closedBall_le (hn : 3 ≤ finrank ℝ E) :
-    ∃ C : ℝ≥0, ∀ (x : M) (r : ℝ), 0 < r →
-      riemannianVolume I M (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (finrank ℝ E : ℝ)) := by
-  obtain ⟨B, hB, c, hc, ε₀, hε₀, htest⟩ := exists_testFunction (I := I) (M := M) hn
-  set v := (riemannianVolume I M).real univ
-  have : 0 ≤ v := measureReal_nonneg
-  refine exists_measure_closedBall_le_of_forall_mem (s := univ) (C := ENNReal.ofReal (B * v / c))
-    (by simp) ENNReal.ofReal_ne_top (by positivity) hε₀ fun x _ r hr hr₀ ↦ ?_
-  have hrn : 0 < r ^ (finrank ℝ E : ℝ) := Real.rpow_pos_of_pos hr _
-  obtain ⟨ψ, hψ, -, -, hψB, hψc⟩ := htest r hr hr₀ x
-  have h := mul_setIntegral_closedBall_le (u := fun _ ↦ 1) hψ contMDiff_const
-    (fun _ ↦ zero_le_one) hB.le hψB hψc
-  simp only [laplaceBeltrami_const, neg_zero, mul_zero, integral_zero, zero_add,
-    integral_const, measureReal_restrict_apply_univ, smul_eq_mul, mul_one] at h
-  rw [← ofReal_measureReal (by finiteness), ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [Real.rpow_neg hr.le, ← div_eq_mul_inv, div_mul_eq_mul_div, div_le_iff₀ hrn] at h
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
   linarith
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
@@ -519,17 +493,16 @@ private theorem exists_forall_integral_mul_le (hn : 3 ≤ finrank ℝ E) :
       ∫ y, ψ y * g y ∂riemannianVolume I M ≤
         C * (m * ρ ^ 2 + ρ ^ (2 - (finrank ℝ E : ℝ)) * ∫ y, g y ∂riemannianVolume I M) := by
   have hn' : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
-  obtain ⟨A, hA⟩ := exists_forall_riemannianVolume_closedBall_le (I := I) (M := M) hn
+  obtain ⟨A, hA⟩ := exists_forall_riemannianVolume_closedBall_le (I := I) (M := M)
   set n : ℝ := (finrank ℝ E : ℝ)
   set k : ℝ := max 1 (2 ^ (n - 2) / (1 - 2 ^ (-2 : ℝ)))
   have : 0 < k := one_pos.trans_le (le_max_left _ _)
   refine ⟨2 * (A * k) + 2, by positivity, fun ρ hρ p ψ g m hψ hψ0 hψle hg hg0 hgm ↦ ?_⟩
   have hm : 0 ≤ m := (hg0 p).trans (hgm p)
   have hI : 0 ≤ ∫ y, g y ∂riemannianVolume I M := integral_nonneg hg0
-  have hψi : Integrable ψ (riemannianVolume I M) :=
-    hψ.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace ψ)
-  have hψg : Integrable (fun y ↦ ψ y * g y) (riemannianVolume I M) :=
-    integrableOn_univ.1 (hg.integrableOn.continuousOn_mul hψ.continuousOn isCompact_univ)
+  have hψi : Integrable ψ (riemannianVolume I M) := hψ.integrable_of_compactSpace
+  have hψg : Integrable (fun y ↦ ψ y * g y) (riemannianVolume I M) := by
+    simpa only [mul_comm] using hg.mul_continuous_of_compactSpace hψ
   -- Near the pole, the volume growth bounds the integral of the kernel.
   have hnear := setIntegral_ball_le_of_le_dist_rpow (by linarith) hρ (hA p) hψ hψ0 hψle
   have h₁ : ∫ y in ball p ρ, ψ y * g y ∂riemannianVolume I M ≤ 2 * (A * k) * (m * ρ ^ 2) := by
@@ -580,8 +553,6 @@ theorem exists_forall_le_of_neg_laplaceBeltrami_le (hn : 3 ≤ finrank ℝ E) :
   obtain ⟨A, hA, hsplit⟩ := exists_forall_integral_mul_le (I := I) (M := M) hn
   set n : ℝ := (finrank ℝ E : ℝ)
   refine ⟨(A + B) / (c * κ), by positivity, fun ρ hρ u g m hu hu0 hg hg0 hgm hle x ↦ ?_⟩
-  have hint {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hm : 0 ≤ m := (hg0 x).trans (hgm x)
   set P := m * ρ ^ 2 + ρ ^ (2 - n) * ∫ y, g y ∂riemannianVolume I M
   set N := ∫ y, u y ∂riemannianVolume I M
@@ -600,9 +571,10 @@ theorem exists_forall_le_of_neg_laplaceBeltrami_le (hn : 3 ≤ finrank ℝ E) :
     htest ε hε ((min_le_left _ _).trans (min_le_left _ _)) x
   have hmain := mul_setIntegral_closedBall_le hψ hu hu0 hB.le hψB hψc
   have hψΔ : ∫ y, ψ y * -laplaceBeltrami I u y ∂riemannianVolume I M ≤ A * P := by
-    exact (integral_mono (hint (hψ.continuous.mul (continuous_laplaceBeltrami hu).neg))
-      (integrableOn_univ.1 (hg.integrableOn.continuousOn_mul hψ.continuous.continuousOn
-        isCompact_univ)) fun y ↦ mul_le_mul_of_nonneg_left (hle y) (hψ0 y)).trans
+    exact (integral_mono
+      (hψ.continuous.mul (continuous_laplaceBeltrami hu).neg).integrable_of_compactSpace
+      (by simpa only [mul_comm] using hg.mul_continuous_of_compactSpace hψ.continuous)
+      fun y ↦ mul_le_mul_of_nonneg_left (hle y) (hψ0 y)).trans
           (hsplit ρ hρ x ψ g m hψ.continuous hψ0 hψle hg hg0 hgm)
   have hlow : (u x - η) * (κ * ε ^ n) ≤ ∫ y in closedBall x ε, u y ∂riemannianVolume I M := by
     calc _ ≤ (u x - η) * (riemannianVolume I M).real (closedBall x ε) := by
@@ -611,7 +583,8 @@ theorem exists_forall_le_of_neg_laplaceBeltrami_le (hn : 3 ≤ finrank ℝ E) :
       _ = ∫ _ in closedBall x ε, (u x - η) ∂riemannianVolume I M := by
           rw [setIntegral_const, smul_eq_mul, mul_comm]
       _ ≤ _ := setIntegral_mono_on (integrable_const _).integrableOn
-          (hint hu.continuous).integrableOn measurableSet_closedBall fun y hy ↦
+          hu.continuous.integrable_of_compactSpace.integrableOn measurableSet_closedBall
+          fun y hy ↦
             (hball y (closedBall_subset_ball ((min_le_right _ _).trans_lt (half_lt_self hδ))
               hy)).le
   have hkey : (u x - η) * (c * κ) ≤ A * P + B * N := by

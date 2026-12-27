@@ -9,11 +9,14 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.PotentialEstimate
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The coarse bound on the anti-self-dual curvature at large parameter
@@ -83,14 +86,7 @@ open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace TauCeti.SeibergWitten
 
-/-- Smoothness supplies the Riemannian bundle continuity used to define the volume. -/
-local instance {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 section Scalar
 
@@ -207,11 +203,10 @@ private theorem integral_source_le {K c r A D : ℝ} (hK : 0 ≤ K) {s p : M →
     Integrable (fun y ↦ K * (r * |1 - s y|) + c * p y + D) (riemannianVolume I M) ∧
       ∫ y, (K * (r * |1 - s y|) + c * p y + D) ∂riemannianVolume I M ≤
         K * A + D * (riemannianVolume I M).real univ + c * ∫ y, p y ∂riemannianVolume I M := by
-  have hcont {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hi₁ : Integrable (fun y ↦ K * (r * |1 - s y|)) (riemannianVolume I M) :=
-    hcont (by fun_prop)
-  have hi₂ : Integrable (fun y ↦ c * p y) (riemannianVolume I M) := hcont (by fun_prop)
+    Continuous.integrable_of_compactSpace (by fun_prop)
+  have hi₂ : Integrable (fun y ↦ c * p y) (riemannianVolume I M) :=
+    Continuous.integrable_of_compactSpace (by fun_prop)
   have hi₁₂ : Integrable (fun y ↦ K * (r * |1 - s y|) + c * p y) (riemannianVolume I M) :=
     hi₁.add hi₂
   refine ⟨hi₁₂.add (integrable_const D), ?_⟩
@@ -230,15 +225,14 @@ private theorem integral_truncation_le {K c r A D S : ℝ} (hK : 0 ≤ K) (hr : 
       K * (r * |1 - s y|) + c * p y + D - r / 2 * (s y * p y)) :
     ∫ y, p y ∂riemannianVolume I M ≤
       (4 * (K * A + D * (riemannianVolume I M).real univ) + 2 * (S * A)) / r := by
-  have hcont {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   obtain ⟨hi, hsource⟩ := integral_source_le (I := I) (c := c) (D := D) hK hs hp.continuous hint
   have hisp : Integrable (fun y ↦ s y * p y) (riemannianVolume I M) :=
-    hcont (hs.mul hp.continuous)
-  have hsc : Integrable (fun y ↦ |1 - s y|) (riemannianVolume I M) := hcont (by fun_prop)
+    (hs.mul hp.continuous).integrable_of_compactSpace
+  have hsc : Integrable (fun y ↦ |1 - s y|) (riemannianVolume I M) :=
+    Continuous.integrable_of_compactSpace (by fun_prop)
   have h₁ : ∫ y, -Manifold.laplaceBeltrami I p y ∂riemannianVolume I M ≤
       ∫ y, (K * (r * |1 - s y|) + c * p y + D - r / 2 * (s y * p y)) ∂riemannianVolume I M :=
-    integral_mono (hcont (Manifold.continuous_laplaceBeltrami hp).neg)
+    integral_mono (Manifold.continuous_laplaceBeltrami hp).neg.integrable_of_compactSpace
       (hi.sub (hisp.const_mul (r / 2))) hle
   rw [integral_sub hi (hisp.const_mul (r / 2)),
     integral_neg, Manifold.integral_laplaceBeltrami_eq_zero hp
@@ -246,7 +240,8 @@ private theorem integral_truncation_le {K c r A D S : ℝ} (hK : 0 ≤ K) (hr : 
   have h₂ : ∫ y, p y ∂riemannianVolume I M ≤ ∫ y, s y * p y ∂riemannianVolume I M +
       S * ∫ y, |1 - s y| ∂riemannianVolume I M := by
     rw [← integral_const_mul, ← integral_add hisp (hsc.const_mul _)]
-    refine integral_mono (hcont hp.continuous) (hisp.add (hsc.const_mul _)) fun y ↦ ?_
+    refine integral_mono hp.continuous.integrable_of_compactSpace (hisp.add (hsc.const_mul _))
+      fun y ↦ ?_
     have h₃ : (1 - s y) * p y ≤ |1 - s y| * S :=
       mul_le_mul (le_abs_self _) (hpS y) (hp0 y) (abs_nonneg _)
     simp only
@@ -324,8 +319,8 @@ four-manifold. In the application `s = |χ|²`. For large `r`, let `0 ≤ s ≤ 
 `q ≤ C √r (1 - s) + C'` on all of `M`,
 
 where `C` and `C'` do not depend on `r`, `s` and `q`. No bound on `q` is assumed. The potential of
-`q` may vanish where the source has size `r`; what is used about this region is that its volume is
-`O(1 / r)`. -/
+`q` may vanish where the source has size `r`; the `L¹` bound forces the region where `s ≤ 1 / 2` to
+have volume at most `2 A / r`. -/
 theorem exists_forall_le_mul_sqrt_mul_one_sub_add (hE : finrank ℝ E = 4) {K c Λ A : ℝ}
     (hK : 0 ≤ K) (hc : 0 ≤ c) (hΛ : 0 ≤ Λ) :
     ∃ C > 0, ∃ C' ≥ 0, ∃ r₀, 1 ≤ r₀ ∧ ∀ r, r₀ ≤ r → ∀ s q : M → ℝ, ContMDiff I 𝓘(ℝ) 2 s →
@@ -425,11 +420,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
     (hJp : ∀ x, cov.hom cov J x = 0)
     (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
-    {A C_R Cᵥ Λ : ℝ} (hC_R : 0 ≤ C_R) (hCᵥ : 0 ≤ Cᵥ) (hΛ : 0 ≤ Λ)
-    (hRT : ∀ x (u w z : TangentSpace I x),
-      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
-    (hR : ∀ x (u w : TangentSpace I x) (t : V x),
-      ‖cov.curvatureTensor x u w t‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖t‖) :
+    {A Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ C > 0, ∃ r₀ > 0, ∀ r, r₀ ≤ r →
       ∀ (θ : SmoothForm I M ℝ 1) (ζ : SmoothForm I M ℝ 2) (χ : Π y : M, V y),
       CMDiff ∞ (T% χ) →
@@ -453,6 +444,16 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_
         r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact ⟨1, one_pos, 1, one_pos, fun _ _ _ _ _ _ _ _ _ _ _ _ _ x ↦ isEmptyElim x⟩
+  -- Compactness bounds the curvature of `M` and of `∇`.
+  obtain ⟨C_R₀, hRT⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) isCompact_univ
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  obtain ⟨Cᵥ₀, hR⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  set C_R := max C_R₀ 0
+  set Cᵥ := max Cᵥ₀ 0
+  have hC_R : 0 ≤ C_R := le_max_right _ _
+  have hCᵥ : 0 ≤ Cᵥ := le_max_right _ _
   obtain ⟨C, hC, C', hC', r₀, hr₀, hbound⟩ :=
     exists_forall_le_mul_sqrt_mul_one_sub_add (I := I) (M := M)
       (o.fact_finrank_tangentSpace x₀).out
@@ -476,8 +477,10 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_
     (fun y ↦ neg_mul_sub_mul_le_laplaceBeltrami_norm_sq (hcov.addOneForm_smulRightOneForm θ hJskew)
       (hPadj y) (hPP y) hr0 hχ (hW y))
     (fun y ↦ neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm o hcov hcomp hcd hskew
-      hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ (hRT y) (hR y) hr0 hχ hD hF (hζ y)
-      (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl) x
+      hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ
+      (fun u w z ↦ (hRT y (mem_univ y) u w z).trans (by gcongr; exact le_max_left _ _))
+      (fun u w t ↦ (hR y (mem_univ y) u w t).trans (by gcongr; exact le_max_left _ _)) hr0 hχ hD hF
+      (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl) x
   have hmono : √(alternatingFormInner (TangentSpace I x) 2 (φ.val x) (φ.val x)) ≤
       √(alternatingFormInner (TangentSpace I x) 2 (φ.val x) (φ.val x) + 1) :=
     Real.sqrt_le_sqrt (by linarith)
