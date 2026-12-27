@@ -389,23 +389,39 @@ private theorem lintegral_le_mul_kernel_of_mem_Ico (hM₀ : 0 < M₀) (hM₁ : 0
     ENNReal.ofReal_ofNat]
   ring
 
-/-- **Bilinear real interpolation** (Bergh–Löfström, §3.13, Exercise 5(b)). Let `T`
-be a bilinear map from the intersections `A₀ ∩ A₁` and `B₀ ∩ B₁` of two compatible couples to the
-sum space of a third couple `(C₀, C₁)`, with the three endpoint bounds
+/-- **Schur's test for the dyadic kernel.** The kernel `s ^ θ₀ r ^ θ₁ min(s⁻¹, r⁻¹) ^ (θ₀ + θ₁)` has
+integral `θ₀⁻¹ + θ₁⁻¹` in each variable, so it pairs `L^p(dt / t)` with `L^{p'}(dt / t)`. -/
+private theorem lintegral_lintegral_mul_kernel_mul_le {θ₀ θ₁ : ℝ} (hθ₀ : 0 < θ₀) (hθ₁ : 0 < θ₁)
+    {p p' : ℝ≥0∞} [p.HolderConjugate p'] {f g : ℝ → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
+    (c : ℝ≥0∞) :
+    ∫⁻ s, ∫⁻ r, c * (f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r))
+        ∂multHaar ∂multHaar ≤
+      c * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar) := by
+  set κ : ℝ → ℝ → ℝ≥0∞ := fun s r => ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁))
+  have hκ : Measurable (Function.uncurry κ) := by
+    simp only [κ, Function.uncurry_def]
+    fun_prop
+  have hF : Measurable (Function.uncurry fun s r => f s * (κ s r * g r)) :=
+    (hf.comp measurable_fst).mul (hκ.mul (hg.comp measurable_snd))
+  have hmeas : Measurable fun s => ∫⁻ r, f s * (κ s r * g r) ∂multHaar :=
+    hF.lintegral_prod_right'
+  calc ∫⁻ s, ∫⁻ r, c * (f s * (κ s r * g r)) ∂multHaar ∂multHaar
+      = c * ∫⁻ s, ∫⁻ r, f s * (κ s r * g r) ∂multHaar ∂multHaar := by
+        rw [← lintegral_const_mul _ hmeas]
+        exact lintegral_congr fun s => lintegral_const_mul _ (hF.comp measurable_prodMk_left)
+    _ ≤ _ := by
+        gcongr
+        have hrow : ∀ᵐ s ∂multHaar, ∫⁻ r, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
+          filter_upwards [ae_pos_multHaar] with s hs using
+            (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right hθ₀ hθ₁ hs).le
+        have hcol : ∀ᵐ r ∂multHaar, ∫⁻ s, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
+          filter_upwards [ae_pos_multHaar] with r hr using
+            (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
+        exact hκ.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+          (p := p) (q := p') hrow hcol
 
-* `‖T a b‖_{C₀} ≤ M₀ ‖a‖_{A₀} ‖b‖_{B₀}`,
-* `‖T a b‖_{C₁} ≤ M₁ ‖a‖_{A₀} ‖b‖_{B₁}`,
-* `‖T a b‖_{C₁} ≤ M₁ ‖a‖_{A₁} ‖b‖_{B₀}`.
-
-Then for `θ₀, θ₁ > 0` and Hölder conjugate exponents `p` and `p'`,
-
-`‖T a b‖_{(C₀, C₁)_{θ₀ + θ₁, 1}} ≤ K ‖a‖_{(A₀, A₁)_{θ₀, p}} ‖b‖_{(B₀, B₁)_{θ₁, p'}}`
-
-with `K = 48 c_{θ,1} M₀ ^ (1 - θ) M₁ ^ θ (θ₀⁻¹ + θ₁⁻¹) / (log 2)²`, `θ = θ₀ + θ₁`, where
-`c_{θ,1} = kMethodConst θ 1` is finite for `0 < θ < 1` (`kMethodConst_lt_top`). No bound on
-`A₁ × B₁` is assumed, and the target carries the smallest secondary exponent `1`. This is the
-interpolation step of Keel and Tao's proof of the endpoint Strichartz estimate. -/
-theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
+/-- The case of positive constants of `kMethodENorm_apply_apply_le`. -/
+private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
     (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace) (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
     (h₀₀ : ∀ a b, ∃ z : Z₀, T a b = C.fstToSum z ∧ ‖z‖ ≤ M₀ * ‖A.interFst a‖ * ‖B.interFst b‖)
     (h₀₁ : ∀ a b, ∃ z : Z₁, T a b = C.sndToSum z ∧ ‖z‖ ≤ M₁ * ‖A.interFst a‖ * ‖B.interSnd b‖)
@@ -435,11 +451,6 @@ theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
   -- the double series over dyadic pieces, the double integral, then Schur and Hölder
   have hmain : L * (L * C.kMethodENorm θ 1 (T a b)) ≤
       Cst * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar) := by
-    have hκ : Measurable (Function.uncurry κ) := by
-      simp only [κ, Function.uncurry_def]
-      fun_prop
-    have hF : Measurable (Function.uncurry fun s r => f s * (κ s r * g r)) :=
-      (hf.comp measurable_fst).mul (hκ.mul (hg.comp measurable_snd))
     calc L * (L * C.kMethodENorm θ 1 (T a b))
         ≤ L * (L * ∑' j, ∑' k,
             ∫⁻ t, ENNReal.ofReal (t ^ (-θ) * C.kFunctional t (T (da.u j) (db.u k))) ∂multHaar) := by
@@ -458,30 +469,13 @@ theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
               lintegral_le_mul_kernel_of_mem_Ico hM₀ hM₁ hK (da.norm_interFst_le j)
                 (da.zpow_mul_norm_interSnd_le j) (db.norm_interFst_le k)
                 (db.zpow_mul_norm_interSnd_le k) (hI j ▸ hs) (hI k ▸ hr)
-      _ = Cst * ∫⁻ s, ∫⁻ r, f s * (κ s r * g r) ∂multHaar ∂multHaar := by
-          have hmeas : Measurable fun s => ∫⁻ r, f s * (κ s r * g r) ∂multHaar :=
-            hF.lintegral_prod_right'
-          rw [← lintegral_const_mul _ hmeas]
-          exact lintegral_congr fun s => lintegral_const_mul _ (hF.comp measurable_prodMk_left)
-      _ ≤ _ := by
-          -- Schur's test: `κ` has integral `θ₀⁻¹ + θ₁⁻¹` in each variable
-          gcongr
-          set c := ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹)
-          have hrow : ∀ᵐ s ∂multHaar, ∫⁻ r, κ s r ∂multHaar ≤ c := by
-            filter_upwards [ae_pos_multHaar] with s hs using
-              (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right hθ₀ hθ₁ hs).le
-          have hcol : ∀ᵐ r ∂multHaar, ∫⁻ s, κ s r ∂multHaar ≤ c := by
-            filter_upwards [ae_pos_multHaar] with r hr using
-              (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
-          exact hκ.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-            (p := p) (q := p') hrow hcol
+      _ ≤ _ := lintegral_lintegral_mul_kernel_mul_le hθ₀ hθ₁ hf hg Cst
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
         rw [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul,
           ← mul_assoc, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul]
-    _ ≤ L⁻¹ * (L⁻¹ * (Cst *
-          (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar))) := by
-        gcongr
+    _ ≤ L⁻¹ * (L⁻¹ * (Cst * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar *
+          eLpNorm g p' multHaar))) := by gcongr
     _ = _ := by
         have hlog := Real.log_pos one_lt_two
         rw [hfn, hgn, ENNReal.ofReal_div_of_pos (by positivity),
@@ -489,6 +483,47 @@ theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
           ENNReal.inv_pow]
         simp only [Cst, L]
         ring
+
+/-- **Bilinear real interpolation** (Bergh–Löfström, §3.13, Exercise 5(b)). Let `T`
+be a bilinear map from the intersections `A₀ ∩ A₁` and `B₀ ∩ B₁` of two compatible couples to the
+sum space of a third couple `(C₀, C₁)`, with the three endpoint bounds
+
+* `‖T a b‖_{C₀} ≤ M₀ ‖a‖_{A₀} ‖b‖_{B₀}`,
+* `‖T a b‖_{C₁} ≤ M₁ ‖a‖_{A₀} ‖b‖_{B₁}`,
+* `‖T a b‖_{C₁} ≤ M₁ ‖a‖_{A₁} ‖b‖_{B₀}`.
+
+Then for `θ₀, θ₁ > 0` and Hölder conjugate exponents `p` and `p'`,
+
+`‖T a b‖_{(C₀, C₁)_{θ₀ + θ₁, 1}} ≤ K ‖a‖_{(A₀, A₁)_{θ₀, p}} ‖b‖_{(B₀, B₁)_{θ₁, p'}}`
+
+with `K = 48 c_{θ,1} M₀ ^ (1 - θ) M₁ ^ θ (θ₀⁻¹ + θ₁⁻¹) / (log 2)²`, `θ = θ₀ + θ₁`, where
+`c_{θ,1} = kMethodConst θ 1` is finite for `0 < θ < 1` (`kMethodConst_lt_top`). No bound on
+`A₁ × B₁` is assumed, and the target carries the smallest secondary exponent `1`. This is the
+interpolation step of Keel and Tao's proof of the endpoint Strichartz estimate. -/
+theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
+    (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace)
+    (h₀₀ : ∀ a b, ∃ z : Z₀, T a b = C.fstToSum z ∧ ‖z‖ ≤ M₀ * ‖A.interFst a‖ * ‖B.interFst b‖)
+    (h₀₁ : ∀ a b, ∃ z : Z₁, T a b = C.sndToSum z ∧ ‖z‖ ≤ M₁ * ‖A.interFst a‖ * ‖B.interSnd b‖)
+    (h₁₀ : ∀ a b, ∃ z : Z₁, T a b = C.sndToSum z ∧ ‖z‖ ≤ M₁ * ‖A.interSnd a‖ * ‖B.interFst b‖)
+    {θ₀ θ₁ : ℝ} (hθ₀ : 0 < θ₀) (hθ₁ : 0 < θ₁) {p p' : ℝ≥0∞} [p.HolderConjugate p']
+    (a : A.inter) (b : B.inter) :
+    C.kMethodENorm (θ₀ + θ₁) 1 (T a b) ≤
+      48 * kMethodConst (θ₀ + θ₁) 1 *
+        ENNReal.ofReal (M₀ ^ (1 - (θ₀ + θ₁)) * M₁ ^ (θ₀ + θ₁) * (θ₀⁻¹ + θ₁⁻¹) / Real.log 2 ^ 2) *
+        A.kMethodENorm θ₀ p (A.fstToSum (A.interFst a)) *
+        B.kMethodENorm θ₁ p' (B.fstToSum (B.interFst b)) := by
+  -- a constant that is not positive forces `T a b = 0`
+  rcases le_or_gt M₀ 0 with hM₀ | hM₀
+  · obtain ⟨z, hz, hzle⟩ := h₀₀ a b
+    have hz₀ : z = 0 := norm_le_zero_iff.1 (hzle.trans (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg hM₀ (norm_nonneg _)) (norm_nonneg _)))
+    simp [hz, hz₀]
+  rcases le_or_gt M₁ 0 with hM₁ | hM₁
+  · obtain ⟨z, hz, hzle⟩ := h₀₁ a b
+    have hz₀ : z = 0 := norm_le_zero_iff.1 (hzle.trans (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg hM₁ (norm_nonneg _)) (norm_nonneg _)))
+    simp [hz, hz₀]
+  exact kMethodENorm_apply_apply_le_of_pos T hM₀ hM₁ h₀₀ h₀₁ h₁₀ hθ₀ hθ₁ a b
 
 /-- **Bilinear real interpolation** for secondary exponents with `1 / p + 1 / q ≥ 1`, that is
 `q ≤ p'` for the exponent `p'` conjugate to `p`: under the hypotheses of
@@ -498,7 +533,7 @@ with `K' = K max 1 c_{θ₁,q}⁻¹`.
 This is the form stated by Bergh–Löfström and Keel–Tao; it follows from the conjugate case by the
 secondary-exponent embedding `(B₀, B₁)_{θ₁, q} ⊆ (B₀, B₁)_{θ₁, p'}`. -/
 theorem kMethodENorm_apply_apply_le_of_le [T1Space V] [T1Space W]
-    (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace) (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
+    (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace)
     (h₀₀ : ∀ a b, ∃ z : Z₀, T a b = C.fstToSum z ∧ ‖z‖ ≤ M₀ * ‖A.interFst a‖ * ‖B.interFst b‖)
     (h₀₁ : ∀ a b, ∃ z : Z₁, T a b = C.sndToSum z ∧ ‖z‖ ≤ M₁ * ‖A.interFst a‖ * ‖B.interSnd b‖)
     (h₁₀ : ∀ a b, ∃ z : Z₁, T a b = C.sndToSum z ∧ ‖z‖ ≤ M₁ * ‖A.interSnd a‖ * ‖B.interFst b‖)
@@ -515,7 +550,7 @@ theorem kMethodENorm_apply_apply_le_of_le [T1Space V] [T1Space W]
           ENNReal.ofReal (M₀ ^ (1 - (θ₀ + θ₁)) * M₁ ^ (θ₀ + θ₁) * (θ₀⁻¹ + θ₁⁻¹) / Real.log 2 ^ 2) *
           A.kMethodENorm θ₀ p (A.fstToSum (A.interFst a)) *
           B.kMethodENorm θ₁ p' (B.fstToSum (B.interFst b)) :=
-        kMethodENorm_apply_apply_le T hM₀ hM₁ h₀₀ h₀₁ h₁₀ hθ₀ hθ₁ a b
+        kMethodENorm_apply_apply_le T h₀₀ h₀₁ h₁₀ hθ₀ hθ₁ a b
     _ ≤ 48 * kMethodConst (θ₀ + θ₁) 1 *
           ENNReal.ofReal (M₀ ^ (1 - (θ₀ + θ₁)) * M₁ ^ (θ₀ + θ₁) * (θ₀⁻¹ + θ₁⁻¹) / Real.log 2 ^ 2) *
           A.kMethodENorm θ₀ p (A.fstToSum (A.interFst a)) *
