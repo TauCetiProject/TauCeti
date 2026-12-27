@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.B
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Legendre.Equation
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
@@ -56,6 +57,8 @@ zero; and the associated Legendre equation, on the whole of `D`, respectively `U
   `Complex.analyticOnNhd_associatedLegendreP`: holomorphy in the variable.
 * `Complex.differentiable_ferrersP_degree`, `Complex.differentiable_ferrersP_order` and their
   `associatedLegendreP` versions: entire in the degree, and entire in the order for `z ≠ 1`.
+* `Complex.associatedLegendreP_cosh`: at `cosh t` the hypergeometric argument of `P^μ_ν` is
+  `-sinh²(t / 2)`.
 * `Complex.ferrersP_conj`, `Complex.associatedLegendreP_conj`:
   `f (conj ν) (conj μ) (conj z) = conj (f ν μ z)` (DLMF §14.2(ii), §14.21(i));
   `Complex.ferrersP_ofReal_im`, `Complex.associatedLegendreP_ofReal_im`: for real `ν`, `μ` the
@@ -132,6 +135,20 @@ the same function `𝐅(ν + 1, -ν; 1; (1 - z) / 2)`, at every `z`. -/
 theorem associatedLegendreP_zero_eq_ferrersP (ν z : ℂ) :
     associatedLegendreP ν 0 z = ferrersP ν 0 z := by
   simp [associatedLegendreP_def, ferrersP_def]
+
+/-- The associated Legendre function of the first kind at `cosh t`, with its hypergeometric
+argument `(1 - cosh t) / 2` written as `-sinh²(t / 2)`:
+`P^μ_ν(cosh t) = ((cosh t + 1) / (cosh t - 1))^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; -sinh²(t / 2))`,
+for every real `t`. -/
+theorem associatedLegendreP_cosh (ν μ : ℂ) (t : ℝ) :
+    associatedLegendreP ν μ (Real.cosh t) =
+      (((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1)) ^ (μ / 2) *
+        regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) (-(Real.sinh (t / 2) : ℂ) ^ 2) := by
+  rw [associatedLegendreP_def]
+  congr 2
+  rw [Real.cosh_eq_one_add_two_mul_sinh_half_sq]
+  simp only [ofReal_add, ofReal_mul, ofReal_pow, ofReal_one, ofReal_ofNat]
+  ring
 
 /-! ### Holomorphy -/
 
