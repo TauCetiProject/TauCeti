@@ -96,13 +96,6 @@ private theorem fiberCast_section {x y : M} (hxy : y = x) (h : φ y = φ x) (t :
   subst hxy
   rw [fiberCast_rfl, ContinuousLinearEquiv.refl_apply]
 
-/-- Two successive identifications of fibres of `V` are the identification along the composite. -/
-private theorem fiberCast_fiberCast {a b c : N} (h : a = b) (h' : b = c) (w : V a) :
-    fiberCast (R := ℂ) (E := V) h' (fiberCast (R := ℂ) (E := V) h w) =
-      fiberCast (R := ℂ) (E := V) (h.trans h') w := by
-  subst h h'
-  rw [fiberCast_rfl, ContinuousLinearEquiv.refl_apply]
-
 private theorem deckFiberEquiv_one (s : ∀ x, W x) (x : M) :
     deckFiberEquiv hφ Ψ 1 x (s ((1 : Γ)⁻¹ • x)) = s x := by
   apply (Ψ x).injective
@@ -120,7 +113,8 @@ private theorem deckFiberEquiv_mul (g h : Γ) (s : ∀ x, W x) (x : M) :
   have h₁ := fiberCast_section (V := V) (φ := φ) hx (by rw [hx]) fun x ↦ Ψ x (s x)
   refine Eq.trans ?_ (congrArg (fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x))
     (congrArg (fiberCast (R := ℂ) (E := V) (hφ h⁻¹ (g⁻¹ • x))) h₁))
-  exact ((fiberCast_fiberCast _ _ _).trans (fiberCast_fiberCast _ _ _)).symm
+  exact ((DFunLike.congr_fun (fiberCast_trans _ _) _).trans
+    (DFunLike.congr_fun (fiberCast_trans _ _) _)).symm
 
 end Fiber
 
