@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Relation
 public import TauCeti.RepresentationTheory.Quiver.String.Steps
 
 /-!
@@ -43,6 +44,27 @@ theorem matchingStep_iff {p q : Position w × Position w'} :
     MatchingStep p q ↔ ∃ (i j : Q) (e : i ⟶ j), Step e p.1 q.1 ∧ Step e p.2 q.2 :=
   Iff.rfl
 
+section
+
+variable {p q : Position w × Position w'}
+
+/-- Exchanging the two words preserves simultaneous steps. -/
+theorem MatchingStep.swap_pair (h : MatchingStep p q) : MatchingStep p.swap q.swap := by
+  obtain ⟨i, j, e, h₁, h₂⟩ := h
+  exact ⟨i, j, e, h₂, h₁⟩
+
+/-- Exchanging the words preserves undirected overlap edges. -/
+theorem swap_link (h : Relation.SymmGen MatchingStep p q) :
+    Relation.SymmGen MatchingStep p.swap q.swap :=
+  Or.imp MatchingStep.swap_pair MatchingStep.swap_pair h
+
+/-- Exchanging the words takes a connected pair of cuts to another connected pair. -/
+theorem swap_quot_eq (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) :
+    Quot.mk MatchingStep p.swap = Quot.mk MatchingStep q.swap :=
+  congrArg (Quot.map Prod.swap (fun _ _ => MatchingStep.swap_pair)) h
+
+end
+
 /-- At each pair, the vertices agree, every incoming step on the source lifts on the
 target, and every outgoing step on the target lifts on the source. -/
 def IsAdmissible (C : Quot (MatchingStep (w := w) (w' := w'))) : Prop :=
@@ -61,6 +83,30 @@ theorem isAdmissible_iff {C : Quot (MatchingStep (w := w) (w' := w'))} :
 /-- A connected component on which a graph map can be supported. -/
 abbrev AdmissibleComponent (w : Path a b) (w' : Path c d) :=
   {C : Quot (MatchingStep (w := w) (w' := w')) // IsAdmissible C}
+
+/-- The relation between cuts belonging to a given overlap component. -/
+def AdmissibleComponent.Matches (C : AdmissibleComponent w w') (x : Position w)
+    (y : Position w') : Prop :=
+  Quot.mk MatchingStep (x, y) = C.val
+
+@[simp]
+theorem AdmissibleComponent.matches_iff {C : AdmissibleComponent w w'} {x : Position w}
+    {y : Position w'} : C.Matches x y ↔ Quot.mk MatchingStep (x, y) = C.val := Iff.rfl
+
+section
+
+variable {f g : Symmetrify Q} {w'' : Path f g}
+variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
+
+/-- The composite relation on cuts, through a common middle position. -/
+def Through (p : Position w × Position w'') : Prop :=
+  Relation.Comp C.Matches D.Matches p.1 p.2
+
+theorem through_iff {p : Position w × Position w''} :
+    Through C D p ↔ ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
+      Quot.mk MatchingStep (y, p.2) = D.val := Iff.rfl
+
+end
 
 /-- Matrices with the vertex, propagation and boundary conditions for string maps.
 The source position comes first. -/

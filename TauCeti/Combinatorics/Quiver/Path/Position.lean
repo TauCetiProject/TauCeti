@@ -194,6 +194,22 @@ theorem left_length_eq (h : Segment p x y) : y.left.length = x.left.length + p.l
   obtain ⟨l, _, _, rfl, rfl⟩ := h
   exact Path.length_comp l p
 
+/-- Two cuts determine the arrow of a one-letter segment. -/
+theorem letter_eq {e f : c ⟶ d} (h : Segment e.toPath x y) (g : Segment f.toPath x y) :
+    e = f := by
+  obtain ⟨l, _, _, -, rfl⟩ := h
+  obtain ⟨l', _, _, -, he⟩ := g
+  have he' : l.cons e = l'.cons f := by injection he
+  exact eq_of_heq (Path.hom_heq_of_cons_eq_cons he')
+
+/-- No segment returns across a cut traversed by an arrow. -/
+theorem toPath_asymm {e : c ⟶ d} {i j : V} {q : Path i j}
+    (h : Segment e.toPath x y) (g : Segment q y x) : False := by
+  have h₁ := h.left_length_eq
+  have h₂ := g.left_length_eq
+  rw [Path.length_toPath] at h₁
+  omega
+
 theorem isInfix (h : Segment p x y) : p.IsInfix w := by
   obtain ⟨l, r, e, -, -⟩ := h
   rw [Path.isInfix_def]
@@ -208,6 +224,11 @@ theorem comp (h : Segment p x y) (g : Segment q y z) : Segment (p.comp q) x z :=
     rfl
   · apply ext_length
     simp only [Path.comp_assoc]
+
+/-- Consecutive one-letter segments on a reduced path cannot cancel. -/
+theorem not_reverse [HasReverse V] {e : c ⟶ d} (h : Segment e.toPath x y)
+    (hw : w.IsReduced) : ¬ Segment (Quiver.reverse e).toPath y z :=
+  fun g => hw e (h.comp g).isInfix
 
 theorem reverse [HasReverse V] (h : Segment p x y) : Segment p.reverse y.reverse x.reverse := by
   obtain ⟨l, r, he, rfl, rfl⟩ := h

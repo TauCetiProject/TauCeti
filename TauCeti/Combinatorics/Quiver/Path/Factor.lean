@@ -80,6 +80,29 @@ theorem isInfix_reverse_iff [HasInvolutiveReverse V] {p : Path i j} {q : Path a 
     IsInfix p.reverse q.reverse ↔ IsInfix p q :=
   ⟨fun h => by simpa only [Path.reverse_reverse] using h.reverse, IsInfix.reverse⟩
 
+/-- A path is reduced if no arrow is followed by its reverse. -/
+abbrev IsReduced [HasReverse V] (w : Path a b) : Prop :=
+  ∀ ⦃i j : V⦄ (e : i ⟶ j), ¬ IsInfix (e.toPath.cons (Quiver.reverse e)) w
+
+/-- The path of length zero is reduced. -/
+@[simp]
+theorem isReduced_nil [HasReverse V] (a : V) : (Path.nil : Path a a).IsReduced := by
+  intro i j e h
+  simpa using h.length_le
+
+/-- A factor of a reduced path is reduced. -/
+theorem IsReduced.«infix» [HasReverse V] {w : Path a b} {p : Path i j}
+    (h : w.IsReduced) (hp : IsInfix p w) : p.IsReduced :=
+  fun _ _ e he => h e (he.trans hp)
+
+/-- Reversing a reduced path preserves reduction. -/
+theorem IsReduced.reverse [HasInvolutiveReverse V] {w : Path a b} (h : w.IsReduced) :
+    w.reverse.IsReduced := by
+  intro i j e he
+  have hr := he.reverse
+  rw [Path.reverse_reverse, Path.reverse, Quiver.reverse_reverse, Path.reverse_toPath] at hr
+  exact h e hr
+
 end Factor
 
 section

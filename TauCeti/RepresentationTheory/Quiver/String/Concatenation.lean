@@ -89,7 +89,7 @@ theorem IsString.glue {d : Symmetrify Q} {p : Path a b} {q : Path b c} {r : Path
     (hd : ¬ ∃ x : Path (V := Q) b c, Symmetrify.of.mapPath x = q)
     (hi : ¬ ∃ x : Path (V := Q) c b, (Symmetrify.of.mapPath x).reverse = q) :
     IsString I ((p.comp q).comp r) where
-  reduced e he := by
+  reduced _ _ e he := by
     rcases he.triple with h₁ | h₂ | ⟨_, hl⟩
     · exact h.reduced e h₁
     · exact g.reduced e h₂

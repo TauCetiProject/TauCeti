@@ -32,15 +32,6 @@ namespace Position
 
 variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
 
-/-- The pairs connected through a common middle position. -/
-def Through (p : Position w × Position w'') : Prop :=
-  ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
-    Quot.mk MatchingStep (y, p.2) = D.val
-
-theorem through_iff {p : Position w × Position w''} :
-    Through C D p ↔ ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
-      Quot.mk MatchingStep (y, p.2) = D.val := Iff.rfl
-
 private theorem through_step {p q : Position w × Position w''} (h : MatchingStep p q) :
     Through C D p ↔ Through C D q := by
   rw [through_iff, through_iff]
@@ -69,7 +60,7 @@ theorem through_admissible {p : Position w × Position w''} (h : Through C D p) 
     IsAdmissible (Quot.mk MatchingStep p) := by
   apply isAdmissible_iff.mpr
   intro q hq
-  obtain ⟨y, hy, ht⟩ := (through_congr C D hq).mpr h
+  obtain ⟨y, hy, ht⟩ := (through_iff C D).mp ((through_congr C D hq).mpr h)
   obtain ⟨hv, hi, ho⟩ := (isAdmissible_iff.mp C.property) (q.1, y) hy
   obtain ⟨hv', hi', ho'⟩ := (isAdmissible_iff.mp D.property) (y, q.2) ht
   refine ⟨hv.trans hv', ?_, ?_⟩
@@ -80,21 +71,20 @@ theorem through_admissible {p : Position w × Position w''} (h : Through C D p) 
     obtain ⟨t, he⟩ := ho' hz
     exact ho he
 
-variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
-
-/-- A nonempty composite is exactly one admissible component. -/
-theorem exists_composite (hw : IsString I w) (hw'' : IsString I w'')
+/-- For reduced outer words, a nonempty composite is one admissible component. -/
+theorem exists_composite (hw : w.IsReduced) (hw'' : w''.IsReduced)
     {p : Position w × Position w''} (h : Through C D p) :
     ∃ E : AdmissibleComponent w w'', ∀ q, Quot.mk MatchingStep q = E.val ↔ Through C D q := by
   refine ⟨⟨Quot.mk MatchingStep p, through_admissible C D h⟩, ?_⟩
   intro q
   refine ⟨fun he => (through_congr C D he).mpr h, ?_⟩
-  obtain ⟨y, hy, hz⟩ := h
+  obtain ⟨y, hy, hz⟩ := (through_iff C D).mp h
+  rw [through_iff]
   rintro ⟨t, ht, hu⟩
   exact join_quot_eq hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
 
-/-- All diagonal pairs form one admissible component, including on trivial words. -/
-theorem exists_diagonal (hw : IsString I w) :
+/-- On a reduced word, the diagonal forms an admissible component. -/
+theorem exists_diagonal (hw : w.IsReduced) :
     ∃ E : AdmissibleComponent w w, ∀ x y, Quot.mk MatchingStep (x, y) = E.val ↔ x = y := by
   let x₀ : Position w := ⟨a, Path.nil, w, Path.nil_comp w⟩
   let T := Quot.mk MatchingStep (x₀, x₀)
@@ -125,7 +115,7 @@ theorem graphMap_comp_of_intersection (C : Position.AdmissibleComponent w w')
     ∃ E : Position.AdmissibleComponent w w'', Quot.mk Position.MatchingStep p = E.val ∧
       (graphMapBasis hm hle hw' hw'' D).comp (graphMapBasis hm hle hw hw' C) =
         graphMapBasis hm hle hw hw'' E := by
-  obtain ⟨E, he⟩ := Position.exists_composite C D hw hw'' h
+  obtain ⟨E, he⟩ := Position.exists_composite C D hw.reduced hw''.reduced h
   exact ⟨E, (he p).mpr h, graphMap_comp_of_support hm hle hw hw' hw'' C D E
     (fun x z => he (x, z))⟩
 
@@ -140,16 +130,14 @@ theorem graphMap_comp (C : Position.AdmissibleComponent w w')
   · obtain ⟨p, hp⟩ := h
     obtain ⟨E, -, he⟩ := graphMap_comp_of_intersection hm hle hw hw' hw'' C D hp
     exact Or.inr ⟨E, he⟩
-  · refine Or.inl (graphMap_comp_of_disjoint hm hle hw hw' hw'' C D ?_)
-    rintro ⟨x, y, z, hy, hz⟩
-    exact h ⟨(x, z), y, hy, hz⟩
+  · exact Or.inl (graphMap_comp_of_disjoint hm hle hw hw' hw'' C D h)
 
 /-- The diagonal basis element is the identity endomorphism. -/
 theorem exists_graphMap_id :
     ∃ E : Position.AdmissibleComponent w w, (∀ x y,
       Quot.mk Position.MatchingStep (x, y) = E.val ↔ x = y) ∧
       graphMapBasis hm hle hw hw E = LinearMap.id := by
-  obtain ⟨E, he⟩ := Position.exists_diagonal hw
+  obtain ⟨E, he⟩ := Position.exists_diagonal hw.reduced
   exact ⟨E, he, graphMap_id_of_support hm hle hw E he⟩
 
 end StringModule
