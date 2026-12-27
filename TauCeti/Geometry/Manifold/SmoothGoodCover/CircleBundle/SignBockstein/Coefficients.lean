@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Bockstein
+public import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 
@@ -27,12 +28,16 @@ section MapCoefficientDelta
 
 open CategoryTheory.Limits HomologicalComplex
 
+attribute [local instance] Functor.PreservesHomology.preservesKernel
+  Functor.PreservesHomology.preservesCokernel
+  NormalMonoCategory.preservesEpimorphisms_of_preservesCokernels
+  NormalEpiCategory.preservesMonomorphisms_of_preservesKernels
+
 variable {C D : Type*} [Category C] [Category D] [Abelian C] [Abelian D]
-  (F : C ⥤ D) [F.Additive] [F.PreservesHomology] [F.PreservesEpimorphisms]
-  [F.PreservesMonomorphisms] {S : ShortComplex (CochainComplex C ℕ)} (hS : S.ShortExact)
+  (F : C ⥤ D) [F.Additive] [F.PreservesHomology]
+  {S : ShortComplex (CochainComplex C ℕ)} (hS : S.ShortExact)
   (hT : (S.map (F.mapHomologicalComplex (ComplexShape.up ℕ))).ShortExact)
 
-omit [F.PreservesEpimorphisms] in
 /-- Mapping an actual lifted cycle agrees with the native comparison of cycle objects. -/
 private theorem map_liftCycles_comp_mapCyclesIso_hom (K : CochainComplex C ℕ)
     {P : C} (i j : ℕ) (hj : (ComplexShape.up ℕ).next i = j)
@@ -48,7 +53,6 @@ private theorem map_liftCycles_comp_mapCyclesIso_hom (K : CochainComplex C ℕ)
     (K.sc i).mapCyclesIso_hom_iCycles F
   rw [Category.assoc, hi, L.liftCycles_i, ← F.map_comp, K.liftCycles_i]
 
-omit [F.PreservesEpimorphisms] in
 /-- The actual mapped coefficient diagram computes its connecting map on the same lifted cycle. -/
 private theorem coefficient_δ_mapped_liftedCycle (n : ℕ) {P : C}
     (a₃ : P ⟶ S.X₃.cycles n) (a₂ : P ⟶ S.X₂.X n) (a₁ : P ⟶ S.X₁.X (n + 1))
@@ -169,5 +173,32 @@ theorem linearYoneda_coefficient_δ_naturality (f : A ⟶ B) (hS : S.ShortExact)
 
 
 end ChainCoefficientDelta
+
+namespace TopCat
+
+/-- The actual native mod-two singular Bockstein image is killed by two, with the same
+linear structure as the good-cover comparison and the native first Chern class. -/
+theorem two_smul_singularBockstein (X : _root_.TopCat.{0})
+    (R : ModuleCat.{0} ℤ) [Projective R] (n : ℕ)
+    (a : X.singularCohomology R ℤ (ModuleCat.of ℤ (ULift.{0} (ZMod 2))) n) :
+    (2 : ℤ) • X.singularCohomologyBockstein R ℤ
+      (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl a = 0 := by
+  have h := X.singularCohomologyBockstein_comp R ℤ
+    (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl
+  have hf : (zmodCoefficientSequence 2).f =
+      𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) + 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
+    rw [zmodCoefficientSequence_f]
+    ext z
+    simp [two_smul]
+  rw [hf, _root_.ChainComplex.linearYonedaObjMap_add,
+    _root_.ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_add,
+    HomologicalComplex.homologyMap_id] at h
+  have h' := ConcreteCategory.congr_hom h a
+  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_add, ModuleCat.hom_id,
+    LinearMap.add_apply, LinearMap.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at h'
+  simpa only [two_zsmul] using h'
+
+
+end TopCat
 
 end TauCeti

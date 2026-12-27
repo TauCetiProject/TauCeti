@@ -111,28 +111,6 @@ theorem circleBundleTransitionClass_principalSignCore_eq_bockstein :
   (circleBundleTransitionClass_principalSignCore IM hq C e he).trans
     (singularTransitionClass_sign_eq_bockstein IM hq C e he)
 
-/-- The actual native mod-two singular Bockstein image is killed by two, with the same
-linear structure as the good-cover comparison and the native first Chern class. -/
-theorem two_smul_singularBockstein_default (X : _root_.TopCat.{0})
-    (R : ModuleCat.{0} ℤ) [Projective R] (n : ℕ)
-    (a : X.singularCohomology R ℤ (ModuleCat.of ℤ (ULift.{0} (ZMod 2))) n) :
-    (2 : ℤ) • X.singularCohomologyBockstein R ℤ
-      (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl a = 0 := by
-  have h := X.singularCohomologyBockstein_comp R ℤ
-    (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl
-  have hf : (zmodCoefficientSequence 2).f =
-      𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) + 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
-    rw [zmodCoefficientSequence_f]
-    ext z
-    simp [two_smul]
-  rw [hf, _root_.ChainComplex.linearYonedaObjMap_add,
-    _root_.ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_add,
-    HomologicalComplex.homologyMap_id] at h
-  have h' := ConcreteCategory.congr_hom h a
-  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_add, ModuleCat.hom_id,
-    LinearMap.add_apply, LinearMap.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at h'
-  simpa only [two_zsmul] using h'
-
 
 variable [CompactSpace M]
 
@@ -161,7 +139,7 @@ theorem lineFirstChernClass_principalSignCore_eq_bockstein :
     exact TopCat.integralBockstein_ulift_reading X 1 a
   have ht := (uliftIntCohomologyIso_inv_circleBundleTransitionClass
     (principalSignCore hq).Fiber IM).symm.trans hβ
-  have h2 : (2 : ℤ) • β = 0 := two_smul_singularBockstein_default X _ 1 b
+  have h2 : (2 : ℤ) • β = 0 := TopCat.two_smul_singularBockstein X _ 1 b
   calc
     _ = ((circleBundleTransitionSign⁻¹ : ℤˣ) : ℤ) •
         ((circleBundleTransitionSign : ℤ) •

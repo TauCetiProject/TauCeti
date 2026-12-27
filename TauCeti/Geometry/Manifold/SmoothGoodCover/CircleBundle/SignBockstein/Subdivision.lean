@@ -50,12 +50,15 @@ theorem exists_openCover_pathSubdivision {x y : M} (γ : Path x y) :
 /-- An actual finite loop subdivision, including the cyclic cover indices and membership
 of every original endpoint. The range of each consecutive subpath lies in its cover member. -/
 structure OpenCoverLoopSubdivision {x : M} (γ : Path x x) where
+  /-- The positive number of consecutive subpaths of the original loop. -/
   n : ℕ
   positive : 0 < n
+  /-- The monotone subdivision points, including both endpoints. -/
   t : Fin (n + 1) → unitInterval
   initial : t 0 = 0
   final : t (Fin.last n) = 1
   monotone : Monotone t
+  /-- The chosen cover members, with the final index equal to the initial one. -/
   index : Fin (n + 1) → ι
   closed : index (Fin.last n) = index 0
   subordinate : ∀ i : Fin n, Set.range (γ.subpath (t i.castSucc) (t i.succ)) ⊆ U (index i.castSucc)

@@ -16,11 +16,11 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Sign transitions and the integral coefficient connecting map
+# Actual marked deck cocycles and sign-character lines
 
-The coefficient comparison uses the two actual augmentations of the total Čech–singular
-complex. The marking of a double cover is read through the additive sign-group equivalence;
-it sends the identity to zero and the sheet switch to one.
+The actual locally constant deck cocycle gives the marked singular class, independently of
+local sections and the supplied good cover. The additive sign-group marking sends the
+identity to zero and the sheet switch to one; its transitions glue the native sign line.
 
 ## References
 
@@ -36,96 +36,6 @@ open CategoryTheory AlgebraicTopology TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-namespace TopCat
-
-attribute [local instance 2000] ModuleCat.instLinear
-
-/-- The integral mod-two Bockstein image is killed by two, for actual singular cochains. -/
-theorem two_smul_singularBockstein (X : _root_.TopCat.{0})
-    (R : ModuleCat.{0} ℤ) [Projective R] (n : ℕ)
-    (a : X.singularCohomology R ℤ (ModuleCat.of ℤ (ULift.{0} (ZMod 2))) n) :
-    (2 : ℤ) • X.singularCohomologyBockstein R ℤ
-      (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl a = 0 := by
-  have h := X.singularCohomologyBockstein_comp R ℤ
-    (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl
-  rw [zmodCoefficientSequence_f, _root_.ChainComplex.linearYonedaObjMap_smul,
-    _root_.ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_smul,
-    HomologicalComplex.homologyMap_id] at h
-  have h' := ConcreteCategory.congr_hom h a
-  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_smul, ModuleCat.hom_id,
-    LinearMap.smul_apply, LinearMap.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at h'
-  have hi := int_smul_eq_zsmul (inferInstance : Module ℤ
-    (((( _root_.TopCat.toSSet.obj X).chainComplex R).linearYonedaObj ℤ
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).homology (n + 1))) (2 : ℤ)
-    (X.singularCohomologyBockstein R ℤ (zmodCoefficientSequence_shortExact 2)
-      n (n + 1) rfl a)
-  exact hi.symm.trans h'
-
-
-
-end TopCat
-
-namespace TopCat
-
-attribute [local instance 2000] ModuleCat.instLinear
-
-variable {X : _root_.TopCat.{0}} {ι : Type} (U : ι → Opens X)
-  (hX : ⋃ i, (U i : Set X) = Set.univ)
-  (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
-    ContractibleSpace (openCoverTupleIntersection U a))
-  {S : ShortComplex (ModuleCat.{0} ℤ)} (hS : S.ShortExact)
-
-/-- The native nerve comparison transports the coefficient Bockstein, through both
-augmentations of the common total Čech–singular complex. -/
-theorem singularCohomologyBockstein_comp_nerveComparison (n : ℕ) :
-    let R := ModuleCat.of ℤ ℤ
-    X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫
-        (singularCohomologyIsoOpenCoverNerveCohomology U R ℤ S.X₁ hX hU (n + 1)).hom =
-      (singularCohomologyIsoOpenCoverNerveCohomology U R ℤ S.X₃ hX hU n).hom ≫
-        (((openCoverNerve U).chainComplex R).shortExact_map_linearYonedaObjFunctor ℤ hS).δ
-          n (n + 1) rfl := by
-  let R := ModuleCat.of ℤ ℤ
-  have : Projective R := ModuleCat.projective_of_free (Module.Basis.singleton Unit ℤ)
-  have (i : ℕ) : Projective ((((singularChainComplexFunctor (ModuleCat ℤ)).obj R).obj X).X i) :=
-    inferInstanceAs (Projective (((_root_.TopCat.toSSet.obj X).chainComplex R).X i))
-  have := quasiIso_openCoverNerveTotalAugmentation U R hU
-  have := _root_.ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective
-    (openCoverNerveTotalAugmentation U R) ℤ S.X₁
-  let a := HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor ℤ S.X₁).map
-    (openCoverNerveTotalAugmentation U R).op) (n + 1)
-  let N₁ := singularCohomologyIsoOpenCoverNerveCohomology U R ℤ S.X₁ hX hU (n + 1)
-  let N₃ := singularCohomologyIsoOpenCoverNerveCohomology U R ℤ S.X₃ hX hU n
-  let b := HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor ℤ S.X₃).map
-    (openCoverNerveTotalAugmentation U R).op) n
-  let c₁ := HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor ℤ S.X₁).map
-    (openCoverSingularTotalAugmentation U R).op) (n + 1)
-  let c₃ := HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor ℤ S.X₃).map
-    (openCoverSingularTotalAugmentation U R).op) n
-  let d := ((openCoverSingularTotal U R).shortExact_map_linearYonedaObjFunctor ℤ hS).δ
-    n (n + 1) rfl
-  let dN := (((openCoverNerve U).chainComplex R).shortExact_map_linearYonedaObjFunctor ℤ hS).δ
-    n (n + 1) rfl
-  have h₁ : N₁.hom ≫ a = c₁ :=
-    singularCohomologyIsoOpenCoverNerveCohomology_hom_comp_homologyMap
-      U R ℤ S.X₁ hX hU _
-  have h₃ : N₃.hom ≫ b = c₃ :=
-    singularCohomologyIsoOpenCoverNerveCohomology_hom_comp_homologyMap
-      U R ℤ S.X₃ hX hU _
-  have hs : X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫ c₁ = c₃ ≫ d :=
-    (congrArg (· ≫ c₁) (X.singularCohomologyBockstein_eq_δ R ℤ hS n (n + 1) rfl)).trans
-      (linearYoneda_coefficient_δ_naturality ℤ (openCoverSingularTotalAugmentation U R) hS n)
-  have hn : dN ≫ a = b ≫ d :=
-    linearYoneda_coefficient_δ_naturality ℤ (openCoverNerveTotalAugmentation U R) hS n
-  apply (cancel_mono a).1
-  exact (Category.assoc _ _ _).trans <|
-    (congrArg (X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫ ·) h₁).trans <|
-    hs.trans <| (congrArg (· ≫ d) h₃.symm).trans <|
-    (Category.assoc _ _ _).trans <| (congrArg (N₃.hom ≫ ·) hn.symm).trans
-      (Category.assoc _ _ _).symm
-
-
-end TopCat
 
 namespace SignLine
 
@@ -211,6 +121,7 @@ private theorem cycle_memKer (z : K.X 1) (hz : K.d 1 2 z = 0) :
   rw [hn]
   exact hz
 
+/-- The actual degree-one cocycle determines an element of the native cycle object. -/
 def cycle (z : K.X 1) (hz : K.d 1 2 z = 0) : K.cycles 1 :=
   (K.sc 1).abCyclesIso.inv ⟨z, cycle_memKer K z hz⟩
 
@@ -811,7 +722,6 @@ def principalSignCore : FiberBundleCore E M Circle :=
       (fun _ _ ↦ rfl))
 
 /-- Each sign-core chart has the actual local inverse domain as base. -/
-@[simp]
 theorem principalSignCore_baseSet (e : E) :
     (principalSignCore hq).baseSet e = (hq.isLocalHomeomorph.localInverseAt e).source := by
   rw [principalSignCore, fiberBundleCoreOfGroupCocycle_baseSet]
@@ -977,19 +887,6 @@ theorem signLineTotalHomeomorph_fiber (x : M)
     signLineTotalHomeomorph hq ⟨x, v⟩ = ⟨x, signLineFiberEquiv hq x v⟩ := by rfl
 
 end PrincipalSignCore
-
-attribute [local instance 2000] ModuleCat.instLinear
-
-/-- The universal transition sign acts trivially on every native mod-two Bockstein image. -/
-theorem universalSign_singularBockstein (X : _root_.TopCat.{0})
-    (R : ModuleCat.{0} ℤ) [Projective R] (n : ℕ)
-    (a : X.singularCohomology R ℤ (ModuleCat.of ℤ (ULift.{0} (ZMod 2))) n) :
-    (circleBundleTransitionSign : ℤ) • X.singularCohomologyBockstein R ℤ
-      (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl a =
-      X.singularCohomologyBockstein R ℤ (zmodCoefficientSequence_shortExact 2)
-        n (n + 1) rfl a :=
-  unit_zsmul_eq_of_two_zsmul_eq_zero _ (TopCat.two_smul_singularBockstein X R n a)
-    circleBundleTransitionSign
 
 
 end SignLine

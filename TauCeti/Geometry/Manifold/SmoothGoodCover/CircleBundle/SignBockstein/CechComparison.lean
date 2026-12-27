@@ -37,7 +37,7 @@ variable {X : _root_.TopCat.{0}} {ι : Type} (U : ι → Opens X)
 
 /-- The native nerve comparison transports the coefficient Bockstein, through both
 augmentations of the common total Čech–singular complex. -/
-theorem singularCohomologyBockstein_comp_nerveComparison_default (n : ℕ) :
+theorem singularCohomologyBockstein_comp_nerveComparison (n : ℕ) :
     let R := ModuleCat.of ℤ ℤ
     X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫
         (singularCohomologyIsoOpenCoverNerveCohomology U R ℤ S.X₁ hX hU (n + 1)).hom =
@@ -334,7 +334,7 @@ abbrev locallyConstantModTwoSequence (X : _root_.TopCat.{0}) :
     ((sheafToPresheaf _ _).mapShortComplex.mapIso (constantModTwoIsoLocallyConstant X))
 
 /-- Reading an actual integral module map as an additive map and rebuilding it preserves it. -/
-theorem integralModuleMap_rebuild {R S : Type} [Ring R] [Ring S]
+theorem integralModuleMap_rebuild {R S : Type} [AddCommGroup R] [AddCommGroup S]
     (f : ModuleCat.of ℤ R ⟶ ModuleCat.of ℤ S) :
     ModuleCat.ofHom f.hom.toAddMonoidHom.toIntLinearMap = f := by
   ext x
@@ -469,7 +469,7 @@ theorem δ_cechModTwo_comp_singularComparison (n : ℕ) :
         n (n + 1) rfl ≫ N₁.inv =
       N₃.inv ≫ (_root_.TopCat.of M).singularCohomologyBockstein (ModuleCat.of ℤ ℤ) ℤ
         (zmodCoefficientSequence_shortExact 2) n (n + 1) rfl :=
-    (CommSq.mk (singularCohomologyBockstein_comp_nerveComparison_default
+    (CommSq.mk (singularCohomologyBockstein_comp_nerveComparison
       (X := _root_.TopCat.of M) C.openSet
       C.iUnion_openSet hU (zmodCoefficientSequence_shortExact 2) n)).vert_inv.w
   have hc := δ_cechComplex_locallyConstantModTwoIsoNerve IM C n
