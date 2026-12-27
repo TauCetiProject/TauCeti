@@ -108,12 +108,11 @@ namespace LatticeFamily
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 /-- Every lattice family is the lattice family of an idele. -/
-theorem ofIdele_surjective : Function.Surjective (ofIdele : IdeleGroup k F → LatticeFamily k F) :=
-  fun Λ ↦ by
-    obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective
-      ((IdeleGroup.quotientUnitIdelesEquivLatticeFamily k F).symm Λ)
-    exact ⟨a, by rw [← IdeleGroup.quotientUnitIdelesEquivLatticeFamily_mk, ha,
-      Equiv.apply_symm_apply]⟩
+theorem ofIdele_surjective :
+    Function.Surjective (ofIdele : IdeleGroup k F → LatticeFamily k F) := by
+  simpa only [Function.comp_def, IdeleGroup.quotientUnitIdelesEquivLatticeFamily_mk] using
+    (IdeleGroup.quotientUnitIdelesEquivLatticeFamily k F).surjective.comp
+      QuotientGroup.mk_surjective
 
 /-- Two ideles have the same lattice family exactly when they differ by a unit idele. -/
 theorem ofIdele_eq_ofIdele_iff {a b : IdeleGroup k F} :
