@@ -59,38 +59,7 @@ namespace TauCeti.SU2
 
 variable (d : ℕ)
 
-/-! ### The matrix `d^j(β)` -/
-
-/-- The matrix of Wigner's `d^j_{m'm}(β)`, with complex entries. -/
-private noncomputable def smallDMatrix (β : ℝ) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-  Matrix.of fun i k ↦ (wignerSmallD d i k β : ℂ)
-
-private theorem smallDMatrix_apply (β : ℝ) (i k : Fin (d + 1)) :
-    smallDMatrix d β i k = wignerSmallD d i k β := by
-  rw [smallDMatrix, Matrix.of_apply]
-
-private theorem smallDMatrix_add (β β' : ℝ) :
-    smallDMatrix d (β + β') = smallDMatrix d β * smallDMatrix d β' := by
-  ext i k
-  simp only [smallDMatrix_apply, Matrix.mul_apply, ← matrixElement_eulerMiddle, eulerMiddle_add,
-    matrixElement_mul]
-
-private theorem smallDMatrix_zero : smallDMatrix d 0 = 1 := by
-  ext i k
-  rw [smallDMatrix_apply, ← matrixElement_eulerMiddle, eulerMiddle_zero, matrixElement_one,
-    Matrix.one_apply]
-
-/-- The entries of `d^j(β)` solve `D' = D (i J_y)`. -/
-private theorem hasDerivAt_smallDMatrix (β : ℝ) (i k : Fin (d + 1)) :
-    HasDerivAt (fun t ↦ smallDMatrix d t i k) ((smallDMatrix d β * lieMatrixY d) i k) β := by
-  simpa only [smallDMatrix_apply, Matrix.mul_apply, matrixElement_eulerMiddle] using
-    hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d i k β
-
-/-- The entries of `d^j(β)` solve `D' = (i J_y) D`. -/
-private theorem hasDerivAt_smallDMatrix' (β : ℝ) (i k : Fin (d + 1)) :
-    HasDerivAt (fun t ↦ smallDMatrix d t i k) ((lieMatrixY d * smallDMatrix d β) i k) β := by
-  simpa only [smallDMatrix_apply, Matrix.mul_apply, matrixElement_eulerMiddle] using
-    hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul d i k β
+/-! ### Conjugation of `i J_z` by `d^j(β) = D^j(eulerMiddle β)` -/
 
 /-- The matrix of `i (cos t J_z + sin t J_x)`, the generator `i J_z` rotated by the angle `t`
 about the `y`-axis. -/
@@ -116,69 +85,53 @@ private theorem commutator_lieMatrixY_rotatedLieMatrix (s : ℝ) :
   push_cast
   linear_combination (norm := module) (Real.cos s : ℂ) • hYZ - (Real.sin s : ℂ) • hXY
 
-/-- The entries of `d(t) (i (cos t J_z + sin t J_x)) d(-t)` have derivative zero: the derivative
-is `d(t) ([i J_y, G(t)] + G'(t)) d(-t)` for `G = rotatedLieMatrix d`. -/
-private theorem hasDerivAt_smallDMatrix_mul_rotatedLieMatrix_mul (s : ℝ) (i k : Fin (d + 1)) :
-    HasDerivAt (fun t ↦ (smallDMatrix d t * rotatedLieMatrix d t * smallDMatrix d (-t)) i k)
-      0 s := by
-  have hN (i k : Fin (d + 1)) : HasDerivWithinAt (fun t ↦ smallDMatrix d (-t) i k)
-      ((-(lieMatrixY d * smallDMatrix d (-s))) i k) Set.univ s := by
-    rw [hasDerivWithinAt_univ, Matrix.neg_apply, ← neg_one_smul ℝ]
-    exact (hasDerivAt_smallDMatrix' d (-s) i k).scomp s (hasDerivAt_neg s)
-  have h := Matrix.hasDerivWithinAt_mul_of_entries
-    (Matrix.hasDerivWithinAt_mul_of_entries
-      (fun i k ↦ (hasDerivAt_smallDMatrix d s i k).hasDerivWithinAt)
-      (fun i k ↦ (hasDerivAt_rotatedLieMatrix d s i k).hasDerivWithinAt)) hN i k
-  rw [hasDerivWithinAt_univ] at h
-  convert h using 1
-  set G := rotatedLieMatrix d s
-  set G' : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-    ((-Real.sin s : ℝ) : ℂ) • lieMatrixZ d + (Real.cos s : ℂ) • lieMatrixX d
-  have hmat : (smallDMatrix d s * lieMatrixY d * G + smallDMatrix d s * G') *
-        smallDMatrix d (-s) + smallDMatrix d s * G * -(lieMatrixY d * smallDMatrix d (-s)) =
-      smallDMatrix d s * (lieMatrixY d * G - G * lieMatrixY d + G') * smallDMatrix d (-s) := by
-    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_neg,
-      Matrix.mul_assoc]
-    abel
-  rw [hmat, commutator_lieMatrixY_rotatedLieMatrix, Matrix.mul_zero, Matrix.zero_mul,
-    Matrix.zero_apply]
-
 /-- **Conjugation of `i J_z` by `d^j(β)`**: `(i J_z) d(β) = d(β) (cos β (i J_z) + sin β (i J_x))`,
-the infinitesimal form of the rotation of the `z`-axis by the angle `β` about the `y`-axis. -/
-private theorem lieMatrixZ_mul_smallDMatrix (β : ℝ) :
-    lieMatrixZ d * smallDMatrix d β =
-      smallDMatrix d β * ((Real.cos β : ℂ) • lieMatrixZ d + (Real.sin β : ℂ) • lieMatrixX d) := by
-  have hF := hasDerivAt_smallDMatrix_mul_rotatedLieMatrix_mul d
-  have hconst :
-      smallDMatrix d β * rotatedLieMatrix d β * smallDMatrix d (-β) = lieMatrixZ d := by
-    ext i k
-    rw [is_const_of_deriv_eq_zero (fun t ↦ (hF t i k).differentiableAt) (fun t ↦ (hF t i k).deriv)
-      β 0]
-    simp [rotatedLieMatrix, smallDMatrix_zero]
-  calc lieMatrixZ d * smallDMatrix d β
-      = smallDMatrix d β * rotatedLieMatrix d β * (smallDMatrix d (-β) * smallDMatrix d β) := by
+the infinitesimal form of the rotation of the `z`-axis by the angle `β` about the `y`-axis. The
+product `d(t) (i (cos t J_z + sin t J_x)) d(-t)` is constant, its derivative being
+`d(t) ([i J_y, G(t)] + G'(t)) d(-t) = 0` for `G = rotatedLieMatrix d`. -/
+private theorem lieMatrixZ_mul_repMatrix_eulerMiddle (β : ℝ) :
+    lieMatrixZ d * repMatrix d (eulerMiddle β) = repMatrix d (eulerMiddle β) *
+      ((Real.cos β : ℂ) • lieMatrixZ d + (Real.sin β : ℂ) • lieMatrixX d) := by
+  have hconst : repMatrix d (eulerMiddle β) * rotatedLieMatrix d β *
+      repMatrix d (eulerMiddle (-β)) = lieMatrixZ d := by
+    refine (Matrix.mul_mul_eq_of_hasDerivAt_of_entries (A := fun t ↦ repMatrix d (eulerMiddle t))
+      (B := fun t ↦ repMatrix d (eulerMiddle (-t)))
+      (fun s i k ↦ hasDerivAt_repMatrix_eulerMiddle_apply d i k s)
+      (fun s i k ↦ hasDerivAt_rotatedLieMatrix d s i k)
+      (fun s i k ↦ hasDerivAt_repMatrix_eulerMiddle_neg_apply d i k s) (fun s ↦ ?_) β 0).trans ?_
+    · have h := congrArg (repMatrix d (eulerMiddle s) * · * repMatrix d (eulerMiddle (-s)))
+        (commutator_lieMatrixY_rotatedLieMatrix d s)
+      simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_neg,
+        Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_assoc] at h ⊢
+      rw [← h]
+      abel
+    · simp [rotatedLieMatrix, eulerMiddle_zero, repMatrix_one]
+  calc lieMatrixZ d * repMatrix d (eulerMiddle β)
+      = repMatrix d (eulerMiddle β) * rotatedLieMatrix d β *
+          (repMatrix d (eulerMiddle (-β)) * repMatrix d (eulerMiddle β)) := by
         rw [← Matrix.mul_assoc, hconst]
     _ = _ := by
-        rw [← smallDMatrix_add, neg_add_cancel, smallDMatrix_zero, Matrix.mul_one, rotatedLieMatrix]
+        rw [← repMatrix_mul, ← eulerMiddle_add, neg_add_cancel, eulerMiddle_zero, repMatrix_one,
+          Matrix.mul_one, rotatedLieMatrix]
 
 /-- The entries of `d(β) (i J_y)`, by the ladder action of `i J_y` on the columns. -/
-private theorem smallDMatrix_mul_lieMatrixY_apply (β : ℝ) (i k : Fin (d + 1)) :
-    (smallDMatrix d β * lieMatrixY d) i k =
+private theorem repMatrix_eulerMiddle_mul_lieMatrixY_apply (β : ℝ) (i k : Fin (d + 1)) :
+    (repMatrix d (eulerMiddle β) * lieMatrixY d) i k =
       ((1 / 2 * (Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * wignerSmallD d i (k + 1) β -
         Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β) : ℝ) : ℂ) := by
   rw [Matrix.mul_apply]
-  simp only [smallDMatrix_apply]
+  simp only [repMatrix_apply, matrixElement_eulerMiddle]
   rw [sum_mul_lieMatrixY d (fun μ ↦ (wignerSmallD d i μ β : ℂ))]
   push_cast
   ring
 
 /-- The entries of `d(β) (i J_x)`, by the ladder action of `i J_x` on the columns. -/
-private theorem smallDMatrix_mul_lieMatrixX_apply (β : ℝ) (i k : Fin (d + 1)) :
-    (smallDMatrix d β * lieMatrixX d) i k =
+private theorem repMatrix_eulerMiddle_mul_lieMatrixX_apply (β : ℝ) (i k : Fin (d + 1)) :
+    (repMatrix d (eulerMiddle β) * lieMatrixX d) i k =
       I * ((1 / 2 * (Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β +
         Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * wignerSmallD d i (k + 1) β) : ℝ) : ℂ) := by
   rw [Matrix.mul_apply]
-  simp only [smallDMatrix_apply]
+  simp only [repMatrix_apply, matrixElement_eulerMiddle]
   rw [sum_mul_lieMatrixX d (fun μ ↦ (wignerSmallD d i μ β : ℂ))]
   push_cast
   ring
@@ -195,9 +148,9 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (β : ℝ) :
       (1 / 2 * (Real.sqrt (((k + 1) * (d - k) : ℕ) : ℝ) * wignerSmallD d i (k + 1) β -
         Real.sqrt ((k * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β)) β := by
   by_cases hik : i ≤ d ∧ k ≤ d
-  · have h := hasDerivAt_smallDMatrix d β ⟨i, by omega⟩ ⟨k, by omega⟩
-    rw [smallDMatrix_mul_lieMatrixY_apply] at h
-    simpa [Function.comp_def, smallDMatrix_apply] using
+  · have h := hasDerivAt_repMatrix_eulerMiddle_apply d ⟨i, by omega⟩ ⟨k, by omega⟩ β
+    rw [repMatrix_eulerMiddle_mul_lieMatrixY_apply] at h
+    simpa [Function.comp_def, repMatrix_apply, matrixElement_eulerMiddle] using
       Complex.reCLM.hasFDerivAt.comp_hasDerivAt β h
   · have h0 : wignerSmallD d i k = fun _ ↦ 0 := funext fun t ↦ by
       rcases not_and_or.1 hik with hi | hk
@@ -227,10 +180,12 @@ theorem magneticWeight_mul_wignerSmallD (d i k : ℕ) (β : ℝ) :
         Real.sin β / 2 * (Real.sqrt ((k * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β +
           Real.sqrt (((k + 1) * (d - k) : ℕ) : ℝ) * wignerSmallD d i (k + 1) β) := by
   by_cases hik : i ≤ d ∧ k ≤ d
-  · have h := congrFun (congrFun (lieMatrixZ_mul_smallDMatrix d β) ⟨i, by omega⟩) ⟨k, by omega⟩
+  · have h := congrFun (congrFun (lieMatrixZ_mul_repMatrix_eulerMiddle d β) ⟨i, by omega⟩)
+      ⟨k, by omega⟩
     rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.smul_apply, smallDMatrix_mul_lieMatrixX_apply, lieMatrixZ_def, Matrix.diagonal_mul,
-      Matrix.mul_diagonal, smallDMatrix_apply, smul_eq_mul, smul_eq_mul] at h
+      Matrix.smul_apply, repMatrix_eulerMiddle_mul_lieMatrixX_apply, lieMatrixZ_def,
+      Matrix.diagonal_mul, Matrix.mul_diagonal, repMatrix_apply, matrixElement_eulerMiddle,
+      smul_eq_mul, smul_eq_mul] at h
     have h' : I * ((magneticWeight d i * wignerSmallD d i k β : ℝ) : ℂ) =
         I * ((Real.cos β * magneticWeight d k * wignerSmallD d i k β +
           Real.sin β / 2 * (Real.sqrt ((k * (d + 1 - k) : ℕ) : ℝ) * wignerSmallD d i (k - 1) β +
@@ -250,21 +205,21 @@ theorem magneticWeight_mul_wignerSmallD (d i k : ℕ) (β : ℝ) :
 `s² D (i J_y)² + s c D (i J_y) = -j (j + 1) s² D - (i J_z)² D + 2 c (i J_z) D (i J_z) -
 D (i J_z)²`. It follows from `(i J_z) D = D (c (i J_z) + s (i J_x))`, the commutator
 `[i J_z, i J_x] = -i J_y` and the Casimir. -/
-private theorem smallDMatrix_ode (β : ℝ) :
-    ((Real.sin β : ℂ) ^ 2) • (smallDMatrix d β * lieMatrixY d * lieMatrixY d) +
-        ((Real.sin β : ℂ) * Real.cos β) • (smallDMatrix d β * lieMatrixY d) =
-      (-(((d : ℂ) / 2) * ((d : ℂ) / 2 + 1)) * (Real.sin β : ℂ) ^ 2) • smallDMatrix d β -
-        lieMatrixZ d * lieMatrixZ d * smallDMatrix d β +
-        (2 * (Real.cos β : ℂ)) • (lieMatrixZ d * smallDMatrix d β * lieMatrixZ d) -
-        smallDMatrix d β * lieMatrixZ d * lieMatrixZ d := by
-  set D := smallDMatrix d β
+private theorem repMatrix_eulerMiddle_ode (β : ℝ) :
+    ((Real.sin β : ℂ) ^ 2) • (repMatrix d (eulerMiddle β) * lieMatrixY d * lieMatrixY d) +
+        ((Real.sin β : ℂ) * Real.cos β) • (repMatrix d (eulerMiddle β) * lieMatrixY d) =
+      (-(((d : ℂ) / 2) * ((d : ℂ) / 2 + 1)) * (Real.sin β : ℂ) ^ 2) • repMatrix d (eulerMiddle β) -
+        lieMatrixZ d * lieMatrixZ d * repMatrix d (eulerMiddle β) +
+        (2 * (Real.cos β : ℂ)) • (lieMatrixZ d * repMatrix d (eulerMiddle β) * lieMatrixZ d) -
+        repMatrix d (eulerMiddle β) * lieMatrixZ d * lieMatrixZ d := by
+  set D := repMatrix d (eulerMiddle β)
   set X := lieMatrixX d
   set Y := lieMatrixY d
   set Z := lieMatrixZ d
   set c : ℂ := (Real.cos β : ℂ) with hc_def
   set s : ℂ := (Real.sin β : ℂ) with hs_def
   have hR : Z * D = c • (D * Z) + s • (D * X) := by
-    rw [lieMatrixZ_mul_smallDMatrix, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul]
+    rw [lieMatrixZ_mul_repMatrix_eulerMiddle, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul]
   have h1 : Z * Z * D = c • (Z * D * Z) + s • (Z * D * X) := by
     conv_lhs => rw [Matrix.mul_assoc, hR]
     simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_assoc]
@@ -307,9 +262,10 @@ theorem wignerSmallD_ode_mul_sin_sq (d i k : ℕ) (β : ℝ) :
   · set i' : Fin (d + 1) := ⟨i, by omega⟩
     set k' : Fin (d + 1) := ⟨k, by omega⟩
     have hD1 (μ : Fin (d + 1)) :
-        (smallDMatrix d β * lieMatrixY d) i' μ = ((deriv (wignerSmallD d i μ) β : ℝ) : ℂ) := by
-      rw [smallDMatrix_mul_lieMatrixY_apply, deriv_wignerSmallD]
-    have hD2 : (smallDMatrix d β * lieMatrixY d * lieMatrixY d) i' k' =
+        (repMatrix d (eulerMiddle β) * lieMatrixY d) i' μ =
+          ((deriv (wignerSmallD d i μ) β : ℝ) : ℂ) := by
+      rw [repMatrix_eulerMiddle_mul_lieMatrixY_apply, deriv_wignerSmallD]
+    have hD2 : (repMatrix d (eulerMiddle β) * lieMatrixY d * lieMatrixY d) i' k' =
         ((deriv (deriv (wignerSmallD d i k)) β : ℝ) : ℂ) := by
       rw [Matrix.mul_apply]
       simp only [hD1]
@@ -317,10 +273,10 @@ theorem wignerSmallD_ode_mul_sin_sq (d i k : ℕ) (β : ℝ) :
         deriv_deriv_wignerSmallD]
       push_cast
       ring
-    have h := congrFun (congrFun (smallDMatrix_ode d β) i') k'
+    have h := congrFun (congrFun (repMatrix_eulerMiddle_ode d β) i') k'
     simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hD1, hD2,
       lieMatrixZ_def, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal,
-      smallDMatrix_apply] at h
+      repMatrix_apply, matrixElement_eulerMiddle] at h
     have h' : ((Real.sin β ^ 2 * deriv (deriv (wignerSmallD d i k)) β +
         Real.sin β * Real.cos β * deriv (wignerSmallD d i k) β -
         (magneticWeight d i ^ 2 + magneticWeight d k ^ 2 -

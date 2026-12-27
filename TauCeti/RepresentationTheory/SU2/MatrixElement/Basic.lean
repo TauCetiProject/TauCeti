@@ -31,6 +31,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 
 * `TauCeti.SU2.matrixElement`: the matrix element `D^j_{m'm}(g)` of spin `j = d / 2`.
 * `TauCeti.SU2.entrySum`: the polynomial in the entries of a `2 × 2` matrix that computes it.
+* `TauCeti.SU2.repMatrix`: the matrix `D^j(g)` of the matrix elements.
 
 ## Main results
 
@@ -38,7 +39,8 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
-* `TauCeti.SU2.matrixElement_mul`: the group law `D(gh) = D(g) D(h)`.
+* `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
+  `D(gh) = D(g) D(h)`.
 * `TauCeti.SU2.matrixElement_inv`: unitarity, `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
 * `TauCeti.SU2.sum_conj_matrixElement_mul_matrixElement`,
   `TauCeti.SU2.sum_matrixElement_mul_conj_matrixElement`: the columns and the rows of `D(g)` are
@@ -243,6 +245,26 @@ theorem matrixElement_mul (i j : Fin (d + 1)) (g h : SU2) :
   rw [matrixElement_def, map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
     unitaryModel_single, map_sum, inner_sum]
   simp [inner_smul_right, matrixElement_def, mul_comm]
+
+/-- The matrix `D^j(g)` of the matrix elements of spin `d / 2`, with entries
+`TauCeti.SU2.matrixElement d i k g`. -/
+noncomputable def repMatrix (g : SU2) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
+  Matrix.of fun i k ↦ matrixElement d i k g
+
+/-- The entries of `D^j(g)` are the matrix elements. -/
+theorem repMatrix_apply (g : SU2) (i k : Fin (d + 1)) :
+    repMatrix d g i k = matrixElement d i k g := by
+  rw [repMatrix, Matrix.of_apply]
+
+/-- **The group law in matrix form**: `D(gh) = D(g) D(h)`. -/
+theorem repMatrix_mul (g h : SU2) : repMatrix d (g * h) = repMatrix d g * repMatrix d h := by
+  ext i k
+  simp only [repMatrix_apply, Matrix.mul_apply, matrixElement_mul]
+
+/-- The matrix of the identity is the identity matrix. -/
+theorem repMatrix_one : repMatrix d 1 = 1 := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_one, Matrix.one_apply]
 
 /-- **Unitarity**: `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`. -/
 @[simp]

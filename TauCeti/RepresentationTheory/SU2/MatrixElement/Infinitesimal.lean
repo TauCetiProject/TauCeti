@@ -51,6 +51,9 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
   `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul`: along the one-parameter
   subgroup `eulerMiddle t = exp(itJ_y)` the matrix elements solve `D' = D (i J_y) = (i J_y) D`
   at every `t`.
+* `TauCeti.SU2.hasDerivAt_repMatrix_eulerMiddle_apply`,
+  `TauCeti.SU2.hasDerivAt_repMatrix_eulerMiddle_neg_apply`: the same in matrix form, for
+  `D(eulerMiddle t)` and `D(eulerMiddle (-t))`.
 
 ## References
 
@@ -461,6 +464,23 @@ theorem hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul (i k : Fin (d + 
   simp only [← eulerMiddle_add, add_comm _ s] at h
   convert HasDerivAt.comp_const_add (-s) s (by rwa [neg_add_cancel]) using 3
   rw [add_neg_cancel_left]
+
+/-- **The matrix `D(eulerMiddle t)` solves `D' = D (i J_y)`**, entrywise. -/
+theorem hasDerivAt_repMatrix_eulerMiddle_apply (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ repMatrix d (eulerMiddle t) i k)
+      ((repMatrix d (eulerMiddle s) * lieMatrixY d) i k) s := by
+  simpa only [repMatrix_apply, Matrix.mul_apply] using
+    hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d i k s
+
+/-- **The matrix `D(eulerMiddle (-t))` solves `D' = -(i J_y) D`**, entrywise. -/
+theorem hasDerivAt_repMatrix_eulerMiddle_neg_apply (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ repMatrix d (eulerMiddle (-t)) i k)
+      ((-(lieMatrixY d * repMatrix d (eulerMiddle (-s)))) i k) s := by
+  convert (hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul d i k (-s)).scomp s
+    (hasDerivAt_neg s) using 1
+  · ext t
+    simp only [Function.comp_apply, repMatrix_apply]
+  · simp only [Matrix.neg_apply, Matrix.mul_apply, repMatrix_apply, neg_one_smul]
 
 /-! ### Sums against the ladder matrices -/
 
