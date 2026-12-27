@@ -42,20 +42,13 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
       [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
     obtain ⟨D, _, _, _, V, _, f, rfl, hf⟩ :=
       W.exists_isReduced_map_eq (Spec.preimage b).hom
-    let Y : EllObj B := ⟨Spec (.of D), Spec.map (CommRingCat.ofHom (algebraMap k D)),
-      V.toEllipticCurveGeom⟩
-    let Z : EllObj B := ⟨_, b, (V.map f).toEllipticCurveGeom⟩
-    let m : Z ⟶ Y := {
-      base := Spec.map (CommRingCat.ofHom f)
-      base_structureMap := by
-        dsimp only [Z]
-        rw [← Spec.map_comp, ← Spec.map_preimage b]
-        exact congrArg Spec.map (CommRingCat.hom_ext hf)
-      total := (V.map f).toEllipticCurveGeomIso.hom ≫ V.projModelBaseChange f ≫
-        V.toEllipticCurveGeomIso.inv
-      isPullback := V.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange f
-      zero_total := V.zero_toEllipticCurveGeomIso_hom_projModelBaseChange f }
-    exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr Y (inferInstanceAs
+    have hb : Spec.map (CommRingCat.ofHom f) ≫ Spec.map (CommRingCat.ofHom (algebraMap k D)) =
+        b := by
+      rw [← Spec.map_comp, ← Spec.map_preimage b]
+      exact congrArg Spec.map (CommRingCat.hom_ext hf)
+    let m : (⟨_, b, (V.map f).toEllipticCurveGeom⟩ : EllObj B) ⟶ V.toEllObjOver k :=
+      equationArrow f 1 (one_smul _ _) hb
+    exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
       (IsReduced (Spec (.of D)))))).trans (ht' m))
   obtain ⟨A⟩ := X.curve.localModel
   apply A.openCover.hom_ext

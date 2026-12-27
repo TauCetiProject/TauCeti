@@ -222,7 +222,6 @@ theorem globalChartDifferential_def (c : PointedWeierstrassChart E.structureMap 
 
 /-- The restriction to the base of `c` of the global section of `ω_{E/S}` given by `c` is the
 invariant differential of `c`. -/
-@[simp]
 theorem pullbackSectionsLE_baseMap_globalChartDifferential
     (c : PointedWeierstrassChart E.structureMap E.zero) (j : S ⟶ c.base)
     (hj : j ≫ c.baseMap = 𝟙 S) :
@@ -240,18 +239,9 @@ theorem nonvanishingLocus_globalChartDifferential
     (c : PointedWeierstrassChart E.structureMap E.zero) (j : S ⟶ c.base)
     (hj : j ≫ c.baseMap = 𝟙 S) :
     E.invariantDifferentialLine.obj.nonvanishingLocus (E.globalChartDifferential c j hj) = ⊤ := by
-  let e : (Scheme.Modules.pullback j).obj ((Scheme.Modules.pullback c.baseMap).obj
-      E.invariantDifferentialLine.obj) ≅ E.invariantDifferentialLine.obj :=
-    (pullbackComp j c.baseMap).app E.invariantDifferentialLine.obj ≪≫
-    (pullbackCongr hj).app E.invariantDifferentialLine.obj ≪≫
-      (pullbackId S).app E.invariantDifferentialLine.obj
-  have h := nonvanishingLocus_hom_app e
-    (j.pullbackSectionsLE _ ⊤ ⊤ j.preimage_top.ge (E.chartDifferential c))
-  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, nonvanishingLocus_chartDifferential,
-    top_inf_eq] at h
-  rw [globalChartDifferential, bigSectionsRestrictLE_apply]
-  -- `e` is by definition the composite of the three comparison isomorphisms
-  exact h.trans j.preimage_top
+  rw [globalChartDifferential, ← isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top]
+  exact isIso_unitHomEquivTop_symm_app _ _ (isIso_unitHomEquivTop_symm_bigSectionsRestrictLE j hj _
+    (E.isIso_unitHomEquivTop_symm_chartDifferential c))
 
 /-- **Comparison of two charts over the whole base**: `ω_{c₁} = u ω_{c₂}`, for the scaling factor
 `u` of the change of variables between the charts. -/

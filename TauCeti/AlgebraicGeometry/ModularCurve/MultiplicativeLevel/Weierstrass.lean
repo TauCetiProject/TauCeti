@@ -242,18 +242,6 @@ theorem map_map : (X.map φ).map ψ = X.map (ψ.comp φ) := by
     ((X.curve.map φ).zero_toEllipticCurveGeomIso_hom_projModelBaseChange ψ)).trans ?_
   exact pullback_congr _ _ _ _ _ (X.curve.map_map φ ψ) (by simp)
 
-/-- Base change commutes with changes of variables. -/
-theorem map_variableChange (C : VariableChange A) : (C • X).map φ = C.map φ • X.map φ := by
-  rw [map_def (C • X), smul_def C, smul_def (C.map φ), map_def X]
-  refine (X.pullback_pullback (W := C • X.curve) _ _
-    ((C • X.curve).isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
-    ((C • X.curve).zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ)).trans <|
-    Eq.trans ?_ (X.pullback_pullback (W := X.curve.map φ) (V := C.map φ • X.curve.map φ)
-      (i := (toEllipticCurveGeomVariableChangeIso rfl).hom) (j := 𝟙 _) _ _
-      (.of_horiz_isIso ⟨by simp⟩) (by simp)).symm
-  refine pullback_congr _ _ _ _ _ (X.curve.map_variableChange C φ).symm ?_
-  simp [projModelVariableChangeIso_hom_projModelBaseChange]
-
 variable {X φ} in
 /-- **Pullbacks of marked curves are base changes followed by changes of variables.** A morphism `g`
 from the elliptic curve of `V` to that of `X` over `Spec φ` is given by a change of variables `C`
@@ -275,6 +263,15 @@ theorem pullback_eq_smul_map {V : WeierstrassCurve B} [V.IsElliptic]
   refine pullback_congr _ _ _ _ _ hC.symm ?_
   rw [h, projModelHom_def]
   simp
+
+/-- Base change commutes with changes of variables. -/
+theorem map_variableChange (C : VariableChange A) : (C • X).map φ = C.map φ • X.map φ := by
+  rw [map_def (C • X), smul_def C]
+  refine (X.pullback_pullback (W := C • X.curve) _ _
+    ((C • X.curve).isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
+    ((C • X.curve).zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ)).trans
+    (pullback_eq_smul_map _ _ (X.curve.map_variableChange C φ) ?_)
+  simp [projModelHom_def, projModelVariableChangeIso_hom_projModelBaseChange]
 
 end Map
 

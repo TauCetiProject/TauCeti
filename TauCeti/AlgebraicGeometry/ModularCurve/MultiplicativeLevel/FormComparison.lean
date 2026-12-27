@@ -54,6 +54,7 @@ curve `Y_μ(N)`, so the functions of equations are too (`TauCeti.weakArithmeticF
   the isomorphism commutes with the diamond operators.
 * `TauCeti.pullbackDifferentialPower_weakArithmeticFormsEquivYMu`: the section over `Y_μ(N)`
   attached to `f` pulls back to `f(W, α) ω_W^{⊗k}` along the arrow classifying `(W, α)`.
+  `TauCeti.weakArithmeticFormsEquivYMu_symm_apply` describes the function attached to a section.
 
 ## References
 
@@ -89,6 +90,8 @@ def level (X : MuMarkedWeierstrassCurve A N) :
   (multiplicativeLevelEquiv (X.curve.toEllObjOver K)).symm
     ⟨X.marking, X.isMonHom, X.isClosedImmersion⟩
 
+-- The body is exposed since the statements of `ofLevel_marking` and `level_ofLevel` typecheck only
+-- if the curve of `ofLevel W α` unfolds to `W`.
 /-- The marked equation given by an equation `W` and a multiplicative level structure on its
 elliptic curve. -/
 @[expose, simps curve marking]
@@ -163,17 +166,6 @@ end MuMarkedWeierstrassCurve
 namespace AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms
 
 open MuMarkedWeierstrassCurve
-
-/-- The coefficient of `F(W, α)` with respect to `ω_W^{⊗k}`, as an element of `A`, is Katz's
-coefficient of `F` relative to the invariant differential `ω_W`. -/
-theorem differentialPowerEquiv_symm_apply_eq_coefficient {P : ModuliProblem (Spec (.of K))}
-    (F : P.weaklyHolomorphicForms k) {A : Type u} [CommRing A] [Algebra K A]
-    (W : WeierstrassCurve A) [W.IsElliptic] (α : P.obj (op (W.toEllObjOver K))) :
-    (W.differentialPowerEquiv K k).symm (F (W.toEllObjOver K) α) =
-      (Scheme.ΓSpecIso (.of A)).hom
-        (coefficient F α W.nonvanishingLocus_invariantDifferential) := by
-  rw [LinearEquiv.symm_apply_eq, differentialPowerEquiv_apply, Iso.hom_inv_id_apply,
-    coefficient_smul_tensorPowSection]
 
 /-- The coefficient of a form `F` at a marked equation `C • X.map φ` is `u⁻ᵏ` times the image of its
 coefficient at `X`. -/
@@ -313,6 +305,18 @@ theorem pullbackDifferentialPower_weakArithmeticFormsEquivYMu (f : weakArithmeti
     ← weaklyHolomorphicForms.apply_eq_pullbackDifferentialPower,
     weaklyHolomorphicForms.weakArithmeticFormsEquiv_symm_apply,
     MuMarkedWeierstrassCurve.ofLevel_level]
+
+/-- The function attached to a section `s` over `Y_μ(N)` sends a marked equation `X = (W, α)` to the
+coefficient, with respect to `ω_W^{⊗k}`, of the pullback of `s` along the arrow classifying `X`. -/
+@[simp]
+theorem weakArithmeticFormsEquivYMu_symm_apply (s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤))
+    (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
+    ((weakArithmeticFormsEquivYMu hN h4).symm s).val A X =
+      (X.curve.differentialPowerEquiv K k).symm
+        (((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
+          (X.level K)).pullbackDifferentialPower k s) := by
+  rw [LinearEquiv.eq_symm_apply, ← pullbackDifferentialPower_weakArithmeticFormsEquivYMu hN h4,
+    LinearEquiv.apply_symm_apply]
 
 end FineModuli
 
