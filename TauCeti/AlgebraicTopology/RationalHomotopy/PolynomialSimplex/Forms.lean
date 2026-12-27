@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.PoincareLemma
 
 /-!
 # Polynomial differential forms on the standard simplices
@@ -31,7 +33,9 @@ arbitrary commutative ring `K`, so that the API of `TauCeti.IsFreeGradedCommutat
 degrees above `n`. Both are the corresponding facts about the de Rham algebra of a polynomial ring
 (`TauCeti.KaehlerDeRham.isFreeGradedCommutative_mvPolynomial`,
 `TauCeti.KaehlerDeRham.restrictScalarsIntegerGrading_mvPolynomial_eq_bot_of_card_lt`), read in the
-coordinates `tᵢ`.
+coordinates `tᵢ`. Over a `ℚ`-algebra `K` the forms on each simplex have the cohomology of a point,
+by the algebraic Poincaré lemma for polynomial algebras
+(`TauCeti.KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial`).
 
 ## Main definitions
 
@@ -59,6 +63,8 @@ coordinates `tᵢ`.
 * `TauCeti.PolynomialSimplex.restrictScalarsIntegerGrading_eq_bot_of_lt`: there are no forms of
   degree above `n`.
 * `TauCeti.PolynomialSimplex.bijective_algebraMap_forms_zero`: `A_PL(Δ⁰) = K`.
+* `TauCeti.PolynomialSimplex.unitHom_cohomologyMap_bijective`: the Poincaré lemma
+  `H(A_PL(Δⁿ)) = K` over a `ℚ`-algebra `K`, in every simplicial degree of `A_PL(Δ•)`.
 
 ## References
 
@@ -279,5 +285,12 @@ theorem bijective_algebraMap_forms_zero : Function.Bijective (algebraMap K (Form
   isFreeGradedCommutative.bijective_algebraMap_of_isEmpty
 
 end Free
+
+/-- **The Poincaré lemma for `A_PL(Δⁿ)`**: over a `ℚ`-algebra `K`, the unit from `K` into the
+polynomial forms on each simplex of `TauCeti.PolynomialSimplex.simplicialDGAlgebra K` is a
+quasi-isomorphism, so `H(A_PL(Δⁿ)) = K`. -/
+theorem unitHom_cohomologyMap_bijective [Algebra ℚ K] (n : SimplexCategoryᵒᵖ) :
+    Function.Bijective ((simplicialDGAlgebra K).obj n).isDGAlgebra.unitHom.cohomologyMap :=
+  KaehlerDeRham.unitHom_cohomologyMap_bijective_mvPolynomial
 
 end TauCeti.PolynomialSimplex

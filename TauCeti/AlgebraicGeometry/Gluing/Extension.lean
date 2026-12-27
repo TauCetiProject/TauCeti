@@ -141,14 +141,9 @@ theorem IsZariskiLocalAtTarget.of_isPullback_of_isIso_morphismRestrict
     {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P] [P.ContainsIdentities]
     {U B Y Y' : Scheme.{u}} {j : U ⟶ B} [IsOpenImmersion j] {V : B.Opens} {f : Y ⟶ U}
     {ι : Y ⟶ Y'} {f' : Y' ⟶ B} (h : IsPullback f ι j f') (hV : IsIso (f' ∣_ V))
-    (hjV : j.opensRange ⊔ V = ⊤) (hf : P f) : P f' := by
-  refine IsZariskiLocalAtTarget.of_iSup_eq_top (P := P) (fun b ↦ cond b j.opensRange V)
-    (by rwa [iSup_bool_eq]) fun b ↦ ?_
-  cases b
-  · have : IsIso (f' ∣_ V) := hV
-    exact P.of_isIso (f' ∣_ V)
-  · refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange f' j)).mpr ?_
-    rw [← h.flip.isoPullback_hom_snd] at hf
-    exact (P.cancel_left_of_respectsIso _ _).mp hf
+    (hjV : j.opensRange ⊔ V = ⊤) (hf : P f) : P f' :=
+  (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback h.flip
+    (isPullback_morphismRestrict f' V).flip (by rwa [Scheme.Opens.opensRange_ι])).2
+    ⟨hf, P.of_isIso (f' ∣_ V)⟩
 
 end AlgebraicGeometry
