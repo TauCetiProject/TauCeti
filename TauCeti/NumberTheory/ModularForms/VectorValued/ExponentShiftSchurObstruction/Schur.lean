@@ -122,7 +122,7 @@ theorem shiftedPrincipal_common_coefficient (D : CoefficientModel K I W) (m : I 
 
 /-- Exact native coefficient reindexing under the integer exponent lift:
 `a′ᵢ(n) = aᵢ(n + mᵢ)`. -/
-theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
+@[simp] theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (p : PrincipalIndex I) :
     shiftedPrincipal D m f p =
       D.coefficient p.val.fst (p.val.snd + m p.val.fst) f := by
@@ -145,28 +145,27 @@ noncomputable def squareSchurMap (D : CoefficientModel K I W) (m : I → ℤ)
   (Finsupp.domLCongr e.symm).toLinearMap.comp (removedToAdded D m)
 
 /-- The square Schur map evaluates by reindexing the added output coordinate. -/
-theorem squareSchurMap_apply (D : CoefficientModel K I W) (m : I → ℤ)
+@[simp] theorem squareSchurMap_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m ≃ AddedIndex m) (z : RemovedIndex m →₀ K) (a : RemovedIndex m) :
     squareSchurMap D m e z a = removedToAdded D m z (e a) := by
   simp [squareSchurMap, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
 
-/-- The element of `W` with old coordinates `(y.1, z)`. -/
-noncomputable def actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
-    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
-    (z : RemovedIndex m →₀ K) : W :=
-  (oldCoordinateEquiv D m).symm (y.1, z)
+/-- The element of `W` with prescribed common and removed old coordinates. -/
+noncomputable def ofOldCoordinates (D : CoefficientModel K I W) (m : I → ℤ)
+    (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K) : W :=
+  (oldCoordinateEquiv D m).symm (x, z)
 
 /-- The realizer has the prescribed common and removed old coordinates. -/
-@[simp] theorem oldCoordinateEquiv_actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
-    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K)) (z : RemovedIndex m →₀ K) :
-    oldCoordinateEquiv D m (actualRealizer D m y z) = (y.1, z) := by
-  rw [actualRealizer, LinearEquiv.apply_symm_apply]
+@[simp] theorem oldCoordinateEquiv_ofOldCoordinates (D : CoefficientModel K I W) (m : I → ℤ)
+    (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K) :
+    oldCoordinateEquiv D m (ofOldCoordinates D m x z) = (x, z) := by
+  rw [ofOldCoordinates, LinearEquiv.apply_symm_apply]
 
 end Semiring
 
 section Ring
 
-variable [Ring K] [AddCommGroup W] [Module K W]
+variable [Ring K] [AddCommMonoid W] [Module K W]
 
 /-- The shifted principal map is injective exactly when its canonical Schur block is
 injective. -/
@@ -189,17 +188,6 @@ theorem shiftedPrincipal_bijective_iff (D : CoefficientModel K I W) (m : I → �
     Function.Bijective (shiftedPrincipal D m) ↔ Function.Bijective (removedToAdded D m) :=
   and_congr (shiftedPrincipal_injective_iff D m) (shiftedPrincipal_surjective_iff D m)
 
-/-- Nonnegative shifts have no removed coordinates. -/
-theorem isEmpty_removedIndex_of_nonneg (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) :
-    IsEmpty (RemovedIndex m) :=
-  ⟨fun e ↦ (not_lt_of_ge (hm e.val.fst)) (lt_of_lt_of_le e.property.1 e.property.2)⟩
-
-/-- Nonpositive shifts have no added coordinates. -/
-theorem isEmpty_addedIndex_of_nonpos (m : I → ℤ) (hm : ∀ i, m i ≤ 0) :
-    IsEmpty (AddedIndex m) :=
-  ⟨fun a ↦ (not_lt_of_ge (le_trans a.property.2 (hm a.val.fst)))
-    (lt_of_lt_of_le Int.zero_lt_one a.property.1)⟩
-
 /-- If every shift is nonnegative, the shifted principal map is injective. -/
 theorem shiftedPrincipal_injective_of_nonneg (D : CoefficientModel K I W)
     (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) : Function.Injective (shiftedPrincipal D m) := by
@@ -218,7 +206,7 @@ theorem shiftedPrincipal_surjective_of_nonpos (D : CoefficientModel K I W)
   exact (isEmpty_addedIndex_of_nonpos m hm).false a |>.elim
 
 /-- The zero shift recovers a genuine principal equivalence. -/
-theorem shiftedPrincipal_bijective_zero (D : CoefficientModel K I W) :
+theorem shiftedPrincipal_zero_bijective (D : CoefficientModel K I W) :
     Function.Bijective (shiftedPrincipal D (fun _ => 0)) :=
   ⟨shiftedPrincipal_injective_of_nonneg D _ (fun _ => le_rfl),
     shiftedPrincipal_surjective_of_nonpos D _ (fun _ => le_rfl)⟩
@@ -269,12 +257,26 @@ private theorem removedToAdded_eq_zero_of_nonpos (D : CoefficientModel K I W)
     (kerShiftedPrincipalEquiv D m f).val = (oldCoordinateEquiv D m f.val).2 := by
   simp [kerShiftedPrincipalEquiv]
 
+/-- The inverse kernel equivalence reconstructs the zero-common old coordinates. -/
+@[simp] theorem kerShiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (z : LinearMap.ker (removedToAdded D m)) :
+    ((kerShiftedPrincipalEquiv D m).symm z).val =
+      (oldCoordinateEquiv D m).symm (0, z.val) := by
+  simp [kerShiftedPrincipalEquiv]
+
 /-- The obstruction class is the sheared added coordinate of the principal data. -/
 @[simp] theorem cokerShiftedPrincipalEquiv_mk (D : CoefficientModel K I W) (m : I → ℤ)
     (q : PrincipalIndex I →₀ K) :
     cokerShiftedPrincipalEquiv D m (Submodule.Quotient.mk q) =
       Submodule.Quotient.mk ((shiftedPrincipalSplit K m q).2 -
         commonToAdded D m (shiftedPrincipalSplit K m q).1) := by
+  simp [cokerShiftedPrincipalEquiv]
+
+/-- The inverse cokernel equivalence inserts zero common shifted coordinates. -/
+@[simp] theorem cokerShiftedPrincipalEquiv_symm_mk (D : CoefficientModel K I W)
+    (m : I → ℤ) (a : AddedIndex m →₀ K) :
+    (cokerShiftedPrincipalEquiv D m).symm (Submodule.Quotient.mk a) =
+      Submodule.Quotient.mk ((shiftedPrincipalSplit K m).symm (0, a)) := by
   simp [cokerShiftedPrincipalEquiv]
 
 /-- A nonneg exponent shift has the explicit added-window cokernel. -/
@@ -299,27 +301,53 @@ noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
       (shiftedPrincipalSplit K m q).2 - commonToAdded D m (shiftedPrincipalSplit K m q).1 := by
   simp [cokerShiftedPrincipalEquivAdded]
 
+/-- The inverse explicit cokernel equivalence inserts zero common shifted coordinates. -/
+@[simp] theorem cokerShiftedPrincipalEquivAdded_symm_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) (a : AddedIndex m →₀ K) :
+    (cokerShiftedPrincipalEquivAdded D m hm).symm a =
+      Submodule.Quotient.mk ((shiftedPrincipalSplit K m).symm (0, a)) := by
+  simp [cokerShiftedPrincipalEquivAdded]
+
 /-- For nonpositive shifts the kernel is computed by its removed old coordinate. -/
 @[simp] theorem kerShiftedPrincipalEquivRemoved_apply (D : CoefficientModel K I W)
     (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (f : LinearMap.ker (shiftedPrincipal D m)) :
     kerShiftedPrincipalEquivRemoved D m hm f = (oldCoordinateEquiv D m f.val).2 := by
   simp [kerShiftedPrincipalEquivRemoved]
 
+/-- The inverse explicit kernel equivalence reconstructs zero-common old coordinates. -/
+@[simp] theorem kerShiftedPrincipalEquivRemoved_symm_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (z : RemovedIndex m →₀ K) :
+    ((kerShiftedPrincipalEquivRemoved D m hm).symm z).val =
+      (oldCoordinateEquiv D m).symm (0, z) := by
+  simp [kerShiftedPrincipalEquivRemoved]
+
+end Ring
+
+section Ring
+
+variable [Ring K] [AddCommGroup W] [Module K W]
+
 /-- The shifted principal map and its Schur block have the same index. -/
 theorem index_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     (shiftedPrincipal D m).index = (removedToAdded D m).index := by
   rw [shiftedPrincipal, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv, index_fstProdCoprod]
 
+end Ring
+
+section Ring
+
+variable [Ring K] [AddCommMonoid W] [Module K W]
+
 /-- A solution of the Schur equation gives an element of `W` with the prescribed shifted principal
 data. -/
-theorem shiftedPrincipalSplit_shiftedPrincipal_actualRealizer (D : CoefficientModel K I W) (m : I
+theorem shiftedPrincipalSplit_shiftedPrincipal_ofOldCoordinates (D : CoefficientModel K I W) (m : I
     → ℤ)
     (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
     (z : RemovedIndex m →₀ K)
     (hz : removedToAdded D m z = y.2 - commonToAdded D m y.1) :
-    shiftedPrincipalSplit K m (shiftedPrincipal D m (actualRealizer D m y z)) = y := by
+    shiftedPrincipalSplit K m (shiftedPrincipal D m (ofOldCoordinates D m y.1 z)) = y := by
   rw [shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod]
-  simpa only [oldCoordinateEquiv_actualRealizer] using
+  simpa only [oldCoordinateEquiv_ofOldCoordinates] using
     fstProdCoprod_mk_eq_of_eq_sub (commonToAdded D m) (removedToAdded D m) y z hz
 
 /-- Exact realization criterion for arbitrary finitely supported shifted principal data. -/
@@ -351,20 +379,20 @@ theorem shiftedPrincipalEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ)
 
 /-- For split shifted data `(y_C, y₊)`, the inverse returns the element of `W` with old
 coordinates `(y_C, B⁻¹ (y₊ - A y_C))`. -/
-theorem shiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W) (m : I → ℤ)
+@[simp] theorem shiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) (q : PrincipalIndex I →₀ K) :
     (shiftedPrincipalEquiv D m hB).symm q =
-      actualRealizer D m (shiftedPrincipalSplit K m q)
+      ofOldCoordinates D m (shiftedPrincipalSplit K m q).1
         ((LinearEquiv.ofBijective (removedToAdded D m) hB).symm
           ((shiftedPrincipalSplit K m q).2 -
             commonToAdded D m (shiftedPrincipalSplit K m q).1)) := by
-  simp [shiftedPrincipalEquiv, actualRealizer]
+  simp [shiftedPrincipalEquiv, ofOldCoordinates]
 
 end Ring
 
 section CommRing
 
-variable [CommRing K] [AddCommGroup W] [Module K W]
+variable [CommRing K] [AddCommMonoid W] [Module K W]
 
 /-- The determinant of the square Schur map after the supplied index equivalence. -/
 noncomputable def schurDeterminant (D : CoefficientModel K I W) (m : I → ℤ)
@@ -413,7 +441,7 @@ end CommRing
 
 section Field
 
-variable [Field K] [AddCommGroup W] [Module K W]
+variable [Field K] [AddCommMonoid W] [Module K W]
 
 /-- Over a field, bijectivity is equivalent to a nonzero finite Schur determinant. -/
 theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero

@@ -125,6 +125,18 @@ theorem card_removed_sub_card_added {I : Type*} [Fintype I] (m : I → ℤ) :
       intro i _
       omega
     _ = -∑ i, m i := by simp
+
+/-- Nonnegative shifts have no removed coordinates. -/
+theorem isEmpty_removedIndex_of_nonneg {I : Type*} (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) :
+    IsEmpty (RemovedIndex m) :=
+  ⟨fun e ↦ (not_lt_of_ge (hm e.val.fst)) (lt_of_lt_of_le e.property.1 e.property.2)⟩
+
+/-- Nonpositive shifts have no added coordinates. -/
+theorem isEmpty_addedIndex_of_nonpos {I : Type*} (m : I → ℤ) (hm : ∀ i, m i ≤ 0) :
+    IsEmpty (AddedIndex m) :=
+  ⟨fun a ↦ (not_lt_of_ge (le_trans a.property.2 (hm a.val.fst)))
+    (lt_of_lt_of_le Int.zero_lt_one a.property.1)⟩
+
 private def commonSubtypeEquiv {I : Type*} (m : I → ℤ) :
     {p : PrincipalIndex I // p.val.snd ≤ m p.val.fst} ≃ CommonIndex m :=
   Equiv.subtypeSubtypeEquivSubtypeInter (fun p : I × ℤ => p.2 ≤ 0)
@@ -146,7 +158,7 @@ noncomputable def oldIndexEquiv {I : Type*} (m : I → ℤ) :
   (Equiv.sumCompl fun p : PrincipalIndex I => p.val.snd ≤ m p.val.fst).symm |>.trans
     (Equiv.sumCongr (commonSubtypeEquiv m) (removedSubtypeEquiv m))
 /-- Splitting the old index preserves its underlying component and exponent. -/
-theorem sum_elim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
+theorem sumElim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
     Sum.elim (fun c : CommonIndex m => c.val) (fun r : RemovedIndex m => r.val)
       (oldIndexEquiv m p) = p.val := by
   by_cases h : p.val.snd ≤ m p.val.fst
@@ -156,13 +168,13 @@ theorem sum_elim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I
 /-- The inverse old-index split preserves a common coordinate. -/
 @[simp] theorem oldIndexEquiv_symm_inl_val {I : Type*} (m : I → ℤ) (c : CommonIndex m) :
     ((oldIndexEquiv m).symm (Sum.inl c)).val = c.val := by
-  have h := sum_elim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inl c))
+  have h := sumElim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inl c))
   simpa using h.symm
 
 /-- The inverse old-index split preserves a removed coordinate. -/
 @[simp] theorem oldIndexEquiv_symm_inr_val {I : Type*} (m : I → ℤ)
     (e : RemovedIndex m) : ((oldIndexEquiv m).symm (Sum.inr e)).val = e.val := by
-  have h := sum_elim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inr e))
+  have h := sumElim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inr e))
   simpa using h.symm
 
 private def ShiftBoundIndex {I : Type*} (m : I → ℤ) :=
@@ -204,7 +216,7 @@ noncomputable def shiftedIndexEquiv {I : Type*} (m : I → ℤ) :
       (Equiv.sumCongr (shiftedCommonSubtypeEquiv m) (addedSubtypeEquiv m))
 
 /-- Splitting the shifted index adds its component shift to the integer label. -/
-theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
+theorem sumElim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
     (p : PrincipalIndex I) :
     Sum.elim (fun c : CommonIndex m => c.val) (fun a : AddedIndex m => a.val)
       (shiftedIndexEquiv m p) =
@@ -234,7 +246,7 @@ theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
     (c : CommonIndex m) :
     ((shiftedIndexEquiv m).symm (Sum.inl c)).val =
       (c.val.fst, c.val.snd - m c.val.fst) := by
-  have h := sum_elim_shiftedIndexEquiv m
+  have h := sumElim_shiftedIndexEquiv m
     ((shiftedIndexEquiv m).symm (Sum.inl c))
   rw [Equiv.apply_symm_apply, Sum.elim_inl] at h
   rw [h]
@@ -245,7 +257,7 @@ theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
     (a : AddedIndex m) :
     ((shiftedIndexEquiv m).symm (Sum.inr a)).val =
       (a.val.fst, a.val.snd - m a.val.fst) := by
-  have h := sum_elim_shiftedIndexEquiv m
+  have h := sumElim_shiftedIndexEquiv m
     ((shiftedIndexEquiv m).symm (Sum.inr a))
   rw [Equiv.apply_symm_apply, Sum.elim_inr] at h
   rw [h]

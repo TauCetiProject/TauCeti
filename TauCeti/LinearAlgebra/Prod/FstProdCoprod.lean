@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.LinearMap.Index
+public import Mathlib.Algebra.Module.LinearMap.Index
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
@@ -100,17 +100,6 @@ theorem fstProdCoprod_mk_eq_of_eq_sub (A : C →ₗ[K] Eplus) (B : Eminus →ₗ
     fstProdCoprod A B (y.1, z) = y := by
   rw [fstProdCoprod_apply, hz, add_sub_cancel]
 
-
-end AddCommGroup
-
-section Ring
-
-variable {K : Type u} [Ring K]
-variable {C : Type v} {Eminus : Type w} {Eplus : Type x}
-variable [AddCommGroup C] [Module K C]
-variable [AddCommGroup Eminus] [Module K Eminus]
-variable [AddCommGroup Eplus] [Module K Eplus]
-
 /-- The shear `(x, y) ↦ (x, A x + y)` conjugates the full block to `id × B`. -/
 private theorem skewProd_symm_comp_fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     ((LinearEquiv.refl K C).skewProd (LinearEquiv.refl K Eplus) A).symm.toLinearMap ∘ₗ
@@ -134,6 +123,23 @@ theorem kerFstProdCoprodEquiv_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K
     LinearMap.coe_kerProdMapEquivOfInjective_apply,
     LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.refl_apply]
 
+/-- The inverse kernel equivalence inserts a zero first coordinate. -/
+@[simp]
+theorem kerFstProdCoprodEquiv_symm_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus)
+    (p : LinearMap.ker B) : ((kerFstProdCoprodEquiv A B).symm p).val = (0, p.val) := by
+  simp [kerFstProdCoprodEquiv]
+
+
+end AddCommGroup
+
+section Ring
+
+variable {K : Type u} [Ring K]
+variable {C : Type v} {Eminus : Type w} {Eplus : Type x}
+variable [AddCommGroup C] [Module K C]
+variable [AddCommGroup Eminus] [Module K Eminus]
+variable [AddCommGroup Eplus] [Module K Eplus]
+
 /-- The cokernel of the block is canonically the cokernel of the map `B`. -/
 noncomputable def cokerFstProdCoprodEquiv (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     ((C × Eplus) ⧸ LinearMap.range (fstProdCoprod A B)) ≃ₗ[K] Eplus ⧸ LinearMap.range B :=
@@ -145,6 +151,13 @@ noncomputable def cokerFstProdCoprodEquiv (A : C →ₗ[K] Eplus) (B : Eminus �
     (y : C × Eplus) :
     cokerFstProdCoprodEquiv A B (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (y.2 - A y.1) := by
+  simp [cokerFstProdCoprodEquiv]
+
+/-- The inverse cokernel equivalence inserts a zero first coordinate. -/
+@[simp] theorem cokerFstProdCoprodEquiv_symm_mk (A : C →ₗ[K] Eplus)
+    (B : Eminus →ₗ[K] Eplus) (y : Eplus) :
+    (cokerFstProdCoprodEquiv A B).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (0, y) := by
   simp [cokerFstProdCoprodEquiv]
 
 /-- The block and `B` have the same index. -/
