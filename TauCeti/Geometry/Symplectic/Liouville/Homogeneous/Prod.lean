@@ -70,7 +70,6 @@ theorem exists_contMDiff_isHomogeneousAtInfinity_not_comp_fst [FiniteDimensional
   intro h
   have heq := (isHomogeneousAtInfinity_comp_fst_iff Y).mp h x
   rw [b.eventuallyEq_one.mvfderiv_eq, b.eventuallyEq_one.eq_of_nhds] at heq
-  change mvfderiv I (fun _ : M ↦ (1 : ℝ)) x (Z x) = α * 1 at heq
-  simp [mvfderiv_const, Ne.symm hα] at heq
+  simp [Pi.one_def, mvfderiv_const, Ne.symm hα] at heq
 
 end TauCeti
