@@ -181,7 +181,6 @@ theorem restrictIdx_one : restrictIdx (g := 1) hp (fun _ ↦ by simp) = 1 :=
   weightHom_injective _ <| by rw [weightHom_restrictIdx, map_one, map_one]
 
 /-- Restriction to the roots with `p` is multiplicative. -/
-@[simp]
 theorem restrictIdx_mul {h : P.Aut} (hh : ∀ i, p (h.indexEquiv i) ↔ p i) :
     restrictIdx hp hg * restrictIdx hp hh =
       restrictIdx (g := g * h) hp fun i ↦ by simpa using (hg _).trans (hh i) :=

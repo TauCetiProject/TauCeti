@@ -139,7 +139,8 @@ theorem reflectionPerm_mem_leviRoots_iff {i : ι} (hi : i ∈ leviRoots P b J) (
   exact Submodule.sub_mem_iff_left _ (Submodule.smul_mem _ _ hi)
 
 variable {P b J} in
-/-- A root of the Levi subgroup of `J` has its coroot in the span of the simple coroots of `J`. -/
+/-- A root of the Levi subgroup of `J` has its coroot in the span of the simple coroots of `J`. The
+assumption is `[Fintype ι]` and not `[Finite ι]`, because `RootPairing.IsAnisotropic` needs it. -/
 theorem coroot_mem_span_of_mem_leviRoots [Fintype ι] [IsDomain R] [P.IsAnisotropic]
     {i : ι} (hi : i ∈ leviRoots P b J) :
     P.coroot i ∈ Submodule.span R (P.coroot '' (Subtype.val '' J)) := by

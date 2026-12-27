@@ -263,7 +263,6 @@ theorem leviAut_one : leviAut (b := b) (J := J) (δ := 1) (fun _ ↦ by simp) = 
   Equiv.restrictIdx_one _
 
 /-- Restriction to the Levi subgroup is multiplicative. -/
-@[simp]
 theorem leviAut_mul {ε : P.Aut} (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
     leviAut hδ * leviAut hε = leviAut (δ := δ * ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
   Equiv.restrictIdx_mul _ hδ hε
