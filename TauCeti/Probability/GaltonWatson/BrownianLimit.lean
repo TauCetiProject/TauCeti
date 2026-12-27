@@ -36,7 +36,8 @@ process.
 
 The limit of the walk is Donsker's theorem. The running infimum depends continuously on the path,
 so the walk above its running minimum converges jointly with the walk, and the height process
-is uniformly close to `2 / σ²` times the walk above its running minimum
+is uniformly close, up to `o(√n)` in probability, to `2 / σ²` times the walk above its running
+minimum
 (`MeasureTheory.Measure.tendsto_infinitePi_exists_lt_abs_forestHeight_sub_two_div_variance`).
 
 ## Main results

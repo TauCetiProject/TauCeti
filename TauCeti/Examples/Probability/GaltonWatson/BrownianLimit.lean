@@ -12,11 +12,12 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 /-!
 # Examples: the Brownian limit of the walk and the height process of a critical forest
 
-* For geometric offspring of parameter `½`, of variance `2`, the walk and the height process, both
-  divided by `√n`, have the same limit up to the running infimum: `√2 B` and `√2 (B - I)`.
+* For geometric offspring of parameter `½`, of variance `2`, the walk divided by `√2 √n` and the
+  height process divided by `√n` converge jointly in distribution to `B` and `√2 (B - I)`, where `I`
+  is the running infimum of the Brownian motion `B`.
 * The largest height among the vertices `k ≤ n`, divided by `√n`, converges in distribution to
   `2 / σ` times the maximum of `B - I`.
-* Up to the vertex `A n`, the walk divided by `σ √n` ends at a value of asymptotic variance `A`.
+* At the vertex `A n`, the walk divided by `σ √n` converges in distribution to `N(0, A)`.
 -/
 
 public section
@@ -30,7 +31,8 @@ namespace TauCeti.Examples.ForestBrownianLimit
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [IsProbabilityMeasure P] {B : Ω → C(I, ℝ)}
 
-/-- For geometric offspring of parameter `½`, the constant `2 / σ` is `√2`. -/
+/-- For geometric offspring of parameter `½`, where `σ = √2`, the walk is divided by `√2 √n` and the
+constant `2 / σ` in the limit of the height process divided by `√n` is `√2`. -/
 example (hB : IsBrownianOnUnit B P) :
     TendstoInDistribution (fun (n : ℕ) (x : ℕ → ℕ) ↦
         (interpolate n fun k ↦ (forestWalk x k : ℝ) / (√2 * √n),

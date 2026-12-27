@@ -17,7 +17,8 @@ Checks for `TauCeti.Probability.GaltonWatson.MaximalDiscrepancy`.
   the height process is compared with the walk above its running minimum itself.
 * The bound by finitely many fixed times holds for every constant `c`, also when the height process
   is not close to `c (S - I)`. For `c = 0` it concerns the maximum of the height process.
-* Closeness at fixed times is necessary for uniform closeness, as well as sufficient.
+* Closeness in probability at fixed times is necessary for uniform closeness in probability, as well
+  as sufficient.
 -/
 
 public section
@@ -31,7 +32,7 @@ namespace TauCeti.Examples.GaltonWatsonMaximalDiscrepancy
 open GaltonWatsonLocalLimit
 
 /-- Geometric offspring of parameter `½`: over the vertices `k < 2 n`, the height process and the
-walk above its running minimum differ by `o(√n)`. -/
+walk above its running minimum differ by `o(√n)` in probability, uniformly in `k`. -/
 example {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n : ℕ ↦ infinitePi (fun _ : ℕ ↦ geometricMeasure half)
       {x | ∃ k : ℕ, k < 2 * n ∧
@@ -56,7 +57,8 @@ example {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) : ∃ s : Finset ℝ≥0, �
       offspringMean_geometricMeasure_half (memLp_two_of_variance_ne_zero .of_discrete
         (by rw [variance_geometricMeasure_half]; exact two_ne_zero)) 0 1 hε hδ
 
-/-- Uniform closeness implies closeness at fixed times, for every offspring law. -/
+/-- Uniform closeness in probability implies closeness in probability at fixed times, for every
+offspring law. -/
 example {ν : Measure ℕ} [IsProbabilityMeasure ν] {c : ℝ}
     (h : ∀ A ε : ℝ, 0 < ε → Tendsto (fun n : ℕ ↦ infinitePi (fun _ : ℕ ↦ ν)
       {x | ∃ k : ℕ, k ≤ A * n ∧ ε * √n < |forestHeight x k - c *
