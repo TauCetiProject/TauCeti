@@ -5,23 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
-public import TauCeti.AlgebraicGeometry.Stack.Yoneda
-public import TauCeti.CategoryTheory.Bicategory.Functor.ModuliFunctor
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
-import TauCeti.CategoryTheory.Sites.Descent.Discrete.Moduli
 
 /-!
 # 2-fibre products of sheaves over a stack are sheaves
 
-A stack in groupoids over schemes whose fibres are thin, with `u`-small sets of isomorphism
-classes, is the stack in setoids of an fppf sheaf, the sheaf of isomorphism classes of its objects
-(`StackInGroupoids.exists_ofSheaf_of_isThin`). In particular, for morphisms `y : H ⟶ Y` and
-`f : G ⟶ Y` from fppf sheaves to a stack in groupoids `Y`, the 2-fibre product `H ×_Y G` is the
-stack in setoids of an fppf sheaf (`StackInGroupoids.exists_ofSheaf_twoFiberProduct`): an object
-over `T` is a triple of a section of `H`, a section of `G` and an isomorphism of their images in
-`Y`, and it has no automorphisms.
+For morphisms `y : H ⟶ Y` and `f : G ⟶ Y` from fppf sheaves to a stack in groupoids `Y`, the 2-fibre
+product `H ×_Y G` is the stack in setoids of an fppf sheaf
+(`StackInGroupoids.exists_ofSheaf_twoFiberProduct`): an object over `T` is a triple of a section of
+`H`, a section of `G` and an isomorphism of their images in `Y`, and it has no automorphisms.
 
 So the question whether `f` is representable by algebraic spaces is a question about a sheaf `F`
 over `h_T`, for each `y : h_T ⟶ Y`. This file also describes the change of `F` along a morphism of
@@ -33,8 +27,6 @@ with `f` (`StackInGroupoids.exists_presentation_pullback`). This is used to desc
 
 In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
 
-* `exists_ofSheaf_of_isThin`: a stack in groupoids with thin fibres and small sets of isomorphism
-  classes is the stack in setoids of an fppf sheaf.
 * `exists_ofSheaf_twoFiberProduct`: a 2-fibre product of fppf sheaves over a stack in groupoids is
   the stack in setoids of an fppf sheaf.
 * `exists_presentation_pullback`: the base change of such a presentation along a morphism of
@@ -53,21 +45,6 @@ open _root_.AlgebraicGeometry TauCeti.Stack
 universe u
 
 namespace StackInGroupoids
-
-/-- **Stacks in setoids are sheaves.** A stack in groupoids over schemes whose fibres are thin, and
-have `u`-small sets of isomorphism classes, is equivalent to the stack in setoids of an fppf
-sheaf. -/
-theorem exists_ofSheaf_of_isThin (X : StackInGroupoids.{u})
-    [∀ a, Quiver.IsThin (X.toSchPseudofunctor.obj a)]
-    [FunctorToTypes.Small.{u} X.toSchPseudofunctor.moduliFunctor] :
-    ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u))
-      (φ : (ofSheaf F).toSchPseudofunctor ⟶ X.toSchPseudofunctor),
-      ∀ S, (φ.app S).toFunctor.IsEquivalence := by
-  let ψ := Pseudofunctor.toModuliPresheaf.{u + 1} X.toSchPseudofunctor
-  have hF := (Pseudofunctor.isStack_ofPresheaf_iff.{u + 1} _ Scheme.fppfTopology).1
-    ((Pseudofunctor.isStack_iff_of_isEquivalence ψ fun _ ↦ inferInstance).1 X.isStack)
-  let E := ψ.equivalenceOfIsEquivalence
-  exact ⟨⟨_, (isSheaf_iff_isSheaf_of_type _ _).2 hF⟩, E.inv, fun S ↦ E.isEquivalence_inv_app S⟩
 
 variable {Y : StackInGroupoids.{u}} {G H : Sheaf Scheme.fppfTopology.{u} (Type u)}
 

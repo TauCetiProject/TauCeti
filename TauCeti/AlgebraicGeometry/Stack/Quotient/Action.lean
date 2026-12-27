@@ -180,6 +180,56 @@ theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
   exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
     (Over.isPullback_sigmaPresheafMap hsq) ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
 
+namespace StackInGroupoids.sheafActionQuotient
+
+section Sheaf
+
+variable {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}} (𝒳 : Sheaf.MulActionSheaf 𝒢)
+
+/-- The projection `𝒳 ⟶ [𝒳/𝒢]` to the quotient stack of an action of a sheaf of groups, from the
+total sheaf of `𝒳` on all schemes, whose sections over `T` are the pairs of a morphism `T ⟶ S` and
+a section of `𝒳` over it. -/
+noncomputable def π : Hom (ofSheaf ⟨_, isSheaf_sigmaOver_actionGroupoid_X 𝒳⟩)
+    (sheafActionQuotient 𝒳) :=
+  quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)
+
+/-- The projection `𝒳 ⟶ [𝒳/𝒢]` is that of the quotient of the action groupoid. -/
+lemma π_def : π 𝒳 = quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳) :=
+  (rfl)
+
+/-- Every object of `[𝒳/𝒢]` over a scheme `T` comes fppf locally on `T` from a section of `𝒳`. -/
+instance isLocallyEssSurj_π : (π 𝒳).IsLocallyEssSurj Scheme.fppfTopology :=
+  quotient.isLocallyEssSurj_π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)
+
+end Sheaf
+
+variable {G : Grp (Over S)}
+  (𝒳 : Sheaf.MulActionSheaf ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G))
+
+/-- **Properties of `𝒳 ⟶ [𝒳/G]`.** Let `Q` be a property of affine morphisms of schemes which is
+stable under base change, local on the target and satisfies fppf descent. If `G ⟶ S` has `Q`, then
+the projection `𝒳 ⟶ [𝒳/G]` is representable by morphisms of schemes with `Q`. -/
+theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
+    [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
+    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
+    (hG : Q G.X.hom) : RepresentableProperty Q.presheaf (π 𝒳) :=
+  quotient.representableProperty_presheaf_π (isSheaf_sigmaOver_actionGroupoid_X 𝒳) hQ
+    (isSheaf_sigmaOver_actionGroupoid_R 𝒳) (presheaf_sigmaOver_actionGroupoid_s hG 𝒳)
+
+/-- **Smooth atlases of quotient stacks by group schemes.** If `G` is smooth and affine over `S`,
+the composite of an étale atlas `U ⟶ 𝒳` with the projection `𝒳 ⟶ [𝒳/G]` is a smooth atlas. -/
+theorem smoothAtlas_comp_π [Smooth G.X.hom] [IsAffineHom G.X.hom] {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ 𝒳.actionGroupoid.sigmaOver.X} (ha : Spaces.EtaleAtlas a) :
+    SmoothAtlas ((ofSheafMap (F := Scheme.fppfTopology.yoneda.obj U)
+      (G := ⟨_, isSheaf_sigmaOver_actionGroupoid_X 𝒳⟩) ⟨a⟩ :
+        (ofScheme U).toSchPseudofunctor ⟶ _) ≫ π 𝒳) := by
+  have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
+  exact quotient.smoothAtlas_comp_π (isSheaf_sigmaOver_actionGroupoid_X 𝒳)
+    (isSheaf_sigmaOver_actionGroupoid_R 𝒳)
+    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ 𝒳) ha
+
+end StackInGroupoids.sheafActionQuotient
+
 /-- **Quotient stacks by smooth affine group schemes are algebraic.** Let `G` be a group scheme,
 smooth and affine over `S`, whose sheaf of points acts on a sheaf `𝒳` on the big fppf site of `S`.
 If `𝒳` is an algebraic space over `S`, then the quotient stack `[𝒳/G]` is an algebraic stack (the
@@ -189,13 +239,11 @@ theorem IsAlgebraicStack.sheafActionQuotient {G : Grp (Over S)} [Smooth G.X.hom]
     (𝒳 : Sheaf.MulActionSheaf ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G))
     (h𝒳 : Spaces.IsAlgebraicSpaceOver S 𝒳.sheaf.obj) :
     IsAlgebraicStack (StackInGroupoids.sheafActionQuotient 𝒳) := by
-  have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
   have hX : Spaces.IsAlgebraicSpace 𝒳.actionGroupoid.sigmaOver.X := by
     rw [GroupoidObject.sigmaOver_X]
     exact (Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 h𝒳
-  rw [StackInGroupoids.sheafActionQuotient_def]
-  exact .quotient _ hX (StackInGroupoids.isSheaf_sigmaOver_actionGroupoid_R 𝒳)
-    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ 𝒳)
+  obtain ⟨U, a, ha⟩ := hX.exists_etaleAtlas
+  exact .of_smoothAtlas (StackInGroupoids.sheafActionQuotient.smoothAtlas_comp_π 𝒳 ha)
 
 variable (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
 
@@ -249,9 +297,8 @@ lemma ofSchemeToObjects_app_toFunctor_obj {T : Scheme.{u}} (f : T ⟶ X.left) :
           ⟨f ≫ X.hom, (GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X
             (op (Over.mk (f ≫ X.hom)))).symm (Over.homMk f)⟩ := by
   rw [ofSchemeToObjects_def, ofSheafMap_def, yonedaIsoX_def]
-  refine (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op T)).injective ?_
-  refine (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj.{u + 1} _ _).trans
-    (Eq.trans ?_ (Equiv.apply_symm_apply _ _).symm)
+  refine (Pseudofunctor.ofPresheafMap_app_toFunctor_obj_objEquiv_symm.{u + 1} _ _).trans
+    (congrArg _ ?_)
   refine (Over.sigmaPresheafIsoYoneda_inv_app_apply _ (op T) f).trans ?_
   exact Over.sigmaPresheaf_mk_inj.2
     (GrothendieckTopology.uliftYonedaMulActionSheafRepresentableBy_homEquiv G X _)
@@ -259,12 +306,12 @@ lemma ofSchemeToObjects_app_toFunctor_obj {T : Scheme.{u}} (f : T ⟶ X.left) :
 /-- The projection `X ⟶ [X/G]`. -/
 noncomputable def π :
     (ofScheme X.left).toSchPseudofunctor ⟶ (actionQuotient G X).toSchPseudofunctor :=
-  ofSchemeToObjects G X ≫ quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _)
+  ofSchemeToObjects G X ≫
+    sheafActionQuotient.π ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X)
 
-/-- The projection `X ⟶ [X/G]` is that of the quotient of the action groupoid, on the functor of
-points of `X`. -/
-lemma π_def : π G X =
-    ofSchemeToObjects G X ≫ quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _) :=
+/-- The projection `X ⟶ [X/G]` is that of the quotient of the functor of points of `X`. -/
+lemma π_def : π G X = ofSchemeToObjects G X ≫
+    sheafActionQuotient.π ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X) :=
   (rfl)
 
 /-- Every object of `[X/G]` over a scheme `T` comes fppf locally on `T` from a morphism to `X`. -/
@@ -273,7 +320,7 @@ instance isLocallyEssSurj_π : (π G X).IsLocallyEssSurj Scheme.fppfTopology := 
     Pseudofunctor.StrongTrans.isLocallyEssSurj_of_essSurj _ fun _ ↦ inferInstance
   rw [π_def]
   exact Pseudofunctor.StrongTrans.isLocallyEssSurj_comp (J := Scheme.fppfTopology)
-    (ofSchemeToObjects G X) (quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _))
+    (ofSchemeToObjects G X) (sheafActionQuotient.π _)
 
 /-- **Properties of `X ⟶ [X/G]`.** Let `Q` be a property of affine morphisms of schemes which is
 stable under base change, local on the target and satisfies fppf descent. If `G ⟶ S` has `Q`, then
@@ -284,19 +331,13 @@ theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
     (hG : Q G.X.hom) : RepresentableProperty Q.presheaf (π G X) := by
   refine (representableProperty_iff_of_sourceEquiv (ofSchemeToObjects G X)
     (eqToIso (π_def G X).symm)).2 ?_
-  exact quotient.representableProperty_presheaf_π (isSheaf_sigmaOver_actionGroupoid_X _) hQ
-    (isSheaf_sigmaOver_actionGroupoid_R _) (presheaf_sigmaOver_actionGroupoid_s hG
-      ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X))
+  exact sheafActionQuotient.representableProperty_presheaf_π _ hQ hG
 
 /-- **The smooth atlas of a quotient stack.** If `G` is smooth and affine over `S`, the projection
 `X ⟶ [X/G]` is a smooth atlas. -/
 theorem smoothAtlas_π [Smooth G.X.hom] [IsAffineHom G.X.hom] : SmoothAtlas (π G X) := by
-  have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
   rw [π_def, ofSchemeToObjects_def]
-  exact quotient.smoothAtlas_comp_π (isSheaf_sigmaOver_actionGroupoid_X _)
-    (isSheaf_sigmaOver_actionGroupoid_R _)
-    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ _)
-    (.of_isIso (yonedaIsoX G X).hom)
+  exact sheafActionQuotient.smoothAtlas_comp_π _ (.of_isIso (yonedaIsoX G X).hom)
 
 /-- **The quotient by the trivial group.** If the structure morphism of the group scheme `G` is an
 isomorphism, that is, if `G` is trivial, then the projection `X ⟶ [X/G]` is an equivalence on
@@ -304,7 +345,8 @@ fibres. -/
 theorem isEquivalence_π_app [IsIso G.X.hom] (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
     ((π G X).app T).toFunctor.IsEquivalence := by
   let 𝒳 := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X
-  have : ((quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)).app T).toFunctor.IsEquivalence := by
+  have : ((sheafActionQuotient.π 𝒳).app T).toFunctor.IsEquivalence := by
+    rw [sheafActionQuotient.π_def]
     refine Stack.quotient.isEquivalence_π_app Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver
       ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) ?_ T.as.unop
     -- All sections of the trivial group are equal, so every arrow `(g, x)` is the identity of `x`.
@@ -312,14 +354,12 @@ theorem isEquivalence_π_app [IsIso G.X.hom] (T : LocallyDiscrete Scheme.{u}ᵒ�
     have hg : g = 1 := (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).injective
       (Over.OverMorphism.ext ((cancel_mono G.X.hom).1 (by rw [Over.w, Over.w])))
     subst hg
-    let e := 𝒳.actionGroupoid.e
-    let s := 𝒳.actionGroupoid.s
-    exact ((congrArg ((Over.sigmaPresheafMap e).app U)
-      (Over.sigmaPresheafMap_app_apply s U ⟨a, (1, x)⟩)).trans
-        (Over.sigmaPresheafMap_app_apply e U ⟨a, x⟩)).symm
+    rw [GroupoidObject.sigmaOver_s, GroupoidObject.sigmaOver_e, Over.sigmaPresheafMap_app_apply,
+      Over.sigmaPresheafMap_app_apply, Sheaf.MulActionSheaf.actionGroupoid.s_app_apply,
+      Sheaf.MulActionSheaf.actionGroupoid.e_app_apply]
   rw [π_def]
   exact Pseudofunctor.StrongTrans.isEquivalence_comp_app (ofSchemeToObjects G X)
-    (quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) T
+    (sheafActionQuotient.π 𝒳) T
 
 section SigmaOver
 
@@ -406,7 +446,7 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
       ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f) =
         ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
           ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := 𝒢.X) (op T)).symm ⟨f ≫ X.hom, x⟩) := by
-    rw [π_def]
+    rw [π_def, sheafActionQuotient.π_def]
     exact congrArg ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
       (ofSchemeToObjects_app_toFunctor_obj G X f)
   let T' : LocallyDiscrete (Over S)ᵒᵖ := .mk (op (Over.mk (f ≫ X.hom)))
@@ -415,9 +455,8 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
       T').toFunctor.obj x' =
         (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) T'.as).symm
           (Over.homMk f) := by
-    refine (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} T'.as).injective ?_
-    refine (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj.{u + 1} _ _).trans
-      (Eq.trans ?_ (Equiv.apply_symm_apply _ _).symm)
+    refine (Pseudofunctor.ofPresheafMap_app_toFunctor_obj_objEquiv_symm.{u + 1} _ _).trans
+      (congrArg _ ?_)
     exact (Stack.quotient.uliftYonedaToYoneda_app_apply J G X T'.as x).trans
       (Equiv.apply_symm_apply _ _)
   ((toSigmaOver G X).app (.mk (op T))).toFunctor.mapIso (eqToIso hf) ≪≫
@@ -444,20 +483,27 @@ noncomputable def πCompToSigmaOverIso : π G X ≫ toSigmaOver G X ≅
   let F := CategoryTheory.Over.actionQuotient G.X X
   let Y : Over S := Over.mk (𝟙 X.left ≫ X.hom)
   let i : Y ⟶ X := Over.homMk (𝟙 X.left)
-  -- By the 2-Yoneda lemma, it is enough to compare the values at the identity of `X`.
+  let ξ := (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)
   have h : (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op Y)).symm i =
-      ((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)).map i.op.toLoc).toFunctor.obj
-        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
-    (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op Y)).injective
-      ((Equiv.apply_symm_apply _ _).trans
-        ((Pseudofunctor.ofPresheaf.objEquiv_map_toFunctor_obj.{u + 1} (P := yoneda.obj X)
-          i.op.toLoc _).trans ((congrArg ((yoneda.obj X).map i.op)
-            (Equiv.apply_symm_apply _ (𝟙 X))).trans (Category.comp_id i))).symm)
+      ((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)).map i.op.toLoc).toFunctor.obj ξ := by
+    have h := Pseudofunctor.eq_map_obj_ofPresheaf_objEquiv_symm_id.{u + 1} X
+      ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op Y)).symm i)
+    rwa [Equiv.apply_symm_apply] at h
+  let p := ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)
+  let q := Pseudofunctor.yonedaPullbackObj.{u + 1}
+    (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1} (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)))
+      X.left ⟨X.hom, ξ⟩ ≫ Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1} p
+  -- The value of the right-hand side at the identity of `X`.
+  have hq : (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} F Y.hom).obj ((p.app (.mk (op Y))
+      ).toFunctor.obj (((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)).map i.op.toLoc
+        ).toFunctor.obj ξ)) = (Pseudofunctor.yonedaEvaluation.{u + 1} _ X.left).obj q := by
+    rw [Pseudofunctor.yonedaEvaluation_obj]
+    sorry
+  -- By the 2-Yoneda lemma, it is enough to compare the values at the identity of `X`.
   (Pseudofunctor.yonedaEquiv.{u + 1} _ X.left).fullyFaithfulFunctor.preimageIso
     (toSigmaOverObjπIso (G := G) (𝟙 X.left) ≪≫
       (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} F Y.hom).mapIso
-        (((ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)).app
-          (.mk (op Y))).toFunctor.mapIso (eqToIso h)))
+        ((p.app (.mk (op Y))).toFunctor.mapIso (eqToIso h)) ≪≫ eqToIso hq)
 
 end SigmaOver
 

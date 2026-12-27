@@ -141,6 +141,12 @@ lemma pullId_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op
   (rfl)
 
 variable (F) in
+/-- The inverse of `pullId` is a component of the unit comparison of `F`. -/
+lemma pullId_inv {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) :
+    (pullId F e h x).inv = (F.mapId' e.op.toLoc (by rw [h]; rfl)).inv.toNatTrans.app x :=
+  (rfl)
+
+variable (F) in
 @[reassoc]
 lemma pullId_hom_naturality {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) {x y : F.obj (.mk (op X))}
     (f : x ⟶ y) : (pull F e).map f ≫ (pullId F e h y).hom = (pullId F e h x).hom ≫ f :=

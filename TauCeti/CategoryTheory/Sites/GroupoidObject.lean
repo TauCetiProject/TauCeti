@@ -145,6 +145,14 @@ lemma c_e' {U : Cᵒᵖ} (f : G.R.obj U) (y : G.X.obj U)
   exact G.c_e f
 
 variable {G} in
+/-- Composition respects equality of both arrows. -/
+lemma c_congr {U : Cᵒᵖ} {f f' g g' : G.R.obj U} (hf : f = f') (hg : g = g')
+    (h : G.t.app U f = G.s.app U g) (h' : G.t.app U f' = G.s.app U g') :
+    G.c f g h = G.c f' g' h' := by
+  subst hf hg
+  rfl
+
+variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
 `e : X ⟶ R` are a section of the source `s : R ⟶ X`. -/
 lemma isSeparated_X {J : GrothendieckTopology C} (hR : Presieve.IsSeparated J G.R) :

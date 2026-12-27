@@ -58,15 +58,6 @@ private lemma pullComp_inv_arr {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (�
   rw [sigmaOver.pullComp_inv, toPseudofunctor_mapComp', eqToIso.inv]
   exact (congrArg Fiber.Hom.arr (Cat.eqToHom_app _ _ _ z)).trans (toPseudofunctor_eqToHom_arr _)
 
-/-- The unit comparisons `mapId'` of the pseudofunctor of `G` are identity arrows. -/
-private lemma mapId'_hom_app_arr {a : LocallyDiscrete (Over S)ᵒᵖ} (u : a ⟶ a) (hu : u = 𝟙 a)
-    (x : (toPseudofunctor.{w'} G).obj a) :
-    (((toPseudofunctor.{w'} G).mapId' u hu).hom.toNatTrans.app x).arr =
-      G.e.app a.as (((toPseudofunctor.{w'} G).map u).toFunctor.obj x).as := by
-  subst hu
-  rw [mapId'_eq_mapId]
-  exact toPseudofunctor_mapId_hom_app_arr x
-
 /-- The inverses of the comparisons `pullId` of the pseudofunctor of `G` are identity arrows. -/
 private lemma pullId_inv_arr {X : Over S} (x : (toPseudofunctor.{w'} G).obj (.mk (op X)))
     (e : X ⟶ X) (h : e = 𝟙 X) :
@@ -74,7 +65,7 @@ private lemma pullId_inv_arr {X : Over S} (x : (toPseudofunctor.{w'} G).obj (.mk
   have hhom : (sigmaOver.pullId (toPseudofunctor.{w'} G) e h x).hom.arr =
       G.e.app _ ((sigmaOver.pull (toPseudofunctor.{w'} G) e).obj x).as := by
     rw [sigmaOver.pullId_hom]
-    exact mapId'_hom_app_arr _ _ x
+    exact toPseudofunctor_mapId'_hom_app_arr _ _ x
   exact (toPseudofunctor_comp_arr_of_right _ hhom).symm.trans
     ((congrArg Fiber.Hom.arr
       (sigmaOver.pullId (toPseudofunctor.{w'} G) e h x).inv_hom_id).trans
@@ -84,13 +75,6 @@ private lemma pullId_inv_arr {X : Over S} (x : (toPseudofunctor.{w'} G).obj (.mk
 private lemma map_vert_rfl (P : (Over S)ᵒᵖ ⥤ Type v) {T : C} {a : T ⟶ S}
     (x : P.obj (op (Over.mk a))) : P.map (sigmaOver.vert (rfl : a = a)).op x = x := by
   rw [sigmaOver.vert_rfl, op_id, Functor.map_id_apply]
-
-/-- Composition in `G` respects equality of the second arrow. -/
-private lemma c_congr {U : (Over S)ᵒᵖ} {r r₁ r₂ : G.R.obj U} (h : r₁ = r₂)
-    (h₁ : G.t.app U r = G.s.app U r₁) (h₂ : G.t.app U r = G.s.app U r₂) :
-    G.c r r₁ h₁ = G.c r r₂ h₂ := by
-  subst h
-  rfl
 
 variable (G) in
 /-- The comparison `sigmaOverToPseudofunctor` on fibres over `T`: it sends a morphism `a : T ⟶ S`
@@ -120,7 +104,7 @@ def sigmaOverFiberFunctor (T : C) : sigmaOver.Obj (toPseudofunctor.{w'} G) T ⥤
       f.t_arr.trans ((toPseudofunctor_map_obj_as _ y).trans (map_vert_rfl G.X y.as))
     refine Fiber.hom_ext ((sigmaPresheaf_mk_inj.2 ?_).trans
       (sigmaOver_c_mk G a f.arr g.arr (hf.trans g.s_arr.symm)).symm)
-    exact (toPseudofunctor_comp_arr f _).trans (c_congr
+    exact (toPseudofunctor_comp_arr f _).trans (c_congr rfl
       ((toPseudofunctor_comp_arr_of_right _ (pullComp_inv_arr _ _ _ _ _)).trans
         ((toPseudofunctor_map_map_arr _ g).trans (map_vert_rfl G.R g.arr))) _ _)
 

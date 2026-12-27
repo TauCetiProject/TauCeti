@@ -68,6 +68,6 @@ theorem exists_fppfCover_lift (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPs
   obtain ⟨𝒰, h⟩ := exists_fppfCover_lift_obj g ((yonedaEquiv T Y).functor.obj y)
   refine ⟨𝒰, fun i ↦ ?_⟩
   obtain ⟨t, ⟨e⟩⟩ := h i
-  exact ⟨t, nonempty_ofSheafMap_yoneda_map_comp_iso y (𝒰.f i) _ e.symm⟩
+  exact ⟨t, ⟨(yonedaEquiv _ Y).functor.preimageIso (yonedaEquivObjCompIso y (𝒰.f i) ≪≫ e.symm)⟩⟩
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

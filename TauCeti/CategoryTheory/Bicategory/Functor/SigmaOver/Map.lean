@@ -22,6 +22,10 @@ is.
 
 * `CategoryTheory.Pseudofunctor.sigmaOver.mapFiber η T`: the functor on fibres over `T`.
 * `CategoryTheory.Pseudofunctor.sigmaOver.mapStrongTrans η`: the strong transformation.
+* `CategoryTheory.Pseudofunctor.sigmaOver.mapStrongTransId`,
+  `CategoryTheory.Pseudofunctor.sigmaOver.mapStrongTransComp`,
+  `CategoryTheory.Pseudofunctor.sigmaOver.mapStrongTransMapIso`: the extension respects identities,
+  composites and invertible modifications.
 * `CategoryTheory.Pseudofunctor.sigmaOver.fullyFaithfulMapFiber`: it is fully faithful on the fibre
   over `T` if `η` is fully faithful on the fibres over all morphisms `T ⟶ S`.
 * `CategoryTheory.Pseudofunctor.sigmaOver.isEquivalence_mapStrongTrans_app`: it is an equivalence on
@@ -83,7 +87,7 @@ lemma pullObjIso_hom_comp_pullId_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X)
 /-- The comparison `pullObjIso` along a morphism equal to an identity, in terms of the inverses of
 the comparisons `pullId`. -/
 @[reassoc]
-lemma map_pullId_inv_comp_natIso_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X)
+lemma map_pullId_inv_comp_pullObjIso_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X)
     (x : F.obj (.mk (op X))) :
     (appFunctor η X).map (pullId F e h x).inv ≫ (pullObjIso η e x).hom =
       (pullId F' e h ((appFunctor η X).obj x)).inv := by
@@ -93,7 +97,7 @@ lemma map_pullId_inv_comp_natIso_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X)
 /-- The comparison `pullObjIso` along a composite, in terms of the inverses of the comparisons
 `pullComp`. -/
 @[reassoc]
-lemma map_pullComp_inv_comp_natIso_hom {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
+lemma map_pullComp_inv_comp_pullObjIso_hom {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
     (h : φ ≫ ψ = χ) (z : F.obj (.mk (op Z))) :
     (appFunctor η X).map (pullComp F φ ψ χ h z).inv ≫ (pullObjIso η χ z).hom =
       (pullObjIso η φ ((pull F ψ).obj z)).hom ≫ (pull F' φ).map (pullObjIso η ψ z).hom ≫
@@ -109,10 +113,10 @@ def mapFiber (T : C) : Obj F T ⥤ Obj F' T where
     (pullObjIso η (vert (Hom.base_eq (X := X) (Y := Y) f)) Y.fiber).hom⟩
   map_id X := by
     ext
-    exact map_pullId_inv_comp_natIso_hom η _ _ _
+    exact map_pullId_inv_comp_pullObjIso_hom η _ _ _
   map_comp {X Y Z} f g := by
     ext
-    simp only [comp_fiber, Functor.map_comp, Category.assoc, map_pullComp_inv_comp_natIso_hom,
+    simp only [comp_fiber, Functor.map_comp, Category.assoc, map_pullComp_inv_comp_pullObjIso_hom,
       pullObjIso_hom_naturality_assoc]
 
 /-- The naturality of the isomorphisms of `mapFiberNatIso`, in the fibres of `F'`. -/
@@ -131,7 +135,7 @@ private lemma pullObjIso_hom_naturality_aux {T T' : C} (g : T' ⟶ T) {a b : T �
             (pullComp F' (vert (congrArg (g ≫ ·) h)) (lift g b) χ h₂
               ((appFunctor η _).obj y)).hom := by
   simp only [Functor.map_comp, Category.assoc]
-  rw [← pullObjIso_hom_comp_pullComp_hom, map_pullComp_inv_comp_natIso_hom_assoc,
+  rw [← pullObjIso_hom_comp_pullComp_hom, map_pullComp_inv_comp_pullObjIso_hom_assoc,
     pullObjIso_hom_naturality_assoc]
 
 /-- The composition coherence of `mapStrongTrans`, in the fibres of `F'`. -/
@@ -152,11 +156,14 @@ private lemma pullObjIso_hom_comp_aux {W X Y Z : Over S} (φ : W ⟶ X) (ψ : X 
 def mapFiberNatIso {T T' : C} (g : T' ⟶ T) :
     map F g ⋙ mapFiber η T' ≅ mapFiber η T ⋙ map F' g :=
   NatIso.ofComponents (fun X ↦ (ι F' (g ≫ X.base)).mapIso (pullObjIso η (lift g X.base) X.fiber))
-    fun {X Y} f ↦ hom_ext ((comp_ι_map_fiber (pullObjIso η (lift g Y.base) Y.fiber).hom
-      ((mapFiber η T').map ((map F g).map f))).trans
-        ((pullObjIso_hom_naturality_aux η g (Hom.base_eq f) (Hom.fiber f) _ _ _).trans
+    fun {X Y} f ↦ hom_ext <| by
+      -- Evaluate the fibres of both composites with the images under `ι` of the comparisons.
+      refine (comp_ι_map_fiber (pullObjIso η (lift g Y.base) Y.fiber).hom
+        ((mapFiber η T').map ((map F g).map f))).trans (Eq.trans ?_
           (ι_map_comp_fiber (pullObjIso η (lift g X.base) X.fiber).hom
-            ((map F' g).map ((mapFiber η T).map f))).symm))
+            ((map F' g).map ((mapFiber η T).map f))).symm)
+      rw [mapFiber_map_fiber, map_map_fiber, map_map_fiber, mapFiber_map_fiber]
+      exact pullObjIso_hom_naturality_aux η g (Hom.base_eq f) (Hom.fiber f) _ _ _
 
 /-- The isomorphism `mapFiberNatIso` is given by the comparisons `pullObjIso`. -/
 @[simp]
@@ -173,6 +180,9 @@ private lemma mapFiberNatIso_id {T : C} (X : Obj F T) :
   refine hom_ext ((ι_map_comp_fiber (pullObjIso η (lift (𝟙 T) X.base) X.fiber).hom
     ((mapId F' T).hom.app ((mapFiber η T).obj X))).trans ?_)
   rw [mapId_hom_app_fiber, mapFiber_map_fiber, mapId_hom_app_fiber, Functor.map_id]
+  -- The objects of the identities are projections of `(mapFiber η T).obj X` and
+  -- `(map F (𝟙 T)).obj X`, which occur in the types of the morphisms, so `rw` does not find the
+  -- identities.
   exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The composition coherence of `mapStrongTrans`. -/
@@ -236,6 +246,185 @@ lemma mapStrongTrans_naturality_hom_toNatTrans_app {T T' : LocallyDiscrete Cᵒ�
       (mapFiberNatIso η g.as.unop).hom.app X :=
   (rfl)
 
+section Functoriality
+
+/-! The functors on fibres of `𝟙 F` and `η ≫ θ` agree with the identity and with the composite of the
+functors of `η` and `θ` only by definition, as do the objects in the types of the morphisms below.
+So the identities and associativities of composites in this section are given as terms, where `rw`
+would not find them. -/
+
+variable {F'' : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'}} (θ : F' ⟶ F'')
+
+/-- Isomorphisms on the fibres of `F'` which are compatible with two strong transformations from
+`sigmaOver F` to `sigmaOver F'` form an invertible modification. -/
+private def isoOfFiber {ω₁ ω₂ : sigmaOver F ⟶ sigmaOver F'}
+    (α : ∀ T : C, (ω₁.app (.mk (op T))).toFunctor ≅ (ω₂.app (.mk (op T))).toFunctor)
+    (h : ∀ {T T' : C} (g : T' ⟶ T) (X : Obj F T),
+      (α T').hom.app ((map F g).obj X) ≫ (ω₂.naturality g.op.toLoc).hom.toNatTrans.app X =
+        (ω₁.naturality g.op.toLoc).hom.toNatTrans.app X ≫ (map F' g).map ((α T).hom.app X)) :
+    ω₁ ≅ ω₂ :=
+  StrongTrans.isoMk (fun T ↦ Cat.Hom.isoMk (α T.as.unop)) fun g ↦ by
+    ext X
+    exact h g.as.unop X
+
+/-- The comparison `pullObjIso` of an identity transformation is the identity. -/
+lemma pullObjIso_id_hom {X Y : Over S} (φ : X ⟶ Y) (y : F.obj (.mk (op Y))) :
+    (pullObjIso (𝟙 F) φ y).hom = 𝟙 ((pull F φ).obj y) :=
+  (StrongTrans.naturalityObjIso_hom _ _ _).trans (StrongTrans.id_naturality_hom_app _ y)
+
+/-- The comparison `pullObjIso` of a composite of strong transformations. -/
+lemma pullObjIso_comp_hom {X Y : Over S} (φ : X ⟶ Y) (y : F.obj (.mk (op Y))) :
+    (pullObjIso (η ≫ θ) φ y).hom = (appFunctor θ X).map (pullObjIso η φ y).hom ≫
+      (pullObjIso θ φ ((appFunctor η Y).obj y)).hom := by
+  rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom,
+    StrongTrans.naturalityObjIso_hom]
+  exact StrongTrans.comp_naturality_hom_app η θ φ.op.toLoc y
+
+/-- The functor `mapFiber η T` sends the image under `ι` of a morphism of `F` to the image under `ι`
+of its image under `η`. -/
+@[simp]
+lemma mapFiber_map_ι_map {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))} (m : x ⟶ y) :
+    (mapFiber η T).map ((ι F a).map m) = (ι F' a).map ((appFunctor η _).map m) := by
+  have key : (appFunctor η _).map (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫
+      (pullObjIso η (vert rfl) y).hom =
+        (appFunctor η _).map m ≫ (pullId F' (vert rfl) (vert_rfl a) _).inv := by
+    rw [Functor.map_comp, Category.assoc, map_pullId_inv_comp_pullObjIso_hom]
+  exact hom_ext key
+
+variable {η} {η' : F ⟶ F'}
+
+/-- The naturality of the isomorphisms of `mapStrongTransMapIso`, in the fibres of `F'`. -/
+private lemma map_comp_pullObjIso_hom_comp_map_app (Γ : η ⟶ η') {X Y : Over S} (φ : X ⟶ Y)
+    {x : F.obj (.mk (op X))} {y : F.obj (.mk (op Y))} (f : x ⟶ (pull F φ).obj y) :
+    ((appFunctor η X).map f ≫ (pullObjIso η φ y).hom) ≫
+        (pull F' φ).map ((Γ.as.app (.mk (op Y))).toNatTrans.app y) =
+      (Γ.as.app (.mk (op X))).toNatTrans.app x ≫
+        (appFunctor η' X).map f ≫ (pullObjIso η' φ y).hom := by
+  rw [Category.assoc, ← StrongTrans.app_comp_naturalityObjIso_hom Γ φ.op.toLoc y,
+    ← Category.assoc, ← Category.assoc, (Γ.as.app (.mk (op X))).toNatTrans.naturality f]
+
+/-- The components on objects of an invertible modification. -/
+private def isoAppObj (e : η ≅ η') {X : Over S} (x : F.obj (.mk (op X))) :
+    (appFunctor η X).obj x ≅ (appFunctor η' X).obj x where
+  hom := (e.hom.as.app (.mk (op X))).toNatTrans.app x
+  inv := (e.inv.as.app (.mk (op X))).toNatTrans.app x
+  hom_inv_id := congrArg (fun Γ ↦ (Γ.as.app (.mk (op X))).toNatTrans.app x) e.hom_inv_id
+  inv_hom_id := congrArg (fun Γ ↦ (Γ.as.app (.mk (op X))).toNatTrans.app x) e.inv_hom_id
+
+/-- An invertible modification `e : η ≅ η'` induces an isomorphism between the functors on the
+fibres over `T`. -/
+private def mapFiberMapIso (e : η ≅ η') (T : C) : mapFiber η T ≅ mapFiber η' T :=
+  NatIso.ofComponents (fun X ↦ (ι F' X.base).mapIso (isoAppObj e X.fiber))
+    fun {X Y} f ↦ hom_ext <| by
+      refine (comp_ι_map_fiber (isoAppObj e Y.fiber).hom ((mapFiber η T).map f)).trans
+        (Eq.trans ?_ (ι_map_comp_fiber (isoAppObj e X.fiber).hom ((mapFiber η' T).map f)).symm)
+      rw [mapFiber_map_fiber, mapFiber_map_fiber]
+      exact map_comp_pullObjIso_hom_comp_map_app e.hom _ (Hom.fiber f)
+
+/-- An invertible modification `e : η ≅ η'` induces an invertible modification between the
+extensions of `η` and `η'`, which is `e` on the objects of `F`. -/
+def mapStrongTransMapIso (e : η ≅ η') : mapStrongTrans η ≅ mapStrongTrans η' :=
+  isoOfFiber (mapFiberMapIso e)
+    fun g X ↦ by
+      -- All morphisms are images under `ι F' (g ≫ X.base)`, where the claim is the naturality of
+      -- the modification `e.hom`.
+      refine ((ι F' (g ≫ X.base)).map_comp (isoAppObj e ((pull F (lift g X.base)).obj X.fiber)).hom
+        (pullObjIso η' (lift g X.base) X.fiber).hom).symm.trans (Eq.trans ?_
+          (congrArg ((ι F' (g ≫ X.base)).map (pullObjIso η (lift g X.base) X.fiber).hom ≫ ·)
+            (map_map_ι_map g (isoAppObj e X.fiber).hom)).symm)
+      exact (congrArg (ι F' (g ≫ X.base)).map (StrongTrans.app_comp_naturalityObjIso_hom e.hom
+        (lift g X.base).op.toLoc X.fiber)).trans ((ι F' (g ≫ X.base)).map_comp _ _)
+
+@[simp]
+lemma mapStrongTransMapIso_hom_as_app (e : η ≅ η') (T : LocallyDiscrete Cᵒᵖ)
+    (X : Obj F T.as.unop) :
+    ((mapStrongTransMapIso e).hom.as.app T).toNatTrans.app X =
+      (ι F' X.base).map ((e.hom.as.app _).toNatTrans.app X.fiber) :=
+  (rfl)
+
+@[simp]
+lemma mapStrongTransMapIso_inv_as_app (e : η ≅ η') (T : LocallyDiscrete Cᵒᵖ)
+    (X : Obj F T.as.unop) :
+    ((mapStrongTransMapIso e).inv.as.app T).toNatTrans.app X =
+      (ι F' X.base).map ((e.inv.as.app _).toNatTrans.app X.fiber) :=
+  (rfl)
+
+/-- The functor on fibres of an identity transformation is the identity on morphisms. -/
+lemma mapFiber_id_map {T : C} {X Y : Obj F T} (f : X ⟶ Y) : (mapFiber (𝟙 F) T).map f = f := by
+  ext
+  rw [mapFiber_map_fiber, pullObjIso_id_hom]
+  exact Category.comp_id _
+
+/-- The functor on fibres of a composite is the composite on morphisms. -/
+lemma mapFiber_comp_map {T : C} {X Y : Obj F T} (f : X ⟶ Y) :
+    (mapFiber (η ≫ θ) T).map f = (mapFiber θ T).map ((mapFiber η T).map f) :=
+  hom_ext <| by
+    refine (congrArg ((appFunctor (η ≫ θ) _).map (Hom.fiber f) ≫ ·)
+      (pullObjIso_comp_hom η θ (vert (Hom.base_eq f)) Y.fiber)).trans ?_
+    refine (Category.assoc _ _ _).symm.trans (congrArg (· ≫ (pullObjIso θ _ _).hom) ?_)
+    exact ((appFunctor θ _).map_comp _ _).symm
+
+variable (F) in
+/-- The extension of an identity is isomorphic to the identity. -/
+def mapStrongTransId : mapStrongTrans (𝟙 F) ≅ 𝟙 (sigmaOver F) :=
+  isoOfFiber (fun T ↦ NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
+      (Category.comp_id _).trans ((mapFiber_id_map f).trans (Category.id_comp f).symm))
+    fun g X ↦ by
+      have h : (ι F (g ≫ X.base)).map (pullObjIso (𝟙 F) (lift g X.base) X.fiber).hom =
+          𝟙 ((map F g).obj X) :=
+        (congrArg _ (pullObjIso_id_hom _ X.fiber)).trans ((ι F (g ≫ X.base)).map_id _)
+      refine (Category.id_comp _).trans ((StrongTrans.id_naturality_hom_app (F := sigmaOver F)
+        g.op.toLoc X).trans (h.symm.trans ?_))
+      exact ((congrArg (_ ≫ ·) ((map F g).map_id X)).trans (Category.comp_id _)).symm
+
+variable (F) in
+@[simp]
+lemma mapStrongTransId_hom_as_app (T : LocallyDiscrete Cᵒᵖ) (X : Obj F T.as.unop) :
+    ((mapStrongTransId F).hom.as.app T).toNatTrans.app X = 𝟙 X :=
+  (rfl)
+
+variable (F) in
+@[simp]
+lemma mapStrongTransId_inv_as_app (T : LocallyDiscrete Cᵒᵖ) (X : Obj F T.as.unop) :
+    ((mapStrongTransId F).inv.as.app T).toNatTrans.app X = 𝟙 X :=
+  (rfl)
+
+variable (η) in
+/-- The extension of a composite is isomorphic to the composite of the extensions. -/
+def mapStrongTransComp : mapStrongTrans (η ≫ θ) ≅ mapStrongTrans η ≫ mapStrongTrans θ :=
+  isoOfFiber (fun T ↦ NatIso.ofComponents
+      (fun X ↦ Iso.refl ((mapFiber θ T).obj ((mapFiber η T).obj X))) fun f ↦
+        (Category.comp_id _).trans ((mapFiber_comp_map θ f).trans (Category.id_comp _).symm))
+    fun g X ↦ by
+      have h : (ι F'' (g ≫ X.base)).map (pullObjIso (η ≫ θ) (lift g X.base) X.fiber).hom =
+          (mapFiber θ _).map ((ι F' (g ≫ X.base)).map (pullObjIso η (lift g X.base) X.fiber).hom) ≫
+            (ι F'' (g ≫ X.base)).map (pullObjIso θ (lift g X.base) _).hom := by
+        refine (congrArg _ (pullObjIso_comp_hom η θ (lift g X.base) X.fiber)).trans ?_
+        exact ((ι F'' (g ≫ X.base)).map_comp _ _).trans
+          (congrArg (· ≫ _) (mapFiber_map_ι_map θ _).symm)
+      refine (Category.id_comp _).trans ((StrongTrans.comp_naturality_hom_app (mapStrongTrans η)
+        (mapStrongTrans θ) g.op.toLoc X).trans (h.symm.trans ?_))
+      exact ((congrArg
+        ((ι F'' (g ≫ X.base)).map (pullObjIso (η ≫ θ) (lift g X.base) X.fiber).hom ≫ ·)
+          ((map F'' g).map_id ((mapFiber θ _).obj ((mapFiber η _).obj X)))).trans
+            (Category.comp_id _)).symm
+
+variable (η) in
+@[simp]
+lemma mapStrongTransComp_hom_as_app (T : LocallyDiscrete Cᵒᵖ) (X : Obj F T.as.unop) :
+    ((mapStrongTransComp η θ).hom.as.app T).toNatTrans.app X =
+      𝟙 ((mapFiber θ T.as.unop).obj ((mapFiber η T.as.unop).obj X)) :=
+  (rfl)
+
+variable (η) in
+@[simp]
+lemma mapStrongTransComp_inv_as_app (T : LocallyDiscrete Cᵒᵖ) (X : Obj F T.as.unop) :
+    ((mapStrongTransComp η θ).inv.as.app T).toNatTrans.app X =
+      𝟙 ((mapFiber θ T.as.unop).obj ((mapFiber η T.as.unop).obj X)) :=
+  (rfl)
+
+end Functoriality
+
 /-- If `η` is fully faithful on the fibres over all morphisms `T ⟶ S`, then the functor induced on
 the fibres over `T` is fully faithful. -/
 def fullyFaithfulMapFiber {T : C} (hη : ∀ a : T ⟶ S, (appFunctor η (Over.mk a)).FullyFaithful) :
@@ -245,11 +434,11 @@ def fullyFaithfulMapFiber {T : C} (hη : ∀ a : T ⟶ S, (appFunctor η (Over.m
   map_preimage {X Y} f := by
     refine hom_ext ?_
     rw [mapFiber_map_fiber, Functor.FullyFaithful.map_preimage]
-    exact (Category.assoc _ _ _).trans ((congrArg _ (Iso.inv_hom_id _)).trans (Category.comp_id _))
+    exact (Iso.eq_comp_inv _).1 rfl
   preimage_map {X Y} f := by
     refine hom_ext ((hη X.base).map_injective (((hη X.base).map_preimage _).trans ?_))
     rw [mapFiber_map_fiber]
-    exact (Category.assoc _ _ _).trans ((congrArg _ (Iso.hom_inv_id _)).trans (Category.comp_id _))
+    exact (Iso.comp_inv_eq _).2 rfl
 
 /-- If `η` is an equivalence on the fibres over all morphisms `T ⟶ S`, then the functor induced on
 the fibres over `T` is an equivalence. -/

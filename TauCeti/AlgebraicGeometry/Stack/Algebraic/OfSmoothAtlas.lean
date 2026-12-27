@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfEtaleAtlas
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
-import TauCeti.AlgebraicGeometry.Stack.Representable.Presentation
+import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
 
 /-!
 # A stack with a smooth atlas is algebraic

@@ -24,8 +24,8 @@ products `T ×_𝒳 𝒴`.
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.yonedaEquiv`: the equivalence of groupoids
   `Hom(h_T, 𝒳) ≌ 𝒳(T)`.
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.nonempty_ofSheafMap_yoneda_map_comp_iso`: under this
-  equivalence, precomposition with a morphism of schemes is pullback of objects.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.yonedaEquivObjCompIso`: under this equivalence,
+  precomposition with a morphism of schemes is pullback of objects.
 
 ## References
 
@@ -67,31 +67,43 @@ lemma yonedaEquiv_counitIso (T : Scheme.{u}) (𝒳 : StackInGroupoids.{u}) :
     (yonedaEquiv T 𝒳).counitIso = Pseudofunctor.yonedaCounitIso.{u + 1} 𝒳.toSchPseudofunctor T :=
   rfl
 
-/-- **Precomposition is pullback under the 2-Yoneda equivalence.** Let `y : h_T ⟶ Y` and
-`z : h_U ⟶ Y` be morphisms from schemes to a stack in groupoids and `v : U ⟶ T` a morphism of
-schemes. If the object of `z` is isomorphic to the pullback along `v` of the object of `y`, then `z`
-is isomorphic to the composite of `v` and `y`. -/
-theorem nonempty_ofSheafMap_yoneda_map_comp_iso {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
-    (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) (v : U ⟶ T)
-    (z : (ofScheme U).toSchPseudofunctor ⟶ Y.toSchPseudofunctor)
-    (e : (Y.toSchPseudofunctor.map v.op.toLoc).toFunctor.obj ((yonedaEquiv T Y).functor.obj y) ≅
-      (yonedaEquiv U Y).functor.obj z) :
-    Nonempty ((ofSheafMap (Scheme.fppfTopology.yoneda.map v) :
-      (ofScheme U).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) ≫ y ≅ z) := by
-  -- The objects over `U` of `h_T` given by `𝟙 U ≫ v` and `v ≫ 𝟙 T` agree. The stacks of `T` and `U`
-  -- are by definition the discrete pseudofunctors of the presheaves `h_T` and `h_U`.
-  have h : ((ofSheafMap (Scheme.fppfTopology.yoneda.map v)).app (.mk (op U))).toFunctor.obj
+/-- The morphism `h_U ⟶ h_T` of a morphism of schemes `v : U ⟶ T` sends the object `𝟙 U` to the
+pullback along `v` of the object `𝟙 T`. -/
+lemma ofSheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id {T U : Scheme.{u}} (v : U ⟶ T) :
+    ((ofSheafMap (Scheme.fppfTopology.yoneda.map v)).app (.mk (op U))).toFunctor.obj
         ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj U) (op U)).symm (𝟙 U)) =
       ((ofScheme T).toSchPseudofunctor.map v.op.toLoc).toFunctor.obj
         ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj T) (op T)).symm (𝟙 T)) := by
-    rw [ofSheafMap_def]
-    refine (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj T) (op U)).injective ?_
-    refine (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj.{u + 1}
-      (yoneda.map v) _).trans (Eq.trans ?_
-        (Pseudofunctor.ofPresheaf.objEquiv_map_toFunctor_obj.{u + 1} v.op.toLoc _).symm)
-    simp
-  exact ⟨(yonedaEquiv U Y).functor.preimageIso
-    ((y.app (.mk (op U))).toFunctor.mapIso (eqToIso h) ≪≫
-      Pseudofunctor.StrongTrans.naturalityObjIso y v.op.toLoc _ ≪≫ e)⟩
+  rw [ofSheafMap_def]
+  -- The stacks of `T` and `U` are by definition the discrete pseudofunctors of the presheaves `h_T`
+  -- and `h_U` (`ofScheme_toSchPseudofunctor`).
+  refine (Pseudofunctor.ofPresheafMap_app_toFunctor_obj_objEquiv_symm.{u + 1} (yoneda.map v)
+    (𝟙 U)).trans ((Pseudofunctor.eq_map_obj_ofPresheaf_objEquiv_symm_id T _).trans ?_)
+  rw [Equiv.apply_symm_apply]
+  exact congrArg (fun f : U ⟶ T ↦ ((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj T)).map
+    f.op.toLoc).toFunctor.obj ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op T)).symm (𝟙 T)))
+      (Category.id_comp v)
+
+/-- **Precomposition is pullback under the 2-Yoneda equivalence.** For a morphism `y : h_T ⟶ Y` from
+a scheme to a stack in groupoids and a morphism of schemes `v : U ⟶ T`, the object of the composite
+of `v` and `y` is isomorphic to the pullback along `v` of the object of `y`. -/
+def yonedaEquivObjCompIso {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
+    (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) (v : U ⟶ T) :
+    (yonedaEquiv U Y).functor.obj ((ofSheafMap (Scheme.fppfTopology.yoneda.map v) :
+        (ofScheme U).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) ≫ y) ≅
+      (Y.toSchPseudofunctor.map v.op.toLoc).toFunctor.obj ((yonedaEquiv T Y).functor.obj y) :=
+  (y.app (.mk (op U))).toFunctor.mapIso
+      (eqToIso (ofSheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id v)) ≪≫
+    Pseudofunctor.StrongTrans.naturalityObjIso y v.op.toLoc _
+
+/-- The isomorphism `yonedaEquivObjCompIso` is the naturality isomorphism of `y` along `v`, up to the
+identification of the pullback of `𝟙 T` with `v`. -/
+lemma yonedaEquivObjCompIso_hom {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
+    (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) (v : U ⟶ T) :
+    (yonedaEquivObjCompIso y v).hom =
+      (y.app (.mk (op U))).toFunctor.map
+          (eqToHom (ofSheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id v)) ≫
+        (Pseudofunctor.StrongTrans.naturalityObjIso y v.op.toLoc _).hom :=
+  rfl
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

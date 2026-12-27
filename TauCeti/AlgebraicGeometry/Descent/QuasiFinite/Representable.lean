@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
 public import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
@@ -13,7 +12,6 @@ public import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.AlgebraicGeometry.Descent.Fppf.Cover
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.EffectiveEpi.Representable
-import TauCeti.CategoryTheory.MorphismProperty.Representable.Over
 
 /-!
 # Fppf descent of sheaves representable by separated locally quasi-finite morphisms
@@ -99,16 +97,8 @@ theorem presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_i
       (pullback.snd f (yoneda.map (𝒰.f i)))) :
     MorphismProperty.presheaf
       (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated : MorphismProperty Scheme.{u})
-      f := by
-  have : IsZariskiLocalAtTarget
-      (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated : MorphismProperty Scheme.{u}) :=
-    have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
-    have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
-      HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
-    have : IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf _ _
-    .inf _ _
-  exact presheaf_of_isSheaf_of_fppfCover_of_effective (fun _ _ p _ _ _ Φ X hX e ↦ by
+      f :=
+  presheaf_of_isSheaf_of_fppfCover_of_effective (fun _ _ p _ _ _ Φ X hX e ↦ by
     obtain ⟨⟨_, _⟩, _⟩ := hX
     obtain ⟨X₀, h₁, h₂, h₃, e₀⟩ := p.exists_nonempty_representableBy_of_locallyQuasiFinite Φ e
     exact ⟨X₀, ⟨⟨h₂, h₃⟩, h₁⟩, e₀⟩) hF f 𝒰 h
