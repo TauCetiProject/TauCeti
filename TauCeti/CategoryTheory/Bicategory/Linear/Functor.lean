@@ -117,6 +117,23 @@ instance StrictPseudofunctor.id_locallyLinear :
     (StrictPseudofunctor.id B).toPrelaxFunctor.LocallyLinear R :=
   inferInstanceAs ((PrelaxFunctor.id B).LocallyLinear R)
 
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
+  [∀ a b : D, Linear R (a ⟶ b)] in
+/-- Composites of locally additive pseudofunctors are locally additive. -/
+instance Pseudofunctor.comp_locallyAdditive (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    [F.toPrelaxFunctor.LocallyAdditive] [G.toPrelaxFunctor.LocallyAdditive] :
+    (F.comp G).toPrelaxFunctor.LocallyAdditive :=
+  inferInstanceAs ((F.toPrelaxFunctor.comp G.toPrelaxFunctor).LocallyAdditive)
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
+  [∀ a b : D, Linear R (a ⟶ b)] in
+/-- Composites of locally additive strict pseudofunctors are locally additive. -/
+instance StrictPseudofunctor.comp_locallyAdditive (F : StrictPseudofunctor B C)
+    (G : StrictPseudofunctor C D)
+    [F.toPrelaxFunctor.LocallyAdditive] [G.toPrelaxFunctor.LocallyAdditive] :
+    (F.comp G).toPrelaxFunctor.LocallyAdditive :=
+  inferInstanceAs ((F.toPrelaxFunctor.comp G.toPrelaxFunctor).LocallyAdditive)
+
 /-- Composites of locally linear pseudofunctors are locally linear. -/
 instance Pseudofunctor.comp_locallyLinear (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
     [F.toPrelaxFunctor.LocallyLinear R] [G.toPrelaxFunctor.LocallyLinear R] :

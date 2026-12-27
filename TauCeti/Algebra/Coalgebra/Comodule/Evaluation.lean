@@ -42,6 +42,8 @@ taking `c = b⁻¹` gives invariance under conjugation by `b`.
   pure tensor.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint`: adjointness of the dual point action
   and the inverse original point action.
+* `TauCeti.Comodule.dualMap_endOfPoint_inv`: a point acts on the dual as the transpose of its
+  inverse.
 * `TauCeti.Comodule.flip_baseChange_endOfPoint`: the coordinates of a translated vector.
 * `TauCeti.Comodule.baseChangeEvaluation_dual_endOfPoint_invariant`: same-point invariance of
   evaluation.
@@ -191,6 +193,18 @@ theorem baseChangeEvaluation_dual_endOfPoint (g : WithConv (H →ₐ[R] A))
       | tmul b m =>
           rw [baseChangeEvaluation_dual_endOfPoint_tmul,
             baseChangeEvaluation_endOfPoint_tmul]
+
+/-- **The action on the dual comodule is the transpose of the inverse action.** On the dual of a
+finite projective comodule, read through the evaluation isomorphism
+`A ⊗[R] Dual R M ≃ Dual A (A ⊗[R] M)`, a point acts as the transpose of the action of its inverse
+on the comodule. -/
+theorem dualMap_endOfPoint_inv (g : WithConv (H →ₐ[R] A)) :
+    (endOfPoint M (g⁻¹).ofConv).dualMap =
+      (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := R) (A := A) (M := M)).conj
+        (endOfPoint (Module.Dual R M) g.ofConv) := by
+  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+  refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
+  simp
 
 /-- The coordinates of the translate of `z` by a point `g` are the coordinates of `z` composed with
 the action of `g⁻¹` on the dual comodule. -/

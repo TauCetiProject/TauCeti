@@ -37,7 +37,8 @@ isomorphism, need a preadditive category with a zero object.
 * `HomologicalComplex.doubleSplitting`: its degreewise splitting.
 * `HomologicalComplex.doubleMap`: the map of two-term complexes induced by a commutative square,
   with its components `doubleMap_f₀` and `doubleMap_f₁`, functoriality `doubleMap_id` and
-  `doubleMap_comp`, and naturality of `doubleι₁` and `doubleπ₀`.
+  `doubleMap_comp`, and naturality of `doubleι₁` and `doubleπ₀`. It is an isomorphism exactly when
+  both its components are (`HomologicalComplex.isIso_doubleMap_iff`).
 * `HomologicalComplex.doubleToMapHomologicalComplex`: the comparison `(F X₀ ⟶ F X₁) ⟶ F (X₀ ⟶ X₁)`
   for a functor `F`, compatible with `doubleι₁` and Mathlib's `singleMapHomologicalComplex`
   (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
@@ -103,6 +104,22 @@ theorem doubleMap_comp {Z₀ Z₁ : C} {g'' : Z₀ ⟶ Z₁} (σ₀ : Y₀ ⟶ Z
     doubleMap hi₀₁ h (τ₀ ≫ σ₀) (τ₁ ≫ σ₁) (by simp [comm', reassoc_of% comm]) =
       doubleMap hi₀₁ h τ₀ τ₁ comm ≫ doubleMap hi₀₁ h σ₀ σ₁ comm' := by
   ext <;> simp
+
+/-- A map of two-term complexes with invertible components is an isomorphism. -/
+instance isIso_doubleMap [IsIso τ₀] [IsIso τ₁] : IsIso (doubleMap hi₀₁ h τ₀ τ₁ comm) :=
+  ⟨doubleMap hi₀₁ h (inv τ₀) (inv τ₁)
+    (by rw [IsIso.inv_comp_eq, ← Category.assoc, comm, Category.assoc, IsIso.hom_inv_id,
+      Category.comp_id]), by ext <;> simp, by ext <;> simp⟩
+
+/-- A map of two-term complexes is an isomorphism exactly when both its components are. -/
+@[simp]
+theorem isIso_doubleMap_iff :
+    IsIso (doubleMap hi₀₁ h τ₀ τ₁ comm) ↔ IsIso τ₀ ∧ IsIso τ₁ := by
+  refine ⟨fun _ ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+  · have : IsIso ((doubleMap hi₀₁ h τ₀ τ₁ comm).f i₀) := inferInstance
+    rwa [doubleMap_f₀, isIso_comp_left_iff, isIso_comp_right_iff] at this
+  · have : IsIso ((doubleMap hi₀₁ h τ₀ τ₁ comm).f i₁) := inferInstance
+    rwa [doubleMap_f₁, isIso_comp_left_iff, isIso_comp_right_iff] at this
 
 /-- The two-term complex of the zero morphism has zero differential. -/
 @[simp]

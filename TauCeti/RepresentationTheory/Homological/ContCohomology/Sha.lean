@@ -38,8 +38,6 @@ outside `S` is the case of the family of completions `K_v` indexed by `{v // v �
   `Shaⁿ_∅ = Shaⁿ`.
 * `TauCeti.ContinuousCohomology.resMap_mem_tateShafarevich`: restriction `Hⁿ(G_K, A) → Hⁿ(G_L, A)`
   maps the kernel over `K` into the kernel over `L`.
-* `TauCeti.ContinuousCohomology.coeffMap_mem_tateShafarevich`: a map of coefficients maps the kernel
-  into the kernel.
 
 ## References
 
@@ -138,7 +136,7 @@ theorem tateShafarevich_notMem_empty :
   tateShafarevich_eq_of_algEquiv A n (Equiv.subtypeUnivEquiv Set.notMem_empty)
     fun _ ↦ AlgEquiv.refl
 
-/-! ### Restriction to an extension of the base field, and change of coefficients -/
+/-! ### Restriction to an extension of the base field -/
 
 variable {E A n}
 
@@ -161,23 +159,5 @@ theorem resMap_mem_tateShafarevich {L : Type u} [Field L] [Algebra K L] {W : Typ
     exact (resMap_absoluteGaloisGroup_map_eq_zero_iff rfl A x).1 <|
       (resMap_absoluteGaloisGroup_map_eq_zero_iff hj A x).2 <|
         (congrArg _ ((mem_tateShafarevich E A n x).1 hx v)).trans (map_zero _)
-
-/-- **A map of coefficients preserves Tate–Shafarevich kernels**, because it commutes with
-localization. -/
-theorem coeffMap_mem_tateShafarevich {B : TopRep.{max u w} ℤ (Field.absoluteGaloisGroup K)}
-    (a : A ⟶ B) {x : continuousCohomology n A} (hx : x ∈ tateShafarevich E A n) :
-    ((continuousCohomologyFunctor ℤ (Field.absoluteGaloisGroup K) n).map a).hom x ∈
-      tateShafarevich E B n :=
-  (mem_tateShafarevich E B n _).2 fun v ↦ by
-    let φ := Field.absoluteGaloisGroup.map (algebraMap K (E v))
-    have hsq := (_root_.ContinuousCohomology.resNatTrans ℤ φ n).naturality a
-    have hA := _root_.ContinuousCohomology.resNatTrans_app_eq_resMap A φ n
-    have hB := _root_.ContinuousCohomology.resNatTrans_app_eq_resMap B φ n
-    have hx0 : (resMap φ (𝟙 (TopRep.res (φ : Field.absoluteGaloisGroup (E v) →*
-      Field.absoluteGaloisGroup K) A)) n).hom x = 0 := (mem_tateShafarevich E A n x).1 hx v
-    rw [hA, hB] at hsq
-    have h := ConcreteCategory.congr_hom hsq x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
-    exact h.trans ((congrArg _ hx0).trans (map_zero _))
 
 end TauCeti.ContinuousCohomology

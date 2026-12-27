@@ -91,6 +91,8 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.exists_intertwining_absoluteGaloisGroup_map`: Mathlib's map
   `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures that
   extends `f`.
+* `TauCeti.exists_absoluteGaloisGroupMap_eq_map`: read on separable closures, Mathlib's map is
+  `absoluteGaloisGroupMap τ` for an embedding `τ : Kˢ →ₐ[K] Lˢ`.
 * `TauCeti.exists_absoluteGaloisGroup_map_eq_conj`: Mathlib's map `Field.absoluteGaloisGroup.map f`,
   which chooses an embedding of algebraic closures, is conjugate to the map along any other
   embedding, and `TauCeti.exists_absoluteGaloisGroup_map_comp_eq_conj`: the map along a composite
@@ -556,6 +558,22 @@ theorem exists_intertwining_absoluteGaloisGroup_map (f : K →+* L) :
   let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := ι.toAlgebra
   exact ⟨ι, fun c ↦ (ι.commutes c).trans (IsScalarTower.algebraMap_apply K L _ c),
     absoluteGaloisGroup_mapOfAlgebra_commutes K L⟩
+
+variable (K L) in
+/-- **Mathlib's map of absolute Galois groups, read on separable closures**: for a field extension
+`L/K` there is an embedding `τ : Kˢ →ₐ[K] Lˢ` such that the restriction to `Kˢ` of the image of
+`g ∈ G_L` under `Field.absoluteGaloisGroup.map (algebraMap K L)` is the image under
+`absoluteGaloisGroupMap τ` of the restriction of `g` to `Lˢ`. -/
+theorem exists_absoluteGaloisGroupMap_eq_map :
+    ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure L, ∀ g : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupRestrictEquiv K (Field.absoluteGaloisGroup.map (algebraMap K L) g) =
+        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g) := by
+  obtain ⟨ι, hιK, hι⟩ := exists_intertwining_absoluteGaloisGroup_map (algebraMap K L)
+  let ιK : AlgebraicClosure K →ₐ[K] AlgebraicClosure L :=
+    { ι with
+      commutes' := fun c ↦ (hιK c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
+  exact ⟨ιK.restrictSeparableClosure, fun g ↦
+    ((absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff ιK).2 fun x ↦ (hι g x).symm).symm⟩
 
 section Conjugate
 

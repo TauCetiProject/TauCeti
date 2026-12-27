@@ -265,6 +265,7 @@ theorem sum_comp_pow_eq_sum_filter_mulChar [Fintype Mˣ] (d : ℕ)
       simp [Nat.card_eq_fintype_card]
     _ = _ := by simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
 
+omit [Finite Mˣ] in
 /-- **Twisted sums over `d`-th roots.** With enough roots of unity in `R` for the exponent of
 `Mˣ`, for a character `ρ` of a finite commutative monoid `M`, `d : ℕ` and `a ∈ M`, the values at
 `a` of the characters `χ` with `χ ^ d = ρ` sum to `∑_{x ^ d = a} ρ x`. For `ρ = 1` and a unit `a`
