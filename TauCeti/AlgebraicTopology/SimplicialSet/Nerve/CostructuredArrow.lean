@@ -150,8 +150,10 @@ lemma frontCostructuredArrow_comp_map {i j : Fin (n + 1)} (h : i ≤ j) :
 -- High priority, as `frontCostructuredArrow_comp_proj` also applies and leaves a reindexing of `s`.
 @[simp high]
 lemma frontCostructuredArrow_last_comp_proj :
-    s.frontCostructuredArrow p (Fin.last n) ⋙ CostructuredArrow.proj p _ = s :=
-  (frontCostructuredArrow_comp_proj s p _).trans (map_subinterval_self (X := nerve E) s)
+    s.frontCostructuredArrow p (Fin.last n) ⋙ CostructuredArrow.proj p _ = s := by
+  rw [frontCostructuredArrow, Functor.assoc]
+  -- As above, `CostructuredArrow.post` followed by the projection is by definition `Over.forget`.
+  exact s.frontOver_last_comp_forget
 
 /-- A string of costructured arrows is the front face of full dimension of its underlying string of
 `E`, composed with the structure map of its last object. -/
@@ -164,6 +166,8 @@ lemma frontCostructuredArrow_last_comp_map {b : B}
     exact frontCostructuredArrow_last_comp_proj _ p
   · rw [Functor.assoc, CostructuredArrow.map_comp_toOver, ← Functor.assoc,
       frontCostructuredArrow_comp_toOver]
+    -- By definition `toOver p b` keeps the structure maps, and `toOver p b ⋙ Over.forget b` is
+    -- `proj p b ⋙ p`.
     exact frontOver_last_comp_map (s ⋙ CostructuredArrow.toOver p b)
 
 /-- The front face at `j` of the reindexing of a string along `f` is the reindexing of the front
@@ -243,7 +247,8 @@ noncomputable def isColimitNerveCostructuredArrowCocone :
       -- In `fac` and `uniq`, the type of `h` spells out how the diagram and the cocone act on
       -- strings: by definition, by composition with `CostructuredArrow.map` and `.proj`.
       fac t b := by
-        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows (CostructuredArrow p b) _) ↦ ?_
+        refine ConcreteCategory.hom_ext _ _
+          fun (s : ComposableArrows (CostructuredArrow p b) _) ↦ ?_
         have h : t.ι.app b (ComposableArrows.frontCostructuredArrow
               (s ⋙ CostructuredArrow.proj p b) p (Fin.last _) ⋙
                 CostructuredArrow.map (s.obj (Fin.last _)).hom) =

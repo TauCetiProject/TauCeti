@@ -37,19 +37,6 @@ namespace SSet
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] (R : C)
 
-/-- The degree `0` part of the augmented chain complex is constant. -/
-private def augmentedChainComplexEvalZeroIso :
-    (Functor.const SSet.{w}).obj R ≅
-      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ 0 :=
-  NatIso.ofComponents (fun X ↦ (X.augmentedChainComplexXZeroIso R).symm) fun f ↦ by simp
-
-/-- The degree `n + 1` part of the augmented chain complex is that of `n`-chains. -/
-private def augmentedChainComplexEvalSuccIso (n : ℕ) :
-    (chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n ≅
-      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ (n + 1) :=
-  NatIso.ofComponents (fun X : SSet.{w} ↦ (X.augmentedChainComplexXSuccIso R n).symm)
-    fun {X Y : SSet.{w}} f ↦ chainComplex_hom_ext (X := X) fun x ↦ by simp
-
 /-- The augmented chain complex functor preserves connected colimits. It does not preserve
 coproducts, since the augmented chain complex of every simplicial set is `R` in degree `0`. -/
 instance preservesColimitsOfShape_augmentedChainComplexFunctor {J : Type u'} [Category.{v'} J]

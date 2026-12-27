@@ -34,6 +34,8 @@ For the lattice of subspaces of a vector space `V` the proper intervals are the 
 * `TauCeti.ProperInterval.lowerPart_sup_upperPart`: they cover the proper intervals.
 * `TauCeti.ProperInterval.infEquiv`: their intersection is the poset of intervals of the proper
   part of `α`.
+* `TauCeti.ProperInterval.toLowerPart`, `TauCeti.ProperInterval.toUpperPart`: the inclusions of the
+  intersection in the two lower sets.
 * `TauCeti.ProperInterval.equivBool`: a simple order has exactly two proper intervals.
 
 ## References
@@ -119,6 +121,26 @@ lemma fst_infEquiv_symm_apply (I : NonemptyInterval (ProperPart α)) :
 @[simp]
 lemma snd_infEquiv_symm_apply (I : NonemptyInterval (ProperPart α)) :
     ((infEquiv α).symm I).val.val.snd = I.snd := (rfl)
+
+variable (α) in
+/-- The intervals of the proper part, as proper intervals `[a, b]` with `a ≠ ⊥`. -/
+def toLowerPart : NonemptyInterval (ProperPart α) ↪o lowerPart α :=
+  (infEquiv α).symm.toOrderEmbedding.trans (Subtype.orderEmbedding fun _ h ↦ h.1)
+
+variable (α) in
+/-- The intervals of the proper part, as proper intervals `[a, b]` with `b ≠ ⊤`. -/
+def toUpperPart : NonemptyInterval (ProperPart α) ↪o upperPart α :=
+  (infEquiv α).symm.toOrderEmbedding.trans (Subtype.orderEmbedding fun _ h ↦ h.2)
+
+@[simp]
+lemma coe_toLowerPart (I : NonemptyInterval (ProperPart α)) :
+    (toLowerPart α I).val = ((infEquiv α).symm I).val := by
+  simp [toLowerPart]
+
+@[simp]
+lemma coe_toUpperPart (I : NonemptyInterval (ProperPart α)) :
+    (toUpperPart α I).val = ((infEquiv α).symm I).val := by
+  simp [toUpperPart]
 
 /-- If `α` has only one element, then it has no proper interval. -/
 instance [Subsingleton α] : IsEmpty (ProperInterval α) :=

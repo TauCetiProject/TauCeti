@@ -32,6 +32,8 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
   augmented by `SSet.constCochain` in the sense of `ChainComplex.augment`.
 * `SSet.ιAugmentedChainComplex`, `SSet.descAugmentedChainComplex`: the inclusion of the summand of a
   simplex, and the morphism with prescribed values on the simplices.
+* `SSet.augmentedChainComplexEvalZeroIso`, `SSet.augmentedChainComplexEvalSuccIso`: the terms of the
+  augmented chain complex, as functors of the simplicial set.
 * `SSet.augmentedHomologyι`: the map from reduced homology to homology. It is a monomorphism, an
   isomorphism in positive degrees, and the kernel of the map to the homology of a point
   (`SSet.augmentedHomologyιIsKernel`).
@@ -247,6 +249,41 @@ lemma augmentedChainComplexXZeroIso_inv_augmentedChainComplexMap_f {X Y : SSet.{
       (Y.augmentedChainComplexXZeroIso R).inv := by
   simp [augmentedChainComplexXZeroIso, augmentedChainComplex, augmentedChainComplexMap,
     augmentedChainComplexFunctor]
+
+/-- The degree `0` part of the augmented chain complex is constant, as a functor of the simplicial
+set. -/
+def augmentedChainComplexEvalZeroIso (R : C) :
+    (Functor.const SSet.{w}).obj R ≅
+      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ 0 :=
+  NatIso.ofComponents (fun X ↦ (X.augmentedChainComplexXZeroIso R).symm) fun f ↦ by simp
+
+@[simp]
+lemma augmentedChainComplexEvalZeroIso_hom_app (R : C) (X : SSet.{w}) :
+    (augmentedChainComplexEvalZeroIso R).hom.app X = (X.augmentedChainComplexXZeroIso R).inv :=
+  (rfl)
+
+@[simp]
+lemma augmentedChainComplexEvalZeroIso_inv_app (R : C) (X : SSet.{w}) :
+    (augmentedChainComplexEvalZeroIso R).inv.app X = (X.augmentedChainComplexXZeroIso R).hom :=
+  (rfl)
+
+/-- The degree `n + 1` part of the augmented chain complex is that of `n`-chains, as a functor of
+the simplicial set. -/
+def augmentedChainComplexEvalSuccIso (R : C) (n : ℕ) :
+    (chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n ≅
+      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ (n + 1) :=
+  NatIso.ofComponents (fun X : SSet.{w} ↦ (X.augmentedChainComplexXSuccIso R n).symm)
+    fun {X Y : SSet.{w}} f ↦ chainComplex_hom_ext (X := X) fun x ↦ by simp
+
+@[simp]
+lemma augmentedChainComplexEvalSuccIso_hom_app (R : C) (n : ℕ) (X : SSet.{w}) :
+    (augmentedChainComplexEvalSuccIso R n).hom.app X = (X.augmentedChainComplexXSuccIso R n).inv :=
+  (rfl)
+
+@[simp]
+lemma augmentedChainComplexEvalSuccIso_inv_app (R : C) (n : ℕ) (X : SSet.{w}) :
+    (augmentedChainComplexEvalSuccIso R n).inv.app X = (X.augmentedChainComplexXSuccIso R n).hom :=
+  (rfl)
 
 /-- A change of coefficients on the chains of the augmented complex is applied before the inclusion
 of the summand of a simplex. -/

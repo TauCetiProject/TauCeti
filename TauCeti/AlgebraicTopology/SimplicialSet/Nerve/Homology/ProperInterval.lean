@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.MayerVietoris
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 public import TauCeti.Order.Interval.Proper
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.MayerVietoris
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.QuasiIso
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Reduced
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.TheoremA
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 
 /-!
 # The homology of the poset of proper intervals
@@ -35,7 +34,10 @@ part of `α`.
 
 * `TauCeti.quasiIso_chainComplexMap_nerveMap_sndHom`: the poset of closed intervals of `T` has the
   homology of `T`.
-* `TauCeti.ProperInterval.augmentedHomologyIso`: the suspension isomorphism.
+* `TauCeti.ProperInterval.isPushout_nerveMap`: the nerve of `ProperInterval α` is the union of the
+  nerves of the two lower sets.
+* `TauCeti.ProperInterval.augmentedHomologyIso`: the suspension isomorphism, with
+  `TauCeti.ProperInterval.augmentedHomologyIso_hom` describing it.
 * `TauCeti.ProperInterval.homologyMap_augmentedHomologyIso_hom`: it is natural for isomorphisms of
   bounded orders.
 * `TauCeti.ProperInterval.augmentedHomologyIso_hom_coefficient_naturality`: it is natural in the
@@ -141,49 +143,26 @@ section Square
 
 variable (α : Type u) [PartialOrder α] [BoundedOrder α]
 
-/-- The intervals of the proper part, as intervals with `a ≠ ⊥`. -/
-private def toLowerPart : NonemptyInterval (ProperPart α) ↪o ProperInterval.lowerPart α :=
-  (ProperInterval.infEquiv α).symm.toOrderEmbedding.trans
-    (Subtype.orderEmbedding fun _ h ↦ h.1)
-
-/-- The intervals of the proper part, as intervals with `b ≠ ⊤`. -/
-private def toUpperPart : NonemptyInterval (ProperPart α) ↪o ProperInterval.upperPart α :=
-  (ProperInterval.infEquiv α).symm.toOrderEmbedding.trans
-    (Subtype.orderEmbedding fun _ h ↦ h.2)
-
-private lemma coe_toLowerPart (I : NonemptyInterval (ProperPart α)) :
-    (toLowerPart α I).val = ((ProperInterval.infEquiv α).symm I).val := by simp [toLowerPart]
-
-private lemma coe_toUpperPart (I : NonemptyInterval (ProperPart α)) :
-    (toUpperPart α I).val = ((ProperInterval.infEquiv α).symm I).val := by simp [toUpperPart]
-
-/-- The inclusion of the intervals with `a ≠ ⊥`. -/
-private abbrev lowerPartEmbedding : ProperInterval.lowerPart α ↪o ProperInterval α :=
-  OrderEmbedding.subtype _
-
-/-- The inclusion of the intervals with `b ≠ ⊤`. -/
-private abbrev upperPartEmbedding : ProperInterval.upperPart α ↪o ProperInterval α :=
-  OrderEmbedding.subtype _
-
-/-- The nerve of the poset of proper intervals is the union of the nerves of its two parts. -/
-private lemma isPushout_nerve_properInterval :
+/-- The nerve of the poset of proper intervals is the union of the nerves of the lower sets of the
+intervals `[a, b]` with `a ≠ ⊥` and of those with `b ≠ ⊤`. -/
+lemma ProperInterval.isPushout_nerveMap :
     IsPushout (nerveMap (toLowerPart α).monotone.functor)
       (nerveMap (toUpperPart α).monotone.functor)
-      (nerveMap (lowerPartEmbedding α).monotone.functor)
-      (nerveMap (upperPartEmbedding α).monotone.functor) := by
-  have hl : Set.range (lowerPartEmbedding α) = ProperInterval.lowerPart α := by ext; simp
-  have hu : Set.range (upperPartEmbedding α) = ProperInterval.upperPart α := by ext; simp
+      (nerveMap (OrderEmbedding.subtype (· ∈ lowerPart α)).monotone.functor)
+      (nerveMap (OrderEmbedding.subtype (· ∈ upperPart α)).monotone.functor) := by
+  have hl : Set.range (OrderEmbedding.subtype (· ∈ lowerPart α)) = lowerPart α := by ext; simp
+  have hu : Set.range (OrderEmbedding.subtype (· ∈ upperPart α)) = upperPart α := by ext; simp
   refine nerve.isPushout_nerveMap_of_isLowerSet (g := (toUpperPart α).toOrderHom)
-    (fun I ↦ by simp [coe_toLowerPart, coe_toUpperPart]) ?_ ?_ ?_ fun x y h ↦ ?_
-  · exact hl ▸ (ProperInterval.lowerPart α).lower
-  · exact hu ▸ (ProperInterval.upperPart α).lower
-  · rw [hl, hu, ← LowerSet.coe_sup, ProperInterval.lowerPart_sup_upperPart, LowerSet.coe_top]
+    (fun I ↦ by simp) ?_ ?_ ?_ fun x y h ↦ ?_
+  · exact hl ▸ (lowerPart α).lower
+  · exact hu ▸ (upperPart α).lower
+  · rw [hl, hu, ← LowerSet.coe_sup, lowerPart_sup_upperPart, LowerSet.coe_top]
   · have h' : x.val = y.val := by simpa using h
-    let z : ↥(ProperInterval.lowerPart α ⊓ ProperInterval.upperPart α) :=
+    let z : ↥(lowerPart α ⊓ upperPart α) :=
       ⟨x.val, LowerSet.mem_inf_iff.2 ⟨x.property, h' ▸ y.property⟩⟩
-    have hz := congrArg Subtype.val ((ProperInterval.infEquiv α).symm_apply_apply z)
-    exact ⟨ProperInterval.infEquiv α z, Subtype.ext ((coe_toLowerPart α _).trans hz),
-      Subtype.ext ((coe_toUpperPart α _).trans (hz.trans h'))⟩
+    have hz := congrArg Subtype.val ((infEquiv α).symm_apply_apply z)
+    exact ⟨infEquiv α z, Subtype.ext ((coe_toLowerPart _).trans hz),
+      Subtype.ext ((coe_toUpperPart _).trans (hz.trans h'))⟩
 
 end Square
 
@@ -204,7 +183,7 @@ complexes, which are larger by one. -/
 def augmentedHomologyIso (n : ℕ) :
     ((nerve (ProperInterval α)).augmentedChainComplex R).homology (n + 1) ≅
       ((nerve (ProperPart α)).augmentedChainComplex R).homology n :=
-  have := SSet.isIso_augmentedMayerVietorisδ R (isPushout_nerve_properInterval α) (n + 1) n rfl
+  have := SSet.isIso_augmentedMayerVietorisδ R (isPushout_nerveMap α) (n + 1) n rfl
     (exactAt_augmentedChainComplex_nerve_lowerPart α R _)
     (exactAt_augmentedChainComplex_nerve_lowerPart α R _)
     (exactAt_augmentedChainComplex_nerve_upperPart α R _)
@@ -212,9 +191,18 @@ def augmentedHomologyIso (n : ℕ) :
   have := quasiIso_chainComplexMap_nerveMap_sndHom (ProperPart α) R
   have := SSet.quasiIso_augmentedChainComplexMap
     (nerveMap (NonemptyInterval.sndHom (ProperPart α)).monotone.functor) R
-  asIso (SSet.augmentedMayerVietorisδ R (isPushout_nerve_properInterval α) (n + 1) n rfl) ≪≫
+  asIso (SSet.augmentedMayerVietorisδ R (isPushout_nerveMap α) (n + 1) n rfl) ≪≫
     asIso (HomologicalComplex.homologyMap (SSet.augmentedChainComplexMap
       (nerveMap (NonemptyInterval.sndHom (ProperPart α)).monotone.functor) R) n)
+
+/-- The suspension isomorphism is the Mayer–Vietoris connecting morphism, followed by the map which
+sends an interval to its greatest element. -/
+lemma augmentedHomologyIso_hom (n : ℕ) :
+    (augmentedHomologyIso α R n).hom =
+      SSet.augmentedMayerVietorisδ R (isPushout_nerveMap α) (n + 1) n rfl ≫
+        HomologicalComplex.homologyMap (SSet.augmentedChainComplexMap
+          (nerveMap (NonemptyInterval.sndHom (ProperPart α)).monotone.functor) R) n := by
+  simp [augmentedHomologyIso]
 
 end Iso
 
@@ -229,7 +217,7 @@ lemma augmentedHomologyIso_hom_coefficient_naturality {R R' : A} (φ : R ⟶ R')
       HomologicalComplex.homologyMap
         (((SSet.augmentedChainComplexFunctor A).map φ).app (nerve (ProperInterval α))) (n + 1) ≫
           (augmentedHomologyIso α R' n).hom := by
-  simp only [augmentedHomologyIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  simp only [augmentedHomologyIso_hom, Category.assoc]
   rw [← SSet.augmentedMayerVietorisδ_coefficient_naturality_assoc φ _ (n + 1) n rfl,
     ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
     NatTrans.naturality]
@@ -247,8 +235,8 @@ lemma homologyMap_augmentedHomologyIso_hom (e : α ≃o β) (R : A) (n : ℕ) :
     e.properInterval.subtypeEquiv fun I ↦ (e.properInterval_mem_lowerPart_iff I).symm
   let e₃ : upperPart α ≃o upperPart β :=
     e.properInterval.subtypeEquiv fun I ↦ (e.properInterval_mem_upperPart_iff I).symm
-  have hδ := SSet.augmentedMayerVietorisδ_naturality R (isPushout_nerve_properInterval α)
-    (isPushout_nerve_properInterval β)
+  have hδ := SSet.augmentedMayerVietorisδ_naturality R (isPushout_nerveMap α)
+    (isPushout_nerveMap β)
     (φ₁ := nerveMap e.properPart.nonemptyInterval.monotone.functor)
     (φ₂ := nerveMap e₂.monotone.functor) (φ₃ := nerveMap e₃.monotone.functor)
     (φ₄ := nerveMap e.properInterval.monotone.functor)
@@ -265,7 +253,7 @@ lemma homologyMap_augmentedHomologyIso_hom (e : α ≃o β) (R : A) (n : ℕ) :
         nerveMap (NonemptyInterval.sndHom (ProperPart α)).monotone.functor ≫
           nerveMap e.properPart.monotone.functor :=
     nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp
-  simp only [augmentedHomologyIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  simp only [augmentedHomologyIso_hom, Category.assoc]
   rw [← reassoc_of% hδ, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, ← Functor.map_comp, hsnd]
 
