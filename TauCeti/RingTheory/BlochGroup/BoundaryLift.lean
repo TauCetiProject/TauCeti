@@ -55,6 +55,7 @@ occurs with an even coefficient.
 
 ## Main definitions
 
+* `TauCeti.rankTwoDiag`: the diagonal matrix with two given units on the diagonal.
 * `TauCeti.rankTwoFaceMatrices`: the matrices `A`, `B`, `C`, `1`.
 * `TauCeti.rankTwoLiftOne`, `TauCeti.rankTwoLiftTwo`: the chains `y` and `u`.
 * `TauCeti.rankTwoLiftCycle`: the cycle `∂ u`.
@@ -63,8 +64,8 @@ occurs with an even coefficient.
 ## Main results
 
 * `TauCeti.det_rankTwoFaceMatrices`: the determinants of the matrices are `b`, `b a`, `a`, `1`.
-* `TauCeti.configurationFace_zeroInftyOneEmbedding`: they carry `(0, ∞, 1)` to the faces of
-  `(0, ∞, 1, a)`.
+* `TauCeti.configurationFace_zeroInftyOneEmbedding_eq_rankTwoFaceMatrices_smul`: they carry
+  `(0, ∞, 1)` to the faces of `(0, ∞, 1, a)`.
 * `TauCeti.d_rankTwoLiftOne`, `TauCeti.rankTwo_d3_lift`: `d y = ∂ (1 ⊗ (0, ∞, 1, a))` and
   `d u = ∂ y`, as equalities of chains.
 * `TauCeti.rankTwo_d3_shapiro`: the class `ξ(a)`, over every commutative ring `k`.
@@ -116,9 +117,12 @@ section Matrices
 
 variable {F : Type u} [Field F]
 
+/-- The diagonal matrix with entries `x` and `y`, as an element of `GL₂(F)`. -/
+abbrev rankTwoDiag (x y : Fˣ) : GL (Fin 2) F := (GL2Borel.torusHom (x, y) : GL2Borel F)
+
 /-- The matrices `A = !![0, 1; -b, 1]`, `B = !![b, a; 0, a]`, `C = !![1, 0; 0, a]` and `1`. For
 `a + b = 1` they carry the triple `(0, ∞, 1)` to the four faces of `(0, ∞, 1, a)`, see
-`TauCeti.configurationFace_zeroInftyOneEmbedding`. -/
+`TauCeti.configurationFace_zeroInftyOneEmbedding_eq_rankTwoFaceMatrices_smul`. -/
 def rankTwoFaceMatrices (a b : Fˣ) : Fin 4 → GL (Fin 2) F :=
   ![.mkOfDetNeZero !![0, 1; -(b : F), 1] (by simp), .mkOfDetNeZero !![(b : F), a; 0, a] (by simp),
     GL2Borel.torusHom (1, a), 1]
@@ -145,9 +149,9 @@ theorem rankTwoFaceMatrices_two :
 theorem rankTwoFaceMatrices_three : rankTwoFaceMatrices a b 3 = 1 := (rfl)
 
 /-- The determinants of the four matrices are `b`, `b a`, `a` and `1`. -/
-theorem det_rankTwoFaceMatrices :
-    (fun i ↦ Matrix.GeneralLinearGroup.det (rankTwoFaceMatrices a b i)) = ![b, b * a, a, 1] := by
-  funext i
+@[simp]
+theorem det_rankTwoFaceMatrices (i : Fin 4) :
+    Matrix.GeneralLinearGroup.det (rankTwoFaceMatrices a b i) = ![b, b * a, a, 1] i := by
   ext
   fin_cases i <;> simp [rankTwoFaceMatrices, Matrix.det_fin_two]
 
@@ -155,7 +159,8 @@ variable {a b}
 
 /-- The faces of the quadruple `(0, ∞, 1, a)` are the translates of `(0, ∞, 1)` by the matrices
 `TauCeti.rankTwoFaceMatrices`. -/
-theorem configurationFace_zeroInftyOneEmbedding (h : (a : F) + b = 1) (i : Fin 4) :
+theorem configurationFace_zeroInftyOneEmbedding_eq_rankTwoFaceMatrices_smul (h : (a : F) + b = 1)
+    (i : Fin 4) :
     configurationFace (GL (Fin 2) F) _ i
         (_root_.Projectivization.zeroInftyOneEmbedding
           ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩) =
@@ -170,7 +175,7 @@ variable (a b)
 
 /-- The faces of the triple `(0, ∞, 1)` are the translates of `(0, ∞)` by the matrices `A`, `B`
 and `1`. -/
-theorem configurationFace_weyl_smul_inftyZeroOneEmbedding (i : Fin 3) :
+theorem configurationFace_weyl_smul_inftyZeroOneEmbedding_eq_rankTwoFaceMatrices_smul (i : Fin 3) :
     configurationFace (GL (Fin 2) F) _ i (GL2WeylElement F • inftyZeroOneEmbedding F) =
       ![rankTwoFaceMatrices a b 0, rankTwoFaceMatrices a b 1, 1] i •
         GL2WeylElement F • inftyZeroEmbedding F := by
@@ -212,9 +217,6 @@ theorem rankTwoLiftOne_def (a b : Fˣ) :
         rankTwoTripleChain k ![rankTwoFaceMatrices a b 2, 1] :=
   (rfl)
 
-/-- The diagonal matrix with entries `x` and `y`. -/
-private abbrev D (x y : Fˣ) : GL (Fin 2) F := (GL2Borel.torusHom (x, y) : GL2Borel F)
-
 /-- The second lift `u`, a combination of eight homogeneous triples tensored with `(0, ∞)`. With the
 matrices `A`, `B`, `C` of `TauCeti.rankTwoFaceMatrices` and scalars multiplying whole matrices,
 
@@ -228,7 +230,7 @@ def rankTwoLiftTwo (a b : Fˣ) :
   let A := rankTwoFaceMatrices a b 0
   let B := rankTwoFaceMatrices a b 1
   let C := rankTwoFaceMatrices a b 2
-  let D (x y : Fˣ) : GL (Fin 2) F := (GL2Borel.torusHom (x, y) : GL2Borel F)
+  let D (x y : Fˣ) := rankTwoDiag x y
   rankTwoPairChain k ![C * A, B, A] - rankTwoPairChain k ![C * B, C * A, B] -
     rankTwoPairChain k ![B * B * D a⁻¹ a, B * B, A * B] +
     rankTwoPairChain k ![B * B * D (a ^ 3)⁻¹ a⁻¹, B * B * D (a ^ 2)⁻¹ (a ^ 2)⁻¹, 1] -
@@ -243,7 +245,7 @@ theorem rankTwoLiftTwo_def (a b : Fˣ) :
       let A := rankTwoFaceMatrices a b 0
       let B := rankTwoFaceMatrices a b 1
       let C := rankTwoFaceMatrices a b 2
-      let D (x y : Fˣ) : GL (Fin 2) F := (GL2Borel.torusHom (x, y) : GL2Borel F)
+      let D (x y : Fˣ) := rankTwoDiag x y
       rankTwoPairChain k ![C * A, B, A] - rankTwoPairChain k ![C * B, C * A, B] -
         rankTwoPairChain k ![B * B * D a⁻¹ a, B * B, A * B] +
         rankTwoPairChain k ![B * B * D (a ^ 3)⁻¹ a⁻¹, B * B * D (a ^ 2)⁻¹ (a ^ 2)⁻¹, 1] -
@@ -265,7 +267,8 @@ theorem d_rankTwoLiftOne {a b : Fˣ} (h : (a : F) + b = 1) :
         (_root_.Projectivization.zeroInftyOneEmbedding
           ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩)) (1 : k)) =
         rankTwoTripleChain k ![rankTwoFaceMatrices a b i] := by
-    rw [configurationFace_zeroInftyOneEmbedding h, homogeneousChain_single_smul]
+    rw [configurationFace_zeroInftyOneEmbedding_eq_rankTwoFaceMatrices_smul h,
+      homogeneousChain_single_smul]
     congr 2
     ext i : 1
     fin_cases i
@@ -276,24 +279,32 @@ theorem d_rankTwoLiftOne {a b : Fˣ} (h : (a : F) + b = 1) :
   norm_num
   abel
 
-private theorem D_mul_D (x y x' y' : Fˣ) : D x y * D x' y' = D (x * x') (y * y') := by
-  rw [D, D, D, ← Subgroup.coe_mul, ← map_mul, Prod.mk_mul_mk]
+private theorem D_mul_D (x y x' y' : Fˣ) :
+    rankTwoDiag x y * rankTwoDiag x' y' = rankTwoDiag (x * x') (y * y') := by
+  rw [rankTwoDiag, rankTwoDiag, rankTwoDiag, ← Subgroup.coe_mul, ← map_mul, Prod.mk_mul_mk]
+
+private theorem mul_D_mul_D (g : GL (Fin 2) F) {x y x' y' z t : Fˣ} (hz : x * x' = z)
+    (ht : y * y' = t) :
+    g * rankTwoDiag x y * rankTwoDiag x' y' = g * rankTwoDiag z t := by
+  rw [mul_assoc, D_mul_D, hz, ht]
 
 private theorem D_mul_weyl (x y : Fˣ) :
-    D x y * GL2WeylElement F = GL2WeylElement F * D y x := by
+    rankTwoDiag x y * GL2WeylElement F = GL2WeylElement F * rankTwoDiag y x := by
   rw [← inv_mul_eq_iff_eq_mul, ← mul_assoc]
   exact GL2Borel.inv_weyl_mul_torusHom_mul_weyl (x, y)
 
 /-- Diagonal matrices fix the pair `(0, ∞)`. -/
 private theorem D_smul (x y : Fˣ) :
-    D x y • GL2WeylElement F • inftyZeroEmbedding F = GL2WeylElement F • inftyZeroEmbedding F := by
-  have h : D y x • inftyZeroEmbedding F = inftyZeroEmbedding F := by
-    rw [D, ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
+    rankTwoDiag x y • GL2WeylElement F • inftyZeroEmbedding F =
+      GL2WeylElement F • inftyZeroEmbedding F := by
+  have h : rankTwoDiag y x • inftyZeroEmbedding F = inftyZeroEmbedding F := by
+    rw [rankTwoDiag, ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
     exact mem_stabilizer_iff.1 (SetLike.coe_mem _)
   rw [smul_smul, D_mul_weyl, mul_smul, h]
 
 private theorem rankTwoPairChain_mul_D (g h : GL (Fin 2) F) (x y : Fˣ) :
-    rankTwoPairChain k ![g * D x y, h * D x y] = rankTwoPairChain k ![g, h] := by
+    rankTwoPairChain k ![g * rankTwoDiag x y, h * rankTwoDiag x y] =
+      rankTwoPairChain k ![g, h] := by
   rw [rankTwoPairChain, ← homogeneousChain_pair_single_smul, D_smul]
 
 /-- The identities between the matrices `A`, `B`, `C` that the lift needs. -/
@@ -301,22 +312,23 @@ private theorem faceMatrices_mul_D {a b : Fˣ} (h : (a : F) + b = 1) :
     let A := rankTwoFaceMatrices a b 0
     let B := rankTwoFaceMatrices a b 1
     let C := rankTwoFaceMatrices a b 2
-    C * B * D (b * a⁻¹) a = B * B * D a⁻¹ a ∧ C * A * D (b * a⁻¹) a = A * B ∧
-      B * A * D a⁻¹ a⁻¹ = A * A * D 1 a⁻¹ := by
+    C * B * rankTwoDiag (b * a⁻¹) a = B * B * rankTwoDiag a⁻¹ a ∧
+      C * A * rankTwoDiag (b * a⁻¹) a = A * B ∧
+      B * A * rankTwoDiag a⁻¹ a⁻¹ = A * A * rankTwoDiag 1 a⁻¹ := by
   obtain hb : (b : F) = 1 - a := eq_sub_of_add_eq' h
   refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;>
     simp [rankTwoFaceMatrices, Matrix.mul_apply, hb] <;> field_simp <;> ring
 
 /-- The configuration differential of a pair of matrices tensored with `(0, ∞, 1)`. -/
-theorem chainsMap_rankTwoTripleChain (a b : Fˣ) (g g' : GL (Fin 2) F) :
+theorem chainsMap_configurationDifferential_rankTwoTripleChain (a b : Fˣ) (g g' : GL (Fin 2) F) :
     (chainsMap (MonoidHom.id _) (configurationDifferential k (GL (Fin 2) F) _ 2)).f 1
         (rankTwoTripleChain k ![g, g']) =
       rankTwoPairChain k ![g * rankTwoFaceMatrices a b 0, g' * rankTwoFaceMatrices a b 0] -
         rankTwoPairChain k ![g * rankTwoFaceMatrices a b 1, g' * rankTwoFaceMatrices a b 1] +
         rankTwoPairChain k ![g, g'] := by
-  have f₀ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 0
-  have f₁ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 1
-  have f₂ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 2
+  have f₀ := configurationFace_weyl_smul_inftyZeroOneEmbedding_eq_rankTwoFaceMatrices_smul a b 0
+  have f₁ := configurationFace_weyl_smul_inftyZeroOneEmbedding_eq_rankTwoFaceMatrices_smul a b 1
+  have f₂ := configurationFace_weyl_smul_inftyZeroOneEmbedding_eq_rankTwoFaceMatrices_smul a b 2
   simp only [Matrix.cons_val, one_smul] at f₀ f₁ f₂
   rw [chainsMap_configurationDifferential_homogeneousChain, Fin.sum_univ_three, f₀, f₁, f₂,
     homogeneousChain_pair_single_smul g g' (rankTwoFaceMatrices a b 0),
@@ -331,31 +343,34 @@ theorem rankTwo_d3_lift {a b : Fˣ} (h : (a : F) + b = 1) :
       (chainsMap (MonoidHom.id _) (configurationDifferential k (GL (Fin 2) F) _ 2)).f 1
         (rankTwoLiftOne k a b) := by
   obtain ⟨hB, hA, hBA⟩ := faceMatrices_mul_D h
-  have hC : rankTwoFaceMatrices a b 2 = D 1 a := rankTwoFaceMatrices_two a b
+  have hC : rankTwoFaceMatrices a b 2 = rankTwoDiag 1 a := rankTwoFaceMatrices_two a b
   rw [rankTwoLiftOne, rankTwoLiftTwo]
   dsimp only
-  rw [map_sub, chainsMap_rankTwoTripleChain k a b, chainsMap_rankTwoTripleChain k a b]
+  rw [map_sub, chainsMap_configurationDifferential_rankTwoTripleChain k a b,
+    chainsMap_configurationDifferential_rankTwoTripleChain k a b]
   generalize rankTwoFaceMatrices a b 0 = A at *
   generalize rankTwoFaceMatrices a b 1 = B at *
   generalize rankTwoFaceMatrices a b 2 = C at *
   -- The boundaries of the triples cancel up to common diagonal factors.
-  have e₁ : rankTwoPairChain k ![B * B * D a⁻¹ a, A * B] = rankTwoPairChain k ![C * B, C * A] := by
+  have e₁ : rankTwoPairChain k ![B * B * rankTwoDiag a⁻¹ a, A * B] =
+      rankTwoPairChain k ![C * B, C * A] := by
     rw [← hB, ← hA, rankTwoPairChain_mul_D]
-  have e₂ : rankTwoPairChain k ![B * B * D (a ^ 3)⁻¹ a⁻¹, B * B * D (a ^ 2)⁻¹ (a ^ 2)⁻¹] =
-      rankTwoPairChain k ![B * B * D a⁻¹ a, B * B] := by
-    rw [← rankTwoPairChain_mul_D k _ (B * B) (a ^ 2)⁻¹ (a ^ 2)⁻¹, mul_assoc (B * B), D_mul_D]
-    congr 5 <;> group
-  have e₃ : rankTwoPairChain k ![B * B * D (a ^ 3)⁻¹ a⁻¹, D a⁻¹ a] =
-      rankTwoPairChain k ![B * B * D (a ^ 2)⁻¹ (a ^ 2)⁻¹, 1] := by
-    rw [← rankTwoPairChain_mul_D k _ 1 a⁻¹ a, mul_assoc (B * B), D_mul_D, one_mul]
-    congr 5 <;> group
-  have e₄ : rankTwoPairChain k ![A * A * D 1 a⁻¹, D a 1] =
-      rankTwoPairChain k ![A * A * D a⁻¹ a⁻¹, 1] := by
-    rw [← rankTwoPairChain_mul_D k _ 1 a 1, mul_assoc (A * A), D_mul_D, one_mul]
-    congr 5 <;> group
-  have e₅ : rankTwoPairChain k ![C, D a⁻¹ a] = rankTwoPairChain k ![D a 1, 1] := by
-    rw [← rankTwoPairChain_mul_D k _ 1 a⁻¹ a, D_mul_D, one_mul, hC]
-    congr 5 <;> group
+  have e₂ : rankTwoPairChain k
+      ![B * B * rankTwoDiag (a ^ 3)⁻¹ a⁻¹, B * B * rankTwoDiag (a ^ 2)⁻¹ (a ^ 2)⁻¹] =
+      rankTwoPairChain k ![B * B * rankTwoDiag a⁻¹ a, B * B] := by
+    rw [← rankTwoPairChain_mul_D k _ (B * B) (a ^ 2)⁻¹ (a ^ 2)⁻¹,
+      mul_D_mul_D (B * B) (z := (a ^ 3)⁻¹) (t := a⁻¹) (by group) (by group)]
+  have e₃ : rankTwoPairChain k ![B * B * rankTwoDiag (a ^ 3)⁻¹ a⁻¹, rankTwoDiag a⁻¹ a] =
+      rankTwoPairChain k ![B * B * rankTwoDiag (a ^ 2)⁻¹ (a ^ 2)⁻¹, 1] := by
+    rw [← rankTwoPairChain_mul_D k _ 1 a⁻¹ a, one_mul,
+      mul_D_mul_D (B * B) (z := (a ^ 3)⁻¹) (t := a⁻¹) (by group) (by group)]
+  have e₄ : rankTwoPairChain k ![A * A * rankTwoDiag 1 a⁻¹, rankTwoDiag a 1] =
+      rankTwoPairChain k ![A * A * rankTwoDiag a⁻¹ a⁻¹, 1] := by
+    rw [← rankTwoPairChain_mul_D k _ 1 a 1, one_mul,
+      mul_D_mul_D (A * A) (z := 1) (t := a⁻¹) (by group) (by group)]
+  have e₅ : rankTwoPairChain k ![C, rankTwoDiag a⁻¹ a] =
+      rankTwoPairChain k ![rankTwoDiag a 1, 1] := by
+    rw [← rankTwoPairChain_mul_D k _ 1 a⁻¹ a, one_mul, D_mul_D, mul_inv_cancel, one_mul, hC]
   have hd₂ (g h' j : GL (Fin 2) F) :
       (inhomogeneousChains (Rep.ofMulAction k (GL (Fin 2) F) (Fin 2 ↪ ℙ F (Fin 2 → F)))).d 2 1
         (rankTwoPairChain k ![g, h', j]) =
@@ -395,10 +410,6 @@ section Torus
 
 variable {F : Type u} [Field F]
 
-private theorem apply_one_zero_ne_zero {g : GL (Fin 2) F} (h : g 0 0 = 0) : g 1 0 ≠ 0 := by
-  intro h'
-  exact g.det_ne_zero (by simp [Matrix.det_fin_two, h, h'])
-
 open scoped Classical in
 /-- A function `GL₂(F) → Fˣ × Fˣ` which extends the diagonal projection of the Borel subgroup and is
 equivariant for multiplication by it on the right. A matrix `g` with first column `(x, 0)` or
@@ -406,8 +417,8 @@ equivariant for multiplication by it on the right. A matrix `g` with first colum
 `(z, -det g / z)`. -/
 private def torusPart (g : GL (Fin 2) F) : Fˣ × Fˣ :=
   if h : g 0 0 = 0 then
-    (.mk0 _ (apply_one_zero_ne_zero h),
-      -(Matrix.GeneralLinearGroup.det g * (Units.mk0 _ (apply_one_zero_ne_zero h))⁻¹))
+    let z := (GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero h).unit
+    (z, -(Matrix.GeneralLinearGroup.det g * z⁻¹))
   else (.mk0 _ h, Matrix.GeneralLinearGroup.det g * (Units.mk0 _ h)⁻¹)
 
 private theorem torusPart_of_ne {g : GL (Fin 2) F} {x y : Fˣ} (h : g 0 0 = x)
@@ -438,17 +449,19 @@ private theorem torusPart_mul (g : GL (Fin 2) F) (h : GL2Borel F) :
   by_cases h₀ : g 0 0 = 0
   · refine torusPart_of_eq (by simp [Matrix.mul_apply, h₀, h₁]) ?_ ?_
     · simp [torusPart, h₀, Matrix.mul_apply, h₁]
-    · simp [torusPart, h₀, h₂]; field_simp [apply_one_zero_ne_zero h₀]
+    · simp [torusPart, h₀, h₂]; 
+      field_simp [(GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero h₀).ne_zero]
   · refine torusPart_of_ne ?_ ?_
     · simp [torusPart, h₀, Matrix.mul_apply, h₁]
     · simp [torusPart, h₀, h₂]; field_simp
 
 private theorem torusPart_mul_D (g : GL (Fin 2) F) (x y : Fˣ) :
-    torusPart (g * D x y) = torusPart g * (x, y) := by
-  rw [D, torusPart_mul, GL2Borel.diag_torusHom]
+    torusPart (g * rankTwoDiag x y) = torusPart g * (x, y) := by
+  rw [rankTwoDiag, torusPart_mul, GL2Borel.diag_torusHom]
 
 private theorem torusPart_mul_D_mul_weyl (g : GL (Fin 2) F) (x y : Fˣ) :
-    torusPart (g * D x y * GL2WeylElement F) = torusPart (g * GL2WeylElement F) * (y, x) := by
+    torusPart (g * rankTwoDiag x y * GL2WeylElement F) =
+      torusPart (g * GL2WeylElement F) * (y, x) := by
   rw [← torusPart_mul_D, mul_assoc, D_mul_weyl, mul_assoc]
 
 private theorem torusPart_mul_weyl_of_ne {g : GL (Fin 2) F} {x y : Fˣ} (h : g 0 1 = x)
@@ -462,11 +475,11 @@ private theorem torusPart_mul_weyl_of_eq {g : GL (Fin 2) F} {x y : Fˣ} (h₀ : 
   torusPart_of_eq (by simp [Matrix.mul_apply, h₀]) (by simp [Matrix.mul_apply, h])
     (by simp [hd, Matrix.det_fin_two_of])
 
-private theorem torusPart_D (x y : Fˣ) : torusPart (D x y) = (x, y) := by
+private theorem torusPart_D (x y : Fˣ) : torusPart (rankTwoDiag x y) = (x, y) := by
   simpa [torusPart_one] using torusPart_mul_D 1 x y
 
 private theorem torusPart_D_mul_weyl (x y : Fˣ) :
-    torusPart (D x y * GL2WeylElement F) = (y, x) :=
+    torusPart (rankTwoDiag x y * GL2WeylElement F) = (y, x) :=
   torusPart_mul_weyl_of_eq (by simp) (by simp) (by simp [Matrix.det_fin_two, mul_comm])
 
 /-- The values of `torusPart` on the products of the matrices `A`, `B`, `C` that occur in `u`. -/
@@ -623,6 +636,7 @@ private theorem torusChain_rankTwoLiftTwo_eq_sub {a b : Fˣ} (h : (a : F) + b = 
   generalize rankTwoFaceMatrices a b 1 = B at *
   generalize rankTwoFaceMatrices a b 2 = C at *
   rw [map_add, map_sub, map_add, map_sub, map_add, map_sub, map_sub]
+  -- `congr 7` splits the sum of eight terms into the equalities of its terms, in the same order.
   congr 7
   all_goals
     refine torusChain_rankTwoPairChain k ?_ ?_ ?_ ?_ <;>

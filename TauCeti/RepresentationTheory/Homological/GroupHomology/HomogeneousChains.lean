@@ -103,6 +103,11 @@ theorem homogeneousChain_inv_partialProd (g : Fin n → G) (a : A) :
     homogeneousChain A (fun i ↦ (Fin.partialProd g i)⁻¹) a = single g a := by
   simp [homogeneousChain_apply, Fin.partialProd_right_inv]
 
+/-- The quotients `gᵢ * gᵢ₊₁⁻¹` that define `TauCeti.groupHomology.homogeneousChain` telescope. -/
+private theorem partialProd_mul_inv (g : Fin (n + 1) → G) (i : Fin (n + 1)) :
+    Fin.partialProd (fun j : Fin n ↦ g j.castSucc * (g j.succ)⁻¹) i = g 0 * (g i)⁻¹ := by
+  simpa [inv_mul_eq_iff_eq_mul] using congrFun (Fin.partialProd_left_inv fun j ↦ (g j)⁻¹) i
+
 /-- **The differential of a homogeneous tuple** deletes its entries, with alternating signs. -/
 theorem d_homogeneousChain (g : Fin (n + 2) → G) (a : A) :
     (inhomogeneousChains A).d (n + 1) n (homogeneousChain A g a) =
@@ -114,17 +119,9 @@ theorem d_homogeneousChain (g : Fin (n + 2) → G) (a : A) :
     rw [Fin.val_succ, homogeneousChain_apply]
     congr 2
     funext i
-    -- Multiplying the quotients number `j` and `j + 1` removes the entry number `j + 1`.
-    rcases lt_trichotomy (i : ℕ) j with h | h | h
-    · rw [Fin.contractNth_apply_of_lt _ _ _ _ h, Function.comp_apply, Function.comp_apply,
-        Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_castSucc_lt] <;>
-        simp [Fin.lt_def] <;> omega
-    · rw [Fin.contractNth_apply_of_eq _ _ _ _ h, Function.comp_apply, Function.comp_apply,
-        Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_le_castSucc] <;>
-        simp [Fin.lt_def, Fin.le_def, mul_assoc] <;> omega
-    · rw [Fin.contractNth_apply_of_gt _ _ _ _ h, Function.comp_apply, Function.comp_apply,
-        Fin.succAbove_of_le_castSucc, Fin.succAbove_of_le_castSucc] <;>
-        simp [Fin.le_def] <;> omega
+    rw [← Fin.inv_partialProd_mul_eq_contractNth, partialProd_mul_inv, partialProd_mul_inv,
+      ← Fin.succ_succAbove_succ]
+    simp [mul_assoc]
 
 /-- The differential of a homogeneous pair. -/
 theorem d_homogeneousChain_pair (g h : G) (a : A) :
@@ -231,6 +228,12 @@ private def shapiroChainsAux (x : X) (p : G → K) (n : ℕ) :
     fun i ↦ p ((Fin.partialProd g i)⁻¹ * (exists_smul_eq G x y).choose)) ∘ₗ
       (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
 
+private theorem shapiroChainsAux_single (x : X) (p : G → K) (g : Fin n → G) (y : X) (r : k) :
+    shapiroChainsAux k x p n (single g (MonoidAlgebra.single y r)) =
+      homogeneousChain (Rep.trivial k K k)
+        (fun i ↦ p ((Fin.partialProd g i)⁻¹ * (exists_smul_eq G x y).choose)) r := by
+  simp [shapiroChainsAux]
+
 private theorem shapiroChainsAux_homogeneousChain {x : X} {π : stabilizer G x →* K} {p : G → K}
     (hp : ∀ (g : G) (h : stabilizer G x), p (g * h) = p g * π h) (g : Fin (n + 1) → G) (r : k) :
     shapiroChainsAux k x p n
@@ -243,12 +246,10 @@ private theorem shapiroChainsAux_homogeneousChain {x : X} {π : stabilizer G x �
     rw [mem_stabilizer_iff, mul_smul, hs, inv_smul_smul]
   have h := homogeneousChain_mul_right (A := Rep.trivial k K k) (p ∘ g) (π ⟨_, hmem⟩) r
   simp only [Function.comp_apply, ← hp] at h
-  -- The partial products of the quotients `gᵢ * gᵢ₊₁⁻¹` telescope.
-  have hP (i : Fin (n + 1)) :
-      Fin.partialProd (fun j : Fin n ↦ g j.castSucc * (g j.succ)⁻¹) i = g 0 * (g i)⁻¹ := by
-    simpa [inv_mul_eq_iff_eq_mul] using congrFun (Fin.partialProd_left_inv fun j ↦ (g j)⁻¹) i
-  rw [homogeneousChain_apply]
-  simpa [shapiroChainsAux, hP, ← hs', mul_assoc] using h
+  have hρ : (Rep.ofMulAction k G X).ρ (g 0) (MonoidAlgebra.single x r) =
+      MonoidAlgebra.single (g 0 • x) r := by simp
+  rw [homogeneousChain_apply, hρ, shapiroChainsAux_single, ← hs']
+  simpa [partialProd_mul_inv, mul_assoc] using h
 
 /-- **Shapiro's isomorphism on chains.** Let `G` act transitively on `X`, let `x : X`, and let
 `p : G → K` satisfy `p (g h) = p g * π h` for a homomorphism `π : Stab x →* K`. This is the chain
