@@ -157,17 +157,20 @@ theorem hopfTotalSpaceDiffeomorph_op_smul (u : Circle)
 /-- The total-space diffeomorphism carries the fundamental vector fields of the right action on
 the Hopf bundle to those of the circle action on the sphere. -/
 theorem mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField
-    (p : ManifoldTotalSpace Circle (MapFiber (mk n))) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p
+    (hr : r ≠ 0) (p : ManifoldTotalSpace Circle (MapFiber (mk n)))
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n r) p
         (rightFundamentalVectorField ((ℙI).prod (𝓡 1)) ξ p) =
-      fundamentalVectorField SI ξ (hopfTotalSpaceDiffeomorph n ∞ p) := by
-  have hfun : (hopfTotalSpaceDiffeomorph n ∞ ∘ fun u : Circle ↦ op u • p) =
-      fun u : Circle ↦ u • hopfTotalSpaceDiffeomorph n ∞ p :=
-    funext fun u ↦ hopfTotalSpaceDiffeomorph_op_smul u p
-  rw [rightFundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : Circle)
-    ((hopfTotalSpaceDiffeomorph n ∞).contMDiff.mdifferentiable (by simp) p)
-    (PrincipalBundle.mdifferentiableAt_orbit (n := ∞) (by simp) p 1) (by simp), hfun,
-    fundamentalVectorField_apply]
+      fundamentalVectorField SI ξ (hopfTotalSpaceDiffeomorph n r p) := by
+  have heq (u : Circle) : hopfTotalSpaceDiffeomorph n r (op u • p) =
+      op u • hopfTotalSpaceDiffeomorph n r p :=
+    (hopfTotalSpaceDiffeomorph_op_smul u p).trans (hopfRightAction_op_smul u _).symm
+  rw [mfderiv_rightFundamentalVectorField_of_map_op_smul
+    ((hopfTotalSpaceDiffeomorph n r).contMDiff.mdifferentiable hr p)
+    (PrincipalBundle.mdifferentiableAt_orbit (n := r) hr p 1) heq ξ]
+  rw [rightFundamentalVectorField_apply, fundamentalVectorField_apply]
+  exact congrArg (fun f : Circle → Sph ↦ mfderiv (𝓡 1) SI f 1 ξ)
+    (funext fun u ↦ hopfRightAction_op_smul u _)
 
 /-- Hopf transitions are smooth on the intersections of the corresponding affine opens. -/
 theorem contMDiffOn_hopfTransition (i j : Fin (n + 1)) :

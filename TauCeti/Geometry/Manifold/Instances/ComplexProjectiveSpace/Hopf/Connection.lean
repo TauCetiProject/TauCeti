@@ -104,7 +104,7 @@ theorem isConnectionForm_hopfConnectionForm :
   refine ⟨fun p ξ ↦ ?_, fun u p v ↦ ?_⟩
   · rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
       SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-      smul_eq_mul, mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField,
+      smul_eq_mul, mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField (r := ∞) (by simp),
       SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul
         imInnerSymplecticForm_apply (mvfderiv_coe_fundamentalVectorField_sphere ξ _)]
     have hx : (2 : ℝ) *
