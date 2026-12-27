@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Symmetric
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block

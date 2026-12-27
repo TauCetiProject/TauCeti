@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.KyFan
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Symmetric
 
 /-!
 # Schatten seminorms of symmetric operators and Hermitian dilations

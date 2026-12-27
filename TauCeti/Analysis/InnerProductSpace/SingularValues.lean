@@ -62,8 +62,6 @@ of `A` run over the whole basis without splitting off the kernel.
 * `LinearMap.prod_range_singularValues_le_pow`: `σ₀ ⋯ σ_{k-1} ≤ σ₀ᵏ`.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
-* `LinearMap.IsSymmetric.exists_perm_singularValues_eq_abs_eigenvalues`: the singular values of a
-  symmetric endomorphism are its absolute eigenvalues up to permutation.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
   endomorphism are its singular values.
 * `LinearMap.norm_apply_le_of_mem_spanIndices_of_adjoint_comp_self_eigenbasis`: an upper bound
@@ -409,24 +407,6 @@ theorem sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (A : E →ₗ[𝕜]
   rw [A.sq_singularValues_fin hm k,
     A.isSymmetric_adjoint_comp_self.eigenvalues_eq_of_eigenbasis hm e.toBasis hμ
       (by simpa using he)]
-
-/-- **Singular values of a symmetric operator.** Up to order, the singular values of a symmetric
-operator are the absolute values of its eigenvalues. -/
-theorem IsSymmetric.exists_perm_singularValues_eq_abs_eigenvalues {T : E →ₗ[𝕜] E}
-    (hT : T.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n) :
-    ∃ π : Equiv.Perm (Fin n), ∀ i : Fin n, T.singularValues i = |hT.eigenvalues hn (π i)| := by
-  -- List the eigenvalues by decreasing absolute value.
-  let π := Tuple.sortDesc fun i ↦ |hT.eigenvalues hn i|
-  refine ⟨π, fun i ↦ ?_⟩
-  have hsq := T.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis
-    ((hT.eigenvectorBasis hn).reindex π.symm) (μ := fun k ↦ hT.eigenvalues hn (π k) ^ 2)
-    (fun a b hab ↦ by
-      simpa only [sq_abs, Function.comp_apply] using pow_le_pow_left₀ (abs_nonneg _)
-        (Tuple.antitone_sortDesc (fun i ↦ |hT.eigenvalues hn i|) hab) 2)
-    (fun k ↦ by
-      simp [hT.adjoint_eq, smul_smul, sq]) i
-  rw [← abs_of_nonneg (T.singularValues_nonneg i)]
-  exact (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq
 
 /-- The sorted eigenvalues of a positive endomorphism are its singular values. -/
 theorem IsPositive.eigenvalues_eq_singularValues {P : E →ₗ[𝕜] E} (hP : P.IsPositive) {n : ℕ}
