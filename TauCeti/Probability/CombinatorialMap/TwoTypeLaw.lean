@@ -21,15 +21,17 @@ total weight `TauCeti.CombinatorialMap.jsPartition q` of all plane trees and let
 `f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. Consider the rooted pointed
 bipartite maps whose root edge is oriented away from the marked vertex, together with the map with
 one vertex, and draw one of them with probability proportional to its weight. When `q k ≠ 0` for
-some `k ≥ 1`, Marckert and Miermont show that its mobile is an alternating two-type branching tree.
+some `k ≥ 2`, Marckert and Miermont show that its mobile is an alternating two-type branching tree.
 The numbers of children of its vertices have the *Boltzmann pair* of offspring laws
 
 * `μ₀ {k} = Z⁻¹ (1 - Z⁻¹)^k` for the white vertices, a geometric law;
 * `μ₁ {k} = C(2k + 1, k) q_{k+1} Z^k / f(Z)` for the black vertices.
 
-In the degenerate case where `q k = 0` for all `k ≥ 1`, the map with one vertex is the only one of
-nonzero weight. Its mobile is a single white vertex, `μ₀` is the point mass at `0`, and `μ₁` is the
-zero measure and not a probability law.
+Their result excludes the case where `q k = 0` for all `k ≥ 2`, but the statements below about plane
+trees include it. If then `q 1 ≠ 0`, only faces of degree `2` have nonzero weight, and `μ₁` is the
+point mass at `0`: the black vertices are leaves. If also `q 1 = 0`, the map with one vertex is the
+only one of nonzero weight. Its mobile is a single white vertex, `μ₀` is the point mass at `0`, and
+`μ₁` is the zero measure and not a probability law.
 
 This file defines the two laws and shows that the Janson–Stefánsson bijection carries the two-type
 weights of the pair to the Bienaymé–Galton–Watson (BGW) law with the offspring law
@@ -197,8 +199,9 @@ theorem IsAdmissible.blackOffspringLaw_single {k : ℕ} {a : ℝ≥0∞}
 
 /-- **The two-type law of the mobile.** The two-type weight of a plane tree for the Boltzmann pair
 of offspring laws is the probability of its Janson–Stefánsson tree under the BGW law with offspring
-law `jsOffspringLaw q` (Janson–Stefánsson, Appendix; Marckert–Miermont, Proposition 7). When `q` is
-not admissible, both sides are zero. -/
+law `jsOffspringLaw q`. Janson–Stefánsson, Appendix, and Marckert–Miermont, Proposition 7, treat
+admissible `q` with `q k ≠ 0` for some `k ≥ 2`; the identity holds for every `q`. When `q` is not
+admissible, both sides are zero. -/
 theorem twoTypeWeight_eq_bgwLaw_jsWhite (q : ℕ → ℝ≥0∞) (t : PlaneTree Unit) :
     t.twoTypeWeight (fun k ↦ whiteOffspringLaw q {k}) (fun k ↦ blackOffspringLaw q {k}) =
       bgwLaw (jsOffspringLaw q) {t.jsWhite.toLocallyFinite} := by
