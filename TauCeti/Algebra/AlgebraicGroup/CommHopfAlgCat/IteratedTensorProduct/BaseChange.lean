@@ -28,17 +28,17 @@ open CommHopfAlgCat (iteratedTensorProduct includeFactor iteratedTensorProductDe
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v w
 
-variable {k : Type u} (K : Type u) [CommRing k] [CommRing K] [Algebra k K]
-  {ι : Type*} [Finite ι] (H : ι → _root_.CommHopfAlgCat.{u} k)
+variable {k : Type u} (K : Type (max u v w)) [CommRing k] [CommRing K] [Algebra k K]
+  {ι : Type*} [Finite ι] (H : ι → _root_.CommHopfAlgCat.{max u v} k)
 
 private theorem isIso_iteratedTensorProductDesc_baseChangeMap :
     IsIso (iteratedTensorProductDesc K (fun i ↦ baseChange (K := K) (H i))
       (fun i ↦ baseChangeMap (includeFactor k H i))) := by
   let f := iteratedTensorProductDesc K (fun i ↦ baseChange (K := K) (H i))
     (fun i ↦ baseChangeMap (includeFactor k H i))
-  have : IsIso (_root_.CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} f) := by
+  have : IsIso (_root_.CommHopfAlgCat.Hom.mapPointsFunctor.{_, _, max u v w} f) := by
     rw [NatTrans.isIso_iff_isIso_app]
     intro A
     apply (ConcreteCategory.isIso_iff_bijective _).2

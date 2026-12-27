@@ -31,7 +31,7 @@ open CommHopfAlgCat (iteratedTensorProduct includeFactor iteratedTensorProductDe
 
 namespace TauCeti.CocharacterClass
 
-universe u
+universe u v w
 
 variable {ι : Type*} [Finite ι]
 
@@ -91,15 +91,15 @@ theorem iteratedTensorProductEquiv_symm_ofHom
 
 end Product
 
-section Scalar
+section BaseChange
 
-variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
-  (H : ι → CommHopfAlgCat.{u} k)
+variable {k : Type u} {K : Type (max u v w)} [CommRing k] [CommRing K] [Algebra k K]
+  (H : ι → CommHopfAlgCat.{max u v} k)
 
 /-- Classes on a scalar extension of a product correspond to classes on the extended factors.
 The projections here are defined over the original base. -/
 noncomputable def baseChangeIteratedTensorProductEquiv :
-    CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H)) ≃
+    CocharacterClass (baseChange (K := K) (iteratedTensorProduct.{u, v} k H)) ≃
       (∀ i, CocharacterClass (baseChange (K := K) (H i))) :=
   (mapEquiv (baseChangeIteratedTensorProductIso K H)).trans
     (iteratedTensorProductEquiv (fun i ↦ baseChange (K := K) (H i)))
@@ -107,7 +107,7 @@ noncomputable def baseChangeIteratedTensorProductEquiv :
 /-- Projection is induced by extending the original coordinate inclusion. -/
 @[simp]
 theorem baseChangeIteratedTensorProductEquiv_apply
-    (X : CocharacterClass (baseChange (K := K) (iteratedTensorProduct k H))) (i : ι) :
+    (X : CocharacterClass (baseChange (K := K) (iteratedTensorProduct.{u, v} k H))) (i : ι) :
     baseChangeIteratedTensorProductEquiv H X i =
       map (baseChangeMap (includeFactor k H i)) X := by
   simp only [baseChangeIteratedTensorProductEquiv, Equiv.trans_apply, mapEquiv_apply,
@@ -130,6 +130,13 @@ theorem baseChangeIteratedTensorProductEquiv_symm_ofHom
       ofHom ((baseChangeIteratedTensorProductIso K H).hom ≫ iteratedTensorProductDesc K _ μ) := by
   simp only [baseChangeIteratedTensorProductEquiv, Equiv.symm_trans_apply,
     iteratedTensorProductEquiv_symm_ofHom, mapEquiv_symm_apply, map_ofHom]
+
+end BaseChange
+
+section Scalar
+
+variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
+  (H : ι → CommHopfAlgCat.{u} k)
 
 /-- Scalar automorphisms act on a product class coordinate by coordinate. -/
 theorem baseChangeIteratedTensorProductEquiv_smul (σ : K ≃ₐ[k] K)
@@ -202,7 +209,7 @@ theorem fieldOfDefinition_eq_iSup_map_includeFactor
   fieldOfDefinition_eq_iSup_map_includeFactor_of_isOpen H fun _ ↦ isOpen_stabilizer _
 
 /-- For prescribed factor classes the product has exactly their compositum as reflex field. -/
-@[simp]
+@[simp↓]
 theorem fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm
     (X : ∀ i, CocharacterClass (baseChange (K := K) (H i))) :
     ((baseChangeIteratedTensorProductEquiv H).symm X).fieldOfDefinition =
