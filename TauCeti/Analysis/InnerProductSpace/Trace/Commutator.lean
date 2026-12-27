@@ -57,8 +57,8 @@ private theorem sum_norm_sq_apply_eq {ι : Type*} [Fintype ι] {T S : E →ₗ[�
   exact Finset.sum_comm
 
 /-- **The trace of `[T, T*]` on an invariant subspace is positive** unless the subspace is also
-invariant under `T*`. Here `S` is the adjoint of `T`, and the finite-dimensional subspace `W` is invariant under `T`
-and under `T S - S T`. -/
+invariant under `T*`. Here `S` is the adjoint of `T`, and the finite-dimensional subspace `W` is
+invariant under `T` and under `T S - S T`. -/
 theorem LinearMap.trace_restrict_commutator_pos {T S : E →ₗ[𝕜] E}
     (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) {W : Submodule 𝕜 E} [FiniteDimensional 𝕜 W]
     (hT : ∀ x ∈ W, T x ∈ W) (hW : ∀ x ∈ W, (T ∘ₗ S - S ∘ₗ T) x ∈ W)
