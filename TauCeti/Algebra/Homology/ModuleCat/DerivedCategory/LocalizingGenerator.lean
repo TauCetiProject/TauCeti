@@ -16,9 +16,9 @@ import TauCeti.Algebra.Homology.DerivedCategory.LocalizingGenerator
 # The regular module generates the derived category under coproducts
 
 The localizing closure of the regular module in degree zero is the whole unbounded derived
-category of modules, for any ring and any choice of the small-Hom derived category. This is the case
-of modules of `DerivedCategory.localizingClosure_map_singleFunctor_eq_top_of_isSeparating`, since
-the regular module is a separator.
+category of modules, for any ring and any choice of the small-Hom derived category. The regular
+module is a separator, so this is a case of
+`CategoryTheory.ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top`.
 
 This is the localizing generation statement for the affine derived category, associated with
 the affine case of Stacks, Theorem 36.15.3 (Tag 09IS).
@@ -40,7 +40,7 @@ theorem localizingClosure_singleton_ring_eq_top :
     (ObjectProperty.singleton ((DerivedCategory.singleFunctor (ModuleCat.{u} R) 0).obj
       (ModuleCat.of R R))).localizingClosure = ⊤ := by
   refine top_unique ?_
-  rw [← DerivedCategory.localizingClosure_map_singleFunctor_eq_top_of_isSeparating
+  rw [← ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top
     (ModuleCat.isSeparator.{u} R)]
   refine ObjectProperty.localizingClosure_le ?_
   rw [ObjectProperty.map_le_iff, ObjectProperty.singleton_le_iff]

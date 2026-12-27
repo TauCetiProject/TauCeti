@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
+import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.CategoryTheory.Functor.OfSequence
 import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Single.Homology
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Triangulated.Telescope
 
 /-!
 # Generators of an abelian category generate its derived category under coproducts
 
-Let `A` be an abelian category with exact small coproducts and K-injective resolutions, for
-instance a category of sheaves of modules on a site with exact coproducts. Let `P` be a class of
+Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
+resolutions, for instance a category of sheaves of modules on a site. Let `P` be a class of
 objects such that every object of `A` is a quotient of a small coproduct of objects of `P`. Then the
 unbounded derived category of `A` is the smallest triangulated subcategory that is closed under
 small coproducts and contains the objects of `P` in degree zero. The objects of `P` need not be
@@ -30,9 +33,9 @@ identity on homology, and
 
 ## Main results
 
-* `DerivedCategory.localizingClosure_map_singleFunctor_eq_top`: the statement above.
-* `DerivedCategory.localizingClosure_map_singleFunctor_eq_top_of_isSeparating`: the case of a small
-  separating class `P`.
+* `TauCeti.DerivedCategory.localizingClosure_map_singleFunctor_eq_top`: the statement above.
+* `CategoryTheory.ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top`: the case
+  of a small separating class `P`.
 
 ## References
 
@@ -45,15 +48,15 @@ identity on homology, and
 
 public section
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated DerivedCategory
 
 universe w v u
 
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
 
-namespace DerivedCategory
-
 variable [TauCeti.HasKInjectiveResolutions A] [HasCoproducts.{w} A] {P : ObjectProperty A}
+
+namespace TauCeti.DerivedCategory
 
 /-- A coproduct of objects of `P`, placed in degree `n`, is in the localizing closure of the objects
 of `P` placed in degree zero. -/
@@ -86,11 +89,8 @@ private theorem exists_epi_homologyFunctor_map_localizingClosure
     hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
   refine ⟨∐ fun n ↦ Q.obj (F n), Sigma.desc fun n ↦ Q.map (f n) ≫ (Q.objObjPreimageIso Y).hom,
     L.prop_colimit _ fun n ↦ localizingClosure_Q_obj_single_sigma n.as (hG n.as), fun n ↦ ?_⟩
-  have : Epi ((homologyFunctor A n).map (Q.map (f n))) := by
-    have := K.epi_homologyMap_mkHomFromSingle (π n)
-    exact ((MorphismProperty.epimorphisms A).arrow_mk_iso_iff
-      (Arrow.isoMk ((homologyFunctorFactors A n).app _) ((homologyFunctorFactors A n).app _)
-        ((homologyFunctorFactors A n).hom.naturality (f n)).symm)).2 this
+  have : Epi ((homologyFunctor A n).map (Q.map (f n))) :=
+    (epi_homologyFunctor_map_Q_map_iff (f n) n).2 (K.epi_homologyMap_mkHomFromSingle (π n))
   have : Epi ((homologyFunctor A n).map (Q.map (f n) ≫ (Q.objObjPreimageIso Y).hom)) := by
     rw [Functor.map_comp]
     infer_instance
@@ -109,26 +109,20 @@ private theorem exists_trW_localizingClosure_homologyFunctor_map_eq_zero
         ∀ n, (homologyFunctor A n).map f = 0 := by
   obtain ⟨E, e, hE, he⟩ := exists_epi_homologyFunctor_map_localizingClosure hP Y
   obtain ⟨Y', f, δ, hT⟩ := distinguished_cocone_triangle e
-  have hef : e ≫ f = 0 := comp_distTriang_mor_zero₁₂ _ hT
-  refine ⟨Y', f, ObjectProperty.trW.mk' _ hT hE, fun n ↦ ?_⟩
-  rw [← cancel_epi ((homologyFunctor A n).map e), ← Functor.map_comp, hef, Functor.map_zero,
-    comp_zero]
+  exact ⟨Y', f, ObjectProperty.trW.mk' _ hT hE,
+    fun n ↦ (HomologySequence.epi_homologyMap_mor₁_iff _ hT n).1 (he n)⟩
 
-/-- Let `A` be an abelian category with exact small coproducts and K-injective resolutions, and let
-`P` be a class of objects such that every object of `A` is a quotient of a small coproduct of
-objects of `P`. Then the localizing closure of the objects of `P` in degree zero is the whole
-unbounded derived category. -/
-theorem localizingClosure_map_singleFunctor_eq_top [AB4OfSize.{w} A]
+/-- Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
+resolutions, and let `P` be a class of objects such that every object of `A` is a quotient of a
+small coproduct of objects of `P`. Then the localizing closure of the objects of `P` in degree zero
+is the whole unbounded derived category. -/
+theorem localizingClosure_map_singleFunctor_eq_top [CountableAB4 A]
     (hP : ∀ X : A, ∃ (J : Type w) (G : J → A) (π : ∐ G ⟶ X), (∀ j, P (G j)) ∧ Epi π) :
     (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
   let L := (P.map (singleFunctor A 0)).localizingClosure
   refine top_unique fun X _ ↦ ?_
   choose N f hf hf₀ using exists_trW_localizingClosure_homologyFunctor_map_eq_zero hP
   let D : ℕ ⥤ DerivedCategory A := Functor.ofSequence (X := Nat.rec X fun _ ↦ N) fun n ↦ f _
-  have : HasCoproductsOfShape ℕ A :=
-    hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  have : HasExactColimitsOfShape (Discrete ℕ) A :=
-    .of_domain_equivalence _ (Discrete.equivalence Equiv.ulift.{w})
   have : L.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
     .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
   -- The telescope map of the sequence is the identity on homology.
@@ -145,19 +139,21 @@ theorem localizingClosure_map_singleFunctor_eq_top [AB4OfSize.{w} A]
   have : IsIso D.telescopeMap := (isIso_iff _ _).2 fun n ↦ by rw [hD]; infer_instance
   exact L.prop_obj_zero_of_isIso_telescopeMap (D := D) fun n ↦ by simpa [D] using hf _
 
-/-- Let `A` be an abelian category with exact small coproducts and K-injective resolutions, and let
-`P` be a small separating class of objects. Then the localizing closure of the objects of `P` in
-degree zero is the whole unbounded derived category. -/
-theorem localizingClosure_map_singleFunctor_eq_top_of_isSeparating [AB4OfSize.{w} A]
-    [LocallySmall.{w} A] [ObjectProperty.Small.{w} P] (hP : P.IsSeparating) :
-    (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
-  refine localizingClosure_map_singleFunctor_eq_top fun X ↦ ?_
-  let e := equivShrink.{w} (CostructuredArrow P.ι X)
-  refine ⟨_, fun j ↦ P.coproductFromFamily X (e.symm j), Sigma.desc fun j ↦ (e.symm j).hom,
-    fun j ↦ (e.symm j).left.property, ⟨fun u v huv ↦ hP _ _ fun G hG h ↦ ?_⟩⟩
-  let i : CostructuredArrow P.ι X := .mk (Y := ⟨G, hG⟩) (by exact h)
-  have hi : (e.symm (e i)).hom ≫ u = (e.symm (e i)).hom ≫ v := by
-    simpa using Sigma.ι (fun j ↦ P.coproductFromFamily X (e.symm j)) (e i) ≫= huv
-  rwa [e.symm_apply_apply] at hi
+end TauCeti.DerivedCategory
 
-end DerivedCategory
+namespace CategoryTheory.ObjectProperty.IsSeparating
+
+/-- Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
+resolutions, and let `P` be a small separating class of objects. Then the localizing closure of the
+objects of `P` in degree zero is the whole unbounded derived category. -/
+theorem localizingClosure_map_singleFunctor_eq_top [CountableAB4 A] [ObjectProperty.Small.{w} P]
+    (hP : P.IsSeparating) : (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
+  have : LocallySmall.{w} A := locallySmall_of_faithful (singleFunctor A 0)
+  refine TauCeti.DerivedCategory.localizingClosure_map_singleFunctor_eq_top fun X ↦ ?_
+  have := hasCoproductsOfShape_of_small.{w} A (CostructuredArrow P.ι X)
+  let e := equivShrink.{w} (CostructuredArrow P.ι X)
+  exact ⟨_, fun j ↦ P.coproductFromFamily X (e.symm j), Sigma.desc fun j ↦ (e.symm j).hom,
+    fun j ↦ (e.symm j).left.property,
+    (Sigma.epi_desc_reindex_iff e.symm _).2 (hP.epi_coproductFrom X)⟩
+
+end CategoryTheory.ObjectProperty.IsSeparating

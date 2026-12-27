@@ -34,11 +34,6 @@ theorem epi_homologyMap_mkHomFromSingle (K : HomologicalComplex C c)
   have h : (singleObjCyclesSelfIso c i X).inv ≫
       cyclesMap (mkHomFromSingle (φ ≫ K.iCycles i) (by simp)) i = φ := by
     simp [← cancel_mono (K.iCycles i)]
-  have h' : (singleObjHomologySelfIso c i X).inv ≫
-      homologyMap (mkHomFromSingle (φ ≫ K.iCycles i) (by simp)) i = φ ≫ K.homologyπ i := by
-    rw [← singleObjCyclesSelfIso_inv_homologyπ, Category.assoc, homologyπ_naturality,
-      reassoc_of% h]
-  rw [← epi_comp_iff_of_epi (singleObjHomologySelfIso c i X).inv, h']
-  infer_instance
+  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ (epi_of_epi_fac h)
 
 end HomologicalComplex

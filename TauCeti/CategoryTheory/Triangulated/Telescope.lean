@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Telescope
+import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
 import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
@@ -36,26 +37,42 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits Pretriangulated Triangulated
 
+/-- A property that contains a zero object and is closed under countable coproducts is closed under
+isomorphisms: if `X ≅ Y`, then `Y` is a coproduct of `X` and countably many zero objects. -/
+private theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat {C : Type*} [Category* C]
+    (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+    let G : ℕ → C := fun n ↦ n.casesOn X fun _ ↦ Z
+    let c : Cofan G := .mk Y fun | 0 => e.hom | _ + 1 => hZ.to_ Y
+    refine P.prop_of_isColimit (Cofan.IsColimit.mk c (fun s ↦ e.inv ≫ s.inj 0) ?_ ?_) ?_
+    · rintro s (_ | _)
+      · exact e.hom_inv_id_assoc _
+      · exact hZ.eq_of_src _ _
+    · intro s m hm
+      exact (e.inv_comp_eq.2 (hm 0).symm).symm
+    · rintro ⟨_ | _⟩
+      · exact hX
+      · exact hPZ
+
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
 
-/-- Let `P` be an isomorphism-closed triangulated subcategory closed under countable coproducts,
-and let `D` be a sequential diagram such that each step `D.obj n ⟶ D.obj (n + 1)` has a cone in `P`.
-If the telescope map of `D` is an isomorphism, then `D.obj 0` is in `P`. -/
+/-- Let `P` be a triangulated subcategory closed under countable coproducts, and let `D` be
+a sequential diagram such that each step `D.obj n ⟶ D.obj (n + 1)` has a cone in `P`. If the
+telescope map of `D` is an isomorphism, then `D.obj 0` is in `P`. -/
 theorem prop_obj_zero_of_isIso_telescopeMap [HasCoproductsOfShape ℕ C] (P : ObjectProperty C)
-    [P.IsTriangulated] [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)]
+    [P.IsTriangulated] [P.IsClosedUnderColimitsOfShape (Discrete ℕ)]
     {D : ℕ ⥤ C} (hD : ∀ n : ℕ, P.trW (D.map (homOfLE (n.le_add_right 1)))) [IsIso D.telescopeMap] :
     P (D.obj 0) := by
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat
   let K : ℕ ⥤ C := (Functor.const ℕ).obj (D.obj 0)
   -- The morphism from the constant sequence `K` to `D` has its cone in `P`.
   let a : ∐ K.obj ⟶ ∐ D.obj := Limits.Sigma.map fun n ↦ D.map (homOfLE n.zero_le)
   have ha : P.trW a := by
     refine MorphismProperty.colimMap _ fun ⟨n⟩ ↦ ?_
-    induction n with
-    | zero => simpa using P.trW_of_isIso (𝟙 (D.obj 0))
-    | succ n ih =>
-      have := P.trW.comp_mem _ _ ih (hD n)
-      simpa [← Functor.map_comp] using this
+    exact Functor.map_homOfLE_op_mem (F := D.op) P.trW.op n.zero_le fun m _ _ ↦ hD m
   have hcomm : K.telescopeMap ≫ a = a ≫ D.telescopeMap := by
     refine Sigma.hom_ext _ _ fun n ↦ ?_
     simp [a, K, ← Functor.map_comp_assoc]
