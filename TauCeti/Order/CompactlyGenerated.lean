@@ -236,4 +236,30 @@ theorem _root_.Set.Iic.isCountablyGeneratedElement {a : α} {b : Set.Iic a}
     fun c hcs ↦ Set.Iic.isCompactElement (hc c hcs), Subtype.ext ?_⟩
   rw [Set.Iic.coe_sSup, Set.image_preimage_eq_of_subset fun c hcs ↦ ⟨⟨c, hle c hcs⟩, rfl⟩, hsup]
 
+/-- In a compactly generated lattice, an element of `Set.Iic a` is compact in `Set.Iic a` exactly
+when it is compact in the ambient lattice. -/
+theorem _root_.Set.Iic.isCompactElement_iff [IsCompactlyGenerated α] {a : α} {b : Set.Iic a} :
+    IsCompactElement b ↔ IsCompactElement (b : α) := by
+  refine ⟨fun hb ↦ ?_, Set.Iic.isCompactElement⟩
+  rw [isCompactElement_iff_le_of_directed_sSup_le] at hb ⊢
+  intro s hne hdir hs
+  -- Cut the directed set `s` down to `Set.Iic a`: its supremum there is `a ⊓ sSup s ≥ b`.
+  let g : α → Set.Iic a := fun x ↦ ⟨a ⊓ x, inf_le_left⟩
+  have hT : DirectedOn (· ≤ ·) (g '' s) :=
+    directedOn_image.2 (hdir.mono' fun _ _ _ _ h ↦ inf_le_inf_left a h)
+  have hbT : b ≤ sSup (g '' s) := by
+    rw [← Subtype.coe_le_coe, Set.Iic.coe_sSup, ← Set.image_comp, sSup_image]
+    exact (le_inf b.property hs).trans_eq hdir.inf_sSup_eq
+  obtain ⟨_, ⟨x, hxs, rfl⟩, hbx⟩ := hb _ (hne.image g) hT hbT
+  exact ⟨x, hxs, (Subtype.coe_le_coe.2 hbx).trans inf_le_right⟩
+
+/-- In a compactly generated lattice, an element of `Set.Iic a` is countably generated in
+`Set.Iic a` exactly when it is countably generated in the ambient lattice. -/
+theorem _root_.Set.Iic.isCountablyGeneratedElement_iff [IsCompactlyGenerated α] {a : α}
+    {b : Set.Iic a} : IsCountablyGeneratedElement b ↔ IsCountablyGeneratedElement (b : α) := by
+  refine ⟨fun ⟨s, hs, hc, hsup⟩ ↦ ?_, Set.Iic.isCountablyGeneratedElement⟩
+  refine ⟨(↑) '' s, hs.image _, ?_, by rw [← hsup, Set.Iic.coe_sSup]⟩
+  rintro _ ⟨c, hcs, rfl⟩
+  exact Set.Iic.isCompactElement_iff.1 (hc c hcs)
+
 end TauCeti

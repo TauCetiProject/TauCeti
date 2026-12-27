@@ -110,6 +110,74 @@ theorem IsCountablyGeneratedElement.sup_inf_of_disjoint {a b x : α}
     calc (sSup s ⊔ b) ⊓ a ≤ (sSup (g '' s) ⊔ b) ⊓ a := inf_le_inf_right a (sup_le hst le_sup_right)
       _ = sSup (g '' s) := by rw [sup_inf_assoc_of_le _ hta, hab.symm.eq_bot, sup_bot_eq]
 
+/-! ### Extensions -/
+
+/-- In a modular compactly generated lattice, countable generation is closed under extensions:
+if `y ⊓ a` is countably generated and `y ⊔ a = c ⊔ a` for a countably generated `c`, then `y` is
+countably generated. For submodules `N` and `A` of a module, this says that `N` is countably
+generated when `N ∩ A` and the image of `N` in the quotient by `A` are. -/
+theorem IsCountablyGeneratedElement.of_inf_of_sup_eq {a c y : α}
+    (hya : IsCountablyGeneratedElement (y ⊓ a)) (hc : IsCountablyGeneratedElement c)
+    (h : y ⊔ a = c ⊔ a) : IsCountablyGeneratedElement y := by
+  -- Lift `c` to a countably generated `w ≤ y` with `c ≤ w ⊔ a`, from compact elements below `y`.
+  let D := {d : α | IsCompactElement d ∧ d ≤ y}
+  let f : Option D → α := fun i ↦ i.elim a (↑)
+  let g : Option D → α := fun i ↦ i.elim ⊥ (↑)
+  have hcf : c ≤ ⨆ i, f i := by
+    rw [iSup_option_elim, ← sSup_eq_iSup', sSup_compact_le_eq, sup_comm, h]
+    exact le_sup_left
+  obtain ⟨J, hJ, hcJ⟩ := hc.exists_countable_le_iSup hcf
+  let w := ⨆ i ∈ J, g i
+  have hw : IsCountablyGeneratedElement w := isCountablyGeneratedElement_biSup hJ fun i _ ↦ by
+    cases i with
+    | none => exact isCountablyGeneratedElement_bot
+    | some d => exact d.property.1.isCountablyGeneratedElement
+  have hwy : w ≤ y := iSup₂_le fun i _ ↦ by
+    cases i with
+    | none => exact bot_le
+    | some d => exact d.property.2
+  have hcw : c ≤ w ⊔ a := hcJ.trans <| iSup₂_le fun i hi ↦ by
+    cases i with
+    | none => exact le_sup_right
+    | some d => exact le_sup_of_le_left (le_biSup g hi)
+  -- Modularity: `y ⊓ a ⊔ w ≤ y` has the same meet and join with `a` as `y`.
+  have hz : y ⊓ a ⊔ w = y := eq_of_le_of_inf_le_of_sup_le (sup_le inf_le_left hwy)
+    (le_inf le_sup_left inf_le_right)
+    (h ▸ sup_le (hcw.trans (sup_le_sup_right le_sup_right a)) le_sup_right)
+  exact hz ▸ hya.sup hw
+
+/-- In a modular compactly generated lattice, if every element below `a` and every element below
+`b` is countably generated, then so is every element below `a ⊔ b`. -/
+theorem isCountablyGeneratedElement_of_le_sup {a b y : α}
+    (ha : ∀ x ≤ a, IsCountablyGeneratedElement x) (hb : ∀ x ≤ b, IsCountablyGeneratedElement x)
+    (hy : y ≤ a ⊔ b) : IsCountablyGeneratedElement y :=
+  (ha _ inf_le_right).of_inf_of_sup_eq (hb _ inf_le_right)
+    ((inf_sup_assoc_of_le b le_sup_right).trans
+      (inf_eq_left.2 (sup_le (hy.trans_eq (sup_comm a b)) le_sup_right))).symm
+
+/-- In a modular compactly generated lattice, if every element below each member of a countable
+family is countably generated, then so is every element below its supremum. For submodules, this
+gives Jensen's lemma: if every left ideal of a ring is countably generated, then so is every
+submodule of a countably generated module. -/
+theorem isCountablyGeneratedElement_of_le_iSup {ι : Type*} [Countable ι] {f : ι → α}
+    (hf : ∀ i, ∀ x ≤ f i, IsCountablyGeneratedElement x) {y : α} (hy : y ≤ ⨆ i, f i) :
+    IsCountablyGeneratedElement y := by
+  classical
+  have hfin (t : Finset ι) : ∀ x ≤ ⨆ i ∈ t, f i, IsCountablyGeneratedElement x := by
+    induction t using Finset.induction_on with
+    | empty =>
+      intro x hx
+      rw [le_bot_iff.1 (hx.trans_eq (by simp))]
+      exact isCountablyGeneratedElement_bot
+    | insert j t _ ih =>
+      intro x hx
+      rw [Finset.iSup_insert] at hx
+      exact isCountablyGeneratedElement_of_le_sup (hf j) ih hx
+  have hdir : Directed (· ≤ ·) fun t : Finset ι ↦ ⨆ i ∈ t, f i :=
+    Monotone.directed_le fun s t hst ↦ biSup_mono fun i hi ↦ Finset.mem_of_subset hst hi
+  rw [← inf_eq_left.2 hy, iSup_eq_iSup_finset, hdir.inf_iSup_eq]
+  exact isCountablyGeneratedElement_iSup fun t ↦ hfin t _ inf_le_right
+
 /-! ### Kaplansky's theorem -/
 
 section Kaplansky
