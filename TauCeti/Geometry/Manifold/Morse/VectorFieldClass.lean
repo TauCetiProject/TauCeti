@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Morse.PoincareHopf
 public import TauCeti.Topology.VectorBundle.Section.Turaev
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.FiniteSubsetBall
 import TauCeti.Geometry.Manifold.VectorField.Zero.Removal
 
 /-!
@@ -23,11 +24,24 @@ In dimension three any two such modifications have the same class for Turaev's h
 and this common class is `TauCeti.CancellingBalls.vectorFieldClass`
 (`TauCeti.CancellingBalls.vectorFieldClass_eq_mk`).
 
+The class depends neither on the balls nor on the metric, in the following sense.
+
+* Two systems of cancelling balls give the same class if the two critical points in each ball of the
+  first are joined by a connected set, such as a trajectory of the gradient, which lies in this ball
+  and in a ball of the second (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`).
+  Indeed there is then a third system, whose balls lie in balls of both
+  (`TauCeti.CancellingBalls.exists_image_ball_subset`).
+* Every nowhere vanishing vector field along which `f` increases outside the balls represents the
+  class (`TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`). In particular
+  the gradients of `f` for two metrics give the same class
+  (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`).
+
 This is the construction by which Ozsváth and Szabó associate a vector field with an intersection
 point `x` of the two tori of a pointed Heegaard diagram of `M`. There the balls are neighbourhoods
 of gradient trajectories: those determined by `x`, joining the critical points of index one to those
-of index two, and the one through the basepoint, joining the minimum to the maximum. Here the balls
-are given, and the dependence of the class on them is not studied.
+of index two, and the one through the basepoint, joining the minimum to the maximum. Independence of
+the balls says that these trajectories determine the class. Here the balls are given: the existence
+of balls around given trajectories is not proved.
 
 ## Main definitions
 
@@ -40,6 +54,14 @@ are given, and the dependence of the class on them is not studied.
 
 * `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
+* `TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`: the class is represented
+  by every nowhere vanishing vector field along which `f` increases outside the balls.
+* `TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`: the class does not
+  depend on the metric.
+* `TauCeti.CancellingBalls.exists_image_ball_subset`: cancelling balls can be shrunk into given open
+  sets which contain connected sets joining their critical points.
+* `TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`: the class does not depend on the
+  balls, as long as they contain the same connected sets joining the critical points.
 
 ## References
 
@@ -90,6 +112,111 @@ variable {I} {f : M → ℝ} {d : ℕ} {ι : Type*} (B : CancellingBalls I f d �
 def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
+
+/-- The differential of `f` does not vanish outside the open balls. -/
+theorem mvfderiv_ne_zero_of_notMem_support {x : M} (hx : x ∉ B.support) : mvfderiv I f x ≠ 0 :=
+  fun h ↦ hx (B.criticalPoints_subset (mem_criticalPoints.2 h))
+
+/-- Each embedding of a system of cancelling balls is an open embedding of `ℝᵈ`. -/
+theorem isOpenEmbedding_toFun (i : ι) : IsOpenEmbedding (B.toFun i) :=
+  .of_continuous_injective_isOpenMap (B.isLocalDiffeomorph_toFun i).contMDiff.continuous
+    (B.injective_toFun i) (B.isLocalDiffeomorph_toFun i).isOpenMap
+
+/-- The open balls are open subsets of the manifold. -/
+theorem isOpen_image_ball (i : ι) : IsOpen (B.toFun i '' ball 0 1) :=
+  (B.isOpenEmbedding_toFun i).isOpenMap _ isOpen_ball
+
+private theorem isEmbedding_restrict_closedBall (i : ι) :
+    IsEmbedding fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ B.toFun i z :=
+  (B.isOpenEmbedding_toFun i).isEmbedding.comp .subtypeVal
+
+private theorem pairwise_disjoint_range_restrict_closedBall :
+    Pairwise (Disjoint on fun i ↦
+      range fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ B.toFun i z) := by
+  simpa only [image_eq_range] using B.pairwise_disjoint
+
+private theorem image_restrict_closedBall {X : Type*}
+    (g : EuclideanSpace ℝ (Fin d) → X) :
+    (fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ g z) ''
+      {z | ‖(z : EuclideanSpace ℝ (Fin d))‖ < 1} = g '' ball 0 1 := by
+  ext x
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨⟨z, ball_subset_closedBall hz⟩, mem_ball_zero_iff.1 hz, rfl⟩
+
+/-- Inside one of the balls, read in `ℝᵈ`, there is a ball around its critical points which is
+mapped to `U`, when these points lie in a preconnected set `K ⊆ U` inside the ball. -/
+private theorem exists_ball_subset_inter (hd : 2 ≤ d) (i : ι) {U K : Set M} (hU : IsOpen U)
+    (hK : IsPreconnected K) (hcrit : B.toFun i '' ball 0 1 ∩ criticalPoints I f ⊆ K)
+    (hKB : K ⊆ B.toFun i '' ball 0 1) (hKU : K ⊆ U) :
+    ∃ φ : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d),
+      IsLocalDiffeomorph (𝓡 d) (𝓡 d) 1 φ ∧ Injective φ ∧
+        range φ ⊆ ball 0 1 ∩ B.toFun i ⁻¹' U ∧
+          B.toFun i ⁻¹' criticalPoints I f ∩ ball 0 1 ⊆ φ '' ball 0 1 := by
+  have hdim : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin d)) := by
+    rw [← finrank_eq_rank, finrank_euclideanSpace_fin]
+    exact_mod_cast hd
+  set κ := B.toFun i
+  have hκ : IsOpenEmbedding κ := B.isOpenEmbedding_toFun i
+  obtain ⟨x, y, hxy, -⟩ := B.exists_inter_criticalPoints i
+  obtain ⟨⟨z, hz, rfl⟩, hzc⟩ : x ∈ κ '' ball 0 1 ∩ criticalPoints I f := hxy ▸ mem_insert x {y}
+  -- The preimage of `K` lies in one component of the preimage of `U` in the ball.
+  have hV : IsOpen (ball 0 1 ∩ κ ⁻¹' U) := isOpen_ball.inter (hU.preimage hκ.continuous)
+  have hKV : κ ⁻¹' K ⊆ ball 0 1 ∩ κ ⁻¹' U := fun w hw ↦
+    ⟨hκ.injective.mem_set_image.1 (hKB hw), hKU hw⟩
+  have hzK : z ∈ κ ⁻¹' K := hcrit ⟨mem_image_of_mem κ hz, hzc⟩
+  have hKC : κ ⁻¹' K ⊆ connectedComponentIn (ball 0 1 ∩ κ ⁻¹' U) z :=
+    (hK.preimage_of_isOpenMap hκ.injective hκ.isOpenMap
+      (hKB.trans (image_subset_range _ _))).subset_connectedComponentIn hzK hKV
+  have hfin : (κ ⁻¹' criticalPoints I f ∩ ball 0 1).Finite := by
+    refine Set.Finite.of_finite_image (f := κ) (Set.Finite.subset (s := {κ z, y}) (by simp) ?_)
+      hκ.injective.injOn
+    rw [← hxy, image_preimage_inter, inter_comm]
+  obtain ⟨φ, hφ, hφi, hφC, hφc⟩ := exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected
+    (n := 2) (m := 1) hdim le_rfl (by norm_num [one_add_one_eq_two])
+    hV.connectedComponentIn isPreconnected_connectedComponentIn ⟨z, hKC hzK⟩ hfin
+    fun w hw ↦ hKC (hcrit ⟨mem_image_of_mem κ hw.2, hw.1⟩)
+  exact ⟨φ, hφ, hφi, hφC.trans (connectedComponentIn_subset _ _), hφc⟩
+
+/-- **Shrinking cancelling balls.** Let `U i` be open sets, and suppose that the critical points in
+the `i`-th ball lie in a preconnected set `K i` contained in this ball and in `U i`. If the
+dimension is at least two, there are cancelling balls whose `i`-th ball is contained in the `i`-th
+ball of `B` and in `U i`. -/
+theorem exists_image_ball_subset (hd : 2 ≤ d) {U K : ι → Set M} (hU : ∀ i, IsOpen (U i))
+    (hK : ∀ i, IsPreconnected (K i))
+    (hcrit : ∀ i, B.toFun i '' ball 0 1 ∩ criticalPoints I f ⊆ K i)
+    (hKB : ∀ i, K i ⊆ B.toFun i '' ball 0 1) (hKU : ∀ i, K i ⊆ U i) :
+    ∃ C : CancellingBalls I f d ι,
+      ∀ i, C.toFun i '' ball 0 1 ⊆ B.toFun i '' ball 0 1 ∩ U i := by
+  choose φ hφ hφi hφr hφc using fun i ↦
+    B.exists_ball_subset_inter hd i (hU i) (hK i) (hcrit i) (hKB i) (hKU i)
+  have hsub (i : ι) (A : Set (EuclideanSpace ℝ (Fin d))) :
+      (B.toFun i ∘ φ i) '' A ⊆ B.toFun i '' ball 0 1 := by
+    rw [image_comp]
+    exact image_mono ((image_subset_range _ _).trans ((hφr i).trans inter_subset_left))
+  -- The new balls contain the same critical points.
+  have hinter (i : ι) : (B.toFun i ∘ φ i) '' ball 0 1 ∩ criticalPoints I f =
+      B.toFun i '' ball 0 1 ∩ criticalPoints I f := by
+    refine subset_antisymm (inter_subset_inter_left _ (hsub i _)) ?_
+    rintro _ ⟨⟨w, hw, rfl⟩, hwc⟩
+    obtain ⟨v, hv, rfl⟩ := hφc i ⟨hwc, hw⟩
+    exact ⟨⟨v, hv, rfl⟩, hwc⟩
+  refine ⟨{
+    toFun := fun i ↦ B.toFun i ∘ φ i
+    isLocalDiffeomorph_toFun := fun i z ↦ (hφ i z).comp (hg := B.isLocalDiffeomorph_toFun i _)
+    injective_toFun := fun i ↦ (B.injective_toFun i).comp (hφi i)
+    pairwise_disjoint := fun i j hij ↦ (B.pairwise_disjoint hij).mono
+      ((hsub i _).trans (image_mono ball_subset_closedBall))
+      ((hsub j _).trans (image_mono ball_subset_closedBall))
+    exists_inter_criticalPoints := fun i ↦ by
+      simpa only [hinter i] using B.exists_inter_criticalPoints i
+    criticalPoints_subset := fun x hx ↦ by
+      obtain ⟨i, hi⟩ := mem_iUnion.1 (B.criticalPoints_subset hx)
+      exact mem_iUnion.2 ⟨i, ((hinter i).ge ⟨hi, hx⟩).1⟩ }, fun i ↦ subset_inter (hsub i _) ?_⟩
+  rintro _ ⟨w, -, rfl⟩
+  exact (hφr i (mem_range_self w)).2
 
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -142,27 +269,100 @@ theorem vectorFieldClass_eq_mk (B : CancellingBalls I f 3 ι) (hf : IsMorse I f)
     {W : ∀ x : M, TangentSpace I x} (hW : Continuous fun x ↦ (W x : TangentBundle I M))
     (hW₀ : ∀ x, W x ≠ 0) (h : ∀ x ∉ B.support, W x = Manifold.mgradient I f x) :
     B.vectorFieldClass hf = .mk hW hW₀ := by
-  have hκ (i : ι) : IsOpenEmbedding (B.toFun i) := .of_continuous_injective_isOpenMap
-    (B.isLocalDiffeomorph_toFun i).contMDiff.continuous (B.injective_toFun i)
-      (B.isLocalDiffeomorph_toFun i).isOpenMap
-  have hball (i : ι) : (fun z : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ B.toFun i z) ''
-      {x | ‖(x : EuclideanSpace ℝ (Fin 3))‖ < 1} = B.toFun i '' ball 0 1 := by
-    ext x
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨⟨z, ball_subset_closedBall hz⟩, mem_ball_zero_iff.1 hz, rfl⟩
-  refine VectorFieldClass.ofModification_eq_mk
-    (φ := fun i (z : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1) ↦ B.toFun i z)
-    (fun i ↦ (hκ i).isEmbedding.comp .subtypeVal) (fun i ↦ ?_) ?_ ?_ _ hW hW₀ h
-  · rw [hball]
-    exact (hκ i).isOpenMap _ isOpen_ball
-  · intro i j hij
-    refine (B.pairwise_disjoint hij).mono ?_ ?_ <;> rintro _ ⟨z, rfl⟩ <;>
-      exact mem_image_of_mem _ z.property
-  · simp only [hball, B.support_def]
+  refine VectorFieldClass.ofModification_eq_mk B.isEmbedding_restrict_closedBall (fun i ↦ ?_)
+    B.pairwise_disjoint_range_restrict_closedBall ?_ _ hW hW₀ h
+  · simpa only [image_restrict_closedBall] using B.isOpen_image_ball i
+  · simp only [image_restrict_closedBall, B.support_def]
+
+/-! ### Independence of the metric -/
+
+/-- **The class can be computed from any gradient-like vector field.** Every continuous nowhere
+vanishing vector field along which `f` increases outside the open balls represents
+`TauCeti.CancellingBalls.vectorFieldClass`, although it need not be the gradient of `f` there. -/
+theorem vectorFieldClass_eq_mk_of_forall_mvfderiv_pos [Nonempty ι] (B : CancellingBalls I f 3 ι)
+    (hf : IsMorse I f) {W : ∀ x : M, TangentSpace I x}
+    (hW : Continuous fun x ↦ (W x : TangentBundle I M)) (hW₀ : ∀ x, W x ≠ 0)
+    (h : ∀ x ∉ B.support, 0 < mvfderiv I f x (W x)) : B.vectorFieldClass hf = .mk hW hW₀ := by
+  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨V, hV, hV₀, hVf⟩ := B.exists_continuous_ne_zero le_rfl hf
+  rw [B.vectorFieldClass_eq_mk hf hV hV₀ hVf]
+  refine VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg
+    B.isEmbedding_restrict_closedBall (fun i ↦ ?_) B.pairwise_disjoint_range_restrict_closedBall
+    hV hV₀ hW hW₀ fun x hx hray ↦ ?_
+  · simpa only [image_restrict_closedBall] using B.isOpen_image_ball i
+  · simp only [image_restrict_closedBall, ← B.support_def] at hx
+    -- The function `f` increases along the gradient, so the two fields are not opposite.
+    have hpos : 0 < mvfderiv I f x (V x) := hVf x hx ▸
+      Manifold.mvfderiv_apply_mgradient_pos_iff.2 (B.mvfderiv_ne_zero_of_notMem_support hx)
+    obtain ⟨r, s, hr, hs, hrs⟩ := hray.exists_pos (hV₀ x) (neg_ne_zero.2 (hW₀ x))
+    have := congrArg (mvfderiv I f x) hrs
+    simp only [map_smul, map_neg, smul_eq_mul] at this
+    nlinarith [mul_pos hr hpos, mul_pos hs (h x hx)]
+
+/-! ### Independence of the balls -/
+
+/-- **Smaller cancelling balls give the same class.** -/
+theorem vectorFieldClass_eq_of_support_subset {ι' : Type*} [Finite ι']
+    (B : CancellingBalls I f 3 ι) (B' : CancellingBalls I f 3 ι') (hf : IsMorse I f)
+    (h : B'.support ⊆ B.support) : B'.vectorFieldClass hf = B.vectorFieldClass hf := by
+  obtain ⟨W, hW, hW₀, hWf⟩ := B'.exists_continuous_ne_zero le_rfl hf
+  rw [B'.vectorFieldClass_eq_mk hf hW hW₀ hWf,
+    B.vectorFieldClass_eq_mk hf hW hW₀ fun x hx ↦ hWf x (notMem_subset h hx)]
+
+/-- **The class does not depend on the balls.** Let `B` and `B'` be two systems of cancelling balls
+for the Morse function `f`. Suppose that the critical points in each ball of `B` lie in a
+preconnected set `K i` contained in that ball and in some ball of `B'`: for example, `K i` is a
+trajectory of the gradient joining the two critical points, with its endpoints. Then `B` and `B'`
+give the same class. -/
+theorem vectorFieldClass_eq_of_isPreconnected {ι' : Type*} [Finite ι']
+    (B : CancellingBalls I f 3 ι) (B' : CancellingBalls I f 3 ι') (hf : IsMorse I f)
+    {K : ι → Set M} (hK : ∀ i, IsPreconnected (K i))
+    (hcrit : ∀ i, B.toFun i '' ball 0 1 ∩ criticalPoints I f ⊆ K i)
+    (hKB : ∀ i, K i ⊆ B.toFun i '' ball 0 1) (hKB' : ∀ i, ∃ j, K i ⊆ B'.toFun j '' ball 0 1) :
+    B.vectorFieldClass hf = B'.vectorFieldClass hf := by
+  choose j hj using hKB'
+  obtain ⟨C, hC⟩ := B.exists_image_ball_subset (by norm_num)
+    (fun i ↦ B'.isOpen_image_ball (j i)) hK hcrit hKB hj
+  rw [← B.vectorFieldClass_eq_of_support_subset C hf, B'.vectorFieldClass_eq_of_support_subset C hf]
+  · rw [C.support_def, B'.support_def]
+    exact iUnion_subset fun i ↦ ((hC i).trans inter_subset_right).trans
+      (subset_iUnion (fun j ↦ B'.toFun j '' ball 0 1) (j i))
+  · rw [C.support_def, B.support_def]
+    exact iUnion_mono fun i ↦ (hC i).trans inter_subset_left
 
 end CancellingBalls
+
+section Metric
+
+variable {I} {f : M → ℝ} {ι : Type*} [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M]
+  [IsManifold I 2 M] [Finite ι] [Nonempty ι]
+
+/-- **The class does not depend on the metric.** For two `C¹` Riemannian metrics on `M`, the
+gradients of the Morse function `f`, modified inside the same cancelling balls, have the same
+class. -/
+theorem CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric
+    (B : CancellingBalls I f 3 ι) (hf : IsMorse I f)
+    (g g' : ContMDiffRiemannianMetric I 1 E (fun x : M ↦ TangentSpace I x)) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+     B.vectorFieldClass hf) =
+      letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+      B.vectorFieldClass hf := by
+  -- A modification of the gradient for `g'` is gradient-like, so it computes both classes.
+  obtain ⟨W, hW, hW₀, hpos, hWg'⟩ : ∃ (W : ∀ x : M, TangentSpace I x)
+      (hW : Continuous fun x ↦ (W x : TangentBundle I M)) (hW₀ : ∀ x, W x ≠ 0),
+      (∀ x ∉ B.support, 0 < mvfderiv I f x (W x)) ∧
+        (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+         B.vectorFieldClass hf) = .mk hW hW₀ := by
+    let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+    obtain ⟨W, hW, hW₀, hWf⟩ := B.exists_continuous_ne_zero le_rfl hf
+    refine ⟨W, hW, hW₀, fun x hx ↦ ?_, B.vectorFieldClass_eq_mk hf hW hW₀ hWf⟩
+    exact hWf x hx ▸
+      Manifold.mvfderiv_apply_mgradient_pos_iff.2 (B.mvfderiv_ne_zero_of_notMem_support hx)
+  rw [hWg']
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  exact B.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos hf hW hW₀ hpos
+
+end Metric
 
 end TauCeti
