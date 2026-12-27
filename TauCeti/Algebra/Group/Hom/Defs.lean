@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Multiplicative maps applied entrywise
@@ -14,7 +15,8 @@ A multiplicative map applied entrywise to a scalar multiple `c • v` of a famil
 `f c • (f ∘ v)`. This is the scalar companion of Mathlib's `map_comp_mul` and `map_comp_pow`.
 
 Composing a monoid homomorphism with an injective one does not change whether it is trivial.
-This is the triviality companion of Mathlib's `MonoidHom.cancel_left`.
+This is the triviality companion of Mathlib's `MonoidHom.cancel_left`. If a monoid homomorphism has
+finite image on a set, then so do its composites with homomorphisms out of its codomain.
 
 A bare map from a monoid to an additive monoid that turns products into sums turns powers into
 multiples. This is the unbundled form of `map_pow` for such maps, for use when the map is not
@@ -28,6 +30,7 @@ unique `φ`-fixed element.
 
 * `TauCeti.map_comp_smul`: `f ∘ (c • v) = f c • (f ∘ v)`.
 * `MonoidHom.comp_eq_one_iff`: for injective `g`, `g.comp f = 1 ↔ f = 1`.
+* `MonoidHom.finite_image_comp`: if `f` has finite image on a set, then so does `g.comp f`.
 * `TauCeti.map_pow_eq_nsmul_of_map_mul_eq_add`: if `u (g * h) = u g + u h` then
   `u (g ^ n) = n • u g`.
 * `TauCeti.map_pow_succ`: for `f` in a `MulHomClass`, `f (a ^ (n + 1)) = f a ^ (n + 1)`.
@@ -72,6 +75,15 @@ homomorphism. -/]
 theorem MonoidHom.comp_eq_one_iff {M N P : Type*} [MulOne M] [MulOneClass N] [MulOneClass P]
     {g : N →* P} (hg : Function.Injective g) {f : M →* N} : g.comp f = 1 ↔ f = 1 := by
   simpa only [MonoidHom.comp_one] using MonoidHom.cancel_left (f₁ := f) (f₂ := 1) hg
+
+/-- If a homomorphism has finite image on a set, then so do its composites with homomorphisms out of
+its codomain. -/
+@[to_additive /-- If an additive homomorphism has finite image on a set, then so do its composites
+with additive homomorphisms out of its codomain. -/]
+theorem MonoidHom.finite_image_comp {G M N : Type*} [MulOneClass G] [MulOneClass M] [MulOneClass N]
+    {f : G →* M} {S : Set G} (hf : (f '' S).Finite) (g : M →* N) : (g.comp f '' S).Finite := by
+  rw [MonoidHom.coe_comp, Set.image_comp]
+  exact hf.image g
 
 /-- If an endomorphism `φ` of a group satisfies `φ y = a * y` and `φ y' = a * y'`, then `φ` fixes
 the transition element `y⁻¹ * y'`. -/

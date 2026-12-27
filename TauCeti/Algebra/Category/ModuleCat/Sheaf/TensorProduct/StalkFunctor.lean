@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
@@ -35,34 +36,12 @@ noncomputable section
 
 variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}) (x : X)
 
-/-- The stalk functor with values in modules over the stalk of the coefficient sheaf. -/
-def stalkFunctor : SheafOfModules.{u} (ringCatSheaf R) ⥤
-    ModuleCat.{u} ↑(TopCat.Presheaf.stalk R.obj x) where
-  obj M := ModuleCat.of _ ↑(TopCat.Presheaf.stalk M.val.presheaf x)
-  map f := ModuleCat.ofHom (PresheafOfModules.stalkMapCommRing (S := R.obj) x f.val)
-  map_id M := by
-    apply ModuleCat.hom_ext
-    exact PresheafOfModules.stalkMapCommRing_id (S := R.obj) x
-  map_comp f g := by
-    apply ModuleCat.hom_ext
-    exact PresheafOfModules.stalkMapCommRing_comp (S := R.obj) x f.val g.val
-
-/-- Addition of morphisms acts on each germ by addition of its two images. -/
-instance : (stalkFunctor R x).Additive where
-  map_add {M N} f g := by
-    ext s
-    obtain ⟨U, hx, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf s
-    exact (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x (f + g).val U hx m).trans
-      (((TopCat.Presheaf.germ N.val.presheaf U x hx).hom.map_add _ _).trans
-        (congrArg₂ (· + ·)
-          (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x f.val U hx m).symm
-          (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x g.val U hx m).symm))
-
 /-- The stalk of the tensor product is the tensor product over the ring stalk, naturally
 in both sheaves. -/
 def stalkFunctorTensorIso :
-    (stalkFunctor R x).prod (stalkFunctor R x) ⋙ tensor _ ≅
-      tensor _ ⋙ stalkFunctor R x :=
+    (_root_.SheafOfModules.stalkFunctor R x).prod
+      (_root_.SheafOfModules.stalkFunctor R x) ⋙ tensor _ ≅
+      tensor _ ⋙ _root_.SheafOfModules.stalkFunctor R x :=
   NatIso.ofComponents (fun M ↦
     (tensorStalkEquivMonoidal R M.1 M.2 x).symm.toModuleIso) fun {M N} f ↦ by
       apply ModuleCat.hom_ext
@@ -74,7 +53,7 @@ def stalkFunctorTensorIso :
 /-- Exactness of a short complex of sheaves of modules is detected by its module stalks. -/
 theorem exact_iff_forall_stalkFunctor_map_exact
     (S : ShortComplex (SheafOfModules.{u} (ringCatSheaf R))) :
-    S.Exact ↔ ∀ y : X, (S.map (stalkFunctor R y)).Exact := by
+    S.Exact ↔ ∀ y : X, (S.map (_root_.SheafOfModules.stalkFunctor R y)).Exact := by
   constructor
   · intro h y
     exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
@@ -96,7 +75,8 @@ theorem exact_iff_forall_stalkFunctor_map_exact
 complexes of modules at points are acyclic. -/
 theorem acyclic_iff_forall_stalkFunctor
     (K : CochainComplex (SheafOfModules.{u} (ringCatSheaf R)) ℤ) :
-    K.Acyclic ↔ ∀ y : X, (((stalkFunctor R y).mapHomologicalComplex (.up ℤ)).obj K).Acyclic := by
+    K.Acyclic ↔ ∀ y : X,
+      (((_root_.SheafOfModules.stalkFunctor R y).mapHomologicalComplex (.up ℤ)).obj K).Acyclic := by
   constructor
   · intro h y n
     exact (Functor.mapHomologicalComplex_obj_exactAt_iff _ _ _).2

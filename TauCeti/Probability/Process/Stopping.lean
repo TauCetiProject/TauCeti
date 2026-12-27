@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.WithTop
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Order.WithBot
@@ -87,10 +88,13 @@ value elsewhere (`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
-(`MeasureTheory.integrable_untopA_const_min`). For a real sequence adapted to a discrete filtration,
-the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
-`𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
-first exceed the threshold is predictable.
+(`MeasureTheory.integrable_untopA_const_min`). A time which is almost surely bounded is itself
+integrable (`MeasureTheory.integrable_untopA_of_le`), and the means of uniformly bounded times
+converge along almost sure convergence (`MeasureTheory.tendsto_integral_untopA_of_le`). For a real
+sequence adapted to a discrete filtration, the event that its partial sums up to time `j` are at
+most a `𝒢 j`-measurable threshold lies in `𝒢 j`
+(`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums first
+exceed the threshold is predictable.
 
 ## Provenance
 
@@ -682,6 +686,29 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
     (.of_forall fun ω ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (NNReal.coe_nonneg _), NNReal.coe_le_coe]
       exact WithTop.untopA_le (min_le_left _ _))
+
+/-- An almost everywhere measurable random time which is almost surely bounded by a deterministic
+time is integrable under any finite measure. -/
+theorem integrable_untopA_of_le {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} {t : ℝ≥0} (hτ : AEMeasurable τ P)
+    (hb : ∀ᵐ ω ∂P, τ ω ≤ t) : Integrable (fun ω ↦ ((τ ω).untopA : ℝ)) P :=
+  (integrable_untopA_const_min hτ t).congr <| hb.mono fun ω hω ↦ by simp only [min_eq_right hω]
+
+/-- Let almost everywhere measurable random times converge almost surely, and let one deterministic
+time bound them all almost surely. Then, under a finite measure, their means converge to the mean of
+the limit. -/
+theorem tendsto_integral_untopA_of_le {Ω : Type*} {_ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} {σ : ℕ → Ω → WithTop ℝ≥0} {t : ℝ≥0}
+    (hσ : ∀ n, AEMeasurable (σ n) P) (hb : ∀ n, ∀ᵐ ω ∂P, σ n ω ≤ t)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (σ · ω) atTop (𝓝 (τ ω))) :
+    Tendsto (fun n ↦ ∫ ω, ((σ n ω).untopA : ℝ) ∂P) atTop (𝓝 (∫ ω, ((τ ω).untopA : ℝ) ∂P)) := by
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ (t : ℝ))
+    (fun n ↦ (integrable_untopA_of_le (hσ n) (hb n)).aestronglyMeasurable) (integrable_const _)
+    (fun n ↦ (hb n).mono fun ω hω ↦ ?_) ?_
+  · simpa using WithTop.untopA_le hω
+  · filter_upwards [ae_all_iff.2 hb, hlim] with ω hω hlimω
+    have hτ : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (le_of_tendsto' hlimω hω)
+    exact (NNReal.continuous_coe.tendsto _).comp ((WithTop.tendsto_untopA hτ).comp hlimω)
 
 end MeasureTheory
 
