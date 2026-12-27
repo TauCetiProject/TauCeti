@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.AsymptoticLoop
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Frame
+import TauCeti.Geometry.Symplectic.Floer.Plane.UnitaryFrame
 
 /-!
 # The index of the linearized Floer operator along a PSS plane in a symplectic manifold
@@ -55,6 +56,9 @@ recapping formula `μ(x, κ_u) = μ(x, κ) + 2 c₁(κ_u - κ)` passes to an arb
   `TauCeti.Floer.PSSPlane`: the linearized Floer operator along a PSS plane in a closed symplectic
   manifold, read in a frame as the operator on conformal jets of the coefficient field
   `TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff`, is Fredholm, with the index above.
+* `exists_unitary_frame_isFredholm_and_index_eq`: the same statement with no frame among the
+  hypotheses. Every `C⁴` solution has a unitary frame over the whole plane in which its linearized
+  operator is Fredholm with this index.
 
 ## References
 
@@ -345,5 +349,84 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (p : PSS
   refine ⟨hF, hind.trans ?_⟩
   rw [← hcap, eq_add_of_sub_eq' hrecap]
   rfl -- up to unfolding the local definition `μ`
+
+/-- **The index of the linearized Floer operator along a PSS plane, without a choice of frame.** Let
+`(M, σ)` be a closed symplectic manifold of dimension `2n`, let `p` be the PSS plane with end sign
+`ε = ±1` and end lift `φ`, and let `H` be a smooth one-periodic Hamiltonian with a contractible
+nondegenerate one-periodic orbit `x`. Let `u : ℂ → M` be a `C⁴` solution of the Floer equation
+`(du - X_K)^{0,1} = 0` for almost complex structures `J` compatible with `σ`, where beyond the
+height `T₀` on the end `K = H(t) dt` and `J = J_e(t)`, with `J` and `J_e` of class `C⁴`. Suppose
+that `u(φ(ε s, t))` converges to `x(t)` and `∂_s (u ∘ φ)` at `(ε s, t)` to `0` as `s → ∞`, locally
+uniformly in `t`. Let `F` be a complex inner product space of complex dimension `n`.
+
+Then there is a `C⁴` unitary frame `χ` of `u^* TM` over the whole plane in which the linearized
+operator `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)`, for the cylindrical metric of the plane and the given
+torsion-free connection, is Fredholm. In this one frame, for every cap class `κ` of `x` its index is
+`n + ε (μ(x, κ) + 2 c₁(κ_u - κ))`, where `μ` is the Conley–Zehnder grading and `κ_u` the cap class
+of `x` swept by the plane. -/
+theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
+    (hσ : σ.IsSymplectic) (hF : Module.finrank ℝ F = Module.finrank ℝ E)
+    (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
+    (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H))
+    (hKH : ∀ w y, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w y = H (p.endCoord w).im y • p.endAngularForm w)
+    (hJσ : ∀ z y, (hσ.isNondegenerate.symplecticFormAt y).Compatible (J z y))
+    (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
+      J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
+    (hJₑ : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
+      (fun q : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
+          (Jₑ q.1 q.2).toLinearMap.toContinuousLinearMap))
+    (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 4
+      (fun q : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
+          (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hK : ∀ v : ℂ, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun q : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm q.1) q.2 v) (z, u z))
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (σ.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z).toLinearMap)
+    (hx : IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x.val 0))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 4 u)
+    (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t)))
+    (hus : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+        (⟨u (realChart p.cylindricalEndLift (p.endSign * z.1, z.2)), curveVelocity I
+          (fun s ↦ u (realChart p.cylindricalEndLift (s, z.2))) (p.endSign * z.1)⟩ :
+            TangentBundle I M)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x.val t, 0⟩)) :
+    ∃ χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z),
+      (∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 4 fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) ∧
+      IsSymplecticFrame σ (imInnerSymplecticForm F) u χ ∧
+      (∀ z v, J z (u z) (χ z v) = χ z (Complex.I • v)) ∧
+      let D := (jetOperator 2 (volume.restrict univ)
+          (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+            fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+        (H1 F univ cylindricalWeight).subtypeL
+      D.IsFredholm ∧ ∀ κ : OrbitCapClass ω c x,
+        let μ : ℤ := CappedOrbit.grading
+          (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hσ
+          (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+          (fun t ↦ (hHs.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
+          hc ⟨x, κ⟩
+        (D.index : ℝ) = Module.finrank ℂ F + p.endSign *
+          (μ + 2 * PeriodGroup.chern _ _ (p.orbitCapClass ω c hu.continuous hux -ᵥ κ)) := by
+  obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe⟩ :=
+    p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := 4) hσ le_rfl hF hH
+      (hHs.of_le (WithTop.coe_le_coe.2 (le_top : (4 + 2 : ℕ∞) ≤ ⊤))) hJσ hJe hJₑ hJ hu hux
+  have hχv (v : F) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 4 fun z ↦
+      (⟨u z, χ z v⟩ : TangentBundle I M) :=
+    hχ.comp (contMDiff_id.prodMk contMDiff_const)
+  have hD := p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (ω := ω)
+    hσ hc cov htor hH hHs
+    (fun w y hw hwT ↦ hKH w y hw (hT.trans hwT)) (fun ζ hζ ↦ hJe ζ (hT.trans hζ))
+    (hJₑ.of_le (by norm_num)) (fun z ↦ (hJ z).of_le (by norm_num)) hK hfl hx hu.continuous hux
+    hus hχσ (fun v ↦ (hχv v).of_le (by norm_num)) hχJ hΘ hχe
+  exact ⟨χ, hχv, hχσ, hχJ, (hD (p.orbitCapClass ω c hu.continuous hux)).1, fun κ ↦ (hD κ).2⟩
 
 end TauCeti.Floer.PSSPlane
