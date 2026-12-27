@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Submodule
 
 /-!
 # Tangent plane fields of rectifiable sets without local finiteness
@@ -46,9 +44,6 @@ construction is adapted from Riccardo Brasca's
 * `TauCeti.IsTangentPlaneField.ae_eq_range_fderiv`: the tangent planes of an immersed piece.
 * `TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField`: existence of a measurable
   tangent plane field.
-* `Submodule.isTangentPlaneField`: a subspace has the constant tangent plane field given by
-  itself; `Euclidean.grassmannian.isTangentPlaneField_range` restates it for the range of a
-  `k`-plane `T ∈ G(E, k)`.
 
 ## References
 
@@ -273,30 +268,6 @@ theorem CountablyRectifiable.exists_measurable_isTangentPlaneField
   rw [hSU, isTangentPlaneField_iUnion_iff (fun n ↦ hS.mono inter_subset_left) hSC]
   exact fun n ↦ (hQt n).congr (.of_forall fun x hx ↦ by simp only [hP n hx.2])
 
-/-- **The tangent planes of a subspace.** A subspace `U` has the constant tangent plane field `U`,
-in its own dimension. -/
-theorem _root_.Submodule.isTangentPlaneField (U : Submodule ℝ E) :
-    IsTangentPlaneField (finrank ℝ U) U fun _ ↦ U :=
-  isTangentPlaneField_of_ae_isApproximateTangentPlane U.countablyRectifiable
-    (.of_forall fun _ hx ↦ (U.isApproximateTangentPlane_iff hx).2 rfl)
-
 end Measurable
 
 end TauCeti
-
-/-! ### The range of a plane of the Grassmannian -/
-
-namespace Euclidean.grassmannian
-
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {k : ℕ}
-
-/-- The range of a `k`-plane `T ∈ G(E, k)` has the constant tangent plane field given by itself. -/
-theorem isTangentPlaneField_range (T : grassmannian ℝ E k) :
-    IsTangentPlaneField k ((T : E →L[ℝ] E).range : Set E)
-      fun _ ↦ (T : E →L[ℝ] E).range := by
-  simpa [grassmannian.finrank_range T.property] using (T : E →L[ℝ] E).range.isTangentPlaneField
-
-end Euclidean.grassmannian

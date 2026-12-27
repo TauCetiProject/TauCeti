@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Submodule
 
 /-!
 # Rectifiability of the planes of the Grassmannian
@@ -23,6 +25,8 @@ that range, in dimension `k` rather than in the dimension of the range.
 * `Euclidean.grassmannian.nullMeasurableSet_range`: the range is `μHE[k]`-null-measurable.
 * `Euclidean.grassmannian.isLocallyFiniteMeasure_restrict_range`: `μHE[k]` is locally finite on the
   range, for a finite-dimensional `E`.
+* `Euclidean.grassmannian.isTangentPlaneField_range`: the range has the constant tangent plane
+  field given by itself, for a finite-dimensional `E`.
 
 ## References
 
@@ -63,5 +67,11 @@ instance isLocallyFiniteMeasure_restrict_range [FiniteDimensional ℝ E] (T : gr
   have h : IsLocallyFiniteMeasure (μHE[finrank ℝ (T : E →L[ℝ] E).range].restrict
     ((T : E →L[ℝ] E).range : Set E)) := inferInstance
   rwa [finrank_range T.property] at h
+
+/-- The range of a `k`-plane `T ∈ G(E, k)` has the constant tangent plane field given by itself. -/
+theorem isTangentPlaneField_range [FiniteDimensional ℝ E] (T : grassmannian ℝ E k) :
+    IsTangentPlaneField k ((T : E →L[ℝ] E).range : Set E)
+      fun _ ↦ (T : E →L[ℝ] E).range := by
+  simpa [finrank_range T.property] using (T : E →L[ℝ] E).range.isTangentPlaneField
 
 end Euclidean.grassmannian
