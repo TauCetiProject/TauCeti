@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Semisimple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
@@ -31,6 +32,11 @@ a semisimple ring.
 As both conditions of the criterion are self-dual, so is semisimplicity; and the one-object
 category of a ring is semisimple exactly when the ring is.
 
+Homologically, `C` is semisimple exactly when `ModCat.{v} C` has global dimension at most `0`,
+since an abelian category has global dimension at most `0` exactly when all its subobject lattices
+are complemented. So when `ModCat.{v} C` has global dimension at most `1`, it is exactly `1`
+unless `C` is semisimple.
+
 ## Main definitions
 
 * `TauCeti.IsSemisimpleCategory C`: every representable module over `C` is semisimple.
@@ -45,6 +51,10 @@ category of a ring is semisimple exactly when the ring is.
 * `TauCeti.isSemisimpleCategory_op_iff`: semisimplicity is self-dual.
 * `TauCeti.isSemisimpleCategory_singleObj_iff`: the one-object category of a ring is semisimple
   iff the ring is semisimple.
+* `TauCeti.ModCat.globalDimension_le_zero_iff_isSemisimpleCategory`: `C` is semisimple iff
+  `ModCat.{v} C` has global dimension at most `0`.
+* `TauCeti.ModCat.globalDimension_eq_one_iff_not_isSemisimpleCategory`: if `ModCat.{v} C` has
+  global dimension at most `1`, it is `1` iff `C` is not semisimple.
 
 ## References
 
@@ -154,5 +164,24 @@ theorem isSemisimpleCategory_singleObj_iff (A : Type*) [Ring A] :
     isVonNeumannRegularCategory_singleObj_iff]
   exact ⟨fun h ↦ (SingleObj.toEndRingEquiv A).isSemisimpleRing_iff.2 (h.2 _),
     fun h ↦ ⟨inferInstance, fun _ ↦ (SingleObj.toEndRingEquiv A).isSemisimpleRing_iff.1 h⟩⟩
+
+namespace ModCat
+
+/-- **Semisimple categories have global dimension zero.** The modules over a preadditive category
+`C` have global dimension at most `0` exactly when `C` is semisimple. -/
+theorem globalDimension_le_zero_iff_isSemisimpleCategory :
+    Abelian.globalDimension (ModCat.{v} C) ≤ 0 ↔ IsSemisimpleCategory C :=
+  (Abelian.globalDimension_le_zero_iff_forall_complementedLattice _).trans
+    isSemisimpleCategory_iff_forall_isSemisimple.symm
+
+/-- **Global dimension one.** If the modules over a preadditive category `C` have global
+dimension at most `1`, it is exactly `1` unless `C` is semisimple. -/
+theorem globalDimension_eq_one_iff_not_isSemisimpleCategory
+    (h : Abelian.globalDimension (ModCat.{v} C) ≤ 1) :
+    Abelian.globalDimension (ModCat.{v} C) = 1 ↔ ¬ IsSemisimpleCategory C := by
+  rw [← globalDimension_le_zero_iff_isSemisimpleCategory, not_le, ← WithBot.one_le_iff_pos]
+  exact ⟨fun h₁ ↦ h₁.ge, h.antisymm⟩
+
+end ModCat
 
 end TauCeti

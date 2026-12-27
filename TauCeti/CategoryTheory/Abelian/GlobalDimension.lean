@@ -8,14 +8,19 @@ module
 public import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
+import TauCeti.CategoryTheory.Subobject.Retract
 
 /-!
 # Global dimension of an abelian category
 
 The global dimension is the supremum of the projective dimensions of the objects. It is also
 the supremum of their injective dimensions, since both use the same vanishing bounds on all
-pairs of objects. The value is `⊥` exactly when every object is zero. Equivalences and
-opposition preserve the global dimension.
+pairs of objects. The value is `⊥` exactly when every object is zero, and it is at most `0`
+exactly when every object is projective, or equivalently when every subobject of every object
+has a complement (`CategoryTheory.Abelian.globalDimension_le_zero_iff_forall_complementedLattice`).
+Equivalences and opposition preserve the global dimension.
 
 ## References
 
@@ -64,6 +69,34 @@ theorem globalDimension_le_iff_hasInjectiveDimensionLE (n : ℕ) :
 theorem globalDimension_eq_bot_iff :
     globalDimension C = ⊥ ↔ ∀ X : C, IsZero X := by
   simp only [globalDimension, iSup_eq_bot, projectiveDimension_eq_bot_iff]
+
+/-- The global dimension is at most `0` exactly when every object is projective. -/
+theorem globalDimension_le_zero_iff_forall_projective :
+    globalDimension C ≤ 0 ↔ ∀ X : C, Projective X := by
+  simpa only [Nat.cast_zero, ← projective_iff_hasProjectiveDimensionLE_zero] using
+    globalDimension_le_iff_hasProjectiveDimensionLE C 0
+
+/-- **Global dimension zero.** An abelian category has global dimension at most `0` exactly when
+the subobject lattice of every object is complemented: every subobject is a direct summand. -/
+theorem globalDimension_le_zero_iff_forall_complementedLattice :
+    globalDimension C ≤ 0 ↔ ∀ X : C, ComplementedLattice (Subobject X) := by
+  rw [globalDimension_le_zero_iff_forall_projective]
+  refine ⟨fun h X ↦ ⟨fun S ↦ ?_⟩, fun h P ↦ ⟨fun {E Y} f e _ ↦ ?_⟩⟩
+  · -- The quotient map `X ⟶ X ⧸ S` splits, as its target is projective, and the image of a
+    -- section is a complement of its kernel `S`.
+    let r : Retract (cokernel S.arrow) X :=
+      ⟨Projective.factorThru (𝟙 _) (cokernel.π S.arrow), cokernel.π S.arrow,
+        Projective.factorThru_comp _ _⟩
+    have hr := r.isCompl_mk_kernelSubobject
+    rw [kernelSubobject_cokernel_π_of_isNormalMonoCategory, Subobject.mk_arrow] at hr
+    exact ⟨_, hr.symm⟩
+  · -- The kernel of `e` has a complement, so it is a split monomorphism, and `e` splits.
+    obtain ⟨T, hT⟩ := exists_isCompl (Subobject.mk (kernel.ι e))
+    have := (kernel.ι e).isSplitMono_of_isCompl_subobject hT
+    have hS : (ShortComplex.kernelSequence e).ShortExact :=
+      .mk' (ShortComplex.kernelSequence_exact e) inferInstance (inferInstanceAs (Epi e))
+    have : IsSplitEpi e := hS.isSplitMono_f_iff_isSplitEpi_g.1 this
+    exact ⟨f ≫ section_ e, by simp⟩
 
 /-- Global dimension may equivalently be computed as the supremum of injective dimensions. -/
 theorem globalDimension_eq_iSup_injectiveDimension :

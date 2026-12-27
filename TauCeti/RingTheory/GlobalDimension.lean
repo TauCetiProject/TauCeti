@@ -20,6 +20,7 @@ import TauCeti.Algebra.Module.PseudoCoherent.FaithfullyFlat
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Universe
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+import TauCeti.CategoryTheory.Preadditive.Semisimple
 import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Regular.ProjectiveDimension
 import TauCeti.RingTheory.SimpleModule.InjectiveProjective
@@ -55,6 +56,8 @@ dimension is finite, and then it equals the Krull dimension.
   that of any faithfully flat algebra over it.
 * `TauCeti.globalDimension_eq_zero_iff`: a ring has global dimension zero exactly when it is a
   nonzero semisimple ring, for instance a field.
+* `TauCeti.globalDimension_eq_one_iff_not_isSemisimpleRing`: a ring of global dimension at most
+  one has global dimension one exactly when it is not semisimple.
 * `TauCeti.globalDimension_eq_globalDimension`: the global dimension does not depend on the
   universe of the modules.
 * `TauCeti.globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE`: a ring has global
@@ -238,6 +241,18 @@ theorem globalDimension_eq_zero_iff [Small.{v} R] :
   · by_contra hR
     rw [not_nontrivial_iff_subsingleton, ← globalDimension_eq_bot_iff.{v}] at hR
     exact WithBot.bot_ne_zero (hR.symm.trans h)
+
+/-- **A left hereditary ring has global dimension one exactly when it is not semisimple.** If `R`
+has global dimension at most `1`, it is `1` exactly when `R` is not semisimple. This is the case
+of the one-object category `SingleObj Rᵐᵒᵖ` in
+`TauCeti.ModCat.globalDimension_eq_one_iff_not_isSemisimpleCategory`. -/
+theorem globalDimension_eq_one_iff_not_isSemisimpleRing [Small.{v} R]
+    (h : globalDimension.{v} R ≤ 1) :
+    globalDimension.{v} R = 1 ↔ ¬ IsSemisimpleRing R := by
+  rw [globalDimension_eq_globalDimension.{v, u}] at h ⊢
+  rw [globalDimension, globalDimension_moduleCat_eq_singleObj] at h ⊢
+  rw [ModCat.globalDimension_eq_one_iff_not_isSemisimpleCategory h,
+    isSemisimpleCategory_singleObj_iff, isSemisimpleRing_mulOpposite_iff]
 
 variable {R} in
 /-- **Submodules of projective modules lose one dimension.** If the global dimension of `R` is at

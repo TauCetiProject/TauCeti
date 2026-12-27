@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 
+import Mathlib.Algebra.Order.SuccPred.WithBot
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
@@ -46,9 +47,11 @@ dimension (`CategoryTheory.Equivalence.flatDimension_functor_obj`). In particula
 equivalence of essentially small preadditive categories preserves the weak global dimension
 (`CategoryTheory.Equivalence.weakGlobalDimension_eq`). It is at most `0` exactly when
 `C` is von Neumann regular
-(`TauCeti.isVonNeumannRegularCategory_tfae`), and it is at most `2` exactly when flat modules
-are closed under kernels (`TauCeti.ModCat.forall_flat_kernel_iff`), by dimension shifting along
-`0 → ker f → F → im f → 0` and `0 → im f → F' → coker f → 0`.
+(`TauCeti.isVonNeumannRegularCategory_tfae`); hence when it is at most `1`, it is `1` exactly when
+`C` is not von Neumann regular
+(`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`). It is at most `2`
+exactly when flat modules are closed under kernels (`TauCeti.ModCat.forall_flat_kernel_iff`), by
+dimension shifting along `0 → ker f → F → im f → 0` and `0 → im f → F' → coker f → 0`.
 
 The definition and its bound lemmas follow the global dimension
 `CategoryTheory.Abelian.globalDimension` of an abelian category, and the proof of
@@ -273,5 +276,21 @@ theorem isVonNeumannRegularCategory_tfae (C : Type u) [Category.{v} C] [Preaddit
   tfae_have 1 ↔ 4 := isVonNeumannRegularCategory_iff_finitelyPresented_projective
   tfae_have 1 ↔ 5 := isVonNeumannRegularCategory_iff_isSplitMono_image_ι_yoneda_map
   tfae_finish
+
+namespace ModCat
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+
+/-- **Weak global dimension at most `1`.** If an essentially small preadditive category `C` has
+weak global dimension at most `1`, it is `1` exactly when `C` is not von Neumann regular, since
+it is at most `0` exactly for von Neumann regular categories. -/
+theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
+    (h : weakGlobalDimension C ≤ 1) :
+    weakGlobalDimension C = 1 ↔ ¬ IsVonNeumannRegularCategory C := by
+  have hC := (isVonNeumannRegularCategory_tfae C).out 1 2
+  rw [hC, not_le, ← WithBot.one_le_iff_pos]
+  exact ⟨fun h₁ ↦ h₁.ge, h.antisymm⟩
+
+end ModCat
 
 end TauCeti
