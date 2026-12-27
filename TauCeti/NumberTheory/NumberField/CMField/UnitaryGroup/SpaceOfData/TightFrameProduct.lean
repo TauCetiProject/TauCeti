@@ -33,9 +33,9 @@ whose rows map every rational real image into torsion points of `L.lattice`, all
 values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection`).
 The archimedean companion for the degree-one sections `L.monomialSection t a₁ 1 0 0`, which equal
-`L.translatedTheta t`, bounds every field-automorphism conjugate of these values by
-`M ^ #(I × n)`, where `M` bounds the conjugates of the values at `0` of the translates of
-`L.translatedTheta t` by torsion points
+`L.translatedTheta t`, bounds the `σ`-conjugate of these values by `M ^ #(I × n)` for a field
+automorphism `σ : ℂ ≃+* ℂ`, where `M` bounds the `σ`-conjugates of the values at `0` of the
+translates of `L.translatedTheta t` by torsion points
 (`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection`).
 
 The jet series of the rational translates of a resolution product are the products of the Taylor
@@ -212,13 +212,14 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection {W :
 
 /-- **Conjugates of a resolution product of degree-one sections are bounded.** Let `F` be a
 resolution product of the degree-one theta sections `L.monomialSection t a₁ 1 0 0` along a frame `w`
-whose frame matrix carries every rational real image into a torsion point of `L.lattice`. If `M`
-bounds the conjugates of the values at `0` of the twisted translates of `L.translatedTheta t` by
-every torsion point of `L.lattice` (the hypothesis `hM`), then `M ^ Fintype.card (I × n)` bounds
-`‖σ (θ (ϱ(finVec y) F))‖` over every automorphism `σ` of `ℂ` and every finite adelic vector `y`.
+whose frame matrix carries every rational real image into a torsion point of `L.lattice`. For a
+field automorphism `σ` of `ℂ`, if `M` bounds the `σ`-conjugates of the values at `0` of the twisted
+translates of `L.translatedTheta t` by every torsion point of `L.lattice` (the hypothesis `hM`),
+then `M ^ Fintype.card (I × n)` bounds `‖σ (θ (ϱ(finVec y) F))‖` for every finite adelic vector
+`y`.
 
 For a CM lattice `(L, t, a₁)` with `d` squarefree and `d ≡ 7 mod 8`, the hypothesis `hM` is supplied
-(writing a torsion point as a rational multiple of a lattice period) by
+uniformly in `σ` (writing a torsion point as a rational multiple of a lattice period) by
 `PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, whose `M`
 depends only on `d`, so the explicit base `M` exposes how the bound grows with the frame size,
 uniformly across levels. Taking `B := M ^ Fintype.card (I × n)` supplies the conjugate-bound
@@ -226,12 +227,13 @@ hypothesis consumed by `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`
 theorem IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection {W : WeilData Φ}
     {L : PeriodPair} {t a₁ b : ℂ} {M : ℝ} {w : I → E}
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
-    (hM : ∀ p ∈ L.lattice.torsionPoints, ∀ σ : ℂ ≃+* ℂ,
-      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate p (L.translatedTheta t) 0)‖ ≤ M)
     (hF : W.IsResolutionProduct L b w (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F)
     (htors : ∀ (γ : n → E) (i : I × n),
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints)
-    (σ : ℂ ≃+* ℂ) (y : n → 𝔸ᶠ[E]) :
+    (σ : ℂ ≃+* ℂ)
+    (hM : ∀ p ∈ L.lattice.torsionPoints,
+      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate p (L.translatedTheta t) 0)‖ ≤ M)
+    (y : n → 𝔸ᶠ[E]) :
     ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ M ^ Fintype.card (I × n) := by
   -- The degree-one monomial section is the translated theta function.
   have hmono : L.monomialSection t a₁ 1 0 0 = L.translatedTheta t := by
@@ -239,7 +241,7 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection {W : Wei
   refine hF.norm_map_apply_finVec_le (σ : ℂ →+* ℂ) (fun γ i ↦ ?_) y
   -- Each factor is a translate of `L.translatedTheta t` by a torsion point, bounded by `M`.
   rw [one_nsmul, hmono, RingHom.coe_coe]
-  exact hM _ (L.lattice.torsionPoints.neg_mem (htors γ i)) σ
+  exact hM _ (L.lattice.torsionPoints.neg_mem (htors γ i))
 
 /-- **Existence of resolution products.** Let `(L, t)` be a CM point with `d ≡ 7 mod 8`, let every
 embedding of the CM type send the trace-one element of `W` to `ω = (1 + √-d) / 2`, and let `w` be a
