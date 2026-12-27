@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.Module.Torsion.Basic
-import Mathlib.Algebra.Polynomial.Derivation
-import Mathlib.Algebra.Polynomial.Div
-public import Mathlib.RingTheory.Kaehler.Basic
+public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Connection.Quotient
-import TauCeti.RingTheory.Derivation.Quotient.Basic
+import Mathlib.Algebra.DualNumber
+import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The kernel of a horizontal map need not admit a connection
 
-Let `k` be a commutative ring of prime characteristic `p` and `B = k[x] / (x ^ (p + 1))`. As
-`d (x ^ p) = 0`, the connection `d` of `B` descends to `B ⧸ (x ^ p)`, and the quotient map is
-horizontal. Its kernel `(x ^ p)` admits no connection. Indeed `x • x ^ p = 0`, and `x` kills
-`(x ^ p) ⊗ Ω[B⁄k]`, so the Leibniz rule would give `x ^ p ⊗ dx = 0`, which is false.
+Let `p ≠ 0`, let `k` be a nontrivial commutative ring of characteristic `p`, for example `𝔽_p`, and
+let `B = k[x] / (x ^ (p + 1))`. As `d (x ^ p) = 0`, the connection `d` of `B` descends to
+`B ⧸ (x ^ p)`, and the quotient map is horizontal. Its kernel `(x ^ p)` admits no connection.
+Indeed `x • x ^ p = 0`, and `x` kills `(x ^ p) ⊗ Ω[B⁄k]`, so the Leibniz rule would give
+`x ^ p ⊗ dx = 0`, which is false.
 
 So the kernel of a horizontal map carries an induced connection only under a further hypothesis,
 such as flatness of the module of differentials, which holds for smooth algebras.
@@ -32,121 +32,104 @@ open Polynomial TensorProduct KaehlerDifferential
 variable (k : Type*) [CommRing k] (n : ℕ)
 
 /-- The ring `B = k[x] / (x ^ (n + 1))`. -/
-public noncomputable abbrev B : Type _ := k[X] ⧸ Ideal.span {(X : k[X]) ^ (n + 1)}
+public noncomputable abbrev B : Type _ := AdjoinRoot (X ^ (n + 1) : k[X])
 
 /-- The class of the variable in `B`. -/
-public noncomputable abbrev x : B k n := Ideal.Quotient.mk _ X
+public noncomputable abbrev x : B k n := AdjoinRoot.root _
 
 /-- The ideal `(x ^ n)` of `B`. -/
 public noncomputable abbrev I : Ideal (B k n) := Ideal.span {x k n ^ n}
 
-/-- The ideal `(x)` of `B`. -/
-private noncomputable abbrev I₁ : Ideal (B k n) := Ideal.span {x k n}
-
 /-- The variable kills the ideal `(x ^ n)`. -/
-private theorem x_mul_eq_zero (m : I k n) : x k n • m = 0 := by
-  obtain ⟨_, hm⟩ := m
-  obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.mp hm
-  refine Subtype.ext ?_
-  have h : x k n ^ (n + 1) = 0 := by
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
-  rw [Submodule.coe_smul, smul_eq_mul, mul_left_comm, ← pow_succ', h, mul_zero,
-    ZeroMemClass.coe_zero]
+private theorem x_smul_eq_zero (m : I k n) : x k n • m = 0 := by
+  have h := (AdjoinRoot.root_X_pow_pow_mul_eq_zero_iff (n := n + 1) (i := 1) (m : B k n)).2
+    (by simpa using Ideal.mem_span_singleton.mp m.property)
+  exact Subtype.ext (by simpa using h)
 
 /-- An element of `B` that kills `x ^ n` is a multiple of `x`. -/
-private theorem torsionOf_le :
-    Ideal.torsionOf (B k n) (B k n) (x k n ^ n) ≤ Ideal.span {x k n} := by
-  intro b hb
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [Ideal.mem_torsionOf_iff, smul_eq_mul, ← map_pow, ← map_mul,
-    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, X_pow_dvd_iff] at hb
-  have hf : X ∣ f := X_dvd_iff.mpr (by simpa [coeff_mul_X_pow'] using hb n n.lt_succ_self)
-  exact Ideal.mem_span_singleton.mpr (map_dvd _ hf)
+private theorem x_dvd_of_mem_torsionOf {b : B k n}
+    (hb : b ∈ Ideal.torsionOf (B k n) (B k n) (x k n ^ n)) : x k n ∣ b := by
+  rw [Ideal.mem_torsionOf_iff, smul_eq_mul, mul_comm] at hb
+  simpa using (AdjoinRoot.root_X_pow_pow_mul_eq_zero_iff (n := n + 1) (i := n) b).1 hb
 
-/-- For `n ≠ 0` there is a linear map `Ω[B⁄k] → B ⧸ (x)` sending `dx` to the class of `1`, given by
-the value of the derivative at `0`. -/
-private theorem exists_derivative (hn : n ≠ 0) : ∃ ψ : Ω[B k n⁄k] →ₗ[B k n] B k n ⧸ I₁ k n,
-    ψ (D k (B k n) (x k n)) = (I₁ k n).mkQ 1 := by
-  let q : k[X] →ₗ[k[X]] B k n ⧸ I₁ k n :=
-    ((I₁ k n).mkQ.restrictScalars k[X]) ∘ₗ (Algebra.linearMap k[X] (B k n))
-  let D₀ : Derivation k k[X] (B k n ⧸ I₁ k n) := q.compDer derivative'
-  have hX (m : ℕ) (hm : m ≠ 0) (y : B k n ⧸ I₁ k n) : (X : k[X]) ^ m • y = 0 := by
-    obtain ⟨c, rfl⟩ := (I₁ k n).mkQ_surjective y
-    obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
-    refine (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton.mpr ?_)
-    exact map_dvd (Ideal.Quotient.mk _) ((dvd_pow_self X hm).mul_right c)
-  have hD (f : k[X]) (hf : f ∈ Ideal.span {(X : k[X]) ^ (n + 1)}) : D₀ f = 0 := by
-    obtain ⟨g, rfl⟩ := Ideal.mem_span_singleton'.mp hf
-    rw [Derivation.leibniz, Derivation.leibniz_pow, Nat.add_sub_cancel, hX n hn,
-      hX _ n.succ_ne_zero, smul_zero, smul_zero, add_zero]
-  refine ⟨(D₀.liftQuotient _ hD).liftKaehlerDifferential, ?_⟩
-  rw [Derivation.liftKaehlerDifferential_comp_D, Derivation.liftQuotient_mk]
-  simp [D₀, q]
+/-- For `n ≠ 0`, the `k`-algebra map from `B` to the dual numbers of `k` that sends `x` to `ε`. -/
+private noncomputable def toDualNumber (hn : n ≠ 0) : B k n →ₐ[k] DualNumber k :=
+  AdjoinRoot.liftAlgHom _ (Algebra.ofId k _) DualNumber.eps <| by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    simp [pow_succ, mul_assoc]
 
-/-- The tensor `x ^ n ⊗ dx` in `(x ^ n) ⊗ Ω[B⁄k]` is not zero. -/
+private theorem toDualNumber_x (hn : n ≠ 0) : toDualNumber k n hn (x k n) = DualNumber.eps :=
+  AdjoinRoot.liftAlgHom_root ..
+
+/-- For `k` nontrivial and `n ≠ 0`, the tensor `x ^ n ⊗ dx` in `(x ^ n) ⊗ Ω[B⁄k]` is not zero. -/
 private theorem tmul_D_ne_zero [Nontrivial k] (hn : n ≠ 0) :
     (⟨x k n ^ n, Ideal.mem_span_singleton_self _⟩ : I k n) ⊗ₜ[B k n] D k (B k n) (x k n) ≠ 0 := by
-  obtain ⟨ψ, hψ⟩ := exists_derivative k n hn
-  -- `b x ^ n ⊗ ω ↦ b ψ(ω)` is well defined, since `x` kills `B ⧸ (x)`
+  let φ := toDualNumber k n hn
+  let v : B k n →ₐ[k] k := (TrivSqZeroExt.fstHom k k k).comp φ
+  let : Algebra (B k n) k := v.toAlgebra
+  have : IsScalarTower k (B k n) k := .of_algebraMap_eq fun a ↦ (v.commutes a).symm
+  have hv (b : B k n) (y : k) : b • y = (φ b).fst * y := by
+    rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+    simp [v]
+  -- the derivative at `0`, a derivation from `B` to `k`, on which `x` acts as zero
+  let D₀ : Derivation k (B k n) k :=
+    .mk' ((TrivSqZeroExt.sndHom k k).comp φ.toLinearMap) fun a b ↦ by simp [hv, mul_comm]
+  let ψ := D₀.liftKaehlerDifferential
+  have hψ : ψ (D k (B k n) (x k n)) = 1 := by
+    rw [Derivation.liftKaehlerDifferential_comp_D]
+    simp [D₀, φ, toDualNumber_x]
+  -- `b x ^ n ⊗ ω ↦ b ψ(ω)` is well defined
   have hle : Ideal.torsionOf (B k n) (B k n) (x k n ^ n) ≤
       LinearMap.ker (LinearMap.toSpanSingleton (B k n) _ ψ) := by
     intro b hb
+    obtain ⟨c, rfl⟩ := x_dvd_of_mem_torsionOf k n hb
     refine LinearMap.mem_ker.mpr (LinearMap.ext fun ω ↦ ?_)
-    obtain ⟨c, hc⟩ := (I₁ k n).mkQ_surjective (ψ ω)
-    rw [LinearMap.toSpanSingleton_apply, LinearMap.smul_apply, ← hc, ← map_smul]
-    exact (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mul_mem_right _ _ (torsionOf_le k n hb))
+    simp [hv, φ, toDualNumber_x]
   let e := Ideal.quotTorsionOfEquivSpanSingleton (B k n) (B k n) (x k n ^ n)
   have he : e.symm ⟨x k n ^ n, Ideal.mem_span_singleton_self _⟩ = Submodule.Quotient.mk 1 := by
     rw [LinearEquiv.symm_apply_eq, Ideal.quotTorsionOfEquivSpanSingleton_apply_mk]
-    exact Subtype.ext (one_mul _).symm
+    exact Subtype.ext (one_smul _ _).symm
   intro h
   have h1 := congrArg (TensorProduct.lift (Submodule.liftQ _ _ hle ∘ₗ e.symm.toLinearMap)) h
   rw [TensorProduct.lift.tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
-    Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply, one_smul, hψ, map_zero,
-    Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h1
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp h1
-  -- evaluation at `0` sends `c x = 1` to `0 = 1`
-  let v : B k n →+* k := Ideal.Quotient.lift _ (evalRingHom 0) fun f hf ↦ by
-    obtain ⟨g, rfl⟩ := Ideal.mem_span_singleton'.mp hf
-    simp
-  simpa [v] using congrArg v hc
+    Submodule.liftQ_apply, LinearMap.toSpanSingleton_apply, one_smul, hψ, map_zero] at h1
+  exact one_ne_zero h1
 
-/-- The ideal `(x ^ n)` of `k[x] / (x ^ (n + 1))` admits no connection: `x` kills the ideal, so the
-Leibniz rule for `x • x ^ n = 0` would give `x ^ n ⊗ dx = 0`. -/
-public theorem isEmpty_connection [Nontrivial k] (hn : n ≠ 0) :
+/-- For a nontrivial commutative ring `k` and `n ≠ 0`, the ideal `(x ^ n)` of
+`k[x] / (x ^ (n + 1))` admits no connection. -/
+public theorem isEmpty_moduleConnection [Nontrivial k] (hn : n ≠ 0) :
     IsEmpty (ModuleConnection (D k (B k n)) (I k n)) := by
   refine ⟨fun c ↦ tmul_D_ne_zero k n hn ?_⟩
   have h0 (z : I k n ⊗[B k n] Ω[B k n⁄k]) : x k n • z = 0 := by
     induction z with
     | add a b ha hb => rw [smul_add, ha, hb, add_zero]
-    | tmul a b => rw [smul_tmul', x_mul_eq_zero, zero_tmul]
+    | tmul a b => rw [smul_tmul', x_smul_eq_zero, zero_tmul]
   have h := c.leibniz (x k n) ⟨x k n ^ n, Ideal.mem_span_singleton_self _⟩
-  rwa [x_mul_eq_zero, h0, map_zero, zero_add, eq_comm] at h
+  rwa [x_smul_eq_zero, h0, map_zero, zero_add, eq_comm] at h
 
 variable (p : ℕ) [CharP k p]
 
 /-- In characteristic `p` the class of `d (b x ^ p) = x ^ p db` vanishes modulo `(x ^ p)`. -/
-private theorem hI (m : B k p) (hm : m ∈ I k p) : (I k p).mkQ.rTensor Ω[B k p⁄k]
-    ((D k (B k p)).moduleConnection m) = 0 := by
+private theorem rTensor_mkQ_moduleConnection_eq_zero (m : B k p) (hm : m ∈ I k p) :
+    (I k p).mkQ.rTensor Ω[B k p⁄k] ((D k (B k p)).moduleConnection m) = 0 := by
   obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.mp hm
-  have h : D k (B k p) (x k p ^ p) = 0 := by
-    rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
+  have h : D k (B k p) (x k p ^ p) = 0 :=
+    (D k (B k p)).map_pow_eq_zero_of_natCast_eq_zero
+      (by rw [← map_natCast (algebraMap k (B k p)), CharP.cast_eq_zero, map_zero]) _
   have h' : (I k p).mkQ (x k p ^ p) = 0 := by simp
   rw [Derivation.moduleConnection_apply, LinearMap.rTensor_tmul, Derivation.leibniz, h, smul_zero,
     zero_add, ← smul_tmul, ← map_smul, smul_eq_mul, mul_one, h', zero_tmul]
 
-variable [Fact p.Prime]
-
 -- The quotient map `(B, d) → (B ⧸ (x ^ p), d)` is horizontal.
 example : (D k (B k p)).moduleConnection.IsHorizontal
-    ((D k (B k p)).moduleConnection.quotient (I k p) (hI k p)) (I k p).mkQ :=
+    ((D k (B k p)).moduleConnection.quotient (I k p)
+      (rTensor_mkQ_moduleConnection_eq_zero k p)) (I k p).mkQ :=
   ModuleConnection.isHorizontal_mkQ _ _ _
 
 -- Its kernel `(x ^ p)` has no connection at all.
-example : IsEmpty (ModuleConnection (D k (B k p)) (LinearMap.ker (I k p).mkQ)) := by
-  have := CharP.nontrivial_of_char_ne_one (R := k) (Fact.out : p.Prime).ne_one
+example [Nontrivial k] (hp : p ≠ 0) :
+    IsEmpty (ModuleConnection (D k (B k p)) (LinearMap.ker (I k p).mkQ)) := by
   rw [Submodule.ker_mkQ]
-  exact isEmpty_connection k p (Fact.out : p.Prime).ne_zero
+  exact isEmpty_moduleConnection k p hp
 
 end TauCeti.Examples.HorizontalKernel
