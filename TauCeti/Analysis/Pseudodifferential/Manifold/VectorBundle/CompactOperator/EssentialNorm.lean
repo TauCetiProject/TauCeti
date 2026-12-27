@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequ
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The principal symbol and the distance to the compact operators on Sobolev spaces
@@ -482,12 +483,12 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [mE : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [mE : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [mF : ∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [mF : ∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)]
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {ι κ ν τ : Type*} [Fintype ι] [Fintype κ] [Fintype ν] [Fintype τ]
@@ -544,17 +545,22 @@ private theorem exists_essentialNorm_bounds [NeZero n] {α : Type*} [Fintype α]
       (n := ∞)
   have hμ : HasSmoothPositiveDensity (CoordinateSpace n)
       (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) := hasSmoothPositiveDensity_riemannianVolume
-  -- The real scalar multiplications of the fibres are the restrictions of the complex ones.
-  obtain rfl : mE = fun x ↦ Module.complexToReal (E x) :=
-    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
-  obtain rfl : mF = fun x ↦ Module.complexToReal (F x) :=
-    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
   have := VectorBundle.isTopologicalAddGroup ℝ V E
   have := VectorBundle.continuousSMul ℝ V E
   have := VectorBundle.continuousSMul ℂ V E
   have := VectorBundle.isTopologicalAddGroup ℝ W F
   have := VectorBundle.continuousSMul ℝ W F
   have := VectorBundle.continuousSMul ℂ W F
+  -- The real scalar multiplications of the fibres are the restrictions of the complex ones, since
+  -- both are continuous.
+  have (x : M) := FiberBundle.t2Space V E x
+  have (x : M) := FiberBundle.t2Space W F x
+  have (x : M) : IsScalarTower ℝ ℂ (E x) := ContinuousSMul.isScalarTower_real ℂ (E x)
+  have (x : M) : IsScalarTower ℝ ℂ (F x) := ContinuousSMul.isScalarTower_real ℂ (F x)
+  obtain rfl : mE = fun x ↦ Module.complexToReal (E x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
+  obtain rfl : mF = fun x ↦ Module.complexToReal (F x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
   obtain ⟨gE, hgE, _, hE⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
   obtain ⟨gF, hgF, _, hF⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Group.ControlledClosure
-import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
 import TauCeti.Topology.VectorBundle.FrameReading
 
 /-!
@@ -148,8 +147,10 @@ private def limitReading (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n)
     R.rangeClosure →L[ℂ] V →L[ℂ] W :=
   ((preferredReading (V := V) (W := W) (E := E) (F := F) x).toLinearMap ∘ₗ
     { toFun u := (σ u).val x ξ
-      map_add' u v := by rw [map_add]; rfl
-      map_smul' a u := by rw [map_smul]; rfl }).extendOfNorm R.toRangeClosure
+      map_add' u v := by rw [map_add, Submodule.coe_add, Pi.add_apply, Pi.add_apply]
+      map_smul' a u := by
+        rw [map_smul, Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply,
+          RingHom.id_apply] }).extendOfNorm R.toRangeClosure
 
 variable (R σ) in
 /-- The extended symbol, before its continuity is known. -/
@@ -243,9 +244,8 @@ private theorem limitSymbol_mem [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
       (fun u ↦ by simpa using hC u y hy) (T - R.toRangeClosure u)
     have h₂ : chartFrameReading t t' c (limitSymbol R σ (T - R.toRangeClosure u)) y =
         chartFrameReading t t' c (limitSymbol R σ T) y - chartFrameReading t t' c (σ u).val y := by
-      rw [limitSymbol_sub, limitSymbol_toRangeClosure h]
-      simp only [chartFrameReading_apply]
-      exact map_sub (t.frameReading ℂ t' _) _ _
+      rw [limitSymbol_sub, limitSymbol_toRangeClosure h,
+        Bundle.Trivialization.chartFrameReading_sub]
     have h₃ : ‖((T - R.toRangeClosure u : R.rangeClosure) : H)‖ = dist T (R.toRangeClosure u) :=
       (dist_eq_norm _ _).symm
     rw [h₂, ← dist_eq_norm, sub_zero, h₃] at h₁
@@ -408,6 +408,15 @@ private def partitionReading : continuousSectionHomogeneousCotangentSymbols n V 
     ext z : 1
     exact chartFrameReading_add _ _ _ _ _ _
 
+omit [FiniteDimensional ℂ W] [T2Space M] [Fintype ι] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The value of `partitionReading` at a point is the reading there. -/
+private theorem partitionReading_apply
+    (G : continuousSectionHomogeneousCotangentSymbols n V E W F m)
+    (z : Σ i, ↥(tsupport (θ i) ×ˢ sphere (0 : CoordinateSpace n) 1)) :
+    partitionReading hc T T' hθT G z =
+      chartFrameReading (T z.1) (T' z.1) (c z.1) G.val z.2 :=
+  rfl
+
 include hc hθ hθT hlow in
 /-- **Surjectivity of the extended symbol map.** Let `H` be complete, and let `cᵢ` be charts with
 cutoffs `θᵢ` whose pullbacks add up to `1`, supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`.
@@ -442,15 +451,21 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 �
       (continuousSymbolExtension h S).property
     have hG := mem_continuousSectionHomogeneousCotangentSymbols_iff.1 G.property
     exact ⟨S, Subtype.ext (eq_of_forall_chartFrameReading_eq hc T T' hθ hθT hS'.1 hG.1 hS'.2.1
-      hG.2.1 fun i y hy η hη ↦ congr($hS ⟨i, (y, η), hy, by simpa using hη⟩))⟩
+      hG.2.1 fun i y hy η hη ↦ by
+        simpa only [ρ, partitionReading_apply] using
+          congr($hS ⟨i, (y, η), hy, by simpa using hη⟩))⟩
   refine AddMonoidHom.exists_apply_eq_of_forall_exists_dist_lt
     (ρ.comp (continuousSymbolExtension h).toAddMonoidHom)
-    (fun S z ↦ hBS S z.1 _ z.2.property.1 _ (by simpa using z.2.property.2))
+    (fun S z ↦ by
+      rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, partitionReading_apply,
+        ← Submodule.norm_coe S]
+      exact hBS S z.1 _ z.2.property.1 _ (by simpa using z.2.property.2))
     R.toRangeClosure.toAddMonoidHom (C := C) (fun u r hr hu ↦ ?_) (ρ G) fun δ hδ ↦ ?_
   · obtain ⟨k, hk, hkC⟩ := hlow u r hr fun i y hy η hη ↦ by
       have h₁ : ‖chartFrameReading (T i) (T' i) (c i)
-          (continuousSymbolExtension h (R.toRangeClosure u)).val (y, η)‖ ≤ r :=
-        hu ⟨i, (y, η), hy, by simpa using hη⟩
+          (continuousSymbolExtension h (R.toRangeClosure u)).val (y, η)‖ ≤ r := by
+        simpa only [ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+          partitionReading_apply] using hu ⟨i, (y, η), hy, by simpa using hη⟩
       rwa [continuousSymbolExtension_toRangeClosure] at h₁
     have h₂ : continuousSymbolExtension h (R.toRangeClosure u - ⟨k, h𝒦R hk⟩) =
         continuousSymbolExtension h (R.toRangeClosure u) := by
@@ -461,7 +476,8 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 �
   · obtain ⟨u, hu⟩ := happrox G G.property δ hδ
     refine ⟨u, fun z ↦ ?_⟩
     have h₁ := hu z.1 z.2.val.1 z.2.property.1 z.2.val.2 (by simpa using z.2.property.2)
-    rwa [← continuousSymbolExtension_toRangeClosure h u] at h₁
+    simpa only [ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, partitionReading_apply,
+      continuousSymbolExtension_toRangeClosure] using h₁
 
 end Partition
 

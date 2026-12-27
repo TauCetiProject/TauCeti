@@ -72,12 +72,13 @@ def frameReadingEquiv (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet) :
     (e'.symmL 𝕜 b).toLinearMap ∘ₗ A.toLinearMap ∘ₗ (e.continuousLinearMapAt 𝕜 b).toLinearMap
   left_inv L := by
     ext v
-    refine (congrArg (e'.symmL 𝕜 b) (e.frameReading_apply 𝕜 e' b L _)).trans ?_
-    rw [e'.symmL_continuousLinearMapAt hb', ContinuousLinearMap.coe_coe,
-      e.symmL_continuousLinearMapAt hb]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
+      ContinuousLinearMap.coe_coe]
+    rw [frameReading_apply, e'.symmL_continuousLinearMapAt hb', e.symmL_continuousLinearMapAt hb]
   right_inv A := by
     ext v
-    refine (e.frameReading_apply 𝕜 e' b _ v).trans ?_
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
+    rw [frameReading_apply]
     simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
     rw [e'.continuousLinearMapAt_symmL hb', e.continuousLinearMapAt_symmL hb]
 
