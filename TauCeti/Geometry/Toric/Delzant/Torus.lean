@@ -513,17 +513,7 @@ theorem IsIntegralLattice.facetSaturation_singleton {V : Type*} [NormedAddCommGr
     [NormedSpace ℝ V] {i : N →+ V} (hi : IsIntegralLattice i) {j : ι} (hj : IsPrimitive (u j)) :
     facetSaturation i u {j} = AddSubgroup.zmultiples (u j) := by
   ext n
-  rw [mem_facetSaturation, image_singleton, Submodule.mem_span_singleton,
-    AddSubgroup.mem_zmultiples_iff]
-  constructor
-  · rintro ⟨a, ha⟩
-    obtain ⟨f, hf⟩ := isPrimitive_def.1 hj
-    -- An integral functional taking the value `1` at `u j` reads off `a` as the integer `f n`.
-    have haf : a = (f n : ℝ) := by
-      simpa [hi.realCharacter_apply, hf] using congrArg (hi.realCharacter f.toAddMonoidHom) ha
-    exact ⟨f n, hi.injective (by rw [map_zsmul, ← ha, haf, Int.cast_smul_eq_zsmul])⟩
-  · rintro ⟨k, rfl⟩
-    exact ⟨k, by rw [map_zsmul, Int.cast_smul_eq_zsmul]⟩
+  rw [mem_facetSaturation, image_singleton, hi.mem_span_singleton_iff_mem_zmultiples hj]
 
 variable {p : ℝ} {s : Set ι} (hu : LinearIndepOn ℝ (fun j ↦ i (u j)) s)
 

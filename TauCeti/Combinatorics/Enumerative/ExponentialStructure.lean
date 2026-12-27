@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Preorder.Chain
+public import TauCeti.Order.Partition.Finpartition
+
+import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Order.Interval.Set.Pi
+import TauCeti.Order.Partition.Fin
+import TauCeti.Order.Partition.MaxChain
+import TauCeti.Order.Pi
+
+/-!
+# Exponential structures
+
+Let `Π_n` be the lattice of partitions of `Fin n`, ordered by refinement. An *exponential structure*
+is a sequence `Q_0, Q_1, Q_2, …` of finite partially ordered sets that looks like the sequence of
+the `Π_n` from above and from below: every upper interval of `Q_n` is a partition lattice, and every
+principal ideal of `Q_n` is a product `Q_{b_1} × ⋯ × Q_{b_m}` with `b_1 + ⋯ + b_m = n`. Unlike
+`Π_n`, the poset `Q_n` may have many minimal elements; their number is the *denominator* `M(n)`.
+Exponential structures are the posets to which the exponential formula for set partitions extends,
+with `xⁿ / (n! M(n))` in place of `xⁿ / n!`.
+
+## Main definitions
+
+* `TauCeti.IsExponentialStructure Q`: the sequence `Q` of posets is an exponential structure.
+* `TauCeti.ExponentialStructure.denom Q n`: the number `M(n)` of minimal elements of `Q n`.
+
+## Main results
+
+* `TauCeti.IsExponentialStructure.nonempty_orderIso_Ici_of_isMin`: above a minimal element, `Q n` is
+  the partition lattice `Π_n`. For each isomorphism `e : Set.Ici ρ ≃o Π_n` and each `π` above `ρ`,
+  `OrderIso.nonempty_orderIso_Icc_fin` and `OrderIso.nonempty_orderIso_Ici_fin` then describe
+  `[ρ, π]` and the elements above `π` by the parts of the partition `e π`.
+* `TauCeti.isExponentialStructure_iff`: in the definition it is enough to decompose the principal
+  ideals; the decomposition of the intervals `[ρ, π]` need not be assumed.
+* `TauCeti.isExponentialStructure_finpartition`: the partition lattices `Π_n` form an exponential
+  structure, with denominators `1` (`TauCeti.ExponentialStructure.denom_finpartition`).
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Definition 5.5.1 and the discussion after
+  it.
+* R. P. Stanley, *Exponential structures*, Studies in Applied Mathematics 59 (1978), Section 2.
+* The definitions are adapted from `IsExponentialStructure` and `denomSeq` in
+  `EnumerativeCombinatorics/Definitions.lean`, and `nonempty_orderIso_Ici_of_isMin` and
+  `isExponentialStructure_iff` from `IsExponentialStructure.nonempty_orderIso_Icc_of_isMin` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean` and
+  `IsExponentialStructure.nonempty_orderIso_Icc_of_orderIso_Iic` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean`, of
+  https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+/-- A sequence `Q` of posets is an *exponential structure* when each `Q n` is finite with a greatest
+element, `Q 0` has one element, the maximal chains of `Q n` have `n` elements for `n ≠ 0`, the
+elements above any `π` in `Q n` form the lattice of partitions of some `Fin k`, and for every
+minimal `ρ ≤ π` in `Q n` there are positive numbers `b j` with sum `n` such that the interval
+`[ρ, π]` is the product of the lattices of partitions of `Fin (b j)` and the elements below `π` form
+the product of the `Q (b j)`. -/
+structure IsExponentialStructure (Q : ℕ → Type*) [∀ n, PartialOrder (Q n)] : Prop where
+  /-- Every member of the sequence is finite. -/
+  finite (n : ℕ) : Finite (Q n)
+  /-- The member of index zero is a single point. -/
+  card_zero : Nat.card (Q 0) = 1
+  /-- Every member of the sequence has a greatest element. -/
+  exists_isTop (n : ℕ) : ∃ t : Q n, IsTop t
+  /-- All maximal chains of `Q n` have `n` elements, for `n ≠ 0`. -/
+  ncard_of_isMaxChain ⦃n : ℕ⦄ (hn : n ≠ 0) ⦃C : Set (Q n)⦄ (hC : IsMaxChain (· ≤ ·) C) :
+    C.ncard = n
+  /-- The elements above a given one form a partition lattice. -/
+  exists_orderIso_Ici ⦃n : ℕ⦄ (π : Q n) :
+    ∃ k, Nonempty (Set.Ici π ≃o Finpartition (univ : Finset (Fin k)))
+  /-- The elements below `π`, and those between a minimal element and `π`, decompose in parallel as
+  products of members of the sequence and of partition lattices. -/
+  exists_orderIso_pi ⦃n : ℕ⦄ ⦃π ρ : Q n⦄ (hρ : IsMin ρ) (hρπ : ρ ≤ π) :
+    ∃ (m : ℕ) (b : Fin m → ℕ), (∀ j, 0 < b j) ∧ ∑ j, b j = n ∧
+      Nonempty (Set.Icc ρ π ≃o ((j : Fin m) → Finpartition (univ : Finset (Fin (b j))))) ∧
+      Nonempty (Set.Iic π ≃o ((j : Fin m) → Q (b j)))
+
+/-- The *denominator* `M(n)` of a sequence `Q` of ordered sets: the number of minimal elements of
+`Q n`, as a `Nat.card`. So it is `0` when `Q n` has infinitely many minimal elements, which does not
+happen in an exponential structure. -/
+noncomputable def ExponentialStructure.denom (Q : ℕ → Type*) [∀ n, LE (Q n)] (n : ℕ) : ℕ :=
+  Nat.card {ρ : Q n // IsMin ρ}
+
+/-- The denominator `M(n)` is the number of minimal elements of `Q n` if there are finitely many,
+and `0` otherwise, by the convention of `Nat.card`. -/
+theorem ExponentialStructure.denom_def (Q : ℕ → Type*) [∀ n, LE (Q n)] (n : ℕ) :
+    denom Q n = Nat.card {ρ : Q n // IsMin ρ} :=
+  (rfl)
+
+variable {Q : ℕ → Type*} [∀ n, PartialOrder (Q n)]
+
+namespace IsExponentialStructure
+
+variable {n : ℕ} {π ρ : Q n}
+
+/-- The member of index one of an exponential structure is a single point. -/
+theorem card_one (hQ : IsExponentialStructure Q) : Nat.card (Q 1) = 1 := by
+  obtain ⟨t, ht⟩ := hQ.exists_isTop 1
+  refine Nat.card_eq_one_iff_exists.2 ⟨t, fun x => ?_⟩
+  obtain ⟨C, hC, hsub⟩ := (IsChain.pair (r := (· ≤ ·)) (ht x)).exists_maxChain
+  have := hQ.finite 1
+  exact (Set.ncard_le_one_iff C.toFinite).1 (hQ.ncard_of_isMaxChain one_ne_zero hC).le
+    (hsub (by simp)) (hsub (by simp))
+
+/-- In an exponential structure, the elements of `Q n` above a minimal element form the lattice of
+partitions of `Fin n`. -/
+theorem nonempty_orderIso_Ici_of_isMin (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) :
+    Nonempty (Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n))) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have := (Nat.card_eq_one_iff_unique.1 hQ.card_zero).1
+    have := Finpartition.subsingleton_of_card_le_one (s := (univ : Finset (Fin 0))) (by simp)
+    have := uniqueOfSubsingleton (⊥ : Finpartition (univ : Finset (Fin 0)))
+    have := uniqueOfSubsingleton (⟨ρ, le_rfl⟩ : Set.Ici ρ)
+    exact ⟨.ofUnique _ _⟩
+  · obtain ⟨k, ⟨e⟩⟩ := hQ.exists_orderIso_Ici ρ
+    exact e.nonempty_orderIso_Ici_of_ncard_eq hρ fun _ hC => hQ.ncard_of_isMaxChain hn hC
+
+end IsExponentialStructure
+
+/-- A sequence `Q` is an exponential structure exactly when it satisfies the other axioms and the
+elements below each `π` in `Q n` form a product of members `Q (b j)` with positive `b j` of sum `n`.
+The decomposition of the intervals `[ρ, π]` with `ρ` minimal need not be assumed. -/
+theorem isExponentialStructure_iff :
+    IsExponentialStructure Q ↔
+      (∀ n, Finite (Q n)) ∧ Nat.card (Q 0) = 1 ∧ (∀ n, ∃ t : Q n, IsTop t) ∧
+      (∀ n, n ≠ 0 → ∀ C : Set (Q n), IsMaxChain (· ≤ ·) C → C.ncard = n) ∧
+      (∀ n, ∀ π : Q n, ∃ k, Nonempty (Set.Ici π ≃o Finpartition (univ : Finset (Fin k)))) ∧
+      ∀ n, ∀ π : Q n, ∃ (m : ℕ) (b : Fin m → ℕ), (∀ j, 0 < b j) ∧ ∑ j, b j = n ∧
+        Nonempty (Set.Iic π ≃o ((j : Fin m) → Q (b j))) := by
+  constructor
+  · refine fun hQ => ⟨hQ.finite, hQ.card_zero, hQ.exists_isTop, fun n hn C hC =>
+      hQ.ncard_of_isMaxChain hn hC, fun n π => hQ.exists_orderIso_Ici π, fun n π => ?_⟩
+    have := hQ.finite n
+    obtain ⟨ρ, hρπ, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := π) trivial
+    obtain ⟨m, b, hb, hsum, -, he⟩ :=
+      hQ.exists_orderIso_pi (minimal_true.1 hρ) hρπ
+    exact ⟨m, b, hb, hsum, he⟩
+  · rintro ⟨hfin, h0, htop, hchain, hupper, hlower⟩
+    refine ⟨hfin, h0, htop, fun n hn C hC => hchain n hn C hC, fun n π => hupper n π,
+      fun n π ρ hρ hρπ => ?_⟩
+    obtain ⟨m, b, hb, hsum, ⟨f⟩⟩ := hlower n π
+    let ρ' : Set.Iic π := ⟨ρ, hρπ⟩
+    -- the image of `ρ` in the product has minimal coordinates, above which each factor is known
+    have hfρ : IsMin (f ρ') := (OrderIso.isMin_apply f).2 (Set.Iic.isMin_coe.1 hρ)
+    have key (j : Fin m) :
+        Nonempty (Set.Ici (f ρ' j) ≃o Finpartition (univ : Finset (Fin (b j)))) := by
+      obtain ⟨k, ⟨e⟩⟩ := hupper (b j) (f ρ' j)
+      exact e.nonempty_orderIso_Ici_of_ncard_eq (hfρ.apply j) (hchain (b j) (hb j).ne')
+    let i : Set.Icc ρ π ≃o Set.Ici (f ρ') :=
+      (OrderIso.iciSubtypeIic ρ').symm.trans (f.subtypeEquiv fun _ => f.le_iff_le.symm)
+    exact ⟨m, b, hb, hsum,
+      ⟨(i.trans (Pi.iciOrderIso _)).trans (.piCongrRight fun j => (key j).some)⟩, ⟨f⟩⟩
+
+/-- The lattices of partitions of `Fin n`, ordered by refinement, form an exponential structure. -/
+theorem isExponentialStructure_finpartition :
+    IsExponentialStructure fun n => Finpartition (univ : Finset (Fin n)) := by
+  refine isExponentialStructure_iff.2 ⟨fun _ => inferInstance, ?_, fun _ => ⟨⊤, isTop_top⟩,
+    fun n hn C hC => ?_, fun n σ => ⟨_, σ.nonempty_orderIso_Ici_fin⟩, fun n σ => ?_⟩
+  · have := Finpartition.subsingleton_of_card_le_one (s := (univ : Finset (Fin 0))) (by simp)
+    exact Nat.card_eq_one_iff_unique.2 ⟨this, inferInstance⟩
+  · have : NeZero n := ⟨hn⟩
+    rw [hC.ncard_eq_card_of_finpartition univ_nonempty, card_fin]
+  · -- the factors are indexed by the parts of `σ`, enumerated by `Fin #σ.parts`
+    obtain ⟨e⟩ := σ.nonempty_orderIso_Iic_fin
+    refine ⟨#σ.parts, fun j => #(σ.parts.equivFin.symm j).val,
+      fun j => card_pos.2 (σ.nonempty_of_mem_parts (σ.parts.equivFin.symm j).property), ?_,
+      ⟨e.trans (.piCongrLeft' _ σ.parts.equivFin)⟩⟩
+    rw [Equiv.sum_comp σ.parts.equivFin.symm fun B : σ.parts => #B.val,
+      sum_coe_sort σ.parts card, σ.sum_card_parts, card_fin]
+
+namespace ExponentialStructure
+
+/-- The denominators of an exponential structure are positive. -/
+theorem denom_pos (hQ : IsExponentialStructure Q) (n : ℕ) : 0 < denom Q n := by
+  have := hQ.finite n
+  obtain ⟨t, -⟩ := hQ.exists_isTop n
+  obtain ⟨ρ, -, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := t) trivial
+  have : Nonempty {ρ : Q n // IsMin ρ} := ⟨ρ, minimal_true.1 hρ⟩
+  exact Nat.card_pos
+
+/-- A denominator is `1` when the poset has a least element. -/
+theorem denom_eq_one_of_isBot {n : ℕ} {x : Q n} (hx : IsBot x) : denom Q n = 1 := by
+  simp [denom_def, hx.isMin_iff]
+
+/-- A denominator is `1` when the poset is a single point. -/
+private theorem denom_eq_one_of_card_eq_one {n : ℕ} (h : Nat.card (Q n) = 1) : denom Q n = 1 := by
+  obtain ⟨hsub, ⟨x⟩⟩ := Nat.card_eq_one_iff_unique.1 h
+  exact denom_eq_one_of_isBot (Subsingleton.isBot x)
+
+/-- The denominator of index zero of an exponential structure is `1`. -/
+@[simp]
+theorem denom_zero (hQ : IsExponentialStructure Q) : denom Q 0 = 1 :=
+  denom_eq_one_of_card_eq_one hQ.card_zero
+
+/-- The denominator of index one of an exponential structure is `1`. -/
+@[simp]
+theorem denom_one (hQ : IsExponentialStructure Q) : denom Q 1 = 1 :=
+  denom_eq_one_of_card_eq_one hQ.card_one
+
+/-- The denominators of the exponential structure of partition lattices are `1`. -/
+@[simp]
+theorem denom_finpartition (n : ℕ) :
+    denom (fun n => Finpartition (univ : Finset (Fin n))) n = 1 :=
+  denom_eq_one_of_isBot isBot_bot
+
+end ExponentialStructure
+
+end TauCeti
