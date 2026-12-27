@@ -20,14 +20,15 @@ open Set
 
 /-- A convex set with nonempty intrinsic interior is contained in the closure of its
 intrinsic interior. -/
-theorem Convex.subset_closure_intrinsicInterior {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {C : Set E}
-    (hC : Convex ℝ C) (hne : (intrinsicInterior ℝ C).Nonempty) :
-    C ⊆ closure (intrinsicInterior ℝ C) := by
-  have : IsTopologicalAddGroup E := { toContinuousNeg := .of_continuousConstSMul ℝ E }
+theorem Convex.subset_closure_intrinsicInterior {𝕜 E : Type*}
+    [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    {C : Set E} (hC : Convex 𝕜 C) (hne : (intrinsicInterior 𝕜 C).Nonempty) :
+    C ⊆ closure (intrinsicInterior 𝕜 C) := by
+  have : IsTopologicalAddGroup E := { toContinuousNeg := .of_continuousConstSMul 𝕜 E }
   obtain ⟨x, hx⟩ := hne
   intro y hy
   exact closure_mono
     (hC.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
       (subset_intrinsicClosure hy))
-    (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
+    (segment_subset_closure_openSegment (right_mem_segment 𝕜 x y))
