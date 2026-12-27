@@ -24,8 +24,8 @@ root pairing (`RootPairing.Base.leviBase`), and a root of `M_J` is positive for 
 is positive for `b`. An automorphism of `P` which permutes the roots of `M_J` restricts to an
 automorphism of the root pairing of `M_J` (`RootPairing.Base.leviAut`).
 
-The construction restricts `P` to a reflection-stable set of roots (`RootPairing.restrictIdx`). It
-and its lemmas follow the root pairing of the indivisible roots, `RootPairing.indivisible` in
+The construction restricts `P` to a reflection-stable set of roots (`RootPairing.restrictIdx`), as
+does the root pairing of the indivisible roots, `RootPairing.indivisible` in
 `TauCeti.LinearAlgebra.RootSystem.Indivisible`.
 
 ## Main definitions

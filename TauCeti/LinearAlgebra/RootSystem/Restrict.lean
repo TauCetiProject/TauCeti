@@ -24,9 +24,6 @@ Three constructions are instances of this one:
 * the roots of one irreducible component, `RootPairing.ambientComponentPairing`;
 * the roots of a standard Levi subgroup, `RootPairing.Base.leviPairing`.
 
-The definition and its lemmas were first written for the indivisible roots, in
-`TauCeti.LinearAlgebra.RootSystem.Indivisible`.
-
 ## Main definitions
 
 * `RootPairing.restrictIdx`: the root pairing of the roots with `p`.
@@ -37,6 +34,11 @@ The definition and its lemmas were first written for the indivisible roots, in
 
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
   `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
+
+## References
+
+* `TauCeti.LinearAlgebra.RootSystem.Indivisible`: the root pairing of the indivisible roots,
+  `RootPairing.indivisible`, of which `RootPairing.restrictIdx` is the general form.
 -/
 
 public section
