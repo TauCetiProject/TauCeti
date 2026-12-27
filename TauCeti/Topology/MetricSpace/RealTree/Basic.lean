@@ -216,12 +216,15 @@ theorem _root_.Isometry.toPath_apply {X : Type*} [PseudoMetricSpace X] {a b : X}
 
 /-- The path along an isometry from `a` to `b` is injective if and only if `a ≠ b`. For `a = b` it
 is constant. -/
-theorem _root_.Isometry.injective_toPath_iff {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
-    (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+theorem _root_.Isometry.injective_toPath_iff {X : Type*} [PseudoMetricSpace X] {a b : X}
+    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     Function.Injective (hf.toPath hf0 hf1) ↔ a ≠ b := by
+  have hd (hab : a ≠ b) : dist a b ≠ 0 := fun h0 =>
+    hab (hf0.symm.trans ((congrArg f (Subtype.ext h0.symm)).trans hf1))
   refine ⟨fun h hab => zero_ne_one (h (by rw [Path.source, Path.target, hab])),
-    fun hab s t h => Subtype.ext (mul_right_cancel₀ (dist_ne_zero.2 hab) ?_)⟩
+    fun hab s t h => Subtype.ext (mul_right_cancel₀ (hd hab) ?_)⟩
   rw [hf.toPath_apply, hf.toPath_apply] at h
   exact congrArg Subtype.val (hf.injective h)
 
