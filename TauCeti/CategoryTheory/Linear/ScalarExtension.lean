@@ -7,6 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import Mathlib.RingTheory.TensorProduct.Finite
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -50,7 +53,10 @@ The lemmas about pure tensors state the ones of
   instances, the pure tensors `LinearScalarExtension.tmul`, and the induction principle
   `LinearScalarExtension.hom_induction_on`.
 * `TauCeti.LinearScalarExtension.homEquiv`: the morphism modules.
-* `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`.
+* `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`. So the extension of
+  scalars has finite biproducts when `C` has them.
+* `TauCeti.LinearScalarExtension.endAlgEquiv`: the endomorphism algebra of an object is the
+  extension of scalars of its endomorphism algebra in `C`.
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
   `TauCeti.LinearScalarExtension.ext`, `TauCeti.LinearScalarExtension.natTrans_ext` and
   `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
@@ -69,7 +75,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory TensorProduct
+open CategoryTheory CategoryTheory.Limits TensorProduct
 
 universe w w' v₁ v₂ u₁ u₂
 
@@ -301,7 +307,65 @@ instance : Linear E (LinearScalarExtension φ C) where
   smul_comp X Y Z := by exact smul_comp_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
   comp_smul X Y Z := by exact comp_smul_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
 
+/-- The morphism modules of the extension of scalars are finite when those of `C` are finite. -/
+instance [∀ X Y : C, Module.Finite k (X ⟶ Y)] (X Y : LinearScalarExtension φ C) :
+    Module.Finite E (X ⟶ Y) :=
+  letI := φ.toAlgebra
+  Module.Finite.equiv (homEquiv (φ := φ) (mk X.obj) (mk Y.obj)).symm
+
 end Category
+
+section End
+
+variable {k : Type w} [CommRing k] {E : Type w'} [CommRing E] {φ : k →+* E}
+  {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
+
+/-- The endomorphism algebra of an object of the extension of scalars is the extension of scalars
+of its endomorphism algebra, for the algebra structure of `E` that is given by `φ`. -/
+def endAlgEquiv (X : C) :
+    letI := φ.toAlgebra
+    End (mk X : LinearScalarExtension φ C) ≃ₐ[E] E ⊗[k] End X :=
+  letI := φ.toAlgebra
+  let e : End (mk X : LinearScalarExtension φ C) ≃ₗ[E] E ⊗[k] End X :=
+    (End.linearEquiv (R := E)).trans ((homEquiv (φ := φ) (mk X) (mk X)).trans
+      (LinearEquiv.baseChange k E (X ⟶ X) (End X) (End.linearEquiv (R := k)).symm))
+  have htmul (a : E) (f : X ⟶ X) : e (End.of (tmul a f)) = a ⊗ₜ End.of f := by
+    have h : homEquiv (mk X) (mk X) (tmul (φ := φ) a f) = a ⊗ₜ[k] f := homEquiv_tmul a f
+    simp [e, h]
+    rfl
+  have hmul (x y : End (mk X : LinearScalarExtension φ C)) : e (x * y) = e x * e y := by
+    suffices h : ∀ f g : (mk X : LinearScalarExtension φ C) ⟶ mk X,
+        e (End.of (g ≫ f)) = e (End.of f) * e (End.of g) from h x.asHom y.asHom
+    intro f g
+    induction f using hom_induction_on with
+    | add f f' hf hf' =>
+      rw [Preadditive.comp_add, End.of_add, map_add, hf, hf', End.of_add, map_add, add_mul]
+    | tmul a f =>
+      induction g using hom_induction_on with
+      | add g g' hg hg' =>
+        rw [Preadditive.add_comp, End.of_add, map_add, hg, hg', End.of_add, map_add, mul_add]
+      | tmul b g =>
+        rw [tmul_comp_tmul, htmul, htmul, htmul, Algebra.TensorProduct.tmul_mul_tmul,
+          mul_comm a b, End.of_comp]
+  AlgEquiv.ofLinearEquiv e hmul
+
+@[simp]
+theorem endAlgEquiv_of_tmul (X : C) (a : E) (f : X ⟶ X) :
+    letI := φ.toAlgebra
+    endAlgEquiv (φ := φ) X (End.of (tmul a f)) = a ⊗ₜ End.of f := by
+  let := φ.toAlgebra
+  have h : homEquiv (mk X) (mk X) (tmul (φ := φ) a f) = a ⊗ₜ[k] f := homEquiv_tmul a f
+  simp [endAlgEquiv, h]
+  rfl
+
+@[simp]
+theorem endAlgEquiv_symm_tmul (X : C) (a : E) (f : End X) :
+    letI := φ.toAlgebra
+    (endAlgEquiv (φ := φ) X).symm (a ⊗ₜ f) = End.of (tmul a f.asHom) := by
+  let := φ.toAlgebra
+  exact (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+end End
 
 section Universal
 
@@ -330,6 +394,12 @@ instance : (incl φ C).EssSurj where
 
 instance : (incl φ C).Additive where
   map_add := tmul_add _ _ _
+
+/-- The extension of scalars has finite biproducts when `C` has them: they are those of `C`. -/
+instance [HasFiniteBiproducts C] : HasFiniteBiproducts (LinearScalarExtension φ C) :=
+  ⟨fun _ ↦ ⟨fun f ↦ HasBiproduct.mk
+    ⟨(incl φ C).mapBicone (biproduct.bicone fun j ↦ (f j).obj),
+      isBilimitOfPreserves (incl φ C) (biproduct.isBilimit _)⟩⟩⟩
 
 /-- The functor to the extension of scalars is semilinear along `φ`. -/
 theorem incl_map_smul {X Y : C} (r : k) (f : X ⟶ Y) :
