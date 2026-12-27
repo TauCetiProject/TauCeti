@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Module endomorphisms
@@ -65,28 +66,23 @@ end LinearEquiv
 
 namespace LinearMap
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-private theorem isUnit_one_sub_comp_of (f : M →ₗ[R] N) (g : N →ₗ[R] M)
-    (h : IsUnit (1 - f ∘ₗ g : Module.End R N)) : IsUnit (1 - g ∘ₗ f : Module.End R M) := by
-  obtain ⟨t, ht, ht'⟩ := isUnit_iff_exists.mp h
-  -- The inverse is `1 + g ∘ t ∘ f`: both identities are `g` applied to those for `t` at `f x`.
-  refine isUnit_iff_exists.mpr ⟨1 + g ∘ₗ t ∘ₗ f, ?_, ?_⟩ <;> ext x
-  · have := congrArg g (DFunLike.congr_fun ht (f x))
-    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
-      Function.comp_apply, map_sub, LinearMap.add_apply, map_add] at this ⊢
-    grind
-  · have := congrArg g (DFunLike.congr_fun ht' (f x))
-    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
-      Function.comp_apply, map_sub, LinearMap.add_apply] at this ⊢
-    grind
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- The rectangular Jacobson identity: for linear maps `f : M → N` and `g : N → M`,
-`1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is. The version for continuous linear maps is
+`1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is. This is `TauCeti.isUnit_one_sub_mul_comm`
+in the endomorphism ring of `M × N`. The version for continuous linear maps is
 `ContinuousLinearMap.isUnit_one_sub_comp_comm`. -/
 theorem isUnit_one_sub_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
-    IsUnit (1 - g ∘ₗ f : Module.End R M) ↔ IsUnit (1 - f ∘ₗ g : Module.End R N) :=
-  ⟨isUnit_one_sub_comp_of g f, isUnit_one_sub_comp_of f g⟩
+    IsUnit (1 - g ∘ₗ f : Module.End R M) ↔ IsUnit (1 - f ∘ₗ g : Module.End R N) := by
+  -- On `M × N`, the product `a * b` is `g ∘ₗ f` on `M` and `0` on `N`, and `b * a` is `0` on `M`
+  -- and `f ∘ₗ g` on `N`.
+  let a : Module.End R (M × N) := inl R M N ∘ₗ g ∘ₗ snd R M N
+  let b : Module.End R (M × N) := inr R M N ∘ₗ f ∘ₗ fst R M N
+  have hab : 1 - a * b = (1 - g ∘ₗ f).prodMap 1 := by ext <;> simp [a, b]
+  have hba : 1 - b * a = prodMap 1 (1 - f ∘ₗ g) := by ext <;> simp [a, b]
+  have h := TauCeti.isUnit_one_sub_mul_comm (a := a) (b := b)
+  rw [hab, hba] at h
+  simpa [Module.End.isUnit_iff, coe_prodMap, Prod.map_bijective, Function.bijective_id] using h
 
 end LinearMap
 
