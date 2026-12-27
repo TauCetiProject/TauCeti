@@ -135,8 +135,12 @@ theorem meromorphicOrderAt_eval_nonpos (g : ShiftedGamma) (s : ℂ) :
 /-- The reciprocal of a shifted factor is entire. -/
 theorem differentiable_inv_eval (g : ShiftedGamma) : Differentiable ℂ g.eval⁻¹ := by
   cases g with
-  | real a => exact differentiable_Gammaℝ_inv.comp (by fun_prop)
-  | complex a => exact differentiable_Gammaℂ_inv.comp (by fun_prop)
+  | real a =>
+    rw [eval_real_eq_comp]
+    exact differentiable_Gammaℝ_inv.comp (by fun_prop)
+  | complex a =>
+    rw [eval_complex_eq_comp]
+    exact differentiable_Gammaℂ_inv.comp (by fun_prop)
 
 end ShiftedGamma
 

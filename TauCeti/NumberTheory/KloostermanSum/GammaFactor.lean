@@ -53,7 +53,7 @@ identity `L_5(s) = L(f, s - 2)` for a newform `f` of weight three and level `15`
   `1 ≤ j ≤ d`, `m ∈ ℕ`.
 * `TauCeti.meromorphic_kloostermanGammaFactor`: `G_d` is meromorphic on `ℂ`.
 * `TauCeti.meromorphicOrderAt_kloostermanGammaFactor_intCast`: the order of `G_d` at an integer.
-* `TauCeti.analyticAt_kloostermanGammaFactor`, `TauCeti.analyticAt_kloostermanGammaFactor_iff`,
+* `TauCeti.analyticAt_kloostermanGammaFactor_iff`,
   `TauCeti.meromorphicOrderAt_kloostermanGammaFactor_neg_iff`: `G_d` is analytic exactly where it
   is nonzero, and has a pole exactly where it vanishes; so its poles are the points `j - 2m`.
 * `TauCeti.meromorphicNFOn_kloostermanGammaFactor`: `G_d` is in meromorphic normal form on `ℂ`.
@@ -224,13 +224,7 @@ theorem analyticAt_kloostermanGammaFactor_iff {d : ℕ} {s : ℂ} :
   set c : ℂ := (Real.pi : ℂ) ^ (-((d : ℂ) * (d + 1) / 4))
   have hc : c ≠ 0 := cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))
   rw [mul_ne_zero_iff_left hc, ← analyticAt_hodgeGammaFactor_iff]
-  refine ⟨fun h ↦ ?_, analyticAt_const.mul⟩
-  simpa [inv_mul_cancel_left₀ hc] using (analyticAt_const (v := c⁻¹)).fun_mul h
-
-/-- `G_d` is analytic at every point where it does not vanish. -/
-theorem analyticAt_kloostermanGammaFactor {d : ℕ} {s : ℂ} (hs : kloostermanGammaFactor d s ≠ 0) :
-    AnalyticAt ℂ (kloostermanGammaFactor d) s :=
-  analyticAt_kloostermanGammaFactor_iff.mpr hs
+  exact (analyticAt_iff_analytic_fun_mul analyticAt_const hc).symm
 
 /-- `G_d` has a pole exactly where it vanishes, that is, at the points `j - 2m` with `1 ≤ j ≤ d`
 and `m ∈ ℕ` (`kloostermanGammaFactor_eq_zero_iff`). -/
@@ -252,7 +246,7 @@ theorem meromorphicNFOn_kloostermanGammaFactor (d : ℕ) :
     (meromorphicNFOn_hodgeGammaFactor _ (Set.mem_univ s))
 
 /-- `G_d(s) ≠ 0` whenever `Re s > d`, so `G_d` is analytic on that half-plane
-(`analyticAt_kloostermanGammaFactor`). -/
+(`analyticAt_kloostermanGammaFactor_iff`). -/
 theorem kloostermanGammaFactor_ne_zero_of_re_gt {d : ℕ} {s : ℂ} (hs : (d : ℝ) < s.re) :
     kloostermanGammaFactor d s ≠ 0 := by
   rw [Ne, kloostermanGammaFactor_eq_zero_iff]
