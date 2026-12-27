@@ -441,7 +441,9 @@ theorem comp_induced (X Y Z : InducedQuiver C F) (g : homModule (R := R) Y Z)
 theorem StrictUnit.induced {D : Type*} {𝒞 : AInfinityCategory R C}
     {e : ∀ X : C, homModule (R := R) X X} (h : 𝒞.StrictUnit e) (F : D → C) :
     (𝒞.induced F).StrictUnit (fun X ↦ e (F X.obj)) where
-  degree_zero X := h.degree_zero _
+  degree_zero X := by
+    rw [InducedQuiver.grading_eq]
+    exact h.degree_zero (F X.obj)
   binary_left X Y f := by rw [comp_induced, h.binary_left]
   binary_right X Y f := by rw [comp_induced, h.binary_right]
   higher n hn x hx := by
@@ -479,6 +481,12 @@ theorem StrictUnit.induced {D : Type*} {𝒞 : AInfinityCategory R C}
       · obtain ⟨j, hj⟩ := not_forall.1 hp
         exact hc.eq_zero_of_ne (fun j ↦ (p j).1) (fun j ↦ (p j).2)
           (fun j ↦ homProjection (p j).1 (p j).2 (x j)) j.castSucc j.succ rfl hj
+
+/-- Inducing along any map of objects preserves strict unitality. -/
+theorem StrictlyUnital.induced {𝒞 : AInfinityCategory R C} (h : 𝒞.StrictlyUnital) (F : D → C) :
+    (𝒞.induced F).StrictlyUnital := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨_, he.induced F⟩
 
 section Injective
 

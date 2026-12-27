@@ -45,27 +45,88 @@ theorem grading_piece (X Y : RegradedQuiver σ) (p : ℤ) :
       (grading (R := R) (C := C) X Y).piece (p + (σ Y - σ X)) :=
   InternalGrading.shift_piece _ _ _
 
-/-- Read a homogeneous map in its original degree, preserving its raw value. -/
-abbrev unshiftHom {X Y : RegradedQuiver σ} {p : ℤ} (f : grHom R X Y p) :
-    grHom (C := C) R X Y (p + (σ Y - σ X)) :=
-  ⟨f.val, (SetLike.ext_iff.mp (grading_piece (R := R) σ X Y p) f.val).mp f.property⟩
+variable (R) in
+/-- The linear equivalence between homogeneous maps before and after the degree translation. -/
+def grHomEquiv (X Y : RegradedQuiver σ) (p : ℤ) :
+    grHom R X Y p ≃ₗ[R] grHom (C := C) R X Y (p + (σ Y - σ X)) :=
+  LinearEquiv.ofEq _ _ (grading_piece (R := R) σ X Y p)
 
-/-- The inclusion into the total module is independent of the grading. -/
-theorem homInclusion_eq (X Y : RegradedQuiver σ) :
-    homInclusion (R := R) X Y = homInclusion (R := R) (C := C) X Y := by
+@[simp]
+theorem val_grHomEquiv_apply (X Y : RegradedQuiver σ) (p : ℤ) (f : grHom R X Y p) :
+    (grHomEquiv σ R X Y p f).val = f.val := by
+  simp [grHomEquiv]
+
+@[simp]
+theorem val_grHomEquiv_symm_apply (X Y : RegradedQuiver σ) (p : ℤ)
+    (f : grHom (C := C) R X Y (p + (σ Y - σ X))) :
+    ((grHomEquiv σ R X Y p).symm f).val = f.val := by
+  simp [grHomEquiv]
+
+variable (R) in
+/-- Forget the regrading on the total module. The direct sum has the same summands
+at the same object pairs, so this is the identity on the underlying module. -/
+def totalHomEquiv : TotalHom R (RegradedQuiver σ) ≃ₗ[R] TotalHom R C :=
+  LinearEquiv.refl R _
+
+/-- Forgetting the regrading commutes with inclusion of a morphism. -/
+@[simp]
+theorem totalHomEquiv_homInclusion (X Y : RegradedQuiver σ) (f : homModule (R := R) X Y) :
+    totalHomEquiv σ R (homInclusion X Y f) = homInclusion (R := R) (C := C) X Y f := by
   classical
-  -- Match the two index types through the synonym, then identify the raw summands.
-  erw [homInclusion_eq_lof, homInclusion_eq_lof]
-  rfl
+  -- The direct-sum inclusions use the same summand after unfolding the object synonym.
+  rw [homInclusion_eq_lof]
+  exact LinearMap.congr_fun (homInclusion_eq_lof (R := R) (C := C) X Y).symm f
 
-/-- Projection from the total module is independent of the grading. -/
-theorem homProjection_eq (X Y : RegradedQuiver σ) :
-    homProjection (R := R) X Y = homProjection (R := R) (C := C) X Y := by
-  apply LinearMap.ext
-  intro x
-  -- Evaluation at the same pair unfolds the regraded object type.
-  erw [homProjection_apply, homProjection_apply]
-  rfl
+/-- Regrading an included morphism includes the same raw map in the regraded quiver. -/
+@[simp]
+theorem totalHomEquiv_symm_homInclusion (X Y : RegradedQuiver σ)
+    (f : homModule (R := R) (C := C) X Y) :
+    (totalHomEquiv σ R).symm (homInclusion (C := C) X Y f) =
+      homInclusion (R := R) X Y f := by
+  rw [LinearEquiv.symm_apply_eq, totalHomEquiv_homInclusion]
+
+/-- Forgetting the regrading commutes with projection onto each hom module. -/
+@[simp]
+theorem homProjection_totalHomEquiv (X Y : RegradedQuiver σ) (x : TotalHom R (RegradedQuiver σ)) :
+    homProjection (C := C) X Y (totalHomEquiv σ R x) = homProjection X Y x := by
+  -- After unfolding the object synonym both components evaluate at the same pair.
+  exact (homProjection_apply (C := C) X Y (totalHomEquiv σ R x)).trans
+    (homProjection_apply X Y x).symm
+
+/-- Regrading does not change any component of a total morphism. -/
+@[simp]
+theorem homProjection_totalHomEquiv_symm (X Y : RegradedQuiver σ) (x : TotalHom R C) :
+    homProjection X Y ((totalHomEquiv σ R).symm x) = homProjection (C := C) X Y x := by
+  rw [← homProjection_totalHomEquiv, LinearEquiv.apply_symm_apply]
+
+/-- A total morphism is supported on `(X, Y)` exactly when its image before regrading is. -/
+@[simp high]
+theorem totalHomEquiv_mem_range_homInclusion_iff (X Y : RegradedQuiver σ)
+    (x : TotalHom R (RegradedQuiver σ)) :
+    totalHomEquiv σ R x ∈ LinearMap.range (homInclusion (R := R) (C := C) X Y) ↔
+      x ∈ LinearMap.range (homInclusion (R := R) X Y) := by
+  constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨f, (totalHomEquiv σ R).injective ?_⟩
+    rw [totalHomEquiv_homInclusion, hf]
+  · rintro ⟨f, rfl⟩
+    rw [totalHomEquiv_homInclusion]
+    exact LinearMap.mem_range_self _ _
+
+/-- On a single hom summand, the total degree translates by the target shift minus
+the source shift. -/
+theorem mem_totalGrading_piece_iff {X Y : RegradedQuiver σ}
+    {x : TotalHom R (RegradedQuiver σ)} {p : ℤ}
+    (hx : x ∈ LinearMap.range (homInclusion (R := R) X Y)) :
+    x ∈ (totalGrading R (RegradedQuiver σ)).piece p ↔
+      totalHomEquiv σ R x ∈ (totalGrading R C).piece (p + (σ Y - σ X)) := by
+  obtain ⟨f, rfl⟩ := hx
+  rw [totalHomEquiv_homInclusion, homInclusion_mem_totalGrading_piece_iff]
+  -- The raw morphism belongs to both quivers. Specify the original instance
+  -- before applying the inclusion criterion to its translated degree.
+  let g : homModule (R := R) (C := C) X Y := f
+  have hg := homInclusion_mem_totalGrading_piece_iff (p + (σ Y - σ X)) g
+  exact (SetLike.ext_iff.mp (grading_piece (R := R) σ X Y p) f).trans hg.symm
 
 end RegradedQuiver
 
