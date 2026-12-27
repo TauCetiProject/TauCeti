@@ -37,8 +37,9 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
-  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`: compatibility with identities and
-  composites;
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCongr`: compatibility with identities,
+  composites and equality of morphisms;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackEquivOfIso`: pullback along an isomorphism of
   schemes is an equivalence.
 
@@ -366,9 +367,21 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
       (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app (C.bundle j).obj := (rfl)
 
 /-- Pullback along two equal morphisms gives isomorphic chains. -/
-private def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     pullback (n := n) g h ≅ pullback g' fun j ↦ hg ▸ h j :=
   eqToIso (by subst hg; rfl)
+
+@[simp] lemma pullbackCongr_hom_app_app {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackCongr hg h).hom.app C).app j = eqToHom (by subst hg; rfl) := by
+  subst hg
+  rfl
+
+@[simp] lemma pullbackCongr_inv_app_app {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackCongr hg h).inv.app C).app j = eqToHom (by subst hg; rfl) := by
+  subst hg
+  rfl
 
 /-- Pulling back along `f` and then along a retraction `g` of `f` does nothing to a chain. -/
 private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)

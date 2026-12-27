@@ -24,7 +24,8 @@ passes from the factors of `f` outside the range of an injection `e : J' ↪ J` 
 `widePullbackMapOfFun f e` (`widePullbackMapOfFun_mem_of_injective`).
 
 As an object over `X`, the wide pullback represents the presheaf of families of morphisms to the
-`f j` over `X` (`widePullbackRepresentableBy`).
+`f j` over `X` (`widePullbackRepresentableBy`). The projections, as morphisms over `X`, are
+`widePullbackOverπ f j`, and `widePullbackOverLift x` is the morphism with components `x j`.
 -/
 
 public section
@@ -187,15 +188,50 @@ noncomputable def widePullbackRepresentableBy :
     -- here, because the family is not syntactically an element of the value of the presheaf.
     exact funext h
 
+/-- The `j`-th projection of the wide pullback of the `f j`, as a morphism over `X`. -/
+noncomputable abbrev widePullbackOverπ (j : J) : Over.mk (WidePullback.base f) ⟶ Over.mk (f j) :=
+  Over.homMk (WidePullback.π f j) (WidePullback.π_arrow f j)
+
 @[simp] lemma widePullbackRepresentableBy_homEquiv_apply {T : Over X}
     (a : T ⟶ Over.mk (WidePullback.base f)) (j : J) :
     (widePullbackRepresentableBy f).homEquiv a j =
-      a ≫ Over.homMk (V := Over.mk (f j)) (WidePullback.π f j) (WidePullback.π_arrow f j) := (rfl)
+      a ≫ widePullbackOverπ f j := (rfl)
 
 @[simp] lemma widePullbackRepresentableBy_homEquiv_symm_apply_left {T : Over X}
     (x : ∀ j, T ⟶ Over.mk (f j)) :
     ((widePullbackRepresentableBy f).homEquiv.symm x).left =
       WidePullback.lift (arrows := f) T.hom (fun j ↦ (x j).left) fun j ↦ Over.w (x j) := (rfl)
+
+variable {f}
+
+/-- A morphism over `X` into the wide pullback of the `f j` is determined by its composites with the
+projections. -/
+@[ext]
+lemma widePullbackOver_hom_ext {T : Over X} {a b : T ⟶ Over.mk (WidePullback.base f)}
+    (h : ∀ j, a ≫ widePullbackOverπ f j = b ≫ widePullbackOverπ f j) : a = b :=
+  (widePullbackRepresentableBy f).homEquiv.injective <| funext fun j ↦ by
+    rw [widePullbackRepresentableBy_homEquiv_apply, widePullbackRepresentableBy_homEquiv_apply, h j]
+
+/-- The morphism over `X` into the wide pullback of the `f j` given by a family of morphisms
+`x j : T ⟶ f j` over `X`. -/
+noncomputable def widePullbackOverLift {T : Over X} (x : ∀ j, T ⟶ Over.mk (f j)) :
+    T ⟶ Over.mk (WidePullback.base f) :=
+  (widePullbackRepresentableBy f).homEquiv.symm x
+
+/-- The components of `widePullbackOverLift x` are the `x j`. -/
+@[reassoc (attr := simp)]
+lemma widePullbackOverLift_comp_widePullbackOverπ {T : Over X} (x : ∀ j, T ⟶ Over.mk (f j))
+    (j : J) : widePullbackOverLift x ≫ widePullbackOverπ f j = x j := by
+  rw [widePullbackOverLift, ← widePullbackRepresentableBy_homEquiv_apply]
+  exact congrFun (Equiv.apply_symm_apply _ x) j
+
+/-- Every morphism over `X` into the wide pullback is the one given by its components. -/
+@[simp]
+lemma widePullbackOverLift_comp_self {T : Over X} (a : T ⟶ Over.mk (WidePullback.base f)) :
+    widePullbackOverLift (fun j ↦ a ≫ widePullbackOverπ f j) = a :=
+  widePullbackOver_hom_ext fun j ↦ widePullbackOverLift_comp_widePullbackOverπ _ j
+
+variable (f)
 
 /-- Under `widePullbackRepresentableBy`, reindexing families of morphisms along `g : J' → J` is
 composition with `widePullbackMapOfFun f g`. -/

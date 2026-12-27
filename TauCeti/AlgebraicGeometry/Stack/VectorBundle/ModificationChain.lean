@@ -172,6 +172,8 @@ private def toChain : (modificationChainStack n U).obj (.mk (op T)) ⥤
     fun j ↦ (FixedRank.comp_pullback_core_map_eq_iff _ _ _ _ _).mp <|
       (pointModification_comp_eq_iff j _ _).mpr
         ((Stack.isoChain.exists_map_proj_eq_iff _).mp ⟨f, fun _ ↦ rfl⟩ j)
+  -- In the compatibility condition for `map f`, the bundles and modifications of `obj x` are the
+  -- sheaves underlying `pointBundle x j` and `pointModification x j` by definition.
   -- The `j`-th component of the image of `f` is the morphism of sheaves underlying the image of `f`
   -- under `bundle n U j` and `objEquiv n Y T`, by definition.
   map_id x := Core.hom_ext <| ModificationChain.hom_ext fun j ↦
@@ -194,6 +196,8 @@ private instance : (toChain n U T).Full where
     obtain ⟨f, hf⟩ := (Stack.isoChain.exists_map_proj_eq_iff fun j ↦
       (objEquiv n Y T).functor.preimage (e j)).mpr fun j ↦ by
         rw [← pointModification_comp_eq_iff, Functor.map_preimage, Functor.map_preimage]
+        -- The modifications of `toChain` at a point are the morphisms of sheaves underlying its
+        -- `pointModification`s, by definition.
         exact (FixedRank.comp_pullback_core_map_eq_iff _ _ _ _ _).mpr (g.iso.hom.comm j)
     -- As in `toChain`, the components of the image of `f` are its images by definition.
     exact ⟨f, Core.hom_ext <| ModificationChain.hom_ext fun j ↦
@@ -217,6 +221,9 @@ private instance : (toChain n U T).EssSurj where
     have h (j : Fin k) : ((P j).map (c j.castSucc).hom ≫ m j ≫ (P j).map (c j.succ).inv) ≫
         (P j).map (c j.succ).hom = (P j).map (c j.castSucc).hom ≫ m j := by
       simp [← Functor.map_comp]
+    -- The bundles of `toChain` at `Stack.isoChain.mk _ φ` are the images of the chosen points under
+    -- `E.functor`, and its modifications are the morphisms of sheaves underlying
+    -- `pointModification`, by definition. So the compatibility condition is the equation of sheaves in `h'`.
     refine ⟨Stack.isoChain.mk _ φ, ⟨Core.isoMk (ModificationChain.isoMk
       (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso (c j).hom.iso) fun j ↦ ?_)⟩⟩
     have h' := (congrArg (· ≫ (P j).map (c j.succ).hom) (hφ j)).trans (h j)
@@ -257,6 +264,30 @@ def objEquivCompBundleIso (j : Fin (k + 1)) :
       ((bundle n U j).app (.mk (op T))).toFunctor ⋙ (objEquiv n Y T).functor :=
   -- Both functors send `x` to `pointBundle x j`, and agree on morphisms, by definition.
   Iso.refl _
+
+@[simp]
+lemma objEquivCompBundleIso_hom_app (j : Fin (k + 1))
+    (x : (modificationChainStack n U).obj (.mk (op T))) :
+    (objEquivCompBundleIso n U T j).hom.app x =
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_of_bundle x j)) := (rfl)
+
+@[simp]
+lemma objEquivCompBundleIso_inv_app (j : Fin (k + 1))
+    (x : (modificationChainStack n U).obj (.mk (op T))) :
+    (objEquivCompBundleIso n U T j).inv.app x =
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_of_bundle x j).symm) := (rfl)
+
+/-- The components of the morphism of chains corresponding to a morphism `f` of points of the stack
+are the morphisms of vector bundles corresponding to the images of `f` under `bundle n U j`. -/
+lemma objEquiv_functor_map_iso_hom_app {x y : (modificationChainStack n U).obj (.mk (op T))}
+    (f : x ⟶ y) (j : Fin (k + 1)) :
+    ((modificationChainStack.objEquiv n U T).functor.map f).iso.hom.app j =
+      eqToHom (by rw [objEquiv_functor_obj_of_bundle]) ≫
+        ((objEquiv n Y T).functor.map
+          (((bundle n U j).app (.mk (op T))).toFunctor.map f)).iso.hom.hom ≫
+          eqToHom (by rw [objEquiv_functor_obj_of_bundle]) :=
+  -- As in `objEquiv_functor_obj_of_modification_hom`, both `eqToHom` are identities.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end Fibre
 

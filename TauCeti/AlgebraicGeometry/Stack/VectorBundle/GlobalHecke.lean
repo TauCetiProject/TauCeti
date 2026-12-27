@@ -41,8 +41,8 @@ fibre of the global Hecke stack over a `T`-point `(x_i)_{i ∈ I}` of `X^I` cons
 * `TauCeti.AlgebraicGeometry.heckeStack_comp_of_surjective`: repeating legs along a surjection does
   not change the Hecke stack;
 * `TauCeti.AlgebraicGeometry.globalHecke`: the global Hecke stack over `X^I`;
-* `TauCeti.AlgebraicGeometry.legsPoint`: the point of `X^I` given by a family of legs. Every point
-  is of this form (`TauCeti.AlgebraicGeometry.legsPoint_comp_tautologicalLeg_self`).
+* `TauCeti.AlgebraicGeometry.globalHecke.objEquiv`: its points over the point of `X^I` given by a
+  family of legs (`TauCeti.CategoryTheory.Limits.widePullbackOverLift`).
 
 ## References
 
@@ -118,6 +118,7 @@ lemma objEquiv_functor (hy : ∀ i, t ≫ x i = y i) :
         (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).functor ⋙
       (ModificationChain.pullback (pullbackFstBaseChangeIso f t).inv fun j ↦
         (Scheme.eq_inv_preimage_of_eq_hom_preimage _ (preimage_legsCompl p t hy j)).le).core :=
+  -- The functor of `e.trans e'.symm.core` is `e.functor ⋙ e'.inverse.core` by definition.
   congrArg (fun F ↦ (modificationChainStack.objEquiv n
       (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).functor ⋙
         Functor.core F)
@@ -135,7 +136,7 @@ variable (f)
 projection. -/
 abbrev tautologicalLeg (i : I) :
     Over.mk (WidePullback.base fun _ : I ↦ f) ⟶ Over.mk f :=
-  Over.homMk (WidePullback.π (fun _ : I ↦ f) i) (WidePullback.π_arrow _ i)
+  CategoryTheory.Limits.widePullbackOverπ (fun _ : I ↦ f) i
 
 /-- The **global Hecke stack** `Hecke_I^(I₁, …, I_k)` of `GL_n` over the fibre power `X^I` of
 `f : X ⟶ B`, where `I_j` is the block `p ⁻¹' {j}`. It classifies chains `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_k` of
@@ -149,42 +150,17 @@ abbrev globalHecke :
 
 variable {f} {T : Over B} (y : I → (T ⟶ Over.mk f))
 
-/-- The point of the fibre power `X^I` given by a family of legs. -/
-def legsPoint : T ⟶ Over.mk (WidePullback.base fun _ : I ↦ f) :=
-  (CategoryTheory.Limits.widePullbackRepresentableBy fun _ : I ↦ f).homEquiv.symm y
-
-/-- The tautological legs pull back along the point of `X^I` given by a family of legs to this
-family. -/
-@[reassoc (attr := simp)]
-lemma legsPoint_comp_tautologicalLeg (i : I) : legsPoint y ≫ tautologicalLeg f i = y i := by
-  rw [legsPoint, ← CategoryTheory.Limits.widePullbackRepresentableBy_homEquiv_apply]
-  exact congrFun (Equiv.apply_symm_apply _ y) i
-
-/-- A point of the fibre power `X^I` is determined by its legs. -/
-@[ext]
-lemma hom_ext_tautologicalLeg {g g' : T ⟶ Over.mk (WidePullback.base fun _ : I ↦ f)}
-    (h : ∀ i, g ≫ tautologicalLeg f i = g' ≫ tautologicalLeg f i) : g = g' := by
-  refine (CategoryTheory.Limits.widePullbackRepresentableBy fun _ : I ↦ f).homEquiv.injective
-    (funext fun i ↦ ?_)
-  rw [CategoryTheory.Limits.widePullbackRepresentableBy_homEquiv_apply,
-    CategoryTheory.Limits.widePullbackRepresentableBy_homEquiv_apply]
-  exact h i
-
-/-- Every point of the fibre power `X^I` is the one given by its legs. -/
-@[simp]
-lemma legsPoint_comp_tautologicalLeg_self (g : T ⟶ Over.mk (WidePullback.base fun _ : I ↦ f)) :
-    legsPoint (fun i ↦ g ≫ tautologicalLeg f i) = g :=
-  hom_ext_tautologicalLeg fun i ↦ legsPoint_comp_tautologicalLeg _ i
-
 /-- **The points of the global Hecke stack.** If `f` is separated, the fibre of the global Hecke
 stack over the `T`-point of `X^I` given by legs `(y_i)_{i ∈ I}` is the groupoid of chains of
 modifications of rank `n` on `T ×_B X`, in which the `j`-th modification is an isomorphism away from
 the graphs of the legs `y_i` with `p i = j`. It is the equivalence `heckeStack.objEquiv` for the
 tautological legs, so that lemmas about the latter apply. -/
 abbrev globalHecke.objEquiv [IsSeparated f] :
-    (globalHecke f p n).obj (.mk (op (Over.mk (legsPoint y).left))) ≌
+    (globalHecke f p n).obj
+        (.mk (op (Over.mk (CategoryTheory.Limits.widePullbackOverLift y).left))) ≌
       Core (ModificationChain n (legsCompl p y)) :=
-  heckeStack.objEquiv p n (legsPoint y) (legsPoint_comp_tautologicalLeg y)
+  heckeStack.objEquiv p n (CategoryTheory.Limits.widePullbackOverLift y)
+    (CategoryTheory.Limits.widePullbackOverLift_comp_widePullbackOverπ y)
 
 end GlobalHecke
 

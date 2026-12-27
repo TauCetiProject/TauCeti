@@ -129,6 +129,21 @@ theorem pullbackFstBaseChangeIso_hom_fst (φ : T' ⟶ T) :
       pullback.fst φ.left (pullback.fst T.hom f) :=
   IsPullback.isoIsPullback_hom_fst _ _ _ _
 
+/-- Under the inverse of `pullbackFstBaseChangeIso`, the projection to `T ×_S X` is the map
+`φ × id_X`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_inv_snd (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).inv ≫ pullback.snd φ.left (pullback.fst T.hom f) =
+      baseChangeMap f φ :=
+  IsPullback.isoIsPullback_inv_snd _ _ _ _
+
+/-- The inverse of `pullbackFstBaseChangeIso` is compatible with the projections to `T'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_inv_fst (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).inv ≫ pullback.fst φ.left (pullback.fst T.hom f) =
+      pullback.fst T'.hom f :=
+  IsPullback.isoIsPullback_inv_fst _ _ _ _
+
 open MonoidalCategory in
 /-- For `X = R.left`, the morphism `φ × id_X` is the right whiskering of `φ` with `R` in
 `Over S`. -/
