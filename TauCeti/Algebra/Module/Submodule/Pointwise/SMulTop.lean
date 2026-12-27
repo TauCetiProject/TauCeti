@@ -19,11 +19,10 @@ image `a • (⊤ : Submodule R M)` consists of the multiples `a • y`
 `⊤`, with the trivial condition `y ∈ ⊤` removed. Multiplication by `a` is a linear map from `M`
 onto `a • ⊤` (`TauCeti.smulTopRetraction`).
 
-For a module `M` over a commutative semiring `R` and a scalar `a ∈ R` that is regular on `M`,
-multiplication by `a` identifies `M` with `a • ⊤` (`Submodule.smulTopEquiv`), so every basis `b`
-of `M` gives the basis `a • b` of `a • ⊤` (`Module.Basis.smulTop`) and `a • ⊤` is free when `M`
-is (`Submodule.free_smul_top`). For any scalar `a`, the module `a • ⊤` is finite when `M` is
-(`Submodule.finite_smul_top`).
+If such a scalar `a` is regular on `M`, multiplication by `a` identifies `M` with `a • ⊤`
+(`Submodule.smulTopEquiv`), so every `R`-basis `b` of `M` gives the basis `a • b` of `a • ⊤`
+(`Module.Basis.smulTop`) and `a • ⊤` is free when `M` is (`Submodule.free_smul_top`). For any
+scalar `a`, the module `a • ⊤` is finite when `M` is (`Submodule.finite_smul_top`).
 
 ## Main results
 
@@ -81,7 +80,8 @@ end TauCeti
 
 namespace Submodule
 
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
+variable {α R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Monoid α]
+  [DistribMulAction α M] [SMulCommClass α R M] {a : α}
 
 /-- Multiplication by a regular scalar `a` as a linear equivalence from `M` onto the pointwise
 multiple `a • ⊤` of its top submodule. Since `a • ⊤` is by definition the image of `⊤` under
@@ -91,18 +91,18 @@ def smulTopEquiv (ha : IsSMulRegular M a) : M ≃ₗ[R] (a • ⊤ : Submodule R
 
 @[simp]
 theorem coe_smulTopEquiv_apply (ha : IsSMulRegular M a) (x : M) :
-    (smulTopEquiv ha x : M) = a • x :=
+    (smulTopEquiv (R := R) ha x : M) = a • x :=
   (rfl)
 
 /-- The linear map underlying `smulTopEquiv` is multiplication by `a` as a map onto `a • ⊤`, which
 is defined for every scalar `a`. -/
 theorem smulTopEquiv_toLinearMap (ha : IsSMulRegular M a) :
-    (smulTopEquiv ha : M →ₗ[R] (a • ⊤ : Submodule R M)) = TauCeti.smulTopRetraction a :=
+    (smulTopEquiv (R := R) ha : M →ₗ[R] (a • ⊤ : Submodule R M)) = TauCeti.smulTopRetraction a :=
   LinearMap.ext fun x ↦ Subtype.ext <| by simp
 
 @[simp]
 theorem smulTopEquiv_symm_apply_mk (ha : IsSMulRegular M a) (x : M) :
-    (smulTopEquiv ha).symm ⟨a • x, smul_mem_pointwise_smul x a ⊤ trivial⟩ = x :=
+    (smulTopEquiv (R := R) ha).symm ⟨a • x, smul_mem_pointwise_smul x a ⊤ trivial⟩ = x :=
   (smulTopEquiv ha).symm_apply_apply x
 
 /-- The pointwise multiple `a • ⊤` of a free module by a regular scalar `a` is free. -/
@@ -114,7 +114,8 @@ end Submodule
 
 namespace Module.Basis
 
-variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
+variable {α R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Monoid α]
+  [DistribMulAction α M] [SMulCommClass α R M] {a : α}
 
 /-- **A basis of a rescaled module.** If `b` is a basis of `M` and the scalar `a` is regular on
 `M`, then `a • b` is a basis of the pointwise multiple `a • ⊤` of the top submodule. -/

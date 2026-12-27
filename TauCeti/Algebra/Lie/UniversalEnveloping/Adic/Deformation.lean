@@ -131,6 +131,15 @@ variable {R : Type*} [CommRing R] {L L' : Type*} [LieRing L] [LieAlgebra R L] [L
 local notation "Φ" f => Algebra.TensorProduct.lTensor (S := K) K
   (Ideal.envelopingAdicMap (Ideal.span (singleton ϖ)) f)
 
+omit [LinearOrder ι] in
+include hR in
+/-- The scalar `∏ i, a i ^ α i` by which a Lie map rescaling a basis by nonzero scalars `a i`
+multiplies the `α`-th PBW coefficient is nonzero in `K`. -/
+private theorem algebraMap_prod_pow_ne_zero (ha : ∀ i, a i ≠ 0) (α : ι →₀ ℕ) :
+    algebraMap R K (α.prod fun i k => a i ^ k) ≠ 0 :=
+  have := hR.isDomain
+  (map_ne_zero_iff _ hR.hom_inj).2 (Finsupp.prod_pow_ne_zero ha α)
+
 section Integral
 
 variable [IsAdicComplete (Ideal.span {ϖ}) R]
@@ -145,9 +154,7 @@ theorem lTensor_envelopingAdicMap_injective_of_apply_eq_smul (h : ∀ i, f (b' i
   rw [map_zero]
   have hα := b.envelopingAdicBaseChangeCoeff_lTensor_envelopingAdicMap_of_apply_eq_smul b' _ K h y α
   rw [hy, map_zero, eq_comm, mul_eq_zero] at hα
-  exact hα.resolve_left <| by
-    simpa only [map_finsuppProd, map_pow] using
-      Finsupp.prod_pow_ne_zero (fun i => (map_ne_zero_iff _ hR.hom_inj).2 (ha i)) α
+  exact hα.resolve_left (algebraMap_prod_pow_ne_zero hR ha α)
 
 /-- **A Lie map contracting a basis direction is not onto after completion.** If `f` sends `b' i`
 to `a i • b i` and `‖a i‖ < 1` for some `i`, then `Û(L')_K → Û(L)_K` is not surjective. -/
@@ -209,15 +216,12 @@ theorem denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul (h : ∀ i, f (b' 
       simp
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, hmap,
       map_pbwBasis_of_apply_eq_smul b b' h, map_smul, tmul_smul, algebraMap_smul]
-  have hprod : ∀ α : ι →₀ ℕ, algebraMap R K (α.prod fun i k => a i ^ k) ≠ 0 := fun α => by
-    simpa only [map_finsuppProd, map_pow] using
-      Finsupp.prod_pow_ne_zero (fun i => (map_ne_zero_iff _ hR.hom_inj).2 (ha i)) α
   have hspan : Submodule.span K (Set.range e) ≤ LinearMap.range (Φ f).toLinearMap :=
     Submodule.span_le.2 <| Set.range_subset_iff.2 fun α =>
       ⟨(algebraMap R K (α.prod fun i k => a i ^ k))⁻¹ • (1 : K) ⊗ₜ[R]
         (Ideal.span {ϖ}).envelopingAdicToCompletionₐ L' (b'.pbwBasis α), by
         rw [AlgHom.toLinearMap_apply, map_smul, he, smul_smul,
-          inv_mul_cancel₀ (hprod α), one_smul]⟩
+          inv_mul_cancel₀ (algebraMap_prod_pow_ne_zero hR ha α), one_smul]⟩
   refine (b.isOrthonormalBasis_envelopingAdicBaseChange L hR hϖ hϖ₁).dense_span.mono
     fun y hy => ?_
   obtain ⟨z, rfl⟩ := hspan hy
@@ -243,20 +247,13 @@ theorem norm_lTensor_envelopingAdicMap_le (f : L' →ₗ⁅R⁆ L)
       ‖y‖ := by
   let := TauCeti.envelopingAdicBaseChangeNormedRing L hR hϖ hϖ₁
   let := TauCeti.envelopingAdicBaseChangeNormedRing L' hR hϖ hϖ₁
-  let := TauCeti.envelopingAdicBaseChangeNormedAlgebra L' hR hϖ hϖ₁
-  have hball : (Set.range fun x : (Ideal.span {ϖ}).envelopingAdicCompletion L' =>
-      (1 : K) ⊗ₜ[R] x) = Metric.closedBall 0 1 := by
-    ext y
-    simp [TauCeti.envelopingAdicBaseChangeNormedRing_norm_le_one_iff L' hR hϖ hϖ₁]
   rw [TauCeti.envelopingAdicBaseChangeNormedRing_norm,
     TauCeti.envelopingAdicBaseChangeNormedRing_norm]
   refine TauCeti.latticeGauge_map_le
     (Algebra.TensorProduct.lTensor (S := K) K ((Ideal.span {ϖ}).envelopingAdicMap f)).toLinearMap
-    ?_ ?_ y
-  · rw [hball]
-    exact absorbent_nhds_zero (Metric.closedBall_mem_nhds 0 one_pos)
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨(Ideal.span {ϖ}).envelopingAdicMap f x, by simp⟩
+    (TauCeti.absorbent_range_one_tmul_envelopingAdicCompletion L' hR hϖ hϖ₁) ?_ y
+  rintro _ ⟨x, rfl⟩
+  exact ⟨(Ideal.span {ϖ}).envelopingAdicMap f x, by simp⟩
 
 end LieHom
 
