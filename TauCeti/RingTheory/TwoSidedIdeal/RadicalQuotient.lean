@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.RelSeries
+public import TauCeti.RingTheory.Jacobson.Semilocal
+public import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
+import Mathlib.Data.Set.Card
+import TauCeti.RingTheory.Ideal.Idempotent.Reduction
+
+/-!
+# Supports of two-sided ideals in the radical quotient
+
+For a semilocal ring, the image of a two-sided ideal modulo the Jacobson radical
+is determined by the isotypic components it contains. The correspondence
+`OrderIso.setIsotypicComponents` turns strict increases in the quotient into
+strict increases of finite supports. Hence the number of simple classes bounds
+the length of any series with this property, including strict chains of
+idempotent ideals when the radical is nilpotent.
+-/
+
+public section
+
+open TauCeti
+
+namespace TwoSidedIdeal
+
+variable {A : Type*} [Ring A] {I J : TwoSidedIdeal A}
+
+local notation "B" => (A ⧸ Ring.jacobson A)
+
+/-- The isotypic components contained in the image of an ideal in the radical quotient. -/
+def radicalQuotientSupport (I : TwoSidedIdeal A) : Set (isotypicComponents B B) :=
+  {c | c.val ≤ I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A))}
+
+/-- The support is the set of components lying under the reduced ideal. -/
+theorem radicalQuotientSupport_def (I : TwoSidedIdeal A) :
+    I.radicalQuotientSupport =
+      {c | c.val ≤ I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A))} := (rfl)
+
+/-- Membership in the support amounts to containment in the reduced ideal. -/
+@[simp]
+theorem mem_radicalQuotientSupport_iff {c : isotypicComponents B B} :
+    c ∈ I.radicalQuotientSupport ↔
+      c.val ≤ I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
+  rw [radicalQuotientSupport_def, Set.mem_ofPred_eq]
+
+variable [IsSemilocalRing A]
+
+/-- Comparing supports is equivalent to comparing images in the radical quotient. -/
+theorem radicalQuotientSupport_le_iff :
+    I.radicalQuotientSupport ≤ J.radicalQuotientSupport ↔
+      I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) ≤
+        J.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
+  let F (U : TwoSidedIdeal A) : fullyInvariantSubmodule B B :=
+    ⟨U.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)),
+      isFullyInvariant_iff_isTwoSided.mpr inferInstance⟩
+  have hs (U : TwoSidedIdeal A) :
+      U.radicalQuotientSupport = OrderIso.setIsotypicComponents.symm (F U) := by
+    rw [radicalQuotientSupport_def]
+    exact (OrderIso.setIsotypicComponents_symm_apply (F U)).symm
+  rw [hs, hs, OrderIso.le_iff_le]
+  exact Subtype.mk_le_mk
+
+/-- Count strict increases by the isomorphism classes of simple left ideals of the
+semisimple quotient. These represent all simple modules since the radical kills them. -/
+theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt
+    {r : SetRel (TwoSidedIdeal A) (TwoSidedIdeal A)}
+    (s : RelSeries r) (h : ∀ i : Fin s.length,
+      (s i.castSucc).asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) <
+        (s i.succ).asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A))) :
+    s.length ≤ Nat.card (SimpleSubmoduleClasses B B) := by
+  let t : LTSeries ℕ := {
+    length := s.length
+    toFun := fun i ↦ (s i).radicalQuotientSupport.ncard
+    step := fun i ↦ Set.ncard_lt_ncard
+      ⟨radicalQuotientSupport_le_iff.mpr (h i).le,
+        fun he ↦ (h i).not_ge (radicalQuotientSupport_le_iff.mp he)⟩ }
+  rw [Nat.card_congr (simpleSubmoduleClassesEquiv B B)]
+  exact (Nat.le_add_left s.length t.head).trans
+    (t.head_add_length_le_nat.trans (Set.ncard_le_card (s.last.radicalQuotientSupport)))
+
+/-- The simple-class bound also holds for any strict chain of idempotent ideals
+when the radical is nilpotent. Only the upper term of each step needs idempotence. -/
+theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses
+    (s : LTSeries (TwoSidedIdeal A)) (hn : IsNilpotent (Ring.jacobson A))
+    (hi : ∀ i : Fin s.length, (s i.succ).asIdeal * (s i.succ).asIdeal = (s i.succ).asIdeal) :
+    s.length ≤ Nat.card (SimpleSubmoduleClasses B B) := by
+  apply RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt
+  intro i
+  have h : s i.castSucc < s i.succ := s.step i
+  exact lt_of_le_not_ge (Ideal.map_mono (asIdeal_le_asIdeal.mpr h.le)) fun he ↦
+    h.not_ge (asIdeal_le_asIdeal.mp
+      ((Ideal.map_quotientMk_le_map_quotientMk_iff_of_mul_self_eq (hi i) hn).mp he))
+
+end TwoSidedIdeal
