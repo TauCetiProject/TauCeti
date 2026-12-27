@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -141,10 +142,7 @@ theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
 theorem choose_middle_mul_choose_middle_le (a b : ℕ) :
     a.choose (a / 2) * b.choose (b / 2) ≤ (a + b).choose ((a + b) / 2) :=
   calc a.choose (a / 2) * b.choose (b / 2)
-    _ ≤ (a + b).choose (a / 2 + b / 2) := by
-      rw [add_choose_eq]
-      exact Finset.single_le_sum_of_canonicallyOrdered
-        (f := fun ij : ℕ × ℕ ↦ a.choose ij.1 * b.choose ij.2) (i := (a / 2, b / 2)) (by simp)
+    _ ≤ (a + b).choose (a / 2 + b / 2) := choose_mul_choose_le_add_choose a b (a / 2) (b / 2)
     _ ≤ (a + b).choose ((a + b) / 2) := choose_le_middle _ _
 
 /-- A finite product of middle binomial coefficients is bounded by the middle

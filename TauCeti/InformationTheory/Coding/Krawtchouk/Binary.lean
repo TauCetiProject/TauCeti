@@ -98,9 +98,10 @@ private theorem generating_two_two_mul_add_two (n : ℕ) :
 `K_(2m + 1)(n) = 2 (-1)^m C(n, m)`. -/
 theorem krawtchouk_two_two_mul_add_two_two_mul_add_one (n m : ℕ) :
     krawtchouk 2 (2 * n + 2) (2 * m + 1) n = 2 * (-1) ^ m * n.choose m := by
-  rw [← coeff_krawtchouk_generating, generating_two_two_mul_add_two, coeff_add, coeff_C_mul,
-    coeff_X_mul, coeff_expand two_pos, coeff_expand two_pos, ite_eq_right (by omega),
-    ite_eq_left (by omega), Nat.mul_div_cancel_left m two_pos, coeff_one_sub_X_pow]
+  have hodd : ¬2 ∣ 2 * m + 1 := by omega
+  rw [← coeff_krawtchouk_generating, generating_two_two_mul_add_two]
+  simp only [coeff_add, coeff_C_mul, coeff_X_mul, coeff_expand two_pos, hodd, dvd_mul_right,
+    ite_false, ite_true, Nat.mul_div_cancel_left m two_pos, coeff_one_sub_X_pow]
   ring
 
 /-- The even-degree binary Krawtchouk values at the argument `n` and length `2n + 2`:
@@ -108,11 +109,12 @@ theorem krawtchouk_two_two_mul_add_two_two_mul_add_one (n m : ℕ) :
 theorem krawtchouk_two_two_mul_add_two_two_mul_add_two (n m : ℕ) :
     krawtchouk 2 (2 * n + 2) (2 * m + 2) n =
       (-1) ^ (m + 1) * (n.choose (m + 1) - n.choose m) := by
-  rw [← coeff_krawtchouk_generating, generating_two_two_mul_add_two, coeff_add, coeff_C_mul,
-    show 2 * m + 2 = 2 * m + 1 + 1 by ring, coeff_X_mul, coeff_expand two_pos,
-    coeff_expand two_pos, ite_eq_left (by omega), ite_eq_right (by omega),
-    show (2 * m + 1 + 1) / 2 = m + 1 by omega, mul_add, mul_one, coeff_add, coeff_mul_X,
-    coeff_one_sub_X_pow, coeff_one_sub_X_pow]
+  have hodd : ¬2 ∣ 2 * m + 1 := by omega
+  have heven : 2 ∣ 2 * m + 2 := ⟨m + 1, by ring⟩
+  have hdiv : (2 * m + 2) / 2 = m + 1 := by omega
+  rw [← coeff_krawtchouk_generating, generating_two_two_mul_add_two]
+  simp only [coeff_add, coeff_C_mul, coeff_X_mul, coeff_expand two_pos, hodd, heven, hdiv,
+    ite_false, ite_true, mul_add, mul_one, coeff_mul_X, coeff_one_sub_X_pow]
   ring
 
 /-- The odd case of `TauCeti.natCast_mul_abs_krawtchouk_two_le_choose`:
@@ -160,19 +162,18 @@ theorem natCast_mul_abs_krawtchouk_two_le_choose {n j : ℕ} (hj₀ : 0 < j) (hj
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   rw [Nat.add_sub_cancel, show 2 * (k + 1) = 2 * k + 2 by ring]
   obtain ⟨m, rfl | rfl⟩ : ∃ m, j = 2 * m + 1 ∨ j = 2 * m + 2 := ⟨(j - 1) / 2, by omega⟩
-  · rw [krawtchouk_two_two_mul_add_two_two_mul_add_one, abs_mul, abs_mul, abs_pow, abs_neg,
+  · simp only [krawtchouk_two_two_mul_add_two_two_mul_add_one, abs_mul, abs_pow, abs_neg,
       abs_one, one_pow, mul_one, abs_two, Nat.abs_cast]
     have h := two_mul_succ_mul_choose_le k m
     push_cast at h ⊢
     linarith
   · obtain ⟨h₁, h₂⟩ := succ_mul_choose_le_and_succ_mul_choose_le (show m < k by omega)
-    rw [krawtchouk_two_two_mul_add_two_two_mul_add_two, abs_mul, abs_pow, abs_neg, abs_one,
-      one_pow, one_mul, ← abs_of_nonneg (show (0 : ℤ) ≤ ((k + 1 : ℕ) : ℤ) by positivity),
-      ← abs_mul, abs_le]
+    simp only [krawtchouk_two_two_mul_add_two_two_mul_add_two, abs_mul, abs_pow, abs_neg,
+      abs_one, one_pow, one_mul]
     zify at h₁ h₂
     push_cast at h₁ h₂ ⊢
-    constructor <;> nlinarith [Nat.cast_nonneg (α := ℤ) (k.choose m),
-      Nat.cast_nonneg (α := ℤ) (k.choose (m + 1))]
+    rcases abs_cases ((k.choose (m + 1) : ℤ) - k.choose m) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;>
+      nlinarith [Nat.cast_nonneg (α := ℤ) (k.choose m), Nat.cast_nonneg (α := ℤ) (k.choose (m + 1))]
 
 /-- **The middle-degree Krawtchouk bound**: for `0 < j < 2n`, the binary Krawtchouk value of
 degree `n - 1` and length `2n` satisfies `n |K_(n - 1)(j)| ≤ C(2n, n - 1)`. -/
@@ -198,8 +199,10 @@ theorem natCast_mul_krawtchouk_two_sub_one_one {n : ℕ} (hn : 0 < n) :
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   have h := choose_mul_krawtchouk_two_comm (2 * (k + 1)) (k + 1 - 1) 1
   rw [Nat.add_sub_cancel, show 2 * (k + 1) = 2 * k + 2 by ring] at h ⊢
-  rw [show (1 : ℕ) = 2 * 0 + 1 from rfl, krawtchouk_two_two_mul_add_two_two_mul_add_one,
-    Nat.choose_one_right, Nat.choose_zero_right] at h
+  -- `K_1(k) = 2` at length `2k + 2`, the case `m = 0` of the odd-degree values
+  have h1 := krawtchouk_two_two_mul_add_two_two_mul_add_one k 0
+  norm_num at h1
+  rw [h1, Nat.choose_one_right] at h
   push_cast at h ⊢
   linarith
 

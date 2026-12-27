@@ -40,13 +40,6 @@ namespace TauCeti
 
 open Finset
 
-/-- The Krawtchouk value at the zero word: `K_w(0) = (q - 1)ʷ C(n, w)`, the number of words of
-weight `w`. -/
-@[simp]
-theorem krawtchouk_zero_right (q n w : ℕ) :
-    krawtchouk q n w 0 = (q - 1 : ℤ) ^ w * n.choose w := by
-  simp [krawtchouk_def, sum_range_succ']
-
 /-- The coding-theory Krawtchouk value `K_x(s)` in terms of the hypergeometric Krawtchouk
 polynomial at `p = (q - 1) / q`: for `q ≠ 1` and `s ≤ n`,
 `K_x(s) = (q - 1)ˣ C(n, x) K_s(x; (q - 1) / q, n)`. -/

@@ -54,6 +54,13 @@ theorem krawtchouk_def (q n w j : ℕ) :
 theorem krawtchouk_zero (q n j : ℕ) : krawtchouk q n 0 j = 1 := by
   simp [krawtchouk_def]
 
+/-- The Krawtchouk value at the zero word: `K_w(0) = (q - 1)ʷ C(n, w)`, the number of words of
+weight `w`. -/
+@[simp]
+theorem krawtchouk_zero_right (q n w : ℕ) :
+    krawtchouk q n w 0 = (q - 1 : ℤ) ^ w * n.choose w := by
+  simp [krawtchouk_def, sum_range_succ']
+
 /-- The generating-function characterization of the Krawtchouk values. -/
 @[simp]
 theorem coeff_krawtchouk_generating (q n w j : ℕ) :
