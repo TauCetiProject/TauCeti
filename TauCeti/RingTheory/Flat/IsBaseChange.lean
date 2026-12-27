@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -74,6 +74,8 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
 ## Main results
 
 * `LinearMap.liftBaseChange_injective_of_isBaseChange`: injectivity of `S ⊗[R] M₁ → N₁`.
+* `IsBaseChange.exact_iff_of_faithfullyFlat`: faithfully flat base change preserves and
+  reflects exactness.
 * `AlgHom.rTensor_toLinearMap_injective`: an injective algebra homomorphism `A → B` induces an
   injection `A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`.
 * `LinearMap.injective_liftBaseChange_snd_ker_coprod`: injectivity of the comparison from
@@ -119,6 +121,22 @@ theorem LinearMap.liftBaseChange_injective_of_isBaseChange [Module.Flat R S]
   rw [← LinearMap.coe_comp, ← LinearMap.liftBaseChange_comp_baseChange S comm,
     LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
   exact isb₂.liftBaseChange_injective.comp (Module.Flat.lTensor_preserves_injective_linearMap f inj)
+
+/-- If the vertical maps in a commutative diagram of two rows of linear maps are base
+changes along a faithfully flat algebra, the top row is exact if and only if the bottom
+row is exact. -/
+theorem IsBaseChange.exact_iff_of_faithfullyFlat [Module.FaithfullyFlat R S]
+    (comm₁ : h₂.comp f = (f'.restrictScalars R).comp h₁)
+    (comm₂ : h₃.comp g = (g'.restrictScalars R).comp h₂)
+    (isb₁ : IsBaseChange S h₁) (isb₂ : IsBaseChange S h₂) (isb₃ : IsBaseChange S h₃) :
+    Function.Exact f g ↔ Function.Exact f' g' := by
+  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact R S,
+    ← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor]
+  exact LinearMap.exact_iff_of_surjective_of_bijective_of_injective _ _ f' g' _ _ _
+    (LinearMap.liftBaseChange_comp_baseChange S comm₁).symm
+    (LinearMap.liftBaseChange_comp_baseChange S comm₂).symm
+    isb₁.liftBaseChange_bijective.surjective isb₂.liftBaseChange_bijective
+    isb₃.liftBaseChange_bijective.injective
 
 /-- **Kernels commute with base change when tensoring keeps the top row left exact.** Let `S` be
 any `R`-algebra, and consider a commutative diagram with rows `M₁ → M₂ → M₃` of `R`-modules and a

@@ -17,7 +17,9 @@ import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 For an automorphism `σ` of a field `L`, `decentFiberFunctor σ π r K` sends an isocrystal
 with a block decomposition whose slope denominators divide `r` to its decent fibre over
-the coefficient field `K`. It is additive. For faithfulness, supply `Fact (σ π = π)`.
+the coefficient field `K`. It is additive. For faithfulness, supply `Fact (σ π = π)`
+unless `π` is given by the algebra map from the base ring, in which case faithfulness
+is automatic.
 
 Suppose `σ` fixes `π ≠ 0` and preserves a valuation `v` with `v π ≠ 1`. If the fixed scalars
 of `σ ^ r` come from `K`, the fibre inclusion exhibits the underlying space as the extension
@@ -140,6 +142,12 @@ instance [hσπ : Fact (σ π = π)] : (decentFiberFunctor.{u} σ π r K).Faithf
     exact LinearMap.eq_of_decentFiberMap_eq (K := K) (e := e)
       (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
       f.hom.hom_frobenius g.hom.hom_frobenius (congrArg ModuleCat.Hom.hom h)
+
+/-- The decent fibre functor is faithful for parameters from the base ring, since
+every `E`-algebra automorphism fixes their images in `L`. -/
+instance (x : E) : (decentFiberFunctor.{u} σ (algebraMap E L x) r K).Faithful := by
+  have : Fact (σ (algebraMap E L x) = algebraMap E L x) := ⟨σ.commutes x⟩
+  infer_instance
 
 variable (hσπ : σ π = π) (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
   (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L))

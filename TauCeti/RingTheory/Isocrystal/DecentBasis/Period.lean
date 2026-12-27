@@ -16,6 +16,7 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 For Chen's fibre functor one fixes a period `r` for a whole category of isocrystals.
 The period supplied by the definition of `LinearMap.HasNewtonSlopes` may be larger.
+Suppose `σ` fixes `π ≠ 0` and preserves a valuation `v` with `v π ≠ 1`.
 We use the cycles of the Dieudonné–Manin decomposition (`LinearMap.HasBlockSlopes`)
 to compute the span of the period-`r` fibre. It is exactly the sum of the slope spaces
 whose reduced denominators divide `r`.
@@ -66,8 +67,9 @@ theorem span_decentFiber_le_iSup_slopeSpace (hr : r ≠ 0) :
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- The span over `L` of the decent fibre of a sum of blocks is precisely the sum of the
-slope spaces with denominator dividing the period. -/
+/-- Suppose `σ` fixes `π ≠ 0` and preserves a valuation `v` with `v π ≠ 1`. The span over
+`L` of the decent fibre of a sum of blocks is precisely the sum of the slope spaces with
+denominator dividing the period. -/
 theorem HasBlockSlopes.span_decentFiber_eq_iSup_slopeSpace (h : Φ.HasBlockSlopes π S)
     (hσπ : σ π = π) (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) :
     Submodule.span L (Φ.decentFiber K π r : Set V) =
@@ -90,9 +92,10 @@ theorem HasBlockSlopes.span_decentFiber_eq_iSup_slopeSpace (h : Φ.HasBlockSlope
 
 variable {K}
 
-/-- **Scalar extension at a prescribed period.** Suppose the fixed scalars of `σ ^ r` come
-from `K`. The canonical map from `L ⊗[K] Φ.decentFiber K π r` to `V` is an isomorphism exactly
-when every block slope has denominator dividing `r`. -/
+/-- **Scalar extension at a prescribed period.** Suppose `σ` fixes `π ≠ 0` and preserves a
+valuation `v` with `v π ≠ 1`. If the fixed scalars of `σ ^ r` come from `K`, the canonical
+map from `L ⊗[K] Φ.decentFiber K π r` to `V` is an isomorphism exactly when every block
+slope has denominator dividing `r`. -/
 theorem HasBlockSlopes.isBaseChange_decentFiber_subtype_iff (h : Φ.HasBlockSlopes π S)
     (hσπ : σ π = π) (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
     (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) :

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
+import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -209,13 +210,8 @@ theorem exact_decentFiberMap_iff {N'' : Type*} [AddCommGroup N''] [Module L N'']
     (f : N →ₗ[L] N') (g : N' →ₗ[L] N'')
     (hf : ∀ x, f (Φ x) = Φ' (f x)) (hg : ∀ x, g (Φ' x) = Φ'' (g x)) :
     Function.Exact (decentFiberMap K π r f hf) (decentFiberMap K π r g hg) ↔
-      Function.Exact f g := by
-  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact K L,
-    ← baseChange_eq_lTensor, ← baseChange_eq_lTensor]
-  exact exact_iff_of_surjective_of_bijective_of_injective _ _ f g _ _ _
-    (comp_liftBaseChange_decentFiber_subtype f hf) (comp_liftBaseChange_decentFiber_subtype g hg)
-    hV.liftBaseChange_bijective.surjective hW.liftBaseChange_bijective
-    hU.liftBaseChange_bijective.injective
+      Function.Exact f g :=
+  IsBaseChange.exact_iff_of_faithfullyFlat L (by ext; simp) (by ext; simp) hV hW hU
 
 section DecentBasis
 
