@@ -115,11 +115,11 @@ lemma isZeroAtImInfty_zero {α : Type*} [Zero α] [TopologicalSpace α] :
 
 open Polynomial in
 /-- Evaluating a polynomial in a function bounded at `i∞` gives another bounded function. -/
-theorem IsBoundedAtImInfty.aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
-    {f : ℍ → ℂ} (hf : IsBoundedAtImInfty f) (P : R[X]) :
+theorem IsBoundedAtImInfty.aeval {R K : Type*} [CommSemiring R] [NormedField K] [Algebra R K]
+    {f : ℍ → K} (hf : IsBoundedAtImInfty f) (P : R[X]) :
     IsBoundedAtImInfty (Polynomial.aeval (R := R) f P) := by
-  change Polynomial.aeval (R := R) f P ∈ boundedAtImInftySubalgebra ℂ
-  let S : Subalgebra R (ℍ → ℂ) := (boundedAtImInftySubalgebra ℂ).restrictScalars R
+  change Polynomial.aeval (R := R) f P ∈ boundedAtImInftySubalgebra K
+  let S : Subalgebra R (ℍ → K) := (boundedAtImInftySubalgebra K).restrictScalars R
   let f' : S := ⟨f, hf⟩
   rw [← Polynomial.aeval_subalgebra_coe P S f']
   exact (Polynomial.aeval (R := R) f' P).property
