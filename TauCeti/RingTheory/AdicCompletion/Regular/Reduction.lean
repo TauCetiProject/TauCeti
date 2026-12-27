@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
@@ -159,18 +158,14 @@ theorem AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular {A B : 
     Bijective (AdicCompletion.liftOfComplete f hJ.le) := by
   set F := AdicCompletion.liftOfComplete f hJ.le
   have hF (x : A) : F (algebraMap _ _ x) = f x := AdicCompletion.liftOfComplete_algebraMap f _ x
-  have hfg : (Ideal.span {a}).FG := Submodule.fg_span_singleton a
   have hJ' : J = Ideal.span {F (algebraMap _ _ a)} := by
     rw [hF, ← hJ, Ideal.map_span, Set.image_singleton]
   have : IsHausdorff (Ideal.span {F (algebraMap _ _ a)}) B := hJ' ▸ inferInstance
   rw [hJ'] at hsurj
-  have : IsAdicComplete (Ideal.span {algebraMap A (AdicCompletion (Ideal.span {a}) A) a})
-      (AdicCompletion (Ideal.span {a}) A) := by
-    simpa only [Ideal.map_span, Set.image_singleton] using AdicCompletion.isAdicComplete_self _ hfg
   refine F.bijective_of_bijective_mod_regular (by rwa [hF]) (fun x hx ↦ ?_) fun y ↦ ?_
   · -- Replace `x` by an element of `A` modulo `a`.
-    obtain ⟨z, hz⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg 1 x
-    rw [pow_one, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at hz
+    obtain ⟨z, hz⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub x 1
+    rw [pow_one] at hz
     have h : f a ∣ f z := by simpa [hF] using dvd_sub hx (map_dvd F hz)
     exact (dvd_sub_left (map_dvd (algebraMap _ _) (hinj z h))).1 hz
   · obtain ⟨x, hx⟩ := hsurj y
