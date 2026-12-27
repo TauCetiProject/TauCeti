@@ -185,22 +185,21 @@ theorem IsInDomainOfAttraction.exists_tendstoInDistribution_stableScale {μ ρ :
           (fun n ↦ Measure.pi fun _ : Fin n ↦ μ)
           (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
   have hα' : α ∈ Ioc 1 2 := ⟨hα, hρ.index_le_two⟩
-  obtain ⟨a, b, ha, hconv⟩ := isInDomainOfAttraction_iff.1 h
-  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hident (i : ℕ) := hiid.identDistrib i 0
-  replace hconv := (hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv
   obtain ⟨s, hs, m, rfl⟩ : ∃ s : ℝ≥0, 0 < s ∧ ∃ m : ℝ, ρ = stableMeasure α 1 s m := by
     rcases eq_or_ne α 2 with rfl | hα2
     · -- For `α = 2` the skewness plays no role.
       obtain ⟨-, β, hβ, s, hs, m, rfl⟩ := isStableLawWithIndex_iff_exists_eq_stableMeasure.1 hρ
       exact ⟨s, hs, m, by rw [stableMeasure_two hβ, stableMeasure_two (by simp)]⟩
+    obtain ⟨a, b, ha, hconv⟩ := isInDomainOfAttraction_iff.1 h
+    have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
     have hlaw {A : Set ℝ} (hA : MeasurableSet A) :
         μ.real A = (Measure.infinitePi fun _ : ℕ ↦ μ).real ((fun x ↦ x 0) ⁻¹' A) :=
       ((measurePreserving_eval_infinitePi (fun _ ↦ μ) 0).measureReal_preimage
         hA.nullMeasurableSet).symm
     obtain ⟨α', hα'', s, hs, m, rfl⟩ :=
-      hiid.iIndepFun.exists_eq_stableMeasure_one_skew_of_isLittleO hident (.of_forall ha)
-        hρ.not_isDegenerate hconv
+      hiid.iIndepFun.exists_eq_stableMeasure_one_skew_of_isLittleO
+        (fun i ↦ hiid.identDistrib i 0) (.of_forall ha) hρ.not_isDegenerate
+        ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv)
         ((htail hα2).congr (fun _ ↦ hlaw measurableSet_Iio) fun _ ↦ hlaw measurableSet_Ioi)
     obtain rfl := hρ.index_unique (isStableLawWithIndex_stableMeasure hα'' (by simp) hs m)
     exact ⟨s, hs, m, rfl⟩
@@ -208,14 +207,13 @@ theorem IsInDomainOfAttraction.exists_tendstoInDistribution_stableScale {μ ρ :
     (by simp : |(1 : ℝ)| ≤ 1) (stableScale_pos hα') (stableLocation α)
   have hr : (0 : ℝ) < stableScale α / s := div_pos (coe_stableScale_pos hα') hs
   have := hstable.isProbabilityMeasure
-  refine ⟨this, hstable, fun n ↦ a n / (stableScale α / s), fun n ↦ div_pos (ha n) hr,
-    (hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).2 ?_⟩
   -- Center at the mean, and dilate.
-  refine ((hiid.iIndepFun.tendstoInDistribution_sum_range_sub_mul_integral_div hident hρ hconv
-    hα).continuous_comp (continuous_const_mul (stableScale α / s : ℝ))).congr_map
-      (fun n ↦ by fun_prop) aemeasurable_id (.of_forall fun n ↦ ?_) ?_
+  obtain ⟨a, ha, hconv⟩ := h.exists_tendstoInDistribution_sub_mul_integral hρ hα
+  refine ⟨this, hstable, fun n ↦ a n / (stableScale α / s), fun n ↦ div_pos (ha n) hr,
+    (hconv.continuous_comp (continuous_const_mul (stableScale α / s : ℝ))).congr_map
+      (fun n ↦ by fun_prop) aemeasurable_id (.of_forall fun n ↦ ?_) ?_⟩
   · congr 1 with x
-    simp only [Function.comp_apply, (hiid.hasLaw 0).integral_eq]
+    simp only [Function.comp_apply]
     field_simp
   · rw [Function.comp_id, Measure.map_id, Measure.map_map (by fun_prop) (by fun_prop),
       integral_id_stableMeasure hα' (by simp)]

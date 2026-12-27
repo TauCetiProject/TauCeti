@@ -51,9 +51,7 @@ example (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (levyMeasure 0 1) P
       (t := Finset.range n) (Finset.nonempty_range_iff.2 hn.ne')).map_eq.symm
   · rw [← hstable]
     exact isStableLawWithIndex_stableMeasure (by norm_num) (by simp) one_pos 1
-  · have hpos : ∀ᵐ x ∂levyMeasure 0 1, 0 ≤ x := by
-      filter_upwards [measure_eq_zero_iff_ae_notMem.1 (levyMeasure_Iic_self 0 1)] with x hx
-      exact (not_le.1 hx).le
+  · have hpos : ∀ᵐ x ∂levyMeasure 0 1, 0 ≤ x := (ae_lt_levyMeasure 0 1).mono fun _ hx ↦ hx.le
     exact (measureReal_lt_neg_eventuallyEq_zero ((hlaw 0).ae_iff (by fun_prop) |>.2
       hpos)).trans_isLittleO (Asymptotics.isLittleO_zero _ _)
   · rw [← (hlaw 0).map_eq]
