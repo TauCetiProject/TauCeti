@@ -32,8 +32,9 @@ import TauCeti.LinearAlgebra.Matrix.OfReal
   (`TauCeti.LyapunovStabilityExample.not_isLyapunovStable_sub_cube`,
   `TauCeti.LyapunovStabilityExample.isExponentiallyStable_sub_cube`).
 
-For an eigenvalue with real part `0` the linearization does not decide: `0` is asymptotically stable
-for `-x ^ 3` (`TauCeti.LyapunovStabilityExample.isAsymptoticallyStable_neg_cube`) and not Lyapunov
+If the largest real part of an eigenvalue is `0`, the linearization is inconclusive in general: the
+derivative at `0` is `0` in both of the following cases. The point `0` is asymptotically stable for
+`-x ^ 3` (`TauCeti.LyapunovStabilityExample.isAsymptoticallyStable_neg_cube`) and not Lyapunov
 stable for `x ^ 3` (`TauCeti.LyapunovStabilityExample.not_isLyapunovStable_cube`).
 -/
 

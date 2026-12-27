@@ -26,8 +26,8 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 # Lyapunov's indirect method: stability and instability from the linearization
 
 Let `f : (n → ℝ) → n → ℝ` be a vector field with `f x₀ = 0` whose derivative at `x₀` is given by a
-matrix `A`. The linearization `x′ = A (x - x₀)` decides the stability of `x₀` for `x′ = f x`,
-unless the largest real part of an eigenvalue of `A` is zero.
+matrix `A`. If `f` is continuously differentiable, the linearization `x′ = A (x - x₀)` decides the
+stability of `x₀` for `x′ = f x`, unless the largest real part of an eigenvalue of `A` is zero.
 
 * If `f` is continuously differentiable and every complex eigenvalue of `A` has
   negative real part, then `x₀` is exponentially stable (`TauCeti.isExponentiallyStable_of_re_neg`).
