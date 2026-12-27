@@ -59,7 +59,9 @@ F. Lemmermeyer, *Reciprocity Laws: From Euler to Eisenstein*, §2.2, and D. A. C
 * `TauCeti.Multiquadratic.genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod` and
   `TauCeti.Multiquadratic.genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod_sdiff`:
   for every `t ⊆ s`, `χ_t([θ]⁺) = sign δ = sign δ'`, where `δ = ∏ P ∈ t, P` and
-  `δ' = ∏ P ∈ s \ t, P`.
+  `δ' = ∏ P ∈ s \ t, P`. This composite identity is stated in W. Duke, Ö. Imamoglu and Á. Tóth,
+  *Geometric invariants for real quadratic fields*, Ann. of Math. 184 (2016), §7, p. 971,
+  before (7.8).
 * `TauCeti.Multiquadratic.isSquare_mkPrincipal_gen_iff` and
   `TauCeti.Multiquadratic.ker_toClassGroup_le_square_iff`: `[θ]⁺`, equivalently the whole kernel
   of `Cl⁺(K) → Cl(K)`, consists of squares exactly when every `P ∈ s` is positive.
@@ -161,7 +163,7 @@ theorem genusCharFunNarrowClassGroupHom_mkPrincipal_gen {s : Finset ℤ}
 `K = ℚ(√d)`, `d > 0`, presented by `θ² = d`, and any subset `t` of the prime-discriminant
 factorization `s` of the discriminant, the genus character indexed by `t` takes the value
 `sign δ` on the narrow class of `(θ)`, where `δ = ∏ P ∈ t, P`. The empty factor `δ = 1` gives the
-trivial value `1`. -/
+trivial value `1`. See Duke–Imamoglu–Tóth, §7, p. 971, before (7.8). -/
 theorem genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod {s t : Finset ℤ}
     (hs : ∀ P ∈ s, IsPrimeDiscriminant P)
     (heven : ∀ P ∈ s, ∀ P' ∈ s, IsEvenPrimeDiscriminant P → IsEvenPrimeDiscriminant P' → P = P')
