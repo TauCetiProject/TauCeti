@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.TensorDecomposition
-public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
 
 /-!

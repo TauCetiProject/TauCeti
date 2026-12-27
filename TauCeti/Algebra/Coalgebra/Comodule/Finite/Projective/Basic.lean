@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Zero
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
@@ -41,6 +42,7 @@ excursion data.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.containsZero_isProjective`: the zero comodule is projective.
 * `TauCeti.FGComoduleCat.isProjective_eq_top`: over a semisimple ring the underlying module is
   always projective.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
@@ -84,6 +86,13 @@ theorem isProjective_iff (M : FGComoduleCat.{u, v, w} R C) :
 instance projective_fullSubcategory_obj (M : (isProjective.{u, v, w} R C).FullSubcategory) :
     Module.Projective R M.obj :=
   (isProjective_iff _).mp M.property
+
+/-- The zero comodule is projective over the ring. -/
+instance containsZero_isProjective : (isProjective.{u, v, w} R C).ContainsZero where
+  exists_zero := by
+    have := isZero_iff_subsingleton.mp (Limits.isZero_zero (FGComoduleCat.{u, v, w} R C))
+    exact ⟨_, Limits.isZero_zero (FGComoduleCat.{u, v, w} R C),
+      (isProjective_iff _).mpr inferInstance⟩
 
 instance isClosedUnderIsomorphisms_isProjective :
     (isProjective.{u, v, w} R C).IsClosedUnderIsomorphisms where

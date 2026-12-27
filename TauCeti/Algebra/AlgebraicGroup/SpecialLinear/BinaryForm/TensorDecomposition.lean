@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 

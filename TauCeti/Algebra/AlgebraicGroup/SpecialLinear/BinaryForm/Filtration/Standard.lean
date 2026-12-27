@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Filtration.Tensor
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.ConstantForms

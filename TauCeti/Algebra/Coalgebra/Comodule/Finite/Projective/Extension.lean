@@ -15,11 +15,10 @@ import TauCeti.LinearAlgebra.Exact
 
 Let `C` be a coalgebra over a commutative Noetherian ring `R` which is flat as a module. In a short
 exact sequence of finitely generated `C`-comodules whose outer terms are projective over `R`, the
-middle term is projective over `R`. The zero comodule is projective too.
+middle term is projective over `R`.
 
-## Main results
+## Main result
 
-* `TauCeti.FGComoduleCat.containsZero_isProjective`: the zero comodule is projective.
 * `TauCeti.FGComoduleCat.isClosedUnderExtensions_isProjective`: finite projective comodules are
   closed under extensions.
 -/
@@ -27,18 +26,10 @@ middle term is projective over `R`. The zero comodule is projective too.
 public section
 
 open CategoryTheory
-open scoped ZeroObject
 
 namespace TauCeti.FGComoduleCat
 
 universe u v w
-
-/-- The zero comodule is projective over the ring. -/
-instance containsZero_isProjective {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C]
-    [Module R C] [Coalgebra R C] : (isProjective.{u, v, w} R C).ContainsZero where
-  exists_zero := by
-    have := isZero_iff_subsingleton.mp (Limits.isZero_zero (FGComoduleCat.{u, v, w} R C))
-    exact ⟨0, Limits.isZero_zero _, (isProjective_iff _).mpr inferInstance⟩
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {C : Type v} [AddCommMonoid C] [Module R C]
   [Coalgebra R C] [Module.Flat R C]

@@ -72,6 +72,8 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
 * `TauCeti.Comodule.Hom.contravariantDualFlip`: when `θ ∘ S` is an involution, a morphism from
   `M` to the contravariant dual of `N`, that is, a pairing of `M` with `N`, has a transpose from
   `N` to the contravariant dual of `M`.
+* `TauCeti.Comodule.dualEvalOfInvolutive`: if the antipode is an involution, evaluation is a
+  comodule morphism from `M` to its double dual, for the dual comodule structures.
 * `TauCeti.Comodule.dualEval`: over a commutative Hopf algebra, evaluation is a comodule morphism
   from `M` to its double dual, for the dual comodule structures.
 * `TauCeti.Comodule.baseChangeEvaluation_contravariantDual_endOfPoint`: for a bialgebra
@@ -416,26 +418,52 @@ end Flip
 
 section DualEval
 
-variable (R) (H : Type v) [CommSemiring H] [HopfAlgebra R H]
-variable (M : Type w) [AddCommMonoid M] [Module R M] [Comodule R H M]
-variable [Module.Finite R M] [Module.Projective R M]
-
 attribute [local instance] dual
 
-/-- **Biduality for the dual comodule.** Over a commutative Hopf algebra, evaluation is a morphism
-of comodules from a finite projective comodule `M` to its double dual, because the antipode of a
-commutative Hopf algebra is an involution. This is `TauCeti.Comodule.contravariantDualEval` for
-the identity of `H`, stated for the dual comodules themselves. -/
-def dualEval : Hom R H M (Module.Dual R (Module.Dual R M)) where
+section Involutive
+
+variable (M) (hS : Function.Involutive (HopfAlgebra.antipode R : H →ₗ[R] H))
+
+/-- **Biduality for the dual comodule.** If the antipode of `H` is an involution, then evaluation is
+a morphism of comodules from a finite projective comodule `M` to its double dual. This is
+`TauCeti.Comodule.contravariantDualEval` for the identity of `H`, stated for the dual comodules
+themselves. The hypothesis holds if `H` is commutative, see `TauCeti.Comodule.dualEval`. -/
+def dualEvalOfInvolutive : Hom R H M (Module.Dual R (Module.Dual R M)) where
   toLinearMap := Module.Dual.eval R M
   map_coact := by
-    have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simp
+    have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simpa using hS a
     -- The contravariant dual with respect to the identity is the dual, though not by `rfl`.
     generalize contravariantDualEval (M := M) (CoalgHom.id R H) _ = E at happ
     obtain ⟨f, hf⟩ := E
     obtain rfl : f = Module.Dual.eval R M :=
       LinearMap.ext fun m ↦ LinearMap.ext fun φ ↦ happ m φ
     rwa [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at hf
+
+/-- The underlying linear map of the biduality morphism is evaluation. -/
+@[simp]
+theorem dualEvalOfInvolutive_toLinearMap :
+    (dualEvalOfInvolutive M hS).toLinearMap = Module.Dual.eval R M :=
+  (rfl)
+
+variable {M} in
+/-- The biduality morphism is evaluation. -/
+@[simp]
+theorem dualEvalOfInvolutive_apply (m : M) (φ : Module.Dual R M) :
+    dualEvalOfInvolutive M hS m φ = φ m :=
+  (rfl)
+
+end Involutive
+
+variable (R) (H : Type v) [CommSemiring H] [HopfAlgebra R H]
+variable (M : Type w) [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [Module.Finite R M] [Module.Projective R M]
+
+/-- **Biduality for the dual comodule.** Over a commutative Hopf algebra, evaluation is a morphism
+of comodules from a finite projective comodule `M` to its double dual, because the antipode of a
+commutative Hopf algebra is an involution. This is `TauCeti.Comodule.dualEvalOfInvolutive` for a
+commutative Hopf algebra. -/
+def dualEval : Hom R H M (Module.Dual R (Module.Dual R M)) :=
+  dualEvalOfInvolutive M (HopfAlgebra.antipode_antipode (R := R))
 
 /-- The underlying linear map of the biduality morphism of the dual comodule is evaluation. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -35,7 +36,6 @@ exact.
   exactly when its underlying linear maps are exact.
 * `TauCeti.FGComoduleCat.shortExact_iff`: a short complex of finite comodules is short exact exactly
   when its underlying linear maps form a short exact sequence.
-* `TauCeti.FGComoduleCat.isZero_iff_subsingleton`: the zero objects are the trivial modules.
 -/
 
 public section
@@ -93,13 +93,6 @@ instance : PreservesFiniteColimits
   inferInstanceAs (PreservesFiniteColimits
     (incl ⋙ forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)))
 
-/-- A morphism of finite comodules whose underlying function is an isomorphism is an isomorphism. -/
-instance forget_reflectsIsomorphisms {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C]
-    [Module R C] [Coalgebra R C] :
-    (forget (FGComoduleCat.{u, v, w} R C)).ReflectsIsomorphisms :=
-  -- The forgetful functor factors through the inclusion into all comodules, by definition.
-  inferInstanceAs (incl ⋙ forget (ComoduleCat.{u, v, w} R C)).ReflectsIsomorphisms
-
 omit [IsNoetherianRing R] [Module.Flat R C] in
 /-- The underlying-module functor on finite comodules reflects finite colimits. -/
 instance : ReflectsFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) := by
@@ -142,16 +135,6 @@ theorem shortExact_iff (S : ShortComplex (FGComoduleCat.{u, v, w} R C)) :
   have := h.mono_f
   have := h.epi_g
   exact ⟨injective_of_mono S.f, h.exact, surjective_of_epi S.g⟩
-
-/-- The zero objects among the finite comodules are those whose underlying module is trivial. -/
-theorem isZero_iff_subsingleton {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C]
-    [Module R C] [Coalgebra R C] {M : FGComoduleCat.{u, v, w} R C} :
-    IsZero M ↔ Subsingleton M := by
-  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
-  · simpa using ConcreteCategory.congr_hom (h.eq_of_src (𝟙 M) 0) m
-  · -- The carrier of `M` is that of the ambient comodule `M.obj`, by definition.
-    have : Subsingleton M.obj := h
-    exact .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
 
 end FGComoduleCat
 
