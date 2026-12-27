@@ -73,8 +73,13 @@ factors with entries in the unit ball preserve the entrywise bound itself.
   product of two matrices and for the adjugate of a square matrix.
 * `Matrix.abv_mul_mul_apply_le_of_isNonarchimedean`: for nonarchimedean `abv`, multiplying on both
   sides by matrices with entries in the unit ball preserves an entrywise bound.
+  Multiplying by such matrices also preserves an entrywise bound on the difference of two matrices
+  (`Matrix.abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean`).
+* `Matrix.abv_one_apply_le_one`: the entries of the identity matrix are in the unit ball.
 * `Matrix.abv_kronecker_apply_le`: entrywise bounds for two matrices multiply to one for their
   Kronecker product.
+* `Matrix.abv_blockDiagonal'_apply_le`: a common entrywise bound for a family of matrices bounds the
+  entries of their block diagonal matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.abs_mul_apply_le_mul_apply`: entrywise bounds `|A| ≤ P` and `|B| ≤ Q` along a row and
   a column give `|(A * B) i j| ≤ (P * Q) i j`.
@@ -282,6 +287,43 @@ theorem abv_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Semiring
   rw [Matrix.mul_apply']
   exact (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv zero_le_one hε hP
     fun k' ↦ hA k' k).trans_eq (one_mul ε)
+
+/-- The entries of the identity matrix have absolute value at most `1`. -/
+theorem abv_one_apply_le_one {R S m : Type*} [Semiring R] [Semiring S] [LinearOrder S]
+    [IsStrictOrderedRing S] [DecidableEq m] (abv : AbsoluteValue R S) (i j : m) :
+    abv ((1 : Matrix m m R) i j) ≤ 1 := by
+  rcases subsingleton_or_nontrivial R
+  · simp [Subsingleton.elim ((1 : Matrix m m R) i j) 0]
+  rw [Matrix.one_apply]
+  split_ifs <;> simp
+
+/-- **Integral factors preserve approximations.** For a nonarchimedean absolute value `abv`, if the
+entries of `A - B` have `abv` at most `ε ≥ 0`, and row `i` of `P` and column `j` of `Q` have entries
+in the unit ball, then the `(i, j)` entries of `P * A * Q` and `P * B * Q` differ by an element of
+`abv` at most `ε`. -/
+theorem abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Ring R]
+    [Semiring S] [LinearOrder S] [IsOrderedRing S] [Fintype m] [Fintype o] {abv : AbsoluteValue R S}
+    (habv : IsNonarchimedean abv) {P : Matrix l m R} {A B : Matrix m o R} {Q : Matrix o p R} {ε : S}
+    (hε : 0 ≤ ε) {i : l} {j : p} (hP : ∀ k, abv (P i k) ≤ 1)
+    (hAB : ∀ k k', abv (A k k' - B k k') ≤ ε) (hQ : ∀ k, abv (Q k j) ≤ 1) :
+    abv ((P * A * Q) i j - (P * B * Q) i j) ≤ ε := by
+  rw [← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
+  exact abv_mul_mul_apply_le_of_isNonarchimedean habv hε hP
+    (fun k k' ↦ by rw [Matrix.sub_apply]; exact hAB k k') hQ
+
+/-- If the entries of all the matrices `M t` have `abv` at most `a ≥ 0`, so do the entries of the
+block diagonal matrix with blocks `M t`. -/
+theorem abv_blockDiagonal'_apply_le {R S τ : Type*} [Semiring R] [Semiring S] [PartialOrder S]
+    [DecidableEq τ] {l m : τ → Type*} {abv : AbsoluteValue R S} {M : ∀ t, Matrix (l t) (m t) R}
+    {a : S} (ha : 0 ≤ a) (h : ∀ t i j, abv (M t i j) ≤ a) (x : Σ t, l t) (y : Σ t, m t) :
+    abv (blockDiagonal' M x y) ≤ a := by
+  obtain ⟨t, i⟩ := x
+  obtain ⟨s, j⟩ := y
+  by_cases hts : t = s
+  · subst hts
+    rw [blockDiagonal'_apply_eq]
+    exact h t i j
+  · rwa [blockDiagonal'_apply_ne _ _ _ hts, map_zero]
 
 open scoped Kronecker in
 /-- Bounds `a` and `b` on the absolute values of an entry of `P` and an entry of `Q` give the bound

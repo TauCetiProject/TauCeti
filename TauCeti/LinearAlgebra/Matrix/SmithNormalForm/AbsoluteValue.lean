@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Rank
 import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
@@ -59,6 +60,7 @@ any linearly ordered semifield.
   `Matrix.card_lt_abv_rectDiag_le_rank_of_mul_mul_eq` and
   `Matrix.card_lt_abv_le_rank_of_mul_mul_eq_diagonal` bound the number of large diagonal entries of
   a rectangular diagonal or diagonal product `X * M * Y`, for all matrices `X` and `Y` over `O_v`.
+* `Matrix.exists_rank_le_card_lt_abv`: the perturbation bound is attained.
 
 ## References
 
@@ -238,9 +240,8 @@ theorem card_lt_abv_rectDiag_le_rank_of_mul_mul_eq {ι κ : Type*} [Fintype ι] 
     #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
   refine (hD.card_lt_abv_rectDiag_le_rank_of_abv_sub_le hv hε (Z := X * Z * Y)
     fun i j ↦ ?_).trans ((rank_mul_le_left _ _).trans (rank_mul_le_right _ _))
-  rw [← h, ← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
-  exact abv_mul_mul_apply_le_of_isNonarchimedean hv hε (hX i)
-    (fun k l ↦ (congrArg v (Matrix.sub_apply M Z k l)).trans_le (hZ k l)) fun l ↦ hY l j
+  rw [← h]
+  exact abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean hv hε (hX i) hZ fun l ↦ hY l j
 
 include hv in
 /-- **Perturbation of a diagonal product.** If `X * M * Y` is the diagonal matrix of `d`, with `X`
@@ -253,8 +254,7 @@ theorem card_lt_abv_le_rank_of_mul_mul_eq_diagonal {ι κ τ : Type*} [Fintype �
     #{t | ε < v (d t)} ≤ Z.rank := by
   let e := (Fintype.equivFin τ).symm
   have h' : X.submatrix e id * M * Y.submatrix id e = diagonal (d ∘ e) := by
-    rw [← submatrix_diagonal_equiv, ← h, submatrix_mul _ _ _ id _ Function.bijective_id,
-      submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
+    rw [submatrix_mul_mul_submatrix, h, submatrix_diagonal_equiv]
   have hcard := card_lt_abv_rectDiag_le_rank_of_mul_mul_eq hv
     (isRectDiag_iff_isDiag.2 (isDiag_diagonal _))
     (fun i k ↦ by rw [submatrix_apply]; exact hX _ _)
@@ -262,6 +262,35 @@ theorem card_lt_abv_le_rank_of_mul_mul_eq_diagonal {ι κ τ : Type*} [Fintype �
   rw [rectDiag_eq_diag, diag_diagonal] at hcard
   refine (card_equiv e fun i ↦ ?_).symm.trans_le hcard
   simp
+
+include hv in
+/-- **The perturbation bound is attained.** For matrices `B` and `C` over the valuation ring and
+`ε ≥ 0`, some matrix within `ε` of `B * A * C` has rank at most the number of entries of `A` of
+absolute value larger than `ε`: drop the other entries of `A`. If `A` is diagonal and
+`A = B' * (B * A * C) * C'` with `B'` and `C'` over the valuation ring, no such matrix has smaller
+rank, by `Matrix.card_lt_abv_le_rank_of_mul_mul_eq_diagonal`. -/
+theorem exists_rank_le_card_lt_abv {ι κ ι' κ' : Type*} [Finite κ] [Fintype ι'] [Fintype κ']
+    {B : Matrix ι ι' K} (A : Matrix ι' κ' K) {C : Matrix κ' κ K} (hB : ∀ i k, v (B i k) ≤ 1)
+    (hC : ∀ l j, v (C l j) ≤ 1) {ε : S} (hε : 0 ≤ ε) :
+    ∃ Z : Matrix ι κ K, Z.rank ≤ #{p : ι' × κ' | ε < v (A p.1 p.2)} ∧
+      ∀ i j, v ((B * A * C) i j - Z i j) ≤ ε := by
+  classical
+  let A' : Matrix ι' κ' K := of fun i j ↦ if ε < v (A i j) then A i j else 0
+  let s : Finset (ι' × κ') := {p | ε < v (A p.1 p.2)}
+  -- the nonzero rows of `A'` are among the rows of the remaining entries
+  have hA' : A'.rank ≤ #s := by
+    refine (A'.rank_le_card_of_support_subset (s.image Prod.fst) fun i hi ↦ ?_).trans card_image_le
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 hi
+    simp only [A', row_apply, of_apply, Pi.zero_apply, ne_eq, ite_eq_right_iff,
+      Classical.not_imp] at hj
+    exact mem_coe.2 (mem_image.2 ⟨(i, j), (mem_filter_univ _).2 hj.1, rfl⟩)
+  refine ⟨B * A' * C, (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans hA'),
+    fun i j ↦ abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean hv hε (hB i)
+      (fun k l ↦ ?_) fun l ↦ hC l j⟩
+  simp only [A', of_apply]
+  split_ifs with h
+  · simpa using hε
+  · simpa using le_of_not_gt h
 
 /-- **Perturbation of the elementary divisors.** If `M = U * D * V` with `U`, `V` invertible over
 the valuation ring and `D` rectangular diagonal, and every entry of `M - Z` has absolute value at

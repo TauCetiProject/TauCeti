@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Combinatorics.Hall.Finite
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Analysis.MeanInequalities.LogSum
+import TauCeti.Combinatorics.Hall.Threshold
 
 /-!
 # Soft maxima of families in `ℝ ∪ {-∞}`
@@ -374,6 +374,16 @@ private lemma exists_lt_forall_lt_iff_le {α : Type*} [Finite α] (c : α → Wi
     exact mem_insert_of_mem (mem_image.2 ⟨a, mem_filter.2 ⟨mem_univ a, by simp [h, hyr]⟩,
       by simp [h]⟩)
 
+/-- The finite entries of a family, viewed as reals, have the same counts above every real. -/
+private lemma card_le_unbot {α : Type*} [Fintype α] (c : α → WithBot ℝ) (r : ℝ) :
+    #{a : {a // c a ≠ ⊥} | r ≤ (c a).unbot a.property} = #{a | (r : WithBot ℝ) ≤ c a} := by
+  refine card_bij (fun a _ => a.val) (fun a ha => ?_) (fun a _ b _ h => Subtype.ext h)
+    fun a ha => ?_
+  · simpa [WithBot.le_unbot_iff] using ha
+  · have ha' : (r : WithBot ℝ) ≤ c a := by simpa using ha
+    have hbot : c a ≠ ⊥ := ((WithBot.bot_lt_coe r).trans_le ha').ne'
+    exact ⟨⟨a, hbot⟩, by simpa [WithBot.le_unbot_iff] using ha', rfl⟩
+
 /-- **Comparison by counting.** If, above every real threshold `t`, the family `c'` has at most as
 many entries as `c`, then the soft maximum of `c'` is at most that of `c`. Entries `⊥` are never
 counted, and the two families may have different index types. -/
@@ -390,22 +400,16 @@ theorem softMax_le_softMax_of_card_lt_le {κ : Type*} [Fintype κ] {c : ι → W
     have h₂ : #{i | (r : WithBot ℝ) ≤ c i} = #{i | (t : WithBot ℝ) < c i} :=
       congrArg card (filter_congr fun i _ => (ht (Sum.inr i)).symm)
     exact h₁ ▸ h₂ ▸ h t
-  -- Hall's theorem matches every finite entry of `c'` to a larger entry of `c`.
-  obtain ⟨f, hf, hfc⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective'
-    fun k : {k // c' k ≠ ⊥} => univ.filter fun i => c' k ≤ c i).1 fun s => by
-      rcases s.eq_empty_or_nonempty with rfl | hs
-      · simp
-      obtain ⟨k₀, hk₀, hmin⟩ := s.exists_min_image (fun k => c' k) hs
-      obtain ⟨r, hr⟩ := WithBot.ne_bot_iff_exists.1 k₀.property
-      calc #s ≤ #{k | (r : WithBot ℝ) ≤ c' k} := by
-            refine card_le_card_of_injOn Subtype.val (fun k hk => ?_) Subtype.val_injective.injOn
-            simpa [hr] using hmin k hk
-        _ ≤ #{i | (r : WithBot ℝ) ≤ c i} := hle r
-        _ ≤ #(s.biUnion fun k : {k // c' k ≠ ⊥} => univ.filter fun i => c' k ≤ c i) :=
-            card_le_card fun i hi => mem_biUnion.2 ⟨k₀, hk₀, by simpa [← hr] using hi⟩
-  rw [← softMax_subtype (fun k => c' k ≠ ⊥) fun k hk => not_not.1 hk]
-  exact (softMax_mono_right w fun k => (mem_filter.1 (hfc k)).2).trans
-    (softMax_comp_le_of_injective hf c)
+  -- Hall's theorem matches every finite entry of `c'` to a larger finite entry of `c`.
+  obtain ⟨f, hf, hfc⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le
+    (fun k : {k // c' k ≠ ⊥} => (c' k).unbot k.property)
+    fun i : {i // c i ≠ ⊥} => (c i).unbot i.property).2 fun r => by
+      rw [card_le_unbot, card_le_unbot]
+      exact hle r
+  rw [← softMax_coe_unbot w c', ← softMax_coe_unbot w c]
+  exact (softMax_mono_right w fun k => WithBot.coe_le_coe.2 (hfc k)).trans
+    (softMax_comp_le_of_injective hf
+      fun i : {i // c i ≠ ⊥} => (((c i).unbot i.property : ℝ) : WithBot ℝ))
 
 /-- **The soft maximum depends only on the counts above thresholds.** If, above every real
 threshold, two finite families have equally many entries, they have the same soft maximum. -/
