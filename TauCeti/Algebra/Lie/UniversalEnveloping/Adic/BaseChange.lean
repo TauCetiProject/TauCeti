@@ -39,6 +39,8 @@ whose unit ball is the image of `Û(L)`.
   its coefficients, and of no other such series
   (`Module.Basis.tendsto_latticeGauge_sub_sum_envelopingAdicBaseChangeCoeff_smul`,
   `Module.Basis.envelopingAdicBaseChangeCoeff_eq_of_tendsto_latticeGauge_sub_sum_smul`).
+* For a flat `R`-algebra `K`, the base change `K ⊗[R] U(L) → K ⊗[R] Û(L)` of the canonical map
+  is injective (`Ideal.lTensor_envelopingAdicToCompletionₐ_injective`).
 
 ## References
 
@@ -281,5 +283,22 @@ theorem one_tmul_envelopingAdicCompletion_injective (hS : S ≤ nonZeroDivisors 
   intro x y h
   refine e.symm.injective (AdicCompletion.one_tmul_injective (K := K) I _ hS ?_)
   simpa using congrArg (e.symm.baseChange R K _ _) h
+
+omit [IsAdicComplete I R] [IsLocalization S K] in
+/-- **`K ⊗[R] U(L)` embeds in `Û(L)_K`.** For a Lie algebra that is free as an `R`-module, an
+`I`-adically separated `R` and a flat `R`-algebra `K`, the base change to `K` of the canonical map
+`U(L) → Û(L)` is injective. -/
+theorem lTensor_envelopingAdicToCompletionₐ_injective [IsHausdorff I R] [Module.Flat R K] :
+    Function.Injective
+      (Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) := by
+  have h : ⇑(Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) =
+      (I.envelopingAdicToCompletionₐ L).toLinearMap.lTensor K := by
+    funext y
+    induction y using TensorProduct.inductionOn with
+    | tmul k u => simp
+    | add y z hy hz => simp only [map_add, hy, hz]
+  rw [h]
+  exact Module.Flat.lTensor_preserves_injective_linearMap _
+    (I.envelopingAdicToCompletionₐ_injective L)
 
 end Ideal
