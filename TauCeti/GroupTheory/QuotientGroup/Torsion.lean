@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
-# Torsion quotient groups
+# Orders of elements in quotient groups
 
 The quotient `G ⧸ N` of a group by a normal subgroup is torsion exactly when some positive power
 of every element of `G` lies in `N` (`QuotientGroup.isMulTorsion_iff_exists_pow_mem`).
+
+An injective homomorphism `φ : G →* H` preserves orders modulo normal subgroups: `φ g` has the same
+order modulo `φ(N)` as `g` has modulo `N` (`QuotientGroup.orderOf_mk_map_of_injective`).
 -/
 
 public section
@@ -34,5 +38,16 @@ theorem isMulTorsion_iff_exists_pow_mem :
     | H g =>
       obtain ⟨n, hn, hg⟩ := h g
       exact isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, by rw [← mk_pow, eq_one_iff]; exact hg⟩
+
+/-- An injective homomorphism `φ` which carries the normal subgroup `N` onto the normal subgroup
+`N'` preserves the orders of elements modulo `N` and `N'`. -/
+@[to_additive /-- An injective homomorphism `φ` which carries the normal subgroup `N` onto the
+normal subgroup `N'` preserves the additive orders of elements modulo `N` and `N'`. -/]
+theorem orderOf_mk_map_of_injective {H : Type*} [Group H] {φ : G →* H}
+    (hφ : Function.Injective φ) {N' : Subgroup H} [N'.Normal] (hN : N.map φ = N') (g : G) :
+    orderOf (φ g : H ⧸ N') = orderOf (g : G ⧸ N) := by
+  refine Nat.dvd_right_iff_eq.mp fun n ↦ ?_
+  rw [orderOf_mk_dvd_iff_pow_mem, orderOf_mk_dvd_iff_pow_mem, ← map_pow, ← hN,
+    Subgroup.mem_map_iff_mem hφ]
 
 end QuotientGroup

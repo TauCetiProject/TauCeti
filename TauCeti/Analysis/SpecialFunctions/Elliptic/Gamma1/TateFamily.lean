@@ -125,8 +125,8 @@ private theorem exists_weierstrassCurve_map_eval_eq :
     · simp
     · simp
     · simp
-    · exact ha z
-    · exact hb z
+    · rw [map_a₄, AlgHom.coe_toRingHom, ha]
+    · rw [map_a₆, AlgHom.coe_toRingHom, hb]
   refine ⟨⟨1, 0, 0, a, b⟩, ⟨isUnit_iff.mpr fun z ↦ ?_⟩, hW, ?_⟩
   · have h := WeierstrassCurve.map_Δ (⟨1, 0, 0, a, b⟩ : WeierstrassCurve _)
       (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ)
@@ -141,8 +141,8 @@ private theorem exists_weierstrassCurve_map_eval_eq :
     · simp [tateCurve_a₁]
     · simp [tateCurve_a₂]
     · simp [tateCurve_a₃]
-    · exact hΦa
-    · exact hΦb
+    · rw [map_a₄, AlgHom.coe_toRingHom, hΦa, map_a₄]
+    · rw [map_a₆, AlgHom.coe_toRingHom, hΦb, map_a₆]
 
 /-! ### The marked point -/
 

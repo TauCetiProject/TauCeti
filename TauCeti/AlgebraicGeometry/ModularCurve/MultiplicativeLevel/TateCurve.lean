@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.GroupTheory.QuotientGroup.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
@@ -39,7 +40,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.map_tateMarkedCurve`, `TauCeti.map_expand_tateMarkedCurve`: compatibility with
   extensions of the coefficient field and with the substitutions `X ↦ X ^ n`.
 * `TauCeti.tateMarkedCurve_eq_of_eq_pow`: the effect of changing the primitive section.
-* `TauCeti.cuspTateMarkedCurve`: the marked Tate curve at the cusp of a matrix in `SL₂(ℤ)`.
+* `TauCeti.cuspTateMarkedCurve`, `TauCeti.cuspTateMarkedCurve_congr`: the marked Tate curve at the
+  cusp of a matrix in `SL₂(ℤ)`, which depends only on the bottom row modulo `N`.
 * `TauCeti.canonicalTateMarkedCurveOfRoot`: the Tate curve with the canonical marking `μ_N ⊆ 𝔾_m`,
   over a field which contains a primitive `N`-th root of unity.
 * `TauCeti.map_expand_canonicalTateMarkedCurveOfRoot`: the substitution `X ↦ X ^ N` carries it to
@@ -407,8 +409,8 @@ theorem map_tateMarkedCurve (σ : L →+* L')
     (tateMarkedCurve hξ M u hu).map (HahnSeries.mapRingHom σ) =
       tateMarkedCurve hξ' M
         (Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩) u)
-        ((orderOf_mk_unitsMap _ (RingHom.injective _)
-          (by rw [map_pow, map_mapRingHom_unitX]) u).trans hu) :=
+        ((QuotientGroup.orderOf_mk_map_of_injective (Units.map_injective (RingHom.injective _))
+          (by rw [MonoidHom.map_zpowers, map_pow, map_mapRingHom_unitX]) u).trans hu) :=
   map_tateMarkedCurve_of_eq_comp hξ M hu σ 1 (by ext; simp) (by simp) hξ' hσ _
 
 /-- **The substitution `X ↦ X ^ n`** carries the marked Tate curve with `q = X ^ M` and parameter
@@ -420,8 +422,8 @@ theorem map_expand_tateMarkedCurve (n : ℕ+) {M' : ℕ} [NeZero M'] (hM : n * M
     (tateMarkedCurve hξ M u hu).map (_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) =
       tateMarkedCurve hξ' M'
         (Units.map ((_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) : L⸨X⸩ →* L⸨X⸩) u)
-        ((orderOf_mk_unitsMap _ (RingHom.injective _)
-          (by simp [← hM, pow_mul]) u).trans hu) :=
+        ((QuotientGroup.orderOf_mk_map_of_injective (Units.map_injective (RingHom.injective _))
+          (by simp [MonoidHom.map_zpowers, ← hM, pow_mul]) u).trans hu) :=
   map_tateMarkedCurve_of_eq_comp hξ M hu (RingHom.id L) n (by ext; simp) hM hξ' hn _
 
 end Map
@@ -451,6 +453,15 @@ theorem cuspTateMarkedCurve_def (γ : SL(2, ℤ)) : cuspTateMarkedCurve hζ γ =
 theorem cuspTateMarkedCurve_curve (γ : SL(2, ℤ)) : (cuspTateMarkedCurve hζ γ).curve =
     (tateCurveLaurent L).map (_root_.LaurentSeries.expand L N.toPNat' : L⸨X⸩ →+* L⸨X⸩) := by
   rw [cuspTateMarkedCurve_def, tateMarkedCurve_curve]
+
+/-- The marked Tate curve at the cusp of `γ` depends only on the bottom row of `γ` modulo `N`. So
+there are only finitely many of them. -/
+theorem cuspTateMarkedCurve_congr {γ γ' : SL(2, ℤ)} (hc : ((γ 1 0 : ℤ) : ZMod N) = γ' 1 0)
+    (hd : ((γ 1 1 : ℤ) : ZMod N) = γ' 1 1) :
+    cuspTateMarkedCurve hζ γ = cuspTateMarkedCurve hζ γ' := by
+  rw [cuspTateMarkedCurve_def, cuspTateMarkedCurve_def]
+  exact tateMarkedCurve_congr _ N _
+    (mk_tateCuspParameter_eq_of_intCast_eq (IsPrimitiveRoot.coe_units_iff.mp hζ).pow_eq_one hd hc)
 
 /-- **The Tate curve with the canonical marking** `μ_N ⊆ 𝔾_m`: the Tate curve over `L⸨X⸩` with
 parameter `q = X` and the marking which carries a primitive `N`-th root of unity `ζ` of `L` to its

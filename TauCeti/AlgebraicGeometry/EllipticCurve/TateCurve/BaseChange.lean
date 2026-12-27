@@ -41,8 +41,6 @@ target is the quotient by `f q`, it lands in the quotient by the image of `q ∈
   Tate equation commutes with isometric embeddings and with continuous homomorphisms.
 * `TauCeti.map_tateUniformizationX` and `TauCeti.map_tateUniformizationY`: the analytic Tate
   coordinates commute with the embedding.
-* `TauCeti.orderOf_mk_unitsMap`: injective homomorphisms preserve the orders of parameters modulo
-  the powers of `q`.
 * `TauCeti.tateQuotientCoordinates_tateParameterBaseChange`: the descended coordinate pair is
   compatible with base change.
 * `TauCeti.tateQuotientCoordinates_tateParameterMap`: the descended coordinate pair commutes with
@@ -165,16 +163,6 @@ theorem tateParameterBaseChange_injective (hf : Function.Injective f) (q : Kˣ) 
     refine Subgroup.mem_zpowers_iff.mpr
       ⟨n, Units.map_injective (f := (f : K →* L)) hf ?_⟩
     simpa only [map_zpow] using hn
-
-/-- An injective ring homomorphism which carries `q` to `q'` preserves the orders of the classes of
-units modulo the powers of `q` and of `q'`. -/
-theorem orderOf_mk_unitsMap (hf : Function.Injective f) {q : Kˣ} {q' : Lˣ}
-    (hq : Units.map (f : K →* L) q = q') (u : Kˣ) :
-    orderOf (Units.map (f : K →* L) u : Lˣ ⧸ Subgroup.zpowers q') =
-      orderOf (u : Kˣ ⧸ Subgroup.zpowers q) := by
-  subst hq
-  rw [← tateParameterBaseChange_mk]
-  exact orderOf_injective _ (tateParameterBaseChange_injective f hf q) _
 
 end Parameters
 

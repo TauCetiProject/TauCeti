@@ -531,7 +531,9 @@ theorem exists_cuspForm_coe_eq_iff [Γ.FiniteIndex] :
     ⟨hf, fun g ↦ (hzero g).isBoundedAtImInfty⟩
   refine ⟨{ toSlashInvariantForm := F.toSlashInvariantForm
             holo' := F.holo'
-            zero_at_cusps' := fun {c} hc ↦ ?_ }, rfl⟩
+            zero_at_cusps' := fun {c} hc ↦ ?_ },
+    -- both forms have the coercion of the slash-invariant form which they share
+    ModularForm.toSlashInvariantForm_coe F⟩
   rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
   exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
 
