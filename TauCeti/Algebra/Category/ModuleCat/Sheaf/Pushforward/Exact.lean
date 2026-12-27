@@ -37,16 +37,18 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {R : Sheaf J RingCat.{w}} {S : Sheaf K RingCat.{w}}
   (φ : S ⟶ (G.sheafPushforwardContinuous RingCat.{w} K J).obj R)
 
+/-- The direct image of sheaves of modules commutes with forgetting the module structures. -/
+lemma pushforward_comp_toSheaf :
+    pushforward.{v} φ ⋙ toSheaf.{v} S =
+      toSheaf.{v} R ⋙ G.sheafPushforwardContinuous AddCommGrpCat.{v} K J :=
+  rfl
+
 /-- The direct image of sheaves of modules preserves finite limits. -/
-instance preservesFiniteLimits_pushforward : PreservesFiniteLimits (pushforward.{v} φ) where
-  preservesFiniteLimits I _ _ :=
-    -- the abelian sheaf underlying the direct image is by definition the direct image of the
-    -- underlying abelian sheaf
-    have : PreservesLimitsOfShape I (pushforward.{v} φ ⋙ toSheaf.{v} S) :=
-      inferInstanceAs (PreservesLimitsOfShape I
-        (toSheaf.{v} R ⋙ G.sheafPushforwardContinuous AddCommGrpCat.{v} K J))
-    have : ReflectsLimitsOfShape I (toSheaf.{v} S) := reflectsLimitsOfShape_of_reflectsIsomorphisms
-    preservesLimitsOfShape_of_reflects_of_preserves (pushforward.{v} φ) (toSheaf.{v} S)
+instance preservesFiniteLimits_pushforward : PreservesFiniteLimits (pushforward.{v} φ) := by
+  have : PreservesFiniteLimits (pushforward.{v} φ ⋙ toSheaf.{v} S) := by
+    rw [pushforward_comp_toSheaf]
+    infer_instance
+  exact preservesFiniteLimits_of_reflects_of_preserves (pushforward.{v} φ) (toSheaf.{v} S)
 
 /-- Restriction to a slice site preserves finite limits. -/
 instance preservesFiniteLimits_overFunctor (U : C) : PreservesFiniteLimits (overFunctor.{v} R U) :=
@@ -58,17 +60,13 @@ variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCom
 hence is exact. -/
 instance preservesFiniteColimits_pushforward [G.IsCocontinuous K J]
     [HasWeakSheafify K AddCommGrpCat.{v}] [K.WEqualsLocallyBijective AddCommGrpCat.{v}] :
-    PreservesFiniteColimits (pushforward.{v} φ) where
-  preservesFiniteColimits I _ _ :=
-    have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
-    have := hasSheafify_of_hasWeakSheafify K AddCommGrpCat.{v}
-    -- as above, this is the direct image of the underlying abelian sheaf by definition
-    have : PreservesColimitsOfShape I (pushforward.{v} φ ⋙ toSheaf.{v} S) :=
-      inferInstanceAs (PreservesColimitsOfShape I
-        (toSheaf.{v} R ⋙ G.sheafPushforwardContinuous AddCommGrpCat.{v} K J))
-    have : ReflectsColimitsOfShape I (toSheaf.{v} S) :=
-      reflectsColimitsOfShape_of_reflectsIsomorphisms
-    preservesColimitsOfShape_of_reflects_of_preserves (pushforward.{v} φ) (toSheaf.{v} S)
+    PreservesFiniteColimits (pushforward.{v} φ) := by
+  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
+  have := hasSheafify_of_hasWeakSheafify K AddCommGrpCat.{v}
+  have : PreservesFiniteColimits (pushforward.{v} φ ⋙ toSheaf.{v} S) := by
+    rw [pushforward_comp_toSheaf]
+    infer_instance
+  exact preservesFiniteColimits_of_reflects_of_preserves (pushforward.{v} φ) (toSheaf.{v} S)
 
 /-- Restriction to a slice site preserves finite colimits. -/
 instance preservesFiniteColimits_overFunctor (U : C) [HasWeakSheafify (J.over U) AddCommGrpCat.{v}]

@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Quotients, images, and tensor products of modules of finite type
@@ -60,7 +62,9 @@ theorem isFiniteType_of_epi {M N : X.Modules} (p : M ⟶ N) [Epi p] [M.IsFiniteT
       X := q.X
       coversTop := q.coversTop
       generators := fun i ↦
-        have := epi_overFunctor_map p (q.X i)
+        have := SheafOfModules.preservesFiniteColimits_overFunctor.{u} (R := X.ringCatSheaf) (q.X i)
+        have : @Epi (SheafOfModules X.ringCatSheaf) _ M N p := ‹Epi p›
+        have := (SheafOfModules.overFunctor.{u} X.ringCatSheaf (q.X i)).map_epi p
         (q.generators i).ofEpi ((SheafOfModules.overFunctor.{u} _ (q.X i)).map p) }
   have hq' : q'.IsFiniteType := by
     constructor

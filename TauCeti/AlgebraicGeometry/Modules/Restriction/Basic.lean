@@ -662,22 +662,4 @@ theorem isIso_restrictFunctor_map_of_fac {X U : Scheme.{u}} (j : U ⟶ X) [IsOpe
     epi_of_epi_fac (((restrictFunctor j).map_comp g i).symm.trans (by rw [hg]))
   exact isIso_of_mono_of_epi _
 
-/-- Restriction to the slice site over an open preserves epimorphisms: up to the open-subscheme
-equivalence it is restriction to the open subscheme, a left adjoint. -/
-theorem epi_overFunctor_map {X : Scheme.{u}} {M N : X.Modules} (p : M ⟶ N) [Epi p]
-    (U : X.Opens) : Epi ((SheafOfModules.overFunctor.{u} X.ringCatSheaf U).map p) := by
-  have : (restrictFunctor U.ι).PreservesEpimorphisms :=
-    Functor.preservesEpimorphisms_of_isLeftAdjoint _
-  -- `U.toScheme.Modules` and `SheafOfModules U.toScheme.ringCatSheaf` carry the same category
-  -- instance, but instance search does not unify across them, so the epimorphisms are passed
-  -- explicitly.
-  have h : Epi ((restrictFunctor U.ι).map p ≫ (overFunctorEquiv U).inv.app N) :=
-    @epi_comp _ _ _ _ _ _ inferInstance _
-      (@IsIso.epi_of_iso _ _ _ _ _ ((overFunctorEquiv U).app N).isIso_inv)
-  rw [(overFunctorEquiv U).inv.naturality p] at h
-  have : Epi ((overEquiv U).functor.map
-      ((SheafOfModules.overFunctor.{u} X.ringCatSheaf U).map p)) :=
-    @epi_of_epi _ _ _ _ _ ((overFunctorEquiv U).inv.app M) _ h
-  exact (overEquiv U).functor.epi_of_epi_map this
-
 end AlgebraicGeometry.Scheme.Modules
