@@ -60,6 +60,8 @@ as a right module.
   equivalence.
 * `LinearMap.projectiveDet_eq_of_semilinearEquiv`: the determinant is compatible with semilinear
   equivalences over a ring isomorphism.
+* `LinearMap.projectiveDet_mulVecBilin`: the determinant of a square matrix acting on columns, as a
+  map of right modules.
 * `LinearMap.isUnit_iff_isUnit_projectiveDet`: an endomorphism is invertible if and only if its
   determinant is a unit.
 
@@ -234,5 +236,21 @@ theorem projectiveDet_eq_det [Module.Free R M] (f : Module.End R M) :
     projectiveDet f = LinearMap.det f := by
   rw [projectiveDet_eq_det_of_comp_eq_id id id (id_comp _)]
   simp [Module.End.one_eq_id]
+
+/-- The determinant of the action of a square matrix on columns, as a map of right modules. A right
+module over `R` is a module over `Rᵐᵒᵖ`, so the determinant is an element of `Rᵐᵒᵖ`. -/
+@[simp]
+theorem projectiveDet_mulVecBilin {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Module.Finite Rᵐᵒᵖ (ι → R)] [Module.Projective Rᵐᵒᵖ (ι → R)] (u : Matrix ι ι R) :
+    projectiveDet (Matrix.mulVecBilin R Rᵐᵒᵖ u) = .op u.det := by
+  let := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
+  let := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
+  -- the identity of `ι → R`, from left modules to right modules
+  let e : (ι → R) ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] (ι → R) :=
+    { AddEquiv.refl (ι → R) with map_smul' := fun r v ↦ funext fun i ↦ mul_comm r (v i) }
+  have he (v : ι → R) : e v = v := rfl
+  have h := projectiveDet_eq_of_semilinearEquiv e u.mulVecLin (Matrix.mulVecBilin R Rᵐᵒᵖ u)
+    fun v ↦ by rw [he, he, Matrix.mulVecBilin_apply, Matrix.mulVecLin_apply]
+  rw [h, projectiveDet_eq_det, Matrix.det_mulVecLin, RingHom.coe_coe, RingEquiv.toOpposite_apply]
 
 end LinearMap

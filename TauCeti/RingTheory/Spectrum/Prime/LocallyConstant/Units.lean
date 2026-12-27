@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Locally constant powers of units
@@ -51,17 +52,6 @@ namespace Units
 
 variable {R : Type*} [CommRing R]
 
-/-- Two units of `R` agree if they agree in the localization at every prime. -/
-private theorem ext_atPrime {u v : Rˣ} (h : ∀ p : PrimeSpectrum R,
-    Units.map
-        (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) u =
-      Units.map
-        (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) v) :
-    u = v :=
-  Units.ext <| Module.eq_of_localization_maximal (fun P _ ↦ Localization.AtPrime P)
-    (fun P _ ↦ Algebra.linearMap R (Localization.AtPrime P)) _ _ fun P _ ↦
-      congrArg Units.val (h ⟨P, inferInstance⟩)
-
 /-- The element `∑ₙ uⁿ eₙ` of `R`, for `eₙ` the idempotent of the fibre `f⁻¹{n}`. -/
 private noncomputable def powVal (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) : R :=
   ∑ n ∈ f.range_finite.toFinset, ((u ^ n : Rˣ) : R) * fiberIdempotent f.isLocallyConstant n
@@ -101,19 +91,19 @@ noncomputable def locallyConstantToEnd :
     LocallyConstant (PrimeSpectrum R) ℤ →+* Module.End ℤ (Additive Rˣ) where
   toFun f := AddMonoidHom.toIntLinearMap <| MonoidHom.toAdditive
     { toFun := pow f
-      map_one' := ext_atPrime fun p ↦ by
+      map_one' := ext_of_localization_atPrime fun p ↦ by
         rw [map_pow_atPrime _ _ p, map_one, one_zpow]
-      map_mul' := fun u v ↦ ext_atPrime fun p ↦ by
+      map_mul' := fun u v ↦ ext_of_localization_atPrime fun p ↦ by
         rw [map_mul, map_pow_atPrime _ _ p, map_pow_atPrime _ _ p, map_pow_atPrime _ _ p, map_mul,
           mul_zpow] }
-  map_one' := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p]
-  map_zero' := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p]
-  map_add' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, zpow_add]
-  map_mul' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ by
-    simp [map_pow_atPrime _ _ p, zpow_mul']
+  map_one' := LinearMap.ext fun x ↦ Additive.toMul.injective <|
+    ext_of_localization_atPrime fun p ↦ by simp [map_pow_atPrime _ _ p]
+  map_zero' := LinearMap.ext fun x ↦ Additive.toMul.injective <|
+    ext_of_localization_atPrime fun p ↦ by simp [map_pow_atPrime _ _ p]
+  map_add' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <|
+    ext_of_localization_atPrime fun p ↦ by simp [map_pow_atPrime _ _ p, zpow_add]
+  map_mul' f g := LinearMap.ext fun x ↦ Additive.toMul.injective <|
+    ext_of_localization_atPrime fun p ↦ by simp [map_pow_atPrime _ _ p, zpow_mul']
 
 /-- **Locally constant powers of units.** The additive group `Additive Rˣ` is a module over the ring
 `H(R) = LocallyConstant (Spec R) ℤ`: the unit `f • Additive.ofMul u`, that is `u ^ f`, is `u ^ n` on
@@ -152,10 +142,10 @@ theorem eq_locallyConstant_smul_iff {f : LocallyConstant (PrimeSpectrum R) ℤ}
         Units.map
           (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal)
           x.toMul ^ f p := by
-  refine ⟨?_, fun h ↦ Additive.toMul.injective <| ext_atPrime fun p ↦ ?_⟩
+  refine ⟨?_, fun h ↦ Additive.toMul.injective <| ext_of_localization_atPrime fun p ↦ ?_⟩
   · rintro rfl p
     exact map_atPrime_locallyConstant_smul f x p _
-  · exact ((h p).trans (map_atPrime_locallyConstant_smul f x p _).symm)
+  · exact (h p).trans (map_atPrime_locallyConstant_smul f x p _).symm
 
 /-- **Locally constant powers on fibres.** Over any finite set of integers containing the values of
 `f`, the unit `u ^ f` is `∑ₙ uⁿ eₙ`, for `eₙ` the idempotent of the fibre `f⁻¹{n}`. -/

@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.RingTheory.Idempotents.Product
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 import TauCeti.RingTheory.Idempotents.BalancedExtension
 import TauCeti.RingTheory.PicardGroup.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
@@ -51,6 +52,9 @@ The rank is natural under extension of scalars along any ring homomorphism `f : 
 extended module `S ⊗_R P` has rank at a prime `q` of `S` the rank of `P` at `f⁻¹ q`, so the rank
 of the image of a class under `K₀(f)` (`RingHom.finiteProjectiveModulesSplitK0Extend`) is the
 pullback of its rank along `Spec S → Spec R`.
+In particular the image of a class `x ∈ K₀(R)` in `K₀(Rₚ) = ℤ` is the value of the rank of `x` at
+the prime `p`. So the kernel of the rank consists of the classes whose images in `K₀(Rₚ)` vanish
+for every prime `p`.
 
 The rank section is natural under extension of scalars along any ring homomorphism
 `f : R →+* S`. The idempotent of the preimage of `U` under `Spec f : Spec S → Spec R` is `f e_U`,
@@ -84,6 +88,10 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `rank` is surjective and `rankSection` is injective.
 * `TauCeti.FiniteProjectiveModules.rank_comp_extend`,
   `TauCeti.FiniteProjectiveModules.rank_extend`: the rank commutes with extension of scalars.
+* `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_atPrime`: over any
+  commutative ring the image of a class `x` in `K₀(Rₚ)` is the integer `rank x p`.
+* `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
+  ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 * `TauCeti.FiniteProjectiveModules.extend_clopenProjective`: extension of scalars along `f` sends
   `[P_U]` to the class of the module of the preimage of `U` under `Spec f`.
 * `TauCeti.FiniteProjectiveModules.rank_of_eq_natCast_iff`: the rank of `[P]` is the constant `n`
@@ -376,6 +384,41 @@ theorem rank_extend_apply (f : R →+* S)
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (q : PrimeSpectrum S) :
     rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) := by
   rw [rank_extend, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
+
+/-- **The localization of a class is its rank.** For a commutative ring `R`, the image of a class
+`x ∈ K₀(R)` in `K₀(Rₚ)` under extension of scalars is the integer `rank x p`. -/
+@[simp]
+theorem finiteProjectiveModulesSplitK0Extend_atPrime
+    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
+    (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
+      (rank R x p : ℤ) := by
+  let A := Localization.AtPrime p.asIdeal
+  -- Every class over the local ring `A` is an integer, which is read off at the closed point.
+  obtain ⟨n, hn⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq A
+    (fun P ↦ have : Module.Free A P.obj := Module.free_of_flat_of_isLocalRing; inferInstance)
+    ((algebraMap R A).finiteProjectiveModulesSplitK0Extend x)
+  rw [splitK0_of_finiteProjectiveModulesRegular, zsmul_one] at hn
+  -- The closed point of `Spec Rₚ` lies over `p`.
+  have hp : (IsLocalRing.closedPoint A).comap (algebraMap R A) = p :=
+    PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
+  have h := rank_extend_apply (algebraMap R A) x (IsLocalRing.closedPoint A)
+  rw [hp, ← hn, map_intCast] at h
+  rw [← hn, ← h]
+  simp
+
+/-- **A class has rank zero exactly when it vanishes at every localization.** For a commutative
+ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if its image in `K₀(Rₚ)`
+under extension of scalars is zero for every prime `p`. The kernel of the rank need not be zero:
+over `ℤ[√-5]` the class `[(2, 1 + √-5)] - [ℤ[√-5]]` is nonzero and vanishes at every
+localization. -/
+theorem rank_eq_zero_iff_forall_extend_eq_zero
+    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
+    rank R x = 0 ↔ ∀ p : PrimeSpectrum R,
+      (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
+        0 := by
+  simp only [finiteProjectiveModulesSplitK0Extend_atPrime]
+  refine ⟨fun hx p ↦ by simp [hx], fun hx ↦ LocallyConstant.ext fun p ↦ ?_⟩
+  simpa using congr(rank _ $(hx p) (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)))
 
 /-- **Base change of a clopen projective module.** Along a ring homomorphism `f : R →+* S`,
 extending scalars of the finitely generated projective module `P_U` of a clopen subset

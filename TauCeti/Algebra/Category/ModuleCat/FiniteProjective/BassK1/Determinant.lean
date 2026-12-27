@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Action
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRank
 public import TauCeti.RingTheory.Norm.Projective
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Units
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Semilocal
 
 /-!
 # Determinants of classes in `K₁` of a commutative ring
@@ -61,17 +60,6 @@ namespace TauCeti.FiniteProjectiveRight
 
 variable {R : Type u} [CommRing R]
 
-/-- The determinant of the action of a square matrix on columns, as a map of right modules. -/
-private theorem projectiveDet_mulVecBilin {ι : Type} [Fintype ι] [DecidableEq ι]
-    [Module.Finite Rᵐᵒᵖ (ι → R)] [Module.Projective Rᵐᵒᵖ (ι → R)] (u : Matrix ι ι R) :
-    LinearMap.projectiveDet (mulVecBilin R Rᵐᵒᵖ u) = .op u.det := by
-  -- the identity of `ι → R`, from left modules to right modules
-  let e : (ι → R) ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] (ι → R) :=
-    { AddEquiv.refl (ι → R) with map_smul' := fun r v ↦ funext fun i ↦ mul_comm r (v i) }
-  have h := LinearMap.projectiveDet_eq_of_semilinearEquiv e (Matrix.toLin' u)
-    (mulVecBilin R Rᵐᵒᵖ u) fun _ ↦ rfl
-  simpa using h
-
 /-- **The determinant of the class of an automorphism.** For an automorphism `a` of a finitely
 generated projective right module `X` over a commutative ring `R`, the class `[X, a]` in `K₁(R)` has
 determinant `det a`. As right modules over `R` are modules over `Rᵐᵒᵖ`, the determinant of `a` is an
@@ -100,7 +88,7 @@ theorem val_det_toMul_bassK1Equiv_of {X : FiniteProjectiveRight R} (a : X ≅ X)
   rw [MulEquiv.apply_symm_apply] at hu
   rw [bassK1Equiv_of t, toMul_ofMul, AlgebraicK1.det_mkOfFintype, GeneralLinearGroup.val_det_apply,
     LinearMap.projectiveDet_eq_det_of_comp_eq_id π σ hπσ, ← MulOpposite.unop_op (det _),
-    ← projectiveDet_mulVecBilin, ← hu, LinearMap.projectiveDet_eq_det]
+    ← LinearMap.projectiveDet_mulVecBilin, ← hu, LinearMap.projectiveDet_eq_det]
   -- `hc` is an equality of morphisms of `Rⁿ`; composites and sums of morphisms of right modules are
   -- by definition those of the underlying linear maps
   exact congrArg (fun f : free R (Fin n) ⟶ free R (Fin n) ↦ (LinearMap.det f.hom.hom).unop) hc
@@ -207,8 +195,15 @@ theorem unop_projectiveDet_finiteProjectiveModulesRestrictScalars_map
     { a.hom.hom.toAddMonoidHom with
       map_smul' := fun s x ↦ map_smul a.hom.hom (MulOpposite.op s) x }
   have hS := LinearMap.projectiveDet_eq_of_semilinearEquiv eS f a.hom.hom fun _ ↦ rfl
+  have heR (x : X.obj) : (F.map a).hom.hom (eR x) = eR (f.restrictScalars R x) := by
+    -- `eR` is `eR₀` followed by `i⁻¹`, and `eR₀` is the identity on elements
+    have hx (x : X.obj) : eR x = (i.inv.app X).hom (eR₀ x) := rfl
+    have hf : eR₀ (f x) = ((ModuleCat.restrictScalars (RingHom.op (algebraMap R S))).map a.hom).hom
+      (eR₀ x) := rfl
+    rw [hx, LinearMap.restrictScalars_apply, hx, hf]
+    exact (congr(($(i.inv.naturality a)).hom (eR₀ x))).symm
   have hR := LinearMap.projectiveDet_eq_of_semilinearEquiv eR (f.restrictScalars R)
-    (F.map a).hom.hom fun x ↦ (congr(($(i.inv.naturality a)).hom (eR₀ x))).symm
+    (F.map a).hom.hom heR
   rw [hR, hS, LinearMap.projectiveDet_restrictScalars]
   simp
 
