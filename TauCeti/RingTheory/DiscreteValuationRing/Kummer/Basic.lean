@@ -35,13 +35,13 @@ let `L = K(α)` be a field generated over `K` by an `n`-th root `α` of `π`. Th
 6. if `n` is invertible in the residue field `κ_A`, then `L` is tamely ramified with respect to
    `A`, and every intermediate field of `L / K` is `K(α ^ (n / d))` for a divisor `d` of `n`.
 
-These are parts (1)–(6) of Stacks, Lemma 15.116.2. Parts (1)–(5) hold for every `n ≠ 0`, also
+These are parts (1)–(6) of Stacks, Lemma 15.117.2. Parts (1)–(5) hold for every `n ≠ 0`, also
 when the residue characteristic divides `n` and `L / K` is inseparable. The ring-theoretic input
 is that `X ^ n - π` is Eisenstein, so that `A[α]` is a discrete valuation ring with uniformizer
 `α` (`Polynomial.IsEisensteinAt.isDiscreteValuationRing_of_adjoin_eq_top`). Being integrally
 closed and having fraction field `L`, it is then the integral closure of `A` in `L`.
 
-Kummer extensions are the building blocks of tame ramification (Stacks, Lemma 15.116.7): a finite
+Kummer extensions are the building blocks of tame ramification (Stacks, Lemma 15.117.7): a finite
 separable extension `L / K` is tamely ramified with respect to `A` iff it embeds into an extension
 of some `K(π ^ (1 / e))`, with `e` invertible in the residue field of `A`, that is unramified with
 respect to the integral closure `A[π ^ (1 / e)]`. This file proves that such an embedding forces
@@ -83,8 +83,8 @@ tame ramification.
 
 ## References
 
-* [Stacks Project, Lemma 15.116.2](https://stacks.math.columbia.edu/tag/09EV).
-* [Stacks Project, Lemma 15.116.7](https://stacks.math.columbia.edu/tag/0EXW).
+* [Stacks Project, Lemma 15.117.2](https://stacks.math.columbia.edu/tag/09EV).
+* [Stacks Project, Lemma 15.117.7](https://stacks.math.columbia.edu/tag/0EXW).
 -/
 
 public section
@@ -490,7 +490,7 @@ extension of the fraction field `K` of a discrete valuation ring `A`, and let `E
 field of `A`. If `E` is unramified with respect to the integral closure `A[β]` of `A` in `K(β)`,
 then `L` is tamely ramified with respect to `A`.
 
-This is the implication (2) ⇒ (1) of Stacks, Lemma 15.116.7. The integral closure of `A` in `K(β)`
+This is the implication (2) ⇒ (1) of Stacks, Lemma 15.117.7. The integral closure of `A` in `K(β)`
 is a discrete valuation ring by
 `isDiscreteValuationRing_integralClosure_adjoin_of_pow_eq_of_irreducible`,
 so the local ring hypothesis, needed to state unramifiedness with respect to it, always holds. -/
