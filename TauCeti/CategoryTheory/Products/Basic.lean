@@ -20,7 +20,8 @@ import Mathlib.CategoryTheory.Adjunction.Limits
 
 This file supplies componentwise smallness, countability, zero morphisms, and zero objects for
 Cartesian product categories. These structures let additive constructions and invariants apply to
-products.
+products. An object of a product category is zero exactly when both components are
+(`CategoryTheory.Limits.isZero_prod_iff`).
 
 It also shows that pushout and pullback squares in a product category are detected
 componentwise: a square in `C × D` is a pushout (resp. pullback) exactly when both of its
@@ -45,6 +46,7 @@ open CategoryTheory
 namespace TauCeti
 
 open Limits ZeroObject
+open scoped CategoryTheory.Prod
 
 universe w₁ w₂ v₁ v₂ u₁ u₂
 
@@ -68,13 +70,33 @@ instance instCountableCategoryProd [CountableCategory C] [CountableCategory D] :
   countableHom X Y := Function.Injective.countable (f := fun f : X ⟶ Y ↦ (f.1, f.2))
     (fun _ _ h ↦ Prod.hom_ext (congrArg _root_.Prod.fst h) (congrArg _root_.Prod.snd h))
 
+/-- An object of a product category is zero exactly when both of its components are zero. -/
+@[simp]
+theorem _root_.CategoryTheory.Limits.isZero_prod_iff {C D : Type*} [Category* C] [Category* D]
+    {X : C × D} : IsZero X ↔ IsZero X.1 ∧ IsZero X.2 := by
+  constructor
+  · intro h
+    constructor
+    · constructor
+      · exact fun Z ↦ ⟨⟨⟨(h.to_ (Z, X.2)).1⟩, fun f ↦
+          congrArg (·.1) (h.eq_to (f ×ₘ 𝟙 X.2))⟩⟩
+      · exact fun Z ↦ ⟨⟨⟨(h.from_ (Z, X.2)).1⟩, fun f ↦
+          congrArg (·.1) (h.eq_from (f ×ₘ 𝟙 X.2))⟩⟩
+    · constructor
+      · exact fun Z ↦ ⟨⟨⟨(h.to_ (X.1, Z)).2⟩, fun f ↦
+          congrArg (·.2) (h.eq_to (𝟙 X.1 ×ₘ f))⟩⟩
+      · exact fun Z ↦ ⟨⟨⟨(h.from_ (X.1, Z)).2⟩, fun f ↦
+          congrArg (·.2) (h.eq_from (𝟙 X.1 ×ₘ f))⟩⟩
+  · rintro ⟨h₁, h₂⟩
+    constructor
+    · exact fun Z ↦ ⟨⟨⟨h₁.to_ Z.1 ×ₘ h₂.to_ Z.2⟩, fun f ↦
+        Prod.hom_ext (h₁.eq_to f.1) (h₂.eq_to f.2)⟩⟩
+    · exact fun Z ↦ ⟨⟨⟨h₁.from_ Z.1 ×ₘ h₂.from_ Z.2⟩, fun f ↦
+        Prod.hom_ext (h₁.eq_from f.1) (h₂.eq_from f.2)⟩⟩
+
 /-- A pair of zero objects is a zero object of the product category. -/
 instance [HasZeroObject C] [HasZeroObject D] : HasZeroObject (C × D) where
-  zero := ⟨(0, 0),
-    { unique_to _ := ⟨⟨⟨(default, default)⟩, fun _ =>
-        Prod.hom_ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
-      unique_from _ := ⟨⟨⟨(default, default)⟩, fun _ =>
-        Prod.hom_ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩ }⟩
+  zero := ⟨(0, 0), isZero_prod_iff.mpr ⟨isZero_zero C, isZero_zero D⟩⟩
 
 end TauCeti
 
