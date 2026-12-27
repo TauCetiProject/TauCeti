@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.EssentialNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OrderReduction
@@ -212,11 +213,11 @@ private theorem exists_forall_exists_isCompactOperator_norm_sectionLpExtension_s
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {α : Type*} [Fintype α] {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
-    (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
-    (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet) :
     ∃ C, 0 ≤ C ∧
@@ -227,13 +228,10 @@ private theorem exists_forall_exists_isCompactOperator_norm_sectionLpExtension_s
             r) →
         ∃ K : LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ W F 2 μ, IsCompactOperator K ∧
           ‖sectionLpExtension 2 μ P - K‖ ≤ C * r := by
-  have hK (i : Fin N) : IsCompact ((c i).symm '' tsupport (θ i)) :=
-    (θ i).hasCompactSupport.isCompact.image_of_continuousOn
-      ((c i).continuousOn_symm.mono (θ i).tsupport_subset)
-  choose _ C hC using fun i ↦ (T i).exists_norm_symm_le_and_norm_le_of_isCompact ℂ (hK i)
-    ((hθT i).trans inter_subset_left)
-  choose C' _ hC' using fun i ↦ (T' i).exists_norm_symm_le_and_norm_le_of_isCompact ℂ (hK i)
-    ((hθT i).trans inter_subset_right)
+  choose _ C hC using fun i ↦ (T i).exists_norm_symm_le_and_norm_le_of_isCompact ℂ
+    ((c i).isCompact_symm_image_tsupport (θ i)) ((hθT i).trans inter_subset_left)
+  choose C' _ hC' using fun i ↦ (T' i).exists_norm_symm_le_and_norm_le_of_isCompact ℂ
+    ((c i).isCompact_symm_image_tsupport (θ i)) ((hθT i).trans inter_subset_right)
   refine ⟨∑ i, (C' i * C i : ℝ), by positivity, fun P hP r hr h ↦
     exists_isCompactOperator_norm_sectionLpExtension_sub_le hμ hE hF hP (by positivity)
       fun x ξ v ↦ ?_⟩
@@ -428,11 +426,11 @@ private theorem
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
     (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (m s : ℝ)
-    {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {α : Type*} [Fintype α] {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
-    (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
-    (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet) :
     ∃ C, 0 ≤ C ∧ ∀ P ∈ sectionClassicalPseudodifferentialOperators m, ∀ r, 0 ≤ r →
@@ -478,41 +476,6 @@ end Reduction
 
 /-! ### The two estimates -/
 
-section Metric
-
-variable (n : ℕ) {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
-  (E : M → Type*) [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] [∀ x, ContinuousConstSMul ℂ (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-
-/-- A smooth complex vector bundle over a compact manifold has a smooth Hermitian metric, in the
-form used here: a smooth Riemannian metric `g` invariant under multiplication by `i`, whose
-Hermitian inner products make the fibre norm continuous. -/
-private theorem exists_hermitian_metric :
-    ∃ (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-      (hg : ∀ (x : M) (v w : E x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w),
-      letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-      letI := g.complexInnerProductSpace hg
-      ContinuousFiberNorm V E ∧
-        (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-        IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) := by
-  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  refine ⟨g, hg, ?_⟩
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  let := g.complexInnerProductSpace hg
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have h : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    g.isContMDiffRiemannianBundle_rclikeToReal hg
-  have : IsContinuousRiemannianBundle V E :=
-    h.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-  exact ⟨inferInstance, h⟩
-
-end Metric
-
 section Main
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -540,7 +503,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet} {b' : Module.Basis τ ℂ W}
 
 /-- The two estimates in positive dimension: choose smooth metrics on `M`, `E` and `F`. -/
-private theorem exists_essentialNorm_bounds [NeZero n]
+private theorem exists_essentialNorm_bounds [NeZero n] {α : Type*} [Fintype α]
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
@@ -556,11 +519,11 @@ private theorem exists_essentialNorm_bounds [NeZero n]
           sectionChartSobolevSpace he' φ t' χ hχ b' (s - m), IsCompactOperator K → ∀ z ∈ Q,
           ‖chartFrameReading t₀ t₀' c (sectionClassicalPrincipalSymbol m P) z‖ ≤
             C * ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) - K‖) ∧
-    (∀ {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (∀ {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
       (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
       {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
-      (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
-      (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+      (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+      (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
       (_ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
       (_ : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet),
       ∃ C, 0 ≤ C ∧ ∀ P ∈ sectionClassicalPseudodifferentialOperators m, ∀ r, 0 ≤ r →
@@ -582,16 +545,20 @@ private theorem exists_essentialNorm_bounds [NeZero n]
   have hμ : HasSmoothPositiveDensity (CoordinateSpace n)
       (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) := hasSmoothPositiveDensity_riemannianVolume
   -- The real scalar multiplications of the fibres are the restrictions of the complex ones.
-  obtain rfl := eq_complexToReal_of_isScalarTower mE
-  obtain rfl := eq_complexToReal_of_isScalarTower mF
+  obtain rfl : mE = fun x ↦ Module.complexToReal (E x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
+  obtain rfl : mF = fun x ↦ Module.complexToReal (F x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
   have := VectorBundle.isTopologicalAddGroup ℝ V E
   have := VectorBundle.continuousSMul ℝ V E
   have := VectorBundle.continuousSMul ℂ V E
   have := VectorBundle.isTopologicalAddGroup ℝ W F
   have := VectorBundle.continuousSMul ℝ W F
   have := VectorBundle.continuousSMul ℂ W F
-  obtain ⟨gE, hgE, _, hE⟩ := exists_hermitian_metric n V E
-  obtain ⟨gF, hgF, _, hF⟩ := exists_hermitian_metric n W F
+  obtain ⟨gE, hgE, _, hE⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  obtain ⟨gF, hgF, _, hF⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := W) (V := F)
   let : RiemannianBundle E := ⟨gE.toRiemannianMetric⟩
   let := gE.complexInnerProductSpace hgE
   let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
@@ -606,13 +573,14 @@ private theorem exists_essentialNorm_bounds [NeZero n]
 of a compact manifold, `t₀`, `t₀'` trivializations of `E`, `F`, and `Q` a compact set of positions
 over their base sets and nonzero frequencies. There is a constant `C` such that for every classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, with extension
-`T_P : H^s(M; E) → H^{s - m}(M; F)`, and every compact operator `K` between these Sobolev spaces,
-the readings of `σ_m(P)` over `Q` are bounded by `C ‖T_P - K‖`. -/
+`T_P : H^s(M; E) → H^q(M; F)`, `q = s - m`, and every compact operator `K` between these Sobolev
+spaces, the readings of `σ_m(P)` over `Q` are bounded by `C ‖T_P - K‖`. -/
 theorem exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (m s : ℝ)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (m s : ℝ) {q : ℝ}
+    (hq : q = s - m)
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
@@ -621,49 +589,56 @@ theorem exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExte
     (hQt : Q ⊆ chartFrameDomain t₀ t₀' c) :
     ∃ C, 0 ≤ C ∧ ∀ P ∈ sectionClassicalPseudodifferentialOperators m,
       ∀ K : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
-        sectionChartSobolevSpace he' φ t' χ hχ b' (s - m), IsCompactOperator K → ∀ z ∈ Q,
+        sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K → ∀ z ∈ Q,
         ‖chartFrameReading t₀ t₀' c (sectionClassicalPrincipalSymbol m P) z‖ ≤
-          C * ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) - K‖ := by
+          C * ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - K‖ := by
+  subst hq
   rcases eq_or_ne n 0 with rfl | hn
   · -- In dimension `0` there are no nonzero frequencies.
     exact ⟨0, le_rfl, fun P _ K _ z hz ↦
       absurd (Subsingleton.elim z.2 0) (mem_chartFrameDomain.1 (hQt hz)).2⟩
   · have : NeZero n := ⟨hn⟩
-    exact (exists_essentialNorm_bounds hψ hρψ hφ hχφ m s).1 hc t₀ t₀' hQ hQt
+    -- The first estimate involves no partition, so its index type `α` is arbitrary.
+    exact (exists_essentialNorm_bounds (α := Empty) hψ hρψ hφ hχφ m s).1 hc t₀ t₀' hQ hQt
 
 /-- **A bound for the principal symbol bounds the distance to a compact operator.** Let `cᵢ` be
 charts of a compact manifold with cutoffs `θᵢ` whose pullbacks add up to `1`, supported over
 trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`. There is a constant `C` such that for every classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, with extension
-`T_P : H^s(M; E) → H^{s - m}(M; F)`, a bound `r` for the readings of `σ_m(P)` at the unit
+`T_P : H^s(M; E) → H^q(M; F)`, `q = s - m`, a bound `r` for the readings of `σ_m(P)` at the unit
 frequencies over the supports of the `θᵢ` gives a compact operator `K` with `‖T_P - K‖ ≤ C r`. -/
 theorem exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (m s : ℝ)
-    {N : ℕ} {c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (m s : ℝ) {q : ℝ}
+    (hq : q = s - m)
+    {α : Type*} [Fintype α] {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
-    (T : Fin N → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
-    (T' : Fin N → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
     (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
     (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet) :
     ∃ C, 0 ≤ C ∧ ∀ P ∈ sectionClassicalPseudodifferentialOperators m, ∀ r, 0 ≤ r →
       (∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 →
         ‖chartFrameReading (T i) (T' i) (c i) (sectionClassicalPrincipalSymbol m P) (y, u)‖ ≤ r) →
       ∃ K : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
-          sectionChartSobolevSpace he' φ t' χ hχ b' (s - m), IsCompactOperator K ∧
-        ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) - K‖ ≤ C * r := by
+          sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K ∧
+        ‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q - K‖ ≤ C * r := by
+  subst hq
   rcases eq_or_ne n 0 with rfl | hn
   · -- In dimension `0` all principal symbols vanish, so all extensions are compact.
     refine ⟨0, le_rfl, fun P hP r _ _ ↦ ⟨_,
       isCompactOperator_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq_zero hP
         hψ hρψ (fun x ξ ↦ ?_) s,
       ContinuousLinearMap.opNorm_le_bound _ (zero_mul r).ge fun x ↦ by simp⟩⟩
+    -- The tangent spaces are copies of the model space `ℝ⁰`.
+    have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace 0) x) :=
+      inferInstanceAs (Subsingleton (CoordinateSpace 0))
     have hξ : ξ = 0 := by
       ext v
-      rw [show v = 0 from Subsingleton.elim (α := CoordinateSpace 0) v 0, map_zero, map_zero]
+      rw [Subsingleton.elim v 0, map_zero, map_zero]
     rw [hξ, sectionClassicalPrincipalSymbol_zero_covector]
   · have : NeZero n := ⟨hn⟩
     exact (exists_essentialNorm_bounds hψ hρψ hφ hχφ m s).2 hc T T' hθ hθT

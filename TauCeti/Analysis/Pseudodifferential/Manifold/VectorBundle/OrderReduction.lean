@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse.FunctionSpaces
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Group
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
@@ -161,7 +162,8 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
           sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
             ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
   -- The real scalar multiplication of the fibres is the restriction of the complex one.
-  obtain rfl := eq_complexToReal_of_isScalarTower mR
+  obtain rfl : mR = fun x ↦ Module.complexToReal (E x) :=
+    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
   have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
     have := VectorBundle.continuousSMul ℂ V E x
     inferInstance
