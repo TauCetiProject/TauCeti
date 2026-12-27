@@ -138,6 +138,7 @@ theorem LorenzOrderLE.trans (hμν : LorenzOrderLE μ ν) (hνρ : LorenzOrderLE
 /-! ### The Lorenz curve -/
 
 /-- The Lorenz curve vanishes everywhere when the mean is zero or undefined. -/
+@[simp]
 theorem lorenzCurve_of_integral_eq_zero (h : ∫ x, x ∂μ = 0) (u : ℝ) : lorenzCurve μ u = 0 := by
   rw [lorenzCurve_def, h, inv_zero, zero_mul]
 
@@ -147,11 +148,13 @@ theorem lorenzCurve_zero (μ : Measure ℝ) : lorenzCurve μ 0 = 0 := by
   simp [lorenzCurve_def]
 
 /-- The Lorenz curve vanishes on `(-∞, 0]`. -/
+@[simp low]
 theorem lorenzCurve_of_nonpos (μ : Measure ℝ) {u : ℝ} (hu : u ≤ 0) : lorenzCurve μ u = 0 := by
   simp [lorenzCurve_def, Ioc_eq_empty hu.not_gt]
 
 /-- Beyond `1` the Lorenz curve stays at its value at `1`, since the quantile function vanishes at
 levels above `1`. -/
+@[simp]
 theorem lorenzCurve_of_one_le (μ : Measure ℝ) {u : ℝ} (hu : 1 ≤ u) :
     lorenzCurve μ u = lorenzCurve μ 1 := by
   rw [lorenzCurve_def, lorenzCurve_def,
@@ -305,6 +308,7 @@ theorem StarOrderLE.lorenzOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasur
 /-! ### The Gini index -/
 
 /-- The Gini index is one when the mean is zero or undefined. -/
+@[simp]
 theorem giniIndex_of_integral_eq_zero (h : ∫ x, x ∂μ = 0) : giniIndex μ = 1 := by
   simp [giniIndex_def, lorenzCurve_of_integral_eq_zero h]
 

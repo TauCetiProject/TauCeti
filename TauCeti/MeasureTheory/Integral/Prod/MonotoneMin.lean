@@ -36,7 +36,7 @@ variable {a b : ℝ}
 
 /-- For `t < b`, the integral over `s ∈ (a, b)` of the function that is `R s` for `s ≤ t` and `0`
 otherwise is `∫_(a,t] R`. -/
-private theorem setIntegral_indicator_fst_le (R : ℝ → ℝ) {t : ℝ} (ht : t < b) :
+theorem setIntegral_indicator_fst_le (R : ℝ → ℝ) {t : ℝ} (ht : t < b) :
     ∫ s in Ioo a b, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t) =
       ∫ s in Ioc a t, R s := by
   have hR : (fun s ↦ {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (fun p ↦ R p.1) (s, t)) =
@@ -48,7 +48,7 @@ private theorem setIntegral_indicator_fst_le (R : ℝ → ℝ) {t : ℝ} (ht : t
 
 /-- For `s < b`, the integral over `t ∈ (a, b)` of the function that is `R t` for `t < s` and `0`
 otherwise is `∫_(a,s] R`. -/
-private theorem setIntegral_indicator_snd_lt (R : ℝ → ℝ) {s : ℝ} (hs : s < b) :
+theorem setIntegral_indicator_snd_lt (R : ℝ → ℝ) {s : ℝ} (hs : s < b) :
     ∫ t in Ioo a b, {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t) =
       ∫ t in Ioc a s, R t := by
   have hR : (fun t ↦ {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ R p.2) (s, t)) =
