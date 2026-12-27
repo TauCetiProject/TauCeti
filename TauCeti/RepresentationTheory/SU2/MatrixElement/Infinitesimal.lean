@@ -494,6 +494,42 @@ theorem sum_mul_raisingMatrix (X : ℕ → ℂ) (i : Fin (d + 1)) :
     refine (Finset.sum_eq_zero fun j _ ↦ ?_).trans (by simp)
     rw [raisingMatrix_apply, ite_eq_right fun h ↦ absurd h (by omega), mul_zero]
 
+/-- Column sums against the lowering matrix: `Σ_k X_k (J₋)_{ki} = √(i (d + 1 - i)) X_{i-1}`,
+for a sequence `X` indexed by natural numbers; both sides are `0` at `i = 0`. -/
+theorem sum_mul_loweringMatrix (X : ℕ → ℂ) (i : Fin (d + 1)) :
+    ∑ k : Fin (d + 1), X k * loweringMatrix d k i =
+      Real.sqrt (((i : ℕ) * (d + 1 - i) : ℕ) : ℝ) * X (i - 1) := by
+  obtain ⟨_ | i, hi⟩ := i
+  · refine (Finset.sum_eq_zero fun k _ ↦ ?_).trans (by simp)
+    rw [loweringMatrix_apply, ite_eq_right fun h ↦ absurd h (by simp), mul_zero]
+  · rw [Fintype.sum_eq_single ⟨i, by omega⟩ fun k hk ↦ ?_]
+    · simp only [loweringMatrix_apply, ite_true, Nat.add_sub_cancel,
+        show d - (i + 1) + 1 = d + 1 - (i + 1) by omega]
+      push_cast
+      ring_nf
+    · rw [loweringMatrix_apply,
+        ite_eq_right fun h ↦ (hk (Fin.ext (Nat.add_right_cancel h))).elim, mul_zero]
+
+/-- Column sums against the matrix of `i J_x`:
+`Σ_μ X_μ (i J_x)_{μk} = (i / 2) (√(k (d + 1 - k)) X_{k-1} + √((k + 1) (d - k)) X_{k+1})`. -/
+theorem sum_mul_lieMatrixX (X : ℕ → ℂ) (k : Fin (d + 1)) :
+    ∑ μ : Fin (d + 1), X μ * lieMatrixX d μ k =
+      I / 2 * (Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * X (k - 1) +
+        Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * X (k + 1)) := by
+  simp only [lieMatrixX_eq, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, mul_add,
+    Finset.sum_add_distrib, mul_left_comm (X _) (I / 2), ← Finset.mul_sum,
+    sum_mul_loweringMatrix, sum_mul_raisingMatrix]
+
+/-- Column sums against the matrix of `i J_y`:
+`Σ_μ X_μ (i J_y)_{μk} = (1 / 2) (√((k + 1) (d - k)) X_{k+1} - √(k (d + 1 - k)) X_{k-1})`. -/
+theorem sum_mul_lieMatrixY (X : ℕ → ℂ) (k : Fin (d + 1)) :
+    ∑ μ : Fin (d + 1), X μ * lieMatrixY d μ k =
+      1 / 2 * (Real.sqrt ((((k : ℕ) + 1) * (d - k) : ℕ) : ℝ) * X (k + 1) -
+        Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * X (k - 1)) := by
+  simp only [lieMatrixY_eq, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul, mul_sub,
+    Finset.sum_sub_distrib, mul_left_comm (X _) (1 / 2 : ℂ), ← Finset.mul_sum,
+    sum_mul_loweringMatrix, sum_mul_raisingMatrix]
+
 /-- The lowering matrix is the raising matrix with the order of the basis reversed. -/
 theorem loweringMatrix_eq_submatrix :
     loweringMatrix d = (raisingMatrix d).submatrix Fin.revPerm Fin.revPerm := by
