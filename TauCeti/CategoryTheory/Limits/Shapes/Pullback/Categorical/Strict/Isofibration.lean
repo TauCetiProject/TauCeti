@@ -39,7 +39,7 @@ instance isIsofibration_π₁ [G.IsIsofibration] : (π₁ F G).IsIsofibration wh
       mkIso e ψ (by
         have h := IsHomLift.fac' G (F.mapIso e).hom ψ.hom
         simp [h]),
-      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+      Functor.isHomLift_iff_map_eq.mpr (mkIso_hom_fst ..)⟩
 
 /-- **Base change of isofibrations.** If `F` is an isofibration, then so is the projection of the
 strict pullback of `F` and `G` to the source of `G`. -/
@@ -50,6 +50,6 @@ instance isIsofibration_π₂ [F.IsIsofibration] : (π₂ F G).IsIsofibration wh
       mkIso ψ e (by
         have h := IsHomLift.fac' F (G.mapIso e).hom ψ.hom
         simp [h]),
-      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+      Functor.isHomLift_iff_map_eq.mpr (mkIso_hom_snd ..)⟩
 
 end TauCeti.StrictCategoricalPullback

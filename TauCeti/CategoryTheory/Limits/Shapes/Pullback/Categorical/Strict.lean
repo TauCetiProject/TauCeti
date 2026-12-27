@@ -204,15 +204,40 @@ end lift
 
 /-- Isomorphisms `e₁` in `A` and `e₂` in `C` whose images in `B` agree up to the `eqToHom`s of the
 two objects define an isomorphism in the strict pullback. -/
-@[expose, simps]
 def mkIso {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
     (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) : X ≅ Y where
   hom := ⟨e₁.hom, e₂.hom, w⟩
-  inv := ⟨e₁.inv, e₂.inv, by
-    rw [← Functor.mapIso_inv, Iso.inv_comp_eq, Functor.mapIso_hom, reassoc_of% w,
-      ← G.map_comp, e₂.hom_inv_id, G.map_id, Category.comp_id]⟩
+  inv := ⟨e₁.inv, e₂.inv, by simpa using F.map e₁.inv ≫= w.symm =≫ G.map e₂.inv⟩
   hom_inv_id := hom_ext e₁.hom_inv_id e₂.hom_inv_id
   inv_hom_id := hom_ext e₁.inv_hom_id e₂.inv_hom_id
+
+/-- The morphism of `mkIso e₁ e₂ w` has first component `e₁.hom`. -/
+@[simp]
+lemma mkIso_hom_fst {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).hom.fst = e₁.hom :=
+  (rfl)
+
+/-- The morphism of `mkIso e₁ e₂ w` has second component `e₂.hom`. -/
+@[simp]
+lemma mkIso_hom_snd {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).hom.snd = e₂.hom :=
+  (rfl)
+
+/-- The inverse of `mkIso e₁ e₂ w` has first component `e₁.inv`. -/
+@[simp]
+lemma mkIso_inv_fst {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).inv.fst = e₁.inv :=
+  (rfl)
+
+/-- The inverse of `mkIso e₁ e₂ w` has second component `e₂.inv`. -/
+@[simp]
+lemma mkIso_inv_snd {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) :
+    (mkIso e₁ e₂ w).inv.snd = e₂.inv :=
+  (rfl)
 
 end StrictCategoricalPullback
 
