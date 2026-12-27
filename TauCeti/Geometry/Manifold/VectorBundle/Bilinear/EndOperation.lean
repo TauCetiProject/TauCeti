@@ -17,8 +17,8 @@ right, for `W = End V`.
 
 Over a complete field, for `W` and a further bundle `T` of finite rank, such an operation extends to
 the homomorphisms `T → W` by `(φ, a) ↦ (X ↦ Q(φ, a X))` (`TauCeti.EndOperation.hom`). For `T = TM`
-these are the one-forms with values in `W`. The extension is unital, a left action or a right action if `Q` is, and extensions of
-commuting operations commute.
+these are the one-forms with values in `W`. The extension is unital, a left action or a right action
+if `Q` is, and extensions of commuting operations commute.
 
 ## Main definitions
 
@@ -65,8 +65,8 @@ section Mul
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
-/-- Composition on the left, `End V × End V → End V`, `(φ, ψ) ↦ φ ∘ ψ`, for `V` of finite rank over a
-complete field. -/
+/-- Composition on the left, `End V × End V → End V`, `(φ, ψ) ↦ φ ∘ ψ`, for `V` of finite rank over
+a complete field. -/
 def leftMul : EndOperation I n F V (F →L[𝕜] F) fun x ↦ V x →L[𝕜] V x :=
   ContMDiffSection.compSection I n F V F V F V
 

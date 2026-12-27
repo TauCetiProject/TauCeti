@@ -20,8 +20,8 @@ Pairing two `C^n` sections with a `C^n` bilinear field gives a `C^n` function
 inputs of a `C^n` family of bilinear bundle maps, over any base map and within a set, preserves
 its regularity (`ContMDiffWithinAt.clm_bundle_flip`, with the variants `ContMDiffAt.clm_bundle_flip`
 and `ContMDiff.clm_bundle_flip`); this permits contraction of a smooth tensor
-in any input slot. On `C^n` sections of the bundle of bilinear maps `V₁ × V₂ → V₃` the interchange is
-`ContMDiffSection.flip`. Precomposing both inputs of a `C^n` bilinear field with a `C^n` field of
+in any input slot. On `C^n` sections of the bundle of bilinear maps `V₁ × V₂ → V₃` the interchange
+is `ContMDiffSection.flip`. Precomposing both inputs of a `C^n` bilinear field with a `C^n` field of
 continuous linear maps gives a `C^n` bilinear field (`ContMDiff.bilinearComp_bundle`).
 
 In particular the transpose of a `C^n` bilinear field is `C^n`. When two is nonzero in the
