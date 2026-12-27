@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
-public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction.Basic
 
 /-!
 # Actions by braided functors
@@ -45,15 +45,12 @@ class IsBraided (S C : Type*) [Category* S] [MonoidalCategory S] [Category* C]
     s ⊴ₗ (β_ X Y).hom ≫ (actionTensorObjIso s Y X).hom =
       (actionTensorObjIso s X Y).hom ≫ (β_ (s ⊙ₗ X) (s ⊙ₗ Y)).hom
 
+attribute [reassoc] IsBraided.actionHomRight_braiding_hom
+
+export IsBraided (actionHomRight_braiding_hom actionHomRight_braiding_hom_assoc)
+
 variable {S C : Type*} [Category* S] [MonoidalCategory S] [Category* C] [MonoidalCategory C]
   [BraidedCategory C] [MonoidalLeftAction S C] [TensorAction S C] [IsBraided S C]
-
-/-- The tensor comparisons of a braided action carry the action on the braiding to the braiding. -/
-@[reassoc]
-theorem actionHomRight_braiding_hom (s : S) (X Y : C) :
-    s ⊴ₗ (β_ X Y).hom ≫ (actionTensorObjIso s Y X).hom =
-      (actionTensorObjIso s X Y).hom ≫ (β_ (s ⊙ₗ X) (s ⊙ₗ Y)).hom :=
-  IsBraided.actionHomRight_braiding_hom s X Y
 
 /-- The functors of a braided action are braided. -/
 instance instBraidedActionLeft (s : S) : (actionLeft C s).Braided where

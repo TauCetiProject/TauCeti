@@ -54,7 +54,9 @@ private theorem braiding_comm (X Y : EquivariantObject H C) (c : Discrete H) :
 /-- **The braided category of equivariant objects** of an action by braided functors. The braiding
 is the braiding of `C`. -/
 instance instBraidedCategory : BraidedCategory (EquivariantObject H C) :=
-  -- The comparisons of the forgetful functor are identities, so its condition is given as a term.
+  -- The comparisons of the forgetful functor are identities between objects that agree only after
+  -- unfolding `forget` and the tensor product, so its condition is given as a term, which unfolds
+  -- them, and not by `simp` with `forget_μ`.
   .ofFaithful (forget H C)
     (fun X Y ↦ isoMk (β_ X.obj Y.obj) fun c ↦ by
       simpa only [tensorObj_iso, Iso.trans_hom, MonoidalCategory.tensorIso_hom] using
@@ -71,6 +73,8 @@ theorem braiding_inv_hom (X Y : EquivariantObject H C) :
 
 /-- The forgetful functor from equivariant objects is braided. -/
 instance instBraidedForget : (forget H C).Braided where
+  -- As in `instBraidedCategory`, the term unfolds `forget` and the tensor product and braiding of
+  -- equivariant objects, after which the comparisons `μ` of `forget` are identities.
   braided _ _ := (Category.id_comp _).trans (Category.comp_id _).symm
 
 end Braided
