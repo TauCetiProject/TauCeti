@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.Basic
 
-import Mathlib.GroupTheory.ArchimedeanDensely
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RankLeOne
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
@@ -42,85 +44,16 @@ namespace TauCeti.ValuationSpectrum
 
 variable {A : Type*} [CommRing A]
 
-/-- If `y(g) < y(f)` with `y` of rank at most one, `x(f) ≤ x(g) ≠ 0`, `x(π) < 1` and
-`y(π) ≠ 0`, then some `P` and `Q` satisfy `x(P) < x(Q)` and `y(Q) < y(π P)`. -/
-private theorem exists_lt_and_lt_of_le_of_ne_zero {π f g : A} {x y : Spv A}
-    (hy : @ValuativeRel.IsRankLeOne A _ y.toValuativeRel) (hxπ : x.valuation π < 1)
-    (hyπ : y.valuation π ≠ 0) (hfg : x.valuation f ≤ x.valuation g) (hg : x.valuation g ≠ 0)
-    (hgf : y.valuation g < y.valuation f) :
-    ∃ P Q : A, x.valuation P < x.valuation Q ∧ y.valuation Q < y.valuation (π * P) := by
-  let := y.toValuativeRel
-  have hf : y.valuation f ≠ 0 := (zero_le.trans_lt hgf).ne'
-  obtain ⟨n, hn⟩ := exists_pow_lt₀ ((div_lt_one₀ (pos_iff_ne_zero.mpr hf)).mpr hgf)
-    (Units.mk0 _ (pow_ne_zero 2 hyπ))
-  rw [Units.val_mk0, div_pow, div_lt_iff₀ (pow_pos (pos_iff_ne_zero.mpr hf) n)] at hn
-  refine ⟨π * f ^ n, g ^ n, ?_, ?_⟩
-  · rw [map_mul, map_pow, map_pow]
-    calc x.valuation π * x.valuation f ^ n
-        ≤ x.valuation π * x.valuation g ^ n := mul_le_mul_right (pow_le_pow_left₀ zero_le hfg n) _
-      _ < 1 * x.valuation g ^ n :=
-        mul_lt_mul_of_pos_right hxπ (pos_iff_ne_zero.mpr (pow_ne_zero n hg))
-      _ = x.valuation g ^ n := one_mul _
-  · simpa only [← mul_assoc, ← pow_two, map_mul, map_pow] using hn
-
-/-- The same conclusion when `x(g)` may vanish: a power of `π` then takes the place of `g`. -/
-private theorem exists_lt_and_lt_of_le_of_lt {π f g : A} {x y : Spv A}
-    (hy : @ValuativeRel.IsRankLeOne A _ y.toValuativeRel) (hxπ₀ : x.valuation π ≠ 0)
-    (hxπ : x.valuation π < 1) (hyπ₀ : y.valuation π ≠ 0) (hyπ : y.valuation π < 1)
-    (hfg : x.valuation f ≤ x.valuation g) (hgf : y.valuation g < y.valuation f) :
-    ∃ P Q : A, x.valuation P < x.valuation Q ∧ y.valuation Q < y.valuation (π * P) := by
-  rcases eq_or_ne (x.valuation g) 0 with hg | hg
-  · let := y.toValuativeRel
-    have hf : y.valuation f ≠ 0 := (zero_le.trans_lt hgf).ne'
-    obtain ⟨k, hk⟩ := exists_pow_lt₀ hyπ (Units.mk0 _ hf)
-    rw [Units.val_mk0] at hk
-    refine exists_lt_and_lt_of_le_of_ne_zero (g := π ^ (k + 1)) hy hxπ hyπ₀
-      (hfg.trans (hg ▸ zero_le)) (by rw [map_pow]; exact pow_ne_zero _ hxπ₀) ?_
-    rw [map_pow, pow_succ]
-    exact (mul_le_of_le_one_right' hyπ.le).trans_lt hk
-  · exact exists_lt_and_lt_of_le_of_ne_zero hy hxπ hyπ₀ hfg hg hgf
-
-/-- Two distinct points of rank at most one with `0 < v(π) < 1` are distinguished by two strict
-inequalities `x(P) < x(Q)` and `y(Q) < y(π P)`. -/
-private theorem exists_lt_and_lt_of_ne {π : A} {x y : Spv A} (hxy : x ≠ y)
-    (hx : @ValuativeRel.IsRankLeOne A _ x.toValuativeRel)
-    (hy : @ValuativeRel.IsRankLeOne A _ y.toValuativeRel)
-    (hxπ₀ : x.valuation π ≠ 0) (hxπ : x.valuation π < 1)
-    (hyπ₀ : y.valuation π ≠ 0) (hyπ : y.valuation π < 1) :
-    ∃ P Q : A, x.valuation P < x.valuation Q ∧ y.valuation Q < y.valuation (π * P) := by
-  obtain ⟨f, g, hfg⟩ :
-      ∃ f g : A, ¬ (x.valuation f ≤ x.valuation g ↔ y.valuation f ≤ y.valuation g) := by
-    by_contra! h
-    exact hxy (ext' fun f g ↦ by simpa only [valuation_le_iff] using h f g)
-  by_cases hxfg : x.valuation f ≤ x.valuation g
-  · exact exists_lt_and_lt_of_le_of_lt hy hxπ₀ hxπ hyπ₀ hyπ hxfg
-      (not_le.mp fun h ↦ hfg (iff_of_true hxfg h))
-  · obtain ⟨P, Q, hy', hx'⟩ := exists_lt_and_lt_of_le_of_lt hx hyπ₀ hyπ hxπ₀ hxπ
-      (of_not_not fun h ↦ hfg (iff_of_false hxfg h)) (not_le.mp hxfg)
-    refine ⟨Q, π * P, hx', ?_⟩
-    rw [map_mul, map_mul _ π Q]
-    exact mul_lt_mul_of_pos_left hy' (pos_iff_ne_zero.mpr hyπ₀)
-
 variable [TopologicalSpace A] [IsTopologicalRing A] [Huber.IsTateRing A] {Aplus : Subring A}
 
-/-- Over a Tate ring a strict inequality `x(a) < x(b)` specializes to `y(a) ≤ y(b) ≠ 0`. -/
-private theorem mem_basicOpen_of_specializes_of_lt {a b : A} {x y : spa Aplus} (h : x ⤳ y)
-    (hab : x.val.valuation a < x.val.valuation b) : y.val ∈ basicOpen a b := by
-  have hsupp : x.val.supp = y.val.supp :=
-    IsContinuous.supp_eq_of_specializes ((mem_spa_iff Aplus x.val).mp x.property).1
-      (isAnalyticPoint_of_isTateRing y.val) ((subtype_specializes_iff _ _).mp h)
-  have hb : y.val.valuation b ≠ 0 := by
-    intro hb
-    rw [← y.val.valuation.mem_supp_iff, ← y.val.supp_eq_valuation_supp, ← hsupp,
-      x.val.supp_eq_valuation_supp, x.val.valuation.mem_supp_iff] at hb
-    exact not_lt_zero (hb ▸ hab)
-  rw [mem_basicOpen_iff_valuation]
-  refine ⟨le_of_not_gt fun hlt ↦ ?_, hb⟩
-  have hmem : y.val ∈ basicOpen b a :=
-    (mem_basicOpen_iff_valuation _ _ _).mpr ⟨hlt.le, (zero_le.trans_lt hlt).ne'⟩
-  have hx : x.val ∈ basicOpen b a :=
-    h.mem_open ((isOpen_basicOpen b a).preimage continuous_subtypeVal) hmem
-  exact hab.not_ge ((mem_basicOpen_iff_valuation _ _ _).mp hx).1
+/-- Over a Tate ring a strict inequality at a point of `Spa(A, A⁺)` holds at each of its
+specializations, since these have the same support. -/
+private theorem valuation_lt_of_specializes {a b : A} {x y : spa Aplus} (h : x ⤳ y)
+    (hab : x.val.valuation a < x.val.valuation b) : y.val.valuation a < y.val.valuation b :=
+  have h' := (subtype_specializes_iff _ _).mp h
+  valuation_lt_of_specializes_of_supp_eq h'
+    (IsContinuous.supp_eq_of_specializes ((mem_spa_iff Aplus x.val).mp x.property).1
+      (isAnalyticPoint_of_isTateRing y.val) h') hab
 
 /-- **Separating a point from the closure of a maximal point.** Let `x` be a point of
 `Spa(A, A⁺)` of rank at most one over a Tate ring `A`, and `y` a point outside the closure of `x`.
@@ -138,31 +71,26 @@ theorem exists_mem_spaRationalFamily_notMem_closure {x y : spa Aplus}
   have hxz : x.val ≠ z.val := fun h ↦ hy (Subtype.ext h ▸ hzy)
   obtain ⟨P, Q, hPQ, hQP⟩ := exists_lt_and_lt_of_ne hxz hx hz (hπv x).1 (hπv x).2
     (hπv z).1 (hπv z).2
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, x.val.valuation π ^ k < x.val.valuation Q := by
-    let := x.val.toValuativeRel
-    obtain ⟨k, hk⟩ := exists_pow_lt₀ (hπv x).2 (Units.mk0 _ (zero_le.trans_lt hPQ).ne')
-    exact ⟨k, hk⟩
-  have hopen : IsOpen (Ideal.span (({P, π ^ k} : Finset A) : Set A) : Set A) := by
-    have htop : Ideal.span (({P, π ^ k} : Finset A) : Set A) = ⊤ :=
-      Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp)) (hπ.isUnit.pow k)
-    rw [htop]
-    exact isOpen_univ
+  obtain ⟨k, hk⟩ := ((mem_spa_iff Aplus x.val).mp x.property).1
+    |>.exists_pow_vlt_of_isTopologicallyNilpotent hπ.isTopologicallyNilpotent (f := Q)
+      (by rw [mem_supp_iff_valuation_eq_zero]; exact (zero_le.trans_lt hPQ).ne')
   refine ⟨Subtype.val ⁻¹' rationalSubset Aplus {P, π ^ k} Q,
-    mem_spaRationalFamily_iff.mpr ⟨_, _, hopen, rfl⟩, fun w hw ↦ ?_, fun hcl ↦ ?_⟩
+    val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem Aplus (u := π ^ k) (by simp)
+      (hπ.isUnit.pow k), fun w hw ↦ ?_, fun hcl ↦ ?_⟩
   · have hxw : x ⤳ w := specializes_iff_mem_closure.mpr hw
-    have hP := (mem_basicOpen_iff_valuation _ _ _).mp (mem_basicOpen_of_specializes_of_lt hxw hPQ)
-    have hk' := (mem_basicOpen_iff_valuation _ _ _).mp
-      (mem_basicOpen_of_specializes_of_lt (a := π ^ k) (b := Q) hxw (by rwa [map_pow]))
+    have hP := valuation_lt_of_specializes hxw hPQ
+    have hk' := valuation_lt_of_specializes hxw ((valuation_lt_iff _ _ _).mpr hk)
     refine (mem_rationalSubset_iff _ _ _ _).mpr ⟨w.property, fun t ht ↦ ?_, fun h0 ↦ ?_⟩
     · rw [← valuation_le_iff]
       rcases Finset.mem_insert.mp ht with rfl | ht
-      · exact hP.1
-      · exact Finset.mem_singleton.mp ht ▸ hk'.1
-    · rw [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at h0
-      exact hP.2 h0
-  · have hyW : y.val ∈ basicOpen Q (π * P) := mem_basicOpen_of_specializes_of_lt hzy hQP
+      · exact hP.le
+      · exact Finset.mem_singleton.mp ht ▸ hk'.le
+    · rw [← valuation_le_iff, map_zero] at h0
+      exact (zero_le.trans_lt hP).not_ge h0
+  · have hyQ := valuation_lt_of_specializes hzy hQP
     obtain ⟨w, hwW, hwN⟩ := mem_closure_iff.mp hcl _
-      ((isOpen_basicOpen Q (π * P)).preimage continuous_subtypeVal) hyW
+      ((isOpen_basicOpen Q (π * P)).preimage continuous_subtypeVal)
+      ((mem_basicOpen_iff_valuation _ _ _).mpr ⟨hyQ.le, (zero_le.trans_lt hyQ).ne'⟩)
     have hW := (mem_basicOpen_iff_valuation _ _ _).mp hwW
     have hN := (mem_rationalSubset_iff _ _ _ _).mp hwN
     have hPQw := (valuation_le_iff _ _ _).mpr (hN.2.1 P (Finset.mem_insert_self _ _))
