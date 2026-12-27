@@ -36,9 +36,13 @@ representation `k[X]` that takes finitely many values is a coboundary. So the fi
 
 * `TauCeti.groupCohomology.isIso_map_stabilizerEvalHom`: for a transitive action, the map induced by
   the inclusion of the stabilizer and by the evaluation is an isomorphism.
-* `TauCeti.groupCohomology.exists_smul_sub_eq_of_finite_range`: a `1`-cocycle of any group with
-  values in the functions `X → A` that takes finitely many values at each point is a coboundary,
-  for `A` without torsion.
+* `TauCeti.groupCohomology.exists_smul_sub_eq_of_forall_apply_eq_zero` and
+  `TauCeti.groupCohomology.exists_ofMulAction_sub_eq_of_forall_coeff_eq_zero`: a `1`-cocycle with
+  values in the functions `X → A`, or with finite range in `k[X]`, is a coboundary if its value at
+  `s` vanishes at each point that `s` fixes.
+* `TauCeti.groupCohomology.apply_eq_zero_of_finite_range_of_smul_eq` and
+  `TauCeti.groupCohomology.coeff_eq_zero_of_finite_range_of_smul_eq`: this condition holds for a
+  cocycle that takes finitely many values, for `A` without torsion.
 * `TauCeti.groupCohomology.exists_ofMulAction_sub_eq_of_finite_range`: a `1`-cocycle of any group
   with values in `k[X]` that takes finitely many values is a coboundary, for `k` without additive
   torsion.
@@ -131,22 +135,15 @@ theorem map_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] {M : Rep.{u}
     fun (ℓ : MonoidAlgebra k Y →ₗ[k] M) ↦ (stabilizerEvalHom_hom_apply x M (F.hom ℓ)).trans
       ((hF ℓ).trans (stabilizerEvalHom_hom_apply y M ℓ).symm)) n
 
-/-- A `1`-cocycle `c` with values in the functions `X → A`, where `A` has no torsion and each
-`c · x` takes finitely many values, is the coboundary of a function `m` that vanishes at every
-point where all the `c h` vanish. -/
-theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
-    [IsAddTorsionFree A] [Group G] [MulAction G X] {c : G → X → A}
-    (hc : ∀ g h x, c (g * h) x = c h (g⁻¹ • x) + c g x)
-    (hfin : ∀ x, (Set.range fun g ↦ c g x).Finite) :
+/-- A `1`-cocycle `c` with values in the functions `X → A` is the coboundary of a function `m` if
+`c s` vanishes at each point `x` that `s` fixes. The function `m` can be chosen to vanish at every
+point where all the `c h` vanish. This is the injectivity in Shapiro's lemma, for all orbits
+together. -/
+theorem exists_smul_sub_eq_of_forall_apply_eq_zero {A G X : Type*} [AddCommGroup A] [Group G]
+    [MulAction G X] {c : G → X → A} (hc : ∀ g h x, c (g * h) x = c h (g⁻¹ • x) + c g x)
+    (hstab : ∀ (x : X) (s : G), s • x = x → c s x = 0) :
     ∃ m : X → A, (∀ h y, m (h⁻¹ • y) - m y = c h y) ∧ ∀ y, (∀ h, c h y = 0) → m y = 0 := by
-  -- On the stabilizer of `x`, the value at `x` is a homomorphism to `A` with finite range, hence
-  -- zero.
-  have hstab (x : X) (s : G) (hs : s • x = x) : c s x = 0 := by
-    let φ : Additive (stabilizer G x) →+ A := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
-      rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
-    exact (φ.isOfFinAddOrder_of_finite_range ((hfin x).subset
-      (Set.range_subset_iff.2 fun t ↦ ⟨t.toMul, rfl⟩)) (.ofMul ⟨s, hs⟩)).eq_zero'
-  -- So `c g x` depends only on the point `g⁻¹ • x`.
+  -- `c g x` depends only on the point `g⁻¹ • x`.
   have hwd (x : X) (g g' : G) (h : g⁻¹ • x = g'⁻¹ • x) : c g x = c g' x := by
     have hs : (g' * g⁻¹) • x = x := by rw [mul_smul, h, smul_inv_smul]
     have := hc (g' * g⁻¹) g x
@@ -172,19 +169,40 @@ theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
   rw [inv_inv, hγ, sub_eq_zero, hrr] at h₁
   exact h₁.symm.trans (hstab _ _ ((hγ (r y)).trans hrr))
 
-/-- Let `k` be a ring without additive torsion. A `1`-cocycle of a group `G` with values in a
-permutation representation `k[X]` that takes only finitely many values is a coboundary.
+/-- Let `c` be a `1`-cocycle with values in the functions `X → A`, where `A` has no torsion, and let
+`c · x` take finitely many values at each `x`. Then `c s` vanishes at each point that `s` fixes. -/
+theorem apply_eq_zero_of_finite_range_of_smul_eq {A G X : Type*} [AddCommGroup A]
+    [IsAddTorsionFree A] [Group G] [MulAction G X] {c : G → X → A}
+    (hc : ∀ g h x, c (g * h) x = c h (g⁻¹ • x) + c g x)
+    (hfin : ∀ x, (Set.range fun g ↦ c g x).Finite) (x : X) (s : G) (hs : s • x = x) :
+    c s x = 0 := by
+  -- On the stabilizer of `x`, the value at `x` is a homomorphism to `A` with finite range.
+  let φ : Additive (stabilizer G x) →+ A := AddMonoidHom.mk' (fun t ↦ c t.toMul x) fun a b ↦ by
+    rw [toMul_add, Subgroup.coe_mul, hc, inv_smul_eq_iff.2 a.toMul.property.symm, add_comm]
+  exact (φ.isOfFinAddOrder_of_finite_range ((hfin x).subset
+    (Set.range_subset_iff.2 fun t ↦ ⟨t.toMul, rfl⟩)) (.ofMul ⟨s, hs⟩)).eq_zero'
 
-The group is arbitrary: every `1`-cocycle has finite range if `G` is finite, and so does every
-continuous `1`-cocycle for the discrete topology on `k[X]` if `G` is compact. -/
-theorem exists_ofMulAction_sub_eq_of_finite_range {k G X : Type*} [Ring k] [IsAddTorsionFree k]
+/-- Let `k` be a ring without additive torsion, and let `f` be a `1`-cocycle with values in the
+permutation representation `k[X]` that takes finitely many values. Then the coefficient of `f s`
+is zero at each point that `s` fixes. -/
+theorem coeff_eq_zero_of_finite_range_of_smul_eq {k G X : Type*} [Ring k] [IsAddTorsionFree k]
     [Group G] [MulAction G X] {f : G → MonoidAlgebra k X}
     (hf : ∀ g h, f (g * h) = Representation.ofMulAction k G X g (f h) + f g)
-    (hfin : (Set.range f).Finite) :
+    (hfin : (Set.range f).Finite) (x : X) (s : G) (hs : s • x = x) : (f s).coeff x = 0 :=
+  apply_eq_zero_of_finite_range_of_smul_eq (c := fun g x ↦ (f g).coeff x)
+    (fun g h x ↦ by simp [hf]) (fun x ↦ (hfin.image fun v ↦ v.coeff x).subset
+      (Set.range_comp (fun v : MonoidAlgebra k X ↦ v.coeff x) f).le) x s hs
+
+/-- A `1`-cocycle `f` of a group `G` with values in a permutation representation `k[X]` that takes
+only finitely many values is a coboundary if, for each `s : G` and each point `x` that `s` fixes,
+the coefficient of `f s` at `x` is zero. -/
+theorem exists_ofMulAction_sub_eq_of_forall_coeff_eq_zero {k G X : Type*} [Ring k]
+    [Group G] [MulAction G X] {f : G → MonoidAlgebra k X}
+    (hf : ∀ g h, f (g * h) = Representation.ofMulAction k G X g (f h) + f g)
+    (hfin : (Set.range f).Finite) (hstab : ∀ (x : X) (s : G), s • x = x → (f s).coeff x = 0) :
     ∃ m, ∀ g, Representation.ofMulAction k G X g m - m = f g := by
-  obtain ⟨m, hm, hm₀⟩ := exists_smul_sub_eq_of_finite_range (c := fun g x ↦ (f g).coeff x)
-    (fun g h x ↦ by simp [hf]) fun x ↦ (hfin.image fun v ↦ v.coeff x).subset
-      (Set.range_comp (fun v : MonoidAlgebra k X ↦ v.coeff x) f).le
+  obtain ⟨m, hm, hm₀⟩ := exists_smul_sub_eq_of_forall_apply_eq_zero (c := fun g x ↦ (f g).coeff x)
+    (fun g h x ↦ by simp [hf]) hstab
   -- The support of `m` lies in the union of the supports of the values of `f`.
   have hsupp : (Function.support m).Finite := by
     refine (hfin.biUnion fun v _ ↦ v.coeff.support.finite_toSet).subset fun y hy ↦ ?_
@@ -196,6 +214,19 @@ theorem exists_ofMulAction_sub_eq_of_finite_range {k G X : Type*} [Ring k] [IsAd
   rw [MonoidAlgebra.coeff_sub, sub_apply, Representation.coeff_ofMulAction,
     MonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
   exact hm h y
+
+/-- Let `k` be a ring without additive torsion. A `1`-cocycle of a group `G` with values in a
+permutation representation `k[X]` that takes only finitely many values is a coboundary.
+
+The group is arbitrary: every `1`-cocycle has finite range if `G` is finite, and so does every
+continuous `1`-cocycle for the discrete topology on `k[X]` if `G` is compact. -/
+theorem exists_ofMulAction_sub_eq_of_finite_range {k G X : Type*} [Ring k] [IsAddTorsionFree k]
+    [Group G] [MulAction G X] {f : G → MonoidAlgebra k X}
+    (hf : ∀ g h, f (g * h) = Representation.ofMulAction k G X g (f h) + f g)
+    (hfin : (Set.range f).Finite) :
+    ∃ m, ∀ g, Representation.ofMulAction k G X g m - m = f g :=
+  exists_ofMulAction_sub_eq_of_forall_coeff_eq_zero hf hfin
+    (coeff_eq_zero_of_finite_range_of_smul_eq hf hfin)
 
 /-- For an equivariant map `f : X →[G] Y` with `f a = b`, precomposition with the linear extension
 `k[X] ⟶ k[Y]` of `f` followed by the evaluation at `a` induces the evaluation at `b` followed by

@@ -46,7 +46,7 @@ private theorem action_eq_one_or_sign (ρ : Representation k (Equiv.Perm (Fin 3)
   -- The normal three-subgroup acts trivially, so the action depends only on parity.
   have hA : IsPGroup 3 (alternatingGroup (Fin 3)) :=
     IsPGroup.iff_card.mpr ⟨1, card_alternatingGroup_fin_three⟩
-  have htriv := hρ.comp_eq_trivial_of_isPGroup 3 (alternatingGroup (Fin 3)) hA
+  have htriv := comp_eq_trivial_of_isPGroup_of_isSimpleOrder 3 ρ (alternatingGroup (Fin 3)) hA
   have heven (g : Equiv.Perm (Fin 3)) (hg : Equiv.Perm.sign g = 1) : ρ g = 1 := by
     exact DFunLike.congr_fun htriv ⟨g, Equiv.Perm.mem_alternatingGroup.mpr hg⟩
   let t : Equiv.Perm (Fin 3) := Equiv.swap 0 1

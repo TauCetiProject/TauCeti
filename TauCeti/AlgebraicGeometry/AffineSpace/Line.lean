@@ -41,6 +41,24 @@ namespace AlgebraicGeometry
 
 universe u
 
+namespace Scheme.Hom
+
+open Polynomial
+
+/-- A morphism to the relative affine line is determined by its base map and coordinate. -/
+theorem ext_toSpecPolynomial {R : Type u} [CommRing R] {S : Scheme.{u}}
+    {f g : S ⟶ Spec (.of R[X])}
+    (hC : f ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X])) =
+      g ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X])))
+    (hX : f.appTop ((Scheme.ΓSpecIso (.of R[X])).inv X) =
+      g.appTop ((Scheme.ΓSpecIso (.of R[X])).inv X)) : f = g := by
+  apply ext_of_specHomRingHom_eq
+  apply Polynomial.ringHom_ext'
+  · rw [← comp_SpecMap_specHomRingHom, ← comp_SpecMap_specHomRingHom, hC]
+  · simpa only [specHomRingHom_def, CommRingCat.hom_comp, RingHom.comp_apply] using hX
+
+end Scheme.Hom
+
 variable (R : Type u) [CommRing R]
 
 /-- The affine line `Spec R[X] → Spec R` is smooth of relative dimension one. -/

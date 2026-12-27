@@ -10,10 +10,11 @@ import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 
 /-!
-# Lowering a function on disjoint open sets
+# Lowering a function on open sets
 
-Given pairwise disjoint sets `U i` and functions `g i`, the function `TauCeti.lowerOn U g f` is
-`f - g i` on `U i` and `f` outside the `U i`. When each `g i` is smooth on the open set `U i` and
+Given finitely many sets `U i` and functions `g i`, the function `TauCeti.lowerOn U g f` is
+`f - ∑ i, (U i).indicator (g i)`; when the `U i` are pairwise disjoint it equals `f - g i` on
+`U i`, and it equals `f` outside the `U i`. When each `g i` is smooth on the open set `U i` and
 vanishes on `U i` outside a closed set `K i ⊆ U i`, the lowered function is smooth and agrees
 with `f` near every point outside the `K i`.
 
@@ -76,18 +77,14 @@ theorem lowerOn_le (hg : ∀ i, ∀ y ∈ U i, 0 ≤ g i y) (x : M) : lowerOn U 
 
 /-- Lowering by nonnegative functions does not change the sublevel `{f ≤ b}` if `f ≤ b` wherever
 some `g i` is nonzero on `U i`. -/
-theorem setOf_lowerOn_le (hU : Pairwise (Disjoint on U)) (hg : ∀ i, ∀ y ∈ U i, 0 ≤ g i y)
+theorem setOf_lowerOn_le (hg : ∀ i, ∀ y ∈ U i, 0 ≤ g i y)
     {b : ℝ} (hgb : ∀ i, ∀ y ∈ U i, g i y ≠ 0 → f y ≤ b) :
     {x | lowerOn U g f x ≤ b} = {x | f x ≤ b} := by
   ext x
-  refine ⟨fun hx ↦ ?_, fun hx ↦ (lowerOn_le hg x).trans hx⟩
-  rw [mem_ofPred_eq] at hx ⊢
-  by_cases hxU : ∃ i, x ∈ U i
-  · obtain ⟨i, hi⟩ := hxU
-    by_cases h : g i x = 0
-    · rwa [lowerOn_of_mem hU hi, h, sub_zero] at hx
-    · exact hgb i x hi h
-  · rwa [lowerOn_of_forall_notMem (not_exists.1 hxU)] at hx
+  refine ⟨fun hx ↦ by_contra fun hfx ↦ hfx ?_, fun hx ↦ (lowerOn_le hg x).trans hx⟩
+  -- If `b < f x`, every `g i` with `x ∈ U i` vanishes at `x`, so nothing is subtracted there.
+  rwa [mem_ofPred_eq, lowerOn_def, Finset.sum_eq_zero fun i _ ↦ indicator_apply_eq_zero.2
+    fun hi ↦ by_contra fun h ↦ hfx (hgb i x hi h), sub_zero] at hx
 
 variable (hgK : ∀ i, EqOn (g i) 0 (U i \ K i))
 include hgK

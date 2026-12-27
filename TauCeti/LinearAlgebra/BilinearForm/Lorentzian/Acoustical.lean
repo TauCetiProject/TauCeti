@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
+public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.Analysis.InnerProductSpace.Gram.Basic
@@ -63,7 +64,8 @@ changes the velocity `v` to `v - w`.
   nondegenerate exactly when `c ≠ 0` and `h` is nondegenerate.
 * `LinearMap.BilinForm.toDual_symm_acousticalForm` and
   `LinearMap.BilinForm.acousticalForm_toDual_symm_toDual_symm`: the musical isomorphism and the
-  inverse form, `g⁻¹ = -c⁻² B ⊗ B + h⁻¹`.
+  inverse form, `g⁻¹ = -c⁻² B ⊗ B + h⁻¹`; `LinearMap.BilinForm.dualForm_acousticalForm_apply` states
+  the latter for `LinearMap.BilinForm.dualForm`.
 * `LinearMap.BilinForm.isLorentzian_acousticalForm_iff`: the acoustical form is Lorentzian exactly
   when `c ≠ 0` and `h` is symmetric and positive definite.
 * `LinearMap.BilinForm.isCausal_acousticalForm_mk_one_iff` and its companions: the sound cone
@@ -337,6 +339,15 @@ theorem acousticalForm_toDual_symm_toDual_symm (hh : h.Nondegenerate) (hc : c �
   simp only [map_add, map_smul, smul_eq_mul, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.inr_apply]
   ring
+
+/-- **The dual form of the acoustical form.** For `c ≠ 0` and nondegenerate `h`, the dual form of
+`g` takes the value `-c⁻² ξ(B) η(B) + h⁻¹(ξ ∘ inr, η ∘ inr)` on covectors `ξ` and `η`, where
+`B = (1, v)` and `h⁻¹` is the dual form of `h`. -/
+theorem dualForm_acousticalForm_apply (hh : h.Nondegenerate) (hc : c ≠ 0) (ξ η : Dual K (K × V)) :
+    (h.acousticalForm c v).dualForm (nondegenerate_acousticalForm hh hc) ξ η =
+      -(ξ (1, v) * η (1, v) / c ^ 2) +
+        h.dualForm hh (ξ ∘ₗ LinearMap.inr K K V) (η ∘ₗ LinearMap.inr K K V) := by
+  simp only [dualForm_apply, acousticalForm_toDual_symm_toDual_symm hh hc]
 
 /-- The time differential `dt` is `g`-dual to `-c⁻² B`, where `B = (1, v)`. -/
 theorem toDual_symm_acousticalForm_fst (hh : h.Nondegenerate) (hc : c ≠ 0) :

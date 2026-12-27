@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Module.Rat
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -49,12 +50,16 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
+  `TauCeti.DeltaRing.addCorrection`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
   ideal `I` into `I + (p)`.
 * `TauCeti.DeltaRing.map_frobenius_span_natCast_pair`: the Frobenius lift maps the ideal `(p, d)`
   onto `(p, d ^ p)`.
+* `TauCeti.DeltaRing.delta_inv_pow_smul`, `TauCeti.DeltaRing.IsDeltaMap.delta_inv_pow_smul_map`:
+  the value of `δ` on `p ^ (-a) x` in a `ℚ`-algebra.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.IsDeltaMap.natCast_mem_map_sup`: a `δ`-map `A → B` carries an ideal `J` with
   `p ∈ J + φ(J) A` to an ideal `J B` with `p ∈ J B + φ(J B) B`.
@@ -80,7 +85,7 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §2.1, Definition 2.1, Remarks 2.2 and 2.4, Example 2.6.
+  arXiv:1905.08229v4, §2.1, Definition 2.1, Remarks 2.2 and 2.5, Example 2.6.
 * S. Carmeli, T. M. Schlank and L. Yanovski, *Ambidexterity in chromatic homotopy theory*,
   Invent. Math. 228 (2022), Definition 4.1.1.
 -/
@@ -119,6 +124,14 @@ theorem natCast_mul_addCorrection [hp : Fact p.Prime] (x y : A) :
 theorem map_addCorrection {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B]
     (f : F) (x y : A) : f (addCorrection p x y) = addCorrection p (f x) (f y) := by
   simp [addCorrection_def]
+
+/-- A subring is closed under `TauCeti.DeltaRing.addCorrection p`, a polynomial with integral
+coefficients. -/
+theorem addCorrection_mem {σ : Type*} [SetLike σ A] [SubringClass σ A] {s : σ} {x y : A}
+    (hx : x ∈ s) (hy : y ∈ s) : addCorrection p x y ∈ s := by
+  have h := map_addCorrection (p := p) (SubringClass.subtype s) ⟨x, hx⟩ ⟨y, hy⟩
+  simp only [SubringClass.subtype_apply] at h
+  exact h ▸ SetLike.coe_mem _
 
 /-- `addCorrection p 0 y = 0`. -/
 @[simp]
@@ -550,6 +563,15 @@ theorem frobenius_sub_pow (x : A) : frobenius p A x - x ^ p = p * delta p x := b
   rw [frobenius_apply]
   ring
 
+/-- In a `δ`-ring that is a `ℚ`-algebra,
+`δ (p ^ (-a) x) = p ^ (-(a + 1)) φ x - p ^ (-(p a + 1)) x ^ p`. -/
+theorem delta_inv_pow_smul [Algebra ℚ A] (a : ℕ) (x : A) :
+    delta p (((p : ℚ) ^ a)⁻¹ • x) =
+      ((p : ℚ) ^ (a + 1))⁻¹ • frobenius p A x - ((p : ℚ) ^ (p * a + 1))⁻¹ • x ^ p := by
+  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  rw [← inv_natCast_smul_natCast_mul hp (delta p _), ← frobenius_sub_pow, map_rat_smul, smul_pow]
+  match_scalars <;> ring
+
 /-- The Frobenius of a `δ`-ring lifts the `p`-th power map modulo `p`. -/
 theorem natCast_dvd_frobenius_sub_pow (x : A) : (p : A) ∣ frobenius p A x - x ^ p :=
   ⟨delta p x, frobenius_sub_pow x⟩
@@ -615,6 +637,22 @@ theorem IsDeltaMap.map_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A
     (hf : IsDeltaMap p f) (x : A) : f (frobenius p A x) = frobenius p B (f x) :=
   DeltaRing.map_frobenius f hf.map_delta x
 
+/-- For a `δ`-map `f : A → B` into a `ℚ`-algebra, the value of `δ` on `p ^ (-a) f x` over the common
+denominator `p ^ (p a + 1)`: it is `p ^ (-(p a + 1)) f (p ^ ((p - 1) a) φ x - x ^ p)`. -/
+theorem IsDeltaMap.delta_inv_pow_smul_map {B : Type*} [CommRing B] [DeltaRing p B] [Algebra ℚ B]
+    {f : A →+* B} (hf : IsDeltaMap p f) (a : ℕ) (x : A) :
+    delta p (((p : ℚ) ^ a)⁻¹ • f x) = ((p : ℚ) ^ (p * a + 1))⁻¹ •
+      f (p ^ ((p - 1) * a) * frobenius p A x - x ^ p) := by
+  have hp : p.Prime := Fact.out
+  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
+  have ha : p * a = (p - 1) * a + a := by
+    rw [← add_one_mul, Nat.sub_add_cancel hp.one_le]
+  have h : f (p ^ ((p - 1) * a) * frobenius p A x) =
+      (p : ℚ) ^ ((p - 1) * a) • f (frobenius p A x) := by simp [Algebra.smul_def]
+  rw [delta_inv_pow_smul, map_sub, h, map_pow, hf.map_frobenius, ha]
+  match_scalars <;> field_simp
+  ring
+
 /-- A `δ`-map intertwines the Frobenius lifts. -/
 theorem IsDeltaMap.comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
     (hf : IsDeltaMap p f) : f.comp (frobenius p A) = (frobenius p B).comp f :=
@@ -644,7 +682,7 @@ theorem isDeltaMap_iff_comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B]
 
 omit [DeltaRing p A] in
 /-- On a ring in which `p` is a nonzerodivisor, a `δ`-structure is determined by its Frobenius
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.4). -/
+(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.2). -/
 theorem ext_of_frobenius (hA : IsRegular (p : A)) {δ₁ δ₂ : DeltaRing p A}
     (h : ∀ x, @frobenius p A _ _ δ₁ x = @frobenius p A _ _ δ₂ x) : δ₁ = δ₂ := by
   ext x
@@ -696,7 +734,7 @@ section OfFrobeniusLift
 variable [hp : Fact p.Prime]
 
 /-- The `δ`-structure of a Frobenius lift `φ` on a ring in which `p` is a nonzerodivisor
-(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.4): `δ x` is the unique element
+(Bhatt and Scholze, *Prisms and prismatic cohomology*, Remark 2.2): `δ x` is the unique element
 with `p * δ x = φ x - x ^ p`. -/
 @[instance_reducible]
 noncomputable def ofFrobeniusLift (hA : IsRegular (p : A)) (φ : A →+* A)
@@ -778,8 +816,9 @@ variable [hp : Fact p.Prime]
 theorem isFrobeniusLift_id_int : IsFrobeniusLift p (RingHom.id ℤ) :=
   ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
 
-/-- The `δ`-structure on `ℤ` whose Frobenius is the identity (Bhatt and Scholze, *Prisms and
-prismatic cohomology*, Remark 2.4); it is the only one (`instSubsingletonInt`). -/
+/-- The `δ`-structure on `ℤ` whose Frobenius is the identity. It is unique
+(`instSubsingletonInt`). Compare Bhatt and Scholze, *Prisms and prismatic cohomology*,
+Example 2.6, for the integers localized at `p`. -/
 noncomputable instance instInt : DeltaRing p ℤ :=
   ofFrobeniusLift (A := ℤ)
     (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)) (RingHom.id ℤ)

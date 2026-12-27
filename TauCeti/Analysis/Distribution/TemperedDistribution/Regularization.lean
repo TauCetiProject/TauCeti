@@ -94,6 +94,8 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
 * `TemperedDistribution.apply_convolution_eq_integral_smul`: `u (g ⋆ φ)` is the integral of
   `φ x • u (g (· - x))`.
+* `LinearMap.apply_convolution_eq_integral_smul`: the same for a continuous linear map on the
+  Schwartz space with values in a Banach space.
 * `TauCeti.eNorm_apply_convolution_convolution_le`: for a separately continuous bilinear map `B`,
   the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral of
   `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`.
@@ -547,6 +549,18 @@ theorem apply_convolution_eq_integral_smul [CompleteSpace X] (u : 𝓢'(E, X)) (
   simp only [h, ← schwartzConvolution_apply]
   rw [integral_smul_schwartzConvolution, hg]
 
+/-- **A continuous linear map passes under a convolution.** For a continuous linear map `T` from the
+Schwartz space to a complex Banach space and Schwartz functions `g` and `φ`, the value `T (g ⋆ φ)`
+is `∫ φ x • T (g (· - x)) dx`. -/
+theorem _root_.LinearMap.apply_convolution_eq_integral_smul [CompleteSpace X]
+    (T : 𝓢(E, ℂ) →ₗ[ℂ] X) (hT : Continuous T) (g φ : 𝓢(E, ℂ)) :
+    T (convolution (lsmul ℂ ℂ) g φ) = ∫ x, φ x • T (g.compSubConstCLM ℂ x) := by
+  obtain ⟨u, hu⟩ : ∃ u : 𝓢'(E, X), ∀ f, u f = T f :=
+    ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) X ⟨T, hT⟩, fun f ↦ by
+      rewrite [toPointwiseConvergenceCLM_apply]
+      exact congrFun (ContinuousLinearMap.coe_mk' T hT) f⟩
+  simpa only [hu] using TemperedDistribution.apply_convolution_eq_integral_smul u g φ
+
 end TemperedDistribution
 
 namespace TauCeti
@@ -573,14 +587,8 @@ theorem eNorm_apply_convolution_convolution_le
   let ι : X →ₗᵢ[ℂ] UniformSpace.Completion X := UniformSpace.Completion.toComplₗᵢ
   have key (T : 𝓢(E, ℂ) →ₗ[ℂ] X) (hT : Continuous T) (a ψ : 𝓢(E, ℂ)) :
       ι (T (SchwartzMap.convolution (lsmul ℂ ℂ) a ψ)) =
-        ∫ x, ψ x • ι (T (a.compSubConstCLM ℂ x)) := by
-    obtain ⟨u, hu⟩ : ∃ u : 𝓢'(E, UniformSpace.Completion X), ∀ f, u f = ι (T f) := by
-      refine ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) (UniformSpace.Completion X)
-        (ι.toContinuousLinearMap ∘L (⟨T, hT⟩ : 𝓢(E, ℂ) →L[ℂ] X)), fun f ↦ ?_⟩
-      rw [toPointwiseConvergenceCLM_apply]
-      refine (ContinuousLinearMap.comp_apply _ _ f).trans ?_
-      rw [LinearIsometry.coe_toContinuousLinearMap, ContinuousLinearMap.coe_mk']
-    simpa only [hu] using TemperedDistribution.apply_convolution_eq_integral_smul u a ψ
+        ∫ x, ψ x • ι (T (a.compSubConstCLM ℂ x)) :=
+    (ι.toLinearMap ∘ₗ T).apply_convolution_eq_integral_smul (ι.continuous.comp hT) a ψ
   have hflip (f : 𝓢(E, ℂ)) : Continuous (B.flip f) :=
     (hB₁ f).congr fun h ↦ (LinearMap.flip_apply B h f).symm
   rw [← ι.eNorm_map, ← LinearMap.flip_apply B, key _ (hflip _)]
