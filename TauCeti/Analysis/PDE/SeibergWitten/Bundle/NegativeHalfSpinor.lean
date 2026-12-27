@@ -31,8 +31,9 @@ multiplication turns `JV` into `i`. Consequently `c(J v) u₀ = i c(v) u₀` on 
 `v ↦ c(v) u₀` is continuous on total spaces and scales Hermitian inner products by `‖u‖²`,
 where `u` is the model spinor.
 
-When the positive half-spinors have complex dimension two and `u ≠ 0`, the model isomorphism
-`CliffordAlgebra.cliffordMulEquiv` gives the first of two fibrewise identifications.
+When the positive half-spinors have complex dimension two and `u ≠ 0`, the map `v ↦ c(v) ψ` is
+bijective for every nonzero half-spinor `ψ` (`TauCeti.SpinCStructure.bijective_cliffordMul_apply`).
+For `ψ = u₀` this gives the first of two fibrewise identifications.
 
 * `TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorEquiv` sends `v` to `c(v) u₀`.
 * `TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv` sends `c(v) u₀` to

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Cokernel
 
 /-!
-# Nondegeneracy of Taubes's canonical solution for large `r`
+# The linearization at Taubes's canonical solution: kernel and orthogonal complement of the image
 
 Let `B` be a closed Riemannian four-manifold with an orthogonal almost complex structure `J`, and
 let `u₀` be the canonical spinor of its canonical `Spinᶜ` structure
@@ -20,17 +20,18 @@ canonical connection `A₀` satisfies `D_(A₀)⁺ u₀ = 0`
 Seiberg–Witten equations with perturbation `F_(A₀)⁺ - q(√r u₀)`, for every `r ≥ 0`.
 
 This file proves that for large `r` the gauge-fixed linearization at `(A₀, √r u₀)`
-(`TauCeti.SpinCStructure.gaugeFixedLinearization`) has trivial kernel and trivial cokernel on smooth
-sections: the only smooth variation on which it vanishes is zero
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) has trivial kernel on smooth variations
 (`TauCeti.OrthonormalFrameBundle.`
-`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`), and the only
-smooth triple of a function, a self-dual two-form and a negative spinor that is `L²`-orthogonal to
-its image is zero (`TauCeti.OrthonormalFrameBundle.`
-`exists_forall_eq_zero_of_forall_integral_inner_linearization_canonicalSpinor_eq_zero`).
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`), and that no
+nonzero smooth triple of a function, a self-dual two-form and a negative spinor is `L²`-orthogonal
+to the image of the smooth variations (`TauCeti.OrthonormalFrameBundle.`
+`exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero`).
 The canonical spinor has constant norm, so these are the corresponding statements for
 nowhere-vanishing spinors in `TauCeti.SpinCStructure`. The arguments use neither the closedness of
 the Kähler form nor the choice of `A₀`, and the statements hold for every connection on the
-determinant circle bundle.
+determinant circle bundle. The surjectivity of the linearization on Sobolev completions, which
+would make the solution nondegenerate, also needs the ellipticity of the gauge-fixed operator and is
+not proved here.
 
 ## References
 
@@ -147,14 +148,16 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpin
     (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
 
 include hJV hu in
-/-- **The linearization at Taubes's canonical solution has trivial cokernel for large `r`.** On the
-canonical `Spinᶜ` structure of a closed almost Hermitian four-manifold let `u₀` be the canonical
-spinor of a nonzero model spinor `u` on the canonical line, and let `A` be a connection on the
-determinant circle bundle, for instance Taubes's `A₀`. For every sufficiently large `r`, a smooth
+/-- **No nonzero smooth triple is `L²`-orthogonal to the image of the linearization at Taubes's
+canonical solution for large `r`.** On the canonical `Spinᶜ` structure of a closed almost
+Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero model spinor `u` on the
+canonical line, and let `A` be a connection on the determinant circle bundle, for instance Taubes's
+`A₀`. For every sufficiently large `r`, a smooth
 function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ` that are together
 `L²`-orthogonal to the gauge-fixed linearization at `(A, √r u₀)`
 (`TauCeti.SpinCStructure.gaugeFixedLinearization`) of every smooth variation `(θ, φ)` all vanish. -/
-theorem exists_forall_eq_zero_of_forall_integral_inner_linearization_canonicalSpinor_eq_zero
+theorem
+    exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero
     [MeasurableSpace B] [BorelSpace B] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0)
     (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ (f : B → ℝ) (β : SmoothForm IB B ℝ 2)

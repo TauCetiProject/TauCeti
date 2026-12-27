@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -124,10 +125,6 @@ local notation "⋆[" s ", " x "]" =>
     (Eq.symm (Fact.out : finrank ℝ (TangentSpace IB x) = 4) :
       2 + 2 = finrank ℝ (TangentSpace IB x))
 
-/-- The polarization `q'(ψ, φ)` at `x`, as a two-vector. -/
-local notation "q'[" s ", " ψ ", " φ "]" => LinearEquiv.symm (SpinCStructure.twoFormEquiv hQ b s _)
-  (SpinCStructure.quadraticTwoFormPolarBundle o hQ b ρ hρ s _ ψ φ)
-
 /-- The exterior derivative `dθ` of a smooth one-form at `x`, as a two-vector. -/
 local notation "d♯[" θ ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
   (Subtype.val (mextDerivₗ IB 1 θ) x)
@@ -202,11 +199,7 @@ private theorem inner_curvatureRow_testSpinor
     (hψ₀ : ψ x ≠ 0) (hβ : b♯[β, x] ∈ s.selfDualForms o b x) (θ : SmoothForm IB B ℝ 1) :
     ⟪b♯[β, x], s.curvatureRow ψ (θ, testSpinor s ψ f β) x⟫_ℝ = ‖b♯[β, x]‖ ^ 2 / 2 -
       (⟪testSpinor s ψ f β x, s.cliffordRestriction o hQ b ρ hρ x d♯[θ, x] (ψ x)⟫_ℂ).re := by
-  -- The self-dual part of `dθ` is the curvature row at the zero spinor.
-  have hd : (2 : ℝ)⁻¹ • (d♯[θ, x] + ⋆[s, x] d♯[θ, x]) ∈ s.selfDualForms o b x := by
-    have h := s.curvatureRow_mem_selfDualForms (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
-      0 (θ, 0) x
-    simpa [curvatureRow_apply] using h
+  have hd := s.smul_add_hodgeStar_mem_selfDualForms (o := o) (b := b) d♯[θ, x]
   have hq := (real_inner_comm _ _).trans
     (s.inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle b♯[β, x] (ψ x) (testSpinor s ψ f β x))
   rw [curvatureRow_apply, inner_sub_right, hq,
@@ -330,6 +323,17 @@ private theorem continuous_norm_alternatingFormEquiv_symm_sq (β : SmoothForm IB
   exact (hβ.continuous_alternatingFormInner hβ).congr fun x ↦ by
     rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
 
+omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [T2Space B] [SigmaCompactSpace B]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)] [IB.Boundaryless] [CompactSpace B]
+  [MeasurableSpace B] [BorelSpace B] [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- The function `4 f² + ‖β‖² / 2 + ‖χ‖²` of a smooth triple is continuous. -/
+private theorem continuous_norm_sq_triple {f : B → ℝ} (hf : ContMDiff IB 𝓘(ℝ) ∞ f)
+    (β : SmoothForm IB B ℝ 2) {χ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ (-1) y}
+    (hχ : Smooth[-1] χ) : Continuous fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 :=
+  ((continuous_const.mul (hf.continuous.pow 2)).add
+    ((continuous_norm_alternatingFormEquiv_symm_sq β).div_const 2)).add
+      (s.continuous_norm_sq_halfSpinorBundle hχ)
+
 omit [IB.Boundaryless] in
 /-- The pairing of a smooth triple with the linearization on its test variation is integrable. -/
 private theorem integrable_inner_gaugeFixedLinearization (hA' : IsConnectionForm A')
@@ -392,25 +396,25 @@ theorem exists_mul_integral_norm_sq_le_integral_inner_gaugeFixedLinearization
   · rw [mul_add, norm_sq_mul_norm_testSpinor_sq s f (hψ₀ x) (hβ x), ← hθ x, norm_cliffordMul,
       norm_smul, Complex.norm_I]
     ring
-  have hT := s.integrable_re_inner_halfSpinorDiracOperator_sub hs hA' hφ hχ
-  have hN : Integrable (fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2)
-      (riemannianVolume IB B) :=
-    (((continuous_const.mul (hf.continuous.pow 2)).add
-      ((continuous_norm_alternatingFormEquiv_symm_sq β).div_const 2)).add
-        (s.continuous_norm_sq_halfSpinorBundle hχ)).integrable_of_compactSpace
+  have hD := s.integrable_re_inner_halfSpinorDiracOperator_left hs A' rfl hA' hφ hχ
+  have hD' := s.integrable_re_inner_halfSpinorDiracOperator_right hs A' (neg_neg (1 : ℂ)).symm hA'
+    hφ hχ
+  have hT := hD.sub' hD'
+  have hN := (continuous_norm_sq_triple s hf β hχ).integrable_of_compactSpace
+    (μ := riemannianVolume IB B)
   have h := integral_mono ((hN.const_mul (1 / 2 - 3 * κ / m)).add hT)
     (integrable_inner_gaugeFixedLinearization s hs hA' hψ hψ₀ hf hβ hχ θ) fun x ↦
       pointwise_pairing_estimate s hs hA' ((hψ x).mdifferentiableAt (by simp)) hm₀ (hm x) (hκ x) f
         (hβ x) hθ
-  rwa [integral_add' (hN.const_mul _) hT,
-    s.integral_re_inner_halfSpinorDiracOperator_sub_eq_zero hs hA' hφ hχ, add_zero,
-    integral_const_mul] at h
+  rwa [integral_add' (hN.const_mul _) hT, integral_sub hD hD',
+    s.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace hs A' rfl hA' hφ hχ,
+    sub_self, add_zero, integral_const_mul] at h
 
-/-- **The cokernel vanishes at a large spinor.** On a closed Riemannian four-manifold let `ψ` be a
-smooth positive spinor with `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|`, where `6 κ < m`. If a smooth
-function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ` are together
-`L²`-orthogonal to the gauge-fixed linearization at `(A, ψ)` of every smooth variation `(θ, φ)`,
-then they all vanish. -/
+/-- **The smooth `L²`-orthogonal complement of the image vanishes at a large spinor.** On a closed
+Riemannian four-manifold let `ψ` be a smooth positive spinor with `|ψ|² ≥ m` and
+`|∇_(A, v) ψ| ≤ κ |v|`, where `6 κ < m`. If a smooth function `f`, a smooth self-dual two-form `β`
+and a smooth negative spinor `χ` are together `L²`-orthogonal to the gauge-fixed linearization at
+`(A, ψ)` of every smooth variation `(θ, φ)`, then they all vanish. -/
 theorem eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) {m κ : ℝ}
@@ -438,10 +442,7 @@ theorem eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero
   have hc : 0 < 1 / 2 - 3 * κ / m := by
     rw [sub_pos, div_lt_iff₀ hm₀]
     linarith
-  have hN : Continuous fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 :=
-    ((continuous_const.mul (hf.continuous.pow 2)).add
-      ((continuous_norm_alternatingFormEquiv_symm_sq β).div_const 2)).add
-        (s.continuous_norm_sq_halfSpinorBundle hχ)
+  have hN := continuous_norm_sq_triple s hf β hχ
   have hN₀ : 0 ≤ fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 := fun x ↦ by positivity
   have hint := le_antisymm (nonpos_of_mul_nonpos_right hle hc) (integral_nonneg hN₀)
   have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
@@ -456,11 +457,11 @@ theorem eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero
     Subtype.ext (funext fun x ↦ (LinearEquiv.map_eq_zero_iff _).1 (h x).2.1),
     funext fun x ↦ (h x).2.2⟩
 
-/-- **The cokernel at `√r u` vanishes for large `r`.** Let `u` be a nowhere-vanishing smooth
-positive spinor on a closed Riemannian four-manifold. For every sufficiently large `r`, a smooth
-function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ` that are together
-`L²`-orthogonal to the gauge-fixed linearization at `(A, √r u)` of every smooth variation all
-vanish. -/
+/-- **The smooth `L²`-orthogonal complement of the image at `√r u` vanishes for large `r`.** Let
+`u` be a nowhere-vanishing smooth positive spinor on a closed Riemannian four-manifold. For every
+sufficiently large `r`, a smooth function `f`, a smooth self-dual two-form `β` and a smooth negative
+spinor `χ` that are together `L²`-orthogonal to the gauge-fixed linearization at `(A, √r u)` of
+every smooth variation all vanish. -/
 theorem exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_sqrt_smul_eq_zero
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA' : IsConnectionForm A')
     {u : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hu : Smooth[1] u) (hu₀ : ∀ x, u x ≠ 0) :

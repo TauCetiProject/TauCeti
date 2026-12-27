@@ -64,6 +64,7 @@ The fibre maps `C_x` and `τ_x` are smooth bundle maps
 * `TauCeti.SpinCStructure.fiberOrientation_map_repr`,
   `TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`: the fibre orientation in a frame, and the
   Hodge stars in a frame.
+* `TauCeti.SpinCStructure.smul_add_hodgeStar_mem_selfDualForms`: `(α + ⋆α) / 2` is self-dual.
 * `TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`: the quadratic two-form is
   self-dual.
 * `TauCeti.SpinCStructure.cliffordRestriction_hodgeStar`,
@@ -172,6 +173,13 @@ omit [Fact (finrank ℝ V = 4)] in
 theorem mem_selfDualForms_iff (s : SpinCStructure F E 4) {x : X} {α : ⋀[ℝ]^2 (E x)} :
     α ∈ s.selfDualForms o b x ↔ ⋆[s, x] α = α := by
   rw [selfDualForms, mem_eigenspace_iff, one_smul, LinearEquiv.coe_toLinearMap]
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- **The self-dual part of a two-form is self-dual**: `(α + ⋆α) / 2 ∈ Λ⁺_x` for every two-form
+`α` on `E x`. -/
+theorem smul_add_hodgeStar_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) : (2⁻¹ : ℝ) • (α + ⋆[s, x] α) ∈ s.selfDualForms o b x :=
+  (mem_selfDualForms_iff s).2 (Orientation.hodgeStar_smul_add_hodgeStar _ even_two _ α)
 
 /-- The self-dual two-forms `Λ⁺_x` on the fibre `E x`. -/
 local notation "Λ⁺[" s ", " x "]" => SpinCStructure.selfDualForms o b s x

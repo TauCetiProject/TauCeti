@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.OneForm
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
@@ -139,27 +139,9 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
   (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 
-/-! ### Smooth half-spinors -/
-
 /-- Smoothness of a section of `W^ε`. -/
 local notation "Smooth[" ε "] " ψ => ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
   (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y))
-
-/-- The function `Re⟪ψ, φ⟫` of two smooth half-spinors is continuous. -/
-theorem continuous_re_inner_halfSpinorBundle {ε : ℂ} {ψ φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
-    (hψ : Smooth[ε] ψ) (hφ : Smooth[ε] φ) : Continuous fun x ↦ (⟪ψ x, φ x⟫_ℂ).re :=
-  Complex.continuous_re.comp (hψ.inner_associatedBundle (𝕜 := ℂ) hφ).continuous
-
-/-- The function `‖ψ‖²` of a smooth half-spinor is continuous. -/
-theorem continuous_norm_sq_halfSpinorBundle {ε : ℂ} {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
-    (hψ : Smooth[ε] ψ) : Continuous fun x ↦ ‖ψ x‖ ^ 2 :=
-  (continuous_re_inner_halfSpinorBundle s hψ hψ).congr fun x ↦ inner_self_eq_norm_sq (𝕜 := ℂ) (ψ x)
-
-/-- Multiplication by `i` preserves smoothness of half-spinors. -/
-theorem contMDiff_I_smul_halfSpinorBundle {ε : ℂ} {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y}
-    (hψ : Smooth[ε] ψ) : Smooth[ε] (fun y ↦ Complex.I • ψ y) := by
-  simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
-    (contMDiff_smulIEquiv_bundle (n := ∞)).clm_bundle_apply hψ
 
 /-! ### The self-dual rows at a point -/
 
@@ -227,11 +209,9 @@ theorem curvatureRow_sub (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
 /-- **The curvature row is self-dual.** -/
 theorem curvatureRow_mem_selfDualForms (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
     (p : SmoothForm IB B ℝ 1 × (∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)) (x : B) :
-    s.curvatureRow ψ p x ∈ s.selfDualForms o b x := by
-  have h := s.twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms (o := o)
-    (hQ := hQ) (b := b) (s.twoFormEquiv hQ b x d♯[p.1, x])
-  rw [selfDualPartTwoFormBundle_twoFormEquiv, LinearEquiv.symm_apply_apply] at h
-  exact sub_mem h (s.twoFormEquiv_symm_quadraticTwoFormPolarBundle_mem_selfDualForms _ _)
+    s.curvatureRow ψ p x ∈ s.selfDualForms o b x :=
+  sub_mem (s.smul_add_hodgeStar_mem_selfDualForms _)
+    (s.twoFormEquiv_symm_quadraticTwoFormPolarBundle_mem_selfDualForms _ _)
 
 /-- For a two-vector `α` at `x`, the norm of `(α + ⋆α) / 2 - q'(ψ, φ)`. -/
 private theorem norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq
@@ -562,19 +542,6 @@ private theorem contMDiff_covariantDerivative_spinor (hA' : IsConnectionForm A')
         (isMetricCompatible_leviCivitaConnection IB)) hA') ⊤
   exact CovariantDerivative.contMDiff_covariantDerivative (n := ∞) _ (by simpa using hψ)
 
-omit [T2Space B] [SigmaCompactSpace B] [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
-include hs in
-/-- **The Clifford action of a smooth two-form is smooth**: for a smooth real two-form `β`, read as
-a field of two-vectors, and a smooth section `ψ` of `W⁺`, the section `C(β) ψ` of `W⁺` is smooth. -/
-theorem contMDiff_cliffordRestriction_alternatingFormEquiv_symm (β : SmoothForm IB B ℝ 2)
-    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (hψ : Smooth[1] ψ) :
-    Smooth[1] (fun y ↦ s.cliffordRestriction o hQ b ρ hρ y
-      ((alternatingFormEquiv (TangentSpace IB y) 2).symm (β.val y)) (ψ y)) := by
-  simpa only [twoFormBundleEquivAlternatingForm_symm_apply,
-    cliffordRestrictionTwoFormBundle_twoFormEquiv] using
-    (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
-      β).cliffordRestrictionTwoFormBundle hψ
-
 omit [SigmaCompactSpace B] in
 include hQ hρ hs in
 /-- The squared norm of the self-dual part of `dθ` is continuous. -/
@@ -599,11 +566,9 @@ private theorem continuous_norm_selfDualPart_mextDeriv_sq
     (s.contMDiff_cliffordRestriction_alternatingFormEquiv_symm hs (mextDerivₗ IB 1 θ) hχ)
   refine (hnum.continuousAt.div hden.continuousAt hne).congr ?_
   filter_upwards [hden.continuousAt.eventually_ne hne] with x hx
-  have hmem := s.twoFormEquiv_symm_selfDualPartTwoFormBundle_mem_selfDualForms (o := o)
-    (hQ := hQ) (b := b) (s.twoFormEquiv hQ b x d♯[θ, x])
-  rw [selfDualPartTwoFormBundle_twoFormEquiv, LinearEquiv.symm_apply_apply] at hmem
   rw [Pi.div_apply, div_eq_iff hx, ← cliffordRestriction_selfDualPart,
-    s.norm_cliffordRestriction_apply_of_mem_selfDualForms hmem, mul_pow, mul_pow,
+    s.norm_cliffordRestriction_apply_of_mem_selfDualForms
+      (s.smul_add_hodgeStar_mem_selfDualForms (o := o) (b := b) _), mul_pow, mul_pow,
     Real.sq_sqrt zero_le_two]
   ring
 
@@ -636,36 +601,6 @@ theorem contMDiff_diracRow (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ
 /-! ### Injectivity on a closed manifold -/
 
 variable [IB.Boundaryless] [CompactSpace B] [MeasurableSpace B] [BorelSpace B]
-
-omit [IB.Boundaryless] in
-/-- For smooth sections `φ` of `W⁺` and `χ` of `W⁻` on a compact manifold, the function
-`Re⟪D_A⁺ φ, χ⟫ - Re⟪φ, D_A⁻ χ⟫` is integrable. -/
-theorem integrable_re_inner_halfSpinorDiracOperator_sub (hA' : IsConnectionForm A')
-    {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    {χ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ (-1) y} (hφ : Smooth[1] φ) (hχ : Smooth[-1] χ) :
-    Integrable (fun x ↦ (⟪(D⁺) φ x, χ x⟫_ℂ).re - (⟪φ x, (D⁻) χ x⟫_ℂ).re)
-      (riemannianVolume IB B) :=
-  ((s.continuous_re_inner_halfSpinorBundle (s.contMDiff_halfSpinorDiracOperator hs A'
-    (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB) hA' hφ) hχ).sub
-      (s.continuous_re_inner_halfSpinorBundle hφ (s.contMDiff_halfSpinorDiracOperator hs A'
-        (leviCivitaConnection IB B) (neg_neg (1 : ℂ)).symm
-          (isMetricCompatible_leviCivitaConnection IB) hA' hχ))).integrable_of_compactSpace
-
-/-- For smooth sections `φ` of `W⁺` and `χ` of `W⁻` on a closed manifold, the function
-`Re⟪D_A⁺ φ, χ⟫ - Re⟪φ, D_A⁻ χ⟫` has integral zero. -/
-theorem integral_re_inner_halfSpinorDiracOperator_sub_eq_zero (hA' : IsConnectionForm A')
-    {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    {χ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ (-1) y} (hφ : Smooth[1] φ) (hχ : Smooth[-1] χ) :
-    ∫ x, ((⟪(D⁺) φ x, χ x⟫_ℂ).re - (⟪φ x, (D⁻) χ x⟫_ℂ).re) ∂riemannianVolume IB B = 0 := by
-  rw [integral_sub, sub_eq_zero]
-  · exact s.integral_re_inner_halfSpinorDiracOperator_left_eq_right hs A' rfl hA' hφ hχ
-      isClosed_closure.isCompact
-  · exact (s.continuous_re_inner_halfSpinorBundle (s.contMDiff_halfSpinorDiracOperator hs A'
-      (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB) hA' hφ)
-        hχ).integrable_of_compactSpace
-  · exact (s.continuous_re_inner_halfSpinorBundle hφ (s.contMDiff_halfSpinorDiracOperator hs A'
-      (leviCivitaConnection IB B) (neg_neg (1 : ℂ)).symm
-        (isMetricCompatible_leviCivitaConnection IB) hA' hχ)).integrable_of_compactSpace
 
 omit [IB.Boundaryless] in
 /-- The sum of the squared rows of the linearization is integrable for smooth data. -/
@@ -706,8 +641,16 @@ theorem mul_integral_norm_sq_le_integral_gaugeFixedLinearization
           ‖s.diracRow hs A' ψ (θ, φ) x‖ ^ 2) ∂riemannianVolume IB B := by
   have hZ := contMDiff_cliffordMul_metricDual s hs (Eq.refl (-(1 : ℂ))) θ
     (s.contMDiff_I_smul_halfSpinorBundle hψ)
-  have hTi := s.integrable_re_inner_halfSpinorDiracOperator_sub hs hA' hφ hZ
-  have hT := s.integral_re_inner_halfSpinorDiracOperator_sub_eq_zero hs hA' hφ hZ
+  have hD := s.integrable_re_inner_halfSpinorDiracOperator_left hs A' rfl hA' hφ hZ
+  have hD' := s.integrable_re_inner_halfSpinorDiracOperator_right hs A' (neg_neg (1 : ℂ)).symm hA'
+    hφ hZ
+  have hTi := hD.sub' hD'
+  have hT : ∫ x, ((⟪(D⁺) φ x, c⁺[x] (θ♯ x) (Complex.I • ψ x)⟫_ℂ).re -
+      (⟪φ x, (D⁻) (fun y ↦ c⁺[y] (θ♯ y) (Complex.I • ψ y)) x⟫_ℂ).re)
+        ∂riemannianVolume IB B = 0 := by
+    rw [integral_sub hD hD', sub_eq_zero]
+    exact s.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace hs A' rfl hA' hφ
+      hZ
   have hN : Integrable (fun x ↦ ‖θ♯ x‖ ^ 2 + ‖φ x‖ ^ 2) (riemannianVolume IB B) :=
     (((θ.isSmoothForm.of_le (by simp)).continuous_norm_metricDual.pow 2).add
       (continuous_norm_sq_halfSpinorBundle s hφ)).integrable_of_compactSpace
