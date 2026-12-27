@@ -23,9 +23,9 @@ depend on each other.
 
 * `TauCeti.laplaceKernelBoundedContinuous`: the kernel as a bounded continuous function.
 * `TauCeti.integrable_exp_neg_mul`: the kernel is integrable against any finite measure.
-* `TauCeti.exists_mul_exp_mul_lintegral_lt_one`: if `a μ{0} < 1`, then
-  `a exp(λ c) ∫ exp(-λ t) dμ < 1` for some `λ ≥ 0` and `c > 0`.
 * `TauCeti.laplaceTransformENN`: the extended-nonnegative-valued Laplace transform of a measure.
+* `TauCeti.tendsto_laplaceTransformENN_atTop`: for a finite measure `μ`, the transform tends to
+  `μ{0}` at infinity.
 * `ProbabilityTheory.Kernel.laplaceTransform`: the fibrewise Laplace transform
   `q ↦ ∫⁻ p, exp (-t p) ∂(κ q)` of a transition kernel `κ` into `ℝ≥0`.
 -/
@@ -104,46 +104,6 @@ lemma tendsto_lintegral_ofReal_exp_mul {σ : Measure ℝ≥0} {q : ℝ≥0 → �
     (ae_of_all _ hG_mono)
     (ae_of_all _ fun x => ENNReal.tendsto_ofReal (hG_tendsto_real x))
 
-/-- **Choosing a Laplace parameter and a small exponent.** If `a` is finite and `a μ{0} < 1` for a
-finite measure `μ` on `ℝ≥0`, there are `λ ≥ 0` and `c > 0` with
-`a exp(λ c) ∫ exp(-λ t) dμ < 1`: as `λ → ∞` the integral tends to `μ{0}` by dominated convergence,
-and then `exp(λ c) → 1` as `c → 0`. -/
-theorem exists_mul_exp_mul_lintegral_lt_one {a : ℝ≥0∞} (ha : a ≠ ∞) (μ : Measure ℝ≥0)
-    [IsFiniteMeasure μ] (h0 : a * μ {0} < 1) :
-    ∃ lam : ℝ, 0 ≤ lam ∧ ∃ c : ℝ≥0, 0 < c ∧ a * ENNReal.ofReal (Real.exp (lam * c)) *
-      ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂μ < 1 := by
-  -- By dominated convergence, `∫ exp(-n t) dμ → μ{0}`.
-  have hlim : Tendsto (fun n : ℕ ↦ ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂μ) atTop
-      (𝓝 (μ {0})) := by
-    rw [← lintegral_indicator_one (measurableSet_singleton 0)]
-    refine tendsto_lintegral_of_dominated_convergence 1 (fun n ↦ by fun_prop)
-      (fun n ↦ .of_forall fun t ↦ ?_) (by simp) (.of_forall fun t ↦ ?_)
-    · rw [Pi.one_apply, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_nonpos]
-      positivity
-    · rcases eq_or_ne t 0 with rfl | ht
-      · simp
-      have ht' : (0 : ℝ) < t := by positivity
-      rw [Set.indicator_of_notMem (by simpa using ht), ← ENNReal.ofReal_zero]
-      refine ENNReal.tendsto_ofReal (Real.tendsto_exp_neg_atTop_nhds_zero.comp ?_)
-      exact tendsto_natCast_atTop_atTop.atTop_mul_const ht'
-  obtain ⟨n, hn⟩ := ((ENNReal.Tendsto.const_mul hlim (.inr ha)).eventually
-    (gt_mem_nhds h0)).exists
-  -- Then `exp(n c) → 1` as `c → 0`.
-  have hc : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (n * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))) *
-      (a * ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂μ)) atTop
-      (𝓝 (a * ∫⁻ t, ENNReal.ofReal (Real.exp (-(n * t))) ∂μ)) := by
-    have h1 : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (n * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))))
-        atTop (𝓝 1) := by
-      rw [← ENNReal.ofReal_one, ← Real.exp_zero]
-      refine ENNReal.tendsto_ofReal ((Real.continuous_exp.tendsto 0).comp ?_)
-      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (n : ℝ)
-    simpa only [one_mul] using
-      ENNReal.Tendsto.mul_const h1 (.inr (hn.trans ENNReal.one_lt_top).ne)
-  obtain ⟨k, hk⟩ := (hc.eventually (gt_mem_nhds hn)).exists
-  refine ⟨n, n.cast_nonneg, ((k : ℝ≥0) + 1)⁻¹, by positivity, ?_⟩
-  rw [mul_right_comm, mul_comm]
-  exact hk
-
 /-! ## The extended-nonnegative-valued Laplace transform -/
 
 section Transform
@@ -180,6 +140,23 @@ theorem laplaceTransformENN_le_apply_univ (μ : Measure ℝ≥0) (t : ℝ≥0) :
 theorem laplaceTransformENN_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (t : ℝ≥0) :
     laplaceTransformENN μ t ≠ ⊤ :=
   ((laplaceTransformENN_le_apply_univ μ t).trans_lt (measure_lt_top _ _)).ne
+
+/-- At infinity, the extended-nonnegative-valued Laplace transform of a finite measure `μ` tends
+to the mass `μ{0}` of the atom at `0`, by dominated convergence. -/
+theorem tendsto_laplaceTransformENN_atTop (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
+    Tendsto (laplaceTransformENN μ) atTop (𝓝 (μ {0})) := by
+  rw [funext (laplaceTransformENN_apply μ), ← lintegral_indicator_one (measurableSet_singleton 0)]
+  refine tendsto_lintegral_filter_of_dominated_convergence 1 (.of_forall fun t ↦ by fun_prop)
+    (.of_forall fun t ↦ .of_forall fun p ↦ ?_) (by simp) (.of_forall fun p ↦ ?_)
+  · rw [Pi.one_apply, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_mul, neg_nonpos]
+    positivity
+  · rcases eq_or_ne p 0 with rfl | hp
+    · simp
+    have hp' : (0 : ℝ) < p := by positivity
+    rw [Set.indicator_of_notMem (by simpa using hp), ← ENNReal.ofReal_zero]
+    simp_rw [neg_mul]
+    exact ENNReal.tendsto_ofReal (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      ((NNReal.tendsto_coe_atTop.2 tendsto_id).atTop_mul_const hp'))
 
 end Transform
 

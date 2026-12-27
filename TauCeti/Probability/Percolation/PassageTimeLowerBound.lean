@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 public import TauCeti.Probability.Percolation.TimeConstant
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
@@ -12,7 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Combinatorics.SimpleGraph.Paths
-import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 import TauCeti.Probability.ProductMeasure
 
@@ -151,14 +151,12 @@ variable (ν : Measure ℝ≥0)
 
 /-- Chernoff's bound for the weight of a self-avoiding walk of length `m`: its edges carry
 distinct coordinates, so its weight is below `c m` with probability at most
-`exp(λ c) ^ m φ(λ) ^ m`. -/
-private theorem measure_sum_edges_lt_le [NeZero d] {lam : ℝ}
-    (hlam : 0 ≤ lam) (c : ℝ≥0) {x y : Fin d → ℤ} {q : (latticeGraph d).Walk x y}
-    (hq : q.IsPath) :
+`exp(λ c) ^ m φ(λ) ^ m`, where `φ = TauCeti.laplaceTransformENN ν`. -/
+private theorem measure_sum_edges_lt_le [NeZero d] (lam c : ℝ≥0) {x y : Fin d → ℤ}
+    {q : (latticeGraph d).Walk x y} (hq : q.IsPath) :
     Measure.infinitePi (fun _ ↦ ν)
         {τ | (q.edges.map fun e ↦ τ (edgeIndex e)).sum < c * q.length} ≤
-      ENNReal.ofReal (Real.exp (lam * c)) ^ q.length *
-        (∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν) ^ q.length := by
+      ENNReal.ofReal (Real.exp (lam * c)) ^ q.length * laplaceTransformENN ν lam ^ q.length := by
   have hnd : (q.edges.map edgeIndex).Nodup := hq.edges_nodup.map_on fun e he e' he' h ↦
     injOn_edgeIndex (q.edges_subset_edgeSet he) (q.edges_subset_edgeSet he') h
   have hcard : (q.edges.map edgeIndex).toFinset.card = q.length := by
@@ -170,24 +168,23 @@ private theorem measure_sum_edges_lt_le [NeZero d] {lam : ℝ}
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, List.sum_toFinset _ hnd, List.map_map,
       Function.comp_def]
   rw [hset]
-  refine (infinitePi_setOf_sum_lt_le_exp_mul_lintegral_pow ν hlam _ _).trans_eq ?_
+  refine ((measure_mono fun _ h ↦ le_of_lt h).trans
+    (infinitePi_setOf_sum_le_le_exp_mul_laplaceTransformENN_pow ν lam _ _)).trans_eq ?_
   rw [hcard, ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
   push_cast
   ring_nf
 
 /-- The self-avoiding walks of length `m ≥ 1` from `0` whose weight is below `c m` contribute
 at most `2d r ^ m`, when `r` bounds `(2d - 1) exp(λ c) φ(λ)`. -/
-private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d]
-    {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {r : ℝ≥0∞}
-    (hr : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
-      ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν ≤ r) {m : ℕ} (hm : m ≠ 0) :
+private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d] {lam : ℝ≥0} (c : ℝ≥0)
+    {r : ℝ≥0∞} (hr : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
+      laplaceTransformENN ν lam ≤ r) {m : ℕ} (hm : m ≠ 0) :
     Measure.infinitePi (fun _ ↦ ν)
         (⋃ q ∈ {q : Σ z, (latticeGraph d).Walk 0 z | q.2.IsPath ∧ q.2.length = m},
           {τ | (q.2.edges.map fun e ↦ τ (edgeIndex e)).sum < c * q.2.length}) ≤
       2 * d * r ^ m := by
   set S := {q : Σ z, (latticeGraph d).Walk 0 z | q.2.IsPath ∧ q.2.length = m}
-  set b := ENNReal.ofReal (Real.exp (lam * c)) ^ m *
-    (∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν) ^ m
+  set b := ENNReal.ofReal (Real.exp (lam * c)) ^ m * laplaceTransformENN ν lam ^ m
   have hcount := latticeGraph_encard_setOfPred_isPath_length_le (d := d) 0 hm
   have hd : (1 : ℝ≥0∞) ≤ ((2 * d - 1 : ℕ) : ℝ≥0∞) := by
     have := NeZero.pos d
@@ -196,7 +193,7 @@ private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d]
         {τ | (q.val.2.edges.map fun e ↦ τ (edgeIndex e)).sum < c * q.val.2.length} :=
         measure_biUnion_le _ (Set.finite_of_encard_le_coe hcount).countable _
     _ ≤ ∑' _ : S, b := tsum_le_tsum fun q ↦
-        (measure_sum_edges_lt_le ν hlam c q.property.1).trans_eq (by rw [q.property.2])
+        (measure_sum_edges_lt_le ν lam c q.property.1).trans_eq (by rw [q.property.2])
     _ = S.encard * b := ENNReal.tsum_set_const _ _
     _ ≤ ((2 * d * (2 * d - 1) ^ (m - 1) : ℕ) : ℝ≥0∞) * b := by
         gcongr
@@ -211,10 +208,11 @@ private theorem measure_iUnion_isPath_sum_edges_lt_le [NeZero d]
         gcongr
 
 /-- **A tail bound for passage times from below.** Let `‖y‖₁ = ∑ |yᵢ|`, `λ ≥ 0` and `c ≥ 0`. If
-`r` bounds `(2d - 1) exp(λ c) E exp(-λ τ)`, then `P(T(0, y) < c ‖y‖₁) ≤ 2d r ^ ‖y‖₁ / (1 - r)`. -/
-theorem measure_passageTime_lt_le {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {r : ℝ≥0∞}
+`r` bounds `(2d - 1) exp(λ c) E exp(-λ τ)`, where `E exp(-λ τ)` is the Laplace transform
+`TauCeti.laplaceTransformENN ν λ`, then `P(T(0, y) < c ‖y‖₁) ≤ 2d r ^ ‖y‖₁ / (1 - r)`. -/
+theorem measure_passageTime_lt_le {lam : ℝ≥0} (c : ℝ≥0) {r : ℝ≥0∞}
     (hr : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
-      ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν ≤ r) (y : Fin d → ℤ) :
+      laplaceTransformENN ν lam ≤ r) (y : Fin d → ℤ) :
     Measure.infinitePi (fun _ ↦ ν) {τ | passageTime τ 0 y < c * ∑ i, (y i).natAbs} ≤
       2 * d * r ^ (∑ i, (y i).natAbs) * (1 - r)⁻¹ := by
   set N := ∑ i, (y i).natAbs
@@ -241,11 +239,37 @@ theorem measure_passageTime_lt_le {lam : ℝ} (hlam : 0 ≤ lam) (c : ℝ≥0) {
           {τ | (q.2.edges.map fun e ↦ τ (edgeIndex e)).sum < c * q.2.length}) :=
         (measure_mono hsub).trans (measure_iUnion_le _)
     _ ≤ ∑' k : ℕ, 2 * d * r ^ N * r ^ k := tsum_le_tsum fun k ↦
-        (measure_iUnion_isPath_sum_edges_lt_le ν hlam c hr (by omega)).trans_eq
+        (measure_iUnion_isPath_sum_edges_lt_le ν c hr (by omega)).trans_eq
           (by rw [pow_add]; ring)
     _ = 2 * d * r ^ N * (1 - r)⁻¹ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 /-! ### Linear growth and positivity -/
+
+/-- **Choosing the Laplace parameter and the exponent.** If `(2d - 1) ν{0} < 1` for a finite
+measure `ν`, there are `λ ≥ 0` and `c > 0` with `(2d - 1) exp(λ c) φ(λ) < 1`: as `λ → ∞`,
+`φ(λ) → ν{0}` (`TauCeti.tendsto_laplaceTransformENN_atTop`), and then `exp(λ c) → 1` as
+`c → 0`. -/
+private theorem exists_mul_exp_mul_laplaceTransformENN_lt_one [IsFiniteMeasure ν]
+    (h0 : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ν {0} < 1) :
+    ∃ lam c : ℝ≥0, 0 < c ∧ ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
+      laplaceTransformENN ν lam < 1 := by
+  set a : ℝ≥0∞ := ((2 * d - 1 : ℕ) : ℝ≥0∞)
+  obtain ⟨lam, hlam⟩ := ((ENNReal.Tendsto.const_mul (tendsto_laplaceTransformENN_atTop ν)
+    (.inr (ENNReal.natCast_ne_top _))).eventually (gt_mem_nhds h0)).exists
+  -- Then `exp(λ c) → 1` as `c → 0`.
+  have hc : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (lam * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))) *
+      (a * laplaceTransformENN ν lam)) atTop (𝓝 (a * laplaceTransformENN ν lam)) := by
+    have h1 : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.exp (lam * (((k : ℝ≥0) + 1)⁻¹ : ℝ≥0))))
+        atTop (𝓝 1) := by
+      rw [← ENNReal.ofReal_one, ← Real.exp_zero]
+      refine ENNReal.tendsto_ofReal ((Real.continuous_exp.tendsto 0).comp ?_)
+      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (lam : ℝ)
+    simpa only [one_mul] using
+      ENNReal.Tendsto.mul_const h1 (.inr (hlam.trans ENNReal.one_lt_top).ne)
+  obtain ⟨k, hk⟩ := (hc.eventually (gt_mem_nhds hlam)).exists
+  refine ⟨lam, ((k : ℝ≥0) + 1)⁻¹, by positivity, ?_⟩
+  rw [mul_right_comm, mul_comm]
+  exact hk
 
 /-- Under `(2d - 1) ν{0} < 1` there is `c > 0` such that, in every nonzero lattice direction `x`,
 the probabilities `P(T(0, n x) < c n)` are summable. -/
@@ -253,10 +277,9 @@ private theorem exists_pos_tsum_measure_passageTime_nsmul_lt_ne_top [IsProbabili
     (h0 : ((2 * d - 1 : ℕ) : ℝ≥0∞) * ν {0} < 1) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ x : Fin d → ℤ, x ≠ 0 →
       ∑' n : ℕ, Measure.infinitePi (fun _ ↦ ν) {τ | passageTime τ 0 (n • x) < c * n} ≠ ∞ := by
-  obtain ⟨lam, hlam, c, hc, hr⟩ :=
-    exists_mul_exp_mul_lintegral_lt_one (ENNReal.natCast_ne_top _) ν h0
+  obtain ⟨lam, c, hc, hr⟩ := exists_mul_exp_mul_laplaceTransformENN_lt_one ν h0
   set r := ((2 * d - 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (lam * c)) *
-    ∫⁻ t, ENNReal.ofReal (Real.exp (-(lam * t))) ∂ν
+    laplaceTransformENN ν lam
   refine ⟨c, hc, fun x hx ↦ ne_top_of_le_ne_top (b := ∑' n : ℕ, 2 * d * r ^ n * (1 - r)⁻¹) ?_
     (tsum_le_tsum fun n ↦ ?_)⟩
   · rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
@@ -278,7 +301,7 @@ private theorem exists_pos_tsum_measure_passageTime_nsmul_lt_ne_top [IsProbabili
           simp only [Set.mem_ofPred_eq] at hτ ⊢
           exact hτ.trans_le (by gcongr)
     _ ≤ 2 * d * r ^ (∑ j, ((n • x) j).natAbs) * (1 - r)⁻¹ :=
-        measure_passageTime_lt_le ν hlam c le_rfl _
+        measure_passageTime_lt_le ν c le_rfl _
     _ ≤ 2 * d * r ^ n * (1 - r)⁻¹ := by
         gcongr 2 * d * ?_ * _
         exact pow_le_pow_of_le_one zero_le hr.le hN
