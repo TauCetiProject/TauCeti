@@ -81,6 +81,11 @@ theorem eq_krikunNumber_iff {n p : ℕ} {x : ℝ} :
 theorem krikunNumber_zero_right (n : ℕ) : krikunNumber n 0 = 0 := by
   simp [krikunNumber]
 
+/-- Krikun's numbers are nonnegative. -/
+theorem krikunNumber_nonneg (n p : ℕ) : 0 ≤ krikunNumber n p := by
+  rw [krikunNumber]
+  positivity
+
 /-- **Krikun's constant** `C(p) = 3^(p-2) p (2p)! / (4 √(2π) (p!)²)`, the constant in the
 asymptotic count `a(n, p) ∼ C(p) (12√3)ⁿ n^(-5/2)` of triangulations of the `p`-gon. -/
 noncomputable def krikunConstant (p : ℕ) : ℝ :=
