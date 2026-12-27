@@ -72,22 +72,20 @@ theorem Integrable.integral_comp_sub [AddGroup E] [MeasurableAdd₂ E] [Measurab
   ((measurePreserving_prod_sub ν ρ).integrable_comp_of_integrable
     (hk.comp_snd ν)).integral_prod_right
 
-variable [NormedAddCommGroup E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace F]
-
 /-- **Pairing against a finite measure.** Move the translations from the integrable
-kernel onto the bounded continuous test. Neither function needs compact support. -/
-theorem integral_integral_sub_smul_eq_integral_smul_integral_add [SFinite ρ]
-    [ρ.IsAddRightInvariant] {k : E → ℝ} (hk : Integrable k ρ)
+kernel onto the essentially bounded test. Neither function needs compact support. -/
+theorem integral_integral_sub_smul_eq_integral_smul_integral_add
+    [AddGroup E] [MeasurableAdd₂ E] [MeasurableNeg E] [SFinite ρ]
+    [ρ.IsAddRightInvariant] [CompleteSpace F] {k : E → ℝ} (hk : Integrable k ρ)
     (ν : Measure E) [IsFiniteMeasure ν] {g : E → F}
-    (hg : Continuous g) {B : ℝ} (hB : ∀ x, ‖g x‖ ≤ B) :
+    (hg : AEStronglyMeasurable g ρ) {B : ℝ} (hB : ∀ᵐ x ∂ρ, ‖g x‖ ≤ B) :
     (∫ x, (∫ a, k (x - a) ∂ν) • g x ∂ρ) = ∫ z, k z • ∫ a, g (z + a) ∂ν ∂ρ := by
   have hi : Integrable (uncurry fun a x ↦ k (x - a) • g x) (ν.prod ρ) :=
     ((measurePreserving_prod_sub ν ρ).integrable_comp_of_integrable
-      (hk.comp_snd ν)).smul_bdd B (hg.comp continuous_snd).aestronglyMeasurable
-        (.of_forall fun p ↦ hB p.2)
-  have hj : Integrable (uncurry fun a z ↦ k z • g (z + a)) (ν.prod ρ) :=
-    (hk.comp_snd ν).smul_bdd B (hg.comp (continuous_snd.add continuous_fst)).aestronglyMeasurable
-      (.of_forall fun p ↦ hB _)
+      (hk.comp_snd ν)).smul_bdd B hg.comp_snd (Measure.quasiMeasurePreserving_snd.ae hB)
+  have hj : Integrable (uncurry fun a z ↦ k z • g (z + a)) (ν.prod ρ) := by
+    simpa only [comp_def, uncurry, add_sub_cancel_right] using!
+      (measurePreserving_prod_add_right ν ρ).integrable_comp_of_integrable hi
   simp_rw [← integral_smul_const, ← integral_smul]
   rw [← integral_integral_swap hi, ← integral_integral_swap hj]
   refine integral_congr_ae (.of_forall fun a ↦ ?_)
@@ -95,7 +93,8 @@ theorem integral_integral_sub_smul_eq_integral_smul_integral_add [SFinite ρ]
   rw [← integral_add_right_eq_self (μ := ρ) (fun x ↦ k (x - a) • g x) a]
   simp only [add_sub_cancel_right]
 
-omit [SecondCountableTopology E] in
+variable [NormedAddCommGroup E] [BorelSpace E] [CompleteSpace F]
+
 /-- **Dilations of an integrable kernel recover a finite measure** multiplied by
 the integral of the kernel, against every bounded continuous Banach-valued test.
 The kernel can change sign and have unbounded support. -/
@@ -117,7 +116,7 @@ theorem tendsto_integral_integral_sub_smul_of_dilation [NormedSpace ℝ E]
   have hf₀ : f 0 = ∫ a, g a ∂ν := by simp [f]
   rw [hf₀] at ht
   exact ht.congr fun ε ↦ (integral_integral_sub_smul_eq_integral_smul_integral_add
-    (hk.inv_pow_finrank_smul_comp_inv_smul ε) ν hg hB).symm
+    (hk.inv_pow_finrank_smul_comp_inv_smul ε) ν hg.aestronglyMeasurable (ae_of_all _ hB)).symm
 
 end FiniteMeasure
 
