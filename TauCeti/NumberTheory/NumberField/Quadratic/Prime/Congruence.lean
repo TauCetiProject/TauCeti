@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
-import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Split primes in square residue classes in a quadratic field
@@ -46,19 +44,11 @@ theorem infinite_setOf_prime_natCast_eq_sq_and_ncard_primesOver_eq_two
     {m : ℕ} [NeZero m] (b : (ZMod m)ˣ) :
     {ℓ : ℕ | ℓ.Prime ∧ (ℓ : ZMod m) = (b : ZMod m) ^ 2 ∧
       ((Ideal.span {(ℓ : ℤ)}).primesOver (𝓞 K)).ncard = 2}.Infinite := by
-  have hK := Algebra.IsQuadraticExtension.finrank_eq_two ℚ K
   have hsq (g : Gal(K/ℚ)) : g ^ 2 ∈ commutator Gal(K/ℚ) := by
-    have hg := pow_card_eq_one' (x := g)
-    rw [IsGalois.card_aut_eq_finrank, hK] at hg
-    exact hg.symm ▸ one_mem _
-  obtain ⟨δ, hδ, hd⟩ :=
-    Chebotarev.exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow
-      ℚ K (Polynomial.cyclotomic.irreducible_rat (NeZero.pos m)) (σ := 1) (one_mem _) hsq b
-  refine ((hd.infinite hδ.ne').image Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).mono ?_
-  rintro _ ⟨v, ⟨hv, hb⟩, rfl⟩
-  refine ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal v, hb, ?_⟩
-  rw [← Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm, ← hK]
-  exact Chebotarev.mem_frobeniusPrimeSet_one_iff_ncard_primesOver_eq_finrank.mp hv
+    rw [sq, Algebra.IsQuadraticExtension.algEquiv_mul_self]
+    exact one_mem _
+  simpa only [Algebra.IsQuadraticExtension.finrank_eq_two ℚ K] using
+    Chebotarev.infinite_setOf_prime_natCast_eq_pow_and_ncard_primesOver_eq_finrank K hsq b
 
 /-- For each odd `p ≥ 5` and each finite set `S`, infinitely many primes `ℓ ≥ 5` outside
 `S` split in `K` and satisfy `p ∤ ℓ - 1`. -/
