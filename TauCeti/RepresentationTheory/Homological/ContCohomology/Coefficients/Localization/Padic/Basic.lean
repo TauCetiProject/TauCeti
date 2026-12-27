@@ -7,12 +7,10 @@ module
 
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-public import TauCeti.Algebra.Module.Submodule.Divisible
 public import TauCeti.NumberTheory.Padics.ContinuousMapLattice
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Kernel
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -47,19 +45,10 @@ divisors of `ℤ_p`, once its three hypotheses are checked for `ι`:
   multiplication by `p`; elementwise, `exists_pow_smul_eq_coeffMap` and `coeffMap_eq_zero_iff`.
 * `TauCeti.ContinuousCohomology.ker_coeffMap_eq_torsion`: the kernel of `Hⁿ(G, T) → Hⁿ(G, V)` is
   the torsion submodule of `Hⁿ(G, T)`.
-* `TauCeti.ContinuousCohomology.isSMulDivisible_continuousCohomology`: nonzero elements of `ℤ_p`
-  act surjectively on `Hⁿ(G, V)`, for any group `G` and any `ℚ_p`-module `V` with continuous
-  scalar multiplication.
-* `TauCeti.ContinuousCohomology.isSMulDivisible_map_coeffMap`: the image of a `ℚ_p`-subspace of
-  `Hⁿ(G, V)` under a coefficient map `V ⟶ W`, such as `V → V/T`, is divisible by every nonzero
-  element of `ℤ_p`. With `Submodule.isTorsionFree_quotient_comap` for the preimage in `Hⁿ(G, T)`,
-  this is how a local condition on `V` propagates to `T` and to `V/T`.
 
 ## References
 
 * K. Rubin, *Euler Systems*, Appendix B, §2, Proposition 2.4.
-* K. Rubin, *Euler Systems*, Chapter I, §3.2, Definition 3.4 and the proof of Lemma 3.5, for the
-  conditions on `T` and `V/T` propagated from a subspace of `H¹(K_v, V)`.
 -/
 
 public section
@@ -125,63 +114,6 @@ private theorem exists_isOpen_section_of_bijective [Module.Finite ℤ_[p] T]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [_root_.map_smul, ← hb', ← algebraMap_smul ℚ_[p], PadicInt.algebraMap_apply]
 
-omit [IsModuleTopology ℚ_[p] V] in
-/-- **Nonzero scalars act invertibly on `V`.** For a nonzero `s ∈ ℤ_p`, multiplication by
-`s⁻¹ ∈ ℚ_p` is a morphism `u` of topological representations with `s • u = 𝟙 V`. -/
-private theorem exists_smul_eq_id [ContinuousConstSMul ℚ_[p] V] {s : ℤ_[p]}
-    (hs : s ∈ nonZeroDivisors ℤ_[p]) : ∃ u : V ⟶ V, s • u = 𝟙 V := by
-  have hs' : algebraMap ℤ_[p] ℚ_[p] s ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs
-  set q := (algebraMap ℤ_[p] ℚ_[p] s)⁻¹
-  have hsq : ∀ v : V, s • q • v = v := fun v ↦ by
-    rw [← algebraMap_smul ℚ_[p] s, smul_smul, mul_inv_cancel₀ hs', one_smul]
-  refine ⟨TopRep.ofHom
-    { toFun v := q • v
-      map_add' := smul_add q
-      map_smul' c v := smul_comm q c v
-      isIntertwining' g := by
-        ext v
-        -- both sides are the unique `w` with `s • w = V.ρ g v`
-        refine smul_right_injective V hs' ?_
-        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_mk',
-          LinearMap.coe_mk, AddHom.coe_mk, algebraMap_smul]
-        rw [hsq, ← ContinuousLinearMap.map_smul, hsq]
-      cont := continuous_const_smul q }, ?_⟩
-  ext v
-  exact hsq v
-
-omit [IsModuleTopology ℚ_[p] V] in
-/-- **Nonzero scalars act surjectively on the cohomology of `V`.** If `V` is a `ℚ_p`-module with
-continuous scalar multiplication, then multiplication by every nonzero `s ∈ ℤ_p` is surjective on
-`Hⁿ(G, V)`: it is inverted by the map induced by `s⁻¹ • -`. -/
-theorem isSMulDivisible_continuousCohomology [TopologicalSpace G] [IsTopologicalGroup G]
-    [ContinuousConstSMul ℚ_[p] V] (n : ℕ) {s : ℤ_[p]} (hs : s ≠ 0) :
-    IsSMulDivisible s (continuousCohomology n V) := by
-  obtain ⟨u, hu⟩ := exists_smul_eq_id (V := V) (mem_nonZeroDivisors_of_ne_zero hs)
-  refine (isSMulDivisible_iff _ _).2 fun y ↦ ⟨(continuousCohomologyFunctor _ _ n).map u y, ?_⟩
-  -- the cohomology functor is `ℤ_p`-linear, so it sends `s • u = 𝟙 V` to `s • Hⁿ(u) = 𝟙`
-  have h := congrArg (fun f ↦ ((continuousCohomologyFunctor ℤ_[p] G n).map f).hom y) hu
-  rw [Functor.map_smul, CategoryTheory.Functor.map_id, TopModuleCat.hom_smul] at h
-  -- `h` evaluates `s • Hⁿ(u)` at `y`; the functor's object at `V` is `continuousCohomology n V`
-  exact h
-
-omit [IsModuleTopology ℚ_[p] V] in
-/-- **Conditions propagated to a quotient of `V` are divisible.** Let `V` be a `ℚ_p`-module with
-continuous scalar multiplication and `L` a submodule of `Hⁿ(G, V)` with torsion-free quotient,
-that is, containing `y` whenever it contains `s • y` for a nonzero `s ∈ ℤ_p`; as every such `s`
-acts invertibly on `Hⁿ(G, V)`, these are the `ℚ_p`-subspaces. For every morphism `π : V ⟶ W`, for
-instance the quotient map `V → V/T` by a lattice, the image of `L` in `Hⁿ(G, W)` is divisible by
-every nonzero element of `ℤ_p`. The preimage of `L` along a morphism `T ⟶ V` has torsion-free
-quotient by `Submodule.isTorsionFree_quotient_comap`. -/
-theorem isSMulDivisible_map_coeffMap [TopologicalSpace G] [IsTopologicalGroup G]
-    [ContinuousConstSMul ℚ_[p] V] {W : TopRep.{v} ℤ_[p] G} (π : V ⟶ W) (n : ℕ)
-    (L : Submodule ℤ_[p] (continuousCohomology n V))
-    [Module.IsTorsionFree ℤ_[p] (continuousCohomology n V ⧸ L)] {s : ℤ_[p]} (hs : s ≠ 0) :
-    IsSMulDivisible s (L.map ((continuousCohomologyFunctor _ _ n).map π).hom.toLinearMap) :=
-  Submodule.isSMulDivisible_map _ <|
-    Submodule.isSMulDivisible_of_smul_mem (isSMulDivisible_continuousCohomology n hs)
-      fun y ↦ Submodule.isTorsionFree_quotient_iff.1 ‹_› s y (IsRegular.of_ne_zero hs)
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [Module.Finite ℤ_[p] T]
   (hι : Function.Bijective (ι.hom.toLinearMap.liftBaseChange ℚ_[p]))
 include hι
@@ -199,7 +131,7 @@ theorem isLocalizedModule_coeffMap_of_bijective (n : ℕ) :
   obtain ⟨W, hW, habs, σ, hσ⟩ := exists_isOpen_section_of_bijective hι
   exact isLocalizedModule_coeffMap ⟨s, hs, fun a ha ↦ hker a ha⟩
     (TopRep.exists_map_eq_smul_of_isOpen W hW habs σ hσ)
-    (fun _ hs ↦ exists_smul_eq_id hs) n
+    (fun _ hs ↦ TopRep.exists_smul_eq_id ℚ_[p] (nonZeroDivisors.ne_zero hs)) n
 
 /-- **Rationalisation of lattice cohomology** (Rubin, *Euler Systems*, Appendix B, §2,
 Proposition 2.4). For a compact group `G`, a finitely generated `ℤ_p`-module `T`, a

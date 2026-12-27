@@ -96,11 +96,11 @@ example [Module ℚ_[p] V] [IsScalarTower ℤ_[p] ℚ_[p] V] [ContinuousConstSMu
     (π : V ⟶ W) [Module.IsTorsionFree ℤ_[p] (continuousCohomology n V ⧸ L)] :
     TauCeti.IsSMulDivisible (p : ℤ_[p])
       (L.map ((continuousCohomologyFunctor _ _ n).map π).hom.toLinearMap) :=
-  isSMulDivisible_map_coeffMap π n L (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  isSMulDivisible_map_coeffMap ℚ_[p] π n L (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
 
 /-- The cohomology of the trivial representation `ℚ_p` is divisible by `p`. -/
 example : TauCeti.IsSMulDivisible (p : ℤ_[p])
     (continuousCohomology n (TopRep.of (ContRepresentation.trivial ℤ_[p] G ℚ_[p]))) :=
-  isSMulDivisible_continuousCohomology n (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
+  isSMulDivisible_continuousCohomology ℚ_[p] n (by exact_mod_cast (Fact.out : p.Prime).ne_zero)
 
 end Propagation
