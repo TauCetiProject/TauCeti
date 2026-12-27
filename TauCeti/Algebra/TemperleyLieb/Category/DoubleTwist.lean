@@ -22,7 +22,8 @@ second twist is the one by the parity involution of the twisted category
 ## Main declarations
 
 * `TauCeti.TLCat.twistedParity`: the parity involution of the twisted category.
-* `TauCeti.TLCat.parityTwist_inverse_app_hom`: the inverse twist is given by the same sign.
+* `TauCeti.TLCat.parityTwist_inverse_app_hom`, `TauCeti.TLCat.parityTwist_inverse_app_inv`: the
+  inverse twist is given by the same sign.
 * `TauCeti.TLCat.parityTwist_inverse_instMonoidalCategory`: twisting twice gives back the monoidal
   structure of the Temperley–Lieb category.
 * `TauCeti.TLCat.ofInvolution_twistedParity`: the inverse twist is the twist by the parity
@@ -46,6 +47,7 @@ abbrev twistedParity : 𝟭 (parityTwist R δ).Twisted ⟶ 𝟭 (parityTwist R �
   (parityTwist R δ).twistedEnd (parity R δ)
 
 /-- The square of the parity involution of the twist is the identity. -/
+@[simp]
 theorem twistedParity_comp_twistedParity : twistedParity R δ ≫ twistedParity R δ = 𝟙 _ :=
   (parityTwist R δ).twistedEnd_comp_self parity_comp_parity
 
@@ -55,18 +57,25 @@ theorem parityTwist_inverse_app_hom (X Y Z : TLCat R δ) :
       (((-1) ^ (X.as * Y.as * Z.as) : ℤˣ) • 𝟙 (X ⊗ Y ⊗ Z) : X ⊗ Y ⊗ Z ⟶ X ⊗ Y ⊗ Z) :=
   ((parityTwist R δ).inverse_app_hom X Y Z).trans (parityTwist_app_inv X Y Z)
 
+/-- The inverses of the automorphisms of the inverse of the parity twist are given by the same sign.
+-/
+theorem parityTwist_inverse_app_inv (X Y Z : TLCat R δ) :
+    ((parityTwist R δ).inverse.app X Y Z).inv =
+      (((-1) ^ (X.as * Y.as * Z.as) : ℤˣ) • 𝟙 (X ⊗ Y ⊗ Z) : X ⊗ Y ⊗ Z ⟶ X ⊗ Y ⊗ Z) :=
+  ((parityTwist R δ).inverse_app_inv X Y Z).trans (parityTwist_app_hom X Y Z)
+
 /-- **When `2` is invertible, the inverse of the parity twist is the twist by the parity
 involution** of the twisted category. -/
 theorem ofInvolution_twistedParity [Invertible (2 : R)] :
     AssociatorTwist.ofInvolution R (twistedParity R δ) twistedParity_comp_twistedParity =
       (parityTwist R δ).inverse := by
-  refine AssociatorTwist.ext fun X Y Z ↦ ?_
-  have h := congrArg (fun t ↦ (t.app X Y Z).hom) (parityTwist_eq_ofInvolution R δ)
-  rw [AssociatorTwist.ofInvolution_app_hom, AssociatorTwist.oddPart_twistedEnd,
-    AssociatorTwist.oddPart_twistedEnd, AssociatorTwist.oddPart_twistedEnd]
-  -- The tensor product and the linear structure of the twisted category are those of `TLCat R δ`.
-  exact (AssociatorTwist.ofInvolution_app_hom R parity_comp_parity X Y Z).symm.trans
-    (h.symm.trans ((parityTwist_app_hom X Y Z).trans (parityTwist_inverse_app_hom X Y Z).symm))
+  have key (w : AssociatorTwist (TLCat R δ))
+      (hw : w = AssociatorTwist.ofInvolution R (parity R δ) parity_comp_parity) :
+      AssociatorTwist.ofInvolution R (w.twistedEnd (parity R δ))
+        (w.twistedEnd_comp_self parity_comp_parity) = w.inverse := by
+    subst hw
+    exact AssociatorTwist.ofInvolution_twistedEnd R parity_comp_parity
+  exact key _ (parityTwist_eq_ofInvolution R δ)
 
 /-- **Twisting twice by the parity gives back the Temperley–Lieb category**: the monoidal structures
 are equal, on the same category. -/
