@@ -17,6 +17,7 @@ import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Order.Interval.Basic
 

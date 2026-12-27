@@ -55,9 +55,6 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 
 ## Main declarations
 
-* `MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: for a differentiable
-  potential and a pointwise metric on a `C¹` manifold, the maximal curve stays in the initial
-  sublevel at every nonnegative time, even without uniqueness.
 * `TauCeti.contMDiffOn_maximalIntegralCurve_neg_mgradient`: a negative gradient trajectory is
   `C¹` on its interval of definition.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
@@ -128,26 +125,8 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- **The forward maximal curve stays in its initial sublevel.** For a differentiable potential
-and a pointwise metric, the value at each nonnegative time in the domain comes from a solution
-along which the potential is nonincreasing. The solutions chosen at different times need not
-agree. Outside the domain the maximal curve returns the initial point. -/
-theorem _root_.MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
-    [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ} {x : M}
-    (hf : MDifferentiable I 𝓘(ℝ) f) :
-    MapsTo (maximalIntegralCurve (-mgradient I f) x) (Ici 0) (f ⁻¹' Iic (f x)) := by
-  intro s hs
-  rw [mem_preimage, mem_Iic]
-  by_cases ht : s ∈ maximalIntegralCurveInterval (-mgradient I f) x
-  · obtain ⟨γ, a, b, hγ, hx, h₀, hₛ, he⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [he, ← hx]
-    exact hγ.antitoneOn_comp_neg_mgradient isPreconnected_Ioo (fun _ _ ↦ hf _) h₀ hₛ hs
-  · rw [maximalIntegralCurve_eq_of_not_mem ht]
-
-variable [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
+  [BoundarylessManifold I M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {x : M} {K : Set M} {t : ℝ}
