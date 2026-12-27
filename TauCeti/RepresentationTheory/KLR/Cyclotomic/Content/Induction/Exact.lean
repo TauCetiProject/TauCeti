@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction.Exact
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Projective
-public import TauCeti.RingTheory.Morita.Corner.Induction.Exact
 
 /-!
 # Exactness of cyclotomic induction
@@ -27,38 +27,3 @@ underlying modules. Taking `ν = Finsupp.single i 1` gives exactness of cyclotom
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
   Khovanov–Lauda–Rouquier algebras*, Theorem 4.5 and Corollary 4.6.
 -/
-
-public section
-
-open CategoryTheory Limits
-
-open TauCeti.GradedModuleCat
-
-namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
-
-universe u₁ u₂ v
-
-variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (β ν : I →₀ ℕ)
-  [Fact P.IsHomogeneous]
-
-/-- Graded cyclotomic induction is exact because its underlying functor is exact. -/
-private theorem preservesFiniteLimitsAndColimits_gradedInductionFunctor :
-    PreservesFiniteLimits (gradedInductionFunctor.{u₁, u₂, v} P Λ β ν) ∧
-      PreservesFiniteColimits (gradedInductionFunctor.{u₁, u₂, v} P Λ β ν) :=
-  preservesFiniteLimitsAndColimits_of_compToModuleCatIso
-    (IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso
-        (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
-        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν)
-        (contentInductionMap P Λ β.degree ν.degree β ν)
-        (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx))
-
-/-- Graded cyclotomic induction preserves finite limits, including kernels. -/
-instance : PreservesFiniteLimits (gradedInductionFunctor.{u₁, u₂, v} P Λ β ν) :=
-  (preservesFiniteLimitsAndColimits_gradedInductionFunctor P Λ β ν).1
-
-/-- Graded cyclotomic induction preserves finite colimits, including cokernels. -/
-instance : PreservesFiniteColimits (gradedInductionFunctor.{u₁, u₂, v} P Λ β ν) :=
-  (preservesFiniteLimitsAndColimits_gradedInductionFunctor P Λ β ν).2
-
-end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
