@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.GeneratorMap
 
+import TauCeti.Algebra.Order.Ring.Ordering.PrimeCone
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Relations
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.SymbolGroup
+import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.RingTheory.MilnorK.Sign
 
 /-!
 # Checks for the Dennis–Stein relations
@@ -22,6 +28,10 @@ The Dennis–Stein symbols `⟨2, s⟩` in `K₂(ℤ/4)`, where every pair `(2, 
 
 The convention matters: with the symbol of the older literature, defined when `1 + r s` is a unit,
 the third entry of D2 would be `s + t + r s t`.
+
+Over an ordered field, such as `ℚ` or `ℝ`, the symbol `⟨-1, -2⟩` is the class `{-1, -1}`, which is
+not zero. Hence `⟨-1, -2⟩` is nonzero in `K₂(R)`, and so in `D(R)`, for every commutative ring `R`
+in which `-1` is not a sum of squares. In the older convention `(-1, -2)` would give `⟨1, -2⟩ = 0`.
 -/
 
 public section
@@ -69,5 +79,35 @@ theorem twoSymbol_two : twoSymbol 2 =
 example : DennisSteinGroup.toAlgebraicK2 (ZMod 4) (.symbol 2 2) =
     .ofMul (steinbergSymbol (-1) (-1) (.all _ _)) := by
   rw [DennisSteinGroup.toAlgebraicK2_symbol (isUnit_one_sub_two_mul 2), ← twoSymbol_two]
+
+section Semireal
+
+/-- The Dennis–Stein symbol `⟨-1, -2⟩` is nontrivial in `K₂(R)` for a semireal commutative ring `R`,
+such as an ordered field. Such a ring has a homomorphism to an ordered field, where
+`⟨-1, -2⟩ = {-1, -1}`. -/
+theorem toAlgebraicK2_symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
+    DennisSteinGroup.toAlgebraicK2 R (.symbol (-1) (-2)) ≠ 0 := by
+  intro h₀
+  obtain ⟨P, hP⟩ := isSemireal_iff_exists_isOrdering.1 ‹IsSemireal R›
+  obtain ⟨F, _, _, _, _, φ, -⟩ := (Subsemiring.isOrdering_iff_exists_ringHom P).1 hP
+  have hR : IsUnit (1 - (-1 : R) * -2) := ⟨-1, by push_cast; ring⟩
+  have h : DennisSteinGroup.symbol (-1 : F) (-2) = 0 := by
+    refine (DennisSteinGroup.toAlgebraicK2_bijective F).injective ?_
+    have := DennisSteinGroup.map_toAlgebraicK2 φ (.symbol (-1) (-2))
+    rw [h₀, DennisSteinGroup.map_symbol φ hR, map_neg, map_neg, map_one, map_ofNat] at this
+    rw [← this, toMul_zero, map_one, ofMul_one, map_zero]
+  have h' : SymbolGroup.symbol (-1 : Fˣ) (-1) = 0 := by
+    simpa [h, one_add_one_eq_two] using
+      (DennisSteinGroup.equivSymbolGroup_toDennisSteinGroup (.symbol (-1 : Fˣ) (-1))).symm
+  refine MilnorK.ofUnit_neg_one_pow_ne_zero (R := F) 2 ?_
+  rw [sq, ← MilnorK.coe_degreeTwoEquiv_symm_symbol, h', map_zero, ZeroMemClass.coe_zero]
+
+/-- `⟨-1, -2⟩` is nonzero in `D(R)` for a semireal commutative ring `R`, such as an ordered
+field. -/
+theorem symbol_neg_one_neg_two_ne_zero (R : Type*) [CommRing R] [IsSemireal R] :
+    DennisSteinGroup.symbol (-1 : R) (-2) ≠ 0 := fun h ↦
+  toAlgebraicK2_symbol_neg_one_neg_two_ne_zero R (by rw [h, map_zero])
+
+end Semireal
 
 end TauCeti.Examples.DennisSteinRelations

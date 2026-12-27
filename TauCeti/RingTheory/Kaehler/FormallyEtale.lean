@@ -42,7 +42,7 @@ ring over `R`: if the differentials `d aᵢ` of elements `aᵢ` of a formally sm
 form a basis of `Ω[T⁄R]`, then `T` is formally étale over `R[Xᵢ]` via `Xᵢ ↦ aᵢ`, and étale when `T`
 is smooth over `R` (`TauCeti.etale_aeval_of_basis`). Base changing along `R[Xᵢ] → R`, `Xᵢ ↦ 0`,
 the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
-(`Module.Basis.etale_quotient_span_range`).
+(`RingHom.Etale.etale_quotient_span_range`).
 
 ## Main declarations
 
@@ -63,8 +63,8 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
 * `Module.Basis.etale_aeval_localization_away_det`: after inverting the determinant of the
   differentials of finitely many elements in a basis of the differentials of a smooth algebra, it is
   étale over the polynomial ring on those elements;
-* `RingHom.Etale.etale_quotient_span_range`, `Module.Basis.etale_quotient_span_range`: the common
-  zero locus of étale coordinates, for instance of such elements, is étale over the base.
+* `RingHom.Etale.etale_quotient_span_range`: the common zero locus of étale coordinates is étale
+  over the base.
 * `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`: the Jacobian criterion at a
   prime `q` of a finitely presented algebra `A`, formally smooth at `q`: if the differentials of
   `a₁, …, aₙ ∈ A` reduce to a basis of the fibre of the differentials at `q`, then
@@ -87,7 +87,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module TensorProduct KaehlerDifferential
+open Module TensorProduct _root_.KaehlerDifferential
 
 variable (R S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
   [Algebra S T] [IsScalarTower R S T]
@@ -266,14 +266,6 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
   refine .of_equiv (Ideal.quotientEquivAlgOfEq A (I := J.map (algebraMap R W)) ?_)
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, map_aeval_idealOfVars]
 
-/-- If `W` is smooth over `A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then
-`W ⧸ (x)` is étale over `A`: `W` is étale over `A[Xᵢ]` via `Xᵢ ↦ xᵢ`
-(`TauCeti.etale_aeval_of_basis`), so this is `RingHom.Etale.etale_quotient_span_range`. -/
-theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
-    [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
-    (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
-    Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) :=
-  (TauCeti.etale_aeval_of_basis x b hb).etale_quotient_span_range
 
 end Module.Basis
 

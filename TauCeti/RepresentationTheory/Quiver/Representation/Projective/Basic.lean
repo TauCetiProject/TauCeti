@@ -34,8 +34,11 @@ identification of representations with left modules over the path algebra it is 
   isomorphism `(Pᵢ ⟶ M) ≃ₗ[k] Mᵢ` sending a morphism to the image of the trivial path. This is the
   universal property from which everything else here follows.
 * `TauCeti.projective_indecProjRep`: `Pᵢ` is a projective object of `TauCeti.QuiverRep k Q`.
-* `TauCeti.dimVector_indecProjRep`: the dimension vector of `Pᵢ` counts the paths out of `i`, and
-  `TauCeti.not_isZero_indecProjRep`: `Pᵢ` is nonzero.
+* `TauCeti.indecProjRep_map_injective`: every path acts injectively on `Pᵢ`. So a
+  subrepresentation of `Pᵢ` has dimension at the start of a path at most its dimension at the end,
+  if the latter is finite (`TauCeti.dimVector_le_dimVector_of_mono_indecProjRep`).
+* `TauCeti.finrank_indecProjRep_obj`: the dimension of `Pᵢ` at `j` is the number of paths `i → j`,
+  and `TauCeti.not_isZero_indecProjRep`: `Pᵢ` is nonzero.
 * `TauCeti.finrank_hom_indecProjRep_indecProjRep`: `dim Hom(Pᵢ, Pⱼ)` is the number of paths
   `j → i`, the path-counting form of the Cartan matrix of a path algebra. Its acyclic consequence,
   that `Pᵢ` is then a brick, is in
@@ -59,8 +62,8 @@ proved here is projectivity, and the universal property that makes `Pᵢ` the re
 category on `Q`, so a module at each vertex and a map along each arrow suffice, and Mathlib
 supplies functoriality along path concatenation. No definition here exposes its body. Downstream
 names an element of `(Pᵢ)_j` through the basis `indecProjRepBasis`, indexed by the paths `i → j`,
-and every public lemma — on the action of a path, on the morphism attached to an element of the
-target, on the universal property — is stated on those basis vectors; anyone who wants the
+and the public lemmas that compute — the action of a path, the morphism attached to an element of
+the target, the universal property — are stated on those basis vectors; anyone who wants the
 underlying free module has the explicit transport `(indecProjRepBasis k i j).repr`. The lemmas that
 name finitely supported functions directly are private to this file.
 
@@ -176,15 +179,38 @@ theorem indecProjRep_map_basis (i : Q) {a b : Q} (p : Quiver.Path a b) (q : Quiv
     (indecProjRep k Q i).map p (indecProjRepBasis k i a q) = indecProjRepBasis k i b (q.comp p) :=
   indecProjRep_map_single i p q 1
 
+/-- **Every path acts injectively on `Pᵢ`**: concatenation with a path `p : a → b` is injective on
+the paths `i → a`. -/
+theorem indecProjRep_map_injective (i : Q) {a b : Q} (p : Quiver.Path a b) :
+    Function.Injective ((indecProjRep k Q i).map p).hom := by
+  rw [indecProjRep_map]
+  exact Finsupp.mapDomain_injective p.comp_injective_left
+
+/-- **Dimensions grow along paths in a subrepresentation of `Pᵢ`**: every path `p : a → b` acts
+injectively on `Pᵢ`, hence on a subrepresentation `Y`, so `Y` has dimension at `a` at most its
+dimension at `b`, if the latter is finite. -/
+theorem dimVector_le_dimVector_of_mono_indecProjRep {i a b : Q} (p : Quiver.Path a b)
+    {Y : QuiverRep.{u, v, w, max u v w} k Q} (f : Y ⟶ indecProjRep k Q i) [Mono f]
+    [FiniteDimensional k (Y.obj ((Paths.of Q).obj b))] : dimVector Y a ≤ dimVector Y b := by
+  have : Mono ((indecProjRep k Q i).map p) :=
+    (ModuleCat.mono_iff_injective _).2 (indecProjRep_map_injective i p)
+  -- `p` acting on `Y` followed by `f` at `b` is `f` at `a` followed by `p` acting on `Pᵢ`, a
+  -- monomorphism, so `p` acts on `Y` by a monomorphism
+  have hY := (ModuleCat.mono_iff_injective _).1 (mono_of_mono_fac (f.naturality p))
+  rw [dimVector_apply, dimVector_apply]
+  exact LinearMap.finrank_le_finrank_of_injective hY
+
 instance finiteDimensional_indecProjRep_obj (i j : Q) [Finite (Quiver.Path i j)] :
     FiniteDimensional k ((indecProjRep k Q i).obj j) :=
   Module.Finite.of_basis (indecProjRepBasis k i j)
 
-/-- The dimension vector of `Pᵢ` counts, at each vertex, the paths from `i` to it. With infinitely
-many paths `i → j` both sides are `0`, by the conventions for `Module.finrank` and `Nat.card`. -/
-theorem dimVector_indecProjRep (i j : Q) :
-    dimVector (indecProjRep k Q i) j = Nat.card (Quiver.Path i j) := by
-  rw [dimVector_apply, Paths.of_obj, Module.finrank_eq_nat_card_basis (indecProjRepBasis k i j)]
+/-- The dimension of the vector space `Pᵢ` puts at `j` is the number of paths `i → j`. With
+infinitely many such paths both sides are `0`, by the conventions for `Module.finrank` and
+`Nat.card`. -/
+@[simp]
+theorem finrank_indecProjRep_obj (i j : Q) :
+    Module.finrank k ((indecProjRep k Q i).obj j) = Nat.card (Quiver.Path i j) :=
+  Module.finrank_eq_nat_card_basis (indecProjRepBasis k i j)
 
 /-! ### The universal property -/
 
@@ -360,7 +386,7 @@ theorem finrank_hom_indecProjRep (i : Q) (M : QuiverRep k Q) :
 `Hom(Pᵢ, Pⱼ)` is the number of paths `j → i`. -/
 theorem finrank_hom_indecProjRep_indecProjRep (i j : Q) :
     Module.finrank k (indecProjRep k Q i ⟶ indecProjRep k Q j) = Nat.card (Quiver.Path j i) := by
-  rw [finrank_hom_indecProjRep, dimVector_indecProjRep]
+  rw [finrank_hom_indecProjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-- The representation `Pᵢ` is nonzero: the basis vector of the trivial path at `i` is a nonzero
 element of `(Pᵢ)_i`. -/

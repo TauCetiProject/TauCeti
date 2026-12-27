@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Data.Sum.Interval
 public import TauCeti.Order.Grade
+import TauCeti.Order.Sum.Cover
 
 /-!
 # The join of two posets
@@ -283,23 +284,17 @@ end Icc
 @[simp]
 theorem inl_covBy_inl [Preorder P] [OrderTop P] [Preorder Q] [Bot Q] {a b : {x : P // x ≠ ⊤}} :
     (inl a : PosetJoin P Q) ⋖ inl b ↔ (a : P) ⋖ b := by
-  refine ⟨fun h => ⟨inl_lt_inl.1 h.1, fun c hac hcb => ?_⟩, fun h => ⟨inl_lt_inl.2 h.1, ?_⟩⟩
-  · exact h.2 (c := inl ⟨c, (hcb.trans_le le_top).ne⟩) (inl_lt_inl.2 hac) (inl_lt_inl.2 hcb)
-  · intro c hac hcb
-    cases c with
-    | inl c => exact h.2 (inl_lt_inl.1 hac) (inl_lt_inl.1 hcb)
-    | inr c => exact not_inr_lt_inl _ _ hcb
+  refine Sum.Lex.inl_covBy_inl_iff.trans
+    ⟨fun h => ⟨h.1, fun c hac hcb => ?_⟩, fun h => CovBy.of_image (OrderEmbedding.subtype _) h⟩
+  exact h.2 (c := ⟨c, (hcb.trans_le le_top).ne⟩) hac hcb
 
 /-- The covers inside the second part of the join are the covers of `Q`. -/
 @[simp]
 theorem inr_covBy_inr [Preorder P] [Top P] [Preorder Q] [OrderBot Q] {a b : {y : Q // y ≠ ⊥}} :
     (inr a : PosetJoin P Q) ⋖ inr b ↔ (a : Q) ⋖ b := by
-  refine ⟨fun h => ⟨inr_lt_inr.1 h.1, fun c hac hcb => ?_⟩, fun h => ⟨inr_lt_inr.2 h.1, ?_⟩⟩
-  · exact h.2 (c := inr ⟨c, (bot_le.trans_lt hac).ne'⟩) (inr_lt_inr.2 hac) (inr_lt_inr.2 hcb)
-  · intro c hac hcb
-    cases c with
-    | inl c => exact not_inr_lt_inl _ _ hac
-    | inr c => exact h.2 (inr_lt_inr.1 hac) (inr_lt_inr.1 hcb)
+  refine Sum.Lex.inr_covBy_inr_iff.trans
+    ⟨fun h => ⟨h.1, fun c hac hcb => ?_⟩, fun h => CovBy.of_image (OrderEmbedding.subtype _) h⟩
+  exact h.2 (c := ⟨c, (bot_le.trans_lt hac).ne'⟩) hac hcb
 
 variable [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q]
 
@@ -308,14 +303,10 @@ the other is a coatom of `P`. -/
 @[simp]
 theorem inl_covBy_inr {a : {x : P // x ≠ ⊤}} {b : {y : Q // y ≠ ⊥}} :
     (inl a : PosetJoin P Q) ⋖ inr b ↔ (a : P) ⋖ ⊤ ∧ ⊥ ⋖ (b : Q) := by
-  refine ⟨fun h => ⟨⟨lt_top_iff_ne_top.2 a.property, fun c hac hct => ?_⟩,
-    ⟨bot_lt_iff_ne_bot.2 b.property, fun c hbc hcb => ?_⟩⟩, fun h => ⟨inl_lt_inr a b, ?_⟩⟩
-  · exact h.2 (c := inl ⟨c, hct.ne⟩) (inl_lt_inl.2 hac) (inl_lt_inr _ _)
-  · exact h.2 (c := inr ⟨c, hbc.ne'⟩) (inl_lt_inr _ _) (inr_lt_inr.2 hcb)
-  · intro c hac hcb
-    cases c with
-    | inl c => exact h.1.2 (inl_lt_inl.1 hac) (lt_top_iff_ne_top.2 c.property)
-    | inr c => exact h.2.2 (bot_lt_iff_ne_bot.2 c.property) (inr_lt_inr.1 hcb)
+  refine Sum.Lex.inl_covBy_inr_iff.trans (and_congr ?_ ?_)
+  · simp [isMax_iff_forall_not_lt, CovBy, lt_top_iff_ne_top, a.property, ← Subtype.coe_lt_coe,
+      not_imp_comm]
+  · simp [isMin_iff_forall_not_lt, CovBy, bot_lt_iff_ne_bot, b.property, ← Subtype.coe_lt_coe]
 
 section Grade
 
