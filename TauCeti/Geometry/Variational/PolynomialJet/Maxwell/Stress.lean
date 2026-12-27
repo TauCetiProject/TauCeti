@@ -34,9 +34,8 @@ Neither the improvement nor the balance law needs a nondegenerate inverse metric
 ## References
 
 * E. Noether, *Invariante Variationsprobleme* (1918), for currents of variational symmetries.
-* *Quantum Field Theory* (handwritten lecture notes, 2001), physical p. 47 of the 121-page
-  scan listed as *Quantum Field Theory - Borcherds* in the LocalVariationalFieldTheory
-  source inventory, for the comparison of the canonical and gauge-invariant tensors.
+* *Quantum Field Theory*, handwritten lecture notes (2001), 121-page scan, physical p. 47,
+  for the comparison of the canonical and gauge-invariant stress tensors.
 -/
 
 public section

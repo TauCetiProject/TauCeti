@@ -16,6 +16,15 @@ mixed derivatives then makes the added term disappear from the field strength.
 The raised field strength and the Maxwell Lagrangian are fixed as well. This
 calculation allows a field-dependent jet expression `ε` and does not require a
 symmetric coefficient matrix or an inverse for the substitution.
+
+## Main results
+
+* `PolynomialJet.totalDeriv_maxwellGaugeShift` commutes the substitution past a total derivative.
+* `PolynomialJet.maxwellGaugeShift_fieldStrength` and
+  `PolynomialJet.maxwellGaugeShift_raisedFieldStrength` give invariance with both indices
+  lowered and both indices raised, respectively.
+* `PolynomialJet.maxwellGaugeShift_maxwellLagrangian` gives finite gauge invariance of the
+  Lagrangian when two is invertible.
 -/
 
 public section
@@ -56,12 +65,14 @@ theorem maxwellGaugeShift_X_inr (ε : PolynomialJet R ι (ι ⊕ β)) (b : β) (
   rw [maxwellGaugeShift_def, substitution_X_field, maxwellGauge_inr, add_zero,
     iteratedTotalDeriv_X_field, zero_add]
 
+/-- The prolonged gauge substitution commutes with every total derivative. -/
 @[simp]
 theorem totalDeriv_maxwellGaugeShift (ε : PolynomialJet R ι (ι ⊕ β)) (j : ι)
     (p : PolynomialJet R ι (ι ⊕ β)) :
     totalDeriv j (maxwellGaugeShift ε p) = maxwellGaugeShift ε (totalDeriv j p) :=
   totalDeriv_substitution _ _ _
 
+/-- The finite gauge substitution `A ↦ A + dε` preserves the Maxwell field strength. -/
 @[simp]
 theorem maxwellGaugeShift_fieldStrength (ε : PolynomialJet R ι (ι ⊕ β)) (μ ν : ι) :
     maxwellGaugeShift ε (fieldStrength μ ν) = fieldStrength μ ν := by
@@ -69,12 +80,14 @@ theorem maxwellGaugeShift_fieldStrength (ε : PolynomialJet R ι (ι ⊕ β)) (�
     pow_one, Derivation.coeFn_coe]
   rw [totalDeriv_comm μ ν, add_sub_add_right_eq_sub]
 
+/-- Raising both indices with any coefficient matrix preserves gauge invariance. -/
 @[simp]
 theorem maxwellGaugeShift_raisedFieldStrength (ε : PolynomialJet R ι (ι ⊕ β))
     (g : Matrix ι ι R) (μ ν : ι) :
     maxwellGaugeShift ε (raisedFieldStrength g μ ν) = raisedFieldStrength g μ ν := by
   simp only [raisedFieldStrength_def, map_sum, map_smul, maxwellGaugeShift_fieldStrength]
 
+/-- The Maxwell Lagrangian is invariant under `A ↦ A + dε` for any coefficient matrix `g`. -/
 @[simp]
 theorem maxwellGaugeShift_maxwellLagrangian [Invertible (2 : R)]
     (ε : PolynomialJet R ι (ι ⊕ β))
