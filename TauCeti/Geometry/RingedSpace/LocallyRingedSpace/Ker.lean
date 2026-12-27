@@ -138,6 +138,16 @@ theorem map_stalkMap_comp (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).S
 
 variable {p : X' ⟶ X} {f : X ⟶ Y} {f' : X' ⟶ Y'} {q : Y' ⟶ Y}
 
+/-- In a commutative square, the extension of the stalks of an ideal sheaf does not depend on the way
+around the square. -/
+theorem map_stalkMap_eq_of_comp_eq (𝒥 : (SheafOfModules.unit (ringCatSheaf Y.sheaf)).Submodule)
+    (h : p ≫ f = f' ≫ q) (x : X') :
+    ((𝒥.stalkIdeal (R := Y.sheaf) (f.base (p.base x))).map (f.stalkMap (p.base x)).hom).map
+        (p.stalkMap x).hom =
+      ((𝒥.stalkIdeal (R := Y.sheaf) (q.base (f'.base x))).map (q.stalkMap (f'.base x)).hom).map
+        (f'.stalkMap x).hom := by
+  rw [← map_stalkMap_comp, ← map_stalkMap_comp, h]
+
 /-- In a commutative square, the kernel of the base change `f'` contains the pullback of the kernel
 of `f`, on stalks. -/
 theorem map_stalkIdeal_ker_le (h : p ≫ f = f' ≫ q) (y : Y') :

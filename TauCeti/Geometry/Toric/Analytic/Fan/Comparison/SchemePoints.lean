@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Fan.ProjectiveSpace.Proj
 public import TauCeti.Geometry.Toric.Analytic.AffinePoint.PointTopology
 public import TauCeti.Geometry.Toric.Analytic.Fan.Comparison.TorusAction
-public import TauCeti.Geometry.Toric.Analytic.Fan.ProjectiveSpace.Compact
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
@@ -28,10 +26,7 @@ open embeddings for the chart topology (`TauCeti.SchemePointTopology.isOpenEmbed
 and cover all complex points, so continuity of the inverse comparison may be checked on them.
 
 Consequently the toric results transfer to the chart topology: for a nonempty regular fan the
-complex points are compact exactly when the fan is complete, and the complex points of the
-projective space `Proj ℂ[X_0, …, X_n]`, the projective spectrum of the symmetric algebra of
-`ℂ^{n+1}`, are compact. The latter is the input from projective geometry to the comparison of
-proper morphisms with proper maps on complex points.
+complex points are compact exactly when the fan is complete.
 
 ## Main declarations
 
@@ -42,8 +37,6 @@ proper morphisms with proper maps on complex points.
   chart topology.
 * `TauCeti.Toric.Fan.compactSpace_points_iff_isComplete`: for a nonempty regular fan, the points
   are compact exactly when the fan is complete.
-* `TauCeti.Toric.compactSpace_points_projToSpec`: the complex points of `Proj ℂ[X_0, …, X_n]`
-  are compact.
 
 ## References
 
@@ -173,27 +166,5 @@ theorem compactSpace_points_iff_isComplete (hΦ : Φ.IsRegular) (hΦ0 : Nonempty
     fun _ ↦ Φ.algebraicComplexPointHomeomorph.compactSpace⟩
 
 end Fan
-
-open SchemePointTopology TauCeti.SymmetricAlgebra
-
-attribute [local instance] SchemePointTopology.topology
-
-/-- **Complex projective space is compact.** The complex points of `Proj ℂ[X_0, …, X_n]`, the
-projective spectrum of the symmetric algebra of `ℂ^{n+1}`, are compact for the chart
-topology. -/
-instance compactSpace_points_projToSpec (n : ℕ) :
-    CompactSpace (Points (R := ℂ) (projToSpec ℂ (Option (Fin n) → ℂ))) := by
-  let b := Pi.basisFun ℤ (Fin n)
-  let hi := isIntegralLattice_intCast n
-  let g := Fan.projectiveSpaceToProj b hi
-  have hg : g ≫ projToSpec ℂ (Option (Fin n) → ℂ) =
-      (Fan.projectiveSpace b hi).algebraicRealizationStructureMap := by
-    rw [← over_eq_projToSpec, comp_over, Fan.algebraicRealization_over]
-  have := (Fan.compactSpace_points_iff_isComplete (Fan.isRegular_projectiveSpace b hi)
-    ⟨⟨⊥, Fan.bot_mem_projectiveSpace_cones b hi⟩⟩).2 (Fan.isComplete_projectiveSpace b hi)
-  refine Function.Surjective.compactSpace (continuous_map g hg) fun y ↦ ?_
-  refine ⟨⟨y.val ≫ inv g, ?_⟩, Subtype.ext ?_⟩
-  · rw [Category.assoc, ← hg, IsIso.inv_hom_id_assoc, y.property]
-  · simp
 
 end TauCeti.Toric
