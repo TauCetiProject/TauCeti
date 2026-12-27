@@ -12,16 +12,19 @@ public import TauCeti.Analysis.Semigroups.Basic
 
 Time-shifted orbit and operator increments factor through the earlier time operator.
 These identities and the operator norm estimate control how an initial increment propagates
-along a strongly continuous semigroup.
+along a strongly continuous semigroup. Along a contraction semigroup the norm of an orbit is
+nonincreasing (`TauCeti.Semigroups.ContractionSemigroup.antitone_norm_apply`).
 -/
 
 public section
 noncomputable section
 open scoped NNReal Topology
 
-namespace TauCeti.Semigroups.StronglyContinuousSemigroup
+namespace TauCeti.Semigroups
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+namespace StronglyContinuousSemigroup
 
 /-- An orbit increment at a sum of times is the earlier operator applied to the initial
 increment. -/
@@ -42,4 +45,22 @@ theorem norm_increment_operator_le (S :
   rw [h]
   exact ContinuousLinearMap.opNorm_comp_le _ _
 
-end TauCeti.Semigroups.StronglyContinuousSemigroup
+end StronglyContinuousSemigroup
+
+namespace ContractionSemigroup
+
+/-- The norm of an orbit of a contraction semigroup is nonincreasing in time. -/
+theorem antitone_norm_apply (S : ContractionSemigroup X) (x : X) : Antitone fun t ↦ ‖S t x‖ := by
+  intro s t hst
+  obtain ⟨r, rfl⟩ := exists_add_of_le hst
+  have h : S (s + r) x = S r (S s x) := by
+    rw [add_comm, ← toStronglyContinuousSemigroup_apply,
+      StronglyContinuousSemigroup.map_add_apply, toStronglyContinuousSemigroup_apply,
+      toStronglyContinuousSemigroup_apply]
+  dsimp only
+  rw [h]
+  exact (S r).le_of_opNorm_le (S.contracting r) _ |>.trans_eq (one_mul _)
+
+end ContractionSemigroup
+
+end TauCeti.Semigroups
