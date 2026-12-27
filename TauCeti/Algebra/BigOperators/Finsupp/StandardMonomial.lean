@@ -156,16 +156,8 @@ theorem standardMonomial_mem_of_forall_le [Semiring R] {U : Submodule R R} {x : 
     {f : ι →₀ ℕ} {i : ι} (hi : f i ≠ 0) (hU : ∀ j, i ≤ j → x j ∈ U) :
     standardMonomial x f ∈ U := by
   have hmem : i ∈ f.toMultiset.sort := by simpa using hi
-  have hsort := Multiset.pairwise_sort f.toMultiset (· ≤ ·)
-  rw [standardMonomial_def]
-  obtain h | ⟨l, j, h⟩ := List.eq_nil_or_concat f.toMultiset.sort
-  · simp [h] at hmem
-  rw [h, List.concat_eq_append] at hmem hsort ⊢
-  have hij : i ≤ j := by
-    rcases List.mem_append.1 hmem with hi | hi
-    · exact (List.pairwise_append.1 hsort).2.2 i hi j (List.mem_singleton_self j)
-    · exact (List.mem_singleton.1 hi).le
-  rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
-  exact U.smul_mem _ (hU j hij)
+  rw [standardMonomial_def, ← List.dropLast_append_getLast (List.ne_nil_of_mem hmem),
+    List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
+  exact U.smul_mem _ (hU _ ((Multiset.pairwise_sort _ _).rel_getLast hmem))
 
 end TauCeti
