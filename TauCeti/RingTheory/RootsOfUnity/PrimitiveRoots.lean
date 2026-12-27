@@ -48,6 +48,9 @@ A primitive root of unity in an extension of a field pulls back: if `ζ` is a pr
 If `q²` is a primitive `l`-th root of unity, then `q^(l(l+1)) = (-1)^(l+1)`, the sign that appears
 when quantum binomial coefficients are evaluated at such a `q`.
 
+A primitive `r`-th root of unity with `3 ≤ r` gives an `r`-th root of unity avoiding `1` and any
+one prescribed value.
+
 The product of all `n`-th roots of unity is `(-1) ^ (n + 1)`, read off from the constant term of
 `X ^ n - 1`.
 
@@ -162,6 +165,17 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     {n a d : ℕ} (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (k : ℕ) :
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
+
+/-- A primitive `r`-th root of unity `ζ` with `3 ≤ r` yields an `r`-th root of unity different
+from `1` and from any prescribed `v`: one of `ζ` and `ζ ^ 2` will do. -/
+theorem _root_.IsPrimitiveRoot.exists_pow_eq_one_ne {M : Type*} [CommMonoid M] {r : ℕ} {ζ : M}
+    (hζ : IsPrimitiveRoot ζ r) (hr : 3 ≤ r) (v : M) : ∃ β : M, β ^ r = 1 ∧ β ≠ 1 ∧ β ≠ v := by
+  by_cases hv : ζ = v
+  · refine ⟨ζ ^ 2, by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow],
+      hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by omega), fun h ↦ ?_⟩
+    exact absurd (hζ.pow_inj (i := 2) (j := 1) (by omega) (by omega) (by rw [pow_one, h, hv]))
+      (by norm_num)
+  · exact ⟨ζ, hζ.pow_eq_one, hζ.ne_one (by omega), hv⟩
 
 /-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
 root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
