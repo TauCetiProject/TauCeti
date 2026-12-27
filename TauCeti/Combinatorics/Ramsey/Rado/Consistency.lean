@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Combinatorics.Ramsey.Rado.Sufficiency
 
@@ -17,19 +16,21 @@ import TauCeti.Data.Matrix.Block
 Finitely many systems are partition regular together, in disjoint variables, exactly when each of
 them is. By Rado's theorem this is a statement about the columns condition: the partitions of the
 columns of the systems into blocks are merged index by index. Consequently, for every colouring
-with finitely many colours, one colour class contains a positive solution of every partition
-regular system.
+with finitely many colours, one colour class contains a positive solution of every finite partition
+regular rational system.
 
 ## Main results
 
-* `Matrix.ColumnsCondition.fromCols`, `Matrix.columnsCondition_of_forall_submatrix_sigma`: a matrix
+* `Matrix.columnsCondition_of_forall_submatrix_sigma`, `Matrix.ColumnsCondition.fromCols`: a matrix
   satisfies the columns condition if its columns split into families that do.
+* `Matrix.columnsCondition_fromBlocks_iff`, `Matrix.columnsCondition_blockDiagonal'_iff`: systems in
+  disjoint variables satisfy the columns condition together exactly when each of them does.
 * `Matrix.IsPartitionRegular.fromBlocks`, `Matrix.isPartitionRegular_fromBlocks_iff`: **Rado's
   consistency theorem** for two systems in disjoint variables.
 * `Matrix.IsPartitionRegular.blockDiagonal'`, `Matrix.isPartitionRegular_blockDiagonal'_iff`: the
   same for finitely many systems.
-* `Matrix.exists_color_forall_isPartitionRegular`: one colour class solves every partition regular
-  system.
+* `Matrix.exists_color_forall_isPartitionRegular`: one colour class solves every finite
+  partition regular rational system.
 
 ## References
 
@@ -41,41 +42,13 @@ public section
 
 open Finset
 
+universe u v
+
 namespace Matrix
 
 variable {ι ι' κ κ' : Type*} [Fintype κ] [Fintype κ']
 
 /-! ### Merging families of columns -/
-
-/-- A partition of the columns that witnesses the columns condition still does after adding empty
-blocks at the end. -/
-theorem sum_col_mem_span_castLE {A : Matrix ι κ ℚ} {t T : ℕ} {b : κ → Fin t}
-    (hb : ∀ s, ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}))
-    (h : t ≤ T) (s : Fin T) : ∑ i with (b i).castLE h = s, A.col i ∈
-      Submodule.span ℚ (A.col '' {i | (b i).castLE h < s}) := by
-  by_cases hs : (s : ℕ) < t
-  · simpa [Fin.ext_iff, Fin.lt_def] using hb ⟨s, hs⟩
-  · rw [filter_false_of_mem fun i _ hi ↦ hs (by rw [← hi]; exact (b i).isLt), sum_empty]
-    exact zero_mem _
-
-/-- If two matrices with the same rows satisfy the columns condition, so does the matrix with the
-columns of both. -/
-theorem ColumnsCondition.fromCols {A : Matrix ι κ ℚ} {B : Matrix ι κ' ℚ}
-    (hA : A.ColumnsCondition) (hB : B.ColumnsCondition) :
-    (Matrix.fromCols A B).ColumnsCondition := by
-  obtain ⟨t, a, ha⟩ := columnsCondition_iff.1 hA
-  obtain ⟨u, b, hb⟩ := columnsCondition_iff.1 hB
-  refine columnsCondition_iff.2 ⟨max t u, Sum.elim (fun i ↦ (a i).castLE (le_max_left t u))
-    fun i ↦ (b i).castLE (le_max_right t u), fun s ↦ ?_⟩
-  have h₁ := sum_col_mem_span_castLE ha (le_max_left t u) s
-  have h₂ := sum_col_mem_span_castLE hb (le_max_right t u) s
-  rw [sum_filter] at h₁ h₂ ⊢
-  rw [Fintype.sum_sum_type]
-  refine add_mem (Submodule.span_mono ?_ h₁) (Submodule.span_mono ?_ h₂)
-  · rintro _ ⟨i, hi, rfl⟩
-    exact ⟨Sum.inl i, hi, rfl⟩
-  · rintro _ ⟨i, hi, rfl⟩
-    exact ⟨Sum.inr i, hi, rfl⟩
 
 variable {o : Type*} [Fintype o] {m n : o → Type*} [∀ c, Fintype (n c)]
 
@@ -92,16 +65,24 @@ theorem columnsCondition_of_forall_submatrix_sigma {A : Matrix ι (Σ c, n c) �
   rintro _ ⟨i, hi, rfl⟩
   exact ⟨⟨c, i⟩, hi, rfl⟩
 
-/-! ### Systems in disjoint variables -/
+/-- If two matrices with the same rows satisfy the columns condition, so does the matrix with the
+columns of both. -/
+theorem ColumnsCondition.fromCols {κ : Type u} {κ' : Type v} [Fintype κ] [Fintype κ']
+    {A : Matrix ι κ ℚ} {B : Matrix ι κ' ℚ}
+    (hA : A.ColumnsCondition) (hB : B.ColumnsCondition) :
+    (Matrix.fromCols A B).ColumnsCondition := by
+  -- Index the two families of columns by `Bool`, lifted to a common universe.
+  let e : (Σ b : Bool, bif b then ULift.{u} κ' else ULift.{v} κ) ≃ κ ⊕ κ' :=
+    (Equiv.sumEquivSigmaBool _ _).symm.trans (Equiv.sumCongr Equiv.ulift Equiv.ulift)
+  let _ (b : Bool) : Fintype (bif b then ULift.{u} κ' else ULift.{v} κ) := by
+    cases b <;> dsimp only [cond] <;> infer_instance
+  refine (columnsCondition_submatrix_equiv_iff _ e).1
+    (columnsCondition_of_forall_submatrix_sigma fun b ↦ ?_)
+  cases b
+  · exact hA.submatrix_equiv Equiv.ulift
+  · exact hB.submatrix_equiv Equiv.ulift
 
-/-- If every solution of `B x = 0` restricts along `f` to a solution of `A y = 0`, then `A` is
-partition regular when `B` is. -/
-theorem IsPartitionRegular.of_comp {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ}
-    (hB : B.IsPartitionRegular) (f : κ → κ')
-    (h : ∀ x : κ' → ℚ, B *ᵥ x = 0 → A *ᵥ (x ∘ f) = 0) : A.IsPartitionRegular :=
-  isPartitionRegular_iff.2 fun r χ ↦
-    let ⟨x, hx, hBx, hχ⟩ := isPartitionRegular_iff.1 hB r χ
-    ⟨x ∘ f, fun _ ↦ hx _, h _ hBx, fun _ _ ↦ hχ _ _⟩
+/-! ### Systems in disjoint variables -/
 
 /-- **Consistency of the columns condition for two systems** in disjoint variables. -/
 theorem ColumnsCondition.fromBlocks {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ}
@@ -125,12 +106,20 @@ theorem IsPartitionRegular.fromBlocks {A : Matrix ι κ ℚ} {B : Matrix ι' κ'
   exact hA.fromBlocks hB
 
 /-- Two systems in disjoint variables are partition regular together exactly when each is. -/
+@[simp]
 theorem isPartitionRegular_fromBlocks_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
     (fromBlocks A 0 0 B).IsPartitionRegular ↔ A.IsPartitionRegular ∧ B.IsPartitionRegular := by
   refine ⟨fun h ↦ ⟨h.of_comp Sum.inl fun x hx ↦ ?_, h.of_comp Sum.inr fun x hx ↦ ?_⟩,
     fun h ↦ h.1.fromBlocks h.2⟩
   · exact funext fun i ↦ by simpa [fromBlocks_mulVec] using congrFun hx (Sum.inl i)
   · exact funext fun i ↦ by simpa [fromBlocks_mulVec] using congrFun hx (Sum.inr i)
+
+/-- Two systems in disjoint variables satisfy the columns condition together exactly when each
+does. -/
+@[simp]
+theorem columnsCondition_fromBlocks_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
+    (fromBlocks A 0 0 B).ColumnsCondition ↔ A.ColumnsCondition ∧ B.ColumnsCondition := by
+  simp only [← isPartitionRegular_iff_columnsCondition, isPartitionRegular_fromBlocks_iff]
 
 variable [DecidableEq o]
 
@@ -155,16 +144,23 @@ theorem IsPartitionRegular.blockDiagonal' {A : ∀ c, Matrix (m c) (n c) ℚ}
   exact .blockDiagonal' hA
 
 /-- A block diagonal matrix is partition regular exactly when each of its blocks is. -/
+@[simp]
 theorem isPartitionRegular_blockDiagonal'_iff {A : ∀ c, Matrix (m c) (n c) ℚ} :
     (blockDiagonal' A).IsPartitionRegular ↔ ∀ c, (A c).IsPartitionRegular :=
   ⟨fun h c ↦ h.of_comp (Sigma.mk c) fun x hx ↦ funext fun i ↦
     (blockDiagonal'_mulVec_apply A x c i).symm.trans (congrFun hx ⟨c, i⟩), .blockDiagonal'⟩
 
+/-- A block diagonal matrix satisfies the columns condition exactly when each of its blocks does. -/
+@[simp]
+theorem columnsCondition_blockDiagonal'_iff {A : ∀ c, Matrix (m c) (n c) ℚ} :
+    (blockDiagonal' A).ColumnsCondition ↔ ∀ c, (A c).ColumnsCondition := by
+  simp only [← isPartitionRegular_iff_columnsCondition, isPartitionRegular_blockDiagonal'_iff]
+
 /-! ### One colour class for all systems -/
 
-/-- **One colour class solves every partition regular system**: for every colouring with finitely
-many colours there is a colour `c` such that every partition regular system has a positive solution
-all of whose entries have colour `c`. -/
+/-- **One colour class solves every finite partition regular rational system**: for every colouring
+with finitely many colours there is a colour `c` such that every finite partition regular rational
+system has a positive solution all of whose entries have colour `c`. -/
 theorem exists_color_forall_isPartitionRegular {C : Type*} [Finite C] (χ : ℕ → C) :
     ∃ c : C, ∀ (k n : ℕ) (A : Matrix (Fin k) (Fin n) ℚ), A.IsPartitionRegular →
       ∃ x : Fin n → ℕ, (∀ i, 0 < x i) ∧ A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i, χ (x i) = c := by
@@ -191,7 +187,7 @@ theorem not_isPartitionRegular_fromBlocks_schur_two_neg_one :
 
 end Matrix
 
-namespace TauCeti
+namespace Fin
 
 /-- Check: colour `2` and `3` with `1` and every other number with `0`. Then `x + y = z` has a
 positive solution in colour `c` exactly when `c = 0`, so `0` is the only colour that
@@ -212,4 +208,4 @@ theorem exists_schur_color_iff (c : Fin 2) :
   · rintro rfl
     exact ⟨4, 4, 8, by decide⟩
 
-end TauCeti
+end Fin

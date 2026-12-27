@@ -39,8 +39,10 @@ properties and proves the invariances and the examples that the proof of Rado's 
 
 * `Matrix.isPartitionRegular_iff`, `Matrix.columnsCondition_iff`: the definitions unfolded.
 * `Matrix.isPartitionRegular_congr`: partition regularity depends only on the solutions of
-  `A x = 0`. `Matrix.columnsCondition_congr_linearMap`: the columns condition is unchanged by a
-  linear map applied to the columns that is injective on their span.
+  `A x = 0`. `Matrix.IsPartitionRegular.of_comp`: it passes from `B` to `A` when solutions of
+  `B x = 0` restrict to solutions of `A y = 0`. `Matrix.columnsCondition_congr_linearMap`: the
+  columns condition is unchanged by a linear map applied to the columns that is injective on their
+  span.
 * `Matrix.isPartitionRegular_mul_left_iff`, `Matrix.columnsCondition_mul_left_iff`: both
   properties are unchanged by multiplying `A` on the left by a matrix whose `mulVec` is injective,
   for example an invertible matrix.
@@ -50,6 +52,7 @@ properties and proves the invariances and the examples that the proof of Rado's 
   both properties are unchanged by dropping zero rows.
 * `Matrix.columnsCondition_iff_exists_le_card`: at most `Fintype.card κ` blocks are needed, so
   the columns condition is a condition on finitely many partitions of the columns.
+  `Matrix.sum_col_mem_span_castLE`: empty blocks can be added at the end.
 * `Matrix.isPartitionRegular_iff_int`: partition regularity in the positive integers is
   partition regularity in the nonzero integers.
 * `Matrix.columnsCondition_schur`, `Matrix.columnsCondition_dilation_iff`,
@@ -105,6 +108,15 @@ theorem isPartitionRegular_congr {A : Matrix ι κ ℚ} {B : Matrix ι' κ ℚ}
     (h : ∀ x : κ → ℚ, B *ᵥ x = 0 ↔ A *ᵥ x = 0) :
     B.IsPartitionRegular ↔ A.IsPartitionRegular := by
   simp only [isPartitionRegular_iff, h]
+
+/-- If every solution of `B x = 0` restricts along `f` to a solution of `A y = 0`, then `A` is
+partition regular when `B` is. -/
+theorem IsPartitionRegular.of_comp {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ}
+    (hB : B.IsPartitionRegular) (f : κ → κ')
+    (h : ∀ x : κ' → ℚ, B *ᵥ x = 0 → A *ᵥ (x ∘ f) = 0) : A.IsPartitionRegular :=
+  isPartitionRegular_iff.2 fun r χ ↦
+    let ⟨x, hx, hBx, hχ⟩ := isPartitionRegular_iff.1 hB r χ
+    ⟨x ∘ f, fun _ ↦ hx _, h _ hBx, fun _ _ ↦ hχ _ _⟩
 
 /-- The columns condition is unchanged by a linear map applied to the columns that is injective on
 their span. -/
@@ -219,6 +231,17 @@ theorem columnsCondition_submatrix_left_iff (A : Matrix ι κ ℚ) {f : ι' → 
     rw [hv', hw']
 
 /-! ### Bounding the number of blocks -/
+
+/-- A partition of the columns that witnesses the columns condition still does after adding empty
+blocks at the end. -/
+theorem sum_col_mem_span_castLE {A : Matrix ι κ ℚ} {t T : ℕ} {b : κ → Fin t}
+    (hb : ∀ s, ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}))
+    (h : t ≤ T) (s : Fin T) : ∑ i with (b i).castLE h = s, A.col i ∈
+      Submodule.span ℚ (A.col '' {i | (b i).castLE h < s}) := by
+  by_cases hs : (s : ℕ) < t
+  · simpa [Fin.ext_iff, Fin.lt_def] using hb ⟨s, hs⟩
+  · rw [filter_false_of_mem fun i _ hi ↦ hs (by rw [← hi]; exact (b i).isLt), sum_empty]
+    exact zero_mem _
 
 /-- The columns condition can always be witnessed with at most `Fintype.card κ` blocks. -/
 theorem columnsCondition_iff_exists_le_card (A : Matrix ι κ ℚ) :

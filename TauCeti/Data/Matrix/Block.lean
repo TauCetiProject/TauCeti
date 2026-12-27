@@ -359,28 +359,6 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · simp
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
-section BlockDiagonal'MulVec
-
-variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (n k)]
-  [NonUnitalNonAssocSemiring α]
-
-/-- The entries of `blockDiagonal' M *ᵥ v` in block `k` are those of `M k` applied to the
-restriction of `v` to block `k`. -/
-public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
-    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
-  simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
-  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
-  simp
-
-/-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
-restrictions of `u` and `v` to block `k` through `M k`. -/
-public theorem dotProduct_blockDiagonal'_mulVec [∀ k, Fintype (m k)] (M : ∀ k, Matrix (m k) (n k) α)
-    (u : (Σ k, m k) → α) (v : (Σ k, n k) → α) :
-    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun j ↦ v ⟨k, j⟩) := by
-  simp only [dotProduct, Fintype.sum_sigma, blockDiagonal'_mulVec_apply]
-
-end BlockDiagonal'MulVec
-
 section ToBlocksLinear
 
 variable {n o l m R α : Type*}
@@ -1177,5 +1155,26 @@ public theorem submatrix_blockDiagonal'_mul (D : ∀ i, Matrix (s i) (r i) R)
   simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
 
 end BlockDiagonal
+
+section BlockDiagonal'MulVec
+
+variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (n k)]
+  [NonUnitalNonAssocSemiring α]
+
+/-- The entries of `blockDiagonal' M *ᵥ v` in block `k` are those of `M k` applied to the
+restriction of `v` to block `k`. -/
+@[simp]
+public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
+    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i :=
+  congrFun₂ (submatrix_blockDiagonal'_mul M (replicateCol Unit v) k id) i ()
+
+/-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
+restrictions of `u` and `v` to block `k` through `M k`. -/
+public theorem dotProduct_blockDiagonal'_mulVec [∀ k, Fintype (m k)] (M : ∀ k, Matrix (m k) (n k) α)
+    (u : (Σ k, m k) → α) (v : (Σ k, n k) → α) :
+    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun j ↦ v ⟨k, j⟩) := by
+  simp only [dotProduct, Fintype.sum_sigma, blockDiagonal'_mulVec_apply]
+
+end BlockDiagonal'MulVec
 
 end Matrix
