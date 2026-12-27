@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
 
 A direction belongs to the boundary at infinity of a set if its trajectory eventually stays
 in the set. On a Liouville completion, this boundary determines a cylindrical set up to
-modification on a compact set.
+modification on a compact set. It is the quotient image of the cylindrical part outside
+any compact set witnessing cylindricality.
 -/
 
 public section
@@ -102,6 +103,45 @@ theorem liouvilleBoundaryAtInfinity_inter [IsManifold I 1 M] [T2Space M]
   ext q
   obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
   simp only [mem_inter_iff, mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc, eventually_and]
+
+/-- The boundary is the quotient image of the cylindrical part outside a compact set.
+It suffices that points of the set starting outside the exceptional region stay in the set
+for all forward time. The exceptional region may be any subset of a compact set. -/
+theorem liouvilleBoundaryAtInfinity_eq_image [IsManifold I 1 M] [T2Space M]
+    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) {K : Set M} (hK : Kᶜ ∈ cocompact M)
+    (hs : ∀ x ∈ s \ K, ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ s) :
+    liouvilleBoundaryAtInfinity Z s =
+      IdealContactBoundary.mk '' {x : ↥(liouvilleSkeleton Z)ᶜ | (x : M) ∈ s \ K} := by
+  ext q
+  constructor
+  · intro hq
+    obtain ⟨x, hx, rfl⟩ := mem_liouvilleBoundaryAtInfinity_iff.mp hq
+    obtain ⟨a, ha⟩ := eventually_atTop.1 hx
+    obtain ⟨C, hC, hCK⟩ := mem_cocompact.mp hK
+    -- A compact tail together with the initial arc would trap the whole forward orbit.
+    have leaves (K : Set M) (hk : IsCompact K) (b : ℝ) : ∃ t ≥ b, flowOf Z t x ∉ K := by
+      by_contra! h
+      have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
+      apply x.property
+      refine mem_liouvilleSkeleton.mpr
+        ⟨K ∪ (fun t ↦ flowOf Z t x) '' Icc 0 b, hk.union (isCompact_Icc.image hcont),
+          fun t ht ↦ ?_⟩
+      rcases le_total b t with hb | hb
+      · exact Or.inl (h t hb)
+      · exact Or.inr ⟨t, ⟨ht, hb⟩, rfl⟩
+    obtain ⟨t, hat, ht⟩ := leaves C hC a
+    have hy : flowOf Z t x ∉ liouvilleSkeleton Z := by
+      intro hy
+      obtain ⟨B, hB, htrap⟩ := mem_liouvilleSkeleton.mp hy
+      obtain ⟨u, hu, hnot⟩ := leaves B hB t
+      apply hnot
+      simpa only [flowOf_flowOf hZ hc, sub_add_cancel] using htrap (u - t) (sub_nonneg.mpr hu)
+    exact ⟨⟨flowOf Z t x, hy⟩, ⟨ha t hat, hCK ht⟩,
+      (IdealContactBoundary.mk_eq_mk_of_flowOf_eq (x := x) (t := t) rfl).symm⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact mem_liouvilleBoundaryAtInfinity_iff.mpr
+      ⟨x, (eventually_ge_atTop (0 : ℝ)).mono (hs x hx), rfl⟩
 
 namespace IsLiouvilleCompletion
 
