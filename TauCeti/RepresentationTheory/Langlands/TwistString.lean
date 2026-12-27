@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Multiset.Bind
 public import Mathlib.Data.Multiset.Range
+public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
 /-!
 # Recovering isobaric twist strings
@@ -56,6 +57,21 @@ theorem nodup_twistString (n : ℕ) : (twistString n).Nodup := by
   intro i j h
   dsimp at h
   omega
+
+/-- The doubled twist multiset underlies the discrete series block of the same dimension. -/
+theorem twistString_eq_doubledBlock_val (n : ℕ) :
+    twistString n = (DiscreteSeries.doubledBlock (n + 1)).val := by
+  rw [twistString_def, DiscreteSeries.doubledBlock_def, Finset.image_val_of_injOn]
+  · simp [Finset.range_val]
+  · intro i _ j _ h
+    dsimp at h
+    omega
+
+/-- The doubled exponents of one block are symmetric about zero. -/
+@[simp]
+theorem map_neg_twistString (n : ℕ) : (twistString n).map Neg.neg = twistString n := by
+  rw [twistString_eq_doubledBlock_val, ← Finset.image_val_of_injOn neg_injective.injOn,
+    DiscreteSeries.image_neg_doubledBlock]
 
 /-- At weight `k`, the multiplicity splits into blocks starting there and blocks
 already counted two units higher. Block dimensions are recorded minus one. -/
