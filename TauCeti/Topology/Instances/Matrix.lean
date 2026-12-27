@@ -137,10 +137,8 @@ theorem tendstoLocallyUniformlyOn_mulVec
   intro i
   have hterm (j : n) : TendstoLocallyUniformlyOn (fun k z ↦ P z i j * u k z j)
       (fun z ↦ P z i j * v z j) l s := by
-    have hrow : ContinuousOn (fun z ↦ P z i) s :=
-      (continuous_apply i : Continuous (fun M : Matrix m n R ↦ M i)).comp_continuousOn hP
     have hentry : ContinuousOn (fun z ↦ P z i j) s :=
-      (continuous_apply j : Continuous (fun row : n → R ↦ row j)).comp_continuousOn hrow
+      (continuous_id.matrix_elem i j).comp_continuousOn hP
     exact ((tendstoUniformlyOn_const (fun z ↦ P z i j) l s).tendstoLocallyUniformlyOn).mul₀
       (hv j) hentry (hcont j)
   simpa only [Matrix.mulVec, dotProduct] using
