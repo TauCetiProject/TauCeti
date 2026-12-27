@@ -36,8 +36,8 @@ bound with the same choices when `μ ≥ 1`. The norm `‖x‖` of an integer ve
 
 ## Main results
 
-* `TauCeti.sub_sum_abs_le_mul_abs_add_sum`: the bound for a single integer vector `x`, from which
-  the others follow.
+* `TauCeti.sub_sum_abs_le_mul_abs_add_sum_of_approximationMatrix`: the bound for a single integer
+  vector `x`, from which the others follow.
 * `TauCeti.le_mul_abs_sum_of_approximationLattice`,
   `TauCeti.norm_lt_log_div_of_approximationLattice`: the reduction of a homogeneous form.
 * `TauCeti.le_mul_abs_add_sum_of_approximationLattice`,
@@ -65,8 +65,9 @@ variable {n : ℕ} {W : Fin n → ℤ} {φ : Fin (n + 1) → ℤ} {θ X : Fin (n
 `ψ` be within `ε` of `C β`, and suppose that `|xᵢ| ≤ Xᵢ` for `i < n`. If the squared distance from
 the lattice vector `A x` to `(0, …, 0, -ψ)` is at least `∑ i < n, Wᵢ² Xᵢ² + K²`, then
 `C |β + ∑ i, xᵢ θᵢ| ≥ K - ε - ∑ i, |xᵢ|`. -/
-theorem sub_sum_abs_le_mul_abs_add_sum (hC : 0 ≤ C) (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1)
-    (hψ : |ψ - C * β| ≤ ε) (hx : ∀ i : Fin n, |(x i.castSucc : ℝ)| ≤ X i.castSucc)
+theorem sub_sum_abs_le_mul_abs_add_sum_of_approximationMatrix (hC : 0 ≤ C)
+    (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1) (hψ : |ψ - C * β| ≤ ε)
+    (hx : ∀ i : Fin n, |(x i.castSucc : ℝ)| ≤ X i.castSucc)
     (h : ∑ i : Fin n, (W i : ℝ) ^ 2 * X i.castSucc ^ 2 + K ^ 2 ≤
       ‖toLp 2 (fun i ↦ ((approximationMatrix W φ *ᵥ x) i : ℝ)) -
         EuclideanSpace.single (Fin.last n) (-ψ)‖ ^ 2) :
@@ -85,13 +86,14 @@ theorem sub_sum_abs_le_mul_abs_add_sum (hC : 0 ≤ C) (hφ : ∀ i, |(φ i : ℝ
 
 /-- The bound at one integer vector `x` with `|xᵢ| ≤ Xᵢ` for all `i`, with an explicit margin
 `μ`. -/
-private theorem le_mul_abs_add_sum (hC : 0 ≤ C) (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1)
-    (hψ : |ψ - C * β| ≤ ε) (hx : ∀ i, |(x i : ℝ)| ≤ X i)
+private theorem le_mul_abs_add_sum_of_approximationMatrix (hC : 0 ≤ C)
+    (hφ : ∀ i, |(φ i : ℝ) - C * θ i| ≤ 1) (hψ : |ψ - C * β| ≤ ε) (hx : ∀ i, |(x i : ℝ)| ≤ X i)
     (h : ∑ i : Fin n, (W i : ℝ) ^ 2 * X i.castSucc ^ 2 + (ε + ∑ i, X i + μ) ^ 2 ≤
       ‖toLp 2 (fun i ↦ ((approximationMatrix W φ *ᵥ x) i : ℝ)) -
         EuclideanSpace.single (Fin.last n) (-ψ)‖ ^ 2) :
     μ ≤ C * |β + ∑ i, (x i : ℝ) * θ i| := by
-  have := sub_sum_abs_le_mul_abs_add_sum hC hφ hψ (fun i ↦ hx i.castSucc) h
+  have := sub_sum_abs_le_mul_abs_add_sum_of_approximationMatrix hC hφ hψ
+    (fun i ↦ hx i.castSucc) h
   have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hx i
   linarith
 
@@ -109,8 +111,8 @@ theorem le_mul_abs_sum_of_approximationLattice (hC : 0 ≤ C) (hW : ∀ i, W i �
     hx₀ (approximationMatrix_mulVec_injective hW hφ₀ (h.trans (mulVec_zero _).symm))
   have h := hB.trans (hΓ _ (approximationMatrix_mulVec_mem_approximationLattice x) hv)
   rw [norm_sq_approximationMatrix_mulVec] at h
-  have := le_mul_abs_add_sum (β := 0) (ψ := 0) (ε := 0) (μ := μ) (W := W) hC hφ (by simp) hx
-    (by rwa [norm_sq_approximationMatrix_mulVec_sub_single, zero_add, zero_add])
+  have := le_mul_abs_add_sum_of_approximationMatrix (β := 0) (ψ := 0) (ε := 0) (μ := μ) (W := W)
+    hC hφ (by simp) hx (by rwa [norm_sq_approximationMatrix_mulVec_sub_single, zero_add, zero_add])
   rwa [zero_add] at this
 
 /-- **Reduction of an inhomogeneous linear form.** Let `φᵢ` be within `1` of `C θᵢ` and `ψ` within
@@ -124,7 +126,7 @@ theorem le_mul_abs_add_sum_of_approximationLattice (hC : 0 ≤ C)
       B ≤ ‖toLp 2 (fun i ↦ (v i : ℝ)) - EuclideanSpace.single (Fin.last n) (-ψ)‖ ^ 2)
     (hx : ∀ i, |(x i : ℝ)| ≤ X i) :
     μ ≤ C * |β + ∑ i, (x i : ℝ) * θ i| :=
-  le_mul_abs_add_sum hC hφ hψ hx
+  le_mul_abs_add_sum_of_approximationMatrix hC hφ hψ hx
     (hB.trans (hΓ _ (approximationMatrix_mulVec_mem_approximationLattice x)))
 
 /-- **The reduced bound for a homogeneous linear form.** In the situation of
