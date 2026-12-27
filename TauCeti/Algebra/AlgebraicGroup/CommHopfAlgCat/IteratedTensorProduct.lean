@@ -382,6 +382,7 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
 
 /-- The components of a point composed with `iteratedTensorProductDesc` are the composites of the
 point with the maps on the factors. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
     (A : CommAlgCat.{v} R) (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R}
     (f : ∀ i, H i ⟶ L) (p : HopfAlgebra.points (R := R) (H := L) A) (i : ι) :

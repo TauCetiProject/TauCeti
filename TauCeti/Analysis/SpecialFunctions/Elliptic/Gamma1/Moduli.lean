@@ -252,6 +252,18 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 
+/-- For `γ ∈ Γ₀(N)`, the points of `d / N` and `(c z + d) / N` agree since `N ∣ c`. -/
+theorem zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (z : ℍ) :
+    γ 1 1 • z.periodPair.weierstrassPoint (1 / N) =
+      z.periodPair.weierstrassPoint (denom γ z / N) := calc
+    _ = z.periodPair.weierstrassPoint (((0 : ℤ) * z + γ 1 1) / N) := by
+      rw [PeriodPair.zsmul_weierstrassPoint]
+      congr 1
+      push_cast
+      ring
+    _ = _ := weierstrassPoint_div_eq_weierstrassPoint_denom_div
+      (by simpa using Gamma0_mem.mp hγ) rfl
+
 variable (N) in
 /-- **Diamond operators on `(E_z, P_z)`**: for `γ ∈ Γ₀(N)` with lower-right entry `d`, rescaling
 by `(c z + d)⁻¹` carries `E_z` with the point `d • P_z` to `(E_{γ z}, P_{γ z})`. Indeed
@@ -263,16 +275,23 @@ theorem smul_mk_zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ G
         (⟨z.periodPair.weierstrassCurve, γ 1 1 • z.periodPair.weierstrassPoint (1 / N)⟩ :
           PointedWeierstrassCurve ℂ) =
       (γ • z).pointedWeierstrassCurve N := by
-  have hD : γ 1 1 • z.periodPair.weierstrassPoint (1 / N) =
-      z.periodPair.weierstrassPoint (denom γ z / N) := calc
-    _ = z.periodPair.weierstrassPoint (((0 : ℤ) * z + γ 1 1) / N) := by
-      rw [PeriodPair.zsmul_weierstrassPoint]
-      congr 1
-      push_cast
-      ring
-    _ = _ := weierstrassPoint_div_eq_weierstrassPoint_denom_div
-      (by simpa using Gamma0_mem.mp hγ) rfl
-  rw [hD, smul_mk_weierstrassPoint_denom_div]
+  rw [zsmul_weierstrassPoint_one_div hγ, smul_mk_weierstrassPoint_denom_div]
+
+/-- The diamond of a matrix in `Γ₀(N)` replaces the standard point by `(c z + d) / N`. -/
+theorem units_smul_pointedWeierstrassCurve [NeZero N] (z : ℍ) (γ : Gamma0 N) :
+    (Gamma0Map N).toHomUnits γ •
+        (⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ :
+          PointedWeierstrassCurve.exactOrder ℂ N) =
+      ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder (γ : SL(2, ℤ)) z⟩ := by
+  apply Subtype.ext
+  rw [PointedWeierstrassCurve.val_units_smul_of_intCast_eq
+    (n := (γ : SL(2, ℤ)) 1 1) _ _ (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply])]
+  -- The goal still projects out of the subtype `⟨z.pointedWeierstrassCurve N, _⟩`, whose
+  -- membership proof mentions `z.pointedWeierstrassCurve N`, so rewriting with its defining
+  -- equation would give an ill-typed motive. `change` reduces these projections first.
+  change (⟨(z.pointedWeierstrassCurve N).curve,
+    (γ : SL(2, ℤ)) 1 1 • (z.pointedWeierstrassCurve N).point⟩ : PointedWeierstrassCurve ℂ) = _
+  rw [pointedWeierstrassCurve_def, zsmul_weierstrassPoint_one_div γ.property]
 
 end UpperHalfPlane
 
@@ -316,16 +335,8 @@ theorem gamma1QuotientEquivExactOrder_mk_smul (γ : Gamma0 N) (z : ℍ) :
   rw [gamma1QuotientEquivExactOrder_mk]
   refine Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr
     ⟨⟨(Units.mk0 _ (denom_ne_zero (γ : SL(2, ℤ)) z))⁻¹, 0, 0, 0⟩, Subtype.ext ?_⟩))
-  rw [SubMulAction.val_smul, PointedWeierstrassCurve.val_units_smul_of_intCast_eq
-    (n := (γ : SL(2, ℤ)) 1 1) _ _ (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply])]
-  -- The goal still projects out of the subtype `⟨z.pointedWeierstrassCurve N, _⟩`, whose
-  -- membership proof mentions `z.pointedWeierstrassCurve N`, so rewriting with its defining
-  -- equation would give an ill-typed motive. `change` reduces these projections first.
-  change _ • (⟨(z.pointedWeierstrassCurve N).curve,
-    (γ : SL(2, ℤ)) 1 1 • (z.pointedWeierstrassCurve N).point⟩ : PointedWeierstrassCurve ℂ) =
-      (γ • z).pointedWeierstrassCurve N
-  rw [UpperHalfPlane.pointedWeierstrassCurve_def z]
-  exact UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div N γ.property z
+  rw [SubMulAction.val_smul, z.units_smul_pointedWeierstrassCurve γ]
+  exact smul_mk_weierstrassPoint_denom_div N γ z
 
 /-- The moduli bijection is equivariant for diamonds on arbitrary quotient classes. Over ℂ
 with a chosen primitive `N`-th root, this is precomposition of the μ-marking by the unit. -/
@@ -357,7 +368,7 @@ theorem gamma1QuotientEquivExactOrder_map_of_le (M : ℕ) [NeZero M]
       MulActionHom.orbitRelQuotientMap_mk]
     refine congrArg _ (Subtype.ext ?_)
     rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
-    -- As in `gamma1QuotientEquivExactOrder_mk_smul`, reduce the projections out of the subtype
+    -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
     -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
     change z.pointedWeierstrassCurve N =
       ⟨(z.pointedWeierstrassCurve (N * M)).curve, M • (z.pointedWeierstrassCurve (N * M)).point⟩

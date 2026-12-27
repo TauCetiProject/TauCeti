@@ -128,21 +128,21 @@ theorem Splitting.semidirectProductMulEquiv_symm_comp_toMonoidHom (s : S.Splitti
       SemidirectProduct.inr :=
   MonoidHom.ext s.semidirectProductMulEquiv_symm_splitting
 
+/-- The image of a section is a right transversal of the included kernel. -/
+theorem Section.isComplement_range (σ : S.Section) :
+    Subgroup.IsComplement (S.inl.range : Set E) (Set.range σ) := by
+  rw [S.range_inl_eq_ker_rightHom, Subgroup.isComplement_iff_existsUnique_mul_inv_mem]
+  intro e
+  refine ⟨⟨σ (S.rightHom e), Set.mem_range_self _⟩, by simp, ?_⟩
+  rintro ⟨_, g, rfl⟩ hg
+  have he : S.rightHom e = g := by simpa [mul_inv_eq_one] using hg
+  exact Subtype.ext (congrArg σ he.symm)
+
 /-- The range of a splitting is a complement of the included kernel. -/
 theorem Splitting.isComplement'_range (s : S.Splitting) :
-    S.inl.range.IsComplement' s.toMonoidHom.range := by
-  apply Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
-  · rw [disjoint_iff_inf_le]
-    rintro x ⟨hx, g, rfl⟩
-    have hg : g = 1 := by
-      simpa using (S.range_inl_eq_ker_rightHom ▸ hx : s g ∈ S.rightHom.ker)
-    simp [hg]
-  · apply Set.eq_univ_iff_forall.mpr
-    intro e
-    refine ⟨e * (s (S.rightHom e))⁻¹, ?_, s (S.rightHom e), ⟨_, rfl⟩, ?_⟩
-    · rw [S.range_inl_eq_ker_rightHom]
-      simp
-    · simp
+    S.inl.range.IsComplement' s.toMonoidHom.range :=
+  -- The underlying set of the homomorphism range is the range of the section.
+  s.toSection.isComplement_range
 
 /-- Two splittings with the same range are equal. -/
 theorem Splitting.eq_of_range_eq (s t : S.Splitting)

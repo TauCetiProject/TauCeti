@@ -111,6 +111,10 @@ A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n
 (`Set.infinite_compl_of_ncard_inter_Iic_le`). Constructions of simple sets obtain
 coinfiniteness from this counting invariant.
 
+If a set has finitely many points up to each `t`, their number is nondecreasing in `t`
+(`Set.monotone_ncard_inter_Iic`). A point `t` of the set adds one to the number of points strictly
+before `t` (`Set.Finite.ncard_inter_Iic_of_mem`).
+
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
@@ -455,6 +459,17 @@ theorem ncard_sep_eq_add {Y α β γ : Type*} {ι : Y → γ} (hι : Function.In
     ncard_union_eq (hdisj.mono (image_mono (sep_subset _ _)) (image_mono (sep_subset _ _)))
       ((hs.subset (sep_subset _ _)).image _) ((ht.subset (sep_subset _ _)).image _),
     (hR.mono (sep_subset _ _)).ncard_image, (hR'.mono (sep_subset _ _)).ncard_image]
+
+/-- If `t` belongs to `A`, the number of points of `A` up to `t` is one more than the number of
+points of `A` strictly before `t`, if the latter are finitely many. -/
+theorem Finite.ncard_inter_Iic_of_mem {α : Type*} [PartialOrder α] {A : Set α} {t : α}
+    (hA : (A ∩ Iio t).Finite) (ht : t ∈ A) : (A ∩ Iic t).ncard = (A ∩ Iio t).ncard + 1 := by
+  rw [← insert_Iio, inter_insert_of_mem ht, ncard_insert_of_notMem (by simp) hA]
+
+/-- If `A` has finitely many points up to each `t`, their number is nondecreasing in `t`. -/
+theorem monotone_ncard_inter_Iic {α : Type*} [Preorder α] {A : Set α}
+    (hA : ∀ t, (A ∩ Iic t).Finite) : Monotone fun t ↦ (A ∩ Iic t).ncard := fun _ t hst ↦
+  ncard_le_ncard (inter_subset_inter_right A (Iic_subset_Iic.2 hst)) (hA t)
 
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
 up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/

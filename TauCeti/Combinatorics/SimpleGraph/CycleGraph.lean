@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
@@ -35,7 +36,7 @@ vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (
 path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
 The cycle graph is connected for every nonzero size, on at least three vertices it is
 `2`-regular with maximum degree `2`, and the distance between two vertices is the shorter of the
-two arcs joining them.
+two arcs joining them, so that the diameter is `⌊n / 2⌋`.
 
 ## Main results
 
@@ -47,6 +48,7 @@ two arcs joining them.
 * `SimpleGraph.card_edgeFinset_cycleGraph`, `SimpleGraph.not_isBridge_cycleGraph`: for `n ≥ 3`,
   `C_n` has `n` edges, and none of them is a bridge.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
+* `SimpleGraph.diam_cycleGraph`: `C_n` has diameter `⌊n / 2⌋`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
 * `TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj`: no vertex has three pairwise distinct neighbours,
@@ -335,6 +337,25 @@ theorem card_edgeFinset_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).edgeFinset.ca
 /-- On at least three vertices, no edge of the cycle graph `C_n` is a bridge. -/
 theorem not_isBridge_cycleGraph (hn : 3 ≤ n) (e : Sym2 (Fin n)) : ¬(cycleGraph n).IsBridge e :=
   fun he ↦ he.not_isHamiltonian (isHamiltonian_cycleGraph hn)
+
+/-- **The diameter of a cycle.** The cycle graph `C_n` has diameter `⌊n / 2⌋`: no distance exceeds
+half the length of the cycle, and the vertex `⌊n / 2⌋` is at that distance from `0`. For `n ≤ 1`
+both sides are `0`. -/
+@[simp]
+theorem diam_cycleGraph : (cycleGraph n).diam = n / 2 := by
+  rcases Nat.lt_or_ge n 2 with hn | hn
+  · have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.2 (by omega)
+    rw [diam, ediam_eq_zero_of_subsingleton, ENat.toNat_zero]
+    omega
+  have : NeZero n := ⟨by omega⟩
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, v, huv⟩ := (cycleGraph n).exists_dist_eq_diam
+    rw [← huv, cycleGraph_dist]
+    omega
+  · have h := (cycleGraph n).dist_le_diam (connected_iff_ediam_ne_top.1 connected_cycleGraph)
+      (u := 0) (v := ⟨n / 2, by omega⟩)
+    rw [cycleGraph_dist, Fin.val_zero, Nat.dist_comm, Nat.dist_zero_right, Fin.val_mk] at h
+    omega
 
 /-- The canonical walk around a cycle graph traverses every edge exactly once. -/
 theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by

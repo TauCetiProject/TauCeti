@@ -5,19 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Combinatorics.Tree.Plane.WalkRecords
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Analysis.Asymptotics.CompCofinite
+import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Order.PartialSups
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.Regeneration
 import TauCeti.Probability.GaltonWatson.WalkRecords
 import TauCeti.Probability.IndependentSeries.KolmogorovMaximal
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.Process.SkorokhodSpace.Donsker.RunningMaximum
 import TauCeti.Probability.ProductMeasure
 
 /-!
-# The height process of a critical Bienaymé–Galton–Watson forest at a fixed time
+# The height process of a critical Bienaymé–Galton–Watson forest at fixed times
 
 Let `x` be a sequence of independent offspring numbers of a critical law `ν` with variance
 `σ² ∈ (0, ∞)`, let `S` be its walk, with steps `x i - 1`, and let `I` be the running minimum of `S`.
@@ -31,6 +40,10 @@ up to time `k`, and `S k - I k` into its running maximum. By the law of large nu
 records, the running maximum is about `σ² / 2` times the number of records, with a relative error
 that tends to `0` almost surely; by Kolmogorov's inequality the running maximum is of order `√k`.
 
+With Donsker's theorem, this gives the limit in distribution of the walk and of the height process
+at finitely many times: for a Brownian motion `B`, the pairs of `S ⌊n t⌋ / (σ √n)` and
+`H ⌊n t⌋ / √n` converge jointly to the pairs of `B t` and `(2 / σ) (B t - inf_{s ≤ t} B s)`.
+
 ## Main results
 
 * `MeasureTheory.Measure.tendstoInMeasure_forestHeight_sub`: the estimate at indices `k n = O(n)`.
@@ -39,9 +52,15 @@ that tends to `0` almost surely; by Kolmogorov's inequality the running maximum 
 * `MeasureTheory.Measure.tendstoInMeasure_interpolate_forestHeight_sub`: the estimate at a fixed
   time for the linearly interpolated processes.
 * `MeasureTheory.Measure.measureReal_le_partialSups_forestWalk_le`: the tail of the running maximum.
+* `MeasureTheory.Measure.tendstoInDistribution_forestWalk_prodMk_forestWalkInf`: the joint limit in
+  distribution of the walk and of its running minimum at finitely many times.
+* `MeasureTheory.Measure.tendstoInDistribution_forestWalk_prodMk_forestHeight`: the joint limit in
+  distribution of the walk and of the height process at finitely many times.
+* `MeasureTheory.Measure.tendstoInDistribution_forestHeight_div_sqrt`: `H n / √n` converges in
+  distribution to `(2 / σ) |Z|` for a standard normal variable `Z`.
 
-These statements concern one vertex at a time. They do not bound the maximum of the error over the
-vertices `k ≤ A n`.
+The estimates concern one vertex at a time, and the limits finitely many times. These results do not
+bound the maximum of the error over the vertices `k ≤ A n`, nor give convergence of the paths.
 
 ## References
 
@@ -55,7 +74,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Asymptotics TauCeti
 open MeasureTheory.Measure (infinitePi)
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -319,5 +338,150 @@ theorem tendstoInMeasure_interpolate_forestHeight_sub (hcrit : ν.offspringMean 
     (.of_forall fun n ↦ ae_of_all _ fun x ↦ ?_))
   have hnonneg := add_nonneg (abs_nonneg (D n (k n + 1) x - D n (k n) x)) (abs_nonneg (D n (k n) x))
   simpa [abs_of_nonneg hnonneg] using hbound n x
+
+/-! ### The limits in distribution -/
+
+variable [IsProbabilityMeasure ν] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} {Z : Ω → ℝ}
+
+/-- **The walk of a critical forest and its running minimum at finitely many times.** Let `ν` be an
+offspring law of mean `1` and variance `σ² ∈ (0, ∞)`. Let `S` be the walk of independent offspring
+numbers of law `ν`, let `I` be its running minimum, and let `B` be a Brownian motion on any
+probability space. For every finite set of times `t ≥ 0`, the pairs of `S ⌊n t⌋ / (σ √n)` and
+`I ⌊n t⌋ / (σ √n)` converge jointly in distribution to the pairs of `B t` and `inf_{s ≤ t} B s`. The
+hypothesis `0 < Var` includes that the variance is finite, as the variance is `0` by convention
+otherwise. -/
+theorem tendstoInDistribution_forestWalk_prodMk_forestWalkInf (hcrit : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hB : IsBrownianReal B P) (J : Finset ℝ≥0) :
+    TendstoInDistribution (fun (n : ℕ) x (t : J) ↦
+        ((forestWalk x ⌊n * (t : ℝ≥0)⌋₊ : ℝ) / (√Var[fun k : ℕ ↦ (k : ℝ); ν] * √n),
+          (forestWalkInf x ⌊n * (t : ℝ≥0)⌋₊ : ℝ) / (√Var[fun k : ℕ ↦ (k : ℝ); ν] * √n))) atTop
+      (fun ω (t : J) ↦ (B t ω, ⨅ s : Set.Iic (t : ℝ≥0), B s ω))
+      (fun _ ↦ infinitePi fun _ : ℕ ↦ ν) P := by
+  set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
+  have hσ : √v ≠ 0 := (Real.sqrt_pos.2 hvar).ne'
+  -- Apply the limit theorem for a random walk and its running maximum to the opposite of the walk.
+  have hf : Measurable fun k : ℕ ↦ -(k : ℝ) := measurable_of_countable _
+  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν :=
+    memLp_two_of_variance_ne_zero (measurable_of_countable _).aestronglyMeasurable hvar.ne'
+  have hmean : ∫ x, -(x 0 : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = -1 := by
+    rw [integral_neg, integral_natCast_eval_infinitePi,
+      integral_natCast_eq_one_of_offspringMean_eq_one hcrit]
+  have hvar' : Var[fun x ↦ -(x 0 : ℝ); infinitePi fun _ : ℕ ↦ ν] = v :=
+    variance_fun_neg.trans (variance_natCast_eval_infinitePi ν 0)
+  have hwalk (x : ℕ → ℕ) (k : ℕ) : ∑ i ∈ range k, -(x i : ℝ) - k * -1 = -forestWalk x k := by
+    simp [forestWalk_eq_sum]
+    ring
+  have hmax (x : ℕ → ℕ) (k : ℕ) :
+      partialSups (fun j ↦ -(forestWalk x j : ℝ)) k = -forestWalkInf x k := by
+    simp [forestWalkInf_eq_neg_partialSups, Int.cast_mono.map_partialSups]
+  have h := (((TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ ↦ ν).comp
+    (fun _ k ↦ -(k : ℝ)) fun _ ↦ hf).tendstoInDistribution_inv_sqrt_mul_prodMk_partialSups
+      (fun i ↦ (ν.identDistrib_eval_infinitePi i 0).comp hf)
+      (hL2.neg.comp_measurePreserving (measurePreserving_eval_infinitePi _ 0))
+        hB.neg J).continuous_comp
+          (g := fun p (t : J) ↦ (-(√v)⁻¹ * (p t).1, -(√v)⁻¹ * (p t).2)) (by fun_prop)
+  simp only [Function.comp_def, hmean, hvar', hwalk, hmax] at h
+  refine h.congr (fun n ↦ .of_forall fun x ↦ funext fun t ↦ ?_)
+    (.of_forall fun ω ↦ funext fun t ↦ Prod.ext (by simp [hσ]) ?_)
+  · ext <;> field_simp
+  · have hinf : ⨅ s : Set.Iic (t : ℝ≥0), B s ω = -⨆ s : Set.Iic (t : ℝ≥0), (-B) s ω := by
+      simp [← Real.iInf_neg]
+    simp [hinf, hσ]
+
+/-- **The walk and the height process of a critical forest at finitely many times.** Let `ν` be an
+offspring law of mean `1` and variance `σ² ∈ (0, ∞)`. Let `S` and `H` be the walk and the height
+process of independent offspring numbers of law `ν`, and let `B` be a Brownian motion on any
+probability space. For every finite set of times `t ≥ 0`, the pairs of `S ⌊n t⌋ / (σ √n)` and
+`H ⌊n t⌋ / √n` converge jointly in distribution to the pairs of `B t` and
+`(2 / σ) (B t - inf_{s ≤ t} B s)`. The hypothesis `0 < Var` includes that the variance is finite, as
+the variance is `0` by convention otherwise. -/
+theorem tendstoInDistribution_forestWalk_prodMk_forestHeight (hcrit : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hB : IsBrownianReal B P) (J : Finset ℝ≥0) :
+    TendstoInDistribution (fun (n : ℕ) x (t : J) ↦
+        ((forestWalk x ⌊n * (t : ℝ≥0)⌋₊ : ℝ) / (√Var[fun k : ℕ ↦ (k : ℝ); ν] * √n),
+          (forestHeight x ⌊n * (t : ℝ≥0)⌋₊ : ℝ) / √n)) atTop
+      (fun ω (t : J) ↦ (B t ω, 2 / √Var[fun k : ℕ ↦ (k : ℝ); ν] *
+        (B t ω - ⨅ s : Set.Iic (t : ℝ≥0), B s ω)))
+      (fun _ ↦ infinitePi fun _ : ℕ ↦ ν) P := by
+  set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
+  have h := (tendstoInDistribution_forestWalk_prodMk_forestWalkInf hcrit hvar hB J).continuous_comp
+    (g := fun p (t : J) ↦ ((p t).1, 2 / √v * ((p t).1 - (p t).2))) (by fun_prop)
+  -- By the estimate at a fixed time, the height may be replaced by its approximation.
+  refine tendstoInDistribution_of_tendstoInMeasure_sub _ _ h ?_ fun n ↦
+    (Measurable.of_eval fun t ↦ ?_).aemeasurable
+  · refine tendstoInProbability_iff_tendstoInMeasure.1 (tendstoInProbability_pi_iff.2 fun t ↦ ?_)
+    have hk : (fun n : ℕ ↦ (⌊n * (t : ℝ≥0)⌋₊ : ℝ)) =O[atTop] fun n ↦ (n : ℝ) :=
+      .of_bound t (.of_forall fun n ↦ by
+        simpa [mul_comm] using NNReal.coe_le_coe.2 (Nat.floor_le (zero_le (a := n * (t : ℝ≥0)))))
+    have hH := (tendstoInProbability_iff_tendstoInMeasure.2
+      (tendstoInMeasure_forestHeight_sub hcrit hvar hk)).continuousAt_comp
+        (g := fun y : ℝ ↦ ((0 : ℝ), y)) (by fun_prop)
+    refine tendstoInProbability_iff_tendstoInMeasure.2
+      ((tendstoInProbability_iff_tendstoInMeasure.1 hH).congr_left fun n ↦ ae_of_all _ fun x ↦
+        Prod.ext (by simp [v]) ?_)
+    have hσv : 2 / v = 2 / √v / √v := by rw [div_div, Real.mul_self_sqrt hvar.le]
+    simp only [Pi.sub_apply, Prod.snd_sub, Function.comp_apply, v, hσv]
+    ring
+  · have := measurable_forestWalk.eval (a := ⌊n * (t : ℝ≥0)⌋₊)
+    have := measurable_forestHeight.eval (a := ⌊n * (t : ℝ≥0)⌋₊)
+    fun_prop
+
+/-- **The height of a critical forest at a fixed time, in distribution.** Let `ν` be an offspring
+law of mean `1` and variance `σ² ∈ (0, ∞)`. For independent offspring numbers of law `ν`, the height
+of the vertex `n` divided by `√n` converges in distribution to `(2 / σ) |Z|`, where `Z` is a
+standard normal variable on any probability space. The hypothesis `0 < Var` includes that the
+variance is finite, as the variance is `0` by convention otherwise. -/
+theorem tendstoInDistribution_forestHeight_div_sqrt (hcrit : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hZ : HasLaw Z (gaussianReal 0 1) P) :
+    TendstoInDistribution (fun (n : ℕ) x ↦ (forestHeight x n : ℝ) / √n) atTop
+      (fun ω ↦ 2 / √Var[fun k : ℕ ↦ (k : ℝ); ν] * |Z ω|)
+      (fun _ ↦ infinitePi fun _ : ℕ ↦ ν) P := by
+  set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
+  have hσ : 0 < √v := Real.sqrt_pos.2 hvar
+  have hf : Measurable fun k : ℕ ↦ (k : ℝ) := measurable_of_countable _
+  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν :=
+    memLp_two_of_variance_ne_zero hf.aestronglyMeasurable hvar.ne'
+  have hmean : ∫ x, (x 0 : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 1 :=
+    (integral_natCast_eval_infinitePi ν 0).trans
+      (integral_natCast_eq_one_of_offspringMean_eq_one hcrit)
+  have hvar' : Var[fun x ↦ (x 0 : ℝ); infinitePi fun _ : ℕ ↦ ν] = v :=
+    variance_natCast_eval_infinitePi ν 0
+  have hwalk (x : ℕ → ℕ) (k : ℕ) : ∑ i ∈ range k, (x i : ℝ) - k = forestWalk x k := by
+    simp [forestWalk_eq_sum]
+  have hZ' : HasLaw (fun ω ↦ √v * Z ω) (gaussianReal 0 v.toNNReal) P :=
+    HasLaw.fun_comp ⟨by fun_prop, TauCeti.Probability.gaussianReal_zero_one_map_const_mul _
+      (by simp [Real.sq_sqrt, hvar.le])⟩ hZ
+  -- The theorem of Erdős and Kac gives the limit of the running maximum of the walk.
+  have h := (((TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ ↦ ν).comp
+    (fun _ k ↦ (k : ℝ)) fun _ ↦ hf).tendstoInDistribution_inv_sqrt_mul_partialSups
+      (fun i ↦ (ν.identDistrib_eval_infinitePi i 0).comp hf)
+      (hL2.comp_measurePreserving (measurePreserving_eval_infinitePi _ 0)) (Z := fun ω ↦ √v * Z ω)
+      (by simpa only [Function.comp_def, Function.eval, hvar'] using hZ')).continuous_comp
+        (g := fun m ↦ 2 / v * m) (by fun_prop)
+  simp only [Function.comp_def, hmean, mul_one, hwalk, ← Int.cast_mono.map_partialSups] at h
+  -- Reversing the first `n` letters turns the maximum into the walk above its running minimum.
+  have hrev : TendstoInDistribution (fun (n : ℕ) x ↦
+      2 / v * ((√n)⁻¹ * ((forestWalk x n : ℝ) - forestWalkInf x n))) atTop
+      (fun ω ↦ 2 / v * |√v * Z ω|) (fun _ ↦ infinitePi fun _ : ℕ ↦ ν) P := by
+    refine h.congr_map (fun n ↦ ?_) h.aemeasurable_limit (.of_forall fun n ↦ ?_) rfl
+    · have := measurable_forestWalk.eval (a := n)
+      have := measurable_forestWalkInf n
+      fun_prop
+    · simp only [← Int.cast_sub, forestWalk_sub_forestWalkInf]
+      conv_lhs => rw [← (measurePreserving_reversePrefix ν n).map_eq]
+      have := measurable_partialSups_forestWalk n
+      exact Measure.map_map (by fun_prop) (measurable_reversePrefix n)
+  refine tendstoInDistribution_of_tendstoInMeasure_sub _ _
+    (hrev.congr (fun _ ↦ .rfl) (.of_forall fun ω ↦ ?_)) ?_ fun n ↦ ?_
+  · rw [abs_mul, abs_of_pos hσ]
+    field_simp
+    linear_combination |Z ω| * Real.mul_self_sqrt hvar.le
+  · refine (tendstoInMeasure_forestHeight_sub hcrit hvar (isBigO_refl _ atTop)).congr_left
+      fun n ↦ ae_of_all _ fun x ↦ ?_
+    simp only [Pi.sub_apply]
+    ring
+  · have := measurable_forestHeight.eval (a := n)
+    fun_prop
 
 end MeasureTheory.Measure

@@ -51,6 +51,9 @@ shows that solutions of bounded energy represent only finitely many of them.
   terms of the energy, uniformly over a compact family of Floer data with fixed ends.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer`: the
   same over the annuli of one end, for maps that are Floer cylinders of the end data there.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer_of_lt`:
+  the same over the annuli between two heights of one end, for maps that are Floer cylinders of the
+  end data between these heights only.
 
 ## References
 
@@ -78,13 +81,55 @@ variable {E HM M G P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite
   {T₀ : ℝ} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- **The bound over the annuli of an end.** Let `H_q` be a `C³` Hamiltonian of period one with
-isolated one-periodic orbits, and `J_q(t)` a `C²` family of structures of period one tamed by `ω`.
-Then the integrals of a closed two-form `φ` over the annuli of the end `q` of `C³` maps `u` of the
-pair of pants whose reading in the positive end chart solves the Floer equation of `H_q(t) dt` and
-`J_q(t)`, with energy at most `E₀`, beyond a height `a ≥ 0`, are bounded independently of the length
-of the annuli. The constant depends only on `φ`, `E₀` and the end data, and not on `a` or on the
-equation that `u` solves elsewhere. -/
+/-- **The bound over the annuli of a part of an end.** Let `H_q` be a `C³` Hamiltonian of period one
+with isolated one-periodic orbits, and `J_q(t)` a `C²` family of structures of period one tamed by
+`ω`. Then the integrals of a closed two-form `φ` over the annuli between two heights `a ≥ 0` and
+`a'` of the end `q` of `C³` maps `u` of the pair of pants whose reading in the positive end chart
+solves the Floer equation of `H_q(t) dt` and `J_q(t)`, with energy at most `E₀`, between these
+heights, are bounded independently of the length of the annuli. The constant depends only on `φ`,
+`E₀` and the end data, and not on `a` and `a'` or on the equation that `u` solves elsewhere. -/
+theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer_of_lt
+    (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) (q : Puncture)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJp : Periodic Jq 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x))
+    (hiso : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ p in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+        y' 0 = p → y' = y) (E₀ : ℝ) :
+    ∃ C, ∀ ⦃u : ℝ × ℝ → M⦄, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u thricePuncturedSphereReal →
+      ∀ ⦃a a' : ℝ⦄, 0 ≤ a →
+      (∀ z : ℝ × ℝ, a < z.1 → z.1 < a' → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq z.2 ((u ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) z).toLinearMap) →
+      ∫⁻ z in Ioo a a' ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
+          ENNReal.ofReal E₀ →
+      ∀ ⦃b R : ℝ⦄, a < b → b ≤ R → R < a' →
+        ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
+          {z | b < (positiveEndCoord q z).1},
+        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C := by
+  have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
+  obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer hφ hdφ
+    (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJ hJp hJt
+    (fun x hx ↦ (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
+      (fun y hy _ ↦ (hiso y hy).mono fun _ h y' hy' _ ↦ h y' hy') x hx fun _ ↦ mem_univ _).mono
+        fun _ h x' hx' ↦ h x' hx' fun _ ↦ mem_univ _) E₀
+  refine ⟨C, fun u hu a a' ha hfl hE b R hab hbR hR ↦ ?_⟩
+  rw [← rectangleIntegral_comp_positiveEndChart (hφ.of_le (by norm_num)) (hu.of_le (by norm_num)) q
+    (ha.trans hab.le) hbR]
+  -- The part of the end is a Floer cylinder of the end data on the band `(a, a') × ℝ`.
+  exact hC (hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn
+      fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal (ha.trans_lt hz.1.1))
+    (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one])
+    (fun z hz ↦ hfl z hz.1.1 hz.1.2) hE b ⟨hab, hbR.trans_lt hR⟩ R ⟨hab.trans_le hbR, hR⟩ hbR
+
+/-- **The bound over the annuli of an end.** The bound of
+`IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer_of_lt` for maps `u` whose
+reading in the positive end chart solves the Floer equation of `H_q(t) dt` and `J_q(t)` on the whole
+end beyond a height `a ≥ 0`, with energy at most `E₀` there. -/
 theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer
     (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0) (q : Puncture)
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry (H q)))
@@ -106,22 +151,11 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer
           ENNReal.ofReal E₀ →
       ∀ ⦃b R : ℝ⦄, a < b → b ≤ R → ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
           {z | b < (positiveEndCoord q z).1},
-        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C := by
-  have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
-  obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer hφ hdφ
-    (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJ hJp hJt
-    (fun x hx ↦ (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
-      (fun y hy _ ↦ (hiso y hy).mono fun _ h y' hy' _ ↦ h y' hy') x hx fun _ ↦ mem_univ _).mono
-        fun _ h x' hx' ↦ h x' hx' fun _ ↦ mem_univ _) E₀
-  refine ⟨C, fun u hu a ha hfl hE b R hab hbR ↦ ?_⟩
-  rw [← rectangleIntegral_comp_positiveEndChart (hφ.of_le (by norm_num)) (hu.of_le (by norm_num)) q
-    (ha.trans hab.le) hbR]
-  -- The end is a Floer cylinder of the end data on the band `(a, R + 1) × ℝ`.
-  refine hC (a := a) (b := R + 1) (hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn
-      fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal (ha.trans_lt hz.1.1))
-    (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (fun z hz ↦ hfl z hz.1.1)
-    ((lintegral_mono_set (prod_mono Ioo_subset_Ioi_self subset_rfl)).trans hE)
-    b ⟨hab, by linarith⟩ R ⟨by linarith, by linarith⟩ hbR
+        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C :=
+  (hω.exists_forall_norm_setIntegral_annulus_le_of_floer_of_lt hφ hdφ q hH hHs hJ hJp hJt hiso
+    E₀).imp fun _ hC _ hu _ ha hfl hE _ R hab hbR ↦ hC hu ha (fun z hz _ ↦ hfl z hz)
+      ((lintegral_mono_set (prod_mono Ioo_subset_Ioi_self subset_rfl)).trans hE) hab hbR
+      (lt_add_one R)
 
 /-- **Closed two-forms over families of Floer pairs of pants of bounded energy.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`. Let `K_p` be perturbation data on the pair of

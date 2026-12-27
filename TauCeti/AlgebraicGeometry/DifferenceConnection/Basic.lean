@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 
 /-!
