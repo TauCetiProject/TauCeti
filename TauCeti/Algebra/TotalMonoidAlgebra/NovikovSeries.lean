@@ -137,23 +137,17 @@ noncomputable def toSupportedNovikovSeries (hφ : Function.Injective φ)
           rw [AlgHom.comp_apply, NovikovSeries.mapAlgHom_apply] at hh
           obtain ⟨p, -, rfl⟩ := NovikovSeries.support_map_subset _ _ _ _ hh
           exact ⟨p, rfl⟩)
-    ⟨fun x y hxy ↦ by
-      ext p
-      have := congrArg (fun a : NovikovSeries.supportedSubalgebra R S N (AddMonoidHom.mrange φ) ↦
-        (a : NovikovSeries S H N).coeff (φ p)) hxy
-      simpa [NovikovSeries.coeff_map_of_injective _ _ _ hφ] using this,
-    fun a ↦ ⟨ofCoeff fun p ↦ (a : NovikovSeries S H N).coeff (φ p), Subtype.ext <| by
-      ext h
-      by_cases hh : h ∈ Set.range φ
-      · obtain ⟨p, rfl⟩ := hh
-        simp [NovikovSeries.coeff_map_of_injective _ _ _ hφ]
-      · have ha : (a : NovikovSeries S H N).coeff h = 0 := by
-          by_contra hne
-          obtain ⟨p, hp⟩ := AddMonoidHom.mem_mrange.1
-            ((NovikovSeries.mem_supportedSubalgebra R S N).1 a.property
-              (NovikovSeries.mem_support.2 hne))
-          exact hh ⟨p, hp⟩
-        simp [NovikovSeries.coeff_map_eq_zero_of_notMem_range _ _ _ _ hh, ha]⟩⟩
+    ⟨(AlgHom.injective_codRestrict _ _ _).2 fun x y hxy ↦
+      (toNovikovSeries R (ℓ := N.comp φ) hℓ).injective <|
+        NovikovSeries.map_injective ((AlgHom.id R S : S →+* S) : S →+ S) φ _
+          (fun _ _ h ↦ by simpa using h) hφ <| by
+          simpa only [AlgHom.comp_apply, NovikovSeries.mapAlgHom_apply, AlgEquiv.toAlgHom_apply]
+            using hxy,
+      fun a ↦ ⟨ofCoeff fun p ↦ (a : NovikovSeries S H N).coeff (φ p), Subtype.ext <| by
+        rw [AlgHom.coe_codRestrict, AlgHom.comp_apply, NovikovSeries.mapAlgHom_apply]
+        refine NovikovSeries.map_eq_of_support_subset _ φ _ hφ ?_ fun p ↦ by simp
+        rw [← AddMonoidHom.coe_mrange]
+        exact (NovikovSeries.mem_supportedSubalgebra R S N).1 a.property⟩⟩
 
 variable (hφ : Function.Injective φ) (hℓ : ∀ c : ℝ, {p | N (φ p) ≤ c}.Finite)
 
@@ -171,6 +165,15 @@ theorem coeff_toSupportedNovikovSeries (x : S⟦P⟧) (p : P) :
     (toSupportedNovikovSeries R φ hφ hℓ x : NovikovSeries S H N).coeff (φ p) = x.coeff p := by
   rw [coe_toSupportedNovikovSeries, NovikovSeries.mapAlgHom_apply,
     NovikovSeries.coeff_map_of_injective _ _ _ hφ]
+  simp
+
+/-- Extension by zero sends the monomial `s q^p` to the monomial `s q^(φ p)`. -/
+@[simp]
+theorem toSupportedNovikovSeries_single (p : P) (s : S) :
+    (toSupportedNovikovSeries R φ hφ hℓ (single p s) : NovikovSeries S H N) =
+      NovikovSeries.single (φ p) s := by
+  rw [coe_toSupportedNovikovSeries, toNovikovSeries_single, NovikovSeries.mapAlgHom_apply,
+    NovikovSeries.map_single]
   simp
 
 /-- Extension by zero has zero coefficients outside the image of `φ`. -/

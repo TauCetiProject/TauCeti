@@ -36,12 +36,12 @@ Hilbert modular variety for a totally real field `K`, `Λ` is the character latt
   infinite place, and lies in a finitely generated `𝓞 K`-submodule. This is the finiteness that
   lets formal series with exponents in `P_Λ` be multiplied, since both terms of a decomposition
   `ξ = a + b` in `P_Λ` have trace at most `Tr(ξ)`.
-* Hence, for finitely generated `Λ`, every element of `P_Λ` has only finitely many decompositions
-  `ξ = a + b` in `P_Λ`, so the formal series `R⟦P_Λ⟧` of all functions `P_Λ → R` (Mathlib's
-  `TotalAddMonoidAlgebra`) form a ring under convolution: the ring of `q`-expansions at the cusp.
-  Over a ring `R`, its units are the series whose constant coefficient is a unit, and it is local,
-  or a domain, when `R` is. Extension by zero identifies it with the Novikov series for the trace on
-  `Λ` that are supported in `P_Λ`.
+* Hence, for finitely generated `Λ` over a totally real number field `K`, every element of `P_Λ`
+  has only finitely many decompositions `ξ = a + b` in `P_Λ`, so the formal series `R⟦P_Λ⟧` of all
+  functions `P_Λ → R` (Mathlib's `TotalAddMonoidAlgebra`) form a ring under convolution: the ring
+  of formal series in which the `q`-expansions at the cusp lie. Over a ring `R`, its units are the
+  series whose constant coefficient is a unit, and it is local, or a domain, when `R` is. Extension
+  by zero identifies it with the Novikov series for the trace on `Λ` that are supported in `P_Λ`.
 * Multiplication by a nonzero `x` with `x Λ ⊆ Λ` maps `P_Λ` into itself exactly when `x` is totally
   positive, as soon as `Λ_+` is nonempty. The totally positive multiplier units of `Λ` therefore act
   on `P_Λ` by additive automorphisms.
@@ -59,11 +59,12 @@ Hilbert modular variety for a totally real field `K`, `Λ` is the character latt
 * `Submodule.instDistribMulActionMultiplierUnits`: the action of the totally positive multiplier
   units of `Λ` on `P_Λ` by additive automorphisms.
 * `Submodule.totallyPositiveConeTrace`: the trace, as a real-valued additive map on `P_Λ`.
-* `Submodule.instHasAntidiagonalTotallyPositiveCone`: for finitely generated `Λ`, the finitely many
-  decompositions of each element of `P_Λ`, which make `R⟦P_Λ⟧` a ring.
-* `Submodule.totallyPositiveConeSeriesEquiv`: for finitely generated `Λ`, extension by zero, an
-  `R`-algebra isomorphism from `R⟦P_Λ⟧` onto the Novikov series for the trace on `Λ` supported in
-  `P_Λ`.
+* `Submodule.instHasAntidiagonalTotallyPositiveCone`: for finitely generated `Λ` over a totally
+  real number field, the finitely many decompositions of each element of `P_Λ`, which make
+  `R⟦P_Λ⟧` a ring.
+* `Submodule.totallyPositiveConeSeriesEquiv`: for finitely generated `Λ` over a totally real
+  number field, extension by zero, an `R`-algebra isomorphism from `R⟦P_Λ⟧` onto the Novikov
+  series for the trace on `Λ` supported in `P_Λ`.
 
 ## Main results
 
@@ -71,8 +72,8 @@ Hilbert modular variety for a totally real field `K`, `Λ` is the character latt
   the only additive unit of `P_Λ`.
 * `Submodule.finite_setOf_mem_totallyPositiveCone_trace_le`: for finitely generated `Λ`, only
   finitely many elements of `P_Λ` have trace at most a given real number.
-* `Submodule.instIsDomainTotalAddMonoidAlgebraTotallyPositiveCone`: for finitely generated `Λ` and
-  a domain `R`, `R⟦P_Λ⟧` is a domain.
+* `Submodule.instIsDomainTotalAddMonoidAlgebraTotallyPositiveCone`: for finitely generated `Λ` over
+  a totally real number field and a domain `R`, `R⟦P_Λ⟧` is a domain.
 * `Submodule.forall_mul_mem_totallyPositiveCone_iff`: if `Λ_+` is nonempty, a nonzero `x` with
   `x Λ ⊆ Λ` maps `P_Λ` into itself exactly when `x` is totally positive.
 * `Submodule.addIrreducible_of_forall_trace_le`: an element of `Λ_+` of least trace is irreducible
@@ -200,10 +201,8 @@ end TotallyReal
 section Series
 
 /-- The inclusion `P_Λ → Λ`, as an additive monoid homomorphism. -/
-def totallyPositiveConeInclusion (Λ : Submodule ℤ K) : Λ.totallyPositiveCone →+ Λ where
-  toFun ξ := ⟨ξ, ξ.property.1⟩
-  map_zero' := rfl
-  map_add' _ _ := rfl
+def totallyPositiveConeInclusion (Λ : Submodule ℤ K) : Λ.totallyPositiveCone →+ Λ :=
+  Λ.totallyPositiveCone.subtype.codRestrict Λ fun ξ ↦ ξ.property.1
 
 @[simp]
 theorem coe_totallyPositiveConeInclusion (ξ : Λ.totallyPositiveCone) :
@@ -211,8 +210,8 @@ theorem coe_totallyPositiveConeInclusion (ξ : Λ.totallyPositiveCone) :
   (rfl)
 
 theorem totallyPositiveConeInclusion_injective :
-    Function.Injective Λ.totallyPositiveConeInclusion := fun _ _ h ↦
-  Subtype.ext congr(($h : K))
+    Function.Injective Λ.totallyPositiveConeInclusion :=
+  (AddMonoidHom.injective_codRestrict _ _ _).2 Subtype.val_injective
 
 /-- An element of `Λ` is in the image of `P_Λ` exactly when it lies in `P_Λ`. -/
 theorem mem_mrange_totallyPositiveConeInclusion {ξ : Λ} :
@@ -231,9 +230,9 @@ noncomputable def realTrace (Λ : Submodule ℤ K) : Λ →+ ℝ :=
 theorem realTrace_apply (ξ : Λ) : Λ.realTrace ξ = (Algebra.trace ℚ K ξ : ℝ) :=
   (rfl)
 
-/-- The trace `Tr_{K/ℚ}`, as a real-valued additive map on `P_Λ`. For finitely generated `Λ` its
-sublevel sets are finite (`Submodule.finite_setOf_totallyPositiveConeTrace_le`): it is a period
-map, or grading, for formal series with exponents in `P_Λ`. -/
+/-- The trace `Tr_{K/ℚ}`, as a real-valued additive map on `P_Λ`. For `K` totally real and `Λ`
+finitely generated, its sublevel sets are finite
+(`Submodule.finite_setOf_totallyPositiveConeTrace_le`). -/
 noncomputable def totallyPositiveConeTrace (Λ : Submodule ℤ K) : Λ.totallyPositiveCone →+ ℝ :=
   Λ.realTrace.comp Λ.totallyPositiveConeInclusion
 
@@ -249,27 +248,29 @@ this is `Submodule.finite_setOf_mem_totallyPositiveCone_trace_le` on the subtype
 theorem finite_setOf_totallyPositiveConeTrace_le (hΛ : Λ.FG) (c : ℝ) :
     {ξ | Λ.totallyPositiveConeTrace ξ ≤ c}.Finite :=
   ((finite_setOf_mem_totallyPositiveCone_trace_le hΛ c).preimage
-    Subtype.val_injective.injOn).subset fun ξ hξ ↦ ⟨ξ.property, hξ⟩
+    Subtype.val_injective.injOn).subset fun ξ hξ ↦ by
+    rw [Set.mem_ofPred_eq, totallyPositiveConeTrace_apply] at hξ
+    exact ⟨ξ.property, hξ⟩
 
 /-- For a finitely generated `Λ`, every element of `P_Λ` is a sum of two elements of `P_Λ` in only
-finitely many ways, since both summands have trace at most its trace. So the formal series
-`R⟦P_Λ⟧` of all functions `P_Λ → R` (Mathlib's `TotalAddMonoidAlgebra`) form a ring under
-convolution, the ring of `q`-expansions at a Hilbert cusp with character lattice `Λ`. Since `P_Λ`
-is cancellative and `0` is its only additive unit, over a ring `R` a series is a unit exactly when
-its constant coefficient is (`TotalAddMonoidAlgebra.isUnit_iff_constantCoeff`), and `R⟦P_Λ⟧` is
-local when `R` is (`TotalAddMonoidAlgebra.instIsLocalRing`). -/
+finitely many ways. So the formal series `R⟦P_Λ⟧` of all functions `P_Λ → R` (Mathlib's
+`TotalAddMonoidAlgebra`) form a ring under convolution, the ring of formal series in which the
+`q`-expansions at a Hilbert cusp with character lattice `Λ` lie. Over a ring `R`, a series is a
+unit exactly when its constant coefficient is (`TotalAddMonoidAlgebra.isUnit_iff_constantCoeff`),
+and `R⟦P_Λ⟧` is local when `R` is (`TotalAddMonoidAlgebra.instIsLocalRing`). -/
 noncomputable instance instHasAntidiagonalTotallyPositiveCone [Module.Finite ℤ Λ] :
     Finset.HasAntidiagonal Λ.totallyPositiveCone :=
+  -- Both summands have trace at most the trace of their sum.
   Finset.antidiagonalOfFiniteLevels Λ.totallyPositiveConeTrace
     (finite_setOf_totallyPositiveConeTrace_le (Module.Finite.iff_fg.mp ‹_›))
 
 /-- For a finitely generated `Λ` and a domain `R`, the ring `R⟦P_Λ⟧` of formal series with
-exponents in `P_Λ` is a domain. It is isomorphic to a ring of Novikov series for the trace
-(`TotalAddMonoidAlgebra.toNovikovSeries`), and `R[P_Λ]` has no zero divisors because `P_Λ` lies in
-the `ℚ`-vector space `K` and so has unique sums. -/
+exponents in `P_Λ` is a domain. -/
 instance instIsDomainTotalAddMonoidAlgebraTotallyPositiveCone {R : Type*} [Ring R] [IsDomain R]
     [DecidableEq K] [Module.Finite ℤ Λ] :
     IsDomain (TotalAddMonoidAlgebra R Λ.totallyPositiveCone) :=
+  -- `R⟦P_Λ⟧` is isomorphic to a ring of Novikov series for the trace, and `R[P_Λ]` has no zero
+  -- divisors because `P_Λ` lies in the `ℚ`-vector space `K` and so has unique sums.
   have : UniqueSums Λ.totallyPositiveCone := UniqueSums.of_injective_addHom
     Λ.totallyPositiveCone.subtype.toAddHom Subtype.val_injective inferInstance
   TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le
@@ -284,7 +285,10 @@ noncomputable def totallyPositiveConeSeriesEquiv :
       TauCeti.NovikovSeries.supportedSubalgebra R R Λ.realTrace
         (AddMonoidHom.mrange Λ.totallyPositiveConeInclusion) :=
   TotalAddMonoidAlgebra.toSupportedNovikovSeries R _ totallyPositiveConeInclusion_injective
-    (finite_setOf_totallyPositiveConeTrace_le (Module.Finite.iff_fg.mp ‹_›))
+    fun c ↦ (finite_setOf_totallyPositiveConeTrace_le (Module.Finite.iff_fg.mp ‹_›) c).subset
+      fun ξ hξ ↦ by
+        rw [Set.mem_ofPred_eq, realTrace_apply, coe_totallyPositiveConeInclusion] at hξ
+        rwa [Set.mem_ofPred_eq, totallyPositiveConeTrace_apply]
 
 section SeriesEquiv
 
@@ -297,6 +301,23 @@ theorem coeff_totallyPositiveConeSeriesEquiv (x : TotalAddMonoidAlgebra R Λ.tot
     (Λ.totallyPositiveConeSeriesEquiv R x : TauCeti.NovikovSeries R Λ Λ.realTrace).coeff
       (Λ.totallyPositiveConeInclusion ξ) = x.coeff ξ :=
   TotalAddMonoidAlgebra.coeff_toSupportedNovikovSeries _ _ x ξ
+
+/-- The inverse of extension by zero restricts a supported Novikov series to `P_Λ`. -/
+@[simp]
+theorem coeff_totallyPositiveConeSeriesEquiv_symm
+    (a : TauCeti.NovikovSeries.supportedSubalgebra R R Λ.realTrace
+      (AddMonoidHom.mrange Λ.totallyPositiveConeInclusion)) (ξ : Λ.totallyPositiveCone) :
+    ((Λ.totallyPositiveConeSeriesEquiv R).symm a).coeff ξ =
+      (a : TauCeti.NovikovSeries R Λ Λ.realTrace).coeff (Λ.totallyPositiveConeInclusion ξ) :=
+  TotalAddMonoidAlgebra.coeff_toSupportedNovikovSeries_symm _ _ a ξ
+
+/-- Extension by zero sends the monomial `r q^ξ` of `R⟦P_Λ⟧` to the monomial `r q^ξ` on `Λ`. -/
+@[simp]
+theorem totallyPositiveConeSeriesEquiv_single (ξ : Λ.totallyPositiveCone) (r : R) :
+    (Λ.totallyPositiveConeSeriesEquiv R (TotalAddMonoidAlgebra.single ξ r) :
+      TauCeti.NovikovSeries R Λ Λ.realTrace) =
+      TauCeti.NovikovSeries.single (Λ.totallyPositiveConeInclusion ξ) r :=
+  TotalAddMonoidAlgebra.toSupportedNovikovSeries_single _ _ ξ r
 
 /-- The extension by zero of `x ∈ R⟦P_Λ⟧` vanishes outside `P_Λ`. -/
 theorem coeff_totallyPositiveConeSeriesEquiv_of_notMem
