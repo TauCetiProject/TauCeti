@@ -247,7 +247,7 @@ theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
   have hlocal :
       ((fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
         f ∘ Function.Periodic.qParam 1 := by
-    simpa only [Function.comp_def] using
+    simpa only [Function.comp_def, id_eq] using
       (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
         (f ∘ Function.Periodic.qParam 1)
   have hq := TauCeti.Periodic.hasDerivAt_qParam 1 (τ : ℂ)
@@ -264,7 +264,7 @@ theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : 
       deriv g (τ.cuspLogCoordinate) := by
   have hlocal : ((fun z : ℍ ↦ g (z.cuspLogCoordinate)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
       g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z := by
-    simpa only [Function.comp_def, UpperHalfPlane.cuspLogCoordinate_apply] using
+    simpa only [Function.comp_def, UpperHalfPlane.cuspLogCoordinate_apply, id_eq] using
       (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
         (g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z)
   have hc : HasDerivAt (fun z : ℂ ↦ 2 * Real.pi * I * z) (2 * Real.pi * I) τ := by
