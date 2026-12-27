@@ -141,6 +141,7 @@ theorem fourierBound_toNNReal_fourierENorm (hp : p ≠ ∞) (h : fourierENorm X 
 /-- **Duality for the optimal Fourier constant.** For conjugate exponents `p < ∞` and `q`, a
 complex Banach space `X` and its dual `X⋆` have the same optimal Fourier bound at `(p, q)`,
 including when it is infinite. -/
+@[simp]
 theorem fourierENorm_strongDual [CompleteSpace X] [p.HolderConjugate q] (hp : p ≠ ∞) :
     fourierENorm (StrongDual ℂ X) V p q = fourierENorm X V p q := by
   simp only [fourierENorm_def, fourierBound_strongDual_iff hp]
@@ -319,6 +320,7 @@ theorem latticeBound_toNNReal_latticeENorm (h : latticeENorm X d p q ≠ ∞) :
 /-- **Lattice–torus duality.** For conjugate exponents `p` and `q`, the optimal torus bound of the
 dual `X⋆` of a complex normed space `X` is the optimal lattice bound of `X`:
 `F_{𝕋ᵈ}(X⋆) = F_{ℤᵈ}(X)`. -/
+@[simp]
 theorem torusENorm_strongDual [p.HolderConjugate q] :
     torusENorm (StrongDual ℂ X) d p q = latticeENorm X d p q := by
   simp only [torusENorm_def, latticeENorm_def, latticeBound_iff_torusBound_strongDual]
@@ -326,6 +328,7 @@ theorem torusENorm_strongDual [p.HolderConjugate q] :
 /-- **Torus–lattice duality.** For conjugate exponents `p` and `q`, the optimal lattice bound of the
 dual `X⋆` of a complex Banach space `X` is the optimal torus bound of `X`:
 `F_{ℤᵈ}(X⋆) = F_{𝕋ᵈ}(X)`. -/
+@[simp]
 theorem latticeENorm_strongDual [CompleteSpace X] [p.HolderConjugate q] :
     latticeENorm (StrongDual ℂ X) d p q = torusENorm X d p q := by
   simp only [torusENorm_def, latticeENorm_def, latticeBound_strongDual_iff_torusBound]
@@ -434,12 +437,14 @@ theorem one_le_latticeENorm [Nontrivial X] (hq : q ≠ 0) : 1 ≤ latticeENorm X
 
 /-- For conjugate exponents `1 ≤ p ≤ 2` and `q`, the optimal torus bound of the scalar field is
 one: the constant in the Hausdorff–Young inequality on the torus is optimal. -/
+@[simp]
 theorem torusENorm_complex [p.HolderConjugate q] (hp : p ≤ 2) : torusENorm ℂ d p q = 1 :=
   le_antisymm (by simpa using (torusBound_complex (d := d) (q := q) hp).torusENorm_le)
     (one_le_torusENorm (ENNReal.HolderConjugate.ne_zero q p))
 
 /-- For conjugate exponents `1 ≤ p ≤ 2` and `q`, the optimal lattice bound of the scalar field is
 one. -/
+@[simp]
 theorem latticeENorm_complex [p.HolderConjugate q] (hp : p ≤ 2) : latticeENorm ℂ d p q = 1 :=
   le_antisymm (by simpa using (latticeBound_complex (d := d) (q := q) hp).latticeENorm_le)
     (one_le_latticeENorm (ENNReal.HolderConjugate.ne_zero q p))
