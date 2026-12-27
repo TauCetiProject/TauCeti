@@ -49,7 +49,8 @@ The steps are the following.
   (`CategoryTheory.ProjectiveResolution.categoryHomologyIso_hom_naturality`).
 
 The same comparison shows that `colim` preserves quasi-isomorphisms between complexes of functors
-whose terms have no category homology in positive degrees (`TauCeti.quasiIso_map_colim`).
+whose terms have no category homology in positive degrees
+(`TauCeti.quasiIso_map_colim_of_isZero_categoryHomology`).
 
 The left derived functors of `colim` use projective resolutions in `C ⥤ A` and additivity of
 `colim`. When `A` has enough projectives, `CategoryTheory.functorCategoryHasProjectiveResolutions`
@@ -256,8 +257,9 @@ private lemma quasiIso_totalAugmentation₂
 /-- **The colimit functor preserves quasi-isomorphisms between complexes of acyclic functors.** Let
 `φ : K ⟶ L` be a quasi-isomorphism of chain complexes of functors `C ⥤ A` whose terms have no
 category homology in positive degrees. Then `colim(K) ⟶ colim(L)` is a quasi-isomorphism. -/
-theorem quasiIso_map_colim [AB4OfSize.{max u v} A] {L : ChainComplex (C ⥤ A) ℕ} (φ : K ⟶ L)
-    [QuasiIso φ] (hK : ∀ p n, IsZero (categoryHomology (K.X p) (n + 1)))
+theorem quasiIso_map_colim_of_isZero_categoryHomology [AB4OfSize.{max u v} A]
+    {L : ChainComplex (C ⥤ A) ℕ} (φ : K ⟶ L) [QuasiIso φ]
+    (hK : ∀ p n, IsZero (categoryHomology (K.X p) (n + 1)))
     (hL : ∀ p n, IsZero (categoryHomology (L.X p) (n + 1))) :
     QuasiIso (((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).map φ) := by
   have := quasiIso_totalAugmentation₂ hK

@@ -33,16 +33,16 @@ The proof compares `F` with the identity functor of `D`. The complexes of functo
 quasi-isomorphic, because both have the homology of a point at every `d`. Their terms are retracts
 of coproducts of free functors on objects of `D`, one for each string `x₀ ⟶ ⋯ ⟶ x_q` of `C`, free at
 the image of `x_q`. So the terms have no category homology in positive degrees, and the colimit
-functor preserves the quasi-isomorphism (`TauCeti.quasiIso_map_colim`). The colimits are the chain
-complexes of the nerves of `C` and of `D`, by
-`CategoryTheory.Functor.isColimitNerveCostructuredArrowCocone`.
+functor preserves the quasi-isomorphism
+(`TauCeti.quasiIso_map_colim_of_isZero_categoryHomology`). The colimits are the chain complexes of
+the nerves of `C` and of `D`, by `CategoryTheory.Functor.isColimitNerveCostructuredArrowCocone`.
 
 ## Main results
 
-* `CategoryTheory.Functor.quasiIso_chainComplexMap_nerveMap`: `F` induces a quasi-isomorphism of
-  chain complexes of nerves.
-* `CategoryTheory.Functor.isIso_homologyMap_nerveMap`: `F` induces isomorphisms on the homology of
-  nerves.
+* `CategoryTheory.Functor.quasiIso_chainComplexMap_nerveMap_of_costructuredArrow`: `F` induces a
+  quasi-isomorphism of chain complexes of nerves.
+* `CategoryTheory.Functor.isIso_homologyMap_nerveMap_of_costructuredArrow`: `F` induces isomorphisms
+  on the homology of nerves.
 
 ## References
 
@@ -260,7 +260,7 @@ variable {F R}
 nerve of the category `CostructuredArrow F d` of arrows `F c ⟶ d` has the homology of a point with
 coefficients in `R`, then `F` induces a quasi-isomorphism of the chain complexes of nerves with
 coefficients in `R`. -/
-theorem quasiIso_chainComplexMap_nerveMap [AB4OfSize.{max u v} A]
+theorem quasiIso_chainComplexMap_nerveMap_of_costructuredArrow [AB4OfSize.{max u v} A]
     (h : ∀ (d : D) (n : ℕ),
       IsIso (SSet.homologyMap (terminal.from (nerve (CostructuredArrow F d))) R n)) :
     QuasiIso (SSet.chainComplexMap (nerveMap F) R) := by
@@ -277,7 +277,8 @@ theorem quasiIso_chainComplexMap_nerveMap [AB4OfSize.{max u v} A]
     -- The value of `costructuredArrowChainsMap F R` at `d` is by definition the map of chain
     -- complexes given by `CostructuredArrow.pre F (𝟭 D) d`.
     exact this
-  have := quasiIso_map_colim (asHomologicalComplexMap (costructuredArrowChainsMap F R))
+  have := quasiIso_map_colim_of_isZero_categoryHomology
+    (asHomologicalComplexMap (costructuredArrowChainsMap F R))
     (isZero_categoryHomology_costructuredArrowChains F R)
     (isZero_categoryHomology_costructuredArrowChains (𝟭 D) R)
   rw [← quasiIso_iff_comp_left (colimCostructuredArrowChains F R),
@@ -287,11 +288,11 @@ theorem quasiIso_chainComplexMap_nerveMap [AB4OfSize.{max u v} A]
 /-- **Quillen's Theorem A in homology**: if for every object `d` of `D` the nerve of the category
 `CostructuredArrow F d` of arrows `F c ⟶ d` has the homology of a point with coefficients in `R`,
 then `F` induces isomorphisms on the homology of nerves with coefficients in `R`. -/
-theorem isIso_homologyMap_nerveMap [AB4OfSize.{max u v} A]
+theorem isIso_homologyMap_nerveMap_of_costructuredArrow [AB4OfSize.{max u v} A]
     (h : ∀ (d : D) (n : ℕ),
       IsIso (SSet.homologyMap (terminal.from (nerve (CostructuredArrow F d))) R n)) (n : ℕ) :
     IsIso (SSet.homologyMap (nerveMap F) R n) := by
-  have := quasiIso_chainComplexMap_nerveMap h
+  have := quasiIso_chainComplexMap_nerveMap_of_costructuredArrow h
   exact inferInstanceAs (IsIso (homologyMap (SSet.chainComplexMap (nerveMap F) R) n))
 
 end CategoryTheory.Functor

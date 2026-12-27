@@ -72,7 +72,7 @@ private lemma isIso_homologyMap_terminal_nerve_costructuredArrow_sndHom [Preaddi
 complexes. -/
 theorem quasiIso_chainComplexMap_nerveMap_sndHom [Abelian A] [AB4OfSize.{u} A] :
     QuasiIso (SSet.chainComplexMap (nerveMap (NonemptyInterval.sndHom T).monotone.functor) R) :=
-  Functor.quasiIso_chainComplexMap_nerveMap
+  Functor.quasiIso_chainComplexMap_nerveMap_of_costructuredArrow
     (isIso_homologyMap_terminal_nerve_costructuredArrow_sndHom T R)
 
 end TauCeti
