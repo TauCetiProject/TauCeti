@@ -75,12 +75,6 @@ private theorem scalar_mul_eq_zero_of_sq (hI : I ^ 2 = ⊥) {x y : A} (hx : x �
   rw [← Ideal.mem_bot, ← hI, sq]
   exact Ideal.mul_mem_mul hx hy
 
-omit [DecidableEq ι] in
-/-- A product of two matrices with entries in a square-zero ideal is zero. -/
-private theorem mul_eq_zero_of_sq (hI : I ^ 2 = ⊥) {X Y : Matrix ι ι A} (hX : ∀ i j, X i j ∈ I)
-    (hY : ∀ i j, Y i j ∈ I) : X * Y = 0 :=
-  mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hX hY
-
 /-- The computation behind the lifting: if `C` has the quadratic form of `(M + Mᵀ) E + c M`, with
 all entries in a square-zero ideal, then `(1 + E)ᵀ M (1 + E)` has the quadratic form of
 `(1 - c) (M + C)`. -/
@@ -89,7 +83,7 @@ private theorem isAltMod_one_add_transpose_mul_mul (hI : I ^ 2 = ⊥) {M E C : M
     (h : IsAltMod ⊥ (C - ((M + Mᵀ) * E + c • M))) (Z : Matrix ι ι A) :
     IsAltMod ⊥ ((1 + E)ᵀ * M * (1 + E) - (1 - c) • (M + (C + (Z - Zᵀ)))) := by
   have hEME : Eᵀ * (M * E) = 0 :=
-    mul_eq_zero_of_sq hI (fun i j ↦ hE j i) (mul_apply_mem_left hE M)
+    mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) (fun i j ↦ hE j i) (mul_apply_mem_left hE M)
   have hcC : c • C = 0 := Matrix.ext fun i j ↦
     scalar_mul_eq_zero_of_sq hI hc (hC i j)
   have e : (1 + E)ᵀ * M * (1 + E) - (1 - c) • (M + (C + (Z - Zᵀ))) =
@@ -137,7 +131,7 @@ theorem exists_map_eq_and_isAltMod_sub_smul_of_forall_exists (hI : I ^ 2 = ⊥) 
     rwa [e, neg_sub] at h'
   obtain ⟨C, Z, hC, hZ⟩ := hN.exists_eq_add_sub_transpose
   obtain ⟨E, c, hE, hc, hCE⟩ := hM C hC
-  have hEE : E * E = 0 := mul_eq_zero_of_sq hI hE hE
+  have hEE : E * E = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hE hE
   let U : GL ι A := ⟨1 + E, 1 - E, TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero hEE,
     TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero hEE⟩
   have hU : map (Ideal.Quotient.mk I) U = 1 := Units.ext <| Matrix.ext fun i j ↦ by
