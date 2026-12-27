@@ -55,7 +55,7 @@ The remainder estimates hold with common constants for every family of symbols w
 common constants (`TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le`). If no
 finite set of constants of `a` controlled a given constant of `R_N(a)`, then a sequence of symbols,
 rescaled to have more and more constants at most `1`, would be such a family and violate this
-(`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniform`).
+(`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniformFamily`).
 
 ## References
 
@@ -395,7 +395,7 @@ theorem exists_norm_mixedDeriv_uniformAdjointRemainder_le (N : ℕ) (α β : Lis
           A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2)) →
         ∀ x ξ, ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient x ξ‖ ≤
           C * A * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq_isUniform
+  obtain ⟨s, C, hC0, hC⟩ := exists_finset_forall_le_of_forall_seq_isUniformFamily
     (fun (a : Symbol n V W m) ha (q : CoordinateSpace n × CoordinateSpace n) ↦
       ‖mixedDeriv α β (a.uniformAdjointRemainder ha N).coefficient q.1 q.2‖)
     (fun q ↦ (1 + ‖q.2‖ ^ 2) ^ ((m - N - β.length) / 2)) (fun _ ↦ by positivity)

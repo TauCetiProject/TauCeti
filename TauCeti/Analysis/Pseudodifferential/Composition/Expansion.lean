@@ -630,21 +630,18 @@ theorem sharpRemainder_add (a : Symbol n W U m') {b₁ b₂ : Symbol n V W m}
 @[simp]
 theorem smul_sharpRemainder (c : ℂ) (a : Symbol n W U m') (hb : b.HasCompactSpatialSupport)
     (N : ℕ) : (c • a).sharpRemainder b hb N = c • a.sharpRemainder b hb N := by
-  have h (k : ℕ) : ((c • a).sharpTerm b k).coefficient = c • (a.sharpTerm b k).coefficient := by
-    simpa using coefficient_sharpTerm_eq_sum_left {()} (fun _ ↦ c) (fun _ ↦ a) (by simp) b k
   ext1
-  simp only [coefficient_smul, coefficient_sharpRemainder, smul_sharp, h, ← Finset.smul_sum,
-    smul_sub]
+  simp only [coefficient_smul, coefficient_sharpRemainder, smul_sharp, coefficient_smul_sharpTerm,
+    ← Finset.smul_sum, smul_sub]
 
 /-- The remainder of the composition expansion is homogeneous in the right symbol. -/
 @[simp]
 theorem sharpRemainder_smul (a : Symbol n W U m') (hb : b.HasCompactSpatialSupport) (c : ℂ)
     (N : ℕ) : a.sharpRemainder (c • b) (hb.smul c) N = c • a.sharpRemainder b hb N := by
-  have h (k : ℕ) : (a.sharpTerm (c • b) k).coefficient = c • (a.sharpTerm b k).coefficient := by
-    simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ c) (fun _ ↦ b) (by simp) a k
   ext1
   rw [coefficient_sharpRemainder, sharp_smul a hb c]
-  simp only [coefficient_smul, coefficient_sharpRemainder, h, ← Finset.smul_sum, smul_sub]
+  simp only [coefficient_smul, coefficient_sharpRemainder, coefficient_sharpTerm_smul,
+    ← Finset.smul_sum, smul_sub]
 
 /-- The remainder of the composition expansion is subtractive in the left symbol. -/
 theorem sub_sharpRemainder (a₁ a₂ : Symbol n W U m') (hb : b.HasCompactSpatialSupport) (N : ℕ) :

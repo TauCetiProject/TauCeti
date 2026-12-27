@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Laplacian
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Families of uniform symbols with common constants
@@ -16,12 +18,14 @@ the symbol estimates
 `‖∂_x^α ∂_ξ^β aᵢ(x, ξ)‖ ≤ C_{α,β} ⟨ξ⟩ ^ (m - |β|)`
 
 hold with constants independent of the position and of `i`. These are the bounded sets of uniform
-symbols. An estimate proved with one constant for every uniform family is an estimate by finitely
-many of the constants of the symbols:
+symbols. Uniform families are closed under the linear operations, under differentiation, under the
+shifted frequency Laplacian (`TauCeti.Symbol.IsUniformFamily.iterate_oneSubFrequencyLaplacian`) and
+under `TauCeti.Symbol.map`. An estimate proved with one constant for every uniform family is an
+estimate by finitely many of the constants of the symbols:
 
-* `TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniform`, for a positively homogeneous
-  function of one symbol;
-* `TauCeti.Symbol.exists_finset_forall_le_mul_of_forall_seq_isUniform`, for a function of two
+* `TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniformFamily`, for a positively
+  homogeneous function of one symbol;
+* `TauCeti.Symbol.exists_finset_forall_le_mul_of_forall_seq_isUniformFamily`, for a function of two
   symbols, positively homogeneous in each; the bound is bilinear in the constants.
 
 They turn estimates on bounded families of symbols, whose proofs need no bookkeeping of constants,
@@ -82,6 +86,16 @@ theorem IsUniformFamily.comp {a : ι → Symbol n V W m} (ha : IsUniformFamily a
   let ⟨C, hC⟩ := ha α β
   ⟨C, fun k ↦ hC (f k)⟩
 
+/-- Finitely many of the constants of a uniform symbol have a common bound. -/
+theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m} (ha : a.IsUniform)
+    (s : Finset (List (Fin n) × List (Fin n))) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
+      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
+  choose D hD0 hD using fun i : List (Fin n) × List (Fin n) ↦ isUniform_iff.1 ha i.1 i.2
+  refine ⟨∑ i ∈ s, D i, Finset.sum_nonneg fun i _ ↦ hD0 i, fun i hi x ξ ↦ (hD i x ξ).trans ?_⟩
+  gcongr
+  exact Finset.single_le_sum (fun i _ ↦ hD0 i) hi
+
 /-- The members of a uniform family are bounded by `C ⟨ξ⟩ ^ m` with a common constant. -/
 theorem IsUniformFamily.exists_bound_coefficient {a : ι → Symbol n V W m}
     (ha : IsUniformFamily a) :
@@ -102,6 +116,94 @@ theorem IsUniformFamily.frequencyDeriv {a : ι → Symbol n V W m} (ha : IsUnifo
   ⟨C, fun i x ξ ↦ by
     rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
     exact hC i x ξ⟩
+
+/-! ### Closure under the linear operations -/
+
+/-- The zero family is a uniform family. -/
+theorem isUniformFamily_zero : IsUniformFamily fun _ : ι ↦ (0 : Symbol n V W m) :=
+  isUniform_zero.isUniformFamily_const
+
+/-- The sum of two uniform families is a uniform family. -/
+theorem IsUniformFamily.add {a b : ι → Symbol n V W m} (ha : IsUniformFamily a)
+    (hb : IsUniformFamily b) : IsUniformFamily fun i ↦ a i + b i := fun α β ↦
+  let ⟨C, hC⟩ := ha α β
+  let ⟨D, hD⟩ := hb α β
+  ⟨C + D, fun i x ξ ↦ norm_mixedDeriv_add_le (a i).contDiff_coefficient (b i).contDiff_coefficient
+    (hC i x ξ) (hD i x ξ)⟩
+
+/-- A scalar multiple of a uniform family is a uniform family. -/
+theorem IsUniformFamily.smul {a : ι → Symbol n V W m} (ha : IsUniformFamily a) (c : ℂ) :
+    IsUniformFamily fun i ↦ c • a i := fun α β ↦
+  let ⟨C, hC⟩ := ha α β
+  ⟨‖c‖ * C, fun i x ξ ↦ norm_mixedDeriv_smul_le c (hC i x ξ)⟩
+
+/-- The negation of a uniform family is a uniform family. -/
+theorem IsUniformFamily.neg {a : ι → Symbol n V W m} (ha : IsUniformFamily a) :
+    IsUniformFamily fun i ↦ -a i := fun α β ↦
+  let ⟨C, hC⟩ := ha α β
+  ⟨C, fun i x ξ ↦ by simpa only [coefficient_neg, mixedDeriv_neg, norm_neg] using hC i x ξ⟩
+
+/-- The difference of two uniform families is a uniform family. -/
+theorem IsUniformFamily.sub {a b : ι → Symbol n V W m} (ha : IsUniformFamily a)
+    (hb : IsUniformFamily b) : IsUniformFamily fun i ↦ a i - b i := by
+  simpa only [sub_eq_add_neg] using ha.add hb.neg
+
+/-- A finite sum of uniform families is a uniform family. -/
+theorem IsUniformFamily.sum {σ : Type*} {s : Finset σ} {a : σ → ι → Symbol n V W m}
+    (ha : ∀ k ∈ s, IsUniformFamily (a k)) : IsUniformFamily fun i ↦ ∑ k ∈ s, a k i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using isUniformFamily_zero
+  | insert k s hk ih =>
+    simp_rw [Finset.sum_insert hk]
+    exact (ha k (Finset.mem_insert_self k s)).add
+      (ih fun k' hk' ↦ ha k' (Finset.mem_insert_of_mem hk'))
+
+/-- A uniform family of order `m` is a uniform family of every order `m' ≥ m`. -/
+theorem IsUniformFamily.inclusion {m' : ℝ} {a : ι → Symbol n V W m} (ha : IsUniformFamily a)
+    (h : m ≤ m') : IsUniformFamily fun i ↦ inclusion h (a i) := fun α β ↦ by
+  obtain ⟨C, hC0, hC⟩ := ha.exists_nonneg_norm_mixedDeriv_le α β
+  refine ⟨C, fun i x ξ ↦ ?_⟩
+  rw [coefficient_inclusion]
+  exact (hC i x ξ).trans
+    (mul_le_mul_of_nonneg_left (rpow_weight_le_rpow_weight ξ (by linarith)) hC0)
+
+/-- Applying a continuous real-linear map to the values of the members of a uniform family gives a
+uniform family. -/
+theorem IsUniformFamily.map {a : ι → Symbol n V W m} (ha : IsUniformFamily a)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsUniformFamily fun i ↦ (a i).map Φ := fun α β ↦
+  let ⟨C, hC⟩ := ha α β
+  ⟨‖Φ‖ * C, fun i x ξ ↦ by
+    rw [mixedDeriv_map, mul_assoc]
+    exact Φ.le_opNorm_of_le (hC i x ξ)⟩
+
+/-- The shifted frequency Laplacian `1 - Δ_ξ` maps uniform families to uniform families. -/
+theorem IsUniformFamily.oneSubFrequencyLaplacian {a : ι → Symbol n V W m}
+    (ha : IsUniformFamily a) :
+    IsUniformFamily fun i ↦ Symbol.oneSubFrequencyLaplacian (a i) := by
+  have h : IsUniformFamily fun i ↦ frequencyLaplacian (a i) := by
+    simp_rw [frequencyLaplacian_eq_sum]
+    exact IsUniformFamily.sum fun j _ ↦
+      ((ha.frequencyDeriv j).frequencyDeriv j).inclusion (by linarith)
+  have e : (fun i ↦ Symbol.oneSubFrequencyLaplacian (a i)) =
+      fun i ↦ a i - Symbol.inclusion (by linarith) (frequencyLaplacian (a i)) := by
+    funext i
+    ext1
+    funext p
+    simp
+  rw [e]
+  exact ha.sub (h.inclusion (by linarith))
+
+/-- The iterates of the shifted frequency Laplacian `1 - Δ_ξ` map uniform families to uniform
+families. -/
+theorem IsUniformFamily.iterate_oneSubFrequencyLaplacian {a : ι → Symbol n V W m}
+    (ha : IsUniformFamily a) (N : ℕ) :
+    IsUniformFamily fun i ↦ (Symbol.oneSubFrequencyLaplacian (m := m))^[N] (a i) := by
+  induction N generalizing a with
+  | zero => exact ha
+  | succ N ih =>
+    simp_rw [Function.iterate_succ_apply]
+    exact ih ha.oneSubFrequencyLaplacian
 
 /-! ### From uniform families to finitely many constants -/
 
@@ -131,18 +233,12 @@ private theorem isUniformFamily_inv_smul {f : ℕ → List (Fin n) × List (Fin 
     gcongr
     exact le_add_of_nonneg_right hsum
 
-/-- A lower bound for a continuous function on the positive numbers holds at `0`. -/
-private theorem le_apply_zero_of_forall_pos {y : ℝ} {f : ℝ → ℝ} (hf : Continuous f)
-    (h : ∀ ε, 0 < ε → y ≤ f ε) : y ≤ f 0 :=
-  ge_of_tendsto ((hf.tendsto 0).mono_left nhdsWithin_le_nhds)
-    (Filter.eventually_of_mem (self_mem_nhdsWithin (s := Set.Ioi 0)) h)
-
 /-- **From bounded families to finitely many seminorms.** Let `F a x` be positively homogeneous in
 the uniform symbol `a`, let `w ≥ 0`, and suppose that for every sequence `aₖ` of symbols whose
 estimates have common constants, `F (aₖ) x ≤ C w x` with one constant `C`. Then `F` is estimated by
 finitely many of the constants of `a`, linearly: otherwise there are symbols `aₖ` with the first `k`
 constants at most `1` and `F (aₖ) x > k w x` somewhere, and they violate the hypothesis. -/
-theorem exists_finset_forall_le_of_forall_seq_isUniform {X : Type*}
+theorem exists_finset_forall_le_of_forall_seq_isUniformFamily {X : Type*}
     (F : ∀ a : Symbol n V W m, a.IsUniform → X → ℝ) (w : X → ℝ) (hw : ∀ x, 0 ≤ w x)
     (hsmul : ∀ (c : ℝ), 0 < c → ∀ a (ha : a.IsUniform) x, F ((c : ℂ) • a) (ha.smul c) x =
       c * F a ha x)
@@ -163,9 +259,9 @@ theorem exists_finset_forall_le_of_forall_seq_isUniform {X : Type*}
     refine ⟨insert ([], []) s, C, hC0, fun a ha A hA x ↦ ?_⟩
     have hA0 : 0 ≤ A := by
       simpa using (norm_nonneg _).trans (hA ([], []) (Finset.mem_insert_self _ _) 0 0)
-    simpa using le_apply_zero_of_forall_pos (f := fun ε ↦ C * (A + ε) * w x) (by fun_prop)
-      fun ε hε ↦ hC a ha (A + ε) (by positivity) (fun i hi x ξ ↦
-        (hA i (Finset.mem_insert_of_mem hi) x ξ).trans (by gcongr; linarith)) x
+    simpa using ContinuousWithinAt.le_of_forall_gt_le (a := 0) (g := fun ε ↦ C * (A + ε) * w x)
+      (Continuous.continuousWithinAt (by fun_prop)) fun ε hε ↦ hC a ha (A + ε) (by positivity)
+        (fun i hi x ξ ↦ (hA i (Finset.mem_insert_of_mem hi) x ξ).trans (by gcongr; linarith)) x
   by_contra! H
   obtain ⟨f, hf⟩ := exists_surjective_nat (List (Fin n) × List (Fin n))
   choose a ha A hA hb x hx using fun k : ℕ ↦
@@ -182,7 +278,7 @@ positively homogeneous in each of the uniform symbols `a` and `b`, let `w ≥ 0`
 all sequences `aₖ` and `bₖ` of symbols whose estimates have common constants,
 `F (aₖ) (bₖ) x ≤ C w x` with one constant `C`. Then `F` is estimated by finitely many of the
 constants of `a` times finitely many of those of `b`. -/
-theorem exists_finset_forall_le_mul_of_forall_seq_isUniform {X : Type*}
+theorem exists_finset_forall_le_mul_of_forall_seq_isUniformFamily {X : Type*}
     (F : ∀ (a : Symbol n V W m) (b : Symbol n V' W' m'), a.IsUniform → b.IsUniform → X → ℝ)
     (w : X → ℝ) (hw : ∀ x, 0 ≤ w x)
     (hsmul : ∀ (c d : ℝ), 0 < c → 0 < d → ∀ a b (ha : a.IsUniform) (hb : b.IsUniform) x,
@@ -214,8 +310,9 @@ theorem exists_finset_forall_le_mul_of_forall_seq_isUniform {X : Type*}
       simpa using (norm_nonneg _).trans (hA ([], []) (Finset.mem_insert_self _ _) 0 0)
     have hB0 : 0 ≤ B := by
       simpa using (norm_nonneg _).trans (hB ([], []) (Finset.mem_insert_self _ _) 0 0)
-    simpa using le_apply_zero_of_forall_pos (f := fun ε ↦ C * (A + ε) * (B + ε) * w x)
-      (by fun_prop) fun ε hε ↦ hC a b ha hb (A + ε) (B + ε) (by positivity) (by positivity)
+    simpa using ContinuousWithinAt.le_of_forall_gt_le (a := 0)
+      (g := fun ε ↦ C * (A + ε) * (B + ε) * w x) (Continuous.continuousWithinAt (by fun_prop))
+      fun ε hε ↦ hC a b ha hb (A + ε) (B + ε) (by positivity) (by positivity)
         (fun i hi x ξ ↦ (hA i (Finset.mem_insert_of_mem hi) x ξ).trans (by gcongr; linarith))
         (fun i hi x ξ ↦ (hB i (Finset.mem_insert_of_mem hi) x ξ).trans (by gcongr; linarith)) x
   by_contra! H
