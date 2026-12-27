@@ -161,6 +161,21 @@ theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
   have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
   exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
 
+/-- Reflection `(t, y) ↦ (2 φ y - t, y)` across the graph of an `L`-Lipschitz function `φ` with
+`φ 0 = 0` maps the cylinder of normal radius `a - 2 L b` and tangential radius `b` into the
+cylinder of radii `a` and `b`: over `‖y‖ < b` the graph height satisfies `|φ y| ≤ L b`. -/
+theorem toLp_two_mul_sub_mem_normalCylinder {a b : ℝ} {L : ℝ≥0} {φ : E → ℝ} (h0 : φ 0 = 0)
+    (hφ : LipschitzWith L φ) {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
+    WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∈ normalCylinder a b := by
+  rw [mem_normalCylinder] at hz ⊢
+  obtain ⟨h1, h2, h3⟩ := hz
+  have hheight : |φ z.snd| ≤ L * b := by
+    have := hφ.dist_le_mul z.snd 0
+    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
+    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
+
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
 theorem add_mem_normalCylinder {a b a' b' : ℝ} {p w : WithLp 2 (ℝ × E)} (ha : |p.fst| + a' ≤ a)

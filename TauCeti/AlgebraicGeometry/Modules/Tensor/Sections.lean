@@ -78,6 +78,8 @@ of sections.
   commutes with restriction.
 * `AlgebraicGeometry.Scheme.Modules.bijective_smul_tensorPowSection`: if `e` is a basis of `L`
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
+* `AlgebraicGeometry.Scheme.Modules.tensorPowMap_app_tensorPowSection`: the `n`-th tensor power of a
+  morphism `φ` sends `eⁿ` to `(φ e)ⁿ`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
   gives `t ⊗ eⁿ⁺ᵐ` under the associator and the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
@@ -613,6 +615,25 @@ theorem map_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : �
     (tensorPow L n).presheaf.map i.op (tensorPowSection e n) =
       tensorPowSection (L.presheaf.map i.op e) n := by
   simpa only [tensorPowProdSection_const] using map_tensorPowProdSection i fun _ : Fin n ↦ e
+
+/-- The tensor powers of a morphism `φ : L ⟶ M` send a product of sections to the product of their
+images. -/
+@[simp]
+theorem tensorPowMap_app_tensorPowProdSection {M : X.Modules} (φ : L ⟶ M) {U : X.Opens} {m : ℕ}
+    (e : Fin m → Γ(L, U)) :
+    (tensorPowMap φ m).app U (tensorPowProdSection e) =
+      tensorPowProdSection fun a ↦ φ.app U (e a) := by
+  rw [tensorPowProdSection_eq_mapTensorPowMk, tensorPowProdSection_eq_mapTensorPowMk]
+  -- the action of the functor `Γₛ(U)` on a morphism is the map on sections over `U`, by definition
+  exact (Γₛ(U)).map_tensorPowMap_mapTensorPowMk φ m e
+
+/-- The tensor powers of a morphism `φ : L ⟶ M` send `eⁿ` to `(φ e)ⁿ`: the case of a constant family
+of `tensorPowMap_app_tensorPowProdSection`. -/
+@[simp]
+theorem tensorPowMap_app_tensorPowSection {M : X.Modules} (φ : L ⟶ M) {U : X.Opens} (e : Γ(L, U))
+    (n : ℕ) : (tensorPowMap φ n).app U (tensorPowSection e n) = tensorPowSection (φ.app U e) n := by
+  simpa only [tensorPowProdSection_const] using
+    tensorPowMap_app_tensorPowProdSection φ fun _ : Fin n ↦ e
 
 /-- Tensoring with `eⁿ` commutes with restriction. -/
 theorem map_tmulRight_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ)
