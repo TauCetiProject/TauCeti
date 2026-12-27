@@ -146,6 +146,14 @@ theorem completionEquivFixedPoints_symm_completionToFixedPoints
     (completionEquivFixedPoints R A G).symm (completionToFixedPoints R A G x) = x := by
   rw [← completionEquivFixedPoints_apply, AlgEquiv.symm_apply_apply]
 
+/-- The canonical map `completionToFixedPoints` is inverse to the inverse of
+`completionEquivFixedPoints`. -/
+@[simp]
+theorem completionToFixedPoints_completionEquivFixedPoints_symm
+    (y : FixedPoints.subalgebra R (AdicCompletion (maximalIdeal A) A) G) :
+    completionToFixedPoints R A G ((completionEquivFixedPoints R A G).symm y) = y := by
+  rw [← completionEquivFixedPoints_apply, AlgEquiv.apply_symm_apply]
+
 /-- The completion of `R → A`, applied to the element of the completion of `R` corresponding to an
 invariant `y` of the completion of `A`, is `y`. -/
 @[simp]
@@ -153,8 +161,7 @@ theorem mapₐ_completionEquivFixedPoints_symm
     (y : FixedPoints.subalgebra R (AdicCompletion (maximalIdeal A) A) G) :
     AdicCompletion.mapₐ (Algebra.ofId R A) (maximalIdeal_le_comap_ofId R A)
       ((completionEquivFixedPoints R A G).symm y) = y := by
-  rw [← coe_completionToFixedPoints R A G, ← completionEquivFixedPoints_apply,
-    AlgEquiv.apply_symm_apply]
+  rw [← coe_completionToFixedPoints R A G, completionToFixedPoints_completionEquivFixedPoints_symm]
 
 /-- Let a finite group `G` act on a local ring `A` with ring of invariants `R`, such that `R` is
 Noetherian and `A` is finite over `R`. Then the ring of invariants of the completion of `A` is a

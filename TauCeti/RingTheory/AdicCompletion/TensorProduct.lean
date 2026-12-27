@@ -69,8 +69,9 @@ comparison `AdicCompletion.ofTensorProduct` for the finite `R`-module `A`
 (`AdicCompletion.ofTensorProductₐ_eq_ofTensorProduct`). The other case of interest is that `A` and
 `R` are local, and `I` and `J` are their maximal ideals; then some power of `J` is contained in
 `I A` by `TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map`. The canonical map `A ⊗[R] R̂ → Â` is
-natural in `A` (`AdicCompletion.ofTensorProductₐ_naturality`). So if a group acts on a local
-`R`-algebra `A`, then it is equivariant (`AdicCompletion.smul_ofTensorProductₐ`).
+natural in `A` (`AdicCompletion.ofTensorProductₐ_naturality`). So if a monoid acts on the
+`R`-algebra `A` and maps `J` into itself, for example a group acting on a local `R`-algebra, then it
+is equivariant (`AdicCompletion.smul_ofTensorProductₐ`).
 
 ## Main results
 
@@ -85,8 +86,8 @@ natural in `A` (`AdicCompletion.ofTensorProductₐ_naturality`). So if a group a
   map `A ⊗[R] R̂ → Â` is Mathlib's `AdicCompletion.ofTensorProduct`.
 * `AdicCompletion.ofTensorProductₐ_naturality`: the map `A ⊗[R] R̂ → Â` is natural in the algebra
   `A`.
-* `AdicCompletion.smul_ofTensorProductₐ`: the map `A ⊗[R] R̂ → Â` is equivariant for a group acting
-  on a local `R`-algebra `A`.
+* `AdicCompletion.smul_ofTensorProductₐ`: the map `A ⊗[R] R̂ → Â` is equivariant for a monoid
+  acting on the `R`-algebra `A` which maps `J` into itself.
 
 ## References
 
@@ -257,13 +258,16 @@ theorem ofTensorProductₐ_naturality {A' : Type*} [CommRing A'] [Algebra R A'] 
       algebraMap_apply, Algebra.algebraMap_self_apply, mapₐ_of, mapₐ_mapₐ]
     exact congrArg _ (mapₐ_congr (fun r ↦ by simp) x)
 
-/-- Let a group `G` act on a local `R`-algebra `A`. The canonical map from `A ⊗[R] R̂` to the
-completion of `A` is equivariant, where `g` acts on `A ⊗[R] R̂` as `g ⊗ id`. -/
-theorem smul_ofTensorProductₐ {G : Type*} [IsLocalRing A] [Group G] [MulSemiringAction G A]
-    [SMulCommClass G R A] (h : I ≤ (IsLocalRing.maximalIdeal A).comap (Algebra.ofId R A)) (g : G)
-    (z : A ⊗[R] AdicCompletion I R) :
-    g • ofTensorProductₐ I (IsLocalRing.maximalIdeal A) h z =
-      ofTensorProductₐ I (IsLocalRing.maximalIdeal A) h
+/-- Let a monoid `G` act on an `R`-algebra `A` and map the ideal `J` into itself. The canonical map
+from `A ⊗[R] R̂` to the completion of `A` along `J` is equivariant, where `g` acts on `A ⊗[R] R̂` as
+`g ⊗ id` and on the completion by `mulSemiringAction hJ`. For a group acting on a local ring `A`,
+with `J` the maximal ideal, this is the instance `instMulSemiringActionMaximalIdeal`. -/
+theorem smul_ofTensorProductₐ {G : Type*} [Monoid G] [MulSemiringAction G A] [SMulCommClass G R A]
+    {hJ : ∀ g : G, J ≤ J.comap (MulSemiringAction.toAlgHom ℤ A g)}
+    (h : I ≤ J.comap (Algebra.ofId R A)) (g : G) (z : A ⊗[R] AdicCompletion I R) :
+    letI := mulSemiringAction hJ
+    g • ofTensorProductₐ I J h z =
+      ofTensorProductₐ I J h
         (Algebra.TensorProduct.map (MulSemiringAction.toAlgHom R A g) (AlgHom.id R _) z) := by
   rw [smul_eq_mapₐ R, ofTensorProductₐ_naturality]
 
@@ -356,6 +360,15 @@ theorem ofTensorProductₐEquivOfFiniteNoetherian_symm_ofTensorProductₐ [IsNoe
     (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) (z : A ⊗[R] AdicCompletion I R) :
     (ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm (ofTensorProductₐ I J h z) = z := by
   rw [← ofTensorProductₐEquivOfFiniteNoetherian_apply I J h hJ, AlgEquiv.symm_apply_apply]
+
+/-- The canonical map `ofTensorProductₐ` is inverse to the inverse of
+`ofTensorProductₐEquivOfFiniteNoetherian`. -/
+@[simp]
+theorem ofTensorProductₐ_ofTensorProductₐEquivOfFiniteNoetherian_symm [IsNoetherianRing R]
+    [Module.Finite R A] (h : I ≤ J.comap (Algebra.ofId R A))
+    (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) (y : AdicCompletion J A) :
+    ofTensorProductₐ I J h ((ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm y) = y := by
+  rw [← ofTensorProductₐEquivOfFiniteNoetherian_apply I J h hJ, AlgEquiv.apply_symm_apply]
 
 end Finite
 

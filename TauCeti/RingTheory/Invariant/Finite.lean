@@ -46,8 +46,9 @@ from `L N`, so an ascending chain of submodules `N` is stationary because the ch
 * `TauCeti.Algebra.IsInvariant.isNoetherian_of_sum_smul_eq_one` and
   `TauCeti.Algebra.IsInvariant.isNoetherian_of_isUnit_card`: `A` is a Noetherian `R`-module, for a
   Noetherian ring `A` with an element of trace `1`, or in which the order of `G` is invertible.
-* `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card`: if the order of `G` is
-  invertible in `A` and `R → A` is injective, then `R` is Noetherian.
+* `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_sum_smul_eq_one` and
+  `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card`: in the same cases, if `R → A` is
+  injective, then `R` is Noetherian.
 
 ## References
 
@@ -156,6 +157,15 @@ theorem isNoetherian_of_sum_smul_eq_one (R A G : Type*) [CommRing R] [CommRing A
     (fun N N' h ↦ Submodule.span_mono (Set.image_mono h))
     fun N N' h ↦ le_antisymm (hle h.le) (hle h.ge)
   exact isNoetherian_iff.mpr hmono.wellFoundedGT
+
+/-- Let a finite group `G` act on a Noetherian ring `A` in which some element has trace `1`. Then
+the ring of invariants is Noetherian, and so is every subring `R` of `A` which contains it. -/
+theorem isNoetherianRing_of_sum_smul_eq_one (R A G : Type*) [CommRing R] [CommRing A]
+    [IsNoetherianRing A] [Algebra R A] [FaithfulSMul R A] [Group G] [Fintype G]
+    [MulSemiringAction G A] [Algebra.IsInvariant R A G] {y : A} (hy : ∑ g : G, g • y = 1) :
+    IsNoetherianRing R :=
+  have := isNoetherian_of_sum_smul_eq_one R A G hy
+  isNoetherian_of_injective (Algebra.linearMap R A) (FaithfulSMul.algebraMap_injective R A)
 
 /-- Let a finite group `G` act on a Noetherian ring `A` in which the order of `G` is invertible, and
 let `A` be an algebra over a ring `R` whose image contains every invariant of `G`. Then `A` is a
