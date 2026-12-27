@@ -451,8 +451,7 @@ private theorem integralFormToGeneric_apply (x : integralForm D Qv)
 
 /-- The scalar extension `U_K → U_q` of the specialization `U_A → U_q` is a left inverse of
 `U_q → U_K`. -/
-private theorem liftEquiv_integralFormToGeneric_comp_genericSpecialization
-    (hq : IsGenericQuantumParameter (laurentParameter K)) :
+private theorem liftEquiv_integralFormToGeneric_comp_genericSpecialization :
     (AlgHom.liftEquiv ℤ[T;T⁻¹] K _ _ (integralFormToGeneric D K hK)).comp
       (genericSpecialization D K hq) = AlgHom.id K _ := by
   have hd (i : ι) :=
@@ -475,14 +474,12 @@ private theorem liftEquiv_integralFormToGeneric_comp_genericSpecialization
 
 end Injective
 
-variable (hq : IsGenericQuantumParameter (laurentParameter K))
-
 /-- When `q` is not a root of unity, `U_q → U_K` is injective. -/
 theorem genericSpecialization_injective :
     Function.Injective (genericSpecialization D K hq) := by
   let : Algebra SerreCoefficientRing K := (SerreCoefficientRing.specialize hq).toAlgebra
-  have h := liftEquiv_integralFormToGeneric_comp_genericSpecialization D K
-    (SerreCoefficientRing.specialize_parameter hq) hq
+  have h := liftEquiv_integralFormToGeneric_comp_genericSpecialization D K hq
+    (SerreCoefficientRing.specialize_parameter hq)
   exact Function.LeftInverse.injective (g := AlgHom.liftEquiv ℤ[T;T⁻¹] K _ _ _)
     fun x => by simpa using DFunLike.congr_fun h x
 
