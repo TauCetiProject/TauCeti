@@ -240,6 +240,18 @@ theorem coefficient_sharpTerm_eq_sum_right {ι : Type*} (s : Finset ι) (c : ι 
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun w _ ↦ smul_comm _ _ _
 
+/-- The formal terms are homogeneous in the first symbol. -/
+@[simp]
+theorem coefficient_smul_sharpTerm (c : ℂ) (a : Symbol n W U m') (b : Symbol n V W m) (k : ℕ) :
+    ((c • a).sharpTerm b k).coefficient = c • (a.sharpTerm b k).coefficient := by
+  simpa using coefficient_sharpTerm_eq_sum_left {()} (fun _ ↦ c) (fun _ ↦ a) (by simp) b k
+
+/-- The formal terms are homogeneous in the second symbol. -/
+@[simp]
+theorem coefficient_sharpTerm_smul (c : ℂ) (a : Symbol n W U m') (b : Symbol n V W m) (k : ℕ) :
+    (a.sharpTerm (c • b) k).coefficient = c • (a.sharpTerm b k).coefficient := by
+  simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ c) (fun _ ↦ b) (by simp) a k
+
 /-- The formal terms are additive in the first symbol, for symbols of
 possibly different orders: if `a₀ = a₁ + a₂` coefficientwise, then
 `sharpTerm a₀ b k = sharpTerm a₁ b k + sharpTerm a₂ b k` coefficientwise. -/
