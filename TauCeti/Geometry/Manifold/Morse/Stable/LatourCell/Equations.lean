@@ -393,7 +393,7 @@ variable (T) in
 /-- The exit point depends on the end in a way of class `C¹`. -/
 private theorem contMDiffAt_exit :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 T.exit T.y :=
-  hX.contMDiffAt_coord_toChart_flow T.isNear.exit_mem
+  hX.contMDiffAt_one_coord_toChart_flow T.isNear.exit_mem
 
 variable (T) in
 private theorem contMDiffAt_exitNeg :

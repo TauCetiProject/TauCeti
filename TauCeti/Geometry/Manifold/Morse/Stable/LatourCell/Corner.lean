@@ -461,6 +461,34 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     rw [hs]
     exact hs'
 
+include hf in
+/-- The unstable manifold of `x` near one of its points `y`, parametrized by a map `G` on
+`ℝ^κ × F` that ignores the depth coordinates in `ℝ^κ`. The map `ρ` is the inverse coordinate, and
+the derivative of `G` along `F` reaches the tangent space of the unstable manifold at `y`. -/
+private theorem exists_parametrization_unstableSet (κ : Type*) [Fintype κ] {y : M}
+    (hy : y ∈ hX.flow.unstableSet x) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] (hF : finrank ℝ F = manifoldMorseIndex 𝓘(ℝ, E) f x) :
+    ∃ (V : Set M) (ρ : M → F) (G : (κ → ℝ) × F → M), IsOpen V ∧ y ∈ V ∧ ContinuousOn ρ V ∧
+      ρ y = 0 ∧ ContMDiffAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) 1 G 0 ∧ G 0 = y ∧
+      (∀ᶠ s in 𝓝 0, G s ∈ hX.flow.unstableSet x ∧ ρ (G s) = s.2) ∧
+      (∀ z ∈ V ∩ hX.flow.unstableSet x, G (0, ρ z) = z) ∧
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) ≤
+        LinearMap.range (((mfderiv 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) G 0).toLinearMap :
+          (κ → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (κ → ℝ) F)) := by
+  obtain ⟨L, q, hL, hyq, hq, hs⟩ := hX.exists_isSliceChart_unstableSet hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hy
+  obtain ⟨ρ, G, hρ, hρ0, hG, hGu, hGρ, hGt⟩ := hs.exists_parametrization
+    (IsManifold.maximalAtlas_subset_of_le (n := ∞) (m := 1) (by simp) hq) one_ne_zero hyq hy
+    (hF.trans hL.symm)
+  have hsnd : HasMFDerivAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, F) Prod.snd 0
+      (ContinuousLinearMap.snd ℝ (κ → ℝ) F) := hasFDerivAt_snd.hasMFDerivAt
+  refine ⟨q.source, ρ, G ∘ Prod.snd, q.open_source, hyq, hρ, hρ0,
+    hG.comp 0 contDiff_snd.contMDiff.contMDiffAt, ?_,
+    (continuous_snd.tendsto (0 : (κ → ℝ) × F)).eventually hGu, hGρ, ?_⟩
+  · simpa only [comp_apply, Prod.snd_zero, hρ0] using hGρ y ⟨hyq, hy⟩
+  · rw [((hG.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp 0 hsnd).mfderiv]
+    exact hGt
+
 public section
 
 namespace IsMorseSmale
@@ -484,33 +512,14 @@ private theorem exists_isCornerChartAt_of_notMem_morseLatourCellBoundary
   have hend : Continuous fun v : hX.morseLatourCell c x ↦ v.val.1 :=
     continuous_fst.comp continuous_subtypeVal
   have hy := hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hw
-  obtain ⟨L, q, hL, hyq, hq, hs⟩ := hX.exists_isSliceChart_unstableSet hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hy
-  obtain ⟨ρ, G₀, hρ, hρ0, hG₀, hGu₀, hGρ, hGt₀⟩ := hs.exists_parametrization
-    (IsManifold.maximalAtlas_subset_of_le (n := ∞) (m := 1) (by simp) hq) one_ne_zero hyq hy
-    (hF.trans hL.symm)
-  -- The parametrization, as a map of the corner coordinates that ignores the depth coordinates.
-  set G : (κ → ℝ) × F → M := G₀ ∘ Prod.snd
-  have hsnd : HasMFDerivAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, F) Prod.snd 0
-      (ContinuousLinearMap.snd ℝ (κ → ℝ) F) := hasFDerivAt_snd.hasMFDerivAt
-  have hG : ContMDiffAt 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) 1 G 0 :=
-    hG₀.comp 0 contDiff_snd.contMDiff.contMDiffAt
-  have hGu : ∀ᶠ s in 𝓝 0, G s ∈ hX.flow.unstableSet x ∧ ρ (G s) = s.2 :=
-    (continuous_snd.tendsto (0 : (κ → ℝ) × F)).eventually hGu₀
-  have hGt' : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) w.val.1) ≤
-      LinearMap.range (((mfderiv 𝓘(ℝ, (κ → ℝ) × F) 𝓘(ℝ, E) G 0).toLinearMap :
-        (κ → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (κ → ℝ) F)) := by
-    rw [((hG₀.mdifferentiableAt one_ne_zero).hasMFDerivAt.comp 0 hsnd).mfderiv]
-    exact hGt₀
-  have hG0 : G 0 = w.val.1 := by
-    have := hGρ _ ⟨hyq, hy⟩
-    rwa [hρ0] at this
+  obtain ⟨V, ρ, G, hV, hyV, hρ, hρ0, hG, hG0, hGu, hGρ, hGt'⟩ :=
+    hX.exists_parametrization_unstableSet hf κ hy hF
   have hGt : Tendsto G (𝓝 0) (𝓝 w.val.1) := hG0 ▸ hG.continuousAt.tendsto
   obtain ⟨N, hN, hNsub, hNc⟩ := local_compact_nhds (inter_mem
     ((h.isClosed_morseLatourCellBoundary hc hf hdense).isOpen_compl.mem_nhds hw)
-    (hend.continuousAt.preimage_mem_nhds (q.open_source.mem_nhds hyq)))
+    (hend.continuousAt.preimage_mem_nhds (hV.mem_nhds hyV)))
   have hmem {v : hX.morseLatourCell c x} (hv : v ∈ N) :
-      v.val.1 ∈ q.source ∩ hX.flow.unstableSet x :=
+      v.val.1 ∈ V ∩ hX.flow.unstableSet x :=
     ⟨(hNsub hv).2, hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary (hNsub hv).1⟩
   -- An unbroken half-trajectory is determined by its end.
   have heq {v v' : hX.morseLatourCell c x} (hv : v ∉ hX.morseLatourCellBoundary c x)

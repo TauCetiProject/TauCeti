@@ -383,11 +383,11 @@ end Chart
 /-- The entry point of a piece depends on the point of the piece in a way of class `C¹`. -/
 theorem contMDiffAt_entry (i : Fin (n + 1)) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 (D.entry i) (D.m i) :=
-  hX.contMDiffAt_coord_toChart_flow (D.flow_a_mem_source i)
+  hX.contMDiffAt_one_coord_toChart_flow (D.flow_a_mem_source i)
 
 private theorem contMDiffAt_exit (i : Fin (n + 1)) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 (D.exit i) (D.m i) :=
-  hX.contMDiffAt_coord_toChart_flow (D.flow_neg_b_mem_source i)
+  hX.contMDiffAt_one_coord_toChart_flow (D.flow_neg_b_mem_source i)
 
 private theorem mvfderiv_entry_apply (i : Fin (n + 1)) (v : TangentSpace 𝓘(ℝ, E) (D.m i)) :
     mvfderiv 𝓘(ℝ, E) (D.entry i) (D.m i) v = (D.φ i.succ).coord
@@ -487,6 +487,14 @@ private abbrev Param : Type := (Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).su
 /-- The product of the preferred charts at the points `m i`. -/
 private noncomputable def chart : OpenPartialHomeomorph (Fin (n + 1) → M) (Fin (n + 1) → E) :=
   OpenPartialHomeomorph.pi fun i ↦ chartAt E (D.m i)
+
+private theorem chart_apply (l : Fin (n + 1) → M) (i : Fin (n + 1)) :
+    D.chart l i = chartAt E (D.m i) (l i) := by
+  simp only [chart, OpenPartialHomeomorph.pi_apply]
+
+private theorem chart_symm_apply (e : Fin (n + 1) → E) (i : Fin (n + 1)) :
+    D.chart.symm e i = (chartAt E (D.m i)).symm (e i) := by
+  simp only [chart, OpenPartialHomeomorph.pi_symm_apply]
 
 private theorem m_mem_chart_source : D.m ∈ D.chart.source := fun i _ ↦ mem_chart_source E (D.m i)
 
@@ -859,10 +867,10 @@ private theorem exists_tendsto_isGlued (D : MorseBoxChain hX n) {F : Type*} [Nor
   · have hSs : ContDiffAt ℝ 1 (fun s ↦ (S s).2 i) 0 :=
       contDiffAt_pi.1 (hΨs.comp (0 : D.Param × F) (f := fun s : D.Param × F ↦
         ((s.1, (0 : ∀ i, D.Eqn i)), s.2)) (by fun_prop)).snd i
-    have hi : (S 0).2 i = chartAt E (D.m i) (D.m i) := by rw [hS0]; rfl
+    simp only [chart_symm_apply]
     refine ContMDiffAt.comp (g := (chartAt E (D.m i)).symm) (f := fun s ↦ (S s).2 i) 0 ?_
       hSs.contMDiffAt
-    rw [hi]
+    simp only [hS0, chart_apply]
     exact contMDiffOn_chart_symm.contMDiffAt (chart_target_mem_nhds E (D.m i))
   filter_upwards [hj.continuousAt.eventually (Ψ.open_target.mem_nhds h0t),
     hS2.eventually (D.chart.open_target.mem_nhds hmt),
