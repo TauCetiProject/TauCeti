@@ -11,12 +11,11 @@ public import TauCeti.Analysis.CStarAlgebra.Pullback.MayerVietoris.Basic
 /-!
 # Checks for the Mayer–Vietoris sequence of a pullback of C⋆-algebras
 
-* Two cones over a C⋆-algebra `C`, glued along evaluation at the end point, form an unreduced
-  suspension of `C`. The cones have trivial `K`-theory, so the boundary maps `K₀(C) → K₁(D)` and
-  `K₁(C) → K₀(D)` of the Mayer–Vietoris sequence are isomorphisms. In particular the boundary maps
-  are not zero in general.
-* If the `K`-groups of the base `C` vanish, for instance because `C = 0` and `D = A × B`, then
-  `K₀(D) → K₀(A) × K₀(B)` is an isomorphism.
+* Let `D` consist of two cones over a C⋆-algebra `C`, glued along evaluation at the end point. The
+  cones have trivial `K`-theory, so the boundary maps `K₀(C) → K₁(D)` and `K₁(C) → K₀(D)` of the
+  Mayer–Vietoris sequence are isomorphisms. In particular the boundary maps are not zero in general.
+* If `φ : A → C` is surjective and the `K`-groups of the base `C` vanish, for instance because
+  `C = 0` and `D = A × B`, then `K₀(D) → K₀(A) × K₀(B)` is an isomorphism.
 -/
 
 public section
@@ -47,8 +46,8 @@ example : Function.Bijective (indexBoundary (CStarCone.evalOne (A := C))
 
 end Cones
 
-/-- Over a base with trivial `K`-groups, `K₀` of the pullback is the direct sum of the
-`K₀`-groups. -/
+/-- Over a base with trivial `K`-groups, `K₀` of the pullback of a surjection `φ : A → C` and
+`ψ : B → C` is the direct sum of `K₀(A)` and `K₀(B)`. -/
 example {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     [NonUnitalCStarAlgebra C] [Subsingleton (UnitizationKZero ℂ C)]
     [Subsingleton (UnitizationKOne ℂ C)] (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C)
