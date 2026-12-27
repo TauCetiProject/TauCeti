@@ -10,11 +10,13 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Bore
 
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Character
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 
 /-!
@@ -188,15 +190,9 @@ private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : �
     exact mul_mem ⟨a, rfl⟩ (h n)
 
 private theorem integralFormTorus_le_negativeBorel :
-    integralFormTorus D K ≤ (negativeBorel D v).restrictScalars ℤ[T;T⁻¹] := fun t ht => by
-  rw [integralFormTorus_eq_map] at ht
-  obtain ⟨s, -, rfl⟩ := ht
-  exact torusAlgHom_mem_negativeBorel D v s
-
-private theorem quantumDividedPower_f_mem_negativeBorel (j : ι) (m : ℕ) :
-    quantumDividedPower (v ^ D.symmetrizer j) (f D v j) m ∈ negativeBorel D v := by
-  rw [quantumDividedPower_def]
-  exact Subalgebra.smul_mem _ (pow_mem (f_mem_negativeBorel D v j) m) _
+    integralFormTorus D K ≤ (negativeBorel D v).restrictScalars ℤ[T;T⁻¹] := fun _ ht =>
+  Algebra.adjoin_le (Set.range_subset_iff.2 (k_mem_negativeBorel D v))
+    (integralFormTorus_le_adjoin_k D ht)
 
 /-- The map `[n]! cₙ` preserves `U_A`. -/
 private theorem quantumFactorial_smul_powerCoeff_mem (hv : IsGenericQuantumParameter v)
@@ -209,7 +205,8 @@ private theorem quantumFactorial_smul_powerCoeff_mem (hv : IsGenericQuantumParam
     obtain ⟨z, rfl, hz⟩ := exists_positiveHalf_eq hv i hp
     obtain ⟨a, ha⟩ := hz n
     rw [powerCoeff_mul_positiveHalf hv i n (sup_le (integralFormNegative_le_iff.2
-      quantumDividedPower_f_mem_negativeBorel) integralFormTorus_le_negativeBorel hb₁) z,
+      fun j m => Subalgebra.quantumDividedPower_mem _ (f_mem_negativeBorel D v j) _ m)
+        integralFormTorus_le_negativeBorel hb₁) z,
       smul_smul, ← ha, algebraMap_smul]
     exact Subalgebra.smul_mem _ (sup_le (integralFormNegative_le_integralForm D K)
       (integralFormTorus_le_integralForm D) hb₁) a
@@ -332,25 +329,20 @@ private theorem specializedPowerCoeff_one_tmul_mul (i : ι) (n : ℕ) {b : integ
 private theorem specializedPowerCoeff_mul (i : ι) (n : ℕ) {b : IntegralFormBaseChange D R}
     (hb : b ∈ specializedNegativeBorel D R) (u : IntegralFormBaseChange D R) :
     specializedPowerCoeff D R i n (b * u) = b * specializedPowerCoeff D R i n u := by
-  rw [specializedNegativeBorel_def] at hb
-  induction hb using Algebra.adjoin_induction generalizing u with
-  | mem b hb =>
-    rcases hb with ⟨⟨j, m⟩, rfl⟩ | ⟨y | ⟨y, c, m⟩ | ⟨j, m⟩, rfl⟩
-    · dsimp only
+  have key {x : integralForm D 𝕂}
+      (hx : (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) ∈ negativeBorel D _) :
+      1 ⊗ₜ x ∈ intertwiningSubalgebra (specializedPowerCoeff D R i n) (Algebra.lmul R _)
+        (Algebra.lmul R (IntegralFormBaseChange D R)) :=
+    mem_intertwiningSubalgebra.2 <| LinearMap.ext fun u => by
+      simpa using specializedPowerCoeff_one_tmul_mul D R i n hx u
+  have h : specializedNegativeBorel D R ≤ intertwiningSubalgebra (specializedPowerCoeff D R i n)
+      (Algebra.lmul R _) (Algebra.lmul R _) := specializedNegativeBorel_le_iff.2 ⟨fun j m => by
       rw [specializedDividedF_def]
-      exact specializedPowerCoeff_one_tmul_mul D R i n
-        (quantumDividedPower_f_mem_negativeBorel j m) u
-    · rw [specializedToral_inl, specializedK_def]
-      exact specializedPowerCoeff_one_tmul_mul D R i n (k_mem_negativeBorel D _ y) u
-    · rw [specializedToral_inr_inl, specializedToralBinomial_def]
-      exact specializedPowerCoeff_one_tmul_mul D R i n
-        (integralFormTorus_le_negativeBorel (toralBinomial_mem_integralFormTorus D y c m)) u
-    · rw [specializedToral_inr_inr, specializedSimpleToralBinomial_def]
-      exact specializedPowerCoeff_one_tmul_mul D R i n (integralFormTorus_le_negativeBorel
-        (simpleToralBinomial_mem_integralFormTorus D (.inl hv) m)) u
-  | algebraMap r => rw [← Algebra.smul_def, ← Algebra.smul_def, map_smul]
-  | add x y _ _ hx hy => rw [add_mul, map_add, hx, hy, add_mul]
-  | mul x y _ _ hx hy => rw [mul_assoc, hx, hy, mul_assoc]
+      exact key (Subalgebra.quantumDividedPower_mem _ (f_mem_negativeBorel D _ j) _ m),
+    specializedToral_mem_of_toralBinomial_mem fun y c m => by
+      rw [specializedToralBinomial_def]
+      exact key (integralFormTorus_le_negativeBorel (toralBinomial_mem_integralFormTorus D y c m))⟩
+  simpa using LinearMap.congr_fun (mem_intertwiningSubalgebra.1 (h hb)) u
 
 /-- **The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `B_R`** in the left
 `B_R`-module `U_R`, for every commutative ring `R` over `ℤ[v, v⁻¹]`. Here `B_R` is the negative

@@ -11,6 +11,7 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowe
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
+import TauCeti.RingTheory.IntegralOrder.RightOrder
 
 /-!
 # The minimal parabolic subalgebras of a specialized integral form
@@ -88,19 +89,14 @@ local notation "𝒮" => Submodule.span (specializedNegativeBorel D R)
   (Set.range (specializedDividedE D R i))
 
 /-- The elements which preserve the `B_R`-span of the `Eᵢ^(n)` under right multiplication. -/
-private noncomputable def spanStabilizer : Subalgebra R (IntegralFormBaseChange D R) where
-  carrier := {x | ∀ z ∈ 𝒮, z * x ∈ 𝒮}
-  mul_mem' hx hy z hz := by rw [← mul_assoc]; exact hy _ (hx z hz)
-  add_mem' hx hy z hz := by rw [mul_add]; exact add_mem (hx z hz) (hy z hz)
-  algebraMap_mem' r z hz := by
-    rw [← Algebra.commutes, ← Algebra.smul_def]
-    exact Submodule.smul_of_tower_mem _ r hz
+local notation "𝒪" => Submodule.rightOrder (Submodule.restrictScalars R 𝒮)
 
 variable {D R i}
 
-private theorem mem_spanStabilizer_of_forall {x : IntegralFormBaseChange D R}
-    (hx : ∀ m, specializedDividedE D R i m * x ∈ 𝒮) : x ∈ spanStabilizer D R i := by
-  intro z hz
+private theorem mem_rightOrder_of_forall {x : IntegralFormBaseChange D R}
+    (hx : ∀ m, specializedDividedE D R i m * x ∈ 𝒮) : x ∈ 𝒪 := by
+  refine Submodule.mem_rightOrder_iff.2 fun z hz => ?_
+  rw [Submodule.restrictScalars_mem] at hz ⊢
   induction hz using Submodule.span_induction with
   | mem z hz => obtain ⟨m, rfl⟩ := hz; exact hx m
   | zero => rw [zero_mul]; exact zero_mem _
@@ -113,9 +109,9 @@ private theorem mul_specializedDividedE_mem_span {b : IntegralFormBaseChange D R
     (hb : b ∈ specializedNegativeBorel D R) (n : ℕ) : b * specializedDividedE D R i n ∈ 𝒮 :=
   Submodule.smul_mem _ (⟨b, hb⟩ : specializedNegativeBorel D R) (Submodule.subset_span ⟨n, rfl⟩)
 
-private theorem specializedDividedF_mem_spanStabilizer (j : ι) (n : ℕ) :
-    specializedDividedF D R j n ∈ spanStabilizer D R i := by
-  refine mem_spanStabilizer_of_forall fun m => ?_
+private theorem specializedDividedF_mem_rightOrder (j : ι) (n : ℕ) :
+    specializedDividedF D R j n ∈ 𝒪 := by
+  refine mem_rightOrder_of_forall fun m => ?_
   by_cases hij : i = j
   · subst hij
     rw [specializedDividedE_mul_specializedDividedF]
@@ -128,12 +124,12 @@ private theorem specializedDividedF_mem_spanStabilizer (j : ι) (n : ℕ) :
       (specializedDividedF_mem_specializedNegativeBorel D R j n) m
 
 variable (D R i) in
-private theorem specializedMinimalParabolic_le_spanStabilizer :
-    specializedMinimalParabolic D R i ≤ spanStabilizer D R i := by
+private theorem specializedMinimalParabolic_le_rightOrder :
+    specializedMinimalParabolic D R i ≤ 𝒪 := by
   refine specializedMinimalParabolic_le_iff.2 ⟨specializedNegativeBorel_le_iff.2
-    ⟨specializedDividedF_mem_spanStabilizer, specializedToral_mem_of_toralBinomial_mem
-      fun y c m => mem_spanStabilizer_of_forall fun n => ?_⟩,
-        fun n => mem_spanStabilizer_of_forall fun m => ?_⟩
+    ⟨specializedDividedF_mem_rightOrder, specializedToral_mem_of_toralBinomial_mem
+      fun y c m => mem_rightOrder_of_forall fun n => ?_⟩,
+        fun n => mem_rightOrder_of_forall fun m => ?_⟩
   · rw [specializedDividedE_mul_specializedToralBinomial]
     exact mul_specializedDividedE_mem_span
       (specializedToralBinomial_mem_specializedNegativeBorel D R y _ m) n
@@ -148,8 +144,8 @@ theorem mem_specializedMinimalParabolic_iff_mem_span {x : IntegralFormBaseChange
       x ∈ Submodule.span B_R (Set.range (specializedDividedE D R i)) := by
   refine ⟨fun hx => ?_, fun hx => ?_⟩
   · rw [← one_mul x]
-    exact specializedMinimalParabolic_le_spanStabilizer D R i hx 1 (Submodule.subset_span
-      ⟨0, specializedDividedE_zero D R i⟩)
+    exact Submodule.mem_rightOrder_iff.1 (specializedMinimalParabolic_le_rightOrder D R i hx) 1
+      (Submodule.subset_span ⟨0, specializedDividedE_zero D R i⟩)
   · induction hx using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨n, rfl⟩ := hx
