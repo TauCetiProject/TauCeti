@@ -34,7 +34,7 @@ variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
 
 /-- Compose an arrow to the underlying object of a slice object with its structure map. -/
 @[expose, simps! obj_as]
-def commaProjection :
+def costructuredArrowToDiscrete :
     CostructuredArrow (F ⋙ forget X).op (op Y) ⥤ Discrete (Y ⟶ X) where
   obj a := .mk (a.hom.unop ≫ (F.obj a.left.unop).hom)
   map {a b} g := eqToHom (by
@@ -46,14 +46,14 @@ def commaProjection :
     rw [← h, Category.assoc, Over.w])
 
 /-- A lift of `f` whose underlying arrow is invertible is terminal in its component. -/
-private lemma hasTerminal_commaProjection [F.Full] [F.Faithful] (f : Y ⟶ X)
+private lemma hasTerminal_costructuredArrowToDiscrete [F.Full] [F.Faithful] (f : Y ⟶ X)
     (a : A) (e : Over.mk f ≅ F.obj a) :
-    HasTerminal (CostructuredArrow (commaProjection F Y) (.mk f)) := by
+    HasTerminal (CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) := by
   let b : CostructuredArrow (F ⋙ forget X).op (op Y) :=
     CostructuredArrow.mk (Y := op a) e.hom.left.op
-  let t : CostructuredArrow (commaProjection F Y) (.mk f) :=
+  let t : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f) :=
     CostructuredArrow.mk (Y := b) (eqToHom (Discrete.ext (Over.w e.hom)))
-  have (z : CostructuredArrow (commaProjection F Y) (.mk f)) : Nonempty (z ⟶ t) := by
+  have (z : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) : Nonempty (z ⟶ t) := by
     let k : Over.mk f ⟶ F.obj z.left.left.unop :=
       Over.homMk z.left.hom.unop (Discrete.eq_of_hom z.hom)
     refine ⟨CostructuredArrow.homMk (CostructuredArrow.homMk
@@ -62,7 +62,8 @@ private lemma hasTerminal_commaProjection [F.Full] [F.Faithful] (f : Y ⟶ X)
     simp only [unop_comp, Functor.op_map, Quiver.Hom.unop_op, Functor.comp_map,
       Functor.map_preimage, forget_map, b]
     exact congrArg Over.Hom.left (e.hom_inv_id_assoc k)
-  have (z : CostructuredArrow (commaProjection F Y) (.mk f)) : Subsingleton (z ⟶ t) := by
+  have (z : CostructuredArrow (costructuredArrowToDiscrete F Y) (.mk f)) :
+      Subsingleton (z ⟶ t) := by
     constructor
     intro g h
     apply CostructuredArrow.hom_ext
@@ -78,15 +79,16 @@ private lemma hasTerminal_commaProjection [F.Full] [F.Faithful] (f : Y ⟶ X)
   exact hasTerminal_of_unique t
 
 /-- The components of the comma category retract onto their terminal objects. -/
-instance [F.IsEquivalence] : (commaProjection F Y).IsLeftAdjoint := by
-  have (f : Discrete (Y ⟶ X)) : HasTerminal (CostructuredArrow (commaProjection F Y) f) :=
-    hasTerminal_commaProjection F Y f.as _ (F.objObjPreimageIso (Over.mk f.as)).symm
+instance [F.IsEquivalence] : (costructuredArrowToDiscrete F Y).IsLeftAdjoint := by
+  have (f : Discrete (Y ⟶ X)) :
+      HasTerminal (CostructuredArrow (costructuredArrowToDiscrete F Y) f) :=
+    hasTerminal_costructuredArrowToDiscrete F Y f.as _ (F.objObjPreimageIso (Over.mk f.as)).symm
   exact isLeftAdjoint_of_costructuredArrowTerminals _
 
 /-- The component labels are natural in the source of the arrows. -/
-lemma map_comp_commaProjection {Z : C} (g : Z ⟶ Y) :
-    CostructuredArrow.map g.op ⋙ commaProjection F Z =
-      commaProjection F Y ⋙ Discrete.functor (fun f ↦ Discrete.mk (g ≫ f)) := by
+lemma costructuredArrowMap_comp_costructuredArrowToDiscrete {Z : C} (g : Z ⟶ Y) :
+    CostructuredArrow.map g.op ⋙ costructuredArrowToDiscrete F Z =
+      costructuredArrowToDiscrete F Y ⋙ Discrete.functor (fun f ↦ Discrete.mk (g ≫ f)) := by
   refine Functor.ext (fun a ↦ Discrete.ext ?_) (fun _ _ _ ↦ Subsingleton.elim _ _)
   -- The change of base on costructured arrows postcomposes with `g.op`.
   change (g ≫ a.hom.unop) ≫ (F.obj a.left.unop).hom = g ≫ a.hom.unop ≫ _
@@ -99,16 +101,17 @@ def yonedaUnit :
   app a := TypeCat.ofHom fun _ ↦ (F.obj a.unop).hom
   naturality a b g := by
     ext
+    -- The constant and Yoneda actions reduce both sides to the slice triangle for F.map.
     exact (Over.w (F.map g.unop)).symm
 
 /-- A presentation of a slice computes the representable as the pointwise left Kan
 extension of the singleton presheaf. The right adjoint selects a terminal lift of each
 arrow, and its unit compares any lift with the selected one. -/
 noncomputable def isPointwiseLeftKanExtensionYonedaUnit
-    [∀ Y : C, (commaProjection F Y).IsLeftAdjoint] :
+    [∀ Y : C, (costructuredArrowToDiscrete F Y).IsLeftAdjoint] :
     (Functor.LeftExtension.mk _ (yonedaUnit F)).IsPointwiseLeftKanExtension := by
   intro y
-  let P := commaProjection F y.unop
+  let P := costructuredArrowToDiscrete F y.unop
   let adj := Adjunction.ofIsLeftAdjoint P
   refine ⟨fun s ↦ TypeCat.ofHom fun f ↦ s.ι.app (P.rightAdjoint.obj (.mk f)) PUnit.unit,
     ?_, ?_⟩

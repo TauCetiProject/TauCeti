@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Over
 public import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
-public import TauCeti.CategoryTheory.Comma.Over.Components
 
 /-!
 # The simplex category as a slice of the cyclic category
@@ -102,6 +101,8 @@ simplicial inclusion to the cyclic set represented by the one-element cyclic ord
 At each simplex the unit picks the simplicial map to that ordinal. -/
 instance isLeftKanExtension_yoneda_mk_zero :
     (yoneda.obj (mk 0)).IsLeftKanExtension
+      -- The show fixes the source of the extension: forgetting fromSimplexOver reduces
+      -- to fromSimplex by fromSimplexOver_comp_forget.
       (show (Functor.const SimplexCategoryᵒᵖ).obj (PUnit.{1}) ⟶
         fromSimplex.op ⋙ yoneda.obj (mk 0) from Over.yonedaUnit fromSimplexOver) :=
   (Over.isPointwiseLeftKanExtensionYonedaUnit fromSimplexOver).isLeftKanExtension
@@ -109,33 +110,14 @@ instance isLeftKanExtension_yoneda_mk_zero :
 /-- The pointwise homotopy left Kan extension of the point, in the classifying-space
 model. At `X` the indexing category has the homotopy type of the discrete category of
 cyclic arrows `X ⟶ mk 0`. The forward functor composes each arrow to a simplex with its
-simplicial map to `mk 0`, naturally in `X` by `Over.map_comp_commaProjection`. -/
+simplicial map to `mk 0`. Naturality is
+`Over.commaClassifyingSpaceHomotopyEquiv_naturality` applied to `fromSimplexOver`. -/
 noncomputable def commaClassifyingSpaceHomotopyEquiv (X : CyclicCategory) :
     ContinuousMap.HomotopyEquiv
       (classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X)))
       (classifyingSpace (Discrete (X ⟶ mk 0))) :=
-  Adjunction.classifyingSpaceHomotopyEquiv
-    (Adjunction.ofIsLeftAdjoint (Over.commaProjection fromSimplexOver X))
-
-/-- The homotopy equivalence is induced by the component projection. -/
-@[simp]
-lemma commaClassifyingSpaceHomotopyEquiv_apply (X : CyclicCategory)
-    (x : classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X))) :
-    commaClassifyingSpaceHomotopyEquiv X x =
-      (Over.commaProjection fromSimplexOver X).classifyingSpaceMap x :=
-  Adjunction.classifyingSpaceHomotopyEquiv_apply _ _
-
-/-- The component comparison commutes with precomposition by every cyclic arrow. -/
-lemma commaClassifyingSpaceHomotopyEquiv_naturality {X Y : CyclicCategory} (g : Y ⟶ X)
-    (x : classifyingSpace (CostructuredArrow fromSimplex.op (Opposite.op X))) :
-    commaClassifyingSpaceHomotopyEquiv Y
-      ((CostructuredArrow.map (S := fromSimplex.op) g.op).classifyingSpaceMap x) =
-    (Discrete.functor (fun f : X ⟶ mk 0 ↦ Discrete.mk (g ≫ f))).classifyingSpaceMap
-      (commaClassifyingSpaceHomotopyEquiv X x) := by
-  have h := congrArg Functor.classifyingSpaceMap
-    (Over.map_comp_commaProjection fromSimplexOver X g)
-  rw [Functor.classifyingSpaceMap_comp, Functor.classifyingSpaceMap_comp] at h
-  rw [commaClassifyingSpaceHomotopyEquiv_apply, commaClassifyingSpaceHomotopyEquiv_apply]
-  exact ConcreteCategory.congr_hom h x
+  -- The projection of the slice presentation reduces to the simplicial inclusion
+  -- by fromSimplexOver_comp_forget.
+  Over.commaClassifyingSpaceHomotopyEquiv fromSimplexOver X
 
 end TauCeti.CyclicCategory

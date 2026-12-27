@@ -33,15 +33,16 @@ does not change its negative index, by
 `QuadraticForm.sigNeg_smul_of_pos`.  In particular the convention agrees with the normal
 form in `TauCeti.Analysis.Calculus.Morse.NormalForm`.
 
-The definition is made at every point, not only at a critical point, since the index of the
-Hessian is meaningful there and this keeps regularity and criticality hypotheses on the results
-that use them.  It follows Mathlib's total `sigNeg`, whose value is defined to be zero outside
-finite dimensions; all results interpreting the value as a Morse-theoretic index assume finite
-dimension.  At a nondegenerate critical point the Hessian quadratic form is nondegenerate, so its
-positive and negative indices add to the dimension.  Consequently index zero is equivalent to a
-positive-definite Hessian.  In finite dimensions, full index is equivalent to a negative-definite
-Hessian at every point, with no nondegeneracy hypothesis, and a positive-definite Hessian forces
-index zero at every point.
+The definition is made at every point, not only at a critical point, since the index of the Hessian
+is meaningful there and this keeps regularity and criticality hypotheses on the results that use
+them. It follows Mathlib's total `sigNeg`, whose value is defined to be zero outside finite
+dimensions; most results below that interpret the value as a Morse-theoretic index assume finite
+dimension. At a nondegenerate critical point the Hessian quadratic form is nondegenerate, so its
+positive and negative indices add to the dimension. Consequently index zero is equivalent to a
+positive-definite Hessian. In finite dimensions, full index is equivalent to a negative-definite
+Hessian at every point, with no nondegeneracy hypothesis. A nonnegative, in particular
+positive-definite, Hessian forces index zero at every point, in any dimension (by convention in
+infinite dimensions).
 
 The index depends only on the germ of the function and is invariant under a twice continuously
 differentiable change of coordinates with invertible derivative.  Finally, Sylvester's law of
@@ -81,6 +82,7 @@ Morse complex.
   dimensions, the converse.
 * `TauCeti.IsNondegenerateCriticalPoint.hessianQuadraticForm_posDef_iff_morseIndex_eq_zero`:
   index zero characterizes a positive-definite Hessian at a nondegenerate critical point.
+* `TauCeti.morseIndex_eq_zero_of_nonneg`: a nonnegative Hessian forces index zero.
 * `TauCeti.morseIndex_eq_zero_of_posDef`: a positive-definite Hessian forces index zero.
 * `TauCeti.neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank`: in finite dimensions, full
   index characterizes a negative-definite Hessian at every point.
@@ -437,7 +439,7 @@ theorem range_hessianQuadraticForm_comp {G : Type*} [NormedAddCommGroup G] [Norm
 /-- The **Morse index** of `f` at `x` is the negative index of inertia of its Hessian quadratic
 form.  In finite dimensions it is equivalently the maximal dimension of a subspace on which the
 Hessian is negative-definite.  Following Mathlib's `sigNeg`, its value is defined to be zero in
-infinite dimensions; the Morse-theoretic results below assume finite dimension. -/
+infinite dimensions; most of the Morse-theoretic results below assume finite dimension. -/
 noncomputable def morseIndex (f : E → ℝ) (x : E) : ℕ :=
   sigNeg (hessianQuadraticForm f x)
 
@@ -639,13 +641,18 @@ theorem morseIndex_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional �
   rw [Module.finrank_of_not_finite hE] at h
   omega
 
+/-- A point at which the Hessian quadratic form is nonnegative has Morse index `0`. In infinite
+dimension the index is `0` by convention, whatever the Hessian is. -/
+theorem morseIndex_eq_zero_of_nonneg (h : ∀ v, 0 ≤ hessianQuadraticForm f x v) :
+    morseIndex f x = 0 := by
+  by_cases hE : FiniteDimensional ℝ E
+  · rwa [morseIndex_def, ← QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero]
+  · exact morseIndex_eq_zero_of_not_finiteDimensional hE
+
 /-- A constant function has Morse index `0` at every point, since its Hessian vanishes. -/
 @[simp]
-theorem morseIndex_const (c : ℝ) : morseIndex (fun _ : E ↦ c) x = 0 := by
-  by_cases hE : FiniteDimensional ℝ E
-  · rw [morseIndex_def, ← QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero]
-    simp
-  · exact morseIndex_eq_zero_of_not_finiteDimensional hE
+theorem morseIndex_const (c : ℝ) : morseIndex (fun _ : E ↦ c) x = 0 :=
+  morseIndex_eq_zero_of_nonneg (by simp)
 
 /-- If the Hessian is nondegenerate, the Morse indices of a function and its negation add to the
 dimension of the ambient space. In an infinite-dimensional space both indices and the dimension
@@ -686,10 +693,11 @@ theorem IsNondegenerateCriticalPoint.hessianQuadraticForm_posDef_iff_morseIndex_
     h.hessianQuadraticForm_nondegenerate.radical_eq_bot, morseIndex_def]
   simp only [eq_self, and_true]
 
-/-- A positive-definite Hessian forces the Morse index to be zero; no nondegeneracy is needed. -/
-theorem morseIndex_eq_zero_of_posDef [FiniteDimensional ℝ E]
+/-- A positive-definite Hessian quadratic form forces the Morse index to be `0`. In infinite
+dimension the index is `0` by convention, whatever the Hessian is. -/
+theorem morseIndex_eq_zero_of_posDef
     (h : (hessianQuadraticForm f x).PosDef) : morseIndex f x = 0 :=
-  ((QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).1 h).1
+  morseIndex_eq_zero_of_nonneg h.nonneg
 
 /-- The negated Hessian is positive-definite exactly when the Morse index is the dimension of the
 ambient space. -/

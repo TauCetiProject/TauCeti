@@ -30,7 +30,7 @@ Kähler pair supplies all of these data:
   (`TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm_eq_of_inner_eq`);
 * the orientation is the symplectic orientation of `σ`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation`), with which `J` is compatible
-  (`TauCeti.SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic`).
+  (`TauCeti.SmoothAlmostComplexStructure.isCompatibleOrientation_orientation`).
 
 A manifold modelled on any four-dimensional normed space `E` is first remodelled on
 `CoordinateSpace 4`, by following its charts with a linear isomorphism
@@ -73,8 +73,7 @@ private theorem IsKahler.even_finrank_deRhamCohomology_one_coordinateSpace {M : 
     Bundle.instIsContMDiffRiemannianBundle hc.metric
   have hk : finrank ℝ (CoordinateSpace 4) = 2 + 2 := finrank_euclideanSpace_fin
   have hJo : J.IsCompatibleOrientation (hn.orientation hk) :=
-    SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic _ hn hc.inner_eq_eval₂
-      fun x ↦ (hn.orientationAt_orientation hk x).symm
+    SmoothAlmostComplexStructure.isCompatibleOrientation_orientation hn hk hc.inner_eq_eval₂
   have hω := SmoothAlmostComplexStructure.kahlerTwoForm_eq_of_inner_eq hc.inner_eq_eval₂
   exact SeibergWitten.even_finrank_deRhamCohomology_one_of_nijenhuis_eq_zero hJo
     (by rw [hω]; exact (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero σ).1 hσ.isClosed)
