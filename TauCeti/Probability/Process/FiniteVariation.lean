@@ -24,11 +24,11 @@ finite-variation parts of semimartingales, and the integrators of the pathwise S
 
 This file gives the basic API of the class.
 
-* *Examples.* Processes constant in time, real processes with nondecreasing right-continuous paths,
-  and, on a locally finite order such as `ℕ`, all processes with values in a pseudometric space
-  have finite variation
-  (`TauCeti.hasFiniteVariation_const_fun`, `TauCeti.hasFiniteVariation_of_monotone`,
-  `TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
+* *Examples.* Constant processes, processes constant in time, real processes with nondecreasing
+  right-continuous paths, and, on a locally finite order such as `ℕ`, all processes with values
+  in a pseudometric space have finite variation
+  (`TauCeti.hasFiniteVariation_const`, `TauCeti.hasFiniteVariation_const_fun`,
+  `TauCeti.hasFiniteVariation_of_monotone`, `TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
 * *Paths.* For complete values, the paths of a process of finite variation are càdlàg
   (`TauCeti.HasFiniteVariation.isCadlag`).
 * *Operations.* The class is preserved by composition with Lipschitz maps, in particular with
@@ -90,10 +90,16 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSp
   [WeakPseudoEMetricSpace E]
 
 /-- A process constant in time has finite variation. -/
+@[simp]
 theorem hasFiniteVariation_const_fun (Y : Ω → E) : HasFiniteVariation (fun _ : ι ↦ Y) where
   isRightContinuous _ := IsRightContinuous.const
   locallyBoundedVariationOn _ _ _ _ _ := by
     simp [BoundedVariationOn, eVariationOn.constant_on]
+
+/-- A constant process has finite variation. It is not a `simp` lemma, because `simp` proves it
+with `hasFiniteVariation_const_fun`. -/
+theorem hasFiniteVariation_const (c : E) : HasFiniteVariation (fun _ _ ↦ c : ι → Ω → E) :=
+  hasFiniteVariation_const_fun _
 
 /-- The zero process has finite variation. -/
 @[simp]
