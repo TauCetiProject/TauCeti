@@ -391,10 +391,8 @@ theorem blockProductSum_zero [CommSemiring R] (c : ℕ → R) : blockProductSum 
 theorem _root_.Finset.sum_finpartition_prod_eq_blockProductSum [CommSemiring R] {α : Type*}
     [DecidableEq α] (s : Finset α) (c : ℕ → R) :
     ∑ P : Finpartition s, ∏ B ∈ P.parts, c #B = blockProductSum c #s := by
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => (m.map c).prod
-  simp only [Multiset.map_map, Function.comp_def, ← prod_eq_multiset_prod] at h
-  rw [h, blockProductSum]
+  simpa only [one_mul, blockProductSum_def] using
+    s.sum_finpartition_mul_prod_eq_sum_fin (fun _ => (1 : R)) c
 
 /-- A ring homomorphism maps the block-product sum of a weight sequence to that of the image
 sequence. -/
