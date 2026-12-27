@@ -15,7 +15,9 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.DualNumber
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Finite
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Morphism
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
@@ -218,19 +220,13 @@ theorem isClosedImmersion_abelJacobi {S X : Scheme.{u}} (f : X ⟶ S) [IsProper 
     (hg : ∀ (K : Type u) [Field K] [IsAlgClosed K] (ξ : Spec (.of K) ⟶ S),
       Nontrivial (Cohomology (InvertibleSheaf.trivial (pullback ξ f)).obj 1)) :
     IsClosedImmersion (abelJacobi f hx₀ hPic).left := by
-  have : IsProper ((abelJacobi f hx₀ hPic).left ≫ J.hom) := by
-    rw [Over.w]
-    exact inferInstanceAs (IsProper f)
-  have := IsProper.of_comp (abelJacobi f hx₀ hPic).left J.hom
+  have : IsProper (Over.mk f).hom := ‹IsProper f›
+  have := (abelJacobi f hx₀ hPic).isProper_left
   refine (isClosedImmersion_iff_forall_isAlgClosed _).mpr fun K _ _ s ↦ ?_
   -- The fibre over a geometric point `s` of `J` is a base change of the Abel–Jacobi morphism of
   -- the fibre of `f` over the image `ξ` of `s` in `S`.
   let ξ := s ≫ J.hom
   let Y := pullback ξ f
-  let : Y.Over (Spec (.of K)) := ⟨pullback.fst ξ f⟩
-  have : IsProper (Y ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst ξ f))
-  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst ξ f))
   have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyConnected (pullback.fst ξ f))
   have : ConnectedSpace Y :=
@@ -269,11 +265,8 @@ theorem isClosedImmersion_abelJacobi_iff_finrank_pos {k : Type u} [Field k] {X :
       have : IsClosedImmersion ((abelJacobi f hx₀ hPic).left ≫ J.hom) := inferInstance
       rwa [Over.w] at this
     have : Nonempty X := ⟨x₀ (IsLocalRing.closedPoint k)⟩
-    have hdim := hf.isClosedEmbedding.isInducing.topologicalKrullDim_le.trans_eq
-      (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim k)
-    rw [topologicalKrullDim_eq_of_smoothOfRelativeDimension (n := 1) f,
-      ringKrullDim_eq_zero_of_field] at hdim
-    exact absurd hdim (by decide)
+    exact f.pullback_fst_ne_snd_of_smoothOfRelativeDimension (n := 1) one_ne_zero
+      (fst_eq_snd_of_mono_eq f)
   · have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
     have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
     let := CommGrpObj.ofRepresentableBy J _ hPic.toMultiplicative
