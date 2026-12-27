@@ -12,10 +12,12 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Covering
 # The fundamental-group action on the universal cover
 
 The fundamental group `FundamentalGroup X x₀` acts on `UniversalCover x₀` by deck
-transformations: an element `g` acts on a point represented by a homotopy class of paths from
-`x₀` by prepending a loop representing `g⁻¹`. The action is free, continuous in the universal
-cover variable, and properly discontinuous in the local form used by `IsQuotientCoveringMap`.
-Consequently, the endpoint projection is a quotient covering map for this action.
+transformations: an element `g` acts on a point represented by a homotopy class of paths from `x₀`
+by prepending a loop representing `g⁻¹`. The action is free and continuous in the universal cover
+variable. If `X` is locally path-connected and semilocally simply connected, it is properly
+discontinuous in the local form used by `IsQuotientCoveringMap`. Consequently, when `X` is
+path-connected, locally path-connected and semilocally simply connected, the endpoint projection is
+a quotient covering map for this action.
 
 This file is adapted from Kim Morrison's
 [mathlib4#38292](https://github.com/leanprover-community/mathlib4/pull/38292), file
@@ -36,16 +38,19 @@ The inverse-free computation rule is `inv_smul_mk`.
 
 * The `MulAction`, `FaithfulSMul`, `ContinuousConstSMul`, and `IsCancelSMul` instances for
   `FundamentalGroup X x₀` acting on `UniversalCover x₀`.
-* `TauCeti.UniversalCover.monodromy_basepointLift`: monodromy at that point is the
-  fundamental-group action by the inverse loop class.
-* `TauCeti.UniversalCover.proj_eq_iff_mem_orbit`: the fibres of `proj` are precisely the
+* `TauCeti.UniversalCover.monodromy_basepointLift`: for `X` locally path-connected and semilocally
+  simply connected, monodromy at the constant-path basepoint is the fundamental-group action by the
+  inverse loop class.
+* `TauCeti.UniversalCover.proj_eq_iff_mem_orbit`: the nonempty fibres of `proj` are precisely the
   action orbits.
-* `TauCeti.UniversalCover.isQuotientCoveringMap`: `proj` is the quotient covering map for
-  the fundamental-group action.
+* `TauCeti.UniversalCover.isQuotientCoveringMap`: `proj` is the quotient covering map for the
+  fundamental-group action, for `X` path-connected, locally path-connected and semilocally simply
+  connected.
 * `TauCeti.UniversalCover.fiberShift`: for a homomorphism `P` from the fundamental group, the
   value `P g` at the unique `g` relating two points of a fiber, `g • q = p`, and `0` for points of
-  different fibers. It is additive in the action (`TauCeti.UniversalCover.fiberShift_smul_left`)
-  and locally constant along two continuous lifts of the same map
+  different fibers. For two points of the same fiber it is additive in the action
+  (`TauCeti.UniversalCover.fiberShift_smul_left`); for `X` locally path-connected and semilocally
+  simply connected, it is locally constant along two continuous lifts of the same map
   (`TauCeti.UniversalCover.eventually_fiberShift_eq`).
 -/
 
@@ -141,8 +146,9 @@ theorem proj_eq_iff_mem_orbit {p₁ p₂ : UniversalCover x₀} :
   · rintro ⟨g, hg⟩
     rw [← hg, proj_smul]
 
-/-- The fundamental-group action is properly discontinuous: every point of the universal cover
-has a neighbourhood whose non-identity translates are disjoint from it. -/
+/-- For a locally path-connected and semilocally simply connected space, the fundamental-group
+action is properly discontinuous: every point of the universal cover has a neighbourhood whose
+non-identity translates are disjoint from it. -/
 theorem exists_nhds_smul_disjoint [LocallyPathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] (e : UniversalCover x₀) :
     ∃ U ∈ 𝓝 e, ∀ g : FundamentalGroup X x₀, ((g • ·) '' U ∩ U).Nonempty → g = 1 := by
@@ -173,7 +179,8 @@ theorem proj_surjective_of_preconnectedSpace [LocallyPathConnectedSpace X]
   have := pathConnectedSpace_iff_connectedSpace.mpr ‹ConnectedSpace X›
   proj_surjective
 
-/-- The endpoint projection is a quotient covering map for the fundamental-group action. -/
+/-- For a path-connected, locally path-connected and semilocally simply connected space, the
+endpoint projection is a quotient covering map for the fundamental-group action. -/
 theorem isQuotientCoveringMap [LocallyPathConnectedSpace X] [PathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] :
     IsQuotientCoveringMap (proj : UniversalCover x₀ → X) (FundamentalGroup X x₀) := by
@@ -181,8 +188,9 @@ theorem isQuotientCoveringMap [LocallyPathConnectedSpace X] [PathConnectedSpace 
   exact
     ⟨isCoveringMap x₀, proj_surjective, inferInstance, inferInstance, proj_eq_iff_mem_orbit⟩
 
-/-- Monodromy of the universal covering projection at its constant-path basepoint is the
-fundamental-group action by the inverse loop class. -/
+/-- For a locally path-connected and semilocally simply connected space, monodromy of the universal
+covering projection at its constant-path basepoint is the fundamental-group action by the inverse
+loop class. -/
 @[simp]
 theorem monodromy_basepointLift [LocallyPathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] (x₀ : X) (g : FundamentalGroup X x₀) :
@@ -227,14 +235,16 @@ theorem fiberShift_of_proj_ne {p q : UniversalCover x₀} (h : p.proj ≠ q.proj
     fiberShift P p q = 0 :=
   dite_eq_right fun ⟨g, hg⟩ ↦ h (by rw [← hg, proj_smul])
 
-/-- The fiber shift is additive in the action: moving the first point by `g` adds `P g`. -/
+/-- The fiber shift of two points of the same fiber is additive in the action: moving the first
+point by `g` adds `P g`. -/
 theorem fiberShift_smul_left (g : FundamentalGroup X x₀) {p q : UniversalCover x₀}
     (h : p.proj = q.proj) :
     fiberShift P (g • p) q = P (Additive.ofMul g) + fiberShift P p q := by
   obtain ⟨g', rfl⟩ := proj_eq_iff_mem_orbit.mp h
   rw [smul_smul, fiberShift_smul_self, fiberShift_smul_self, ofMul_mul, map_add]
 
-/-- The fiber shift of two continuous lifts of the same map is locally constant. -/
+/-- Over a locally path-connected and semilocally simply connected space, the fiber shift of two
+continuous lifts of the same map is locally constant. -/
 theorem eventually_fiberShift_eq [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X]
     {Y : Type*} [TopologicalSpace Y] {s t : Y → UniversalCover x₀} {y : Y}
     (hs : ContinuousAt s y) (ht : ContinuousAt t y)

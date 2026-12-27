@@ -87,6 +87,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
+* `Matrix.IsSymm.sub_smul_dotProduct_mulVec_sub_smul`: the bilinear form of a symmetric matrix on
+  the residuals of two vectors after projection along a third.
 * `Matrix.IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec`: for an invertible symmetric `A`,
   `(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`.
 * `Matrix.IsSymm.dotProduct_eq_zero_of_mem_eigenspace`: distinct eigenspaces of a symmetric matrix
@@ -208,6 +210,18 @@ theorem IsSymm.sub_dotProduct_mulVec_sub {ι R : Type*} [Fintype ι] [CommRing R
     (x - y) ⬝ᵥ A *ᵥ (x - y) = x ⬝ᵥ A *ᵥ x + y ⬝ᵥ A *ᵥ y - 2 * (x ⬝ᵥ A *ᵥ y) := by
   rw [sub_eq_add_neg, hA.add_dotProduct_mulVec_add, mulVec_neg, neg_dotProduct, dotProduct_neg,
     dotProduct_neg, neg_neg]
+  ring
+
+/-- The bilinear form of a symmetric matrix on the residuals of `x` and `y` after projection along a
+vector `v` with `vᵀ A v ≠ 0`. -/
+theorem IsSymm.sub_smul_dotProduct_mulVec_sub_smul {ι K : Type*} [Fintype ι] [Field K]
+    {A : Matrix ι ι K} (hA : A.IsSymm) {v : ι → K} (hv : v ⬝ᵥ A *ᵥ v ≠ 0) (x y : ι → K) :
+    (x - ((v ⬝ᵥ A *ᵥ x) / (v ⬝ᵥ A *ᵥ v)) • v) ⬝ᵥ
+        A *ᵥ (y - ((v ⬝ᵥ A *ᵥ y) / (v ⬝ᵥ A *ᵥ v)) • v) =
+      ((v ⬝ᵥ A *ᵥ v) * (x ⬝ᵥ A *ᵥ y) - (v ⬝ᵥ A *ᵥ x) * (v ⬝ᵥ A *ᵥ y)) / (v ⬝ᵥ A *ᵥ v) := by
+  simp only [mulVec_sub, mulVec_smul, dotProduct_sub, sub_dotProduct, dotProduct_smul,
+    smul_dotProduct, smul_eq_mul, hA.dotProduct_mulVec_comm (x := x) (y := v)]
+  field_simp
   ring
 
 /-- Translating `x` by `A y` in the quadratic form of the inverse of an invertible symmetric

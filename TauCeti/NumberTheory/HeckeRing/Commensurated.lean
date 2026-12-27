@@ -25,6 +25,7 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
 
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
+* `IsHeckeTriple.top_of_compactOpenSubgroups` allows two different compact open levels.
 * `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
   quotient `DecompQuotient U U g` is finite at every `g : G`.
@@ -44,6 +45,18 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
   .of_diagonal le_top (by
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
       Subgroup.top_toSubmonoid])
+
+/-- Two compact open subgroups of a topological group form a Hecke triple with the whole
+group. This allows Hecke operators between different levels. -/
+theorem IsHeckeTriple.top_of_compactOpenSubgroups {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
+    (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
+    IsHeckeTriple (⊤ : Submonoid G) U V where
+  left_le := le_top
+  right_le := le_top
+  commensurable := .of_isCompact_of_isOpen hUc hUo hVc hVo
+  le_commensurator_right :=
+    (IsHeckeTriple.top_of_isCompact_of_isOpen hVc hVo).le_commensurator_right
 
 /-- **A normal subgroup and the whole group form a Hecke pair.** -/
 instance IsHeckeTriple.top_of_normal {G : Type*} [Group G] {N : Subgroup G} [N.Normal] :

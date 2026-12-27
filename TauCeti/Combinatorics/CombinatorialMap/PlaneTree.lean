@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.ContourMap
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 
