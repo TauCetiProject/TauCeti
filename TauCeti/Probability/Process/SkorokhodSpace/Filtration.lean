@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
+public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.Process.Filtration.Measurable
 public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+public import TauCeti.Topology.Order.Cadlag.OscillationExit
+
+import TauCeti.Probability.Process.OscillationExit
 
 /-!
 # The canonical filtration of the Skorokhod space
@@ -20,7 +25,10 @@ Strong Markov families of laws on path space are stated for one filtration servi
 law, its right-continuous hull `(canonicalFiltration E).rightCont`. First entrance times of the
 coordinate process into open sets are stopping times for this hull
 (`MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous`), although they
-need not be stopping times for the raw filtration.
+need not be stopping times for the raw filtration. The iterated oscillation exit times of the
+coordinate process are stopping times for the raw filtration
+(`TauCeti.Cadlag.isStoppingTime_oscillationExit`), so they are Borel functions of the path
+(`TauCeti.Cadlag.measurable_oscillationExit`).
 -/
 
 public section
@@ -29,6 +37,8 @@ open MeasureTheory
 open scoped NNReal
 
 namespace TauCeti.Cadlag
+
+section Canonical
 
 variable (E : Type*) [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E]
 
@@ -59,5 +69,26 @@ variable (E) in
 theorem adapted_canonicalFiltration :
     Adapted (canonicalFiltration E) (fun t (x : Cadlag E) ↦ x t) :=
   canonicalFiltration_le_iff.1 le_rfl
+
+end Canonical
+
+section OscillationExit
+
+variable {E : Type*} [PseudoMetricSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+  [BorelSpace E]
+
+/-- The iterated `ε`-oscillation exit times (`ε > 0`) of the coordinate process are stopping times
+for the canonical filtration. -/
+theorem isStoppingTime_oscillationExit {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    IsStoppingTime (canonicalFiltration E) fun x : Cadlag E ↦ TauCeti.oscillationExit (⇑x) ε n :=
+  (adapted_canonicalFiltration E).isStoppingTime_oscillationExit (fun x ↦ x.isCadlag) hε n
+
+/-- The iterated `ε`-oscillation exit times (`ε > 0`) of a càdlàg path are Borel functions of the
+path. -/
+theorem measurable_oscillationExit {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
+    Measurable fun x : Cadlag E ↦ TauCeti.oscillationExit (⇑x) ε n :=
+  (isStoppingTime_oscillationExit hε n).measurable'
+
+end OscillationExit
 
 end TauCeti.Cadlag
