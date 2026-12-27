@@ -149,6 +149,12 @@ def endUnitBraided : BraidedCategory (EndMonoidal (tensorUnit : B)) where
     simp only [comp_eqToHom_heq_iff]
     exact (identityCrossing (B := B)).comp_right Z X Y
 
+/-- The braided structure uses the tensorator-derived unit braiding.
+This component formula also identifies the braiding after an ordinary module import. -/
+@[simp]
+theorem endUnitBraided_braiding (f g : EndMonoidal (tensorUnit : B)) :
+    (endUnitBraided (B := B)).braiding f g = unitBraidIso f g := by rfl
+
 section SingleObj
 
 open MonoidalCategory
