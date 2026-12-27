@@ -47,6 +47,13 @@ follows by induction on the order, and the general one from the interpolation of
 sequences, `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`.
 Localisation to the whole space is not needed. The lower semicontinuity holds because `Hᵏ_Λ` is a
 Hilbert space: its closed balls are weakly compact, so their images under the inclusion are closed.
+
+## References
+
+* A. Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space
+  Variables*, Springer (1984), Chapter 2, §2.1.
+* L. Nirenberg, *On elliptic partial differential equations*, Ann. Scuola Norm. Sup. Pisa 13
+  (1959), Lecture II.
 -/
 
 public section
@@ -88,7 +95,8 @@ theorem norm_inclusion_sq_le (x : sobolevSpace Λ (k + 2)) :
           · exact norm_inclusion_le _ x
           · exact norm_weakDeriv_sq_le i x
       _ = _ := by
-          simp [Finset.sum_range_succ]
+          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+            Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, zero_add, pow_one]
           ring
   | succ k ih =>
     refine (norm_sq_le_norm_inclusion_sq_add_sum_norm_weakDeriv_sq _).trans ?_
@@ -113,8 +121,8 @@ theorem norm_inclusion_sq_le (x : sobolevSpace Λ (k + 2)) :
             · exact norm_weakDeriv_le i x
       _ = _ := by
           rw [Finset.sum_range_succ' _ (k + 2)]
-          simp only [pow_succ, ← Finset.sum_mul]
-          simp
+          simp only [pow_succ, pow_zero, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ,
+            Fintype.card_fin, nsmul_eq_mul]
           ring
 
 /-- **The interpolation inequality**: there is a constant that depends on `n` and `k` only, with

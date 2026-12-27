@@ -9,12 +9,14 @@ public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
 public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
+import TauCeti.Analysis.Normed.Group.ENormSq
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
+import TauCeti.Topology.Algebra.InfiniteSum.SubgroupTranslate
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -403,27 +405,21 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
   have hsum' (z : EuclideanSpace ℝ (Fin n)) :
       HasSum (fun a : Λ ↦ χ (spanProjection Λ (z - a))) 1 := by
     simpa only [spanProjection_sub] using hsum (spanProjection Λ z)
-  have hsq : ‖x‖ₑ ^ 2 ≤ N * ‖localize k hχ hχc x‖ₑ ^ 2 := by
-    rw [eNorm_sq_eq_sobolevNormSq hF, eNorm_sq_eq_sobolevNormSq (.univ_of_subsingleton volume),
-      sobolevNormSq_congr_ae (localize_ae_eq hχ hχc x), hg.sobolevNormSq_eq, hh.sobolevNormSq_eq,
-      derivativeFamilyNormSq_def, derivativeFamilyNormSq_def, Finset.mul_sum]
-    refine Finset.sum_le_sum fun m hm ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun α hα ↦ ?_
-    rw [Measure.restrict_univ]
-    obtain ⟨hp2, hpK, hpsum⟩ := hp α ((Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le
-      (Nat.le_of_lt_succ (Finset.mem_range.1 hm)))
-    refine hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN hp2.aestronglyMeasurable hpK ?_
-    filter_upwards [hpsum 1 hsum'] with z hz
-    rw [← (Equiv.neg Λ).hasSum_iff]
-    simpa [Function.comp_def, AddSubgroup.vadd_def, neg_add_eq_sub] using hz
-  have hreal : ‖x‖ ^ 2 ≤ N * ‖localize k hχ hχc x‖ ^ 2 := by
-    have := ENNReal.toReal_mono (by finiteness) hsq
-    simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_natCast]
-      using this
-  rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_sq (norm_nonneg (localize k hχ hχc x)),
-    ← Real.sqrt_mul (Nat.cast_nonneg N)]
-  exact Real.sqrt_le_sqrt hreal
+  refine norm_le_sqrt_mul_of_eNorm_sq_le (C := N) ?_
+  rw [ENNReal.coe_natCast, eNorm_sq_eq_sobolevNormSq hF,
+    eNorm_sq_eq_sobolevNormSq (.univ_of_subsingleton volume),
+    sobolevNormSq_congr_ae (localize_ae_eq hχ hχc x), hg.sobolevNormSq_eq, hh.sobolevNormSq_eq,
+    derivativeFamilyNormSq_def, derivativeFamilyNormSq_def, Finset.mul_sum]
+  refine Finset.sum_le_sum fun m hm ↦ ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun α hα ↦ ?_
+  rw [Measure.restrict_univ]
+  obtain ⟨hp2, hpK, hpsum⟩ := hp α ((Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le
+    (Nat.le_of_lt_succ (Finset.mem_range.1 hm)))
+  refine hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN hp2.aestronglyMeasurable hpK ?_
+  filter_upwards [hpsum 1 hsum'] with z hz
+  rw [one_mul] at hz
+  exact AddSubgroup.hasSum_vadd_iff_hasSum_sub.2 hz
 
 end Localize
 

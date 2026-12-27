@@ -57,8 +57,8 @@ theorem exists_inclusion_eq_and_weakDeriv_eq (x : sobolevSpace Λ 0) (d : Fin n 
   exact weakDeriv_ae_eq i (x := ⟨x, hmem⟩) (hd i)
 
 /-- **The norm of `Hᵏ⁺¹_Λ`, one derivative at a time**: the squared norm is at most the squared norm
-in `H⁰_Λ` plus the squared norms in `Hᵏ_Λ` of the partial derivatives. The two sides differ, because
-the right side counts a mixed derivative several times. -/
+in `H⁰_Λ` plus the squared norms in `Hᵏ_Λ` of the partial derivatives. For `k ≥ 1` and `n ≥ 2` the
+inequality can be strict, because the right side counts a mixed derivative several times. -/
 theorem norm_sq_le_norm_inclusion_sq_add_sum_norm_weakDeriv_sq (x : sobolevSpace Λ (k + 1)) :
     ‖x‖ ^ 2 ≤ ‖inclusion (Nat.zero_le _) x‖ ^ 2 + ∑ i, ‖weakDeriv i x‖ ^ 2 := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain

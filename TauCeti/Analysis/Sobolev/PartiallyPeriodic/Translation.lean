@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Localization
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.OfWeakDeriv
+import TauCeti.Analysis.Normed.Group.ENormSq
 import TauCeti.Analysis.Sobolev.Translation
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -14,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
+import TauCeti.Topology.Algebra.InfiniteSum.SubgroupTranslate
 
 /-!
 # Continuity of translations in partially periodic Sobolev spaces
@@ -96,9 +98,8 @@ private theorem exists_norm_translate_sub_le_localize
         (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z) := by
     have h := hasSum_localize_sub hχ hχc hsum x
     filter_upwards [h, hshift.quasiMeasurePreserving.ae h] with z h₁ h₂
-    rw [← (Equiv.neg Λ).hasSum_iff]
-    simpa [Function.comp_def, AddSubgroup.vadd_def, neg_add_eq_sub, add_sub_right_comm] using
-      h₂.sub h₁
+    simp only [add_sub_right_comm] at h₂
+    exact AddSubgroup.hasSum_vadd_iff_hasSum_sub (f := fun w ↦ y (w + a) - y w).2 (h₂.sub h₁)
   have hm {v : EuclideanSpace ℝ (Fin n) → ℝ} (hv : AEStronglyMeasurable v) :
       AEStronglyMeasurable fun z ↦ v (z + a) - v z := (hv.comp_measurePreserving hshift).sub hv
   have key := hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN (hm hym) hyK hsumy
@@ -108,11 +109,7 @@ private theorem exists_norm_translate_sub_le_localize
       eLpNorm_two_sq_eq_lintegral (hm (AEEqFun.aestronglyMeasurable _)).restrict,
       Measure.restrict_univ, eLpNorm_two_sq_eq_lintegral (hm hym)]
     exact key
-  have hreal := ENNReal.toReal_mono (by finiteness) hsq
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_natCast] at hreal
-  rw [← Real.sqrt_sq (norm_nonneg (translate a x - x))]
-  refine (Real.sqrt_le_sqrt hreal).trans_eq ?_
-  rw [Real.sqrt_mul (Nat.cast_nonneg N), Real.sqrt_sq (norm_nonneg _)]
+  exact norm_le_sqrt_mul_of_eNorm_sq_le (C := N) hsq
 
 /-! ### Strong continuity -/
 
@@ -199,38 +196,43 @@ private theorem norm_translate_sub_le_of_bot (a : EuclideanSpace ℝ (Fin n))
   have h'' := ENNReal.toReal_mono (by finiteness) h'
   simpa only [ENNReal.toReal_mul, toReal_eNorm] using h''
 
+variable (Λ) in
+/-- The increment of a translation at order zero. Small translations are controlled by the
+localisation and the estimate on the whole space, large ones by the triangle inequality. -/
+private theorem exists_norm_translate_sub_le_order_zero :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ 1),
+      ‖translate a (inclusion zero_le_one x) - inclusion zero_le_one x‖ ≤ C * ‖a‖ * ‖x‖ := by
+  obtain ⟨χ, hχ, hχc, -, hsum⟩ := Λ.exists_hasSum_translates_eq_one
+  obtain ⟨C, hC0, hC⟩ := exists_norm_translate_sub_le_localize hχ hχc hsum
+  refine ⟨max 2 (C * ‖localize 1 hχ hχc‖), by positivity, fun a x ↦ ?_⟩
+  rcases le_total ‖a‖ 1 with ha | ha
+  · calc _ ≤ C * ‖translate a (localize 0 hχ hχc (inclusion zero_le_one x)) -
+            localize 0 hχ hχc (inclusion zero_le_one x)‖ := hC a ha _
+      _ ≤ C * (‖a‖ * ‖localize 1 hχ hχc x‖) := by
+          rw [← inclusion_localize]
+          gcongr
+          exact norm_translate_sub_le_of_bot a _
+      _ ≤ C * (‖a‖ * (‖localize 1 hχ hχc‖ * ‖x‖)) := by
+          gcongr
+          exact ContinuousLinearMap.le_opNorm _ _
+      _ = C * ‖localize 1 hχ hχc‖ * ‖a‖ * ‖x‖ := by ring
+      _ ≤ _ := by gcongr; exact le_max_right _ _
+  · calc _ ≤ ‖inclusion zero_le_one x‖ + ‖inclusion zero_le_one x‖ := by
+          simpa only [LinearIsometryEquiv.norm_map] using
+            norm_sub_le (translate a (inclusion zero_le_one x)) (inclusion zero_le_one x)
+      _ ≤ 2 * 1 * ‖x‖ := by linarith [norm_inclusion_le zero_le_one x]
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+
 variable (Λ k) in
 /-- **The increment of a translation**: `‖τ_a x - x‖_{Hᵏ_Λ} ≤ C ‖a‖ ‖x‖_{Hᵏ⁺¹_Λ}`, with a constant
 that depends on `Λ` and `k` only. -/
 theorem exists_norm_translate_sub_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ (k + 1)),
       ‖translate a (inclusion k.le_succ x) - inclusion k.le_succ x‖ ≤ C * ‖a‖ * ‖x‖ := by
-  have hzero : ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ 1),
-      ‖translate a (inclusion zero_le_one x) - inclusion zero_le_one x‖ ≤ C * ‖a‖ * ‖x‖ := by
-    obtain ⟨χ, hχ, hχc, -, hsum⟩ := Λ.exists_hasSum_translates_eq_one
-    obtain ⟨C, hC0, hC⟩ := exists_norm_translate_sub_le_localize hχ hχc hsum
-    refine ⟨max 2 (C * ‖localize 1 hχ hχc‖), by positivity, fun a x ↦ ?_⟩
-    rcases le_total ‖a‖ 1 with ha | ha
-    · calc _ ≤ C * ‖translate a (localize 0 hχ hχc (inclusion zero_le_one x)) -
-              localize 0 hχ hχc (inclusion zero_le_one x)‖ := hC a ha _
-        _ ≤ C * (‖a‖ * ‖localize 1 hχ hχc x‖) := by
-            rw [← inclusion_localize]
-            gcongr
-            exact norm_translate_sub_le_of_bot a _
-        _ ≤ C * (‖a‖ * (‖localize 1 hχ hχc‖ * ‖x‖)) := by
-            gcongr
-            exact ContinuousLinearMap.le_opNorm _ _
-        _ = C * ‖localize 1 hχ hχc‖ * ‖a‖ * ‖x‖ := by ring
-        _ ≤ _ := by gcongr; exact le_max_right _ _
-    · calc _ ≤ ‖inclusion zero_le_one x‖ + ‖inclusion zero_le_one x‖ := by
-            simpa only [LinearIsometryEquiv.norm_map] using
-              norm_sub_le (translate a (inclusion zero_le_one x)) (inclusion zero_le_one x)
-        _ ≤ 2 * 1 * ‖x‖ := by linarith [norm_inclusion_le zero_le_one x]
-        _ ≤ _ := by gcongr; exact le_max_left _ _
   induction k with
-  | zero => exact hzero
+  | zero => exact exists_norm_translate_sub_le_order_zero Λ
   | succ k ih =>
-    obtain ⟨C, hC0, hC⟩ := hzero
+    obtain ⟨C, hC0, hC⟩ := exists_norm_translate_sub_le_order_zero Λ
     obtain ⟨D, hD0, hD⟩ := ih
     refine ⟨√(C ^ 2 + n * D ^ 2), Real.sqrt_nonneg _, fun a x ↦ ?_⟩
     refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_

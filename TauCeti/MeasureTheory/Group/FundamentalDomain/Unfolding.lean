@@ -43,7 +43,8 @@ moved inside the integral using absolute summability, which is the integrability
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
   function is the integral over a fundamental domain of its orbit sum.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_eNorm_sq_le_of_hasSum_smul`: the `L²` bound of the
-  orbit sum of a function supported in a set of which every point has boundedly many translates.
+  orbit sum of a function supported in a set `K`, when at most `N` group elements move any given
+  point of the space into `K`.
 * `MeasureTheory.IsFundamentalDomain.integrable_and_integral_eq_tsum_apply_setIntegral`: unfolding
   a function whose translates are linear images `T g (F x)` with summable operator norms.
 

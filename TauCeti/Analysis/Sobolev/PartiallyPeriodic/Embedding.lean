@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
 public import TauCeti.Analysis.InnerProductSpace.Projection.DiscreteSubgroup
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Analysis.InnerProductSpace.Projection.DiscreteSubgroup.Periodization
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Interpolation
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Localization
@@ -48,9 +49,17 @@ distance to `V` tends to infinity.
 ## Proof
 
 The localisation `(χ ∘ π) u` of a function `u` in `Hᵏ_Λ` is in `Hᵏ(E)`, so for `n < 2 k` it has a
-continuous representative that vanishes at infinity. This representative vanishes outside a tube of
-which every point lies in boundedly many translates, and `u` is the sum of its translates. The
-derivatives are treated one at a time.
+continuous representative that vanishes at infinity, by the Sobolev embedding on the whole space,
+`TauCeti.Wkp.toZeroAtInfty`. This representative vanishes outside a tube of which every point lies
+in boundedly many translates, and `u` is the sum of its translates, which is continuous by
+`AddSubgroup.exists_boundedContinuousFunction_hasSum`. The derivatives are treated one at a time.
+
+## References
+
+* A. Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space
+  Variables*, Springer (1984), Chapter 2, §2.1.
+* J. Luk, *Introduction to nonlinear wave equations*, lecture notes, 2016, Theorem 5.5 (the case
+  `Λ = 0`).
 -/
 
 public section
@@ -65,56 +74,6 @@ variable {n k l : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [Discrete
 
 /-! ### The continuous representative -/
 
-/-- A continuous function that vanishes at infinity and outside a tube over a compact set has a
-continuous sum of translates, which is bounded and tends to zero away from the span of the
-periods. -/
-private theorem exists_boundedContinuousFunction_hasSum
-    {K : Set (Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))))} (hK : IsCompact K) :
-    ∃ N : ℕ, ∀ w : C₀(EuclideanSpace ℝ (Fin n), ℝ), (∀ z, spanProjection Λ z ∉ K → w z = 0) →
-      ∃ v : EuclideanSpace ℝ (Fin n) →ᵇ ℝ, (∀ z, HasSum (fun a : Λ ↦ w (z - a)) (v z)) ∧
-        ‖v‖ ≤ N * ‖w‖ ∧ Tendsto v (comap (fun z ↦ ‖z - spanProjection Λ z‖) atTop) (𝓝 0) := by
-  obtain ⟨N, hN⟩ := Λ.exists_encard_spanProjection_sub_mem_le hK
-  refine ⟨N, fun w hw ↦ ?_⟩
-  have hfin (z : EuclideanSpace ℝ (Fin n)) : (support fun a : Λ ↦ w (z - a)).Finite :=
-    (finite_of_encard_le_coe (hN z)).subset fun a ha ↦ by_contra fun h ↦ ha (hw _ h)
-  have hsum (z : EuclideanSpace ℝ (Fin n)) :
-      HasSum (fun a : Λ ↦ w (z - a)) (∑ᶠ a : Λ, w (z - a)) := by
-    rw [finsum_eq_sum_of_support_subset _ (hfin z).coe_toFinset.ge]
-    exact hasSum_sum_of_ne_finset_zero fun a ha ↦ by simpa using ha
-  -- At most `N` summands do not vanish.
-  have hbound (z : EuclideanSpace ℝ (Fin n)) (c : ℝ) (hc : 0 ≤ c) (h : ∀ a : Λ, ‖w (z - a)‖ ≤ c) :
-      ‖∑ᶠ a : Λ, w (z - a)‖ ≤ N * c := by
-    rw [finsum_eq_sum_of_support_subset _ (hfin z).coe_toFinset.ge]
-    refine (norm_sum_le_of_le _ fun a _ ↦ h a).trans ?_
-    rw [Finset.sum_const, nsmul_eq_mul]
-    gcongr
-    have h' := (encard_le_encard (s := support fun a : Λ ↦ w (z - a))
-      fun a ha ↦ by_contra fun h ↦ ha (hw _ h)).trans (hN z)
-    rw [← (hfin z).coe_toFinset, encard_coe_eq_coe_finsetCard] at h'
-    exact_mod_cast h'
-  have hcont : Continuous fun z ↦ ∑ᶠ a : Λ, w (z - a) := by
-    refine continuous_finsum (fun a ↦ w.continuous.comp (continuous_id.sub continuous_const))
-      fun z ↦ ⟨Metric.closedBall z 1, Metric.closedBall_mem_nhds z one_pos,
-        (Λ.finite_setOf_exists_spanProjection_sub_mem hK (isCompact_closedBall z 1)).subset ?_⟩
-    rintro a ⟨y, hy, hyB⟩
-    exact ⟨y, hyB, by_contra fun h ↦ hy (hw _ h)⟩
-  have hle (z : EuclideanSpace ℝ (Fin n)) : ‖∑ᶠ a : Λ, w (z - a)‖ ≤ N * ‖w‖ :=
-    hbound z _ (norm_nonneg _) fun a ↦ w.toBCF.norm_coe_le_norm (z - a)
-  refine ⟨.ofNormedAddCommGroup _ hcont _ hle, hsum,
-    BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (by positivity) hle, ?_⟩
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  have hw0 := Metric.tendsto_nhds.1 w.zero_at_infty' (ε / (N + 1)) (by positivity)
-  rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, eventually_comap] at hw0
-  obtain ⟨R, hR⟩ := eventually_atTop.1 hw0
-  refine eventually_comap.2 (eventually_atTop.2 ⟨R, ?_⟩)
-  rintro r hr z rfl
-  rw [dist_zero_right]
-  refine (hbound z (ε / (N + 1)) (by positivity) fun a ↦ ?_).trans_lt ?_
-  · simpa using (hR _ (hr.trans (AddSubgroup.norm_sub_spanProjection_le z a)) (z - a) rfl).le
-  · rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-    nlinarith
-
 variable (Λ) in
 private theorem exists_representative (hk : n < 2 * k) :
     ∃ C : ℝ, ∀ x : sobolevSpace Λ k, ∃ v : EuclideanSpace ℝ (Fin n) →ᵇ ℝ,
@@ -122,7 +81,7 @@ private theorem exists_representative (hk : n < 2 * k) :
         Tendsto v (comap (fun z ↦ ‖z - spanProjection Λ z‖) atTop) (𝓝 0) := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
   obtain ⟨χ, hχ, hχc, -, hsum⟩ := Λ.exists_hasSum_translates_eq_one
-  obtain ⟨N, hN⟩ := exists_boundedContinuousFunction_hasSum hχc.isCompact
+  obtain ⟨N, hN⟩ := Λ.exists_boundedContinuousFunction_hasSum (F := ℝ) hχc.isCompact
   let T : sobolevSpace Λ k →L[ℝ] C₀(EuclideanSpace ℝ (Fin n), ℝ) :=
     (Wkp.toZeroAtInfty (by simpa using hk)).comp
       ((wkpEquiv n k).toContinuousLinearMap.comp (localize k hχ hχc))
