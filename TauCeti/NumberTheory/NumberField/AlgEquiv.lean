@@ -34,6 +34,9 @@ field extensions. Over a fixed base, use `AlgEquiv.isUnramifiedIn_iff` applied t
 
 * `RingEquiv.under_comap_mapRingEquiv_symm`: for a commuting square of field isomorphisms
   `(eK, eL)`, the image of an ideal of `𝓞 L` lies over the image of its contraction.
+
+* `RingEquiv.liesOver_equivOfRingEquiv_iff`: transporting two height-one primes along a
+  commuting square preserves and reflects the lying-over relation.
 -/
 
 public section
@@ -84,6 +87,18 @@ theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
   rw [Ideal.comap_symm]
   exact ((Q.liesOver_map_ringEquiv_iff _ _ _ (algebraMap_comp_mapRingEquiv eK eL he)).mpr
     (Ideal.over_under Q)).over.symm
+
+open NumberField HeightOneSpectrum in
+/-- A pair of finite places corresponds under restriction precisely when the transported
+places do. -/
+theorem liesOver_equivOfRingEquiv_iff (i : K ≃+* K') (j : L ≃+* L')
+    (h : ∀ x, j (algebraMap K L x) = algebraMap K' L' (i x))
+    (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) :
+    (equivOfRingEquiv (RingOfIntegers.mapRingEquiv j) w).asIdeal.LiesOver
+      (equivOfRingEquiv (RingOfIntegers.mapRingEquiv i) v).asIdeal ↔
+        w.asIdeal.LiesOver v.asIdeal := by
+  rw [asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv]
+  exact w.asIdeal.liesOver_map_ringEquiv_iff v.asIdeal _ _ (algebraMap_comp_mapRingEquiv i j h)
 
 end RingEquiv
 

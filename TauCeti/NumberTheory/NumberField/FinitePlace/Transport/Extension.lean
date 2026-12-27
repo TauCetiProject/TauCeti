@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.AlgEquiv
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension.Transport
-import TauCeti.NumberTheory.NumberField.AlgEquiv
-import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Transport of local extensions of number fields
@@ -31,17 +30,6 @@ variable {K L K' L' : Type*}
   (i : K ≃+* K') (j : L ≃+* L')
   (h : ∀ x, j (algebraMap K L x) = algebraMap K' L' (i x))
   (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L))
-
-include h
-
-/-- A pair of finite places corresponds under restriction precisely when the transported
-places do. -/
-theorem liesOver_equivOfRingEquiv_iff :
-    (equivOfRingEquiv (RingOfIntegers.mapRingEquiv j) w).asIdeal.LiesOver
-      (equivOfRingEquiv (RingOfIntegers.mapRingEquiv i) v).asIdeal ↔
-        w.asIdeal.LiesOver v.asIdeal := by
-  rw [asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv]
-  exact w.asIdeal.liesOver_map_ringEquiv_iff v.asIdeal _ _ (algebraMap_comp_mapRingEquiv i j h)
 
 variable [NumberField K] [NumberField L] [NumberField K'] [NumberField L']
 
