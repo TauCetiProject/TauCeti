@@ -130,7 +130,7 @@ private theorem exists_twist_pow (hψ : IsFrobeniusLift p ψ) (hτ : τ = θ.com
   let i := (red p _).comp (algebraMap A (AlgebraTwist (θ.comp ψ) S))
   have hi (f : A →+* A) (a : A) : i (f (ψ a)) = i (f a) ^ p :=
     hψ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p) (i.comp f) a
-  let v₀ := liftRingHom θ S (i.comp ψ) (fun _ _ ↦ .all _ _) ((red p _).comp (AlgebraTwist.mk _ S))
+  let v₀ := liftRingHom θ S (i.comp ψ) ((red p _).comp (AlgebraTwist.mk _ S)) (fun _ _ ↦ .all _ _)
     fun a ↦ by
       rw [RingHom.comp_apply, mk_algebraMap]
       exact (hi θ a).trans (hi (RingHom.id A) (θ a)).symm

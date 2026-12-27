@@ -300,13 +300,13 @@ theorem ringHom_ext {B : Type*} [NonAssocSemiring B] {f g : AlgebraTwist φ A �
 
 section liftRingHom
 
-variable {B : Type*} [Semiring B] (g : k →+* B) (hg : ∀ μ b, Commute (g μ) b) (f : A →+* B)
-  (h : ∀ μ, f (algebraMap k A μ) = g (φ μ))
+variable {B : Type*} [Semiring B] (g : k →+* B) (f : A →+* B)
+  (hg : ∀ μ a, Commute (g μ) (f a)) (h : ∀ μ, f (algebraMap k A μ) = g (φ μ))
 
-/-- The ring homomorphism `A^(φ) →+* B` given by a ring homomorphism `g : k →+* B` with central
-values on the coefficients and a ring homomorphism `f : A →+* B` that agree on `k`, in the sense
-that `f λ = g (φ λ)`. It sends `λ ⊗ a` to `g λ * f a`. For a `k`-algebra `B` and `g` its structure
-map, this is the `k`-algebra homomorphism `TauCeti.AlgebraTwist.lift`. -/
+/-- The ring homomorphism `A^(φ) →+* B` given by a ring homomorphism `g : k →+* B` on the
+coefficients and a ring homomorphism `f : A →+* B` which have commuting images and agree on `k`, in
+the sense that `f λ = g (φ λ)`. It sends `λ ⊗ a` to `g λ * f a`. For a `k`-algebra `B` and `g` its
+structure map, this is the `k`-algebra homomorphism `TauCeti.AlgebraTwist.lift`. -/
 noncomputable def liftRingHom : AlgebraTwist φ A →+* B :=
   (Algebra.TensorProduct.liftRingHomOfCommute
     (g.comp ((Coeff.ringEquiv φ).symm : Coeff φ →+* k)) f
@@ -314,28 +314,28 @@ noncomputable def liftRingHom : AlgebraTwist φ A →+* B :=
     ((tensorEquiv φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
 
 private theorem liftRingHom_tensorEquiv_tmul (c : Coeff φ) (a : A) :
-    liftRingHom φ A g hg f h (tensorEquiv φ A (c ⊗ₜ a)) = g c.val * f a := by
+    liftRingHom φ A g f hg h (tensorEquiv φ A (c ⊗ₜ a)) = g c.val * f a := by
   simp [liftRingHom, -tensorEquiv_tmul]
 
 /-- The induced ring homomorphism sends `λ ⊗ a` to `g λ * f a`. -/
 theorem liftRingHom_smul_mk (μ : k) (a : A) :
-    liftRingHom φ A g hg f h (μ • mk φ A a) = g μ * f a := by
+    liftRingHom φ A g f hg h (μ • mk φ A a) = g μ * f a := by
   rw [smul_mk_eq_tensorEquiv, liftRingHom_tensorEquiv_tmul]
 
 @[simp]
-theorem liftRingHom_mk (a : A) : liftRingHom φ A g hg f h (mk φ A a) = f a := by
-  simpa using liftRingHom_smul_mk φ A g hg f h 1 a
+theorem liftRingHom_mk (a : A) : liftRingHom φ A g f hg h (mk φ A a) = f a := by
+  simpa using liftRingHom_smul_mk φ A g f hg h 1 a
 
 @[simp]
 theorem liftRingHom_algebraMap (μ : k) :
-    liftRingHom φ A g hg f h (algebraMap k (AlgebraTwist φ A) μ) = g μ := by
+    liftRingHom φ A g f hg h (algebraMap k (AlgebraTwist φ A) μ) = g μ := by
   rw [Algebra.algebraMap_eq_smul_one, ← map_one (mk φ A), liftRingHom_smul_mk, map_one, mul_one]
 
 /-- The induced ring homomorphism is semilinear over `g`: scalars of the twist act on the target
 through `g`. -/
 @[simp]
 theorem liftRingHom_smul (μ : k) (x : AlgebraTwist φ A) :
-    liftRingHom φ A g hg f h (μ • x) = g μ * liftRingHom φ A g hg f h x := by
+    liftRingHom φ A g f hg h (μ • x) = g μ * liftRingHom φ A g f hg h x := by
   rw [Algebra.smul_def, map_mul, liftRingHom_algebraMap]
 
 end liftRingHom
@@ -346,13 +346,13 @@ variable {B : Type*} [Semiring B] [Algebra k B]
 `f : A →+* B`, sending `λ ⊗ a` to `λ • f a`. -/
 noncomputable def lift (f : A →+* B) (hf : ∀ μ, f (algebraMap k A μ) = algebraMap k B (φ μ)) :
     AlgebraTwist φ A →ₐ[k] B :=
-  { liftRingHom φ A (algebraMap k B) Algebra.commutes f hf with
-    commutes' := liftRingHom_algebraMap φ A (algebraMap k B) Algebra.commutes f hf }
+  { liftRingHom φ A (algebraMap k B) f (fun μ a ↦ Algebra.commutes μ (f a)) hf with
+    commutes' := liftRingHom_algebraMap φ A (algebraMap k B) f _ hf }
 
 @[simp]
 theorem lift_mk (f : A →+* B) (hf : ∀ μ, f (algebraMap k A μ) = algebraMap k B (φ μ)) (a : A) :
     lift φ A f hf (mk φ A a) = f a :=
-  liftRingHom_mk φ A _ Algebra.commutes f hf a
+  liftRingHom_mk φ A _ f (fun μ a ↦ Algebra.commutes μ (f a)) hf a
 
 /-- **The universal property of the twist.** The `φ`-semilinear ring homomorphisms `A →+* B`
 correspond to the `k`-algebra homomorphisms `A^(φ) →ₐ[k] B`, by composition with the tautological
@@ -486,7 +486,7 @@ induce `A^(φ) →+* A'^(φ')`, sending `λ ⊗ a` to `f λ ⊗ g a`. -/
 noncomputable def mapRingHom (f : k →+* k') (hf : ∀ μ, f (φ μ) = φ' (f μ)) (g : A →+* A')
     (hg : ∀ μ, g (algebraMap k A μ) = algebraMap k' A' (f μ)) :
     AlgebraTwist φ A →+* AlgebraTwist φ' A' :=
-  liftRingHom φ A ((algebraMap k' _).comp f) (fun _ _ ↦ .all _ _) ((mk φ' A').comp g)
+  liftRingHom φ A ((algebraMap k' _).comp f) ((mk φ' A').comp g) (fun _ _ ↦ .all _ _)
     fun μ ↦ by simp [hf, hg]
 
 @[simp]
