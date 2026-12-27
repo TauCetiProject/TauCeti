@@ -13,8 +13,9 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 
 A nonzero cusp form is a *good Hecke eigenform* when it is a simultaneous eigenvector of the Hecke
 operators `T_n` for every `n` coprime to the level. This file names that condition as
-`IsEigenformAwayFromLevel` and records the one fact that makes it usable: for such a form, the
-`T_p` eigenvalue at a good prime is the `p`-th Fourier coefficient.
+`IsEigenformAwayFromLevel` and records the one fact that makes it usable: if such a form `f` is
+normalized by `a₁(f) = 1`, then at every prime `p` not dividing the level its `T_p` eigenvalue is
+the `p`-th Fourier coefficient `a_p(f)`.
 
 ## Why "away from level"
 
