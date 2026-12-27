@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LinearAlgebra.Pi.Iterate
+import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 
 /-!
 # Polynomials in the shift of sequences
@@ -14,6 +16,9 @@ The shift of sequences `f : ℕ → M` in an `R`-module `M` is `LinearMap.funLef
 sends `f` to `n ↦ f (n + 1)`. This file evaluates polynomials at the shift, and shows that a
 polynomial whose constant coefficient kills no nonzero element of `M` kills no nonzero sequence that
 vanishes for all large `n`.
+
+If no shorter scalar recurrence holds, the first shifts up to the proposed order
+are linearly independent. In particular a shortest recurrence has unique coefficients.
 
 ## Main results
 
@@ -68,5 +73,36 @@ theorem eq_zero_of_aeval_funLeft_succ_eq_zero {R M : Type*} [CommSemiring R] [Ad
       · rw [ih _ (by omega), smul_zero]
     · exact ih n hn
   exact funext fun n => hall n n.zero_le
+
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {u : ℕ → V} {r : ℕ}
+
+/-- If no scalar recurrence of order below `r` holds for a sequence, its first
+`r` translates are linearly independent. This holds for arbitrary vector-valued
+sequences, not only Markov parameters. -/
+theorem linearIndependent_shifts_of_le_recurrence_order
+    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d) :
+    LinearIndependent K (fun i : Fin r ↦ fun k : ℕ ↦ u (k + i)) := by
+  apply linearIndependent_of_notMem_span_Iio
+  intro i hm
+  have hi : Set.Iio i = Set.range (Fin.castLE i.isLt.le) := by
+    rw [Fin.range_castLE]
+    exact Set.ext fun _ ↦ Fin.lt_def
+  rw [hi, ← Set.range_comp] at hm
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hm
+  apply i.isLt.not_ge
+  apply h i.val a
+  intro k
+  simpa only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, Fin.val_castLE] using
+    (congrFun ha k).symm
+
+/-- The coefficients at a least recurrence order are unique. -/
+theorem eq_of_le_recurrence_order
+    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d)
+    {a b : Fin r → K} (ha : ∀ k, u (k + r) = ∑ j, a j • u (k + j))
+    (hb : ∀ k, u (k + r) = ∑ j, b j • u (k + j)) : a = b := by
+  have hi := linearIndependent_shifts_of_le_recurrence_order (K := K) (u := u) (r := r) h
+  refine funext (Fintype.linearIndependent_iffₛ.mp hi a b ?_)
+  funext k
+  simpa only [Finset.sum_apply, Pi.smul_apply] using (ha k).symm.trans (hb k)
 
 end TauCeti

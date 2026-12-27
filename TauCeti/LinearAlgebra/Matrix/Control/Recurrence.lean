@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.LinearRecurrence
+public import TauCeti.Algebra.LinearRecurrence.SolutionShift
+public import TauCeti.Algebra.LinearRecurrence.NatShift
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Shortest recurrences for Markov parameters
@@ -30,85 +30,9 @@ the other channel set need not be finite.
 
 public section
 
-open Module Polynomial
-open scoped Matrix
-
-namespace LinearRecurrence
-
-variable {R : Type*} [CommSemiring R] (E : LinearRecurrence R)
-
-/-- The forward shift on solutions of a linear recurrence. -/
-def solutionShift : End R E.solSpace :=
-  (LinearMap.funLeft R R Nat.succ).restrict fun u hu ↦ by
-    rw [← E.is_sol_iff_mem_solSpace] at hu ⊢
-    intro k
-    change u (k + E.order + 1) = ∑ j, E.coeffs j * u (k + j + 1)
-    simpa only [Nat.add_right_comm k 1] using hu (k + 1)
-
-/-- Advancing a solution by `k` steps shifts every index by `k`. -/
-@[simp]
-theorem solutionShift_pow_apply (k : ℕ) (u : E.solSpace) (i : ℕ) :
-    ((E.solutionShift ^ k) u).val i = u.val (i + k) := by
-  induction k generalizing i with
-  | zero => rfl
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp]
-    change ((E.solutionShift ^ k) u).val (i + 1) = _
-    rw [ih, Nat.add_right_comm, Nat.add_assoc]
-
-/-- In the initial-value basis the transition matrix shifts the solution, and
-evaluation at index zero reads off the requested term. -/
-theorem sum_solutionShift_pow_repr (k : ℕ) (u : E.solSpace) :
-    let A := LinearMap.toMatrix E.basis E.basis E.solutionShift
-    ∑ i, (E.basis i).val 0 * (A ^ k *ᵥ ⇑(E.basis.repr u)) i = u.val k := by
-  dsimp only
-  rw [LinearMap.toMatrix_pow, LinearMap.toMatrix_mulVec_repr]
-  have h := congrArg (fun v : E.solSpace ↦ v.val 0)
-    (E.basis.sum_repr ((E.solutionShift ^ k) u))
-  simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul, mul_comm, solutionShift_pow_apply, zero_add] using h
-
-end LinearRecurrence
+open Matrix Polynomial
 
 namespace TauCeti
-
-variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {u : ℕ → V} {r : ℕ}
-
-/-- If no scalar recurrence of order below `r` holds for a sequence, its first
-`r` translates are linearly independent. This holds for arbitrary vector-valued
-sequences, not only Markov parameters. -/
-theorem linearIndependent_shifts_of_le_recurrence_order
-    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d) :
-    LinearIndependent K (fun i : Fin r ↦ fun k : ℕ ↦ u (k + i)) := by
-  induction r with
-  | zero => exact linearIndependent_empty_type
-  | succ r ih =>
-    rw [linearIndependent_finSucc']
-    refine ⟨ih (fun d a ha ↦ Nat.le_of_succ_le (h d a ha)), ?_⟩
-    intro hm
-    obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hm
-    apply Nat.not_succ_le_self r
-    apply h r a
-    intro k
-    simpa only [Finset.sum_apply, Pi.smul_apply, Fin.init, Fin.val_castSucc,
-      Fin.val_last] using (congrFun ha k).symm
-
-/-- The coefficients at a least recurrence order are unique. -/
-theorem eq_of_le_recurrence_order
-    (h : ∀ (d : ℕ) (a : Fin d → K), (∀ k, u (k + d) = ∑ j, a j • u (k + j)) → r ≤ d)
-    {a b : Fin r → K} (ha : ∀ k, u (k + r) = ∑ j, a j • u (k + j))
-    (hb : ∀ k, u (k + r) = ∑ j, b j • u (k + j)) : a = b := by
-  have hi := linearIndependent_shifts_of_le_recurrence_order (K := K) (u := u) (r := r) h
-  rw [Fintype.linearIndependent_iff] at hi
-  have hz : ∑ i, (a i - b i) • (fun k : ℕ ↦ u (k + i)) = 0 := by
-    funext k
-    simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, sub_smul, Finset.sum_sub_distrib,
-      ← ha, ← hb, sub_self, Pi.zero_apply]
-  exact funext fun i ↦ sub_eq_zero.mp (hi (fun j ↦ a j - b j) hz i)
-
-end TauCeti
-
-namespace Matrix
 
 variable {R m n p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
@@ -127,13 +51,15 @@ theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [CommSemiring R]
       intro k
       simpa only [E, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] using
         congrArg (fun D ↦ D i j) (h k)
-    let u (j : m) : E.solSpace := ⟨fun k ↦ M k i j, hs j⟩
+    let u (j : m) : E.solSpace :=
+      ⟨fun k ↦ M k i j, (E.is_sol_iff_mem_solSpace _).mp (hs j)⟩
     refine ⟨LinearMap.toMatrix E.basis E.basis E.solutionShift,
       of fun r j ↦ E.basis.repr (u j) r, of fun _ r ↦ (E.basis r).val 0, fun k ↦ ?_⟩
     rw [Matrix.mul_assoc]
     ext i' j
     rw [Subsingleton.elim i' i]
-    exact E.sum_solutionShift_pow_repr k (u j)
+    simpa only [Matrix.mul_apply, Matrix.of_apply, Matrix.mulVec_apply_eq_sum, u] using
+      E.sum_solutionShift_pow_repr k (u j)
 
 /-- **Realization in the recurrence order.** It suffices for one of the two
 channel sets to be subsingleton. The other one is arbitrary. -/
@@ -154,7 +80,8 @@ theorem exists_mul_pow_mul_of_recurrence [CommSemiring R]
 
 /-- **Cayley–Hamilton recurrence for Markov parameters.** This direction allows
 arbitrary input and output sets and does not require minimality. -/
-theorem mul_pow_mul_recurrence_charpoly [CommRing R] [Fintype n] [DecidableEq n]
+theorem _root_.Matrix.mul_pow_mul_recurrence_charpoly
+    [CommRing R] [Fintype n] [DecidableEq n]
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
     C * A ^ (k + Fintype.card n) * B =
       ∑ j : Fin (Fintype.card n), -(A.charpoly.coeff j) • (C * A ^ (k + j.val) * B) := by
@@ -189,11 +116,11 @@ theorem isLeast_recurrence_order_of_isLeast_realization
   have recA (A : Matrix (Fin r) (Fin r) K) (B : Matrix (Fin r) m K) (C : Matrix p (Fin r) K)
       (hA : ∀ k : ℕ, C * A ^ k * B = S k) (k : ℕ) :
       S (k + r) = ∑ j : Fin r, -(A.charpoly.coeff j) • S (k + j) := by
-    have hm := mul_pow_mul_recurrence_charpoly A B C k
+    have hm := A.mul_pow_mul_recurrence_charpoly B C k
     rw [Fintype.card_fin] at hm
     simpa only [hA] using hm
   obtain ⟨A, B, C, hA⟩ := h.1
   exact ⟨⟨⟨_, recA A B C hA⟩, fun _ ⟨a, ha⟩ ↦ lower _ a ha⟩,
     fun _ _ ↦ TauCeti.eq_of_le_recurrence_order (u := S) lower, recA⟩
 
-end Matrix
+end TauCeti
