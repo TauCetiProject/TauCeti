@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
@@ -37,7 +38,8 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   small translation of `v`, the difference `v - u` is orthogonal to `∂_s u`.
 * **Linear estimate.** On the orthogonal complement of `∂_s u` the operator `D_u` is bounded below,
   because its range is closed and its kernel is the line spanned by `∂_s u`.
-* **Uniqueness on the slice.** The difference `v - u` decays exponentially, so it lies in `W^{1,2}`.
+* **Uniqueness on the slice.** The difference `v - u` decays exponentially, so it lies in `W^{1,2}`
+  (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_ae_eq_jet_sub`).
   Since `u` and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is
   at most a multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every
   `1 ≤ p ≤ ∞` (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
@@ -72,7 +74,16 @@ namespace SymplecticForm.IsConnectingTrajectory
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
-  {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
+  {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {u v : ℝ × ℝ → V}
+
+/-- If `x ≤ r / (2 (a + 1))` then `a x ≤ r / 2`, for `a, r ≥ 0`. This absorbs the quadratic error
+terms below. -/
+private theorem mul_le_half_of_le_div {a r x : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r)
+    (hx : x ≤ r / (2 * (a + 1))) : a * x ≤ r / 2 := by
+  have h := div_mul_add_mul_div_le_half (a := 0) (b := a) (K := a + 1) hr (by positivity)
+    (by linarith)
+  rw [mul_zero, zero_add] at h
+  exact (mul_le_mul_of_nonneg_left hx ha).trans h
 
 /-- **The linearized operator is bounded below transversally to translation.** If the kernel of the
 linearized operator `D_u` at a nonstationary connecting trajectory `u` has dimension one, then
@@ -192,6 +203,30 @@ theorem exists_pos_forall_norm_floerSobolevOperator_le_mul {p : ℝ≥0∞} [Fac
     _ = A * 2 * ε * ‖jet ξ z‖ := by ring
     _ = A * 2 * ε * ‖(x : Lp (V × V × V) p stripMeasure) z‖ := by rw [h₂]
 
+/-- **The difference of two connecting trajectories lies in `W^{1,p}`.** If `u` and `v` are
+connecting trajectories in the compact set `K` with the same nondegenerate ends and `1 ≤ p < ∞`,
+then `v - u` represents an element of `W^{1,p}`, since its jet decays exponentially. -/
+theorem exists_ae_eq_jet_sub {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (hu : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hv : ω.IsConnectingTrajectory H J K x₀ x₁ v)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    ∃ x : W1p V p,
+      ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) := by
+  obtain ⟨κ, hκ, B, hB⟩ := hu.exists_pos_norm_jet_sub_le_exp hv hH hHper hJ hJper hK hJt hL
+    hx₀ hnd₀ hx₁ hnd₁
+  have hp : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le hpt
+    ((hv.contDiff_nat 2).sub (hu.contDiff_nat 2))
+    (fun s t ↦ congrArg₂ (· - ·) (hv.periodic s t) (hu.periodic s t))
+    ((memLp_exp_neg_mul_abs hκ p hp).const_mul B) hB
+  exact ⟨⟨_, hmem⟩, hj.coeFn_toLp⟩
+
 /-- **Uniformly close trajectories are close in `W^{1,q}`.** Let `u` be a connecting trajectory in
 the compact set `K` between nondegenerate one-periodic orbits, and suppose that, for some
 `2 < q < ∞`, the linearized operator `D_u : W^{1,q} → L^q` has closed range and a finite-dimensional
@@ -224,26 +259,19 @@ theorem exists_pos_forall_exists_ae_eq_jet_and_norm_le {q : ℝ≥0∞} [Fact (1
     hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   refine ⟨min δ (1 / (2 * (c * A + 1))), lt_min hδ (by positivity), 2 * c, by positivity,
     fun v hv ε hε hvu ↦ ?_⟩
-  have hξ : ContDiff ℝ 2 (v - u) := (hv.contDiff_nat 2).sub (h.contDiff_nat 2)
-  have hξper (s t : ℝ) : (v - u) (s, t + 1) = (v - u) (s, t) :=
-    congrArg₂ (· - ·) (hv.periodic s t) (h.periodic s t)
-  obtain ⟨κ, hκ, B, hB⟩ := h.exists_pos_norm_jet_sub_le_exp hv hH hHper hJ hJper hK hJt hL
-    hx₀ hnd₀ hx₁ hnd₁
-  obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le hqt hξ hξper
-    ((memLp_exp_neg_mul_abs hκ q (zero_lt_two.trans hq).ne').const_mul B) hB
-  set x : W1p V q := ⟨_, hmem⟩
-  refine ⟨x, hj.coeFn_toLp, ?_⟩
+  obtain ⟨x, hxj⟩ := h.exists_ae_eq_jet_sub hqt hv hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
+  refine ⟨x, hxj, ?_⟩
   have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hvu 0)
-  have hD := hquad v hv ε (hε.trans (min_le_left _ _)) hvu x hj.coeFn_toLp
+  have hD := hquad v hv ε (hε.trans (min_le_left _ _)) hvu x hxj
   have hcv : ‖continuousValue q x‖ ≤ ε := by
     refine (BoundedContinuousFunction.norm_le hε0).2 fun z ↦ ?_
-    rw [coe_continuousValue_eq_of_ae_eq_jet hq hqt hξ.continuous hξper x hj.coeFn_toLp]
+    rw [coe_continuousValue_eq_of_ae_eq_jet hq hqt
+      ((hv.contDiff_nat 1).continuous.sub (h.contDiff_nat 1).continuous)
+      (fun s t ↦ congrArg₂ (· - ·) (hv.periodic s t) (h.periodic s t)) x hxj]
     exact hvu z
   -- For small `ε` the quadratic term is absorbed.
-  have hsmall : c * A * ε ≤ 1 / 2 := by
-    calc c * A * ε ≤ (c * A + 1) * (1 / (2 * (c * A + 1))) :=
-          mul_le_mul (by linarith) (hε.trans (min_le_right _ _)) hε0 (by positivity)
-      _ = 1 / 2 := by field_simp
+  have hsmall : c * A * ε ≤ 1 / 2 :=
+    mul_le_half_of_le_div (by positivity) zero_le_one (hε.trans (min_le_right _ _))
   have h₁ := (hc x).trans (mul_le_mul_of_nonneg_left (add_le_add hD hcv) hc0)
   have h₂ := mul_le_mul_of_nonneg_right hsmall (norm_nonneg x)
   linarith
@@ -276,19 +304,10 @@ theorem exists_pos_forall_eq_of_integral_inner_eq_zero
     hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   refine ⟨min δ (1 / (2 * (C * A + 1))), lt_min hδ (by positivity), fun v hv hvu hslice ↦ ?_⟩
   set ε := min δ (1 / (2 * (C * A + 1)))
-  have hε : 0 < ε := lt_min hδ (by positivity)
   -- `ξ = v - u` defines an element `x` of `W^{1,2}`.
   set ξ : ℝ × ℝ → V := v - u with hξdef
-  have hξ : ContDiff ℝ 2 ξ := (hv.contDiff_nat 2).sub (h.contDiff_nat 2)
-  have hξper (s t : ℝ) : ξ (s, t + 1) = ξ (s, t) :=
-    congrArg₂ (· - ·) (hv.periodic s t) (h.periodic s t)
-  obtain ⟨κ, hκ, B, hB⟩ := h.exists_pos_norm_jet_sub_le_exp hv hH hHper hJ hJper hK hJt hL
-    hx₀ hnd₀ hx₁ hnd₁
-  obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le ENNReal.ofNat_ne_top hξ hξper
-    ((memLp_exp_neg_mul_abs hκ 2 two_ne_zero).const_mul B) hB
-  set x : W1p V 2 := ⟨_, hmem⟩
-  have hxj : ((x : Lp (V × V × V) 2 stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet ξ :=
-    hj.coeFn_toLp
+  obtain ⟨x, hxj⟩ := h.exists_ae_eq_jet_sub (p := 2) ENNReal.ofNat_ne_top hv hH hHper hJ hJper hK
+    hJt hL hx₀ hnd₀ hx₁ hnd₁
   have hxv : valueL 2 x =ᵐ[stripMeasure] ξ := by
     filter_upwards [coeFn_valueL x, hxj] with z h₁ h₂
     rw [h₁, h₂, StripSobolev.jet_apply]
@@ -300,14 +319,14 @@ theorem exists_pos_forall_eq_of_integral_inner_eq_zero
     filter_upwards [hxv] with z hz
     rw [hz, hξdef, Pi.sub_apply]
   have hx0 : ‖x‖ = 0 := by
-    have hCA : C * A * ε ≤ 1 / 2 := by
-      calc C * A * ε ≤ (C * A + 1) * (1 / (2 * (C * A + 1))) :=
-            mul_le_mul (by linarith) (min_le_right _ _) hε.le (by positivity)
-        _ = 1 / 2 := by field_simp
+    have hCA : C * A * ε ≤ 1 / 2 :=
+      mul_le_half_of_le_div (by positivity) zero_le_one (min_le_right _ _)
     nlinarith [norm_nonneg x, mul_le_mul_of_nonneg_left hsmall hC.le,
       mul_le_mul_of_nonneg_right hCA (norm_nonneg x)]
   have hξ0 : ξ = 0 := by
-    refine eq_zero_of_ae_eq_zero hξ.continuous hξper ?_
+    refine eq_zero_of_ae_eq_zero
+      ((hv.contDiff_nat 1).continuous.sub (h.contDiff_nat 1).continuous)
+      (fun s t ↦ congrArg₂ (· - ·) (hv.periodic s t) (h.periodic s t)) ?_
     rw [norm_eq_zero.1 hx0, map_zero] at hxv
     exact hxv.symm.trans (Lp.coeFn_zero V 2 stripMeasure)
   exact sub_eq_zero.1 hξ0
@@ -348,10 +367,7 @@ theorem exists_pos_forall_exists_comp_add_eq
     fun z ↦ (hvu z).trans (min_le_left _ _)
   refine ⟨c, fun z ↦ congrFun (huniq _ (hv.comp_add_right c) (fun z ↦ ?_) hvc) z⟩
   -- The translate of `v` is still close to `u`, since `∂_s u` is bounded.
-  have hMc : M * |c| ≤ ε / 2 := by
-    calc M * |c| ≤ (M + 1) * (ε / (2 * (M + 1))) :=
-          mul_le_mul (by linarith) hc (abs_nonneg _) (by linarith)
-      _ = ε / 2 := by field_simp
+  have hMc : M * |c| ≤ ε / 2 := mul_le_half_of_le_div hM0 hε.le hc
   have hshift := (hu1.differentiable one_ne_zero).norm_comp_add_sub_le hM
     (fun z ↦ (hvu z).trans (min_le_right _ _)) (c, 0) z
   rw [Prod.norm_mk, norm_zero, max_eq_left (norm_nonneg c), Real.norm_eq_abs] at hshift

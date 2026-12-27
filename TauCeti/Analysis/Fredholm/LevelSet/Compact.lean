@@ -117,28 +117,18 @@ theorem eventually_isCompact_and_exists_isOpenEmbedding_levelSet {f : E → F} {
   let φ := levelSetChartModel hf (LinearMap.range_eq_top.2 hf') hFred.closedComplemented_ker
     hFred.finite_ker hn rfl
   have ha : (⟨a, rfl⟩ : {x | f x = f a}) ∈ φ.source := mem_levelSetChartModel_source ..
-  -- A compact neighbourhood of `a` in the level set, inside the domain of the chart.
-  obtain ⟨N, hN, haN, hNφ⟩ := exists_compact_subset φ.open_target (φ.map_source ha)
-  have hC : IsCompact (φ.symm '' N) := hN.image_of_continuousOn (φ.continuousOn_symm.mono hNφ)
-  have haC : φ.symm '' N ∈ 𝓝 (⟨a, rfl⟩ : {x | f x = f a}) := by
-    have := φ.symm.image_mem_nhds (φ.map_source ha) (mem_interior_iff_mem_nhds.1 haN)
-    rwa [φ.left_inv ha] at this
-  obtain ⟨ε, hε, hεC⟩ := Metric.mem_nhds_iff.1 haC
-  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  -- The level set is locally compact at `a`.
+  obtain ⟨N, hN, hNc⟩ := hf.exists_mem_nhds_isCompact_inter_preimage_singleton
+    hFred.isClosed_range hFred.finite_ker hFred.closedComplemented_ker (f a)
+  filter_upwards [(eventually_closedBall_subset hN).filter_mono nhdsWithin_le_nhds,
+    (eventually_closedBall_subset (φ.open_source.mem_nhds ha)).filter_mono nhdsWithin_le_nhds]
+    with r hrN hrφ
   constructor
-  · convert (hC.image continuous_subtypeVal).inter_left (isClosed_closedBall (x := a) (ε := r))
-      using 1
-    ext x
-    refine and_congr_right fun hx ↦ ⟨fun hxa ↦ ⟨⟨x, hxa⟩, hεC ?_, rfl⟩, ?_⟩
-    · exact mem_ball.2 ((mem_closedBall.1 hx).trans_lt hr.2)
-    · rintro ⟨y, -, rfl⟩
-      exact y.property
+  · have h := hNc.inter_left (isClosed_closedBall (x := a) (ε := r))
+    rwa [← inter_assoc, inter_eq_left.2 hrN] at h
   · -- The open piece is an open subset of the domain of the chart.
     let i : ↥(ball a r ∩ {x | f x = f a}) → {x | f x = f a} := inclusion inter_subset_right
-    have hsrc (x) : i x ∈ φ.source := by
-      obtain ⟨y, hy, hyx⟩ := hεC (mem_ball.2 ((mem_ball.1 x.property.1).trans hr.2) :
-        i x ∈ ball (⟨a, rfl⟩ : {x | f x = f a}) ε)
-      exact hyx ▸ φ.map_target (hNφ hy)
+    have hsrc (x) : i x ∈ φ.source := hrφ (ball_subset_closedBall x.property.1)
     have hi : IsOpenEmbedding i := by
       refine .inclusion _ ?_
       convert (isOpen_ball (x := a) (ε := r)).preimage
