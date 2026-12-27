@@ -86,8 +86,7 @@ theorem exists_code_computesCharFun_preimage {f : ℕ → ℕ} (hf : Computable 
 /-- There is a single program extracting the left component from any parity join `A ⊕ B`. -/
 theorem exists_code_computesCharFun_join_left :
     ∃ c : Code, ∀ A B : Set ℕ, ComputesCharFun (A.join B).oracle c A := by
-  obtain ⟨c, hc⟩ := exists_code_computesCharFun_preimage (f := fun n => 2 * n)
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp
+  obtain ⟨c, hc⟩ := exists_code_computesCharFun_preimage Primrec.nat_double.to_comp
   refine ⟨c, fun A B => ?_⟩
   have h := hc (A.join B)
   rwa [show (fun n => 2 * n) ⁻¹' (A.join B) = A from Set.ext fun _ => Set.two_mul_mem_join] at h
@@ -95,8 +94,7 @@ theorem exists_code_computesCharFun_join_left :
 /-- There is a single program extracting the right component from any parity join `A ⊕ B`. -/
 theorem exists_code_computesCharFun_join_right :
     ∃ c : Code, ∀ A B : Set ℕ, ComputesCharFun (A.join B).oracle c B := by
-  obtain ⟨c, hc⟩ := exists_code_computesCharFun_preimage (f := fun n => 2 * n + 1)
-    (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
+  obtain ⟨c, hc⟩ := exists_code_computesCharFun_preimage Primrec.nat_double_succ.to_comp
   refine ⟨c, fun A B => ?_⟩
   have h := hc (A.join B)
   rwa [show (fun n => 2 * n + 1) ⁻¹' (A.join B) = B from
