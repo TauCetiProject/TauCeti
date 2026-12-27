@@ -1,0 +1,254 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Similitude
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
+
+/-!
+# Polarized frames for the Siegel Levi
+
+Given the perfect pairing between the Lie and dual Hodge factors on a scheme, a polarized
+frame consists of two frames and a unit scaling the standard evaluation. In particular the
+second frame is forced by the first frame and the unit. This is the frame construction of
+G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, §4.3.1.
+
+We work with sections on an arbitrary test scheme. The group of changes of frames is
+`GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ`, acting on the right. We use the self-duality of the finite free
+sheaf and the matrix description of its automorphisms in
+`FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree`.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory MonoidalCategory Matrix MulOpposite
+open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.AutomorphicBundles
+
+variable {X Y : Scheme.{u}} {L H : X.Modules}
+
+open FiniteLocallyFreeSheaf (free freeBicone generalLinearGroupMulEquivAutFree freeMatrixHom)
+
+-- The site-level pairing has ambient category SheafOfModules, which is not reducibly
+-- X.Modules. Keep the pairing in X.Modules for typeclass search on the action.
+/-- The standard pairing on the free model of a Siegel frame. -/
+@[instance_reducible]
+def SiegelLeviFrame.standardPairing (X : Scheme.{u}) (I : Type u) [Finite I] :
+    ExactPairing (free X I).obj (free X I).obj :=
+  exactPairingFree X I
+
+theorem SiegelLeviFrame.standardPairing_eq (X : Scheme.{u}) (I : Type u) [Finite I] :
+    SiegelLeviFrame.standardPairing X I = exactPairingFree X I := (rfl)
+
+/-- Frames of `L` and `H` for which the pairing `L ⊗ H ⟶ 𝒪_X` is the standard pairing
+multiplied by a unit. The multiplier is recorded as an automorphism of the structure sheaf. -/
+abbrev SiegelLeviFrame (I : Type u) [Finite I] (P : ExactPairing H L) :=
+  (SiegelLeviFrame.standardPairing X I).Similitude P
+
+namespace SiegelLeviFrame
+
+open ExactPairing (Similitude)
+
+variable {I : Type u} {P : ExactPairing H L}
+
+section Action
+
+variable [Fintype I] [DecidableEq I]
+
+/-- In polarized frames the pairing matrix is the multiplier times the identity. -/
+@[simp]
+theorem pairing_basis (s : SiegelLeviFrame I P) (i j : I) :
+    (((freeBicone X I).ι i ≫ s.fst.hom) ⊗ₘ ((freeBicone X I).ι j ≫ s.snd.hom)) ≫ ε_ H L =
+      if i = j then (ρ_ (𝟙_ X.Modules)).hom ≫ s.multiplier.asIso.hom else 0 := by
+  rw [← tensorHom_comp_tensorHom, Category.assoc, s.pairing, ← Category.assoc]
+  split
+  · subst j
+    exact congrArg (· ≫ s.multiplier.asIso.hom)
+      (SheafOfModules.ιFree_tensorHom_ιFree_evaluation (R := X.sheaf) i)
+  · rename_i h
+    exact (congrArg (· ≫ s.multiplier.asIso.hom)
+      (SheafOfModules.ιFree_tensorHom_ιFree_evaluation_of_ne (R := X.sheaf) h)).trans
+        Limits.zero_comp
+
+/-- Matrix and unit coordinates on the group of changes of polarized frames. -/
+def leviEquiv (X : Scheme.{u}) (I : Type u) [Fintype I] [DecidableEq I] :
+    (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) ≃*
+      (Aut (free X I).obj × Aut (𝟙_ X.Modules)) :=
+  MulEquiv.prodCongr
+    (generalLinearGroupMulEquivAutFree.trans
+      ((isFiniteLocallyFree X).fullyFaithfulι.autMulEquivOfFullyFaithful _))
+    (unitsGlobalSectionsMulEquivAut _)
+
+@[simp]
+theorem leviEquiv_fst_hom (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
+    (leviEquiv X I a).1.asIso.hom = (freeMatrixHom a.1.val).hom := by
+  exact congrArg (fun f ↦ f.hom)
+    (FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_hom a.1)
+
+@[simp]
+theorem leviEquiv_snd (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
+    (leviEquiv X I a).2 = unitsGlobalSectionsMulEquivAut _ a.2 := (rfl)
+
+/-- The right action of the Siegel Levi, written as a left action of its opposite. -/
+instance : MulAction (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
+  MulAction.compHom _ (MonoidHom.op (leviEquiv X I).toMonoidHom)
+
+variable (s : SiegelLeviFrame I P) (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)
+
+/-- Write the matrix action as precomposition by the corresponding automorphisms. -/
+theorem op_smul_eq : op a • s = op (leviEquiv X I a) • s := (rfl)
+
+/-- The Lie frame changes by the matrix itself. -/
+@[simp]
+theorem op_smul_fst_hom : (op a • s).fst.hom = (freeMatrixHom a.1.val).hom ≫ s.fst.hom := by
+  rw [op_smul_eq, Similitude.smul_fst, Iso.trans_hom, unop_op, leviEquiv_fst_hom]
+
+@[simp]
+theorem op_smul_multiplier : (op a • s).multiplier =
+    s.multiplier * unitsGlobalSectionsMulEquivAut _ a.2 := by
+  rw [op_smul_eq, Similitude.smul_multiplier, unop_op, leviEquiv_snd]
+
+/-- The dual Hodge frame changes by the transpose of the inverse matrix, scaled by the unit. -/
+theorem op_smul_snd_hom : (op a • s).snd.hom =
+    ExactPairing.leftMate (standardPairing X I) (standardPairing X I)
+      (freeMatrixHom (a.1⁻¹).val).hom ≫
+        (scalarRightHom (free X I).obj (unitsGlobalSectionsMulEquivAut _ a.2).toEnd).asHom ≫
+          s.snd.hom := by
+  have hi : (leviEquiv X I a).1.asIso.inv = (freeMatrixHom (a.1⁻¹).val).hom :=
+    congrArg (fun f ↦ f.hom)
+      (FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv a.1)
+  rw [op_smul_eq, Similitude.smul_snd_hom, unop_op, hi, leviEquiv_snd]
+
+/-- A polarized frame trivializes the frame space equivariantly. A Lie frame alone suffices,
+by completing it with multiplier one via `ExactPairing.Similitude.ofIso`. -/
+def leviTrivialization : (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) ≃ SiegelLeviFrame I P :=
+  (leviEquiv X I).toEquiv.trans s.trivialization
+
+@[simp]
+theorem leviTrivialization_apply : s.leviTrivialization a = op a • s :=
+  s.trivialization_apply (leviEquiv X I a)
+
+/-- Recover the change of frame in matrix and unit coordinates. -/
+@[simp]
+theorem leviTrivialization_symm_apply (t : SiegelLeviFrame I P) :
+    s.leviTrivialization.symm t = (leviEquiv X I).symm (s.trivialization.symm t) := (rfl)
+
+/-- The trivialization carries right multiplication to the Levi action. -/
+theorem leviTrivialization_mul (b : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
+    s.leviTrivialization (a * b) = op b • s.leviTrivialization a := by
+  rw [leviTrivialization_apply, op_mul, mul_smul, leviTrivialization_apply]
+
+/-- No nonidentity Levi element fixes a polarized frame. -/
+instance : IsCancelSMul (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) where
+  right_cancel' _ _ t h := unop_injective (t.leviTrivialization.injective (by
+    simpa only [leviTrivialization_apply, op_unop] using h))
+
+/-- The right action is transitive whenever frames exist. -/
+instance : MulAction.IsPretransitive (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) where
+  exists_smul_eq t r := ⟨op (t.leviTrivialization.symm r), by
+    simpa only [leviTrivialization_apply] using t.leviTrivialization.apply_symm_apply r⟩
+
+end Action
+
+/-- A perfect pairing with a finite locally free Lie factor admits polarized frames locally,
+with the index set given by the rank at the point. -/
+theorem exists_mem_nonempty (E : FiniteLocallyFreeSheaf X) (P : ExactPairing H E.obj) (x : X) :
+    ∃ U : X.Opens, x ∈ U ∧ Nonempty (SiegelLeviFrame (ULift.{u} (Fin (E.rank x)))
+      ((pullback U.ι).mapExactPairing H E.obj)) := by
+  obtain ⟨U, hx, ⟨e⟩⟩ := FiniteLocallyFreeSheaf.exists_mem_nonempty_pullback_iso_free
+    (𝟙 X) E x (n := E.rank x) (fun y hy ↦ congrArg E.rank hy)
+  let V := (𝟙 X) ⁻¹ᵁ U
+  let i := (isFiniteLocallyFree V).ι.mapIso e.symm
+  refine ⟨V, hx, ⟨Similitude.ofIso _ _ (i ≪≫ ?_) 1⟩⟩
+  exact eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj V.ι E)
+
+section BaseChange
+
+variable [Finite I] (s : SiegelLeviFrame I P) (f : Y ⟶ X)
+
+/-- Pull back a polarized frame, identifying the free model on the source with the pullback
+of the free model on the target. Its second factor uses the dual identification. -/
+def baseChange : SiegelLeviFrame I ((pullback f).mapExactPairing H L) :=
+  let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
+    _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
+  (Similitude.ofIso _ _ e.symm 1).trans (s.map (pullback f))
+
+@[simp]
+theorem baseChange_fst : (s.baseChange f).fst =
+    let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
+      _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
+    e.symm ≪≫ (pullback f).mapIso s.fst := by
+  dsimp only [baseChange]
+  rw [Similitude.trans_fst, Similitude.ofIso_fst, Similitude.map_fst]
+
+/-- Pullback of the dual frame uses the inverse transpose of the free comparison. -/
+theorem baseChange_snd_hom : (s.baseChange f).snd.hom =
+    let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
+      _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
+    let _ := standardPairing X I
+    ExactPairing.leftMate ((pullback f).mapExactPairing (free X I).obj (free X I).obj)
+      (standardPairing Y I) e.hom ≫ (pullback f).map s.snd.hom := by
+  dsimp only [baseChange]
+  rw [Similitude.trans_snd, Iso.trans_hom, Similitude.snd_hom (Similitude.ofIso ..),
+    Similitude.ofIso_fst, Similitude.ofIso_multiplier, Similitude.map_snd, Functor.mapIso_hom]
+  -- The site-level comparison has inverse of its symmetry definitionally equal to its hom.
+  simp
+  rfl
+
+@[simp]
+theorem baseChange_multiplier : (s.baseChange f).multiplier =
+    (Functor.Monoidal.εIso (pullback f)).symm.conjAut ((pullback f).mapAut _ s.multiplier) := by
+  dsimp only [baseChange]
+  rw [Similitude.trans_multiplier, Similitude.ofIso_multiplier, mul_one,
+    Similitude.map_multiplier]
+
+end BaseChange
+
+section Equivariance
+
+variable [Fintype I] [DecidableEq I] (s : SiegelLeviFrame I P) (f : Y ⟶ X)
+  (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)
+
+/-- Change of frames commutes with arbitrary pullback, applying the map on global functions
+to both the matrix entries and the multiplier. -/
+theorem baseChange_op_smul :
+    (op a • s).baseChange f =
+      op (GeneralLinearGroup.map f.appTop.hom a.1, Units.map f.appTop.hom.toMonoidHom a.2) •
+        s.baseChange f := by
+  apply Similitude.ext
+  · apply Iso.ext
+    let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
+      _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
+    simp only [baseChange_fst, op_smul_fst_hom, Iso.trans_hom, Functor.mapIso_hom,
+      Functor.map_comp]
+    rw [← Category.assoc, ← Category.assoc, cancel_mono]
+    -- Read the site-level free comparison as an iso in Y.Modules so rewriting sees its inverse.
+    change e.inv ≫ _ = _ ≫ e.inv
+    rw [e.inv_comp_eq, ← Category.assoc, e.eq_comp_inv]
+    exact FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom f a.1.val
+  · simp only [baseChange_multiplier, op_smul_multiplier, map_mul]
+    congr 1
+    apply Aut.ext
+    apply Iso.ext
+    simp only [Iso.conjAut_apply, Iso.trans_hom, Functor.mapAut_apply_asIso,
+      Functor.mapIso_hom, unitsGlobalSectionsMulEquivAut_apply_hom, pullback_map_globalSectionsSmul,
+      globalSectionsSmul_naturality, Iso.symm_hom, Iso.symm_inv, Iso.hom_inv_id_assoc]
+    rfl
+
+end Equivariance
+
+end SiegelLeviFrame
+
+end TauCeti.AutomorphicBundles
