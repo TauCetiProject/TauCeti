@@ -59,6 +59,9 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   oscillation, `1 ≤ p`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_le_add_two_mul`: the mean oscillation on a set is
   Lipschitz for the `L¹` distance on that set.
+* `TauCeti.enorm_setAverage_sub_setAverage_le_of_subset`: for nested sets `s ⊆ t` with `μ t ≠ ∞`
+  and `μ t ≤ C * μ s`, the averages of `f` over `t` and `s` differ by at most `C` times the mean
+  oscillation of `f` on `t`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_le_of_subset`: for nested sets `s ⊆ t` with
   `μ t ≤ C * μ s`, the mean deviation of `f` on `t` from its average over `s` is at most
   `(1 + C)` times its mean oscillation on `t`.
@@ -72,6 +75,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   average of `‖f x - f y‖ₑ` over pairs of points of `s` agree up to a factor `2`.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le`: the square mean oscillation of `f` about its
   average is at most four times its square mean oscillation about any constant.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_two_mul_iInf`:
+  `⨍_s ‖f - f_s‖ ≤ 2 inf_c ⨍_s ‖f - c‖`, without integrability.
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
   `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
@@ -218,6 +223,21 @@ theorem setLAverage_enorm_sub_const_eq_top (hf : AEStronglyMeasurable f (μ.rest
     exact hfs (integrable_add_const_iff.1 hsub)
   rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top hs]
 
+/-- The mean oscillation of an a.e. strongly measurable `f` on `s` about its own average is at most
+twice the infimum over all constants `c` of its mean deviation from `c`. No integrability is
+assumed: if `f` is not integrable on a set `s` of finite measure, the right-hand side is infinite.
+-/
+theorem setLAverage_enorm_sub_setAverage_le_two_mul_iInf
+    (hf : AEStronglyMeasurable f (μ.restrict s)) :
+    ⨍⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ⨅ c : F, ⨍⁻ x in s, ‖f x - c‖ₑ ∂μ := by
+  rcases eq_or_ne (μ s) ∞ with htop | htop
+  · simp [setLAverage_eq, htop]
+  rw [ENNReal.mul_iInf (by simp)]
+  refine le_iInf fun c ↦ ?_
+  by_cases hfs : IntegrableOn f s μ
+  · exact setLAverage_enorm_sub_setAverage_le hfs c
+  · simp [setLAverage_enorm_sub_const_eq_top hf htop hfs c]
+
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- For `1 ≤ p`, on a set of finite measure, the average of `‖f - b‖ₑ ^ p` is infinite for an `f`
 that is a.e. strongly measurable but not integrable there, whatever the constant `b`: by Jensen's
@@ -289,6 +309,25 @@ theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F} (hf : Inte
   simpa using setLAverage_enorm_sub_setAverage_le (hg.sub hf) 0
 
 omit [CompleteSpace F] in
+/-- If `s ⊆ t` with `μ t` finite and `μ t ≤ C * μ s`, the averages of `f` over `t` and `s` differ
+by at most `C` times the mean oscillation of `f` on `t`. -/
+theorem enorm_setAverage_sub_setAverage_le_of_subset {t : Set X} {C : ℝ≥0∞}
+    (hst : s ⊆ t) (ht : μ t ≠ ∞) (hC : μ t ≤ C * μ s) :
+    ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ ≤
+      C * ⨍⁻ z in t, ‖f z - ⨍ w in t, f w ∂μ‖ₑ ∂μ := by
+  rcases eq_or_ne (μ s) 0 with h0 | h0
+  · have h'0 : μ t = 0 := nonpos_iff_eq_zero.1 (by simpa [h0] using hC)
+    simp [Measure.restrict_eq_zero.2 h0, Measure.restrict_eq_zero.2 h'0]
+  by_cases hF : CompleteSpace F
+  · by_cases hfi : IntegrableOn f s μ
+    · rw [eNorm_sub_rev]
+      exact (enorm_setAverage_sub_le_of_subset hst h0 ht hfi.aestronglyMeasurable _).trans
+        (mul_le_mul_left (ENNReal.div_le_of_le_mul hC) _)
+    · have hfi' : ¬ IntegrableOn f t μ := fun h ↦ hfi (h.mono_set hst)
+      simp [average_undef hfi, average_undef hfi']
+  · simp [average_of_not_completeSpace hF]
+
+omit [CompleteSpace F] in
 /-- If `s ⊆ t` with `μ t ≤ C * μ s`, the mean deviation of `f` on `t` from its average over `s`
 is at most `(1 + C)` times its mean oscillation on `t`. -/
 theorem setLAverage_enorm_sub_setAverage_le_of_subset {t : Set X} {C : ℝ≥0∞}
@@ -302,22 +341,14 @@ theorem setLAverage_enorm_sub_setAverage_le_of_subset {t : Set X} {C : ℝ≥0�
     simp [Measure.restrict_eq_zero.2 h'0]
   have h'0 : μ t ≠ 0 := fun h ↦ h0 (measure_mono_null hst h)
   set osc := ⨍⁻ z in t, ‖f z - ⨍ w in t, f w ∂μ‖ₑ ∂μ
-  have hdrift : ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ ≤ C * osc := by
-    by_cases hF : CompleteSpace F
-    · by_cases hfi : IntegrableOn f s μ
-      · rw [eNorm_sub_rev]
-        exact (enorm_setAverage_sub_le_of_subset hst h0 hμt hfi.aestronglyMeasurable _).trans
-          (mul_le_mul_left (ENNReal.div_le_of_le_mul hC) osc)
-      · have hfi' : ¬ IntegrableOn f t μ := fun h ↦ hfi (h.mono_set hst)
-        simp [average_undef hfi, average_undef hfi']
-    · simp [average_of_not_completeSpace hF]
   calc ⨍⁻ z in t, ‖f z - ⨍ w in s, f w ∂μ‖ₑ ∂μ
       ≤ ⨍⁻ z in t, (‖f z - ⨍ w in t, f w ∂μ‖ₑ +
           ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ) ∂μ :=
         laverage_mono_ae (.of_forall fun z ↦ eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _)
     _ = osc + ‖(⨍ w in t, f w ∂μ) - ⨍ w in s, f w ∂μ‖ₑ :=
         setLAverage_add_const h'0 hμt _ _
-    _ ≤ osc + C * osc := add_le_add le_rfl hdrift
+    _ ≤ osc + C * osc :=
+        add_le_add le_rfl (enorm_setAverage_sub_setAverage_le_of_subset hst hμt hC)
     _ = (1 + C) * osc := by ring
 
 omit [CompleteSpace F] in

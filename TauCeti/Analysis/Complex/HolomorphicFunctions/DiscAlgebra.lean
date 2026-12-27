@@ -23,6 +23,7 @@ import TauCeti.Analysis.Complex.PowerSeries.Approximation
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Circle.ContinuousMap
 import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The disc algebra
@@ -549,9 +550,7 @@ theorem analyticAt_extend_of_analyticAt {E : Type*} [NormedAddCommGroup E] [Norm
     (hz₀ : z₀ ∈ ball c R) (hW : AnalyticAt ℂ W a) :
     AnalyticAt ℂ (fun q : E × ℂ => extend (W q.1) q.2) (a, z₀) := by
   have hR : 0 < R := dist_nonneg.trans_lt (mem_ball.1 hz₀)
-  have hsphere_sub : sphere c |R| ⊆ closedBall c R := by
-    rw [abs_of_pos hR]
-    exact sphere_subset_closedBall
+  have hsphere_sub : sphere c |R| ⊆ closedBall c R := sphere_abs_subset_closedBall hR.le
   let res : discAlgebra c R →L[ℂ] C(sphere c |R|, ℂ) :=
     (ContinuousMap.compCLM ℂ ℂ (ContinuousMap.inclusion hsphere_sub)).comp
       (discAlgebra c R).valA.toContinuousLinearMap

@@ -26,7 +26,11 @@ Modulo a prime `p`, the cyclotomic polynomial of order `p ^ a * m` with `p ∤ m
 the `φ(p ^ a)`-th power of that of order `m`, over every ring
 (`TauCeti.C_dvd_cyclotomic_prime_pow_mul_sub_pow`; Habiro, Lemma 4.1). Hence the cyclotomic
 polynomials of two orders with the same `p'`-part lie in each other's radical modulo `p`
-(`TauCeti.cyclotomic_prime_pow_mul_mem_radical`).
+(`TauCeti.cyclotomic_prime_pow_mul_mem_radical`,
+`TauCeti.cyclotomic_prime_pow_mul_mem_radical_of_mem`). So, for `n ≠ 0` and every `i`, the product
+of the `Φ_{p ^ i * d}` over the divisors `d` of `n` lies in the radical of
+`(p, X ^ (p ^ a * n) - 1)`
+(`TauCeti.prod_cyclotomic_prime_pow_mul_mem_radical`).
 
 The derivative estimate is the cyclotomic part of the different estimate
 `New.Parameters.exists_abs_log_le_and_apply_deltaE_eq` in
@@ -177,6 +181,35 @@ theorem cyclotomic_prime_pow_mul_mem_radical {p : ℕ} [hp : Fact p.Prime] (c a 
   exact Submodule.add_mem_sup (Ideal.mem_span_singleton.mpr
     (dvd_pow_self _ (Nat.totient_pos.mpr (pow_pos hp.out.pos a)).ne'))
     (Ideal.mem_span_singleton.mpr (dvd_mul_right _ _))
+
+/-- If an ideal `I` of `R[X]` contains the prime `p` and a cyclotomic polynomial `Φ_{p ^ b * c}`,
+then its radical contains `Φ_{p ^ a * c}` for every `a`. -/
+theorem cyclotomic_prime_pow_mul_mem_radical_of_mem {p : ℕ} [Fact p.Prime] {I : Ideal R[X]}
+    (hI : (p : R[X]) ∈ I) (a : ℕ) {b c : ℕ} (h : cyclotomic (p ^ b * c) R ∈ I) :
+    cyclotomic (p ^ a * c) R ∈ I.radical := by
+  refine Ideal.radical_mono (sup_le ?_ ?_) (cyclotomic_prime_pow_mul_mem_radical (R := R) c a b)
+  · exact (Ideal.span_singleton_le_iff_mem I).2 h
+  · rw [Ideal.map_span, Set.image_singleton, map_natCast]
+    exact (Ideal.span_singleton_le_iff_mem I).2 hI
+
+/-- For `n ≠ 0` and every `i`, the product of the `Φ_{p ^ i * d}` over the divisors `d` of `n` lies
+in the radical of `(p, X ^ (p ^ a * n) - 1)`. -/
+theorem prod_cyclotomic_prime_pow_mul_mem_radical {p : ℕ} [hp : Fact p.Prime] {n : ℕ} (hn : n ≠ 0)
+    (a i : ℕ) : ∏ d ∈ n.divisors, cyclotomic (p ^ i * d) R ∈
+      (Ideal.span {(p : R[X]), X ^ (p ^ a * n) - 1}).radical := by
+  -- A prime ideal containing `p` and `X ^ (p ^ a * n) - 1` contains some `Φ_{p ^ b * d}` with
+  -- `d ∣ n`, and hence `Φ_{p ^ i * d}`.
+  rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
+  rintro P ⟨hP, hP'⟩
+  have hX : (X ^ (p ^ a * n) - 1 : R[X]) ∈ P := hP (Ideal.subset_span (by simp))
+  rw [← prod_cyclotomic_eq_X_pow_sub_one
+    (Nat.mul_pos (pow_pos hp.out.pos a) (Nat.pos_of_ne_zero hn)), hP'.prod_mem_iff] at hX
+  obtain ⟨d, hd, hdP⟩ := hX
+  obtain ⟨q, e, hq, he, rfl⟩ := (Nat.dvd_mul).1 (Nat.dvd_of_mem_divisors hd)
+  obtain ⟨b, -, rfl⟩ := (Nat.dvd_prime_pow hp.out).1 hq
+  refine hP'.prod_mem_iff.2 ⟨e, Nat.mem_divisors.2 ⟨he, hn⟩, ?_⟩
+  simpa only [hP'.radical] using cyclotomic_prime_pow_mul_mem_radical_of_mem
+    (hP (Ideal.subset_span (by simp))) i hdP
 
 end Congruence
 

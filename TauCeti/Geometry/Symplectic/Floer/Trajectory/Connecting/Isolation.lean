@@ -37,7 +37,9 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   because its range is closed and its kernel is the line spanned by `∂_s u`.
 * **Uniqueness on the slice.** The difference `v - u` decays exponentially, so it lies in `W^{1,2}`.
   Since `u` and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is
-  at most a multiple of `sup ‖v - u‖` times the norm of `v - u`. When the supremum is small, this
+  at most a multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every
+  `1 ≤ p ≤ ∞` (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
+  `exists_pos_forall_norm_floerSobolevOperator_le_mul`). When the supremum is small, this
   contradicts the linear estimate unless `v = u`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_eq_of_integral_inner_eq_zero`).
 
@@ -52,7 +54,7 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
 public section
 
 open Filter Function MeasureTheory Set Topology
-open scoped NNReal Manifold RealInnerProductSpace
+open scoped ENNReal NNReal Manifold RealInnerProductSpace
 
 namespace TauCeti
 
@@ -126,10 +128,11 @@ private theorem exists_pos_forall_norm_le_mul_norm_floerSobolevOperator
     rw [hz]
   rw [map_smul, hxv, inner_smul_right, real_inner_comm, hWy, mul_zero]
 
-/-- **The linearized operator is quadratically small on differences of trajectories.** If `v` is a
-connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small, then the element `x` of
-`W^{1,2}` represented by `v - u` satisfies `‖D_u x‖ ≤ A ε ‖x‖`, where `A` depends only on `u`. -/
-private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
+/-- **The linearized operator is quadratically small on differences of trajectories.** Let
+`1 ≤ p ≤ ∞`. If `v` is a connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small,
+then the element `x` of `W^{1,p}` represented by `v - u` satisfies `‖D_u x‖ ≤ A ε ‖x‖`, where `A`
+depends only on `u`. -/
+theorem exists_pos_forall_norm_floerSobolevOperator_le_mul {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -140,9 +143,9 @@ private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
     ∃ δ > 0, ∃ A, 0 ≤ A ∧ ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v → ∀ ε ≤ δ,
-      (∀ z, ‖v z - u z‖ ≤ ε) → ∀ x : W1p V 2,
-        ((x : Lp (V × V × V) 2 stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) →
-          ‖ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (∀ z, ‖v z - u z‖ ≤ ε) → ∀ x : W1p V p,
+        ((x : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) →
+          ‖ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun w ↦ H w.2) u x‖ ≤ A * ε * ‖x‖ := by
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have hu1 := h.contDiff_nat 1
@@ -180,7 +183,7 @@ private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
   have hε : 0 ≤ ε := (norm_nonneg _).trans hξε
   calc _ ≤ A * ε * (‖jet ξ z‖ + ‖jet ξ z‖) := by gcongr
     _ = A * 2 * ε * ‖jet ξ z‖ := by ring
-    _ = A * 2 * ε * ‖(x : Lp (V × V × V) 2 stripMeasure) z‖ := by rw [h₂]
+    _ = A * 2 * ε * ‖(x : Lp (V × V × V) p stripMeasure) z‖ := by rw [h₂]
 
 /-- **Uniqueness of rigid trajectories on the slice.** Let `u` be a nonstationary connecting
 trajectory in the compact set `K` between nondegenerate one-periodic orbits, for a Hamiltonian whose
@@ -206,8 +209,8 @@ theorem exists_pos_forall_eq_of_integral_inner_eq_zero
   have hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x) := fun t x hx ↦ (hJc t x hx).tames
   obtain ⟨C, hC, hCx⟩ := h.exists_pos_forall_norm_le_mul_norm_floerSobolevOperator hns hH hHper hJ
     hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁ hker
-  obtain ⟨δ, hδ, A, hA, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul hH hHper hJ
-    hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
+  obtain ⟨δ, hδ, A, hA, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul (p := 2) hH
+    hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   refine ⟨min δ (1 / (2 * (C * A + 1))), lt_min hδ (by positivity), fun v hv hvu hslice ↦ ?_⟩
   set ε := min δ (1 / (2 * (C * A + 1)))
   have hε : 0 < ε := lt_min hδ (by positivity)

@@ -16,22 +16,22 @@ import TauCeti.Algebra.Group.Submonoid.Closure
 This file constructs, uniformly in the rank `n ≥ 4`, the pinned integral root datum of type `Dₙ` on
 the character and cocharacter lattices `Fin n → ℤ`. The character lattice is written in the
 fundamental-weight basis and the cocharacter lattice in the simple-coroot basis, so the `i`-th
-simple root is the `i`-th row of the Bourbaki-numbered Cartan matrix `CartanMatrix.D n` and the
-`i`-th simple coroot is the `i`-th standard basis vector.
+simple root is the `i`-th row of the Cartan matrix `CartanMatrix.D n` and the `i`-th simple coroot
+is the `i`-th standard basis vector. The nodes are numbered as in Mathlib's `CartanMatrix.D`, which
+is the reverse of Bourbaki's Plate IV.
 
 ## The coordinates
 
-Simple roots and coordinates alike are indexed from zero throughout: the simple root `αᵢ` is
-Bourbaki node `i + 1`, and `e_j` is the zero-based coordinate `j`, so what is called `α_{n-1}` here
-is Bourbaki's fork root `α_n`.
+Simple roots and coordinates alike are indexed from zero throughout: the simple root at index `i` is
+Bourbaki's node `n - i`, so the fork nodes are at indices `0` and `1` and the branch node at index
+`2`, and `e_j` is the zero-based coordinate `j`.
 
 The classical model is `ℤ ^ n` with the dot product: the `2 * n * (n - 1)` roots are the vectors
 `±e_a ± e_b` with `a ≠ b`, which are exactly the integral vectors of squared length two, and the
-Bourbaki simple roots are `αᵢ = eᵢ - eᵢ₊₁` for `i + 1 < n` together with the fork root
-`α_{n-1} = e_{n-2} + e_{n-1}`. That model, its enumeration by `Fin (2 * n * (n - 1))` with the
-simple roots first, the expansion of every root in the simple roots, their linear independence and
-reflection in a root are all supplied by `TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic`
-and are consumed here rather than rebuilt.
+simple roots are `α₀ = e_{n-2} + e_{n-1}` and `αᵢ = e_{n-1-i} - e_{n-i}` for `0 < i`. That model,
+its enumeration by `Fin (2 * n * (n - 1))` with the simple roots first, the expansion of every root
+in the simple roots, their linear independence and reflection in a root are all supplied by
+`TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic` and are consumed here rather than rebuilt.
 
 Type `Dₙ` is simply laced, so `α^∨ = α` under the dot product and both pinned lattices are images
 of the one classical model:
@@ -46,7 +46,7 @@ the pinned pairing is the classical dot product, `typeDWeight_dotProduct_coordin
 axiom of the datum reduces to a statement about `⬝ᵥ` on `ℤ ^ n`.
 
 The roots are indexed by `Fin (2 * n * (n - 1))` through `TauCeti.DynkinType.typeDRootEquiv`, whose
-first `n` values are the simple roots in Bourbaki order. That index type is
+first `n` values are the simple roots in the order of `CartanMatrix.D`. That index type is
 `Fin (DynkinType.D n).numRoots`, since `(DynkinType.D n).numRoots` is `2 * n * (n - 1)` by
 definition.
 
@@ -77,13 +77,13 @@ here.
 
 ## References
 
-The coordinates and the node numbering follow Bourbaki, *Lie Groups and Lie Algebras, Chapters
-4--6*, Plate IV, and Humphreys, *Introduction to Lie Algebras and Representation Theory*, section
-12.1. The layout of the file follows its sibling
+The coordinates follow Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plate IV, and
+Humphreys, *Introduction to Lie Algebras and Representation Theory*, section 12.1; the node
+numbering is the reverse of theirs. The layout of the file follows its sibling
 `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic` (#2594), whose type-agnostic
-scaffolding — the perfect pairing, the pinned support, the Cartan-type criterion and the coroot
-span — now lives in `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic` and is shared
-with this file.
+scaffolding — the perfect pairing, the pinned support, the Cartan-type criterion and the coroot span
+— now lives in `TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic` and is shared with
+this file.
 -/
 
 public section
@@ -110,7 +110,7 @@ private lemma sum_smul_typeDSimpleRoot_eq_zero (hn : 4 ≤ n) {c : Fin n → ℤ
 /-! ## The two pinned coordinate families -/
 
 /-- The character-lattice coordinates of a classical vector of type `Dₙ`: its pairings against the
-Bourbaki-numbered simple coroots, which for a simply laced type are the simple roots. Reading the
+simple coroots, which for a simply laced type are the simple roots. Reading the
 simple roots as the rows of a matrix exhibits this as a linear map. -/
 private def typeDWeight (n : ℕ) (hn : 4 ≤ n) : (Fin n → ℤ) →ₗ[ℤ] Fin n → ℤ :=
   (Matrix.of (typeDSimpleRoot n (by omega))).mulVecLin
@@ -319,8 +319,8 @@ coroot lattice, so that the datum is the simply connected one. -/
   rw [coroot_typeDSimplyConnectedRootDatum, typeDRootEquiv_apply_typeDSimpleIndex,
     typeDSimpleRootCoordinates_typeDSimpleRoot]
 
-/-- The pairing of two simple roots of the pinned datum is the corresponding entry of the
-Bourbaki-numbered Cartan matrix. -/
+/-- The pairing of two simple roots of the pinned datum is the corresponding entry of
+`CartanMatrix.D n`. -/
 @[simp] theorem pairing_typeDSimpleIndex (hn : 4 ≤ n) (i j : Fin n) :
     (typeDSimplyConnectedRootDatum n hn).pairing (typeDSimpleIndex n hn i)
         (typeDSimpleIndex n hn j) = CartanMatrix.D n i j := by
@@ -392,8 +392,9 @@ private lemma linearIndependent_coroot_typeDSimpleIndex (hn : 4 ≤ n) :
       (typeDSimplyConnectedRootDatum n hn).coroot (typeDSimpleIndex n hn i) := by
   simpa only [coroot_typeDSimpleIndex] using Pi.linearIndependent_single_one (Fin n) ℤ
 
-/-- The Bourbaki-numbered base of the pinned simply connected root datum of type `Dₙ`. Its support
-is the set of the first `n` root indices, carrying the simple roots in Bourbaki order. -/
+/-- The numbered base of the pinned simply connected root datum of type `Dₙ`. Its support is the set
+of the first `n` root indices, carrying the simple roots in the order of `CartanMatrix.D n`, the
+reverse of Bourbaki's. -/
 noncomputable def typeDSimplyConnectedBase (n : ℕ) (hn : 4 ≤ n) :
     (typeDSimplyConnectedRootDatum n hn).Base where
   support := typeDSimpleSupport n hn
@@ -503,8 +504,8 @@ theorem mem_posRoots_typeDSimplyConnectedBase_iff_nonneg (hn : 4 ≤ n)
       (typeDSimplyConnectedBase n hn).height_eq_sum hroot, hcoeff]
     exact Finset.sum_nonneg fun i _ => hnonneg i
 
-/-- **The pinned datum of type `Dₙ` has Cartan type `D n`.** Its Bourbaki-numbered base realizes
-the standard Cartan matrix `CartanMatrix.D n`, with the node numbering of `TauCeti.DynkinType`. -/
+/-- **The pinned datum of type `Dₙ` has Cartan type `D n`.** Its numbered base realizes the standard
+Cartan matrix `CartanMatrix.D n`, with the node numbering of `TauCeti.DynkinType`. -/
 theorem hasCartanType_typeDSimplyConnectedRootDatum (n : ℕ) (hn : 4 ≤ n) :
     HasCartanType (typeDSimplyConnectedRootDatum n hn) (typeDSimplyConnectedBase n hn) (.D n) :=
   hasCartanType_of_pairing_eq (typeDSimpleIndex_injective (n := n) hn) rfl fun i j =>

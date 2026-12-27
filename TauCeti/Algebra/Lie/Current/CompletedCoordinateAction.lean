@@ -34,6 +34,9 @@ algebra automorphism which is a homeomorphism
   its usual product `σ * τ = σ ∘ τ`, to the algebra automorphisms of `Û`. The inverse of the lift
   of `σ` is the lift of `σ⁻¹` (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_symm`), so
   it is also continuous.
+* **Characters of the center.** Precomposing a continuous character of the center of `Û` with the
+  inverse of the lift of `σ` gives a continuous character
+  (`TauCeti.CurrentAlgebra.continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm`).
 * **Uniqueness.** A continuous algebra endomorphism of `Û` which substitutes `σ X` in the image of
   every current is the lift of `σ` (`TauCeti.CurrentAlgebra.eq_coordinateCompletedEnvelopingAut`).
   It is enough to check the currents because they generate `U`, and `U` has dense image in `Û`.
@@ -154,6 +157,18 @@ theorem coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧)
 theorem continuous_coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
     Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm :=
   continuous_completedEnvelopingAutHom_symm _ _ σ
+
+/-- Precomposing a continuous character of the center of `Û` with the inverse of a coordinate change
+gives a continuous character. -/
+theorem continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm
+    [TopologicalSpace K] {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K}
+    (hχ : Continuous χ) (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
+    Continuous (χ.comp (Subalgebra.centerCongr
+      (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm).toAlgHom) := by
+  rw [AlgHom.coe_comp]
+  refine hχ.comp (Topology.IsInducing.subtypeVal.continuous_iff.2 ?_)
+  simpa only [Function.comp_def, AlgEquiv.coe_toAlgHom, Subalgebra.centerCongr_symm_apply_coe] using
+    (continuous_coordinateCompletedEnvelopingAut_symm σ).comp continuous_subtypeVal
 
 /-- **Coordinate changes preserve the completed left ideals.** The lift of `σ` carries the kernel
 of the projection `Û → U / I_n` onto itself. -/
