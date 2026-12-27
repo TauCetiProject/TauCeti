@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Matrix.LineSum.Decomposition
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Counting matrices with constant line sums by their irreducible components
@@ -82,10 +83,10 @@ theorem sum_marginMatrices_prod_supportPartition {R : Type*} [CommSemiring R] (h
       ∑ P : Finpartition (univ : Finset (ι ⊕ κ)), ∏ B ∈ P.parts,
         (Nat.card {X : Matrix B.toLeft B.toRight M //
           X.IsIrreducibleLineSumComponent r univ univ} : R) * w B := by
-  rw [← sum_fiberwise _ fun A => A.supportPartition]
+  rw [← sum_card_filter_nsmul_eq_sum_comp (g := Matrix.supportPartition) (t := univ)
+    (fun _ _ => mem_univ _) fun P => ∏ B ∈ P.parts, w B]
   refine sum_congr rfl fun P _ => ?_
   rw [prod_mul_distrib, ← Nat.cast_prod, ← P.card_filter_supportPartition_eq hr, ← nsmul_eq_mul]
-  exact sum_eq_card_nsmul fun A hA => by rw [(mem_filter.1 hA).2]
 
 /-- For `r ≠ 0`, the number of matrices with all line sums equal to `r`, as a sum over the
 partitions of the rows and columns together. -/

@@ -98,6 +98,14 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
 
+/-- The sum of a row of a block diagonal matrix is the sum of that row of its block. -/
+private theorem sum_blockDiagonal'_row [AddCommMonoid R] {o : Type*} [Fintype o] [DecidableEq o]
+    {m n : o → Type*} [∀ k, Fintype (n k)] (P : ∀ k, Matrix (m k) (n k) R) (k : o) (i : m k) :
+    ∑ x, blockDiagonal' P ⟨k, i⟩ x = ∑ j, P k i j := by
+  rw [Fintype.sum_sigma, Fintype.sum_eq_single k fun k' hk' =>
+    Finset.sum_eq_zero fun j _ => blockDiagonal'_apply_ne P i j hk'.symm]
+  simp only [blockDiagonal'_apply_eq]
+
 /-- A block diagonal matrix has row sums `a` and column sums `b` exactly when each of its diagonal
 blocks has the row and column sums that `a` and `b` prescribe for it. -/
 theorem hasMarginals_blockDiagonal' [AddCommMonoid R] {o : Type*} [Fintype o] [DecidableEq o]
@@ -105,15 +113,10 @@ theorem hasMarginals_blockDiagonal' [AddCommMonoid R] {o : Type*} [Fintype o] [D
     {a : (Σ k, m k) → R} {b : (Σ k, n k) → R} :
     (blockDiagonal' P).HasMarginals a b ↔
       ∀ k, (P k).HasMarginals (fun i => a ⟨k, i⟩) fun j => b ⟨k, j⟩ := by
-  have hrow (k : o) (i : m k) : ∑ x, blockDiagonal' P ⟨k, i⟩ x = ∑ j, P k i j := by
-    rw [Fintype.sum_sigma, Fintype.sum_eq_single k fun k' hk' =>
-      Finset.sum_eq_zero fun j _ => blockDiagonal'_apply_ne P i j hk'.symm]
-    simp only [blockDiagonal'_apply_eq]
   have hcol (k : o) (j : n k) : ∑ x, blockDiagonal' P x ⟨k, j⟩ = ∑ i, P k i j := by
-    rw [Fintype.sum_sigma, Fintype.sum_eq_single k fun k' hk' =>
-      Finset.sum_eq_zero fun i _ => blockDiagonal'_apply_ne P i j hk']
-    simp only [blockDiagonal'_apply_eq]
-  simp only [hasMarginals_def, Sigma.forall, hrow, hcol, forall_and]
+    simpa only [← blockDiagonal'_transpose, transpose_apply] using
+      sum_blockDiagonal'_row (fun k => (P k)ᵀ) k j
+  simp only [hasMarginals_def, Sigma.forall, sum_blockDiagonal'_row, hcol, forall_and]
 
 /-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
 theorem HasMarginals.add [AddCommMonoid R] {P Q : Matrix ι κ R} {a a' : ι → R} {b b' : κ → R}
