@@ -174,18 +174,16 @@ private theorem ofReal_pow_mul_mul_volume_ball {x x' : EuclideanSpace ℝ (Fin (
     finrank_euclideanSpace_fin, ENNReal.ofReal_mul (by positivity)]
   ring
 
-/-- For `0 ≤ δ ≤ 1/2`, a `(δ, R)`-Reifenberg-flat subset of `ℝ^{n+1}` has exterior density at least
+/-- For `δ ≤ 1/2`, a `(δ, R)`-Reifenberg-flat subset of `ℝ^{n+1}` has exterior density at least
 `8^{-(n+1)}` at every point outside it and every scale up to `2 R`. -/
 private theorem one_div_eight_pow_mul_measureReal_ball_le_of_isReifenbergFlat
-    {Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))} {δ R : ℝ} (h : Ω.IsReifenbergFlat δ R) (hδ0 : 0 ≤ δ)
+    {Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))} {δ R : ℝ} (h : Ω.IsReifenbergFlat δ R)
     (hδ : δ ≤ 1 / 2) {z : EuclideanSpace ℝ (Fin (n + 1))} (hz : z ∉ Ω) {ρ : ℝ}
     (hρR : ρ ≤ 2 * R) :
     (1 / 8) ^ (n + 1) * volume.real (ball z ρ) ≤ volume.real (ball z ρ \ Ω) := by
-  have h' := h.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ0 (by linarith) hz
-    hρR
-  rw [finrank_euclideanSpace_fin] at h'
-  exact le_trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by linarith) _)
-    measureReal_nonneg) h'
+  have h' := (h.mono hδ le_rfl).mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume
+    (by norm_num) (by norm_num) hz hρR
+  rwa [finrank_euclideanSpace_fin, show ((1 : ℝ) - 1 / 2) / 4 = 1 / 8 by norm_num] at h'
 
 /-- **Spreading of the level sets of the gradient's maximal function near a flat boundary piece.**
 For `0 < λ`, `Λ` and an exterior density `κ > 0` there is `N > 1`, depending only on `n`, `λ`, `Λ`
@@ -370,7 +368,7 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFlat {lam 
     obtain ⟨A, hA, hoscA⟩ := hosc x₀ (80 * r / 2) (by positivity) (by linarith)
     have hlt := hbd ha ham hA hfin hG hu
       (fun w hw ρ _ hρR => one_div_eight_pow_mul_measureReal_ball_le_of_isReifenbergFlat hflat
-        (lt_min (lt_min hδ₁ hδ₂) (by norm_num)).le (min_le_right _ _) hw hρR)
+        (min_le_right _ _) hw hρR)
       (by linarith) hν hin hout (hoscA.trans (by gcongr)) (by linarith) hy hMu
       (hMG.trans (by gcongr))
     rw [← ofReal_pow_mul_mul_volume_ball (by norm_num : (0 : ℝ) < 80), mul_div_cancel₀ _ h80.ne']
