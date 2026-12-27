@@ -39,8 +39,8 @@ At the endpoints `θ = 0` and `θ = 1` the inclusion is that of the traces,
 `[L^{p₀}, L^{p₁}]_0 ⊆ L^{p₀}` and `[L^{p₀}, L^{p₁}]_1 ⊆ L^{p₁}`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.toFst` and
 `TauCeti.CompatibleCouple.ComplexMethodSpace.toSnd`). For `0 < θ < 1` the proof of the inclusion is
-by duality. If `p₀ = p₁ = ∞`, the norm of the sum space `L^∞ + L^∞` already bounds the essential
-supremum (`TauCeti.CompatibleCouple.eLpNorm_toAEEqFun_lebesgue_self_le`). Otherwise one endpoint
+by duality. If `p₀ = p₁ = ∞`, the norm of the sum space `L^∞ + L^∞` is already the essential
+supremum (`TauCeti.CompatibleCouple.eLpNorm_toAEEqFun_lebesgue_self`). Otherwise one endpoint
 exponent is finite, and `u` vanishes outside a σ-finite set
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.aefinStronglyMeasurable_toAEEqFun`): it is a limit
 in `L¹ + L^∞` of functions of that endpoint. By the Hahn–Banach theorem the dual `E⋆` norms `E`, so
@@ -408,7 +408,7 @@ private theorem eLpNorm_toAEEqFun_le_of_mem_Ioo (hθ : θ ∈ Ioo (0 : ℝ) 1)
   by_cases htop : p₀ = ∞ ∧ p₁ = ∞
   · obtain rfl := (eq_top_iff_of_inv_eq hθ hp).2 htop
     obtain ⟨rfl, rfl⟩ := htop
-    exact (eLpNorm_toAEEqFun_lebesgue_self_le _).trans
+    exact (eLpNorm_toAEEqFun_lebesgue_self _).trans_le
       (ENNReal.ofReal_le_ofReal (norm_toSum_le u))
   have hp₁ : 1 ≤ p := one_le_of_inv_eq Fact.out Fact.out hθ' hp
   have : p.HolderConjugate p.conjExponent := .conjExponent hp₁

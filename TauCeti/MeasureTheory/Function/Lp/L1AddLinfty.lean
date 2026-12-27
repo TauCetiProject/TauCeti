@@ -43,7 +43,7 @@ norm `‖u‖ = inf {‖g‖₁ + ‖h‖_∞ | u = g + h}`, and a Banach space 
   terms of which the decompositions `u = g + h` are characterised
   (`TauCeti.L1AddLinfty.fstToSum_add_sndToSum_eq_iff`), as are the functions representing an
   element of `L¹ + L^∞` (`TauCeti.L1AddLinfty.exists_toAEEqFun_ae_eq_iff`).
-* `TauCeti.L1AddLinfty.tendstoInMeasure_toAEEqFun`: convergence in `L¹ + L^∞` implies convergence
+* `Filter.Tendsto.tendstoInMeasure_toAEEqFun`: convergence in `L¹ + L^∞` implies convergence
   in measure. Hence the functions of `L¹ + L^∞` that vanish outside a σ-finite set form a closed
   set (`TauCeti.L1AddLinfty.isClosed_setOf_aefinStronglyMeasurable`).
 
@@ -277,8 +277,8 @@ theorem exists_toAEEqFun_ae_eq_iff {f : α → E} :
     exact ⟨_, (fstToSum_add_sndToSum_eq_iff.1 rfl).symm.trans hgh⟩
 
 /-- Convergence in `L¹ + L^∞` implies convergence in measure. -/
-theorem tendstoInMeasure_toAEEqFun {ι : Type*} {l : Filter ι} {u : ι → L1AddLinfty 𝕜 E μ}
-    {v : L1AddLinfty 𝕜 E μ} (huv : Tendsto u l (𝓝 v)) :
+theorem _root_.Filter.Tendsto.tendstoInMeasure_toAEEqFun {ι : Type*} {l : Filter ι}
+    {u : ι → L1AddLinfty 𝕜 E μ} {v : L1AddLinfty 𝕜 E μ} (huv : Tendsto u l (𝓝 v)) :
     TendstoInMeasure μ (fun i ↦ ⇑(toAEEqFun 𝕜 (u i))) l (toAEEqFun 𝕜 v) := by
   -- Split each difference `u i - v` into parts of `L¹` and `L^∞` norm at most `2 ‖u i - v‖`.
   have hdec (w : L1AddLinfty 𝕜 E μ) : ∃ (g : Lp E 1 μ) (h : Lp E ∞ μ),
@@ -311,7 +311,7 @@ subset of `L¹ + L^∞`. -/
 theorem isClosed_setOf_aefinStronglyMeasurable :
     IsClosed {u : L1AddLinfty 𝕜 E μ | AEFinStronglyMeasurable (toAEEqFun 𝕜 u) μ} := by
   refine IsSeqClosed.isClosed fun {u v} hu huv ↦ ?_
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_toAEEqFun huv).exists_seq_tendsto_ae
+  obtain ⟨ns, -, hae⟩ := huv.tendstoInMeasure_toAEEqFun.exists_seq_tendsto_ae
   exact aefinStronglyMeasurable_of_tendsto_ae (fun n ↦ hu (ns n)) hae
 
 end L1AddLinfty
