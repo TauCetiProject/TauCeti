@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 import TauCeti.Analysis.Fourier.TestFunctionDensity
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Vanishing of shrinking frequency cutoffs
