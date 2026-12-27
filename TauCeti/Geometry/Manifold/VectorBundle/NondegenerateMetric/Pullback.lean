@@ -128,6 +128,6 @@ theorem isLocalIsometry_pullback (g : ContMDiffNondegenerateMetric (I := J) (M :
 theorem IsLocalIsometry.eq_pullback {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
     {g' : ContMDiffNondegenerateMetric (I := J) (M := N)} (h : g.IsLocalIsometry g' f) :
     g = g'.pullback (h.contMDiff.of_le (by simp)) h.isInvertible_mfderiv :=
-  ext fun x v w ↦ (h.apply_mfderiv x v w).symm
+  ext fun x v w ↦ (h.apply_mfderiv x v w).symm.trans (pullback_apply ..).symm
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
