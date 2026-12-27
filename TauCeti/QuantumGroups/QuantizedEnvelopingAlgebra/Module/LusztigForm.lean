@@ -277,14 +277,14 @@ private theorem twist_negativeHalf_smul_highestVector {ν : ι →₀ ℕ} {x : 
 private theorem span_integrableRelations_le_comap_twist :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap (twistHom hq).toSemilinearMap := by
-  refine span_integrableRelations_le_comap_of_fix_torus (twist hq).toAlgHom (twist_k hq)
-    (fun i => ?_) (fun i => ?_)
+  refine (twist hq).toAlgHom.span_integrableRelations_le_comap_of_fix_torus
+    (twist_k hq) (fun i => ?_) (fun i => ?_)
   · simp only [AlgEquiv.toAlgHom_apply, twist_e, normalizedE_def]
     exact Submodule.smul_of_tower_mem _ _ (Submodule.smul_mem _ _
       (Submodule.mem_span_singleton_self _))
   · simp only [map_pow, AlgEquiv.toAlgHom_apply, twist_f, normalizedF_def, smul_pow]
-    exact Submodule.smul_of_tower_mem _ _ (mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
-      (by simpa [zpow_two] using f_mul_simpleK D q i i) _)
+    exact Submodule.smul_of_tower_mem _ _ (mul_pow_mem_span_singleton_of_mul_eq_smul_mul
+      (f_mul_simpleK D q i i) _)
 
 /-- The `K`-linear map `S` of `V(λ)` with `S(P u_λ) = θ(P) u_λ`. -/
 private def twistMap : V →ₗ[K] V where

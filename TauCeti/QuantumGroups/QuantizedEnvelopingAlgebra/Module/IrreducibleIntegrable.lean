@@ -348,6 +348,7 @@ theorem integrableKernel_eq_iSup_span_quantumDividedPower {t : ι → K}
   exact ((h i).isUnit.inv).map (algebraMap K H)
 
 /-- The half-algebra comparison transports the left ideal of highest-weight relations. -/
+@[simp]
 theorem halfEquivInv_symm_mem_integrableKernel_iff (lam : X) (hq : q ≠ 0)
     (x : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
     (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)

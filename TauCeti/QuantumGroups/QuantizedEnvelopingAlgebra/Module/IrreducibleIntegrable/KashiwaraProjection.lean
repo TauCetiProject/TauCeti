@@ -37,26 +37,25 @@ private theorem span_integrableRelations_le_comap_kashiwaraEquiv :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap
         (kashiwaraEquiv D q).toAlgHom.toRingHom.toSemilinearMap := by
-  refine span_integrableRelations_le_comap_of_fix_torus _ (kashiwaraEquiv_k D q)
-    (fun i => ?_) (fun i => ?_)
+  refine (kashiwaraEquiv D q).toAlgHom.span_integrableRelations_le_comap_of_fix_torus
+    (kashiwaraEquiv_k D q) (fun i => ?_) (fun i => ?_)
   · simp only [AlgEquiv.toAlgHom_apply, kashiwaraEquiv_e, normalizedE_def]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · simp only [map_pow, AlgEquiv.toAlgHom_apply, kashiwaraEquiv_f, normalizedF_def]
-    exact mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
-      (by simpa [zpow_two] using f_mul_simpleK D q i i) _
+    exact mul_pow_mem_span_singleton_of_mul_eq_smul_mul
+      (f_mul_simpleK D q i i) _
 
 private theorem span_integrableRelations_le_comap_kashiwaraEquiv_symm :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap
         (kashiwaraEquiv D q).symm.toAlgHom.toRingHom.toSemilinearMap := by
-  refine span_integrableRelations_le_comap_of_fix_torus _ (kashiwaraEquiv_symm_k D q)
-    (fun i => ?_) (fun i => ?_)
+  refine (kashiwaraEquiv D q).symm.toAlgHom.span_integrableRelations_le_comap_of_fix_torus
+    (kashiwaraEquiv_symm_k D q) (fun i => ?_) (fun i => ?_)
   · simp only [AlgEquiv.toAlgHom_apply, kashiwaraEquiv_symm_e]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · simp only [map_pow, AlgEquiv.toAlgHom_apply, kashiwaraEquiv_symm_f]
-    exact mul_pow_mem_span_singleton_of_mul_eq_sq_smul_mul
-      (r := (q ^ D.symmetrizer i)⁻¹)
-      (by simpa [zpow_neg, zpow_two, inv_pow] using f_mul_simpleKInv D q i i) _
+    exact mul_pow_mem_span_singleton_of_mul_eq_smul_mul
+      (f_mul_simpleKInv D q i i) _
 
 private theorem kashiwaraEquiv_smul_highestVector_eq_zero_iff (x : U) :
     kashiwaraEquiv D q x • highestVector D q lam = 0 ↔ x • highestVector D q lam = 0 := by
@@ -79,7 +78,7 @@ local notation "Φ" => halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_sy
 
 /-- Kashiwara's projection `π_λ : f → V(λ)`, given by `x ↦ κ(x) u_λ`. -/
 noncomputable def kashiwaraProjection : H' →ₗ[K] IrreducibleIntegrable D q lam :=
-  ((LinearMap.toSpanSingleton U _ u).restrictScalars K) ∘ₗ (kashiwaraEmbedding D hq).toLinearMap
+  (kashiwaraEmbedding D hq).toLinearMap.smulRight u
 
 /-- The projection evaluates the embedded element on the highest-weight vector. -/
 theorem kashiwaraProjection_apply (x : H') :
@@ -98,12 +97,12 @@ theorem kashiwaraProjection_mul (x y : H') :
       kashiwaraEmbedding D hq x • kashiwaraProjection lam hq y := by
   simp only [kashiwaraProjection_apply, map_mul, mul_smul]
 
-/-- The projection intertwines left multiplication by a simple generator with the action of
-`fᵢ = Fᵢ Kᵢ` on `V(λ)`. -/
-theorem kashiwaraProjection_generator_mul (i : ι) (x : H') :
-    kashiwaraProjection lam hq (halfGenerator _ (cartanBraiding_symm D q⁻¹) i * x) =
-      normalizedF D q i • kashiwaraProjection lam hq x := by
-  rw [kashiwaraProjection_mul, kashiwaraEmbedding_generator]
+/-- A simple generator projects to the action of `fᵢ = Fᵢ Kᵢ` on the highest-weight vector. -/
+@[simp]
+theorem kashiwaraProjection_generator (i : ι) :
+    kashiwaraProjection lam hq (halfGenerator _ (cartanBraiding_symm D q⁻¹) i) =
+      normalizedF D q i • u := by
+  rw [kashiwaraProjection_apply, kashiwaraEmbedding_generator]
 
 /-- For a vector of degree `ν`, Kashiwara's projection is Lusztig's evaluation multiplied by
 `q^(c(ν) + ⟨λ, κ_ν⟩)`. -/
