@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -63,7 +64,9 @@ level-by-level solution of Poisson's equation.
 ## Main results
 
 * `TauCeti.SierpinskiGasket.energyForm_eq_sum_edges`: `E_m(u, v)` as a sum over the edges.
-* `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
+* `TauCeti.SierpinskiGasket.energyForm_succ` and
+  `TauCeti.SierpinskiGasket.energyForm_add_eq_sum_comp_wordMap`: the self-similar identity for the
+  level forms, for the cells of level `1` and of level `m`.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
@@ -162,6 +165,21 @@ theorem energyForm_succ (m : ℕ) (u v : Plane → ℝ) :
   induction e using Sym2.ind with
   | _ x y =>
     simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
+    ring
+
+/-- **The self-similar identity over words.** The level-`(m + n)` form of `u` and `v` is `(5/3)^m`
+times the sum, over the words `w` of length `m`, of the level-`n` forms of their restrictions to the
+cells `F_w`. -/
+theorem energyForm_add_eq_sum_comp_wordMap (m n : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + n) u v = (5 / 3 : ℝ) ^ m * ∑ w : Fin m → Fin 3,
+      energyForm n (u ∘ sierpinskiIFS.wordMap (List.ofFn w))
+        (v ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  induction m generalizing u v with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.succ_add, energyForm_succ, Fintype.sum_piFinSucc]
+    simp only [ih, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, IFS.wordMap_cons,
+      sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
     ring
 
 /-- The level-`0` form is the sum of the products of the differences along the three sides of
