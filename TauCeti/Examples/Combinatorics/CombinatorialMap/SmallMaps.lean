@@ -85,6 +85,17 @@ theorem isPlanar_digon : digon.IsPlanar := by
 /-- Two disjoint edges `{0, 1}` and `{2, 3}`, with four vertices. -/
 @[expose] def twoEdges : CombinatorialMap (Fin 4) := ofFinFour 1
 
+/-- Two disjoint edges have Euler characteristic `4`. -/
+theorem eulerChar_twoEdges : twoEdges.eulerChar = 4 := by
+  rw [← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedEulerChar_eq]
+  decide +kernel
+
+/-- Two disjoint edges do not form a connected map. -/
+theorem not_isConnected_twoEdges : ¬ twoEdges.IsConnected := by
+  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _), toPermutationTriple_refl]
+  decide +kernel
+
 /-- The figure eight: two loops side by side at one vertex, with rotation `(0 1 2 3)`. -/
 @[expose] def figureEight : CombinatorialMap (Fin 4) := ofFinFour (finRotate 4)
 
@@ -144,10 +155,15 @@ def edgeAndTorus : CombinatorialMap (Fin 6) where
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
 
--- The single edge beside the torus map has `χ = 2 + 0` but is not planar.
-example : edgeAndTorus.eulerChar = 2 ∧ ¬ edgeAndTorus.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, ← eulerChar_toPermutationTriple _ (Equiv.refl _),
-    toPermutationTriple_refl, ← PermutationTriple.computedEulerChar_eq]
+/-- The single edge beside the torus map has Euler characteristic `2 + 0`. -/
+theorem eulerChar_edgeAndTorus : edgeAndTorus.eulerChar = 2 := by
+  rw [← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedEulerChar_eq]
+  decide +kernel
+
+/-- The single edge beside the torus map is not planar. -/
+theorem not_isPlanar_edgeAndTorus : ¬ edgeAndTorus.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
   decide +kernel
 
 end TauCeti.Examples.SmallMaps
