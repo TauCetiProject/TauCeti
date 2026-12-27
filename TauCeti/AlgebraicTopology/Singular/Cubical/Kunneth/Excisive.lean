@@ -133,9 +133,7 @@ triple, with `A × Y ∪ X × B` and `X × B` realized as preimages of `A` and `
 private def prodExcisionPairToInnerPair :
     (ofSubset A).prodExcisionPair (ofSubset B) ⟶
       TopTriple.innerPair.obj (prodUnionTripleSnd A B) :=
-  TopPair.ofHom (TopCat.isoOfHomeo (Homeomorph.setCongr (by
-      -- The ambient space `(ofSubset A).fst ⊗ (ofSubset B).fst` of `prodSubspace` is `X ⊗ Y`.
-      rw [prodSubspace, range_ofSubset_map, range_ofSubset_map]; rfl))).hom
+  TopPair.ofHom (TopCat.isoOfHomeo (Homeomorph.setCongr (prodSubspace_ofSubset A B))).hom
     (TopCat.ofHom ⟨fun x ↦ ⟨(x.1, x.2.val), x.2.property⟩, by fun_prop⟩)
     (by ext x; exact Subtype.ext ((ofSubset A).coe_prodSubspaceInr_apply (ofSubset B) x).symm)
 

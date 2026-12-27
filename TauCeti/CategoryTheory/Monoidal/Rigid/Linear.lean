@@ -10,21 +10,20 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
 /-!
-# Linearity of rigid dual functors
+# Additivity and linearity of rigid dual functors
 
-The instance `TauCeti.instLinearDoubleRightDualFunctor` makes the double right dual functor linear
-over the ground semiring of a linear monoidal category. Rescaling a double-dual structure map
+The instance `TauCeti.instAdditiveDoubleRightDualFunctor` makes the double right dual functor of a
+preadditive monoidal category additive, and `TauCeti.instLinearDoubleRightDualFunctor` makes it
+linear over the ground semiring of a linear monoidal category. Rescaling a double-dual structure map
 by `r` therefore rescales its composite with its double dual by `r ^ 2`. This turns normalization
 into a square-root problem and allows the two signed lifts to be classified for objects with scalar
 endomorphisms over an algebraically closed field of characteristic different from two.
-The instance uses
-`TauCeti.doubleRightDualFunctor_map` and `TauCeti.rightAdjointMate_smul`.
+The instances use
+`TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
+`TauCeti.rightAdjointMate_smul`.
 
 The instance `TauCeti.instFiniteDimensionalEndRightDual` transports finite-dimensionality of
 `End(X)` to `End(Xᘁ)` through the linear right-adjoint-mate map.
-
-The instance `TauCeti.instAdditiveDoubleRightDualFunctor` makes the double right dual functor
-additive in a preadditive monoidal category, using additivity of the right-adjoint-mate map.
 -/
 
 public section
@@ -35,6 +34,15 @@ namespace TauCeti
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
 
+/-- The double right dual functor is additive in a preadditive monoidal category. -/
+instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive C] :
+    (doubleRightDualFunctor C).Additive where
+  map_add {X Y f g} := by
+    have h : (f + g)ᘁᘁ = fᘁᘁ + gᘁᘁ := by simp only [rightAdjointMate_add]
+    -- The functor takes a morphism to its double right adjoint mate by definition
+    -- (`TauCeti.doubleRightDualFunctor_map`).
+    exact h
+
 /-- The double right dual functor is linear in a linear monoidal category. -/
 instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive C]
     [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C] :
@@ -44,16 +52,6 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
     have hmap : r • (doubleRightDualFunctor C).map f = r • fᘁᘁ :=
       congrArg (fun g : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ ↦ r • g) (doubleRightDualFunctor_map f)
     exact (doubleRightDualFunctor_map (r • f)).trans (h.trans hmap.symm)
-
-/-- The double right dual functor is additive in a preadditive monoidal category. -/
-instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive C] :
-    (doubleRightDualFunctor C).Additive where
-  map_add := by
-    intro X Y f g
-    simp only [doubleRightDualFunctor_map, rightAdjointMate_add]
-    -- Both remaining mate expressions use the same chosen right duals;
-    -- after mate additivity their equality is definitional.
-    rfl
 
 /-- The endomorphisms of a right dual are finite-dimensional whenever the endomorphisms of the
 original object are finite-dimensional. -/

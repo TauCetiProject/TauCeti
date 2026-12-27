@@ -5,8 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Morphism
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
+public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.PointCentralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
+import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The algebraic `σ`-centralizer of a decent point over `Breve E`
@@ -20,7 +28,11 @@ decent point `b₀` of `G(E_r)`, and the functor
 `J_b : A ↦ {g ∈ G(A ⊗[E] Breve E) | b σ(g) = g b}`
 
 of `E`-algebras `A` is represented by an affine group over `E`, the `σ`-centralizer of `b₀`. It is
-of finite type if `G` is.
+of finite type if `G` is, and smooth if `G` is.
+
+If `ϖ` is a uniformizer, then over `Breve E` the affine group `J_b` becomes isomorphic to the
+centralizer of the Newton morphism `ν_b` in `G_{Breve E}`. So, for `G` of finite type, `J_b` and `G`
+become isomorphic over `Breve E` if and only if `b` is basic.
 
 ## Main definitions and results
 
@@ -30,6 +42,14 @@ of finite type if `G` is.
   `G(E_r)`, as an affine group over `E`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: if the image `b` of `b₀` is
   decent of period `r` for `ϖ`, then this affine group represents the functor `J_b` above.
+  `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsIso` is the isomorphism of functors.
+* `TauCeti.MaxUnramifiedCompletion.smooth_frobeniusCentralizer`: smoothness.
+* `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerBaseChangeIso`: the isomorphism over
+  `Breve E` of `J_b` with the centralizer of `ν_b`, described on points by
+  `mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv` and, in the other direction, by
+  `mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom` in the same namespace.
+* `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic`: `J_b`
+  and `G` are isomorphic over `Breve E` if and only if the class of `b` is basic.
 
 ## References
 
@@ -162,6 +182,202 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
   rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
   exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
 
+/-- **The affine group `frobeniusCentralizer b₀` represents the functor `J_b`**, for the image `b`
+of `b₀` in `G(Breve E)`: the identifications `frobeniusCentralizerPointsMulEquiv`, as an isomorphism
+of group-valued functors on commutative `E`-algebras. -/
+noncomputable def frobeniusCentralizerPointsIso :
+    HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀) ≅
+      AlgHom.twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E)
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
+  let e (A : CommAlgCat.{w} E) := (frobeniusCentralizerPointsMulEquiv h hϖ A).trans <|
+    MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
+  NatIso.ofComponents (fun A ↦ (e A).toGrpIso) <| by
+    intro A B φ
+    exact AlgHom.twistedCentralizerFunctor_naturality
+      (F := HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀))
+      (frobenius E : Breve E →ₐ[E] Breve E) φ (e A).toMonoidHom (e B).toMonoidHom fun x ↦
+        (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm
+
+/-- The component of `frobeniusCentralizerPointsIso` at `A` is
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_hom_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).hom.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toMonoidHom :=
+  (rfl)
+
+/-- The component of the inverse of `frobeniusCentralizerPointsIso` at `A` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_inv_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).symm.toMonoidHom :=
+  (rfl)
+
+/-- On points, `frobeniusCentralizerPointsIso` is `frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_hom_app` already rewrites its
+left side. -/
+theorem coe_frobeniusCentralizerPointsIso_hom_app_apply (A : CommAlgCat.{w} E)
+    (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
+    Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange (frobenius E) A
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))
+      ((frobeniusCentralizerPointsIso h hϖ).hom.app A x) =
+        frobeniusCentralizerPointsMulEquiv h hϖ A x :=
+  (rfl)
+
+/-- On points, the inverse of `frobeniusCentralizerPointsIso` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_inv_app` already rewrites its
+left side. -/
+theorem frobeniusCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{w} E)
+    (y : AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A y =
+      (frobeniusCentralizerPointsMulEquiv h hϖ A).symm
+        (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _) y) :=
+  (rfl)
+
 end Points
+
+section BaseChange
+
+variable {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
+
+/-- If the image of `b₀` is decent of period `r` with cocharacter `l`, for a unit `π`, then the norm
+of `b₀` is `l(π)`. The number of factors is written as the order of the Frobenius of `E_r`. -/
+private theorem twistedNorm_orderOf_eq {π : (Breve E)ˣ}
+    (h : IsDecentPoint (frobenius E) π
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) r l) :
+    AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) ((AlgHom.mapValue
+        ((frobeniusAlgEquiv (K := E) (L := unr[E, r]) : _ ≃ₐ[E] _) : _ →ₐ[E] _)).twistedNorm
+          (orderOf (frobeniusAlgEquiv (K := E) (L := unr[E, r]))) b₀)) =
+      Cocharacter.pointsHom (Breve E) l π := by
+  rw [AlgHom.mapValue_twistedNorm unramifiedExtensionEmbedding_comp_frobeniusAlgEquiv,
+    orderOf_frobeniusAlgEquiv, IsUnramified.inertiaDegree_eq_finrank,
+    finrank_unramifiedExtension h.pos.ne', h.twistedNorm_eq]
+
+/-- **The `σ`-centralizer of a decent point of a smooth group is smooth.** Here the image of `b₀` in
+`G(Breve E)` is decent of period `r`, for any unit `π` of `Breve E`. -/
+theorem smooth_frobeniusCentralizer [Algebra.Smooth E H] {π : (Breve E)ˣ}
+    (h : IsDecentPoint (frobenius E) π
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) r l) :
+    Algebra.Smooth E (frobeniusCentralizer b₀) := by
+  -- Over `Breve E` the group becomes the centralizer of the point `l(π)`.
+  let i := CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E)
+    (unramifiedExtensionEmbedding E r) (fun _ ↦ by simp) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
+    (congrArg (fun x ↦ HopfIdeal.pointCentralizer {x}) (twistedNorm_orderOf_eq h))
+  have := Cocharacter.smooth_quotient_pointCentralizer_singleton_pointsHom (K := Breve E)
+    (H := Breve E ⊗[E] H) l π
+  exact (CommHopfAlgCat.smooth_baseChange_iff (K := Breve E)).1 <|
+    Algebra.Smooth.of_equiv (_root_.CommHopfAlgCat.ofIso i.symm).toAlgEquiv
+
+section Newton
+
+variable {π : 𝒪[E]} (hπ : Irreducible π) (hϖ : (ϖ : E) = π)
+  (h : IsDecentPoint (frobenius E) (Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ)
+    (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) r l)
+
+include hπ hϖ h in
+/-- The centralizer in `G_{Breve E}` of the norm of `b₀` is the centralizer of `ν_b`. -/
+private theorem pointCentralizer_twistedNorm_eq :
+    HopfIdeal.pointCentralizer {(AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) ((AlgHom.mapValue
+        ((frobeniusAlgEquiv (K := E) (L := unr[E, r]) : _ ≃ₐ[E] _) : _ →ₐ[E] _)).twistedNorm
+          (orderOf (frobeniusAlgEquiv (K := E) (L := unr[E, r]))) b₀)))} =
+      BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
+        (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)) := by
+  have hunit (n : ℤ) (hn : n ≠ 0) :
+      IsUnit (1 - ((Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ ^ n : (Breve E)ˣ) :
+        Breve E)) := by
+    refine isUnit_iff_ne_zero.2 fun h0 ↦ one_ne_zero (α := Breve E) ?_
+    exact eq_zero_of_frobenius_pow_eq_zpow_mul (hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne) 1 n
+      hn 1 (by simpa using sub_eq_zero.1 h0)
+  rw [twistedNorm_orderOf_eq h]
+  exact (Cocharacter.pointCentralizer_singleton_pointsHom (R := Breve E) (H := Breve E ⊗[E] H) l
+    hunit).trans <|
+      h.leviDefiningHopfIdeal_eq_centralizerHopfIdeal_maxUnramifiedCompletion_newtonHom hπ
+        (by rw [Units.coe_map, MonoidHom.coe_ofClass, hϖ])
+
+/-- **Over `Breve E`, the `σ`-centralizer is the centralizer of the Newton morphism.** Let `ϖ` be a
+uniformizer of `E`, and let the image `b` of `b₀` in `G(Breve E)` be decent of period `r` for `ϖ`.
+The base change to `Breve E` of the affine group `J_b` over `E` is isomorphic to the centralizer in
+`G_{Breve E}` of the Newton morphism `ν_b`. -/
+noncomputable def frobeniusCentralizerBaseChangeIso :
+    CommHopfAlgCat.baseChange (K := Breve E) (frobeniusCentralizer b₀) ≅
+      _root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
+        (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
+          (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) :=
+  CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E) (unramifiedExtensionEmbedding E r)
+    (fun _ ↦ by simp) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
+    (pointCentralizer_twistedNorm_eq hπ hϖ h)
+
+/-- On points, the isomorphism `frobeniusCentralizerBaseChangeIso`, followed by the inclusion of the
+centralizer of `ν_b` into `G_{Breve E}`, sends `g ∈ G(A ⊗[E] Breve E)` with `b σ(g) = g b` to its
+image in `G(A)` under the multiplication `A ⊗[E] Breve E → A`, for every `Breve E`-algebra `A`. -/
+theorem mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv {A : Type w} [CommRing A]
+    [Algebra E A] [Algebra (Breve E) A] [IsScalarTower E (Breve E) A]
+    (y : WithConv (CommHopfAlgCat.baseChange (K := Breve E) (frobeniusCentralizer b₀)
+      →ₐ[Breve E] A)) :
+    BialgHom.mapDomain (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫
+        (frobeniusCentralizerBaseChangeIso hπ hϖ h).inv).hom y =
+      AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+        (AlgHom.mapValue (Algebra.TensorProduct.productMap (.id E A)
+            (IsScalarTower.toAlgHom E (Breve E) A))
+          (frobeniusCentralizerPointsMulEquiv h (hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne) A
+            ((AlgHom.baseChangePointsMulEquiv (k := E)).symm y))) := by
+  rw [coe_frobeniusCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue,
+    AlgHom.productMap_comp_lTensor]
+  unfold frobeniusCentralizerBaseChangeIso
+  exact (CommHopfAlgCat.mapDomain_mkQuotient_comp_sigmaCentralizerBaseChangeIso_inv
+    (T := Breve E) ..).trans (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..)
+
+/-- On points, `frobeniusCentralizerBaseChangeIso` sends a point `x` of the centralizer of `ν_b`
+over a `Breve E`-algebra `A` to the point `g ∈ G(A ⊗[E] Breve E)` of `J_b` whose image in `G(A)`
+under the multiplication `A ⊗[E] Breve E → A` is `x`. -/
+theorem mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom {A : Type w}
+    [CommRing A] [Algebra E A] [Algebra (Breve E) A] [IsScalarTower E (Breve E) A]
+    (x : WithConv (_root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
+      (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
+        (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) →ₐ[Breve E] A)) :
+    AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+        (AlgHom.mapValue (Algebra.TensorProduct.productMap (.id E A)
+            (IsScalarTower.toAlgHom E (Breve E) A))
+          (frobeniusCentralizerPointsMulEquiv h (hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne) A
+            ((AlgHom.baseChangePointsMulEquiv (k := E)).symm
+              (BialgHom.mapDomain (frobeniusCentralizerBaseChangeIso hπ hϖ h).hom.hom x)))) =
+      BialgHom.mapDomain
+        (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _).hom x := by
+  rw [coe_frobeniusCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue,
+    AlgHom.productMap_comp_lTensor]
+  unfold frobeniusCentralizerBaseChangeIso
+  exact (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..).symm.trans
+    (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv_mapDomain_hom (T := Breve E) ..)
+
+include hπ hϖ h in
+/-- **`J_b` is a form of `G` exactly when `b` is basic.** Let `G` be of finite type, let `ϖ` be a
+uniformizer of `E`, and let the image `b` of `b₀` in `G(Breve E)` be decent of period `r` for `ϖ`.
+Then `J_b` and `G` become isomorphic over `Breve E` if and only if the class of `b` is basic. -/
+theorem nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic [Algebra.FiniteType E H] :
+    Nonempty (CommHopfAlgCat.baseChange (K := Breve E) (frobeniusCentralizer b₀) ≅
+        CommHopfAlgCat.baseChange (K := Breve E) (.of E H)) ↔
+      KottwitzSet.IsBasic
+        (.mk _ (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) : KottwitzSet E H) := by
+  have : IsNoetherianRing (Breve E ⊗[E] H) :=
+    Algebra.FiniteType.isNoetherianRing (Breve E) (Breve E ⊗[E] H)
+  let i := frobeniusCentralizerBaseChangeIso hπ hϖ h
+  calc _ ↔ _ := i.isoCongrLeft.nonempty_congr
+    _ ↔ _ := _root_.CommHopfAlgCat.nonempty_quotient_iso_iff (H := .of (Breve E) (Breve E ⊗[E] H))
+    _ ↔ _ := BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
+      (H := Breve E ⊗[E] H) _
+    _ ↔ _ := KottwitzSet.isBasic_mk_iff.symm
+
+end Newton
+
+end BaseChange
 
 end TauCeti.MaxUnramifiedCompletion

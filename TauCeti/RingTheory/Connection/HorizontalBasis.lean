@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.Module
 public import TauCeti.RingTheory.Connection.Basic
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # Bases of horizontal sections
@@ -68,18 +69,8 @@ theorem span_eq_top_iff_exists_basis {R A Ω M : Type*} [CommSemiring R] [CommRi
     [Module.Finite A M] [Module.Flat A M] {d : Derivation R A Ω}
     (c : ModuleConnection d M) : Submodule.span A {m | c m = 0} = ⊤ ↔
       ∃ b : Module.Basis (Fin (Module.finrank A M)) A M, ∀ i, c (b i) = 0 := by
-  constructor
-  · intro h
-    have : Module.Free A M := Module.free_of_flat_of_isLocalRing
-    have : Module.FinitePresentation A M := Module.finitePresentation_of_projective A M
-    obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
-      (Subtype.val : {m | c m = 0} → M) (by rwa [Subtype.range_coe])
-    have := Module.Finite.finite_basis b
-    have := Fintype.ofFinite κ
-    refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
-    rw [Module.Basis.reindex_apply, hb]
-    exact (a _).property
-  · rintro ⟨b, hb⟩
-    exact top_le_iff.mp (b.span_eq ▸ Submodule.span_mono (Set.range_subset_iff.mpr hb))
+  refine ⟨IsLocalRing.exists_basis_forall_mem_of_span_eq_top, ?_⟩
+  rintro ⟨b, hb⟩
+  exact top_le_iff.mp (b.span_eq ▸ Submodule.span_mono (Set.range_subset_iff.mpr hb))
 
 end TauCeti.ModuleConnection

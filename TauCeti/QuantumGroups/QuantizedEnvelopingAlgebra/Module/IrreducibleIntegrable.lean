@@ -56,6 +56,8 @@ particular `u_λ ≠ 0`.
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
   type-1 weight module.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_irreducibleIntegrable`: the positive
+  half acts locally finitely on `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot`:
   for generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_self`: for generic `q`,
@@ -76,6 +78,8 @@ particular `u_λ ≠ 0`.
   `finrank_weightSpace_irreducibleIntegrable_zero`: for generic `q` its only weight is `0`,
   and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
   for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.zeroBasis`: the highest vector as a
+  basis of `V(0)`, for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
   `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
@@ -292,6 +296,12 @@ theorem isTypeOneWeightModule_irreducibleIntegrable :
   isTypeOneWeightModule_of_span_singleton_eq_top highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector
 
+/-- The positive half acts locally finitely on `V(λ)`. -/
+theorem isPositiveLocallyFinite_irreducibleIntegrable :
+    IsPositiveLocallyFinite D q (IrreducibleIntegrable D q lam) :=
+  isPositiveLocallyFinite_of_span_singleton_eq_top highestVector_mem_weightSpace
+    e_smul_highestVector span_highestVector
+
 /-- For generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`: if `V(λ)_μ ≠ 0` then `λ - μ` is a sum
 of simple roots. -/
 theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
@@ -300,9 +310,8 @@ theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
     lam - μ ∈ AddSubmonoid.closure (Set.range D.root) := by
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector h
-  rw [← hγ, add_sub_cancel_left, Finsupp.linearCombination_apply, Finsupp.sum]
-  exact sum_mem fun i _ =>
-    nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self i)) (γ i)
+  rw [← hγ, add_sub_cancel_left]
+  exact D.degreeWeight_mem_closure γ
 
 /-- For generic `q`, the highest weight space is the line through the highest vector:
 `V(λ)_λ = K u_λ`. -/
@@ -490,6 +499,17 @@ theorem finrank_weightSpace_irreducibleIntegrable_zero [DecidableEq X]
       hq).pairwiseDisjoint hnu
     rw [Function.onFun, htop, disjoint_top] at hdisj
     rw [hdisj, finrank_bot]
+
+/-- The highest vector as a basis of `V(0)`, for `q ≠ 0`. -/
+def IrreducibleIntegrable.zeroBasis (D : CartanDatum ι X Y) (hq : q ≠ 0) :
+    Basis (Fin 1) K (IrreducibleIntegrable D q (0 : X)) :=
+  FiniteDimensional.basisSingleton (Fin 1) (finrank_irreducibleIntegrable_zero hq)
+    (highestVector D q 0) (highestVector_ne_zero hq D.isDominant_zero)
+
+@[simp]
+theorem IrreducibleIntegrable.zeroBasis_apply (hq : q ≠ 0) (n : Fin 1) :
+    zeroBasis D hq n = highestVector D q 0 :=
+  FiniteDimensional.basisSingleton_apply ..
 
 /-! ### Homomorphisms between the modules `V(λ)` -/
 

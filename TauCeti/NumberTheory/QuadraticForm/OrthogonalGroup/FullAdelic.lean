@@ -12,8 +12,11 @@ public import TauCeti.NumberTheory.QuadraticForm.OrthogonalGroup.FiniteAdelic
 
 For a rational quadratic space and compatible compact-open reference subgroups, the full adelic
 point group is the product of its real point group with its finite adelic point group. The real
-factor has no integrality condition. The product topology uses the canonical local group
-topologies and the restricted-product topology at the finite places.
+factor has no integrality condition. The finite factor is the restricted product relative to the
+reference subgroups `U`: it is the finite adelic group of the quadratic space when they are the
+stabilisers of a fixed lattice at almost every prime, and can be smaller otherwise. The product
+topology uses the canonical local group topologies and the restricted-product topology at the finite
+places.
 
 The real factor is retained for the study of rational diagonal points in the full adeles.
 
@@ -70,15 +73,20 @@ noncomputable section
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 variable {Q : QuadraticForm ℚ V} (U : OrthogonalCompactOpens Q)
 
-/-- The full adelic orthogonal group `O(V)(𝔸)`, with its unrestricted real factor. -/
+/-- The full adelic orthogonal group of the tuple `U`: the real orthogonal group times the finite
+adelic group `U.finiteAdelicOrthogonal`. It is `O(V)(𝔸)` when the reference subgroups are the
+stabilisers of a fixed lattice at almost every prime. -/
 abbrev fullAdelicOrthogonal : Type _ :=
   RestrictedProductGroupWithFactor (orthogonalGroup (Q.baseChange ℝ)) U.orthogonal
 
-/-- The full adelic special orthogonal group `SO(V)(𝔸)`, with its unrestricted real factor. -/
+/-- The full adelic special orthogonal group of the tuple `U`: the real special orthogonal group
+times `U.finiteAdelicSpecialOrthogonal`. It is `SO(V)(𝔸)` under the same condition. -/
 abbrev fullAdelicSpecialOrthogonal : Type _ :=
   RestrictedProductGroupWithFactor (specialOrthogonalGroup (Q.baseChange ℝ)) U.specialOrthogonal
 
-/-- The full adelic Spin group `Spin(V)(𝔸)`, with its unrestricted real factor. -/
+/-- The full adelic Spin group of the tuple `U`: the real Spin group times `U.finiteAdelicSpin`. It
+is `Spin(V)(𝔸)` when the reference subgroups are the integral Spin subgroups of a fixed lattice at
+almost every prime. -/
 abbrev fullAdelicSpin : Type _ :=
   RestrictedProductGroupWithFactor (spinGroup (Q.baseChange ℝ)) U.spin
 
