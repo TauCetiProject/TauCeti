@@ -179,7 +179,7 @@ theorem simpleTensorBasis_eq_sum_braiding (a b c : ι) (i : Fin (N.N a b c)) :
   obtain ⟨j, rfl⟩ := (Model.simpleTensorIndexEquiv (P := P.toPreFSymbols) b a c).surjective w
   rw [Matrix.mulVec_single_one, Matrix.col_apply, Model.simpleTensorIndexEquiv_apply,
     Model.simpleTensorIndexEquiv_apply, braiding_inv_entry, Finset.sum_apply]
-  simp [Model.simpleTensorBasis_apply_default]
+  simp
 
 end FusionVectors
 

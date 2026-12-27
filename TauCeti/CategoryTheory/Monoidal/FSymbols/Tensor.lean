@@ -800,6 +800,7 @@ theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
 
 /-- The entries of a standard fusion vector `simple a ⊗ simple b ⟶ simple c`: the entry at the basis
 vector of the fusion channel `i` is `1` for the vector of `i`, and the others vanish. -/
+@[simp]
 theorem simpleTensorBasis_apply_default (a b c : ι) (i : Fin (N.N a b c))
     (w : (simple P a ⊗ simple P b).basis c) :
     simpleTensorBasis (P := P) a b c i c w default =

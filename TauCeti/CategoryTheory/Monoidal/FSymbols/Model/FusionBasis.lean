@@ -80,7 +80,7 @@ theorem homSimpleEquiv_simpleTensorBasis_whiskerRight_comp (a b c d e : ι)
   by_cases he : e' = e
   · subst he
     by_cases hi : i' = i <;> by_cases hj : j' = j <;>
-      simp [simpleTensorBasis_apply_default, hi, hj]
+      simp [hi, hj]
   · simp [he]
 
 /-- The standard right composite `(a ◁ φ^{bc→f}_k) ≫ φ^{af→d}_l` is the coordinate vector of the
@@ -106,7 +106,7 @@ theorem homSimpleEquiv_whiskerLeft_simpleTensorBasis_comp (a b c d f : ι)
   by_cases hf : f' = f
   · subst hf
     by_cases hk : k' = k <;> by_cases hl : l' = l <;>
-      simp [simpleTensorBasis_apply_default, hk, hl]
+      simp [hk, hl]
   · simp [hf]
 
 /-- **The composite rule for the standard bases.** In the model of pre-F-symbols `P`, the left
