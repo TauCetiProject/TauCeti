@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Terminal
+import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.Algebra.Homology.Functor.AsFunctor
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.CostructuredArrow
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.DerivedColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Quillen's Theorem A in homology
@@ -65,15 +67,12 @@ variable {C D : Type u} [Category.{v} C] [Category.{v} D] {A : Type u'} [Categor
 local instance (q : ℕ) : HasCoproductsOfShape (ComposableArrows C q) A :=
   inferInstanceAs (HasCoproductsOfShape ((nerve C) _⦋q⦌) A)
 
-local instance (a b : D) : HasCoproductsOfShape (a ⟶ b) A := by
-  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
-  infer_instance
+local instance (a b : D) : HasCoproductsOfShape (a ⟶ b) A :=
+  hasCoproductsOfShape_of_small.{max u v} A _
 
-local instance [Abelian A] : HasColimitsOfShape D A := by
-  have : HasColimitsOfSize.{max u v, max u v} A :=
-    has_colimits_of_hasCoequalizers_and_coproducts
-  have : HasColimitsOfSize.{v, u} A := hasColimitsOfSizeShrink.{v, u} A
-  infer_instance
+local instance [Abelian A] : HasColimitsOfShape D A :=
+  have := has_colimits_of_hasCoequalizers_and_coproducts.{max u v} (C := A)
+  hasColimitsOfShape_of_essentiallySmall.{max u v} D A
 
 namespace CategoryTheory.Functor
 
@@ -182,11 +181,11 @@ private lemma isZero_categoryHomology_costructuredArrowChains (q n : ℕ) :
     IsZero (categoryHomology ((costructuredArrowChains F R).asHomologicalComplex.X q) (n + 1)) := by
   -- The term in degree `q` is `costructuredArrowChainsX F R q` by definition.
   change IsZero (categoryHomology (costructuredArrowChainsX F R q) (n + 1))
-  rw [IsZero.iff_id_eq_zero, ← categoryHomologyMap_id,
-    ← costructuredArrowChainsSection_comp_retraction, categoryHomologyMap_comp,
-    (isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint
-      (fun s : ComposableArrows C q ↦ F.obj (s.obj (Fin.last q))) (fun _ ↦ R) n).eq_of_tgt
-      (categoryHomologyMap _ _) 0, zero_comp]
+  let r : Retract (costructuredArrowChainsX F R q) (∐ freeChains F R q) :=
+    ⟨costructuredArrowChainsSection F R q, costructuredArrowChainsRetraction F R q,
+      costructuredArrowChainsSection_comp_retraction F R q⟩
+  exact ObjectProperty.prop_of_retract IsZero (r.map (categoryHomologyFunctor D A (n + 1)))
+    (isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint _ _ n)
 
 /-- The chains in degree `q` of the nerve of `C` as a cocone under those of the nerves of the
 categories `CostructuredArrow F d`. -/

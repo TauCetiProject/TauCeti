@@ -193,6 +193,11 @@ lemma equivBool_symm_apply_true : ((equivBool α).symm true).val = .pure ⊤ := 
 lemma equivBool_apply_eq_true_iff : equivBool α I = true ↔ I.val.fst = ⊤ := by
   simp [equivBool]
 
+@[simp]
+lemma equivBool_apply_eq_false_iff : equivBool α I = false ↔ I.val.fst = ⊥ := by
+  rw [← Bool.not_eq_true, equivBool_apply_eq_true_iff]
+  exact ⟨(eq_bot_or_eq_top _).resolve_right, fun h ↦ h ▸ bot_ne_top⟩
+
 end IsSimpleOrder
 
 end ProperInterval

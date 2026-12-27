@@ -12,8 +12,10 @@ public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Corepresentable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Zero
 public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
+import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Category homology computes the left derived functors of the colimit
@@ -80,19 +82,15 @@ section
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [HasCoproducts.{max u v} A]
 
-local instance : HasColimitsOfShape (Discrete C) A := by
-  have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
-  infer_instance
+local instance : HasColimitsOfShape (Discrete C) A :=
+  hasCoproductsOfShape_of_small.{max u v} A C
 
-local instance (a b : C) : HasCoproductsOfShape (a ⟶ b) A := by
-  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
-  infer_instance
+local instance (a b : C) : HasCoproductsOfShape (a ⟶ b) A :=
+  hasCoproductsOfShape_of_small.{max u v} A _
 
-local instance [Abelian A] : HasColimitsOfShape C A := by
-  have : HasColimitsOfSize.{max u v, max u v} A :=
-    has_colimits_of_hasCoequalizers_and_coproducts
-  have : HasColimitsOfSize.{v, u} A := hasColimitsOfSizeShrink.{v, u} A
-  infer_instance
+local instance [Abelian A] : HasColimitsOfShape C A :=
+  have := has_colimits_of_hasCoequalizers_and_coproducts.{max u v} (C := A)
+  hasColimitsOfShape_of_essentiallySmall.{max u v} C A
 
 namespace TauCeti
 
@@ -178,10 +176,9 @@ theorem isZero_categoryHomology_succ_of_projective (Q : C ⥤ A) [Projective Q] 
     IsZero (categoryHomology Q (n + 1)) := by
   have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
   let π := sigmaDescEvaluationLeftAdjoint (fun X ↦ 𝟙 (Q.obj X))
-  rw [IsZero.iff_id_eq_zero, ← categoryHomologyMap_id,
-    ← Projective.factorThru_comp (𝟙 Q) π, categoryHomologyMap_comp,
-    (isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint id Q.obj n).eq_of_tgt
-      (categoryHomologyMap _ _) 0, zero_comp]
+  let r : Retract Q _ := ⟨Projective.factorThru (𝟙 Q) π, π, Projective.factorThru_comp _ _⟩
+  exact ObjectProperty.prop_of_retract IsZero (r.map (categoryHomologyFunctor C A (n + 1)))
+    (isZero_categoryHomology_succ_sigma_evaluationLeftAdjoint id Q.obj n)
 
 end Projective
 
