@@ -19,7 +19,9 @@ public section
 open Complex UpperHalfPlane ModularForm
 open scoped Manifold
 
-namespace Derivative
+namespace TauCeti
+
+open Derivative
 
 -- Keep this as a rewrite lemma: `serreDerivative_eq` already simplifies its left-hand side.
 /-- The weight-`12n` Serre derivative annihilates the `n`-th power of the discriminant. -/
@@ -36,4 +38,4 @@ theorem serreDerivative_discriminant_pow (n : ℕ) :
   | zero => simp
   | succ n => simp [pow_succ]; ring
 
-end Derivative
+end TauCeti

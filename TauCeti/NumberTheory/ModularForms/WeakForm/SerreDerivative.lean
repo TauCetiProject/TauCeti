@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Discriminant
+public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 
 /-!
@@ -35,41 +35,7 @@ theorem IsWeakForm.serreDerivative {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
   exists_isBigO_exp g := by
     rw [Derivative.serreDerivative_slash_equivariant hf.mdifferentiable]
     obtain ⟨C, hC⟩ := hf.exists_isBigO_exp g
-    let m : ℕ := ⌈C / (2 * Real.pi)⌉₊
-    have hm : C ≤ 2 * Real.pi * m :=
-      (div_le_iff₀' Real.two_pi_pos).mp ((Nat.le_ceil _).trans (by exact_mod_cast le_rfl))
-    have hΔ : discriminant =O[atImInfty]
-        fun τ ↦ Real.exp (-(2 * Real.pi) * τ.im) := by
-      simpa [neg_mul] using CuspFormClass.exp_decay_atImInfty
-        (h := 1) CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-    have hb : IsBoundedAtImInfty ((f ∣[k] g) * discriminant ^ m) := by
-      refine (hC.mul (hΔ.pow m)).trans (isBigO_of_le _ fun τ ↦ ?_)
-      simp [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_one_iff]
-      nlinarith [τ.im_pos]
-    have hfg : MDiff (f ∣[k] g) := by
-      rw [ModularForm.SL_slash]
-      exact hf.mdifferentiable.slash k _
-    have hΔdiff : MDiff discriminant := by
-      rw [← CuspForm.coe_discriminant]
-      exact CuspForm.discriminant.holo'
-    have hmul : Derivative.serreDerivative ((k : ℂ) + 12 * m)
-        ((f ∣[k] g) * discriminant ^ m) =
-        Derivative.serreDerivative (k : ℂ) (f ∣[k] g) * discriminant ^ m := by
-      rw [Derivative.serreDerivative_mul _ _ hfg (hΔdiff.pow m),
-        Derivative.serreDerivative_discriminant_pow]
-      simp
-    have hb' : IsBoundedAtImInfty
-        (Derivative.serreDerivative (k : ℂ) (f ∣[k] g) * discriminant ^ m) := by
-      rw [← hmul]
-      exact Derivative.isBoundedAtImInfty_serreDerivative _
-        (hfg.mul (hΔdiff.pow m)) hb
-    obtain ⟨CΔ, hΔinv⟩ :=
-      ((isWeakForm_inv_discriminant.pow m).exists_isBigO_exp 1)
-    rw [SlashAction.slash_one] at hΔinv
-    refine ⟨CΔ, ?_⟩
-    change (Derivative.serreDerivative (k : ℂ) (f ∣[k] g) * discriminant ^ m) =O[atImInfty]
-      (1 : UpperHalfPlane → ℝ) at hb'
-    simpa [Pi.mul_apply, discriminant_ne_zero] using hb'.mul hΔinv
+    exact ⟨C, isBigO_exp_serreDerivative _ (hf.slash g).mdifferentiable hC⟩
 
 /-- The Serre derivative as a changing-weight complex-linear map on weak forms. -/
 noncomputable def weakFormSerreDerivative (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
