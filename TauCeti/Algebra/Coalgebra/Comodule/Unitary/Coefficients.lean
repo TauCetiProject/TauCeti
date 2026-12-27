@@ -11,9 +11,10 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
 /-!
 # Generation by unitary comodule coefficients
 
-The diagonal tensor coaction multiplies coefficients. The coefficient matrix in the product
-basis is unitary by `Module.Basis.coefficientMatrix_tensorProduct` and
-`Matrix.kronecker_mem_unitary`. The trivial comodule supplies the unit coefficient.
+The set of finite unitary comodule coefficients contains `1` and is closed under
+multiplication. If these coefficients generate the algebra, then they also span it
+over `ℂ`. For a complex Hopf star algebra, this gives the spanning hypothesis of
+`TauCeti.compactType_iff` for the existence of an algebraic Haar functional.
 -/
 
 public section

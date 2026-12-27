@@ -249,8 +249,7 @@ namespace Module.Basis
 variable {R A M ι : Type*} [CommSemiring R] [Semiring A] [StarRing A]
   [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι]
 
-/-- The entrywise star of a unitary coefficient matrix is invertible. Its inverse is the
-antipode matrix of the dual comodule. -/
+/-- The entrywise star of a unitary coefficient matrix is invertible. -/
 theorem isUnit_map_star_coefficientMatrix [HopfAlgebra R A] [Comodule R A M]
     (b : Basis ι R M) (hb : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     IsUnit ((coefficientMatrix (C := A) b).map star) := by

@@ -49,7 +49,8 @@ theorem universalCounit_of (a : A) : universalCounit hA (ι a) = Coalgebra.couni
   rw [universalCounit, UniversalCompletion.extend_of]
   rfl
 
-/-- The completed counit is a unital map to ℂ, so the universal completion is nontrivial. -/
+/-- The universal C*-completion of a star bialgebra with bounded representation seminorms is
+nontrivial. -/
 instance : Nontrivial (UniversalCompletion hA) :=
   (universalCounit hA).toAlgHom.toRingHom.domain_nontrivial
 
