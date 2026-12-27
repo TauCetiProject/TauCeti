@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.Analysis.PDE.CompressibleEuler.Acoustical.Function.Frame
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
@@ -47,8 +46,7 @@ of the coordinate chart, by `exists_openPartialHomeomorph_acousticalCoordinates`
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.IsAngularCoordinate.inverse_acousticalCoordinatesFDeriv_time`:
-  `∂ₜ = L`.
+* `IsAngularCoordinate.inverse_acousticalCoordinatesFDeriv_eq_nullGenerator`: `∂ₜ = L`.
 * `TauCeti.CompressibleEuler.transversal_eq_sub_angularField`: `T = ∂ᵤ - Ξᴬ X_A`.
 * `TauCeti.CompressibleEuler.IsAngularCoordinate.acousticalForm_eq`: the metric in acoustical
   coordinates.
@@ -162,14 +160,17 @@ theorem acousticalCoordinatesFDeriv_angularField (θ : G) :
   rw [angularField_apply, h.self_apply_inverse]
 
 /-- The angular coordinate vectors are tangent to the time slices. -/
+@[simp]
 theorem angularField_fst (θ : G) : (angularField W u ϑ p θ).1 = 0 := by
   simpa using congr(($(acousticalCoordinatesFDeriv_angularField h θ)).1)
 
 /-- The angular coordinate vectors are tangent to the levels of `u`. -/
+@[simp]
 theorem fderivWithin_angularField (θ : G) : fderivWithin ℝ u W p (angularField W u ϑ p θ) = 0 := by
   simpa using congr(($(acousticalCoordinatesFDeriv_angularField h θ)).2.1)
 
 /-- The angular coordinate vectors are dual to the angular coordinates: `dϑ (θᴬ X_A) = θ`. -/
+@[simp]
 theorem fderivWithin_angular_angularField (θ : G) :
     fderivWithin ℝ ϑ W p (angularField W u ϑ p θ) = θ := by
   simpa using congr(($(acousticalCoordinatesFDeriv_angularField h θ)).2.2)
@@ -229,9 +230,8 @@ theorem transversal_eq_sub_angularField :
   have hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0 := fun h0 ↦ by
     obtain ⟨X, hX⟩ := h.surjective (0, 1, 0)
     simp only [acousticalCoordinatesFDeriv_apply, Prod.mk.injEq] at hX
-    have h1 := congr($h0 X.2)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, ← hX.1, Prod.mk.eta,
-      hX.2.1] at h1
+    have h1 : fderivWithin ℝ u W p (0, X.2) = 0 := by simpa using congr($h0 X.2)
+    rw [show ((0 : ℝ), X.2) = X from Prod.ext hX.1.symm rfl, hX.2.1] at h1
     exact one_ne_zero h1
   rw [angularField_apply, ← map_sub, eq_comm, h.inverse_apply_eq,
     acousticalCoordinatesFDeriv_apply, transversal_fst, Acoustical.fderivWithin_transversal hd,
@@ -282,7 +282,7 @@ variable (hu : IsAcousticalFunction F W u)
 include hu
 
 /-- **The generator is the coordinate vector of time**: `L = ∂ₜ` in acoustical coordinates. -/
-theorem inverse_acousticalCoordinatesFDeriv_time :
+theorem inverse_acousticalCoordinatesFDeriv_eq_nullGenerator :
     (acousticalCoordinatesFDeriv W u ϑ p).inverse (1, 0, 0) = nullGenerator F W u p := by
   rw [(hϑ.isInvertible_acousticalCoordinatesFDeriv hp).inverse_apply_eq,
     acousticalCoordinatesFDeriv_apply, nullGenerator_fst,
@@ -319,7 +319,7 @@ set `W`, and let the spatial differential of `(u, ϑ)` be invertible at `p ∈ W
 `ϑ` are angular coordinates for `u`. Near `p` the map `(t, u, ϑ)` is a homeomorphism of open sets
 with inverse of class `C^m`, whose differential is the inverse of `(dt, du, dϑ)`. For angular
 coordinates of an acoustical function its values on `(1, 0, 0)`, `(0, 1, 0)` and `(0, 0, θ)` are the
-coordinate vectors of `IsAngularCoordinate.inverse_acousticalCoordinatesFDeriv_time`,
+coordinate vectors of `IsAngularCoordinate.inverse_acousticalCoordinatesFDeriv_eq_nullGenerator`,
 `transversal_eq_sub_angularField` and `angularField_apply`. -/
 theorem exists_openPartialHomeomorph_acousticalCoordinates (hW : IsOpen W) (hp : p ∈ W) {m : ℕ∞ω}
     (hm : 1 ≤ m) (hum : ContDiffOn ℝ m u W) (hϑm : ContDiffOn ℝ m ϑ W)
