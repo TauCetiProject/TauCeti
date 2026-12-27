@@ -691,28 +691,35 @@ theorem principalAction_mul (τ : ℂ) (e : Fin 2) (g h : SU11) (f : 𝕋 → �
 
 /-! ### Rotations -/
 
+/-- The denominator of a rotation is constant on the complex plane. -/
+theorem circleDenominator_rotation (α : ℝ) (z : ℂ) :
+    circleDenominator (rotation α) z = Complex.exp (-(α / 2 : ℝ) * Complex.I) := by
+  rw [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add,
+    Circle.coe_exp, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
+    mul_neg, neg_mul]
+
+/-- The disc action of a rotation multiplies by `e^{iα}`. -/
+theorem diskAct_rotation (α : ℝ) (z : ℂ) :
+    diskAct (rotation α) z = Complex.exp (α * Complex.I) * z := by
+  rw [diskAct_def, circleDenominator_rotation, entryA_rotation, entryB_rotation,
+    Circle.coe_exp, map_zero, add_zero, mul_div_right_comm, ← Complex.exp_sub]
+  push_cast
+  ring_nf
+
 /-- The rotation `k_α` translates the angle by `α`. -/
 theorem circleAct_rotation (α : ℝ) (θ : 𝕋) : circleAct (rotation α) θ = (α : 𝕋) + θ := by
   refine injective_toCircle Real.two_pi_pos.ne' (Subtype.ext ?_)
-  rw [coe_toCircle_circleAct, diskAct_def, circleDenominator_def, entryA_rotation,
-    entryB_rotation, map_zero, add_zero, zero_mul, zero_add, ← Circle.coe_inv_eq_conj,
-    Circle.coe_inv, div_inv_eq_mul, toCircle_add, Circle.coe_mul, toCircle_apply_mk,
-    div_self Real.two_pi_pos.ne', one_mul, mul_right_comm, ← Circle.coe_mul, ← Circle.exp_add,
-    add_halves]
+  rw [coe_toCircle_circleAct, diskAct_rotation, toCircle_add, Circle.coe_mul,
+    toCircle_apply_mk, div_self Real.two_pi_pos.ne', one_mul, Circle.coe_exp]
 
 /-- On a rotation `k_α` the principal-series multiplier is the constant `e^{-i e α / 2}`. -/
 theorem principalMultiplier_rotation (τ : ℂ) (e : Fin 2) (α : ℝ) (θ : 𝕋) :
     principalMultiplier τ e (rotation α) θ = Complex.exp (-((e : ℂ) * α / 2) * Complex.I) := by
-  have hu : circleDenominator (rotation α) (AddCircle.fourier 1 θ) =
-      Complex.exp (-(α / 2 : ℝ) * Complex.I) := by
-    rw [circleDenominator_def, entryA_rotation, entryB_rotation, zero_mul, zero_add,
-      Circle.coe_exp, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
-      mul_neg, neg_mul]
   have hnorm : ‖Complex.exp (-(α / 2 : ℝ) * Complex.I)‖ = 1 := by
     rw [← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
   rw [principalMultiplier_def]
-  simp only [hu, hnorm, Complex.ofReal_one, Complex.one_cpow, one_mul, div_one,
-    ← Complex.exp_natCast_mul]
+  simp only [circleDenominator_rotation, hnorm, Complex.ofReal_one, Complex.one_cpow,
+    one_mul, div_one, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring

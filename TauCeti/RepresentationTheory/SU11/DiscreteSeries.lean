@@ -250,20 +250,8 @@ theorem discreteAction_rotation (k j : ℕ) (α : ℝ) :
       (fun z ↦ Complex.exp (-(((k : ℂ) / 2 + j) * α * I)) * conj z ^ j) := by
   have key (z : ℂ) : discreteAction k (rotation α) (fun z ↦ z ^ j) z =
       Complex.exp (((k : ℂ) / 2 + j) * α * I) * z ^ j := by
-    have hconj : conj (Complex.exp (((α / 2 : ℝ) : ℂ) * I)) = Complex.exp (-((α / 2 : ℝ) * I)) := by
-      rw [← Complex.exp_conj]
-      simp [Complex.conj_ofNat]
-    have hden : circleDenominator (rotation α) z = Complex.exp (-((α / 2 : ℝ) * I)) := by
-      simp only [circleDenominator_def, entryA_rotation, entryB_rotation, Circle.coe_exp,
-        zero_mul, zero_add, hconj]
-    have hact : diskAct (rotation α) z = Complex.exp (α * I) * z := by
-      simp only [diskAct_def, hden, entryA_rotation, entryB_rotation, Circle.coe_exp,
-        map_zero, add_zero]
-      rw [mul_div_right_comm, ← Complex.exp_sub]
-      push_cast
-      ring_nf
-    rw [discreteAction_def, hden, hact, mul_pow, ← Complex.exp_intCast_mul,
-      ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
+    rw [discreteAction_def, circleDenominator_rotation, diskAct_rotation, mul_pow,
+      ← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.exp_add]
     congr 2
     push_cast
     ring

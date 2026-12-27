@@ -77,10 +77,7 @@ the unit disc of the function times the weight. -/
 theorem lintegral_bergmanMeasure (k : ℕ) (f : ℂ → ℝ≥0∞) :
     ∫⁻ z, f z ∂bergmanMeasure k =
       ∫⁻ z in ball 0 1, ENNReal.ofReal (((k : ℝ) - 1) / π * (1 - ‖z‖ ^ 2) ^ (k - 2)) * f z := by
-  rw [bergmanMeasure_def, weightedAreaMeasure_eq_withDensity,
-    lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [Pi.mul_apply]
+  rw [bergmanMeasure_def, lintegral_weightedAreaMeasure (by fun_prop)]
 
 /-- The weighted Bergman measure is concentrated on the open unit disc. -/
 theorem ae_mem_bergmanMeasure (k : ℕ) : ∀ᵐ z ∂bergmanMeasure k, z ∈ ball (0 : ℂ) 1 := by
@@ -124,14 +121,16 @@ instance (k : ℕ) [Fact (2 ≤ k)] : IsBergmanMeasure (unitBallOpens ℂ) (berg
 private theorem diskPolynomial_monomial_norm (m j : ℕ) :
     (m + 1 : ℝ) / (j + m + 1) * j.factorial / (ascPochhammer ℝ j).eval (m + 1 : ℝ) =
       ((m + 1 + j).choose j : ℝ)⁻¹ := by
-  rw [← Nat.cast_succ, ← ascPochhammer_eval_cast, ascPochhammer_nat_eq_ascFactorial,
-    show (j : ℝ) + m + 1 = ↑(m.succ + j) by push_cast; ring,
-    div_mul_eq_mul_div, div_div, ← Nat.cast_mul (m.succ + j),
-    ← Nat.succ_ascFactorial,
-    Nat.ascFactorial_eq_factorial_mul_choose, Nat.cast_mul, Nat.cast_mul]
-  have hj : (j.factorial : ℝ) ≠ 0 := by positivity
-  have hm : (m.succ : ℝ) ≠ 0 := by positivity
-  rw [← mul_assoc, ← div_div, div_self (mul_ne_zero hm hj), one_div]
+  have h : (m + 1 + j) * (m + 1).ascFactorial j =
+      (m + 1) * (j.factorial * (m + 1 + j).choose j) := by
+    rw [← Nat.succ_ascFactorial, Nat.ascFactorial_eq_factorial_mul_choose (m + 1)]
+  have hden : ((j : ℝ) + m + 1) * (ascPochhammer ℝ j).eval (m + 1 : ℝ) =
+      ((m : ℝ) + 1) * j.factorial * (m + 1 + j).choose j := by
+    rw [← Nat.cast_succ, ascPochhammer_nat_eq_natCast_ascFactorial, mul_assoc,
+      show (j : ℝ) + m + 1 = ↑(m + 1 + j) by push_cast; ring]
+    exact_mod_cast h
+  rw [div_mul_eq_mul_div, div_div, hden,
+    ← div_div, div_self (by positivity), one_div]
 
 /-- **Monomial norms.** For `k ≥ 2` the square norm of `z ^ j` for the weighted Bergman measure is
 `((k - 1 + j).choose j)⁻¹`. -/
