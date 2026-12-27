@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -343,31 +344,13 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_
     (hs : σ < (s - s₀).re) :
     ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
       HasImproperLaplace f s ((s - s₀) • G) := by
-  -- Pass to a rate `σ'` strictly between `σ` and `Re (s - s₀)`; then `e^{-σ't} φ(t) → 0`, and
-  -- with continuity this gives `‖φ(t)‖ ≤ M e^{σ't}` for all `t ≥ 0`.
-  obtain ⟨σ', hσσ', hσ's⟩ := exists_between hs
-  have hcont : ContinuousOn
-      (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (Ici 0) :=
-    (by fun_prop : Continuous fun t : ℝ ↦ Real.exp (-(σ' * t))).continuousOn.smul
-      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀)
-  obtain ⟨C, hC⟩ := hφ.bound
-  have hlim : Tendsto
-      (fun t : ℝ ↦ Real.exp (-(σ' * t)) • ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) atTop
-      (𝓝 0) := by
-    refine squeeze_zero_norm' ?_
-      (Real.tendsto_const_mul_exp_neg_mul_atTop C (κ := σ' - σ) (sub_pos.mpr hσσ'))
-    filter_upwards [hC] with t ht
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le] at ht
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    calc _ ≤ Real.exp (-(σ' * t)) * (C * Real.exp (σ * t)) := by gcongr
-      _ = C * Real.exp (-((σ' - σ) * t)) := by
-        rw [mul_left_comm, ← Real.exp_add]
-        ring_nf
-  obtain ⟨M, hM⟩ := hcont.exists_forall_ge_norm_le_of_tendsto hlim
-  refine hf.exists_hasLaplace_primitive (C := M) (σ := σ') (fun t ht ↦ ?_) hσ's
-  have h := hM t ht
-  rwa [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg,
-    inv_mul_le_iff₀ (Real.exp_pos _), mul_comm (Real.exp _)] at h
+  -- the continuous primitive is `O(e^{σt})` on all of `[0, ∞)`, not just eventually
+  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
+    (hφ.isBigO_principal_Ici_of_continuousOn (a := 0)
+      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀) (by fun_prop)
+      fun t _ ↦ norm_ne_zero_iff.mpr (Real.exp_pos _).ne')
+  exact hf.exists_hasLaplace_primitive (C := C)
+    (fun t ht ↦ by simpa [Real.norm_of_nonneg (Real.exp_pos _).le] using hC t ht) hs
 
 /-- **Convergence persists to the right**: if the improper Laplace integral of `f` converges at
 `s₀`, it converges at every `s` with `Re s > Re s₀`. -/

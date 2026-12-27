@@ -93,7 +93,7 @@ Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real
 For `t > 0` and a vector `x` of a complex normed space,
 `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖` (`Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul`), so if
 `t ^ (-ν) • g t` converges as `t → ∞`, then `g = O(t ^ Re ν)`
-(`TauCeti.isBigO_rpow_re_of_tendsto_cpow_neg_smul`).
+(`Filter.Tendsto.isBigO_rpow_re`).
 Along any filter on `ℝ`, multiplying by the variable raises the exponent of a bound
 `f = O(t ^ a)` by one (`Asymptotics.IsBigO.ofReal_mul_rpow`).
 For natural `n ≠ 0`,
@@ -308,7 +308,7 @@ theorem _root_.Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*}
     mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
 
 /-- If `t^{-ν} g(t)` converges as `t → ∞`, for any complex `ν`, then `g(t) = O(t^{Re ν})`. -/
-theorem isBigO_rpow_re_of_tendsto_cpow_neg_smul {E : Type*} [SeminormedAddCommGroup E]
+theorem _root_.Filter.Tendsto.isBigO_rpow_re {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℂ E] {g : ℝ → E} {ν : ℂ} {A : E}
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) atTop (𝓝 A)) :
     g =O[atTop] fun t ↦ t ^ ν.re := by

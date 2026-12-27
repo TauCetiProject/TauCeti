@@ -85,7 +85,7 @@ private theorem exists_hasLaplace_primitive_of_tendsto_cpow_neg_smul
       HasImproperLaplace f s (s • G) := by
   -- The primitive `Φ(t) = ∫₀^t f` is `O(t^{Re ν})`, hence `O(e^{σt})` for `σ = Re s / 2`.
   have hexp : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) =O[atTop] fun t ↦ Real.exp (s.re / 2 * t) :=
-    (isBigO_rpow_re_of_tendsto_cpow_neg_smul hA).trans
+    hA.isBigO_rpow_re.trans
       (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO
   simpa using hf.exists_hasLaplace_primitive_of_isBigO (s₀ := 0) (by simpa using hexp)
     (by simpa using half_lt_self hs)

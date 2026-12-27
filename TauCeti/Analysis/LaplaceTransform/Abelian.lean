@@ -75,7 +75,7 @@ theorem integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul {f : ℝ → E} 
     IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0) := by
   -- `f(t) = O(t^{Re ν})`, hence `f(t) = O(e^{(Re s / 2) t})`.
   exact (integrableOn_cexp_neg_mul_smul_of_isBigO_exp hf
-    ((isBigO_rpow_re_of_tendsto_cpow_neg_smul hA).trans
+    (hA.isBigO_rpow_re.trans
       (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
     (half_lt_self hs)).mono_set Ioi_subset_Ici_self
 
