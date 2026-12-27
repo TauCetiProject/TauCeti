@@ -399,6 +399,7 @@ theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf
 
 /-- The walk along the face of `d` returns to `d` after as many steps as the degree of the face. If
 the face is infinite, then its degree is `0` and the statement is trivial. -/
+@[simp]
 theorem iterate_facePerm_faceDegree (d : D) : M.facePerm^[M.faceDegree d] d = d := by
   rw [faceDegree_def, iterate_minimalPeriod]
 

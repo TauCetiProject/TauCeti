@@ -426,7 +426,7 @@ private theorem σ_ne_of_faceOf_ne
 omit [Finite D] in
 /-- If a remaining dart starts at the vertex of `r`, then the rotation does not exchange `r` and
 `α r`. -/
-private theorem not_σ_exchange
+theorem not_σ_exchange
     (hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
     ¬ (M.σ r = M.α r ∧ M.σ (M.α r) = r) := by
   rintro ⟨h, h'⟩

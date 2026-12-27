@@ -24,11 +24,13 @@ which the two new darts form an edge are obtained in this way.
 
 If both ends are placed at corners of the same face, then the new edge is a chord that cuts this
 face into two (`TauCeti.CombinatorialMap.insertChord`). It is described by the dart `a` after the
-first corner and by the number `k` of darts between the two corners. If the face is finite of degree
-`n` and `k ≤ n`, then the two parts have degrees `k + 1` and `n - k + 1`. The two extreme values
-`k = 0` and `k = n` insert a loop at the corner before `a`, with one or the other of its sides
-empty. Inserting a chord does not change the vertices and the other faces, nor whether the map is
-connected. For finitely many darts it does not change the genus either.
+first corner and by a number `k`. If the face is finite of degree `n` and `k ≤ n`, then `k` is the
+number of darts of the face between the two corners, and the two parts have degrees `k + 1` and
+`n - k + 1`. The two extreme values `k = 0` and `k = n` insert a loop at the corner before `a`, with
+one or the other of its sides empty. Values `k > n` give the same map as `k = n`, and in an infinite
+face every `k` gives a loop at the corner before `a`. Inserting a chord does not change the vertices
+and the other faces, nor whether the map is connected. For finitely many darts it does not change
+the genus either.
 
 If there are finitely many darts and an old dart starts at the vertex of `inr true`, then the chords
 are the inserted edges that have different faces on their two sides. Hence such a map corresponds to
@@ -46,6 +48,8 @@ a map with one edge less, a dart `a` and a number `k` between `0` and the degree
 * `TauCeti.CombinatorialMap.exists_insertEdge_eq`, `TauCeti.CombinatorialMap.insertEdge_inj`: every
   map in which the new darts form an edge comes from exactly one map and one pair of places
   `a`, `b` for the two ends with `a ≠ inr false`.
+* `TauCeti.CombinatorialMap.apply_insertEdge_σ`: how to extend a function that is constant around
+  the vertices to the new darts.
 * `TauCeti.CombinatorialMap.faceDegree_insertChord_inr_false`,
   `TauCeti.CombinatorialMap.faceDegree_insertChord_inr_true`,
   `TauCeti.CombinatorialMap.faceDegree_insertChord_inl`: the degrees of the two parts of the face,
@@ -155,6 +159,17 @@ theorem insertEdge_inj {M M' : CombinatorialMap D} {a b a' b' : D ⊕ Bool} (ha 
   · ext d
     simpa using DFunLike.congr_fun (congrArg α h) (inl d)
 
+/-- A function on the darts that is constant along the rotation of `M`, and that has the same value
+at each new dart as at the dart before which it is inserted, is constant along the rotation of
+`M.insertEdge a b`. -/
+theorem apply_insertEdge_σ {β : Type*} {f : D ⊕ Bool → β}
+    (hσ : ∀ d, f (inl (M.σ d)) = f (inl d)) (ha : f (inr true) = f a) (hb : f (inr false) = f b)
+    (x : D ⊕ Bool) : f ((M.insertEdge a b).σ x) = f x := by
+  rw [insertEdge_σ, Perm.mul_apply, Perm.mul_apply, apply_swap_eq_self hb, apply_swap_eq_self ha]
+  obtain d | i := x
+  · simpa using hσ d
+  · simp
+
 variable (a b)
 
 /-- Inserting an edge commutes with relabelling the darts. -/
@@ -193,21 +208,22 @@ theorem exists_insertEdge_eq {N : CombinatorialMap (D ⊕ Bool)}
       rintro (_ | _)
       · simp [hb, swap_apply_of_ne_of_ne, ha.symm]
       · by_cases h : a = b <;> simp [hσr, h, swap_apply_of_ne_of_ne, ha])
-  obtain ⟨α, hα⟩ := (Perm.exists_sumCongr_one_eq_iff
-    (σ := N.α * Perm.sumCongr 1 boolNot)).2 (by rintro (_ | _) <;> simp [hN, hN'])
-  have hα' (d : D) : N.α (inl d) = inl (α d) := by simpa using (DFunLike.congr_fun hα (inl d)).symm
+  let A := PerfectMatching.restrictInl ⟨N.α, N.isPerfectMatching_α⟩
+    (by rintro (_ | _) <;> simp [hN, hN'])
+  have hA (d : D) : N.α (inl d) = inl (A.val d) :=
+    (PerfectMatching.inl_restrictInl_val ⟨N.α, N.isPerfectMatching_α⟩ _ d).symm
   let M : CombinatorialMap D :=
     { σ := σ
-      α := α
-      α_involutive := fun d ↦ by simpa [hα'] using N.α_α (inl d)
-      α_free := fun d hd ↦ N.α_free (inl d) (by rw [hα', hd]) }
+      α := A.val
+      α_involutive := A.apply_apply
+      α_free := A.apply_ne }
   have hMσ : M.σ = σ := rfl
-  have hMα : M.α = α := rfl
+  have hMα : M.α = A.val := rfl
   refine ⟨M, a, b, ha, CombinatorialMap.ext ?_ ?_⟩
   · rw [insertEdge_σ, hMσ, hσ]
     ext x : 1
     simp
-  · ext (d | _ | _) : 1 <;> simp [hα', hN, hN', hMα]
+  · ext (d | _ | _) : 1 <;> simp [hA, hN, hN', hMα]
 
 variable (a b) in
 /-- Forgetting the inserted edge gives back `M`: the edge involution of `M` is the restriction of
@@ -245,8 +261,9 @@ theorem exists_transport_eq_deleteEdge_insertEdge [Finite D] :
     ∃ e : D ≃ ({inr true, (M.insertEdge a b).α (inr true)}ᶜ : Set (D ⊕ Bool)),
       (∀ d, (e d : D ⊕ Bool) = inl d) ∧
         M.transport e = (M.insertEdge a b).deleteEdge (inr true) := by
-  obtain ⟨e, he, h⟩ := (M.isSubmapOn_insertEdge a b).exists_equiv
-    ((M.insertEdge a b).isSubmapOn_deleteEdge (inr true))
+  have hsub : (M.insertEdge a b).IsSubmapOn {inr true, (M.insertEdge a b).α (inr true)}ᶜ M inl := by
+    simpa only [insertEdge_α_inr, Bool.not_true] using M.isSubmapOn_insertEdge a b
+  obtain ⟨e, he, h⟩ := hsub.exists_equiv ((M.insertEdge a b).isSubmapOn_deleteEdge (inr true))
   refine ⟨e, he, CombinatorialMap.ext ?_ ?_⟩
   · ext d : 1
     simpa using (h (e.symm d)).1
@@ -288,9 +305,10 @@ theorem IsConnected.insertEdge (hM : M.IsConnected) (a : D) (b : D ⊕ Bool) :
     Iff.of_eq (((vertexOf_eq_vertexOf_iff _).1 hxy).apply_eq_of_apply_eq fun z ↦ propext (hσ z))
   have hold := h (fun d ↦ p (inl d))
     (fun d ↦ hv ((M.vertexOf_insertEdge_inl_eq_iff _ _).2 (M.vertexOf_σ d)))
-    (fun d ↦ hα (inl d))
+    (fun d ↦ by simpa only [insertEdge_α_inl] using hα (inl d))
   have hr : p (inr true) ↔ p (inl a) := hv (M.vertexOf_insertEdge_inl_inr_true a b)
-  have hs : p (inr false) ↔ p (inl a) := (hα (inr true)).trans hr
+  have hs : p (inr false) ↔ p (inl a) := by
+    simpa only [insertEdge_α_inr, Bool.not_true, hr] using hα (inr true)
   have key (x : D ⊕ Bool) : p x ↔ p (inl a) := by
     rcases x with d | _ | _
     · exact ⟨hold d a, hold a d⟩
@@ -309,22 +327,26 @@ variable {a : D} {k : ℕ}
 variable (a k)
 variable [DecidableEq D] [DecidableEq D']
 
-/-- Insert a *chord* across the face of `a`, cutting off its first `k` darts. The new dart
-`inr true` starts at the corner before `a`, and the new dart `inr false` starts at the corner
-reached from `a` after `k` steps along the face. If the face of `a` is finite and
-`k ≤ M.faceDegree a`, then the face of `inr false` consists of `inr false` and the `k` darts
-`a, …, M.facePerm^[k - 1] a`, and the face of `inr true` consists of `inr true` and the other darts
-of the face of `a`.
+/-- Insert a *chord* across the face of `a`. The new dart `inr true` starts at the corner before
+`a`.
 
-For `k = 0` and for `k = M.faceDegree a` the chord is a loop, with nothing on the side of
-`inr false` or of `inr true` respectively. Values `k > M.faceDegree a` give the same map as
-`k = M.faceDegree a`. If the face of `a` is infinite, then its degree is `0`, and for every `k` the
-chord is a loop with nothing on the side of `inr true`. -/
+If the face of `a` is finite and `k ≤ M.faceDegree a`, then the chord cuts off the first `k` darts
+of the face: the new dart `inr false` starts at the corner reached from `a` after `k` steps along
+the face, the face of `inr false` consists of `inr false` and the `k` darts
+`a, …, M.facePerm^[k - 1] a`, and the face of `inr true` consists of `inr true` and the other darts
+of the face of `a`. For `k = 0` and for `k = M.faceDegree a` the chord is a loop, with nothing on
+the side of `inr false` or of `inr true` respectively.
+
+Values `k > M.faceDegree a` give the same map as `k = M.faceDegree a`. If the face of `a` is
+infinite, then its degree is `0`, and for every `k` the chord is a loop with nothing on the side of
+`inr true`. -/
 noncomputable def insertChord : CombinatorialMap (D ⊕ Bool) :=
   M.insertEdge (inl a) (if k < M.faceDegree a then inl (M.facePerm^[k] a) else inr true)
 
-/-- A chord is an edge inserted before `a` and before the dart `k` steps after `a` in its face.
-After a full turn the second end is inserted before the first one, not before `a`. -/
+/-- A chord is an inserted edge whose first end is before `a`. For `k < M.faceDegree a` its second
+end is before the dart `k` steps after `a` in its face. Otherwise, that is, after a full turn of a
+finite face or for any `k` if the face is infinite, the second end is before the first one,
+`inr true`. -/
 theorem insertChord_def : M.insertChord a k =
     M.insertEdge (inl a) (if k < M.faceDegree a then inl (M.facePerm^[k] a) else inr true) := (rfl)
 
@@ -350,7 +372,7 @@ theorem insertChord_transport (e : D ≃ D') : (M.transport e).insertChord (e a)
   split_ifs <;> rfl
 
 /-- The dart after `inr true` in its face is the first dart of the face of `a` that is not cut off,
-or `inr true` itself if `k` is not less than the degree. -/
+or `inr true` itself if `k` is not less than the degree, in particular if the face is infinite. -/
 theorem facePerm_insertChord_inr_true : (M.insertChord a k).facePerm (inr true) =
     if k < M.faceDegree a then inl (M.facePerm^[k] a) else inr true := by
   rw [facePerm_apply, insertChord_α_inr, Bool.not_true, insertChord_def,
@@ -374,7 +396,8 @@ theorem facePerm_insertChord_inl (d : D) : (M.insertChord a k).facePerm (inl d) 
   rw [facePerm_apply, insertChord_α_inl, insertChord_def, insertEdge_σ_inl, ← facePerm_apply]
   grind
 
-/-- The walk along the face of `inr false` goes through the first `k` darts of the face of `a`. -/
+/-- For `k ≤ M.faceDegree a`, the walk along the face of `inr false` goes through the first `k`
+darts of the face of `a`. -/
 theorem iterate_facePerm_insertChord_inr_false {i : ℕ} (hi : i < k) (hk : k ≤ M.faceDegree a) :
     (M.insertChord a k).facePerm^[i + 1] (inr false) = inl (M.facePerm^[i] a) := by
   induction i with
@@ -388,8 +411,8 @@ theorem iterate_facePerm_insertChord_inr_false {i : ℕ} (hi : i < k) (hk : k �
       exact hi.ne ((M.iterate_facePerm_eq_iterate_iff (by omega) hk').1 h)
     · exact fun h ↦ i.succ_ne_zero ((M.iterate_facePerm_eq_self_iff (by omega)).1 h)
 
-/-- If the face of `a` is finite, then the walk along the face of `inr false` returns to `inr false`
-after `k + 1` steps. -/
+/-- If the face of `a` is finite and `k ≤ M.faceDegree a`, then the walk along the face of
+`inr false` returns to `inr false` after `k + 1` steps. -/
 theorem iterate_facePerm_insertChord_inr_false_self (ha : M.faceDegree a ≠ 0)
     (hk : k ≤ M.faceDegree a) :
     (M.insertChord a k).facePerm^[k + 1] (inr false) = inr false := by
@@ -400,10 +423,10 @@ theorem iterate_facePerm_insertChord_inr_false_self (ha : M.faceDegree a ≠ 0)
   obtain hk | hk := hk.lt_or_eq
   · rw [ite_eq_right (by simp only [M.iterate_facePerm_eq_self_iff hk]; omega),
       ite_eq_left ⟨hk, rfl⟩]
-  · simp [hk, iterate_facePerm_faceDegree]
+  · simp [hk]
 
-/-- The walk along the face of `inr true` goes through the darts of the face of `a` from the `k`-th
-on. -/
+/-- If the face of `a` is finite, then the walk along the face of `inr true` goes through the darts
+of the face of `a` from the `k`-th on. -/
 theorem iterate_facePerm_insertChord_inr_true {i : ℕ} (hi : k + i < M.faceDegree a) :
     (M.insertChord a k).facePerm^[i + 1] (inr true) = inl (M.facePerm^[k + i] a) := by
   induction i with
@@ -419,7 +442,7 @@ theorem iterate_facePerm_insertChord_inr_true {i : ℕ} (hi : k + i < M.faceDegr
     · exact fun h ↦ (k + i).succ_ne_zero ((M.iterate_facePerm_eq_self_iff hi).1 h)
 
 /-- The walk along the face of `inr true` returns to `inr true` after `M.faceDegree a - k + 1`
-steps. -/
+steps. This is one step if `k` is at least the degree, in particular if the face is infinite. -/
 theorem iterate_facePerm_insertChord_inr_true_self :
     (M.insertChord a k).facePerm^[M.faceDegree a - k + 1] (inr true) = inr true := by
   obtain hk | hk := le_or_gt (M.faceDegree a) k
@@ -433,8 +456,8 @@ theorem iterate_facePerm_insertChord_inr_true_self :
   rw [show M.faceDegree a - k = n + 1 by omega, iterate_succ_apply', hlast,
     facePerm_insertChord_inl, ite_eq_left hnext, ite_eq_left hk]
 
-/-- If the face of `a` is finite, then the face of `inr false` has degree `k + 1`: it consists of
-`inr false` and of the `k` darts that are cut off. -/
+/-- If the face of `a` is finite and `k ≤ M.faceDegree a`, then the face of `inr false` has degree
+`k + 1`: it consists of `inr false` and of the `k` darts that are cut off. -/
 theorem faceDegree_insertChord_inr_false (ha : M.faceDegree a ≠ 0) (hk : k ≤ M.faceDegree a) :
     (M.insertChord a k).faceDegree (inr false) = k + 1 := by
   rw [faceDegree_def]
@@ -444,8 +467,8 @@ theorem faceDegree_insertChord_inr_false (ha : M.faceDegree a ≠ 0) (hk : k ≤
   exact inl_ne_inr
 
 /-- The face of `inr true` has degree `M.faceDegree a - k + 1`: it consists of `inr true` and of the
-darts of the face of `a` that are not cut off, or of `inr true` alone if the face of `a` is
-infinite. -/
+darts of the face of `a` that are not cut off, or of `inr true` alone if `k` is at least the degree,
+in particular if the face of `a` is infinite. -/
 @[simp]
 theorem faceDegree_insertChord_inr_true :
     (M.insertChord a k).faceDegree (inr true) = M.faceDegree a - k + 1 := by
@@ -462,6 +485,7 @@ theorem insertChord_eq_of_faceDegree_le (hk : M.faceDegree a ≤ k) :
 variable (a k)
 
 /-- The two sides of a chord are different faces. -/
+@[simp]
 theorem faceOf_insertChord_inr_true_ne :
     (M.insertChord a k).faceOf (inr true) ≠ (M.insertChord a k).faceOf (inr false) := by
   intro h
@@ -488,7 +512,8 @@ theorem iterate_facePerm_insertChord_inl {d : D} (hd : M.faceOf d ≠ M.faceOf a
   | succ n ih =>
     have h (i : ℕ) : M.facePerm^[n + 1] d ≠ M.facePerm^[i] a := fun h ↦
       hd (by rw [← M.faceOf_iterate_facePerm (n + 1) d, h, faceOf_iterate_facePerm])
-    have h₀ : M.facePerm^[n + 1] d ≠ a := h 0
+    have h₀ : M.facePerm^[n + 1] d ≠ a := by
+      simpa only [iterate_zero_apply] using h 0
     rw [iterate_succ_apply', ih, facePerm_insertChord_inl, ← iterate_succ_apply' M.facePerm,
       ite_eq_right h₀, ite_eq_right fun h' ↦ h k h'.2]
 
@@ -500,7 +525,8 @@ theorem faceDegree_insertChord_inl {d : D} (hd : M.faceOf d ≠ M.faceOf a) :
   rw [IsPeriodicPt, IsFixedPt, M.iterate_facePerm_insertChord_inl hd, inl_injective.eq_iff,
     IsPeriodicPt, IsFixedPt]
 
-/-- The first `k` darts of the face of `a` lie in the face of `inr false`. -/
+/-- For `k ≤ M.faceDegree a`, the first `k` darts of the face of `a` lie in the face of
+`inr false`. -/
 theorem faceOf_insertChord_inl_iterate_of_lt {i : ℕ} (hi : i < k) (hk : k ≤ M.faceDegree a) :
     (M.insertChord a k).faceOf (inl (M.facePerm^[i] a)) =
       (M.insertChord a k).faceOf (inr false) := by
@@ -567,27 +593,15 @@ theorem isConnected_insertChord_iff : (M.insertChord a k).IsConnected ↔ M.IsCo
   obtain ⟨-, h⟩ := (isConnected_iff_forall_invariant _).1 hC
   refine M.isConnected_iff_forall_invariant.2 ⟨⟨a⟩, fun p hσ hα d d' hd ↦ ?_⟩
   -- Extend the invariant set `p` to the new darts, which start at vertices of the face of `a`.
-  have hφ (n : ℕ) : p (M.facePerm^[n] a) ↔ p a := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [iterate_succ_apply', facePerm_apply, hσ, hα, ih]
+  have hφ (d : D) : p (M.facePerm d) ↔ p d := by rw [facePerm_apply, hσ, hα]
   have hb : Sum.elim p (fun _ ↦ p a)
       (if k < M.faceDegree a then inl (M.facePerm^[k] a) else inr true) ↔ p a := by
     split_ifs
-    exacts [hφ k, Iff.rfl]
+    · simpa only [elim_inl] using iterate_iff hφ k a
+    · simp only [elim_inr]
   refine h (Sum.elim p fun _ ↦ p a) ?_ ?_ (inl d) (inl d') hd
-  · generalize (if k < M.faceDegree a then inl (M.facePerm^[k] a) else inr true) = b at hb ⊢
-    rintro (x | _ | _)
-    · rw [insertEdge_σ_inl]
-      split_ifs with h₁ h₂ h₃
-      · exact inl_injective h₁ ▸ hσ x
-      · exact inl_injective h₁ ▸ hσ x
-      · subst h₃
-        exact hb.symm.trans (hσ x)
-      · exact hσ x
-    · rwa [insertEdge_σ_inr_false _ inl_ne_inr]
-    · rw [insertEdge_σ_inr_true _ inl_ne_inr]
-      split_ifs <;> exact Iff.rfl
+  · exact fun x ↦ Iff.of_eq (M.apply_insertEdge_σ (by simpa using hσ) (by simp)
+      (by simpa only [elim_inr] using (propext hb).symm) x)
   · rintro (x | _ | _) <;> simp [hα]
 
 section Finite
@@ -611,8 +625,8 @@ theorem edgeCount_insertChord : (M.insertChord a k).edgeCount = M.edgeCount + 1 
 @[simp]
 theorem eulerChar_insertChord : (M.insertChord a k).eulerChar = M.eulerChar := by
   obtain ⟨e, he, h⟩ := M.exists_transport_eq_deleteEdge_insertChord a k
-  rw [← eulerChar_deleteEdge (by simpa using M.faceOf_insertChord_inr_true_ne a k)
-    ⟨e a, by rw [he, vertexOf_insertChord_inr_true]⟩, ← h, eulerChar_transport]
+  rw [← eulerChar_deleteEdge (by simp) ⟨e a, by rw [he, vertexOf_insertChord_inr_true]⟩,
+    ← h, eulerChar_transport]
 
 /-- For finitely many darts, inserting a chord adds one face. -/
 @[simp]
@@ -644,7 +658,8 @@ theorem isBipartite_insertChord_iff (hk : k ≤ M.faceDegree a) :
     have hM : M.IsBipartite := by
       obtain ⟨c, hc⟩ := (isBipartite_iff_exists_vertex_coloring _).1 hC
       refine M.isBipartite_iff_exists_dart_coloring.2
-        ⟨fun d ↦ c ((M.insertChord a k).vertexOf (inl d)), fun d ↦ ?_, fun d ↦ hc (inl d)⟩
+        ⟨fun d ↦ c ((M.insertChord a k).vertexOf (inl d)), fun d ↦ ?_,
+          fun d ↦ by simpa only [insertChord_α_inl] using hc (inl d)⟩
       exact congrArg c ((M.vertexOf_insertChord_inl_eq_iff a k).2 (M.vertexOf_σ d))
     refine ⟨hM, ?_⟩
     have h₁ := hC.even_faceDegree (inr true)
@@ -661,17 +676,7 @@ theorem isBipartite_insertChord_iff (hk : k ≤ M.faceDegree a) :
     refine (isBipartite_iff_exists_dart_coloring _).2
       ⟨Sum.elim c fun i ↦ if i then c a else !c a, ?_, ?_⟩
     · rw [insertChord_def, ite_eq_left hlt]
-      rintro (d | _ | _)
-      · rw [insertEdge_σ_inl]
-        split_ifs with h₁ h₂ h₂
-        · simp at h₂
-        · simp [← hσ d, inl_injective h₁]
-        · simp only [elim_inl, elim_inr, Bool.false_eq_true, ite_false, ← hσ d, inl_injective h₂,
-            hck]
-        · simp [hσ d]
-      · simpa [insertEdge_σ_inr_false _ inl_ne_inr] using hck
-      · rw [insertEdge_σ_inr_true _ inl_ne_inr]
-        grind
+      exact M.apply_insertEdge_σ (by simpa using hσ) (by simp) (by simp [hck])
     · rintro (d | _ | _) <;> simp [hα]
 
 /-- The map, the corner and the number `k ≤ M.faceDegree a` of darts that are cut off are determined
@@ -729,10 +734,8 @@ theorem exists_insertChord_eq [Finite D] {N : CombinatorialMap (D ⊕ Bool)}
     · subst hb
       -- The rotation exchanges the two new darts, which is excluded by `hv`.
       obtain ⟨d, hd⟩ := hv
-      have h := ((vertexOf_eq_vertexOf_iff _).1 hd).apply_eq_of_apply_eq (f := Sum.isLeft)
-        fun x ↦ by
-          obtain x | _ | _ := x <;> simp [insertEdge_σ_inl, hσr, hσs]
-      simp at h
+      exact absurd ⟨by simpa using hσr, by simpa using hσs⟩
+        (not_σ_exchange ⟨⟨inl d, by simp⟩, hd⟩)
     · rw [ite_eq_right hb] at hs
       exact absurd hs hN
 

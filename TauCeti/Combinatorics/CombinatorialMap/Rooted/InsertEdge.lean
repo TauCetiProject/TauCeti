@@ -11,17 +11,19 @@ public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
 /-!
 # Inserting the root edge of a rooted map
 
-Let `r` be the root of a combinatorial map with darts `D`. Insert a chord across the face of `r`
-that starts at the corner of `r` and cuts off the first `k` darts of the face, and root the new map
-at the first dart `inr true` of the chord. This is compatible with the relabellings that fix the
-root, so it is an operation on rooted classes
+Let `r` be the root of a combinatorial map with darts `D`, and let `k` be at most the degree of the
+face of `r`. If this face is finite, insert a chord across it that starts at the corner of `r` and
+cuts off the first `k` darts of the face, and root the new map at the first dart `inr true` of the
+chord. If the face of `r` is infinite, then its degree is `0`, and for `k = 0` the chord is a loop
+at the corner of `r` with nothing on the side of `inr true`. This is compatible with the
+relabellings that fix the root, so it is an operation on rooted classes
 (`TauCeti.CombinatorialMap.RootedClass.insertChord`).
 
-For connected maps this operation is the inverse of the deletion of a root edge that lies between
-two different faces, if another edge remains. In the map after the deletion, the root is the first
-remaining dart after the deleted root around its vertex. Since `k` takes the values from `0` to the
-degree `n` of the root face, each rooted planar map gives `n + 1` rooted planar maps with one edge
-more, and their root faces have the degrees `n + 1, n, …, 1`.
+For connected maps with finitely many darts this operation is the inverse of the deletion of a root
+edge that lies between two different faces, if another edge remains. In the map after the deletion,
+the root is the first remaining dart after the deleted root around its vertex. Since `k` takes the
+values from `0` to the degree `n` of the root face, each such rooted planar map gives `n + 1` rooted
+planar maps with one edge more, and their root faces have the degrees `n + 1, n, …, 1`.
 
 ## Main definitions
 
@@ -32,9 +34,9 @@ more, and their root faces have the degrees `n + 1, n, …, 1`.
 
 * `TauCeti.CombinatorialMap.RootedClass.insertChord_inj`,
   `TauCeti.CombinatorialMap.RootedClass.exists_insertChord_eq`: for finitely many darts, every
-  rooted class of connected maps whose root edge lies between two different faces comes from exactly
-  one rooted class and one number `k` at most the degree of its root face, for a property of maps
-  that passes to the map without the chord.
+  rooted class whose root edge lies between two different faces, with another dart at the root
+  vertex, comes from exactly one rooted class and one number `k` at most the degree of its root
+  face, for a property of maps that passes to the map without the chord.
 * `TauCeti.CombinatorialMap.RootedClass.insertChord_isPlanar_bijective`: the same for planar maps.
 * `TauCeti.CombinatorialMap.natCard_rootedClass_rootFaceDegree_eq_add_one`: the number of rooted
   planar maps whose root edge lies between two different faces, by the degree of the root face.
@@ -62,35 +64,45 @@ namespace RootedClass
 variable [DecidableEq D] {P : CombinatorialMap D → Prop} {Q : CombinatorialMap (D ⊕ Bool) → Prop}
   {r : D}
 
-/-- The rooted class obtained by inserting a chord across the root face of a rooted class. The chord
-starts at the corner of the root `r`, cuts off the first `k` darts of the root face, and its dart
-`inr true` is the new root. The class does not depend on the choice of the map. -/
-noncomputable def insertChord (hPQ : ∀ M k, P M → Q (M.insertChord r k)) (c : RootedClass P r)
-    (k : ℕ) : RootedClass Q (inr true) :=
-  c.lift (fun M ↦ mk (inr true) ⟨M.val.insertChord r k, hPQ _ k M.property⟩) fun M M' τ hr hτ ↦
-    mk_eq_mk_iff.2 ⟨τ.sumCongr (Equiv.refl Bool), by simp, by
-      simp only [← hτ, smul_eq_transport, ← insertChord_transport, hr]⟩
+/-- The rooted class obtained by inserting a chord across the root face of a rooted class, for `k`
+at most the degree of the root face. The chord starts at the corner of the root `r`, and its dart
+`inr true` is the new root. If the root face is finite, then the chord cuts off its first `k` darts.
+If the root face is infinite, then its degree is `0`, and for `k = 0` the chord is a loop with
+nothing on the side of `inr true`.
+
+The property `P` of the maps has to give the property `Q` of the maps with the chord only for this
+`k`. The class does not depend on the choice of the map; see
+`TauCeti.CombinatorialMap.RootedClass.insertChord_mk`. -/
+noncomputable def insertChord (c : RootedClass P r) (k : ℕ) (hk : k ≤ c.rootFaceDegree)
+    (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k)) : RootedClass Q (inr true) :=
+  mk (inr true) ⟨c.out.val.insertChord r k,
+    hPQ _ c.out.property (by rwa [← rootFaceDegree_mk, mk_out])⟩
 
 /-- Inserting a chord into the class of a map gives the class of the map with the chord. -/
 @[simp]
-theorem insertChord_mk (hPQ : ∀ M k, P M → Q (M.insertChord r k)) (M : {M // P M}) (k : ℕ) :
-    (mk r M).insertChord hPQ k = mk (inr true) ⟨M.val.insertChord r k, hPQ _ k M.property⟩ := by
-  rw [insertChord, lift_mk]
+theorem insertChord_mk (M : {M // P M}) (k : ℕ) (hk : k ≤ (mk r M).rootFaceDegree)
+    (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k)) :
+    (mk r M).insertChord k hk hPQ =
+      mk (inr true) ⟨M.val.insertChord r k, hPQ _ M.property (rootFaceDegree_mk M ▸ hk)⟩ := by
+  obtain ⟨τ, hr, hτ⟩ := mk_eq_mk_iff.1 (mk_out (mk r M))
+  exact mk_eq_mk_iff.2 ⟨τ.sumCongr (Equiv.refl Bool), by simp, by
+    simp only [← hτ, smul_eq_transport, ← insertChord_transport, hr]⟩
 
 /-- The root face after the insertion of a chord consists of the new root and of the darts of the
 root face that are not cut off. -/
 @[simp]
-theorem rootFaceDegree_insertChord (hPQ : ∀ M k, P M → Q (M.insertChord r k))
-    (c : RootedClass P r) (k : ℕ) :
-    (c.insertChord hPQ k).rootFaceDegree = c.rootFaceDegree - k + 1 := by
+theorem rootFaceDegree_insertChord (c : RootedClass P r) (k : ℕ) (hk : k ≤ c.rootFaceDegree)
+    (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k)) :
+    (c.insertChord k hk hPQ).rootFaceDegree = c.rootFaceDegree - k + 1 := by
   obtain ⟨M, rfl⟩ := mk_surjective c
   simp
 
 /-- The rooted class and the number of darts that are cut off, at most the degree of the root face,
 are determined by the rooted class with the chord. -/
-theorem insertChord_inj (hPQ : ∀ M k, P M → Q (M.insertChord r k)) {c c' : RootedClass P r}
-    {k k' : ℕ} (hk : k ≤ c.rootFaceDegree) (hk' : k' ≤ c'.rootFaceDegree) :
-    c.insertChord hPQ k = c'.insertChord hPQ k' ↔ c = c' ∧ k = k' := by
+theorem insertChord_inj {c c' : RootedClass P r} {k k' : ℕ} (hk : k ≤ c.rootFaceDegree)
+    (hk' : k' ≤ c'.rootFaceDegree) (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k))
+    (hPQ' : ∀ M, P M → k' ≤ M.faceDegree r → Q (M.insertChord r k')) :
+    c.insertChord k hk hPQ = c'.insertChord k' hk' hPQ' ↔ c = c' ∧ k = k' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   obtain ⟨M, rfl⟩ := mk_surjective c
   obtain ⟨M', rfl⟩ := mk_surjective c'
@@ -104,21 +116,27 @@ theorem insertChord_inj (hPQ : ∀ M k, P M → Q (M.insertChord r k)) {c c' : R
   obtain ⟨ρ, rfl⟩ := Perm.exists_sumCongr_one_eq_iff.2 (Bool.forall_bool.2 ⟨hs, hr⟩)
   rw [smul_eq_transport, Perm.one_def, ← insertChord_transport,
     CombinatorialMap.insertChord_inj (by simpa using hk) hk'] at hτ
-  exact ⟨mk_eq_mk_iff.2 ⟨ρ, hτ.2.1, hτ.1⟩, hτ.2.2⟩
+  exact ⟨mk_eq_mk_iff.2 ⟨ρ, hτ.2.1, by simpa only [smul_eq_transport] using hτ.1⟩, hτ.2.2⟩
 
-/-- Let `D` be finite. Every rooted class of connected maps on `D ⊕ Bool` whose root edge lies
-between two different faces is obtained by inserting a chord into a rooted class on `D`, cutting off
-a number of darts that is at most the degree of the root face.
+/-- Let `D` be finite. Every rooted class of maps on `D ⊕ Bool` whose root edge lies between two
+different faces, and in which a dart outside the root edge starts at the root vertex, is obtained by
+inserting a chord into a rooted class on `D`, cutting off a number `k` of darts that is at most the
+degree of the root face.
 
-Here `Q` is the property of the maps with the chord. The hypothesis `hQP` says that it passes to the
-map without the chord, for the maps with a chord up to a relabelling fixing the root. -/
-theorem exists_insertChord_eq [Finite D] (hPQ : ∀ M k, P M → Q (M.insertChord r k))
-    (hQ : ∀ N, Q N → N.IsConnected ∧ N.faceOf (inr true) ≠ N.faceOf (N.α (inr true)))
-    (hQP : ∀ M k (τ : Perm (D ⊕ Bool)), τ (inr true) = inr true →
-      Q (τ • M.insertChord r k) → P M) (c : RootedClass Q (inr true)) :
-    ∃ (c' : RootedClass P r) (k : ℕ), k ≤ c'.rootFaceDegree ∧ c'.insertChord hPQ k = c := by
+Here `Q` is the property of the maps with the chord, and `K` is a condition on `k`, for example that
+`k` is odd for bipartite maps. The hypothesis `hQP` says that `Q` gives the property `P` of the map
+without the chord and the condition `K k`, for the maps with a chord up to a relabelling fixing the
+root. -/
+theorem exists_insertChord_eq [Finite D] {K : ℕ → Prop}
+    (hPQ : ∀ k, K k → ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k))
+    (hQ : ∀ N, Q N → N.faceOf (inr true) ≠ N.faceOf (N.α (inr true)) ∧
+      ∃ d : ({inr true, N.α (inr true)}ᶜ : Set (D ⊕ Bool)), N.vertexOf d = N.vertexOf (inr true))
+    (hQP : ∀ M k (τ : Perm (D ⊕ Bool)), τ (inr true) = inr true → k ≤ M.faceDegree r →
+      Q (τ • M.insertChord r k) → P M ∧ K k) (c : RootedClass Q (inr true)) :
+    ∃ (c' : RootedClass P r) (k : ℕ) (hk : k ≤ c'.rootFaceDegree) (hK : K k),
+      c'.insertChord k hk (hPQ k hK) = c := by
   obtain ⟨⟨N, hN⟩, rfl⟩ := mk_surjective c
-  obtain ⟨hconn, hface⟩ := hQ N hN
+  obtain ⟨hface, ⟨d, hd⟩, hv⟩ := hQ N hN
   -- Give the dart opposite to the root the name `inr false`.
   obtain ⟨τ, hτ, hτs⟩ : ∃ τ : Perm (D ⊕ Bool),
       τ (inr true) = inr true ∧ τ (N.α (inr true)) = inr false :=
@@ -127,26 +145,26 @@ theorem exists_insertChord_eq [Finite D] (hPQ : ∀ M k, P M → Q (M.insertChor
   have hτ' : τ.symm (inr true) = inr true := τ.symm_apply_eq.2 hτ.symm
   have hα : (N.transport τ).α (inr true) = inr false := by
     simp [hτ', hτs]
-  have hne : Nonempty ({inr true, (N.transport τ).α (inr true)}ᶜ : Set (D ⊕ Bool)) :=
-    ⟨inl r, by rw [hα]; simp⟩
   have hface' : (N.transport τ).faceOf (inr true) ≠ (N.transport τ).faceOf (inr false) := by
     simpa [hτ', ← hτs] using hface
-  obtain ⟨⟨d, hd⟩, hv⟩ :=
-    ((N.isConnected_transport_iff τ).2 hconn).exists_vertexOf_eq_of_faceOf_ne (hα ▸ hface')
-  obtain ⟨d, rfl⟩ : ∃ d', d = inl d' := by
-    rw [hα] at hd
-    rcases d with d | _ | _ <;> simp at hd ⊢
-  obtain ⟨M, a, k, hk, hM⟩ := CombinatorialMap.exists_insertChord_eq hα hface' ⟨d, hv⟩
+  obtain ⟨d', hd'⟩ : ∃ d', τ d = inl d' := by
+    have h₁ : τ d ≠ inr true := fun h ↦ hd (Or.inl (τ.injective (h.trans hτ.symm)))
+    have h₂ : τ d ≠ inr false := fun h ↦ hd (Or.inr (τ.injective (h.trans hτs.symm)))
+    rcases h : τ d with d' | _ | _
+    exacts [⟨d', rfl⟩, absurd h h₂, absurd h h₁]
+  obtain ⟨M, a, k, hk, hM⟩ :=
+    CombinatorialMap.exists_insertChord_eq hα hface' ⟨d', by simpa [← hd', hτ'] using hv⟩
   -- Give the dart of the chosen corner the name `r`.
   let ρ : Perm D := swap a r
   have hρ : ρ a = r := swap_apply_left _ _
   have hMρ : (M.transport ρ).insertChord r k =
       ((ρ.sumCongr (Equiv.refl Bool) : Perm (D ⊕ Bool)) * τ) • N := by
     rw [mul_smul, smul_eq_transport N, ← hM, smul_eq_transport, ← insertChord_transport, hρ]
-  have hP : P (M.transport ρ) :=
+  have hk' : k ≤ (M.transport ρ).faceDegree r := by simpa [← hρ] using hk
+  obtain ⟨hP, hK⟩ : P (M.transport ρ) ∧ K k :=
     hQP _ k ((ρ.sumCongr (Equiv.refl Bool) : Perm (D ⊕ Bool)) * τ)⁻¹ (by
-      rw [Perm.inv_eq_iff_eq]; simp [hτ]) (by rwa [hMρ, inv_smul_smul])
-  refine ⟨mk r ⟨M.transport ρ, hP⟩, k, by simpa [← hρ] using hk, ?_⟩
+      rw [Perm.inv_eq_iff_eq]; simp [hτ]) hk' (by rwa [hMρ, inv_smul_smul])
+  refine ⟨mk r ⟨M.transport ρ, hP⟩, k, by rwa [rootFaceDegree_mk], hK, ?_⟩
   rw [insertChord_mk]
   exact (mk_eq_mk_iff.2 ⟨_, by simp [hτ], hMρ.symm⟩).symm
 
@@ -157,14 +175,20 @@ theorem insertChord_isPlanar_bijective [Finite D] (r : D) :
     Bijective fun x : Σ c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r,
         Fin (c.rootFaceDegree + 1) ↦
       x.1.insertChord (Q := fun N ↦ N.IsPlanar ∧ N.faceOf (inr true) ≠ N.faceOf (N.α (inr true)))
-        (fun M k hM ↦ by simpa using ⟨hM, M.faceOf_insertChord_inr_true_ne r k⟩) x.2 := by
+        x.2 x.2.is_le (fun M hM _ ↦ by simpa using hM) := by
   refine ⟨fun ⟨c, k⟩ ⟨c', k'⟩ h ↦ ?_, fun c ↦ ?_⟩
-  · obtain ⟨rfl, hk⟩ := (insertChord_inj _ (by omega) (by omega)).1 h
+  · obtain ⟨rfl, hk⟩ := (insertChord_inj k.is_le k'.is_le _ _).1 h
     obtain rfl : k = k' := Fin.ext hk
     rfl
-  · obtain ⟨c', k, hk, h⟩ := exists_insertChord_eq
-      (fun M k hM ↦ by simpa using ⟨hM, M.faceOf_insertChord_inr_true_ne r k⟩)
-      (fun N hN ↦ ⟨hN.1.isConnected, hN.2⟩) (fun M k τ _ h ↦ by simpa using h.1) c
+  · have hne (N : CombinatorialMap (D ⊕ Bool)) :
+        Nonempty ({inr true, N.α (inr true)}ᶜ : Set (D ⊕ Bool)) := by
+      by_cases h : N.α (inr true) = inl r
+      · exact ⟨inr false, by simp [h]⟩
+      · exact ⟨inl r, by simp [Ne.symm h]⟩
+    obtain ⟨c', k, hk, _, h⟩ := exists_insertChord_eq (K := fun _ ↦ True)
+      (fun k _ M hM _ ↦ by simpa using hM)
+      (fun N hN ↦ ⟨hN.2, hN.1.isConnected.exists_vertexOf_eq_of_faceOf_ne hN.2⟩)
+      (fun M k τ _ _ h ↦ by simpa using h.1) c
     exact ⟨⟨c', k, by omega⟩, h⟩
 
 /-- The equivalence between the rooted planar maps with a number `k` from `0` to the degree of the
@@ -183,8 +207,7 @@ theorem insertChordEquiv_apply [Finite D]
     (x : Σ c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r,
       Fin (c.rootFaceDegree + 1)) :
     insertChordEquiv r x =
-      x.1.insertChord (fun M k hM ↦ by simpa using ⟨hM, M.faceOf_insertChord_inr_true_ne r k⟩)
-        x.2 := (rfl)
+      x.1.insertChord x.2 x.2.is_le (fun M hM _ ↦ by simpa using hM) := (rfl)
 
 end RootedClass
 
