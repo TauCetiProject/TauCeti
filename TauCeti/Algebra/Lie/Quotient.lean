@@ -21,10 +21,12 @@ surjective homomorphism, the induced map from the quotient by its kernel is an i
 is the first isomorphism theorem.
 
 These declarations live in the root `LieIdeal` and `LieHom` namespaces, extending Mathlib's API
-and supporting receiver notation on the ideal and the homomorphism. For quotients of Lie modules,
-`LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of the quotient map with the
-quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'` computes the preimage of the
-image of a Lie submodule.
+and supporting receiver notation on the ideal and the homomorphism. For a Lie subalgebra `H` with a
+complementary submodule `N`, `LieSubalgebra.quotientEquivOfIsCompl` states Mathlib's
+`Submodule.quotientEquivOfIsCompl` on the Lie module quotient `L ⧸ H.toLieSubmodule`. For
+quotients of Lie modules, `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of
+the quotient map with the quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'`
+computes the preimage of the image of a Lie submodule.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -40,6 +42,8 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   `I ≤ J`.
 * `LieIdeal.quotientEquivOfIsCompl`: the isomorphism `L ⧸ I ≃ₗ⁅R⁆ S` for a Lie subalgebra `S`
   complementary to `I`.
+* `LieSubalgebra.quotientEquivOfIsCompl`: the linear equivalence `L ⧸ H ≃ₗ[R] N` for a Lie
+  subalgebra `H` and a complementary submodule `N`.
 * `LieHom.quotKerEquivOfSurjective`: the first isomorphism theorem, identifying the quotient of
   `L` by the kernel of a surjective homomorphism with its target.
 * `LieModuleHom.quotKerEquivOfSurjective`: the same for a surjective homomorphism of Lie modules.
@@ -279,6 +283,33 @@ theorem toLinearEquiv_quotientEquivOfIsCompl :
 end IsCompl
 
 end LieIdeal
+
+namespace LieSubalgebra
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  (H : LieSubalgebra R L) (N : Submodule R L) (h : IsCompl H.toSubmodule N)
+
+/-- A submodule `N` complementary to a Lie subalgebra `H` is linearly equivalent to the
+`H`-module quotient `L ⧸ H`, the class of `x : N` corresponding to `x`. This is Mathlib's
+`Submodule.quotientEquivOfIsCompl`, stated on the Lie module quotient
+`L ⧸ H.toLieSubmodule`. Unlike for `LieIdeal.quotientEquivOfIsCompl`, the quotient is not a Lie
+algebra. -/
+noncomputable def quotientEquivOfIsCompl : (L ⧸ H.toLieSubmodule) ≃ₗ[R] N :=
+  Submodule.quotientEquivOfIsCompl H.toSubmodule N h
+
+/-- The inverse of `LieSubalgebra.quotientEquivOfIsCompl` sends `x : N` to its class. -/
+@[simp]
+theorem quotientEquivOfIsCompl_symm_apply (x : N) :
+    (H.quotientEquivOfIsCompl N h).symm x = LieSubmodule.Quotient.mk (x : L) :=
+  (rfl)
+
+/-- `LieSubalgebra.quotientEquivOfIsCompl` sends the class of `x : N` to `x`. -/
+@[simp]
+theorem quotientEquivOfIsCompl_apply_mk_coe (x : N) :
+    H.quotientEquivOfIsCompl N h (LieSubmodule.Quotient.mk (x : L)) = x :=
+  Submodule.quotientEquivOfIsCompl_apply_mk_right h x
+
+end LieSubalgebra
 
 namespace LieHom
 

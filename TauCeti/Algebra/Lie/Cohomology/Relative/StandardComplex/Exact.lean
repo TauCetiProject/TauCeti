@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
 public import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
 
 /-!
 # Exactness of the relative standard complex
@@ -21,11 +21,11 @@ For a Borel subalgebra `𝔟` of a split semisimple Lie algebra over a field, th
 `𝔫⁻` is such a complement.
 
 By the Poincaré–Birkhoff–Witt theorem, multiplication `U(N) ⊗ U(H) → U(L)` is bijective
-(`LieSubalgebra.isTensorProduct_mul`), so the induced module `U(L) ⊗_{U(H)} W` is `U(N) ⊗ W` for
-every `U(H)`-module `W` (`IsTensorProduct.tensorEquivBalancedExtension`). The quotient map
-restricts to an isomorphism `N ≃ L/H`, so the term `U(L) ⊗_{U(H)} ⋀ᵏ(L/H)` of the relative standard
-complex is identified with the term `U(N) ⊗ ⋀ᵏ N` of the standard complex of `N`, by
-`u ⊗ x₁ ∧ ⋯ ∧ xₖ ↦ u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]`
+(`LieSubalgebra.isTensorProduct_mul`), so the induced module `U(L) ⊗_{U(H)} W` is `U(N) ⊗ W` as a
+`U(N)`-module, for every `U(H)`-module `W` (`LieSubalgebra.tensorEquivBalancedExtension`). The
+quotient map restricts to an isomorphism `N ≃ L/H` (`LieSubalgebra.quotientEquivOfIsCompl`), so the
+term `U(L) ⊗_{U(H)} ⋀ᵏ(L/H)` of the relative standard complex is identified with the term
+`U(N) ⊗ ⋀ᵏ N` of the standard complex of `N`, by `u ⊗ x₁ ∧ ⋯ ∧ xₖ ↦ u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]`
 (`TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl`). Since `N` is a Lie subalgebra, the
 bracket of two elements of `N` stays in `N`, so these identifications carry the differential of the
 standard complex of `N` to the relative differential
@@ -39,7 +39,7 @@ central character.
 
 ## Main definitions
 
-* `TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl`: the identification
+* `TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl`: the `U(N)`-linear identification
   `U(N) ⊗ ⋀ᵏ N ≃ U(L) ⊗_{U(H)} ⋀ᵏ(L/H)`.
 
 ## Main results
@@ -77,47 +77,22 @@ open scoped relativeStandardComplex
 
 namespace relativeStandardComplex
 
-variable {N H : LieSubalgebra R L}
-
-/-- The quotient map `L → L/H` restricted to a complement `N` of `H`, as a linear equivalence
-`N ≃ L/H`. -/
-private noncomputable def quotientEquiv (hNH : IsCompl N.toSubmodule H.toSubmodule) :
-    N ≃ₗ[R] Q H :=
-  LinearEquiv.ofBijective
-    ((LieSubmodule.Quotient.mk' H.toLieSubmodule).toLinearMap ∘ₗ N.incl.toLinearMap)
-    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      have hH : (x : L) ∈ H.toSubmodule := (LieSubmodule.Quotient.mk_eq_zero _).mp hx
-      exact Subtype.ext (Submodule.disjoint_def.mp hNH.disjoint _ x.property hH),
-    fun z ↦ by
-      obtain ⟨y, rfl⟩ := LieSubmodule.Quotient.surjective_mk' H.toLieSubmodule z
-      have hy : y ∈ N.toSubmodule ⊔ H.toSubmodule := hNH.sup_eq_top ▸ Submodule.mem_top
-      obtain ⟨n, hn, h, hh, rfl⟩ := Submodule.mem_sup.mp hy
-      refine ⟨⟨n, hn⟩, ?_⟩
-      have hh' : LieSubmodule.Quotient.mk' H.toLieSubmodule h = 0 :=
-        (LieSubmodule.Quotient.mk_eq_zero _).mpr hh
-      rw [map_add, hh', add_zero]
-      simp⟩
-
-private theorem quotientEquiv_apply (hNH : IsCompl N.toSubmodule H.toSubmodule) (x : N) :
-    quotientEquiv hNH x = LieSubmodule.Quotient.mk (x : L) :=
-  (rfl)
-
-variable [Module.Free R N] [Module.Free R H]
+variable {N H : LieSubalgebra R L} [Module.Free R N] [Module.Free R H]
 
 /-- **The terms of the relative standard complex of `(L, H)` are those of the standard complex of a
 complementary Lie subalgebra `N`.** If `N` and `H` are free `R`-modules that are complements in
-`L`, then `u ⊗ x₁ ∧ ⋯ ∧ xₖ ↦ u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]` is an `R`-linear equivalence
+`L`, then `u ⊗ x₁ ∧ ⋯ ∧ xₖ ↦ u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]` is a `U(N)`-linear equivalence
 `U(N) ⊗ ⋀ᵏ N ≃ U(L) ⊗_{U(H)} ⋀ᵏ(L/H)`, where `U(N)` acts on the right side through `U(N) → U(L)`.
 It carries the differential of the standard complex of `N` to the relative differential
 (`TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl_d`). -/
 noncomputable def equivOfIsCompl (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
-    _root_.UniversalEnvelopingAlgebra R N ⊗[R] ⋀[R]^k N ≃ₗ[R]
+    _root_.UniversalEnvelopingAlgebra R N ⊗[R] ⋀[R]^k N ≃ₗ[_root_.UniversalEnvelopingAlgebra R N]
       BalancedExtension (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R H.incl))
         (⋀[R]^k (Q H)) :=
-  (TensorProduct.congr (LinearEquiv.refl R _)
-      (LinearEquiv.ofBijective (exteriorPower.map k (quotientEquiv hNH).toLinearMap)
-        (exteriorPower.map_bijective (quotientEquiv hNH).bijective))).trans
-    ((LieSubalgebra.isTensorProduct_mul N H hNH).tensorEquivBalancedExtension _)
+  (LinearEquiv.baseChange R _ _ _
+      (LinearEquiv.ofBijective (exteriorPower.map k (H.quotientEquivOfIsCompl N hNH.symm).symm)
+        (exteriorPower.map_bijective (H.quotientEquivOfIsCompl N hNH.symm).symm.bijective))).trans
+    (LieSubalgebra.tensorEquivBalancedExtension N H _ hNH)
 
 /-- The identification sends `u ⊗ x₁ ∧ ⋯ ∧ xₖ` to `u ⊗ [x₁] ∧ ⋯ ∧ [xₖ]`. -/
 @[simp]
@@ -127,10 +102,14 @@ theorem equivOfIsCompl_tmul_ιMulti (hNH : IsCompl N.toSubmodule H.toSubmodule) 
       BalancedExtension.tmul (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R H.incl))
         (UniversalEnvelopingAlgebra.map R N.incl u)
         (exteriorPower.ιMulti R k fun i ↦ LieSubmodule.Quotient.mk (v i : L)) := by
-  simp only [equivOfIsCompl, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    LinearEquiv.refl_apply, LinearEquiv.ofBijective_apply, exteriorPower.map_apply_ιMulti,
-    IsTensorProduct.tensorEquivBalancedExtension_tmul, AlgHom.toLinearMap_apply,
-    LinearEquiv.coe_toLinearMap, Function.comp_def, quotientEquiv_apply]
+  simp only [equivOfIsCompl, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
+    LinearEquiv.ofBijective_apply, exteriorPower.map_apply_ιMulti,
+    LieSubalgebra.tensorEquivBalancedExtension_tmul, LinearEquiv.coe_toLinearMap, Function.comp_def]
+  -- `v i : N` is read as an element of the submodule `N.toSubmodule`, so the class of `v i` is
+  -- computed by `LieSubalgebra.quotientEquivOfIsCompl_symm_apply` with explicit arguments.
+  congr 2
+  funext i
+  exact LieSubalgebra.quotientEquivOfIsCompl_symm_apply H N.toSubmodule hNH.symm (v i)
 
 /-- **The identification commutes with the differentials.** Through `equivOfIsCompl`, the
 differential of the standard complex of a complement `N` of `H` is the differential of the relative
@@ -140,12 +119,14 @@ theorem equivOfIsCompl_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ)
     equivOfIsCompl hNH k (standardComplex.d R N k t) = d R H k (equivOfIsCompl hNH (k + 1) t) := by
   -- Both sides are additive in `t`, so it suffices to check `u ⊗ x₀ ∧ ⋯ ∧ xₖ`, on which both
   -- differentials are given by the same formula.
-  have key : (equivOfIsCompl hNH k).toLinearMap ∘ₗ (standardComplex.d R N k).restrictScalars R =
-      (d R H k).restrictScalars R ∘ₗ (equivOfIsCompl hNH (k + 1)).toLinearMap := by
+  have key : ((equivOfIsCompl hNH k).toLinearMap ∘ₗ standardComplex.d R N k).restrictScalars R =
+      (d R H k).restrictScalars R ∘ₗ
+        ((equivOfIsCompl hNH (k + 1)).restrictScalars R).toLinearMap := by
     refine TensorProduct.ext <| LinearMap.ext fun u ↦ exteriorPower.linearMap_ext <|
       AlternatingMap.ext fun v ↦ ?_
     simp only [LinearMap.compAlternatingMap_apply, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply,
+      LinearEquiv.restrictScalars_apply]
     cases k with
     | zero =>
       rw [standardComplex.d_zero_tmul_ιMulti, equivOfIsCompl_tmul_ιMulti,
@@ -171,8 +152,9 @@ theorem equivOfIsCompl_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ)
 `L` which is a Lie subalgebra, both free as `R`-modules. -/
 theorem exact_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
     Function.Exact (d R H (k + 1)) (d R H k) :=
-  (Function.Exact.iff_of_ladder_linearEquiv (e₁ := equivOfIsCompl hNH (k + 2))
-    (e₂ := equivOfIsCompl hNH (k + 1)) (e₃ := equivOfIsCompl hNH k)
+  (Function.Exact.iff_of_ladder_linearEquiv (e₁ := (equivOfIsCompl hNH (k + 2)).restrictScalars R)
+    (e₂ := (equivOfIsCompl hNH (k + 1)).restrictScalars R)
+    (e₃ := (equivOfIsCompl hNH k).restrictScalars R)
     (f₁₂ := (standardComplex.d R N (k + 1)).restrictScalars R)
     (f₂₃ := (standardComplex.d R N k).restrictScalars R)
     (g₁₂ := (d R H (k + 1)).restrictScalars R) (g₂₃ := (d R H k).restrictScalars R)
