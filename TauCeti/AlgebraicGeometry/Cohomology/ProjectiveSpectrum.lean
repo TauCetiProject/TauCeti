@@ -12,8 +12,11 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FiniteCover
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Cohomological bounds from finite homogeneous covers of Proj
@@ -37,6 +40,37 @@ by `q` such affine opens, so its quasi-coherent cohomology vanishes in degree `q
 this is Grothendieck's vanishing theorem for schemes projective over a Noetherian ring, over any
 field, finite or not: a projective scheme of dimension `d` has no quasi-coherent cohomology above
 degree `d`, whatever the dimension of the ambient projective space.
+
+Over a base, only the fibres matter. Let `p : X ⟶ S` be universally closed and locally of finite
+type, with `X` affine over a projective spectrum. If the fibre over `s` has dimension below `q`,
+then `q` such basic opens cover the fibre, and therefore the preimage of an open neighbourhood of
+`s`, since `p` is closed. Hence:
+
+* over a local ring `R`, the open neighbourhoods of the closed point are all of `Spec R`, so
+  quasi-coherent cohomology on `X` vanishes in degree `q` as soon as the closed fibre has
+  dimension below `q`; for a projective surface over a two-dimensional local ring with a curve as
+  closed fibre this is the vanishing of `H²`;
+* over a base with affine diagonal, `R^q p_*` vanishes on quasi-coherent sheaves when every fibre
+  has dimension below `q`.
+
+These are the quasi-coherent, projective forms of the vanishing of higher direct images above
+the fibre dimension (Stacks, Lemma 30.20.9 (02V7), proved there for coherent sheaves and proper
+morphisms by the theorem on formal functions); the covering argument needs no Noetherian
+hypothesis on the base.
+
+## Main results
+
+In the namespace `AlgebraicGeometry.Scheme.Hom`:
+
+* `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isAffineHom_to_proj`:
+  vanishing above the dimension of the closed fibre, over a local base;
+* `isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAffineHom_to_proj`:
+  vanishing of higher direct images above the dimension of every fibre.
+
+In the namespace `AlgebraicGeometry.Scheme.Modules`:
+
+* `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt`: vanishing above the
+  dimension of the closed fibre, for schemes projective over a local ring.
 
 ## References
 
@@ -149,6 +183,69 @@ theorem subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj
   exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ) a
     (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using hcov) F q (by simp)
 
+/-- **Vanishing above the dimension of the closed fibre.** Let `R` be a local ring and
+`p : X ⟶ Spec R` universally closed and locally of finite type, where `X` has an affine morphism
+to a projective spectrum, as a scheme projective over `R` does. If the fibre of `p` over the closed
+point has dimension below `q`, every quasi-coherent sheaf on `X` has vanishing cohomology in
+degree `q`. No other fibre is involved: the opens of `Spec R` containing the closed point are all
+of `Spec R`. -/
+@[stacks 02V7 "for quasi-coherent sheaves on schemes affine over a projective spectrum, over a
+local base and in terms of the closed fibre"]
+theorem subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isAffineHom_to_proj
+    {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (p : X ⟶ Spec (.of R))
+    [UniversallyClosed p] [LocallyOfFiniteType p] (f : X ⟶ Proj 𝒜) [IsAffineHom f]
+    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ}
+    (hq : topologicalKrullDim (p.fiber (IsLocalRing.closedPoint R)) < q) :
+    Subsingleton (Cohomology F q) := by
+  -- Name the closed point as a point of the scheme `Spec R`, for instance search on its fibre.
+  obtain ⟨s, hs₀⟩ : ∃ s : Spec (.of R), IsLocalRing.closedPoint R = s := ⟨_, rfl⟩
+  rw [hs₀] at hq
+  have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (p.fiberToSpecResidueField s)
+  obtain ⟨a, ha, hs⟩ := p.exists_mem_fiberSubsetOpen_iSup_preimage_basicOpen f s hq
+  -- The only open of `Spec R` containing the closed point is `Spec R` itself.
+  have hle :=
+    (p.le_fiberSubsetOpen_iff _ ⊤).mp ((IsLocalRing.closedPoint_mem_iff _).mp (hs₀ ▸ hs)).ge
+  rw [Scheme.Hom.preimage_top] at hle
+  exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ) a
+    (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using top_unique hle) F q
+    (by simp)
+
+/-- **Vanishing of higher direct images above the fibre dimension.** Let `p : X ⟶ S` be
+universally closed and locally of finite type, to a scheme with affine diagonal (for instance a
+separated one), where `X` has an affine morphism to a projective spectrum. If every fibre of `p`
+has dimension below `q`, then `R^q p_* F = 0` for every quasi-coherent sheaf `F` on `X`. -/
+@[stacks 02V7 "for quasi-coherent sheaves on schemes affine over a projective spectrum"]
+theorem isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAffineHom_to_proj
+    {X S : Scheme.{u}} (p : X ⟶ S) [UniversallyClosed p] [LocallyOfFiniteType p]
+    [IsAffineHom (pullback.diagonal (terminal.from S))] (f : X ⟶ Proj 𝒜) [IsAffineHom f]
+    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ}
+    (hq : ∀ s, topologicalKrullDim (p.fiber s) < q) :
+    IsZero ((p.higherDirectImage q).obj F) := by
+  -- Every point `s` has an affine neighbourhood `W` with `p ⁻¹ W` covered by the preimages of
+  -- `q` positive-degree homogeneous basic opens, which are affine.
+  have key (s : S) : ∃ W : S.Opens, IsAffineOpen W ∧ s ∈ W ∧
+      IsZero (((p ∣_ W).higherDirectImage q).obj (F.restrict (p ⁻¹ᵁ W).ι)) := by
+    have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (p.fiberToSpecResidueField s)
+    obtain ⟨a, ha, hs⟩ := p.exists_mem_fiberSubsetOpen_iSup_preimage_basicOpen f s (hq s)
+    obtain ⟨W, hW, hsW, hWle⟩ := exists_isAffineOpen_mem_and_subset hs
+    have hle : p ⁻¹ᵁ W ≤ ⨆ j, f ⁻¹ᵁ Proj.basicOpen 𝒜 (a j) :=
+      (p.le_fiberSubsetOpen_iff _ W).mp hWle
+    have : IsAffine W := hW
+    have : IsAffineHom W.ι := IsAffineOpen.isAffineHom_ι hW
+    have : IsAffineHom (p ⁻¹ᵁ W).ι :=
+      MorphismProperty.of_isPullback (P := @IsAffineHom) (isPullback_morphismRestrict p W)
+        inferInstance
+    refine ⟨W, hW, hsW, ((p ⁻¹ᵁ W).ι ≫ f).isZero_higherDirectImage_of_card_le_of_isAffineHom_to_proj
+      (p ∣_ W) (s := Finset.univ) a (fun j _ ↦ ha j) (top_unique fun y _ ↦ ?_) _ q (by simp)⟩
+    obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hle y.property)
+    -- `(p ⁻¹ᵁ W).ι y` is `y` viewed as a point of `X`.
+    have : y ∈ ⨆ j, ((p ⁻¹ᵁ W).ι ≫ f) ⁻¹ᵁ Proj.basicOpen 𝒜 (a j) :=
+      TopologicalSpace.Opens.mem_iSup.mpr ⟨j, hj⟩
+    simpa only [Finset.mem_univ, iSup_pos] using this
+  choose W _ hsW hzero using key
+  exact (p.isZero_higherDirectImage_iff_of_iSup_eq_top W
+    (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsW s⟩) F q).mpr hzero
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Modules
@@ -164,5 +261,20 @@ theorem subsingleton_cohomology_of_topologicalKrullDim_lt (R : Type u) [CommRing
   obtain ⟨M, _, _, _, f, _, -⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := X)
   have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (X ↘ Spec (.of R))
   exact f.subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj F hq
+
+open Scheme.Hom in
+/-- **Vanishing above the dimension of the closed fibre, on projective schemes over a local
+ring.** If `X` is projective over a local ring `R` and its fibre over the closed point has dimension
+below `q`, every quasi-coherent sheaf on `X` has vanishing cohomology in degree `q`. -/
+@[stacks 02V7 "for quasi-coherent sheaves on schemes projective over a local ring, in terms of
+the closed fibre"]
+theorem subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt (R : Type u)
+    [CommRing R] [IsLocalRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [X.IsProjectiveOver R]
+    (F : X.Modules) [F.IsQuasicoherent] {q : ℕ}
+    (hq : topologicalKrullDim ((X ↘ Spec (.of R)).fiber (IsLocalRing.closedPoint R)) < q) :
+    Subsingleton (Cohomology F q) := by
+  obtain ⟨M, _, _, _, f, _, -⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := X)
+  exact subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isAffineHom_to_proj
+    (X ↘ Spec (.of R)) f F hq
 
 end AlgebraicGeometry.Scheme.Modules
