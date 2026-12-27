@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ContMDiff.Basic
-public import TauCeti.Geometry.Manifold.Corners.CornerBall
+public import TauCeti.Geometry.Manifold.Corners.CornerChart
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Calculus.ImplicitFunction.Parameter
@@ -40,17 +39,8 @@ depth coordinates are those of the two factors
 `(t₀, t₁)`, `HasStrictFDerivAt.exists_openPartialHomeomorph_fst_prodMk`. Since the parameters stay
 among the coordinates, the solutions with nonnegative parameters are those in the fibre product.
 
-## Main definitions
-
-* `TauCeti.IsCornerChartAt`: a corner-ball chart centred at a point, in which a map to a manifold
-  extends to a map of class `C¹` at the centre.
-
 ## Main results
 
-* `TauCeti.IsCornerChartAt.trans_cornerBallCongr`, `TauCeti.IsCornerChartAt.comp`: the depth
-  coordinates of a corner chart may be reindexed, and the map composed with a `C¹` map of manifolds;
-  `TauCeti.IsCornerChartAt.range_mfderiv_reindex_comp_inr` and
-  `TauCeti.IsCornerChartAt.range_mfderiv_comp_comp_inr` follow the derivative along the stratum.
 * `TauCeti.IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct`: the fibre product of two maps
   transverse along the strata of corner charts is a corner ball.
 
@@ -155,117 +145,15 @@ private theorem exists_homeomorph_cornerBall [Finite ι] {S : Set L} {w : S}
 
 end IsCoordinates
 
-/-! ### Corner charts in which a map is `C¹` -/
+/-! ### The coordinates of a corner chart -/
 
 variable [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {B : Type*} [TopologicalSpace B] [ChartedSpace H B]
 
-section Defs
-
-variable {L ι F : Type*} [TopologicalSpace L] [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-variable (I) in
-/-- **A corner chart in which a map is `C¹`.** The homeomorphism `χ` from the open neighbourhood `O`
-of `w` onto the corner ball `[0, δ)^ι × B(0, δ)` takes `w` to `0`, and in this chart the map
-`g : L → B` to a manifold is the restriction of a map `G`, defined on all of `(ι → ℝ) × F` and of
-class `C¹` at `0`. -/
-structure IsCornerChartAt {O : Set L} {δ : ℝ} (χ : O ≃ₜ cornerBall ι F δ) (w : L) (g : L → B)
-    (G : (ι → ℝ) × F → B) : Prop where
-  /-- The chart is defined on an open set. -/
-  isOpen : IsOpen O
-  /-- The chart is defined at `w`. -/
-  mem : w ∈ O
-  /-- The chart is centred at `w`. -/
-  apply_self : (χ ⟨w, mem⟩ : (ι → ℝ) × F) = 0
-  /-- The extension of the map is `C¹` at the centre. -/
-  contMDiffAt : ContMDiffAt 𝓘(ℝ, (ι → ℝ) × F) I 1 G 0
-  /-- In the chart the map is the restriction of its extension. -/
-  apply_eq : ∀ w' : O, g w' = G (χ w')
-
 namespace IsCornerChartAt
 
-variable {O : Set L} {δ : ℝ} {χ : O ≃ₜ cornerBall ι F δ} {w : L} {g : L → B}
-  {G : (ι → ℝ) × F → B}
-
-/-- The extension takes the centre to the value at `w`. -/
-theorem extension_zero (h : IsCornerChartAt I χ w g G) : G 0 = g w := by
-  rw [← h.apply_self]
-  exact (h.apply_eq ⟨w, h.mem⟩).symm
-
-/-- The map is continuous at `w`, since its extension is continuous at the centre. -/
-theorem continuousAt (h : IsCornerChartAt I χ w g G) : ContinuousAt g w := by
-  refine (h.isOpen.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨w, h.mem⟩)).1 ?_
-  refine ContinuousAt.congr (f := fun w' ↦ G (χ w')) ?_ (.of_forall fun w' ↦ (h.apply_eq w').symm)
-  exact ContinuousAt.comp (g := G) (h.apply_self ▸ h.contMDiffAt.continuousAt)
-    (continuous_subtypeVal.comp χ.continuous).continuousAt
-
-/-- The radius of the corner ball is positive. -/
-theorem radius_pos (h : IsCornerChartAt I χ w g G) : 0 < δ :=
-  dist_nonneg.trans_lt (mem_cornerBall.1 (χ ⟨w, h.mem⟩).property).2
-
-/-- **Reindexing the depth coordinates** of a corner chart in which a map is `C¹`. -/
-theorem trans_cornerBallCongr {κ : Type*} [Fintype κ] (h : IsCornerChartAt I χ w g G) (e : ι ≃ κ) :
-    IsCornerChartAt I (χ.trans (cornerBallCongr e δ)) w g
-      fun s : (κ → ℝ) × F ↦ G (s.1 ∘ e, s.2) where
-  isOpen := h.isOpen
-  mem := h.mem
-  apply_self := by
-    rw [Homeomorph.trans_apply, coe_cornerBallCongr_apply, h.apply_self]
-    rfl
-  contMDiffAt := ContMDiffAt.comp (g := G) (f := fun s : (κ → ℝ) × F ↦ (s.1 ∘ e, s.2)) 0
-    h.contMDiffAt ((ContinuousLinearMap.pi fun i ↦ .proj (e i)).prodMap (.id ℝ F) :
-      (κ → ℝ) × F →L[ℝ] (ι → ℝ) × F).contDiff.contMDiff.contMDiffAt
-  apply_eq w' := by
-    rw [h.apply_eq, Homeomorph.trans_apply, coe_cornerBallCongr_apply]
-    exact congrArg G (Prod.ext (funext fun i ↦ (congrArg _ (e.symm_apply_apply i)).symm) rfl)
-
-/-- Reindexing the depth coordinates does not change the range of the derivative along the
-stratum. -/
-theorem range_mfderiv_reindex_comp_inr {κ : Type*} [Fintype κ] (h : IsCornerChartAt I χ w g G)
-    (e : ι ≃ κ) :
-    LinearMap.range (((mfderiv 𝓘(ℝ, (κ → ℝ) × F) I
-        (fun s : (κ → ℝ) × F ↦ G (s.1 ∘ e, s.2)) 0).toLinearMap :
-          (κ → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (κ → ℝ) F)) =
-      LinearMap.range (((mfderiv 𝓘(ℝ, (ι → ℝ) × F) I G 0).toLinearMap :
-        (ι → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (ι → ℝ) F)) := by
-  let r : (κ → ℝ) × F →L[ℝ] (ι → ℝ) × F :=
-    (ContinuousLinearMap.pi fun i ↦ .proj (e i)).prodMap (.id ℝ F)
-  have hG : HasMFDerivAt 𝓘(ℝ, (ι → ℝ) × F) I G (r 0) (mfderiv 𝓘(ℝ, (ι → ℝ) × F) I G 0) :=
-    (h.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
-  have hr := (hG.comp 0 r.hasMFDerivAt).mfderiv
-  refine congrArg LinearMap.range (LinearMap.ext fun v ↦ ?_)
-  exact congrArg (fun A : (κ → ℝ) × F →L[ℝ] E ↦ A (0, v)) hr
-
-section Comp
-
-variable {E' H' B' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace B'] [ChartedSpace H' B'] {φ : B → B'}
-
-/-- Composing the map with a `C¹` map of manifolds. -/
-theorem comp (h : IsCornerChartAt I χ w g G) (hφ : ContMDiffAt I I' 1 φ (g w)) :
-    IsCornerChartAt I' χ w (φ ∘ g) (φ ∘ G) where
-  isOpen := h.isOpen
-  mem := h.mem
-  apply_self := h.apply_self
-  contMDiffAt := ContMDiffAt.comp 0 (h.extension_zero ▸ hφ) h.contMDiffAt
-  apply_eq w' := congrArg φ (h.apply_eq w')
-
-/-- The derivative of a composite along the stratum reaches the image under the derivative of the
-second map of what that of the first reaches. -/
-theorem range_mfderiv_comp_comp_inr (h : IsCornerChartAt I χ w g G)
-    (hφ : MDifferentiableAt I I' φ (g w)) :
-    LinearMap.range (((mfderiv 𝓘(ℝ, (ι → ℝ) × F) I' (φ ∘ G) 0).toLinearMap :
-        (ι → ℝ) × F →ₗ[ℝ] E').comp (.inr ℝ (ι → ℝ) F)) =
-      (LinearMap.range (((mfderiv 𝓘(ℝ, (ι → ℝ) × F) I G 0).toLinearMap :
-        (ι → ℝ) × F →ₗ[ℝ] E).comp (.inr ℝ (ι → ℝ) F))).map
-          ((mfderiv I I' φ (g w)).toLinearMap : E →ₗ[ℝ] E') := by
-  have hG := (h.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
-  rw [← h.extension_zero] at hφ ⊢
-  rw [← LinearMap.range_comp]
-  refine congrArg LinearMap.range (LinearMap.ext fun v ↦ ?_)
-  exact congrArg (fun A : (ι → ℝ) × F →L[ℝ] E' ↦ A (0, v)) (hφ.hasMFDerivAt.comp 0 hG).mfderiv
-
-end Comp
+variable {L ι F : Type*} [TopologicalSpace L] [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {O : Set L} {δ : ℝ} {χ : O ≃ₜ cornerBall ι F δ} {w : L} {g : L → B} {G : (ι → ℝ) × F → B}
 
 /-- The point `w` has small compact neighbourhoods. -/
 private theorem exists_isCompact [FiniteDimensional ℝ F] (h : IsCornerChartAt I χ w g G) {U : Set L}
@@ -325,8 +213,6 @@ private theorem exists_isCoordinates [FiniteDimensional ℝ F] (h : IsCornerChar
 
 end IsCornerChartAt
 
-end Defs
-
 /-! ### The fibre product -/
 
 section FiberProduct
@@ -342,6 +228,25 @@ private noncomputable def pairEquiv :
   ((ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι₀ ι₁ fun _ ↦ ℝ).prodCongr (.refl ℝ (F₀ × F₁))).trans
     (.prodProdProdComm ℝ _ _ _ _)
 
+/-- The two groups of coordinates of a pair. This unfolds the equivalences composed in
+`pairEquiv`. -/
+private theorem pairEquiv_apply (q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁)) :
+    pairEquiv ι₀ ι₁ F₀ F₁ q =
+      ((fun i ↦ q.1 (Sum.inl i), q.2.1), (fun i ↦ q.1 (Sum.inr i), q.2.2)) :=
+  rfl
+
+/-- The depth coordinates of a pair at the indices of the first factor. -/
+private theorem pairEquiv_symm_apply_fst_inl (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₀) :
+    ((pairEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inl i) = p.1.1 i := by
+  obtain ⟨q, rfl⟩ := (pairEquiv ι₀ ι₁ F₀ F₁).surjective p
+  rw [ContinuousLinearEquiv.symm_apply_apply, pairEquiv_apply]
+
+/-- The depth coordinates of a pair at the indices of the second factor. -/
+private theorem pairEquiv_symm_apply_fst_inr (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₁) :
+    ((pairEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inr i) = p.2.1 i := by
+  obtain ⟨q, rfl⟩ := (pairEquiv ι₀ ι₁ F₀ F₁).surjective p
+  rw [ContinuousLinearEquiv.symm_apply_apply, pairEquiv_apply]
+
 /-- **Coordinates of a product.** The pairs of coordinates of the two factors are coordinates of the
 product. -/
 private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ₀ : (ι₀ → ℝ) × F₀ → L₀}
@@ -353,11 +258,13 @@ private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ
   have hq₀ : Tendsto (fun q ↦ (pairEquiv ι₀ ι₁ F₀ F₁ q).1) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
       (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0) :=
     ((continuous_fst.tendsto _).comp hq).inf
-      (tendsto_principal_principal.2 fun q hq i ↦ hq (Sum.inl i))
+      (tendsto_principal_principal.2 fun q hq i ↦ by
+        simpa only [comp_apply, pairEquiv_apply] using hq (Sum.inl i))
   have hq₁ : Tendsto (fun q ↦ (pairEquiv ι₀ ι₁ F₀ F₁ q).2) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
       (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0) :=
     ((continuous_snd.tendsto _).comp hq).inf
-      (tendsto_principal_principal.2 fun q hq i ↦ hq (Sum.inr i))
+      (tendsto_principal_principal.2 fun q hq i ↦ by
+        simpa only [comp_apply, pairEquiv_apply] using hq (Sum.inr i))
   refine ⟨prod_mem_nhds h₀.mem_nhds h₁.mem_nhds, fun U hU ↦ ?_,
       (pairEquiv ι₀ ι₁ F₀ F₁).symm.continuous.comp_continuousOn
         ((h₀.continuousOn.comp continuousOn_fst mapsTo_fst_prod).prodMk
@@ -372,8 +279,8 @@ private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ
   · simp only [h₀.apply_self, h₁.apply_self]
     exact map_zero (pairEquiv ι₀ ι₁ F₀ F₁).symm
   · cases i with
-    | inl i => exact h₀.nonneg _ hp.1 i
-    | inr i => exact h₁.nonneg _ hp.2 i
+    | inl i => simpa only [pairEquiv_symm_apply_fst_inl] using h₀.nonneg _ hp.1 i
+    | inr i => simpa only [pairEquiv_symm_apply_fst_inr] using h₁.nonneg _ hp.2 i
   · filter_upwards [hq₀.eventually h₀.eventually, hq₁.eventually h₁.eventually] with q hq₀ hq₁
     exact ⟨⟨hq₀.1, hq₁.1⟩,
       by rw [hq₀.2, hq₁.2, Prod.mk.eta, ContinuousLinearEquiv.symm_apply_apply]⟩
@@ -408,6 +315,10 @@ private theorem contDiffAt_and_surjective_fderiv [IsManifold I 1 B] {b : B}
   rw [hb₁] at hd₁
   let A₀ := (ContinuousLinearMap.fst ℝ _ _).comp (pairEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
   let A₁ := (ContinuousLinearMap.snd ℝ _ _).comp (pairEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
+  have hA₀ (v₀ : F₀) (v₁ : F₁) : A₀ (0, v₀, v₁) = (0, v₀) :=
+    congrArg Prod.fst (pairEquiv_apply (0, v₀, v₁))
+  have hA₁ (v₀ : F₀) (v₁ : F₁) : A₁ (0, v₀, v₁) = (0, v₁) :=
+    congrArg Prod.snd (pairEquiv_apply (0, v₀, v₁))
   have hf₀ : A₀ 0 = 0 := A₀.map_zero
   have hf₁ : A₁ 0 = 0 := A₁.map_zero
   have hc₀ : ContDiffAt ℝ 1 (fun v ↦ extChartAt I b (G₀ v)) (A₀ 0) := by
@@ -424,7 +335,8 @@ private theorem contDiffAt_and_surjective_fderiv [IsManifold I 1 B] {b : B}
     A₀.hasFDerivAt).sub ((hc₁.differentiableAt one_ne_zero).hasFDerivAt.comp 0
       A₁.hasFDerivAt)
   refine ⟨(v₀, v₁), (DFunLike.congr_fun hder.fderiv (0, v₀, v₁)).trans ?_⟩
-  rw [sub_apply, hf₀, hf₁]
+  rw [sub_apply, ContinuousLinearMap.comp_apply _ A₀, ContinuousLinearMap.comp_apply _ A₁, hA₀, hA₁,
+    hf₀, hf₁]
   refine (congrArg₂ (· - ·) (hd₀ (0, v₀)) (hd₁ (0, v₁))).trans (Eq.trans ?_ hy)
   rw [← (sub_eq_add_neg _ _).trans hv]
   exact (map_sub (mfderiv I 𝓘(ℝ, E) (extChartAt I b) b) _ _).symm
@@ -475,10 +387,10 @@ theorem IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct [FiniteDimensi
       simp only [map_zero, Prod.fst_zero, Prod.snd_zero, h₀.extension_zero, h₁.extension_zero, hw,
         sub_self])) rfl)) hΨ1
   refine ⟨O, δ, χ, hO, hwO, hδ, fun p ↦ ⟨(hχ p).1.1, (hχ p).1.2, fun i ↦ ?_, fun i ↦ ?_⟩⟩
-  · exact (congrFun (hχ p).2 (Sum.inl i)).trans
-      (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i)
-  · exact (congrFun (hχ p).2 (Sum.inr i)).trans
-      (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i)
+  · exact (congrFun (hχ p).2 _).trans ((pairEquiv_symm_apply_fst_inl _ i).trans
+      (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i))
+  · exact (congrFun (hχ p).2 _).trans ((pairEquiv_symm_apply_fst_inr _ i).trans
+      (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i))
 
 end FiberProduct
 

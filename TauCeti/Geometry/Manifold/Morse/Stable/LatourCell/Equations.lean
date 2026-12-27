@@ -677,16 +677,21 @@ theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f
     T.exists_coordinates hf h (G := EuclideanSpace ℝ (Fin g)) (by rw [hG]; omega)
   let E' : ((Fin (n + 1) → ℝ) × F) ≃L[ℝ] Tail.Coord D (EuclideanSpace ℝ (Fin g)) :=
     (ContinuousLinearEquiv.refl ℝ _).prodCongr e.symm
+  -- The change of coordinates keeps the gluing parameters.
+  have hE1 (s) : (E' s).1 = s.1 := by
+    simp only [E', ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.refl_apply]
+  have hE1' (s) : (E'.symm s).1 = s.1 := by rw [← hE1, E'.apply_symm_apply]
   have hE : Tendsto E' (𝓝 0) (𝓝 0) := E'.continuous.tendsto' _ _ (map_zero E')
   have hLd' : ContMDiffAt 𝓘(ℝ, (Fin (n + 1) → ℝ) × F) 𝓘(ℝ, E) 1 (fun s ↦ (L (E' s)).2) 0 :=
     ContMDiffAt.comp (g := fun s ↦ (L s).2) 0 (by rwa [map_zero]) E'.contDiff.contMDiff.contMDiffAt
   refine ⟨U, hU, fun p ↦ E'.symm (Ξ p), fun s ↦ L (E' s), E'.symm.continuous.comp_continuousOn hΞ,
-    fun p hp ↦ ?_, fun p hp ↦ hpar p hp, hL.comp hE, ?_, ?_, hLd', ?_⟩
+    fun p hp ↦ ?_, fun p hp ↦ by simpa only [hE1'] using hpar p hp, hL.comp hE, ?_, ?_, hLd', ?_⟩
   · exact (congrArg L (E'.apply_symm_apply _)).trans (hinv hp)
   · filter_upwards [hE.eventually hΞL] with s hs
     rw [hs, E'.symm_apply_apply]
   · exact (tendsto_nhdsWithin_iff.2 ⟨hE.mono_left nhdsWithin_le_nhds,
-      eventually_mem_nhdsWithin.mono fun s hs ↦ hs⟩).eventually hLu
+      eventually_mem_nhdsWithin.mono fun s hs ↦ by
+        simpa only [mem_ofPred_eq, hE1] using hs⟩).eventually hLu
   · have hρy : ((0 : Fin (n + 1) → ℝ), e (0, T.exitNeg T.y - T.exitNeg T.y)) = 0 := by
       rw [sub_self]
       exact congrArg (Prod.mk 0) (map_zero e)
@@ -697,7 +702,8 @@ theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f
       exact (hρ.contMDiff.contMDiffAt.comp T.y T.contMDiffAt_exitNeg).mdifferentiableAt one_ne_zero
     · filter_upwards [hLz] with z hz
       refine Eq.trans (congrArg (fun s ↦ (L s).2) ?_) hz
-      exact Prod.ext rfl (e.symm_apply_apply _)
+      rw [ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.refl_apply,
+        e.symm_apply_apply]
 
 end
 

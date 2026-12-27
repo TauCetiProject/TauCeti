@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Corners.FiberProduct
+public import TauCeti.Geometry.Manifold.Corners.CornerChart
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
