@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.DivergenceForm
 public import TauCeti.Analysis.Distribution.WaveFrontSet.EllipticRegularity
-import TauCeti.Analysis.Distribution.LineDeriv
+import TauCeti.Analysis.Distribution.DivergenceForm
 
 /-!
 # Hypoellipticity of divergence-form operators
@@ -39,19 +39,6 @@ namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {ι : Type*} [Fintype ι]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The transpose of `L φ = -∑ i, ∂_{b i} (∑ j, a i j ∂_{b j} φ) + V φ`, applied to a distribution
-`T`: the terms of orders two, one and zero in `T`. -/
-private theorem apply_divergenceFormCLM (b : ι → E) {a : ι → ι → E → ℝ}
-    (ha : ∀ i j, ContDiff ℝ ∞ (a i j)) (V : E → ℝ) (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℝ)) :
-    T (TestFunction.divergenceFormCLM Ω b a V φ) =
-      -(∑ i, ∑ j, smulLeftCLM Ω ℂ ⊤ (a i j) (∂_{b j} (∂_{b i} T)) φ +
-        ∑ i, ∑ j, smulLeftCLM Ω ℂ ⊤ (fun x ↦ fderiv ℝ (a i j) x (b j)) (∂_{b i} T) φ) +
-      smulLeftCLM Ω ℂ ⊤ V T φ := by
-  simp only [TestFunction.divergenceFormCLM_apply, lineDerivOp_sum, map_add, map_neg, map_sum,
-    apply_lineDerivOp_smulLeftCLM_lineDerivOp (ha _ _), Finset.sum_add_distrib,
-    smulLeftCLM_apply_apply (F := ℂ) (g := V)]
 
 /-- **Elliptic divergence-form operators are hypoelliptic.** Let `a i j` and `V` be smooth, with
 `∑ i, ∑ j, a i j x ⟪b i, ξ⟫ ⟪b j, ξ⟫ ≠ 0` for `x ∈ Ω` and `ξ ≠ 0`. If a distribution `T` on `Ω`
