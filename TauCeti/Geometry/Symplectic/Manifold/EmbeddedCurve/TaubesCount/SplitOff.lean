@@ -35,11 +35,12 @@ of the points is assumed.
   points, the count of the class of a disjoint union of exceptional spheres is `1` if a closed
   two-form tames `J`
   (`TauCeti.SmoothAlmostComplexStructure.taubesCount_sum_embeddedCurveClass_eq_one`).
-* **Which curves meet the class negatively.** If `A · [S] < 0` for a subset `S`, then `S` is an
-  exceptional sphere, it occurs once in every configuration in the class `A` whose components all
-  have nonzero weight, and `A · [S] = -1`
+* **Which curves meet the class negatively.** Let `S` be a subset with `A · [S] < 0`. Then `S` is a
+  component of every configuration in the class `A`. Suppose that there is such a configuration in
+  which `S` has nonzero weight; the weights of the other components do not matter. Then `S` is an
+  exceptional sphere, it occurs once in that configuration, and `A · [S] = -1`
   (`TauCeti.SmoothAlmostComplexStructure.mem_exceptionalImages_of_mem_embeddedCurveConfigurations`).
-  In particular, this holds if the count of `A` is nonzero
+  In particular, `S` is an exceptional sphere and `A · [S] = -1` if the count of `A` is nonzero
   (`TauCeti.SmoothAlmostComplexStructure.mem_exceptionalImages_of_taubesCount_ne_zero`).
 * **Reduction.** If the count of `A` is nonzero, there are finitely many exceptional spheres `S`
   with `A · [S] = -1`, and they are pairwise disjoint. Subtracting their classes from `A` does not
@@ -188,13 +189,14 @@ theorem taubesCount_sum_embeddedCurveClass_eq_one [IsEmpty P] {σ : closedForms 
 /-! ### Curves meeting the class negatively -/
 
 /-- **Curves meeting a contributing configuration negatively.** Let `l` be a configuration of
-embedded pseudoholomorphic curves in the class `A` whose components all have nonzero weight in the
-count through the points. If `A · [S] < 0`, then `S` is an exceptional image, a component of `l` of
-multiplicity one, and `A · [S] = -1`. This holds whether or not the signed contributions of the
-configurations to the count cancel. -/
+embedded pseudoholomorphic curves in the class `A`, and let `A · [S] < 0`, so that `S` is a
+component of `l`. If `S`, with its multiplicity in `l`, has nonzero weight in the count through the
+points, then `S` is an exceptional image, its multiplicity is one, and `A · [S] = -1`. The weights
+of the other components do not matter, nor whether the signed contributions of the configurations to
+the count cancel. -/
 theorem mem_exceptionalImages_of_mem_embeddedCurveConfigurations {l : Set X →₀ ℕ}
     (hl : l ∈ embeddedCurveConfigurations J A)
-    (hw : ∀ S ∈ l.support,
+    (hw : S ∈ l.support →
       embeddedCurveWeight J hE BJ (fun S ↦ J.pointIncidenceSign hE y S) S (l S) ≠ 0)
     (hS : BJ A (embeddedCurveClass J S) < 0) :
     S ∈ exceptionalImages J BJ ∧ l S = 1 ∧ BJ A (embeddedCurveClass J S) = -1 := by
@@ -206,7 +208,7 @@ theorem mem_exceptionalImages_of_mem_embeddedCurveConfigurations {l : Set X →�
     HomologicalOrientation.intersectionForm_eq_mul_of_mem_embeddedCurveConfigurations _ hE rfl hl
       (Finsupp.mem_support_iff.2 hlS)
   obtain ⟨hSe, h1⟩ := mem_exceptionalImages_of_embeddedCurveWeight_ne_zero hlS
-    (hw S (Finsupp.mem_support_iff.2 hlS))
+    (hw (Finsupp.mem_support_iff.2 hlS))
     (neg_of_mul_neg_right (hAS ▸ hS) (Int.natCast_nonneg _))
   refine ⟨hSe, h1, ?_⟩
   rw [hAS, h1, apply_self_eq_neg_one_of_mem_exceptionalImages hSe]
@@ -220,7 +222,7 @@ theorem mem_exceptionalImages_of_taubesCount_ne_zero (h : J.taubesCount hE y A �
   rw [taubesCount_def] at h
   obtain ⟨l, hl, hw⟩ := exists_mem_pointConfigurations_of_pointConfigurationCount_ne_zero h
   exact (mem_exceptionalImages_of_mem_embeddedCurveConfigurations
-    (embeddedCurveConfigurations_def (J := J) A ▸ pointConfigurations_subset hl) hw
+    (embeddedCurveConfigurations_def (J := J) A ▸ pointConfigurations_subset hl) (hw S)
     hS).imp_right And.right
 
 /-- **Reduction to a class meeting every curve nonnegatively.** If the count of `A` is nonzero, then
@@ -241,7 +243,7 @@ theorem exists_finset_taubesCount_sub_sum_eq (h : J.taubesCount hE y A ≠ 0) :
     embeddedCurveConfigurations_def (J := J) A ▸ pointConfigurations_subset hl
   replace hl := pointConfigurations_subset hl
   have hneg (S : Set X) (hS : BJ A (embeddedCurveClass J S) < 0) :=
-    mem_exceptionalImages_of_mem_embeddedCurveConfigurations hl' hw hS
+    mem_exceptionalImages_of_mem_embeddedCurveConfigurations hl' (hw S) hS
   -- The spheres to remove are the components of `l` which meet `A` negatively.
   let F := l.support.filter fun S ↦ BJ A (embeddedCurveClass J S) = -1
   have hF (S : Set X) :
