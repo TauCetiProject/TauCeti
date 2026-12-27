@@ -91,8 +91,9 @@ theorem _root_.List.prod_apply_mem_crystalLattice (w : List κ) :
   Submodule.subset_span ⟨w, rfl⟩
 
 @[simp]
-theorem self_mem_crystalLattice : v ∈ crystalLattice O F v :=
-  List.prod_apply_mem_crystalLattice []
+theorem self_mem_crystalLattice : v ∈ crystalLattice O F v := by
+  simpa only [List.map_nil, List.prod_nil, one_apply_eq_self] using
+    List.prod_apply_mem_crystalLattice (O := O) (F := F) (v := v) []
 
 variable [Algebra O K] [IsScalarTower O K V]
 
@@ -101,7 +102,8 @@ theorem apply_mem_crystalLattice (k : κ) {x : V} (hx : x ∈ crystalLattice O F
     F k x ∈ crystalLattice O F v := by
   refine (Submodule.image_span_subset ((F k).restrictScalars O) _ _).mpr ?_ ⟨x, hx, rfl⟩
   rintro _ ⟨w, rfl⟩
-  exact (k :: w).prod_apply_mem_crystalLattice
+  simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, LinearMap.restrictScalars_apply]
+    using (k :: w).prod_apply_mem_crystalLattice (O := O) (F := F) (v := v)
 
 omit [Algebra O K] [IsScalarTower O K V] in
 /-- A stable submodule contains the lattice if and only if it contains the generator. -/
@@ -192,6 +194,43 @@ theorem free_crystalLattice [IsDomain O] [ValuationRing O] [Module.IsTorsionFree
     fun μ => (inf_le_right : crystalLattice O F v ⊓ _ ≤ _)).free_iSup
   rwa [le_antisymm (iSup_le fun _ => inf_le_left) (crystalLattice_le_iSup_inf hF hv)] at h
 
+/-- If the words in `F` span the module from a weight vector and each `F' k` contains the image
+of `F k` on every weight piece, then the words in `F'` from the same vector also span. -/
+theorem crystalLattice_eq_top_of_map_le {F' : κ → End K V}
+    (himg : ∀ k μ, (P μ).map (F k) ≤ (P μ).map (F' k))
+    (hspan : crystalLattice K F v = ⊤) : crystalLattice K F' v = ⊤ := by
+  have hpiece (μ : X) : P μ = Submodule.span K
+      ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ}) := by
+    simpa only [hspan, top_inf_eq, Submodule.restrictScalars_self] using
+      crystalLattice_inf_eq_span (O := K) hF hv hP μ
+  -- All words of a given weight have the same length, so each nonempty word
+  -- comes from a weight piece already covered by the induction hypothesis.
+  have hle (n : ℕ) (w : List κ) (hw : w.length = n) :
+      P (lam - (w.map α).sum) ≤ crystalLattice K F' v := by
+    induction n generalizing w with
+    | zero =>
+      obtain rfl := List.length_eq_zero_iff.mp hw
+      have hself : P lam = Submodule.span K {v} := by
+        simpa only [hspan, top_inf_eq, Submodule.restrictScalars_self] using
+          crystalLattice_inf_self_eq_span_singleton (O := K) hF hv hP hα
+      rw [List.map_nil, List.sum_nil, sub_zero, hself, Submodule.span_singleton_le_iff_mem]
+      exact self_mem_crystalLattice
+    | succ n ih =>
+      rw [hpiece, Submodule.span_le]
+      rintro _ ⟨w', hw', rfl⟩
+      have hlen : w'.length = n + 1 := hw ▸
+        (hα.sum_map_eq_sum_map_iff.mp (sub_right_injective hw')).length_eq
+      obtain ⟨k, t, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+      obtain ⟨y, hy, heq⟩ := himg k _ (Submodule.mem_map_of_mem (f := F k)
+        (t.prod_apply_mem_of_forall_apply_mem hF hv))
+      dsimp only
+      rw [SetLike.mem_coe, List.map_cons, List.prod_cons, mul_apply_eq_comp, ← heq]
+      exact apply_mem_crystalLattice k (ih t (by simpa using hlen) hy)
+  refine top_le_iff.mp ?_
+  rw [← hspan, crystalLattice_def, Submodule.span_le]
+  rintro _ ⟨w, rfl⟩
+  exact hle _ w rfl (w.prod_apply_mem_of_forall_apply_mem hF hv)
+
 end Weight
 
 /-! ### The classes of the words -/
@@ -281,7 +320,8 @@ theorem mk_self_mem_crystalClasses [AddCommGroup X] {P : X → Submodule K V}
     {α : κ → X} {lam : X} (hF : ∀ k μ, ∀ x ∈ P μ, F k x ∈ P (μ - α k)) (hv : v ∈ P lam)
     (hP : iSupIndep P) (hα : LinearIndependent ℤ α) (hv0 : v ≠ 0) :
     Submodule.Quotient.mk ⟨v, self_mem_crystalLattice⟩ ∈ crystalClasses O F v := by
-  refine mem_crystalClasses.mpr ⟨[], fun h => ?_, rfl⟩
+  refine mem_crystalClasses.mpr ⟨[], fun h => ?_, congrArg Submodule.Quotient.mk
+    (Subtype.ext (by simp only [List.map_nil, List.prod_nil, one_apply_eq_self]))⟩
   -- The piece of weight `λ` of `𝔪 L` is `𝔪 v`.
   let S (μ : X) : Submodule O V := crystalLattice O F v ⊓ (P μ).restrictScalars O
   have hle : maximalIdeal O • crystalLattice O F v ≤ ⨆ μ, maximalIdeal O • S μ := by

@@ -12,8 +12,8 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.Order.Monotone.FiberCard
-import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -426,13 +426,10 @@ theorem HasNewtonSlopes.of_forall_mem_slopeSpace {κ : Type*} (hv : ∀ x, v (σ
   -- The slope spaces are independent, and the `e i` span, so they span each slope space.
   have hs (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) =
       Φ.slopeSpace π q := by
-    have hle (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) ≤
-        Φ.slopeSpace π q :=
-      Submodule.span_le.2 (by rintro _ ⟨⟨i, rfl⟩, rfl⟩; exact he i)
-    have htop : ⨆ q, Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) = ⊤ := by
-      rw [← Submodule.span_iUnion, eq_top_iff, ← e.span_eq]
-      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact Set.mem_iUnion.2 ⟨s i, ⟨i, rfl⟩, rfl⟩)
-    simpa [htop] using ((iSupIndep_slopeSpace hv hπ hvπ Φ).iSup_inf_eq_of_le hle q).symm
+    -- Use the set coercion for the index type so simp matches `Set.image_eq_range`.
+    change Submodule.span L (Set.range fun i : ↥{i | s i = q} ↦ e i) = _
+    simpa only [e.span_eq, top_inf_eq, Set.image_eq_range] using
+      ((iSupIndep_slopeSpace hv hπ hvπ Φ).span_range_inf_eq_span_image he q).symm
   obtain ⟨e', r, a, hr, ha, he'⟩ := hasNewtonSlopes_iff.1 h
   have ht (q : ℚ) : Submodule.span L (Set.range fun j : {j // t j = q} ↦ e' j) =
       Φ.slopeSpace π q := by

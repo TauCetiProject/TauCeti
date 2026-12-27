@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Crystal.Operators
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 public import TauCeti.RepresentationTheory.Crystal.Basis.Lattice
-import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # Kashiwara's lattices in highest-weight modules
@@ -156,42 +155,20 @@ over `K`. -/
 theorem span_kashiwaraLattice_eq_top (he : ∀ i, e D q i • u = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {u} = ⊤) :
     Submodule.span K (hM.kashiwaraLattice O hq u : Set M) = ⊤ := by
-  set S := crystalLattice K 𝐟 u
-  have hS : S ≤ Submodule.span K (hM.kashiwaraLattice O hq u : Set M) := by
-    rw [show S = _ from crystalLattice_def]
-    refine Submodule.span_mono ?_
-    rintro _ ⟨w, rfl⟩
-    exact w.prod_apply_mem_crystalLattice
-  refine top_le_iff.mp (le_trans ?_ hS)
-  -- By induction on `n`, `S` contains the weight spaces of the `F`-words of length `n`: such a
-  -- space is a sum of images of `Fᵢ` on spaces of words of length `n - 1`, and `Fᵢ` has the same
-  -- image there as `kashiwaraF`.
-  have key (n : ℕ) (w : List ι) (hn : w.length = n) :
-      weightSpace D q M (lam - (w.map D.root).sum) ≤ S := by
-    induction n generalizing w with
-    | zero =>
-      obtain rfl := List.length_eq_zero_iff.mp hn
-      rw [List.map_nil, List.sum_nil, sub_zero,
-        weightSpace_self_of_span_singleton_eq_top hq hu he hspan,
-        Submodule.span_singleton_le_iff_mem]
-      exact self_mem_crystalLattice
-    | succ n ih =>
-      rw [weightSpace_eq_span_list_prod_f_smul hu hq he hspan, Submodule.span_le]
-      rintro _ ⟨w', hw', rfl⟩
-      have hlen : w'.length = n + 1 := hn ▸
-        (D.linearIndependent_root.sum_map_eq_sum_map_iff.mp (sub_right_injective hw')).length_eq
-      obtain ⟨i, w'', rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
-      have hmem := Submodule.mem_map_of_mem (f := Algebra.lsmul K K M (f D q i))
-        (list_prod_f_smul_mem_weightSpace hu w'')
-      rw [← map_kashiwaraF_weightSpace (hM.isIntegrableAlong {i})
-        (hq.pow (D.symmetrizer_pos i))] at hmem
-      obtain ⟨y, hy, hyw⟩ := hmem
-      have := apply_mem_crystalLattice i (ih w'' (by simpa using hlen) hy)
-      rw [hyw] at this
-      simpa [mul_smul] using this
-  rw [← span_list_prod_f_smul_eq_top hu he hspan, Submodule.span_le]
+  have hspan' : crystalLattice K (fun i => Algebra.lsmul K K M (f D q i)) u = ⊤ := by
+    simpa only [crystalLattice_def, ← Function.comp_def, ← List.map_map, ← map_list_prod,
+      Algebra.lsmul_apply] using span_list_prod_f_smul_eq_top hu he hspan
+  have htop : crystalLattice K 𝐟 u = ⊤ :=
+    crystalLattice_eq_top_of_map_le (P := weightSpace D q M)
+      (fun i _ _ hx => f_smul_mem_weightSpace hx i) hu
+      (iSupIndep_weightSpace hq) D.linearIndependent_root
+      (fun i μ => (map_kashiwaraF_weightSpace (hM.isIntegrableAlong {i})
+        (hq.pow (D.symmetrizer_pos i)) μ).ge) hspan'
+  apply top_le_iff.mp
+  rw [← htop, crystalLattice_def]
+  refine Submodule.span_mono ?_
   rintro _ ⟨w, rfl⟩
-  exact key _ w rfl (list_prod_f_smul_mem_weightSpace hu w)
+  exact w.prod_apply_mem_crystalLattice
 
 omit [Algebra O K] [IsScalarTower O K M] in
 /-- If there is only one simple root and `E u = 0`, Kashiwara's lattice of `u` is spanned by the
