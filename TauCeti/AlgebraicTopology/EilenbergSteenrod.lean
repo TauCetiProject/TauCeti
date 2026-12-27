@@ -20,7 +20,7 @@ exact sequence centred on the relative homology of a pair `(X, A)`. Homotopy inv
 the absolute functors `H i` and yields isomorphisms from homotopy equivalences of spaces and
 pairs. In a preadditive category,
 relative homology vanishes if the inclusion `A ⟶ X` is an isomorphism, for instance on a
-diagonal pair `(A, A)`.
+diagonal pair `(A, A)`, and absolute homology vanishes on every empty space.
 
 ## References
 
@@ -140,6 +140,16 @@ lemma isZero_Hₚ_of_isIso_map [HP.HasPairSequence] (i : ι) (X : TopPair.{u}) [
     push Not at hi
     have := HP.epi_hFstToHₚ_of_not_rel i hi X
     exact IsZero.of_epi_eq_zero _ h₀
+
+/-- In a homology pretheory with the long exact sequence of pairs, the absolute homology of an
+empty space vanishes. -/
+lemma isZero_H_of_isEmpty [HP.HasPairSequence] (i : ι) (X : TopCat.{u}) [IsEmpty X] :
+    IsZero ((HP.H i).obj X) := by
+  have : IsIso (ofTopCat X).map := by
+    rw [TopCat.isInitialPEmpty.hom_ext (ofTopCat X).map
+      (TopCat.isoOfHomeo (Homeomorph.empty (X := PEmpty.{u + 1}) (Y := X))).hom]
+    infer_instance
+  exact (HP.isZero_Hₚ_of_isIso_map i (ofTopCat X)).of_iso ((HP.iso i).app X)
 
 end Preadditive
 

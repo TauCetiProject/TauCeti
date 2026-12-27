@@ -44,17 +44,19 @@ excisive maps, and coproducts (including the empty space). If the complex shape 
 predecessor degree to every index (as `ComplexShape.down ℤ` does), then `f` is an isomorphism on a
 space whenever it is an isomorphism on two subsets whose interiors cover the space and on their
 intersection (`TopPair.HomologyPretheory.Hom.isIso_hom_app_of_interior_union_interior_eq_univ`).
-If in addition `f` is an isomorphism on a point in every degree, then `f` is an isomorphism on:
+If in addition `f` is an isomorphism on a point in every degree, then:
 
-* every universe-lifted unit Euclidean sphere
-  (`TopPair.HomologyPretheory.Hom.isIso_hom_app_euclideanSphere`) and the unit sphere
+* assuming homotopy invariance, excision, and exact pair sequences (without additivity), `f` is an
+  isomorphism on every universe-lifted unit Euclidean sphere
+  (`TopPair.HomologyPretheory.Hom.isIso_hom_app_euclideanSphere`) and on the unit sphere
   `sphere (0 : E) 1` of every finite-dimensional real normed space `E`
   (`TopPair.HomologyPretheory.Hom.isIso_hom_app_sphere`), by induction on dimension using the
   open cover by the complements of two antipodal poles;
-* every skeleton of a Hausdorff relative CW complex on whose base `f` is an isomorphism
+* assuming also additivity (extraordinary homology pretheories), `f` is an isomorphism on every
+  skeleton of a Hausdorff relative CW complex on whose base `f` is an isomorphism
   (`TopPair.HomologyPretheory.Hom.isIso_hom_app_skeletonObj`), by induction on dimension using
-  the open cover by the open skeletal neighbourhood and the union of the open cells;
-* every finite-dimensional Hausdorff relative CW complex over such a base
+  the open cover by the open skeletal neighbourhood and the union of the open cells, and hence on
+  every finite-dimensional Hausdorff relative CW complex over such a base
   (`TopPair.HomologyPretheory.Hom.isIso_hom_app_of_relCWComplex_finiteDimensional`), every
   relative CW pair `(S, E)` with finite-dimensional ambient complex `S`
   (`TopPair.HomologyPretheory.Hom.isIso_homₚ_app_of_relCWComplex_finiteDimensional`), every
@@ -271,12 +273,12 @@ theorem Hom.isIso_hom_app_of_interior_union_interior_eq_univ {C : Type*} [Catego
 
 section Spheres
 
-variable {C : Type*} [Category* C] [Abelian C]
-  {ι : Type*} {c : ComplexShape ι}
-  {H K : HomologyPretheory.{u} C c}
-  [H.IsExtraordinaryEilenbergSteenrod] [K.IsExtraordinaryEilenbergSteenrod]
-
-private lemma isIso_hom_app_of_homotopyEquiv_sphere (f : H ⟶ K)
+private lemma isIso_hom_app_of_homotopyEquiv_sphere
+    {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {ι : Type*} {c : ComplexShape ι}
+    {H K : HomologyPretheory.{u} C c}
+    [H.IsHomotopyInvariant] [K.IsHomotopyInvariant]
+    (f : H ⟶ K)
     {X : TopCat.{u}} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {n : ℕ}
     (hdim : Module.finrank ℝ E = Module.finrank ℝ (EuclideanSpace ℝ (Fin n)))
@@ -288,14 +290,22 @@ private lemma isIso_hom_app_of_homotopyEquiv_sphere (f : H ⟶ K)
     (e.trans ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
       (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv) i).2 hs
 
-/-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories
-that is an isomorphism on a point in every degree is an isomorphism on every universe-lifted
-unit Euclidean sphere `ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1)`. -/
+variable {C : Type*} [Category* C] [Abelian C]
+  {ι : Type*} {c : ComplexShape ι}
+  {H K : HomologyPretheory.{u} C c}
+  [H.IsHomotopyInvariant] [K.IsHomotopyInvariant]
+  [H.HasExcisionIso] [K.HasExcisionIso]
+  [H.HasPairSequence] [K.HasPairSequence]
+
+/-- If every degree has a predecessor in `c`, a morphism of homotopy-invariant homology pretheories
+with excision and exact pair sequences that is an isomorphism on a point in every degree is an
+isomorphism on every universe-lifted unit Euclidean sphere
+`ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1)`. -/
 theorem Hom.isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) :
     ∀ (n : ℕ) (i : ι),
       IsIso ((f.hom i).app (TopCat.of (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1))))
-  | 0, i => f.isIso_hom_app_of_isEmpty _ i
+  | 0, i => (H.isZero_H_of_isEmpty i _).isIso (K.isZero_H_of_isEmpty i _) _
   | n + 1, i => by
     let S := sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
     let X : TopCat.{u} := TopCat.of (ULift.{u} S)
@@ -332,9 +342,10 @@ theorem Hom.isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f :
     exact f.isIso_hom_app_of_interior_union_interior_eq_univ hprev
       (by rw [hU.interior_eq, hV.interior_eq]; exact hUV) (hfPole p) (hfPole (-p)) hfUV i
 
-/-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories that
-is an isomorphism on a point in every degree is an isomorphism on the unit sphere `sphere (0 : E) 1`
-of every finite-dimensional real normed space `E`. -/
+/-- If every degree has a predecessor in `c`, a morphism of homotopy-invariant homology pretheories
+with excision and exact pair sequences that is an isomorphism on a point in every degree is an
+isomorphism on the unit sphere `sphere (0 : E) 1` of every finite-dimensional real normed space
+`E`. -/
 theorem Hom.isIso_hom_app_sphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1})))
     {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (i : ι) :
@@ -342,6 +353,15 @@ theorem Hom.isIso_hom_app_sphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
   isIso_hom_app_of_homotopyEquiv_sphere f (by simp)
     (ContinuousMap.HomotopyEquiv.refl (sphere (0 : E) 1)) i
     (f.isIso_hom_app_euclideanSphere hprev hpt (Module.finrank ℝ E) i)
+
+private theorem isIso_hom_app_uliftOpenAnnulus (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
+    (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) (n : ℕ) (i : ι) :
+    IsIso ((f.hom i).app (TopCat.of
+      (ULift.{u} {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}))) :=
+  let eA := (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).toHomotopyEquiv.trans
+    (TauCeti.openAnnulusHomotopyEquiv (Fin n → ℝ) (by norm_num) (by norm_num))
+  isIso_hom_app_of_homotopyEquiv_sphere f (by simp) eA i
+    (f.isIso_hom_app_euclideanSphere hprev hpt n i)
 
 end Spheres
 
@@ -353,15 +373,6 @@ variable {C : Type*} [Category* C] [Abelian C]
   {ι : Type*} {c : ComplexShape ι}
   {H K : HomologyPretheory.{u} C c}
   [H.IsExtraordinaryEilenbergSteenrod] [K.IsExtraordinaryEilenbergSteenrod]
-
-private theorem isIso_hom_app_uliftOpenAnnulus (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
-    (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) (n : ℕ) (i : ι) :
-    IsIso ((f.hom i).app (TopCat.of
-      (ULift.{u} {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}))) :=
-  let eA := (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).toHomotopyEquiv.trans
-    (TauCeti.openAnnulusHomotopyEquiv (Fin n → ℝ) (by norm_num) (by norm_num))
-  isIso_hom_app_of_homotopyEquiv_sphere f (by simp) eA i
-    (f.isIso_hom_app_euclideanSphere hprev hpt n i)
 
 /-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories that
 is an isomorphism on a point and on the base `D` of a Hausdorff relative CW complex `S` in every
