@@ -34,8 +34,8 @@ function of a wavelet basis, is read off from a pointwise bound of the transform
 ## Main results
 
 * `Real.holderWith_fourier_of_norm_rpow_mul_norm_le` and
-  `Real.holderWith_fourierInv_of_norm_rpow_mul_norm_le`: if `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C`, then
-  `𝓕 g` and `𝓕⁻ g` are `α`-Hölder, with an explicit constant proportional to `C`.
+  `Real.holderWith_fourierInv_of_norm_rpow_mul_norm_le`: if `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C` almost
+  everywhere, then `𝓕 g` and `𝓕⁻ g` are `α`-Hölder, with an explicit constant proportional to `C`.
 * `Real.integrable_fourier_of_norm_rpow_mul_norm_le`: `𝓕 f` is integrable if
   `‖ξ‖ ^ s * ‖𝓕 f ξ‖ ≤ C` for some `s > n`.
 * `MeasureTheory.Integrable.exists_ae_eq_holderWith_of_norm_rpow_mul_norm_fourier_le`: an
@@ -61,11 +61,11 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 
 namespace Real
 
-/-- If `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C` with `n = dim V` and `0 < α < 1`, then the Fourier integral of
-`g` is `α`-Hölder. No integrability of `g` near the origin is assumed: the Fourier integral of a
-function that is not integrable is `0`. -/
+/-- If `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C` for almost every `ξ`, with `n = dim V` and `0 < α < 1`, then the
+Fourier integral of `g` is `α`-Hölder. No integrability of `g` near the origin is assumed: the
+Fourier integral of a function that is not integrable is `0`. -/
 theorem holderWith_fourier_of_norm_rpow_mul_norm_le {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
-    {g : V → E} {C : ℝ≥0} (hg : ∀ ξ, ‖ξ‖ ^ (finrank ℝ V + α : ℝ) * ‖g ξ‖ ≤ C) :
+    {g : V → E} {C : ℝ≥0} (hg : ∀ᵐ ξ, ‖ξ‖ ^ (finrank ℝ V + α : ℝ) * ‖g ξ‖ ≤ C) :
     HolderWith (C * (2 * π ^ (α : ℝ) *
       ∫ ξ : V, ‖ξ‖ ^ (-(finrank ℝ V + α : ℝ)) * min 1 ‖ξ‖).toNNReal) α (𝓕 g) := by
   set s : ℝ := -(finrank ℝ V + α : ℝ) with hs
@@ -87,11 +87,11 @@ theorem holderWith_fourier_of_norm_rpow_mul_norm_le {α : ℝ≥0} (hα0 : 0 < �
   -- The increment is an integral of phase differences, bounded at the scale `‖x - y‖`.
   have hbound : ∀ᵐ ξ : V, ‖𝐞 (-⟪ξ, x⟫) • g ξ - 𝐞 (-⟪ξ, y⟫) • g ξ‖ ≤
       2 * C * (‖ξ‖ ^ s * min 1 (π * ‖x - y‖ * ‖ξ‖)) := by
-    filter_upwards [Measure.ae_ne volume (0 : V)] with ξ hξ
+    filter_upwards [hg, Measure.ae_ne volume (0 : V)] with ξ hgξ hξ
     have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
     have h1 : ‖g ξ‖ ≤ C * ‖ξ‖ ^ s := by
       rw [hs, rpow_neg hξ0.le, ← div_eq_mul_inv, le_div_iff₀' (rpow_pos_of_pos hξ0 _)]
-      exact hg ξ
+      exact hgξ
     calc ‖𝐞 (-⟪ξ, x⟫) • g ξ - 𝐞 (-⟪ξ, y⟫) • g ξ‖
         ≤ 2 * min 1 (π * ‖x - y‖ * ‖ξ‖) * ‖g ξ‖ := by
           simpa using norm_fourierChar_smul_sub_fourierChar_smul_le_min (-ξ) x y (g ξ)
@@ -108,15 +108,17 @@ theorem holderWith_fourier_of_norm_rpow_mul_norm_le {α : ℝ≥0} (hα0 : 0 < �
     mul_rpow pi_pos.le (norm_nonneg _)]
   ring
 
-/-- If `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C` with `n = dim V` and `0 < α < 1`, then the inverse Fourier
-integral of `g` is `α`-Hölder, with the constant of
+/-- If `‖ξ‖ ^ (n + α) * ‖g ξ‖ ≤ C` for almost every `ξ`, with `n = dim V` and `0 < α < 1`, then the
+inverse Fourier integral of `g` is `α`-Hölder, with the constant of
 `Real.holderWith_fourier_of_norm_rpow_mul_norm_le`. -/
 theorem holderWith_fourierInv_of_norm_rpow_mul_norm_le {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
-    {g : V → E} {C : ℝ≥0} (hg : ∀ ξ, ‖ξ‖ ^ (finrank ℝ V + α : ℝ) * ‖g ξ‖ ≤ C) :
+    {g : V → E} {C : ℝ≥0} (hg : ∀ᵐ ξ, ‖ξ‖ ^ (finrank ℝ V + α : ℝ) * ‖g ξ‖ ≤ C) :
     HolderWith (C * (2 * π ^ (α : ℝ) *
       ∫ ξ : V, ‖ξ‖ ^ (-(finrank ℝ V + α : ℝ)) * min 1 ‖ξ‖).toNNReal) α (𝓕⁻ g) := by
   rw [fourierInv_eq_fourier_comp_neg]
-  exact holderWith_fourier_of_norm_rpow_mul_norm_le hα0 hα1 fun ξ ↦ by simpa using hg (-ξ)
+  refine holderWith_fourier_of_norm_rpow_mul_norm_le hα0 hα1 ?_
+  filter_upwards [(Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae hg] with ξ hξ
+  simpa using hξ
 
 /-- If `‖ξ‖ ^ s * ‖𝓕 f ξ‖ ≤ C` for some `s > dim V`, then the Fourier transform `𝓕 f` is
 integrable. (If `f` itself is not integrable, then `𝓕 f = 0`.) -/
@@ -150,7 +152,7 @@ theorem exists_ae_eq_holderWith_of_norm_rpow_mul_norm_fourier_le [CompleteSpace 
   ⟨𝓕⁻ (𝓕 f), (hf.fourierInv_fourier_ae_eq (Real.integrable_fourier_of_norm_rpow_mul_norm_le
       (lt_add_of_pos_right _ (NNReal.coe_pos.2 hα0)) h)).symm, _,
     Real.holderWith_fourierInv_of_norm_rpow_mul_norm_le hα0 hα1
-      fun ξ ↦ (h ξ).trans C.le_coe_toNNReal⟩
+      (.of_forall fun ξ ↦ (h ξ).trans C.le_coe_toNNReal)⟩
 
 /-- **Fourier decay implies Hölder continuity**, for real functions. Let `n = dim V` and
 `0 < α < 1`. An integrable real function `f` with `‖ξ‖ ^ (n + α) * ‖𝓕 f ξ‖ ≤ C`, where `𝓕 f` is

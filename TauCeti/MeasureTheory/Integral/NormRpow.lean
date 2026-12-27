@@ -336,10 +336,19 @@ theorem integrable_norm_rpow_mul_min_one_mul_norm {s r : ℝ}
     (s := -(Module.finrank ℝ E + s)) (by linarith) (by linarith) one_pos r.toNNReal 1)
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  rw [mul_one, ENNReal.rpow_one, neg_add, add_neg_cancel_left, ENNReal.rpow_neg, div_eq_mul_inv,
-    inv_inv, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_min, ENNReal.ofReal_mul hr,
-    ← ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx), ofReal_norm, ENNReal.ofNNReal_toNNReal,
-    ENNReal.ofReal_one, ENNReal.coe_one, min_comm, mul_comm]
+  have hexp : (Module.finrank ℝ E : ℝ) + -(Module.finrank ℝ E + s) * 1 = -s := by ring
+  have hpow : ENNReal.ofReal (‖x‖ ^ s) = ‖x‖ₑ ^ s := by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx)]
+  have hmin : ENNReal.ofReal (min 1 (r * ‖x‖)) = min (ENNReal.ofReal r * ‖x‖ₑ) 1 := by
+    rw [min_comm 1 (r * ‖x‖), ENNReal.ofReal_min, ENNReal.ofReal_mul hr, ofReal_norm,
+      ENNReal.ofReal_one]
+  calc ENNReal.ofReal (‖x‖ ^ s * min 1 (r * ‖x‖))
+      = ‖x‖ₑ ^ s * min (ENNReal.ofReal r * ‖x‖ₑ) 1 := by
+        rw [ENNReal.ofReal_mul (by positivity), hpow, hmin]
+    _ = min (ENNReal.ofReal r * ‖x‖ₑ) 1 / ‖x‖ₑ ^ (-s) := by
+        rw [ENNReal.rpow_neg, div_eq_mul_inv, inv_inv, mul_comm (‖x‖ₑ ^ s)]
+    _ = _ := by
+        rw [hexp, ENNReal.rpow_one, ENNReal.ofNNReal_toNNReal, ENNReal.coe_one]
 
 /-- The integral `∫ ‖x‖ ^ s * min 1 (r * ‖x‖)` is homogeneous of degree `-(d + s)` in `r ≥ 0`,
 where `d = dim E`. No integrability is assumed: both sides are `0`
