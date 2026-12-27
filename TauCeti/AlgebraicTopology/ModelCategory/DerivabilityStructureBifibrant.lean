@@ -20,7 +20,8 @@ duality and transport along the resulting equivalences of full subcategories.
 
 The first statement rests on two instances of independent use: the bifibrant right resolutions of a
 cofibrant object form a connected category, and maps between cofibrant objects have bifibrant right
-resolutions.
+resolutions. Their duals, for the bifibrant left resolutions of fibrant objects and of maps between
+fibrant objects, are instances as well.
 
 The proof of the first statement is adapted from the one for the inclusion of fibrant objects into
 all objects in `Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureFibrant.lean`
@@ -100,6 +101,42 @@ structure. -/
 instance isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
     (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure :=
   .mk' _
+
+/-- The left resolutions of a fibrant object by bifibrant objects form a connected category. -/
+instance isConnected_leftResolution_ιFibrantObjectLocalizerMorphism (X : FibrantObject C) :
+    IsConnected ((ιFibrantObjectLocalizerMorphism C).LeftResolution X) := by
+  let L₀ : (ιFibrantObjectLocalizerMorphism C).LeftResolution X :=
+    { X₁ := .mk (CofibrantObject.HoCat.resolutionObj X.obj)
+      w := FibrantObject.homMk (CofibrantObject.HoCat.pResolutionObj X.obj)
+      hw := mem_weakEquivalences (CofibrantObject.HoCat.pResolutionObj X.obj) }
+  have hL₀ (L) : Nonempty (Zigzag L L₀) := by
+    have sq : CommSq (initial.to (CofibrantObject.HoCat.resolutionObj X.obj))
+      (initial.to L.X₁.obj) (CofibrantObject.HoCat.pResolutionObj X.obj) L.w.hom :=
+        ⟨Subsingleton.elim _ _⟩
+    have hip : HasLiftingProperty (initial.to L.X₁.obj)
+      (CofibrantObject.HoCat.pResolutionObj X.obj) := inferInstance
+    have : sq.HasLift := hip.sq_hasLift sq
+    exact ⟨Zigzag.of_hom
+      { f := homMk sq.lift
+        comm := by
+          ext
+          exact sq.fac_right }⟩
+  have : Nonempty ((ιFibrantObjectLocalizerMorphism C).LeftResolution X) := ⟨L₀⟩
+  exact zigzag_isConnected (fun L₁ L₂ ↦ (hL₀ L₁).some.trans (hL₀ L₂).some.symm)
+
+/-- Every map between fibrant objects has a left resolution by a map between bifibrant objects. -/
+instance hasLeftResolutions_arrow_ιFibrantObjectLocalizerMorphism :
+    (ιFibrantObjectLocalizerMorphism C).arrow.HasLeftResolutions :=
+  fun f ↦ ⟨{
+    X₁ := Arrow.mk (homMk (CofibrantObject.HoCat.resolutionMap f.hom.hom) :
+      mk (CofibrantObject.HoCat.resolutionObj f.left.obj) ⟶
+        mk (CofibrantObject.HoCat.resolutionObj f.right.obj))
+    w := Arrow.homMk (FibrantObject.homMk (CofibrantObject.HoCat.pResolutionObj f.left.obj))
+      (FibrantObject.homMk (CofibrantObject.HoCat.pResolutionObj f.right.obj)) (by
+        ext
+        exact (CofibrantObject.HoCat.resolutionMap_fac f.hom.hom).symm)
+    hw := ⟨mem_weakEquivalences (CofibrantObject.HoCat.pResolutionObj f.left.obj),
+      mem_weakEquivalences (CofibrantObject.HoCat.pResolutionObj f.right.obj)⟩ }⟩
 
 /-- The inclusion of bifibrant objects into fibrant objects is a left derivability
 structure. -/
