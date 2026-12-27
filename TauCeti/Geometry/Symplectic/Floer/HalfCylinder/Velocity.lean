@@ -49,8 +49,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `mem_periodicSolutions_of_floer_of_tendsto_atTop`: the limit loop is a one-periodic orbit.
 * `tendsto_tangentBundle_mfderiv_atTop_of_floer`: the derivatives of `u` converge in the tangent
   bundle to those of `(s, t) ↦ x(t)`.
-* `tendsto_curveVelocity_fst_atTop_of_floer` and `tendsto_curveVelocity_snd_atTop_of_floer`: the two
-  partial derivatives `∂ₛu` and `∂ₜu`.
+* `tendsto_curveVelocity_fst_atTop_of_floer`: `∂ₛu → 0`. The limit of `∂ₜu` follows from it and the
+  Floer equation (`TauCeti.SmoothTwoForm.tendsto_curveVelocity_snd_of_floer`).
 
 ## References
 
@@ -200,21 +200,6 @@ theorem tendsto_curveVelocity_fst_atTop_of_floer (t : ℝ) :
   refine h.congr' ?_
   filter_upwards [(eventually_gt_atTop a).prod_inl _] with z hz
   rw [curveVelocity_eq_mfderiv_fst (f := fun a b ↦ u (a, b))]
-  exact (hu.contMDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt
-    (by simp)
-
-/-- **`∂ₜu → X_{H_t}(x)` along a finite-energy Floer half-cylinder.** Under the hypotheses of
-`mem_periodicSolutions_of_floer_of_tendsto_atTop`, the velocities of the loops `t ↦ u(s, t)`
-converge in the tangent bundle to those of the limit orbit, jointly as `s → ∞` and in `t`. -/
-theorem tendsto_curveVelocity_snd_atTop_of_floer (t : ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦ (⟨u z, curveVelocity I (fun t ↦ u (z.1, t)) z.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x t, ω.hamiltonianVectorField (H t) (x t)⟩) := by
-  have h := tendsto_tangentBundle_mfderiv_atTop_of_floer hω hH hHper hJ hJt hJper hu hper hfl hint
-    hx t (0, 1)
-  rw [one_smul] at h
-  refine h.congr' ?_
-  filter_upwards [(eventually_gt_atTop a).prod_inl _] with z hz
-  rw [curveVelocity_eq_mfderiv_snd (f := fun a b ↦ u (a, b))]
   exact (hu.contMDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt
     (by simp)
 
