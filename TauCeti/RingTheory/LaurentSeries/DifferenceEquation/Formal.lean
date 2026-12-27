@@ -33,6 +33,8 @@ works for any index type and any additive commutative group of coefficients. Its
 specialization also allows arbitrary index types and any commutative coefficient ring.
 Restricting to a lattice avoids imposing invertibility at excluded degrees, for instance
 at degree zero when correcting a frame without changing its constant term.
+For the rescaled matrix operator, `Matrix.bijOn_mulVec_rescale_sub` gives the restricted
+inverse on every closed invariant additive subgroup and recovers the whole-field inverse.
 For a diagonal iterate, projection to principal parts identifies the fibers of the full
 difference operator with the fibers on the quotient by any such nonresonant tail. This
 retains the resonant terms, including the constant terms for a trivial character.
@@ -269,11 +271,14 @@ variable {K ι : Type*} [Field K]
 
 variable [Fintype ι]
 
-/-- A matrix with entries in `X K[[X]]`, followed in its argument by dilation, is a contracting
-Laurent-series operator. Subtracting the identity gives a bijection. -/
-theorem mulVec_rescale_sub_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
-    (hB : ∀ i j, B i j ∈ lattice K K 1) :
-    Function.Bijective (fun x : ι → K⸨X⸩ ↦ B *ᵥ (fun j ↦ rescale q (x j)) - x) := by
+/-- The formal difference operator for a positive-order matrix restricts to a bijection
+on each closed additive subgroup stable under the rescaled matrix action. In particular,
+a right hand side in such a lattice has a unique solution in the same lattice. -/
+theorem bijOn_mulVec_rescale_sub (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
+    (hB : ∀ i j, B i j ∈ lattice K K 1) {S : Submodule ℤ (ι → K⸨X⸩)}
+    (hS : ∀ x ∈ S, B *ᵥ (fun j ↦ rescale q (x j)) ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩))) :
+    Set.BijOn (fun x : ι → K⸨X⸩ ↦ B *ᵥ (fun j ↦ rescale q (x j)) - x) S S := by
   let σ : (ι → K⸨X⸩) ≃+ (ι → K⸨X⸩) :=
     AddEquiv.piCongrRight fun _ ↦ ((rescale q : K⸨X⸩ ≃+* K⸨X⸩) : K⸨X⸩ ≃+ K⸨X⸩)
   let T : Module.End ℤ (ι → K⸨X⸩) :=
@@ -293,7 +298,17 @@ theorem mulVec_rescale_sub_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
     funext x
     rw [LinearMap.sub_apply, one_apply_eq_self, hTx]
   rw [← hdiff]
-  exact sub_one_bijective_of_mem_lattice_succ T hT
+  exact T.bijOn_sub_one_of_pow_mem_lattice_succ
+    (fun x hx ↦ by rw [hTx]; exact hS x hx) hc 1 (by rwa [pow_one])
+
+/-- A matrix with entries in `X K[[X]]`, followed in its argument by dilation, is a contracting
+Laurent-series operator. Subtracting the identity gives a bijection. -/
+theorem mulVec_rescale_sub_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
+    (hB : ∀ i j, B i j ∈ lattice K K 1) :
+    Function.Bijective (fun x : ι → K⸨X⸩ ↦ B *ᵥ (fun j ↦ rescale q (x j)) - x) := by
+  apply Set.bijOn_univ.mp
+  exact B.bijOn_mulVec_rescale_sub q hB (S := ⊤) (fun _ _ ↦ Submodule.mem_top)
+    isClosed_univ
 
 /-- If the entries of `B` have positive order, the inhomogeneous equation
 `σ(x) - Bx = y` has a unique Laurent-series solution for every right-hand side. -/
