@@ -40,6 +40,8 @@ every `a`.
 
 ## Main results
 
+* `Complex.exp_two_mul_sub_log_two`: `e^{2w − log 2} = (e^w)²/2`, the argument `z²/2` on the
+  logarithmic plane.
 * `Complex.kummerULog_one_half_eq_parabolicCylinderU`,
   `Complex.kummerULog_three_halves_eq_parabolicCylinderU`: DLMF 13.6.12–13.6.13 on the
   logarithmic plane, for all `a` and `w`.
@@ -76,7 +78,7 @@ namespace Complex
 /-! ### Tricomi's function on the logarithmic plane -/
 
 /-- The argument `z²/2` at `z = e^w`: `e^{2w − log 2} = (e^w)²/2`. -/
-private theorem exp_two_mul_sub_log_two (w : ℂ) : exp (2 * w - log 2) = exp w ^ 2 / 2 := by
+theorem exp_two_mul_sub_log_two (w : ℂ) : exp (2 * w - log 2) = exp w ^ 2 / 2 := by
   rw [exp_sub, exp_log two_ne_zero, ← exp_natCast_mul, Nat.cast_ofNat]
 
 /-- **Weber's function as Tricomi's function at `b = ½`** (DLMF 13.6.12), on the logarithmic plane:
