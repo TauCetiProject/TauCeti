@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.GaloisRepresentation.InertiaInvariants
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.KrullDimension.PID
+import TauCeti.RingTheory.Ideal.Inertia
 
 /-!
 # Unramifiedness of a group homomorphism at a rational prime
@@ -35,8 +36,8 @@ as containing `ℓ` (`MonoidHom.isUnramifiedAt_iff_natCast_mem`).
   `ℓ` acts trivially.
 * `MonoidHom.isUnramifiedAt_iff_natCast_mem`: for a prime number `ℓ`, the primes above `ℓ` are the
   primes containing `ℓ`.
-* `Subgroup.Normal.inertia_smul_le_iff`, `MonoidHom.inertia_smul_le_ker_iff`: the test at a
-  prime `Q` and at a conjugate prime `σ • Q` agree, for any normal subgroup and so for the kernel.
+* `MonoidHom.inertia_smul_le_ker_iff`: the test at a prime `Q` and at a conjugate prime `σ • Q`
+  agree.
 * `MonoidHom.IsUnramifiedAt.comp`, `MonoidHom.isUnramifiedAt_comp_iff_of_injective`,
   `MonoidHom.isUnramifiedAt_conj_iff`: every homomorphism of targets, for instance a change of
   coefficients, preserves unramifiedness; an injective one, for instance conjugation by an
@@ -50,17 +51,14 @@ public section
 
 open Pointwise
 
-/-- **Conjugate primes.** For a normal subgroup `N`, the inertia subgroup of a conjugate prime
-`σ • Q` lies in `N` exactly when that of `Q` does: it is the conjugate `σ I_Q σ⁻¹`. -/
-theorem Subgroup.Normal.inertia_smul_le_iff {G : Type*} [Group G] {R : Type*} [CommRing R]
-    [MulSemiringAction G R] {N : Subgroup G} (hN : N.Normal) (σ : G) (Q : Ideal R) :
-    (σ • Q).inertia G ≤ N ↔ Q.inertia G ≤ N := by
-  rw [Ideal.inertia_smul]
-  conv_lhs => rw [← Subgroup.normal_iff_map_conj_eq.1 hN σ]
-  exact Subgroup.map_le_map_iff_of_injective (f := (MulAut.conj σ : G →* G))
-    (MulAut.conj σ).injective
-
 namespace MonoidHom
+
+/-- **Conjugate primes.** The inertia subgroup of a conjugate prime `σ • Q` lies in the kernel of
+`ρ` exactly when that of `Q` does: it is the conjugate `σ I_Q σ⁻¹`, and the kernel is normal. -/
+theorem inertia_smul_le_ker_iff {G R H : Type*} [Group G] [Ring R] [MulSemiringAction G R]
+    [Group H] (ρ : G →* H) (σ : G) (Q : Ideal R) :
+    (σ • Q).inertia G ≤ ρ.ker ↔ Q.inertia G ≤ ρ.ker :=
+  ρ.normal_ker.inertia_smul_le_iff σ Q
 
 variable {G : Type*} [Group G] (R : Type*) [CommRing R] [MulSemiringAction G R]
   {H : Type*} [Group H]
@@ -93,12 +91,6 @@ theorem isUnramifiedAt_iff_natCast_mem (hℓ : ℓ.Prime) :
       ∀ Q : Ideal R, Q.IsPrime → (ℓ : R) ∈ Q → Q.inertia G ≤ ρ.ker := by
   refine forall_congr' fun Q ↦ forall_congr' fun hQ ↦ ?_
   rw [Ideal.liesOver_span_iff hQ.ne_top (Nat.prime_iff_prime_int.1 hℓ), map_natCast]
-
-/-- **Conjugate primes.** The inertia subgroup of a conjugate prime `σ • Q` lies in the kernel of
-`ρ` exactly when that of `Q` does: it is the conjugate `σ I_Q σ⁻¹`, and the kernel is normal. -/
-theorem inertia_smul_le_ker_iff (ρ : G →* H) (σ : G) (Q : Ideal R) :
-    (σ • Q).inertia G ≤ ρ.ker ↔ Q.inertia G ≤ ρ.ker :=
-  ρ.normal_ker.inertia_smul_le_iff σ Q
 
 /-- If every element killed by `ρ` is killed by `τ`, then `τ` is unramified wherever `ρ` is. -/
 theorem IsUnramifiedAt.of_ker_le {H' : Type*} [Group H'] {τ : G →* H'} (h : ρ.IsUnramifiedAt R ℓ)

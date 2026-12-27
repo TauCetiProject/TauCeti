@@ -57,13 +57,14 @@ residual value there is a unique `(|k| - 1)`-st root of unity. Without it, a lif
   on the prime in a Galois orbit, nor on conjugating `ρbar`.
 * `MonoidHom.det_comp_eq_teichmullerCharacter_iff`,
   `MonoidHom.IsMinimalLift.det_comp_eq_teichmullerCharacter`: over a Henselian local ring with
-  finite residue field, the determinant of a minimal lift is the Teichmüller lift of `det ρbar`,
-  and it is the only lift of `det ρbar` with values in the `(|k| - 1)`-st roots of unity.
+  finite residue field, the determinant of a lift of any rank is the Teichmüller lift of `det ρbar`
+  exactly when its values are `(|k| - 1)`-st roots of unity, as they are for a minimal lift.
 * `MonoidHom.IsMinimalLift.bijOn_image_inertia`: at a vexing prime, reduction identifies the
   inertial image of `ρ` with that of `ρbar`.
-* `MonoidHom.isMinimalLift_conj_iff`: a lift strictly equivalent to a minimal lift, that is,
-  conjugate to it by a matrix reducing to the identity, is minimal; the fixed line and its
-  complement move by that matrix.
+* `MonoidHom.isMinimalLift_conj_iff`: conjugating `ρ` by a matrix over `A` and `ρbar` by its
+  reduction does not change minimality; the fixed line and its complement move by that matrix.
+* `MonoidHom.isMinimalLift_conj_iff_of_map_eq_one`: in particular, a lift strictly equivalent to a
+  minimal lift, that is, conjugate to it by a matrix reducing to the identity, is minimal.
 * `MonoidHom.isMinimalLift_iff_of_field`: over a field `K`, a lift is minimal exactly when the
   inertia invariants at the ramified primes with absolutely reducible decomposition action are
   lines; in particular `ρbar` is a minimal lift of itself exactly when this holds for `ρbar`.
@@ -194,45 +195,60 @@ theorem IsMinimalLift.bijOn_image_inertia (h : ρ.IsMinimalLift R e ρbar) {ℓ 
   · rintro _ ⟨g, hg, rfl⟩
     exact ⟨ρ g, ⟨g, hg, rfl⟩, h.map_apply g⟩
 
-/-- **Strictly equivalent lifts.** Conjugating a minimal lift by an invertible matrix `M` reducing
-to the identity gives a minimal lift. Its inertia invariants are the image under `M` of those of
-`ρ` (`MonoidHom.inertiaInvariants_conj`), and the complement moves with them. -/
-theorem IsMinimalLift.conj (h : ρ.IsMinimalLift R e ρbar) {M : GL (Fin 2) A}
-    (hM : GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M = 1) :
-    ((MulAut.conj M : GL (Fin 2) A →* GL (Fin 2) A).comp ρ).IsMinimalLift R e ρbar := by
+/-- **Conjugating a minimal lift.** For an invertible matrix `M` over `A` with reduction `Mbar`,
+if `ρ` is a minimal lift of `ρbar` then `M ρ M⁻¹` is a minimal lift of `Mbar ρbar Mbar⁻¹`. Its
+inertia invariants are the image under `M` of those of `ρ` (`MonoidHom.inertiaInvariants_conj`), and
+the complement moves with them. -/
+theorem IsMinimalLift.conj (h : ρ.IsMinimalLift R e ρbar) (M : GL (Fin 2) A) :
+    ((MulAut.conj M : GL (Fin 2) A →* GL (Fin 2) A).comp ρ).IsMinimalLift R e
+      ((MulAut.conj (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M) :
+        GL (Fin 2) k →* GL (Fin 2) k).comp ρbar) := by
   set f := GeneralLinearGroup.map (n := Fin 2) ((e : ResidueField A →+* k).comp (residue A))
-  have hf (g : GL (Fin 2) A) : f (MulAut.conj M g) = f g := by simp [hM]
+  have hf (g : GL (Fin 2) A) : f (MulAut.conj M g) = MulAut.conj (f M) (f g) := by simp
   set L : (Fin 2 → A) ≃ₗ[A] Fin 2 → A := (GeneralLinearGroup.toLin M).toLinearEquiv
   have hL : (L : (Fin 2 → A) →ₗ[A] Fin 2 → A) = mulVecLin (M : Matrix (Fin 2) (Fin 2) A) :=
     LinearMap.ext fun v ↦ by simp [L]
   refine ⟨?_, fun g ↦ ?_, fun hℓ hun ↦ ?_, fun hℓ hram Q hQ hQℓ hvex ↦ ?_,
     fun hℓ hram Q hQ hQℓ hred ↦ ?_, fun hℓ hram Q hQ hQℓ hred ↦ ?_⟩
   · ext g : 1
-    exact (hf (ρ g)).trans (h.map_apply g)
+    exact (hf (ρ g)).trans (congrArg (MulAut.conj (f M)) (h.map_apply g))
   · simpa using h.det_pow_card_sub_one g
-  · exact (isUnramifiedAt_conj_iff M).2 (h.isUnramifiedAt hℓ hun)
-  · rintro _ ⟨g, hg, rfl⟩ _ ⟨g', hg', rfl⟩ hgg'
+  · exact (isUnramifiedAt_conj_iff M).2 (h.isUnramifiedAt hℓ ((isUnramifiedAt_conj_iff _).1 hun))
+  · rw [isUnramifiedAt_conj_iff] at hram
+    rw [isVexingAt_conj_iff] at hvex
+    rintro _ ⟨g, hg, rfl⟩ _ ⟨g', hg', rfl⟩ hgg'
     exact congrArg (MulAut.conj M) (h.injOn_image_inertia hℓ hram Q hQ hQℓ hvex ⟨g, hg, rfl⟩
-      ⟨g', hg', rfl⟩ ((hf (ρ g)).symm.trans (hgg'.trans (hf (ρ g')))))
-  · obtain ⟨φ⟩ := h.nonempty_linearEquiv_inertiaInvariants hℓ hram Q hQ hQℓ hred
+      ⟨g', hg', rfl⟩ ((MulAut.conj (f M)).injective
+        ((hf (ρ g)).symm.trans (hgg'.trans (hf (ρ g'))))))
+  · rw [isUnramifiedAt_conj_iff] at hram
+    rw [hasAbsoluteInvariantLineOn_conj_iff] at hred
+    obtain ⟨φ⟩ := h.nonempty_linearEquiv_inertiaInvariants hℓ hram Q hQ hQℓ hred
     rw [inertiaInvariants_conj, ← hL]
     exact ⟨φ.trans (Submodule.equivMapOfInjective _ L.injective _)⟩
-  · obtain ⟨C, hC⟩ := h.exists_isCompl_inertiaInvariants hℓ hram Q hQ hQℓ hred
+  · rw [isUnramifiedAt_conj_iff] at hram
+    rw [hasAbsoluteInvariantLineOn_conj_iff] at hred
+    obtain ⟨C, hC⟩ := h.exists_isCompl_inertiaInvariants hℓ hram Q hQ hQℓ hred
     rw [inertiaInvariants_conj, ← hL]
     exact ⟨_, Submodule.isCompl_map L hC⟩
 
+/-- **Change of basis preserves minimality.** For an invertible matrix `M` over `A` with reduction
+`Mbar`, the conjugate `M ρ M⁻¹` is a minimal lift of `Mbar ρbar Mbar⁻¹` exactly when `ρ` is a
+minimal lift of `ρbar`. -/
+theorem isMinimalLift_conj_iff (M : GL (Fin 2) A) :
+    ((MulAut.conj M : GL (Fin 2) A →* GL (Fin 2) A).comp ρ).IsMinimalLift R e
+      ((MulAut.conj (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M) :
+        GL (Fin 2) k →* GL (Fin 2) k).comp ρbar) ↔ ρ.IsMinimalLift R e ρbar := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.conj M⟩
+  convert h.conj M⁻¹ <;> ext g : 1 <;> simp [mul_assoc]
+
 /-- **Strict equivalence preserves minimality.** For an invertible matrix `M` reducing to the
 identity, the conjugate of `ρ` by `M` is a minimal lift of `ρbar` exactly when `ρ` is. -/
-theorem isMinimalLift_conj_iff {M : GL (Fin 2) A}
+theorem isMinimalLift_conj_iff_of_map_eq_one {M : GL (Fin 2) A}
     (hM : GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M = 1) :
     ((MulAut.conj M : GL (Fin 2) A →* GL (Fin 2) A).comp ρ).IsMinimalLift R e ρbar ↔
       ρ.IsMinimalLift R e ρbar := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.conj hM⟩
-  have hM' : GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M⁻¹ = 1 := by
-    rw [map_inv, hM, inv_one]
-  convert h.conj hM'
-  ext g : 1
-  simp [mul_assoc]
+  rw [← isMinimalLift_conj_iff (ρ := ρ) M, hM, map_one]
+  rfl
 
 /-- **Minimal lifts over a field.** Let `K` be a field whose residue field is identified with `k`
 by `e`, and `ρ : G →* GL₂(K)` a lift of `ρbar`. Then `ρ` is a minimal lift of `ρbar` exactly when,
@@ -270,13 +286,14 @@ end MinimalLift
 section Teichmuller
 
 variable {A k : Type*} [CommRing A] [HenselianLocalRing A] [Finite (ResidueField A)] [Field k]
-  {ρ : G →* GL (Fin 2) A} {e : ResidueField A ≃+* k} {ρbar : G →* GL (Fin 2) k}
+  {e : ResidueField A ≃+* k}
 
 /-- **The determinant is the Teichmüller lift.** Let `A` be a Henselian local ring with finite
-residue field and `ρ` a lift of `ρbar` through `e`. Then `det ρ` is the Teichmüller lift of the
-residual determinant `det ρbar`, read in the residue field of `A` through `e`, exactly when the
-determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
-theorem det_comp_eq_teichmullerCharacter_iff
+residue field and `ρ : G →* GL_n(A)` a lift of `ρbar : G →* GL_n(k)` through `e`. Then `det ρ` is
+the Teichmüller lift of the residual determinant `det ρbar`, read in the residue field of `A`
+through `e`, exactly when the determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
+theorem det_comp_eq_teichmullerCharacter_iff {n : Type*} [Fintype n] [DecidableEq n]
+    {ρ : G →* GL n A} {ρbar : G →* GL n k}
     (hmap : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
         ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) ↔
@@ -287,7 +304,8 @@ theorem det_comp_eq_teichmullerCharacter_iff
 
 /-- **The determinant of a minimal lift is the Teichmüller lift** of the residual determinant,
 over a Henselian local ring with finite residue field. -/
-theorem IsMinimalLift.det_comp_eq_teichmullerCharacter (h : ρ.IsMinimalLift R e ρbar) :
+theorem IsMinimalLift.det_comp_eq_teichmullerCharacter {ρ : G →* GL (Fin 2) A}
+    {ρbar : G →* GL (Fin 2) k} (h : ρ.IsMinimalLift R e ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
       ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) :=
   (det_comp_eq_teichmullerCharacter_iff h.map_comp).2 h.det_pow_card_sub_one
