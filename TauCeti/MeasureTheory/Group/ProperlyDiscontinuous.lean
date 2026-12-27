@@ -21,8 +21,10 @@ Borel set `s` that meets every orbit of a free point exactly once, and meets no 
 
 Consequently, for any measure `μ` on `X` for which the non-free points form a null set, `s` is
 a measurable fundamental domain for `G` in the sense of `MeasureTheory.IsFundamentalDomain`
-(`MeasureTheory.Measure.exists_isFundamentalDomain_of_properlyDiscontinuousSMul`). Its translates
-are not merely almost everywhere disjoint but genuinely disjoint. Together with
+(`MeasureTheory.Measure.exists_isFundamentalDomain_of_properlyDiscontinuousSMul`). The non-free
+points form a null set if every `g ≠ 1` fixes only a null set of points
+(`MeasureTheory.measure_compl_freeLocus_eq_zero`). The translates of `s` are not merely almost
+everywhere disjoint but genuinely disjoint. Together with
 `MeasureTheory.IsFundamentalDomain.measure_eq` this makes the covolume
 `MeasureTheory.covolume G X μ` the measure of any measurable fundamental domain.
 
@@ -88,6 +90,19 @@ theorem exists_seq_isOpen_disjoint_smul :
     exact ⟨n, hn ▸ hxW⟩
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- If every element `g ≠ 1` of a countable group fixes only a null set of points, then the points
+with nontrivial stabilizer form a null set. -/
+theorem measure_compl_freeLocus_eq_zero {G X : Type*} [Group G] [MulAction G X] [Countable G]
+    [MeasurableSpace X] {μ : Measure X}
+    (h : ∀ g : G, g ≠ 1 → μ (MulAction.fixedBy X g) = 0) :
+    μ (TauCeti.freeLocus G X : Set X)ᶜ = 0 := by
+  rw [TauCeti.compl_freeLocus_eq_iUnion_fixedBy, measure_iUnion_null_iff]
+  exact fun g ↦ h g g.property
+
+end MeasureTheory
 
 namespace MeasureTheory.Measure
 
