@@ -63,6 +63,28 @@ theorem widePullbackMap_π (u : ∀ j : J, Y j ⟶ Z j) (hu : ∀ j : J, u j ≫
 
 end Map
 
+/-- A family of pullback squares induces a pullback square on the wide pullbacks over
+the two base objects. -/
+theorem isPullback_widePullback_lift {J : Type w} {X X' : C} {Y Z : J → C}
+    (f : ∀ j, Y j ⟶ X) (g : ∀ j, Z j ⟶ X')
+    [HasWidePullback X Y f] [HasWidePullback X' Z g]
+    (b : X ⟶ X') (u : ∀ j, Y j ⟶ Z j) (h : ∀ j, IsPullback (u j) (f j) (g j) b) :
+    IsPullback (WidePullback.lift (WidePullback.base f ≫ b) (fun j ↦ WidePullback.π f j ≫ u j)
+      (fun j ↦ by rw [Category.assoc, (h j).w, ← Category.assoc, WidePullback.π_arrow]))
+      (WidePullback.base f) (WidePullback.base g) b := by
+  refine IsPullback.mk' (WidePullback.lift_base ..) ?_ ?_
+  · intro T a c hab hbase
+    refine WidePullback.hom_ext _ a c (fun j ↦ (h j).hom_ext ?_ ?_) hbase
+    · simpa [Category.assoc] using congrArg (· ≫ WidePullback.π _ j) hab
+    · simpa [Category.assoc] using hbase
+  · intro T a c hab
+    have w (j : J) : (a ≫ WidePullback.π _ j) ≫ g j = c ≫ b := by
+      simpa [Category.assoc] using hab
+    refine ⟨WidePullback.lift c (fun j ↦ (h j).lift _ _ (w j)) (fun j ↦ (h j).lift_snd ..),
+      WidePullback.hom_ext _ _ _ (fun j ↦ ?_) ?_, WidePullback.lift_base ..⟩
+    · simp [Category.assoc]
+    · simpa [Category.assoc] using hab.symm
+
 section Reindex
 
 variable {X : C} {J : Type w} {J' : Type w'} {J'' : Type w''} {Y : J → C}
