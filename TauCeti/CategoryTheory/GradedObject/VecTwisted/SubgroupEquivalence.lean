@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Centralizer
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Centralizer.Basic
 public import TauCeti.CategoryTheory.GradedObject.Reindex
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 
