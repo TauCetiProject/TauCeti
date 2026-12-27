@@ -68,14 +68,14 @@ hypothesis in the intended applications.
   `e • M →ₗ[S] e • N`.
 * `IsIdempotentElem.smulTopSubmoduleEquiv`: for an idempotent `e` of a ring `A`, the
   corner of an `A`-submodule containing `eM` is `eM`.
-* `TauCeti.smulTopRetraction e`: multiplication by `e` as a map `M → e • M`; for an idempotent
-  `e` it retracts `M` onto the piece `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`).
 
 ## Main results
 
 * `CompleteOrthogonalIdempotents.isPiDecomposition_smulTopRetraction`: for a finite complete
   orthogonal family, the inclusions of the pieces `eᵢ • M` and the retractions onto them form a
   `LinearMap.IsPiDecomposition`.
+* `IsIdempotentElem.smulTopRetraction_comp_subtype`: for an idempotent `e`, multiplication by `e`
+  as a map `M → e • M` (`TauCeti.smulTopRetraction`) retracts `M` onto the piece `e • M`.
 * `IsIdempotentElem.mem_smul_top_iff_smul_eq_self`: for an idempotent `e`, membership in
   `e • M` is the fixed-point condition `e • x = x`. The scalar `e` needs only a distributive
   monoid action on `M`.
@@ -654,24 +654,6 @@ end IsIdempotentElem
 
 /-! ### The piece `e • M` as a direct summand -/
 
-namespace TauCeti
-
-variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
-  [DistribMulAction A M] [SMulCommClass A S M]
-
-/-- Multiplication by `e`, as a map from `M` onto the piece `e • M`. For an idempotent `e` it
-retracts `M` onto `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`). -/
-def smulTopRetraction (e : A) : M →ₗ[S] ↥(e • (⊤ : Submodule S M)) :=
-  (DistribSMul.toLinearMap S M e).codRestrict _
-    fun x ↦ Submodule.smul_mem_pointwise_smul x e ⊤ trivial
-
-@[simp]
-theorem coe_smulTopRetraction_apply (e : A) (x : M) :
-    (smulTopRetraction (S := S) e x : M) = e • x :=
-  (rfl)
-
-end TauCeti
-
 namespace IsIdempotentElem
 
 section Summand
@@ -682,7 +664,8 @@ variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
 /-- Multiplication by an idempotent `e` restricts to the identity of the piece `e • M`. -/
 theorem smulTopRetraction_comp_subtype (he : IsIdempotentElem e) :
     TauCeti.smulTopRetraction e ∘ₗ (e • (⊤ : Submodule S M)).subtype = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext (he.smul_eq_self_of_mem_smul_top x.property)
+  LinearMap.ext fun x ↦ Subtype.ext <| (TauCeti.coe_smulTopRetraction_apply e (x : M)).trans
+    (he.smul_eq_self_of_mem_smul_top x.property)
 
 /-- **The piece `e • M` of a projective module is projective**: multiplication by the idempotent
 `e` retracts `M` onto it. -/
@@ -781,8 +764,9 @@ theorem isPiDecomposition_smulTopRetraction :
     LinearMap.IsPiDecomposition (fun i ↦ (e i • (⊤ : Submodule S M)).subtype)
       (fun i ↦ smulTopRetraction (e i)) where
   comp_self i := (he.idem i).smulTopRetraction_comp_subtype
-  comp_of_ne _ _ h := LinearMap.ext fun x ↦ Subtype.ext
-    (smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h x.property)
+  comp_of_ne _ _ h := LinearMap.ext fun x ↦ Subtype.ext <|
+    (coe_smulTopRetraction_apply _ (x : M)).trans
+      (smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h x.property)
   sum_comp := LinearMap.ext fun x ↦ by
     simpa [LinearMap.sum_apply] using sum_smul_eq_self_of_sum_eq_one he.complete x
 

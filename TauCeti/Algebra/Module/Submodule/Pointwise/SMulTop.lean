@@ -16,7 +16,8 @@ public import Mathlib.RingTheory.Finiteness.Basic
 For a scalar `a` acting on a module `M` compatibly with the `R`-module structure, the pointwise
 image `a • (⊤ : Submodule R M)` consists of the multiples `a • y`
 (`Submodule.mem_smul_top_iff_exists`). This is `Submodule.mem_smul_pointwise_iff_exists` for
-`⊤`, with the trivial condition `y ∈ ⊤` removed.
+`⊤`, with the trivial condition `y ∈ ⊤` removed. Multiplication by `a` is a linear map from `M`
+onto `a • ⊤` (`TauCeti.smulTopRetraction`).
 
 For a module `M` over a commutative semiring `R` and a scalar `a ∈ R` that is regular on `M`,
 multiplication by `a` identifies `M` with `a • ⊤` (`Submodule.smulTopEquiv`), so every basis `b`
@@ -27,7 +28,9 @@ is (`Submodule.free_smul_top`). For any scalar `a`, the module `a • ⊤` is fi
 ## Main results
 
 * `Submodule.mem_smul_top_iff_exists`: `x ∈ a • ⊤` if and only if `x = a • y` for some `y`.
-* `Submodule.smulTopEquiv`: multiplication by a regular scalar `a` as `M ≃ₗ[R] a • ⊤`.
+* `TauCeti.smulTopRetraction`: multiplication by any scalar `a` as a linear map `M → a • ⊤`.
+* `Submodule.smulTopEquiv`: multiplication by a regular scalar `a` as `M ≃ₗ[R] a • ⊤`. Its
+  underlying linear map is `TauCeti.smulTopRetraction a` (`Submodule.smulTopEquiv_toLinearMap`).
 * `Module.Basis.smulTop`: the basis `a • b` of `a • ⊤`.
 * `Submodule.free_smul_top`, `Submodule.finite_smul_top`: `a • ⊤` is free, resp. finite.
 -/
@@ -58,6 +61,24 @@ end Submodule
 
 noncomputable section
 
+namespace TauCeti
+
+variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
+  [DistribMulAction A M] [SMulCommClass A S M]
+
+/-- Multiplication by `e`, as a map from `M` onto the piece `e • M`. For an idempotent `e` it
+retracts `M` onto `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`). -/
+def smulTopRetraction (e : A) : M →ₗ[S] ↥(e • (⊤ : Submodule S M)) :=
+  (DistribSMul.toLinearMap S M e).codRestrict _
+    fun x ↦ Submodule.smul_mem_pointwise_smul x e ⊤ trivial
+
+@[simp]
+theorem coe_smulTopRetraction_apply (e : A) (x : M) :
+    (smulTopRetraction (S := S) e x : M) = e • x :=
+  (rfl)
+
+end TauCeti
+
 namespace Submodule
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
@@ -72,6 +93,12 @@ def smulTopEquiv (ha : IsSMulRegular M a) : M ≃ₗ[R] (a • ⊤ : Submodule R
 theorem coe_smulTopEquiv_apply (ha : IsSMulRegular M a) (x : M) :
     (smulTopEquiv ha x : M) = a • x :=
   (rfl)
+
+/-- The linear map underlying `smulTopEquiv` is multiplication by `a` as a map onto `a • ⊤`, which
+is defined for every scalar `a`. -/
+theorem smulTopEquiv_toLinearMap (ha : IsSMulRegular M a) :
+    (smulTopEquiv ha : M →ₗ[R] (a • ⊤ : Submodule R M)) = TauCeti.smulTopRetraction a :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by simp
 
 @[simp]
 theorem smulTopEquiv_symm_apply_mk (ha : IsSMulRegular M a) (x : M) :
