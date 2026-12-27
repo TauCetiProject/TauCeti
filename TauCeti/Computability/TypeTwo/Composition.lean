@@ -8,7 +8,6 @@ module
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Data.PFun.Basic
 
 /-!
 # Composition with joined advice
