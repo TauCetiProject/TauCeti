@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Central.Defs
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.Algebra.CrossedProduct.BrauerClass
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 import TauCeti.FieldTheory.Galois.Cyclic

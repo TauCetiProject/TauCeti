@@ -20,7 +20,8 @@ A finitely supported family of complex numbers `f` and real weights `w` give the
 (`Finsupp.sum_normSq_mul_nonneg`) and vanishes exactly when `f` vanishes at every index of nonzero
 weight (`Finsupp.sum_normSq_mul_eq_zero_iff`). The coordinate contraction
 `Complex.sum_intCast_mul_single` selects one coordinate of an integer-valued family using a
-real coordinate vector.
+real coordinate vector, and `Complex.re_list_sum` takes the real part of a sum over a list
+termwise.
 -/
 
 public section
@@ -69,5 +70,12 @@ theorem sum_intCast_mul_single {d : Type*} [Fintype d] [DecidableEq d] (i : d) (
     ext j
     simp [Pi.single_apply, apply_ite Complex.ofReal]
   rw [← dotProduct, hcast, dotProduct_single_one]
+
+/-- The real part of a sum over a list is the sum of the real parts: the list version of
+`Complex.re_sum`. -/
+@[simp]
+theorem re_list_sum {ι : Type*} (L : List ι) (f : ι → ℂ) :
+    (L.map f).sum.re = (L.map fun x ↦ (f x).re).sum := by
+  simpa [Function.comp_def] using map_list_sum reAddGroupHom (L.map f)
 
 end Complex
