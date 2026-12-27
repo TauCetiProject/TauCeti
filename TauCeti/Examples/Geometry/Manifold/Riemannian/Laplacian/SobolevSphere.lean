@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Sobolev
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
-import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Checks for the Laplacian on Sobolev functions on the round two-sphere
@@ -56,9 +56,7 @@ local instance instIsContMDiffRiemannianBundleSphereTwo :
   IsContMDiffRiemannianBundle.of_le (n := ω) le_top
 
 local instance instPreconnectedSpaceSphereTwo : PreconnectedSpace S² :=
-  Subtype.preconnectedSpace (isConnected_sphere (by
-    rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
-    exact_mod_cast (by norm_num : 1 < 3)) 0 zero_le_one).isPreconnected
+  (connectedSpace_euclideanSphere (by simp)).toPreconnectedSpace
 
 variable {κ : Type*} [Fintype κ]
   {A : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace 2) (ℝ →L[ℝ] ℝ)
