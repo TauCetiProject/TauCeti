@@ -24,7 +24,7 @@ import TauCeti.Topology.LocallyConstant.SeparatesPoints
 This file axiomatizes an abstract profinite group `Γ` acting on a Galois field extension `Ω / K`
 as its Galois group with open point stabilizers (`TauCeti.IsProfiniteGaloisGroup Γ K Ω`), unifying
 `Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), compact groups acting faithfully with open
-stabilizers on a field, over its fixed subfield (`IsProfiniteGaloisGroup.of_isOpen_stabilizer`), and
+stabilizers over any field of invariants `K` (`IsProfiniteGaloisGroup.of_isOpen_stabilizer`), and
 the closed subgroups `H` of `Γ` acting over their fixed fields `FixedPoints.intermediateField H`
 (`IsProfiniteGaloisGroup.of_isClosed`).
 
@@ -53,8 +53,12 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   extension `Ω / K` as its Galois group with open stabilizers.
 * `TauCeti.IsProfiniteGaloisGroup.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies
   `IsProfiniteGaloisGroup`.
-* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: a compact group acting faithfully with
-  open stabilizers on a field satisfies `IsProfiniteGaloisGroup` over the fixed subfield.
+* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: if `IsGaloisGroup Γ K Ω` holds and
+  `Γ` is a compact topological group with open point stabilizers, then
+  `IsProfiniteGaloisGroup Γ K Ω` holds.
+* `TauCeti.IsProfiniteGaloisGroup.fixedPoints_of_isOpen_stabilizer`: a compact topological group
+  acting faithfully on a field with open point stabilizers is its profinite Galois group over
+  the fixed subfield.
 * `TauCeti.IsProfiniteGaloisGroup.of_isClosed`: a closed subgroup `H` of `Γ` satisfies
   `IsProfiniteGaloisGroup` over its fixed field `FixedPoints.intermediateField H`.
 * `TauCeti.IsProfiniteGaloisGroup.continuous_toAlgAut`,
@@ -126,13 +130,13 @@ instance of_isGalois {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGaloi
     IsProfiniteGaloisGroup Gal(Ω/K) K Ω where
   isOpen_stabilizer := stabilizer_isOpen_of_isIntegral
 
-/-- A compact group `Γ` acting faithfully on a field `Ω` with open point stabilizers is the Galois
-group of `Ω` over its fixed field. This is Artin's theorem for profinite groups: the hypotheses
-imply that `Γ` is Hausdorff and totally disconnected. -/
-theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-    [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω] [FaithfulSMul Γ Ω]
-    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
-    IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
+/-- Let a compact topological group `Γ` act faithfully on a field `Ω` with field of invariants `K`.
+If every point stabilizer is open, then `Γ` is a profinite Galois group of `Ω / K`. In particular,
+`Ω / K` is Galois and `Γ` is Hausdorff and totally disconnected. -/
+theorem of_isOpen_stabilizer (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] [CompactSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [hG : IsGaloisGroup Γ K Ω]
+    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) : IsProfiniteGaloisGroup Γ K Ω := by
   have : TotallySeparatedSpace Γ := by
     apply LocallyConstant.totallySeparatedSpace_of_separatesPoints
       (S := Set.range fun x : Ω ↦ (⟨fun g ↦ g • x,
@@ -140,17 +144,25 @@ theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [I
     intro g g' hne
     obtain ⟨x, hx⟩ : ∃ x : Ω, g • x ≠ g' • x := by
       by_contra! H
-      exact hne (FaithfulSMul.eq_of_smul_eq_smul H)
+      exact hne (hG.faithful.eq_of_smul_eq_smul H)
     exact ⟨fun g : Γ ↦ g • x, ⟨_, Set.mem_range_self x, LocallyConstant.coe_mk _ _⟩, hx⟩
+  -- The orbits are finite, because the stabilizers are open in a compact group.
+  have : IsGalois K Ω := Algebra.IsInvariant.isGalois_of_finite_orbit K (G := Γ) fun x ↦ by
+    have : Finite (Γ ⧸ stabilizer Γ x) := Subgroup.quotient_finite_of_isOpen _ (h x)
+    exact (finite_orbit_iff_finiteIndex_stabilizer x).mpr Subgroup.finiteIndex_of_finite_quotient
+  exact { isOpen_stabilizer := h }
+
+/-- **Artin's theorem for profinite groups**. A compact topological group `Γ` acting faithfully
+on a field `Ω` with open point stabilizers is its profinite Galois group over the fixed subfield. -/
+theorem fixedPoints_of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω] [FaithfulSMul Γ Ω]
+    (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
+    IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
   have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
     { faithful := inferInstance
       commutes := inferInstance
       isInvariant := inferInstance }
-  -- The orbits are finite, because the stabilizers are open in a compact group.
-  have : IsGalois (FixedPoints.subfield Γ Ω) Ω := FixedPoints.isGalois_subfield fun x ↦ by
-    have : Finite (Γ ⧸ stabilizer Γ x) := Subgroup.quotient_finite_of_isOpen _ (h x)
-    exact (finite_orbit_iff_finiteIndex_stabilizer x).mpr Subgroup.finiteIndex_of_finite_quotient
-  exact { isOpen_stabilizer := h }
+  exact of_isOpen_stabilizer Γ (FixedPoints.subfield Γ Ω) Ω h
 
 section Basic
 
@@ -158,17 +170,14 @@ variable {Γ : Type*} (K : Type*) {Ω : Type*} [Group Γ] [TopologicalSpace Γ] 
   [Algebra K Ω] [MulSemiringAction Γ Ω] [G : IsProfiniteGaloisGroup Γ K Ω]
 
 /-- A closed subgroup of a profinite Galois group `Γ` satisfies `IsProfiniteGaloisGroup` over its
-  fixed
-field. -/
+fixed field. -/
 instance of_isClosed (H : Subgroup Γ) [hH : IsClosed (H : Set Γ)] :
-    IsProfiniteGaloisGroup H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω where
-  isCompact_univ := (isCompact_iff_compactSpace.mp hH.isCompact).isCompact_univ
-  isOpen_stabilizer x := by
-    have h_eq : (stabilizer H x : Set H) = Subtype.val ⁻¹' (stabilizer Γ x : Set Γ) := by
-      ext g
-      simp only [SetLike.mem_coe, Set.mem_preimage, mem_stabilizer_iff, Subgroup.smul_def]
-    rw [h_eq]
-    exact (G.isOpen_stabilizer x).preimage continuous_subtypeVal
+    IsProfiniteGaloisGroup H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
+  refine of_isOpen_stabilizer H (FixedPoints.intermediateField (F := K) (E := Ω) H) Ω ?_
+  intro x
+  rw [← stabilizer_subgroupOf]
+  exact Subgroup.subgroupOf_isOpen H _ (G.isOpen_stabilizer x)
 
 include G
 

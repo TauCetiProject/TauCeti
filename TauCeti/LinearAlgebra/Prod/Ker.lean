@@ -18,6 +18,10 @@ It also computes the range of `P.prod d₁` when `d₁` is the second map of a c
 `G --d₀--> B --d₁--> C` (so `d₁ ∘ d₀ = 0`) and `P ∘ d₀` is onto: then `ker P ⊔ ker d₁ = ⊤`, and
 Mathlib's `LinearMap.range_prod_eq` gives the range `⊤ × range d₁`.
 
+For arbitrary `f` and `g` the range of `f.prod g` lies in `⊤ × range g`, and it fills this subspace
+up to vectors `(t, 0)` with `t` in a submodule `T` exactly when `f (ker g) ⊔ T = ⊤`. This is how an
+operator, corrected by the directions of `T`, is solved under finitely many side conditions `g`.
+
 Finally, the kernel of `f.coprod g : M × M₂ → M₃` is the module of relations `f x + g y = 0`
 between the two maps. For injective `f` and `g` such a relation is determined by the common value
 `f x = -g y`, so the kernel is `range f ⊓ range g`.
@@ -31,6 +35,13 @@ between the two maps. For injective `f` and `g` such a relation is determined by
   `ker P ⊔ ker d₁ = ⊤`.
 * `LinearMap.range_prod_eq_prod_top_range`: under the same hypotheses, the range of `P.prod d₁` is
   `⊤ × range d₁`.
+* `LinearMap.range_prod_sup_prod_bot_eq_iff`: the range of `f.prod g` and `T × 0` together span
+  `⊤ × range g` exactly when `f (ker g)` and `T` together span the target of `f`.
+* `LinearMap.range_prod_comp_sup_prod_bot_eq_top`: if the range of `f.prod g` and `T × 0` span
+  `⊤ × N` and `k` maps `N` onto its target, the range of `f.prod (k ∘ g)` and `T × 0` span
+  everything.
+* `LinearMap.comap_inl_range_prod`: `f (ker g)` is the preimage of the range of `f.prod g` under
+  the inclusion of the first factor.
 * `LinearMap.kerCoprodEquivOfInjective`: for injective `f` and `g`, the kernel of `f.coprod g` is
   `range f ⊓ range g`.
 -/
@@ -55,6 +66,26 @@ theorem ker_prod_le_ker_left (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) : ker
 theorem ker_prod_le_ker_right (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) : ker (f.prod g) ≤ ker g :=
   (ker_prod f g).trans_le inf_le_right
 
+/-- The vectors `x` with `(x, 0)` in the range of the augmented map `f.prod g` are the values of `f`
+on the kernel of `g`. -/
+theorem comap_inl_range_prod (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) :
+    (range (f.prod g)).comap (inl R M₂ M₃) = (ker g).map f := by
+  ext x
+  simp [and_comm]
+
+/-- **Weakening the side conditions of an augmented map.** Suppose that the range of `f.prod g` and
+`T × 0` together span `M₂ × N`, and that `k` maps `N` onto its target. Then the range of
+`f.prod (k ∘ g)` and `T × 0` together span everything. -/
+theorem range_prod_comp_sup_prod_bot_eq_top {P : Type*} [AddCommMonoid P] [Module R P]
+    {f : M →ₗ[R] M₂} {g : M →ₗ[R] M₃} {T : Submodule R M₂} {N : Submodule R M₃}
+    {k : M₃ →ₗ[R] P} (h : range (f.prod g) ⊔ T.prod ⊥ = (⊤ : Submodule R M₂).prod N)
+    (hk : N.map k = ⊤) :
+    range (f.prod (k ∘ₗ g)) ⊔ T.prod ⊥ = ⊤ := by
+  -- The image of `h` under `id × k`.
+  simpa only [Submodule.map_sup, ← range_comp, prodMap_comp_prod, prodMap_map_prod,
+    Submodule.map_id, Submodule.map_bot, id_comp, hk, Submodule.prod_top] using
+    congrArg (Submodule.map (LinearMap.id.prodMap k)) h
+
 section Ring
 
 variable {R : Type*} [Ring R] {G B A C : Type*} [AddCommGroup G] [Module R G] [AddCommGroup B]
@@ -76,6 +107,31 @@ theorem range_prod_eq_prod_top_range (h : d₁ ∘ₗ d₀ = 0) (hP : Function.S
     range (P.prod d₁) = (⊤ : Submodule R A).prod (range d₁) := by
   rw [range_prod_eq (ker_sup_ker_eq_top_of_surjective_comp h hP),
     range_eq_top.2 (Function.Surjective.of_comp (f := P) hP)]
+
+/-- **The range of an augmented map, up to a subspace of the first factor.** The range of
+`f.prod g` and `T × 0` together span `A × range g`, the largest possible subspace, exactly when the
+values of `f` on the kernel of `g` and `T` together span `A`. -/
+theorem range_prod_sup_prod_bot_eq_iff {f : B →ₗ[R] A} {g : B →ₗ[R] C}
+    {T : Submodule R A} :
+    range (f.prod g) ⊔ T.prod ⊥ = (⊤ : Submodule R A).prod (range g) ↔
+      (ker g).map f ⊔ T = ⊤ := by
+  constructor
+  · refine fun h ↦ Submodule.eq_top_iff'.2 fun x ↦ ?_
+    have hx : (x, (0 : C)) ∈ range (f.prod g) ⊔ T.prod ⊥ := h ▸ ⟨trivial, zero_mem _⟩
+    obtain ⟨_, ⟨m, rfl⟩, ⟨t, b⟩, ⟨ht, hb⟩, hmt⟩ := Submodule.mem_sup.1 hx
+    obtain rfl : b = 0 := hb
+    exact Submodule.mem_sup.2 ⟨f m, Submodule.mem_map_of_mem (mem_ker.2 (by
+      simpa using congrArg Prod.snd hmt)), t, ht, congrArg Prod.fst hmt⟩
+  · refine fun h ↦ le_antisymm (sup_le ?_ (Submodule.prod_mono le_top bot_le)) ?_
+    · rintro _ ⟨m, rfl⟩
+      exact ⟨trivial, mem_range_self g m⟩
+    · rintro ⟨x, _⟩ ⟨-, m, rfl⟩
+      -- Correct `m` within the kernel of `g`, up to an element of `T`.
+      obtain ⟨_, ⟨k, hk, rfl⟩, t, ht, hkt⟩ := Submodule.mem_sup.1 (h ▸ trivial :
+        x - f m ∈ (ker g).map f ⊔ T)
+      refine Submodule.mem_sup.2 ⟨_, mem_range_self _ (m + k), (t, 0), ⟨ht, rfl⟩, Prod.ext ?_ ?_⟩
+      · simp [add_assoc, hkt]
+      · simp [mem_ker.1 hk]
 
 /-- **The relations between two injective linear maps are the intersection of their ranges**: for
 injective `f` and `g`, a pair `(x, y)` with `f x + g y = 0` is determined by the vector
