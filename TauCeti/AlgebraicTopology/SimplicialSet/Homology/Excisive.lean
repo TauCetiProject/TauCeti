@@ -96,6 +96,7 @@ lemma quasiIso_chainComplexMap_preimage_ι_iff {X Y : SSet.{w}} (f : Y ⟶ X) [M
     {K : X.Subcomplex} (hK : K ≤ Subcomplex.range f) :
     QuasiIso (chainComplexMap (K.preimage f).ι R) ↔
       QuasiIso (chainComplexMap (Subcomplex.homOfLE hK) R) := by
+  -- Membership in the inverse image unfolds to QuasiIso of the induced chain map.
   refine Subcomplex.morphismProperty_iff_homOfLE_of_range_eq
     ((HomologicalComplex.quasiIso C _).inverseImage ((chainComplexFunctor C).obj R))
     (K.preimage f).ι f hK ?_ rfl
@@ -200,7 +201,9 @@ lemma quasiIso_chainComplexMap_homOfLE_iSup (hK : Monotone K) (hK' : Monotone K'
     QuasiIso (chainComplexMap (Subcomplex.homOfLE (iSup_mono h)) R) := by
   let F := Subcomplex.toSSetFunctor (X := X) ⋙ (chainComplexFunctor C).obj R
   let α : hK.functor ⟶ hK'.functor := { app j := CategoryTheory.homOfLE (h j) }
+  -- Whiskering evaluates at j to F.map (α.app j), the chain map of the inclusion h j.
   have (j : J) : QuasiIso ((Functor.whiskerRight α F).app j) := hq j
+  -- The map of the union inclusion under F is definitionally its chain map.
   -- `Subcomplex.toSSetFunctor` preserves filtered colimits.
   exact TauCeti.quasiIso_of_isColimit
     (isColimitOfPreserves F (Preorder.colimitCoconeOfIsLUB hK.functor isLUB_iSup).isColimit)

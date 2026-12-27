@@ -74,6 +74,13 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE {S : Set X
   -- The preimage along the subtype inclusion is definitionally the family pulled back by ↑.
   exact Iff.rfl
 
+/-- Enlarging a subspace enlarges its subcomplex of singular simplices. -/
+lemma range_toSSet_subtypeVal_mono {X : TopCat.{w}} {A B : Set X} (h : A ⊆ B) :
+    SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal A))) ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal B))) :=
+  fun n σ hσ ↦ (mem_range_toSSet_subtypeVal_iff _ n σ).2
+    (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans h)
+
 variable [Abelian C]
 
 /-- **Passage from finite families to arbitrary ones.** Let `U` be a family of subsets of `X` such
@@ -100,10 +107,8 @@ theorem quasiIso_chainComplexMap_homOfLE_iUnion_of_finset
   have h₂ : ⨆ s : Finset ι,
       SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i : s, U i)))) =
         SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal (⋃ i, U i)))) := by
-    refine le_antisymm (iSup_le fun s n σ hσ ↦ ?_) fun n σ hσ ↦ ?_
-    · exact (mem_range_toSSet_subtypeVal_iff _ n σ).2
-        (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans
-          (Set.iUnion_subset fun i ↦ Set.subset_iUnion U i))
+    refine le_antisymm (iSup_le fun s ↦ ?_) fun n σ hσ ↦ ?_
+    · exact range_toSSet_subtypeVal_mono (Set.iUnion_subset fun i ↦ Set.subset_iUnion U i)
     · -- The image of a singular simplex is compact.
       obtain ⟨s, hs⟩ := hU _ (isCompact_range (X.toSSetObjEquiv n σ).continuous)
         ((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ)
@@ -118,9 +123,8 @@ theorem quasiIso_chainComplexMap_homOfLE_iUnion_of_finset
       simp only [smallSingularSubcomplex_eq_iSup, iSup_subtype]
       exact biSup_mono (f := fun i ↦ SSet.Subcomplex.range
         (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i))))) (fun _ hi ↦ hst hi))
-    (fun s t hst n σ hσ ↦ (mem_range_toSSet_subtypeVal_iff _ n σ).2
-      (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans (Set.iUnion_subset fun i ↦
-        Set.subset_iUnion (fun i : t ↦ U i) ⟨i, Finset.mem_of_subset hst i.property⟩)))
+    (fun s t hst ↦ range_toSSet_subtypeVal_mono (Set.iUnion_subset fun i ↦
+      Set.subset_iUnion (fun i : t ↦ U i) ⟨i, Finset.mem_of_subset hst i.property⟩))
     (fun s ↦ X.smallSingularSubcomplex_le_range (fun i : s ↦ U i) (Set.subset_iUnion _)) h
   exact (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ h₂).1 hq
 
