@@ -38,12 +38,12 @@ logarithmic means, forces `μⱼ ≥ 0`.
 
 * `TauCeti.summable_rpow_of_sum_le_mul_log`: for nonnegative `μ`, bounded logarithmic means make
   `∑ⱼ μⱼ ^ s` converge for every `s > 1`.
-* `TauCeti.nonneg_of_tendsto_sum_div_log`: convergent logarithmic means force `μⱼ ≥ 0`.
-* `TauCeti.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log`: convergent logarithmic means
+* `Antitone.nonneg_of_tendsto_sum_div_log`: convergent logarithmic means force `μⱼ ≥ 0`.
+* `Antitone.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log`: convergent logarithmic means
   give the same residue of the zeta function (the Abelian direction).
-* `TauCeti.tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow`: a residue of the zeta function
+* `Antitone.tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow`: a residue of the zeta function
   forces the logarithmic means to converge to it (the Tauberian direction).
-* `TauCeti.tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log`: the equivalence.
+* `Antitone.tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log`: the equivalence.
 
 ## Implementation notes
 
@@ -146,7 +146,7 @@ private lemma tendsto_zero_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
   simpa using (tendsto_of_cesaro_of_sub_le (K := 0) hc fun j k _ hjk ↦ by simpa using hμ hjk).neg
 
 /-- If the logarithmic means of an antitone sequence converge, then the sequence is nonnegative. -/
-theorem nonneg_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
+theorem _root_.Antitone.nonneg_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L))
     (k : ℕ) : 0 ≤ μ k :=
   hμ.le_of_tendsto (tendsto_zero_of_tendsto_sum_div_log hμ h) k
@@ -815,12 +815,12 @@ private lemma tendsto_rpow_nhdsGT_one {c : ℝ} (hc : 0 < c) :
 
 /-- **Abelian direction of the logarithmic Tauberian theorem.** If the logarithmic means
 `(log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ` of an antitone sequence tend to `L`, then so does
-`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative by `nonneg_of_tendsto_sum_div_log`,
+`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative by `Antitone.nonneg_of_tendsto_sum_div_log`,
 so the series converges for `s > 1` by `summable_rpow_of_sum_le_mul_log`. -/
-theorem tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
+theorem _root_.Antitone.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto (fun s : ℝ ↦ (s - 1) * ∑' j, μ j ^ s) (𝓝[>] 1) (𝓝 L) := by
-  have hμ0 := nonneg_of_tendsto_sum_div_log hμ h
+  have hμ0 := hμ.nonneg_of_tendsto_sum_div_log h
   -- Normalize to a sequence bounded by `1`.
   set c := max (μ 0) 1
   have hc : 0 < c := one_pos.trans_le (le_max_right _ _)
@@ -848,7 +848,7 @@ theorem tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ)
 every `s > 1` and `(s - 1) ∑ⱼ μⱼ ^ s` tends to `L` as `s ↓ 1`, then the logarithmic means
 `(log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ` of the antitone sequence `μ` tend to `L`. The sequence is
 nonnegative since it tends to `0`. -/
-theorem tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow (hμ : Antitone μ)
+theorem _root_.Antitone.tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow (hμ : Antitone μ)
     (hsum : ∀ s : ℝ, 1 < s → Summable fun j ↦ μ j ^ s) {L : ℝ}
     (h : Tendsto (fun s : ℝ ↦ (s - 1) * ∑' j, μ j ^ s) (𝓝[>] 1) (𝓝 L)) :
     Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L) := by
@@ -880,11 +880,11 @@ theorem tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow (hμ : Antitone μ)
 /-- **The logarithmic Tauberian theorem.** For an antitone sequence `μ` whose zeta
 function `∑ⱼ μⱼ ^ s` converges for every `s > 1`, the residue `lim_(s ↓ 1) (s - 1) ∑ⱼ μⱼ ^ s`
 equals `L` exactly when the logarithmic means `(log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ` tend to `L`. -/
-theorem tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log (hμ : Antitone μ)
+theorem _root_.Antitone.tendsto_sub_one_mul_tsum_rpow_iff_tendsto_sum_div_log (hμ : Antitone μ)
     (hsum : ∀ s : ℝ, 1 < s → Summable fun j ↦ μ j ^ s) {L : ℝ} :
     Tendsto (fun s : ℝ ↦ (s - 1) * ∑' j, μ j ^ s) (𝓝[>] 1) (𝓝 L) ↔
       Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L) :=
-  ⟨tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow hμ hsum,
-    tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log hμ⟩
+  ⟨hμ.tendsto_sum_div_log_of_tendsto_sub_one_mul_tsum_rpow hsum,
+    hμ.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log⟩
 
 end TauCeti
