@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.VectorBundle.ZeroSection
 
@@ -34,8 +39,9 @@ At a zero of a differentiable field another chart conjugates the chart derivativ
 determinant can be computed in any chart
 (`TauCeti.zeroDet_eq_det_fderiv_mpullback_extChartAt_symm`). On a model space, with its trivial
 chart, `zeroDet` is the determinant of the Fréchet derivative of the field
-(`TauCeti.zeroDet_modelSpace`). For instance, on `ℝ` the fields `x ↦ x` and `x ↦ -x` have
-indices `1` and `-1` at their zero.
+(`TauCeti.zeroDet_modelSpace`). More generally `zeroDet` at a zero is preserved by pullback under a
+`C¹` local diffeomorphism (`TauCeti.zeroDet_mpullback`). For instance, on `ℝ` the fields `x ↦ x`
+and `x ↦ -x` have indices `1` and `-1` at their zero.
 
 On a boundaryless manifold modelled on a finite-dimensional space over a complete field, a
 nondegenerate zero of a field differentiable there is isolated
@@ -61,6 +67,8 @@ the source and of the target of `dV_p` at once.
   chart derivative.
 * `TauCeti.zeroDet_eq_det_fderiv_mpullback_extChartAt_symm`: at a zero, `zeroDet` can be computed
   in any chart.
+* `TauCeti.zeroDet_mpullback`: at a zero, `zeroDet` is preserved by pullback under a local
+  diffeomorphism.
 * `TauCeti.zeroSign_eq_sign`: at a nondegenerate zero, the index is the sign of `zeroDet`.
 * `TauCeti.mdifferentiableAt_of_zeroDet_ne_zero`: a field with `zeroDet I V p ≠ 0` is
   differentiable at `p`.
@@ -170,6 +178,87 @@ theorem zeroDet_eq_det_fderiv_mpullback_extChartAt_symm {x' : M}
         E →ₗ[𝕜] E) := by
   rw [zeroDet_eq_det_vectorFieldChartDerivative,
     det_fderiv_mpullback_extChartAt_symm_of_eq_zero hV hV₀ hp]
+
+section Naturality
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [I'.Boundaryless] [TopologicalSpace M'] [ChartedSpace H' M']
+  [IsManifold I' 1 M'] {κ : M' → M} {q : M'}
+
+/-- The coordinate field of the pullback of `V` by `κ` is the coordinate field of `V` transported by
+the derivative of a local inverse `Λ` of `κ` read in the charts. -/
+private theorem mpullback_mpullback_extChartAt_symm_apply {Λ : M → M'} {r : M'}
+    (hκ : IsLocalDiffeomorphAt I' I 1 κ r) (hr : r ∈ (extChartAt I' q).source)
+    (hκr : κ r ∈ (extChartAt I (κ q)).source)
+    (hΛ : (extChartAt I' q ∘ Λ ∘ (extChartAt I (κ q)).symm) ∘ (extChartAt I (κ q) ∘ κ) =ᶠ[𝓝 r]
+      extChartAt I' q)
+    (hd : DifferentiableAt 𝕜 (extChartAt I' q ∘ Λ ∘ (extChartAt I (κ q)).symm)
+      (extChartAt I (κ q) (κ r))) :
+    mpullback 𝓘(𝕜, E') I' (extChartAt I' q).symm (mpullback I' I κ V) (extChartAt I' q r) =
+      fderiv 𝕜 (extChartAt I' q ∘ Λ ∘ (extChartAt I (κ q)).symm) (extChartAt I (κ q) (κ r))
+        (mpullback 𝓘(𝕜, E) I (extChartAt I (κ q)).symm V (extChartAt I (κ q) (κ r))) := by
+  have hφ : MDifferentiableAt I 𝓘(𝕜, E) (extChartAt I (κ q)) (κ r) :=
+    mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])
+  -- Near `r`, the chart at `q` is the composite of `κ` read in the chart at `κ q` and its inverse.
+  have h := (hd.hasFDerivAt.hasMFDerivAt.comp r (hφ.hasMFDerivAt.comp r
+    (hκ.mdifferentiableAt one_ne_zero).hasMFDerivAt)).congr_of_eventuallyEq hΛ.symm
+  rw [mpullback_extChartAt_symm_apply_eq_mfderiv _ hr (by simp [I'.range_eq_univ]),
+    mpullback_extChartAt_symm_apply_eq_mfderiv _ hκr (by simp [I.range_eq_univ]), h.mfderiv]
+  -- The derivative of `κ` undoes the pullback.
+  have hv : mfderiv I' I κ r (mpullback I' I κ V r) = V (κ r) :=
+    hκ.mfderiv_mpullback_apply one_ne_zero V
+  exact congrArg (fun v ↦ fderiv 𝕜 (extChartAt I' q ∘ Λ ∘ (extChartAt I (κ q)).symm)
+    (extChartAt I (κ q) (κ r)) (mfderiv I 𝓘(𝕜, E) (extChartAt I (κ q)) (κ r) v)) hv
+
+/-- **`zeroDet` is natural under local diffeomorphisms.** Let `κ` be a `C¹` local diffeomorphism at
+`q` between boundaryless manifolds, and let `V` be a vector field differentiable at its zero `κ q`.
+Then the pullback of `V` by `κ` has the same `zeroDet` at `q` as `V` has at `κ q`. -/
+theorem zeroDet_mpullback (hκ : IsLocalDiffeomorphAt I' I 1 κ q)
+    (hV : MDifferentiableAt I I.tangent (fun x ↦ (V x : TangentBundle I M)) (κ q))
+    (hV₀ : V (κ q) = 0) :
+    zeroDet I' (mpullback I' I κ V) q = zeroDet I V (κ q) := by
+  set φ := extChartAt I (κ q)
+  set φ' := extChartAt I' q
+  -- `Ψ` is `κ` read in the charts, and `Θ` is its local inverse; both are `C¹`.
+  let Ψ : E' → E := (φ ∘ κ) ∘ φ'.symm
+  let Θ : E → E' := φ' ∘ hκ.localInverse ∘ φ.symm
+  have hφq' : φ'.symm (φ' q) = q := extChartAt_to_inv (I := I') q
+  have hφs' : ContMDiffAt 𝓘(𝕜, E') I' 1 φ'.symm (φ' q) :=
+    (contMDiffOn_extChartAt_symm q).contMDiffAt (extChartAt_target_mem_nhds q)
+  have ht : Tendsto φ'.symm (𝓝 (φ' q)) (𝓝 q) := by
+    simpa only [ContinuousAt, hφq'] using hφs'.continuousAt
+  have hΘ : ContDiffAt 𝕜 1 Θ (φ (κ q)) := hκ.contDiffAt_extChartAt_comp_localInverse
+  have hφκ : ContMDiffAt I' 𝓘(𝕜, E) 1 (φ ∘ κ) q := contMDiffAt_extChartAt.comp q hκ.contMDiffAt
+  have hΨ : DifferentiableAt 𝕜 Ψ (φ' q) := by
+    refine (ContMDiffAt.contDiffAt (ContMDiffAt.comp (I' := I') _ ?_ hφs')).differentiableAt
+      one_ne_zero
+    rwa [hφq']
+  have hinv : Θ ∘ (φ ∘ κ) =ᶠ[𝓝 q] φ' := hκ.extChartAt_comp_localInverse_eventuallyEq
+  have hΘΨ : Θ ∘ Ψ =ᶠ[𝓝 (φ' q)] id := by
+    filter_upwards [ht.eventually hinv, extChartAt_target_mem_nhds (I := I') q] with z hz hz'
+    exact hz.trans (φ'.right_inv hz')
+  -- Near `φ' q`, the coordinate field of the pullback is `y ↦ DΘ(y) (U y)` composed with `Ψ`,
+  -- where `U` is the coordinate field of `V`.
+  have hW : mpullback 𝓘(𝕜, E') I' φ'.symm (mpullback I' I κ V) =ᶠ[𝓝 (φ' q)]
+      (fun y ↦ fderiv 𝕜 Θ y (mpullback 𝓘(𝕜, E) I φ.symm V y)) ∘ Ψ := by
+    have hd : ∀ᶠ r in 𝓝 q, DifferentiableAt 𝕜 Θ (φ (κ r)) :=
+      hφκ.continuousAt.eventually ((hΘ.eventually (by simp)).mono fun y hy ↦
+        hy.differentiableAt one_ne_zero)
+    filter_upwards [extChartAt_target_mem_nhds (I := I') q, ht.eventually (hκ.eventually.and
+      (hd.and ((eventually_eventually_nhds.2 hinv).and
+        (hκ.contMDiffAt.continuousAt.preimage_mem_nhds
+          (extChartAt_source_mem_nhds (I := I) (κ q))))))] with z hz ⟨h₁, h₂, h₃, h₄⟩
+    have h := mpullback_mpullback_extChartAt_symm_apply (V := V) h₁ (φ'.map_target hz) h₄ h₃ h₂
+    rwa [φ'.right_inv hz] at h
+  rw [zeroDet_eq_det_vectorFieldChartDerivative, zeroDet_eq_det_vectorFieldChartDerivative,
+    vectorFieldChartDerivative_def, vectorFieldChartDerivative_def]
+  exact det_fderiv_eq_of_eventuallyEq_fderiv_apply_comp (congrArg (φ ∘ κ) hφq') hΘ hΨ hΘΨ
+    hκ.extChartAt_comp_comp_localInverse_eventuallyEq
+    (hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq hV
+      (vectorFieldChartDerivative_def V (κ q)).symm).differentiableAt
+    (mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source (κ q)) hV₀) hW
+
+end Naturality
 
 end Boundaryless
 
