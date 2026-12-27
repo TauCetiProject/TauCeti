@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TuringDegree
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -27,6 +28,9 @@ This file provides reusable, oracle-independent combinators and helper programs 
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
   `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
+* `TauCeti.Oracle.Single.Code.exists_parityJoin`: a primitive recursive combinator forming the
+  parity join of two oracle programs, selecting the first on even inputs `2 k` and the second on
+  odd inputs `2 k + 1`, each evaluated at `k = n / 2`.
 -/
 
 public section
@@ -139,5 +143,31 @@ theorem exists_code_eval_eq_oracle_inter {S : Set ℕ} (hS : ComputablePred (· 
 theorem exists_code_eval_eq_oracle_sdiff {S : Set ℕ} (hS : ComputablePred (· ∈ S)) :
     ∃ d : Code, ∀ X : Set ℕ, eval X.oracle d = (X \ S).oracle := by
   simpa only [Set.sdiff_eq] using exists_code_eval_eq_oracle_inter (S := Sᶜ) hS.not
+
+/-! ### Parity join combinator -/
+
+/-- There is a primitive recursive combinator `J` forming the parity join of two oracle programs:
+whenever `c₁` and `c₂` halt on `n / 2` with outputs `a` and `b`, `J c₁ c₂` halts on `n` and
+returns `a` for even `n` and `b` for odd `n`, relative to every partial oracle. -/
+theorem exists_parityJoin :
+    ∃ J : Code → Code → Code, Primrec₂ J ∧
+      ∀ {O : ℕ →. ℕ} {c₁ c₂ : Code} (n : ℕ) {a b : ℕ},
+        eval O c₁ (n / 2) = Part.some a → eval O c₂ (n / 2) = Part.some b →
+          eval O (J c₁ c₂) n = Part.some (if n % 2 = 0 then a else b) := by
+  obtain ⟨h, hh⟩ := exists_code_of_computable (g := fun n => n / 2)
+    (Primrec.nat_div.comp Primrec.id (Primrec.const 2)).to_comp
+  obtain ⟨s, hs⟩ := exists_code_of_computable Primrec.unpair_parity_select.to_comp
+  refine ⟨fun c₁ c₂ => .comp s (.pair (.pair .left .right) (.pair (.comp c₁ h) (.comp c₂ h))),
+    ?_, fun {O c₁ c₂} n {a b} h₁ h₂ => ?_⟩
+  · exact primrec₂_comp.comp (.const s) <| primrec₂_pair.comp (.const _) <|
+      primrec₂_pair.comp (primrec₂_comp.comp .fst (.const h)) (primrec₂_comp.comp .snd (.const h))
+  · have he₁ : eval O (.comp c₁ h) n = Part.some a := by
+      rw [eval_comp, hh, PFun.some_bind, h₁]
+    have he₂ : eval O (.comp c₂ h) n = Part.some b := by
+      rw [eval_comp, hh, PFun.some_bind, h₂]
+    have hp : eval O (.pair (.comp c₁ h) (.comp c₂ h)) n = Part.some (Nat.pair a b) := by
+      rw [eval_pair_of_left_eq_some he₁, he₂, Part.map_some]
+    rw [eval_comp_pair (eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _), hs]
+    simp
 
 end TauCeti.Oracle.Single.Code
