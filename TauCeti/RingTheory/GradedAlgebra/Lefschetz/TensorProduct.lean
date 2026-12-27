@@ -665,8 +665,11 @@ theorem posDef_restrict_primitive_tensorProduct (hA₁ : ∀ n, r₁ < n → G�
     ((form (tensorClass G₁ G₂ ℓ₁ ℓ₂) (LinearMap.mul' K K ∘ₗ TensorProduct.map deg₁ deg₂)
       (r₁ + r₂) q).toQuadraticMap.restrict
         (primitive (tensorClass G₁ G₂ ℓ₁ ℓ₂) (r₁ + r₂) q)).PosDef := by
-  choose b₁ hb₁ using fun i ↦ exists_orthogonal_basis_primitive ℓ₁ deg₁ r₁ i
-  choose b₂ hb₂ using fun i ↦ exists_orthogonal_basis_primitive ℓ₂ deg₂ r₂ i
+  let := invertibleOfNonzero (two_ne_zero' K)
+  choose b₁ hb₁ using fun i ↦ LinearMap.BilinForm.exists_orthogonal_basis (V := primitive ℓ₁ r₁ i)
+    (LinearMap.BilinForm.isSymm_iff.mp ((isSymm_form ℓ₁ deg₁ r₁ i).restrict (primitive ℓ₁ r₁ i)))
+  choose b₂ hb₂ using fun i ↦ LinearMap.BilinForm.exists_orthogonal_basis (V := primitive ℓ₂ r₂ i)
+    (LinearMap.BilinForm.isSymm_iff.mp ((isSymm_form ℓ₂ deg₂ r₂ i).restrict (primitive ℓ₂ r₂ i)))
   exact posDef_restrict_primitive_of_basis (b₁ := b₁) (b₂ := b₂) hA₁ hA₂ hl₁ hl₂
     (fun i _ ↦ hb₁ i) (fun i _ ↦ hb₂ i) hr₁ hr₂ hq
 

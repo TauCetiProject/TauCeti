@@ -108,12 +108,6 @@ theorem pow_mul_eq_zero_of_eq_bot (hA : ∀ n, r < n → A n = ⊥) {n i : ℕ} 
   rw [coe_powMul, Nat.add_sub_cancel_left, hA _ (by omega)] at hm
   exact (Submodule.mem_bot K).mp hm
 
-variable (ℓ) in
-/-- If the pieces above the top degree `r` vanish, every vector of degree zero is primitive. -/
-theorem primitive_zero_eq_top_of_eq_bot (hA : ∀ n, r < n → A n = ⊥) : primitive ℓ r 0 = ⊤ :=
-  eq_top_iff.mpr fun x _ ↦
-    mem_primitive_iff.mpr (pow_mul_eq_zero_of_eq_bot hA x.property (by omega))
-
 /-- The image of `primitive ℓ r i` in degree `q` under multiplication by `ℓ ^ (q - i)`. -/
 def summand (ℓ : A 1) (r q : ℕ) (i : Fin (q + 1)) : Submodule K (A q) :=
   (primitive ℓ r i).map (powMul ℓ i q (Nat.le_of_lt_succ i.isLt))
@@ -251,19 +245,6 @@ variable {K R : Type*} [CommRing K] [CommSemiring R] [Algebra K R]
 /-- Commutativity makes the signed form symmetric. -/
 theorem isSymm_form (r q : ℕ) : (form ℓ deg r q).IsSymm :=
   ⟨fun x y ↦ by rw [form_apply, form_apply, mul_comm x.val]⟩
-
-/-- Over a field in which `2` is invertible, the primitive subspace of a finite-dimensional piece
-has a basis that is orthogonal for the signed form. -/
-theorem exists_orthogonal_basis_primitive {K R : Type*} [Field K] [NeZero (2 : K)] [CommRing R]
-    [Algebra K R] {A : ℕ → Submodule K R} (ℓ : A 1) (deg : R →ₗ[K] K) (r q : ℕ)
-    [FiniteDimensional K (A q)] :
-    ∃ b : Basis (Fin (finrank K (primitive ℓ r q))) K (primitive ℓ r q),
-      Pairwise fun j j' ↦ form ℓ deg r q (b j) (b j') = 0 := by
-  let := invertibleOfNonzero (two_ne_zero' K)
-  obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis (K := K)
-    (V := primitive ℓ r q) (LinearMap.BilinForm.isSymm_iff.mp
-      ((isSymm_form ℓ deg r q).restrict (primitive ℓ r q)))
-  exact ⟨b, fun j j' h ↦ hb h⟩
 
 variable [SetLike.GradedMul A]
 

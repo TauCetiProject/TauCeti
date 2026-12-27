@@ -132,8 +132,9 @@ theorem mem_span_pow_mul_basis (hA : ∀ n, r < n → A n = ⊥)
   · rw [hA i hi, Submodule.mem_bot] at hu
     rw [hu]
     exact zero_mem _
-  set B := lefschetzBasis (primitive_zero_eq_top_of_eq_bot ℓ hA) hi
-    (fun p _ _ ↦ hl p (by omega)) fun p ↦ b p
+  set B := lefschetzBasis
+    (primitive_zero ℓ (by rw [pow_succ]; exact pow_mul_eq_zero_of_eq_bot hA ℓ.property (by omega)))
+    hi (fun p _ _ ↦ hl p (by omega)) fun p ↦ b p
   have h := Submodule.mem_map_of_mem (f := (A i).subtype) (B.mem_span ⟨u, hu⟩)
   rw [Submodule.map_span] at h
   refine Submodule.span_mono ?_ h
