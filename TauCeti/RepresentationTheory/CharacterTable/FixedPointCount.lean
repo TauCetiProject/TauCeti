@@ -90,8 +90,8 @@ private theorem exists_perm_subgroup [Semiring k] :
       ((∀ q : H, Nat.card (fixedBy X q) = Nat.card (fixedBy Y q)) ↔
         ∀ g : G, Nat.card (fixedBy X g) = Nat.card (fixedBy Y g)) := by
   let f := (toPermHom G X).prod (toPermHom G Y)
-  letI : MulAction f.range X := compHom X ((MonoidHom.fst _ _).comp f.range.subtype)
-  letI : MulAction f.range Y := compHom Y ((MonoidHom.snd _ _).comp f.range.subtype)
+  let : MulAction f.range X := compHom X ((MonoidHom.fst _ _).comp f.range.subtype)
+  let : MulAction f.range Y := compHom Y ((MonoidHom.snd _ _).comp f.range.subtype)
   exact ⟨f.range, inferInstance, inferInstance,
     Representation.nonempty_equiv_comp_iff_of_surjective (ρ := ofMulAction k f.range X)
       (σ := ofMulAction k f.range Y) f.rangeRestrict f.rangeRestrict_surjective,
@@ -123,7 +123,7 @@ theorem natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction
   obtain ⟨e⟩ := he.mp h
   have : Finite Y :=
     Module.Finite.finite_basis ((MonoidAlgebra.basis Y k).map e.toLinearEquiv.symm)
-  letI := Fintype.ofFinite H
+  let := Fintype.ofFinite H
   have hXX := dotProduct_natCard_fixedBy k H X X
   have hXY := dotProduct_natCard_fixedBy k H X Y
   rw [(e.tprod e).invariantsLinearEquiv.finrank_eq] at hXX
