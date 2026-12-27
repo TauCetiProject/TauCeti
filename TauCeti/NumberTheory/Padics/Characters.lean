@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.CharacterModule
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.PruferQuotient
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 
@@ -40,24 +41,18 @@ private theorem circleEmbedding_injective : Function.Injective (circleEmbedding 
 private def circleComp : (A →+ D) →+ CharacterModule A :=
   AddMonoidHom.compHom (circleEmbedding p)
 
-private theorem circleComp_apply (f : A →+ D) (x : A) :
-    circleComp p A f x = circleEmbedding p (f x) := rfl
-
 private theorem circleComp_injective : Function.Injective (circleComp p A) :=
   fun _ _ h ↦ (AddMonoidHom.cancel_left (circleEmbedding_injective p)).mp h
 
 private theorem exists_circleLift (χ : CharacterModule A)
     (h : ∀ x, χ x ∈ ratCirclePrimaryComponent p) :
     ∃ f : A →+ D, circleComp p A f = χ := by
-  let g : A →+ ratCirclePrimaryComponent p :=
-    (χ : A →+ AddCircle (1 : ℚ)).codRestrict _ h
-  refine ⟨(ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp g, ?_⟩
-  apply AddMonoidHom.ext
+  refine ((AddMonoidHom.existsUnique_comp_eq_iff_of_injective χ (circleEmbedding p)
+    (circleEmbedding_injective p)).mpr ?_).exists
   intro x
-  refine (circleComp_apply p A _ x).trans ?_
-  -- ext views χ as an AddMonoidHom, so matching its application needs unfolding CharacterModule.
-  simpa [circleEmbedding_apply, g] using!
-    congrArg Subtype.val (AddMonoidHom.codRestrict_apply χ (ratCirclePrimaryComponent p) h x)
+  refine ⟨ratCirclePrimaryEquivPadicQuotient p ⟨χ x, h x⟩, ?_⟩
+  rw [circleEmbedding_apply, AddEquiv.symm_apply_apply]
+  rfl
 
 /-- On a `p`-group every rational-circle character takes values in its `p`-primary part. -/
 def padicCharacterEquivOfIsAddPGroup (hA : IsAddPGroup p A) :

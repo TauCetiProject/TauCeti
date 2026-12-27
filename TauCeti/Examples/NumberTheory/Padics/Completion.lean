@@ -35,21 +35,21 @@ example : Function.Bijective (PadicInt.tensorAdicCompletionEquiv p ℤ) :=
   (PadicInt.tensorAdicCompletionEquiv p ℤ).bijective
 
 example : Subsingleton (PadicCompletion p ℚ) :=
-  subsingleton_iff_surjective_nsmul.mpr fun x ↦
-    IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero
+  subsingleton_iff_surjective_nsmul.mpr
+    (IsDivisibleBy.surjective_smul _ ℕ (Fact.out : p.Prime).ne_zero)
 
 local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
 
 /-- The Prüfer group has zero completion. -/
 theorem subsingleton_padicQuotient : Subsingleton (PadicCompletion p D) :=
-  subsingleton_iff_surjective_nsmul.mpr fun x ↦
-    IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero
+  subsingleton_iff_surjective_nsmul.mpr
+    (IsDivisibleBy.surjective_smul _ ℕ (Fact.out : p.Prime).ne_zero)
 
 /-- Every reduction of the Prüfer group is trivial. -/
 theorem subsingleton_padicQuotient_quotient_span_pow_smul_top (n : ℕ) :
     Subsingleton (D ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ D)) :=
   subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
-    (fun x ↦ IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero) n
+    (IsDivisibleBy.surjective_smul _ ℕ (Fact.out : p.Prime).ne_zero) n
 
 /-- The `ℚ_p/ℤ_p`-valued character double dual of the Prüfer group is nonzero,
 although its completion vanishes (`subsingleton_padicQuotient`). -/
