@@ -9,6 +9,9 @@ public import Mathlib.Topology.Algebra.Support
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import TauCeti.Analysis.Complex.RealChart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Separation.Basic
 
@@ -72,8 +75,10 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
 * `isCompact_preimage_puncturedSphereTruncation`, `preimage_puncturedSphereTruncation_subset`: in
   real coordinates `Σ_R` is compact and avoids the centers.
 * `iUnion_preimage_puncturedSphereTruncation`: in real coordinates the `Σ_R` exhaust the sphere
-  minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`: so the lower
-  Lebesgue integrals over them converge to the integral over the sphere minus its punctures.
+  minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`,
+  `tendsto_setIntegral_puncturedSphereTruncation`: so the lower Lebesgue integrals, and the
+  Bochner integrals of an integrable function, over them converge to the integral over the sphere
+  minus its punctures.
 -/
 
 public section
@@ -464,6 +469,22 @@ theorem tendsto_setLIntegral_puncturedSphereTruncation [Finite ι] (ha : ∀ i, 
     (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet] at h
   exact h.congr fun R ↦ MeasureTheory.withDensity_apply f
     (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
+
+/-- **Bochner integrals over the truncations of a sphere with moving input ends.** For finitely many
+input ends with nonzero scales, the integrals over the truncations `Σ_R`, read in the real
+coordinates, of a function `f` which is integrable on the sphere minus its punctures tend to its
+integral there as `R → ∞`. -/
+theorem tendsto_setIntegral_puncturedSphereTruncation {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [Finite ι] (ha : ∀ i, a i ≠ 0) {μ : MeasureTheory.Measure (ℝ × ℝ)}
+    {f : ℝ × ℝ → F} (hf : MeasureTheory.IntegrableOn f
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} μ) :
+    Tendsto
+      (fun R ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R, f z ∂μ)
+      atTop (𝓝 (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, f z ∂μ)) := by
+  rw [← iUnion_preimage_puncturedSphereTruncation ha] at hf ⊢
+  exact MeasureTheory.tendsto_setIntegral_of_monotone
+    (fun R ↦ (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet)
+    (fun _ _ hR ↦ preimage_mono (puncturedSphereTruncation_mono hR)) hf
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` of the
 chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of an input end with nonzero scale is not the
