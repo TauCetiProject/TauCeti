@@ -48,12 +48,15 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalLocalization`: the bounded ramified Witt vectors with `π`
   inverted, seminormed by the maximum of the Gauss norms for the exponents `r` and `s`.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
+* `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
-* `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`.
+* `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
+  `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
+  integers `n`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -268,6 +271,28 @@ theorem isPseudoUniformizer_algebraMap_self_intervalRing :
     ((IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).map Completion.coeRingHom)
     ((Completion.norm_coe _).trans_lt
       (IntervalLocalization.norm_algebraMap_self_lt_one hpow hπ hc hr hs))
+
+/-- The uniformizer `π` as a unit of `B_[r,s]`. -/
+noncomputable def intervalRingUniformizer : Bˣ :=
+  (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.unit
+
+/-- The underlying element of the unit `intervalRingUniformizer` is `π`. -/
+@[simp]
+theorem coe_intervalRingUniformizer :
+    (intervalRingUniformizer hpow hπ hc hr hs : B) = algebraMap O B π :=
+  (rfl)
+
+/-- Multiplication by an integer power `π ^ n` multiplies the norm of `B_[r,s]` by `c ^ n`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
+    ‖((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) * x‖ = c ^ n * ‖x‖ := by
+  cases n with
+  | ofNat n => simp
+  | negSucc n =>
+    have h := norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs (n + 1)
+      (((intervalRingUniformizer hpow hπ hc hr hs ^ (n + 1))⁻¹ : Bˣ) * x)
+    rw [← coe_intervalRingUniformizer, ← Units.val_pow_eq_pow_val, Units.mul_inv_cancel_left] at h
+    rw [zpow_negSucc, zpow_negSucc, h, inv_mul_cancel_left₀ (pow_ne_zero _ hc.1.ne')]
 
 /-- The norm of a Teichmüller representative in `B_[r,s]`. -/
 theorem norm_teichmuller_intervalRing (a : A) :

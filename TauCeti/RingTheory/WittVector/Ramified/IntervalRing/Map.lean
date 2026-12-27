@@ -102,6 +102,20 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
     (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
   exact congr($this x)
 
+/-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
+    [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {r' s' : ℝ} {hpow' : IsPowMul f'}
+    {hπ' : algebraMap O A' π = 0} {hr' : 0 < r'} {hs' : 0 < s'}
+    (g : B →ₐ[O] IntervalRing hpow' hπ' hc hr' hs') (n : ℤ) :
+    g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow' hπ' hc hr' hs' ^ n : (IntervalRing hpow' hπ' hc hr' hs')ˣ) :
+        IntervalRing hpow' hπ' hc hr' hs') := by
+  have h : Units.map (g : B →* _) (intervalRingUniformizer hpow hπ hc hr hs) =
+      intervalRingUniformizer hpow' hπ' hc hr' hs' := Units.ext (by simp)
+  rw [← h, ← map_zpow, Units.coe_map]
+  simp
+
 /-! ### Extension of contractive maps -/
 
 section Extend
@@ -341,6 +355,19 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- The Frobenius on fractions `x / πⁿ` of bounded vectors. -/
+@[simp]
+theorem intervalRingFrobenius_coe_mk' (x : Wᵇ) (n : ℕ) :
+    intervalRingFrobenius hpow hπ hc hr hs
+        (IsLocalization.mk' (IntervalLocalization hpow hπ hc
+          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
+          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) x
+          (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _) :
+            IntervalLocalization hpow hπ hc _ _) =
+      (IsLocalization.mk' L (boundedFrobenius _ _ hπ x)
+        (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _) : L) := by
+  rw [intervalRingFrobenius, intervalRingExtend, Completion.mapAlgHom_coe, localizationExtend_mk']
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :

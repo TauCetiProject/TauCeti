@@ -105,7 +105,8 @@ private theorem exists_add_eq_norm_mk'_le (x : Wᵇ)
         ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ ∧
       ‖IsLocalization.mk' L[hr.trans_le hrs, ((hr.trans_le hrs).trans_le hss').trans_le hst] v m‖ ≤
         ‖IsLocalization.mk' L[hr.trans_le hrs, (hr.trans_le hrs).trans_le hss'] x m‖ := by
-  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussNorm_le _ _ hπ x
+  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussNorm_le _ _ hπ one_pos x
+  simp only [Real.one_rpow, one_mul] at h
   obtain ⟨_, n, rfl⟩ := m
   have hs := hr.trans_le hrs
   have := pow_pos hc.1 n
