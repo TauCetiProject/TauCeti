@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 public import TauCeti.FieldTheory.GaloisCohomology.Norm.One
+import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Odd cohomology of a quadratic norm-one torus
@@ -25,15 +26,15 @@ open Algebra.IsQuadraticExtension TauCeti
 
 namespace AlgEquiv
 
+/-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/
+theorem mem_zpowers_of_quadratic {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [Algebra.IsQuadraticExtension F E] (σ τ : E ≃ₐ[F] E) (h : σ ≠ 1) :
+    τ ∈ Subgroup.zpowers σ := by
+  have := isGalois_of_algEquiv_ne_one F E h
+  exact mem_zpowers_of_prime_finrank (by rw [finrank_eq_two F E]; exact Nat.prime_two) h τ
+
 variable {F E : Type} [Field F] [Field E] [Algebra F E] [Algebra.IsQuadraticExtension F E]
   (σ : E ≃ₐ[F] E) (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i)
-
-/-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/
-theorem mem_zpowers_of_quadratic (τ : E ≃ₐ[F] E) (h : σ ≠ 1) :
-    τ ∈ Subgroup.zpowers σ := by
-  rcases algEquiv_eq_one_or_eq F E h τ with rfl | rfl
-  · exact Subgroup.one_mem _
-  · exact Subgroup.mem_zpowers _
 
 /-- Compare odd norm-one cohomology to second Galois cohomology via the norm quotient. -/
 def unitsInvH2Equiv (h : σ ≠ 1) (n : ℕ) (hn : Odd n) :
