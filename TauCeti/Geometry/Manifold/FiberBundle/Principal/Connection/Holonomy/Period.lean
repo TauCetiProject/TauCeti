@@ -144,23 +144,28 @@ private theorem intervalIntegrable_apply_curveVelocity_horizontalLift (hA : IsCo
   (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
     (hA.contMDiff_one_horizontalLift hγ hp) t u
 
+omit [CompleteSpace EG] in
 /-- **Change of the point of the fibre.** For a tensorial one-form `b`, the horizontal period
-based at `p · g` is the image under `Ad(g⁻¹)` of the horizontal period based at `p`. -/
-theorem horizontalPeriod_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (hb : IsAdTensorialForm b) (g : G) (t : ℝ) :
+based at `p · g` is the image under `Ad(g⁻¹)` of the horizontal period based at `p`, even when
+the integral defaults to zero. -/
+theorem horizontalPeriod_op_smul (hA : IsConnectionForm A)
+    (hb : IsAdTensorialForm b) (g : G) (t : ℝ) :
     horizontalPeriod A b γ s t (op g • p) =
       Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (horizontalPeriod A b γ s t p : EG) := by
-  have hpg : proj G P (op g • p) = γ s := (ManifoldTotalSpace.proj_smul _ p).trans hp
-  rw [horizontalPeriod_def, horizontalPeriod_def, pathIntegral_def, pathIntegral_def]
-  refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans
-    (ContinuousLinearMap.intervalIntegral_comp_comm (E := EG) (F := EG)
-      (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)
-      (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b s t))
-  -- The two lifts differ by right translation by `g`, and their velocities lie over `γ' τ`.
-  refine hb.apply_eq_adjointContinuousLinearMap_apply g
-    (congrFun (hA.horizontalLift_op_smul g) τ).symm _ _ fun _ ↦ ?_
-  rw [hA.mfderiv_proj_curveVelocity_horizontalLift hγ hpg,
-    hA.mfderiv_proj_curveVelocity_horizontalLift hγ hp]
+  let e : EG ≃L[ℝ] EG := Lie.adjointContinuousLinearEquiv (I := IG) g⁻¹
+  have hint (f : ℝ → EG) : (∫ τ in s..t, e (f τ)) = e (∫ τ in s..t, f τ) := by
+    simp only [intervalIntegral, e.integral_comp_comm, map_sub]
+  rw [horizontalPeriod_def, horizontalPeriod_def, pathIntegral_def, pathIntegral_def,
+    hA.horizontalLift_op_smul, Lie.adjointContinuousLinearMap_eq_coe,
+    ContinuousLinearEquiv.coe_coe]
+  refine (intervalIntegral.integral_congr fun τ _ ↦ ?_).trans (hint _)
+  have hd : MDifferentiable (IB.prod IG) (IB.prod IG) fun y : ManifoldTotalSpace G P ↦ op g • y :=
+    (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g)).mdifferentiable one_ne_zero
+  rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y),
+    Manifold.curveVelocity_map (hd _) (mdifferentiable_horizontalLift A γ s p τ)]
+  simpa only [Lie.adjointContinuousLinearMap_eq_coe, ContinuousLinearEquiv.coe_coe] using!
+    hb.apply_mfderiv_op_smul g (horizontalLift A γ s p τ)
+      (fun _ ↦ Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p) τ)
 
 /-- **Horizontal periods over adjacent intervals add up**, the period over the second interval
 being based at the parallel transport of `p` to its initial time. -/
@@ -188,7 +193,7 @@ theorem horizontalPeriod_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(�
         (horizontalPeriod A b γ t u p : EG) := by
   rw [← hA.horizontalPeriod_add_adjacent hγ hp b t u, add_sub_cancel_left,
     horizontalLift_eq_op_holonomy_smul hts,
-    hA.horizontalPeriod_op_smul hγ (hp.trans hts.symm) hb]
+    hA.horizontalPeriod_op_smul hb]
 
 /-- The horizontal period along a `C²` path from time `s` to time `t`, based at a point `p` over
 `γ s`, as a linear map on one-forms: the bundled line integral `TauCeti.pathIntegralₗ` along the
