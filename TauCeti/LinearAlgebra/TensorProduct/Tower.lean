@@ -295,7 +295,7 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
 open TensorProduct TensorProduct.AlgebraTensorModule in
 /-- Applying `f.baseChange B ⊗ id` after distributing `b ⊗ t` and mapping the second factor by `φ`
 agrees with applying `f ⊗ id` before distributing and mapping by `φ`. -/
-theorem TensorProduct.baseChange_rTensor_lTensor_distribBaseChange
+theorem TensorProduct.rTensor_baseChange_lTensor_distribBaseChange
     {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
     [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
     [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]

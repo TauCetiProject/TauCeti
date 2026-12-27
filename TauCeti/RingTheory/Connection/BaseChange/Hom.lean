@@ -41,7 +41,7 @@ variable {R A Ω S B Ω' M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra
 
 /-- **Pullback of connections commutes with Hom**: the canonical comparison map
 `LinearMap.tensorProduct A B M N : B ⊗ Hom_A(M, N) → Hom_B(B ⊗ M, B ⊗ N)` is horizontal. -/
-theorem isHorizontal_hom_baseChange [Module.Projective A M] [Module.Finite A M]
+theorem isHorizontal_linearMapTensorProduct [Module.Projective A M] [Module.Finite A M]
     (c : ModuleConnection d M) (c' : ModuleConnection d N)
     (d' : Derivation S B Ω') (φ : B ⊗[A] Ω →ₗ[B] Ω')
     (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a)) :
@@ -56,7 +56,7 @@ theorem isHorizontal_hom_baseChange [Module.Projective A M] [Module.Finite A M]
     Derivation.map_one_eq_zero, tmul_zero, add_zero,
     rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul,
     map_sub, tmul_sub, LinearMap.tensorProduct_tmul, one_smul, LinearMap.baseChange_tmul,
-    baseChange_rTensor_lTensor_distribBaseChange]
+    rTensor_baseChange_lTensor_distribBaseChange]
 
 end Hom
 
@@ -69,7 +69,7 @@ variable {R A Ω S B Ω' M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
 /-- **Pullback of connections commutes with duals**: the canonical comparison map
 `TauCeti.Module.Dual.baseChangeEvaluation : B ⊗ Hom_A(M, A) → Hom_B(B ⊗ M, B)` is horizontal. -/
-theorem isHorizontal_dual_baseChange [Module.Projective A M] [Module.Finite A M]
+theorem isHorizontal_baseChangeEvaluation [Module.Projective A M] [Module.Finite A M]
     (c : ModuleConnection d M)
     (d' : Derivation S B Ω') (φ : B ⊗[A] Ω →ₗ[B] Ω')
     (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a)) :
@@ -83,7 +83,7 @@ theorem isHorizontal_dual_baseChange [Module.Projective A M] [Module.Finite A M]
     simp [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul]
   rw [hcomp, dual_def, dual_def]
   exact ((isHorizontal_rid d' φ hφ).hom_llcomp (c.baseChange d' φ hφ)).comp
-    (isHorizontal_hom_baseChange c d.moduleConnection d' φ hφ)
+    (isHorizontal_linearMapTensorProduct c d.moduleConnection d' φ hφ)
 
 end Dual
 

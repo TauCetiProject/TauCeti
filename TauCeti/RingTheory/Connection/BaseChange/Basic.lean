@@ -131,7 +131,7 @@ theorem IsHorizontal.baseChange {N : Type*} [AddCommMonoid N] [Module A N]
   intro m
   simp only [LinearMap.baseChange_tmul, baseChange_tmul, hf, Derivation.map_one_eq_zero,
     tmul_zero, add_zero]
-  exact (baseChange_rTensor_lTensor_distribBaseChange φ f 1 (c m)).symm
+  exact (rTensor_baseChange_lTensor_distribBaseChange φ f 1 (c m)).symm
 
 /-- The pullback of the scalar connection is the scalar connection for the new derivation,
 under the identification `B ⊗[A] A ≃ B`. -/

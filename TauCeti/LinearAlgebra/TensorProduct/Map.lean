@@ -149,7 +149,7 @@ theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω 
       ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
     ext f
     simp
-  rw [hcomp, baseChange_rTensor_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+  rw [hcomp, rTensor_baseChange_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
 
 end BaseChange
 
