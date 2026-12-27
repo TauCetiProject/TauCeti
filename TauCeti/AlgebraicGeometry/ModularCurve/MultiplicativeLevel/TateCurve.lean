@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
-import TauCeti.RingTheory.LaurentSeries.AutomaticContinuity
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
+import TauCeti.RingTheory.LaurentSeries.AutomaticContinuity
 
 /-!
 # Multiplicative markings of the Tate curve
@@ -224,16 +224,6 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
   exact ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one hγ₁.symm hγ₀.symm⟩
 
 end Order
-
-/-- On the Tate curve of a complete ultrametric normed field, the point of a class of order `N`
-modulo `q^ℤ` has exact order `N`. -/
-theorem mk_tateUniformization_mem_exactOrder {K : Type*} [NormedField K] [CompleteSpace K]
-    [IsUltrametricDist K] [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1) {N : ℕ}
-    {x : Kˣ ⧸ Subgroup.zpowers q} (hx : orderOf x = N) :
-    (⟨tateCurveAt q hq, tateUniformization q hq x⟩ : PointedWeierstrassCurve K) ∈
-      PointedWeierstrassCurve.exactOrder K N :=
-  (PointedWeierstrassCurve.mem_exactOrder_iff _).mpr
-    ⟨isElliptic_tateCurveAt q hq, (addOrderOf_tateUniformization q hq x).trans hx⟩
 
 variable {L : Type u} [Field L] {N : ℕ} [NeZero N]
   {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
