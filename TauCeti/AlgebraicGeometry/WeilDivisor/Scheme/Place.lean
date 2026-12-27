@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Injective
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+import TauCeti.AlgebraicGeometry.OrderOfVanishing.DVR
 
 /-!
 # Orders of vanishing at codimension-one points as orders at places
@@ -57,15 +58,7 @@ vanishing. -/
 theorem toPlace_ord (x : CodimensionOnePoint X)
     [IsDiscreteValuationRing (X.presheaf.stalk (x : X))] (f : X.functionField) :
     (X.toPlace (k := k) (x : X)).ord f = X.ord f (x : X) := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  · rw [(X.toPlace (k := k) (x : X)).ord_eq_iff_valuation_eq_exp_neg hf,
-      Scheme.toPlace_valuation]
-    have hord := (X.ord_eq_iff x.property hf).mp rfl
-    simp only [_root_.AlgebraicGeometry.Scheme.ordHom,
-      Ring.ordFrac_eq_valuation_inv] at hord
-    rw [← inv_inj, hord]
-    rw [WithZero.exp_neg, inv_inv, WithZero.exp_eq_coe_ofAdd]
+  rw [← Place.ord_valuation, Scheme.toPlace_valuation, Scheme.ord_valuation_maximalIdeal_stalk]
 
 /-- The additive order homomorphism of the place attached to `x` is the scheme-theoretic order
 homomorphism at `x`. -/

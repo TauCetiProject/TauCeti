@@ -34,8 +34,8 @@ change `X ×_k Spec K`, over `Spec K`.
 Extension of coefficients `R[X] → S[X]` along an `R`-algebra `S` is a pushout of commutative
 rings, so `Spec S[X]` is the base change `Spec R[X] ×_{Spec R} Spec S` of the affine line.
 
-A split scheme `Spec (ι → L)` stays split after base change to a commutative `L`-algebra `F`,
-with model `Spec (ι → F)` and compatibility with both pullback projections.
+A split scheme `Spec (ι → L)`, with `ι` finite, stays split after base change to a commutative
+`L`-algebra `F`, with model `Spec (ι → F)` and compatibility with both pullback projections.
 
 ## Main declarations
 
@@ -225,8 +225,8 @@ theorem exists_isPullback_of_algEquiv_tensorProduct {R S A : Type u} [CommRing R
     ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ ((Over.forget _).mapIso i) rfl hi⟩
 
 /-- **A split scheme stays split after base change.** If `s : S ⟶ Spec L` is identified with
-`Spec (ι → L) ⟶ Spec L`, then every base change `s' : S' ⟶ Spec F` of `s` along
-`Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
+`Spec (ι → L) ⟶ Spec L` for a finite type `ι`, then every base change `s' : S' ⟶ Spec F` of `s`
+along `Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
 to `S`. -/
 theorem _root_.CategoryTheory.IsPullback.exists_split {L F : Type (max u v)}
     [CommRing L] [CommRing F] [Algebra L F] {ι : Type v} [Finite ι]
