@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.LinearAlgebra.LinearMap.CodRestrict
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
@@ -543,23 +544,6 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace
           rwa [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg])
     _ ≤ _ := hS
 
-/-- A linear map from simple functions to almost everywhere classes agrees, on the simple functions
-that it sends into `L^∞`, with a linear map into the normed space `L^∞(ν; Y)`. -/
-private theorem exists_linearMap_coe_eq (T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)) :
-    ∃ U : SimpleFunc α X →ₗ[ℂ] Lp Y ∞ ν,
-      ∀ f, MemLp (T f) ∞ ν → (U f : β →ₘ[ν] Y) = T f := by
-  let U₀ : (Lp.LpSubmodule ℂ Y ∞ ν).comap T →ₗ[ℂ] Lp Y ∞ ν :=
-    T.submoduleComap (Lp.LpSubmodule ℂ Y ∞ ν)
-  -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
-  have hU₀ (f : (Lp.LpSubmodule ℂ Y ∞ ν).comap T) : (U₀ f : β →ₘ[ν] Y) = T f :=
-    LinearMap.submoduleComap_apply_coe T (Lp.LpSubmodule ℂ Y ∞ ν) f
-  obtain ⟨U, hU⟩ := LinearMap.exists_extend U₀
-  refine ⟨U, fun f hf ↦ ?_⟩
-  have hf' : f ∈ (Lp.LpSubmodule ℂ Y ∞ ν).comap T := Lp.mem_Lp_iff_memLp.2 hf
-  have hUf : U f = U₀ ⟨f, hf'⟩ := by
-    rw [← hU, LinearMap.comp_apply, Submodule.subtype_apply]
-  rw [hUf, hU₀]
-
 /-- The Riesz–Thorin bound into `L^∞` on an arbitrary measure space. The operator maps into the
 normed space `F = L^∞(ν; Y)`, that is, into the `F`-valued functions on a point of mass one. -/
 private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
@@ -571,10 +555,13 @@ private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y
   have htop {g : SimpleFunc α X} (hg : ¬MemLp (T g) ∞ ν) : eLpNorm (T g) ∞ ν = ∞ :=
     not_lt_top_iff.1 (mt (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 hg)
   by_cases hf : MemLp (T f) ∞ ν
-  · obtain ⟨U, hU⟩ := exists_linearMap_coe_eq T
+  · obtain ⟨U', hU'⟩ := T.exists_coe_apply_eq_of_apply_mem (Lp.LpSubmodule ℂ Y ∞ ν)
+    -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
+    let U : SimpleFunc α X →ₗ[ℂ] Lp Y ∞ ν := U'
+    have hU (g : SimpleFunc α X) (hg : MemLp (T g) ∞ ν) : (U g : β →ₘ[ν] Y) = T g :=
+      hU' g (Lp.mem_Lp_iff_memLp.2 hg)
     let ι : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ()) →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=
       (Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())).subtype
-    -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
     have hι (u : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ())) : ι u = u.val :=
       Submodule.subtype_apply (p := Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())) u
     let V : SimpleFunc α X →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=

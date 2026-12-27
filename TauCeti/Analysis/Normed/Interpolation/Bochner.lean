@@ -42,9 +42,11 @@ measure. The lower endpoint is not restricted, so for `p₀ = ∞` it also conta
 such an approximation. For every exponent, the upper endpoint consists of the classes that vanish
 off a set on which `μ` is σ-finite (`TauCeti.mem_bochnerUpperEndpoint_iff_exists_sigmaFinite`),
 and cutting off to such a set maps `Lᵖ` into it
-(`TauCeti.indicatorMultiplication_mem_bochnerUpperEndpoint`). Hence the splitting
+(`TauCeti.bochnerUpperEndpoint.indicatorMultiplication`). Hence the splitting
 `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p` between `p₀` and `p₁` restricts to the upper endpoints
-(`TauCeti.bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc`).
+(`TauCeti.bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc`). Two compatible additive maps `T₀`
+and `T₁` on the upper endpoints for `p₀` and `p₁` define `T₀ f₀ + T₁ f₁` on the sums `f₀ + f₁`
+(`TauCeti.bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add`).
 
 Multiplying a vector by the indicator of a set `A` of finite measure,
 `x ↦ 𝟙_A x`, is a map of couples from `(X₀, X₁)` to the Bochner couple. It induces
@@ -179,15 +181,40 @@ theorem bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp [Fact (1 ≤ p)] {
   rcases eq_or_ne p ∞ with rfl | hp
   · obtain rfl := hr rfl
     exact ContinuousLinearMap.ext fun f ↦ h f (Lp.memLp _)
-  · let e : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
-      (ContinuousLinearMap.id 𝕜 _).codRestrict _ fun f ↦
-        mem_bochnerUpperEndpoint_iff.2 fun hp' ↦ absurd hp' hp
-    have he (f : Lp X p μ) : (e f : Lp X p μ) = f := ContinuousLinearMap.coe_codRestrict_apply ..
-    have key : S.comp e = S'.comp e :=
-      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) (by rwa [he])
+  · let e : bochnerUpperEndpoint 𝕜 X p μ ≃ₗᵢ[𝕜] Lp X p μ :=
+      LinearIsometryEquiv.ofTop _ _ (bochnerUpperEndpoint_eq_top hp)
+    let i : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ := e.symm
+    have key : S.comp i = S'.comp i :=
+      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦
+        h (e.symm f) (by rwa [LinearIsometryEquiv.ofTop_symm_apply_coe])
     ext f
-    have hef : e f = f := Subtype.ext (he f)
-    simpa only [ContinuousLinearMap.comp_apply, hef] using congr($key f)
+    simpa [i] using congr($key (e f))
+
+/-- For additive maps `T₀` and `T₁` from the upper endpoints for `p₀` and `p₁` to `L^{q₀}` and
+`L^{q₁}` that agree almost everywhere on functions agreeing almost everywhere, the sum
+`T₀ f₀ + T₁ f₁` depends only on the sum `f₀ + f₁`. This is
+`TauCeti.CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add` with σ-finite supports. -/
+theorem bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add {β Y F₀ F₁ : Type*}
+    {mβ : MeasurableSpace β} {ν : Measure β} [NormedAddCommGroup Y] {p₀ p₁ q₀ q₁ : ℝ≥0∞}
+    [FunLike F₀ (bochnerUpperEndpoint 𝕜 X p₀ μ) (Lp Y q₀ ν)]
+    [AddMonoidHomClass F₀ (bochnerUpperEndpoint 𝕜 X p₀ μ) (Lp Y q₀ ν)]
+    [FunLike F₁ (bochnerUpperEndpoint 𝕜 X p₁ μ) (Lp Y q₁ ν)]
+    [AddMonoidHomClass F₁ (bochnerUpperEndpoint 𝕜 X p₁ μ) (Lp Y q₁ ν)] (T₀ : F₀) (T₁ : F₁)
+    (h : ∀ (f₀ : bochnerUpperEndpoint 𝕜 X p₀ μ) (f₁ : bochnerUpperEndpoint 𝕜 X p₁ μ),
+      ⇑(f₀ : Lp X p₀ μ) =ᵐ[μ] ⇑(f₁ : Lp X p₁ μ) → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
+    {f₀ g₀ : bochnerUpperEndpoint 𝕜 X p₀ μ} {f₁ g₁ : bochnerUpperEndpoint 𝕜 X p₁ μ}
+    (hfg : ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ) =ᵐ[μ] ⇑(g₀ : Lp X p₀ μ) + ⇑(g₁ : Lp X p₁ μ)) :
+    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
+  have key := h (f₀ - g₀) (g₁ - f₁) (by
+    filter_upwards [hfg, Lp.coeFn_sub (f₀ : Lp X p₀ μ) g₀, Lp.coeFn_sub (g₁ : Lp X p₁ μ) f₁] with
+      x hx h₀ h₁
+    rw [Submodule.coe_sub, Submodule.coe_sub, h₀, h₁, Pi.sub_apply, Pi.sub_apply,
+      sub_eq_sub_iff_add_eq_add, add_comm (_ : X) ((g₀ : Lp X p₀ μ) x)]
+    exact hx)
+  rw [map_sub, map_sub] at key
+  filter_upwards [key, Lp.coeFn_sub (T₀ f₀) (T₀ g₀), Lp.coeFn_sub (T₁ g₁) (T₁ f₁)] with x hx h₀ h₁
+  rwa [h₀, h₁, Pi.sub_apply, Pi.sub_apply, sub_eq_sub_iff_add_eq_add,
+    add_comm (T₁ g₁ x) (T₀ g₀ x)] at hx
 
 /-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
 couple. -/
@@ -233,6 +260,38 @@ theorem indicatorMultiplication_mem_bochnerUpperEndpoint {s : Set α} (hs : Meas
     filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hx hxs
     rw [hx, Set.indicator_of_notMem hxs]⟩
 
+variable (𝕜 p) in
+/-- `MeasureTheory.Lp.indicatorMultiplication`, the multiplication by the indicator of a set `s`,
+with values in the upper endpoint of the Bochner couple, for a set `s` on which `μ` is σ-finite. -/
+def bochnerUpperEndpoint.indicatorMultiplication {s : Set α} (hs : MeasurableSet s)
+    [SigmaFinite (μ.restrict s)] : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
+  (Lp.indicatorMultiplication 𝕜 p hs).codRestrict _
+    (indicatorMultiplication_mem_bochnerUpperEndpoint hs)
+
+/-- In `Lᵖ`, `TauCeti.bochnerUpperEndpoint.indicatorMultiplication` has the same values as
+`MeasureTheory.Lp.indicatorMultiplication`. -/
+@[simp]
+theorem bochnerUpperEndpoint.coe_indicatorMultiplication_apply {s : Set α} (hs : MeasurableSet s)
+    [SigmaFinite (μ.restrict s)] (f : Lp X p μ) :
+    (bochnerUpperEndpoint.indicatorMultiplication 𝕜 p hs f : Lp X p μ) =
+      Lp.indicatorMultiplication 𝕜 p hs f := by
+  rw [bochnerUpperEndpoint.indicatorMultiplication, ContinuousLinearMap.coe_codRestrict_apply]
+
+/-- `TauCeti.bochnerUpperEndpoint.indicatorMultiplication` multiplies by the indicator of `s` almost
+everywhere. -/
+theorem bochnerUpperEndpoint.indicatorMultiplication_ae {s : Set α} (hs : MeasurableSet s)
+    [SigmaFinite (μ.restrict s)] (f : Lp X p μ) :
+    ⇑(bochnerUpperEndpoint.indicatorMultiplication 𝕜 p hs f : Lp X p μ) =ᵐ[μ] s.indicator f := by
+  rw [bochnerUpperEndpoint.coe_indicatorMultiplication_apply]
+  exact Lp.indicatorMultiplication_ae hs f
+
+/-- Applying `TauCeti.bochnerUpperEndpoint.indicatorMultiplication` does not increase the norm. -/
+theorem bochnerUpperEndpoint.norm_indicatorMultiplication_apply_le {s : Set α}
+    (hs : MeasurableSet s) [SigmaFinite (μ.restrict s)] (f : Lp X p μ) :
+    ‖bochnerUpperEndpoint.indicatorMultiplication 𝕜 p hs f‖ ≤ ‖f‖ := by
+  rw [← Submodule.norm_coe, bochnerUpperEndpoint.coe_indicatorMultiplication_apply]
+  exact Lp.norm_indicatorMultiplication_apply_le hs f
+
 /-- An element of the upper endpoint for the exponent `p` is the sum of elements of the upper
 endpoints for `p₀` and `p₁` whenever `p` lies between `p₀` and `p₁`, in either order, each of norm
 at most `‖f‖`. This is `MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` with σ-finite supports. -/
@@ -243,16 +302,13 @@ theorem bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc {p₀ p₁ : ℝ≥0�
   obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_mem_uIcc (f : Lp X p μ)
     (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' hp
   obtain ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  refine ⟨⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht g⟩,
-    ⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht h⟩, ?_, ?_, ?_⟩
-  · refine ((Lp.indicatorMultiplication_ae ht g).add (Lp.indicatorMultiplication_ae ht h)).trans ?_
-    rw [← Set.indicator_add']
-    exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
-      (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
-  · rw [← Submodule.norm_coe, ← Submodule.norm_coe f]
-    exact (Lp.norm_indicatorMultiplication_apply_le ht g).trans hg
-  · rw [← Submodule.norm_coe, ← Submodule.norm_coe f]
-    exact (Lp.norm_indicatorMultiplication_apply_le ht h).trans hh
+  refine ⟨indicatorMultiplication 𝕜 p₀ ht g, indicatorMultiplication 𝕜 p₁ ht h, ?_,
+    (norm_indicatorMultiplication_apply_le ht g).trans (hg.trans_eq (Submodule.norm_coe f)),
+    (norm_indicatorMultiplication_apply_le ht h).trans (hh.trans_eq (Submodule.norm_coe f))⟩
+  refine ((indicatorMultiplication_ae ht g).add (indicatorMultiplication_ae ht h)).trans ?_
+  rw [← Set.indicator_add']
+  exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
+    (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
 
 end Cutoff
 

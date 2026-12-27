@@ -25,7 +25,8 @@ which is `L^r(μ; X)` for `r < ∞` and `TauCeti.linftySigma` for `r = ∞`. Let
 
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`.
 
-Then `T (f₀ + f₁) = T₀ f₀ + T₁ f₁` is well defined on `E_{p₀} + E_{p₁}`, this sum contains `E_p`
+Then `T (f₀ + f₁) = T₀ f₀ + T₁ f₁` is well defined on `E_{p₀} + E_{p₁}`
+(`TauCeti.bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add`), this sum contains `E_p`
 (`TauCeti.bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc`), and `T` restricts to a bounded
 operator `ContinuousLinearMap.rieszThorinUpperEndpoint : E_p → L^q(ν; Y)` with
 
@@ -76,29 +77,6 @@ variable {α β X Y : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace �
   [NormedSpace ℂ Y] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)]
   [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q)]
 
-section Localization
-
-variable {t : Set α}
-
-/-- Multiplication by the indicator of a set `t` on which `μ` is σ-finite, as a map from `Lᵖ` to
-the classes of σ-finite support. -/
-private noncomputable def cutoff (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)] :
-    Lp X p μ →L[ℂ] bochnerUpperEndpoint ℂ X p μ :=
-  (Lp.indicatorMultiplication ℂ p ht).codRestrict _
-    (indicatorMultiplication_mem_bochnerUpperEndpoint ht)
-
-private theorem coeFn_cutoff (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)] (f : Lp X p μ) :
-    ⇑(cutoff ht f : Lp X p μ) =ᵐ[μ] t.indicator f := by
-  rw [cutoff, coe_codRestrict_apply]
-  exact Lp.indicatorMultiplication_ae ht f
-
-private theorem norm_cutoff_le (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)]
-    (f : Lp X p μ) : ‖cutoff ht f‖ ≤ ‖f‖ := by
-  rw [← Submodule.norm_coe, cutoff, coe_codRestrict_apply]
-  exact Lp.norm_indicatorMultiplication_apply_le ht f
-
-end Localization
-
 variable (T₀ : bochnerUpperEndpoint ℂ X p₀ μ →L[ℂ] Lp Y q₀ ν)
   (T₁ : bochnerUpperEndpoint ℂ X p₁ μ →L[ℂ] Lp Y q₁ ν)
   (h : ∀ (f₀ : bochnerUpperEndpoint ℂ X p₀ μ) (f₁ : bochnerUpperEndpoint ℂ X p₁ μ),
@@ -107,33 +85,17 @@ variable (T₀ : bochnerUpperEndpoint ℂ X p₀ μ →L[ℂ] Lp Y q₀ ν)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
   (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
 
-include h in
-/-- The sum of two compatible endpoint operators is well defined: `T₀ f₀ + T₁ f₁` depends only on
-`f₀ + f₁`. -/
-private theorem coeFn_add_ae_eq_of_ae_eq_add {f₀ g₀ : bochnerUpperEndpoint ℂ X p₀ μ}
-    {f₁ g₁ : bochnerUpperEndpoint ℂ X p₁ μ}
-    (hfg : ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ) =ᵐ[μ] ⇑(g₀ : Lp X p₀ μ) + ⇑(g₁ : Lp X p₁ μ)) :
-    ⇑(T₀ f₀) + ⇑(T₁ f₁) =ᵐ[ν] ⇑(T₀ g₀) + ⇑(T₁ g₁) := by
-  have key := h (f₀ - g₀) (g₁ - f₁) (by
-    filter_upwards [hfg, Lp.coeFn_sub (f₀ : Lp X p₀ μ) g₀, Lp.coeFn_sub (g₁ : Lp X p₁ μ) f₁] with
-      x hx h₀ h₁
-    rw [Submodule.coe_sub, Submodule.coe_sub, h₀, h₁, Pi.sub_apply, Pi.sub_apply,
-      sub_eq_sub_iff_add_eq_add, add_comm (_ : X) ((g₀ : Lp X p₀ μ) x)]
-    exact hx)
-  rw [map_sub, map_sub] at key
-  filter_upwards [key, Lp.coeFn_sub (T₀ f₀) (T₀ g₀), Lp.coeFn_sub (T₁ g₁) (T₁ f₁)] with x hx h₀ h₁
-  rwa [h₀, h₁, Pi.sub_apply, Pi.sub_apply, sub_eq_sub_iff_add_eq_add,
-    add_comm (T₁ g₁ x) (T₀ g₀ x)] at hx
-
 section Localization
 
 variable {t : Set α} (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)]
 
 /-- The Riesz–Thorin operator of `T₀` and `T₁` precomposed with the multiplication by `𝟙_t`. -/
 private noncomputable def localized : Lp X p μ →L[ℂ] Lp Y q ν :=
-  (T₀.comp (cutoff ht)).rieszThorin (T₁.comp (cutoff ht)) (fun f₀ f₁ hf ↦ by
-    rw [comp_apply, comp_apply]
-    exact h _ _ ((coeFn_cutoff ht f₀).trans (hf.indicator.trans (coeFn_cutoff ht f₁).symm)))
+  (T₀.comp (bochnerUpperEndpoint.indicatorMultiplication ℂ p₀ ht)).rieszThorin
+    (T₁.comp (bochnerUpperEndpoint.indicatorMultiplication ℂ p₁ ht)) (fun f₀ f₁ hf ↦ by
+      rw [comp_apply, comp_apply]
+      exact h _ _ ((bochnerUpperEndpoint.indicatorMultiplication_ae ht f₀).trans
+        (hf.indicator.trans (bochnerUpperEndpoint.indicatorMultiplication_ae ht f₁).symm)))
     hθ hp hq
 
 /-- On a function that vanishes off `t`, the localized operator is `T₀ + T₁`, whatever `t` is. -/
@@ -143,8 +105,9 @@ private theorem coeFn_localized {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ t �
     ⇑(localized T₀ T₁ h hθ hp hq ht f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
   refine (coeFn_rieszThorin_of_ae_eq_add _ _ _ hθ hp hq hf').trans ?_
   rw [comp_apply, comp_apply]
-  refine coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h ?_
-  refine ((coeFn_cutoff ht _).add (coeFn_cutoff ht _)).trans ?_
+  refine bochnerUpperEndpoint.coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h ?_
+  refine ((bochnerUpperEndpoint.indicatorMultiplication_ae ht _).add
+    (bochnerUpperEndpoint.indicatorMultiplication_ae ht _)).trans ?_
   rw [← Set.indicator_add']
   exact (hf'.symm.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
     (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := ℂ) ht hf))).trans hf'
@@ -152,12 +115,13 @@ private theorem coeFn_localized {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ t �
 private theorem norm_localized_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
     ‖localized T₀ T₁ h hθ hp hq ht f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
-  refine norm_rieszThorin_apply_le (T₀.comp (cutoff ht)) (T₁.comp (cutoff ht)) _ hθ hp hq hM₀ hM₁
-    (fun g ↦ ?_) (fun g ↦ ?_) f
+  refine norm_rieszThorin_apply_le _ _ _ hθ hp hq hM₀ hM₁ (fun g ↦ ?_) (fun g ↦ ?_) f
   · rw [comp_apply]
-    exact (h₀ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₀)
+    exact (h₀ _).trans (mul_le_mul_of_nonneg_left
+      (bochnerUpperEndpoint.norm_indicatorMultiplication_apply_le ht g) hM₀)
   · rw [comp_apply]
-    exact (h₁ (cutoff ht g)).trans (mul_le_mul_of_nonneg_left (norm_cutoff_le ht g) hM₁)
+    exact (h₁ _).trans (mul_le_mul_of_nonneg_left
+      (bochnerUpperEndpoint.norm_indicatorMultiplication_apply_le ht g) hM₁)
 
 end Localization
 
