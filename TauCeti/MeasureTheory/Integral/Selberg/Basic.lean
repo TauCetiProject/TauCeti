@@ -92,25 +92,13 @@ private theorem measurableSet_interlacingPairs (n : ℕ) :
   unfold interlacingPairs
   measurability
 
-/-- An interlacing pair strictly interlaces in the reversed order of `ℝ`, the convention of
-`TauCeti.Order.Fin.Interlacing`. -/
-private theorem interlacing_toDual {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
-    (hp : p ∈ interlacingPairs n) (l : Fin n) :
-    OrderDual.toDual (p.1 l.succ) < OrderDual.toDual (p.2 l) ∧
-      OrderDual.toDual (p.2 l) < OrderDual.toDual (p.1 l.castSucc) :=
-  ⟨(hp.2 l).2.dual, (hp.2 l).1.dual⟩
-
-private theorem strictMono_fst_of_mem {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
-    (hp : p ∈ interlacingPairs n) : StrictMono p.1 :=
-  strictAnti_toDual_comp_iff.1 (strictAnti_right_of_strictInterlacing (interlacing_toDual hp))
-
 private theorem mem_interlacingPairs_iff_left {x : Fin (n + 1) → ℝ} {y : Fin n → ℝ} :
     (x, y) ∈ interlacingPairs n ↔ x ∈ selbergChamber (n + 1) ∧
       y ∈ Set.univ.pi fun i : Fin n ↦ Ioo (x i.castSucc) (x i.succ) := by
-  refine ⟨fun h ↦ ⟨⟨strictMono_fst_of_mem h, fun i ↦ ⟨h.1.1.trans_le ?_, lt_of_le_of_lt ?_ h.1.2⟩⟩,
-    fun i _ ↦ h.2 i⟩, fun h ↦ ⟨⟨(h.1.2 0).1, (h.1.2 _).2⟩, fun l ↦ h.2 l trivial⟩⟩
-  · exact (strictMono_fst_of_mem h).monotone (Fin.zero_le i)
-  · exact (strictMono_fst_of_mem h).monotone (Fin.le_last i)
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨⟨(h.1.2 0).1, (h.1.2 _).2⟩, fun l ↦ h.2 l trivial⟩⟩
+  have hx : StrictMono x := strictMono_right_of_strictInterlacing h.2
+  exact ⟨⟨hx, fun i ↦ ⟨h.1.1.trans_le (hx.monotone (Fin.zero_le i)),
+    (hx.monotone (Fin.le_last i)).trans_lt h.1.2⟩⟩, fun i _ ↦ h.2 i⟩
 
 /-- The nodes `0, y₀, …, yₙ₋₁, 1`. -/
 private def unitNodes (y : Fin n → ℝ) : Fin (n + 2) → ℝ :=
@@ -128,8 +116,7 @@ private theorem mem_interlacingPairs_iff_right {x : Fin (n + 1) → ℝ} {y : Fi
       Fin.snoc_castSucc, Fin.snoc_last]
     tauto
   rw [hbox]
-  refine ⟨fun h ↦ ⟨⟨strictAnti_toDual_comp_iff.1
-    (strictAnti_left_of_strictInterlacing (interlacing_toDual h)), fun i ↦ ?_⟩, h⟩, fun h ↦ h.2⟩
+  refine ⟨fun h ↦ ⟨⟨strictMono_left_of_strictInterlacing h.2, fun i ↦ ?_⟩, h⟩, fun h ↦ h.2⟩
   have hx := (mem_interlacingPairs_iff_left.1 h).1.2
   exact ⟨(hx _).1.trans (h.2 i).1, (h.2 i).2.trans (hx _).2⟩
 

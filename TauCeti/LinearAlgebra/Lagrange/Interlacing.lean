@@ -127,11 +127,9 @@ theorem bijOn_nodalWeight_mul_eval_nodal_of_strictMono (hx : StrictMono x) :
   have hneg {y : Fin n → K} (hy : ∀ i, x i.castSucc < y i ∧ y i < x i.succ) (i : Fin n) :
       -x i.succ < -y i ∧ -y i < -x i.castSucc :=
     ⟨neg_lt_neg (hy i).2, neg_lt_neg (hy i).1⟩
-  have hmono {y : Fin n → K} (hy : ∀ i, x i.castSucc < y i ∧ y i < x i.succ) : StrictMono y := by
-    simpa only [neg_neg] using (TauCeti.strictAnti_left_of_strictInterlacing
-      (η := fun i ↦ -y i) (θ := fun j ↦ -x j) (hneg hy)).neg
   refine ⟨fun y hy ↦ ⟨fun j ↦ ?_, sum_nodalWeight_mul_eval_nodal hx.injective.injOn (by simp) y⟩,
-    (injOn_nodalWeight_mul_eval_nodal hx.injective).mono fun y hy ↦ (hmono hy).monotone, ?_⟩
+    (injOn_nodalWeight_mul_eval_nodal hx.injective).mono fun y hy ↦
+      (TauCeti.strictMono_left_of_strictInterlacing hy).monotone, ?_⟩
   · have h := nodalWeight_mul_eval_nodal_pos (x := fun j ↦ -x j) (y := fun i ↦ -y i) (hneg hy) j
     rwa [nodalWeight_neg_mul_eval_nodal_neg (by simp) y (mem_univ j)] at h
   rintro w ⟨hw, hsum⟩
@@ -159,7 +157,7 @@ theorem bijOn_nodalWeight_mul_eval_nodal_of_strictMono (hx : StrictMono x) :
   have hPy : P = nodal univ y := by
     rw [nodal_eq]
     exact eq_prod_X_sub_C_of_monic_of_isRoot hP.monic (by simp [hP.natDegree_eq])
-      (hmono hy).injective.injOn fun i _ ↦ hy0 i
+      (TauCeti.strictMono_left_of_strictInterlacing hy).injective.injOn fun i _ ↦ hy0 i
   refine ⟨y, hy, funext fun j ↦ ?_⟩
   simp only [hweight, ← hPy, hPeval, mul_comm (w j), inv_mul_cancel_left₀ (hD j)]
 

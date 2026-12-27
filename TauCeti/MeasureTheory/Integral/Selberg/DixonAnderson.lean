@@ -80,20 +80,13 @@ private theorem residue_eq_prod (a : Fin (n + 1) → ℝ) (x : Fin n → ℝ) (j
     Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove, Lagrange.eval_nodal, inv_mul_eq_div,
     Finset.prod_div_distrib]
 
-/-- An interlacing point strictly interlaces the nodes in the reversed order of `ℝ`, the convention
-of `TauCeti.Order.Fin.Interlacing`. -/
-private theorem interlacing_toDual (hx : x ∈ interlacingBox a) (i : Fin n) :
-    OrderDual.toDual (a i.succ) < OrderDual.toDual (x i) ∧
-      OrderDual.toDual (x i) < OrderDual.toDual (a i.castSucc) :=
-  ⟨(hx i trivial).2.dual, (hx i trivial).1.dual⟩
-
 private theorem strictMono_nodes_of_mem_interlacingBox (hx : x ∈ interlacingBox a) :
     StrictMono a :=
-  strictAnti_toDual_comp_iff.1 (strictAnti_right_of_strictInterlacing (interlacing_toDual hx))
+  strictMono_right_of_strictInterlacing fun i ↦ hx i trivial
 
 private theorem ne_of_mem_interlacingBox (hx : x ∈ interlacingBox a) (j : Fin (n + 1))
     (i : Fin n) : a j ≠ x i :=
-  ne_of_apply_ne OrderDual.toDual (ne_of_strictInterlacing (interlacing_toDual hx) i j)
+  ne_of_strictInterlacing' (fun i ↦ hx i trivial) i j
 
 /-- The residues are the Lagrange weights, so they map the interlacing configurations bijectively
 onto the positive weights of sum `1`. -/
