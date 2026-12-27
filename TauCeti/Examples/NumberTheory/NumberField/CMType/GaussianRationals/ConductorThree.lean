@@ -110,6 +110,8 @@ theorem span_three_lt_comap_conductor :
   · intro h
     apply conductorThreeOrder_lt_integralClosure.ne
     rw [conductorThreeOrder_eq_intAddMulOrder, h, maximalNumberFieldOrder_toSubalgebra]
+    -- The two integral closures use Ring.toIntAlgebra and CyclotomicField.instAlgebra,
+    -- which agree by reduction on K.
     rfl
 
 /-- The embedded order has exactly two units. -/
