@@ -71,6 +71,10 @@ all of which a construction transporting a group of matrices along a change of s
   these equations at the standard basis vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
+* `Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk`: the off-diagonal entries of a
+  matrix of this kernel lie in `I`.
+* `Matrix.GeneralLinearGroup.diagGL_mem_ker_map_quotientMk_iff`: a diagonal matrix lies in this
+  kernel exactly when its diagonal entries are congruent to `1`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
   exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
@@ -363,6 +367,21 @@ theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
       ∀ i j, (g : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
   simp only [mem_ker_map_iff, Ideal.mk_ker, Matrix.sub_apply]
 
+/-- The off-diagonal entries of a matrix congruent to the identity modulo `I` lie in `I`. -/
+theorem apply_mem_of_mem_ker_map_quotientMk {I : Ideal R} {g : GL n R}
+    (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) {i j : n}
+    (hij : i ≠ j) : (g : Matrix n n R) i j ∈ I := by
+  simpa [Matrix.one_apply_ne hij] using (mem_ker_map_quotientMk_iff I).1 hg i j
+
+/-- A diagonal matrix reduces to the identity modulo an ideal exactly when each of its diagonal
+entries reduces to `1`. -/
+theorem diagGL_mem_ker_map_quotientMk_iff (I : Ideal R) {t : n → Rˣ} :
+    Matrix.GeneralLinearGroup.diagonal t ∈
+        (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker ↔
+      ∀ i, t i ∈ (Units.map (Ideal.Quotient.mk I : R →* R ⧸ I)).ker := by
+  simp only [MonoidHom.mem_ker, TauCeti.map_diagGL, ← map_one Matrix.GeneralLinearGroup.diagonal,
+    Matrix.GeneralLinearGroup.diagonal_injective.eq_iff, funext_iff, Pi.one_apply]
+
 variable (n) in
 /-- For a nonempty index type, a scalar matrix reduces to the identity modulo an ideal exactly
 when its scalar is congruent to `1` modulo that ideal. -/
@@ -395,12 +414,9 @@ theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
   · let i : n := Classical.arbitrary n
     refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), ?_, by
       rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL,
-        ← map_one Matrix.GeneralLinearGroup.diagonal]
-    congr 1
-    funext j
+    refine (diagGL_mem_ker_map_quotientMk_iff I).2 fun j ↦ ?_
     rcases eq_or_ne j i with rfl | hj
-    · simpa using MonoidHom.mem_ker.mp hu
+    · simpa using hu
     · simp [hj]
 
 /-- Change of scalars sends the unipotent matrix `[[1, b], [0, 1]]` to the unipotent matrix
