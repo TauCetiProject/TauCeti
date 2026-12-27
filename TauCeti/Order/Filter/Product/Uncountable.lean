@@ -11,13 +11,12 @@ public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import TauCeti.Order.Filter.Germ
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Log
-import Mathlib.Order.Filter.AtTopBot.Tendsto
 import TauCeti.Data.Pi.Countable
 
 /-!
 # Uncountable reduced products
 
-* `Filter.Product.uncountable_of_tendsto_card`: for a nontrivial filter, the reduced product
+* `Filter.Tendsto.uncountable_product`: for a nontrivial filter, the reduced product
   of nonempty finite types is uncountable if their cardinalities tend to infinity.
 * `Ultrafilter.uncountable_product_zmod`: the ultraproduct of `ZMod j` over a nonprincipal
   ultrafilter on the positive integers is uncountable.
@@ -34,7 +33,7 @@ open Filter
 
 /-- For a nontrivial filter `l`, the reduced product of nonempty finite types is uncountable
 if their cardinalities tend to infinity along `l`. -/
-theorem Filter.Product.uncountable_of_tendsto_card {ι : Type*} {A : ι → Type*}
+theorem Filter.Tendsto.uncountable_product {ι : Type*} {A : ι → Type*}
     [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)] {l : Filter ι} [l.NeBot]
     (h : Tendsto (fun i ↦ Fintype.card (A i)) l atTop) : Uncountable (l.Product A) := by
   -- At index i, encode as many initial bits as fit in A i.
@@ -61,5 +60,5 @@ theorem Ultrafilter.uncountable_product_zmod (U : Ultrafilter ℕ+)
     U.le_cofinite_or_eq_pure.resolve_right fun ⟨j, hj⟩ ↦ hU j hj
   have hj := PNat.coe_injective.tendsto_cofinite.mono_left h
   rw [Nat.cofinite_eq_atTop] at hj
-  apply Filter.Product.uncountable_of_tendsto_card
+  apply Filter.Tendsto.uncountable_product
   simpa only [ZMod.card] using hj
