@@ -8,8 +8,6 @@ module
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
-import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
 import TauCeti.Probability.Process.Stieltjes.Doleans
@@ -39,9 +37,6 @@ paths, and the values of the integrals are in a complete space for the convergen
 
 ## Main statements
 
-* `ContinuousLinearMap.IsControlProcess.controlNormSq_add_le`, `controlNormSq_sub_le`,
-  `tendsto_controlNormSq_add`: triangle inequalities for the squared control seminorms of
-  predictable processes at stopping times.
 * `ContinuousLinearMap.IsControlProcess.exists_isApproxSeq`: existence of approximating sequences.
 * `ContinuousLinearMap.IsControlProcess.ae_tendstoUniformlyOn_of_controlNormSq_le`: if the squared
   control seminorms at `τ` of the increments of `W` are at most `C 4⁻ⁿ`, then almost surely the
@@ -107,21 +102,9 @@ structure IsApproxSeq (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F) (A :
   exists_controlNormSq_le (k : ℕ) : ∃ C : ℝ≥0∞, C ≠ ∞ ∧
     ∀ n, P.controlNormSq A (controlTime A V k) (⇑(W n) - V) ≤ C * 4⁻¹ ^ n
 
-/-- A geometric bound `C 4⁻ⁿ` with `C < ∞` tends to `0`. -/
-private theorem tendsto_mul_inv_four_pow {C : ℝ≥0∞} (hC : C ≠ ∞) :
-    Tendsto (fun n : ℕ ↦ C * (4 : ℝ≥0∞)⁻¹ ^ n) atTop (𝓝 0) := by
-  simpa using ENNReal.Tendsto.const_mul (a := C)
-    (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := (4 : ℝ≥0∞)⁻¹) (by norm_num)) (.inr hC)
-
 namespace IsControlProcess
 
-/-! ### Predictable processes and localizing times -/
-
-/-- The Stieltjes measures of the paths of a control process depend measurably on `ω`. -/
-theorem measurable_stieltjesMeasureOfMono (hA : B.IsControlProcess X A 𝓕 P) :
-    Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω) :=
-  TauCeti.measurable_stieltjesMeasureOfMono (fun t ↦ (hA.adapted t).mono (𝓕.le t) le_rfl)
-    hA.monotone hA.isRightContinuous
+/-! ### Localizing times -/
 
 /-- The localizing times of a process integrable with respect to a control process are stopping
 times. -/
@@ -129,41 +112,6 @@ theorem isStoppingTime_controlTime (hA : B.IsControlProcess X A 𝓕 P)
     (hV : IsControlIntegrable 𝓕 A V) (k : ℕ) : IsStoppingTime 𝓕 (controlTime A V k) :=
   TauCeti.isStoppingTime_controlTime hA.adapted hA.monotone hA.isRightContinuous
     hV.isStronglyPredictable.isStronglyProgressive hV.lintegral_ne_top k
-
-/-- The squared control seminorm at a stopping time of a sum of predictable processes is at most
-twice the sum of their squared control seminorms. -/
-theorem controlNormSq_add_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {U V : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V) :
-    P.controlNormSq A τ (U + V) ≤ 2 * P.controlNormSq A τ U + 2 * P.controlNormSq A τ V :=
-  Measure.controlNormSq_add_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-
-/-- The triangle inequality, with a factor `2`, for the squared control seminorms at a stopping
-time of differences of predictable processes. -/
-theorem controlNormSq_sub_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {U V W : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V)
-    (hW : IsStronglyPredictable 𝓕 W) :
-    P.controlNormSq A τ (U - W) ≤
-      2 * P.controlNormSq A τ (U - V) + 2 * P.controlNormSq A τ (W - V) :=
-  Measure.controlNormSq_sub_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-    (hW.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-
-/-- If the squared control seminorms at a stopping time of the predictable processes `U n` and `V n`
-tend to `0`, then so do those of `U n + V n`. -/
-theorem tendsto_controlNormSq_add (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStoppingTime 𝓕 τ)
-    {κ : Type*} {l : Filter κ} {U V : κ → ι → Ω → E} (hU : ∀ n, IsStronglyPredictable 𝓕 (U n))
-    (hV : ∀ n, IsStronglyPredictable 𝓕 (V n))
-    (hU_lim : Tendsto (fun n ↦ P.controlNormSq A τ (U n)) l (𝓝 0))
-    (hV_lim : Tendsto (fun n ↦ P.controlNormSq A τ (V n)) l (𝓝 0)) :
-    Tendsto (fun n ↦ P.controlNormSq A τ (U n + V n)) l (𝓝 0) := by
-  have h_upper := (ENNReal.Tendsto.const_mul (a := 2) hU_lim (.inr ENNReal.ofNat_ne_top)).add
-    (ENNReal.Tendsto.const_mul (a := 2) hV_lim (.inr ENNReal.ofNat_ne_top))
-  rw [mul_zero, add_zero] at h_upper
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_upper (fun _ ↦ zero_le)
-    fun n ↦ hA.controlNormSq_add_le hτ (hU n) (hV n)
 
 /-! ### Existence of approximating sequences -/
 
@@ -232,20 +180,6 @@ variable (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable 
 
 include hA hX hX_rc
 
-/-- The defining inequality of a control process, for the `L²` seminorm of the maximal function of
-an elementary integral. -/
-theorem eLpNorm_iSup_integral_sq_le (U : SimpleProcess E 𝓕) (hτ : IsStoppingTime 𝓕 τ) :
-    eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω}, ‖(U ●[B] X) t ω‖ₑ) 2 P ^ 2 ≤
-      P.controlNormSq A τ U := by
-  have h_meas : AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(U ●[B] X) t ω‖ₑ)
-      P := by
-    refine aemeasurable_iSup_lt (fun t ↦ (U.aestronglyMeasurable_integral hX t).eNorm) ?_
-      fun t ↦ (𝓕.le t _ (hτ.measurableSet_gt t)).nullMeasurableSet
-    filter_upwards [hX_rc] with ω hω t _
-    exact (U.isRightContinuous_integral hω).continuous_comp continuous_eNorm t
-  refine (eLpNorm_two_sq_eq_lintegral_sq h_meas).trans_le ?_
-  simpa only [ENNReal.iSup_pow_of_ne_zero two_ne_zero] using hA.lintegral_iSup_le U hτ
-
 /-- **Almost sure uniform convergence** (Métivier, 24.1). If the squared control seminorms at a
 stopping time `τ` of the increments `W n - W (n + 1)` are at most `C 4⁻ⁿ` with `C < ∞`, then almost
 surely the elementary integrals `W n ●[B] X` converge uniformly on `{t | t < τ}`. -/
@@ -259,9 +193,11 @@ theorem ae_tendstoUniformlyOn_of_controlNormSq_le [CompleteSpace G] (hτ : IsSto
   have h_le (n : ℕ) : eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω},
       edist ((W n ●[B] X) t ω) ((W (n + 1) ●[B] X) t ω)) 2 P ≤
         C ^ ((2 : ℕ)⁻¹ : ℝ) * 2⁻¹ ^ n := by
+    have h_pow : ((2⁻¹ : ℝ≥0∞) ^ n) ^ 2 = 4⁻¹ ^ n := by
+      rw [pow_right_comm (2⁻¹ : ℝ≥0∞) n 2, ← ENNReal.inv_pow]
+      norm_num
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow,
-      ENNReal.rpow_inv_natCast_pow two_ne_zero, ← pow_mul, mul_comm n, pow_mul, ← ENNReal.inv_pow,
-      show (2 : ℝ≥0∞) ^ 2 = 4 by norm_num]
+      ENNReal.rpow_inv_natCast_pow two_ne_zero, h_pow]
     refine le_trans ?_ (hW n)
     simpa only [eDist_eq_eNorm_sub, SimpleProcess.integral_sub_left, SimpleProcess.coe_sub,
       Pi.sub_apply] using hA.eLpNorm_iSup_integral_sq_le hX hX_rc (W n - W (n + 1)) hτ
@@ -338,8 +274,9 @@ namespace IsApproxSeq
 theorem tendsto_controlNormSq (h : B.IsApproxSeq X A V W P) (k : ℕ) :
     Tendsto (fun n ↦ P.controlNormSq A (controlTime A V k) (⇑(W n) - V)) atTop (𝓝 0) := by
   obtain ⟨C, hC, hW⟩ := h.exists_controlNormSq_le k
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (tendsto_mul_inv_four_pow hC)
-    (fun _ ↦ zero_le) hW
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le) hW
+  simpa using ENNReal.Tendsto.const_mul (a := C)
+    (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (r := (4 : ℝ≥0∞)⁻¹) (by norm_num)) (.inr hC)
 
 /-- The localizing times of an approximating sequence are stopping times. -/
 theorem isStoppingTime_controlTime (h : B.IsApproxSeq X A V W P) (k : ℕ) :
@@ -397,10 +334,10 @@ theorem ae_tendsto [CompleteSpace G] (h : B.IsApproxSeq X A V W P) :
   exact (hω k).tendsto_at hk
 
 /-- The limits along approximating sequences of the same process, for two control processes
-`A₁ ≤ A₂` with `dA₁ ≤ dA₂`, are indistinguishable. -/
+such that almost surely `A₁ ≤ A₂` and `dA₁ ≤ dA₂`, are indistinguishable. -/
 theorem indist_of_le (h₁ : B.IsApproxSeq X A₁ V W₁ P) (h₂ : B.IsApproxSeq X A₂ V W₂ P)
-    (h_le : ∀ t ω, A₁ t ω ≤ A₂ t ω)
-    (h_meas : ∀ ω, stieltjesMeasureOfMono (A₁ · ω) ≤ stieltjesMeasureOfMono (A₂ · ω))
+    (h_le : ∀ᵐ ω ∂P, ∀ t, A₁ t ω ≤ A₂ t ω)
+    (h_meas : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A₁ · ω) ≤ stieltjesMeasureOfMono (A₂ · ω))
     (hY : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W₁ n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
     (hY' : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W₂ n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
     Y ≡ᵐ[P] Y' := by
@@ -411,13 +348,11 @@ theorem indist_of_le (h₁ : B.IsApproxSeq X A₁ V W₁ P) (h₂ : B.IsApproxSe
   · obtain ⟨k, hk₁, hk₂⟩ :=
       ((h₁.eventually_lt_controlTime ω t).and (h₂.eventually_lt_controlTime ω t)).exists
     exact ⟨k, lt_min hk₁ hk₂⟩
-  · exact Measure.tendsto_controlNormSq_of_le (h₁.tendsto_controlNormSq k)
-      (ae_of_all _ fun ω ↦ min_le_left _ _)
-  · refine Measure.tendsto_controlNormSq_of_le (σ := controlTime A₂ V k) ?_
+  · exact (h₁.tendsto_controlNormSq k).controlNormSq_of_le (ae_of_all _ fun ω ↦ min_le_left _ _)
+  · refine Tendsto.controlNormSq_of_le (σ := controlTime A₂ V k) ?_
       (ae_of_all _ fun ω ↦ min_le_right _ _)
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h₂.tendsto_controlNormSq k)
-      (fun _ ↦ zero_le) fun n ↦
-        Measure.controlNormSq_le_of_le (ae_of_all _ fun ω t ↦ h_le t ω) (ae_of_all _ h_meas) _
+      (fun _ ↦ zero_le) fun n ↦ Measure.controlNormSq_le_of_le h_le h_meas _
 
 /-- **Independence of the choices** (Métivier, 24.1). The limits of the elementary integrals along
 two approximating sequences of the same process, for any two control processes of the integrator,
@@ -439,10 +374,11 @@ theorem indist [CompleteSpace G] [IsFiniteMeasure P] (h₁ : B.IsApproxSeq X A�
     (hA₁.monotone ω).stieltjesMeasureOfMono_add (hA₁.isRightContinuous ω) (hA₂.monotone ω)
       (hA₂.isRightContinuous ω)
   have h_lim := h.ae_tendsto hX hX_rc
-  exact (h₁.indist_of_le hX hX_rc h (fun t ω ↦ le_add_of_nonneg_right (hA₂.nonneg t ω))
-    (fun ω ↦ h_add ω ▸ Measure.le_add_right le_rfl) hY h_lim).trans
-    (h₂.indist_of_le hX hX_rc h (fun t ω ↦ le_add_of_nonneg_left (hA₁.nonneg t ω))
-      (fun ω ↦ h_add ω ▸ Measure.le_add_left le_rfl) hY' h_lim).symm
+  exact (h₁.indist_of_le hX hX_rc h
+    (ae_of_all _ fun ω t ↦ le_add_of_nonneg_right (hA₂.nonneg t ω))
+    (ae_of_all _ fun ω ↦ h_add ω ▸ Measure.le_add_right le_rfl) hY h_lim).trans
+    (h₂.indist_of_le hX hX_rc h (ae_of_all _ fun ω t ↦ le_add_of_nonneg_left (hA₁.nonneg t ω))
+      (ae_of_all _ fun ω ↦ h_add ω ▸ Measure.le_add_left le_rfl) hY' h_lim).symm
 
 end Convergence
 

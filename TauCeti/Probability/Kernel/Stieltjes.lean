@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Defs
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.Probability.Kernel.Finite
 
 /-!
@@ -28,6 +29,9 @@ file bundles `ω ↦ dX(ω)` as a kernel from `Ω` to `R`.
   time is subtracted from `X`.
 * `TauCeti.isSFiniteKernel_stieltjesKernelOfMono`: it is always s-finite, so it can be composed with
   an s-finite measure on `Ω`. The masses of the measures `dX(ω)` may be infinite.
+* `Measurable.setLIntegral_stieltjesMeasureOfMono`: the integral
+  `∫⁻ s in {s | (s, ω) ∈ D}, f (s, ω)` against `dX(ω)` is a random variable, for jointly measurable
+  `f` and `D`.
 
 ## Provenance
 
@@ -110,5 +114,17 @@ instance isSFiniteKernel_stieltjesKernelOfMono (X : R → Ω → ℝ) :
   · rw [stieltjesKernelOfMono_apply hX]
     refine measure_union_ne_top ?_ (by simp)
     exact stieltjesMeasureOfMono_Ioc_ne_top _ _ _
+
+/-- The integrals of a jointly measurable function `f`, over the sections of a measurable set `D`,
+against the Stieltjes measures of the paths of `X` form a random variable. For instance `D` can be
+the set of the pairs `(s, ω)` such that `s` is strictly before a measurable random time. -/
+theorem _root_.Measurable.setLIntegral_stieltjesMeasureOfMono {f : R × Ω → ℝ≥0∞}
+    (hf : Measurable f) (hX : Measurable fun ω ↦ stieltjesMeasureOfMono (X · ω)) {D : Set (R × Ω)}
+    (hD : MeasurableSet D) :
+    Measurable fun ω ↦ ∫⁻ s in {s | (s, ω) ∈ D}, f (s, ω) ∂(stieltjesMeasureOfMono (X · ω)) := by
+  convert (hf.indicator hD).lintegral_kernel_prod_left' (κ := stieltjesKernelOfMono X) using 1
+  ext ω
+  rw [stieltjesKernelOfMono_apply hX]
+  exact (lintegral_indicator (measurable_prodMk_right (y := ω) hD) _).symm
 
 end TauCeti

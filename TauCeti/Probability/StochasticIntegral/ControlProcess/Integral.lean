@@ -16,17 +16,18 @@ import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
 Let `X : ι → Ω → F` be a process, `B : E →L[ℝ] F →L[ℝ] G` a continuous bilinear map and
 `V : ι → Ω → E` a predictable process. We say that `V` is `X`-integrable if `X` has a control
 process `A` such that `∫_{(⊥, t]} ‖V‖² dA < ∞` for all `t` and all `ω`. The stochastic integral
-`∫ B(V, dX)` is then the pointwise limit of the elementary integrals `W n ●[B] X`, for a sequence
+`∫ B(V, dX)` is then defined pointwise, as `limUnder atTop fun n ↦ (W n ●[B] X) t ω`, for a sequence
 `W` of simple processes chosen once and for all which approximates `V` for the control seminorms of
-one control process. By `ContinuousLinearMap.IsApproxSeq.indist` the choices do not matter, up to
-indistinguishability.
+one control process. Where the elementary integrals `(W n ●[B] X) t ω` do not converge, `limUnder`
+is an arbitrary value. If `G` is complete and `X` has almost everywhere strongly measurable values
+and almost surely right-continuous paths, then almost surely they converge at all times. If moreover
+the measure is finite, then by `ContinuousLinearMap.IsApproxSeq.indist` the choices do not matter,
+up to indistinguishability.
 
-The definition makes sense for all processes, with the value `0` if `V` is not `X`-integrable. The
-theorems about the paths assume that the measure is finite, that `G` is complete, and that `X` has
-almost everywhere strongly measurable values and almost surely right-continuous paths. The
-filtration need not be complete nor right-continuous: the integral against an adapted process is
-adapted, as a pointwise limit of adapted processes, and only its paths are right-continuous almost
-surely.
+The definition makes sense for all processes, with the value `0` if `V` has no approximating
+sequence, in particular if `V` is not `X`-integrable. The filtration need not be complete nor
+right-continuous: if `G` is complete, then the integral against a strongly adapted process is
+strongly adapted, and only its paths are right-continuous almost surely.
 
 ## Main definitions
 
@@ -36,20 +37,26 @@ surely.
 
 ## Main statements
 
+* `ContinuousLinearMap.stochIntegral_eq_zero_or`: the stochastic integral is `0` if there is no
+  approximating sequence, and otherwise it is the pointwise `limUnder` of the elementary integrals
+  along one of them.
 * `ContinuousLinearMap.IsApproxSeq.ae_tendsto_stochIntegral`: the elementary integrals along every
   approximating sequence, for every control process, converge almost surely to the stochastic
   integral.
 * `ContinuousLinearMap.IsControlProcess.indist_stochIntegral_of_tendsto`: characterization of the
   stochastic integral by approximation at stopping times which exhaust the time axis.
-* `ContinuousLinearMap.stochIntegral_bot`, `stochIntegral_const_right`,
-  `stronglyAdapted_stochIntegral`, `IsStochIntegrable.ae_isRightContinuous_stochIntegral`: the
-  integral vanishes at `⊥` and for an integrator constant in time, is adapted, and has almost surely
-  right-continuous paths.
+* `ContinuousLinearMap.stochIntegral_bot`, `stochIntegral_const_right`: the integral vanishes at `⊥`
+  and for an integrator constant in time.
+* `MeasureTheory.StronglyAdapted.stochIntegral`: if `G` is complete, then the integral against a
+  strongly adapted process is strongly adapted.
+* `ContinuousLinearMap.ae_isRightContinuous_stochIntegral`,
+  `aestronglyMeasurable_stochIntegral`: the integral has almost surely right-continuous paths, and
+  almost everywhere strongly measurable values, if the integrator does.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_simpleProcess`: the stochastic integral
   extends the elementary integral.
 * `ContinuousLinearMap.IsStochIntegrable.stochIntegral_congr_of_bot_lt`,
-  `IsStochIntegrable.stochIntegral_congr`: the integral depends only on the integrand after `⊥` and
-  on the increments of the integrator.
+  `ContinuousLinearMap.stochIntegral_congr`: the integral depends only on the integrand after `⊥`
+  and on the increments of the integrator.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_add`, `stochIntegral_sub`,
   `IsStochIntegrable.stochIntegral_smul`, `IsStochIntegrable.stochIntegral_neg`: linearity in the
   integrand. For sums, the integrands are integrable with respect to a common control process; this
@@ -76,15 +83,17 @@ open scoped ENNReal Topology TauCeti.SimpleProcess
 
 namespace ContinuousLinearMap
 
-variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
-  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
+variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
   {B : E →L[ℝ] F →L[ℝ] G} {X X' : ι → Ω → F} {A : ι → Ω → ℝ} {V V₁ V₂ : ι → Ω → E}
-  {W : ℕ → SimpleProcess E 𝓕} {Y : ι → Ω → G}
 
 /-! ### Integrable processes -/
+
+section Integrable
+
+variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [MeasurableSpace ι]
+  [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
 
 /-- A process `V` is **`X`-integrable** for the continuous bilinear map `B` if it is integrable with
 respect to some control process `A` of `X`: `V` is predictable and `∫_{(⊥, t]} ‖V‖² dA < ∞` for all
@@ -100,10 +109,6 @@ theorem isStochIntegrable_iff : B.IsStochIntegrable V X 𝓕 P ↔
 /-- A process integrable with respect to a control process of `X` is `X`-integrable. -/
 theorem IsControlProcess.isStochIntegrable (hA : B.IsControlProcess X A 𝓕 P)
     (hV : IsControlIntegrable 𝓕 A V) : B.IsStochIntegrable V X 𝓕 P := ⟨A, hA, hV⟩
-
-/-- A process with an approximating sequence is `X`-integrable. -/
-theorem IsApproxSeq.isStochIntegrable (h : B.IsApproxSeq X A V W P) :
-    B.IsStochIntegrable V X 𝓕 P := ⟨A, h.isControlProcess, h.toIsControlIntegrable⟩
 
 /-- A simple process is `X`-integrable for every process `X` which has a control process. -/
 theorem _root_.TauCeti.SimpleProcess.isStochIntegrable (hA : B.IsControlProcess X A 𝓕 P)
@@ -122,13 +127,6 @@ theorem isStronglyPredictable (hV : B.IsStochIntegrable V X 𝓕 P) : IsStrongly
   let ⟨_, _, h⟩ := hV
   h.isStronglyPredictable
 
-/-- For a finite measure, an `X`-integrable process has an approximating sequence, for some control
-process of `X`. -/
-theorem exists_isApproxSeq [IsFiniteMeasure P] (hV : B.IsStochIntegrable V X 𝓕 P) :
-    ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P :=
-  let ⟨A, hA, h⟩ := hV
-  ⟨A, hA.exists_isApproxSeq h⟩
-
 /-- A predictable process whose norm is at most the norm of an `X`-integrable process, except
 possibly at `⊥`, is `X`-integrable. -/
 theorem mono (hV₂ : B.IsStochIntegrable V₂ X 𝓕 P) (hV₁ : IsStronglyPredictable 𝓕 V₁)
@@ -137,7 +135,8 @@ theorem mono (hV₂ : B.IsStochIntegrable V₂ X 𝓕 P) (hV₁ : IsStronglyPred
   ⟨A, hA, h₂.mono hV₁ h⟩
 
 /-- A scalar multiple of an `X`-integrable process is `X`-integrable. -/
-theorem smul (hV : B.IsStochIntegrable V X 𝓕 P) (c : ℝ) : B.IsStochIntegrable (c • V) X 𝓕 P :=
+theorem smul {𝕜 : Type*} [NormedRing 𝕜] [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (hV : B.IsStochIntegrable V X 𝓕 P) (c : 𝕜) : B.IsStochIntegrable (c • V) X 𝓕 P :=
   let ⟨A, hA, h⟩ := hV
   ⟨A, hA, h.smul c⟩
 
@@ -162,21 +161,44 @@ theorem congr (hV : B.IsStochIntegrable V X 𝓕 P)
 
 end IsStochIntegrable
 
+end Integrable
+
+variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
+  {W : ℕ → SimpleProcess E 𝓕} {Y : ι → Ω → G}
+
+/-- A process with an approximating sequence is `X`-integrable. -/
+theorem IsApproxSeq.isStochIntegrable (h : B.IsApproxSeq X A V W P) :
+    B.IsStochIntegrable V X 𝓕 P := ⟨A, h.isControlProcess, h.toIsControlIntegrable⟩
+
+/-- For a finite measure, an `X`-integrable process has an approximating sequence, for some control
+process of `X`. -/
+theorem IsStochIntegrable.exists_isApproxSeq [IsFiniteMeasure P]
+    (hV : B.IsStochIntegrable V X 𝓕 P) :
+    ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P :=
+  let ⟨A, hA, h⟩ := hV
+  ⟨A, hA.exists_isApproxSeq h⟩
+
 /-! ### Definition of the integral -/
 
 open scoped Classical in
 /-- The **stochastic integral** `∫ B(V, dX)` of a process `V` against a process `X`, for a
 continuous bilinear map `B`. If `V` has an approximating sequence `W` of simple processes, for some
-control process of `X`, it is the pointwise limit of the elementary integrals `W n ●[B] X` along a
-sequence `W` chosen once and for all, and it is `0` otherwise. -/
+control process of `X`, then its value at `t` and `ω` is `limUnder atTop fun n ↦ (W n ●[B] X) t ω`
+for a sequence `W` chosen once and for all. This is an arbitrary value if the elementary integrals
+do not converge at `t` and `ω`; see `IsApproxSeq.ae_tendsto_stochIntegral` for their almost sure
+convergence. If `V` has no approximating sequence, then the stochastic integral is `0`. -/
 noncomputable def stochIntegral (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (X : ι → Ω → F)
     (𝓕 : Filtration ι mΩ) (P : Measure Ω) : ι → Ω → G :=
   if h : ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P then
     fun t ω ↦ limUnder atTop fun n ↦ (h.choose_spec.choose n ●[B] X) t ω
   else 0
 
-/-- The stochastic integral is zero, or a pointwise limit along an approximating sequence. -/
-private theorem stochIntegral_eq_zero_or (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (X : ι → Ω → F)
+/-- **Characterization of the chosen version of the stochastic integral**, without assumptions.
+Either `V` has no approximating sequence and the stochastic integral is `0`, or it is the pointwise
+`limUnder` of the elementary integrals along some approximating sequence. The value of `limUnder` is
+arbitrary where the elementary integrals do not converge. -/
+theorem stochIntegral_eq_zero_or (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (X : ι → Ω → F)
     (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
     (¬ ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P) ∧
         B.stochIntegral V X 𝓕 P = 0 ∨
@@ -223,9 +245,10 @@ theorem stronglyMeasurable_stochIntegral [CompleteSpace G] (hX : ∀ t, Strongly
   · rw [h]
     exact .limUnder fun n ↦ (W n).stronglyMeasurable_integral hX t
 
-/-- The stochastic integral against an adapted process is adapted. The filtration need not be
-complete. -/
-theorem stronglyAdapted_stochIntegral [CompleteSpace G] (hX : StronglyAdapted 𝓕 X) :
+/-- If `G` is complete, then the stochastic integral against a strongly adapted process is strongly
+adapted. The filtration need not be complete. -/
+theorem _root_.MeasureTheory.StronglyAdapted.stochIntegral [CompleteSpace G]
+    (hX : StronglyAdapted 𝓕 X) :
     StronglyAdapted 𝓕 (B.stochIntegral V X 𝓕 P) := by
   intro t
   rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, -, h⟩
@@ -234,6 +257,39 @@ theorem stronglyAdapted_stochIntegral [CompleteSpace G] (hX : StronglyAdapted �
   · rw [h]
     let : MeasurableSpace Ω := 𝓕 t
     exact .limUnder fun n ↦ (W n).stronglyAdapted_integral hX t
+
+/-- The values of the stochastic integral are almost everywhere strongly measurable, if those of `X`
+are. -/
+theorem aestronglyMeasurable_stochIntegral [CompleteSpace G]
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι) :
+    AEStronglyMeasurable (B.stochIntegral V X 𝓕 P t) P := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, -, h⟩
+  · rw [h]
+    exact aestronglyMeasurable_zero
+  · have hW (n : ℕ) := (W n).aestronglyMeasurable_integral (B := B) hX t
+    refine ⟨fun ω ↦ limUnder atTop fun n ↦ (hW n).mk _ ω,
+      .limUnder fun n ↦ (hW n).stronglyMeasurable_mk, ?_⟩
+    filter_upwards [ae_all_iff.2 fun n ↦ (hW n).ae_eq_mk] with ω hω
+    simp only [h, hω]
+
+/-! ### Right-continuity -/
+
+/-- The stochastic integral has almost surely right-continuous paths, if `X` does and has almost
+everywhere strongly measurable values. -/
+theorem ae_isRightContinuous_stochIntegral [CompleteSpace G]
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) :
+    ∀ᵐ ω ∂P, IsRightContinuous (B.stochIntegral V X 𝓕 P · ω) := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, hW, h⟩
+  · rw [h]
+    exact ae_of_all _ fun _ ↦ IsRightContinuous.const
+  rw [h]
+  have h_rc (k : ℕ) := SimpleProcess.ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral hX_rc
+    (Y := fun t ω ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω)
+    (ae_all_iff.1 (hW.ae_tendstoUniformlyOn hX hX_rc) k)
+  filter_upwards [ae_all_iff.2 h_rc] with ω hω t
+  obtain ⟨k, hk⟩ := (hW.eventually_lt_controlTime ω t).exists
+  exact hω k t (mem_nhdsWithin_of_mem_nhds
+    ((isOpen_Iio.preimage WithTop.continuous_coe).mem_nhds hk))
 
 /-! ### Characterization by approximation -/
 
@@ -285,8 +341,8 @@ theorem IsControlProcess.indist_stochIntegral_of_tendsto (hA : B.IsControlProces
     obtain ⟨k, hk⟩ := hω t
     obtain ⟨j, hj⟩ := (hU.eventually_lt_controlTime ω t).exists
     exact ⟨(k, j), lt_min hk hj⟩
-  · exact Measure.tendsto_controlNormSq_of_le (hW p.1) (ae_of_all _ fun ω ↦ min_le_left _ _)
-  · exact Measure.tendsto_controlNormSq_of_le (hU.tendsto_controlNormSq p.2)
+  · exact Tendsto.controlNormSq_of_le (hW p.1) (ae_of_all _ fun ω ↦ min_le_left _ _)
+  · exact Tendsto.controlNormSq_of_le (hU.tendsto_controlNormSq p.2)
       (ae_of_all _ fun ω ↦ min_le_right _ _)
 
 /-- **The stochastic integral extends the elementary integral**: for a simple process `U`, the
@@ -296,32 +352,9 @@ theorem IsControlProcess.stochIntegral_simpleProcess (hA : B.IsControlProcess X 
   filter_upwards [(U.isApproxSeq_const hA).ae_tendsto_stochIntegral hX hX_rc] with ω hω t
   exact tendsto_nhds_unique (hω t) tendsto_const_nhds
 
-/-! ### Regularity -/
+/-! ### Dependence on the integrand and on the integrator -/
 
 namespace IsStochIntegrable
-
-/-- The stochastic integral of an `X`-integrable process has almost surely right-continuous
-paths. -/
-theorem ae_isRightContinuous_stochIntegral (hV : B.IsStochIntegrable V X 𝓕 P) :
-    ∀ᵐ ω ∂P, IsRightContinuous (B.stochIntegral V X 𝓕 P · ω) := by
-  obtain ⟨A, W, h⟩ := hV.exists_isApproxSeq
-  have h_rc (k : ℕ) := SimpleProcess.ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral hX_rc
-    (ae_all_iff.1 (h.ae_tendstoUniformlyOn_stochIntegral hX hX_rc) k)
-  filter_upwards [ae_all_iff.2 h_rc] with ω hω t
-  obtain ⟨k, hk⟩ := (h.eventually_lt_controlTime ω t).exists
-  exact hω k t (mem_nhdsWithin_of_mem_nhds
-    ((isOpen_Iio.preimage WithTop.continuous_coe).mem_nhds hk))
-
-/-- The values of the stochastic integral of an `X`-integrable process are almost everywhere
-strongly measurable, if those of `X` are. -/
-theorem aestronglyMeasurable_stochIntegral (hV : B.IsStochIntegrable V X 𝓕 P) (t : ι) :
-    AEStronglyMeasurable (B.stochIntegral V X 𝓕 P t) P := by
-  obtain ⟨A, W, h⟩ := hV.exists_isApproxSeq
-  exact aestronglyMeasurable_of_tendsto_ae atTop
-    (fun n ↦ (W n).aestronglyMeasurable_integral hX t)
-    ((h.ae_tendsto_stochIntegral hX hX_rc).mono fun ω hω ↦ hω t)
-
-/-! ### Dependence on the integrand and on the integrator -/
 
 /-- The value of the integrand at `⊥` plays no role: a predictable process equal to an
 `X`-integrable process after `⊥` has the same stochastic integral. -/
@@ -338,28 +371,21 @@ theorem stochIntegral_congr_of_bot_lt (hV₁ : B.IsStochIntegrable V₁ X 𝓕 P
     ae_of_all _ fun ω t ht _ ↦ ?_
   simp only [Pi.sub_apply, h ht ω]
 
+end IsStochIntegrable
+
 /-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
-`X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. The paths of `X'`
-are then almost surely right-continuous, like those of `X`. -/
-theorem stochIntegral_congr (hV : B.IsStochIntegrable V X 𝓕 P)
-    (hX' : ∀ t, AEStronglyMeasurable (X' t) P)
+`X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No measurability
+of the values of `X'` is required. -/
+theorem stochIntegral_congr
     (h : (fun t ω ↦ X t ω - X ⊥ ω) ≡ᵐ[P] fun t ω ↦ X' t ω - X' ⊥ ω) :
     B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stochIntegral V X' 𝓕 P := by
-  obtain ⟨A, W, hW⟩ := hV.exists_isApproxSeq
-  have hX'_rc : ∀ᵐ ω ∂P, IsRightContinuous (X' · ω) := by
-    filter_upwards [hX_rc, h] with ω hω h_eq t
-    have h' : (X' · ω) = fun s ↦ X s ω + (X' ⊥ ω - X ⊥ ω) := funext fun s ↦ by
-      rw [add_sub_left_comm, h_eq s, add_sub_cancel]
-    rw [h']
-    exact (hω t).add continuousWithinAt_const
-  have hW' : B.IsApproxSeq X' A V W P :=
-    ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h, hW.exists_controlNormSq_le⟩
-  filter_upwards [hW.ae_tendsto_stochIntegral hX hX_rc, hW'.ae_tendsto_stochIntegral hX' hX'_rc, h]
-    with ω h₁ h₂ hω t
-  exact tendsto_nhds_unique (h₁ t) ((h₂ t).congr fun n ↦
-    ((W n).integral_apply_eq_of_sub_bot fun s _ ↦ hω s).symm)
-
-end IsStochIntegrable
+  rcases stochIntegral_eq_zero_or B V X' 𝓕 P with ⟨h', h_eq⟩ | ⟨A, W, hW, h_eq⟩
+  · have hV : ¬ B.IsStochIntegrable V X 𝓕 P := fun hV ↦ h' (hV.congr h).exists_isApproxSeq
+    rw [h_eq, stochIntegral_of_not_isStochIntegrable hV]
+  · have hW' : B.IsApproxSeq X A V W P :=
+      ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h.symm, hW.exists_controlNormSq_le⟩
+    filter_upwards [hW'.ae_tendsto_stochIntegral hX hX_rc, h] with ω h_lim hω t
+    simp only [h_eq, ← (W _).integral_apply_eq_of_sub_bot fun s _ ↦ hω s, (h_lim t).limUnder_eq]
 
 /-! ### Linearity in the integrand -/
 
@@ -381,9 +407,9 @@ theorem IsControlProcess.stochIntegral_add (hA : B.IsControlProcess X A 𝓕 P)
     exact hA.tendsto_controlNormSq_add (hρ k)
       (fun n ↦ (W₁ n).isStronglyPredictable.sub hV₁.isStronglyPredictable)
       (fun n ↦ (W₂ n).isStronglyPredictable.sub hV₂.isStronglyPredictable)
-      (Measure.tendsto_controlNormSq_of_le (h₁.tendsto_controlNormSq k)
+      (Tendsto.controlNormSq_of_le (h₁.tendsto_controlNormSq k)
         (ae_of_all _ fun ω ↦ min_le_left _ _))
-      (Measure.tendsto_controlNormSq_of_le (h₂.tendsto_controlNormSq k)
+      (Tendsto.controlNormSq_of_le (h₂.tendsto_controlNormSq k)
         (ae_of_all _ fun ω ↦ min_le_right _ _))
   · filter_upwards [h₁.ae_tendsto_stochIntegral hX hX_rc, h₂.ae_tendsto_stochIntegral hX hX_rc]
       with ω hω₁ hω₂ t
