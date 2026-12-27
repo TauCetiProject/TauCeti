@@ -57,6 +57,11 @@ does not depend on `L`. The curvature of the neck itself vanishes, as the datum 
 
 ## Main results
 
+* `TauCeti.Floer.forall_ne_endCenter_plumbingMap_endCenter_iff`,
+  `TauCeti.Floer.realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff`: in the real
+  coordinates, the points of the plumbed sphere are those of the receiving pair of pants other than
+  `ψ(1)`, and the points which `ψ⁻¹` sends to the inserted pair of pants are those other than `c_q`
+  and `ψ(1)`.
 * `TauCeti.Floer.pairOfPantsPerturbation_plumbingMap`: the two perturbations match on the neck.
 * `TauCeti.Floer.plumbedPerturbation_of_re_endCoord_le`: off the collar `Re z > L - 2` of the end
   `q`, the glued datum is the perturbation of the receiving pair of pants.
@@ -126,6 +131,27 @@ open TauCeti.Complex (realChart realChart_apply contDiff_realChart realChart_inj
 namespace TauCeti.Floer
 
 variable {M : Type*} {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
+
+/-- A point of the plumbed sphere, the plane minus the centers `c_q`, `ψ(1)` and `c_r` of its three
+input ends, is a point of the receiving pair of pants other than `ψ(1)`. -/
+theorem forall_ne_endCenter_plumbingMap_endCenter_iff {r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
+    (hr : r ≠ inf) {z : ℝ × ℝ} :
+    (∀ i, Complex.equivRealProdCLM.symm z ≠
+      ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) ↔
+      z ∈ thricePuncturedSphereReal ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
+  rw [mem_thricePuncturedSphereReal_iff, ← plumbedCenters_def]
+  exact Set.ext_iff.1 (setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L) z
+
+/-- The inverse plumbing map `ψ⁻¹(w) = (w - c_q) / f` sends a point to the inserted pair of pants
+exactly when the point is neither `c_q` nor `ψ(1)`. -/
+theorem realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff (q : Puncture) (L : ℝ)
+    (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z ∈ thricePuncturedSphereReal ↔
+      Complex.equivRealProdCLM.symm z ≠ q.endCenter ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
+  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
+  refine and_congr ?_ (not_congr (sub_endCenter_div_plumbingFactor_eq_one_iff q L))
+  simp [q.plumbingFactor_ne_zero, sub_eq_zero]
 
 /-- **The components of the plumbed perturbation vanish on the core.** For a plumbing into an end
 `q ≠ ∞` with neck length `L ≥ 2`, at a point `z` in the real coordinates of the receiving pair of

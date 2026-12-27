@@ -319,6 +319,24 @@ theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
     simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
 
+variable {D} in
+/-- Finiteness of the inertia image is invariant under conjugation. -/
+theorem finite_image_conj_φ_ker (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (g : WithConv (H →ₐ[E] E)) : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
+
+variable {D} in
+/-- Let `S` be a subgroup of the points such that every conjugate of `D` by a point of `S` which has
+the same homomorphism as `D'` is conjugate to `D'` by a point of `S`. Then `D` and `D'` are
+conjugate by a point of `S` exactly when their homomorphisms are. -/
+theorem exists_conj_eq_iff_of_forall_conj {D' : GroupWeilDeligneParameter E W H deg q}
+    {S : Subgroup (WithConv (H →ₐ[E] E))}
+    (h : ∀ g ∈ S, D'.φ = (D.conj g).φ → ∃ g' ∈ S, (D.conj g).conj g' = D') :
+    (∃ g ∈ S, D.conj g = D') ↔ ∃ g ∈ S, ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
+  refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
+  obtain ⟨g', hg', hD⟩ := h g hg (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ])
+  exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩
+
 /-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
 the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
 by `g`. -/

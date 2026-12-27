@@ -126,7 +126,7 @@ private theorem rescaledSchurMatrixAux_blockCocharacter (hb : Monotone b) {a : �
         (a ∘ b) ⬝ᵥ fun i ↦ (μ.rowLen (Fin.rev i) : ℤ)).toNat).map (algebraMap O L) := by
   have hdet : GeneralLinearGroup.det (blockCocharacter b ϖ a) =
       ϖ ^ ((a ∘ b) ⬝ᵥ fun _ ↦ (1 : ℤ)) := by
-    simp [blockCocharacter_def, dotProduct, Finset.prod_zpow_eq_zpow_sum]
+    simp [dotProduct]
   have hS : schurMatrix μ (blockCocharacter b ϖ a : Matrix (Fin N) (Fin N) L) =
       diagonal fun U : BoundedSSYT N μ ↦
         ((ϖ ^ ((a ∘ b) ⬝ᵥ fun i ↦ (U.weight i : ℤ)) : Lˣ) : L) := by

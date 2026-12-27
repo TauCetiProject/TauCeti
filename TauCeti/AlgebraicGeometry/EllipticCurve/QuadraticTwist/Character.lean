@@ -19,10 +19,11 @@ Let `K` be a field of characteristic other than `2`, and `Gal(Kᵃˡᵍ/K)` its 
 with the Krull topology (Mathlib's `Field.absoluteGaloisGroup K` is this group by definition). A
 continuous character `η : Gal(Kᵃˡᵍ/K) → ℤˣ` is the quadratic character of `K(√d)/K` for a unit
 `d`, read off from the action `g √d = η(g) √d` on a square root of `d`. The quadratic twist of a
-Weierstrass curve `W` by `η` is then the twist `W.quadraticTwistOf 0 (-d)` by the trace `0` and
-norm `-d` of `√d`, which is the classical twist by `4d`, and `4d` differs from `d` by a square.
-`W.IsQuadraticTwistBy E η` says that `E` is isomorphic over `K` to this twist, for some unit `d`
-and square root `√d` on which `η` describes the Galois action.
+Weierstrass curve `W` by `η` is then the twist `W.quadraticTwistOf 0 (-d)` by the trace `0` and norm
+`-d` of the class of `T` in `K[T] / (T² - d)`, that is of `√d` when `d` is not a square. This is the
+classical twist by `4d`, and `4d` differs from `d` by a square. `W.IsQuadraticTwistBy E η` says that
+`E` is isomorphic over `K` to this twist, for some unit `d` and square root `√d` on which `η`
+describes the Galois action.
 
 When `j(W) ∉ {0, 1728}` the twists of `W` are its quadratic twists, and the twisting character is
 determined by the twist as soon as `j(W) ≠ 1728`. This file proves that an elliptic curve `E` over
@@ -77,8 +78,8 @@ variable {K : Type*} [Field K]
 
 /-- **`E` is the quadratic twist of `W` by the character `η`.** There are a unit `d` of `K` and a
 square root `a` of `d` in the algebraic closure on which every `g` acts by `g a = η(g) • a`, such
-that `E` is isomorphic over `K` to the twist of `W` by the parameters `(0, -d)`, the trace and
-norm of `a`.
+that `E` is isomorphic over `K` to the twist of `W` by the parameters `(0, -d)`, the trace and norm
+of the class of `T` in `K[T] / (T² - d)`, that is of `a` when `d` is not a square.
 
 In characteristic `2` the twist by `(0, -d)` is singular, so no elliptic curve is a twist in this
 sense. -/
