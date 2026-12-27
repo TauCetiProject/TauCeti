@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
@@ -27,6 +28,8 @@ the `K`-invariant morphisms from `X` to sheaves of sets.
 * `CategoryTheory.Sheaf.MulActionSheaf.toOrbitSheaf X i`: the quotient map `X ⟶ K\X`. It is locally
   surjective.
 * `CategoryTheory.Sheaf.MulActionSheaf.orbitSheafMk i x`: the class of a section `x` of `X`.
+* `CategoryTheory.Sheaf.MulActionSheaf.orbitSheafMk_eq_orbitSheafMk_iff`: two sections have the
+  same class if and only if they are locally in the same `K`-orbit.
 * `CategoryTheory.Sheaf.MulActionSheaf.orbitSheafOfOrbit X i U`: the canonical map from the orbits
   `K(U)\X(U)` of sections to the sections of `K\X` over `U`.
 * `CategoryTheory.Sheaf.MulActionSheaf.orbitSheafDesc u hu`: the morphism out of `K\X` induced by a
@@ -125,6 +128,25 @@ theorem orbitSheafMk_id_smul {U : Cᵒᵖ} (g : G.obj.obj U) (x : X.sheaf.obj.ob
     orbitSheafMk (𝟙 G) (g • x) = orbitSheafMk (𝟙 G) x := by
   have h := orbitSheafMk_smul (i := 𝟙 G) g x
   rwa [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply] at h
+
+/-- Two sections of `X` have the same class in the orbit sheaf if and only if they are locally in
+the same `K`-orbit. -/
+theorem orbitSheafMk_eq_orbitSheafMk_iff [J.WEqualsLocallyBijective (Type w)] {U : Cᵒᵖ}
+    (x y : X.sheaf.obj.obj U) :
+    orbitSheafMk i x = orbitSheafMk i y ↔
+      ∃ S ∈ J U.unop, ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f →
+        ∃ k : K.obj.obj (op V), X.sheaf.obj.map f.op y = i.hom.app _ k • X.sheaf.obj.map f.op x := by
+  refine ⟨fun h ↦ ?_, fun ⟨S, hS, hS'⟩ ↦ ?_⟩
+  · refine ⟨_, Presheaf.equalizerSieve_mem J (toSheafify J (X.orbitPresheaf i))
+      (X := U) (_root_.Quotient.mk _ x) (_root_.Quotient.mk _ y) h, fun V f hf ↦ ?_⟩
+    have hf' := (X.orbitPresheaf_map_mk i f.op x).symm.trans
+      (hf.trans (X.orbitPresheaf_map_mk i f.op y))
+    obtain ⟨⟨_, k, rfl⟩, hk⟩ := Quotient.exact' hf'.symm
+    exact ⟨k, hk.symm⟩
+  · refine (((isSheaf_iff_isSheaf_of_type J _).1 (X.orbitSheaf i).property) S hS).isSeparatedFor.ext
+      fun V f hf ↦ ?_
+    obtain ⟨k, hk⟩ := hS' f hf
+    rw [orbitSheaf_map_orbitSheafMk, orbitSheaf_map_orbitSheafMk, hk, orbitSheafMk_smul]
 
 variable (X i) in
 /-- The canonical map from the orbits `K(U)\X(U)` of the sections over `U` to the sections of the

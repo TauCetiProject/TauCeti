@@ -92,15 +92,25 @@ def prodSnd : X.prod Y ⟶ Y where
     (prod_smul (X := X) (Y := Y) g a.1 a.2)
 
 /-- The underlying morphism of the first projection is the first projection of sheaves. -/
-@[simp]
 theorem prodFst_hom :
     (prodFst X Y).hom = SemiCartesianMonoidalCategory.fst X.sheaf Y.sheaf :=
   (rfl)
 
 /-- The underlying morphism of the second projection is the second projection of sheaves. -/
-@[simp]
 theorem prodSnd_hom :
     (prodSnd X Y).hom = SemiCartesianMonoidalCategory.snd X.sheaf Y.sheaf :=
+  (rfl)
+
+/-- The first projection sends the pair `(x, y)` to `x`. -/
+@[simp]
+theorem prodFst_prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
+    (prodFst X Y).hom.hom.app U (prodMk x y) = x :=
+  (rfl)
+
+/-- The second projection sends the pair `(x, y)` to `y`. -/
+@[simp]
+theorem prodSnd_prodMk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) (y : Y.sheaf.obj.obj U) :
+    (prodSnd X Y).hom.hom.app U (prodMk x y) = y :=
   (rfl)
 
 /-- The equivariant map `Z ⟶ X × Y` with components `a` and `b`. -/
@@ -110,9 +120,14 @@ def prodLift (a : Z ⟶ X) (b : Z ⟶ Y) : Z ⟶ X.prod Y where
     (prod_smul (X := X) (Y := Y) g (a.hom.hom.app U z) (b.hom.hom.app U z)).symm
 
 /-- The underlying morphism of `prodLift a b` is the pairing of the underlying morphisms. -/
-@[simp]
 theorem prodLift_hom (a : Z ⟶ X) (b : Z ⟶ Y) :
     (prodLift a b).hom = CartesianMonoidalCategory.lift a.hom b.hom :=
+  (rfl)
+
+/-- The map `prodLift a b` sends a section `z` to the pair `(a z, b z)`. -/
+@[simp]
+theorem prodLift_hom_app (a : Z ⟶ X) (b : Z ⟶ Y) {U : Cᵒᵖ} (z : Z.sheaf.obj.obj U) :
+    (prodLift a b).hom.hom.app U z = prodMk (a.hom.hom.app U z) (b.hom.hom.app U z) :=
   (rfl)
 
 /-- The first component of `prodLift a b` is `a`. -/
