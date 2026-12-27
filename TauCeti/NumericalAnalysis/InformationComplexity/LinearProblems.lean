@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.TailSum
 import TauCeti.Analysis.PSeries
 
@@ -92,10 +93,8 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
   set T := ∑' j, if m ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0
   rcases eq_or_ne (T / ε ^ r) ⊤ with hT | hT
   · simp [hT]
-  set k := ⌊(T / ε ^ r).toReal⌋₊
-  have hk : (k : ℝ≥0∞) ≤ T / ε ^ r := by
-    rw [← ENNReal.ofReal_toReal hT, ← ENNReal.ofReal_natCast]
-    exact ENNReal.ofReal_le_ofReal (Nat.floor_le ENNReal.toReal_nonneg)
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (ENat.floor_eq_top.not.mpr hT)
+  have hk₁ : (k : ℝ≥0∞) ≤ T / ε ^ r := by simpa using ENat.le_floor.mp hk.le
   -- `a_{m+k}(S) < ε`, since otherwise `(k + 1) ε^r ≤ T`
   have hlt : (S.singularValue (m + k) : ℝ≥0∞) < ε := by
     by_contra! h
@@ -104,9 +103,7 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
       (ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.rpow_pos (pos_iff_ne_zero.2 hε) hεtop).ne')
         (Or.inl (ENNReal.rpow_ne_top_of_nonneg' (pos_iff_ne_zero.2 hε) hεtop))).2
         (S.add_one_mul_rpow_le_tsum_of_le_singularValue r m k h)
-    have h3 := (ENNReal.toReal_le_toReal (by simp) hT).2 h2
-    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one] at h3
-    linarith [Nat.lt_floor_add_one (T / ε ^ r).toReal]
+    exact h2.not_gt (by simpa using (ENat.floor_le (ENat.natCast_ne_top k)).mp hk.ge)
   calc _ ≤ ((m + k : ℕ) : ℝ≥0∞) := by
         exact_mod_cast TauCeti.informationComplexity_le_of_minimalError_lt
           ((S.minimalError_closedBall_le_singularValue _).trans_lt hlt)
@@ -115,19 +112,20 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
         gcongr
 
 /-- **Approximation numbers from a power bound on the complexity.** For a bounded linear map `S`
-from a real inner product space to a seminormed space, on the unit ball with all continuous
-linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with `D > 0`, then
+from a real inner product space to a seminormed space, on the unit ball with any class of
+continuous linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with `D > 0`, then
 `a_j(S) ≤ (D / j)^{1/P}` for every natural `j > D`. -/
 theorem singularValue_le_rpow_of_forall_informationComplexity_le {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {D P : ℝ} (hD : 0 < D)
-    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) univ
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G)
+    {Λ : Set (StrongDual ℝ H)} {D P : ℝ} (hD : 0 < D)
+    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) Λ
       (ENNReal.ofReal ε) : ℝ≥0∞) ≤ ENNReal.ofReal (D * ε ^ (-P))) {j : ℕ} (hj : D < j) :
     (S.singularValue j : ℝ) ≤ (D / j) ^ (1 / P) := by
   have hj0 : (0 : ℝ) < j := hD.trans hj
   have hDj : 0 < D / j := div_pos hD hj0
   -- `n(ε) ≤ j` whenever `D ε^{-P} ≤ j`
   have hb (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) (hεj : D * ε ^ (-P) ≤ j) :
-      TauCeti.informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) ≤ j := by
+      TauCeti.informationComplexity S (closedBall 0 1) Λ (ENNReal.ofReal ε) ≤ j := by
     refine ENat.toENNReal_le.1 ((h ε hε).trans ?_)
     rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal hεj
@@ -148,11 +146,12 @@ theorem singularValue_le_rpow_of_forall_informationComplexity_le {H : Type*}
 
 /-- **The tail of the approximation numbers under a power bound on the complexity.** For a
 bounded linear map `S` from a real inner product space to a seminormed space, on the unit ball
-with all continuous linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with
+with any class of linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with
 `P > 0`, then `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for every natural `N > D + 1`. -/
 theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {D P : ℝ} (hP : 0 < P)
-    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) univ
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G)
+    {Λ : Set (StrongDual ℝ H)} {D P : ℝ} (hP : 0 < P)
+    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) Λ
       (ENNReal.ofReal ε) : ℝ≥0∞) ≤ ENNReal.ofReal (D * ε ^ (-P))) {N : ℕ} (hN : D + 1 < N) :
     ∑' j : ℕ, (if N ≤ j + 1 then (S.singularValue j : ℝ≥0∞) ^ (2 * P) else 0) ≤
       ENNReal.ofReal (2 * D) := by
@@ -186,7 +185,7 @@ theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*
   have hk := Nat.lt_floor_add_one D
   refine (tsum_le_tsum hterm).trans ?_
   rw [ENNReal.tsum_mul_left]
-  refine (mul_le_mul_right (TauCeti.tsum_ite_lt_inv_sq_le_two_div _) _).trans ?_
+  refine (mul_le_mul_right (⌊D⌋₊.tsum_ite_lt_inv_sq_le_two_div) _).trans ?_
   rw [← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_div_assoc', div_le_iff₀ (by positivity)]
@@ -311,6 +310,22 @@ theorem linearComplexity_le_of_tailConstant (S : ∀ d, E' d →L[ℝ] G' d) {C�
           exact hT.trans (by gcongr)
     _ = _ := by ring
 
+-- Put the finite tail bound in the real-valued form used by both tractability criteria.
+private theorem exists_linearComplexity_bound_of_tailConstant_ne_top
+    (S : ∀ d, E' d →L[ℝ] G' d) {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ)
+    (hT : tailConstant E' G' S C₁ q₁ q₂ τ ≠ ⊤) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ d : ℕ, 1 ≤ d → ∀ ε ∈ Ioo (0 : ℝ) 1,
+      (linearComplexity E' G' S d ε : ℝ≥0∞) ≤
+        ENNReal.ofReal (K * (d : ℝ) ^ max q₁ (q₂ * τ) * ε ^ (-(2 * τ))) := by
+  refine ⟨(ENNReal.ofReal C₁ + tailConstant E' G' S C₁ q₁ q₂ τ ^ τ).toReal,
+    ENNReal.toReal_nonneg, fun d hd ε hε ↦ (linearComplexity_le_of_tailConstant S
+      (C₁ := C₁) (q₁ := q₁) (q₂ := q₂) hτ d hd (Ioo_subset_Ioc_self hε)).trans_eq ?_⟩
+  have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top,
+      ENNReal.rpow_ne_top_of_nonneg hτ.le hT⟩), ← ENNReal.ofReal_rpow_of_pos hdpos,
+    ENNReal.ofReal_natCast, neg_mul]
+
 end Families
 
 section InnerProduct
@@ -378,15 +393,8 @@ theorem isPolynomiallyTractable_iff_tailConstant (S : ∀ d, E' d →L[ℝ] G' d
     rw [max_eq_left hq] at hT
     exact ⟨C₁, q, q / τ, τ, hC₁, hq, div_nonneg hq hτ.le, hτ, hT⟩
   · rintro ⟨C₁, q₁, q₂, τ, -, hq₁, -, hτ, hT⟩
-    refine ⟨(ENNReal.ofReal C₁ + tailConstant E' G' S C₁ q₁ q₂ τ ^ τ).toReal, 2 * τ,
-      max q₁ (q₂ * τ), ENNReal.toReal_nonneg, by positivity, le_max_of_le_left hq₁,
-      fun d hd ε hε ↦ (linearComplexity_le_of_tailConstant S (C₁ := C₁) (q₁ := q₁) (q₂ := q₂)
-        hτ d hd (Ioo_subset_Ioc_self hε)).trans_eq ?_⟩
-    have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top,
-        ENNReal.rpow_ne_top_of_nonneg hτ.le hT⟩), ← ENNReal.ofReal_rpow_of_pos hdpos,
-      ENNReal.ofReal_natCast, neg_mul]
+    obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
+    exact ⟨K, 2 * τ, max q₁ (q₂ * τ), hK, by positivity, le_max_of_le_left hq₁, h⟩
 
 /-- **Strong polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). A family of
 operators on real inner product spaces is strongly polynomially tractable, for the absolute error
@@ -403,14 +411,9 @@ theorem isStronglyPolynomiallyTractable_iff_tailConstant (S : ∀ d, E' d →L[�
     rw [max_self, zero_div] at hT
     exact ⟨C₁, τ, hC₁, hτ, hT⟩
   · rintro ⟨C₁, τ, -, hτ, hT⟩
-    refine ⟨(ENNReal.ofReal C₁ + tailConstant E' G' S C₁ 0 0 τ ^ τ).toReal, 2 * τ,
-      ENNReal.toReal_nonneg, by positivity, fun d hd ε hε ↦ ?_⟩
-    have h := linearComplexity_le_of_tailConstant S (C₁ := C₁) (q₁ := 0) (q₂ := 0) hτ d hd
-      (Ioo_subset_Ioc_self hε)
-    rw [zero_mul, max_self, ENNReal.rpow_zero, mul_one] at h
-    refine h.trans_eq ?_
-    rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (ENNReal.add_ne_top.2
-      ⟨ENNReal.ofReal_ne_top, ENNReal.rpow_ne_top_of_nonneg hτ.le hT⟩), neg_mul]
+    obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
+    exact ⟨K, 2 * τ, hK, by positivity, by simpa only [zero_mul, max_self, Real.rpow_zero,
+      mul_one] using h⟩
 
 end InnerProduct
 

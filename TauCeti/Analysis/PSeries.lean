@@ -45,7 +45,7 @@ dyadic annuli and compares their contributions with a geometric series.
 * `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
   `s` of natural numbers `k > m`.
-* `TauCeti.tsum_ite_lt_inv_sq_le_two_div` — `∑_{k > m} k⁻² ≤ 2 / (m + 1)` in `ℝ≥0∞`.
+* `Nat.tsum_ite_lt_inv_sq_le_two_div` — `∑_{k > m} k⁻² ≤ 2 / (m + 1)` in `ℝ≥0∞`.
 * `TauCeti.summable_mul_rpow_of_count_growth` — weighted reciprocal powers are summable
   when sublevel counts grow at a smaller exponent.
 * `TauCeti.summable_natCast_rpow_neg_of_ncard_fiber_le` — `∑ N(i) ^ (-σ)` converges for
@@ -121,7 +121,7 @@ theorem sum_inv_sq_le_two_div_of_forall_lt {α : Type*} [Field α] [LinearOrder 
 open scoped ENNReal in
 /-- **The tail of `∑ k⁻²` in `ℝ≥0∞`.** `∑_{k > m} 1 / k ^ 2 ≤ 2 / (m + 1)`, with the real
 bound `2 / (m + 1)` embedded by `ENNReal.ofReal`. -/
-theorem tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
+theorem _root_.Nat.tsum_ite_lt_inv_sq_le_two_div (m : ℕ) :
     ∑' k : ℕ, (if m < k then ((k : ℝ≥0∞) ^ 2)⁻¹ else 0) ≤ ENNReal.ofReal (2 / (m + 1)) := by
   refine ENNReal.tsum_le_of_sum_range_le fun n ↦ ?_
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]

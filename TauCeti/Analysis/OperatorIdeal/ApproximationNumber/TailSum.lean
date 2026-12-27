@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Topology.Algebra.InfiniteSum.Order
 
 /-!
 # Tail sums of powers of approximation numbers
@@ -47,20 +49,17 @@ theorem add_one_mul_rpow_le_tsum_of_le_singularValue (T : E →L[𝕜] F) (r : �
     refine le_top.trans ((ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ)
       (c := (‖T‖₊ : ℝ≥0∞) ^ r) ?_).symm.le.trans ((tsum_le_tsum fun i ↦ ?_).trans hshift))
     · simp [ENNReal.rpow_eq_zero_iff, hr.not_gt]
-    · obtain ⟨t, ht, rfl⟩ : ∃ t, 0 < t ∧ r = -t := ⟨-r, by linarith, by ring⟩
-      rw [hf, ENNReal.rpow_neg, ENNReal.rpow_neg]
-      exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow
-        (ENNReal.coe_le_coe.2 (T.singularValue_le_nnnorm _)) ht.le)
-  calc (k + 1 : ℝ≥0∞) * ε ^ r = ∑ _i ∈ Finset.range (k + 1), ε ^ r := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
-    _ ≤ ∑ i ∈ Finset.range (k + 1), f (m + i) := by
-        refine Finset.sum_le_sum fun i hi ↦ ?_
-        rw [hf]
-        refine ENNReal.rpow_le_rpow (h.trans (ENNReal.coe_le_coe.2
-          (T.antitone_singularValue ?_))) hr
-        rw [Finset.mem_range] at hi
-        omega
-    _ ≤ ∑' i, f (m + i) := sum_le_tsum _
-    _ ≤ _ := hshift
+    · rw [hf]
+      exact ENNReal.rpow_le_rpow_of_nonpos (ENNReal.coe_le_coe.2
+        (T.singularValue_le_nnnorm _)) hr.le
+  have hcount := (CompleteLattice.summable (f := f)).card_add_one_nsmul_le_tsum
+    (s := Finset.Ico m (m + k)) (j := m + k) (by simp) (by
+      intro i hi
+      obtain ⟨hmi, hik⟩ := Finset.mem_Ico.1 hi
+      rw [hf, show f i = _ from ite_eq_left hmi]
+      exact ENNReal.rpow_le_rpow (ENNReal.coe_le_coe.2 (T.antitone_singularValue hik.le)) hr)
+    (fun _ _ _ ↦ zero_le)
+  rw [Nat.card_Ico, Nat.add_sub_cancel_left, nsmul_eq_mul, Nat.cast_add_one, hf] at hcount
+  exact (mul_le_mul_right (ENNReal.rpow_le_rpow h hr) _).trans hcount
 
 end ContinuousLinearMap
