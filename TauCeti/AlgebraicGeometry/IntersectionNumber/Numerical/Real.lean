@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.BaseChange
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Multilinear.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.Finsupp
@@ -115,14 +116,14 @@ theorem formalEulerIntersectionForm_add (ω η : LineBundleClass X →₀ ℝ) :
     formalEulerIntersectionForm k (fun _ : Fin 2 ↦ ω + η) =
       formalEulerIntersectionForm k ![ω, ω] + 2 * formalEulerIntersectionForm k ![ω, η] +
         formalEulerIntersectionForm k ![η, η] := by
-  have hswap : formalEulerIntersectionForm k ![η, ω] = formalEulerIntersectionForm k ![ω, η] :=
-    (congrArg _ (Matrix.cons_cons_comp_swap_zero_one ω η ![]).symm).trans
-      (formalEulerIntersectionForm_comp_equiv k ![ω, η] (Equiv.swap 0 1))
+  have hsymm : LinearMap.BilinForm.IsSymm (formalEulerIntersectionForm k (X := X)).toBilinMap :=
+    MultilinearMap.isSymm_toBilinMap fun x y ↦
+      (congrArg _ (Matrix.cons_cons_comp_swap_zero_one x y ![]).symm).trans
+        (formalEulerIntersectionForm_comp_equiv k ![x, y] (Equiv.swap 0 1))
   have hc : (fun _ : Fin 2 ↦ ω + η) = ![ω + η, ω + η] := by
     rw [Matrix.vec_single_eq_const, Matrix.vecCons_const]
-  rw [hc, MultilinearMap.map_vecCons_add_left, MultilinearMap.map_vecCons_add_right,
-    MultilinearMap.map_vecCons_add_right, hswap]
-  ring
+  rw [hc, add_right_comm]
+  simpa only [MultilinearMap.toBilinMap_apply] using hsymm.apply_add_self ω η
 
 /-- The self-intersection of `s [a] + t [b]` is `s² (a²) + 2 s t (a · b) + t² (b²)`. -/
 theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) (s t : ℝ) :
