@@ -26,7 +26,7 @@ two where division by the scaling factors need not be integral.
 
 M. Bhargava and A. Shankar, *Binary quartic forms having bounded invariants, and the
 boundedness of the average rank of elliptic curves*, Ann. of Math. 181 (2015),
-§§3.2–3.3, especially the sets S(F) and Sₚ(F), pp. 24–26.
+§§3.2–3.3, especially the sets S(F) and Sₚ(F).
 -/
 
 public section
@@ -94,15 +94,6 @@ theorem disc_ne_zero_of_mem_scaledInvariantPairs [NoZeroDivisors R] [NeZero (2 :
 
 end Scaling
 
-private theorem invariants_eq_of_smul_eq {R K : Type*} [CommRing R] [CommRing K]
-    {φ : R →+* K} (hinj : Function.Injective φ) {f f' : BinaryQuartic R} {g : PGL(2, K)}
-    (h : g • (φ ∘ f) = φ ∘ f') : invI f = invI f' ∧ invJ f = invJ f' := by
-  constructor
-  · apply hinj
-    rw [← invI_comp, ← invI_comp, ← h, invI_smul_projGenLinGroup]
-  · apply hinj
-    rw [← invJ_comp, ← invJ_comp, ← h, invJ_smul_projGenLinGroup]
-
 section Global
 
 variable {S : Set (ℤ × ℤ)} {f : BinaryQuartic ℤ}
@@ -134,8 +125,9 @@ section Real
 
 variable {S : Set (ℝ × ℝ)} {f : BinaryQuartic ℝ}
 
-/-- Real soluble forms satisfying the family's real invariant condition. For sign
-conditions the scaling of the invariant pair has no effect. -/
+/-- Real soluble forms with `(invI f, invJ f) ∈ S`, without the `(2⁴, 2⁶)` scaling used in
+`padicSolubleForms`. The two tests agree when `S` is stable under `(I, J) ↦ (t² I, t³ J)`
+for every `t > 0`, by `scaledInvariantPairs_eq_self`. -/
 def realSolubleForms (S : Set (ℝ × ℝ)) : Set (BinaryQuartic ℝ) :=
   {f | IsSoluble f ∧ (invI f, invJ f) ∈ S}
 
