@@ -89,9 +89,12 @@ finite `R`-module. -/
 theorem Module.End.finite_adjoin_of_mapsTo [IsNoetherianRing R] {L : Submodule R V} (hL : L.FG)
     (hspan : Submodule.span K (L : Set V) = ⊤) {s : Set (Module.End K V)}
     (hs : ∀ f ∈ s, Set.MapsTo f L L) : Module.Finite R (Algebra.adjoin R s) := by
-  have hA (f : Module.End K V) (hf : f ∈ Algebra.adjoin R s) : Set.MapsTo f L L :=
-    -- An endomorphism `f` of `V` acts on `V` by `f • x = f x`, by definition.
-    fun _ hx ↦ L.smul_mem_of_mem_adjoin hs hf hx
+  have hA (f : Module.End K V) (hf : f ∈ Algebra.adjoin R s) : Set.MapsTo f L L := by
+    induction hf using Algebra.adjoin_induction with
+    | mem f hf => exact hs f hf
+    | algebraMap r => exact fun x hx ↦ by simpa [Module.algebraMap_end_apply] using L.smul_mem r hx
+    | add _ _ _ _ hf hg => exact fun x hx ↦ L.add_mem (hf hx) (hg hx)
+    | mul _ _ _ _ hf hg => exact fun x hx ↦ hf (hg hx)
   obtain ⟨t, ht⟩ := hL
   have : Module.Finite R L := Module.Finite.iff_fg.mpr ⟨t, ht⟩
   -- evaluation at the finite generating set `t` of `L`

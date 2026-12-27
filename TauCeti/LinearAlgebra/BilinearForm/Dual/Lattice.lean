@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
-import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Dual submodules of lattices
@@ -36,8 +34,6 @@ nondegenerate bilinear form over a fraction field.
   the ambient finite-dimensional space and lies in its own dual is finitely generated.
 
 * `LinearMap.BilinForm.dualSubmodule_anti`: dualizing reverses inclusions.
-* `LinearMap.BilinForm.dualSubmodule_smul`: the dual of `a L` is `a'⁻¹ L^∨` if `a'` is a unit and
-  adjoint to `a`, for one form or two.
 * `LinearMap.BilinForm.dualSubmodule_neg`: the dual for `-B` is the dual for `B`.
 * `LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem`: if `L₀ ⊇ n⁻¹ L`, then the dual of `L₀` for
   `n • B` lies in the dual of `L` for `B`.
@@ -51,7 +47,6 @@ nondegenerate bilinear form over a fraction field.
 public section
 
 open Module Matrix
-open scoped Pointwise
 
 namespace LinearMap.BilinForm
 
@@ -67,17 +62,6 @@ theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
 
-/-- **Duals of scaled submodules**, for bilinear forms: the case `σ = id` of
-`LinearMap.dualSubmodule_smul`. If `B' v (a • w) = B (a' • v) w` and `a'` is a unit, the dual of
-`a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`. -/
-theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
-    [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V] {B B' : LinearMap.BilinForm K V}
-    {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
-    B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
-  have hσ (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
-    Submodule.mem_one.2 ⟨r, rfl⟩
-  simpa only [dualSubmodule_eq_bilinFormDualSubmodule] using LinearMap.dualSubmodule_smul hσ h N
-
 /-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
 being closed under negation. -/
 @[simp]
@@ -86,24 +70,25 @@ theorem dualSubmodule_neg (B : LinearMap.BilinForm K V) (N : Submodule R V) :
   ext x
   simp only [mem_dualSubmodule, LinearMap.neg_apply, neg_mem_iff]
 
-/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
-theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
-    {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
-    (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
-  have h : L₀ = (n : K)⁻¹ • L := by
-    refine SetLike.coe_injective (Set.ext fun u ↦ ?_)
-    rw [Submodule.coe_pointwise_smul, Set.mem_inv_smul_set_iff₀ hn, Nat.cast_smul_eq_nsmul,
-      SetLike.mem_coe, SetLike.mem_coe, hL₀]
-  rw [h, dualSubmodule_smul (B := B) (a' := (1 : Kˣ)) (fun v w ↦ by simp [hn]) L, inv_one,
-    one_smul]
-
 /-- If `(n : K) ≠ 0` and `L₀` contains every `u` with `n • u ∈ L`, then the dual of `L₀` for
 `n • B` lies in the dual of `L` for `B`. -/
 theorem dualSubmodule_le_of_nsmul_mem (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
     {L L₀ : Submodule R V} (hL₀ : ∀ u : V, n • u ∈ L → u ∈ L₀) :
     (n • B).dualSubmodule L₀ ≤ B.dualSubmodule L := by
-  rw [← B.dualSubmodule_nsmul_eq hn (L₀ := L.comap (n • LinearMap.id)) fun u ↦ by simp]
-  exact (n • B).dualSubmodule_anti fun u hu ↦ hL₀ u (by simpa using hu)
+  intro u hu l hl
+  have hl' : n • ((n : K)⁻¹ • l) = l := by
+    rw [← Nat.cast_smul_eq_nsmul K, smul_inv_smul₀ hn]
+  have h := hu _ (hL₀ _ (hl'.symm ▸ hl))
+  rwa [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul, hl'] at h
+
+/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
+theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
+    {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
+    (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
+  refine le_antisymm (B.dualSubmodule_le_of_nsmul_mem hn fun u ↦ (hL₀ u).mpr) fun u hu ↦ ?_
+  refine (mem_dualSubmodule (n • B)).mpr fun l hl ↦ ?_
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul]
+  exact (mem_dualSubmodule B).mp hu _ ((hL₀ l).mp hl)
 
 /-- **Cramer's rule for dual lattices.** Let `b` be a basis of `V` over the field `K` such that
 every Gram matrix entry `B (b i) (b j)` lies in `R`. Then the Gram determinant

@@ -61,7 +61,7 @@ are those of the signed hermitian space `⟨B, hB, hnd⟩ : TauCeti.SignedHermit
   `R`-span of a dual basis.
 * `LinearMap.isFullLattice_dualSubmodule`: the dual of a full lattice is a full lattice.
 * `LinearMap.dualSubmodule_dualSubmodule_of_isReflexive`: `(L^∨)^∨ = L` for a reflexive full
-  lattice `L`.
+  lattice `L`, and `LinearMap.dualSubmodule_dualSubmodule_of_projective` for a projective one.
 * `LinearMap.dualSubmodule_dualSubmodule`: `(L^∨)^∨ = L` for every full lattice over a Dedekind
   domain.
 * `LinearMap.dualSubmodule_inf`: over a Dedekind domain, `(L ⊓ M)^∨ = L^∨ ⊔ M^∨` for full lattices.
@@ -240,6 +240,16 @@ theorem dualSubmodule_dualSubmodule_of_isReflexive (hB : ∀ v w, B w v = ε •
   rw [sub_eq_zero.1 hzero]
   exact l.property
 
+omit [IsNoetherianRing R] in
+/-- **Double duality for projective lattices**, a case of
+`LinearMap.dualSubmodule_dualSubmodule_of_isReflexive`: a full lattice `L` that is projective as an
+`R`-module satisfies `(L^∨)^∨ = L`. -/
+theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • σ (B v w))
+    (hnd : B.SeparatingLeft) (L : Submodule R V) [L.IsFullLattice K] [Module.Projective R L] :
+    B.dualSubmodule hσ (B.dualSubmodule hσ L) = L :=
+  have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
+  dualSubmodule_dualSubmodule_of_isReflexive hB hnd L
+
 end DualLattice
 
 section Dedekind
@@ -261,7 +271,7 @@ theorem dualSubmodule_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
   have := Module.IsTorsionFree.trans_faithfulSMul R K V
   have := Module.finitePresentation_of_finite R L
   have : Module.Projective R L := Module.Flat.projective_of_finitePresentation
-  exact dualSubmodule_dualSubmodule_of_isReflexive hB hnd L
+  exact dualSubmodule_dualSubmodule_of_projective hB hnd L
 
 /-- Over a Dedekind domain the dual of an intersection of full lattices is the sum of their
 duals: `(L ⊓ M)^∨ = L^∨ ⊔ M^∨`. -/

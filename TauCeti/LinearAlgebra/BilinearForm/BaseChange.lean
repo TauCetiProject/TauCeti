@@ -18,7 +18,6 @@ public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 
 /-!
 # Bilinear forms and base change
@@ -141,16 +140,12 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     (B : LinearMap.BilinForm R M) (x y : A ⊗[R] M) :
     B.baseChange A' (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor M y) =
       f (B.baseChange A x y) := by
-  -- The identification `A ⊗[R] R ≃ A` is natural in `A`.
-  have h : (AlgebraTensorModule.rid R A' A').toLinearMap.restrictScalars R ∘ₗ
-      f.toLinearMap.rTensor R =
-        f.toLinearMap ∘ₗ (AlgebraTensorModule.rid R A A).toLinearMap.restrictScalars R := by
-    ext
-    simp
-  have key := baseChange₂_tensorMap (p := B) (q := B) f .id .id .id (fun _ _ ↦ rfl) x y
-  simp only [← LinearMap.rTensor_def] at key
-  simp only [baseChange_eq_compr₂_baseChange₂, LinearMap.compr₂_apply, key]
-  exact LinearMap.congr_fun h (B.baseChange₂ A x y)
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+    | tmul a' m' => simp [map_mul]
 
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
@@ -298,7 +293,12 @@ theorem _root_.LinearMap.IsAdjointPair.baseChange {N : Type*} [AddCommMonoid N] 
     LinearMap.IsAdjointPair (B.baseChange A) (B'.baseChange A)
       (f.baseChange A) (g.baseChange A) := by
   intro x y
-  simp [baseChange_eq_compr₂_baseChange₂, baseChange₂_baseChange_left A h]
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+    induction y using TensorProduct.inductionOn with
+    | tmul b y => simp [h x y]
+    | add y z hy hz => simp_all
+  | add x z hx hz => simp_all
 
 /-- Scalar extension commutes with composing a bilinear form with linear maps on both sides. -/
 @[simp]

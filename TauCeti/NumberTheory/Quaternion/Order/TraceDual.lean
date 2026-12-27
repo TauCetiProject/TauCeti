@@ -28,8 +28,8 @@ characteristic other than two, trace duality behaves as duality of lattices shou
 * the trace dual of a full lattice is a full lattice when `R` is noetherian
   (`TauCeti.QuaternionAlgebra.isFullLattice_traceDual`), identified with `Hom_R(I, R)` by
   `x ↦ (y ↦ trd (x y))` (`TauCeti.QuaternionAlgebra.traceDualEquivDual`);
-* it is an involution, `(I^♯)^♯ = I`, on full lattices that are reflexive `R`-modules
-  (`TauCeti.QuaternionAlgebra.traceDual_traceDual_of_isReflexive`), hence on all full lattices when
+* it is an involution, `(I^♯)^♯ = I`, on full lattices that are projective `R`-modules
+  (`TauCeti.QuaternionAlgebra.traceDual_traceDual_of_projective`), hence on all full lattices when
   `R` is a Dedekind domain (`TauCeti.QuaternionAlgebra.traceDual_traceDual`); no freeness is
   needed, which matters over the ring of integers of a number field;
 * it turns left multiplication into right multiplication: `(β I)^♯ = I^♯ β⁻¹` and
@@ -44,7 +44,7 @@ order `O` (`TauCeti.QuaternionAlgebra.leftOrder_traceDual_of_isOrder`) and right
 Hamilton's quaternions it is spanned by `1/2, -i/2, -j/2, -k/2`, so it is `(1/2) ℤ⟨i, j⟩`.
 
 The lattice-theoretic input, for an arbitrary nondegenerate symmetric bilinear form, is
-`LinearMap.isFullLattice_dualSubmodule`, `LinearMap.dualSubmodule_dualSubmodule_of_isReflexive` and
+`LinearMap.isFullLattice_dualSubmodule`, `LinearMap.dualSubmodule_dualSubmodule_of_projective` and
 `LinearMap.dualSubmodule_dualSubmodule`.
 
 ## Main definitions
@@ -166,24 +166,32 @@ theorem traceDual_sup : traceDual (I ⊔ J) = traceDual I ⊓ traceDual J := by
 theorem traceDual_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     traceDual ((β : ℍ[F,c₁,c₂,c₃]) • I) =
       MulOpposite.op (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
-  -- The adjoint of left multiplication by `β` is right multiplication by `β`.
-  simpa [traceDual, Units.smul_def, ← map_inv, ← MulOpposite.op_inv] using
-    LinearMap.BilinForm.dualSubmodule_smul (a := (β : ℍ[F,c₁,c₂,c₃]))
-      (a' := Units.opEquiv.symm (.op β))
-      (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
-      (fun x y ↦ by simp [Units.smul_def, reducedTraceForm_apply, mul_assoc]) I
+  ext x
+  -- `x ∈ (β I)^♯ ↔ x β ∈ I^♯`, and `x = (x β) β⁻¹`
+  have h : x ∈ traceDual ((β : ℍ[F,c₁,c₂,c₃]) • I) ↔ x * β ∈ traceDual I := by
+    simp only [traceDual, LinearMap.BilinForm.mem_dualSubmodule, mem_smul_pointwise_iff_exists,
+      smul_eq_mul, reducedTraceForm_apply, forall_exists_index, and_imp,
+      forall_apply_eq_imp_iff₂, mul_assoc]
+  rw [h, mem_smul_pointwise_iff_exists]
+  refine ⟨fun hx ↦ ⟨x * β, hx, by simp [MulOpposite.smul_eq_mul_unop, mul_assoc]⟩, ?_⟩
+  rintro ⟨y, hy, rfl⟩
+  simpa [MulOpposite.smul_eq_mul_unop, mul_assoc] using hy
 
 /-- **Trace duality and right translation.** For a unit `β`, `(I β)^♯ = β⁻¹ I^♯`. -/
 theorem traceDual_op_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     traceDual (MulOpposite.op (β : ℍ[F,c₁,c₂,c₃]) • I) =
       (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
-  -- The adjoint of right multiplication by `β` is left multiplication by `β`.
-  simpa [traceDual, Units.smul_def] using
-    LinearMap.BilinForm.dualSubmodule_smul (a := MulOpposite.op (β : ℍ[F,c₁,c₂,c₃])) (a' := β)
-      (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
-      (fun x y ↦ by
-        simp [Units.smul_def, reducedTraceForm_apply, ← mul_assoc,
-          reducedTrace_mul_comm c₁ c₂ c₃ _ (β : ℍ[F,c₁,c₂,c₃])]) I
+  ext x
+  -- `x ∈ (I β)^♯ ↔ β x ∈ I^♯`, as `trd (x y β) = trd (β x y)`, and `x = β⁻¹ (β x)`
+  have h : x ∈ traceDual (MulOpposite.op (β : ℍ[F,c₁,c₂,c₃]) • I) ↔ ↑β * x ∈ traceDual I := by
+    simp only [traceDual, LinearMap.BilinForm.mem_dualSubmodule, mem_smul_pointwise_iff_exists,
+      MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, reducedTraceForm_apply,
+      forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← mul_assoc]
+    exact forall₂_congr fun y _ ↦ by rw [reducedTrace_mul_comm, mul_assoc]
+  rw [h, mem_smul_pointwise_iff_exists]
+  refine ⟨fun hx ↦ ⟨β * x, hx, by simp [← mul_assoc]⟩, ?_⟩
+  rintro ⟨y, hy, rfl⟩
+  simpa [← mul_assoc] using hy
 
 /-- **The left order of a trace dual.** An element `x` multiplies `I^♯` into itself from the left
 exactly when `I x ⊆ (I^♯)^♯`. When trace duality is an involution, the left order of `I^♯` is
@@ -233,13 +241,12 @@ theorem algebraMap_traceDualEquivDual_apply (I : Submodule R ℍ[F,c₁,c₂,c�
   simp [traceDualEquivDual]
 
 include hB in
-/-- **Trace duality is an involution on reflexive lattices.** If the reduced trace pairing is
-nondegenerate, then `(I^♯)^♯ = I` for every full lattice `I` that is a reflexive `R`-module,
-for instance a projective one. -/
-theorem traceDual_traceDual_of_isReflexive (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLattice F]
-    [Module.IsReflexive R I] : traceDual (traceDual I) = I := by
+/-- **Trace duality is an involution on projective lattices.** If the reduced trace pairing is
+nondegenerate, then `(I^♯)^♯ = I` for every full lattice `I` that is a projective `R`-module. -/
+theorem traceDual_traceDual_of_projective (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLattice F]
+    [Module.Projective R I] : traceDual (traceDual I) = I := by
   rw [traceDual_eq_linearMap_dualSubmodule, traceDual_eq_linearMap_dualSubmodule]
-  exact LinearMap.dualSubmodule_dualSubmodule_of_isReflexive reducedTraceForm_apply_comm hB.1 I
+  exact LinearMap.dualSubmodule_dualSubmodule_of_projective reducedTraceForm_apply_comm hB.1 I
 
 section Dedekind
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
-public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 
 /-!
 # Stalks of the pullback comparison for internal Hom
@@ -134,7 +133,8 @@ theorem pullback_ihomComparison_stalk (y : Y) :
         (F.obj M).ihomStalkComparison (F.obj N) y ∘ₗ
         PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y c.val ∘ₗ
         (pullbackStalkEquiv φ H y).toLinearMap =
-      (M.ihomStalkComparison N (f y)).baseChange₂ ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) := by
+      ((LinearMap.baseChangeHom _ ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) _ _).comp
+        (M.ihomStalkComparison N (f y))).liftBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) := by
   let := stalkAlgebra φ y
   dsimp only
   -- Linearity in each tensor argument reduces to coefficient one.
@@ -148,7 +148,8 @@ theorem pullback_ihomComparison_stalk (y : Y) :
   erw [TensorProduct.tmul_eq_smul_one_tmul b m, map_smul, map_smul]
   apply congrArg (b • ·)
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_symm_apply]
-  erw [LinearMap.baseChange₂_tmul_tmul, one_mul]
+  erw [LinearMap.liftBaseChange_one_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
+    LinearMap.baseChange_tmul]
   exact (pullbackStalkEquiv φ N y).symm_apply_eq.mpr
     (pullback_ihomComparison_stalk_one_tmul φ M N y s m)
 

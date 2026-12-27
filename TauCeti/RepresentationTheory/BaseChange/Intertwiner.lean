@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.Free
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
@@ -88,12 +87,12 @@ intertwiners. -/
 private noncomputable def intertwiningMapBaseChangeLinearMap (ρ : Representation K G V)
     (σ : Representation K G W) :
     L ⊗[K] IntertwiningMap ρ σ →ₗ[L] L ⊗[K] V →ₗ[L] L ⊗[K] W :=
-  (IntertwiningMap.toLinearMapl ρ σ).baseChange₂ L
+  (LinearMap.baseChangeHom K L V W ∘ₗ IntertwiningMap.toLinearMapl ρ σ).liftBaseChange L
 
 private theorem intertwiningMapBaseChangeLinearMap_tmul (ρ : Representation K G V)
     (σ : Representation K G W) (a : L) (f : IntertwiningMap ρ σ) :
     intertwiningMapBaseChangeLinearMap ρ σ (a ⊗ₜ[K] f) = a • f.toLinearMap.baseChange L := by
-  simp [intertwiningMapBaseChangeLinearMap, LinearMap.baseChange₂_tmul]
+  simp [intertwiningMapBaseChangeLinearMap]
 
 /-- Scalar extension of intertwining maps, `a ⊗ f ↦ a • (L ⊗ f)`, as an `L`-linear map. -/
 private noncomputable def intertwiningMapBaseChangeHom (ρ : Representation K G V)

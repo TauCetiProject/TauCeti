@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Datum
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # PEL data
