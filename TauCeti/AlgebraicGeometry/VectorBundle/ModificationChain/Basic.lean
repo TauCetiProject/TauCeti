@@ -383,7 +383,8 @@ def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ 
   subst hg
   rfl
 
-/-- Pulling back along `f` and then along a retraction `g` of `f` does nothing to a chain. -/
+/-- If `g` is a retraction of `f`, pulling back along `g` and then along `f` does nothing to a
+chain. -/
 private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
     (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) :
     pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=

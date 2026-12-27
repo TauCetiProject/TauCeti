@@ -185,7 +185,7 @@ private def toChain : (modificationChainStack n U).obj (.mk (op T)) ⥤
 
 private instance : (toChain n U T).Faithful where
   -- As in `toChain`, the components of the image of a morphism are its images by definition.
-  map_injective h := Stack.isoChain.hom_ext fun j ↦
+  map_injective h := Stack.isoChain.obj_hom_ext fun j ↦
     (objEquiv n Y T).functor.map_injective <| Core.hom_ext <|
       ObjectProperty.hom_ext _ (congrArg (fun q ↦ q.iso.hom.app j) h)
 
@@ -223,7 +223,8 @@ private instance : (toChain n U T).EssSurj where
       simp [← Functor.map_comp]
     -- The bundles of `toChain` at `Stack.isoChain.mk _ φ` are the images of the chosen points under
     -- `E.functor`, and its modifications are the morphisms of sheaves underlying
-    -- `pointModification`, by definition. So the compatibility condition is the equation of sheaves in `h'`.
+    -- `pointModification`, by definition. So the compatibility condition is the equation of
+    -- sheaves in `h'`.
     refine ⟨Stack.isoChain.mk _ φ, ⟨Core.isoMk (ModificationChain.isoMk
       (fun j ↦ (FixedRank.toFiniteLocallyFree _ n).mapIso (c j).hom.iso) fun j ↦ ?_)⟩⟩
     have h' := (congrArg (· ≫ (P j).map (c j.succ).hom) (hφ j)).trans (h j)

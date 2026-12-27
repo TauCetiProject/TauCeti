@@ -33,6 +33,8 @@ isomorphisms `α x ≅ h` and `β x ≅ h`; this file provides the interface in 
   morphism of the iso-inserter if and only if it is compatible with the isomorphisms.
 * `TauCeti.Stack.isoInserter.lift`: the morphism into the iso-inserter given by `a : K ⟶ F` and
   `e : a ≫ α ≅ a ≫ β`.
+* `TauCeti.Stack.isoInserter.homMk`, `TauCeti.Stack.isoInserter.isoMk`,
+  `TauCeti.Stack.isoInserter.hom_ext`: modifications between morphisms into the iso-inserter.
 -/
 
 public section
@@ -258,12 +260,19 @@ def lift : K ⟶ isoInserter.{u', v'} α β :=
         (ρ_ _).symm ≪≫ whiskerLeftIso (a ≫ β) (pi.liftCompπ (fun _ ↦ 𝟙 H) _).symm ≪≫
         (α_ _ _ _).symm)
 
--- The body is exposed so that its components, which are identities, can be evaluated by unfolding,
--- as those of `twoFiberProduct.liftCompFst`.
 /-- The morphism underlying `lift α β a e` is `a`. -/
-@[expose]
 def liftCompForget : lift α β a e ≫ forget α β ≅ a :=
   twoFiberProduct.liftCompFst _ _ _ _ _
+
+/-- The components of `liftCompForget` are identities. -/
+@[simp]
+lemma liftCompForget_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (liftCompForget α β a e).hom.as.app X = 𝟙 _ := (rfl)
+
+/-- The components of the inverse of `liftCompForget` are identities. -/
+@[simp]
+lemma liftCompForget_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (liftCompForget α β a e).inv.as.app X = 𝟙 _ := (rfl)
 
 /-- The structure isomorphism of the image of `k` under `lift α β a e` is the component of `e`. -/
 @[simp]
@@ -298,6 +307,151 @@ lemma whiskerLeft_lift_iso_hom :
     ((congrArg (_ ≫ ·) (Category.comp_id _)).trans (Category.comp_id _)).symm
 
 end lift
+
+section homMk
+
+variable {φ ψ : K ⟶ isoInserter.{u', v'} α β}
+
+/-- Two modifications between strong transformations into the iso-inserter agree when their
+composites with `forget` do. -/
+lemma hom_ext {m n : φ ⟶ ψ} (h : m ▷ forget α β = n ▷ forget α β) : m = n := by
+  ext X k
+  have h' := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) h
+  simp only [Pseudofunctor.StrongTrans.whiskerRight_as_app] at h'
+  -- The component of `m ▷ forget` at `k` is the image of that of `m` under `forget`, by definition.
+  exact ((forget α β).app X).toFunctor.map_injective h'
+
+/-- The `2`-cell `forget ≫ β ≅ aux`, whose components are the isomorphisms `β x ≅ h`. -/
+private def forgetCompIsoAux : forget.{u', v'} α β ≫ β ≅ aux :=
+  let z : F ⟶ pi.{v'} fun _ : ULift.{v'} (Fin 2) ↦ H := pi.lift fun i ↦ ![α, β] i.down
+  whiskerLeftIso (forget α β) (pi.liftCompπ (fun i : ULift.{v'} (Fin 2) ↦ ![α, β] i.down)
+    (ULift.up 1)).symm ≪≫ twoFiberProduct.fstCompπIsoSnd z (ULift.up 1)
+
+private lemma forgetCompIsoAux_hom_app (k : (isoInserter.{u', v'} α β).obj X) :
+    ((forgetCompIsoAux (α := α) (β := β)).hom.as.app X).toNatTrans.app k = (isoOne k).hom := by
+  -- The components of `pi.liftCompπ` are identities.
+  change 𝟙 _ ≫ ((twoFiberProduct.fstCompπIsoSnd _ ⟨1⟩).hom.as.app X).toNatTrans.app k = _
+  rw [twoFiberProduct.fstCompπIsoSnd_hom_as_app_toNatTrans_app]
+  exact Category.id_comp _
+
+private lemma forgetCompIsoAux_inv_app (k : (isoInserter.{u', v'} α β).obj X) :
+    ((forgetCompIsoAux (α := α) (β := β)).inv.as.app X).toNatTrans.app k = (isoOne k).inv := by
+  -- As for `forgetCompIsoAux_hom_app`.
+  change ((twoFiberProduct.fstCompπIsoSnd _ ⟨1⟩).inv.as.app X).toNatTrans.app k ≫ 𝟙 _ = _
+  rw [twoFiberProduct.fstCompπIsoSnd_inv_as_app_toNatTrans_app]
+  exact Category.comp_id _
+
+/-- The modification on the auxiliary objects `h` induced by `m : φ ≫ forget ⟶ ψ ≫ forget`. -/
+private def homMkAux (m : φ ≫ forget α β ⟶ ψ ≫ forget α β) : φ ≫ aux ⟶ ψ ≫ aux :=
+  φ ◁ forgetCompIsoAux.inv ≫ (α_ _ _ _).inv ≫ m ▷ β ≫ (α_ _ _ _).hom ≫ ψ ◁ forgetCompIsoAux.hom
+
+/-- If the component of `m` at `k` is the image under `forget` of a morphism `f` of the
+iso-inserter, then the component of `homMkAux m` at `k` is the image of `f` under `aux`. -/
+private lemma homMkAux_app (m : φ ≫ forget α β ⟶ ψ ≫ forget α β) (k : K.obj X)
+    (f : (φ.app X).toFunctor.obj k ⟶ (ψ.app X).toFunctor.obj k)
+    (hf : ((forget α β).app X).toFunctor.map f = (m.as.app X).toNatTrans.app k) :
+    ((homMkAux m).as.app X).toNatTrans.app k = (aux.app X).toFunctor.map f := by
+  -- The associators have identities as components, and the components of whiskerings are those of
+  -- the whiskered `2`-cells, by definition.
+  change (forgetCompIsoAux.inv.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫ 𝟙 _ ≫
+    (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
+      (forgetCompIsoAux.hom.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) = _
+  rw [forgetCompIsoAux_hom_app, forgetCompIsoAux_inv_app, ← hf]
+  -- The two identities live over objects that agree with those of `isoOne` by definition.
+  exact (congrArg (_ ≫ ·)
+    ((Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.id_comp _)))).trans
+      ((Iso.inv_comp_eq _).mpr (map_forget_comp_isoOne_hom f))
+
+/-- The compatibility of a modification `m : φ ≫ forget ⟶ ψ ≫ forget` with `iso`, on components. -/
+private lemma homMk_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
+    (w : m ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ m ▷ β)
+    (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (α.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫
+        (structureIso ((ψ.app X).toFunctor.obj k)).hom =
+      (structureIso ((φ.app X).toFunctor.obj k)).hom ≫
+        (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := by
+  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) w
+  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
+    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
+    Pseudofunctor.StrongTrans.associator_hom_as_app,
+    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
+  have h' : (α.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
+      ((isoInserter.iso α β).hom.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) ≫ 𝟙 _ =
+        𝟙 _ ≫ ((isoInserter.iso α β).hom.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫
+          𝟙 _ ≫ (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := h
+  rw [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h'
+  simp only [Category.id_comp] at h'
+  -- The remaining identities live over objects that agree with those of `structureIso` by
+  -- definition.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans
+    (h'.trans (congrArg (_ ≫ ·) (Category.id_comp _)))
+
+/-- If `m` is compatible with `iso`, then `m` and `homMkAux m` are compatible with the `2`-cell of
+the 2-fibre product. -/
+private lemma homMkAux_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
+    (w : m ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ m ▷ β) :
+    m ▷ _ ≫ (α_ _ _ _).hom ≫ ψ ◁ (twoFiberProduct.iso _ _).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (twoFiberProduct.iso _ _).hom ≫ (α_ _ _ _).inv ≫ homMkAux m ▷ _ := by
+  ext X k
+  obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff _).mpr (homMk_w m w X k)
+  have h := homMkAux_app m k f hf
+  -- The associators have identities as components, and the `i`-th components of the whiskerings
+  -- of `iso` are `isoZero` and `isoOne`, by definition. The identities that `simp` leaves live over
+  -- objects that agree with those of `isoZero` and `isoOne` by definition.
+  funext ⟨i⟩
+  match i with
+  | 0 =>
+    change (α.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
+      (isoZero ((ψ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ =
+        𝟙 _ ≫ (isoZero ((φ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ ≫
+          ((homMkAux m).as.app X).toNatTrans.app k
+    rw [h, ← hf]
+    simp only [Category.id_comp]
+    exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
+      ((map_forget_comp_isoZero_hom f).trans (congrArg (_ ≫ ·) (Category.id_comp _)).symm)
+  | 1 =>
+    change (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
+      (isoOne ((ψ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ =
+        𝟙 _ ≫ (isoOne ((φ.app X).toFunctor.obj k)).hom ≫ 𝟙 _ ≫
+          ((homMkAux m).as.app X).toNatTrans.app k
+    rw [h, ← hf]
+    simp only [Category.id_comp]
+    exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
+      ((map_forget_comp_isoOne_hom f).trans (congrArg (_ ≫ ·) (Category.id_comp _)).symm)
+
+/-- A modification `φ ⟶ ψ` between strong transformations into the iso-inserter, from a modification
+`m : φ ≫ forget ⟶ ψ ≫ forget` compatible with `iso`. -/
+def homMk (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
+    (w : m ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ m ▷ β) : φ ⟶ ψ :=
+  twoFiberProduct.homMk _ _ m (homMkAux m) (homMkAux_w m w)
+
+/-- The composite of `homMk m w` with `forget` is `m`. -/
+@[simp]
+lemma homMk_whiskerRight_forget (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
+    (w : m ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ m ▷ β) :
+    homMk m w ▷ forget α β = m :=
+  twoFiberProduct.homMk_whiskerRight_fst _ _ _ _ _
+
+/-- An isomorphism `φ ≅ ψ` between strong transformations into the iso-inserter, from an isomorphism
+`e : φ ≫ forget ≅ ψ ≫ forget` compatible with `iso`. -/
+@[expose, simps]
+def isoMk (e : φ ≫ forget α β ≅ ψ ≫ forget α β)
+    (w : e.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ (isoInserter.iso α β).hom ≫ (α_ _ _ _).inv ≫ e.hom ▷ β) : φ ≅ ψ where
+  hom := homMk e.hom w
+  inv := homMk e.inv (by
+    rw [← cancel_epi (e.hom ▷ α), ← cancel_mono (e.hom ▷ β)]
+    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
+      Category.comp_id]
+    exact w.symm)
+  hom_inv_id := hom_ext (by simp)
+  inv_hom_id := hom_ext (by simp)
+
+end homMk
 
 end isoInserter
 
