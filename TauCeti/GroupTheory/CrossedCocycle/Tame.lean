@@ -116,9 +116,8 @@ noncomputable def tameEquiv {α : PresentedGroup {baumslagSolitarRelator (q : �
     (hα : α (.of false) = 1) :
     CrossedCocycle α ≃ {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2} :=
   (tameEquivTwistedNorm α).trans <| Equiv.subtypeEquivRight fun z ↦ by
-    have hN : (α (.of false) : H →* H).twistedNorm q z.1 = z.1 ^ q := by
-      rw [hα]
-      exact MonoidHom.map_twistedNorm_eq_pow (MonoidHom.id H) (fun _ ↦ rfl) q z.1
+    have hN := (α (.of false) : H →* H).twistedNorm_eq_pow_of_apply_eq_self (δ := z.1)
+      (by simp [hα]) q
     rw [hN, hα, one_pow, MulAut.one_apply]
 
 @[simp]
