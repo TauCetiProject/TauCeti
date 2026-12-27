@@ -28,8 +28,9 @@ description of the `R`-linear endomorphisms of `AdjoinRoot g`, for any `g`, that
 multiplication by the root, and the annihilators of the powers of the root in the truncated
 polynomial ring `R[X]/(X ^ n)`. It also adds the algebra maps out of `AdjoinRoot f` into any
 algebra, the `n`th-root classes in `R[X]/(X ^ n - C a)`, the degree-bounded representatives of
-classes modulo a monic relator, rank counts for quotients of `R[X]/(X ^ n)`, and the base change
-of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`. A nontrivial
+classes modulo a relator with unit leading coefficient, rank counts for quotients of
+`R[X]/(X ^ n)`, and the base change of `AdjoinRoot g`, in particular of the truncated polynomial
+algebra `k[X]/(X ^ N)`. A nontrivial
 root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`),
 and adjoining a root of a nonzero polynomial preserves integrality over a base ring
 (`Algebra.IsIntegral.adjoinRoot`, with instances `AdjoinRoot.instIsIntegral` and
@@ -114,6 +115,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   (the class of `p` goes to `p %ₘ g`), a right inverse of `AdjoinRoot.mk`
   (`AdjoinRoot.mk_leftInverse`), and as the power basis `AdjoinRoot.powerBasis'`; these two lemmas
   are the formulation in terms of degrees.
+* `AdjoinRoot.bijOn_mk_degree_lt`: over a nontrivial commutative ring, for a relator whose leading
+  coefficient is a unit, the polynomials of degree less than that of the relator represent each
+  class exactly once.
 * `AdjoinRoot.eq_mulRight_of_root_mul`: an `R`-linear endomorphism of `AdjoinRoot g`
   that commutes with multiplication by the root is multiplication by its value at `1`. The
   characterization holds for any relator `g`.
@@ -721,6 +725,24 @@ lemma mk_eq_mk_iff_of_degree_lt {g : R[X]} (hg : g.Monic) {p q : R[X]}
   ⟨fun h ↦ by_contra fun hne ↦ mk_ne_zero_of_degree_lt hg (sub_ne_zero.mpr hne)
       ((degree_sub_le p q).trans_lt (max_lt hp hq)) (by rw [map_sub, h, sub_self]),
     fun h ↦ h ▸ rfl⟩
+
+/-- Over a nontrivial commutative ring, if the leading coefficient of `g` is a unit, then the
+polynomials of degree less than `deg g` represent each class modulo `g` exactly once. -/
+theorem bijOn_mk_degree_lt [Nontrivial R] {g : R[X]} (hg : IsUnit g.leadingCoeff) :
+    Set.BijOn (mk g) {a | a.degree < g.degree} Set.univ := by
+  obtain ⟨u, hu⟩ := hg
+  -- The monic polynomial `p = g * C u⁻¹` has the degree of `g` and the same classes.
+  let p := g * C (↑u⁻¹ : R)
+  have hp : p.Monic := monic_mul_C_of_leadingCoeff_mul_eq_one (hu ▸ u.mul_inv)
+  have hd : p.degree = g.degree := degree_mul_C_of_isUnit u⁻¹.isUnit g
+  have hmk (a b : R[X]) : mk g a = mk g b ↔ mk p a = mk p b := by
+    rw [mk_eq_mk, mk_eq_mk, (isUnit_C.mpr u⁻¹.isUnit).mul_right_dvd]
+  rw [← hd]
+  refine ⟨Set.mapsTo_univ _ _, fun a ha b hb h ↦ ?_, fun x _ ↦ ?_⟩
+  · exact (mk_eq_mk_iff_of_degree_lt hp ha hb).mp ((hmk a b).mp h)
+  · obtain ⟨q, rfl⟩ := mk_surjective x
+    obtain ⟨r, hr, h⟩ := exists_degree_lt_mk_eq hp (mk p q)
+    exact ⟨r, hr, ((hmk q r).mpr h).symm⟩
 
 /-- **`AdjoinRoot.map` is injective when the base map is**, for a monic relator `p` and its image
 `q = p.map f`. -/

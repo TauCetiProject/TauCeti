@@ -148,17 +148,7 @@ theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
     {x : CodimensionOnePoint X |
       E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ≠
         (E.bundle.localLattice x : Set _)}.Finite := by
-  let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle
-  let e := ((finiteProjectiveModules X.functionField).ι.mapIso E.connectionIso).toLinearEquiv
-  refine (E.bundle.finite_setOfPred_image_localLattice_ne F e).subset ?_
-  intro x hx h
-  apply hx
-  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq]
-  apply SetLike.coe_injective
-  rw [Submodule.map_coe, LinearMap.coe_restrictScalars]
-  have he : ⇑e = ⇑E.connectionIso.hom.hom.hom :=
-    funext fun v ↦ CategoryTheory.Iso.toLinearEquiv_apply _ v
-  rw [← he]
-  exact h
+  simpa only [connectionIso_map_localLattice_eq_iff_image_frobenius_eq, ne_eq] using
+    FiniteLocallyFreeSheaf.finite_setOfPred_map_localLattice_ne E.connectionIso
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
