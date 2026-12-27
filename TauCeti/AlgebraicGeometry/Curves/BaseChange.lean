@@ -320,10 +320,9 @@ theorem functionFieldMap_baseChangeConj (g : K ≃ₐ[k] K) (z : X.toScheme.func
         (X.baseChangeFst K).functionFieldMap a := by
       simp only [← ConcreteCategory.comp_apply, ← Scheme.Hom.functionFieldMap_comp,
         baseChangeConj_baseChangeFst]
-    rw [functionFieldBaseChangeEquiv_tmul, map_mul, h, Algebra.TensorProduct.congr_apply,
-      Algebra.TensorProduct.map_tmul, functionFieldBaseChangeEquiv_tmul]
-    exact congrArg _ (Scheme.Hom.functionFieldMap_algebraMap_of_comp_eq _
-      (X.baseChangeConj_over g) c)
+    rw [functionFieldBaseChangeEquiv_tmul, map_mul, h,
+      Scheme.Hom.functionFieldMap_algebraMap_of_comp_eq _ (X.baseChangeConj_over g)]
+    simp [Algebra.TensorProduct.congr_apply]
 
 /-- Dominant morphisms `X_K ⟶ Y_K`, not necessarily over `K`, agree if they agree after projecting
 to `Spec K` and pull rational functions back in the same way. -/

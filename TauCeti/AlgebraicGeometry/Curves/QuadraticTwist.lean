@@ -39,6 +39,8 @@ morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
 * `RegularProperCurveCat.quadraticTwistMap`: a morphism intertwining two involutions induces a
   morphism of twists.
 * `RegularProperCurveCat.quadraticTwistInvolution`: the involution of `X^δ` induced by `w`.
+* `RegularProperCurveCat.quadraticTwistPoint`: the rational point of `X^δ` corresponding to an
+  equivariant rational point of `X_M`.
 
 ## Main results
 
@@ -254,7 +256,8 @@ private theorem twistTensorEquiv_apply (z : (quadraticTwist w hw δ).toScheme.fu
       (involutionAlgEquiv_mul_self w hw) δ (Algebra.TensorProduct.congr
         (quadraticTwistFunctionFieldEquiv w hw δ) (1 : M ≃ₐ[k] M) z) := by
   rw [twistTensorEquiv, AlgEquiv.trans_apply]
-  exact congrArg _ (AlgEquiv.ofCommutes_apply _ _ z)
+  exact congrArg _ ((AlgEquiv.ofCommutes_apply _ _ z).trans
+    (congrFun (AlgEquiv.coe_toRingEquiv _) z))
 
 /-- **The twist becomes isomorphic to `X` over `M`**: the isomorphism `φ : X^δ_M ≅ X_M` given by the
 identification `k(X^δ) ⊗ M ≃ k(X) ⊗ M`. Its compatibility with conjugation is
@@ -494,6 +497,47 @@ theorem existsUnique_quadraticTwist_point (p : Spec (.of M) ⟶ (X.baseChange M)
   rintro x' ⟨hx', h'⟩
   exact huniq x' ⟨hx', by simp [← h']⟩
 
+/-- **The rational point of the twist `X^δ`** corresponding under `φ` to a rational point `p` of
+`X_M` equivariant for the twisted conjugations. -/
+noncomputable def quadraticTwistPoint (p : Spec (.of M) ⟶ (X.baseChange M).toScheme)
+    (hp : p ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) = 𝟙 _)
+    (hpg : ∀ g : M ≃ₐ[k] M,
+      p ≫ twistedConj w δ g = Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ p) :
+    Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme :=
+  (existsUnique_quadraticTwist_point w hw δ p hp hpg).choose
+
+/-- The point `quadraticTwistPoint` is a section of `X^δ ⟶ Spec k`. -/
+@[reassoc (attr := simp)]
+theorem quadraticTwistPoint_over (p : Spec (.of M) ⟶ (X.baseChange M).toScheme)
+    (hp : p ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) = 𝟙 _)
+    (hpg : ∀ g : M ≃ₐ[k] M,
+      p ≫ twistedConj w δ g = Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ p) :
+    quadraticTwistPoint w hw δ p hp hpg ≫
+      ((quadraticTwist w hw δ).toScheme ↘ Spec (.of k)) = 𝟙 _ :=
+  (existsUnique_quadraticTwist_point w hw δ p hp hpg).choose_spec.1.choose
+
+/-- Over `M`, the point `quadraticTwistPoint` corresponds to `p` under `φ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangePoint_quadraticTwistPoint (p : Spec (.of M) ⟶ (X.baseChange M).toScheme)
+    (hp : p ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) = 𝟙 _)
+    (hpg : ∀ g : M ≃ₐ[k] M,
+      p ≫ twistedConj w δ g = Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ p) :
+    baseChangePoint (quadraticTwistPoint w hw δ p hp hpg) (quadraticTwistPoint_over ..) ≫
+      (quadraticTwistBaseChangeIso w hw δ).hom.hom = p :=
+  (existsUnique_quadraticTwist_point w hw δ p hp hpg).choose_spec.1.choose_spec
+
+omit [PerfectField k] [FiniteDimensional k M] [IsGalois k M] in
+/-- The base change of a rational point fixed by `w` is equivariant for the twisted
+conjugations. -/
+theorem baseChangePoint_twistedConj [SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k))]
+    (x : Spec (.of k) ⟶ X.toScheme) (hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _)
+    (hwx : x ≫ w.hom = x) (g : M ≃ₐ[k] M) :
+    baseChangePoint x hx ≫ twistedConj w δ g =
+      Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ baseChangePoint x hx := by
+  have h : x ≫ (if δ g = 1 then 𝟙 X else w).hom = x := by split_ifs <;> simp [hwx]
+  rw [twistedConj_def, baseChangePoint_baseChangeMap_assoc, ← baseChangePoint_baseChangeConj]
+  simp only [h]
+
 /-- **A rational point fixed by the involution gives a rational point of the twist.** If
 `x : Spec k ⟶ X` is a rational point with `w(x) = x`, then exactly one rational point of `X^δ`
 corresponds to `x` over `M`. -/
@@ -502,9 +546,7 @@ theorem existsUnique_quadraticTwist_point_of_comp_eq (x : Spec (.of k) ⟶ X.toS
     ∃! x' : Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme, ∃ hx',
       baseChangePoint x' hx' ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom =
         baseChangePoint x hx :=
-  existsUnique_quadraticTwist_point w hw δ _ (baseChangePoint_over x hx) fun g ↦ by
-    have h : x ≫ (if δ g = 1 then 𝟙 X else w).hom = x := by split_ifs <;> simp [hwx]
-    rw [twistedConj_def, baseChangePoint_baseChangeMap_assoc, ← baseChangePoint_baseChangeConj]
-    simp only [h]
+  existsUnique_quadraticTwist_point w hw δ _ (baseChangePoint_over x hx)
+    (baseChangePoint_twistedConj w δ x hx hwx)
 
 end TauCeti.AlgebraicGeometry.RegularProperCurveCat

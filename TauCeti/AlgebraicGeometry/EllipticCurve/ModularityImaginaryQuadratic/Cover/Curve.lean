@@ -41,6 +41,8 @@ as uniqueness, are in
 * `WeierstrassCurve.Affine.coverReflectionTwistCurve`: the reflection twist `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveFunctionFieldEquiv`: its function field.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveBaseChangeIso`: the isomorphism `φ`.
+* `WeierstrassCurve.Affine.coverReflectionTwistCurveOrigin`: the rational point `(O, 1)` of
+  `C_m^δ`.
 
 ## Main results
 
@@ -262,9 +264,11 @@ noncomputable abbrev coverReflectionTwistCurve : RegularProperCurveCat F :=
     (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom
 
 /-- The function field of the curve `C_m^δ` is the reflection twist of `L`. -/
-noncomputable def coverReflectionTwistCurveFunctionFieldEquiv [NeZero m] :
+noncomputable def coverReflectionTwistCurveFunctionFieldEquiv :
+    haveI : NeZero m := .of_neZero_natCast F
     (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.functionField ≃ₐ[F]
       coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace :=
+  haveI : NeZero m := .of_neZero_natCast F
   (RegularProperCurveCat.quadraticTwistFunctionFieldEquiv ..).trans <|
     AlgEquiv.quadraticTwistCongr _ _ _ _ _ (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
       fun a ↦ by
@@ -274,7 +278,7 @@ noncomputable def coverReflectionTwistCurveFunctionFieldEquiv [NeZero m] :
 
 /-- The element of the reflection twist of `L` corresponding to a function `a` on `C_m^δ` is the
 element of the quadratic twist of `F(C_m)` corresponding to `a`, read in `L ⊗ M`. -/
-theorem coe_coverReflectionTwistCurveFunctionFieldEquiv_apply [NeZero m]
+theorem coe_coverReflectionTwistCurveFunctionFieldEquiv_apply
     (a : (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.functionField) :
     (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace a : L ⊗[F] M) =
       Algebra.TensorProduct.map
@@ -301,7 +305,7 @@ noncomputable abbrev coverReflectionTwistCurveBaseChangeIso :
 /-- **The comparison `φ` on function fields.** Read in `L ⊗ M`, the pullback along `φ⁻¹` of the
 rational function `a ⊗ c` on `C_m^δ ⊗ M` is `a' * (1 ⊗ c)`, where `a'` is the element of the
 reflection twist of `L` corresponding to `a`. -/
-theorem functionFieldMap_coverReflectionTwistCurveBaseChangeIso_inv [NeZero m]
+theorem functionFieldMap_coverReflectionTwistCurveBaseChangeIso_inv
     (a : (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.functionField)
     (c : M) :
     (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN
@@ -349,6 +353,34 @@ theorem existsUnique_coverReflectionTwistCurve_point :
           (coverCurveOrigin_over hgen hy hS hR hnegR) :=
   existsUnique_quadraticTwist_point_of_comp_eq _ _ _ _ _
     (coverCurveOrigin_coverCurveReflection hgen hy hS hR hnegR)
+
+/-- **The rational point `(O, 1)` of the reflection twist `C_m^δ`**, for `m` invertible in `F`: the
+point corresponding under `φ` to the point `(O, 1)` of `C_m`. -/
+noncomputable def coverReflectionTwistCurveOrigin :
+    Spec (.of F) ⟶ (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme :=
+  quadraticTwistPoint _ _ _ (baseChangePoint (coverCurveOrigin hgen hy hS hR hnegR)
+    (coverCurveOrigin_over hgen hy hS hR hnegR)) (baseChangePoint_over ..)
+      (baseChangePoint_twistedConj _ _ _ _
+        (coverCurveOrigin_coverCurveReflection hgen hy hS hR hnegR))
+
+/-- The point `(O, 1)` of the reflection twist is a section of `C_m^δ ⟶ Spec F`. -/
+@[reassoc (attr := simp)]
+theorem coverReflectionTwistCurveOrigin_over :
+    coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace ≫
+      ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘ Spec (.of F)) =
+        𝟙 _ :=
+  quadraticTwistPoint_over ..
+
+/-- Over `M`, the point `(O, 1)` of the reflection twist corresponds under `φ` to the point
+`(O, 1)` of `C_m`. -/
+@[reassoc (attr := simp)]
+theorem baseChangePoint_coverReflectionTwistCurveOrigin :
+    baseChangePoint (coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace)
+        (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace) ≫
+          (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN htrace).hom.hom =
+      baseChangePoint (coverCurveOrigin hgen hy hS hR hnegR)
+        (coverCurveOrigin_over hgen hy hS hR hnegR) :=
+  baseChangePoint_quadraticTwistPoint ..
 
 end Twist
 
