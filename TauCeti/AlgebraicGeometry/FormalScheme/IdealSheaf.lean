@@ -386,9 +386,8 @@ theorem contraction_ker (g : Z ⟶ X) (f : X ⟶ Y) : (ker g).contraction f = ke
   rw [← contraction_bot, ← contraction_bot, contraction_comp]
 
 /-- Precomposition can only enlarge the kernel. -/
-theorem ker_le_ker_comp (g : Z ⟶ X) (f : X ⟶ Y) : ker f ≤ ker (g ≫ f) := by
-  rw [← contraction_ker, ← contraction_bot]
-  exact contraction_mono bot_le f
+theorem ker_le_ker_comp (g : Z ⟶ X) (f : X ⟶ Y) : ker f ≤ ker (g ≫ f) :=
+  g.hom.le_ker_comp f.hom
 
 /-- An ideal sheaf lies in the kernel of `f` exactly when its extension along `f` is zero. -/
 theorem le_ker_iff_extension_eq_bot {𝒥 : Y.IdealSheafData} {f : X ⟶ Y} :

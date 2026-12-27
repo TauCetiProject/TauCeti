@@ -74,6 +74,13 @@ theorem Hom.ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : f.ker = ⊥ := by
   have : IsIso φ := isIso_of_fully_faithful (sheafToPresheaf _ _) φ
   exact Sheaf.idealKernel_eq_bot_of_isIso (J := Opens.grothendieckTopology Y) φ
 
+/-- Precomposition can only enlarge the kernel. -/
+theorem Hom.le_ker_comp {Z : LocallyRingedSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    g.ker ≤ (f ≫ g).ker :=
+  (le_iff_sections (R := Z.sheaf) (N₁ := g.ker)).mpr fun _ _ hs ↦ by
+    rw [Hom.mem_ker_sections_iff, comp_c_app]
+    exact (congrArg (f.c.app _) (g.mem_ker_sections_iff.mp hs)).trans (map_zero _)
+
 /-! ### Stalks -/
 
 /-- The stalk at `f x` of the kernel of `f : X ⟶ Y` is contained in the kernel of the map of local
