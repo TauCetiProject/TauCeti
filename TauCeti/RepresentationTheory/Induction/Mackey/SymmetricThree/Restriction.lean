@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
-import TauCeti.GroupTheory.DoubleCoset.PointStabilizer
-import TauCeti.GroupTheory.Perm.FinThree.Basic
-import TauCeti.RepresentationTheory.CharacterTable.Determined
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.FDRep.Prod
+import TauCeti.RepresentationTheory.Induction.Mackey.SymmetricThree.Basic
 
 /-!
 # The two Mackey terms for the sign character of a point stabilizer in `S₃`
@@ -21,9 +21,9 @@ formula is the sign representation of `H`. The other term is induced from the tr
 intersection of the two stabilizers and has the regular character of `H`.
 
 Compute each term over every field, and sum them using the Mackey character formula.
-In characteristic zero this identifies the restricted induced representation as the
-trivial representation plus two copies of sign. Thus the extra intertwining term that
-prevents the induced sign representation from being irreducible is visible explicitly.
+When `2 ≠ 0`, the signed permutation model gives a decomposition of the restricted
+representation as the trivial representation plus two copies of sign. This works even
+in characteristic three, where the corresponding `S₃` decomposition fails.
 
 ## References
 
@@ -131,16 +131,51 @@ theorem character_resFDRep_indFDRep_sign_stabilizer_perm_fin_three_eq_one_add (x
     simp [hx, hval, signLinearCharacter_swap hidx]
     ring
 
-/-- In characteristic zero, the sign representation induced from a point stabilizer of
-`S₃` restricts to the trivial representation plus two copies of sign. -/
-theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [CharZero k] :
+/-- When `2 ≠ 0`, the sign representation induced from a point stabilizer of `S₃`
+restricts to the trivial representation plus two copies of sign. In characteristic two
+the right side is trivial but the stabilizer still exchanges two basis vectors. -/
+theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2 : k)] :
     Nonempty ((H).resFDRep (indFDRep A) ≅
       FDRep.of (Representation.trivial k H k) ⊞ (A ⊞ A)) := by
-  apply FDRep.nonempty_iso_of_character_eq
-  funext x
-  simp only [FDRep.char_biprod, Pi.add_apply, FDRep.character_of,
-    Representation.char_trivial, FDRep.char_ofLinearCharacter, Module.finrank_self, Nat.cast_one]
-  rw [character_resFDRep_indFDRep_sign_stabilizer_perm_fin_three_eq_one_add]
-  ring
+  rw [nonempty_fdRepIso_iff, Subgroup.resFDRep_ρ]
+  let e := (indFDRepSignStabilizerEquivFinThree k a).res (H).subtype
+  let T := FDRep.of (Representation.trivial k H k)
+  let b := (FDRep.biprodEquivProd T (A ⊞ A)).trans
+    ((Representation.Equiv.refl T.ρ).prodCongr (FDRep.biprodEquivProd A A))
+  refine ⟨(e.trans ?_).trans b.symm⟩
+  simp only [T, FDRep.ofLinearCharacter_def, FDRep.of_ρ']
+  -- The difference of the exchanged coordinates is fixed; their sum and the
+  -- coordinate at the fixed point both transform by sign.
+  let p := (MonoidAlgebra.basis (Fin 3) k).coord
+  let L := (p (a + 1) - p (a + 2)).prod ((p a).prod (p (a + 1) + p (a + 2)))
+  have hL (v : MonoidAlgebra k (Fin 3)) :
+      L v = (v.coeff (a + 1) - v.coeff (a + 2), v.coeff a, v.coeff (a + 1) + v.coeff (a + 2)) := by
+    simp [L, p, Module.Basis.coord_apply]
+  have hinj : Function.Injective L := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro v hv
+    simp only [hL, Prod.mk_eq_zero, sub_eq_zero] at hv
+    obtain ⟨he, ha, hs⟩ := hv
+    rw [he, ← two_mul] at hs
+    have hz := (mul_eq_zero.mp hs).resolve_left (NeZero.ne (2 : k))
+    have cover : ∀ i j : Fin 3, j = i ∨ j = i + 1 ∨ j = i + 2 := by decide
+    ext i
+    rcases cover a i with rfl | rfl | rfl <;> simp [ha, he, hz]
+  have : Module.Finite k (MonoidAlgebra k (Fin 3)) :=
+    Module.Finite.of_basis (MonoidAlgebra.basis (Fin 3) k)
+  have hdim : Module.finrank k (MonoidAlgebra k (Fin 3)) = Module.finrank k (k × k × k) := by
+    rw [Module.finrank_eq_card_basis (MonoidAlgebra.basis (Fin 3) k)]
+    simp
+  refine .mk (L.linearEquivOfInjective hinj hdim) fun x => LinearMap.ext fun v => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.linearEquivOfInjective_apply, hL, Representation.prod_apply_apply,
+    Representation.trivial_apply, Representation.ofLinearCharacter_apply,
+    MonoidHom.comp_apply, Subgroup.subtype_apply]
+  rcases (mem_stabilizer_perm_fin_three_iff a _).mp x.property with hx | hx
+  · simp [hx]
+  · have hidx : ∀ i : Fin 3, i + 1 ≠ i + 2 := by decide
+    have hfix : Equiv.swap (a + 1) (a + 2) a = a := swap_mem_stabilizer_perm_fin_three a
+    rw [hx, Representation.charTwist_apply_apply, signLinearCharacter_swap (hidx a)]
+    simp [Equiv.Perm.smul_def, hfix, sub_eq_add_neg, add_comm]
 
 end TauCeti
