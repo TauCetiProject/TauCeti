@@ -182,8 +182,7 @@ theorem finiteVolumeGibbs_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (ρ 
   have hJ : (J ∘ Sym2.map e) ∘ Sym2.map ((↑) : Λ.map e.symm.toEmbedding → W) =
       (J ∘ Sym2.map ((↑) : Λ → V)) ∘ Sym2.map e' := by
     funext z
-    simp only [Function.comp_apply, Sym2.map_map]
-    rfl
+    simp [e', Function.comp_def, Sym2.map_map]
   rw [finiteVolumeGibbs_def, finiteVolumeGibbs_def, hJ, ← gibbsMeasure_map_comp_equiv,
     Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
   congr 1
@@ -191,12 +190,11 @@ theorem finiteVolumeGibbs_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (ρ 
   by_cases hx : e x ∈ Λ
   · have hx' : x ∈ Λ.map e.symm.toEmbedding := by simpa using hx
     simp only [Function.comp_apply]
-    rw [Function.extend_val_apply hx, Function.extend_val_apply hx']
-    rfl
+    rw [Function.extend_val_apply hx, Function.extend_val_apply hx', Function.comp_apply,
+      Equiv.subtypeEquiv_apply]
   · have hx' : x ∉ Λ.map e.symm.toEmbedding := by simpa using hx
     simp only [Function.comp_apply]
-    rw [Function.extend_val_apply' hx, Function.extend_val_apply' hx']
-    rfl
+    rw [Function.extend_val_apply' hx, Function.extend_val_apply' hx', Pi.zero_apply, Pi.zero_apply]
 
 /-- **Symmetries.** The Gibbs measure in a finite volume is invariant under every permutation of
 the sites that preserves the volume and the coupling between distinct sites of the volume. -/

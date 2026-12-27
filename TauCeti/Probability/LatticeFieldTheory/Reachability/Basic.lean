@@ -32,8 +32,8 @@ weakly first as `k → ∞` (infinite volume) and then as `n → ∞` (continuum
 * `TauCeti.LatticeFieldTheory.ReachabilityScheme d C`: the reachability schemes for a class `C` of
   measures on `ℝ`, with stability recorded as the Gibbs measures being probability measures, and
   square integrable spins. For admissible single-site measures, and for Gaussian ones with
-  `b_n ≤ -(d J_n)`, these two conditions hold automatically: `ReachabilityScheme.ofIsAdmissible` and
-  `ReachabilityScheme.ofGaussian`.
+  `b_n < 0` and `b_n ≤ -(d J_n)`, these two conditions hold automatically:
+  `ReachabilityScheme.ofIsAdmissible` and `ReachabilityScheme.ofGaussian`.
 * `ReachabilityScheme.fieldLaw`: the joint law of finitely many rescaled fields at a stage.
 * `ReachabilityScheme.HasLimitLaw S f ν`: the double limit of the laws along the family `f` is `ν`,
   for a finite or countable family. The limit is unique (`HasLimitLaw.unique`), and is compatible

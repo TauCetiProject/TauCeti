@@ -27,7 +27,9 @@ the spin flip when the single-site measures are even. Second moments can only de
   (`HasLimitField.identDistrib`).
 * `IsReachableField.identDistrib_neg`: if every measure of the class `C` is even, a field `T`
   reachable from `C` has the same law as `-T`, and its odd moments vanish
-  (`IsReachableField.integral_prod_pow_eq_zero`).
+  (`IsReachableField.integral_prod_pow_eq_zero`). For a limit field of a scheme it is enough that
+  the measures of the scheme are even (`HasLimitField.identDistrib_neg`,
+  `HasLimitField.integral_prod_pow_eq_zero`).
 * `IsReachableField.identDistrib_comp_linearIsometryEquiv`: for a linear isometry `g` of `ℝ^d` that
   maps `ℤ^d` into itself, `(T_{f ∘ g})_f` has the same law as `(T_f)_f`. These isometries are the
   signed permutations of the coordinates.
@@ -174,6 +176,25 @@ theorem identDistrib_neg (h : S.HasLimitField T P) (hρ : ∀ n, (S.ρ n).IsNegI
   rw [ProbabilityMeasure.toMeasure_map, ← hP, Measure.map_map measurable_neg (by fun_prop)]
   rfl
 
+/-- If the single-site measures of a scheme are even, the moments of odd total degree of a limit
+field vanish. For a moment that does not exist, this is the convention that the integral of a
+function that is not integrable is `0`. -/
+theorem integral_prod_pow_eq_zero (h : S.HasLimitField T P) (hρ : ∀ n, (S.ρ n).IsNegInvariant)
+    {ι : Type*} [Fintype ι] (f : ι → C_c(EuclideanSpace ℝ (Fin d), ℝ)) {A : ι → ℕ}
+    (hA : Odd (∑ i, A i)) : ∫ ω, ∏ i, T (f i) ω ^ A i ∂P = 0 := by
+  have hT := h.isLinearRandomField.measurable
+  -- The joint law of the values `T (f i)` is invariant under negation.
+  have hneg : (P.map fun ω i ↦ T (f i) ω).IsNegInvariant := by
+    constructor
+    rw [Measure.neg_def, Measure.map_map measurable_neg (by fun_prop)]
+    exact ((h.identDistrib_neg hρ).comp
+      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (f i))).map_eq
+  rw [← integral_map (φ := fun ω i ↦ T (f i) ω) (f := fun v ↦ ∏ i, v i ^ A i) (by fun_prop)
+    (by fun_prop : Measurable fun v : ι → ℝ ↦ ∏ i, v i ^ A i).aestronglyMeasurable]
+  refine integral_eq_zero_of_odd (ae_of_all _ fun v ↦ ?_)
+  simp_rw [Pi.neg_apply, neg_pow (v _), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
+    hA.neg_one_pow, neg_one_mul]
+
 /-- Limit fields are invariant in law under the linear isometries of `ℝ^d` that map `ℤ^d` into
 itself, acting on the test functions. -/
 theorem identDistrib_comp_linearIsometryEquiv (h : S.HasLimitField T P)
@@ -258,19 +279,9 @@ function that is not integrable is `0`. -/
 theorem integral_prod_pow_eq_zero (h : IsReachableField C T P)
     (hC : ∀ ρ ∈ C, ρ.IsNegInvariant) {ι : Type*} [Fintype ι]
     (f : ι → C_c(EuclideanSpace ℝ (Fin d), ℝ)) {A : ι → ℕ} (hA : Odd (∑ i, A i)) :
-    ∫ ω, ∏ i, T (f i) ω ^ A i ∂P = 0 := by
-  have hT := h.isLinearRandomField.measurable
-  -- The joint law of the values `T (f i)` is invariant under negation.
-  have hneg : (P.map fun ω i ↦ T (f i) ω).IsNegInvariant := by
-    constructor
-    rw [Measure.neg_def, Measure.map_map measurable_neg (by fun_prop)]
-    exact ((h.identDistrib_neg hC).comp
-      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (f i))).map_eq
-  rw [← integral_map (φ := fun ω i ↦ T (f i) ω) (f := fun v ↦ ∏ i, v i ^ A i) (by fun_prop)
-    (by fun_prop : Measurable fun v : ι → ℝ ↦ ∏ i, v i ^ A i).aestronglyMeasurable]
-  refine integral_eq_zero_of_odd (ae_of_all _ fun v ↦ ?_)
-  simp_rw [Pi.neg_apply, neg_pow (v _), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
-    hA.neg_one_pow, neg_one_mul]
+    ∫ ω, ∏ i, T (f i) ω ^ A i ∂P = 0 :=
+  let ⟨S, hS⟩ := isReachableField_iff.mp h
+  hS.integral_prod_pow_eq_zero (fun n ↦ hC _ (S.mem n)) f hA
 
 /-- **Invariance under the symmetries of the lattice.** For a linear isometry `g` of `ℝ^d` that maps
 `ℤ^d` into itself, that is, a signed permutation of the coordinates, and a reachable field `T`,
