@@ -63,26 +63,10 @@ universe v u
 
 variable {K : Type u} [DivisionRing K]
 
-private lemma catLength_eq_finrank (M : ModuleCat.{v} K) [Module.Finite K M] :
-    CategoryTheory.length M = finrank K M := by
-  rw [ModuleCat.length_eq, Module.length_eq_finrank]
-
-private lemma catLength_ne_top (M : ModuleCat.{v} K) [Module.Finite K M] :
-    CategoryTheory.length M ≠ ⊤ :=
-  catLength_eq_finrank M ▸ ENat.natCast_ne_top _
-
 namespace CategoryTheory.SpectralSequence
 
 variable {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
   (E : SpectralSequence (ModuleCat.{v} K) c r₀)
-
-/-- Passing to the next page does not increase the dimension of a finite-dimensional object. -/
-lemma finrank_page_X_add_one_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
-    [Module.Finite K ((E.page r hr).X pq)] :
-    finrank K ((E.page (r + 1) (hr.trans (Int.le_add_one le_rfl))).X pq) ≤
-      finrank K ((E.page r hr).X pq) := by
-  rw [← (E.iso r (r + 1) pq rfl hr).toLinearEquiv.finrank_eq]
-  exact (E.page r hr).finrank_homology_le_finrank_X pq
 
 /-- A finite-dimensional object keeps its dimension on the next page exactly when both
 differentials of the page at its position vanish. -/
@@ -100,7 +84,7 @@ lemma finrank_page_X_le_of_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] (r' : ℤ) (hrr' : r ≤ r') :
     finrank K ((E.page r' (hr.trans hrr')).X pq) ≤ finrank K ((E.page r hr).X pq) := by
   have := E.finite_page_X_of_le hr ‹_› r' hrr'
-  simpa only [catLength_eq_finrank, Nat.cast_le] using E.length_page_X_le_of_le hr pq r' hrr'
+  simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using E.length_page_X_le_of_le hr pq r' hrr'
 
 /-- **Finite-dimensional positions stabilise.** If the object at `pq` of the page `r` is
 finite-dimensional, there is a page `s ≥ r` of least dimension at `pq` among the pages `t ≥ r`, and
@@ -111,13 +95,13 @@ theorem exists_stabilisesAt_of_module_finite {r : ℤ} (hr : r₀ ≤ r) (pq : �
       ∀ t (hrt : r ≤ t), finrank K ((E.page s (hr.trans hrs)).X pq) ≤
         finrank K ((E.page t (hr.trans hrt)).X pq) := by
   obtain ⟨s, hrs, hE⟩ := E.exists_stabilisesAt_of_length_ne_top hr
-    (catLength_ne_top ((E.page r hr).X pq))
+    (ModuleCat.length_ne_top ((E.page r hr).X pq))
   refine ⟨s, hrs, hE, fun t hrt ↦ ?_⟩
   have := E.finite_page_X_of_le hr ‹_› s hrs
   have := E.finite_page_X_of_le hr ‹_› t hrt
   rcases le_total s t with hst | hts
-  · have h := (E.stabilisesAt_iff_forall_length_eq _ (catLength_ne_top _)).1 hE t hst
-    simpa only [catLength_eq_finrank, Nat.cast_le] using h.ge
+  · have h := (E.stabilisesAt_iff_forall_length_eq _ (ModuleCat.length_ne_top _)).1 hE t hst
+    simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using h.ge
   · exact E.finrank_page_X_le_of_le _ pq s hts
 
 /-- The limit page at a position whose object on the page `r` is finite-dimensional is
@@ -133,7 +117,7 @@ finite-dimensional, the limit page has dimension at most that of the page `r`. -
 theorem finrank_limitPage_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) ≤ finrank K ((E.page r hr).X pq) := by
   have := E.finite_limitPage hr pq
-  simpa only [catLength_eq_finrank, Nat.cast_le] using E.length_limitPage_le hr pq
+  simpa only [ModuleCat.length_eq_finrank, Nat.cast_le] using E.length_limitPage_le hr pq
 
 /-- At a position whose object on the page `r` is finite-dimensional, the limit page has the
 dimension of the page `r` exactly when `E` stabilises at the position from the page `r`, that is,
@@ -142,8 +126,8 @@ theorem finrank_limitPage_eq_iff {r : ℤ} (hr : r₀ ≤ r) (pq : κ)
     [Module.Finite K ((E.page r hr).X pq)] :
     finrank K (E.limitPage pq) = finrank K ((E.page r hr).X pq) ↔ E.StabilisesAt pq r hr := by
   have := E.finite_limitPage hr pq
-  rw [← E.length_limitPage_eq_iff hr (catLength_ne_top _), catLength_eq_finrank,
-    catLength_eq_finrank, Nat.cast_inj]
+  rw [← E.length_limitPage_eq_iff hr (ModuleCat.length_ne_top _), ModuleCat.length_eq_finrank,
+    ModuleCat.length_eq_finrank, Nat.cast_inj]
 
 end CategoryTheory.SpectralSequence
 

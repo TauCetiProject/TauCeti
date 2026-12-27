@@ -22,6 +22,9 @@ statements about lengths of objects of abelian categories, such as the Harada–
 ## Main results
 
 * `ModuleCat.length_eq`: `CategoryTheory.length M = Module.length A M`.
+* `ModuleCat.length_eq_finrank`: over a division ring, the length of a finite-dimensional space is
+  its dimension.
+* `ModuleCat.length_ne_top`: a finite-dimensional space has finite length.
 
 ## Implementation notes
 
@@ -44,3 +47,18 @@ theorem ModuleCat.length_eq {A : Type u} [Ring A] (M : ModuleCat.{v} A) :
     length M = Module.length A M :=
   WithBot.coe_injective (by
     rw [coe_length, Module.coe_length, Order.krullDim_eq_of_orderIso (subobjectModule M)])
+
+section DivisionRing
+
+variable {K : Type u} [DivisionRing K] (M : ModuleCat.{v} K) [Module.Finite K M]
+
+/-- The length of a finite-dimensional vector space as an object of `ModuleCat K` is its
+dimension. -/
+theorem ModuleCat.length_eq_finrank : length M = Module.finrank K M := by
+  rw [length_eq, Module.length_eq_finrank]
+
+/-- A finite-dimensional vector space has finite length as an object of `ModuleCat K`. -/
+theorem ModuleCat.length_ne_top : length M ≠ ⊤ :=
+  length_eq_finrank M ▸ ENat.natCast_ne_top _
+
+end DivisionRing

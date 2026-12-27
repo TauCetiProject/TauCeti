@@ -54,18 +54,12 @@ theorem stabilisesAt_iff_forall_length_eq {r : ℤ} (hr : r₀ ≤ r) {pq : κ}
     (h : length ((E.page r hr).X pq) ≠ ⊤) :
     E.StabilisesAt pq r hr ↔ ∀ r' (hrr' : r ≤ r'),
       length ((E.page r' (hr.trans hrr')).X pq) = length ((E.page r hr).X pq) := by
-  have key (t : ℤ) (hrt : r ≤ t) :
-      length ((E.page (t + 1) ((hr.trans hrt).trans (Int.le_add_one le_rfl))).X pq) =
-        length ((E.page t (hr.trans hrt)).X pq) ↔
-      (E.page t (hr.trans hrt)).dTo pq = 0 ∧ (E.page t (hr.trans hrt)).dFrom pq = 0 := by
-    rw [← (E.iso t (t + 1) pq rfl (hr.trans hrt)).length_eq]
-    exact (E.page t _).length_homology_eq_length_X_iff pq
-      (ne_top_of_le_ne_top h (E.length_page_X_le_of_le hr pq t hrt))
-  refine ⟨fun hE r' hrr' ↦ ?_, fun hE ↦ (E.stabilisesAt_iff pq r hr).2 fun t hrt ↦
-    ((key t hrt).1 ((hE _ (Int.le_add_one hrt)).trans (hE t hrt).symm)).symm⟩
-  induction r', hrr' using Int.leInduction with
-  | base => rfl
-  | succ t hrt ih => exact ((key t hrt).2 ⟨hE.dTo_eq_zero hrt, hE.dFrom_eq_zero hrt⟩).trans ih
+  refine ⟨fun hE r' hrr' ↦ (E.pageXIsoOfStabilises pq r hr hE r' hrr').length_eq.symm,
+    fun hE ↦ (E.stabilisesAt_iff pq r hr).2 fun t hrt ↦ ?_⟩
+  refine (((E.page t _).length_homology_eq_length_X_iff pq
+    (ne_top_of_le_ne_top h (E.length_page_X_le_of_le hr pq t hrt))).1 ?_).symm
+  rw [(E.iso t (t + 1) pq rfl (hr.trans hrt)).length_eq]
+  exact (hE _ (Int.le_add_one hrt)).trans (hE t hrt).symm
 
 /-- **Positions of finite length stabilise.** If the page `r` has finite length at a position, the
 spectral sequence stabilises at this position from some page `s ≥ r`. -/
