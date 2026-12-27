@@ -42,17 +42,8 @@ section Breakpoints
 /-- Breakpoints `k / (k + 1)` accumulating at `1`. -/
 private def brk (k : ℕ) : ℝ := (k : ℝ) / ((k : ℝ) + 1)
 
-private def zeroI : I := ⟨0, by norm_num⟩
-
-private def oneI : I := ⟨1, by norm_num⟩
-
 private lemma brk_zero : brk 0 = (0 : ℝ) := by
   simp [brk]
-
-private lemma brk_lt_one (k : ℕ) : brk k < (1 : ℝ) := by
-  have hk : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-  rw [brk, div_lt_one hk]
-  exact_mod_cast Nat.lt_succ_self k
 
 private lemma brk_strictMono : StrictMono brk := by
   intro m n hmn
@@ -62,15 +53,16 @@ private lemma brk_strictMono : StrictMono brk := by
   have hmn' : (m : ℝ) < n := by exact_mod_cast hmn
   nlinarith
 
-private lemma brk_tendsto : Tendsto brk atTop (𝓝 (1 : ℝ)) := by
-  have h := tendsto_natCast_div_add_atTop (𝕜 := ℝ) (1 : ℝ)
-  exact h
+private lemma brk_lt_one (k : ℕ) : brk k < (1 : ℝ) := by
+  have h : Tendsto brk atTop (𝓝 (1 : ℝ)) := tendsto_natCast_div_add_atTop (1 : ℝ)
+  exact brk_strictMono.gt_of_tendsto h k
 
 private lemma exists_brk_gt {t : ℝ} (ht : t < (1 : ℝ)) : ∃ k : ℕ, t < brk (k + 1) := by
   have hmem : Ioi t ∈ 𝓝 (1 : ℝ) := isOpen_Ioi.mem_nhds ht
-  have h := brk_tendsto.eventually hmem
-  obtain ⟨N, hN⟩ := eventually_atTop.mp h
-  exact ⟨N, by simpa using hN (N + 1) (Nat.le_succ N)⟩
+  have h : Tendsto (fun n : ℕ => (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 (1 : ℝ)) :=
+    tendsto_natCast_div_add_atTop (1 : ℝ)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (h.eventually hmem)
+  exact ⟨N, by simpa [brk] using hN (N + 1) (Nat.le_succ N)⟩
 
 end Breakpoints
 
@@ -92,34 +84,14 @@ private lemma brk_stepIndex_lt {t : ℝ} (ht : t < (1 : ℝ)) :
   rw [stepIndex_eq_find ht]
   exact Nat.find_spec (exists_brk_gt ht)
 
-private lemma brk_stepIndex_le {t : ℝ} (h0 : (0 : ℝ) ≤ t) (ht : t < (1 : ℝ)) :
-    brk (stepIndex t) ≤ t := by
-  by_cases hk : stepIndex t = 0
-  · rw [hk, brk_zero]
-    exact h0
-  · have hkpos : 0 < stepIndex t := Nat.pos_of_ne_zero hk
-    have hnot : ¬ t < brk (stepIndex t) := by
-      intro hlt
-      have hp : t < brk ((stepIndex t - 1) + 1) := by
-        simpa [Nat.sub_add_cancel hkpos] using hlt
-      have hle : stepIndex t ≤ stepIndex t - 1 := by
-        have hle' : Nat.find (exists_brk_gt ht) ≤ stepIndex t - 1 :=
-          Nat.find_min' (exists_brk_gt ht) hp
-        rwa [← stepIndex_eq_find ht] at hle'
-      omega
-    exact le_of_not_gt hnot
-
-private lemma stepIndex_eq_of_mem {k : ℕ} {t : ℝ} (_h0 : (0 : ℝ) ≤ t)
+private lemma stepIndex_eq_of_mem {k : ℕ} {t : ℝ}
     (hlo : brk k ≤ t) (hhi : t < brk (k + 1)) : stepIndex t = k := by
   have ht : t < (1 : ℝ) := lt_trans hhi (brk_lt_one (k + 1))
-  have hspec := brk_stepIndex_lt ht
-  have hle : stepIndex t ≤ k := by
-    rw [stepIndex_eq_find ht]
-    exact Nat.find_min' (exists_brk_gt ht) (by simpa using hhi)
-  by_contra hne
-  have hlt : stepIndex t < k := lt_of_le_of_ne hle hne
-  have hsucc : stepIndex t + 1 ≤ k := Nat.succ_le_of_lt hlt
-  have hmono : brk (stepIndex t + 1) ≤ brk k := brk_strictMono.monotone hsucc
+  rw [stepIndex_eq_find ht, Nat.find_eq_iff]
+  refine ⟨by simpa using hhi, ?_⟩
+  intro m hm hlt
+  have hle : m + 1 ≤ k := by omega
+  have hmono : brk (m + 1) ≤ brk k := brk_strictMono.monotone hle
   linarith
 
 /-- The affine parameter of `t` in the `k`-th subinterval. -/
@@ -130,89 +102,35 @@ private lemma segAffine_denom_pos (k : ℕ) : 0 < brk (k + 1) - brk k := by
   have h := brk_strictMono (Nat.lt_succ_self k)
   linarith
 
-private lemma segAffine_mem_Icc {k : ℕ} {t : ℝ} (hlo : brk k ≤ t) (hhi : t ≤ brk (k + 1)) :
-    segAffine k t ∈ Icc (0 : ℝ) 1 := by
-  have hden : 0 < brk (k + 1) - brk k := segAffine_denom_pos k
-  refine ⟨?_, ?_⟩
-  · rw [segAffine, div_nonneg_iff]
-    left
-    exact ⟨by linarith, hden.le⟩
-  · rw [segAffine, div_le_one hden]
-    linarith
+private lemma continuous_segAffine (k : ℕ) : Continuous (fun t : I => segAffine k (t : ℝ)) := by
+  unfold segAffine
+  exact (continuous_subtypeVal.sub continuous_const).div_const _
 
-/-- The continuous map from `I` to `I` sending `t` to the clamped affine parameter in the `k`-th
-subinterval. -/
-private def localParam (k : ℕ) (t : I) : I :=
-  Set.projIcc (0 : ℝ) 1 zero_le_one (segAffine k (t : ℝ))
+private lemma segAffine_brk (k : ℕ) : segAffine k (brk k) = 0 := by
+  simp [segAffine]
 
-private lemma continuous_localParam (k : ℕ) : Continuous (localParam k) := by
-  unfold localParam segAffine
-  have h1 : Continuous (fun t : I => (t : ℝ) - brk k) :=
-    continuous_subtypeVal.sub continuous_const
-  have h2 : Continuous (fun t : I => ((t : ℝ) - brk k) / (brk (k + 1) - brk k)) :=
-    h1.div_const _
-  exact continuous_projIcc.comp h2
-
-private lemma localParam_eq_of_mem {k : ℕ} {t : I} (hlo : brk k ≤ t) (hhi : t ≤ brk (k + 1)) :
-    localParam k t = ⟨segAffine k t, segAffine_mem_Icc hlo hhi⟩ := by
-  unfold localParam
-  exact Set.projIcc_of_mem zero_le_one (segAffine_mem_Icc hlo hhi)
-
-private lemma localParam_zero (k : ℕ) : localParam k 0 = zeroI := by
-  have hbrk_nonneg : (0 : ℝ) ≤ brk k := by
-    rw [brk]
-    positivity
-  have hle : segAffine k 0 ≤ (0 : ℝ) := by
-    rw [segAffine, div_nonpos_iff]
-    exact Or.inr ⟨by linarith, (segAffine_denom_pos k).le⟩
-  have h := Set.projIcc_eq_left (a := (0 : ℝ)) (b := 1) (by norm_num) (x := segAffine k 0)
-  change Set.projIcc (0 : ℝ) 1 zero_le_one (segAffine k 0) = zeroI
-  rw [h.mpr hle]
-  apply Subtype.ext
-  rfl
-
-private lemma localParam_one {k : ℕ} (t : I) (ht : (t : ℝ) = brk (k + 1)) :
-    localParam k t = oneI := by
-  have hlo : brk k ≤ (t : ℝ) := by
-    rw [ht]
-    exact (brk_strictMono (Nat.lt_succ_self k)).le
-  have hhi : (t : ℝ) ≤ brk (k + 1) := by rw [ht]
-  rw [localParam_eq_of_mem hlo hhi]
-  apply Subtype.ext
-  change segAffine k t = 1
-  rw [segAffine, ht]
-  exact div_self (segAffine_denom_pos k).ne'
-
-private lemma localParam_succ_eq_zero {k : ℕ} (t : I) (ht : (t : ℝ) = brk (k + 1)) :
-    localParam (k + 1) t = zeroI := by
-  have hlo : brk (k + 1) ≤ (t : ℝ) := by rw [ht]
-  have hhi : (t : ℝ) ≤ brk ((k + 1) + 1) := by
-    rw [ht]
-    exact (brk_strictMono (Nat.lt_succ_self (k + 1))).le
-  rw [localParam_eq_of_mem hlo hhi]
-  apply Subtype.ext
-  change segAffine (k + 1) t = 0
-  rw [segAffine, ht, sub_self, zero_div]
+private lemma segAffine_brk_succ (k : ℕ) : segAffine k (brk (k + 1)) = 1 := by
+  have hne : brk (k + 1) - brk k ≠ 0 := (segAffine_denom_pos k).ne'
+  unfold segAffine
+  field_simp [hne]
 
 variable {z : ℕ → X} {q : ∀ k, Path (z k) (z (k + 1))}
 
-/-- The `k`-th path, reparametrized on `I` and mapped to the one-point compactification. -/
+/-- The `k`-th path, reparametrized on `I` by `Path.extend` and mapped to the one-point
+compactification. -/
 private def piece (q : ∀ k, Path (z k) (z (k + 1))) (k : ℕ) (t : I) : OnePoint X :=
-  ((q k) (localParam k t) : OnePoint X)
+  ((q k).extend (segAffine k (t : ℝ)) : OnePoint X)
 
 private lemma continuous_piece (q : ∀ k, Path (z k) (z (k + 1))) (k : ℕ) :
     Continuous (piece q k) :=
-  OnePoint.continuous_coe.comp ((q k).continuous.comp (continuous_localParam k))
+  OnePoint.continuous_coe.comp ((q k).continuous_extend.comp (continuous_segAffine k))
 
 private lemma piece_succ_endpoint {k : ℕ} (t : I) (ht : (t : ℝ) = brk (k + 1)) :
     piece q (k + 1) t = piece q k t := by
   unfold piece
-  rw [localParam_succ_eq_zero t ht, localParam_one t ht]
-  have h1 : (q (k + 1)) zeroI = z (k + 1) := by
-    simp [zeroI]
-  have h2 : (q k) oneI = z (k + 1) := by
-    simp [oneI]
-  rw [h1, h2]
+  have h0 : segAffine (k + 1) (t : ℝ) = 0 := by rw [ht]; exact segAffine_brk (k + 1)
+  have h1 : segAffine k (t : ℝ) = 1 := by rw [ht]; exact segAffine_brk_succ k
+  rw [h0, h1, Path.extend_zero, Path.extend_one]
 
 /-- The concatenated map to the one-point compactification, with `rayOnePoint 1 = ∞`. -/
 private noncomputable def rayOnePoint (z : ℕ → X) (q : ∀ k, Path (z k) (z (k + 1)))
@@ -225,22 +143,14 @@ private lemma rayOnePoint_eq_piece_of_mem {k : ℕ} {t : I}
   have ht1 : (t : ℝ) < 1 := lt_of_le_of_lt hhi (brk_lt_one (k + 1))
   rcases eq_or_lt_of_le hhi with hEq | hlt
   · have hstep : stepIndex (t : ℝ) = k + 1 := by
-      refine stepIndex_eq_of_mem (k := k + 1) t.property.1 ?_ ?_
+      refine stepIndex_eq_of_mem (k := k + 1) ?_ ?_
       · rw [hEq]
       · rw [hEq]
         exact brk_strictMono (Nat.lt_succ_self (k + 1))
     rw [rayOnePoint, dite_eq_left ht1, hstep]
     exact piece_succ_endpoint (q := q) t hEq
-  · have hstep : stepIndex (t : ℝ) = k := stepIndex_eq_of_mem t.property.1 hlo hlt
+  · have hstep : stepIndex (t : ℝ) = k := stepIndex_eq_of_mem hlo hlt
     rw [rayOnePoint, dite_eq_left ht1, hstep]
-
-private lemma isClosed_interval_I (k : ℕ) :
-    IsClosed {t : I | brk k ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 1)} := by
-  have h := (isClosed_Icc (a := brk k) (b := brk (k + 1))).preimage
-    (f := fun t : I => (t : ℝ)) continuous_subtypeVal
-  convert h using 1
-  ext t
-  simp [Set.mem_Icc]
 
 private lemma continuousOn_rayOnePoint_interval (k : ℕ) :
     ContinuousOn (rayOnePoint z q) {t : I | brk k ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 1)} := by
@@ -249,73 +159,54 @@ private lemma continuousOn_rayOnePoint_interval (k : ℕ) :
     fun t ht => rayOnePoint_eq_piece_of_mem ht.1 ht.2
   exact (continuous_piece q k).continuousOn.congr hEq
 
+private lemma continuousOn_rayOnePoint_Iic (k : ℕ) :
+    ContinuousOn (rayOnePoint z q) {t : I | (t : ℝ) ≤ brk (k + 1)} := by
+  induction k with
+  | zero =>
+      have hEq : EqOn (rayOnePoint z q) (piece q 0) {t : I | (t : ℝ) ≤ brk 1} := by
+        intro t ht
+        refine rayOnePoint_eq_piece_of_mem (k := 0) (t := t) ?_ ht
+        simpa [brk_zero] using t.property.1
+      exact (continuous_piece q 0).continuousOn.congr hEq
+  | succ k ih =>
+      have hclosed1 : IsClosed {t : I | (t : ℝ) ≤ brk (k + 1)} :=
+        isClosed_Iic.preimage continuous_subtypeVal
+      have hclosed2 : IsClosed {t : I | brk (k + 1) ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 2)} :=
+        isClosed_Icc.preimage continuous_subtypeVal
+      have hcont2 : ContinuousOn (rayOnePoint z q)
+          {t : I | brk (k + 1) ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 2)} :=
+        continuousOn_rayOnePoint_interval (z := z) (q := q) (k + 1)
+      have hunion : ({t : I | (t : ℝ) ≤ brk (k + 2)} : Set I) =
+          {t : I | (t : ℝ) ≤ brk (k + 1)} ∪
+            {t : I | brk (k + 1) ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 2)} := by
+        have hle : brk (k + 1) ≤ brk (k + 2) :=
+          (brk_strictMono (Nat.lt_succ_self (k + 1))).le
+        have h := Set.Iic_union_Icc_eq_Iic (a := brk (k + 1)) (b := brk (k + 2)) hle
+        have h' := congrArg (Set.preimage (fun t : I => (t : ℝ))) h
+        rw [Set.preimage_union] at h'
+        change ({t : I | (t : ℝ) ≤ brk (k + 1)} ∪
+          {t : I | brk (k + 1) ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 2)}) =
+            {t : I | (t : ℝ) ≤ brk (k + 2)} at h'
+        exact h'.symm
+      rw [hunion]
+      exact ih.union_of_isClosed hcont2 hclosed1 hclosed2
+
 private lemma continuousAt_rayOnePoint_of_lt {t : I} (ht : (t : ℝ) < 1) :
     ContinuousAt (rayOnePoint z q) t := by
-  have h0 : (0 : ℝ) ≤ t := t.property.1
-  have hlo : brk (stepIndex (t : ℝ)) ≤ (t : ℝ) := brk_stepIndex_le h0 ht
-  have hhi : (t : ℝ) < brk (stepIndex (t : ℝ) + 1) := brk_stepIndex_lt ht
-  set k := stepIndex (t : ℝ)
-  rcases lt_or_eq_of_le hlo with hgt | hEq
-  · -- interior of the `k`-th interval
-    let U : Set I := {s : I | brk k < (s : ℝ) ∧ (s : ℝ) < brk (k + 1)}
-    have hUopen : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
-    have htU : t ∈ U := ⟨hgt, hhi⟩
-    have hsub : U ⊆ {s : I | brk k ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk (k + 1)} := by
-      intro s hs
-      exact ⟨hs.1.le, hs.2.le⟩
-    exact (continuousOn_rayOnePoint_interval (z := z) (q := q) k).continuousAt
-      (Filter.mem_of_superset (hUopen.mem_nhds htU) hsub)
-  · -- at the breakpoint `t = brk k`
-    by_cases hk : k = 0
-    · have ht0 : t = 0 := by
-        apply Subtype.ext
-        change (t : ℝ) = 0
-        rw [← hEq, hk, brk_zero]
-      let U : Set I := {s : I | (s : ℝ) < brk 1}
-      have hUopen : IsOpen U := isOpen_Iio.preimage continuous_subtypeVal
-      have htU : t ∈ U := by
-        rw [ht0]
-        change (0 : ℝ) < brk 1
-        norm_num [brk]
-      have hsub : U ⊆ {s : I | brk 0 ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk 1} := by
-        intro s hs
-        exact ⟨by simpa [brk_zero] using s.property.1, hs.le⟩
-      exact (continuousOn_rayOnePoint_interval (z := z) (q := q) 0).continuousAt
-        (Filter.mem_of_superset (hUopen.mem_nhds htU) hsub)
-    · have hkpos : 0 < k := Nat.pos_of_ne_zero hk
-      have hprev : brk (k - 1) < (t : ℝ) := by
-        rw [← hEq]
-        have hk' : k - 1 + 1 = k := Nat.sub_add_cancel (by omega : 1 ≤ k)
-        simpa [hk'] using brk_strictMono (Nat.lt_succ_self (k - 1))
-      have hnext : (t : ℝ) < brk (k + 1) := hhi
-      let U : Set I := {s : I | brk (k - 1) < (s : ℝ) ∧ (s : ℝ) < brk (k + 1)}
-      have hUopen : IsOpen U := isOpen_Ioo.preimage continuous_subtypeVal
-      have htU : t ∈ U := ⟨hprev, hnext⟩
-      have hsub : U ⊆ {s : I | brk (k - 1) ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk ((k - 1) + 1)} ∪
-          {s : I | brk k ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk (k + 1)} := by
-        intro s hs
-        have hk' : k - 1 + 1 = k := Nat.sub_add_cancel (by omega : 1 ≤ k)
-        rcases le_total (s : ℝ) (brk k) with hle | hge
-        · left
-          refine ⟨hs.1.le, ?_⟩
-          rw [hk']
-          exact hle
-        · right
-          exact ⟨hge, hs.2.le⟩
-      have hcontUnion : ContinuousOn (rayOnePoint z q)
-          ({s : I | brk (k - 1) ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk ((k - 1) + 1)} ∪
-            {s : I | brk k ≤ (s : ℝ) ∧ (s : ℝ) ≤ brk (k + 1)}) :=
-        (continuousOn_rayOnePoint_interval (z := z) (q := q) (k - 1)).union_of_isClosed
-          (continuousOn_rayOnePoint_interval (z := z) (q := q) k)
-          (isClosed_interval_I (k - 1)) (isClosed_interval_I k)
-      exact hcontUnion.continuousAt (Filter.mem_of_superset (hUopen.mem_nhds htU) hsub)
+  obtain ⟨k, hk⟩ := exists_brk_gt ht
+  have hopen : IsOpen {s : I | (s : ℝ) < brk (k + 1)} :=
+    isOpen_Iio.preimage continuous_subtypeVal
+  have hmem : {s : I | (s : ℝ) ≤ brk (k + 1)} ∈ 𝓝 t :=
+    Filter.mem_of_superset (hopen.mem_nhds hk) (fun s hs => (le_of_lt hs : (s : ℝ) ≤ brk (k + 1)))
+  exact (continuousOn_rayOnePoint_Iic (z := z) (q := q) k).continuousAt hmem
 
 private lemma rayOnePoint_zero : rayOnePoint z q 0 = (z 0 : OnePoint X) := by
   rw [rayOnePoint_eq_piece_of_mem (k := 0) (t := 0)
     (by simp [brk_zero]) (by simp [brk])]
   unfold piece
-  rw [localParam_zero]
-  simp [zeroI]
+  have h0 : segAffine 0 ((0 : I) : ℝ) = 0 := by
+    simpa [brk_zero] using segAffine_brk 0
+  rw [h0, Path.extend_zero]
 
 private lemma rayOnePoint_one : rayOnePoint z q 1 = ∞ := by
   unfold rayOnePoint
@@ -330,19 +221,16 @@ private lemma continuousAt_rayOnePoint_one
   rw [OnePoint.le_nhds_infty]
   intro K _hKclosed hKcompact
   rw [Filter.mem_map]
-  let F : Finset (Unit × ℕ) :=
-    (LocallyFinite.finite_nonempty_inter_compact hfin hKcompact).toFinset
-  let N : ℕ := F.sup fun ik : Unit × ℕ => ik.2
+  let F : Set (Unit × ℕ) := {ik | (range (q ik.2) ∩ K).Nonempty}
+  have hFfin : F.Finite := hfin.finite_nonempty_inter_compact hKcompact
+  have hbdd : BddAbove (Prod.snd '' F) := (hFfin.image Prod.snd).bddAbove
+  obtain ⟨N, hNbound⟩ := hbdd
   have hN : ∀ k : ℕ, N < k → Disjoint (range (q k)) K := by
     intro k hk
     rw [Set.disjoint_left]
     intro y hyq hyK
-    have hmem : ((), k) ∈ F := by
-      change ((), k) ∈ (LocallyFinite.finite_nonempty_inter_compact hfin hKcompact).toFinset
-      rw [Set.Finite.mem_toFinset]
-      exact ⟨y, hyq, hyK⟩
-    have hle : k ≤ N := Finset.le_sup (f := fun ik : Unit × ℕ => ik.2) hmem
-    omega
+    have hmem : k ∈ (Prod.snd '' F) := ⟨((), k), ⟨y, hyq, hyK⟩, rfl⟩
+    exact (not_lt_of_ge (hNbound hmem)) hk
   let U0 : Set I := {t : I | brk (N + 1) < (t : ℝ)}
   have hU0open : IsOpen U0 := isOpen_Ioi.preimage continuous_subtypeVal
   have h1mem : (1 : I) ∈ U0 := by
@@ -353,22 +241,25 @@ private lemma continuousAt_rayOnePoint_one
     change brk (N + 1) < (t : ℝ) at ht
     by_cases ht1 : (t : ℝ) < 1
     · have hstep_gt : N < stepIndex (t : ℝ) := by
-        by_contra hnot
-        have hle : stepIndex (t : ℝ) ≤ N := le_of_not_gt hnot
-        have hsup : stepIndex (t : ℝ) + 1 ≤ N + 1 := Nat.succ_le_succ hle
-        have hmono : brk (stepIndex (t : ℝ) + 1) ≤ brk (N + 1) :=
-          brk_strictMono.monotone hsup
-        have hlt := brk_stepIndex_lt ht1
+        rw [stepIndex_eq_find ht1, Nat.lt_find_iff]
+        intro m hm hlt
+        have hle : m + 1 ≤ N + 1 := by omega
+        have hmono : brk (m + 1) ≤ brk (N + 1) := brk_strictMono.monotone hle
         linarith
       have hval : rayOnePoint z q t = piece q (stepIndex (t : ℝ)) t := by
         unfold rayOnePoint
         rw [dite_eq_left ht1]
       change rayOnePoint z q t ∈ (↑) '' Kᶜ ∪ {∞}
       rw [hval]
-      refine Or.inl ⟨(q (stepIndex (t : ℝ)) (localParam (stepIndex (t : ℝ)) t)), ?_, rfl⟩
+      unfold piece
+      refine Or.inl ⟨(q (stepIndex (t : ℝ))).extend
+        (segAffine (stepIndex (t : ℝ)) t), ?_, rfl⟩
       intro hmemK
-      exact Set.disjoint_left.mp (hN (stepIndex (t : ℝ)) hstep_gt)
-        ⟨localParam (stepIndex (t : ℝ)) t, rfl⟩ hmemK
+      have hxrange : (q (stepIndex (t : ℝ))).extend
+          (segAffine (stepIndex (t : ℝ)) t) ∈ range (q (stepIndex (t : ℝ))) := by
+        rw [← Path.extend_range]
+        exact ⟨_, rfl⟩
+      exact Set.disjoint_left.mp (hN (stepIndex (t : ℝ)) hstep_gt) hxrange hmemK
     · have ht_eq : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt ht1))
       change rayOnePoint z q t ∈ ((↑) '' Kᶜ ∪ {∞})
       rw [ht_eq, rayOnePoint_one]
@@ -419,3 +310,4 @@ theorem exists_injective_path_to_infty (hX : ∀ x : X, ¬IsCompact (connectedCo
 end Existence
 
 end TauCeti
+
