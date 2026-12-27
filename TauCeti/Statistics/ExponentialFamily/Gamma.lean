@@ -92,20 +92,7 @@ variable {a r η t : ℝ}
 theorem isMinimalExponentialFamily_gammaMeasure (ha : 0 < a) (hr : 0 < r) :
     IsMinimalExponentialFamily (gammaMeasure a r) id := by
   have _ : IsProbabilityMeasure (gammaMeasure a r) := isProbabilityMeasure_gammaMeasure ha hr
-  rw [isMinimalExponentialFamily_iff]
-  intro u hu c hc
-  have hsub : {x : ℝ | ⟪u, id x⟫ = c} ⊆ {c / u} := by
-    intro x hx
-    simp only [mem_ofPred_eq, id_eq, RCLike.inner_apply, conj_trivial, mem_singleton_iff] at hx ⊢
-    exact eq_div_of_mul_eq hu hx
-  have hnull : gammaMeasure a r {x : ℝ | ⟪u, id x⟫ = c} = 0 :=
-    measure_mono_null hsub (withDensity_absolutelyContinuous volume (gammaPDF a r)
-      (measure_singleton (c / u)))
-  have hcompl : gammaMeasure a r {x : ℝ | ⟪u, id x⟫ = c}ᶜ = 0 := ae_iff.mp hc
-  have huniv : gammaMeasure a r univ = 0 := by
-    rw [← union_compl_self {x : ℝ | ⟪u, id x⟫ = c}]
-    exact measure_union_null hnull hcompl
-  exact one_ne_zero (measure_univ (μ := gammaMeasure a r) ▸ huniv)
+  exact isMinimalExponentialFamily_id_of_nullSingletonClass (gammaMeasure a r)
 
 /-- The natural parameter space of `gammaMeasure a r` is the open half-line `Iio r`, so the
 known-shape Gamma family is regular. -/
@@ -202,31 +189,16 @@ range has nonempty interior whenever it is nonempty. -/
 theorem isCompleteStatistic_id_gammaMeasure {Θ : Type*} (ha : 0 < a) (r : Θ → ℝ)
     (hr : ∀ θ, 0 < r θ) (hint : (range r).Nonempty → (interior (range r)).Nonempty) :
     IsCompleteStatistic (fun θ ↦ gammaMeasure a (r θ)) id := by
-  let V : Set ℝ := (fun x ↦ 1 - x) '' range r
-  have hV_int : V.Nonempty → (interior V).Nonempty := by
-    intro hne
-    have hU : (range r).Nonempty := hne.of_image
-    have himg : interior V = (Homeomorph.subLeft (1 : ℝ)) '' interior (range r) := by
-      simpa [V, Homeomorph.subLeft] using
-        (Homeomorph.subLeft (1 : ℝ)).image_interior (range r) |>.symm
-    rw [himg]
-    exact (hint hU).image _
-  have hVN : V ⊆ naturalParameterSpace (gammaMeasure a 1) id := by
-    rw [naturalParameterSpace_gammaMeasure ha one_pos]
-    rintro _ ⟨_, ⟨θ, rfl⟩, rfl⟩
+  refine isCompleteStatistic_of_eq_exponentialFamilyMeasure (gammaMeasure a 1)
+    (fun θ ↦ 1 - r θ) (fun θ ↦ ?_) (fun θ ↦ ?_) fun hne ↦ ?_
+  · have hlt : 1 - r θ < 1 := sub_lt_self 1 (hr θ)
+    rw [exponentialFamilyMeasure_gammaMeasure ha one_pos hlt, sub_sub_cancel]
+  · rw [naturalParameterSpace_gammaMeasure ha one_pos]
     exact sub_lt_self 1 (hr θ)
-  have hcomp := isCompleteStatistic_exponentialFamilyMeasure (ν := gammaMeasure a 1) id V hV_int hVN
-  rw [isCompleteStatistic_iff] at hcomp ⊢
-  intro g hg hzero θ
-  have hzero' : ∀ η : V, Integrable (g ∘ id) (exponentialFamilyMeasure (gammaMeasure a 1) id η.val)
-      ∧ ∫ x, g (id x) ∂exponentialFamilyMeasure (gammaMeasure a 1) id η.val = 0 := by
-    rintro ⟨η, _, ⟨θ', rfl⟩, rfl⟩
-    have hlt : 1 - r θ' < 1 := sub_lt_self 1 (hr θ')
-    simpa [exponentialFamilyMeasure_gammaMeasure ha one_pos hlt] using hzero θ'
-  have hmem : 1 - r θ ∈ V := ⟨r θ, ⟨θ, rfl⟩, rfl⟩
-  have hlt : 1 - r θ < 1 := sub_lt_self 1 (hr θ)
-  simpa [exponentialFamilyMeasure_gammaMeasure ha one_pos hlt] using
-    hcomp g hg hzero' ⟨1 - r θ, hmem⟩
+  · have hrange : range (fun θ ↦ 1 - r θ) = Homeomorph.subLeft (1 : ℝ) '' range r := by
+      simp only [← range_comp, Function.comp_def, Homeomorph.coe_subLeft]
+    rw [hrange, ← (Homeomorph.subLeft (1 : ℝ)).image_interior]
+    exact (hint (hrange ▸ hne).of_image).image _
 
 end Single
 
@@ -258,6 +230,11 @@ theorem naturalParameterSpace_pi_gammaMeasure [Nonempty ι] (ha : ∀ i, 0 < a i
   rw [← naturalParameterSpace_map (by fun_prop), map_sum_pi_gammaMeasure ha hr,
     naturalParameterSpace_gammaMeasure (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr]
 
+private lemma logPartition_pi_gammaMeasure_eq [Nonempty ι] (ha : ∀ i, 0 < a i) (hr : 0 < r) :
+    logPartition (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) =
+      logPartition (gammaMeasure (∑ i, a i) r) id := by
+  rw [← logPartition_map (by fun_prop), map_sum_pi_gammaMeasure ha hr]
+
 /-- For a finite sample of known-shape Gamma laws of rate `r`, the log partition function of the
 coordinate sum at `η < r` is `-(∑ i, a i) * log (1 - η / r)`. -/
 @[simp]
@@ -268,21 +245,16 @@ theorem logPartition_pi_gammaMeasure (ha : ∀ i, 0 < a i) (hr : 0 < r) (hη : �
   · have _ : ∀ i, IsProbabilityMeasure (gammaMeasure (a i) r) :=
       fun i ↦ isProbabilityMeasure_gammaMeasure (ha i) hr
     simp [logPartition_def]
-  · rw [← logPartition_map (by fun_prop), map_sum_pi_gammaMeasure ha hr,
+  · rw [logPartition_pi_gammaMeasure_eq ha hr,
       logPartition_gammaMeasure (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr hη]
 
 /-- A nonempty finite sample of known-shape Gamma laws with the coordinate sum as canonical
 statistic forms a minimal exponential family. -/
 theorem isMinimalExponentialFamily_pi_gammaMeasure [Nonempty ι] (ha : ∀ i, 0 < a i) (hr : 0 < r) :
     IsMinimalExponentialFamily (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) := by
-  have hsum : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
-  have hmin := isMinimalExponentialFamily_gammaMeasure hsum hr
-  rw [isMinimalExponentialFamily_iff] at hmin ⊢
-  intro u hu c hc
-  refine hmin u hu c ?_
-  rw [← map_sum_pi_gammaMeasure ha hr,
-    ae_map_iff (by fun_prop) (measurableSet_eq_fun (by fun_prop) measurable_const)]
-  exact hc
+  rw [← isMinimalExponentialFamily_map_iff (by fun_prop), map_sum_pi_gammaMeasure ha hr]
+  exact isMinimalExponentialFamily_gammaMeasure
+    (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr
 
 /-- Under the tilted Gamma product at `η < r`, the expected coordinate sum is
 `(∑ i, a i) / (r - η)`. -/
@@ -295,12 +267,8 @@ theorem integral_sum_exponentialFamilyMeasure_pi_gammaMeasure (ha : ∀ i, 0 < a
   · simp
   · have hsum : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
     rw [exponentialFamilyMeasure_pi_gammaMeasure ha hr hη]
-    have hmap := integral_map (μ := Measure.pi fun i ↦ gammaMeasure (a i) (r - η))
-      (φ := fun x : ι → ℝ ↦ ∑ i, x i) (f := fun y : ℝ ↦ y) (by fun_prop)
-      measurable_id.aestronglyMeasurable
-    rw [map_sum_pi_gammaMeasure ha (sub_pos.mpr hη), integral_id_gammaMeasure hsum (sub_pos.mpr hη)]
-      at hmap
-    exact hmap.symm
+    exact HasLaw.integral_gammaMeasure ⟨by fun_prop, map_sum_pi_gammaMeasure ha (sub_pos.mpr hη)⟩
+      hsum (sub_pos.mpr hη)
 
 /-- For a nonempty finite sample of known-shape Gamma laws, an interior natural parameter `η < r`
 maximizes the log likelihood of the total observation `t` on `Iio r` if and only if `0 < t` and
@@ -310,12 +278,9 @@ theorem isMaxOn_logLikelihood_pi_gammaMeasure_iff [Nonempty ι] (ha : ∀ i, 0 <
     IsMaxOn (fun ζ ↦ ζ * t -
         logPartition (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) ζ) (Iio r) η ↔
       0 < t ∧ η = r - (∑ i, a i) / t := by
-  have hsum : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
-  have hlp : logPartition (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) =
-      logPartition (gammaMeasure (∑ i, a i) r) id := by
-    rw [← logPartition_map (by fun_prop), map_sum_pi_gammaMeasure ha hr]
-  rw [hlp]
-  exact isMaxOn_logLikelihood_gammaMeasure_iff hsum hr hη
+  rw [logPartition_pi_gammaMeasure_eq ha hr]
+  exact isMaxOn_logLikelihood_gammaMeasure_iff
+    (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr hη
 
 /-- For a nonempty finite sample of known-shape Gamma laws, the log likelihood of the total
 observation `t` attains a maximum on `Iio r` if and only if `0 < t`. -/
@@ -324,12 +289,9 @@ theorem exists_isMaxOn_logLikelihood_pi_gammaMeasure_iff [Nonempty ι] (ha : ∀
     (∃ η ∈ Iio r, IsMaxOn (fun ζ ↦ ζ * t -
         logPartition (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) ζ) (Iio r) η) ↔
       0 < t := by
-  have hsum : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
-  have hlp : logPartition (Measure.pi fun i ↦ gammaMeasure (a i) r) (fun x ↦ ∑ i, x i) =
-      logPartition (gammaMeasure (∑ i, a i) r) id := by
-    rw [← logPartition_map (by fun_prop), map_sum_pi_gammaMeasure ha hr]
-  rw [hlp]
-  exact exists_isMaxOn_logLikelihood_gammaMeasure_iff hsum hr
+  rw [logPartition_pi_gammaMeasure_eq ha hr]
+  exact exists_isMaxOn_logLikelihood_gammaMeasure_iff
+    (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr
 
 /-- The coordinate sum is sufficient for any family of finite products of known-shape Gamma laws
 with positive rates. -/
