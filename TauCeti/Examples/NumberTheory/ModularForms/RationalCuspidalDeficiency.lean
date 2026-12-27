@@ -124,7 +124,8 @@ theorem hasCuspidalExpansionOver_discriminant :
   periodic j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
-    exact ModularForm.periodic_discriminant
+    simpa only [Nat.cast_one] using
+      ModularForm.periodic_natCast_discriminant_comp_ofComplex 1
   bounded j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     exact ModularForm.discriminant_isZeroAtImInfty.isBoundedAtImInfty
