@@ -76,7 +76,6 @@ This file records general-purpose facts about open subsets of schemes.
   affine charts `Spec R ⟶ X` and their precomposites with `Spec.map φ`.
 * `AlgebraicGeometry.Spec.map_appLE_basicOpen_algebraMap`: the section map of a spectral
   morphism on principal opens sends a numerator to its ring-map image.
-* `AlgebraicGeometry.Scheme.Hom.preimage_eq_of_base_eq`: `f ⁻¹ᵁ U` only depends on `f.base`.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
@@ -875,10 +874,6 @@ theorem Spec.map_appLE_basicOpen_algebraMap {R S : CommRingCat.{u}} (f : R ⟶ S
   exact (ConcreteCategory.congr_hom (Spec.map_appLE f e) _).trans
     ((DFunLike.congr_fun (StructureSheaf.comap_basicOpen f.hom a) _).trans
       (IsLocalization.map_eq _ x))
-
-/-- Morphisms with the same underlying map have the same preimages of opens. -/
-theorem Scheme.Hom.preimage_eq_of_base_eq {g : X ⟶ Y} (h : f.base = g.base) (U : Y.Opens) :
-    f ⁻¹ᵁ U = g ⁻¹ᵁ U := congrArg (fun b ↦ (TopologicalSpace.Opens.map b).obj U) h
 
 /-- Equal morphisms induce the same maps on sections `Γ(Y, U) ⟶ Γ(X, V)`. Unlike rewriting along
 `f = g`, this applies when the proofs of `V ≤ f ⁻¹ᵁ U` and of `V ≤ g ⁻¹ᵁ U` are unrelated. -/

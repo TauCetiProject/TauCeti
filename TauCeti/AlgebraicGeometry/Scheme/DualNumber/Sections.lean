@@ -138,6 +138,7 @@ private theorem ofDualNumberSections_bijective :
     simpa [Scheme.sheaf_map_apply] using congrArg fst (hcompat V W)
   obtain ⟨b, hb, -⟩ := X.sheaf.existsUnique_gluing' u U i hu (fun W ↦ (z W).snd) fun V W ↦ by
     simpa [Scheme.sheaf_map_apply] using congrArg snd (hcompat V W)
+  -- Restriction in `Y.sheaf` is that in `Y.presheaf` by `Scheme.sheaf_map_apply`, which is `rfl`.
   refine ⟨inl a + inr b, Y.sheaf.eq_of_locally_eq' (fun W ↦ g ⁻¹ᵁ u W) (g ⁻¹ᵁ U)
     (fun W ↦ (Opens.map g.base).map (i W)) ((g.preimage_mono hu).trans_eq (g.preimage_iSup _))
     _ _ fun W ↦ (g.map_ofDualNumberSections (i W) _).trans

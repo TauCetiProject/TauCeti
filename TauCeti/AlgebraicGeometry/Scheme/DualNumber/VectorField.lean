@@ -7,10 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
 public import TauCeti.AlgebraicGeometry.Scheme.DualNumber.Sections
-import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
 import TauCeti.AlgebraicGeometry.Scheme.DualNumber.UniversalHomeomorphism
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
-import TauCeti.RingTheory.Derivation.DualNumber
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -19,9 +18,11 @@ import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 Let `X` be a scheme over `Spec R` and `D` a vector field on `X`, an `R`-derivation of `𝒪_X`. For a
 morphism `g : Y ⟶ X` from a scheme over the dual numbers `R[ε]`, the *first-order flow* `flow` of
 `D` along `g` is the morphism `Y ⟶ X` which is `g` on points and `a ↦ g^♯ a + ε g^♯ (D a)` on
-functions. Composing flows adds vector fields (`comp_flow_eq_flow_add`). If `g` is the base change
-of `X`, then `D` is determined by its flow (`flow_injective`), and the flows are exactly the
-morphisms `Y ⟶ X` over `R` which are the identity along the section over `ε ↦ 0` (`exists_eq_flow`).
+functions. It is the translate of `g` by the derivation `a ↦ ε g^♯ (D a)` along the first-order
+thickening `ε = 0` in `Y` (`TauCeti.AlgebraicGeometry.addDerivation`). Composing flows adds vector
+fields (`comp_flow_eq_flow_add`). If `g` is the base change of `X`, then `D` is determined by its
+flow (`flow_injective`), and the flows are exactly the morphisms `Y ⟶ X` over `R` which are the
+identity along the section over `ε ↦ 0` (`exists_eq_flow`).
 
 ## References
 
@@ -30,7 +31,7 @@ morphisms `Y ⟶ X` over `R` which are the identity along the section over `ε �
 
 public noncomputable section
 
-open CategoryTheory Opposite TrivSqZeroExt DualNumber TauCeti TauCeti.AlgebraicGeometry
+open CategoryTheory Limits Opposite TrivSqZeroExt DualNumber TauCeti TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -39,76 +40,86 @@ namespace AlgebraicGeometry.Scheme.VectorField
 attribute [local instance] algebraOfOver
 
 variable {R : Type u} [CommRing R] {X Y : Scheme.{u}}
-  [X.Over (Spec (.of R))] [Y.Over (Spec (.of R[ε]))] (D E : X.VectorField R) (g : Y ⟶ X)
+  [X.Over (Spec (.of R))] [Y.Over (Spec (.of R[ε]))] (D E : X.VectorField R)
 
-/-- The ring map `a ↦ g^♯ a + ε g^♯ (D a)` on the functions on an open. -/
-private def flowApp (U : X.Opens) : Γ(X, U) →+* Γ(Y, g ⁻¹ᵁ U) :=
-  (g.ofDualNumberSections R U).comp ((D.app U).toDualNumberAut.toRingHom.comp (inlHom _ _))
+variable (R Y) in
+/-- The inclusion of the closed subscheme `ε = 0` of a scheme `Y` over `R[ε]`. -/
+private abbrev epsZeroι :
+    pullback (Y ↘ Spec (.of R[ε])) (Spec.map (CommRingCat.ofHom (fstHom R R R : R[ε] →+* R))) ⟶ Y :=
+  pullback.fst _ _
 
-private theorem flowApp_apply (U : X.Opens) (a : Γ(X, U)) :
-    flowApp D g U a = g.app U a +
-      (Y.baseRingToStructurePresheaf R[ε]).app (op (g ⁻¹ᵁ U)) ε * g.app U (D.app U a) := by
-  simp [flowApp, g.ofDualNumberSections_apply, -baseRingToStructurePresheaf_app]
+private theorem epsZeroι_app_eps (U : Y.Opens) :
+    (epsZeroι R Y).app U ((Y.baseRingToStructurePresheaf R[ε]).app (op U) ε) = 0 := by
+  rw [Scheme.Hom.app_eq_appLE, baseRingToStructurePresheaf_app_comp_appLE_apply pullback.condition,
+    RingHom.coe_coe, fstHom_apply, fst_eps, map_zero]
 
-/-- The first-order flow, as a morphism of ringed spaces. -/
-private def flowHom : Y.toPresheafedSpace ⟶ X.toPresheafedSpace where
-  base := g.base
-  c.app V := CommRingCat.ofHom (flowApp D g V.unop)
-  c.naturality U V i := by
-    ext a
-    have h : (D.app V.unop).toDualNumberAut (inl (X.presheaf.map i.unop.op a)) =
-        (X.presheaf.map i.unop.op).hom.toIntAlgHom.dualNumberMap
-          ((D.app U.unop).toDualNumberAut (inl a)) :=
-      TrivSqZeroExt.ext (by simp) (by simpa using D.app_map i.unop a)
-    -- By definition `flowApp D g` is `ofDualNumberSections` after `a ↦ a + ε (D a)`.
-    exact (congrArg _ h).trans (g.map_ofDualNumberSections i.unop _).symm
+/-- The derivation `x ↦ ε g^♯ (D x)` from `𝒪_X` to the ideal of `ε = 0` in `𝒪_Y`, over the
+restriction `a` of `g : Y ⟶ X` to `ε = 0`. -/
+private def liftDerivation {g : Y ⟶ X} {a} (hg : epsZeroι R Y ≫ g = a) :
+    LiftDerivation (epsZeroι R Y) a (X ↘ Spec (.of R)) where
+  val V U x := (Y.baseRingToStructurePresheaf R[ε]).app (op U.val) ε *
+    g.appLE V U.val (le_preimage_of_preimage_le_of_comp_eq hg U.property) (D.app V x)
+  property := (mem_liftDerivations ..).2 {
+    map_add V U h x y := by simp only [map_add, mul_add]
+    app_apply_eq_zero V U h x := by simp only [map_mul, epsZeroι_app_eps, zero_mul]
+    apply_map {V V' U U'} h h' hV hU x := by
+      have heps := presheaf_map_algebraMap (homOfLE hU) (ε : R[ε])
+      simp only [algebraMap_eq_baseRingToStructurePresheaf_app] at heps
+      simp only [map_mul, heps, D.app_map, ← CommRingCat.comp_apply, Scheme.Hom.map_appLE,
+        Scheme.Hom.appLE_map]
+    leibniz V U h x y x' y' hx hy := by
+      have hle := le_preimage_of_preimage_le_of_comp_eq hg h
+      -- `ε` kills the difference of two functions which agree on `ε = 0`.
+      have key {z z'} (hz : (epsZeroι R Y).app U z' = a.appLE V _ h z) :=
+        IsFirstOrderThickening.mul_eq_zero_of_app_eq_zero (epsZeroι R Y) (epsZeroι_app_eps U)
+          (t := g.appLE V U hle z - z') (by rw [map_sub, hz, app_appLE_of_comp_eq hg _ h, sub_self])
+      simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul]
+      linear_combination g.appLE V U hle (D.app V y) * key hx +
+        g.appLE V U hle (D.app V x) * key hy
+    map_appLE W V U h e s := by
+      have hs : D.app V ((X ↘ Spec (.of R)).appLE W V e s) = 0 :=
+        (D.app_apply V _).trans ((derivationOverSpecEquiv_symm_apply_d X R D _).symm.trans
+          (((derivationOverSpecEquiv X R _).symm D).d_hom_appLE W V e s))
+      simp only [hs, map_zero, mul_zero] }
 
-/-- The stalk maps of the flow are local: modulo the nilpotent `ε` they are those of `g`. -/
-private theorem isLocalHom_stalkMap_flowHom (y : Y) :
-    IsLocalHom ((flowHom D g).stalkMap y).hom := ⟨fun t ht ↦ by
-  obtain ⟨U, hy, a, rfl⟩ := X.presheaf.exists_germ_eq t
-  let γ := (Y.presheaf.germ (g ⁻¹ᵁ U) y hy).hom
-  have he : IsNilpotent (flowApp D g U a - g.app U a) := by
-    rw [flowApp_apply, add_sub_cancel_left]
-    exact (Commute.all _ _).isNilpotent_mul_right (isNilpotent_eps.map (CommRingCat.Hom.hom _))
-  have ht' : IsUnit (γ (flowApp D g U a)) :=
-    (PresheafedSpace.stalkMap_germ_apply (flowHom D g) U y hy a) ▸ ht
-  have hu := (he.map γ).neg.isUnit_add_left_of_commute ht' (Commute.all _ _)
-  rw [map_sub, neg_sub, add_sub_cancel] at hu
-  exact isUnit_of_map_unit (g.stalkMap y).hom _ ((g.germ_stalkMap_apply U y hy a) ▸ hu)⟩
+private theorem liftDerivation_val {g : Y ⟶ X} {a} (hg : epsZeroι R Y ≫ g = a) (V : X.Opens) (U)
+    (x : Γ(X, V)) : (liftDerivation D hg).val V U x =
+      (Y.baseRingToStructurePresheaf R[ε]).app (op U.val) ε *
+        g.appLE V U.val (le_preimage_of_preimage_le_of_comp_eq hg U.property) (D.app V x) := rfl
 
 /-- The **first-order flow** of a vector field `D` on `X` along `g : Y ⟶ X`, for `Y` over `R[ε]`:
 the morphism `Y ⟶ X` which is `g` on points and `a ↦ g^♯ a + ε g^♯ (D a)` on functions. -/
-def flow : Y ⟶ X := ⟨⟨flowHom D g, isLocalHom_stalkMap_flowHom D g⟩⟩
+def flow (g : Y ⟶ X) : Y ⟶ X := addDerivation g rfl (D.liftDerivation rfl)
 
 /-- The first-order flow along `g` is `g` on points. -/
-@[simp] theorem flow_base : (D.flow g).base = g.base := (rfl)
+@[simp] theorem flow_base (g : Y ⟶ X) : (D.flow g).base = g.base := by
+  rw [flow, addDerivation_base]
 
 /-- The preimage of an open under the first-order flow along `g` is its preimage under `g`. -/
-theorem flow_preimage (U : X.Opens) : D.flow g ⁻¹ᵁ U = g ⁻¹ᵁ U :=
-  (D.flow g).preimage_eq_of_base_eq (D.flow_base g) U
+theorem flow_preimage (g : Y ⟶ X) (U : X.Opens) : D.flow g ⁻¹ᵁ U = g ⁻¹ᵁ U := by
+  rw [flow, preimage_addDerivation]
 
-variable {g}
+variable {g : Y ⟶ X}
 
 /-- On functions, the first-order flow along `g` is `a ↦ g^♯ a + ε g^♯ (D a)`. -/
 theorem flow_appLE {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) (a : Γ(X, U)) :
     (D.flow g).appLE U V (hV.trans (D.flow_preimage g U).ge) a = g.appLE U V hV a +
       (Y.baseRingToStructurePresheaf R[ε]).app (op V) ε * g.appLE U V hV (D.app U a) := by
-  have heps := presheaf_map_algebraMap (homOfLE hV) (ε : R[ε])
-  simp only [algebraMap_eq_baseRingToStructurePresheaf_app] at heps
-  -- By definition `(D.flow g).app U` is `flowApp D g U`; restrict it from `g ⁻¹ᵁ U` to `V`.
-  refine (congrArg (Y.presheaf.map (homOfLE hV).op) (flowApp_apply D g U a)).trans ?_
-  simp only [map_add, map_mul, heps, Scheme.Hom.appLE, CommRingCat.comp_apply]
+  simp only [flow]
+  rw [addDerivation_appLE g rfl _ hV, liftDerivation_val]
 
 /-- A morphism which is `g` on points and `a ↦ g^♯ a + ε g^♯ (D a)` on functions is `D.flow g`. -/
 theorem eq_flow {D : X.VectorField R} {ψ : Y ⟶ X} (hψ : ψ.base = g.base)
     (h : ∀ (U : X.Opens) (hU : g ⁻¹ᵁ U ≤ ψ ⁻¹ᵁ U) (a : Γ(X, U)),
       ψ.appLE U (g ⁻¹ᵁ U) hU a = g.app U a +
         (Y.baseRingToStructurePresheaf R[ε]).app (op (g ⁻¹ᵁ U)) ε * g.app U (D.app U a)) :
-    ψ = D.flow g :=
-  -- By definition `(D.flow g).app U` is `flowApp D g U`.
-  Scheme.Hom.ext_of_appLE (hψ.trans (D.flow_base g).symm) fun U hU a ↦
-    (h U hU a).trans (flowApp_apply D g U a).symm
+    ψ = D.flow g := by
+  refine Scheme.Hom.ext_of_appLE (hψ.trans (D.flow_base g).symm) fun U hU a ↦ ?_
+  have hW := D.flow_preimage g U
+  rw [Scheme.Hom.app_eq_appLE, D.flow_appLE hW.le]
+  generalize D.flow g ⁻¹ᵁ U = W at hU hW ⊢
+  subst hW
+  simpa only [Scheme.Hom.appLE_eq_app] using h U hU a
 
 /-- The first-order flow of the zero vector field along `g` is `g`. -/
 @[simp] theorem flow_zero (g : Y ⟶ X) : (0 : X.VectorField R).flow g = g :=
@@ -117,34 +128,15 @@ theorem eq_flow {D : X.VectorField R} {ψ : Y ⟶ X} (hψ : ψ.base = g.base)
 /-- The first-order flow of `D` along `g` agrees with `g` over `Spec R`. -/
 @[reassoc (attr := simp)]
 theorem flow_comp_over (g : Y ⟶ X) : D.flow g ≫ (X ↘ Spec (.of R)) = g ≫ (X ↘ Spec (.of R)) := by
-  refine ext_of_isAffine ?_
-  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, ← cancel_epi (Scheme.ΓSpecIso (.of R)).inv]
-  ext r
-  have hr := (D.app ⊤).map_algebraMap r
-  rw [algebraMap_eq_baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app_top,
-    CommRingCat.hom_ofHom, Modules.baseRingToGlobalSections_apply] at hr
-  -- By definition `(D.flow g).appTop` is `flowApp D g ⊤`; the final `rfl` reads `g ⁻¹ᵁ ⊤` as `⊤`.
-  refine (flowApp_apply D g ⊤ ((X ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso _).inv r))).trans ?_
-  rw [hr, map_zero, mul_zero, add_zero]
-  rfl
-
-/-- On functions, `h` followed by the flow along `g` is `a ↦ h^♯ g^♯ a + h^♯ ε h^♯ g^♯ (D a)`. -/
-private theorem comp_flow_appLE {T : Scheme.{u}} (h : T ⟶ Y) {U : X.Opens} (a : Γ(X, U)) :
-    (h ≫ D.flow g).appLE U ((h ≫ g) ⁻¹ᵁ U)
-      (by rw [h.comp_preimage, h.comp_preimage, D.flow_preimage]) a = (h ≫ g).app U a +
-      h.appLE (g ⁻¹ᵁ U) _ (h.comp_preimage g U).le
-        ((Y.baseRingToStructurePresheaf R[ε]).app (op _) ε) * (h ≫ g).app U (D.app U a) := by
-  rw [← Scheme.Hom.appLE_appLE_of_comp_eq rfl (D.flow_preimage g U).ge (h.comp_preimage g U).le,
-    D.flow_appLE le_rfl, map_add, map_mul, Hom.appLE_appLE_eq_app, Hom.appLE_appLE_eq_app]
+  rw [flow, addDerivation_comp]
 
 /-- Along a morphism `σ` over `ε ↦ 0`, the first-order flow along `g` restricts to `σ ≫ g`. -/
 @[reassoc]
 theorem comp_flow_of_comp_over_fstHom {T : Scheme.{u}} [T.Over (Spec (.of R))] {σ : T ⟶ Y}
     (hσ : σ ≫ (Y ↘ Spec (.of R[ε])) = (T ↘ Spec (.of R)) ≫
       Spec.map (CommRingCat.ofHom (fstHom R R R : R[ε] →+* R))) : σ ≫ D.flow g = σ ≫ g := by
-  refine Scheme.Hom.ext_of_appLE (by simp) fun U e a ↦ ?_
-  rw [D.comp_flow_appLE, ← g.ofDualNumberSections_eps U, Hom.appLE_ofDualNumberSections hσ, fst_eps,
-    map_zero, map_zero, zero_mul, add_zero]
+  rw [← pullback.lift_fst σ (T ↘ Spec (.of R)) hσ, Category.assoc, Category.assoc, flow,
+    comp_addDerivation]
 
 /-- Along a section `σ` of `g` over `ε ↦ 0`, the first-order flow restricts to the identity. -/
 @[reassoc]
@@ -161,16 +153,36 @@ theorem comp_flow_eq_flow_comp (hY : h ≫ (Y ↘ Spec (.of R[ε])) = Y' ↘ Spe
     h ≫ E.flow g = E.flow (h ≫ g) := by
   have : h.IsOver (Spec (.of R[ε])) := ⟨hY⟩
   refine eq_flow (by simp) fun U hU a ↦ ?_
-  rw [E.comp_flow_appLE, baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply]
+  rw [← Scheme.Hom.appLE_appLE_of_comp_eq rfl (E.flow_preimage g U).ge (h.comp_preimage g U).le,
+    E.flow_appLE le_rfl, map_add, map_mul, Hom.appLE_appLE_eq_app, Hom.appLE_appLE_eq_app,
+    baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply]
+
+private theorem flow_eq_addDerivation {a} (hg : epsZeroι R Y ≫ g = a) :
+    D.flow g = addDerivation g hg (D.liftDerivation hg) := by
+  subst hg
+  rw [flow]
 
 /-- The flow of `E` along the flow of `D` along `g` is the flow of `D + E` along `g`. -/
 @[simp] theorem flow_flow (g : Y ⟶ X) : E.flow (D.flow g) = (D + E).flow g := by
-  refine eq_flow (by simp) fun U hU a ↦ ?_
-  have hsq := congrArg ((Y.baseRingToStructurePresheaf R[ε]).app (op (g ⁻¹ᵁ U))) eps_mul_eps
-  rw [map_mul, map_zero] at hsq
-  rw [E.flow_appLE (D.flow_preimage g U).ge, D.flow_appLE le_rfl, D.flow_appLE le_rfl, app_add,
-    add_apply, map_add, Scheme.Hom.appLE_eq_app]
-  linear_combination g.app U (D.app U (E.app U a)) * hsq
+  let b : ThickeningLift (epsZeroι R Y) (epsZeroι R Y ≫ g) (X ↘ Spec (.of R)) _ := ⟨g, rfl, rfl⟩
+  have : Nonempty (ThickeningLift (epsZeroι R Y) (epsZeroι R Y ≫ g) _ _) := ⟨b⟩
+  have hD : epsZeroι R Y ≫ D.flow g = epsZeroι R Y ≫ g := by rw [flow, comp_addDerivation]
+  have hE : E.liftDerivation hD = E.liftDerivation rfl := by
+    ext V U x
+    have hsq := congrArg ((Y.baseRingToStructurePresheaf R[ε]).app (op U.val)) eps_mul_eps
+    rw [map_mul, map_zero] at hsq
+    rw [liftDerivation_val, liftDerivation_val,
+      D.flow_appLE (le_preimage_of_preimage_le_of_comp_eq rfl U.property)]
+    linear_combination g.appLE V U _ (D.app V (E.app V x)) * hsq
+  have hDE : (D + E).liftDerivation (g := g) rfl = E.liftDerivation rfl + D.liftDerivation rfl := by
+    ext V U x
+    simp only [AddSubgroup.coe_add, Pi.add_apply, liftDerivation_val, app_add, add_apply, map_add,
+      mul_add]
+    exact add_comm _ _
+  rw [E.flow_eq_addDerivation hD, hE, (D + E).flow_eq_addDerivation rfl, hDE]
+  -- By `ThickeningLift.hom_vadd`, which is `rfl`, this is the action law of the torsor of lifts.
+  exact congrArg ThickeningLift.hom
+    (add_vadd (E.liftDerivation (g := g) rfl) (D.liftDerivation (g := g) rfl) b).symm
 
 /-- **Composing flows adds vector fields.** If `h : Y' ⟶ Y` over the dual numbers, followed by `g`,
 is the flow of `D` along `g'`, then `h ≫ E.flow g` is the flow of `D + E` along `g'`. -/
@@ -203,9 +215,11 @@ theorem exists_eq_flow {ψ : Y ⟶ X} (hψ : ψ ≫ (X ↘ Spec (.of R)) = g ≫
       Spec.map (CommRingCat.ofHom (fstHom R R R : R[ε] →+* R)))
     (hσψ : σ ≫ ψ = 𝟙 X) : ∃ D : X.VectorField R, ψ = D.flow g := by
   have := isUniversalHomeomorphism_of_isPullback_dualNumber H
-  have hbase := Scheme.Hom.base_eq_of_surjective_of_comp_eq (.of_comp_left (f := g)
-    (fun x ↦ ⟨x, by simp [← Scheme.Hom.comp_apply, hσ]⟩) g.injective) (hσψ.trans hσ.symm)
-  have hU (U : X.Opens) : g ⁻¹ᵁ U ≤ ψ ⁻¹ᵁ U := (ψ.preimage_eq_of_base_eq hbase U).ge
+  have : Surjective σ := ⟨.of_comp_left (f := g)
+    (fun x ↦ ⟨x, by simp [← Scheme.Hom.comp_apply, hσ]⟩) g.injective⟩
+  let b : ThickeningLift σ (𝟙 X) (X ↘ Spec (.of R)) _ := ⟨g, hσ, rfl⟩
+  let b' : ThickeningLift σ (𝟙 X) (X ↘ Spec (.of R)) _ := ⟨ψ, hσψ, hψ⟩
+  have hU (U : X.Opens) : g ⁻¹ᵁ U ≤ ψ ⁻¹ᵁ U := b.le_preimage_hom b' le_rfl
   have hfst (U : X.Opens) (a : Γ(X, U)) :
       (dualNumberSectionsEquiv H U (ψ.appLE U _ (hU U) a)).fst = a := by
     rw [← sectionRestriction_app_dualNumberSectionsEquiv_symm H U σ hσ hσ',
@@ -218,18 +232,16 @@ theorem exists_eq_flow {ψ : Y ⟶ X} (hψ : ψ ≫ (X ↘ Spec (.of R)) = g ≫
           ← dualNumberSectionsEquiv_appLE H, baseRingToStructurePresheaf_app_comp_appLE_apply H.w]
         exact congrArg (dualNumberSectionsEquiv H U)
           (baseRingToStructurePresheaf_app_comp_appLE_apply (hψ.trans H.w) (hU U) r) }
+  have hφ (U) (a) : φ U a = dualNumberSectionsEquiv H U (ψ.appLE U _ (hU U) a) := rfl
   let D : X.VectorField R := .mk (fun U ↦ (derivationToTrivSqZeroExtEquivLift R _ _).symm
-      ⟨φ U, AlgHom.ext (hfst U)⟩) fun U V i a ↦ by
+      ⟨φ U, AlgHom.ext fun a ↦ by simp [hφ, hfst]⟩) fun U V i a ↦ by
     have h := ConcreteCategory.congr_hom ((ψ.map_appLE (hU V) i.op).trans
       (ψ.appLE_map (hU U) ((TopologicalSpace.Opens.map g.base).map i).op).symm) a
-    simp only [derivationToTrivSqZeroExtEquivLift_symm_apply]
-    -- `φ U a` is by definition the pair of coordinates of `ψ^♯ a`.
-    exact (congrArg (fun s ↦ (dualNumberSectionsEquiv H V s).snd) h).trans ((congrArg snd
-      (dualNumberSectionsEquiv_naturality H i _)).trans (AlgHom.dualNumberMap_snd _ _))
-  refine ⟨D, eq_flow hbase fun U hU a ↦ ?_⟩
+    simp only [CommRingCat.comp_apply] at h
+    simp only [derivationToTrivSqZeroExtEquivLift_symm_apply, hφ, h,
+      dualNumberSectionsEquiv_naturality, AlgHom.dualNumberMap_snd, RingHom.toIntAlgHom_apply]
+  refine ⟨D, eq_flow (b'.hom_base_eq b) fun U hU a ↦ ?_⟩
   rw [← ofDualNumberSections_dualNumberSectionsEquiv H U (ψ.appLE U _ hU a),
-    g.ofDualNumberSections_apply, hfst, app_mk, derivationToTrivSqZeroExtEquivLift_symm_apply]
-  -- `φ U a` is by definition the pair of coordinates of `ψ^♯ a`.
-  rfl
+    g.ofDualNumberSections_apply, hfst, app_mk, derivationToTrivSqZeroExtEquivLift_symm_apply, hφ]
 
 end AlgebraicGeometry.Scheme.VectorField
