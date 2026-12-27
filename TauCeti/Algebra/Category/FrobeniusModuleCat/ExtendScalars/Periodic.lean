@@ -59,16 +59,15 @@ theorem isPeriodic_extendScalars (a : R) {n : ℕ} (hτ : τ^[n] = id) :
     isPeriodic σ a n ≤ (isPeriodic τ (f a) n).inverseImage (extendScalars f h) := fun M hM ↦ by
   -- The operator `f a F ^ n` is linear, because `τ ^ n = 1`, and it fixes the generators `1 ⊗ m`.
   let E := (extendScalars f h).obj M
-  have hE (m : M.carrier) (v : E.carrier) (hv : v = (1 : S) ⊗ₜ[R,f] m) :
-      f a • E.frobenius^[n] v = v :=
-    (congrArg (f a • E.frobenius^[n] ·) hv).trans <|
-      (smul_extendScalars_frobenius_iterate_tmul_one f h M a n m).trans <|
-        (congrArg ((1 : S) ⊗ₜ[R,f] ·) (isPeriodic_iff.1 hM m)).trans hv.symm
+  have hE (m : M.carrier) : f a • E.frobenius^[n] ((1 : S) ⊗ₜ[R,f] m) = (1 : S) ⊗ₜ[R,f] m :=
+    (smul_extendScalars_frobenius_iterate_tmul_one f h M a n m).trans <|
+      congrArg ((1 : S) ⊗ₜ[R,f] ·) (isPeriodic_iff.1 hM m)
   have hU (v : E.carrier) : (f a • E.frobenius.linearIterate hτ) v = f a • E.frobenius^[n] v := by
     rw [LinearMap.smul_apply, LinearMap.linearIterate_apply]
   have hid : f a • E.frobenius.linearIterate hτ = LinearMap.id :=
-    LinearMap.ext_on_range (ModuleCat.ExtendScalars.span_range_oneTmul f M.carrier) fun m ↦
-      (hU _).trans (hE m _ (ModuleCat.ExtendScalars.oneTmul_apply f M.carrier m))
+    LinearMap.ext_on_range (ModuleCat.ExtendScalars.span_range_oneTmul f M.carrier) fun m ↦ by
+      rw [ModuleCat.ExtendScalars.oneTmul_apply]
+      exact (hU _).trans (hE m)
   rw [ObjectProperty.prop_inverseImage_iff, isPeriodic_iff]
   exact fun v ↦ (hU v).symm.trans (LinearMap.congr_fun hid v)
 

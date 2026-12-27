@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Algebra.Module.LinearMap.Iterate
 
 /-!
 # Frobenius modules with a scalar power of Frobenius
@@ -80,14 +80,15 @@ theorem commute_smul_iterate_frobenius (ha : σ a = a) (d : ℕ) :
 `(a F ^ d) ^ e = a ^ e F ^ (d e)`. -/
 theorem iterate_smul_iterate_frobenius {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) (m : M.carrier) :
     (a • M.frobenius^[d])^[e] m = a ^ e • M.frobenius^[d * e] m := by
+  let φ : M.carrier →ₛₗ[σ ^ d] M.carrier :=
+    M.frobenius.semilinearIterate (RingHom.coe_pow σ d).symm
+  have hφ : ⇑φ = M.frobenius^[d] := LinearMap.coe_semilinearIterate _ _
   have ha' : ((σ ^ d : S →+* S) : S →* S) a = a := by
     simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using ha
-  have hF (s : S) (m : M.carrier) :
-      M.frobenius^[d] (s • m) = ((σ ^ d : S →+* S) : S →* S) s • M.frobenius^[d] m := by
-    simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using
-      iterate_map_smulₛₗ M.frobenius d s m
-  rw [MonoidHom.iterate_smul_apply_eq_twistedNorm_smul _ hF,
-    MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ ha', Function.iterate_mul]
+  have he : (⇑(a • φ))^[e] m = a ^ e • φ^[e] m := by
+    rw [LinearMap.iterate_smul_apply_eq_twistedNorm_smul,
+      MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ ha']
+  rwa [LinearMap.coe_smul, hφ, ← Function.iterate_mul] at he
 
 /-- If `a F ^ d = 1` and `σ ^ d` fixes `a`, then `a ^ e F ^ (d e) = 1`. -/
 theorem isPeriodic_le_isPeriodic_pow {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) :

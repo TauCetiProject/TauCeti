@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Span.Defs
-import Mathlib.Algebra.Group.Commute.Units
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RepresentationTheory.Cyclic.Operator
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 
 /-!
@@ -36,35 +34,19 @@ theorem span_fixed_eq_top_of_iterate_eq_id {E W : Type*} [Field E] [AddCommMonoi
     Submodule.span E {w : W | T w = w} = ⊤ := by
   let := Module.addCommMonoidToAddCommGroup E (M := W)
   let L : Module.End ℤ W := T.toAddMonoidHom.toIntLinearMap
-  have hL : L ^ orderOf σ = 1 := by
-    ext w
-    rw [pow_apply_eq_iterate]
-    unfold L
-    rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
-    exact hT w
-  have hn := (orderOf_pos_iff.mpr hσ).ne'
-  let u := Units.ofPowEqOne L (orderOf σ) hL hn
-  let G := Subgroup.zpowers σ
-  let s : G := ⟨σ, Subgroup.mem_zpowers σ⟩
-  have : Finite G := hσ.finite_zpowers
-  have hpow (g : G) : ∃ n : ℕ, s ^ n = g := by
-    obtain ⟨n, hn⟩ := hσ.mem_powers_iff_mem_zpowers.mpr g.property
-    exact ⟨n, Subtype.ext hn⟩
-  have hgen (g : G) : g ∈ Subgroup.zpowers s :=
+  have : Finite (Subgroup.zpowers σ) := hσ.finite_zpowers
+  let s : Subgroup.zpowers σ := ⟨σ, Subgroup.mem_zpowers σ⟩
+  have hs (g : Subgroup.zpowers σ) : g ∈ Subgroup.zpowers s :=
     (Subgroup.zpowers_mk_self_eq_top σ).ge (Subgroup.mem_top g)
-  have hdiv : orderOf u ∣ orderOf s := by
-    rw [← Subgroup.orderOf_coe s]
-    exact orderOf_dvd_iff_pow_eq_one.mpr (Units.pow_ofPowEqOne hL hn)
-  let ρ : Representation ℤ G W := (Units.coeHom _).comp (monoidHomOfForallMemZpowers hgen hdiv)
-  have hs (w : W) : ρ s w = T w :=
-    congrArg (fun v : (Module.End ℤ W)ˣ ↦ (v : Module.End ℤ W) w)
-      (monoidHomOfForallMemZpowers_apply_gen hgen hdiv)
-  have hρ (g : G) (a : E) (w : W) : ρ g (a • w) = (g • a) • ρ g w := by
-    obtain ⟨n, rfl⟩ := hpow g
-    rw [map_pow, pow_apply_eq_iterate, pow_apply_eq_iterate, funext hs, ← smul_iterate_apply]
-    exact TauCeti.iterate_map_smulₛₗ T n a w
+  have hL : L ^ orderOf s = 1 := LinearMap.ext fun w ↦ by
+    rw [← Subgroup.orderOf_coe s, pow_apply_eq_iterate]
+    exact hT w
+  let ρ := Representation.ofForallMemZpowers hs hL
+  have hρ (g : Subgroup.zpowers σ) (a : E) (w : W) : ρ g (a • w) = (g • a) • ρ g w :=
+    Representation.ofForallMemZpowers_apply_smul hs hL (map_smulₛₗ T) g a w
   have h := span_invariants_eq_top (L := E) (ρ := ρ) hρ
-  refine eq_top_iff.mpr (h ▸ Submodule.span_mono ?_)
-  exact fun w hw ↦ (hs w).symm.trans (hw s)
+  refine eq_top_iff.mpr (h ▸ Submodule.span_mono fun w hw ↦ ?_)
+  exact (LinearMap.congr_fun (Representation.ofForallMemZpowers_apply_gen hs hL) w).symm.trans
+    (hw s)
 
 end TauCeti.GaloisDescent
