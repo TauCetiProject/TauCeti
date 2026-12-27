@@ -567,6 +567,24 @@ theorem mem_roundedSquare_iff {w : EuclideanHalfSpace (1 + 1)} :
 noncomputable def roundedSquareHomeomorph : normalIioOpens 1 × normalIioOpens 1 ≃ₜ roundedSquare :=
   (Homeomorph.Set.prod _ _).symm.trans ((ρ₀).image _)
 
+/-- Near `(x, 0)`, the two collar depths read from a point of the rounded square are less than
+`δ > 0`. -/
+theorem eventually_normalCoord_lt_roundedSquareHomeomorph_symm {X : Type*} [TopologicalSpace X]
+    {δ : ℝ} (hδ : 0 < δ) (x : X) :
+    ∀ᶠ v in nhds (x, roundedSquareHomeomorph (normalIioOpensZero one_pos,
+        normalIioOpensZero one_pos)),
+      ((roundedSquareHomeomorph.symm v.2).1 : EuclideanHalfSpace 1).val 0 < δ ∧
+        ((roundedSquareHomeomorph.symm v.2).2 : EuclideanHalfSpace 1).val 0 < δ := by
+  have hopen : IsOpen {r : normalIioOpens 1 × normalIioOpens 1 |
+      (r.1 : EuclideanHalfSpace 1).val 0 < δ ∧ (r.2 : EuclideanHalfSpace 1).val 0 < δ} :=
+    have h₁ : Continuous fun r : normalIioOpens 1 × normalIioOpens 1 ↦
+        (r.1 : EuclideanHalfSpace 1).val 0 := by fun_prop
+    have h₂ : Continuous fun r : normalIioOpens 1 × normalIioOpens 1 ↦
+        (r.2 : EuclideanHalfSpace 1).val 0 := by fun_prop
+    (isOpen_lt h₁ continuous_const).inter (isOpen_lt h₂ continuous_const)
+  refine (hopen.preimage (roundedSquareHomeomorph.symm.continuous.comp continuous_snd)).mem_nhds ?_
+  simpa [coe_normalIioOpensZero] using hδ
+
 /-- The rounding of the square of collar depths is complex squaring. -/
 @[simp]
 theorem coe_roundedSquareHomeomorph_apply (z : normalIioOpens 1 × normalIioOpens 1) :

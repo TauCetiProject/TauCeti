@@ -696,11 +696,13 @@ variable {p' q' : ℕ} {M' N' : Type*}
   (c' : SmoothCollar p' k M') (d' : SmoothCollar q' k N')
 
 /-- **Smoothness between rounded products.** A map `G : M × N → M' × N'` that is `C^k` for the
-product atlases is `C^k` for the rounded atlases, provided that near every point `(x, 0)` of the
+product atlases off the corner `∂M × ∂N` is `C^k` for the rounded atlases, provided that near every
+point `(x, 0)` of the
 corner chart of `M × N` it reads as a `C^k` map `h` in the corner charts:
 `G ∘ roundedCorner c d = roundedCorner c' d' ∘ h` near `(x, 0)`. -/
 theorem contMDiff_roundedChartedSpace_of_eventuallyEq {G : M × N → M' × N'}
-    (hG : ContMDiff ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))) k G)
+    (hG : ∀ z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N),
+      ContMDiffAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))) k G z)
     (hcorner : ∀ x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N),
       ∃ h : (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare →
           (↥((𝓡∂ (p' + 1)).boundary M') × ↥((𝓡∂ (q' + 1)).boundary N')) × roundedSquare,
@@ -728,7 +730,7 @@ theorem contMDiff_roundedChartedSpace_of_eventuallyEq {G : M × N → M' × N'}
     exact (hR.contMDiffAt_comp_iff le_rfl).1 ((hR'.contMDiffAt.comp w hh).congr_of_eventuallyEq hGh)
   · -- Away from the corner, pass through the product atlases.
     exact (contMDiff_id_roundedChartedSpace c' d' (G z)).comp z
-      ((hG z).comp z (isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).contMDiffAt)
+      ((hG z hz).comp z (isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).contMDiffAt)
 
 /-- **A diffeomorphism between rounded products.** A `C^k` diffeomorphism `G : M × N ≃ M' × N'` for
 the product atlases is a `C^k` diffeomorphism for the rounded atlases, provided that near the corner
@@ -758,9 +760,10 @@ def roundedDiffeomorph
   letI := roundedChartedSpace c d
   letI := roundedChartedSpace c' d'
   { toEquiv := G.toEquiv
-    contMDiff_toFun := contMDiff_roundedChartedSpace_of_eventuallyEq c d c' d' G.contMDiff hG
+    contMDiff_toFun :=
+      contMDiff_roundedChartedSpace_of_eventuallyEq c d c' d' (fun z _ ↦ G.contMDiff z) hG
     contMDiff_invFun :=
-      contMDiff_roundedChartedSpace_of_eventuallyEq c' d' c d G.symm.contMDiff hG' }
+      contMDiff_roundedChartedSpace_of_eventuallyEq c' d' c d (fun z _ ↦ G.symm.contMDiff z) hG' }
 
 @[simp]
 theorem coe_roundedDiffeomorph

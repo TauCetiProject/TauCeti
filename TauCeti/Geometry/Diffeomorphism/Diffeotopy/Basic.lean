@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
+import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
@@ -485,10 +486,10 @@ theorem symm_apply_eq_self_iff {t : I} {x : M} : Φ.symm (t, x) = x ↔ Φ (t, x
 at time `t`: a point lies in `A` exactly when its image does. -/
 theorem apply_mem_iff_of_forall_apply_eq {A : Set M} (t : I) (hA : ∀ y ∈ A, Φ (t, y) = y)
     (x : M) : Φ (t, x) ∈ A ↔ x ∈ A := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (hA x h).symm ▸ h⟩
-  have h₁ : Φ.symm (t, Φ (t, x)) = Φ (t, x) := Φ.symm_apply_eq_self_iff.2 (hA _ h)
-  rw [Φ.symm_apply_mk_apply] at h₁
-  exact h₁ ▸ h
+  have hinj : Function.Injective fun y ↦ Φ (t, y) := (Φ.timeSlice t).injective
+  have h := hinj.apply_mem_iff_of_eq_self (K := Aᶜ)
+    (fun y hy ↦ hA y (Set.notMem_compl_iff.1 hy)) subset_rfl x
+  rwa [Set.mem_compl_iff, Set.mem_compl_iff, not_iff_not] at h
 
 /-! ### Connected components -/
 

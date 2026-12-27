@@ -127,6 +127,16 @@ theorem contDiff_depthProfile : ContDiff ℝ ∞ depthProfile := by
 
 variable (c : SmoothCollar n k M)
 
+/-- The part of depth less than `a > 0` of a smooth collar is a neighbourhood of the boundary. -/
+theorem image_depth_lt_mem_nhdsSet {a : ℝ} (ha : 0 < a) :
+    c '' {s | (s.2 : EuclideanHalfSpace 1).val 0 < a} ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
+  have hopen : IsOpen {s : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
+      (s.2 : EuclideanHalfSpace 1).val 0 < a} :=
+    isOpen_lt (by fun_prop) continuous_const
+  refine (c.isOpenEmbedding.isOpenMap _ hopen).mem_nhdsSet.2 fun x hx ↦
+    ⟨(⟨x, hx⟩, normalIioOpensZero one_pos), ?_, c.apply_zero _⟩
+  simpa [coe_normalIioOpensZero] using ha
+
 open Classical in
 /-- The **global depth** of a smooth collar `c`: `depthProfile t` at the point `c (y, t)`
 of the image of the collar and `1 / 2` outside it. -/
@@ -197,7 +207,7 @@ theorem globalDepth_pos_iff {x : M} : 0 < c.globalDepth x ↔ x ∉ B := by
   rw [← c.globalDepth_eq_zero_iff, (c.globalDepth_nonneg x).lt_iff_ne', ne_eq]
 
 /-- The **depth cut-off** of a smooth collar `c`, a function `M → [0, 1]`. It is `1` at the points
-`c (y, t)` with `t < 1 / 8` (`TauCeti.SmoothCollar.depthCutoff_apply_eq_one`) and `0` outside the
+`c (y, t)` with `t ≤ 1 / 8` (`TauCeti.SmoothCollar.depthCutoff_apply_eq_one`) and `0` outside the
 part of the collar of depth less than `3 / 8` (`TauCeti.SmoothCollar.depthCutoff_eq_zero`). -/
 def depthCutoff (x : M) : unitInterval :=
   collaredSmoothTransitionUnit (1 - 2 * c.globalDepth x)
@@ -206,9 +216,9 @@ theorem depthCutoff_def (x : M) :
     c.depthCutoff x = collaredSmoothTransitionUnit (1 - 2 * c.globalDepth x) :=
   (rfl)
 
-/-- The depth cut-off is `1` on the part of the collar of depth less than `1 / 8`. -/
+/-- The depth cut-off is `1` on the part of the collar of depth at most `1 / 8`. -/
 theorem depthCutoff_apply_eq_one {p : ↥B × normalIioOpens 1}
-    (hp : (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 8) : c.depthCutoff (c p) = 1 := by
+    (hp : (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 8) : c.depthCutoff (c p) = 1 := by
   rw [depthCutoff_def, c.globalDepth_apply_of_le p (by linarith)]
   exact collaredSmoothTransitionUnit_eq_one_of_ge (by linarith)
 

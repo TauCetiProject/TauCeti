@@ -14,8 +14,9 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
 # Independence of the rounded product from the collars
 
 The rounded atlas `TauCeti.roundedChartedSpace c d` of a product `M × N` of manifolds with boundary
-depends on the collars `c` of `M` and `d` of `N`. This file shows that for two other collars `c'`
-and `d'` the two rounded products are `C^k` diffeomorphic. The diffeomorphism is the identity
+depends on the collars `c` of `M` and `d` of `N`. Let `M` and `N` be `C^k` Hausdorff manifolds with
+compact boundaries, `1 ≤ k ≤ ∞`, and `c, c'` and `d, d'` two `C^k` collars of `M` and of `N`. This
+file shows that the two rounded products are `C^k` diffeomorphic. The diffeomorphism is the identity
 outside the collar `c' × d` of the corner, namely outside the product of the parts of depth less
 than `3 / 8` of `c'` and `d`. It reads as the identity in the corner charts near the corner, and it
 preserves the two pieces `∂M × N` and `M × ∂N` of the boundary.
@@ -43,9 +44,10 @@ rounded products by `TauCeti.roundedDiffeomorph`.
 
 ## Main results
 
-* `TauCeti.exists_diffeomorph_roundedChartedSpace`: the rounded products for two choices of collars
-  are `C^k` diffeomorphic, by a map that is the identity outside the collar `c' × d` of the corner,
-  is `c' × d' ∘ (c × d)⁻¹` near the corner and preserves `∂M × N` and `M × ∂N`.
+* `TauCeti.exists_diffeomorph_roundedChartedSpace`: for Hausdorff `C^k` manifolds with compact
+  boundaries, `1 ≤ k`, the rounded products for two choices of `C^k` collars are `C^k`
+  diffeomorphic, by a map that is the identity outside the collar `c' × d` of the corner, is
+  `c' × d' ∘ (c × d)⁻¹` near the corner and preserves `∂M × N` and `M × ∂N`.
 
 ## References
 
@@ -66,34 +68,6 @@ variable {p q : ℕ} {M N : Type*}
   [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (q + 1)) N]
 
 /-! ### The comparison diffeomorphism -/
-
-/-- Near `(x, 0)`, the collar depths read from a point of the corner chart are less than `δ > 0`. -/
-private theorem eventually_depth_lt_roundedSquareHomeomorph_symm {δ : ℝ} (hδ : 0 < δ)
-    (x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) :
-    ∀ᶠ v in 𝓝 (x, roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)),
-      ((roundedSquareHomeomorph.symm v.2).1 : EuclideanHalfSpace 1).val 0 < δ ∧
-        ((roundedSquareHomeomorph.symm v.2).2 : EuclideanHalfSpace 1).val 0 < δ := by
-  have hopen : IsOpen {r : normalIioOpens 1 × normalIioOpens 1 |
-      (r.1 : EuclideanHalfSpace 1).val 0 < δ ∧ (r.2 : EuclideanHalfSpace 1).val 0 < δ} :=
-    have h₁ : Continuous fun r : normalIioOpens 1 × normalIioOpens 1 ↦
-        (r.1 : EuclideanHalfSpace 1).val 0 := by fun_prop
-    have h₂ : Continuous fun r : normalIioOpens 1 × normalIioOpens 1 ↦
-        (r.2 : EuclideanHalfSpace 1).val 0 := by fun_prop
-    (isOpen_lt h₁ continuous_const).inter (isOpen_lt h₂ continuous_const)
-  refine (hopen.preimage (roundedSquareHomeomorph.symm.continuous.comp continuous_snd)).mem_nhds ?_
-  simpa [coe_normalIioOpensZero] using hδ
-
-/-- The part of depth less than `a > 0` of a smooth collar is a neighbourhood of the boundary. -/
-private theorem image_depth_lt_mem_nhdsSet {n : ℕ} {k : WithTop ℕ∞} {X : Type*}
-    [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X] (c : SmoothCollar n k X)
-    {a : ℝ} (ha : 0 < a) :
-    c '' {s | (s.2 : EuclideanHalfSpace 1).val 0 < a} ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary X) := by
-  have hopen : IsOpen {s : ↥((𝓡∂ (n + 1)).boundary X) × normalIioOpens 1 |
-      (s.2 : EuclideanHalfSpace 1).val 0 < a} :=
-    isOpen_lt (by fun_prop) continuous_const
-  refine (c.isOpenEmbedding.isOpenMap _ hopen).mem_nhdsSet.2 fun x hx ↦
-    ⟨(⟨x, hx⟩, normalIioOpensZero one_pos), ?_, c.apply_zero _⟩
-  simpa [coe_normalIioOpensZero] using ha
 
 section Comparison
 
@@ -118,9 +92,9 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
       ∀ z, F z ∈ univ ×ˢ (𝓡∂ (q + 1)).boundary N ↔ z ∈ univ ×ˢ (𝓡∂ (q + 1)).boundary N := by
   have hk' : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
   obtain ⟨Φ, hΦb, hΦK, δ₁, hδ₁, hΦ⟩ := c.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet c' hk
-    (image_depth_lt_mem_nhdsSet c' (by norm_num : (0 : ℝ) < 3 / 8))
+    (c'.image_depth_lt_mem_nhdsSet (by norm_num : (0 : ℝ) < 3 / 8))
   obtain ⟨Ψ, hΨb, hΨK, δ₂, hδ₂, hΨ⟩ := d.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet d' hk
-    (image_depth_lt_mem_nhdsSet d (by norm_num : (0 : ℝ) < 3 / 8))
+    (d.image_depth_lt_mem_nhdsSet (by norm_num : (0 : ℝ) < 3 / 8))
   let G := (Φ.sliceProdLeft (d.contMDiff_depthCutoff hk')).trans
     (Ψ.sliceProdRight (c'.contMDiff_depthCutoff hk'))
   have hG (z : M × N) : G z = (Φ (d.depthCutoff z.2, z.1),
@@ -129,22 +103,20 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
       Diffeotopy.sliceProdRight_apply]
   refine ⟨G, fun z hz ↦ ?_, ⟨min (min δ₁ δ₂) (1 / 8), by positivity, fun x y s t hs ht ↦ ?_⟩,
     fun z ↦ ?_, fun z ↦ ?_⟩
-  · rw [mem_prod, not_and_or] at hz
+  · simp only [G, Diffeomorph.coe_trans, comp_apply]
+    rw [mem_prod, not_and_or] at hz
     rcases hz with hx | hy
-    · rw [hG, hΦK _ _ hx, c'.depthCutoff_eq_zero hx, Ψ.apply_zero]
-    · rw [hG, d.depthCutoff_eq_zero hy, Φ.apply_zero, hΨK _ _ hy]
+    · rw [Diffeotopy.sliceProdLeft_apply_of_forall_eq _ _ fun t ↦ hΦK t _ hx,
+        Diffeotopy.sliceProdRight_apply_of_eq_zero _ _ (c'.depthCutoff_eq_zero hx)]
+    · rw [Diffeotopy.sliceProdLeft_apply_of_eq_zero _ _ (d.depthCutoff_eq_zero hy),
+        Diffeotopy.sliceProdRight_apply_of_forall_eq _ _ fun t ↦ hΨK t _ hy]
   · have hs' := lt_min_iff.1 hs
     have ht' := lt_min_iff.1 ht
-    have h₁ : (Φ.toDiffeomorph (1, c (x, s))).2 = c' (x, s) := by
-      have h := hΦ (x, s) (lt_min_iff.1 hs'.1).1
-      rwa [Φ.final_apply] at h
-    have h₂ : (Ψ.toDiffeomorph (1, d (y, t))).2 = d' (y, t) := by
-      have h := hΨ (y, t) (lt_min_iff.1 ht'.1).2
-      rwa [Ψ.final_apply] at h
-    rw [hG]
-    dsimp only
-    rw [d.depthCutoff_apply_eq_one (p := (y, t)) ht'.2, h₁,
-      c'.depthCutoff_apply_eq_one (p := (x, s)) hs'.2, h₂]
+    simp only [G, Diffeomorph.coe_trans, comp_apply]
+    rw [Diffeotopy.sliceProdLeft_apply_of_eq_one _ _
+        (d.depthCutoff_apply_eq_one (p := (y, t)) ht'.2.le), hΦ (x, s) (lt_min_iff.1 hs'.1).1,
+      Diffeotopy.sliceProdRight_apply_of_eq_one _ _
+        (c'.depthCutoff_apply_eq_one (p := (x, s)) hs'.2.le), hΨ (y, t) (lt_min_iff.1 ht'.1).2]
   · simp only [hG, mem_prod, mem_univ, and_true, Φ.apply_mem_iff_of_forall_apply_eq _ (hΦb _)]
   · simp only [hG, mem_prod, mem_univ, true_and, Ψ.apply_mem_iff_of_forall_apply_eq _ (hΨb _)]
 
@@ -183,10 +155,10 @@ theorem exists_diffeomorph_roundedChartedSpace (c c' : SmoothCollar p k M)
     exact hcorner _ _ _ _ hv.1 hv.2
   refine ⟨roundedDiffeomorph c d c' d' G
       (fun x ↦ ⟨id, contMDiffAt_id, by
-        filter_upwards [eventually_depth_lt_roundedSquareHomeomorph_symm hδ x] with v hv
+        filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
         exact hGc v hv⟩)
       (fun x ↦ ⟨id, contMDiffAt_id, by
-        filter_upwards [eventually_depth_lt_roundedSquareHomeomorph_symm hδ x] with v hv
+        filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
         simp only [comp_apply, id_eq]
         rw [← hGc v hv]
         exact G.symm_apply_apply _⟩), ?_⟩
