@@ -10,6 +10,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.Bridge
 public import TauCeti.Combinatorics.ElectricalNetwork.Complete
+public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.HitBefore
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.HittingTime
 
@@ -46,16 +47,12 @@ namespace TauCeti.Examples.ElectricalNetworkFoster
 
 open TauCeti ElectricalNetwork
 open ElectricalNetworkHitBefore (pathNetwork pathNetwork_cond)
-open ElectricalNetworkCommuteTime (graph_preconnected_of_adj unitTriangle unitTriangle_cond
-  unitTriangle_preconnected effResistance_unitTriangle)
+open ElectricalNetworkCommuteTime (unitTriangle unitTriangle_cond unitTriangle_preconnected
+  effResistance_unitTriangle)
 open ElectricalNetworkHittingTime (noEdge noEdge_cond)
+open ElectricalNetworkEffectiveResistance (pathNetwork_preconnected)
 
 /-! ### A path with unequal conductances -/
-
-/-- The path `0 — 1 — 2` with conductances `1` and `2` is preconnected. -/
-theorem pathNetwork_preconnected : pathNetwork.graph.Preconnected :=
-  graph_preconnected_of_adj (by simp [graph_adj, pathNetwork_cond])
-    (by simp [graph_adj, pathNetwork_cond])
 
 /-- The edge `01` of the path `0 — 1 — 2` is a bridge: without it, `0` is isolated. -/
 theorem isBridge_pathNetwork_zero_one : pathNetwork.graph.IsBridge s(0, 1) := by

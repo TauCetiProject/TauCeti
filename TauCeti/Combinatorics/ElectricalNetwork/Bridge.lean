@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
-public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
+public import TauCeti.Combinatorics.ElectricalNetwork.NashWilliams
 
 /-!
 # The effective resistance of a bridge
@@ -35,12 +35,12 @@ the `n - 1` edges of the tree.
 
 ## Implementation notes
 
-For a bridge `xy`, the indicator of the vertices joined to `x` by a walk avoiding `xy` is harmonic
-away from `x` and `y` and sends the current `c(x, y)` out of `x`, so
-`TauCeti.ElectricalNetwork.effResistance_eq_div` gives `R(x ↔ y) = 1 / c(x, y)`. Conversely, if
-`c(x, y) R(x ↔ y) = 1`, all of the unit current from `x` to `y` flows through the edge `xy`. Then
-the voltage keeps its maximum `R(x ↔ y)` along every walk from `x` that avoids `xy`, by the
-maximum principle, and no such walk reaches `y`, where the voltage is `0`.
+A bridge `xy` is a one-edge cutset between `x` and `y`, so the Nash-Williams inequality
+`TauCeti.ElectricalNetwork.sum_inv_le_effResistance` gives `1 / c(x, y) ≤ R(x ↔ y)`, and
+`TauCeti.ElectricalNetwork.cond_mul_effResistance_le_one` gives the reverse inequality.
+Conversely, if `c(x, y) R(x ↔ y) = 1`, all of the unit current from `x` to `y` flows through the
+edge `xy`. Then the voltage keeps its maximum `R(x ↔ y)` along every walk from `x` that avoids
+`xy`, by the maximum principle, and no such walk reaches `y`, where the voltage is `0`.
 
 ## References
 
@@ -58,54 +58,18 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V) {x y : V}
 
-omit [Fintype V] [DecidableEq V] in
-/-- A potential that takes the same value at the two ends of every edge other than `xy` carries no
-current through any pair of vertices other than `xy`. -/
-private theorem cond_mul_sub_eq_zero_of_adj {f : V → ℝ}
-    (hf : ∀ u w, (N.graph.deleteEdges {s(x, y)}).Adj u w → f u = f w) (u w : V)
-    (huw : s(u, w) ≠ s(x, y)) : N.cond u w * (f w - f u) = 0 := by
-  rcases (N.nonneg u w).eq_or_lt with hc | hc
-  · rw [← hc, zero_mul]
-  rcases eq_or_ne u w with rfl | hne
-  · simp
-  rw [hf u w ((SimpleGraph.deleteEdges_adj ..).2 ⟨N.graph_adj.2 ⟨hne, hc⟩, huw⟩), sub_self,
-    mul_zero]
-
 /-- **The effective resistance of a bridge**: on a preconnected network, if `xy` is a bridge, then
 `R(x ↔ y) = 1 / c(x, y)`. -/
 theorem effResistance_eq_inv_of_isBridge (hN : N.graph.Preconnected)
     (h : N.graph.IsBridge s(x, y)) : N.effResistance x y = (N.cond x y)⁻¹ := by
-  classical
-  have hxy : x ≠ y := by
-    rintro rfl
-    exact SimpleGraph.isBridge_iff.1 h .rfl
-  set H := N.graph.deleteEdges {s(x, y)}
-  set W : V → ℝ := fun u => if H.Reachable x u then 1 else 0
-  have hWx : W x = 1 := by simp [W]
-  have hWy : W y = 0 := by
-    have hy : ¬H.Reachable x y := SimpleGraph.isBridge_iff.1 h
-    simp [W, hy]
-  have hne (u w : V) (hu : u ≠ x) (hu' : u ≠ y) : s(u, w) ≠ s(x, y) := by
-    simp [hu, hu']
-  -- `W` is constant along every edge other than `xy`.
-  have hWadj (u w : V) (huw : H.Adj u w) : W u = W w := by
-    have hiff : H.Reachable x u ↔ H.Reachable x w :=
-      ⟨fun hr => hr.trans huw.reachable, fun hr => hr.trans huw.symm.reachable⟩
-    simp only [W, hiff]
-  -- Only the edge `xy` carries current: `W` is harmonic away from `x` and `y`, and the current
-  -- it sends out of `x` is `c(x, y)`.
-  have hW (u : V) (hu : u ∉ ({x, y} : Set V)) : N.HarmonicAt W u := by
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
-    exact N.harmonicAt_def.2 <| sum_eq_zero fun w _ =>
-      N.cond_mul_sub_eq_zero_of_adj hWadj u w (hne u w hu.1 hu.2)
-  have hcur : ∑ w, N.cond x w * (W x - W w) = N.cond x y := by
-    rw [sum_eq_single y, hWx, hWy, sub_zero, mul_one]
-    · intro w _ hwy
-      have hxw : s(x, w) ≠ s(x, y) := by simp [hwy, hxy]
-      rw [← neg_sub, mul_neg, N.cond_mul_sub_eq_zero_of_adj hWadj x w hxw, neg_zero]
-    · simp
-  rw [N.effResistance_eq_div hN hW (by rw [hWx, hWy]; exact one_ne_zero), hcur, hWx, hWy,
-    sub_zero, one_div]
+  have hc : 0 < N.cond x y := N.cond_pos_of_adj (h.reachable_iff_adj.1 (hN x y))
+  refine le_antisymm ?_ ?_
+  · rw [← one_div, le_div_iff₀' hc]
+    exact N.cond_mul_effResistance_le_one x y
+  · -- The bridge `xy` is a one-edge cutset separating `x` from `y`.
+    simpa using N.sum_inv_le_effResistance hN (fun _ : Unit => {s(x, y)})
+      (fun i j hij => (hij (Subsingleton.elim i j)).elim)
+      fun _ p => ⟨_, SimpleGraph.isBridge_iff_forall_walk_mem_edges.1 h p, mem_singleton_self _⟩
 
 /-- If `c(x, y) R(x ↔ y) = 1`, then on a preconnected network the voltage of the unit current from
 `x` to `y` keeps its maximum `R(x ↔ y)` along every step from a maximizer that avoids the edge
