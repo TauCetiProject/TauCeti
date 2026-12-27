@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Fini
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Normal
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 import TauCeti.RingTheory.FiniteType.FiniteRange
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Connected subgroups of a diagonalizable subgroup's normalizer
@@ -108,7 +106,7 @@ theorem centralizerHopfIdeal_le_ker_of_forall_mapDomain_mem_normalizerPoints
     (φ : H →ₐc[k] K)
     (hnorm : ∀ g : WithConv (K →ₐ[k] k), mapDomain φ g ∈ normalizerPoints π hπ) :
     (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (φ : H →+* K) := by
-  rw [centralizerHopfIdeal_toIdeal, Ideal.span_le]
+  rw [centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient, Ideal.span_le]
   rintro _ ⟨⟨x, χ⟩, rfl⟩
   apply RingHom.mem_ker.mpr
   dsimp only
