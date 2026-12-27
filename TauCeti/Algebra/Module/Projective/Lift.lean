@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
@@ -300,7 +301,5 @@ theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing 
     (TauCeti.IsLeftTNilpotent.of_isNilpotent hker).subsingleton_of_smul_top_eq_top <|
       eq_top_iff.mpr fun x _ ↦ ?_, hsurj⟩
   rw [← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
-  apply LinearMap.lTensor_injective_of_exact_of_flat f hsurj (LinearMap.ker f).subtype
-    (LinearMap.ker f).injective_subtype (LinearMap.exact_subtype_ker_map f) S
-  apply hf.injective
-  simp
+  have := LinearMap.subsingleton_tensorProduct_ker hsurj hf.injective
+  exact Subsingleton.elim _ _

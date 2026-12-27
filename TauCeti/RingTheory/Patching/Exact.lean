@@ -114,12 +114,8 @@ theorem CoversMaximal.injective_exact_surjective_iff_baseChange (hcover : Covers
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
       · refine Function.Injective.of_comp (f := g.ker.subtype.baseChange R₂) ?_
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
-    refine ⟨fun x y h => hf'_inj (Subtype.ext ?_), fun x => ⟨fun hx => ?_, ?_⟩, hg⟩
-    · simpa only [LinearMap.codRestrict_apply] using h
-    · obtain ⟨y, hy⟩ := hf' ⟨x, LinearMap.mem_ker.mpr hx⟩
-      exact ⟨y, by simpa only [LinearMap.codRestrict_apply] using congrArg Subtype.val hy⟩
-    · rintro ⟨y, rfl⟩
-      exact LinearMap.mem_ker.mp (hmem y)
+    exact ⟨(LinearMap.injective_codRestrict_iff hmem).mp hf'_inj, LinearMap.exact_iff.mpr
+      (SetLike.coe_injective ((Set.surjective_codRestrict hmem).mp hf')).symm, hg⟩
 
 end ExactSquare
 end TauCeti
