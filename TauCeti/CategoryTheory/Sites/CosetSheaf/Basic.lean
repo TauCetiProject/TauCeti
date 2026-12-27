@@ -45,7 +45,8 @@ the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`). It differs from
 * `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff_equalizerSieve_mem` and
   `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff`: the fibres of `π`.
 * `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff`: the coset presheaf is separated exactly
-  when membership in the image of `N` is local.
+  when membership in the image of `N` is local, for example if `N ⟶ G` is a monomorphism of
+  sheaves (`TauCeti.CategoryTheory.cosetPresheaf.isSeparated_of_mono`).
 * `TauCeti.CategoryTheory.cosetSheaf.mono_map` and `TauCeti.CategoryTheory.cosetSheaf.mono_map_iff`:
   when the map induced by a morphism `G ⟶ G'` is a monomorphism.
 * `TauCeti.CategoryTheory.cosetSheaf.isIso_homEquiv_symm`: recognition of the quotient.
@@ -90,6 +91,14 @@ theorem cosetPresheaf.isSeparated_iff :
     have hfg := (hq f hf).trans (hq' f hf).symm
     rw [cosetPresheaf.map_mk, cosetPresheaf.map_mk, cosetPresheaf.mk_eq_mk_iff] at hfg
     simpa using hfg
+
+variable {J} in
+/-- If `i : N ⟶ G` is a monomorphism of sheaves of groups, then membership in the image of `N` is a
+local property, so the presheaf of left cosets is separated. -/
+theorem cosetPresheaf.isSeparated_of_mono {N G : Sheaf J GrpCat.{w}} (i : N ⟶ G) [Mono i] :
+    Presieve.IsSeparated J (cosetPresheaf.{w'} i.hom) :=
+  (cosetPresheaf.isSeparated_iff J i.hom).2 fun _ _ hS g hg ↦
+    (Sheaf.mem_range_app_iff_imageSieve_mem_of_mono i g).2 (J.superset_covering hg hS)
 
 variable [HasWeakSheafify J (Type (max w w'))]
 

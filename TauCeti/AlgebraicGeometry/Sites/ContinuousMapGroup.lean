@@ -61,8 +61,8 @@ The body is exposed because the sections over `T` are, by definition, the contin
 `C(T, G)`. -/
 @[expose] def continuousMapSheafGrp (G : Type v) [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] : Sheaf Scheme.fppfTopology.{u} GrpCat.{max v u} :=
-  ⟨continuousMapPresheafGrp G, Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
-    (isSheaf_fpqcTopology_continuousMapPresheafGrp G)⟩
+  ContinuousMap.yonedaGrpSheaf Scheme.forgetToTop G <|
+    .of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G)
 
 namespace Scheme
 
@@ -91,8 +91,8 @@ homomorphism `φ : H →ₜ* G`. -/
 def continuousMapGroupMap (φ : H →ₜ* G) :
     continuousMapGroup S H ⟶ continuousMapGroup S G :=
   -- By the exposed definitions, `continuousMapGroup S G` is the image under `overPullback GrpCat S`
-  -- of the sheaf `ContinuousMap.yonedaGrpSheaf Scheme.forgetToTop G _` on all schemes. This and the
-  -- proofs of `continuousMapGroupMap_id` and `continuousMapGroupMap_comp` use this identification.
+  -- of `continuousMapSheafGrp G`, which is `ContinuousMap.yonedaGrpSheaf Scheme.forgetToTop G _`.
+  -- The proofs of `continuousMapGroupMap_id` and `continuousMapGroupMap_comp` also use this.
   (Scheme.fppfTopology.overPullback GrpCat S).map
     (ContinuousMap.yonedaGrpSheafMap (F := Scheme.forgetToTop)
       (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf H))

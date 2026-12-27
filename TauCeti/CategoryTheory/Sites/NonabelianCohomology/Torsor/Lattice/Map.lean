@@ -79,8 +79,10 @@ variable (κ : K ⟶ K') (u : P.sheaf ⟶ R.sheaf)
 /-- The morphism `P / K ⟶ R / K'` of sheaves of lattices with `K · p ↦ K' · u p`, for a morphism of
 sheaves `u : P ⟶ R` from a `G`-torsor to a `G'`-torsor which is equivariant along `κ : K ⟶ K'`. -/
 def latticeMap : latticeSheaf i P ⟶ latticeSheaf i' R :=
-  latticeDesc (u ≫ toLatticeSheaf i' R) fun U k p ↦
-    ((Lattice.ofSection_eq_ofSection_iff (i := i')).2 ⟨κ.hom.app U k, (hu U k p).symm⟩).symm
+  latticeDesc (u ≫ toLatticeSheaf i' R) fun U k p ↦ by
+    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app_apply, NatTrans.comp_app_apply,
+      eq_comm, toLatticeSheaf_hom_app_eq_iff]
+    exact ⟨κ.hom.app U k, (hu U k p).symm⟩
 
 /-- The projections to the sheaves of lattices intertwine `u` and `latticeMap κ u hu`. -/
 @[reassoc (attr := simp)]
@@ -93,8 +95,9 @@ lemma toLatticeSheaf_latticeMap :
 @[simp]
 lemma latticeMap_hom_app_ofSection {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (latticeMap κ u hu).hom.app U (Lattice.ofSection i p) =
-      Lattice.ofSection i' (u.hom.app U p) :=
-  latticeDesc_hom_app_ofSection _ _ p
+      Lattice.ofSection i' (u.hom.app U p) := by
+  rw [latticeMap, latticeDesc_hom_app_ofSection, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app_apply, toLatticeSheaf_hom_app_apply]
 
 /-- The image of a lattice `L` under `latticeMap κ u` contains the images of the sections of `L`. -/
 lemma mem_latticeMap_hom_app_carrier {U V : C} (L : Lattice i P U) {f : V ⟶ U}
@@ -128,14 +131,10 @@ lemma latticeMap_hom_app_eq_iff {U : C} (L : Lattice i P U) (L' : Lattice i' R U
 /-- If `u` is locally surjective, then so is the induced morphism on sheaves of lattices. -/
 instance isLocallySurjective_latticeMap [IsLocallySurjective u] :
     IsLocallySurjective (latticeMap κ u hu) := by
-  have : Presheaf.IsLocallySurjective J
-      ((toLatticeSheaf i P).hom ≫ (latticeMap κ u hu).hom) := by
-    rw [← ObjectProperty.FullSubcategory.comp_hom, toLatticeSheaf_latticeMap]
-    have hu' : Presheaf.IsLocallySurjective J u.hom := ‹_›
-    have hR : Presheaf.IsLocallySurjective J (toLatticeSheaf i' R).hom :=
-      isLocallySurjective_toLatticeSheaf i' R
-    exact Presheaf.isLocallySurjective_comp J u.hom (toLatticeSheaf i' R).hom
-  exact Presheaf.isLocallySurjective_of_isLocallySurjective J (toLatticeSheaf i P).hom _
+  have : Presheaf.IsLocallySurjective J (u ≫ toLatticeSheaf i' R).hom :=
+    isLocallySurjective_comp u (toLatticeSheaf i' R)
+  exact Presheaf.isLocallySurjective_of_isLocallySurjective_fac J
+    (congrArg (·.hom) (toLatticeSheaf_latticeMap κ u hu))
 
 /-- The identity of `P` induces the identity on lattices, for any endomorphism `κ` of `K` along
 which it is equivariant. -/
@@ -168,10 +167,12 @@ def latticeMapIso (κ : K ≅ K') (u : P.sheaf ≅ R.sheaf)
     latticeSheaf i P ≅ latticeSheaf i' R where
   hom := latticeMap κ.hom u.hom hu
   inv := latticeMap κ.inv u.inv fun U k p ↦ by
-    have hκ : κ.hom.hom.app U (κ.inv.hom.app U k) = k := congrArg (·.hom.app U k) κ.inv_hom_id
-    have hu₁ (q) : u.inv.hom.app U (u.hom.hom.app U q) = q :=
-      congrArg (·.hom.app U q) u.hom_inv_id
-    have hu₂ : u.hom.hom.app U (u.inv.hom.app U p) = p := congrArg (·.hom.app U p) u.inv_hom_id
+    have hκ : κ.hom.hom.app U (κ.inv.hom.app U k) = k := by
+      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
+    have hu₁ (q) : u.inv.hom.app U (u.hom.hom.app U q) = q := by
+      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
+    have hu₂ : u.hom.hom.app U (u.inv.hom.app U p) = p := by
+      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
     rw [← hu₁ (_ • _), hu, hκ, hu₂]
   hom_inv_id := latticeSheaf_hom_ext.{w} (by simp)
   inv_hom_id := latticeSheaf_hom_ext.{w} (by simp)
@@ -252,13 +253,13 @@ lemma latticeTranslationIso_inv_hom_app_ofSection {i₁ : K' ⟶ G} [Mono i₁]
       MulAut.conj (GrpCat.sectionsπMonoidHom G.obj U s) (i.hom.app U k))
     {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (latticeTranslationIso.{w} P s κ hκ).inv.hom.app U (Lattice.ofSection i₁ p) =
-      Lattice.ofSection i (GrpCat.sectionsπMonoidHom G.obj U s⁻¹ • p) :=
-  (congrArg (fun f ↦ f.hom.app U p) (toLatticeSheaf_latticeTranslationIso_inv s κ hκ)).trans
-    (congrArg (Lattice.ofSection i) (P.sheafTranslationHom_hom_app s⁻¹ U p))
+      Lattice.ofSection i (GrpCat.sectionsπMonoidHom G.obj U s⁻¹ • p) := by
+  rw [← toLatticeSheaf_hom_app_apply, ← NatTrans.comp_app_apply,
+    ← ObjectProperty.FullSubcategory.comp_hom, toLatticeSheaf_latticeTranslationIso_inv,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app_apply, sheafTranslationHom_hom_app,
+    toLatticeSheaf_hom_app_apply]
 
 section Extension
-
-variable [HasWeakSheafify J (Type (max u v w))] [J.WEqualsLocallyBijective (Type (max u v w))]
 
 variable (P) in
 /-- **Extension of the structure group on lattices.** Let `φ : G ⟶ G'` be a morphism of sheaves of
@@ -266,8 +267,9 @@ groups which restricts to `κ : K ⟶ K'`. Then `p ↦ [p, 1]` induces a morphis
 `P` by `K` to the quotient by `K'` of the `G'`-torsor `P.map φ`. -/
 def latticeSheafToMap (φ : G ⟶ G') (κ : K ⟶ K') (hκ : κ ≫ i' = i ≫ φ) :
     latticeSheaf i P ⟶ latticeSheaf i' (P.map φ) :=
-  latticeMap κ (P.toMap φ) fun U k p ↦ (P.toMap_smul φ _ p).trans
-    (congrArg (fun f : K ⟶ G' ↦ f.hom.app U k • (P.toMap φ).hom.app U p) hκ.symm)
+  latticeMap κ (P.toMap φ) fun U k p ↦ by
+    rw [P.toMap_smul, ← NatTrans.comp_app_apply, ← NatTrans.comp_app_apply,
+      ← ObjectProperty.FullSubcategory.comp_hom, ← ObjectProperty.FullSubcategory.comp_hom, hκ]
 
 /-- The projections to the sheaves of lattices intertwine `P.toMap φ` and extension of the structure
 group. -/
@@ -329,8 +331,10 @@ lemma latticeSheafFunctor_map_comp_latticeTranslationIso_hom {Q : Torsor G} (a :
 lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
     (k : K.obj.left.obj.obj U) (p : P.sheaf.obj.obj U) :
     (𝟙 P.sheaf : P.sheaf ⟶ P.sheaf).hom.app U (K.arrow.hom.app U k • p) =
-      K'.arrow.hom.app U (κ.hom.left.hom.app U k) • (𝟙 P.sheaf : P.sheaf ⟶ P.sheaf).hom.app U p :=
-  congrArg (fun f : K.obj.left ⟶ G ↦ f.hom.app U k • p) (MonoOver.w κ).symm
+      K'.arrow.hom.app U (κ.hom.left.hom.app U k) •
+        (𝟙 P.sheaf : P.sheaf ⟶ P.sheaf).hom.app U p := by
+  rw [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom, MonoOver.w]
+  simp
 
 variable (P) in
 /-- **The tower of quotients of a torsor.** The functor sending a monomorphism `K ⟶ G` to the sheaf
