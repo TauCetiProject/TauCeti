@@ -35,7 +35,7 @@ infinite, while `K₂(ℤ)` has order two.
 ## Main results
 
 * `TauCeti.AlgebraicK2.ratTotalTameHom_apply`: the coordinates of the total tame symbol are the
-  tame symbols `TauCeti.AlgebraicK2.tameSymbolHom` of the `p`-adic valuations.
+  tame symbols `Valuation.algebraicK2TameSymbolHom` of the `p`-adic valuations.
 * `TauCeti.AlgebraicK2.exact_map_intCast_ratTotalTameHom`: exactness of the sequence at `K₂(ℚ)`;
   `TauCeti.AlgebraicK2.ratTotalTameHom_eq_zero_iff` states it for a single element.
   Injectivity of `K₂(ℤ) → K₂(ℚ)` is `TauCeti.AlgebraicK2.map_intCast_injective`.
@@ -80,14 +80,14 @@ theorem ratTotalTameHom_steinbergSymbol (a b : ℚˣ) (h : Commute a b) (p : Nat
     SymbolGroup.ratTotalTameHom_apply]
 
 /-- The coordinate at `p` of the total tame symbol is the tame symbol
-`TauCeti.AlgebraicK2.tameSymbolHom` of the `p`-adic valuation, with its residue field identified
+`Valuation.algebraicK2TameSymbolHom` of the `p`-adic valuation, with its residue field identified
 with `ZMod p` by `Rat.residueFieldPadicValuationEquiv`. -/
 theorem ratTotalTameHom_apply (x : Additive (AlgebraicK2 ℚ)) (p : Nat.Primes) :
     ratTotalTameHom x p = .ofMul (Units.map (Rat.residueFieldPadicValuationEquiv p : _ →* ZMod p)
-      (tameSymbolHom (Rat.padicValuation p) x.toMul)) := by
+      ((Rat.padicValuation p).algebraicK2TameSymbolHom x.toMul)) := by
   obtain ⟨y, rfl⟩ := (SymbolGroup.equivAlgebraicK2 ℚ).surjective x
   rw [ratTotalTameHom_equivAlgebraicK2, SymbolGroup.ratTotalTameHom_apply,
-    SymbolGroup.ratTameHom_apply, tameSymbolHom_equivAlgebraicK2]
+    SymbolGroup.ratTameHom_apply, Valuation.algebraicK2TameSymbolHom_equivAlgebraicK2]
 
 /-- The tame symbols of an element of `K₂(ℤ)` are trivial. -/
 @[simp]

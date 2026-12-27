@@ -36,12 +36,12 @@ private abbrev u (n : ℕ) [NeZero n] : ℚˣ := Units.mk0 n (Nat.cast_ne_zero.2
 /-- The tame symbol `K₂(ℚ) → 𝔽₅ˣ` at `5`, read in `ZMod 5`. -/
 private noncomputable abbrev tame5 : AlgebraicK2 ℚ →* (ZMod 5)ˣ :=
   (Units.map (Rat.residueFieldPadicValuationEquiv 5 : _ →* ZMod 5)).comp
-    (tameSymbolHom (Rat.padicValuation 5))
+    (Rat.padicValuation 5).algebraicK2TameSymbolHom
 
 private theorem tame5_steinbergSymbol (a b : ℚˣ) :
     tame5 (steinbergSymbol a b (.all _ _)) = (ratTameHom 5 (symbol a b)).toMul := by
   rw [ratTameHom_apply, toMul_ofMul, Valuation.tameSymbolHom_symbol, toMul_ofMul,
-    MonoidHom.comp_apply, tameSymbolHom_steinbergSymbol]
+    MonoidHom.comp_apply, Valuation.algebraicK2TameSymbolHom_steinbergSymbol]
 
 private theorem tame5_two_five :
     (tame5 (steinbergSymbol (u 2) (u 5) (.all _ _)) : ZMod 5) = 2 := by
@@ -54,8 +54,9 @@ example : (tame5 (steinbergSymbol (u 2) (u 5) (.all _ _)) : ZMod 5) = 2 := tame5
 example : (tame5 (steinbergSymbol (u 5) (u 2) (.all _ _)) : ZMod 5) = 3 := by
   have h : tame5 (steinbergSymbol (u 5) (u 2) (.all _ _)) =
       (tame5 (steinbergSymbol (u 2) (u 5) (.all _ _)))⁻¹ := by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_inv, inv_tameSymbolHom_steinbergSymbol,
-      tameSymbolHom_steinbergSymbol]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_inv,
+      Valuation.inv_algebraicK2TameSymbolHom_steinbergSymbol,
+      Valuation.algebraicK2TameSymbolHom_steinbergSymbol]
   rw [h, Units.val_inv_eq_inv_val, tame5_two_five]
   exact inv_eq_of_mul_eq_one_right (by decide)
 
