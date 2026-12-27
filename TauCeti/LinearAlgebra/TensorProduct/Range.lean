@@ -152,6 +152,13 @@ theorem lTensor_injective_of_isComplemented {P : Type*} [AddCommMonoid P] [Modul
   rw [← lTensor_comp, show linearProjOfIsCompl C f hf hC ∘ₗ f = id from
     LinearMap.ext (linearProjOfIsCompl_apply_left C f hf hC), lTensor_id]
 
+/-- An injective linear map with complemented range stays injective after tensoring on the right
+with any module. -/
+theorem rTensor_injective_of_isComplemented {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : M →ₗ[R] N) (hf : Function.Injective f) (hc : IsComplemented (range f)) :
+    Function.Injective (f.rTensor P) :=
+  (lTensor_inj_iff_rTensor_inj P f).mp (f.lTensor_injective_of_isComplemented hf hc)
+
 /-- An injective linear map with complemented range stays injective after extension of scalars,
 for every coefficient algebra: it is an isomorphism onto a direct summand of its target. -/
 theorem baseChange_injective_of_isComplemented [Semiring A] [Algebra R A] (f : M →ₗ[R] N)

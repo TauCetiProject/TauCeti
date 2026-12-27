@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -60,6 +61,9 @@ reduction has open kernel (`TauCeti.continuous_principalUnitCharacter`,
 
 * `TauCeti.unitsMap_residue_comp_teichmullerCharacter`: the lift reduces to `ψ`.
 * `TauCeti.eq_teichmullerCharacter_iff`: it is the unique lift with values in `μ_{q-1}(R)`.
+* `TauCeti.det_comp_eq_teichmullerCharacter_iff`: the determinant of a lift `Γ →* GL_n(R)` of a
+  residual representation is the Teichmüller lift of the residual determinant exactly when its
+  values are `(q - 1)`-st roots of unity.
 * `TauCeti.ker_teichmullerCharacter`, `TauCeti.orderOf_teichmullerCharacter_apply`,
   `TauCeti.orderOf_teichmullerCharacter`: same kernel and same order as `ψ`.
 * `TauCeti.continuous_teichmullerCharacter`: continuity for `ψ` with open kernel.
@@ -127,6 +131,22 @@ theorem eq_teichmullerCharacter_iff {ψ : Γ →* (ResidueField R)ˣ} {χ : Γ �
       unitsMap_residue_comp_teichmullerCharacter ψ⟩
   · refine ((teichmuller_eq_iff R).2 ⟨hpow g, ?_⟩).symm
     simp [← hres]
+
+open Matrix in
+/-- **The determinant of a lift is the Teichmüller lift.** Let `ρ : Γ →* GL_n(R)` be a lift of
+`ρbar : Γ →* GL_n(k)` through an identification `e` of the residue field of `R` with `k`. Then
+`det ρ` is the Teichmüller lift of the residual determinant `det ρbar`, read in the residue field of
+`R` through `e`, exactly when the determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
+theorem det_comp_eq_teichmullerCharacter_iff {k : Type*} [Field k] {e : ResidueField R ≃+* k}
+    {n : Type*} [Fintype n] [DecidableEq n] {ρ : Γ →* GL n R} {ρbar : Γ →* GL n k}
+    (hmap : (GeneralLinearGroup.map ((e : ResidueField R →+* k).comp (residue R))).comp ρ =
+      ρbar) :
+    GeneralLinearGroup.det.comp ρ = teichmullerCharacter R
+        ((Units.map (e.symm : k →* ResidueField R)).comp (GeneralLinearGroup.det.comp ρbar)) ↔
+      ∀ g, GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1 := by
+  rw [eq_teichmullerCharacter_iff, Nat.card_congr e.toEquiv]
+  exact and_iff_left <| MonoidHom.ext fun g ↦ Units.ext <| by
+    simp [← hmap, GeneralLinearGroup.map_det]
 
 variable (R) in
 /-- The Teichmüller lift of the trivial character is trivial. -/
