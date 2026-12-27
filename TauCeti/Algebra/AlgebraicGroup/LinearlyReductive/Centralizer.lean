@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent

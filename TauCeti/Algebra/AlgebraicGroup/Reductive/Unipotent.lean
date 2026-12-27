@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
 
 /-!
-# Normal unipotent subgroups of reductive groups in characteristic zero
+# Unipotent subgroups of reductive groups in characteristic zero
 
 Over a characteristic-zero field, a smooth normal unipotent closed subgroup of a reductive
 affine group is trivial. Connectedness of the subgroup follows from unipotence, so it need
@@ -18,6 +21,17 @@ algebraically closed hypothesis is imposed.
 
 This applies to normal unipotent kernels in commutative reductive groups, once those kernels
 have been constructed as smooth closed subgroup schemes.
+
+Over an algebraically closed field, normality can be replaced by a condition on the Lie algebra: a
+unipotent closed subgroup of a reductive group is trivial if its Lie algebra is central in that of
+the group. Being connected, the subgroup then lies in the centre of the group, so it is normal.
+
+## Main results
+
+* `TauCeti.reductiveCommHopfAlgProperty.eq_augmentation_of_isNormal_of_smoothUnipotent`: normal
+  unipotent subgroups are trivial.
+* `TauCeti.reductiveCommHopfAlgProperty.eq_augmentation_of_lieSubalgebra_le_center`: unipotent
+  subgroups with central Lie algebra are trivial.
 
 ## References
 
@@ -43,5 +57,19 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent
   rw [← hH.unipotentRadicalDefiningIdeal_eq_augmentation]
   exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le H I
     (HopfIdeal.IsUnipotentRadicalCandidate.mk hI hu.geometricallyConnected hu)
+
+/-- Over an algebraically closed field of characteristic zero, a unipotent closed subgroup of a
+reductive group whose Lie algebra is central in the ambient Lie algebra is trivial. -/
+theorem eq_augmentation_of_lieSubalgebra_le_center [IsAlgClosed k]
+    (hH : reductiveCommHopfAlgProperty k H) {U : HopfIdeal k H}
+    (hU : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H U))
+    (hle : U.lieSubalgebra (B := k) ≤
+      (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra) :
+    U = HopfIdeal.augmentation k H := by
+  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
+  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center H] at hle
+  have hcentral : U.IsCentral := (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono
+    (HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hU.geometricallyConnected hle)
+  exact hH.eq_augmentation_of_isNormal_of_smoothUnipotent U hcentral.isNormal hU
 
 end TauCeti.reductiveCommHopfAlgProperty

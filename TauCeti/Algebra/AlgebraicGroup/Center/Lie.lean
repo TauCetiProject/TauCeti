@@ -6,12 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -25,10 +22,8 @@ representation. This identifies the kernel of the differential of the center quo
 The two descriptions of adjoint invariants are those of `Center.Tangent` and
 `Tangent.Lie.Adjoint.Fixed`.
 
-Two consequences are recorded. A tangent vector is fixed by the adjoint action of every rational
-point exactly when it is central. And a unipotent closed subgroup of a reductive group is trivial if
-its Lie algebra is central: it is connected in characteristic zero, so it lies in the centre of the
-group.
+It follows that a tangent vector is fixed by the adjoint action of every rational point exactly when
+it is central.
 
 ## References
 
@@ -40,9 +35,9 @@ public section
 
 open _root_.CommHopfAlgCat
 
-universe u
-
 namespace TauCeti.FiniteTypeCommHopfAlgCat
+
+universe u
 
 variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
 variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
@@ -90,20 +85,3 @@ theorem forall_adjointRepresentation_eq_iff_mem_center
     ← Derivation.cotangentLinearEquiv_basePointsRepresentation, EmbeddingLike.apply_eq_iff_eq]
 
 end TauCeti.FiniteTypeCommHopfAlgCat
-
-/-- Over an algebraically closed field of characteristic zero, a unipotent closed subgroup of a
-reductive group whose Lie algebra is central in the ambient Lie algebra is trivial. -/
-theorem TauCeti.reductiveCommHopfAlgProperty.eq_augmentation_of_lieSubalgebra_le_center {k : Type u}
-    [Field k] [CharZero k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hH : reductiveCommHopfAlgProperty k H) {U : HopfIdeal k H}
-    (hU : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H U))
-    (hle : U.lieSubalgebra (B := k) ≤
-      (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra) :
-    U = HopfIdeal.augmentation k H := by
-  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center H] at hle
-  have hcentral : U.IsCentral := (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono
-    (HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hU.geometricallyConnected hle)
-  exact (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_iff H).mp
-    hH.unipotentRadicalDefiningIdeal_eq_augmentation U
-      (.mk hcentral.isNormal hU.geometricallyConnected hU)

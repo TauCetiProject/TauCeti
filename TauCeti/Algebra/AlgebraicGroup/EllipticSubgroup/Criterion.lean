@@ -145,18 +145,14 @@ theorem IsEllipticIn.levi_eq_top_of_le_parabolic (hI : I.IsNormal)
           (I.lieSubalgebra (B := k)).toSubmodule.subtype
       apply_mem_toSubmodule := by
         rintro g ⟨_, hd⟩ ⟨x, hx, rfl⟩
-        refine ⟨_, (Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation _ _).mp
-          (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic _ (hP g.property) 1) hx,
+        refine ⟨_, (l.map_weightFiltration_basePointsRepresentation_of_mem_parabolic _
+          (hP g.property) 1).le (Submodule.mem_map_of_mem hx),
           (Derivation.cotangentLinearEquiv_basePointsRepresentation _ _).trans ?_⟩
         exact (hI.coe_adjointRepresentation_apply (B := k) g.val ⟨_, hd⟩).symm }
   have hlI : derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) ∈
-      I.lieSubalgebra (B := k) := by
-    refine (I.mem_lieSubalgebra_iff _).mpr fun x hx ↦
-      (Bialgebra.CounitAlgebra.algEquivSelf k H k).injective ?_
-    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-      (range_pointsHom_le_quotientPointsSubgroup_iff I l).mp hl x hx, Derivation.map_zero]
-    exact (_root_.map_zero (Bialgebra.CounitAlgebra.algEquivSelf k (LaurentPolynomial k) k)).trans
-      (_root_.map_zero (Bialgebra.CounitAlgebra.algEquivSelf k H k)).symm
+      I.lieSubalgebra (B := k) :=
+    HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
+      ((range_pointsHom_le_quotientPointsSubgroup_iff I l).mp hl) _
   obtain ⟨u, hu, hw⟩ := Representation.exists_mem_invariants_sub_mem W (v := ⟨_, hlI⟩)
     fun γ ↦ Submodule.mem_comap.mpr <| by
       rw [Submodule.subtype_apply, AddSubgroupClass.coe_sub, MonoidHom.comp_apply,

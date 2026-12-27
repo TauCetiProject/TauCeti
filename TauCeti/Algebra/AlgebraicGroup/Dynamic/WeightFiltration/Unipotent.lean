@@ -255,18 +255,12 @@ theorem basePointsRepresentation_sub_mem_weightFiltration_iff {R H V : Type*} [C
       Comodule.basePointsRepresentation V (limit R l g) (l.cocharacterWeightProj V a v) =
         l.cocharacterWeightProj V a v := by
   have hgv : Comodule.basePointsRepresentation V g.val v ∈ l.weightFiltration V a :=
-    (Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation _ _).mp
-      (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V g.property a) hv
-  have hlid (x : R ⊗[R] V) :
-      TensorProduct.lid R V ((l.cocharacterWeightProj V a).baseChange R x) =
-        l.cocharacterWeightProj V a (TensorProduct.lid R V x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul r v => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    (l.map_weightFiltration_basePointsRepresentation_of_mem_parabolic V g.property a).le
+      (Submodule.mem_map_of_mem hv)
   have h := congrArg (TensorProduct.lid R V)
     (l.baseChange_cocharacterWeightProj_endOfPoint g (Submodule.tmul_mem_baseChange_of_mem 1 hv))
-  rw [hlid, LinearMap.baseChange_tmul, ← Comodule.basePointsRepresentation_apply,
-    ← Comodule.basePointsRepresentation_apply] at h
+  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lid_lTensor_apply, LinearMap.lTensor_tmul,
+    ← Comodule.basePointsRepresentation_apply, ← Comodule.basePointsRepresentation_apply] at h
   rw [← l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration (Submodule.sub_mem _ hgv hv),
     map_sub, sub_eq_zero, h]
 
