@@ -61,10 +61,6 @@ structure HasSubpolynomialMoments (P : Measure Ω) (f : ℕ → Ω → E) : Prop
   isBigO (q : ℕ) {ε : ℝ} (hε : 0 < ε) :
     (fun n ↦ ∫ ω, ‖f n ω‖ ^ q ∂P) =O[atTop] fun n ↦ (n : ℝ) ^ ε
 
-private theorem isBigO_natCast_rpow_of_le {a b : ℝ} (hab : a ≤ b) :
-    (fun n : ℕ ↦ (n : ℝ) ^ a) =O[atTop] fun n ↦ (n : ℝ) ^ b :=
-  (isBigO_rpow_rpow_atTop_of_le hab).comp_tendsto tendsto_natCast_atTop_atTop
-
 namespace HasSubpolynomialMoments
 
 variable {f g : ℕ → Ω → E}
@@ -109,18 +105,19 @@ theorem of_norm_pow_le [IsFiniteMeasure P] {d : ℝ} (hm : ∀ n, AEStronglyMeas
             integral_const_mul, smul_eq_mul, mul_comm (P.real _)]
   have hlow : (fun n : ℕ ↦ ((n : ℝ) ^ δ) ^ q * P.real Set.univ) =O[atTop] fun n ↦ (n : ℝ) ^ ε := by
     simp only [mul_comm _ (P.real _), ← Real.rpow_mul_natCast (Nat.cast_nonneg _)]
-    refine (isBigO_natCast_rpow_of_le ?_).const_mul_left _
+    refine ((isBigO_rpow_rpow_atTop_of_le ?_).comp_tendsto
+      tendsto_natCast_atTop_atTop).const_mul_left _
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith
   have hhigh : (fun n : ℕ ↦ (((n : ℝ) ^ δ) ^ (r - q))⁻¹ * ∫ ω, G n ω ∂P) =O[atTop]
       fun n ↦ (n : ℝ) ^ ε := by
-    have hd : d ≤ δ * (r - q : ℕ) := by
-      rw [mul_comm, ← div_le_iff₀ hδ]
-      exact (Nat.le_ceil _).trans (by exact_mod_cast Nat.le_sub_of_add_le' hr)
+    have hd : d ≤ δ * (r - q : ℕ) := (div_le_iff₀' hδ).1
+      ((Nat.le_ceil _).trans (by exact_mod_cast Nat.le_sub_of_add_le' hr))
     refine ((isBigO_refl (fun n : ℕ ↦ (((n : ℝ) ^ δ) ^ (r - q))⁻¹) atTop).mul hGO).trans
-      ((isBigO_natCast_rpow_of_le (a := -(δ * (r - q : ℕ)) + d) (by linarith)).congr' ?_ .rfl)
+      (((isBigO_rpow_rpow_atTop_of_le (a := -(δ * (r - q : ℕ)) + d) (by linarith)).comp_tendsto
+        tendsto_natCast_atTop_atTop).congr' ?_ .rfl)
     filter_upwards [eventually_gt_atTop 0] with n hn
-    rw [Real.rpow_add (by exact_mod_cast hn), Real.rpow_neg (by positivity),
+    rw [Function.comp_apply, Real.rpow_add (by exact_mod_cast hn), Real.rpow_neg (by positivity),
       Real.rpow_mul_natCast (by positivity)]
   refine .trans (.of_bound 1 (hle.mono fun n hn ↦ ?_)) (hlow.add hhigh)
   rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ by positivity), one_mul]
@@ -128,9 +125,9 @@ theorem of_norm_pow_le [IsFiniteMeasure P] {d : ℝ} (hm : ∀ n, AEStronglyMeas
 
 /-- A constant sequence has subpolynomial moments. -/
 protected theorem const [IsFiniteMeasure P] (c : E) :
-    HasSubpolynomialMoments P fun _ _ ↦ c := by
-  refine ⟨fun _ _ ↦ memLp_const c, fun q ε hε ↦ .trans ?_ (isBigO_natCast_rpow_of_le hε.le)⟩
-  simpa using isBigO_const_const (P.real Set.univ * ‖c‖ ^ q) (one_ne_zero (α := ℝ)) atTop
+    HasSubpolynomialMoments P fun _ _ ↦ c :=
+  ⟨fun _ _ ↦ memLp_const c, fun q _ hε ↦ ((isLittleO_const_id_atTop (∫ _, ‖c‖ ^ q ∂P)).comp_tendsto
+    ((tendsto_rpow_atTop hε).comp tendsto_natCast_atTop_atTop)).isBigO⟩
 
 /-- The sum of two sequences with subpolynomial moments has subpolynomial moments. -/
 protected theorem add [IsFiniteMeasure P] (hf : HasSubpolynomialMoments P f)

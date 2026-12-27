@@ -357,7 +357,9 @@ theorem wignerMatrix_eq_add_diagonal (ξ : StrictUpper → Ω → ℂ) (η : ℕ
     simp [div_eq_mul_inv, mul_comm]
   · simp [wignerMatrix_apply_of_gt _ _ _ hij, Fin.ne_of_val_ne hij.ne']
 
-private theorem norm_inv_ofReal_sqrt_natCast (n : ℕ) :
+/-- The normalization factor `1 / √n` of a Wigner matrix of size `n`, as a complex number, has norm
+`1 / √n`. -/
+theorem norm_inv_ofReal_sqrt_natCast (n : ℕ) :
     ‖(Real.sqrt n : ℂ)⁻¹‖ = (Real.sqrt n)⁻¹ := by
   rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
@@ -576,14 +578,15 @@ private theorem wignerOfArray_comp (n : ℕ) :
   ext1 ω
   exact wignerMatrix_congr ω (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
 
-/-- The coordinates of the entry array `Sum.elim ξ (ofReal ∘ η)`, indexed by `StrictUpper ⊕ ℕ`,
-are a.e.-measurable when the entries `ξ` and `η` are. -/
-theorem aemeasurable_sumElim_ofReal {P : Measure Ω} (hξ : ∀ ij, AEMeasurable (ξ ij) P)
-    (hη : ∀ i, AEMeasurable (η i) P) (k : StrictUpper ⊕ ℕ) :
-    AEMeasurable (Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k) P := by
+/-- The coordinates of an array `Sum.elim f (ofReal ∘ g)` that joins a complex family `f` and a real
+family `g` are a.e.-measurable when the members of `f` and `g` are. For the entries of a Wigner
+matrix, `f` is the family above the diagonal and `g` the family on the diagonal. -/
+theorem aemeasurable_sumElim_ofReal {α β : Type*} {f : α → Ω → ℂ} {g : β → Ω → ℝ} {P : Measure Ω}
+    (hf : ∀ a, AEMeasurable (f a) P) (hg : ∀ b, AEMeasurable (g b) P) (k : α ⊕ β) :
+    AEMeasurable (Sum.elim f (fun b ω ↦ (g b ω : ℂ)) k) P := by
   cases k with
-  | inl ij => exact hξ ij
-  | inr i => exact Complex.measurable_ofReal.comp_aemeasurable (hη i)
+  | inl a => exact hf a
+  | inr b => exact Complex.measurable_ofReal.comp_aemeasurable (hg b)
 
 /-- A Wigner matrix of size `n` whose corner entries are measurable is a measurable random
 matrix. -/

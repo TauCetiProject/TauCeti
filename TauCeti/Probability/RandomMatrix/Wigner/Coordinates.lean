@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Data.Matrix.Basis
 
 /-!
@@ -160,7 +161,7 @@ theorem trace_wignerCoordinateMatrix_inl_mul_mul_mul (u : FinStrictUpper n) (z :
           U u.val.1 u.val.1 * V u.val.2 u.val.2) +
         star z ^ 2 * (U u.val.1 u.val.2 * V u.val.1 u.val.2)) := by
   have hc : ((Real.sqrt n)⁻¹ : ℂ) * ((Real.sqrt n)⁻¹ : ℂ) = (n : ℂ)⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt n.cast_nonneg, Complex.ofReal_natCast]
+    rw [Complex.inv_ofReal_sqrt_mul_self n.cast_nonneg, Complex.ofReal_natCast]
   have hz : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
     rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
     rfl
@@ -175,17 +176,15 @@ theorem trace_wignerCoordinateMatrix_inl_mul_mul_mul (u : FinStrictUpper n) (z :
 /-- The matrix of a coordinate with value `z` has operator norm at most `2 n^(-1/2) ‖z‖`. -/
 theorem l2_opNorm_wignerCoordinateMatrix_le (k : WignerCoordinateIndex n) (z : ℂ) :
     ‖wignerCoordinateMatrix k z‖ ≤ 2 * (Real.sqrt n)⁻¹ * ‖z‖ := by
-  have hc : ‖((Real.sqrt n)⁻¹ : ℂ)‖ = (Real.sqrt n)⁻¹ := by
-    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have h0 : 0 ≤ (Real.sqrt n)⁻¹ * ‖z‖ := by positivity
   cases k with
   | inl u =>
-    rw [wignerCoordinateMatrix_inl, norm_smul, hc]
+    rw [wignerCoordinateMatrix_inl, norm_smul, norm_inv_ofReal_sqrt_natCast]
     have h := norm_add_le (single u.val.1 u.val.2 z) (single u.val.2 u.val.1 (star z))
     rw [l2_opNorm_single, l2_opNorm_single, norm_star] at h
     nlinarith [inv_nonneg.2 (Real.sqrt_nonneg n)]
   | inr i =>
-    rw [wignerCoordinateMatrix_inr, norm_smul, hc, l2_opNorm_single]
+    rw [wignerCoordinateMatrix_inr, norm_smul, norm_inv_ofReal_sqrt_natCast, l2_opNorm_single]
     linarith
 
 /-- The trace of a product with the matrix of one coordinate is at most
@@ -193,12 +192,10 @@ theorem l2_opNorm_wignerCoordinateMatrix_le (k : WignerCoordinateIndex n) (z : �
 theorem norm_trace_wignerCoordinateMatrix_mul_le (k : WignerCoordinateIndex n) (z : ℂ)
     (A : Matrix (Fin n) (Fin n) ℂ) :
     ‖(wignerCoordinateMatrix k z * A).trace‖ ≤ 2 * (Real.sqrt n)⁻¹ * ‖z‖ * ‖A‖ := by
-  have hc : ‖((Real.sqrt n)⁻¹ : ℂ)‖ = (Real.sqrt n)⁻¹ := by
-    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have hc0 : 0 ≤ (Real.sqrt n)⁻¹ := by positivity
   cases k with
   | inl u =>
-    rw [trace_wignerCoordinateMatrix_inl_mul, norm_mul, hc]
+    rw [trace_wignerCoordinateMatrix_inl_mul, norm_mul, norm_inv_ofReal_sqrt_natCast]
     calc _ ≤ (Real.sqrt n)⁻¹ * (‖z‖ * ‖A‖ + ‖z‖ * ‖A‖) := by
           gcongr
           refine (norm_add_le _ _).trans ?_
@@ -206,7 +203,7 @@ theorem norm_trace_wignerCoordinateMatrix_mul_le (k : WignerCoordinateIndex n) (
           gcongr <;> exact A.norm_apply_le_l2_opNorm _ _
       _ = _ := by ring
   | inr i =>
-    rw [trace_wignerCoordinateMatrix_inr_mul, norm_mul, hc, norm_mul]
+    rw [trace_wignerCoordinateMatrix_inr_mul, norm_mul, norm_inv_ofReal_sqrt_natCast, norm_mul]
     calc _ ≤ (Real.sqrt n)⁻¹ * (‖z‖ * ‖A‖) := by
           gcongr
           exact A.norm_apply_le_l2_opNorm _ _
@@ -219,8 +216,7 @@ theorem sum_norm_trace_wignerCoordinateMatrix_mul_sq_le {z : WignerCoordinateInd
     (hz : ∀ k, ‖z k‖ ≤ r) (A : Matrix (Fin n) (Fin n) ℂ) :
     ∑ k, ‖(wignerCoordinateMatrix k (z k) * A).trace‖ ^ 2 ≤ 2 * r ^ 2 * ‖A‖ ^ 2 := by
   have hc : ‖((Real.sqrt n)⁻¹ : ℂ)‖ ^ 2 = (n : ℝ)⁻¹ := by
-    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow,
-      Real.sq_sqrt n.cast_nonneg]
+    rw [norm_inv_ofReal_sqrt_natCast, inv_pow, Real.sq_sqrt n.cast_nonneg]
   have hn : 0 ≤ (n : ℝ)⁻¹ := by positivity
   have hu (u : FinStrictUpper n) : ‖(wignerCoordinateMatrix (.inl u) (z (.inl u)) * A).trace‖ ^ 2 ≤
       2 * (n : ℝ)⁻¹ * r ^ 2 * (‖A u.val.1 u.val.2‖ ^ 2 + ‖A u.val.2 u.val.1‖ ^ 2) := by

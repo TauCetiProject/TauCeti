@@ -936,13 +936,6 @@ private theorem isWordBound_coordinates [DecidableEq κ] {ω : Ω} {r : ℝ} (h1
   linarith [hl l, norm_smul_le_of_norm_le_one (norm_mark_le e.1 l)
     (wignerCoordinateMatrix e.2 (coordinates ξ η e ω))]
 
-private theorem aemeasurable_coordinates
-    (hξm : ∀ a (u : FinStrictUpper n), AEMeasurable (ξ a u.toStrictUpper) P)
-    (hηm : ∀ a (i : Fin n), AEMeasurable (η a i) P) :
-    ∀ e : κ × WignerCoordinateIndex n, AEMeasurable (coordinates ξ η e) P
-  | (a, .inl u) => hξm a u
-  | (a, .inr i) => Complex.measurable_ofReal.comp_aemeasurable (hηm a i)
-
 variable [DecidableEq κ]
   (hindep : iIndepFun (fun r : κ × WignerCoordinateIndex n ↦
     Sum.elim (fun u : FinStrictUpper n ↦ ξ r.1 u.toStrictUpper)
@@ -989,7 +982,8 @@ theorem norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le [Counta
   · simp
   have := hindep.isProbabilityMeasure
   have h := norm_integral_trace_letter_mul_value_sub_le (X := coordinates ξ η) hn hindep
-    (aemeasurable_coordinates hξm hηm) (fun ω ↦ isWordBound_coordinates (hM ω)
+    (fun e ↦ aemeasurable_sumElim_ofReal (hξm e.1) (hηm e.1) e.2)
+    (fun ω ↦ isWordBound_coordinates (hM ω)
       (fun a u ↦ hMξ a u ω) (fun a i ↦ hMη a i ω) (fun a ↦ hMW a ω) fun j ↦ hMD j ω) a hs
     hξzero hξsq
     fun _ hK ↦ hMi.const_mul_pow_of_le (.of_forall fun ω ↦ zero_le_one.trans (hM ω)) hK 3
@@ -1029,7 +1023,8 @@ theorem integral_norm_normalized_trace_list_prod_sub_integral_sq_le [Fintype κ]
   classical
   have := hindep.isProbabilityMeasure
   have h := integral_norm_trace_value_sub_integral_sq_le (X := coordinates ξ η) hindep
-    (aemeasurable_coordinates hξm hηm) (fun ω ↦ isWordBound_coordinates (hM ω)
+    (fun e ↦ aemeasurable_sumElim_ofReal (hξm e.1) (hηm e.1) e.2)
+    (fun ω ↦ isWordBound_coordinates (hM ω)
       (fun a u ↦ hMξ a u ω) (fun a i ↦ hMη a i ω) (fun a ↦ hMW a ω) fun j ↦ hMD j ω)
     fun _ hK ↦ hMi.const_mul_pow_of_le (.of_forall fun ω ↦ zero_le_one.trans (hM ω)) hK 3
   simp only [value, letter_coordinates] at h
