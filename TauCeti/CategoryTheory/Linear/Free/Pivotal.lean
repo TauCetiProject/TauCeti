@@ -50,10 +50,15 @@ instance instPivotalCategory : PivotalCategory (Free R C) where
       intro A B g
       have h := congrArg (embedding R C).map (pivotalIsoApp_hom_naturality g)
       rw [Functor.map_comp, Functor.map_comp] at h
+      -- In h the double mate has endpoints Aᘁᘁ and Bᘁᘁ, so rw cannot match the functor
+      -- map with its functorial endpoints. Unfolding instRightRigidCategory and
+      -- instHasRightDual identifies the bidual of each image with the image of its bidual.
       exact h.trans (congrArg (_ ≫ ·) (embedding_map_doubleRightDualFunctor_map R g)))
   pivotalIso_isMonoidal := {
     unit := by
       rw [id_ε, Category.id_comp]
+      -- The unit of Free R C is the embedded unit by definition, and the same dual
+      -- instances identify its bidual with the embedded bidual of the unit of C.
       exact (congrArg (embedding R C).map pivotalIsoApp_unit_hom).trans
         (embedding_map_doubleRightDualFunctor_ε R)
     tensor := by
