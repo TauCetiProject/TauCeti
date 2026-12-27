@@ -74,63 +74,66 @@ private theorem differentiableOn_kernel (a c : ℂ) :
   exact ((differentiableAt_id.cpow_const hts).mul
     ((differentiableAt_id.const_add 1).cpow_const h1)).differentiableWithinAt
 
-/-- The remainder of the kernel after `N` terms of its expansion at `0`, bounded on a sector. -/
-private theorem exists_norm_kernel_sub_sum_le (a c : ℂ) (N : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C, 0 ≤ C ∧ ∀ t : ℂ, t ≠ 0 → |arg t| ≤ π - δ →
-      ‖t ^ (a - 1) * (1 + t) ^ c - ∑ k ∈ Finset.range N, Ring.choose c k * t ^ (a + k - 1)‖ ≤
-        C * (‖t‖ ^ (a.re + N - 1) * (1 + ‖t‖) ^ max 0 c.re) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le c N hδ
-  refine ⟨Real.exp (π * |(a - 1).im|) * C, by positivity, fun t ht0 ht ↦ ?_⟩
-  have hsum : ∑ k ∈ Finset.range N, Ring.choose c k * t ^ (a + k - 1) =
-      t ^ (a - 1) * ∑ k ∈ Finset.range N, Ring.choose c k * t ^ k := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [add_sub_right_comm, cpow_add _ _ ht0, cpow_natCast]
-    ring
-  rw [hsum, ← mul_sub, norm_mul, add_sub_right_comm, Real.rpow_add_natCast (norm_ne_zero_iff.2 ht0)]
-  calc _ ≤ ‖t‖ ^ (a - 1).re * Real.exp (π * |(a - 1).im|) *
-        (C * (‖t‖ ^ N * (1 + ‖t‖) ^ max 0 c.re)) :=
-        mul_le_mul (norm_cpow_le_mul_exp t _) (h t ht) (norm_nonneg _) (by positivity)
-    _ = _ := by rw [sub_re, one_re]; ring
-
-/-- The expansion of the kernel at `0` on the closed subsectors of the slit plane. -/
-private theorem isBigO_kernel_sub_sum (a c : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
+/-- The expansion of the kernel at `0`, from every direction. -/
+private theorem isBigO_kernel_sub_sum (a c : ℂ) (N : ℕ) :
     (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c -
         ∑ k ∈ Finset.range N, Ring.choose c k * t ^ (a + k - 1))
-      =O[𝓝[{t | t ≠ 0 ∧ -π + δ ≤ arg t ∧ arg t ≤ π - δ}] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_kernel_sub_sum_le a c N hδ
-  refine IsBigO.of_bound (C * 2 ^ max 0 c.re) ?_
-  filter_upwards [self_mem_nhdsWithin,
-    mem_nhdsWithin_of_mem_nhds (Metric.closedBall_mem_nhds (0 : ℂ) one_pos)]
-    with t ⟨ht0, ht₁, ht₂⟩ ht
-  have ht1 : ‖t‖ ≤ 1 := by simpa using ht
-  rw [Real.norm_of_nonneg (by positivity), add_re, natCast_re, mul_assoc,
-    mul_comm ((2 : ℝ) ^ _)]
-  refine (h t ht0 (abs_le.2 ⟨by linarith, ht₂⟩)).trans ?_
-  gcongr
-  linarith
+      =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ ((a + N).re - 1) := by
+  have ha : (fun t : ℂ ↦ t ^ (a - 1)) =O[𝓝[≠] 0] fun t ↦ ‖t‖ ^ (a.re - 1) := by
+    refine .of_bound (Real.exp (π * |(a - 1).im|)) (.of_forall fun t ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity), mul_comm, ← one_re, ← sub_re]
+    exact norm_cpow_le_mul_exp t _
+  refine (ha.mul ((isBigO_one_add_cpow_sub_sum c N).mono nhdsWithin_le_nhds).norm_right).congr'
+    ?_ ?_ <;> filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
+  · rw [mul_sub, Finset.mul_sum]
+    refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
+    rw [add_sub_right_comm, cpow_add _ _ ht, cpow_natCast]
+    ring
+  · rw [norm_pow, add_re, natCast_re, add_sub_right_comm,
+      Real.rpow_add_natCast (norm_ne_zero_iff.2 ht)]
 
-/-- The kernel is subexponential at infinity on the closed subsectors of the slit plane. -/
-private theorem isBigO_kernel_exp (a c : ℂ) {σ : ℝ} (hσ : 0 < σ) {δ : ℝ} (hδ : 0 < δ) :
-    (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c)
-      =O[cobounded ℂ ⊓ 𝓟 {t | -π + δ ≤ arg t ∧ arg t ≤ π - δ}] fun t ↦ Real.exp (σ * ‖t‖) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_kernel_sub_sum_le a c 0 hδ
-  have hexp : (fun t : ℂ ↦ ‖t‖ ^ (a.re - 1 + max 0 c.re))
-      =O[cobounded ℂ ⊓ 𝓟 {t | -π + δ ≤ arg t ∧ arg t ≤ π - δ}] fun t ↦ Real.exp (σ * ‖t‖) :=
-    ((isLittleO_rpow_exp_pos_mul_atTop _ hσ).isBigO.comp_tendsto
-      tendsto_norm_cobounded_atTop).mono inf_le_left
-  refine (IsBigO.of_bound (C * 2 ^ max 0 c.re) ?_).trans hexp
-  filter_upwards [mem_inf_of_left (tendsto_norm_cobounded_atTop.eventually_ge_atTop 1),
-    mem_inf_of_right (mem_principal_self _)] with t ht1 ⟨ht₁, ht₂⟩
+/-- A polynomial bound for the kernel outside the disc of radius `2`. -/
+private theorem norm_kernel_le (a c : ℂ) {t : ℂ} (ht : 2 ≤ ‖t‖) :
+    ‖t ^ (a - 1) * (1 + t) ^ c‖ ≤
+      Real.exp (π * |(a - 1).im|) * (2 ^ |c.re| * Real.exp (π * |c.im|)) *
+        ‖t‖ ^ (|(a - 1).re| + |c.re|) := by
   have ht0 : 0 < ‖t‖ := by linarith
-  have hb := h t (norm_pos_iff.1 ht0) (abs_le.2 ⟨by linarith, ht₂⟩)
-  rw [Finset.sum_range_zero, sub_zero, Nat.cast_zero, add_zero] at hb
-  rw [Real.norm_of_nonneg (by positivity), Real.rpow_add ht0]
-  calc _ ≤ C * (‖t‖ ^ (a.re - 1) * (2 * ‖t‖) ^ max 0 c.re) := by
-        refine hb.trans ?_
-        gcongr
-        linarith
-    _ = _ := by rw [Real.mul_rpow zero_le_two ht0.le]; ring
+  have hlow : 1 ≤ ‖1 + t‖ := by
+    have := norm_sub_le_norm_add t 1
+    rw [norm_one, add_comm] at this
+    linarith
+  have hup : ‖1 + t‖ ≤ 2 * ‖t‖ := by
+    have := norm_add_le 1 t
+    rw [norm_one] at this
+    linarith
+  have h₁ : ‖t ^ (a - 1)‖ ≤ ‖t‖ ^ |(a - 1).re| * Real.exp (π * |(a - 1).im|) := by
+    refine (norm_cpow_le_mul_exp _ _).trans ?_
+    gcongr
+    · linarith
+    · exact le_abs_self _
+  have h₂ : ‖(1 + t) ^ c‖ ≤ (2 * ‖t‖) ^ |c.re| * Real.exp (π * |c.im|) := by
+    refine (norm_cpow_le_mul_exp _ _).trans ?_
+    gcongr
+    exact (Real.rpow_le_rpow_of_exponent_le hlow (le_abs_self _)).trans (by gcongr)
+  rw [norm_mul]
+  calc _ ≤ ‖t‖ ^ |(a - 1).re| * Real.exp (π * |(a - 1).im|) *
+        ((2 * ‖t‖) ^ |c.re| * Real.exp (π * |c.im|)) := by gcongr
+    _ = _ := by
+        rw [Real.mul_rpow zero_le_two ht0.le, Real.rpow_add ht0]
+        ring
+
+/-- The kernel is subexponential at infinity. -/
+private theorem isBigO_kernel_exp (a c : ℂ) {σ : ℝ} (hσ : 0 < σ) :
+    (fun t : ℂ ↦ t ^ (a - 1) * (1 + t) ^ c)
+      =O[cobounded ℂ] fun t ↦ Real.exp (σ * ‖t‖) := by
+  have hexp : (fun t : ℂ ↦ ‖t‖ ^ (|(a - 1).re| + |c.re|))
+      =O[cobounded ℂ] fun t ↦ Real.exp (σ * ‖t‖) :=
+    (isLittleO_rpow_exp_pos_mul_atTop _ hσ).isBigO.comp_tendsto tendsto_norm_cobounded_atTop
+  refine (IsBigO.of_bound
+    (Real.exp (π * |(a - 1).im|) * (2 ^ |c.re| * Real.exp (π * |c.im|))) ?_).trans hexp
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 2] with t ht
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact norm_kernel_le a c ht
 
 /-- Far out on any ray, also the negative axis, the kernel has polynomial growth, so its product
 with `e^{-w r}` is integrable there for `Re w > 0`. -/
@@ -145,34 +148,13 @@ private theorem integrableOn_kernel_ray_Ioi_two (a c : ℂ) (θ : ℝ) {w : ℂ}
     (Real.exp (π * |(a - 1).im|) * (2 ^ |c.re| * Real.exp (π * |c.im|)))).mono'
       (Measurable.aestronglyMeasurable (by fun_prop)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 2 < r)
-  have hr0 : 0 < r := by linarith
-  have hnorm : ‖(r : ℂ) * cexp (θ * I)‖ = r := norm_ofReal_mul_exp_mul_I hr0.le θ
-  have hlow : 1 ≤ ‖1 + (r : ℂ) * cexp (θ * I)‖ := by
-    have := norm_sub_le_norm_add ((r : ℂ) * cexp (θ * I)) 1
-    rw [hnorm, norm_one, add_comm] at this
-    linarith
-  have hup : ‖1 + (r : ℂ) * cexp (θ * I)‖ ≤ 2 * r := by
-    refine (norm_one_add_ofReal_mul_exp_mul_I_le θ r).trans ?_
-    rw [abs_of_pos hr0]
-    linarith
-  have h₁ : ‖((r : ℂ) * cexp (θ * I)) ^ (a - 1)‖ ≤
-      r ^ |(a - 1).re| * Real.exp (π * |(a - 1).im|) := by
-    refine (norm_cpow_le_mul_exp _ _).trans ?_
-    rw [hnorm]
-    gcongr
-    · linarith
-    · exact le_abs_self _
-  have h₂ : ‖(1 + (r : ℂ) * cexp (θ * I)) ^ c‖ ≤ (2 * r) ^ |c.re| * Real.exp (π * |c.im|) := by
-    refine (norm_cpow_le_mul_exp _ _).trans ?_
-    gcongr
-    exact (Real.rpow_le_rpow_of_exponent_le hlow (le_abs_self _)).trans (by gcongr)
+  have hnorm : ‖(r : ℂ) * cexp (θ * I)‖ = r :=
+    norm_ofReal_mul_exp_mul_I (zero_le_two.trans hr.le) θ
   have hexp : ‖cexp (-(w * r))‖ = Real.exp (-w.re * r) := by simp [norm_exp]
-  rw [norm_smul, norm_mul, hexp]
-  calc _ ≤ Real.exp (-w.re * r) * (r ^ |(a - 1).re| * Real.exp (π * |(a - 1).im|) *
-        ((2 * r) ^ |c.re| * Real.exp (π * |c.im|))) := by gcongr
-    _ = _ := by
-        rw [Real.mul_rpow zero_le_two hr0.le, Real.rpow_add hr0]
-        ring
+  have hk := norm_kernel_le a c (t := r * cexp (θ * I)) (hr.le.trans hnorm.ge)
+  rw [hnorm] at hk
+  rw [norm_smul, hexp]
+  exact (mul_le_mul_of_nonneg_left hk (Real.exp_nonneg _)).trans_eq (by ring)
 
 /-- Whether the Laplace integral of the kernel along a ray converges at `w`, `Re w > 0`, does not
 depend on `w`. -/
@@ -234,8 +216,9 @@ theorem integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha :
       ((r * cexp (θ * I)) ^ (a - 1) * (1 + r * cexp (θ * I)) ^ c)) (Ioi 0) :=
   integrableOn_cexp_neg_mul_smul_ray (σ := w.re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c).continuousOn ha
-    (fun δ hδ ↦ by simpa using isBigO_kernel_sub_sum a c hδ 0)
-    (fun _ hδ ↦ isBigO_kernel_exp a c (half_pos hw) hδ) (abs_lt.1 hθ) (half_lt_self hw)
+    (fun _ _ ↦ by
+      simpa using (isBigO_kernel_sub_sum a c 0).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hw)).mono inf_le_left) (abs_lt.1 hθ) (half_lt_self hw)
 
 /-- **The Laplace integral of a binomial kernel along a ray is holomorphic.** For every `θ`,
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt` is a holomorphic function of `ζ` in the strip
@@ -268,8 +251,9 @@ theorem eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ' : ℝ} (hθ : 
   have hpos := lt_min (re_cexp_add_ofReal_mul_I_pos hζ) (re_cexp_add_ofReal_mul_I_pos hζ')
   refine eqOn_rayLaplace (σ := min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c) ha
-    (fun δ hδ ↦ by simpa using isBigO_kernel_sub_sum a c hδ 0)
-    (fun δ hδ ↦ isBigO_kernel_exp a c (half_pos hpos) hδ) (abs_lt.1 hθ) (abs_lt.1 hθ')
+    (fun _ _ ↦ by
+      simpa using (isBigO_kernel_sub_sum a c 0).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ ↦ (isBigO_kernel_exp a c (half_pos hpos)).mono inf_le_left) (abs_lt.1 hθ) (abs_lt.1 hθ')
     ⟨mem_rayLaplaceDomain.2 ⟨hζ, ?_⟩, mem_rayLaplaceDomain.2 ⟨hζ', ?_⟩⟩
   · exact (half_lt_self hpos).trans_le (min_le_left _ _)
   · exact (half_lt_self hpos).trans_le (min_le_right _ _)
@@ -287,7 +271,7 @@ theorem hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow {a : ℂ} (ha : 
   hasAsymptoticExpansion_rayLaplace (α := fun k ↦ a + k) le_rfl le_rfl
     (differentiableOn_kernel a c).continuousOn
     (fun k ↦ by rw [add_re, natCast_re]; positivity)
-    (fun _ hδ N ↦ isBigO_kernel_sub_sum a c hδ N)
-    (fun _ hδ ↦ isBigO_kernel_exp a c one_pos hδ) (abs_lt.1 hθ) hδ
+    (fun _ _ N ↦ (isBigO_kernel_sub_sum a c N).mono (nhdsWithin_mono _ fun _ ht ↦ ht.1))
+    (fun _ _ ↦ (isBigO_kernel_exp a c one_pos).mono inf_le_left) (abs_lt.1 hθ) hδ
 
 end TauCeti
