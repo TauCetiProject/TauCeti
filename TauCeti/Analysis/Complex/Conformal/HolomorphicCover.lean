@@ -287,7 +287,7 @@ end IsHolomorphicCoverOn
 unit disc minus its branch point `-b`. -/
 theorem isHolomorphicCoverOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
     IsHolomorphicCoverOn (koebeMap b) (ball 0 1 \ {-b}) (ball 0 1 \ {-b ^ 2}) where
-  differentiableOn := (differentiableOn_koebeMap hb).mono sdiff_subset
+  differentiableOn := (differentiableOn_koebeMap b).mono sdiff_subset
   mapsTo _ hz := ⟨mapsTo_koebeMap hb hz.1, (koebeMap_eq_neg_sq_iff hb hz.1).not.mpr hz.2⟩
   exists_lift c r f hf hfm w z hw hz hzw := by
     obtain ⟨g, hg, hgm, he, hgw⟩ := exists_lift_koebeMap

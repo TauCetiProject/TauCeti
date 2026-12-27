@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 public import TauCeti.Analysis.Complex.Conformal.ExtremalFamily
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Inverse
-import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -51,6 +51,7 @@ there. Its derivative at the origin has norm `2 * ‖b‖ / (1 + ‖b‖ ^ 2) < 
 ## Main declarations
 
 * `TauCeti.koebeMap` — the Koebe map, a holomorphic self-map of the disc branched over `-b ^ 2`.
+* `TauCeti.koebeMap_eq_comp` — the Koebe map in terms of `TauCeti.blaschkeFactor`.
 * `TauCeti.koebeMap_eq_neg_sq_iff` — the fibre over the branch value is the single point `-b`.
 * `TauCeti.norm_deriv_koebeMap_zero` — the norm of its derivative at the origin.
 * `TauCeti.exists_lift_koebeMap` — holomorphic lifting through the Koebe map.
@@ -89,8 +90,8 @@ theorem koebeMap_apply {b : ℂ} (hb : ‖b‖ < 1) (w : ℂ) :
 theorem koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) : koebeMap b 0 = 0 := by
   simp [koebeMap_apply hb]
 
-/-- The Koebe map as a composition of functions. -/
-private theorem koebeMap_eq_comp (b : ℂ) :
+/-- The Koebe map is the composition of a Blaschke factor, squaring and another Blaschke factor. -/
+theorem koebeMap_eq_comp (b : ℂ) :
     koebeMap b = blaschkeFactor (b ^ 2) ∘ fun w => blaschkeFactor (-b) w ^ 2 := by
   ext w
   rw [koebeMap, Function.comp_apply]
@@ -109,8 +110,11 @@ theorem mapsTo_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
     (norm_blaschkeFactor_neg_sq_lt_one hb hw)
 
 /-- The Koebe map is holomorphic on the unit disc. -/
-theorem differentiableOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
-    DifferentiableOn ℂ (koebeMap b) (ball 0 1) := by
+theorem differentiableOn_koebeMap (b : ℂ) : DifferentiableOn ℂ (koebeMap b) (ball 0 1) := by
+  rcases lt_or_ge ‖b‖ 1 with hb | hb
+  swap
+  · refine (differentiableOn_const (-b ^ 2)).congr fun w _ => ?_
+    rw [koebeMap, blaschkeFactor_of_one_le_norm (by rw [norm_pow]; exact one_le_pow₀ hb)]
   rw [koebeMap_eq_comp]
   exact (analyticOnNhd_blaschkeFactor _).differentiableOn.comp
     (((analyticOnNhd_blaschkeFactor _).differentiableOn.mono ball_subset_closedBall).fun_pow 2)
@@ -118,14 +122,16 @@ theorem differentiableOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
 
 /-- The Koebe map takes its branch point `-b` to its branch value `-b ^ 2`. -/
 @[simp]
-theorem koebeMap_neg_self {b : ℂ} (hb : ‖b‖ < 1) : koebeMap b (-b) = -b ^ 2 := by
-  simp [koebeMap_apply hb]
+theorem koebeMap_neg_self (b : ℂ) : koebeMap b (-b) = -b ^ 2 := by
+  rcases lt_or_ge ‖b‖ 1 with hb | hb
+  · simp [koebeMap_apply hb]
+  · rw [koebeMap, blaschkeFactor_of_one_le_norm (by rw [norm_pow]; exact one_le_pow₀ hb)]
 
 /-- The branch point `-b` is the only point of the unit disc over the branch value `-b ^ 2` of the
 Koebe map. -/
 theorem koebeMap_eq_neg_sq_iff {b w : ℂ} (hb : ‖b‖ < 1) (hw : w ∈ ball (0 : ℂ) 1) :
     koebeMap b w = -b ^ 2 ↔ w = -b := by
-  refine ⟨fun h => ?_, fun h => h ▸ koebeMap_neg_self hb⟩
+  refine ⟨fun h => ?_, fun h => h ▸ koebeMap_neg_self b⟩
   have hb2 : ‖b ^ 2‖ < 1 := norm_pow_lt_one hb two_ne_zero
   -- Undo the outer disc automorphism: the inner square vanishes.
   have hsq : blaschkeFactor (-b) w ^ 2 = 0 := by
