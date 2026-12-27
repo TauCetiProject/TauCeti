@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Data.Finsupp.Interval
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Data.Finsupp.Weight
@@ -43,6 +44,9 @@ which is how their Hilbert functions become polynomial along the ray `t • D`.
 * `TauCeti.MvPolynomial.multiWeightFiltration.instGradedMonoid`: multidegrees add under products.
 * `TauCeti.MvPolynomial.aeval_mem_multiWeightFiltration`: substituting for each variable a
   polynomial of multidegree at most its weights does not raise the multidegree.
+* `TauCeti.MvPolynomial.pderiv_mem_multiWeightFiltration`,
+  `TauCeti.MvPolynomial.X_mul_pderiv_mem_multiWeightFiltration`: neither the partial derivatives
+  nor the Euler operators `X i ∂/∂X i` raise the multidegree.
 * `TauCeti.MvPolynomial.finite_multiWeightFiltration`: each step is a finite module when every
   variable has a positive weight for some `k` and there are finitely many variables.
 * `TauCeti.MvPolynomial.multiWeightFiltration_add`,
@@ -142,6 +146,31 @@ theorem aeval_mem_multiWeightFiltration {τ : Type*} {w' : κ → τ → ℕ} {c
   Submodule.mem_iInf _ |>.2 fun k ↦ aeval_mem_weightFiltration
     (fun i ↦ multiWeightFiltration_le_weightFiltration _ k (hc i))
     (multiWeightFiltration_le_weightFiltration D k hp)
+
+/-- **Partial derivatives do not raise the multidegree.** Differentiating a monomial `X^v` with
+respect to `X i` gives a multiple of `X^(v - eᵢ)`, whose weights are at most those of `X^v`. -/
+theorem pderiv_mem_multiWeightFiltration (i : σ) {D : κ → ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ multiWeightFiltration R w D) : pderiv i p ∈ multiWeightFiltration R w D := by
+  classical
+  rw [p.as_sum, map_sum]
+  refine Submodule.sum_mem _ fun v hv ↦ ?_
+  rw [pderiv_monomial, monomial_mem_multiWeightFiltration_iff]
+  exact Or.inl fun k ↦ (Finsupp.weight_mono_of_nonneg (fun _ ↦ Nat.zero_le _) tsub_le_self).trans
+    (mem_multiWeightFiltration_iff.mp hp v hv k)
+
+/-- **Euler operators do not raise the multidegree.** The operator `X i ∂/∂X i` multiplies each
+monomial `X^v` by its exponent `vᵢ`. -/
+theorem X_mul_pderiv_mem_multiWeightFiltration (i : σ) {D : κ → ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ multiWeightFiltration R w D) : X i * pderiv i p ∈ multiWeightFiltration R w D := by
+  classical
+  rw [p.as_sum, map_sum, Finset.mul_sum]
+  refine Submodule.sum_mem _ fun v hv ↦ ?_
+  rw [pderiv_monomial, X, monomial_mul_monomial, monomial_mem_multiWeightFiltration_iff]
+  rcases eq_or_ne (v i) 0 with h | h
+  · exact Or.inr (by simp [h])
+  · refine Or.inl fun k ↦ ?_
+    rw [add_tsub_cancel_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr h))]
+    exact mem_multiWeightFiltration_iff.mp hp v hv k
 
 /-- If every variable has a positive weight for some `k`, the polynomials of multidegree at most
 `D` in finitely many variables form a finite module: only finitely many monomials have
