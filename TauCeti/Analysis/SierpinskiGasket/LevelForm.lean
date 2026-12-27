@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
+public import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 
 /-!
@@ -63,6 +64,8 @@ equation.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
+* `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_eq_add_sum`: the Laplacian of level `m`
+  of any function as a combination of its Laplacians of level `m + 1`.
 
 ## References
 
@@ -283,5 +286,51 @@ theorem harmonicAt_levelNetwork_succ_of_rule_of_notMem {x : Plane}
   exact levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem hv hx₁ hx
 
 end Rule
+
+/-- **The Laplacian of level `m` in terms of level `m + 1`.** At a vertex `x` of level `m`, the
+level-`m` Laplacian of any function `v` is its level-`(m + 1)` Laplacian at `x` plus a combination
+of its level-`(m + 1)` Laplacians at the new vertices `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))`. The weights are
+the values there of the rule extension of the indicator of `x`. -/
+theorem levelNetwork_laplacian_mulVec_eq_add_sum {m : ℕ} (v : Plane → ℝ) {x : Plane}
+    (hx : x ∈ vertices m) :
+    ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) ⟨x, hx⟩ =
+      ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
+          ⟨x, vertices_subset_vertices_succ m hx⟩ +
+        ∑ p : (Fin m → Fin 3) × Fin 3,
+          ruleExtension m (Pi.single x 1)
+              (sierpinskiIFS.wordMap (List.ofFn p.1)
+                (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))) *
+            ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
+              ⟨_, wordMap_midpoint_mem_vertices_succ p.1 p.2⟩ := by
+  set u : Plane → ℝ := Pi.single x 1
+  let q (p : (Fin m → Fin 3) × Fin 3) : Plane :=
+    sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2)))
+  have hq : Function.Injective q := wordMap_midpoint_injective m
+  have hqm (p) : q p ∉ vertices m := wordMap_midpoint_notMem_vertices p.1 p.2
+  -- On the vertices of level `m + 1` the rule extension is a combination of indicators.
+  have hsplit : Set.EqOn (ruleExtension m u)
+      (u + ∑ p, ruleExtension m u (q p) • Pi.single (q p) (1 : ℝ)) (vertices (m + 1)) := by
+    intro y hy
+    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
+    obtain hy | ⟨w, i, hwi⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hy
+    · rw [eqOn_ruleExtension m u hy, sum_eq_zero, add_zero]
+      exact fun p _ ↦ by rw [ite_eq_right fun h : y = q p ↦ hqm p (h ▸ hy), mul_zero]
+    · obtain rfl : q (w, i) = y := hwi
+      have hu : u (q (w, i)) = 0 :=
+        Pi.single_eq_of_ne (fun h : q (w, i) = x ↦ hqm (w, i) (h ▸ hx)) _
+      simp [hu, hq.eq_iff]
+  have hc (w : Fin m → Fin 3) (j : Fin 3) :
+      ruleExtension m u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
+        u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
+    eqOn_ruleExtension m u (mem_vertices.2 ⟨w, j, rfl⟩)
+  rw [← energyForm_single_left_of_mem hx, ← energyForm_congr (eqOn_ruleExtension m u)
+      (Set.eqOn_refl v _),
+    ← energyForm_succ_of_rule_left (fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]),
+    energyForm_congr hsplit (Set.eqOn_refl v _), map_add, LinearMap.add_apply, map_sum,
+    LinearMap.sum_apply, energyForm_single_left_of_mem (vertices_subset_vertices_succ m hx)]
+  congr 1
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul,
+    energyForm_single_left_of_mem (wordMap_midpoint_mem_vertices_succ p.1 p.2)]
 
 end TauCeti.SierpinskiGasket
