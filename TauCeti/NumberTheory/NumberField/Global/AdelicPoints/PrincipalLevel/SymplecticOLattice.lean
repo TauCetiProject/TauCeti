@@ -37,7 +37,8 @@ and with the principal levels.
 ## Main declarations
 
 * `TauCeti.SymplecticOLattice.genericFiber`: the coordinate Hopf algebra over `ℚ` of the similitude
-  group.
+  group. Its finite adelic points are determined by their values on the coordinate ring over `ℤ`
+  (`TauCeti.SymplecticOLattice.finiteAdelicPoints_ext`).
 * `TauCeti.SymplecticOLattice.similitudeReduction`: the reduction `G(Ô) → G(ℤ/N)`.
 * `TauCeti.SymplecticOLattice.integralSimilitudeEmbedding`: the embedding `G(Ô) → G(𝔸_f)`.
 * `TauCeti.SymplecticOLattice.principalLevel`: the principal level `K(N)`, with
@@ -73,6 +74,15 @@ variable {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V] [Module ℚ V] [Mo
 obtained from `SymplecticOLattice.coordinate` by extension of scalars. -/
 abbrev genericFiber : _root_.CommHopfAlgCat.{0} ℚ :=
   CommHopfAlgCat.baseChange (K := ℚ) (L.coordinate b)
+
+-- `1 ⊗ₜ a` lies in a tensor product over the `ℤ`-module structure that `L.coordinate b` has as a
+-- `ℤ`-algebra, not over the one it has as an additive group.
+attribute [-instance] AddCommGroup.toIntModule in
+/-- A finite adelic point of the similitude group is determined by its values on the coordinate ring
+over `ℤ`. -/
+theorem finiteAdelicPoints_ext {g g' : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)}
+    (h : ∀ a : L.coordinate b, g.ofConv (1 ⊗ₜ[ℤ] a) = g'.ofConv (1 ⊗ₜ[ℤ] a)) : g = g' :=
+  IntegralModel.points_ext (O := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFiber b)) h
 
 /-! ### Reduction modulo `N` -/
 
@@ -127,8 +137,7 @@ private theorem integralSimilitudeEmbedding_apply (p : L.similitudePoints (integ
       (BialgEquiv.refl ℚ (L.genericFiber b)) (integralAdeles ℤ ℚ) (L.integralPointsEquiv b p) :=
   rfl
 
--- `1 ⊗ₜ h` lies in a tensor product over the `ℤ`-module structure that `L.coordinate b` has as a
--- `ℤ`-algebra, not over the one it has as an additive group.
+-- See the comment on `finiteAdelicPoints_ext`.
 attribute [-instance] AddCommGroup.toIntModule in
 /-- The point of `G(𝔸_f)` attached to a similitude `p` over `Ô` has, on the coordinate ring over
 `ℤ`, the values of the point of `G(Ô)` attached to `p`. -/
@@ -268,8 +277,7 @@ def finiteAdelicPointsCongr : FiniteAdelicPoints ℤ ℚ (L.genericFiber b) ≃�
   BialgEquiv.mapDomainContinuousMulEquiv (_root_.CommHopfAlgCat.ofIso
     ((CommHopfAlgCat.baseChangeFunctor (K := ℚ)).mapIso (L.coordinateIso b b')))
 
--- `1 ⊗ₜ h` lies in a tensor product over the `ℤ`-module structure that `L.coordinate b'` has as a
--- `ℤ`-algebra, not over the one it has as an additive group.
+-- See the comment on `finiteAdelicPoints_ext`.
 attribute [-instance] AddCommGroup.toIntModule in
 /-- Change of basis on finite adelic points is composition with `SymplecticOLattice.coordinateIso`
 on the coordinate rings over `ℤ`. -/
@@ -281,15 +289,6 @@ theorem finiteAdelicPointsCongr_apply_one_tmul (g : FiniteAdelicPoints ℤ ℚ (
     CommHopfAlgCat.coe_ofIso, CategoryTheory.Functor.mapIso_hom]
   refine (BialgHom.mapDomain_apply_apply _ g _).trans (congrArg g.ofConv ?_)
   exact CommHopfAlgCat.baseChangeMap_apply_tmul (K := ℚ) (L.coordinateIso b b').hom 1 h
-
--- See the comment on `finiteAdelicPointsCongr_apply_one_tmul`.
-attribute [-instance] AddCommGroup.toIntModule in
-/-- A finite adelic point is determined by its values on the coordinate ring over `ℤ`. -/
-private theorem finiteAdelicPoints_ext {g g' : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)}
-    (h : ∀ a : L.coordinate b, g.ofConv (1 ⊗ₜ[ℤ] a) = g'.ofConv (1 ⊗ₜ[ℤ] a)) : g = g' := by
-  apply (AlgHom.baseChangePointsMulEquiv (k := ℤ) (K := ℚ) (A := L.coordinate b)).symm.injective
-  refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply, h]
 
 /-- The change of basis from a basis to itself is the identity. -/
 @[simp]

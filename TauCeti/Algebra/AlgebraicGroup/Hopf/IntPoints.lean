@@ -18,7 +18,7 @@ subalgebra. This file identifies the convolution monoids of `S`-valued points of
 ## Main declarations
 
 * `TauCeti.AlgHom.intPointsCongr`: the identification, with its values
-  `TauCeti.AlgHom.intPointsCongr_apply`.
+  `TauCeti.AlgHom.intPointsCongr_apply` and its inverse `TauCeti.AlgHom.intPointsCongr_symm`.
 -/
 
 public section
@@ -39,6 +39,21 @@ noncomputable def intPointsCongr (i₁ i₂ : Algebra ℤ S) :
 @[simp]
 theorem intPointsCongr_apply (i₁ i₂ : Algebra ℤ S) (f : letI := i₁; WithConv (H →ₐ[ℤ] S)) (h : H) :
     (letI := i₂; (intPointsCongr i₁ i₂ f).ofConv h) = (letI := i₁; f.ofConv h) := by
+  obtain rfl := Subsingleton.elim i₁ i₂
+  rfl
+
+/-- The identification of the points for an instance of the `ℤ`-algebra structure with those for
+the same instance is the identity. -/
+@[simp]
+theorem intPointsCongr_self (i : Algebra ℤ S) :
+    intPointsCongr (H := H) i i = MulEquiv.refl _ :=
+  (rfl)
+
+/-- The inverse of the identification for two instances of the `ℤ`-algebra structure is the
+identification for the instances in the other order. -/
+@[simp]
+theorem intPointsCongr_symm (i₁ i₂ : Algebra ℤ S) :
+    (intPointsCongr (H := H) i₁ i₂).symm = intPointsCongr i₂ i₁ := by
   obtain rfl := Subsingleton.elim i₁ i₂
   rfl
 
