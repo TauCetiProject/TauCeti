@@ -127,11 +127,6 @@ theorem toJLine_comp_affineLineIsoProd_hom {S : Scheme.{u}} (E : EllipticCurveGe
   · rw [Category.assoc, affineLineIsoProd_hom_fst, prod.lift_fst, toJLine_comp_affineLineToInt]
   · rw [Category.assoc, affineLineIsoProd_hom_snd, prod.lift_snd, toJLine_comp_SpecMap_C]
 
-/-- Over `ℤ`, the classifying morphism to the relative `j`-line is the `j`-invariant `jMap`. -/
-theorem toJLine_comp_affineLineIntIso_hom {S : Scheme.{u}} (E : EllipticCurveGeom S)
-    (s : S ⟶ Spec (.of (ULift.{u} ℤ))) : E.toJLine s ≫ affineLineIntIso.hom = E.jMap := by
-  rw [affineLineIntIso_hom, toJLine_comp_affineLineToInt]
-
 end Product
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

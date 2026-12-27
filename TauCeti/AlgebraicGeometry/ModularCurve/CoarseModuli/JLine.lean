@@ -283,7 +283,9 @@ theorem ModuliProblem.exists_coarseModuliData_gamma_one :
     ∃ (M : CoarseModuliData (gamma (Spec (.of (ULift.{u} ℤ))) 1))
       (e : M.M ≅ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ)))),
       ∀ X α, M.classify X α ≫ e.hom = X.curve.jMap :=
-  ⟨.jLine _, AffineSpace.affineLineIntIso, fun X _ ↦ X.curve.toJLine_comp_affineLineIntIso_hom _⟩
+  ⟨.jLine _, AffineSpace.affineLineIntIso, fun X _ ↦ by
+    rw [AffineSpace.affineLineIntIso_hom]
+    exact X.curve.toJLine_comp_affineLineToInt _⟩
 
 /-- **The coarse `j`-line over any ring** (Katz–Mazur 8.2.1): the coarse moduli scheme of `[Γ(1)]`
 over `Ell/R` is the product `Spec ℤ[j] × Spec R`, that is, the affine line over `R`, and the

@@ -28,7 +28,7 @@ that `j` is algebraically independent over `R`
 (`WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective`). No integer has to be invertible
 or regular in `R`: the cases of residue characteristic `2` and `3`, and of rings with nilpotent
 elements, are included. For `R = ℤ` these are the weakly holomorphic modular forms of
-weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff`).
+weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff_exists_aeval_j`).
 
 ## Outline of the proof
 
@@ -365,7 +365,8 @@ theorem coe_polynomialEquivModularFunctions_apply (p : R[X]) :
 
 /-- **Weakly holomorphic modular forms of weight `0` are the integral polynomials in the
 `j`-invariant.** -/
-theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff {f : EllipticRing} :
+theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_zero_iff_exists_aeval_j
+    {f : EllipticRing} :
     IsWeaklyHolomorphicModularForm 0 f ↔ ∃ p : ℤ[X], aeval ellipticCurve.j p = f := by
   let i := (Algebra.TensorProduct.lid ℤ EllipticRing).symm
   have hi (x : EllipticRing) : i x = 1 ⊗ₜ x := by simp [i]
