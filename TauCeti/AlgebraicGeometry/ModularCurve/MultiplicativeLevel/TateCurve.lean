@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
-public import TauCeti.GroupTheory.QuotientGroup.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
@@ -46,6 +45,8 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
   over a field which contains a primitive `N`-th root of unity.
 * `TauCeti.map_expand_canonicalTateMarkedCurveOfRoot`: the substitution `X ↦ X ^ N` carries it to
   the marked Tate curve at the cusp of the identity matrix.
+* `TauCeti.map_cuspTateMarkedCurve`, `TauCeti.map_canonicalTateMarkedCurveOfRoot`: an embedding `σ`
+  of coefficient fields carries these curves for `ζ` to those for `σ ζ`.
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of the one at a cusp.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
@@ -409,8 +410,10 @@ theorem map_tateMarkedCurve (σ : L →+* L')
     (tateMarkedCurve hξ M u hu).map (HahnSeries.mapRingHom σ) =
       tateMarkedCurve hξ' M
         (Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩) u)
-        ((QuotientGroup.orderOf_mk_map_of_injective (Units.map_injective (RingHom.injective _))
-          (by rw [MonoidHom.map_zpowers, map_pow, map_mapRingHom_unitX]) u).trans hu) :=
+        ((Nat.dvd_right_iff_eq.mp fun n ↦ by
+          rw [QuotientGroup.orderOf_mk_dvd_iff_pow_mem, QuotientGroup.orderOf_mk_dvd_iff_pow_mem,
+            ← map_mapRingHom_unitX σ, ← map_pow, ← map_pow, ← MonoidHom.map_zpowers,
+            Subgroup.mem_map_iff_mem (Units.map_injective (RingHom.injective _))]).trans hu) :=
   map_tateMarkedCurve_of_eq_comp hξ M hu σ 1 (by ext; simp) (by simp) hξ' hσ _
 
 /-- **The substitution `X ↦ X ^ n`** carries the marked Tate curve with `q = X ^ M` and parameter
@@ -422,8 +425,12 @@ theorem map_expand_tateMarkedCurve (n : ℕ+) {M' : ℕ} [NeZero M'] (hM : n * M
     (tateMarkedCurve hξ M u hu).map (_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) =
       tateMarkedCurve hξ' M'
         (Units.map ((_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) : L⸨X⸩ →* L⸨X⸩) u)
-        ((QuotientGroup.orderOf_mk_map_of_injective (Units.map_injective (RingHom.injective _))
-          (by simp [MonoidHom.map_zpowers, ← hM, pow_mul]) u).trans hu) :=
+        ((Nat.dvd_right_iff_eq.mp fun k ↦ by
+          rw [QuotientGroup.orderOf_mk_dvd_iff_pow_mem, QuotientGroup.orderOf_mk_dvd_iff_pow_mem,
+            ← hM, pow_mul, show (unitX ^ (n : ℕ) : L⸨X⸩ˣ) = Units.map
+              ((_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) : L⸨X⸩ →* L⸨X⸩) unitX by simp,
+            ← map_pow, ← map_pow, ← MonoidHom.map_zpowers,
+            Subgroup.mem_map_iff_mem (Units.map_injective (RingHom.injective _))]).trans hu) :=
   map_tateMarkedCurve_of_eq_comp hξ M hu (RingHom.id L) n (by ext; simp) hM hξ' hn _
 
 end Map
@@ -501,6 +508,53 @@ theorem canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot :
   rw [tateCuspParameter_pow, hroot]
   simp only [tateCuspParameter_def, Subgroup.coe_pow, zpow_one, one_mul, zero_mul, zpow_natCast]
 
+section Map
+
+variable {L' : Type u} [Field L'] (σ : L →+* L')
+
+open scoped MonObj in
+/-- An embedding of coefficient fields carries the constant section of `ζ` over `L⸨X⸩` to that of
+`σ ζ` over `L'⸨X⸩`. -/
+private theorem muSectionPullback_mapRingHom_muSectionPullback_algebraMap :
+    muSectionPullback N (Spec.map (CommRingCat.ofHom
+        (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩)))
+      (muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))
+        ((muPointsMulEquiv L N).symm hζ.toRootsOfUnity)) =
+      muSectionPullback N (Spec.map (CommRingCat.ofHom (algebraMap L' L'⸨X⸩)))
+        ((muPointsMulEquiv L' N).symm (hζ.map_of_injective σ.injective).toRootsOfUnity) := by
+  have hσ : (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩).comp (algebraMap L L⸨X⸩) =
+      (algebraMap L' L'⸨X⸩).comp σ := by
+    ext1
+    simp [algebraMap_eq_C]
+  rw [muSectionPullback_muPointsMulEquiv_symm, muSectionPullback_muPointsMulEquiv_symm,
+    muSectionPullback_muPointsMulEquiv_symm]
+  congr 1
+  exact Subtype.ext (Units.ext (by simpa using congr($hσ ζ)))
+
+/-- **Extension of the coefficient field** for the marked Tate curves at the cusps: an embedding
+`σ : L → L'` carries the one at the cusp of `γ` for `ζ` to the one at the cusp of `γ` for `σ ζ`. -/
+@[simp]
+theorem map_cuspTateMarkedCurve (γ : SL(2, ℤ)) :
+    (cuspTateMarkedCurve hζ γ).map (HahnSeries.mapRingHom σ) =
+      cuspTateMarkedCurve (hζ.map_of_injective σ.injective) γ := by
+  rw [cuspTateMarkedCurve_def, cuspTateMarkedCurve_def, map_tateMarkedCurve _ N _ σ
+    ((hζ.map_of_injective σ.injective).isPrimitiveSection.pullback _)
+    (muSectionPullback_mapRingHom_muSectionPullback_algebraMap hζ σ)]
+  exact tateMarkedCurve_congr _ N _ (by rw [map_tateCuspParameter]; congr; ext; simp)
+
+/-- **Extension of the coefficient field** for the Tate curve with the canonical marking. -/
+@[simp]
+theorem map_canonicalTateMarkedCurveOfRoot :
+    (canonicalTateMarkedCurveOfRoot hζ).map (HahnSeries.mapRingHom σ) =
+      canonicalTateMarkedCurveOfRoot (hζ.map_of_injective σ.injective) := by
+  rw [canonicalTateMarkedCurveOfRoot_def, canonicalTateMarkedCurveOfRoot_def,
+    map_tateMarkedCurve _ 1 _ σ
+      ((hζ.map_of_injective σ.injective).isPrimitiveSection.pullback _)
+      (muSectionPullback_mapRingHom_muSectionPullback_algebraMap hζ σ)]
+  exact tateMarkedCurve_congr _ 1 _ (by rw [map_tateCuspParameter]; congr; ext; simp)
+
+end Map
+
 /-- **The canonical marking and the cusp `i∞`.** The substitution `X ↦ X ^ N` carries the Tate curve
 with the canonical marking to the marked Tate curve at the cusp of the identity matrix. -/
 theorem map_expand_canonicalTateMarkedCurveOfRoot :
@@ -526,11 +580,10 @@ theorem exists_tateMarkedCurve_eq_map {K L : Type u} [Field K] [Field L] (σ : K
     {u : L⸨X⸩ˣ} (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     ∃ γ : SL(2, ℤ), tateMarkedCurve hξ N u hu =
       (cuspTateMarkedCurve hζ γ).map (HahnSeries.mapRingHom σ) := by
-  have hζ' : IsPrimitiveRoot (hζ.toRootsOfUnity : Kˣ) N := IsPrimitiveRoot.coe_units_iff.mp hζ
-  -- the constant section over `L⸨X⸩`, of which `ξ` is the `j`-th power
-  have hξ' := (hζ.isPrimitiveSection.pullback
-    (Spec.map (CommRingCat.ofHom (algebraMap K K⸨X⸩)))).pullback
-      (Spec.map (CommRingCat.ofHom (HahnSeries.mapRingHom σ : K⸨X⸩ →+* L⸨X⸩)))
+  have hσζ := hζ.map_of_injective σ.injective
+  -- the constant section of `σ ζ` over `L⸨X⸩`, of which `ξ` is the `j`-th power
+  have hξ' := hσζ.isPrimitiveSection.pullback
+    (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))
   obtain ⟨j, hj, hpow⟩ := hξ'.exists_eq_pow hξ
   -- the class of `u` is the `j`-th power of a class of order `N`
   obtain ⟨m, hm⟩ := exists_pow_eq_self_of_coprime (hu.symm ▸ hj)
@@ -542,11 +595,11 @@ theorem exists_tateMarkedCurve_eq_map {K L : Type u} [Field K] [Field L] (σ : K
       nth_rw 1 [← hm]
       exact orderOf_pow_dvd j
   -- which is the class of the parameter of a cusp
-  obtain ⟨γ, hγ⟩ := exists_mk_eq_tateCuspParameter
-    (hζ'.map_of_injective (Units.map_injective (f := (σ : K →* L)) σ.injective)) hu'
+  obtain ⟨γ, hγ⟩ := exists_mk_eq_tateCuspParameter (ζ := hσζ.toRootsOfUnity)
+    (IsPrimitiveRoot.coe_units_iff.mp hσζ) hu'
   refine ⟨γ, ?_⟩
-  rw [cuspTateMarkedCurve_def, map_tateMarkedCurve _ N _ σ hξ' rfl,
+  rw [map_cuspTateMarkedCurve, cuspTateMarkedCurve_def,
     tateMarkedCurve_eq_of_eq_pow hξ N hu hξ' hpow hu' (by simp only [QuotientGroup.mk_pow, hm])]
-  exact tateMarkedCurve_congr hξ' N hu' (by rw [hγ, map_tateCuspParameter])
+  exact tateMarkedCurve_congr hξ' N hu' hγ
 
 end TauCeti
