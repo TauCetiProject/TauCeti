@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
 public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
+import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -174,7 +175,8 @@ noncomputable def galoisRepresentation [Algebra.IsIntegral k k'] :
       rw [Submodule.mem_comap, MilnorK.degreeRepresentation_apply, ← hσ,
         AddSubgroup.mem_toIntSubmodule]
       exact (degreeMap_mem_tameKernel_iff_of_isIntegral (σ.restrictScalars k)).2
-        (AddSubgroup.mem_toIntSubmodule.1 hx)).transport (tameKernel k' F').toIntSubmoduleEquiv
+        ((AddSubgroup.mem_toIntSubmodule _ _).1 hx)).transport
+          (tameKernel k' F').toIntSubmoduleEquiv
 
 variable {k F F'}
 
@@ -250,9 +252,9 @@ constants. -/
 noncomputable def quotientGaloisRepresentation [Normal k k'] :
     Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
   ((galoisRepresentation k k' F F').quotient (constantsSupTorsion k' F').toIntSubmodule
-    fun σ _ hx ↦ AddSubgroup.mem_toIntSubmodule.2 <|
+    fun σ _ hx ↦ (AddSubgroup.mem_toIntSubmodule _ _).2 <|
       galoisRepresentation_apply_mem_constantsSupTorsion k σ
-        (AddSubgroup.mem_toIntSubmodule.1 hx)).transport
+        ((AddSubgroup.mem_toIntSubmodule _ _).1 hx)).transport
           (constantsSupTorsion k' F').quotientToIntSubmoduleEquiv
 
 variable {k F F'}

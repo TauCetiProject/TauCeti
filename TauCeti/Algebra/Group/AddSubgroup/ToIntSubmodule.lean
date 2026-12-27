@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # An additive subgroup as a `ℤ`-submodule
@@ -29,11 +30,6 @@ public section
 variable {M : Type*} [AddCommGroup M]
 
 namespace AddSubgroup
-
-/-- An additive subgroup and its `ℤ`-submodule have the same elements. -/
-@[simp]
-theorem mem_toIntSubmodule {S : AddSubgroup M} {x : M} : x ∈ S.toIntSubmodule ↔ x ∈ S := by
-  rw [← SetLike.mem_coe, coe_toIntSubmodule, SetLike.mem_coe]
 
 /-- An additive subgroup and its `ℤ`-submodule have the same elements, so they are `ℤ`-linearly
 equivalent. -/

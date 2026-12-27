@@ -43,6 +43,9 @@ The inverse isomorphisms are the transfer divided by `[k' : k]`.
 * `WeierstrassCurve.finrank_nsmul_eq_zero_of_tameKernelRestriction_eq_zero`,
   `WeierstrassCurve.finrank_nsmul_mem_range_tameKernelRestriction`: integrally, the kernel of
   restriction, and its cokernel in the invariants, are killed by `[k' : k]`.
+* `WeierstrassCurve.tameKernelTransfer_comp_tameKernelRestriction`,
+  `WeierstrassCurve.tameKernelQuotientTransfer_comp_tameKernelQuotientRestriction`: restriction
+  followed by transfer is multiplication by `[k' : k]`.
 * `WeierstrassCurve.tameKernelRestriction_comp_tameKernelTransfer`,
   `WeierstrassCurve.tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer`: transfer
   followed by restriction is the norm of the action of `Gal(k'/k)`.
@@ -184,6 +187,16 @@ theorem finrank_nsmul_mem_range_tameKernelRestriction
     (ramificationIdx_functionFieldBaseChange W)
     (invariants_tameKernelGaloisRepresentation k' W ▸ hy)
 
+/-- **Restriction followed by transfer** on the tame kernel of `k(W) / k` is multiplication by
+`[k' : k]`, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem tameKernelTransfer_comp_tameKernelRestriction {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
+    tameKernel.transfer k h (W⁄k').toAffine.isFunctionField
+          (ramificationIdx_functionFieldBaseChange W) ∘ₗ
+        tameKernel.restriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField =
+      finrank k k' • LinearMap.id := by
+  rw [tameKernel.transfer_comp_restriction, finrank_functionFieldBaseChange]
+
 /-- **Transfer followed by restriction** is the norm of the action of `Gal(k'/k)` on the tame kernel
 of `k'(W) / k'`, for every list `l` that generates `k'(W)` over `k(W)`. -/
 theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffine.FunctionField}
@@ -194,6 +207,19 @@ theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffin
       (tameKernelGaloisRepresentation k' W).norm := by
   rw [tameKernel.restriction_comp_transfer, tameKernelGaloisRepresentation_def,
     MulEquiv.toMonoidHom_eq_coe, Representation.norm_comp_mulEquiv]
+
+/-- **Restriction followed by transfer** modulo constants and torsion is multiplication by
+`[k' : k]`, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem tameKernelQuotientTransfer_comp_tameKernelQuotientRestriction
+    {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
+    tameKernel.quotientTransfer h (W⁄k').toAffine.isFunctionField
+          (ramificationIdx_functionFieldBaseChange W)
+          W.toAffine.isIntegrallyClosedIn_functionField ∘ₗ
+        tameKernel.quotientRestriction k k' W.toAffine.FunctionField
+          (W⁄k').toAffine.FunctionField =
+      finrank k k' • LinearMap.id := by
+  rw [tameKernel.quotientTransfer_comp_quotientRestriction, finrank_functionFieldBaseChange]
 
 /-- **Transfer followed by restriction** modulo constants and torsion is the norm of the action of
 `Gal(k'/k)`, for every list `l` that generates `k'(W)` over `k(W)`. -/
