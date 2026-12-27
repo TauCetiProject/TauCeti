@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Geometry.Manifold.Complex.Ball.Basic
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Kahler
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
 /-!
 # The invariant Kähler form of the complex unit ball
@@ -48,6 +49,9 @@ identification of `-i∂∂bar log det h` with the Ricci form and the Kähler–
 * `TauCeti.ComplexUnitBall.eval₂_kahlerForm_zero`,
   `TauCeti.ComplexUnitBall.riemannianMetric_inner_zero`: `ω` and `g` at the origin, where `g` is
   twice the Euclidean metric.
+* `TauCeti.ComplexUnitBall.eval₂_kahlerForm_eq_inner`,
+  `TauCeti.ComplexUnitBall.eval₂_kahlerForm_sq_le`: `ω(v, w) = g(i v, w)`, and
+  `ω(v, w)² ≤ ‖v‖² ‖w‖² - g(v, w)²`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`,
   `TauCeti.ComplexUnitBall.isKahlerMetric_riemannianMetric`: `ω` is a Kähler form, in particular
   closed, and `g` is a Kähler metric with fundamental form `ω`.
@@ -273,6 +277,13 @@ theorem norm_sq_def (x : ComplexUnitBall E) (v : TangentSpace 𝓘(ℝ, E) x) :
   -- As in `inner_def`, `tangentSpaceCastModel` is the identity of the model space by definition.
   exact riemannianMetric_inner_eq_manifoldLeviForm x v v
 
+/-- The norm of a tangent vector at the origin is `√2` times its Euclidean norm. -/
+theorem norm_tangentSpace_zero (w : TangentSpace 𝓘(ℝ, E) (0 : ComplexUnitBall E)) :
+    ‖w‖ = √2 * ‖tangentSpaceCastModel 𝓘(ℝ, E) (0 : ComplexUnitBall E) w‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), norm_sq_def, mul_pow,
+    Real.sq_sqrt zero_le_two]
+  simp
+
 /-- Multiplication by `i` on the tangent spaces of the ball preserves the complex hyperbolic
 metric. -/
 @[simp]
@@ -288,6 +299,16 @@ theorem eval₂_kahlerForm_eq_inner (x : ComplexUnitBall E) (v w : TangentSpace 
     kahlerForm.eval₂ x v w = inner ℝ (ofComplexManifold E (ComplexUnitBall E) x v) w := by
   rw [← fundamentalForm_riemannianMetric, inner_eq_riemannianMetric_inner]
   exact riemannianMetric.eval₂_fundamentalForm _ x v w
+
+/-- **The Kähler form is bounded by the area**: `ω(u, v)² ≤ ‖u‖² ‖v‖² - g(u, v)²`. -/
+theorem eval₂_kahlerForm_sq_le (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
+    kahlerForm.eval₂ x u v ^ 2 ≤ ‖u‖ ^ 2 * ‖v‖ ^ 2 - inner ℝ u v ^ 2 := by
+  have h := AlmostComplexStructure.inner_sq_add_inner_sq_le
+    (J := (ofComplexManifold E (ComplexUnitBall E)).almostComplexStructureAt x)
+    (fun a b ↦ by simp only [almostComplexStructureAt_apply, inner_ofComplexManifold_apply]) v u
+  rw [almostComplexStructureAt_apply, real_inner_comm, ← eval₂_kahlerForm_eq_inner,
+    real_inner_comm] at h
+  linarith
 
 end Metric
 

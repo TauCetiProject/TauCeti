@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HyperbolicBall
 public import TauCeti.Geometry.Manifold.Complex.Ball.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -188,17 +188,6 @@ private theorem sq_div_sq_le {a b c d p r w : ℝ} (hr : 0 < r) (hp : 0 ≤ p) (
     _ ≤ (r + p) * ((w + b ^ 2) * r + c ^ 2) * (r * (r + p)) := by gcongr; linarith
     _ = ((w + b ^ 2) * r ^ 2 + r * c ^ 2) * (r + p) ^ 2 := by ring
 
-omit [FiniteDimensional ℂ E] in
-/-- Removing from `y` its component along a unit vector `v`. -/
-private theorem norm_sub_inner_smul_sq (y : E) :
-    ‖y - inner ℂ (v : E) y • (v : E)‖ ^ 2 = ‖y‖ ^ 2 - ‖inner ℂ (v : E) y‖ ^ 2 := by
-  have hv : ‖(v : E)‖ = 1 := norm_eq_of_mem_sphere v
-  have h : inner ℂ y (inner ℂ (v : E) y • (v : E)) = ((‖inner ℂ (v : E) y‖ ^ 2 : ℝ) : ℂ) := by
-    rw [inner_smul_right, ← inner_conj_symm y (v : E), Complex.mul_conj']
-    norm_cast
-  rw [norm_sub_sq (𝕜 := ℂ), h, norm_smul, hv, RCLike.re_to_complex, Complex.ofReal_re]
-  ring
-
 /-- **The Schwarz–Pick inequality for the linear form `⟪v, ·⟫`** with `‖v‖ = 1`, which maps the ball
 to the unit disc: `√2 ‖⟪v, w⟫‖ / (1 - ‖⟪v, x⟫‖²)` is at most the norm of the tangent vector `w` at
 `x`. The left side is the norm of `⟪v, w⟫` at the point `⟪v, x⟫` of the disc. -/
@@ -212,8 +201,9 @@ theorem sqrt_two_mul_norm_inner_div_le_norm (x : ComplexUnitBall E)
   -- The components of `x` and `u` orthogonal to `v`.
   set x' : E := (x : E) - inner ℂ (v : E) (x : E) • (v : E)
   set u' : E := u - inner ℂ (v : E) u • (v : E)
-  have hx' : ‖x'‖ ^ 2 = ‖(x : E)‖ ^ 2 - ‖inner ℂ (v : E) (x : E)‖ ^ 2 := norm_sub_inner_smul_sq v _
-  have hu' : ‖u'‖ ^ 2 = ‖u‖ ^ 2 - ‖inner ℂ (v : E) u‖ ^ 2 := norm_sub_inner_smul_sq v _
+  have hx' : ‖x'‖ ^ 2 = ‖(x : E)‖ ^ 2 - ‖inner ℂ (v : E) (x : E)‖ ^ 2 :=
+    norm_sub_inner_smul_sq hv _
+  have hu' : ‖u'‖ ^ 2 = ‖u‖ ^ 2 - ‖inner ℂ (v : E) u‖ ^ 2 := norm_sub_inner_smul_sq hv _
   have hinner : inner ℂ x' u' =
       inner ℂ (x : E) u - starRingEnd ℂ (inner ℂ (v : E) (x : E)) * inner ℂ (v : E) u := by
     simp only [x', u', inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
@@ -236,25 +226,19 @@ theorem sqrt_two_mul_norm_inner_div_le_norm (x : ComplexUnitBall E)
 
 /-! ### The distance from the origin -/
 
-/-- The function `x ↦ √2 * artanh (re ⟪v, x⟫)`, written with logarithms, whose value at the point of
-parameter `s` of the radial line of `v` is `s`. -/
+/-- The function `x ↦ √2 * artanh (re ⟪v, x⟫)`, whose value at the point of parameter `s` of the
+radial line of `v` is `s`. -/
 private def radialCoordinate (x : E) : ℝ :=
-  √2 / 2 * (Real.log (1 + (inner ℂ (v : E) x).re) - Real.log (1 - (inner ℂ (v : E) x).re))
+  √2 * Real.artanh (inner ℂ (v : E) x).re
 
 omit [FiniteDimensional ℂ E] in
 private theorem radialCoordinate_radialLine (s : ℝ) :
     radialCoordinate v (radialLine v s : E) = s := by
-  have hv : ‖(v : E)‖ = 1 := norm_eq_of_mem_sphere v
-  have ht := Real.tanh_bijOn.mapsTo (mem_univ (s / √2))
   have hi : (inner ℂ (v : E) (radialLine v s : E)).re = Real.tanh (s / √2) := by
-    rw [coe_radialLine, ← Complex.coe_smul, inner_smul_right, inner_self_eq_norm_sq_to_K, hv]
+    rw [coe_radialLine, ← Complex.coe_smul, inner_smul_right, inner_self_eq_norm_sq_to_K,
+      norm_eq_of_mem_sphere]
     simp [-Complex.ofReal_tanh]
-  rw [radialCoordinate, hi, ← Real.log_div (by linarith [ht.1]) (by linarith [ht.2])]
-  have h := Real.artanh_eq_half_log (Ioo_subset_Icc_self ht)
-  rw [Real.artanh_tanh] at h
-  have h2 : √2 ≠ 0 := by positivity
-  field_simp at h ⊢
-  linarith
+  rw [radialCoordinate, hi, Real.artanh_tanh, mul_div_cancel₀ _ (by positivity)]
 
 omit [FiniteDimensional ℂ E] in
 private theorem abs_re_inner_le (x : E) :
@@ -272,18 +256,8 @@ private theorem hasFDerivAt_radialCoordinate {x : E} (hx : ‖x‖ < 1) :
   have hre : HasFDerivAt (fun y ↦ (inner ℂ (v : E) y).re)
       (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)) x :=
     (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)).hasFDerivAt
-  have hp : 1 + (inner ℂ (v : E) x).re ≠ 0 := by linarith
-  have hm : 1 - (inner ℂ (v : E) x).re ≠ 0 := by linarith
-  have hpm : 1 - (inner ℂ (v : E) x).re ^ 2 ≠ 0 := by
-    rw [show 1 - (inner ℂ (v : E) x).re ^ 2 =
-      (1 + (inner ℂ (v : E) x).re) * (1 - (inner ℂ (v : E) x).re) by ring]
-    exact mul_ne_zero hp hm
-  refine (((hre.const_add 1).log hp).sub ((hre.const_sub 1).log hm) |>.const_mul
-    (√2 / 2)).congr_fderiv ?_
-  ext w
-  simp only [smul_apply, sub_apply, neg_apply, smul_eq_mul]
-  field_simp
-  ring
+  refine (((Real.hasDerivAt_artanh h).comp_hasFDerivAt x hre).const_mul √2).congr_fderiv ?_
+  rw [smul_smul, div_eq_mul_inv]
 
 omit [FiniteDimensional ℂ E] in
 private theorem contMDiff_radialCoordinate :
@@ -293,8 +267,9 @@ private theorem contMDiff_radialCoordinate :
     have h := abs_lt.1 (h1.trans_lt (h2.trans_lt hx))
     have hre : ContDiffAt ℝ 1 (fun y ↦ (inner ℂ (v : E) y).re) x :=
       (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)).contDiff.contDiffAt
-    exact contDiffAt_const.mul (((contDiffAt_const.add hre).log (by linarith)).sub
-      ((contDiffAt_const.sub hre).log (by linarith)))
+    have hcomp : ContDiffAt ℝ 1 (fun y ↦ Real.artanh (inner ℂ (v : E) y).re) x :=
+      ContDiffAt.comp (g := Real.artanh) x (Real.contDiffAt_artanh h) hre
+    exact contDiffAt_const.mul hcomp
 
 /-- The function `x ↦ √2 * artanh (re ⟪v, x⟫)` does not increase distances. -/
 private theorem edist_radialCoordinate_le (x y : ComplexUnitBall E) :

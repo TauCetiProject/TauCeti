@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -42,7 +44,8 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
   `ComplexUnitBall E → ComplexUnitBall F` which is the restriction of a map `A : E → F` is the
   derivative of `A`. `TauCeti.ComplexUnitBall.mfderiv_apply_of_hasFDerivAt_coe` and
   `TauCeti.ComplexUnitBall.mfderiv_comp_coe_apply` are the versions for maps from a normed space
-  into the ball and from the ball into a normed space.
+  into the ball and from the ball into a normed space. In particular the differential of the
+  inclusion is the identity (`TauCeti.ComplexUnitBall.mfderiv_coe_apply`).
 * `TauCeti.ComplexUnitBall.contMDiff_map`, `TauCeti.ComplexUnitBall.mfderiv_map_apply`: the map of
   balls induced by a linear isometry `L` is analytic, with differential `L`.
 * `TauCeti.ComplexUnitBall.manifoldLeviForm_comp_coe`: the Levi form of `u ∘ coe` is that of `u`.
@@ -201,12 +204,10 @@ instance instSigmaFiniteComapCoe [MeasurableSpace E] [BorelSpace E]
     MeasureTheory.SigmaFinite (μ.comap (coe : ComplexUnitBall E → E)) :=
   .comap μ measurableEmbedding_coe.measurable.nullMeasurable
 
-/-- The open unit ball is connected. -/
-instance instConnectedSpace [NormedSpace ℝ E] : ConnectedSpace (ComplexUnitBall E) where
-  isPreconnected_univ := by
-    rw [← isOpenEmbedding_coe.isInducing.isPreconnected_image, Set.image_univ, range_coe]
-    exact (convex_ball (0 : E) 1).isPreconnected
-  toNonempty := inferInstance
+/-- The open unit ball is contractible, being convex. In particular it is simply connected. -/
+instance instContractibleSpace [NormedSpace ℝ E] : ContractibleSpace (ComplexUnitBall E) :=
+  have : ContractibleSpace (Metric.ball (0 : E) 1) := Metric.contractibleSpace_ball one_pos
+  (isOpenEmbedding_coe.isEmbedding.toHomeomorph.trans (.setCongr range_coe)).contractibleSpace
 
 section Manifold
 
@@ -267,14 +268,22 @@ of `f` at `x`. -/
 theorem mfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : E → F} {L : E →L[𝕜] F} {x : ComplexUnitBall E} (hf : HasFDerivAt f L (x : E)) (v : E) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) (fun y : ComplexUnitBall E ↦ f y) x v = L v := by
-  have hcoe : mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (coe : ComplexUnitBall E → E) x v = v := by
-    have h := mfderiv_coe_comp_apply (𝕜 := 𝕜) (I := 𝓘(𝕜, E)) (f := (id : ComplexUnitBall E → _))
-      (x := x) v
-    rwa [mfderiv_id] at h
-  have h := mfderiv_comp_apply x hf.hasMFDerivAt.mdifferentiableAt
-    ((contMDiff_coe (𝕜 := 𝕜) (n := 1) x).mdifferentiableAt one_ne_zero) v
-  rw [hcoe, hf.hasMFDerivAt.mfderiv] at h
-  exact h
+  -- `coe` is the inclusion of the open subset `unitBallOpens E`, and the tangent spaces of the ball
+  -- and of `E` are `E`, by definition.
+  exact (TauCeti.Manifold.mfderiv_comp_subtype_val_apply (U := unitBallOpens E) (f := f) (x := x)
+    v).trans (DFunLike.congr_fun hf.hasMFDerivAt.mfderiv v)
+
+/-- The differential of the inclusion of the ball in `E` is the identity. -/
+@[simp]
+theorem mfderiv_coe_apply (x : ComplexUnitBall E) (v : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (coe : ComplexUnitBall E → E) x v = v :=
+  mfderiv_comp_coe_apply (hasFDerivAt_id (𝕜 := 𝕜) (x : E)) v
+
+/-- The restriction to the ball of a map on `E` is differentiable where the map is. -/
+theorem mdifferentiableAt_comp_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {x : ComplexUnitBall E} (hf : DifferentiableAt 𝕜 f (x : E)) :
+    MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, F) (fun y : ComplexUnitBall E ↦ f y) x :=
+  hf.mdifferentiableAt.comp x ((contMDiff_coe (n := 1) x).mdifferentiableAt one_ne_zero)
 
 /-- The differential of the inverse of every chart of the ball is the identity. -/
 @[simp]

@@ -38,6 +38,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
+* `TauCeti.norm_sub_inner_smul_sq`: `‖x - ⟪e, x⟫ e‖² = ‖x‖² - ‖⟪e, x⟫‖²` for `‖e‖ = 1`, over `ℝ`
+  or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
@@ -143,12 +145,22 @@ theorem enorm_eq_iSup_enorm_real_inner (x : F) :
 
 end Real
 
+/-- **Pythagoras along a unit vector**, over `ℝ` or `ℂ`: removing from `x` its component along a
+unit vector `e` lowers the squared norm by `‖⟪e, x⟫‖²`. -/
+theorem norm_sub_inner_smul_sq {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {e : F} (he : ‖e‖ = 1) (x : F) :
+    ‖x - ⟪e, x⟫_𝕜 • e‖ ^ 2 = ‖x‖ ^ 2 - ‖⟪e, x⟫_𝕜‖ ^ 2 := by
+  have h : ⟪x, ⟪e, x⟫_𝕜 • e⟫_𝕜 = ((‖⟪e, x⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [inner_smul_right, ← inner_conj_symm x e, RCLike.mul_conj, RCLike.ofReal_pow]
+  rw [norm_sub_sq (𝕜 := 𝕜), h, norm_smul, he, RCLike.ofReal_re]
+  ring
+
 /-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
 and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
 theorem inner_sq_add_norm_sub_sq_eq_norm_sq {F : Type*} [SeminormedAddCommGroup F]
     [InnerProductSpace ℝ F] (d : F) {e : F} (he : ‖e‖ = 1) :
     ⟪d, e⟫_ℝ ^ 2 + ‖d - ⟪d, e⟫_ℝ • e‖ ^ 2 = ‖d‖ ^ 2 := by
-  rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, he]
+  rw [real_inner_comm, norm_sub_inner_smul_sq (𝕜 := ℝ) he, Real.norm_eq_abs, sq_abs]
   ring
 
 /-- For `‖e‖ ≤ 1`, the component `⟪d, e⟫` of `d` along `e` and the remainder `d - ⟪d, e⟫ e`

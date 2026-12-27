@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Complex.Ball.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Geometry.Manifold.Complex.Ball.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Covering.CartanHadamard
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.MetricSegment
@@ -21,8 +23,9 @@ import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
 Let `B` be the open unit ball of `EuclideanSpace ℂ q` with the complex hyperbolic metric. This file
 determines its geodesics. Those through the origin are the radial lines, so the exponential map at
 the origin is `w ↦ (tanh ‖w‖ / ‖w‖) • w`, for the Euclidean norm `‖w‖`. By transitivity of `U(1, q)`
-the exponential map is a bijection at every point and every geodesic is minimizing; any two points
-are joined by a unique geodesic.
+every geodesic is minimizing. Since the sectional curvature is negative, the Cartan–Hadamard theorem
+says that the exponential map is a bijection at every point, so any two points are joined by a
+unique geodesic.
 
 It also shows that the holomorphic isometries of `B` are the maps of the elements of `U(1, q)`: a
 holomorphic isometry is a biholomorphism, and the biholomorphisms of the ball are known
@@ -39,8 +42,8 @@ holomorphic isometry is a biholomorphism, and the biholomorphisms of the ball ar
   geodesic.
 * `TauCeti.ComplexUnitBall.dist_riemannianExp`,
   `TauCeti.ComplexUnitBall.dist_eq_of_isGeodesicCurve`: every geodesic is minimizing.
-* `TauCeti.ComplexUnitBall.exists_eq_smul_radialLine`: the unit speed geodesics are the translates
-  of radial lines by elements of `U(1, q)`.
+* `TauCeti.ComplexUnitBall.exists_eq_smul_radialLine`: every unit speed geodesic is the translate
+  of a radial line by an element of `U(1, q)`.
 * `TauCeti.ComplexUnitBall.exists_unitaryToIsom_eq_iff`: **the holomorphic isometries of the ball
   are the maps of the elements of `U(1, q)`**, and by
   `TauCeti.ComplexUnitBall.unitaryToIsom_eq_unitaryToIsom_iff` the element is determined up to a
@@ -110,46 +113,28 @@ metric divided by `√2`. -/
 theorem coe_riemannianExp_zero (w : 𝔼) :
     (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼) = (Real.tanh ‖w‖ / ‖w‖) • w := by
   rcases eq_or_ne w 0 with rfl | hw
-  · exact (congrArg coe (riemannianExp_zero (I := 𝓘(ℝ, 𝔼)) (0 : 𝔹))).trans (by simp)
+  · -- the zero of `𝔼` is the zero tangent vector at the origin by definition
+    exact (congrArg coe (riemannianExp_zero (I := 𝓘(ℝ, 𝔼)) (0 : 𝔹))).trans (by simp)
   have hn : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
   have hv : ‖‖w‖⁻¹ • w‖ = 1 := by simp [norm_smul, hw]
   have h := riemannianExp_zero_smul ⟨‖w‖⁻¹ • w, mem_sphere_zero_iff_norm.2 hv⟩ ‖w‖
   rw [smul_inv_smul₀ hn] at h
   rw [h, coe_radialLine, mul_div_cancel_left₀ _ (by positivity), smul_smul, div_eq_mul_inv]
 
-/-- The norm of a tangent vector at the origin is `√2` times its Euclidean norm. -/
-theorem norm_tangentSpace_zero {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [FiniteDimensional ℂ E] (w : TangentSpace 𝓘(ℝ, E) (0 : ComplexUnitBall E)) :
-    ‖w‖ = √2 * ‖tangentSpaceCastModel 𝓘(ℝ, E) (0 : ComplexUnitBall E) w‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), norm_sq_def, mul_pow,
-    Real.sq_sqrt zero_le_two]
-  simp
-
-private theorem bijective_riemannianExp_zero :
-    Function.Bijective (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0) := by
-  have hnorm (w : 𝔼) : ‖(riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼)‖ = Real.tanh ‖w‖ := by
-    rw [coe_riemannianExp_zero, norm_smul, norm_div, norm_norm, Real.norm_of_nonneg
-      (Real.tanh_nonneg_iff.2 (norm_nonneg w))]
-    rcases eq_or_ne w 0 with rfl | hw
-    · simp
-    · exact div_mul_cancel₀ _ (norm_ne_zero_iff.2 hw)
-  constructor
-  · intro w w' h
-    -- the tangent space at the origin is `𝔼` by definition
-    change 𝔼 at w w'
-    have hn : ‖w‖ = ‖w'‖ := Real.tanh_injective (by rw [← hnorm, ← hnorm, h])
-    have he := congrArg coe h
-    rw [coe_riemannianExp_zero, coe_riemannianExp_zero, hn] at he
-    rcases eq_or_ne w' 0 with hw' | hw'
-    · rw [hw', norm_zero, norm_eq_zero] at hn
-      rw [hn, hw']
-    · have hpos : 0 < ‖w'‖ := norm_pos_iff.2 hw'
-      exact smul_right_injective 𝔼 (div_pos (by simpa using Real.tanh_strictMono hpos) hpos).ne' he
-  · intro x
-    rcases subsingleton_or_nontrivial 𝔼 with hE | hE
-    · exact ⟨0, ext (Subsingleton.elim _ _)⟩
-    · obtain ⟨v, hv⟩ := exists_radialLine_eq x
-      exact ⟨_, (riemannianExp_zero_smul v _).trans hv⟩
+/-- The Euclidean norm of the exponential of `w` at the origin is `tanh` of that of `w`. -/
+private theorem norm_coe_riemannianExp_zero (w : TangentSpace 𝓘(ℝ, 𝔼) (0 : 𝔹)) :
+    ‖(riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼)‖ =
+      Real.tanh ‖tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w‖ := by
+  -- `w` is the vector `u` of `𝔼`: `tangentSpaceCastModel` is the identity of `𝔼` by definition.
+  have hw : (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼) = _ :=
+    coe_riemannianExp_zero (tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w)
+  rw [hw]
+  set u : 𝔼 := tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w
+  rcases eq_or_ne u 0 with hu | hu
+  · simp [hu]
+  · rw [norm_smul, norm_div, norm_norm,
+      Real.norm_of_nonneg (Real.tanh_nonneg_iff.2 (norm_nonneg u)),
+      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hu)]
 
 /-! ### Geodesics through an arbitrary point -/
 
@@ -167,18 +152,9 @@ private theorem exists_unitaryToIsom_zero_eq [DecidableEq q] (x : 𝔹) :
 
 /-- **The exponential map of the complex hyperbolic metric at every point is a bijection** from the
 tangent space to the ball. -/
-theorem bijective_riemannianExp (x : 𝔹) : Function.Bijective (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x) := by
-  classical
-  obtain ⟨g, rfl⟩ := exists_unitaryToIsom_zero_eq x
-  have hd : Function.Bijective (mfderiv 𝓘(ℝ, 𝔼) 𝓘(ℝ, 𝔼) (unitaryToIsom g) (0 : 𝔹)) :=
-    ⟨(unitaryToIsom g).mfderiv_injective 0, (unitaryToIsom g).mfderiv_surjective 0⟩
-  rw [← hd.of_comp_iff]
-  have h : riemannianExp 𝓘(ℝ, 𝔼) 𝔹 (unitaryToIsom g 0) ∘
-      mfderiv 𝓘(ℝ, 𝔼) 𝓘(ℝ, 𝔼) (unitaryToIsom g) (0 : 𝔹) =
-        (g • ·) ∘ riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 :=
-    funext (riemannianExp_smul_zero g)
-  rw [h]
-  exact (MulAction.bijective g).comp bijective_riemannianExp_zero
+theorem bijective_riemannianExp (x : 𝔹) : Function.Bijective (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x) :=
+  cartanHadamard_bijective
+    (fun x _ _ h ↦ (sectionalCurvature_le_neg_half x h).trans (by norm_num)) x
 
 /-- **Radial geodesics are minimizing**: the point `exp_x w` has distance `‖w‖` from `x`. -/
 @[simp]
@@ -188,16 +164,8 @@ theorem dist_riemannianExp (x : 𝔹) (w : TangentSpace 𝓘(ℝ, 𝔼) x) :
   obtain ⟨g, rfl⟩ := exists_unitaryToIsom_zero_eq x
   obtain ⟨w, rfl⟩ := (unitaryToIsom g).mfderiv_surjective 0 w
   rw [(unitaryToIsom g).norm_mfderiv, riemannianExp_smul_zero, unitaryToIsom_apply, dist_smul,
-    ComplexUnitBall.dist_zero_left, norm_tangentSpace_zero]
-  have hw : (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼) = _ :=
-    coe_riemannianExp_zero (tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w)
-  rw [hw]
-  set u : 𝔼 := tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w
-  rcases eq_or_ne u 0 with hu | hu
-  · simp [hu]
-  · rw [norm_smul, norm_div, norm_norm,
-      Real.norm_of_nonneg (Real.tanh_nonneg_iff.2 (norm_nonneg u)),
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hu), Real.artanh_tanh]
+    ComplexUnitBall.dist_zero_left, norm_tangentSpace_zero, norm_coe_riemannianExp_zero,
+    Real.artanh_tanh]
 
 /-- **Every geodesic of the ball is minimizing**: the distance of two of its points is the speed
 times the difference of the parameters. -/
@@ -209,21 +177,12 @@ theorem dist_eq_of_isGeodesicCurve {γ : ℝ → 𝔹} (hγ : IsGeodesicCurve �
 /-- **Any two points of the ball are joined by a unique geodesic**, parametrized to pass through
 them at the parameters `0` and `1`. -/
 theorem existsUnique_isGeodesicCurve (x y : 𝔹) :
-    ∃! γ : ℝ → 𝔹, IsGeodesicCurve 𝓘(ℝ, 𝔼) γ ∧ γ 0 = x ∧ γ 1 = y := by
-  obtain ⟨w, hw⟩ := (bijective_riemannianExp x).2 y
-  refine ⟨fun t ↦ riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x (t • w), ⟨?_, by simp, by simpa using hw⟩, ?_⟩
-  · have h := (isGeodesicCurveOnFrom_riemannianExp_smul x w).isGeodesicCurveOn
-    rwa [(isGeodesicallyCompleteAt x).geodesicInterval_eq_univ, isGeodesicCurveOn_univ] at h
-  · rintro γ ⟨hγ, rfl, h1⟩
-    have h := hγ.eq_riemannianExp_sub_smul 0
-    simp only [sub_zero] at h
-    have hv : curveVelocity 𝓘(ℝ, 𝔼) γ 0 = w := (bijective_riemannianExp (γ 0)).1 <| by
-      rw [hw, ← h1, h 1, one_smul]
-    funext t
-    rw [h t, hv]
+    ∃! γ : ℝ → 𝔹, IsGeodesicCurve 𝓘(ℝ, 𝔼) γ ∧ γ 0 = x ∧ γ 1 = y :=
+  (isGeodesicallyCompleteAt x).existsUnique_isGeodesicCurve
+    ((bijective_riemannianExp x).existsUnique y)
 
-/-- **The unit speed geodesics of the ball** are the translates of the radial lines
-`s ↦ tanh (s / √2) • v` by elements of `U(1, q)`. -/
+/-- **Every unit speed geodesic of the ball** is the translate of a radial line
+`s ↦ tanh (s / √2) • v` by an element of `U(1, q)`. -/
 theorem exists_eq_smul_radialLine [DecidableEq q] {γ : ℝ → 𝔹}
     (hγ : IsGeodesicCurve 𝓘(ℝ, 𝔼) γ) (h1 : ‖curveVelocity 𝓘(ℝ, 𝔼) γ 0‖ = 1) :
     ∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, ∃ v : Metric.sphere (0 : 𝔼) 1,
@@ -301,7 +260,7 @@ private theorem differentiableAt_extend_symm {Φ : Isom 𝓘(ℝ, 𝔼) 𝔹}
     (LinearEquiv.ofInjectiveEndo (L : 𝔼 →ₗ[ℂ] 𝔼) hinj).toContinuousLinearEquiv
   have he : HasFDerivAt (extend Φ) (e : 𝔼 →L[ℂ] 𝔼) (extend Φ.symm (Φ x : 𝔼)) := by
     rw [extend_coe, hx]
-    exact hL.congr_fderiv (ContinuousLinearMap.ext fun _ ↦ rfl)
+    exact hL.congr_fderiv (by ext v : 1; simp [e])
   have hball : Metric.ball (0 : 𝔼) 1 ∈ 𝓝 (Φ x : 𝔼) :=
     Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (Φ x).norm_coe_lt_one)
   refine (HasFDerivAt.of_local_left_inverse ?_ he ?_).differentiableAt

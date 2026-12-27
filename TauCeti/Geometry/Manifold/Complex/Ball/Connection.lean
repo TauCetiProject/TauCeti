@@ -33,6 +33,8 @@ The formula is derived from the Koszul formula.
 
 ## Main results
 
+* `TauCeti.ComplexUnitBall.constantField_add`, `TauCeti.ComplexUnitBall.constantField_smul`: the
+  field is real linear in its value.
 * `TauCeti.ComplexUnitBall.contMDiff_constantField`,
   `TauCeti.ComplexUnitBall.mlieBracket_constantField`: constant fields are smooth and commute.
 * `TauCeti.ComplexUnitBall.inner_constantField`,
@@ -84,14 +86,42 @@ theorem constantField_tangentSpaceCastModel (x : ComplexUnitBall E) (v : Tangent
     constantField (tangentSpaceCastModel 𝓘(ℝ, E) x v) x = v :=
   ContinuousLinearEquiv.symm_apply_apply _ v
 
-/-- The differential of the inclusion of the ball in `E` is the identity. -/
-private theorem mfderiv_coe (x : ComplexUnitBall E) :
+/-- The value of a constant vector field is additive in the constant. -/
+@[simp]
+theorem constantField_add (v w : E) (x : ComplexUnitBall E) :
+    constantField (v + w) x = constantField v x + constantField w x :=
+  map_add _ v w
+
+/-- The value of a constant vector field is homogeneous in the constant. -/
+@[simp]
+theorem constantField_smul (c : ℝ) (v : E) (x : ComplexUnitBall E) :
+    constantField (c • v) x = c • constantField v x :=
+  map_smul _ c v
+
+/-- The constant vector field with value `0` vanishes. -/
+@[simp]
+theorem constantField_zero (x : ComplexUnitBall E) : constantField (0 : E) x = 0 :=
+  map_zero _
+
+@[simp]
+theorem constantField_neg (v : E) (x : ComplexUnitBall E) :
+    constantField (-v) x = -constantField v x :=
+  map_neg _ v
+
+@[simp]
+theorem constantField_sub (v w : E) (x : ComplexUnitBall E) :
+    constantField (v - w) x = constantField v x - constantField w x :=
+  map_sub _ v w
+
+/-- The differential of the inclusion of the ball in `E`, as the invertible map which the pullback
+of vector fields needs. -/
+private theorem mfderiv_coe_eq (x : ComplexUnitBall E) :
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (coe : ComplexUnitBall E → E) x =
       ((tangentSpaceCastModel 𝓘(ℝ, E) x).trans
         (NormedSpace.fromTangentSpace (x : E)).symm).toContinuousLinearMap := by
   ext v
   -- Both identifications of tangent vectors with the model space are the identity.
-  exact mfderiv_comp_coe_apply (hasFDerivAt_id (𝕜 := ℝ) (x : E)) v
+  exact mfderiv_coe_apply x v
 
 /-- The constant vector fields on the ball are restrictions of those of `E`. -/
 private theorem mpullback_coe_const (v : E) :
@@ -101,7 +131,7 @@ private theorem mpullback_coe_const (v : E) :
   -- Name the dependent field to keep the pullback well typed during rewriting.
   change VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) coe A = constantField v
   funext x
-  rw [VectorField.mpullback_apply, mfderiv_coe, ContinuousLinearMap.inverse_equiv]
+  rw [VectorField.mpullback_apply, mfderiv_coe_eq, ContinuousLinearMap.inverse_equiv]
   -- The two identifications of tangent spaces with `E` are the identity.
   rfl
 
@@ -113,7 +143,7 @@ theorem contMDiff_constantField [CompleteSpace E] (v : E) :
   exact ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2
     (contDiff_const (c := v))).mpullback_vectorField (contMDiff_coe (n := ∞))
       (fun x ↦ by
-        rw [mfderiv_coe]
+        rw [mfderiv_coe_eq]
         exact ContinuousLinearMap.isInvertible_equiv) (by simp)
 
 /-- Constant vector fields on the ball are differentiable. -/
@@ -278,18 +308,10 @@ private theorem smul_constantField_eq (a : E → ℂ) (w : E) :
       (fun y : ComplexUnitBall E ↦ (a y).re) • constantField w +
         (fun y : ComplexUnitBall E ↦ (a y).im) • constantField (I • w) := by
   funext y
-  simp only [Pi.add_apply, Pi.smul_apply', constantField_def, ← map_smul, ← map_add]
+  simp only [Pi.add_apply, Pi.smul_apply', ← constantField_smul, ← constantField_add]
   congr 1
   nth_rw 1 [← re_add_im (a y)]
   rw [add_smul, mul_smul, coe_smul, coe_smul]
-
-omit [FiniteDimensional ℂ E] in
-/-- The restriction to the ball of a differentiable function on `E` is differentiable. -/
-private theorem mdifferentiableAt_comp_coe {f : E → ℝ} {L : E →L[ℝ] ℝ} {x : ComplexUnitBall E}
-    (hf : HasFDerivAt f L (x : E)) :
-    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun y : ComplexUnitBall E ↦ f y) x :=
-  hf.hasMFDerivAt.mdifferentiableAt.comp x
-    ((contMDiff_coe (n := 1) x).mdifferentiableAt one_ne_zero)
 
 /-- A constant vector field multiplied by a differentiable complex-valued function is
 differentiable. -/
@@ -297,11 +319,13 @@ theorem mdifferentiableAt_smul_constantField {a : E → ℂ} {L : E →L[ℝ] �
     (ha : HasFDerivAt a L (x : E)) (w : E) :
     MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
       (fun y ↦ (⟨y, constantField (a y • w) y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) x := by
+  have hre := mdifferentiableAt_comp_coe
+    (Complex.reCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
+  have him := mdifferentiableAt_comp_coe
+    (Complex.imCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
   have h := mdifferentiableAt_add_section
-    ((mdifferentiableAt_comp_coe (Complex.reCLM.hasFDerivAt.comp (x : E) ha)).smul_section
-      (mdifferentiableAt_constantField w x))
-    ((mdifferentiableAt_comp_coe (Complex.imCLM.hasFDerivAt.comp (x : E) ha)).smul_section
-      (mdifferentiableAt_constantField (I • w) x))
+    (hre.smul_section (mdifferentiableAt_constantField w x))
+    (him.smul_section (mdifferentiableAt_constantField (I • w) x))
   convert h using 3 with y
   exact congrFun (smul_constantField_eq a w) y
 
@@ -316,8 +340,8 @@ theorem leviCivitaConnection_smul_constantField_apply {a : E → ℂ} {L : E →
     Complex.reCLM.hasFDerivAt.comp (x : E) ha
   have him : HasFDerivAt (fun y ↦ (a y).im) (Complex.imCLM ∘L L) (x : E) :=
     Complex.imCLM.hasFDerivAt.comp (x : E) ha
-  have hdre := mdifferentiableAt_comp_coe hre
-  have hdim := mdifferentiableAt_comp_coe him
+  have hdre := mdifferentiableAt_comp_coe hre.differentiableAt
+  have hdim := mdifferentiableAt_comp_coe him.differentiableAt
   have hw := mdifferentiableAt_constantField w x
   have hIw := mdifferentiableAt_constantField (I • w) x
   have hcov := (∇).isCovariantDerivativeOnUniv

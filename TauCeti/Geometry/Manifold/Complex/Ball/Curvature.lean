@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.QuarterPinching
 public import TauCeti.Geometry.Manifold.Complex.Ball.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
-import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # The curvature of the complex unit ball
@@ -40,8 +41,8 @@ that of Mathlib's Levi-Civita connection.
 ## Main results
 
 * `TauCeti.ComplexUnitBall.curvatureTensor_eq`: the curvature tensor.
-* `TauCeti.ComplexUnitBall.inner_curvatureTensor_eq_fubiniStudy`: its relation to the
-  algebraic curvature tensor `TauCeti.FourTensor.fubiniStudy`.
+* `TauCeti.ComplexUnitBall.curvatureFourTensor_eq_smul_fubiniStudy`: the curvature is `-1/2` times
+  the algebraic curvature tensor `TauCeti.FourTensor.fubiniStudy`.
 * `TauCeti.ComplexUnitBall.sectionalCurvature_eq`: the sectional curvature.
 * `TauCeti.ComplexUnitBall.sectionalCurvature_ofComplexManifold`: the holomorphic sectional
   curvature is `-2`.
@@ -117,7 +118,7 @@ private theorem connection_connection_constantField (x : ComplexUnitBall E) (u v
         constantField (((1 - ‖(y : E)‖ ^ 2 : ℂ)⁻¹ * inner ℂ (y : E) w) • v) y := by
     funext y
     rw [leviCivitaConnection_constantField_apply]
-    simp only [Pi.add_apply, constantField_def, ← map_add, smul_add, smul_smul]
+    simp only [Pi.add_apply, ← constantField_add, smul_add, smul_smul]
   rw [heq, (∇).isCovariantDerivativeOnUniv.add (mdifferentiableAt_smul_constantField hLv w)
     (mdifferentiableAt_smul_constantField hLw v), add_apply,
     leviCivitaConnection_smul_constantField_apply hLv,
@@ -168,18 +169,16 @@ theorem curvatureTensor_eq (x : ComplexUnitBall E) (u v w : TangentSpace 𝓘(�
   push_cast
   module
 
-/-- **The curvature of the complex unit ball in terms of the Fubini–Study tensor**: `g(R(u, v)z, w)`
-is `1/2` times the algebraic curvature tensor `TauCeti.FourTensor.fubiniStudy` at `(u, v, z, w)`.
-The sectional curvature of `fubiniStudy` on an orthonormal pair is its value at `(u, v, u, v)`, and
-that of the ball is `g(R(u, v)v, u) = -g(R(u, v)u, v)`. So the sectional curvatures of the ball are
-`-1/2` times those of `fubiniStudy`, whose holomorphic sectional curvature is `4`. -/
-theorem inner_curvatureTensor_eq_fubiniStudy (x : ComplexUnitBall E)
-    (u v z w : TangentSpace 𝓘(ℝ, E) x) :
-    ⟪(∇).curvatureTensor x u v z, w⟫_ℝ =
-      1 / 2 * FourTensor.fubiniStudy ((J).almostComplexStructureAt x) ![u, v, z, w] := by
-  rw [curvatureTensor_eq, FourTensor.fubiniStudy_apply]
+/-- **The curvature of the complex unit ball is `-1/2` times the Fubini–Study tensor**
+`TauCeti.FourTensor.fubiniStudy`, whose holomorphic sectional curvature is `4`. -/
+theorem curvatureFourTensor_eq_smul_fubiniStudy (x : ComplexUnitBall E) :
+    (∇).curvatureFourTensor x =
+      -(1 / 2 : ℝ) • FourTensor.fubiniStudy ((J).almostComplexStructureAt x) := by
+  refine FourTensor.ext_vec fun u v z w ↦ ?_
+  rw [curvatureFourTensor_apply, curvatureTensor_eq, smul_apply, FourTensor.fubiniStudy_apply]
   simp only [real_inner_smul_left, inner_sub_left, inner_add_left, eval₂_kahlerForm_eq_inner,
-    SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+    SmoothAlmostComplexStructure.almostComplexStructureAt_apply, smul_eq_mul]
+  rw [← eval₂_kahlerForm_eq_inner x w z, (Ω).eval₂_swap, eval₂_kahlerForm_eq_inner]
   ring
 
 /-! ### Sectional curvature -/
@@ -192,31 +191,6 @@ theorem inner_curvatureTensor_self (x : ComplexUnitBall E) (u v : TangentSpace �
   simp only [real_inner_smul_left, inner_sub_left, inner_add_left, ← eval₂_kahlerForm_eq_inner,
     (Ω).eval₂_self, (Ω).eval₂_swap x v u, real_inner_self_eq_norm_sq, real_inner_comm u v]
   ring
-
-/-- **The Kähler form is bounded by the area**: `ω(u, v)² ≤ ‖u‖² ‖v‖² - g(u, v)²`. -/
-theorem eval₂_kahlerForm_sq_le (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
-    (Ω).eval₂ x u v ^ 2 ≤ ‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2 := by
-  -- `ω(u, v)` is unchanged when `v` is replaced by its component `w` orthogonal to `u`.
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp only [eval₂_kahlerForm_eq_inner]
-    simp
-  have hu' : 0 < ‖u‖ ^ 2 := by positivity
-  set w := ‖u‖ ^ 2 • v - ⟪u, v⟫_ℝ • u with hw
-  have hω : (Ω).eval₂ x u w = ‖u‖ ^ 2 * (Ω).eval₂ x u v := by
-    simp only [eval₂_kahlerForm_eq_inner, hw, inner_sub_right, real_inner_smul_right]
-    rw [← eval₂_kahlerForm_eq_inner x u u, (Ω).eval₂_self]
-    ring
-  have hnw : ‖w‖ ^ 2 = ‖u‖ ^ 2 * (‖u‖ ^ 2 * ‖v‖ ^ 2 - ⟪u, v⟫_ℝ ^ 2) := by
-    rw [hw, ← real_inner_self_eq_norm_sq]
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      real_inner_comm u v]
-    simp only [real_inner_self_eq_norm_sq]
-    ring
-  have hCS := real_inner_mul_inner_self_le (J x u) w
-  rw [← eval₂_kahlerForm_eq_inner, inner_ofComplexManifold_apply, real_inner_self_eq_norm_sq,
-    real_inner_self_eq_norm_sq, hω, hnw] at hCS
-  refine le_of_mul_le_mul_left ?_ (pow_pos hu' 2)
-  linarith
 
 /-- **The sectional curvature of the complex unit ball**: on the plane spanned by linearly
 independent tangent vectors `u` and `v` it is
@@ -304,67 +278,18 @@ theorem sectionalCurvature_ofComplexManifold (x : ComplexUnitBall E) {v : Tangen
   field_simp
   ring
 
-/-- The unit ball of a complex line has constant sectional curvature `-2`. -/
-theorem hasConstantSectionalCurvature_of_finrank_eq_one (h : Module.finrank ℂ E = 1) :
-    (∇).HasConstantSectionalCurvature (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, E)) (-2) := by
-  rw [hasConstantSectionalCurvature_iff]
-  intro x
-  rw [hasSectionalCurvatureAt_iff]
-  intro u v huv
-  have hu : u ≠ 0 := huv.ne_zero 0
-  obtain ⟨a, rfl⟩ : ∃ a, constantField a x = u := ⟨_, constantField_tangentSpaceCastModel x u⟩
-  obtain ⟨b, rfl⟩ : ∃ b, constantField b x = v := ⟨_, constantField_tangentSpaceCastModel x v⟩
-  have ha : a ≠ 0 := by
-    rintro rfl
-    exact hu (by rw [constantField_def, map_zero])
-  obtain ⟨z, rfl⟩ := exists_smul_eq_of_finrank_eq_one h ha b
-  -- The second vector is a real combination of `u` and `i u`.
-  have hv : constantField (z • a) x =
-      z.im • J x (constantField a x) + z.re • constantField a x := by
-    rw [ofComplexManifold_constantField]
-    simp only [constantField_def, ← map_smul, ← map_add]
-    congr 1
-    conv_lhs => rw [← re_add_im z, add_comm, add_smul, mul_smul, coe_smul, coe_smul]
-  have hz : z.im ≠ 0 := fun hz ↦ by
-    have := LinearIndependent.pair_iff.1 huv z.re (-1) (by rw [hv, hz]; module)
-    norm_num at this
-  rw [hv, sectionalCurvature_add_smul_right]
-  have := (∇).sectionalCurvature_smul_smul (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, E)) x
-    (constantField a x) (J x (constantField a x)) 1 z.im one_ne_zero hz
-  rw [one_smul] at this
-  rw [this, sectionalCurvature_ofComplexManifold x hu]
-
 /-! ### Ricci and scalar curvature -/
 
 /-- **The Ricci tensor of the complex unit ball is `-(n + 1) g`**, where `n = dim_ℂ E`. -/
 theorem ricciTensor_eq (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
     (∇).ricciTensor x u v = -(Module.finrank ℂ E + 1) * ⟪u, v⟫_ℝ := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace 𝓘(ℝ, E) x)
-  have hdim : (Fintype.card (Fin (Module.finrank ℝ (TangentSpace 𝓘(ℝ, E) x))) : ℝ) =
-      2 * Module.finrank ℂ E := by
-    rw [Fintype.card_fin, TauCeti.finrank_tangentSpace, finrank_real_of_complex]
-    push_cast
-    ring
-  have hsum (a c : TangentSpace 𝓘(ℝ, E) x) : ∑ i, ⟪a, b i⟫_ℝ * ⟪b i, c⟫_ℝ = ⟪a, c⟫_ℝ :=
-    b.sum_inner_mul_inner a c
-  have hω (a c : TangentSpace 𝓘(ℝ, E) x) : (Ω).eval₂ x a c = -⟪a, J x c⟫_ℝ := by
-    rw [(Ω).eval₂_swap, eval₂_kahlerForm_eq_inner, real_inner_comm]
-  have hterm (i) : ⟪b i, (∇).curvatureTensor x (b i) u v⟫_ℝ =
-      -(1 / 2) * (⟪u, v⟫_ℝ - ⟪v, b i⟫_ℝ * ⟪b i, u⟫_ℝ + ⟪J x v, b i⟫_ℝ * ⟪b i, J x u⟫_ℝ +
-        2 * (⟪J x u, b i⟫_ℝ * ⟪b i, J x v⟫_ℝ)) := by
-    have h1 : ⟪b i, b i⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, b.norm_eq_one, one_pow]
-    have h2 : ⟪b i, J x (b i)⟫_ℝ = 0 := by
-      rw [real_inner_comm, ← eval₂_kahlerForm_eq_inner, (Ω).eval₂_self]
-    rw [curvatureTensor_eq]
-    simp only [real_inner_smul_right, inner_sub_right, inner_add_right, h1, h2, hω (b i),
-      real_inner_comm (b i)]
-    ring
-  rw [ricciTensor_apply, LinearMap.trace_eq_sum_inner _ b]
-  simp only [LinearMap.flip_apply, hterm]
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    ← Finset.mul_sum, hsum, hsum, hsum, inner_ofComplexManifold_apply,
-    inner_ofComplexManifold_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hdim,
-    real_inner_comm u v]
+  rw [← ricci_curvatureFourTensor, curvatureFourTensor_eq_smul_fubiniStudy, map_smul,
+    FourTensor.ricci_fubiniStudy fun a b ↦ by
+      simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+        inner_ofComplexManifold_apply],
+    TauCeti.finrank_tangentSpace, finrank_real_of_complex]
+  simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul]
+  push_cast
   ring
 
 /-- **The scalar curvature of the complex unit ball is `-2 n (n + 1)`**, where `n = dim_ℂ E`. -/
@@ -378,6 +303,18 @@ theorem scalarCurvature_eq (x : ComplexUnitBall E) :
     TauCeti.finrank_tangentSpace, finrank_real_of_complex]
   push_cast
   ring
+
+/-- The unit ball of a complex line has constant sectional curvature `-2`. -/
+theorem hasConstantSectionalCurvature_of_finrank_eq_one (h : Module.finrank ℂ E = 1) :
+    (∇).HasConstantSectionalCurvature (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, E)) (-2) := by
+  rw [hasConstantSectionalCurvature_iff]
+  intro x
+  have hx := (∇).hasSectionalCurvatureAt_scalarCurvature_div_two
+    (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, E)) (x := x)
+    (by rw [TauCeti.finrank_tangentSpace, finrank_real_of_complex, h])
+  rw [scalarCurvature_eq, h] at hx
+  norm_num at hx
+  exact hx
 
 /-- The Ricci form `Ric(i u, v)` of the complex unit ball is `-(n + 1) ω`, where `n = dim_ℂ E`. -/
 theorem ricciTensor_ofComplexManifold (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :

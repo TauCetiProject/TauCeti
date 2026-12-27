@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Geometry.Manifold.Complex.Ball.Curvature
-import TauCeti.Geometry.Manifold.Complex.Ball.Geodesic
+import TauCeti.Geometry.Manifold.Complex.Ball.Distance
 
 /-!
 # Distances and curvatures in the complex unit ball
@@ -68,6 +68,14 @@ end Distance
 section Curvature
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- In complex dimension one every sectional curvature is `-2`. -/
+example (hE : Module.finrank ℂ E = 1) (x : ComplexUnitBall E) {u v : TangentSpace 𝓘(ℝ, E) x}
+    (huv : LinearIndependent ℝ ![u, v]) :
+    (leviCivitaConnection 𝓘(ℝ, E) (ComplexUnitBall E)).sectionalCurvature
+      (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, E)) x u v = -2 :=
+  (((hasConstantSectionalCurvature_iff _ _ _).1
+    (hasConstantSectionalCurvature_of_finrank_eq_one hE)) x).sectionalCurvature_eq u v huv
 
 /-- In complex dimension one the Ricci tensor is `-2 g`. -/
 example (hE : Module.finrank ℂ E = 1) (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
