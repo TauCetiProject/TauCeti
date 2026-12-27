@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ContravariantForm
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BilinearForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
 import TauCeti.RingTheory.SimpleModule.Pairing

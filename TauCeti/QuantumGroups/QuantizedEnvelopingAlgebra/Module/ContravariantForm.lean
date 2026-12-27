@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BilinearForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.SimpleModule.Pairing
@@ -55,16 +55,13 @@ restriction of the form to each weight space.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSymm_contravariantForm`: symmetry.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.apply_eq_zero_of_mem_weightSpace`: distinct
   weight spaces of any module are orthogonal for a contravariant form, for generic `q`.
-* `TauCeti.QuantizedEnvelopingAlgebra.bilinForm_eq_zero_of_zpow_ne`: weight spaces are orthogonal
-  for a bilinear form if some self-adjoint `K_y` acts on them by different scalars.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.nondegenerate`: a nonzero contravariant form
   on a simple module is nondegenerate, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_nondegenerate`: for generic `q` the
   contravariant form on `V(λ)` is nondegenerate.
-* `TauCeti.QuantizedEnvelopingAlgebra.bilinForm_restrict_weightSpace_nondegenerate`,
-  `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.restrict_weightSpace_nondegenerate`: a
-  nondegenerate form on a type-1 weight module for which every `K_y` is self-adjoint, for instance a
-  contravariant one, is nondegenerate on each weight space, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.restrict_weightSpace_nondegenerate`: a
+  nondegenerate contravariant form on a type-1 weight module is nondegenerate on each weight space,
+  for every `q`.
 
 ## References
 
@@ -93,46 +90,6 @@ local notation "V" => IrreducibleIntegrable D q lam
 section Module
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-
-/-- Two weight spaces are orthogonal for a bilinear form as soon as some `K_y` is self-adjoint and
-acts on them by different scalars. -/
-theorem bilinForm_eq_zero_of_zpow_ne [IsScalarTower K U M] {B : LinearMap.BilinForm K M} {y : Y}
-    (hk : ∀ v w, B (k D q y • v) w = B v (k D q y • w)) {μ ν : X}
-    (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
-    (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
-  have h : LinearMap.IsAdjointPair B B (Algebra.lsmul K K M (k D q y))
-      (Algebra.lsmul K K M (k D q y)) := fun v w => by
-    simpa only [Algebra.lsmul_coe] using hk v w
-  exact h.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hy))
-    (Module.End.mem_genEigenspace_one.mpr <| by
-      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hv y)
-    (Module.End.mem_genEigenspace_one.mpr <| by
-      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hw y)
-
-/-- Let `B` be a nondegenerate bilinear form on a type-1 weight module for which every `K_y` is
-self-adjoint. Then `B` is nondegenerate on each weight space. This holds for every `q`: weight
-spaces on which all `K_y` act by the same scalars are equal, and the others are orthogonal. -/
-theorem bilinForm_restrict_weightSpace_nondegenerate [IsScalarTower K U M]
-    {B : LinearMap.BilinForm K M} (hk : ∀ y v w, B (k D q y • v) w = B v (k D q y • w))
-    (hM : IsTypeOneWeightModule D q M) (hn : B.Nondegenerate) (μ : X) :
-    (B.restrict (weightSpace D q M μ)).Nondegenerate := by
-  have key {C : LinearMap.BilinForm K M} (hC : ∀ y v w, C (k D q y • v) w = C v (k D q y • w))
-      (hs : C.SeparatingLeft) {v : M} (hv : v ∈ weightSpace D q M μ)
-      (h0 : ∀ w ∈ weightSpace D q M μ, C v w = 0) : v = 0 := by
-    have hle : ⨆ ν, weightSpace D q M ν ≤ LinearMap.ker (C v) := iSup_le fun ν w hw => by
-      rw [LinearMap.mem_ker]
-      by_cases h : ∀ y, q ^ D.pairing μ y = q ^ D.pairing ν y
-      · exact h0 w (mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp hw, h])
-      · obtain ⟨y, hy⟩ := not_forall.mp h
-        exact bilinForm_eq_zero_of_zpow_ne (hC y) hy hv hw
-    rw [isTypeOneWeightModule_iff.mp hM] at hle
-    exact hs v fun w => LinearMap.mem_ker.mp (hle Submodule.mem_top)
-  refine ⟨fun v hv => Subtype.ext (key hk hn.1 v.property fun w hw => hv ⟨w, hw⟩),
-    fun v hv => Subtype.ext (key (C := B.flip) (fun y v w => ?_)
-      (LinearMap.flip_separatingLeft.mpr hn.2) v.property fun w hw => ?_)⟩
-  · rw [LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.flip_apply, hk]
-  · rw [LinearMap.BilinForm.flip_apply]
-    exact hv ⟨w, hw⟩
 
 variable (D q) in
 /-- A bilinear form on a `U`-module is contravariant if `(P v, w) = (v, φ(P) w)` for all `P ∈ U`,
