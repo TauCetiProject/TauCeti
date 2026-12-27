@@ -27,6 +27,9 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.map_surjective_of_units_map`: a ring homomorphism that is surjective
+  on units and on special linear groups is surjective on general linear groups. This applies to
+  `ℤ/Nℤ → ℤ/Mℤ`, which does not reflect units.
 * `Matrix.GeneralLinearGroup.exists_toCols₁_eq_and_map_eq`,
   `Matrix.GeneralLinearGroup.exists_toRows₂_eq_and_map_eq`: the lift can be chosen with prescribed
   first columns, or with prescribed last rows (the statement for columns is adapted from
@@ -52,6 +55,27 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
     Function.Surjective (map (n := n) φ) :=
   IsLocalRing.surjective_units_map_of_local_ringHom (φ.mapMatrix (m := n))
     (Matrix.map_surjective hφ) inferInstance
+
+/-- **Lifting through the determinant.** A ring homomorphism that is surjective on units and on
+special linear groups is surjective on general linear groups: a lift of the determinant is the
+determinant of an invertible matrix, and what remains has determinant one. -/
+theorem map_surjective_of_units_map (φ : R →+* S)
+    (hu : Function.Surjective (Units.map (φ : R →* S)))
+    (hs : Function.Surjective (SpecialLinearGroup.map (n := n) φ)) :
+    Function.Surjective (map (n := n) φ) := by
+  intro g
+  cases isEmpty_or_nonempty n
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  obtain ⟨u, hu⟩ := hu (det g)
+  obtain ⟨D, rfl⟩ := det_surjective (n := n) u
+  have hdet : det (g * (map φ D)⁻¹) = 1 := by
+    rw [map_mul, map_inv, GeneralLinearGroup.map_det, ← hu]
+    exact mul_inv_cancel _
+  obtain ⟨γ, hγ⟩ := hs (SpecialLinearGroup.toGLKerEquiv.symm ⟨_, hdet⟩)
+  refine ⟨SpecialLinearGroup.toGL γ * D, ?_⟩
+  rw [map_mul, ← eq_mul_inv_iff_mul_eq]
+  ext i j
+  simpa using congrArg (fun A : SpecialLinearGroup n S ↦ A i j) hγ
 
 section Blocks
 
