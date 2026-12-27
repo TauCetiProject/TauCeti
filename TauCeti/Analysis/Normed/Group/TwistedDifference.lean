@@ -8,142 +8,133 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
-# Surjectivity of a twisted difference `φ - μ`
+# Surjectivity of a twisted difference `φ - c • ρ` between two spaces
 
-Let `V` be a complete normed additive group, `φ` a continuous additive automorphism of `V`, and
-`μ` an additive automorphism that commutes with `φ` and scales the norm by a factor `0 < r < 1`.
-Suppose every `y : V` splits as `a + b`, where the iterates `φ⁻ʲ⁻¹ a` are bounded and the
-iterates `φʲ b` grow at most like `C * t ^ j` with `t < r`. Then `φ - μ` is surjective, and a
-preimage of `y` is the sum of two convergent series,
-`∑ μʲ (φ⁻ʲ⁻¹ a) - ∑ μ⁻ʲ⁻¹ (φʲ b)`.
+Let `φ, ρ : V → W` be continuous additive maps from a complete normed group `V` to a normed group
+`W`, and let `μ` be an automorphism of `V` and `W`, compatible with `φ` and `ρ`, which scales the
+norm of `V` by a factor `0 < r < 1`. The equation `φ x - ρ (μ x) = y` is solved by two series.
 
-In the theory of the Fargues–Fontaine curve, `φ` is the Frobenius of a period ring and `μ` is
-multiplication by a positive power of a uniformizer `π`. The surjectivity of `φ - π ^ n` is the
-vanishing of the first cohomology of a line bundle of positive slope.
+* If `y = φ (a 0)` and `φ (a (j + 1)) = ρ (a j)` for a bounded sequence `a` in `V`, a solution is
+  `∑ μ ^ j (a j)`.
+* If `y = ρ (b 0)` and `ρ (b (j + 1)) = φ (b j)` for a sequence `b` in `V` with
+  `‖b j‖ ≤ C * t ^ j` and `t < r`, a solution is `-∑ μ ^ (-j - 1) (b j)`.
+
+If `ρ` is an inclusion, `a j` is `φ ^ (-j - 1)` of the first part of `y`, and `b j` is `φ ^ j` of
+the second part. The maps `φ` and `ρ` have the same source and the same target, but these are
+different spaces, so `φ` need not be an endomorphism of a normed space.
+
+## The example of the Fargues–Fontaine curve
+
+Let `S = Spa(R, R⁺)` be an affinoid perfectoid space over `𝔽_q` with a pseudouniformizer `ϖ`, and
+let `B_I` be the Banach algebra of functions on the annulus `Y_{S,I}` for a compact interval
+`I ⊆ (0, ∞)`. The Frobenius changes the radius, so it is no endomorphism of `B_I`. The curve is
+glued from `Y_{S,[1,q]}` along `φ : Y_{S,[1,1]} ≅ Y_{S,[q,q]}`. So the spaces are `V = B_{[1,q]}`
+and `W = B_{[1,1]}`, the map `ρ` is the restriction, `φ` is the Frobenius `B_{[1,q]} → B_{[1,1]}`,
+and `μ` is multiplication by `π ^ n` with `n > 0`. The surjectivity of `φ - π ^ n • ρ` gives
+`H¹(X_S, 𝒪(n)) = 0`. In the cited proof, `y` is a sum of an element of `B_{[0,1]}[1/π]`, which has
+the bounded sequence `a`, and an element of `[ϖ] B_{[1,∞]}`, which has the decaying sequence `b`.
+Here `B_{[0,1]}` and `B_{[1,∞]}` are the functions on the affinoid subsets `|π| ≤ |[ϖ]| ≠ 0` and
+`|[ϖ]| ≤ |π| ≠ 0` of `Spa W_{𝒪_E}(R⁺)`.
+
+This file contains only the summation of the two series. It does not construct the rings `B_I`,
+and it does not prove the decomposition of `y`.
 
 ## Main results
 
-* `TauCeti.surjective_sub_of_norm_eq_mul`: surjectivity of `φ - μ` on a complete normed group.
-* `TauCeti.surjective_sub_algebraMap_pow_mul`: surjectivity of `x ↦ φ x - π ^ n * x` on a complete
-  normed algebra.
+* `TauCeti.surjective_sub_of_norm_eq_mul`: surjectivity of `x ↦ φ x - ρ (μ x)` for additive maps.
+* `TauCeti.surjective_sub_smul_of_norm_lt_one`: surjectivity of `x ↦ φ x - c • ρ x` for continuous
+  linear maps between normed spaces and a scalar `c` with `0 < ‖c‖ < 1`.
 
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459 (2021), Proposition II.2.5.
+  arXiv:2102.13459 (2021), proof of Proposition II.2.5 (iii).
 -/
 
 public section
 
 namespace TauCeti
 
-/-- Let `φ` be a continuous additive automorphism of a complete normed group, and `μ` an additive
-automorphism commuting with `φ` with `‖μ x‖ = r * ‖x‖`, where `0 < r < 1`. If every element
-splits as `a + b` with `φ⁻ʲ⁻¹ a` bounded and `‖φʲ b‖ ≤ C * t ^ j` for some `0 ≤ t < r`, then
-`x ↦ φ x - μ x` is surjective. -/
-theorem surjective_sub_of_norm_eq_mul {V : Type*} [NormedAddCommGroup V] [CompleteSpace V]
-    (φ μ : V ≃+ V) (hφ : Continuous φ) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
-    (hμ : ∀ x, ‖μ x‖ = r * ‖x‖) (hcomm : Function.Commute φ μ)
-    (h : ∀ y : V, ∃ a b : V, ∃ C t : ℝ, y = a + b ∧ 0 ≤ t ∧ t < r ∧
-      (∀ j : ℕ, ‖φ.symm^[j + 1] a‖ ≤ C) ∧ ∀ j : ℕ, ‖φ^[j] b‖ ≤ C * t ^ j) :
-    Function.Surjective fun x => φ x - μ x := by
-  intro y
-  obtain ⟨a, b, C, t, rfl, ht0, htr, ha, hb⟩ := h y
-  have hμcont : Continuous μ :=
-    AddMonoidHomClass.continuous_of_bound μ r fun x => (hμ x).le
-  have hμsymm : ∀ x, ‖μ.symm x‖ = r⁻¹ * ‖x‖ := fun x => by
-    have := hμ (μ.symm x)
-    rw [μ.apply_symm_apply] at this
-    rw [this, inv_mul_cancel_left₀ hr0.ne']
-  have hcomm' : Function.Commute φ μ.symm := fun x =>
-    μ.injective (by rw [← hcomm, μ.apply_symm_apply, μ.apply_symm_apply])
-  -- the norms of the iterates of `μ` and of `μ.symm`
+/-- One of the two series: if `φ (a (j + 1)) = ρ (a j)` and `‖a j‖ ≤ C * t ^ j`, where `μ` scales
+the norm by `r` and `r * t < 1`, then `x = ∑ μ ^ j (a j)` solves `φ x - ρ (μ x) = φ (a 0)`. -/
+private lemma exists_sub_eq_of_norm_le {V W : Type*} [NormedAddCommGroup V] [CompleteSpace V]
+    [NormedAddCommGroup W] (φ ρ : V →+ W) (hφ : Continuous φ) (hρ : Continuous ρ)
+    (μ : V ≃+ V) (ν : W ≃+ W) (hφμ : Function.Semiconj φ μ ν) (hρμ : Function.Semiconj ρ μ ν)
+    {r t C : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) (hrt : r * t < 1) (hμ : ∀ x, ‖μ x‖ = r * ‖x‖)
+    (a : ℕ → V) (ha : ∀ j, φ (a (j + 1)) = ρ (a j)) (haC : ∀ j, ‖a j‖ ≤ C * t ^ j) :
+    ∃ x, φ x - ρ (μ x) = φ (a 0) := by
   have hpow : ∀ (j : ℕ) (x : V), ‖μ^[j] x‖ = r ^ j * ‖x‖ := by
     intro j x
     induction j with
     | zero => simp
     | succ j ih => rw [Function.iterate_succ_apply', hμ, ih, pow_succ', mul_assoc]
-  have hpow' : ∀ (j : ℕ) (x : V), ‖μ.symm^[j] x‖ = r⁻¹ ^ j * ‖x‖ := by
-    intro j x
-    induction j with
-    | zero => simp
-    | succ j ih => rw [Function.iterate_succ_apply', hμsymm, ih, pow_succ', mul_assoc]
-  -- the part `a` is solved by iterating `φ.symm`
-  set f : ℕ → V := fun j => μ^[j] (φ.symm^[j] a) with hf
-  have hfsucc : Summable fun j => f (j + 1) := by
+  let f : ℕ → V := fun j => μ^[j] (a j)
+  have hf : Summable f := by
     refine Summable.of_norm_bounded
-      ((summable_geometric_of_lt_one hr0.le hr1).mul_left (r * C)) fun j => ?_
-    calc ‖f (j + 1)‖ = r ^ (j + 1) * ‖φ.symm^[j + 1] a‖ := hpow _ _
-      _ ≤ r ^ (j + 1) * C := by gcongr; exact ha j
-      _ = r * C * r ^ j := by ring
-  have hfsum : Summable f := (summable_nat_add_iff 1).1 hfsucc
-  -- the part `b` is solved by iterating `φ`
-  set g : ℕ → V := fun j => μ.symm^[j] (φ^[j] b) with hg
-  have hgsum : Summable g := by
-    have htr' : t / r < 1 := (div_lt_one hr0).2 htr
-    refine Summable.of_norm_bounded
-      ((summable_geometric_of_lt_one (div_nonneg ht0 hr0.le) htr').mul_left C) fun j => ?_
-    calc ‖g j‖ = r⁻¹ ^ j * ‖φ^[j] b‖ := hpow' _ _
-      _ ≤ r⁻¹ ^ j * (C * t ^ j) := by gcongr; exact hb j
-      _ = C * (t / r) ^ j := by rw [div_eq_inv_mul, mul_pow]; ring
-  set u : ℕ → V := fun j => μ^[j] (φ.symm^[j + 1] a) with hu
-  set v : ℕ → V := fun j => μ.symm^[j + 1] (φ^[j] b) with hv
-  have hμu : ∀ j, μ (u j) = f (j + 1) := fun j => (Function.iterate_succ_apply' μ j _).symm
-  have hφu : ∀ j, φ (u j) = f j := fun j => by
-    simp only [hu, hf]
-    rw [(hcomm.iterate_right j).eq, Function.iterate_succ_apply', φ.apply_symm_apply]
-  have hμv : ∀ j, μ (v j) = g j := fun j => by
-    simp only [hv, hg]
-    rw [Function.iterate_succ_apply', μ.apply_symm_apply]
-  have hφv : ∀ j, φ (v j) = g (j + 1) := fun j => by
-    simp only [hv, hg]
-    rw [(hcomm'.iterate_right (j + 1)).eq, Function.iterate_succ_apply' φ]
-  have husum : Summable u := by
-    have := hfsucc.map μ.symm (AddMonoidHomClass.continuous_of_bound μ.symm r⁻¹
-      fun x => (hμsymm x).le)
-    exact this.congr fun j => by simp [Function.comp_apply, ← hμu]
-  have hvsum : Summable v := by
-    have := hgsum.map μ.symm (AddMonoidHomClass.continuous_of_bound μ.symm r⁻¹
-      fun x => (hμsymm x).le)
-    exact this.congr fun j => by simp [Function.comp_apply, ← hμv]
-  refine ⟨∑' j, u j - ∑' j, v j, ?_⟩
-  have hφ' : φ (∑' j, u j - ∑' j, v j) = ∑' j, f j - ∑' j, g (j + 1) := by
-    rw [map_sub, husum.map_tsum φ hφ, hvsum.map_tsum φ hφ, tsum_congr hφu, tsum_congr hφv]
-  have hμ' : μ (∑' j, u j - ∑' j, v j) = ∑' j, f (j + 1) - ∑' j, g j := by
-    rw [map_sub, husum.map_tsum μ hμcont, hvsum.map_tsum μ hμcont, tsum_congr hμu,
-      tsum_congr hμv]
-  have hf0 : f 0 = a := rfl
-  have hg0 : g 0 = b := rfl
-  simp only [hφ', hμ']
-  rw [hfsum.tsum_eq_zero_add, hgsum.tsum_eq_zero_add, hf0, hg0]
+      ((summable_geometric_of_lt_one (mul_nonneg hr ht) hrt).mul_left C) fun j => ?_
+    calc ‖f j‖ = r ^ j * ‖a j‖ := hpow _ _
+      _ ≤ r ^ j * (C * t ^ j) := by gcongr; exact haC j
+      _ = C * (r * t) ^ j := by rw [mul_pow]; ring
+  have hstep : ∀ j, φ (f (j + 1)) = ρ (μ (f j)) := fun j => by
+    simp only [f]
+    rw [(hφμ.iterate_right (j + 1)).eq, ha, ← (hρμ.iterate_right (j + 1)).eq,
+      Function.iterate_succ_apply']
+  have hρμcont : Continuous (ρ.comp μ.toAddMonoidHom) :=
+    hρ.comp (AddMonoidHomClass.continuous_of_bound μ r fun x => (hμ x).le)
+  refine ⟨∑' j, f j, sub_eq_of_eq_add ?_⟩
+  refine (hf.map_tsum φ hφ).trans ((hf.map φ hφ).tsum_eq_zero_add.trans ?_)
+  exact congrArg (φ (a 0) + ·)
+    ((tsum_congr hstep).trans (hf.map_tsum (ρ.comp μ.toAddMonoidHom) hρμcont).symm)
+
+/-- Let `φ, ρ : V → W` be continuous additive maps of normed groups with `V` complete. Let `μ` and
+`ν` be additive automorphisms of `V` and `W` with `φ ∘ μ = ν ∘ φ` and `ρ ∘ μ = ν ∘ ρ`, and suppose
+that `‖μ x‖ = r * ‖x‖` on `V`, where `0 < r < 1`. If every `y : W` is a sum `φ (a 0) + ρ (b 0)` for
+a bounded sequence `a` with `φ (a (j + 1)) = ρ (a j)` and a sequence `b` with
+`ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ C * t ^ j` for some `0 ≤ t < r`, then
+`x ↦ φ x - ρ (μ x)` is surjective. -/
+theorem surjective_sub_of_norm_eq_mul {V W : Type*} [NormedAddCommGroup V] [CompleteSpace V]
+    [NormedAddCommGroup W] (φ ρ : V →+ W) (hφ : Continuous φ) (hρ : Continuous ρ)
+    (μ : V ≃+ V) (ν : W ≃+ W) (hφμ : Function.Semiconj φ μ ν) (hρμ : Function.Semiconj ρ μ ν)
+    {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (hμ : ∀ x, ‖μ x‖ = r * ‖x‖)
+    (h : ∀ y : W, ∃ (a b : ℕ → V) (C t : ℝ), y = φ (a 0) + ρ (b 0) ∧ 0 ≤ t ∧ t < r ∧
+      (∀ j, φ (a (j + 1)) = ρ (a j)) ∧ (∀ j, ‖a j‖ ≤ C) ∧
+      (∀ j, ρ (b (j + 1)) = φ (b j)) ∧ ∀ j, ‖b j‖ ≤ C * t ^ j) :
+    Function.Surjective fun x => φ x - ρ (μ x) := by
+  intro y
+  obtain ⟨a, b, C, t, rfl, ht0, htr, ha, haC, hb, hbC⟩ := h y
+  obtain ⟨x, hx⟩ := exists_sub_eq_of_norm_le φ ρ hφ hρ μ ν hφμ hρμ hr0.le zero_le_one
+    (by rwa [mul_one]) hμ a ha (by simpa using haC)
+  -- the second part is the first one for `ρ`, `φ` and `μ.symm`
+  obtain ⟨z, hz⟩ := exists_sub_eq_of_norm_le ρ φ hρ hφ μ.symm ν.symm
+    (hρμ.inverses_right μ.apply_symm_apply ν.symm_apply_apply)
+    (hφμ.inverses_right μ.apply_symm_apply ν.symm_apply_apply) (inv_nonneg.2 hr0.le) ht0
+    ((inv_mul_lt_one₀ hr0).2 htr)
+    (fun x => by rw [eq_inv_mul_iff_mul_eq₀ hr0.ne', ← hμ, μ.apply_symm_apply]) b hb hbC
+  refine ⟨x - μ.symm z, ?_⟩
+  simp only [map_sub, μ.apply_symm_apply, ← hx, ← hz]
   abel
 
-/-- Let `B` be a complete normed algebra over a field `E`, `φ` a continuous `E`-algebra
-automorphism of `B`, and `π` a unit of `E` with `‖π • x‖ = ρ * ‖x‖`, where `0 < ρ < 1`. Fix
-`n > 0`. If every element splits as `a + b` with `φ⁻ʲ⁻¹ a` bounded and `‖φʲ b‖ ≤ C * t ^ j` for
-some `0 ≤ t < ρ ^ n`, then `x ↦ φ x - π ^ n * x` is surjective. -/
-theorem surjective_sub_algebraMap_pow_mul {E B : Type*} [Field E] [NormedRing B] [CompleteSpace B]
-    [Algebra E B] (φ : B ≃ₐ[E] B) (hφ : Continuous φ) (π : Eˣ) {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hπ : ∀ x : B, ‖algebraMap E B π * x‖ = ρ * ‖x‖) {n : ℕ} (hn : n ≠ 0)
-    (h : ∀ y : B, ∃ a b : B, ∃ C t : ℝ, y = a + b ∧ 0 ≤ t ∧ t < ρ ^ n ∧
-      (∀ j : ℕ, ‖φ.symm^[j + 1] a‖ ≤ C) ∧ ∀ j : ℕ, ‖φ^[j] b‖ ≤ C * t ^ j) :
-    Function.Surjective fun x => φ x - algebraMap E B π ^ n * x := by
-  let μ : B ≃+ B := DistribMulAction.toAddEquiv B (π ^ n)
-  have hμ : ∀ x, μ x = algebraMap E B π ^ n * x := fun x => by
-    change (π ^ n : Eˣ) • x = _
-    rw [Units.smul_def, Algebra.smul_def, Units.val_pow_eq_pow_val, map_pow]
-  have hnorm : ∀ (k : ℕ) (x : B), ‖algebraMap E B π ^ k * x‖ = ρ ^ k * ‖x‖ := by
-    intro k x
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', mul_assoc, hπ, ih, pow_succ', mul_assoc]
-  have hcomm : Function.Commute φ μ := fun x => by
-    simp only [hμ, map_mul, map_pow, AlgEquiv.commutes]
-  have := surjective_sub_of_norm_eq_mul (φ : B ≃+ B) μ hφ (pow_pos hρ0 n)
-    (pow_lt_one₀ hρ0.le hρ1 hn) (fun x => by rw [hμ, hnorm]) hcomm h
-  simp only [hμ] at this
-  exact this
+/-- Let `φ, ρ : V → W` be continuous linear maps of normed spaces over a normed field `E` with `V`
+complete, and let `c : E` with `0 < ‖c‖ < 1`. If every `y : W` is a sum `φ (a 0) + ρ (b 0)` for a
+bounded sequence `a` with `φ (a (j + 1)) = ρ (a j)` and a sequence `b` with
+`ρ (b (j + 1)) = φ (b j)` and `‖b j‖ ≤ C * t ^ j` for some `0 ≤ t < ‖c‖`, then
+`x ↦ φ x - c • ρ x` is surjective. -/
+theorem surjective_sub_smul_of_norm_lt_one {E V W : Type*} [NormedField E] [NormedAddCommGroup V]
+    [NormedSpace E V] [CompleteSpace V] [NormedAddCommGroup W] [NormedSpace E W]
+    (φ ρ : V →L[E] W) {c : E} (hc0 : c ≠ 0) (hc1 : ‖c‖ < 1)
+    (h : ∀ y : W, ∃ (a b : ℕ → V) (C t : ℝ), y = φ (a 0) + ρ (b 0) ∧ 0 ≤ t ∧ t < ‖c‖ ∧
+      (∀ j, φ (a (j + 1)) = ρ (a j)) ∧ (∀ j, ‖a j‖ ≤ C) ∧
+      (∀ j, ρ (b (j + 1)) = φ (b j)) ∧ ∀ j, ‖b j‖ ≤ C * t ^ j) :
+    Function.Surjective fun x => φ x - c • ρ x := by
+  have := surjective_sub_of_norm_eq_mul (φ : V →+ W) (ρ : V →+ W) φ.continuous ρ.continuous
+    (DistribMulAction.toAddEquiv V (Units.mk0 c hc0))
+    (DistribMulAction.toAddEquiv W (Units.mk0 c hc0)) (fun x => φ.map_smul c x)
+    (fun x => ρ.map_smul c x) (norm_pos_iff.2 hc0) hc1 (fun x => norm_smul c x) h
+  intro y
+  obtain ⟨x, hx⟩ := this y
+  exact ⟨x, by simpa [Units.smul_def] using hx⟩
 
 end TauCeti
