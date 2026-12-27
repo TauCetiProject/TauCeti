@@ -15,7 +15,7 @@ Let `σ` be a continuous map of a group `G` with continuous inversion that rever
 `σ (x * y) = σ y * σ x`, and is an involution, `σ (σ x) = x`. Then `z ↦ σ z⁻¹` is a continuous
 automorphism of `G` which is its own inverse
 (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`). Changes of variables through it turn the
-anti-automorphism `σ` into an automorphism of order two, as in the proof of Gel'fand's
+anti-automorphism `σ` into an automorphism with square the identity, as in the proof of Gel'fand's
 criterion.
 -/
 

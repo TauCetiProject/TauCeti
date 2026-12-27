@@ -38,7 +38,8 @@ The Kac–Moody `2`-categories of Rouquier and of Khovanov–Lauda are defined b
 ## Main results
 
 * `TauCeti.TwoComputad.Presented.map₂_eq_zero`, `TauCeti.TwoComputad.Presented.map₂_eq`: the
-  relations hold in the presented `2`-category.
+  relations hold in the presented `2`-category, and so do entrywise relations between matrices
+  of `2`-morphisms (`TauCeti.TwoComputad.Presented.mapMat_map_eq`).
 * `TauCeti.TwoComputad.Presented.strictPseudofunctor_ext`: locally linear strict pseudofunctors out
   of the presented `2`-category are determined by their values on the generators.
 
@@ -101,6 +102,16 @@ theorem map₂_eq_zero {x y : S.LinearFree R} {f g : x ⟶ y} {η : f ⟶ g} (h 
 theorem map₂_eq {x y : S.LinearFree R} {f g : x ⟶ y} {η θ : f ⟶ g} (h : η - θ ∈ rels f g) :
     (quotientFunctor rels).map₂ η = (quotientFunctor rels).map₂ θ :=
   (TwoIdeal.quotientFunctor_map₂_eq_iff _).2 (TwoIdeal.subset_span rels f g h)
+
+/-- Two matrices of `2`-morphisms whose difference has every entry a relation become equal in the
+presented `2`-category. -/
+theorem mapMat_map_eq {x y : S.LinearFree R} {M N : Mat_ (x ⟶ y)} {A B : M ⟶ N}
+    (h : ∀ i j, (A - B) i j ∈ rels _ _) :
+    ((quotientFunctor rels).toPrelaxFunctor.mapMat_ x y).map A =
+      ((quotientFunctor rels).toPrelaxFunctor.mapMat_ x y).map B := by
+  ext i j
+  -- The entries of the images are the images of the entries (`Functor.mapMatrix_map_apply`).
+  exact map₂_eq (Set.mem_of_eq_of_mem (Mat_.sub_apply A B i j).symm (h i j))
 
 variable {C : Type u₂} [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (a ⟶ b)]
   [∀ a b : C, Linear R (a ⟶ b)]

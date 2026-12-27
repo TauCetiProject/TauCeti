@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Superbasic
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # The determinant components of the superbasic locus
@@ -42,7 +44,9 @@ only finitely many labels occur on each determinant component.
   `TauCeti.ADLV.frobeniusDivisibility_coefficientLattice_superbasicElement_mul`:
   `A(b_n M) = n + A(M)` and `φ_{b_n M}(a + n) = φ_M(a)`.
 * `TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq`: the extended
-  semi-module of a point of the locus in the determinant component `d`.
+  semi-module of a point of the locus in the determinant component `d`;
+  `TauCeti.ADLV.existsUnique_extendedSemiModule_superbasicPhi` is the same statement for lattices
+  over any ring of integers of `v`, such as `W(k)`.
 
 ## References
 
@@ -68,7 +72,8 @@ stabilizer of `b_m` under `σ`-twisted conjugation. -/
 theorem superbasicElement_mem_stabilizer {σ : K →+* K} {ϖ : Kˣ} (hfix : σ ϖ = ϖ) (m n : ℕ) :
     superbasicElement (h := h) n ϖ ∈ @MulAction.stabilizer _ _ _
       (GeneralLinearGroup.map σ).twistedConjAction (superbasicElement m ϖ) := by
-  rw [MonoidHom.mem_stabilizer_twistedConjAction_iff, map_superbasicElement hfix,
+  have hu : Units.map (σ : K →* K) ϖ = ϖ := Units.ext hfix
+  rw [MonoidHom.mem_stabilizer_twistedConjAction_iff, map_superbasicElement, hu,
     superbasicElement_mul_comm, mul_inv_cancel_right]
 
 /-! ### The determinant -/
@@ -218,5 +223,69 @@ theorem existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq {m : ℕ} {σ
     refine (existsUnique_congr fun E => ?_).mp key
     rw [← shift_label_iff hϖ hfix n g, neg_add_cancel, neg_zero, zero_vadd]
     simp only [add_zero]
+
+/-! ### The classification over any ring of integers -/
+
+section Integers
+
+open ProjectiveLattice
+
+variable {R : Type*} [CommRing R] [Algebra R K] [FaithfulSMul R K] {m : ℕ} {σ : K →+* K}
+  {μ : Fin h → ℕ} {ϖ : R}
+
+/-- **The extended semi-module of a lattice over any ring of integers.** The same statement as
+`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq` for the lattice
+`M = g R^h` over any ring `R` of integers of `v`, in terms of `Submodule.superbasicPhi`: if `g` lies
+in the locus and `det g` has valuation `d`, then `M` is stable under `bσ`, and exactly one extended
+semi-module for `μ` has the function `a ↦ φ_M(a + d)`. -/
+theorem existsUnique_extendedSemiModule_superbasicPhi
+    (hR : (AddValuation.toValuation v).Integers R) (hσ : ∀ c, v (σ c) = v c)
+    (hσs : Function.Surjective σ) (hϖ : v (algebraMap R K ϖ) = 1)
+    (hξ : IsUnit (algebraMap R K ϖ)) (hfix : σ (algebraMap R K ϖ) = algebraMap R K ϖ)
+    {g : GL (Fin h) K} {d : ℤ} (hdet : v (g : Matrix (Fin h) (Fin h) K).det = d)
+    (hg : (g : GL (Fin h) K ⧸ (GeneralLinearGroup.map (n := Fin h) (algebraMap R K)).range) ∈
+      affineDeligneLusztigPoints (GeneralLinearGroup.map σ) _ (superbasicElement m hξ.unit)
+        (GeneralLinearGroup.diagonal fun i => hξ.unit ^ μ i)) :
+    (∀ x ∈ g • standard R K (Fin h),
+      superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ g • standard R K (Fin h)) ∧
+    ∃! E : ExtendedSemiModule m h μ, E.φ = fun a ↦
+      (g • standard R K (Fin h)).toSubmodule.superbasicPhi v σ ϖ m (a + d) := by
+  let O := (AddValuation.toValuation v).integer
+  have hrange : (GeneralLinearGroup.map (n := Fin h) (algebraMap R K)).range =
+      (GeneralLinearGroup.map (algebraMap O K)).range := by
+    have hmap : GeneralLinearGroup.map (n := Fin h) (algebraMap R K) =
+        (GeneralLinearGroup.map (algebraMap O K)).comp
+          (GeneralLinearGroup.mapEquiv (Fin h) hR.equivInteger).toMonoidHom := by
+      ext g i j
+      exact (hR.coe_equivInteger_apply _).symm
+    rw [hmap, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (MulEquiv.surjective _),
+      ← MonoidHom.range_eq_map]
+  rw [hrange] at hg
+  have hcarrier : ((g • standard R K (Fin h)).toSubmodule : Set (Fin h → K)) =
+      (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) := by
+    rw [GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice]
+    ext x
+    simp only [SetLike.mem_coe, GeneralLinearGroup.mem_coefficientLattice_iff]
+    refine ⟨fun ⟨y, hy⟩ ↦ ⟨hR.equivInteger ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩,
+      fun ⟨y, hy⟩ ↦ ⟨hR.equivInteger.symm ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩⟩
+    · exact hR.coe_equivInteger_apply _
+    · exact hR.algebraMap_equivInteger_symm_apply _
+  have hmem (x : Fin h → K) : x ∈ g • standard R K (Fin h) ↔
+      x ∈ (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) :=
+    Set.ext_iff.mp hcarrier x
+  have hH := (hasHodgeType_coefficientLattice_iff hσ hσs).mpr hg
+  rw [mulVecSemilinear_superbasicElement] at hH
+  have hstab (x) (hx : x ∈ g • standard R K (Fin h)) :
+      superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ g • standard R K (Fin h) :=
+    (hmem _).mpr (hH.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) ((hmem x).mp hx))
+  have hbdd := (g • standard R K (Fin h)).fg.bddBelow_leadingIndices_of_integers hR
+  refine ⟨hstab, ?_⟩
+  obtain ⟨E, hE, -⟩ := existsUnique_extendedSemiModule_of_mem_of_valuation_det_eq hσ hσs hϖ hfix
+    hdet hg
+  have hφ := Submodule.superbasicPhi_eq_frobeniusDivisibility (m := m) hϖ hσ hbdd hstab hcarrier
+  rw [hφ]
+  exact ⟨E, hE.2, fun E' h ↦ ExtendedSemiModule.ext (h.trans hE.2.symm)⟩
+
+end Integers
 
 end TauCeti.ADLV
