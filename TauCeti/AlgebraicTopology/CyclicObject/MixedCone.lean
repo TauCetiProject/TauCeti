@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.Algebra.Homology.MixedComplex.Cofiber
+public import TauCeti.Algebra.Homology.MixedComplex.HomologyB
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
@@ -42,6 +43,8 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
 * `TauCeti.PrecyclicObject.mixedConeXSuccIso`: the term of degree `n + 1` is `Xₙ₊₁ ⊞ Xₙ`.
 * `TauCeti.CyclicObject.mixedComplex`, `TauCeti.CyclicObject.mixedComplexFunctor`: the mixed
   complex `(X, b, B)` of a cyclic object, as an object and as a functor.
+* `TauCeti.CyclicObject.mixedComplexHomologyIso`, `TauCeti.CyclicObject.homologyB`: the homology of
+  the mixed complex of a cyclic object is that of its simplicial object, and Connes' operator on it.
 * `TauCeti.CyclicObject.mixedConeComparison`: the comparison between the two.
 * `TauCeti.CyclicObject.mixedConeHomologyIso`: the homology of the mixed cone of a cyclic object is
   that of its Hochschild complex.
@@ -460,6 +463,43 @@ noncomputable def mixedComplexFunctor : CyclicObject C ⥤ MixedComplex C where
   obj X := X.mixedComplex
   map f := mixedComplexMap f
   map_comp := mixedComplexMap_comp
+
+section Homology
+
+variable [CategoryWithHomology C]
+
+/-- In natural degrees, the homology of the mixed complex of a cyclic object `X` is that of the
+alternating face map complex of its underlying simplicial object. -/
+noncomputable def mixedComplexHomologyIso : X.mixedComplex.complex.homology n ≅
+    ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology n :=
+  X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n) ≪≫
+    (homologyFunctor _ _ n).mapIso X.hochschildComplexIso
+
+/-- Connes' operator on the homology of the simplicial object underlying a cyclic object. -/
+noncomputable def homologyB :
+    ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology n ⟶
+      ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 1) :=
+  (X.mixedComplexHomologyIso n).inv ≫ X.mixedComplex.homologyB n (n + 1) ≫
+    (X.mixedComplexHomologyIso (n + 1)).hom
+
+/-- Connes' operator on the homology of a cyclic object is that of its mixed complex. -/
+@[reassoc (attr := simp)]
+lemma mixedComplexHomologyIso_hom_homologyB :
+    (X.mixedComplexHomologyIso n).hom ≫ X.homologyB n =
+      X.mixedComplex.homologyB n (n + 1) ≫ (X.mixedComplexHomologyIso (n + 1)).hom :=
+  Iso.hom_inv_id_assoc _ _
+
+/-- Connes' operator on the homology of a cyclic object squares to zero. -/
+@[reassoc (attr := simp)]
+lemma homologyB_homologyB : X.homologyB n ≫ X.homologyB (n + 1) = 0 := by
+  rw [← cancel_epi (X.mixedComplexHomologyIso n).hom, mixedComplexHomologyIso_hom_homologyB_assoc]
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
+  exact (congrArg (X.mixedComplex.homologyB n (n + 1) ≫ ·)
+    (X.mixedComplexHomologyIso_hom_homologyB (n + 1))).trans
+      ((X.mixedComplex.homologyB_homologyB_assoc n (n + 1) (n + 1 + 1) _).trans
+        (zero_comp.trans comp_zero.symm))
+
+end Homology
 
 variable [HasBinaryBiproducts C]
 

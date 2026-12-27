@@ -83,6 +83,16 @@ theorem σ_mem_degenerateChains {n : ℕ} (i : Fin (n + 1)) (x : G _⦋n⦌) :
     G.σ i x ∈ G.degenerateChains (n + 1) :=
   Submodule.mem_iSup_of_mem i ⟨x, rfl⟩
 
+/-- If the module of simplices in the preceding degree vanishes, there are no nonzero degenerate
+chains. -/
+theorem degenerateChains_eq_bot_of_isZero {n : ℕ} (h : ∀ m, m + 1 = n → Limits.IsZero (G _⦋m⦌)) :
+    G.degenerateChains n = ⊥ := by
+  cases n with
+  | zero => exact G.degenerateChains_zero
+  | succ m =>
+    rw [degenerateChains_succ, iSup_eq_bot]
+    exact fun i ↦ by rw [(h m rfl).eq_of_src (G.σ i) 0, ModuleCat.hom_zero, LinearMap.range_zero]
+
 /-- A linear map vanishes on the degenerate chains exactly when it vanishes on degeneracies, in the
 sense of Mathlib's Dold–Kan correspondence. -/
 theorem degenerateChains_le_ker_iff {n : ℕ} {T : ModuleCat.{u} R} (f : G _⦋n⦌ ⟶ T) :
