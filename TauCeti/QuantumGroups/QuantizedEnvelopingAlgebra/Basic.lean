@@ -68,11 +68,12 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.conjK_eq_rescale`: conjugation by `K_y` is a rescaling;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
-* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
-  an element of the positive half.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`,
+  `k_mul_negativeHalf`: moving `K_y` past an element of the positive or the negative half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -949,6 +950,43 @@ noncomputable def rescale (c : ι → Kˣ) :
 @[simp] theorem rescale_symm (c : ι → Kˣ) :
     (rescale D q c).symm = rescale D q (fun i => (c i)⁻¹) := by ext; rfl
 
+/-- The composite of the diagonal rescalings by `c` and `d` is the diagonal rescaling by `c * d`. -/
+theorem rescale_mul_rescale (c d : ι → Kˣ) :
+    rescale D q c * rescale D q d = rescale D q (c * d) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun y => ?_)
+  · simp [AlgEquiv.mul_apply, smul_smul, mul_comm]
+  · simp [AlgEquiv.mul_apply, smul_smul]
+  · simp [AlgEquiv.mul_apply]
+
+/-- For `q ≠ 0`, conjugation by `K_y` is the diagonal rescaling `Eᵢ ↦ q^⟨αᵢ, y⟩ Eᵢ`,
+`Fᵢ ↦ q^(-⟨αᵢ, y⟩) Fᵢ`. -/
+theorem conjK_eq_rescale (hq : q ≠ 0) (y : Y) :
+    conjK D q y = rescale D q (fun i => Units.mk0 q hq ^ D.pairing (D.root i) y) := by
+  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun i => ?_) (fun i => ?_) fun z => ?_)
+  · simp [k_mul_e_mul_k_neg]
+  · simp [k_mul_f_mul_k_neg]
+  · simp
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` is the diagonal rescaling `Eⱼ ↦ qᵢ^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ qᵢ^(-aᵢⱼ) Fⱼ`. -/
+theorem conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_eq_rescale D q hq]
+  congr 1
+  ext j
+  simp [zpow_pairing_simpleTorus]
+
+/-- For `q ≠ 0`, conjugation by `Kᵢ` followed by the signs `Eⱼ ↦ (-1)^(aᵢⱼ) Eⱼ`,
+`Fⱼ ↦ (-1)^(aᵢⱼ) Fⱼ` is the diagonal rescaling `Eⱼ ↦ (-qᵢ)^(aᵢⱼ) Eⱼ`, `Fⱼ ↦ (-qᵢ)^(-aᵢⱼ) Fⱼ`. -/
+theorem rescale_mul_conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
+    rescale D q (fun j => (-1) ^ D.cartan i j) * conjK D q (D.simpleTorus i) =
+      rescale D q (fun j => (-Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
+  rw [conjK_simpleTorus D q hq, rescale_mul_rescale]
+  congr 1
+  ext j
+  rw [Pi.mul_apply, ← mul_zpow, neg_one_mul]
+
 private noncomputable def chevalleyTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
   e := f D q
@@ -998,6 +1036,18 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- Moving `K_y` from left to right past an element of the negative half rescales each generator
+`θᵢ` by `q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * negativeHalf D q x =
+      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
+        k D q y := by
+  have h := congrArg (chevalleyInvolution D q) (k_mul_positiveHalf_mul_k_neg D q (-y) x)
+  simp only [map_mul, chevalleyInvolution_k, chevalleyInvolution_positiveHalf, neg_neg] at h
+  rw [show torusScale D q y = fun i => q ^ D.pairing (D.root i) (-y) from
+    funext fun i => by rw [torusScale_apply, map_neg], ← h, mul_assoc _ (k D q (-y)), k_neg_mul_k,
+    mul_one]
 
 /-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
 theorem chevalleyInvolution_mem_range_negativeHalf_iff

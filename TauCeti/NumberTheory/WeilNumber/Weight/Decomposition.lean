@@ -66,6 +66,10 @@ equal weights both nonzero maps and nonsplit extensions occur.
   root has weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
   which `F` is pure of weight `n`.
+* `TauCeti.mem_weightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹` has
+  weight `-2`.
+* `TauCeti.isPure_iff_forall_isPure_restrict`: purity is tested on a spanning family of stable
+  subspaces.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
   internal direct sum of the weight parts of `F`.
 * `LinearMap.map_weightPart_le`: equivariant maps preserve weight parts.
@@ -394,6 +398,15 @@ theorem isPure_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*} [∀ i, AddC
   rw [LinearMap.range_eq_map, ← weightPart_eq_top_iff.2 (hF i)]
   exact (u i).map_weightPart_le (hu i)
 
+/-- An endomorphism is pure of weight `n` exactly when its restrictions to the members of a spanning
+family of stable subspaces are. The family may be infinite, and its sum need not be direct. -/
+theorem isPure_iff_forall_isPure_restrict {ι : Type*} {U : ι → Submodule K V}
+    (hU : ∀ i, U i ≤ (U i).comap F) (htop : ⨆ i, U i = ⊤) :
+    IsPure q n F ↔ ∀ i, IsPure q n (F.restrict (hU i)) :=
+  ⟨fun h i ↦ h.of_injective (U i).injective_subtype (LinearMap.ext fun _ ↦ rfl),
+    fun h ↦ isPure_of_iSup_range_eq_top h (fun i ↦ (U i).subtype)
+      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) (by simpa using htop)⟩
+
 /-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
 of a different weight `m`. -/
 theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)
@@ -436,6 +449,13 @@ theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x 
     (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
   rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
   exact h ⟨1, Submodule.mem_top, by simp⟩
+
+/-- Let `1 < q` be a natural number. A vector on which `F` acts by `q⁻¹` lies in the weight-`-2`
+part of `F`. -/
+theorem mem_weightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : 1 < q) {x : V}
+    (hx : F x = (q : K)⁻¹ • x) : x ∈ weightPart q (-2) F := by
+  refine mem_weightPart_of_apply_eq_smul ?_ hx
+  simpa using isWeilNumber_ratCast_zpow (K := K) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
 
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`

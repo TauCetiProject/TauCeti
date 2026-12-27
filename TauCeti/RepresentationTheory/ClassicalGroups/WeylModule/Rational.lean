@@ -63,6 +63,7 @@ classification will be stated about.
 * `TauCeti.rationalWeylRep_eq_weylRepOfShape_of_detShift_eq_zero`: a weight with vanishing last
   entry is untwisted, so the Weyl modules of shapes with at most `n - 1` rows occur as the
   untwisted case of the construction.
+* `TauCeti.rationalWeylRep_fin_one_apply`: in rank one it is the character `det ^ λ₁`.
 * `TauCeti.weightSpace_rationalWeylRep`: the twist translates the weights of the Weyl module of
   the polynomial part by the constant sequence `λₙ`.
 * `TauCeti.char_rationalWeylRep`: over a field of characteristic zero, its character is `det ^ λₙ`
@@ -115,6 +116,13 @@ theorem rationalWeylRep_apply (l : DominantWeight n) (g : GL (Fin n) k)
       (↑(Matrix.GeneralLinearGroup.det g ^ l.detShift) : k) •
         weylRepOfShape k n l.detShiftShape g x :=
   Representation.charTwist_apply_apply _ _ g x
+
+/-- In rank one the rational Weyl representation of `l` is the character `det ^ l₀`. -/
+theorem rationalWeylRep_fin_one_apply (l : DominantWeight 1) (g : GL (Fin 1) k)
+    (x : (weylModuleOfShape k 1 l.detShiftShape).toSubmodule) :
+    rationalWeylRep k 1 l g x = (↑(Matrix.GeneralLinearGroup.det g ^ l.val 0) : k) • x := by
+  rw [rationalWeylRep_apply, weylRepOfShape_apply_of_card_eq_zero k 1 l.card_detShiftShape_fin_one,
+    DominantWeight.detShift_succ, Fin.last_zero]
 
 /-- A dominant weight whose last entry vanishes carries no twist: its rational Weyl module is the
 Weyl module of its polynomial part.  Since a polynomial part has at most `n - 1` rows, the Weyl
