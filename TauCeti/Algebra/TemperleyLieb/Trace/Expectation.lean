@@ -336,6 +336,7 @@ variable [StarRing K] [Fact (IsSelfAdjoint δ)]
 
 /-- At a self-adjoint loop parameter, the conditional expectations commute with the analytic
 adjoint. -/
+@[simp]
 theorem quotientExpectation_star (n : ℕ) (a : htr.Quotient (n + 1)) :
     htr.quotientExpectation n (star a) = star (htr.quotientExpectation n a) := by
   refine LinearMap.traceExpectation_star (A := htr.Quotient (n + 1)) (B := htr.Quotient n) _
