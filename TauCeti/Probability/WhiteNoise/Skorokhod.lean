@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Malliavin.Skorokhod
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Support
 
 /-!
@@ -171,11 +172,7 @@ theorem isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral (hb : ∀ n, MemLp (b 
   ae_integrable := .of_forall fun ω ↦ h1.const_mul _
   isSkorokhodIntegral := by
     convert hS using 3 with n ω
-    simp only [mul_left_comm _ (F ω), integral_const_mul, L2.inner_def]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [h2.coeFn_toLp] with y hy
-    simp [hy, mul_comm]
+    simp only [mul_left_comm _ (F ω), integral_const_mul, L2.inner_eq_integral_mul h2.coeFn_toLp]
 
 end WhiteNoise
 

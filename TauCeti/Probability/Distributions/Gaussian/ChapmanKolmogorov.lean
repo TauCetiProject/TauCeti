@@ -113,8 +113,7 @@ theorem integral_gaussianPDFReal_mul_gaussianPDFReal_sq (a b : ℝ) (v w : ℝ�
   rw [integral_const_mul, integral_gaussianPDFReal_mul_gaussianPDFReal a b (by positivity)
     (by positivity), ← add_div]
   have hsqrt : √(π * v) * √(π * w) = π * √(v * w) := by
-    rw [← Real.sqrt_mul (by positivity), show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring,
-      Real.sqrt_sq_mul, abs_of_pos pi_pos]
+    rw [mul_comm π (v : ℝ), Real.sqrt_mul_mul_sqrt_mul v.coe_nonneg pi_pos.le]
   rw [← mul_inv]
   congr 2
   linear_combination 4 * hsqrt

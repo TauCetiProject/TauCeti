@@ -11,7 +11,6 @@ public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Prod
@@ -48,6 +47,9 @@ square integrable; we deduce this from a bound on the `L²` norms of the product
 
 * `TauCeti.WickOrdered.ae_integrable_duhamelIntegrand`: Duhamel integrands of integrable random
   fields are integrable.
+* `TauCeti.WickOrdered.duhamelIntegrand_congr_ae` and
+  `TauCeti.WickOrdered.duhamelIntegral_congr_ae`: both depend only on the almost everywhere class of
+  the function.
 * `TauCeti.WickOrdered.isWickIntegrand_duhamelIntegrand` and
   `TauCeti.WickOrdered.isWickIntegrand_duhamelIntegral`: the structural properties used by the
   general theory.
@@ -122,12 +124,14 @@ theorem duhamelIntegrand_of_notMem {z : X × ℝ} {q : ℝ × X} (h : q.1 ∉ Io
   rw [duhamelIntegrand_def, indicator_of_notMem h]
 
 /-- The Duhamel integrand is `0` at points `(x, t)` with `t ≤ 0`. -/
+@[simp]
 theorem duhamelIntegrand_eq_zero_of_time_nonpos {z : X × ℝ} (hz : z.2 ≤ 0) (p : ℝ → X → ℝ)
     (f : X × ℝ → ℝ) : duhamelIntegrand p f z = 0 := by
   ext q
   exact duhamelIntegrand_of_notMem (by simp [Ioo_eq_empty_of_le hz]) p f
 
 /-- The Duhamel integral is `0` at points `(x, t)` with `t ≤ 0`. -/
+@[simp]
 theorem duhamelIntegral_eq_zero_of_time_nonpos {z : X × ℝ} (hz : z.2 ≤ 0) (p : ℝ → X → ℝ)
     (f : X × ℝ → ℝ) : duhamelIntegral p f z = 0 := by
   ext y
@@ -231,29 +235,6 @@ section Integrable
 
 variable [SFinite ρ]
 
-/-- The kernel, cut off to times in `(0, T]`, is an integrable convolution kernel on `X × ℝ`: its
-translates, weighted by an integrable function of the shift, are jointly integrable. -/
-private theorem integrable_prod_indicator_kernel_mul [ρ.IsAddRightInvariant]
-    (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
-    {S : Type*} [MeasurableSpace S] {μ : Measure S} {c : S → X × ℝ} {v : S → ℝ}
-    (hc : Measurable c) (hv : Integrable v μ) :
-    Integrable (fun q : S × (X × ℝ) ↦
-      (univ ×ˢ Ioc 0 T).indicator (fun z : X × ℝ ↦ p z.2 z.1) (q.2 - c q.1) * v q.1)
-      (μ.prod (ρ.prod volume)) := by
-  have hm : Measurable fun z : X × ℝ ↦ p z.2 z.1 := hp.comp measurable_swap
-  have hk : Integrable ((univ ×ˢ Ioc 0 T).indicator fun z : X × ℝ ↦ p z.2 z.1)
-      (ρ.prod volume) := by
-    rw [integrable_indicator_iff (MeasurableSet.univ.prod measurableSet_Ioc), IntegrableOn,
-      ← Measure.prod_restrict_eq_univ_prod_of_measurableSet _ _ measurableSet_Ioc]
-    refine ⟨hm.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_eNorm, lintegral_prod_symm' _ hm.eNorm]
-    exact hC.lt_top
-  have := measurableAdd_of_measurableSub (G := X)
-  have : MeasurableSub₂ (X × ℝ) :=
-    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk
-      (measurable_fst.snd.sub measurable_snd.snd)⟩
-  exact hk.integrable_prod_comp_sub_mul hc.aemeasurable hv
-
 /-- **Duhamel integrands of integrable random fields are integrable.** If the mass `∫ |p t x| dx`
 is integrable over `t ∈ (0, T]` and `u` is integrable on `X × (0, T] × Ω`, then for almost every
 point `(x, t)` with `t ∈ (0, T]` the Duhamel integrand of `u` is integrable in all of
@@ -273,7 +254,7 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
       ← Measure.prod_restrict, ← Measure.prod_restrict, Measure.restrict_univ,
       Measure.restrict_univ]
     exact (Measure.measurePreserving_swap.prod (.id P)).integrable_comp_of_integrable hint
-  have h := (integrable_prod_indicator_kernel_mul hp hC
+  have h := (integrable_prod_indicator_comp_sub_mul measurableSet_Ioc hp.aestronglyMeasurable hC
     (c := fun a : (ℝ × X) × Ω ↦ (a.1.2, a.1.1)) (by fun_prop) hv).prod_left_ae
   rw [Measure.ae_prod_restrict_iff measurableSet_Ioc]
   filter_upwards [h] with z hz hzT
@@ -294,8 +275,8 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
 theorem integrable_kernelFlow [ρ.IsAddRightInvariant] (hp : Measurable (Function.uncurry p))
     (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) (ς : Measure X) [IsFiniteMeasure ς] :
     Integrable (kernelFlow p ς) (ρ.prod (volume.restrict (Ioc 0 T))) := by
-  have h := (integrable_prod_indicator_kernel_mul hp hC (c := fun y : X ↦ (y, 0))
-    (by fun_prop) (integrable_const (μ := ς) 1)).integral_prod_right
+  have h := (integrable_prod_indicator_comp_sub_mul measurableSet_Ioc hp.aestronglyMeasurable hC
+    (c := fun y : X ↦ (y, 0)) (by fun_prop) (integrable_const (μ := ς) 1)).integral_prod_right
   rw [Measure.prod_restrict_eq_univ_prod_of_measurableSet _ _ measurableSet_Ioc]
   refine h.integrableOn.congr ?_
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioc)] with z hz
@@ -316,6 +297,18 @@ theorem duhamelIntegrand_congr_ae {f g : X × ℝ → ℝ}
   · have : f (q.2, q.1) = g (q.2, q.1) := hq ⟨⟨hq'.1, hq'.2.le.trans hz⟩, mem_univ _⟩
     simp [hq', this]
   · simp [hq']
+
+omit [MeasurableSub₂ X] [SFinite ρ] in
+/-- The Duhamel integral at a time `t ≤ T` depends only on the almost everywhere class of the
+function on `X × (0, T]`. -/
+theorem duhamelIntegral_congr_ae {f g : X × ℝ → ℝ}
+    (hfg : f =ᵐ[ρ.prod (volume.restrict (Ioc 0 T))] g) {z : X × ℝ} (hz : z.2 ≤ T) :
+    duhamelIntegral p f z =ᵐ[ρ] duhamelIntegral p g z := by
+  filter_upwards [Measure.ae_ae_of_ae_prod hfg] with y hy
+  have hsub : Ioo 0 z.2 ⊆ Ioc 0 T := fun s hs ↦ ⟨hs.1, hs.2.le.trans hz⟩
+  simp only [duhamelIntegral_def]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hy] with s hs using by rw [hs]
 
 end Integrable
 
@@ -349,14 +342,8 @@ theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant]
     exact ((measurable_duhamelIntegrand hp hu).comp
       (f := fun a : (X × Ω) × ℝ ↦ (z, (a.2, a.1.1), a.1.2))
       (by fun_prop)).stronglyMeasurable.integral_prod_right'.measurable
-  congr_ae := by
-    rw [Measure.ae_prod_restrict_iff measurableSet_Ioc]
-    refine .of_forall fun z hz f g h ↦ ?_
-    have hswap := Measure.measurePreserving_swap.quasiMeasurePreserving.ae
-      (duhamelIntegrand_congr_ae (p := p) h hz.2)
-    filter_upwards [Measure.ae_ae_of_ae_prod hswap] with y hy
-    simp only [duhamelIntegral_eq_integral_duhamelIntegrand]
-    exact integral_congr_ae hy
+  congr_ae := (Measure.ae_prod_restrict_iff measurableSet_Ioc).2 <|
+    .of_forall fun _ hz _ _ h ↦ duhamelIntegral_congr_ae h hz.2
   const_mul := duhamelIntegral_const_mul p
   add u v _ _ hu hv := by
     filter_upwards [ae_integrable_duhamelIntegrand hp hC hu,
@@ -385,8 +372,7 @@ private theorem eLpNorm_mul_kernelFlow_le (hp : Measurable (Function.uncurry p))
           (by simp)
     _ ≤ ∫⁻ _, M ^ (1 / 2 : ℝ) ∂ς := by
         refine lintegral_mono fun w ↦ ?_
-        rw [← ENNReal.rpow_le_rpow_iff (z := 2) two_pos, ← ENNReal.rpow_mul,
-          one_div_mul_cancel two_ne_zero, ENNReal.rpow_one, ENNReal.rpow_two,
+        rw [one_div, ENNReal.le_rpow_inv_iff two_pos, ENNReal.rpow_two,
           eLpNorm_two_sq_eq_lintegral (f := fun y ↦ p (t - s) (x - y) * p s (y - w))
             (hm.comp measurable_prodMk_right).aestronglyMeasurable]
         exact hM w

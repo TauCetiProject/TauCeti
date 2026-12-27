@@ -497,12 +497,11 @@ theorem InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span (v : ι → E) 
     Submodule.span 𝕜
       (range fun i : {i | gramSchmidtNormed 𝕜 v i ≠ 0} ↦ gramSchmidtNormed 𝕜 v i) =
       Submodule.span 𝕜 (range v) := by
-  rw [← span_gramSchmidt 𝕜 v, ← span_gramSchmidtNormed_range,
-    ← Submodule.span_sdiff_singleton_zero (s := range (gramSchmidtNormed 𝕜 v))]
-  congr 1
-  ext x
-  simp only [Set.mem_range, Subtype.exists, mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff]
-  grind
+  rw [← image_eq_range (gramSchmidtNormed 𝕜 v), ← span_gramSchmidt 𝕜 v,
+    ← span_gramSchmidtNormed_range,
+    ← Submodule.span_sdiff_singleton_zero (s := range (gramSchmidtNormed 𝕜 v)),
+    ← image_compl_preimage]
+  simp only [Set.preimage, mem_singleton_iff, compl_ofPred, ne_eq]
 
 /-- Projection onto the span of a finite family is the sum of the rank-one operators
 associated to its normalized Gram–Schmidt vectors, including the zero vectors. -/

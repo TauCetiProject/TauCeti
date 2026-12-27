@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.WhiteNoise.Skorokhod
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Wick-ordered mild solutions of linear equations with multiplicative noise
@@ -161,7 +162,7 @@ theorem congr_ae [SFinite κ] [SFinite P] (hK : IsWickIntegrand P W κ K)
   integrable := hu.integrable.congr huv
   ae_exists_isSkorokhodIntegralFun := by
     have hω : ∀ᵐ ω ∂P, (u · ω) =ᵐ[κ] (v · ω) :=
-      Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae huv)
+      Measure.ae_ae_snd_of_ae_prod κ P huv
     filter_upwards [hu.ae_exists_isSkorokhodIntegralFun, h₀, Measure.ae_ae_of_ae_prod huv,
       hK.congr_ae] with z ⟨S, hS, hz⟩ hz₀ hzv hKz
     refine ⟨S, hS.congr_ae (hK.measurable hv z) (hω.mono fun ω h ↦ hKz h)

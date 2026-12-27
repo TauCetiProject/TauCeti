@@ -68,11 +68,13 @@ theorem planarHeatKernel_neg (α t : ℝ) (z : ℝ × ℝ) :
   simp only [planarHeatKernel_def, Prod.fst_neg, Prod.snd_neg, Probability.gaussianPDFReal_zero_neg]
 
 /-- The planar heat kernel vanishes at times `t ≤ 0`. -/
+@[simp]
 theorem planarHeatKernel_eq_zero_of_time_nonpos (α : ℝ) {t : ℝ} (ht : t ≤ 0) (z : ℝ × ℝ) :
     planarHeatKernel α t z = 0 := by
   simp [planarHeatKernel_def, toNNReal_of_nonpos ht]
 
 /-- For `α ≤ 0` the variances `α t` and `t` are not both positive, and the kernel vanishes. -/
+@[simp]
 theorem planarHeatKernel_eq_zero_of_coeff_nonpos {α : ℝ} (hα : α ≤ 0) (t : ℝ) (z : ℝ × ℝ) :
     planarHeatKernel α t z = 0 := by
   rcases le_total 0 t with ht | ht
@@ -87,9 +89,8 @@ theorem planarHeatKernel_eq_inv_mul_exp (α : ℝ) {t : ℝ} (ht : 0 ≤ t) (z :
   rcases le_or_gt α 0 with hα | hα
   · simp [planarHeatKernel_eq_zero_of_coeff_nonpos hα, sqrt_eq_zero_of_nonpos hα]
   have hsqrt : √(2 * π * (α * t)) * √(2 * π * t) = 2 * π * t * √α := by
-    rw [← sqrt_mul (by positivity),
-      show 2 * π * (α * t) * (2 * π * t) = (2 * π * t) ^ 2 * α by ring, sqrt_sq_mul,
-      abs_of_nonneg (by positivity)]
+    simpa only [mul_one, mul_left_comm α] using
+      sqrt_mul_mul_sqrt_mul hα.le (show 0 ≤ 2 * π * t by positivity) 1
   simp only [planarHeatKernel_def, gaussianPDFReal, coe_toNNReal _ ht,
     coe_toNNReal _ (mul_nonneg hα.le ht), sub_zero]
   rw [mul_mul_mul_comm, ← mul_inv, hsqrt, ← exp_add]

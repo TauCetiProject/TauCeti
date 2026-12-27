@@ -71,18 +71,6 @@ namespace TauCeti
 
 open WickOrdered
 
-/-- A mass that is at most `1` at all times is integrable over `(0, T]`. -/
-private theorem lintegral_Ioc_ne_top_of_le_one {f : ℝ → ℝ≥0∞} {T : ℝ} (hf : ∀ t, f t ≤ 1) :
-    ∫⁻ t in Ioc 0 T, f t ≠ ∞ :=
-  ((lintegral_mono hf).trans_lt (by simp)).ne
-
-/-- The arcsine weight `(s (t - s))^(-1/2)` is integrable over `(0, t)`. -/
-private theorem lintegral_Ioo_inv_sqrt_ne_top {t : ℝ} (ht : 0 < t) :
-    ∫⁻ s in Ioo 0 t, ENNReal.ofReal (√(s * (t - s)))⁻¹ ≠ ∞ := by
-  have h := (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le).1
-    (intervalIntegrable_one_div_sqrt_mul_sub_mul_sub (a := 0) (b := t))
-  simpa only [sub_zero, one_div] using h.lintegral_lt_top.ne
-
 /-! ### The planar equation -/
 
 section Planar
@@ -114,7 +102,8 @@ theorem isWickIntegrand_duhamelIntegral_planarHeatKernel [SFinite P]
     IsWickIntegrand P W ((volume : Measure (ℝ × ℝ)).prod (volume.restrict (Ioc 0 T)))
       (duhamelIntegral (planarHeatKernel α)) :=
   isWickIntegrand_duhamelIntegral (by fun_prop)
-    (lintegral_Ioc_ne_top_of_le_one (lintegral_eNorm_planarHeatKernel_le_one α)) W
+    (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne
+      ⟨1, fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t⟩).ne W
 
 /-- Solutions of the planar equation for the same noise and basis add, together with their initial
 measures. -/
@@ -143,11 +132,13 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
     [IsFiniteMeasure ς] (z : (ℝ × ℝ) × ℝ) :
     MemLp (duhamelIntegral (planarHeatKernel α) (kernelFlow (planarHeatKernel α) ς) z) 2 := by
   rcases le_or_gt α 0 with hα | hα
-  · simp [funext (duhamelIntegral_def _ _ z), planarHeatKernel_eq_zero_of_coeff_nonpos hα]
+  · simp [funext (duhamelIntegral_def _ _ z), hα]
   rcases le_or_gt z.2 0 with hz | hz
-  · simp [duhamelIntegral_eq_zero_of_time_nonpos hz]
+  · simp [hz]
   let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
   let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
+  have ha : ∫⁻ s in Ioo 0 z.2, a s = ENNReal.ofReal π := by
+    simpa only [sub_zero, one_div] using lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub hz
   refine memLp_two_duhamelIntegral_kernelFlow (by fun_prop)
     (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s _ w ↦ ?_) ?_
   · have hm (c x w : ℝ) : Measurable fun y ↦
@@ -170,12 +161,11 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
         one_pos _ _ _ _)
   · -- The square root of the bound is a constant times the arcsine weight.
     have h (s : ℝ) : (A α * a s * (A 1 * a s)) ^ (1 / 2 : ℝ) = (A α * A 1) ^ (1 / 2 : ℝ) * a s := by
-      rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s),
-        ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-      norm_num
+      rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s), one_div]
+      exact congrArg _ (ENNReal.pow_rpow_inv_natCast two_ne_zero _)
     simp only [h]
-    rw [lintegral_const_mul' _ _ (by finiteness)]
-    exact ENNReal.mul_ne_top (by finiteness) (lintegral_Ioo_inv_sqrt_ne_top hz)
+    rw [lintegral_const_mul' _ _ (by finiteness), ha]
+    finiteness
 
 /-- **The planar equation without noise.** For `β = 0` the heat flow of a finite initial measure
 solves the planar equation. For `α ≤ 0` this flow is `0`. -/
@@ -184,7 +174,8 @@ theorem IsIsonormal.isPlanarWickMildSolution_coupling_zero (hW : IsIsonormal W P
     (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] :
     IsPlanarWickMildSolution P W b α 0 T ς fun z _ ↦ kernelFlow (planarHeatKernel α) ς z :=
   hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (by fun_prop)
-    (lintegral_Ioc_ne_top_of_le_one (lintegral_eNorm_planarHeatKernel_le_one α))
+    (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne
+      ⟨1, fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t⟩).ne
     (.of_forall (memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel α ς))
 
 end Planar
@@ -253,14 +244,16 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
       (kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς) z) 2
       ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
   rcases le_or_gt z.2 0 with hz | hz
-  · simp [duhamelIntegrand_eq_zero_of_time_nonpos hz]
+  · simp [hz]
   refine memLp_two_duhamelIntegrand_kernelFlow (by fun_prop)
     (fun s _ w ↦ by
       simpa only [one_mul] using
         Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
           one_pos s z.2 z.1 w) ?_
-  rw [lintegral_const_mul' _ _ (by finiteness)]
-  exact ENNReal.mul_ne_top (by finiteness) (lintegral_Ioo_inv_sqrt_ne_top hz)
+  have ha := lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub hz
+  simp only [sub_zero, one_div] at ha
+  rw [lintegral_const_mul' _ _ (by finiteness), ha]
+  finiteness
 
 /-- **The one-dimensional equation without noise.** For `β = 0` the heat flow of a finite initial
 measure solves the one-dimensional equation. -/
@@ -270,8 +263,8 @@ theorem IsIsonormal.isSpaceTimeWickMildSolution_coupling_zero (hW : IsIsonormal 
     IsSpaceTimeWickMildSolution P W b 0 T ς fun z _ ↦
       kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς z :=
   hW.isWickMildSolution_coupling_zero_duhamelIntegrand hb (by fun_prop)
-    (lintegral_Ioc_ne_top_of_le_one fun t ↦
-      Probability.lintegral_eNorm_gaussianPDFReal_le_one 0 t.toNNReal)
+    (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne
+      ⟨1, fun t _ ↦ Probability.lintegral_eNorm_gaussianPDFReal_le_one 0 t.toNNReal⟩).ne
     (.of_forall (memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal ς))
 
 end SpaceTime
