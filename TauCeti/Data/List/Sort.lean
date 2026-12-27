@@ -14,10 +14,11 @@ public import TauCeti.Data.List.GetD
 import Mathlib.Data.List.Chain
 
 /-!
-# Weakly increasing lists under appending an entry, and insertion sort
+# Increasing lists and insertion sort
 
 A weakly increasing list stays weakly increasing after appending an entry exactly when its last
-entry, if any, is at most the new one.
+entry, if any, is at most the new one. A list without repeated entries is strictly increasing
+exactly when it is weakly increasing (`List.Nodup.sortedLT_iff_sortedLE`).
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
@@ -60,6 +61,11 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
     (l ++ [a]).SortedLE ↔ l.SortedLE ∧ ∀ b ∈ l.getLast?, b ≤ a := by
   rw [sortedLE_iff_isChain, sortedLE_iff_isChain, isChain_append]
   cases l.getLast? <;> simp
+
+/-- A list without repeated entries is strictly increasing exactly when it is weakly increasing. -/
+theorem Nodup.sortedLT_iff_sortedLE {α : Type*} [PartialOrder α] {l : List α} (hl : l.Nodup) :
+    l.SortedLT ↔ l.SortedLE := by
+  rw [sortedLT_iff_nodup_and_sortedLE, and_iff_right hl]
 
 section LinearOrder
 
@@ -142,12 +148,10 @@ variable {β : Type*} [PartialOrder β] {T₁ T₂ : List (List β)}
 multiplicity, are equal. Rows beyond the last one are read as empty. -/
 theorem eq_of_forall_getD_perm (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
     (hsort₁ : ∀ row ∈ T₁, row.SortedLE) (hsort₂ : ∀ row ∈ T₂, row.SortedLE)
-    (h : ∀ i, (T₁.getD i []).Perm (T₂.getD i [])) : T₁ = T₂ := by
-  have hsorted {T : List (List β)} (hT : ∀ row ∈ T, row.SortedLE) (i : ℕ) :
-      (T.getD i []).SortedLE :=
-    (getD_mem_or_eq_default T i []).elim (hT _) fun hi => hi.symm ▸ sortedLE_nil
-  exact eq_of_forall_getD_eq hnil₁ hnil₂ fun i =>
-    (h i).eq_of_sortedLE (hsorted hsort₁ i) (hsorted hsort₂ i)
+    (h : ∀ i, (T₁.getD i []).Perm (T₂.getD i [])) : T₁ = T₂ :=
+  eq_of_forall_getD_eq hnil₁ hnil₂ fun i =>
+    (h i).eq_of_sortedLE (getD_of_forall_mem sortedLE_nil hsort₁ i)
+      (getD_of_forall_mem sortedLE_nil hsort₂ i)
 
 /-- Two lists of nonempty weakly increasing rows, none of which has repeated entries, are equal if
 they have the same set of entries in each row. An entry may occur in several rows, and rows beyond
@@ -155,12 +159,10 @@ the last one are read as empty. -/
 theorem eq_of_forall_mem_getD (hnil₁ : [] ∉ T₁) (hnil₂ : [] ∉ T₂)
     (hsort₁ : ∀ row ∈ T₁, row.SortedLE) (hsort₂ : ∀ row ∈ T₂, row.SortedLE)
     (hnodup₁ : ∀ row ∈ T₁, row.Nodup) (hnodup₂ : ∀ row ∈ T₂, row.Nodup)
-    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
-  have hnodup {T : List (List β)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
-      (T.getD i []).Nodup :=
-    (getD_mem_or_eq_default T i []).elim (hT _) fun hi => hi.symm ▸ nodup_nil
-  exact eq_of_forall_getD_perm hnil₁ hnil₂ hsort₁ hsort₂ fun i =>
-    (perm_ext_iff_of_nodup (hnodup hnodup₁ i) (hnodup hnodup₂ i)).mpr (h i)
+    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ :=
+  eq_of_forall_getD_perm hnil₁ hnil₂ hsort₁ hsort₂ fun i =>
+    (perm_ext_iff_of_nodup (getD_of_forall_mem nodup_nil hnodup₁ i)
+      (getD_of_forall_mem nodup_nil hnodup₂ i)).mpr (h i)
 
 end Rows
 

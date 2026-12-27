@@ -332,18 +332,11 @@ theorem tanh_projectiveDiameter_div_four_le {K : Matrix ι κ ℝ} {m M : ℝ} (
     (hmM : m ≤ M) (hmK : ∀ i j, m ≤ K i j) (hKM : ∀ i j, K i j ≤ M) :
     tanh (K.projectiveDiameter / 4) ≤ (M - m) / (M + m) := by
   have hM : 0 < M := hm.trans_le hmM
-  -- `tanh (log r / 2) = (r - 1) / (r + 1)`, computed with `s = exp (log r / 2)`, `s * s = r`
-  set s := exp (log (M / m) / 2) with hs_def
-  have hs : s * s = M / m := by rw [hs_def, ← exp_add, add_halves, exp_log (div_pos hM hm)]
-  have hspos : 0 < s := exp_pos _
   calc tanh (K.projectiveDiameter / 4) ≤ tanh (log (M / m) / 2) :=
         tanh_strictMono.monotone (by
           linarith [projectiveDiameter_le_two_mul_log_div hm hmM hmK hKM])
-    _ = (s * s - 1) / (s * s + 1) := by
-        rw [tanh_eq, exp_neg, ← hs_def]
-        field_simp
     _ = (M - m) / (M + m) := by
-        rw [hs]
+        rw [tanh_half, exp_log (div_pos hM hm)]
         field_simp
 
 /-- A matrix and its transpose have the same projective diameter: both are the supremum of the
@@ -408,48 +401,8 @@ theorem hilbertProjectiveDist_mulVec_le_projectiveDiameter {K : Matrix ι κ ℝ
 
 /- The proof of Birkhoff's theorem follows the classical reduction to two dimensions. With
 `m ≤ x j / y j ≤ M`, the vectors `x - m • y` and `M • y - x` are nonnegative, so their images
-`α` and `β` under `K` satisfy the cross-ratio bound `α i * β i' ≤ exp Δ(K) * β i * α i'`. Writing
-`K *ᵥ x` and `K *ᵥ y` in terms of `α` and `β` turns each cross ratio of the images into a
-two-dimensional quantity bounded by `((1 + λ s) / (λ + s)) ^ 2`, where `λ = exp (Δ(K) / 2)` and
-`s ^ 2 = M / m` (`TauCeti.birkhoff_cross_ratio_le`), and the concavity estimate
-`log ((1 + λ s) / (λ + s)) ≤ tanh (Δ(K) / 4) * log s`
-(`TauCeti.log_one_add_mul_exp_div_add_exp_le`) finishes the proof
-(`TauCeti.log_birkhoff_cross_ratio_le`). -/
-
-/-- The cross-ratio estimate behind Birkhoff's theorem, for `m * y ≤ x ≤ M * y` with `m < M`:
-every logarithmic cross ratio of `K *ᵥ x` and `K *ᵥ y` is at most
-`(l - 1) / (l + 1) * log (M / m)`, where `l = exp (Δ(K) / 2)`. -/
-private theorem log_cross_mulVec_le {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 < K i j) {x y : κ → ℝ}
-    {m M : ℝ} (hm : 0 < m) (hmx : ∀ j, m * y j ≤ x j) (hxM : ∀ j, x j ≤ M * y j) (hmM : m < M)
-    (i i' : ι) :
-    log ((K *ᵥ x) i * (K *ᵥ y) i' / ((K *ᵥ y) i * (K *ᵥ x) i')) ≤
-      (exp (K.projectiveDiameter / 2) - 1) / (exp (K.projectiveDiameter / 2) + 1) *
-        log (M / m) := by
-  -- the images `α` and `β` of the nonnegative vectors `x - m • y` and `M • y - x`
-  have hu : ∀ j, 0 ≤ (x - m • y) j := fun j ↦ by simpa using hmx j
-  have hv : ∀ j, 0 ≤ (M • y - x) j := fun j ↦ by simpa using hxM j
-  have hα := mulVec_nonneg (fun i j ↦ (hK i j).le) hu
-  have hβ := mulVec_nonneg (fun i j ↦ (hK i j).le) hv
-  have hcross := mulVec_mul_mulVec_le hK hu hv i i'
-  rw [← add_halves K.projectiveDiameter, exp_add, ← sq] at hcross
-  have key := log_birkhoff_cross_ratio_le (R := M / m) (hα i) (hβ i) (hβ i')
-    ((one_le_div hm).2 hmM.le) (one_le_exp (by linarith [projectiveDiameter_nonneg K])) hcross
-  -- `(M / m) • α + β = (M - m) / m • K *ᵥ x` and `α + β = (M - m) • K *ᵥ y`
-  have hcongr : ∀ i, M / m * (K *ᵥ (x - m • y)) i + (K *ᵥ (M • y - x)) i =
-      (M - m) / m * (K *ᵥ x) i ∧
-      (K *ᵥ (x - m • y)) i + (K *ᵥ (M • y - x)) i = (M - m) * (K *ᵥ y) i := fun i ↦ by
-    simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    constructor
-    · field_simp
-      ring
-    · ring
-  rw [(hcongr i).1, (hcongr i).2, (hcongr i').1, (hcongr i').2] at key
-  have hc : (M - m) / m * (M - m) ≠ 0 := by
-    have := sub_pos.2 hmM
-    positivity
-  convert key using 2
-  rw [← mul_div_mul_left ((K *ᵥ x) i * (K *ᵥ y) i') ((K *ᵥ y) i * (K *ᵥ x) i') hc]
-  ring
+`α` and `β` under `K` satisfy the cross-ratio bound `α i * β i' ≤ exp Δ(K) * β i * α i'`, which is
+the hypothesis of the scalar estimate `TauCeti.log_cross_ratio_le_tanh_mul_log`. -/
 
 /-- **Birkhoff's contraction theorem.** A matrix `K` with strictly positive entries contracts
 Hilbert's projective metric between strictly positive vectors by the factor
@@ -458,16 +411,6 @@ theorem hilbertProjectiveDist_mulVec_le {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 
     {x y : κ → ℝ} (hx : ∀ j, 0 < x j) (hy : ∀ j, 0 < y j) :
     hilbertProjectiveDist (K *ᵥ x) (K *ᵥ y) ≤
       tanh (K.projectiveDiameter / 4) * hilbertProjectiveDist x y := by
-  -- `tanh (Δ / 4) = (l - 1) / (l + 1)` for `l = exp (Δ / 2)`
-  have htanh : tanh (K.projectiveDiameter / 4) =
-      (exp (K.projectiveDiameter / 2) - 1) / (exp (K.projectiveDiameter / 2) + 1) := by
-    have h : exp (K.projectiveDiameter / 2) =
-        exp (K.projectiveDiameter / 4) * exp (K.projectiveDiameter / 4) := by
-      rw [← exp_add]
-      ring_nf
-    have := exp_pos (K.projectiveDiameter / 4)
-    rw [tanh_eq, exp_neg, h]
-    field_simp
   have hk := tanh_projectiveDiameter_div_four_nonneg K
   have hkd := mul_nonneg hk (hilbertProjectiveDist_nonneg x y)
   refine hilbertProjectiveDist_le (fun i i' ↦ ?_) hkd
@@ -478,25 +421,19 @@ theorem hilbertProjectiveDist_mulVec_le {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 
   obtain ⟨j₂, hj₂⟩ := Finite.exists_min fun j ↦ x j / y j
   set M := x j₁ / y j₁
   set m := x j₂ / y j₂
-  have hm : 0 < m := div_pos (hx j₂) (hy j₂)
-  have hmM : m ≤ M := hj₂ j₁
-  rcases hmM.eq_or_lt with hmM | hmM
-  · -- `x = m • y`, so the images are proportional
-    have hxy : x = m • y := funext fun j ↦ by
-      have := le_antisymm ((hj₁ j).trans hmM.ge) (hj₂ j)
-      rw [Pi.smul_apply, smul_eq_mul, ← this, div_mul_cancel₀ _ (hy j).ne']
-    calc log ((K *ᵥ x) i * (K *ᵥ y) i' / ((K *ᵥ y) i * (K *ᵥ x) i'))
-        ≤ hilbertProjectiveDist (K *ᵥ x) (K *ᵥ y) := log_le_hilbertProjectiveDist _ _ i i'
-      _ = 0 := by rw [hxy, mulVec_smul, hilbertProjectiveDist_smul_left hm.ne',
-          hilbertProjectiveDist_self]
-      _ ≤ _ := hkd
   have hd : log (M / m) ≤ hilbertProjectiveDist x y := by
     rw [div_div_div_eq]
     exact log_le_hilbertProjectiveDist x y j₁ j₂
-  rw [htanh]
-  refine (log_cross_mulVec_le hK hm (fun j ↦ (le_div_iff₀ (hy j)).1 (hj₂ j))
-    (fun j ↦ (div_le_iff₀ (hy j)).1 (hj₁ j)) hmM i i').trans ?_
-  rw [htanh] at hk
-  exact mul_le_mul_of_nonneg_left hd hk
+  -- the images of the nonnegative vectors `x - m • y` and `M • y - x`
+  have hu : ∀ j, 0 ≤ (x - m • y) j := fun j ↦ by simpa using (le_div_iff₀ (hy j)).1 (hj₂ j)
+  have hv : ∀ j, 0 ≤ (M • y - x) j := fun j ↦ by simpa using (div_le_iff₀ (hy j)).1 (hj₁ j)
+  have hα := mulVec_nonneg (fun i j ↦ (hK i j).le) hu
+  have hβ := mulVec_nonneg (fun i j ↦ (hK i j).le) hv
+  have hcross := mulVec_mul_mulVec_le hK hu hv i i'
+  simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonneg]
+    at hα hβ hcross
+  exact (log_cross_ratio_le_tanh_mul_log (div_pos (hx j₂) (hy j₂)) (hj₂ j₁)
+    (projectiveDiameter_nonneg K) (hα i) (hβ i) (hα i') (hβ i') hcross).trans
+    (mul_le_mul_of_nonneg_left hd hk)
 
 end Matrix

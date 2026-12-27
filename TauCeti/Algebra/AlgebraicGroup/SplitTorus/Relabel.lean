@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
 
 /-!
 # Relabelling the coordinates of a split torus
 
 A permutation `τ` of the index set of the rank-`sigma` split torus permutes its coordinates, hence
 acts on its character lattice `sigma →₀ ℤ`, on its coordinate Hopf algebra, and on the group scheme
-itself. This file records that action at all three levels, together with its two structural
-identities: it is multiplicative in `τ` and trivial at the identity permutation.
+itself. The action on the character lattice is `TauCeti.SplitTorus.characterRelabel`, a
+homomorphism out of `Equiv.Perm sigma`. This file records the action on the character group, the
+coordinate Hopf algebra and the group scheme, together with its two structural identities: it is
+multiplicative in `τ` and trivial at the identity permutation.
 
 The character-lattice map sends a character `χ` to `χ ∘ τ⁻¹`. On points, a character is
 precomposed with this map, so a coordinate tuple `d` becomes `d ∘ τ`. A consumer that has to
@@ -25,8 +28,8 @@ with no further computation.
 
 ## Main declarations
 
-* `TauCeti.SplitTorus.characterRelabel`: the induced automorphism of the character lattice.
-* `TauCeti.SplitTorus.characterRelabelHom`: the same map, read in `FGCommGrpCat`.
+* `TauCeti.SplitTorus.characterRelabelHom`: the induced automorphism of the character lattice
+  `TauCeti.SplitTorus.characterRelabel`, read in `FGCommGrpCat`.
 * `TauCeti.SplitTorus.relabelCoordinateMap`: the induced automorphism of the coordinate
   Hopf algebra, the value of `TauCeti.SplitTorus.characterCoordinateRingIso` at the relabelling,
   with `pointsMulEquiv_mapDomain_relabelCoordinateMap` describing its action on algebra-valued
@@ -56,61 +59,7 @@ namespace TauCeti.SplitTorus
 
 universe u v w
 
-variable {sigma : Type u}
-
-/-- **Relabelling the characters of the rank-`sigma` split torus along a permutation of `sigma`.**
-It sends the character `χ` to `χ ∘ τ⁻¹`. -/
-noncomputable def characterRelabel (τ : Equiv.Perm sigma) :
-    Multiplicative (sigma →₀ ℤ) ≃* Multiplicative (sigma →₀ ℤ) :=
-  AddEquiv.toMultiplicative (Finsupp.domCongr τ)
-
-/-- Relabelling a character reindexes its coordinate function. -/
-@[simp]
-theorem characterRelabel_apply (τ : Equiv.Perm sigma) (x : Multiplicative (sigma →₀ ℤ)) :
-    characterRelabel τ x =
-      Multiplicative.ofAdd (Finsupp.equivMapDomain τ (Multiplicative.toAdd x)) := (rfl)
-
-/-- Relabelling an additively written character. -/
-theorem characterRelabel_ofAdd (τ : Equiv.Perm sigma) (f : sigma →₀ ℤ) :
-    characterRelabel τ (Multiplicative.ofAdd f) =
-      Multiplicative.ofAdd (Finsupp.equivMapDomain τ f) := (rfl)
-
-/-- Relabelling sends a multiple of the coordinate character of `a` to the same multiple of the
-coordinate character of `τ a`. -/
-theorem characterRelabel_ofAdd_single (τ : Equiv.Perm sigma) (a : sigma) (n : ℤ) :
-    characterRelabel τ (Multiplicative.ofAdd (Finsupp.single a n)) =
-      Multiplicative.ofAdd (Finsupp.single (τ a) n) := by
-  rw [characterRelabel_ofAdd, Finsupp.equivMapDomain_single]
-
-/-- Relabelling is multiplicative in the permutation. -/
-@[simp]
-theorem characterRelabel_comp (τ ν : Equiv.Perm sigma) :
-    (characterRelabel τ : Multiplicative (sigma →₀ ℤ) →* Multiplicative (sigma →₀ ℤ)).comp
-        (characterRelabel ν) =
-      (characterRelabel (τ * ν) : Multiplicative (sigma →₀ ℤ) →* Multiplicative (sigma →₀ ℤ)) := by
-  refine MonoidHom.ext fun x => ?_
-  -- Coercion from the bundled multiplicative equivalence exposes its additive `Finsupp` map only
-  -- by definitional equality; the named `equivMapDomain_trans` lemma applies at that layer.
-  change Multiplicative.ofAdd
-      (Finsupp.equivMapDomain τ (Finsupp.equivMapDomain ν (Multiplicative.toAdd x))) =
-    Multiplicative.ofAdd
-      (Finsupp.equivMapDomain (ν.trans τ) (Multiplicative.toAdd x))
-  exact congrArg Multiplicative.ofAdd
-    (Finsupp.equivMapDomain_trans ν τ (Multiplicative.toAdd x)).symm
-
-/-- Relabelling by the identity permutation is the identity. -/
-@[simp]
-theorem characterRelabel_one :
-    (characterRelabel (sigma := sigma) 1 :
-      Multiplicative (sigma →₀ ℤ) →* Multiplicative (sigma →₀ ℤ)) = MonoidHom.id _ := by
-  refine MonoidHom.ext fun x => ?_
-  -- As above, expose the additive representative of the bundled multiplicative equivalence.
-  change Multiplicative.ofAdd
-      (Finsupp.equivMapDomain (Equiv.refl sigma) (Multiplicative.toAdd x)) = x
-  rw [Finsupp.equivMapDomain_refl]
-  rfl
-
-variable [Finite sigma]
+variable {sigma : Type u} [Finite sigma]
 
 /-- The relabelling of the character group, read as a morphism of finitely generated commutative
 groups. -/
@@ -132,15 +81,15 @@ theorem characterRelabelHom_comp (τ ν : Equiv.Perm sigma) :
       characterRelabelHom (sigma := sigma) (τ * ν) := by
   apply FGCommGrpCat.hom_ext
   rw [FGCommGrpCat.hom_hom_comp, hom_hom_characterRelabelHom,
-    hom_hom_characterRelabelHom, hom_hom_characterRelabelHom,
-    characterRelabel_comp]
+    hom_hom_characterRelabelHom, hom_hom_characterRelabelHom, map_mul, MulAut.mul_def,
+    MulEquiv.toMonoidHom_trans]
 
 /-- Relabelling of character groups by the identity permutation is the identity. -/
 @[simp]
 theorem characterRelabelHom_one :
     characterRelabelHom (sigma := sigma) 1 = CategoryStruct.id _ := by
   apply FGCommGrpCat.hom_ext
-  rw [hom_hom_characterRelabelHom, characterRelabel_one,
+  rw [hom_hom_characterRelabelHom, map_one, MulAut.one_def, MulEquiv.toMonoidHom_refl,
     FGCommGrpCat.hom_hom_id]
 
 section CoordinateRing
@@ -164,8 +113,9 @@ theorem relabelCoordinateMap_def (τ : Equiv.Perm sigma) :
 theorem relabelCoordinateMap_eq_coordinateMap (τ : Equiv.Perm sigma) :
     relabelCoordinateMap R τ =
       (DiagonalizableGroup.coordinateMap R (characterRelabelHom τ)).hom := by
-  rw [relabelCoordinateMap_def, characterCoordinateRingIso_hom, characterRelabelHom,
-    characterRelabel]
+  have h : characterRelabel τ = AddEquiv.toMultiplicative (Finsupp.domCongr τ) :=
+    MulEquiv.ext fun x => characterRelabel_apply τ x
+  rw [relabelCoordinateMap_def, characterCoordinateRingIso_hom, characterRelabelHom, h]
 
 /-- The bialgebra morphism underlying the coordinate relabelling. -/
 theorem hom_relabelCoordinateMap (τ : Equiv.Perm sigma) :

@@ -266,16 +266,11 @@ the cokernels of two finite-projective matrix factorizations comes from `HMF(S,w
 theorem quotientGorensteinProjectiveStableCokernel_full (hw : w ∈ nonZeroDivisors S) :
     (quotientGorensteinProjectiveStableCokernel hw).Full := by
   have := quotientGorensteinProjectiveCokernel_full hw
-  have : ((nullHomotopic (S := S) (w := w)).quotientFunctor ⋙
-      quotientGorensteinProjectiveStableCokernel hw).Full := by
-    rw [quotientFunctor_comp_quotientGorensteinProjectiveStableCokernel]
-    infer_instance
-  exact Functor.full_of_comp_essSurj _ (nullHomotopic (S := S) (w := w)).quotientFunctor
-    fun _ _ φ ↦ ⟨(nullHomotopic (S := S) (w := w)).quotientFunctor.map
-      (((nullHomotopic (S := S) (w := w)).quotientFunctor ⋙
-        quotientGorensteinProjectiveStableCokernel hw).preimage φ),
-      Functor.map_preimage ((nullHomotopic (S := S) (w := w)).quotientFunctor ⋙
-        quotientGorensteinProjectiveStableCokernel hw) φ⟩
+  -- The definition is not unfolded here: identify it with `Quotient.lift` by uniqueness.
+  have e := quotientFunctor_comp_quotientGorensteinProjectiveStableCokernel hw
+  rw [CategoryTheory.Quotient.lift_unique _ _ (fun _ _ _ _ h ↦ by
+    rw [← e, Functor.comp_map, Functor.comp_map, CategoryTheory.Quotient.sound _ h]) _ e]
+  exact CategoryTheory.Quotient.full_lift _ _ _
 
 /-- **The stable cokernel functor is faithful.** For a non-zero-divisor `w`, two morphisms of
 `HMF(S,w)` with the same stable cokernel are equal. -/

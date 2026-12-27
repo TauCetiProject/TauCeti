@@ -14,6 +14,8 @@ import Mathlib.RingTheory.Finiteness.Basic
 
 For a surjective ring homomorphism `f : S →+* R`, an `R`-module `M` is finitely generated over `S`
 under scalar pullback `Module.compHom M f` if and only if it is finitely generated over `R`.
+Consequently a finite product of finitely generated modules `M i` over semirings `R i` is finitely
+generated over the product semiring `∀ i, R i`, acting coordinatewise.
 
 For a scalar tower `R`, `A`, `M`, the `A`-submodules of `M` that are finitely generated over `R`
 are closed under binary sups and under images by `A`-linear maps.
@@ -30,6 +32,7 @@ instance `Module.Finite R S`.
   preserves `Module.Finite`.
 * `RingHom.finite_toModule_algebraMap`: a finite `R`-algebra `S` is finite for
   `(algebraMap R S).toModule`.
+* `Module.Finite.pi'`: a finite product of finite `R i`-modules is finite over `∀ i, R i`.
 * `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
   `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
 -/
@@ -57,6 +60,17 @@ theorem compHom_of_surjective {R S M : Type*} [Semiring R] [Semiring S] [AddComm
     letI : Module S M := Module.compHom M f
     Module.Finite S M :=
   (compHom_iff_of_surjective f hf).2 inferInstance
+
+/-- For a finite family of semirings `R i` and finite `R i`-modules `M i`, the product `∀ i, M i`
+is a finite module over `∀ i, R i` with coordinatewise scalar multiplication. -/
+theorem pi' {ι : Type*} [Finite ι] {R M : ι → Type*} [∀ i, Semiring (R i)]
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module (R i) (M i)] [∀ i, Module.Finite (R i) (M i)] :
+    Module.Finite (∀ i, R i) (∀ i, M i) := by
+  let _ : ∀ i, Module (∀ j, R j) (M i) := fun i ↦ Module.compHom (M i) (Pi.evalRingHom R i)
+  have : ∀ i, Module.Finite (∀ j, R j) (M i) := fun i ↦
+    .compHom_of_surjective (Pi.evalRingHom R i) (Function.surjective_eval i)
+  -- Unfolding `Module.compHom`, the product of the restricted actions is the coordinatewise one.
+  exact Module.Finite.pi
 
 end Module.Finite
 

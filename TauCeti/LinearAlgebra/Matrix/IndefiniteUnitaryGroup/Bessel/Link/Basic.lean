@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.SesquilinearForm.Link
 import TauCeti.Algebra.Star.Pi
@@ -37,7 +37,12 @@ of `e_0, …, e_{ϱ-1}`.
   (`TauCeti.mem_splitLink_iff_mem_isometryLink`).
 
 In coordinates, a pair `(y, y')` is in the link if and only if `γ` maps some vector with blocks
-`(x, y', 0)` to a vector with last two blocks `(y, 0)` (`TauCeti.mem_splitLink_iff`).
+`(x, y', 0)` to a vector with last two blocks `(y, 0)` (`TauCeti.mem_splitLink_iff`). For the
+middle index type `κ ⊕ Unit` of the Bessel frames and `γ` in the unitary group of the split form,
+the link consists of the pairs of middle blocks of `t` and `γ⁻¹ t` for `t` orthogonal to the
+isotropic frame vectors `e_a` and their images `γ e_a`, that is, in
+`TauCeti.besselIsotropicFramePerp`
+(`TauCeti.mem_splitLink_iff_exists_mem_besselIsotropicFramePerp`).
 
 ## References
 
@@ -204,5 +209,30 @@ theorem mem_splitLink_iff {T : Matrix μ μ R} {γ : GL (SplitIndex ϱ μ) R} {p
     refine ⟨⟨g *ᵥ v, hw⟩, ⟨v, hv⟩, by rw [he, mulVec_mulVec, hgg', one_mulVec], ?_⟩
     simp only [splitClass_apply, Prod.mk.injEq]
     exact ⟨funext fun m ↦ congrFun hx (.inl m), rfl⟩
+
+/-- For a Bessel translate `g` in the unitary group of the split form, a pair is in the link of `g`
+if and only if its halves are the middle blocks of `t` and of `g⁻¹ t` for some `t` orthogonal to the
+isotropic frame vectors `e_a` and their images `g e_a`. -/
+theorem mem_splitLink_iff_exists_mem_besselIsotropicFramePerp {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {g : GL (BesselIndex ϱ κ) R}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R} :
+    p ∈ splitLink T g ↔
+      ∃ t ∈ besselIsotropicFramePerp T (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R),
+        Sum.elim (fun c ↦ t (.inr (.inl c)))
+          (fun c ↦ ((↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ t)
+            (.inr (.inl c))) = p := by
+  have he (t : BesselIndex ϱ κ → R) : matrixLinearEquiv g⁻¹ t =
+      (↑g⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ t :=
+    matrixGeneralLinearEquiv_apply _ t
+  simp only [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff,
+    mem_besselIsotropicFramePerp_iff_apply_eStar hg, splitClass_apply, Prod.mk.injEq, he]
+  constructor
+  · rintro ⟨x, y, hxy, h₁, h₂⟩
+    refine ⟨x, ⟨mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property, ?_⟩, ?_⟩
+    · exact hxy ▸ mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 y.property
+    · rw [hxy, h₁, h₂, Sum.elim_comp_inl_inr]
+  · rintro ⟨t, ⟨h₁, h₂⟩, rfl⟩
+    exact ⟨⟨t, mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 h₁⟩,
+      ⟨_, mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 h₂⟩, rfl, rfl, rfl⟩
 
 end TauCeti

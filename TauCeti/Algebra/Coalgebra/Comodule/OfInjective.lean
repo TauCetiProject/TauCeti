@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Inheriting a comodule through an injective map
@@ -82,5 +83,31 @@ theorem ofInjective_coact (ρ : N →ₗ[R] N ⊗[R] C) (i : N →ₗ[R] M)
     letI := ofInjective ρ i hi hiCC hρ
     coact (R := R) (C := C) (M := N) = ρ :=
   (rfl)
+
+/-- Let `T` be a family of comodule endomorphisms of a comodule `M` over a projective coalgebra
+`C`, and let `i : N → M` be a linear map whose range contains every common fixed point of `T`. The
+coaction sends each common fixed point of `T` into the range of `N ⊗[R] C → M ⊗[R] C`. -/
+theorem coact_mem_range_rTensor_of_forall_apply_eq {R C M N : Type*} [CommRing R]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Projective R C] [AddCommGroup M]
+    [Module R M] [Comodule R C M] [AddCommMonoid N] [Module R N] {ι : Type*}
+    (T : ι → Comodule.Hom R C M M) (i : N →ₗ[R] M)
+    (hi : ∀ m, (∀ j, T j m = m) → m ∈ LinearMap.range i) {m : M} (hm : ∀ j, T j m = m) :
+    coact (R := R) (C := C) m ∈ LinearMap.range (i.rTensor C) := by
+  -- Subtraction in `C` is used only in the proof.
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
+  have h := (TensorProduct.forall_lTensor_eq_zero_iff_mem_range (M := C)
+    (fun j ↦ (T j).toLinearMap - LinearMap.id)
+    (TensorProduct.comm R M C (coact (R := R) (C := C) m))).mp fun j ↦ by
+      rw [LinearMap.lTensor_sub, LinearMap.sub_apply, ← LinearMap.comm_comp_rTensor_comp_comm_eq]
+      simp [Comodule.Hom.map_coact_apply, LinearMap.rTensor_def, hm]
+  obtain ⟨y, hy⟩ := h
+  rw [← (TensorProduct.comm R M C).symm_apply_apply (coact (R := R) (C := C) m), ← hy]
+  clear hy
+  induction y with
+  | add y z hy hz => simpa only [map_add] using add_mem hy hz
+  | tmul c x =>
+    obtain ⟨n, hn⟩ := hi x fun j ↦ by
+      simpa [sub_eq_zero] using (Submodule.mem_iInf _).mp x.property j
+    exact ⟨n ⊗ₜ c, by simpa using congrArg (· ⊗ₜ[R] c) hn⟩
 
 end TauCeti.Comodule

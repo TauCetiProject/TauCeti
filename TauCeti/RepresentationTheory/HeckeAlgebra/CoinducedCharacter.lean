@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Coinduced.Spherical
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
+import Mathlib.Algebra.Algebra.Opposite
+import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
+
+/-!
+# The spherical Hecke character of a coinduced representation
+
+Suppose `G = B K` and the representation `σ` of `B` on its coefficient ring is trivial
+on `B ∩ K`. Evaluation at the identity identifies the `K`-fixed vectors in the coinduction
+of `σ` with the coefficient ring. The Hecke action on this line gives an algebra character.
+
+For the unramified principal series, `σ` acts by the inducing character times the positive
+square root of the modular character. The value of the Hecke character is the sum of the
+Hecke function times the normalized spherical vector over `G ⧸ K`.
+-/
+
+public noncomputable section
+
+namespace Representation
+
+open scoped Pointwise
+open Subgroup.HeckeFunctionAlgebra
+
+variable {G A : Type*} [Group G] [CommSemiring A] {B K : Subgroup G}
+  (σ : Representation A B A) (hBK : ∀ g : G, ∃ b ∈ B, ∃ k ∈ K, g = b * k)
+  (hσ : ∀ b : B, (b : G) ∈ K → σ b = 1)
+
+/-- The character through which the Hecke algebra at `K` acts on the `K`-fixed line
+in the representation coinduced from `σ`. -/
+def coindHeckeCharacter : K.HeckeFunctionAlgebra A →ₐ[A] A :=
+  ((AlgEquiv.toOpposite A A).trans (AlgEquiv.moduleEndSelf A)).symm.toAlgHom.comp <|
+    ((σ.coindSphericalEquiv hBK hσ).conjAlgEquiv A).toAlgHom.comp <|
+      (σ.coind B.subtype).heckeAction K
+
+theorem coindHeckeCharacter_apply (f : K.HeckeFunctionAlgebra A) :
+    σ.coindHeckeCharacter hBK hσ f = σ.coindSphericalEquiv hBK hσ
+      ((σ.coind B.subtype).heckeAction K f ((σ.coindSphericalEquiv hBK hσ).symm 1)) :=
+  (rfl)
+
+/-- A Hecke operator acts on every spherical vector by the corresponding scalar. -/
+theorem heckeAction_coind_apply (f : K.HeckeFunctionAlgebra A)
+    (v : ↥(weightSpace ((σ.coind B.subtype).comp K.subtype) 1)) :
+    (σ.coind B.subtype).heckeAction K f v = σ.coindHeckeCharacter hBK hσ f • v := by
+  let e := σ.coindSphericalEquiv hBK hσ
+  have hv : v = e v • e.symm 1 := by rw [← map_smul, smul_eq_mul, mul_one, e.symm_apply_apply]
+  apply e.injective
+  rw [map_smul, smul_eq_mul, mul_comm, coindHeckeCharacter_apply]
+  calc
+    _ = e ((σ.coind B.subtype).heckeAction K f (e v • e.symm 1)) := by rw [← hv]
+    _ = _ := by rw [map_smul, map_smul, smul_eq_mul]
+
+/-- The Hecke character is the sum of the Hecke function times the normalized spherical
+vector over the left cosets of `K`. -/
+theorem coindHeckeCharacter_eq_finsum (f : K.HeckeFunctionAlgebra A) :
+    σ.coindHeckeCharacter hBK hσ f =
+      ∑ᶠ q : G ⧸ K, f q.out * ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val q.out := by
+  rw [coindHeckeCharacter_apply, coindSphericalEquiv_apply, coe_heckeAction_apply,
+    ← heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
+    heckeOperator_coind_apply f.isHeckeFunction.finite_support]
+  simp only [one_mul, smul_eq_mul]
+
+/-- The character at the indicator of `K g K` is the sum of the normalized spherical
+vector over any representatives for the cosets `x K` in `K g K`. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset {g : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {ι : Type*} [Fintype ι]
+    {r : ι → G} (hr : K.IsCosetSystem K g r) :
+    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A g) =
+      ∑ i, ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val (r i) := by
+  let v := (σ.coindSphericalEquiv hBK hσ).symm 1
+  rw [coindHeckeCharacter_apply, coindSphericalEquiv_apply, coe_heckeAction_apply,
+    ← heckeOperator_apply_eq_heckeOp _ (indicatorDoubleCoset K A g).isHeckeFunction.finite_support,
+    coe_indicatorDoubleCoset, ← doubleCosetOperator_def,
+    doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hr v.property,
+    finsum_eq_sum_of_fintype, ← σ.coindEvalOne_apply B.subtype, map_sum]
+  simp only [coindEvalOne_apply, coe_coind_apply, one_mul, v]
+
+end Representation

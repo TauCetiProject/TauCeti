@@ -11,9 +11,9 @@ public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.ProductMeasure
 
+import TauCeti.Analysis.SpecificLimits.NatCastDivSub
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Cylinder
 import TauCeti.Probability.ProductMeasure
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Truncations of size-conditioned Bienaymé–Galton–Watson trees
@@ -72,10 +72,6 @@ theorem mul_sizeConditionedLaw_truncate_eq (ν : Measure ℕ) [IsProbabilityMeas
         (infinitePi fun _ : ℕ ↦ ν)[|{x : ℕ → ℕ |
           ∑ i ∈ Finset.range ((t.degreesDepthLT h).length + m), x i + 1 =
             (t.degreesDepthLT h).length + m}] (PiNat.wordCylinder (t.degreesDepthLT h)) := by
-  have hmeas : MeasurableSet {x : ℕ → ℕ |
-      ∑ i ∈ Finset.range ((t.degreesDepthLT h).length + m), x i + 1 =
-        (t.degreesDepthLT h).length + m} :=
-    measurableSet_eq_fun (by fun_prop) measurable_const
   have hsum := t.sum_degreesDepthLT_add_one h
   -- The numbers after `d` complete the sum exactly when they are the degrees of a forest of
   -- `t.generationSize h` trees with `m` vertices.
@@ -85,26 +81,9 @@ theorem mul_sizeConditionedLaw_truncate_eq (ν : Measure ℕ) [IsProbabilityMeas
     ext x
     simp only [Set.mem_ofPred_eq]
     omega
-  have hZ : ∑' x : {x : Fin ((t.degreesDepthLT h).length + m) → ℕ //
-      (∑ i, x i) + 1 = (t.degreesDepthLT h).length + m}, ∏ i, ν {x.val i} =
-        ((t.degreesDepthLT h).length + m : ℕ) *
-          partitionFunction (fun k ↦ ν {k}) ((t.degreesDepthLT h).length + m) :=
-    (mul_partitionFunction_eq_tsum_prod (fun k ↦ ν {k}) _).symm
-  rw [sizeConditionedLaw_def, mul_simplyGeneratedLaw_truncate_eq _ ht, cond_apply hmeas,
-    Set.inter_comm, infinitePi_wordCylinder_inter_setOf_sum_range_add_eq, hset,
-    infinitePi_setOf_sum_range_add_eq, infinitePi_setOf_sum_range_add_eq, hZ]
-  obtain hn | hn := eq_or_ne ((t.degreesDepthLT h).length + m) 0
-  · -- Without vertices there is no tree, and no word of length `0` has the required sum.
-    obtain rfl : m = 0 := by omega
-    have : IsEmpty {x : Fin 0 → ℕ // (∑ i, x i) + t.generationSize h = 0} :=
-      ⟨fun x ↦ by
-        have := x.property
-        omega⟩
-    simp
-  · have hn' : (((t.degreesDepthLT h).length + m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
-    rw [ENNReal.mul_inv (.inl hn') (.inl (ENNReal.natCast_ne_top _)), div_eq_mul_inv]
-    -- The factor `n` of the right side cancels the one in the probability of the condition.
-    exact (ENNReal.mul_inv_cancel_left hn' (ENNReal.natCast_ne_top _)).symm.trans (by ring)
+  rw [sizeConditionedLaw_def, mul_simplyGeneratedLaw_truncate_eq _ ht, mul_assoc,
+    natCast_mul_cond_wordCylinder, hset, infinitePi_setOf_sum_range_add_eq]
+  simp only [mul_div_assoc]
 
 /-- The cylinder formula in divided form (Janson, Lemma 14.9). Let `t` be a plane tree of height at
 most `h`, with `ℓ` vertices of depth less than `h`. For `n > ℓ` the BGW tree conditioned to have
@@ -140,20 +119,9 @@ theorem tendsto_sizeConditionedLaw_truncate {ι : Type*} {l : Filter ι} (ν : M
         (𝓝 c)) :
     Tendsto (fun i ↦ ν.sizeConditionedLaw (n i) {s | s.toLocallyFinite.truncate h = t}) l
       (𝓝 (t.generationSize h * c)) := by
-  have hratio : Tendsto (fun k : ℕ ↦ (k : ℝ≥0∞) / (k - (t.degreesDepthLT h).length : ℕ)) atTop
-      (𝓝 1) := by
-    rw [← tendsto_add_atTop_iff_nat (t.degreesDepthLT h).length]
-    have h₀ : Tendsto (fun k : ℕ ↦ 1 + ((t.degreesDepthLT h).length : ℝ≥0∞) / k) atTop
-        (𝓝 (1 + 0)) :=
-      tendsto_const_nhds.add
-        (ENNReal.tendsto_const_div_atTop_nhds_zero_nat (ENNReal.natCast_ne_top _))
-    rw [add_zero] at h₀
-    refine h₀.congr' ((eventually_ne_atTop 0).mono fun k hk ↦ ?_)
-    dsimp only
-    rw [Nat.add_sub_cancel, Nat.cast_add, ENNReal.add_div,
-      ENNReal.div_self (Nat.cast_ne_zero.2 hk) (ENNReal.natCast_ne_top _)]
   have hmul := ENNReal.Tendsto.const_mul (a := (t.generationSize h : ℝ≥0∞))
-    (ENNReal.Tendsto.mul (hratio.comp hn) (.inl one_ne_zero) hc (.inr ENNReal.one_ne_top))
+    (ENNReal.Tendsto.mul ((ENNReal.tendsto_natCast_div_natCast_sub_atTop
+      (t.degreesDepthLT h).length).comp hn) (.inl one_ne_zero) hc (.inr ENNReal.one_ne_top))
     (.inr (ENNReal.natCast_ne_top _))
   rw [one_mul] at hmul
   refine hmul.congr' ?_
