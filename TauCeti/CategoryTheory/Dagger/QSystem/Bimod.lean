@@ -109,6 +109,14 @@ private theorem coactLeft_comp_actLeft [IsQSystem Q.X] (N : Bimod Q R) :
   simp only [coactLeft, Category.assoc, ← Bimod.left_assoc, ← comp_whiskerRight_assoc,
     IsQSystem.dagger_mul_comp_mul, Category.comp_id, Bimod.one_actLeft, Iso.inv_hom_id]
 
+/-- Naturality of the coaction: precomposing it with `g : Z ⟶ Y` moves `g` past `m†i`, onto the
+action. -/
+private theorem comp_coactLeft (N : Bimod Q R) {Z : C} (g : Z ⟶ N.X) :
+    g ≫ coactLeft N = (λ_ Z).inv ≫ (η[Q.X] ≫ dagger μ[Q.X]) ▷ Z ≫ (α_ Q.X Q.X Z).hom ≫
+      Q.X ◁ (Q.X ◁ g ≫ N.actLeft) := by
+  rw [coactLeft, leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
+    associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp]
+
 /-- The coaction is a map of left modules:
 `(1 ⊗ λ)(m†i ⊗ 1) λ = (m ⊗ 1)(1 ⊗ (1 ⊗ λ)(m†i ⊗ 1))`, both sides being `(1 ⊗ λ)(m† ⊗ 1)`. -/
 private theorem actLeft_comp_coactLeft [DaggerMonoidalCategory C] [DaggerFrobeniusObj Q.X]
@@ -119,8 +127,7 @@ private theorem actLeft_comp_coactLeft [DaggerMonoidalCategory C] [DaggerFrobeni
   calc
     _ = ((λ_ Q.X).inv ≫ (η[Q.X] ≫ dagger μ[Q.X]) ▷ Q.X ≫ (α_ Q.X Q.X Q.X).hom ≫
           Q.X ◁ μ[Q.X]) ▷ N.X ≫ (α_ Q.X Q.X N.X).hom ≫ Q.X ◁ N.actLeft := by
-      rw [coactLeft, leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
-        associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, hl]
+      rw [comp_coactLeft, hl]
       monoidal
     _ = ((ρ_ Q.X).inv ≫ Q.X ◁ (η[Q.X] ≫ dagger μ[Q.X]) ≫ (α_ Q.X Q.X Q.X).inv ≫
           μ[Q.X] ▷ Q.X) ▷ N.X ≫ (α_ Q.X Q.X N.X).hom ≫ Q.X ◁ N.actLeft := by
@@ -136,8 +143,7 @@ private theorem actRight_comp_coactLeft (N : Bimod Q R) :
     N.actRight ≫ coactLeft N = coactLeft N ▷ R.X ≫ (α_ Q.X N.X R.X).hom ≫ Q.X ◁ N.actRight := by
   have hm : Q.X ◁ N.actRight ≫ N.actLeft = (α_ _ _ _).inv ≫ N.actLeft ▷ R.X ≫ N.actRight := by
     simp [Bimod.middle_assoc]
-  rw [coactLeft, leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
-    associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp, hm]
+  rw [comp_coactLeft, hm, coactLeft]
   monoidal
 
 end Coaction
@@ -306,6 +312,19 @@ theorem balancedProjector_def : balancedProjector M N =
     M.X ◁ ((λ_ N.X).inv ≫ (η[Q.X] ≫ dagger μ[Q.X]) ▷ N.X ≫ (α_ Q.X Q.X N.X).hom ≫
       Q.X ◁ N.actLeft) ≫ (α_ M.X Q.X N.X).inv ≫ M.actRight ▷ N.X := (rfl)
 
+/-- The balanced projector in terms of the coaction of `Q` on `Y`. -/
+private theorem balancedProjector_eq_coactLeft : balancedProjector M N =
+    M.X ◁ coactLeft N ≫ (α_ M.X Q.X N.X).inv ≫ M.actRight ▷ N.X := by
+  rw [balancedProjector_def, coactLeft]
+
+/-- Naturality of the balanced projector: precomposing it with `h ⊗ 1`, for `h : Z ⟶ X`, moves `h`
+past the coaction, onto the right action. -/
+private theorem whiskerRight_comp_balancedProjector {Z : C} (h : Z ⟶ M.X) :
+    h ▷ N.X ≫ balancedProjector M N =
+      Z ◁ coactLeft N ≫ (α_ Z Q.X N.X).inv ≫ (h ▷ Q.X ≫ M.actRight) ▷ N.X := by
+  rw [balancedProjector_eq_coactLeft, ← whisker_exchange_assoc,
+    associator_inv_naturality_left_assoc, ← comp_whiskerRight]
+
 /-- For a dagger Frobenius bimodule `Y` the balanced projector is `(ρ_X ⊗ 1)(1 ⊗ λ_Y†)`. -/
 theorem balancedProjector_eq_whiskerLeft_dagger_actLeft [DaggerFrobeniusBimod N] :
     balancedProjector M N = M.X ◁ dagger N.actLeft ≫ (α_ M.X Q.X N.X).inv ≫ M.actRight ▷ N.X := by
@@ -339,13 +358,12 @@ theorem actRight_whiskerRight_comp_balancedProjector [DaggerMonoidalCategory C]
   calc
     _ = (M.X ⊗ Q.X) ◁ coactLeft N ≫ (α_ (M.X ⊗ Q.X) Q.X N.X).inv ≫
         ((α_ M.X Q.X Q.X).hom ≫ M.X ◁ μ[Q.X] ≫ M.actRight) ▷ N.X := by
-      rw [balancedProjector_def, ← coactLeft, ← whisker_exchange_assoc,
-        associator_inv_naturality_left_assoc, ← comp_whiskerRight, hρ]
+      rw [whiskerRight_comp_balancedProjector, hρ]
     _ = (α_ M.X Q.X N.X).hom ≫ M.X ◁ (Q.X ◁ coactLeft N ≫ (α_ Q.X Q.X N.X).inv ≫
         μ[Q.X] ▷ N.X) ≫ (α_ M.X Q.X N.X).inv ≫ M.actRight ▷ N.X := by
       monoidal
     _ = _ := by
-      rw [← actLeft_comp_coactLeft, balancedProjector_def, ← coactLeft,
+      rw [← actLeft_comp_coactLeft, balancedProjector_eq_coactLeft,
         MonoidalCategory.whiskerLeft_comp_assoc]
 
 /-- A morphism out of `X ⊗ Y` which identifies the right action of the Q-system `Q` on `X` with its
@@ -353,7 +371,7 @@ left action on `Y` absorbs the balanced projector. -/
 theorem balancedProjector_comp_of_balanced [IsQSystem Q.X] {W : C} {f : M.X ⊗ N.X ⟶ W}
     (hf : M.actRight ▷ N.X ≫ f = (α_ M.X Q.X N.X).hom ≫ M.X ◁ N.actLeft ≫ f) :
     balancedProjector M N ≫ f = f := by
-  rw [balancedProjector_def, ← coactLeft, Category.assoc, Category.assoc, hf,
+  rw [balancedProjector_eq_coactLeft, Category.assoc, Category.assoc, hf,
     Iso.inv_hom_id_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, coactLeft_comp_actLeft,
     MonoidalCategory.whiskerLeft_id, Category.id_comp]
 
@@ -381,10 +399,9 @@ theorem actLeft_whiskerRight_comp_balancedProjector :
   calc
     _ = (α_ P.X M.X N.X).inv ≫ (P.X ⊗ M.X) ◁ coactLeft N ≫ (α_ (P.X ⊗ M.X) Q.X N.X).inv ≫
         ((α_ P.X M.X Q.X).hom ≫ P.X ◁ M.actRight ≫ M.actLeft) ▷ N.X := by
-      rw [balancedProjector_def, ← coactLeft, ← whisker_exchange_assoc,
-        associator_inv_naturality_left_assoc, ← comp_whiskerRight, hm]
+      rw [whiskerRight_comp_balancedProjector, hm]
     _ = _ := by
-      rw [balancedProjector_def, ← coactLeft]
+      rw [balancedProjector_eq_coactLeft]
       monoidal
 
 /-- The balanced projector commutes with the right action of `R` on `X ⊗ Y`. -/
@@ -395,12 +412,12 @@ theorem whiskerLeft_actRight_comp_balancedProjector :
   calc
     _ = (α_ M.X N.X R.X).hom ≫ M.X ◁ (coactLeft N ▷ R.X ≫ (α_ Q.X N.X R.X).hom) ≫
         (α_ M.X Q.X (N.X ⊗ R.X)).inv ≫ M.actRight ▷ (N.X ⊗ R.X) ≫ M.X ◁ N.actRight := by
-      rw [balancedProjector_def, ← coactLeft, ← MonoidalCategory.whiskerLeft_comp_assoc,
+      rw [balancedProjector_eq_coactLeft, ← MonoidalCategory.whiskerLeft_comp_assoc,
         actRight_comp_coactLeft]
       simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
       rw [associator_inv_naturality_right_assoc, whisker_exchange]
     _ = _ := by
-      rw [balancedProjector_def, ← coactLeft]
+      rw [balancedProjector_eq_coactLeft]
       monoidal
 
 /-- A splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector over a Q-system is a split
@@ -420,12 +437,12 @@ def isSplitCoequalizerOfBalancedProjector [DaggerMonoidalCategory C] [IsQSystem 
     rw [Category.assoc, Iso.inv_hom_id_assoc, ← MonoidalCategory.whiskerLeft_comp,
       coactLeft_comp_actLeft, MonoidalCategory.whiskerLeft_id]
   leftSection_top := by
-    rw [hrs, balancedProjector_def, ← coactLeft, Category.assoc]
+    rw [hrs, balancedProjector_eq_coactLeft, Category.assoc]
 
 /-- The range of a splitting `r ≫ s = p`, `s ≫ r = 1` of the balanced projector over a Q-system is
 isomorphic to the coequalizer `X ⊗_Q Y` underlying Mathlib's `Bimod.tensorBimod`, by `s` followed by
-the quotient map. It is the only isomorphism carrying `r` to the quotient map
-(`Bimod.comp_isoTensorBimodXOfBalancedProjector_hom`,
+the quotient map (`Bimod.isoTensorBimodXOfBalancedProjector_hom`). It is the only isomorphism
+carrying `r` to the quotient map (`Bimod.comp_isoTensorBimodXOfBalancedProjector_hom`,
 `Bimod.eq_isoTensorBimodXOfBalancedProjector`). -/
 noncomputable def isoTensorBimodXOfBalancedProjector [DaggerMonoidalCategory C] [IsQSystem Q.X]
     [HasCoequalizers C] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
@@ -439,6 +456,22 @@ noncomputable def isoTensorBimodXOfBalancedProjector [DaggerMonoidalCategory C] 
     rw [tensorπ_tensorDesc_assoc, ← Category.assoc, hrs,
       (balancedProjector_comp_eq_self_iff M N).2 (tensorπ_condition M N), Category.comp_id]
 
+/-- The isomorphism `Bimod.isoTensorBimodXOfBalancedProjector` is `s` followed by the quotient map
+onto `X ⊗_Q Y`. -/
+theorem isoTensorBimodXOfBalancedProjector_hom [DaggerMonoidalCategory C] [IsQSystem Q.X]
+    [HasCoequalizers C] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
+    (hrs : r ≫ s = balancedProjector M N) :
+    (isoTensorBimodXOfBalancedProjector M N r s hsr hrs).hom = s ≫ tensorπ M N := (rfl)
+
+/-- The inverse of `Bimod.isoTensorBimodXOfBalancedProjector` carries the quotient map onto
+`X ⊗_Q Y` to `r`. -/
+@[reassoc (attr := simp)]
+theorem tensorπ_comp_isoTensorBimodXOfBalancedProjector_inv [DaggerMonoidalCategory C]
+    [IsQSystem Q.X] [HasCoequalizers C] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X)
+    (hsr : s ≫ r = 𝟙 W) (hrs : r ≫ s = balancedProjector M N) :
+    tensorπ M N ≫ (isoTensorBimodXOfBalancedProjector M N r s hsr hrs).inv = r :=
+  tensorπ_tensorDesc r _
+
 /-- The isomorphism `Bimod.isoTensorBimodXOfBalancedProjector` carries `r` to the quotient map onto
 `X ⊗_Q Y`. -/
 @[reassoc (attr := simp)]
@@ -446,8 +479,7 @@ theorem comp_isoTensorBimodXOfBalancedProjector_hom [DaggerMonoidalCategory C] [
     [HasCoequalizers C] {W : C} (r : M.X ⊗ N.X ⟶ W) (s : W ⟶ M.X ⊗ N.X) (hsr : s ≫ r = 𝟙 W)
     (hrs : r ≫ s = balancedProjector M N) :
     r ≫ (isoTensorBimodXOfBalancedProjector M N r s hsr hrs).hom = tensorπ M N := by
-  simp only [isoTensorBimodXOfBalancedProjector]
-  rw [← Category.assoc, hrs,
+  rw [isoTensorBimodXOfBalancedProjector_hom, ← Category.assoc, hrs,
     (balancedProjector_comp_eq_self_iff M N).2 (tensorπ_condition M N)]
 
 /-- An isomorphism carrying `r` to the quotient map onto `X ⊗_Q Y` is
@@ -461,7 +493,8 @@ theorem eq_isoTensorBimodXOfBalancedProjector [DaggerMonoidalCategory C] [IsQSys
     ← comp_isoTensorBimodXOfBalancedProjector_hom M N r s hsr hrs, reassoc_of% hsr]
 
 /-- In a dagger category with unitary splittings the balanced projector of dagger Frobenius
-bimodules over a Q-system is the range projection `v†v` of an isometry `v`, `v v† = 1`. By
+bimodules over a Q-system is the range projection `v v†` of an isometry `v`, `v†v = 1`; in
+diagrammatic order these are `dagger v ≫ v` and `v ≫ dagger v = 𝟙 W`. By
 `Bimod.isSplitCoequalizerOfBalancedProjector`, `v†` is then a split coequalizer of the two actions
 of `Q`. -/
 theorem exists_isometry_dagger_comp_eq_balancedProjector [DaggerMonoidalCategory C]
