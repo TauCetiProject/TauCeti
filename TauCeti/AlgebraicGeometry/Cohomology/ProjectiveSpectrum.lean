@@ -240,7 +240,8 @@ theorem isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAff
     obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hle y.property)
     -- `(p ⁻¹ᵁ W).ι y` is `y` viewed as a point of `X`.
     have : y ∈ ⨆ j, ((p ⁻¹ᵁ W).ι ≫ f) ⁻¹ᵁ Proj.basicOpen 𝒜 (a j) :=
-      TopologicalSpace.Opens.mem_iSup.mpr ⟨j, hj⟩
+      TopologicalSpace.Opens.mem_iSup.mpr ⟨j, by
+        rwa [Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply, Scheme.Opens.ι_apply (p ⁻¹ᵁ W) y]⟩
     simpa only [Finset.mem_univ, iSup_pos] using this
   choose W _ hsW hzero using key
   exact (p.isZero_higherDirectImage_iff_of_iSup_eq_top W

@@ -8,11 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Dimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.RingTheory.LocalRing.Spectrum
 import TauCeti.Topology.KrullDimension.ClosedCover
 
 /-!
@@ -32,7 +32,7 @@ Over a Noetherian local domain `A` of positive dimension, the closed fibre of a 
 the punctured spectrum, which is a nonempty open since a modification is dominant. So the closed
 fibre has dimension below that of `A`
 (`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_fiber_closedPoint_lt`); for
-`dim A = 2` it is a curve, the exceptional locus of the modification.
+`dim A = 2` it has dimension at most one.
 
 ## Main results
 
@@ -73,10 +73,9 @@ theorem topologicalKrullDim_fiber_closedPoint_lt {A : Type u} [CommRing A] [IsLo
   have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType p
   have := Scheme.Birational.irreducibleSpace (birational p)
   have hc := (IsLocalRing.isClosed_singleton_closedPoint A).isOpen_compl
-  -- The punctured spectrum is nonempty: `A` is not a field, so `⊥` is a prime other than `𝔪`.
-  have hne : ({IsLocalRing.closedPoint A}ᶜ : Set (Spec (.of A))).Nonempty := by
-    refine ⟨⟨⊥, Ideal.isPrime_bot⟩, fun h ↦ hA.ne' (ringKrullDim_eq_zero_of_isField ?_)⟩
-    exact IsLocalRing.isField_iff_maximalIdeal_eq.mpr (congrArg PrimeSpectrum.asIdeal h).symm
+  -- The punctured spectrum is nonempty, since `A` has positive dimension.
+  have hne : ({IsLocalRing.closedPoint A}ᶜ : Set (Spec (.of A))).Nonempty :=
+    (TauCeti.IsLocalRing.dense_compl_singleton_closedPoint_iff.mpr hA).nonempty
   -- Its preimage is a nonempty, hence dense, open of the irreducible scheme `X`, and the closed
   -- fibre is the complement.
   obtain ⟨x, hx⟩ := p.denseRange.exists_mem_open hc hne

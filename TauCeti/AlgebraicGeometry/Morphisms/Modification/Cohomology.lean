@@ -30,7 +30,7 @@ For a modification `p : X ⟶ Spec A` of a Noetherian local domain `A` of dimens
 fibre has dimension at most one, so when `X` is projective over `A`, or more generally has an
 affine morphism to a projective spectrum, quasi-coherent cohomology on `X` vanishes in degrees at
 least two
-(`TauCeti.AlgebraicGeometry.IsModification.subsingleton_cohomology_of_isAffineHom_to_proj`).
+(`IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`).
 For a further modification `g : X' ⟶ X`, the vanishing of `H²(X, 𝒪_X)` makes the last map
 `H¹(X', 𝒪_{X'}) ⟶ H⁰(X, R¹ g_* 𝒪_{X'})` of the five-term exact sequence of the Leray spectral
 sequence surjective, as in the short exact sequence of Stacks, Lemma 54.8.1 (0AXF).
@@ -40,7 +40,7 @@ sequence surjective, as in the short exact sequence of Stacks, Lemma 54.8.1 (0AX
 * `TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`: pullback is
   injective on the first cohomology of the structure sheaf along a modification with reduced
   source of a normal integral scheme.
-* `TauCeti.AlgebraicGeometry.IsModification.subsingleton_cohomology_of_isAffineHom_to_proj`: on a
+* `IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`: on a
   modification of a Noetherian local domain `A` with an affine morphism to a projective spectrum,
   quasi-coherent cohomology vanishes in every positive degree at least `dim A`.
 
@@ -78,8 +78,9 @@ Let `A` be a Noetherian local domain and `p : X ⟶ Spec A` a modification from 
 with an affine morphism to a projective spectrum, as for a scheme projective over `A`. Then every
 quasi-coherent sheaf on `X` has vanishing cohomology in each degree `q ≠ 0` with `dim A ≤ q`. For
 `dim A = 2` these are the degrees `q ≥ 2`. -/
-theorem subsingleton_cohomology_of_isAffineHom_to_proj {A : Type u} [CommRing A] [IsLocalRing A]
-    [IsNoetherianRing A] [IsDomain A] [IsReduced X] (p : X ⟶ Spec (.of A)) [IsModification p]
+theorem subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj {A : Type u}
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsReduced X]
+    (p : X ⟶ Spec (.of A)) [IsModification p]
     {B : Type u} {σ : Type*} [CommRing B] [SetLike σ B] [AddSubgroupClass σ B] {𝒜 : ℕ → σ}
     [GradedRing 𝒜]
     (f : X ⟶ Proj 𝒜) [IsAffineHom f] (F : X.Modules) [F.IsQuasicoherent] {q : ℕ}
