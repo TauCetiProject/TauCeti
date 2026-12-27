@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 public import TauCeti.RepresentationTheory.Spin.HalfSpin.Weight
 public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.CartanWeights
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # Weight filtrations on the even half-spin module of type `D`
@@ -27,9 +28,9 @@ coordinate. Put `A = ½ ∑ᵢ aᵢ`. For even `r` the top step of the filtratio
 reached exactly at `A`, the weight of `e_univ`, while for `h_II` it is reached exactly at
 `A - a_r`: an even set cannot match the sign pattern of `h_II`, which has an odd number of positive
 signs, so it loses at least the smallest coordinate. Hence the two filtrations have different
-dimensions in degree `A - a_r`, while on the standard module `K^(ι ⊕ ι)` they agree, the two
-elements having the same eigenvalues there. For the partition `(4, 4)` of `8`, `a = (3, 3, 1, 1)`,
-and the two top degrees are `4` and `3`.
+dimensions in degree `A - a_r`, while on the standard module `K^(ι ⊕ ι)` their dimensions agree
+in every degree, the two elements having the same eigenvalues with multiplicity there. For the
+partition `(4, 4)` of `8`, `a = (3, 3, 1, 1)`, and the two top degrees are `4` and `3`.
 
 ## Main results
 
@@ -73,12 +74,11 @@ theorem typeDWeightEquiv_spinWeight_typeDDiagonalEquiv_intCast {K ι : Type*} [C
   have hentry (i : ι) : ((typeDDiagonalEquiv fun i ↦ (d i : K) : typeDDiagonalCartan K ι) :
       Matrix (ι ⊕ ι) (ι ⊕ ι) K) (.inl i) (.inl i) = d i := by
     rw [← typeDDiagonalEquiv_symm_apply, LinearEquiv.symm_apply_apply]
-  have hhalf : (⅟2 : K) + ⅟2 = 1 := by rw [← two_mul, mul_invOf_self]
   have hterm (i : ι) : spinWeight K s i * (d i : K) =
       (if i ∈ s then (d i : K) else 0) - ⅟2 * d i := by
     by_cases hi : i ∈ s
     · rw [spinWeight_of_mem hi, ite_eq_left hi]
-      linear_combination (d i : K) * hhalf
+      linear_combination (d i : K) * invOf_two_add_invOf_two (R := K)
     · rw [spinWeight_of_notMem hi, ite_eq_right hi]
       ring
   have hsum : (∑ i, (d i : K)) = 2 * m := by
@@ -166,9 +166,7 @@ over, and leaves it unchanged otherwise. -/
 private theorem sum_update_neg (a : ι → ℤ) (j : ι) (s : Finset ι) :
     ∑ i ∈ s, Function.update a j (-a j) i = ∑ i ∈ s, a i - if j ∈ s then 2 * a j else 0 := by
   split_ifs with hjs
-  · rw [Finset.sum_update_of_mem hjs, ← Finset.add_sum_erase s a hjs,
-      Finset.sdiff_singleton_eq_erase]
-    ring
+  · linarith [Finset.sum_update_add_apply_of_mem hjs a (-a j)]
   · rw [Finset.sum_update_of_notMem hjs, sub_zero]
 
 /-- In even rank, after changing the sign of a smallest nonnegative coordinate `a_j`, a partial sum
@@ -219,8 +217,8 @@ theorem weightFiltration_typeDSpinPlusLieRep_update_neg_eq_top_iff {a : ι → �
 let `a_j > 0` be a smallest one, so that all of them are positive. Then the weight filtrations on
 the even half-spin module of `diag(a, -a)` and of the element obtained by changing the sign of
 `a_j` have different dimensions in degree `A - a_j`. This is how `S⁺` separates the two classes
-of `sl₂`-triples attached to a very even partition, which have the same filtration on the standard
-module. -/
+of `sl₂`-triples attached to a very even partition, whose filtrations on the standard module have
+the same dimensions in every degree. -/
 theorem finrank_weightFiltration_typeDSpinPlusLieRep_lt_update_neg {a : ι → ℤ}
     (hι : Even (Fintype.card ι)) {A : ℤ} (hA : ∑ i, a i = 2 * A) {j : ι}
     (hj : ∀ i, a j ≤ a i) (hj₀ : 0 < a j) :
