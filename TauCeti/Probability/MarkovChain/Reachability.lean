@@ -22,6 +22,10 @@ reaching it.
 
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
+
+On any state space with measurable singletons, countable or not, the chain started at `x` almost
+surely never visits `y` exactly when `x` does not reach `y`
+(`ProbabilityTheory.Kernel.ae_forall_ne_iff_not_reaches`).
 -/
 
 public section
@@ -71,6 +75,16 @@ theorem ae_forall_reaches (κ : Kernel S S) [IsMarkovKernel κ]
   induction n, hmn using Nat.le_induction with
   | base => exact Reaches.refl _
   | succ n _ ih => exact ih.trans (reaches_of_pos (pos_iff_ne_zero.2 (hw n)))
+
+omit [Countable S] in
+/-- The chain started at `x` almost surely never visits `y` exactly when `x` does not reach `y`. -/
+theorem ae_forall_ne_iff_not_reaches {κ : Kernel S S} [IsMarkovKernel κ] {x y : S} :
+    (∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ∀ n, ω n ≠ y) ↔ ¬ κ.Reaches x y := by
+  rw [ae_all_iff, reaches_def, not_exists]
+  refine forall_congr' fun n => ?_
+  rw [ae_iff, ← Measure.dirac_bind (κ ^ n).measurable x,
+    ← Measure.markovChainLaw_setOf_apply_eq_comp]
+  simp
 
 /-- Absorption is permanent: if one step of `κ` keeps the state `a` fixed, almost every chain path
 that is at `a` at some time stays at `a` at every later time. -/
