@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.Generator
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.Ext.Basic
 
@@ -111,22 +112,17 @@ variable {R : Type u} [CommRing R] {N M : ModuleCat.{v} R}
 
 section Annihilator
 
-/-- An element of the annihilator of `M` acts by zero on the identity of `M`. -/
-private theorem smul_id_eq_zero_of_mem_annihilator {r : R} (hr : r ∈ Module.annihilator R M) :
-    r • 𝟙 M = 0 := by
-  simp [← ModuleCat.lsmul_eq_smul_id, Module.mem_annihilator_iff_lsmul_eq_zero.mp hr]
-
 variable [HasExt.{w} (ModuleCat.{v} R)]
 
 /-- An element of the annihilator of `N` acts by zero on `Ext N M n`. -/
 theorem Ext.smul_eq_zero_of_mem_annihilator_left {r : R} (hr : r ∈ Module.annihilator R N)
     {n : ℕ} (x : Ext.{w} N M n) : r • x = 0 :=
-  Ext.smul_eq_zero_of_smul_id_eq_zero_left (smul_id_eq_zero_of_mem_annihilator hr) x
+  Ext.smul_eq_zero_of_smul_id_eq_zero_left (ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2 hr) x
 
 /-- An element of the annihilator of `M` acts by zero on `Ext N M n`. -/
 theorem Ext.smul_eq_zero_of_mem_annihilator_right {r : R} (hr : r ∈ Module.annihilator R M)
     {n : ℕ} (x : Ext.{w} N M n) : r • x = 0 :=
-  Ext.smul_eq_zero_of_smul_id_eq_zero (smul_id_eq_zero_of_mem_annihilator hr) x
+  Ext.smul_eq_zero_of_smul_id_eq_zero (ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2 hr) x
 
 end Annihilator
 
