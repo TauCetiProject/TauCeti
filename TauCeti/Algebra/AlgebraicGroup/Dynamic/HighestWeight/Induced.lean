@@ -20,30 +20,32 @@ of `G`. For a character `χ` of a subgroup `B` of `G`, the induced representatio
 consists of the functions `F` on `G` with `F(b g) = χ(b) F(g)`, on which `G` acts by right
 translation. It is the subcomodule `GroupLike.leftWeightSubcomodule` of `H`.
 
-* Let `D(X) → G` factor through `B`, and let `B × U(l) → G` be dominant. Every nonzero
+* Let `D(X) → G` factor through `B`, and suppose that pullback along `B × U(l) → G` is injective
+  on functions (scheme-theoretic dominance). Every nonzero
   subrepresentation of `Ind_B^G χ` has exactly one highest weight, the restriction of `χ` to `D(X)`
   (`BialgHom.isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot`). Here `Spec R` is connected
   and `H` is flat over `R`.
 * In particular, over a field and for `G` smooth and connected, this holds for a character `χ` of
   the opposite dynamic parabolic `P(-l)`, since the big cell `P(-l) × U(l) → G` is dense
   (`BialgHom.isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot`).
-* Over a field, let `G` be smooth and connected, let the image of `D(X)` contain the centralizer
-  `Z(l)`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. A simple
-  representation has the highest weight `x` exactly when it embeds into `Ind_{P(-l)}^G χ`
+* Over a field, let `G` be smooth and connected, let the scheme-theoretic image of `D(X)` contain
+  the centralizer `Z(l)`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. A
+  simple representation has the highest weight `x` exactly when it embeds into `Ind_{P(-l)}^G χ`
   (`BialgHom.isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule`).
 
-For a split connected reductive group with a split maximal torus `T = D(X)` and a cocharacter `ψ`
-that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and `U(l)` is the
-unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique simple
-subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the results
-here this is the simple representation of highest weight `x`. This file does not decide for which
-`x` the representation `∇(x)` is nonzero.
+For a split connected reductive group over a field with a split maximal torus `T = D(X)` and a
+cocharacter `ψ` that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and
+`U(l)` is the unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique
+simple subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the
+results here this is the simple representation of highest weight `x`. This file does not decide
+for which `x` the representation `∇(x)` is nonzero.
 
-The matrix coefficients of a linear functional `φ` satisfying `φ (b m) = χ(b) φ(m)` for
-`b` in `P(-l)` give a morphism into `Ind_{P(-l)}^G χ`. The morphism is injective when the
-representation is simple and the functional is nonzero. When the image of `D(X)`
-contains `Z(l)`, and the weights `y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, such a
-functional is a coordinate along a nonzero vector of weight `x`
+Over a field, the matrix coefficients of a linear functional `φ` satisfying
+`φ (b m) = χ(b) φ(m)` for `b` in `P(-l)` give a morphism into `Ind_{P(-l)}^G χ`. The morphism is
+injective when the representation is simple and the functional is nonzero. Suppose the
+scheme-theoretic image of `D(X)` contains `Z(l)` and `χ` restricts to `x` on `D(X)`. If all weights
+`y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, then for each nonzero vector `v` of weight
+`x` there is such a functional `φ` with `φ v = 1`
 (`BialgHom.exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt`).
 
 ## References
@@ -69,10 +71,13 @@ variable {R H X D : Type*} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] [Comm
   {r : D →ₗc[R] MonoidAlgebra R X}
 
 /-- **The weight of a highest weight vector in an induced representation.** Let `Spec R` be
-connected, let `H` be flat over `R`, let `D(X) → G` factor through `B = Spec D`, and let
-`B × U(l) → G` be dominant, in the sense that a function on `G` is determined by its pullback to
-`B × U(l)`, for the cocharacter `l` of `G` given by `ψ`. The weight of a highest weight vector in
-`Ind_B^G χ` is the restriction of `χ` to `D(X)`. -/
+connected and `H` flat over `R`. Let `f : H → D` and `r : D → R[X]` be coalgebra maps with
+`r ∘ f = π`, and let `χ` be group-like in `D`. Suppose `(f ⊗ q) ∘ Δ` is injective, where `q` is
+restriction to `U(l)` for `l = π.cocharacter ψ`. If a highest weight vector of weight `x` lies in
+`χ.leftWeightSubcomodule f`, then `r χ` is the basis vector indexed by `x`.
+
+When the maps come from `D(X) → B → G` for a subgroup `B = Spec D`, this says that the weight
+of a highest weight vector in `Ind_B^G χ` is the restriction of `χ` to `D(X)`. -/
 theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
     (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
@@ -102,10 +107,14 @@ theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
   rw [hy, MonoidAlgebra.single_left_injective hε h]
 
 /-- **The highest weight of an induced representation.** Let `Spec R` be connected and
-`H` flat over `R`. Let `D(X) → G` factor through `B = Spec D`, and let `B × U(l) → G` be dominant,
-in the sense that a function on `G` is determined by its pullback to `B × U(l)`, for the cocharacter
-`l` of `G` given by `ψ`. A nonzero subrepresentation of `Ind_B^G χ`, for instance `Ind_B^G χ` itself
-if it is nonzero, has exactly one highest weight, the restriction of `χ` to `D(X)`. -/
+`H` flat over `R`. Let `f : H → D` and `r : D → R[X]` be coalgebra maps with `r ∘ f = π`, and let
+`χ` be group-like in `D`. Suppose `(f ⊗ q) ∘ Δ` is injective, where `q` is restriction to `U(l)`
+for `l = π.cocharacter ψ`. A nonzero subcomodule of `χ.leftWeightSubcomodule f` has highest
+weight `x` if and only if `r χ` is the basis vector indexed by `x`.
+
+When the maps come from `D(X) → B → G` for a subgroup `B = Spec D`, injectivity means that
+pullback along `B × U(l) → G` is injective on functions. Each nonzero subrepresentation of
+`Ind_B^G χ` then has exactly one highest weight, the restriction of `χ` to `D(X)`. -/
 theorem isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot
     (hfg : Function.Injective (TensorProduct.map (f : H →ₗ[R] D)
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
@@ -163,12 +172,12 @@ theorem isHighestWeight_iff_eq_of_le_leftWeightSubcomodule_parabolic_of_ne_bot
   exact ⟨fun h ↦ MonoidAlgebra.single_left_injective one_ne_zero (h.symm.trans hχ),
     fun h ↦ h ▸ hχ⟩
 
-/-- **A coordinate along a vector of highest `ψ`-weight is semi-invariant for
-`P(-l)`.** Over a field, let the image of `D(X)` contain the centralizer `Z(l)` of the cocharacter
-`l` given by `ψ`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. Let `v` be a
-nonzero vector of weight `x` in a representation all of whose other weights `y` satisfy
-`⟨y, ψ⟩ < ⟨x, ψ⟩`. Then there is a linear functional `φ` with `φ v = 1` and `φ (b m) = χ(b) φ(m)`
-for `b` in `P(-l)`. -/
+/-- **A coordinate along a vector of highest `ψ`-weight is semi-invariant for `P(-l)`.** Over a
+field, let the scheme-theoretic image of `D(X)` contain the centralizer `Z(l)` of the cocharacter
+`l` given by `ψ`, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`. Let `v` be
+a nonzero vector of weight `x` in a representation all of whose other weights `y` satisfy `⟨y, ψ⟩
+< ⟨x, ψ⟩`. Then there is a linear functional `φ` with `φ v = 1` and `φ (b m) = χ(b) φ(m)` for `b`
+in `P(-l)`. -/
 theorem exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
@@ -211,10 +220,10 @@ theorem exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
       (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ⁻¹ x hv), he]
 
 /-- **The simple representation of highest weight `x` is the one that embeds into the induced
-representation.** Let `G` be smooth and connected over a field, let the image of `D(X)` contain the
-centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a character of `P(-l)` with
-restriction `x` to `D(X)`. A simple representation of `G` has the highest weight `x` exactly when
-there is an injective morphism from it to `Ind_{P(-l)}^G χ`. -/
+representation.** Let `G` be smooth and connected over a field, let the scheme-theoretic image of
+`D(X)` contain the centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a
+character of `P(-l)` with restriction `x` to `D(X)`. A simple representation of `G` has the
+highest weight `x` exactly when there is an injective morphism from it to `Ind_{P(-l)}^G χ`. -/
 theorem isHighestWeight_iff_exists_injective_hom_leftWeightSubcomodule
     [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
