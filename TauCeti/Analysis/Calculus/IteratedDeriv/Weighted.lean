@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Bastiaan J Braams. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Bastiaan J Braams
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, Bastiaan J Braams
 -/
 module
 
@@ -15,10 +15,13 @@ For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-ord
 `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
 are stated with the weights `w x = x` and `w x = 1 - x`.
 
+The agreement and tower proofs are transferred from `TauCeti.Analysis.Calculus.IteratedDeriv.Basic`
+and generalized from the identity weight to an arbitrary weight.
+
 ## Main results
 
 * `Set.EqOn.iterate_smul_deriv_smul_of_isOpen`: the iterates of
-  `g ↦ (x ↦ x • (d/dx)(x • g(x)))` respect agreement on an open set.
+  `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))` respect agreement on an open set.
 * `TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower`: if the operator sends each member of a
   sequence of functions to the next one on an open set, then its `n`-th iterate sends the zeroth
   member to the `n`-th one there.
@@ -32,14 +35,14 @@ public section
 
 open scoped Topology
 
-/-- The iterates of the operator `g ↦ (x ↦ x • (d/dx)(x • g(x)))` applied to two functions that
+/-- The iterates of the operator `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))` applied to two functions that
 agree on an open set `U` agree on `U`. -/
 theorem Set.EqOn.iterate_smul_deriv_smul_of_isOpen {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f g : 𝕜 → E} {U : Set 𝕜} (hfg : Set.EqOn f g U)
-    (hU : IsOpen U) (n : ℕ) :
+    (hU : IsOpen U) (w : 𝕜 → 𝕜) (n : ℕ) :
     -- `_root_.deriv`: inside this declaration `deriv` would resolve to `Set.EqOn.deriv`.
-    Set.EqOn ((fun g x ↦ x • _root_.deriv (fun t ↦ t • g t) x)^[n] f)
-      ((fun g x ↦ x • _root_.deriv (fun t ↦ t • g t) x)^[n] g) U := by
+    Set.EqOn ((fun g x ↦ w x • _root_.deriv (fun t ↦ w t • g t) x)^[n] f)
+      ((fun g x ↦ w x • _root_.deriv (fun t ↦ w t • g t) x)^[n] g) U := by
   induction n with
   | zero => exact hfg
   | succ n ih =>

@@ -717,7 +717,7 @@ theorem iterate_mul_deriv_mul_exp_mul_cpow_mul_whittakerW (n : ℕ) (κ μ : ℂ
   have h : EqOn (fun w => cexp (w / 2) * w ^ (-κ - 1) * whittakerW κ μ w)
       (fun t => t ^ (1 / 2 + μ - κ - 1) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t) slitPlane :=
     fun w hw => exp_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
-  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane n hz
+  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane (fun t => t) n hz
   simp only [smul_eq_mul] at h₁
   have h₂ := exp_mul_cpow_mul_whittakerW (κ - n) μ (n - κ - 1) (slitPlane_ne_zero hz)
     (p := 1 / 2 + μ - κ + n - 1) (a := 1 / 2 + μ - κ + n) (by ring) (by ring) rfl
@@ -777,7 +777,7 @@ theorem iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_whittakerW (n : ℕ) (κ μ :
       (fun t => t ^ (1 + 2 * μ - (1 / 2 + μ - κ) - 1) * cexp (-t) *
         kummerU (1 / 2 + μ - κ) (1 + 2 * μ) t) slitPlane :=
     fun w hw => exp_neg_mul_cpow_mul_whittakerW κ μ _ (slitPlane_ne_zero hw) (by ring) rfl rfl
-  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane n hz
+  have h₁ := h.iterate_smul_deriv_smul_of_isOpen isOpen_slitPlane (fun t => t) n hz
   simp only [smul_eq_mul] at h₁
   have h₂ := exp_neg_mul_cpow_mul_whittakerW (κ + n) μ (κ + n - 1) (slitPlane_ne_zero hz)
     (p := 1 + 2 * μ - (1 / 2 + μ - κ) + n - 1) (a := 1 / 2 + μ - κ - n) (by ring) (by ring) rfl
