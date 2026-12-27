@@ -66,8 +66,12 @@ private noncomputable def coeff (x v w : E) : ℝ :=
   ⟪v, w⟫_ℝ - ⟪x, v⟫_ℝ * ⟪x, w⟫_ℝ / (1 + ‖x‖ ^ 2)
 
 private theorem hyperboloidGraphMetric_inner_eq_coeff (x v w : E) :
-    (hyperboloidGraphMetric E k).inner x v w = coeff x v w :=
-  hyperboloidGraphMetric_inner x v w
+    (hyperboloidGraphMetric E k).inner x v w = coeff x v w := by
+  -- `v` and `w` are vectors of `E`, which are tangent vectors at `x` only by unfolding
+  -- `TangentSpace`, so `hyperboloidGraphMetric_inner` is applied by `trans` and not by rewriting.
+  refine (hyperboloidGraphMetric_inner x v w).trans ?_
+  rw [NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x v,
+    NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) x w, coeff]
 
 private theorem metric_apply (x v w : E) :
     (hyperboloidGraphMetric E k).toNondegenerateMetric x v w = coeff x v w :=
