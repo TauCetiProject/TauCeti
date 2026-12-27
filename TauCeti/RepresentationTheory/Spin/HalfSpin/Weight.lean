@@ -69,10 +69,10 @@ of the number of coordinates.
 
 * `TauCeti.basis_mem_spinPlus_iff` and `TauCeti.basis_mem_spinMinus_iff`: **an exterior basis
   vector lies in the half-spin summand selected by the parity of its number of coordinates.**
-* `TauCeti.spinPlusBasis` and `TauCeti.spinMinusBasis`: the exterior basis vectors of even, and of
-  odd, number of coordinates form bases of `S⁺` and of `S⁻`.
 * `TauCeti.spinWeightSpace_le_spinPlus_iff` and `TauCeti.spinWeightSpace_le_spinMinus_iff`: the
   same statement for the weight line the basis vector spans.
+* `TauCeti.spinPlusBasis` and `TauCeti.spinMinusBasis`: the exterior basis vectors of even, and of
+  odd, number of coordinates form bases of `S⁺` and of `S⁻`.
 * `TauCeti.iSup_spinWeightSpace_even_eq_spinPlus` and
   `TauCeti.iSup_spinWeightSpace_odd_eq_spinMinus`: **each half-spin summand is the sum of the
   weight lines of its parity**, with `TauCeti.iSup_spinWeightSpace_even_le_spinPlus` and
@@ -222,6 +222,15 @@ theorem coe_spinPlusBasis_apply (s : {s : Finset ι // Even s.card}) :
     (spinPlusBasis P b s : ExteriorAlgebra K P.W) = b.ExteriorAlgebra s := by
   simp [spinPlusBasis, Module.Basis.span_apply]
 
+/-- The coordinates of an element of `S⁺` in `TauCeti.spinPlusBasis` are its exterior
+coordinates. -/
+@[simp]
+theorem spinPlusBasis_repr_apply (x : spinPlus Q P) (s : {s : Finset ι // Even s.card}) :
+    (spinPlusBasis P b).repr x s = b.ExteriorAlgebra.repr (x : ExteriorAlgebra K P.W) s := by
+  have h : (spinPlusBasis P b).coord s = b.ExteriorAlgebra.coord s ∘ₗ (spinPlus Q P).subtype :=
+    (spinPlusBasis P b).ext fun t ↦ by simp [Finsupp.single_apply, Subtype.ext_iff]
+  simpa using LinearMap.congr_fun h x
+
 /-- **The exterior basis of `S⁻`.** The exterior basis vectors `e_s` indexed by the sets `s` of an
 odd number of coordinates form a basis of the odd half-spin summand. -/
 noncomputable def spinMinusBasis : Module.Basis {s : Finset ι // Odd s.card} K (spinMinus Q P) :=
@@ -233,6 +242,15 @@ noncomputable def spinMinusBasis : Module.Basis {s : Finset ι // Odd s.card} K 
 theorem coe_spinMinusBasis_apply (s : {s : Finset ι // Odd s.card}) :
     (spinMinusBasis P b s : ExteriorAlgebra K P.W) = b.ExteriorAlgebra s := by
   simp [spinMinusBasis, Module.Basis.span_apply]
+
+/-- The coordinates of an element of `S⁻` in `TauCeti.spinMinusBasis` are its exterior
+coordinates. -/
+@[simp]
+theorem spinMinusBasis_repr_apply (x : spinMinus Q P) (s : {s : Finset ι // Odd s.card}) :
+    (spinMinusBasis P b).repr x s = b.ExteriorAlgebra.repr (x : ExteriorAlgebra K P.W) s := by
+  have h : (spinMinusBasis P b).coord s = b.ExteriorAlgebra.coord s ∘ₗ (spinMinus Q P).subtype :=
+    (spinMinusBasis P b).ext fun t ↦ by simp [Finsupp.single_apply, Subtype.ext_iff]
+  simpa using LinearMap.congr_fun h x
 
 end Basis
 

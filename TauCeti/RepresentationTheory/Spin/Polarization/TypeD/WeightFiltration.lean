@@ -35,7 +35,7 @@ and the two top degrees are `4` and `3`.
 
 * `TauCeti.SpinPolarizationData.typeDSpinPlusLieRep_apply_cartan_spinPlusBasis`: the diagonal
   Cartan acts on the exterior basis of `S⁺` through the sign-vector weights, and
-  `TauCeti.SpinPolarizationData.typeDWeightEquiv_spinWeight_typeDDiagonalEquiv_intCast` computes
+  `TauCeti.typeDWeightEquiv_spinWeight_typeDDiagonalEquiv_intCast` computes
   these weights at an integral diagonal element.
 * `TauCeti.SpinPolarizationData.finrank_weightFiltration_typeDSpinPlusLieRep` and
   `TauCeti.SpinPolarizationData.weightFiltration_typeDSpinPlusLieRep_eq_top_iff`: the dimensions
@@ -60,7 +60,7 @@ open LieModule Module
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace TauCeti.SpinPolarizationData
+namespace TauCeti
 
 /-- **The sign-vector weights of an integral diagonal element.** If `∑ᵢ dᵢ = 2m`, the weight
 `½ (∑_(i ∈ s) dᵢ - ∑_(i ∉ s) dᵢ)` of `e_s` under `diag(d, -d)` is the integer
@@ -88,6 +88,7 @@ theorem typeDWeightEquiv_spinWeight_typeDDiagonalEquiv_intCast {K ι : Type*} [C
   push_cast
   rw [← mul_assoc, invOf_mul_self, one_mul]
 
+namespace SpinPolarizationData
 
 variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
@@ -126,7 +127,7 @@ theorem finrank_weightFiltration_typeDSpinPlusLieRep (d : ι → ℤ) {m : ℤ}
         (P.typeDSpinPlusLieRep b hline (typeDDiagonalEquiv fun i ↦ (d i : K)))
         (spinPlus Q P) k) =
       Nat.card {s : Finset ι // Even s.card ∧ ∑ i ∈ s, d i - m ≤ k} := by
-  rw [finrank_weightFiltration_eq_natCard_of_apply_basis (spinPlusBasis P b)
+  rw [(spinPlusBasis P b).finrank_weightFiltration_eq_natCard
     (P.toEnd_typeDSpinPlusLieRep_spinPlusBasis b hline d hm)]
   exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (fun s : Finset ι ↦ Even s.card)
     fun s ↦ ∑ i ∈ s, d i - m ≤ k)
@@ -140,7 +141,7 @@ theorem weightFiltration_typeDSpinPlusLieRep_eq_top_iff (d : ι → ℤ) {m : �
     weightFiltration K (P.typeDSpinPlusLieRep b hline (typeDDiagonalEquiv fun i ↦ (d i : K)))
         (spinPlus Q P) k = ⊤ ↔
       ∀ s : Finset ι, Even s.card → ∑ i ∈ s, d i - m ≤ k := by
-  rw [weightFiltration_eq_top_iff_of_apply_basis (spinPlusBasis P b)
+  rw [(spinPlusBasis P b).weightFiltration_eq_top_iff
     (P.toEnd_typeDSpinPlusLieRep_spinPlusBasis b hline d hm)]
   exact ⟨fun H s hs ↦ H ⟨s, hs⟩, fun H s ↦ H s s.property⟩
 
@@ -214,13 +215,14 @@ theorem weightFiltration_typeDSpinPlusLieRep_update_neg_eq_top_iff {a : ι → �
   · linarith [H Finset.univ (by rwa [Finset.card_univ])]
   · linarith [sum_update_neg_le ha hι hj hs]
 
-/-- **Half-spin separation.** In even rank, let the coordinates `aᵢ` be nonnegative with
-`∑ᵢ aᵢ = 2A`, and let `a_j > 0` be a smallest one. Then the weight filtrations on the even half-spin
-module of `diag(a, -a)` and of the element obtained by changing the sign of `a_j` have different
-dimensions in degree `A - a_j`. This is how `S⁺` separates the two classes of `sl₂`-triples
-attached to a very even partition, which have the same filtration on the standard module. -/
+/-- **Half-spin separation.** In even rank, let the coordinates `aᵢ` satisfy `∑ᵢ aᵢ = 2A`, and
+let `a_j > 0` be a smallest one, so that all of them are positive. Then the weight filtrations on
+the even half-spin module of `diag(a, -a)` and of the element obtained by changing the sign of
+`a_j` have different dimensions in degree `A - a_j`. This is how `S⁺` separates the two classes
+of `sl₂`-triples attached to a very even partition, which have the same filtration on the standard
+module. -/
 theorem finrank_weightFiltration_typeDSpinPlusLieRep_lt_update_neg {a : ι → ℤ}
-    (ha : ∀ i, 0 ≤ a i) (hι : Even (Fintype.card ι)) {A : ℤ} (hA : ∑ i, a i = 2 * A) {j : ι}
+    (hι : Even (Fintype.card ι)) {A : ℤ} (hA : ∑ i, a i = 2 * A) {j : ι}
     (hj : ∀ i, a j ≤ a i) (hj₀ : 0 < a j) :
     finrank K (weightFiltration K
         (P.typeDSpinPlusLieRep b hline (typeDDiagonalEquiv fun i ↦ (a i : K)))
@@ -229,10 +231,13 @@ theorem finrank_weightFiltration_typeDSpinPlusLieRep_lt_update_neg {a : ι → �
         (typeDDiagonalEquiv fun i ↦ (Function.update a j (-a j) i : K))) (spinPlus Q P)
           (A - a j)) := by
   have : Module.Finite K (spinPlus Q P) := Module.Finite.of_basis (spinPlusBasis P b)
+  have ha (i : ι) : 0 ≤ a i := (hj₀.trans_le (hj i)).le
   rw [(P.weightFiltration_typeDSpinPlusLieRep_update_neg_eq_top_iff b hline ha hι hA hj _).2
     le_rfl, finrank_top]
   refine Submodule.finrank_lt fun htop ↦ ?_
   have := (P.weightFiltration_typeDSpinPlusLieRep_eq_top_iff_of_nonneg b hline ha hι hA _).1 htop
   omega
 
-end TauCeti.SpinPolarizationData
+end SpinPolarizationData
+
+end TauCeti
