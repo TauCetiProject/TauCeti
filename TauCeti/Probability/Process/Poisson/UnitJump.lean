@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Poisson.Microscopic
 import TauCeti.Basic.NNReal.MonotoneAdditive
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Process.SimpleCountingPath
 
 /-!
@@ -144,18 +145,19 @@ private lemma measureReal_eq_zero_eq_exp
 /-- On a simple counting path, once the mesh `h` is small, no cell `[k h, (k + 1) h]` inside
 `[0, 1]` holds an increment of two or more. -/
 private lemma eventually_forall_cell_lt_two {f : ℝ≥0 → ℕ} (hf : IsSimpleCountingPath f) :
-    ∀ᶠ h : ℝ≥0 in 𝓝[>] 0, ∀ k ∈ Finset.range ⌊(h : ℝ)⁻¹⌋₊,
-      f ((k + 1 : ℕ) * h) - f (k * h) < 2 := by
+    ∀ᶠ h : ℝ≥0 in 𝓝[>] 0, ∀ k < ⌊(h : ℝ)⁻¹⌋₊,
+      f ((k + 1) • h) - f (k • h) < 2 := by
   obtain ⟨δ, hδ, hfδ⟩ := hf.exists_pos_forall_le_add_one 1
   filter_upwards [Ioo_mem_nhdsGT hδ] with h ⟨hpos, hlt⟩ k hk
   have hpos' : (0 : ℝ) < h := hpos
   have hk' : ((k + 1 : ℕ) : ℝ) ≤ (h : ℝ)⁻¹ :=
-    (Nat.cast_le.2 (Finset.mem_range.1 hk)).trans (Nat.floor_le (by positivity))
+    (Nat.cast_le.2 hk).trans (Nat.floor_le (by positivity))
   have hcell : ((k + 1 : ℕ) : ℝ≥0) * h = k * h + h := by push_cast; ring
   have hle : ((k + 1 : ℕ) : ℝ≥0) * h ≤ 1 := by
     rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_one]
     calc ((k + 1 : ℕ) : ℝ) * h ≤ (h : ℝ)⁻¹ * h := by gcongr
       _ = 1 := inv_mul_cancel₀ hpos'.ne'
+  simp only [nsmul_eq_mul]
   rw [hcell] at hle ⊢
   have := hfδ le_self_add hle (add_lt_add_right hlt _)
   omega
@@ -167,52 +169,22 @@ least two is `(1 - P(Y h ≥ 2)) ^ m`. -/
 private lemma measureReal_cells_lt_two
     (hY : HasIndepIncrements Y P)
     (hstat : ∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) (h : ℝ≥0) (m : ℕ) :
-    P.real (⋂ k ∈ Finset.range m, {ω | Y ((k + 1 : ℕ) * h) ω - Y (k * h) ω < 2}) =
+    P.real {ω | ∀ k < m, Y ((k + 1) • h) ω - Y (k • h) ω < 2} =
       (1 - P.real {ω | 2 ≤ Y h ω}) ^ m := by
-  have hind := hY.nat (t := fun k : ℕ ↦ (k : ℝ≥0) * h)
-    fun _ _ hab ↦ mul_le_mul_left (Nat.mono_cast hab) h
-  have hprod := hind.measure_inter_preimage_eq_mul (Finset.range m) (sets := fun _ ↦ Iio 2)
-    fun _ _ ↦ measurableSet_Iio
-  have hcell (k : ℕ) : P {ω | Y ((k + 1 : ℕ) * h) ω - Y (k * h) ω < 2} =
-      P {ω | Y h ω < 2} := by
-    have hk := (hstat (k * h) h).measure_mem_eq (measurableSet_Iio (a := 2))
-    rwa [show (k : ℝ≥0) * h + h = ((k + 1 : ℕ) : ℝ≥0) * h by push_cast; ring] at hk
-  have hcompl : P.real {ω | Y h ω < 2} = 1 - P.real {ω | 2 ≤ Y h ω} := by
-    rw [← probReal_compl_eq_one_sub₀ (s := {ω | 2 ≤ Y h ω})
-      ((hstat 0 h).aemeasurable_snd.nullMeasurable measurableSet_Ici)]
-    congr 1
-    ext ω
-    simp
-  simp only [preimage, mem_Iio] at hprod
-  rw [measureReal_def, hprod]
-  simp only [hcell, Finset.prod_const, Finset.card_range, ENNReal.toReal_pow]
-  rw [← measureReal_def, hcompl]
+  rw [← probReal_compl_eq_one_sub₀ (s := {ω | 2 ≤ Y h ω})
+    ((hstat 0 h).aemeasurable_snd.nullMeasurable measurableSet_Ici), compl_ofPred]
+  simpa [measureReal_def, preimage] using congrArg ENNReal.toReal
+    (hY.measure_forall_sub_mem zero_le (fun s ↦ hstat s h) m (measurableSet_Iio (a := 2)))
 
 /-- On almost every path the cell event of `measureReal_cells_lt_two` with `m = ⌊1 / h⌋`
 eventually holds as `h → 0`, so its probability tends to one. -/
 private lemma tendsto_measureReal_cells_lt_two
-    (hmeas : ∀ t, AEMeasurable (Y t) P)
     (hpath : ∀ᵐ ω ∂P, IsSimpleCountingPath (Y · ω)) :
-    Tendsto (fun h : ℝ≥0 ↦ P.real (⋂ k ∈ Finset.range ⌊(h : ℝ)⁻¹⌋₊,
-      {ω | Y ((k + 1 : ℕ) * h) ω - Y (k * h) ω < 2})) (𝓝[>] 0) (𝓝 1) := by
-  set A := fun h : ℝ≥0 ↦ ⋂ k ∈ Finset.range ⌊(h : ℝ)⁻¹⌋₊,
-    {ω | Y ((k + 1 : ℕ) * h) ω - Y (k * h) ω < 2}
-  have hA (h : ℝ≥0) : NullMeasurableSet (A h) P :=
-    Finset.nullMeasurableSet_biInter _ fun _ _ ↦
-      ((hmeas _).sub (hmeas _)).nullMeasurable measurableSet_Iio
-  have hlim := tendsto_lintegral_filter_of_dominated_convergence' (μ := P)
-    (l := 𝓝[>] (0 : ℝ≥0)) (F := fun h ↦ (A h).indicator 1) (f := 1) 1
-    (Eventually.of_forall fun h ↦ aemeasurable_const.indicator₀ (hA h))
-    (Eventually.of_forall fun h ↦ ae_of_all _ fun ω ↦ indicator_le_self _ _ ω) (by simp)
-    (by
-      filter_upwards [hpath] with ω hω
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_forall_cell_lt_two hω] with h hh
-      exact (indicator_of_mem (mem_iInter₂.2 hh) _).symm)
-  simp only [lintegral_indicator_one₀ (hA _), Pi.one_apply, lintegral_const, measure_univ,
-    one_mul] at hlim
-  simpa only [Function.comp_def, ENNReal.toReal_one, measureReal_def] using
-    (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hlim
+    Tendsto (fun h : ℝ≥0 ↦ P.real {ω | ∀ k < ⌊(h : ℝ)⁻¹⌋₊,
+      Y ((k + 1) • h) ω - Y (k • h) ω < 2}) (𝓝[>] 0) (𝓝 1) := by
+  rw [← probReal_univ (μ := P)]
+  exact (ENNReal.tendsto_toReal (measure_ne_top P univ)).comp <|
+    tendsto_measure_of_ae_eventually_mem <| hpath.mono fun _ ↦ eventually_forall_cell_lt_two
 
 /-- At least two occurrences by time `h` have probability `o(h)`. -/
 private lemma tendsto_measureReal_two_le_div
@@ -221,7 +193,7 @@ private lemma tendsto_measureReal_two_le_div
     (hpath : ∀ᵐ ω ∂P, IsSimpleCountingPath (Y · ω)) :
     Tendsto (fun h : ℝ≥0 ↦ P.real {ω | 2 ≤ Y h ω} / h) (𝓝[>] 0) (𝓝 0) := by
   set q := fun h : ℝ≥0 ↦ P.real {ω | 2 ≤ Y h ω}
-  have hA := tendsto_measureReal_cells_lt_two (fun t ↦ (hstat 0 t).aemeasurable_snd) hpath
+  have hA := tendsto_measureReal_cells_lt_two hpath
   simp only [measureReal_cells_lt_two hY hstat] at hA
   -- `(1 - q) ^ m ≤ exp (-(m q))`, so `m q ≤ -log (1 - q) ^ m → 0` for `m = ⌊1 / h⌋`.
   have hmq : Tendsto (fun h : ℝ≥0 ↦ (⌊(h : ℝ)⁻¹⌋₊ : ℝ) * q h) (𝓝[>] 0) (𝓝 0) := by

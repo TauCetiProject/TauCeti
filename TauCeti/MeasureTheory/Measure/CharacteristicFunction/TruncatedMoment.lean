@@ -160,7 +160,7 @@ private theorem tendsto_charFun_sub_div_log_of_pos [IsFiniteMeasure μ] {c : ℝ
     Tendsto (fun t : ℝ ↦ (charFun μ t - (μ.real univ + t * (∫ x, x ∂μ : ℝ) * I)) /
       ((t ^ 2 * Real.log |t|⁻¹ : ℝ) : ℂ)) (𝓝[≠] 0) (𝓝 (-c)) := by
   have hlog := h.truncSecondMoment_div_log
-  have hL := isRegularlyVarying_log.of_tendsto_div hlog (by positivity)
+  have hL := h.isRegularlyVarying_truncSecondMoment hc.ne'
   have hr : Tendsto (fun t : ℝ ↦ |t|⁻¹) (𝓝[≠] 0) atTop := by
     simpa only [norm_inv, Real.norm_eq_abs] using tendsto_norm_inv_nhdsNE_zero_atTop (α := ℝ)
   have hlim := ((continuous_ofReal.tendsto _).comp (hlog.comp hr)).mul
