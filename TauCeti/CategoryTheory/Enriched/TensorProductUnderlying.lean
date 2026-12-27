@@ -54,10 +54,12 @@ private lemma tensorPoint_comp {X Y Z : C × D}
   simp only [← tensorHom_comp_tensorHom, Category.assoc]
   rw [tensorμ_natural_assoc, tensorUnit_interchange_assoc]
 
+variable (C D)
+
 /-- Compare the product of the underlying categories with the underlying tensor enrichment.
 An ordinary pair of arrows is mapped by tensoring their unit points. -/
 @[implicit_reducible]
-def tensorEnrichedCategoryUnderlying (C D) :
+def tensorEnrichedCategoryUnderlying :
     ForgetEnrichment V C × ForgetEnrichment V D ⥤ ForgetEnrichment V (C × D) where
   obj X := ForgetEnrichment.of V (ForgetEnrichment.to V X.1, ForgetEnrichment.to V X.2)
   map f := ForgetEnrichment.homOf V
@@ -76,6 +78,8 @@ def tensorEnrichedCategoryUnderlying (C D) :
         (ForgetEnrichment.homTo V g.2)).symm
     · intro f g h
       simpa using congrArg (ForgetEnrichment.homOf V) h
+
+variable {C D}
 
 /-- The unit point of the comparison on a pair of ordinary arrows. -/
 @[simp]
