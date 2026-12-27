@@ -8,48 +8,58 @@ module
 public import TauCeti.Probability.Process.TendstoUcp
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.Probability.Process.HittingTime.Monotone
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 
 /-!
 # Dominated convergence uniformly on compacts in probability from a control process
 
-Let `A` be an adapted process with nondecreasing right-continuous paths, and let `Y` be a
-right-continuous process which `A` controls through a process `V`: for every stopping time `τ`,
+Let `A` be an adapted process with nondecreasing right-continuous paths, and let `V` be a strongly
+progressive process such that `∫_{(⊥, t]} ‖V‖² dA` is finite for every `t`, on every path. Let `Y`
+be a process with almost everywhere strongly measurable values and almost surely right-continuous
+paths, which `A` controls through `V`: for every stopping time `τ`,
 `E[sup_{t < τ} ‖Y_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]`. The elementary integrals `Y = V ●[B] X`
-against a process `X` with control process `A` satisfy this. Then the maximal function of `Y` is
+satisfy these conditions if `A` is a control process of `X` and `X` has almost everywhere strongly
+measurable values and almost surely right-continuous paths. Then the maximal function of `Y` is
 bounded in probability by the terminal value of the control: for all `T`, `η` and `0 < ε < ∞`,
 
-`P(sup_{t ≤ T} ‖Y_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T ∫_{(⊥, T]} ‖V‖² dA ≥ η)`.
+`P(sup_{t ≤ T} ‖Y_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T⁺ ∫_{(⊥, T]} ‖V‖² dA ≥ η)`,
 
-This is an inequality of Lenglart type. No moment of `A` or of the integral is assumed to be finite.
+where `A_T⁺ = max (A_T, 0)` is the positive part of `A_T`. This is an inequality of Lenglart type.
+No moment of `A` or of the integral is assumed to be finite.
+
 On a finite measure space it turns the almost sure convergence `∫_{(⊥, T]} ‖V_k‖² dA → 0` into the
-convergence of the controlled processes to `0`, uniformly on compacts in probability. With the
-pathwise dominated convergence theorem, the elementary integrals of a dominated pointwise convergent
-sequence of simple processes converge uniformly on compacts in probability, and their limit depends
-only on the limit of the simple processes.
+convergence of the controlled processes to `0`, uniformly on compacts in probability. Consider then
+a sequence of simple processes which converges pointwise and is dominated by a process integrable
+with respect to `A`. By pathwise dominated convergence, the elementary integrals against `X`
+converge uniformly on compacts in probability if the limit is a simple process, or if they take
+values in a complete space. The limit of the integrals depends only on the limit of the simple
+processes.
 
 ## Main statements
 
-* `MeasureTheory.Measure.controlNormSq_hittingAfter_le`: the squared control seminorm at the first
-  time at which `A_t ∫_{(⊥, t]} ‖V‖² dA` reaches `η` is at most `η P(Ω)`.
+* `MeasureTheory.Measure.controlNormSq_hittingAfter_le`: the squared control seminorm at the infimum
+  of the times at which `A_t⁺ ∫_{(⊥, t]} ‖V‖² dA` is at least `η` is at most `η P(Ω)`.
 * `MeasureTheory.Adapted.measure_le_iSup_eNorm_le_of_lintegral_iSup_le`: the inequality of Lenglart
   type.
 * `MeasureTheory.Adapted.tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le`: the convergence to `0`
   of controlled processes, along any countably generated filter.
-* `TauCeti.IsControlIntegrable.tendsto_setLIntegral_eNorm_sq`: pathwise dominated convergence.
 * `ContinuousLinearMap.IsControlProcess.measure_le_iSup_eNorm_integral_le`: the inequality of
   Lenglart type for the elementary integrals.
 * `ContinuousLinearMap.IsControlProcess.tendstoUcp_integral`: dominated convergence for the
   elementary integrals, uniformly on compacts in probability.
 * `ContinuousLinearMap.IsControlProcess.exists_tendstoUcp_integral`,
   `ContinuousLinearMap.IsControlProcess.tendstoUcp_integral_of_tendstoUcp`: the elementary integrals
-  of a dominated pointwise convergent sequence of simple processes converge, to a limit which is the
-  same for all such sequences with the same pointwise limit.
+  of a dominated pointwise convergent sequence of simple processes converge if they take values in a
+  complete space, and the limit is the same for all such sequences with the same pointwise limit.
+
+The statements about elementary integrals assume that the integrator `X` has almost everywhere
+strongly measurable values and almost surely right-continuous paths. The convergence statements
+assume that the measure is finite.
 
 ## References
 
@@ -76,32 +86,25 @@ variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topolog
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ} {A : ι → Ω → ℝ}
 
-/-- Strictly before the first time `ρ` at which `C_t = A_t ∫_{(⊥, t]} ‖V‖² dA` reaches `η`, the
-process `C` is less than `η`. Hence the squared control seminorm `E[A_{ρ-} ∫_{(⊥, ρ)} ‖V‖² dA]` at
-the time `ρ` is at most `η P(Ω)`. -/
-theorem MeasureTheory.Measure.controlNormSq_hittingAfter_le [ENorm E] (V : ι → Ω → E)
-    (hA_mono : ∀ᵐ ω ∂P, Monotone (A · ω)) (η : ℝ≥0∞) :
+/-- Let `ρ` be the infimum of the times `t` at which `C_t = A_t⁺ ∫_{(⊥, t]} ‖V‖² dA` is at least
+`η`, or `⊤` if there is no such time. The infimum need not be attained, but `C` is less than `η`
+strictly before `ρ`. Hence the squared control seminorm `E[A_{ρ-} ∫_{(⊥, ρ)} ‖V‖² dA]` at `ρ` is at
+most `η P(Ω)`. No regularity of `A` is needed: `dA` is `0` on the paths which are not monotone and
+right-continuous. -/
+theorem MeasureTheory.Measure.controlNormSq_hittingAfter_le [ENorm E] (V : ι → Ω → E) (η : ℝ≥0∞) :
     P.controlNormSq A (fun ω ↦ Function.hittingAfter (fun t ↦ ENNReal.ofReal (A t ω) *
       ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω))) (Ici η) ⊥) V ≤
       η * P univ := by
   rw [controlNormSq_def, ← lintegral_const]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hA_mono] with ω hω
-  set C : ι → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (A t ω) *
-    ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω))
-  have h_lt (t : ι) (ht : (t : WithTop ι) < Function.hittingAfter C (Ici η) ⊥) : C t < η :=
-    not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)
-  have hS : IsLowerSet {s : ι | (s : WithTop ι) < Function.hittingAfter C (Ici η) ⊥} :=
-    fun _ _ hba ha ↦ (WithTop.coe_le_coe.2 hba).trans_lt ha
-  have h_eq : {s : ι | ⊥ < s ∧ (s : WithTop ι) < Function.hittingAfter C (Ici η) ⊥} =
-      {s : ι | (s : WithTop ι) < Function.hittingAfter C (Ici η) ⊥} ∩ Ioi ⊥ := by
-    ext s
-    simp [and_comm]
-  rw [h_eq, hS.setLIntegral_inter_Ioi_eq_iSup, leftValue_def]
-  simp_rw [ENNReal.iSup_mul, ENNReal.mul_iSup]
-  refine iSup₂_le fun t ht ↦ iSup₂_le fun u hu ↦ le_trans ?_ (h_lt (max t u) (max_lt ht hu)).le
-  exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hω (le_max_left t u)))
-    (monotone_setLIntegral_Ioc _ ⊥ (le_max_right t u))
+  refine lintegral_mono fun ω ↦ ?_
+  by_cases hω : Monotone (A · ω)
+  swap
+  · simp [stieltjesMeasureOfMono_of_not (hω ·.1)]
+  rw [setLIntegral_setOf_lt_coe_lt_eq_iSup, leftValue_def, iSup_subtype', iSup_subtype']
+  refine (ENNReal.iSup_mul_iSup_of_monotone ?_ ?_).trans_le (iSup_le fun t ↦ ?_)
+  · exact fun _ _ hst ↦ ENNReal.ofReal_le_ofReal (hω hst)
+  · exact fun _ _ hst ↦ monotone_setLIntegral_Ioc _ ⊥ hst
+  · exact (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le t.property)).le
 
 namespace MeasureTheory.Adapted
 
@@ -111,9 +114,12 @@ variable [SeminormedAddCommGroup E] [SeminormedAddCommGroup G]
 include hA hA_mono hA_rc
 
 /-- **An inequality of Lenglart type for controlled processes.** Let `A` be adapted, with
-nondecreasing right-continuous paths, and let `Y` have almost surely right-continuous paths. If
-`E[sup_{t < τ} ‖Y_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]` for every stopping time `τ`, then
-`P(sup_{t ≤ T} ‖Y_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T ∫_{(⊥, T]} ‖V‖² dA ≥ η)`. -/
+nondecreasing right-continuous paths, and let `V` be strongly progressive, with
+`∫_{(⊥, t]} ‖V‖² dA` finite for every `t`, on every path. Let `Y` have almost everywhere strongly
+measurable values and almost surely right-continuous paths. If
+`E[sup_{t < τ} ‖Y_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]` for every stopping time `τ`, then, for
+`0 < ε < ∞`, `P(sup_{t ≤ T} ‖Y_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T⁺ ∫_{(⊥, T]} ‖V‖² dA ≥ η)`, where
+`A_T⁺` is the positive part of `A_T`. -/
 theorem measure_le_iSup_eNorm_le_of_lintegral_iSup_le {V : ι → Ω → E} {Y : ι → Ω → G}
     (hV : IsStronglyProgressive 𝓕 V)
     (hV_fin : ∀ ω t, ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞)
@@ -160,10 +166,12 @@ theorem measure_le_iSup_eNorm_le_of_lintegral_iSup_le {V : ι → Ω → E} {Y :
   gcongr
   refine (meas_ge_le_lintegral_div h_meas (pow_ne_zero 2 hε) (ENNReal.pow_ne_top hε_top)).trans ?_
   gcongr
-  exact (h hρ).trans (Measure.controlNormSq_hittingAfter_le V (ae_of_all _ hA_mono) η)
+  exact (h hρ).trans (Measure.controlNormSq_hittingAfter_le V η)
 
 /-- **Convergence of controlled processes to `0`.** On a finite measure space, let `A` be adapted,
-with nondecreasing right-continuous paths, and let `Y k` be processes such that
+with nondecreasing right-continuous paths. Let `V k` be strongly progressive, with
+`∫_{(⊥, t]} ‖V k‖² dA` finite for every `t`, on every path, and let `Y k` have almost everywhere
+strongly measurable values and almost surely right-continuous paths. Suppose that
 `E[sup_{t < τ} ‖Y k t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V k‖² dA]` for every stopping time `τ`. If
 `∫_{(⊥, T]} ‖V k‖² dA → 0` almost surely, then `sup_{t ≤ T} ‖Y k t‖ → 0` in probability. -/
 theorem tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le [IsFiniteMeasure P] {κ : Type*}
@@ -212,37 +220,15 @@ theorem tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le [IsFiniteMeasure P] {
 
 end MeasureTheory.Adapted
 
-/-- **Pathwise dominated convergence.** Let `Φ` be integrable with respect to `A`. If predictable
-processes `U k` have norm at most `Φ` and tend to `0` along the path of `ω`, except possibly at the
-time `⊥`, then `∫_{(⊥, T]} ‖U k‖² dA → 0` at `ω`. -/
-theorem TauCeti.IsControlIntegrable.tendsto_setLIntegral_eNorm_sq [NormedAddCommGroup E]
-    {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated] {U : κ → ι → Ω → E} {Φ : ι → Ω → ℝ}
-    (hΦ : IsControlIntegrable 𝓕 A Φ) (hU : ∀ k, IsStronglyPredictable 𝓕 (U k)) {ω : Ω}
-    (h_le : ∀ k t, ⊥ < t → ‖U k t ω‖ ≤ Φ t ω)
-    (h_lim : ∀ t, ⊥ < t → Tendsto (U · t ω) l (𝓝 0)) (T : ι) :
-    Tendsto (fun k ↦ ∫⁻ s in Ioc ⊥ T, ‖U k s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)))
-      l (𝓝 0) := by
-  have h_dct := tendsto_lintegral_filter_of_dominated_convergence'
-    (μ := (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T))
-    (F := fun k s ↦ ‖U k s ω‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun s ↦ ‖Φ s ω‖ₑ ^ 2)
-    (.of_forall fun k ↦ ((hU k).stronglyMeasurable_path.eNorm.pow_const 2).aemeasurable)
-    (.of_forall fun k ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ ?_)
-    (hΦ.lintegral_ne_top ω T)
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ ?_)
-  · simpa using h_dct
-  · gcongr
-    exact eNorm_le_iff_norm_le.2 ((h_le k s hs.1).trans (Real.le_norm_self _))
-  · simpa [Function.comp_def] using
-      ((ENNReal.continuous_pow 2).tendsto _).comp (h_lim s hs.1).eNorm
-
 namespace ContinuousLinearMap.IsControlProcess
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F}
 
-/-- **An inequality of Lenglart type for elementary integrals.** If `A` is a control process of `X`,
-then `P(sup_{t ≤ T} ‖(V ●[B] X)_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T ∫_{(⊥, T]} ‖V‖² dA ≥ η)` for every
-simple process `V`. -/
+/-- **An inequality of Lenglart type for elementary integrals.** Let `X` have almost everywhere
+strongly measurable values and almost surely right-continuous paths. If `A` is a control process of
+`X`, then `P(sup_{t ≤ T} ‖(V ●[B] X)_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T ∫_{(⊥, T]} ‖V‖² dA ≥ η)` for
+every simple process `V` and `0 < ε < ∞`. -/
 theorem measure_le_iSup_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     (V : SimpleProcess E 𝓕) (T : ι) {ε : ℝ≥0∞} (hε : ε ≠ 0) (hε_top : ε ≠ ∞) (η : ℝ≥0∞) :
@@ -256,9 +242,10 @@ theorem measure_le_iSup_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
 
 variable [IsFiniteMeasure P]
 
-/-- Let `A` be a control process of `X`. If the simple processes `U k` tend to `0` pointwise, except
-possibly at the time `⊥`, and are dominated by a process integrable with respect to `A`, then
-`sup_{t ≤ T} ‖(U k ●[B] X)_t‖ → 0` in probability. -/
+/-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
+surely right-continuous paths, and let `A` be a control process of `X`. If the simple processes
+`U k` tend to `0` pointwise, except possibly at the time `⊥`, and are dominated by a process
+integrable with respect to `A`, then `sup_{t ≤ T} ‖(U k ●[B] X)_t‖ → 0` in probability. -/
 theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated]
     (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
     (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {U : κ → SimpleProcess E 𝓕} {Φ : ι → Ω → ℝ}
@@ -274,10 +261,12 @@ theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.I
   filter_upwards [h_le, h_lim] with ω hω_le hω_lim
   exact hΦ.tendsto_setLIntegral_eNorm_sq (fun k ↦ (U k).isStronglyPredictable) hω_le hω_lim T
 
-/-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** Let
-`A` be a control process of `X`. If the simple processes `W n` tend to a simple process `V`
-pointwise, except possibly at the time `⊥`, and are dominated by a process integrable with respect
-to `A`, then `W n ●[B] X → V ●[B] X` uniformly on compacts in probability. -/
+/-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** On a
+finite measure space, let `X` have almost everywhere strongly measurable values and almost surely
+right-continuous paths, and let `A` be a control process of `X`. If the simple processes `W n` tend
+to a simple process `V` pointwise, except possibly at the time `⊥`, and are dominated by a process
+integrable with respect to `A`, then `W n ●[B] X → V ●[B] X` uniformly on compacts in
+probability. -/
 theorem tendstoUcp_integral (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {W : ℕ → SimpleProcess E 𝓕} {V : SimpleProcess E 𝓕} {Φ : ι → Ω → ℝ}
@@ -293,10 +282,12 @@ theorem tendstoUcp_integral (hA : B.IsControlProcess X A 𝓕 P)
   · filter_upwards [h_lim] with ω hω t ht
     simpa using (hω t ht).sub_const (V t ω)
 
-/-- Let `A` be a control process of `X`, and let `W n` be simple processes which converge pointwise,
-except possibly at the time `⊥`, and are dominated by a process integrable with respect to `A`. If
-`G` is complete, then the elementary integrals `W n ●[B] X` converge uniformly on compacts in
-probability. The pointwise limit `V` need not be a simple process. -/
+/-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
+surely right-continuous paths, and let `A` be a control process of `X`. Let `W n` be simple
+processes which converge pointwise, except possibly at the time `⊥`, and are dominated by a process
+integrable with respect to `A`. If `G` is complete, then the elementary integrals `W n ●[B] X`
+converge uniformly on compacts in probability. The pointwise limit `V` need not be a simple
+process. -/
 theorem exists_tendstoUcp_integral [CompleteSpace G] (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {W : ℕ → SimpleProcess E 𝓕} {V : ι → Ω → E} {Φ : ι → Ω → ℝ}
@@ -313,11 +304,13 @@ theorem exists_tendstoUcp_integral [CompleteSpace G] (hA : B.IsControlProcess X 
     rw [← prod_atTop_atTop_eq]
     simpa using ((hω t ht).comp tendsto_fst).sub ((hω t ht).comp tendsto_snd)
 
-/-- Let `A` be a control process of `X`, and let `W n` and `W' n` be simple processes with the same
-pointwise limit `V`, except possibly at the time `⊥`, each sequence being dominated by a process
-integrable with respect to `A`. If `W n ●[B] X → Z` uniformly on compacts in probability, then
-`W' n ●[B] X → Z` as well. Together with `exists_tendstoUcp_integral`, this shows that the limit of
-the elementary integrals depends only on `V`. -/
+/-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
+surely right-continuous paths, and let `A` be a control process of `X`. Let `W n` and `W' n` be
+simple processes with the same pointwise limit `V`, except possibly at the time `⊥`, each sequence
+being dominated by a process integrable with respect to `A`. If `W n ●[B] X → Z` uniformly on
+compacts in probability, then `W' n ●[B] X → Z` as well. Together with
+`exists_tendstoUcp_integral`, this shows that, if `G` is complete, the limit of the elementary
+integrals exists and depends only on `V`. -/
 theorem tendstoUcp_integral_of_tendstoUcp (hA : B.IsControlProcess X A 𝓕 P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
     {W W' : ℕ → SimpleProcess E 𝓕} {V : ι → Ω → E} {Φ Φ' : ι → Ω → ℝ} {Z : ι → Ω → G}
