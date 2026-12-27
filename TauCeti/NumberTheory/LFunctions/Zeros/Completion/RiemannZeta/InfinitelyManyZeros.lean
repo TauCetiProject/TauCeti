@@ -75,28 +75,11 @@ theorem factorial_div_pi_pow_le_norm_zetaEntireCompletion (n : ℕ) :
 /-- **The zeros of the completed Riemann zeta function are infinite in number.** The zero
 multiset `zetaZeroMult` has infinite support. -/
 theorem infinite_support_zetaZeroMult : (Function.support zetaZeroMult).Infinite := by
-  intro hfin
-  have hzeros : {z | zetaEntireCompletion z = 0}.Finite :=
-    hfin.subset fun z hz ↦ zetaZeroMult_ne_zero_iff_zetaEntireCompletion_eq_zero.mpr hz
-  obtain ⟨P, Q, hQ, hξ⟩ :=
-    orderLE_zetaEntireCompletion.exists_eq_polynomial_eval_mul_cexp_of_finite_zeros
-      differentiable_zetaEntireCompletion hzeros
-  -- With finitely many zeros `zetaEntireCompletion` would be `O(exp (c ‖s‖))`, but it is at least
-  -- `n! / π ^ (n + 1)` at `2n + 2`.
-  obtain ⟨c, hc⟩ :=
-    exists_isBigO_polynomial_eval_mul_cexp_of_natDegree_le_one (P := P) (by simpa using hQ)
-  rw [← funext hξ] at hc
-  have hs_norm (n : ℕ) : ‖(2 * n + 2 : ℂ)‖ = 2 * n + 2 := by
-    simpa using norm_natCast (α := ℂ) (2 * n + 2)
-  have hs : Tendsto (fun n : ℕ ↦ (2 * n + 2 : ℂ)) atTop (Bornology.cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simp_rw [hs_norm]
-    exact tendsto_atTop_add_const_right _ _
-      (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
-  refine not_isBigO_exp_mul_norm_of_factorial_le hs (fun n ↦ (hs_norm n).le) Real.pi_pos.le
-    Real.pi_pos.le (fun n _ ↦ ?_) c hc
-  have hlow := factorial_div_pi_pow_le_norm_zetaEntireCompletion n
-  rw [div_le_iff₀ (by positivity)] at hlow
-  linear_combination hlow
+  refine (orderLE_zetaEntireCompletion.infinite_setOf_eq_zero_of_factorial_le
+    (K := Real.pi) (by norm_num) differentiable_zetaEntireCompletion ?_).mono
+    (fun z hz ↦ zetaZeroMult_ne_zero_iff_zetaEntireCompletion_eq_zero.mpr hz)
+  intro n _
+  rw [mul_comm, ← div_le_iff₀ (by positivity)]
+  exact factorial_div_pi_pow_le_norm_zetaEntireCompletion n
 
 end TauCeti.LFunctions
