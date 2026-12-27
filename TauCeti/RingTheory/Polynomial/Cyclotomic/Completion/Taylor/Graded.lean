@@ -365,7 +365,7 @@ theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.S
   have hz : z ∈ (weightIdeal R 0).restrictScalars R := by simp [weightIdeal_zero]
   obtain ⟨x, -, hx⟩ := ((isCompleteFiltration_factorialIdeal R).restrictScalars R).surjOn
     ((isCompleteFiltration_weightIdeal (R := R)).restrictScalars R).eq_zero_of_forall_mem
-    (iota R).toLinearMap (fun _ ↦ Submodule.map_le_iff_le_comap.2 fun _ ↦ iota_mem_weightIdeal)
+    (iota R).toLinearMap (fun _ _ ↦ iota_mem_weightIdeal)
     (fun N _ hw ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hw) hz
   exact ⟨x, hx⟩
 
