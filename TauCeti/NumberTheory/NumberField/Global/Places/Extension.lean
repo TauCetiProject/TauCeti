@@ -35,11 +35,11 @@ compatibility of the normalizations of `K` and `L` with one another.
 
 In the degree-normalized absolute values `TauCeti.GlobalNumberFields.normAbs`, which are the
 `[K : ℚ]`-th and `[L : ℚ]`-th roots of the normalized ones, the exponent disappears:
-`∏_{w ∣ v} |x|_w = |x|_v`. Taking logarithms, `∑_{w ∣ v} n_w log |x|_w = n_v log |x|_v` with the
-local weights `n_v = [K_v : ℚ_p] / [K : ℚ]`. Grouping the places of `L` by the places of `K` below
-them, the sums `∑_{v ∣ p} n_v log |x|_v` over the places above a prime `p` of a ring below `𝓞 K`,
-for instance a prime number, and over the infinite places do not depend on the field in which
-they are computed.
+`∏_{w ∣ v} |x|_w = |x|_v`. For `x ≠ 0`, taking logarithms gives
+`∑_{w ∣ v} log |x|_w = log |x|_v`; the local weights `[K_v : ℚ_p] / [K : ℚ]` are already part of
+`|·|_v`. Grouping the places of `L` by the places of `K` below them, the products `∏_{v ∣ p} |x|_v`
+over the places above a prime `p` of a ring below `𝓞 K`, for instance a prime number, and over the
+infinite places do not depend on the field in which they are computed.
 
 ## Main results
 
@@ -117,7 +117,7 @@ theorem finprod_normalizedAbsValue_inl_algebraMap (x : K) :
 attribute [local instance] Fintype.ofFinite in
 /-- **Independence of the field at a finite place.** The product over the finite places `w ∣ v`
 of `L` of the degree-normalized absolute values of `x ∈ K` is its degree-normalized absolute value
-at `v`. Equivalently `∑_{w ∣ v} n_w log |x|_w = n_v log |x|_v` for the local weights `n`. -/
+at `v`. For `x ≠ 0`, taking logarithms gives `∑_{w ∣ v} log (normAbs w x) = log (normAbs v x)`. -/
 @[simp↓]
 theorem finprod_normAbs_inl_algebraMap (x : K) :
     ∏ᶠ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal},
@@ -138,9 +138,11 @@ attribute [local instance] Fintype.ofFinite in
 /-- **Independence of the field above a prime of a base ring.** For a ring `A` below `𝓞 K` and a
 height one prime `p` of `A`, the product over the finite places of `L` above `p` of the
 degree-normalized absolute values of `x ∈ K` is the product over the finite places of `K` above
-`p`. For `A = ℤ` and a prime number `p`, this says that `∑_{v ∣ p} n_v log |x|_v` does not change
-when `K` is replaced by `L`. -/
-@[simp↓]
+`p`. For `A = ℤ` and a prime number `p`, this says that `∏_{v ∣ p} normAbs v x` does not change
+when `K` is replaced by `L`.
+
+This is not a `simp` lemma: for `A = 𝓞 K` its left side is that of `finprod_normAbs_inl_algebraMap`,
+whose right side is simpler. -/
 theorem finprod_normAbs_inl_liesOver_algebraMap (p : HeightOneSpectrum A) (x : K) :
     ∏ᶠ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver p.asIdeal},
         normAbs (Sum.inl w.val) (algebraMap K L x) =
@@ -198,8 +200,8 @@ theorem finprod_normalizedAbsValue_inr_algebraMap (x : K) :
 open scoped Classical in
 /-- **Independence of the field at an infinite place.** The product over the infinite places
 `w ∣ v` of `L` of the degree-normalized absolute values of `x ∈ K` is its degree-normalized
-absolute value at `v`. Equivalently `∑_{w ∣ v} n_w log |x|_w = n_v log |x|_v` for the local
-weights `n`. -/
+absolute value at `v`. For `x ≠ 0`, taking logarithms gives
+`∑_{w ∣ v} log (normAbs w x) = log (normAbs v x)`. -/
 @[simp↓]
 theorem finprod_normAbs_inr_algebraMap (x : K) :
     ∏ᶠ w : {w : InfinitePlace L // w.LiesOver v},
@@ -213,7 +215,7 @@ end Infinite
 
 /-- **Independence of the field at infinity.** The product over the infinite places of `L` of the
 degree-normalized absolute values of `x ∈ K` is the product over the infinite places of `K`. So
-`∑_{w ∣ ∞} n_w log |x|_w` does not change when `K` is replaced by `L`. -/
+`∏_{w ∣ ∞} normAbs w x` does not change when `K` is replaced by `L`. -/
 @[simp↓]
 theorem prod_normAbs_inr_algebraMap (x : K) :
     ∏ w : InfinitePlace L, normAbs (Sum.inr w) (algebraMap K L x) =

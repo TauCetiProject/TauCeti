@@ -274,15 +274,21 @@ variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
 number fields, the family `f` over `K` and its image over `L` have the same archimedean size. -/
 @[simp]
 theorem arch_algebraMap (f : κ → K) : arch (algebraMap K L ∘ f) = arch f := by
-  -- Grouping the infinite places of `L` by their restrictions to `K`, the multiplicities of the
+  -- Group the infinite places of `L` by their restrictions to `K`: the multiplicities of the
   -- places above `v` add up to `mult v · [L : K]`.
-  have h := congrArg Multiplicative.toAdd (InfinitePlace.prod_comap_pow_mult (L := L)
-    fun v : InfinitePlace K ↦ Multiplicative.ofAdd (logb 2 (v.archNorm f)))
-  simp only [toAdd_prod, toAdd_pow, toAdd_ofAdd, InfinitePlace.archNorm_comap, nsmul_eq_mul,
-    Nat.cast_mul] at h
-  have hd : (finrank K L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
-  simp_rw [arch_def, div_mul_eq_mul_div, ← sum_div, h, ← finrank_mul_finrank ℚ K L,
-    Nat.cast_mul, mul_right_comm _ (finrank K L : ℝ), ← sum_mul, mul_div_mul_right _ _ hd]
+  calc arch (algebraMap K L ∘ f)
+      = ∑ w : InfinitePlace L, w.mult •
+          (logb 2 ((w.comap (algebraMap K L)).archNorm f) / finrank ℚ L) := by
+        simp [arch_def, div_mul_eq_mul_div, mul_div_assoc]
+    _ = ∑ v : InfinitePlace K, (v.mult * finrank K L) • (logb 2 (v.archNorm f) / finrank ℚ L) :=
+        InfinitePlace.sum_comap_nsmul_mult fun v ↦ logb 2 (v.archNorm f) / finrank ℚ L
+    _ = arch f := by
+        have hd : (finrank K L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+        rw [arch_def, ← finrank_mul_finrank ℚ K L]
+        refine sum_congr rfl fun v _ ↦ ?_
+        rw [nsmul_eq_mul]
+        push_cast
+        field_simp
 
 omit [Fintype κ] in
 /-- **The finite part of the Euclidean height does not depend on the field.** For a finite
