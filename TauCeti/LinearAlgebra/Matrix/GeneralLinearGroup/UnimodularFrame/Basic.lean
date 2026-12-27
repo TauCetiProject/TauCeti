@@ -42,7 +42,8 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
 * `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
   more columns than rows.
-* `TauCeti.mem_unimodularFrames_iff_isUnit`: the square frames are the invertible matrices.
+* `TauCeti.mem_unimodularFrames_iff_isUnit`: over a stably finite ring, for instance a commutative
+  ring, the square frames are the invertible matrices.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame

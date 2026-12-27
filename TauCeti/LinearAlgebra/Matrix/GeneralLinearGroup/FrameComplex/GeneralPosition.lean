@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.ColumnRowPartitioned.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
@@ -29,7 +30,7 @@ infinite field, and over every ring if `n ≤ 1`. The terms in degrees `n + 1` a
 generators and, if the ring is nontrivial, relations for the homology of the complex of frames in
 degree `n`.
 
-These terms are described up to the action of `GL_n(R)`:
+Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 
 * `GL_n(R)` acts freely on the `(n + 1)`-tuples in general position, and every orbit contains
   exactly one tuple `(e₁, …, eₙ, ∑ aᵢ eᵢ)` with `aᵢ ∈ Rˣ`
@@ -249,14 +250,9 @@ theorem snocCol_one_mem_generalPositionSystem_carrier_iff {v : Fin n → R} :
       -- deleting `eᵢ` leaves the columns `e₁, …, eₙ` with `eᵢ` replaced by `v`, reordered
       let t : Fin (n + 1) → Fin n := Fin.snoc id i
       have ht : Function.Injective (t ∘ i.castSucc.succAbove) := by
-        intro a b hab
-        refine Fin.succAbove_right_injective (p := i.castSucc) ?_
-        have ha := Fin.succAbove_ne i.castSucc a
-        have hb := Fin.succAbove_ne i.castSucc b
-        simp only [Function.comp_apply] at hab
-        generalize i.castSucc.succAbove a = x at *
-        generalize i.castSucc.succAbove b = y at *
-        cases x using Fin.lastCases <;> cases y using Fin.lastCases <;> simp_all [t, eq_comm]
+        have hlast : t ∘ (Fin.last n).succAbove = id := funext fun k ↦ by simp [t]
+        exact Fin.injective_comp_succAbove_of_eq (p := Fin.last n) (by simp [t])
+          (hlast ▸ Function.injective_id)
       convert submatrix_mem_unimodularFrames ((hU i).2 (h i)) ht using 1
       ext a b
       have hb := Fin.succAbove_ne i.castSucc b
