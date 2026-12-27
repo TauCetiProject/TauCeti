@@ -198,35 +198,40 @@ theorem adjEigenspaceProjection_apply (θ : ℝ) (x y : V) :
 projection onto `adjEigenspace θ`, a map that involves no choice of eigenvector basis. -/
 theorem toEuclideanLin_adjEigenspaceProjection (θ : ℝ) :
     toEuclideanLin (G.adjEigenspaceProjection θ) =
-      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) :=
-  (G.isHermitian_adjMatrix ℝ).toEuclideanLin_eigenspaceProjection θ
+      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) := by
+  rw [adjEigenspaceProjection_def, adjEigenspace_def]
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+    (G.isHermitian_adjMatrix ℝ).toEuclideanLin_eigenspaceProjection θ
 
 /-- The matrix `adjEigenspaceProjection θ` is zero when `θ` is not an adjacency eigenvalue. -/
 theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : θ ∉ G.adjSpectrum) :
-    G.adjEigenspaceProjection θ = 0 :=
-  (G.isHermitian_adjMatrix ℝ).eigenspaceProjection_eq_zero_of_notMem_spectrum
-    (mt G.mem_adjSpectrum_iff.mpr hθ)
+    G.adjEigenspaceProjection θ = 0 := by
+  rw [adjEigenspaceProjection_def]
+  exact (G.isHermitian_adjMatrix ℝ).eigenspaceProjection_eq_zero_of_notMem_spectrum
+      (mt G.mem_adjSpectrum_iff.mpr hθ)
 
 /-- The columns of `adjEigenspaceProjection θ` are `θ`-eigenvectors: `A P_θ = θ P_θ`. -/
 @[simp]
 theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
-    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ :=
-  (G.isHermitian_adjMatrix ℝ).mul_eigenspaceProjection θ
+    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ := by
+  simpa only [adjEigenspaceProjection_def, RCLike.ofReal_real_eq_id, id_eq] using
+    (G.isHermitian_adjMatrix ℝ).mul_eigenspaceProjection θ
 
 /-- The matrices `adjEigenspaceProjection θ`, over the distinct eigenvalues `θ`, sum to the
 identity matrix. -/
 theorem sum_adjEigenspaceProjection :
     ∑ θ ∈ G.adjSpectrum.toFinset, G.adjEigenspaceProjection θ = 1 := by
-  rw [adjSpectrum_toFinset_eq_image_eigenvalues]
+  simp only [adjSpectrum_toFinset_eq_image_eigenvalues, adjEigenspaceProjection_def]
   exact (G.isHermitian_adjMatrix ℝ).sum_eigenspaceProjection fun i ↦
     mem_image_of_mem _ (mem_univ i)
 
 /-- **Spectral decomposition of the powers of the adjacency matrix.** `Aʰ = ∑ θʰ • P_θ`, the sum
 over the distinct eigenvalues `θ`, where `P_θ = adjEigenspaceProjection θ`. -/
 theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
-    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ :=
-  (G.isHermitian_adjMatrix ℝ).pow_eq_sum_eigenspaceProjection
-    (fun x ↦ Multiset.mem_toFinset.mpr (G.eigenvalues_mem_adjSpectrum x)) h
+    G.adjMatrix ℝ ^ h = ∑ θ ∈ G.adjSpectrum.toFinset, θ ^ h • G.adjEigenspaceProjection θ := by
+  simpa only [adjEigenspaceProjection_def, RCLike.ofReal_real_eq_id, id_eq] using
+    (G.isHermitian_adjMatrix ℝ).pow_eq_sum_eigenspaceProjection
+      (fun x ↦ Multiset.mem_toFinset.mpr (G.eigenvalues_mem_adjSpectrum x)) h
 
 /-! ### Main eigenvalues and main angles -/
 
