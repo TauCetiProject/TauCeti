@@ -283,6 +283,11 @@ theorem coe_sectionGL_inv (z : UpperLowerHalfPlane) :
 theorem det_sectionGL (z : UpperLowerHalfPlane) : (sectionGL z).det.val = (z : ℂ).im := by
   simp [GeneralLinearGroup.val_det_apply, det_fin_two]
 
+/-- On the upper half-plane, the matrix `!![y, x; 0, 1]` has positive determinant `y`. -/
+theorem det_sectionGL_ofUpperHalfPlane_pos (τ : ℍ) :
+    0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
+  simpa [det_sectionGL] using τ.im_pos
+
 @[simp]
 theorem sectionGL_smul_I (z : UpperLowerHalfPlane) : sectionGL z • I = z := by
   ext
@@ -344,17 +349,15 @@ theorem quotientStabilizerHomeomorph_symm_apply (z : UpperLowerHalfPlane) :
 orbit map `g ↦ g • i` of `UpperHalfPlane.glAction`, its determinant `y` being positive. -/
 theorem sectionGL_ofUpperHalfPlane_smul_I (τ : ℍ) :
     sectionGL (ofUpperHalfPlane τ) • UpperHalfPlane.I = τ := by
-  have hpos : 0 < (sectionGL (ofUpperHalfPlane τ)).det.val := by
-    simpa [det_sectionGL] using τ.im_pos
   refine ofUpperHalfPlane_injective ?_
-  rw [ofUpperHalfPlane_smul_of_det_pos hpos]
+  rw [ofUpperHalfPlane_smul_of_det_pos (det_sectionGL_ofUpperHalfPlane_pos τ)]
   exact sectionGL_smul_I _
 
 /-- `GL(2, ℝ)^+` acts transitively on the upper half-plane: the section `x + i y ↦
 !![y, x; 0, 1]` has positive determinant on `ℍ`. -/
 theorem exists_det_pos_smul_I_eq (τ : ℍ) :
     ∃ g : GL (Fin 2) ℝ, 0 < g.det.val ∧ g • UpperHalfPlane.I = τ :=
-  ⟨_, by simpa [det_sectionGL] using τ.im_pos, sectionGL_ofUpperHalfPlane_smul_I τ⟩
+  ⟨_, det_sectionGL_ofUpperHalfPlane_pos τ, sectionGL_ofUpperHalfPlane_smul_I τ⟩
 
 /-- The stabilizer of `i` in `GL(2, ℝ)^+` for `UpperHalfPlane.glAction` is the positive
 determinant part of the raw stabilizer `ℝ^× SO(2)`. -/

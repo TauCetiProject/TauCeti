@@ -23,8 +23,9 @@ cosets (`QuotientGroup.finite_support_indicator_doubleCoset`).
 
 The space `H \ G / K` of double cosets of two subgroups carries the quotient topology
 (`DoubleCoset.instTopologicalSpaceQuotient`). The projection `G → H \ G / K` is an open quotient
-map, and so are the maps induced by enlarging `H` or `K`. Right translation by `g` is a
-homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
+map, and so are the maps induced by an open quotient homomorphism `G → G'`
+(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. Right
+translation by `g` is a homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
 (`DoubleCoset.quotientMulRightHomeomorph`).
 
 ## References
@@ -91,17 +92,26 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
 
+/-- A homomorphism `φ : G →* G'` that is an open quotient map and carries `H` into `H'` and `K` into
+`K'` induces an open quotient map `H \ G / K → H' \ G' / K'`. -/
+theorem isOpenQuotientMap_quotientMap [SeparatelyContinuousMul G] {G' : Type*} [Group G']
+    [TopologicalSpace G'] [SeparatelyContinuousMul G'] {φ : G →* G'} (hφ : IsOpenQuotientMap φ)
+    {H K : Subgroup G} {H' K' : Subgroup G'} (hH : H ≤ H'.comap φ) (hK : K ≤ K'.comap φ) :
+    IsOpenQuotientMap (quotientMap φ hH hK) := by
+  rw [← (isOpenQuotientMap_mk H K).of_comp_iff]
+  simpa only [Function.comp_def, quotientMap_apply_mk] using (isOpenQuotientMap_mk H' K').comp hφ
+
 /-- Enlarging the left subgroup gives an open quotient map `H \ G / K → H' \ G / K`. -/
 theorem isOpenQuotientMap_quotientMapOfLELeft [SeparatelyContinuousMul G] {H H' : Subgroup G}
     (h : H ≤ H') (K : Subgroup G) : IsOpenQuotientMap (quotientMapOfLELeft h K) := by
-  rw [← (isOpenQuotientMap_mk H K).of_comp_iff]
-  simpa only [Function.comp_def, quotientMapOfLELeft_apply_mk] using isOpenQuotientMap_mk H' K
+  rw [quotientMapOfLELeft_eq_quotientMap]
+  exact isOpenQuotientMap_quotientMap .id _ _
 
 /-- Enlarging the right subgroup gives an open quotient map `H \ G / K → H \ G / K'`. -/
 theorem isOpenQuotientMap_quotientMapOfLERight [SeparatelyContinuousMul G] (h : K ≤ K') :
     IsOpenQuotientMap (quotientMapOfLERight H h) := by
-  rw [← (isOpenQuotientMap_mk H K).of_comp_iff]
-  simpa only [Function.comp_def, quotientMapOfLERight_apply_mk] using isOpenQuotientMap_mk H K'
+  rw [quotientMapOfLERight_eq_quotientMap]
+  exact isOpenQuotientMap_quotientMap .id _ _
 
 /-- Right translation by `g` is a homeomorphism `H \ G / K ≃ H \ G / K'` when `K' = g⁻¹ K g`, the
 equality being given on elements. It is `DoubleCoset.quotientConjRight` with the quotient topology
@@ -118,14 +128,14 @@ def quotientMulRightHomeomorph [SeparatelyContinuousMul G] (g : G)
 
 /-- Right translation by `g` sends the double coset of `x` to that of `x g`. -/
 @[simp]
-theorem quotientMulRightHomeomorph_mk [SeparatelyContinuousMul G] (g : G)
+theorem quotientMulRightHomeomorph_apply_mk [SeparatelyContinuousMul G] (g : G)
     (h : ∀ k, k ∈ K ↔ g⁻¹ * k * g ∈ K') (x : G) :
     quotientMulRightHomeomorph H g h (mk H K x) = mk H K' (x * g) :=
   (rfl)
 
 /-- The inverse of right translation by `g` sends the double coset of `x` to that of `x g⁻¹`. -/
 @[simp]
-theorem quotientMulRightHomeomorph_symm_mk [SeparatelyContinuousMul G] (g : G)
+theorem quotientMulRightHomeomorph_symm_apply_mk [SeparatelyContinuousMul G] (g : G)
     (h : ∀ k, k ∈ K ↔ g⁻¹ * k * g ∈ K') (x : G) :
     (quotientMulRightHomeomorph H g h).symm (mk H K' x) = mk H K (x * g⁻¹) :=
   (rfl)
