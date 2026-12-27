@@ -28,8 +28,8 @@ along geodesics.
 
 The proof moves `A #ₜ B` to the identity by a congruence. With `P = A^(-1/2) B A^(-1/2)`, there
 is an invertible `Y` whose congruence `X ↦ Yᴴ X Y` maps `P^(r - t)` to `A #ᵣ B` for every `r`
-(`Matrix.PosDef.exists_isUnit_conjTranspose_mul_eq_wgm`), so at `r = t`, `0` and `1` it maps `1`,
-`P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`, and `δ` is invariant under
+(`Matrix.PosDef.exists_isUnit_conjTranspose_mul_mul_eq_wgm`), so at `r = t`, `0` and `1` it maps
+`1`, `P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`, and `δ` is invariant under
 it (`Matrix.riemDist_conjTranspose_mul_mul`). The logarithms of `P^(-t)` and `P^(1-t)` are `-t L`
 and `(1 - t) L` for `L = log P`, so the identity is the point `(1 - t) (-t L) + t ((1 - t) L) = 0`
 of the segment between them in logarithmic coordinates, and `δ(A, B) = ‖L‖_F` by definition. The
@@ -63,7 +63,7 @@ theorem PosDef.riemDist_wgm_sq_le {A B C : Matrix n n 𝕜} (hA : A.PosDef) (hB 
     riemDist C (TauCeti.wgm t A B) ^ 2 ≤
       (1 - t) * riemDist C A ^ 2 + t * riemDist C B ^ 2 - t * (1 - t) * riemDist A B ^ 2 := by
   -- The congruence `X ↦ Yᴴ X Y` maps `1`, `P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`.
-  obtain ⟨Y, hYu, hY⟩ := hA.exists_isUnit_conjTranspose_mul_eq_wgm hB t
+  obtain ⟨Y, hYu, hY⟩ := hA.exists_isUnit_conjTranspose_mul_mul_eq_wgm hB t
   set P := (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹
   have hP : P.PosDef := hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB
   have hX : Yᴴ * 1 * Y = TauCeti.wgm t A B := by rw [← hY t, sub_self, CFC.rpow_zero P]

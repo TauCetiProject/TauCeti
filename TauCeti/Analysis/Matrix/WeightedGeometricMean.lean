@@ -30,7 +30,7 @@ of real powers `A ^ p ⊗ₖ B ^ (1 - p)`. A single congruence carries the real 
 
 * `Matrix.PosDef.wgm_eq_rpow_mul_rpow`: the usual product formula for commuting arguments.
 * `Matrix.PosDef.det_wgm`: determinant of the weighted geometric mean.
-* `Matrix.PosDef.exists_isUnit_conjTranspose_mul_eq_wgm`: one congruence carries `P^(r - t)` to
+* `Matrix.PosDef.exists_isUnit_conjTranspose_mul_mul_eq_wgm`: one congruence carries `P^(r - t)` to
   `A #ᵣ B` for every `r`, where `P = A^(-1/2) B A^(-1/2)`.
 * `Matrix.PosDef.wgm_one_kronecker_kronecker_one`: the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` of
   positive definite matrices has weighted geometric mean `A ^ p ⊗ₖ B ^ (1 - p)`.
@@ -125,7 +125,7 @@ theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
 `t` and `P = A^(-1/2) B A^(-1/2)`, there is an invertible matrix `Y` whose congruence
 `X ↦ Yᴴ X Y` carries `P^(r - t)` to `A #ᵣ B` for every `r`. At `r = t`, `0` and `1` it carries
 `1`, `P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`. -/
-theorem PosDef.exists_isUnit_conjTranspose_mul_eq_wgm (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+theorem PosDef.exists_isUnit_conjTranspose_mul_mul_eq_wgm (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
     ∃ Y : Matrix n n 𝕜, IsUnit Y ∧ ∀ r : ℝ,
       Yᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ (r - t) * Y = wgm r A B := by
   set S := CFC.sqrt A
