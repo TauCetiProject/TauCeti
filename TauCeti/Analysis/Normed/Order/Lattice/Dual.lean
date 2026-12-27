@@ -26,6 +26,7 @@ even when the domain is incomplete, and can be used for dual and bidual order es
 * `LatticeDual`: the type carrying the cone order.
 * `LatticeDual.instLattice`: the Riesz–Kantorovich lattice operations.
 * `LatticeDual.sup_apply_of_nonneg` and `LatticeDual.inf_apply_of_nonneg`: evaluation formulas.
+* `LatticeDual.exists_add_lt_of_inf_eq_zero`: small splittings for functionals with zero infimum.
 * `LatticeDual.abs_apply_le_norm_mul_norm`: the operator-norm bound for the modulus.
 * `LatticeDual.instHasSolidNorm`: solidity of the dual norm.
 
@@ -289,6 +290,16 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
   intro y _
   simp only [OrderIso.addLeft_apply, sub_apply, map_sub]
   ring
+
+/-- If two functionals have zero infimum, every nonnegative vector splits into two nonnegative
+parts on which they have arbitrarily small total value. -/
+theorem exists_add_lt_of_inf_eq_zero {f g : LatticeDual E} (h : f ⊓ g = 0) {x : E} (hx : 0 ≤ x)
+    {r : ℝ} (hr : 0 < r) : ∃ y ∈ Icc 0 x, f y + g (x - y) < r := by
+  have hinf := inf_apply_of_nonneg f g hx
+  rw [h, zero_apply] at hinf
+  obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ :=
+    exists_lt_of_csInf_lt ((nonempty_Icc.2 hx).image _) (hinf.symm.trans_lt hr)
+  exact ⟨y, hy, hlt⟩
 
 /-- The dual modulus is the interval supremum of the signed split evaluations. -/
 theorem abs_apply_of_nonneg (f : LatticeDual E) {x : E} (hx : 0 ≤ x) :
