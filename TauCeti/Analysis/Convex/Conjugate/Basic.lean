@@ -247,11 +247,12 @@ theorem fenchelConjugate_antitone : Antitone (fenchelConjugate B) := fun _ _ h y
 /-- **The conjugate of an infimum** is the supremum of the conjugates. -/
 theorem fenchelConjugate_iInf {ι : Sort*} (f : ι → E → EReal) (y : F) :
     fenchelConjugate B (fun x ↦ ⨅ i, f i x) y = ⨆ i, fenchelConjugate B (f i) y := by
-  refine le_antisymm (fenchelConjugate_le B fun x ↦ ?_) (iSup_le fun i ↦
-    fenchelConjugate_antitone B (fun x ↦ iInf_le (fun i ↦ f i x) i) y)
-  rw [EReal.coe_sub_le_comm]
-  exact le_iInf fun i ↦ EReal.coe_sub_le_comm.1
-    ((sub_le_fenchelConjugate B (f i) x y).trans (le_iSup (fun i ↦ fenchelConjugate B (f i) y) i))
+  have hf : (fun x ↦ ⨅ i, f i x) = ⨅ i, f i := by
+    ext x
+    rw [iInf_apply]
+  have h := congrArg OrderDual.ofDual ((fenchelConjugate_galoisConnection B).u_iInf (f := f))
+  rw [ofDual_iInf] at h
+  simpa [hf] using congrFun h y
 
 /-- **The biconjugate inequality**: `f⋆⋆ ≤ f`, where the second conjugate is taken for the
 transposed pairing. -/
