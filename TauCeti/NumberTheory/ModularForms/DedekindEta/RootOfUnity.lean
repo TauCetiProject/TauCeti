@@ -23,8 +23,8 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.DedekindSum
 /-!
 # The Euler product near a root of unity and the Dedekind phase
 
-Let `ζ` be a primitive `m`-th root of unity and let `q = ζ exp (-ε / m)` tend radially to `ζ` as
-`ε → 0⁺`. The Euler product `(q; q)_∞ = ∏_{n ≥ 1} (1 - qⁿ)` then satisfies
+Let `m ≠ 0`, let `ζ` be a primitive `m`-th root of unity and let `q = ζ exp (-ε / m)` tend
+radially to `ζ` as `ε → 0⁺`. The Euler product `(q; q)_∞ = ∏_{n ≥ 1} (1 - qⁿ)` then satisfies
 
 `(q; q)_∞ = χ⁻¹ (2π / ε)^(1/2) exp (-π² / (6 m ε) + ε / (24 m)) (1 + O(exp (-4π² / (m ε))))`,
 
@@ -48,10 +48,12 @@ The phase need not be the root of unity `exp (2π i (m - 1) (m - 2) a / (24 m))`
 
 ## Main results
 
-* `TauCeti.sum_mul_log_one_sub_exp_pow`: for `ζ = exp (2π i a / m)`,
+* `TauCeti.sum_mul_log_one_sub_exp_pow`: for `ζ = exp (2π i a / m)` with `a` prime to `m`,
   `∑_{r < m} r Log (1 - ζ ^ r) = (m / 2) log m + π m s(a, m) i`.
-* `TauCeti.dedekindPhase_exp`: `χ = exp (π i s(a, m))` for `ζ = exp (2π i a / m)`.
-* `IsPrimitiveRoot.norm_dedekindPhase`: `‖χ‖ = 1`.
+* `TauCeti.dedekindPhase_exp`: `χ = exp (π i s(a, m))` for `ζ = exp (2π i a / m)` with `a` prime
+  to `m ≠ 0`.
+* `IsPrimitiveRoot.norm_dedekindPhase`: `‖χ‖ = 1` for `ζ` a primitive `m`-th root of unity,
+  `m ≠ 0`.
 * `TauCeti.tprod_one_sub_exp_mul_pow_eq`: the exact transformation formula for `(q; q)_∞`, whose
   last factor is the Euler product at `exp (-2π i u / m) exp (-4π² / (m ε))`, with
   `a u ≡ 1 mod m`.
@@ -85,9 +87,9 @@ open scoped Real Topology ModularForm UpperHalfPlane MatrixGroups
 namespace TauCeti
 
 /-- The **Dedekind phase** `χ = m^(-1/2) exp ((1/m) ∑_{r < m} r Log (1 - ζ ^ r))` of `ζ`, with the
-principal logarithm and the positive square root. For a primitive `m`-th root of unity it has
-modulus one (`IsPrimitiveRoot.norm_dedekindPhase`); for `ζ = exp (2π i a / m)` it is
-`exp (π i s(a, m))` (`TauCeti.dedekindPhase_exp`). -/
+principal logarithm and the positive square root. For a primitive `m`-th root of unity with
+`m ≠ 0` it has modulus one (`IsPrimitiveRoot.norm_dedekindPhase`); for `ζ = exp (2π i a / m)` with
+`a` prime to `m ≠ 0` it is `exp (π i s(a, m))` (`TauCeti.dedekindPhase_exp`). -/
 noncomputable def dedekindPhase (m : ℕ) (ζ : ℂ) : ℂ :=
   (√(m : ℝ) : ℂ)⁻¹ * cexp ((∑ r ∈ range m, (r : ℂ) * log (1 - ζ ^ r)) / m)
 
@@ -174,10 +176,7 @@ private theorem eta_neg_div_add_mul_I {a u v : ℤ} {m : ℕ} (hv : a * u + m * 
         ((√(ε / (2 * π)) : ℂ) * cexp (π * I / 4)) * η (a / m + ε / (2 * π * m) * I) := by
   -- At `m = 0` both arguments of `η` are `0`, where `η` vanishes.
   rcases eq_or_ne m 0 with rfl | hm
-  · have h0 : η 0 = 0 := by
-      rw [ModularForm.eta_eq_exp_mul_tprod]
-      simp [tprod_of_exists_eq_zero]
-    simp [h0]
+  · simp
   have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm
   have hεC : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
   have hvC : (a : ℂ) * u + m * v = 1 := by exact_mod_cast hv
@@ -328,7 +327,7 @@ theorem _root_.IsPrimitiveRoot.norm_dedekindPhase_mul_tprod_sub_one_le {ζ : ℂ
   simpa only [mul_one] using h
 
 /-- **The Euler product near a primitive root of unity is flat after normalisation.** For a
-primitive `m`-th root of unity `ζ`, `q = ζ exp (-ε / m)` and every `k`,
+primitive `m`-th root of unity `ζ` with `m ≠ 0`, `q = ζ exp (-ε / m)` and every `k`,
 `χ (ε / (2π))^(1/2) exp (π² / (6 m ε) - ε / (24 m)) (q; q)_∞ = 1 + O(ε ^ k)` as `ε → 0⁺`, where `χ`
 is the Dedekind phase of `ζ`. Equivalently,
 `(q; q)_∞ ∼ χ⁻¹ (2π / ε)^(1/2) exp (-π² / (6 m ε) + ε / (24 m))` to all orders. -/
