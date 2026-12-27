@@ -250,6 +250,7 @@ variable (R : Type u) [CommRing R] [HasDerivedCategory.{w} (ModuleCat.{u} R[X])]
 from the localization `S⁻¹R[X]` at all `X ^ m - 1` with `m ≥ 1`, placed in degree zero, to every
 shift `M⟦n⟧` vanishes, that is, if `RHom_{R[X]}(S⁻¹R[X], M) = 0`. This is derived completeness at
 the multiplicative subset `S` (`TauCeti.derivedCompleteAt`), a triangulated subcategory. -/
+@[expose]
 def habiroComplete : ObjectProperty (DerivedCategory (ModuleCat.{u} R[X])) :=
   derivedCompleteAt (xPowSubOneSubmonoid R)
 
