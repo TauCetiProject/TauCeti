@@ -29,8 +29,9 @@ through the functional equation, by `(|t|/(2π))^(1/2 - σ) log |t|` on its left
 * `TauCeti.norm_riemannZeta_le_rpow_mul_log_of_re_nonpos`:
   `‖ζ(s)‖ ≤ (|Im s|/(2π))^(1/2 - Re s) log |Im s|` for `-1/2 ≤ Re s ≤ 0` and `50 ≤ |Im s|`.
 
-These are the edge bounds from which the convexity bound inside the strip and the explicit
-bounds for the argument `S(T)` of `ζ` are interpolated.
+These are the edge bounds between which the convexity bound inside the strip is interpolated;
+with it they are the input to Backlund's argument lemma for explicit bounds on the argument `S(T)`
+of `ζ`.
 
 The first bound is proved from the approximation of `ζ(s)` by its partial sum up to the
 half-integer `a = ⌊|t|/4⌋ + 1/2` (`TauCeti.riemannZeta_eq_partialSum_halfInteger`), rather than
