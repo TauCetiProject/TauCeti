@@ -76,6 +76,7 @@ Legendrian immersions into `W × ℝ` are exactly the lifts of the exact Lagrang
 
 * `TauCeti.SmoothForm.mextDerivₗ_contactization`: `d(dz - θ) = -dθ`.
 * `TauCeti.SmoothForm.mpullback_prodMk_contactization`: `(ι, h)^* (dz - θ) = dh - ι^* θ`.
+* `TauCeti.SmoothForm.mpullback_slice_contactization`: `dz - θ` restricts to `-θ` on `z = c`.
 * `TauCeti.SmoothForm.isContactForm_contactization_iff`: `dz - θ` is a contact form exactly when
   `-dθ` is nondegenerate.
 * `TauCeti.SmoothForm.wedge_contactization_wedgePow_mextDerivₗ`: the contact volume formula
@@ -196,6 +197,18 @@ theorem mpullback_prodMk_contactization {E' H' L : Type*} [NormedAddCommGroup E'
   rw [contactization, map_sub, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
     ← mpullback_comp, ← mpullback_comp, Submodule.coe_sub, coe_mpullback]
   simp only [hfst, hsnd, SmoothForm.mpullback_realLineCoordForm]
+
+/-- The slice `w ↦ (w, c)` pulls the contactization form `dz - θ` back to `-θ`. -/
+@[simp]
+theorem mpullback_slice_contactization (θ : SmoothForm I W ℝ 1) (c : ℝ) :
+    mpullback (fun w ↦ (w, c)) (contMDiff_id.prodMk contMDiff_const) θ.contactization = -θ := by
+  have h0 : mpullback (fun _ : W ↦ c) (contMDiff_const (I := I)) realLineCoordForm = 0 :=
+    Subtype.ext ((coe_mpullback _ _ _).trans (mpullback_const one_ne_zero _ _))
+  -- The two projections of `w ↦ (w, c)` are the identity and the constant map `c`.
+  have hfst : Prod.fst ∘ (fun w : W ↦ (w, c)) = id := rfl
+  have hsnd : Prod.snd ∘ (fun w : W ↦ (w, c)) = fun _ ↦ c := rfl
+  rw [contactization_def, map_sub, mpullback_mpullback, mpullback_mpullback]
+  simp only [hfst, hsnd, h0, mpullback_id, LinearMap.id_apply, zero_sub]
 
 /-- For a smooth map `h : W → W'`, the map `h × id` of the contactizations pulls the
 contactization form `dz - θ'` of a one-form `θ'` on `W'` back to the contactization form

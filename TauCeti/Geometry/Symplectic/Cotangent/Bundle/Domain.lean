@@ -41,7 +41,7 @@ covector into `D*M`. So `T*M` is the completion of `D*M`
 the cylindrical end is the norm of the covector
 (`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`). The skeleton of the radial
 field, the set of covectors whose forward trajectory stays in a compact set, is the zero section
-(`TauCeti.CotangentBundle.liouvilleSkeleton_vectorBundleEulerField`), whatever `M`.
+(`TauCeti.liouvilleSkeleton_vectorBundleEulerField`), whatever `M`.
 
 Nearby choices of primitive, base or subset do not give Liouville domains:
 
@@ -72,8 +72,6 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 * `TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`: `T*M` is its completion.
 * `TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`: the radial coordinate of the
   completion is the norm of covectors outside `D*M`.
-* `TauCeti.CotangentBundle.liouvilleSkeleton_vectorBundleEulerField`: the skeleton of `T*M` is
-  its zero section.
 * `TauCeti.CotangentBundle.not_isLiouvilleCompletion`: the cotangent bundle of a noncompact
   manifold is not a completion for the primitive `-λ`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
@@ -228,25 +226,8 @@ theorem liouvilleRadialCoordinate_codiscBundle [CompactSpace M] [T2Space M]
   rw [flowOf_vectorBundleEulerField, Real.exp_log hzpos, mk_norm_smul_normalize] at hr
   rw [hr, max_eq_right hz.le]
 
-omit [I.Boundaryless] in
-/-- **The skeleton of a cotangent bundle is its zero section.** The flow `p ↦ e^t p` of the radial
-field `p ∂_p` fixes the zero covectors, and multiplies the norm of every other covector by `e^t`,
-so that its forward trajectory leaves every compact set. No compactness of `M` is needed. -/
-theorem liouvilleSkeleton_vectorBundleEulerField [T2Space M] :
-    (liouvilleSkeleton (vectorBundleEulerField I) : Set (CotangentBundle I M)) =
-      {z | z.snd = 0} := by
-  ext ⟨x, p⟩
-  simp only [mem_liouvilleSkeleton, Set.mem_ofPred_eq]
-  refine ⟨fun hz ↦ ?_, fun hp ↦ ⟨{⟨x, p⟩}, isCompact_singleton, fun t _ ↦ ?_⟩⟩
-  · by_contra hp
-    -- The norm `e^t ‖p‖` of the covector `e^t p` tends to infinity.
-    refine notMem_liouvilleSkeleton_of_tendsto_atTop continuous_norm_snd ?_
-      (mem_liouvilleSkeleton.2 hz)
-    simp only [norm_snd_flowOf_vectorBundleEulerField]
-    exact Real.tendsto_exp_atTop.atTop_mul_const ((norm_pos_iff (a := p)).2 hp)
-  · rw [flowOf_vectorBundleEulerField]
-    simp [hp]
-
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)] in
 /-- **The cotangent bundle of a noncompact manifold is not a Liouville manifold for the primitive
 `-λ`**: no set `W ⊆ T*M` has completion `T*M` for the canonical form `ω` and the primitive `-λ`. The
 skeleton of a completion is compact, while the skeleton of `T*M` is its zero section, which

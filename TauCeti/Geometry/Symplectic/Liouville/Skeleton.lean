@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 
@@ -57,6 +59,10 @@ the other.
   and converges lies in the skeleton.
 * `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
   skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
+* `MDifferentiable.mapsTo_liouvilleSkeleton`: a differentiable map relating two `C¹` vector fields
+  maps the skeleton of the first into the skeleton of the second.
+* `TauCeti.liouvilleSkeleton_vectorBundleEulerField`: the skeleton of the Euler vector field
+  `v ↦ v` of a vector bundle is the zero section.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
@@ -87,7 +93,7 @@ the other.
 
 public section
 
-open Filter Set Topology
+open Bundle Filter Set Topology
 open scoped Manifold NNReal
 
 namespace TauCeti
@@ -168,6 +174,49 @@ theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T
     (hx : x ∈ liouvilleSkeleton Z) {t : ℝ} (ht : 0 ≤ t) : (t, x) ∈ flowDomain Z :=
   let ⟨_, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
   mem_flowDomain_of_mapsTo hZ hK ht fun s hs ↦ hxK s hs.1
+
+/-- **A map relating two vector fields maps skeleton to skeleton.** If `f` is differentiable and
+carries the `C¹` field `Z` to the `C¹` field `Y`, the forward trajectory of a point of the skeleton
+of `Z` is mapped onto that of its image, which therefore stays in a compact set. -/
+theorem _root_.MDifferentiable.mapsTo_liouvilleSkeleton {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [T2Space M'] [IsManifold I' 1 M'] {f : M → M'}
+    {Y : (y : M') → TangentSpace I' y} (hf : MDifferentiable I I' f)
+    (hZ : ContMDiff I I.tangent 1 (T% Z)) (hY : ContMDiff I' I'.tangent 1 (T% Y))
+    (hZY : ∀ x, mfderiv I I' f x (Z x) = Y (f x)) :
+    MapsTo f (liouvilleSkeleton Z) (liouvilleSkeleton Y) := by
+  intro x hx
+  obtain ⟨K, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
+  refine ⟨f '' K, hK.image hf.continuous, fun t ht ↦ ?_⟩
+  rw [← hf.apply_flowOf hY hZY (mem_flowDomain_of_mem_liouvilleSkeleton hZ hx ht)]
+  exact mem_image_of_mem f (hxK t ht)
+
+omit [IsManifold I 1 M] [T2Space M] [CompleteSpace E] [BoundarylessManifold I M] in
+/-- **The skeleton of the Euler vector field of a vector bundle is the zero section.** The flow
+`v ↦ e^t v` fixes the zero vectors. The forward trajectory of any other vector `v` stays in the
+fibre of `v`, a closed subset of the total space, and is unbounded there. -/
+@[simp]
+theorem liouvilleSkeleton_vectorBundleEulerField {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {V : M → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
+    [∀ b, TopologicalSpace (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
+    [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I] [IsManifold I 1 M]
+    [T2Space (TotalSpace F V)] :
+    (liouvilleSkeleton (vectorBundleEulerField I) : Set (TotalSpace F V)) = {z | z.snd = 0} := by
+  ext ⟨b, v⟩
+  simp only [mem_liouvilleSkeleton, flowOf_vectorBundleEulerField, mem_ofPred_eq]
+  refine ⟨fun ⟨K, hK, hKv⟩ ↦ ?_, fun hv ↦ ⟨{⟨b, v⟩}, isCompact_singleton, by simp [hv]⟩⟩
+  by_contra hv
+  have : T2Space M := .of_injective_continuous (f := zeroSection F V)
+    (fun _ _ h ↦ congrArg TotalSpace.proj h) (Trivialization.continuous_zeroSection ℝ)
+  -- The norm in a trivialization is bounded on the part of `K` in the fibre of `b`.
+  let e := (trivializationAt F V b).continuousLinearEquivAt ℝ b (mem_baseSet_trivializationAt F V b)
+  obtain ⟨C, hC⟩ := (((FiberBundle.totalSpaceMk_isClosedEmbedding F V b).isCompact_preimage
+    hK).image (f := fun w ↦ ‖e w‖) (by fun_prop)).bddAbove
+  have hlim : Tendsto (fun t ↦ Real.exp t * ‖e v‖) atTop atTop :=
+    Real.tendsto_exp_atTop.atTop_mul_const (norm_pos_iff.2 (e.map_ne_zero_iff.2 hv))
+  obtain ⟨t, ht, htC⟩ := ((eventually_ge_atTop 0).and (hlim.eventually_gt_atTop C)).exists
+  refine htC.not_ge ((le_of_eq ?_).trans (hC ⟨Real.exp t • v, hKv t ht, rfl⟩))
+  simp only [map_smul, norm_smul, Real.norm_eq_abs, Real.abs_exp]
 
 /-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))

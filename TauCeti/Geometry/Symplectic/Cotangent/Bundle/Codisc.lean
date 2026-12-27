@@ -86,6 +86,8 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
   `{‖p - σ‖ ≤ c}`.
 * `TauCeti.CotangentBundle.image_range_centeredOpenCodiscMap`: the image of its restriction to the
   interior is `{‖p - σ‖ < c}`.
+* `TauCeti.CotangentBundle.exists_pos_setOf_norm_snd_le_subset`: over a compact manifold, every
+  neighbourhood of the zero section contains a codisc bundle of positive radius.
 * `TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`: it misses the zero section when
   `c < ‖σ‖`.
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
@@ -407,6 +409,19 @@ theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact
 /-- **The unit codisc bundle of a compact Riemannian manifold is compact.** -/
 theorem isCompact_codiscBundle [CompactSpace M] : IsCompact (codiscBundle I M) := by
   simpa using isCompact_codiscBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
+
+/-- An open neighbourhood of the zero section in the cotangent bundle of a compact Riemannian
+manifold contains a codisc bundle of positive radius. -/
+theorem exists_pos_setOf_norm_snd_le_subset [CompactSpace M] {U : Set (CotangentBundle I M)}
+    (hU : IsOpen U) (h0 : ∀ z : CotangentBundle I M, z.snd = 0 → z ∈ U) :
+    ∃ ε > 0, {z : CotangentBundle I M | ‖z.snd‖ ≤ ε} ⊆ U := by
+  -- The norm is bounded below by some `δ > 0` on the compact set of covectors of `D*M` outside `U`.
+  obtain ⟨δ, hδ, hle⟩ := (isCompact_codiscBundle.inter_right hU.isClosed_compl).exists_forall_le'
+    (f := fun z : CotangentBundle I M ↦ ‖z.snd‖) continuous_norm_snd.continuousOn (a := 0)
+    fun z hz ↦ (norm_pos_iff (E := TangentSpace I z.proj →L[ℝ] ℝ)).2 fun h ↦ hz.2 (h0 z h)
+  refine ⟨min 1 (δ / 2), by positivity, fun z hz ↦ by_contra fun hzU ↦ ?_⟩
+  obtain ⟨hz1, hzδ⟩ := le_min_iff.1 (mem_ofPred_eq ▸ hz)
+  linarith [hle z ⟨mem_codiscBundle.2 hz1, hzU⟩]
 
 /-- **The unit codisc bundle is compact exactly when the manifold is.** It contains the zero
 section, which projects onto `M`, so `M` is compact when `D*M` is. -/

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 /-!
 # Liouville domains
@@ -55,6 +56,8 @@ primitive `-λ` of the cotangent bundle
   vector field of `ω`.
 * `TauCeti.IsLiouvilleDomain.exists_sublevel_of_interior_eq`: every vector field `Z` with
   `ι_Z ω = α` points strictly out of a Liouville domain along its boundary.
+* `TauCeti.IsLiouvilleDomain.smul`: rescaling the form and its primitive by a nonzero constant keeps
+  a Liouville domain.
 * `TauCeti.IsLiouvilleDomain.finiteDimensional`: a manifold with a nonempty Liouville domain is
   finite-dimensional.
 * `TauCeti.IsLiouvilleDomain.exists_isRestrictedContactType`: the boundary is a regular level of
@@ -153,6 +156,17 @@ theorem exists_sublevel_of_interior_eq (h : IsLiouvilleDomain ω α W)
       ∀ x, f x = c → ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) f x ∧ 0 < mvfderiv I f x (Z x) := by
   obtain ⟨Z', -, hZ', hout⟩ := h.exists_liouville_outward
   rwa [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
+
+/-- **Rescaling a Liouville domain.** A Liouville domain for `ω` with primitive `α` is one for `c ω`
+with primitive `c α`, for every real number `c ≠ 0`, also negative: the Liouville field is the
+same. -/
+theorem smul (h : IsLiouvilleDomain ω α W) {c : ℝ} (hc : c ≠ 0) :
+    IsLiouvilleDomain (c • ω) (c • α) W := by
+  obtain ⟨Z, hZ, hZα, hout⟩ := h.exists_liouville_outward
+  refine ⟨h.isNondegenerate.smul c hc, ?_, h.isCompact, h.subset_interior, Z, hZ, ?_, hout⟩
+  · rw [← mextDerivₗ_apply, map_smul, Submodule.coe_smul, mextDerivₗ_apply, h.mextDeriv_eq,
+      Submodule.coe_smul]
+  · rw [Submodule.coe_smul, Submodule.coe_smul, RoughForm.interior_smul, hZα]
 
 /-- **A manifold with a nonempty Liouville domain is finite-dimensional**: the domain is a compact
 regular sublevel set. -/

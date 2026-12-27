@@ -11,6 +11,7 @@ import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.VectorField.Immersion
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 
 /-!
@@ -46,6 +47,8 @@ shows that this can always be arranged without changing `ω'` or `W'`.
 
 * `TauCeti.IsLiouvilleDomain.sub_mextDerivₗ`: changing the primitive by the differential of a
   function supported in the interior keeps a Liouville domain.
+* `TauCeti.IsLiouvilleDomain.mpullback`: a Liouville domain contained in the image of an injective
+  local diffeomorphism pulls back to a Liouville domain.
 * `TauCeti.IsExactLiouvilleEmbedding.isLiouvilleDomain_image`: the image of an exact embedding
   with primitive `0` is a Liouville subdomain.
 * `TauCeti.IsExactLiouvilleEmbedding.exists_isLiouvilleDomain_image`: after changing the
@@ -106,6 +109,37 @@ theorem IsLiouvilleDomain.sub_mextDerivₗ [FiniteDimensional ℝ E] (hW : IsLio
   have hX0 : X x = 0 := ω.hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0)
     (notMem_tsupport_iff_eventuallyEq.1 hxk)
   simpa [hX0] using hout x hx
+
+/-- **Liouville domains pull back along open embeddings.** Let `φ : M → M'` be an injective local
+diffeomorphism, such as the inclusion of an open subset, whose image contains the Liouville domain
+`W'` for `ω'` with primitive `α'`. Then `φ⁻¹(W')` is a Liouville domain for `φ^* ω'`, with primitive
+`φ^* α'`. -/
+theorem IsLiouvilleDomain.mpullback [CompleteSpace E] (hW' : IsLiouvilleDomain ω' α' W')
+    (hφ : IsLocalDiffeomorph I I' (⊤ : ℕ∞) φ) (hinj : Injective φ) (hr : W' ⊆ range φ) :
+    IsLiouvilleDomain (SmoothForm.mpullback φ hφ.contMDiff ω')
+      (SmoothForm.mpullback φ hφ.contMDiff α') (φ ⁻¹' W') := by
+  obtain ⟨Z', hZ's, hZ'α, f, c, hf, rfl, hout⟩ := hW'.exists_liouville_outward
+  -- The Liouville field `Z'` is `φ`-related to a unique smooth vector field `Z` on `M`.
+  have hinv (x : M) := hφ.isInvertible_mfderiv (by simp) x
+  obtain ⟨Z, ⟨hZs, hZ⟩, -⟩ := hφ.contMDiff.existsUnique_vectorField_mfderiv_eq (m := (⊤ : ℕ∞))
+    (by simp) (fun x ↦ .of_isInvertible (hinv x)) hZ's fun x ↦ (hinv x).surjective _
+  refine ⟨hW'.isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hφ, ?_,
+    (hφ.isLocalHomeomorph.isOpenEmbedding_of_injective hinj).isInducing.isCompact_preimage'
+      hW'.isCompact hr, ?_, Z, hZs, ?_, f ∘ φ, c, hf.comp hφ.contMDiff.continuous, rfl,
+    fun x hx ↦ ⟨(hout (φ x) hx).1.comp x hφ.contMDiff.contMDiffAt, ?_⟩⟩
+  · rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
+      SmoothForm.coe_mpullback, mextDerivₗ_apply, hW'.mextDeriv_eq]
+  · rw [← hφ.preimage_interior (by simp)]
+    exact preimage_mono hW'.subset_interior
+  · funext x
+    refine ContinuousAlternatingMap.ext fun v ↦ ?_
+    rw [show v = ![v 0] from List.ofFn_inj.1 rfl, RoughForm.interior_apply,
+      SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, mpullback_apply_pair, mpullback_apply_one,
+      hZ, ← hZ'α, RoughForm.interior_apply]
+  · -- `d(f ∘ φ)(Z) = df(Z') > 0`.
+    rw [mvfderiv_comp_apply x ((hout (φ x) hx).1.mdifferentiableAt (by simp))
+      (hφ.contMDiff.mdifferentiable (by simp) x), hZ]
+    exact (hout (φ x) hx).2
 
 namespace IsExactLiouvilleEmbedding
 
