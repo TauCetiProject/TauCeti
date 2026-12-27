@@ -155,7 +155,7 @@ image of `F`. Then the induced map `K₀(T) → K₀(T')` is injective. -/
 theorem map_injective_of_fullyFaithful_patchingFunctor [HasZeroObject C]
     (h : (patchingFunctor e).FullyFaithful) : Function.Injective (map.{w, w'} F G e) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-  obtain ⟨⟨P, Q, α⟩, γ, rfl, hγ⟩ := exists_eq_of_mapIso_eq_of_map_eq_zero hz
+  obtain ⟨⟨P, Q, α⟩, γ, rfl, hγ⟩ := exists_eq_of_and_mapIso_eq_of_map_eq_zero hz
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map γ.hom := by
     rw [← T'.mapIso_hom, hγ]
     simp [tripleMap]

@@ -31,13 +31,14 @@ The proof represents a class in the kernel of pullback along a map of pairs
 `f : (X, Y) → (X', Y')`. After adding an identity triple, such a class is given by a triple
 `(E, F, σ)` over `(X', Y')` for which the pullback of `σ` to `Y` extends to an isomorphism
 `f* E ≅ f* F` over `X`
-(`TauCeti.RelativeTopologicalKZero.exists_eq_of_fiberMap_eq_of_pullback_eq_zero`). For the inclusion
-`(Y, Z) → (X, Z)` this extension is an isomorphism over `Y`, that is a triple over `(X, Y)`.
+(`TauCeti.RelativeTopologicalKZero.exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero`). For the
+inclusion `(Y, Z) → (X, Z)` this extension is an isomorphism over `Y`, that is a triple over
+`(X, Y)`.
 
 ## Main results
 
-* `TauCeti.RelativeTopologicalKZero.exists_eq_of_fiberMap_eq_of_pullback_eq_zero`: representatives
-  of the kernel of a pullback map.
+* `TauCeti.RelativeTopologicalKZero.exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero`:
+  representatives of the kernel of a pullback map.
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`: the exact sequence of a
   triple.
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_of_bijOn`: the same sequence with
@@ -66,8 +67,8 @@ pairs with `X` paracompact and R₁ and `Y` closed, such that every bundle over 
 summand of a pullback along `f`; for a compact R₁ space `X` this holds by an instance. A class in
 `K(X', Y')` whose pullback to `K(X, Y)` vanishes is represented by a triple `(E, F, σ)` for which
 the pullback of `σ` to `Y` is the restriction of an isomorphism `f* E ≅ f* F` over `X`. -/
-theorem exists_eq_of_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R1Space X] {Y : Set X}
-    (hY : IsClosed Y) {X' : Type u'} [TopologicalSpace X'] {Y' : Set X'} (f : C(X, X'))
+theorem exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R1Space X]
+    {Y : Set X} (hY : IsClosed Y) {X' : Type u'} [TopologicalSpace X'] {Y' : Set X'} (f : C(X, X'))
     (hf : Set.MapsTo f Y Y') [(pullbackFunctor 𝕜 f).IsSummandDense]
     {z : RelativeTopologicalKZero 𝕜 X' Y'} (hz : pullback 𝕜 f hf z = 0) :
     ∃ (A D : FiniteRankAtlas 𝕜 X')
@@ -79,7 +80,7 @@ theorem exists_eq_of_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R1Spa
   have := full_pullbackFunctor_of_isClosedEmbedding (𝕜 := 𝕜) (i := .subtypeVal Y)
     hY.isClosedEmbedding_subtypeVal
   obtain ⟨⟨A, D, σ⟩, γ, rfl, h⟩ :=
-    RelativeK0.exists_eq_of_mapIso_eq_of_map_eq_zero (mk_injective hY hz)
+    RelativeK0.exists_eq_of_and_mapIso_eq_of_map_eq_zero (mk_injective hY hz)
   refine ⟨A, D, σ, γ, mk_of _, fun y ↦ ?_⟩
   exact (fiberMap_pullbackMap (.subtypeVal Y) γ.hom y).symm.trans <|
     (congrArg (fun k ↦ Hom.fiberMap k.hom y)
@@ -94,7 +95,7 @@ theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1
     Function.Exact (mapOfSubset 𝕜 hZY)
       (pullback 𝕜 (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)) := by
   refine fun z ↦ ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨A, D, σ, γ, rfl, h⟩ := exists_eq_of_fiberMap_eq_of_pullback_eq_zero
+  · obtain ⟨A, D, σ, γ, rfl, h⟩ := exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero
       (hZ.preimage continuous_subtypeVal) (.subtypeVal Y) (Set.mapsTo_preimage _ Z) hz
     refine ⟨of ⟨A, D, γ⟩, (mapOfSubset_of hZY γ).trans ?_⟩
     refine congrArg (fun τ ↦ of ⟨A, D, τ⟩) (Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ ?_))
@@ -109,9 +110,12 @@ theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1
 bijection from `W ∖ V` onto `Y ∖ Z`. Then `K(X, Y) → K(X, Z) → K(W, V)` is exact at `K(X, Z)`. -/
 theorem exact_mapOfSubset_pullback_of_bijOn {W : Type u'} [TopologicalSpace W] [CompactSpace W]
     [R1Space W] {V : Set W} {Y Z : Set X} [CompactSpace Y] [T2Space Y] (hZ : IsClosed Z)
-    (hZY : Z ⊆ Y) (k : C(W, X)) (hk : Set.MapsTo k V Z) (hkY : ∀ w, k w ∈ Y)
+    (hZY : Z ⊆ Y) (k : C(W, X)) (hk : Set.MapsTo k V Z)
     (hbij : Set.BijOn k Vᶜ (Y \ Z)) :
     Function.Exact (mapOfSubset 𝕜 hZY) (pullback 𝕜 k hk) := by
+  have hkY (w : W) : k w ∈ Y := by
+    by_cases h : w ∈ V
+    exacts [hZY (hk h), (hbij.mapsTo h).1]
   let k' : C(W, Y) := ⟨fun w ↦ ⟨k w, hkY w⟩, by fun_prop⟩
   have hk' : Set.MapsTo k' V (Subtype.val ⁻¹' Z) := fun _ h ↦ hk h
   have hb : Function.Bijective (pullback 𝕜 k' hk') := by

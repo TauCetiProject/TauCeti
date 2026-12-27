@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import TauCeti.Topology.Homotopy.Cube.Concatenation
 public import TauCeti.Topology.Homotopy.RelativeCylinder
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
-
-import TauCeti.Topology.Homotopy.Cube.Basic
 
 /-!
 # The boundary of a relative cube
@@ -26,7 +25,6 @@ shifted by `n` degrees. The relative `(n + 1)`-cube is the relative cylinder ove
 * `TauCeti.cubeSplitLast`: the homeomorphism `X × [0, 1]ⁿ⁺¹ ≃ (X × [0, 1]ⁿ) × [0, 1]`.
 * `TauCeti.cubeSplitLastSubset`: the inclusion of `Y × [0, 1]ⁿ⁺¹` in the cylinder on
   `Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ`.
-* `TauCeti.cubeReverseLast`: the self-map of `X × [0, 1]ⁿ⁺¹` that reverses the last coordinate.
 -/
 
 public section
@@ -151,31 +149,19 @@ theorem mapsTo_cubeSplitLastSubset {Z : Set X} :
       (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z)) :=
   fun _ ↦ cubeSplitLastSubset_mem_relativeCylinderBoundary_iff.2
 
-variable (X n) in
-/-- The self-map of `X × [0, 1]ⁿ⁺¹` that reverses the last coordinate of the cube. -/
-def cubeReverseLast :
-    C(X × (Fin (n + 1) → unitInterval), X × (Fin (n + 1) → unitInterval)) :=
-  ⟨fun p ↦ (p.1, Fin.snoc (Fin.init p.2) (unitInterval.symm (p.2 (Fin.last n)))),
-    by unfold Fin.init; fun_prop⟩
-
-@[simp]
-theorem cubeReverseLast_apply (p : X × (Fin (n + 1) → unitInterval)) :
-    cubeReverseLast X n p =
-      (p.1, Fin.snoc (Fin.init p.2) (unitInterval.symm (p.2 (Fin.last n)))) := (rfl)
-
 /-- Reversing the last coordinate preserves the boundary of the relative cube. -/
-theorem mapsTo_cubeReverseLast :
-    Set.MapsTo (cubeReverseLast X n) (relativeCubeBoundary (n + 1) Y)
-      (relativeCubeBoundary (n + 1) Y) := fun p hp ↦ by
+theorem mapsTo_cubeSymmAt_last_relativeCubeBoundary :
+    Set.MapsTo (cubeSymmAt (Fin.last n) (.id (X × (Fin (n + 1) → unitInterval))))
+      (relativeCubeBoundary (n + 1) Y) (relativeCubeBoundary (n + 1) Y) := fun p hp ↦ by
   rw [mem_relativeCubeBoundary_succ] at hp ⊢
-  simpa using mapsTo_prodMap_symm_relativeCylinderBoundary hp
+  simpa [cubeSymmAt_apply, Fin.init_def] using mapsTo_prodMap_symm_relativeCylinderBoundary hp
 
 /-- Splitting off the last coordinate turns its reversal into that of the cylinder parameter. -/
-theorem cubeSplitLastSubset_comp_cubeReverseLast :
-    (cubeSplitLastSubset n Y).comp (cubeReverseLast Y n) =
+theorem cubeSplitLastSubset_comp_cubeSymmAt_last :
+    (cubeSplitLastSubset n Y).comp (cubeSymmAt (Fin.last n) (.id _)) =
       (ContinuousMap.prodMap (.id _) ⟨unitInterval.symm, unitInterval.continuous_symm⟩).comp
         (cubeSplitLastSubset n Y) :=
-  ContinuousMap.ext fun p ↦ by simp
+  ContinuousMap.ext fun p ↦ by simp [cubeSymmAt_apply, Fin.init_def]
 
 /-- Away from the boundaries, the inclusion `Y × [0, 1]ⁿ⁺¹ → (Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ) × [0, 1]`
 is a bijection. -/

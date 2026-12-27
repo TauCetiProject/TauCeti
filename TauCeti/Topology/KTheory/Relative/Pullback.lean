@@ -212,9 +212,10 @@ theorem pullbackAddEquiv_symm_apply (e : X ≃ₜ X') (he : ∀ x, e x ∈ Y' �
 /-- Pullback along a map of pairs `(X, Y) → (X', Y')` that sends all of `X` into `Y'` is zero. -/
 theorem pullback_eq_zero_of_mapsTo_univ (f : C(X, X')) (hf : Set.MapsTo f Y Y')
     (h : Set.MapsTo f Set.univ Y') : pullback 𝕜 f hf = 0 :=
-  AddMonoidHom.ext fun z ↦
-    (pullback_pullback f h (.id X) (Set.mapsTo_univ _ Y) z).symm.trans <| by
-      rw [Subsingleton.elim (pullback 𝕜 f h z) 0, map_zero, zero_apply]
+  (pullback_congr (ContinuousMap.comp_id f).symm hf
+    (h.comp (Set.mapsTo_univ (ContinuousMap.id X) Y))).trans <| AddMonoidHom.ext fun z ↦ by
+      rw [← pullback_pullback f h (.id X) (Set.mapsTo_univ _ Y) z,
+        Subsingleton.elim (pullback 𝕜 f h z) 0, map_zero, zero_apply]
 
 /-! ### Passing to a smaller subset -/
 
@@ -257,22 +258,24 @@ theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}
 @[simp]
 theorem pullback_mapOfSubset {Z' : Set X'} (h : Z' ⊆ Y') (f : C(X, X')) (hf : Set.MapsTo f Y Z')
     (z : RelativeTopologicalKZero 𝕜 X' Y') :
-    pullback 𝕜 f hf (mapOfSubset 𝕜 h z) = pullback 𝕜 f (hf.mono_right h) z :=
-  pullback_pullback (.id X') h f hf z
+    pullback 𝕜 f hf (mapOfSubset 𝕜 h z) = pullback 𝕜 f (hf.mono_right h) z := by
+  rw [mapOfSubset_def, pullback_pullback (.id X') h f hf]
+  exact DFunLike.congr_fun (pullback_congr (ContinuousMap.id_comp f) _ _) z
 
 /-- Passing to a smaller subset after pulling back. -/
 @[simp]
 theorem mapOfSubset_pullback (h : Z ⊆ Y) (f : C(X, X')) (hf : Set.MapsTo f Y Y')
     (z : RelativeTopologicalKZero 𝕜 X' Y') :
-    mapOfSubset 𝕜 h (pullback 𝕜 f hf z) = pullback 𝕜 f (hf.mono_left h) z :=
-  pullback_pullback f hf (.id X) h z
+    mapOfSubset 𝕜 h (pullback 𝕜 f hf z) = pullback 𝕜 f (hf.mono_left h) z := by
+  rw [mapOfSubset_def, pullback_pullback f hf (.id X) h]
+  exact DFunLike.congr_fun (pullback_congr (ContinuousMap.comp_id f) _ _) z
 
 /-- Passing to smaller subsets twice. -/
 @[simp]
 theorem mapOfSubset_mapOfSubset {W : Set X} (h : Z ⊆ Y) (h' : W ⊆ Z)
     (z : RelativeTopologicalKZero 𝕜 X Y) :
-    mapOfSubset 𝕜 h' (mapOfSubset 𝕜 h z) = mapOfSubset 𝕜 (h'.trans h) z :=
-  pullback_mapOfSubset h (.id X) h' z
+    mapOfSubset 𝕜 h' (mapOfSubset 𝕜 h z) = mapOfSubset 𝕜 (h'.trans h) z := by
+  rw [mapOfSubset_def h', pullback_mapOfSubset h (.id X) h', mapOfSubset_def]
 
 /-- The difference map `K(X, Y) → K⁰(X)` factors through `K(X, Z)` for `Z ⊆ Y`. -/
 @[simp]

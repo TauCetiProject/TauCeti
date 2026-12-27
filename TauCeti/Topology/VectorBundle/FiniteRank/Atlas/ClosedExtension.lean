@@ -100,6 +100,16 @@ theorem exists_iso_fiberMap_eq_of_bijective [NormalSpace X] {Y : Set X} (hY : Is
   exact (LinearMap.id_comp _).trans <| (LinearMap.comp_id _).trans <|
     (fiberMap_pullbackIsoOfBijective_hom s ψ hs y).trans (congrArg ρ h₁)
 
+/-- If an isomorphism `σ` over a subset agrees at a point with an isomorphism `γ` over the whole
+space, then `σ ∘ γ⁻¹` is the identity at this point. -/
+theorem fiberMap_mapIso_symm_trans_eq_id {P : Set X} {A D : FiniteRankAtlas 𝕜 X} (γ : A ≅ D)
+    (σ : (restrictFunctor 𝕜 X P).obj A ≅ (restrictFunctor 𝕜 X P).obj D) (p : P)
+    (h : σ.hom.fiberMap p = γ.hom.fiberMap p) :
+    (((restrictFunctor 𝕜 X P).mapIso γ).symm ≪≫ σ).hom.fiberMap p = LinearMap.id :=
+  (fiberMap_comp _ σ.hom p).trans <|
+    (congrArg₂ (· ∘ₗ ·) h (fiberMap_pullbackMap (.subtypeVal P) γ.inv p)).trans
+      (γ.finiteRankAtlas_fiberMap_inv_hom_id p)
+
 end Field
 
 variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [ParacompactSpace X]

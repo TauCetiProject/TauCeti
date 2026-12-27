@@ -48,8 +48,8 @@ the criterion applies to the relative group `K₀(R, I)` of a ring and a two-sid
   they are stably isomorphic.
 * `TauCeti.RelativeK0.of_eq_zero_iff`: for a full additive `T`, a triple has class zero iff it is
   stably isomorphic to an identity triple.
-* `TauCeti.RelativeK0.exists_eq_of_mapIso_eq_of_map_eq_zero`: representatives of the kernel of the
-  map `K₀(T) → K₀(T')` induced by a commuting square, for `T'` full.
+* `TauCeti.RelativeK0.exists_eq_of_and_mapIso_eq_of_map_eq_zero`: representatives of the kernel of
+  the map `K₀(T) → K₀(T')` induced by a commuting square, for `T'` full.
 
 ## Implementation notes
 
@@ -190,7 +190,7 @@ variable [Preadditive C] [HasBinaryBiproducts C] [HasZeroObject C] [Preadditive 
 additive functor and `G : D ⥤ D'` a functor with `T ⋙ G ≅ F ⋙ T'`, where `T'` is full. An element of
 `K₀(T)` that vanishes in `K₀(T')` is the class of a triple `(P, α, Q)` whose image in `T' ⊡ T'` has
 as its isomorphism the image of an isomorphism `γ : F P ≅ F Q`. -/
-theorem exists_eq_of_mapIso_eq_of_map_eq_zero [T'.Full] {F : C ⥤ C'} {G : D ⥤ D'} [F.Additive]
+theorem exists_eq_of_and_mapIso_eq_of_map_eq_zero [T'.Full] {F : C ⥤ C'} {G : D ⥤ D'} [F.Additive]
     {e : T ⋙ G ≅ F ⋙ T'} [F.IsSummandDense] {z : RelativeK0.{w} T}
     (hz : map.{w, w'} F G e z = 0) :
     ∃ (x : T ⊡ T) (γ : F.obj x.fst ≅ F.obj x.snd),

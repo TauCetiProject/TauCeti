@@ -66,29 +66,32 @@ theorem pullback_def (f : C(X, X')) (hf : Set.MapsTo f Y Y') :
 
 @[simp]
 theorem pullback_id : pullback 𝕜 n (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id _ :=
-  RelativeTopologicalKZero.pullback_id 𝕜 _ _
+  (pullback_def 𝕜 n _ _).trans <|
+    (pullback_congr (ContinuousMap.ext fun _ ↦ rfl) _ (Set.mapsTo_id _)).trans
+      (RelativeTopologicalKZero.pullback_id 𝕜 _ _)
 
 @[simp]
 theorem pullback_pullback (g : C(X', X'')) (hg : Set.MapsTo g Y' Y'') (f : C(X, X'))
     (hf : Set.MapsTo f Y Y') (z : RelativeTopologicalKNeg 𝕜 n X'' Y'') :
-    pullback 𝕜 n f hf (pullback 𝕜 n g hg z) = pullback 𝕜 n (g.comp f) (hg.comp hf) z :=
-  RelativeTopologicalKZero.pullback_pullback _ _ _ _ z
+    pullback 𝕜 n f hf (pullback 𝕜 n g hg z) = pullback 𝕜 n (g.comp f) (hg.comp hf) z := by
+  simp only [pullback_def, RelativeTopologicalKZero.pullback_pullback]
+  exact DFunLike.congr_fun (pullback_congr (ContinuousMap.ext fun _ ↦ rfl) _ _) z
 
 /-- Pulling back after passing to a smaller subset. -/
 @[simp]
 theorem pullback_mapOfSubset {W : Set X'} (h : W ⊆ Y') (f : C(X, X')) (hf : Set.MapsTo f Y W)
     (z : RelativeTopologicalKNeg 𝕜 n X' Y') :
     pullback 𝕜 n f hf (mapOfSubset 𝕜 (relativeCubeBoundary_mono h) z) =
-      pullback 𝕜 n f (hf.mono_right h) z :=
-  RelativeTopologicalKZero.pullback_mapOfSubset _ _ _ z
+      pullback 𝕜 n f (hf.mono_right h) z := by
+  simp only [pullback_def, RelativeTopologicalKZero.pullback_mapOfSubset]
 
 /-- Passing to a smaller subset after pulling back. -/
 @[simp]
 theorem mapOfSubset_pullback (h : Z ⊆ Y) (f : C(X, X')) (hf : Set.MapsTo f Y Y')
     (z : RelativeTopologicalKNeg 𝕜 n X' Y') :
     mapOfSubset 𝕜 (relativeCubeBoundary_mono h) (pullback 𝕜 n f hf z) =
-      pullback 𝕜 n f (hf.mono_left h) z :=
-  RelativeTopologicalKZero.mapOfSubset_pullback _ _ _ z
+      pullback 𝕜 n f (hf.mono_left h) z := by
+  simp only [pullback_def, RelativeTopologicalKZero.mapOfSubset_pullback]
 
 variable (Y) in
 /-- In degree `0` the group `K⁻⁰(X, Y)` is `K(X, Y)`, by pullback along `x ↦ (x, default)`. -/

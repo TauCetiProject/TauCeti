@@ -45,7 +45,7 @@ excision.
   `TauCeti.RelativeTopologicalKNeg.exact_connecting_mapOfSubset`,
   `TauCeti.RelativeTopologicalKNeg.exact_pullback_connecting`: the long exact sequence.
 * `TauCeti.RelativeTopologicalKNeg.connecting_naturality`: naturality of the connecting map.
-* `TauCeti.RelativeTopologicalKNeg.connecting_pullback_cubeReverseLast`: reversing the last
+* `TauCeti.RelativeTopologicalKNeg.connecting_pullback_cubeSymmAt_last`: reversing the last
   coordinate negates the connecting map.
 
 ## References
@@ -82,8 +82,7 @@ theorem exact_mapOfSubset_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
   refine exact_mapOfSubset_pullback_of_bijOn (isClosed_relativeCubeBoundary hZ)
     (relativeCubeBoundary_mono hZY) ((ContinuousMap.subtypeVal Y).prodMap (.id _))
       (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z))
-        (fun p ↦ mem_relativeCubeBoundary.2 (.inl p.1.property)) ⟨fun p hp ↦ ?_,
-          (Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
+        ⟨fun p hp ↦ ?_, (Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
   · exact ⟨mem_relativeCubeBoundary.2 (.inl p.1.property), by simpa using hp⟩
   · have hpY : p.1 ∈ Y := (mem_relativeCubeBoundary.1 hp.1).resolve_right fun h ↦
       hp.2 (mem_relativeCubeBoundary.2 (.inr h))
@@ -184,7 +183,8 @@ theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [Co
   have hg : Set.MapsTo g (Subtype.val ⁻¹' relativeCubeBoundary n Z)
       (Subtype.val ⁻¹' relativeCubeBoundary n Z') :=
     fun _ h ↦ mapsTo_prodMap_relativeCubeBoundary hfZ h
-  -- Both composites are `(y, c) ↦ ((f y, Fin.init c), c (Fin.last n))`.
+  -- Both composites are `(y, c) ↦ ((f y, Fin.init c), c (Fin.last n))`, by definition once
+  -- `TauCeti.cubeSplitLastSubset` is evaluated.
   have h : (cubeSplitLastSubset n Y').comp (fY.prodMap (.id _)) =
       (g.prodMap (.id _)).comp (cubeSplitLastSubset n Y) :=
     ContinuousMap.ext fun p ↦ by
@@ -204,15 +204,16 @@ theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [Co
 
 /-- Reversing the last coordinate of the cube, which is the cone parameter, negates the connecting
 map. -/
-theorem connecting_pullback_cubeReverseLast (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+theorem connecting_pullback_cubeSymmAt_last (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) (w : RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z)) :
-    connecting n hY hZ hZY (RelativeTopologicalKZero.pullback 𝕜 (cubeReverseLast Y n)
-      mapsTo_cubeReverseLast w) = -connecting n hY hZ hZY w := by
+    connecting n hY hZ hZY (RelativeTopologicalKZero.pullback 𝕜
+      (cubeSymmAt (Fin.last n) (.id _)) mapsTo_cubeSymmAt_last_relativeCubeBoundary w) =
+        -connecting n hY hZ hZY w := by
   obtain ⟨w, rfl⟩ := (pullback_cubeSplitLastSubset_bijective n hY hZ).2 w
   rw [connecting_pullback_cubeSplitLastSubset, ← connecting_pullback_prodMap_symm,
     ← connecting_pullback_cubeSplitLastSubset, RelativeTopologicalKZero.pullback_pullback,
     RelativeTopologicalKZero.pullback_pullback,
-    pullback_congr cubeSplitLastSubset_comp_cubeReverseLast]
+    pullback_congr cubeSplitLastSubset_comp_cubeSymmAt_last]
 
 end LongExact
 
