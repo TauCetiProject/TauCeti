@@ -374,34 +374,6 @@ theorem rohrlichCount_eq_zero (P : Finset Nat.Primes) (α β : (p : Nat.Primes) 
 
 section SecondBound
 
-/-- **The determinant of two pairs satisfying the congruences.** If `x` and `y` satisfy
-`u β_p - v α_p ∈ q ℤ_[p]` at every `p ∈ P` and `q` is supported on `P`, then their determinant,
-when nonzero, is at least `q ∏_{p ∈ P} max ‖α_p‖ ‖β_p‖` in absolute value. -/
-private theorem natCast_mul_prod_max_norm_le_abs_det
-    (hqP : ∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) {x y : ℤ × ℤ}
-    (hx : ∀ p ∈ P, (x.1 : ℤ_[p]) * β p - x.2 * α p ∈ Ideal.span {(q : ℤ_[p])})
-    (hy : ∀ p ∈ P, (y.1 : ℤ_[p]) * β p - y.2 * α p ∈ Ideal.span {(q : ℤ_[p])})
-    (hdet : x.1 * y.2 - x.2 * y.1 ≠ 0) :
-    (q : ℝ) * ∏ p ∈ P, max ‖α p‖ ‖β p‖ ≤ |((x.1 * y.2 - x.2 * y.1 : ℤ) : ℝ)| := by
-  classical
-  refine le_of_eq_of_le ?_ (natCast_mul_prod_norm_le hqP hdet
-    (fun p ↦ if ‖β p‖ ≤ ‖α p‖ then α p else β p) fun p hp ↦ ?_)
-  · refine congrArg _ (prod_congr rfl fun p _ ↦ ?_)
-    split_ifs with h
-    · exact max_eq_left h
-    · exact max_eq_right (le_of_not_ge h)
-  · -- The determinant times `α_p` or `β_p` is a combination of the two linear forms.
-    have hxy (a b : ℤ_[p]) :
-        a * (x.1 * β p - x.2 * α p) - b * (y.1 * β p - y.2 * α p) ∈ Ideal.span {(q : ℤ_[p])} :=
-      sub_mem (Ideal.mul_mem_left _ _ (hx p hp)) (Ideal.mul_mem_left _ _ (hy p hp))
-    split_ifs
-    · convert hxy y.1 x.1 using 1
-      push_cast
-      ring
-    · convert hxy y.2 x.2 using 1
-      push_cast
-      ring
-
 /-- If a nonzero pair `w` lies on the line `u b = v a` of `ℤ_[p]²` and `x` is parallel to `w`,
 then `x` lies on that line too. -/
 private theorem linearForm_eq_zero_of_det_eq_zero {p : ℕ} [Fact p.Prime] {a b : ℤ_[p]}
