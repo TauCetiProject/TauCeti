@@ -107,10 +107,11 @@ theorem measurePreserving_smul_cutoffMeasure
     map_left_mul_eq_modularCharacter_inv_smul (h : G)
 
 /-- **Weil's integration formula for nonnegative functions**:
-`∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ` for measurable `f` with values in `[0, ∞]`. -/
+`∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ` for almost everywhere measurable `f` with
+values in `[0, ∞]`. -/
 theorem lintegral_quotientMeasure_lintegral
     (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
-    {f : G → ℝ≥0∞} (hf : Measurable f) :
+    {f : G → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ q, ∫⁻ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫⁻ g, f g ∂μ := by
   simpa only [Subgroup.smul_def, smul_eq_mul] using
     Measure.lintegral_quotientMeasure_lintegral (H.measurePreserving_smul_cutoffMeasure hmod) hf

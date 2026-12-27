@@ -48,7 +48,7 @@ open scoped ENNReal NNReal
 
 variable {H X : Type*} [Group H] [MulAction H X] [TopologicalSpace H] [TopologicalSpace X]
   [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X]
-  [BorelSpace X]
+  [OpensMeasurableSpace X]
 
 namespace MeasureTheory.Measure
 
@@ -94,7 +94,8 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
     _ ≤ ∫⁻ q, ∫⁻ h, D.indicator 1 (h • q.out) ∂ν ∂ν.quotientMeasure μ :=
         mul_meas_ge_le_lintegral h_ind.lintegral_smul_out _
     _ = μ D := by
-        rw [lintegral_quotientMeasure_lintegral hμ h_ind, lintegral_indicator_one hD.measurableSet]
+        rw [lintegral_quotientMeasure_lintegral hμ h_ind.aemeasurable,
+          lintegral_indicator_one hD.measurableSet]
 
 omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- For a proper action, a measure on the orbit space that is finite on compact sets unfolds to a
@@ -129,6 +130,7 @@ instance isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasure
     _ < ∞ := ENNReal.mul_lt_top hS.measure_lt_top
         (hK.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top
 
+omit [OpensMeasurableSpace X] in
 /-- **Uniqueness of the quotient measure, for compactly supported continuous functions.** Let the
 action be proper, with an orbit cutoff for `ν`, and let `μ` be finite on compact sets. Let `ρ` be a
 measure on the orbit space, finite on compact sets, with
@@ -141,9 +143,9 @@ be finite on compact sets. Let `ρ` be a measure on the orbit space, finite on c
 `∫_{H \ X} ∫_H f (h +ᵥ x) dν(h) dρ = ∫_X f dμ` for every compactly supported continuous `f : X → ℝ`.
 Then `ρ` is the quotient measure of `μ`. A proper additive action has an additive orbit cutoff
 whenever `ν ≠ 0` (`MeasureTheory.hasAddOrbitCutoff_of_properVAdd`). -/]
-theorem eq_quotientMeasure_of_integral_eq [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
-    [HasOrbitCutoff ν X] [IsFiniteMeasureOnCompacts μ] {ρ : Measure (orbitRel.Quotient H X)}
-    [IsFiniteMeasureOnCompacts ρ]
+theorem eq_quotientMeasure_of_integral_eq [BorelSpace X] [ProperSMul H X]
+    [IsFiniteMeasureOnCompacts ν] [HasOrbitCutoff ν X] [IsFiniteMeasureOnCompacts μ]
+    {ρ : Measure (orbitRel.Quotient H X)} [IsFiniteMeasureOnCompacts ρ]
     (hρ : ∀ f : X → ℝ, Continuous f → HasCompactSupport f →
       ∫ q, ∫ h, f (h • q.out) ∂ν ∂ρ = ∫ x, f x ∂μ) :
     ρ = ν.quotientMeasure μ := by

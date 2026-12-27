@@ -30,8 +30,9 @@ everywhere.
 
 For a mixture `μ.bind fun a ↦ (ν a).map (T a)` of images of measures `ν a` under maps `T a`, the
 integral is the iterated integral `∫ a, ∫ c, f (T a c) ∂ν a ∂μ`
-(`MeasureTheory.Measure.integral_bind_map`). Almost everywhere properties and integrability pass to
-`f ∘ T a` for almost every `a`, and the inner integral is integrable.
+(`MeasureTheory.Measure.lintegral_bind_map`, `MeasureTheory.Measure.integral_bind_map`). Almost
+everywhere properties and integrability pass to `f ∘ T a` for almost every `a`, and the inner
+integral is integrable.
 
 These results use Mathlib's integration theory for kernel composition, with the mixing measure
 viewed as a constant kernel. The component family need only be almost everywhere measurable: it
@@ -307,6 +308,17 @@ theorem ae_ae_comp_of_ae_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)
     ∀ᵐ a ∂μ, ∀ᵐ c ∂ν a, p (T a c) := by
   filter_upwards [ae_ae_of_ae_bind hK hp, hT] with a ha hTa
   exact ae_of_ae_map hTa ha
+
+/-- The lower integral of `f` against the mixture of the images of `ν a` under `T a` is the iterated
+lower integral of `f (T a c)`. -/
+theorem lintegral_bind_map (hK : AEMeasurable (fun a ↦ (ν a).map (T a)) μ)
+    (hT : ∀ᵐ a ∂μ, AEMeasurable (T a) (ν a)) {f : β → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.bind fun a ↦ (ν a).map (T a))) :
+    ∫⁻ x, f x ∂(μ.bind fun a ↦ (ν a).map (T a)) = ∫⁻ a, ∫⁻ c, f (T a c) ∂ν a ∂μ := by
+  rw [lintegral_bind hK hf]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_ae_of_ae_bind hK hf.ae_eq_mk, hT] with a ha hTa
+  exact lintegral_map' ⟨hf.mk f, hf.measurable_mk, ha⟩ hTa
 
 /-- If `f` is integrable for the mixture of the images of `ν a` under `T a`, then `f ∘ T a` is
 integrable for `ν a`, for almost every `a`. -/

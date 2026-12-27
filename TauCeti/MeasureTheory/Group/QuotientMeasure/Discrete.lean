@@ -148,7 +148,7 @@ theorem quotientMeasure_count_count (q : orbitRel.Quotient H G) :
   have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
   have h := Measure.lintegral_quotientMeasure_lintegral
     (measurePreserving_cutoffMeasure (ν := (count : Measure H)) (μ := (count : Measure G)))
-    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _)
+    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _).aemeasurable
   simpa only [h_sum, lintegral_indicator_one hq,
     lintegral_indicator_one (measurableSet_singleton q.out), count_singleton] using h
 
