@@ -36,11 +36,11 @@ value.
 ## Implementation notes
 
 At the lower parameter `1 - m` of the order `m`, the regularized Gauss function `𝐅` is
-`(a)_m (b)_m x^m F(a + m, b + m; m + 1; x)` (DLMF 15.2.3_5,
-`Complex.regularizedGaussHypergeometric_neg_natCast_lower`), and Euler's transformation
-(DLMF 15.8.1) turns `F(ν + m + 1, m - ν; m + 1; x)` into
-`(1 - x)^{-m} F(-ν, ν + 1; m + 1; x)`, the hypergeometric factor of the order `-m`. The powers
-`x^m (1 - x)^{-m}` then cancel against the square of the prefactor of order `m/2`.
+`(a)_m (b)_m x^m 𝐅(a + m, b + m; m + 1; x)` (DLMF 15.2.3_5,
+`Complex.regularizedGaussHypergeometric_neg_natCast_lower`, which states it with the ordinary
+`F = m! 𝐅`), and Euler's transformation (DLMF 15.8.1) turns `𝐅(ν + m + 1, m - ν; m + 1; x)`
+into `(1 - x)^{-m} 𝐅(-ν, ν + 1; m + 1; x)`, the hypergeometric factor of the order `-m`. The
+powers `x^m (1 - x)^{-m}` then cancel against the square of the prefactor of order `m/2`.
 
 ## References
 
