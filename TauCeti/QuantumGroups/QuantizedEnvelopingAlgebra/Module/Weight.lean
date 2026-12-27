@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
@@ -56,6 +57,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.inOint_iff`: the defining properties, with the constructors
   `IsIntegrable.mk`, `InOint.mk` and projections such as
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.inOint_of_subsingleton`: with at most one simple
+  root, every integrable module lies in `O_int`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
   weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_ne_zero_of_mem_weightSpace`,
@@ -280,6 +283,16 @@ theorem InOint.mk (h : IsIntegrable D q M)
 /-- A module in `O_int` is integrable. -/
 theorem InOint.isIntegrable (h : InOint D q M) : IsIntegrable D q M :=
   h.1
+
+/-- With at most one simple root, every integrable module lies in `O_int`, for every `q`. -/
+theorem IsIntegrable.inOint_of_subsingleton [Subsingleton ι] (hM : IsIntegrable D q M) :
+    InOint D q M := by
+  refine .mk hM fun m => ?_
+  rcases isEmpty_or_nonempty ι with h | ⟨⟨i⟩⟩
+  · exact ⟨1, fun w hw => by simp [Unique.eq_default w] at hw⟩
+  · obtain ⟨l, hl⟩ := hM.exists_pow_e_smul_eq_zero i m
+    exact ⟨l, fun w hw => list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hl w
+      (fun j _ => Set.mem_singleton_iff.mpr (Subsingleton.elim j i)) hw⟩
 
 /-- In a module in `O_int`, every vector is killed by all words of some length in the `Eᵢ`. -/
 theorem InOint.exists_list_prod_e_smul_eq_zero (h : InOint D q M) (m : M) :
