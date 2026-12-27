@@ -57,9 +57,10 @@ theorem isCentralPoint_of_basePointsAdjointLieEquiv_eq_self
   have he := hc.mapValue e.symm.toAlgEquiv.toAlgHom
   have hcancel : AlgHom.mapValue e.symm.toAlgEquiv.toAlgHom
       (toConv (e.toBialgHom.comp l).toAlgHom) = toConv l.toAlgHom := by
-    apply ofConv_injective
-    ext x
-    simp [AlgHom.mapValue_apply]
+    -- The two projections of the bialgebra equivalence give the same underlying algebra map.
+    simpa only [AlgEquiv.mapValueMulEquiv_symm_apply, AlgEquiv.mapValueMulEquiv_apply,
+      AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom] using!
+      e.toAlgEquiv.mapValueMulEquiv.symm_apply_apply (toConv l.toAlgHom)
   rwa [hcancel] at he
 
 end BialgHom

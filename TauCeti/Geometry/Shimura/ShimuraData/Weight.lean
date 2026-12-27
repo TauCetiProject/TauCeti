@@ -37,13 +37,15 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-namespace DeligneTorus.HasShimuraAdjointHodgeTypes
+namespace DeligneTorus
 
 variable {H : CommHopfAlgCat ℝ} {h : H ⟶ CommHopfAlgCat.of ℝ S}
 
-/-- Under SV1 the inverse diagonal acts trivially on the real Lie algebra. -/
+/-- If the adjoint Hodge types have weight zero, the inverse diagonal acts trivially
+on the real Lie algebra. -/
+@[simp]
 theorem adjointRealAction_weight [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ H)]
-    (hh : HasShimuraAdjointHodgeTypes h) (r : ℝˣ) :
+    (hh : ∀ p q, p + q ≠ 0 → adjointHodgeComponent h p q = ⊥) (r : ℝˣ) :
     adjointRealAction h (weight ℝ r) = 1 := by
   let z := weight ℝ r
   have hz : star (realPointsMulEquiv z) = realPointsMulEquiv z := by
@@ -51,14 +53,20 @@ theorem adjointRealAction_weight [Module.Finite ℝ (Bialgebra.CotangentSpace �
     simp [z]
   apply (LinearMap.baseChange_inj ℝ _ ℂ).mp
   rw [LinearMap.baseChange_one]
-  refine Submodule.hom_ext_of_iSup_eq_top hh.isHodgeDecomposition.iSup_eq_top fun p v hv ↦ ?_
-  rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h z hv, hz, ← zpow_add]
-  simp
+  apply Submodule.hom_ext_of_iSup_eq_top
+    (isInternal_adjointHodgeComponent h).submodule_iSup_eq_top
+  rintro ⟨p, q⟩ v hv
+  by_cases hpq : p + q = 0
+  · rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h z hv, hz, ← zpow_add,
+      ← neg_add, hpq]
+    simp
+  · simp only [hh p q hpq, Submodule.mem_bot] at hv
+    simp [hv]
 
-/-- For a connected real group of finite type, SV1 implies that the composite with the
-weight cocharacter of the Deligne torus is scheme-theoretically central. -/
+/-- For a connected real group of finite type with adjoint Hodge types of weight zero,
+the composite with the weight cocharacter of the Deligne torus is scheme-theoretically central. -/
 theorem isCentralPoint_weightCocharacter_comp [Algebra.FiniteType ℝ H]
-    [ConnectedSpace (PrimeSpectrum H)] (hh : HasShimuraAdjointHodgeTypes h) :
+    [ConnectedSpace (PrimeSpectrum H)] (hh : ∀ p q, p + q ≠ 0 → adjointHodgeComponent h p q = ⊥) :
     HopfAlgebra.IsCentralPoint (toConv (weightCocharacter.comp h.hom).toAlgHom) := by
   let t : ℝˣ := Units.mk0 2 two_ne_zero
   refine BialgHom.isCentralPoint_of_basePointsAdjointLieEquiv_eq_self _ t ?_ fun x ↦ ?_
@@ -68,13 +76,13 @@ theorem isCentralPoint_weightCocharacter_comp [Algebra.FiniteType ℝ H]
   · have hp : Cocharacter.pointsHom ℝ (weightCocharacter.comp h.hom) t =
         BialgHom.mapDomain h.hom (weight ℝ t) := by
       simp only [← pointsHom_weightCocharacter, Cocharacter.pointsHom_apply,
-        BialgHom.mapDomain_apply, BialgHom.comp_toAlgHom, AlgHom.comp_assoc]
-    rw [hp, ← adjointRealAction_apply, hh.adjointRealAction_weight, one_apply_eq_self]
+        BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    rw [hp, ← adjointRealAction_apply, adjointRealAction_weight hh, one_apply_eq_self]
 
-/-- For a connected real group of finite type, the weight of a homomorphism satisfying
-SV1 is constant on its full conjugacy class. -/
+/-- For a connected real group of finite type, the weight of a homomorphism with adjoint
+Hodge types of weight zero is constant on its full conjugacy class. -/
 theorem comp_weightCocharacter_eq_of_mem_orbit [Algebra.FiniteType ℝ H]
-    [ConnectedSpace (PrimeSpectrum H)] (hh : HasShimuraAdjointHodgeTypes h)
+    [ConnectedSpace (PrimeSpectrum H)] (hh : ∀ p q, p + q ≠ 0 → adjointHodgeComponent h p q = ⊥)
     {X : ShimuraData.ConjugacyClass H} {h' : H ⟶ CommHopfAlgCat.of ℝ S}
     (hx : h' ∈ X.orbit) (hy : h ∈ X.orbit) :
     h' ≫ CommHopfAlgCat.ofHom weightCocharacter = h ≫ CommHopfAlgCat.ofHom weightCocharacter := by
@@ -84,9 +92,9 @@ theorem comp_weightCocharacter_eq_of_mem_orbit [Algebra.FiniteType ℝ H]
   rw [← hg, CommHopfAlgCat.smul_hom_def, Category.assoc, ← CommHopfAlgCat.smul_hom_def]
   apply CommHopfAlgCat.smul_hom_of_isCentralPoint
   rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
-  exact hh.isCentralPoint_weightCocharacter_comp
+  exact isCentralPoint_weightCocharacter_comp hh
 
-end DeligneTorus.HasShimuraAdjointHodgeTypes
+end DeligneTorus
 
 namespace Shimura.PureDatum
 
@@ -106,7 +114,8 @@ theorem isCentralPoint_weightCocharacter :
     HopfAlgebra.IsCentralPoint (toConv D.weightCocharacter.hom.toAlgHom) := by
   have := (D.G.property.geometricallyConnected.baseChange ℚ ℝ D.G.obj.obj).connectedSpace
   rw [weightCocharacter, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
-  exact (D.sv1 _).isCentralPoint_weightCocharacter_comp
+  apply DeligneTorus.isCentralPoint_weightCocharacter_comp
+  exact fun p q hpq ↦ (DeligneTorus.hasShimuraAdjointHodgeTypes_iff _).mp (D.sv1 _) p q (.inl hpq)
 
 variable {D} {E : PureDatum}
 
@@ -116,8 +125,9 @@ theorem comp_weightCocharacter (x : D.Point) :
     x.val ≫ CommHopfAlgCat.ofHom DeligneTorus.weightCocharacter = D.weightCocharacter := by
   have := (D.G.property.geometricallyConnected.baseChange ℚ ℝ D.G.obj.obj).connectedSpace
   rw [weightCocharacter]
-  exact (D.sv1 _).comp_weightCocharacter_eq_of_mem_orbit x.property
+  refine DeligneTorus.comp_weightCocharacter_eq_of_mem_orbit ?_ x.property
     (Classical.arbitrary D.Point).property
+  exact fun p q hpq ↦ (DeligneTorus.hasShimuraAdjointHodgeTypes_iff _).mp (D.sv1 _) p q (.inl hpq)
 
 /-- A morphism of Shimura data carries the weight to the weight. -/
 @[reassoc (attr := simp)]
@@ -192,8 +202,11 @@ theorem weightCocharacter_eq_unit_comp_counit
   have hw := (centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one _).mp hℝ
     (CommAlgCat.of ℝ (LaurentPolynomial ℝ)) _ D.isCentralPoint_weightCocharacter
   apply CommHopfAlgCat.hom_ext
+  rw [CommHopfAlgCat.hom_ofHom]
   ext a : 1
-  exact (congrArg (fun p ↦ p.ofConv a) hw).trans (AlgHom.convOne_apply a)
+  simpa only [ofConv_toConv, BialgHom.coe_toAlgHom, AlgHom.convOne_apply, BialgHom.comp_apply,
+    Bialgebra.unitBialgHom_apply, Bialgebra.counitBialgHom_apply] using
+    congrArg (fun p ↦ p.ofConv a) hw
 
 /-- A datum with trivial center has rational weight. -/
 theorem hasRationalWeight_of_centerDefiningIdeal_eq_augmentation
