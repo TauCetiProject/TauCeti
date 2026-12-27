@@ -79,13 +79,6 @@ theorem adjugate_eq_deriv_det_smul_vecMulVec
   rw [deriv_det_eq_trace hF, ht, smul_mul, trace_smul,
     ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hvw, smul_eq_mul, mul_one]
 
-/-- At a simple zero of `det F` the determinant vanishes and its derivative does not. -/
-private theorem det_eq_zero_and_deriv_ne_zero
-    (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
-    (F μ).det = 0 ∧ deriv (fun z ↦ (F z).det) μ ≠ 0 := by
-  obtain ⟨hf, h0⟩ := analyticOrderAt_ne_zero.1 (hdet.trans_ne one_ne_zero)
-  exact ⟨h0, hf.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [h0] using hdet)⟩
-
 /-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is differentiable at `μ` and
 `det F` has a simple zero there, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and
 `wᵀ F'(μ) v = 1`. -/
@@ -94,7 +87,7 @@ theorem exists_eigenvectors_of_analyticOrderAt_det_eq_one
     (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
     ∃ v w : n → 𝕜, F μ *ᵥ v = 0 ∧ w ᵥ* F μ = 0 ∧
       w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1 := by
-  obtain ⟨hdet0, hd⟩ := det_eq_zero_and_deriv_ne_zero hdet
+  obtain ⟨_, hdet0, hd⟩ := TauCeti.analyticOrderAt_eq_one_iff.mp hdet
   rw [deriv_det_eq_trace hF] at hd
   obtain ⟨a, b, hab⟩ : ∃ a b, (F μ).adjugate a b ≠ 0 := by
     by_contra! h
@@ -125,12 +118,12 @@ theorem exists_analyticAt_inv_eq_smul_vecMulVec_add
     (hvw : w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1) :
     ∃ R : 𝕜 → Matrix n n 𝕜, (∀ i j, AnalyticAt 𝕜 (fun z ↦ R z i j) μ) ∧
       ∀ᶠ z in 𝓝[≠] μ, (F z)⁻¹ = (z - μ)⁻¹ • vecMulVec v w + R z := by
-  obtain ⟨hdet0, hd⟩ := det_eq_zero_and_deriv_ne_zero hdet
+  obtain ⟨ha, hdet0, hd⟩ := TauCeti.analyticOrderAt_eq_one_iff.mp hdet
   -- `det F z = (z - μ) g z` for every `z`, with `g` analytic at `μ` and `g μ = (det F)'(μ) ≠ 0`.
   let g : 𝕜 → 𝕜 := dslope (fun z ↦ (F z).det) μ
   have hg : g μ = deriv (fun z ↦ (F z).det) μ := dslope_same _ _
   have hg0 : g μ ≠ 0 := hg ▸ hd
-  have hga : AnalyticAt 𝕜 g μ := (AnalyticAt.matrix_det hF).dslope μ
+  have hga : AnalyticAt 𝕜 g μ := ha.dslope μ
   have hfg (z : 𝕜) : (F z).det = (z - μ) * g z :=
     (sub_smul_dslope_of_zero (f := fun z ↦ (F z).det) hdet0 z).symm
   have hadj := adjugate_eq_deriv_det_smul_vecMulVec (fun i j ↦ (hF i j).differentiableAt) hv hw hvw
