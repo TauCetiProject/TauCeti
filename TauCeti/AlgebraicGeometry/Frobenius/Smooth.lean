@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Frobenius.AffineSpace
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.PullbackCarrier
-import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 
 /-!
@@ -118,27 +117,33 @@ theorem finrank_relativeFrobenius_apply_of_fst_mem (V : X.Opens) (n : ℕ)
     [SmoothOfRelativeDimension n (V.ι ≫ π)] (y : ↥(pullback π (S.frobenius p hS)))
     (hy : pullback.fst π (S.frobenius p hS) y ∈ V) :
     (π.relativeFrobenius p hS).finrank y = p ^ n := by
-  obtain ⟨x, rfl⟩ := (MorphismProperty.universally_le _ _
-    (universally_isHomeomorph_relativeFrobenius π p hS)).surjective y
+  obtain ⟨x, rfl⟩ := (π.relativeFrobenius p hS).surjective y
   have hx : x ∈ V := by
-    rwa [← Scheme.Hom.comp_apply, relativeFrobenius_fst, frobenius_base] at hy
+    rwa [← Scheme.Hom.comp_apply, relativeFrobenius_fst, frobenius_apply] at hy
   let z : V.toScheme := ⟨x, hx⟩
   have h := (isPullback_relativeFrobenius_of_etale hS π V.ι rfl).flip
-  have hw : π.relativeFrobenius p hS x = _ := congr($(h.w) z).trans (Scheme.Hom.comp_apply _ _ z)
-  rw [hw, ← finrank_of_isPullback _ _ _ _ h,
+  have hz : V.ι z = x := V.ι_apply ⟨x, hx⟩
+  rw [← hz, ← Scheme.Hom.comp_apply, h.w, Scheme.Hom.comp_apply, ← finrank_of_isPullback _ _ _ _ h,
     finrank_relativeFrobenius_of_smoothOfRelativeDimension _ hS n]
 
-/-- **The rank of the relative Frobenius of a smooth morphism.** Let `π : X ⟶ S` be smooth, with
-relative dimension `d x` near each point `x` of `X`. The relative Frobenius of `X`, which is finite
-locally free, has rank `p ^ d x` at the point of the twist `X^{(p)}` that corresponds to `x`. The
-relative dimension may vary with `x`. -/
+omit [Smooth π] in
+/-- **The rank of the relative Frobenius of a smooth morphism.** Let `π : X ⟶ S` have relative
+dimension `d x` near each point `x` of `X` (hence `π` is smooth). The relative Frobenius of `X`,
+which is finite locally free, has rank `p ^ d x` at the point of the twist `X^{(p)}` that
+corresponds to `x`. The relative dimension may vary with `x`. -/
 theorem finrank_relativeFrobenius_of_smooth (d : X → ℕ)
     (hd : ∀ x, ∃ V : X.Opens, x ∈ V ∧ SmoothOfRelativeDimension (d x) (V.ι ≫ π)) :
     (π.relativeFrobenius p hS).finrank =
       fun y ↦ p ^ d (pullback.fst π (S.frobenius p hS) y) := by
+  choose V hV hVd using hd
+  have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : Smooth π :=
+    IsZariskiLocalAtSource.of_iSup_eq_top V
+      (top_le_iff.mp fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hV x⟩)
+      fun x ↦ have := hVd x; SmoothOfRelativeDimension.smooth (d x) _
   ext y
-  obtain ⟨V, hy, _⟩ := hd (pullback.fst π (S.frobenius p hS) y)
-  exact π.finrank_relativeFrobenius_apply_of_fst_mem hS V _ y hy
+  have := hVd (pullback.fst π (S.frobenius p hS) y)
+  exact π.finrank_relativeFrobenius_apply_of_fst_mem hS (V _) _ y (hV _)
 
 omit [Smooth π] in
 /-- If relative Frobenius is finite flat and the fibre over `s` is smooth of relative dimension

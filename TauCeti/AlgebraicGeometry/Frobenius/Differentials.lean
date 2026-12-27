@@ -45,7 +45,8 @@ theorem finrank_relativeFrobenius_eq_pow_rank_relativeDifferentials (R : Type u)
       p ^ (FiniteLocallyFreeSheaf.relativeDifferentials R X).rank
         (pullback.fst (X ↘ Spec (.of R)) ((Spec (.of R)).frobenius p hR) y) :=
   Scheme.Hom.finrank_relativeFrobenius_of_smooth _ hR _ fun _ ↦
-    ⟨_, mem_smoothLocusOfDim_iff_of_smooth.mpr rfl,
-      smoothOfRelativeDimension_smoothLocusOfDim R X _⟩
+    ⟨_, mem_smoothLocusOfDim_iff_of_smooth.mpr rfl, by
+      rw [Scheme.Opens.ι_comp_over]
+      exact smoothOfRelativeDimension_smoothLocusOfDim R X _⟩
 
 end TauCeti.AlgebraicGeometry
