@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import Mathlib.Topology.Compactification.OnePoint.Sphere
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Generator
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+import TauCeti.Geometry.Symplectic.Manifold.Orientation
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.SphereCount
 
 /-!
@@ -32,6 +34,13 @@ configuration space of `CP²`, for the actual embedded curves.
   (`TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve_eq_lineHomologyClass`). On `CP²` a line
   has normal Chern number `1`, so `L · L = ±1` for every homological orientation of `CP²`
   (`TauCeti.ComplexProjectiveSpace.intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one`).
+* **The marked intersection form.** The complex structure gives `CP²` its canonical homological
+  orientation (`TauCeti.ComplexProjectiveSpace.projectivePlaneHomologicalOrientation`), in which
+  `L · L = 1`. Sending `1 : ℤ` to `L` gives the marked homology equivalence
+  `TauCeti.ComplexProjectiveSpace.lineHomologyEquiv`. In these coordinates the intersection form
+  is multiplication on `ℤ`; reversing orientation negates it
+  (`TauCeti.ComplexProjectiveSpace.intersectionForm_lineHomologyEquiv_complexOrientation`,
+  `TauCeti.ComplexProjectiveSpace.intersectionForm_lineHomologyEquiv_oppositeOrientation`).
 * **Degree.** Every class of `H₂(CP²; ℤ)` is a multiple of `L`
   (`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`). The Fubini–Study
   form tames the complex structure, so the classes of embedded curves have positive area, and the
@@ -80,6 +89,8 @@ configuration space of `CP²`, for the actual embedded curves.
 
 ## References
 
+* S. K. Donaldson and P. B. Kronheimer, *The Geometry of Four-Manifolds*, Clarendon Press, 1990,
+  Section 1.1.2(ii) (the line generator and the positive intersection form of `CP²`).
 * C. H. Taubes, *Counting pseudo-holomorphic submanifolds in dimension 4*, J. Differential Geom.
   44 (1996), 818–893.
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition, AMS
@@ -124,6 +135,91 @@ variable {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ}
 
 /-- The complex structure of `CP²`. -/
 local notation "J₂" => ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)
+
+/-- The homological orientation of `CP²` induced by its complex structure. -/
+noncomputable def projectivePlaneHomologicalOrientation :
+    HomologicalOrientation (ComplexProjectiveSpace 2) (Fin 2 → ℂ) 4 :=
+  (SmoothAlmostComplexStructure.orientation J₂
+    (by simp [Module.finrank_pi_fintype])).toHomologicalOrientation
+      (by simp [Module.finrank_pi_fintype])
+
+/-- **A projective line has square `1` in the complex orientation of `CP²`.** -/
+@[simp]
+theorem intersectionForm_lineHomologyClass_self_complexOrientation
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) :
+    projectivePlaneHomologicalOrientation.intersectionForm hE rfl
+      (lineHomologyClass 1) (lineHomologyClass 1) = 1 := by
+  obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
+  rw [projectivePlaneHomologicalOrientation, ← homologyClass_lineCurve_eq_lineHomologyClass hA,
+    EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber,
+    normalChernNumber_lineCurve]
+
+private theorem toSpanSingleton_lineHomologyClass_apply (k : ℤ) :
+    LinearMap.toSpanSingleton ℤ (secondHomology (ComplexProjectiveSpace 2))
+      (lineHomologyClass 1) k = k • lineHomologyClass 1 :=
+  (LinearMap.toSpanSingleton_apply ℤ _ (lineHomologyClass 1) k).trans
+    (int_smul_eq_zsmul _ k (lineHomologyClass 1))
+
+private theorem bijective_toSpanSingleton_lineHomologyClass :
+    Function.Bijective ⇑(LinearMap.toSpanSingleton ℤ
+      (secondHomology (ComplexProjectiveSpace 2)) (lineHomologyClass 1)) := by
+  refine ⟨fun k l hkl ↦ ?_, fun x ↦ ?_⟩
+  · rw [toSpanSingleton_lineHomologyClass_apply,
+      toSpanSingleton_lineHomologyClass_apply] at hkl
+    have h := congrArg (fun x ↦
+      projectivePlaneHomologicalOrientation.intersectionForm
+        (by simp [Module.finrank_pi_fintype]) rfl x
+        (lineHomologyClass 1)) hkl
+    simpa only [map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id,
+      intersectionForm_lineHomologyClass_self_complexOrientation, mul_one] using h
+  · obtain ⟨k, hk⟩ := exists_eq_zsmul_lineHomologyClass x
+    exact ⟨k, (toSpanSingleton_lineHomologyClass_apply k).trans hk.symm⟩
+
+/-- The marked integral homology of `CP²`: `1` corresponds to the class of a projective line. -/
+noncomputable def lineHomologyEquiv :
+    ℤ ≃ₗ[ℤ] secondHomology (ComplexProjectiveSpace 2) :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton ℤ _ (lineHomologyClass 1))
+    bijective_toSpanSingleton_lineHomologyClass
+
+/-- The marked homology equivalence sends `k` to `k` times the line class. -/
+@[simp]
+theorem lineHomologyEquiv_apply (k : ℤ) :
+    lineHomologyEquiv k = k • lineHomologyClass 1 := by
+  rw [lineHomologyEquiv, LinearEquiv.ofBijective_apply]
+  exact toSpanSingleton_lineHomologyClass_apply k
+
+/-- The marked homology equivalence sends `1` to the line class. -/
+@[simp]
+theorem lineHomologyEquiv_one : lineHomologyEquiv 1 = lineHomologyClass 1 := by
+  rw [lineHomologyEquiv_apply, one_zsmul]
+
+/-- The inverse marked homology equivalence sends the line class to `1`. -/
+@[simp]
+theorem lineHomologyEquiv_symm_lineHomologyClass :
+    lineHomologyEquiv.symm (lineHomologyClass 1) = 1 := by
+  apply lineHomologyEquiv.injective
+  rw [LinearEquiv.apply_symm_apply, lineHomologyEquiv_one]
+
+/-- In line-class coordinates, the complex-oriented intersection form of `CP²` is
+multiplication on `ℤ`. -/
+@[simp]
+theorem intersectionForm_lineHomologyEquiv_complexOrientation
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) (k l : ℤ) :
+    projectivePlaneHomologicalOrientation.intersectionForm hE rfl
+      (lineHomologyEquiv k) (lineHomologyEquiv l) = k * l := by
+  simp only [lineHomologyEquiv_apply, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id,
+    intersectionForm_lineHomologyClass_self_complexOrientation, mul_one]
+  rw [mul_comm]
+
+/-- In the same line-class coordinates, reversing the complex orientation negates the
+intersection form of `CP²`. -/
+@[simp]
+theorem intersectionForm_lineHomologyEquiv_oppositeOrientation
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) (k l : ℤ) :
+    (-projectivePlaneHomologicalOrientation).intersectionForm hE rfl
+      (lineHomologyEquiv k) (lineHomologyEquiv l) = -(k * l) := by
+  rw [HomologicalOrientation.intersectionForm_neg,
+    intersectionForm_lineHomologyEquiv_complexOrientation]
 
 /-- **The self-intersection of the line class of `CP²` is `±1`**, for every homological
 orientation of `CP²`: it is the self-intersection of the class of the curve of a line. -/

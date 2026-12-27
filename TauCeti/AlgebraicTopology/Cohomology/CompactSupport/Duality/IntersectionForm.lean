@@ -136,6 +136,16 @@ theorem intersectionPairing_eq_singularKronecker (h : p + p = n)
     TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap, ← poincareDualEquiv_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- Reversing orientation negates the intersection pairing. -/
+@[simp]
+theorem intersectionPairing_neg (h : p + p = n)
+    (x y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj
+      (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of M)) :
+    (-o).intersectionPairing hn h x y = -o.intersectionPairing hn h x y := by
+  rw [intersectionPairing_eq_singularKronecker, intersectionPairing_eq_singularKronecker,
+    poincareDualEquiv_neg_symm_apply]
+  simp only [map_neg, ModuleCat.hom_neg, LinearMap.neg_apply]
+
 /-- **The intersection number of a Poincaré dual is an evaluation**: `PD α · y = (-1)^(p p) ⟨α, y⟩`.
 In even degree the sign is `+1` (`intersectionPairing_poincareDualEquiv_left_of_even`). -/
 theorem intersectionPairing_poincareDualEquiv_left (h : p + p = n)
@@ -247,6 +257,13 @@ theorem intersectionForm_apply (x y : secondHomology M) :
       o.intersectionPairing hn h ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom x)
         ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom y) :=
   (rfl)
+
+/-- Reversing the homological orientation negates the intersection form. -/
+@[simp]
+theorem intersectionForm_neg (x y : secondHomology M) :
+    (-o).intersectionForm hn h x y = -o.intersectionForm hn h x y := by
+  rw [intersectionForm_apply, intersectionForm_apply]
+  exact intersectionPairing_neg o hn h _ _
 
 /-- The intersection form of a four-manifold is symmetric. -/
 theorem isSymm_intersectionForm : (o.intersectionForm hn h).IsSymm :=
