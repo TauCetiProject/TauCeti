@@ -82,8 +82,7 @@ namespace TauCeti
 
 /-! ### Exponential bounds used for large `n`
 
-The thresholds below are those at which the comparisons of this file reduce to inequalities
-between exponentials. -/
+For large `n` the comparisons of this file reduce to these inequalities between exponentials. -/
 
 /-- `8 (n + 1) 2ⁿ ≤ 3ⁿ` for `n ≥ 12`. -/
 private lemma eight_mul_add_one_mul_two_pow_le_three_pow {n : ℕ} (hn : 12 ≤ n) :
@@ -96,9 +95,11 @@ private lemma eight_mul_add_one_mul_two_pow_le_three_pow {n : ℕ} (hn : 12 ≤ 
     rw [pow_succ, pow_succ]
     nlinarith
 
-/-- `n 5ⁿ ≤ 3 · 2ⁿ 3ⁿ` (that is, `n 5ⁿ ≤ 3 · 6ⁿ`) for `n ≥ 5`. -/
-private lemma mul_five_pow_le_three_mul_two_pow_mul_three_pow {n : ℕ} (hn : 5 ≤ n) :
+/-- `n 5ⁿ ≤ 3 · 2ⁿ 3ⁿ` (that is, `n 5ⁿ ≤ 3 · 6ⁿ`) for every `n`. -/
+private lemma mul_five_pow_le_three_mul_two_pow_mul_three_pow (n : ℕ) :
     n * 5 ^ n ≤ 3 * (2 ^ n * 3 ^ n) := by
+  rcases lt_or_ge n 5 with hn | hn
+  · interval_cases n <;> norm_num
   induction n, hn using Nat.le_induction with
   | base => norm_num
   | succ m hm ih =>
@@ -263,7 +264,7 @@ theorem mul_eulerianNumber_four_right_lt_eulerianNumber_one_right_sub_one_pow {n
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
   · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 4
-    have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow (n := n) (by omega)
+    have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow n
     have hP' : 119808 * 3 ^ n < 343 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
       exact mul_pow_lt_mul_pow_of_le (k := 21) (Nat.zero_le _) (Nat.zero_le _) (by norm_num)
@@ -317,7 +318,7 @@ theorem mul_eulerianNumber_four_right_lt_sq_eulerianNumber_one_right_mul_euleria
   · have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
     have hc := seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 4
-    have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow (n := n) (by omega)
+    have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow n
     have hX4096 : 4096 ≤ 2 ^ n :=
       (Nat.pow_le_pow_right (by norm_num) (by omega : 12 ≤ n)).trans' (by norm_num)
     norm_num at hA
