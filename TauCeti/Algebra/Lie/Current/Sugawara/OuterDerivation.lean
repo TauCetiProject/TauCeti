@@ -19,7 +19,7 @@ nondegenerate, let `Φ` be an invariant symmetric form on `L`, and let `a` be a 
 `2 a Φ = κ_L`. This is the critical level, at which the Segal--Sugawara modes `Sₙ` are central in
 the completed enveloping algebra `Û`. We compute the morphism `θ` from the differentials of the
 center of `Û` to its continuous outer derivations
-(`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`) on them:
+(`TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation`) on them:
 
 `θ (dSₙ) = a⁻¹ [t^{n+1} d/dt]`.
 
@@ -40,7 +40,7 @@ normalization.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation_d_criticalSugawaraMode`: the formula
+* `TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation_d_criticalSugawaraMode`: the formula
   for `θ (dSₙ)`.
 * `TauCeti.CurrentAlgebra.coe_completedCenterBracket_criticalSugawaraMode`: the formula for
   `{Sₙ, z}`.
@@ -85,15 +85,15 @@ theorem coe_criticalSugawaraMode (n : ℤ) :
 
 /-- **The morphism `θ` on the critical Segal--Sugawara modes**: `θ (dSₙ) = a⁻¹ [t^{n+1} d/dt]`, the
 class of the completed Witt vector field `t^{n+1} d/dt`, up to the scalar `a⁻¹`. -/
-theorem completedCotangentToOuterDerivation_d_criticalSugawaraMode (n : ℤ) :
-    completedCotangentToOuterDerivation Φ hΦ hΦs a
+theorem centerCotangentToOuterDerivation_d_criticalSugawaraMode (n : ℤ) :
+    centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d (criticalSugawaraMode hΦ hΦs h n)) =
       a⁻¹ • LieIdeal.mkQ _ (⟨vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a
         (HahnSeries.single (n + 1) 1), mem_continuousDerivationLieAlgebra.2
           (continuous_vectorFieldCompletedEnvelopingDerivation ..)⟩ :
             continuousDerivationLieAlgebra K Û) := by
   rw [← map_smul]
-  refine completedCotangentToOuterDerivation_d_eq_mkQ
+  refine centerCotangentToOuterDerivation_d_eq_mkQ
     ((levelSpecialization_deformedSugawaraMode n).trans (coe_criticalSugawaraMode hΦ hΦs h n).symm)
     _ fun k z ↦ ⟨_, levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul h z k n, ?_⟩
   rw [map_smul, levelSpecialization_toLevelDeformation, ← CentralQuotient.ι_apply,
@@ -109,7 +109,7 @@ theorem coe_completedCenterBracket_criticalSugawaraMode (n : ℤ) (z : Subalgebr
       a⁻¹ • (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single (n + 1) 1) :
         Module.End K Û) z := by
   have hθ := congrArg (fun D ↦ (ContinuousOuterDerivation.restrictCenter K Û D z : Û))
-    (completedCotangentToOuterDerivation_d_criticalSugawaraMode hΦ hΦs h n)
+    (centerCotangentToOuterDerivation_d_criticalSugawaraMode hΦ hΦs h n)
   simpa only [AlgHom.cotangentToOuterDerivation_d, AlgHom.restrictCenter_centerToOuterDerivation,
     map_smul, ContinuousOuterDerivation.restrictCenter_mkQ, smul_apply, SetLike.val_smul,
     derivationLieAlgebra.coe_restrictCenter_apply] using hθ
