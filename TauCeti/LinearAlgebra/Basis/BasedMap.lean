@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Span.Complement
 
 /-!
@@ -47,6 +48,39 @@ open Submodule
 
 namespace Module.Basis
 
+section Linear
+
+variable {I J R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {b : Basis I R M} {c : Basis J R N} {g : M →ₗ[R] N}
+
+/-- If an `R`-linear map sends each `b i` to `0` or to a vector of `c`, then every vector of `c` in
+its image is some `g (b i)`. For a based `S`-linear map, apply this to its restriction of scalars.
+-/
+theorem exists_apply_eq_of_mem_range [Nontrivial R]
+    (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) {j : J} (hj : c j ∈ LinearMap.range g) :
+    ∃ i, g (b i) = c j := by
+  obtain ⟨x, hx⟩ := hj
+  by_contra! h
+  have h0 : c.coord j ∘ₗ g = 0 := b.ext fun i => by
+    rcases hb i with h0 | ⟨l, hl⟩
+    · simp [h0]
+    · have hlj : j ≠ l := fun hlj => h i (by rw [← hl, hlj])
+      simp [← hl, Finsupp.single_eq_of_ne hlj]
+  simpa [hx] using LinearMap.congr_fun h0 x
+
+/-- An `R`-linear map that sends each `b i` to `0` or to a member of a family `c` intertwines
+semilinear maps that fix the vectors of `b` and of `c`. For a based `S`-linear map, apply this to
+its restriction of scalars. -/
+theorem apply_map_eq_of_forall_apply_eq {c : J → N} {σ : R →+* R} {ψ : M →ₛₗ[σ] M}
+    {φ : N →ₛₗ[σ] N} (hψ : ∀ i, ψ (b i) = b i) (hφ : ∀ j, φ (c j) = c j)
+    (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) (x : M) : g (ψ x) = φ (g x) :=
+  LinearMap.congr_fun (b.ext (f₁ := g.comp ψ) (f₂ := φ.comp g) fun i => by
+      rcases hb i with h0 | ⟨j, hj⟩
+      · simp [hψ, h0]
+      · simp [hψ, ← hj, hφ]) x
+
+end Linear
+
 section Semiring
 
 variable {I J R S M N : Type*} [Semiring R] [Semiring S] [SMul R S] [AddCommMonoid M] [Module R M]
@@ -71,11 +105,9 @@ theorem restrictScalars_range_eq_span {c : J → N}
     (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) :
     (LinearMap.range g).restrictScalars R = span R (c '' {j | c j ∈ LinearMap.range g}) := by
   refine le_antisymm ?_ (span_le.2 ?_)
-  · rintro _ ⟨x, rfl⟩
-    refine (image_span_subset (g.restrictScalars R) (Set.range b) _).2 ?_
-      ⟨x, b.span_eq ▸ mem_top, LinearMap.restrictScalars_apply R g x⟩
+  · rw [← LinearMap.range_restrictScalars, b.range_eq_span_comp, span_le]
     rintro _ ⟨i, rfl⟩
-    rw [LinearMap.restrictScalars_apply]
+    rw [Function.comp_apply, LinearMap.restrictScalars_apply]
     rcases hb i with h0 | ⟨j, hj⟩
     · rw [h0]
       exact zero_mem _
@@ -83,31 +115,6 @@ theorem restrictScalars_range_eq_span {c : J → N}
       exact subset_span ⟨j, ⟨b i, hj.symm⟩, rfl⟩
   · rintro _ ⟨j, hj, rfl⟩
     rwa [SetLike.mem_coe, restrictScalars_mem]
-
-/-- If a linear map sends each `b i` to `0` or to a vector of `c`, for instance if it is based, then
-every vector of `c` in its image is some `g (b i)`. -/
-theorem exists_apply_eq_of_mem_range [Nontrivial R]
-    (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) {j : J} (hj : c j ∈ LinearMap.range g) :
-    ∃ i, g (b i) = c j := by
-  obtain ⟨x, hx⟩ := hj
-  by_contra! h
-  have h0 : c.coord j ∘ₗ g.restrictScalars R = 0 := b.ext fun i => by
-    rcases hb i with h0 | ⟨l, hl⟩
-    · simp [h0]
-    · have hlj : j ≠ l := fun hlj => h i (by rw [← hl, hlj])
-      simp [← hl, Finsupp.single_eq_of_ne hlj]
-  simpa [hx] using LinearMap.congr_fun h0 x
-
-/-- A linear map that sends each `b i` to `0` or to a member of a family `c`, for instance a based
-map, intertwines semilinear maps that fix the vectors of `b` and of `c`. -/
-theorem apply_map_eq_of_forall_apply_eq {c : J → N} {σ : R →+* R} {ψ : M →ₛₗ[σ] M}
-    {φ : N →ₛₗ[σ] N} (hψ : ∀ i, ψ (b i) = b i) (hφ : ∀ j, φ (c j) = c j)
-    (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range c) (x : M) : g (ψ x) = φ (g x) :=
-  LinearMap.congr_fun (b.ext (f₁ := (g.restrictScalars R).comp ψ)
-    (f₂ := φ.comp (g.restrictScalars R)) fun i => by
-      rcases hb i with h0 | ⟨j, hj⟩
-      · simp [hψ, h0]
-      · simp [hψ, ← hj, hφ]) x
 
 omit [IsScalarTower R S N] in
 /-- An injective linear map that sends basis vectors to basis vectors is based. -/
@@ -123,7 +130,7 @@ namespace IsBasedMap
 
 /-- The identity is based. -/
 protected theorem id (b : Basis I R M) : IsBasedMap b b (LinearMap.id : M →ₗ[S] M) :=
-  isBasedMap_of_injective Function.injective_id fun i => ⟨i, rfl⟩
+  isBasedMap_of_injective Function.injective_id fun i => ⟨i, by simp⟩
 
 /-- A composite of based maps is based. -/
 protected theorem comp {L P : Type*} [AddCommMonoid P] [Module R P] [Module S P]
@@ -190,11 +197,9 @@ theorem isBasedMap_iff_injOn (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range 
     have h1 : b i - b j ∈ span R (b '' {i | g (b i) = 0}) := by
       rwa [← h.restrictScalars_ker_eq_span, restrictScalars_mem, LinearMap.mem_ker, map_sub,
         sub_eq_zero]
-    exact hi (b.mem_span_image.1 h1 (Finsupp.mem_support_iff.2
-      (by simp [Finsupp.single_eq_of_ne hne])))
+    simpa [Finsupp.single_eq_of_ne hne] using b.mem_span_image_iff_repr_eq_zero.1 h1 i hi
   · rw [restrictScalars_mem, LinearMap.mem_ker] at hx
-    refine b.mem_span_image.2 fun i hi => ?_
-    by_contra hgi
+    refine b.mem_span_image_iff_repr_eq_zero.2 fun i hgi => ?_
     obtain ⟨j, hj⟩ := (hb i).resolve_left hgi
     -- The coordinate of `g x` at `j` is that of `x` at `i`, since only `b i` is sent to `c j`.
     have hcoord : c.coord j ∘ₗ g.restrictScalars R = b.coord i := b.ext fun l => by
@@ -208,7 +213,6 @@ theorem isBasedMap_iff_injOn (hb : ∀ i, g (b i) = 0 ∨ g (b i) ∈ Set.range 
               exact hl (h (fun h0 => hgi (hli.symm.trans h0)) hgi hli)
             rw [← hm, repr_self, Finsupp.single_eq_of_ne hjm]
         simp [hc, Finsupp.single_eq_of_ne' hl]
-    refine Finsupp.mem_support_iff.1 hi ?_
     simpa [hx] using (LinearMap.congr_fun hcoord x).symm
   · rw [span_le]
     rintro _ ⟨i, hi, rfl⟩
