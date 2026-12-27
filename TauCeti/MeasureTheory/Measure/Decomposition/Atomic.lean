@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -471,8 +472,6 @@ image of the local configuration of `μ` in `f ⁻¹' Δ`. -/
 theorem localConfig_map {Y : Type*} [MeasurableSpace Y] {f : X → Y} (hf : MeasurableEmbedding f)
     (μ : Measure X) (Δ : Set Y) :
     (μ.map f).localConfig Δ = (μ.localConfig (f ⁻¹' Δ)).map ⟨f, hf.injective⟩ := by
-  have hpre (a : X) : f ⁻¹' {f a} = {a} := by
-    rw [← image_singleton, hf.injective.preimage_image]
   have himg : Δ ∩ (μ.map f).positiveSingletons = f '' ((f ⁻¹' Δ) ∩ μ.positiveSingletons) := by
     ext b
     simp only [mem_inter_iff, mem_positiveSingletons_iff, hf.map_apply, mem_image, mem_preimage]
@@ -481,10 +480,10 @@ theorem localConfig_map {Y : Type*} [MeasurableSpace Y] {f : X → Y} (hf : Meas
       obtain ⟨a, rfl⟩ : b ∈ range f := by
         by_contra h
         exact hμ (by rw [preimage_singleton_eq_empty.2 h, measure_empty])
-      rw [hpre] at hμ
+      rw [hf.injective.preimage_singleton] at hμ
       exact ⟨a, ⟨hb, hμ⟩, rfl⟩
     · rintro ⟨a, ⟨ha, hμ⟩, rfl⟩
-      exact ⟨ha, by rwa [hpre]⟩
+      exact ⟨ha, by rwa [hf.injective.preimage_singleton]⟩
   by_cases hfin : ((f ⁻¹' Δ) ∩ μ.positiveSingletons).Finite
   · refine Finset.coe_injective ?_
     rw [coe_localConfig (himg ▸ hfin.image f), Finset.coe_map, coe_localConfig hfin, himg,

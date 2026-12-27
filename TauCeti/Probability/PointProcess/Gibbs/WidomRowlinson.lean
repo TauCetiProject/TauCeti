@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Finite.Gibbs
 public import TauCeti.Probability.PointProcess.Gibbs.InfLocalEnergy
-import Mathlib.Analysis.Normed.Affine.AddTorsor
+import TauCeti.Analysis.Normed.Module.Ball.Cut
 import TauCeti.MeasureTheory.Measure.ClosedBallUnion
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -174,12 +174,11 @@ theorem localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy {E : Type*} [NormedAd
   simp only [Finset.mem_singleton, iUnion_iUnion_eq_left, Finset.notMem_empty, iUnion_of_empty,
     iUnion_empty, sdiff_empty]
   refine ENNReal.toReal_strict_mono (hR ξ) ?_
-  have hm : midpoint ℝ ξ η ∈ ball ξ R ∩ ball η R := by
-    rw [mem_inter_iff, mem_ball, mem_ball, dist_midpoint_left, dist_midpoint_right,
-      Real.norm_two]
-    constructor <;> linarith
+  have hRpos : 0 < R := by linarith
+  have hm : (ball ξ R ∩ ball η R).Nonempty :=
+    nonempty_ball_inter_ball hRpos hRpos (by rwa [← two_mul])
   have hpos : 0 < volume (closedBall ξ R ∩ closedBall η R) :=
-    ((isOpen_ball.inter isOpen_ball).measure_pos volume ⟨_, hm⟩).trans_le
+    ((isOpen_ball.inter isOpen_ball).measure_pos volume hm).trans_le
       (measure_mono (inter_subset_inter ball_subset_closedBall ball_subset_closedBall))
   rw [← measure_sdiff_add_inter (closedBall ξ R) measurableSet_closedBall (t := closedBall η R)]
   exact ENNReal.lt_add_right (measure_ne_top_of_subset sdiff_subset (hR ξ)) hpos.ne'
