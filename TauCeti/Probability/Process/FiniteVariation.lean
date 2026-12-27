@@ -64,8 +64,8 @@ has locally integrable variation
 
 ## Implementation notes
 
-The lower Lebesgue integral is additive only when one of the two functions is measurable, so the
-sum of two processes of integrable variation is treated under the assumption that the total
+The lower Lebesgue integral need not be subadditive when neither function is measurable, so the sum
+of two processes of integrable variation is treated under the sufficient assumption that the total
 variation of the first one is almost everywhere measurable. On a second-countable time set with its
 order topology, this holds for a process of finite variation with strongly measurable values, by
 `TauCeti.measurable_eVariationOn_of_isRightContinuousOn`.
