@@ -22,9 +22,10 @@ Let `k` be a finite field with `q` elements, `G` a group scheme over `k`, not ne
 commutative, and `F` its `q`-power Frobenius.
 
 For an endomorphism `φ` of the `k`-scheme `G`, which need not respect the group structure, the map
-`g ↦ g⁻¹ · φ (F g)` is formally étale, and so is `g ↦ g⁻¹ · c · φ (F g)` for every point `c` of a
-base change of `G`: the Frobenius of a square-zero thickening factors through the closed subscheme
-it thickens. If `G` is locally of finite presentation, these maps are étale, hence open.
+`g ↦ g⁻¹ · φ (F g)` is formally étale. The same holds for a base change `G_S` of `G`, the base
+change of `F` and every endomorphism `φ` of the `S`-scheme `G_S`: the Frobenius of a square-zero
+thickening factors through the closed subscheme it thickens. If `G` is locally of finite
+presentation, these maps are étale, hence open.
 
 For an endomorphism `ψ` of the group scheme `G`, the map `g ↦ g⁻¹ · ψ (F g)` is the *Lang map*
 of `ψ`. It is a morphism of schemes, in general not a homomorphism. Since `ψ` is a homomorphism, the
@@ -39,9 +40,9 @@ Neither smoothness, affineness nor quasi-compactness is needed.
   `g ↦ g⁻¹ · φ (F g)` is formally étale for every endomorphism `φ` of the `k`-scheme `G`, and étale
   when `G` is locally of finite presentation
   (`TauCeti.GroupScheme.etale_inv_mul_qPowerFrobeniusOver_comp`).
-* `TauCeti.GroupScheme.formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp` and
-  `TauCeti.GroupScheme.etale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp`: the same for
-  `g ↦ g⁻¹ · c · φ (F g)`, for the points `c` of a base change of `G`.
+* `TauCeti.GroupScheme.formallyEtale_inv_mul_pullback_map_qPowerFrobeniusOver_comp` and
+  `TauCeti.GroupScheme.etale_inv_mul_pullback_map_qPowerFrobeniusOver_comp`: the same for a
+  base change `G_S` of `G` and every endomorphism `φ` of the `S`-scheme `G_S`.
 * `TauCeti.GroupScheme.surjective_inv_mul_qPowerFrobeniusOver_comp`: **Lang's theorem**, the Lang
   map of an endomorphism of the group scheme `G` is surjective if `G` is locally of finite
   presentation and geometrically connected.
@@ -70,22 +71,22 @@ variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
 
 variable (G : Grp (Over (Spec (CommRingCat.of k))))
 
-/-- For every morphism `s : S ⟶ Spec k`, every point `c` of the base change `G_S` and every
-endomorphism `φ` of the `k`-scheme `G`, the map `g ↦ g⁻¹ · c · φ (F g)` of `G_S` is formally étale,
-without any finiteness assumption on `G`. -/
-theorem formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp (φ : G.X ⟶ G.X)
+/-- For every morphism `s : S ⟶ Spec k` and every endomorphism `φ` of the `S`-scheme `G_S`, the base
+change of `G`, the map `g ↦ g⁻¹ · φ (F g)` of `G_S` is formally étale, where `F` is the base change
+of the `q`-power Frobenius of `G`. No finiteness assumption on `G` is needed. -/
+theorem formallyEtale_inv_mul_pullback_map_qPowerFrobeniusOver_comp
     {S : Scheme.{u}} (s : S ⟶ Spec (CommRingCat.of k))
-    (c : 𝟙_ (Over S) ⟶ ((Over.pullback s).obj G.X)) :
+    (φ : (Over.pullback s).obj G.X ⟶ (Over.pullback s).obj G.X) :
     AlgebraicGeometry.FormallyEtale
-      ((𝟙 ((Over.pullback s).obj G.X))⁻¹ * (toUnit _ ≫ c) *
-        (Over.pullback s).map (qPowerFrobeniusOver k a ha G.X ≫ φ)).left := by
+      ((𝟙 ((Over.pullback s).obj G.X))⁻¹ *
+        ((Over.pullback s).map (qPowerFrobeniusOver k a ha G.X) ≫ φ)).left := by
   let H := ((Over.pullback s).obj G.X)
-  let σ : H ⟶ H := (Over.pullback s).map (qPowerFrobeniusOver k a ha G.X ≫ φ)
-  let L : H ⟶ H := (𝟙 H)⁻¹ * (toUnit H ≫ c) * σ
+  let σ : H ⟶ H := (Over.pullback s).map (qPowerFrobeniusOver k a ha G.X) ≫ φ
+  let L : H ⟶ H := (𝟙 H)⁻¹ * σ
   -- Only abbreviate the map by `L`, so that the formula `hL` on points applies to it.
   change AlgebraicGeometry.FormallyEtale L.left
-  have hL {T : Over S} (z : T ⟶ H) : z ≫ L = z⁻¹ * (toUnit T ≫ c) * (z ≫ σ) := by
-    simp only [L, MonObj.comp_mul, GrpObj.comp_inv, Category.comp_id, comp_toUnit_assoc]
+  have hL {T : Over S} (z : T ⟶ H) : z ≫ L = z⁻¹ * (z ≫ σ) := by
+    simp only [L, MonObj.comp_mul, GrpObj.comp_inv, Category.comp_id]
   rw [AlgebraicGeometry.formallyEtale_iff_existsUnique_lift_quotient]
   intro B I hI g h w
   let i := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
@@ -96,18 +97,21 @@ theorem formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp (φ : G.
   let x : T ⟶ H := Over.homMk g (L.comp_hom_eq_of_comm w)
   have hxy : x ≫ L = j ≫ y := Over.OverMorphism.ext w
   obtain ⟨r, hr, hjr⟩ : ∃ r : (T ⟶ H) → (T' ⟶ H),
-      (∀ z, r (j ≫ z) = z ≫ σ) ∧ ∀ z, j ≫ r z = z ≫ σ :=
-    exists_comp_pullback_map_qPowerFrobeniusOver_comp_eq k a ha φ s I hI (h ≫ H.hom)
-  let c' := toUnit T' ≫ c
-  have hc : j ≫ c' = toUnit T ≫ c := comp_toUnit_assoc j c
-  -- The unique lift of `x` over `y` is `c' * r x * y⁻¹`.
-  have hlift : j ≫ (c' * r x * y⁻¹) = x := by
-    rw [MonObj.comp_mul, MonObj.comp_mul, GrpObj.comp_inv, hc, hjr, ← hxy, hL]
+      (∀ z, r (j ≫ z) = z ≫ σ) ∧ ∀ z, j ≫ r z = z ≫ σ := by
+    obtain ⟨r, hr, hjr⟩ :=
+      exists_comp_pullback_map_qPowerFrobeniusOver_eq k a ha G.X s I hI (h ≫ H.hom)
+    exact ⟨fun z ↦ r z ≫ φ,
+      fun z ↦ (congrArg (· ≫ φ) (hr z)).trans (Category.assoc _ _ _),
+      fun z ↦ (Category.assoc _ _ _).symm.trans
+        ((congrArg (· ≫ φ) (hjr z)).trans (Category.assoc _ _ _))⟩
+  -- The unique lift of `x` over `y` is `r x * y⁻¹`.
+  have hlift : j ≫ (r x * y⁻¹) = x := by
+    rw [MonObj.comp_mul, GrpObj.comp_inv, hjr, ← hxy, hL]
     group
-  have hLift (z : T' ⟶ H) (hz : j ≫ z = x) : z ≫ L = z⁻¹ * c' * r x := by
+  have hLift (z : T' ⟶ H) (hz : j ≫ z = x) : z ≫ L = z⁻¹ * r x := by
     rw [hL, ← hr, hz]
-  refine ⟨(c' * r x * y⁻¹).left, ⟨congrArg (fun z ↦ z.left) hlift, ?_⟩, ?_⟩
-  · have he : (c' * r x * y⁻¹) ≫ L = y := by
+  refine ⟨(r x * y⁻¹).left, ⟨congrArg (fun z ↦ z.left) hlift, ?_⟩, ?_⟩
+  · have he : (r x * y⁻¹) ≫ L = y := by
       rw [hLift _ hlift]
       group
     exact congrArg (fun z ↦ z.left) he
@@ -115,19 +119,19 @@ theorem formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp (φ : G.
     let z : T' ⟶ H := Over.homMk l (L.comp_hom_eq_of_comp_left_eq hl')
     have hz : j ≫ z = x := Over.OverMorphism.ext hl
     have hzy : z ≫ L = y := Over.OverMorphism.ext hl'
-    have he : z = c' * r x * y⁻¹ := by
+    have he : z = r x * y⁻¹ := by
       rw [← hzy, hLift z hz]
       group
     exact congrArg (fun z ↦ z.left) he
 
-/-- If `G` is locally of finite presentation, the map `g ↦ g⁻¹ · c · φ (F g)` of a base change of
-`G` is étale, for every endomorphism `φ` of the `k`-scheme `G`. -/
-theorem etale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp
-    [LocallyOfFinitePresentation G.X.hom] (φ : G.X ⟶ G.X) {S : Scheme.{u}}
-    (s : S ⟶ Spec (CommRingCat.of k)) (c : 𝟙_ (Over S) ⟶ ((Over.pullback s).obj G.X)) :
-    Etale ((𝟙 ((Over.pullback s).obj G.X))⁻¹ * (toUnit _ ≫ c) *
-      (Over.pullback s).map (qPowerFrobeniusOver k a ha G.X ≫ φ)).left := by
-  have := formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G φ s c
+/-- If `G` is locally of finite presentation, the map `g ↦ g⁻¹ · φ (F g)` of a base change `G_S` of
+`G` is étale, for every endomorphism `φ` of the `S`-scheme `G_S`. -/
+theorem etale_inv_mul_pullback_map_qPowerFrobeniusOver_comp
+    [LocallyOfFinitePresentation G.X.hom] {S : Scheme.{u}} (s : S ⟶ Spec (CommRingCat.of k))
+    (φ : (Over.pullback s).obj G.X ⟶ (Over.pullback s).obj G.X) :
+    Etale ((𝟙 ((Over.pullback s).obj G.X))⁻¹ *
+      ((Over.pullback s).map (qPowerFrobeniusOver k a ha G.X) ≫ φ)).left := by
+  have := formallyEtale_inv_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G s φ
   exact TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale _
 
 /-- The map `g ↦ g⁻¹ · φ (F g)` of a group scheme `G` over a finite field is formally étale, for
@@ -138,9 +142,8 @@ theorem formallyEtale_inv_mul_qPowerFrobeniusOver_comp (φ : G.X ⟶ G.X) :
   let s := 𝟙 (Spec (CommRingCat.of k))
   let L : G.X ⟶ G.X := (𝟙 G.X)⁻¹ * (qPowerFrobeniusOver k a ha G.X ≫ φ)
   have : AlgebraicGeometry.FormallyEtale ((Over.pullback s).map L).left := by
-    have h := formallyEtale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G φ s 1
-    rw [MonObj.comp_one, _root_.mul_one] at h
-    rwa [Functor.map_mul, Functor.map_inv', CategoryTheory.Functor.map_id]
+    rw [Functor.map_mul, Functor.map_inv', CategoryTheory.Functor.map_id, Functor.map_comp]
+    exact formallyEtale_inv_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G s _
   have : AlgebraicGeometry.FormallyEtale (pullback.fst G.X.hom s ≫ L.left) := by
     rw [← (Over.isPullback_pullback_map_left s L).w]
     infer_instance
@@ -175,7 +178,13 @@ private theorem surjective_pullback_map_inv_mul_qPowerFrobeniusOver_comp
   rw [Functor.map_mul, Functor.map_inv', CategoryTheory.Functor.map_id]
   -- Each orbit map `g ↦ g⁻¹ · c · ψ (F g)` is étale, hence open.
   refine surjective_inv_mul_of_isOpen_range (𝟙 H) ((Over.pullback s).map φ) fun c ↦ ?_
-  have := etale_inv_mul_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G ψ.hom.hom s c
+  have hc : (𝟙 H)⁻¹ * (toUnit H ≫ c) * (Over.pullback s).map φ =
+      (𝟙 H)⁻¹ * ((Over.pullback s).map (qPowerFrobeniusOver k a ha G.X) ≫
+        ((toUnit H ≫ c) * (Over.pullback s).map ψ.hom.hom)) := by
+    rw [MonObj.comp_mul, comp_toUnit_assoc, ← Functor.map_comp, _root_.mul_assoc]
+  have : Etale ((𝟙 H)⁻¹ * (toUnit H ≫ c) * (Over.pullback s).map φ).left := by
+    rw [hc]
+    exact etale_inv_mul_pullback_map_qPowerFrobeniusOver_comp k a ha G s _
   exact (Scheme.Hom.isOpenMap _).isOpen_range
 
 /-- **Lang's theorem.** The Lang map `g ↦ g⁻¹ · ψ (F g)` of a geometrically connected group scheme
