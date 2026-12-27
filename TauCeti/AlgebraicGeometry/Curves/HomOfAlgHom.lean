@@ -76,35 +76,33 @@ theorem functionFieldAlgHom_injective :
 /-- The identity of `k(X)` induces the identity of `X`. -/
 @[simp]
 theorem homOfAlgHom_id : homOfAlgHom (AlgHom.id k X.toScheme.functionField) = 𝟙 X :=
-  functionFieldAlgHom_injective <| by simp
+  hom_ext (Scheme.homOfFunctionFieldAlgHom_id _)
 
 /-- `k`-embeddings `k(Z) → k(Y) → k(X)` induce the composite `X ⟶ Y ⟶ Z`. -/
 @[reassoc]
 theorem homOfAlgHom_comp (φ : Y.toScheme.functionField →ₐ[k] X.toScheme.functionField)
     (ψ : Z.toScheme.functionField →ₐ[k] Y.toScheme.functionField) :
     homOfAlgHom φ ≫ homOfAlgHom ψ = homOfAlgHom (φ.comp ψ) :=
-  functionFieldAlgHom_injective <| by simp
+  hom_ext (Scheme.homOfFunctionFieldAlgHom_comp ..)
 
 /-- **The isomorphism of regular proper curves induced by a `k`-isomorphism** `k(Y) ≃ k(X)` of
 function fields. -/
 noncomputable def isoOfAlgEquiv (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
-    X ≅ Y where
-  hom := homOfAlgHom e
-  inv := homOfAlgHom e.symm
-  hom_inv_id := by simp [homOfAlgHom_comp]
-  inv_hom_id := by simp [homOfAlgHom_comp]
+    X ≅ Y :=
+  isoMk <| Scheme.isoOfFunctionFieldAlgEquiv (Scheme.IsCurveOver.valuationRing_stalk k X.toScheme)
+    (Scheme.IsCurveOver.valuationRing_stalk k Y.toScheme) e
 
 /-- The isomorphism induced by `e` is the morphism induced by `e`. -/
 @[simp]
 theorem isoOfAlgEquiv_hom (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
     (isoOfAlgEquiv e).hom = homOfAlgHom e :=
-  (rfl)
+  hom_ext (Scheme.isoOfFunctionFieldAlgEquiv_hom ..)
 
 /-- The inverse of the isomorphism induced by `e` is the morphism induced by `e.symm`. -/
 @[simp]
 theorem isoOfAlgEquiv_inv (e : Y.toScheme.functionField ≃ₐ[k] X.toScheme.functionField) :
     (isoOfAlgEquiv e).inv = homOfAlgHom e.symm :=
-  (rfl)
+  hom_ext (Scheme.isoOfFunctionFieldAlgEquiv_inv ..)
 
 end RegularProperCurveCat
 

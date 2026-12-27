@@ -49,8 +49,12 @@ morphisms along `φ` (`TauCeti.AlgebraicGeometry.Curves.BaseChange`).
   isomorphism compatible with `φ`.
 * `RegularProperCurveCat.existsUnique_quadraticTwist_hom`: morphisms `X_M ⟶ Y_M` commuting with the
   twisted conjugations descend to the twists.
-* `RegularProperCurveCat.existsUnique_quadraticTwist_point`: a rational point of `X` fixed by `w`
-  gives a rational point of `X^δ`.
+* `RegularProperCurveCat.functionFieldMap_quadraticTwistBaseChangeIso_inv`: `φ` on function fields,
+  in terms of `RegularProperCurveCat.quadraticTwistFunctionFieldEquiv`.
+* `RegularProperCurveCat.existsUnique_quadraticTwist_point`: the rational points of `X^δ` are the
+  rational points of `X_M` equivariant for the twisted conjugations.
+* `RegularProperCurveCat.existsUnique_quadraticTwist_point_of_comp_eq`: in particular a rational
+  point of `X` fixed by `w` gives a rational point of `X^δ`.
 
 ## References
 
@@ -69,23 +73,39 @@ namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
 
 variable {k : Type u} [Field k] {X Y Z : RegularProperCurveCat k}
 
+/-- The morphism of schemes underlying an involution is an isomorphism. -/
+private theorem isIso_hom_of_comp_self {w : X ⟶ X} (hw : w ≫ w = 𝟙 X) : IsIso w.hom :=
+  have h : w.hom ≫ w.hom = 𝟙 _ := by rw [← comp_hom, hw, id_hom]
+  ⟨w.hom, h, h⟩
+
 /-- The involution of the function field `k(X)` given by an involution `w` of the curve `X`. -/
 noncomputable def involutionAlgEquiv (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) :
     X.toScheme.functionField ≃ₐ[k] X.toScheme.functionField :=
-  have h : (w.hom.functionFieldAlgHom k).comp (w.hom.functionFieldAlgHom k) = .id k _ := by
-    simpa using congrArg (fun f : X ⟶ X ↦ f.hom.functionFieldAlgHom k) hw
-  .ofAlgHom (w.hom.functionFieldAlgHom k) (w.hom.functionFieldAlgHom k) h h
+  have := isIso_hom_of_comp_self hw
+  w.hom.functionFieldAlgEquiv k
 
 /-- The automorphism of `k(X)` given by `w` is the pullback of rational functions along `w`. -/
 @[simp]
 theorem involutionAlgEquiv_apply (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) (a : X.toScheme.functionField) :
     involutionAlgEquiv w hw a = w.hom.functionFieldMap a :=
-  Scheme.Hom.functionFieldAlgHom_apply ..
+  have := isIso_hom_of_comp_self hw
+  Scheme.Hom.functionFieldAlgEquiv_apply ..
 
 /-- The automorphism of `k(X)` given by an involution of `X` is an involution. -/
 theorem involutionAlgEquiv_mul_self (w : X ⟶ X) (hw : w ≫ w = 𝟙 X) :
     involutionAlgEquiv w hw * involutionAlgEquiv w hw = 1 :=
-  AlgEquiv.self_trans_symm (involutionAlgEquiv w hw)
+  AlgEquiv.ext fun a ↦ by
+    simpa using DFunLike.congr_fun
+      (congrArg (fun f : X ⟶ X ↦ f.hom.functionFieldAlgHom k) hw) a
+
+/-- The pullback of rational functions along a morphism intertwining two involutions intertwines
+the automorphisms of the function fields given by these involutions. -/
+theorem functionFieldAlgHom_involutionAlgEquiv {w : X ⟶ X} (hw : w ≫ w = 𝟙 X) {v : Y ⟶ Y}
+    (hv : v ≫ v = 𝟙 Y) {f : X ⟶ Y} (hf : w ≫ f = f ≫ v) (a : Y.toScheme.functionField) :
+    f.hom.functionFieldAlgHom k (involutionAlgEquiv v hv a) =
+      involutionAlgEquiv w hw (f.hom.functionFieldAlgHom k a) := by
+  simpa using DFunLike.congr_fun
+    (congrArg (fun f : X ⟶ Y ↦ f.hom.functionFieldAlgHom k) hf).symm a
 
 /-- The twisted action on `k(X) ⊗ M`, in terms of the pullback along `1` or `w`. -/
 private theorem quadraticTwistAction_involutionAlgEquiv (w : X ⟶ X) (hw : w ≫ w = 𝟙 X)
@@ -232,12 +252,63 @@ private noncomputable def twistTensorEquiv :
       simp [Algebra.TensorProduct.right_algebraMap_apply]).trans <|
     (involutionAlgEquiv w hw).quadraticTwistBaseChangeEquiv (involutionAlgEquiv_mul_self w hw) δ
 
+/-- `twistTensorEquiv` applies the identification of `k(X^δ)` with the quadratic twist, then the
+identification of the twist with `k(X)` over `M`. -/
+private theorem twistTensorEquiv_apply (z : (quadraticTwist w hw δ).toScheme.functionField ⊗[k] M) :
+    twistTensorEquiv w hw δ z = (involutionAlgEquiv w hw).quadraticTwistBaseChangeEquiv
+      (involutionAlgEquiv_mul_self w hw) δ (Algebra.TensorProduct.congr
+        (quadraticTwistFunctionFieldEquiv w hw δ) (1 : M ≃ₐ[k] M) z) := by
+  rw [twistTensorEquiv, AlgEquiv.trans_apply]
+  exact congrArg _ (AlgEquiv.ofCommutes_apply _ _ z)
+
 /-- **The twist becomes isomorphic to `X` over `M`**: the isomorphism `φ : X^δ_M ≅ X_M` given by the
 identification `k(X^δ) ⊗ M ≃ k(X) ⊗ M`. Its compatibility with conjugation is
 `baseChangeConj_quadraticTwistBaseChangeIso_hom`. -/
 noncomputable def quadraticTwistBaseChangeIso :
     (quadraticTwist w hw δ).baseChange M ≅ X.baseChange M :=
   baseChangeIsoOfAlgEquiv (twistTensorEquiv w hw δ).symm
+
+/-- **The isomorphism `φ` on function fields.** Pullback of rational functions along `φ⁻¹` is the
+identification `k(X^δ) ⊗ M ≃ k(X) ⊗ M`: it sends `a ⊗ c` to `a' * (1 ⊗ c)`, where `a'` is the
+element of the quadratic twist of `k(X)` corresponding to `a`. -/
+@[simp]
+theorem functionFieldMap_quadraticTwistBaseChangeIso_inv
+    (z : (quadraticTwist w hw δ).toScheme.functionField ⊗[k] M) :
+    (quadraticTwistBaseChangeIso w hw δ).inv.hom.functionFieldMap
+        ((quadraticTwist w hw δ).functionFieldBaseChangeEquiv M z) =
+      X.functionFieldBaseChangeEquiv M
+        ((involutionAlgEquiv w hw).quadraticTwistBaseChangeEquiv (involutionAlgEquiv_mul_self w hw)
+          δ (Algebra.TensorProduct.congr (quadraticTwistFunctionFieldEquiv w hw δ)
+            (1 : M ≃ₐ[k] M) z)) := by
+  rw [quadraticTwistBaseChangeIso, functionFieldMap_baseChangeIsoOfAlgEquiv_inv,
+    AlgEquiv.symm_symm, twistTensorEquiv_apply]
+
+/-- Pullback of rational functions along `φ` is the inverse of the identification
+`k(X^δ) ⊗ M ≃ k(X) ⊗ M`. -/
+@[simp]
+theorem functionFieldMap_quadraticTwistBaseChangeIso_hom
+    (z : X.toScheme.functionField ⊗[k] M) :
+    (quadraticTwistBaseChangeIso w hw δ).hom.hom.functionFieldMap
+        (X.functionFieldBaseChangeEquiv M z) =
+      (quadraticTwist w hw δ).functionFieldBaseChangeEquiv M
+        ((Algebra.TensorProduct.congr (quadraticTwistFunctionFieldEquiv w hw δ)
+          (1 : M ≃ₐ[k] M)).symm
+            (((involutionAlgEquiv w hw).quadraticTwistBaseChangeEquiv
+              (involutionAlgEquiv_mul_self w hw) δ).symm z)) := by
+  rw [quadraticTwistBaseChangeIso, functionFieldMap_baseChangeIsoOfAlgEquiv_hom]
+  refine congrArg _ ((AlgEquiv.symm_apply_eq _).2 ?_)
+  rw [twistTensorEquiv_apply, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
+
+/-- The element of the quadratic twist of `k(X)` corresponding to `a : k(X^δ)`, as a rational
+function on `X_M`, is the pullback of `a` along `φ⁻¹`. -/
+theorem functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv
+    (a : (quadraticTwist w hw δ).toScheme.functionField) :
+    X.functionFieldBaseChangeEquiv M (quadraticTwistFunctionFieldEquiv w hw δ a) =
+      (quadraticTwistBaseChangeIso w hw δ).inv.hom.functionFieldMap
+        ((quadraticTwist w hw δ).functionFieldBaseChangeEquiv M (a ⊗ₜ 1)) := by
+  rw [functionFieldMap_quadraticTwistBaseChangeIso_inv, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, map_one, AlgEquiv.quadraticTwistBaseChangeEquiv_tmul,
+    ← Algebra.TensorProduct.one_def, mul_one, AlgEquiv.coe_toAlgHom]
 
 /-! ### The cocycle -/
 
@@ -248,9 +319,9 @@ private theorem twistTensorEquiv_symm_quadraticTwistAction (g : M ≃ₐ[k] M)
         (involutionAlgEquiv_mul_self w hw) δ g z) =
       Algebra.TensorProduct.congr (1 : _ ≃ₐ[k] _) g ((twistTensorEquiv w hw δ).symm z) := by
   obtain ⟨z, rfl⟩ := (twistTensorEquiv w hw δ).surjective z
-  rw [AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_eq]
-  simp only [twistTensorEquiv, AlgEquiv.trans_apply]
-  rw [← AlgEquiv.quadraticTwistBaseChangeEquiv_tensorProductCongr]
+  rw [AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_eq, twistTensorEquiv_apply,
+    twistTensorEquiv_apply,
+    ← AlgEquiv.quadraticTwistBaseChangeEquiv_tensorProductCongr]
   congr 1
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -322,6 +393,32 @@ theorem baseChangeMap_quadraticTwistMap (f : X ⟶ Y) (hf : w ≫ f = f ≫ v) :
   (existsUnique_quadraticTwist_hom w hw v hv δ (baseChangeMap M f)
     (twistedConj_baseChangeMap w v δ hf)).choose_spec.1
 
+/-- The morphism of twists induced by `f` pulls rational functions back by the map of quadratic
+twists induced by the pullback along `f`. -/
+@[simp]
+theorem quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistMap (f : X ⟶ Y)
+    (hf : w ≫ f = f ≫ v) (a : (quadraticTwist v hv δ).toScheme.functionField) :
+    quadraticTwistFunctionFieldEquiv w hw δ
+        ((quadraticTwistMap hw hv δ f hf).hom.functionFieldMap a) =
+      (involutionAlgEquiv v hv).quadraticTwistMap (involutionAlgEquiv_mul_self v hv) δ
+        (involutionAlgEquiv w hw) (involutionAlgEquiv_mul_self w hw) (f.hom.functionFieldAlgHom k)
+        (functionFieldAlgHom_involutionAlgEquiv hw hv hf)
+        (quadraticTwistFunctionFieldEquiv v hv δ a) := by
+  have h : (quadraticTwistBaseChangeIso w hw δ).inv ≫
+      baseChangeMap M (quadraticTwistMap hw hv δ f hf) =
+        baseChangeMap M f ≫ (quadraticTwistBaseChangeIso v hv δ).inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, baseChangeMap_quadraticTwistMap]
+  have h' := DFunLike.congr_fun (congrArg (fun g ↦ Scheme.Hom.functionFieldAlgHom M (Hom.hom g)) h)
+    ((quadraticTwist v hv δ).functionFieldBaseChangeEquiv M (a ⊗ₜ 1))
+  simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply,
+    Scheme.Hom.functionFieldAlgHom_apply] at h'
+  refine Subtype.ext ((X.functionFieldBaseChangeEquiv M).injective ?_)
+  rw [functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv,
+    AlgEquiv.coe_quadraticTwistMap_apply, ← functionFieldMap_baseChangeMap,
+    functionFieldBaseChangeEquiv_quadraticTwistFunctionFieldEquiv, ← h',
+    functionFieldMap_baseChangeMap, Algebra.TensorProduct.map_tmul,
+    Scheme.Hom.functionFieldAlgHom_apply, map_one]
+
 variable {w hw v hv δ} in
 /-- Morphisms into a twist agree if they agree over `M`, read in `Y_M`. -/
 theorem quadraticTwist_hom_ext {f f' : X ⟶ quadraticTwist v hv δ}
@@ -353,6 +450,23 @@ theorem baseChangeMap_quadraticTwistInvolution :
       (quadraticTwistBaseChangeIso w hw δ).hom ≫ baseChangeMap M w :=
   baseChangeMap_quadraticTwistMap ..
 
+/-- The involution of the twist pulls rational functions back by the involution of the quadratic
+twist of `k(X)`. -/
+@[simp]
+theorem quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvolution
+    (a : (quadraticTwist w hw δ).toScheme.functionField) :
+    quadraticTwistFunctionFieldEquiv w hw δ
+        ((quadraticTwistInvolution w hw δ).hom.functionFieldMap a) =
+      (involutionAlgEquiv w hw).quadraticTwistInvolution (involutionAlgEquiv_mul_self w hw) δ
+        (quadraticTwistFunctionFieldEquiv w hw δ a) := by
+  have h : (involutionAlgEquiv w hw : _ →ₐ[k] _) = w.hom.functionFieldAlgHom k :=
+    AlgHom.ext fun a ↦ by simp
+  refine Subtype.ext ?_
+  rw [quadraticTwistInvolution, quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistMap,
+    AlgEquiv.coe_quadraticTwistMap_apply, AlgEquiv.coe_quadraticTwistInvolution_apply,
+    Algebra.TensorProduct.congr_apply, h]
+  rfl
+
 /-- The induced endomorphism of the twist is again an involution. -/
 @[simp]
 theorem quadraticTwistInvolution_comp_self :
@@ -369,26 +483,34 @@ theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : X ⟶ Y) (hf : w �
       quadraticTwistMap hw hv δ f hf ≫ quadraticTwistInvolution v hv δ := by
   simp [quadraticTwistInvolution, hf]
 
-/-! ### Fixed points -/
+/-! ### Rational points -/
+
+/-- **Rational points of the twist.** A rational point `p` of `X_M` equivariant for the twisted
+conjugations corresponds under `φ` to exactly one rational point of `X^δ`. -/
+theorem existsUnique_quadraticTwist_point (p : Spec (.of M) ⟶ (X.baseChange M).toScheme)
+    (hp : p ≫ ((X.baseChange M).toScheme ↘ Spec (.of M)) = 𝟙 _)
+    (hpg : ∀ g : M ≃ₐ[k] M,
+      p ≫ twistedConj w δ g = Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ p) :
+    ∃! x : Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme, ∃ hx,
+      baseChangePoint x hx ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom = p := by
+  obtain ⟨x, ⟨hx, h⟩, huniq⟩ := existsUnique_baseChangePoint_eq
+    (p ≫ (quadraticTwistBaseChangeIso w hw δ).inv.hom) (by simp [hp]) fun g ↦ by
+      rw [Category.assoc, ← twistedConj_quadraticTwistBaseChangeIso_inv, reassoc_of% (hpg g)]
+  refine ⟨x, ⟨hx, by simp [h]⟩, ?_⟩
+  rintro x' ⟨hx', h'⟩
+  exact huniq x' ⟨hx', by simp [← h']⟩
 
 /-- **A rational point fixed by the involution gives a rational point of the twist.** If
 `x : Spec k ⟶ X` is a rational point with `w(x) = x`, then exactly one rational point of `X^δ`
 corresponds to `x` over `M`. -/
-theorem existsUnique_quadraticTwist_point (x : Spec (.of k) ⟶ X.toScheme)
+theorem existsUnique_quadraticTwist_point_of_comp_eq (x : Spec (.of k) ⟶ X.toScheme)
     (hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _) (hwx : x ≫ w.hom = x) :
     ∃! x' : Spec (.of k) ⟶ (quadraticTwist w hw δ).toScheme, ∃ hx',
       baseChangePoint x' hx' ≫ (quadraticTwistBaseChangeIso w hw δ).hom.hom =
-        baseChangePoint x hx := by
-  have hσ (g : M ≃ₐ[k] M) : baseChangePoint x hx ≫ twistedConj w δ g =
-      Spec.map (CommRingCat.ofHom (g : M →+* M)) ≫ baseChangePoint x hx := by
+        baseChangePoint x hx :=
+  existsUnique_quadraticTwist_point w hw δ _ (baseChangePoint_over x hx) fun g ↦ by
     have h : x ≫ (if δ g = 1 then 𝟙 X else w).hom = x := by split_ifs <;> simp [hwx]
     rw [twistedConj_def, baseChangePoint_baseChangeMap_assoc, ← baseChangePoint_baseChangeConj]
     simp only [h]
-  obtain ⟨x', ⟨hx', h⟩, huniq⟩ := existsUnique_baseChangePoint_eq
-    (baseChangePoint x hx ≫ (quadraticTwistBaseChangeIso w hw δ).inv.hom) (by simp) fun g ↦ by
-      rw [Category.assoc, ← twistedConj_quadraticTwistBaseChangeIso_inv, reassoc_of% (hσ g)]
-  refine ⟨x', ⟨hx', by simp [h]⟩, ?_⟩
-  rintro x'' ⟨hx'', h''⟩
-  exact huniq x'' ⟨hx'', by simp [← h'']⟩
 
 end TauCeti.AlgebraicGeometry.RegularProperCurveCat

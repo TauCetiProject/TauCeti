@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.FieldTheory.FunctionField.Category
@@ -86,6 +87,11 @@ abbrev of (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
     [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk y.val)] :
     RegularProperCurveCat k :=
   ⟨X⟩
+
+/-- A regular proper curve over a perfect field is smooth. -/
+instance [PerfectField k] (X : RegularProperCurveCat k) :
+    SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k)) :=
+  Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k X.toScheme
 
 /-- The type of morphisms in `RegularProperCurveCat k`: the dominant `k`-morphisms of schemes. -/
 @[ext]

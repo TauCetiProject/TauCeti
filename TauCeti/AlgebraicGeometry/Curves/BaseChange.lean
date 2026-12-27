@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.HomOfAlgHom
-public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.FunctionField
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Descent.Galois
@@ -65,11 +64,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry.RegularProperCurveCat
 
 variable {k : Type u} [Field k]
-
-/-- A regular proper curve over a perfect field is smooth. -/
-instance [PerfectField k] (X : RegularProperCurveCat k) :
-    SmoothOfRelativeDimension 1 (X.toScheme ↘ Spec (.of k)) :=
-  Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k X.toScheme
 
 section BaseChange
 
@@ -186,10 +180,9 @@ noncomputable def baseChangeConj (g : K ≃ₐ[k] K) :
     (X.baseChange K).toScheme ⟶ (X.baseChange K).toScheme :=
   (X.isPullback_baseChange K).lift (X.baseChangeFst K)
     (((X.baseChange K).toScheme ↘ Spec (.of K)) ≫ Spec.map (CommRingCat.ofHom (g : K →+* K))) (by
-      rw [(X.isPullback_baseChange K).w, Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      congr 4
-      ext c
-      exact (g.commutes c).symm)
+      rw [(X.isPullback_baseChange K).w, Category.assoc,
+        ← AffineInvariantQuotient.specComap_algEquiv,
+        AffineInvariantQuotient.specComap_specAlgebraMap])
 
 /-- The conjugation is a morphism over `X`. -/
 @[reassoc (attr := simp)]
@@ -272,11 +265,9 @@ theorem baseChangePoint_baseChangeConj (x : Spec (.of k) ⟶ X.toScheme)
     baseChangePoint x hx ≫ X.baseChangeConj g =
       Spec.map (CommRingCat.ofHom (g : K →+* K)) ≫ baseChangePoint x hx := by
   refine baseChange_hom_ext ?_ (by simp [baseChangeConj_over])
-  have h : CommRingCat.ofHom (algebraMap k K) ≫ CommRingCat.ofHom (g : K →+* K) =
-      CommRingCat.ofHom (algebraMap k K) := by
-    ext c
-    exact g.commutes c
-  simp [← Spec.map_comp_assoc, h]
+  rw [Category.assoc, Category.assoc, baseChangeConj_baseChangeFst, baseChangePoint_baseChangeFst,
+    ← AffineInvariantQuotient.specComap_algEquiv,
+    AffineInvariantQuotient.specComap_specAlgebraMap_assoc]
 
 /-! ### Function fields -/
 
@@ -369,18 +360,22 @@ theorem functionFieldMap_baseChangeIsoOfAlgEquiv_hom
     functionFieldAlgHom_homOfAlgHom]
   simp
 
+/-- The inverse of the isomorphism given by `e` pulls rational functions back by `e.symm`. -/
+@[simp]
+theorem functionFieldMap_baseChangeIsoOfAlgEquiv_inv
+    (e : Y.toScheme.functionField ⊗[k] K ≃ₐ[K] X.toScheme.functionField ⊗[k] K)
+    (z : X.toScheme.functionField ⊗[k] K) :
+    (baseChangeIsoOfAlgEquiv e).inv.hom.functionFieldMap (X.functionFieldBaseChangeEquiv K z) =
+      Y.functionFieldBaseChangeEquiv K (e.symm z) := by
+  rw [← Scheme.Hom.functionFieldAlgHom_apply K, baseChangeIsoOfAlgEquiv, isoOfAlgEquiv_inv,
+    functionFieldAlgHom_homOfAlgHom]
+  simp
+
 end FunctionField
 
 /-! ### Galois descent -/
 
 section Descent
-
-/-- The action of an automorphism on `Spec K` used in Galois descent is `Spec` of it. -/
-private theorem specComap_algEquiv (g : K ≃ₐ[k] K) :
-    AffineInvariantQuotient.specComap K (K ≃ₐ[k] K) g =
-      Spec.map (CommRingCat.ofHom (g : K →+* K)) :=
-  -- The tautological action of `g` on `K` is evaluation of `g`, by definition.
-  AffineInvariantQuotient.specComap_def ..
 
 variable [FiniteDimensional k K] [IsGalois k K]
 
@@ -393,7 +388,7 @@ theorem existsUnique_baseChangeMap_eq (φ : X.baseChange K ⟶ Y.baseChange K)
     Scheme.existsUnique_comp_eq_and_comp_eq_comp_of_isFiniteEtaleTorsor
     (G := K ≃ₐ[k] K) (X.isPullback_baseChange K) (Y.isPullback_baseChange K).w
     X.baseChangeConj X.baseChangeConj_baseChangeFst
-    (fun g ↦ by rw [baseChangeConj_over, specComap_algEquiv])
+    (fun g ↦ by rw [baseChangeConj_over, AffineInvariantQuotient.specComap_algEquiv])
     Y.baseChangeConj Y.baseChangeConj_baseChangeFst φ.hom (comp_over _ _) hφ
   have : f.IsOver (Spec (.of k)) := ⟨hf⟩
   have : IsDominant (X.baseChangeFst K ≫ f) := hfφ ▸ inferInstance
@@ -428,14 +423,10 @@ theorem existsUnique_baseChangePoint_eq (p : Spec (.of K) ⟶ (X.baseChange K).t
     (G := K ≃ₐ[k] K)
     (IsPullback.of_vert_isIso ⟨(Category.comp_id _).trans (Category.id_comp _).symm⟩)
     (X.isPullback_baseChange K).w (AffineInvariantQuotient.specComap K (K ≃ₐ[k] K))
-    (fun g ↦ by
-      rw [specComap_algEquiv, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      congr 2
-      ext c
-      exact g.commutes c)
+    (AffineInvariantQuotient.specComap_specAlgebraMap K (K ≃ₐ[k] K) k)
     (fun g ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
     X.baseChangeConj X.baseChangeConj_baseChangeFst p hp
-    fun g ↦ by rw [specComap_algEquiv, hpg]
+    fun g ↦ by rw [AffineInvariantQuotient.specComap_algEquiv, hpg]
   refine ⟨x, ⟨hx, baseChange_hom_ext (by simpa using hxp) (by simp [hp])⟩, ?_⟩
   rintro x' ⟨hx', rfl⟩
   exact huniq x' ⟨hx', (baseChangePoint_baseChangeFst x' hx').symm⟩
