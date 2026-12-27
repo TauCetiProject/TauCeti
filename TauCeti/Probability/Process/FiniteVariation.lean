@@ -41,7 +41,8 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   continuous, it is closed under sums, finite sums, negation and differences
   (`TauCeti.HasFiniteVariation.add`, `TauCeti.HasFiniteVariation.finset_sum`,
   `TauCeti.HasFiniteVariation.neg`, `TauCeti.HasFiniteVariation.sub`,
-  `TauCeti.HasFiniteVariation.sub_const`); this covers every seminormed group.
+  `TauCeti.HasFiniteVariation.sub_const`); this covers every seminormed commutative group
+  (`SeminormedAddCommGroup`).
 * *Stopping.* For an order-closed topology on an index with a least element, stopping at any random
   time and killing the paths where the time is `⊥` preserves finite variation
   (`TauCeti.HasFiniteVariation.stopIndicator`), so the class is stable in the sense of
