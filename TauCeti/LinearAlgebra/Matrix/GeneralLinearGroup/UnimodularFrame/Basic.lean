@@ -42,6 +42,7 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
 * `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
   more columns than rows.
+* `TauCeti.mem_unimodularFrames_iff_isUnit`: the square frames are the invertible matrices.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
@@ -269,6 +270,11 @@ theorem isEmpty_unimodularFrames_of_card_lt [Nontrivial R] [Fintype k]
     have hrank := B.rank_mul_le_left A
     rw [hB, rank_one] at hrank
     exact h.not_ge (hrank.trans B.rank_le_card_width)⟩
+
+/-- A square matrix over a commutative ring is a unimodular frame exactly when it is invertible. -/
+theorem mem_unimodularFrames_iff_isUnit {A : Matrix n n R} :
+    A ∈ unimodularFrames R n n ↔ IsUnit A :=
+  mem_unimodularFrames_iff.trans isUnit_iff_exists_inv'.symm
 
 /-- Frames are stable under the action of the general linear group. -/
 theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}
