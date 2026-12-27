@@ -5,27 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Cocharacter
+import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The character of the root lattice with one value on all simple roots
 
-Let `P` be a root datum over `ℤ` with a base `b`, and let `Q = P.rootSpan ℤ` be its root lattice.
-For a unit `u` of a commutative ring `A` there is a unique character `Q → Aˣ` which takes each
-simple root to `u`; it takes a root `α` to `u ^ ht α`. Written additively, this is
-`RootPairing.Base.rootCharacter b u : P.rootSpan ℤ →+ Additive Aˣ`.
+Let `P` be a root pairing over a commutative ring of characteristic zero with a base `b`, and let
+`Q = P.rootSpan ℤ` be its root lattice. For a unit `u` of a commutative monoid `A` there is a unique
+character `Q → Aˣ` which takes each simple root to `u`; it takes a root `α` to `u ^ ht α`. Written
+additively, this is `RootPairing.Base.rootCharacter b u : P.rootSpan ℤ →+ Additive Aˣ`.
 
-The root lattice `Q` is the character lattice of the adjoint torus of `P`, so the characters
-`Q → Aˣ` are the `A`-points of the adjoint torus of `P`. Let `P` be finite and reduced, and let
-`ρ^∨` be half the sum of the positive coroots. Then `⟨α, ρ^∨⟩ = ht α` for each root `α`. So `ρ^∨`
-is a cocharacter of the adjoint torus, and `rootCharacter b u` is its value `ρ^∨ (u)`. The
-cocharacter `ρ^∨` need not lift to the torus with character lattice `M`, but `2ρ^∨` does, and
-`rootCharacter b (u ^ 2)` is `x ↦ u ^ ⟨x, 2ρ^∨⟩`, the image of the point `2ρ^∨ (u)`. At `u = -1`
-the character is the sign `ρ^∨ (-1)`, which takes `α` to `(-1) ^ ht α`.
+Let `P` be a root datum over `ℤ` and `A` a commutative ring. The root lattice `Q` is the character
+lattice of the adjoint torus of `P`, so the characters `Q → Aˣ` are the `A`-points of the adjoint
+torus of `P`. Let `P` be finite and reduced, and let `ρ^∨` be half the sum of the positive coroots.
+Then `⟨α, ρ^∨⟩ = ht α` for each root `α`. So `ρ^∨` is a cocharacter of the adjoint torus, and
+`rootCharacter b u` is its value `ρ^∨ (u)`. The cocharacter `ρ^∨` need not lift to the torus with
+character lattice `M`, but `2ρ^∨` does, and `rootCharacter b (u ^ 2)` is `x ↦ u ^ ⟨x, 2ρ^∨⟩`, the
+image of the point `2ρ^∨ (u)`. At `u = -1` the character is the sign `ρ^∨ (-1)`, which takes `α` to
+`(-1) ^ ht α`.
 
 For the adjoint torus of the dual group, apply this to `P.flip` and `b.flip`: its character lattice
 is the coroot lattice of `P`, and the cocharacter is half the sum of the positive roots of `P`.
@@ -40,7 +42,7 @@ is the coroot lattice of `P`, and the cocharacter is half the sum of the positiv
 * `RootPairing.Base.rootCharacter_root`: its value on a root `α` is `u ^ ht α`.
 * `RootPairing.Base.rootCharacter_apply_eq_of_mem_basedAut`: it is invariant under the
   automorphisms of the root datum which preserve the base.
-* `RootPairing.Base.rootCharacter_map`: it commutes with ring homomorphisms.
+* `RootPairing.Base.rootCharacter_map`: it commutes with homomorphisms of monoids.
 * `RootPairing.Base.rootCharacter_sq`: the character attached to `u ^ 2` is `u ^ ⟨·, 2ρ^∨⟩`.
 
 ## References
@@ -55,50 +57,32 @@ open TauCeti Module
 
 namespace RootPairing.Base
 
-variable {ι M N A B : Type*} [AddCommGroup M] [AddCommGroup N] [CommRing A] [CommRing B]
-  {P : RootPairing ι ℤ M N} (b : P.Base)
+variable {ι R M N A B : Type*} [CommRing R] [CharZero R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [CommMonoid A] [CommMonoid B] {P : RootPairing ι R M N} (b : P.Base)
 
 /-- **The character of the root lattice with value `u` on every simple root**, written
 additively. -/
 noncomputable def rootCharacter (u : Aˣ) : P.rootSpan ℤ →+ Additive Aˣ :=
-  ((b.flip.corootSpanBasis).constr ℤ fun _ ↦ Additive.ofMul u :
-    P.flip.corootSpan ℤ →ₗ[ℤ] Additive Aˣ).toAddMonoidHom
-
-/-- A character of the root lattice is determined by its values on the simple roots. -/
-theorem rootSpan_addMonoidHom_ext {G : Type*} [AddCommGroup G] {f g : P.rootSpan ℤ →+ G}
-    (h : ∀ i ∈ b.support, f ⟨P.root i, Submodule.subset_span ⟨i, rfl⟩⟩ =
-      g ⟨P.root i, Submodule.subset_span ⟨i, rfl⟩⟩) : f = g := by
-  have key : (f.toIntLinearMap : P.flip.corootSpan ℤ →ₗ[ℤ] G) = g.toIntLinearMap :=
-    (b.flip.corootSpanBasis).ext fun i ↦ by
-      rw [corootSpanBasis_apply]
-      exact h i i.property
-  exact AddMonoidHom.ext fun x ↦ LinearMap.congr_fun key x
+  (b.toWeightBasisInt.constr ℤ fun _ ↦ Additive.ofMul u).toAddMonoidHom
 
 /-- The value of the character on a simple root is `u`. -/
-theorem rootCharacter_simpleRoot (u : Aˣ) {i : ι} (hi : i ∈ b.support)
-    (h : P.root i ∈ P.rootSpan ℤ) : b.rootCharacter u ⟨P.root i, h⟩ = Additive.ofMul u := by
-  have e : (⟨P.root i, h⟩ : P.flip.corootSpan ℤ) = b.flip.corootSpanBasis ⟨i, hi⟩ := by
-    rw [corootSpanBasis_apply]
-    rfl
-  exact (congrArg _ e).trans ((b.flip.corootSpanBasis).constr_basis ℤ _ _)
+@[simp high]
+theorem rootCharacter_simpleRoot (u : Aˣ) {i : ι} (hi : i ∈ b.support) :
+    b.rootCharacter u (P.rootSpanMem ℤ i) = Additive.ofMul u := by
+  have h : P.rootSpanMem ℤ i = b.toWeightBasisInt ⟨i, hi⟩ :=
+    Subtype.ext (b.coe_toWeightBasisInt_apply ⟨i, hi⟩).symm
+  rw [h]
+  exact b.toWeightBasisInt.constr_basis ℤ _ _
 
 /-- **The value of the character on a root `α` is `u ^ ht α`.** -/
-theorem rootCharacter_root (u : Aˣ) (i : ι) (h : P.root i ∈ P.rootSpan ℤ) :
-    b.rootCharacter u ⟨P.root i, h⟩ = Additive.ofMul (u ^ b.height i) := by
-  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
-  have e : (⟨P.root i, h⟩ : P.rootSpan ℤ) =
-      ∑ j ∈ b.support.attach, f j • ⟨P.root j, Submodule.subset_span ⟨j, rfl⟩⟩ := by
-    ext
-    simp only [AddSubmonoidClass.coe_finsetSum, SetLike.val_smul]
-    rw [hf, Finset.sum_attach b.support fun j ↦ f j • P.root j]
-  rw [e, map_sum, height_eq_sum hf, ofMul_zpow]
-  refine Eq.trans ?_
-    (map_sum ((smulAddHom ℤ (Additive Aˣ)).flip (Additive.ofMul u)) f b.support).symm
-  rw [← Finset.sum_attach b.support fun j ↦
-    (smulAddHom ℤ (Additive Aˣ)).flip (Additive.ofMul u) (f j)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_zsmul, b.rootCharacter_simpleRoot u j.property]
-  rfl
+@[simp]
+theorem rootCharacter_root (u : Aˣ) (i : ι) :
+    b.rootCharacter u (P.rootSpanMem ℤ i) = Additive.ofMul (u ^ b.height i) := by
+  have h : b.rootCoefficients i = b.toWeightBasisInt.equivFun (P.rootSpanMem ℤ i) :=
+    b.rootCoefficients_eq_iff.2 <| by
+      rw [← coe_toWeightBasisInt_equivFun_symm, LinearEquiv.symm_apply_apply]
+  rw [rootCharacter, LinearMap.toAddMonoidHom_coe, Basis.constr_apply_fintype, ← h,
+    ← Finset.sum_smul, b.sum_rootCoefficients_eq_height i, ofMul_zpow]
 
 /-- The character attached to `1` is trivial. In characteristic two this applies to `u = -1`. -/
 @[simp]
@@ -112,10 +96,10 @@ theorem rootCharacter_mul (u v : Aˣ) :
   b.rootSpan_addMonoidHom_ext fun i hi ↦ by
     simp only [add_apply, b.rootCharacter_simpleRoot _ hi, ofMul_mul]
 
-/-- **The character commutes with ring homomorphisms.** -/
-theorem rootCharacter_map (φ : A →+* B) (u : Aˣ) :
-    b.rootCharacter (Units.map (φ : A →* B) u) =
-      (Units.map (φ : A →* B)).toAdditive.comp (b.rootCharacter u) :=
+/-- **The character commutes with homomorphisms of monoids.** -/
+theorem rootCharacter_map (φ : A →* B) (u : Aˣ) :
+    b.rootCharacter (Units.map φ u) =
+      (Units.map φ).toAdditive.comp (b.rootCharacter u) :=
   b.rootSpan_addMonoidHom_ext fun i hi ↦ by
     simp only [AddMonoidHom.comp_apply, b.rootCharacter_simpleRoot _ hi,
       MonoidHom.toAdditive_apply_apply, toMul_ofMul]
@@ -125,20 +109,11 @@ base.** -/
 theorem rootCharacter_apply_eq_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) (u : Aˣ)
     {x y : P.rootSpan ℤ} (hxy : (y : M) = g.weightMap x) :
     b.rootCharacter u y = b.rootCharacter u x := by
-  have hmaps : ∀ z ∈ P.rootSpan ℤ, g.weightMap z ∈ P.rootSpan ℤ := fun z hz ↦ by
-    induction hz using Submodule.span_induction with
-    | mem z hz =>
-      obtain ⟨i, rfl⟩ := hz
-      rw [Hom.root_weightMap_apply]
-      exact Submodule.subset_span ⟨_, rfl⟩
-    | zero => simp
-    | add z w _ _ hz hw => simpa only [map_add] using add_mem hz hw
-    | smul c z _ hz => simpa only [map_zsmul] using Submodule.smul_mem _ c hz
-  let G : P.rootSpan ℤ →ₗ[ℤ] P.rootSpan ℤ := g.weightMap.restrict hmaps
+  let G : P.rootSpan ℤ →ₗ[ℤ] P.rootSpan ℤ :=
+    (g.weightMap.restrictScalars ℤ).restrict fun _ hz ↦ g.toHom.weightMap_mem_rootSpan hz
   have key : (b.rootCharacter u).comp G.toAddMonoidHom = b.rootCharacter u :=
     b.rootSpan_addMonoidHom_ext fun i hi ↦ by
-      have hG : G ⟨P.root i, Submodule.subset_span ⟨i, rfl⟩⟩ =
-          ⟨P.root (g.indexEquiv i), Submodule.subset_span ⟨_, rfl⟩⟩ :=
+      have hG : G (P.rootSpanMem ℤ i) = P.rootSpanMem ℤ (g.indexEquiv i) :=
         Subtype.ext (Hom.root_weightMap_apply ..)
       rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, hG,
         b.rootCharacter_simpleRoot u hi,
@@ -149,26 +124,21 @@ theorem rootCharacter_apply_eq_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAu
 
 /-- **The character attached to `u ^ 2` is `x ↦ u ^ ⟨x, 2ρ^∨⟩`**, the value at `u` of the sum
 `2ρ^∨` of the positive coroots. -/
-theorem rootCharacter_sq [Finite ι] [P.IsReduced] (u : Aˣ) (x : P.rootSpan ℤ) :
+theorem rootCharacter_sq {X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
+    (b : P.Base) [Finite ι] [P.IsReduced] (u : Aˣ) (x : P.rootSpan ℤ) :
     b.rootCharacter (u ^ 2) x =
       Additive.ofMul (u ^ P.toLinearMap x (twoWeylVector P.flip b.flip)) := by
   have key : b.rootCharacter (u ^ 2) =
-      (zmultiplesHom (Additive Aˣ) (Additive.ofMul u)).comp
-        ((P.toLinearMap.flip (twoWeylVector P.flip b.flip)).comp
-          (P.rootSpan ℤ).subtype).toAddMonoidHom :=
+      (P.cocharacterHom (twoWeylVector P.flip b.flip) u).toAdditiveRight.comp
+        (P.rootSpan ℤ).subtype.toAddMonoidHom :=
     b.rootSpan_addMonoidHom_ext fun i hi ↦ by
       have : P.flip.IsReduced := P.flip_isReduced
       have h : P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 := by
-        have h := coroot'_twoWeylVector_eq_two_mul_height_flip P.flip b.flip i
-        rw [coroot', LinearMap.flip_apply] at h
-        refine h.trans ?_
-        have h1 : b.height i = 1 := height_one_of_mem_support hi
-        change 2 * (b.height i : ℤ) = 2
-        rw [h1]
-        rfl
+        have h := coroot'_twoWeylVector P.flip b.flip (i := i) (by rwa [flip_support])
+        rwa [coroot', flip_coroot, flip_toLinearMap, LinearMap.flip_flip] at h
       rw [b.rootCharacter_simpleRoot _ hi]
-      simp [h, two_zsmul, sq]
-  rw [key, ofMul_zpow]
+      simp [h]
+  rw [key]
   simp
 
 end RootPairing.Base
