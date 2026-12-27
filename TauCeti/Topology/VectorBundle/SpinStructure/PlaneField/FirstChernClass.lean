@@ -169,6 +169,7 @@ private theorem firstChernClass_planeFieldSpinCStructure_eq_of_orientation
 plane field**, for the standard orientation `o₀` of `ℝ³`: `c₁(𝔰_ξ) = e(ξ)` for `ξ = R^⊥`, where `R`
 is a continuous section of unit vectors of an oriented rank-three bundle. For `-o₀` the sign is
 opposite, see `firstChernClass_planeFieldSpinCStructure_neg_orientation`. -/
+@[simp]
 theorem firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass
     (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
     (hF : finrank ℝ F = 3) :
@@ -179,6 +180,7 @@ theorem firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass
 /-- **For the opposite orientation of `ℝ³` the first Chern class of the `Spinᶜ` structure of a
 plane field is minus the Euler class of the plane field**: `c₁(𝔰_ξ) = -e(ξ)` for `ξ = R^⊥`, since
 the adapted frames `p` then make `(R, p e₁, p e₂)` a negative basis. -/
+@[simp]
 theorem firstChernClass_planeFieldSpinCStructure_neg_orientation
     (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
     (hF : finrank ℝ F = 3) :
@@ -194,6 +196,7 @@ theorem firstChernClass_planeFieldSpinCStructure_neg_orientation
 orthogonal plane field**, for the standard orientation `o₀` of `ℝ³`: `c₁(𝔰(V)) = e(V^⊥)` for a
 continuous nowhere vanishing section `V` of an oriented rank-three bundle. For `-o₀` the sign is
 opposite, see `firstChernClass_vectorFieldSpinCStructure_neg_orientation`. -/
+@[simp]
 theorem firstChernClass_vectorFieldSpinCStructure
     (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
     (hF : finrank ℝ F = 3) :
@@ -206,6 +209,7 @@ theorem firstChernClass_vectorFieldSpinCStructure
 
 /-- **For the opposite orientation of `ℝ³` the first Chern class of the `Spinᶜ` structure of a
 vector field is minus the Euler class of its orthogonal plane field**: `c₁(𝔰(V)) = -e(V^⊥)`. -/
+@[simp]
 theorem firstChernClass_vectorFieldSpinCStructure_neg_orientation
     (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
     (hF : finrank ℝ F = 3) :
