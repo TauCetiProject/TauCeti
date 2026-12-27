@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Semigroups.Orbit.LongTime
 public import TauCeti.Probability.MarkovDiffusion.Semigroup
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Kernel
+import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Ergodic diffusion triples and the long-time behaviour of the semigroup
@@ -77,16 +79,9 @@ variable {E : Type*} [MeasurableSpace E] {T : DiffusionTriple E}
 theorem mem_graph_generator_zero_iff_closedDirichletForm {u : Lp ℝ 2 T.μ} :
     (u, 0) ∈ T.generator.graph ↔
       ∃ hu : u ∈ T.closedDirichletForm.domain, T.closedDirichletForm.form ⟨u, hu⟩ ⟨u, hu⟩ = 0 := by
-  rw [generator_def, LinearPMap.neg_graph, Submodule.mem_map,
-    ← SemiboundedForm.mem_graph_operator_zero_iff isLowerBound_closedDirichletForm
-      dense_domain_closedDirichletForm]
-  constructor
-  · rintro ⟨⟨a, b⟩, hab, h⟩
-    simp only [LinearMap.prodMap_apply, LinearMap.id_apply, LinearMap.neg_apply, Prod.mk.injEq,
-      neg_eq_zero] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact hab
-  · exact fun h ↦ ⟨(u, 0), h, by simp⟩
+  rw [generator_def, ← LinearPMap.mem_ker_iff_mem_graph, LinearPMap.ker_neg,
+    LinearPMap.mem_ker_iff_mem_graph,
+    SemiboundedForm.mem_graph_operator_zero_iff isLowerBound_closedDirichletForm]
 
 /-- **Invariant functions are the fixed points of the semigroup.** `u ∈ 𝒟(L)` with `L u = 0`
 exactly when `P_t u = u` for every `t ≥ 0`. -/
@@ -170,9 +165,6 @@ theorem Ergodic.tendsto_semigroup_const [IsFiniteMeasure T.μ] (hT : T.Ergodic)
     (u : Lp ℝ 2 T.μ) :
     Tendsto (fun t ↦ T.semigroup t u) atTop (𝓝 (Lp.const 2 T.μ (∫ x, u x ∂T.μ))) := by
   have := T.isProbabilityMeasure_of_isFiniteMeasure ‹_›
-  have hint (v : Lp ℝ 2 T.μ) : ⟪Lp.const 2 T.μ (1 : ℝ), v⟫_ℝ = ∫ x, v x ∂T.μ := by
-    rw [← indicatorConstLp_univ,
-      L2.inner_indicatorConstLp_one MeasurableSet.univ (measure_ne_top _ _), Measure.restrict_univ]
   -- The limit `g` of `P_t u` is invariant, and `u - g` is orthogonal to the invariant function `1`.
   have h1K : Lp.const 2 T.μ (1 : ℝ) ∈ T.semigroup.toStronglyContinuousSemigroup.fixedSubmodule :=
     by simpa using h1
@@ -185,8 +177,8 @@ theorem Ergodic.tendsto_semigroup_const [IsFiniteMeasure T.μ] (hT : T.Ergodic)
   -- By ergodicity `g` is a constant `c`, and orthogonality gives `c = ∫ g dμ = ∫ u dμ`.
   obtain ⟨c, hc⟩ := hT g hinv
   obtain rfl : g = Lp.const 2 T.μ c := Lp.ext (hc.trans (Lp.coeFn_const 2 T.μ c).symm)
-  rw [inner_sub_right, hint, hint, sub_eq_zero, integral_congr_ae (Lp.coeFn_const 2 T.μ c)]
-    at horth
+  rw [inner_sub_right, L2.inner_const_one, L2.inner_const_one, sub_eq_zero,
+    integral_congr_ae (Lp.coeFn_const 2 T.μ c)] at horth
   simp only [Function.const_apply, integral_const, probReal_univ, smul_eq_mul, one_mul] at horth
   rwa [horth]
 
