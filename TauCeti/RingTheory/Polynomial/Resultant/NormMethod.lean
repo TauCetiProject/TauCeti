@@ -266,11 +266,13 @@ theorem adjoinRootNorm_pow (hP : P.Monic) (f : (AdjoinRoot P)[X]) (n : ℕ) :
   map_pow (adjoinRootNormHom hP) f n
 
 /-- The norm of a multiset product is the product of the norms. -/
+@[simp]
 theorem adjoinRootNorm_multisetProd (hP : P.Monic) (s : Multiset (AdjoinRoot P)[X]) :
     adjoinRootNorm hP s.prod = (s.map (adjoinRootNorm hP)).prod :=
   map_multiset_prod (adjoinRootNormHom hP) s
 
 /-- The norm of a finite product is the product of the norms. -/
+@[simp]
 theorem adjoinRootNorm_prod (hP : P.Monic) {ι : Type*} (s : Finset ι)
     (f : ι → (AdjoinRoot P)[X]) :
     adjoinRootNorm hP (∏ i ∈ s, f i) = ∏ i ∈ s, adjoinRootNorm hP (f i) :=
