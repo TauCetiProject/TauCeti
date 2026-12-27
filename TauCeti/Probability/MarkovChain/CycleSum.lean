@@ -56,6 +56,8 @@ return cycles of the chain started at a recurrent state `x` are independent copi
 
 * `TauCeti.Probability.hasSum_cycleSum`: on a path that returns, the cycle sum is the sum over all
   times `n` of `h (w n)` restricted to `{n < T_x⁺}`.
+* `TauCeti.Probability.cycleSum_sq_eq_sum`: the square of a cycle sum as a sum of products with the
+  cycle sums of the paths seen from the times of the cycle.
 * `TauCeti.Probability.cycleSum_eq_add_sum_excursion_zero`: on a path started at `x` that returns,
   the cycle sum is `h x` plus the sum of `h` over the first excursion.
 * `ProbabilityTheory.Kernel.integrable_cycleSum`,
@@ -146,6 +148,29 @@ theorem eNorm_cycleSum_le {E : Type*} [TopologicalSpace E] [ESeminormedAddCommMo
     ‖cycleSum x h w‖ₑ ≤ cycleSum x (fun y => ‖h y‖ₑ) w :=
   eNorm_sum_le _ _
 
+/-- The extended norm of the cycle sum of `|h|` is the cycle sum of the extended norms of `h`. -/
+theorem eNorm_cycleSum_abs (x : α) (h : α → ℝ) (w : ℕ → α) :
+    ‖cycleSum x (fun z => |h z|) w‖ₑ = cycleSum x (fun z => ‖h z‖ₑ) w := by
+  rw [cycleSum_def, cycleSum_def, Real.eNorm_eq_ofReal (sum_nonneg fun _ _ => abs_nonneg _),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ => abs_nonneg _]
+  simp only [Real.eNorm_eq_ofReal_abs]
+
+/-- On a path returning to `x` at time `n`, the sum over all times `k` of a path functional
+restricted to the event `{k < T_x⁺}` is its sum over the times `k < n`. -/
+theorem hasSum_indicator_lt_hittingAfter [TopologicalSpace M] {x : α} {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (F : ℕ → (ℕ → α) → M) :
+    HasSum (fun k : ℕ => {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
+      (F k) w) (∑ k ∈ range n, F k w) := by
+  have hsum : ∑ k ∈ range n, F k w = ∑ k ∈ range n,
+      {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator (F k) w := by
+    refine sum_congr rfl fun k hk => ?_
+    rw [Set.indicator_of_mem]
+    simpa [hn] using mem_range.mp hk
+  rw [hsum]
+  refine hasSum_sum_of_ne_finset_zero fun k hk => ?_
+  rw [Set.indicator_of_notMem]
+  simpa [hn] using hk
+
 /-- On a path that returns to `x`, the cycle sum is the sum over all times `n` of `h (w n)`
 restricted to the event `{n < T_x⁺}`. -/
 theorem hasSum_cycleSum [TopologicalSpace M] {x : α} {w : ℕ → α}
@@ -153,17 +178,69 @@ theorem hasSum_cycleSum [TopologicalSpace M] {x : α} {w : ℕ → α}
     HasSum (fun n : ℕ => {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
       (fun w => h (w n)) w) (cycleSum x h w) := by
   obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hw
-  have hsum : cycleSum x h w = ∑ n ∈ range m,
-      {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
-        (fun w => h (w n)) w := by
-    rw [cycleSum_of_hittingAfter_eq hm.symm]
-    refine sum_congr rfl fun n hn => ?_
-    rw [Set.indicator_of_mem]
-    simpa [← hm] using mem_range.mp hn
-  rw [hsum]
-  refine hasSum_sum_of_ne_finset_zero fun n hn => ?_
-  rw [Set.indicator_of_notMem]
-  simpa [← hm] using hn
+  simpa only [cycleSum_of_hittingAfter_eq hm.symm] using
+    hasSum_indicator_lt_hittingAfter hm.symm fun n w => h (w n)
+
+/-- On a path returning to `x` at time `n`, the cycle sum of the path seen from a time `k < n` is
+the sum of `h` over the times `k ≤ j < n`. -/
+theorem cycleSum_shift_iterate_of_hittingAfter_eq {x : α} {w : ℕ → α} {n k : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (hk : k < n) (h : α → M) :
+    cycleSum x h ((shift α)^[k] w) = ∑ j ∈ Ico k n, h (w j) := by
+  have hT := hittingAfter_eq_hittingAfter_shift_iterate_add (s := {x}) (x := w) (m := 1) (n := k)
+    (by rw [hn]; exact_mod_cast (by omega : 1 + k ≤ n))
+  rw [hn] at hT
+  have hT' : Function.hittingAfter ((shift α)^[k] w) {x} 1 = ((n - k : ℕ) : WithTop ℕ) := by
+    induction h : Function.hittingAfter ((shift α)^[k] w) {x} 1 using WithTop.recTopCoe with
+    | top => rw [h, WithTop.top_add] at hT; exact absurd hT WithTop.coe_ne_top
+    | coe m =>
+      rw [h, Nat.cast_withTop, Nat.cast_withTop, ← WithTop.coe_add, WithTop.coe_inj] at hT
+      rw [Nat.cast_withTop, WithTop.coe_inj]
+      omega
+  rw [cycleSum_of_hittingAfter_eq hT', sum_Ico_eq_sum_range]
+  simp only [shift_iterate_apply, add_comm]
+
+/-- **The square of a cycle sum.** On a path returning to `x` at time `n`, the square of the cycle
+sum of `h` is `∑_{k < n} h (w k) (2 C_k - h (w k))`, where `C_k` is the cycle sum of the path seen
+from time `k`, the sum of `h` over the times `k ≤ j < n`. -/
+theorem cycleSum_sq_eq_sum {R : Type*} [CommRing R] {x : α} {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (h : α → R) :
+    cycleSum x h w ^ 2 =
+      ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) := by
+  set G : ℕ → R := fun k => ∑ j ∈ Ico k n, h (w j)
+  have hstep : ∀ k ∈ range n,
+      h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) = G k ^ 2 - G (k + 1) ^ 2 := by
+    intro k hk
+    rw [cycleSum_shift_iterate_of_hittingAfter_eq hn (mem_range.mp hk)]
+    simp only [G, sum_eq_sum_Ico_succ_bot (mem_range.mp hk)]
+    ring
+  rw [sum_congr rfl hstep, sum_range_sub' (fun k => G k ^ 2), cycleSum_of_hittingAfter_eq hn]
+  simp [G]
+
+/-- On a path returning to `x` at time `n`, the products of `h ≥ 0` at the times `k < n` with
+`2 C_k + h (w k)`, where `C_k` is the cycle sum of the path seen from time `k`, add up to at most
+three times the square of the cycle sum. -/
+theorem sum_mul_two_mul_cycleSum_shift_iterate_add_le {x : α} {w : ℕ → α} {n : ℕ}
+    (hn : Function.hittingAfter w {x} 1 = n) (h : α → ℝ≥0∞) :
+    ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
+      3 * cycleSum x h w ^ 2 := by
+  have hle : ∀ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
+      h (w k) * (3 * cycleSum x h w) := by
+    intro k hk
+    have hk' := mem_range.mp hk
+    have hC : cycleSum x h ((shift α)^[k] w) ≤ cycleSum x h w := by
+      rw [cycleSum_shift_iterate_of_hittingAfter_eq hn hk', cycleSum_of_hittingAfter_eq hn,
+        range_eq_Ico]
+      exact sum_le_sum_of_subset (Ico_subset_Ico_left (Nat.zero_le k))
+    have hh : h (w k) ≤ cycleSum x h w := by
+      rw [cycleSum_of_hittingAfter_eq hn]
+      exact single_le_sum (fun i _ => (zero_le : 0 ≤ h (w i))) hk
+    gcongr
+    calc 2 * cycleSum x h ((shift α)^[k] w) + h (w k)
+        ≤ 2 * cycleSum x h w + cycleSum x h w := by gcongr
+      _ = 3 * cycleSum x h w := by ring
+  refine (sum_le_sum hle).trans_eq ?_
+  rw [← sum_mul, ← cycleSum_of_hittingAfter_eq hn]
+  ring
 
 /-- On a path started at `x` that returns to `x`, the cycle sum of `h` is `h x` plus the sum of `h`
 over the first excursion of the path from `x`. -/

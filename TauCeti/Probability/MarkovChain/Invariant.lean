@@ -53,9 +53,13 @@ point-mass kernel `const α (dirac a)` positive recurrence holds precisely at `x
 
 * `ProbabilityTheory.Kernel.IsPositiveRecurrent`: finiteness of `κ.meanReturnTime x`.
 * `ProbabilityTheory.Kernel.cycleOccupation`: expected occupation measure in one return cycle.
+* `ProbabilityTheory.Kernel.cycleStep`: the law of `X_n` on `{n < T_x⁺}`, the `n`-th summand of the
+  cycle occupation measure.
 
 ## Main statements
 
+* `ProbabilityTheory.Kernel.restrict_map_shift_iterate_eq_markovChainLaw_cycleStep`: the Markov
+  property at time `n` on `{n < T_x⁺}`.
 * `ProbabilityTheory.Kernel.comp_cycleOccupation_eq` and
   `ProbabilityTheory.Kernel.IsRecurrent.invariant_cycleOccupation`: one-step balance and invariance
   of the cycle occupation measure at a recurrent state.
@@ -155,7 +159,7 @@ theorem IsPositiveRecurrent.tsum_pow_apply_singleton_self_eq_top [MeasurableSing
 
 /-- The time-`n` pre-return occupation measure of the chain started at `x`: the law of `X_n`
 restricted to `{n < T_x⁺}`, the `n`-th summand of `Measure.occupationMeasure_def`. -/
-private noncomputable def cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
+noncomputable def cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
     Measure α :=
   ((markovChainLaw (Measure.dirac x) κ).restrict
     {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w n
@@ -175,7 +179,14 @@ theorem cycleOccupation_eq_occupationMeasure (κ : Kernel α α) [IsMarkovKernel
       (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
         (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) := (rfl)
 
-private theorem cycleOccupation_eq_sum_cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
+theorem cycleStep_def (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
+    κ.cycleStep x n = ((markovChainLaw (Measure.dirac x) κ).restrict
+      {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w n :=
+  (rfl)
+
+/-- The cycle occupation measure is the sum over the times `n` of the laws of `X_n` restricted to
+`{n < T_x⁺}`. -/
+theorem cycleOccupation_eq_sum_cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     κ.cycleOccupation x = Measure.sum (cycleStep κ x) := by
   rw [cycleOccupation_eq_occupationMeasure, Measure.occupationMeasure_def]
   rfl
@@ -314,13 +325,14 @@ theorem cycleOccupation_eq_dirac_add_restrict_compl [MeasurableSingletonClass α
     (μ := κ.cycleOccupation x)]
   rw [Measure.restrict_singleton, cycleOccupation_singleton_self, one_smul]
 
-/-- Pushing `cycleStep κ x n` forward by one `κ`-step yields the law of `X_{n + 1}` on `{n < T_x⁺}`,
-by the Markov property at the fixed time `n`. -/
-private theorem comp_cycleStep [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ]
-    (x : α) (n : ℕ) :
-    κ ∘ₘ cycleStep κ x n =
-      ((markovChainLaw (Measure.dirac x) κ).restrict
-        {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w (n + 1) := by
+/-- **The Markov property before the first return.** On the event `{n < T_x⁺}`, which is
+determined by the path up to time `n`, the path of the chain started at `x` seen from time `n` is
+the chain started from `cycleStep κ x n`, the law of `X_n` on that event. -/
+theorem restrict_map_shift_iterate_eq_markovChainLaw_cycleStep [MeasurableSingletonClass α]
+    (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
+    ((markovChainLaw (Measure.dirac x) κ).restrict
+        {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map (shift α)^[n] =
+      markovChainLaw (κ.cycleStep x n) κ := by
   have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
       (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
@@ -329,7 +341,17 @@ private theorem comp_cycleStep [MeasurableSingletonClass α] (κ : Kernel α α)
   obtain ⟨A, hA, hAE⟩ := hEn
   have hshift := Measure.markovChainLaw_restrict_map_shift_iterate (Measure.dirac x) κ n hA
   rw [hAE] at hshift
-  have heval := congrArg (fun μ : Measure (ℕ → α) => μ.map fun u => u 1) hshift
+  exact hshift
+
+/-- Pushing `cycleStep κ x n` forward by one `κ`-step yields the law of `X_{n + 1}` on `{n < T_x⁺}`,
+by the Markov property at the fixed time `n`. -/
+private theorem comp_cycleStep [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ]
+    (x : α) (n : ℕ) :
+    κ ∘ₘ cycleStep κ x n =
+      ((markovChainLaw (Measure.dirac x) κ).restrict
+        {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w (n + 1) := by
+  have heval := congrArg (fun μ : Measure (ℕ → α) => μ.map fun u => u 1)
+    (restrict_map_shift_iterate_eq_markovChainLaw_cycleStep κ x n)
   rw [Measure.map_map (measurable_pi_apply 1) (measurable_shift_iterate n),
     Measure.markovChainLaw_map_eval, pow_one] at heval
   simpa [cycleStep, Function.comp_def, shift_iterate_apply, Nat.add_comm 1 n] using heval.symm

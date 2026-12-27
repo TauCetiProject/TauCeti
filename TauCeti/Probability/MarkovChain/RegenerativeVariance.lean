@@ -35,10 +35,13 @@ integrable under `ℙ_x`,
 The proof expands the square of the cycle sum `C = ∑_{k < T} a_k`, `a_k = f₀ (X_k)`, as
 `C² = ∑_{k < T} a_k (2 C_k - a_k)`, where `C_k = ∑_{k ≤ j < T} a_j` is the cycle sum of the path
 seen from time `k` (`TauCeti.Probability.cycleSum_sq_eq_sum`). On the event `{k < T}`, which is
-determined by the path up to time `k`, the Markov property replaces `C_k` by its conditional mean
-`ĝ (X_k)`; summing over `k` turns the expectation of `∑_{k < T} (2 f₀ ĝ - f₀²) (X_k)` into an
-integral against `λ_x`, and `π = π {x} • λ_x`. Every term is dominated by
-`(∑_{k < T} |a_k|)²`, which is where the moment hypothesis enters.
+determined by the path up to time `k`, the Markov property
+(`ProbabilityTheory.Kernel.restrict_map_shift_iterate_eq_markovChainLaw_cycleStep`) replaces `C_k`
+by its conditional mean `ĝ (X_k)`
+(`ProbabilityTheory.Kernel.Invariant.integral_cycleSum_eq_poissonSolution`); summing over `k` turns
+the expectation of `∑_{k < T} (2 f₀ ĝ - f₀²) (X_k)` into an integral against `λ_x`, and
+`π = π {x} • λ_x`. Every term is dominated by `(∑_{k < T} |a_k|)²`, which is where the moment
+hypothesis enters.
 
 ## Main definitions
 
@@ -46,11 +49,10 @@ integral against `λ_x`, and `π = π {x} • λ_x`. Every term is dominated by
 
 ## Main statements
 
-* `TauCeti.Probability.cycleSum_sq_eq_sum`: the square of a cycle sum as a sum of products with the
-  cycle sums of the shifted paths.
-* `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state, for `h`
-  centred for `λ_x` with square integrable absolute cycle sums,
-  `E_x (cycleSum x h)² = ∫ h (2 g - h) ∂λ_x`, `g` the expected entrance sum of `h`.
+* `ProbabilityTheory.Kernel.regenerativeVariance_nonneg`: `0 ≤ σ²_x(f)`.
+* `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state of a chain on a
+  countable state space, for `h` whose absolute cycle sum is square integrable,
+  `E_x (cycleSum x h)² = ∫ h (2 c - h) ∂λ_x`, where `c y = E_y cycleSum x h`.
 * `ProbabilityTheory.Kernel.Invariant.integrable_of_integrable_cycleSum`: the moment hypothesis
   makes `f` integrable for `π`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq`: `σ²_x(f) = 2 ∫ f₀ ĝ ∂π - ∫ f₀² ∂π`.
@@ -70,108 +72,6 @@ public section
 open MeasureTheory ProbabilityTheory Finset TauCeti TauCeti.Probability
 
 open scoped ENNReal
-
-namespace TauCeti.Probability
-
-variable {α : Type*} {x : α} {w : ℕ → α}
-
-/-- If a path has not entered `s` at a positive time up to time `k`, then the first entrance to `s`
-at a positive time of the path seen from time `k` happens `k` steps earlier. -/
-theorem hittingAfter_shift_iterate_add_of_lt_hittingAfter {s : Set α} {k : ℕ}
-    (hk : (k : WithTop ℕ) < Function.hittingAfter w s 1) :
-    Function.hittingAfter ((shift α)^[k] w) s 1 + k = Function.hittingAfter w s 1 := by
-  rw [← hittingAfter_coord_add,
-    Function.hittingAfter_eq_of_le_hittingAfter (Nat.le_add_right 1 k)]
-  induction h : Function.hittingAfter w s 1 using WithTop.recTopCoe with
-  | top => exact le_top
-  | coe n =>
-    rw [h, Nat.cast_withTop, WithTop.coe_lt_coe] at hk
-    exact WithTop.coe_le_coe.mpr (by omega)
-
-/-- On a path returning to `x` at time `n`, the cycle sum of the path seen from a time `k < n` is
-the sum of `h` over the times from `k` to `n`. -/
-theorem cycleSum_shift_iterate_of_hittingAfter_eq {M : Type*} [AddCommMonoid M] {n k : ℕ}
-    (hn : Function.hittingAfter w {x} 1 = n) (hk : k < n) (h : α → M) :
-    cycleSum x h ((shift α)^[k] w) = ∑ j ∈ Ico k n, h (w j) := by
-  have hT := hittingAfter_shift_iterate_add_of_lt_hittingAfter (s := {x}) (w := w) (k := k)
-    (by rw [hn, Nat.cast_withTop, Nat.cast_withTop]; exact WithTop.coe_lt_coe.mpr hk)
-  rw [hn] at hT
-  have hT' : Function.hittingAfter ((shift α)^[k] w) {x} 1 = ((n - k : ℕ) : WithTop ℕ) := by
-    induction h : Function.hittingAfter ((shift α)^[k] w) {x} 1 using WithTop.recTopCoe with
-    | top => rw [h, WithTop.top_add] at hT; exact absurd hT.symm WithTop.coe_ne_top
-    | coe m =>
-      rw [h, Nat.cast_withTop, Nat.cast_withTop, ← WithTop.coe_add, WithTop.coe_inj] at hT
-      rw [Nat.cast_withTop, WithTop.coe_inj]
-      omega
-  rw [cycleSum_of_hittingAfter_eq hT', sum_Ico_eq_sum_range]
-  simp only [shift_iterate_apply, add_comm]
-
-/-- **The square of a cycle sum.** On a path returning to `x` at time `n`, the square of the cycle
-sum of `h` is `∑_{k < n} h (w k) (2 C_k - h (w k))`, where `C_k` is the cycle sum of the path seen
-from time `k`, the sum of `h` over the times from `k` to `n`. -/
-theorem cycleSum_sq_eq_sum {R : Type*} [CommRing R] {n : ℕ}
-    (hn : Function.hittingAfter w {x} 1 = n) (h : α → R) :
-    cycleSum x h w ^ 2 =
-      ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) := by
-  set G : ℕ → R := fun k => ∑ j ∈ Ico k n, h (w j)
-  have hstep : ∀ k ∈ range n,
-      h (w k) * (2 * cycleSum x h ((shift α)^[k] w) - h (w k)) = G k ^ 2 - G (k + 1) ^ 2 := by
-    intro k hk
-    rw [cycleSum_shift_iterate_of_hittingAfter_eq hn (mem_range.mp hk)]
-    simp only [G, sum_eq_sum_Ico_succ_bot (mem_range.mp hk)]
-    ring
-  rw [sum_congr rfl hstep, sum_range_sub' (fun k => G k ^ 2), cycleSum_of_hittingAfter_eq hn]
-  simp [G]
-
-/-- On a path returning to `x` at time `n`, the products of `h ≥ 0` at the times `k < n` with the
-cycle sums of the paths seen from these times are dominated by the square of the cycle sum. -/
-private theorem sum_mul_two_mul_cycleSum_shift_iterate_add_le {n : ℕ}
-    (hn : Function.hittingAfter w {x} 1 = n) (h : α → ℝ≥0∞) :
-    ∑ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
-      3 * cycleSum x h w ^ 2 := by
-  have hle : ∀ k ∈ range n, h (w k) * (2 * cycleSum x h ((shift α)^[k] w) + h (w k)) ≤
-      h (w k) * (3 * cycleSum x h w) := by
-    intro k hk
-    have hk' := mem_range.mp hk
-    have hC : cycleSum x h ((shift α)^[k] w) ≤ cycleSum x h w := by
-      rw [cycleSum_shift_iterate_of_hittingAfter_eq hn hk', cycleSum_of_hittingAfter_eq hn,
-        range_eq_Ico]
-      exact sum_le_sum_of_subset (Ico_subset_Ico_left (Nat.zero_le k))
-    have hh : h (w k) ≤ cycleSum x h w := by
-      rw [cycleSum_of_hittingAfter_eq hn]
-      exact single_le_sum (fun i _ => (zero_le : 0 ≤ h (w i))) hk
-    gcongr
-    calc 2 * cycleSum x h ((shift α)^[k] w) + h (w k)
-        ≤ 2 * cycleSum x h w + cycleSum x h w := by gcongr
-      _ = 3 * cycleSum x h w := by ring
-  refine (sum_le_sum hle).trans_eq ?_
-  rw [← sum_mul, ← cycleSum_of_hittingAfter_eq hn]
-  ring
-
-/-- On a path returning to `x` at time `n`, the sum over all times `k` of a quantity restricted to
-the event `{k < T_x⁺}` is its sum over the times `k < n`. -/
-theorem hasSum_indicator_lt_hittingAfter {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
-    {n : ℕ} (hn : Function.hittingAfter w {x} 1 = n) (F : ℕ → (ℕ → α) → M) :
-    HasSum (fun k : ℕ => {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
-      (F k) w) (∑ k ∈ range n, F k w) := by
-  have hsum : ∑ k ∈ range n, F k w = ∑ k ∈ range n,
-      {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator (F k) w := by
-    refine sum_congr rfl fun k hk => ?_
-    rw [Set.indicator_of_mem]
-    simpa [hn] using mem_range.mp hk
-  rw [hsum]
-  refine hasSum_sum_of_ne_finset_zero fun k hk => ?_
-  rw [Set.indicator_of_notMem]
-  simpa [hn] using hk
-
-/-- The extended norm of the cycle sum of `|h|` is the cycle sum of the extended norms of `h`. -/
-theorem eNorm_cycleSum_abs (x : α) (h : α → ℝ) (w : ℕ → α) :
-    ‖cycleSum x (fun z => |h z|) w‖ₑ = cycleSum x (fun z => ‖h z‖ₑ) w := by
-  rw [cycleSum_def, cycleSum_def, Real.eNorm_eq_ofReal (sum_nonneg fun _ _ => abs_nonneg _),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ => abs_nonneg _]
-  simp only [Real.eNorm_eq_ofReal_abs]
-
-end TauCeti.Probability
 
 namespace ProbabilityTheory.Kernel
 
@@ -193,64 +93,40 @@ theorem regenerativeVariance_def (κ : Kernel α α) [IsMarkovKernel κ] (π : M
       ∂markovChainLaw (Measure.dirac x) κ :=
   (rfl)
 
+omit [MeasurableSingletonClass α] in
+/-- The regenerative variance is nonnegative. -/
+theorem regenerativeVariance_nonneg (κ : Kernel α α) [IsMarkovKernel κ] (π : Measure α)
+    (f : α → ℝ) (x : α) : 0 ≤ κ.regenerativeVariance π f x :=
+  mul_nonneg measureReal_nonneg (integral_nonneg fun _ => sq_nonneg _)
+
 /-! ### The Markov property before the first return -/
 
 section MarkovProperty
 
 variable (κ x)
 
-/-- The event `{k < T_x⁺}` that the path has not returned to `x` by time `k`. -/
-private abbrev beforeReturn (k : ℕ) : Set (ℕ → α) :=
-  {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}
-
-/-- The law of `X_k` on `{k < T_x⁺}` for the chain started at `x`. -/
-private noncomputable abbrev stepLaw (k : ℕ) : Measure α :=
-  ((markovChainLaw (Measure.dirac x) κ).restrict (beforeReturn x k)).map fun w => w k
-
-private theorem measurableSet_beforeReturn (k : ℕ) : MeasurableSet (beforeReturn x k) :=
-  measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi
-
-omit [MeasurableSingletonClass α] in
-private theorem cycleOccupation_eq_sum_stepLaw :
-    κ.cycleOccupation x = Measure.sum (stepLaw κ x) :=
-  (cycleOccupation_eq_occupationMeasure κ x).trans (Measure.occupationMeasure_def _ _ _)
-
-/-- The Markov property at time `k` on `{k < T_x⁺}`: there the path seen from time `k` is the chain
-started from the law of `X_k` on that event. -/
-private theorem restrict_beforeReturn_map_shift_iterate (k : ℕ) :
-    ((markovChainLaw (Measure.dirac x) κ).restrict (beforeReturn x k)).map (shift α)^[k] =
-      markovChainLaw (stepLaw κ x k) κ := by
-  have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
-      (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) :=
-    Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
-  have hE := hτ.measurableSet_gt k
-  rw [Filtration.piLE_eq_comap_prefix] at hE
-  obtain ⟨A, hA, hAE⟩ := hE
-  have h := Measure.markovChainLaw_restrict_map_shift_iterate (Measure.dirac x) κ k hA
-  rw [hAE] at h
-  exact h
-
 /-- The Markov property at time `k` on `{k < T_x⁺}`, for functionals with values in `[0, ∞]`. -/
-private theorem setLIntegral_beforeReturn_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ≥0∞}
+private theorem setLIntegral_lt_hittingAfter_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ≥0∞}
     (hG : Measurable G) :
-    ∫⁻ w in beforeReturn x k, G ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂stepLaw κ x k := by
+    ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[k] w)
+        ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x k := by
   rw [← MeasureTheory.lintegral_map hG (measurable_shift_iterate k),
-    restrict_beforeReturn_map_shift_iterate, Measure.markovChainLaw_eq_comp,
+    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
     Measure.lintegral_bind (Kernel.aemeasurable _) hG.aemeasurable]
   simp only [Kernel.markovChainKernel_apply]
 
 /-- The Markov property at time `k` on `{k < T_x⁺}`, for integrable functionals. -/
-private theorem setIntegral_beforeReturn_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ}
-    (hG : Integrable G (markovChainLaw (stepLaw κ x k) κ)) :
-    ∫ w in beforeReturn x k, G ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫ y, ∫ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂stepLaw κ x k := by
-  rw [← restrict_beforeReturn_map_shift_iterate] at hG
-  rw [← MeasureTheory.integral_map (measurable_shift_iterate k).aemeasurable hG.1,
-    restrict_beforeReturn_map_shift_iterate, Measure.markovChainLaw_eq_comp,
-    Measure.integral_bind (Kernel.aemeasurable _)
-      (by rw [← Measure.markovChainLaw_eq_comp, ← restrict_beforeReturn_map_shift_iterate]
-          exact hG)]
+private theorem setIntegral_lt_hittingAfter_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ}
+    (hG : Integrable G (markovChainLaw (κ.cycleStep x k) κ)) :
+    ∫ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[k] w)
+        ∂markovChainLaw (Measure.dirac x) κ =
+      ∫ y, ∫ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x k := by
+  have hG' := hG
+  rw [← restrict_map_shift_iterate_eq_markovChainLaw_cycleStep] at hG'
+  rw [← MeasureTheory.integral_map (measurable_shift_iterate k).aemeasurable hG'.1,
+    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
+    Measure.integral_bind (Kernel.aemeasurable _) (by rwa [← Measure.markovChainLaw_eq_comp])]
   simp only [Kernel.markovChainKernel_apply]
 
 /-- For `b ≥ 0`, the functional `b (v 0) (2 ∑_{j < T_x⁺} b (v j) + b (v 0))` of a path `v`, which
@@ -267,15 +143,15 @@ private theorem measurable_cycleBound {b : α → ℝ≥0∞} (hb : Measurable b
 /-- The terms `cycleBound` before the first return, summed over the times, integrate to an integral
 against the cycle occupation measure. -/
 private theorem tsum_setLIntegral_cycleBound_eq {b : α → ℝ≥0∞} (hb : Measurable b) :
-    ∑' k, ∫⁻ w in beforeReturn x k, cycleBound x b ((shift α)^[k] w)
-        ∂markovChainLaw (Measure.dirac x) κ =
+    ∑' k : ℕ, ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1},
+        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ =
       ∫⁻ y, b y * (2 * ∫⁻ v, cycleSum x b v ∂markovChainLaw (Measure.dirac y) κ + b y)
         ∂κ.cycleOccupation x := by
   have hB : Measurable (cycleSum x b) :=
     (stronglyMeasurable_cycleSum x hb.stronglyMeasurable).measurable
-  rw [cycleOccupation_eq_sum_stepLaw, lintegral_sum_measure]
+  rw [cycleOccupation_eq_sum_cycleStep, lintegral_sum_measure]
   refine tsum_congr fun k => ?_
-  rw [setLIntegral_beforeReturn_comp_shift_iterate κ x k (measurable_cycleBound x hb)]
+  rw [setLIntegral_lt_hittingAfter_comp_shift_iterate κ x k (measurable_cycleBound x hb)]
   refine lintegral_congr fun y => ?_
   calc ∫⁻ v, cycleBound x b v ∂markovChainLaw (Measure.dirac y) κ
       = ∫⁻ v, b y * (2 * cycleSum x b v + b y) ∂markovChainLaw (Measure.dirac y) κ :=
@@ -291,16 +167,20 @@ variable {κ x} in
 dominated by three times the second moment of the cycle sum of `b`. -/
 private theorem tsum_setLIntegral_cycleBound_le (hx : κ.IsRecurrent x) {b : α → ℝ≥0∞}
     (hb : Measurable b) :
-    ∑' k, ∫⁻ w in beforeReturn x k, cycleBound x b ((shift α)^[k] w)
-        ∂markovChainLaw (Measure.dirac x) κ ≤
+    ∑' k : ℕ, ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1},
+        cycleBound x b ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ ≤
       3 * ∫⁻ w, cycleSum x b w ^ 2 ∂markovChainLaw (Measure.dirac x) κ := by
   have hB : Measurable (cycleSum x b) :=
     (stronglyMeasurable_cycleSum x hb.stronglyMeasurable).measurable
-  have hmeas : ∀ k, AEMeasurable (fun w => (beforeReturn x k).indicator
-      (fun w => cycleBound x b ((shift α)^[k] w)) w) (markovChainLaw (Measure.dirac x) κ) :=
+  have hS : ∀ k : ℕ, MeasurableSet {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1} :=
+    fun k => measurableSet_lt measurable_const
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1)
+  have hmeas : ∀ k : ℕ, AEMeasurable (fun w => {w : ℕ → α | (k : WithTop ℕ) <
+      Function.hittingAfter w {x} 1}.indicator (fun w => cycleBound x b ((shift α)^[k] w)) w)
+      (markovChainLaw (Measure.dirac x) κ) :=
     fun k => (Measurable.indicator ((measurable_cycleBound x hb).comp
-      (measurable_shift_iterate k)) (measurableSet_beforeReturn x k)).aemeasurable
-  simp_rw [← lintegral_indicator (measurableSet_beforeReturn x _)]
+      (measurable_shift_iterate k)) (hS k)).aemeasurable
+  simp_rw [← lintegral_indicator (hS _)]
   rw [← lintegral_tsum hmeas, ← lintegral_const_mul _ (hB.pow_const 2)]
   refine lintegral_mono_ae ?_
   filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
@@ -395,7 +275,9 @@ private theorem integral_mul_two_mul_cycleSum_sub (ha : Integrable h (κ.cycleOc
 
 omit [Countable α] in
 /-- Almost every state charged by the law of `X_k` on `{k < T_x⁺}` is reachable from `x`. -/
-private theorem ae_reaches_stepLaw [Countable α] (k : ℕ) : ∀ᵐ y ∂stepLaw κ x k, κ.Reaches x y := by
+private theorem ae_reaches_cycleStep [Countable α] (k : ℕ) :
+    ∀ᵐ y ∂κ.cycleStep x k, κ.Reaches x y := by
+  rw [cycleStep_def]
   refine (ae_map_iff (measurable_pi_apply k).aemeasurable (MeasurableSet.of_discrete)).mpr
     (ae_restrict_of_ae ?_)
   filter_upwards [κ.ae_forall_reaches (Measure.dirac x), markovChainLaw_dirac_ae_apply_zero κ x]
@@ -408,20 +290,20 @@ private theorem integrable_mul_two_mul_cycleSum_sub (hx : κ.IsRecurrent x)
     (hW : ∫⁻ w, cycleSum x (fun z => ‖h z‖ₑ) w ^ 2 ∂markovChainLaw (Measure.dirac x) κ ≠ ∞)
     (k : ℕ) :
     Integrable (fun v => h (v 0) * (2 * cycleSum x h v - h (v 0)))
-      (markovChainLaw (stepLaw κ x k) κ) := by
+      (markovChainLaw (κ.cycleStep x k) κ) := by
   have hG := measurable_mul_two_mul_cycleSum_sub (x := x) (h := h)
-  rw [← restrict_beforeReturn_map_shift_iterate]
+  rw [← restrict_map_shift_iterate_eq_markovChainLaw_cycleStep]
   refine (integrable_map_measure hG.aestronglyMeasurable
     (measurable_shift_iterate k).aemeasurable).mpr ⟨hG.comp (measurable_shift_iterate k)
       |>.aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_def]
-  calc ∫⁻ w in beforeReturn x k, ‖h ((shift α)^[k] w 0) *
+  calc ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}, ‖h ((shift α)^[k] w 0) *
         (2 * cycleSum x h ((shift α)^[k] w) - h ((shift α)^[k] w 0))‖ₑ
         ∂markovChainLaw (Measure.dirac x) κ
-      ≤ ∫⁻ w in beforeReturn x k, cycleBound x (fun z => ‖h z‖ₑ) ((shift α)^[k] w)
-          ∂markovChainLaw (Measure.dirac x) κ :=
+      ≤ ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1},
+          cycleBound x (fun z => ‖h z‖ₑ) ((shift α)^[k] w) ∂markovChainLaw (Measure.dirac x) κ :=
         lintegral_mono fun w => eNorm_mul_two_mul_cycleSum_sub_le _
-    _ ≤ _ := le_tsum (fun j => ∫⁻ w in beforeReturn x j,
+    _ ≤ _ := le_tsum (fun j : ℕ => ∫⁻ w in {w | (j : WithTop ℕ) < Function.hittingAfter w {x} 1},
           cycleBound x (fun z => ‖h z‖ₑ) ((shift α)^[j] w) ∂markovChainLaw (Measure.dirac x) κ) k
     _ ≤ _ := tsum_setLIntegral_cycleBound_le hx Measurable.of_discrete
     _ < ∞ := ENNReal.mul_lt_top (by norm_num) hW.lt_top
@@ -437,7 +319,15 @@ theorem IsRecurrent.integral_cycleSum_sq (hx : κ.IsRecurrent x)
         ∂κ.cycleOccupation x := by
   set P := markovChainLaw (Measure.dirac x) κ
   set G : (ℕ → α) → ℝ := fun v => h (v 0) * (2 * cycleSum x h v - h (v 0))
-  set g : ℕ → (ℕ → α) → ℝ := fun k => (beforeReturn x k).indicator fun w => G ((shift α)^[k] w)
+  set g : ℕ → (ℕ → α) → ℝ := fun k =>
+    {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
+      fun w => G ((shift α)^[k] w)
+  have hS : ∀ k : ℕ, MeasurableSet {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1} :=
+    fun k => measurableSet_lt measurable_const
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1)
+  have hg : ∀ k, AEStronglyMeasurable (g k) P := fun k =>
+    ((measurable_mul_two_mul_cycleSum_sub.comp (measurable_shift_iterate k)).indicator
+      (hS k)).aestronglyMeasurable
   have ha := integrable_cycleOccupation_of_lintegral_ne_top hx hW
   have hφ := integrable_cycleOccupation_of_eNorm_le hx hW
     (φ := fun y => h y * (2 * ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ - h y))
@@ -446,7 +336,7 @@ theorem IsRecurrent.integral_cycleSum_sq (hx : κ.IsRecurrent x)
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (by norm_num) hW) ((tsum_le_tsum
       fun k => ?_).trans (tsum_setLIntegral_cycleBound_le hx Measurable.of_discrete))
     simp_rw [g, eNorm_indicator_eq_indicator_eNorm]
-    rw [lintegral_indicator (measurableSet_beforeReturn x k)]
+    rw [lintegral_indicator (hS k)]
     exact lintegral_mono fun w => eNorm_mul_two_mul_cycleSum_sub_le _
   calc ∫ w, cycleSum x h w ^ 2 ∂P = ∫ w, ∑' k, g k w ∂P := by
         refine integral_congr_ae ?_
@@ -454,19 +344,17 @@ theorem IsRecurrent.integral_cycleSum_sq (hx : κ.IsRecurrent x)
         obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hw
         rw [(hasSum_indicator_lt_hittingAfter hn.symm _).tsum_eq, cycleSum_sq_eq_sum hn.symm]
         simp only [G, shift_iterate_apply, zero_add]
-    _ = ∑' k, ∫ w, g k w ∂P := integral_tsum (fun k => ?_) hsum
+    _ = ∑' k, ∫ w, g k w ∂P := integral_tsum hg hsum
     _ = ∑' k, ∫ y, h y * (2 * ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac y) κ - h y)
-          ∂stepLaw κ x k := tsum_congr fun k => by
-        rw [integral_indicator (measurableSet_beforeReturn x k),
-          setIntegral_beforeReturn_comp_shift_iterate κ x k
+          ∂κ.cycleStep x k := tsum_congr fun k => by
+        rw [integral_indicator (hS k),
+          setIntegral_lt_hittingAfter_comp_shift_iterate κ x k
             (integrable_mul_two_mul_cycleSum_sub hx hW k)]
-        exact integral_congr_ae ((ae_reaches_stepLaw k).mono fun y hy =>
+        exact integral_congr_ae ((ae_reaches_cycleStep k).mono fun y hy =>
           integral_mul_two_mul_cycleSum_sub ha hy)
     _ = _ := by
-        rw [cycleOccupation_eq_sum_stepLaw, integral_sum_measure]
-        rwa [← cycleOccupation_eq_sum_stepLaw]
-  exact ((measurable_mul_two_mul_cycleSum_sub.comp (measurable_shift_iterate k)).indicator
-    (measurableSet_beforeReturn x k)).aestronglyMeasurable
+        rw [cycleOccupation_eq_sum_cycleStep, integral_sum_measure]
+        rwa [← cycleOccupation_eq_sum_cycleStep]
 
 end CycleSumSq
 
@@ -566,20 +454,6 @@ theorem Invariant.integrable_sub_integral_sq [IsFiniteMeasure π] (hπ : κ.Inva
 
 variable [IsProbabilityMeasure π]
 
-/-- On an irreducible chain with invariant probability `π`, for `π`-integrable `f`, the expected
-cycle sum of `f - ∫ f ∂π` from any state is the first-entrance solution of the Poisson equation. -/
-private theorem Invariant.integral_cycleSum_eq_poissonSolution (hπ : κ.Invariant π)
-    (hf : Integrable f π) (y : α) :
-    ∫ w, cycleSum x (fun z => f z - ∫ u, f u ∂π) w ∂markovChainLaw (Measure.dirac y) κ =
-      κ.poissonSolution π f x y := by
-  rcases eq_or_ne y x with rfl | hyx
-  · have hc : Integrable (fun z => f z - ∫ u, f u ∂π) π := hf.sub (integrable_const _)
-    rw [poissonSolution_self, (hπ.isPositiveRecurrent y).isRecurrent.integral_cycleSum
-      (hπ.integrable_cycleOccupation (hπ.apply_singleton_pos y).ne' hc),
-      hπ.integral_sub_integral_cycleOccupation hf y]
-  · rw [poissonSolution_def]
-    exact (integral_congr_ae (entranceSum_ae_eq_cycleSum κ hyx _)).symm
-
 /-- **The regenerative variance through the Poisson equation.** Let `κ` be irreducible with
 invariant probability `π`, and let `f` be such that `∑_{k < T_x⁺} |f (X_k) - ∫ f ∂π|` is square
 integrable under `ℙ_x`. Then, with `f₀ = f - ∫ f ∂π` and `ĝ` the first-entrance solution of the
@@ -600,7 +474,7 @@ theorem Invariant.regenerativeVariance_eq (hπ : κ.Invariant π)
   have h1 := hπ.integrable_mul_poissonSolution hf
   have h2 := hπ.integrable_sub_integral_sq hf
   rw [regenerativeVariance_def, hx.integral_cycleSum_sq (lintegral_cycleSum_sq_ne_top hf)]
-  simp only [hπ.integral_cycleSum_eq_poissonSolution hfπ]
+  simp only [hπ.integral_cycleSum_eq_poissonSolution hfπ x]
   rw [← hint, ← integral_const_mul, ← integral_sub (h1.const_mul 2) h2]
   exact integral_congr_ae (Filter.Eventually.of_forall fun y => by ring)
 

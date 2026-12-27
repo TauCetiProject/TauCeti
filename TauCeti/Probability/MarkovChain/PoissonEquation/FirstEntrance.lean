@@ -51,6 +51,8 @@ to a boundary term, and express the variance of their central limit theorem.
   every transition law.
 * `ProbabilityTheory.Kernel.Invariant.integral_sub_integral_cycleOccupation`: the centred function
   has mean zero over a return cycle.
+* `ProbabilityTheory.Kernel.Invariant.integral_cycleSum_eq_poissonSolution`: the solution is the
+  expected cycle sum of the centred function from every state.
 * `ProbabilityTheory.Kernel.Invariant.poissonSolution_sub_integral`: the Poisson equation.
 
 ## References
@@ -134,6 +136,20 @@ theorem Invariant.integral_sub_integral_cycleOccupation (hπ : κ.Invariant π)
   simp only [Pi.sub_def, hmean] at hcycle
   rw [← hx.integral_cycleSum (hπ.integrable_sub_integral_cycleOccupation hf x)]
   exact (smul_eq_zero.mp hcycle.symm).resolve_left (hπ.measureReal_singleton_pos x).ne'
+
+/-- On an irreducible chain with invariant probability `π`, for `π`-integrable `f`, the expected
+cycle sum of `f - ∫ f ∂π` from any state `y` is the first-entrance solution of the Poisson equation
+at `y`. At `y = x` both vanish, since the centred function has mean zero over a return cycle. -/
+theorem Invariant.integral_cycleSum_eq_poissonSolution (hπ : κ.Invariant π)
+    (hf : Integrable f π) (x y : α) :
+    ∫ w, cycleSum x (fun z => f z - ∫ u, f u ∂π) w ∂markovChainLaw (Measure.dirac y) κ =
+      κ.poissonSolution π f x y := by
+  rcases eq_or_ne y x with rfl | hyx
+  · rw [poissonSolution_self, (hπ.isPositiveRecurrent y).isRecurrent.integral_cycleSum
+      (hπ.integrable_sub_integral_cycleOccupation hf y),
+      hπ.integral_sub_integral_cycleOccupation hf y]
+  · rw [poissonSolution_def]
+    exact (integral_congr_ae (entranceSum_ae_eq_cycleSum κ hyx _)).symm
 
 /-- **The first-entrance solution of the Poisson equation.** Let `κ` be irreducible with invariant
 probability `π`, and `f` a `π`-integrable function with values in a Banach space. For every
