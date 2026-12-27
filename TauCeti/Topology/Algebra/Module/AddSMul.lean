@@ -22,7 +22,9 @@ point along a ray: a function continuous at `c` which takes a constant value at 
 torsion-free module, the points `b + t • w` with `t > 0` and `w ≠ 0` approach `b` without reaching
 it (`TauCeti.tendsto_add_smul_nhdsGT_nhdsNE`). Over a linearly ordered semiring with the order
 topology, every short enough initial segment `[0, σ] • w` of the ray along `w` lies in a given
-neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
+neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`), and for each time `t` close
+to `0`, of either sign, the segment from `b` to `b + t • w` lies in a given neighbourhood of `b`
+(`TauCeti.eventually_forall_uIcc_add_smul_mem`).
 
 Rescaling a plane by `v ↦ c + ε • v` and then again at a point `w₀` of it, by centres `w → w₀`,
 gives composed centres `c + ε • w` with the same limit as `c + ε • w₀`, along convergent scales `ε`
@@ -89,6 +91,16 @@ theorem eventually_nhdsGT_forall_Icc_smul_mem {R E : Type*} [Semiring R] [Linear
   obtain ⟨b, hb, hbs⟩ := exists_Ico_subset_of_mem_nhds (h hs) (exists_gt 0)
   filter_upwards [Ioo_mem_nhdsGT hb] with σ hσ τ hτ
   exact hbs ⟨hτ.1, hτ.2.trans_lt hσ.2⟩
+
+/-- For a neighbourhood `s` of `b` and each time `t` close to `0`, of either sign, the segment from
+`b` to `b + t • w` lies in `s`. -/
+theorem eventually_forall_uIcc_add_smul_mem {R E : Type*} [Zero R] [LinearOrder R]
+    [TopologicalSpace R] [OrderTopology R] [AddZeroClass E] [TopologicalSpace E]
+    [SeparatelyContinuousAdd E] [SMulWithZero R E] [ContinuousSMul R E] {s : Set E} {b : E}
+    (hs : s ∈ 𝓝 b) (w : E) : ∀ᶠ t in 𝓝 (0 : R), ∀ r ∈ uIcc 0 t, b + r • w ∈ s := by
+  have h : ∀ᶠ r in 𝓝 (0 : R), b + r • w ∈ s := by
+    simpa only [nhdsWithin_univ] using (tendsto_add_smul_nhdsWithin_zero univ b w).eventually_mem hs
+  exact (tendsto_const_nhds.uIcc tendsto_id).eventually (eventually_smallSets_forall.2 h)
 
 /-- **Composed centres.** Along scales `ε → ε₀`, centres `c` with `c + ε • w₀ → z₀` and points
 `w → w₀`, the composed centres `c + ε • w` tend to `z₀`. These are the centres of a rescaling at the

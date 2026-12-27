@@ -13,8 +13,9 @@ import TauCeti.Geometry.Manifold.Flow.Reverse
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
-import TauCeti.Topology.Algebra.Module.ShortSegment
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Parallel vector fields on a manifold with a translation atlas
@@ -48,6 +49,8 @@ translation. This is proved by moving along the trajectory of `x`.
   locally a translation.
 * `TauCeti.isMIntegralCurve_parallelVectorField_quotientMk`: on the quotient of `E` by a discrete
   group of translations the trajectories are the images of the straight lines.
+* `TauCeti.flowOf_parallelVectorField_quotientMk`: on this quotient the flow moves the class of `z`
+  to the class of `z + t • w`.
 * `TauCeti.mem_flowDomain_parallelVectorField_neg_iff`,
   `TauCeti.flowOf_parallelVectorField_neg`: the flow of `-w` is the flow of `w` run backwards.
 
@@ -106,8 +109,9 @@ theorem contMDiff_parallelVectorField (w : E) (n : ℕ∞ω) :
   refine (Bundle.contMDiffAt_section_iff x).2
     ((contMDiffAt_const (c := w)).congr_of_eventuallyEq ?_)
   filter_upwards [chart_source_mem_nhds E x] with y hy
-  exact congrArg (· w) (tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid (𝕜 := ℝ)
-    (mem_chart_source E y) hy)
+  rw [TangentBundle.trivializationAt_snd_eq_tangentCoordChange, parallelVectorField_def,
+    tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid (mem_chart_source E y) hy]
+  exact ContinuousLinearMap.id_apply w
 
 /-- A function that near `y` differs from the preferred chart by a constant is differentiable at
 `y`, and its derivative along the parallel vector field of `w` is `w`. -/
@@ -123,7 +127,7 @@ theorem mdifferentiableAt_and_mvfderiv_parallelVectorField_of_eventuallyEq {f : 
         (mem_chart_source E y)] at this
   have h₂ : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) f y (ContinuousLinearMap.id ℝ E) := by
     have h₃ := (((hasFDerivAt_id (𝕜 := ℝ) (chartAt E y y)).const_add c).hasMFDerivAt).comp y h₁
-    exact (h₃.congr_mfderiv (by ext; rfl)).congr_of_eventuallyEq h
+    exact (h₃.congr_mfderiv (ContinuousLinearMap.id_comp _)).congr_of_eventuallyEq h
   refine ⟨h₂.mdifferentiableAt, ?_⟩
   rw [mvfderiv, h₂.mfderiv, parallelVectorField_def]
   -- What remains is the identification `NormedSpace.fromTangentSpace` of the tangent space of `E`
@@ -137,7 +141,8 @@ variable {e : OpenPartialHomeomorph M E} {w : E}
 /-- Let `f` be a function that, near each point of an integral curve `γ` of the parallel vector
 field of `w`, differs from the preferred chart by a constant. Then `f ∘ γ` is a straight line of
 velocity `w`. -/
-theorem _root_.IsMIntegralCurveOn.apply_eq_add_of_eventuallyEq {γ : ℝ → M} {s : Set ℝ}
+theorem _root_.IsMIntegralCurveOn.apply_eq_add_smul_of_parallelVectorField_of_eventuallyEq
+    {γ : ℝ → M} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) s)
     (hs : IsPreconnected s) {f : M → E}
     (hf : ∀ t ∈ s, ∃ c : E, f =ᶠ[𝓝 (γ t)] fun z ↦ c + chartAt E (γ t) z) {t₀ t : ℝ}
@@ -150,12 +155,13 @@ theorem _root_.IsMIntegralCurveOn.apply_eq_add_of_eventuallyEq {γ : ℝ → M} 
 
 /-- An integral curve of the parallel vector field of `w` that stays in the source of a chart of
 the maximal translation atlas is, in the chart, a straight line of velocity `w`. -/
-theorem _root_.IsMIntegralCurveOn.apply_eq_add_of_mem_maximalAtlas {γ : ℝ → M} {s : Set ℝ}
+theorem _root_.IsMIntegralCurveOn.apply_eq_add_smul_of_parallelVectorField_of_mem_maximalAtlas
+    {γ : ℝ → M} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) s)
     (hs : IsPreconnected s) (he : e ∈ (translationGroupoid E).maximalAtlas M)
     (hse : MapsTo γ s e.source) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     e (γ t) = e (γ t₀) + (t - t₀) • w :=
-  hγ.apply_eq_add_of_eventuallyEq hs
+  hγ.apply_eq_add_smul_of_parallelVectorField_of_eventuallyEq hs
     (fun _ hu ↦ mem_maximalAtlas_translationGroupoid_iff.1 he _ (hse hu)) ht₀ ht
 
 /-- A chart of the maximal translation atlas is a partial diffeomorphism that carries the parallel
@@ -206,9 +212,10 @@ theorem apply_flowOf_parallelVectorField_eq_add
     (h : (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x))
     (hs : ∀ s ∈ uIcc 0 t, flowOf (parallelVectorField w) s x ∈ e.source) :
     e (flowOf (parallelVectorField w) t x) = e x + t • w := by
-  have := ((isMIntegralCurveOn_flowOf (contMDiff_parallelVectorField M w 1) x).mono
-    (uIcc_subset_setOf_mem_flowDomain h)).apply_eq_add_of_mem_maximalAtlas
-      isPreconnected_uIcc he hs left_mem_uIcc right_mem_uIcc
+  have hγ := (isMIntegralCurveOn_flowOf (contMDiff_parallelVectorField M w 1) x).mono
+    (uIcc_subset_setOf_mem_flowDomain h)
+  have := hγ.apply_eq_add_smul_of_parallelVectorField_of_mem_maximalAtlas isPreconnected_uIcc he hs
+    left_mem_uIcc right_mem_uIcc
   simpa only [flowOf_zero, sub_zero] using this
 
 /-- Let `x` lie in the source of a chart `e` of the maximal translation atlas. If the segment from
@@ -248,33 +255,32 @@ theorem eventually_forall_mem_flowDomain_and_flowOf_parallelVectorField_eq (w : 
     mul_lt_mul_iff_left₀ (norm_pos_iff.2 hw)] at hy
   rwa [mem_ball_zero_iff]
 
-variable [CompleteSpace E]
-
 /-- Let `x` lie in the source of a chart `e` of the maximal translation atlas. If the segment from
 `e x` to `e x + t • w` lies in the target of `e`, then for each point `y` near `x` the flow of the
-parallel vector field of `w` at time `t` moves `e y` to `e y + t • w` in the target of `e`. -/
+parallel vector field of `w` is defined at time `t` and moves `e y` to `e y + t • w` in the target
+of `e`. -/
 theorem eventually_flowOf_parallelVectorField_eq
     (he : e ∈ (translationGroupoid E).maximalAtlas M) (hx : x ∈ e.source)
     (h : ∀ s ∈ uIcc 0 t, e x + s • w ∈ e.target) :
     ∀ᶠ y in 𝓝 x, y ∈ e.source ∧ e y + t • w ∈ e.target ∧
-      flowOf (parallelVectorField w) t y = e.symm (e y + t • w) := by
-  obtain ⟨Φ, hsource, htarget, heq, hsymm, hΦ⟩ :=
-    exists_partialDiffeomorph_mfderiv_parallelVectorField_eq he w
-  have hflow := Φ.eventually_flowOf_eq_symm_flowOf one_ne_zero (Y := fun _ ↦ w)
-    (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const).contMDiffOn hΦ (hsource ▸ hx)
-    ((isCompleteVectorField_const w).mem_flowDomain t _)
-    (fun s hs ↦ by simpa only [flowOf_const, heq, htarget] using h s hs)
-    fun _ _ ↦ BoundarylessManifold.isInteriorPoint
-  have hend : ∀ᶠ y in 𝓝 x, e y + t • w ∈ e.target :=
-    ((e.continuousAt hx).add continuousAt_const).eventually_mem
-      (e.open_target.mem_nhds (h t right_mem_uIcc))
-  filter_upwards [e.open_source.mem_nhds hx, hend, hflow] with y hy hyt hyf
-  exact ⟨hy, hyt, by simpa only [flowOf_const, heq, hsymm] using hyf.2⟩
+      (t, y) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) ∧
+        flowOf (parallelVectorField w) t y = e.symm (e y + t • w) := by
+  -- For `y` near `x` the segment from `e y` to `e y + t • w` lies in the target of `e` as well.
+  have hsegment : ∀ᶠ y in 𝓝 x, ∀ s ∈ uIcc 0 t, e y + s • w ∈ e.target := by
+    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦ ?_
+    have hcont : ContinuousAt (fun p : M × ℝ ↦ e p.1 + p.2 • w) (x, s) :=
+      ((e.continuousAt hx).comp continuousAt_fst).add (by fun_prop)
+    exact hcont.eventually_mem (e.open_target.mem_nhds (h s hs))
+  filter_upwards [e.open_source.mem_nhds hx, hsegment] with y hy hys
+  exact ⟨hy, hys t right_mem_uIcc, mem_flowDomain_parallelVectorField_and_flowOf_eq he hy hys⟩
 
-/-- Near `x` the time-`t` map of the flow of the parallel vector field of `w` is a translation in
-the preferred charts at `x` and at its image. -/
-private def IsTranslationNear (w : E) (t : ℝ) (x : M) : Prop :=
-  ∃ c : E, (fun y ↦ chartAt E (flowOf (parallelVectorField w) t x)
+/-- Near `x` the time-`t` map of the flow of the parallel vector field of `w` is defined, is
+continuous at `x`, and is a translation in the preferred charts at `x` and at its image. -/
+private structure IsTranslationNear (w : E) (t : ℝ) (x : M) : Prop where
+  eventually_mem_flowDomain : ∀ᶠ y in 𝓝 x,
+    (t, y) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x)
+  continuousAt : ContinuousAt (flowOf (parallelVectorField w) t) x
+  exists_eventuallyEq : ∃ c : E, (fun y ↦ chartAt E (flowOf (parallelVectorField w) t x)
     (flowOf (parallelVectorField w) t y)) =ᶠ[𝓝 x] fun y ↦ c + chartAt E x y
 
 /-- The flow is a translation near `x` if it moves `x` along a segment in the target of a chart. -/
@@ -282,16 +288,17 @@ private theorem isTranslationNear_of_segment
     (he : e ∈ (translationGroupoid E).maximalAtlas M) (hx : x ∈ e.source)
     (h : ∀ s ∈ uIcc 0 t, e x + s • w ∈ e.target) : IsTranslationNear w t x := by
   have hev := eventually_flowOf_parallelVectorField_eq he hx h
-  obtain ⟨-, hxt, hx'⟩ := hev.self_of_nhds
+  obtain ⟨-, hxt, -, hx'⟩ := hev.self_of_nhds
   obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he x hx
   obtain ⟨c', hc'⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he _ (e.map_target hxt)
-  rw [IsTranslationNear, hx']
   have hcont : ContinuousAt (fun y ↦ e.symm (e y + t • w)) x :=
     (e.continuousAt_symm hxt).comp (f := fun y ↦ e y + t • w)
       ((e.continuousAt hx).add continuousAt_const)
-  refine ⟨-c' + (c + t • w), ?_⟩
+  refine ⟨hev.mono fun _ hy ↦ hy.2.2.1, hcont.congr (hev.mono fun _ hy ↦ hy.2.2.2.symm),
+    -c' + (c + t • w), ?_⟩
+  rw [hx']
   filter_upwards [hev, hc, hcont.eventually hc'] with y hy' hcy hcy'
-  obtain ⟨-, hyt, hy⟩ := hy'
+  obtain ⟨-, hyt, -, hy⟩ := hy'
   rw [e.right_inv hyt] at hcy'
   rw [hy, eq_neg_add_iff_add_eq.2 hcy'.symm, hcy]
   abel
@@ -317,28 +324,21 @@ private theorem eventually_isTranslationNear (w : E) (x : M) :
 
 /-- If the flow is a translation near `x` at time `s`, and near the image of `x` at time `t`, then
 it is a translation near `x` at time `s + t`. -/
-private theorem IsTranslationNear.add {s : ℝ}
-    (hs : (s, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x))
-    (ht : (t, flowOf (parallelVectorField w) s x) ∈
-      flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x))
-    (h₁ : IsTranslationNear w s x)
+private theorem IsTranslationNear.add {s : ℝ} (h₁ : IsTranslationNear w s x)
     (h₂ : IsTranslationNear w t (flowOf (parallelVectorField w) s x)) :
     IsTranslationNear w (s + t) x := by
   have hv := contMDiff_parallelVectorField M w 1
-  obtain ⟨c, hc⟩ := h₁
-  obtain ⟨c', hc'⟩ := h₂
-  refine ⟨c' + c, ?_⟩
-  rw [← (flowOf_add hv hs ht).2]
-  have hcont : ContinuousAt (flowOf (parallelVectorField w) s) x :=
-    ((contMDiffOn_flowOf le_rfl hv).continuousOn.continuousAt
-      ((isOpen_flowDomain hv).mem_nhds hs)).comp (f := fun y ↦ (s, y)) (by fun_prop)
-  have hdom₁ : ∀ᶠ y in 𝓝 x, (s, y) ∈ flowDomain (parallelVectorField w) :=
-    (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds hs
-  have hdom₂ : ∀ᶠ y in 𝓝 (flowOf (parallelVectorField w) s x),
-      (t, y) ∈ flowDomain (parallelVectorField w) :=
-    (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds ht
-  filter_upwards [hc, hcont.eventually hc', hdom₁, hcont.eventually hdom₂] with y h₁ h₂ h₃ h₄
-  rw [← (flowOf_add hv h₃ h₄).2, h₂, h₁, add_assoc]
+  obtain ⟨hdom₁, hcont₁, c, hc⟩ := h₁
+  obtain ⟨hdom₂, hcont₂, c', hc'⟩ := h₂
+  have hadd : ∀ᶠ y in 𝓝 x, (s + t, y) ∈ flowDomain (parallelVectorField w) ∧
+      flowOf (parallelVectorField w) t (flowOf (parallelVectorField w) s y) =
+        flowOf (parallelVectorField w) (s + t) y := by
+    filter_upwards [hdom₁, hcont₁.eventually hdom₂] with y h₁ h₂ using flowOf_add hv h₁ h₂
+  refine ⟨hadd.mono fun _ hy ↦ hy.1,
+    (hcont₂.comp hcont₁).congr (hadd.mono fun _ hy ↦ hy.2), c' + c, ?_⟩
+  rw [← hadd.self_of_nhds.2]
+  filter_upwards [hc, hcont₁.eventually hc', hadd] with y h₁ h₂ h₃
+  rw [← h₃.2, h₂, h₁, add_assoc]
 
 /-- **The flow of a parallel vector field is locally a translation.** If the trajectory of `x` is
 defined at time `t`, then near `x` the time-`t` map of the flow is a translation in the charts at
@@ -350,26 +350,26 @@ theorem exists_eventuallyEq_add_chartAt_flowOf_parallelVectorField
   have hv := contMDiff_parallelVectorField M w 1
   -- The statement for the flow from time `a` to time `b` of the trajectory of `x`.
   let P (a b : ℝ) : Prop := IsTranslationNear w (b - a) (flowOf (parallelVectorField w) a x)
-  suffices P 0 t by simpa only [P, sub_zero, flowOf_zero, IsTranslationNear] using this
+  suffices P 0 t by
+    simpa only [P, sub_zero, flowOf_zero] using this.exists_eventuallyEq
   refine (ordConnected_setOf_mem_flowDomain (parallelVectorField w) x).isPreconnected.induction₂' P
-    (fun a ha ↦ nhdsWithin_le_nhds ?_) (fun a b d ha hb hd h₁ h₂ ↦ ?_)
+    (fun a ha ↦ nhdsWithin_le_nhds ?_) (fun a b d ha hb _ h₁ h₂ ↦ ?_)
     (mem_flowDomain_zero_of_mem h) h
   · have hlim : Tendsto (fun b : ℝ ↦ b - a) (𝓝 a) (𝓝 0) := by
       simpa using (continuous_sub_right a).tendsto a
-    filter_upwards [(isOpen_setOf_mem_flowDomain hv continuous_id continuous_const).mem_nhds ha,
+    filter_upwards [isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.1 ha),
       hlim.eventually (eventually_isTranslationNear w (flowOf (parallelVectorField w) a x))]
       with b hb hab
-    have := (mem_flowDomain_flowOf_and_flowOf_eq_add (T := b) hv hb ha right_mem_uIcc).2
+    have := (mem_flowDomain_flowOf_and_flowOf_eq_add hv (mem_flowDomain.2 hb) ha right_mem_uIcc).2
     rwa [this, add_sub_cancel, neg_sub] at hab
-  · have hab := mem_flowDomain_flowOf_and_flowOf_eq_add hv hb ha right_mem_uIcc
-    have hbd := mem_flowDomain_flowOf_and_flowOf_eq_add hv hd hb right_mem_uIcc
+  · have hab := (mem_flowDomain_flowOf_and_flowOf_eq_add hv hb ha right_mem_uIcc).2
     rw [add_sub_cancel] at hab
-    have := h₁.add hab.1 (hab.2.symm ▸ hbd.1) (hab.2.symm ▸ h₂)
+    have := h₁.add (t := d - b) (by rw [hab]; exact h₂)
     rwa [sub_add_sub_cancel'] at this
 
 /-! ### Reversing the direction -/
 
-omit [HasGroupoid M (translationGroupoid E)] [T2Space M] [CompleteSpace E] in
+omit [HasGroupoid M (translationGroupoid E)] [T2Space M] in
 /-- The trajectories of the parallel vector field of `-w` are those of `w` run backwards: the
 domain. -/
 theorem mem_flowDomain_parallelVectorField_neg_iff :
@@ -377,7 +377,6 @@ theorem mem_flowDomain_parallelVectorField_neg_iff :
       (-t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) := by
   rw [parallelVectorField_neg, mem_flowDomain_neg_iff]
 
-omit [CompleteSpace E] in
 /-- The trajectories of the parallel vector field of `-w` are those of `w` run backwards: the
 flow. -/
 theorem flowOf_parallelVectorField_neg (w : E) (t : ℝ) (x : M) :
@@ -413,6 +412,17 @@ theorem isMIntegralCurve_parallelVectorField_quotientMk
     (s := {r | z + r • w ∈ (hf.localInverseAt (z + t • w)).target}) fun _ hr ↦ hr
   simp only [hf.localInverseAt_symm] at hcurve
   exact hcurve.isMIntegralCurveAt hmem
+
+/-- **The flow on a quotient by translations.** On the orbit space of a free, properly discontinuous
+action by translations, such as that of a lattice, the flow of the parallel vector field of `w`
+moves the class of `z` to the class of `z + t • w`. -/
+theorem flowOf_parallelVectorField_quotientMk
+    (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x) (w : E) (t : ℝ) (z : E) :
+    flowOf (parallelVectorField w) t (Quotient.mk _ z : AddAction.orbitRel.Quotient Γ E) =
+      Quotient.mk _ (z + t • w) := by
+  have := hasGroupoid_translationGroupoid_quotient Γ h
+  simpa using (isMIntegralCurve_parallelVectorField_quotientMk h z w).flowOf_eq
+    (fun _ ↦ contMDiff_parallelVectorField _ w 1 _) t
 
 end Quotient
 

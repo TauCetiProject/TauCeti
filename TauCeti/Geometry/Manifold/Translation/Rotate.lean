@@ -18,14 +18,26 @@ translation charts by `η` gives another translation surface structure `T.rotate
 same cone points and multiplicities: a cone chart `φ` of multiplicity `k` is replaced by `ζ * φ`,
 where `ζ ^ k = η`.
 
+The regular parts of `T` and `T.rotate η`, the complements of the cone points, are the same space
+with two atlases. The results below compare them along the identity map
+`TauCeti.TranslationSurface.complConePointsRotate`, so that the definition of `T.rotate η` need not
+be unfolded elsewhere.
+
 ## Main definitions
 
 * `TauCeti.TranslationSurface.rotate`: the translation surface with the charts multiplied by `η`.
+* `TauCeti.TranslationSurface.complConePointsRotate`: the identity map between the regular parts.
 
 ## Main results
 
 * `TauCeti.IsConeChart.transHomeomorph_rotation`: `ζ * φ` is a cone chart for the rotated atlas.
-* `TauCeti.TranslationSurface.chartAt_rotate_apply`: the preferred charts of the rotated surface.
+* `TauCeti.TranslationSurface.rotate_one`, `TauCeti.TranslationSurface.rotate_rotate`: rotations
+  act on translation surfaces.
+* `TauCeti.TranslationSurface.chartAt_rotate`: the preferred charts of the rotated surface.
+* `TauCeti.TranslationSurface.transHomeomorph_rotation_mem_maximalAtlas_rotate`: the charts of the
+  maximal translation atlas of the rotated surface.
+* `TauCeti.TranslationSurface.complConePointsRotate_flowOf_parallelVectorField`: the straight lines
+  of velocity `η * w` of the rotated surface are the straight lines of velocity `w` of the surface.
 -/
 
 public section
@@ -94,15 +106,110 @@ theorem conePoints_rotate : (T.rotate η).conePoints = T.conePoints := (rfl)
 theorem multiplicity_rotate (p : (T.rotate η).conePoints) :
     (T.rotate η).multiplicity p = T.multiplicity ⟨p, T.conePoints_rotate η ▸ p.property⟩ := (rfl)
 
+/-- Two translation surfaces with the same cone points and multiplicities are equal if they have the
+same translation atlas. -/
+private theorem mk_eq_mk {S : Set X} {hS hS' : S.Finite} {atl atl' : ChartedSpace ℂ ↥Sᶜ}
+    {hG hG'} {m : S → ℕ} {hm hm' hc hc'} (h : atl = atl') :
+    (⟨S, hS, atl, hG, m, hm, hc⟩ : TranslationSurface X) = ⟨S, hS', atl', hG', m, hm', hc'⟩ := by
+  subst h
+  rfl
+
+/-- Rotating a translation surface by `1` does not change it. -/
+@[simp]
+theorem rotate_one : T.rotate 1 = T := by
+  have h : (rotation 1).toContinuousLinearEquiv.toHomeomorph = Homeomorph.refl ℂ :=
+    Homeomorph.ext fun z ↦ (rotation_apply 1 z).trans (by simp)
+  refine mk_eq_mk ?_
+  rw [h, Homeomorph.chartedSpaceComp_refl]
+
+/-- Rotating a translation surface by `η` and then by `ζ` is rotating it by `ζ * η`. -/
+@[simp]
+theorem rotate_rotate (ζ : Circle) : (T.rotate η).rotate ζ = T.rotate (ζ * η) := by
+  have h : (rotation η).toContinuousLinearEquiv.toHomeomorph.trans
+      (rotation ζ).toContinuousLinearEquiv.toHomeomorph =
+        (rotation (ζ * η)).toContinuousLinearEquiv.toHomeomorph :=
+    Homeomorph.ext fun z ↦ DFunLike.congr_fun (rotation_trans η ζ) z
+  refine mk_eq_mk ((Homeomorph.chartedSpaceComp_chartedSpaceComp _ _ ↥T.conePointsᶜ).trans ?_)
+  rw [h]
+
+/-! ### The translation charts of the rotated surface -/
+
+/-- The identity map from the regular part of the rotated surface, the complement of its cone
+points, to the regular part of the surface. The two sets are equal, but they carry different
+translation atlases. -/
+def complConePointsRotate : ↥(T.rotate η).conePointsᶜ ≃ₜ ↥T.conePointsᶜ :=
+  .setCongr (congrArg compl (T.conePoints_rotate η))
+
+/-- The map `complConePointsRotate` does not move points. -/
+@[simp]
+theorem complConePointsRotate_apply (x : ↥(T.rotate η).conePointsᶜ) :
+    T.complConePointsRotate η x = ⟨x, T.conePoints_rotate η ▸ x.property⟩ := (rfl)
+
+/-- The inverse of `complConePointsRotate` does not move points. -/
+@[simp]
+theorem complConePointsRotate_symm_apply (x : ↥T.conePointsᶜ) :
+    (T.complConePointsRotate η).symm x = ⟨x, (T.conePoints_rotate η).symm ▸ x.property⟩ := (rfl)
+
+/-- **The preferred translation charts of the rotated surface** are those of the surface followed by
+the multiplication by `η`. -/
+theorem chartAt_rotate (q : ↥(T.rotate η).conePointsᶜ) :
+    chartAt ℂ q = (T.complConePointsRotate η).transOpenPartialHomeomorph
+      ((chartAt ℂ (T.complConePointsRotate η q)).transHomeomorph (rotation η).toHomeomorph) := by
+  rw [OpenPartialHomeomorph.transHomeomorph_eq_trans]
+  -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
+  -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
+  exact Homeomorph.chartAt_chartedSpaceComp (M := ↥T.conePointsᶜ) _ q
+
 /-- The preferred translation charts of the rotated surface are those of the surface multiplied
 by `η`. -/
 @[simp]
 theorem chartAt_rotate_apply (q y : ↥(T.rotate η).conePointsᶜ) :
     chartAt ℂ q y = η * chartAt ℂ (⟨q, T.conePoints_rotate η ▸ q.property⟩ : ↥T.conePointsᶜ)
-      ⟨y, T.conePoints_rotate η ▸ y.property⟩ :=
-  (congrArg (fun e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ ↦ e y)
-    ((rotation η).toContinuousLinearEquiv.toHomeomorph.chartAt_chartedSpaceComp
-      (M := ↥T.conePointsᶜ) q)).trans (rotation_apply η _)
+      ⟨y, T.conePoints_rotate η ▸ y.property⟩ := by
+  simp [chartAt_rotate]
+
+/-- A chart of the maximal translation atlas of the surface, followed by the multiplication by `η`,
+is a chart of the maximal translation atlas of the rotated surface. -/
+theorem transHomeomorph_rotation_mem_maximalAtlas_rotate
+    {e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ}
+    (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥T.conePointsᶜ) :
+    (T.complConePointsRotate η).transOpenPartialHomeomorph
+        (e.transHomeomorph (rotation η).toHomeomorph) ∈
+      (translationGroupoid ℂ).maximalAtlas ↥(T.rotate η).conePointsᶜ := by
+  refine mem_maximalAtlas_translationGroupoid_iff.2 fun y hy ↦ ?_
+  obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he (T.complConePointsRotate η y)
+    (by simpa using hy)
+  refine ⟨η * c, ?_⟩
+  filter_upwards [(T.complConePointsRotate η).continuous.continuousAt.eventually hc] with z hz
+  simp only [complConePointsRotate_apply] at hz
+  simp [hz, mul_add]
+
+/-! ### The straight lines of the rotated surface -/
+
+variable {T η} {w : ℂ} {t : ℝ}
+
+/-- The trajectory of a point of the rotated surface with the velocity `η * w` is defined at time
+`t` if and only if its trajectory in the surface with the velocity `w` is. -/
+theorem mem_flowDomain_parallelVectorField_rotate_iff {x : ↥(T.rotate η).conePointsᶜ} :
+    (t, x) ∈ flowDomain (parallelVectorField (η * w) :
+        (x : ↥(T.rotate η).conePointsᶜ) → TangentSpace 𝓘(ℝ, ℂ) x) ↔
+      (t, T.complConePointsRotate η x) ∈ flowDomain (parallelVectorField w :
+        (x : ↥T.conePointsᶜ) → TangentSpace 𝓘(ℝ, ℂ) x) :=
+  -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
+  -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
+  mem_flowDomain_parallelVectorField_chartedSpaceComp_iff (M := ↥T.conePointsᶜ)
+    (rotation η).toContinuousLinearEquiv
+
+variable (T η w t) in
+/-- The trajectories of the rotated surface with the velocity `η * w` are those of the surface with
+the velocity `w`. -/
+theorem complConePointsRotate_flowOf_parallelVectorField (x : ↥(T.rotate η).conePointsᶜ) :
+    T.complConePointsRotate η (flowOf (parallelVectorField (η * w)) t x) =
+      flowOf (parallelVectorField w) t (T.complConePointsRotate η x) :=
+  -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
+  -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
+  flowOf_parallelVectorField_chartedSpaceComp (M := ↥T.conePointsᶜ)
+    (rotation η).toContinuousLinearEquiv w t x
 
 end TranslationSurface
 

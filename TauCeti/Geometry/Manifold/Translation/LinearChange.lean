@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 public import TauCeti.Geometry.Manifold.Translation.ParallelVectorField
+import TauCeti.Geometry.Manifold.Flow.Related
 
 /-!
 # Composing a translation atlas with a linear map
@@ -25,6 +26,8 @@ surface and `A` a rotation, this is the action of rotations on translation surfa
   with a continuous linear equivalence is a translation atlas.
 * `TauCeti.transHomeomorph_mem_maximalAtlas_translationGroupoid`: the same for the charts of the
   maximal atlas.
+* `TauCeti.hasMFDerivAt_id_chartedSpaceComp`: the identity of `M`, from the first atlas to the
+  second, has the derivative `A`.
 * `TauCeti.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff`,
   `TauCeti.flowOf_parallelVectorField_chartedSpaceComp`: the flow of `A w` for the new atlas is the
   flow of `w`.
@@ -96,27 +99,40 @@ theorem isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff {γ : ℝ �
   · have := (A : E →L[ℝ] E').hasFDerivAt.comp_hasDerivWithinAt t h
     simpa [Function.comp_def, Homeomorph.chartAt_chartedSpaceComp] using this
 
+section Derivative
+
+variable (x : M)
+
+/-- The derivative of the identity of `M`, from the original atlas to the atlas composed with `A`,
+is `A`. -/
+theorem hasMFDerivAt_id_chartedSpaceComp :
+    letI := A.toHomeomorph.chartedSpaceComp M
+    HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E') (id : M → M) x (A : E →L[ℝ] E') := by
+  let := A.toHomeomorph.chartedSpaceComp M
+  refine ⟨continuousAt_id, ?_⟩
+  simp only [mfld_simps, hasFDerivWithinAt_univ]
+  refine A.hasFDerivAt.congr_of_eventuallyEq ?_
+  filter_upwards [chart_target_mem_nhds E x] with z hz
+  simp [Homeomorph.chartAt_chartedSpaceComp, hz]
+
+/-- The derivative of the identity of `M`, from the atlas composed with `A` to the original atlas,
+is the inverse of `A`. -/
+theorem hasMFDerivAt_id_chartedSpaceComp_symm :
+    letI := A.toHomeomorph.chartedSpaceComp M
+    HasMFDerivAt 𝓘(ℝ, E') 𝓘(ℝ, E) (id : M → M) x (A.symm : E' →L[ℝ] E) := by
+  let := A.toHomeomorph.chartedSpaceComp M
+  refine ⟨continuousAt_id, ?_⟩
+  simp only [mfld_simps, hasFDerivWithinAt_univ]
+  refine A.symm.hasFDerivAt.congr_of_eventuallyEq ?_
+  filter_upwards [chart_target_mem_nhds E' x] with z hz
+  rw [Homeomorph.chartAt_chartedSpaceComp] at hz
+  simp_all [Homeomorph.chartAt_chartedSpaceComp]
+
+end Derivative
+
 section Flow
 
-/-- If the integral curves of the field `v` are integral curves of the `C¹` field `v'`, for possibly
-different atlases of `M`, then the flow of `v'` extends the flow of `v`. -/
-private theorem mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn [T2Space M]
-    {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup F']
-    [NormedSpace ℝ F'] {_ : ChartedSpace F M} {_ : ChartedSpace F' M} [IsManifold 𝓘(ℝ, F') 1 M]
-    {v : (x : M) → TangentSpace 𝓘(ℝ, F) x} {v' : (x : M) → TangentSpace 𝓘(ℝ, F') x}
-    (hv' : ContMDiff 𝓘(ℝ, F') 𝓘(ℝ, F').tangent 1
-      (fun x ↦ (⟨x, v' x⟩ : TangentBundle 𝓘(ℝ, F') M)))
-    (h : ∀ (γ : ℝ → M) (s : Set ℝ), IsMIntegralCurveOn γ v s → IsMIntegralCurveOn γ v' s)
-    {t : ℝ} {x : M} (ht : (t, x) ∈ flowDomain v) :
-    (t, x) ∈ flowDomain v' ∧ flowOf v' t x = flowOf v t x := by
-  obtain ⟨γ, a, b, hγ, hx, h0, hab, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
-  have hγ' := h γ _ hγ
-  refine ⟨mem_flowDomain.2 (hγ'.subset_maximalIntegralCurveInterval h0 hx hab), ?_⟩
-  rw [flowOf_apply, flowOf_apply, heq]
-  exact hγ'.eqOn_maximalIntegralCurve (fun _ _ ↦ hv' _) h0 hx hab
-
-variable [HasGroupoid M (translationGroupoid E)] [T2Space M] {w : E} {t : ℝ} {x : M}
+variable {w : E} {t : ℝ} {x : M}
 
 /-- The trajectory of `x` for the parallel vector field of `A w` and the atlas composed with `A` is
 defined at time `t` if and only if the trajectory for `w` is. -/
@@ -125,29 +141,37 @@ theorem mem_flowDomain_parallelVectorField_chartedSpaceComp_iff :
     (t, x) ∈ flowDomain (parallelVectorField (A w) : (x : M) → TangentSpace 𝓘(ℝ, E') x) ↔
       (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) := by
   let := A.toHomeomorph.chartedSpaceComp M
-  have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
-  exact ⟨fun h ↦ (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
-      (contMDiff_parallelVectorField M w 1)
-      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).1) h).1,
-    fun h ↦ (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
-      (contMDiff_parallelVectorField M (A w) 1)
-      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2) h).1⟩
+  have h (y : M) := hasMFDerivAt_id_chartedSpaceComp A y
+  have h' (y : M) := hasMFDerivAt_id_chartedSpaceComp_symm A y
+  rw [mem_flowDomain, mem_flowDomain]
+  refine ⟨fun ht ↦ MDifferentiable.maximalIntegralCurveInterval_subset (f := id)
+      (fun y ↦ (h' y).mdifferentiableAt) (fun y ↦ ?_) x ht,
+    fun ht ↦ MDifferentiable.maximalIntegralCurveInterval_subset (f := id)
+      (fun y ↦ (h y).mdifferentiableAt) (fun y ↦ ?_) x ht⟩
+  -- What remains in both cases is an equation in `E` or `E'`, stated in the tangent space at `y`,
+  -- which is this space by definition.
+  · rw [(h' y).mfderiv, parallelVectorField_def, parallelVectorField_def]
+    exact A.symm_apply_apply w
+  · rw [(h y).mfderiv, parallelVectorField_def, parallelVectorField_def]
+    rfl
 
 variable (w t x) in
 /-- The flow of the parallel vector field of `A w` for the atlas composed with `A` is the flow of
 the parallel vector field of `w`. -/
-theorem flowOf_parallelVectorField_chartedSpaceComp :
+theorem flowOf_parallelVectorField_chartedSpaceComp [HasGroupoid M (translationGroupoid E)]
+    [T2Space M] :
     letI := A.toHomeomorph.chartedSpaceComp M
     flowOf (parallelVectorField (A w) : (x : M) → TangentSpace 𝓘(ℝ, E') x) t x =
       flowOf (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) t x := by
   let := A.toHomeomorph.chartedSpaceComp M
   have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
-  by_cases h : (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x)
-  · exact (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
-      (contMDiff_parallelVectorField M (A w) 1)
-      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2) h).2
-  · rw [flowOf_of_notMem h,
-      flowOf_of_notMem (mt (mem_flowDomain_parallelVectorField_chartedSpaceComp_iff A).1 h)]
+  have h (y : M) := hasMFDerivAt_id_chartedSpaceComp A y
+  refine (MDifferentiable.apply_flowOf_of_mem_imp (f := id) (fun y ↦ (h y).mdifferentiableAt)
+    (fun y ↦ contMDiff_parallelVectorField M (A w) 1 y) (fun y ↦ ?_)
+    (mem_flowDomain_parallelVectorField_chartedSpaceComp_iff A).1).symm
+  rw [(h y).mfderiv, parallelVectorField_def, parallelVectorField_def]
+  -- Both sides are `A w`, on the left in the tangent space at `y`, which is `E'` by definition.
+  rfl
 
 end Flow
 

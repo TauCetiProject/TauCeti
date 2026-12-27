@@ -85,7 +85,8 @@ theorem area_leaf (x : ↥T.conePointsᶜ) : T.area (T.leaf θ x) = 0 := by
     rintro _ ⟨_, ⟨s, hs, rfl⟩, rfl⟩
     refine ⟨s - t, ?_⟩
     rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
-    exact ((hγ.mono fun s hs ↦ (hball s hs).1).apply_eq_add_of_mem_maximalAtlas
+    have hγ' := hγ.mono fun s hs ↦ (hball s hs).1
+    exact (hγ'.apply_eq_add_smul_of_parallelVectorField_of_mem_maximalAtlas
       (convex_ball t ε).isPreconnected he (fun s hs ↦ (hball s hs).2) (Metric.mem_ball_self hε)
       hs).symm
   choose! J hJ hnull using key

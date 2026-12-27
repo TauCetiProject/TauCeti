@@ -39,10 +39,8 @@ omit [IsZLattice ℝ L] in
 theorem flowOf_parallelVectorField_torus (θ : Circle) (t : ℝ) (z : ℂ) :
     flowOf (parallelVectorField (θ : ℂ)) t (Quotient.mk _ z : AddAction.orbitRel.Quotient L ℂ) =
       Quotient.mk _ (z + t * θ) := by
-  have h := (isMIntegralCurve_parallelVectorField_quotientMk (E := ℂ) (Γ := L)
-    (fun l ↦ ⟨l, fun x ↦ by rw [Submodule.vadd_def, vadd_eq_add]⟩) z (θ : ℂ)).flowOf_eq
-      (fun _ ↦ contMDiff_parallelVectorField (AddAction.orbitRel.Quotient L ℂ) (θ : ℂ) 1 _) t
-  simpa using h
+  simpa only [Complex.real_smul] using flowOf_parallelVectorField_quotientMk (E := ℂ)
+    (Γ := L) (fun l ↦ ⟨l, fun x ↦ by rw [Submodule.vadd_def, vadd_eq_add]⟩) (θ : ℂ) t z
 
 /-- **The directional flow of the flat torus** `ℂ / L` is induced by the translations
 `z ↦ z + t * θ` of `ℂ`. -/

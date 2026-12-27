@@ -46,6 +46,7 @@ private theorem neg_mem_maximalIntegralCurveInterval_neg
 
 /-- **Reversing time, the domain**: the maximal integral curve of `-v` through `x` is defined at
 time `t` if and only if that of `v` is defined at time `-t`. -/
+@[simp]
 theorem mem_maximalIntegralCurveInterval_neg_iff :
     t ∈ maximalIntegralCurveInterval (-v) x ↔ -t ∈ maximalIntegralCurveInterval v x :=
   ⟨fun h ↦ by simpa only [neg_neg] using neg_mem_maximalIntegralCurveInterval_neg h,

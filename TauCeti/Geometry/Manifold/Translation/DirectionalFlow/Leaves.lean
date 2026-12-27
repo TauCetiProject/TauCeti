@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.Translation.ParallelVectorField
 public import TauCeti.Geometry.Manifold.Translation.Surface
+import TauCeti.Analysis.Convex.ClusterSet
 
 /-!
 # The leaves of a direction on a translation surface
@@ -246,41 +247,30 @@ theorem exists_tendsto_flowOf_directionField {x : ↥T.conePointsᶜ} {b : ℝ}
   have hv := T.contMDiff_directionField θ 1
   obtain ⟨a₀, ha₀, hb₀, hdom⟩ := exists_Ioo_subset_of_isLUB hb
   set f : ℝ → X := fun t ↦ (flowOf (T.directionField θ) t x : ↥T.conePointsᶜ)
-  -- The trajectory leaves the complement of each neighbourhood of the set of cone points.
-  have hesc (U : Set X) (hU : IsOpen U) (hSU : T.conePoints ⊆ U) : ∀ᶠ t in 𝓝[<] b, f t ∈ U := by
-    have hK : IsCompact (Subtype.val ⁻¹' Uᶜ : Set ↥T.conePointsᶜ) :=
-      (IsInducing.subtypeVal.isCompact_preimage_iff
-        (by rwa [Subtype.range_coe, compl_subset_compl])).2 hU.isClosed_compl.isCompact
-    filter_upwards [eventually_flowOf_notMem hv hb hK] with t ht using not_not.1 ht
-  -- Near the time `b` the trajectory stays in one of a family of disjoint neighbourhoods of the
-  -- cone points.
-  obtain ⟨U, hU, hdisj⟩ := T.finite_conePoints.t2_separation
-  obtain ⟨a, hab, ha⟩ := (mem_nhdsLT_iff_exists_Ioo_subset (a := b)).1
-    ((hesc (⋃ p ∈ T.conePoints, U p) (isOpen_biUnion fun p _ ↦ (hU p).2)
-      fun p hp ↦ mem_biUnion hp (hU p).1).and
-      (mem_of_superset (Ioo_mem_nhdsLT (ha₀.trans hb₀)) hdom))
-  obtain ⟨t₀, ht₀⟩ := exists_between (show a < b from hab)
-  obtain ⟨p, hp, hpt₀⟩ := mem_iUnion₂.1 (ha ht₀).1
-  refine ⟨p, hp, ?_⟩
-  have hrest : IsOpen (⋃ q ∈ T.conePoints \ {p}, U q) := isOpen_biUnion fun q _ ↦ (hU q).2
-  have hcover : ⋃ q ∈ T.conePoints, U q = U p ∪ ⋃ q ∈ T.conePoints \ {p}, U q := by
-    rw [← biUnion_insert, insert_sdiff_singleton, insert_eq_of_mem hp]
-  have hdisj' : Disjoint (U p) (⋃ q ∈ T.conePoints \ {p}, U q) :=
-    disjoint_iUnion₂_right.2 fun q hq ↦ hdisj hp hq.1 (Ne.symm hq.2)
-  have hfp : f '' Ioo a b ⊆ U p := by
-    refine IsPreconnected.subset_left_of_subset_union (hU p).2 hrest hdisj' ?_
-      ⟨f t₀, mem_image_of_mem f ht₀, hpt₀⟩ (isPreconnected_Ioo.image f ?_)
-    · rw [← hcover]
-      exact image_subset_iff.2 fun t ht ↦ (ha ht).1
-    · exact continuous_subtypeVal.comp_continuousOn
-        ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono fun t ht ↦ (ha ht).2)
-  refine tendsto_nhds.2 fun V hV hpV ↦ ?_
-  have hsub : T.conePoints ⊆ V ∪ ⋃ q ∈ T.conePoints \ {p}, U q := fun q hq ↦ by
-    obtain rfl | hqp := eq_or_ne q p
-    · exact .inl hpV
-    · exact .inr (mem_biUnion ⟨hq, hqp⟩ (hU q).1)
-  filter_upwards [hesc _ (hV.union hrest) hsub, Ioo_mem_nhdsLT hab] with t ht htab
-  exact ht.resolve_right (disjoint_left.1 hdisj' (hfp (mem_image_of_mem f htab)))
+  have hfc : ContinuousOn f (Ioo a₀ b) := continuous_subtypeVal.comp_continuousOn
+    ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono hdom)
+  -- The trajectory has no cluster point off the cone points at the time `b`. So its cluster points
+  -- there form a connected subset of the finite set of cone points, that is, a point.
+  have hsub : clusterSetOn f (Ioo a₀ b) b ⊆ T.conePoints := fun y hy ↦ by
+    by_contra hyS
+    rw [mem_clusterSetOn_iff, nhdsWithin_Ioo_eq_nhdsLT (ha₀.trans hb₀)] at hy
+    have hb' : IsLUB (maximalIntegralCurveInterval (T.directionField θ) x) b := by
+      simpa only [mem_flowDomain, ofPred_mem_eq] using hb
+    have hy' := (IsInducing.subtypeVal.mapClusterPt_iff (x := (⟨y, hyS⟩ : ↥T.conePointsᶜ))).1
+      ((mapClusterPt_comp (φ := fun t ↦ flowOf (T.directionField θ) t x)).1 hy)
+    simp only [flowOf_apply] at hy'
+    exact not_mapClusterPt_nhdsLT_maximalIntegralCurve hv hb' ⟨y, hyS⟩ hy'
+  have hpre : IsPreconnected (clusterSetOn f (Ioo a₀ b) b) :=
+    (convex_Ioo a₀ b).isPreconnected_clusterSetOn isCompact_univ (mapsTo_univ _ _) hfc
+  have hmem : b ∈ closure (Ioo a₀ b) := by
+    rw [closure_Ioo (ha₀.trans hb₀).ne]
+    exact right_mem_Icc.2 (ha₀.trans hb₀).le
+  obtain ⟨p, hp⟩ := exists_tendsto_of_clusterSetOn_subsingleton isCompact_univ (mapsTo_univ _ _)
+    hmem (hpre.isDiscrete_iff_subsingleton.1 (T.finite_conePoints.subset hsub).isDiscrete)
+  have hpS : p ∈ T.conePoints := hsub <| by
+    rw [clusterSetOn_eq_singleton_of_tendsto hmem hp]
+    exact mem_singleton p
+  exact ⟨p, hpS, nhdsWithin_Ioo_eq_nhdsLT (ha₀.trans hb₀) ▸ hp⟩
 
 /-- A trajectory cannot converge to a cone point at a time at which it is defined. -/
 theorem notMem_flowDomain_of_tendsto {x : ↥T.conePointsᶜ} {b : ℝ} {p : X} (hp : p ∈ T.conePoints)
@@ -343,12 +333,13 @@ theorem eventually_pow_div_eq_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartial
     (hdom.and (hlim.eventually (φ.open_source.mem_nhds hφ.mem_source)))
   filter_upwards [Ioo_mem_nhdsLT hab] with t₀ ht₀
   refine ⟨(ha ht₀).2, ?_⟩
+  have hγ := (isMIntegralCurveOn_flowOf (T.contMDiff_directionField θ 1) x).mono
+    fun s hs ↦ (ha hs).1
   have hline : ∀ t ∈ Ioo a b, φ (flowOf (T.directionField θ) t x : ↥T.conePointsᶜ) ^ k / k =
       φ (flowOf (T.directionField θ) t₀ x : ↥T.conePointsᶜ) ^ k / k + (t - t₀) • (θ : ℂ) :=
-    fun t ht ↦ ((isMIntegralCurveOn_flowOf (T.contMDiff_directionField θ 1) x).mono
-      fun s hs ↦ (ha hs).1).apply_eq_add_of_eventuallyEq isPreconnected_Ioo
-        (f := fun y : ↥T.conePointsᶜ ↦ φ y ^ k / k)
-        (fun s hs ↦ hφ.exists_eventuallyEq (ha hs).2) ht₀ ht
+    fun t ht ↦ hγ.apply_eq_add_smul_of_parallelVectorField_of_eventuallyEq isPreconnected_Ioo
+      (f := fun y : ↥T.conePointsᶜ ↦ φ y ^ k / k)
+      (fun s hs ↦ hφ.exists_eventuallyEq (ha hs).2) ht₀ ht
   -- Compare the limits of both sides as `t` tends to `b`.
   have h₁ : Tendsto (fun t ↦ φ (flowOf (T.directionField θ) t x : ↥T.conePointsᶜ) ^ k / k)
       (𝓝[<] b) (𝓝 0) := by
