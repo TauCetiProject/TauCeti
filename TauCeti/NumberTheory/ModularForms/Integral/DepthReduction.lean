@@ -34,13 +34,12 @@ the Frobenius to the residual eigenvalues; the twist by `τ` undoes it.
 Iterating from level `N ℓ ^ (r + 1)` with nebentypus defined modulo `N` gives a cusp form of
 level `Γ₁(N ℓ)`, still with nebentypus defined modulo `N`, of weight `ℓ ^ r k` and with the same
 reduced `q`-expansion. This is the depth reduction step in Ribet's removal of the
-coefficient prime from the level, before the final trace from `Γ₁(N) ∩ Γ₀(ℓ)` to `Γ₁(N)`
+coefficient prime from the level, before the final trace from `Γ₁(N ℓ)`, with nebentypus defined
+modulo `N`, down to `Γ₁(N)`
 (`TauCeti.exists_restrict_eq_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp`).
 
 ## Main results
 
-* `TauCeti.exists_mem_cuspFormCharSpace_coe_eq_pow`: the `n`-th power of a cusp form of
-  nebentypus `χ` is a cusp form of weight `n k` and nebentypus `χ ^ n`, for `n ≠ 0`.
 * `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_sq_dvd`: one step of
   depth reduction, from level `N` to level `N / ℓ`.
 * `TauCeti.exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ`: the
@@ -61,29 +60,6 @@ open scoped MatrixGroups ModularForm
 namespace TauCeti
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
-
-/-! ### Powers of cusp forms with nebentypus -/
-
-/-- **Powers of cusp forms with nebentypus.** For `n ≠ 0`, the `n`-th power of a cusp form
-`f ∈ S_k(Γ₁(N), χ)` is a cusp form in `S_{n k}(Γ₁(N), χ ^ n)`. -/
-theorem exists_mem_cuspFormCharSpace_coe_eq_pow {χ : (ZMod N)ˣ →* ℂˣ}
-    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) {n : ℕ}
-    (hn : n ≠ 0) :
-    ∃ g ∈ cuspFormCharSpace (n * k) (χ ^ n), ⇑g = ⇑f ^ n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  let g : CuspForm ((Gamma1 N).map (mapGL ℝ)) ((m + 1 : ℕ) * k) :=
-    CuspForm.mcast (by push_cast; ring)
-      (f.mulModularForm ((CuspForm.toModularFormₗ f).pow m))
-  have hg : ⇑g = ⇑f ^ (m + 1) := by
-    -- `CuspForm.mcast` has no coercion lemma; it keeps the underlying function by definition
-    change ⇑(f.mulModularForm _) = _
-    rw [CuspForm.coe_mulModularForm, ModularForm.coe_pow, pow_succ',
-      show ⇑(CuspForm.toModularFormₗ f) = ⇑f from funext (CuspForm.toModularFormₗ_apply f)]
-  refine ⟨g, ?_, hg⟩
-  rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
-  intro γ
-  rw [hg, ModularForm.pow_slash, hf γ, smul_pow]
-  simp
 
 /-! ### Depth reduction -/
 
@@ -136,8 +112,9 @@ theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_sq_dvd {ℓ
     rw [← hU, hq₂, coeff_map, coeff_map, coeff_mk]
   · -- modulo `ℓ`, `a_{ℓ n}((F.map τO) ^ ℓ) = τO(F_n) ^ ℓ` reduces to `F_n`
     ext n
-    rw [coeff_map, coeff_map, coeff_mk, ← coeff_map, map_pow, coeff_pow_char_mul, coeff_map,
-      coeff_map, hred]
+    simp only [coeff_map, coeff_mk]
+    rw [← coeff_map, map_pow, coeff_pow_char_mul]
+    simp [hred]
 
 /-- The iteration of `exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_sq_dvd`, with
 the level `M = N ℓ ^ (r + 1)` and the output weight `k' = ℓ ^ r k` as variables, so that the
@@ -181,11 +158,12 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_eq_
 
 /-- **Depth reduction to depth one** (Ribet, proof of Theorem 2.1, Step 3). Let `ℓ` be a prime
 and `f ∈ S_k(Γ₁(N ℓ ^ (r + 1)), χ₀ ∘ π)` with `χ₀` a character modulo `N`, so that `f` is a cusp
-form on `Γ₁(N) ∩ Γ₀(ℓ ^ (r + 1))`, whose `q`-expansion is the image of `F` under `ι : O → ℂ`. Let
-`τ` be an automorphism of `ℂ` restricting to `τO` on `O`, with `red (τ x) ^ ℓ = red x` for a
+form on `Γ₁(N) ∩ Γ₀(N ℓ ^ (r + 1))`, whose `q`-expansion is the image of `F` under `ι : O → ℂ`.
+Let `τ` be an automorphism of `ℂ` restricting to `τO` on `O`, with `red (τ x) ^ ℓ = red x` for a
 reduction `red : O → R` to a ring of characteristic `ℓ`. Then some cusp form of weight `ℓ ^ r k`
-on `Γ₁(N) ∩ Γ₀(ℓ)`, that is in `S_{ℓ ^ r k}(Γ₁(N ℓ), χ₁ ∘ π)` for a character `χ₁` modulo `N`,
-has `q`-expansion the image of some `G` under `ι` with the same reduction as `F`. -/
+on `Γ₁(N) ∩ Γ₀(N ℓ)`, that is in `S_{ℓ ^ r k}(Γ₁(N ℓ), χ₁ ∘ π)` for a character `χ₁` modulo
+`N`, has `q`-expansion the image of some `G` under `ι` with the same reduction as `F`. (When
+`ℓ ∤ N` these groups are `Γ₁(N) ∩ Γ₀(ℓ ^ (r + 1))` and `Γ₁(N) ∩ Γ₀(ℓ)`.) -/
 theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ {ℓ : ℕ}
     (hℓ : ℓ.Prime) (r : ℕ) {χ₀ : (ZMod N)ˣ →* ℂˣ}
     {f : CuspForm ((Gamma1 (N * ℓ ^ (r + 1))).map (mapGL ℝ)) k}
