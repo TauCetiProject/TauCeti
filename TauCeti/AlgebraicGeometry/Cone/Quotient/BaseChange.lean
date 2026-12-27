@@ -29,6 +29,11 @@ The compatibility with the affine lines is given by an isomorphism for each poin
 separately, as for the action on `[C/E]` itself (`coneQuotient.lineActionπIso`): its naturality in
 the point is not proved here.
 
+The morphism from `[g^* C / g^* E]` to the base change of `[C/E]` is
+`CategoryTheory.Over.addActionQuotient.baseChange`, and its compatibility with the projections from
+the cones is `CategoryTheory.Over.addActionQuotient.πCompBaseChangeIso`, with the form
+`CategoryTheory.Over.addActionQuotient.baseChangePointIso` on fibres.
+
 The statements are for any action of `𝕍(g^* F)` on `Spec_Y (⨁ₙ g^* Aₙ)` which is compatible with the
 given one (`TauCeti.CategoryTheory.AddModObj.IsCompatibleAlong`); by uniqueness this is the
 pulled-back action.
@@ -39,10 +44,8 @@ pulled-back action.
   `isCompatibleAlong_pullbackAction` and `smulVAddDistribClass_of_isCompatibleAlong`.
 * `TauCeti.AlgebraicGeometry.coneQuotient.baseChangeEquivalence`: the equivalence between
   `[g^* C / g^* E]` and the base change of `[C/E]`.
-* `TauCeti.AlgebraicGeometry.coneQuotient.πCompBaseChangeIso` and
-  `TauCeti.AlgebraicGeometry.coneQuotient.vertexCompBaseChangeIso`: its compatibility with the
-  projections and the vertices, with the forms `baseChangePointIso` and `baseChangeVertexIso` on
-  fibres.
+* `TauCeti.AlgebraicGeometry.coneQuotient.vertexCompBaseChangeIso`: its compatibility with the
+  vertices, with the form `baseChangeVertexIso` on fibres.
 * `TauCeti.AlgebraicGeometry.coneQuotient.baseChangeSmulIso`: its compatibility with the actions of
   the affine lines, on points of the cone.
 
@@ -58,7 +61,7 @@ universe u
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite
   Bicategory Pseudofunctor
 open _root_.AlgebraicGeometry (Scheme AffineSpace)
-open Over.addActionQuotient (point)
+open Over.addActionQuotient (point baseChange baseChangePointIso πCompBaseChangeIso)
 open scoped Pseudofunctor.StrongTrans
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.AddModObj
 
@@ -89,14 +92,14 @@ points of the latter over `T ⟶ Y` are the points of the former over `T ⟶ Y �
 def pullbackAction : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
     𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
   AddModObj.ofBijective (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
-    (bijective_map_comp_gradedRelativeSpecOverMap A g)
+    (bijective_map_comp_gradedRelativeSpecPullbackFst A g)
 
 /-- The projections from the base changes of `𝕍(F)` and of the cone are compatible with the
 pulled-back action. -/
 lemma isCompatibleAlong_pullbackAction :
     letI := pullbackAction F A g
     IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
-      (gradedRelativeSpecOverMap A g) :=
+      (gradedRelativeSpecPullbackFst A g) :=
   AddModObj.isCompatibleAlong_ofBijective _ _
 
 variable {F A g} in
@@ -104,9 +107,9 @@ variable {F A g} in
 lemma eq_pullbackAction (m : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A))
     (h : IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
-      (gradedRelativeSpecOverMap A g)) : m = pullbackAction F A g :=
+      (gradedRelativeSpecPullbackFst A g)) : m = pullbackAction F A g :=
   _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong
-    (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1) _ _ h
+    (fun T ↦ (bijective_map_comp_gradedRelativeSpecPullbackFst A g T).1) _ _ h
     (isCompatibleAlong_pullbackAction F A g)
 
 end Action
@@ -114,7 +117,7 @@ end Action
 variable {F A g} [AddModObj 𝕍(F) 𝐒(A)] [AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
   𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)]
   (h : IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
-    (gradedRelativeSpecOverMap A g))
+    (gradedRelativeSpecPullbackFst A g))
 
 include h in
 /-- If `𝕍(F)` acts on the cone by a morphism of cones, then so does its base change on the base
@@ -123,29 +126,19 @@ lemma smulVAddDistribClass_of_isCompatibleAlong
     [SMulVAddDistribClass (𝔸(PUnit.{u + 1}; X).asOver X) 𝕍(F) 𝐒(A)] :
     SMulVAddDistribClass (𝔸(PUnit.{u + 1}; Y).asOver Y) 𝕍((QuasicoherentSheaf.pullback g).obj F)
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
-  h.smulVAddDistribClass (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1)
+  h.smulVAddDistribClass (fun T ↦ (bijective_map_comp_gradedRelativeSpecPullbackFst A g T).1)
     (AffineSpace.asOverMap PUnit.{u + 1} g)
     (map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
-    (map_smul_comp_gradedRelativeSpecOverMap A g)
-
-/-- The morphism from the quotient stack `[g^* C / g^* E]` over `Y` to the base change along
-`g : Y ⟶ X` of the quotient stack `[C/E]`, for a cone `C` and `E = 𝕍(F)`. -/
-def baseChange : coneQuotient ((QuasicoherentSheaf.pullback g).obj F)
-    ((GradedQuasicoherentAlgebra.pullback g).obj A) ⟶
-      (Over.map g).op.toPseudofunctor.comp (coneQuotient F A) :=
-  Over.addActionQuotient.baseChange g h
-
-lemma baseChange_def : baseChange h = Over.addActionQuotient.baseChange g h :=
-  (rfl)
+    (map_smul_comp_gradedRelativeSpecPullbackFst A g)
 
 /-- **The quotient stack of a cone by a vector bundle commutes with base change**: the functors from
 the fibres of `[g^* C / g^* E]` over `T ⟶ Y` to the fibres of `[C/E]` over `T ⟶ Y ⟶ X` are
 equivalences. -/
 theorem isEquivalence_baseChange_app (T : Over Y) :
-    ((baseChange h).app (.mk (op T))).toFunctor.IsEquivalence :=
+    ((baseChange g h).app (.mk (op T))).toFunctor.IsEquivalence :=
   Over.addActionQuotient.isEquivalence_baseChange_app g h
     (isPullback_relativeSpecSymmetricAlgebraPullbackFst g F)
-    (isPullback_gradedRelativeSpecOverMap A g) T
+    (isPullback_gradedRelativeSpecPullbackFst A g) T
 
 /-- The equivalence between the quotient stack `[g^* C / g^* E]` and the base change of the quotient
 stack `[C/E]`. -/
@@ -155,38 +148,12 @@ def baseChangeEquivalence : Bicategory.Equivalence
     ((Over.map g).op.toPseudofunctor.comp (coneQuotient F A)) :=
   Over.addActionQuotient.baseChangeEquivalence g h
     (isPullback_relativeSpecSymmetricAlgebraPullbackFst g F)
-    (isPullback_gradedRelativeSpecOverMap A g)
+    (isPullback_gradedRelativeSpecPullbackFst A g)
 
-/-- The equivalence `baseChangeEquivalence` is given by `baseChange`. -/
+/-- The equivalence `baseChangeEquivalence` is given by `Over.addActionQuotient.baseChange`. -/
 @[simp]
-lemma baseChangeEquivalence_hom : (baseChangeEquivalence h).hom = baseChange h :=
+lemma baseChangeEquivalence_hom : (baseChangeEquivalence h).hom = baseChange g h :=
   Over.addActionQuotient.baseChangeEquivalence_hom g h _ _
-
-/-- **Compatibility with the projections from the cones.** The composite
-`g^* C ⟶ [g^* C / g^* E] ⟶ g^* [C/E]` is the base change of the projection `C ⟶ [C/E]`. -/
-def πCompBaseChangeIso :
-    Over.addActionQuotient.π 𝕍((QuasicoherentSheaf.pullback g).obj F)
-        𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) ≫ baseChange h ≅
-      ofPresheafMap (actionGroupoid.homPrecomp h).homX ≫
-        ofPresheafPrecomp (Over.map g) (yoneda.obj 𝐒(A)) ≫
-          (Over.map g).op.toPseudofunctor.whiskerLeft (Over.addActionQuotient.π 𝕍(F) 𝐒(A)) :=
-  Over.addActionQuotient.πCompBaseChangeIso g h
-
-/-- The component of `πCompBaseChangeIso` at a point: the equivalence sends the image in
-`[g^* C / g^* E]` of a point `t` of `g^* C` to the image in `[C/E]` of the point of `C` under
-`t`. -/
-def baseChangePointIso {T : Over Y}
-    (t : T ⟶ 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)) :
-    ((baseChange h).app (.mk (op T))).toFunctor.obj (point t) ≅
-      point (E := 𝕍(F)) ((Over.map g).map t ≫ gradedRelativeSpecOverMap A g) :=
-  Over.addActionQuotient.baseChangePointIso g h t
-
-lemma baseChangePointIso_def {T : Over Y}
-    (t : T ⟶ 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)) :
-    baseChangePointIso h t =
-      (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso h) (.mk (op T)))).app
-        ((ofPresheaf.objEquiv (op T)).symm t) :=
-  Over.addActionQuotient.baseChangePointIso_def g h t
 
 variable (g) in
 /-- The morphism from the final object `Y` of `Over Y` to the restriction along `Over.map g` of the
@@ -206,7 +173,7 @@ lemma unitPrecomp_app {T : Over Y} (t : T ⟶ 𝟙_ (Over Y)) :
 vertex and the equivalence is the base change of the vertex `X ⟶ [C/E]`. -/
 def vertexCompBaseChangeIso [IsIso A.obj.toMon.one] :
     vertex ((QuasicoherentSheaf.pullback g).obj F) ((GradedQuasicoherentAlgebra.pullback g).obj A) ≫
-        baseChange h ≅
+        baseChange g h ≅
       ofPresheafMap (unitPrecomp g) ≫ ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
         (Over.map g).op.toPseudofunctor.whiskerLeft (vertex F A) :=
   let π' := Over.addActionQuotient.π 𝕍((QuasicoherentSheaf.pullback g).obj F)
@@ -218,32 +185,33 @@ def vertexCompBaseChangeIso [IsIso A.obj.toMon.one] :
   have w : v' ≫ q = unitPrecomp g ≫ (Over.map g).op.whiskerLeft v := by
     ext T t
     obtain rfl := toUnit_unique (X := T.unop) t (toUnit _)
-    exact map_toUnit_comp_gradedRelativeSpecVertex_comp A g T.unop
-  let i : (ofPresheafMap v' ≫ π') ≫ baseChange h ≅ ofPresheafMap (unitPrecomp g) ≫
+    exact map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T.unop
+  let i : (ofPresheafMap v' ≫ π') ≫ baseChange g h ≅ ofPresheafMap (unitPrecomp g) ≫
       ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
         (Over.map g).op.toPseudofunctor.whiskerLeft
           (ofPresheafMap v ≫ Over.addActionQuotient.π 𝕍(F) 𝐒(A)) :=
-    ofPresheafMapCompPrecompIso (q := q) (πCompBaseChangeIso h) w
+    ofPresheafMapCompPrecompIso (q := q) (πCompBaseChangeIso g h) w
   let j : vertex ((QuasicoherentSheaf.pullback g).obj F)
       ((GradedQuasicoherentAlgebra.pullback g).obj A) ≅ ofPresheafMap v' ≫ π' :=
     eqToIso (vertex_def _ _)
-  Bicategory.whiskerRightIso j (baseChange h) ≪≫ i ≪≫ eqToIso (by rw [← vertex_def])
+  Bicategory.whiskerRightIso j (baseChange g h) ≪≫ i ≪≫ eqToIso (by rw [← vertex_def])
 
 /-- On fibres over `T`, the equivalence sends the vertex of `[g^* C / g^* E]` to
 the vertex of `[C/E]`. -/
 def baseChangeVertexIso [IsIso A.obj.toMon.one] (T : Over Y) :
-    ((baseChange h).app (.mk (op T))).toFunctor.obj (vertexObj
+    ((baseChange g h).app (.mk (op T))).toFunctor.obj (vertexObj
         ((QuasicoherentSheaf.pullback g).obj F) ((GradedQuasicoherentAlgebra.pullback g).obj A) T) ≅
       vertexObj F A ((Over.map g).obj T) :=
-  baseChangePointIso h _ ≪≫
-    eqToIso (congrArg point (map_toUnit_comp_gradedRelativeSpecVertex_comp A g T))
+  baseChangePointIso g h _ ≪≫ eqToIso (congrArg point
+    (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T))
 
 /-- The forward morphism of `baseChangeVertexIso` is that of `baseChangePointIso` at the vertex,
 followed by the identification of the image of the vertex over `Y` with the vertex over `X`. -/
 @[simp]
 lemma baseChangeVertexIso_hom [IsIso A.obj.toMon.one] (T : Over Y) :
-    (baseChangeVertexIso h T).hom = (baseChangePointIso h _).hom ≫
-      eqToHom (congrArg point (map_toUnit_comp_gradedRelativeSpecVertex_comp A g T)) :=
+    (baseChangeVertexIso h T).hom = (baseChangePointIso g h _).hom ≫
+      eqToHom (congrArg point
+        (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T)) :=
   (rfl)
 
 section LineAction
@@ -257,27 +225,29 @@ point `t` of `g^* C`, scaling by `a : T ⟶ 𝔸¹_Y` and then applying the equi
 equivalence and then scaling by the image of `a` in `𝔸¹_X`. -/
 def baseChangeSmulIso {T : Over Y} (a : T ⟶ 𝔸(PUnit.{u + 1}; Y).asOver Y)
     (t : T ⟶ 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)) :
-    ((baseChange h).app (.mk (op T))).toFunctor.obj
+    ((baseChange g h).app (.mk (op T))).toFunctor.obj
         (((lineAction ((QuasicoherentSheaf.pullback g).obj F)
           ((GradedQuasicoherentAlgebra.pullback g).obj A)).smul (U := T) a).obj (point t)) ≅
       ((lineAction F A).smul (U := (Over.map g).obj T)
           ((Over.map g).map a ≫ AffineSpace.asOverMap PUnit.{u + 1} g)).obj
-        (((baseChange h).app (.mk (op T))).toFunctor.obj (point t)) :=
-  ((baseChange h).app (.mk (op T))).toFunctor.mapIso (lineActionπIso _ _ a t) ≪≫
-    baseChangePointIso h (a • t) ≪≫
-    eqToIso (congrArg point (map_smul_comp_gradedRelativeSpecOverMap A g a t)) ≪≫
+        (((baseChange g h).app (.mk (op T))).toFunctor.obj (point t)) :=
+  ((baseChange g h).app (.mk (op T))).toFunctor.mapIso (lineActionπIso _ _ a t) ≪≫
+    baseChangePointIso g h (a • t) ≪≫
+    eqToIso (congrArg point (map_smul_comp_gradedRelativeSpecPullbackFst A g a t)) ≪≫
     (lineActionπIso F A _ _).symm ≪≫
-    ((lineAction F A).smul (U := (Over.map g).obj T) _).mapIso (baseChangePointIso h t).symm
+    ((lineAction F A).smul (U := (Over.map g).obj T) _).mapIso (baseChangePointIso g h t).symm
 
+/-- The isomorphism `baseChangeSmulIso` as the composite of its factors. -/
 lemma baseChangeSmulIso_def {T : Over Y} (a : T ⟶ 𝔸(PUnit.{u + 1}; Y).asOver Y)
     (t : T ⟶ 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)) :
     baseChangeSmulIso h a t =
-      ((baseChange h).app (.mk (op T))).toFunctor.mapIso (lineActionπIso _ _ a t) ≪≫
-        baseChangePointIso h (a • t) ≪≫
-        eqToIso (congrArg point (map_smul_comp_gradedRelativeSpecOverMap A g a t)) ≪≫
+      ((baseChange g h).app (.mk (op T))).toFunctor.mapIso (lineActionπIso _ _ a t) ≪≫
+        baseChangePointIso g h (a • t) ≪≫
+        eqToIso (congrArg point (map_smul_comp_gradedRelativeSpecPullbackFst A g a t)) ≪≫
         (lineActionπIso F A _ _).symm ≪≫
-        ((lineAction F A).smul (U := (Over.map g).obj T) _).mapIso (baseChangePointIso h t).symm :=
-  (rfl)
+        ((lineAction F A).smul (U := (Over.map g).obj T) _).mapIso
+          (baseChangePointIso g h t).symm := by
+  rw [baseChangeSmulIso]
 
 end LineAction
 

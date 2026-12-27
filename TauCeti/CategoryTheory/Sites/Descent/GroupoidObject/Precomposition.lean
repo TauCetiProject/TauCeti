@@ -46,7 +46,6 @@ variable {C : Type u} [Category.{v} C] {D : Type u₁} [Category.{v₁} D] (P : 
 
 /-- The identity functor from the fibre of the restriction of `toPseudofunctor G` along `P` to the
 fibre of `toPseudofunctor (G.precomp P)`. -/
-@[expose]
 def precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
     (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a ⥤
       (toPseudofunctor.{w'} (G.precomp P)).obj a where
@@ -57,20 +56,13 @@ def precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
 
 instance isEquivalence_precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
     (precompFiberFunctor.{w'} P G a).IsEquivalence where
-  faithful := ⟨fun {x y} _ _ h ↦ Fiber.Hom.ext (x := x) (y := y) (congrArg Fiber.Hom.arr h :)⟩
+  faithful := ⟨fun {x y} φ ψ h ↦ by
+    -- `precompFiberFunctor` keeps the underlying arrow by definition
+    have harr : ((precompFiberFunctor P G a).map φ).arr = ((precompFiberFunctor P G a).map ψ).arr :=
+      congrArg Fiber.Hom.arr h
+    exact Fiber.Hom.ext (x := x) (y := y) harr⟩
   full := ⟨fun φ ↦ ⟨⟨φ.arr, φ.s_arr, φ.t_arr⟩, rfl⟩⟩
   essSurj := ⟨fun x ↦ ⟨⟨x.as⟩, ⟨Iso.refl _⟩⟩⟩
-
-variable {G} in
-/-- The 2-morphisms of the pseudofunctor of `G` given by equalities of arrows are identity
-arrows. -/
-lemma toPseudofunctor_map₂_app_arr {a b : LocallyDiscrete Cᵒᵖ} {f g : a ⟶ b} (η : f ⟶ g)
-    (x : (toPseudofunctor.{w'} G).obj a) :
-    (((toPseudofunctor.{w'} G).map₂ η).toNatTrans.app x).arr =
-      G.e.app b.as (((toPseudofunctor.{w'} G).map f).toFunctor.obj x).as := by
-  obtain rfl : f = g := LocallyDiscrete.eq_of_hom η
-  rw [Subsingleton.elim η (𝟙 f), PrelaxFunctor.map₂_id]
-  exact toPseudofunctor_id_arr _
 
 /-- The strong transformation from the restriction along `P` of the pseudofunctor of `G` to the
 pseudofunctor of the restriction of `G`. It is the identity on fibres. -/
@@ -107,9 +99,7 @@ instance isEquivalence_precompToPseudofunctor_app (a : LocallyDiscrete Dᵒᵖ) 
   isEquivalence_precompFiberFunctor P G a
 
 /-- The restriction along `P` of the pseudofunctor of `G` is equivalent to the pseudofunctor of the
-restriction of `G`. It is exposed so that the values of its inverse can be compared with those of
-the chosen quasi-inverses of the fibre functors. -/
-@[expose]
+restriction of `G`. -/
 noncomputable def precompToPseudofunctorEquivalence :
     Bicategory.Equivalence (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G))
       (toPseudofunctor.{w'} (G.precomp P)) :=
@@ -135,16 +125,11 @@ the pseudofunctor of `G` to the inclusion for the restriction of `G`. -/
 def ofPresheafPrecompCompPrecompToPseudofunctorIso :
     ofPresheafPrecomp.{w'} P G.X ≫ P.op.toPseudofunctor.whiskerLeft (ofObjects G) ≫
       precompToPseudofunctor P G ≅ ofObjects (G.precomp P) := by
-  refine StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
-    (fun x ↦ Iso.refl (⟨ofPresheaf.objEquiv a.as x⟩ : Fiber.{w'} (G.precomp P) a.as))
-    fun φ ↦ (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
-      Fiber.hom_ext <| (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
-        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq f rfl)).symm)
-  · exact Fiber.hom_ext ((ofObjectsFunctor_map_arr (G := G) _).trans
-      (ofObjectsFunctor_map_arr (G := G.precomp P) φ).symm)
+  refine strongTransIsoMk (fun _ _ ↦ rfl) (fun a M N φ ↦ ?_) (fun f x ↦ ?_)
+  · exact (ofObjectsFunctor_map_arr (G := G) _).trans
+      (ofObjectsFunctor_map_arr (G := G.precomp P) φ).symm
   · -- the naturality isomorphisms of all four strong transformations are identity arrows
-    refine (ofObjects_naturality_hom_app_arr (G := G.precomp P) f x).trans (Eq.symm ?_)
+    refine Eq.trans ?_ (ofObjects_naturality_hom_app_arr (G := G.precomp P) f x).symm
     rw [StrongTrans.comp_naturality_hom_app]
     refine (toPseudofunctor_comp_arr_of_left (G := G.precomp P) _
       (ofObjectsFunctor_map_arr (G := G) _)).trans ?_

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
-public import TauCeti.CategoryTheory.Comma.Over.Cartesian
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Points of a base change of a relative spectrum
@@ -55,10 +55,11 @@ def relativeSpecOverMap {A : QuasicoherentAlgebra X} {B : QuasicoherentAlgebra Y
     (b : (QuasicoherentAlgebra.pullback g).obj A ⟶ B) :
     (Over.map g).obj ((MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj (op B))) ⟶
       (MorphismProperty.Over.forget _ _ X).obj ((relativeSpec X).obj (op A)) :=
-  Over.homMk (CommMon.relativeSpecMap b.hom ≫ relativeSpecPullbackFst A g)
-    ((Category.assoc _ _ _).trans
-      ((congrArg (_ ≫ ·) (relativeSpecPullbackFst_relativeSpecToBase A g)).trans
-        (CommMon.relativeSpecMap_relativeSpecToBase_assoc _ _)))
+  Over.homMk (CommMon.relativeSpecMap b.hom ≫ relativeSpecPullbackFst A g) <| by
+    -- the structure morphisms of the relative spectra are `relativeSpecToBase` by definition
+    change (CommMon.relativeSpecMap b.hom ≫ relativeSpecPullbackFst A g) ≫
+      A.obj.relativeSpecToBase = B.obj.relativeSpecToBase ≫ g
+    simp
 
 variable {A : QuasicoherentAlgebra X} {B : QuasicoherentAlgebra Y}
   (b : (QuasicoherentAlgebra.pullback g).obj A ⟶ B)
@@ -82,9 +83,7 @@ lemma relativeSpecOverMap_comp {B' : QuasicoherentAlgebra Y} (c : B ⟶ B') :
 lemma isPullback_relativeSpecOverMap [IsIso b] :
     IsPullback (relativeSpecOverMap b).left B.obj.relativeSpecToBase A.obj.relativeSpecToBase
       g := by
-  have : IsIso (CommMon.relativeSpecMap b.hom) :=
-    inferInstanceAs (IsIso (((relativeSpec Y ⋙ MorphismProperty.Over.forget _ _ Y ⋙
-      Over.forget Y).map b.op)))
+  have : IsIso b.hom := (ObjectProperty.ι _).map_isIso b
   rw [relativeSpecOverMap_left]
   have h := (IsPullback.of_horiz_isIso ⟨(CommMon.relativeSpecMap_relativeSpecToBase b.hom).trans
     (Category.comp_id _).symm⟩).paste_horiz
@@ -99,6 +98,22 @@ lemma bijective_map_comp_relativeSpecOverMap [IsIso b] (T : Over Y) :
         (Over.map g).map t ≫ relativeSpecOverMap b :=
   Over.bijective_map_comp_of_isPullback _ (isPullback_relativeSpecOverMap g b) T
 
+/-- The algebra map of the composite of a morphism `s : T ⟶ Spec_Y B` with the two factors of
+`relativeSpecOverMap b`, by naturality of the universal property of relative Spec in the algebra and
+its compatibility with base change. -/
+private lemma relativeSpecHomEquiv_comp_relativeSpecMap_comp_relativeSpecPullbackFst
+    {T : Scheme.{u}} {q : T ⟶ Y}
+    (s : {s : T ⟶ B.obj.relativeSpec // s ≫ B.obj.relativeSpecToBase = q}) :
+    A.obj.relativeSpecHomEquiv (q ≫ g)
+        ⟨(s.val ≫ CommMon.relativeSpecMap b.hom) ≫ relativeSpecPullbackFst A g, by
+          simp [reassoc_of% s.property]⟩ =
+      QuasicoherentAlgebra.pullbackHomEquiv g A q.pushforwardStructureAlgebra
+        (b.hom ≫ B.obj.relativeSpecHomEquiv q s) ≫
+          (q.pushforwardStructureAlgebraCompIso g).hom := by
+  rw [← CommMon.relativeSpecHomEquiv_comp_relativeSpecMap]
+  exact relativeSpecHomEquiv_comp_relativeSpecPullbackFst A g
+    ⟨s.val ≫ CommMon.relativeSpecMap b.hom, by simp [s.property]⟩
+
 /-- The algebra map `A ⟶ (q ≫ g)_* 𝒪_T` of the image in `Spec_X A` of a point `t` of `Spec_Y B` over
 `q : T ⟶ Y` is the transpose of `b` followed by the algebra map `B ⟶ q_* 𝒪_T` of `t`. -/
 lemma relativeSpecHomIso_hom_app_app_map_comp_relativeSpecOverMap {T : Over Y}
@@ -108,15 +123,13 @@ lemma relativeSpecHomIso_hom_app_app_map_comp_relativeSpecOverMap {T : Over Y}
       QuasicoherentAlgebra.pullbackHomEquiv g A T.hom.pushforwardStructureAlgebra
         (b.hom ≫ ((relativeSpecHomIso Y).hom.app (op B)).app (op T) t) ≫
           (T.hom.pushforwardStructureAlgebraCompIso g).hom := by
-  rw [relativeSpecHomIso_hom_app_app, relativeSpecHomIso_hom_app_app]
-  have h := relativeSpecHomEquiv_comp_relativeSpecPullbackFst A g (q := T.hom)
-    ⟨t.left ≫ CommMon.relativeSpecMap b.hom, by
-      exact (Category.assoc _ _ _).trans ((congrArg (t.left ≫ ·)
-        (CommMon.relativeSpecMap_relativeSpecToBase b.hom)).trans (Over.w t))⟩
-  have h' := CommMon.relativeSpecHomEquiv_comp_relativeSpecMap b.hom ⟨t.left, Over.w t⟩
-  refine Eq.trans (congrArg _ (Subtype.ext ?_)) (h.trans ?_)
-  · exact (Category.assoc _ _ _).symm
-  · exact congrArg (fun k ↦ QuasicoherentAlgebra.pullbackHomEquiv g A _ k ≫ _) h'
+  have ht : ((Over.map g).map t ≫ relativeSpecOverMap b).left =
+      (t.left ≫ CommMon.relativeSpecMap b.hom) ≫ relativeSpecPullbackFst A g := by
+    rw [Over.comp_left, Over.map_map_left, relativeSpecOverMap_left]
+    exact (Category.assoc _ _ _).symm
+  simp only [relativeSpecHomIso_hom_app_app, ht]
+  exact relativeSpecHomEquiv_comp_relativeSpecMap_comp_relativeSpecPullbackFst g b
+    ⟨t.left, Over.w t⟩
 
 end
 

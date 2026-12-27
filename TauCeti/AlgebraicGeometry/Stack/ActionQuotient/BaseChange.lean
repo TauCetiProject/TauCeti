@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
-public import TauCeti.CategoryTheory.Comma.Over.Cartesian
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 
@@ -106,12 +106,12 @@ theorem isEquivalence_baseChange_app (h : IsCompatibleAlong p q)
     (hp : IsPullback p.left E'.hom E.hom g) (hq : IsPullback q.left C'.hom C.hom g)
     (T : Over S') : ((baseChange g h).app (.mk (op T))).toFunctor.IsEquivalence :=
   TauCeti.Stack.quotient.isEquivalence_mapAlong_app _ _ _ _
-    (GroupoidObject.Hom.isLocalEquivalence_of_bijective _
+    (GroupoidObject.Hom.isLocalEquivalence_of_bijective _ _
       (actionGroupoid.bijective_homPrecomp_homX_app h
         (Over.bijective_map_comp_of_isPullback q hq))
       (actionGroupoid.bijective_homPrecomp_homR_app h
         (Over.bijective_map_comp_of_isPullback p hp)
-        (Over.bijective_map_comp_of_isPullback q hq)) _) T
+        (Over.bijective_map_comp_of_isPullback q hq))) T
 
 /-- The equivalence between the quotient stack `[C'/E']` of the base changes and the base change of
 the quotient stack `[C/E]`. -/

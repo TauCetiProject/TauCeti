@@ -42,42 +42,11 @@ is the compatibility of quotient stacks with base change.
 
 public section
 
-universe w v' u' v u
+universe w v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor
 open scoped Pseudofunctor.StrongTrans
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.GroupoidObject
-
-namespace CategoryTheory.Pseudofunctor.StrongTrans
-
-/-- The restriction of a locally essentially surjective strong transformation along a cocontinuous
-functor is locally essentially surjective. -/
-lemma isLocallyEssSurj_whiskerLeft {C : Type u} [Category.{v} C] {D : Type u} [Category.{v} D]
-    {J : GrothendieckTopology C} (K : GrothendieckTopology D) (P : D ⥤ C) [P.IsCocontinuous K J]
-    {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : F ⟶ G) [η.IsLocallyEssSurj J] :
-    (P.op.toPseudofunctor.whiskerLeft η).IsLocallyEssSurj K where
-  exists_covering_lift {U} y := by
-    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) (U := P.obj U) y
-    exact ⟨R.functorPullback P, P.cover_lift K J hR, fun V f hf ↦ h (P.map f) hf⟩
-
-end CategoryTheory.Pseudofunctor.StrongTrans
-
-namespace TauCeti.CategoryTheory.GroupoidObject.Hom
-
-/-- A morphism of groupoid objects which is bijective on sections is a local equivalence for every
-topology. -/
-lemma isLocalEquivalence_of_bijective {C : Type u} [Category.{v} C] {G G' : GroupoidObject.{w} C}
-    (F : Hom G G') (hX : ∀ U, Function.Bijective (F.homX.app U))
-    (hR : ∀ U, Function.Bijective (F.homR.app U)) (J : GrothendieckTopology C) :
-    F.IsLocalEquivalence J := by
-  have hF : F.IsRestriction := F.isRestriction_iff.2 fun U x y r' hs ht ↦ by
-    obtain ⟨r, rfl⟩ := (hR U).2 r'
-    exact ⟨r, ⟨rfl, (hX U).1 ((F.s_homR r).symm.trans hs), (hX U).1 ((F.t_homR r).symm.trans ht)⟩,
-      fun q hq ↦ (hR U).1 hq.1⟩
-  have := Presheaf.isLocallySurjective_of_surjective J F.homX fun U ↦ (hX U).2
-  exact hF.isLocalEquivalence
-
-end TauCeti.CategoryTheory.GroupoidObject.Hom
 
 namespace TauCeti.Stack.quotient
 
@@ -111,10 +80,12 @@ def ofObjectsCompToPrecompIso :
       ofPresheafMap F.homX ≫ ofPresheafPrecomp P G.X ≫
         P.op.toPseudofunctor.whiskerLeft (ofObjects G) :=
   let E := precompToPseudofunctorEquivalence.{max (w + 1) u v} P G
+  let u : precompToPseudofunctor P G ≫ E.inv ≅ 𝟙 _ :=
+    whiskerRightIso (eqToIso (precompToPseudofunctorEquivalence_hom P G).symm) E.inv ≪≫ E.unit.symm
   (α_ _ _ _).symm ≪≫ whiskerRightIso (F.ofObjectsCompToPseudofunctorMapIso ≪≫
       whiskerLeftIso _ (ofPresheafPrecompCompPrecompToPseudofunctorIso P G).symm) E.inv ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
-      whiskerLeftIso _ E.unit.symm ≪≫ ρ_ _))
+      whiskerLeftIso _ u ≪≫ ρ_ _))
 
 /-- The strong transformation from the prestack of `G'` to the restriction along `P` of the quotient
 stack `[X/R]`, induced by a morphism `F` from `G'` to the restriction of `G`. -/

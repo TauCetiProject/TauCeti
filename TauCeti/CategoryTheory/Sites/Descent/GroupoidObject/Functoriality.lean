@@ -106,11 +106,7 @@ variable (G) in
 /-- The strong transformation induced by the identity morphism is the identity. -/
 def toPseudofunctorMapId :
     (Hom.id G).toPseudofunctorMap.{w'} ≅ 𝟙 (toPseudofunctor.{w'} G) := by
-  refine StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
-      (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
-        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq _ rfl)).symm)
+  refine strongTransIsoMk (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun f x ↦ ?_)
   rw [toPseudofunctorMap_naturality_hom_app_arr]
   simp
 
@@ -119,15 +115,11 @@ transformations. -/
 def toPseudofunctorMapComp (F' : Hom G' G'') :
     (F.comp F').toPseudofunctorMap.{w'} ≅
       F.toPseudofunctorMap.{w'} ≫ F'.toPseudofunctorMap.{w'} := by
-  refine StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
-      (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
-        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq _ rfl)).symm)
+  refine strongTransIsoMk (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun f x ↦ ?_)
   rw [toPseudofunctorMap_naturality_hom_app_arr, StrongTrans.comp_naturality_hom_app]
-  refine (toPseudofunctor_comp_arr_of_left _
+  refine Eq.symm ((toPseudofunctor_comp_arr_of_left _
     ((toPseudofunctorMap_app_toFunctor_map_arr F' _).trans ((congrArg _
-    (toPseudofunctorMap_naturality_hom_app_arr F f x)).trans (F'.homR_e _)))).trans ?_
+    (toPseudofunctorMap_naturality_hom_app_arr F f x)).trans (F'.homR_e _)))).trans ?_)
   rw [toPseudofunctorMap_naturality_hom_app_arr]
   exact congrArg (fun y ↦ G''.e.app _ (F'.homX.app _ y)) <|
     (toPseudofunctor_map_obj_as f _).trans <|
@@ -138,18 +130,13 @@ def toPseudofunctorMapComp (F' : Hom G' G'') :
 `X` and `X'`: it restricts to the morphism of discrete pseudofunctors induced by `X ⟶ X'`. -/
 def ofObjectsCompToPseudofunctorMapIso :
     ofObjects.{w'} G ≫ F.toPseudofunctorMap ≅ ofPresheafMap F.homX ≫ ofObjects G' := by
-  refine StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
-    (fun x ↦ Iso.refl (⟨F.homX.app a.as (ofPresheaf.objEquiv a.as x)⟩ : Fiber.{w'} G' a.as))
-    fun φ ↦ (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
-      Fiber.hom_ext <| (toPseudofunctor_comp_arr_of_left _ rfl).trans <| Eq.trans ?_
-        (toPseudofunctor_comp_arr_of_right _ (toPseudofunctor_map_map_arr_of_eq f rfl)).symm)
-  · exact Fiber.hom_ext (((congrArg (F.homR.app _) (ofObjectsFunctor_map_arr φ)).trans
-      (F.homR_e _)).trans (ofObjectsFunctor_map_arr (G := G')
-        (((ofPresheafMap.{w'} F.homX).app a).toFunctor.map φ)).symm)
+  refine strongTransIsoMk (fun _ _ ↦ rfl) (fun a M N φ ↦ ?_) (fun f x ↦ ?_)
+  · exact ((congrArg (F.homR.app _) (ofObjectsFunctor_map_arr φ)).trans (F.homR_e _)).trans
+      (ofObjectsFunctor_map_arr (G := G')
+        (((ofPresheafMap.{w'} F.homX).app a).toFunctor.map φ)).symm
   · rw [ofPresheafMap_comp_ofObjects_naturality_hom_app_arr, StrongTrans.comp_naturality_hom_app]
-    refine (Eq.trans (toPseudofunctor_comp_arr_of_left _ <| (congrArg (F.homR.app _)
-      (ofObjects_naturality_hom_app_arr f x)).trans (F.homR_e _)) ?_).symm
+    refine (toPseudofunctor_comp_arr_of_left _ <| (congrArg (F.homR.app _)
+      (ofObjects_naturality_hom_app_arr f x)).trans (F.homR_e _)).trans ?_
     exact (toPseudofunctorMap_naturality_hom_app_arr F f _).trans
       (congrArg (fun y ↦ G'.e.app _ (F.homX.app _ y)) (toPseudofunctor_map_obj_as f _))
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Ring
-public import TauCeti.CategoryTheory.Comma.Over.Cartesian
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Points of a base change of an affine space
@@ -55,7 +55,10 @@ lemma homAsOverEquiv_map_comp_asOverMap {T : Over Y} (t : T ⟶ 𝔸(n; Y).asOve
     homAsOverEquiv ((Over.map g).obj T) ((Over.map g).map t ≫ asOverMap n g) i =
       homAsOverEquiv T t i := by
   rw [homAsOverEquiv_apply, homAsOverEquiv_apply]
-  exact (congrArg t.left.appTop (map_appTop_coord g i) :)
+  -- the underlying scheme of `𝔸(n; Y).asOver Y` is `𝔸(n; Y)` by definition
+  let t' : T.left ⟶ 𝔸(n; Y) := t.left
+  change (t' ≫ map n g).appTop (coord X i) = t'.appTop (coord Y i)
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, map_appTop_coord]
 
 open scoped CommRingObj in
 /-- The projection `𝔸ⁿ_Y ⟶ 𝔸ⁿ_X` maps the zero section to the zero section. -/

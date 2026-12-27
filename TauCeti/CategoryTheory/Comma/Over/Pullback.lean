@@ -87,8 +87,10 @@ forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
 A morphism over `S'` to the base change of an object over `S` is determined by its composite with
-the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism `t : T ⟶ S'` lifts to the
-base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`), and every morphism over `S` to the
+original object arises in this way (`CategoryTheory.Over.bijective_map_comp_of_isPullback`). A
+morphism `t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts
+to `X`
 (`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
@@ -138,6 +140,19 @@ theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over 
     (h : x.left ≫ g = y.left ≫ g) : x = y := by
   ext1
   exact hg.hom_ext h ((Over.w x).trans (Over.w y).symm)
+
+/-- If the square given by a morphism `q` from `B` over `Y` to `A` over `X` is cartesian, then the
+points of `B` over `T : Over Y` are the points of `A` over `T`, regarded as an object over `X`. No
+pullback functor is chosen; for the chosen pullbacks this is the adjunction between `Over.map g` and
+`Over.pullback g`. -/
+lemma bijective_map_comp_of_isPullback {X Y : C} {g : Y ⟶ X} {B : Over Y} {A : Over X}
+    (q : (Over.map g).obj B ⟶ A) (h : IsPullback q.left B.hom A.hom g) (T : Over Y) :
+    Function.Bijective fun t : T ⟶ B ↦ (Over.map g).map t ≫ q := by
+  refine ⟨fun t t' ht ↦ hom_ext_of_isPullback h ?_, fun s ↦ ?_⟩
+  · simpa using congrArg CommaMorphism.left ht
+  · refine ⟨Over.homMk (h.lift s.left T.hom (Over.w s)) (h.lift_snd _ _ _), ?_⟩
+    ext
+    simp
 
 section PullbackCompMap
 

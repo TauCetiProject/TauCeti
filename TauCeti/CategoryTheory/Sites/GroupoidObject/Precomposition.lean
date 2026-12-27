@@ -87,6 +87,7 @@ sends a point `x` of `X'` to `P.map x ≫ q`, and an arrow `(e, x)` to
 @[expose]
 def homPrecomp (h : IsCompatibleAlong p q) :
     GroupoidObject.Hom (actionGroupoid E' X') ((actionGroupoid E X).precomp P) where
+  -- As for `actionGroupoid`, `show` unfolds sections of representable presheaves to morphisms.
   homX :=
     { app U := ↾fun x : unop U ⟶ X' ↦ P.map x ≫ q
       naturality U V φ := by
@@ -101,7 +102,6 @@ def homPrecomp (h : IsCompatibleAlong p q) :
             (P.map ((φ.unop ≫ r) ≫ snd E' X') ≫ q) =
           P.map φ.unop ≫ lift (P.map (r ≫ fst E' X') ≫ p) (P.map (r ≫ snd E' X') ≫ q) by
           simp [comp_lift] }
-  -- As for `actionGroupoid`, `show` unfolds sections of representable presheaves to morphisms.
   s_homR U := fun (r : unop U ⟶ E' ⊗ X') ↦
     show lift (P.map (r ≫ fst E' X') ≫ p) (P.map (r ≫ snd E' X') ≫ q) ≫ snd E X =
       P.map (r ≫ snd E' X') ≫ q by simp

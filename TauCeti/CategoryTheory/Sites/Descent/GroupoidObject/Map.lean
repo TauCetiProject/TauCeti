@@ -23,6 +23,8 @@ objects.
 
 * `TauCeti.CategoryTheory.GroupoidObject.strongTransMk`: the strong transformation to the
   pseudofunctor of `G` given by functors that commute strictly with restriction.
+* `TauCeti.CategoryTheory.GroupoidObject.strongTransIsoMk`: the isomorphism between two strong
+  transformations to the pseudofunctor of `G` with the same underlying sections.
 * `TauCeti.CategoryTheory.GroupoidObject.ofObjects G`: the strong transformation from the discrete
   pseudofunctor of `X` to the pseudofunctor of `G`, the identity on objects.
 
@@ -59,6 +61,16 @@ lemma toPseudofunctor_mapComp_hom_app_arr {a b c : LocallyDiscrete Cᵒᵖ} (f :
       G.e.app c.as (((toPseudofunctor.{w'} G).map (f ≫ g)).toFunctor.obj x).as := by
   rw [← mapComp'_eq_mapComp, toPseudofunctor_mapComp', eqToIso.hom]
   exact (congrArg Fiber.Hom.arr (Cat.eqToHom_app _ _ _ x)).trans (toPseudofunctor_eqToHom_arr _)
+
+/-- The 2-morphisms of the pseudofunctor of `G` given by equalities of arrows are identity
+arrows. -/
+lemma toPseudofunctor_map₂_app_arr {a b : LocallyDiscrete Cᵒᵖ} {f g : a ⟶ b} (η : f ⟶ g)
+    (x : (toPseudofunctor.{w'} G).obj a) :
+    (((toPseudofunctor.{w'} G).map₂ η).toNatTrans.app x).arr =
+      G.e.app b.as (((toPseudofunctor.{w'} G).map f).toFunctor.obj x).as := by
+  obtain rfl : f = g := LocallyDiscrete.eq_of_hom η
+  rw [Subsingleton.elim η (𝟙 f), PrelaxFunctor.map₂_id]
+  exact toPseudofunctor_id_arr _
 
 /-- Precomposition with an identity arrow does not change the underlying arrow. -/
 lemma toPseudofunctor_comp_arr_of_left {a : LocallyDiscrete Cᵒᵖ}
@@ -168,6 +180,29 @@ lemma strongTransMk_naturality_hom_toNatTrans_app_arr {a b : LocallyDiscrete C�
   strongTransMkNatIso_hom_app_arr app hobj hmap f M
 
 end StrongTransMk
+
+/-- Two strong transformations to the pseudofunctor of `G` are isomorphic if they have the same
+underlying sections of `X` on objects and of `R` on morphisms, and their naturality isomorphisms
+have the same underlying sections of `R`. The components of the isomorphism are identity arrows. -/
+def strongTransIsoMk {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
+    {α β : F ⟶ toPseudofunctor.{w'} G}
+    (hobj : ∀ (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a),
+      ((α.app a).toFunctor.obj M).as = ((β.app a).toFunctor.obj M).as)
+    (hmap : ∀ (a : LocallyDiscrete Cᵒᵖ) {M N : F.obj a} (φ : M ⟶ N),
+      ((α.app a).toFunctor.map φ).arr = ((β.app a).toFunctor.map φ).arr)
+    (hnat : ∀ {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (M : F.obj a),
+      ((α.naturality f).hom.toNatTrans.app M).arr = ((β.naturality f).hom.toNatTrans.app M).arr) :
+    α ≅ β :=
+  have harr (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :=
+    toPseudofunctor_eqToHom_arr (G := G) (Fiber.ext (hobj a M))
+  StrongTrans.isoMk
+    (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun M ↦ eqToIso (Fiber.ext (hobj a M)))
+      fun {M N} φ ↦ Fiber.hom_ext <| (toPseudofunctor_comp_arr_of_right _ (harr a N)).trans <|
+        (hmap a φ).trans (toPseudofunctor_comp_arr_of_left _ (harr a M)).symm))
+    (fun {a b} f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun M ↦ Fiber.hom_ext <|
+      (toPseudofunctor_comp_arr_of_left _ (harr b _)).trans <| (hnat f M).symm.trans
+        (toPseudofunctor_comp_arr_of_right _
+          (toPseudofunctor_map_map_arr_of_eq f (harr a M))).symm)
 
 variable (G) in
 /-- The functor from the discrete category on the sections of `X` over `U` to the groupoid of

@@ -20,8 +20,10 @@ the actions, without any assumption that `P` preserves products.
 The main example is the functor `Over.map g : Over Y ⥤ Over X` for a morphism `g : Y ⟶ X`, which
 does not preserve products, with `E'` and `X'` the base changes of `E` and `X`. There a point of
 `E'` over `T ⟶ Y` is the same as a point of `E` over the composite `T ⟶ Y ⟶ X`. If the points of
-`X'` over `T` are in this way the points of `X` over `P.obj T`, there is a unique action of `E'` on
-`X'` which is compatible with that of `E`: the pulled-back action.
+`X'` over `T` inject in this way into the points of `X` over `P.obj T`, there is at most one action
+of `E'` on `X'` which is compatible with that of `E`. If they are the points of `X` over `P.obj T`,
+`E` is a group object and `p` is additive on points, then such an action exists: the pulled-back
+action.
 
 ## Main declarations
 
@@ -64,13 +66,12 @@ lemma _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong [AddMonObj E'] [A
     (hq : ∀ T : D, Function.Injective fun x : T ⟶ X' ↦ P.map x ≫ q)
     (m₁ m₂ : AddModObj E' X') (h₁ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₁ _ _ p q)
     (h₂ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₂ _ _ p q) : m₁ = m₂ := by
-  refine _root_.CategoryTheory.AddModObj.ext _ _ (hq _ ?_)
-  have e₁ := @IsCompatibleAlong.map_vadd _ _ _ _ _ _ _ _ _ _ _ _ m₁ _ _ p q h₁ _
-    (fst E' X') (snd E' X')
-  have e₂ := @IsCompatibleAlong.map_vadd _ _ _ _ _ _ _ _ _ _ _ _ m₂ _ _ p q h₂ _
-    (fst E' X') (snd E' X')
-  simp only [Hom.vadd_def, lift_fst_snd, Category.id_comp] at e₁ e₂
-  exact e₁.trans e₂.symm
+  -- compatibility at the universal point determines the action morphism
+  have key (m : AddModObj E' X') (h : IsCompatibleAlong p q) :
+      P.map m.vadd ≫ q = (P.map (fst E' X') ≫ p) +ᵥ (P.map (snd E' X') ≫ q) := by
+    simpa only [Hom.vadd_def, lift_fst_snd, Category.id_comp] using
+      h.map_vadd (fst E' X') (snd E' X')
+  exact _root_.CategoryTheory.AddModObj.ext _ _ (hq _ ((key m₁ h₁).trans (key m₂ h₂).symm))
 
 section OfBijective
 
@@ -120,6 +121,8 @@ noncomputable def ofBijective
       whiskerLeft_snd, h', hp, associator_hom_fst, reassoc_of% h, map_comp_ofBijectiveVadd_comp,
       lift_fst, lift_snd, add_vadd]
 
+/-- The morphisms `p` and `q` are compatible with the action of `E` on `X` and the pulled-back
+action `ofBijective hp hq` of `E'` on `X'`. -/
 lemma isCompatibleAlong_ofBijective
     (hp : ∀ {T : D} (a b : T ⟶ E'), P.map (a + b) ≫ p = P.map a ≫ p + P.map b ≫ p)
     (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :

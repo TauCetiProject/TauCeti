@@ -49,20 +49,12 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X)
 
-/-- The projection `𝕍(g^* F) ⟶ 𝕍(F)` is the morphism of relative spectra over `g` given by the
-isomorphism `g^* (Sym F) ≅ Sym (g^* F)`. -/
-lemma relativeSpecSymmetricAlgebraPullbackFst_eq_relativeSpecOverMap :
-    relativeSpecSymmetricAlgebraPullbackFst g F =
-      relativeSpecOverMap (pullbackSymmetricAlgebraIso g F).hom :=
-  Over.OverMorphism.ext <| (relativeSpecSymmetricAlgebraPullbackFst_left g F).trans
-    (relativeSpecOverMap_left g _).symm
-
 /-- `𝕍(g^* F)` is the base change of `𝕍(F)`. -/
 lemma isPullback_relativeSpecSymmetricAlgebraPullbackFst :
     IsPullback (relativeSpecSymmetricAlgebraPullbackFst g F).left
       ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F)).obj.relativeSpecToBase
       ((symmetricAlgebra X).obj F).obj.relativeSpecToBase g := by
-  rw [relativeSpecSymmetricAlgebraPullbackFst_eq_relativeSpecOverMap]
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
   exact isPullback_relativeSpecOverMap g _
 
 /-- The points of `𝕍(g^* F)` over `T ⟶ Y` are the points of `𝕍(F)` over `T ⟶ Y ⟶ X`. -/
@@ -70,7 +62,7 @@ lemma bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst (T : Over Y) :
     Function.Bijective fun t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
         (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F)))) ↦
       (Over.map g).map t ≫ relativeSpecSymmetricAlgebraPullbackFst g F := by
-  rw [relativeSpecSymmetricAlgebraPullbackFst_eq_relativeSpecOverMap]
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
   exact bijective_map_comp_relativeSpecOverMap g _ T
 
 /-- **The group structure commutes with base change.** The projection `𝕍(g^* F) ⟶ 𝕍(F)` is additive
@@ -112,12 +104,12 @@ theorem map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst {T : Over Y}
   have h : relativeSpecSymmetricAlgebraPullbackFst g F =
       (Over.map g).map ((MorphismProperty.Over.forget _ _ Y).map ((relativeSpec Y).map
         (toQuasicoherentAlgebra.map (pullbackGradedSymmetricAlgebraIso g F).hom).op)) ≫
-        gradedRelativeSpecOverMap ((gradedSymmetricAlgebra X).obj F) g := by
-    rw [relativeSpecSymmetricAlgebraPullbackFst_eq_relativeSpecOverMap,
-      gradedRelativeSpecOverMap_def, ← relativeSpecOverMap_comp,
+        gradedRelativeSpecPullbackFst ((gradedSymmetricAlgebra X).obj F) g := by
+    rw [relativeSpecSymmetricAlgebraPullbackFst_def,
+      gradedRelativeSpecPullbackFst_def, ← relativeSpecOverMap_comp,
       pullbackToQuasicoherentAlgebraIso_hom_app_comp_map_pullbackGradedSymmetricAlgebraIso_hom]
   rw [h, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, IsModHom.map_smul]
-  exact map_smul_comp_gradedRelativeSpecOverMap _ g c _
+  exact map_smul_comp_gradedRelativeSpecPullbackFst _ g c _
 
 end
 
