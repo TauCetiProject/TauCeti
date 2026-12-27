@@ -81,9 +81,9 @@ at most as many waiting vertices as steps to go, and then at least `m` vertices 
 more waiting vertices the exploration keeps one until the horizon, as each step uses up only one
 (`TauCeti.ExplorationState.card_waiting_le_card_waiting_iterate_step_add`).
 
-The comparison with a binomial mass is again proved by this induction. It is stated there as an upper
-bound for the probability that some vertex is still waiting after `j` steps by the same probability
-for `j + 1` steps plus a binomial mass, which avoids subtraction.
+The comparison with a binomial mass is again proved by this induction. It is stated there as an
+upper bound for the probability that some vertex is still waiting after `j` steps by the same
+probability for `j + 1` steps plus a binomial mass, which avoids subtraction.
 
 ## References
 

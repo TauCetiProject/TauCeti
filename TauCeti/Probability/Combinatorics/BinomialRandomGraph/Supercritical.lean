@@ -13,7 +13,6 @@ import Mathlib.Order.Interval.Finset.Floor
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.Binomial.Chernoff
-import TauCeti.Probability.Moments.Poisson.Chernoff
 
 /-!
 # Components of intermediate size in a supercritical binomial random graph
