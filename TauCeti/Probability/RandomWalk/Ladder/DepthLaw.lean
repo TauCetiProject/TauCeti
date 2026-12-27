@@ -62,64 +62,19 @@ end MeasureTheory.Measure
 
 namespace TauCeti.Probability.RandomWalk
 
-open _root_.MeasureTheory.Measure
-
-variable {μ : Measure ℝ} {weak : Bool}
-
-/-- When the epoch is almost surely finite, split the depth event over its finite times. -/
-theorem measure_ladderDepth_preimage_eq_tsum {k : ℕ}
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak k w ≠ ⊤) (A : Set ℝ≥0) :
-    infinitePi (fun _ : ℕ ↦ μ) (ladderDepth weak k ⁻¹' A) =
-      ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
-        {w | ladderTime weak k w = n ∧ ladderDepth weak k w ∈ A} := by
+/-- Split the event of a finite ladder epoch with depth in `A` over its possible times. -/
+theorem measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum
+    {P : Measure (ℕ → ℝ)} {weak : Bool} {k : ℕ} (A : Set ℝ≥0) :
+    P ({w | ladderTime weak k w ≠ ⊤} ∩ ladderDepth weak k ⁻¹' A) =
+      ∑' n : ℕ, P ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := by
   have hm : Measurable fun w ↦ (ladderTime weak k w).untop₀ := by fun_prop
   rw [← tsum_measure_inter_preimage_singleton hm]
-  refine tsum_congr fun n ↦ measure_congr ?_
-  filter_upwards [hfin] with w hw
+  refine tsum_congr fun n ↦ congrArg P ?_
+  ext w
+  by_cases hw : ladderTime weak k w = ⊤
+  · simp [hw]
   obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast hw
   simp [hm, and_comm]
-
-variable [IsProbabilityMeasure μ]
-
-/-- If a strict descent occurs almost surely, the increment law charges the negative half-line. -/
-theorem measure_Iio_pos_of_ae_ladderTime_false_one_ne_top
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime false 1 w ≠ ⊤) :
-    0 < μ (Iio 0) := by
-  by_contra! h
-  have ha : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∀ i, 0 ≤ w i := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    have hi := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) i).quasiMeasurePreserving
-    exact hi.ae ((measure_eq_zero_iff_ae_notMem.mp (nonpos_iff_eq_zero.mp h)).mono
-      fun x hx ↦ not_lt.mp hx)
-  obtain ⟨w, hf, ha'⟩ := (hfin.and ha).exists
-  obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast hf
-  have hs : w ∈ survives false 0 n := by
-    refine mem_survives.2 fun j _ ↦ ?_
-    simp only [allowed_false, mem_Ici, position_eq_add_sum, zero_add]
-    exact Finset.sum_nonneg fun i _ ↦ ha' i
-  exact (natCast_lt_ladderTime_one_iff.2 hs).ne hn.symm
-
-/-- A first weak return to zero at time `n` is preserved by reversing and negating the
-first `n` increments. The intermediate heights occur in reverse order. -/
-private theorem ladderTime_true_one_eq_and_position_eq_zero_iff (n : ℕ) (w : ℕ → ℝ) :
-    (ladderTime true 1 w = n ∧ position 0 n w = 0) ↔
-      (ladderTime true 1 (fun i ↦ -n.reversePrefix w i) = n ∧
-        position 0 n (fun i ↦ -n.reversePrefix w i) = 0) := by
-  have hp (j : ℕ) (hj : j ≤ n) :
-      position 0 j (fun i ↦ -n.reversePrefix w i) =
-        -(position 0 n w - position 0 (n - j) w) := by
-    simpa only [neg_zero, position_reversePrefix 0 hj, zero_add] using
-      position_neg 0 j (n.reversePrefix w)
-  by_cases hz : position 0 n w = 0
-  swap
-  · simp [hp n le_rfl, hz]
-  simp only [ladderTime_one_eq_natCast_iff, allowed_true, mem_Ioi, not_lt, hp n le_rfl,
-    hz, tsub_self, position_zero, sub_zero, neg_zero, le_refl, true_and, and_true]
-  refine and_congr_right fun _ ↦ ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-  · rw [hp j hj.2.le, hz, zero_sub, neg_neg]
-    exact h _ ⟨Nat.sub_pos_of_lt hj.2, Nat.sub_lt (hj.1.trans hj.2.le) hj.1⟩
-  · have := h (n - j) ⟨Nat.sub_pos_of_lt hj.2, Nat.sub_lt (hj.1.trans hj.2.le) hj.1⟩
-    rwa [hp _ (Nat.sub_le _ _), hz, zero_sub, neg_neg, Nat.sub_sub_self hj.2.le] at this
 
 end TauCeti.Probability.RandomWalk
 
@@ -135,11 +90,12 @@ private theorem ladderDepthLaw_true_singleton_zero_eq_tsum
     μ.ladderDepthLaw true {0} = ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
       {w | ladderTime true 1 w = n ∧ position 0 n w = 0} := by
   rw [ladderDepthLaw_apply true (measurableSet_singleton _),
-    measure_ladderDepth_preimage_eq_tsum hfin]
+    ← measure_inter_eq_of_ae (t := {w | ladderTime true 1 w ≠ ⊤}) hfin,
+    measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum]
   refine tsum_congr fun n ↦ ?_
   congr 1
   ext w
-  simp only [mem_ofPred_eq, mem_singleton_iff]
+  simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, mem_singleton_iff]
   exact and_congr_right fun hn ↦ by
     rw [← NNReal.coe_eq_zero, coe_ladderDepth_of_eq_natCast hn, neg_eq_zero]
 

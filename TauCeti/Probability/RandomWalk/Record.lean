@@ -147,7 +147,7 @@ the descending ladder epochs, of the same kind. -/
 theorem mem_record_iff_exists_ladderTime_eq :
     w ∈ record weak n ↔ ∃ k, ladderTime weak k w = n := by
   refine ⟨fun hrec ↦ ?_, fun ⟨k, hk⟩ ↦ mem_record_of_ladderTime_eq hk⟩
-  obtain ⟨k, hle, hnext⟩ := exists_ladderTime_le_lt_succ weak n w
+  obtain ⟨k, hle, hnext⟩ := exists_ladderTime_le_and_lt_succ weak n w
   obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top n) hle)
   refine ⟨k, ?_⟩
   rw [hm, Nat.cast_le] at hle
@@ -169,14 +169,15 @@ variable {μ : Measure ℝ} {weak : Bool}
 
 variable (μ) in
 /-- **Record reversal.** The endpoint on a descending record has the same subprobability law
-as the endpoint on paths staying in the complementary half-line. -/
-theorem measure_record_inter_preimage_position (weak : Bool) (n : ℕ)
-    {A : Set ℝ} (hA : MeasurableSet A) :
+as the endpoint on paths staying in the complementary half-line. The equality of outer
+measures holds for every endpoint set `A`. -/
+theorem measure_record_inter_preimage_position (weak : Bool) (n : ℕ) (A : Set ℝ) :
     infinitePi (fun _ : ℕ ↦ μ) (record weak n ∩ position 0 n ⁻¹' A) =
       infinitePi (fun _ : ℕ ↦ μ)
         {w | (∀ j ∈ Icc 1 n, position 0 j w ∉ allowed weak) ∧ position 0 n w ∈ A} := by
-  have hm := (measurableSet_record weak n).inter (measurable_position_right 0 n hA)
-  rw [← (TauCeti.measurePreserving_reversePrefix μ n).measure_preimage hm.nullMeasurableSet]
+  have hp := TauCeti.measurePreserving_reversePrefix μ n
+  let e := MeasurableEquiv.ofInvolutive _ n.reversePrefix_reversePrefix hp.measurable
+  rw [← hp.measure_preimage_emb e.measurableEmbedding]
   congr 1
   ext w
   simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, reversePrefix_mem_record_iff,
@@ -206,7 +207,7 @@ theorem map_restrict_record_eq_killedWalk (weak : Bool) (n : ℕ) :
     ext A hA
     rw [map_apply hf hA, map_apply hf hA, restrict_apply (hf hA), restrict_apply (hf hA),
       inter_comm, inter_comm _ {w | ∀ j ∈ Icc 1 n, position 0 j w ∉ allowed weak}]
-    exact measure_record_inter_preimage_position μ weak n (measurable_neg hA)
+    exact measure_record_inter_preimage_position μ weak n ((-·) ⁻¹' A)
   -- Negate the increments.
   have hneg : infinitePi (fun _ : ℕ ↦ μ.neg) =
       (infinitePi fun _ : ℕ ↦ μ).map fun w i ↦ -w i := by
@@ -294,16 +295,6 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
     (measurable_ladderTime weak k (measurableSet_singleton _)).inter
       (measurable_ladderDepth weak k hA)
   -- Group the records by the index of the epoch, and the finite epochs by their time.
-  have hfin (k : ℕ) : {w | ladderTime weak k w ≠ ⊤} ∩ ladderDepth weak k ⁻¹' A =
-      ⋃ n : ℕ, {w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A := by
-    ext w
-    simp only [mem_inter_iff, mem_iUnion, mem_ofPred_eq, mem_preimage]
-    constructor
-    · rintro ⟨h, hA⟩
-      obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast h
-      exact ⟨n, hn, hA⟩
-    · rintro ⟨n, hn, hA⟩
-      exact ⟨hn ▸ WithTop.natCast_ne_top n, hA⟩
   calc μ.recordMeasure weak A
       = ∑' (n : ℕ) (k : ℕ), infinitePi (fun _ : ℕ ↦ μ)
           ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := by
@@ -319,30 +310,24 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
         exact hkl ((ladderTime_inj (hk ▸ WithTop.natCast_ne_top n)).1 (hk.trans hl.symm))
     _ = ∑' k, ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
           ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := tsum_comm
-    _ = _ := by
-        refine tsum_congr fun k ↦ ?_
-        rw [hfin, measure_iUnion ?_ (hmeas k)]
-        intro n m hnm
-        rw [Function.onFun, Set.disjoint_left]
-        rintro w ⟨hn, -⟩ ⟨hm, -⟩
-        have hn : ladderTime weak k w = n := hn
-        have hm : ladderTime weak k w = m := hm
-        exact hnm (by exact_mod_cast hn.symm.trans hm)
+    _ = _ := tsum_congr fun k ↦
+      (measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum A).symm
 
 /-! ### The record measure as a renewal measure -/
 
-/-- Count records by ladder index instead of by time. The finiteness assumption ensures
-that the default zero depth of an infinite epoch contributes no mass. -/
+/-- When the first ladder epoch is almost surely finite, the record measure is the sum
+of the laws of the ladder depths, including depth zero at time zero. -/
 theorem recordMeasure_apply_eq_tsum
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∀ k, ladderTime weak k w ≠ ⊤)
+    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤)
     {A : Set ℝ≥0} (hA : MeasurableSet A) :
     μ.recordMeasure weak A =
       ∑' k, infinitePi (fun _ : ℕ ↦ μ) (ladderDepth weak k ⁻¹' A) := by
   rw [recordMeasure_apply_eq_tsum_ladderDepth weak hA]
-  refine tsum_congr fun k ↦ ?_
-  have hnull : infinitePi (fun _ : ℕ ↦ μ) {w | ladderTime weak k w ≠ ⊤}ᶜ = 0 := by
-    simpa [compl_ofPred] using ae_iff.1 (hfin.mono fun w hw ↦ hw k)
-  rw [inter_comm, measure_inter_conull hnull]
+  by_cases hμ : IsProbabilityMeasure μ
+  · exact tsum_congr fun k ↦ measure_inter_eq_of_ae
+      ((ae_forall_ladderTime_ne_top hfin).mono fun _ hw ↦ hw k)
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
 
 /-- **The record measure is a renewal measure.** If the first descending ladder epoch is almost
 surely finite, the record measure is the renewal measure `∑ k, F^{∗k}` of the law `F` of the first
@@ -352,7 +337,7 @@ theorem recordMeasure_eq_renewalMeasure [IsProbabilityMeasure μ]
     μ.recordMeasure weak =
       ((infinitePi fun _ : ℕ ↦ μ).map (ladderDepth weak 1)).renewalMeasure := by
   ext A hA
-  rw [recordMeasure_apply_eq_tsum (ae_forall_ladderTime_ne_top hfin) hA, renewalMeasure_apply]
+  rw [recordMeasure_apply_eq_tsum hfin hA, renewalMeasure_apply]
   refine tsum_congr fun k ↦ ?_
   rw [← (hasLaw_ladderDepth hfin k).map_eq, map_apply (measurable_ladderDepth weak k) hA]
 
