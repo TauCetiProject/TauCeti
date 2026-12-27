@@ -49,13 +49,12 @@ private theorem exists_realization_homotopic_id (X : Type u) (Y : Type v) [Topol
     [TopologicalSpace Y] [CompactSpace X] [TauCeti.CWType Y] :
     ∃ (κ : Type (max u v)) (K : AbstractSimplicialComplex κ) (i : C(C(X, Y), Realization K))
       (r : C(Realization K, C(X, Y))), (r.comp i).Homotopic (.id C(X, Y)) := by
-  obtain ⟨E, _, _, U, hU, i, r, ⟨H⟩⟩ := TauCeti.CWType.exists_isOpen_homotopic_id Y
+  obtain ⟨E, _, _, U, hU, i, r, h⟩ := TauCeti.CWType.exists_isOpen_homotopic_id Y
   -- `C(X, Y)` is dominated by `C(X, U)`, an open subspace of the normed space `C(X, E)`.
   let I : C(C(X, Y), C(X, U)) := ⟨i.comp, i.continuous_postcomp⟩
   let R : C(C(X, U), C(X, Y)) := ⟨r.comp, r.continuous_postcomp⟩
-  have hRI : (R.comp I).Homotopic (.id C(X, Y)) :=
-    ⟨(H.postcomp X).cast (ContinuousMap.ext fun k ↦ ContinuousMap.comp_assoc r i k)
-      (ContinuousMap.ext fun k ↦ ContinuousMap.id_comp k)⟩
+  have hRI : (R.comp I).Homotopic (.id C(X, Y)) := by
+    convert h.postcomp X using 1 <;> ext <;> simp [R, I]
   obtain ⟨κ, K, u, v, huv⟩ := (isOpenEmbedding_postcomp (X := X) ⟨_, continuous_subtypeVal⟩
     hU.isOpenEmbedding_subtypeVal).exists_realization_homotopic_id
   exact ⟨κ, K, u.comp I, R.comp v, hRI.comp_comp_comp_homotopic_id huv⟩

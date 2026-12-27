@@ -36,7 +36,7 @@ closed range of `g`, a condition closed under pointwise limits. Dually, when `X`
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
 Postcomposition with homotopic maps `X → Y` gives homotopic maps `C(B, X) → C(B, Y)`
-(`ContinuousMap.Homotopy.postcomp`).
+(`ContinuousMap.Homotopy.postcomp`, `ContinuousMap.Homotopic.postcomp`).
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
@@ -253,3 +253,10 @@ theorem postcomp_apply_apply (H : f.Homotopy g) {B : Type*} [TopologicalSpace B]
   (rfl)
 
 end ContinuousMap.Homotopy
+
+/-- Postcomposition with homotopic maps gives homotopic maps of mapping spaces. -/
+theorem ContinuousMap.Homotopic.postcomp {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f g : C(X, Y)} (h : f.Homotopic g) (B : Type*) [TopologicalSpace B] :
+    Homotopic (⟨f.comp, f.continuous_postcomp⟩ : C(C(B, X), C(B, Y)))
+      ⟨g.comp, g.continuous_postcomp⟩ :=
+  h.map fun H ↦ H.postcomp B

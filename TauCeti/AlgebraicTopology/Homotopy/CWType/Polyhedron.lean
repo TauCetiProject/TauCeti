@@ -408,7 +408,6 @@ theorem nullhomotopic_of_eval_comp {κ : Type v} [Finite κ]
     (hg : (eval.comp g).Nullhomotopic) : g.Nullhomotopic := by
   rcases isEmpty_or_nonempty κ with hκ | hκ
   · -- The empty map is constant, with any value.
-    have : IsEmpty (Realization L) := ⟨fun x ↦ isEmptyElim (support_nonempty L x).choose⟩
     obtain ⟨y, -⟩ := hg
     exact ⟨basePoint 0 y, ContinuousMap.ext (f := g) isEmptyElim ▸ .refl _⟩
   obtain ⟨n, f, hf⟩ := (eventually_exists_isSimplicialApproximation (K := L) (toFinite _)

@@ -83,24 +83,13 @@ variable {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} {k : �
 
 /-! ### The face map -/
 
-private theorem linearCombination_edgewisePoint_mem {ρ : Finset (K.EdgewiseVertex k)}
-    {σ : Finset ι} (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (x : StandardSimplex ρ) :
-    Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val ∈
-      convexHull ℝ ((fun v => Finsupp.single v (1 : ℝ)) '' (σ : Set ι)) := by
-  rw [Finsupp.linearCombination_apply, Finsupp.sum]
-  refine (convex_convexHull ℝ _).sum_mem (fun u _ => StandardSimplex.nonneg x u)
-    (by simpa [Finsupp.sum] using StandardSimplex.sum_eq_one x) fun u hu => ?_
-  exact edgewisePoint_mem_convexHull u.ne_zero
-    (hρσ u (StandardSimplex.support_subset x hu))
-
 /-- The map from the closed simplex on a set `ρ` of vertices of the edgewise subdivision to the
 closed simplex on a set `σ` of vertices of `K` containing all their entries. It is linear in
 barycentric coordinates and sends the vertex `u` to `edgewisePoint u`. -/
 def edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : StandardSimplex ρ → StandardSimplex σ :=
-  fun x => ⟨Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val,
-      by
-    simpa only [coe_image] using linearCombination_edgewisePoint_mem hρσ x⟩
+  StandardSimplex.linearExtension (fun u => edgewisePoint u.val) fun u hu =>
+    ⟨⟨_, by simpa only [coe_image] using edgewisePoint_mem_convexHull u.ne_zero (hρσ u hu)⟩, rfl⟩
 
 /-- The edgewise face map is the linear combination of the points `edgewisePoint u`. -/
 @[simp]
@@ -108,7 +97,7 @@ theorem edgewiseSubdivisionFaceMap_val {ρ : Finset (K.EdgewiseVertex k)} {σ : 
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (x : StandardSimplex ρ) :
     (edgewiseSubdivisionFaceMap hρσ x : ι →₀ ℝ) =
       Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val :=
-  (rfl)
+  StandardSimplex.coe_linearExtension_apply _ _ x
 
 /-- The coordinates of the edgewise face map: the coordinate at `i` is the combination of the
 coordinates at `i` of the points `edgewisePoint u`, weighted by the barycentric coordinates. -/
@@ -122,12 +111,8 @@ theorem edgewiseSubdivisionFaceMap_apply {ρ : Finset (K.EdgewiseVertex k)} {σ 
 
 /-- The edgewise face map is continuous. -/
 theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
-    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : Continuous (edgewiseSubdivisionFaceMap hρσ) := by
-  refine continuous_induced_rng.mpr (continuous_pi fun i => ?_)
-  simp only [Function.comp_apply, edgewiseSubdivisionFaceMap_apply]
-  have hcoe : Continuous fun x : StandardSimplex ρ => (x.val : K.EdgewiseVertex k → ℝ) :=
-    continuous_induced_dom
-  exact continuous_finsetSum _ fun u _ => ((continuous_apply u).comp hcoe).mul continuous_const
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : Continuous (edgewiseSubdivisionFaceMap hρσ) :=
+  ContinuousMap.continuous (StandardSimplex.linearExtension _ _)
 
 /-- The edgewise face map carries a segment of the closed simplex on `ρ` to the segment between the
 images of its endpoints: it is linear in barycentric coordinates. -/
@@ -178,8 +163,9 @@ private theorem linearCombination_edgewisePoint_mem_realization
     Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val ∈
       (standardGeometricComplex K).space :=
   mem_realization_iff.mpr ⟨_, biUnion_image_mem_of_mem_edgewiseSubdivision (support_mem _ x), by
-    simpa only [coe_image] using linearCombination_edgewisePoint_mem (mem_biUnion_image _)
-      ⟨x.val, by simpa only [carrier_val] using mem_convexHull_carrier _ x⟩⟩
+    rw [← edgewiseSubdivisionFaceMap_val (mem_biUnion_image _)
+      ⟨x.val, by simpa only [carrier_val] using mem_convexHull_carrier _ x⟩]
+    exact (edgewiseSubdivisionFaceMap _ _).property⟩
 
 variable (K k) in
 /-- The canonical map from the realization of the `k`-th edgewise subdivision of `K` to the

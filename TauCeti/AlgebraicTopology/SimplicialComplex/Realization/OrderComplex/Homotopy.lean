@@ -9,12 +9,10 @@ public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
-import Mathlib.Order.Antisymmetrization
-import Mathlib.Order.Prod.Lex.Basic
-import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.OrderComplex
+import TauCeti.Order.Extension.Refine
 
 /-!
 # Homotopies between realizations of monotone maps
@@ -71,26 +69,6 @@ private theorem homotopic_of_le_of_partialOrder {P Q : Type u} [PartialOrder P] 
     (CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zigzag
       (.of_hom { app p := CategoryTheory.homOfLE (hfg p) }))).comp (.refl _)
 
-/-- Breaking the ties of a preorder `P` gives a partial order with the same chains, in any larger
-universe. -/
-private theorem exists_partialOrder_equiv (P : Type u) [Preorder P] :
-    ∃ (P' : Type (max u v)) (_ : PartialOrder P') (e : P' ≃ P), Monotone e ∧
-      ∀ p q, p ≤ q → e.symm p ≤ e.symm q ∨ e.symm q ≤ e.symm p := by
-  -- Order `P` lexicographically by the class of `p` in the antisymmetrization and an injective
-  -- function to a linear order.
-  let φ (p : ULift.{v} P) : Antisymmetrization P (· ≤ ·) ×ₗ Cardinal.{u} :=
-    toLex (toAntisymmetrization _ p.down, embeddingToCardinal p.down)
-  have hφ : Function.Injective φ := fun p q h ↦
-    ULift.down_injective (embeddingToCardinal.injective (congrArg (fun z ↦ (ofLex z).2) h))
-  refine ⟨ULift.{v} P, PartialOrder.lift φ hφ, Equiv.ulift, fun p q h ↦ ?_, fun p q h ↦ ?_⟩
-  · rcases Prod.Lex.le_iff.1 h with h | h
-    · exact toAntisymmetrization_le_toAntisymmetrization_iff.1 h.le
-    · exact toAntisymmetrization_le_toAntisymmetrization_iff.1 h.1.le
-  · rcases (toAntisymmetrization_le_toAntisymmetrization_iff.2 h).lt_or_eq with h | h
-    · exact .inl (Prod.Lex.le_iff.2 (.inl h))
-    · exact (le_total (embeddingToCardinal p) (embeddingToCardinal q)).imp
-        (fun h' ↦ Prod.Lex.le_iff.2 (.inr ⟨h, h'⟩)) fun h' ↦ Prod.Lex.le_iff.2 (.inr ⟨h.symm, h'⟩)
-
 variable {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
 
 /-- **Comparable monotone maps have homotopic realizations.** If `f ≤ g` are monotone maps between
@@ -110,7 +88,8 @@ theorem homotopic_realizationMap_orderComplexMap_of_le [DecidableEq Q] {f g : P 
   let d : ULift.{u} Q →o Q := ⟨ULift.down, fun _ _ h ↦ h⟩
   have key (h : P →o Q) : (orderComplexMap h).realizationMap =
       (orderComplexMap d).realizationMap.comp
-        ((orderComplexMap (h.comp ⟨e, he⟩).uliftRightMap).realizationMap.comp ι.realizationMap) := by
+        ((orderComplexMap (h.comp ⟨e, he⟩).uliftRightMap).realizationMap.comp
+          ι.realizationMap) := by
     rw [← SimplicialMap.realizationMap_comp, ← SimplicialMap.realizationMap_comp]
     refine congrArg _ (DFunLike.ext _ _ fun p ↦ ?_)
     have hι : ι p = e.symm p := rfl
