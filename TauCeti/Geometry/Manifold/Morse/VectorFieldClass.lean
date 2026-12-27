@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Morse.PoincareHopf
 public import TauCeti.Topology.VectorBundle.Section.Turaev
-import TauCeti.Geometry.Manifold.VectorField.ZeroRemoval
+import TauCeti.Geometry.Manifold.VectorField.Zero.Removal
 
 /-!
 # The class of vector fields obtained from a Morse gradient by cancelling critical points

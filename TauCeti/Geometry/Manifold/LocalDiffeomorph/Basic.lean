@@ -116,6 +116,11 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphisms out of the target of a local diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
+* `IsLocalDiffeomorphAt.extChartAt_comp_localInverse_eventuallyEq`,
+  `IsLocalDiffeomorphAt.extChartAt_comp_comp_localInverse_eventuallyEq`: read in extended charts, a
+  local inverse of a local diffeomorphism is a left and a right inverse near the basepoint.
+* `IsLocalDiffeomorphAt.contDiffAt_extChartAt_comp_localInverse`: on a boundaryless model, a local
+  inverse of a `C¹` local diffeomorphism read in extended charts is `C¹`.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
   a continuous map whose extended-chart representative is a local diffeomorphism is one.
 * `TauCeti.isLocalDiffeomorphAt_of_fderiv_eq`: the inverse function theorem in a Banach space, as a
@@ -1048,3 +1053,62 @@ theorem isLocalDiffeomorphAt_comp_extChartAt_symm_add {f : X → M} {V : Set X} 
 end ChartSlice
 
 end TauCeti
+
+section LocalInverseCharts
+
+open Filter Function
+
+variable {𝕜 E H M E' H' M' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
+  [ChartedSpace H M] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {n : WithTop ℕ∞}
+  {κ : M' → M} {q : M'}
+
+namespace IsLocalDiffeomorphAt
+
+/-- The chart at `q` is, near `q`, the composite of `κ` read in the chart at `κ q` with a local
+inverse of `κ` read in the charts. -/
+theorem extChartAt_comp_localInverse_eventuallyEq (hκ : IsLocalDiffeomorphAt I' I n κ q) :
+    (extChartAt I' q ∘ hκ.localInverse ∘ (extChartAt I (κ q)).symm) ∘ (extChartAt I (κ q) ∘ κ)
+      =ᶠ[𝓝 q] extChartAt I' q := by
+  filter_upwards [hκ.localInverse_eventuallyEq_left,
+    hκ.contMDiffAt.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (κ q))]
+    with r hr hr'
+  exact congrArg (extChartAt I' q)
+    ((congrArg hκ.localInverse ((extChartAt I (κ q)).left_inv hr')).trans hr)
+
+/-- A local inverse of `κ` read in the charts is a right inverse of `κ` read in the charts. -/
+theorem extChartAt_comp_comp_localInverse_eventuallyEq [I.Boundaryless]
+    (hκ : IsLocalDiffeomorphAt I' I n κ q) :
+    ((extChartAt I (κ q) ∘ κ) ∘ (extChartAt I' q).symm) ∘
+      (extChartAt I' q ∘ hκ.localInverse ∘ (extChartAt I (κ q)).symm)
+      =ᶠ[𝓝 (extChartAt I (κ q) (κ q))] id := by
+  have ht : Tendsto (extChartAt I (κ q)).symm (𝓝 (extChartAt I (κ q) (κ q))) (𝓝 (κ q)) := by
+    simpa only [ContinuousAt, extChartAt_to_inv] using continuousAt_extChartAt_symm (I := I) (κ q)
+  have hΛ : Tendsto hκ.localInverse (𝓝 (κ q)) (𝓝 q) := by
+    have h : Tendsto hκ.localInverse (𝓝 (κ q)) (𝓝 (hκ.localInverse (κ q))) :=
+      hκ.continuousAt_localInverse
+    rwa [hκ.localInverse_left_inv hκ.localInverse_mem_target] at h
+  filter_upwards [ht.eventually hκ.localInverse_eventuallyEq_right,
+    (hΛ.comp ht).eventually (extChartAt_source_mem_nhds (I := I') q),
+    extChartAt_target_mem_nhds (I := I) (κ q)] with y hy hy' hyt
+  exact (congrArg (extChartAt I (κ q) ∘ κ) ((extChartAt I' q).left_inv hy')).trans
+    ((congrArg (extChartAt I (κ q)) hy).trans ((extChartAt I (κ q)).right_inv hyt))
+
+/-- A local inverse of a `C¹` local diffeomorphism `κ` read in the charts is `C¹`. -/
+theorem contDiffAt_extChartAt_comp_localInverse [IsManifold I 1 M] [I.Boundaryless]
+    (hκ : IsLocalDiffeomorphAt I' I 1 κ q) :
+    ContDiffAt 𝕜 1 (extChartAt I' q ∘ hκ.localInverse ∘ (extChartAt I (κ q)).symm)
+      (extChartAt I (κ q) (κ q)) := by
+  have hφ : ContMDiffAt 𝓘(𝕜, E) I 1 (extChartAt I (κ q)).symm (extChartAt I (κ q) (κ q)) :=
+    (contMDiffOn_extChartAt_symm (κ q)).contMDiffAt (extChartAt_target_mem_nhds (κ q))
+  refine ContMDiffAt.contDiffAt (ContMDiffAt.comp (I' := I') _ ?_
+    (ContMDiffAt.comp (I' := I) _ ?_ hφ))
+  · rw [comp_apply, extChartAt_to_inv, hκ.localInverse_left_inv hκ.localInverse_mem_target]
+    exact contMDiffAt_extChartAt
+  · rw [extChartAt_to_inv]
+    exact hκ.contMDiffAt_localInverse
+
+end IsLocalDiffeomorphAt
+
+end LocalInverseCharts

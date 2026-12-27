@@ -24,11 +24,12 @@ sections have the same class exactly when a finite chain of homologous sections 
 (`TauCeti.VectorFieldClass.mk_eq_mk_iff`). Functions of sections which agree on homologous sections
 descend to classes by `TauCeti.VectorFieldClass.lift`.
 
-If two sections agree outside finitely many disjoint open balls, changing one into the other a ball
-at a time is a chain of homologous sections, so they have the same class
-(`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a section with zeros in
-such balls determines a class as soon as its zeros can be removed inside the balls, and this class
-does not depend on how they are removed (`TauCeti.VectorFieldClass.ofModification_eq_mk`).
+If two sections agree outside the open interiors of finitely many embedded closed three-balls with
+disjoint images, changing one into the other a ball at a time is a chain of homologous sections, so
+they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a
+section with zeros in such balls determines a class as soon as its zeros can be removed inside the
+balls, and this class does not depend on how they are removed
+(`TauCeti.VectorFieldClass.ofModification_eq_mk`).
 
 ## Main definitions
 
@@ -46,9 +47,13 @@ does not depend on how they are removed (`TauCeti.VectorFieldClass.ofModificatio
 * `TauCeti.VectorFieldClass.mk_eq_mk_iff`: equality of classes is the equivalence relation generated
   by `TauCeti.HomologousOffBall`.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
-  finitely many disjoint open balls have the same class.
-* `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside finitely many
-  disjoint open balls does not depend on the modification.
+  the open interiors of finitely many embedded closed three-balls with disjoint images have the same
+  class.
+* `TauCeti.VectorFieldClass.ofModification_spec`: the class of a modification inside any set is
+  represented by a modification.
+* `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside the open
+  interiors of finitely many embedded closed three-balls with disjoint images does not depend on the
+  modification.
 
 ## References
 
@@ -212,12 +217,23 @@ theorem mk_eq_mk_of_forall_notMem_iUnion_ball [T2Space X] {ι : Type*} [Finite �
 
 /-- **The class of the nowhere vanishing modifications of a section.** Let `V` be a section,
 possibly with zeros, which agrees outside `A` with some continuous nowhere vanishing section. This
-is the class of one such section. When `A` is a finite union of disjoint open three-balls it does
-not depend on the choice (`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
+is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `A` is the
+union of the interiors of finitely many embedded closed three-balls with disjoint images it does not
+depend on the choice (`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
 def ofModification (V : ∀ x, E x) (A : Set X)
     (h : ∃ W : ∀ x, E x, Continuous (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) ∧ (∀ x, W x ≠ 0) ∧
       ∀ x ∉ A, W x = V x) : VectorFieldClass F E :=
   mk h.choose_spec.1 h.choose_spec.2.1
+
+/-- **The class of a modification is represented by a modification.** For every set `A`,
+`TauCeti.VectorFieldClass.ofModification V A h` is the class of some continuous nowhere vanishing
+section which agrees with `V` outside `A`. -/
+theorem ofModification_spec (V : ∀ x, E x) (A : Set X)
+    (h : ∃ W : ∀ x, E x, Continuous (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) ∧ (∀ x, W x ≠ 0) ∧
+      ∀ x ∉ A, W x = V x) :
+    ∃ (W : ∀ x, E x) (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0),
+      (∀ x ∉ A, W x = V x) ∧ ofModification V A h = mk hW hW₀ :=
+  ⟨_, h.choose_spec.1, h.choose_spec.2.1, h.choose_spec.2.2, rfl⟩
 
 /-- **The class of a modification does not depend on the modification.** If `A` is the union of the
 images of the open balls under finitely many embeddings of the closed unit ball of `ℝ³` with

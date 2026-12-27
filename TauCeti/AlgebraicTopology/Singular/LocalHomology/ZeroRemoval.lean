@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
-import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.DirectionDegree
-import TauCeti.AlgebraicTopology.Sphere.PointedMap
+import TauCeti.AlgebraicTopology.Sphere.DegreeZero
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.Normed.Module.Normalize
@@ -25,8 +23,9 @@ changing `f` inside the ball only if they cancel algebraically, that is, if the 
 at `0` on the open ball vanishes. This file proves that the condition is also sufficient
 (`TauCeti.HomologicalOrientation.localDegree_restrict_ball_eq_zero_iff`): the local degree is the
 degree of the direction map `f / ‖f‖` on the boundary sphere, a self-map of a sphere of dimension at
-least two is null-homotopic exactly when its degree is zero (Hopf), and a null-homotopic map of the
-boundary sphere extends over the ball.
+least two is null-homotopic exactly when its degree is zero
+(`TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic`, Hopf), and a null-homotopic map
+of the boundary sphere extends over the ball.
 
 If `f` has finitely many zeros in the ball, the condition is that their local indices sum to zero
 (`TauCeti.HomologicalOrientation.sum_localIndex_eq_zero_iff`). For instance two nondegenerate zeros
@@ -34,8 +33,6 @@ at which the derivatives of `f` have determinants of opposite signs can be remov
 
 ## Main results
 
-* `TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic`: a self-map of `Sⁿ⁺²` has degree
-  zero exactly when it is null-homotopic.
 * `TauCeti.HomologicalOrientation.localDegree_restrict_ball_eq_zero_iff`: a map without zeros on the
   boundary sphere of a ball agrees outside the open ball with a map without zeros on the closed ball
   exactly when its local degree at `0` on the open ball is zero.
@@ -60,45 +57,6 @@ namespace TauCeti
 namespace HomologicalOrientation
 
 variable {n : ℕ}
-
-/-- **Hopf's theorem in degree zero.** A self-map of the sphere `Sⁿ⁺²` has degree zero exactly when
-it is null-homotopic. -/
-theorem degree_eq_zero_iff_nullhomotopic
-    (o : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
-      (EuclideanSpace ℝ (Fin (n + 2))) (n + 2))
-    (u : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1,
-      sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)) :
-    o.degree o finrank_euclideanSpace_fin u = 0 ↔ u.Nullhomotopic := by
-  have := simplyConnectedSpace_sphere_euclideanSpace (n := n + 2) (by omega)
-  have hconst (y : sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) :
-      ContinuousMap.singularHomologyMap ℤ (n + 2)
-        (ContinuousMap.const (sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) y) = 0 :=
-    congrArg ModuleCat.Hom.hom
-      (singularHomologyFunctor_map_const_eq_zero (ModuleCat.of ℤ ℤ) y (by omega : n + 2 ≠ 0))
-  -- By the Hurewicz theorem `u` is null-homotopic exactly when it is zero on homology.
-  have hnull : u.Nullhomotopic ↔ ContinuousMap.singularHomologyMap ℤ (n + 2) u = 0 :=
-    ⟨fun ⟨y, hy⟩ ↦ (ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ (n + 2) hy).trans
-        (hconst y),
-      fun h ↦ ⟨u (sphereNorthPole (n + 2)), (ContinuousMap.homotopicRel_of_singularHomologyMap_eq
-        (fun k hk ↦ subsingleton_homotopyGroup_sphere_of_lt (n := n + 2) (by simp)
-          (by simpa using hk) _) rfl (ContinuousMap.const_apply _ _)
-        (h.trans (hconst _).symm)).homotopic⟩⟩
-  rw [hnull]
-  -- `u` acts on the integral homology `ℤ` of the sphere by multiplication by its degree.
-  have hu := o.singularHomologyMap_eq_degree_smul finrank_euclideanSpace_fin u
-  constructor
-  · intro h
-    ext x
-    obtain ⟨y, rfl⟩ := (uliftIntHomologyIso (TopCat.of _) (n + 2)).toLinearEquiv.surjective x
-    refine (homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom (TopCat.ofHom u) (n + 2) y).1 ?_
-    rw [h] at hu
-    exact (hu y).trans (zero_smul ℤ _)
-  · intro h
-    have h₀ := (homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom (TopCat.ofHom u) (n + 2)
-      (o.fundamentalClass finrank_euclideanSpace_fin)).2 (LinearMap.congr_fun h _)
-    refine (o.fundamentalClassEquiv finrank_euclideanSpace_fin).injective ?_
-    rw [fundamentalClassEquiv_apply, map_zero]
-    exact (hu _).symm.trans h₀
 
 /-- The space `ℝⁿ⁺³`. -/
 local notation "𝔼" => EuclideanSpace ℝ (Fin (n + 2 + 1))
