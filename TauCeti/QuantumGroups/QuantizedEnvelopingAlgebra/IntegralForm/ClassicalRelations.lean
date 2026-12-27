@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOn
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 import Mathlib.Algebra.AddConstMap.Basic
-import TauCeti.Algebra.Lie.AdjointAction.DividedPower
+import TauCeti.Algebra.Lie.AdjointAction.AssociativeDividedPower
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
