@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Spectral.Quotient
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Spectral.ConstructibleTopology
 
 /-!
