@@ -254,16 +254,19 @@ theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i
           rw [realSupportFunction_closedBall _ _ (by positivity), inner_zero_left, zero_add,
             Finset.sum_mul, ← Finset.sum_add_distrib, Finset.sum_apply]
           exact Finset.sum_le_sum fun i _ => hgrow i x
-  change Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x
-  simp only [mixedDiscriminant_hessMatrix hφ hφ₂]
-  exact integrable_finsetSum _ fun I _ => (hint I).const_mul _
+  have h : Integrable fun x =>
+      Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
+    simp only [mixedDiscriminant_hessMatrix hφ hφ₂]
+    exact integrable_finsetSum _ fun I _ => (hint I).const_mul _
+  simpa only [hessMatrix] using h
 
 private theorem integrable_mixedDiscriminant (h : ∀ i, IsPotential (φ i) (P i)) :
-    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x :=
-  integrable_mixedDiscriminant_hessianOperator (fun i => (h i).isBounded)
-    (fun i => (h i).differentiable) (fun i => (h i).differentiable_gradient)
-    (fun i => (h i).convexOn) fun i => (h i).exists_bound.imp fun C hC x => by
-      linarith [(abs_le.1 (hC x)).2]
+    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
+  simpa only [hessMatrix] using
+    integrable_mixedDiscriminant_hessianOperator (fun i => (h i).isBounded)
+      (fun i => (h i).differentiable) (fun i => (h i).differentiable_gradient)
+      (fun i => (h i).convexOn) fun i => (h i).exists_bound.imp fun C hC x => by
+        linarith [(abs_le.1 (hC x)).2]
 
 private theorem mixedVolume_eq_integral (h : ∀ i, IsPotential (φ i) (P i)) :
     mixedVolume P =
@@ -285,8 +288,9 @@ theorem mixedVolume_eq_integral_mixedDiscriminant (hP : ∀ i, Convex ℝ (P i))
     (hd : ∀ i, ∃ C, ∀ x, |φ i x - realSupportFunction (WithLp.toLp 2 '' P i) x| ≤ C) :
     mixedVolume P = ∫ x, Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
       LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
-        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap :=
-  mixedVolume_eq_integral fun i => ⟨hP i, hne i, hb i, hφ i, hφ₂ i, hconv i, hd i⟩
+        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap := by
+  simpa only [hessMatrix] using mixedVolume_eq_integral fun i =>
+    ⟨hP i, hne i, hb i, hφ i, hφ₂ i, hconv i, hd i⟩
 
 end Integral
 
