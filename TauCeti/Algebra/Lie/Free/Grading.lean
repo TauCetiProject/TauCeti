@@ -6,14 +6,14 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Lie.Loop
-public import TauCeti.Algebra.Lie.Presentation.Basic
+public import TauCeti.Algebra.Lie.LieTree
 
 /-!
 # Word-length grading of a free Lie algebra
 
-The homogeneous piece of length `n` is spanned by bracketed words with `n` leaves.
-These pieces form an internal Lie grading over any commutative ring, without a
-basis or a characteristic-zero hypothesis.
+The homogeneous piece of length `n` is spanned by Lie trees (`TauCeti.lieTreeEval`) in the
+canonical generators with `n` leaves. These pieces form an internal Lie grading over any
+commutative ring, without a basis or a characteristic-zero hypothesis.
 
 The grading identifies lower central terms by word length and supports degree
 truncations of free Lie algebras.
@@ -26,7 +26,7 @@ Adapted from `Mei/Algebra/Lie/Free/Grading.lean` in
 
 * `LieAlgebra.loopAlgebra` and `LieAlgebra.LoopAlgebra.toFinsupp`: loop algebras and
   their coefficients.
-* `TauCeti.FreeLieAlgebra.lieSpan_range_of_eq_top`: Lie generation by the canonical generators.
+* `TauCeti.span_range_lieTreeEval_freeLieAlgebra`: Lie tree evaluations span the free Lie algebra.
 -/
 
 public section
@@ -42,68 +42,36 @@ local notation "F" => _root_.FreeLieAlgebra R S
 -- Supply the endomorphism Lie ring required by `LieAlgebra.ad`.
 attribute [local instance] LieRing.ofAssociativeRing
 
-/-- Evaluate a bracketed word in the canonical generators of the free Lie algebra. -/
-noncomputable def word : FreeMagma S → F
-  | .of s => _root_.FreeLieAlgebra.of R s
-  | .mul u v => ⁅word u, word v⁆
-
-/-- A single-leaf word is the corresponding free generator. -/
-@[simp]
-theorem word_of (s : S) : word R (FreeMagma.of s) = _root_.FreeLieAlgebra.of R s := (rfl)
-
-/-- Combining two bracketed words evaluates to their Lie bracket. -/
-@[simp]
-theorem word_mul (u v : FreeMagma S) : word R (u * v) = ⁅word R u, word R v⁆ := (rfl)
-
-/-- The span of bracketed words of prescribed length. -/
+/-- The span of Lie trees of prescribed length in the canonical generators. -/
 noncomputable def homogeneousSubmodule (S : Type*) (n : ℕ) :
     Submodule R (_root_.FreeLieAlgebra R S) :=
-  Submodule.span R (word R '' {w : FreeMagma S | w.length = n})
+  Submodule.span R
+    (lieTreeEval (_root_.FreeLieAlgebra.of R) '' {w : FreeMagma S | w.length = n})
 
-/-- The word-span description of a homogeneous piece. -/
+/-- The Lie-tree span description of a homogeneous piece. -/
 theorem homogeneousSubmodule_def (S : Type*) (n : ℕ) :
     homogeneousSubmodule R S n =
-      Submodule.span R (word R '' {w : FreeMagma S | w.length = n}) := (rfl)
+      Submodule.span R
+        (lieTreeEval (_root_.FreeLieAlgebra.of R) '' {w : FreeMagma S | w.length = n}) := (rfl)
 
-/-- A bracketed word lies in the piece given by its number of leaves. -/
-theorem word_mem_homogeneousSubmodule (w : FreeMagma S) :
-    word R w ∈ homogeneousSubmodule R S w.length :=
+/-- A Lie tree in the canonical generators lies in the piece given by its number of leaves. -/
+theorem lieTreeEval_of_mem_homogeneousSubmodule (w : FreeMagma S) :
+    lieTreeEval (_root_.FreeLieAlgebra.of R) w ∈ homogeneousSubmodule R S w.length :=
   Submodule.subset_span ⟨w, rfl, rfl⟩
 
 /-- Each free generator lies in the homogeneous piece of degree one. -/
 theorem of_mem_homogeneousSubmodule_one (s : S) :
     _root_.FreeLieAlgebra.of R s ∈ homogeneousSubmodule R S 1 := by
-  simpa only [word_of, FreeMagma.length] using word_mem_homogeneousSubmodule R (.of s)
-
-/-- Bracketed words span the free Lie algebra as a module. -/
-theorem span_range_word (S : Type*) :
-    Submodule.span R (Set.range (word R : FreeMagma S → _root_.FreeLieAlgebra R S)) = ⊤ := by
-  let P := Submodule.span R (Set.range (word R : FreeMagma S → _root_.FreeLieAlgebra R S))
-  have hlie (x : _root_.FreeLieAlgebra R S) (hx : x ∈ P)
-      (y : _root_.FreeLieAlgebra R S) (hy : y ∈ P) : ⁅x, y⁆ ∈ P := by
-    refine LinearMap.BilinMap.apply_apply_mem_of_mem_span P _ _
-      (LieAlgebra.ad R (_root_.FreeLieAlgebra R S)).toLinearMap ?_ x y hx hy
-    rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
-    rw [LieHom.coe_toLinearMap, LieAlgebra.ad_apply, ← word_mul]
-    exact Submodule.subset_span ⟨u * v, rfl⟩
-  let K : LieSubalgebra R (_root_.FreeLieAlgebra R S) :=
-    { P with lie_mem' := fun {x y} hx hy => hlie x hx y hy }
-  have hK : LieSubalgebra.lieSpan R (_root_.FreeLieAlgebra R S)
-      (Set.range (_root_.FreeLieAlgebra.of R)) ≤ K := by
-    rw [LieSubalgebra.lieSpan_le]
-    rintro _ ⟨s, rfl⟩
-    exact Submodule.subset_span ⟨FreeMagma.of s, word_of R s⟩
-  rw [TauCeti.FreeLieAlgebra.lieSpan_range_of_eq_top] at hK
-  apply top_unique
-  exact fun x _ => hK (LieSubalgebra.mem_top x)
+  simpa only [lieTreeEval_of, FreeMagma.length] using
+    lieTreeEval_of_mem_homogeneousSubmodule R (.of s)
 
 /-- The homogeneous word spans together generate the whole free Lie algebra. -/
 theorem iSup_homogeneousSubmodule_eq_top (S : Type*) :
     (⨆ n : ℕ, homogeneousSubmodule R S n) = ⊤ := by
   apply top_unique
-  rw [← span_range_word R S, Submodule.span_le]
+  rw [← span_range_lieTreeEval_freeLieAlgebra R S, Submodule.span_le]
   rintro _ ⟨w, rfl⟩
-  exact le_iSup (homogeneousSubmodule R S) w.length (word_mem_homogeneousSubmodule R w)
+  exact le_iSup (homogeneousSubmodule R S) w.length (lieTreeEval_of_mem_homogeneousSubmodule R w)
 
 /-- Bracketing homogeneous words adds their lengths. -/
 instance homogeneousSubmodule_gradedBracket :
@@ -113,8 +81,8 @@ instance homogeneousSubmodule_gradedBracket :
     refine LinearMap.BilinMap.apply_apply_mem_of_mem_span
       (homogeneousSubmodule R S (i + j)) _ _ (LieAlgebra.ad R F).toLinearMap ?_ x y hx hy
     rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩
-    rw [LieHom.coe_toLinearMap, LieAlgebra.ad_apply, ← word_mul]
-    have h := word_mem_homogeneousSubmodule R (u * v)
+    rw [LieHom.coe_toLinearMap, LieAlgebra.ad_apply, ← lieTreeEval_mul]
+    have h := lieTreeEval_of_mem_homogeneousSubmodule R (u * v)
     have hu' : u.length = i := hu
     have hv' : v.length = j := hv
     simpa only [FreeMagma.length, hu', hv', vadd_eq_add] using h
@@ -124,12 +92,13 @@ private noncomputable def loopLift :
   _root_.FreeLieAlgebra.lift R fun s =>
     AddMonoidAlgebra.single 1 1 ⊗ₜ[R] _root_.FreeLieAlgebra.of R s
 
-private theorem loopLift_word (w : FreeMagma S) :
-    loopLift R (word R w) = AddMonoidAlgebra.single w.length 1 ⊗ₜ[R] word R w := by
+private theorem loopLift_lieTreeEval (w : FreeMagma S) :
+    loopLift R (lieTreeEval (_root_.FreeLieAlgebra.of R) w) =
+      AddMonoidAlgebra.single w.length 1 ⊗ₜ[R] lieTreeEval (_root_.FreeLieAlgebra.of R) w := by
   induction w with
   | ih1 s => simp [loopLift]
   | ih2 u v hu hv =>
-    rw [word_mul, LieHom.map_lie, hu, hv, LieAlgebra.ExtendScalars.bracket_tmul]
+    rw [lieTreeEval_mul, LieHom.map_lie, hu, hv, LieAlgebra.ExtendScalars.bracket_tmul]
     simp only [AddMonoidAlgebra.single_mul_single, one_mul, FreeMagma.length]
 
 private theorem loopLift_homogeneous_coeff (n : ℕ) {x : F}
@@ -139,7 +108,7 @@ private theorem loopLift_homogeneous_coeff (n : ℕ) {x : F}
   | mem x hx =>
     obtain ⟨w, hw, rfl⟩ := hx
     have hw' : w.length = n := hw
-    rw [loopLift_word, LieAlgebra.LoopAlgebra.toFinsupp_single_tmul, hw']
+    rw [loopLift_lieTreeEval, LieAlgebra.LoopAlgebra.toFinsupp_single_tmul, hw']
   | zero => simp
   | add x y _ _ hx hy => simp only [map_add, hx, hy, Finsupp.single_add]
   | smul r x _ hx => simp only [map_smul, hx, Finsupp.smul_single]
@@ -191,13 +160,13 @@ theorem homogeneousSubmodule_one :
   constructor
   · rintro ⟨w, hw, rfl⟩
     cases w with
-    | of s => exact ⟨s, word_of R s⟩
+    | of s => exact ⟨s, (lieTreeEval_of _ s).symm⟩
     | mul u v =>
       have hu := u.length_pos
       have hv := v.length_pos
       simp only [Set.mem_ofPred_eq, FreeMagma.length] at hw
       omega
   · rintro ⟨s, rfl⟩
-    exact ⟨FreeMagma.of s, rfl, word_of R s⟩
+    exact ⟨FreeMagma.of s, rfl, lieTreeEval_of _ s⟩
 
 end TauCeti.FreeLieAlgebra
