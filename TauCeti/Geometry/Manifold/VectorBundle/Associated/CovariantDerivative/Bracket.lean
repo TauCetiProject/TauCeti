@@ -27,7 +27,7 @@ fibre metric which an `Ad`-invariant inner product of the Lie algebra induces on
   `ad P` on itself is the bracket.
 * `TauCeti.AssociatedBundle.covariantDerivative_lie`: the covariant derivative is a derivation of
   the bracket.
-* `TauCeti.AssociatedBundle.inner_lie_left`: the bracket with a vector is skew-adjoint for an
+* `TauCeti.AdjointBundle.inner_lie_left`: the bracket with a vector is skew-adjoint for an
   `Ad`-invariant inner product.
 * `TauCeti.AssociatedBundle.hilbertSchmidtRiemannianMetric_inner_oneFormAction_left`: so is the
   bracket of `ad P`-valued one-forms with a section, for the Hilbert–Schmidt metric.
@@ -102,7 +102,7 @@ variable [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCo
 omit [ChartedSpace HB B] [TopologicalSpace HB] [NormedAddCommGroup EB] in
 /-- **The bracket of the adjoint bundle is skew-adjoint** for the fibre metric induced by an
 `Ad`-invariant inner product: `⟪⁅a, y⁆, b⟫ = -⟪a, ⁅b, y⁆⟫`. -/
-theorem inner_lie_left {x : B} (a y b : AdjointBundle IG G P x) :
+theorem _root_.TauCeti.AdjointBundle.inner_lie_left {x : B} (a y b : AdjointBundle IG G P x) :
     ⟪⁅a, y⁆, b⟫_ℝ = -⟪a, ⁅b, y⁆⟫_ℝ := by
   rw [inner_eq_bilinMap, inner_eq_bilinMap, ← lie_skew a y, ← lie_skew b y, map_neg, map_neg,
     neg_apply, neg_neg, AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie
@@ -125,7 +125,7 @@ theorem hilbertSchmidtRiemannianMetric_inner_oneFormAction_left {x : B}
   simp only [hilbertSchmidtRiemannianMetric_inner,
     ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _
       (stdOrthonormalBasis ℝ (TangentSpace IB x)), oneFormAction_apply,
-    infinitesimalAction_adjointModule_apply, inner_lie_left, Finset.sum_neg_distrib]
+    infinitesimalAction_adjointModule_apply, AdjointBundle.inner_lie_left, Finset.sum_neg_distrib]
 
 end Metric
 

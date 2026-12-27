@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
+import TauCeti.Analysis.Normed.Operator.Bilinear.DenseRange
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Bracket
 
@@ -123,30 +124,18 @@ private theorem comp_add_eq_zero_of_hasDerivAt (hK : ∀ α β y, p (K α y) β 
   rw [h₃, hK, hS, ContinuousLinearMap.map_sub (p (a t - c t))]
   exact neg_add_eq_sub _ _
 
-/-- The Leibniz rule for `∇_c` extends from dense sets of `c`, `ξ` and `w`. -/
+/-- The Leibniz rule for `∇_c` extends from dense sets of `c`, `ξ` and `w`. It is stated for
+abstract operators, for which the continuity of both sides is found quickly, unlike for the
+operators on Sobolev spaces. -/
 private theorem leibniz_of_denseRange {L : X →L[ℝ] X →L[ℝ] X} {σ τ : Type*} {iX : σ → X}
     {iY : τ → Y} (hiX : DenseRange iX) (hiY : DenseRange iY)
     (h : ∀ γ φ ψ, (D + K (iY γ)) (L (iX φ) (iX ψ)) =
       K ((D + K (iY γ)) (iX φ)) (iX ψ) - K ((D + K (iY γ)) (iX ψ)) (iX φ)) (c : Y) (ξ w : X) :
-    (D + K c) (L ξ w) = K ((D + K c) ξ) w - K ((D + K c) w) ξ := by
-  refine hiY.induction_on (p := fun c ↦ (D + K c) (L ξ w) = K ((D + K c) ξ) w -
-    K ((D + K c) w) ξ) c (isClosed_eq (by fun_prop) (by fun_prop)) fun γ ↦ ?_
-  refine hiX.induction_on (p := fun ξ ↦ (D + K (iY γ)) (L ξ w) = K ((D + K (iY γ)) ξ) w -
-    K ((D + K (iY γ)) w) ξ) ξ (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
-  exact hiX.induction_on (p := fun w ↦ (D + K (iY γ)) (L (iX φ) w) = K ((D + K (iY γ)) (iX φ)) w -
-    K ((D + K (iY γ)) w) (iX φ)) w (isClosed_eq (by fun_prop) (by fun_prop)) (h γ φ)
-
-/-- Skew-adjointness of the bracket extends from dense sets. -/
-private theorem skew_of_denseRange {σ τ : Type*} {iX : σ → X} {iY : τ → Y} (hiX : DenseRange iX)
-    (hiY : DenseRange iY)
-    (h : ∀ α β y, p (K (iY α) (iX y)) (iY β) = -p (iY α) (K (iY β) (iX y))) (α β : Y) (y : X) :
-    p (K α y) β = -p α (K β y) := by
-  refine hiY.induction_on (p := fun α ↦ p (K α y) β = -p α (K β y)) α
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
-  refine hiY.induction_on (p := fun β ↦ p (K (iY φ) y) β = -p (iY φ) (K β y)) β
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun ψ ↦ ?_
-  exact hiX.induction_on (p := fun y ↦ p (K (iY φ) y) (iY ψ) = -p (iY φ) (K (iY ψ) y)) y
-    (isClosed_eq (by fun_prop) (by fun_prop)) (h φ ψ)
+    (D + K c) (L ξ w) = K ((D + K c) ξ) w - K ((D + K c) w) ξ :=
+  congrFun ((hiY.prodMap (hiX.prodMap hiX)).equalizer
+    (g := fun q : Y × X × X ↦ (D + K q.1) (L q.2.1 q.2.2))
+    (h := fun q : Y × X × X ↦ K ((D + K q.1) q.2.1) q.2.2 - K ((D + K q.1) q.2.2) q.2.1)
+    (by fun_prop) (by fun_prop) (funext fun q ↦ h q.1 q.2.1 q.2.2)) (c, ξ, w)
 
 end Abstract
 
@@ -332,9 +321,10 @@ private theorem pairingL_bracketL [MeasurableSpace M] [BorelSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : 0 ≤ s + s) (α β : B.sobolevSpace s)
     (y : A.sobolevSpace (s + 1)) :
     pairingL B h (bracketL A B hs α y) β = -pairingL B h α (bracketL A B hs β y) :=
-  skew_of_denseRange (A.denseRange_ofContMDiffSection (s + 1))
-    (B.denseRange_ofContMDiffSection s)
-    (skew_ofContMDiffSection A B hs h) α β y
+  apply_apply_eq_apply_apply_of_denseRange (bracketL A B hs).flip.continuous
+    (bracketL A B hs).flip.continuous (βZ := pairingL B h) (βY := -pairingL B h)
+    (A.denseRange_ofContMDiffSection (s + 1)) (B.denseRange_ofContMDiffSection s)
+    (B.denseRange_ofContMDiffSection s) (fun y α β ↦ skew_ofContMDiffSection A B hs h α β y) y α β
 
 variable [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, CoordinateSpace n) IG]
   {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
