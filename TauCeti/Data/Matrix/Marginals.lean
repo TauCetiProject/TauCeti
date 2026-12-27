@@ -24,7 +24,8 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). Adding a constant to every
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a sum of
+matrices are the sums of their marginals (`Matrix.HasMarginals.add`), so adding a constant to every
 entry shifts them (`Matrix.hasMarginals_add_const_iff`). The matrix of a bijection
 has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
 function on a product, read as a matrix, are its push-forwards along the two projections
@@ -90,13 +91,29 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
 
+/-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
+theorem HasMarginals.add [AddCommMonoid R] {P Q : Matrix ι κ R} {a a' : ι → R} {b b' : κ → R}
+    (hP : HasMarginals P a b) (hQ : HasMarginals Q a' b') :
+    HasMarginals (P + Q) (a + a') (b + b') :=
+  ⟨fun i => by simp [Finset.sum_add_distrib, hP.1 i, hQ.1 i],
+    fun j => by simp [Finset.sum_add_distrib, hP.2 j, hQ.2 j]⟩
+
+/-- If `Q` has row sums `a'` and column sums `b'`, then `P + Q` has row sums `a + a'` and column
+sums `b + b'` exactly when `P` has row sums `a` and column sums `b`. -/
+theorem HasMarginals.add_iff_left [AddCommMonoid R] [IsRightCancelAdd R] {P Q : Matrix ι κ R}
+    {a a' : ι → R} {b b' : κ → R} (hQ : HasMarginals Q a' b') :
+    HasMarginals (P + Q) (a + a') (b + b') ↔ HasMarginals P a b := by
+  refine ⟨fun h => ⟨fun i => ?_, fun j => ?_⟩, fun hP => hP.add hQ⟩
+  · simpa [Finset.sum_add_distrib, hQ.1 i] using h.1 i
+  · simpa [Finset.sum_add_distrib, hQ.2 j] using h.2 j
+
 /-- Adding a constant `c` to every entry of a matrix adds to each row sum as many copies of `c` as
 there are columns, and to each column sum as many as there are rows. -/
 theorem hasMarginals_add_const_iff [AddCommMonoid R] [IsRightCancelAdd R] {P : Matrix ι κ R}
     {a : ι → R} {b : κ → R} (c : R) :
     (P + of fun _ _ => c).HasMarginals (fun i => a i + Fintype.card κ • c)
-      (fun j => b j + Fintype.card ι • c) ↔ P.HasMarginals a b := by
-  simp [Finset.sum_add_distrib]
+      (fun j => b j + Fintype.card ι • c) ↔ P.HasMarginals a b :=
+  HasMarginals.add_iff_left (Q := of fun _ _ => c) (by simp)
 
 /-- The row and column sums of a symmetric matrix are all equal to `r` as soon as its row sums
 are. -/

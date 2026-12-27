@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 import Mathlib.Data.Fintype.Perm
+import TauCeti.GroupTheory.Perm.LevelMatrix
 import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
@@ -72,11 +73,11 @@ open Finset Matrix
 
 namespace Matrix
 
-variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K] [LinearOrder K]
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semifield K] [LinearOrder K]
   [IsStrictOrderedRing K] {A : Matrix ι ι ℕ} {r : ℕ}
 
 /-- A square matrix of natural numbers has all row and column sums equal to `r` exactly when it is
-`r` times a doubly stochastic matrix, over any linearly ordered field. This includes `r = 0`. -/
+`r` times a doubly stochastic matrix, over any linearly ordered semifield. This includes `r = 0`. -/
 theorem exists_mem_doublyStochastic_map_natCast_eq_smul_iff :
     (∃ M ∈ doublyStochastic K ι, A.map (Nat.cast : ℕ → K) = (r : K) • M) ↔
       A.HasMarginals (fun _ => r) (fun _ => r) := by
@@ -86,7 +87,7 @@ theorem exists_mem_doublyStochastic_map_natCast_eq_smul_iff :
 
 /-- **Magic squares and doubly stochastic matrices**: for `r ≠ 0`, a square matrix `A` of natural
 numbers has all row and column sums equal to `r` exactly when `A / r` is doubly stochastic, over any
-linearly ordered field. -/
+linearly ordered semifield. -/
 theorem inv_smul_map_natCast_mem_doublyStochastic_iff (hr : r ≠ 0) :
     (r : K)⁻¹ • A.map (Nat.cast : ℕ → K) ∈ doublyStochastic K ι ↔
       A.HasMarginals (fun _ => r) (fun _ => r) := by
@@ -111,8 +112,7 @@ def magicSquares : AddSubmonoid (Matrix ι ι ℕ) where
   zero_mem' := ⟨0, by simp⟩
   add_mem' := by
     rintro A B ⟨r, hA⟩ ⟨s, hB⟩
-    rw [hasMarginals_def] at hA hB
-    exact ⟨r + s, by simp [sum_add_distrib, hA, hB]⟩
+    exact ⟨r + s, hA.add hB⟩
 
 /-- The additive monoid of **symmetric magic squares**: the symmetric matrices of natural numbers
 whose row and column sums are all equal to one number, which depends on the matrix. -/
@@ -324,37 +324,25 @@ theorem symmetricMagicCount_zero_right (n : ℕ) : symmetricMagicCount n 0 = 1 :
   le_antisymm ((symmetricMagicCount_le_magicCount n 0).trans_eq (magicCount_zero_right n))
     (symmetricMagicCount_pos n 0)
 
-/-- A matrix of natural numbers with all row and column sums equal to `1` has exactly one nonzero
-entry in every row and column: it is a permutation matrix. -/
-private theorem exists_permMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℕ}
-    (hA : A.HasMarginals 1 1) : ∃ σ : Equiv.Perm ι, σ.permMatrix ℕ = A := by
-  obtain ⟨hrow, hcol⟩ := (hasMarginals_def _ _ _).1 hA
-  have hsingle (i : ι) : ∃ j, A i = Pi.single j 1 := by
-    obtain ⟨j, hj⟩ := (Finsupp.sum_eq_one_iff (Finsupp.equivFunOnFinite.symm (A i))).1
-      (by simpa [Finsupp.sum_fintype] using hrow i)
-    exact ⟨j, by simpa [Finsupp.coe_single] using congrArg DFunLike.coe hj⟩
-  choose f hf using hsingle
-  have hbij : Function.Bijective f := (Function.bijective_iff_existsUnique f).2 fun j => by
-    have := hcol j
-    simp only [hf, Pi.single_apply, sum_boole, Pi.one_apply, Nat.cast_id, card_eq_one] at this
-    obtain ⟨i, hi⟩ := this
-    simp only [Finset.ext_iff, mem_filter, mem_univ, true_and, mem_singleton] at hi
-    exact ⟨i, ((hi i).2 rfl).symm, fun k hk => (hi k).1 hk.symm⟩
-  refine ⟨Equiv.ofBijective f hbij, Matrix.ext fun i j => ?_⟩
-  simp [hf, Pi.single_apply, eq_comm]
-
 /-- **Line sum one**: the matrices of natural numbers with all row and column sums equal to `1` are
 the permutation matrices, one for each permutation. -/
 noncomputable def permEquivHasMarginalsOne (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Equiv.Perm ι ≃ {A : Matrix ι ι ℕ // A.HasMarginals 1 1} :=
   Equiv.ofBijective (fun σ => ⟨σ.permMatrix ℕ, σ.hasMarginals_toMatrix_toPEquiv⟩)
     ⟨fun _ _ h => Equiv.Perm.permMatrix_injective (congrArg Subtype.val h),
-      fun A => (exists_permMatrix_eq A.property).imp fun _ => Subtype.ext⟩
+      fun A => (hasMarginals_one_iff_exists_permMatrix_eq.1 A.property).imp fun _ => Subtype.ext⟩
 
 @[simp]
 theorem coe_permEquivHasMarginalsOne_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (σ : Equiv.Perm ι) : (permEquivHasMarginalsOne ι σ).val = σ.permMatrix ℕ :=
   (rfl)
+
+/-- The permutation corresponding to a matrix `A` has permutation matrix `A`. -/
+@[simp]
+theorem permMatrix_permEquivHasMarginalsOne_symm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : {A : Matrix ι ι ℕ // A.HasMarginals 1 1}) :
+    ((permEquivHasMarginalsOne ι).symm A).permMatrix ℕ = A.val := by
+  rw [← coe_permEquivHasMarginalsOne_apply, Equiv.apply_symm_apply]
 
 /-- `H_n(1) = n!`: the magic squares with line sum `1` are the permutation matrices. -/
 @[simp]
@@ -373,7 +361,7 @@ theorem symmetricMagicCount_one_right (n : ℕ) :
     rw [mem_coe, mem_filter, mem_marginMatrices, IsSymm, transpose_permMatrix, hσ]
     exact ⟨σ.hasMarginals_toMatrix_toPEquiv, rfl⟩
   · rw [mem_coe, mem_filter, mem_marginMatrices] at hA
-    obtain ⟨σ, rfl⟩ := exists_permMatrix_eq hA.1
+    obtain ⟨σ, rfl⟩ := hasMarginals_one_iff_exists_permMatrix_eq.1 hA.1
     refine ⟨σ, ?_, rfl⟩
     rw [mem_coe, mem_filter_univ, ← Equiv.Perm.permMatrix_inj (R := ℕ), ← transpose_permMatrix]
     exact hA.2

@@ -11,8 +11,10 @@ import TauCeti.Combinatorics.Enumerative.MagicSquare
 # Regression examples: small magic squares
 
 The numbers `H_3(r)` and `S_3(r)` of magic squares, and of symmetric magic squares, of size `3` for
-line sums `1` and `2`, computed by listing the matrices, and the numbers of magic squares of size
-`2` with positive entries for line sums `1` and `2`.
+line sums `1` and `2`, and the numbers of magic squares of size `2` with positive entries for line
+sums `1` and `2`. The values `H_3(2)` and `S_3(2)` are computed by listing the matrices. The values
+`H_3(1)` and `S_3(1)` come from `H_n(1) = n!` and from counting the permutations that are their own
+inverse.
 -/
 
 open Finset TauCeti
