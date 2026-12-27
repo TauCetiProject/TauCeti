@@ -38,6 +38,9 @@ form in which the projective dimension of `X₃`, at most one, enters into deriv
   arbitrary ordinary and derived hom universes.
 * `DerivedCategory.isZero_of_isSeparator_of_forall_shift_projective_hom_eq_zero`:
   shifts of a projective separator detect zero objects.
+* `DerivedCategory.isZero_of_isSeparating_of_forall_shift_projective_hom_eq_zero` and
+  `DerivedCategory.rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero`: the same for the
+  objects of a separating class of projective objects.
 * `CategoryTheory.ShortComplex.ShortExact.forall_singleFunctor_hom_eq_zero_iff`: the
   corresponding statement in `D(C)` for a projective presentation of length one, in terms of the
   cohomology of `M`.
@@ -127,21 +130,38 @@ namespace DerivedCategory
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
+/-- Let `P` be a separating class of projective objects. The shifts of the objects of `P`, placed in
+degree zero, detect zero objects in the unbounded derived category. -/
+lemma isZero_of_isSeparating_of_forall_shift_projective_hom_eq_zero (E : DerivedCategory C)
+    {P : ObjectProperty C} (hP : P.IsSeparating) (hproj : ∀ X, P X → Projective X)
+    (h : ∀ X, P X → ∀ (k : ℤ) (f : ((singleFunctor C 0).obj X)⟦k⟧ ⟶ E), f = 0) : IsZero E := by
+  refine (isZero_iff_forall_isZero_homologyFunctor_obj E).2 fun n ↦ (IsZero.iff_id_eq_zero _).2 ?_
+  refine (Preadditive.isSeparating_iff P).1 hP _ fun X hX g ↦ ?_
+  have := hproj X hX
+  have hz (f : (singleFunctor C n).obj X ⟶ E) : f = 0 := by
+    let s := ((singleFunctors C).shiftIso (-n) n 0 (by omega)).app X
+    exact (cancel_epi s.hom).1 (by simpa using h X hX (-n) (s.hom ≫ f))
+  rw [Category.comp_id, ← (TauCeti.homFromProjectiveSingleAddEquiv X E n).apply_symm_apply g,
+    hz ((TauCeti.homFromProjectiveSingleAddEquiv X E n).symm g), map_zero]
+
+/-- Let `P` be a separating class of projective objects. Only the zero objects of the derived
+category are right orthogonal to all shifts of the objects of `P`, placed in degree zero. -/
+theorem rightOrthogonal_shiftClosure_map_singleFunctor_eq_isZero {P : ObjectProperty C}
+    (hP : P.IsSeparating) (hproj : ∀ X, P X → Projective X) :
+    ((P.map (singleFunctor C 0)).shiftClosure ℤ).rightOrthogonal = IsZero := by
+  refine le_antisymm (fun E hE ↦ ?_) fun E hE Y f _ ↦ hE.eq_of_tgt f 0
+  refine isZero_of_isSeparating_of_forall_shift_projective_hom_eq_zero E hP hproj
+    fun X hX k f ↦ hE f ?_
+  exact ⟨_, k, Iso.refl _, P.prop_map_obj _ hX⟩
+
 /-- The shifts of a projective separator placed in degree zero detect zero objects in the
 unbounded derived category. -/
 lemma isZero_of_isSeparator_of_forall_shift_projective_hom_eq_zero (E : DerivedCategory C)
     (P : C) [Projective P] (hP : IsSeparator P)
     (h : ∀ (k : ℤ) (f : ((singleFunctor C 0).obj P)⟦k⟧ ⟶ E), f = 0) : IsZero E := by
-  have hH (n : ℤ) : IsZero ((homologyFunctor C n).obj E) := by
-    have hz (f : (singleFunctor C n).obj P ⟶ E) : f = 0 := by
-      let s := ((singleFunctors C).shiftIso (-n) n 0 (by omega)).app P
-      exact (cancel_epi s.hom).1 (by simpa using h (-n) (s.hom ≫ f))
-    have : Subsingleton (P ⟶ (homologyFunctor C n).obj E) :=
-      (TauCeti.homFromProjectiveSingleAddEquiv P E n).toEquiv.subsingleton_congr.mp
-        (subsingleton_of_forall_eq 0 hz)
-    apply (IsZero.iff_id_eq_zero _).2
-    exact (Preadditive.isSeparator_iff P).1 hP (𝟙 _) (fun _ ↦ Subsingleton.elim _ _)
-  exact (isZero_iff_forall_isZero_homologyFunctor_obj E).2 hH
+  refine isZero_of_isSeparating_of_forall_shift_projective_hom_eq_zero E hP ?_ ?_ <;>
+    · rintro X ⟨⟩
+      assumption
 
 end DerivedCategory
 
