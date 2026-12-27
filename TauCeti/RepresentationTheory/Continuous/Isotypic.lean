@@ -8,6 +8,8 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Isotypic
+import TauCeti.Algebra.Module.Generator
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.OfModule
@@ -192,15 +194,11 @@ theorem asAlgebraHom_isotypicIdempotent_of_mem {W' : Type*} [AddCommGroup W'] [M
     {τ : Representation k G W'} [τ.IsIrreducible] (h : IsEmpty (σ.Equiv τ)) {v : V}
     (hv : v ∈ ρ.isotypicComponent τ) : ρ.asAlgebraHom σ.isotypicIdempotent v = 0 := by
   have : IsSimpleModule k[G] τ.asModule := (irreducible_iff_isSimpleModule_asModule τ).1 ‹_›
-  refine (ρ.isotypicComponent_le_iff τ
-    (P := LinearMap.ker (ρ.asAlgebraHom σ.isotypicIdempotent))).2 ?_ hv
-  rintro f _ ⟨w, rfl⟩
-  have h0 := σ.isotypicIdempotent_smul (τ.asModuleEquiv.symm w)
-  rw [ite_eq_right (not_nonempty_iff.2 (isEmpty_equiv_iff.1 h)),
-    ← τ.asModuleEquiv.injective.eq_iff, τ.asModuleEquiv_map_smul, map_zero,
-    LinearEquiv.apply_symm_apply] at h0
-  rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply, ← IntertwiningMap.apply_asAlgebraHom,
-    h0, map_zero]
+  have h0 : τ.asAlgebraHom σ.isotypicIdempotent = (0 : k) • 1 := by
+    rw [zero_smul]
+    exact (mem_annihilator_asModule_iff _).1 <| Module.mem_annihilator.2 fun m ↦ by
+      rw [σ.isotypicIdempotent_smul, ite_eq_right (not_nonempty_iff.2 (isEmpty_equiv_iff.1 h))]
+  rw [asAlgebraHom_apply_of_mem_isotypicComponent h0 hv, zero_smul]
 
 omit [σ.IsIrreducible] in
 /-- For a finite complete family of irreducible representations, the actions of the isotypic

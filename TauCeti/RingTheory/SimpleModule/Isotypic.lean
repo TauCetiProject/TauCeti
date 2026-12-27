@@ -358,12 +358,6 @@ section SemisimpleRing
 
 variable {R : Type*} [Ring R] (S : Type*) [AddCommGroup S] [Module R S]
 
-/-- A ring is finitely generated, by `1`, as a module over its endomorphism ring, which contains
-the right multiplications. -/
-instance Module.finite_moduleEnd_self : Module.Finite (Module.End R R) R :=
-  .of_surjective (LinearMap.toSpanSingleton (Module.End R R) R 1) fun x ↦
-    ⟨LinearMap.toSpanSingleton R R x, by simp⟩
-
 open scoped Classical in
 /-- **Isotypic projections over a semisimple ring.** Over a semisimple ring `R`, let `a : R` act on
 the simple left ideals isomorphic to `S` as the identity and on the other simple left ideals as

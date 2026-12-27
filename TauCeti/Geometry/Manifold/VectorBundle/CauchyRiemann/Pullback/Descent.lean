@@ -124,9 +124,9 @@ private theorem exists_ball_contDiffOn_of_add_pow [FiniteDimensional ℝ F] {z�
     (isWeakCauchyRiemannOn_of_contDiffOn (p := 2)
       (Ω := ⟨ball z₀ (r ^ d) \ {z₀}, isOpen_ball.sdiff isClosed_singleton⟩) hc heq)
   have hp : (2 : ENNReal) < ENNReal.ofReal (2 + 2 / d) := by
-    rw [← ENNReal.ofReal_ofNat, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
-    have : (0 : ℝ) < 2 / d := by positivity
-    linarith
+    have h : (0 : ℝ) < 2 / d := div_pos two_pos hd₀
+    rw [← ENNReal.ofReal_ofNat, ENNReal.ofReal_lt_ofReal_iff (add_pos two_pos h)]
+    exact lt_add_of_pos_right 2 h
   have hrd : 0 < r ^ d := pow_pos hr d
   obtain ⟨hs, he⟩ := contDiffOn_ball_and_fderiv_apply_one_add_eq_of_isWeakCauchyRiemannOn
     (ℓ := ⊤) (J := J) (η := η) le_top hp hrd le_rfl (hΩ.prod isOpen_univ) contDiffOn_const hη
