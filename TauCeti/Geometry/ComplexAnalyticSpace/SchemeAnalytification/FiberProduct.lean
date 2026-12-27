@@ -42,7 +42,7 @@ over `ℂ` to products and sends the diagonal of `X` over `S` to that of `X^an` 
 
 ## References
 
-* A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé XII.
+* A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé XII, 1.2.
 -/
 
 public noncomputable section

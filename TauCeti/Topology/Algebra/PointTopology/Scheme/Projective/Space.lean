@@ -285,7 +285,7 @@ end Coordinates
 
 section Compact
 
-variable [TopologicalSpace K] [IsTopologicalDivisionRing K] [T1Space K]
+variable [TopologicalSpace K] [IsTopologicalDivisionRing K]
 
 /-- The compactness criterion `compactSpace_points_projToSpec_of_isCompact` for `K^ι`. -/
 private theorem compactSpace_points_projToSpec_pi [Finite ι] {B : Set K} (hB : IsCompact B)
@@ -295,14 +295,13 @@ private theorem compactSpace_points_projToSpec_pi [Finite ι] {B : Set K} (hB : 
   have := Fintype.ofFinite ι
   -- Every point has homogeneous coordinates in `B` with one coordinate equal to `1`, and these
   -- coordinate vectors form a compact set `S`.
-  let S : Set (ι → K) := (Set.univ.pi fun _ ↦ B) ∩ ⋃ k, {v | v k = 1}
-  have hS : IsCompact S :=
-    (isCompact_univ_pi fun _ ↦ hB).inter_right
-      (isClosed_iUnion_of_finite fun k ↦ isClosed_eq (continuous_apply k) continuous_const)
+  let S : Set (ι → K) := ⋃ k, (fun v ↦ Function.update v k 1) '' Set.univ.pi fun _ ↦ B
+  have hS : IsCompact S := isCompact_iUnion fun k ↦
+    (isCompact_univ_pi fun _ ↦ hB).image (continuous_id.update k continuous_const)
   have hS0 : S ⊆ {v | v ≠ 0} := by
-    rintro v ⟨-, hv⟩ rfl
-    obtain ⟨_, hk⟩ := Set.mem_iUnion.mp hv
-    exact zero_ne_one hk
+    rintro v hv rfl
+    obtain ⟨k, w, -, hw⟩ := Set.mem_iUnion.mp hv
+    simpa using congrFun hw k
   have hT : IsCompact (Subtype.val ⁻¹' S : Set {v : ι → K // v ≠ 0}) := by
     rw [Topology.IsEmbedding.subtypeVal.isCompact_iff,
       Set.image_preimage_eq_of_subset (by rwa [Subtype.range_coe_subtype])]
@@ -313,25 +312,25 @@ private theorem compactSpace_points_projToSpec_pi [Finite ι] {B : Set K} (hB : 
   obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
   obtain ⟨k, hvk, hk⟩ := hdiv v hv
   have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hvk
-  refine ⟨⟨(v k)⁻¹ • v, smul_ne_zero hc hv⟩, ⟨fun i _ ↦ ?_, Set.mem_iUnion.2 ⟨k, ?_⟩⟩,
-    projPoint_smul hv hc⟩
+  refine ⟨⟨(v k)⁻¹ • v, smul_ne_zero hc hv⟩,
+    Set.mem_iUnion.2 ⟨k, (v k)⁻¹ • v, fun i _ ↦ ?_, ?_⟩, projPoint_smul hv hc⟩
   · simpa only [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div] using hk i
   · simp [hvk]
 
 /-- **A compactness criterion for projective space.** Let `K` be a topological field and `B` a
-compact subset of `K` such that every nonzero vector `v` of `Kⁿ` has a nonzero coordinate `v k` with
-all quotients `v i / v k` in `B`. Then the `K`-points of `Proj (Sym_K M)` form a compact space for
-the chart topology, for every finite-dimensional `K`-vector space `M`. For a normed field with
-compact closed balls, take `B` to be the closed unit ball and `v k` a coordinate of largest
-norm. -/
+compact subset of `K`, and let `M` be a `K`-vector space of finite dimension `n`. Suppose that every
+nonzero vector `v` of `Kⁿ` has a nonzero coordinate `v k` with all quotients `v i / v k` in `B`.
+Then the `K`-points of `Proj (Sym_K M)` form a compact space for the chart topology. For a normed
+field with compact closed balls, take `B` to be the closed unit ball and `v k` a coordinate of
+largest norm. -/
 theorem compactSpace_points_projToSpec_of_isCompact {B : Set K} (hB : IsCompact B)
-    (hdiv : ∀ (n : ℕ) (v : Fin n → K), v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B)
-    (M : Type u) [AddCommGroup M] [Module K M] [Module.Finite K M] :
+    (M : Type u) [AddCommGroup M] [Module K M] [Module.Finite K M]
+    (hdiv : ∀ v : Fin (Module.finrank K M) → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
     CompactSpace (Points (R := K) (projToSpec K M)) := by
   -- Choose coordinates on `M`, indexed by a type in the universe of `K`.
   let n := Module.finrank K M
   have := compactSpace_points_projToSpec_pi (ι := ULift.{u} (Fin n)) hB fun v hv ↦ by
-    obtain ⟨k, hk, h⟩ := hdiv n (fun i ↦ v ⟨i⟩)
+    obtain ⟨k, hk, h⟩ := hdiv (fun i ↦ v ⟨i⟩)
       fun h ↦ hv (funext fun i ↦ congrFun h i.down)
     exact ⟨⟨k⟩, hk, fun i ↦ h i.down⟩
   let e : (ULift.{u} (Fin n) → K) ≃ₗ[K] M :=
@@ -341,8 +340,8 @@ theorem compactSpace_points_projToSpec_of_isCompact {B : Set K} (hB : IsCompact 
     Proj.symmetricAlgebraMapIso_hom_projToSpec K e
   have hp' : p.inv ≫ projToSpec K M = projToSpec K (ULift.{u} (Fin n) → K) := by
     rw [Iso.inv_comp_eq, hp]
-  refine Function.Surjective.compactSpace (continuous_map (R := K) p.inv hp') fun y ↦
-    ⟨map p.hom hp y, Subtype.ext ?_⟩
+  refine Function.Surjective.compactSpace
+    (continuous_map_of_isOpenImmersion (R := K) p.inv hp') fun y ↦ ⟨map p.hom hp y, Subtype.ext ?_⟩
   rw [map_val, map_val, Category.assoc, p.hom_inv_id, Category.comp_id]
 
 /-- Every nonzero vector over a normed field has a nonzero coordinate of largest norm. -/
@@ -364,8 +363,8 @@ variable (M : Type u) [AddCommGroup M]
 `ℝ` and `ℂ`. -/
 instance compactSpace_points_projToSpec_of_properSpace {K : Type u} [NormedField K] [ProperSpace K]
     [Module K M] [Module.Finite K M] : CompactSpace (Points (R := K) (projToSpec K M)) :=
-  compactSpace_points_projToSpec_of_isCompact (isCompact_closedBall (0 : K) 1)
-    (fun _ v hv ↦ by simpa only [mem_closedBall_zero_iff] using exists_ne_zero_and_norm_div_le hv) M
+  compactSpace_points_projToSpec_of_isCompact (isCompact_closedBall (0 : K) 1) M
+    fun v hv ↦ by simpa only [mem_closedBall_zero_iff] using exists_ne_zero_and_norm_div_le hv
 
 /-- Projective space over the universe lift of a normed field with compact closed balls is compact.
 This applies to `ULift ℂ`, the coefficient field of complex schemes in a higher universe. -/
@@ -373,11 +372,11 @@ instance compactSpace_points_projToSpec_ulift {F : Type v} [NormedField F] [Prop
     (M : Type max u v) [AddCommGroup M] [Module (ULift.{u} F) M] [Module.Finite (ULift.{u} F) M] :
     CompactSpace (Points (R := ULift.{u} F) (projToSpec (ULift.{u} F) M)) :=
   compactSpace_points_projToSpec_of_isCompact
-    (Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall (0 : F) 1)) (fun _ v hv ↦ by
+    (Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall (0 : F) 1)) M fun v hv ↦ by
       obtain ⟨k, hk, h⟩ := exists_ne_zero_and_norm_div_le (v := fun i ↦ (v i).down)
         fun h ↦ hv (funext fun i ↦ ULift.down_injective (congrFun h i))
       exact ⟨k, fun hk' ↦ hk (congrArg ULift.down hk'),
-        fun i ↦ mem_closedBall_zero_iff.mpr (h i)⟩) M
+        fun i ↦ mem_closedBall_zero_iff.mpr (h i)⟩
 
 open ValuativeRel
 
@@ -388,7 +387,7 @@ instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Valuative
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Module K M] [Module.Finite K M] :
     CompactSpace (Points (R := K) (projToSpec K M)) := by
   refine compactSpace_points_projToSpec_of_isCompact
-    (IsNonarchimedeanLocalField.isCompact_closedBall K 1) (fun n v hv ↦ ?_) M
+    (IsNonarchimedeanLocalField.isCompact_closedBall K 1) M fun v hv ↦ ?_
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
   -- Divide by a coordinate of largest valuation.
   obtain ⟨k, -, hvk, hdiv⟩ := (valuation K).valuationSubring.exists_ne_zero_and_div_mem
