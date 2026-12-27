@@ -137,7 +137,7 @@ theorem coe_cochainSubcomplex_d_succ_apply (n : ℕ) (ω : (cochainSubcomplex S 
     Subtype.val (α := L [⋀^Fin (n + 1)]→ₗ[R] M) (((cochainSubcomplex S hS).d n (n + 1)).hom ω) =
       d R L M n (Subtype.val (α := L [⋀^Fin n]→ₗ[R] M) ω) := by
   rw [cochainSubcomplex_d_succ]
-  rfl
+  exact coe_cochainSubcomplexD S hS ω
 
 /-- The inclusion of two subcomplexes of the Chevalley–Eilenberg complex. -/
 noncomputable def cochainSubcomplexInclusion {S' : ∀ n, Submodule R (L [⋀^Fin n]→ₗ[R] M)}

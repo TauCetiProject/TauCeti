@@ -180,6 +180,14 @@ noncomputable def cochainSubcomplexCup (p q n : ℕ) (h : p + q = n) :
   CochainComplex.moduleCatHomologyMap₂ (cochainSubcomplexCupCochain μ hS)
     (d_cochainSubcomplexCupCochain μ hS hμ) p q n h
 
+/-- The cup product on the cohomology of subcomplexes is the general product on cohomology
+`TauCeti.CochainComplex.moduleCatHomologyMap₂` of the cup product of cochains. -/
+theorem cochainSubcomplexCup_def (p q n : ℕ) (h : p + q = n) :
+    cochainSubcomplexCup (hS₁ := hS₁) (hS₂ := hS₂) (hS₃ := hS₃) μ hS hμ p q n h =
+      CochainComplex.moduleCatHomologyMap₂ (cochainSubcomplexCupCochain μ hS)
+        (d_cochainSubcomplexCupCochain μ hS hμ) p q n h :=
+  (rfl)
+
 /-- The cup product of the classes of two cocycles is the class of their product. -/
 @[simp]
 theorem cochainSubcomplexCup_homologyπ {p q n : ℕ} (h : p + q = n)
@@ -206,7 +214,10 @@ theorem cochainSubcomplexCup_homologyπ_moduleCatCyclesMk {p q n : ℕ} (h : p +
         ((cochainSubcomplex S₃ hS₃).moduleCatCyclesMk
           (cochainSubcomplexCupCochain μ hS p q n h φ ψ) (n + 1) (by simp)
           (Subtype.ext ((coe_cochainSubcomplex_d_succ_apply S₃ hS₃ n _).trans
-            (by simp [d_domDomCongr_finCongr, d_pairedWedge μ hμ, hφ, hψ]; rfl)))) :=
+            (by
+              rw [coe_cochainSubcomplexCupCochain, d_domDomCongr_finCongr,
+                d_pairedWedge_eq_zero μ hμ hφ hψ, domDomCongr_zero]
+              exact (ZeroMemClass.coe_zero (S₃ (n + 1))).symm)))) :=
   CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk _ _ h _ _ _ _ _ _ _ _
 
 /-- **Left unit.** The class of a `0`-cocycle `e` of `S₁` whose value is a left unit for a
@@ -318,8 +329,8 @@ variable [LieRingModule L M₁] [LieModule R L M₁] [LieRingModule L M₂] [Lie
   [LieRingModule L M₃] [LieModule R L M₃] {H : LieSubalgebra R L} (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
 
 /-- **The paired wedge of relative cochains is relative**, for a pairing on which `H` acts by
-derivations: it vanishes when an argument lies in `H`, and the Lie derivatives along `H` are
-derivations of it. -/
+derivations: it vanishes when an argument lies in `H`, and it is annihilated by the Lie
+derivatives along `H`. -/
 theorem pairedWedge_mem_relativeCochains
     (hμ : ∀ y ∈ H, ∀ m n, ⁅y, μ m n⁆ = μ ⁅y, m⁆ n + μ m ⁅y, n⁆) {p q : ℕ}
     {φ : L [⋀^Fin p]→ₗ[R] M₁} {ψ : L [⋀^Fin q]→ₗ[R] M₂} (hφ : φ ∈ relativeCochains R M₁ H p)
@@ -332,6 +343,15 @@ theorem pairedWedge_mem_relativeCochains
       (Submodule.mem_conormalForms.mpr hψH), fun y hy ↦ ?_⟩
   simp [lie_pairedWedge μ y (hμ y hy), hφL y hy, hψL y hy]
 
+/-- The paired wedge of relative cochains, reindexed along `p + q = n`, is relative: the closure
+hypothesis under which `cochainSubcomplexCup` gives the cup product on relative cohomology. -/
+theorem domDomCongr_pairedWedge_mem_relativeCochains
+    (hμ : ∀ y ∈ H, ∀ m n, ⁅y, μ m n⁆ = μ ⁅y, m⁆ n + μ m ⁅y, n⁆) {p q n : ℕ} (h : p + q = n)
+    {φ : L [⋀^Fin p]→ₗ[R] M₁} {ψ : L [⋀^Fin q]→ₗ[R] M₂} (hφ : φ ∈ relativeCochains R M₁ H p)
+    (hψ : ψ ∈ relativeCochains R M₂ H q) :
+    (pairedWedge μ φ ψ).domDomCongr (finCongr h) ∈ relativeCochains R M₃ H n :=
+  domDomCongr_mem_relativeCochains (pairedWedge_mem_relativeCochains μ hμ hφ hψ) (finCongr h)
+
 variable (H) (hμ : ∀ (x : L) m n, ⁅x, μ m n⁆ = μ ⁅x, m⁆ n + μ m ⁅x, n⁆)
 
 /-- **The cup product on relative Lie algebra cohomology**
@@ -340,8 +360,7 @@ acts by derivations: the class of the paired wedge of representing relative cocy
 noncomputable abbrev relativeCup (p q n : ℕ) (h : p + q = n) :
     relativeCohomology R M₁ H p →ₗ[R] relativeCohomology R M₂ H q →ₗ[R]
       relativeCohomology R M₃ H n :=
-  cochainSubcomplexCup μ (fun h _ _ hφ hψ ↦ domDomCongr_mem_relativeCochains
-    (pairedWedge_mem_relativeCochains μ (fun y _ ↦ hμ y) hφ hψ) (finCongr h)) hμ p q n h
+  cochainSubcomplexCup μ (domDomCongr_pairedWedge_mem_relativeCochains μ fun y _ ↦ hμ y) hμ p q n h
 
 variable {N₁ N₂ N₃ : Type w} [AddCommGroup N₁] [Module R N₁] [LieRingModule L' N₁]
   [LieModule R L' N₁] [AddCommGroup N₂] [Module R N₂] [LieRingModule L' N₂] [LieModule R L' N₂]
@@ -362,13 +381,11 @@ theorem relativeCohomologyMap_relativeCup (he₁ : ∀ (x : L') (m : M₁), e₁
         ((relativeCohomologyMap e₂ φ he₂ hφ q).hom β) := by
   simp only [relativeCohomologyMap_def]
   -- The closure hypotheses are proofs, so unification cannot recover them from the goal.
-  exact homologyMap_cochainSubcomplexCup μ (fun h _ _ hφ hψ ↦ domDomCongr_mem_relativeCochains
-      (pairedWedge_mem_relativeCochains μ (fun y _ ↦ hμ y) hφ hψ) (finCongr h)) hμ
-    ν (fun h _ _ hφ hψ ↦ domDomCongr_mem_relativeCochains
-      (pairedWedge_mem_relativeCochains ν (fun y _ ↦ hν y) hφ hψ) (finCongr h)) hν
-    (fun n ω ↦ by rw [relativeCochainComplexMap_f]; rfl)
-    (fun n ω ↦ by rw [relativeCochainComplexMap_f]; rfl)
-    (fun n ω ↦ by rw [relativeCochainComplexMap_f]; rfl) he h α β
+  exact homologyMap_cochainSubcomplexCup
+    μ (domDomCongr_pairedWedge_mem_relativeCochains μ fun y _ ↦ hμ y) hμ
+    ν (domDomCongr_pairedWedge_mem_relativeCochains ν fun y _ ↦ hν y) hν
+    (coe_relativeCochainComplexMap_f_apply he₁ hφ) (coe_relativeCochainComplexMap_f_apply he₂ hφ)
+    (coe_relativeCochainComplexMap_f_apply he₃ hφ) he h α β
 
 end Relative
 
@@ -406,6 +423,20 @@ theorem pairedWedge_mem_equivariantRelativeCochains
       LinearMap.compAlternatingMap_pairedWedge]
   exact congr($key v)
 
+/-- The paired wedge of `K`-equivariant relative cochains, reindexed along `p + q = n`, is
+`K`-equivariant and relative: the closure hypothesis under which `cochainSubcomplexCup` gives the
+cup product on the cohomology of the equivariant relative complexes. -/
+theorem domDomCongr_pairedWedge_mem_equivariantRelativeCochains
+    (hμ : ∀ y ∈ H, ∀ m n, ⁅y, μ m n⁆ = μ ⁅y, m⁆ n + μ m ⁅y, n⁆)
+    (hμK : ∀ k m n, μ (ρ₁ k m) (ρ₂ k n) = ρ₃ k (μ m n)) {p q n : ℕ} (h : p + q = n)
+    {φ : L [⋀^Fin p]→ₗ[R] M₁} {ψ : L [⋀^Fin q]→ₗ[R] M₂}
+    (hφ : φ ∈ equivariantRelativeCochains R M₁ Ad ρ₁ H p)
+    (hψ : ψ ∈ equivariantRelativeCochains R M₂ Ad ρ₂ H q) :
+    (pairedWedge μ φ ψ).domDomCongr (finCongr h) ∈
+      equivariantRelativeCochains R M₃ Ad ρ₃ H n :=
+  domDomCongr_mem_equivariantRelativeCochains
+    (pairedWedge_mem_equivariantRelativeCochains μ hμ hμK hφ hψ) (finCongr h)
+
 variable (Ad ρ₁ ρ₂ ρ₃ H) (hρ₁ : ∀ k x m, ρ₁ k ⁅x, m⁆ = ⁅Ad k x, ρ₁ k m⁆)
   (hρ₂ : ∀ k x m, ρ₂ k ⁅x, m⁆ = ⁅Ad k x, ρ₂ k m⁆) (hρ₃ : ∀ k x m, ρ₃ k ⁅x, m⁆ = ⁅Ad k x, ρ₃ k m⁆)
   (hμ : ∀ (x : L) m n, ⁅x, μ m n⁆ = μ ⁅x, m⁆ n + μ m ⁅x, n⁆)
@@ -419,9 +450,8 @@ noncomputable abbrev equivariantRelativeCup (p q n : ℕ) (h : p + q = n) :
     equivariantRelativeCohomology R M₁ Ad ρ₁ H hρ₁ p →ₗ[R]
       equivariantRelativeCohomology R M₂ Ad ρ₂ H hρ₂ q →ₗ[R]
         equivariantRelativeCohomology R M₃ Ad ρ₃ H hρ₃ n :=
-  cochainSubcomplexCup μ (fun h _ _ hφ hψ ↦ domDomCongr_mem_equivariantRelativeCochains
-    (pairedWedge_mem_equivariantRelativeCochains μ (fun y _ ↦ hμ y) hμK hφ hψ) (finCongr h)) hμ
-    p q n h
+  cochainSubcomplexCup μ
+    (domDomCongr_pairedWedge_mem_equivariantRelativeCochains μ (fun y _ ↦ hμ y) hμK) hμ p q n h
 
 variable {N₁ N₂ N₃ : Type w} [AddCommGroup N₁] [Module R N₁] [LieRingModule L' N₁]
   [LieModule R L' N₁] [AddCommGroup N₂] [Module R N₂] [LieRingModule L' N₂] [LieModule R L' N₂]
@@ -455,14 +485,12 @@ theorem equivariantRelativeCohomologyMap_equivariantRelativeCup
         ((equivariantRelativeCohomologyMap (hρ' := hσ₂) e₂ φ f he₂ hφ hAd hCoeff₂ q).hom β) := by
   simp only [equivariantRelativeCohomologyMap_def]
   -- The closure hypotheses are proofs, so unification cannot recover them from the goal.
-  exact homologyMap_cochainSubcomplexCup μ
-    (fun h _ _ hφ hψ ↦ domDomCongr_mem_equivariantRelativeCochains
-      (pairedWedge_mem_equivariantRelativeCochains μ (fun y _ ↦ hμ y) hμK hφ hψ) (finCongr h)) hμ
-    ν (fun h _ _ hφ hψ ↦ domDomCongr_mem_equivariantRelativeCochains
-      (pairedWedge_mem_equivariantRelativeCochains ν (fun y _ ↦ hν y) hνK hφ hψ) (finCongr h)) hν
-    (fun n ω ↦ by rw [equivariantRelativeCochainComplexMap_f]; rfl)
-    (fun n ω ↦ by rw [equivariantRelativeCochainComplexMap_f]; rfl)
-    (fun n ω ↦ by rw [equivariantRelativeCochainComplexMap_f]; rfl) he h α β
+  exact homologyMap_cochainSubcomplexCup
+    μ (domDomCongr_pairedWedge_mem_equivariantRelativeCochains μ (fun y _ ↦ hμ y) hμK) hμ
+    ν (domDomCongr_pairedWedge_mem_equivariantRelativeCochains ν (fun y _ ↦ hν y) hνK) hν
+    (coe_equivariantRelativeCochainComplexMap_f_apply he₁ hφ hAd hCoeff₁)
+    (coe_equivariantRelativeCochainComplexMap_f_apply he₂ hφ hAd hCoeff₂)
+    (coe_equivariantRelativeCochainComplexMap_f_apply he₃ hφ hAd hCoeff₃) he h α β
 
 end Equivariant
 
