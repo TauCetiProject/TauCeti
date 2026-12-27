@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.Combinatorics.Hall.Threshold
+import TauCeti.Data.Finset.Jumps
 
 /-!
 # Soft maxima of families in `ℝ ∪ {-∞}`
@@ -349,13 +350,17 @@ theorem softMax_le_softMax_of_card_lt_le {κ : Type*} [Fintype κ] {c : ι → W
   classical
   -- The same comparison for the counts of entries at least `r`.
   have hle (r : ℝ) : #{k | (r : WithBot ℝ) ≤ c' k} ≤ #{i | (r : WithBot ℝ) ≤ c i} := by
-    obtain ⟨t, hbot, -, ht⟩ :=
-      Finite.exists_lt_forall_lt_iff_le (Sum.elim c' c) (WithBot.bot_lt_coe r)
+    -- `t` lies below `r` and above all the entries below `r`
+    obtain ⟨t, hbot, htr, hgap⟩ :=
+      (univ.image c' ∪ univ.image c).exists_left_gap (WithBot.bot_lt_coe r)
     lift t to ℝ using hbot.ne'
+    have ht {x : WithBot ℝ} (hx : x ∈ univ.image c' ∪ univ.image c) :
+        (r : WithBot ℝ) ≤ x ↔ (t : WithBot ℝ) < x :=
+      ⟨htr.trans_le, fun h => le_of_not_gt fun hxr => (hgap x hx hxr).not_gt h⟩
     have h₁ : #{k | (r : WithBot ℝ) ≤ c' k} = #{k | (t : WithBot ℝ) < c' k} :=
-      congrArg card (filter_congr fun k _ => (ht (Sum.inl k)).symm)
+      congrArg card (filter_congr fun k _ => ht (by simp))
     have h₂ : #{i | (r : WithBot ℝ) ≤ c i} = #{i | (t : WithBot ℝ) < c i} :=
-      congrArg card (filter_congr fun i _ => (ht (Sum.inr i)).symm)
+      congrArg card (filter_congr fun i _ => ht (by simp))
     exact h₁ ▸ h₂ ▸ h t
   -- Hall's theorem matches every finite entry of `c'` to a larger finite entry of `c`.
   obtain ⟨f, hf, hfc⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le

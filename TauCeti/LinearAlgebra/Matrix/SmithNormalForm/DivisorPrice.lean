@@ -219,17 +219,17 @@ end Form
 
 variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
 
+open scoped Classical in
 /-- The soft maximum `soft_g(log₂ v(d₁), log₂ v(d₂), …)` of the logarithms of the absolute values of
 the elementary divisors `d₁, d₂, …` of `M` over the valuation ring of the nonarchimedean absolute
 value `v`, a zero divisor contributing `-∞`. For `g > 0` it is `g · log₂ ∑_i v(d_i) ^ (1 / g)`. It
 is then `⊥` exactly at the zero matrix. For an absolute value that is not nonarchimedean the value
 is `⊥` by convention, so that most of the laws below need no hypothesis on `v`. -/
-def divisorPrice (v : AbsoluteValue K ℝ) (g : ℝ) (M : Matrix ι κ K) : WithBot ℝ := by
-  classical exact
-    if hv : IsNonarchimedean v then
-      softMax g fun p : Fin (Fintype.card ι) × Fin (Fintype.card κ) =>
-        v.logTwo ((exists_isForm hv M).choose p.1 p.2)
-    else ⊥
+def divisorPrice (v : AbsoluteValue K ℝ) (g : ℝ) (M : Matrix ι κ K) : WithBot ℝ :=
+  if hv : IsNonarchimedean v then
+    softMax g fun p : Fin (Fintype.card ι) × Fin (Fintype.card κ) =>
+      v.logTwo ((exists_isForm hv M).choose p.1 p.2)
+  else ⊥
 
 variable {g : ℝ}
 
@@ -256,12 +256,15 @@ private theorem IsForm.divisorPrice_eq {α β : Type*} [Fintype α] [Fintype β]
     divisorPrice v g M = softMax g fun p : α × β => v.logTwo (A p.1 p.2) := by
   classical
   rw [divisorPrice, dite_eq_left hv]
-  have h₁ : (1 : Matrix ι ι K) * M * (1 : Matrix κ κ K) = M := by simp
   have h1 := abv_one_apply_le_one (m := ι) v
   have h1' := abv_one_apply_le_one (m := κ) v
+  have hM : (1 : Matrix ι ι K) * M * (1 : Matrix κ κ K) = M := by simp
   have hA' := (exists_isForm hv M).choose_spec
-  exact le_antisymm (hA.softMax_le (h₁.symm ▸ hA') hv h1 h1')
-    (hA'.softMax_le (h₁.symm ▸ hA) hv h1 h1')
+  -- both are forms of `1 * M * 1` as well
+  have hA₁ : IsForm v ((1 : Matrix ι ι K) * M * (1 : Matrix κ κ K)) A := by rwa [hM]
+  have hA₁' : IsForm v ((1 : Matrix ι ι K) * M * (1 : Matrix κ κ K))
+      (exists_isForm hv M).choose := by rwa [hM]
+  exact le_antisymm (hA.softMax_le hA₁' hv h1 h1') (hA'.softMax_le hA₁ hv h1 h1')
 
 /-- **The value through a factorization.** If `M = B * A * C` and `A = B' * M * C'`, with `B`,
 `B'`, `C`, `C'` over the valuation ring of the nonarchimedean absolute value `v`, and `A` has at
@@ -543,22 +546,22 @@ theorem divisorPrice_transpose (M : Matrix ι κ K) :
   simpa only [Function.comp_def, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
     transpose_apply] using softMax_comp_equiv (Equiv.prodComm _ _) fun p => v.logTwo (A p.1 p.2)
 
-/-- The largest `log₂ v(x)` over the entries `x` of `P * N * Q`, for `P` and `Q` over the valuation
-ring, is at most the largest over the entries of `N`. -/
-private theorem sup_logTwo_mul_mul_le (hv : IsNonarchimedean v) {P : Matrix ι' ι K}
-    {N : Matrix ι κ K} {Q : Matrix κ κ' K} (hP : ∀ i j, v (P i j) ≤ 1)
-    (hQ : ∀ i j, v (Q i j) ≤ 1) :
-    univ.sup (fun p : ι' × κ' => v.logTwo ((P * N * Q) p.1 p.2)) ≤
-      univ.sup fun p : ι × κ => v.logTwo (N p.1 p.2) := by
+/-- The largest `log₂ w(x)` over the entries `x` of `P * N * Q`, for `P` and `Q` with entries in the
+unit ball of `w`, is at most the largest over the entries of `N`. -/
+private theorem sup_logTwo_mul_mul_le {R : Type*} [Semiring R] {w : AbsoluteValue R ℝ}
+    (hw : IsNonarchimedean w) {P : Matrix ι' ι R} {N : Matrix ι κ R} {Q : Matrix κ κ' R}
+    (hP : ∀ i j, w (P i j) ≤ 1) (hQ : ∀ i j, w (Q i j) ≤ 1) :
+    univ.sup (fun p : ι' × κ' => w.logTwo ((P * N * Q) p.1 p.2)) ≤
+      univ.sup fun p : ι × κ => w.logTwo (N p.1 p.2) := by
   refine Finset.sup_le fun p _ => ?_
   rcases isEmpty_or_nonempty (ι × κ) with h | h
   · -- without entries, `N` and so `P * N * Q` vanish
     have hN : N = 0 := Matrix.ext fun i j => (h.false (i, j)).elim
     simp [hN]
-  obtain ⟨q, -, hq⟩ := univ.exists_max_image (fun q : ι × κ => v (N q.1 q.2)) univ_nonempty
+  obtain ⟨q, -, hq⟩ := univ.exists_max_image (fun q : ι × κ => w (N q.1 q.2)) univ_nonempty
   refine (AbsoluteValue.logTwo_le_logTwo_iff.2 ?_).trans
-    (le_sup (f := fun p : ι × κ => v.logTwo (N p.1 p.2)) (mem_univ q))
-  exact abv_mul_mul_apply_le_of_isNonarchimedean hv (v.nonneg _) (hP p.1)
+    (le_sup (f := fun p : ι × κ => w.logTwo (N p.1 p.2)) (mem_univ q))
+  exact abv_mul_mul_apply_le_of_isNonarchimedean hw (w.nonneg _) (hP p.1)
     (fun i j => hq (i, j) (mem_univ _)) fun j => hQ j p.2
 
 /-- The largest `log₂ v(x)` over the entries of a form is the largest over the entries of the

@@ -43,9 +43,6 @@ finitely generated torsion modules over a discrete valuation ring, these are the
 * `Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add`: for positive families in `ℕ`,
   the counts `#{i | k < e i}` of members exceeding each `k` control the counts above every
   threshold.
-* `Finite.exists_lt_forall_lt_iff_le`: in a dense order, the members of a finite family that are at
-  least `r` are those above some `t < r`, so that counts for strict thresholds determine the counts
-  for thresholds.
 -/
 
 public section
@@ -53,21 +50,6 @@ public section
 open Finset Function
 
 variable {α : Type*} [LinearOrder α]
-
-/-- **Strict thresholds.** For a finite family `c` in a dense linear order and `a < r`, there is a
-threshold `t` strictly between `a` and `r` such that a member of `c` exceeds `t` exactly when it is
-at least `r`. -/
-theorem Finite.exists_lt_forall_lt_iff_le [DenselyOrdered α] {ι : Type*} [Finite ι] (c : ι → α)
-    {a r : α} (har : a < r) : ∃ t, a < t ∧ t < r ∧ ∀ i, t < c i ↔ r ≤ c i := by
-  have := Fintype.ofFinite ι
-  -- `t` lies above `a` and above all the members of `c` below `r`
-  let s : Finset α := insert a ((univ.filter fun i ↦ c i < r).image c)
-  have hs : s.max' (insert_nonempty _ _) < r := by
-    simp [s, max'_lt_iff, har]
-  obtain ⟨t, hst, htr⟩ := exists_between hs
-  refine ⟨t, (s.le_max' a (mem_insert_self _ _)).trans_lt hst, htr, fun i ↦
-    ⟨fun hi ↦ le_of_not_gt fun hir ↦ ?_, htr.trans_le⟩⟩
-  exact (hi.trans_le (s.le_max' _ (by simpa [s] using Or.inr ⟨i, hir, rfl⟩))).not_gt hst
 
 /-- **Domination of finite families.** For finite families `e : ι → α` and `e' : κ → α` in a
 linear order, there is an injection `σ : ι → κ` with `e i ≤ e' (σ i)` for every `i` exactly when,
