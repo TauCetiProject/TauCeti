@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 import TauCeti.AlgebraicGeometry.Cohomology.Affine
 import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -103,9 +102,8 @@ theorem exists_injective_cohomology_one_of_isRegular [IsIntegral X] [IsNoetheria
       Cohomology (InvertibleSheaf.trivial X).obj 1, Function.Injective φ := by
   have := Scheme.Birational.irreducibleSpace (birational p)
   have : IsIntegral W := isIntegral_of_irreducibleSpace_of_isReduced W
-  -- `W` is a surface, so a tower of point blowups of `X` dominates it.
-  obtain ⟨n, Z, T, g, hT, hg⟩ :=
-    p.exists_isRegularPointTower_comp_eq_toBase hX ((topologicalKrullDim_le p).trans hX)
+  -- A tower of point blowups of `X` dominates `W`.
+  obtain ⟨n, Z, T, g, hT, hg⟩ := p.exists_isRegularPointTower_comp_eq_toBase hX
   have := hT.isRegular
   have := hT.isModification_toBase
   have : IsModification (g ≫ p) := by rw [hg]; infer_instance
