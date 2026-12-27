@@ -177,7 +177,8 @@ theorem leftTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {i : ι}
     (hi : (scalarRightRingHom C (b i)).isIdentityOn X) (f : X ⟶ X) :
     End.of (leftTrace f) = b.repr (End.of (leftTrace f)) i • b i := by
   rw [← hb.basis_mul]
-  exact End.ext (leftTrace_comp_of_isIdentityOn hi f).symm
+  ext
+  simp [leftTrace_comp_of_isIdentityOn hi]
 
 /-- If a member `b j` of a basis of orthogonal idempotents of `End (𝟙_ C)` acts on `X` from the
 left as the identity, then the right trace of every endomorphism of `X` is a multiple of `b j`. -/
@@ -185,7 +186,8 @@ theorem rightTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {j : ι}
     (hj : (scalarLeftRingHom C (b j)).isIdentityOn X) (f : X ⟶ X) :
     End.of (rightTrace f) = b.repr (End.of (rightTrace f)) j • b j := by
   rw [← hb.mul_basis]
-  exact End.ext (comp_rightTrace_of_isIdentityOn hj f).symm
+  ext
+  simp [comp_rightTrace_of_isIdentityOn hj]
 
 /-- A linear map `ψ` on the endomorphisms of the unit takes the same value on the two dimensions of
 `X` exactly when the coefficients of the dimensions, weighted by the values of `ψ` at the summands
