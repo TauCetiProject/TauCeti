@@ -81,9 +81,9 @@ variable [Fintype ι] {A : Matrix κ ι ℤ} {b : κ → ℤ}
 
 /-- A *Markov basis* of `A`: for every `b`, any two points of the fibre `A.vectorPartitions b`
 are joined by a finite sequence of points of the fibre, each obtained from the previous one by
-adding or subtracting a vector of `M`. The set `M` may be infinite, and its vectors need not lie in
-the kernel of `A`, both of which Drton, Sturmfels and Sullivant require; a vector outside the kernel
-is never used by a step inside a fibre. -/
+adding or subtracting a vector of `M`. Drton, Sturmfels and Sullivant also require `M` to be finite
+and contained in the kernel of `A`; neither is required here. A vector outside the kernel is never
+used by a step inside a fibre. -/
 def IsMarkovBasis (A : Matrix κ ι ℤ) (M : Set (ι → ℤ)) : Prop :=
   ∀ (b : κ → ℤ) (x y : A.vectorPartitions b),
     Relation.ReflTransGen (fun u v : A.vectorPartitions b => M.IsMoveStep u.val v.val) x y
