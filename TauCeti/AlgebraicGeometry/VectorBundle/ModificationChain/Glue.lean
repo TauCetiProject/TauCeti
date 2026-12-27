@@ -93,18 +93,26 @@ def mkOfLE {W : Fin k → X.Opens} (hV : ∀ j, W j ≤ V) (hA : ∀ j, W j ≤ 
   trivialization_comp_app_last := h
 
 /-- An isomorphism of framed chains is an isomorphism over every open. -/
-@[expose, simps]
 def ofIso {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) : IsoOver V C D where
-  app j := (FiniteLocallyFreeSheaf.pullback (ι V)).mapIso
-    { hom := e.hom.toChain.app j
-      inv := e.inv.toChain.app j
-      hom_inv_id := by rw [← ModificationChain.comp_app, ← comp_toChain, e.hom_inv_id]; simp
-      inv_hom_id := by rw [← ModificationChain.comp_app, ← comp_toChain, e.inv_hom_id]; simp }
+  app j := (forget n A ⋙ ModificationChain.bundleFunctor n A j ⋙ ObjectProperty.ι _ ⋙
+    FiniteLocallyFreeSheaf.pullback (ι V)).mapIso e
+  -- By definition of the functors, the `j`-th component is the pullback of `e.hom.toChain.app j`.
   comm j W hV hA hA' := by
-    simpa only [restrictOpenHom_comp, restrictOpenHom_map, Functor.mapIso_hom] using
-      congrArg (restrictOpenHom hA) (e.hom.toChain.comm j)
-  trivialization_comp_app_last := by
-    rw [Functor.mapIso_hom, ← Functor.map_comp, trivialization_hom_comp_app_last]
+    have h := congrArg (restrictOpenHom hA) (e.hom.toChain.comm j)
+    simp only [restrictOpenHom_comp, restrictOpenHom_map] at h
+    exact (congrArg (_ ≫ ·) (restrictOpenHom_map hV _)).trans <|
+      h.trans (congrArg (· ≫ _) (restrictOpenHom_map hV _)).symm
+  trivialization_comp_app_last :=
+    (Functor.map_comp _ _ _).symm.trans
+      (congrArg (FiniteLocallyFreeSheaf.pullback (ι V)).map (trivialization_hom_comp_app_last e.hom))
+
+@[simp] lemma ofIso_app_hom {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens)
+    (j : Fin (k + 1)) : ((ofIso e V).app j).hom =
+      (FiniteLocallyFreeSheaf.pullback (ι V)).map (e.hom.toChain.app j) := (rfl)
+
+@[simp] lemma ofIso_app_inv {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens)
+    (j : Fin (k + 1)) : ((ofIso e V).app j).inv =
+      (FiniteLocallyFreeSheaf.pullback (ι V)).map (e.inv.toChain.app j) := (rfl)
 
 /-- The inverse of an isomorphism over `V`. -/
 @[expose, simps]
@@ -207,15 +215,32 @@ theorem nonempty_isoOver_of_le (hA : ∀ j, V ≤ A j) (hA' : ∀ j, V ≤ A' j)
     (fun j ↦ by simp [he']) (by simp [he, ← Functor.map_comp])⟩
 
 /-- The trivial framed chains for different opens are isomorphic over every open. -/
-def trivialIsoOver (V : X.Opens) : IsoOver V (trivial n A) (trivial n A') :=
-  IsoOver.mkOfLE (W := fun j ↦ V ⊓ A j ⊓ A' j) (fun _ ↦ inf_le_left.trans inf_le_left)
+theorem nonempty_isoOver_trivial (V : X.Opens) :
+    Nonempty (IsoOver V (trivial n A) (trivial n A')) :=
+  ⟨IsoOver.mkOfLE (W := fun j ↦ V ⊓ A j ⊓ A' j) (fun _ ↦ inf_le_left.trans inf_le_left)
     (fun _ ↦ inf_le_left.trans inf_le_right) (fun _ ↦ inf_le_right) (fun _ ↦ le_rfl)
     -- By definition all bundles of the trivial chains are `𝒪_X^n` and all modifications identities.
     (fun _ ↦ Iso.refl ((FiniteLocallyFreeSheaf.pullback (ι V)).obj (free X (ULift.{u} (Fin n)))))
     (fun j ↦ by
       have h {W W' : X.Opens} (hW : W' ≤ W) := restrictOpenHom_id hW (free X (ULift.{u} (Fin n)))
       exact congr($((h _).trans (h _).symm) ≫ $((h _).trans (h _).symm)))
-    (by rw [trivialization_trivial, trivialization_trivial]; exact Category.comp_id _)
+    (by rw [trivialization_trivial, trivialization_trivial]; exact Category.comp_id _)⟩
+
+/-- Restricting the modifications of a framed chain to smaller opens does not change it over any
+open. -/
+theorem nonempty_isoOver_restrict (V : X.Opens) (C : FramedModificationChain n A)
+    (h : ∀ j, A' j ≤ A j) : Nonempty (IsoOver V C ((restrict h).obj C)) :=
+  -- By definition of `restrict` the two chains have the same bundles.
+  ⟨{ app j := Iso.refl ((FiniteLocallyFreeSheaf.pullback (ι V)).obj (C.bundle j).obj)
+     comm j W hV hA hA' := by
+       have hj := ModificationChain.restrict_obj_modification_hom h C.toModificationChain j
+       refine (congrArg (_ ≫ ·) (restrictOpenHom_id hV _)).trans ((Category.comp_id _).trans ?_)
+       refine Eq.trans ?_ (congrArg (· ≫ _) (restrictOpenHom_id hV _)).symm
+       exact ((Category.id_comp _).trans ((congrArg (restrictOpenHom hA') hj).trans
+         (restrictOpenHom_trans _ _ _))).symm
+     trivialization_comp_app_last := by
+       rw [trivialization_restrict_obj]
+       exact Category.comp_id _ }⟩
 
 /-- **Framed chains which are isomorphic over two opens are isomorphic.** If `V` and `V'` cover `X`
 and the modifications of `C` and `D` are defined on `V ⊓ V'`, isomorphisms between `C` and `D` over

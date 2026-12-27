@@ -100,19 +100,6 @@ private lemma toPresheafHom_bijective (W : X.Opens) :
 private noncomputable abbrev overOfLE (h : V ≤ W) : Over.mk (ι V) ⟶ Over.mk (ι W) :=
   Over.homMk (X.homOfLE h) (X.homOfLE_ι h)
 
-/-- On underlying modules, restriction to a smaller open is conjugation of the pullback by the
-comparison of the two pullbacks. -/
-private lemma toModuleHom_restrictOpenHom_eq (h : V ≤ W)
-    (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
-    toModuleHom (restrictOpenHom h g) =
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).inv.app E.obj ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).inv.app E.obj ≫
-      (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom g) ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).hom.app F.obj ≫
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).hom.app F.obj := by
-  rw [toModuleHom_restrictOpenHom]
-  simp only [Scheme.Modules.pullbackCongr, eqToIso.inv, eqToIso.hom, eqToHom_app]
-
 /-- Under `toPresheafHom`, restriction of morphisms to a smaller open is restriction of sections. -/
 private lemma map_toPresheafHom (h : V ≤ W)
     (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
@@ -120,7 +107,7 @@ private lemma map_toPresheafHom (h : V ≤ W)
       toPresheafHom V (restrictOpenHom h g) :=
   ObjectProperty.hom_ext _ ((Descent.qcohPseudofunctor_pullHom_hom_eq (toPresheafHom W g)
     (X.homOfLE h) (ι V) (ι V) (X.homOfLE_ι h) (X.homOfLE_ι h)).trans
-      (toModuleHom_restrictOpenHom_eq h g).symm)
+      (toModuleHom_restrictOpenHom_eq_pullbackCongr h g).symm)
 
 /-- **Morphisms of finite locally free sheaves glue over two opens.** If `W` is the union of `V` and
 `V'`, two morphisms over `V` and `V'` which agree over `V ⊓ V'` are the restrictions of a unique
@@ -245,7 +232,8 @@ theorem exists_glue_of_sup_eq_top (hV : V ⊔ V' = ⊤) (E F : FiniteLocallyFree
   have hs' : toModuleHom s'.hom = s.hom := by simp [toModuleHom_def, s', G]
   have ht' : toModuleHom t'.hom = t.hom := by simp [toModuleHom_def, t', G]
   refine ⟨G, s', t', hom_ext_of_toModuleHom_eq ?_⟩
-  rw [toModuleHom_comp, toModuleHom_restrictOpenHom_eq, toModuleHom_restrictOpenHom_eq, hs', ht']
+  rw [toModuleHom_comp, toModuleHom_restrictOpenHom_eq_pullbackCongr,
+    toModuleHom_restrictOpenHom_eq_pullbackCongr, hs', ht']
   -- `G.obj` is `P` by definition.
   exact pullbackConj_comp_eq_of_glue _ _ _ s.hom t.hom (asIso (toModuleHom e.hom)) hst
 
@@ -262,15 +250,16 @@ theorem FixedRank.exists_glue_of_sup_eq_top {n : ℕ} (hV : V ⊔ V' = ⊤) (E F
         (FiniteLocallyFreeSheaf.pullback (ι V')).obj F.obj),
       restrictOpenHom inf_le_left s.hom ≫ e.hom = restrictOpenHom inf_le_right t.hom := by
   obtain ⟨G, s, t, h⟩ := FiniteLocallyFreeSheaf.exists_glue_of_sup_eq_top hV E.obj F.obj e
-  refine ⟨⟨G, (isConstantRank_iff _ _).mpr fun x ↦ ?_⟩, s, t, h⟩
-  have key {W : X.Opens} {M : FixedRank X n} (r : (FiniteLocallyFreeSheaf.pullback (ι W)).obj G ≅
-      (FiniteLocallyFreeSheaf.pullback (ι W)).obj M.obj) (hx : x ∈ W) : G.rank x = n :=
-    (rank_pullback_apply (ι W) G ⟨x, hx⟩).symm.trans <|
-      (DFunLike.congr_fun (rank_eq_of_iso ((ObjectProperty.ι _).mapIso r)) _).trans <|
-        (rank_pullback_apply (ι W) M.obj ⟨x, hx⟩).trans (M.rank_apply x)
-  obtain hx | hx : x ∈ V ∨ x ∈ V' := by
-    simpa only [← TopologicalSpace.Opens.mem_sup, hV] using TopologicalSpace.Opens.mem_top x
-  exacts [key s hx, key t hx]
+  have hcover : Sieve.ofTwoArrows (ι V) (ι V') ∈ Scheme.fpqcTopology X :=
+    Scheme.zariskiTopology_le_fpqcTopology X (Scheme.ofTwoArrows_mem_zariskiTopology hV)
+  refine ⟨⟨G, (isConstantRank_iff _ _).mpr <|
+    (forall_rank_eq_iff_forall_pullback_of_mem_fpqcTopology (pairArrows (ι V) (ι V')) hcover G
+      n).mpr ?_⟩, s, t, h⟩
+  rintro (_ | _)
+  · exact (isConstantRank_iff _ _).mp <|
+      (isConstantRank _ n).prop_of_iso s.symm ((pullback (ι V)).obj E).property
+  · exact (isConstantRank_iff _ _).mp <|
+      (isConstantRank _ n).prop_of_iso t.symm ((pullback (ι V')).obj F).property
 
 end FiniteLocallyFreeSheaf
 end TauCeti.AlgebraicGeometry

@@ -220,7 +220,14 @@ lemma Point.agreeOver_of_le (ha : ∀ j, V ≤ legsCompl p a.legs j)
 lemma Point.agreeOver_unit (V : (pullback T.hom f).Opens) (x : I → (T ⟶ Over.mk f))
     (y : J → (T ⟶ Over.mk f)) : (Point.unit p n x).AgreeOver V (Point.unit q n y) := by
   rw [unit_eq_mk, unit_eq_mk]
-  exact agreeOver_mk_iff.mpr ⟨FramedModificationChain.trivialIsoOver V⟩
+  exact agreeOver_mk_iff.mpr (FramedModificationChain.nonempty_isoOver_trivial V)
+
+/-- A point agrees over every open with the point obtained from it by repeating legs. -/
+lemma Point.agreeOver_reindex (V : (pullback T.hom f).Opens) (a : Point f p n T) {ι : J → I}
+    (hι : ι.Surjective) : a.AgreeOver V (a.reindex hι) := by
+  obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
+  rw [reindex_mk]
+  exact agreeOver_mk_iff.mpr (FramedModificationChain.nonempty_isoOver_restrict V C _)
 
 /-- Points with the same legs which agree over two opens covering `T ×_B X` are equal, if no graph
 of a leg meets the intersection of the two opens. -/
@@ -266,11 +273,6 @@ private lemma graphsCompl_range_le_legsCompl (p : J → Fin k) (ι : J → I) (x
     (j : Fin k) : graphsCompl (Set.range ι) x ≤ legsCompl p (x ∘ ι) j := fun _ hz ↦
   mem_legsCompl_iff_notMem_support.mpr fun i _ ↦
     mem_graphsCompl_iff_notMem_support.mp hz (ι i) ⟨i, rfl⟩
-
-/-- Where the modifications at all legs are defined, so are those at the legs `x_{ι j}`. -/
-private lemma legsCompl_le_legsCompl_comp (p : I → Fin k) (ι : J → I) (x : I → (T ⟶ Over.mk f))
-    (j : Fin k) : legsCompl p x j ≤ legsCompl (p ∘ ι) (x ∘ ι) j := fun _ hz ↦
-  mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ mem_legsCompl_iff_notMem_support.mp hz (ι i) hi
 
 /-- Away from the graphs of the other legs, the converse of `legsCompl_le_legsCompl_comp` holds. -/
 private lemma graphsCompl_inf_legsCompl_comp_le (p : I → Fin k) (ι : J → I)
@@ -348,6 +350,16 @@ lemma Point.map_restrictLegs (a : Point f p n T) (ι : J → I)
     (h : LegsIsolated (Set.range ι) (Point.unit p n x).legs) :
     (Point.unit p n x).restrictLegs ι h = Point.unit (p ∘ ι) n (x ∘ ι) :=
   restrictLegs_eq_iff.mpr ⟨by simp, agreeOver_unit _ _ _⟩
+
+/-- If every leg occurs among the `x_{ι j}`, restriction to these legs only repeats legs. -/
+lemma Point.restrictLegs_eq_reindex (a : Point f p n T) {ι : J → I} (hι : ι.Surjective)
+    (h : LegsIsolated (Set.range ι) a.legs) : a.restrictLegs ι h = a.reindex hι :=
+  restrictLegs_eq_iff.mpr ⟨a.legs_reindex hι, a.agreeOver_reindex _ hι⟩
+
+/-- Restriction to all legs does nothing. -/
+@[simp] lemma Point.restrictLegs_id (a : Point f p n T) (h : LegsIsolated (Set.range id) a.legs) :
+    (a.restrictLegs id h : Point f (p ∘ id) n T) = a :=
+  (a.restrictLegs_eq_reindex Function.surjective_id h).trans a.reindex_id
 
 /-- Restricting to isolated legs in two stages is restricting once. -/
 lemma Point.restrictLegs_restrictLegs [Fintype K] (a : Point f p n T) (ι : J → I)

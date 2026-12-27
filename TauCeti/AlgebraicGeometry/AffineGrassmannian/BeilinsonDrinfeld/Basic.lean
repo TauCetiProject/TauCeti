@@ -126,6 +126,13 @@ lemma legsCompl_comp_of_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J �
   simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, Function.comp_apply]
   exact (hζ.forall (p := fun i ↦ q i = j → z ∉ (graphSection (y i)).ker.support)).symm
 
+/-- Forgetting or repeating legs along a map `ζ : I → J` of index sets can only enlarge the opens on
+which the modifications are defined. -/
+lemma legsCompl_le_legsCompl_comp (q : J → Fin k) (ζ : I → J) {T : Over B}
+    (y : J → (T ⟶ Over.mk f)) (j : Fin k) : legsCompl q y j ≤ legsCompl (q ∘ ζ) (y ∘ ζ) j :=
+  fun _ hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦
+    mem_legsCompl_iff_notMem_support.mp hz (ζ i) hi
+
 /-- If no leg lies in the `j`-th block, then `legsCompl p x j` is everything. -/
 lemma legsCompl_eq_top {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk f))
     {j : Fin k} (hj : ∀ i, p i ≠ j) : legsCompl p x j = ⊤ :=
