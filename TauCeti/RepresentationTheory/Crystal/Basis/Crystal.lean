@@ -34,6 +34,8 @@ and to Lusztig's operators at `v = ∞`.
 
 * `TauCeti.IsStringSum.exists_pow_E_mem`: the operators `Eᵢ` are nilpotent on sums of members of
   such strings, as the construction of the crystal needs.
+* `TauCeti.IsCrystalBasis.mem_of_isOperatorString`: if the members of a string for `Fᵢ` and `Eᵢ` lie
+  in `B` and the first one has weight `μ`, then the member `v k` has weight `μ - k αᵢ`.
 * `TauCeti.IsCrystalBasis.isUpperSeminormal_crystal`: the crystal is upper seminormal.
 * `TauCeti.IsCrystalBasis.crystal_ε_lt_iff`: `εᵢ b < n` exactly when `Eᵢⁿ b ∈ 𝔪 L`.
 * `TauCeti.IsCrystalBasis.isSeminormal_crystal`: the crystal is seminormal if every `b ∈ B` is a sum
@@ -181,6 +183,27 @@ theorem crystal_ε_lt_iff :
     (h.crystal hP hE hnil).ε i b < n ↔ (E i ^ n) (b : V) ∈ maximalIdeal O • L := by
   rw [← h.iterate_crystal_e_eq_none_iff hP hE hnil, ← not_le,
     ← (h.isUpperSeminormal_crystal hP hE hnil).isSome_iterate_e_iff, Option.not_isSome_iff_eq_none]
+
+include h hP in
+/-- Let `v` be a string of length `N` for `Fᵢ` and `Eᵢ` with `v 0, …, v N` in a crystal basis `B`,
+let the subspaces `P_ν` be independent and let `Eᵢ` map each `P_ν` to `P_(ν + αᵢ)`. If `v 0` has
+weight `μ`, then `v k` has weight `μ - k αᵢ`. -/
+theorem mem_of_isOperatorString {v : ℕ → V} {N : ℕ} (hv : IsOperatorString (F i) (E i) v N)
+    (hB : ∀ k ≤ N, v k ∈ B) (hEi : ∀ ν, ∀ x ∈ P ν, E i x ∈ P (ν + D.root i)) {μ : X}
+    (h₀ : v 0 ∈ P μ) (k : ℕ) : v k ∈ P (μ - k • D.root i) := by
+  rcases le_or_gt k N with hk | hk
+  · induction k with
+    | zero => simpa using h₀
+    | succ k ih =>
+      obtain ⟨ν, hν⟩ := h.exists_mem _ (hB _ hk)
+      have hEk := hEi ν _ hν
+      rw [hv.right_apply_succ k hk] at hEk
+      have hνk : ν + D.root i = μ - k • D.root i :=
+        h.index_eq_of_sub_mem hP hEk (ih (Nat.le_of_succ_le hk)) (by simp)
+          (h.notMem_smul (hB _ (Nat.le_of_succ_le hk)))
+      rwa [succ_nsmul, ← sub_sub, ← hνk, add_sub_cancel_right]
+  · rw [hv.eq_zero k hk]
+    exact zero_mem _
 
 end IsCrystalBasis
 

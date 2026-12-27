@@ -229,7 +229,7 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    refine preglue_apply_eq_of_apply_eq ?_
+    refine preglue_congr_left ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
       positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h

@@ -132,19 +132,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
-/-- A coordinate of an adjoint orbit along a one-parameter subgroup has the derivative given by the
-bracket. -/
-private theorem hasDerivAt_dual_tangentAd [T2Space G] (X Y : GroupLieAlgebra I G)
-    (f : GroupLieAlgebra I G →ₗ[ℝ] ℝ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ f (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • X)) Y))
-      (f (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • X)) ⁅X, Y⁆)) t := by
-  -- `GroupLieAlgebra I G` reduces to the model space `E`, on which the derivative is stated.
-  let F : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from f)
-  have h := F.hasFDerivAt.comp_hasDerivAt t
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t)
-  rw [LieEquiv.map_lie, tangentAd_mulInvariantExp_smul_self]
-  exact h
-
 variable {𝕜 𝔤 : Type*} [RCLike 𝕜] [LieRing 𝔤] [LieAlgebra 𝕜 𝔤] [LieAlgebra ℝ 𝔤]
   [IsScalarTower ℝ 𝕜 𝔤] {φ : GroupLieAlgebra I G →ₗ⁅ℝ⁆ 𝔤} {A : G → 𝔤 →ₗ⁅𝕜⁆ 𝔤}
 
@@ -167,19 +154,19 @@ private theorem isDerivCurve_ι (X : GroupLieAlgebra I G) (y : 𝔤) :
     obtain ⟨Y, rfl⟩ := hy
     have _ : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
     let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+    -- The coordinates of `b`, read in `𝕜`.
+    let c (i) : GroupLieAlgebra I G →ₗ[ℝ] 𝕜 := (RCLike.ofRealCLM (K := 𝕜)).toLinearMap ∘ₗ b.coord i
     have hb (Z : GroupLieAlgebra I G) : UniversalEnvelopingAlgebra.ι 𝕜 (φ Z) =
-        ∑ i, (b.coord i Z : 𝕜) • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
+        ∑ i, c i Z • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
       conv_lhs => rw [← b.sum_repr Z]
       simp only [map_sum, map_smul, ← algebraMap_smul 𝕜 (_ : ℝ) (_ : 𝔤)]
-      simp only [Module.Basis.coord_apply, RCLike.algebraMap_eq_ofReal]
+      simp only [c, LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
+        RCLike.ofRealCLM_apply, Module.Basis.coord_apply, RCLike.algebraMap_eq_ofReal]
     convert IsDerivCurve.sum Finset.univ fun i ↦ IsDerivCurve.smul
-      (fun t ↦ (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt t
-        (hasDerivAt_dual_tangentAd X Y (b.coord i) t))
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul (c i) X Y)
       (UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i))) using 2
     · rw [hA, hb]
-      simp only [Function.comp_apply, RCLike.ofRealCLM_apply]
-    · rw [← LieHom.map_lie, hA, hb]
-      simp only [RCLike.ofRealCLM_apply]
+    · rw [← LieHom.map_lie, hA, hb, LieEquiv.map_lie, tangentAd_mulInvariantExp_smul_self]
   | zero => simpa using IsDerivCurve.const (𝕜 := 𝕜) (0 : UniversalEnvelopingAlgebra 𝕜 𝔤)
   | add y z _ _ hy hz => simpa only [lie_add, map_add] using hy.add hz
   | smul r y _ hy => simpa only [lie_smul, map_smul] using hy.const_smul r

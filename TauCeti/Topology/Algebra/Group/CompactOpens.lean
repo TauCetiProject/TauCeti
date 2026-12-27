@@ -49,8 +49,8 @@ locally profinite group are computed.
 * `OpenSubgroup.mem_out_smul_toCompactOpens_iff`,
   `OpenSubgroup.pairwiseDisjoint_out_smul_toCompactOpens`: the translates of `U` by coset
   representatives are the cosets, pairwise disjoint.
-* `OpenSubgroup.ncard_image_mk_toCompactOpens`: a compact open subgroup `U` meets `[U : W]` left
-  cosets of an open subgroup `W ≤ U`.
+* `OpenSubgroup.ncard_image_mk_toCompactOpens`: a compact open subgroup `U` meets `[U : W ⊓ U]`
+  left cosets of a subgroup `W`.
 -/
 
 public section
@@ -161,12 +161,11 @@ theorem forall_mul_mem_toCompactOpens {U W : OpenSubgroup G} (hU : IsCompact (U 
     (h : W ≤ U) : ∀ k ∈ U.toCompactOpens hU, ∀ w ∈ W, k * w ∈ U.toCompactOpens hU :=
   fun _ hk _ hw ↦ mem_toCompactOpens.2 (U.mul_mem (mem_toCompactOpens.1 hk) (h hw))
 
-/-- A compact open subgroup `U` meets exactly `[U : W]` left cosets of an open subgroup `W ≤ U`. -/
-theorem ncard_image_mk_toCompactOpens {U W : OpenSubgroup G} (hU : IsCompact (U : Set G))
-    (h : W ≤ U) :
-    (((↑) : G → G ⧸ (W : Subgroup G)) '' (U.toCompactOpens hU)).ncard =
-      (W : Subgroup G).relIndex U :=
-  Subgroup.ncard_image_mk_eq_relIndex (U := (U : Subgroup G)) h
+/-- A compact open subgroup `U` meets exactly `[U : W ⊓ U]` left cosets of a subgroup `W`. -/
+theorem ncard_image_mk_toCompactOpens {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (W : Subgroup G) :
+    (((↑) : G → G ⧸ W) '' (U.toCompactOpens hU)).ncard = W.relIndex U :=
+  W.ncard_image_mk_eq_relIndex U
 
 /-- A point lies in the translate `q.out • U` of a compact open subgroup `U` exactly when it lies in
 the left coset `q`. -/

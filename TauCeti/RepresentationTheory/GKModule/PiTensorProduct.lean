@@ -235,8 +235,7 @@ theorem tensorHom_bijective {q : ∀ i, (M i).Hom (N i)} (hq : ∀ i, Function.B
     refine LinearMap.ext_on_range PiTensorProduct.span_tprod_eq_top fun v ↦ ?_
     simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, tensorHom_tprod,
       LinearEquiv.coe_toLinearMap, PiTensorProduct.congr_tprod, e, LinearEquiv.ofBijective_apply]
-  change Function.Bijective (p.tensorHom q).toLieModuleHom.toLinearMap
-  rw [he]
+  rw [← Hom.coe_toLieModuleHom, ← LieModuleHom.coe_toLinearMap, he, LinearEquiv.coe_toLinearMap]
   exact (PiTensorProduct.congr e).bijective
 
 /-- Tensoring identity maps gives the identity map. -/
