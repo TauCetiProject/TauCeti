@@ -22,12 +22,15 @@ import TauCeti.Probability.StochasticOrder.Coupling
 /-!
 # Mixtures of independent indicators
 
-Draw a parameter `θ` from a measure `π`, and then independent indicators `xᵢ` with success
-probabilities `p θ i`. The probabilities of one and of two indicators are the means of `p θ i` and
-of `p θ i * p θ j`, and if all success probabilities are equal, the number of successes has a mixed
-binomial law.
+For a measure `π` on a parameter space, this file studies the mixture over `π` of the laws of
+independent indicators `xᵢ` with success probabilities `p θ i`. Under the mixture, the
+events `xᵢ = true` and `xᵢ = xⱼ = true`, for `i ≠ j`, have masses `∫ p θ i ∂π` and
+`∫ p θ i * p θ j ∂π`. If all success probabilities are equal, the number of successes is distributed
+as the mixture over `π` of binomial laws.
 
-If `π` is a probability measure and each function `p · j` varies together with `p · i`, then
+If `π` is a probability measure, the mixture is the joint law of indicators obtained by drawing `θ`
+from `π` and then independent indicators with success probabilities `p θ i`, and these masses are
+probabilities and means. If moreover each function `p · j` varies together with `p · i`, then
 `xᵢ = true` suggests a favourable `θ`, and so makes the other indicators more likely. This file
 makes that precise: if `xᵢ = true` has positive probability, conditioning on it moves the joint law
 of the indicators upwards, by a coupling in which no indicator decreases. The coupling is obtained
@@ -39,9 +42,9 @@ fixed `θ` by Chebyshev's association inequality.
 
 * `TauCeti.Probability.measureReal_bind_pi_bernoulliMeasure_eval_eq_true` and
   `TauCeti.Probability.measureReal_bind_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: the
-  probabilities that one and that two distinct indicators are true.
-* `TauCeti.Probability.hasLaw_card_filter_bind_pi_bernoulliMeasure`: with a common random success
-  probability, the number of successes has a mixed binomial law.
+  masses of the events that one and that two distinct indicators are true.
+* `TauCeti.Probability.hasLaw_card_filter_bind_pi_bernoulliMeasure`: with a common success
+  probability `q θ`, the number of successes is distributed as a mixture of binomial laws.
 * `TauCeti.Probability.measureReal_bind_pi_bernoulliMeasure_mul_le_measureReal_inter`: an
   increasing event and `xᵢ = true` are positively correlated.
 * `TauCeti.Probability.exists_isCoupling_cond_ae_le_bind_pi_bernoulliMeasure`: the increasing
@@ -57,8 +60,9 @@ namespace TauCeti.Probability
 
 variable {ι Θ : Type*} [Fintype ι] [MeasurableSpace Θ] {π : Measure Θ} {p : Θ → ι → I}
 
-/-- In a mixture of independent indicators, the `i`-th indicator is `true` with probability the
-mean of its success probability. -/
+/-- Under the mixture over a measure `π` of laws of independent indicators, the event that the
+`i`-th indicator is `true` has mass `∫ p θ i ∂π`. If `π` is a probability measure, this says that
+the probability of the event is the mean success probability. -/
 theorem measureReal_bind_pi_bernoulliMeasure_eval_eq_true
     (hp : ∀ i, AEMeasurable (fun θ ↦ p θ i) π) (i : ι) :
     (π.bind fun θ ↦ Measure.pi fun i ↦ bernoulliMeasure true false (p θ i)).real
@@ -68,8 +72,10 @@ theorem measureReal_bind_pi_bernoulliMeasure_eval_eq_true
     (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
   simp only [measureReal_pi_bernoulliMeasure_eval_eq_true]
 
-/-- In a mixture of independent indicators, two distinct indicators are both `true` with
-probability the mean of the product of their success probabilities. -/
+/-- Under the mixture over a measure `π` of laws of independent indicators, the event that two
+distinct indicators `i` and `j` are both `true` has mass `∫ p θ i * p θ j ∂π`. If `π` is a
+probability measure, this says that the probability of the event is the mean of the product of the
+two success probabilities. -/
 theorem measureReal_bind_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true
     (hp : ∀ i, AEMeasurable (fun θ ↦ p θ i) π) {i j : ι} (hij : i ≠ j) :
     (π.bind fun θ ↦ Measure.pi fun i ↦ bernoulliMeasure true false (p θ i)).real
@@ -79,9 +85,10 @@ theorem measureReal_bind_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true
     (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
   simp only [measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true _ hij]
 
-/-- **Mixed binomial laws count successes.** For Bernoulli trials with distinct outcomes `a` and
-`b` which are independent given a random success probability `q`, the number of `a` outcomes has the
-mixture of the binomial laws with success probability `q` as its law. -/
+/-- **Mixed binomial laws count successes.** Under the mixture over a measure `π` of the laws of
+independent Bernoulli trials with distinct outcomes `a` and `b` and common success probability
+`q θ`, the number of `a` outcomes is distributed as the mixture over `π` of the binomial laws with
+success probability `q θ`. -/
 theorem hasLaw_card_filter_bind_pi_bernoulliMeasure {α : Type*} [MeasurableSpace α]
     [DecidableEq α] {a b : α} (hab : a ≠ b) (ha : MeasurableSet {a}) {q : Θ → I}
     (hq : AEMeasurable q π) :

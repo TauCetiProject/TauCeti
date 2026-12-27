@@ -59,8 +59,9 @@ namespace TauCeti.Probability
 
 variable {ι Θ : Type*} [Fintype ι] [MeasurableSpace Θ] {π : Measure Θ} {p : Θ → ι → I}
 
-/-- The intensity of a mixture of independent indicators is the sum of the mean success
-probabilities. -/
+/-- The intensity of a mixture of laws of independent indicators over a measure `π` is the sum of
+the integrals over `π` of the success probabilities. If `π` is a probability measure, these
+integrals are the mean success probabilities. -/
 theorem coe_intensity_bind_pi_bernoulliMeasure (hp : ∀ i, AEMeasurable (fun θ ↦ p θ i) π) :
     (intensity (π.bind fun θ ↦ Measure.pi fun i ↦ bernoulliMeasure true false (p θ i)) : ℝ) =
       ∑ i, ∫ θ, (p θ i : ℝ) ∂π := by
@@ -104,8 +105,9 @@ theorem tvDist_map_occurrences_bind_pi_bernoulliMeasure_le
 /-! ### A common random success probability -/
 
 omit [Fintype ι] [IsProbabilityMeasure π] in
-/-- The number of successes among `n` indicators which are independent given a common random
-success probability `q` has a mixed binomial law. -/
+/-- Under the mixture over a measure `π` of the laws of `n` independent indicators with common
+success probability `q θ`, the number of successes is distributed as the mixture over `π` of the
+binomial laws with success probability `q θ`. -/
 theorem map_occurrences_bind_pi_bernoulliMeasure {q : Θ → I} (hq : AEMeasurable q π) (n : ℕ) :
     (π.bind fun θ ↦ Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false (q θ)).map
       occurrences = π.bind fun θ ↦ binomial n (q θ) := by
