@@ -71,11 +71,6 @@ open LogKaehlerDifferential
 variable (R : Type*) {A : Type*} [CommRing R] [CommRing A] [IsDomain A]
   [_root_.IsDiscreteValuationRing A] [Algebra R A]
 
-/-- The normalized valuation, as a natural number, is additive on nonzero elements. -/
-private theorem toNat_addVal_mul {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) :
-    (addVal A (a * b)).toNat = (addVal A a).toNat + (addVal A b).toNat := by
-  rw [addVal_mul, ENat.toNat_add (addVal_eq_top_iff.not.mpr ha) (addVal_eq_top_iff.not.mpr hb)]
-
 /-- The logarithmic derivation `(0, b ↦ v(b))` with values in the residue field. It satisfies
 `d b = b • dlog b` because `b • v(b) = 0` in `k`: either `b` is a unit and `v(b) = 0`, or `b`
 lies in the maximal ideal. -/

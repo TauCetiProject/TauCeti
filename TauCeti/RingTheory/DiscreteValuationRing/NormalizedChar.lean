@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.UnitPart
+public import TauCeti.RingTheory.DiscreteValuationRing.UnitPart
 
 /-!
 # Normalized characters of a discrete valuation ring
@@ -81,10 +81,16 @@ noncomputable def normalizedChar (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M) : O
 
 variable (hϖ : Irreducible ϖ) (ν₀ : Oˣ →* M)
 
+/-- Away from `0`, the normalized character is `ν₀` of the unit part. -/
+theorem normalizedChar_apply_of_ne_zero {x : O} (hx : x ≠ 0) :
+    normalizedChar hϖ ν₀ x = ν₀ (unitPart hϖ x) := by
+  simp [normalizedChar, hx]
+
 /-- **The defining property of the normalized character**: `ν (u ϖ ^ e) = ν₀ u`. -/
 theorem normalizedChar_unit_mul_pow (u : Oˣ) (e : ℕ) :
     normalizedChar hϖ ν₀ (u * ϖ ^ e) = ν₀ u := by
-  simp [normalizedChar, mul_ne_zero u.ne_zero (pow_ne_zero e hϖ.ne_zero)]
+  rw [normalizedChar_apply_of_ne_zero hϖ ν₀ (mul_ne_zero u.ne_zero (pow_ne_zero e hϖ.ne_zero)),
+    unitPart_unit_mul_pow]
 
 /-- The normalized character extends `ν₀`. -/
 @[simp]

@@ -30,6 +30,8 @@ is multiplicative on nonzero elements.
   in particular units are their own unit parts and powers of `π` have unit part `1`.
 * `TauCeti.IsDiscreteValuationRing.unitPart_mul`: the unit part is multiplicative on nonzero
   elements.
+* `TauCeti.IsDiscreteValuationRing.toNat_addVal_mul`: the additive valuation, as a natural
+  number, is additive on nonzero elements.
 -/
 
 public section
@@ -74,6 +76,11 @@ theorem unitPart_pow_self (hπ : Irreducible π) (n : ℕ) : unitPart hπ (π ^ 
 @[simp]
 theorem unitPart_self (hπ : Irreducible π) : unitPart hπ π = 1 := by
   simpa using unitPart_pow_self hπ 1
+
+/-- The additive valuation, as a natural number, is additive on nonzero elements. -/
+theorem toNat_addVal_mul {a b : A} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (addVal A (a * b)).toNat = (addVal A a).toNat + (addVal A b).toNat := by
+  rw [addVal_mul, ENat.toNat_add (addVal_eq_top_iff.not.mpr ha) (addVal_eq_top_iff.not.mpr hb)]
 
 /-- A nonzero element is its unit part times the power of the uniformizer given by its additive
 valuation. -/
