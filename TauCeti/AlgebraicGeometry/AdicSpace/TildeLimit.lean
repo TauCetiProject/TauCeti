@@ -186,7 +186,7 @@ theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J те
       funext j
       exact (coe_pointMap_apply (c.whisker G) x j).trans <|
         (coe_pointMap_apply c x (G.obj j)).symm.trans <|
-          (G.sectionsPrecomp_apply (F := P) (pointMap c x) j).symm
+          (Functor.sectionsPrecomp_coe (P := P) G (pointMap c x) j).symm
     have h := hc.isHomeomorph_pointMap
     rw [hf] at h
     exact isHomeomorph_iff_isEmbedding_surjective.mpr
