@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumericalAnalysis.Enclosure.ProjectionConstants
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.EReal.BigOperators
@@ -27,7 +28,8 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- The Dirichlet sum along the parabola exceeds the negative energy by a cubic mesh term. -/
+/-- The Dirichlet sum along the parabola equals the negative energy plus one third
+of the sum of cubed time steps. -/
 theorem sum_dirichletMetric_sq {n : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Monotone τ) :
     (∑ i : Fin n, dirichletMetric (τ i.castSucc ^ 2, τ i.castSucc)
       (τ i.succ ^ 2, τ i.succ)) =
@@ -48,6 +50,23 @@ theorem sum_dirichletMetric_sq {n : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Monot
   rw [tel]
   simp only [div_eq_mul_inv, Finset.sum_mul]
 
+/-- For a uniform partition into `n + 1` steps, the correction to the negative energy
+of the parabola is the cube of the interval length divided by `3 (n + 1)²`. -/
+theorem sum_dirichletMetric_sq_uniformNode {s t : ℝ} (hst : s ≤ t) (n : ℕ) :
+    let τ := uniformNode s t (n + 1)
+    (∑ i : Fin (n + 1), dirichletMetric (τ i.val ^ 2, τ i.val)
+      (τ (i.val + 1) ^ 2, τ (i.val + 1))) =
+      ((-4 / 3 * (t ^ 3 - s ^ 3) +
+        (t - s) ^ 3 / (3 * ((n : ℝ) + 1) ^ 2) : ℝ) : EReal) := by
+  let σ (i : Fin (n + 2)) := uniformNode s t (n + 1) i.val
+  have hm : Monotone σ := fun _ _ hij ↦ uniformNode_monotone hst _ hij
+  refine (sum_dirichletMetric_sq hm).trans ?_
+  simp only [σ, Fin.val_last, Fin.val_zero, Fin.val_succ, Fin.val_castSucc,
+    uniformNode_zero, uniformNode_self _ _ (Nat.succ_ne_zero n), uniformNode_succ_sub,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    Nat.cast_add, Nat.cast_one, EReal.coe_eq_coe_iff]
+  field_simp
+
 /-- On any nondegenerate interval the Dirichlet length of the parabola is minus the
 integral of its squared velocity. In particular its length on the unit interval is `-4/3`. -/
 theorem directedPathLength_dirichletMetric_sq {s t : ℝ} (hst : s < t) :
@@ -63,24 +82,16 @@ theorem directedPathLength_dirichletMetric_sq {s t : ℝ} (hst : s < t) :
           ((t - s) ^ 3) |>.div_const 3)
     apply ge_of_tendsto lim
     filter_upwards with n
-    let τ (i : Fin (n + 2)) := s + i.val * ((t - s) / (n + 1 : ℝ))
+    let τ (i : Fin (n + 2)) := uniformNode s t (n + 1) i.val
     have hτ : StrictMono τ := by
-      intro i j hij
-      have h : (i.val : ℝ) < j.val := by exact_mod_cast Fin.lt_def.mp hij
-      exact add_lt_add_right (mul_lt_mul_of_pos_right h
-        (div_pos (sub_pos.mpr hst) (by positivity))) _
-    have hs : τ 0 = s := by simp [τ]
-    have ht : τ (Fin.last (n + 1)) = t := by
-      simp only [τ, Fin.val_last, Nat.cast_add, Nat.cast_one]
-      field_simp
-      ring
-    refine (directedPathLength_le_sum hτ hs ht).trans_eq ?_
-    rw [sum_dirichletMetric_sq hτ.monotone, hs, ht, EReal.coe_eq_coe_iff]
-    have step (i : Fin (n + 1)) : τ i.succ - τ i.castSucc = (t - s) / (n + 1 : ℝ) := by
-      simp [τ]
-      ring
-    simp only [step, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      Nat.cast_add, Nat.cast_one]
+      refine Fin.strictMono_iff_lt_succ.mpr fun i ↦ sub_pos.mp ?_
+      rw [show τ i.succ - τ i.castSucc = (t - s) / ↑(n + 1) from
+        uniformNode_succ_sub s t (n + 1) i.val]
+      exact div_pos (sub_pos.mpr hst) (by positivity)
+    refine (directedPathLength_le_sum hτ (uniformNode_zero _ _ _)
+      (uniformNode_self s t (Nat.succ_ne_zero n))).trans_eq ?_
+    refine (sum_dirichletMetric_sq_uniformNode hst.le n).trans ?_
+    rw [EReal.coe_eq_coe_iff]
     field_simp
   · refine le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ ?_
     rw [sum_dirichletMetric_sq hτ.monotone, hs, ht, EReal.coe_le_coe_iff]
