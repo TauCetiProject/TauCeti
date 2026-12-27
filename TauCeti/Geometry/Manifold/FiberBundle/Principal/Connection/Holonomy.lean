@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Evaluation
 
 /-!
@@ -540,12 +541,14 @@ namespace IsHorizontalSectionOn
 
 variable {σ : B → ManifoldTotalSpace G P} {U : Set B}
 
-/-- **Loops over a horizontal local section have trivial holonomy.** If a path stays in an open
-set with a horizontal local section and returns at time `t` to its initial value, its holonomy
-is trivial. A projecting lift forces the path to be differentiable. -/
+/-- **Holonomy over a horizontal local section is trivial.** Only the segment of the path
+between the two times needs to stay in the open set. A smooth change of time confines the path
+to this interval without changing the transport. -/
 theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionForm A)
-    (hU : IsOpen U) (hγU : ∀ t, γ t ∈ U) {t₀ t : ℝ} (hts : γ t = γ t₀)
+    (hU : IsOpen U) {t₀ t : ℝ} (hγU : Set.MapsTo γ (Set.uIcc t₀ t) U)
     {p : ManifoldTotalSpace G P} : holonomy A γ t₀ t p = 1 := by
+  by_cases hts : γ t = γ t₀
+  case neg => exact holonomy_eq_one_of_ne hts
   rcases proj_horizontalLift_or_eq_const A γ t₀ p with h | h
   case inr => exact holonomy_eq_of_horizontalLift_eq (by rw [h, op_one, one_smul])
   have hp := h t₀
@@ -554,10 +557,17 @@ theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionFo
     rw [← show proj G P ∘ horizontalLift A γ t₀ p = γ from funext h]
     exact (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).mdifferentiable (by simp)
       |>.comp (mdifferentiable_horizontalLift A γ t₀ p)
-  have hs₀ : proj G P (σ (γ t₀)) = γ t₀ := hs.proj_apply _ (hγU t₀)
+  let δ := γ ∘ fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u
+  have hδ : MDifferentiable 𝓘(ℝ, ℝ) IB δ :=
+    hγ.comp (Differentiable.mdifferentiable (by fun_prop))
+  have hδU (u : ℝ) : δ u ∈ U := hγU (add_sub_mul_smoothTransition_mem_uIcc t₀ t u)
+  have hs₀ := hs.proj_apply _ (hγU Set.left_mem_uIcc)
   obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (hs₀.trans hp.symm)
   refine holonomy_eq_of_horizontalLift_eq ?_
-  rw [(hs.op_smul hA hU g).horizontalLift_eq_comp hA hU hγ hγU, comp_apply, hts, op_one, one_smul]
+  rw [hA.horizontalLift_eq_comp_smoothTransition_of_proj (t₀ := t₀) (fun u _ ↦ h u),
+    horizontalLift_self, op_one, one_smul]
+  have he := congrFun ((hs.op_smul hA hU g).horizontalLift_eq_comp hA hU hδ hδU 0) 1
+  simpa [δ, hts] using he
 
 end IsHorizontalSectionOn
 

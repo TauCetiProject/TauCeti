@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -56,7 +57,7 @@ at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
 When `σ` lies over `γ` and `a = -A (σ')` at all times, the horizontal lift through `σ s · k` is
 `t ↦ σ t · (E t * k)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`).
-Lifts of two paths which agree on an open interval agree there once they agree at one time
+Projecting lifts of paths agreeing on an interval agree there once they agree at one time
 (`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`).
 Transports compose and invert
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`), commute with the right
@@ -95,7 +96,7 @@ boundary two horizontal local sections which agree at a point agree near it
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
   the horizontal lift through a lift `σ` of the path, by the right evolution of `-A (σ')`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`: horizontal lifts of
-  paths agreeing on an open interval agree there once they agree at one time.
+  paths agreeing on an interval agree there once they project and agree at one time.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`,
@@ -740,23 +741,34 @@ theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
     (√(a - t)) 0
   simpa [Real.sq_sqrt (sub_nonneg.2 ht)] using h
 
-end
+/-- On a closed interval where the lift projects to the path, its endpoint is recovered by
+lifting a smooth transition between the two times. -/
+theorem horizontalLift_eq_comp_smoothTransition_of_proj (hA : IsConnectionForm A) {t₀ t : ℝ}
+    (hπ : ∀ u ∈ uIcc t₀ t, proj G P (horizontalLift A γ s p₀ u) = γ u) :
+    horizontalLift A γ s p₀ t =
+      horizontalLift A (γ ∘ fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u) 0
+        (horizontalLift A γ s p₀ t₀) 1 := by
+  have h := hA.horizontalLift_comp_of_proj (φ := fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u)
+    (by fun_prop) (fun u ↦ hπ _ (add_sub_mul_smoothTransition_mem_uIcc t₀ t u)) 0
+  simpa using congrFun h 1
 
-/-- **Locality of parallel transport.** Horizontal lifts of two `C²` paths which agree on an open
-interval `S` (an open preconnected subset of `ℝ`) agree on `S` as soon as they agree at one of its
-times. -/
-theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {S : Set ℝ}
-    (hS : IsOpen S) (hS' : IsPreconnected S) (hγγ' : EqOn γ γ' S) {a a' : ℝ}
-    {p p' : ManifoldTotalSpace G P} (hp : proj G P p = γ a) (hp' : proj G P p' = γ' a')
+/-- **Locality of parallel transport.** If two lifts project to paths that agree on an interval
+`S`, they agree on `S` as soon as they agree at one of its times. -/
+theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → B} {S : Set ℝ}
+    (hS : IsPreconnected S) (hγγ' : EqOn γ γ' S) {a a' : ℝ} {p p' : ManifoldTotalSpace G P}
+    (hπ : ∀ u ∈ S, proj G P (horizontalLift A γ a p u) = γ u)
+    (hπ' : ∀ u ∈ S, proj G P (horizontalLift A γ' a' p' u) = γ' u)
     {t₀ : ℝ} (ht₀ : t₀ ∈ S) (h : horizontalLift A γ a p t₀ = horizontalLift A γ' a' p' t₀) :
-    EqOn (horizontalLift A γ a p) (horizontalLift A γ' a' p') S :=
-  hA.eqOn_of_mfderiv_mem_horizontalDistribution hS hS'
-    (mdifferentiable_horizontalLift A γ a p).mdifferentiableOn
-    (mdifferentiable_horizontalLift A γ' a' p').mdifferentiableOn
-    (fun t ht ↦ by rw [hA.proj_horizontalLift hγ hp, hA.proj_horizontalLift hγ' hp', hγγ' ht])
-    (fun t _ ↦ (isHorizontalMap_horizontalLift A γ a p).mfderiv_mem t)
-    (fun t _ ↦ (isHorizontalMap_horizontalLift A γ' a' p').mfderiv_mem t) ht₀ h
+    EqOn (horizontalLift A γ a p) (horizontalLift A γ' a' p') S := by
+  intro t ht
+  have hsub := hS.ordConnected.uIcc_subset ht₀ ht
+  have he : γ ∘ (fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u) =
+      γ' ∘ (fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u) :=
+    funext fun u ↦ hγγ' (hsub (add_sub_mul_smoothTransition_mem_uIcc t₀ t u))
+  rw [hA.horizontalLift_eq_comp_smoothTransition_of_proj (fun u hu ↦ hπ u (hsub hu)),
+    hA.horizontalLift_eq_comp_smoothTransition_of_proj (fun u hu ↦ hπ' u (hsub hu)), he, h]
+
+end
 
 /-- **Transport along a concatenation of paths.** Let `γ₁` and `γ₂` be `C²` paths, the first
 resting at `b` from time `1` on and the second resting at `b` up to time `0`. Transport along
@@ -780,8 +792,9 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   have hM₁ := hA.horizontalLift_comp hγ₁ (hφ₁.differentiable (by simp)) (s := 0) (p₀ := p₀)
   have hL₁ : EqOn (horizontalLift A δ 0 p₀) (horizontalLift A (γ₁ ∘ fun u ↦ 3 * u) 0 p₀)
       (Iio (2 / 3)) :=
-    hA.eqOn_horizontalLift_of_eqOn hδ hγφ₁ isOpen_Iio isPreconnected_Iio
-      (eqOn_curveConcat_left h₁ h₂) hδ₀ hp₁ (by norm_num : (0 : ℝ) ∈ Iio (2 / 3))
+    hA.eqOn_horizontalLift_of_eqOn isPreconnected_Iio (eqOn_curveConcat_left h₁ h₂)
+      (fun u _ ↦ hA.proj_horizontalLift hδ hδ₀ u)
+      (fun u _ ↦ hA.proj_horizontalLift hγφ₁ hp₁ u) (by norm_num : (0 : ℝ) ∈ Iio (2 / 3))
       (by rw [horizontalLift_self, horizontalLift_self])
   -- At time `1/2` the lift has reached `z`, the transport of `p₀` along `γ₁`.
   set z := horizontalLift A γ₁ 0 p₀ 1
@@ -798,8 +811,9 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   have hM₂ := hA.horizontalLift_comp hγ₂ (hφ₂.differentiable (by simp)) (s := 1 / 2) (p₀ := z)
   have hL₂ : EqOn (horizontalLift A δ 0 p₀)
       (horizontalLift A (γ₂ ∘ fun u ↦ 3 * u - 2) (1 / 2) z) (Ioi (1 / 3)) :=
-    hA.eqOn_horizontalLift_of_eqOn hδ hγφ₂ isOpen_Ioi isPreconnected_Ioi
-      (eqOn_curveConcat_right h₁ h₂) hδ₀ hpz (by norm_num : (1 / 2 : ℝ) ∈ Ioi (1 / 3))
+    hA.eqOn_horizontalLift_of_eqOn isPreconnected_Ioi (eqOn_curveConcat_right h₁ h₂)
+      (fun u _ ↦ hA.proj_horizontalLift hδ hδ₀ u)
+      (fun u _ ↦ hA.proj_horizontalLift hγφ₂ hpz u) (by norm_num : (1 / 2 : ℝ) ∈ Ioi (1 / 3))
       (by rw [hz, horizontalLift_self])
   -- Transport along `γ₂` from time `-1/2` agrees with transport from time `0`, where it rests.
   have hpz' : proj G P z = γ₂ (-1 / 2) := by rw [hpz]; norm_num

@@ -413,8 +413,8 @@ theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
     holonomyGroup A x₀ = ⊥ := by
   rw [holonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
-  obtain ⟨γ, s, t, -, -, hts, rfl⟩ := mem_holonomySet.1 hh
-  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ (fun _ ↦ mem_univ _) hts)
+  obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
+  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ (fun _ _ ↦ mem_univ _))
 
 section Flat
 
