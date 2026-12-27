@@ -313,11 +313,8 @@ theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul {γ κ ν : YoungDiagram
     rw [α.card_eq_sum_range_rowLen hαN, Finset.filter_congr hcol, ν.card_filter_cells _ hνN]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hα, hrange, Finset.card_range]
-  refine ⟨hookNumber ℤ α hαN hαn, ?_, fun L hL ↦ ?_, η, hη⟩
-  · rw [hookNumber_def]
-    exact jetPairing_bideterminant_highestWeight_pos ℤ α hαN hαn
-  · rw [hookNumber_def]
-    exact jetPairing_bideterminant_self_le_pow_three ℤ α hαn _ (hcard.trans_le hL)
+  exact ⟨hookNumber ℤ α hαN hαn, hookNumber_pos hαN hαn,
+    fun L hL ↦ hookNumber_le_pow_three hαN hαn (hcard.trans_le hL), η, hη⟩
 
 end DualWeylModule
 
