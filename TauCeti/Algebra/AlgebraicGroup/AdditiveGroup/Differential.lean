@@ -168,9 +168,10 @@ theorem dividedPower_one_eq_differential (V : Type*) [AddCommGroup V] [Module R 
   rw [dividedPower_apply, Comodule.differential_apply]
   refine congrArg (fun f ↦ LinearMap.tensorComponent f _) (LinearMap.ext fun h ↦ ?_)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
-    algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul,
-    mul_one]
-  simp
+    algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply]
+  -- Both sides are the linear coefficient of `φ h`, for two coercions of `φ`.
+  simp only [CoalgHom.toLinearMap_eq_ofClass, LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom,
+    BialgHom.coe_toAlgHom, smul_eq_mul, mul_one]
 
 /-- The image of a tangent vector under the differential of a homomorphism from a vector group acts
 nilpotently on every representation on a finitely generated module. -/

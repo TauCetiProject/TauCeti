@@ -84,9 +84,10 @@ theorem exists_toRows₂_eq_and_map_eq (hφ : Function.Surjective φ) {g : GL (b
 
 end Blocks
 
-/-- For an invertible matrix `g : GL n R` over a commutative local ring `R` and any index `i : n`,
-there is an index `r : n` such that both `(g⁻¹) i r` and `g r i` are units. -/
-theorem exists_isUnit_inv_apply_and_apply [IsLocalRing R] (g : GL n R) (i : n) :
+/-- For an invertible matrix `g : GL n R` over a commutative local semiring `R` and any index
+`i : n`, there is an index `r : n` such that both `(g⁻¹) i r` and `g r i` are units. -/
+theorem exists_isUnit_inv_apply_and_apply {R : Type*} [CommSemiring R] [IsLocalRing R] (g : GL n R)
+    (i : n) :
     ∃ r : n, IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i r) ∧ IsUnit ((g : Matrix n n R) r i) := by
   have h1 : ∑ r : n, ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i = 1 := by
     simpa only [inv_inv] using g⁻¹.sum_mul_inv_apply_self i

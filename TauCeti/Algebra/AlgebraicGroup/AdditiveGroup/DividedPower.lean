@@ -563,9 +563,9 @@ theorem endOfPoint_comp_eq_exp (x : H →ₐc[R] SymmetricAlgebra R R)
       ((g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ n) (a ⊗ₜ[R] v) =
         (n ! : ℚ) • ((a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v) := by
     rw [smul_pow, ← LinearMap.baseChange_pow, LinearMap.smul_apply, LinearMap.baseChange_tmul,
-      (isDividedPowerFamily_dividedPower V x.toCoalgHom).apply_one_pow, LinearMap.smul_apply,
-      TensorProduct.smul_tmul', smul_eq_mul, mul_comm, TensorProduct.tmul_smul,
-      Nat.cast_smul_eq_nsmul]
+      (isDividedPowerFamily_dividedPower V x.toCoalgHom).apply_one_pow]
+    simp [TensorProduct.smul_tmul', Nat.cast_smul_eq_nsmul, mul_assoc, mul_comm,
+      mul_left_comm]
   have hzero : (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ k = 0 := by
     rw [smul_pow, ← LinearMap.baseChange_pow, hk, LinearMap.baseChange_zero, smul_zero]
   refine TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_

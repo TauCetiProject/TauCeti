@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.EuclideanDomain.Field
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootGeneration
 public import Mathlib.RingTheory.LocalRing.Defs
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
 
@@ -381,28 +380,13 @@ section Local
 variable [CommRing R] [IsLocalRing R]
 variable {S : Set (GLSymplecticFin m R)} {s : Set (Fin (m + m))} {A : GLSymplecticFin m R}
 
-/-- Some entry of a free column outside the fixed coordinates is a unit, since the column does not
-vanish over the residue field. -/
-private theorem exists_isUnit_of_isLocalRing (hA : A.val ∈ columnRowFixingSubgroup R s ∅)
-    {p : ind m} (hp : p ∉ s) : ∃ i ∉ s, IsUnit (mat A i p) := by
-  by_contra! h
-  let φ := IsLocalRing.residue R
-  have hφ : Matrix.GeneralLinearGroup.map φ A.val ∈
-      columnRowFixingSubgroup (IsLocalRing.ResidueField R) s ∅ := by
-    refine mem_columnRowFixingSubgroup_iff.mpr ⟨fun j hj i ↦ ?_, by simp⟩
-    rw [Matrix.GeneralLinearGroup.map_apply, (mem_columnRowFixingSubgroup_iff.mp hA).1 j hj i,
-      Matrix.one_apply, Matrix.one_apply, apply_ite φ, map_one, map_zero]
-  refine zero_ne_one (zero_dvd_iff.mp (dvd_one_of_dvd_column hφ hp fun i hi ↦ ?_)).symm
-  rw [Matrix.GeneralLinearGroup.map_apply, zero_dvd_iff]
-  exact (IsLocalRing.residue_eq_zero_iff _).mpr (h i hi)
-
 private theorem exists_pivot_dvd_one_of_isLocalRing (hops : CanAdd S) (hA : Reduced S s A)
     (p : ind m) : ∃ B, Reduced S s B ∧ mat B p p ∣ 1 := by
   simp only [← isUnit_iff_dvd_one]
   by_cases hu : IsUnit (mat A p p)
   · exact ⟨A, hA, hu⟩
   obtain ⟨hp, hm⟩ := free_pivot hA.2 fun h ↦ hu (h ▸ isUnit_one)
-  obtain ⟨i, hi, hiu⟩ := exists_isUnit_of_isLocalRing hA.2 hp
+  obtain ⟨i, hi, hiu⟩ := exists_isUnit_apply_of_mem_columnRowFixingSubgroup hA.2 hp
   have hip : i ≠ p := by rintro rfl; exact hu hiu
   obtain ⟨B, hB, he, _⟩ := add_row hops hA hip.symm hi hm 1
   refine ⟨B, hB, by_contra fun hb ↦ ?_⟩

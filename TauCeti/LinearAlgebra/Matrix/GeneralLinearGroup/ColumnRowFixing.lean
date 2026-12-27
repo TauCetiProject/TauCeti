@@ -7,12 +7,14 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Opposite
 public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.Data.Matrix.Mul
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
@@ -75,6 +77,8 @@ the coordinates outside `T`. This file proves:
   on the left leaves the rows in `Q`, and on the right the columns in `P`, unchanged.
 * `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
   membership in terms of the entries and of the standard basis vectors.
+* `TauCeti.exists_isUnit_apply_of_mem_columnRowFixingSubgroup`: over a local ring, the
+  columns of an element of `G^(P,Q)` outside `P` have unit entries in rows outside `P`.
 * `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose entries in the
   rows outside `P` and the columns in `P` vanish, such as `diag(g, 1)` with `g` on `P`, preserves
   `G^(P,∅)`.
@@ -215,6 +219,17 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
     rw [hz, Matrix.one_apply_ne hpi, zero_mul]
     exact dvd_zero _
   exact dvd_mul_of_dvd_right (hd i hi) _
+
+/-- If an invertible matrix over a commutative local semiring fixes the standard columns in `P`,
+then every remaining column has a unit entry outside `P`. -/
+theorem exists_isUnit_apply_of_mem_columnRowFixingSubgroup {S : Type*} [CommSemiring S]
+    [IsLocalRing S] {M : GL ι S} (hM : M ∈ columnRowFixingSubgroup S P Q) {p : ι} (hp : p ∉ P) :
+    ∃ i ∉ P, IsUnit ((M : Matrix ι ι S) i p) := by
+  obtain ⟨i, hinv, hi⟩ := M.exists_isUnit_inv_apply_and_apply p
+  refine ⟨i, fun hiP ↦ ?_, hi⟩
+  rw [(mem_columnRowFixingSubgroup_iff.mp ((columnRowFixingSubgroup S P Q).inv_mem hM)).1 i hiP p,
+    Matrix.one_apply_ne (fun e : p = i ↦ hp (e.symm ▸ hiP))] at hinv
+  exact not_isUnit_zero hinv
 
 /-- Conjugation by a matrix whose entries in the rows outside `P` and the columns in `P` vanish
 preserves the group fixing the standard columns indexed by `P`: such a matrix maps the vectors
