@@ -176,11 +176,6 @@ lemma toAbelianVarietyFunctor_obj (A : AbelianScheme (Spec (.of K))) :
     toAbelianVarietyFunctor.obj A = A.toAbelianVariety :=
   (rfl)
 
-/-- `toAbelianVarietyFunctor` does not change the underlying morphism of a homomorphism. -/
-lemma toOverHom_toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
-    AbelianVariety.Hom.toOverHom (toAbelianVarietyFunctor.map f) = toOverHom f :=
-  AbelianVariety.Hom.toOverHom_mk' _ _ _
-
 /-- **The homomorphism of abelian varieties** underlying a homomorphism `f` of abelian schemes over
 `Spec K`: the value of `toAbelianVarietyFunctor` on `f`, with its source and target written as
 `A.toAbelianVariety` and `B.toAbelianVariety`. This is the simp normal form of
@@ -200,7 +195,7 @@ lemma toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A �
 @[simp]
 lemma toOverHom_toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     AbelianVariety.Hom.toOverHom (toAbelianVarietyHom f) = toOverHom f :=
-  toOverHom_toAbelianVarietyFunctor_map f
+  AbelianVariety.Hom.toOverHom_mk' _ _ _
 
 /-- `toAbelianVarietyHom` sends identities to identities. -/
 @[simp]
@@ -246,13 +241,13 @@ private lemma ofAbelianVarietyFunctor_map_toAbelianVarietyFunctor_map
     {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     ofAbelianVarietyFunctor.map (toAbelianVarietyFunctor.map f) = f :=
   toOverHom_injective <| (toOverHom_ofAbelianVarietyFunctor_map _).trans
-    (toOverHom_toAbelianVarietyFunctor_map f)
+    (toOverHom_toAbelianVarietyHom f)
 
 /-- `toAbelianVarietyFunctor` undoes `ofAbelianVarietyFunctor` on homomorphisms: both keep the
 underlying morphism, and the source and target objects agree by definition. -/
 private lemma toAbelianVarietyFunctor_map_ofAbelianVarietyFunctor_map {A B : AbelianVariety K}
     (g : A ⟶ B) : toAbelianVarietyFunctor.map (ofAbelianVarietyFunctor.map g) = g :=
-  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyFunctor_map _).trans
+  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyHom _).trans
     (toOverHom_ofAbelianVarietyFunctor_map g)
 
 /-- **Field boundary of abelian schemes.** Over `Spec K` the adapters `toAbelianVariety` and
@@ -266,10 +261,8 @@ def fieldEquivalence : AbelianScheme (Spec (.of K)) ≌ AbelianVariety K where
     ((Category.id_comp _).trans (ofAbelianVarietyFunctor_map_toAbelianVarietyFunctor_map f)).symm
   counitIso := NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦ (Category.comp_id _).trans <|
     (toAbelianVarietyFunctor_map_ofAbelianVarietyFunctor_map f).trans (Category.id_comp f).symm
-  functor_unitIso_comp A := AbelianVariety.Hom.toOverHom_injective <| by
-    rw [AbelianVariety.Hom.toOverHom_comp, toOverHom_toAbelianVarietyFunctor_map]
-    -- Unit and counit components are identities of the same underlying group scheme.
-    exact Category.comp_id _
+  -- Unit and counit components are identities of the same underlying group scheme.
+  functor_unitIso_comp A := (Category.comp_id _).trans (toAbelianVarietyFunctor.map_id A)
 
 @[simp]
 lemma fieldEquivalence_functor : fieldEquivalence.functor = toAbelianVarietyFunctor (K := K) :=

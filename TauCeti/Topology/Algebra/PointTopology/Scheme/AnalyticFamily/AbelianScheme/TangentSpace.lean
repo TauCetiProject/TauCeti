@@ -75,6 +75,10 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- A uniformisation is a holomorphic immersion at `0`, as a family of points of the scheme
 underlying the abelian variety of `A`. -/
+-- `e` takes values in the points of `A.toOver.hom`, and the statement regards them as points of
+-- `A.toAbelianVariety.toScheme ↘ Spec ℂ`. The two structure morphisms are equal by unfolding the
+-- adapter `toAbelianVariety` and the `Over` instance of an abelian variety. They occur in the type
+-- of `e`, so a rewrite does not apply, and the term is accepted by definitional unfolding.
 private theorem isAnalyticImmersionAt_zero (h : IsUniformization e) :
     IsAnalyticImmersionAt (f := A.toAbelianVariety.toScheme ↘ Spec (.of ℂ))
       (fun v ↦ (e v).toMul) 0 :=
@@ -93,14 +97,14 @@ private noncomputable def uniformizationTangentMap (h : IsUniformization e) :
   A.toAbelianVariety.tangentSpaceEquivDual.symm.toLinearMap ∘ₗ
     (isAnalyticImmersionAt_zero h).isAnalyticFamilyAt.tangentMap (apply_zero_val_closedPoint e)
 
-private theorem injective_uniformizationTangentMap (h : IsUniformization e) :
+private theorem uniformizationTangentMap_injective (h : IsUniformization e) :
     Function.Injective (uniformizationTangentMap h) :=
   A.toAbelianVariety.tangentSpaceEquivDual.symm.injective.comp <|
-    (IsAnalyticFamilyAt.injective_tangentMap_iff _ _).2 (isAnalyticImmersionAt_zero h)
+    (IsAnalyticFamilyAt.tangentMap_injective_iff _ _).2 (isAnalyticImmersionAt_zero h)
 
 private theorem finrank_eq_finrank_tangentSpace (h : IsUniformization e) :
     finrank ℂ V = finrank ℂ A.toAbelianVariety.TangentSpace :=
-  ((A.isUniformization_uniformization.finrank_eq h).trans (finrank_fin_fun ℂ)).trans
+  (A.finrank_eq_of_isUniformization h).trans
     A.finrank_tangentSpace_toAbelianVariety.symm
 
 /-- **The uniformising space is the tangent space.** The differential at `0` of a uniformisation
@@ -110,9 +114,9 @@ function `s` vanishing at zero to the derivative of `z ↦ s (e z)` at `0` in th
 (`tangentSpaceEquivDual_tangentSpaceEquiv_germ`). -/
 noncomputable def tangentSpaceEquiv (h : IsUniformization e) :
     V ≃ₗ[ℂ] A.toAbelianVariety.TangentSpace :=
-  have : FiniteDimensional ℂ V := .of_injective _ (injective_uniformizationTangentMap h)
+  have : FiniteDimensional ℂ V := .of_injective _ (uniformizationTangentMap_injective h)
   LinearEquiv.ofInjectiveOfFinrankEq (uniformizationTangentMap h)
-    (injective_uniformizationTangentMap h) (finrank_eq_finrank_tangentSpace h)
+    (uniformizationTangentMap_injective h) (finrank_eq_finrank_tangentSpace h)
 
 /-- In terms of functionals on the cotangent space, `tangentSpaceEquiv` is the differential of the
 uniformisation as an analytic family of points. -/
@@ -120,10 +124,10 @@ private theorem tangentSpaceEquivDual_tangentSpaceEquiv (h : IsUniformization e)
     A.toAbelianVariety.tangentSpaceEquivDual (tangentSpaceEquiv h v) =
       (isAnalyticImmersionAt_zero h).isAnalyticFamilyAt.tangentMap
         (apply_zero_val_closedPoint e) v := by
-  have : FiniteDimensional ℂ V := .of_injective _ (injective_uniformizationTangentMap h)
+  have : FiniteDimensional ℂ V := .of_injective _ (uniformizationTangentMap_injective h)
   have h' : tangentSpaceEquiv h v = uniformizationTangentMap h v :=
     congr($(LinearEquiv.coe_ofInjectiveOfFinrankEq (uniformizationTangentMap h)
-      (injective_uniformizationTangentMap h) (finrank_eq_finrank_tangentSpace h)) v)
+      (uniformizationTangentMap_injective h) (finrank_eq_finrank_tangentSpace h)) v)
   rw [h', uniformizationTangentMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
@@ -157,7 +161,9 @@ theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B
   let g := AbelianVariety.Hom.toSchemeHom (toAbelianVarietyHom f)
   have he := (isAnalyticImmersionAt_zero h).isAnalyticFamilyAt
   have he' := (isAnalyticImmersionAt_zero h').isAnalyticFamilyAt
-  -- The families `e' ∘ F` and `g ∘ e` of points of `B` agree.
+  -- The families `e' ∘ F` and `g ∘ e` of points of `B` agree. As in `isAnalyticImmersionAt_zero`,
+  -- points of `A.toOver.hom` are regarded as points of `A.toAbelianVariety.toScheme ↘ Spec ℂ`, and
+  -- likewise for `B`, by unfolding the adapter `toAbelianVariety`.
   have hfam : (fun v ↦ (e' v).toMul) ∘ F =
       fun z ↦ SchemePointTopology.map g (comp_over g (Spec (.of ℂ))) (e z).toMul := by
     funext z
@@ -220,7 +226,7 @@ theorem tangentExp_tangentSpaceEquiv {V : Type*} [NormedAddCommGroup V] [NormedS
     tangentExp_apply, LinearEquiv.symm_apply_apply, hF, LinearEquiv.coe_toLinearMap]
 
 /-- The exponential map is surjective. -/
-theorem surjective_tangentExp : Function.Surjective A.tangentExp := fun x ↦
+theorem tangentExp_surjective : Function.Surjective A.tangentExp := fun x ↦
   let ⟨v, hv⟩ := A.isUniformization_uniformization.surjective x
   ⟨tangentSpaceEquiv A.isUniformization_uniformization v, by rw [tangentExp_tangentSpaceEquiv, hv]⟩
 
@@ -332,7 +338,7 @@ of the tangent space at zero by the period lattice. -/
 noncomputable def tangentSpaceQuotientEquiv :
     A.toAbelianVariety.TangentSpace ⧸ A.tangentExp.ker ≃+
       Additive (Points (R := ℂ) A.toOver.hom) :=
-  QuotientAddGroup.quotientKerEquivOfSurjective A.tangentExp A.surjective_tangentExp
+  QuotientAddGroup.quotientKerEquivOfSurjective A.tangentExp A.tangentExp_surjective
 
 /-- The isomorphism `T₀A / Λ ≃ A(ℂ)` is induced by the exponential map. -/
 @[simp]

@@ -36,7 +36,7 @@ algebra of functions, compare `TauCeti.PointTopology.pointDifferential`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.tangentMap_apply_toCotangent_germ`: the formula
   on classes of regular functions.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.tangentMap_eq_zero_iff`,
-  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.injective_tangentMap_iff`: the differential
+  `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.tangentMap_injective_iff`: the differential
   vanishes on `v` exactly when `φ` is constant to first order in the direction `v`, so it is
   injective exactly when `φ` is an analytic immersion.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.tangentMap_map`,
@@ -62,13 +62,6 @@ namespace TauCeti.SchemePointTopology
 variable {K : Type u} [NontriviallyNormedField K] {X Y : Scheme.{u}} [X.Over (Spec (.of K))]
   [Y.Over (Spec (.of K))] {P : Type*} [NormedAddCommGroup P] [NormedSpace K P]
   {φ : P → Points (R := K) (X ↘ Spec (.of K))} {w v : P} {x : X}
-
-/-- A point of `X` with values in a `K`-algebra is a morphism over `Spec K`. -/
-private theorem isOver_val {R : Type u} [CommRing R] [Algebra K R]
-    (y : Points (R := R) (X ↘ Spec (.of K))) : y.val.IsOver (Spec (.of K)) :=
-  ⟨y.property⟩
-
-attribute [local instance] isOver_val
 
 /-- The tangent vector of a jet of `φ` at `w` in the direction `v` takes the class of the germ of a
 regular function `s` to the derivative of `z ↦ s (φ z)` at `w` in the direction `v`. -/
@@ -109,7 +102,7 @@ noncomputable def tangentMap (hφ : IsAnalyticFamilyAt φ w)
 direction `v`. -/
 theorem tangentMap_eq_dualNumberTangentVector (hφ : IsAnalyticFamilyAt φ w)
     (hx : (φ w).val (closedPoint K) = x) {y : Points (R := K[ε]) (X ↘ Spec (.of K))}
-    [y.val.IsOver (Spec (.of K))] (hy : IsJet φ w v y) :
+    (hy : IsJet φ w v y) :
     hφ.tangentMap hx v = y.val.dualNumberTangentVector (hy.val_closedPoint.trans hx) := by
   obtain rfl := hy.unique (hφ.exists_isJet v).choose_spec
   rfl
@@ -139,7 +132,7 @@ theorem tangentMap_eq_zero_iff (hφ : IsAnalyticFamilyAt φ w)
   exact forall₃_congr fun U hU s ↦ by rw [isJet_iff.1 hy U hU s, snd_jetDualNumber]
 
 /-- **An analytic family is an analytic immersion exactly when its differential is injective.** -/
-theorem injective_tangentMap_iff (hφ : IsAnalyticFamilyAt φ w)
+theorem tangentMap_injective_iff (hφ : IsAnalyticFamilyAt φ w)
     (hx : (φ w).val (closedPoint K) = x) :
     Function.Injective (hφ.tangentMap hx) ↔ IsAnalyticImmersionAt φ w := by
   rw [injective_iff_map_eq_zero, isAnalyticImmersionAt_iff, and_iff_right hφ]

@@ -61,8 +61,8 @@ private theorem dualNumberStalkAlgHom_germ (y : Spec (.of k[ε]) ⟶ X) [y.IsOve
     y.dualNumberStalkAlgHom h (X.presheaf.germ U x hx s) = y.sectionValue s := by
   subst h
   rw [dualNumberStalkAlgHom, AlgHom.comp_apply, stalkAlgHom_rfl_apply, AlgEquiv.coe_toAlgHom,
-    StructureSheaf.closedPointStalkAlgEquiv_stalkMap, sectionValue_of_apply_closedPoint_mem _ hx]
-  rfl
+    StructureSheaf.closedPointStalkAlgEquiv_stalkMap, sectionValue_of_apply_closedPoint_mem _ hx,
+    CommRingCat.comp_apply]
 
 /-- **The tangent vector at `x` of a point `y : Spec k[ε] ⟶ X`** over `Spec k` taking the closed
 point to `x`: the `ε`-part of the pull-back of germs, as a functional on `𝔪_x ⧸ 𝔪_x ^ 2`. -/
