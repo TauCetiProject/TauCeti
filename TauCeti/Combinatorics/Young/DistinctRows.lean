@@ -74,13 +74,13 @@ private theorem colLen_zero_le_rowLen_add (hμ : StrictAntiOn μ.rowLen (Set.Iio
     omega
   · omega
 
-/-- Among the diagrams with at most `m` rows and a given multiset of values `rowLen j + j`, for
-`j < m`, one with distinct nonzero row lengths has the fewest rows. -/
-private theorem colLen_zero_le_of_map_rowLen_add_eq (hμm : μ.colLen 0 ≤ m)
+/-- If `ν` has at most `m` rows and distinct nonzero row lengths, then every diagram with the same
+multiset of values `rowLen j + j`, for `j < m`, has at least as many rows as `ν`. -/
+private theorem colLen_zero_le_of_map_rowLen_add_eq
     (hν : StrictAntiOn ν.rowLen (Set.Iio (ν.colLen 0))) (hνm : ν.colLen 0 ≤ m)
     (h : (range m).val.map (fun j ↦ μ.rowLen j + j) = (range m).val.map fun j ↦ ν.rowLen j + j) :
     ν.colLen 0 ≤ μ.colLen 0 := by
-  obtain hlt | rfl := hμm.lt_or_eq
+  obtain hlt | hle := lt_or_ge (μ.colLen 0) m
   · -- The first empty row of `μ` contributes the value `μ.colLen 0`.
     have hmem : _ ∈ (range m).val.map fun j ↦ μ.rowLen j + j :=
       Multiset.mem_map_of_mem _ (mem_range.2 hlt)
@@ -88,7 +88,7 @@ private theorem colLen_zero_le_of_map_rowLen_add_eq (hμm : μ.colLen 0 ≤ m)
     obtain ⟨j, -, hj⟩ := Multiset.mem_map.1 hmem
     rw [rowLen_eq_zero_iff.2 le_rfl, zero_add] at hj
     exact hj ▸ colLen_zero_le_rowLen_add hν j
-  · exact hνm
+  · exact hνm.trans hle
 
 /-- A diagram with at most `m` rows and distinct nonzero row lengths is determined by its multiset
 of values `rowLen j + j`, for `j < m`. -/
@@ -98,8 +98,8 @@ private theorem eq_of_map_rowLen_add_eq (hμ : StrictAntiOn μ.rowLen (Set.Iio (
     (h : (range m).val.map (fun j ↦ μ.rowLen j + j) = (range m).val.map fun j ↦ ν.rowLen j + j) :
     μ = ν := by
   have hn : μ.colLen 0 = ν.colLen 0 :=
-    (colLen_zero_le_of_map_rowLen_add_eq hνm hμ hμm h.symm).antisymm
-      (colLen_zero_le_of_map_rowLen_add_eq hμm hν hνm h)
+    (colLen_zero_le_of_map_rowLen_add_eq hμ hμm h.symm).antisymm
+      (colLen_zero_le_of_map_rowLen_add_eq hν hνm h)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hμm
   rw [map_rowLen_add_range_add le_rfl, map_rowLen_add_range_add hn.ge, add_left_inj] at h
   simp only [range_val, ← Multiset.coe_range, Multiset.map_coe, Multiset.coe_eq_coe] at h
