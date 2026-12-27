@@ -140,8 +140,8 @@ theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ 
 annihilator of the module `M`. -/
 theorem smul_id_eq_zero_iff_mem_annihilator {R : Type u} [CommRing R] {M : ModuleCat.{v} R}
     {r : R} : r • 𝟙 M = 0 ↔ r ∈ Module.annihilator R M := by
-  rw [← ModuleCat.hom_injective.eq_iff]
-  exact Module.mem_annihilator_iff_lsmul_eq_zero.symm
+  rw [Module.mem_annihilator]
+  exact ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
 
 end ModuleCat
 
