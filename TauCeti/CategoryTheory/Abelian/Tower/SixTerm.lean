@@ -26,9 +26,13 @@ kernel and the cokernel of `1 - s` (`CategoryTheory.Functor.towerLim`,
 
 ## Main declarations
 
+* `CategoryTheory.Functor.towerProdFunctor`: the product `∏ₙ Fₙ` of the terms of a tower, as a
+  functor of `F`, with values computed by `CategoryTheory.Functor.towerProdFunctorObjIso`. It
+  preserves finite limits, and finite colimits if products indexed by `ℕ` are exact.
 * `CategoryTheory.ShortComplex.towerProd`: the short complex of products of a short complex of
-  towers; `CategoryTheory.ShortComplex.ShortExact.towerProd`: it is short exact under
-  `CountableAB4Star`.
+  towers; `CategoryTheory.ShortComplex.map_towerProdFunctor`: it is the image of the short
+  complex under `towerProdFunctor`; `CategoryTheory.ShortComplex.ShortExact.towerProd`: it is short
+  exact under `CountableAB4Star`.
 * `CategoryTheory.ShortComplex.towerLim`, `CategoryTheory.ShortComplex.towerLimOne`: the short
   complexes of `lim` and `lim¹` of a short complex of towers.
 * `CategoryTheory.ShortComplex.ShortExact.towerLimSnakeInput`: the snake input formed by the
@@ -57,6 +61,58 @@ namespace CategoryTheory
 
 universe v u
 
+namespace Functor
+
+variable (C : Type u) [Category.{v} C] [HasProductsOfShape ℕ C]
+
+/-- The functor sending a tower `F` to the product `∏ₙ Fₙ` of its terms. -/
+def towerProdFunctor : (ℕᵒᵖ ⥤ C) ⥤ C where
+  obj F := ∏ᶜ fun n : ℕ ↦ F.obj (Opposite.op n)
+  map f := Limits.Pi.map fun n ↦ f.app (Opposite.op n)
+
+variable {C} in
+/-- The value of `towerProdFunctor C` at a tower `F` is the product `∏ₙ Fₙ`. On morphisms this
+isomorphism is computed by `towerProdFunctor_map_comp_towerProdFunctorObjIso_hom`. -/
+def towerProdFunctorObjIso (F : ℕᵒᵖ ⥤ C) :
+    (towerProdFunctor C).obj F ≅ ∏ᶜ fun n : ℕ ↦ F.obj (Opposite.op n) :=
+  Iso.refl _
+
+variable {C} in
+/-- `towerProdFunctor C` sends a morphism of towers to the product of its components. -/
+@[reassoc (attr := simp)]
+lemma towerProdFunctor_map_comp_towerProdFunctorObjIso_hom {F G : ℕᵒᵖ ⥤ C} (f : F ⟶ G) :
+    (towerProdFunctor C).map f ≫ (towerProdFunctorObjIso G).hom =
+      (towerProdFunctorObjIso F).hom ≫ Limits.Pi.map fun n ↦ f.app (Opposite.op n) :=
+  (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The product of the terms of a tower is the limit of its restriction to the discrete category
+on `ℕ`. -/
+private def whiskeringLeftCompLimIsoTowerProdFunctor :
+    (whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n) ⋙ lim ≅
+      towerProdFunctor C :=
+  NatIso.ofComponents (fun F ↦ HasLimit.isoOfNatIso (Discrete.natIso fun _ ↦ Iso.refl _))
+    fun f ↦ Pi.hom_ext _ _ fun n ↦ by simp [towerProdFunctor]
+
+/-- The product of the terms of a tower preserves finite limits. -/
+instance towerProdFunctor_preservesFiniteLimits [HasFiniteLimits C] :
+    PreservesFiniteLimits (towerProdFunctor C) := by
+  have : PreservesFiniteLimits
+      ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)) :=
+    ⟨fun _ _ _ ↦ inferInstance⟩
+  exact preservesFiniteLimits_of_natIso (whiskeringLeftCompLimIsoTowerProdFunctor C)
+
+/-- If products indexed by `ℕ` are exact, the product of the terms of a tower preserves finite
+colimits. -/
+instance towerProdFunctor_preservesFiniteColimits [HasFiniteColimits C]
+    [HasExactLimitsOfShape (Discrete ℕ) C] :
+    PreservesFiniteColimits (towerProdFunctor C) := by
+  have : PreservesFiniteColimits
+      ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)) :=
+    ⟨fun _ _ _ ↦ inferInstance⟩
+  exact preservesFiniteColimits_of_natIso (whiskeringLeftCompLimIsoTowerProdFunctor C)
+
+end Functor
+
 namespace ShortComplex
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasCountableProducts C]
@@ -76,6 +132,11 @@ def towerProd (S : ShortComplex (ℕᵒᵖ ⥤ C)) : ShortComplex C where
     ext n
     simp [← NatTrans.comp_app]
 
+/-- The short complex of products is the image of `S` under `towerProdFunctor C`. -/
+theorem map_towerProdFunctor (S : ShortComplex (ℕᵒᵖ ⥤ C)) :
+    S.map (towerProdFunctor C) = S.towerProd := by
+  rfl
+
 /-- The product–difference maps `1 - s` of the three towers of a short complex of towers, as an
 endomorphism of the short complex of products. -/
 @[expose, simps]
@@ -88,40 +149,8 @@ def towerDifference (S : ShortComplex (ℕᵒᵖ ⥤ C)) : S.towerProd ⟶ S.tow
 
 /-- Under `CountableAB4Star`, the product of a short exact sequence of towers is short exact. -/
 theorem ShortExact.towerProd [CountableAB4Star C] {S : ShortComplex (ℕᵒᵖ ⥤ C)}
-    (hS : S.ShortExact) : S.towerProd.ShortExact := by
-  have : PreservesFiniteLimits
-      ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)) := by
-    constructor
-    intro J _ _
-    infer_instance
-  have : PreservesFiniteColimits
-      ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)) := by
-    constructor
-    intro J _ _
-    infer_instance
-  let T : ShortComplex (Discrete ℕ ⥤ C) :=
-    { X₁ := Discrete.functor fun n ↦ S.X₁.obj (Opposite.op n)
-      X₂ := Discrete.functor fun n ↦ S.X₂.obj (Opposite.op n)
-      X₃ := Discrete.functor fun n ↦ S.X₃.obj (Opposite.op n)
-      f := Discrete.natTrans fun n ↦ S.f.app (Opposite.op n.as)
-      g := Discrete.natTrans fun n ↦ S.g.app (Opposite.op n.as)
-      zero := by
-        ext
-        rw [NatTrans.comp_app]
-        simp only [Discrete.natTrans_app]
-        rw [← NatTrans.comp_app, S.zero]
-        simp }
-  have hT : T.ShortExact := ShortComplex.shortExact_of_iso
-    (ShortComplex.isoMk (S₂ := T)
-      (S₁ := S.map ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)))
-      (Discrete.natIso fun _ ↦ Iso.refl _) (Discrete.natIso fun _ ↦ Iso.refl _)
-      (Discrete.natIso fun _ ↦ Iso.refl _)
-      (by ext; simp [T]) (by ext; simp [T]))
-    (hS.map_of_exact
-      ((whiskeringLeft _ _ C).obj (Discrete.functor fun n : ℕ ↦ Opposite.op n)))
-  -- `T.map lim` is `S.towerProd` by definition: `∏ᶜ f` is `limit (Discrete.functor f)` and
-  -- `Limits.Pi.map` is `limMap`, that is `lim.map`, of the discrete natural transformation.
-  exact hT.map_of_exact lim
+    (hS : S.ShortExact) : S.towerProd.ShortExact :=
+  S.map_towerProdFunctor ▸ hS.map_of_exact (towerProdFunctor C)
 
 end Prod
 
