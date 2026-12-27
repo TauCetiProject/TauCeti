@@ -107,7 +107,7 @@ theorem _root_.Complex.memLp_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball_of_
   exact MemLp.zero
 
 /-- The actual disc Cauchy integral is essentially bounded, for every real `r`. -/
-theorem memLp_top_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
+theorem _root_.Complex.memLp_top_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
     MemLp (fun w => (π : ℂ)⁻¹ * ∫ z in ball c r, (w-z)⁻¹) ∞ volume := by
   obtain hr | hr := le_total r 0
   · exact Complex.memLp_pi_inv_mul_integral_sub_inv_ball_of_nonpos hr c ∞
@@ -118,7 +118,7 @@ theorem memLp_top_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
     (norm_pi_inv_mul_integral_sub_inv_ball_le hr c))
 
 /-- The actual holomorphic derivative is essentially bounded, for every real `r`. -/
-theorem memLp_top_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
+theorem _root_.Complex.memLp_top_wirtingerDeriv_pi_inv_mul_integral_sub_inv_ball (c : ℂ) (r : ℝ) :
     MemLp (fun w => wirtingerDeriv
       (fun v => (π : ℂ)⁻¹ * ∫ z in ball c r, (v-z)⁻¹) w 1) ∞ volume := by
   obtain hr | hr := le_total r 0
