@@ -290,6 +290,11 @@ theorem edist_graph_mirror (d d' : D) :
       M.graph.edist (M.vertexOf d) (M.vertexOf d') := by
   simpa using M.mirrorGraphIso.edist_eq (M.vertexOf d) (M.vertexOf d')
 
+/-- The mirror image preserves the distances from a root dart. -/
+@[simp]
+theorem rootDist_mirror (ρ d : D) : M.mirror.rootDist ρ d = M.rootDist ρ d := by
+  rw [rootDist_def, edist_graph_mirror, rootDist_def]
+
 /-- **The mirror image preserves distances**: the vertices of two darts are at the same graph
 distance in the mirror image and in the map. -/
 @[simp]

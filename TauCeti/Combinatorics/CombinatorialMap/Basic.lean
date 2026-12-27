@@ -396,6 +396,11 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- The face of `d` has positive degree iff it is finite, that is, iff `d` is a periodic point of
+the face permutation. -/
+theorem faceDegree_pos_iff {d : D} : 0 < M.faceDegree d ↔ d ∈ periodicPts M.facePerm := by
+  rw [faceDegree_def, minimalPeriod_pos_iff_mem_periodicPts]
+
 /-- Two darts at the same vertex give the same vertex degree. -/
 theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
     M.vertexDegree d = M.vertexDegree d' :=
@@ -411,6 +416,13 @@ both sides are `0`. -/
 theorem ncard_preimage_faceOf (d : D) :
     (M.faceOf ⁻¹' {M.faceOf d}).ncard = M.faceDegree d := by
   rw [preimage_faceOf_singleton, faceDegree_def, Perm.ncard_setOf_sameCycle]
+
+/-- If `d` is a periodic point of the face permutation, then the face of `d` has finitely many
+darts. -/
+theorem finite_preimage_faceOf {d : D} (hd : d ∈ periodicPts M.facePerm) :
+    (M.faceOf ⁻¹' {M.faceOf d}).Finite := by
+  rw [preimage_faceOf_singleton]
+  exact Perm.finite_setOf_sameCycle_of_mem_periodicPts hd
 
 /-- The rotation does not change the vertex degree of a dart. -/
 @[simp]
