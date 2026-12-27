@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
@@ -36,7 +37,9 @@ their being eventually differentiable on the open set
 Locally uniform convergence of values and derivatives together, on any set, only depends on the maps
 near each point (`TendstoLocallyUniformlyOn.and_fderiv_congr_of_eventually_eq`), and on an open set
 it passes to the composites with a fixed `C¹` map
-(`TendstoLocallyUniformlyOn.comp_and_fderiv_comp_of_contDiffOn`).
+(`TendstoLocallyUniformlyOn.comp_and_fderiv_comp_of_contDiffOn`). The members of a family that is
+`C¹` in the parameter and the point together converge in this sense as the parameter converges
+(`ContDiffOn.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry`).
 
 ## References
 
@@ -287,3 +290,29 @@ theorem TendstoUniformlyOn.fderiv_comp_of_rightInverse
   refine (h.fderiv_comp hg hs hB).congr_right fun x hx ↦ ?_
   dsimp only
   rw [← _root_.fderiv_comp x (hf x hx) (hg x hx), (hfg x hx).fderiv_eq, fderiv_id]
+
+/-- **A jointly `C¹` family converges in `C¹` locally uniformly.** If `(a, x) ↦ f a x` is `C¹` on
+`s ×ˢ U`, with `s` and `U` open, then for `a₀ ∈ s` the maps `f a` and their derivatives converge
+locally uniformly on `U` to `f a₀` and its derivative as `a → a₀`. -/
+theorem ContDiffOn.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry
+    {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : P → E → F} {s : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 1 (Function.uncurry f) (s ×ˢ U)) (hs : IsOpen s) (hU : IsOpen U) {a₀ : P}
+    (ha₀ : a₀ ∈ s) :
+    TendstoLocallyUniformlyOn f (f a₀) (𝓝 a₀) U ∧
+      TendstoLocallyUniformlyOn (fun a ↦ fderiv 𝕜 (f a)) (fderiv 𝕜 (f a₀)) (𝓝 a₀) U := by
+  have hf' (x) (hx : x ∈ U) : ContDiffAt 𝕜 1 (Function.uncurry f) (a₀, x) :=
+    hf.contDiffAt ((hs.prod hU).mem_nhds ⟨ha₀, hx⟩)
+  have hd (x) (hx : x ∈ U) : ContinuousAt (fun p : P × E ↦ fderiv 𝕜 (f p.1) p.2) (a₀, x) :=
+    (ContDiffAt.fderiv (m := 0) (f := fun (p : P × E) y ↦ f p.1 y) (g := Prod.snd)
+      ((hf' x hx).comp ((a₀, x), x) ((contDiff_fst.comp contDiff_fst).prodMk
+        contDiff_snd).contDiffAt) contDiffAt_snd (by simp)).continuousAt
+  have hi (x : E) : ContinuousAt (fun y : E ↦ (a₀, y)) x := by fun_prop
+  refine ⟨(hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn fun x hx ↦ ?_).2
+    fun x hx ↦ ?_, (hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      fun x hx ↦ ?_).2 fun x hx ↦ ?_⟩
+  · exact ((hf' x hx).continuousAt.comp (f := fun y ↦ (a₀, y)) (hi x)).continuousWithinAt
+  · exact nhds_prod_eq (x := a₀) (y := x) ▸ (hf' x hx).continuousAt.tendsto
+  · exact ((hd x hx).comp (f := fun y ↦ (a₀, y)) (hi x)).continuousWithinAt
+  · exact nhds_prod_eq (x := a₀) (y := x) ▸ (hd x hx).tendsto

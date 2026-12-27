@@ -338,6 +338,20 @@ theorem contDiffAt_preglue {n : ℕ∞} (hx : ContDiffAt ℝ n x z.2)
     ((contDiff_pregluingCutoff.comp contDiff_fst.neg).contDiffAt.smul
       ((hv.comp z (contDiffAt_id.sub contDiffAt_const)).sub hx'))
 
+/-- The pre-glued map is `Cⁿ` in the gluing parameter `R` and the point `z = (s, t)` together, when
+`x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and `v` at `z - (R, 0)`. -/
+theorem contDiffAt_uncurry_preglue {n : ℕ∞} {p : ℝ × (ℝ × ℝ)} (hx : ContDiffAt ℝ n x p.2.2)
+    (hu : ContDiffAt ℝ n u (p.2 + (p.1, 0))) (hv : ContDiffAt ℝ n v (p.2 - (p.1, 0))) :
+    ContDiffAt ℝ n (uncurry (preglue x u v)) p := by
+  have hs : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ p.2.1 := contDiff_fst.comp contDiff_snd
+  have hR : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ (p.1, (0 : ℝ)) := contDiff_fst.prodMk contDiff_const
+  have hx' : ContDiffAt ℝ n (fun p : ℝ × (ℝ × ℝ) ↦ x p.2.2) p :=
+    hx.comp p (contDiff_snd.comp contDiff_snd).contDiffAt
+  exact (hx'.add ((contDiff_pregluingCutoff.comp hs).contDiffAt.smul
+    ((hu.comp p (contDiff_snd.add hR).contDiffAt).sub hx'))).add
+    ((contDiff_pregluingCutoff.comp hs.neg).contDiffAt.smul
+      ((hv.comp p (contDiff_snd.sub hR).contDiffAt).sub hx'))
+
 /-- The pre-glued map of `Cⁿ` maps is `Cⁿ`. -/
 theorem contDiff_preglue {n : ℕ∞} (hx : ContDiff ℝ n x) (hu : ContDiff ℝ n u)
     (hv : ContDiff ℝ n v) : ContDiff ℝ n (preglue x u v R) :=

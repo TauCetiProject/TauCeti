@@ -61,8 +61,8 @@ In the namespace `TauCeti.SymplecticForm`:
   uniqueness property of the gluing theorem, pairs of pants converging to the broken one with
   parameters `R_k` are eventually `w_{R'_k} + ξ_{R'_k}` on `S`, with `R'_k - R_k → 0`.
 * `exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValue_of_regular`: for a
-  regular rigid `u` and a regular `v` of index one, there is a one-parameter family `w_R + ξ_R` of
-  Floer pairs of pants that eventually contains every such sequence.
+  regular rigid `u` and a regular `v` of index one, there is a continuous one-parameter family
+  `w_R + ξ_R` of Floer pairs of pants that eventually contains every such sequence.
 
 ## References
 
@@ -335,6 +335,7 @@ one-dimensional kernel. Let `z₀` be a point and `m` a functional with `m (∂s
 
 Then there are a constant `C'` and sections `ξ_R ∈ W^{1,p}_0(S)` with the following properties.
 
+* For large `R`, `ξ_R` depends continuously on `R` in `W^{1,p}_0(S)`.
 * For every large `R`, `ξ_R` satisfies the end constraint of `m` at `z₀`, `‖ξ_R‖ ≤ C' e^{-κ₀ R}`,
   and `w_R + ξ_R`, with `w_R = preglueEnd q x u v R`, is of class `C^ℓ` and solves the Floer
   equation on `S`.
@@ -432,6 +433,7 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
     (hj : MemLp (StripSobolev.jet fun z ↦ fderiv ℝ v z (1, 0)) p StripSobolev.stripMeasure)
     {z₀ : ℝ × ℝ} {m : V →L[ℝ] ℝ} (hm : m (fderiv ℝ v z₀ (1, 0)) ≠ 0) :
     ∃ (C' : ℝ) (ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p),
+      (∃ R₀, ContinuousOn ξ (Ioi R₀)) ∧
       (∀ᶠ R in atTop, endConstraint q p z₀ m R (ξ R) = 0 ∧ ‖ξ R‖ ≤ C' * exp (-(κ₀ * R)) ∧
         ContDiffOn ℝ ℓ (fun z ↦ preglueEnd q x u v R z +
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z)
@@ -466,18 +468,18 @@ theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValu
   -- The convergence of `u` and `v` splits into that of the values and of the derivatives.
   have hval {a b c : ℝ} (h : a + b ≤ c) (hb : 0 ≤ b) : a ≤ c := by linarith
   have hder {a b c : ℝ} (h : a + b ≤ c) (ha : 0 ≤ a) : b ≤ c := by linarith
-  obtain ⟨C', r, ξ, hr, hξ⟩ :=
+  obtain ⟨C', r, ξ, hr, hξc, hξ⟩ :=
     exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add ω hℓ hHper
       ((hH q).of_le (by norm_num)) hJq (hJeper q) (le_max_right R₁ 2)
       (fun ζ hζ ↦ hJeq q ζ (hmem hζ))
       (fun z hz hzR ↦ hKst q z hz ((le_max_left _ _).trans hzR)) hx hxper
-      (hu.of_le one_le_two) huF hv hvp hvF hκ₀
+      hu huF hv hvp hvF hκ₀
       (hux.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
       (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _)) huB hvB hvBv hp hpt hJℓ hKsℓ hKtℓ
       hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQu hDu hQv hdim hj hm
-  refine ⟨C', ξ, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
+  refine ⟨C', ξ, hξc, hξ.mono fun R ⟨h0, hn, _, _, hc, hF⟩ ↦ ⟨h0, hn, hc, hF⟩, ?_⟩
   intro ι l _ w R hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv
   exact exists_tendsto_eventually_eq_preglueEnd_add_continuousValue q hH hHper hW hJe hJeper hK hKW
     hJet hL hnd hJeq hKst hx hxper hxK hxp hxpper hxpK hy hyper hyK hu (hv.of_le (by norm_num)) hvp
