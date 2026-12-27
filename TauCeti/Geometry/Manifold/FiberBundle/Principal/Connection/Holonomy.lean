@@ -91,8 +91,6 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`: holonomy along a
   map of principal bundles which preserves horizontality.
-* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
-  a map `f` of total spaces carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`: naturality and gauge
   covariance.
@@ -486,33 +484,6 @@ variable {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, Topologi
   [ContMDiffFiberBundle ∞ G Q IB' IG]
   {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} {h : B → B'}
-
-omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] in
-/-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
-`f^* A'` to horizontal vectors of `A'`. -/
-theorem mfderiv_mem_horizontalDistribution_of_mem_mpullback
-    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
-    (v : TangentSpace (IB.prod IG) x)
-    (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
-    mfderiv (IB.prod IG) (IB'.prod IG) f x v ∈ horizontalDistribution A' (f x) := by
-  rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one, ← mem_horizontalDistribution]
-    at hv
-
-/-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
-of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
-connection form on `Q`. Suppose the group model is complete, `γ` is a `C²` path and `p` lies over
-`γ s`. Then `f` carries the horizontal lift of `γ` for the pulled back connection `f^* A'` through
-`p` at time `s` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
-theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
-    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
-    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
-    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (t : ℝ) :
-    f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
-      horizontalLift A' (h ∘ γ) s (f p) t :=
-  (hA'.mpullback hf hfg).apply_horizontalLift_of_mfderiv_mem hA' (hf.mdifferentiable (by simp)) hfh
-    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
 
 /-- **Naturality of holonomy.** For a smooth equivariant map `f` of total spaces covering a map `h`
 of the bases, let `A'` be a connection form on the target. Suppose the group model is complete,

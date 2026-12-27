@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizon
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 
 /-!
 # Existence of horizontal lifts and parallel transport
@@ -46,36 +47,14 @@ closed and open subset of `ℝ`, and the local lifts glue to a global one
 base or of the structure group is needed: completeness comes from the right invariance of the
 group equation, which the lifts of an arbitrary Ehresmann connection do not have.
 
-**Parallel transport.** For `p₀` over `γ s`, the lift
-`TauCeti.PrincipalBundle.horizontalLift A γ s p₀` is the unique differentiable horizontal curve
-over `γ` with value `p₀` at time `s`
-(`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`); it is `C^n` when `γ` is
-`C^(n + 1)`. Its velocity lies over the velocity of `γ`
-(`TauCeti.PrincipalBundle.mfderiv_proj_curveVelocity_horizontalLift`) and is
-killed by `A`
-(`TauCeti.PrincipalBundle.apply_curveVelocity_horizontalLift_eq_zero`). Its value
-at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
-For a differentiable lift `σ` of `γ` with `C¹` coefficient `a = -A (σ')`, the lift through
-`σ s · k` is `t ↦ σ t · (E t * k)`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`).
-Projecting lifts of paths agreeing on an interval agree there once they agree at one time
-(`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`).
-Transports compose and invert
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`), commute with the right
-action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and differentiable
-changes of time (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`), and are trivial
-along constant paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`) and where a
-path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`).
-For a point over `γ₁ 0`, transport along the concatenation `TauCeti.curveConcat γ₁ γ₂` of `C²`
-paths resting at their junction is transport along `γ₁` followed by transport along `γ₂`
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A differentiable map
-whose differential kills the horizontal vectors is invariant under parallel transport
-(`TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
-over a preconnected base every point is a right translate of a parallel transport of any given
-point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). If `s` is a
-horizontal section of the connection form `A` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`)
-and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is `s ∘ γ`
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`).
+**Parallel transport.** For a `C²` path `γ` and `p₀` over `γ s`, `horizontalLift A γ s p₀` is the
+unique differentiable horizontal curve over `γ` with value `p₀` at time `s`. Its velocity
+projects to that of `γ`
+(`TauCeti.PrincipalBundle.mfderiv_proj_curveVelocity_horizontalLift`) and is killed by `A`
+(`TauCeti.PrincipalBundle.apply_curveVelocity_horizontalLift_eq_zero`). Its value at time `t`
+is parallel transport from `s` to `t`. Transport is natural under smooth equivariant maps covering
+a map of bases, using the pullback connection on the source
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`).
 
 ## Main definitions
 
@@ -86,7 +65,7 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_isHorizontalMap`,
   `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`: existence and uniqueness
-  of horizontal lifts of `C^(n + 1)` paths, which are `C^n`.
+  of `C^n` horizontal lifts of `C^(n + 1)` paths for `n ≥ 1`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`: every differentiable horizontal
   curve is the horizontal lift of its projection through any of its values.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_proj_of_mfderiv_mem`:
@@ -609,6 +588,27 @@ theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
     f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t :=
   apply_horizontalLift_of_proj_of_mfderiv_mem hA' hf hfh hfA (hA.proj_horizontalLift hγ hp) t
+
+/-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
+of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
+connection form on `Q`. Suppose the group model is complete, `γ` is a `C²` path and `p` lies over
+`γ s`. Then `f` carries the horizontal lift of `γ` for the pulled back connection `f^* A'` through
+`p` at time `s` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
+theorem apply_horizontalLift_mpullback
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
+    [ContMDiffFiberBundle ∞ G Q IB' IG]
+    {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} {h : B → B'}
+    (hA' : IsConnectionForm A')
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
+    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
+    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (t : ℝ) :
+    f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
+      horizontalLift A' (h ∘ γ) s (f p) t :=
+  (hA'.mpullback hf hfg).apply_horizontalLift_of_mfderiv_mem hA' (hf.mdifferentiable (by simp)) hfh
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
 
 /-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
 `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
