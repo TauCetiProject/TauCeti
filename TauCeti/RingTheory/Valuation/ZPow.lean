@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.RingTheory.Valuation.Basic
 
 /-!
-# Comparing valuations with integer powers
+# Valuations of integer powers
 
 For a valuation `v` on a division ring and an element `x` with `v x ≠ 0`, multiplying `a` by
 `x ^ (-s)` shifts a comparison with an integer power of `x` by `s`:
 `v (x ^ m) < v (a * x ^ (-s))` exactly when `v (x ^ (m + s)) < v a`. In additive notation, with
 `x` of valuation `1`, this is `m < v(a) - s ↔ m + s < v(a)`.
+
+For a valuation with values in `ℤᵐ⁰` and an element `x` of additive valuation `1`, that is
+`v x = exp (-1)`, the power `x ^ m` has the value `exp (-m)`.
 
 ## Main results
 
@@ -22,6 +26,9 @@ For a valuation `v` on a division ring and an element `x` with `v x ≠ 0`, mult
 * `Valuation.eq_of_mul_eq_mul_of_map_eq_zpow`: if `v x` is neither `0` nor `1`, an equation
   `c' * d = e * c`, where `c` and `c'` have the same nonzero valuation and `d`, `e` have those of
   `x ^ m`, `x ^ n`, forces `m = n`.
+* `Valuation.eq_zero_of_apply_eq_zpow_mul`: if `σ` preserves `v`, and `v u ≠ 1` for a unit `u`, then
+  `σ c = u ^ n * c` with `n ≠ 0` forces `c = 0`.
+* `Valuation.map_zpow_of_eq_exp_neg_one`: if `v x = exp (-1)`, then `v (x ^ m) = exp (-m)`.
 -/
 
 public section
@@ -45,5 +52,19 @@ theorem eq_of_mul_eq_mul_of_map_eq_zpow {x c c' d e : K} (hx : v x ≠ 0) (hx' :
   refine zpow_right_injective₀ (pos_iff_ne_zero.2 hx) hx'
     (mul_left_cancel₀ ((map_ne_zero v).2 hc) ?_)
   simpa only [map_mul, hc', hd, he, mul_comm] using congrArg v h
+
+/-- A map `σ` that preserves the valuation `v` has no eigenvector whose eigenvalue is a nonzero
+power of a unit `u` with `v u ≠ 1`: if `σ c = u ^ n * c` and `n ≠ 0`, then `c = 0`. -/
+theorem eq_zero_of_apply_eq_zpow_mul {σ : K → K} (hv : ∀ x, v (σ x) = v x) {u : Kˣ} (hu : v u ≠ 1)
+    {n : ℤ} (hn : n ≠ 0) {c : K} (hc : σ c = ((u ^ n : Kˣ) : K) * c) : c = 0 := by
+  by_contra h₀
+  exact hn (v.eq_of_mul_eq_mul_of_map_eq_zpow (x := u) (d := 1) (m := 0)
+    ((map_ne_zero v).2 u.ne_zero) hu h₀ (hv c) (by simp) (by simp) ((mul_one _).trans hc)).symm
+
+open scoped WithZero in
+/-- An integer power `x ^ m` of an element with `v x = exp (-1)` has the valuation `exp (-m)`. -/
+theorem map_zpow_of_eq_exp_neg_one {K : Type*} [DivisionRing K] (v : Valuation K ℤᵐ⁰) {x : K}
+    (hx : v x = WithZero.exp (-1)) (m : ℤ) : v (x ^ m) = WithZero.exp (-m) := by
+  rw [map_zpow₀, hx, ← WithZero.exp_zsmul, smul_neg, smul_eq_mul, mul_one]
 
 end Valuation

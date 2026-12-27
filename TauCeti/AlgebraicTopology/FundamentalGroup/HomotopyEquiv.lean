@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
@@ -17,6 +18,13 @@ Its forward map sends each loop class to the class of its image under `e.toFun`.
 The inverse uses `e.invFun` and a change of base point along the trace of the homotopy
 from `e.invFun ∘ e.toFun` to the identity.
 
+More generally, a homotopy retract inclusion is injective on fundamental groups
+(`ContinuousMap.Homotopic.fundamentalGroup_map_injective_of_comp_homotopic_id`), and a homotopy
+retract of a simply connected space is simply connected
+(`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`); the set-level version is
+`IsSimplyConnected.of_homotopyRetract`, and the strict left-inverse case is
+`TauCeti.simplyConnectedSpace_of_leftInverse`.
+
 ## Main declarations
 
 * `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv` is the induced isomorphism.
@@ -28,6 +36,14 @@ from `e.invFun ∘ e.toFun` to the identity.
   `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_trans` give the functoriality laws.
 * `ContinuousMap.HomotopyEquiv.nonempty_fundamentalGroupMulEquiv` allows arbitrary base
   points when the spaces are path connected.
+* `ContinuousMap.Homotopic.fundamentalGroup_map_injective_of_comp_homotopic_id`: a map with a
+  homotopy left inverse is injective on fundamental groups.
+* `ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`: a homotopy retract of a
+  simply connected space is simply connected.
+* `IsSimplyConnected.of_homotopyRetract`: a homotopy retract of a simply connected subset of a
+  topological space is simply connected.
+* `TauCeti.simplyConnectedSpace_of_leftInverse`: a retract of a simply connected space is simply
+  connected.
 -/
 
 public section
@@ -114,3 +130,68 @@ theorem nonempty_fundamentalGroupMulEquiv [PathConnectedSpace X] (e : X ≃ₕ Y
     (FundamentalGroup.fundamentalGroupMulEquivOfPathConnected (e.toFun x) y)⟩
 
 end ContinuousMap.HomotopyEquiv
+
+namespace ContinuousMap.Homotopic
+
+/-- **A homotopy retract inclusion is injective on fundamental groups.** Let `i : C(X, Y)` and
+`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. Then `i` induces an
+injective map on `π₁` at every basepoint. -/
+theorem fundamentalGroup_map_injective_of_comp_homotopic_id {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {i : C(X, Y)} {r : C(Y, X)}
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) (x : X) :
+    Function.Injective (FundamentalGroup.map i x) := by
+  obtain ⟨H⟩ := h
+  -- Composing with `r` moves `π₁(X, x)` to `π₁(X, r (i x))`, and basepoint change along the trace
+  -- of the homotopy brings it back to `π₁(X, x)`; the composite is the identity.
+  have key : ∀ c : FundamentalGroup X x,
+      FundamentalGroup.fundamentalGroupMulEquivOfPath (H.evalAt x)
+        (FundamentalGroup.map r (i x) (FundamentalGroup.map i x c)) = c := fun c => by
+    simpa only [FundamentalGroup.map_comp, FundamentalGroup.map_id] using!
+      H.fundamentalGroupMulEquivOfPath_evalAt_map x c
+  intro a b hab
+  rw [← key a, ← key b, hab]
+
+/-- **A homotopy retract of a simply connected space is simply connected.** Let `i : C(X, Y)` and
+`r : C(Y, X)` be continuous maps with `r ∘ i` homotopic to the identity of `X`. If `Y` is simply
+connected, then so is `X`. -/
+theorem simplyConnectedSpace_of_comp_homotopic_id {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SimplyConnectedSpace Y] {i : C(X, Y)} {r : C(Y, X)}
+    (h : (r.comp i).Homotopic (ContinuousMap.id X)) : SimplyConnectedSpace X := by
+  -- The homotopy makes `X` a path connected homotopy retract of `Y`, and the inclusion is
+  -- injective on fundamental groups, while `π₁(Y)` is trivial; hence `π₁(X, x₀)` is trivial.
+  have hpc : PathConnectedSpace X :=
+    h.pathConnectedSpace_of_comp_homotopic_id (f := i) (g := r)
+  obtain ⟨x₀⟩ := hpc.nonempty
+  have hsub : Subsingleton (FundamentalGroup X x₀) :=
+    (h.fundamentalGroup_map_injective_of_comp_homotopic_id x₀).subsingleton
+  exact @TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup X _ hpc x₀ hsub
+
+end ContinuousMap.Homotopic
+
+namespace IsSimplyConnected
+
+/-- **A homotopy retract of a simply connected set is simply connected.** Let `s ⊆ t` be subsets
+of a topological space, `r : C(t, s)` a continuous map, and suppose
+`r ∘ inclusion` is homotopic to the identity of `s`. If `t` is simply connected, then so is `s`. -/
+theorem of_homotopyRetract {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (ht : IsSimplyConnected t) (hst : s ⊆ t) {r : C(t, s)}
+    (h : (r.comp (ContinuousMap.inclusion hst)).Homotopic (ContinuousMap.id s)) :
+    IsSimplyConnected s :=
+  @ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id s t _ _
+    ht.simplyConnectedSpace (ContinuousMap.inclusion hst) r h
+
+end IsSimplyConnected
+
+namespace TauCeti
+
+/-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
+`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. This is
+the strict left-inverse case of
+`ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id`. -/
+theorem simplyConnectedSpace_of_leftInverse {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    [SimplyConnectedSpace A] {i : C(B, A)} {r : C(A, B)}
+    (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B :=
+  ContinuousMap.Homotopic.simplyConnectedSpace_of_comp_homotopic_id (i := i) (r := r)
+    (h ▸ ContinuousMap.Homotopic.refl _)
+
+end TauCeti

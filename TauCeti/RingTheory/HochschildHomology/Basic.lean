@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 
 /-!
 # The Hochschild simplicial module and Hochschild homology
@@ -118,8 +119,7 @@ private theorem pureChain_apply {n : ℕ} (a : Fin n → A) (m : M) :
 unit at position `j`. -/
 noncomputable def hochschildChainDegeneracy (n : ℕ) (j : Fin (n + 1)) :
     hochschildChains k A M n →ₗ[k] hochschildChains k A M (n + 1) :=
-  LinearMap.lTensor M (PiTensorProduct.lift
-    ((tprod k : (Fin (n + 1) → A) →ₘₗ[k] ⨂[k]^(n + 1) A).compInsertNth j (1 : A)))
+  LinearMap.lTensor M (PiTensorProduct.insertNth k (fun _ ↦ A) j 1)
 
 variable {k A M}
 

@@ -197,8 +197,9 @@ theorem oneEquiv_pullback (ω : Forms A B 1) :
 theorem pullback_dlogForm (u : Bˣ) :
     pullback f 1 (dlogForm A B u) = dlogForm A C (Units.map f.toMonoidHom u) := by
   apply (oneEquiv C Ω[C⁄A]).injective
-  rw [oneEquiv_pullback, oneEquiv_dlogForm, Derivation.logDeriv_apply, map_smulₛₗ, mapSemilinear_D]
-  simp
+  rw [oneEquiv_pullback, oneEquiv_dlogForm, oneEquiv_dlogForm, RingHom.toMonoidHom_eq_coe,
+    (D A B).logDeriv_map (D A C) (T := mapSemilinear f)
+      (by rw [mapSemilinear_D, AlgHom.toRingHom_eq_coe, RingHom.coe_coe])]
 
 /-- The pullback of a unit's differential along a scalar tower is the logarithmic differential
 of its image, scaled by the source unit. -/

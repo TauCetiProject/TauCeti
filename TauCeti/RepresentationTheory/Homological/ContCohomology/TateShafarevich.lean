@@ -52,14 +52,7 @@ theorem map_mem_tateShafarevich (φ : A ⟶ B) {x : continuousCohomology n A}
     (hx : x ∈ tateShafarevich f A n) :
     ((continuousCohomologyFunctor _ _ n).map φ).hom x ∈ tateShafarevich f B n := by
   rw [mem_tateShafarevich] at hx ⊢
-  intro v
-  have h := (resNatTrans ℤ (Field.absoluteGaloisGroup.map (algebraMap K (f v))) n).naturality φ
-  rw [resNatTrans_app_eq_resMap, resNatTrans_app_eq_resMap] at h
-  -- Evaluate the naturality square at `x`, whose restriction vanishes.
-  have hx' := congr(($h).hom x)
-  rw [TopModuleCat.hom_comp, TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, hx v, _root_.map_zero] at hx'
-  exact hx'
+  exact fun v ↦ resMap_id_coeffMap_eq_zero _ φ n (hx v)
 
 /-- **The map of Tate–Shafarevich groups** of a morphism of representations. -/
 noncomputable def tateShafarevichMap (φ : A ⟶ B) :

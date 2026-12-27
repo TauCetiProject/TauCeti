@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
+import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
@@ -42,14 +44,19 @@ because `‖μ[w • g | m]‖ ≤ μ[‖w • g‖ | m] ≤ ‖g‖_∞ w`.
 
 * `TauCeti.norm_condExpLinftyCLM_le`: it is a contraction.
 * `TauCeti.aestronglyMeasurable_condExpLinftyCLM`: its values are `m`-measurable classes.
-* `TauCeti.integral_smul_condExpLinftyCLM_of_aestronglyMeasurable` and
-  `TauCeti.setIntegral_condExpLinftyCLM`: it preserves integrals against integrable `m`-measurable
-  scalar functions, in particular integrals over `m`-measurable sets of finite measure.
+* `TauCeti.integral_bilin_condExpLinftyCLM_of_aestronglyMeasurable`,
+  `TauCeti.integral_smul_condExpLinftyCLM_of_aestronglyMeasurable` and
+  `TauCeti.setIntegral_condExpLinftyCLM`: it preserves pairings with integrable `m`-measurable
+  functions, in particular integrals against scalar functions and over `m`-measurable sets of
+  finite measure.
 * `TauCeti.ae_eq_condExpLinftyCLM_of_forall_setIntegral_eq`: these properties characterize it.
+* `TauCeti.integral_bilin_condExpLinftyCLM` and
+  `TauCeti.integral_bilin_condExpLinftyCLM_eq_condExpL1CLM`: the adjoint formula
+  `∫ B f (E∞ g) = ∫ B (E₁ f) g` for integrable Banach-valued `f` and a continuous bilinear map `B`,
+  where `E₁` is the native conditional expectation on `L¹`.
 * `TauCeti.integral_smul_condExpLinftyCLM` and
-  `TauCeti.integral_smul_condExpLinftyCLM_eq_condExpL1CLM`: the adjoint formula
-  `∫ f • E∞ g = ∫ E₁ f • g` for integrable real `f`, where `E₁` is the native conditional
-  expectation on `L¹`.
+  `TauCeti.integral_smul_condExpLinftyCLM_eq_condExpL1CLM`: its case `∫ f • E∞ g = ∫ E₁ f • g` for
+  integrable real or complex `f`.
 * `TauCeti.ae_eq_condExpLinftyCLM_of_forall_integral_smul`: the adjoint formula characterizes it,
   so it is the adjoint of `E₁` under the integral pairing of `L¹` and `L∞`.
 * `TauCeti.condExpLinftyCLM_ae_eq_condExp`, `TauCeti.condExpLinftyCLM_eq_condExpLpCLM` and
@@ -183,29 +190,6 @@ private theorem condExpLinftyFun_smul (c : 𝕜) (g : α → F) :
   filter_upwards [h] with x hx
   simp [condExpLinftyFun, hx, smul_comm c]
 
-/-- Integrals against integrable `m`-measurable scalar functions are preserved. -/
-private theorem integral_smul_condExpLinftyFun {g : α → F} (hg : MemLp g ∞ μ) {φ : α → ℝ}
-    (hφm : AEStronglyMeasurable[m] φ μ) (hφ : Integrable φ μ) :
-    ∫ x, φ x • condExpLinftyFun (hm := hm) (μ := μ) g x ∂μ = ∫ x, φ x • g x ∂μ := by
-  set w := condExpWeight hm μ
-  have hw : ∀ x, w x ≠ 0 := fun x ↦ (condExpWeight_pos hm μ x).ne'
-  -- Write `φ • g` as `(φ / w) • (w • g)` with an `m`-measurable first factor.
-  have hψm : AEStronglyMeasurable[m] (fun x ↦ φ x * (w x)⁻¹) μ :=
-    hφm.mul (stronglyMeasurable_inv_condExpWeight hm μ).aestronglyMeasurable
-  have hψg : (fun x ↦ φ x * (w x)⁻¹) • (w • g) = fun x ↦ φ x • g x := by
-    ext x
-    simp [smul_smul, mul_assoc, inv_mul_cancel₀ (hw x)]
-  have hφg : Integrable (fun x ↦ φ x • g x) μ := hφ.smul_of_top_left hg
-  have hpull := condExp_smul_of_aestronglyMeasurable_left (m := m) hψm (hψg ▸ hφg)
-    (integrable_condExpWeight_smul hg)
-  calc ∫ x, φ x • condExpLinftyFun (hm := hm) (μ := μ) g x ∂μ
-      = ∫ x, ((fun x ↦ φ x * (w x)⁻¹) • μ[w • g | m]) x ∂μ := by
-        refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-        simp [condExpLinftyFun, w, smul_smul]
-    _ = ∫ x, μ[(fun x ↦ φ x * (w x)⁻¹) • (w • g) | m] x ∂μ :=
-        integral_congr_ae hpull.symm
-    _ = ∫ x, φ x • g x ∂μ := by rw [integral_condExp hm, hψg]
-
 /-! ### The operator -/
 
 variable (F hm μ) in
@@ -256,15 +240,49 @@ theorem aestronglyMeasurable_condExpLinftyCLM (g : Lp F ∞ μ) :
     AEStronglyMeasurable[m] (condExpLinftyCLM 𝕜 F hm μ g) μ :=
   ⟨_, stronglyMeasurable_condExpLinftyFun _, coeFn_condExpLinftyCLM 𝕜 g⟩
 
+section Pairing
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
+  [NormedSpace ℝ G]
+
+/-- The conditional expectation on `L∞` preserves pairings with integrable `m`-measurable functions
+through a continuous bilinear map: `∫ B φ (E∞ g) = ∫ B φ g`. -/
+theorem integral_bilin_condExpLinftyCLM_of_aestronglyMeasurable (B : E →L[ℝ] F →L[ℝ] G)
+    (g : Lp F ∞ μ) {φ : α → E} (hφm : AEStronglyMeasurable[m] φ μ) (hφ : Integrable φ μ) :
+    ∫ x, B (φ x) (condExpLinftyCLM 𝕜 F hm μ g x) ∂μ = ∫ x, B (φ x) (g x) ∂μ := by
+  by_cases hG : CompleteSpace G
+  swap
+  · simp only [integral_of_not_completeSpace hG]
+  set w := condExpWeight hm μ
+  -- Write `B φ g` as `B (w⁻¹ • φ) (w • g)` with an `m`-measurable first factor.
+  have hψm : AEStronglyMeasurable[m] (fun x ↦ (w x)⁻¹ • φ x) μ :=
+    (stronglyMeasurable_inv_condExpWeight hm μ).aestronglyMeasurable.smul hφm
+  have hψg : (fun x ↦ B ((w x)⁻¹ • φ x) ((w • ⇑g) x)) = fun x ↦ B (φ x) (g x) := by
+    ext x
+    simp [smul_smul, mul_inv_cancel₀ (condExpWeight_pos hm μ x).ne', w]
+  have hφg : Integrable (fun x ↦ B (φ x) (g x)) μ :=
+    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (memLp_one_iff_integrable.2 hφ) (Lp.memLp g))
+  calc ∫ x, B (φ x) (condExpLinftyCLM 𝕜 F hm μ g x) ∂μ
+      = ∫ x, B ((w x)⁻¹ • φ x) (μ[w • ⇑g | m] x) ∂μ := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_condExpLinftyCLM 𝕜 (hm := hm) g] with x hx
+        simp [hx, condExpLinftyFun, w]
+    _ = ∫ x, μ[fun x ↦ B ((w x)⁻¹ • φ x) ((w • ⇑g) x) | m] x ∂μ :=
+        integral_congr_ae (condExp_bilin_of_aestronglyMeasurable_left B hψm (hψg ▸ hφg)
+          (integrable_condExpWeight_smul (Lp.memLp g))).symm
+    _ = ∫ x, B (φ x) (g x) ∂μ := by rw [integral_condExp hm, hψg]
+
 /-- The conditional expectation on `L∞` preserves integrals against integrable `m`-measurable
-scalar functions. -/
-theorem integral_smul_condExpLinftyCLM_of_aestronglyMeasurable (g : Lp F ∞ μ) {φ : α → ℝ}
-    (hφm : AEStronglyMeasurable[m] φ μ) (hφ : Integrable φ μ) :
+scalar functions, with values in any `RCLike` field `𝕜'` acting on `F`. -/
+theorem integral_smul_condExpLinftyCLM_of_aestronglyMeasurable {𝕜' : Type*} [RCLike 𝕜']
+    [NormedSpace 𝕜' F] (g : Lp F ∞ μ) {φ : α → 𝕜'} (hφm : AEStronglyMeasurable[m] φ μ)
+    (hφ : Integrable φ μ) :
     ∫ x, φ x • condExpLinftyCLM 𝕜 F hm μ g x ∂μ = ∫ x, φ x • g x ∂μ := by
-  rw [← integral_smul_condExpLinftyFun (hm := hm) (Lp.memLp g) hφm hφ]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_condExpLinftyCLM 𝕜 (hm := hm) g] with x hx
-  rw [hx]
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 (hm := hm)
+      (ContinuousLinearMap.lsmul ℝ 𝕜') g hφm hφ
+
+end Pairing
 
 /-- The conditional expectation on `L∞` preserves integrals over `m`-measurable sets of finite
 measure. -/
@@ -325,28 +343,61 @@ theorem condExpLinftyCLM_comp_self :
 
 /-! ### The adjoint formula -/
 
+section Adjoint
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G]
+
 /-- **The conditional expectation on `L∞` is the adjoint of the conditional expectation on `L¹`.**
-For an integrable real function `f` and `g ∈ L∞(μ; F)`, `∫ f • E∞ g = ∫ μ[f | m] • g`. -/
-theorem integral_smul_condExpLinftyCLM (g : Lp F ∞ μ) {f : α → ℝ} (hf : Integrable f μ) :
-    ∫ x, f x • condExpLinftyCLM 𝕜 F hm μ g x ∂μ = ∫ x, μ[f | m] x • g x ∂μ := by
+For an integrable `f` with values in a Banach space `E`, a class `g ∈ L∞(μ; F)` and a continuous
+bilinear map `B`, `∫ B f (E∞ g) = ∫ B μ[f | m] g`. -/
+theorem integral_bilin_condExpLinftyCLM (B : E →L[ℝ] F →L[ℝ] G) (g : Lp F ∞ μ) {f : α → E}
+    (hf : Integrable f μ) :
+    ∫ x, B (f x) (condExpLinftyCLM 𝕜 F hm μ g x) ∂μ = ∫ x, B (μ[f | m] x) (g x) ∂μ := by
+  by_cases hG : CompleteSpace G
+  swap
+  · simp only [integral_of_not_completeSpace hG]
   set e := condExpLinftyCLM 𝕜 F hm μ g
-  have hfe : Integrable (f • ⇑e) μ := hf.smul_of_top_left (Lp.memLp e)
-  calc ∫ x, f x • e x ∂μ = ∫ x, μ[f • ⇑e | m] x ∂μ := (integral_condExp hm).symm
-    _ = ∫ x, μ[f | m] x • e x ∂μ := integral_congr_ae
-        (condExp_smul_of_aestronglyMeasurable_right hf hfe
-          (aestronglyMeasurable_condExpLinftyCLM 𝕜 g))
-    _ = ∫ x, μ[f | m] x • g x ∂μ :=
-        integral_smul_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 g
+  have hfe : Integrable (fun x ↦ B (f x) (e x)) μ :=
+    memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (memLp_one_iff_integrable.2 hf) (Lp.memLp e))
+  calc ∫ x, B (f x) (e x) ∂μ = ∫ x, μ[fun x ↦ B (f x) (e x) | m] x ∂μ :=
+        (integral_condExp hm).symm
+    _ = ∫ x, B (μ[f | m] x) (e x) ∂μ := integral_congr_ae
+        (condExp_bilin_of_aestronglyMeasurable_right B
+          (aestronglyMeasurable_condExpLinftyCLM 𝕜 g) hfe hf)
+    _ = ∫ x, B (μ[f | m] x) (g x) ∂μ :=
+        integral_bilin_condExpLinftyCLM_of_aestronglyMeasurable 𝕜 B g
           stronglyMeasurable_condExp.aestronglyMeasurable integrable_condExp
 
-/-- The adjoint formula with the native conditional expectation `condExpL1CLM` on `L¹(μ)`. -/
-theorem integral_smul_condExpLinftyCLM_eq_condExpL1CLM (g : Lp F ∞ μ) (f : Lp ℝ 1 μ) :
-    ∫ x, f x • condExpLinftyCLM 𝕜 F hm μ g x ∂μ =
-      ∫ x, condExpL1CLM ℝ hm μ f x • g x ∂μ := by
-  rw [integral_smul_condExpLinftyCLM 𝕜 g (L1.integrable_coeFn f)]
+/-- The adjoint formula with the native conditional expectation `condExpL1CLM` on `L¹(μ; E)`. -/
+theorem integral_bilin_condExpLinftyCLM_eq_condExpL1CLM (B : E →L[ℝ] F →L[ℝ] G) (g : Lp F ∞ μ)
+    (f : Lp E 1 μ) :
+    ∫ x, B (f x) (condExpLinftyCLM 𝕜 F hm μ g x) ∂μ =
+      ∫ x, B (condExpL1CLM E hm μ f x) (g x) ∂μ := by
+  rw [integral_bilin_condExpLinftyCLM 𝕜 B g (L1.integrable_coeFn f)]
   refine integral_congr_ae ?_
   filter_upwards [condExp_ae_eq_condExpL1CLM hm (L1.integrable_coeFn f)] with x hx
   rw [hx, Integrable.toL1_coeFn]
+
+/-- The adjoint formula for scalar functions: for an integrable `f` with values in an `RCLike` field
+`𝕜'` acting on `F` and `g ∈ L∞(μ; F)`, `∫ f • E∞ g = ∫ μ[f | m] • g`. -/
+theorem integral_smul_condExpLinftyCLM {𝕜' : Type*} [RCLike 𝕜'] [NormedSpace 𝕜' F] (g : Lp F ∞ μ)
+    {f : α → 𝕜'} (hf : Integrable f μ) :
+    ∫ x, f x • condExpLinftyCLM 𝕜 F hm μ g x ∂μ = ∫ x, μ[f | m] x • g x ∂μ := by
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExpLinftyCLM 𝕜 (hm := hm) (ContinuousLinearMap.lsmul ℝ 𝕜') g hf
+
+/-- The adjoint formula for scalar classes, with the native conditional expectation `condExpL1CLM`
+on `L¹(μ; 𝕜')`. -/
+theorem integral_smul_condExpLinftyCLM_eq_condExpL1CLM {𝕜' : Type*} [RCLike 𝕜'] [NormedSpace 𝕜' F]
+    (g : Lp F ∞ μ) (f : Lp 𝕜' 1 μ) :
+    ∫ x, f x • condExpLinftyCLM 𝕜 F hm μ g x ∂μ =
+      ∫ x, condExpL1CLM 𝕜' hm μ f x • g x ∂μ := by
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExpLinftyCLM_eq_condExpL1CLM 𝕜 (hm := hm)
+      (ContinuousLinearMap.lsmul ℝ 𝕜') g f
+
+end Adjoint
 
 /-- **The adjoint formula characterizes the conditional expectation on `L∞`.** A function,
 integrable on sets of finite measure, that satisfies `∫ f • h = ∫ μ[f | m] • g` for every

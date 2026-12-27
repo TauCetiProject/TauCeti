@@ -482,48 +482,13 @@ theorem ReducedTensorWords.splice_mem_gradedPiece (G : InternalGrading R M ℤ) 
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · rw [splice_zero_length]
     exact Submodule.zero_mem _
-  · have hidx : ∑ i : Fin (n + 1 - d),
-        (fun j : Fin (n + 1 - d) =>
-          if j.val < p then 𝒟 j.val else if j.val = p then E else 𝒟 (j.val + d - 1)) i =
-        (∑ j ∈ Finset.range p, 𝒟 j) + E +
-          ∑ j ∈ Finset.range (n - p - d), 𝒟 (p + d + j) := by
-      rw [Fin.sum_univ_eq_sum_range
-        (f := fun k : ℕ => if k < p then 𝒟 k else if k = p then E else 𝒟 (k + d - 1)),
-        show n + 1 - d = p + (1 + (n - p - d)) from by omega, Finset.sum_range_add,
-        Finset.sum_range_add, Finset.sum_range_one]
-      have s1 : ∑ x ∈ Finset.range p,
-          (if x < p then 𝒟 x else if x = p then E else 𝒟 (x + d - 1))
-          = ∑ x ∈ Finset.range p, 𝒟 x :=
-        Finset.sum_congr rfl fun j hj ↦ by simp [Finset.mem_range.mp hj]
-      have s2 : ∑ x ∈ Finset.range (n - p - d),
-          (if p + (1 + x) < p then 𝒟 (p + (1 + x))
-            else if p + (1 + x) = p then E else 𝒟 (p + (1 + x) + d - 1))
-          = ∑ x ∈ Finset.range (n - p - d), 𝒟 (p + d + x) :=
-        Finset.sum_congr rfl fun j _ ↦ by
-          simp [show p + (1 + j) + d - 1 = p + d + j from by omega]
-      rw [s1, s2,
-        show (if p + 0 < p then 𝒟 (p + 0)
-            else if p + 0 = p then E else 𝒟 (p + 0 + d - 1)) = E from by simp]
-      abel
-    rw [splice_eq_of_tprod R x e hd hpd (by omega)]
-    have step := mem_gradedPiece_of_tprod G (by omega)
-      (fun j : Fin (n + 1 - d) =>
-        dite (j.val < p) (fun _ => x ⟨(0 : ℕ) + j.val, by have := j.isLt; omega⟩)
-          (fun _ =>
-            dite (j.val = p) (fun _ => e)
-              (fun _ => x ⟨(0 : ℕ) + (j.val + d - 1), by have := j.isLt; have := hpd; omega⟩)))
-      (fun j : Fin (n + 1 - d) =>
-        if j.val < p then 𝒟 j.val else if j.val = p then E else 𝒟 (j.val + d - 1))
-      (by
-        intro j
-        split_ifs with h₁ h₂
-        · have h := h𝒟 ⟨j.val, by have := j.isLt; omega⟩
-          simpa using h
-        · exact he
-        · have h := h𝒟 ⟨j.val + d - 1, by have := j.isLt; have := hpd; omega⟩
-          simpa using h)
-    rw [hidx] at step
-    exact step
+  -- The spliced word is the word of a natural-indexed family with a block replaced.
+  obtain ⟨x, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have step := mem_gradedPiece_of_tprod G (n := p + 1 + (n - p - d)) (by omega)
+    (fun j ↦ replaceBlock x p d e j) (fun j ↦ replaceBlock 𝒟 p d E j)
+    fun j ↦ replaceBlock_mem G.piece (fun i hi ↦ h𝒟 ⟨i, hi⟩) he hpd j.isLt
+  rw [Fin.sum_univ_eq_sum_range (replaceBlock 𝒟 p d E), sum_range_replaceBlock] at step
+  rwa [← splice_eq_of_tprod_replaceBlock R x hd hpd e] at step
 
 /-- The total-degree pieces span the reduced tensor coalgebra. In particular, an equality of
 linear maps out of reduced tensor words may be checked separately on these pieces. -/

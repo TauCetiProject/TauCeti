@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.FenchelMoreau
-public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 
@@ -63,7 +63,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
   function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
   pair of points and of a segment is the larger of the two endpoint values
-  (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`).
+  (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`), and the support function
+  of the cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b` is `u ↦ ∑ j, |⟪b j, u⟫|`
+  (`Set.realSupportFunction_setOf_abs_inner_le_one`).
 
 ## References
 
@@ -508,6 +510,37 @@ endpoints with the direction. -/
 @[simp] theorem realSupportFunction_segment (x y u : E) :
     realSupportFunction (segment ℝ x y) u = max ⟪x, u⟫ ⟪y, u⟫ := by
   rw [← convexHull_pair, realSupportFunction_convexHull, realSupportFunction_pair]
+
+/-- **The support function of a cube.** The cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal
+basis `b` has support function `u ↦ ∑ j, |⟪b j, u⟫|`. -/
+@[simp] theorem realSupportFunction_setOf_abs_inner_le_one {F ι : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [Fintype ι] (b : OrthonormalBasis ι ℝ F) (u : F) :
+    realSupportFunction {x | ∀ j, |⟪b j, x⟫| ≤ 1} u = ∑ j, |⟪b j, u⟫| := by
+  -- The bound is attained at the vertex `∑ j, ± b j` with the signs of `⟪b j, u⟫`.
+  set s : ι → ℝ := fun j ↦ if 0 ≤ ⟪b j, u⟫ then 1 else -1
+  have hs (j : ι) : ⟪b j, ∑ k, s k • b k⟫ = s j := b.orthonormal.inner_right_fintype s j
+  have hmem : ∑ k, s k • b k ∈ {x | ∀ j, |⟪b j, x⟫| ≤ 1} := fun j ↦ by
+    rw [hs]
+    by_cases h : 0 ≤ ⟪b j, u⟫ <;> simp [s, h]
+  have hval : ⟪∑ k, s k • b k, u⟫ = ∑ j, |⟪b j, u⟫| := by
+    simp only [sum_inner, real_inner_smul_left]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases h : 0 ≤ ⟪b j, u⟫
+    · simp [s, h, abs_of_nonneg h]
+    · simp [s, h, abs_of_neg (not_le.1 h)]
+  -- Expanding `x` in the basis, `⟪x, u⟫ = ∑ j, ⟪b j, x⟫ ⟪b j, u⟫ ≤ ∑ j, |⟪b j, u⟫|`.
+  have hle (x : F) (hx : x ∈ {x | ∀ j, |⟪b j, x⟫| ≤ 1}) : ⟪x, u⟫ ≤ ∑ j, |⟪b j, u⟫| := by
+    conv_lhs => rw [← b.sum_repr' x]
+    simp only [sum_inner, real_inner_smul_left]
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    calc ⟪b j, x⟫ * ⟪b j, u⟫ ≤ |⟪b j, x⟫| * |⟪b j, u⟫| := by
+          rw [← abs_mul]; exact le_abs_self _
+      _ ≤ 1 * |⟪b j, u⟫| := by gcongr; exact hx j
+      _ = |⟪b j, u⟫| := one_mul _
+  have hbdd : BddAbove ((fun x ↦ ⟪x, u⟫) '' {x | ∀ j, |⟪b j, x⟫| ≤ 1}) :=
+    ⟨_, forall_mem_image.2 hle⟩
+  exact le_antisymm ((realSupportFunction_le_iff ⟨_, hmem⟩ hbdd).2 hle)
+    (hval ▸ le_realSupportFunction hmem hbdd)
 
 end Set
 

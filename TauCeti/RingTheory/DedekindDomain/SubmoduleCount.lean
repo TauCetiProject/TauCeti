@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
-import TauCeti.RingTheory.Length.CardQuot
+import TauCeti.RingTheory.Length.Card.Quot
 import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 

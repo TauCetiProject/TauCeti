@@ -44,6 +44,10 @@ kernel masses of the vertical sections.
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
+* `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
+  over a point `a` of the base has mass `μ {a}` times the `κ a`-mass of the section of `T` at `a`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter`
+  gives the scaling factor `ν {j} / μ {j}` for real masses over `j` when `ν ≪ μ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
@@ -269,6 +273,30 @@ theorem restrict_singleton_compProd (μ : Measure W) (a : W)
     (κ : Kernel W Z) [IsSFiniteKernel κ] :
     μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
   rw [restrict_singleton, compProd_smul_left, dirac_compProd]
+
+/-- The part of an arbitrary set `T` in the fibre over a point `a` has mass `μ {a}` times the mass
+of the section of `T` at `a` under the row `κ a`. No measurability of `T` is needed. -/
+theorem compProd_apply_preimage_fst_singleton_inter [MeasurableSingletonClass W]
+    (μ : Measure W) [SFinite μ] (κ : Kernel W Z) [IsSFiniteKernel κ] (a : W) (T : Set (W × Z)) :
+    (μ ⊗ₘ κ) (Prod.fst ⁻¹' {a} ∩ T) = μ {a} * (κ a).map (Prod.mk a) T := by
+  rw [Set.inter_comm, ← restrict_apply' (measurable_fst (measurableSet_singleton a)),
+    ← Set.prod_univ, ← compProd_restrict_left μ κ (measurableSet_singleton a),
+    restrict_singleton_compProd, smul_apply, smul_eq_mul]
+
+/-- If `ν ≪ μ`, changing the base from `μ` to `ν` multiplies the real mass of the part of
+any set `T` over `j` by the ratio of the singleton masses. -/
+theorem AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter
+    [MeasurableSingletonClass W] {μ ν : Measure W} [SigmaFinite μ] [SFinite ν] {κ : Kernel W Z}
+    (hac : ν ≪ μ) (j : W) (T : Set (W × Z)) :
+    (ν ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) =
+      ν.real {j} / μ.real {j} * (μ ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
+  simp only [measureReal_def, compProd_apply_preimage_fst_singleton_inter, ENNReal.toReal_mul]
+  rcases eq_or_ne (μ {j}) 0 with h | h
+  · simp [hac h, h]
+  · field_simp [ENNReal.toReal_ne_zero.mpr ⟨h, measure_singleton_lt_top.ne⟩]
 
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.

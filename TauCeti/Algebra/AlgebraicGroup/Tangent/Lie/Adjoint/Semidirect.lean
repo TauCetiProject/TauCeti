@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.ConePoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
