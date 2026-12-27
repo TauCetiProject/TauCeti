@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Invariant.Defs
 
-import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Integrality over the invariants and finite orbits
@@ -80,8 +79,8 @@ theorem exists_monic_map_eq_prod_orbit (hx : (orbit G x).Finite) :
     · exact (hs _).mpr (mem_orbit_of_mem_orbit g ((hs y).mp hy))
     · exact (hs _).mpr (mem_orbit_of_mem_orbit g⁻¹ ((hs y).mp hy))
   have hlifts : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap A B) :=
-    (lifts_iff_coeff_lifts _).mpr fun n ↦ isInvariant (G := G) _ fun g ↦ by
-      simpa [coeff_map] using congrArg (fun p : B[X] ↦ p.coeff n) (hinv g)
+    TauCeti.Algebra.IsInvariant.mem_lifts (G := G) fun g ↦ by
+      rw [Polynomial.smul_eq_map, hinv g]
   obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
     (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
   exact ⟨q, hq, hmonic⟩
