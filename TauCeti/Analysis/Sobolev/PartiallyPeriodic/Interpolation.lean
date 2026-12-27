@@ -62,12 +62,9 @@ variable {n k l : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [Discrete
 
 private theorem norm_weakDeriv_sq_le (i : Fin n) (x : sobolevSpace Λ 2) :
     ‖weakDeriv i (inclusion one_le_two x)‖ ^ 2 ≤ ‖inclusion zero_le_two x‖ * ‖x‖ := by
-  have h := inner_weakDeriv_inclusion_eq_neg i (inclusion one_le_two x) (weakDeriv i x)
-  rw [inclusion_weakDeriv zero_le_one, inclusion_inclusion] at h
   calc ‖weakDeriv i (inclusion one_le_two x)‖ ^ 2
-      = -⟪inclusion zero_le_two x, weakDeriv i (weakDeriv i x)⟫_ℝ := by
-        rw [← real_inner_self_eq_norm_sq]
-        exact h
+      = -⟪inclusion zero_le_two x, weakDeriv i (weakDeriv i x)⟫_ℝ :=
+        norm_weakDeriv_inclusion_sq i x
     _ ≤ ‖inclusion zero_le_two x‖ * ‖weakDeriv i (weakDeriv i x)‖ :=
         (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
     _ ≤ ‖inclusion zero_le_two x‖ * ‖x‖ := by
@@ -150,15 +147,22 @@ theorem exists_norm_inclusion_le_rpow_mul_rpow (n k : ℕ) :
     simp
   have h := pow_le_mul_pow_mul_pow_of_sq_le_mul (a := a) (zero_le_one.trans hc)
     (by rw [ha (Nat.zero_le k)]; positivity) (by rw [ha le_rfl]; positivity) hrec hj
-  rw [ha hj, ha (Nat.zero_le k), ha le_rfl, inclusion_rfl] at h
+  rw [ha hj, ha (Nat.zero_le k), ha le_rfl, inclusion_self] at h
   -- Take `k`-th roots.
-  refine le_of_pow_le_pow_left₀ hk (by positivity) (h.trans ?_)
+  refine le_of_pow_le_pow_left₀ hk (by positivity) ?_
   have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk
-  rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast (norm_nonneg _),
-    ← Real.rpow_mul_natCast (norm_nonneg _), sub_mul, one_mul, div_mul_cancel₀ _ hk',
-    ← Nat.cast_sub hj, Real.rpow_natCast, Real.rpow_natCast, ← pow_mul, mul_assoc]
-  gcongr
-  · exact (Nat.div_le_self _ _).trans (by gcongr; exact Nat.sub_le k j)
+  have hroot {b : ℝ} (hb : 0 ≤ b) {θ : ℝ} {m : ℕ} (hθ : θ * k = m) : (b ^ θ) ^ k = b ^ m := by
+    rw [← Real.rpow_mul_natCast hb, hθ, Real.rpow_natCast]
+  have h₀ := hroot (norm_nonneg (inclusion (Nat.zero_le k) x)) (θ := 1 - j / k) (m := k - j) (by
+    rw [Nat.cast_sub hj]
+    field_simp)
+  have h₁ := hroot (norm_nonneg x) (θ := j / k) (m := j) (by field_simp)
+  have hexp : j * (k - j) * k / 2 ≤ k * k * k :=
+    (Nat.div_le_self _ _).trans (by gcongr; exact Nat.sub_le k j)
+  calc ‖inclusion hj x‖ ^ k
+      ≤ c ^ (j * (k - j) * k / 2) * ‖inclusion (Nat.zero_le k) x‖ ^ (k - j) * ‖x‖ ^ j := h
+    _ ≤ c ^ (k * k * k) * ‖inclusion (Nat.zero_le k) x‖ ^ (k - j) * ‖x‖ ^ j := by gcongr
+    _ = _ := by rw [mul_pow, mul_pow, h₀, h₁, pow_mul c, mul_assoc]
 
 /-! ### Lower semicontinuity -/
 

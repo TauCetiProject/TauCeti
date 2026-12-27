@@ -65,14 +65,6 @@ variable {n k l : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [Discrete
 
 /-! ### The continuous representative -/
 
-omit [DiscreteTopology Λ] in
-/-- The distance of a point to the span of the periods is at most its distance to a period. -/
-private theorem norm_sub_spanProjection_le (z : EuclideanSpace ℝ (Fin n)) (a : Λ) :
-    ‖z - spanProjection Λ z‖ ≤ ‖z - a‖ := by
-  rw [← Submodule.starProjection_apply, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist,
-    ← dist_eq_norm]
-  exact Metric.infDist_le_dist_of_mem (Submodule.subset_span a.property)
-
 /-- A continuous function that vanishes at infinity and outside a tube over a compact set has a
 continuous sum of translates, which is bounded and tends to zero away from the span of the
 periods. -/
@@ -81,7 +73,7 @@ private theorem exists_boundedContinuousFunction_hasSum
     ∃ N : ℕ, ∀ w : C₀(EuclideanSpace ℝ (Fin n), ℝ), (∀ z, spanProjection Λ z ∉ K → w z = 0) →
       ∃ v : EuclideanSpace ℝ (Fin n) →ᵇ ℝ, (∀ z, HasSum (fun a : Λ ↦ w (z - a)) (v z)) ∧
         ‖v‖ ≤ N * ‖w‖ ∧ Tendsto v (comap (fun z ↦ ‖z - spanProjection Λ z‖) atTop) (𝓝 0) := by
-  obtain ⟨N, hN⟩ := exists_encard_spanProjection_sub_mem_le hK
+  obtain ⟨N, hN⟩ := Λ.exists_encard_spanProjection_sub_mem_le hK
   refine ⟨N, fun w hw ↦ ?_⟩
   have hfin (z : EuclideanSpace ℝ (Fin n)) : (support fun a : Λ ↦ w (z - a)).Finite :=
     (finite_of_encard_le_coe (hN z)).subset fun a ha ↦ by_contra fun h ↦ ha (hw _ h)
@@ -119,7 +111,7 @@ private theorem exists_boundedContinuousFunction_hasSum
   rintro r hr z rfl
   rw [dist_zero_right]
   refine (hbound z (ε / (N + 1)) (by positivity) fun a ↦ ?_).trans_lt ?_
-  · simpa using (hR _ (hr.trans (norm_sub_spanProjection_le z a)) (z - a) rfl).le
+  · simpa using (hR _ (hr.trans (AddSubgroup.norm_sub_spanProjection_le z a)) (z - a) rfl).le
   · rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
     nlinarith
 

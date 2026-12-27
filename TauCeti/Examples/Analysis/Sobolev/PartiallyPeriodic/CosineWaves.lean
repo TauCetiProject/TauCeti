@@ -143,10 +143,7 @@ private theorem norm_bounds {m : ℕ} {x : sobolevSpace Λ₀ 2}
       ‖x‖ ≤ (1 + m ^ 2) * ‖inclusion zero_le_two x‖ := by
   set a := ‖inclusion zero_le_two x‖
   have hd : ‖weakDeriv 0 (inclusion one_le_two x)‖ ^ 2 = (m * a) ^ 2 := by
-    have h := inner_weakDeriv_inclusion_eq_neg 0 (inclusion one_le_two x) (weakDeriv 0 x)
-    rw [inclusion_weakDeriv zero_le_one, inclusion_inclusion, hx, inner_smul_right,
-      real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h
-    rw [h]
+    rw [norm_weakDeriv_inclusion_sq, hx, inner_smul_right, real_inner_self_eq_norm_sq]
     ring
   constructor
   · refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) (hd.symm.trans_le ?_)

@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
-import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 
 /-!
 # Continuity of translations in partially periodic Sobolev spaces
@@ -71,15 +71,18 @@ private theorem exists_norm_translate_sub_le_localize
   -- The localisation and its translate vanish outside the tube over this compact set.
   set K := Metric.cthickening 1 (tsupport χ)
   have hK : IsCompact K := hχc.isCompact.cthickening
-  obtain ⟨N, hN⟩ := exists_encard_spanProjection_sub_mem_le hK
+  have : Countable Λ := countable_of_Lindelof_of_discrete
+  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hK
   refine ⟨√N, Real.sqrt_nonneg _, fun a ha x ↦ ?_⟩
   set y : EuclideanSpace ℝ (Fin n) → ℝ :=
     ⇑(localize 0 hχ hχc x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
   have hym : AEStronglyMeasurable y := AEEqFun.aestronglyMeasurable _
   have hshift := measurePreserving_add_right (volume : Measure (EuclideanSpace ℝ (Fin n))) a
   have hy : ∀ᵐ z, spanProjection Λ z ∉ tsupport χ → y z = 0 := by
-    filter_upwards [localize_ae_eq hχ hχc x] with z hz hzK
-    rw [show y z = _ from hz, image_eq_zero_of_notMem_tsupport hzK, zero_mul]
+    have hy_eq : y =ᵐ[volume] fun z ↦ χ (spanProjection Λ z) *
+        (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := localize_ae_eq hχ hχc x
+    filter_upwards [hy_eq] with z hz hzK
+    rw [hz, image_eq_zero_of_notMem_tsupport hzK, zero_mul]
   have hyK : ∀ᵐ z, spanProjection Λ z ∉ K → y (z + a) - y z = 0 := by
     filter_upwards [hy, hshift.quasiMeasurePreserving.ae hy] with z h₁ h₂ hz
     have hz1 : spanProjection Λ z ∉ tsupport χ := fun h ↦ hz (Metric.self_subset_cthickening _ h)
@@ -88,16 +91,17 @@ private theorem exists_norm_translate_sub_le_localize
       rw [map_add, dist_self_add_right]
       exact (Submodule.norm_orthogonalProjectionOnto_apply_le _ a).trans ha
     rw [h₁ hz1, h₂ hz2, sub_zero]
-  have hsumy : ∀ᵐ z, HasSum (fun b : Λ ↦ y (z - b + a) - y (z - b))
+  have hsumy : ∀ᵐ z, HasSum (fun b : Λ ↦ y ((b +ᵥ z) + a) - y (b +ᵥ z))
       ((x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) (z + a) -
         (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z) := by
     have h := hasSum_localize_sub hχ hχc hsum x
     filter_upwards [h, hshift.quasiMeasurePreserving.ae h] with z h₁ h₂
-    simpa only [add_sub_right_comm] using h₂.sub h₁
+    rw [← (Equiv.neg Λ).hasSum_iff]
+    simpa [Function.comp_def, AddSubgroup.vadd_def, neg_add_eq_sub, add_sub_right_comm] using
+      h₂.sub h₁
   have hm {v : EuclideanSpace ℝ (Fin n) → ℝ} (hv : AEStronglyMeasurable v) :
       AEStronglyMeasurable fun z ↦ v (z + a) - v z := (hv.comp_measurePreserving hshift).sub hv
-  have key := setLIntegral_eNorm_sq_le_of_hasSum_sub hF hN
-    (hm hym) hyK hsumy
+  have key := hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN (hm hym) hyK hsumy
   have hsq : ‖translate a x - x‖ₑ ^ 2 ≤
       N * ‖translate a (localize 0 hχ hχc x) - localize 0 hχ hχc x‖ₑ ^ 2 := by
     rw [eNorm_translate_sub hF, eNorm_translate_sub (.univ_of_subsingleton volume),

@@ -28,7 +28,6 @@ induction, with the partial derivatives `weakDeriv i`, and without multi-indices
 public section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
@@ -57,24 +56,6 @@ theorem exists_inclusion_eq_and_weakDeriv_eq (x : sobolevSpace Λ 0) (d : Fin n 
   refine ⟨⟨x, hmem⟩, Subtype.ext (coe_inclusion _ _), fun i ↦ sobolevSpace.ext ?_⟩
   exact weakDeriv_ae_eq i (x := ⟨x, hmem⟩) (hd i)
 
-/-- The multi-indices of order `m + 1` arise from those of order `m` by raising one index. -/
-private theorem sum_antidiagonalTuple_succ_le (m : ℕ) (f : (Fin n → ℕ) → ℝ≥0∞) :
-    ∑ α ∈ Finset.Nat.antidiagonalTuple n (m + 1), f α ≤
-      ∑ i, ∑ β ∈ Finset.Nat.antidiagonalTuple n m, f (β + Pi.single i 1) := by
-  classical
-  rw [← Finset.sum_product']
-  set s := (Finset.univ : Finset (Fin n)) ×ˢ Finset.Nat.antidiagonalTuple n m
-  have hsub : Finset.Nat.antidiagonalTuple n (m + 1) ⊆
-      s.image fun p ↦ p.2 + Pi.single p.1 1 := fun α hα ↦ by
-    rw [Finset.Nat.mem_antidiagonalTuple] at hα
-    have h0 : α ≠ 0 := by rintro rfl; simp at hα
-    obtain ⟨β, i, rfl, hβ⟩ := exists_eq_add_single h0
-    have hβ' : β ∈ Finset.Nat.antidiagonalTuple n m :=
-      Finset.Nat.mem_antidiagonalTuple.2 (by omega)
-    exact Finset.mem_image.2 ⟨(i, β), Finset.mem_product.2 ⟨Finset.mem_univ i, hβ'⟩, rfl⟩
-  refine (Finset.sum_le_sum_of_subset hsub).trans ?_
-  exact Finset.sum_image_le_of_nonneg fun _ _ ↦ bot_le
-
 /-- **The norm of `Hᵏ⁺¹_Λ`, one derivative at a time**: the squared norm is at most the squared norm
 in `H⁰_Λ` plus the squared norms in `Hᵏ_Λ` of the partial derivatives. The two sides differ, because
 the right side counts a mixed derivative several times. -/
@@ -94,7 +75,7 @@ theorem norm_sq_le_norm_inclusion_sq_add_sum_norm_weakDeriv_sq (x : sobolevSpace
       Finset.sum_range_succ', Finset.Nat.antidiagonalTuple_zero_right, Finset.sum_singleton,
       hg.zero_eq, add_comm, Finset.sum_comm]
     gcongr
-    exact sum_antidiagonalTuple_succ_le _ fun α ↦ ∫⁻ z in F, ‖g α z‖ₑ ^ 2
+    exact sum_antidiagonalTuple_succ_le _ _ fun α ↦ ∫⁻ z in F, ‖g α z‖ₑ ^ 2
   have hsum : ∑ i, ‖weakDeriv i x‖ₑ ^ 2 ≠ ⊤ := ENNReal.sum_ne_top.2 fun _ _ ↦ by finiteness
   have h' := ENNReal.toReal_mono (by finiteness) h
   rw [ENNReal.toReal_add (by finiteness) hsum,

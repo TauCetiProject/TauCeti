@@ -84,7 +84,7 @@ theorem inclusion_inclusion {j : ℕ} (h : j ≤ l) (h' : l ≤ k) (x : sobolevS
 
 /-- The inclusion of `Hᵏ_Λ` in itself is the identity. -/
 @[simp]
-theorem inclusion_rfl (x : sobolevSpace Λ k) : inclusion le_rfl x = x :=
+theorem inclusion_self (x : sobolevSpace Λ k) : inclusion le_rfl x = x :=
   Subtype.ext (coe_inclusion _ _)
 
 /-! ### Derivatives -/

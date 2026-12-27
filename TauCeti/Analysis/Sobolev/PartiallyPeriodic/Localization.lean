@@ -9,12 +9,12 @@ public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Operators
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
 public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
-import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -37,8 +37,6 @@ partially periodic functions.
 
 * `TauCeti.PartiallyPeriodicSobolev.hasSum_localize_sub`: `u = ∑ λ, τ_λ ((χ ∘ π) u)` almost
   everywhere.
-* `TauCeti.PartiallyPeriodicSobolev.setLIntegral_eNorm_sq_le_of_hasSum_sub`: the `L²` bound of a sum
-  of translates of a function supported in a tube.
 * `TauCeti.PartiallyPeriodicSobolev.exists_norm_le_mul_norm_localize`: the bound of the norm of `u`
   by that of `(χ ∘ π) u`, which with the boundedness of `localize` gives the equivalence of norms.
 
@@ -66,56 +64,6 @@ namespace TauCeti.PartiallyPeriodicSobolev
 
 variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {k : ℕ}
   {F : Set (EuclideanSpace ℝ (Fin n))}
-
-/-! ### Sums of translates -/
-
-section Translates
-
-variable [DiscreteTopology Λ] {K : Set (Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))))}
-
-/-- A point lies in boundedly many translates of the tube over a compact set. -/
-theorem exists_encard_spanProjection_sub_mem_le (hK : IsCompact K) :
-    ∃ N : ℕ, ∀ x : EuclideanSpace ℝ (Fin n), {a : Λ | spanProjection Λ (x - a) ∈ K}.encard ≤ N := by
-  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hK
-  refine ⟨N, fun x ↦ ?_⟩
-  have hset : {a : Λ | spanProjection Λ (x - a) ∈ K} =
-      Neg.neg ⁻¹' {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K} := by
-    ext a
-    simp [AddSubgroup.vadd_def, sub_eq_neg_add, -AddSubgroup.spanProjection_coe]
-  rw [hset, encard_preimage_of_injective_subset_range neg_injective (by simp)]
-  exact hN x
-
-/-- **Sums of translates in `L²`**: let `p` vanish almost everywhere outside the tube `π ⁻¹' K`,
-where every point lies in at most `N` translates of the tube, and let `q` be almost everywhere the
-sum of the translates of `p` by the periods. Then the squared `L²` norm of `q` over a fundamental
-domain is at most `N` times that of `p` over the whole space. A bound `N` exists for compact `K` by
-`exists_encard_spanProjection_sub_mem_le`. -/
-theorem setLIntegral_eNorm_sq_le_of_hasSum_sub (hF : IsAddFundamentalDomain Λ F volume) {N : ℕ}
-    (hN : ∀ x : EuclideanSpace ℝ (Fin n), {a : Λ | spanProjection Λ (x - a) ∈ K}.encard ≤ N)
-    {q p : EuclideanSpace ℝ (Fin n) → ℝ} (hpm : AEStronglyMeasurable p)
-    (hpK : ∀ᵐ x, spanProjection Λ x ∉ K → p x = 0)
-    (hq : ∀ᵐ x, HasSum (fun a : Λ ↦ p (x - a)) (q x)) :
-    ∫⁻ x in F, ‖q x‖ₑ ^ 2 ≤ N * ∫⁻ x, ‖p x‖ₑ ^ 2 := by
-  classical
-  have : Countable Λ := countable_of_Lindelof_of_discrete
-  have hvanish : ∀ᵐ x, ∀ a : Λ, spanProjection Λ (x - a) ∉ K → p (x - a) = 0 :=
-    ae_all_iff.2 fun a ↦ (measurePreserving_sub_right volume
-      (a : EuclideanSpace ℝ (Fin n))).quasiMeasurePreserving.ae hpK
-  have hpt : ∀ᵐ x, ‖q x‖ₑ ^ 2 ≤ N * ∑' a : Λ, ‖p (x - a)‖ₑ ^ 2 := by
-    filter_upwards [hvanish, hq] with x hx hqx
-    exact hqx.eNorm_sq_le_of_encard_le hx (hN x)
-  have hm (a : Λ) : AEMeasurable (fun x ↦ ‖p (x - a)‖ₑ ^ 2) (volume.restrict F) :=
-    ((hpm.comp_quasiMeasurePreserving (measurePreserving_sub_right volume
-      (a : EuclideanSpace ℝ (Fin n))).quasiMeasurePreserving).eNorm.pow_const 2).restrict
-  calc ∫⁻ x in F, ‖q x‖ₑ ^ 2 ≤ ∫⁻ x in F, N * ∑' a : Λ, ‖p (x - a)‖ₑ ^ 2 :=
-        lintegral_mono_ae (ae_restrict_of_ae hpt)
-    _ = N * ∑' a : Λ, ∫⁻ x in F, ‖p (x - a)‖ₑ ^ 2 := by
-        rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top N), lintegral_tsum hm]
-    _ = N * ∫⁻ x, ‖p x‖ₑ ^ 2 := by
-        rw [hF.lintegral_eq_tsum' fun x ↦ ‖p x‖ₑ ^ 2]
-        simp only [AddSubgroup.vadd_def, vadd_eq_add, AddSubgroup.coe_neg, sub_eq_neg_add]
-
-end Translates
 
 /-! ### Derivatives of the cutoff function -/
 
@@ -447,7 +395,8 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
     (hsum : ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1) :
     ∃ C : ℝ, ∀ (k : ℕ) (x : sobolevSpace Λ k), ‖x‖ ≤ C * ‖localize k hχ hχc x‖ := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  obtain ⟨N, hN⟩ := exists_encard_spanProjection_sub_mem_le hχc.isCompact
+  have : Countable Λ := countable_of_Lindelof_of_discrete
+  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hχc.isCompact
   refine ⟨√N, fun k x ↦ ?_⟩
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
   obtain ⟨h, hh, hp⟩ := exists_family_localize hF hχ hχc x hg
@@ -464,8 +413,10 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
     rw [Measure.restrict_univ]
     obtain ⟨hp2, hpK, hpsum⟩ := hp α ((Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le
       (Nat.le_of_lt_succ (Finset.mem_range.1 hm)))
-    refine setLIntegral_eNorm_sq_le_of_hasSum_sub hF hN hp2.aestronglyMeasurable hpK ?_
-    simpa only [one_mul] using hpsum 1 hsum'
+    refine hF.setLIntegral_eNorm_sq_le_of_hasSum_vadd hN hp2.aestronglyMeasurable hpK ?_
+    filter_upwards [hpsum 1 hsum'] with z hz
+    rw [← (Equiv.neg Λ).hasSum_iff]
+    simpa [Function.comp_def, AddSubgroup.vadd_def, neg_add_eq_sub] using hz
   have hreal : ‖x‖ ^ 2 ≤ N * ‖localize k hχ hχc x‖ ^ 2 := by
     have := ENNReal.toReal_mono (by finiteness) hsq
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_natCast]
