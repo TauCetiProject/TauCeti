@@ -15,9 +15,10 @@ For an element `s` of a monoid, `TauCeti.GradedObject.oddScalar s n m` is `s` if
 `n` and `m` are both odd, and `1` otherwise. In a monoid with a distributive negation, if
 `s ^ 2 = -1`, then these scalars and the 3-cocycle `(-1) ^ (n * m * k)` satisfy the first hexagon
 equation of an abelian 3-cocycle (`TauCeti.GradedObject.oddScalar_hexagon`), in the form of
-`TauCeti.GradedObject.AbelianCocycle.hexagon_forward`. The degrees are natural numbers and `s` need
-not be a unit, so that the equation applies to a category whose objects have a degree in `ℕ`, such
-as the Temperley–Lieb category.
+`TauCeti.GradedObject.AbelianCocycle.hexagon_forward`. The degrees are natural numbers, so that the
+equation applies to a category whose objects have a degree in `ℕ`, such as the Temperley–Lieb
+category. The scalar `s` is an element of the monoid and not of its group of units; if `s ^ 2 = -1`,
+then it is invertible, with inverse `-s`.
 
 ## Main declarations
 
