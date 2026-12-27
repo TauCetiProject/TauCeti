@@ -55,22 +55,6 @@ section Module
 
 variable {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- Tensor cancellation `T ⊗[S] (S ⊗[R] P) ≃ T ⊗[R] P` is natural in the commutative
-`S`-algebra `T`. -/
-private theorem cancelBaseChange_rTensor_algHom {P : Type*} [AddCommMonoid P] [Module R P]
-    {T T' : Type*} [CommSemiring T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    [CommSemiring T'] [Algebra R T'] [Algebra S T'] [IsScalarTower R S T'] (φ : T →ₐ[S] T')
-    (z : T ⊗[S] (S ⊗[R] P)) :
-    AlgebraTensorModule.cancelBaseChange R S T' T' P (φ.toLinearMap.rTensor (S ⊗[R] P) z) =
-      (φ.restrictScalars R).toLinearMap.rTensor P
-        (AlgebraTensorModule.cancelBaseChange R S T T P z) := by
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul t y =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [tmul_add, map_add, hy, hy']
-    | tmul s p => simp
-
 /-- The value of `f` on `T ⊗[R] M` read on `T ⊗[S] (S ⊗[R] M)` through the cancellation
 isomorphisms is natural in the commutative `S`-algebra `T`. -/
 private theorem rTensor_cancelBaseChange_symm_toFun (f : M →ₚₗ[R] N) {T T' : Type*}
@@ -82,8 +66,8 @@ private theorem rTensor_cancelBaseChange_symm_toFun (f : M →ₚₗ[R] N) {T T'
       (AlgebraTensorModule.cancelBaseChange R S T' T' N).symm
         (f.toFun T' (AlgebraTensorModule.cancelBaseChange R S T' T' M
           (φ.toLinearMap.rTensor (S ⊗[R] M) x))) := by
-  rw [LinearEquiv.eq_symm_apply, cancelBaseChange_rTensor_algHom,
-    cancelBaseChange_rTensor_algHom, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.eq_symm_apply, AlgebraTensorModule.cancelBaseChange_rTensor_algHom,
+    AlgebraTensorModule.cancelBaseChange_rTensor_algHom, LinearEquiv.apply_symm_apply]
   exact isCompat_apply f (φ.restrictScalars R) _
 
 /-- The scalar extension `S ⊗[R] M →ₚₗ[S] S ⊗[R] N` of a polynomial law `f : M →ₚₗ[R] N` to a
@@ -108,6 +92,7 @@ variable {S}
 /-- After scalar extension to a commutative `S`-algebra `T` in any universe, with a compatible
 `R`-algebra structure, the scalar extension of `f` is `f` on `T ⊗[R] M`, read through the
 cancellation isomorphisms. -/
+@[simp]
 theorem toFun_baseChange (f : M →ₚₗ[R] N) {T : Type*} [CommSemiring T] [Algebra R T]
     [Algebra S T] [IsScalarTower R S T] (x : T ⊗[S] (S ⊗[R] M)) :
     (f.baseChange S).toFun T x = (AlgebraTensorModule.cancelBaseChange R S T T N).symm
@@ -120,6 +105,7 @@ theorem toFun_baseChange (f : M →ₚₗ[R] N) {T : Type*} [CommSemiring T] [Al
 
 /-- The form of `PolynomialLaw.toFun_baseChange` for a commutative `S`-algebra `T` in the
 universe of `S`. -/
+@[simp]
 theorem toFun'_baseChange (f : M →ₚₗ[R] N) {T : Type v} [CommSemiring T] [Algebra R T]
     [Algebra S T] [IsScalarTower R S T] (x : T ⊗[S] (S ⊗[R] M)) :
     (f.baseChange S).toFun' T x = (AlgebraTensorModule.cancelBaseChange R S T T N).symm

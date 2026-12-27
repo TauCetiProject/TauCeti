@@ -421,6 +421,16 @@ theorem cancelBaseChange_rTensor (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)
     | add d e hd he => simp only [TensorProduct.tmul_add, map_add, hd, he]
     | tmul b p => simp
 
+/-- Tensor cancellation `T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P`, linear over the commutative `B`-algebra
+`T`, is natural in `T`: the `AlgHom` form of
+`TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor`. -/
+theorem cancelBaseChange_rTensor_algHom {T T' : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [CommSemiring T'] [Algebra R T'] [Algebra B T']
+    [IsScalarTower R B T'] (φ : T →ₐ[B] T') (z : T ⊗[B] (B ⊗[R] P)) :
+    cancelBaseChange R B T' T' P (φ.toLinearMap.rTensor (B ⊗[R] P) z) =
+      (φ.restrictScalars R).toLinearMap.rTensor P (cancelBaseChange R B T T P z) :=
+  cancelBaseChange_rTensor φ.toLinearMap z
+
 end AlgebraTensorModule
 
 end TensorProduct

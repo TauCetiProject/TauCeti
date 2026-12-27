@@ -34,7 +34,7 @@ specializations, for instance modulo an ideal or to a residue field.
 * `TauCeti.Determinant.charCoeff_baseChange`, `TauCeti.Determinant.trace_baseChange`,
   `TauCeti.Determinant.charpoly_baseChange`: characteristic coefficients, trace and
   characteristic polynomial commute with scalar extension.
-* `TauCeti.Determinant.baseChange_self_comap`: scalar extension to `A` itself is `D`, under
+* `TauCeti.Determinant.comap_baseChange_self`: scalar extension to `A` itself is `D`, under
   `A ⊗[A] R ≃ R`.
 * `TauCeti.Determinant.baseChange_baseChange`: scalar extension in two steps `A → S → T` is
   scalar extension to `T`, under `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`.
@@ -142,7 +142,7 @@ theorem trace_baseChange (x : R) :
 
 /-- Scalar extension to `A` itself is `D`, under `A ⊗[A] R ≃ R`. -/
 @[simp]
-theorem baseChange_self_comap :
+theorem comap_baseChange_self :
     (D.baseChange A).comap (Algebra.TensorProduct.lid A R).symm.toAlgHom = D := by
   ext T _ _ x
   rw [comap_toFun', PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun]
