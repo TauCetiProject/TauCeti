@@ -161,6 +161,10 @@ variable {E ϱ κ μ μq} (S : Filling E ϱ κ μ μq)
 /-- The level `M = p₀ p₁`. -/
 abbrev M : ℕ := S.p 0 * S.p 1
 
+/-- The level `M = p₀ p₁` is nonzero. -/
+theorem M_ne_zero : S.M ≠ 0 :=
+  mul_ne_zero (S.prime_p 0).ne_zero (S.prime_p 1).ne_zero
+
 /-- The real number `κ_v = M v(ϖ)/(2πi)`, where `v(ϖ) = Φ.embedding v ϖ` for a CM type `Φ`,
 taken as the real part (`TauCeti.SecondMoment.Filling.coe_kappa`). -/
 noncomputable def kappa (Φ : CMType E) (v : InfinitePlace E) : ℝ :=
@@ -196,10 +200,9 @@ theorem kappa_ne_zero (Φ : CMType E) (v : InfinitePlace E) : S.kappa Φ v ≠ 0
   rw [← Complex.ofReal_ne_zero, S.coe_kappa]
   have hϖ : (S.ϖ : E) ≠ 0 :=
     algebraMap_ne_zero_of_differentIdeal_eq_span (K := ℚ) (L := E) S.differentIdeal_eq
-  have hM : (S.M : ℂ) ≠ 0 := by
-    simp only [Filling.M, Nat.cast_mul, ne_eq, mul_eq_zero, Nat.cast_eq_zero, not_or]
-    exact ⟨(S.prime_p 0).ne_zero, (S.prime_p 1).ne_zero⟩
-  exact div_ne_zero (mul_ne_zero hM ((map_ne_zero _).mpr hϖ)) Complex.two_pi_I_ne_zero
+  exact div_ne_zero
+    (mul_ne_zero (Nat.cast_ne_zero.mpr S.M_ne_zero) ((map_ne_zero _).mpr hϖ))
+    Complex.two_pi_I_ne_zero
 
 /-- `π` is an integral finite adele. -/
 theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by

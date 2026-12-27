@@ -36,6 +36,8 @@ finiteness of algebraic integers with bounded conjugates.
   `(⌊2r⌋₊ + 1) ^ (#ι · [K : ℚ])` elements.
 * `NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow`: such a set has at most
   `(1 + 2r) ^ (2 · #ι · f′)` elements.
+* `NumberField.RingOfIntegers.encard_le_pow_of_forall_infinitePlace_le`: for `b ≥ 3`, when
+  `r = b ^ m`, such a set has `encard` at most `b ^ ((m + 1) · 2 · #ι · f′)`.
 * `Submodule.FG.finite_setOf_forall_infinitePlace_le`: finitely generated submodules have finite
   subsets of elements bounded at every infinite place.
 
@@ -134,6 +136,26 @@ theorem ncard_le_one_add_two_mul_pow (hS : ∀ v ∈ S, ∀ i (w : InfinitePlace
         linarith [Nat.floor_le (by positivity : 0 ≤ 2 * r)]
     _ ≤ (1 + 2 * r) ^ (2 * Nat.card ι * Fintype.card (InfinitePlace K)) :=
         pow_le_pow_right₀ (by linarith) hdeg
+
+/-- For a finite index type `ι` and a real base `b ≥ 3`, any set of vectors in `(𝓞 K) ^ ι` whose
+entries have absolute value at most `b ^ m` at every infinite place of `K` has at most
+`b ^ ((m + 1) · 2 · #ι · f′)` elements, where `f′` is the number of infinite places of `K`. -/
+theorem encard_le_pow_of_forall_infinitePlace_le {b : ℝ} (hb : 3 ≤ b) {m : ℕ}
+    (hS : ∀ v ∈ S, ∀ i (w : InfinitePlace K), w (v i) ≤ b ^ m) :
+    S.encard ≤
+      ENNReal.ofReal (b ^ ((m + 1) * (2 * Nat.card ι * Fintype.card (InfinitePlace K)))) := by
+  have hfin : S.Finite := finite_of_forall_infinitePlace_le hS
+  have hrad : 1 + 2 * b ^ m ≤ b ^ (m + 1) := by
+    nlinarith [pow_succ b m, one_le_pow₀ (by linarith : 1 ≤ b) (n := m)]
+  rw [← hfin.cast_ncard_eq, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc (S.ncard : ℝ)
+      ≤ (1 + 2 * b ^ m) ^ (2 * Nat.card ι * Fintype.card (InfinitePlace K)) :=
+        ncard_le_one_add_two_mul_pow hS
+    _ ≤ (b ^ (m + 1)) ^ (2 * Nat.card ι * Fintype.card (InfinitePlace K)) :=
+        pow_le_pow_left₀ (by positivity) hrad _
+    _ = b ^ ((m + 1) * (2 * Nat.card ι * Fintype.card (InfinitePlace K))) := by
+        rw [← pow_mul]
 
 end NumberField.RingOfIntegers
 
