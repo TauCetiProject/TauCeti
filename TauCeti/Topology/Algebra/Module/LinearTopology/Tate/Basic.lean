@@ -368,35 +368,6 @@ end Properties
 
 section Lattice
 
-/-- In the dual of a free module, the functionals vanishing on finitely many basis vectors form a
-lattice. -/
-theorem DiscreteDual.isTateLattice_dualAnnihilator_supported {R J : Type*} [CommRing R] {s : Set J}
-    (hs : s.Finite) : (dualAnnihilator (Finsupp.supported R R s)).IsTateLattice := by
-  classical
-  refine ⟨isOpen_dualAnnihilator (Finsupp.supported_eq_span_single R s ▸
-    Submodule.fg_span (hs.image _)), fun U hU _ ↦ ?_⟩
-  obtain ⟨t, ht, htU⟩ := hasBasis_nhds_zero_finsupp.mem_iff.mp (hU.mem_nhds U.zero_mem)
-  -- Modulo `U`, the lattice is the image of the dual of the finite free module on `T = t \ s`.
-  have : Finite ↑(t \ s) := ht.sdiff.to_subtype
-  let ρ : (J →₀ R) →ₗ[R] (↑(t \ s) →₀ R) := Finsupp.lcomapDomain _ Subtype.val_injective
-  have hρ {k : J} (hk : k ∉ t \ s) : ρ (.single k 1) = 0 :=
-    Finsupp.comapDomain_single_of_notMem_range (by rwa [Subtype.range_coe]) _ _
-  have hρ' (k : ↑(t \ s)) : ρ (.single k 1) = .single k 1 :=
-    Finsupp.comapDomain_single _ _ _ _
-  have : Module.Finite R (DiscreteDual R (↑(t \ s) →₀ R)) :=
-    Module.Finite.equiv (linearEquiv R _).symm
-  suffices (dualAnnihilator (Finsupp.supported R R s)).map U.mkQ =
-      LinearMap.range (U.mkQ ∘ₗ (dualMap ρ).toLinearMap) from this ▸ Submodule.fg_range _
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun f hf ↦ ?_) ?_
-  · refine ⟨dualMap (Finsupp.lmapDomain R R (↑)) f, (Submodule.Quotient.eq _).mpr
-      (htU (mem_dualAnnihilator_supported.mpr fun k hk ↦ ?_))⟩
-    by_cases hks : k ∈ s
-    · simp [hρ (k := k) (by simp [hks]), mem_dualAnnihilator_supported.mp hf k hks]
-    · simp [hρ' ⟨k, hk, hks⟩]
-  · rintro _ ⟨g, rfl⟩
-    refine ⟨dualMap ρ g, mem_dualAnnihilator_supported.mpr fun k hk ↦ ?_, rfl⟩
-    simp [hρ (k := k) (by simp [hk])]
-
 variable (R : Type u) (M : Type v) [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
 
 /-- In a Tate module the lattices form a basis of neighbourhoods of zero. In particular there are

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Finiteness.Finsupp
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Lattices in topological modules
@@ -74,11 +74,9 @@ theorem isTateLattice_iff_finite_quotient {L : Submodule R M} :
       ∀ U : Submodule R M, IsOpen (U : Set M) → U ≤ L →
         Module.Finite R (L ⧸ U.comap L.subtype) := by
   have key (U : Submodule R M) :
-      (L.map U.mkQ).FG ↔ Module.Finite R (L ⧸ U.comap L.subtype) := by
-    have e := (U.mkQ.domRestrict L).quotKerEquivRange
-    rw [LinearMap.ker_domRestrict, ker_mkQ, LinearMap.range_domRestrict] at e
-    rw [← Module.Finite.iff_fg]
-    exact (Module.Finite.equiv_iff e).symm
+      (L.map U.mkQ).FG ↔ Module.Finite R (L ⧸ U.comap L.subtype) :=
+    Module.Finite.iff_fg.symm.trans
+      (Module.Finite.equiv_iff (L.quotientComapSubtypeEquivMapMkQ U)).symm
   exact ⟨fun h ↦ ⟨h.isOpen, fun U hU hUL ↦ (key U).mp (h.fg_map_mkQ_of_le U hU hUL)⟩,
     fun h ↦ ⟨h.1, fun U hU hUL ↦ (key U).mpr (h.2 U hU hUL)⟩⟩
 
