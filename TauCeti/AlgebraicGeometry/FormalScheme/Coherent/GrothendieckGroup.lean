@@ -26,7 +26,10 @@ modules are equal (`TauCeti.AbelianK0.hom_ext`).
 
 Inverse image along a flat morphism is exact on coherent modules, so it induces a homomorphism of
 these groups. Open immersions are flat; in particular, a class on `X` restricts to an open formal
-subscheme `U` by `cohK0Pullback (X.ofRestrict U)`. For a noetherian adic ring `A` the morphism
+subscheme `U` by `cohK0Pullback (X.ofRestrict U)`, and from `U` to a smaller one `V` by
+`cohK0Pullback (X.restrictHomOfLE h)`, where `h : V ≤ U`. That restricting in two steps is
+restricting in one is the composition law `TauCeti.FormalScheme.cohK0Pullback_cohK0Pullback` with
+`TauCeti.FormalScheme.restrictHomOfLE_ofRestrict`. For a noetherian adic ring `A` the morphism
 `Spf A ⟶ Spec A` is flat as well, so there is a homomorphism `K′₀(Spec A) →+ K′₀(Spf A)`.
 Flatness cannot be dropped: inverse image along `Spec 𝔽_p → Spf ℤ_p` sends the injection
 `p : ℤ_p → ℤ_p` to zero.
@@ -45,8 +48,6 @@ Flatness cannot be dropped: inverse image along `Spec 𝔽_p → Spf ℤ_p` send
 
 * `TauCeti.FormalScheme.cohK0Pullback_id`, `TauCeti.FormalScheme.cohK0Pullback_comp`: flat inverse
   image is functorial.
-* `TauCeti.FormalScheme.cohK0Pullback_restrictHomOfLE_ofRestrict`: restriction to open formal
-  subschemes is transitive.
 * `TauCeti.FormalScheme.subsingleton_cohK0_of_isEmpty`: `K′₀(∅) = 0`.
 
 ## References
@@ -127,20 +128,11 @@ theorem cohK0EquivOfIso_symm_apply (e : X ≅ Y) (x : CohK0 X) :
 
 end Pullback
 
-/-! ### Open formal subschemes -/
+/-! ### The empty formal scheme -/
 
-section Opens
+section Empty
 
 variable (X : FormalScheme.{u}) [X.IsLocallyNoetherian] [EssentiallySmall.{w} X.Coh]
-
-/-- Restriction to open formal subschemes is transitive: for opens `V ≤ W` of `X`, restricting a
-class to `W` and then to `V` is restricting it to `V`. -/
-theorem cohK0Pullback_restrictHomOfLE_ofRestrict {V W : Opens X}
-    [EssentiallySmall.{w'} (X.restrict V).Coh] [EssentiallySmall.{w''} (X.restrict W).Coh]
-    (h : V ≤ W) (x : CohK0 X) :
-    cohK0Pullback (X.restrictHomOfLE h) (cohK0Pullback (X.ofRestrict W) x) =
-      cohK0Pullback (X.ofRestrict V) x := by
-  simp
 
 /-- The Grothendieck group of coherent modules on the empty formal scheme is zero. -/
 instance subsingleton_cohK0_of_isEmpty [IsEmpty X] : Subsingleton (CohK0 X) := by
@@ -153,7 +145,7 @@ instance subsingleton_cohK0_of_isEmpty [IsEmpty X] : Subsingleton (CohK0 X) := b
   have := SplitK0.subsingleton_of_forall_isZero.{w} h
   exact (AbelianK0.fromSplit_surjective X.Coh).subsingleton
 
-end Opens
+end Empty
 
 /-! ### Ordinary schemes -/
 
