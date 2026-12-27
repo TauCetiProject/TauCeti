@@ -43,8 +43,10 @@ subsheaf of `U/R`.
 ## References
 
 * [Stacks Project, Lemma 39.20.5](https://stacks.math.columbia.edu/tag/045Z): its first assertion is
-  the injectivity of `U'/R' ⟶ U/R` for a restricted relation, for schemes and the fppf topology;
-  `mono_map_iff` extends it to a criterion for induced morphisms on a subcanonical site.
+  the injectivity of `U'/R' ⟶ U/R` for the restriction of a pre-equivalence relation, for schemes
+  and the fppf topology. Here `mono_map_restrictRel` proves it for equivalence relations on a
+  subcanonical site, and `mono_map_iff` is a criterion for general induced morphisms between
+  quotients by equivalence relations.
 * [Stacks Project, Lemma 39.20.4](https://stacks.math.columbia.edu/tag/045Y): when two sections
   agree in the quotient.
 -/
