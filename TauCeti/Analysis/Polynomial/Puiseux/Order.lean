@@ -11,9 +11,10 @@ public import TauCeti.Analysis.Analytic.Order
 /-!
 # Ambient order from Puiseux root contacts
 
-If a plane polynomial splits after `y = a 0 + t ^ N` into analytic roots `r i t`, with
-a nonvanishing analytic leading factor, its ambient order at a specified point is computed
-by their contact orders with the second coordinate of that point:
+If a plane polynomial splits near `t = 0`, after `y = a 0 + t ^ N`, into analytic roots `r i t`,
+with a leading factor that is nonzero at `t = 0` (the splitting makes it analytic there), its
+ambient order at a specified point is computed by their contact orders with the second coordinate
+of that point:
 
 `N * order(p, a) = ∑ i, min N (analyticOrderAt (r i · - a 1) 0)`.
 
