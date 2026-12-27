@@ -135,8 +135,8 @@ private theorem injective_and_range_eq_dual :
     exact fun G _ ↦ mem_currentInvariants_iff_forall_derivation.2 fun f x ↦ by
       rw [Subsingleton.elim x 0, map_zero, map_zero, zero_apply]
   · obtain ⟨e, f, t⟩ := exists_isSl2Triple_twoWeylVector_flip b
-    exact ⟨t.symm.map_val_lieInvariants_injective t.isCentralizerRegular_f,
-      (t.symm.currentInvariants_eq_range_map t.isCentralizerRegular_f).symm⟩
+    exact ⟨t.symm.map_val_lieInvariants_dual_injective t.isCentralizerRegular_f,
+      (t.symm.currentInvariants_dual_eq_range_map t.isCentralizerRegular_f).symm⟩
 
 include H in
 /-- **The affine invariant theorem for functions on `L⟦u⟧`, coordinate-free.** For a split

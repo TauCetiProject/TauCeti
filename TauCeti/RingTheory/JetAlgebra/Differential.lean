@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.TwistedLeibniz
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # The canonical derivation of the arc algebra
@@ -32,6 +33,8 @@ formal currents of `L`.
 
 ## Main results
 
+* `TauCeti.ArcAlgebra.differential_coeff_homEquiv_id`: `∂` applied to the coefficients of the
+  universal arc gives the coefficients of its derivative.
 * `TauCeti.ArcAlgebra.iterate_differential_jetCoord_zero`: `∂ᵏ a⁽⁰⁾ = k! a⁽ᵏ⁾`.
 * `TauCeti.ArcAlgebra.lie_differential_derivation`: `⁅∂, D[f]⁆ = -D[f']`.
 * `TauCeti.ArcAlgebra.differential_mem_currentInvariants`: `∂` preserves the invariants of the
@@ -59,7 +62,7 @@ open HasseSchmidtAlgebra
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The coefficients of the derivative of the universal arc. -/
-private theorem coeff_derivative_homEquiv_id (a : A) (k : ℕ) :
+theorem coeff_derivative_homEquiv_id (a : A) (k : ℕ) :
     coeff k (d⁄dX (homEquiv R A _ (AlgHom.id R _) a)) =
       (k + 1) • jetCoord R ⊤ a (k + 1) := by
   simp [coeff_derivative, mul_comm]
@@ -81,6 +84,13 @@ def differential : Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
 theorem differential_jetCoord (a : A) (k : ℕ) :
     differential R A (jetCoord R ⊤ a k) = (k + 1) • jetCoord R ⊤ a (k + 1) := by
   simp [differential]
+
+/-- **The defining property of `∂`**: applied to the coefficients of the universal arc at `a`, it
+gives the coefficients of the derivative of this power series. -/
+theorem differential_coeff_homEquiv_id (a : A) (k : ℕ) :
+    differential R A (coeff k (homEquiv R A _ (AlgHom.id R _) a)) =
+      coeff k (d⁄dX (homEquiv R A _ (AlgHom.id R _) a)) := by
+  rw [coeff_derivative_homEquiv_id, coeff_homEquiv_apply, AlgHom.id_apply, differential_jetCoord]
 
 /-- The iterated derivatives of a jet coordinate of order zero: `∂ᵏ a⁽⁰⁾ = k! a⁽ᵏ⁾`. -/
 theorem iterate_differential_jetCoord_zero (a : A) (k : ℕ) :
@@ -118,7 +128,7 @@ theorem lie_differential_derivation (f : R⟦X⟧) (D : Derivation R A A) :
     rw [differential_jetCoord, map_nsmul, derivation_jetCoord_eq_coeff,
       PowerSeries.coeff_derivative]
     simp [F, γ, mul_comm]
-  have hF : d⁄dX (F f) = F (d⁄dX f) := by ext n; simp [F, PowerSeries.coeff_derivative]
+  have hF : d⁄dX (F f) = F (d⁄dX f) := PowerSeries.derivative_map _ _
   have h₃ : derivation (d⁄dX f) D (jetCoord R ⊤ a k) = coeff k (γ (D a) * d⁄dX (F f)) := by
     rw [derivation_jetCoord_eq_coeff, hF, mul_comm]
   simp only [Derivation.commutator_apply, neg_apply, h₁, h₂, h₃, Derivation.leibniz, smul_eq_mul,
