@@ -216,6 +216,27 @@ theorem norm_sub_eq_and_bestApproxError_eq_of_alternating {f : C(Icc a b, ℝ)} 
   exact ⟨hnorm, (norm_sub_eq_infDist_of_equioscillates isHaarSpace_polyDegLE
     (toContinuousMapOn_mem_polyDegLE hp) heq).symm.trans hnorm⟩
 
+/-- If `f` attains its minimum at `s` and its maximum at `t`, the constant halfway between
+these values attains the best uniform error `E₀(f) = (f t - f s) / 2`
+(Sun, *Elementary Approximation Theory*, Corollary 3.5.3). -/
+theorem norm_sub_C_and_bestApproxError_zero_of_min_max {f : C(Icc a b, ℝ)} {s t : Icc a b}
+    (hs : ∀ u, f s ≤ f u) (ht : ∀ u, f u ≤ f t) :
+    ‖f - (C ((f t + f s) / 2)).toContinuousMapOn (Icc a b)‖ = (f t - f s) / 2 ∧
+    bestApproxError a b 0 f = (f t - f s) / 2 := by
+  have hlo : (f t - f s) / 2 ≤ bestApproxError a b 0 f := by
+    refine le_bestApproxError_iff.mpr fun p hp ↦ ?_
+    rw [eq_C_of_natDegree_le_zero hp, div_le_iff₀' (by norm_num : (0 : ℝ) < 2)]
+    simpa [Real.dist_eq, sub_sub_sub_cancel_right, abs_of_nonneg (sub_nonneg.mpr (hs t))] using
+      (f - (C (p.coeff 0)).toContinuousMapOn (Icc a b)).dist_le_two_norm t s
+  have hhi : ‖f - (C ((f t + f s) / 2)).toContinuousMapOn (Icc a b)‖ ≤ (f t - f s) / 2 := by
+    refine (ContinuousMap.norm_le _ (div_nonneg (sub_nonneg.mpr (hs t)) (by norm_num))).mpr
+      fun u ↦ ?_
+    simp only [sub_apply, toContinuousMapOn_apply, toContinuousMap_apply, eval_C,
+      Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hs u, ht u]
+  have hbest := bestApproxError_le_norm_sub (n := 0) f (p := C ((f t + f s) / 2)) (by simp)
+  exact ⟨hhi.antisymm (hlo.trans hbest), (hbest.trans hhi).antisymm hlo⟩
+
 /-- **Existence and uniqueness of best uniform approximation.** For `a < b`, every natural
 number `n`, and every `f ∈ C(Set.Icc a b, ℝ)`, there is a unique real polynomial `p` of degree
 at most `n` such that `‖f - p‖ = Eₙ(f)`. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Polynomial.BestApproximation
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Interpolation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
-import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Nodal
 
 /-!
@@ -82,17 +81,10 @@ theorem norm_sub_C_and_bestApproxError_exp :
     ‖(⟨fun t ↦ exp t, by fun_prop⟩ : C(Icc (-1 : ℝ) 1, ℝ)) -
       (C (cosh 1)).toContinuousMapOn (Icc (-1) 1)‖ = sinh 1 ∧
     bestApproxError (-1) 1 0 ⟨fun t ↦ exp t, by fun_prop⟩ = sinh 1 := by
-  let x : Fin 2 → Icc (-1 : ℝ) 1 := ![⟨-1, by simp⟩, ⟨1, by simp⟩]
-  have hx : StrictMono x :=
-    strictMono_vecCons.2 ⟨by norm_num [Subtype.mk_lt_mk], strictMono_vecEmpty⟩
-  refine norm_sub_eq_and_bestApproxError_eq_of_alternating (by simp) ?_ hx
-    (σ := -1) (Or.inr rfl) ?_
-  · intro t
-    simp only [ContinuousMap.coe_mk, eval_C, abs_le]
-    constructor
-    · linarith [exp_le_exp.mpr t.property.1, cosh_sub_sinh 1]
-    · linarith [exp_le_exp.mpr t.property.2, cosh_add_sinh 1]
-  · intro i
-    fin_cases i <;> norm_num [x, exp_sub_cosh, ← cosh_sub_sinh]
+  rw [cosh_eq, sinh_eq]
+  exact norm_sub_C_and_bestApproxError_zero_of_min_max
+      (f := ⟨fun t : Icc (-1 : ℝ) 1 ↦ exp t, by fun_prop⟩)
+      (s := ⟨-1, by simp⟩) (t := ⟨1, by simp⟩)
+      (fun u ↦ exp_le_exp.mpr u.property.1) (fun u ↦ exp_le_exp.mpr u.property.2)
 
 end TauCeti.Examples.BestApproximation
