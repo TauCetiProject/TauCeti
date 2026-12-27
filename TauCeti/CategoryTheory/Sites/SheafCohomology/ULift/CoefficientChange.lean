@@ -56,8 +56,6 @@ maps from `M` into the lift of an injective sheaf extend.
   sheaves are lifted sheaves.
 * `TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_uliftFunctor`: the lift preserves
   injective objects.
-* `TauCeti.CategoryTheory.mapExt_sheafCompose_uliftFunctor_bijective`: the lift induces bijections
-  on `Ext` groups.
 * `CategoryTheory.Sheaf.H.uliftEquiv`: `Hⁿ(C, F) ≃+ Hⁿ(C, Φ F)`.
 
 ## References
@@ -147,8 +145,6 @@ theorem exists_iso_sheafCompose_uliftFunctor_map_of_mono {D : Type v} [Category.
   -- Instance search for these colimits times out through unrelated instances.
   have : HasColimitsOfShape (Discrete T) (Sheaf J AddCommGrpCat.{v}) :=
     Sheaf.instHasColimitsOfShape
-  have : PreservesColimitsOfShape (Discrete T) Φ :=
-    Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification _ _
   let hc := isColimitCofanMkObjOfIsColimit Φ _ _ (coproductIsCoproduct Z)
   let P : Φ.obj (∐ Z) ⟶ M := Cofan.IsColimit.desc hc ψ
   let φ : ∐ Z ⟶ F := Sigma.desc fun i ↦ Φ.preimage (ψ i ≫ m)
@@ -202,8 +198,6 @@ theorem preservesInjectiveObjects_sheafCompose_uliftFunctor {D : Type u₁} [Cat
       fun k ↦ (freeYonedaSheafFunctor J).obj (G'.obj k)
     have : HasColimitsOfShape (Discrete (SmallModel.{v} D)) (Sheaf J AddCommGrpCat.{v}) :=
       Sheaf.instHasColimitsOfShape
-    have : PreservesColimitsOfShape (Discrete (SmallModel.{v} D)) Φ :=
-      Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification _ _
     let hc := isColimitCofanMkObjOfIsColimit Φ _ _ (coproductIsCoproduct Z)
     have hsep : IsSeparator (Φ.obj (∐ Z)) := isSeparator_of_isColimit_cofan
       (fun _ _ _ _ h ↦ hom_ext_of_comp_sheafCompose_uliftFunctor_freeYonedaSheaf G' fun k ↦
@@ -222,29 +216,6 @@ theorem preservesInjectiveObjects_sheafCompose_uliftFunctor {D : Type u₁} [Cat
       fac_right := (isZero_zero _).eq_of_tgt _ _ }⟩⟩
 
 end Injective
-
-/-! ### Cohomology -/
-
-section Cohomology
-
-variable [HasSheafify J AddCommGrpCat.{v}] [HasSheafify J AddCommGrpCat.{max v w}]
-  [J.HasSheafCompose AddCommGrpCat.uliftFunctor.{w, v}]
-  [J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, v}]
-  [EnoughInjectives (Sheaf J AddCommGrpCat.{v})] [HasExt.{t} (Sheaf J AddCommGrpCat.{v})]
-  [HasExt.{t'} (Sheaf J AddCommGrpCat.{max v w})]
-  [(sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).PreservesInjectiveObjects]
-
-/-- **Lifting the coefficient universe induces bijections on `Ext`.** If the universe lift of
-abelian sheaves preserves injective objects, as it does in the presence of an essentially small
-cover-dense subcategory
-(`TauCeti.CategoryTheory.preservesInjectiveObjects_sheafCompose_uliftFunctor`), then it induces
-bijections `Extⁿ(X, Y) → Extⁿ(Φ X, Φ Y)`. -/
-theorem mapExt_sheafCompose_uliftFunctor_bijective (X Y : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
-    Function.Bijective
-      ((sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).mapExtAddHom X Y n) :=
-  Functor.mapExt_bijective_of_preservesInjectiveObjects _ X Y n
-
-end Cohomology
 
 end TauCeti.CategoryTheory
 
@@ -267,7 +238,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 of the lift of the constant sheaf `ℤ` with the constant sheaf `ℤ`. -/
 def uliftEquiv (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
     F.H.{t} n ≃+ ((sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj F).H.{t'} n :=
-  (AddEquiv.ofBijective _ (mapExt_sheafCompose_uliftFunctor_bijective J _ F n)).trans
+  (AddEquiv.ofBijective _ (Functor.mapExt_bijective_of_preservesInjectiveObjects _ _ F n)).trans
     (TauCeti.extAddEquivOfIso (sheafComposeUliftFunctorConstantSheafIso J) (Iso.refl _) n)
 
 /-- The isomorphism `CategoryTheory.Sheaf.H.uliftEquiv` applies the universe lift to a class and
