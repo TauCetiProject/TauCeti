@@ -161,10 +161,16 @@ theorem exists_map_op_eq_of_isLimit (hR : R.HasProperty @LocallyOfFinitePresenta
   -- (`EllObj.isoBaseChange_hom_base`, `EllObj.baseChangeFunctor_map_base`)
   refine ⟨ι.hom ≫ f₂, a', ?_, ?_⟩
   · have hι : ι.hom.base = 𝟙 _ := by
-      simp only [ι, Iso.trans_hom, EllObj.comp_base, EllObj.isoBaseChange_hom_base]
-      -- the second factor is typed over a base which is `S` by definition, so `simp` cannot finish
+      simp only [ι, Iso.trans_hom, EllObj.comp_base, EllObj.isoBaseChange_hom_base,
+        Functor.mapIso_hom, EllObj.baseChangeFunctor_map_base, Iso.symm_hom, Iso.app_inv,
+        Over.mapId_inv_app_left, Over.mk_left]
+      -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition, so `simp` cannot
+      -- remove the identity
       exact Category.id_comp _
-    exact (EllObj.comp_base ι.hom f₂).trans (by rw [hι]; exact Category.id_comp _)
+    refine (EllObj.comp_base ι.hom f₂).trans ?_
+    rw [hι, EllObj.baseChangeFunctor_map_base]
+    -- as above, the base of `X.baseChangeFunctor.obj T` is `T.left` by definition
+    exact Category.id_comp _
   · calc P.map (ι.hom ≫ f₂).op a' = P.map ι.hom.op (P.map f₂.op a') :=
           Functor.map_comp_apply P f₂.op ι.hom.op a'
       _ = P.map ι.hom.op (P.map ι.inv.op a) := congrArg (P.map ι.hom.op) ha'
