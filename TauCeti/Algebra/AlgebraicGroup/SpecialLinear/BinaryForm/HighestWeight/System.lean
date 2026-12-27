@@ -9,10 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple.Obj
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeylModule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.CategoryTheory.HighestWeight.Basic
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Dual
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
+import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # The highest weight system of `SL₂`
@@ -71,8 +71,10 @@ theorem hasFiniteFlag_binaryFormsSocle_of_torusWeightSpace_eq_bot {d : ℕ}
   | _ r ih =>
   subst hr
   by_cases hs : Subsingleton M
-  · exact ObjectProperty.prop_of_isZero _ ((IsZero.iff_id_eq_zero M).mpr
-      (ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _))
+  · -- The carrier of `M` is that of the ambient comodule `M.obj`, by definition.
+    have : Subsingleton M.obj := hs
+    exact ObjectProperty.prop_of_isZero _ (.of_full_of_faithful_of_isZero FGComoduleCat.incl M
+      (ComoduleCat.isZero_of_subsingleton k (coordinateHopfAlgebra k 2) M.obj))
   rw [not_subsingleton_iff_nontrivial] at hs
   obtain ⟨N, hN, -⟩ := (eq_bot_or_exists_atom_le (⊤ : Subcomodule k (coordinateHopfAlgebra k 2) M)
     ).resolve_left fun h ↦ by
@@ -97,20 +99,16 @@ theorem hasFiniteFlag_binaryFormsSocle_of_torusWeightSpace_eq_bot {d : ℕ}
   · refine ih _ ?_ (cokernel i)
       (fun n hn ↦ torusWeightSpace_eq_bot_of_surjective
         (FGComoduleCat.surjective_of_epi (cokernel.π i)) (hM n hn)) rfl
-    -- The linear map underlying `cokernel.π i` has the same values, by definition.
-    let π := (cokernel.π i).hom.toLinearMap
-    have hπ : LinearMap.range π = ⊤ :=
-      LinearMap.range_eq_top.mpr (FGComoduleCat.surjective_of_epi (cokernel.π i))
-    have hker : LinearMap.ker π ≠ ⊥ := by
-      obtain ⟨m, hmN, hm⟩ := Subcomodule.ne_bot_iff.mp hN.1
-      refine (Submodule.ne_bot_iff _).mpr ⟨i ⟨m, hmN⟩, LinearMap.mem_ker.mpr ?_, fun h ↦ hm ?_⟩
-      · exact (cokernel.condition_apply i _).trans (FGComoduleCat.zero_apply _)
-      · exact ((FGComoduleCat.ofHom_apply N.subtype ⟨m, hmN⟩).trans
-          (Subcomodule.subtype_apply N ⟨m, hmN⟩)).symm.trans h
-    have h₁ := π.finrank_range_add_finrank_ker
-    rw [hπ, finrank_top] at h₁
-    have h₂ := Module.finrank_pos_iff (R := k).mpr (Submodule.nontrivial_iff_ne_bot.mpr hker)
-    exact (Nat.lt_add_of_pos_right h₂).trans_eq h₁
+    let F := forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) (ModuleCat.{u} k)
+    -- The modules `F.obj M`, `F.obj S` and `F.obj (cokernel i)` have the same carriers as the
+    -- comodules, by definition.
+    have : Module.Finite k (((ShortComplex.cokernelSequence i).map F).X₂) :=
+      inferInstanceAs (Module.Finite k M)
+    have h₁ : finrank k M = finrank k N + finrank k (cokernel i : FGComoduleCat _ _) :=
+      ((cokernelSequence_shortExact i).map_of_exact F).moduleCat_finrank_eq_add
+    have := Comodule.nontrivial_of_isSimpleOrder k (coordinateHopfAlgebra k 2) N
+    have h₂ := Module.finrank_pos_iff (R := k) (M := N) |>.mpr inferInstance
+    exact (Nat.lt_add_of_pos_left h₂).trans_eq h₁.symm
 
 /-- **The simple head of the dual binary forms.** The projection `R_d* → L(d)` is an essential
 epimorphism: a morphism to `R_d*` is an epimorphism if its composition with the projection is. -/

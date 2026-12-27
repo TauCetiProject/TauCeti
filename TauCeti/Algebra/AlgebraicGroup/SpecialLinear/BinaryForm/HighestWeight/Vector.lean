@@ -14,10 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.RootSubgroup.DynamicUnipotent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.IntegralCharacter
-import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.HomogeneousComponent
-import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.MvPolynomial.CoordinateAxis
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -25,30 +22,32 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 /-!
 # Morphisms of representations of `SL₂` from vectors of largest weight
 
-Let `k` be a field of any characteristic, `R_d` the binary forms of degree `d`, a representation of
-`SL₂`, and `R_d*` its dual. Classically `R_d` is the induced module `∇(d)` and `R_d*` the Weyl
+Let `R_d` be the representation of `SL₂` on the binary forms of degree `d` over a commutative ring,
+and `R_d*` its dual. Classically `R_d` is the induced module `∇(d)` and `R_d*` the Weyl
 module `Δ(d)`. The functional `δ_{xᵈ}` on `R_d` reads off the coefficient of `xᵈ`.
 
 This file constructs morphisms to `R_d` and from `R_d*` for a representation `V`.
 
-* If `V` is finite-dimensional and no weight of `V*` is larger than `d`, then each functional `φ` of
-  weight `d` on `V` is `δ_{xᵈ} ∘ p` for a morphism `p : V → R_d`
+* If `V` is finitely generated and projective over the ring and no weight of `V*` is larger than
+  `d`, then each functional `φ` of weight `d` on `V` is `δ_{xᵈ} ∘ p` for a morphism `p : V → R_d`
   (`exists_hom_binaryForms_coeff_eq`). There is only one such morphism (`binaryForms_hom_ext`).
-* If no weight of `V` is larger than `d`, then each vector `v` of weight `d` of `V` is the image of
-  `δ_{xᵈ}` under a morphism `R_d* → V` (`exists_hom_dual_binaryForms_apply_eq`). There is only one
-  such morphism (`dual_binaryForms_hom_ext`).
+* If the ring is a field and no weight of `V` is larger than `d`, then each vector `v` of weight `d`
+  of `V` is the image of `δ_{xᵈ}` under a morphism `R_d* → V`
+  (`exists_hom_dual_binaryForms_apply_eq`). There is only one such morphism
+  (`dual_binaryForms_hom_ext`).
 
 For the first statement, the upper unipotent subgroup fixes the functional `φ`, because `d` is the
 largest weight of `V*`. So `g ↦ φ(g⁻¹ v)` is a polynomial in the first column of `g`, for every
-vector `v`. This gives a morphism from `V` to `k[x, y]`, and `p` is its component of degree `d`. The
-second statement is the first one for the dual of a finite-dimensional subrepresentation of `V`
-which contains `v`.
+vector `v`. This gives a morphism from `V` to the polynomials in `x` and `y`, and `p` is its
+component of degree `d`. The second statement is the first one for the dual of a finite-dimensional
+subrepresentation of `V` which contains `v`.
 
 ## Main results
 
 All of the following are in the namespace `TauCeti.SpecialLinear`.
 
-* `exists_hom_binaryForms_coeff_eq`: the morphism `V → R_d` of a functional of largest weight.
+* `exists_hom_binaryForms_coeff_eq`: the morphism `V → R_d` of a functional of largest weight, over
+  every commutative ring.
 * `binaryForms_hom_ext`: a morphism to `R_d` is determined by the coefficients of `xᵈ` of its
   values. This holds over every commutative ring.
 * `exists_hom_dual_binaryForms_apply_eq`: the morphism `R_d* → V` of a vector of largest weight.
@@ -71,36 +70,39 @@ universe u v
 
 attribute [local instance] standardComodule polynomialComodule Comodule.dual
 
-variable {k : Type u} [Field k] {V : Type v} [AddCommGroup V] [Module k V]
-  [Comodule k (coordinateHopfAlgebra k 2) V]
-
 /-! ### Functionals of largest weight -/
+
+section Functional
+
+variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
+  [Comodule R (coordinateHopfAlgebra R 2) V]
 
 /-- If no weight of `V*` is larger than `d`, then a functional of weight `d` on `V` is invariant
 under the upper unipotent subgroup. -/
-private theorem rootSubgroupCoordinateMap_matrixCoefficient_eq [FiniteDimensional k V] {d : ℤ}
-    {φ : Dual k V} (hφ : φ ∈ torusWeightSpace (R := k) (Dual k V) d)
-    (htop : ∀ n : ℤ, d < n → torusWeightSpace (R := k) (Dual k V) n = ⊥) (v : V) :
-    (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
-      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ v) =
-        φ v • (1 : AdditiveGroup.coordinateHopfAlgebra k) := by
-  set q := (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+private theorem rootSubgroupCoordinateMap_matrixCoefficient_eq [Module.Finite R V]
+    [Module.Projective R V] {d : ℤ} {φ : Dual R V}
+    (hφ : φ ∈ torusWeightSpace (R := R) (Dual R V) d)
+    (htop : ∀ n : ℤ, d < n → torusWeightSpace (R := R) (Dual R V) n = ⊥) (v : V) :
+    (rootSubgroupCoordinateMap (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ v) =
+        φ v • (1 : AdditiveGroup.coordinateHopfAlgebra R) := by
+  set q := (rootSubgroupCoordinateMap (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
   let ψ := (FunLike.evalAddMonoidHom (ULift.{u} (Fin 1) →₀ ℤ) (ULift.up 0)).toMultiplicative
-  have hq (h : coordinateHopfAlgebra k 2)
-      (hh : h ∈ ((diagonalTorusCoordinateMap 1 k).hom.cocharacter ψ).unipotentDefiningHopfIdeal) :
-      (HopfAlgebra.antipode k ∘ₗ q.toLinearMap) h = 0 :=
-    (congrArg (HopfAlgebra.antipode k)
+  have hq (h : coordinateHopfAlgebra R 2)
+      (hh : h ∈ ((diagonalTorusCoordinateMap 1 R).hom.cocharacter ψ).unipotentDefiningHopfIdeal) :
+      (HopfAlgebra.antipode R ∘ₗ q.toLinearMap) h = 0 :=
+    (congrArg (HopfAlgebra.antipode R)
       (rootSubgroupCoordinateMap_eq_zero_of_mem_unipotentDefiningHopfIdeal
         (simpleCorootCocharacter_comp_coordinateMap 0) zero_ne_one (by simp)
-        (simpleCorootCocharacter_def 1 k 0 ▸ hh))).trans (map_zero _)
+        (simpleCorootCocharacter_def 1 R 0 ▸ hh))).trans (map_zero _)
   have h := BialgHom.lTensor_coact_eq_tmul_one_of_forall_pairing_le
-    (diagonalTorusCoordinateMap 1 k).hom ψ hq hφ
+    (diagonalTorusCoordinateMap 1 R).hom ψ hq hφ
     fun y hy ↦ by
       obtain ⟨n, rfl⟩ := SplitTorus.exists_weightCharacter_const_eq y
       rw [pairing_weightCharacter_simpleCoroot, pairing_weightCharacter_simpleCoroot]
       exact not_lt.mp fun hn ↦ hy (htop n hn)
   -- Read the invariance of `φ` in the dual comodule on the matrix coefficients of `φ`.
-  have h' := congrArg (fun t ↦ dualTensorHom k V _ t v) h
+  have h' := congrArg (fun t ↦ dualTensorHom R V _ t v) h
   rw [Comodule.dual_coact, Comodule.dualTensorHom_lTensor_dualCoact_apply,
     dualTensorHom_apply] at h'
   simpa [BialgHomClass.map_antipode] using h'
@@ -141,21 +143,23 @@ theorem binaryForms_hom_ext {R : Type u} [CommRing R] {V : Type*} [AddCommMonoid
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap,
     Comodule.Hom.coe_toLinearMap, hε, hε, h w]
 
-/-- **Morphisms to the binary forms.** Let `V` be a finite-dimensional representation of `SL₂` such
-that no weight of its dual is larger than `d`. For every functional `φ` of weight `d` on `V` there
-is a morphism `p : V → R_d` such that `φ(v)` is the coefficient of `xᵈ` in `p(v)`. It is unique by
+/-- **Morphisms to the binary forms.** Let `V` be a representation of `SL₂` over a commutative ring,
+finitely generated and projective as a module, such that no weight of its dual is larger than `d`.
+For every functional `φ` of weight `d` on `V` there is a morphism `p : V → R_d` such that `φ(v)` is
+the coefficient of `xᵈ` in `p(v)`. It is unique by
 `TauCeti.SpecialLinear.binaryForms_hom_ext`. -/
-theorem exists_hom_binaryForms_coeff_eq [FiniteDimensional k V] {d : ℕ} {φ : Dual k V}
-    (hφ : φ ∈ torusWeightSpace (R := k) (Dual k V) d)
-    (htop : ∀ n : ℤ, d < n → torusWeightSpace (R := k) (Dual k V) n = ⊥) :
-    ∃ p : Comodule.Hom k (coordinateHopfAlgebra k 2) V (binaryForms k d),
-      ∀ v, (p v : MvPolynomial (Fin 2) k).coeff (Finsupp.single 0 d) = φ v := by
+theorem exists_hom_binaryForms_coeff_eq [Module.Finite R V] [Module.Projective R V] {d : ℕ}
+    {φ : Dual R V}
+    (hφ : φ ∈ torusWeightSpace (R := R) (Dual R V) d)
+    (htop : ∀ n : ℤ, d < n → torusWeightSpace (R := R) (Dual R V) n = ⊥) :
+    ∃ p : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d),
+      ∀ v, (p v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d) = φ v := by
   -- The functions `g ↦ φ(g⁻¹ v)` are polynomials `p v` in the first column of `g`.
   obtain ⟨p, hp⟩ := exists_hom_polynomial_eval_eq
     (rootSubgroupCoordinateMap_matrixCoefficient_eq hφ htop)
   -- The coefficient of `xᵈ` in `p v` is `φ v`. It suffices to show this for weight vectors `v`.
-  have hcoeff : (MvPolynomial.lcoeff k (Finsupp.single 0 d)).comp p.toLinearMap = φ := by
-    refine Submodule.hom_ext_of_iSup_eq_top (iSup_torusWeightSpace_eq_top (R := k) V)
+  have hcoeff : (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp p.toLinearMap = φ := by
+    refine Submodule.hom_ext_of_iSup_eq_top (iSup_torusWeightSpace_eq_top (R := R) V)
       fun n v hv ↦ ?_
     rw [LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, MvPolynomial.lcoeff_apply]
     have hw := mem_torusWeightSpace_mvPolynomial_iff.mp
@@ -167,8 +171,8 @@ theorem exists_hom_binaryForms_coeff_eq [FiniteDimensional k V] {d : ℕ} {φ : 
       by_contra h
       exact hn (by simpa using (hw _ (MvPolynomial.mem_support_iff.mpr h)).symm)
   -- The component of degree `d` has the same coefficient of `xᵈ`.
-  let c := (Comodule.polynomialHomogeneousComponentHom (coordinateHopfAlgebra k 2)
-    (Pi.basisFun k (Fin 2)) d).comp p
+  let c := (Comodule.polynomialHomogeneousComponentHom (coordinateHopfAlgebra R 2)
+    (Pi.basisFun R (Fin 2)) d).comp p
   have hc (v : V) : c v = MvPolynomial.homogeneousComponent d (p v) := by
     rw [Comodule.Hom.comp_apply, Comodule.polynomialHomogeneousComponentHom_apply]
   refine ⟨c.codRestrict _ fun v ↦ ?_, fun v ↦ ?_⟩
@@ -177,7 +181,12 @@ theorem exists_hom_binaryForms_coeff_eq [FiniteDimensional k V] {d : ℕ} {φ : 
   · rw [Comodule.Hom.codRestrict_apply, hc, MvPolynomial.coeff_homogeneousComponent, ← hcoeff]
     simp
 
+end Functional
+
 /-! ### Vectors of largest weight -/
+
+variable {k : Type u} [Field k] {V : Type v} [AddCommGroup V] [Module k V]
+  [Comodule k (coordinateHopfAlgebra k 2) V]
 
 /-- **Morphisms out of the dual binary forms** are determined by their values at the functional
 `δ_{xᵈ}` which reads off the coefficient of `xᵈ`. -/

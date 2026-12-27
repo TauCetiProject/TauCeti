@@ -115,56 +115,65 @@ attribute [local instance] GeneralLinear.standardComodule standardComodule polyn
 
 section Polynomial
 
-variable {L : Type v} [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAlgebra k 2) L]
+section CommRing
+
+variable {R : Type u} [CommRing R] {L : Type v} [AddCommGroup L] [Module R L]
+  [Comodule R (coordinateHopfAlgebra R 2) L]
 
 /-- **Functions built from a functional invariant under the upper unipotent subgroup are
 polynomials in the first column.** Let `φ` be a linear functional on a representation `L` of
 `SL₂` which is invariant under the upper unipotent subgroup `N⁺`. Then for every vector `m` the
 function `g ↦ φ(g⁻¹ m)` is invariant under right translation by `N⁺`, so it is a polynomial in the
-first column `(a, c)` of the generic matrix. -/
-theorem antipode_matrixCoefficient_mem_range_columnOrbitHom {φ : Module.Dual k L}
-    (hφ : ∀ m, (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
-      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) =
-        φ m • (1 : AdditiveGroup.coordinateHopfAlgebra k)) (m : L) :
-    letI := Comodule.leftRegular k (coordinateHopfAlgebra k 2)
-    HopfAlgebra.antipode k (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) ∈
-      LinearMap.range (columnOrbitHom k 2 0).toLinearMap := by
-  let q := (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+first column `(a, c)` of the generic matrix. This holds over every commutative ring. -/
+theorem antipode_matrixCoefficient_mem_range_columnOrbitHom {φ : Module.Dual R L}
+    (hφ : ∀ m, (rootSubgroupCoordinateMap (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ m) =
+        φ m • (1 : AdditiveGroup.coordinateHopfAlgebra R)) (m : L) :
+    letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+    HopfAlgebra.antipode R (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ m) ∈
+      LinearMap.range (columnOrbitHom R 2 0).toLinearMap := by
+  let q := (rootSubgroupCoordinateMap (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
   have h := GroupLike.antipode_mem_rightWeightSubcomodule_iff (χ := 1) (q := q)
-    (c := Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) |>.mpr <| by
+    (c := Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ m) |>.mpr <| by
       rw [inv_one]
       exact GroupLike.matrixCoefficient_mem_leftWeightSubcomodule
         (fun m ↦ by simpa using hφ m) m
   rw [GroupLike.mem_rightWeightSubcomodule, GroupLike.val_one] at h
-  have hker : rootSubgroupHopfIdeal (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1) = HopfIdeal.ker q :=
-    HopfIdeal.ext fun x ↦ by rw [mem_rootSubgroupHopfIdeal, HopfIdeal.mem_ker]
+  have hq : Function.Surjective q := rootSubgroupCoordinateMap_surjective _
+  have hker : rootSubgroupHopfIdeal (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1) =
+      HopfIdeal.kerOfSurjective q hq :=
+    HopfIdeal.ext fun x ↦ by rw [mem_rootSubgroupHopfIdeal, HopfIdeal.mem_kerOfSurjective]
   rw [range_columnOrbitHom_two_zero_eq_coinvariants, Subalgebra.mem_toSubmodule, hker,
-    HopfIdeal.mem_coinvariants_ker_iff, ← AlgHom.lTensor_toLinearMap_apply]
+    HopfIdeal.mem_coinvariants_kerOfSurjective_iff]
   exact h
 
 /-- **The morphism to the polynomial functions of an invariant functional.** Let `φ` be a linear
 functional on a representation `L` of `SL₂` which is invariant under the upper unipotent subgroup
 `N⁺`. The functions `g ↦ φ(g⁻¹ m)` are polynomials in the first column of `g`, which gives a
-morphism of representations `p : L → k[x, y]`. The value of `p m` at `(1, 0)`, the first column of
-the identity, is `φ m`. -/
-theorem exists_hom_polynomial_eval_eq {φ : Module.Dual k L}
-    (hφ : ∀ m, (rootSubgroupCoordinateMap (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
-      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) =
-        φ m • (1 : AdditiveGroup.coordinateHopfAlgebra k)) :
-    ∃ p : Comodule.Hom k (coordinateHopfAlgebra k 2) L (MvPolynomial (Fin 2) k),
+morphism of representations `p : L → R[x, y]`. The value of `p m` at `(1, 0)`, the first column of
+the identity, is `φ m`. This holds over every commutative ring. -/
+theorem exists_hom_polynomial_eval_eq {φ : Module.Dual R L}
+    (hφ : ∀ m, (rootSubgroupCoordinateMap (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).hom
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ m) =
+        φ m • (1 : AdditiveGroup.coordinateHopfAlgebra R)) :
+    ∃ p : Comodule.Hom R (coordinateHopfAlgebra R 2) L (MvPolynomial (Fin 2) R),
       ∀ m, MvPolynomial.eval (Pi.single 0 1) (p m) = φ m := by
-  let F := (Comodule.matrixCoefficientHom (C := coordinateHopfAlgebra k 2) φ).antipodeToLeftRegular
-  let _ := Comodule.leftRegular k (coordinateHopfAlgebra k 2)
-  have hFm (m : L) : F m = HopfAlgebra.antipode k
-      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra k 2) φ m) := by
+  let F := (Comodule.matrixCoefficientHom (C := coordinateHopfAlgebra R 2) φ).antipodeToLeftRegular
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+  have hFm (m : L) : F m = HopfAlgebra.antipode R
+      (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2) φ m) := by
     rw [Comodule.Hom.antipodeToLeftRegular_apply, Comodule.matrixCoefficientHom_apply]
   -- The morphism `F` factors through the injective evaluation at the first column.
-  refine ⟨F.codRestrictOfInjective (columnOrbitHom k 2 0) columnOrbitHom_two_zero_injective
+  refine ⟨F.codRestrictOfInjective (columnOrbitHom R 2 0) columnOrbitHom_two_zero_injective
     fun m ↦ ?_, fun m ↦ ?_⟩
   · rw [hFm]
     exact antipode_matrixCoefficient_mem_range_columnOrbitHom hφ m
   · rw [← counit_columnOrbitHom, Comodule.Hom.codRestrictOfInjective_comp_apply, hFm,
       HopfAlgebra.counit_antipode, Comodule.counit_matrixCoefficient]
+
+end CommRing
+
+variable {L : Type v} [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAlgebra k 2) L]
 
 /-- **Every nonzero finite-dimensional representation of `SL₂` has a nonzero morphism to the
 polynomial functions on the standard representation.** A nonzero functional `φ` invariant under

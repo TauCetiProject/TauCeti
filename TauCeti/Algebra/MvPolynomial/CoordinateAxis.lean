@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Values of multivariate polynomials on the coordinate axes
@@ -17,7 +18,8 @@ one power occurs at most.
 ## Main results
 
 * `MvPolynomial.eval_single_one_eq_coeff`: if no power of `X i` other than `X i ^ d` occurs in a
-  polynomial, its value at that point is the coefficient of `X i ^ d`.
+  polynomial, its value at that point is the coefficient of `X i ^ d`. For a homogeneous polynomial
+  this is `MvPolynomial.IsHomogeneous.coeff_single_eq_eval`, from which it follows.
 -/
 
 public section
@@ -32,21 +34,17 @@ value of `f` at the point with `i`-th coordinate `1` and all others `0` is the c
 theorem eval_single_one_eq_coeff {f : MvPolynomial σ R} {i : σ} {d : ℕ}
     (hf : ∀ n, Finsupp.single i n ∈ f.support → n = d) :
     eval (Pi.single i 1) f = f.coeff (Finsupp.single i d) := by
-  rw [eval_eq, Finset.sum_eq_single (Finsupp.single i d)]
-  · rw [Finset.prod_eq_one, mul_one]
-    intro j hj
-    obtain rfl : j = i := Finset.mem_singleton.mp (Finsupp.support_single_subset hj)
-    simp
-  · intro s hs hsd
-    -- A monomial which is not a power of `X i` contains another variable, whose value is zero.
-    obtain ⟨j, hj, hji⟩ : ∃ j ∈ s.support, j ≠ i := by
-      by_contra! h
-      have hsi : s = Finsupp.single i (s i) :=
-        Finsupp.support_subset_singleton.mp fun j hj ↦ Finset.mem_singleton.mpr (h j hj)
-      exact hsd (hsi.trans (congrArg _ (hf _ (hsi ▸ hs))))
-    refine mul_eq_zero_of_right _ (Finset.prod_eq_zero hj ?_)
-    rw [Pi.single_eq_of_ne hji, zero_pow (Finsupp.mem_support_iff.mp hj)]
-  · intro h
-    rw [notMem_support_iff.mp h, zero_mul]
+  -- The value of the homogeneous component of degree `n` is the coefficient of `X i ^ n`.
+  have h (n : ℕ) : eval (Pi.single i 1) (homogeneousComponent n f) =
+      f.coeff (Finsupp.single i n) := by
+    rw [← (homogeneousComponent_isHomogeneous n f).coeff_single_eq_eval, coeff_homogeneousComponent,
+      Finsupp.degree_single, ite_eq_left rfl]
+  conv_lhs => rw [← sum_homogeneousComponent f]
+  rw [map_sum, Finset.sum_congr rfl fun n _ ↦ h n, Finset.sum_eq_single d]
+  · exact fun n _ hn ↦ notMem_support_iff.mp fun hs ↦ hn (hf n hs)
+  · intro hd
+    refine coeff_eq_zero_of_totalDegree_lt ?_
+    rw [← Finsupp.degree_apply, Finsupp.degree_single]
+    simpa using hd
 
 end MvPolynomial

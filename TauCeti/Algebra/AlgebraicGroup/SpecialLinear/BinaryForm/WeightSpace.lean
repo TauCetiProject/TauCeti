@@ -31,8 +31,10 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
   each of its monomials `xⁱ yʲ`.
 * `torusWeightSpace_binaryForms_eq_bot`: the integers `n` with `d < |n|` are not weights of `R_d`.
 * `mem_torusWeightSpace_binaryForms_iff`: the same description for the binary forms of degree `d`.
-* `mem_torusWeightSpace_binaryForms_natCast_iff` and
-  `mem_torusWeightSpace_binaryForms_neg_natCast_iff`: the binary forms of weights `d` and `-d`.
+* `mem_torusWeightSpace_binaryForms_two_mul_sub_iff`: the binary forms of weight `2i - d` are the
+  multiples of `xᵈ⁻ⁱ yⁱ`. The cases of the weights `d` and `-d` are
+  `mem_torusWeightSpace_binaryForms_natCast_iff` and
+  `mem_torusWeightSpace_binaryForms_neg_natCast_iff`.
 * `lcoeff_comp_subtype_mem_torusWeightSpace`: the functional `δ_{xᵈ}` has weight `d`.
 * `eq_zero_of_mem_torusWeightSpace_dual_binaryForms_of_apply_X_zero_pow_eq_zero`: a functional of
   weight `d` on `R_d` which vanishes at `xᵈ` is zero.
@@ -83,19 +85,6 @@ private theorem add_eq_of_mem_support {f : binaryForms R d} {s : Fin 2 →₀ �
     (hs : s ∈ (f : MvPolynomial (Fin 2) R).support) : s 0 + s 1 = d :=
   (mem_binaryForms.mp f.property).add_eq_of_mem_support hs
 
-/-- A binary form whose only monomial is `X i ^ d` is a multiple of it. -/
-private theorem eq_smul_X_pow {f : binaryForms R d} {i : Fin 2}
-    (hf : ∀ s ∈ (f : MvPolynomial (Fin 2) R).support, s = Finsupp.single i d) :
-    f = (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single i d) •
-      ⟨MvPolynomial.X i ^ d, mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow i d)⟩ := by
-  classical
-  refine Subtype.ext (MvPolynomial.ext _ _ fun s ↦ ?_)
-  rw [SetLike.val_smul, AddMonoidAlgebra.coeff_smul, smul_apply, MvPolynomial.coeff_X_pow]
-  by_cases hs : s = Finsupp.single i d
-  · simp [hs]
-  · rw [ite_eq_right hs, smul_zero]
-    exact MvPolynomial.notMem_support_iff.mp fun h ↦ hs (hf s h)
-
 /-- **The weights of the binary forms** of degree `d` lie between `-d` and `d`. -/
 theorem torusWeightSpace_binaryForms_eq_bot (hn : (d : ℤ) < |n|) :
     torusWeightSpace (R := R) (binaryForms R d) n = ⊥ := by
@@ -106,35 +95,54 @@ theorem torusWeightSpace_binaryForms_eq_bot (hn : (d : ℤ) < |n|) :
   have h₂ := add_eq_of_mem_support hs
   rcases abs_cases n with h | h <;> omega
 
+/-- **The weight spaces of the binary forms.** The vectors of weight `2i - d` in the binary forms of
+degree `d` are the multiples of the monomial `xᵈ⁻ⁱ yⁱ`. For `i > d` only the zero vector has this
+weight, and `binaryFormsMonomial R d i` is zero. -/
+theorem mem_torusWeightSpace_binaryForms_two_mul_sub_iff {i : ℕ} {f : binaryForms R d} :
+    f ∈ torusWeightSpace (R := R) (binaryForms R d) (2 * i - d) ↔
+      ∃ c : R, f = c • binaryFormsMonomial R d i := by
+  rcases lt_or_ge d i with hi | hi
+  · have hm : binaryFormsMonomial R d i = 0 :=
+      Subtype.ext (by
+        rw [coe_binaryFormsMonomial, polynomialMonomial_of_lt hi, ZeroMemClass.coe_zero])
+    rw [torusWeightSpace_binaryForms_eq_bot (by rw [lt_abs]; omega), hm]
+    simp
+  have hm : (binaryFormsMonomial R d i : MvPolynomial (Fin 2) R) =
+      MvPolynomial.monomial (Finsupp.single 0 (d - i) + Finsupp.single 1 i) 1 := by
+    rw [coe_binaryFormsMonomial, polynomialMonomial_eq_monomial hi]
+  refine ⟨fun hf ↦ ⟨(f : MvPolynomial (Fin 2) R).coeff
+    (Finsupp.single 0 (d - i) + Finsupp.single 1 i), Subtype.ext ?_⟩, ?_⟩
+  · rw [SetLike.val_smul, hm, MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
+    refine MvPolynomial.eq_monomial_of_support_subset_singleton fun s hs ↦ Finsupp.ext fun j ↦ ?_
+    have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
+    have h₂ := add_eq_of_mem_support hs
+    fin_cases j <;> simp <;> omega
+  · rintro ⟨c, rfl⟩
+    refine Submodule.smul_mem _ c (mem_torusWeightSpace_binaryForms_iff.mpr fun s hs ↦ ?_)
+    rw [hm] at hs
+    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hs)]
+    simp
+    omega
+
 /-- The vectors of weight `d` in the binary forms of degree `d` are the multiples of `yᵈ`. -/
 theorem mem_torusWeightSpace_binaryForms_natCast_iff {f : binaryForms R d} :
     f ∈ torusWeightSpace (R := R) (binaryForms R d) d ↔
       ∃ c : R, f = c • ⟨MvPolynomial.X 1 ^ d, X_one_pow_mem_binaryForms⟩ := by
-  refine ⟨fun hf ↦ ⟨_, eq_smul_X_pow (i := 1) fun s hs ↦ ?_⟩, ?_⟩
-  · have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
-    have h₂ := add_eq_of_mem_support hs
-    refine Finsupp.ext fun j ↦ ?_
-    fin_cases j <;> simp <;> omega
-  · rintro ⟨c, rfl⟩
-    refine Submodule.smul_mem _ c (mem_torusWeightSpace_binaryForms_iff.mpr fun s hs ↦ ?_)
-    simp only [MvPolynomial.X_pow_eq_monomial] at hs
-    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hs)]
-    simp
+  have h : binaryFormsMonomial R d d = ⟨MvPolynomial.X 1 ^ d, X_one_pow_mem_binaryForms⟩ :=
+    Subtype.ext (by rw [coe_binaryFormsMonomial, polynomialMonomial_self])
+  rw [← h, ← mem_torusWeightSpace_binaryForms_two_mul_sub_iff]
+  congr! 2
+  omega
 
 /-- The vectors of weight `-d` in the binary forms of degree `d` are the multiples of `xᵈ`. -/
 theorem mem_torusWeightSpace_binaryForms_neg_natCast_iff {f : binaryForms R d} :
     f ∈ torusWeightSpace (R := R) (binaryForms R d) (-d) ↔
       ∃ c : R, f = c • ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩ := by
-  refine ⟨fun hf ↦ ⟨_, eq_smul_X_pow (i := 0) fun s hs ↦ ?_⟩, ?_⟩
-  · have h₁ := mem_torusWeightSpace_binaryForms_iff.mp hf s hs
-    have h₂ := add_eq_of_mem_support hs
-    refine Finsupp.ext fun j ↦ ?_
-    fin_cases j <;> simp <;> omega
-  · rintro ⟨c, rfl⟩
-    refine Submodule.smul_mem _ c (mem_torusWeightSpace_binaryForms_iff.mpr fun s hs ↦ ?_)
-    simp only [MvPolynomial.X_pow_eq_monomial] at hs
-    rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hs)]
-    simp
+  have h : binaryFormsMonomial R d 0 = ⟨MvPolynomial.X 0 ^ d, X_zero_pow_mem_binaryForms⟩ :=
+    Subtype.ext (by rw [coe_binaryFormsMonomial, polynomialMonomial_zero_right])
+  rw [← h, ← mem_torusWeightSpace_binaryForms_two_mul_sub_iff]
+  congr! 2
+  omega
 
 /-- **The functional `δ_{xᵈ}` has weight `d`.** The functional on the binary forms of degree `d`
 which reads off the coefficient of `xᵈ` is a vector of weight `d` of the dual representation. -/

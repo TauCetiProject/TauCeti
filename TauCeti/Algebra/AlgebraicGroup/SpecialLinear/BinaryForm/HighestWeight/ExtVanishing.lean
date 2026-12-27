@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.HighestWeight.Vector
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
 import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.LinearAlgebra.Exact
@@ -50,6 +48,19 @@ universe u w
 
 attribute [local instance] polynomialComodule Comodule.dual
 
+/-- The weights of an extension of `R_a*` by `R_b` have absolute value at most `max a b`, over every
+commutative ring. -/
+private theorem weight_extension {R : Type u} [CommRing R] {E : Type*} [AddCommMonoid E]
+    [Module R E] [Comodule R (coordinateHopfAlgebra R 2) E] {a b : ℕ}
+    {f : Comodule.Hom R (coordinateHopfAlgebra R 2) (binaryForms R b) E}
+    {g : Comodule.Hom R (coordinateHopfAlgebra R 2) E (Dual R (binaryForms R a))}
+    (hfg : Function.Exact f g) {n : ℤ} (hn : (max a b : ℤ) < |n|) :
+    torusWeightSpace (R := R) E n = ⊥ :=
+  torusWeightSpace_eq_bot_of_exact hfg
+    (torusWeightSpace_binaryForms_eq_bot ((le_max_right _ _).trans_lt hn))
+    (torusWeightSpace_dual_eq_bot_iff.mpr
+      (torusWeightSpace_binaryForms_eq_bot (by simpa using ((le_max_left _ _).trans_lt hn))))
+
 variable {k : Type u} [Field k]
 
 section Extension
@@ -58,14 +69,6 @@ variable {E : Type*} [AddCommGroup E] [Module k E] [Comodule k (coordinateHopfAl
   {a b : ℕ}
   {f : Comodule.Hom k (coordinateHopfAlgebra k 2) (binaryForms k b) E}
   {g : Comodule.Hom k (coordinateHopfAlgebra k 2) E (Dual k (binaryForms k a))}
-
-/-- The weights of an extension of `R_a*` by `R_b` have absolute value at most `max a b`. -/
-private theorem weight_extension (hfg : Function.Exact f g) {n : ℤ}
-    (hn : (max a b : ℤ) < |n|) : torusWeightSpace (R := k) E n = ⊥ :=
-  torusWeightSpace_eq_bot_of_exact hfg
-    (torusWeightSpace_binaryForms_eq_bot ((le_max_right _ _).trans_lt hn))
-    (torusWeightSpace_dual_eq_bot_iff.mpr
-      (torusWeightSpace_binaryForms_eq_bot (by simpa using ((le_max_left _ _).trans_lt hn))))
 
 /-- An extension of `R_a*` by `R_b` has a section if `b ≤ a`. -/
 private theorem exists_section_of_le (hfg : Function.Exact f g)
@@ -127,22 +130,14 @@ theorem ext_one_dual_binaryForms_binaryForms_eq_zero
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _ |>.mp
       (hT.map_of_exact (forget₂ (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))
         (ModuleCat.{u} k))).exact
+  -- Composition and identities of finite comodules are those of comodule morphisms, by definition,
+  -- so the equations for `s` and `r` below are equations in the category.
   rcases le_total b a with h | h
   · obtain ⟨s, hs⟩ := exists_section_of_le hfg hg h
-    have hs' (y) : p.hom (s y) = y := by
-      rw [← Comodule.Hom.comp_apply, hs, Comodule.Hom.id_apply]
-    exact ⟨FGComoduleCat.ofHom s, ConcreteCategory.hom_ext _ _ fun y ↦
-      (ConcreteCategory.comp_apply _ _ y).trans <|
-        (congrArg p (FGComoduleCat.ofHom_apply s y)).trans <|
-          (hs' y).trans (ConcreteCategory.id_apply y).symm⟩
+    exact ⟨FGComoduleCat.ofHom s, ObjectProperty.hom_ext _ hs⟩
   · obtain ⟨r, hr⟩ := exists_retraction_of_le hf hfg h
-    have hr' (y) : r (i.hom y) = y := by
-      rw [← Comodule.Hom.comp_apply, hr, Comodule.Hom.id_apply]
     let sp := ShortComplex.Splitting.ofExactOfRetraction _ hT.exact (FGComoduleCat.ofHom r)
-      (ConcreteCategory.hom_ext _ _ fun y ↦
-        (ConcreteCategory.comp_apply _ _ y).trans <|
-          (FGComoduleCat.ofHom_apply r (i y)).trans <|
-            (hr' y).trans (ConcreteCategory.id_apply y).symm) hT.epi_g
+      (ObjectProperty.hom_ext _ hr) hT.epi_g
     exact ⟨sp.s, sp.s_g⟩
 
 end TauCeti.SpecialLinear
