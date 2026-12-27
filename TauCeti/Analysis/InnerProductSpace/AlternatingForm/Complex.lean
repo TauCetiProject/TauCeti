@@ -113,57 +113,19 @@ namespace TauCeti
 /-! ### Complex-valued forms as complexified `k`-vectors -/
 
 variable (V k) in
-/-- The real-linear map sending `x ∈ ⋀ᵏ V` to the complex-valued form `v ↦ ⟪x, v₁ ∧ ⋯ ∧ vₖ⟫`. -/
-private def ofRealAlternatingForm : ⋀[ℝ]^k V →ₗ[ℝ] V [⋀^Fin k]→L[ℝ] ℂ where
-  toFun x := ofRealCLM.compContinuousAlternatingMap (alternatingFormEquiv V k x)
-  map_add' x y := by
-    ext v
-    simp
-  map_smul' c x := by
-    ext v
-    simp
-
-private theorem ofRealAlternatingForm_apply (x : ⋀[ℝ]^k V) (v : Fin k → V) :
-    ofRealAlternatingForm V k x v = (⟪x, ιMulti ℝ k v⟫ : ℂ) := by
-  simp [ofRealAlternatingForm]
-
-/-- The form of `1 ⊗ a + I ⊗ b` is `α` when `a` and `b` represent the real and imaginary parts of
-`α`. -/
-private theorem liftBaseChange_ofRealAlternatingForm_re_add_im (α : V [⋀^Fin k]→L[ℝ] ℂ) :
-    (ofRealAlternatingForm V k).liftBaseChange ℂ
-        (1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
-          I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α)) = α := by
-  ext v
-  simp [ofRealAlternatingForm_apply, mul_comm I, Complex.re_add_im]
-
-private theorem liftBaseChange_ofRealAlternatingForm_bijective :
-    Function.Bijective ((ofRealAlternatingForm V k).liftBaseChange ℂ) := by
-  constructor
-  · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro u hu
-    obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
-    rw [LinearMap.mem_ker] at hu
-    -- Evaluating at `v`, the real and imaginary parts are `⟪a, ∧v⟫` and `⟪b, ∧v⟫`.
-    have hv (v : Fin k → V) : (⟪a, ιMulti ℝ k v⟫ : ℂ) + I * ⟪b, ιMulti ℝ k v⟫ = 0 := by
-      have := congrArg (fun α : V [⋀^Fin k]→L[ℝ] ℂ ↦ α v) hu
-      simpa [ofRealAlternatingForm_apply] using this
-    have ha : a = 0 := ext_inner_ιMulti fun v ↦ by simpa using congrArg Complex.re (hv v)
-    have hb : b = 0 := ext_inner_ιMulti fun v ↦ by simpa using congrArg Complex.im (hv v)
-    simp [ha, hb]
-  · exact fun α ↦ ⟨_, liftBaseChange_ofRealAlternatingForm_re_add_im α⟩
-
-variable (V k) in
 /-- **Complex-valued forms are complexified `k`-vectors.** The complex-linear equivalence
 `ℂ ⊗[ℝ] ⋀ᵏ V ≃ₗ[ℂ] V [⋀^Fin k]→L[ℝ] ℂ` complexifying `TauCeti.alternatingFormEquiv`: it sends
-`z ⊗ x` to the form `v ↦ z ⟪x, v₁ ∧ ⋯ ∧ vₖ⟫`. -/
+`z ⊗ x` to the form `v ↦ z ⟪x, v₁ ∧ ⋯ ∧ vₖ⟫`. It is the scalar extension of
+`TauCeti.alternatingFormEquiv` followed by `ContinuousAlternatingMap.complexificationEquiv`. -/
 def complexAlternatingFormEquiv : ℂ ⊗[ℝ] ⋀[ℝ]^k V ≃ₗ[ℂ] V [⋀^Fin k]→L[ℝ] ℂ :=
-  LinearEquiv.ofBijective _ liftBaseChange_ofRealAlternatingForm_bijective
+  (alternatingFormEquiv V k).baseChange ℝ ℂ _ _ ≪≫ₗ
+    ContinuousAlternatingMap.complexificationEquiv
 
 /-- The form of `z ⊗ x` evaluates on `(v₁, …, vₖ)` as `z ⟪x, v₁ ∧ ⋯ ∧ vₖ⟫`. -/
 @[simp]
 theorem complexAlternatingFormEquiv_tmul_apply (z : ℂ) (x : ⋀[ℝ]^k V) (v : Fin k → V) :
     complexAlternatingFormEquiv V k (z ⊗ₜ x) v = z * ⟪x, ιMulti ℝ k v⟫ := by
-  simp [complexAlternatingFormEquiv, ofRealAlternatingForm_apply]
+  simp [complexAlternatingFormEquiv, alternatingFormEquiv_apply]
 
 /-- On real `k`-vectors, the identification is the real one, `TauCeti.alternatingFormEquiv`,
 followed by the inclusion of real-valued forms. -/
@@ -179,8 +141,7 @@ theorem complexAlternatingFormEquiv_symm_apply (α : V [⋀^Fin k]→L[ℝ] ℂ)
     (complexAlternatingFormEquiv V k).symm α =
       1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
         I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α) := by
-  rw [LinearEquiv.symm_apply_eq]
-  exact (liftBaseChange_ofRealAlternatingForm_re_add_im α).symm
+  simp [complexAlternatingFormEquiv, ContinuousAlternatingMap.complexificationEquiv_symm_apply]
 
 /-! ### Types under the identification -/
 

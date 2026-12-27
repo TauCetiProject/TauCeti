@@ -81,7 +81,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_rTensor_convolutionAction_eq`: an element of `V ⊗ N`
   is determined by its images under the weight projections of `V`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
-  membership in a weight space.
+  membership in a weight space, and `TauCeti.DiagonalizableGroup.weightSpace_eq_top_iff_endOfPoint`:
+  the comodule has pure weight `x` exactly when the universal point acts by the scalar `x`.
 * `TauCeti.DiagonalizableGroup.map_mem_weightSpace`: a comodule morphism preserves weight vectors.
 * `TauCeti.DiagonalizableGroup.isStrict_iSup_weightSpace`: a comodule morphism is strict for the
   sums of weight submodules over sets of characters. For single characters this is
@@ -433,6 +434,21 @@ theorem mem_weightSpace_iff_endOfPoint {X' : Type*} [CommMonoid X']
   · intro h
     apply (TensorProduct.comm R V (MonoidAlgebra R X')).injective
     simpa only [TensorProduct.comm_tmul] using h
+
+/-- **A comodule has pure weight `x` exactly when the universal point acts on it by the scalar
+`x`.** -/
+theorem weightSpace_eq_top_iff_endOfPoint {X' : Type*} [CommMonoid X']
+    (π : C →ₐc[R] MonoidAlgebra R X') (x : X') :
+    weightSpace V π.toCoalgHom x = ⊤ ↔
+      Comodule.endOfPoint V π.toAlgHom = MonoidAlgebra.single x (1 : R) • LinearMap.id := by
+  simp only [Submodule.eq_top_iff', mem_weightSpace_iff_endOfPoint]
+  refine ⟨fun h ↦ TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_, fun h v ↦ ?_⟩
+  · have ht (b : MonoidAlgebra R X') : b ⊗ₜ[R] v = b • ((1 : MonoidAlgebra R X') ⊗ₜ[R] v) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [ht a, map_smul, map_smul, h, ht (MonoidAlgebra.single x 1), LinearMap.smul_apply,
+      LinearMap.id_apply]
+  · rw [h, LinearMap.smul_apply, LinearMap.id_apply, TensorProduct.smul_tmul', smul_eq_mul,
+      mul_one]
 
 /-- **A monoid-algebra point acts on the `x`-weight submodule by its value on `x`.**
 

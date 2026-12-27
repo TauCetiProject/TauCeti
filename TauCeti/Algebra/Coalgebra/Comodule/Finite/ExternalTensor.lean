@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
 
 /-!
 # External tensor products of finite comodules
@@ -19,6 +21,10 @@ natural in both comodule maps. The coaction is characterized by
 `TauCeti.Comodule.externalTensor_coact`, `of_coact`, and the `corestrict_obj_coact` formula from
 `TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic`; the underlying maps are ordinary
 tensor products.
+
+If the matrix coefficients of two families of comodules span `B` and `C`, those of the external
+tensor products of their members span `B ⊗[R] C`
+(`TauCeti.FGComoduleCat.iSup_matrixCoefficientSubmodule_externalTensor`).
 
 This construction needs neither multiplication on the coalgebras nor a field assumption.
 
@@ -118,5 +124,22 @@ theorem externalTensorBifunctor_map
     {P Q : FGComoduleCat.{u, v, x} R B × FGComoduleCat.{u, w, x} R C} (fg : P ⟶ Q) :
     (externalTensorBifunctor R B C).map fg = externalTensorMap fg.1 fg.2 :=
   (rfl)
+
+variable {R B C}
+
+/-- If the matrix coefficients of the members of a family `F` span `B`, and those of a family `G`
+span `C`, then the matrix coefficients of the external tensor products `F i ⊠ G j` span
+`B ⊗[R] C`. -/
+theorem iSup_matrixCoefficientSubmodule_externalTensor {ι κ : Type*}
+    {F : ι → FGComoduleCat.{u, v, x} R B} {G : κ → FGComoduleCat.{u, w, x} R C}
+    (hF : ⨆ i, Comodule.matrixCoefficientSubmodule (R := R) (C := B) (M := F i) = ⊤)
+    (hG : ⨆ j, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := G j) = ⊤) :
+    ⨆ p : ι × κ, Comodule.matrixCoefficientSubmodule (R := R) (C := B ⊗[R] C)
+      (M := externalTensor R B C (F p.1) (G p.2)) = ⊤ := by
+  rw [eq_top_iff, iSup_prod, ← TensorProduct.map₂_mk_top_top_eq_top, ← hF, ← hG,
+    Submodule.map₂_iSup_left]
+  refine iSup_mono fun i ↦ ?_
+  rw [Submodule.map₂_iSup_right]
+  exact iSup_mono fun j ↦ Comodule.map₂_matrixCoefficientSubmodule_le_externalTensor
 
 end TauCeti.FGComoduleCat

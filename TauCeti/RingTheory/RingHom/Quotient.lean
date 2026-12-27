@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.RingHomProperties
 public import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.TensorProduct.Quotient
@@ -18,7 +19,9 @@ property stable under base change, also when `IB` is presented as another ideal 
 (`RingHom.IsStableUnderBaseChange.quotientMap_of_eq_map`). This applies, in particular, to
 faithful flatness and finite presentation. If `A → C` is surjective with kernel `I`, then a map
 `C → B/IB` whose composite with `A → C` is `A → B → B/IB` inherits the same properties of `A → B`
-(`RingHom.IsStableUnderBaseChange.of_comp_eq`).
+(`RingHom.IsStableUnderBaseChange.of_comp_eq`). For étale homomorphisms the statement on
+`A/I → B/IB` holds also when `A` and `B` live in different universes
+(`RingHom.Etale.quotientMap`, `Algebra.Etale.quotient_map`).
 -/
 
 public section
@@ -70,3 +73,18 @@ theorem of_comp_eq
   exact hiso.2 _ e (hP.quotientMap_of_eq_map ψ hK hle hψ)
 
 end RingHom.IsStableUnderBaseChange
+
+/-- If `S` is étale over `R`, then `S ⧸ I S` is étale over `R ⧸ I` for every ideal `I` of `R`. -/
+instance Algebra.Etale.quotient_map {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.Etale R S] (I : Ideal R) : Algebra.Etale (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+  .of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).symm
+
+/-- If `f : R →+* S` is étale, then so is `R ⧸ I → S ⧸ J` for any ideal `J` equal to `I S`. Unlike
+in `RingHom.IsStableUnderBaseChange.quotientMap_of_eq_map`, the rings may live in different
+universes. -/
+theorem RingHom.Etale.quotientMap {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : f.Etale) {I : Ideal R} {J : Ideal S} (hJ : J = I.map f) {h : I ≤ J.comap f} :
+    (Ideal.quotientMap J f h).Etale := by
+  subst hJ
+  algebraize [f]
+  exact RingHom.etale_algebraMap.mpr (Algebra.Etale.quotient_map (S := S) I)
