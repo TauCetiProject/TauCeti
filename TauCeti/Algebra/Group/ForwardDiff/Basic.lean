@@ -183,17 +183,18 @@ theorem fwdDiff_iter_mem_of_forall_mem {f : M → G} {x h : M} {k : ℕ} (A : Ad
   rw [fwdDiff_iter_eq_sum_shift]
   exact A.sum_mem fun j hj ↦ A.zsmul_mem (hf j (Nat.le_of_lt_succ (Finset.mem_range.mp hj))) _
 
-section Ring
-
-variable {R : Type*} [Ring R]
-
 /-- A common divisor of the first `k + 1` values along a progression divides the order-`k`
 forward difference at its start. -/
-theorem dvd_fwdDiff_iter_of_forall_dvd {f : M → R} {x h : M} {k : ℕ} {d : R}
+theorem dvd_fwdDiff_iter_of_forall_dvd {R : Type*} [NonUnitalRing R]
+    {f : M → R} {x h : M} {k : ℕ} {d : R}
     (hd : ∀ n ≤ k, d ∣ f (x + n • h)) : d ∣ Δ_[h]^[k] f x := by
   obtain ⟨r, hr⟩ := fwdDiff_iter_mem_of_forall_mem (f := f) (x := x) (h := h) (k := k)
     (AddMonoidHom.mulLeft d).range fun n hn ↦ (hd n hn).imp fun _ he ↦ he.symm
   exact ⟨r, hr.symm⟩
+
+section Ring
+
+variable {R : Type*} [Ring R]
 
 /-- Differencing once advances the alternating iterated forward difference of a ring-valued
 function by one step. -/
