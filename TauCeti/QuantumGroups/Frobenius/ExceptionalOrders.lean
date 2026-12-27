@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.QuantumGroups.Frobenius.OrderData
 
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.QuantumGroups.Frobenius.FiniteType
 
 /-!
@@ -63,7 +64,8 @@ theorem not_nondivisible_and_not_lusztigConditions_iff_dynkinType (ht : t.Valid)
     ¬ A.normalizeSymmetrizer.Nondivisible (A.reducedOrder L) ∧ ¬ A.LusztigConditions L ↔
       ((∃ n, t = .B n ∨ t = .C n) ∨ t = .F4) ∧ A.reducedOrder L = 2 ∨
         t = .G2 ∧ A.reducedOrder L = 3 := by
-  rw [A.not_nondivisible_and_not_lusztigConditions_iff (isFiniteType_of_dynkinType e he)
+  rw [A.not_nondivisible_and_not_lusztigConditions_iff
+      (t.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e.toEmbedding (Matrix.ext he))
       (isIndecomposable_of_dynkinType ht e he),
     A.exists_normalizeSymmetrizer_symmetrizer_eq_iff ht e he]
   generalize A.reducedOrder L = L'
@@ -79,7 +81,7 @@ theorem not_lusztigConditions_iff_dynkinType (ht : t.Valid)
     ¬ A.LusztigConditions L ↔
       ((∃ n, t = .B n ∨ t = .C n) ∨ t = .F4) ∧ A.reducedOrder L = 2 ∨
         t = .G2 ∧ (A.reducedOrder L = 2 ∨ A.reducedOrder L = 3) := by
-  have hft := isFiniteType_of_dynkinType e he
+  have hft := t.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e.toEmbedding (Matrix.ext he)
   rcases L.eq_zero_or_pos with rfl | hL
   · simp [A.lusztigConditions_zero_of_isFiniteType hft, reducedOrder_def]
   have hL' := A.reducedOrder_pos hL

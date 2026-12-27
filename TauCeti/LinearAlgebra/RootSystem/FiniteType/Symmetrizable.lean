@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Indecomposable
 public import TauCeti.LinearAlgebra.RootSystem.LacingNumber
 
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
@@ -36,12 +37,10 @@ numbering of the indices.
 
 ## Main results
 
-* `Matrix.IsGeneralizedCartan.connected_diagramGraph_iff`: on a finite index type, the diagram of a
-  generalized Cartan matrix is connected if and only if the index type is nonempty and the matrix is
+* `TauCeti.isIndecomposable_of_dynkinType`: a matrix which has a valid Dynkin type is
   indecomposable.
-* `TauCeti.isFiniteType_of_dynkinType`, `TauCeti.isIndecomposable_of_dynkinType` and
-  `TauCeti.IsFiniteType.exists_dynkinType`: the nonempty indecomposable matrices of finite type are
-  those which have a valid Dynkin type.
+* `TauCeti.IsFiniteType.exists_dynkinType`: a nonempty indecomposable matrix of finite type has a
+  valid Dynkin type.
 * `TauCeti.SymmetrizableDatum.normalizeSymmetrizer_symmetrizer_eq_rootLength`: the normalized
   symmetrizer of a datum of a given valid Dynkin type consists of its relative squared root lengths.
 * `TauCeti.SymmetrizableDatum.exists_normalizeSymmetrizer_symmetrizer_eq_iff`: the values of the
@@ -59,38 +58,11 @@ section Matrix
 
 variable {B : Type*} {M : Matrix B B ℤ}
 
-/-- On a finite index type, the diagram of a generalized Cartan matrix is connected if and only if
-the index type is nonempty and the matrix is indecomposable. -/
-theorem _root_.Matrix.IsGeneralizedCartan.connected_diagramGraph_iff [Finite B]
-    (hM : M.IsGeneralizedCartan) :
-    (diagramGraph M).Connected ↔ Nonempty B ∧ M.IsIndecomposable := by
-  rw [SimpleGraph.connected_iff, and_comm, Matrix.isIndecomposable_iff_reflTransGen]
-  refine and_congr_right fun _ ↦ ⟨fun hpre i j ↦ ?_, fun hind i j ↦ ?_⟩
-  · obtain ⟨w⟩ := hpre i j
-    induction w with
-    | nil => exact .refl
-    | @cons u v z hadj _ ih =>
-      exact Relation.ReflTransGen.head (diagramGraph_adj.mp hadj).2.1 ih
-  · induction hind i j with
-    | refl => exact .refl _
-    | @tail k l _ hkl ih =>
-      rcases eq_or_ne k l with rfl | hne
-      · exact ih
-      · exact ih.trans (SimpleGraph.Adj.reachable
-          (diagramGraph_adj.mpr ⟨hne, hkl, (hM.zero_comm k l).not.mp hkl⟩))
-
-/-- A matrix which is the transpose of `t.cartanMatrix`, up to a numbering of the indices, is of
-finite type. -/
-theorem isFiniteType_of_dynkinType {t : DynkinType} (e : B ≃ Fin t.rank)
-    (he : ∀ i j, M i j = t.cartanMatrix (e j) (e i)) : IsFiniteType M := by
-  rw [show M = t.cartanMatrix.transpose.submatrix e e from Matrix.ext he]
-  exact (DynkinType.isFiniteType_cartanMatrix t).transpose.submatrix e.injective
-
 /-- A matrix which is the transpose of `t.cartanMatrix`, up to a numbering of the indices, for a
 valid Dynkin type `t`, is indecomposable. -/
 theorem isIndecomposable_of_dynkinType {t : DynkinType} (ht : t.Valid) (e : B ≃ Fin t.rank)
     (he : ∀ i j, M i j = t.cartanMatrix (e j) (e i)) : M.IsIndecomposable := by
-  have hft := isFiniteType_of_dynkinType e he
+  have hft := t.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e.toEmbedding (Matrix.ext he)
   have := hft.finite
   refine (hft.isGeneralizedCartan.connected_diagramGraph_iff.mp ?_).2
   rw [show M = t.cartanMatrix.transpose.submatrix e e from Matrix.ext he,
