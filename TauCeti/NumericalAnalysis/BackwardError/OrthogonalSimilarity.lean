@@ -63,8 +63,10 @@ theorem exists_eq_conj_of_two_sided_step
   let E := Pᴴ * (B' - P * B * Pᴴ) * P
   refine ⟨E, ?_, ?_⟩
   · have he : P * E * Pᴴ = B' - P * B * Pᴴ := by
-      exact (Unitary.conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) ⟨P, hP⟩).apply_symm_apply
-        (B' - P * B * Pᴴ)
+      simpa only [E, Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_symm_apply,
+        Subtype.coe_mk, Matrix.star_eq_conjTranspose] using
+        (Unitary.conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) ⟨P, hP⟩).apply_symm_apply
+          (B' - P * B * Pᴴ)
     rw [Matrix.mul_add, Matrix.add_mul, he, add_sub_cancel]
   have hright : K * ‖C‖ ≤ (K + K ^ 2) * ‖B‖ := by
     rcases le_total 0 K with hK | hK
