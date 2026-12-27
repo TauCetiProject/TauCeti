@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
+import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
 # The coprime standard blocks are the ones whose endomorphism ring is a domain
@@ -63,33 +64,31 @@ theorem not_noZeroDivisors_end_standardBlock [NeZero r] (hσπ : σ π = π)
   set D := standardBlock σ hπ s r
   set e : D := Pi.single 0 1
   have he : D.frobenius^[r] e = π ^ s • e := standardBlock_frobenius_iterate_rank_single_zero
-  obtain ⟨w, hw0, hw⟩ := exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hm hn
+  obtain ⟨w, hw0, hw⟩ : ∃ w : D, w ≠ 0 ∧ D.frobenius^[n] w = π ^ m • w :=
+    exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hm hn
   have hwr : D.frobenius^[r] w = π ^ s • w := by
     have h := LinearMap.iterate_mul_apply_eq_zpow_smul (by simpa using hσπ) hw d
     rwa [mul_comm n d, ← hn, mul_comm m, ← hm] at h
   have hur : D.frobenius^[r] (D.frobenius^[n] e - π ^ m • e) =
       π ^ s • (D.frobenius^[n] e - π ^ m • e) := by
-    rw [iterate_map_sub, ← iterate_add_apply, add_comm, iterate_add_apply, he,
-      frobenius_iterate_smul, frobenius_iterate_smul, hfix, hfix, he, smul_sub,
-      smul_comm (π ^ m)]
+    simp [iterate_map_sub, (Commute.iterate_iterate_self D.frobenius r n).eq e, he, hfix,
+      frobenius_iterate_smul, smul_sub, smul_comm (π ^ m)]
   let f : End D := .of (standardBlockLift w hwr)
   let g : End D := .of (standardBlockLift _ hur)
   have hf : f.asHom.hom e = w := standardBlockLift_hom_single_zero w hwr
   have hg : g.asHom.hom e = D.frobenius^[n] e - π ^ m • e := standardBlockLift_hom_single_zero _ hur
+  have hfn : f.asHom.hom (D.frobenius^[n] e) = π ^ m • w := by
+    rw [Hom.hom_frobenius_iterate, hf, hw]
   have hfg : f * g = 0 := standardBlock_end_ext (by
-    rw [End.mul_asHom, hom_comp, LinearMap.comp_apply, hg, map_sub, map_smul,
-      Hom.hom_frobenius_iterate, hf, hw, sub_self, End.zero_asHom, hom_zero,
-      LinearMap.zero_apply])
+    rw [End.mul_asHom, hom_comp, LinearMap.comp_apply, hg]
+    simp [hf, hfn])
   rcases mul_eq_zero.1 hfg with h | h
-  · exact hw0 (by rw [← hf, h, End.zero_asHom, hom_zero, LinearMap.zero_apply])
+  · exact hw0 (by simp [← hf, h])
   · -- `Φ ^ n e_0 = e_n` is not a multiple of `e_0`, because `0 < n < r`.
-    rw [h, End.zero_asHom, hom_zero, LinearMap.zero_apply, eq_comm, sub_eq_zero,
-      standardBlock_frobenius_iterate_single_zero ⟨n, hnr⟩] at hg
     have hne : (⟨n, hnr⟩ : Fin r) ≠ 0 := fun h => hn0.ne' (congrArg Fin.val h)
-    have h1 := congrFun hg ⟨n, hnr⟩
-    rw [Pi.single_eq_same, Pi.smul_apply, show e ⟨n, hnr⟩ = 0 from Pi.single_eq_of_ne hne 1,
-      smul_zero] at h1
-    exact one_ne_zero h1
+    have h0 : D.frobenius^[n] e = π ^ m • e := sub_eq_zero.1 (hg.symm.trans (by simp [h]))
+    rw [standardBlock_frobenius_iterate_single_zero ⟨n, hnr⟩, Pi.smul_single_one] at h0
+    simpa [hne] using Pi.single_eq_single_iff.1 h0
 
 /-- **The endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r` are coprime**, for
 `r > 0`, if `σ` fixes a uniformizer `π` of a discrete valuation of rank one which it preserves. It

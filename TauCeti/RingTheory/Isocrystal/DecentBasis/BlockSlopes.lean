@@ -212,8 +212,8 @@ theorem hasBlockSlopes_zero_iff : Φ.HasBlockSlopes π 0 ↔ Subsingleton V := b
   refine ⟨fun ⟨e, _⟩ => e.repr.toEquiv.subsingleton, fun _ => ⟨Basis.empty V, fun q => ?_⟩⟩
   exact isEmptyElim q
 
-/-- If an injective map has block slopes `S` with respect to `0`, then all these slopes are `0`, and
-the map has block slopes `S` with respect to every `π`. -/
+/-- If an injective map has block slopes `S` with respect to `0`, then it has block slopes `S` with
+respect to every `π`. -/
 theorem HasBlockSlopes.of_zero (hΦ : Injective Φ) (h : Φ.HasBlockSlopes 0 S) (π : L) :
     Φ.HasBlockSlopes π S := by
   obtain ⟨e, he⟩ := h

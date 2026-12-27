@@ -54,17 +54,16 @@ theorem exists_eq_singleton_of_simple [Simple D] (h : D.frobenius.HasBlockSlopes
   obtain ⟨e⟩ := (nonempty_iso_standardBlockSum_iff (hπ := hπ)).2 h
   let B := bicone fun q : S => standardBlock σ hπ (q : ℚ).num (q : ℚ).den
   have : Simple B.pt := Simple.of_iso e.symm
-  have hB (q : S) : 𝟙 (standardBlock σ hπ (q : ℚ).num (q : ℚ).den) ≠ 0 := fun h0 => by
-    have := (isZero_iff_subsingleton _).1 ((Limits.IsZero.iff_id_eq_zero _).2 h0)
+  have hB (q : S) : ¬Limits.IsZero (standardBlock σ hπ (q : ℚ).num (q : ℚ).den) := fun h0 => by
+    have := (isZero_iff_subsingleton _).1 h0
     exact (q : ℚ).den_ne_zero ((finrank_standardBlock σ hπ (q : ℚ).num _).symm.trans
       Module.finrank_zero_of_subsingleton)
   -- Each summand inclusion is a nonzero monomorphism into a simple object, so it is invertible.
   have hι (q : S) : IsIso (B.ι q) := (Simple.mono_isIso_iff_nonzero _).2 fun h0 =>
-    hB q (by rw [← Limits.bicone_ι_π_self B q, h0, Limits.zero_comp])
+    hB q (.of_mono_eq_zero (B.ι q) h0)
   -- The composite of an inclusion with the projection to another summand is zero.
-  have hsub : Subsingleton S := ⟨fun p q => by_contra fun hpq => hB q (by
-    rw [← Limits.bicone_ι_π_self B q, (cancel_epi (B.ι p)).1
-      ((Limits.bicone_ι_π_ne B hpq).trans Limits.comp_zero.symm), Limits.comp_zero])⟩
+  have hsub : Subsingleton S := ⟨fun p q => by_contra fun hpq =>
+    hB q (.of_epi_eq_zero (B.ι p ≫ B.π q) (Limits.bicone_ι_π_ne B hpq))⟩
   have : Nontrivial D := ((simple_iff D).1 ‹_›).1
   have hS : S ≠ 0 := fun h0 =>
     not_subsingleton D (LinearMap.hasBlockSlopes_zero_iff.1 (h0 ▸ h))
