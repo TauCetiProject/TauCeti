@@ -49,11 +49,9 @@ the identity for `x`, over every commutative ring in which `det M` is a unit.
   ring, for every `x`, when `det (A Aᵀ)` is a unit.
 * `Matrix.sum_plucker_sq_mul_prod_eq`: the determinantal identity for every matrix over a linearly
   ordered field, such as `ℝ`.
-* `Matrix.plucker_sq_eq_det_mul_transpose`: the squared maximal minor of `A` on the columns `s` is
-  the Gram determinant `det (A_s A_sᵀ)`, which needs no order on the rows or the columns.
-* `Matrix.det_mul_transpose_eq_sum_powersetCard` and
-  `Matrix.sum_powersetCard_det_mul_prod_eq`: the Cauchy–Binet formula and the determinantal
-  identity in these terms, for rows and columns indexed by arbitrary finite types.
+* `Matrix.sum_powersetCard_det_mul_prod_eq`: the determinantal identity in terms of the Gram
+  determinants `det (A_B A_Bᵀ)` of the rows restricted to `B`, for rows and columns indexed by
+  arbitrary finite types.
 
 ## References
 
@@ -227,54 +225,7 @@ theorem sum_plucker_sq_mul_prod_eq {K : Type*} [Field K] [LinearOrder K] [IsStri
 
 /-! ### Arbitrary finite index types -/
 
-omit [Fintype E] in
-/-- The square of the maximal minor of `A` on a set `s` of columns is the Gram determinant
-`det (A_s A_sᵀ)`, where `A_s` consists of the columns of `A` in `s`. -/
-theorem plucker_sq_eq_det_mul_transpose {R : Type*} [CommRing R] (A : Matrix (Fin p) E R)
-    (s : Set.powersetCard E p) :
-    plucker A.row s ^ 2 =
-      (A.submatrix id (fun e : (s : Finset E) ↦ (e : E)) *
-        (A.submatrix id (fun e : (s : Finset E) ↦ (e : E)))ᵀ).det := by
-  let c : Fin p ≃ (s : Finset E) := ((s : Finset E).orderIsoOfFin s.property).toEquiv
-  have hc : (Matrix.of fun i j ↦ A.row i (ofFinEmbEquiv.symm s j)) =
-      (A.submatrix id (fun e : (s : Finset E) ↦ (e : E))).submatrix id c := by
-    ext i j
-    simp only [of_apply, row_apply, submatrix_apply, id_eq, ofFinEmbEquiv_symm_apply]
-    exact congrArg (A i) (Finset.coe_orderIsoOfFin_apply _ _ _).symm
-  rw [plucker_apply, hc, sq]
-  nth_rw 2 [← det_transpose]
-  rw [← det_mul, transpose_submatrix, submatrix_mul_equiv, submatrix_id_id]
-
 variable {m F : Type*} [Fintype m] [DecidableEq m] [Fintype F]
-
-/-- A sum over the `p`-element sets of columns weighted by squared maximal minors, in terms of Gram
-determinants. The right side involves neither the enumeration `r` of the rows nor the order on the
-columns. -/
-private theorem sum_plucker_sq_mul_eq_sum_powersetCard {R : Type*} [CommRing R]
-    [LinearOrder F] (A : Matrix m F R) (r : Fin (Fintype.card m) ≃ m) (f : Finset F → R) :
-    ∑ s : Set.powersetCard F (Fintype.card m), plucker (A.submatrix r id).row s ^ 2 * f s =
-      ∑ B ∈ Finset.powersetCard (Fintype.card m) univ,
-        (A.submatrix id (fun e : B ↦ (e : F)) * (A.submatrix id (fun e : B ↦ (e : F)))ᵀ).det *
-          f B := by
-  refine sum_bij (fun s _ ↦ (s : Finset F))
-    (fun s _ ↦ mem_powersetCard.2 ⟨subset_univ _, s.property⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
-    (fun B hB ↦ ⟨⟨B, (mem_powersetCard.1 hB).2⟩, mem_univ _, rfl⟩) fun s _ ↦ ?_
-  rw [plucker_sq_eq_det_mul_transpose, ← det_submatrix_equiv_self r, transpose_submatrix,
-    submatrix_submatrix, submatrix_mul _ _ r id r Function.bijective_id]
-  simp only [transpose_submatrix, submatrix_submatrix, Function.comp_id, Function.id_comp]
-
-/-- **The Cauchy–Binet formula for a Gram determinant**, for rows and columns indexed by arbitrary
-finite types: `det (A Aᵀ)` is the sum of the Gram determinants `det (A_B A_Bᵀ)` over the sets `B`
-of as many columns as there are rows, where `A_B` consists of the columns of `A` in `B`. -/
-theorem det_mul_transpose_eq_sum_powersetCard {R : Type*} [CommRing R] (A : Matrix m F R) :
-    (A * Aᵀ).det = ∑ B ∈ Finset.powersetCard (Fintype.card m) (univ : Finset F),
-      (A.submatrix id (fun e : B ↦ (e : F)) * (A.submatrix id (fun e : B ↦ (e : F)))ᵀ).det := by
-  let := LinearOrder.lift' (Fintype.equivFin F) (Fintype.equivFin F).injective
-  let r := (Fintype.equivFin m).symm
-  have h := sum_plucker_sq_mul_eq_sum_powersetCard A r fun _ ↦ 1
-  simp only [mul_one] at h
-  rw [← h, ← det_mul_transpose_eq_sum_plucker_sq, transpose_submatrix,
-    ← submatrix_mul _ _ _ _ _ Function.bijective_id, det_submatrix_equiv_self]
 
 /-- **The determinantal identity for projections**, for rows and columns indexed by arbitrary finite
 types. For a matrix `A` over a linearly ordered field `K`, every set `S` of columns and every

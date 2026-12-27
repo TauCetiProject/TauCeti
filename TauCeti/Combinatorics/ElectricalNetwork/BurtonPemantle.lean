@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
-public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 public import TauCeti.Probability.Determinantal.BasisMeasure
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # The transfer-current theorem
@@ -92,15 +90,11 @@ theorem ust_eq_map_basisMeasure (O : DoubledQuiver.Orientation N.graph) (z : V) 
       (A.submatrix id (fun d : s.val => d.val) * (A.submatrix id (fun d : s.val => d.val))ᵀ).det =
         if s.val.image (fun d => d.val.edge) ∈ N.graph.spanningTrees then
           ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e else 0 := by
-    rw [← plucker_groundedIncMatrix_sq N O z r s, plucker_sq_eq_det_mul_transpose,
-      ← det_submatrix_equiv_self r, submatrix_mul _ _ r id r Function.bijective_id]
-    simp only [A, transpose_submatrix, submatrix_submatrix, Function.comp_id, Function.id_comp]
+    rw [← plucker_groundedIncMatrix_sq N O z r s, plucker_sq_eq_det_mul_transpose]
   rw [basisMeasure_eq_sum, ← Measure.mapₗ_apply_of_measurable (measurable_of_finite _), map_sum,
     ust_eq_sum, ← rootedForests_singleton z, ← sum_powersetCard_ite_mem_rootedForests O _ hk,
-    rootedForests_singleton]
-  refine sum_bij (fun s _ => s.val) (fun s _ => mem_powersetCard.2 ⟨subset_univ _, s.property⟩)
-    (fun _ _ _ _ h => Subtype.ext h)
-    (fun B hB => ⟨⟨B, (mem_powersetCard.1 hB).2⟩, mem_univ _, rfl⟩) fun s _ => ?_
+    rootedForests_singleton, ← Set.powersetCard.sum_eq_sum_powersetCard_univ]
+  refine sum_congr rfl fun s _ => ?_
   rw [hweight, det_groundedIncMatrix_mul_transpose, map_smul,
     Measure.mapₗ_apply_of_measurable (measurable_of_finite _),
     Measure.map_dirac' (measurable_of_finite _)]

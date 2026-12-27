@@ -40,8 +40,8 @@ theorem basisMeasure_fin_zero {E : Type*} [Finite E] (A : Matrix (Fin 0) E ℝ) 
   cases nonempty_fintype E
   simp [basisMeasure_eq_sum]
 
-/-- For a matrix without rows, the determinantal formula in generating form reads
-`∏_{e ∈ S} x_e = det (diag x)_{S, S}`. -/
+/-- For a matrix without rows, the expectation of `∏_{e ∈ S} ([e ∈ B] + x_e)` over the random basis
+`B` is `∏_{e ∈ S} x_e`. -/
 theorem integral_basisMeasure_fin_zero {E : Type*} [Finite E] [DecidableEq E]
     (A : Matrix (Fin 0) E ℝ) (S : Finset E) (x : E → ℝ) :
     ∫ B, ∏ e ∈ S, ((if e ∈ B then 1 else 0) + x e) ∂A.basisMeasure = ∏ e ∈ S, x e := by
@@ -51,6 +51,9 @@ theorem integral_basisMeasure_fin_zero {E : Type*} [Finite E] [DecidableEq E]
 
 /-- The matrix with the single row `(1, 1)`. -/
 def oneRow : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
+
+/-- The entries of `oneRow`. -/
+theorem oneRow_def : oneRow = !![1, 1] := (rfl)
 
 private theorem transpose_oneRow : oneRowᵀ = !![1; 1] := by
   ext i j
@@ -84,6 +87,9 @@ theorem basisMeasure_oneRow_zero_and_one :
 
 /-- The matrix with columns `δ₀`, `δ₁`, `δ₂` and `δ₀ + δ₁ + δ₂`. Any three of them are a basis. -/
 def threeRows : Matrix (Fin 3) (Fin 4) ℝ := !![1, 0, 0, 1; 0, 1, 0, 1; 0, 0, 1, 1]
+
+/-- The entries of `threeRows`. -/
+theorem threeRows_def : threeRows = !![1, 0, 0, 1; 0, 1, 0, 1; 0, 0, 1, 1] := (rfl)
 
 private theorem transpose_threeRows :
     threeRowsᵀ = !![1, 0, 0; 0, 1, 0; 0, 0, 1; 1, 1, 1] := by
@@ -122,13 +128,6 @@ theorem threeRows_projection :
   ext i j
   fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_three]
 
-/-- The Gram matrix of the columns in `B`, as a sum over `B`. -/
-private theorem submatrix_mul_transpose_apply {m E : Type*} (A : Matrix m E ℝ) (B : Finset E)
-    (i j : m) : (A.submatrix id (fun e : B ↦ (e : E)) *
-      (A.submatrix id (fun e : B ↦ (e : E)))ᵀ) i j = ∑ e ∈ B, A i e * A j e := by
-  rw [Matrix.mul_apply]
-  exact sum_coe_sort B fun e ↦ A i e * A j e
-
 /-- The basis `{0, 1, 2}` of `threeRows` has probability `1/4`. -/
 theorem basisMeasure_threeRows_zero_one_two :
     threeRows.basisMeasure.real {{0, 1, 2}} = 1 / 4 := by
@@ -155,6 +154,9 @@ theorem basisMeasure_threeRows_zero_and_one :
 
 /-- The matrix with two equal rows `(1, 1)`. -/
 def equalRows : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1; 1, 1]
+
+/-- The entries of `equalRows`. -/
+theorem equalRows_def : equalRows = !![1, 1; 1, 1] := (rfl)
 
 /-- The rows of `equalRows` are linearly dependent, so its determinantal measure is zero. -/
 theorem basisMeasure_equalRows : equalRows.basisMeasure = 0 := by

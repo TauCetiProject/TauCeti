@@ -9,10 +9,10 @@ public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
-import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
-import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Gram.Determinant
 
 /-!
 # The determinantal measure on the bases of a real matrix
@@ -50,6 +50,8 @@ random basis of its weighted grounded incidence matrix.
 * `Matrix.integral_basisMeasure_prod_add_eq_det`: the generating form of the determinantal formula.
 * `Matrix.basisMeasure_real_subset_eq_det`, `Matrix.basisMeasure_real_disjoint_eq_det`: the
   probabilities that the random basis contains, and that it avoids, a set of columns.
+* `Matrix.basisMeasure_real_subset_eq_det_of_nonempty`: the first of them for a nonempty set of
+  columns of any real matrix.
 * `Matrix.basisMeasure_real_mem`, `Matrix.basisMeasure_real_mem_and_mem`: the cases of one and of
   two columns.
 * `Matrix.basisMeasure_real_union_subset_le`: disjoint sets of columns are negatively correlated.
@@ -69,31 +71,6 @@ open Finset MeasureTheory TauCeti
 namespace Matrix
 
 variable {m E : Type*} [Fintype m] [DecidableEq m]
-
-/-- The Gram determinant `det (A_B A_Bᵀ)` of the columns in `B` is nonnegative. -/
-private theorem det_submatrix_mul_transpose_nonneg (A : Matrix m E ℝ) (B : Finset E) :
-    0 ≤ (A.submatrix id (fun e : B ↦ (e : E)) * (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det :=
-  det_mul_transpose_nonneg _
-
-/-- For a set `B` of as many columns as there are rows, the Gram determinant `det (A_B A_Bᵀ)` is
-positive exactly when the columns in `B` are linearly independent. -/
-private theorem det_submatrix_mul_transpose_pos_iff (A : Matrix m E ℝ) {B : Finset E}
-    (hB : #B = Fintype.card m) :
-    0 < (A.submatrix id (fun e : B ↦ (e : E)) *
-        (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det ↔ LinearIndepOn ℝ A.col (B : Set E) := by
-  classical
-  let r : m ≃ B := Fintype.equivOfCardEq (by simp [hB])
-  -- Index the columns in `B` by the rows: linear independence of the rows and of the columns of
-  -- the resulting square matrix agree.
-  set M : Matrix m m ℝ := A.submatrix id fun i ↦ (r i : E)
-  have hM : A.submatrix id (fun e : B ↦ (e : E)) * (A.submatrix id (fun e : B ↦ (e : E)))ᵀ =
-      M * Mᵀ := by
-    rw [show M = (A.submatrix id fun e : B ↦ (e : E)).submatrix id r from rfl,
-      transpose_submatrix (A.submatrix id fun e : B ↦ (e : E)), submatrix_mul_equiv,
-      submatrix_id_id]
-  rw [hM, det_mul_transpose_pos_iff, linearIndependent_row_iff_isUnit,
-    ← linearIndependent_col_iff_isUnit]
-  exact linearIndependent_equiv r (f := fun e : B ↦ A.col e)
 
 section Def
 
@@ -128,26 +105,18 @@ rows. -/
 theorem ae_basisMeasure_card_eq (A : Matrix m E ℝ) :
     ∀ᵐ B ∂A.basisMeasure, #B = Fintype.card m := by
   rw [basisMeasure_def]
-  exact finiteBoltzmannMeasure_compl_eq_zero _ _
+  exact ae_iff.2 (finiteBoltzmannMeasure_compl_eq_zero _ _)
 
 /-- A set of columns whose number is not that of the rows has probability `0`. -/
 @[simp]
 theorem basisMeasure_real_singleton_of_card_ne (A : Matrix m E ℝ) {B : Finset E}
     (hB : #B ≠ Fintype.card m) : A.basisMeasure.real {B} = 0 := by
   rw [measureReal_def, measure_mono_null (Set.singleton_subset_iff.2 hB)
-    A.ae_basisMeasure_card_eq, ENNReal.toReal_zero]
+    (ae_iff.1 A.ae_basisMeasure_card_eq), ENNReal.toReal_zero]
 
 end Def
 
 variable [Fintype E]
-
-omit [DecidableEq m] in
-/-- The sets of as many columns as there are rows, as a finite set. -/
-private theorem toFinset_setOf_card_eq :
-    (Set.toFinite {B : Finset E | #B = Fintype.card m}).toFinset =
-      powersetCard (Fintype.card m) univ := by
-  ext B
-  simp
 
 /-- The determinantal measure is the sum over the sets `B` of as many columns as there are rows of
 the Dirac masses at `B`, weighted by `det (A_B A_Bᵀ) / det (A Aᵀ)`. -/
@@ -155,7 +124,7 @@ theorem basisMeasure_eq_sum (A : Matrix m E ℝ) :
     A.basisMeasure = ∑ B ∈ powersetCard (Fintype.card m) univ,
       ENNReal.ofReal ((A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det) • Measure.dirac B := by
-  rw [basisMeasure_def, finiteBoltzmannMeasure_def, toFinset_setOf_card_eq,
+  rw [basisMeasure_def, finiteBoltzmannMeasure_def, Set.Finite.toFinset_ofPred, univ_filter_card_eq,
     ← det_mul_transpose_eq_sum_powersetCard]
 
 /-- **The expectation under the determinantal measure**: the integral of a function `f` of sets of
@@ -167,18 +136,20 @@ theorem integral_basisMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace �
       ((A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det) • f B := by
   rw [basisMeasure_def, integral_finiteBoltzmannMeasure _ fun B _ ↦
-    A.det_submatrix_mul_transpose_nonneg B, toFinset_setOf_card_eq,
+    det_mul_transpose_nonneg _, Set.Finite.toFinset_ofPred, univ_filter_card_eq,
     ← det_mul_transpose_eq_sum_powersetCard]
 
 /-- A set `B` of as many columns as there are rows has probability `det (A_B A_Bᵀ) / det (A Aᵀ)`
 under the determinantal measure. -/
+@[simp]
 theorem basisMeasure_real_singleton (A : Matrix m E ℝ) {B : Finset E}
     (hB : #B = Fintype.card m) :
     A.basisMeasure.real {B} = (A.submatrix id (fun e : B ↦ (e : E)) *
       (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det / (A * Aᵀ).det := by
   rw [measureReal_def, basisMeasure_def, finiteBoltzmannMeasure_singleton _ _ (by exact hB),
-    toFinset_setOf_card_eq, ← det_mul_transpose_eq_sum_powersetCard, ENNReal.toReal_ofReal]
-  exact div_nonneg (A.det_submatrix_mul_transpose_nonneg B) (det_mul_transpose_nonneg A)
+    Set.Finite.toFinset_ofPred, univ_filter_card_eq, ← det_mul_transpose_eq_sum_powersetCard,
+    ENNReal.toReal_ofReal]
+  exact div_nonneg (det_mul_transpose_nonneg _) (det_mul_transpose_nonneg A)
 
 section Finite
 
@@ -196,11 +167,12 @@ theorem basisMeasure_real_singleton_pos_iff (A : Matrix m E ℝ) {B : Finset E} 
   · have hle : (A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det ≤ (A * Aᵀ).det := by
       rw [det_mul_transpose_eq_sum_powersetCard A]
-      exact single_le_sum (fun B' _ ↦ A.det_submatrix_mul_transpose_nonneg B')
+      exact single_le_sum (fun (B' : Finset E) _ ↦
+        det_mul_transpose_nonneg (A.submatrix id fun e : B' ↦ (e : E)))
         (mem_powersetCard.2 ⟨subset_univ B, hB⟩)
     rw [basisMeasure_real_singleton A hB, ← A.det_submatrix_mul_transpose_pos_iff hB]
     refine ⟨fun h ↦ ⟨hB, ?_⟩, fun h ↦ div_pos h.2 (h.2.trans_le hle)⟩
-    exact (A.det_submatrix_mul_transpose_nonneg B).lt_of_ne' (div_ne_zero_iff.1 h.ne').1
+    exact (det_mul_transpose_nonneg _).lt_of_ne' (div_ne_zero_iff.1 h.ne').1
   · simp [hB]
 
 /-- Under the determinantal measure, the random columns are linearly independent. -/
@@ -216,8 +188,8 @@ theorem isProbabilityMeasure_basisMeasure {A : Matrix m E ℝ} (hA : LinearIndep
   cases nonempty_fintype E
   rw [basisMeasure_def]
   refine isProbabilityMeasure_finiteBoltzmannMeasure _
-    (fun B _ ↦ A.det_submatrix_mul_transpose_nonneg B) ?_
-  rw [toFinset_setOf_card_eq, ← det_mul_transpose_eq_sum_powersetCard]
+    (fun B _ ↦ det_mul_transpose_nonneg _) ?_
+  rw [Set.Finite.toFinset_ofPred, univ_filter_card_eq, ← det_mul_transpose_eq_sum_powersetCard]
   exact det_mul_transpose_pos_iff.2 hA
 
 /-- The determinantal measure of `A` is the zero measure exactly when the rows of `A` are linearly
@@ -287,6 +259,20 @@ theorem basisMeasure_real_disjoint_eq_det {A : Matrix m E ℝ} (hA : LinearIndep
   rw [prod_boole]
   simp [Set.indicator_apply, disjoint_left]
 
+/-- **The determinantal formula for a nonempty set of columns** of any real matrix `A`: the random
+basis contains `S` with probability `det Q_{S, S}`, where `Q = Aᵀ (A Aᵀ)⁻¹ A`. When the rows of `A`
+are linearly dependent both sides are `0`; for `S = ∅` the minor would be `1`. -/
+theorem basisMeasure_real_subset_eq_det_of_nonempty (A : Matrix m E ℝ) {S : Finset E}
+    (hS : S.Nonempty) :
+    A.basisMeasure.real {B | S ⊆ B} =
+      ((Aᵀ * (A * Aᵀ)⁻¹ * A).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det := by
+  by_cases hA : LinearIndependent ℝ A.row
+  · exact basisMeasure_real_subset_eq_det hA S
+  · have h0 := hA
+    rw [← det_mul_transpose_ne_zero_iff, not_not] at h0
+    have := hS.to_subtype
+    simp [basisMeasure_eq_zero_iff.2 hA, nonsing_inv_apply_not_isUnit, h0]
+
 end DecidableEq
 
 /-- **The probability of one column**: the random basis contains `e` with probability `Q e e`, where
@@ -295,17 +281,7 @@ sides are `0`. -/
 theorem basisMeasure_real_mem (A : Matrix m E ℝ) (e : E) :
     A.basisMeasure.real {B | e ∈ B} = (Aᵀ * (A * Aᵀ)⁻¹ * A) e e := by
   classical
-  by_cases hA : LinearIndependent ℝ A.row
-  · simpa using basisMeasure_real_subset_eq_det hA {e}
-  · have h0 := hA
-    rw [← det_mul_transpose_ne_zero_iff, not_not] at h0
-    simp [basisMeasure_eq_zero_iff.2 hA, nonsing_inv_apply_not_isUnit, h0]
-
-/-- The matrix `Q = Aᵀ (A Aᵀ)⁻¹ A` is positive semidefinite. -/
-private theorem posSemidef_transpose_mul_inv_mul (A : Matrix m E ℝ) :
-    (Aᵀ * (A * Aᵀ)⁻¹ * A).PosSemidef := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    (posSemidef_self_mul_conjTranspose A).inv.conjTranspose_mul_mul_same A
+  simpa using A.basisMeasure_real_subset_eq_det_of_nonempty (singleton_nonempty e)
 
 /-- **The probability of two columns**: for `e ≠ f`,
 `P(e, f ∈ B) = P(e ∈ B) P(f ∈ B) - (Q e f)²`, where `Q = Aᵀ (A Aᵀ)⁻¹ A`. No hypothesis on `A` is
@@ -315,24 +291,17 @@ theorem basisMeasure_real_mem_and_mem (A : Matrix m E ℝ) {e f : E} (hef : e �
       A.basisMeasure.real {B | e ∈ B} * A.basisMeasure.real {B | f ∈ B} -
         (Aᵀ * (A * Aᵀ)⁻¹ * A) e f ^ 2 := by
   classical
-  by_cases hA : LinearIndependent ℝ A.row
-  · have hsymm := A.posSemidef_transpose_mul_inv_mul.isHermitian.apply f e
-    rw [star_trivial] at hsymm
-    let g : Fin 2 ≃ ({e, f} : Finset E) :=
-      Equiv.ofBijective ![⟨e, by simp⟩, ⟨f, by simp⟩]
-        ⟨fun i j h ↦ by fin_cases i <;> fin_cases j <;> simp_all [eq_comm], fun ⟨d, hd⟩ ↦ by
-          rcases mem_insert.1 hd with rfl | hd
-          · exact ⟨0, rfl⟩
-          · exact ⟨1, Subtype.ext (mem_singleton.1 hd).symm⟩⟩
-    have hg₀ : (g 0 : E) = e := rfl
-    have hg₁ : (g 1 : E) = f := rfl
-    have h := basisMeasure_real_subset_eq_det hA {e, f}
-    rw [← det_submatrix_equiv_self g, det_fin_two] at h
-    simp only [insert_subset_iff, singleton_subset_iff, submatrix_apply, hg₀, hg₁, ← hsymm] at h
-    rw [h, basisMeasure_real_mem, basisMeasure_real_mem, sq]
-  · have h0 := hA
-    rw [← det_mul_transpose_ne_zero_iff, not_not] at h0
-    simp [basisMeasure_eq_zero_iff.2 hA, nonsing_inv_apply_not_isUnit, h0]
+  have hQ : (Aᵀ * (A * Aᵀ)⁻¹ * A).IsHermitian := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (posSemidef_conjTranspose_mul_inv_mul A).isHermitian
+  have h := A.basisMeasure_real_subset_eq_det_of_nonempty (insert_nonempty e {f})
+  have hdet : ((Aᵀ * (A * Aᵀ)⁻¹ * A).submatrix ![e, f] ![e, f]).det =
+      ((Aᵀ * (A * Aᵀ)⁻¹ * A).submatrix (fun d : ({e, f} : Finset E) ↦ (d : E))
+        (fun d : ({e, f} : Finset E) ↦ (d : E))).det :=
+    det_submatrix_eq_of_range_eq (s := (({e, f} : Finset E) : Set E))
+      (injective_pair_iff_ne.2 hef) (by rw [range_cons_cons_empty, coe_pair]) _
+  rw [← hdet, (hQ.submatrix _).det_fin_two] at h
+  simpa [insert_subset_iff, basisMeasure_real_mem] using h
 
 omit [Fintype E] in
 /-- **Negative correlation of disjoint sets of columns.** For disjoint sets `S₁` and `S₂` of columns
@@ -345,9 +314,8 @@ theorem basisMeasure_real_union_subset_le [Finite E] [DecidableEq E] (A : Matrix
   cases nonempty_fintype E
   by_cases hA : LinearIndependent ℝ A.row
   · simp only [basisMeasure_real_subset_eq_det hA]
-    -- `convert` reconciles the two `Fintype` instances on `S₁`, `S₂` and `S₁ ∪ S₂`.
-    convert A.posSemidef_transpose_mul_inv_mul.det_toBlock_le_mul (p := (· ∈ S₁)) (q := (· ∈ S₂))
-      (r := (· ∈ S₁ ∪ S₂)) (fun _ h₁ h₂ ↦ disjoint_left.1 h h₁ h₂) fun _ ↦ mem_union
+    simpa only [principalMinor_def, conjTranspose_eq_transpose_of_trivial] using
+      (posSemidef_conjTranspose_mul_inv_mul A).principalMinor_union_le h
   · simp [basisMeasure_eq_zero_iff.2 hA]
 
 end Matrix
