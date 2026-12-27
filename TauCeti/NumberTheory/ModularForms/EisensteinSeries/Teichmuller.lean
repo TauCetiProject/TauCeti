@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Bernoulli
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli.Congruence
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
@@ -15,15 +18,16 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 Let `ℓ` be an odd prime, `red : integralClosure ℤ ℂ → F` a ring homomorphism from the algebraic
 integers to a ring of characteristic `ℓ`, and `ω` a Dirichlet character modulo `ℓ` with values in
-the algebraic integers lifting reduction modulo `ℓ`, `red (ω a) = a`: a Teichmüller character for
-the prime `ker red`. For a weight `i ≥ 3` with `ω ^ i ≠ 1`, the normalized Eisenstein series
+the algebraic integers lifting reduction modulo `ℓ`, `red (ω a) = a`: when `ker red` is a prime
+above `ℓ`, a Teichmüller character for it. For a weight `i ≥ 3` with `ω ^ i ≠ 1`, the normalized
+Eisenstein series
 
 `E_i^{1, ω⁻ⁱ} = -B_{i, ω⁻ⁱ} / (2i) + ∑_{n ≥ 1} (∑_{d ∣ n} ω⁻ⁱ(d) dⁱ⁻¹) qⁿ`
 
 of weight `i`, level `Γ₁(ℓ)` and nebentypus `ω⁻ⁱ` has algebraic-integer positive coefficients,
-while its constant term `L(1 - i, ω⁻ⁱ) / 2` has negative valuation at `ker red`, because
-`ℓ B_{i, ω⁻ⁱ} ≡ -1` modulo `ℓ`
-(`DirichletCharacter.exists_natCast_mul_generalizedBernoulli_inv_pow_eq_and_map_eq_neg_one`).
+while its constant term `L(1 - i, ω⁻ⁱ) / 2` is not integral at `ker red`, because
+`ℓ B_{i, ω⁻ⁱ} ≡ -1` modulo `ker red`
+(`DirichletCharacter.exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one`).
 Scaling by `2 i ℓ D` for a suitable natural number `D ≡ 1` modulo `ℓ` therefore makes every
 coefficient an algebraic integer, with constant term reducing to `1` and every positive
 coefficient reducing to `0`: the scaled series is congruent to `1`.
@@ -65,6 +69,7 @@ private theorem one_apply_neg_one_mul_ringHomComp_inv_pow_apply_neg_one (hℓ : 
     DirichletCharacter.odd_of_forall_map_apply_eq_val hℓ red hω, zpow_natCast, map_pow, map_neg,
     map_one]
 
+open _root_.DirichletCharacter in
 /-- **An Eisenstein series of character `ω⁻ⁱ` congruent to `1`.** Let `ℓ` be a prime and `ω` a
 character modulo `ℓ` with algebraic-integer values lifting reduction modulo `ℓ` along
 `red : integralClosure ℤ ℂ → F`, with `F` of characteristic `ℓ`. For a weight `i ≥ 3` with
@@ -82,24 +87,21 @@ theorem exists_map_eq_qExpansion_natCast_smul_normalizedCharEisensteinSeriesMF_a
         U.map red = 1 := by
   -- every character modulo `2` is trivial
   have hℓ : ℓ ≠ 2 := by
-    rintro rfl
-    exact hωi (MulChar.ext fun u ↦ by rw [Subsingleton.elim u 1, Units.val_one, MulChar.map_one,
-      MulChar.map_one])
+    have := DirichletCharacter.three_le_level_of_ne_one hωi
+    omega
   obtain ⟨D, -, b, hb, hbred⟩ :=
-    DirichletCharacter.exists_natCast_mul_generalizedBernoulli_inv_pow_eq_and_map_eq_neg_one
-      (R := ℂ) hℓ red hω i
+    exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one (R := ℂ) hℓ
+      red hω i
   set φ : DirichletCharacter ℂ ℓ :=
     ((ω ^ i)⁻¹).ringHomComp (algebraMap (integralClosure ℤ ℂ) ℂ) with hφ
   have hi0 : i ≠ 0 := by omega
-  have hinj : Function.Injective (algebraMap (integralClosure ℤ ℂ) ℂ) := Subtype.val_injective
+  have hinj : Function.Injective (algebraMap (integralClosure ℤ ℂ) ℂ) :=
+    FaithfulSMul.algebraMap_injective _ _
   -- `φ = ω⁻ⁱ` has the parity of `i`, and is primitive since it is nontrivial of prime modulus
   have hpar : (1 : DirichletCharacter ℂ 1) (-1) * φ (-1) = (-1) ^ (i : ℤ) :=
     one_apply_neg_one_mul_ringHomComp_inv_pow_apply_neg_one hℓ red hω hi0
-  have hprim : φ.IsPrimitive := by
-    rcases (Nat.dvd_prime Fact.out).mp φ.conductor_dvd_level with h | h
-    · exact absurd (DirichletCharacter.eq_one_iff_conductor_eq_one.mpr h)
-        ((MulChar.ringHomComp_ne_one_iff hinj).mpr (inv_ne_one.mpr hωi))
-    · exact h
+  have hprim : φ.IsPrimitive := DirichletCharacter.isPrimitive_of_ne_one_of_prime Fact.out
+    ((MulChar.ringHomComp_ne_one_iff hinj).mpr (inv_ne_one.mpr hωi))
   have hcoeff (n : ℕ) : ∃ z : integralClosure ℤ ℂ,
       algebraMap (integralClosure ℤ ℂ) ℂ z = ((2 * i * ℓ * D : ℕ) : ℂ) *
           (qExpansion 1

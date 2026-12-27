@@ -331,26 +331,6 @@ theorem exists_intCast_eq_factorial_mul_pow_mul_bernoulli_eval {l k : ℕ} (hl :
   rw [hb, hd, Nat.cast_mul]
   ring
 
-/-- Some `P` prime to `N ≠ 0` makes every `P N Bᵢ` with `i ≤ k` an integer: the primorial
-`Pₖ₊₁` clears the denominators of `B₀, …, Bₖ`, and it is squarefree, so dividing it by its common
-divisor with `N` leaves a factor prime to `N`. -/
-private theorem exists_coprime_forall_exists_intCast_eq_mul_bernoulli {N : ℕ} (hN : N ≠ 0)
-    (k : ℕ) : ∃ P : ℕ, P.Coprime N ∧ ∀ i ≤ k, ∃ z : ℤ, (z : ℚ) = P * N * bernoulli i := by
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q = primorial (k + 1) := ⟨_, rfl⟩
-  have hg : Nat.gcd Q N ≠ 0 := Nat.gcd_ne_zero_right hN
-  have hg' : (Nat.gcd Q N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hg
-  refine ⟨Q / Nat.gcd Q N, Nat.coprime_of_dvd fun p hp hpP hpN ↦ ?_, fun i hi ↦ ?_⟩
-  · -- a common prime factor `p` would divide `Q` twice
-    have hpg : p ∣ Nat.gcd Q N :=
-      Nat.dvd_gcd (hpP.trans (Nat.div_dvd_of_dvd (Nat.gcd_dvd_left Q N))) hpN
-    exact Nat.squarefree_iff_prime_squarefree.mp (hQ ▸ squarefree_primorial (k + 1)) p hp
-      ((mul_dvd_mul hpP hpg).trans (Nat.div_mul_cancel (Nat.gcd_dvd_left Q N)).dvd)
-  · obtain ⟨z, hz⟩ := exists_intCast_eq_primorial_mul_bernoulli hi
-    refine ⟨((N / Nat.gcd Q N : ℕ) : ℤ) * z, ?_⟩
-    rw [Int.cast_mul, Int.cast_natCast, hz, ← hQ, Nat.cast_div (Nat.gcd_dvd_right Q N) hg',
-      Nat.cast_div (Nat.gcd_dvd_left Q N) hg']
-    field_simp
-
 /-- **Homogenized Bernoulli polynomials at an odd denominator.** For odd `N` and `k : ℕ`, some `D`
 prime to `N` makes `D Nᵏ Bₖ(x / N) - D xᵏ` an integer multiple of `N` at every integer `x`. Thus
 `Nᵏ Bₖ(x / N)` is integral at the primes dividing `N` and congruent to `xᵏ` modulo `N`. For even
@@ -361,7 +341,7 @@ theorem exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq {N : 
       (D : ℚ) * ((N : ℚ) ^ k * (Polynomial.bernoulli k).eval ((x : ℚ) / N)) =
         D * x ^ k + N * m := by
   have hN0 : N ≠ 0 := by rintro rfl; simp at hN
-  obtain ⟨P, hP, hz⟩ := exists_coprime_forall_exists_intCast_eq_mul_bernoulli hN0 k
+  obtain ⟨P, hP, hz⟩ := exists_coprime_forall_exists_intCast_eq_mul_bernoulli N k
   choose! z hz using hz
   refine ⟨2 * P, Nat.coprime_mul_iff_left.mpr ⟨Nat.coprime_two_left.mpr hN, hP⟩, fun x ↦ ?_⟩
   -- each `2 P Bᵢ Nⁱ` with `1 ≤ i ≤ k` is divisible by `N`, using `B₁ = -1 / 2` at `i = 1`

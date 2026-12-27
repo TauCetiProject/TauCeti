@@ -13,36 +13,37 @@ import TauCeti.NumberTheory.Bernoulli.Polynomials
 # Generalized Bernoulli numbers at an odd modulus, modulo the modulus
 
 Let `χ` be a Dirichlet character modulo an odd number `N` with values in a ring `A`, read in a
-`ℚ`-algebra `R` through `A → R`, and let `red : A → F` be a ring homomorphism to a ring of
-characteristic `N`. The generalized Bernoulli number `Bₙ,χ = Nⁿ⁻¹ ∑ₐ χ(a) Bₙ(ã / N)` has at most
-simple poles at the primes dividing `N`, and its residue is a character sum:
+`ℚ`-algebra `R` through `A → R`. For the generalized Bernoulli number
+`Bₙ,χ = Nⁿ⁻¹ ∑ₐ χ(a) Bₙ(ã / N)`, the multiple `N Bₙ,χ` is integral at the primes dividing `N`,
+and modulo `N` it is a character sum:
 
 `N Bₙ,χ ≡ ∑ₐ χ(a) aⁿ  (mod N)`.
 
 Indeed `Nⁿ Bₙ(x / N) = ∑ᵢ (n choose i) Bᵢ xⁿ⁻ⁱ Nⁱ`, and by von Staudt–Clausen every term with
 `i ≥ 1` is integral at the primes dividing `N` and divisible by `N` (`B₁ = -1/2` needs `N` odd).
 Since the denominators of the Bernoulli numbers contain other primes, the congruence is stated
-after multiplying by a natural number `D ≡ 1` modulo `N`.
+after multiplying by a natural number `D ≡ 1` modulo `N`, as an identity in `A`.
 
-At an odd prime `ℓ`, for a character `ω` lifting reduction modulo `ℓ`, that is `red (ω a) = a`,
-such as the Teichmüller character attached to a prime above `ℓ`, the character sum for `χ = ω⁻ⁿ`
-counts the nonzero residues, so
+At an odd prime `ℓ`, let `red : A → F` be a ring homomorphism to a ring of characteristic `ℓ` and
+`ω` a character lifting reduction modulo `ℓ`, that is `red (ω a) = a`, such as the Teichmüller
+character attached to a prime above `ℓ`. The character sum for `χ = ω⁻ⁿ` counts the nonzero
+residues, so
 
-`ℓ Bₙ,ω⁻ⁿ ≡ ℓ - 1 ≡ -1  (mod ℓ)`.
+`ℓ Bₙ,ω⁻ⁿ ≡ ℓ - 1 ≡ -1  (mod ker red)`.
 
-In particular `Bₙ,ω⁻ⁿ` is not `ℓ`-integral: its valuation at the prime `ker red` is `-1`. This is
-the Kummer–von Staudt input of Ribet's construction of an Eisenstein series of character `ω⁻ⁿ`
+In particular `Bₙ,ω⁻ⁿ` is not integral at `ker red`: every `d ∈ A` with `d Bₙ,ω⁻ⁿ` in the image
+of `A` lies in `ker red`. When `ker red` is prime, with valuations normalized by `v(ℓ) = 1`, the
+congruence `ℓ Bₙ,ω⁻ⁿ ≡ -1` says that `Bₙ,ω⁻ⁿ` has valuation exactly `-1` there. This is the
+Kummer–von Staudt input of Ribet's construction of an Eisenstein series of character `ω⁻ⁿ`
 congruent to `1`, whose constant term `L(1 - n, ω⁻ⁿ) / 2 = -Bₙ,ω⁻ⁿ / (2n)` therefore has
 negative valuation.
 
 ## Main results
 
-* `DirichletCharacter.exists_natCast_mul_generalizedBernoulli_eq_and_map_eq`:
+* `DirichletCharacter.exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli`:
   `N Bₙ,χ ≡ ∑ₐ χ(a) aⁿ (mod N)` for odd `N`.
-* `DirichletCharacter.odd_of_forall_map_apply_eq_val`: a character lifting reduction modulo `ℓ`
-  is odd.
-* `DirichletCharacter.exists_natCast_mul_generalizedBernoulli_inv_pow_eq_and_map_eq_neg_one`:
-  `ℓ Bₙ,ω⁻ⁿ ≡ -1 (mod ℓ)` for `ω` lifting reduction modulo `ℓ`.
+* `DirichletCharacter.exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one`:
+  `ℓ Bₙ,ω⁻ⁿ ≡ -1 (mod ker red)` for `ω` lifting reduction modulo `ℓ`.
 * `DirichletCharacter.map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq`:
   if `d Bₙ,ω⁻ⁿ` is the image of an element of `A`, then `red d = 0`.
 
@@ -64,17 +65,16 @@ variable {A R F : Type*} [CommRing A] [CommRing R] [Algebra ℚ R] [Algebra A R]
 
 section OddModulus
 
-variable {N : ℕ} [NeZero N] [CharP F N]
+variable {N : ℕ} [NeZero N]
 
 /-- **`N Bₙ,χ` modulo an odd modulus `N`.** For a character `χ` modulo the odd number `N` with
 values in `A`, read in the `ℚ`-algebra `R`, there are a natural number `D ≡ 1` modulo `N` and
-`z ∈ A` with image `D N Bₙ,χ` in `R`, whose image under every ring homomorphism `red` to a ring of
-characteristic `N` is the character sum `∑ₐ red (χ a) aⁿ`. -/
-theorem exists_natCast_mul_generalizedBernoulli_eq_and_map_eq (hN : _root_.Odd N)
-    (χ : DirichletCharacter A N) (red : A →+* F) (n : ℕ) :
-    ∃ D : ℕ, D ≡ 1 [MOD N] ∧ ∃ z : A,
-      algebraMap A R z = D * (N * generalizedBernoulli (χ.ringHomComp (algebraMap A R)) n) ∧
-        red z = ∑ a : ZMod N, red (χ a) * (a.val : F) ^ n := by
+`w ∈ A` such that `∑ₐ χ(a) aⁿ + N w ∈ A` has image `D N Bₙ,χ` in `R`. -/
+theorem exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli (hN : _root_.Odd N)
+    (χ : DirichletCharacter A N) (n : ℕ) :
+    ∃ D : ℕ, D ≡ 1 [MOD N] ∧ ∃ w : A,
+      algebraMap A R (∑ a : ZMod N, χ a * (a.val : A) ^ n + N * w) =
+        D * (N * generalizedBernoulli (χ.ringHomComp (algebraMap A R)) n) := by
   have hN0 : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   obtain ⟨D, hD, h⟩ :=
     TauCeti.exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq hN n
@@ -93,25 +93,29 @@ theorem exists_natCast_mul_generalizedBernoulli_eq_and_map_eq (hN : _root_.Odd N
     rw [← this]
     field_simp
     ring
-  refine ⟨D ^ N.totient, Nat.ModEq.pow_totient hD, ∑ a : ZMod N, χ a * (c a : A), ?_, ?_⟩
-  · rw [generalizedBernoulli_def, map_sum, mul_sum, mul_sum, mul_sum]
-    refine sum_congr rfl fun a _ ↦ ?_
-    rw [map_mul, map_intCast, ← map_intCast (algebraMap ℚ R), ← hc a, MulChar.ringHomComp_apply]
-    simp only [map_mul, map_natCast, rep]
-    ring
-  · have hD1 : (D : F) ^ (t + 1) = 1 := by
-      have := (CharP.natCast_eq_natCast F N).mpr (Nat.ModEq.pow_totient hD)
+  -- each `c a` is congruent to `aⁿ` modulo `N`
+  have hdvd (a : ZMod N) : (N : ℤ) ∣ c a - (a.val : ℤ) ^ n := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    have hD1 : (D : ZMod N) ^ (t + 1) = 1 := by
+      have := (ZMod.natCast_eq_natCast_iff _ _ N).mpr (Nat.ModEq.pow_totient hD)
       rw [ht] at this
       push_cast at this
       exact this
-    rw [map_sum]
-    refine sum_congr rfl fun a _ ↦ ?_
-    rw [map_mul, map_intCast]
-    congr 1
-    have hrep : (rep a : F) = a.val := by
-      by_cases ha : a = 0 <;> simp [rep, ha, CharP.cast_eq_zero]
-    push_cast [c, CharP.cast_eq_zero, hrep]
-    linear_combination (a.val : F) ^ n * hD1
+    have hrep : (rep a : ZMod N) = a := by
+      by_cases ha : a = 0 <;> simp [rep, ha]
+    push_cast [c, hrep, ZMod.natCast_self, ZMod.natCast_zmod_val]
+    linear_combination (a : ZMod N) ^ n * hD1
+  choose e he using hdvd
+  refine ⟨D ^ N.totient, Nat.ModEq.pow_totient hD, ∑ a : ZMod N, χ a * (e a : A), ?_⟩
+  rw [mul_sum, ← sum_add_distrib, generalizedBernoulli_def, map_sum, mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun a _ ↦ ?_
+  have hca : (c a : A) = (a.val : A) ^ n + N * e a := by
+    rw [← sub_eq_iff_eq_add', ← Int.cast_natCast, ← Int.cast_natCast (R := A) N,
+      ← Int.cast_pow, ← Int.cast_sub, he a, Int.cast_mul]
+  rw [← mul_left_comm, ← mul_add, ← hca, map_mul, map_intCast, ← map_intCast (algebraMap ℚ R),
+    ← hc a, MulChar.ringHomComp_apply]
+  simp only [map_mul, map_natCast, rep]
+  ring
 
 end OddModulus
 
@@ -119,53 +123,37 @@ section PrimeModulus
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] [CharP F ℓ]
 
-/-- **A character lifting reduction modulo an odd prime is odd.** If `ω` is a character modulo the
-odd prime `ℓ` with values in a ring without zero divisors and `red (ω a) = a` for a ring
-homomorphism `red` to a ring of characteristic `ℓ`, then `ω (-1) = -1`. -/
-theorem odd_of_forall_map_apply_eq_val [NoZeroDivisors A] (hℓ : ℓ ≠ 2)
-    {ω : DirichletCharacter A ℓ} (red : A →+* F) (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) :
-    ω.Odd := by
-  have h2 : ω (-1) * ω (-1) = 1 := by rw [← map_mul, neg_mul_neg, one_mul, MulChar.map_one]
-  refine (mul_self_eq_one_iff.mp h2).resolve_left fun h ↦ hℓ ?_
-  have h1 : (1 : F) = -1 := by
-    have := hω (-1)
-    rw [h, map_one, ZMod.natCast_val, ZMod.cast_neg_one, CharP.cast_eq_zero, zero_sub] at this
-    exact this
-  have h20 : ((2 : ℕ) : F) = 0 := by
-    push_cast
-    linear_combination h1
-  exact (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-    ((CharP.cast_eq_zero_iff F ℓ 2).mp h20)
-
-/-- **`ℓ Bₙ,ω⁻ⁿ ≡ -1` modulo `ℓ`.** Let `ω` be a character modulo the odd prime `ℓ` with values in
-`A` that lifts reduction modulo `ℓ` along `red : A → F`, such as a Teichmüller character. Then
-there are a natural number `D ≡ 1` modulo `ℓ` and `z ∈ A` with image `D ℓ Bₙ,ω⁻ⁿ` in `R` and
-`red z = -1`. -/
-theorem exists_natCast_mul_generalizedBernoulli_inv_pow_eq_and_map_eq_neg_one (hℓ : ℓ ≠ 2)
-    {ω : DirichletCharacter A ℓ} (red : A →+* F) (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) (n : ℕ) :
+/-- **`ℓ Bₙ,ω⁻ⁿ ≡ -1` modulo `ker red`.** Let `ω` be a character modulo the odd prime `ℓ` with
+values in `A` that lifts reduction modulo `ℓ` along `red : A → F`, such as a Teichmüller
+character. Then there are a natural number `D ≡ 1` modulo `ℓ` and `z ∈ A` with image `D ℓ Bₙ,ω⁻ⁿ`
+in `R` and `red z = -1`. -/
+theorem exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one
+    (hℓ : ℓ ≠ 2) {ω : DirichletCharacter A ℓ} (red : A →+* F)
+    (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) (n : ℕ) :
     ∃ D : ℕ, D ≡ 1 [MOD ℓ] ∧ ∃ z : A,
       algebraMap A R z =
           D * (ℓ * generalizedBernoulli (((ω ^ n)⁻¹).ringHomComp (algebraMap A R)) n) ∧
         red z = -1 := by
-  obtain ⟨D, hD, z, hz, hred⟩ :=
-    exists_natCast_mul_generalizedBernoulli_eq_and_map_eq (R := R)
-      ((Fact.out : ℓ.Prime).odd_of_ne_two hℓ) (ω ^ n)⁻¹ red n
-  refine ⟨D, hD, z, hz, ?_⟩
+  obtain ⟨D, hD, w, hw⟩ :=
+    exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli (R := R)
+      ((Fact.out : ℓ.Prime).odd_of_ne_two hℓ) (ω ^ n)⁻¹ n
+  refine ⟨D, hD, _, hw, ?_⟩
   -- each nonzero residue contributes `a⁻ⁿ aⁿ = 1`, and `0` contributes `0`
   have hterm (a : ZMod ℓ) :
-      red ((ω ^ n)⁻¹ a) * (a.val : F) ^ n = if a = 0 then 0 else 1 := by
-    split_ifs with ha
-    · rw [ha, MulChar.map_zero, map_zero, zero_mul]
+      red ((ω ^ n)⁻¹ a) * (a.val : F) ^ n = (1 : DirichletCharacter F ℓ) a := by
+    by_cases ha : a = 0
+    · rw [ha, MulChar.map_zero, map_zero, zero_mul, MulChar.map_zero]
     · obtain ⟨u, rfl⟩ := Ne.isUnit ha
       rw [← hω, ← map_pow, ← map_mul, ← MulChar.pow_apply_coe, ← MulChar.mul_apply,
-        MulChar.inv_mul, MulChar.one_apply_coe, map_one]
-  rw [hred, sum_congr rfl fun a _ ↦ hterm a, sum_ite, sum_const_zero, zero_add, sum_const,
-    nsmul_eq_mul, mul_one, filter_ne', card_erase_of_mem (mem_univ 0), card_univ, ZMod.card,
+        MulChar.inv_mul, MulChar.one_apply_coe, map_one, MulChar.one_apply_coe]
+  simp only [map_add, map_sum, map_mul, map_pow, map_natCast, CharP.cast_eq_zero, zero_mul,
+    add_zero]
+  rw [sum_congr rfl fun a _ ↦ hterm a, MulChar.sum_one_eq_card_units, ZMod.card_units,
     Nat.cast_sub (Fact.out : ℓ.Prime).one_le, CharP.cast_eq_zero, Nat.cast_one, zero_sub]
 
-/-- **`Bₙ,ω⁻ⁿ` is not `ℓ`-integral.** Let `ω` lift reduction modulo the odd prime `ℓ` along
-`red : A → F`, and let `A → R` be injective. If `d Bₙ,ω⁻ⁿ` is the image of an element of `A`, then
-`red d = 0`: the generalized Bernoulli number has valuation `-1` at the prime `ker red`. -/
+/-- **`Bₙ,ω⁻ⁿ` is not integral at `ker red`.** Let `ω` lift reduction modulo the odd prime `ℓ`
+along `red : A → F`, and let `A → R` be injective. If `d Bₙ,ω⁻ⁿ` is the image of an element of
+`A`, then `red d = 0`: every `d` clearing the denominator of `Bₙ,ω⁻ⁿ` lies in `ker red`. -/
 theorem map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq (hℓ : ℓ ≠ 2)
     (hinj : Function.Injective (algebraMap A R)) {ω : DirichletCharacter A ℓ} (red : A →+* F)
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) {n : ℕ} {d y : A}
@@ -173,7 +161,8 @@ theorem map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq (hℓ : �
       algebraMap A R y) :
     red d = 0 := by
   obtain ⟨D, -, z, hz, hred⟩ :=
-    exists_natCast_mul_generalizedBernoulli_inv_pow_eq_and_map_eq_neg_one (R := R) hℓ red hω n
+    exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one (R := R) hℓ
+      red hω n
   have hdz : d * z = D * ℓ * y := hinj (by
     rw [map_mul, hz, map_mul, map_mul, map_natCast, map_natCast, ← h]
     ring)
