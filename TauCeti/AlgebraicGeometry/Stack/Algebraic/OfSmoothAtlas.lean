@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
+public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfEtaleAtlas
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
 import TauCeti.AlgebraicGeometry.Stack.Representable.Presentation
@@ -29,6 +30,8 @@ hence an algebraic space, and being an algebraic space is étale local on `S`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.of_presheaf`: a morphism from a scheme which is
+  representable by smooth surjective morphisms of schemes is a smooth atlas.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_etale_lift`: a morphism from a scheme to a stack
   lifts to a smooth atlas étale locally on the scheme.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isRepresentableBySpaces`: morphisms from schemes to a stack
@@ -53,6 +56,18 @@ open _root_.AlgebraicGeometry StackInGroupoids
 
 universe u
 
+/-- A morphism `a : h_U ⟶ X` from a scheme which is representable by smooth surjective morphisms of
+schemes is a smooth atlas. -/
+theorem SmoothAtlas.of_presheaf {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
+    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
+    (ha : RepresentableProperty (@Smooth ⊓ @Surjective : MorphismProperty Scheme.{u}).presheaf a) :
+    SmoothAtlas a := by
+  have : MorphismProperty.IsStableUnderBaseChange (@Smooth.{u} ⊓ @Surjective) := .inf
+  refine smoothAtlas_iff_forall_exists.2 fun T y ↦ ?_
+  obtain ⟨W, h, φ, hφ, hh, hs, hs'⟩ :=
+    (representableProperty_presheaf_iff a).1 ha y
+  exact ⟨_, φ, _, W, 𝟙 _, h, .yoneda_obj W, hφ, hh, .of_isIso _, Category.id_comp _, hs, hs'⟩
+
 /-- **Lifting to a smooth atlas.** Let `a : h_U ⟶ X` be a smooth atlas and `y : h_S ⟶ X` a morphism
 from a scheme. There are an étale surjective morphism `g : S' ⟶ S` and a morphism of schemes
 `t : S' ⟶ U` such that the composites `S' ⟶ S ⟶ X` and `S' ⟶ U ⟶ X` are isomorphic. -/
@@ -73,6 +88,7 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
   obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ Stack.twoFiberProduct.snd.{u + 1, u} y a)
   have hs : s ≫ α = Scheme.fppfTopology.yoneda.map g :=
     Sheaf.hom_ext (by
+      -- By definition, these are the morphisms of presheaves underlying `s` and the image of `g`.
       change (yoneda.map σ ≫ w) ≫ α.hom = yoneda.map g
       rw [Category.assoc, hh, ← Functor.map_comp, hσ])
   -- The first projection of `ψ` is `g`.

@@ -42,8 +42,6 @@ locally algebraic spaces are algebraic spaces; that case is not treated here.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.π`: the projection `X ⟶ [X/R]`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.representableProperty_presheaf_π`:
   properties of affine morphisms pass from `s` to `X ⟶ [X/R]`.
-* `TauCeti.AlgebraicGeometry.SmoothAtlas.of_presheaf`: a morphism from a scheme which is
-  representable by smooth surjective morphisms of schemes is a smooth atlas.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.smoothAtlas_comp_π`: étale atlases of `X`
   give smooth atlases of `[X/R]`.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack.quotient`: the quotient stack is algebraic.
@@ -66,18 +64,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
-
-/-- A morphism `a : h_U ⟶ X` from a scheme which is representable by smooth surjective morphisms of
-schemes is a smooth atlas. -/
-theorem SmoothAtlas.of_presheaf {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
-    {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
-    (ha : RepresentableProperty (@Smooth ⊓ @Surjective : MorphismProperty Scheme.{u}).presheaf a) :
-    SmoothAtlas a := by
-  have : MorphismProperty.IsStableUnderBaseChange (@Smooth.{u} ⊓ @Surjective) := .inf
-  refine smoothAtlas_iff_forall_exists.2 fun T y ↦ ?_
-  obtain ⟨W, h, φ, hφ, hh, hs, hs'⟩ :=
-    (representableProperty_presheaf_iff a).1 ha y
-  exact ⟨_, φ, _, W, 𝟙 _, h, .yoneda_obj W, hφ, hh, .of_isIso _, Category.id_comp _, hs, hs'⟩
 
 namespace StackInGroupoids
 

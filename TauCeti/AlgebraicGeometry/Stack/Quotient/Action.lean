@@ -160,14 +160,15 @@ theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
     .of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
       ⟨NatTrans.congr_app (t.hom_ext (p ≫ t.from _) (𝒳.actionGroupoid.s ≫ t.from _)) T,
         fun _ _ h ↦ Prod.ext h.1 h.2, fun a b _ ↦ ⟨(a, b), rfl, rfl⟩⟩
-  refine (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
-    (Over.isPullback_sigmaPresheafMap hsq) ?_
-  rw [← Q.presheaf.cancel_right_of_respectsIso _
-      (Over.sigmaPresheafIsoYoneda (.yoneda (Over.mk (𝟙 S)))).hom,
-    Over.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom e, Q.presheaf.cancel_left_of_respectsIso]
-  refine MorphismProperty.relative_map ?_
   -- The structure morphism of `G` is the only morphism over `S` from `G` to `S`.
-  rwa [Over.mkIdTerminal.hom_ext (_ : G.X ⟶ Over.mk (𝟙 S)) (Over.homMk G.X.hom), Over.homMk_left]
+  have h (f : G.X ⟶ Over.mk (𝟙 S)) : Q f.left := by
+    rwa [show f.left = G.X.hom from (Category.comp_id _).symm.trans (Over.w f)]
+  have hG' : Q.presheaf (Over.sigmaPresheafMap (t.from 𝒢) ≫
+      (Over.sigmaPresheafIsoYoneda (Functor.representableByEquiv.symm (.refl _))).hom) := by
+    rw [Over.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom e]
+    exact (Q.presheaf.cancel_left_of_respectsIso _ _).2 (MorphismProperty.relative_map (h _))
+  exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
+    (Over.isPullback_sigmaPresheafMap hsq) ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
 
 /-- **Quotient stacks by smooth affine group schemes are algebraic.** Let `G` be a group scheme,
 smooth and affine over `S`, whose sheaf of points acts on a sheaf `𝒳` on the big fppf site of `S`.

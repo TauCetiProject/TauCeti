@@ -89,8 +89,8 @@ lemma sigmaPresheafIsoYoneda_inv_app_apply {Y : Over S} (e : P.RepresentableBy Y
       ⟨f ≫ Y.hom, e.homEquiv (homMk f : mk (f ≫ Y.hom) ⟶ Y)⟩ :=
   (rfl)
 
-/-- The isomorphisms `sigmaPresheafIsoYoneda` are natural: the morphism of total presheaves induced by
-`φ : P ⟶ Q` corresponds to the morphism of representing objects given by `φ`. -/
+/-- The isomorphisms `sigmaPresheafIsoYoneda` are natural: the morphism of total presheaves induced
+by `φ : P ⟶ Q` corresponds to the morphism of representing objects given by `φ`. -/
 @[reassoc]
 lemma sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom {Y Z : Over S} (e : P.RepresentableBy Y)
     (e' : Q.RepresentableBy Z) (φ : P ⟶ Q) :
@@ -102,7 +102,8 @@ lemma sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom {Y Z : Over S} (e : P.Rep
       e.homEquiv.symm x ≫ e'.homEquiv.symm (φ.app _ (e.homEquiv (𝟙 Y))) := by
     rw [e'.comp_homEquiv_symm, ← NatTrans.naturality_apply, ← e.homEquiv_comp, Category.comp_id,
       Equiv.apply_symm_apply]
-  exact congrArg CommaMorphism.left key
+  exact (congrArg ((sigmaPresheafIsoYoneda e').hom.app T)
+    (sigmaPresheafMap_app_apply φ T ⟨h, x⟩)).trans (congrArg CommaMorphism.left key)
 
 end Representable
 
@@ -121,7 +122,7 @@ theorem isPullback_sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R
     replace h₂ := (sigmaPresheafMap_app_apply q T ⟨a, x⟩).symm.trans
       (h₂.trans (sigmaPresheafMap_app_apply q T ⟨b, y⟩))
     obtain rfl : a = b := congrArg Sigma.fst h₁
-    exact Sigma.ext rfl (heq_of_eq ((h' _).2.1 ⟨eq_of_heq (Sigma.mk.inj_iff.1 h₁).2,
+    exact Sigma.ext rfl (heq_of_eq ((h' _).2.1 _ _ ⟨eq_of_heq (Sigma.mk.inj_iff.1 h₁).2,
       eq_of_heq (Sigma.mk.inj_iff.1 h₂).2⟩))
   · rintro ⟨a, x⟩ ⟨b, y⟩ hab
     replace hab := (sigmaPresheafMap_app_apply f T ⟨a, x⟩).symm.trans

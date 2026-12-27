@@ -14,8 +14,9 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 # The multiplicative group scheme is smooth and affine
 
 For every scheme `S`, the multiplicative group scheme `𝔾_{m,S}` is smooth and affine over `S`. It is
-the diagonalizable group scheme with character group `ℤ`, which is torsion-free, so this is a case of
-`TauCeti.GroupScheme.smooth_diagonalizable` and `TauCeti.GroupScheme.isAffineHom_diagonalizable`.
+the diagonalizable group scheme with character group `ℤ`, which is torsion-free, so this
+follows from `TauCeti.GroupScheme.smooth_diagonalizable` and
+`TauCeti.GroupScheme.isAffineHom_diagonalizable`.
 
 ## Main results
 
