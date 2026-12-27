@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
 import Mathlib.RingTheory.Localization.Away.Basic
 
 /-!
@@ -33,6 +34,9 @@ of `R` on `A⸨X⸩` agrees with the coefficientwise action, and records that, o
 nonzero Laurent series `f ∈ K⸨X⸩` has valuation `exp (-ord f)`, since its power series part is a
 unit of `K⟦X⟧`. Consequently a field embedding `K → L`, applied to every coefficient, preserves
 valuations.
+
+When `R` is a semiring without zero divisors, the order is a homomorphism `unitOrderHom` from the
+units of `R⸨X⸩` to `ℤ`, written multiplicatively. Its kernel is the group of units of `R⟦X⟧`.
 
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
 powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
@@ -74,6 +78,10 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.ker_unitOrderHom`: over a semiring without zero divisors, the units of
+  `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
+  `TauCeti.LaurentSeries.unitOrderHom_unitX_zpow`: if the semiring is also nontrivial, `Xⁿ` has
+  order `n`.
 * `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
   coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
 * `TauCeti.LaurentSeries.map_mapRingHom_map_algebraMap`: the same compatibility with
@@ -354,6 +362,33 @@ noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
 @[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
     unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
   (rfl)
+
+/-- Over a nontrivial semiring without zero divisors, the power `Xⁿ` of the unit `X` has
+order `n`. -/
+theorem unitOrderHom_unitX_zpow {R : Type*} [Semiring R] [NoZeroDivisors R] [Nontrivial R]
+    (n : ℤ) : unitOrderHom R (unitX ^ n) = Multiplicative.ofAdd n := by
+  rw [unitOrderHom_apply, val_unitX_zpow, HahnSeries.order_single one_ne_zero]
+
+/-- **The units of order zero.** Over a semiring without zero divisors, a unit of `R⸨X⸩` has order
+zero exactly when it is the image of a unit of `R⟦X⟧`. -/
+theorem ker_unitOrderHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
+    (unitOrderHom R).ker =
+      (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
+  ext u
+  constructor
+  · intro hu
+    have hinv := inv_mem hu
+    rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one] at hu hinv
+    exact exists_units_map_eq_of_mem_range HahnSeries.ofPowerSeries_injective
+      (mem_range_ofPowerSeries_iff_zero_le_order.2 hu.ge)
+      (mem_range_ofPowerSeries_iff_zero_le_order.2 hinv.ge)
+  · rintro ⟨v, rfl⟩
+    rcases subsingleton_or_nontrivial R with h | h
+    · rw [Subsingleton.elim (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v) 1]
+      exact one_mem _
+    rw [MonoidHom.mem_ker, unitOrderHom_apply, Units.coe_map, MonoidHom.coe_ofClass]
+    rw [PowerSeries.order_coe, PowerSeries.order_zero_of_isUnit v.isUnit]
+    simp
 
 /-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
 theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
