@@ -56,6 +56,10 @@ F. Lemmermeyer, *Reciprocity Laws: From Euler to Eisenstein*, §2.2, and D. A. C
   principal class `[x]⁺` with norm coprime to `P` is `χ_P(sign N(x))`.
 * `TauCeti.Multiquadratic.genusCharFunNarrowClassGroupHom_mkPrincipal_gen`: for `d > 0`,
   `χ_P([θ]⁺) = sign P`.
+* `TauCeti.Multiquadratic.genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod` and
+  `TauCeti.Multiquadratic.genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod_sdiff`:
+  for every `t ⊆ s`, `χ_t([θ]⁺) = sign δ = sign δ'`, where `δ = ∏ P ∈ t, P` and
+  `δ' = ∏ P ∈ s \ t, P`.
 * `TauCeti.Multiquadratic.isSquare_mkPrincipal_gen_iff` and
   `TauCeti.Multiquadratic.ker_toClassGroup_le_square_iff`: `[θ]⁺`, equivalently the whole kernel
   of `Cl⁺(K) → Cl(K)`, consists of squares exactly when every `P ∈ s` is positive.
@@ -152,6 +156,52 @@ theorem genusCharFunNarrowClassGroupHom_mkPrincipal_gen {s : Finset ℤ}
   rw [← hclass,
     genusCharFunNarrowClassGroupHom_mkPrincipal hs heven hprod hmin hgen hsf hP hx hcop, hnorm,
     Int.sign_eq_neg_one_of_neg (by omega), primeDiscriminantCharFun_neg_one (hs P hP)]
+
+/-- **The genus character of `[θ]⁺` is the sign of its factor.** For a real quadratic field
+`K = ℚ(√d)`, `d > 0`, presented by `θ² = d`, and any subset `t` of the prime-discriminant
+factorization `s` of the discriminant, the genus character indexed by `t` takes the value
+`sign δ` on the narrow class of `(θ)`, where `δ = ∏ P ∈ t, P`. The empty factor `δ = 1` gives the
+trivial value `1`. -/
+theorem genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod {s t : Finset ℤ}
+    (hs : ∀ P ∈ s, IsPrimeDiscriminant P)
+    (heven : ∀ P ∈ s, ∀ P' ∈ s, IsEvenPrimeDiscriminant P → IsEvenPrimeDiscriminant P' → P = P')
+    (hprod : ∏ P ∈ s, P = fundamentalDiscriminant d)
+    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (hsf : Squarefree d) (hd : 0 < d) (hts : t ⊆ s) :
+    ((genusCharFunNarrowClassGroupHom hs heven hprod hmin hgen hsf hts
+        (NarrowClassGroup.mkPrincipal (Units.mk0 (θ : K) (coe_gen_ne_zero hmin))) : ℤˣ) : ℤ) =
+      (∏ P ∈ t, P).sign := by
+  rw [genusCharFunNarrowClassGroupHom_eq_prod_singleton hs heven hprod hmin hgen hsf hts,
+    prod_apply, Units.coe_prod,
+    ← genusCharFun_neg_one_eq_sign_prod fun P hP => hs P (hts hP), genusCharFun_def,
+    ← Finset.prod_coe_sort t]
+  refine Finset.prod_congr rfl fun P _ => ?_
+  rw [genusCharFunNarrowClassGroupHom_mkPrincipal_gen hs heven hprod hmin hgen hsf hd
+      (hts P.property), primeDiscriminantCharFun_neg_one (hs P (hts P.property))]
+
+/-- **The genus character of `[θ]⁺` is the sign of the complementary factor.** For a real
+quadratic field `K = ℚ(√d)`, `d > 0`, presented by `θ² = d`, and any subset `t` of the
+prime-discriminant factorization `s` of the discriminant `D`, the genus character indexed by `t`
+takes the value `sign δ'` on the narrow class of `(θ)`, where `δ' = ∏ P ∈ s \ t, P`. Since
+`δ δ' = D > 0`, this agrees with `sign δ` for `δ = ∏ P ∈ t, P`
+(`genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod`). -/
+theorem genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod_sdiff {s t : Finset ℤ}
+    (hs : ∀ P ∈ s, IsPrimeDiscriminant P)
+    (heven : ∀ P ∈ s, ∀ P' ∈ s, IsEvenPrimeDiscriminant P → IsEvenPrimeDiscriminant P' → P = P')
+    (hprod : ∏ P ∈ s, P = fundamentalDiscriminant d)
+    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (hsf : Squarefree d) (hd : 0 < d) (hts : t ⊆ s) :
+    ((genusCharFunNarrowClassGroupHom hs heven hprod hmin hgen hsf hts
+        (NarrowClassGroup.mkPrincipal (Units.mk0 (θ : K) (coe_gen_ne_zero hmin))) : ℤˣ) : ℤ) =
+      (∏ P ∈ s \ t, P).sign := by
+  rw [genusCharFunNarrowClassGroupHom_mkPrincipal_gen_eq_sign_prod hs heven hprod hmin hgen hsf
+    hd hts]
+  have hpos : 0 < (∏ P ∈ s \ t, P) * ∏ P ∈ t, P := by
+    rw [Finset.prod_sdiff hts, hprod]
+    exact fundamentalDiscriminant_pos_iff.mpr hd
+  rcases pos_and_pos_or_neg_and_neg_of_mul_pos hpos with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · rw [Int.sign_eq_one_of_pos h₁, Int.sign_eq_one_of_pos h₂]
+  · rw [Int.sign_eq_neg_one_of_neg h₁, Int.sign_eq_neg_one_of_neg h₂]
 
 /-! ### The kernel of `Cl⁺(K) → Cl(K)` in the principal genus -/
 
