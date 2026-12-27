@@ -50,6 +50,8 @@ belongs to the range of `h⁽ⁿ⁾` even without the bounds on `h⁽ⁿ⁾`.
   `[a, b]`, then `h^(k+1)(w) - b ≤ f_h^(k+2)(w) ≤ h^(k+1)(w) - a`.
 * `TauCeti.Probability.abs_iteratedDeriv_steinSolution_le`: under the same hypotheses,
   `|f_h^(k+2)(w)| ≤ b - a`.
+* `TauCeti.Probability.abs_iteratedDeriv_steinSolution_le_of_contDiff`: the same bound for a
+  `C^(k+1)` test function `h`.
 
 ## References
 
@@ -282,5 +284,13 @@ theorem abs_iteratedDeriv_steinSolution_le {h : ℝ → ℝ} {k : ℕ} {a b : �
   have h₁ := iteratedDeriv_steinSolution_mem_Icc hd hab w
   have h₂ := hab w
   exact abs_le.2 ⟨by linarith [h₁.1, h₂.1], by linarith [h₁.2, h₂.2]⟩
+
+/-- **Daly's bound for a `C^(k+1)` test function.** If `h` is `C^(k+1)` and `h^(k+1)` takes values
+in `[a, b]`, then `|f_h^(k+2)(w)| ≤ b - a` for every `w`. -/
+theorem abs_iteratedDeriv_steinSolution_le_of_contDiff {h : ℝ → ℝ} {k : ℕ} {a b : ℝ}
+    (hh : ContDiff ℝ (k + 1) h) (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Icc a b) (w : ℝ) :
+    |iteratedDeriv (k + 2) (steinSolution h) w| ≤ b - a :=
+  abs_iteratedDeriv_steinSolution_le
+    (fun j hj => hh.differentiable_iteratedDeriv j (by exact_mod_cast Nat.lt_succ_of_le hj)) hab w
 
 end TauCeti.Probability

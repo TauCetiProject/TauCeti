@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # Reduced Artin–Schreier representatives at a place
@@ -127,9 +128,6 @@ theorem exists_reduced_artinSchreier_representative (p : ℕ) [CharP F p]
   have : Fact p.Prime := ⟨hp⟩
   have : CharP P.integers p :=
     (ValuationSubring.subtype P.integers).charP (Subtype.val_injective) p
-  have : CharP P.ResidueField p := by
-    apply (CharP.charP_iff_prime_eq_zero Fact.out).mpr
-    rw [← map_natCast (IsLocalRing.residue P.integers), CharP.cast_eq_zero, map_zero]
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   -- Each cancellation decreases the nonnegative pole order; corrections add by Frobenius.
   induction h : (-P.ord u).toNat using Nat.strong_induction_on generalizing u with

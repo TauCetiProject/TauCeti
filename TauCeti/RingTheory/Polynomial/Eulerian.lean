@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Eulerian polynomials
@@ -14,8 +15,8 @@ public import Mathlib.Algebra.Polynomial.Derivative
 The shifted Eulerian polynomials `P_m(X; c) = TauCeti.shiftedEulerianPolynomial c m` over any
 commutative ring `R` satisfy `P_0(X; c) = 1`,
 `P_{m+1}(X; c) = (c (1 - X) + (m + 1) X) P_m + X (1 - X) P_m'`, `P_m(0; c) = c^m`,
-`P_m(1; c) = m!`, and give the rational numerators of nonpositive-integer Lerch transcendents
-`Φ(z, -m, c) = P_m(z; c) / (1 - z)^(m+1)`.
+`P_m(1; c) = m!`, `X P_m(X; c + 1) = P_m(X; c) - c^m (1 - X)^(m+1)`, and give the rational
+numerators of nonpositive-integer Lerch transcendents `Φ(z, -m, c) = P_m(z; c) / (1 - z)^(m+1)`.
 
 The Eulerian polynomials `Aᵣ = TauCeti.eulerianPolynomial r` are the specialization
 `shiftedEulerianPolynomial (1 : ℤ) r`, with `A₀ = A₁ = 1`, `A₂ = 1 + X`, differential recurrence
@@ -91,6 +92,19 @@ theorem _root_.RingHom.map_shiftedEulerianPolynomial {R S : Type*} [CommRing R] 
   | succ m ih =>
     simp [shiftedEulerianPolynomial_succ, ← Polynomial.derivative_map, ih]
 
+/-- Raising the shift by one: `X P_m(X; c + 1) = P_m(X; c) - c ^ m (1 - X) ^ (m + 1)`. -/
+theorem X_mul_shiftedEulerianPolynomial_add_one_left {R : Type*} [CommRing R] (c : R) (m : ℕ) :
+    X * shiftedEulerianPolynomial (c + 1) m =
+      shiftedEulerianPolynomial c m - C (c ^ m) * (1 - X) ^ (m + 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hd := congrArg derivative ih
+    simp only [derivative_mul, derivative_X, derivative_sub, derivative_C, derivative_one,
+      derivative_pow_succ, C_add, C_1, map_natCast] at hd
+    simp only [shiftedEulerianPolynomial_succ, C_add, C_1, map_natCast, pow_succ c, C_mul]
+    linear_combination (C c * (1 - X) + (m + 1) * X) * ih + X * (1 - X) * hd
+
 /-- The Eulerian polynomial `Aᵣ = eulerianPolynomial r`, defined as the `c = 1` specialization
 `shiftedEulerianPolynomial (1 : ℤ) r` with `A₀ = 1`. It is the reduced factor after factoring out
 `z` in `Li₋ᵣ(z) = z Aᵣ(z) / (1 - z)^(r+1)`. -/
@@ -145,5 +159,12 @@ theorem shiftedEulerianPolynomial_one_left_eval_eq_aeval {R : Type*} [CommRing R
     (shiftedEulerianPolynomial (1 : R) m).eval z = aeval z (eulerianPolynomial m) := by
   have hmap : Int.castRingHom R = algebraMap ℤ R := Subsingleton.elim _ _
   rw [shiftedEulerianPolynomial_one_left, Polynomial.eval_map, Polynomial.aeval_def, hmap]
+
+/-- At shift `c = 0` and index `m ≠ 0`, the shifted Eulerian polynomial is `X` times the Eulerian
+polynomial. For `m = 0` both polynomials are `1`. -/
+theorem shiftedEulerianPolynomial_zero_left {R : Type*} [CommRing R] {m : ℕ} (hm : m ≠ 0) :
+    shiftedEulerianPolynomial (0 : R) m = X * (eulerianPolynomial m).map (Int.castRingHom R) := by
+  simpa [hm, shiftedEulerianPolynomial_one_left] using
+    (X_mul_shiftedEulerianPolynomial_add_one_left (0 : R) m).symm
 
 end TauCeti

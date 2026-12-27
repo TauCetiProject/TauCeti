@@ -52,6 +52,8 @@ pullback along a nonconstant holomorphic map is that map, and point maps are fun
   recovers the algebra map, and the point map of a pullback is the map pulled back along.
 * `TauCeti.RiemannSurface.MeromorphicFunction.pointMap_id` and
   `TauCeti.RiemannSurface.MeromorphicFunction.pointMap_comp`: functoriality.
+* `TauCeti.RiemannSurface.MeromorphicFunction.comapAlgEquiv_injective`: a biholomorphism is
+  determined by its pullback of meromorphic functions.
 
 ## References
 
@@ -208,5 +210,22 @@ theorem pointMap_comp (τ : MeromorphicFunction Z →ₐ[ℂ] MeromorphicFunctio
     pointMap (σ.comp τ) = pointMap τ ∘ pointMap σ :=
   funext fun x ↦ (pointMap_eq_iff _).mpr fun g ↦ by
     rw [comp_apply, apply_pointMap, apply_pointMap, AlgHom.comp_apply]
+
+end TauCeti.RiemannSurface.MeromorphicFunction
+
+namespace TauCeti.RiemannSurface.MeromorphicFunction
+
+/-- **Automorphisms act faithfully on the function field.** For a compact connected Riemann
+surface `Y`, a biholomorphism `X ≃ Y` is determined by its pullback of meromorphic functions,
+since meromorphic functions on `Y` separate points. -/
+theorem comapAlgEquiv_injective {X : Type*} {Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+    [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] [TopologicalSpace Y] [ChartedSpace ℂ Y]
+    [IsManifold 𝓘(ℂ) 1 Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y] :
+    Function.Injective (comapAlgEquiv : Diffeomorph 𝓘(ℂ) 𝓘(ℂ) X Y (⊤ : ℕ∞) → _) := by
+  intro e e' h
+  ext x
+  by_contra hx
+  obtain ⟨f, hf⟩ := exists_apply_ne_apply_of_ne hx
+  exact hf (by simpa using congr($h f x))
 
 end TauCeti.RiemannSurface.MeromorphicFunction

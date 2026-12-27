@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # Self-adjoint Jucys–Murphy elements
@@ -49,8 +50,7 @@ theorem star_jucysMurphy (k : ℕ) : star (jucysMurphy q k) = jucysMurphy q k :=
 /-- Additive Jucys–Murphy elements are self-adjoint, including at `q² = 1`. -/
 theorem isSelfAdjoint_additiveJucysMurphy (k : ℕ) :
     IsSelfAdjoint (additiveJucysMurphy q k) := by
-  have hqinv : IsSelfAdjoint (↑q⁻¹ : R) := by
-    simpa only [Ring.inverse_unit] using hq.out.ringInverse
+  have hqinv : IsSelfAdjoint (↑q⁻¹ : R) := Units.isSelfAdjoint_coe_inv hq.out
   induction k with
   | zero => rw [additiveJucysMurphy_zero]; exact IsSelfAdjoint.zero _
   | succ k ih =>

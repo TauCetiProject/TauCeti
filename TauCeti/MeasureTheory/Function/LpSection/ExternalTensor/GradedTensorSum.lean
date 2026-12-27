@@ -43,9 +43,12 @@ operator `D⁺` whose index is the product of the indices
 * `HilbertBasis.lpSectionExternalProductBlock`: the external product block on `L²` sections.
 * `HilbertBasis.lpSectionExternalProductBlock_eq_arrowCongr` and
   `HilbertBasis.mem_lpSectionExternalProductBlock_domain_iff`: it is a transport, and its domain.
+* `HilbertBasis.hasCore_lpSectionExternalProductBlock`: the four unitaries transport a tensor
+  core to a graph core spanned by pairs of pointwise external products.
 * `HilbertBasis.mem_graph_lpSectionExternalProductBlock_iff`: its graph is that of the abstract
   external product block, read through the four unitaries.
 * `HilbertBasis.dense_lpSectionExternalProductBlock_domain`: it is densely defined.
+* `HilbertBasis.isClosed_lpSectionExternalProductBlock`: it is closed.
 * `HilbertBasis.adjoint_lpSectionExternalProductBlock` and
   `HilbertBasis.mem_graph_adjoint_lpSectionExternalProductBlock_iff`: its adjoint is that of the
   abstract external product block, read through the same unitaries.
@@ -53,6 +56,8 @@ operator `D⁺` whose index is the product of the indices
 * `HilbertBasis.finrank_ker_lpSectionExternalProductBlock` and
   `HilbertBasis.finrank_ker_adjoint_lpSectionExternalProductBlock`: the dimensions of `ker K` and
   `ker K†` are those of the even and the odd part of `ker D`.
+* `HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`: `K` is Fredholm on its graph
+  space when `D` is.
 
 ## References
 
@@ -143,6 +148,35 @@ theorem lpSectionExternalProductBlock_eq_arrowCongr :
             LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν))) :=
   (rfl)
 
+/-- Transport a graph core spanned by pairs of diagonal tensors to the corresponding
+pointwise products on the product base. -/
+theorem hasCore_lpSectionExternalProductBlock
+    {X : Set (WithLp 2 (LpSection 𝕜 F₀ V₀ 2 μ × LpSection 𝕜 F₁ V₁ 2 μ))}
+    {Y : Set (WithLp 2 (LpSection 𝕜 G₀ W₀ 2 ν × LpSection 𝕜 G₁ W₁ 2 ν))}
+    (h : (b.externalProductBlock c lam mu).HasCore (Submodule.span 𝕜 (Set.image2
+      (fun x y ↦ WithLp.toLp 2 (((x.fst ⊗ₜ[𝕜] y.fst : _ ⊗[𝕜] _) : Completion _),
+        ((x.snd ⊗ₜ[𝕜] y.snd : _ ⊗[𝕜] _) : Completion _))) X Y))) :
+    (b.lpSectionExternalProductBlock c lam mu).HasCore (Submodule.span 𝕜
+      (Set.image2 (fun x y ↦ WithLp.toLp 2 (LpSection.prodTmul x.fst y.fst,
+        LpSection.prodTmul x.snd y.snd)) X Y)) := by
+  rw [lpSectionExternalProductBlock_eq_arrowCongr]
+  have ht := h.arrowCongr
+    (LinearIsometryEquiv.withLpProdCongr 2
+      (completedTensorProdEquiv (𝕜 := 𝕜) (F := F₀) (G := G₀) (V := V₀) (W := W₀)
+        (μ := μ) (ν := ν))
+      (completedTensorProdEquiv (𝕜 := 𝕜) (F := F₁) (G := G₁) (V := V₁) (W := W₁)
+        (μ := μ) (ν := ν))).toContinuousLinearEquiv
+    (LinearIsometryEquiv.withLpProdCongr 2
+      (completedTensorProdEquiv (𝕜 := 𝕜) (F := F₁) (G := G₀) (V := V₁) (W := W₀)
+        (μ := μ) (ν := ν))
+      (completedTensorProdEquiv (𝕜 := 𝕜) (F := F₀) (G := G₁) (V := V₀) (W := W₁)
+        (μ := μ) (ν := ν))).toContinuousLinearEquiv
+  rw [Submodule.map_span, Set.image_image2] at ht
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.withLpProdCongr_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, completedTensorProdEquiv_coe_tmul] at ht
+  exact ht
+
 /-- **The domain of the external product block on `L²` sections.** `x` lies in the domain of `K`
 exactly when its components, read back in the completed tensor products through
 `TauCeti.LpSection.completedTensorProdEquiv`, lie in the domain of the abstract external product
@@ -186,6 +220,17 @@ theorem dense_lpSectionExternalProductBlock_domain
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)))) := by
   rw [lpSectionExternalProductBlock_eq_arrowCongr, dense_arrowCongr_domain_iff]
   exact dense_externalProductBlock_domain hΓb hΓ'c
+
+/-- **The external product block on `L²` sections is closed**, as a transport of the closed
+abstract external product block (`HilbertBasis.isClosed_externalProductBlock`) along unitaries. -/
+theorem isClosed_lpSectionExternalProductBlock
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₀ W₀ 2 ν)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν)) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j) :
+    (b.lpSectionExternalProductBlock c lam mu).IsClosed := by
+  rw [lpSectionExternalProductBlock_eq_arrowCongr, isClosed_arrowCongr_iff]
+  exact isClosed_externalProductBlock hΓb hΓ'c
 
 /-- **The adjoint of the external product block on `L²` sections** is the adjoint of the abstract
 external product block, read on the `L²` sections through the same four unitaries
@@ -292,5 +337,21 @@ theorem prodTmul_mem_graph_lpSectionExternalProductBlock
   simp only [WithLp.toLp_fst, WithLp.toLp_snd, _root_.map_sub, _root_.map_add,
     completedTensorProdEquiv_symm_prodTmul]
   exact mem_graph_externalProductBlock hT hb hS hc x y x' y'
+
+/-- **The external product block on `L²` sections is Fredholm** on its graph space when the graded
+tensor sum `D` is, whenever the gradings only pair basis vectors with opposite eigenvalues: its
+kernel and the kernel of its adjoint are the even and odd parts of `ker D`, and its range is
+closed. -/
+theorem isFredholm_graphSnd_lpSectionExternalProductBlock
+    (hΓb : ∀ i k, ⟪b k, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)) (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
+    (hΓ'c : ∀ j l, ⟪c l, (ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₀ W₀ 2 ν)).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν)) (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
+    (hF : (b.gradedTensorSum c lam mu
+      ((ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₀ V₀ 2 μ)).withLpProdMap 2
+        (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F₁ V₁ 2 μ)))).graphSnd.IsFredholm) :
+    (b.lpSectionExternalProductBlock c lam mu).graphSnd.IsFredholm := by
+  rw [lpSectionExternalProductBlock_eq_arrowCongr]
+  exact isFredholm_graphSnd_arrowCongr_externalProductBlock _ _ hΓb hΓ'c hF
 
 end HilbertBasis

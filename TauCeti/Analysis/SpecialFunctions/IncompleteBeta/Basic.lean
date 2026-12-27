@@ -33,6 +33,7 @@ The real-variable theory of Euler's beta integral that the construction rests on
 * `TauCeti.incompleteBeta` — the unnormalized incomplete beta function
   `B_x(a, b) = ∫ t in 0..x, t ^ (a - 1) * (1 - t) ^ (b - 1)`
   ([DLMF 8.17.1](https://dlmf.nist.gov/8.17.E1)), with `TauCeti.incompleteBeta_def`;
+* `TauCeti.incompleteBeta_zero_left` — the totalized value `B_x(0, b) = 0`;
 * `TauCeti.incompleteBeta_zero`, `TauCeti.incompleteBeta_one_right` and
   `TauCeti.incompleteBeta_one_eq_beta` — the values `B_0(a, b) = 0`, `B_x(a, 1) = x ^ a / a` for
   `0 ≤ a`, and `B_1(a, b) = Β(a, b)` for `0 ≤ a` and `0 ≤ b`;
@@ -90,7 +91,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory ProbabilityTheory Set
+open Asymptotics Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology
 
 variable {a b x : ℝ}
@@ -113,20 +114,30 @@ integral runs over a degenerate interval. -/
 theorem incompleteBeta_zero (a b : ℝ) : incompleteBeta a b 0 = 0 := by
   rw [incompleteBeta_def, intervalIntegral.integral_same]
 
+/-- At first parameter `0` the incomplete beta function vanishes, for all `b` and `x`: for `x ≠ 0`
+the factor `t⁻¹` makes the integrand not integrable at `0`, so the totalized integral is `0`. -/
+@[simp]
+theorem incompleteBeta_zero_left (b x : ℝ) : incompleteBeta 0 b x = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact incompleteBeta_zero 0 b
+  rw [incompleteBeta_def]
+  refine intervalIntegral.integral_undef (not_intervalIntegrable_of_sub_inv_isBigO_punctured
+    ?_ hx.symm left_mem_uIcc)
+  have h1 : (fun _ : ℝ => (1 : ℝ)) =O[𝓝 0] fun t : ℝ => (1 - t) ^ (b - 1) :=
+    (ContinuousAt.isTheta (by fun_prop (disch := norm_num)) (by norm_num)).isBigO_symm
+  simpa only [sub_zero, zero_sub, Real.rpow_neg_one, mul_one] using
+    (isBigO_refl (fun t : ℝ => t⁻¹) (𝓝[≠] 0)).mul (h1.mono nhdsWithin_le_nhds)
+
 /-- At second parameter `1` the integrand is a power, and `B_x(a, 1) = x ^ a / a` for `0 ≤ a`.
 At `a = 0` both sides vanish: for `x ≠ 0` the reciprocal `t⁻¹` is not interval integrable on
 `[0, x]`, so the totalized integral is `0`; for `x = 0` the interval is degenerate; and
 `x ^ 0 / 0 = 0`. -/
 @[simp]
 theorem incompleteBeta_one_right (ha : 0 ≤ a) : incompleteBeta a 1 x = x ^ a / a := by
+  rcases ha.eq_or_lt with rfl | ha
+  · rw [incompleteBeta_zero_left, div_zero]
   rw [incompleteBeta_def, sub_self]
   simp only [Real.rpow_zero, mul_one]
-  rcases ha.eq_or_lt with rfl | ha
-  · rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    rw [div_zero, intervalIntegral.integral_undef]
-    simp_rw [zero_sub, Real.rpow_neg_one]
-    simp [hx.symm]
   rw [integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.zero_rpow ha.ne', sub_zero]
 
 /-- At `x = 1` the incomplete beta function is Euler's beta function: `B_1(a, b) = Β(a, b)` for

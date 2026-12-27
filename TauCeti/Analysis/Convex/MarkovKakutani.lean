@@ -8,13 +8,18 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Dynamics.FixedPoints.Basic
+public import Mathlib.GroupTheory.Solvable
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Analysis.LocallyConvex.Bounded
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Dynamics.FixedPoints.Topology
+import Mathlib.Tactic.Group
 import TauCeti.Analysis.Convex.AffineOn
 import TauCeti.Dynamics.BirkhoffSum.Average
+import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -28,10 +33,23 @@ commuting continuous affine self-maps of a nonempty compact convex subset `K` of
 topological vector space has a common fixed point. The family may be infinite or empty, the maps
 need not be invertible, and no local convexity is assumed.
 
+The same holds for a group acting on `K` by continuous affine maps when the group is solvable
+rather than commutative (`TauCeti.exists_forall_smul_eq_of_isSolvable`); the group carries no
+topology. If `H` normalizes a subgroup `N` containing `⁅H, H⁆`, the points of `K` fixed by `N`
+form a compact set with convex image on which the elements of `H` act by commuting maps, so a
+fixed point of `N` yields one of `H` (`TauCeti.nonempty_fixedPoints_of_commutator_le`). Downward
+induction along the derived series, which reaches `⊥`, then gives a point fixed by the whole group.
+
 * `TauCeti.exists_mem_isFixedPt_of_mapsTo`: a continuous affine self-map of `K` has a fixed point
   in every nonempty compact subset `S` of `K` that it maps into itself and whose image in `E` is
   convex.
+* `TauCeti.exists_mem_forall_isFixedPt_of_mapsTo`: a family of such maps that commute on `S` has a
+  common fixed point in `S`.
 * `IsCompact.exists_forall_isFixedPt_of_commute`: the Markov–Kakutani theorem.
+* `TauCeti.nonempty_fixedPoints_of_commutator_le`: passing from a fixed point of `N` to one of
+  `H` when `H` normalizes `N` and `⁅H, H⁆ ≤ N`.
+* `TauCeti.exists_forall_smul_eq_of_isSolvable`: solvable groups acting by continuous affine maps
+  on nonempty compact convex sets have fixed points.
 
 The proofs rest on facts about affine self-maps that need no topology: such a map sends Birkhoff
 averages of an orbit to Birkhoff averages (`TauCeti.apply_birkhoffAverage_of_affine`, in
@@ -45,6 +63,9 @@ convex set (`TauCeti.convex_image_biInter_fixedPoints`, in `TauCeti.Analysis.Con
 * S. Kakutani, *Two fixed-point theorems concerning bicompact convex sets*, Proc. Imp. Acad.
   Tokyo 14 (1938), 242–245.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, 1991, Theorem 5.23.
+* M. M. Day, *Fixed-point theorems for compact convex sets*, Illinois J. Math. 5 (1961), 585–590.
+* openai/math (Apache-2.0, commit adc7f1241b42e322a6451854ab7e4b4c146bf78a): an earlier
+  formalization of the Markov–Kakutani theorem and its solvable form for linear actions.
 -/
 
 public section
@@ -89,6 +110,50 @@ theorem exists_mem_isFixedPt_of_mapsTo {hKc : Convex ℝ K} {T : K → K}
     hlim.mapClusterPt
   exact ⟨z, hzS, Subtype.ext (sub_eq_zero.1 hz)⟩
 
+/-- A family of affine self-maps of a convex set `K` in a Hausdorff real topological vector space
+has a common fixed point in every nonempty compact `S ⊆ K` whose image in `E` is convex, provided
+each map sends `S` into itself and is continuous on `S`, and any two of the maps commute on `S`. -/
+theorem exists_mem_forall_isFixedPt_of_mapsTo {hKc : Convex ℝ K} {ι : Type*} {T : ι → K → K}
+    (haff : ∀ i (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      (T i ⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : E) =
+        a • (T i x : E) + b • (T i y : E))
+    {S : Set K} (hS : IsCompact S) (hSc : Convex ℝ (Subtype.val '' S)) (hSne : S.Nonempty)
+    (hTS : ∀ i, MapsTo (T i) S S) (hT : ∀ i, ContinuousOn (T i) S)
+    (hcomm : ∀ i j, EqOn (T i ∘ T j) (T j ∘ T i) S) : ∃ z ∈ S, ∀ i, IsFixedPt (T i) z := by
+  -- The fixed points of `T i` in `S` form a closed set, since `K` is Hausdorff.
+  have hC (i : ι) : IsClosed {x ∈ S | T i x = x} := hS.isClosed.isClosed_eq (hT i) continuousOn_id
+  have hCS (u : Finset ι) :
+      S ∩ ⋂ i ∈ u, {x ∈ S | T i x = x} = S ∩ ⋂ i ∈ u, fixedPoints (T i) := by
+    ext x
+    simp +contextual [mem_fixedPoints, IsFixedPt]
+  -- Every finite subfamily has a common fixed point in `S`, by induction on the subfamily: the next
+  -- map preserves the compact set of common fixed points of the earlier ones in `S`, whose image
+  -- in `E` is convex.
+  have hfin (u : Finset ι) : (S ∩ ⋂ i ∈ u, {x ∈ S | T i x = x}).Nonempty := by
+    classical
+    induction u using Finset.induction_on with
+    | empty => simpa using hSne
+    | insert j u _ ih =>
+      have hconv : Convex ℝ (Subtype.val '' (S ∩ ⋂ i ∈ u, {x ∈ S | T i x = x})) := by
+        have hu := convex_image_biInter_fixedPoints haff (u : Set ι)
+        rw [set_biInter_coe] at hu
+        rw [hCS, image_inter Subtype.val_injective]
+        exact hSc.inter hu
+      have hmaps : MapsTo (T j) (S ∩ ⋂ i ∈ u, {x ∈ S | T i x = x})
+          (S ∩ ⋂ i ∈ u, {x ∈ S | T i x = x}) := by
+        intro x hx
+        rw [hCS] at hx ⊢
+        refine ⟨hTS j hx.1, mem_iInter₂.2 fun i hi ↦ ?_⟩
+        have hxi : T i x = x := mem_iInter₂.1 hx.2 i hi
+        rw [mem_fixedPoints, IsFixedPt, ← comp_apply (f := T i), hcomm i j hx.1, comp_apply, hxi]
+      obtain ⟨x, hxF, hxj⟩ := exists_mem_isFixedPt_of_mapsTo (haff j)
+        (hS.inter_right (isClosed_biInter fun i _ ↦ hC i)) hconv ih hmaps
+        ((hT j).mono inter_subset_left)
+      rw [Finset.set_biInter_insert]
+      exact ⟨x, hxF.1, ⟨hxF.1, hxj⟩, hxF.2⟩
+  obtain ⟨z, hzS, hz⟩ := hS.inter_iInter_nonempty _ hC hfin
+  exact ⟨z, hzS, fun i ↦ (mem_iInter.1 hz i).2⟩
+
 end TauCeti
 
 /-- **The Markov–Kakutani theorem.** A family of pairwise commuting continuous affine self-maps
@@ -102,23 +167,78 @@ theorem IsCompact.exists_forall_isFixedPt_of_commute (hK : IsCompact K) (hKc : C
     (hcomm : ∀ i j, Function.Commute (T i) (T j)) :
     ∃ x : K, ∀ i, Function.IsFixedPt (T i) x := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hclosed (i : ι) : IsClosed (fixedPoints (T i)) := isClosed_fixedPoints (hT i)
-  -- Every finite subfamily has a common fixed point, by induction on the subfamily: the next map
-  -- preserves the compact convex set of common fixed points of the earlier ones.
-  have hfin (u : Finset ι) : (⋂ i ∈ u, fixedPoints (T i)).Nonempty := by
-    classical
-    induction u using Finset.induction_on with
-    | empty =>
-      have := hne.to_subtype
-      simp
-    | insert j u _ ih =>
-      have hconv := TauCeti.convex_image_biInter_fixedPoints haff (u : Set ι)
-      rw [set_biInter_coe] at hconv
-      obtain ⟨x, hxu, hxj⟩ := TauCeti.exists_mem_isFixedPt_of_mapsTo (haff j)
-        (isClosed_biInter fun i _ ↦ hclosed i).isCompact hconv ih
-        (mapsTo_iInter₂.2 fun i hi ↦ (hcomm j i).semiconj.mapsTo_fixedPoints.mono_left
-          (biInter_subset_of_mem hi)) (hT j).continuousOn
-      rw [set_biInter_insert]
-      exact ⟨x, mem_fixedPoints.2 hxj, hxu⟩
-  obtain ⟨x, hx⟩ := CompactSpace.iInter_nonempty hclosed hfin
-  exact ⟨x, fun i ↦ mem_fixedPoints.1 (mem_iInter.1 hx i)⟩
+  have := hne.to_subtype
+  obtain ⟨x, -, hx⟩ := TauCeti.exists_mem_forall_isFixedPt_of_mapsTo haff isCompact_univ
+    (by rwa [image_univ, Subtype.range_coe]) univ_nonempty (fun i ↦ mapsTo_univ _ _)
+    (fun i ↦ (hT i).continuousOn) fun i j x _ ↦ congrFun (hcomm i j).comp_eq x
+  exact ⟨x, hx⟩
+
+namespace TauCeti
+
+open scoped commutatorElement
+
+variable {G : Type*} [Group G] [MulAction G K] [ContinuousConstSMul G K]
+
+/-- Let a group `G` act on a compact convex set `K` by continuous affine maps, and let `H` and `N`
+be subgroups of `G` such that `H` normalizes `N` and the commutator subgroup `⁅H, H⁆` is contained
+in `N`. If some point of `K` is fixed by `N`, then some point of `K` is fixed by `H`. -/
+theorem nonempty_fixedPoints_of_commutator_le (hK : IsCompact K) (hKc : Convex ℝ K)
+    (haff : ∀ (g : G) (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      ((g • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
+        a • ((g • x : K) : E) + b • ((g • y : K) : E))
+    {H N : Subgroup G} (hHN : H ≤ Subgroup.normalizer (N : Set G)) (hcomm : ⁅H, H⁆ ≤ N)
+    (hN : (MulAction.fixedPoints N K).Nonempty) : (MulAction.fixedPoints H K).Nonempty := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The points fixed by `N` form a closed, hence compact, subset of `K` with convex image.
+  have hclosed : IsClosed (MulAction.fixedPoints N K) := isClosed_fixedPoints_of_continuousConstSMul
+  -- Since `H` normalizes `N`, its elements map the points fixed by `N` to points fixed by `N`.
+  have hmaps (h : H) : MapsTo (h • ·) (MulAction.fixedPoints N K) (MulAction.fixedPoints N K) :=
+    fun _ hx ↦ smul_mem_fixedPoints_of_mem_normalizer (hHN h.property) hx
+  -- Since `a * b = b * a * ⁅a⁻¹, b⁻¹⁆` and the commutator lies in `N`, the elements of `H` act
+  -- on the points fixed by `N` by commuting maps.
+  have hcomm' (a b : H) : EqOn ((a • ·) ∘ (b • ·)) ((b • ·) ∘ (a • ·))
+      (MulAction.fixedPoints N K) := by
+    intro x hx
+    have hc : ⁅(a : G)⁻¹, (b : G)⁻¹⁆ ∈ N :=
+      hcomm (Subgroup.commutator_mem_commutator (inv_mem a.property) (inv_mem b.property))
+    simp only [comp_apply, Subgroup.smul_def]
+    calc (a : G) • (b : G) • x = (b : G) • (a : G) • ⁅(a : G)⁻¹, (b : G)⁻¹⁆ • x := by
+          rw [smul_smul, smul_smul, smul_smul]
+          group
+      _ = (b : G) • (a : G) • x := by rw [← Subgroup.mk_smul _ hc, MulAction.mem_fixedPoints.1 hx]
+  obtain ⟨z, -, hz⟩ := exists_mem_forall_isFixedPt_of_mapsTo (T := fun (h : H) (x : K) ↦ h • x)
+    (fun h ↦ haff h) hclosed.isCompact (convex_image_fixedPoints fun n ↦ haff n) hN hmaps
+    (fun h ↦ (continuous_const_smul (h : G)).continuousOn) hcomm'
+  exact ⟨z, hz⟩
+
+/-- **Fixed points of solvable groups.** A solvable group acting on a nonempty compact convex
+subset `K` of a Hausdorff real topological vector space by continuous affine maps has a fixed
+point. The group carries no topology. -/
+theorem exists_forall_smul_eq_of_isSolvable [Group.IsSolvable G] (hK : IsCompact K)
+    (hKc : Convex ℝ K) (hne : K.Nonempty)
+    (haff : ∀ (g : G) (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      ((g • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
+        a • ((g • x : K) : E) + b • ((g • y : K) : E)) :
+    ∃ x : K, ∀ g : G, g • x = x := by
+  obtain ⟨n, hn⟩ := Group.IsSolvable.solvable (G := G)
+  -- Downward induction along the derived series: `G⁽ⁿ⁾ = ⊥` fixes every point, and if `G⁽ᵏ⁺¹⁾`
+  -- has a fixed point then so does `G⁽ᵏ⁾`, since `⁅G⁽ᵏ⁾, G⁽ᵏ⁾⁆ = G⁽ᵏ⁺¹⁾` is normal in `G`.
+  have key (j : ℕ) :
+      (MulAction.fixedPoints (Subgroup.derivedSeries G (n - j)) K).Nonempty := by
+    induction j with
+    | zero =>
+      obtain ⟨x, hx⟩ := hne
+      rw [Nat.sub_zero, hn, fixedPoints_bot]
+      exact ⟨⟨x, hx⟩, trivial⟩
+    | succ j ih =>
+      obtain hj | hj := lt_or_ge j n
+      · rw [show n - j = n - (j + 1) + 1 by omega] at ih
+        have := Subgroup.derivedSeries_normal G (n - (j + 1) + 1)
+        exact nonempty_fixedPoints_of_commutator_le hK hKc haff
+          Subgroup.le_normalizer_of_normal le_rfl ih
+      · rwa [show n - (j + 1) = n - j by omega]
+  obtain ⟨x, hx⟩ := key n
+  rw [Nat.sub_self, Subgroup.derivedSeries_zero, fixedPoints_top] at hx
+  exact ⟨x, hx⟩
+
+end TauCeti

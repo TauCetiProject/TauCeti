@@ -130,9 +130,9 @@ theorem conicLiftCutoff_le_one (ξ : CoordinateSpace N) : conicLiftCutoff P χ �
 variable {P χ φ ε R}
 
 /-- The cutoff equals `1` at bounded frequencies. -/
-theorem conicLiftCutoff_eq_one_of_norm_le (hR : 0 < R) {ξ : CoordinateSpace N} (hξ : ‖ξ‖ ≤ R) :
+theorem conicLiftCutoff_eq_one_of_norm_le {ξ : CoordinateSpace N} (hξ : ‖ξ‖ ≤ R) :
     conicLiftCutoff P χ φ ε R ξ = 1 := by
-  rw [conicLiftCutoff_def, φ.apply_inv_smul_eq_zero hR hξ, zero_mul, sub_zero]
+  rw [conicLiftCutoff_def, φ.apply_inv_smul_eq_zero hξ, zero_mul, sub_zero]
 
 /-- The cutoff equals `1` on the cone `‖P ξ‖² ≥ ε² ‖ξ‖² / 2`. -/
 theorem conicLiftCutoff_eq_one_of_le (hε : ε ≠ 0) {ξ : CoordinateSpace N}
@@ -194,7 +194,7 @@ theorem contDiff_conicLiftCutoff (hε : ε ≠ 0) (hR : 0 < R) :
   rcases lt_or_ge ‖ξ‖ R with hξ | hξ
   · refine contDiffAt_const (c := (1 : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hξ)] with η hη
-    exact conicLiftCutoff_eq_one_of_norm_le hR hη.le
+    exact conicLiftCutoff_eq_one_of_norm_le hη.le
   · have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (hR.trans_le hξ)
     have hφ : ContDiff ℝ ∞ fun η : CoordinateSpace N ↦ φ (R⁻¹ • η) :=
       φ.contDiff.comp (contDiff_const_smul _)
@@ -287,7 +287,7 @@ theorem exists_norm_iteratedFDeriv_conicLiftCutoff_le (hε : ε ≠ 0) (hR : 1 �
   · -- Near bounded frequencies `q` vanishes identically.
     have hzero : q =ᶠ[𝓝 ξ] fun _ ↦ 0 := by
       filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hξ)] with η hη
-      simp [hq_def, φ.apply_inv_smul_eq_zero hR0 hη.le]
+      simp [hq_def, φ.apply_inv_smul_eq_zero hη.le]
     rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, norm_zero]
     positivity
   · exact hC ξ hξ
@@ -460,7 +460,7 @@ theorem coefficient_conicLift_of_le (hε : ε ≠ 0) (hR : 1 ≤ R) (p : Symbol 
 theorem coefficient_conicLift_of_norm_le (hε : ε ≠ 0) (hR : 1 ≤ R) (p : Symbol n V W m)
     (x : CoordinateSpace N) {ξ : CoordinateSpace N} (hξ : ‖ξ‖ ≤ R) :
     (p.conicLift P χ φ hε hR).coefficient (x, ξ) = p.coefficient (P x, P ξ) := by
-  rw [coefficient_conicLift, conicLiftCutoff_eq_one_of_norm_le (one_pos.trans_le hR) hξ,
+  rw [coefficient_conicLift, conicLiftCutoff_eq_one_of_norm_le hξ,
     Complex.ofReal_one, one_smul]
 
 /-- Near every frequency with `‖ξ‖ > 2 R` and `‖P ξ‖² < ε² ‖ξ‖² / 4`, close to the axis, the
@@ -520,7 +520,7 @@ theorem exists_norm_mixedDeriv_sub_conicLift_le (hm : 0 ≤ m) (p : Symbol n V W
   · rw [h1, sub_self, zero_mul]
     positivity
   have hξR : R < ‖ξ‖ :=
-    lt_of_not_ge fun h ↦ h1 (conicLiftCutoff_eq_one_of_norm_le (one_pos.trans_le hR₁) h)
+    lt_of_not_ge fun h ↦ h1 (conicLiftCutoff_eq_one_of_norm_le h)
   have hPξ : ‖P ξ‖ ^ 2 < ε ^ 2 * ‖ξ‖ ^ 2 / 2 :=
     lt_of_not_ge fun h ↦ h1 (conicLiftCutoff_eq_one_of_le hε.ne' h)
   have hεξ : 1 ≤ ε * ‖ξ‖ := by

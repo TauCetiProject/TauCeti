@@ -17,7 +17,8 @@ as a map into the bundle of bilinear forms on `TM`, with parameter derivative `h
 proves that the Koszul expression `TauCeti.Manifold.koszulBilinear` of `b_s` on vector fields that
 are `C²` at `x` is differentiable in `s`, with derivative the Koszul expression of `h`. Symmetry,
 nondegeneracy and finite dimensionality are not needed. The proof commutes the parameter derivative
-with the differentials of the pairings, `TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply`.
+with the differentials of the pairings using
+`TauCeti.Manifold.hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family`.
 
 ## Main results
 
@@ -106,12 +107,8 @@ theorem hasDerivAt_koszulBilinear
   have hd {V W : Π x : M, TangentSpace I x} (U : Π x : M, TangentSpace I x)
       (hV : CMDiffAt 2 (T% V) x) (hW : CMDiffAt 2 (T% W) x) :
       HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ b s y (V y) (W y)) x (U x))
-        (mvfderiv I (fun y ↦ h y (V y) (W y)) x (U x)) t := by
-    have hderiv := hasDerivAt_mvfderiv_apply_apply hb hV hW (U x)
-    have heq : (fun y ↦ deriv (fun s ↦ b s y (V y) (W y)) t) =ᶠ[𝓝 x]
-        fun y ↦ h y (V y) (W y) :=
-      hh.mono fun y hy ↦ (hy (V y) (W y)).deriv
-    rwa [heq.mvfderiv_eq] at hderiv
+        (mvfderiv I (fun y ↦ h y (V y) (W y)) x (U x)) t :=
+    hasDerivAt_mvfderiv_apply_apply_of_hasDerivAt_family hb hh hV hW (U x)
   exact hasDerivAt_koszulBilinear_of_hasDerivAt_mvfderiv
     (hd X hY hZ) (hd Y hZ hX) (hd Z hX hY) hh.self_of_nhds
 

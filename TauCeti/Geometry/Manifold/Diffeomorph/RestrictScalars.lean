@@ -26,6 +26,8 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
 * `Diffeomorph.restrictScalars`: a diffeomorphism over `𝕜'` regarded as a diffeomorphism over `𝕜`.
 * `Diffeomorph.toRestrictScalarsSelfModel`: replace a target model `𝓘(𝕜', E).restrictScalars 𝕜`
   by `𝓘(𝕜, E)`.
+* `Diffeomorph.ofRestrictScalarsSelfModel`: replace a target model `𝓘(𝕜, E)` by
+  `𝓘(𝕜', E).restrictScalars 𝕜`.
 * `Diffeomorph.restrictScalarsSelf`: restrict scalars between self models and use the resulting
   self models over `𝕜`.
 
@@ -37,6 +39,8 @@ The main example is a biholomorphism between complex manifolds modelled on `𝓘
   and composition.
 * `Diffeomorph.restrictScalarsSelf_refl`, `Diffeomorph.restrictScalarsSelf_symm`,
   `Diffeomorph.restrictScalarsSelf_trans`: the corresponding laws for self models.
+* `Diffeomorph.toRestrictScalarsSelfModel_trans`, `Diffeomorph.ofRestrictScalarsSelfModel_trans`:
+  changing the target self model commutes with precomposition.
 * `Diffeomorph.contMDiff_modelWithCornersSelf_restrictScalars`: for models `𝓘(𝕜', E)`, the
   diffeomorphism is `C^n` for `𝓘(𝕜, E)`.
 -/
@@ -157,6 +161,58 @@ theorem toRestrictScalarsSelfModel_trans {G' H' L : Type*}
     (f : L ≃ₘ^n⟮K', K⟯ M₀) (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
     (f.trans e).toRestrictScalarsSelfModel = f.trans e.toRestrictScalarsSelfModel :=
   ext fun _ ↦ rfl
+
+variable {𝕜} (𝕜')
+
+/-- Regard a diffeomorphism into a self model as one into the scalar restriction of a self model
+over `𝕜'`, with the same underlying equivalence. -/
+def ofRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀ where
+  toEquiv := e.toEquiv
+  contMDiff_toFun := by
+    simpa only [modelWithCornersSelf_restrictScalars] using e.contMDiff_toFun
+  contMDiff_invFun := by
+    simpa only [modelWithCornersSelf_restrictScalars] using e.contMDiff_invFun
+
+/-- The conversion to the scalar-restricted target model preserves the underlying equivalence. -/
+@[simp]
+theorem ofRestrictScalarsSelfModel_toEquiv (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    (e.ofRestrictScalarsSelfModel 𝕜').toEquiv = e.toEquiv :=
+  (rfl)
+
+/-- The underlying map after converting to the scalar-restricted target model. -/
+@[simp]
+theorem coe_ofRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    ⇑(e.ofRestrictScalarsSelfModel 𝕜') = e :=
+  (rfl)
+
+/-- The underlying inverse map after converting to the scalar-restricted target model. -/
+@[simp]
+theorem coe_ofRestrictScalarsSelfModel_symm (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    ⇑(e.ofRestrictScalarsSelfModel 𝕜').symm = e.symm :=
+  (rfl)
+
+/-- Converting to the scalar-restricted target model commutes with precomposition. -/
+@[simp]
+theorem ofRestrictScalarsSelfModel_trans {G' H' L : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] [TopologicalSpace H']
+    {K' : ModelWithCorners 𝕜 G' H'} [TopologicalSpace L] [ChartedSpace H' L]
+    (f : L ≃ₘ^n⟮K', K⟯ M₀) (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    (f.trans e).ofRestrictScalarsSelfModel 𝕜' = f.trans (e.ofRestrictScalarsSelfModel 𝕜') :=
+  ext fun _ ↦ rfl
+
+/-- Converting to the scalar-restricted target model and back gives the original diffeomorphism. -/
+@[simp]
+theorem toRestrictScalarsSelfModel_ofRestrictScalarsSelfModel (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜, E)⟯ N₀) :
+    (e.ofRestrictScalarsSelfModel 𝕜').toRestrictScalarsSelfModel 𝕜 = e :=
+  toEquiv_injective rfl
+
+/-- Converting to the self target model and back gives the original diffeomorphism. -/
+@[simp]
+theorem ofRestrictScalarsSelfModel_toRestrictScalarsSelfModel
+    (e : M₀ ≃ₘ^n⟮K, 𝓘(𝕜', E).restrictScalars 𝕜⟯ N₀) :
+    (e.toRestrictScalarsSelfModel 𝕜).ofRestrictScalarsSelfModel 𝕜' = e :=
+  toEquiv_injective rfl
 
 end SelfModels
 

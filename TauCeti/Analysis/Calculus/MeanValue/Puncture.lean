@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -37,10 +37,14 @@ at the puncture from continuity and convergence of the nearby derivatives.
 * `Convex.lipschitzOnWith_sdiff_singleton_of_nnNorm_fderiv_le`: the Lipschitz form.
 * `TauCeti.hasFDerivAt_of_tendsto_fderiv_nhdsNE`: a continuous filling has the limiting
   derivative at the puncture.
+* `Filter.Eventually.hasDerivAt_of_nhdsNE`: the corresponding derivative rule
+  for a real curve with a continuous proposed derivative.
 
 ## References
 
 * O. Chodosh, *Introduction to minimal surfaces*, proof of Theorem 32.5.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -146,5 +150,21 @@ theorem hasFDerivAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F} (hc : Continuou
   have h : ‖g p - g y‖ ≤ ε * ‖p - y‖ := by simpa [γ] using hLip
   rw [norm_sub_rev (g p), norm_sub_rev p] at h
   simpa [g, map_sub, sub_sub_sub_comm] using h
+
+/-- A derivative given on a punctured neighbourhood of a real point extends across that point
+when the curve and the proposed derivative are continuous there. -/
+theorem _root_.Filter.Eventually.hasDerivAt_of_nhdsNE {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] {f g : ℝ → Y} {x : ℝ}
+    (hd : ∀ᶠ y in 𝓝[≠] x, HasDerivAt f (g y) y) (hf : ContinuousAt f x)
+    (hg : ContinuousAt g x) : HasDerivAt f (g x) x := by
+  let L := ContinuousLinearMap.toSpanSingletonLIE ℝ Y
+  have hlim : Tendsto (fun y ↦ L (g y)) (𝓝[≠] x) (𝓝 (L (g x))) :=
+    ((L.continuous.tendsto (g x)).comp hg.tendsto).mono_left nhdsWithin_le_nhds
+  have hdL : ∀ᶠ y in 𝓝[≠] x, L (g y) = fderiv ℝ f y :=
+    hd.mono fun _ hy ↦ hy.hasFDerivAt.fderiv.symm
+  exact hasDerivAt_iff_hasFDerivAt.mpr <| by
+    simpa only [L, ContinuousLinearMap.toSpanSingletonLIE_apply] using
+      hasFDerivAt_of_tendsto_fderiv_nhdsNE hf
+        (hd.mono fun _ hy ↦ hy.differentiableAt) (hlim.congr' hdL)
 
 end TauCeti

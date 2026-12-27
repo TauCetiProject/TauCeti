@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.Topology.Instances.AddCircle.DiscontinuousCharacter
 
 /-!
@@ -26,8 +27,9 @@ because the tensor product of two Fourier characters is the Fourier character of
 indices. Both bijectivity statements are read off characters, which detect the representation ring
 of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
-* it is injective because the Fourier monomials, being distinct characters of the group, are
-  linearly independent functions (`TauCeti.linearIndependent_fourier`);
+* it is injective because the Fourier monomials are distinct characters of the group, and a
+  separating pairing determines the elements of a group algebra
+  (`AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`);
 * it is surjective because the character of every continuous finite-dimensional representation is
   a nonnegative integer combination of Fourier monomials
   (`Representation.exists_character_eq_sum_fourier`).
@@ -114,18 +116,12 @@ private theorem laurentPolynomialToContRepRing_injective :
   refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
-  -- Read the integer coefficients as complex ones: the Fourier monomials are independent.
-  -- `Multiplicative (AddCircle T)` is `AddCircle T`, so these are the functions `fourier n`.
-  have hli : LinearIndependent ℂ fun (n : ℤ) (x : Multiplicative (AddCircle T)) =>
-      AddCircle.fourier n x.toAdd :=
-    linearIndependent_fourier hT.out.ne'
-  have h0 := linearIndependent_iff.1 hli
-    (p.coeff.mapRange (Int.cast) Int.cast_zero) (by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-      simpa [Int.cast_smul_eq_zsmul] using h)
-  have hc : p.coeff = 0 :=
-    Finsupp.mapRange_injective _ Int.cast_zero Int.cast_injective (by simpa using h0)
-  exact AddMonoidAlgebra.coeff_injective (by simpa using hc)
+  refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing (T := T)) (r := 1)
+    (fun _ => one_ne_zero)
+    ((fourierPairing_injective hT.out.ne').comp Multiplicative.ofAdd.injective).injOn fun x => ?_
+  have hx := congrFun h x
+  rw [Finsupp.sum_apply'] at hx
+  simpa [AddMonoidAlgebra.lift_apply, fourierPairing_apply] using hx
 
 private theorem laurentPolynomialToContRepRing_surjective :
     Function.Surjective (laurentPolynomialToContRepRing T) := by

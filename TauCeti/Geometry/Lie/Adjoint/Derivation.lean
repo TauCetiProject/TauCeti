@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Basic
-public import TauCeti.Geometry.Lie.Tangent.LieEquiv
+public import TauCeti.Geometry.Lie.Tangent.BilinearForm
 
 /-!
 # The adjoint action on left-invariant derivations
@@ -33,6 +33,9 @@ automatically an interior point.
 
 * `TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph`:
   the inverse tangent identification intertwines the adjoint actions.
+
+* `TauCeti.Lie.tangentBilinForm_adjointContinuousLinearMap`: the transport of bilinear forms is
+  compatible with the adjoint actions.
 -/
 
 public section
@@ -123,5 +126,21 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_Ad
   rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply,
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply]
   exact hE
+
+/-! ### Bilinear forms -/
+
+/-- The transported form on the images of two tangent vectors under the tangent adjoint action of
+`k` is the original form on the images of the derivations under `Ad k`. -/
+theorem tangentBilinForm_adjointContinuousLinearMap [T2Space G]
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (h₁ : I.IsInteriorPoint (1 : G))
+    (k : G) (X Y : LeftInvariantDerivation I G) :
+    tangentBilinForm β
+      (adjointContinuousLinearMap (I := I) k (leftInvariantDerivationEquivGroupLieAlgebra h₁ X))
+      (adjointContinuousLinearMap (I := I) k (leftInvariantDerivationEquivGroupLieAlgebra h₁ Y)) =
+      β (Ad (I := I) k X) (Ad (I := I) k Y) := by
+  simp only [← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad]
+  simp only [leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra]
 
 end TauCeti.Lie

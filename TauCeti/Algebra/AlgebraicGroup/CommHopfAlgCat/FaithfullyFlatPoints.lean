@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Points of faithfully flat affine group morphisms
@@ -23,8 +24,13 @@ functor-of-points API, where precomposition is the component of
 group onto its scheme-theoretic image, it lets properties of source points descend to all
 image points.
 
-## Main declaration
+Without the finite-type hypothesis, a point valued in an arbitrary `R`-algebra `B` still lifts
+after a faithfully flat extension of `B`, namely the base change of `K` along the point.
 
+## Main declarations
+
+* `TauCeti.CommHopfAlgCat.exists_faithfullyFlat_mapDomain_eq_mapValue`: points lift along a
+  faithfully flat morphism after a faithfully flat extension of the value algebra.
 * `TauCeti.CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat`: a faithfully flat
   finite-type coordinate morphism induces a surjection on algebraically closed points.
 
@@ -44,6 +50,24 @@ universe u v w
 
 variable {R : Type u} [CommRing R]
 variable {H K : _root_.CommHopfAlgCat.{v} R}
+
+/-- A point of the target of a faithfully flat affine group homomorphism lifts to the source
+after a faithfully flat extension of its value algebra. In particular the extension is injective. -/
+theorem exists_faithfullyFlat_mapDomain_eq_mapValue (f : H ⟶ K)
+    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) {B : Type w} [CommRing B] [Algebra R B]
+    (h : WithConv (H →ₐ[R] B)) :
+    ∃ (C : Type (max v w)) (_ : CommRing C) (_ : Algebra R C) (i : B →ₐ[R] C)
+      (l : WithConv (K →ₐ[R] C)),
+      i.toRingHom.FaithfullyFlat ∧ BialgHom.mapDomain f.hom l = AlgHom.mapValue i h := by
+  let _ : Algebra H K := f.hom.toAlgHom.toRingHom.toAlgebra
+  have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
+  have : Module.FaithfullyFlat H K := hf
+  obtain ⟨C, _, _, i, l, hi, hil⟩ :=
+    Module.FaithfullyFlat.exists_faithfullyFlat_comp_toAlgHom_eq_comp (B := K) h.ofConv
+  refine ⟨C, inferInstance, inferInstance, i, toConv l, hi, ?_⟩
+  rw [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv]
+  exact congrArg toConv hil
+
 variable (L : Type w) [Field L] [Algebra R L] [IsAlgClosed L]
 
 /-- A faithfully flat finite-type morphism of commutative Hopf algebras is surjective on points

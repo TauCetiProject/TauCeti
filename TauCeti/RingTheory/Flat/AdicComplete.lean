@@ -10,15 +10,31 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Ideal.ArtinRees
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
-# Flatness of adically complete modules from flatness modulo one element
+# Flatness of adically complete modules
 
-Let `R` be a noetherian ring, `x ∈ R`, and `M` an `R`-module that is `x`-adically complete and on
-which `x` is a nonzerodivisor. If `M ⧸ x M` is flat over `R ⧸ (x)`, then `M` is flat over `R`
+Two criteria reduce flatness of an adically complete module over a noetherian ring `R` to
+flatness of its reductions. Neither asks the module to be finite.
+
+Let `I` be an ideal of `R` and `M` an `I`-adically complete `R`-module. If `M ⧸ I ^ n M` is flat
+over `R ⧸ I ^ n` for every `n`, then `M` is flat over `R`
+(`Module.Flat.of_forall_flat_quotient_pow_of_isAdicComplete`), and conversely
+(`Module.flat_iff_forall_flat_quotient_pow_of_isAdicComplete`). Completeness replaces the
+finiteness over a noetherian `R`-algebra required by the infinitesimal local criterion
+`Module.Flat.of_forall_flat_quotient_pow`. For instance, the `I`-adic completion of a free module
+has free reductions, so it is flat; these are the orthonormalizable modules underlying Emerton's
+orthonormalizable admissible representations over a complete local noetherian ring
+(`TauCeti.IsOrthonormalizable.flat`).
+
+Let `x ∈ R` and let `M` be `x`-adically complete with `x` a nonzerodivisor on `M`. If `M ⧸ x M` is
+flat over `R ⧸ (x)`, then `M` is flat over `R`
 (`Module.Flat.of_flat_quotSMulTop_of_isAdicComplete`), and conversely
 (`Module.flat_quotSMulTop_iff_flat_of_isAdicComplete`).
 
@@ -30,10 +46,11 @@ such as `ℤ_p⟦T⟧ → A_inf` of integral `p`-adic Hodge theory to flatness m
 `A_inf = W(O_C♭)` is `p`-adically complete and `p`-torsion-free but far from noetherian. Nor is
 `R` assumed complete or `x`-torsion-free.
 
-Completeness cannot be dropped: for primes `p ≠ q`, the `ℤ`-module `ℤ ⧸ q` is `p`-torsion-free
-and `(ℤ ⧸ q) ⧸ p = 0` is flat over `ℤ ⧸ p`, but `ℤ ⧸ q` is not flat over `ℤ`; it is not
-`p`-adically separated. Regularity cannot be dropped either: `ℤ ⧸ p` is `p`-adically complete and
-`(ℤ ⧸ p) ⧸ p` is flat over the field `ℤ ⧸ p`, but `ℤ ⧸ p` is not flat over `ℤ`.
+Completeness cannot be dropped from either criterion: for primes `p ≠ q`, the `ℤ`-module `ℤ ⧸ q`
+is `p`-torsion-free and its reductions `(ℤ ⧸ q) ⧸ pⁿ = 0` are flat over `ℤ ⧸ pⁿ`, but `ℤ ⧸ q` is not
+flat over `ℤ`; it is not `p`-adically separated. Regularity cannot be dropped from the second
+criterion either: `ℤ ⧸ p` is `p`-adically complete and `(ℤ ⧸ p) ⧸ p` is flat over the field
+`ℤ ⧸ p`, but `ℤ ⧸ p` is not flat over `ℤ`.
 
 ## Implementation notes
 
@@ -43,7 +60,10 @@ to come from relations `∑ i, f i * a i = 0` in `R`. Call `v : ι → M` *`d`-r
 a sum of vectors `fun i ↦ a i • m` with `d ∣ ∑ i, f i * a i`.
 
 * Flatness of `M ⧸ x M` writes any `v` with `∑ i, f i • v i ∈ x M` as an `x`-related vector plus
-  `x` times another vector.
+  `x` times another vector. This is the case `J = (x)` of the relative equational criterion
+  `Module.Flat.exists_sub_sum_smul_mem_of_sum_smul_mem`: if `M ⧸ J M` is flat over `R ⧸ J`, a
+  solution modulo `J M` of a finite system of linear forms is, modulo `J M`, a combination of
+  solutions of the system modulo `J`.
 * By induction on `N`, using that `x` is a nonzerodivisor on `M`, any `v` with
   `∑ i, f i • v i ∈ x ^ N M` is an `x ^ N`-related vector plus `x ^ N` times another vector. The
   induction step applies the first point to a relation enlarged by the coefficients produced at
@@ -55,6 +75,19 @@ a sum of vectors `fun i ↦ a i • m` with `d ∣ ∑ i, f i * a i`.
   `{a | ∑ i, f i * a i = 0}`, which is finitely generated because `R` is noetherian. Iterating
   the previous point writes `v` as such a combination with coefficients given by `x`-adically
   convergent series in `M`, and completeness of `M` sums them.
+
+For the criterion modulo the powers of an ideal `I` the argument is shorter, again through the
+equational criterion. Fix a finite system of linear forms `f` on `R ^ ι`, and generators `g` of its
+module of relations.
+
+* Flatness of `M ⧸ I ^ (n + c) M` writes a solution of the system modulo `I ^ (n + c) M` as a
+  combination of solutions of the system modulo `I ^ (n + c)` (the relative equational criterion
+  for `J = I ^ (n + c)`), and the Artin–Rees lemma for the
+  image of `f` moves these to exact solutions up to depth `n`. So every such solution is an
+  `M`-combination of the `g` modulo `I ^ n M`, with a shift `c` depending only on `f`.
+* Applied to the system `g`, this shows that the `M`-combinations of the `g` form an `I`-adically
+  closed subset of `ι → M`: approximations by them can be corrected to a Cauchy sequence of
+  coefficients. Completeness then makes every solution of `f` an exact combination of the `g`.
 
 ## References
 
@@ -106,6 +139,52 @@ private theorem sum_smul_eq_zero_of_mem_relSpan_zero {ι : Type*} [Fintype ι] {
     simp [φ, smul_smul, ← Finset.sum_smul, ha]
   simpa [φ] using hle hu
 
+/-- **Flatness modulo `J`** for systems of relations: if `M ⧸ J M` is flat over `R ⧸ J` and `v`
+solves the system of linear forms `f` modulo `J M`, then modulo `J M` it is a combination
+`∑ t, A · t • Y t` of vectors `A · t : ι → R` solving the system modulo `J`. -/
+theorem exists_sub_sum_smul_mem_of_sum_smul_mem {J : Ideal R}
+    [Flat (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M))] {ι κ : Type*} [Fintype ι] [Finite κ]
+    (f : κ → ι → R) (v : ι → M) (hv : ∀ s, ∑ i, f s i • v i ∈ J • (⊤ : Submodule R M)) :
+    ∃ (k : ℕ) (A : ι → Fin k → R) (Y : Fin k → M),
+      (∀ i, v i - ∑ t, A i t • Y t ∈ J • (⊤ : Submodule R M)) ∧ ∀ s t, ∑ i, f s i * A i t ∈ J := by
+  classical
+  have := Fintype.ofFinite κ
+  let Q := J • (⊤ : Submodule R M)
+  have hmk (r : R) (m : M) : Ideal.Quotient.mk J r • Q.mkQ m = Q.mkQ (r • m) :=
+    Module.Quotient.mk_smul_mk M J r m
+  -- The reduction of `v` vanishes on the image of the reduced system, so it factors through a
+  -- finite free module killing that image.
+  let x : (ι → R ⧸ J) →ₗ[R ⧸ J] M ⧸ Q := Fintype.linearCombination _ fun i ↦ Q.mkQ (v i)
+  let F : (κ → R ⧸ J) →ₗ[R ⧸ J] ι → R ⧸ J :=
+    Fintype.linearCombination _ fun s i ↦ Ideal.Quotient.mk _ (f s i)
+  have hxF : x ∘ₗ F = 0 := by
+    refine LinearMap.pi_ext' fun s ↦ LinearMap.ext_ring ?_
+    simp only [x, F, LinearMap.zero_comp, LinearMap.zero_apply, LinearMap.comp_apply,
+      LinearMap.single_apply, Fintype.linearCombination_apply_single, one_smul]
+    rw [Fintype.linearCombination_apply]
+    simp_rw [hmk, ← map_sum, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact hv s
+  obtain ⟨k, a, y, hxa, haF⟩ := Flat.exists_factorization_of_comp_eq_zero_of_free hxF
+  choose A hA using fun i t ↦ Ideal.Quotient.mk_surjective (a (Pi.single i 1) t)
+  choose Y hY using fun t ↦ Q.mkQ_surjective (y (Finsupp.single t 1))
+  refine ⟨k, A, Y, fun i ↦ ?_, fun s t ↦ ?_⟩
+  · have hy (z : Fin k →₀ R ⧸ J) : y z = ∑ t, z t • y (Finsupp.single t 1) := by
+      conv_lhs => rw [← Finsupp.univ_sum_single z]
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun t _ ↦ by rw [← Finsupp.smul_single_one, map_smul]
+    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum]
+    have hxi : Q.mkQ (v i) = x (Pi.single i 1) := by
+      simp [x, Fintype.linearCombination_apply_single]
+    rw [hxi, hxa, LinearMap.comp_apply, hy, sub_eq_zero]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    rw [← hmk, hA, hY]
+  · have h0 : a (F (Pi.single s 1)) t = 0 := by
+      rw [← LinearMap.comp_apply, haF, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
+    rw [Fintype.linearCombination_apply_single, one_smul,
+      pi_eq_sum_univ' fun i ↦ Ideal.Quotient.mk J (f s i), map_sum] at h0
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sum, ← h0]
+    simp [hA]
+
 variable {x : R}
 
 /-- **Flatness modulo `x`** in terms of relations: if `M ⧸ x M` is flat over `R ⧸ (x)` and
@@ -113,28 +192,16 @@ variable {x : R}
 private theorem exists_mem_relSpan_of_sum_smul_eq [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)]
     {ι : Type*} [Fintype ι] (f : ι → R) (v : ι → M) {m₀ : M} (hv : ∑ i, f i • v i = x • m₀) :
     ∃ u ∈ relSpan x f, ∃ z : ι → M, v = u + x • z := by
-  have hmk (r : R) (m : M) : Ideal.Quotient.mk (Ideal.span {x}) r •
-      (x • (⊤ : Submodule R M)).mkQ m = (x • (⊤ : Submodule R M)).mkQ (r • m) :=
-    IsTorsionBy.mk_smul (isTorsionBy_quotient_element_smul M x) r _
-  have hrel : ∑ i, Ideal.Quotient.mk (Ideal.span {x}) (f i) •
-      (x • (⊤ : Submodule R M)).mkQ (v i) = 0 := by
-    simp_rw [hmk, ← map_sum, hv, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  obtain ⟨k, a', y', hv', ha'⟩ := isTrivialRelation_of_sum_smul_eq_zero hrel
-  choose a ha using fun i j ↦ Ideal.Quotient.mk_surjective (I := Ideal.span {x}) (a' i j)
-  choose y hy using fun j ↦ Submodule.mkQ_surjective (x • (⊤ : Submodule R M)) (y' j)
-  -- Each coordinate of `v - ∑ j, a · j • y j` dies in `M ⧸ x M`.
-  have hdiff (i : ι) : v i - ∑ j, a i j • y j ∈ x • (⊤ : Submodule R M) := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, map_sub, map_sum, sub_eq_zero]
-    refine (hv' i).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-    rw [← hy j, ← ha i j, hmk]
-  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hdiff i)
-  refine ⟨∑ j, fun i ↦ a i j • y j, Submodule.sum_mem _ fun j _ ↦ smul_mem_relSpan ?_ _,
-    fun i ↦ z i, ?_⟩
-  · rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sum]
-    simpa [ha] using ha' j
-  · ext i
-    simp [(hz i).2]
+  have : Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M)) :=
+    .of_linearEquiv (QuotSMulTop.quotSpanSingletonSMulTopEquiv x M)
+  have hx := Submodule.ideal_span_singleton_smul x (⊤ : Submodule R M)
+  obtain ⟨k, A, Y, hA, hfA⟩ := exists_sub_sum_smul_mem_of_sum_smul_mem (fun _ : Unit ↦ f) v
+    fun _ ↦ hx ▸ hv ▸ Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  choose z hz using fun i ↦ (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hx ▸ hA i)
+  refine ⟨∑ t, fun i ↦ A i t • Y t, Submodule.sum_mem _ fun t _ ↦
+    smul_mem_relSpan (Ideal.mem_span_singleton.mp (hfA () t)) _, z, ?_⟩
+  ext i
+  simp [(hz i).2]
 
 /-- Substituting an `x`-related solution of the relation enlarged by `b` back into vectors
 `fun i ↦ a t i • m t` with `∑ i, f i * a t i = x ^ N * b t` gives an `x ^ (N + 1)`-related
@@ -340,5 +407,136 @@ theorem flat_quotSMulTop_iff_flat_of_isAdicComplete [IsNoetherianRing R] {x : R}
     [IsAdicComplete (Ideal.span {x}) M] (reg : IsSMulRegular M x) :
     Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M) ↔ Flat R M :=
   ⟨fun _ ↦ Flat.of_flat_quotSMulTop_of_isAdicComplete reg, fun _ ↦ inferInstance⟩
+
+/-! ### Flatness from flatness modulo every power of an ideal -/
+
+section QuotientPow
+
+variable {I : Ideal R}
+
+/-- **Artin–Rees after tensoring with `M`.** Let `M` have flat reductions modulo every power of
+`I` over a noetherian ring, and let `f` be a finite system of linear forms on `R ^ ι`, with
+relation module generated by `g`. Then there is a shift `c` such that every solution of the
+system modulo `I ^ (n + c) M` is, modulo `I ^ n M`, an `M`-combination of the generators `g`. -/
+private theorem exists_sub_sum_smul_mem_of_forall_flat [IsNoetherianRing R]
+    (hflat : ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M)))
+    {ι κ : Type*} [Fintype ι] [Finite κ] (f : κ → ι → R) :
+    ∃ (k : ℕ) (g : Fin k → ι → R) (c : ℕ), (∀ t s, ∑ i, f s i * g t i = 0) ∧
+      ∀ (n : ℕ) (v : ι → M), (∀ s, ∑ i, f s i • v i ∈ I ^ (n + c) • (⊤ : Submodule R M)) →
+        ∃ y : Fin k → M, ∀ i, v i - ∑ t, g t i • y t ∈ I ^ n • (⊤ : Submodule R M) := by
+  let φ : (ι → R) →ₗ[R] κ → R := LinearMap.pi fun s ↦ ∑ i, f s i • LinearMap.proj i
+  have hφ (a : ι → R) (s : κ) : φ a s = ∑ i, f s i * a i := by simp [φ]
+  obtain ⟨k, g, hg⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
+    (IsNoetherian.noetherian (LinearMap.ker φ))
+  have hgker (t : Fin k) : g t ∈ LinearMap.ker φ := hg ▸ Submodule.subset_span ⟨t, rfl⟩
+  obtain ⟨c, hc⟩ := TauCeti.ArtinRees.exists_controlled_lift I (LinearMap.range φ)
+  refine ⟨k, g, c, fun t s ↦ by simpa [hφ] using congr_fun (LinearMap.mem_ker.mp (hgker t)) s,
+    fun n v hv ↦ ?_⟩
+  have := hflat (n + c)
+  obtain ⟨k', A, Y, hvA, hfA⟩ := Flat.exists_sub_sum_smul_mem_of_sum_smul_mem f v hv
+  -- Artin–Rees moves each solution `A · t` of the system modulo `I ^ (n + c)` to an exact
+  -- solution, a combination of the `g`, at the cost of a correction `S t` of depth `n`.
+  choose S hS hφS using fun t ↦ hc φ.rangeRestrict φ.surjective_rangeRestrict n
+    ⟨φ fun i ↦ A i t, LinearMap.mem_range_self _ _⟩
+    ((Pi.basisFun R κ).mem_smul_top_iff.mpr fun s ↦ by simpa [hφ] using hfA s t)
+  have hker (t : Fin k') : (fun i ↦ A i t) - S t ∈ Submodule.span R (Set.range g) := by
+    rw [hg, LinearMap.mem_ker, map_sub, sub_eq_zero]
+    exact (congr_arg Subtype.val (hφS t)).symm
+  choose C hC using fun t ↦ (Submodule.mem_span_range_iff_exists_fun R).mp (hker t)
+  refine ⟨fun u ↦ ∑ t, C t u • Y t, fun i ↦ ?_⟩
+  have hsum : ∑ u, g u i • ∑ t, C t u • Y t = ∑ t, (A i t - S t i) • Y t := by
+    simp_rw [Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    rw [← Finset.sum_smul]
+    congr 1
+    simpa [mul_comm] using congr_fun (hC t) i
+  have hsplit : v i - ∑ u, g u i • ∑ t, C t u • Y t =
+      (v i - ∑ t, A i t • Y t) + ∑ t, S t i • Y t := by
+    rw [hsum]
+    simp only [sub_smul, Finset.sum_sub_distrib]
+    abel
+  rw [hsplit]
+  refine add_mem (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_add_right n c))
+    (hvA i)) (Submodule.sum_mem _ fun t _ ↦ Submodule.smul_mem_smul ?_ trivial)
+  simpa using (Pi.basisFun R ι).mem_smul_top_iff.mp (hS t) i
+
+/-- **Closedness of the combinations of `g`.** Let `M` be `I`-adically complete with flat
+reductions modulo every power of `I` over a noetherian ring. A vector of `ι → M` which is, modulo
+`I ^ n M` for every `n`, an `M`-combination of the vectors `g j : ι → R`, is such a
+combination. -/
+private theorem exists_eq_sum_smul_of_forall_exists_sub_mem [IsNoetherianRing R]
+    [IsAdicComplete I M] (hflat : ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M)))
+    {ι κ : Type*} [Finite ι] [Fintype κ] (g : κ → ι → R) (v : ι → M)
+    (hv : ∀ n, ∃ y : κ → M, ∀ i, v i - ∑ j, g j i • y j ∈ I ^ n • (⊤ : Submodule R M)) :
+    ∃ L : κ → M, ∀ i, v i = ∑ j, g j i • L j := by
+  have := Fintype.ofFinite ι
+  obtain ⟨k, h, c, hh, H⟩ := exists_sub_sum_smul_mem_of_forall_flat hflat fun i j ↦ g j i
+  have hmono {m n : ℕ} (hmn : m ≤ n) :
+      I ^ n • (⊤ : Submodule R M) ≤ I ^ m • ⊤ :=
+    Submodule.smul_mono_left (Ideal.pow_le_pow_right hmn)
+  choose y hy using fun n ↦ hv (n + c)
+  -- Consecutive approximations differ by a combination of the relations `h` among the `g`,
+  -- up to depth `n`.
+  have hstep (n : ℕ) (i : ι) :
+      ∑ j, g j i • (y (n + 1) j - y n j) ∈ I ^ (n + c) • (⊤ : Submodule R M) := by
+    have e : ∑ j, g j i • (y (n + 1) j - y n j) =
+        (v i - ∑ j, g j i • y n j) - (v i - ∑ j, g j i • y (n + 1) j) := by
+      simp only [smul_sub, Finset.sum_sub_distrib]
+      abel
+    rw [e]
+    exact sub_mem (hy n i) (hmono (by omega) (hy (n + 1) i))
+  choose w hw using fun n ↦ H n _ (hstep n)
+  -- Subtracting these combinations gives a Cauchy sequence with the same image.
+  let Z (n : ℕ) (j : κ) : M := y n j - ∑ m ∈ Finset.range n, ∑ t, h t j • w m t
+  have hgZ (n : ℕ) (i : ι) : ∑ j, g j i • Z n j = ∑ j, g j i • y n j := by
+    have h0 (m : ℕ) : ∑ j, g j i • ∑ t, h t j • w m t = 0 := by
+      simp_rw [Finset.smul_sum, smul_smul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_eq_zero fun t _ ↦ by rw [← Finset.sum_smul, hh t i, zero_smul]
+    have h1 : ∑ j, g j i • ∑ m ∈ Finset.range n, ∑ t, h t j • w m t = 0 := by
+      calc _ = ∑ m ∈ Finset.range n, ∑ j, g j i • ∑ t, h t j • w m t := by
+              simp only [Finset.smul_sum]
+              exact Finset.sum_comm
+        _ = 0 := Finset.sum_eq_zero fun m _ ↦ h0 m
+    simp only [Z, smul_sub, Finset.sum_sub_distrib, h1, sub_zero]
+  have hZ (n : ℕ) (j : κ) : Z (n + 1) j - Z n j ∈ I ^ n • (⊤ : Submodule R M) := by
+    have e : Z (n + 1) j - Z n j = y (n + 1) j - y n j - ∑ t, h t j • w n t := by
+      simp only [Z, Finset.sum_range_succ]
+      abel
+    exact e ▸ hw n j
+  choose L hL using fun j ↦
+    IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem (I := I) (u := (Z · j)) (hZ · j)
+  refine ⟨L, fun i ↦ sub_eq_zero.mp <| IsHausdorff.haus (I := I) inferInstance _ fun n ↦ ?_⟩
+  have e : v i - ∑ j, g j i • L j =
+      (v i - ∑ j, g j i • y n j) + ∑ j, g j i • (Z n j - L j) := by
+    simp only [smul_sub, Finset.sum_sub_distrib, hgZ]
+    abel
+  rw [SModEq.zero, e]
+  exact add_mem (hmono (by omega) (hy n i)) (Submodule.sum_mem _ fun j _ ↦
+    Submodule.smul_of_tower_mem _ _ (hL j n))
+
+/-- **Flatness from flatness modulo every power of an ideal, for adically complete modules.** Let
+`R` be noetherian and `M` an `I`-adically complete `R`-module. If `M ⧸ I ^ n M` is flat over
+`R ⧸ I ^ n` for every `n`, then `M` is flat over `R`. -/
+theorem Flat.of_forall_flat_quotient_pow_of_isAdicComplete [IsNoetherianRing R]
+    [IsAdicComplete I M] (hflat : ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M))) :
+    Flat R M := by
+  refine Flat.of_forall_isTrivialRelation fun {l f v} hv ↦ ?_
+  -- The relations among the `f i` are generated by `g`; every solution `v` is approximately a
+  -- combination of the `g`, hence exactly one by completeness.
+  obtain ⟨k, g, c, hg, H⟩ := exists_sub_sum_smul_mem_of_forall_flat hflat fun (_ : Unit) ↦ f
+  obtain ⟨L, hL⟩ := exists_eq_sum_smul_of_forall_exists_sub_mem hflat g v fun n ↦
+    H n v fun _ ↦ hv ▸ zero_mem _
+  exact ⟨k, fun i j ↦ g j i, L, hL, fun j ↦ hg j ()⟩
+
+/-- For a noetherian ring `R` and an `I`-adically complete `R`-module `M`, `M` is flat over `R` if
+and only if `M ⧸ I ^ n M` is flat over `R ⧸ I ^ n` for every `n`. -/
+theorem flat_iff_forall_flat_quotient_pow_of_isAdicComplete [IsNoetherianRing R]
+    [IsAdicComplete I M] :
+    Flat R M ↔ ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M)) :=
+  ⟨fun _ _ ↦ inferInstance, Flat.of_forall_flat_quotient_pow_of_isAdicComplete⟩
+
+end QuotientPow
 
 end Module

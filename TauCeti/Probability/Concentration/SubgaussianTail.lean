@@ -38,6 +38,10 @@ variance proxy is `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_dotProduct` fro
 rows have squared norm at most `v` and coordinates with a common proxy `c`, the union bound gives
 probability at most `r · 2 exp (-t² / (2cv))` that some row sum is at least `t` in absolute value.
 
+**Counts of independent events.** Among independent null-measurable events `Eᵢ`, `i ∈ s`, the number
+of those that occur differs from its mean `∑ i ∈ s, P(Eᵢ)` by at least `ε #s`, for `ε ≥ 0`, with
+probability at most `2 exp (-2 ε² #s)`, since each centered indicator has variance proxy `1 / 4`.
+
 ## Main results
 
 * `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le`
@@ -46,6 +50,7 @@ probability at most `r · 2 exp (-t² / (2cv))` that some row sum is at least `t
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun`,
   `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun_const`
 * `ProbabilityTheory.iIndepFun.measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le`
+* `ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`
 * `TauCeti.Probability.measureReal_abs_sub_ge_le_of_hasSubgaussianMGF`
 
 ## References
@@ -213,3 +218,47 @@ theorem measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le {κ : Type*} [Fintype 
   exact_mod_cast (hS.mono hproxy).measureReal_abs_ge_le ht
 
 end ProbabilityTheory.iIndepFun
+
+namespace ProbabilityTheory
+
+open scoped Finset in
+open Classical in
+/-- **Hoeffding's inequality for a number of events.** Among independent null-measurable events
+`E i`, `i ∈ s`, the number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least
+`ε #s`, for `ε ≥ 0`, with probability at most `2 exp (-2 ε² #s)`. -/
+theorem iIndepSet.measureReal_le_abs_card_filter_sub_le {ι Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {E : ι → Set Ω} {s : Finset ι}
+    (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
+    (hε : 0 ≤ ε) :
+    P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
+      2 * Real.exp (-(2 * ε ^ 2 * #s)) := by
+  have := hE.isProbabilityMeasure
+  let Y (i : s) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
+  have hY : iIndepFun Y P :=
+    (hE.iIndepFun_indicator (β := ℝ)).comp (fun i x ↦ x - P.real (E i)) fun _ ↦
+      measurable_id.sub_const _
+  have hsub (i : s) : HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := by
+    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) := by
+      rw [integral_indicator₀ (hM i i.property), setIntegral_const, smul_eq_mul, mul_one]
+    have h := hasSubgaussianMGF_of_mem_Icc (μ := P) (a := 0) (b := 1)
+      (aemeasurable_const.indicator₀ (hM i i.property))
+      (.of_forall fun ω ↦ ⟨Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω,
+        Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω⟩)
+    rwa [hmean] at h
+  have hsum (ω : Ω) : ∑ i, Y i ω = (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
+    rw [Finset.sum_coe_sort s fun i ↦ (E i).indicator (fun _ ↦ (1 : ℝ)) ω - P.real (E i)]
+    simp [Finset.sum_sub_distrib, Set.indicator_apply]
+  have h := (HasSubgaussianMGF.sum_of_iIndepFun hY (s := Finset.univ)
+    fun i _ ↦ hsub i).measureReal_abs_ge_le (mul_nonneg hε (Nat.cast_nonneg #s))
+  simp only [hsum] at h
+  refine h.trans_eq ?_
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have : (#s : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hs.card_ne_zero
+  congr 2
+  simp only [Finset.univ_eq_attach, sub_zero, nnNorm_one, one_div, inv_pow, Finset.sum_const,
+    Finset.card_attach, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_inv,
+    NNReal.coe_pow, NNReal.coe_ofNat]
+  field_simp
+
+end ProbabilityTheory

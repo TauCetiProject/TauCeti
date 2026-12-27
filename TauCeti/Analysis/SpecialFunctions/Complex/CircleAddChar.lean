@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Algebra.Group.AddChar.Prod
+public import TauCeti.Data.ZMod.MulCastHom
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -33,6 +34,7 @@ logarithmic estimate, after summing over nonzero frequencies.
 
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
+* `ZMod.stdAddChar_one_zmod_two`: `ZMod.stdAddChar (1 : ZMod 2) = -1`.
 * `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
 * `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
   `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
@@ -50,6 +52,12 @@ logarithmic estimate, after summing over nonzero frequencies.
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
   `n x` is the standard character modulo `m` at `x`.
+* `ZMod.stdAddChar_mulCastHom`: for `n = m k`, the standard character modulo `n` at the
+  multiple `k t` (`ZMod.mulCastHom`) of `t` modulo `m` is the standard character modulo `m` at
+  `t`; and `ZMod.stdAddChar_castHom_mul`: the standard character modulo `m` at `(u mod m) s` is
+  the standard character modulo `n` at `u (k s)`.
+* `ZMod.map_stdAddChar_one_of_dvd`: for `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N` to
+  `ζ_N^d` sends `ζ_M` to `ζ_M^d`, with `d` reduced modulo `M`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
   `e(k / (m n)) = e(u k / m) e(v k / n)` for every integer `k`.
 * `ZMod.stdAddChar_eq_mul_of_coprime`: for coprime `c₁, c₂`, the standard character modulo
@@ -58,6 +66,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
+* `ZMod.dist_stdAddChar`: the distance `2 sin (π (j - k) / N)` of the values at `j` and `k`.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`: the same bound as
   `min (H, 1 / sin (π k / N))` for a sum of length `H`.
@@ -93,6 +102,11 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
 theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
     stdAddChar ((n : ℕ) : ZMod (2 * n)) = -1 := by
   rw [stdAddChar_apply, coe_toCircle_natCast_self]
+
+/-- The standard additive character of `ZMod 2` sends `1` to `-1`. -/
+@[simp]
+theorem stdAddChar_one_zmod_two : stdAddChar (1 : ZMod 2) = -1 := by
+  simpa using stdAddChar_natCast_self 1
 
 /-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
 theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
@@ -230,6 +244,40 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
   push_cast
   field_simp
 
+/-- **The standard character at a multiple, through `ZMod.mulCastHom`.** For `n = m k`, the
+standard character modulo `n` at the multiple `k t` of `t` modulo `m` is the standard character
+modulo `m` at `t`. -/
+@[simp]
+theorem stdAddChar_mulCastHom {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (t : ZMod m) : stdAddChar (mulCastHom k h t) = stdAddChar t := by
+  obtain ⟨t, rfl⟩ := intCast_surjective t
+  rw [mulCastHom_intCast, ← Int.cast_natCast k, ← Int.cast_mul, mul_comm t]
+  exact stdAddChar_intCast_natCast_mul h.symm t
+
+/-- **The standard character under reduction.** For `n = m k`, `u` modulo `n` and `s` modulo `m`,
+the standard character modulo `m` at `(u mod m) s` is the standard character modulo `n` at
+`u (k s)`. -/
+theorem stdAddChar_castHom_mul {m n : ℕ} [NeZero m] [NeZero n] (k : ℕ) (h : m * k = n)
+    (u : ZMod n) (s : ZMod m) :
+    stdAddChar (castHom (Dvd.intro k h) (ZMod m) u * s) = stdAddChar (u * mulCastHom k h s) := by
+  rw [← mulCastHom_castHom_mul, stdAddChar_mulCastHom]
+
+/-- **Divisor levels.** For `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N = stdAddChar 1` to
+`ζ_N^d = stdAddChar d` sends `ζ_M = ζ_N^(N/M)` to `ζ_M^d = stdAddChar d`, with `d` reduced
+modulo `M`. -/
+theorem map_stdAddChar_one_of_dvd {F : Type*} [FunLike F ℂ ℂ] [MonoidHomClass F ℂ ℂ] {σ : F}
+    {M : ℕ} [NeZero M] (h : M ∣ N) {d : ZMod N}
+    (hσ : σ (stdAddChar (1 : ZMod N)) = stdAddChar d) :
+    σ (stdAddChar (1 : ZMod M)) = stdAddChar (castHom h (ZMod M) d) := by
+  obtain ⟨k, hk⟩ := id h
+  obtain ⟨x, rfl⟩ := intCast_surjective d
+  have h₁ := stdAddChar_intCast_natCast_mul hk 1
+  rw [Int.cast_one] at h₁
+  rw [← h₁, map_stdAddChar_of_map_stdAddChar_one hσ, map_intCast,
+    ← stdAddChar_intCast_natCast_mul hk x]
+  push_cast
+  ring_nf
+
 /-- **The standard character at an integer, for coprime moduli.** If `u n + v m = 1`, then
 `e(k / (m n)) = e(u k / m) e(v k / n)`, where `e(t) = exp (2πi t)`. In the Gauss sum of an
 integer quadratic form modulo coprime `m` and `n`, this identity splits the character at the
@@ -350,6 +398,14 @@ theorem norm_stdAddChar_sub_one (k : ZMod N) :
     ring_nf
   rw [hchar, TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc hk]
   ring_nf
+
+/-- The distance of the values of the standard character at `j` and `k` is `2 sin (π (j - k) / N)`,
+where `j - k` is taken to be its least nonnegative representative. -/
+theorem dist_stdAddChar (j k : ZMod N) :
+    dist (stdAddChar j) (stdAddChar k) = 2 * Real.sin (π * (j - k).val / N) := by
+  rw [← norm_stdAddChar_sub_one, dist_eq_norm, AddChar.map_sub_eq_div, div_sub_one, norm_div,
+    stdAddChar_apply k, Circle.norm_coe, div_one]
+  exact Circle.coe_ne_zero _
 
 /-- A geometric sum of `H` standard additive-character values at a nonzero frequency `k` has
 norm at most `min (H, 1 / sin (π k / N))`, where `k` is taken to be its least nonnegative

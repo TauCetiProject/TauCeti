@@ -10,7 +10,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocaliza
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Prod
 public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Prod
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Conjugation
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Conjugation
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Identity
@@ -155,8 +155,8 @@ theorem eventually_index_familyDomainTrajectoryOperator_withLpProdMap_eq_domainS
         domainSpectralFlow ((1 : E →L[ℝ] E).withLpProdMap 2 ι)
           (fun s ↦ (A₁ s).withLpProdMap 2 (A₂ s)) ab.1 ab.2 := by
   -- The `L∞` classes of the two blocks.
-  obtain ⟨C₁, hC₁⟩ := exists_forall_norm_le_of_tendsto hA₁ hbot₁ htop₁
-  obtain ⟨C₂, hC₂⟩ := exists_forall_norm_le_of_tendsto hA₂ hbot₂ htop₂
+  obtain ⟨C₁, hC₁⟩ := hA₁.exists_forall_norm_le_of_tendsto hbot₁ htop₁
+  obtain ⟨C₂, hC₂⟩ := hA₂.exists_forall_norm_le_of_tendsto hbot₂ htop₂
   have hm₁ : MemLp A₁ ∞ μ₀ := memLp_top_of_bound hA₁.aestronglyMeasurable C₁ (.of_forall hC₁)
   have hm₂ : MemLp A₂ ∞ μ₀ := memLp_top_of_bound hA₂.aestronglyMeasurable C₂ (.of_forall hC₂)
   have hsplit : ∀ᵐ s ∂μ₀, AL s = (hm₁.toLp A₁ s).withLpProdMap 2 (hm₂.toLp A₂ s) := by

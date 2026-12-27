@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Polynomial
-public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage
+public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.LocallyAnalytic.Topology
 public import TauCeti.Topology.ContinuousMap.MvPolynomial
 
 /-!
-# Density of polynomial functions in the analytic stages of `ℤ_pⁿ`
+# Density of polynomial functions among locally analytic functions on `ℤ_pⁿ`
 
 For a finite set of variables `ι` and `h : ℕ`, the analytic stage
 `LA_h(ℤ_pᶥ, E) = C₀((ZMod (pʰ))ᶥ × ℕᶥ, E)`, `TauCeti.MvAnalyticStage p ι h E`, consists of the
@@ -30,12 +30,20 @@ and using continuity of the product, approximates every coordinate vector by coe
 of products of one-variable polynomials (`TauCeti.MvAnalyticStage.eval_prodSMul`), which are
 polynomials in several variables. The coordinate vectors span a dense subspace.
 
+Since every locally analytic function on `ℤ_pᶥ` lies in some stage and the stages map continuously
+into `LA(ℤ_pᶥ, E) = TauCeti.MvLocallyAnalytic p ι S E`, the polynomial functions are also locally
+analytic and dense in `LA(ℤ_pᶥ, E)` for its inductive limit topology.
+
 ## Main results
 
 * `TauCeti.MvAnalyticStage.mvPolynomialFunctions_subset_range_eval`: every polynomial function on
   `ℤ_pᶥ` is analytic on the polydiscs of every level.
 * `TauCeti.MvAnalyticStage.dense_setOf_eval_mem_mvPolynomialFunctions`: the coefficient vectors
   of polynomial functions are dense in every analytic stage.
+* `TauCeti.MvLocallyAnalytic.mvPolynomialFunctions_subset_range_eval`: every polynomial function
+  on `ℤ_pᶥ` is locally analytic.
+* `TauCeti.MvLocallyAnalytic.dense_setOf_eval_mem_mvPolynomialFunctions`: the polynomial functions
+  are dense in the locally analytic functions on `ℤ_pᶥ`.
 
 ## References
 
@@ -128,5 +136,34 @@ theorem dense_setOf_eval_mem_mvPolynomialFunctions :
 end Density
 
 end MvAnalyticStage
+
+namespace MvLocallyAnalytic
+
+variable {ι : Type*} [Fintype ι] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
+  [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsScalarTower ℤ_[p] ℚ_[p] E] [IsUltrametricDist E]
+  [CompleteSpace E]
+  (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+
+/-- Every polynomial function on `ℤ_pᶥ` is locally analytic: it is the evaluation of an element of
+`LA(ℤ_pᶥ, E)`. -/
+theorem mvPolynomialFunctions_subset_range_eval :
+    (ContinuousMap.mvPolynomialFunctions ℤ_[p] ι E : Set C(ι → ℤ_[p], E)) ⊆
+      Set.range (eval (p := p) (ι := ι) (E := E) S) :=
+  (MvAnalyticStage.mvPolynomialFunctions_subset_range_eval (h := 0) S).trans <|
+    range_eval (p := p) (ι := ι) (E := E) S ▸ Set.subset_iUnion_of_subset 0 subset_rfl
+
+/-- **Density of polynomials in the locally analytic functions on `ℤ_pᶥ`.** The polynomial
+functions on `ℤ_pᶥ` are dense in `LA(ℤ_pᶥ, E)` for its inductive limit topology: each stage maps
+continuously into it, and the polynomial functions are dense in each stage. -/
+theorem dense_setOf_eval_mem_mvPolynomialFunctions :
+    Dense {f : MvLocallyAnalytic p ι S E |
+      eval S f ∈ ContinuousMap.mvPolynomialFunctions ℤ_[p] ι E} := by
+  intro f
+  obtain ⟨h, c, rfl⟩ := exists_ofStage S f
+  refine map_mem_closure (continuous_ofStage S h)
+    (MvAnalyticStage.dense_setOf_eval_mem_mvPolynomialFunctions S c) fun d hd ↦ ?_
+  simpa only [Set.mem_ofPred_eq, eval_ofStage] using hd
+
+end MvLocallyAnalytic
 
 end TauCeti

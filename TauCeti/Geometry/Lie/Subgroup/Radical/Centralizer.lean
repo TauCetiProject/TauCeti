@@ -12,9 +12,10 @@ import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 /-!
 # A normal subgroup transverse to a given normal subgroup
 
-For a normal subgroup `N` of a closed subgroup `H`, consider the elements of `H` that
+For a normal subgroup `N` of a subgroup `H`, consider the elements of `H` that
 act trivially on the Lie algebra of `N` modulo the solvable radical of the Lie algebra
-of `H`. The Lie algebras of this centralizer and of `N` span the Lie algebra of `H`.
+of `H`. The Lie algebras of this centralizer and of `N` span the Lie algebra of `H`. The
+centralizer is closed when `H` is.
 
 ## References
 
@@ -70,17 +71,17 @@ theorem le_normalizer_centralizerModRadical (hn : H ≤ Subgroup.normalizer (N :
   exact le_normalizer_conjugationKernel fun _ hg _ hx ↦
     Subgroup.conj_mem_linearLieSubalgebra_of_mem_normalizer (hn hg) hx
 
-/-- For closed `H`, a vector of its Lie algebra belongs to the Lie algebra of this centralizer
+/-- A vector of the Lie algebra of `H` belongs to the Lie algebra of this centralizer
 exactly when its brackets with the Lie algebra of `N` lie in the radical. -/
-theorem mem_linearLieSubalgebra_centralizerModRadical_iff (hH : IsClosed (H : Set Aˣ)) :
+theorem mem_linearLieSubalgebra_centralizerModRadical_iff :
     x ∈ (centralizerModRadical H N).linearLieSubalgebra ↔ x ∈ H.linearLieSubalgebra ∧
       ∀ y ∈ N.linearLieSubalgebra, x * y - y * x ∈ linearLieSubalgebraRadical H := by
   rw [centralizerModRadical_def]
-  exact mem_linearLieSubalgebra_conjugationKernel_iff hH
+  exact mem_linearLieSubalgebra_conjugationKernel_iff
 
-/-- For closed `H`, the centralizer and the original normal subgroup together supply every
+/-- The centralizer and the original normal subgroup together supply every
 direction in the Lie algebra of `H`. -/
-theorem linearLieSubalgebra_le_sup_centralizerModRadical (hH : IsClosed (H : Set Aˣ))
+theorem linearLieSubalgebra_le_sup_centralizerModRadical
     (hle : N ≤ H)
     (hn : H ≤ Subgroup.normalizer (N : Set Aˣ)) :
     H.linearLieSubalgebra.toSubmodule ≤ N.linearLieSubalgebra.toSubmodule ⊔
@@ -92,7 +93,7 @@ theorem linearLieSubalgebra_le_sup_centralizerModRadical (hH : IsClosed (H : Set
   obtain ⟨v, hv, hcomm⟩ := LieIdeal.exists_sub_lie_mem_radical I u
   have hv' := (LieSubalgebra.mem_idealOfLeNormalizer hn').mp hv
   refine Submodule.mem_sup.mpr ⟨v.val, hv', x - v.val, ?_, add_sub_cancel _ _⟩
-  refine (mem_linearLieSubalgebra_centralizerModRadical_iff hH).mpr
+  refine mem_linearLieSubalgebra_centralizerModRadical_iff.mpr
     ⟨H.linearLieSubalgebra.sub_mem hx v.property, ?_⟩
   intro z hz
   let w : H.linearLieSubalgebra := ⟨z, Subgroup.linearLieSubalgebra_mono hle hz⟩

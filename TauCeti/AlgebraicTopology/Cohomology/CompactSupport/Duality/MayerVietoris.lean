@@ -16,9 +16,11 @@ import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 /-!
 # The duality map and the Mayer–Vietoris sequences of open subsets
 
-Let `M` be an `n`-manifold without boundary with an orientation `o`, let `L` be an abelian group,
-and orient every open subset `W ⊆ M` by the restriction of `o`
-(`TauCeti.HomologicalOrientation.comap`). Hatcher's proof of Poincaré duality for noncompact
+Let `M` be a Hausdorff space, let `μ` be a compatible family of classes `μ_K ∈ Hₙ(M, M ∖ K; G)` for
+`K ⊆ M` compact (`TauCeti.RelativeClassFamily`), such as the fundamental classes of an oriented
+`n`-manifold, with coefficients in a module `G` over a commutative ring `Λ`, let `L` be a
+`Λ`-module, and give every open subset `W ⊆ M` the restriction of `μ`
+(`TauCeti.RelativeClassFamily.comap`). Hatcher's proof of Poincaré duality for noncompact
 manifolds (Lemma 3.36) compares, for open sets `U` and `V` of `M` with `U ∪ V = M`, the
 Mayer–Vietoris sequence of cohomology with compact supports with the Mayer–Vietoris sequence of
 singular homology through the duality maps `D_W : Hᵖ_c(W; L) ⟶ H_q(W; L)`, `p + q = n`, of `U ∩ V`,
@@ -32,52 +34,50 @@ H_q(U ∩ V)  ⟶  H_q(U) ⊞ H_q(V)  ⟶  H_q(M)  ⟶  H_{q-1}(U ∩ V)
 
 The rows are the Mayer–Vietoris sequences of the cover `M = U ∪ V`, and their exactness uses that
 cover assumption. This file proves that the first two squares commute
-(`TauCeti.HomologicalOrientation.compactSupportCohomologyMayerVietorisToBiprod_dualityMap` and
-`TauCeti.HomologicalOrientation.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap`). The
+(`TauCeti.RelativeClassFamily.compactSupportCohomologyMayerVietorisToBiprod_dualityMap` and
+`TauCeti.RelativeClassFamily.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap`). The
 maps of both rows have the same signs: the first has components the maps induced by the inclusion
 into `U` and minus the maps induced by the inclusion into `V`, the second is the sum of the maps
 induced by the inclusions. The two squares commute for arbitrary opens `U` and `V`, without the
 cover assumption: they are componentwise instances of the naturality of the duality map along open
 embeddings
-(`TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_dualityMap`), applied to the
+(`TauCeti.RelativeClassFamily.compactSupportCohomologyExtend_dualityMap`), applied to the
 inclusions of open subsets
-(`TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_inclusion'_dualityMap` and
-`TauCeti.HomologicalOrientation.compactSupportCohomologyExtend_toTopCat_map_dualityMap`).
+(`TauCeti.RelativeClassFamily.compactSupportCohomologyExtend_inclusion'_dualityMap` and
+`TauCeti.RelativeClassFamily.compactSupportCohomologyExtend_toTopCat_map_dualityMap`).
 
 The third square, at the connecting maps, commutes up to the sign `(-1) ^ (p + 1)`
-(`TauCeti.HomologicalOrientation.dualityMap_mayerVietorisδ`). With all three squares, the five
+(`TauCeti.RelativeClassFamily.dualityMap_mayerVietorisδ`). With all three squares, the five
 lemma gives the inductive step of Poincaré duality: if the duality maps of `U`, `V` and `U ∩ V` are
 bijective in every degree, so is that of `M`
-(`TauCeti.HomologicalOrientation.bijective_dualityMap_of_sup_eq_top`). At the end of the sequences,
+(`TauCeti.RelativeClassFamily.bijective_dualityMap_of_sup_eq_top`). At the end of the sequences,
 in degree `p = n`, the homology row stops at `H₀(M)`, onto which `H₀(U) ⊞ H₀(V)` maps
 surjectively, and the cohomology row continues with `Hⁿ⁺¹_c(U ∩ V)`; the five lemma then needs
 `Hⁿ⁺¹_c(U ∩ V) = 0`, the degree `(n + 1, -1)` part of duality on `U ∩ V`. This vanishing passes from
 `U`, `V` and `U ∩ V` to `M` by the Mayer–Vietoris sequence alone
 (`TopCat.isZero_compactSupportCohomology_of_sup_eq_top`). For arbitrary open subsets `U` and `V` of
 `M`, not necessarily covering it, the same holds for `U ∪ V`
-(`TauCeti.HomologicalOrientation.bijective_dualityMap_comap_sup`), which is the union step of the
+(`TauCeti.RelativeClassFamily.bijective_dualityMap_comap_sup`), which is the union step of the
 Mayer–Vietoris induction `TauCeti.mayerVietoris_induction`.
 
 ## Main results
 
-* `TauCeti.HomologicalOrientation.compactSupportCohomologyMayerVietorisToBiprod_dualityMap`: the
+* `TauCeti.RelativeClassFamily.compactSupportCohomologyMayerVietorisToBiprod_dualityMap`: the
   square at `Hᵖ_c(U ∩ V) ⟶ Hᵖ_c(U) ⊞ Hᵖ_c(V)`, for arbitrary opens `U` and `V`.
-* `TauCeti.HomologicalOrientation.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap`:
+* `TauCeti.RelativeClassFamily.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap`:
   the square at `Hᵖ_c(U) ⊞ Hᵖ_c(V) ⟶ Hᵖ_c(M)`, for arbitrary opens `U` and `V`.
-* `TauCeti.HomologicalOrientation.bijective_dualityMap_of_sup_eq_top`: **Poincaré duality for an
+* `TauCeti.RelativeClassFamily.bijective_dualityMap_of_sup_eq_top`: **Poincaré duality for an
   open cover by two sets**, from duality on `U`, `V` and `U ∩ V` and `Hⁿ⁺¹_c(U ∩ V) = 0`.
-* `TauCeti.HomologicalOrientation.bijective_dualityMap_comap_sup`: the same for the union of two
-  open subsets of `M`, with the restricted orientations.
+* `TauCeti.RelativeClassFamily.bijective_dualityMap_comap_sup`: the same for the union of two
+  open subsets of `M`, with the restrictions of `μ`.
 
 ## Implementation notes
 
 The open subsets are taken in `Opens (TopCat.of M)`, as for the Mayer–Vietoris sequence of
-cohomology with compact supports (`TopCat.compactSupportCohomologyMayerVietorisToBiprod`), and
-inherit the charted space structure of `M`
-(`TopologicalSpace.Opens.instChartedSpaceToTopCatObj`). The homology row is written with the maps
-of the Mayer–Vietoris sequence of simplicial sets (`SSet.mayerVietorisToBiprod` and
-`SSet.mayerVietorisFromBiprod`), which are the first two maps of the Mayer–Vietoris sequence of
-singular homology (`TopCat.mayerVietoris_exact₂`).
+cohomology with compact supports (`TopCat.compactSupportCohomologyMayerVietorisToBiprod`). The
+homology row is written with the maps of the Mayer–Vietoris sequence of simplicial sets
+(`SSet.mayerVietorisToBiprod` and `SSet.mayerVietorisFromBiprod`), which are the first two maps of
+the Mayer–Vietoris sequence of singular homology (`TopCat.mayerVietoris_exact₂`).
 
 ## References
 
@@ -94,13 +94,14 @@ open CategoryTheory Limits TopologicalSpace Topology Opens
 
 namespace TauCeti
 
-attribute [local instance] MonoidalPreadditive.monoidalLinearInt
+universe w
 
-namespace HomologicalOrientation
+namespace RelativeClassFamily
 
-variable {M E : Type} [TopologicalSpace M] [T2Space M]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
-  {n : ℕ} (o : HomologicalOrientation M E n) (hn : Module.finrank ℝ E = n) (L : ModuleCat.{0} ℤ)
+variable {Λ : Type w} [CommRing Λ] [Linear Λ (ModuleCat.{w} Λ)]
+  [ModuleCat.IsStandardLinear.{w} Λ] [MonoidalLinear Λ (ModuleCat.{w} Λ)] {G : ModuleCat.{w} Λ}
+  {M : Type w} [TopologicalSpace M] [T2Space M] {n : ℕ} (μ : RelativeClassFamily G M n)
+  (L : ModuleCat.{w} Λ)
 
 variable {p q : ℕ} (h : p + q = n)
 
@@ -114,10 +115,10 @@ sequence of singular homology. Both maps have components the map induced by the 
 and minus the map induced by the inclusion into `V`. -/
 @[reassoc]
 theorem compactSupportCohomologyMayerVietorisToBiprod_dualityMap :
-    TopCat.compactSupportCohomologyMayerVietorisToBiprod (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L U V p ≫
-        biprod.map ((o.comap U.isOpenEmbedding).dualityMap hn L p q h)
-          ((o.comap V.isOpenEmbedding).dualityMap hn L p q h) =
-      (o.comap (U ⊓ V).isOpenEmbedding).dualityMap hn L p q h ≫
+    TopCat.compactSupportCohomologyMayerVietorisToBiprod G Λ L U V p ≫
+        biprod.map ((μ.comap U.isOpenEmbedding).dualityMap L p q h)
+          ((μ.comap V.isOpenEmbedding).dualityMap L p q h) =
+      (μ.comap (U ⊓ V).isOpenEmbedding).dualityMap L p q h ≫
         SSet.mayerVietorisToBiprod L
           (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_left)))
           (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_right))) q := by
@@ -143,10 +144,10 @@ maps of `U` and `V` followed by the map `H_q(U) ⊞ H_q(V) ⟶ H_q(M)` of the Ma
 singular homology. Both maps are the sums of the maps induced by the inclusions. -/
 @[reassoc]
 theorem compactSupportCohomologyMayerVietorisFromBiprod_dualityMap :
-    TopCat.compactSupportCohomologyMayerVietorisFromBiprod (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L U V
-        p ≫ o.dualityMap hn L p q h =
-      biprod.map ((o.comap U.isOpenEmbedding).dualityMap hn L p q h)
-          ((o.comap V.isOpenEmbedding).dualityMap hn L p q h) ≫
+    TopCat.compactSupportCohomologyMayerVietorisFromBiprod G Λ L U V
+        p ≫ μ.dualityMap L p q h =
+      biprod.map ((μ.comap U.isOpenEmbedding).dualityMap L p q h)
+          ((μ.comap V.isOpenEmbedding).dualityMap L p q h) ≫
         SSet.mayerVietorisFromBiprod L (TopCat.toSSet.map (Opens.inclusion' U))
           (TopCat.toSSet.map (Opens.inclusion' V)) q := by
   apply biprod.hom_ext'
@@ -172,25 +173,25 @@ private lemma toBiprod_comp_dualityMap :
     (SSet.mayerVietorisToBiprod L
         (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_left)))
         (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_right)))
-        q).hom.comp ((o.comap (U ⊓ V).isOpenEmbedding).dualityMap hn L p q h).hom =
-      (biprod.map ((o.comap U.isOpenEmbedding).dualityMap hn L p q h)
-        ((o.comap V.isOpenEmbedding).dualityMap hn L p q h)).hom.comp
-        (TopCat.compactSupportCohomologyMayerVietorisToBiprod (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L
+        q).hom.comp ((μ.comap (U ⊓ V).isOpenEmbedding).dualityMap L p q h).hom =
+      (biprod.map ((μ.comap U.isOpenEmbedding).dualityMap L p q h)
+        ((μ.comap V.isOpenEmbedding).dualityMap L p q h)).hom.comp
+        (TopCat.compactSupportCohomologyMayerVietorisToBiprod G Λ L
           U V p).hom :=
   LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom
-    (o.compactSupportCohomologyMayerVietorisToBiprod_dualityMap hn L h U V) x).symm
+    (μ.compactSupportCohomologyMayerVietorisToBiprod_dualityMap L h U V) x).symm
 
 /-- `compactSupportCohomologyMayerVietorisFromBiprod_dualityMap` as an equation of linear maps. -/
 private lemma fromBiprod_comp_dualityMap :
     (SSet.mayerVietorisFromBiprod L (TopCat.toSSet.map (Opens.inclusion' U))
         (TopCat.toSSet.map (Opens.inclusion' V)) q).hom.comp
-        (biprod.map ((o.comap U.isOpenEmbedding).dualityMap hn L p q h)
-          ((o.comap V.isOpenEmbedding).dualityMap hn L p q h)).hom =
-      (o.dualityMap hn L p q h).hom.comp
-        (TopCat.compactSupportCohomologyMayerVietorisFromBiprod (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (biprod.map ((μ.comap U.isOpenEmbedding).dualityMap L p q h)
+          ((μ.comap V.isOpenEmbedding).dualityMap L p q h)).hom =
+      (μ.dualityMap L p q h).hom.comp
+        (TopCat.compactSupportCohomologyMayerVietorisFromBiprod G Λ
           L U V p).hom :=
   LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom
-    (o.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap hn L h U V) x).symm
+    (μ.compactSupportCohomologyMayerVietorisFromBiprod_dualityMap L h U V) x).symm
 
 /-- `compactSupportCohomologyMayerVietorisToBiprod_dualityMap` in degree `(p + 1, q)` as an
 equation of linear maps, with both duality maps multiplied by the sign `(-1) ^ (p + 1)` of the
@@ -200,31 +201,31 @@ private lemma toBiprod_comp_neg_one_pow_zsmul_dualityMap {p q : ℕ} (h : p + 1 
         (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_left)))
         (TopCat.toSSet.map ((Opens.toTopCat (TopCat.of M)).map (homOfLE inf_le_right)))
         q).hom.comp (((-1 : ℤ) ^ (p + 1)) •
-          ((o.comap (U ⊓ V).isOpenEmbedding).dualityMap hn L (p + 1) q h).hom) =
+          ((μ.comap (U ⊓ V).isOpenEmbedding).dualityMap L (p + 1) q h).hom) =
       (((-1 : ℤ) ^ (p + 1)) • (biprod.map
-        ((o.comap U.isOpenEmbedding).dualityMap hn L (p + 1) q h)
-        ((o.comap V.isOpenEmbedding).dualityMap hn L (p + 1) q h)).hom).comp
-        (TopCat.compactSupportCohomologyMayerVietorisToBiprod (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L
+        ((μ.comap U.isOpenEmbedding).dualityMap L (p + 1) q h)
+        ((μ.comap V.isOpenEmbedding).dualityMap L (p + 1) q h)).hom).comp
+        (TopCat.compactSupportCohomologyMayerVietorisToBiprod G Λ L
           U V (p + 1)).hom :=
   LinearMap.ext fun x ↦ (map_zsmul (SSet.mayerVietorisToBiprod L _ _ q).hom _ _).trans
     (congrArg (((-1 : ℤ) ^ (p + 1)) • ·)
-      (LinearMap.congr_fun (o.toBiprod_comp_dualityMap hn L h) x))
+      (LinearMap.congr_fun (μ.toBiprod_comp_dualityMap L h) x))
 
-/-- `HomologicalOrientation.dualityMap_mayerVietorisδ` as an equation of linear maps. -/
+/-- `TauCeti.RelativeClassFamily.dualityMap_mayerVietorisδ` as an equation of linear maps. -/
 private lemma mayerVietorisδ_comp_dualityMap (hUV : U ⊔ V = ⊤) {p q : ℕ} (h : p + (q + 1) = n) :
     (TopCat.mayerVietorisδ L U.isOpen V.isOpen
         (congrArg (fun W : Opens (TopCat.of M) ↦ (W : Set (TopCat.of M))) hUV)
-        (q + 1) q rfl).hom.comp (o.dualityMap hn L p (q + 1) h).hom =
+        (q + 1) q rfl).hom.comp (μ.dualityMap L p (q + 1) h).hom =
       (((-1 : ℤ) ^ (p + 1)) •
-        ((o.comap (U ⊓ V).isOpenEmbedding).dualityMap hn L (p + 1) q
+        ((μ.comap (U ⊓ V).isOpenEmbedding).dualityMap L (p + 1) q
           ((Nat.add_right_comm p 1 q).trans h)).hom).comp
-        (TopCat.compactSupportCohomologyMayerVietorisδ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L U V
+        (TopCat.compactSupportCohomologyMayerVietorisδ G Λ L U V
           hUV p (p + 1) rfl).hom :=
   LinearMap.ext fun x ↦
-    ConcreteCategory.congr_hom (o.dualityMap_mayerVietorisδ L hn U V hUV p q h) x
+    ConcreteCategory.congr_hom (μ.dualityMap_mayerVietorisδ L U V hUV p q h) x
 
 /-- **Poincaré duality for the union of two open sets.** Let `M` be covered by open sets `U` and
-`V`, oriented by the restrictions of `o`. If the duality maps of `U`, `V` and `U ∩ V` are bijective
+`V`, each with the restriction of `μ`. If the duality maps of `U`, `V` and `U ∩ V` are bijective
 in every degree and `Hⁿ⁺¹_c(U ∩ V; L)` vanishes, then the duality map
 `Hᵖ_c(M; L) ⟶ H_q(M; L)`, `p + q = n`, of `M` is bijective.
 
@@ -233,29 +234,29 @@ Mayer–Vietoris sequence of homology has ended: it is needed for `p = n`, and h
 `n`-manifold, as part of Poincaré duality. -/
 theorem bijective_dualityMap_of_sup_eq_top (hUV : U ⊔ V = ⊤)
     (hDU : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap U.isOpenEmbedding).dualityMap hn L p q h))
+      Function.Bijective ((μ.comap U.isOpenEmbedding).dualityMap L p q h))
     (hDV : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap V.isOpenEmbedding).dualityMap hn L p q h))
+      Function.Bijective ((μ.comap V.isOpenEmbedding).dualityMap L p q h))
     (hDUV : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap (U ⊓ V).isOpenEmbedding).dualityMap hn L p q h))
+      Function.Bijective ((μ.comap (U ⊓ V).isOpenEmbedding).dualityMap L p q h))
     (hzero : IsZero (((Opens.toTopCat (TopCat.of M)).obj (U ⊓ V)).compactSupportCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L (n + 1))) :
-    Function.Bijective (o.dualityMap hn L p q h) := by
+      G Λ L (n + 1))) :
+    Function.Bijective (μ.dualityMap L p q h) := by
   have hUV' : (U : Set (TopCat.of M)) ∪ V = Set.univ :=
     congrArg (fun W : Opens (TopCat.of M) ↦ (W : Set (TopCat.of M))) hUV
   -- The two Mayer–Vietoris sequences, whose exactness is that of the rows of the five lemma.
-  have hexact {S : ShortComplex (ModuleCat.{0} ℤ)} (hS : S.Exact) :=
+  have hexact {S : ShortComplex (ModuleCat.{w} Λ)} (hS : S.Exact) :=
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).1 hS
-  have hc₁ := TopCat.compactSupportCohomologyMayerVietoris_exact₂ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+  have hc₁ := TopCat.compactSupportCohomologyMayerVietoris_exact₂ G Λ
     L U V hUV p
-  have hc₂ := TopCat.compactSupportCohomologyMayerVietoris_exact₃ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+  have hc₂ := TopCat.compactSupportCohomologyMayerVietoris_exact₃ G Λ
     L U V hUV p (p + 1)
   rcases q with _ | q
   · -- For `q = 0` the homology sequence ends at `H₀(M)`, and `Hⁿ⁺¹_c(U ∩ V) = 0`: the rows end
     -- with surjections onto `Hⁿ_c(M)` and `H₀(M)`.
     obtain rfl : n = p := by omega
     exact LinearMap.bijective_of_surjective_of_bijective_of_right_exact _ _ _ _ _ _ _
-      (o.toBiprod_comp_dualityMap hn L h) (o.fromBiprod_comp_dualityMap hn L h) (hexact hc₁)
+      (μ.toBiprod_comp_dualityMap L h) (μ.fromBiprod_comp_dualityMap L h) (hexact hc₁)
       (hexact (TopCat.mayerVietoris_exact₂ L U.isOpen V.isOpen hUV' 0)) (hDUV n 0 h).2
       ((Concrete.biprod_map_bijective_iff _ _).2 ⟨hDU n 0 h, hDV n 0 h⟩)
       ((ModuleCat.epi_iff_surjective _).1 (hc₂.epi_f (hzero.eq_of_tgt _ _)))
@@ -265,11 +266,10 @@ theorem bijective_dualityMap_of_sup_eq_top (hUV : U ⊔ V = ⊤)
     -- sign `(-1) ^ (p + 1)`, which is absorbed into the last two vertical maps.
     have h' : p + 1 + q = n := by omega
     exact LinearMap.bijective_of_surjective_of_bijective_of_bijective_of_injective _ _ _ _ _ _ _ _
-      _ _ _ _ _ (o.toBiprod_comp_dualityMap hn L h) (o.fromBiprod_comp_dualityMap hn L h)
-      (o.mayerVietorisδ_comp_dualityMap hn L hUV h)
-      (o.toBiprod_comp_neg_one_pow_zsmul_dualityMap hn L h') (hexact hc₁) (hexact hc₂)
-      (hexact (TopCat.compactSupportCohomologyMayerVietoris_exact₁ (ModuleCat.of ℤ (ULift.{0} ℤ))
-        ℤ L U V hUV p (p + 1)))
+      _ _ _ _ _ (μ.toBiprod_comp_dualityMap L h) (μ.fromBiprod_comp_dualityMap L h)
+      (μ.mayerVietorisδ_comp_dualityMap L hUV h)
+      (μ.toBiprod_comp_neg_one_pow_zsmul_dualityMap L h') (hexact hc₁) (hexact hc₂)
+      (hexact (TopCat.compactSupportCohomologyMayerVietoris_exact₁ G Λ L U V hUV p (p + 1)))
       (hexact (TopCat.mayerVietoris_exact₂ L U.isOpen V.isOpen hUV' (q + 1)))
       (hexact (TopCat.mayerVietoris_exact₃ L U.isOpen V.isOpen hUV' (q + 1) q))
       (hexact (TopCat.mayerVietoris_exact₁ L U.isOpen V.isOpen hUV' (q + 1) q))
@@ -279,20 +279,20 @@ theorem bijective_dualityMap_of_sup_eq_top (hUV : U ⊔ V = ⊤)
         ((Concrete.biprod_map_bijective_iff _ _).2 ⟨hDU _ _ h', hDV _ _ h'⟩).1)
 
 /-- **Poincaré duality for the union of two open subsets.** If the duality maps of open subsets
-`U`, `V` and `U ∩ V` of `M`, for the orientations pulled back from `M`, are bijective in every
+`U`, `V` and `U ∩ V` of `M`, for the restrictions of `μ`, are bijective in every
 degree and `Hⁿ⁺¹_c(U ∩ V; L)` vanishes, then the duality map `Hᵖ_c(U ∪ V; L) ⟶ H_q(U ∪ V; L)`,
 `p + q = n`, is bijective. This is the union step of the Mayer–Vietoris induction for Poincaré
 duality (`TauCeti.mayerVietoris_induction`). -/
 theorem bijective_dualityMap_comap_sup {U V : Opens M}
     (hDU : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap U.isOpenEmbedding').dualityMap hn L p q h))
+      Function.Bijective ((μ.comap U.isOpenEmbedding').dualityMap L p q h))
     (hDV : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap V.isOpenEmbedding').dualityMap hn L p q h))
+      Function.Bijective ((μ.comap V.isOpenEmbedding').dualityMap L p q h))
     (hDUV : ∀ p q (h : p + q = n),
-      Function.Bijective ((o.comap (U ⊓ V).isOpenEmbedding').dualityMap hn L p q h))
+      Function.Bijective ((μ.comap (U ⊓ V).isOpenEmbedding').dualityMap L p q h))
     (hzero : IsZero ((TopCat.of ↥(U ⊓ V)).compactSupportCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L (n + 1))) :
-    Function.Bijective ((o.comap (U ⊔ V).isOpenEmbedding').dualityMap hn L p q h) := by
+      G Λ L (n + 1))) :
+    Function.Bijective ((μ.comap (U ⊔ V).isOpenEmbedding').dualityMap L p q h) := by
   let i : C(↥(U ⊔ V), M) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hinf : Opens.comap i U ⊓ Opens.comap i V = Opens.comap i (U ⊓ V) := (map_inf _ _ _).symm
   -- `U ∩ V`, read as an open subset of `U ∪ V`, is homeomorphic to `U ∩ V`, so its cohomology with
@@ -303,21 +303,21 @@ theorem bijective_dualityMap_comap_sup {U V : Opens M}
   let e : Opens.comap i (U ⊓ V) ≃ₜ (U ⊓ V : Opens M) :=
     (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal).toHomeomorph.trans
       (Homeomorph.setCongr hrange)
-  refine (o.comap (U ⊔ V).isOpenEmbedding').bijective_dualityMap_of_sup_eq_top hn L h
+  refine (μ.comap (U ⊔ V).isOpenEmbedding').bijective_dualityMap_of_sup_eq_top L h
     (U := Opens.comap i U) (V := Opens.comap i V) ?_
-    (fun p q h ↦ (o.bijective_dualityMap_comap_comap_iff hn L h le_sup_left).2 (hDU p q h))
-    (fun p q h ↦ (o.bijective_dualityMap_comap_comap_iff hn L h le_sup_right).2 (hDV p q h))
+    (fun p q h ↦ (μ.bijective_dualityMap_comap_comap_iff L h le_sup_left).2 (hDU p q h))
+    (fun p q h ↦ (μ.bijective_dualityMap_comap_comap_iff L h le_sup_right).2 (hDV p q h))
     (fun p q h ↦ ?_) ?_
   · rw [← map_sup, eq_top_iff]
     exact fun x _ ↦ x.property
   · rw [hinf]
-    exact (o.bijective_dualityMap_comap_comap_iff hn L h (inf_le_left.trans le_sup_left)).2
+    exact (μ.bijective_dualityMap_comap_comap_iff L h (inf_le_left.trans le_sup_left)).2
       (hDUV p q h)
   · rw [hinf]
-    exact hzero.of_iso (TopCat.compactSupportCohomologyIsoOfHomeomorph _ ℤ L e (n + 1))
+    exact hzero.of_iso (TopCat.compactSupportCohomologyIsoOfHomeomorph _ Λ L e (n + 1))
 
 end Union
 
-end HomologicalOrientation
+end RelativeClassFamily
 
 end TauCeti

@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.GroupTheory.OrderOfElement
@@ -56,6 +58,12 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_sup_left_of_le`: a subgroup containing a normal subgroup `N` has the same
+  relative index in `N ⊔ H` as in `H`.
+* `Subgroup.index_sup_eq_mul_index_sup_subgroupOf`: for a normal subgroup `N` and `H' ≤ H`, the
+  index of `N ⊔ H'` is that of `N ⊔ H` times that of `N ⊔ H'` read in `H`.
+* `Subgroup.relIndex_dvd_of_le_comap_of_le_map_sup`: relative-index divisibility for a subgroup
+  contained in the join of a homomorphic image and a subgroup that image normalises.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
   with `K H = G` as in `G`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
@@ -108,6 +116,14 @@ elements has no proper subgroup of index less than `p`.
   products of representatives for the two successive ranges.
 * `Subgroup.relIndex_withCenter_eq_two`, `Subgroup.index_eq_two_mul_index_withCenter`: the same
   two facts on `Γ.withCenter`, when the centre is `{1, a}` and `a ∉ Γ`.
+
+## References
+
+`Subgroup.relIndex_dvd_of_le_comap_of_le_map_sup` is taken from
+https://github.com/TauCetiProject/TauCeti/pull/61944 by joethegrapedev. It is the group form of
+`New.Filling.submoduleIndex_dvd_of_le` (`src/New/Spanning/RemainingTerms/OrthogonalLifts.lean`)
+in https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 
@@ -459,11 +475,8 @@ normal factor instead. -/
   /-- If an additive subgroup `H` normalises `N`, then `H` has the same relative index in
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
-  let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
-  refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
     (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
@@ -474,6 +487,33 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- A subgroup `A` containing a normal subgroup `N` has the same relative index in `N ⊔ H` as in
+`H`: both are computed in `G ⧸ N`, where `N ⊔ H` and `H` have the same image. For `A = N` this is
+Mathlib's `Subgroup.relIndex_sup_left`. -/
+@[to_additive
+  /-- An additive subgroup `A` containing a normal additive subgroup `N` has the same relative
+  index in `N ⊔ H` as in `H`. -/]
+theorem relIndex_sup_left_of_le {N A : Subgroup G} [N.Normal] (hNA : N ≤ A) (H : Subgroup G) :
+    A.relIndex (N ⊔ H) = A.relIndex H := by
+  have hA : (A.map (QuotientGroup.mk' N)).comap (QuotientGroup.mk' N) = A := by
+    rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.2 hNA]
+  rw [← hA, relIndex_comap, relIndex_comap, map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
+
+/-- **Indices multiply in a tower**: for a normal subgroup `N` and subgroups `H' ≤ H`,
+`[G : N·H'] = [G : N·H] · [H : (N ∩ H)·H']`, the last index computed in `H`. -/
+@[to_additive
+  /-- **Indices multiply in a tower**: for a normal additive subgroup `N` and additive subgroups
+  `H' ≤ H`, `[G : N + H'] = [G : N + H] · [H : (N ∩ H) + H']`, the last index computed in
+  `H`. -/]
+theorem index_sup_eq_mul_index_sup_subgroupOf {N H H' : Subgroup G} [N.Normal] (hH : H' ≤ H) :
+    (N ⊔ H').index = (N ⊔ H).index * (N.subgroupOf H ⊔ H'.subgroupOf H).index := by
+  have hsup : N.subgroupOf H ⊔ H'.subgroupOf H = (N ⊔ H').subgroupOf H := by
+    refine map_injective H.subtype_injective ?_
+    rw [map_sup, subgroupOf_map_subtype, subgroupOf_map_subtype, subgroupOf_map_subtype,
+      inf_of_le_left hH, sup_comm N H', sup_inf_assoc_of_le_of_normal _ hH, sup_comm]
+  rw [hsup, ← relIndex, mul_comm, ← relIndex_sup_left_of_le le_sup_left H,
+    relIndex_mul_index (sup_le_sup_left hH _)]
 
 /-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
 subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
@@ -489,21 +529,15 @@ theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L)
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
-`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+every left coset of `H` meets `K`. -/
 @[to_additive
   /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
   in the whole group. -/]
 theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
     (h : (K : Set G) * (H : Set G) = Set.univ) :
-    H.relIndex K = H.index := by
-  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
-    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
-  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
-    refine Set.eq_univ_of_forall fun q ↦ ?_
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
-    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
-  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
+    H.relIndex K = H.index :=
+  (relIndex_eq_relIndex_of_subset_mul le_top (h ▸ Set.subset_univ _)).symm.trans
+    H.relIndex_top_right
 
 open scoped Pointwise in
 /-- If `K H = G`, a subgroup `H₁` of `K` whose elements are those of `K` lying in `H` has the same
@@ -565,12 +599,28 @@ the ambient group. This is the index form of the second isomorphism theorem. -/
 @[to_additive /-- If an additive subgroup `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`,
 even if `H` is not normal in the ambient group. -/]
 theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ normalizer H) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  have := normal_subgroupOf_of_le_normalizer hN
-  have := normal_subgroupOf_sup_of_le_normalizer hN
-  rw [sup_comm]
-  simp only [relIndex, index]
-  exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
+    (by rw [sup_comm, coe_mul_of_left_le_normalizer_right N H hN])
+
+/-- If `D` maps into `K`, the image of `M` normalises `K`, and `K'` lies in `M.map f ⊔ K`,
+then the index of `K ⊓ K'` in `K'` divides the index of `D ⊓ M` in `M`. -/
+@[to_additive /-- If `D` maps into `K`, the image of `M` normalises `K`, and
+`K'` lies in `M.map f ⊔ K`, then the index of `K ⊓ K'` in `K'` divides the index
+of `D ⊓ M` in `M`. -/]
+theorem relIndex_dvd_of_le_comap_of_le_map_sup
+    {G' : Type*} [Group G'] (f : G →* G') {D M : Subgroup G} {K K' : Subgroup G'}
+    (hD : D ≤ K.comap f) (hM : M.map f ≤ normalizer K) (hK' : K' ≤ M.map f ⊔ K) :
+    K.relIndex K' ∣ D.relIndex M := by
+  have : (K.subgroupOf (M.map f ⊔ K)).Normal :=
+    (normal_subgroupOf_iff_le_normalizer le_sup_right).2 (sup_le hM K.le_normalizer)
+  calc
+    K.relIndex K' ∣ K.relIndex (M.map f ⊔ K) := by
+      rw [← relIndex_subgroupOf hK']
+      exact relIndex_dvd_index_of_normal _ _
+    _ = (K.comap f).relIndex M := by
+      rw [sup_comm, relIndex_sup_of_right_le_normalizer hM, relIndex_comap]
+    _ ∣ D.relIndex M := relIndex_dvd_of_le_left _ hD
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two

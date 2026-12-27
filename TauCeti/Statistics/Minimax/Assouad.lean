@@ -49,6 +49,8 @@ their neighbours across that coordinate. For each pair, the two error probabilit
   distance risk at least `(c / 8) m min_{neighbours} (1 - tvDist / 2)`.
 * `TauCeti.minimaxRisk_ge_of_assouad`: the metric form as a lower bound for Mathlib's minimax risk
   under the squared distance loss, for laws `P (θ ω)` of a data generating kernel `P`.
+* `TauCeti.minimaxRisk_ge_of_assouad_klDiv`: its Kullback–Leibler form, with
+  `max (exp (-α) / 2) (1 - √(α / 2))` in place of the minimum.
 * `TauCeti.card_div_two_mul_le_iSup_integral_hammingDist`: the common form with an arbitrary lower
   bound `b` for `1 - tvDist / 2` over neighbours.
 * `TauCeti.integral_hammingDist_eq_sum`: the expected Hamming distance is the sum of the
@@ -228,5 +230,34 @@ theorem minimaxRisk_ge_of_assouad {Y : Type*} [PseudoMetricSpace Y] [MeasurableS
   -- the risk at every vertex `θ ω` is at most the worst risk over `Θ`
   exact le_iInf₂ fun κ _ ↦ (assouad_metric (fun ω ↦ P (θ ω)) (fun ω ↦ g (θ ω)) hθ κ).trans <|
     iSup_le fun ω ↦ le_iSup_of_le (θ ω) (by rw [Kernel.comp_apply])
+
+/-- **Assouad's lemma for the minimax risk in Kullback–Leibler form.** For a data generating kernel
+`P : Kernel Θ X`, a map `g : Θ → Y` into a pseudometric space and parameters
+`θ : (ι → Bool) → Θ` with `c * hammingDist ω ω' ≤ dist (g (θ ω)) (g (θ ω')) ^ 2`, if
+`klDiv (P (θ ω)) (P (θ ω')) ≤ α` for all neighbouring vertices, with `0 ≤ α`, then Mathlib's
+minimax risk under the squared distance loss is at least
+`(c / 8) * Fintype.card ι * max (exp (-α) / 2) (1 - √(α / 2))`. -/
+theorem minimaxRisk_ge_of_assouad_klDiv {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] {Θ : Type*} [MeasurableSpace Θ] (P : Kernel Θ X) [IsMarkovKernel P]
+    (g : Θ → Y) (θ : (ι → Bool) → Θ) {c α : ℝ}
+    (hθ : ∀ ω ω', c * hammingDist ω ω' ≤ dist (g (θ ω)) (g (θ ω')) ^ 2) (hα0 : 0 ≤ α)
+    (hα : ∀ ω ω', hammingDist ω ω' = 1 → klDiv (P (θ ω)) (P (θ ω')) ≤ ENNReal.ofReal α) :
+    ENNReal.ofReal (c / 8 * Fintype.card ι * max (Real.exp (-α) / 2) (1 - √(α / 2))) ≤
+      minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
+  classical
+  have hM : 0 ≤ max (Real.exp (-α) / 2) (1 - √(α / 2)) := le_max_of_le_left (by positivity)
+  rcases le_total c 0 with hc | hc
+  · refine (ENNReal.ofReal_of_nonpos ?_).trans_le zero_le
+    exact mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (by linarith) (Nat.cast_nonneg _)) hM
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+  · simp
+  have : Nonempty {p : (ι → Bool) × (ι → Bool) // hammingDist p.1 p.2 = 1} :=
+    ⟨⟨(fun _ ↦ false, Function.update (fun _ ↦ false) j true),
+      hammingDist_update_eq_one _ j (by simp)⟩⟩
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (minimaxRisk_ge_of_assouad P g θ hθ)
+  gcongr
+  exact le_ciInf fun p ↦
+    max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 (hα _ _ p.property)
 
 end TauCeti

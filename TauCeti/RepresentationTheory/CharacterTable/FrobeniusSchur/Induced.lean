@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.FrobeniusSchur.Basic
 public import TauCeti.RepresentationTheory.Induction.IndexTwo
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
 # The Frobenius-Schur indicator of a character induced from an index-two subgroup
@@ -25,10 +26,11 @@ of a single element outside the subgroup; the dihedral instance is in
 `TauCeti/RepresentationTheory/CharacterTable/FrobeniusSchur/Dihedral.lean`.
 
 The computation reads the character formula
-`TauCeti.character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv` against the two
-elementary facts about the outside coset recorded in `TauCeti/GroupTheory/Index/Two.lean`: its
-elements all have the same square (`TauCeti.sq_eq_sq_of_notMem_of_index_two`), and that square
-squares to one (`TauCeti.sq_sq_eq_one_of_conj_eq_inv`).  Inside `N` the character of the induced
+`TauCeti.character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv` against two
+elementary facts about the outside coset: its elements all have the same square
+(`TauCeti.sq_eq_sq_of_notMem_of_index_two`, in `TauCeti/GroupTheory/Index/Two.lean`), and that
+square squares to one (`Subgroup.sq_sq_eq_one_of_conj_eq_inv`, in
+`TauCeti/GroupTheory/Subgroup/InvertingInvolution.lean`).  Inside `N` the character of the induced
 representation at `g ^ 2` is `ψ² (g) + (ψ²)⁻¹ (g)`, and `ψ ^ 2 ≠ 1` makes both of those characters
 nontrivial, so their sums over `N` vanish (`sum_hom_units_eq_zero`).
 
@@ -88,7 +90,7 @@ private theorem sum_filter_notMem_character_ρ_indFDRep_sq [Fintype G] [Decidabl
   -- `ψ z` is a square root of `1`, so the character is `2 ψ z` at every outside square.
   have hzsq : z ^ 2 = 1 :=
     Subtype.ext (by
-      simpa using sq_sq_eq_one_of_conj_eq_inv (Subgroup.sq_mem_of_index_two hindex s) hinv)
+      simpa using Subgroup.sq_sq_eq_one_of_conj_eq_inv (Subgroup.sq_mem_of_index_two hindex s) hinv)
   have hψz : (ψ z)⁻¹ = ψ z :=
     inv_eq_of_mul_eq_one_right (by rw [← pow_two, ← map_pow, hzsq, map_one])
   have houterStep : ∀ x ∈ Finset.univ.filter (fun g : G => g ∉ N),
@@ -114,7 +116,7 @@ theorem frobeniusSchurIndicator_indFDRep_ofLinearCharacter_eq_apply_sq_of_conj_e
       (ψ ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ : k) := by
   classical
   -- `s` lies outside `N`: an inverting element inside `N` would force `ψ ^ 2 = 1`.
-  have hs : s ∉ N := fun hsN => hψ (monoidHom_sq_eq_one_of_mem_of_conj_eq_inv hsN hinv ψ)
+  have hs : s ∉ N := fun hsN => hψ (Subgroup.monoidHom_sq_eq_one_of_mem_of_conj_eq_inv hsN hinv ψ)
   have hcast : (Nat.card G : k) = (Nat.card N : k) * 2 := by
     rw [← Subgroup.card_mul_index N, hindex]; push_cast; ring
   -- `|G| = 2 |N|` turns the two halves into a single multiple of `|G|`, which the average cancels.

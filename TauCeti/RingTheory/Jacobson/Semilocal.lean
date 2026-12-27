@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.LocalRing.Residue
+public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Jacobson.Quotient
@@ -76,6 +77,17 @@ theorem _root_.RingHom.isSemilocalRing_of_surjective [IsSemilocalRing R] (f : R 
   -- the semisimple ring `R ⧸ Ring.jacobson R`.
   exact ⟨(Ideal.quotientMap (Ring.jacobson S) f
     (Ring.le_comap_jacobson f)).isSemisimpleRing_of_surjective (Ideal.quotientMap_surjective hf)⟩
+
+open TwoSidedIdeal in
+/-- Every further quotient of a semilocal quotient is semilocal. -/
+theorem _root_.TwoSidedIdeal.Quotient.isSemilocalRing_of_le {I U : TwoSidedIdeal R} (h : I ≤ U)
+    [IsSemilocalRing (R ⧸ I)] : IsSemilocalRing (R ⧸ U) := by
+  -- Use the unital factor map on the definitionally equal left-ideal quotients.
+  -- `TwoSidedIdeal.Quotient.factor` is only a nonunital homomorphism.
+  have : IsSemilocalRing (R ⧸ I.asIdeal) := ‹IsSemilocalRing (R ⧸ I)›
+  have hle := asIdeal_le_asIdeal.mpr h
+  exact (Ideal.Quotient.factor hle).isSemilocalRing_of_surjective
+    (Ideal.Quotient.factor_surjective hle)
 
 /-- **The Jacobson radical of a surjective image of a semilocal ring is the image of its
 Jacobson radical.** -/

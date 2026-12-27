@@ -71,7 +71,8 @@ theorem exists_isometric_limit_covering_ball_of_hausdorffEDist
   have hdist := tendstoUniformly_dist_of_ambient_approximation hi hj hε hψ hΦ
   obtain ⟨U, hU, e, he, hpoint⟩ := exists_isometric_ultrafilter_limit ψ
     (fun x y ↦ hdist.tendsto_at (x, y))
-  have hlim := he.tendstoUniformly_of_distortion_and_pointwise hpoint (fun u hu ↦ hU (hdist u hu))
+  have hlim := isCompact_univ.totallyBounded.tendstoUniformly_of_distortion_and_pointwise hpoint
+    (fun u hu ↦ hU (hdist u hu))
   have hcenter : e o = p := tendsto_nhds_unique (hpoint o)
     ((tendsto_of_ambient_approximation hj hε (hψ.mono fun _ hk ↦ hk o) hp).mono_left hU)
   refine ⟨ψ, hψ, U, hU, e, he, hlim, hcenter, ?_⟩
