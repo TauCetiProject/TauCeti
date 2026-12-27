@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 
 /-!
@@ -41,6 +42,10 @@ and inverses.
   (`ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`). If `B` takes values in the Lie
   algebra of `G` almost everywhere, so does `Ad(O) B`
   (`ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`).
+* In dimension `d ≥ 2`, the Leibniz rules for bilinear products and for the adjoint action hold for
+  all `O ∈ G^{1,d}_loc` and `B ∈ W^{1,p}_loc` with `p > 1`
+  (`ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`),
+  since the Sobolev embedding gives the integrability of `B` that the products need.
 
 The only property of the values used is that they are unitary, hence bounded, so that the
 Leibniz rule for weak derivatives applies with a bounded factor
@@ -69,6 +74,8 @@ order one. For the critical exponent and every order `k < d` see
   everywhere.
 * `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`: the Leibniz rule for the adjoint
   action.
+* `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`:
+  these Leibniz rules for `O ∈ G^{1,d}_loc` and maps of class `W^{1,p}_loc`, `p > 1`.
 
 ## References
 
@@ -83,7 +90,7 @@ noncomputable section
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-open MeasureTheory Set TopologicalSpace ContinuousLinearMap
+open MeasureTheory Module Set TopologicalSpace ContinuousLinearMap
 open scoped ENNReal Matrix.Norms.Frobenius
 
 namespace ClosedSubgroup
@@ -276,6 +283,52 @@ theorem MemWkpLoc.ae_weakDeriv_conj_of_holderTriple {r s t : ℝ≥0∞} [ENNRea
   abel
 
 end WeakDeriv
+
+/-! ### Leibniz rules for `G^{1,d}_loc` in dimension `d` -/
+
+section Finrank
+
+-- The Sobolev embedding of `W^{1,p}_loc` is stated for inner product spaces.
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {O : E → Matrix n n 𝕜} {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+/-- **The Leibniz rule for products with gauge transformations of class `G^{1,d}_loc`.** In
+dimension `d ≥ 2`, if `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,p}_loc(Ω)`, `p > 1`, have weak derivatives
+`D` and `DB`, then `L(O, B)` has weak derivative `L(D, B) + L(O, DB)` for every bilinear `L`. This
+applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
+theorem MemWkpLoc.hasWeakFDerivOn_bilin {F H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H] {B : E → F}
+    (hp : 1 < p) (hd : 2 ≤ finrank ℝ E) (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
+    -- The domain of `L` carries the topology of the norm, as above.
+    (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _) {D DB}
+    (hD : TauCeti.HasWeakFDerivOn μ Ω O D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
+    (hB : TauCeti.MemW1pLoc p Ω B μ) :
+    TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
+      L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) := by
+  obtain ⟨r, q, hr, hrp, _, hBq⟩ := hB.exists_holderTriple_memLpLoc hp hd
+  exact h.hasWeakFDerivOn_bilin_of_holderTriple hr L hD hDB (hB.mono_exponent hrp) hBq
+
+/-- **The Leibniz rule for the adjoint action of `G^{1,d}_loc`.** In dimension `d ≥ 2`, let `p > 1`,
+let `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,p}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
+let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
+`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
+applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
+theorem MemWkpLoc.ae_weakDeriv_conj {B : E → Matrix n n 𝕜} (hp : 1 < p)
+    (hd : 2 ≤ finrank ℝ E) (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) {D DB D'}
+    (hB : TauCeti.MemW1pLoc p Ω B μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O D)
+    (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
+    (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O x * B x * (O x)⁻¹) D') :
+    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O x * DB x v * (O x)⁻¹ +
+      (D x v * (O x)⁻¹ * (O x * B x * (O x)⁻¹) -
+        O x * B x * (O x)⁻¹ * (D x v * (O x)⁻¹)) := by
+  obtain ⟨r, q, hr, hrp, _, hBq⟩ := hB.exists_holderTriple_memLpLoc hp hd
+  exact h.ae_weakDeriv_conj_of_holderTriple hr (hB.mono_exponent hrp) hBq hD hDB hD'
+
+end Finrank
 
 /-! ### Products at order one -/
 

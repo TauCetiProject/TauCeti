@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Localization
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
@@ -29,10 +28,7 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
   holds for bounded `B` with bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is
   weaker than convergence in `L^∞`. If `B` has values in `𝔤` almost everywhere, so does `Ad(O) B`,
   for every `O` with values in `G` almost everywhere
-  (`ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`);
-* for `O ∈ G^{1,d}_loc` and `B ∈ W^{1,p}_loc` with `p > 1`, in dimension `d ≥ 2`, the weak
-  derivatives of bilinear products `L(O, B)` are given by the Leibniz rule, and
-  `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere.
+  (`ClosedSubgroup.ae_conj_mem_matrixLieAlgebra`).
 
 The regularity statements are proved on bounded Lipschitz domains, and for the local classes on
 arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobolev functions
@@ -48,9 +44,6 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
   local forms: Maurer–Cartan forms.
 * `ClosedSubgroup.MemWkp.memWkp_conj`, `ClosedSubgroup.MemWkp.tendstoWkp_conj` and their local
   forms: the adjoint action.
-* `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`:
-  the Leibniz rules for bilinear products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,p}_loc`,
-  `p > 1`, and for the adjoint action.
 
 ## References
 
@@ -373,42 +366,5 @@ theorem MemWkpLoc.tendstoWkpLoc_conj (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
     (hB V hV hVΩ) (hB₀ V hV hVΩ) (hBt.tendstoWkp hV hVΩ)
 
 end Conj
-
-/-! ### Leibniz rules -/
-
-/-- **The Leibniz rule for products with gauge transformations of class `G^{1,d}_loc`.** In
-dimension `d ≥ 2`, if `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,p}_loc(Ω)`, `p > 1`, have weak derivatives
-`D` and `DB`, then `L(O, B)` has weak derivative `L(D, B) + L(O, DB)` for every bilinear `L`. This
-applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
-`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
-theorem MemWkpLoc.hasWeakFDerivOn_bilin {F H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H] {B₀ : E → F}
-    {p : ℝ≥0∞} (hp : 1 < p) (hd : 2 ≤ finrank ℝ E) (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ)
-    -- The domain of `L` carries the topology of the norm, as in the comment above.
-    (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _) {D DB}
-    (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
-    (hB : TauCeti.MemW1pLoc p Ω B₀ μ) :
-    TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O₀ x) (B₀ x)) fun x =>
-      L.precompL E (D x) (B₀ x) + L.precompR E (O₀ x) (DB x) := by
-  obtain ⟨r, q, hr, hrp, _, hBq⟩ := hB.exists_holderTriple_memLpLoc hp hd
-  exact h.hasWeakFDerivOn_bilin_of_holderTriple hr L hD hDB (hB.mono_exponent hrp) hBq
-
-/-- **The Leibniz rule for the adjoint action of `G^{1,d}_loc`.** In dimension `d ≥ 2`, let `p > 1`,
-let `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,p}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
-let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
-applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
-`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj {B₀ : E → Matrix n n 𝕜} {p : ℝ≥0∞} (hp : 1 < p)
-    (hd : 2 ≤ finrank ℝ E) (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ) {D DB D'}
-    (hB : TauCeti.MemW1pLoc p Ω B₀ μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D)
-    (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
-    (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) D') :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O₀ x * DB x v * (O₀ x)⁻¹ +
-      (D x v * (O₀ x)⁻¹ * (O₀ x * B₀ x * (O₀ x)⁻¹) -
-        O₀ x * B₀ x * (O₀ x)⁻¹ * (D x v * (O₀ x)⁻¹)) := by
-  obtain ⟨r, q, hr, hrp, _, hBq⟩ := hB.exists_holderTriple_memLpLoc hp hd
-  exact h.ae_weakDeriv_conj_of_holderTriple hr (hB.mono_exponent hrp) hBq hD hDB hD'
 
 end ClosedSubgroup
