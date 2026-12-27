@@ -34,7 +34,9 @@ moduli schemes as quotients.
 
 Over an algebraically closed field of characteristic different from three, the generator
 and level-three basis can be chosen over the field itself
-(`ModuliProblem.exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed`).
+(`ModuliProblem.exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed`). When N is also
+invertible, this holds over any separably closed field
+(`ModuliProblem.exists_hom_gammaOneLevelThreeFamily_of_isSepClosed`).
 
 ## References
 
@@ -167,17 +169,17 @@ theorem gammaZero_invariant_ext_of_levelThree (h₃ : ∀ b : B, (3 : B.residueF
   congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
     (fun _ a ↦ isFppfLocallyPullback_gammaOneLevelThreeCyclic h₃ a) ht hu e) X) a
 
-variable {K : Type u} [Field K] [IsAlgClosed K]
+variable {K : Type u} [Field K]
   {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))}
 
-/-- Over an algebraically closed field of characteristic different from three, a cyclic
-subgroup admits a lift to the universal family with generator and level-three basis. -/
-theorem exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed (h : (3 : K) ≠ 0)
-    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B))) :
+private theorem exists_hom_gammaOneLevelThreeFamily_of_generator [IsSepClosed K]
+    (h : (3 : K) ≠ 0)
+    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B)))
+    (hgen : ∃ P, E.IsOfExactOrder P N ∧ (gammaZeroEquiv _ a).val = E.multiplesDivisor P N) :
     ∃ f : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N,
       (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) = a := by
   let X : EllObj B := ⟨_, b, E⟩
-  obtain ⟨P, hP, hI⟩ := (gammaZeroEquiv X a).property.exists_generator_of_isAlgClosed
+  obtain ⟨P, hP, hI⟩ := hgen
   obtain ⟨φ, hφ⟩ := E.exists_isFiberwiseInjective (N := 3) (by simpa using h)
   let u : (gammaOne B N ⊗ gammaNaive B 3).obj (op X) :=
     ⟨(gammaOneEquiv X).symm ⟨P, hP⟩, (naiveLevelEquiv X).symm ⟨φ, hφ⟩⟩
@@ -188,5 +190,25 @@ theorem exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed (h : (3 : K) ≠ 0)
   apply Subtype.ext
   rw [gammaZeroEquiv_gammaOneToGammaZero_app]
   simpa only [u, Equiv.apply_symm_apply] using hI.symm
+
+/-- Over a separably closed field where 3 and N are invertible, a cyclic subgroup of
+order N admits a lift to the universal family with generator and level-three basis. -/
+theorem exists_hom_gammaOneLevelThreeFamily_of_isSepClosed [IsSepClosed K]
+    (h₃ : (3 : K) ≠ 0) (hN : (N : K) ≠ 0)
+    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B))) :
+    ∃ f : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N,
+      (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) = a :=
+  exists_hom_gammaOneLevelThreeFamily_of_generator h₃ a
+    ((gammaZeroEquiv _ a).property.exists_generator_of_isSepClosed hN)
+
+/-- Over an algebraically closed field of characteristic different from three, a cyclic
+subgroup admits a lift to the universal family with generator and level-three basis. -/
+theorem exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed [IsAlgClosed K]
+    (h : (3 : K) ≠ 0)
+    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B))) :
+    ∃ f : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N,
+      (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) = a :=
+  exists_hom_gammaOneLevelThreeFamily_of_generator h a
+    (gammaZeroEquiv _ a).property.exists_generator_of_isAlgClosed
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

@@ -11,8 +11,9 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 /-!
 # Geometric points of the coarse cyclic moduli scheme
 
-When 3 and N are invertible on the base, the geometric points of the quotient classify
-elliptic curves with a cyclic subgroup of order N up to isomorphism.
+When 3 and N are invertible on the base, two cyclic pairs over a separably closed field
+give the same quotient point precisely when they are isomorphic over the identity.
+Over an algebraically closed field every quotient point comes from a cyclic pair.
 
 ## References
 
@@ -28,15 +29,16 @@ open AlgebraicGeometry CategoryTheory Opposite
 
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
-variable {B : Scheme.{u}} {K : Type u} [Field K] [IsAlgClosed K] {N : ℕ}
+variable {B : Scheme.{u}} {K : Type u} [Field K] {N : ℕ}
   (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
   {b : Spec (.of K) ⟶ B} {E F : EllipticCurveGeom (Spec (.of K))}
 
 variable (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
 
-/-- When 3 and N are invertible on B, two geometric cyclic pairs have the same classifying
-point exactly when an isomorphism over the identity carries one subgroup to the other. -/
-theorem toCyclicInvariantQuotient_eq_iff_exists_iso
+/-- When 3 and N are invertible on B, two cyclic pairs over a separably closed field have
+the same classifying point exactly when an isomorphism over the identity carries one subgroup
+to the other. -/
+theorem toCyclicInvariantQuotient_eq_iff_exists_iso [IsSepClosed K]
     (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B)))
     (c : (gammaZero B N).obj (op (⟨_, b, F⟩ : EllObj B))) :
     toCyclicInvariantQuotient h₃ hN a = toCyclicInvariantQuotient h₃ hN c ↔
@@ -50,8 +52,11 @@ theorem toCyclicInvariantQuotient_eq_iff_exists_iso
       (Spec.natCast_residueField_ne_zero_iff default).mp
         (b.natCast_residueField_ne_zero_iff.mpr (h₃ _))
     have h3 : (3 : K) ≠ 0 := by simpa using hK
-    obtain ⟨f, hf⟩ := exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed h3 a
-    obtain ⟨g, hg⟩ := exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed h3 c
+    have hn : (N : K) ≠ 0 :=
+      (Spec.natCast_residueField_ne_zero_iff default).mp
+        (b.natCast_residueField_ne_zero_iff.mpr (hN _))
+    obtain ⟨f, hf⟩ := exists_hom_gammaOneLevelThreeFamily_of_isSepClosed h3 hn a
+    obtain ⟨g, hg⟩ := exists_hom_gammaOneLevelThreeFamily_of_isSepClosed h3 hn c
     have H : f.base ≫ cyclicInvariantProjection B N = g.base ≫ cyclicInvariantProjection B N := by
       rw [← toCyclicInvariantQuotient_universal h₃ hN, ← toCyclicInvariantQuotient_map,
         ← toCyclicInvariantQuotient_map, hf, hg]
@@ -75,7 +80,7 @@ theorem toCyclicInvariantQuotient_eq_iff_exists_iso
 
 /-- When 3 and N are invertible on B, every point of the quotient over an algebraically
 closed field classifies an elliptic curve with a cyclic subgroup over that field. -/
-theorem exists_cyclicPair_toCyclicInvariantQuotient_eq
+theorem exists_cyclicPair_toCyclicInvariantQuotient_eq [IsAlgClosed K]
     (p : Spec (.of K) ⟶ cyclicInvariantQuotient B N) :
     ∃ (E : EllipticCurveGeom (Spec (.of K)))
       (a : (gammaZero B N).obj (op (⟨_, p ≫ cyclicInvariantStructureMap B N, E⟩ : EllObj B))),
