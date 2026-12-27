@@ -10,11 +10,11 @@ public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.Unramified
 public import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
 public import TauCeti.RingTheory.Huber.Pair.Finite.Basic
-import Mathlib.RingTheory.Kaehler.Basic
 import TauCeti.RingTheory.Huber.ClosedSubmodule
 import TauCeti.RingTheory.Huber.FiniteModuleTopology
 import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.RingTheory.Huber.Pair.Finite.MonicRelation
+import TauCeti.RingTheory.Unramified.Diagonal
 import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -305,23 +305,6 @@ section Finite
 
 open KaehlerDifferential TensorProduct
 
-/-- If `b ⊗ 1` and `1 ⊗ b` agree modulo the square of the kernel of the multiplication
-`B ⊗[A] B → B` for every `b`, then every differential `D b` vanishes, so `B` is formally unramified
-over `A`. -/
-private theorem formallyUnramified_of_mk_tmul_one_eq {A B : Type*} [CommRing A] [CommRing B]
-    [Algebra A B] (h : ∀ b : B, Ideal.Quotient.mk (KaehlerDifferential.ideal A B ^ 2) (b ⊗ₜ[A] 1) =
-      Ideal.Quotient.mk (KaehlerDifferential.ideal A B ^ 2) (1 ⊗ₜ[A] b)) :
-    Algebra.FormallyUnramified A B := by
-  have hD : Set.range (D A B) ⊆ {0} := by
-    rintro _ ⟨b, rfl⟩
-    rw [Set.mem_singleton_iff, D_apply]
-    -- `Ω[B⁄A]` is by definition the cotangent space of the ideal `KaehlerDifferential.ideal A B`.
-    exact (Ideal.toCotangent_eq_zero _ _).mpr (Ideal.Quotient.eq.mp (h b).symm)
-  refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
-  have hω : ω ∈ Submodule.span B (Set.range (D A B)) := by
-    simp only [span_range_derivation, Submodule.mem_top]
-  rwa [Submodule.span_eq_bot.mpr hD, Submodule.mem_bot] at hω
-
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsTateRing A] [IsNoetherianRing A] [CompleteSpace A] [T2Space A]
   {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
@@ -371,7 +354,7 @@ theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
     · simp only [toRingHom_comp, toRingHom_quotientHom, RingHom.comp_apply, hgv]
       rw [Ideal.Quotient.eq, hf₁, hf₂, ← map_sub, Ideal.mk_mem_cotangentIdeal, ← neg_sub]
       exact J.neg_mem (one_smul_sub_smul_one_mem_ideal A b)
-  refine formallyUnramified_of_mk_tmul_one_eq fun b ↦ ?_
+  refine TauCeti.Algebra.FormallyUnramified.iff_forall_mk_tmul_one_eq.mpr fun b ↦ ?_
   have hgb := congr(($hg).toRingHom b)
   rwa [hgv, hgv, hf₁, hf₂] at hgb
 

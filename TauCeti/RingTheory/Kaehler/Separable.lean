@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Etale.Field
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.RingTheory.Derivation.IntermediateField
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # Kähler differentials of separable elements
@@ -62,11 +63,9 @@ so its universal differential vanishes, and these differentials span `Ω[A⁄R]`
 Mathlib's `Algebra.FormallyUnramified.of_isSeparable` from field extensions to any commutative
 algebra over a commutative ring. -/
 theorem _root_.Algebra.FormallyUnramified.of_isSeparable' (R A : Type*) [CommRing R] [CommRing A]
-    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A := by
-  refine ⟨(Submodule.subsingleton_iff A).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩
-  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
-  rintro _ ⟨a, rfl⟩
-  exact D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
+    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A :=
+  Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr fun a ↦
+    D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
 
 /-- An intermediate ring containing an element with nonzero differential makes a field
 extension formally unramified when its differential module has dimension one. -/
