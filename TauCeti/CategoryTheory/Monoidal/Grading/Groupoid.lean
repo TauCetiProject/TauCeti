@@ -112,7 +112,13 @@ def of : UnitConstituent C ⥤q UniversalGradingGroupoid C :=
 /-- The objects of the universal grading groupoid are the unit constituents. -/
 def objEquiv : UnitConstituent C ≃ UniversalGradingGroupoid C where
   toFun := (of C).obj
+  -- An object of this groupoid is a vertex wrapped twice in the structure `Quotient`: once for the
+  -- relations `Rel C`, and once in `Quiver.FreeGroupoid`. The inner `.as` is an object of
+  -- `Paths (Quiver.Symmetrify (UnitConstituent C))`, and `Paths` and `Quiver.Symmetrify` are type
+  -- synonyms, so it is a unit constituent.
   invFun x := x.as.as
+  -- `(of C).obj` applies the two constructors. So the first law is the projection of a constructor,
+  -- and the second is eta for the structure `Quotient`, used twice.
   left_inv _ := rfl
   right_inv _ := rfl
 
