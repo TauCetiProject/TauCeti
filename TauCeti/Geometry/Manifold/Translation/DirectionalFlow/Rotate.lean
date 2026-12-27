@@ -50,10 +50,10 @@ multiplicity `k` for the translation atlas multiplied by `η`. -/
 theorem IsConeChart.transHomeomorph_rotation {X : Type*} [TopologicalSpace X] {S : Set X}
     [ChartedSpace ℂ ↥Sᶜ] [HasGroupoid ↥Sᶜ (translationGroupoid ℂ)] {k : ℕ} {p : X}
     {φ : OpenPartialHomeomorph X ℂ} (hφ : IsConeChart S k p φ) {η ζ : Circle} (hζ : ζ ^ k = η) :
-    letI := chartedSpaceTransHomeomorph ↥Sᶜ (rotation η).toContinuousLinearEquiv.toHomeomorph
+    letI := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
     IsConeChart S k p (φ.transHomeomorph (rotation ζ).toHomeomorph) := by
   have hcharts (q : ↥Sᶜ) (hq : ↑q ∈ φ.source) :
-      letI := chartedSpaceTransHomeomorph ↥Sᶜ (rotation η).toContinuousLinearEquiv.toHomeomorph
+      letI := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
       ∃ e ∈ (translationGroupoid ℂ).maximalAtlas ↥Sᶜ, q ∈ e.source ∧
         ∀ y ∈ e.source, ↑y ∈ φ.source ∧ e y = (ζ * φ y) ^ k / k := by
     obtain ⟨e, he, hqe, hey⟩ := hφ.exists_mem_maximalAtlas q hq
@@ -82,9 +82,9 @@ complex number `η`. The cone points and their multiplicities do not change. -/
 def rotate : TranslationSurface X where
   conePoints := T.conePoints
   finite_conePoints := T.finite_conePoints
-  translationAtlas := chartedSpaceTransHomeomorph ↥T.conePointsᶜ
-    (rotation η).toContinuousLinearEquiv.toHomeomorph
-  hasGroupoid := hasGroupoid_translationGroupoid_transHomeomorph ↥T.conePointsᶜ
+  translationAtlas :=
+    (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥T.conePointsᶜ
+  hasGroupoid := hasGroupoid_translationGroupoid_chartedSpaceComp ↥T.conePointsᶜ
     (rotation η).toContinuousLinearEquiv
   multiplicity := T.multiplicity
   multiplicity_pos := T.multiplicity_pos
@@ -109,8 +109,8 @@ theorem chartAt_rotate_apply (q y : ↥(T.rotate η).conePointsᶜ) :
     chartAt ℂ q y = η * chartAt ℂ (⟨q, T.conePoints_rotate η ▸ q.property⟩ : ↥T.conePointsᶜ)
       ⟨y, T.conePoints_rotate η ▸ y.property⟩ :=
   (congrArg (fun e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ ↦ e y)
-    (chartAt_chartedSpaceTransHomeomorph (H := ℂ) ↥T.conePointsᶜ
-      (rotation η).toContinuousLinearEquiv.toHomeomorph q)).trans (rotation_apply η _)
+    ((rotation η).toContinuousLinearEquiv.toHomeomorph.chartAt_chartedSpaceComp
+      (M := ↥T.conePointsᶜ) q)).trans (rotation_apply η _)
 
 variable (θ : Circle)
 
@@ -119,7 +119,7 @@ domain. -/
 private theorem mem_flowDomain_rotate_iff {t : ℝ} {x : X} (hx : x ∈ T.conePointsᶜ) :
     (t, (⟨x, hx⟩ : ↥(T.rotate η).conePointsᶜ)) ∈ flowDomain ((T.rotate η).directionField (η * θ)) ↔
       (t, (⟨x, hx⟩ : ↥T.conePointsᶜ)) ∈ flowDomain (T.directionField θ) := by
-  have h := mem_flowDomain_parallelVectorField_transHomeomorph_iff (M := ↥T.conePointsᶜ)
+  have h := mem_flowDomain_parallelVectorField_chartedSpaceComp_iff (M := ↥T.conePointsᶜ)
     (rotation η).toContinuousLinearEquiv (w := (θ : ℂ)) (t := t) (x := ⟨x, hx⟩)
   exact h
 
@@ -146,7 +146,7 @@ theorem directionalFlow_rotate (t : ℝ) :
   · rw [directionalFlow_of_mem_singularLeaves hx,
       directionalFlow_of_mem_singularLeaves (by rwa [singularLeaves_rotate])]
   · have hx' := mem_compl_conePoints_of_notMem_singularLeaves hx
-    have h := flowOf_parallelVectorField_transHomeomorph (M := ↥T.conePointsᶜ)
+    have h := flowOf_parallelVectorField_chartedSpaceComp (M := ↥T.conePointsᶜ)
       (rotation η).toContinuousLinearEquiv (θ : ℂ) t ⟨x, hx'⟩
     exact (directionalFlow_coe (T := T.rotate η) (x := ⟨x, hx'⟩)
       (by rwa [singularLeaves_rotate]) t).trans <| (congrArg Subtype.val h).trans
