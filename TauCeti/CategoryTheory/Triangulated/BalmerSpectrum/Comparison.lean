@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Scalar
 public import TauCeti.Topology.LocalSpace
@@ -38,6 +39,8 @@ of the Balmer spectrum consists of smaller primes, it reverses inclusions.
   supports;
 * `TauCeti.Spc.continuous_comparisonMap` and `TauCeti.Spc.isSpectralMap_comparisonMap`;
 * `TauCeti.Spc.comparisonMap_comap`: naturality;
+* `TauCeti.Spc.isIso_iff_forall_trW`: detection of isomorphisms from the unit to an invertible
+  object;
 * `TauCeti.Spc.isUnit_iff_forall_notMem_comparisonMap`: detection of units;
 * `TauCeti.Spc.isLocalRing_end_tensorUnit` and `TauCeti.Spc.comparisonMap_eq_closedPoint`: the case
   of a local Balmer spectrum.
@@ -149,13 +152,20 @@ end Naturality
 
 /-! ### Units and local spectra -/
 
+/-- A morphism from the unit to an invertible object is an isomorphism exactly when every prime
+contains its cone. -/
+theorem isIso_iff_forall_trW {U : C} [IsInvertible U] {f : 𝟙_ C ⟶ U} :
+    IsIso f ↔ ∀ P : Spc C, P.asIdeal.trW f := by
+  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle f
+  simp only [isIso_iff_exists_isZero_tensorPow hT, ← supp_eq_empty_iff, eq_empty_iff_forall_notMem,
+    mem_supp_iff, not_not]
+  exact forall_congr' fun P ↦ (trW_iff_of_distinguished _ _ hT).symm
+
 /-- A scalar is invertible exactly when it lies in none of the primes in the image of the
 comparison map. -/
 theorem isUnit_iff_forall_notMem_comparisonMap {r : End (𝟙_ C)} :
     IsUnit r ↔ ∀ P : Spc C, r ∉ (comparisonMap P).asIdeal := by
-  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle r.asHom
-  simp only [isUnit_iff_exists_isZero_tensorPow hT, ← supp_eq_empty_iff,
-    mem_comparisonMap_iff_of_distTriang hT, eq_empty_iff_forall_notMem, mem_supp_iff]
+  simp only [isUnit_iff_isIso, isIso_iff_forall_trW, mem_comparisonMap_iff, not_not]
 
 /-- If all points of the Balmer spectrum specialize to `M`, the image of `M` under the comparison
 map consists of the scalars that are not invertible. -/

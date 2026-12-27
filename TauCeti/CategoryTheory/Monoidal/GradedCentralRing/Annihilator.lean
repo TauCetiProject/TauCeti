@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Shift.CommShift
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Nilpotent
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.CategoryTheory.Monoidal.Shift
@@ -44,6 +45,8 @@ The annihilator is a two-sided ideal. No braiding is needed for this.
   products;
 * `TauCeti.GradedCentralRing.isNilpotentOn x`: the class of the objects that are annihilated by a
   power of `x`;
+* `TauCeti.GradedCentralRing.isNilpotentOn_of_eq`: for a homogeneous element, these are the objects
+  on which it is tensor-nilpotent as a morphism;
 * `TauCeti.GradedCentralRing.annihilator_shift`: an object and its shifts have the same annihilator.
 -/
 
@@ -165,6 +168,49 @@ lemma isNilpotentOn_pow_iff [∀ X : C, (tensorLeft X).Additive] {x : GradedCent
   simp only [isNilpotentOn_iff, ← pow_mul]
   exact ⟨fun ⟨k, hk⟩ ↦ ⟨n * k, hk⟩, fun ⟨k, hk⟩ ↦
     ⟨k, Ideal.pow_mem_of_pow_mem _ hk (Nat.le_mul_of_pos_left k (Nat.pos_of_ne_zero hn))⟩⟩
+
+section TensorPow
+
+variable {φ : Discrete M ⥤ C} [φ.Monoidal] {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
+
+/-- Up to isomorphisms of the source and the target, the powers of a homogeneous element are its
+tensor powers. -/
+private lemma exists_of_pow_eq (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (n : ℕ) :
+    ∃ (k : M) (e : tensorPow (φ.obj ⟨m⟩) n ≅ φ.obj ⟨k⟩),
+      of φ m f ^ n = of φ k ((tensorPowUnitIso n).inv ≫ tensorPowMap f n ≫ e.hom) := by
+  induction n with
+  | zero => exact ⟨0, asIso φ.discreteε, by simp [one_def]⟩
+  | succ n ih =>
+    obtain ⟨k, e, h⟩ := ih
+    refine ⟨m + k, whiskerLeftIso _ e ≪≫ asIso (φ.discreteμ rfl), ?_⟩
+    have key : (λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ ((tensorPowUnitIso n).inv ≫ tensorPowMap f n ≫ e.hom)) =
+        (tensorPowUnitIso (n + 1)).inv ≫ tensorPowMap f (n + 1) ≫ _ ◁ e.hom := by
+      rw [tensorPowUnitIso_succ_inv, Category.assoc, leftUnitor_inv_naturality_assoc,
+        tensorPowMap_succ, ← id_tensorHom, ← id_tensorHom, tensorHom_comp_tensorHom,
+        tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+    rw [pow_succ', h, of_mul_of' φ rfl, homMul_def, reassoc_of% key, Iso.trans_hom,
+      whiskerLeftIso_hom, asIso_hom]
+
+/-- If `φ` is monoidal, the `n`-th power of a homogeneous element `f` annihilates `X` modulo `I`
+exactly when the action on `X` of the `n`-th tensor power of `f` lies in `I`. -/
+lemma of_pow_mem_annihilator_iff {n : ℕ} :
+    of φ m f ^ n ∈ annihilator φ I X ↔ X ◁ tensorPowMap f n ∈ I.hom _ _ := by
+  obtain ⟨k, e, h⟩ := exists_of_pow_eq f n
+  rw [h, of_mem_annihilator_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [← whiskerLeft_comp_assoc, ← whiskerLeft_comp] using
+      I.comp_mem_left (X ◁ (tensorPowUnitIso n).hom) (I.comp_mem_right (X ◁ e.inv) h)
+  · simpa using I.comp_mem_left (X ◁ (tensorPowUnitIso n).inv) (I.comp_mem_right (X ◁ e.hom) h)
+
+/-- If `φ` is monoidal, a homogeneous element acts nilpotently on the same objects on which it is
+tensor-nilpotent as a morphism. -/
+lemma isNilpotentOn_of_eq [∀ X : C, (tensorLeft X).Additive] :
+    isNilpotentOn (of φ m f) = f.isTensorNilpotentOn := by
+  ext X
+  simp only [isNilpotentOn_iff, Quiver.Hom.isTensorNilpotentOn_iff, of_pow_mem_annihilator_iff,
+    MorphismIdeal.mem_bot]
+
+end TensorPow
 
 section Shift
 

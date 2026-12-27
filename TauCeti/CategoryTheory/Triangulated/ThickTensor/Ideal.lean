@@ -273,6 +273,27 @@ theorem FactorsThrough.of_whiskerLeft_tensorHom [P.IsTriangulatedClosed₁]
   have ha : a = (ρ_ A).inv ≫ a ▷ 𝟙_ C ≫ (ρ_ A').hom := by simp
   exact ha ▸ (h.of_comp_of_trW (P.trW_whiskerLeft_whiskerLeft X A' hf)).whiskerLeft_comp_comp _ _
 
+variable {P} in
+/-- In a braided category in which the functors `Y ⊗ -` are triangle functors, let `P` be closed
+under fibres and retracts and absorb tensor factors, for example a thick tensor ideal. Let `f` be a
+morphism from the unit such that `P` contains the cone of `X ◁ f`. If a tensor power of `f` acts on
+`X` as a morphism that factors through `P`, then `P` contains `X`. -/
+theorem FactorsThrough.prop_of_whiskerLeft_tensorPowMap [P.IsTriangulatedClosed₁]
+    [P.IsStableUnderRetracts] [TensorLE (⊤ : ObjectProperty C) P P]
+    [∀ Y : C, (tensorLeft Y).CommShift ℤ] [∀ Y : C, (tensorLeft Y).IsTriangulated] {X U : C}
+    {f : 𝟙_ C ⟶ U} {n : ℕ} (h : P.FactorsThrough (X ◁ TauCeti.tensorPowMap f n))
+    (hf : P.trW (X ◁ f)) : P X := by
+  induction n with
+  | zero =>
+    rw [TauCeti.tensorPowMap_zero, MonoidalCategory.whiskerLeft_id] at h
+    exact P.prop_of_iso (ρ_ X) ((P.factorsThrough_id_iff _).1 h)
+  | succ n ih =>
+    refine ih (.of_whiskerLeft_tensorHom (f := f) ?_ hf)
+    have : TauCeti.tensorPowMap f n ⊗ₘ f =
+        (β_ _ _).hom ≫ TauCeti.tensorPowMap f (n + 1) ≫ (β_ _ _).inv := by
+      simp [TauCeti.tensorPowMap_succ]
+    exact this ▸ h.whiskerLeft_comp_comp _ _
+
 end Braided
 
 variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]

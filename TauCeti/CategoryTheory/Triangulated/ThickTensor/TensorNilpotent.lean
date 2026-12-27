@@ -12,7 +12,7 @@ import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 import TauCeti.CategoryTheory.Triangulated.ThickPower
 
 /-!
-# Thick tensor ideals and tensor-nilpotent morphisms to the unit
+# Thick tensor ideals and tensor-nilpotent morphisms to or from the unit
 
 Let `C` be a pretriangulated category with a monoidal structure. Assume that every functor
 `X ⊗ -` is exact and that every functor `- ⊗ X` commutes with the shifts. Let `f : I ⟶ 𝟙_ C` be a
@@ -30,10 +30,14 @@ functors `X ⊗ -` preserve zero morphisms, in place of exactness. A thick tenso
 `Z` contains `f.isTensorNilpotentOn` if the functors `X ⊗ -` are exact, without an assumption on the
 functors `- ⊗ X`.
 
+For a morphism `f : 𝟙_ C ⟶ J` from the unit, the class `f.isTensorNilpotentOn` is a thick tensor
+ideal under the same assumptions as for a morphism to the unit.
+
 ## Main results
 
-* `Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn`: the objects on which `f` is tensor-nilpotent
-  form a thick tensor ideal.
+* `Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn` and
+  `Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn_of_unit`: the objects on which a morphism to
+  the unit, respectively from the unit, is tensor-nilpotent form a thick tensor ideal.
 * `CategoryTheory.ObjectProperty.trW.isTensorNilpotentOn_le`: a thick tensor ideal that contains the
   cone of `f` contains every object on which `f` is tensor-nilpotent.
 * `TauCeti.thickTensorIdealClosure_singleton_eq_isTensorNilpotentOn`: the thick tensor ideal
@@ -87,6 +91,26 @@ theorem whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang {f : I ⟶ 𝟙_ C} {
   rw [← (Iso.inv_comp_eq _).2 (tensorPowAddIso_hom_naturality f b a)]
   simp only [MonoidalCategory.whiskerLeft_comp, key, zero_comp, comp_zero]
 
+/-- If `f^{⊗a}` vanishes on the first object and `f^{⊗b}` vanishes on the third object of a
+distinguished triangle, for a morphism `f` from the unit, then `f^{⊗(a + b)}` vanishes on the second
+object. -/
+theorem whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang_of_unit {f : 𝟙_ C ⟶ I} {T : Triangle C}
+    (hT : T ∈ distTriang C) {a b : ℕ} (h₁ : T.obj₁ ◁ tensorPowMap f a = 0)
+    (h₃ : T.obj₃ ◁ tensorPowMap f b = 0) : T.obj₂ ◁ tensorPowMap f (a + b) = 0 := by
+  let e (X : C) : X ⊗ tensorPow (𝟙_ C) a ≅ X := whiskerLeftIso X (tensorPowUnitIso a) ≪≫ ρ_ X
+  have he {X Y : C} (g : X ⟶ Y) : g ≫ (e Y).inv = (e X).inv ≫ g ▷ _ := by
+    simp [e, whisker_exchange]
+  -- The action of `f^{⊗a}` on the second object factors through the third object.
+  obtain ⟨s, hs⟩ := Triangle.yoneda_exact₂ T hT ((e _).inv ≫ T.obj₂ ◁ tensorPowMap f a) (by
+    rw [reassoc_of% he, ← whisker_exchange, h₁, zero_comp, comp_zero])
+  have hs' : T.obj₂ ◁ tensorPowMap f a = ((e _).hom ≫ T.mor₂) ≫ s := by
+    rw [Category.assoc, ← hs, Iso.hom_inv_id_assoc]
+  -- The action of `f^{⊗b}` is zero after this factorization.
+  have key : T.obj₂ ◁ (tensorPowMap f a ⊗ₘ tensorPowMap f b) = 0 :=
+    whiskerLeft_tensorHom_eq_zero _ s hs' (by rw [h₃, comp_zero])
+  rw [Nat.add_comm, ← (Iso.inv_comp_eq _).2 (tensorPowAddIso_hom_naturality f a b)]
+  simp only [MonoidalCategory.whiskerLeft_comp, key, zero_comp, comp_zero]
+
 /-- **Objects are built from the cone of a tensor-nilpotent morphism.** A thick tensor ideal that
 contains the cone of `f : I ⟶ 𝟙_ C` contains every object on which `f` is tensor-nilpotent. -/
 theorem _root_.CategoryTheory.ObjectProperty.trW.isTensorNilpotentOn_le
@@ -125,21 +149,37 @@ theorem _root_.CategoryTheory.ObjectProperty.trW.isTensorNilpotentOn_le
 
 variable [∀ X : C, (tensorRight X).CommShift ℤ]
 
-/-- The objects on which a morphism to the unit is tensor-nilpotent form a thick tensor ideal, if
-the functors `- ⊗ X` commute with the shifts and the functors `X ⊗ -` preserve zero morphisms. -/
-instance _root_.Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn
-    [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] (f : I ⟶ 𝟙_ C) :
+/-- The common part of the two instances below: closure under extensions is an assumption. -/
+private lemma isThickTensorIdeal_isTensorNilpotentOn_of_add
+    [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] {J : C} (f : I ⟶ J)
+    (H : ∀ T ∈ distTriang C, ∀ a b : ℕ, T.obj₁ ◁ tensorPowMap f a = 0 →
+      T.obj₃ ◁ tensorPowMap f b = 0 → T.obj₂ ◁ tensorPowMap f (a + b) = 0) :
     f.isTensorNilpotentOn.IsThickTensorIdeal :=
   have : ObjectProperty.TensorLE ⊤ f.isTensorNilpotentOn f.isTensorNilpotentOn :=
     ⟨fun _ _ _ hY ↦ Quiver.Hom.isTensorNilpotentOn_tensor _ hY⟩
   { exists_zero := ⟨0, isZero_zero C, Quiver.Hom.isTensorNilpotentOn_iff.2
       ⟨0, ((isZero_zero C).of_iso (ρ_ _)).eq_zero_of_src _⟩⟩
     toIsStableUnderShift := ObjectProperty.isStableUnderShift_of_tensorLE_top _
-    toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
+    toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
       obtain ⟨a, ha⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₁
       obtain ⟨b, hb⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₃
-      exact Quiver.Hom.isTensorNilpotentOn_iff.2
-        ⟨a + b, whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang hT ha hb⟩ }
+      exact Quiver.Hom.isTensorNilpotentOn_iff.2 ⟨a + b, H T hT a b ha hb⟩ }
+
+/-- The objects on which a morphism to the unit is tensor-nilpotent form a thick tensor ideal, if
+the functors `- ⊗ X` commute with the shifts and the functors `X ⊗ -` preserve zero morphisms. -/
+instance _root_.Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn
+    [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] (f : I ⟶ 𝟙_ C) :
+    f.isTensorNilpotentOn.IsThickTensorIdeal :=
+  isThickTensorIdeal_isTensorNilpotentOn_of_add f fun _ hT _ _ ↦
+    whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang hT
+
+/-- The objects on which a morphism from the unit is tensor-nilpotent form a thick tensor ideal, if
+the functors `- ⊗ X` commute with the shifts and the functors `X ⊗ -` preserve zero morphisms. -/
+instance _root_.Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn_of_unit
+    [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] (f : 𝟙_ C ⟶ I) :
+    f.isTensorNilpotentOn.IsThickTensorIdeal :=
+  isThickTensorIdeal_isTensorNilpotentOn_of_add f fun _ hT _ _ ↦
+    whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang_of_unit hT
 
 variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
 

@@ -231,9 +231,7 @@ variable {φ}
 image of the graded comparison map. -/
 theorem isIso_iff_forall_notMem_gradedComparisonMap :
     IsIso f ↔ ∀ P : Spc C, of φ m f ∉ (gradedComparisonMap φ P).asHomogeneousIdeal := by
-  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle f
-  simp only [isIso_iff_exists_isZero_tensorPow hT, ← supp_eq_empty_iff,
-    of_mem_gradedComparisonMap_iff_of_distTriang hT, eq_empty_iff_forall_notMem, mem_supp_iff]
+  simp only [isIso_iff_forall_trW, of_mem_gradedComparisonMap_iff, not_not]
 
 /-- If all points of the Balmer spectrum specialize to `N`, the homogeneous elements in the image of
 `N` under the graded comparison map are the morphisms `𝟙_ C ⟶ φ m` that are not isomorphisms. -/
