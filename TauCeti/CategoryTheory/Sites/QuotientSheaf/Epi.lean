@@ -35,9 +35,11 @@ statement on the composite `h_U ⟶ h_V ⟶ V/R'`.
 * `TauCeti.CategoryTheory.quotientSheaf.epi_uliftYoneda_map_π_of_factor` and
   `TauCeti.CategoryTheory.quotientSheaf.epi_map_of_factor`: the sufficient directions, for an
   arbitrary pre-relation `(t', s')`.
-* `TauCeti.CategoryTheory.quotientSheaf.epi_map_iff_mem`: the criterion in terms of the covering
-  `U ×_V R' ⟶ V`; `TauCeti.CategoryTheory.quotientSheaf.epi_map_of_mem` is the sufficient direction,
-  for an arbitrary pre-relation `(t', s')`.
+* `TauCeti.CategoryTheory.quotientSheaf.epi_uliftYoneda_map_π_iff_mem` and
+  `TauCeti.CategoryTheory.quotientSheaf.epi_map_iff_mem`: the criterion in terms of the covering
+  `U ×_V R' ⟶ V`; `TauCeti.CategoryTheory.quotientSheaf.epi_uliftYoneda_map_π_of_mem` and
+  `TauCeti.CategoryTheory.quotientSheaf.epi_map_of_mem` are the sufficient directions, for an
+  arbitrary pre-relation `(t', s')`.
 
 ## References
 
@@ -137,32 +139,52 @@ theorem quotientSheaf.epi_map_iff (h' : IsEquivalenceRelation t' s') (a : U ⟶ 
 
 section Pullback
 
-variable (a : U ⟶ V) [HasPullback a s'] (r : R ⟶ R') (hs : r ≫ s' = s ≫ a) (ht : r ≫ t' = t ≫ a)
+variable (a : U ⟶ V) [HasPullback a s']
+
+/-- Let `(t', s')` be a pre-relation on `V`. If the map `U ×_V R' ⟶ V` induced by `t'` is a
+covering, where the fibre product is that of `a` and `s'`, then `h_U ⟶ h_V ⟶ V/R'` is an
+epimorphism. -/
+theorem quotientSheaf.epi_uliftYoneda_map_π_of_mem
+    (hV : Sieve.generate (Presieve.singleton (pullback.snd a s' ≫ t')) ∈ J V) :
+    Epi (J.uliftYoneda.{w}.map a ≫ quotientSheaf.π.{w} J s' t') := by
+  refine quotientSheaf.epi_uliftYoneda_map_π_of_factor a fun X v ↦
+    ⟨_, J.pullback_stable v hV, fun Y g ⟨Z, k, _, hf, hk⟩ ↦ ?_⟩
+  obtain ⟨⟩ := hf
+  exact ⟨k ≫ pullback.fst a s', k ≫ pullback.snd a s', by simpa using hk,
+    by simp [pullback.condition]⟩
+
+/-- For an equivalence relation `(t', s')` on `V`, the composite `h_U ⟶ h_V ⟶ V/R'` is an
+epimorphism if and only if the map `U ×_V R' ⟶ V` induced by `t'` is a covering, where the fibre
+product is that of `a` and `s'`. -/
+theorem quotientSheaf.epi_uliftYoneda_map_π_iff_mem (h' : IsEquivalenceRelation t' s') :
+    Epi (J.uliftYoneda.{w}.map a ≫ quotientSheaf.π.{w} J s' t') ↔
+      Sieve.generate (Presieve.singleton (pullback.snd a s' ≫ t')) ∈ J V := by
+  refine ⟨fun hepi ↦ ?_, quotientSheaf.epi_uliftYoneda_map_π_of_mem a⟩
+  -- Apply the criterion to the identity of `V`.
+  obtain ⟨S, hS, hS'⟩ := (quotientSheaf.epi_uliftYoneda_map_π_iff h' a).1 hepi (𝟙 V)
+  refine J.superset_covering (fun Y g hg ↦ ?_) hS
+  obtain ⟨x, e, hev, hex⟩ := hS' g hg
+  exact ⟨_, pullback.lift x e hex.symm, _, Presieve.singleton_self _, by simpa using hev⟩
+
+variable (r : R ⟶ R') (hs : r ≫ s' = s ≫ a) (ht : r ≫ t' = t ≫ a)
 
 /-- Let `(t', s')` be a pre-relation on `V`. If the map `U ×_V R' ⟶ V` induced by `t'` is a
 covering, where the fibre product is that of `a` and `s'`, then the morphism `U/R ⟶ V/R'` induced
 by `a` and `r` is an epimorphism. -/
 theorem quotientSheaf.epi_map_of_mem
     (hV : Sieve.generate (Presieve.singleton (pullback.snd a s' ≫ t')) ∈ J V) :
-    Epi (quotientSheaf.map.{w} J a r hs ht) := by
-  refine quotientSheaf.epi_map_of_factor a r hs ht fun X v ↦
-    ⟨_, J.pullback_stable v hV, fun Y g ⟨Z, k, _, hf, hk⟩ ↦ ?_⟩
-  obtain ⟨⟩ := hf
-  exact ⟨k ≫ pullback.fst a s', k ≫ pullback.snd a s', by simpa using hk,
-    by simp [pullback.condition]⟩
+    Epi (quotientSheaf.map.{w} J a r hs ht) :=
+  (quotientSheaf.epi_map_iff_epi_uliftYoneda_map_π a r hs ht).2
+    (quotientSheaf.epi_uliftYoneda_map_π_of_mem a hV)
 
 /-- For an equivalence relation `(t', s')` on `V`, the morphism `U/R ⟶ V/R'` induced by `a` and `r`
 is an epimorphism if and only if the map `U ×_V R' ⟶ V` induced by `t'` is a covering, where the
 fibre product is that of `a` and `s'`. -/
 theorem quotientSheaf.epi_map_iff_mem (h' : IsEquivalenceRelation t' s') :
     Epi (quotientSheaf.map.{w} J a r hs ht) ↔
-      Sieve.generate (Presieve.singleton (pullback.snd a s' ≫ t')) ∈ J V := by
-  refine ⟨fun hepi ↦ ?_, quotientSheaf.epi_map_of_mem a r hs ht⟩
-  -- Apply the criterion to the identity of `V`.
-  obtain ⟨S, hS, hS'⟩ := (quotientSheaf.epi_map_iff h' a r hs ht).1 hepi (𝟙 V)
-  refine J.superset_covering (fun Y g hg ↦ ?_) hS
-  obtain ⟨x, e, hev, hex⟩ := hS' g hg
-  exact ⟨_, pullback.lift x e hex.symm, _, Presieve.singleton_self _, by simpa using hev⟩
+      Sieve.generate (Presieve.singleton (pullback.snd a s' ≫ t')) ∈ J V :=
+  (quotientSheaf.epi_map_iff_epi_uliftYoneda_map_π a r hs ht).trans
+    (quotientSheaf.epi_uliftYoneda_map_π_iff_mem a h')
 
 end Pullback
 
