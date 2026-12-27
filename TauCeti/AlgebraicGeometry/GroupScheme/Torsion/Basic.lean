@@ -356,8 +356,12 @@ variable {G n} in
 /-- The inverse of `torsionPointsCongr φ` is the map given by the inverse isomorphism. -/
 @[simp]
 theorem torsionPointsCongr_symm {H : CommGrp (Over S)} {m : ℤ} (φ : torsion G n ≅ torsion H m) :
-    (torsionPointsCongr Z φ).symm = torsionPointsCongr Z φ.symm :=
-  (rfl)
+    (torsionPointsCongr Z φ).symm = torsionPointsCongr Z φ.symm := by
+  refine MulEquiv.ext fun p ↦ (MulEquiv.symm_apply_eq _).mpr ?_
+  obtain ⟨y, rfl⟩ := (torsionPointsMulEquiv H m Z).surjective p
+  have hφ : φ.inv.hom.hom ≫ φ.hom.hom.hom = 𝟙 _ := by
+    rw [← Grp.comp_hom_hom, φ.inv_hom_id, Grp.id_hom_hom]
+  simp [hφ]
 
 variable {n Z}
 

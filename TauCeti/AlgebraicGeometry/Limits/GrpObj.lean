@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact.Over
 public import TauCeti.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -533,16 +534,6 @@ theorem Submonoid.exists_mapGrp_overPullback_localizationAway_iso {R : Type u} [
     Spec.algebraMap R (M.localizationAwayDiagram.obj i.unop)
   let K := Over.mapGrpPullbackCompOfEq ((M.localizationAwaySpecCone S).π.app i) (a := a)
     (M.localizationAwaySpecCone_π_app_comp_algebraMap S i)
-  have hbase (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-      {G : Grp (Over (Spec (.of R)))} (hG : P G.X.hom) :
-      P ((Over.pullback a).mapGrp.obj G).X.hom :=
-    P.pullback_snd G.X.hom a hG
-  have : LocallyOfFinitePresentation ((Over.pullback a).mapGrp.obj G).X.hom := hbase _ ‹_›
-  have : QuasiCompact ((Over.pullback a).mapGrp.obj G).X.hom := hbase _ ‹_›
-  have : QuasiSeparated ((Over.pullback a).mapGrp.obj G).X.hom := hbase _ ‹_›
-  have : LocallyOfFinitePresentation ((Over.pullback a).mapGrp.obj H).X.hom := hbase _ ‹_›
-  have : QuasiCompact ((Over.pullback a).mapGrp.obj H).X.hom := hbase _ ‹_›
-  have : QuasiSeparated ((Over.pullback a).mapGrp.obj H).X.hom := hbase _ ‹_›
   obtain ⟨j, f, ⟨e'⟩⟩ := (M.localizationAwaySpecConeIsLimit S).exists_mapGrp_overPullback_iso
     (G := (Over.pullback a).mapGrp.obj G) (H := (Over.pullback a).mapGrp.obj H)
     (K.app G ≪≫ e ≪≫ (K.app H).symm)

@@ -58,12 +58,8 @@ noncomputable def baseChangeOpCompSpecIso (R S : Type u) [CommRing R] [CommRing 
       f.unop.hom.hom ((CommAlgCat.FiniteEtale.baseChange R S).map f.unop).hom.hom
       -- The components of `baseChange` on morphisms are `Algebra.TensorProduct.map` by definition.
       (fun b ↦ (Algebra.TensorProduct.map_tmul _ _ _ _).trans (by rw [map_one]; rfl))
-    refine ((reassoc_of% h₁) _).trans ?_
-    refine Eq.trans ?_ (Category.assoc _ _ _).symm
-    refine congrArg (_ ≫ ·) ?_
-    refine ((reassoc_of% h₄) _).trans ?_
-    refine Eq.trans ?_ (Category.assoc _ _ _).symm
-    exact congrArg (_ ≫ ·) h₃.symm)
+    -- The naturality square is obtained by pasting the squares of the three isomorphisms.
+    exact ((CommSq.mk h₁).vert_comp ((CommSq.mk h₄).vert_comp (CommSq.mk h₃.symm))).w)
 
 /-- The components of `baseChangeOpCompSpecIso` are those of
 `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`, up to the identifications `specObjObjIso` of

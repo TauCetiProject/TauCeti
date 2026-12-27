@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.GroupScheme
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 public import TauCeti.Topology.Algebra.Ring.ConvergentFunction
 import TauCeti.AlgebraicGeometry.FiniteEtale.Henselian
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.RingTheory.Henselian.ConvergentFunction
 
@@ -55,26 +57,12 @@ and `L` may be archimedean.
 public section
 
 open AlgebraicGeometry CategoryTheory Filter Topology
+open TauCeti.AlgebraicGeometry (SpecMap_ofHom_comp)
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
-
-/-- The base change of a finite étale group scheme is finite étale. -/
-private theorem isFinite_and_etale_mapGrp_overPullback {S T : Scheme.{u}} (f : T ⟶ S)
-    (G : Grp (Over S)) [IsFinite G.X.hom] [Etale G.X.hom] :
-    IsFinite ((Over.pullback f).mapGrp.obj G).X.hom ∧
-      Etale ((Over.pullback f).mapGrp.obj G).X.hom :=
-  ⟨inferInstanceAs (IsFinite (Limits.pullback.snd G.X.hom f)),
-    inferInstanceAs (Etale (Limits.pullback.snd G.X.hom f))⟩
-
-/-- The spectrum turns a composite of ring homomorphisms into the composite of the spectra. -/
-private theorem specMap_ofHom_comp {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
-    {f : A →+* B} {g : B →+* C} {h : A →+* C} (hgf : g.comp f = h) :
-    Spec.map (CommRingCat.ofHom g) ≫ Spec.map (CommRingCat.ofHom f) =
-      Spec.map (CommRingCat.ofHom h) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hgf]
 
 variable {L : Type u} [NormedField L] [CompleteSpace L]
 
@@ -106,9 +94,7 @@ private theorem nonempty_iso_germs {T : Type u} {l : Filter T} [l.NeBot]
     rw [IsLocalRing.ker_eq_maximalIdeal (algebraMap O L) hsurj]
     infer_instance
   have := isEquivalence_pullback_of_surjective hsurj
-  obtain ⟨_, _⟩ := isFinite_and_etale_mapGrp_overPullback (Spec.algebraMap _ O) G
-  obtain ⟨_, _⟩ := isFinite_and_etale_mapGrp_overPullback (Spec.algebraMap _ O) H
-  let K := Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp hψ)
+  let K := Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp hψ)
   exact nonempty_iso_of_mapGrp_overPullback_iso (.ofFullyFaithful _)
     (K.app G ≪≫ e ≪≫ (K.app H).symm)
 
@@ -135,7 +121,7 @@ theorem eventually_nonempty_mapGrp_overPullback_evalRingHom_iso {T : Type u} {l 
   filter_upwards [convergentSubring.eventually_ne_zero f.property] with t ht
   have ht' : IsUnit (convergentSubring.evalRingHom l L t f) := by
     simpa only [convergentSubring.evalRingHom_apply, isUnit_iff_ne_zero] using ht
-  let K := Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp
+  let K := Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp
     (IsLocalization.Away.lift_comp (S := Localization.Away (f : l.convergentSubring L)) _ ht'))
   exact ⟨(K.app G).symm ≪≫ (Over.pullback _).mapGrp.mapIso ef ≪≫ K.app H⟩
 
@@ -153,10 +139,7 @@ theorem eventually_nonempty_mapGrp_overPullback_iso_of_tendsto {T : Type u} {l :
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
   -- Compare the pullback of `G` along the family with that along the constant family `x₀`.
-  let φ := convergentSubring.lift x x₀ hx
   let κ := (convergentSubring.constRingHom l L).comp x₀
-  obtain ⟨_, _⟩ := isFinite_and_etale_mapGrp_overPullback (Spec.map (CommRingCat.ofHom φ)) G
-  obtain ⟨_, _⟩ := isFinite_and_etale_mapGrp_overPullback (Spec.map (CommRingCat.ofHom κ)) G
   have hφ := convergentSubring.limRingHom_comp_lift hx
   have hκ : (convergentSubring.limRingHom l L).comp κ = x₀ := by
     rw [← RingHom.comp_assoc, convergentSubring.limRingHom_comp_constRingHom, RingHom.id_comp]
@@ -164,12 +147,12 @@ theorem eventually_nonempty_mapGrp_overPullback_iso_of_tendsto {T : Type u} {l :
     rw [← RingHom.comp_assoc, convergentSubring.evalRingHom_comp_constRingHom, RingHom.id_comp]
   -- Both have the fibre of `G` at `x₀` as base change along the limit homomorphism.
   have h := eventually_nonempty_mapGrp_overPullback_evalRingHom_iso
-    ((Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp hφ)).app G ≪≫
-      ((Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp hκ)).app G).symm)
+    ((Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp hφ)).app G ≪≫
+      ((Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp hκ)).app G).symm)
   filter_upwards [h] with t ⟨e⟩
   have hφt := convergentSubring.evalRingHom_comp_lift hx t
-  exact ⟨((Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp hφt)).app G).symm ≪≫ e ≪≫
-    (Over.mapGrpPullbackCompOfEq _ (specMap_ofHom_comp (hκt t))).app G⟩
+  exact ⟨((Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp hφt)).app G).symm ≪≫ e ≪≫
+    (Over.mapGrpPullbackCompOfEq _ (SpecMap_ofHom_comp (hκt t))).app G⟩
 
 section Points
 
@@ -205,7 +188,6 @@ theorem eventually_nonempty_mapGrp_overPullback_iso [IsFinite G.X.hom] [Etale G.
     ∀ᶠ x in 𝓝 x₀, Nonempty
       ((Over.pullback x.val).mapGrp.obj G ≅ (Over.pullback x₀.val).mapGrp.obj G) := by
   obtain ⟨A, i, hi, _, a₀, rfl⟩ := exists_mem_range_chartPoint f x₀
-  obtain ⟨_, _⟩ := isFinite_and_etale_mapGrp_overPullback i G
   exact eventually_nonempty_mapGrp_overPullback_iso_chartPoint G A i hi a₀
 
 end Points

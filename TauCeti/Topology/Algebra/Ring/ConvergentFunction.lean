@@ -121,14 +121,19 @@ theorem limRingHom_eq_iff {f : l.convergentSubring L} {a : L} :
     limRingHom l L f = a ↔ Tendsto (f : T → L) l (𝓝 a) :=
   ⟨fun h ↦ h ▸ tendsto_limRingHom f, tendsto_nhds_unique (tendsto_limRingHom f)⟩
 
+/-- The limit of a constant function is its value. -/
+@[simp]
+theorem limRingHom_constRingHom (a : L) : limRingHom l L (constRingHom l L a) = a :=
+  limRingHom_eq_iff.mpr tendsto_const_nhds
+
 /-- The limit splits the inclusion of the constant functions. -/
 @[simp]
 theorem limRingHom_comp_constRingHom : (limRingHom l L).comp (constRingHom l L) = .id L :=
-  RingHom.ext fun _ ↦ limRingHom_eq_iff.mpr tendsto_const_nhds
+  RingHom.ext limRingHom_constRingHom
 
 /-- Every element of `L` is a limit, for instance of a constant function. -/
 theorem limRingHom_surjective : Function.Surjective (limRingHom l L) := fun a ↦
-  ⟨constRingHom l L a, RingHom.congr_fun limRingHom_comp_constRingHom a⟩
+  ⟨constRingHom l L a, limRingHom_constRingHom a⟩
 
 section Lift
 
@@ -154,11 +159,17 @@ theorem evalRingHom_comp_lift (hx : ∀ r, Tendsto (x · r) l (𝓝 (x₀ r))) (
     (evalRingHom l L t).comp (lift x x₀ hx) = x t :=
   RingHom.ext fun r ↦ by simp
 
+/-- The limit of `lift x x₀ hx r` is `x₀ r`. -/
+@[simp]
+theorem limRingHom_lift [T2Space L] [l.NeBot] (hx : ∀ r, Tendsto (x · r) l (𝓝 (x₀ r))) (r : R) :
+    limRingHom l L (lift x x₀ hx r) = x₀ r :=
+  limRingHom_eq_iff.mpr (hx r)
+
 /-- The limit of a convergent family is recovered from `lift` by taking the limit. -/
 @[simp]
 theorem limRingHom_comp_lift [T2Space L] [l.NeBot] (hx : ∀ r, Tendsto (x · r) l (𝓝 (x₀ r))) :
     (limRingHom l L).comp (lift x x₀ hx) = x₀ :=
-  RingHom.ext fun r ↦ limRingHom_eq_iff.mpr (hx r)
+  RingHom.ext (limRingHom_lift hx)
 
 end Lift
 
