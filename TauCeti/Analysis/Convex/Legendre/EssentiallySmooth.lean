@@ -246,6 +246,13 @@ theorem isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate
     hf.lowerSemicontinuous hf.ne_bot]
   exact ⟨fun h _ _ x h₁ h₂ => h x h₁ h₂, fun h x _ h₁ _ h₂ => h h₁ h₂⟩
 
+/-- **Strict–smooth duality**, read from the conjugate. The conjugate of a closed proper convex
+function is essentially strictly convex if and only if the function is essentially smooth. -/
+@[simp]
+theorem isEssentiallyStrictlyConvex_fenchelConjugate_iff (hf : ClosedProperConvex f) :
+    IsEssentiallyStrictlyConvex (fenchelConjugate (innerₗ E) f) ↔ IsEssentiallySmooth f :=
+  (isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate hf).symm
+
 /-- **Strict–smooth duality**, for the conjugate. The conjugate of a closed proper convex function
 is essentially smooth if and only if the function is essentially strictly convex. -/
 @[simp]
@@ -261,10 +268,10 @@ is. -/
 @[simp]
 theorem isLegendre_fenchelConjugate_iff (hf : ClosedProperConvex f) :
     IsLegendre (fenchelConjugate (innerₗ E) f) ↔ IsLegendre f :=
-  ⟨fun ⟨hs, hc⟩ => ⟨(isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate hf).2 hc,
+  ⟨fun ⟨hs, hc⟩ => ⟨(isEssentiallyStrictlyConvex_fenchelConjugate_iff hf).1 hc,
       (isEssentiallySmooth_fenchelConjugate_iff hf).1 hs⟩,
     fun ⟨hs, hc⟩ => ⟨(isEssentiallySmooth_fenchelConjugate_iff hf).2 hc,
-      (isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate hf).1 hs⟩⟩
+      (isEssentiallyStrictlyConvex_fenchelConjugate_iff hf).2 hs⟩⟩
 
 /-- The conjugate of a closed proper convex function of Legendre type is of Legendre type. -/
 theorem IsLegendre.fenchelConjugate (hL : IsLegendre f) (hf : ClosedProperConvex f) :
