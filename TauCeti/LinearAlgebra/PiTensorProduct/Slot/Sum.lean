@@ -36,12 +36,13 @@ it squares to zero when `d` does (`TauCeti.PiTensorProduct.slotSum_comp_slotSum`
 makes the tensor power of a complex a complex on which a symmetric group, and hence a wreath
 product, acts without signs.
 
-Characteristic two is needed only of the module, not of the scalars: the identities below assume
-that every element of `M` is its own additive inverse, which holds over a ring of characteristic two
+The square-zero and contraction identities assume that every element of `M` is its own additive
+inverse. This holds over a ring of characteristic two
 (`TauCeti.add_self_eq_zero_of_charTwo`) and also, for instance, for a module of `𝔽₂`-valued
 cochains regarded over `ℤ`. A tensor power with at least one factor then inherits the property,
 since `2` annihilates it (`PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero`), so terms
-appearing twice cancel.
+appearing twice cancel. The commutator formula `TauCeti.PiTensorProduct.slotSum_commutator`
+holds over any commutative ring in any characteristic.
 
 Contractions also pass to a tensor product of a dependent family. If each `h i` is a homotopy
 with `d i * h i + h i * d i = 1 - e i`, where `e i` commutes with `d i` (typically the composite
@@ -85,6 +86,8 @@ representing cocycle in the tensor-induced resolution.
 
 ## Main results
 
+* `TauCeti.PiTensorProduct.slotSum_commutator`: the commutator of two slot sums is
+  the slot sum of the commutators on the individual factors.
 * `TauCeti.PiTensorProduct.slotSum_comp_slotSum`: if every element of each `M i` is its own
   additive inverse, the slot sum of a family of square-zero endomorphisms `f i` squares to zero.
 * `TauCeti.PiTensorProduct.slotSum_comp_slotHomotopy_add`: if every element of each factor is its
@@ -157,6 +160,16 @@ theorem slotSum_tprod (f : ∀ i, Module.End R (M i)) (m : ∀ i, M i) :
   simp only [slotSum, LinearMap.sum_apply, PiTensorProduct.map_tprod]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (funext fun j ↦ ?_)
   rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
+/-- If all endomorphisms outside one slot vanish then the slot sum acts in that slot
+and leaves the other factors unchanged. -/
+theorem slotSum_single (i : ι) (f : Module.End R (M i)) :
+    slotSum ι (Pi.single i f) =
+      PiTensorProduct.map (update (fun _ ↦ LinearMap.id) i f) := by
+  rw [slotSum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i), Pi.single_eq_same]
+  intro j _ hj
+  apply map_eq_zero_of_eq_zero _ (k := j)
+  rw [update_self, Pi.single_eq_of_ne hj]
 
 /-- The slot sum of the zero endomorphism is zero. -/
 @[simp]
@@ -553,7 +566,28 @@ end Semiring
 section Ring
 
 variable [CommRing R] {M : ι → Type uM} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-  [Fintype ι] [LinearOrder ι]
+  [Fintype ι]
+
+/-- The slot sum of the factorwise commutators is the commutator of the two slot sums.
+This identity holds in every characteristic. -/
+theorem slotSum_commutator [DecidableEq ι] (f g : ∀ i, Module.End R (M i)) :
+    slotSum ι (fun i ↦ f i ∘ₗ g i - g i ∘ₗ f i) =
+      slotSum ι f ∘ₗ slotSum ι g - slotSum ι g ∘ₗ slotSum ι f := by
+  ext v
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.sub_apply, LinearMap.comp_apply,
+    slotSum_tprod, map_sum]
+  conv_rhs =>
+    rhs
+    rw [Finset.sum_comm]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_sub_distrib, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+  · simp only [update_self, update_idem, MultilinearMap.map_update_sub]
+  · intro j _ hji
+    simp only [update_of_ne hji, update_of_ne hji.symm]
+    rw [update_comm hji, sub_self]
+
+variable [LinearOrder ι]
 
 omit [Fintype ι] in
 /-- Off the diagonal, applying `d` in the slot `k` commutes with the summand of the slot homotopy

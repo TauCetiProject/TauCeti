@@ -41,7 +41,7 @@ every point of the singular locus.
 
 * [Stacks Project, Section 53.19, Tag 0C46](https://stacks.math.columbia.edu/tag/0C46): nodal
   curves over a field.
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58): the
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59): the
   singular-locus criterion for families of nodal curves.
 -/
 

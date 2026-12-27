@@ -33,6 +33,12 @@ descends it to homology and cohomology.
 * `Rep.groupCohomologyKronecker_π_π` evaluates the pairing on inhomogeneous representatives.
 * `Rep.groupCohomologyKronecker_eq_resolution` identifies the pairing on arbitrary classes
   with the Kronecker pairing for any projective resolution.
+* `Rep.inhomogeneousCochainsDualIso` identifies the cochains with values in `Homₖ(A, N)` with the
+  linear dual of the inhomogeneous chains of `A`, and `Rep.groupCohomologyKronecker_eq_kronecker`
+  identifies the pairing with the Kronecker map of the inhomogeneous chains.
+* `Rep.groupCohomologyKronecker_bijective_zero` and
+  `Rep.groupCohomologyKronecker_bijective_of_injective`: the pairing induces a bijection
+  `Hⁿ(G, Homₖ(A, N)) ⟶ Hom(Hₙ(G, A), N)` for `n = 0`, and for every `n` when `N` is injective.
 * `Rep.groupCohomologyKronecker_resolution_π` evaluates it in any projective resolution.
 * `Rep.groupCohomologyKronecker_H0Iso_inv_H0π` computes it on invariants and coinvariants.
 
@@ -155,6 +161,118 @@ theorem groupCohomologyKronecker_eq_resolution (n : ℕ)
   simp only [MonoidHom.ihomTrivialPrecomp_id, groupCohomology.map_id, groupHomology.map_id,
     ConcreteCategory.id_apply] at he
   exact he
+
+section InhomogeneousChains
+
+variable (A N)
+
+/-- **Cochains are the dual of chains**: the inhomogeneous cochains with values in `Homₖ(A, N)`
+are the linear dual with values in `N` of the inhomogeneous chains with coefficients in `A`. -/
+def inhomogeneousCochainsDualIso :
+    groupCohomology.inhomogeneousCochains ((Rep.ihom A).obj (Rep.trivial k G N)) ≅
+      (groupHomology.inhomogeneousChains A).linearYonedaObj k (ModuleCat.of k N) :=
+  A.inhomogeneousCochainsIhomIso N ≪≫
+    (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).mapIso
+      (groupHomology.inhomogeneousChainsIso A).op
+
+/-- The duality of cochains and chains is `Rep.inhomogeneousCochainsIhomIso` followed by the dual of
+the chain map `groupHomology.inhomogeneousChainsIso`. -/
+theorem inhomogeneousCochainsDualIso_hom :
+    (A.inhomogeneousCochainsDualIso N).hom =
+      (A.inhomogeneousCochainsIhomIso N).hom ≫
+        (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map
+          (groupHomology.inhomogeneousChainsIso A).hom.op :=
+  (rfl)
+
+/-- The linear form of a cochain sums the values of the cochain at the tuples of a chain, applied
+to their coefficients. -/
+theorem inhomogeneousCochainsDualIso_hom_f_apply (n : ℕ)
+    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (c : (Fin n → G) →₀ A) :
+    ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains A).X n)
+        (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsDualIso N).hom.f n κ) c =
+      c.sum (fun g a ↦ DFunLike.coe (F := A →ₗ[k] N) (κ g) a) :=
+  -- The two left sides agree by definition. The second factor of `inhomogeneousCochainsDualIso` is
+  -- `linearYonedaFunctor` applied to `(inhomogeneousChainsIso A).op`, and this functor acts on a
+  -- cochain by precomposition with the chain map
+  -- (`TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply`, which holds by `rfl`). So the left
+  -- side is the cochain of the first factor at the chain `(inhomogeneousChainsIso A).hom.f n c`,
+  -- which is the left side of `inhomogeneousCochainsIhomIso_hom_f_apply`.
+  A.inhomogeneousCochainsIhomIso_hom_f_apply N n κ c
+
+/-- The linear form of a cochain `κ` sends the chain `a [g]` to `κ g a`. -/
+-- `simp↓`: the lemma is tried before `simp` rewrites the types of the chain complexes in it.
+@[simp↓]
+theorem inhomogeneousCochainsDualIso_hom_f_single (n : ℕ)
+    (κ : (Fin n → G) → (Rep.ihom A).obj (Rep.trivial k G N)) (g : Fin n → G) (a : A) :
+    ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains A).X n)
+        (Y := ModuleCat.of k N) ((A.inhomogeneousCochainsDualIso N).hom.f n κ)
+          (Finsupp.single g a) = DFunLike.coe (F := A →ₗ[k] N) (κ g) a :=
+  (A.inhomogeneousCochainsDualIso_hom_f_apply N n κ _).trans
+    (Finsupp.sum_single_index (map_zero (F := A →ₗ[k] N) (κ g)))
+
+/-- The pairing of group cohomology with group homology is the Kronecker map of the complex of
+inhomogeneous chains. -/
+theorem groupCohomologyKronecker_eq_kronecker (n : ℕ)
+    (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) :
+    A.groupCohomologyKronecker N n x =
+      TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A) (ModuleCat.of k N) n
+        (homologyMap (A.inhomogeneousCochainsDualIso N).hom n x) := by
+  let t := (groupHomology.inhomogeneousChainsIso A).hom
+  let t' := (TauCeti.ChainComplex.linearYonedaFunctor k (ModuleCat.of k N)).map t.op
+  have hx : homologyMap (A.inhomogeneousCochainsDualIso N).hom n x =
+      homologyMap t' n (homologyMap (A.inhomogeneousCochainsIhomIso N).hom n x) := by
+    rw [inhomogeneousCochainsDualIso_hom]
+    -- `homologyMap_comp` does not rewrite here: the object `(linearYonedaFunctor k _).obj (op X)`
+    -- in the type of `t'` is `X.linearYonedaObj k _` only by definition, and `exact` identifies
+    -- the two.
+    exact (ConcreteCategory.congr_hom
+      (homologyMap_comp (A.inhomogeneousCochainsIhomIso N).hom t' n) x).trans
+        (ConcreteCategory.comp_apply _ _ _)
+  refine ModuleCat.hom_ext <| LinearMap.ext fun y ↦ ?_
+  refine (A.groupCohomologyKronecker_eq_resolution N n (barResolution k G) x y).trans ?_
+  rw [groupHomologyIso_barResolution_hom, ← inhomogeneousCochainsIhomIso_homologyMap_hom, hx]
+  -- `exact` identifies the same two objects.
+  exact (ConcreteCategory.congr_hom (TauCeti.ChainComplex.kronecker_naturality t n _) y).symm
+
+/-- The cohomology of `Homₖ(A, N)` as the cohomology of the dual of the inhomogeneous chains of
+`A`: the isomorphism that `Rep.inhomogeneousCochainsDualIso` induces on cohomology. -/
+def groupCohomologyDualEquiv (n : ℕ) :
+    groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n ≃ₗ[k]
+      ((groupHomology.inhomogeneousChains A).linearYonedaObj k (ModuleCat.of k N)).homology n :=
+  (homologyMapIso (A.inhomogeneousCochainsDualIso N) n).toLinearEquiv
+
+/-- `Rep.groupCohomologyDualEquiv` is the map that `Rep.inhomogeneousCochainsDualIso` induces on
+cohomology. -/
+theorem groupCohomologyDualEquiv_apply (n : ℕ)
+    (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n) :
+    A.groupCohomologyDualEquiv N n x =
+      homologyMap (A.inhomogeneousCochainsDualIso N).hom n x :=
+  (rfl)
+
+private theorem coe_groupCohomologyKronecker (n : ℕ) :
+    ⇑(A.groupCohomologyKronecker N n) =
+      TauCeti.ChainComplex.kronecker k (groupHomology.inhomogeneousChains A) (ModuleCat.of k N) n ∘
+        A.groupCohomologyDualEquiv N n :=
+  funext fun x ↦ by
+    rw [Function.comp_apply, groupCohomologyDualEquiv_apply, groupCohomologyKronecker_eq_kronecker]
+
+/-- **Degree zero**: over every commutative ring, the pairing induces a bijection
+`H⁰(G, Homₖ(A, N)) ⟶ Hom(H₀(G, A), N)`. -/
+theorem groupCohomologyKronecker_bijective_zero :
+    Function.Bijective (A.groupCohomologyKronecker N 0) := by
+  rw [coe_groupCohomologyKronecker]
+  exact (TauCeti.ChainComplex.kronecker_bijective_of_isIso 0).comp
+    (A.groupCohomologyDualEquiv N 0).bijective
+
+/-- **Injective coefficients**: over every commutative ring, if `N` is an injective module, then
+the pairing induces a bijection `Hⁿ(G, Homₖ(A, N)) ⟶ Hom(Hₙ(G, A), N)` in every degree. -/
+theorem groupCohomologyKronecker_bijective_of_injective [Injective (ModuleCat.of k N)] (n : ℕ) :
+    Function.Bijective (A.groupCohomologyKronecker N n) := by
+  rw [coe_groupCohomologyKronecker]
+  exact (TauCeti.ChainComplex.kronecker_bijective n).comp
+    (A.groupCohomologyDualEquiv N n).bijective
+
+end InhomogeneousChains
 
 variable (A) in
 /-- Evaluate on representatives from any projective resolution of the trivial representation.

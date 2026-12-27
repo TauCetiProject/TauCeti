@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Homogeneous coordinates and the morphism to projective space
@@ -28,6 +29,10 @@ homogeneous coordinates separate the points.
   map is a monomorphism, two points with a common vector of homogeneous coordinates are equal.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates_of_comp_eq`: the same
   for two points over the same point of a base `Spec R`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.apply_eq_appLE_sectionRatio_mul`: at a
+  point of the chart where `s i` does not vanish, `v j` is `v i` times the value of `s j / s i`.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isHomogeneousCoordinates_appLE_sectionRatio`: at such
+  a point the values of the ratios `s j / s i` are homogeneous coordinates.
 
 The proofs compare the two points through
 `TauCeti.AlgebraicGeometry.InvertibleSheaf.projectiveMap_eq_of_iso`.
@@ -70,8 +75,7 @@ theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
   -- structure sheaf `𝟙_ T.Modules`, whose global sections are `Γ(T, ⊤)`. So the `v i` are
   -- sections of it, and `ex` and `ey` are isomorphisms with it.
   have hv : ⨆ i, (𝟙_ (InvertibleSheaf T)).obj.nonvanishingLocus (v i) = ⊤ :=
-    (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans
-      (hx.iSup_basicOpen_eq_top hcover)
+    iSup_nonvanishingLocus_tensorUnit_eq_top (hx.iSup_basicOpen_eq_top hcover)
   rw [L.comp_projectiveMap s c hcover x, L'.comp_projectiveMap s' c' hcover' y', ← hxy]
   exact (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ex
       fun i ↦ (hex _).symm.trans (hΦv i)).trans
@@ -100,5 +104,44 @@ theorem eq_of_isHomogeneousCoordinates_of_comp_eq (f : X ⟶ Spec (.of R))
     ?_ hx hy
   have h := congrArg (fun g ↦ ((Scheme.ΓSpecIso (.of R)).inv ≫ g.appTop).hom) hxy
   simpa only [Scheme.Hom.comp_appTop, CommRingCat.hom_comp, RingHom.comp_assoc] using h
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+/-- **Ratios of sections and homogeneous coordinates.** Let `v` be a vector of homogeneous
+coordinates of a point `x` that maps into the locus where `s i` does not vanish. Then `v j` is `v i`
+multiplied by the pull-back along `x` of the ratio `s j / s i`. -/
+theorem AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.apply_eq_appLE_sectionRatio_mul
+    {X T : Scheme.{u}} {L : TauCeti.AlgebraicGeometry.InvertibleSheaf X} {I : Type u}
+    {s : I → Γ(L.obj, ⊤)} {x : T ⟶ X} {v : I → Γ(T, ⊤)}
+    (hv : x.IsHomogeneousCoordinates L.obj s v) {i : I}
+    (hx : ⊤ ≤ x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) (j : I) :
+    v j = x.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hx (L.sectionRatio s i j) * v i :=
+  hv.apply_eq_appLE_mul hx (by
+    -- `homOfLE le_top` and `leTop` are equal morphisms of a preorder
+    have := (L.sectionRatio_smul s i j).symm
+    rw [L.sectionOnNonvanishing_def, L.sectionOnNonvanishing_def] at this
+    exact this)
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+/-- At a point of the locus where `s i` does not vanish the ratios are homogeneous coordinates. -/
+theorem isHomogeneousCoordinates_appLE_sectionRatio {X T : Scheme.{u}} {L : InvertibleSheaf X}
+    {I : Type u} {s : I → Γ(L.obj, ⊤)} {x : T ⟶ X} {i : I}
+    (hx : ⊤ ≤ x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :
+    x.IsHomogeneousCoordinates L.obj s
+      fun j ↦ x.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hx (L.sectionRatio s i j) := by
+  -- `s i` pulls back to a nowhere vanishing section, so `x^* L` is trivial
+  obtain ⟨v, hv⟩ := x.exists_isHomogeneousCoordinates L (by
+    rw [LineBundleClass.pullback_mk]
+    have hΦ := x.isSectionLift_of_iso (M := L.obj) (M' := ((InvertibleSheaf.pullback x).obj L).obj)
+      (eqToIso (InvertibleSheaf.pullback_obj_obj x L).symm)
+    exact LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus _
+      (hx.trans_eq (hΦ.nonvanishingLocus_apply (s i)).symm)) s
+  have hvi : IsUnit (v i) := by
+    refine T.toRingedSpace.isUnit_of_isUnit_germ ⊤ _ fun t _ ↦ (T.mem_basicOpen_top (v i) t).1 ?_
+    rw [← hv.preimage_nonvanishingLocus i]
+    exact hx (TopologicalSpace.Opens.mem_top t)
+  convert hv.units_mul hvi.unit⁻¹ using 2 with j
+  rw [hv.apply_eq_appLE_sectionRatio_mul hx j, mul_left_comm, IsUnit.val_inv_mul, mul_one]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

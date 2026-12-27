@@ -84,6 +84,8 @@ needs, in addition, an `I`-adically complete ring of definition.
 * `TauCeti.Huber.PairOfDefinition.exists_sum_mul_eq_sub_of_denseRange`: along a map with dense
   image into `A`, every element of `A` is an image up to a combination of generators of `I` with
   cofactors in `Iⁿ`.
+* `TauCeti.Huber.IsPseudoUniformizer.eq_top_of_mem_nhds_zero`: if there is a pseudouniformiser, a
+  left ideal that is a neighborhood of zero is the whole ring.
 * `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`: an ideal of a Tate ring is open exactly when it is
   the whole ring.
 * `TauCeti.Huber.IsTateRing.isOpen_map_of_isOpen`: every ring homomorphism from a Tate ring maps
@@ -99,6 +101,9 @@ needs, in addition, an `I`-adically complete ring of definition.
   ideal of definition to an open ideal, and every homomorphism out of a Tate ring into a ring with
   continuous multiplication that is continuous at zero sends bounded sets to bounded sets and
   power-bounded elements to power-bounded elements.
+* `RingHom.powerBoundedSubringMap`: the restriction `A° →+* B°` of a continuous ring homomorphism
+  `A → B` out of a Tate ring, functorial in the homomorphism
+  (`RingHom.powerBoundedSubringMap_id`, `RingHom.powerBoundedSubringMap_comp`).
 
 ## Provenance
 
@@ -633,14 +638,22 @@ end Complete
 
 section Tate
 
+open scoped Topology
+
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- A left ideal of a topological semiring that is a neighborhood of zero is the whole ring if there
+is a pseudouniformiser. -/
+theorem IsPseudoUniformizer.eq_top_of_mem_nhds_zero {R : Type*} [Semiring R] [TopologicalSpace R]
+    {ϖ : R} (hϖ : IsPseudoUniformizer ϖ) {J : Ideal R} (hJ : (J : Set R) ∈ 𝓝 0) : J = ⊤ := by
+  obtain ⟨n, hn⟩ := hϖ.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds hJ
+  exact Ideal.eq_top_of_isUnit_mem J hn (hϖ.isUnit.pow n)
 
 /-- An open ideal in a Tate ring is the whole ring `⊤`. -/
 theorem IsTateRing.eq_top_of_isOpen [IsTateRing A] {J : Ideal A}
     (hJ : IsOpen (J : Set A)) : J = ⊤ := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨n, hn⟩ := hϖ.isTopologicallyNilpotent.exists_pow_mem_of_mem_nhds (hJ.mem_nhds J.zero_mem)
-  exact Ideal.eq_top_of_isUnit_mem J hn (hϖ.isUnit.pow n)
+  exact hϖ.eq_top_of_mem_nhds_zero (hJ.mem_nhds J.zero_mem)
 
 /-- A ring homomorphism from a Tate ring sends every open ideal to an open ideal. -/
 theorem IsTateRing.isOpen_map_of_isOpen [IsTateRing A] {B : Type*} [Semiring B]
@@ -772,3 +785,42 @@ theorem IsPowerBounded.map_of_isTateRing {a : A} (ha : IsPowerBounded a) {f : A 
 end BoundedImage
 
 end TauCeti.Huber
+
+namespace RingHom
+
+open TauCeti.Huber
+
+variable {A B C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [CommRing B] [TopologicalSpace B]
+
+section
+
+variable [NonarchimedeanAddGroup B] [ContinuousMul B]
+
+/-- The restriction `A° →+* B°` of a continuous ring homomorphism `φ : A → B` out of a Tate ring to
+the subrings of power-bounded elements. For isometries of ultrametric fields, which may be trivially
+normed, see `RingHom.powerBoundedRestrict`. -/
+noncomputable def powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) :
+    powerBoundedSubring A →+* powerBoundedSubring B :=
+  φ.restrict _ _ fun _ ha ↦ mem_powerBoundedSubring.mpr <|
+    (mem_powerBoundedSubring.mp ha).map_of_isTateRing hφ.continuousAt
+
+@[simp]
+theorem coe_powerBoundedSubringMap (φ : A →+* B) (hφ : Continuous φ) (a : powerBoundedSubring A) :
+    (φ.powerBoundedSubringMap hφ a : B) = φ a := (rfl)
+
+end
+
+@[simp]
+theorem powerBoundedSubringMap_id :
+    (RingHom.id A).powerBoundedSubringMap continuous_id = RingHom.id (powerBoundedSubring A) :=
+  (rfl)
+
+/-- `RingHom.powerBoundedSubringMap` respects composition. -/
+theorem powerBoundedSubringMap_comp [IsTopologicalRing B] [IsTateRing B] [CommRing C]
+    [TopologicalSpace C] [NonarchimedeanAddGroup C] [ContinuousMul C] (ψ : B →+* C)
+    (hψ : Continuous ψ) (φ : A →+* B) (hφ : Continuous φ) :
+    (ψ.comp φ).powerBoundedSubringMap (hψ.comp hφ) =
+      (ψ.powerBoundedSubringMap hψ).comp (φ.powerBoundedSubringMap hφ) := (rfl)
+
+end RingHom

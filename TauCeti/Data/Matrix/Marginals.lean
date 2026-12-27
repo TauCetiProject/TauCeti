@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.Data.Matrix.PEquiv
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finsupp.EmbDomain
 import TauCeti.Data.Finsupp.Prod
@@ -23,8 +24,12 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a finitely
-supported function on a product, read as a matrix, are its push-forwards along the two projections
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a sum of
+matrices are the sums of their marginals (`Matrix.HasMarginals.add`), so adding a constant to every
+entry shifts them (`Matrix.hasMarginals_add_const_iff`). The column sums of a symmetric matrix are
+its row sums (`Matrix.IsSymm.hasMarginals_iff`). The matrix of a bijection has unit marginals
+(`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported function on a
+product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
 
 Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
@@ -39,6 +44,8 @@ reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
   numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
+* `Matrix.hasMarginals_add_const_iff` generalizes the step with the all-ones matrix in
+  `posMagicCount_eq` of `EnumerativeCombinatorics/Polyhedral/MagicSquare.lean` there.
 -/
 
 public section
@@ -64,6 +71,14 @@ theorem HasMarginals.sum_eq [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R
   simp only [← hP.1, ← hP.2]
   exact Finset.sum_comm
 
+/-- If all row and column sums of a matrix are nonzero, then every row and every column has a
+nonzero entry. -/
+theorem HasMarginals.biTotal_ne_zero [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R} {b : κ → R}
+    (hP : HasMarginals P a b) (ha : ∀ i, a i ≠ 0) (hb : ∀ j, b j ≠ 0) :
+    Relator.BiTotal fun i j ↦ P i j ≠ 0 :=
+  ⟨fun i ↦ by simpa using Finset.exists_ne_zero_of_sum_ne_zero ((hP.1 i).trans_ne (ha i)),
+    fun j ↦ by simpa using Finset.exists_ne_zero_of_sum_ne_zero ((hP.2 j).trans_ne (hb j))⟩
+
 /-- Transposing a matrix exchanges its row and column sums. -/
 theorem hasMarginals_transpose [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
     Pᵀ.HasMarginals b a ↔ P.HasMarginals a b := by
@@ -77,12 +92,50 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
 
+/-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
+theorem HasMarginals.add [AddCommMonoid R] {P Q : Matrix ι κ R} {a a' : ι → R} {b b' : κ → R}
+    (hP : HasMarginals P a b) (hQ : HasMarginals Q a' b') :
+    HasMarginals (P + Q) (a + a') (b + b') :=
+  ⟨fun i => by simp [Finset.sum_add_distrib, hP.1 i, hQ.1 i],
+    fun j => by simp [Finset.sum_add_distrib, hP.2 j, hQ.2 j]⟩
+
+/-- If `Q` has row sums `a'` and column sums `b'`, then `P + Q` has row sums `a + a'` and column
+sums `b + b'` exactly when `P` has row sums `a` and column sums `b`. -/
+theorem HasMarginals.add_iff_left [AddCommMonoid R] [IsRightCancelAdd R] {P Q : Matrix ι κ R}
+    {a a' : ι → R} {b b' : κ → R} (hQ : HasMarginals Q a' b') :
+    HasMarginals (P + Q) (a + a') (b + b') ↔ HasMarginals P a b := by
+  refine ⟨fun h => ⟨fun i => ?_, fun j => ?_⟩, fun hP => hP.add hQ⟩
+  · simpa [Finset.sum_add_distrib, hQ.1 i] using h.1 i
+  · simpa [Finset.sum_add_distrib, hQ.2 j] using h.2 j
+
+/-- Adding a constant `c` to every entry of a matrix adds to each row sum as many copies of `c` as
+there are columns, and to each column sum as many as there are rows. -/
+theorem hasMarginals_add_const_iff [AddCommMonoid R] [IsRightCancelAdd R] {P : Matrix ι κ R}
+    {a : ι → R} {b : κ → R} (c : R) :
+    (P + of fun _ _ => c).HasMarginals (fun i => a i + Fintype.card κ • c)
+      (fun j => b j + Fintype.card ι • c) ↔ P.HasMarginals a b :=
+  HasMarginals.add_iff_left (Q := of fun _ _ => c) (by simp)
+
+/-- The column sums of a symmetric matrix are its row sums, so it has row and column sums `a` as
+soon as it has row sums `a`. -/
+theorem IsSymm.hasMarginals_iff [AddCommMonoid R] {P : Matrix ι ι R} (hP : P.IsSymm)
+    {a : ι → R} : P.HasMarginals a a ↔ ∀ i, ∑ j, P i j = a i := by
+  simp only [hasMarginals_def, hP.apply, and_self]
+
 /-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
 its push-forwards along the two projections. -/
 theorem hasMarginals_of_iff_mapDomain [AddCommMonoid R] {P : ι × κ →₀ R} {a : ι → R} {b : κ → R} :
     (Matrix.of fun i j => P (i, j)).HasMarginals a b ↔
       ⇑(P.mapDomain Prod.fst) = a ∧ ⇑(P.mapDomain Prod.snd) = b := by
   simp [funext_iff, Finsupp.mapDomain_fst_apply, Finsupp.mapDomain_snd_apply]
+
+/-- The matrix of a bijection has unit marginals. -/
+@[simp↓]
+theorem _root_.Equiv.hasMarginals_toMatrix_toPEquiv [DecidableEq κ] [AddCommMonoid R] [One R]
+    (σ : ι ≃ κ) : (σ.toPEquiv.toMatrix : Matrix ι κ R).HasMarginals 1 1 := by
+  refine (hasMarginals_def _ _ _).2 ⟨by simp, fun j ↦ ?_⟩
+  rw [← σ.symm.sum_comp]
+  simp
 
 /-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
 `a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
@@ -115,6 +168,14 @@ theorem HasMarginals.sum_sum_mul_add [NonUnitalNonAssocSemiring R]
   · simp_rw [← Finset.sum_mul, hQ.1]
   · rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul, hQ.2]
+
+/-- The mirror of `Matrix.HasMarginals.sum_sum_mul_add`, with the split function on the left. -/
+theorem HasMarginals.sum_sum_add_mul [NonUnitalNonAssocSemiring R] {Q : Matrix ι κ R} {a : ι → R}
+    {b : κ → R} (hQ : HasMarginals Q a b) (f : ι → R) (g : κ → R) :
+    ∑ i, ∑ j, (f i + g j) * Q i j = ∑ i, f i * a i + ∑ j, g j * b j := by
+  simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum, hQ.1]
+  rw [Finset.sum_comm]
+  simp only [← Finset.mul_sum, hQ.2]
 
 end Matrix
 

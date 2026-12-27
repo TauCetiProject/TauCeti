@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.HalfSpin
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Basic
@@ -16,6 +18,8 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import Mathlib.Topology.Algebra.Module.Star
+import TauCeti.Algebra.Lie.ExteriorPower
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Spinor bundles and the determinant line of a `Spinᶜ` structure
@@ -70,6 +74,13 @@ isomorphism `⋀² W^ε_x ≃ L_x` (`TauCeti.SpinCStructure.exteriorPowerHalfSpi
 positively oriented for `o`, `det W⁺ ≃ L ≃ det W⁻` on every fibre, the determinant line of the
 half-spinors being the square of the twisting circle.
 
+Differentiating the equivariance of the model pairing, an element `ξ` of the Lie algebra of
+`Spinᶜ(4)` acts on `S^ε` with complex trace `i Im (ι_* (d det ξ))`, where `ξ ↦ Im (ι_* (d det ξ))`
+is the real weight of `det` (`ContinuousMonoidHom.groupLieAlgebraWeight`,
+`TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`). For a `Spinᶜ` connection this
+identifies the trace of the curvature of a half-spinor bundle with the curvature of the determinant
+connection.
+
 **Equivalences of `Spinᶜ` structures.** An equivalence `φ : s ≃ t` of `Spinᶜ` structures on the
 same bundle `E` (`TauCeti.OrthonormalFrameLift.Equiv`) induces the isomorphisms `[p, ψ] ↦ [φ p, ψ]`
 of all associated bundles (`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`),
@@ -120,6 +131,8 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 
 ## Main results
 
+* `Orientation.HalfSpinModel.toEigenspace_fundamentalLinearMap`: the Lie algebra of `Spinᶜ(4)`
+  acts on the model half-spinors by the derivative at the identity of the half-spin representation.
 * `Orientation.HalfSpinModel.smul_cliffordMul`: model Clifford multiplication is equivariant.
 * `TauCeti.SpinCStructure.DeterminantModel.conj_chargeConj_smul`:
   `conj (det (χ g) w) = det g (conj w)`.
@@ -135,9 +148,15 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.cliffordMul_cliffordMul`: the Clifford relation `c(v) c(v) = -‖v‖²`.
 * `TauCeti.SpinCStructure.inner_cliffordMul_left`: `c(v)` is skew-adjoint.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.bijective_cliffordMul_apply`: for a nonzero `ψ ∈ W^ε_x`, `v ↦ c(v) ψ` is a
+  bijection from `E x` onto `W^{-ε}_x`.
 * `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
+* `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
+  `Spinᶜ(n)` on the determinant model.
+* `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
+  action of `Spinᶜ(4)` on the half-spinors.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
   on decomposable elements.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordMul_associatedContinuousLinearEquiv`: equivalences
@@ -251,6 +270,41 @@ instance instContMDiffSMul :
     ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε) ∞
       SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε⟩
+
+open scoped Manifold in
+/-- **The infinitesimal half-spin representation.** An element `X` of the Lie algebra of
+`Spinᶜ(4)` acts on the model half-spinors (`TauCeti.fundamentalLinearMap`) by the derivative at the
+identity of the half-spin representation `Orientation.realSpinCHalfSpinSmoothHom`, applied to the
+underlying eigenvector: the infinitesimal form of `Orientation.HalfSpinModel.toEigenspace_smul`. -/
+theorem toEigenspace_fundamentalLinearMap
+    (X : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) SpinC)
+    (ψ : HalfSpinModel o hQ b ρ hρ ε) :
+    toEigenspace (fundamentalLinearMap (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) SpinC
+        (HalfSpinModel o hQ b ρ hρ ε) X ψ) =
+      mvfderiv (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 X
+        (toEigenspace ψ) := by
+  have hR : MDifferentiableAt (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))
+      𝓘(ℝ, eigenspace (ρ (chirality Q o)) ε →L[ℂ] eigenspace (ρ (chirality Q o)) ε)
+      (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 :=
+    (realSpinCHalfSpinSmoothHom o hQ b ρ ε).contMDiff_toFun.mdifferentiableAt (by simp)
+  have horbit := (ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))
+    (I' := 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε)) (n := 1) ψ).mdifferentiableAt one_ne_zero
+      (x := (1 : SpinC))
+  let L : HalfSpinModel o hQ b ρ hρ ε →L[ℝ] eigenspace (ρ (chirality Q o)) ε :=
+    ((toEigenspace (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
+      (ε := ε)).toContinuousLinearEquiv : HalfSpinModel o hQ b ρ hρ ε →L[ℂ] _).restrictScalars ℝ
+  let E : (eigenspace (ρ (chirality Q o)) ε →L[ℂ] eigenspace (ρ (chirality Q o)) ε) →L[ℝ]
+      eigenspace (ρ (chirality Q o)) ε :=
+    (ContinuousLinearMap.apply ℂ _ (toEigenspace ψ)).restrictScalars ℝ
+  -- Through `toEigenspace`, the orbit map of `ψ` is the half-spin representation applied to `ψ`.
+  have h₁ := L.mvfderiv_comp_apply horbit X
+  have hcomp : L ∘ (fun g : SpinC ↦ g • ψ) = E ∘ realSpinCHalfSpinSmoothHom o hQ b ρ ε :=
+    funext fun g ↦ toEigenspace_smul g ψ
+  rw [hcomp, E.mvfderiv_comp_apply hR X] at h₁
+  simp only [L, E, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.apply_apply] at h₁
+  rw [fundamentalLinearMap_apply]
+  exact h₁.symm
 
 /-- `Spinᶜ(4)` acts unitarily on the model half-spinors. -/
 theorem inner_smul_smul (x : SpinC) (ψ φ : HalfSpinModel o hQ b ρ hρ ε) :
@@ -773,6 +827,38 @@ theorem norm_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε
   rw [cliffordMul_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
     Orientation.HalfSpinModel.norm_cliffordMul, LinearIsometryEquiv.norm_map]
 
+/-- **Clifford multiplication on a fixed half-spinor is conformal**:
+`Re⟪c(v) ψ, c(w) ψ⟫ = ⟪v, w⟫ ‖ψ‖²`. -/
+theorem re_inner_cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    (⟪s.cliffordMul o hQ b ρ hρ hε x v ψ, s.cliffordMul o hQ b ρ hρ hε x w ψ⟫_ℂ).re =
+      ⟪v, w⟫_ℝ * ‖ψ‖ ^ 2 := by
+  have h := re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two (𝕜 := ℂ)
+    (s.cliffordMul o hQ b ρ hρ hε x v ψ) (s.cliffordMul o hQ b ρ hρ hε x w ψ)
+  rw [← LinearMap.add_apply, ← map_add, norm_cliffordMul, norm_cliffordMul, norm_cliffordMul,
+    RCLike.re_to_complex] at h
+  rw [h, real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
+  ring
+
+/-- **Clifford multiplication on a nonzero half-spinor is bijective**: if `W^ε` has complex rank two
+and `ψ ∈ W^ε_x` is nonzero, then `v ↦ c(v) ψ` is a bijection from `E x` onto `W^{ε'}_x`,
+`ε' = -ε`. -/
+theorem bijective_cliffordMul_apply (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε)
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) {x : X}
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ ε x} (hψ : ψ ≠ 0) :
+    Function.Bijective fun v ↦ s.cliffordMul o hQ b ρ hρ hε x v ψ := by
+  subst hε
+  let κ := (s.vectorFrame b (Classical.arbitrary (s.P x))).toLinearEquiv
+  let f := (s.cliffordMul o hQ b ρ hρ rfl x).flip ψ
+  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv ↦ by
+    simpa [f, norm_cliffordMul, hψ] using congrArg norm hv
+  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
+  have : FiniteDimensional ℝ (E x) := κ.symm.finiteDimensional
+  have : FiniteDimensional ℝ (s.halfSpinorBundle o hQ b ρ hρ (-ε) x) := .trans ℝ ℂ _
+  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
+  rw [κ.finrank_eq, (Fact.out : finrank ℝ V = 4), ← finrank_mul_finrank ℝ ℂ,
+    Complex.finrank_real_complex, finrank_halfSpinorBundle, finrank_eigenspace_chirality_neg, h₂]
+
 /-! ### Half-spinors read in a frame -/
 
 /-- A half-spinor at `x` read in the frame `p` of the principal bundle, as a vector of the model
@@ -848,6 +934,82 @@ theorem halfSpinorDetPairing_smul_smul
   congr 2
   ext i
   fin_cases i <;> simp
+
+section InfinitesimalDeterminant
+
+open scoped _root_.Manifold
+
+local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
+
+/-- The real weight `ξ ↦ Im (ι_* (d det ξ))` of the determinant character of `Spinᶜ(4)`. -/
+local notation "detWeight" => ContinuousMonoidHom.groupLieAlgebraWeight IC
+  (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos)
+
+/-- **The infinitesimal action on the determinant model**: `ξ` in the Lie algebra of `Spinᶜ(n)` acts
+by multiplication by `i` times the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
+theorem fundamentalLinearMap_determinantModel_apply {n : ℕ} [NeZero n]
+    (ξ : GroupLieAlgebra (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+      (spinCGroup (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))))
+    (z : DeterminantModel n) :
+    fundamentalLinearMap (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+        (spinCGroup (realCliffordForm n 0)
+          (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
+        (DeterminantModel n) ξ z =
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero
+          (nondegenerate_realCliffordForm n 0))).groupLieAlgebraWeight
+        (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)) ξ • Complex.I • z :=
+  ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul _
+    (fun g w ↦ by
+      rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]) ξ z
+
+/-- **The trace of the infinitesimal action on the half-spinors is the differential of the
+determinant.** When `S^ε` has complex dimension two, an element `ξ` of the Lie algebra of
+`Spinᶜ(4)` acts on it with complex trace `i Im (ι_* (d det ξ))`. -/
+theorem trace_fundamentalEnd_halfSpinModel
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (ξ : GroupLieAlgebra IC SpinC) :
+    LinearMap.trace ℂ (o.HalfSpinModel hQ b ρ hρ ε)
+        (fundamentalEnd IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) ℂ ξ) =
+      detWeight ξ * Complex.I := by
+  set T := fundamentalEnd IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) ℂ ξ with hT
+  have h₂' : finrank ℂ (o.HalfSpinModel hQ b ρ hρ ε) = 2 :=
+    Orientation.HalfSpinModel.toEigenspace.toLinearEquiv.finrank_eq.trans h₂
+  let e : Basis (Fin 2) ℂ (o.HalfSpinModel hQ b ρ hρ ε) := finBasisOfFinrankEq ℂ _ h₂'
+  -- The determinant pairing `(ψ, φ) ↦ ω(ψ, φ)` is equivariant, so `ξ` acts on it by the Leibniz
+  -- rule, which on a top-degree form is multiplication by the trace.
+  have hleib : fundamentalLinearMap IC SpinC (DeterminantModel 4) ξ
+      (halfSpinorDetPairing e.det (e 0) (e 1)) =
+        halfSpinorDetPairing e.det (T (e 0)) (e 1) +
+          halfSpinorDetPairing e.det (e 0) (T (e 1)) := by
+    rw [hT, fundamentalEnd_apply, fundamentalEnd_apply]
+    exact ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add
+      (I := IC) (G := SpinC) ((halfSpinorDetPairing e.det).bilinearRestrictScalars ℝ ℝ)
+      (halfSpinorDetPairing_smul_smul h₂ e.det) ξ (e 0) (e 1)
+  -- `alternatingDerivation_eq_trace_smul` is stated for forms on `Fin (finrank ℂ _)`, while `e.det`
+  -- is a form on `Fin 2`; generalising the dimension to `n` transports it along `h₂'`.
+  have htop : ∀ (n : ℕ), finrank ℂ (o.HalfSpinModel hQ b ρ hρ ε) = n →
+      ∀ f : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin n]→ₗ[ℂ] ℂ,
+        T.alternatingDerivation f = LinearMap.trace ℂ _ T • f := by
+    rintro _ rfl f
+    exact T.alternatingDerivation_eq_trace_smul f
+  have htr := congrArg (fun f ↦ f e) (htop 2 h₂' e.det)
+  have hu₀ : Function.update e 0 (T (e 0)) = ![T (e 0), e 1] := by
+    ext i; fin_cases i <;> rfl
+  have hu₁ : Function.update e 1 (T (e 1)) = ![e 0, T (e 1)] := by
+    ext i; fin_cases i <;> rfl
+  have he : ![e 0, e 1] = e := by ext i; fin_cases i <;> rfl
+  simp only [LinearMap.alternatingDerivation_apply, Fin.sum_univ_two, hu₀, hu₁,
+    smul_apply, Basis.det_self, smul_eq_mul, mul_one] at htr
+  simp only [halfSpinorDetPairing_apply, he, Basis.det_self,
+    fundamentalLinearMap_determinantModel_apply, ← map_add, htr] at hleib
+  have h := congrArg DeterminantModel.toComplex hleib
+  rw [LinearIsometryEquiv.apply_symm_apply, ← Complex.coe_smul, _root_.map_smul,
+    _root_.map_smul,
+    LinearIsometryEquiv.apply_symm_apply, smul_eq_mul, smul_eq_mul, mul_one] at h
+  exact h.symm
+
+end InfinitesimalDeterminant
 
 /-- The fibrewise descent of the model determinant pairing (`TauCeti.AssociatedBundle.bilinearMap`)
 is alternating, since `ω` is. -/

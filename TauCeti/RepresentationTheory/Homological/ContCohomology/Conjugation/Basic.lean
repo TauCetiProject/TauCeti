@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Subgroup
+public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # Conjugation on explicit first continuous cohomology
@@ -19,14 +20,16 @@ and the corresponding coefficient action. The subgroup map uses inverse conjugat
 
 The construction is functorial in `g`, hence gives the expected `G`-action.  When `g` belongs to
 `N`, the induced map is the identity: the conjugate of a cocycle minus the original is the
-principal cocycle attached to `c g`. The file records the algebraic degree-one and degree-two
-components of the corresponding bar homotopy and specializes their identities to continuous
-cocycles, including the degree-two cocycle identity that expresses the conjugation difference as
-a coboundary.
+principal cocycle attached to `c g`. So the action descends to `G ⧸ N` (`quotientMk_smul_H1`).
+The file records the algebraic degree-one and degree-two components of the corresponding bar
+homotopy and specializes their identities to continuous cocycles, including the degree-two cocycle
+identity that expresses the conjugation difference as a coboundary.
 
 A continuous `N`-equivariant coefficient map `f` with `f (g • m) = k • g • f m` intertwines the
 two conjugation actions of `g` up to the same factor `k` (`explicitCoeff1_smul_of_map_smul`). This
-is how a cyclotomic twist of the coefficients appears in the Galois action on `H¹`.
+is how a cyclotomic twist of the coefficients appears in the Galois action on `H¹`. For a subgroup
+`U` that contains `N`, the identification of `H¹(N.subgroupOf U, M)` with `H¹(N, M)` respects
+conjugation by `U` (`h1SubgroupOfEquiv_smul`).
 -/
 
 public section
@@ -313,6 +316,11 @@ noncomputable instance (N : Subgroup G) [N.Normal] : MulAction G (H1 N M) where
     rw [explicitConj1_mul]
     rfl
 
+/-- The conjugation/coefficient action on explicit first cohomology is additive. -/
+noncomputable instance (N : Subgroup G) [N.Normal] : DistribMulAction G (H1 N M) where
+  smul_zero g := by rw [← explicitConj1_apply_eq_smul, map_zero]
+  smul_add g x y := by simp only [← explicitConj1_apply_eq_smul, map_add]
+
 /-- An element of the subgroup acts trivially on its explicit first cohomology.
 
 This is the inner-automorphism triviality of Milne, *Arithmetic Duality Theorems*,
@@ -337,6 +345,19 @@ theorem smul_eq_self_of_mem (N : Subgroup G) [N.Normal] (g : N) (x : H1 N M) :
   rw [explicitConj1_eq_id_of_mem]
   rfl
 
+/-- The conjugation action of `G ⧸ N` on `H¹(N, M)`: conjugation by `g ∈ G` depends only on the
+coset of `g`, since `N` acts trivially on its own cohomology. -/
+noncomputable instance instDistribMulActionQuotientH1 (N : Subgroup G) [N.Normal] :
+    DistribMulAction (G ⧸ N) (H1 N M) :=
+  DistribMulAction.compHom _ <| QuotientGroup.lift N (DistribMulAction.toAddMonoidEnd G (H1 N M))
+    fun n hn => MonoidHom.mem_ker.2 <| AddMonoidHom.ext fun x => smul_eq_self_of_mem N ⟨n, hn⟩ x
+
+/-- The class of `g` in `G ⧸ N` acts on `H¹(N, M)` as `g` does. -/
+@[simp]
+theorem quotientMk_smul_H1 (N : Subgroup G) [N.Normal] (g : G) (x : H1 N M) :
+    (g : G ⧸ N) • x = g • x :=
+  (rfl)
+
 /-- **Coefficient maps intertwine conjugation up to a twist.** If a continuous `N`-equivariant
 coefficient map `f : M → M'` satisfies `f (g • m) = k • g • f m`, then the map it induces on
 `H¹(N, -)` satisfies the same relation with the conjugation action of `g`. For `k = 1` this says
@@ -360,6 +381,23 @@ theorem explicitCoeff1_smul_of_map_smul {M' : Type uA} [AddCommGroup M'] [Topolo
       (cocyclesMap1_apply _ _ _ _ _ _ _ _ _ _)).symm
     rw [cocyclesMap1_apply]
     exact hg _
+
+/-- `h1SubgroupOfEquiv` respects conjugation by elements of `U`. -/
+@[simp]
+theorem h1SubgroupOfEquiv_smul (N : Subgroup G) [N.Normal] {U : Subgroup G}
+    (hNU : N ≤ U) (u : U) (x : H1 (N.subgroupOf U) M) :
+    h1SubgroupOfEquiv G M N hNU (u • x) = (u : G) • h1SubgroupOfEquiv G M N hNU x := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    simp only [smul_mk, h1SubgroupOfEquiv_mk]
+    refine congrArg _ (Subtype.ext (funext fun n => ?_))
+    have hn : inverseConjugationHom (N.subgroupOf U) u
+          ((subgroupOfContinuousMulEquivOfLe hNU).symm n) =
+        (subgroupOfContinuousMulEquivOfLe hNU).symm (inverseConjugationHom N (u : G) n) := by
+      ext
+      simp [inverseConjugationHom_apply]
+    simp only [cocyclesMap1_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom, hn,
+      AddMonoidHom.id_apply, DistribSMul.toAddMonoidHom_apply, Subgroup.smul_def]
 
 end
 

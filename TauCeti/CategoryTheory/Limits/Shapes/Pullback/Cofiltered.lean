@@ -38,6 +38,10 @@ The comparison is `Cone.pullbackOverIso`, with the underlying identity recorded 
 `Cone.pullbackMap_eq_of_pullbackMap_comp_eq`. The same comparison with the factors of each
 pullback swapped, `(Z ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ Z ×_{Dᵢ} S`, is `Cone.pullbackSndOverIso`.
 
+A model `p : Y ⟶ Dᵢ` of a morphism `f : X ⟶ c.pt`, that is a cartesian square from `f` to `p`
+over `c.π.app i`, base changes to a model `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` at every later stage
+(`CategoryTheory.Limits.Cone.exists_isPullback_pullback_snd`).
+
 Inheritance of a morphism property can be reduced to the diagram base changed along the target
 (`CategoryTheory.MorphismProperty.exists_pullbackMap_of_pullbackOver`). This transport requires
 only pullbacks and invariance under precomposition with isomorphisms; the cone need not be limiting
@@ -115,6 +119,47 @@ noncomputable def IsLimit.pullbackOver [IsCofilteredOrEmpty I] {c : Cone D}
       (isLimitOfPreserves (Over.pullback r ⋙ Over.forget Z) (Over.isLimitConePost i hc))
     |>.ofIsoLimit (Cone.ext (Iso.refl _) fun j ↦ by
       ext <;> simp [Cone.pullbackOver, e, Over.conePost])
+
+section
+
+variable {r} {X : C} {a : X ⟶ Z}
+
+/-- Base change of a cone with a specified pullback object `X` as cone point. -/
+noncomputable abbrev Cone.pullbackOverOfIsPullback (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) : Cone (D.pullbackOver r) :=
+  (c.pullbackOver r).extend sq.flip.isoPullback.hom
+
+/-- The cone with the specified pullback point is limiting when the original cone is. -/
+noncomputable def IsLimit.pullbackOverOfIsPullback [IsCofilteredOrEmpty I] {c : Cone D}
+    (hc : IsLimit c) {f : X ⟶ c.pt} (sq : IsPullback a f r (c.π.app i)) :
+    IsLimit (c.pullbackOverOfIsPullback sq) :=
+  (hc.pullbackOver r).ofIsoLimit ((c.pullbackOver r).extendIso sq.flip.isoPullback.symm)
+
+/-- The first projection of a leg is the original leg precomposed with the map to the cone
+point. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_fst (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.fst _ _ = f ≫ c.π.app j.left := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg projects to the specified map to the base change source. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_snd (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.snd _ _ = a := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg of the base-changed cone forms a pullback square over the original leg. -/
+lemma Cone.isPullback_pullbackOverOfIsPullback_π_app (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    IsPullback ((c.pullbackOverOfIsPullback sq).π.app j) f
+      (pullback.fst (D.map j.hom) r) (c.π.app j.left) := by
+  refine IsPullback.of_right ?_ (c.pullbackOverOfIsPullback_π_app_fst sq j)
+    (IsPullback.of_hasPullback (D.map j.hom) r).flip
+  simpa only [pullbackOverOfIsPullback_π_app_snd, c.w] using sq
+
+end
 
 /-- Pulling a stage base change back to the point of a cone agrees with direct base change
 along the cone projection. -/
@@ -239,6 +284,18 @@ theorem Cone.pullbackMap_eq_of_pullbackMap_comp_eq (c : Cone D)
     have key := c.pullbackOverIso_hom_pullbackMap hji p
     rw [Category.assoc, Category.assoc, ← h, reassoc_of% key]
     simp
+
+omit [HasPullbacks C] in
+/-- A model of `f : X ⟶ c.pt` at a stage base changes to a model at any later stage: if `f` is the
+base change of `p : Y ⟶ Dᵢ` along `c.π.app i`, then for `hji : j ⟶ i` it is also the base change
+of `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` along `c.π.app j`, by a morphism lifting the given one to `Y`. -/
+theorem Cone.exists_isPullback_pullback_snd (c : Cone D) {i j : I} (hji : j ⟶ i) {X Y : C}
+    {f : X ⟶ c.pt} {p : Y ⟶ D.obj i} [HasPullback p (D.map hji)] {g : X ⟶ Y}
+    (H : IsPullback g f p (c.π.app i)) :
+    ∃ g' : X ⟶ pullback p (D.map hji), IsPullback g' f (pullback.snd p (D.map hji)) (c.π.app j) ∧
+      g' ≫ pullback.fst p (D.map hji) = g := by
+  have H' : IsPullback g f p (c.π.app j ≫ D.map hji) := by rwa [c.w]
+  exact ⟨_, H'.of_right' (.of_hasPullback p (D.map hji)), IsPullback.lift_fst _ _ _ _⟩
 
 end CategoryTheory.Limits
 

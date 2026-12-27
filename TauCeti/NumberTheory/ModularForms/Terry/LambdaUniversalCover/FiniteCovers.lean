@@ -1033,7 +1033,8 @@ theorem index_lambdaCoverEffectiveSubgroup_eq_index_geometricStabilizer
 
 /-- **Reverse finite-cover classification, based form.** Every connected finite cover of the
 punctured lambda line is isomorphic over the base to the quotient by a finite-index subgroup of
-the effective level-two group, and its subgroup index is the exact number of sheets. -/
+the effective level-two group. The isomorphism sends the orbit of `i` to the chosen point `e`,
+and its subgroup index is the exact number of sheets. -/
 theorem finiteConnectedCover_exists_effectiveSubgroup_homeomorph_over
     [ConnectedSpace E] (hq : IsFiniteCover q)
     (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
@@ -1041,7 +1042,8 @@ theorem finiteConnectedCover_exists_effectiveSubgroup_homeomorph_over
       Finite (GammaTwoEffective ⧸ H) ∧
       H.index = Nat.card (q ⁻¹' {lambdaPuncturedBasePoint}) ∧
       ∃ Φ : orbitRel.Quotient H ℍ ≃ₜ E,
-        ∀ z, q (Φ z) = gammaTwoEffectiveSubgroupCoverMap H z := by
+        (∀ z, q (Φ z) = gammaTwoEffectiveSubgroupCoverMap H z) ∧
+          Φ (Quotient.mk (orbitRel H ℍ) lambdaUpperHalfPlaneBasePoint) = (e : E) := by
   let : LocallyPathConnectedSpace LambdaPuncturedPlane :=
     lambdaPuncturedPlaneOpens.isOpen.locallyPathConnectedSpace
   let : LocallyPathConnectedSpace E := by
@@ -1064,9 +1066,18 @@ theorem finiteConnectedCover_exists_effectiveSubgroup_homeomorph_over
   let H := modularLambdaLiftStabilizer hq.isCoveringMap e
   refine ⟨H, finite_quotient_modularLambdaLiftStabilizer hq e,
     index_modularLambdaLiftStabilizer_eq_natCard_fiber hq.isCoveringMap e,
-    modularLambdaStabilizerQuotientHomeomorph hq.isCoveringMap e, ?_⟩
-  exact modularLambdaStabilizerQuotientHomeomorph_over_effectiveSubgroupCover
-    hq.isCoveringMap e
+    modularLambdaStabilizerQuotientHomeomorph hq.isCoveringMap e, ?_, ?_⟩
+  · exact modularLambdaStabilizerQuotientHomeomorph_over_effectiveSubgroupCover
+      hq.isCoveringMap e
+  · have happ := congrFun (Equiv.toHomeomorphOfContinuousOpen_apply
+      (modularLambdaStabilizerQuotientEquiv hq.isCoveringMap e)
+      (continuous_modularLambdaLiftOnStabilizerQuotient hq.isCoveringMap e)
+      (isLocalHomeomorph_modularLambdaLiftOnStabilizerQuotient
+        hq.isCoveringMap e).isOpenMap)
+      (Quotient.mk (orbitRel H ℍ) lambdaUpperHalfPlaneBasePoint)
+    rw [modularLambdaStabilizerQuotientHomeomorph, happ]
+    change modularLambdaLiftOnStabilizerQuotient hq.isCoveringMap e _ = _
+    rw [modularLambdaLiftOnStabilizerQuotient_mk, modularLambdaLift_I]
 
 /-- **Reverse finite analytic-cover classification.** Every connected finite analytic unramified
 cover is biholomorphic over the lambda line to the quotient by its recovered finite-index

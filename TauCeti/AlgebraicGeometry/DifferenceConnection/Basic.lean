@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
+import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 
 /-!
 # Rational difference connections and the generic fiber equivalence
@@ -115,6 +116,11 @@ theorem mk_connectionIso (bundle : FiniteLocallyFreeSheaf X)
         (genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj bundle)) :
     (mk bundle connectionIso).connectionIso = connectionIso :=
   Iso.ext rfl
+
+@[simp] theorem mk_bundle_connectionIso (E : RationalDifferenceConnection σ) :
+    mk E.bundle E.connectionIso = E := by
+  apply ObjectProperty.FullSubcategory.ext
+  simp [mk]
 
 /-- Construct an isomorphism of rational difference connections from an isomorphism of underlying
 bundles satisfying the horizontal compatibility condition. -/
@@ -235,6 +241,14 @@ theorem toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSe
       E.connectionIso.inv.hom (pullbackGenericSemilinear σ.hom E.bundle v) := by
   -- The tensor is over the function field map of σ.hom in both presentations.
   rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
+
+/-- The shift is an automorphism, so the semilinear action is bijective. -/
+theorem frobenius_bijective (A : RationalDifferenceConnection σ) :
+    Function.Bijective A.toFrobeniusModule.obj.frobenius := by
+  suffices ∀ M : FrobeniusModuleCat σ.hom.functionFieldMap.hom,
+      Function.Bijective M.frobenius from this _
+  rw [← Scheme.Hom.functionFieldEquiv_toRingHom σ.hom]
+  exact FrobeniusModuleCat.frobenius_bijective
 
 /-- A `k(X)`-linear map between generic fibers satisfies the rational horizontal equation
 `(σ^* f) ∘ A_E = A_F ∘ f` if and only if it intertwines the linearizations `A⁻¹ ∘ σ_X`. -/
@@ -459,6 +473,25 @@ def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
 @[simp] theorem WithRationalHom.fiberIso_inv {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
+
+@[simp] theorem WithRationalHom.fiberIso_refl (E : RationalDifferenceConnection σ) :
+    WithRationalHom.fiberIso (Iso.refl ((toWithRationalHom σ).obj E)) = Iso.refl _ := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_refl
+
+@[simp] theorem WithRationalHom.fiberIso_symm {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    WithRationalHom.fiberIso e.symm = (WithRationalHom.fiberIso e).symm := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_symm
+
+@[simp] theorem WithRationalHom.fiberIso_trans {E F G : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F)
+    (d : (toWithRationalHom σ).obj F ≅ (toWithRationalHom σ).obj G) :
+    WithRationalHom.fiberIso (e ≪≫ d) =
+      WithRationalHom.fiberIso e ≪≫ WithRationalHom.fiberIso d := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_trans
 
 /-- Test a rationalized morphism on its generic fiber. -/
 theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}

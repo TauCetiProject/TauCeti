@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Tactic
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Quantum factorials and divided powers
@@ -50,6 +51,8 @@ specializes to `n!` at `v = 1`.
   `ℓ > 0`, then `[n]_q! ≠ 0` iff `n < ℓ`.
 * `TauCeti.quantumBinomial_mul_quantumFactorial_mul_quantumFactorial`: for `k ≤ n`,
   `[n choose k]_q [k]_q! [n - k]_q! = [n]_q!`, with no hypothesis on `q`.
+* `TauCeti.quantumBinomial_ne_zero_of_quantumFactorial_ne_zero`: if `[n]_q! ≠ 0`, then
+  `[n choose k]_q ≠ 0` for `k ≤ n`.
 * `TauCeti.inv_quantumFactorial_smul_add_pow` and `TauCeti.quantumDividedPower_add`: the
   divided-power form of the `q`-binomial theorem, `(x + y)^(n) = ∑_k q^(k(n-k)) x^(k) y^(n-k)`
   when `y x = q² x y` and `[n]_q! ≠ 0`.
@@ -57,12 +60,18 @@ specializes to `n!` at `v = 1`.
   `x^(a) x^(b) = [a + b choose a]_q x^(a + b)` when `[a + b]_q! ≠ 0`.
 * `TauCeti.laurentEval_laurentQuantumFactorial` and
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
-  when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
+  in a field when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1` in any ring; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
 * `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
   `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
   `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
+  `v^d` in a ring `R`, not necessarily commutative, with a `ℤ[v, v⁻¹]`-algebra structure; it is
+  zero if `v^(2d) = -1` in `R`
+  (`TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero`).
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
+  `[n]!` in the parameter `v^d` in such a ring `R` is `n!` if `v^d = 1` in `R`.
 
 ## References
 
@@ -286,6 +295,13 @@ theorem quantumBinomial_eq_div {q : K} {n k : ℕ} (hn : quantumFactorial q n �
       (quantumFactorial_ne_zero_of_le (Nat.sub_le n k) hn)), ← mul_assoc,
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial q hk]
 
+/-- If `[n]_q! ≠ 0`, the quantum binomial coefficients `[n choose k]_q` with `k ≤ n` are nonzero. -/
+theorem quantumBinomial_ne_zero_of_quantumFactorial_ne_zero {q : K} {n k : ℕ}
+    (hn : quantumFactorial q n ≠ 0) (hk : k ≤ n) : quantumBinomial q n k ≠ 0 := by
+  rw [quantumBinomial_eq_div hn hk]
+  exact div_ne_zero hn (mul_ne_zero (quantumFactorial_ne_zero_of_le hk hn)
+    (quantumFactorial_ne_zero_of_le (Nat.sub_le _ _) hn))
+
 /-- **The divided-power `q`-binomial theorem**: if `y x = q² x y` and `[n]_q! ≠ 0`, then the
 divided power `(x + y)^(n) = (x + y)^n / [n]_q!` expands as
 `∑_k q^(k(n-k)) x^(k) y^(n-k)`, with `x^(k) = x^k / [k]_q!`. -/
@@ -336,6 +352,11 @@ theorem quantumDividedPower_succ (q : K) (x : A) (n : ℕ) : quantumDividedPower
 @[simp] theorem quantumDividedPower_smul (q c : K) (x : A) (n : ℕ) :
     quantumDividedPower q (c • x) n = c ^ n • quantumDividedPower q x n := by
   rw [quantumDividedPower_def, quantumDividedPower_def, smul_pow, smul_comm]
+/-- An element of a module killed by `x^N` is killed by the divided powers `x^(n)`, `n ≥ N`. -/
+theorem quantumDividedPower_smul_eq_zero_of_le {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module A M] [IsScalarTower K A M] {x : A} {m : M} {N n : ℕ} (h : x ^ N • m = 0) (hn : N ≤ n)
+    (q : K) : quantumDividedPower q x n • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le hn h, smul_zero]
 @[simp] theorem map_quantumDividedPower {B F : Type*} [Semiring B] [Algebra K B]
     [FunLike F A B] [AlgHomClass F K A B] (f : F) (q : K) (x : A) (n : ℕ) :
     f (quantumDividedPower q x n) = quantumDividedPower q (f x) n := by
@@ -410,6 +431,34 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
 
+/-- The divided powers `x^(n)` are `0` if `[n]_q! = 0`, by the convention `0⁻¹ = 0`. -/
+theorem quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero {q : K} {n : ℕ}
+    (h : quantumFactorial q n = 0) (x : A) : quantumDividedPower q x n = 0 := by
+  rw [quantumDividedPower_def, h, inv_zero, zero_smul]
+
+/-- Let `x` and `y` be elements of algebras over `K`. Either one of `x^(a)` and `y^(b)` is `0`, or
+`[max a b]_q! ≠ 0`. So an identity for a product of divided powers that is proved for
+`[max a b]_q! ≠ 0` can be used in all cases. -/
+theorem quantumDividedPower_cases {B : Type*} [Semiring B] [Algebra K B] (q : K) (x : A) (y : B)
+    (a b : ℕ) : quantumDividedPower q x a = 0 ∨ quantumDividedPower q y b = 0 ∨
+      quantumFactorial q (max a b) ≠ 0 := by
+  by_cases ha : quantumFactorial q a = 0
+  · exact .inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero ha x)
+  by_cases hb : quantumFactorial q b = 0
+  · exact .inr (.inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hb y))
+  · exact .inr (.inr (by rcases max_choice a b with h | h <;> rwa [h]))
+
+/-- An element of a module killed by the divided power `x^(N)` is killed by the divided powers
+`x^(n)`, `n ≥ N`. This includes the case `[N]_q! = 0`, in which all of them are `0`. -/
+theorem quantumDividedPower_smul_eq_zero_mono {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module A M] [IsScalarTower K A M] {q : K} {x : A} {m : M} {N n : ℕ}
+    (h : quantumDividedPower q x N • m = 0) (hn : N ≤ n) : quantumDividedPower q x n • m = 0 := by
+  by_cases h0 : quantumFactorial q n = 0
+  · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero h0, zero_smul]
+  · refine quantumDividedPower_smul_eq_zero_of_le ?_ hn q
+    rw [← quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero_of_le hn h0) x,
+      smul_assoc, h, smul_zero]
+
 /-- Divided powers of an element commuting with `y` commute with `y`. -/
 theorem _root_.Commute.quantumDividedPower_left {x y : A} (h : Commute x y) (q : K) (n : ℕ) :
     Commute (quantumDividedPower q x n) y := by
@@ -461,6 +510,14 @@ theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul' (q : K) {r : K} {u x : A}
   simpa only [MulOpposite.op_mul, MulOpposite.op_smul, ← MulOpposite.op_pow,
     op_quantumDividedPower] using quantumDividedPower_mul_of_mul_eq_sq_smul_mul q hop n
 
+/-- A product of three divided powers is the product of the powers, divided by the product of the
+three quantum factorials. -/
+theorem quantumDividedPower_mul_mul_eq_smul (q : K) (a b c : A) (x y z : ℕ) :
+    quantumDividedPower q a x * quantumDividedPower q b y * quantumDividedPower q c z =
+      (quantumFactorial q x * quantumFactorial q y * quantumFactorial q z)⁻¹ •
+        (a ^ x * b ^ y * c ^ z) := by
+  simp only [quantumDividedPower_def, smul_mul_smul_comm, mul_inv]
+
 /-- Product of two quantum divided powers of the same element:
 `x^(a) x^(b) = [a + b choose a]_q • x^(a + b)` when `[a + b]_q! ≠ 0`. -/
 theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
@@ -473,6 +530,22 @@ theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
     smul_mul_smul_comm, ← pow_add, smul_smul,
     quantumBinomial_eq_div hab (Nat.le_add_right a b), Nat.add_sub_cancel_left]
   congr 1; field_simp
+
+/-- A power of a divided power: `(x^(n))^m = (∏_{j < m} [(j + 1) n choose n]) x^(m n)`, when
+`[m n]! ≠ 0`. -/
+theorem quantumDividedPower_pow {q : K} (x : A) {m n : ℕ}
+    (h : quantumFactorial q (m * n) ≠ 0) :
+    quantumDividedPower q x n ^ m =
+      (∏ j ∈ range m, quantumBinomial q ((j + 1) * n) n) • quantumDividedPower q x (m * n) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.succ_mul] at h
+    have hs := quantumBinomial_symm q (Nat.le_add_left n (m * n))
+    rw [Nat.add_sub_cancel] at hs
+    rw [pow_succ, ih (quantumFactorial_ne_zero_of_le (Nat.le_add_right _ _) h), smul_mul_assoc,
+      quantumDividedPower_mul_quantumDividedPower x h, hs, smul_smul, prod_range_succ,
+      Nat.succ_mul]
 
 /-- `z z^(m) = [m + 1]_q z^(m + 1)` when `[m + 1]_q! ≠ 0`. -/
 theorem mul_quantumDividedPower_self {q : K} (z : A) {m : ℕ}
@@ -614,12 +687,55 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] [Al
 
 /-- At `v = 1` the Laurent quantum factorial `[n]_v!` is the factorial `n!`. -/
 @[simp]
-theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [CommRing A] (n : ℕ) :
+theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [Ring A] (n : ℕ) :
     laurentEval (1 : Aˣ) (laurentQuantumFactorial n) = n.factorial := by
-  simp [laurentQuantumFactorial_def, ← prod_range_add_one_eq_factorial]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp [laurentQuantumFactorial_succ, ih, Nat.factorial_succ, Nat.mul_comm (n + 1)]
 
 /-- The Laurent quantum factorial `[n]_v!` is nonzero, since its value at `v = 1` is `n!`. -/
 theorem laurentQuantumFactorial_ne_zero (n : ℕ) : laurentQuantumFactorial n ≠ 0 := fun h => by
   simpa [n.factorial_ne_zero] using congrArg (laurentEval (1 : ℤˣ)) h
+
+/-- `[2]_v! = v + v⁻¹`. -/
+theorem laurentQuantumFactorial_two : laurentQuantumFactorial 2 = T 1 + T (-1) := by
+  have h := laurentQuantumInteger_add 1 1
+  simp only [laurentQuantumInteger_one, mul_one] at h
+  simpa [laurentQuantumFactorial_def, prod_range_succ] using h
+
+section AlgebraMap
+
+variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- The image in `R` of `[2]!` in the parameter `v^d` is `v^d + v^(-d)`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) =
+      algebraMap ℤ[T;T⁻¹] R (T d) + algebraMap ℤ[T;T⁻¹] R (T (-d)) := by
+  rw [laurentQuantumFactorial_two, map_add, laurentEval_T, laurentEval_T, ← map_add]
+  congr 1
+  rw [zpow_one, ← zpow_natCast, ← zpow_mul, genericUnit_zpow_val, genericUnit_zpow_val, mul_neg_one]
+
+/-- If `v^(2d) = -1` in `R`, then `[2]!` in the parameter `v^d` is zero in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero {d : ℕ}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
+  have h : (T d + T (-d) : ℤ[T;T⁻¹]) = T (-d) * (T d ^ 2 + 1) := by
+    rw [mul_add, pow_two, ← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul, mul_one]
+  rw [algebraMap_laurentEval_laurentQuantumFactorial_two, ← map_add, h, map_mul, map_add, map_pow,
+    hR, map_one, neg_add_cancel, mul_zero]
+
+/-- If `v^d = 1` in `R`, then `[n]!` in the parameter `v^d` is `n!` in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one {d : ℕ}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T d) = 1) (n : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) =
+      n.factorial := by
+  have hu : Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) (genericUnit ℤ ^ d) = 1 := by
+    ext
+    rw [Units.coe_map, ← zpow_natCast, genericUnit_zpow_val, MonoidHom.coe_ofClass, hR,
+      Units.val_one]
+  rw [RingHom.map_laurentEval, hu, laurentEval_one_laurentQuantumFactorial]
+
+end AlgebraMap
 
 end TauCeti

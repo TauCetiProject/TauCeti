@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
+-- Proof-only: a map acting on residues through ring maps keeps the maximal ideal and the poles.
+import TauCeti.RingTheory.Valuation.ResidueAction
+-- Proof-only: transport of points along an equality of curves keeps their coordinates.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+
+/-!
+# Reduction of points intertwines endomorphisms acting on residues
+
+Let `W` be a Weierstrass curve over a field `K`, and let `L` be an extension of `K` with a
+valuation `v`, valuation ring `O` and residue field `k`, over which `W` has an integral model whose
+reduction is the base change of a curve `C` over a ring `R`. Let `ψ : k → Ω` be an embedding into
+a field and `σ` an `R`-algebra endomorphism of `Ω`. A `K`-algebra endomorphism `τ` of `L` *acts on
+residues through `σ`* if it preserves `O` and `ψ (res (τ x)) = σ (ψ (res x))` there. Then `τ`
+preserves the points `E₀(L)` with nonsingular reduction, and reduction followed by `ψ` carries `τ`
+to `σ` applied to the coordinates of the points of `C` over `Ω`:
+
+`ψ (red (τ P)) = σ (ψ (red P))`.
+
+For `L / K` Galois and `Ω` an algebraic closure of the residue field of `K`, this compares the
+action of the decomposition group of `v` on `W(L)` with the action of the absolute Galois group of
+that residue field on the reduced curve. A Frobenius element is the case `Ω = k`, `ψ = id` and
+`σ = Fr` (`TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point/Frobenius/Reduction.lean`).
+
+## Main results
+
+* `WeierstrassCurve.Affine.Point.map_mem_nonsingularReduction_of_residue`: an endomorphism acting
+  on residues preserves the points with nonsingular reduction.
+* `WeierstrassCurve.Affine.Point.map_cast_nonsingularReductionHom_map_of_residue` and, at good
+  reduction, `WeierstrassCurve.Affine.Point.map_cast_reductionHom_map_of_residue`: reduction
+  carries an endomorphism acting on residues through `σ` to `σ` on the points of the reduced curve.
+
+## References
+
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VII.2 and VII.3.1.
+-/
+
+public section
+
+open IsLocalRing
+
+namespace WeierstrassCurve.Affine.Point
+
+variable {K L Γ₀ : Type*} [Field K] [Field L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ₀]
+  (v : Valuation L Γ₀) {W : WeierstrassCurve K} [IsIntegral v.valuationSubring (W⁄L)]
+  [DecidableEq L] [DecidableEq (ResidueField v.valuationSubring)]
+
+variable {R Ω : Type*} [CommRing R] [Field Ω] [Algebra R (ResidueField v.valuationSubring)]
+  [Algebra R Ω] [DecidableEq Ω] {C : WeierstrassCurve R}
+  {ψ : ResidueField v.valuationSubring →ₐ[R] Ω} {σ : Ω →ₐ[R] Ω}
+
+omit [DecidableEq (ResidueField v.valuationSubring)] [DecidableEq Ω] in
+/-- **An endomorphism acting on residues preserves nonsingular reduction.** Let the reduced curve
+of `W` at `v` be the base change of a curve `C` over `R`, and let `τ` be a `K`-algebra endomorphism
+of `L` that preserves the valuation ring of `v` and satisfies `ψ (res (τ x)) = σ (ψ (res x))`
+there, for an embedding `ψ` of the residue field into a field `Ω` and an `R`-algebra endomorphism
+`σ` of `Ω`. If `P` lies in `E₀(L)`, so does `τ P`. -/
+theorem map_mem_nonsingularReduction_of_residue
+    (hC : (integralModel v.valuationSubring (W⁄L)).map (residue v.valuationSubring) =
+      C.baseChange (ResidueField v.valuationSubring))
+    {τ : L →ₐ[K] L} (hτ : ∀ x (hx : v x ≤ 1), ∃ hτx : v (τ x) ≤ 1,
+      ψ (residue v.valuationSubring ⟨τ x, (v.mem_valuationSubring_iff _).mpr hτx⟩) =
+        σ (ψ (residue v.valuationSubring ⟨x, (v.mem_valuationSubring_iff x).mpr hx⟩)))
+    {P : (W⁄L).toAffine.Point} (hP : P ∈ (W⁄L).toAffine.nonsingularReduction v) :
+    map τ P ∈ (W⁄L).toAffine.nonsingularReduction v := by
+  rcases P with _ | ⟨x, y, h⟩
+  · exact (W⁄L).toAffine.nonsingularReduction v |>.zero_mem
+  rw [map_some]
+  by_cases hx : v x ≤ 1
+  · obtain ⟨hτx, hx'⟩ := hτ x hx
+    obtain ⟨hτy, hy'⟩ := hτ y (valuation_y_le_one_of_valuation_x_le_one v h.left hx)
+    rw [some_mem_nonsingularReduction_iff v h hx, hC] at hP
+    -- the residues of `τ P` are nonsingular on `C` exactly when their images under `ψ` are, and
+    -- those are the images under `σ` of the images under `ψ` of the residues of `P`
+    rw [some_mem_nonsingularReduction_iff v _ hτx, hC,
+      ← C.toAffine.baseChange_nonsingular ψ.injective, hx', hy',
+      C.toAffine.baseChange_nonsingular σ.injective, C.toAffine.baseChange_nonsingular ψ.injective]
+    exact hP
+  · exact mem_nonsingularReduction_of_one_lt v (by
+      rw [xCoord_some]
+      exact v.one_lt_map_of_forall_lt_one (fun _ ↦ v.map_lt_one_of_residue ψ hτ) (not_le.mp hx))
+
+/-- **Reduction carries an endomorphism acting on residues to its action on the reduced curve.**
+Let the reduced curve of `W` at `v` be the base change of a curve `C` over `R`, and let `τ` be a
+`K`-algebra endomorphism of `L` that preserves the valuation ring of `v` and satisfies
+`ψ (res (τ x)) = σ (ψ (res x))` there, for an embedding `ψ` of the residue field into a field `Ω`
+and an `R`-algebra endomorphism `σ` of `Ω`. Then for every point `P` with nonsingular reduction,
+the image under `ψ` of the reduction of `τ P` is the image under `σ` of the image under `ψ` of the
+reduction of `P`, on the points of `C` over `Ω`. -/
+theorem map_cast_nonsingularReductionHom_map_of_residue
+    (hC : (integralModel v.valuationSubring (W⁄L)).map (residue v.valuationSubring) =
+      C.baseChange (ResidueField v.valuationSubring))
+    {τ : L →ₐ[K] L} (hτ : ∀ x (hx : v x ≤ 1), ∃ hτx : v (τ x) ≤ 1,
+      ψ (residue v.valuationSubring ⟨τ x, (v.mem_valuationSubring_iff _).mpr hτx⟩) =
+        σ (ψ (residue v.valuationSubring ⟨x, (v.mem_valuationSubring_iff x).mpr hx⟩)))
+    (P : (W⁄L).toAffine.nonsingularReduction v) :
+    map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC
+        ((W⁄L).toAffine.nonsingularReductionHom v
+          ⟨map τ P, map_mem_nonsingularReduction_of_residue v hC hτ P.property⟩)) =
+      map σ (map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC
+        ((W⁄L).toAffine.nonsingularReductionHom v P))) := by
+  obtain ⟨_ | ⟨x, y, h⟩, hP⟩ := P
+  · have e₁ : (⟨map τ .zero, map_mem_nonsingularReduction_of_residue v hC hτ hP⟩ :
+        (W⁄L).toAffine.nonsingularReduction v) = 0 := Subtype.ext (map_zero τ)
+    have e₂ : (⟨.zero, hP⟩ : (W⁄L).toAffine.nonsingularReduction v) = 0 := rfl
+    rw [e₁, e₂]
+    simp only [_root_.map_zero]
+  by_cases hx : v x ≤ 1
+  · obtain ⟨hτx, hx'⟩ := hτ x hx
+    obtain ⟨_, hy'⟩ := hτ y (valuation_y_le_one_of_valuation_x_le_one v h.left hx)
+    have hτh := (W.toAffine.baseChange_nonsingular τ.injective x y).mpr h
+    have hP' := (some_mem_nonsingularReduction_iff v h hx).mp hP
+    have hτP' := (some_mem_nonsingularReduction_iff v hτh hτx).mp
+      (map_mem_nonsingularReduction_of_residue v hC hτ hP)
+    simp only [map_some]
+    rw [nonsingularReductionHom_some_of_valuation_le_one v hτh hτx hτP',
+      nonsingularReductionHom_some_of_valuation_le_one v h hx hP', AddEquiv.cast_apply,
+      AddEquiv.cast_apply, cast_some hC, cast_some hC, map_some, map_some, map_some]
+    simp only [hx', hy']
+  · -- a point with a pole reduces to the point at infinity, and so does its image under `τ`
+    have hx₁ : 1 < v x := not_le.mp hx
+    have hτx := v.one_lt_map_of_forall_lt_one (fun _ ↦ v.map_lt_one_of_residue ψ hτ) hx₁
+    have e₁ : (W⁄L).toAffine.nonsingularReductionHom v
+        ⟨map τ (some x y h), map_mem_nonsingularReduction_of_residue v hC hτ hP⟩ = 0 :=
+      (nonsingularReductionHom_eq_zero_iff v _).mpr
+        (.inr (by simpa [map_some, xCoord_some] using hτx))
+    have e₂ : (W⁄L).toAffine.nonsingularReductionHom v ⟨some x y h, hP⟩ = 0 :=
+      (nonsingularReductionHom_eq_zero_iff v _).mpr (.inr (by simpa [xCoord_some] using hx₁))
+    rw [e₁, e₂]
+    simp only [_root_.map_zero]
+
+/-- **Reduction carries an endomorphism acting on residues to its action on the reduced curve**,
+at good reduction. Let `W` have good reduction at `v`, with reduced curve the base change of a
+curve `C` over `R`, and let `τ` be a `K`-algebra endomorphism of `L` that preserves the valuation
+ring of `v` and satisfies `ψ (res (τ x)) = σ (ψ (res x))` there, for an embedding `ψ` of the
+residue field into a field `Ω` and an `R`-algebra endomorphism `σ` of `Ω`. Then the image under
+`ψ` of the reduction of `τ P` is the image under `σ` of the image under `ψ` of the reduction of
+`P`. -/
+theorem map_cast_reductionHom_map_of_residue
+    [(integralModel v.valuationSubring (W⁄L)).IsElliptic]
+    (hC : (integralModel v.valuationSubring (W⁄L)).map (residue v.valuationSubring) =
+      C.baseChange (ResidueField v.valuationSubring))
+    {τ : L →ₐ[K] L} (hτ : ∀ x (hx : v x ≤ 1), ∃ hτx : v (τ x) ≤ 1,
+      ψ (residue v.valuationSubring ⟨τ x, (v.mem_valuationSubring_iff _).mpr hτx⟩) =
+        σ (ψ (residue v.valuationSubring ⟨x, (v.mem_valuationSubring_iff x).mpr hx⟩)))
+    (P : (W⁄L).toAffine.Point) :
+    map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC (reductionHom v (map τ P))) =
+      map σ (map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC (reductionHom v P))) := by
+  rw [reductionHom_apply v P (by simp), reductionHom_apply v _ (by simp)]
+  exact map_cast_nonsingularReductionHom_map_of_residue v hC hτ ⟨P, by simp⟩
+
+end WeierstrassCurve.Affine.Point
