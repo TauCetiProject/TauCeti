@@ -158,7 +158,7 @@ theorem cohomologyMap_toAddMonoidHom (f : DGAlgHom hA hB) :
     f.cohomologyMap.toAlgHom.toRingHom.toAddMonoidHom =
       hA.cohomologyMap hB f.toAlgHom.toRingHom.toAddMonoidHom f.map_d :=
   Ideal.Quotient.addMonoidHom_ext fun z ↦ by
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe,
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
       RingHom.coe_coe, GradedAlgHom.coe_toAlgHom, cohomologyMap_mk, IsDGAlgebra.cohomologyMap_mk]
     refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
     simp [cyclesMap_apply_coe]
