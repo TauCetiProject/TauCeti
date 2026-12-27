@@ -13,10 +13,10 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 Two root pairings have canonically isomorphic Weyl groups if a bijection of their root index types
 carries the reflection permutations of one to those of the other and both Weyl groups act
 faithfully on root indices (`RootPairing.weylGroupEquivOfIndexEquiv`). For root pairings on the same
-root index type and the identity bijection, the condition is that the reflection permutations agree
-(`RootPairing.weylGroupEquivOfReflectionPermEq`). This comparison does not require an equivalence of
-weight lattices: it applies, for example, to the full coordinate-difference (GLₙ) datum and the
-adjoint datum of type A, whose character lattices have different ranks.
+root index type the bijection can be the identity `Equiv.refl _`; the condition is then that the
+reflection permutations agree. This comparison does not require an equivalence of weight lattices:
+it applies, for example, to the full coordinate-difference (GLₙ) datum and the adjoint datum of
+type A, whose character lattices have different ranks.
 
 The construction compares the ranges of Mathlib's `RootPairing.weylGroupToPerm`,
 using `RootPairing.range_weylGroupToPerm`. The resulting equivalence preserves the
@@ -28,8 +28,6 @@ public section
 namespace RootPairing
 
 noncomputable section
-
-section IndexEquiv
 
 variable {ι ι₂ R S M N M' N' : Type*} [CommRing R] [CommRing S]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -85,53 +83,6 @@ theorem weylGroupEquivOfIndexEquiv_symm_ofIdx (i : ι) :
     (weylGroupEquivOfIndexEquiv P Q e h hP hQ).symm (weylGroup.ofIdx Q (e i)) =
       weylGroup.ofIdx P i := by
   rw [← weylGroupEquivOfIndexEquiv_ofIdx P Q e h hP hQ, MulEquiv.symm_apply_apply]
-
-end IndexEquiv
-
-variable {ι R S M N M' N' : Type*} [CommRing R] [CommRing S]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
-  (P : RootPairing ι R M N) (Q : RootPairing ι S M' N')
-  (h : P.reflectionPerm = Q.reflectionPerm)
-  (hP : Function.Injective P.weylGroupToPerm)
-  (hQ : Function.Injective Q.weylGroupToPerm)
-
-include h in
-/-- Equal reflection permutations correspond under the identity bijection of root indices. -/
-private lemma refl_reflectionPerm (i j : ι) :
-    _root_.Equiv.refl ι (P.reflectionPerm i j) =
-      Q.reflectionPerm (_root_.Equiv.refl ι i) (_root_.Equiv.refl ι j) := by
-  simp [h]
-
-/-- Root pairings with the same reflection permutations and faithful Weyl actions on
-root indices have canonically isomorphic Weyl groups. -/
-def weylGroupEquivOfReflectionPermEq : P.weylGroup ≃* Q.weylGroup :=
-  weylGroupEquivOfIndexEquiv P Q (.refl ι) (refl_reflectionPerm P Q h) hP hQ
-
-/-- The reflection-permutation comparison preserves the entire action on root indices.
-Use this with `rw`; simplification unfolds `weylGroupToPerm` to `indexEquiv`. -/
-theorem weylGroupToPerm_weylGroupEquivOfReflectionPermEq (w : P.weylGroup) :
-    Q.weylGroupToPerm (weylGroupEquivOfReflectionPermEq P Q h hP hQ w) =
-      P.weylGroupToPerm w := by
-  rw [weylGroupEquivOfReflectionPermEq, weylGroupToPerm_weylGroupEquivOfIndexEquiv]
-  ext i
-  simp only [Equiv.permCongr_apply, Equiv.refl_symm, Equiv.refl_apply]
-
-/-- The reflection-permutation comparison sends an indexed reflection to the
-reflection with the same root index. -/
-@[simp]
-theorem weylGroupEquivOfReflectionPermEq_ofIdx (i : ι) :
-    weylGroupEquivOfReflectionPermEq P Q h hP hQ (weylGroup.ofIdx P i) =
-      weylGroup.ofIdx Q i := by
-  rw [weylGroupEquivOfReflectionPermEq, weylGroupEquivOfIndexEquiv_ofIdx, Equiv.refl_apply]
-
-/-- The inverse comparison also preserves indexed reflections. -/
-@[simp]
-theorem weylGroupEquivOfReflectionPermEq_symm_ofIdx (i : ι) :
-    (weylGroupEquivOfReflectionPermEq P Q h hP hQ).symm (weylGroup.ofIdx Q i) =
-      weylGroup.ofIdx P i := by
-  rw [← weylGroupEquivOfReflectionPermEq_ofIdx P Q h hP hQ,
-    MulEquiv.symm_apply_apply]
 
 end
 

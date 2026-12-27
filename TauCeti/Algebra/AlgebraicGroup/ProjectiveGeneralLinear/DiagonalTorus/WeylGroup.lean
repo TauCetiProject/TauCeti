@@ -46,17 +46,15 @@ noncomputable section
 
 variable {r : ℕ}
 
-private theorem diagonal_reflectionPerm_eq :
-    (coordinateRootDatum (Fin (r + 1))).reflectionPerm =
-      (diagonalRootDatum.{u} r).reflectionPerm := by
-  funext p
-  exact Equiv.ext fun q ↦ by
-    rw [coordinateRootDatum_reflectionPerm, diagonalRootDatum_reflectionPerm]
+private theorem diagonal_reflectionPerm_eq (p q : CoordinateRootIndex (Fin (r + 1))) :
+    (coordinateRootDatum (Fin (r + 1))).reflectionPerm p q =
+      (diagonalRootDatum.{u} r).reflectionPerm p q := by
+  rw [coordinateRootDatum_reflectionPerm, diagonalRootDatum_reflectionPerm]
 
 private def coordinateWeylGroupEquiv :
     (coordinateRootDatum (Fin (r + 1))).weylGroup ≃*
       (diagonalRootDatum.{u} r).weylGroup :=
-  RootPairing.weylGroupEquivOfReflectionPermEq _ _ diagonal_reflectionPerm_eq
+  RootPairing.weylGroupEquivOfIndexEquiv _ _ (.refl _) diagonal_reflectionPerm_eq
     coordinateRootDatum_weylGroupToPerm_injective
     (RootPairing.weylGroupToPerm_injective_of_span_eq_top _
       (rootSpan_diagonalRootDatum_eq_top r))
@@ -77,7 +75,7 @@ theorem diagonalPermMulEquivWeylGroup_indexEquiv_apply
       (coordinatePermMulEquivWeylGroup e)).val.indexEquiv p =
       (coordinatePermMulEquivWeylGroup e).val.indexEquiv p :=
     congrArg (fun f : Equiv.Perm (CoordinateRootIndex (Fin (r + 1))) ↦ f p)
-    (RootPairing.weylGroupToPerm_weylGroupEquivOfReflectionPermEq _ _
+    (RootPairing.weylGroupToPerm_weylGroupEquivOfIndexEquiv _ _ _
       diagonal_reflectionPerm_eq _ _ (coordinatePermMulEquivWeylGroup e))
   exact h.trans (coordinatePermMulEquivWeylGroup_indexEquiv_apply e p)
 
@@ -88,7 +86,7 @@ theorem diagonalPermMulEquivWeylGroup_swap (i j : Fin (r + 1)) (hij : i ≠ j) :
       RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} r) ⟨(i, j), hij⟩ := by
   rw [diagonalPermMulEquivWeylGroup, MulEquiv.trans_apply,
     coordinatePermMulEquivWeylGroup_swap i j hij]
-  exact RootPairing.weylGroupEquivOfReflectionPermEq_ofIdx _ _ _ _ _ _
+  exact RootPairing.weylGroupEquivOfIndexEquiv_ofIdx _ _ _ _ _ _ _
 
 /-- The inverse Weyl-group equivalence sends a root reflection to its transposition. -/
 @[simp]
