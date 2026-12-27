@@ -53,6 +53,8 @@ the fibres of `d_e`, the pseudometric `D*_{e, Z}` is the distance of the Brownia
   between `s` and `t`.
 * `TauCeti.mem_chainCosts_zero`, `TauCeti.mem_chainCosts_succ`: a chain is a single paid segment,
   or a paid segment followed by a free join and a shorter chain.
+* `TauCeti.le_chainDist_iff`, `TauCeti.chainDist_lt_iff`: `D*_{g, z}(s, t)` is the infimum of
+  the chain costs.
 * `TauCeti.isGreatest_chainDist`: `D*_{g, z}` is the greatest function `B` with
   `B s u ≤ B s t + B t u`, `B ≤ A_z` and `B s t = 0` whenever `d_g(s, t) = 0`. In particular
   `D*_{g, z}` is a pseudometric (`TauCeti.chainDist_self`, `TauCeti.chainDist_comm`,
@@ -315,6 +317,11 @@ theorem le_chainDist_iff {a : ℝ} :
   rw [chainDist_def, le_csInf_iff bddBelow_chainCosts nonempty_chainCosts]
   simp only [mem_iUnion, forall_exists_index]
   exact forall_comm
+
+/-- `D*_{g, z}(s, t) < a` exactly when some chain from `s` to `t` costs less than `a`. -/
+theorem chainDist_lt_iff {a : ℝ} :
+    chainDist g z s t < a ↔ ∃ k, ∃ c ∈ chainCosts g z s t k, c < a := by
+  simp only [← not_le, le_chainDist_iff, not_forall, exists_prop]
 
 end Chains
 

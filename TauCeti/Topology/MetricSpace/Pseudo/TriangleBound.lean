@@ -35,13 +35,13 @@ theorem continuous_uncurry_of_triangle_of_le {X : Type*} [TopologicalSpace X] {B
   have h₀ : Tendsto (fun q : X × X ↦ max (C q.1 x₀ + C y₀ q.2) (C x₀ q.1 + C q.2 y₀))
       (𝓝 (x₀, y₀)) (𝓝 0) := by
     have hcont : Continuous fun q : X × X ↦ max (C q.1 x₀ + C y₀ q.2) (C x₀ q.1 + C q.2 y₀) := by
-      have hC' : Continuous fun p : X × X ↦ C p.1 p.2 := hC
+      have hC' : Continuous fun p : X × X ↦ C p.1 p.2 := by
+        simpa only [Function.uncurry_def] using hC
       fun_prop
     simpa [hC₀] using hcont.tendsto (x₀, y₀)
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun q ↦ ?_) h₀)
   obtain ⟨x, y⟩ := q
-  change dist (B x y) (B x₀ y₀) ≤ max (C x x₀ + C y₀ y) (C x₀ x + C y y₀)
-  rw [Real.dist_eq, abs_le]
+  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, Real.dist_eq, abs_le]
   constructor <;> linarith [htri x x₀ y, htri x₀ y₀ y, htri x₀ x y₀, htri x y y₀, hle x x₀,
     hle y₀ y, hle x₀ x, hle y y₀, le_max_left (C x x₀ + C y₀ y) (C x₀ x + C y y₀),
     le_max_right (C x x₀ + C y₀ y) (C x₀ x + C y y₀)]
