@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+public import TauCeti.RingTheory.Localization.Away.Basic
 import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Span.Basic
@@ -201,16 +202,6 @@ theorem image_zpow_mul_iterate_range_algebraMap_eq_iff (a e : ℕ) (m c : ℤ) :
   simpa only [map_natCast, zpow_zero, ← Submodule.one_eq_span] using hinj
 
 end Domain
-
-/-! ### Inverting the image of `p` -/
-
-/-- If `K(p, k)` is `W(k)[1/p]`, for instance by `isLocalizationAway_p`, and `W(k)` is an
-`R`-algebra, then `K(p, k)` is also the localization of `W(k)` at the image of `p : R`. -/
-instance isLocalizationAway_algebraMap_natCast {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
-    {R : Type*} [CommSemiring R] [Algebra R (WittVector p k)]
-    [h : IsLocalization.Away (p : WittVector p k) K(p, k)] :
-    IsLocalization.Away (algebraMap R (WittVector p k) p) K(p, k) := by
-  rwa [map_natCast]
 
 /-! ### The `p`-adic valuation -/
 

@@ -172,31 +172,34 @@ section PreValuationRing
 
 variable [PreValuationRing R] [NeZero (algebraMap O R π)]
 
+omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [CharP (R ⧸ Ideal.span {algebraMap O R π}) p] in
+include p in
+/-- If `R` is a valuation ring in which `π` is not zero, it is a domain and `R[1/π]` is its fraction
+field. -/
+private theorem exists_isDomain_isLocalization_away_fractionRing :
+    ∃ _ : IsDomain R, IsLocalization.Away (algebraMap O R π) (FractionRing R) :=
+  have hπ := NeZero.ne (algebraMap O R π)
+  have := nontrivial_of_ne _ _ hπ
+  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
+  ⟨this, PreValuationRing.isLocalization_away_of_isFractionRing hπ (FractionRing R)⟩
+
 /-- `B_dR⁺` is a domain if `R` is a valuation ring in which `π` is not zero. -/
 instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
-  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
-  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
-  have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
-    (FractionRing R)
+  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
   isDomain_bDeRhamPlus π R p f Q (FractionRing R)
 
 /-- **`B_dR⁺` is a discrete valuation ring** if `R` is a valuation ring in which `π` is not zero,
 such as the ring of integers of a perfectoid field over `O[1/π]`. -/
 instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
     IsDiscreteValuationRing B⁺ :=
-  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
-  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
-  have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
-    (FractionRing R)
+  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
   isDiscreteValuationRing_bDeRhamPlus π R p f Q (FractionRing R)
 
 /-- `B_dR` is the fraction field of `B_dR⁺` if `R` is a valuation ring in which `π` is not zero. -/
 instance isFractionRing_bDeRham_of_preValuationRing :
     IsFractionRing B⁺ (BDeRham π R p f Q) :=
-  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
-  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
-  have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
-    (FractionRing R)
+  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
   isFractionRing_bDeRham π R p f Q (FractionRing R)
 
 end PreValuationRing

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
 
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 
@@ -102,12 +103,12 @@ theorem fontaineTheta_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O 
     (map (mapOfResidueField g))) (h := g.comp fontaineTheta) fun y ↦ ?_) x
   -- Both sides reduce to the image under `g` of the zeroth coordinate of `y_0`.
   have hg : 𝔭 ≤ (Ideal.span {algebraMap O S π}).comap (g : R →+* S) := by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
-    exact Ideal.mem_span_singleton_self _
-  have h := congrArg (Ideal.quotientMap _ (g : R →+* S) hg) (mk_fontaineTheta y)
-  rw [Ideal.quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe] at h
+    have h := Ideal.span_singleton_le_comap_span_singleton (g : R →+* S) (algebraMap O R π)
+    rwa [RingHom.coe_coe, AlgHom.commutes] at h
+  have hy := congrArg (Ideal.quotientMap _ (g : R →+* S) hg) (mk_fontaineTheta y)
+  rw [Ideal.quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe] at hy
   rw [AlgHom.comp_apply, mk_fontaineTheta, coeff_map, mk_coeff_mapOfResidueField,
-    AlgHom.comp_apply, h]
+    AlgHom.comp_apply, hy]
 
 local notation "T'" =>
   TwistedPreTilt (Ideal.span {algebraMap O R π}) p f (Q'.map (algebraMap O R))

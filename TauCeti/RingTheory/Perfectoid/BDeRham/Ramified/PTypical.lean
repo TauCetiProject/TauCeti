@@ -113,7 +113,9 @@ theorem untiltIdeal_pow_le_comap_awayWittVectorPreTiltEquiv (hq : Nat.card (Resi
   exact Ideal.le_comap_map
 
 /-- `W(PreTilt R p)[1/p]` as an algebra along `awayWittVectorPreTiltEquiv`. This is only used to
-apply the lemmas about `AdicCompletion.congrₐ`, which are stated for algebra isomorphisms. -/
+apply the lemmas about `AdicCompletion.congrₐ`, which are stated for algebra isomorphisms.
+`RingEquiv.toIntAlgEquiv` cannot replace it: Lean does not identify its `ℤ`-actions with those of
+the `ℤ`-algebra structures of the two localizations. -/
 private noncomputable abbrev awayWittVectorPreTiltAlgebra (hq : Nat.card (ResidueField O) = p) :
     Algebra L (Localization.Away (p : 𝕎)) :=
   (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
