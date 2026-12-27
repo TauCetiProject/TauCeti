@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.Probability.RandomSums.Bochner
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 
 /-!
 # Square functions of random sums
@@ -167,7 +167,7 @@ theorem squareFunctionNorm_le_mul_eLpNorm_sum_smul [Fact (1 ≤ s)] [IsProbabili
     squareFunctionNorm μ s (fun i ↦ x i) ≤ a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • x i) p P := by
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s (Lp.aestronglyMeasurable_sqrt_sum_sq x)
     (.of_forall fun t ↦ ?_)).trans
-      (mul_le_mul_right (eLpNorm_finsetSum_smul_Lp_mem_Icc hξ hs Finset.univ x).1 a)
+      (mul_le_mul_right (eLpNorm_finsetSum_smul_Lp_mem_Icc Finset.univ (fun i _ ↦ hξ i) hs x).1 a)
   rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _), eNorm_eq_self]
   exact ha fun i ↦ x i t
 
@@ -183,7 +183,7 @@ theorem eLpNorm_sum_smul_le_mul_squareFunctionNorm [Fact (1 ≤ s)] [IsProbabili
   have hG : AEStronglyMeasurable (fun z : A × Ω ↦ ∑ i, ξ i z.2 • x i z.1) (μ.prod P) :=
     Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       (hξ i).comp_snd.smul (Lp.aestronglyMeasurable (x i)).comp_fst
-  refine (eLpNorm_finsetSum_smul_Lp_mem_Icc hξ hs Finset.univ x).2.trans
+  refine (eLpNorm_finsetSum_smul_Lp_mem_Icc Finset.univ (fun i _ ↦ hξ i) hs x).2.trans
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s hG.eLpNorm_prod_right (.of_forall fun t ↦ ?_))
   rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _), eNorm_eq_self]
   exact hb fun i ↦ x i t

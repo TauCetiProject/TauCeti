@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Norm.Double
+public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Moment comparison for random sums in Bochner spaces
@@ -29,7 +28,8 @@ column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f 
 strongly measurable functions depend measurably on the point, an estimate for the random norms
 of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 
-These statements rest on the two halves of mixed-norm Minkowski for one finite sum. For `p ≤ s`
+These statements rest on the two halves of mixed-norm Minkowski for one finite sum in
+`TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum`. For `p ≤ s`
 the `Lˢ(μ)` norm of the pointwise `p`-moments is at most the `p`-moment in `Lˢ(μ; E)`
 (`TauCeti.eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp`), and for `s ≤ p` the reverse inequality
 holds (`TauCeti.eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm`).
@@ -61,75 +61,6 @@ variable {Ω T ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
   [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
   {P : Measure Ω} {μ : Measure T} {a : ι → Ω → 𝕜} {p s q C : ℝ≥0∞} [Fact (1 ≤ s)]
 
-/-- Finitely many functions in `Lˢ(μ; E)` with `s < ∞` have a common carrier on which `μ` is
-σ-finite, and restricting `μ` to it changes neither of the two mixed norms of their random sum. -/
-private theorem exists_sigmaFinite_restrict_mixedNorms_eq
-    (ha : ∀ i, AEStronglyMeasurable (a i) P) (hs : s ≠ ∞) (t : Finset ι) (f : ι → Lp E s μ) :
-    ∃ B, SigmaFinite (μ.restrict B) ∧
-      (∀ r, eLpNorm (fun ω ↦ eLpNorm (fun x ↦ ∑ i ∈ t, a i ω • f i x) s (μ.restrict B)) r P =
-        eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) r P) ∧
-      ∀ r, eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) r P) s (μ.restrict B) =
-        eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) r P) s μ := by
-  obtain ⟨B, -, hσ, hzero, hsum⟩ :=
-    Lp.exists_sigmaFinite_restrict_sum_smul_eq (𝕜 := 𝕜) (fun i : t ↦ f i) hs
-  refine ⟨B, hσ, fun r ↦ ?_, fun r ↦ eLpNorm_restrict_eq_of_ae_compl_eq_zero ?_⟩
-  · rw [← eLpNorm_eNorm _ (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (ha i).smul_const (f i))]
-    refine congrArg (eLpNorm · r P) (funext fun ω ↦ ?_)
-    simpa only [Finset.sum_coe_sort t fun i ↦ a i ω • f i,
-      fun x ↦ Finset.sum_coe_sort t fun i ↦ a i ω • f i x] using hsum fun i ↦ a i ω
-  · filter_upwards [hzero] with x hx hxB
-    have h0 (ω : Ω) : ∑ i ∈ t, a i ω • f i x = 0 :=
-      Finset.sum_eq_zero fun i hi ↦ by rw [hx hxB ⟨i, hi⟩, smul_zero]
-    simp only [h0, eLpNorm_fun_zero]
-
-omit [Fact (1 ≤ s)] in
-private theorem aestronglyMeasurable_finsetSum_smul_Lp {ν : Measure T}
-    (ha : ∀ i, AEStronglyMeasurable (a i) P) (t : Finset ι) (f : ι → Lp E s μ) :
-    AEStronglyMeasurable (fun z : T × Ω ↦ ∑ i ∈ t, a i z.2 • f i z.1) (ν.prod P) :=
-  Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    (ha i).comp_snd.smul (Lp.stronglyMeasurable (f i)).aestronglyMeasurable.comp_fst
-
-/-- **Minkowski's inequality for random sums in a Bochner space**, for `p ≤ s < ∞`: the `Lˢ(μ)`
-norm of the pointwise `Lᵖ(P)` norms of a finite coefficient sum is at most its `Lᵖ(P)` norm in
-`Lˢ(μ; E)`. The coefficients need not be independent, and the spatial measure need not be
-σ-finite. -/
-theorem eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp [SFinite P]
-    (ha : ∀ i, AEStronglyMeasurable (a i) P) (hps : p ≤ s) (hs : s ≠ ∞)
-    (t : Finset ι) (f : ι → Lp E s μ) :
-    eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) p P) s μ ≤
-      eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P := by
-  obtain ⟨B, _, hrandom, hspatial⟩ := exists_sigmaFinite_restrict_mixedNorms_eq ha hs t f
-  rw [← hrandom, ← hspatial]
-  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_smul_Lp ha t f).prod_swap hps
-
-/-- **Minkowski's inequality for random sums in a Bochner space**, for `s ≤ p` and `s < ∞`: the
-`Lᵖ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` is at most the `Lˢ(μ)` norm of its
-pointwise `Lᵖ(P)` norms. The coefficients need not be independent, the spatial measure need not
-be σ-finite, and `p` may be infinite. -/
-theorem eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm [SFinite P]
-    (ha : ∀ i, AEStronglyMeasurable (a i) P) (hsp : s ≤ p) (hs : s ≠ ∞)
-    (t : Finset ι) (f : ι → Lp E s μ) :
-    eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P ≤
-      eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) p P) s μ := by
-  obtain ⟨B, _, hrandom, hspatial⟩ := exists_sigmaFinite_restrict_mixedNorms_eq ha hs t f
-  rw [← hrandom, ← hspatial]
-  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_smul_Lp ha t f) hsp
-
-/-- **Mixed-norm bounds for random sums in a Bochner space.** Over a probability space and for
-`1 ≤ s < ∞`, the `Lᵖ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` lies between the `Lˢ(μ)`
-norms of its pointwise random norms at the exponents `min p s` and `max p s`. The coefficients
-need not be independent, and the spatial measure need not be σ-finite. -/
-theorem eLpNorm_finsetSum_smul_Lp_mem_Icc [IsProbabilityMeasure P]
-    (ha : ∀ i, AEStronglyMeasurable (a i) P) (hs : s ≠ ∞) (t : Finset ι) (f : ι → Lp E s μ) :
-    eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P ∈ Set.Icc
-      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (min p s) P) s μ)
-      (eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) (max p s) P) s μ) :=
-  ⟨(eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp ha (min_le_right p s) hs t f).trans
-      (eLpNorm_le_eLpNorm_of_exponent_le (min_le_left _ _)),
-    (eLpNorm_le_eLpNorm_of_exponent_le (le_max_left p s)).trans
-      (eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm ha (le_max_right _ _) hs t f)⟩
-
 variable [Fintype ι] [SFinite P]
 
 /-- **Fubini's theorem for random sums in a Bochner space.** At a common finite exponent `s`,
@@ -140,8 +71,8 @@ theorem eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm (ha : ∀ i, AEStronglyMeasurable
     (hs : s ≠ ∞) (f : ι → Lp E s μ) :
     eLpNorm (fun ω ↦ ∑ i, a i ω • f i) s P =
       eLpNorm (fun t ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f i t) s P) s μ :=
-  (eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm ha le_rfl hs _ f).antisymm
-    (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp ha le_rfl hs _ f)
+  (eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm Finset.univ (fun i _ ↦ ha i) le_rfl hs f).antisymm
+    (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp Finset.univ (fun i _ ↦ ha i) le_rfl hs f)
 
 /-- A moment comparison for finite sums in a normed space passes to its Bochner `Lˢ` space
 with the same constant when `p ≤ s ≤ q` and `s < ∞`. The coefficients need not be independent,
@@ -154,12 +85,14 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, AEStronglyMeasurable (a i)
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • f i) p P :=
   calc
     _ ≤ eLpNorm (fun t ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f i t) q P) s μ :=
-      eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm ha hsq hs _ f
+      eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm Finset.univ (fun i _ ↦ ha i) hsq hs f
     _ ≤ C * eLpNorm (fun t ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f i t) p P) s μ :=
       eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s
-        (aestronglyMeasurable_finsetSum_smul_Lp ha _ f).eLpNorm_prod_right
+        (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+          (ha i).comp_snd.smul (Lp.aestronglyMeasurable (f i)).comp_fst).eLpNorm_prod_right
         (.of_forall fun t ↦ by simpa only [eNorm_eq_self] using h (fun i ↦ f i t))
-    _ ≤ _ := mul_le_mul_right (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp ha hps hs _ f) C
+    _ ≤ _ := mul_le_mul_right (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp
+      Finset.univ (fun i _ ↦ ha i) hps hs f) C
 
 end NormedRing
 

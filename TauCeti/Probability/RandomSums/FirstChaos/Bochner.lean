@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
-import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.Probability.RandomSums.Bochner
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 
 /-!
 # Interchanging completed coefficient spaces with Bochner spaces
@@ -42,16 +41,6 @@ namespace TauCeti
 variable {ι Ω T 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {P : Measure Ω} {μ : Measure T} {p s : ℝ≥0∞} [Fact (1 ≤ p)]
-
-private theorem firstChaos.synthesis_eq_lsum (a : ι → Lp 𝕜 p P) :
-    synthesis a (E := E) = Finsupp.lsum 𝕜 fun i ↦ (chaosTerm a i).toLinearMap :=
-  Finsupp.lhom_ext fun i x ↦ by simp
-
-private theorem eNorm_sum_chaosTerm (a : ι → Lp 𝕜 p P) (t : Finset ι) (f : ι → E) :
-    ‖∑ i ∈ t, chaosTerm a i (f i)‖ₑ = eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P := by
-  rw [← Submodule.eNorm_coe, Submodule.coe_sum]
-  simp only [coe_chaosTerm, Lp.eNorm_def,
-    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t a f)]
 
 variable [Fact (1 ≤ s)]
 
@@ -89,8 +78,8 @@ private theorem norm_synthesis_bounds (a : ι → Lp 𝕜 p P) (hs : s ≠ ∞)
   have hx : ‖X‖ₑ ∈ Set.Icc (N (min p s)) (N (max p s)) := by
     simp only [X, firstChaos.synthesis_eq_lsum, Finsupp.lsum_apply, Finsupp.sum,
       ContinuousLinearMap.coe_coe, eNorm_sum_chaosTerm]
-    exact eLpNorm_finsetSum_smul_Lp_mem_Icc (fun i ↦ Lp.aestronglyMeasurable (a i))
-      hs b.support b
+    exact eLpNorm_finsetSum_smul_Lp_mem_Icc b.support
+      (fun i _ ↦ Lp.aestronglyMeasurable (a i)) hs b
   have hy : ‖Y‖ₑ = N p := by
     simp only [Y, Finsupp.lsum_apply, Finsupp.sum, ContinuousLinearMap.coe_coe,
       compLpL_apply, eNorm_sum_compLp_chaosTerm]
