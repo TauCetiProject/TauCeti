@@ -339,12 +339,8 @@ theorem lastColorIdempotent_mul_e {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
 theorem lastColorIdempotent_mul_lastColorIdempotent {n : ℕ} (i j : I) :
     lastColorIdempotent P n i * lastColorIdempotent P n j =
       if i = j then lastColorIdempotent P n i else 0 := by
-  simp only [lastColorIdempotent, ← map_mul, e_mul_e]
-  by_cases hij : i = j
-  · subst j
-    simp
-  · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
-    simp [hij, h]
+  rw [lastColorIdempotent_def P n i, lastColorIdempotent_def P n j, ← map_mul, e_const_mul_e_const]
+  split_ifs <;> simp only [map_zero]
 
 /-- A last-colour idempotent squares to itself. -/
 theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
@@ -354,10 +350,7 @@ theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i :
 /-- The last-colour idempotents sum to the unit. -/
 theorem sum_lastColorIdempotent (P : Parameters A k) (n : ℕ) :
     ∑ i, lastColorIdempotent P n i = 1 := by
-  apply eq_of_forall_e_mul_eq
-  intro s
-  simp only [Finset.mul_sum, e_mul_lastColorIdempotent, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, mul_one]
+  simp only [lastColorIdempotent_def, ← map_sum, sum_e_const, map_one]
 
 /-- A last-colour idempotent commutes with elements placed on the initial strands. -/
 theorem commute_lastColorIdempotent_blockMap {n : ℕ} (i : I) (z : QuiverHeckeAlgebra P n) :

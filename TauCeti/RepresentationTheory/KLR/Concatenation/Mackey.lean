@@ -134,12 +134,9 @@ theorem singletonShuffleColorIdempotent_mul_singletonShuffleColorIdempotent {n :
       if i = j then singletonShuffleColorIdempotent P r i else 0 := by
   apply concat_injective P n 1
   rw [map_mul, concat_singletonShuffleColorIdempotent, concat_singletonShuffleColorIdempotent,
-    ← map_mul, e_mul_e, apply_ite (concat P n 1)]
-  by_cases hij : i = j
-  · subst j
-    simp
-  · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
-    simp [hij, h]
+    ← map_mul, e_const_mul_e_const, apply_ite (concat P n 1),
+    concat_singletonShuffleColorIdempotent, map_zero,
+    apply_ite (blockMap P r 1 (n + 1) (by omega)), map_zero]
 
 /-- The strand-colour selector in shuffle coefficients is idempotent. -/
 theorem isIdempotentElem_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : I) :
@@ -151,11 +148,8 @@ theorem isIdempotentElem_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n +
 theorem sum_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) :
     ∑ i, singletonShuffleColorIdempotent P r i = 1 := by
   apply concat_injective P n 1
-  apply eq_of_forall_e_mul_eq
-  intro s
-  simp only [map_sum, map_one, concat_singletonShuffleColorIdempotent,
-    blockMap_e_const_eq_diagonal, Finset.mul_sum, e_mul_diagonal, ite_smul, one_smul,
-    zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one]
+  simp only [map_sum, map_one, concat_singletonShuffleColorIdempotent]
+  rw [← map_sum, sum_e_const, map_one]
 
 /-- The last coefficient projector concatenates to the last-colour idempotent. -/
 theorem concat_singletonShuffleColorIdempotent_last {n : ℕ} (i : I) :
