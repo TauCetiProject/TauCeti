@@ -16,6 +16,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
 import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
+import TauCeti.LinearAlgebra.LinearMap.Segment
 
 /-!
 # The equivariant index of a quantization of the cut-off external product
@@ -102,8 +103,8 @@ equivariant quantization of `A_χ`.
   are cut-off external products of the same normalized factors, up to positive rescaling, for two
   conic cutoffs and two choices of the functions in the ratios have the same equivariant index.
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`:
-  the equivariant index of a quantization of `A_χ(a, a†, b, b†)` is invariant under straight-line
-  homotopies of elliptic symbols in `a` and `b`.
+  the equivariant index of a quantization of a positive multiple of `A_χ(a, a†, b, b†)` is invariant
+  under straight-line homotopies of elliptic symbols in `a` and `b`.
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_eq_smul_sectionSymbolPolarFactor`: it does not
   change when positive multiples of `a` and `b` are replaced by positive multiples of their polar
   factors.
@@ -434,9 +435,10 @@ straight-line homotopies of its factors.** On compact `M₁` and `M₂`, let `q�
 `τ ∈ [0, 1]`; no normalization of the factors is assumed. In the setting of
 `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol`, if `P`
 and `R` are equivariant elliptic classical pseudodifferential operators of order `m ≥ 0` with
-principal symbols `A_{χ₀}(a₀, a₀†, b₀, b₀†)`, with cutoffs read with `q₁`, `q₂`, and
-`A_{χ₁}(a₁, a₁†, b₁, b₁†)`, with cutoffs read with `q₁'`, `q₂'`, then `P` and `R` have the same
-equivariant index. -/
+principal symbols `s₀ A_{χ₀}(a₀, a₀†, b₀, b₀†)`, with cutoffs read with `q₁`, `q₂`, and
+`s₁ A_{χ₁}(a₁, a₁†, b₁, b₁†)`, with cutoffs read with `q₁'`, `q₂'`, for functions `s₀` and `s₁`
+positive at nonzero covectors of `M₁ × M₂`, then `P` and `R` have the same equivariant index. The
+functions `s₀` and `s₁` allow for operators whose order is not that of the factors. -/
 theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
     (χ₀ χ₁ : ConicCutoff)
     {q₁ q₁' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
@@ -450,7 +452,9 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangen
     (ha : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 →
       Function.Bijective ((1 - τ : ℂ) • a₀ x ξ + (τ : ℂ) • a₁ x ξ))
     (hb : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ y η, η ≠ 0 →
-      Function.Bijective ((1 - τ : ℂ) • b₀ y η + (τ : ℂ) • b₁ y η)) {m : ℝ} (hm : 0 ≤ m)
+      Function.Bijective ((1 - τ : ℂ) • b₀ y η + (τ : ℂ) • b₁ y η))
+    {s₀ s₁ : (p : M₁ × M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) → ℝ}
+    (hs₀ : ∀ p ζ, ζ ≠ 0 → 0 < s₀ p ζ) (hs₁ : ∀ p ζ, ζ ≠ 0 → 0 < s₁ p ζ) {m : ℝ} (hm : 0 ≤ m)
     {P R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
@@ -460,13 +464,13 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangen
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hR : R ∈ sectionClassicalPseudodifferentialOperators m) (hRe : IsSectionClassicalElliptic m R)
     (hPA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m P p ζ =
-      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+      (s₀ p ζ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ
         sectionExternalProductCotangentSymbol χ₀ q₁ q₂ a₀ (sectionSymbolAdjoint V₀ V₁ a₀) b₀
-          (sectionSymbolAdjoint W₀ W₁ b₀) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+          (sectionSymbolAdjoint W₀ W₁ b₀) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap))
     (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R p ζ =
-      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+      (s₁ p ζ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ
         sectionExternalProductCotangentSymbol χ₁ q₁' q₂' a₁ (sectionSymbolAdjoint V₀ V₁ a₁) b₁
-          (sectionSymbolAdjoint W₀ W₁ b₁) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)
+          (sectionSymbolAdjoint W₀ W₁ b₁) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap))
     (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
@@ -491,9 +495,12 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangen
   refine sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β'
     hφ hθφ hm Φ Ψ hμG hP hPe hR hRe hΦ hPG hRG hcE hcF fun τ hτ p ζ hζ ↦ ?_
   rw [hPA p ζ hζ, hRA p ζ hζ]
-  exact bijective_smul_add_smul_toProd_symm_comp_comp_toProd
-    (bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint χ₀ χ₁ hq₁0 hq₂0 hq₁pos
-      hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos ha hb hτ hζ)
+  -- Positive multiples of the ends of a segment of bijective maps are joined by such a segment.
+  exact LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc
+    (fun σ hσ ↦ bijective_smul_add_smul_toProd_symm_comp_comp_toProd
+      (bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint χ₀ χ₁ hq₁0 hq₂0 hq₁pos
+        hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos ha hb hσ hζ)) hτ (hs₀ p ζ hζ).le (hs₁ p ζ hζ).le
+    (convex_Ioi (0 : ℝ) (hs₀ p ζ hζ) (hs₁ p ζ hζ) (sub_nonneg.2 hτ.2) hτ.1 (sub_add_cancel 1 τ))
 
 /-- **Normalizing the factors of a quantized cut-off external product by their polar factors keeps
 its equivariant index.** Let `a : E₀ → E₁` and `b : F₀ → F₁` be bijective at nonzero covectors,
@@ -566,7 +573,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_eq_smul_sectionSymbolPolarFact
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm Φ Ψ
         hμG hR hRe hΦ hRG hcE hcF :=
   sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint χ₀ χ₁
-    hq₁0 hq₂0 hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos
+    hq₁0 hq₂0 hq₁pos hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos (a₀ := a₀) (a₁ := a₁) (b₀ := b₀) (b₁ := b₁)
     (fun τ hτ x ξ hξ ↦ by
       rw [ha₀ x ξ hξ, ha₁ x ξ hξ]
       exact bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor hξ (ha x ξ hξ) (hr₁ x ξ hξ)
@@ -575,7 +582,9 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_eq_smul_sectionSymbolPolarFact
       rw [hb₀ y η hη, hb₁ y η hη]
       exact bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor hη (hb y η hη) (hr₂ y η hη)
         (hw₂ y η hη) hτ)
-    hm hP hPe hR hRe hPA hRA hΦ hPG hRG hcE hcF
+    (s₀ := 1) (s₁ := 1) (fun _ _ _ ↦ one_pos) (fun _ _ _ ↦ one_pos) hm hP hPe hR hRe
+    (fun p ζ hζ ↦ by simpa using hPA p ζ hζ) (fun p ζ hζ ↦ by simpa using hRA p ζ hζ) hΦ hPG hRG
+    hcE hcF
 
 /-! ### Comparison through the uncut external product
 

@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
+import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
+import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.LeftRightLim
+
+/-!
+# Pairs and sums of càdlàg paths
+
+Two half-line càdlàg paths `x` in `E` and `y` in `F` form the càdlàg path
+`TauCeti.Cadlag.prodMk x y` in `E × F`, which is `t ↦ (x t, y t)`. The J1 topology on the paths in
+`E × F` is finer than the product topology on pairs of paths: the coordinates of a path can be
+aligned with those of a limit by different time changes, whereas the path itself needs a common one.
+
+The pair `prodMk x y` is a J1-continuous function of `x` and `y` at `(x, y)` exactly when `x` and
+`y` have no common jump time, that is, are never discontinuous at the same time
+(`TauCeti.Cadlag.continuousAt_prodMk_iff`). The same criterion holds for the pointwise sum of two
+paths in an extended metric space with a continuous cancellative addition, for instance real paths
+(`TauCeti.Cadlag.continuousAt_ofFun_add_iff`). So addition of real càdlàg paths is not continuous:
+if `x i → x` and `y i → y`, but the paths `x i` and `y i` jump at slightly different times near a
+common jump time of `x` and `y`, the sums make two jumps there, where the sum of the limits makes at
+most one.
+
+## Main declarations
+
+* `Continuous.continuousAt_cadlagMap_prodMk_iff`: for a continuous `φ : E × F → G` that is
+  injective in each variable up to inseparability, the path `t ↦ φ (x t, y t)` depends
+  continuously on the paths at `(x, y)` if and only if they have no common jump time.
+* `TauCeti.Cadlag.continuousAt_prodMk_iff`: the case of pairs.
+* `TauCeti.Cadlag.continuousAt_ofFun_mul_iff`, `TauCeti.Cadlag.continuousAt_ofFun_add_iff`: the case
+  of pointwise products and sums, for a continuous cancellative operation on a separated space.
+
+## References
+
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
+  Problem 12.2, p. 137, for the discontinuity of addition.
+-/
+
+public section
+
+open Filter Function Set Topology
+open scoped NNReal
+
+namespace TauCeti.Cadlag
+
+variable {E F : Type*} [PseudoEMetricSpace E] [PseudoEMetricSpace F]
+
+/-- If two paths have no common jump time, pairing of paths is J1-continuous at them. -/
+private theorem continuousAt_prodMk {x : Cadlag E} {y : Cadlag F}
+    (h : ∀ t, ContinuousAt x t ∨ ContinuousAt y t) :
+    ContinuousAt (fun p : Cadlag E × Cadlag F ↦ prodMk p.1 p.2) (x, y) := by
+  classical
+  obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (continuousAt_fst (p := (x, y)))
+  obtain ⟨s, hs, hy⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (continuousAt_snd (p := (x, y)))
+  refine (nhds_basis_logSlope _).tendsto_right_iff.2 fun ⟨T, ε⟩ hε ↦ ?_
+  obtain ⟨d, hd, hdε⟩ := exists_between hε
+  obtain ⟨c, hc, hcd⟩ := exists_between hd
+  -- At each of the finitely many large jumps, follow the time change of the path that jumps.
+  let f (p : Cadlag E × Cadlag F) (t : ℝ≥0) : ℝ≥0 := if ContinuousAt x t then s p t else r p t
+  have hlim {q : Cadlag E × Cadlag F → ℝ≥0 ≃o ℝ≥0}
+      (hq : TendstoUniformly (fun p ↦ ⇑(q p).symm) id (𝓝 (x, y))) (t : ℝ≥0) :
+      Tendsto (fun p ↦ q p t) (𝓝 (x, y)) (𝓝 t) :=
+    Uniform.tendsto_nhds_left.2 <| by
+      simpa [comp_def] using (tendstoUniformly_iff_tendsto.1 hq).comp
+        (tendsto_id.prodMk (tendsto_top (f := fun p ↦ q p t)))
+  have hf (t : ℝ≥0) : Tendsto (fun p ↦ f p t) (𝓝 (x, y)) (𝓝 t) := by
+    by_cases ht : ContinuousAt x t
+    · simpa [f, ht] using hlim hs t
+    · simpa [f, ht] using hlim hr t
+  have hfin := (x.isCadlag.finite_setOf_edist_leftLim_gt hc T).union
+    (y.isCadlag.finite_setOf_edist_leftLim_gt hc T)
+  obtain ⟨m, hm, hmf⟩ := hfin.toFinset.exists_tendsto_logSlope_eventually_eqOn (f := f)
+    (l := 𝓝 (x, y)) (.of_forall fun p ↦ by simp [f, ← bot_eq_zero']) fun t _ ↦ hf t
+  rw [Finite.coe_toFinset] at hmf
+  have hm' := OrderIso.tendstoLocallyUniformly_of_tendsto_logSlope hm
+  have hxm : ∀ᶠ p in 𝓝 (x, y), ∀ t ≤ T, edist (p.1 (m p t)) (x t) < d := by
+    refine hx.eventually_forall_edist_cadlag_lt hr.tendstoLocallyUniformly hm' hcd
+      fun t ht hxt hjump ↦ hmf.mono fun p hp ↦ ?_
+    simpa only [f, ite_eq_right hxt] using hp (.inl ⟨ht, hjump⟩)
+  have hym : ∀ᶠ p in 𝓝 (x, y), ∀ t ≤ T, edist (p.2 (m p t)) (y t) < d := by
+    refine hy.eventually_forall_edist_cadlag_lt hs.tendstoLocallyUniformly hm' hcd
+      fun t ht hyt hjump ↦ hmf.mono fun p hp ↦ ?_
+    simpa only [f, ite_eq_left ((h t).resolve_right hyt)] using hp (.inr ⟨ht, hjump⟩)
+  filter_upwards [hm.eventually_lt_const hε, hxm, hym] with p hmp hxp hyp
+  refine ⟨m p, hmp, (iSup₂_le fun t ht ↦ ?_).trans_lt hdε⟩
+  rw [prodMk_apply, prodMk_apply, Prod.edist_eq]
+  exact max_le (hxp t ht).le (hyp t ht).le
+
+/-- **Functions of two paths.** Let `φ : E × F → G` be continuous and, up to inseparability,
+injective in each variable. The path `t ↦ φ (x t, y t)` is a J1-continuous function of the pair of
+paths at `(x, y)` if and only if, at every time, `x` or `y` is continuous. The hypotheses on
+injectivity are only needed for the direct implication. -/
+theorem _root_.Continuous.continuousAt_cadlagMap_prodMk_iff {G : Type*} [PseudoEMetricSpace G]
+    {φ : E × F → G} (hφ : Continuous φ)
+    (hl : ∀ e e' f, Inseparable (φ (e, f)) (φ (e', f)) → Inseparable e e')
+    (hr : ∀ e f f', Inseparable (φ (e, f)) (φ (e, f')) → Inseparable f f')
+    {x : Cadlag E} {y : Cadlag F} :
+    ContinuousAt (fun p : Cadlag E × Cadlag F ↦ map φ (prodMk p.1 p.2)) (x, y) ↔
+      ∀ t, ContinuousAt x t ∨ ContinuousAt y t := by
+  refine ⟨fun h t ↦ ?_, fun h ↦ hφ.cadlagMap.continuousAt.comp (continuousAt_prodMk h)⟩
+  by_contra! hxy
+  obtain ⟨hx, hy⟩ := hxy
+  refine hy (continuousAt_eval_iff.1 fun B hB ↦ ?_)
+  have hlim : Tendsto (map φ (prodMk x y)) (𝓝[<] t) (𝓝 (φ (leftLim x t, leftLim y t))) := by
+    simpa only [coe_map _ hφ, comp_def, prodMk_apply] using (hφ.tendsto _).comp
+      ((x.isCadlag.tendsto_nhdsLT_leftLim t).prodMk_nhds (y.isCadlag.tendsto_nhdsLT_leftLim t))
+  -- For `y'` close to `y`, the value `φ (x t, y' t)` is close to the left limit or to the value at
+  -- `t` of the path `φ (x, y)`. Both are separated from `φ (x t, leftLim y t)`, so `y' t` cannot be
+  -- close to `leftLim y t`, and has to be close to `y t`.
+  have hsep₁ : Disjoint (𝓝 (φ (x t, leftLim y t))) (𝓝 (leftLim (map φ (prodMk x y)) t)) := by
+    have : (𝓝[<] t).NeBot :=
+      nhdsLT_neBot_of_exists_lt ⟨0, pos_iff_ne_zero.2 fun h ↦ hx (h ▸ x.continuousAt_zero)⟩
+    rw [disjoint_nhds_nhds_iff_not_inseparable]
+    exact fun h ↦ hx (x.isCadlag.inseparable_leftLim_iff.1 (hl _ _ _
+      (h.trans hlim.inseparable_leftLim).symm))
+  have hsep₂ : Disjoint (𝓝 (φ (x t, leftLim y t))) (𝓝 (map φ (prodMk x y) t)) := by
+    rw [disjoint_nhds_nhds_iff_not_inseparable, map_apply _ hφ, prodMk_apply]
+    exact fun h ↦ hy (y.isCadlag.inseparable_leftLim_iff.1 (hr _ _ _ h))
+  obtain ⟨V, hV, U, hU, hVU⟩ := Filter.disjoint_iff.1 (hsep₁.sup_right hsep₂)
+  have hW : (fun f ↦ φ (x t, f)) ⁻¹' V ∪ B ∈ 𝓝 (leftLim y t) :=
+    mem_of_superset ((hφ.comp (.prodMk_right (x t))).continuousAt hV) subset_union_left
+  have hy' : ∀ᶠ y' : Cadlag F in 𝓝 y, y' t ∈ (fun f ↦ φ (x t, f)) ⁻¹' V ∪ B :=
+    (Continuous.prodMk_left t).continuousAt.eventually
+      (eventually_nhds_apply_mem hW (mem_of_superset hB subset_union_right))
+  have hφy' : ∀ᶠ y' : Cadlag F in 𝓝 y, map φ (prodMk x y') t ∈ U :=
+    ((Continuous.prodMk_left t).continuousAt.eventually
+      (eventually_nhds_apply_mem hU.1 hU.2)).filter_mono
+        (h.comp (Continuous.prodMk_right x).continuousAt)
+  refine mem_map.2 ?_
+  filter_upwards [hy', hφy'] with y' h₁ h₂
+  rw [map_apply _ hφ, prodMk_apply] at h₂
+  exact h₁.resolve_left fun h₁ ↦ hVU.le_bot ⟨h₁, h₂⟩
+
+/-- **Pairs of paths.** The path `t ↦ (x t, y t)` is a J1-continuous function of the pair of paths
+at `(x, y)` if and only if, at every time, `x` or `y` is continuous. -/
+theorem continuousAt_prodMk_iff {x : Cadlag E} {y : Cadlag F} :
+    ContinuousAt (fun p : Cadlag E × Cadlag F ↦ prodMk p.1 p.2) (x, y) ↔
+      ∀ t, ContinuousAt x t ∨ ContinuousAt y t := by
+  simpa only [map_id] using
+    (continuous_id (X := E × F)).continuousAt_cadlagMap_prodMk_iff (x := x) (y := y)
+      (fun _ _ _ h ↦ h.map continuous_fst) fun _ _ _ h ↦ h.map continuous_snd
+
+/-- **Products of paths.** In an extended metric space with a continuous cancellative
+multiplication, the pointwise product of two paths is a J1-continuous function of the pair of paths
+at `(x, y)` if and only if, at every time, `x` or `y` is continuous. -/
+@[to_additive /-- **Sums of paths.** In an extended metric space with a continuous cancellative
+addition, such as `ℝ`, the pointwise sum of two paths is a J1-continuous function of the pair of
+paths at `(x, y)` if and only if, at every time, `x` or `y` is continuous. -/]
+theorem continuousAt_ofFun_mul_iff {M : Type*} [EMetricSpace M] [Mul M] [IsCancelMul M]
+    [ContinuousMul M] {x y : Cadlag M} :
+    ContinuousAt (fun p : Cadlag M × Cadlag M ↦ ofFun (⇑p.1 * ⇑p.2)) (x, y) ↔
+      ∀ t, ContinuousAt x t ∨ ContinuousAt y t := by
+  simpa only [map_eq_ofFun, comp_def, prodMk_apply, Pi.mul_def] using
+    (continuous_mul (M := M)).continuousAt_cadlagMap_prodMk_iff (x := x) (y := y)
+      (fun _ _ _ h ↦ .of_eq (mul_right_cancel h.eq)) fun _ _ _ h ↦ .of_eq (mul_left_cancel h.eq)
+
+end TauCeti.Cadlag

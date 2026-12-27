@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # The action of the middle group on splittings
@@ -110,11 +111,10 @@ theorem mem_orbit_iff_isConj {t s : S.Splitting} :
   refine ⟨?_, fun ⟨n, hn⟩ ↦ ⟨S.inl n, hn⟩⟩
   rintro ⟨γ, rfl⟩
   -- Factor `γ` through the kernel and the image of `s`.
-  have hγ : γ * (s (S.rightHom γ))⁻¹ ∈ S.rightHom.ker := by simp
-  rw [← S.range_inl_eq_ker_rightHom] at hγ
-  obtain ⟨n, hn⟩ := hγ
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (s.rightHom_splitting (S.rightHom γ)).symm
   refine ⟨n, ?_⟩
-  rw [hn, mul_smul, ← map_inv, smul_self]
+  change S.inl n • s = γ • s
+  rw [hn, mul_smul, smul_self]
 
 /-- A splitting is `N`-conjugate to each of its translates by elements of `E`. -/
 theorem isConj_smul (γ : E) (s : S.Splitting) : S.IsConj (γ • s) s :=

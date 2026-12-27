@@ -130,21 +130,21 @@ theorem Splitting.semidirectProductMulEquiv_symm_comp_toMonoidHom (s : S.Splitti
       SemidirectProduct.inr :=
   MonoidHom.ext s.semidirectProductMulEquiv_symm_splitting
 
+/-- The image of a section is a right transversal of the included kernel. -/
+theorem Section.isComplement_range (σ : S.Section) :
+    Subgroup.IsComplement (S.inl.range : Set E) (Set.range σ) := by
+  rw [S.range_inl_eq_ker_rightHom, Subgroup.isComplement_iff_existsUnique_mul_inv_mem]
+  intro e
+  refine ⟨⟨σ (S.rightHom e), Set.mem_range_self _⟩, by simp, ?_⟩
+  rintro ⟨_, g, rfl⟩ hg
+  have he : S.rightHom e = g := by simpa [mul_inv_eq_one] using hg
+  exact Subtype.ext (congrArg σ he.symm)
+
 /-- The range of a splitting is a complement of the included kernel. -/
 theorem Splitting.isComplement'_range (s : S.Splitting) :
-    S.inl.range.IsComplement' s.toMonoidHom.range := by
-  apply Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
-  · rw [disjoint_iff_inf_le]
-    rintro x ⟨hx, g, rfl⟩
-    have hg : g = 1 := by
-      simpa using (S.range_inl_eq_ker_rightHom ▸ hx : s g ∈ S.rightHom.ker)
-    simp [hg]
-  · apply Set.eq_univ_iff_forall.mpr
-    intro e
-    refine ⟨e * (s (S.rightHom e))⁻¹, ?_, s (S.rightHom e), ⟨_, rfl⟩, ?_⟩
-    · rw [S.range_inl_eq_ker_rightHom]
-      simp
-    · simp
+    S.inl.range.IsComplement' s.toMonoidHom.range :=
+  -- The underlying set of the homomorphism range is the range of the section.
+  s.toSection.isComplement_range
 
 /-- Two splittings with the same range are equal. -/
 theorem Splitting.eq_of_range_eq (s t : S.Splitting)
@@ -164,14 +164,13 @@ theorem Splitting.rightHom_comp_eq_comp_rightHom (s : S.Splitting) {FN : N →* 
     (hs : s.toMonoidHom.comp FG = FE.comp s.toMonoidHom) :
     S.rightHom.comp FE = FG.comp S.rightHom := by
   ext e
-  obtain ⟨n, hn⟩ : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, s.rightHom_splitting,
-      mul_inv_cancel]
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := e) (e' := s (S.rightHom e))
+    (s.rightHom_splitting _).symm
   have he : FE e = S.inl (FN n) * s (FG (S.rightHom e)) := by
     have h₁ : FE (S.inl n) = S.inl (FN n) := (DFunLike.congr_fun hinl n).symm
     have h₂ : FE (s (S.rightHom e)) = s (FG (S.rightHom e)) :=
       (DFunLike.congr_fun hs (S.rightHom e)).symm
-    rw [← h₁, ← h₂, ← map_mul, hn, inv_mul_cancel_right]
+    rw [← h₁, ← h₂, ← map_mul, ← hn]
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, he, map_mul, S.rightHom_inl, one_mul,
     s.rightHom_splitting]
 
