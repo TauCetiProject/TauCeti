@@ -68,6 +68,9 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_isUnit_fst`: `[b/a] = 1` when `a` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_fst_sub`,
   `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_snd_sub`: near-unit pairs have trivial symbol.
+* `Ideal.IsMennickeSymbol.map_eq_pow_of_snd_eq_pow`: `[bⁿ/a] = [b/a]ⁿ`.
+* `Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`: `[b/a]ⁿ = 1` when `bⁿ ≡ 1`
+  modulo `a`.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
@@ -340,6 +343,31 @@ theorem map_eq_one_of_dvd_snd_sub (hs : IsMennickeSymbol s) {p : MennickePair I}
   refine hs.map_eq_one_of_dvd_fst_sub isUnit_one ⟨-↑u⁻¹, ?_⟩
   simp only [MennickePair.shiftSnd_fst, MennickePair.shiftSnd_snd]
   linear_combination (1 - p.fst) * u.inv_mul + (↑u⁻¹ : A) * hk
+
+/-- Powers of the second entry: `[bⁿ/a] = [b/a]ⁿ`. For `n = 0` both sides are `1`. -/
+theorem map_eq_pow_of_snd_eq_pow (hs : IsMennickeSymbol s) {p q : MennickePair I} {n : ℕ}
+    (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd ^ n) : s q = s p ^ n := by
+  induction n generalizing q with
+  | zero =>
+    rw [pow_zero] at hsnd ⊢
+    exact hs.map_eq_one_of_dvd_snd_sub isUnit_one (by simp [hsnd])
+  | succ n ih =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [zero_add, pow_one, MennickePair.ext hfst (hsnd.trans (pow_one _))]
+    let r : MennickePair I := ⟨p.fst, p.snd ^ n, p.fst_sub_one_mem,
+      I.pow_mem_of_mem p.snd_mem n (Nat.pos_of_ne_zero hn), p.isCoprime.pow_right⟩
+    rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := r) (p₂ := p) hfst.symm hfst.symm
+      (hsnd.trans (pow_succ _ _)), ih (q := r) rfl rfl, pow_succ]
+
+/-- If `bⁿ ≡ 1` modulo `a`, then `[b/a]ⁿ = 1`: a symbol with denominator `a` is killed by the order
+of its numerator in `(A ⧸ a)ˣ`. -/
+theorem pow_eq_one_of_dvd_snd_pow_sub_one (hs : IsMennickeSymbol s) {p : MennickePair I} {n : ℕ}
+    (hdvd : p.fst ∣ p.snd ^ n - 1) : s p ^ n = 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact pow_zero _
+  rw [← hs.map_eq_pow_of_snd_eq_pow (p := p) (q := ⟨p.fst, p.snd ^ n, p.fst_sub_one_mem,
+    I.pow_mem_of_mem p.snd_mem n (Nat.pos_of_ne_zero hn), p.isCoprime.pow_right⟩) rfl rfl]
+  exact hs.map_eq_one_of_dvd_snd_sub isUnit_one hdvd
 
 /-- `[b/a] [c/a] = 1` for admissible pairs `(a, b)` and `(a, c)` such that `a d - b c` is a unit
 for some `d`. -/

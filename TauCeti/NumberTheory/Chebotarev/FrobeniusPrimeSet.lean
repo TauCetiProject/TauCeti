@@ -53,6 +53,8 @@ existential is what keeps the fibres free of them.
   Frobenius at *some* prime of `𝓞 L` above `𝔭`; by
   `NumberField.Chebotarev.exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk`, a conjugate of
   `σ` is one at *every* prime above `𝔭`.
+* `NumberField.Chebotarev.mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt`: in an abelian
+  extension, a Frobenius `τ` above `𝔭` puts `𝔭` in the fibre of `[σ]` exactly when `τ = σ`.
 * `NumberField.Chebotarev.frobeniusPrimeSet_map_autCongr`: equivariance — an isomorphism
   `e : L ≃ₐ[K] L'` of extensions of `K` matches the fibre of `C` in `L` with the fibre in `L'` of
   the image of `C` under the induced isomorphism `AlgEquiv.autCongr e` of Galois groups.
@@ -192,6 +194,21 @@ theorem mem_frobeniusPrimeSet_mk_iff_exists_isArithFrobAt {𝔭 : HeightOneSpect
       ∃ Q : 𝔭.asIdeal.primesOver (𝓞 L), IsArithFrobAt (𝓞 K) σ Q.val :=
   ⟨exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk, fun ⟨Q, hσ⟩ ↦
     mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q.val hσ⟩
+
+/-- **Membership in an abelian extension.** If `Gal(L/K)` is commutative and `τ` is an arithmetic
+Frobenius at a prime of `𝓞 L` above an unramified `𝔭`, then `𝔭` lies in the fibre of the class of
+`σ` exactly when `τ = σ`. -/
+theorem mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt [IsMulCommutative (L ≃ₐ[K] L)]
+    {𝔭 : HeightOneSpectrum (𝓞 K)}
+    (hur : ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver 𝔭.asIdeal],
+      Algebra.IsUnramifiedAt (𝓞 K) Q)
+    (Q : Ideal (𝓞 L)) [Q.LiesOver 𝔭.asIdeal] {σ τ : L ≃ₐ[K] L}
+    (hτ : IsArithFrobAt (𝓞 K) τ Q) :
+    𝔭 ∈ frobeniusPrimeSet K L (ConjClasses.mk σ) ↔ τ = σ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q hτ⟩
+  obtain ⟨c, hc⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp
+    ((artinSymbol_eq_mk_of_isArithFrobAt 𝔭.asIdeal hur Q τ hτ).symm.trans h.2))
+  rwa [mul_comm' c τ, mul_inv_cancel_right] at hc
 
 section IsoOfExtensions
 

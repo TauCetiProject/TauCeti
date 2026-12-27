@@ -33,6 +33,8 @@ the residue field; this is the character whose powers Stickelberger's congruence
   proper ideal `P` with `N P` prime to `n` are equal.
 * `Ideal.rootsOfUnityEquivQuot`: reduction modulo `P` as an isomorphism between the `n`-th roots
   of unity of `𝓞 K` and those of `𝓞 K ⧸ P`.
+* `Ideal.pow_lcm_absNorm_sub_one_eq_one`: the units of `𝓞 K ⧸ P Q`, for distinct primes `P` and
+  `Q`, have exponent dividing the least common multiple of `N P - 1` and `N Q - 1`.
 * `Ideal.pow_absNorm_sub_one_div_mem_rootsOfUnity`: `u ^ ((N P - 1) / n)` is an `n`-th root of
   unity for every unit `u` of `𝓞 K ⧸ P`.
 * `Ideal.absNorm_sub_one_div_ne_zero`: the exponent `(N P - 1) / n` is positive.
@@ -116,6 +118,22 @@ theorem pow_absNorm_sub_one_eq_one (u : (𝓞 K ⧸ P)ˣ) : u ^ (absNorm P - 1) 
   let _ := Ideal.Quotient.field P
   rw [absNorm_eq_natCard, ← Nat.card_units]
   exact pow_card_eq_one'
+
+/-- **The exponent of the units modulo a product of two primes.** For distinct maximal ideals `P`
+and `Q` of `𝓞 K`, every unit of `𝓞 K ⧸ P Q` has order dividing the least common multiple of
+`N P - 1` and `N Q - 1`. -/
+theorem pow_lcm_absNorm_sub_one_eq_one {P Q : Ideal (𝓞 K)} [P.IsMaximal] [Q.IsMaximal]
+    (hPQ : P ≠ Q) (u : (𝓞 K ⧸ P * Q)ˣ) :
+    u ^ (absNorm P - 1).lcm (absNorm Q - 1) = 1 := by
+  -- By the Chinese remainder theorem the units modulo `P Q` are pairs of units modulo `P` and `Q`.
+  refine ((Units.mapEquiv (quotientMulEquivQuotientProd P Q
+    (isCoprime_of_isMaximal hPQ)).toMulEquiv).trans MulEquiv.prodUnits).injective ?_
+  rw [map_pow, map_one]
+  exact Prod.ext
+    (orderOf_dvd_iff_pow_eq_one.mp <| (orderOf_dvd_of_pow_eq_one
+      (pow_absNorm_sub_one_eq_one P _)).trans (Nat.dvd_lcm_left _ _))
+    (orderOf_dvd_iff_pow_eq_one.mp <| (orderOf_dvd_of_pow_eq_one
+      (pow_absNorm_sub_one_eq_one Q _)).trans (Nat.dvd_lcm_right _ _))
 
 /-- The absolute norm of a maximal ideal `P` satisfies `N P - 1 ≠ 0`: this is the number of units
 of the residue field `𝓞 K ⧸ P`. -/
