@@ -67,6 +67,20 @@ theorem mem_compl_thinPart_iff :
 
 end
 
+/-- For a monoid action, if the stabilizer of `x` is discrete, the thin part of some
+neighborhood of the identity misses `x`. -/
+theorem exists_notMem_thinPart_of_discreteTopology_stabilizer {G X : Type*}
+    [Monoid G] [MulAction G X] [TopologicalSpace G] (x : X)
+    [DiscreteTopology (stabilizerSubmonoid G x)] :
+    ∃ U ∈ 𝓝 (1 : G), x ∉ thinPart X U := by
+  have hd : IsDiscrete (stabilizerSubmonoid G x : Set G) :=
+    isDiscrete_iff_discreteTopology.mpr inferInstance
+  obtain ⟨U, hu, hU⟩ :=
+    nhds_inter_eq_singleton_of_mem_discrete hd (stabilizerSubmonoid G x).one_mem
+  refine ⟨U, hu, mem_compl_thinPart_iff.mpr fun g hg hx ↦ ?_⟩
+  have h : g ∈ U ∩ (stabilizerSubmonoid G x : Set G) := ⟨hg, hx⟩
+  rwa [hU, mem_singleton_iff] at h
+
 variable {G X : Type*} [Group G] [MulAction G X] {U : Set G} {x : X}
 
 open scoped Pointwise in
