@@ -29,6 +29,8 @@ finiteness condition nor that `P` is homogeneous.
 
 ## Main results
 
+* `TauCeti.OddPrimeSteenrodAlgebra.adjoin_insert_bockstein_image_reducedPower_ne_zero`: `β` and the
+  `P^i` with `i > 0` generate the algebra.
 * `TauCeti.OddPrimeSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P`
   are the sums of elements `β x` and `P^i x` with `i > 0` and `x ∈ P`, and the resulting induction
@@ -68,20 +70,25 @@ theorem reducedPower_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     reducedPower i ∈ augmentationIdeal p := by
   simp [hi]
 
+omit [Fact p.Prime] in
+/-- The Bockstein and the reduced powers of positive degree generate the mod `p` Steenrod
+algebra. -/
+theorem adjoin_insert_bockstein_image_reducedPower_ne_zero : Algebra.adjoin (ZMod p)
+    (insert bockstein (reducedPower '' {i | i ≠ 0}) : Set (OddPrimeSteenrodAlgebra p)) = ⊤ := by
+  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_insert_bockstein_range_reducedPower]
+  refine Algebra.adjoin_mono (Set.insert_subset (by simp) (Set.range_subset_iff.2 fun i ↦ ?_))
+  obtain rfl | hi := eq_or_ne i 0
+  · simp
+  · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi))
+
 /-- For the augmentation ideal `I` and a submodule `P`, the elements of `I • P` are the sums of
 elements `β x` and `P^i x` with `i > 0` and `x ∈ P`. -/
 theorem toAddSubgroup_augmentationIdeal_smul (P : Submodule (OddPrimeSteenrodAlgebra p) N) :
     (augmentationIdeal p • P).toAddSubgroup =
       AddSubgroup.closure ({y | ∃ x ∈ P, (bockstein : OddPrimeSteenrodAlgebra p) • x = y} ∪
         {y | ∃ i ≠ 0, ∃ x ∈ P, (reducedPower i : OddPrimeSteenrodAlgebra p) • x = y}) := by
-  have hS : Algebra.adjoin (ZMod p)
-      (insert bockstein (reducedPower '' {i | i ≠ 0}) : Set (OddPrimeSteenrodAlgebra p)) = ⊤ := by
-    rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_insert_bockstein_range_reducedPower]
-    refine Algebra.adjoin_mono (Set.insert_subset (by simp) (Set.range_subset_iff.2 fun i ↦ ?_))
-    obtain rfl | hi := eq_or_ne i 0
-    · simp
-    · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi))
-  refine (counit.toAddSubgroup_ker_smul hS (by simp +contextual) P).trans (congrArg _ ?_)
+  refine (counit.toAddSubgroup_ker_smul adjoin_insert_bockstein_image_reducedPower_ne_zero
+    (by simp +contextual) P).trans (congrArg _ ?_)
   ext y
   simp only [Set.mem_insert_iff, Set.mem_image, Set.mem_ofPred_eq, Set.mem_union]
   constructor
@@ -99,20 +106,10 @@ theorem augmentationIdeal_smul_induction_on {P : Submodule (OddPrimeSteenrodAlge
     (add : ∀ y z, motive y → motive z → motive (y + z))
     (bockstein_smul : ∀ x ∈ P, motive ((bockstein : OddPrimeSteenrodAlgebra p) • x))
     (reducedPower_smul : ∀ i ≠ 0, ∀ x ∈ P,
-      motive ((reducedPower i : OddPrimeSteenrodAlgebra p) • x)) : motive y := by
-  rw [← Submodule.mem_toAddSubgroup, toAddSubgroup_augmentationIdeal_smul] at hy
-  -- The generators are closed under negation, since `-(a • x) = a • (-x)`.
-  have mem : ∀ y ∈ ({y | ∃ x ∈ P, (bockstein : OddPrimeSteenrodAlgebra p) • x = y} ∪
-      {y | ∃ i ≠ 0, ∃ x ∈ P, (reducedPower i : OddPrimeSteenrodAlgebra p) • x = y}),
-      motive y ∧ motive (-y) := by
-    rintro _ (⟨x, hx, rfl⟩ | ⟨i, hi, x, hx, rfl⟩)
-    · exact ⟨bockstein_smul x hx, by simpa using bockstein_smul (-x) (P.neg_mem hx)⟩
-    · exact ⟨reducedPower_smul i hi x hx, by simpa using reducedPower_smul i hi (-x) (P.neg_mem hx)⟩
-  induction hy using AddSubgroup.closure_induction'' with
-  | mem y hy => exact (mem y hy).1
-  | neg_mem y hy => exact (mem y hy).2
-  | zero => simpa using bockstein_smul 0 P.zero_mem
-  | add y z _ _ hy hz => exact add y z hy hz
+      motive ((reducedPower i : OddPrimeSteenrodAlgebra p) • x)) : motive y :=
+  counit.ker_smul_induction_on adjoin_insert_bockstein_image_reducedPower_ne_zero
+    (by simp +contextual) hy (by simpa using bockstein_smul 0 P.zero_mem) add
+    (Set.forall_mem_insert.2 ⟨bockstein_smul, Set.forall_mem_image.2 reducedPower_smul⟩)
 
 /-- **Nakayama's lemma for modules over the mod `p` Steenrod algebra which are bounded below.** Let
 `N` be graded, such that `β` raises degrees by one, `P^i` raises them by `2 (p - 1) i`, and the

@@ -29,6 +29,8 @@ condition nor that `P` is homogeneous.
 
 ## Main results
 
+* `TauCeti.ModTwoSteenrodAlgebra.adjoin_image_steenrodSq_ne_zero`: the squares of positive degree
+  generate the algebra.
 * `TauCeti.ModTwoSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.ModTwoSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P` are
   the sums of elements `Sq^i x` with `i > 0` and `x ∈ P`, and the resulting induction principle.
@@ -61,18 +63,22 @@ theorem steenrodSq_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     steenrodSq i ∈ augmentationIdeal := by
   simp [hi]
 
+/-- The Steenrod squares of positive degree generate the mod 2 Steenrod algebra. -/
+theorem adjoin_image_steenrodSq_ne_zero :
+    Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
+  rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
+  refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
+  obtain rfl | hi := eq_or_ne i 0
+  · simp
+  · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
+
 /-- For the augmentation ideal `I` and a submodule `P`, the elements of `I • P` are the sums of
 elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
 theorem toAddSubgroup_augmentationIdeal_smul (P : Submodule ModTwoSteenrodAlgebra N) :
     (augmentationIdeal • P).toAddSubgroup =
       AddSubgroup.closure {y | ∃ i ≠ 0, ∃ x ∈ P, steenrodSq i • x = y} := by
-  have hS : Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
-    rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
-    refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
-    obtain rfl | hi := eq_or_ne i 0
-    · simp
-    · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
-  simpa [augmentationIdeal] using counit.toAddSubgroup_ker_smul hS (by simp +contextual) P
+  simpa [augmentationIdeal] using
+    counit.toAddSubgroup_ker_smul adjoin_image_steenrodSq_ne_zero (by simp +contextual) P
 
 /-- **Induction for the multiples of the augmentation ideal.** For the augmentation ideal `I` and a
 submodule `P`, a property holds for the elements of `I • P` if it is preserved by addition and holds
@@ -81,17 +87,10 @@ for the elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
 theorem augmentationIdeal_smul_induction_on {P : Submodule ModTwoSteenrodAlgebra N}
     {motive : N → Prop} {y : N} (hy : y ∈ augmentationIdeal • P)
     (add : ∀ y z, motive y → motive z → motive (y + z))
-    (steenrodSq_smul : ∀ i ≠ 0, ∀ x ∈ P, motive (steenrodSq i • x)) : motive y := by
-  rw [← Submodule.mem_toAddSubgroup, toAddSubgroup_augmentationIdeal_smul] at hy
-  induction hy using AddSubgroup.closure_induction with
-  | mem y hy =>
-    obtain ⟨i, hi, x, hx, rfl⟩ := hy
-    exact steenrodSq_smul i hi x hx
-  | zero => simpa using steenrodSq_smul 1 one_ne_zero 0 P.zero_mem
-  | add y z _ _ hy hz => exact add y z hy hz
-  | neg y _ hy =>
-    rwa [neg_eq_of_add_eq_zero_left ((two_nsmul y).symm.trans
-      (ModTwoSteenrodAlgebra.two_nsmul_eq_zero y))]
+    (steenrodSq_smul : ∀ i ≠ 0, ∀ x ∈ P, motive (steenrodSq i • x)) : motive y :=
+  counit.ker_smul_induction_on adjoin_image_steenrodSq_ne_zero (by simp +contextual) hy
+    (by simpa using steenrodSq_smul 1 one_ne_zero 0 P.zero_mem) add
+    (Set.forall_mem_image.2 steenrodSq_smul)
 
 /-- **Nakayama's lemma for modules over the mod 2 Steenrod algebra which are bounded below.** Let
 `N` be graded, such that `Sq^i` raises degrees by `i` and the grading vanishes below some degree. A
