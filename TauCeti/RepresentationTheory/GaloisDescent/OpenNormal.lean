@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Fixed
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.RepresentationTheory.PeriodRing.Regular
 import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -121,8 +122,8 @@ variable {G L D : Type*} [Group G] [Field L] [MulSemiringAction G L] [AddCommGro
 
 /-- For `H` normal, `g` maps the image of a pure tensor `a ⊗ x` to the image of `(g • a) ⊗ (g • x)`,
 where `g` acts on the fixed vector `x` through `G ⧸ H`. -/
-theorem smul_fixedVectorsBaseChange_tmul (H : Subgroup G) [H.Normal] (g : G) (a : L)
-    (x : FixedPoints.addSubgroup H D) :
+theorem _root_.Subgroup.smul_fixedVectorsBaseChange_tmul (H : Subgroup G) [H.Normal] (g : G)
+    (a : L) (x : FixedPoints.addSubgroup H D) :
     g • fixedVectorsBaseChange L D H (a ⊗ₜ x) =
       fixedVectorsBaseChange L D H ((g • a) ⊗ₜ ((g : G ⧸ H) • x)) := by
   simp [smul_distrib_smul]
@@ -159,18 +160,16 @@ theorem isOpen_stabilizer_of_fixedVectorsBaseChange_surjective [SeparatelyContin
   obtain ⟨t, rfl⟩ := h x
   induction t with
   | tmul a x =>
+    have hx : H ≤ MulAction.stabilizer G (x : D) :=
+      MulAction.mem_fixedPoints_iff_le_stabilizer.1 x.property
     refine Subgroup.isOpen_mono (H₁ := MulAction.stabilizer G a ⊓ H) (fun g hg ↦ ?_)
       ((hL a).inter hH)
-    have hx : g • (x : D) = x := x.property ⟨g, hg.2⟩
-    rw [MulAction.mem_stabilizer_iff, fixedVectorsBaseChange_tmul, smul_distrib_smul, hx,
-      MulAction.mem_stabilizer_iff.1 hg.1]
+    rw [MulAction.mem_stabilizer_iff, fixedVectorsBaseChange_tmul, smul_distrib_smul,
+      MulAction.mem_stabilizer_iff.1 hg.1, MulAction.mem_stabilizer_iff.1 (hx hg.2)]
   | add s t hs ht =>
-    refine Subgroup.isOpen_mono
-      (H₁ := MulAction.stabilizer G (fixedVectorsBaseChange L D H s) ⊓
-        MulAction.stabilizer G (fixedVectorsBaseChange L D H t))
-      (fun g hg ↦ ?_) (hs.inter ht)
-    rw [MulAction.mem_stabilizer_iff, map_add, smul_add, MulAction.mem_stabilizer_iff.1 hg.1,
-      MulAction.mem_stabilizer_iff.1 hg.2]
+    rw [map_add]
+    exact Subgroup.isOpen_mono
+      ((Representation.ofDistribMulAction ℕ G D).le_stabilizer_add _ _) (hs.inter ht)
 
 /-- **Discrete semilinear modules.** Let `G` be compact and act on `L` with open stabilizers. The
 stabilizers of the vectors of a finite-dimensional semilinear module `D` are open exactly when

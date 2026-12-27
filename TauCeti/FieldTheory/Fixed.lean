@@ -25,20 +25,24 @@ is normal, then `G ⧸ H` acts on `Lᴴ` by automorphisms and semilinearly on `D
 
 ## Main results
 
-* `FixedPoints.smulCommClass_subfield_of_smulDistribClass`: a semilinear action of a monoid is
-  linear over the fixed field.
+* `TauCeti.FixedPoints.smulCommClass_subfield_of_smulDistribClass`: a semilinear action of a monoid
+  is linear over the fixed field.
 * `Subgroup.smulDistribClass_quotient_fixedPoints`: for `H` normal, the action of `G ⧸ H` on the
   fixed vectors of `H` is semilinear over the fixed field of `H`.
 -/
 
 public section
 
+namespace TauCeti
+
 /-- A semilinear action of a monoid `M` on an `L`-vector space is linear over the field of the
 elements of `L` that `M` fixes. -/
 instance FixedPoints.smulCommClass_subfield_of_smulDistribClass {M L D : Type*} [Monoid M]
     [Field L] [MulSemiringAction M L] [MulAction L D] [SMul M D] [SMulDistribClass M L D] :
     SMulCommClass M (FixedPoints.subfield M L) D :=
-  TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass _ L M D
+  MulSemiringAction.smulCommClass_of_smulDistribClass _ L M D
+
+end TauCeti
 
 namespace Subgroup
 
