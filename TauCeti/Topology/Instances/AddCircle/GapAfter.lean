@@ -33,6 +33,8 @@ disjoint and cover exactly the complement of `S`.
   bounds of the positive times at which `S` is reached from `x`.
 * `AddCircle.isLeast_gapAfter`: for a finite nonempty `S`, the infimum is attained.
 * `AddCircle.gapAfter_image_add_left`: gaps are invariant under rotations of the circle.
+* `AddCircle.gapAfter_image_coe_of_isLeast`, `AddCircle.gapAfter_image_coe_of_isGreatest`: the gaps
+  of a set given by real representatives in one period `[a, a + p)`, as differences of these.
 * `AddCircle.pairwiseDisjoint_image_Ioo_gapAfter`, `AddCircle.iUnion_image_Ioo_gapAfter`: the arcs
   between consecutive points of a finite nonempty `S` partition the complement of `S`.
 -/
@@ -82,6 +84,37 @@ simplified, since `simp` rewrites the image `(y + ·) '' S` to a preimage. -/
 theorem gapAfter_image_add_left (S : Set (AddCircle p)) (x y : AddCircle p) :
     gapAfter ((y + ·) '' S) (y + x) = gapAfter S x := by
   simp [gapAfter_def, add_assoc]
+
+/-- Let `S` be represented by a set `A` of real numbers in one period `[a, a + p)`. The gap after
+the point represented by `y ≥ a` is `z - y`, where `z` is the least element of `A` above `y`. -/
+theorem gapAfter_image_coe_of_isLeast {A : Set ℝ} {a y z : ℝ} (hA : A ⊆ Ico a (a + p))
+    (hy : a ≤ y) (hz : IsLeast (A ∩ Ioi y) z) :
+    gapAfter (((↑) : ℝ → AddCircle p) '' A) (y : AddCircle p) = z - y := by
+  refine IsLeast.gapAfter_eq ⟨⟨sub_pos.2 hz.1.2, ?_⟩, fun t ⟨ht, hmem⟩ ↦ ?_⟩
+  · rw [← coe_add, add_sub_cancel]
+    exact mem_image_of_mem _ hz.1.1
+  · by_contra! h
+    -- Before time `z - y` the real number `y + t` is still in the period `[a, a + p)`.
+    rw [← coe_add, (injOn_coe_Ico p a).mem_image_iff hA
+      ⟨by linarith, by linarith [(hA hz.1.1).2]⟩] at hmem
+    linarith [hz.2 ⟨hmem, lt_add_of_pos_right y ht⟩]
+
+/-- Let `S` be represented by a set `A` of real numbers in one period `[a, a + p)`. The gap after
+the point represented by the greatest element `y` of `A` wraps round to the least element `w` of
+`A`, one period later: it is `w + p - y`. -/
+theorem gapAfter_image_coe_of_isGreatest {A : Set ℝ} {a w y : ℝ} (hA : A ⊆ Ico a (a + p))
+    (hw : IsLeast A w) (hy : IsGreatest A y) :
+    gapAfter (((↑) : ℝ → AddCircle p) '' A) (y : AddCircle p) = w + p - y := by
+  -- The set `A` also lies in the period `[w, w + p)`, which `y + t` leaves at time `w + p - y`.
+  have hA' : A ⊆ Ico w (w + p) := fun v hv ↦
+    ⟨hw.2 hv, by linarith [(hA hv).2, (hA hw.1).1]⟩
+  refine IsLeast.gapAfter_eq ⟨⟨sub_pos.2 (hA' hy.1).2, ?_⟩, fun t ⟨ht, hmem⟩ ↦ ?_⟩
+  · rw [← coe_add, add_sub_cancel, coe_add_period]
+    exact mem_image_of_mem _ hw.1
+  · by_contra! h
+    rw [← coe_add, (injOn_coe_Ico p w).mem_image_iff hA'
+      ⟨by linarith [hw.2 hy.1], by linarith⟩] at hmem
+    linarith [hy.2 hmem]
 
 /-- The arcs from two distinct points of `S` to the respective next points of `S` are disjoint. -/
 theorem pairwiseDisjoint_image_Ioo_gapAfter (S : Set (AddCircle p)) :

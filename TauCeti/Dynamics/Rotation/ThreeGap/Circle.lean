@@ -33,6 +33,9 @@ into arcs of at most three lengths.
 
 * `TauCeti.Rotation.image_coe_orbitFract`: the points `Int.fract (n * α)`, `n < N`, represent the
   multiples `n • α`, `n < N`, on the circle.
+* `TauCeti.Rotation.gapAfter_orbit_of_isLeast`, `TauCeti.Rotation.gapAfter_orbit_of_isGreatest`: the
+  distance from the orbit point `x + y`, `y ∈ orbitFract α N`, to the next is `z - y` for the least
+  `z ∈ orbitFract α N` above `y`, and `1 - y` when `y` is the largest.
 * `TauCeti.Rotation.map_gapAfter_orbit`: `gaps α N` is the multiset of distances from each of the
   first `N` points of an orbit to the next.
 * `TauCeti.Rotation.map_volume_arc_orbit`: `gaps α N` is the multiset of volumes of the arcs between
@@ -81,35 +84,37 @@ theorem coe_mem_image_nsmul_iff {r : ℝ} :
   rwa [← (coe_eq_coe_iff_of_mem_Ico (p := (1 : ℝ)) (a := 0) (by simpa using hy')
     (by simp [Int.fract_lt_one])).1 (hyr.trans (coe_fract r).symm)]
 
-/-- `map_gapAfter_orbit` for the orbit of `0`, with the points listed by their fractional parts. -/
-private theorem map_gapAfter_coe_orbitFract (α : ℝ) (N : ℕ) :
-    (orbitFract α N).val.map (fun y : ℝ ↦ gapAfter
-      ((range N).image fun n : ℕ ↦ n • (α : UnitAddCircle)) (y : UnitAddCircle)) = gaps α N := by
-  rw [gaps_eq_coe]
-  refine (coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ fun y hy ↦ ?_).symm
-  have hN : 0 < N := (mem_orbitFract.1 hy).elim fun _ h ↦ h.1.pos
-  have hy01 := coe_orbitFract_subset_Ico α N hy
-  -- Before the fractional part wraps round, it is reached at the time `t` itself.
-  have key {t : ℝ} (ht : 0 < t) (hlt : y + t < 1)
-      (hmem : (y : UnitAddCircle) + (t : UnitAddCircle) ∈
-        ((range N).image fun n : ℕ ↦ n • (α : UnitAddCircle) : Set UnitAddCircle)) :
-      y + t ∈ orbitFract α N := by
-    rwa [← AddCircle.coe_add, mem_coe, coe_mem_image_nsmul_iff,
-      Int.fract_eq_self.2 ⟨by linarith [hy01.1], hlt⟩] at hmem
-  refine ⟨fun z hz ↦ IsLeast.gapAfter_eq ⟨⟨sub_pos.2 hz.1.2, ?_⟩, fun t ht ↦ ?_⟩,
-    fun hmax ↦ IsLeast.gapAfter_eq ⟨⟨sub_pos.2 hy01.2, ?_⟩, fun t ht ↦ ?_⟩⟩
-  · rw [← AddCircle.coe_add, add_sub_cancel, mem_coe, coe_mem_image_nsmul_iff,
-      Int.fract_eq_self.2 (coe_orbitFract_subset_Ico α N hz.1.1)]
-    exact hz.1.1
-  · by_contra! h
-    have hz1 : z < 1 := (coe_orbitFract_subset_Ico α N hz.1.1).2
-    have := hz.2 ⟨key ht.1 (by linarith) ht.2, by simpa using ht.1⟩
-    linarith
-  · rw [← AddCircle.coe_add, add_sub_cancel, mem_coe, coe_mem_image_nsmul_iff, Int.fract_one]
-    exact zero_mem_orbitFract α hN
-  · by_contra! h
-    have := hmax.2 (key ht.1 (by linarith) ht.2)
-    linarith [ht.1]
+/-- The first `N` points of the orbit of `x`, as the translate by `x` of the points represented by
+`Int.fract (n * α)`, `n < N`. -/
+private theorem coe_image_orbit (x : UnitAddCircle) (α : ℝ) (N : ℕ) :
+    ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle) : Set UnitAddCircle) =
+      (x + ·) '' (((↑) : ℝ → UnitAddCircle) '' (orbitFract α N : Set ℝ)) := by
+  rw [← coe_image, image_coe_orbitFract, ← coe_image, image_image]
+  rfl
+
+/-- **The gap after a point of the orbit that is not the last one.** The first `N` points of the
+orbit of `x` under the rotation by `α` are `x + y` for the fractional parts `y` in `orbitFract α N`.
+If `z` is the least of these above `y`, then the distance from `x + y` to the next of the first `N`
+points is `z - y`. -/
+theorem gapAfter_orbit_of_isLeast (x : UnitAddCircle) {y z : ℝ} (hy : 0 ≤ y)
+    (hz : IsLeast ((orbitFract α N : Set ℝ) ∩ Set.Ioi y) z) :
+    gapAfter ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle))
+      (x + (y : UnitAddCircle)) = z - y := by
+  rw [coe_image_orbit, gapAfter_image_add_left]
+  exact gapAfter_image_coe_of_isLeast (by simpa using coe_orbitFract_subset_Ico α N) hy hz
+
+/-- **The gap after the last point of the orbit.** If `y` is the largest of the fractional parts in
+`orbitFract α N`, then the distance from `x + y` to the next of the first `N` points of the orbit of
+`x` under the rotation by `α`, which is `x` itself, is `1 - y`. -/
+theorem gapAfter_orbit_of_isGreatest (x : UnitAddCircle) {y : ℝ}
+    (hy : IsGreatest (orbitFract α N : Set ℝ) y) :
+    gapAfter ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle))
+      (x + (y : UnitAddCircle)) = 1 - y := by
+  have hN : 0 < N := (mem_orbitFract.1 hy.1).elim fun _ h ↦ h.1.pos
+  have h0 : IsLeast (orbitFract α N : Set ℝ) 0 :=
+    ⟨zero_mem_orbitFract α hN, fun _ hv ↦ (coe_orbitFract_subset_Ico α N hv).1⟩
+  rw [coe_image_orbit, gapAfter_image_add_left, gapAfter_image_coe_of_isGreatest (a := 0)
+    (by simpa using coe_orbitFract_subset_Ico α N) h0 hy, zero_add]
 
 /-- **The gaps are the distances between consecutive points of the orbit on the circle.** Let `O` be
 the set of the first `N` points `x + n • α`, `n < N`, of the orbit of a point `x` of the circle
@@ -118,16 +123,18 @@ in the positive direction to the next point of `O`. -/
 theorem map_gapAfter_orbit (x : UnitAddCircle) (α : ℝ) (N : ℕ) :
     ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)).val.map
       (gapAfter ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle))) = gaps α N := by
-  have hx : ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)) =
-      ((range N).image fun n : ℕ ↦ n • (α : UnitAddCircle)).image (x + ·) := by
-    simp only [image_image, Function.comp_def]
-  have hinj : Set.InjOn ((↑) : ℝ → UnitAddCircle) (orbitFract α N) :=
-    (injOn_coe_Ico (1 : ℝ) 0).mono (by simpa using coe_orbitFract_subset_Ico α N)
-  rw [← map_gapAfter_coe_orbitFract, hx, image_val_of_injOn (add_right_injective x).injOn,
-    Multiset.map_map, coe_image]
-  simp only [Function.comp_def, gapAfter_image_add_left]
-  rw [← image_coe_orbitFract, image_val_of_injOn hinj, Multiset.map_map]
-  simp only [Function.comp_def]
+  have hinj : Set.InjOn (fun y : ℝ ↦ x + (y : UnitAddCircle)) (orbitFract α N) :=
+    (add_right_injective x).comp_injOn
+      ((injOn_coe_Ico (1 : ℝ) 0).mono (by simpa using coe_orbitFract_subset_Ico α N))
+  have hO : ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)) =
+      (orbitFract α N).image fun y : ℝ ↦ x + (y : UnitAddCircle) := by
+    rw [← coe_inj, coe_image_orbit, Set.image_image, coe_image]
+  rw [gaps_eq_coe, coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ fun y hy ↦
+    ⟨fun _ hz ↦ gapAfter_orbit_of_isLeast x (coe_orbitFract_subset_Ico α N hy).1 hz,
+      fun hmax ↦ gapAfter_orbit_of_isGreatest x hmax⟩]
+  conv_lhs => enter [2]; rw [hO]
+  rw [image_val_of_injOn hinj, Multiset.map_map]
+  rfl
 
 /-- **The gaps are the lengths of the arcs between consecutive points of the orbit.** Let `O` be the
 set of the first `N` points of the orbit of `x` under the rotation by `α`. Then `gaps α N` lists,
