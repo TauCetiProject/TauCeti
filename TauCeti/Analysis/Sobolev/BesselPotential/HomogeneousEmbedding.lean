@@ -24,6 +24,14 @@ let `s > 0` and let `1 / q = 1 / 2 - s / n`. There is a constant `C` such that e
 `|f|_{\dot H^s} = ‖ ‖2πξ‖ˢ 𝓕 f ‖_{L²}` is `MeasureTheory.Lp.eHomogeneousSobolevNorm`. For `n = 3`
 and `s = 1 / 2` this is `H^{1/2} ⊆ L³`.
 
+At order one this gives the embedding `H¹ ⊆ L^q` for every exponent `q ≥ 2` with
+`(n - 2) q ≤ 2n`, that is `2 ≤ q ≤ 2n / (n - 2)` when `n ≥ 3` and every finite `q ≥ 2` when
+`n ≤ 2`: `‖f‖_q ≤ C (‖f‖₂ + |f|_{\dot H^1})`
+(`MeasureTheory.Lp.exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm_one`), so every `f ∈ L²`
+with finite `|f|_{\dot H^1}` lies in `L^q`
+(`MeasureTheory.Lp.memLp_of_eHomogeneousSobolevNorm_one_ne_top`). This is the bound that makes
+power nonlinearities `|f|^{q - 2} f` and potential energies `∫ |f|^q` meaningful on `H¹`.
+
 ## The argument
 
 When `|f|_{\dot H^s}` is finite, `f` lies in the Bessel-potential space `H^s`
@@ -32,6 +40,13 @@ When `|f|_{\dot H^s}` is finite, `f` lies in the Bessel-potential space `H^s`
 on the Fourier side `(1 + ‖ξ‖²)ˢ ≤ 2ˢ (1 + ‖ξ‖^{2s}) ≤ 2ˢ (1 + (2π‖ξ‖)^{2s})`. The Sobolev embedding
 of Bessel-potential spaces (`TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le`)
 bounds `‖f‖_q` by `C ‖f‖_{H^s}`.
+
+For order one and `q > 2`, the embedding at the order `s = n (1 / 2 - 1 / q) ∈ (0, 1]` applies,
+and the interpolation inequality
+`|f|_{\dot H^s} ≤ ‖f‖₂^{1-s} |f|_{\dot H^1}^s ≤ ‖f‖₂ + |f|_{\dot H^1}`
+(`MeasureTheory.Lp.eHomogeneousSobolevNorm_le_enorm_add`) bounds the right-hand side. In dimension
+`0` the function is constant and `volume` is a finite nonzero measure, so every `L^q` norm is a
+fixed multiple of the `L²` norm.
 -/
 
 public section
@@ -157,5 +172,86 @@ theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm {s : ℝ} (hs : 
     _ = _ := by
         rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.coe_ofNat,
           mul_assoc]
+
+
+/-- **Lower homogeneous seminorms by the `L²` norm and a higher one.** For `0 ≤ s ≤ t` and
+`f ∈ L²(E, F)`, `|f|_{\dot H^s} ≤ ‖f‖₂ + |f|_{\dot H^t}`. -/
+theorem eHomogeneousSobolevNorm_le_enorm_add {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ≤ ‖f‖ₑ + eHomogeneousSobolevNorm f t := by
+  rcases hs.eq_or_lt with rfl | hs
+  · rw [eHomogeneousSobolevNorm_zero]
+    exact le_self_add
+  have ht : 0 < t := hs.trans_le hst
+  set θ := s / t
+  have hθ₀ : 0 ≤ θ := by positivity
+  have hθ₁ : θ ≤ 1 := (div_le_one ht).2 hst
+  -- Interpolate between `0` and `t`, then bound the geometric mean by the arithmetic mean.
+  have h := eHomogeneousSobolevNorm_le_rpow_mul_rpow le_rfl ht.le hθ₀ hθ₁ f
+  rw [mul_zero, zero_add, div_mul_cancel₀ s ht.ne', eHomogeneousSobolevNorm_zero] at h
+  have h1 := ENNReal.geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal ‖f‖ₑ
+    (eHomogeneousSobolevNorm f t) (by rw [← Real.toNNReal_add (by linarith) hθ₀]; simp)
+  rw [Real.coe_toNNReal _ (by linarith), Real.coe_toNNReal _ hθ₀] at h1
+  refine h.trans (h1.trans (add_le_add ?_ ?_)) <;>
+  · exact mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 (Real.toNNReal_le_one.2 (by linarith)))
+
+/-- **The Sobolev embedding `H¹ ⊆ L^q`.** Let `E` have dimension `n` and let `q ≥ 2` with
+`(n - 2) q ≤ 2n`: `q ≤ 2n / (n - 2)` when `n ≥ 3`, and any finite `q ≥ 2` when `n ≤ 2`. There is
+`C` such that every `f ∈ L²(E, F)` satisfies `‖f‖_q ≤ C (‖f‖₂ + |f|_{\dot H^1})`. -/
+theorem exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm_one {q : ℝ≥0} (hq : 2 ≤ q)
+    (hqn : ((Module.finrank ℝ E : ℝ) - 2) * q ≤ 2 * Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure E),
+      eLpNorm f q volume ≤ C * (‖f‖ₑ + eHomogeneousSobolevNorm f 1) := by
+  rcases hq.eq_or_lt with rfl | hq
+  · refine ⟨1, fun f ↦ ?_⟩
+    rw [ENNReal.coe_one, one_mul, ENNReal.coe_ofNat, ← Lp.eNorm_def]
+    exact le_self_add
+  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
+  · -- In dimension zero `f` is constant and `volume` is a nonzero finite measure, so the `L^q`
+    -- norm is a fixed multiple of the `L²` norm.
+    have : Subsingleton E := Module.finrank_zero_iff.1 hE
+    have hne : (volume : Measure E) ≠ 0 := NeZero.ne _
+    have hpos : volume (Set.univ : Set E) ≠ 0 := by simpa using hne
+    refine ⟨(volume (Set.univ : Set E) ^ (1 / (q : ℝ) - 1 / 2)).toNNReal, fun f ↦ ?_⟩
+    have hc : (f : E → F) = fun _ ↦ f 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
+    refine le_trans (le_of_eq ?_) (mul_le_mul_right le_self_add _)
+    rw [Lp.eNorm_def, hc, eLpNorm_const _ (by exact_mod_cast (zero_lt_two.trans hq).ne') hne,
+      eLpNorm_const _ two_ne_zero hne, ENNReal.coe_toNNReal (by finiteness), mul_left_comm,
+      ← ENNReal.rpow_add _ _ hpos (measure_ne_top _ _)]
+    simp
+  have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  have hq2 : (2 : ℝ) < q := by exact_mod_cast hq
+  -- The embedding at the order `s = n (1 / 2 - 1 / q) ∈ (0, 1]`.
+  set s : ℝ := Module.finrank ℝ E * (2⁻¹ - (q : ℝ)⁻¹)
+  have hs : 0 < s := mul_pos hn (sub_pos.2 (inv_strictAnti₀ two_pos hq2))
+  have hs1 : s ≤ 1 := by
+    have : s = (Module.finrank ℝ E * q - 2 * Module.finrank ℝ E) / (2 * q) := by
+      simp only [s]
+      field_simp
+    rw [this, div_le_one (by positivity)]
+    linarith
+  have : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast (one_le_two.trans hq.le)⟩
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm (F := F) hs
+    (q := q) (by simp only [s]; field_simp; ring)
+  refine ⟨2 * C, fun f ↦ (hC f).trans ?_⟩
+  calc (C : ℝ≥0∞) * (‖f‖ₑ + eHomogeneousSobolevNorm f s)
+      ≤ C * (‖f‖ₑ + (‖f‖ₑ + eHomogeneousSobolevNorm f 1)) := by
+        gcongr
+        exact eHomogeneousSobolevNorm_le_enorm_add hs.le hs1 f
+    _ ≤ C * (2 * (‖f‖ₑ + eHomogeneousSobolevNorm f 1)) := by
+        gcongr
+        rw [two_mul]
+        exact add_le_add_left le_self_add _
+    _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_ofNat]; ring
+
+/-- **`H¹ ⊆ L^q`.** If `f ∈ L²(E, F)` has finite seminorm `|f|_{\dot H^1}`, then `f ∈ L^q` for every
+`q ≥ 2` with `(n - 2) q ≤ 2n`, where `n` is the dimension of `E`. -/
+theorem memLp_of_eHomogeneousSobolevNorm_one_ne_top {q : ℝ≥0} (hq : 2 ≤ q)
+    (hqn : ((Module.finrank ℝ E : ℝ) - 2) * q ≤ 2 * Module.finrank ℝ E)
+    {f : Lp F 2 (volume : Measure E)} (hf : eHomogeneousSobolevNorm f 1 ≠ ∞) :
+    MemLp f q volume := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_enorm_add_eHomogeneousSobolevNorm_one (F := F) hq hqn
+  have hq0 : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast (two_pos.trans_le hq).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hq0).2 ((hC f).trans_lt (by finiteness))
 
 end MeasureTheory.Lp
