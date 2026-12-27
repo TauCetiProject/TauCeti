@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Valuation.ToAdditive
 import Mathlib.Algebra.Algebra.Operations
@@ -18,9 +19,12 @@ import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -73,6 +77,11 @@ Frobenius.
   `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
   induced by ring maps `W(k) → W(L)` preserve it
   (`TauCeti.WittVector.awayAddVal_awayNatCastMap`).
+* `TauCeti.WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`: over a ring `S` of
+  characteristic `p`, a Witt vector whose first coordinates are nilpotent and whose next one is a
+  unit becomes a unit in `W(S)[1/p]`.
+* `TauCeti.WittVector.isUnit_of_forall_awayAddVal_eq`: for a ring `S` with `p = 0`, an element of
+  `W(S)[1/p]` with the same finite valuation at all perfect field points of `S` is a unit.
 * `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
   map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
 * `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
@@ -80,6 +89,8 @@ Frobenius.
 -/
 
 public section
+
+universe u
 
 open scoped Isocrystal
 
@@ -359,6 +370,35 @@ theorem integers_awayAddVal :
     exact ⟨y, (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) _ K(p, k)).injective
       ((AlgEquiv.commutes _ y).trans hy)⟩
 
+/-- An element of `W(k)` has valuation `n` exactly when it is `p ^ n` times a unit. -/
+theorem awayAddVal_algebraMap_eq_natCast_iff {x : WittVector p k} {n : ℕ} :
+    awayAddVal p k (algebraMap _ _ x) = n ↔ Associated ((p : WittVector p k) ^ n) x := by
+  let := IsFractionRing.toField (WittVector p k) (K := Localization.Away (p : WittVector p k))
+  have hv := integers_awayAddVal (p := p) (k := k)
+  have hp : awayAddVal p k (algebraMap _ _ ((p : WittVector p k) ^ n)) = n := by simp
+  rw [← hp, eq_comm, ← AddValuation.toValuation_eq_toValuation_iff, ← dvd_dvd_iff_associated,
+    hv.dvd_iff_le, hv.dvd_iff_le, and_comm, le_antisymm_iff]
+
+/-- An element of `W(k)` has positive valuation exactly when its residue in `k` is zero. -/
+@[simp]
+theorem awayAddVal_algebraMap_pos_iff {x : WittVector p k} :
+    0 < awayAddVal p k (algebraMap _ _ x) ↔ x.coeff 0 = 0 := by
+  have h0 := integers_awayAddVal.zero_le_map_algebraMap x
+  rw [← not_iff_not, not_lt, h0.ge_iff_eq', ← Nat.cast_zero, awayAddVal_algebraMap_eq_natCast_iff,
+    WittVector.associated_p_pow_iff]
+  simp [isUnit_iff_ne_zero]
+
+/-- Every element of `W(k)[1/p]` of nonnegative valuation is congruent to exactly one Teichmüller
+representative modulo the elements of positive valuation. -/
+theorem existsUnique_awayAddVal_sub_teichmuller_pos {c : Localization.Away (p : WittVector p k)}
+    (hc : 0 ≤ awayAddVal p k c) :
+    ∃! s : k, 0 < awayAddVal p k (c - algebraMap _ _ (WittVector.teichmuller p s)) := by
+  obtain ⟨y, rfl⟩ := integers_awayAddVal.exists_of_le_one
+    ((AddValuation.mem_integer_toValuation_iff _).mpr hc)
+  simp only [← map_sub, awayAddVal_algebraMap_pos_iff, WittVector.sub_coeff_zero,
+    WittVector.teichmuller_coeff_zero, sub_eq_zero]
+  exact existsUnique_eq'
+
 /-- The map `W(k)[1/p] → W(L)[1/p]` induced by a ring map `W(k) → W(L)` preserves the
 valuations. For `L = k` and a power of the Frobenius of `W(k)`, this says that the Frobenius of
 `W(k)[1/p]` is an isometry. -/
@@ -379,6 +419,74 @@ theorem awayAddVal_awayNatCastMap {L : Type*} [Field L] [CharP L p] [PerfectRing
   refine congrArg WithZero.negLog (Eq.trans ?_ h)
   rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
     AlgEquiv.symm_apply_apply]
+
+/-- Let `S` be a ring of characteristic `p`. A Witt vector `x` over `S` whose coordinates `x_i`, for
+`i < n`, are nilpotent and whose coordinate `x_n` is a unit becomes a unit in `W(S)[1/p]`: a power
+`F ^ j x` of the Frobenius is `p ^ n` times a unit `u`, and `x * V ^ j u⁻¹ = p ^ (n + j)`. -/
+theorem isUnit_algebraMap_away_of_isNilpotent_coeff {S : Type*} [CommRing S] [CharP S p]
+    {x : WittVector p S} {n : ℕ} (hx : ∀ i < n, IsNilpotent (x.coeff i))
+    (hxn : IsUnit (x.coeff n)) :
+    IsUnit (algebraMap _ (Localization.Away (p : WittVector p S)) x) := by
+  obtain ⟨k, hk⟩ : ∃ k, ∀ i < n, x.coeff i ^ k = 0 := by
+    choose! e he using hx
+    exact ⟨∑ i ∈ Finset.range n, e i, fun i hi ↦ pow_eq_zero_of_le
+      (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.mpr hi)) (he i hi)⟩
+  set z := (WittVector.frobenius^[k] x).shift n
+  have hz : WittVector.verschiebung^[n] z = WittVector.frobenius^[k] x :=
+    .symm <| WittVector.eq_iterate_verschiebung fun i hi ↦ by
+      rw [WittVector.iterate_frobenius_coeff]
+      exact pow_eq_zero_of_le (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le (hk i hi)
+  obtain ⟨w, hw⟩ : ∃ w, z * w = 1 := (WittVector.isUnit_iff_isUnit_coeff_zero.mpr (by
+    rw [WittVector.shift_coeff, WittVector.iterate_frobenius_coeff, add_zero]
+    exact hxn.pow _)).exists_right_inv
+  have hF : WittVector.frobenius^[n + k] x = z * (p : WittVector p S) ^ n := by
+    rw [Function.iterate_add_apply, ← hz, ← WittVector.verschiebung_frobenius_comm.iterate_iterate,
+      WittVector.iterate_verschiebung_iterate_frobenius]
+  have hp : WittVector.frobenius^[n + k] ((p : WittVector p S) ^ n) = (p : WittVector p S) ^ n := by
+    simp [← RingHom.coe_pow]
+  have hj : x * WittVector.verschiebung^[n + k] w = (p : WittVector p S) ^ (n + (n + k)) := by
+    rw [mul_comm, WittVector.iterate_verschiebung_mul_left, hF, ← mul_assoc, mul_comm w, hw,
+      one_mul, ← hp, WittVector.iterate_verschiebung_iterate_frobenius, pow_add _ n (n + k)]
+  refine isUnit_of_mul_isUnit_left (y := algebraMap _ _ (WittVector.verschiebung^[n + k] w)) ?_
+  rw [← map_mul, hj, map_pow]
+  exact (IsLocalization.Away.algebraMap_isUnit _).pow _
+
+/-- **Perfect fields detect units of `W(S)[1/p]`.** Let `S` be a ring with `p = 0`. An element of
+`W(S)[1/p]` whose images in `W(K)[1/p]`, for all ring maps from `S` to perfect fields `K` of
+characteristic `p`, have the same finite valuation `n` is a unit. The perfect fields may be taken in
+the universe of `S`. -/
+theorem isUnit_of_forall_awayAddVal_eq {S : Type u} [CommRing S]
+    (hp : (p : S) = 0) {x : Localization.Away (p : WittVector p S)} {n : ℤ}
+    (hx : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K),
+      awayAddVal p K (Localization.awayNatCastMap p (WittVector.map φ) x) = n) : IsUnit x := by
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · have : Subsingleton (Localization.Away (p : WittVector p S)) :=
+      Module.subsingleton (WittVector p S) _
+    exact isUnit_of_subsingleton x
+  have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+  obtain ⟨N, y, hy⟩ := IsLocalization.Away.surj (p : WittVector p S) x
+  have hK ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K) :
+      awayAddVal p K (algebraMap _ _ (WittVector.map φ y)) = (n + N : ℤ) := by
+    rw [← Localization.awayNatCastMap_algebraMap, ← hy]
+    simp [AddValuation.map_mul, AddValuation.map_pow, hx φ]
+  obtain ⟨P, hP⟩ := Ideal.exists_maximal S
+  obtain ⟨M, hM⟩ : ∃ M : ℕ, n + N = M := by
+    obtain ⟨K, _, _, _, φ, -⟩ := P.exists_ringHom_perfectField_ker_eq hp
+    have := integers_awayAddVal.zero_le_map_algebraMap (WittVector.map φ y)
+    rw [hK] at this
+    exact Int.eq_ofNat_of_zero_le (by exact_mod_cast this)
+  have hcoeff ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K) :=
+    WittVector.associated_p_pow_iff.mp (awayAddVal_algebraMap_eq_natCast_iff.mp
+      ((hK φ).trans (by rw [hM]; rfl) : _ = ((M : ℕ) : WithTop ℤ)))
+  refine isUnit_of_mul_isUnit_left (hy ▸ isUnit_algebraMap_away_of_isNilpotent_coeff (n := M)
+    (fun i hi ↦ nilpotent_iff_mem_prime.mpr fun Q hQ ↦ ?_) ?_)
+  · obtain ⟨K, _, _, _, φ, rfl⟩ := Q.exists_ringHom_perfectField_ker_eq hp
+    simpa [RingHom.mem_ker] using (hcoeff φ).1 i hi
+  · by_contra hu
+    obtain ⟨Q, hQ, hyQ⟩ := exists_max_ideal_of_mem_nonunits hu
+    obtain ⟨K, _, _, _, φ, hφ⟩ := Q.exists_ringHom_perfectField_ker_eq hp
+    refine (hcoeff φ).2.ne_zero ?_
+    rwa [← hφ, RingHom.mem_ker, ← WittVector.map_coeff] at hyQ
 
 end Away
 

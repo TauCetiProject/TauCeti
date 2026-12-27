@@ -399,6 +399,14 @@ theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ 
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
 
+/-- Ring homomorphisms compatible with `σ` carry the superbasic Frobenius over `K` to that over
+`L`. -/
+theorem comp_superbasicFrobenius [NeZero h] {L : Type*} [CommRing L] {f : K →+* L} {σ : K →+* K}
+    {τ : L →+* L} (hf : f.comp σ = τ.comp f) (m : ℕ) (ϖ : K) (x : Fin h → K) :
+    f ∘ superbasicFrobenius m σ ϖ x = superbasicFrobenius m τ (f ϖ) (f ∘ x) := by
+  ext k
+  simpa using congrArg (_ * ·) (RingHom.congr_fun hf _)
+
 /-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
 theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
     superbasicFrobenius m σ ϖ (Pi.single j c) =
@@ -761,7 +769,7 @@ private theorem sum_le_of_map_det_eq {u : Fin h → Fin h → K} {a : Fin h → 
 /-- If the vectors `u i` have leading indices `a i` that are pairwise distinct modulo `h`, then
 `h v(det u) + (0 + 1 + ⋯ + (h - 1)) = ∑ a`: the Leibniz term matching each `u i` with the
 coordinate of its leading index has strictly smaller valuation than the others. -/
-private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
+theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (hinj : Function.Injective fun i => a i % (h : ℤ)) :
     ∃ n : ℤ, v (Matrix.of u).det = n ∧ h * n + ∑ j : Fin h, (j : ℤ) = ∑ i, a i := by
   rcases Nat.eq_zero_or_pos h with rfl | hh

@@ -74,6 +74,8 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
 * `TauCeti.IsSequenceDecomposition.encard_setOf_lt`: a decomposition determines the number of
   `a ∈ A` with `φ a < n`. Hence (`TauCeti.IsSequenceDecomposition.eqOn_of_le`) two functions with
   decompositions for the same `A` and `μ` agree on `A` if one is at most the other.
+* `TauCeti.IsSequenceDecomposition.sum_min_le_sum_min`: if `φ ≤ φ'` have decompositions for the
+  same `A` with initial values `μ` and `ν`, then `∑ i, min n (μ i) ≤ ∑ i, min n (ν i)` for all `n`.
 * `TauCeti.ExtendedSemiModule.ext`: an extended semi-module is determined by `φ`.
 * `TauCeti.ExtendedSemiModule.IsCyclic.ext` and `TauCeti.ExtendedSemiModule.IsCyclic.eq_cyclic`:
   a cyclic extended semi-module is determined by `A`, and is the cyclic extended semi-module of `A`.
@@ -174,6 +176,26 @@ theorem IsSequenceDecomposition.eqOn_of_le {φ' : ℤ → WithBot ℕ} {seq seq'
       rw [hseq'.encard_setOf_lt, ← Nat.cast_sum]; exact ENat.natCast_ne_top _))
     (fun c hc => ⟨hc.1, (hle c hc.1).trans_lt hc.2⟩) hcard.le
   exact (heq.superset ⟨ha, hn ▸ hlt⟩ : a ∈ A ∧ φ' a < n).2.ne hn
+
+/-- **Comparison of types.** Let `φ ≤ φ'` on `A` be two functions that admit decompositions into
+sequences with initial values `μ` and `ν`. Then `∑ i, min n (μ i) ≤ ∑ i, min n (ν i)` for all `n`.
+If moreover `μ` and `ν` have the same sum, this says that `ν` is majorized by `μ`
+(`TauCeti.majorizes_natCast_iff_forall_sum_min_le`). -/
+theorem IsSequenceDecomposition.sum_min_le_sum_min {ν : Fin h → ℕ} {φ' : ℤ → WithBot ℕ}
+    {seq seq' : Fin h → ℕ → ℤ} (hseq : IsSequenceDecomposition h μ A φ seq)
+    (hseq' : IsSequenceDecomposition h ν A φ' seq') (hle : ∀ a ∈ A, φ a ≤ φ' a) (n : ℕ) :
+    ∑ i, min n (μ i) ≤ ∑ i, min n (ν i) := by
+  have hcard : ∑ i, (n - ν i) ≤ ∑ i, (n - μ i) := by
+    have := Set.encard_le_encard (s := {a | a ∈ A ∧ φ' a < n}) (t := {a | a ∈ A ∧ φ a < n})
+      fun a ha => ⟨ha.1, (hle a ha.1).trans_lt ha.2⟩
+    rw [hseq.encard_setOf_lt, hseq'.encard_setOf_lt] at this
+    exact_mod_cast this
+  have key (x : Fin h → ℕ) : ∑ i, min n (x i) + ∑ i, (n - x i) = ∑ _i : Fin h, n := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by omega
+  have := key μ
+  have := key ν
+  omega
 
 /-! ### Existence of decompositions into sequences -/
 

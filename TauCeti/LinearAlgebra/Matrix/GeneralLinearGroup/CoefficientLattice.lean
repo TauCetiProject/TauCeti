@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Coefficient lattices and their adjoints
@@ -32,7 +33,9 @@ injective, two matrices have the same `coefficientLattice` only if they differ b
 (`Matrix.GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff`). Moreover,
 applying the adjoint formula twice recovers the original lattice. Left multiplication by `A`
 carries `coefficientLattice M` to `coefficientLattice (A * M)`
-(`Matrix.GeneralLinearGroup.coefficientLattice_mul_left`).
+(`Matrix.GeneralLinearGroup.coefficientLattice_mul_left`). The vectors of a coefficient lattice do
+not depend on the choice of a ring of integers `R` of a valuation of `K`
+(`Matrix.GeneralLinearGroup.coe_coefficientLattice_integer`).
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
 with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
@@ -136,6 +139,47 @@ theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
     ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff,
     toSubmodule_smul_standard_eq_coefficientLattice,
     toSubmodule_smul_standard_eq_coefficientLattice]
+
+section Integers
+
+variable {R K Γ₀ : Type*} [CommRing R] [CommRing K] [Algebra R K]
+  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+
+/-- The coefficient lattices of `M` over the integer subring of a valuation `v` and over any other
+ring of integers of `v` have the same vectors. -/
+theorem coe_coefficientLattice_integer (hv : v.Integers R) (M : GL n K) :
+    ((coefficientLattice M : Submodule v.integer (n → K)) : Set (n → K)) =
+      (coefficientLattice M : Submodule R (n → K)) := by
+  ext x
+  simp only [SetLike.mem_coe, mem_coefficientLattice_iff]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨hv.equivInteger.symm ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩,
+    fun ⟨y, hy⟩ ↦ ⟨hv.equivInteger ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩⟩
+  · exact hv.algebraMap_equivInteger_symm_apply _
+  · exact hv.coe_equivInteger_apply _
+
+/-- The translate by `M` of the standard lattice over a ring of integers `R` of a valuation `v` has
+the same vectors as the coefficient lattice of `M` over the integer subring of `v`. -/
+theorem coe_smul_standard_eq_coefficientLattice_integer [FaithfulSMul R K] (hv : v.Integers R)
+    (M : GL n K) :
+    ((M • TauCeti.ProjectiveLattice.standard R K n : TauCeti.ProjectiveLattice R K (n → K)) :
+      Set (n → K)) = (coefficientLattice M : Submodule v.integer (n → K)) := by
+  rw [coe_coefficientLattice_integer hv, ← toSubmodule_smul_standard_eq_coefficientLattice,
+    TauCeti.ProjectiveLattice.coe_toSubmodule]
+
+/-- The integral matrices over the integer subring of a valuation `v` and over any other ring of
+integers of `v` form the same subgroup of `GL n K`. -/
+theorem range_map_algebraMap_integer (hv : v.Integers R) :
+    (GeneralLinearGroup.map (n := n) (algebraMap v.integer K)).range =
+      (GeneralLinearGroup.map (algebraMap R K)).range := by
+  have hmap : GeneralLinearGroup.map (n := n) (algebraMap R K) =
+      (GeneralLinearGroup.map (algebraMap v.integer K)).comp
+        (GeneralLinearGroup.mapEquiv n hv.equivInteger).toMonoidHom := by
+    ext g i j
+    exact (hv.coe_equivInteger_apply _).symm
+  rw [eq_comm, hmap, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (MulEquiv.surjective _),
+    ← MonoidHom.range_eq_map]
+
+end Integers
 
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
 entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/
