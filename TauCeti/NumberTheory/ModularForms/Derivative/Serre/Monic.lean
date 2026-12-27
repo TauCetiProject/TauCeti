@@ -107,9 +107,8 @@ theorem serreIterCoeff_eq_zero_of_lt (k : ℂ) {j t : ℕ} (h : j < t) :
 
 /-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
 @[simp] theorem serreIterCoeff_self (k : ℂ) (j : ℕ) : serreIterCoeff k j j = 1 := by
-  rw [← monicDifferentialCoeff_normalizedDerivation_val]
-  exact congrArg Subtype.val
-    (monicDifferentialCoeff_diag normalizedDerivation (serreStepCoeff k) j)
+  rw [← monicDifferentialCoeff_normalizedDerivation_val,
+    monicDifferentialCoeff_diag, Subalgebra.coe_one]
 
 /-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
