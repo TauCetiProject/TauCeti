@@ -34,8 +34,8 @@ metric space, the one from which Bridgeland builds the topology on stability con
 * `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
   object, the extreme phases are `1`-Lipschitz functions of the slicing.
 * `TauCeti.Slicing.edist_smul_smul_le`: a bound for the distance between `f • s` and `g • t`, for
-  invertible lifts `f` and `g` of degree one circle maps, from the distances `|f a - g b|` at phases
-  `a` and `b` which are no further apart than `s` and `t`.
+  invertible monotone lifts `f` and `g` of degree one circle maps, from the distances `|f a - g b|`
+  at phases `a` and `b` which are no further apart than `s` and `t`.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:

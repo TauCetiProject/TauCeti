@@ -11,11 +11,11 @@ import TauCeti.Dynamics.Circle.RotationNumber.UniformConvergence
 /-!
 # Continuity of the relabelling of phases
 
-The invertible lifts `f` of degree one circle maps act on the slicings of a pretriangulated category
-by relabelling phases: the slice of `f • s` of phase `f φ` is the slice of `s` of phase `φ`. For
-Bridgeland's generalised metric on slicings (`TauCeti.Slicing.instEMetricSpace`), `f • s` depends
-continuously on `f` and `s` together. On the side of the lifts, convergence at every phase is
-enough.
+The invertible monotone lifts `f` of degree one circle maps act on the slicings of a pretriangulated
+category by relabelling phases: the slice of `f • s` of phase `f φ` is the slice of `s` of phase
+`φ`. For Bridgeland's generalised metric on slicings (`TauCeti.Slicing.instEMetricSpace`), `f • s`
+depends continuously on `f` and `s` together. On the side of the lifts, convergence at every phase
+is enough.
 
 ## Main result
 

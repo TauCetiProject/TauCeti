@@ -10,17 +10,19 @@ import TauCeti.Topology.Order.Monotone.JointContinuity
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
-# Uniform convergence of lifts of circle maps
+# Uniform convergence of monotone lifts of circle maps
 
-A lift `f : ℝ → ℝ` of a degree one circle map (`CircleDeg1Lift`) is monotone, and its displacement
-`f x - x` has period `1`. So lifts which converge at every point to a continuous lift converge to it
-uniformly on `ℝ`, and a continuous lift is uniformly continuous.
+A `CircleDeg1Lift` is a monotone lift `f : ℝ → ℝ` of a degree one circle map: a monotone map with
+`f (x + 1) = f x + 1`. Its displacement `f x - x` has period `1`. So monotone degree one lifts which
+converge at every point to a continuous one converge to it uniformly on `ℝ`. Monotonicity is
+essential here. A continuous monotone degree one lift is uniformly continuous.
 
 ## Main results
 
-* `CircleDeg1Lift.tendstoUniformly_of_forall_tendsto`: lifts which converge at every point to a
-  continuous lift converge to it uniformly on `ℝ`.
-* `CircleDeg1Lift.uniformContinuous_of_continuous`: a continuous lift is uniformly continuous.
+* `CircleDeg1Lift.tendstoUniformly_of_forall_tendsto`: monotone degree one lifts which converge at
+  every point to a continuous monotone degree one lift converge to it uniformly on `ℝ`.
+* `CircleDeg1Lift.uniformContinuous_of_continuous`: a continuous monotone degree one lift is
+  uniformly continuous.
 
 ## References
 
@@ -42,8 +44,9 @@ namespace CircleDeg1Lift
 
 variable {f : CircleDeg1Lift}
 
-/-- Lifts `F i` of degree one circle maps which converge at every point to a continuous lift `f`
-converge to `f` uniformly on `ℝ`. The lifts `F i` need not be continuous. -/
+/-- Monotone lifts `F i` of degree one circle maps which converge at every point to a continuous
+monotone degree one lift `f` converge to `f` uniformly on `ℝ`. The lifts `F i` need not be
+continuous. -/
 theorem tendstoUniformly_of_forall_tendsto {ι : Type*} {l : Filter ι} {F : ι → CircleDeg1Lift}
     (hf : Continuous f) (h : ∀ x, Tendsto (fun i ↦ F i x) l (𝓝 (f x))) :
     TendstoUniformly (fun i ↦ ⇑(F i)) f l := by
@@ -57,11 +60,11 @@ theorem tendstoUniformly_of_forall_tendsto {ι : Type*} {l : Filter ι} {F : ι 
     (u := fun p : ι × ℝ ↦ F p.1 p.2 - p.2) one_pos (by simp) fun x ↦ (hF x).sub tendsto_snd
   simpa only [Metric.tendstoUniformly_iff, Real.dist_eq, sub_sub_sub_cancel_right] using this
 
-/-- A continuous lift of a degree one circle map is uniformly continuous. -/
+/-- A continuous monotone lift of a degree one circle map is uniformly continuous. -/
 theorem uniformContinuous_of_continuous (hf : Continuous f) : UniformContinuous f := by
   -- the displacement `f x - x` is continuous of period `1`
   have h : Function.Periodic (fun x ↦ f x - x) 1 := fun x ↦ by simp
-  simpa using (h.uniformContinuous_of_continuous one_pos (hf.sub continuous_id)).add
+  simpa using (h.uniformContinuous_of_continuous one_ne_zero (hf.sub continuous_id)).add
     uniformContinuous_id
 
 end CircleDeg1Lift

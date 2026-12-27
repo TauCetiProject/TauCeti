@@ -134,13 +134,15 @@ end TauCeti
 
 namespace Function
 
-/-- A continuous function on `ℝ` of period `c > 0` with values in a uniform space is uniformly
+/-- A continuous function on `ℝ` of period `c ≠ 0` with values in a uniform space is uniformly
 continuous. -/
 theorem Periodic.uniformContinuous_of_continuous {V : Type*} [UniformSpace V] {f : ℝ → V} {c : ℝ}
-    (hp : Periodic f c) (hc : 0 < c) (hf : Continuous f) : UniformContinuous f := by
+    (hp : Periodic f c) (hc : c ≠ 0) (hf : Continuous f) : UniformContinuous f := by
+  have hp' : Periodic f |c| := abs_by_cases (Periodic f) hp hp.neg
   -- The functions `t ↦ f (s + t)` converge to `f` uniformly as `s → 0`.
   have h := TauCeti.tendstoUniformly_of_forall_tendsto_prod (l := 𝓝 (0 : ℝ))
-    (u := fun p : ℝ × ℝ ↦ f (p.1 + p.2)) hc (fun s t ↦ by rw [← add_assoc, hp]) fun t ↦ by
+    (u := fun p : ℝ × ℝ ↦ f (p.1 + p.2)) (abs_pos.2 hc) (fun s t ↦ by rw [← add_assoc, hp'])
+    fun t ↦ by
       rw [← nhds_prod_eq]
       exact (hf.comp' continuous_add).tendsto' (0, t) (f t) (by simp)
   rw [UniformContinuous, uniformity_eq_comap_nhds_zero ℝ]
