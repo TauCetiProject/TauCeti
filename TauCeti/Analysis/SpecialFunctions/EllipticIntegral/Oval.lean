@@ -66,17 +66,11 @@ theorem integral_lower_eq_integral_algebraic (m : ℝ) (w : ℝ → ℝ) :
     sqrt_sq ht₀.le]
   field_simp
 
-private lemma upper_denom_pos (hm : 0 < m) (hm' : m < 1) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    0 < 1 - (1 - m) * t ^ 2 := by
-  have ht' : t ^ 2 ≤ 1 := by nlinarith [ht.1, ht.2]
-  exact sub_pos.mpr ((mul_le_of_le_one_right (sub_nonneg.mpr hm'.le) ht').trans_lt
-    (sub_lt_self _ hm))
-
 private lemma upper_sqrt (hm : 0 < m) (hm' : m < 1) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     let x := 1 / (1 - (1 - m) * t ^ 2)
     √(x * (x - 1) * (1 - m * x)) =
       (1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2 * √((1 - t ^ 2) * (1 - (1 - m) * t ^ 2)) := by
-  have hd := upper_denom_pos hm hm' (Ioo_subset_Icc_self ht)
+  have hd := one_sub_mul_sq_pos (sub_lt_self 1 hm) (Ioo_subset_Icc_self ht)
   have hpos : 0 < (1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2 :=
     div_pos (mul_pos (sub_pos.mpr hm') ht.1) (sq_pos_of_pos hd)
   rw [← sqrt_sq hpos.le, ← sqrt_mul (sq_nonneg _)]
@@ -94,11 +88,12 @@ theorem integral_upper_eq_integral_algebraic (hm : 0 < m) (hm' : m < 1) (w : ℝ
   let f' := fun t : ℝ ↦ 2 * ((1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2)
   have hf : ContinuousOn f (uIcc 0 1) := by
     rw [uIcc_of_le zero_le_one]
-    exact continuousOn_const.div (by fun_prop) fun _ ht ↦ (upper_denom_pos hm hm' ht).ne'
+    exact continuousOn_const.div (by fun_prop) fun _ ht ↦
+      (one_sub_mul_sq_pos (sub_lt_self 1 hm) ht).ne'
   have hd : ∀ t ∈ Ioo (min (0 : ℝ) 1) (max (0 : ℝ) 1), HasDerivAt f (f' t) t := by
     simp only [min_eq_left zero_le_one, max_eq_right zero_le_one]
     intro t ht
-    have hne := (upper_denom_pos hm hm' (Ioo_subset_Icc_self ht)).ne'
+    have hne := (one_sub_mul_sq_pos (sub_lt_self 1 hm) (Ioo_subset_Icc_self ht)).ne'
     dsimp [f, f']
     convert (hasDerivAt_const t (1 : ℝ)).fun_div
       (((hasDerivAt_pow 2 t).const_mul (1 - m)).const_sub 1) hne using 1
@@ -115,7 +110,7 @@ theorem integral_upper_eq_integral_algebraic (hm : 0 < m) (hm' : m < 1) (w : ℝ
   rw [← h]
   apply integral_congr_Ioo_of_le zero_le_one
   intro t ht
-  have hd' := upper_denom_pos hm hm' (Ioo_subset_Icc_self ht)
+  have hd' := one_sub_mul_sq_pos (sub_lt_self 1 hm) (Ioo_subset_Icc_self ht)
   have ht₀ := ht.1
   have := sub_pos.mpr hm'
   dsimp only [Function.comp_apply, f, f']
@@ -255,6 +250,40 @@ theorem realBranch_def (m x : ℝ) :
 
 theorem imaginaryBranch_def (m x : ℝ) :
     imaginaryBranch m x = -I * (√(x * (x - 1) * (1 - m * x)) : ℂ) := (rfl)
+
+@[simp]
+theorem realBranch_zero (m : ℝ) : realBranch m 0 = 0 := by
+  simp [realBranch_def]
+
+@[simp]
+theorem realBranch_one (m : ℝ) : realBranch m 1 = 0 := by
+  simp [realBranch_def]
+
+@[simp]
+theorem imaginaryBranch_one (m : ℝ) : imaginaryBranch m 1 = 0 := by
+  simp [imaginaryBranch_def]
+
+@[simp]
+theorem imaginaryBranch_inv (m : ℝ) : imaginaryBranch m m⁻¹ = 0 := by
+  by_cases hm : m = 0
+  · simp [hm, imaginaryBranch_def]
+  · simp [imaginaryBranch_def, mul_inv_cancel₀ hm]
+
+/-- The outward leg of the first oval has positive real ordinate in the interior. -/
+theorem realBranch_re_pos (hm : m ≤ 1) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    0 < (realBranch m x).re := by
+  rw [realBranch_def, Complex.ofReal_re, sqrt_pos]
+  exact mul_pos (mul_pos hx.1 (sub_pos.mpr hx.2))
+    (sub_pos.mpr ((mul_le_of_le_one_left hx.1.le hm).trans_lt hx.2))
+
+/-- The outward leg of the second oval has negative imaginary ordinate in the interior. -/
+theorem imaginaryBranch_im_neg {x : ℝ} (hx : x ∈ Ioo (1 : ℝ) m⁻¹) :
+    (imaginaryBranch m x).im < 0 := by
+  rw [← one_div] at hx
+  have hm := one_div_pos.mp (zero_lt_one.trans (hx.1.trans hx.2))
+  have hpos := mul_pos (mul_pos (zero_lt_one.trans hx.1) (sub_pos.mpr hx.1))
+    (sub_pos.mpr ((lt_div_iff₀' hm).mp hx.2))
+  simpa [imaginaryBranch_def] using sqrt_pos.mpr hpos
 
 /-- The positive real branch solves the cubic on the first interval. -/
 @[simp]
