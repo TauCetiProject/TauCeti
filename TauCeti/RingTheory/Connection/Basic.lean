@@ -93,6 +93,20 @@ def toLinearMap [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
     rw [RingHom.id_apply, ← algebraMap_smul A r m, c.leibniz]
     simp
 
+/-- Adding an `A`-linear map `φ : M →ₗ[A] M ⊗[A] Ω` to a connection yields a connection. -/
+def addLinear (c : ModuleConnection d M) (φ : M →ₗ[A] M ⊗[A] Ω) : ModuleConnection d M where
+  toAddMonoidHom := c.toAddMonoidHom + φ.toAddMonoidHom
+  leibniz' a m := by
+    simp only [add_apply, toAddMonoidHom_apply, leibniz,
+      LinearMap.toAddMonoidHom_coe, map_smul, smul_add]
+    exact add_right_comm _ _ _
+
+/-- Evaluating `c.addLinear φ` on a section adds `φ m` to `c m`. -/
+@[simp]
+theorem addLinear_apply (c : ModuleConnection d M) (φ : M →ₗ[A] M ⊗[A] Ω) (m : M) :
+    c.addLinear φ m = c m + φ m :=
+  (rfl)
+
 @[simp]
 theorem toLinearMap_apply [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) (m : M) :
     c.toLinearMap m = c m := (rfl)
