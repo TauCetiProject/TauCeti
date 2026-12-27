@@ -30,8 +30,8 @@ gives `|⟪g, u⟫| ‖V_h f‖₁ ≤ ‖V_g f‖₁ ‖V_h u‖₁`.
 For Feichtinger's algebra `S₀(E)` this has the following consequences.
 
 * For `g, f ∈ S₀(E)` the coefficient `V_g f` is integrable and `‖V_g f‖₁ ≤ ‖g‖₀ ‖f‖₀`.
-* For `g, f ∈ S₀(E)` also `‖g‖₂² ‖f‖₀ ≤ ‖g‖₀ ‖V_g f‖₁`. Together with the previous bound, every
-  nonzero window `g ∈ S₀(E)` defines an equivalent norm `f ↦ ‖V_g f‖₁` on `S₀(E)`.
+* For `g, f ∈ S₀(E)` also `‖g‖₂² ‖f‖₀ ≤ ‖g‖₀ ‖V_g f‖₁`. Together with the previous bound, for
+  every nonzero window `g ∈ S₀(E)` the quantity `‖V_g f‖₁` is comparable to `‖f‖₀`.
 * For nonzero `f, g ∈ L²(E)`, the coefficient `V_g f` is integrable if and only if both `f` and
   `g` lie in `S₀(E)`. In particular `f ∈ S₀(E)` if and only if `V_f f` is integrable, and the
   Gaussian may be replaced by any nonzero reference window with integrable self-coefficient.
@@ -73,8 +73,9 @@ local notation "H" => Lp ℂ 2 (volume : Measure E)
 
 /-! ### Change of window -/
 
-/-- **Change of window.** `⟪g, u⟫ V_h f(z) = ∫ conj (V_u (π(z) h)(w)) V_g f(w) dw`: any
-coefficient `V_h f` is recovered from `V_g f` by integrating against `V_u (π(z) h)`. -/
+/-- **Change of window.** `⟪g, u⟫ V_h f(z) = ∫ conj (V_u (π(z) h)(w)) V_g f(w) dw`: whenever
+`⟪g, u⟫ ≠ 0`, the coefficient `V_h f` is recovered from `V_g f` by integrating against
+`V_u (π(z) h)`. -/
 theorem inner_mul_stft_eq_integral (g u h f : H) (z : E × E) :
     ⟪g, u⟫_ℂ * stft h f z = ∫ w, conj (stft u (shift z h) w) * stft g f w := by
   rw [mul_comm, stft_apply, ← integral_inner_stft u (shift z h) g f]
@@ -197,8 +198,8 @@ theorem integral_norm_stft_toL2_le (g f : FeichtingerAlgebra E) :
     ← norm_eq_integral_norm_stft, ← norm_eq_integral_norm_stft, mul_comm] at h
 
 /-- **Second window bound.** For `g, f ∈ S₀(E)`, `‖g‖₂² ‖f‖₀ ≤ ‖g‖₀ ‖V_g f‖₁`. For nonzero `g`
-this and `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.integral_norm_stft_toL2_le` show that
-`f ↦ ‖V_g f‖₁` is a norm on `S₀(E)` equivalent to `‖·‖₀`. -/
+this and `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.integral_norm_stft_toL2_le` give
+`‖g‖₂² / ‖g‖₀ · ‖f‖₀ ≤ ‖V_g f‖₁ ≤ ‖g‖₀ ‖f‖₀`, so `‖V_g f‖₁` is comparable to `‖f‖₀`. -/
 theorem sq_norm_toL2_mul_norm_le (g f : FeichtingerAlgebra E) :
     ‖g.toL2‖ ^ 2 * ‖f‖ ≤ ‖g‖ * ∫ z, ‖stft g.toL2 f.toL2 z‖ := by
   have h := norm_inner_mul_integral_norm_stft_le (u := g.toL2) (integrable_stft_toL2 g f)
