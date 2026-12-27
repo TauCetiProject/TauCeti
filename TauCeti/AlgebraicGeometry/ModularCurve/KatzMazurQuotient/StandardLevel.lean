@@ -17,7 +17,11 @@ import TauCeti.Topology.Sets.OpenCover
 # The standard level problems as quotients of `[Γ(N)]`
 
 Let `N` be invertible on `B`. A naive `[Γ(N)]`-structure on an elliptic curve `E/S` is a basis
-`(P, Q)` of the `N`-torsion, and `GL₂(ℤ/Nℤ)` acts on these bases on the right by change of basis.
+`(P, Q)` of the `N`-torsion, and `GL₂(ℤ/Nℤ)` acts on these bases on the right by the adjugate action
+`ModuliProblem.gammaNaiveAction`: the matrix `!![a, b; c, d]` sends `(P, Q)` to
+`(dP - bQ, -cP + aQ)`. As a homomorphism `(ℤ/Nℤ)² →* E(S)`, the basis is composed with the adjugate
+transpose `adj(g)ᵀ` of the matrix `g`.
+
 The other level problems remember only a part of a basis, and each of them is the quotient of
 `[Γ(N)]` by the subgroup of matrices preserving that part (Katz–Mazur, 7.4.2):
 
@@ -32,9 +36,9 @@ The other level problems remember only a part of a basis, and each of them is th
 The first two are instances of one statement (`ModuliProblem.isFppfQuotient_naiveLevelMap`). Let
 `ψ : A →* (ℤ/Nℤ)²` be an embedding of a group `A`, such that `GL₂(ℤ/Nℤ)` acts transitively on all
 such embeddings. If the problem of naive `A`-structures is relatively representable, then it is the
-quotient of `[Γ(N)]` by the stabiliser of `ψ`. The reason is that in the presence of a basis of the
-`N`-torsion, every naive `A`-structure is locally on the base a combination of the basis vectors
-with constant coefficients
+quotient of `[Γ(N)]` by the subgroup of the matrices `g` whose adjugate transpose `adj(g)ᵀ` fixes
+`ψ`. The reason is that in the presence of a basis of the `N`-torsion, every naive `A`-structure is
+locally on the base a combination of the basis vectors with constant coefficients
 (`ModuliProblem.exists_mem_fppfTopology_naiveLevelEquiv_map_eq_comp`), and a basis exists after a
 finite étale covering. The third follows from the second, since `[Γ₀(N)]` is the quotient of
 `[Γ₁(N)]` by the diamond operators, and an upper triangular matrix acts on `Q` through its first
@@ -131,9 +135,9 @@ variable {ψ : A →* Multiplicative (ZMod N × ZMod N)} (hψ : Function.Injecti
 
 /-- **Full structures with the same restriction are locally conjugate.** Let `N ≠ 0`. If
 two naive `[Γ(N)]`-structures on `(E/S)` have the same restriction along `ψ : A →* (ℤ/Nℤ)²`, then on
-a covering of `S` one is carried to the other by a matrix fixing `ψ`. For `N = 0` and `A` trivial
-this fails: `(2P, 2Q)` is not carried to `(P, Q)` by a matrix in `GL₂(ℤ)`, if `P` and `Q` are
-independent points of infinite order over a field. -/
+a covering of `S` one is carried to the other by a matrix `g` whose adjugate transpose `adj(g)ᵀ`
+fixes `ψ`. For `N = 0` and `A` trivial this fails: `(2P, 2Q)` is not carried to `(P, Q)` by a matrix
+in `GL₂(ℤ)`, if `P` and `Q` are independent points of infinite order over a field. -/
 theorem exists_mem_fppfTopology_map_gammaNaiveAction_app_eq [NeZero N] {X : EllObj B}
     (p p' : (gammaNaive B N).obj (op X))
     (h : (naiveLevelMap B ψ hψ).app _ p = (naiveLevelMap B ψ hψ).app _ p') :
@@ -199,7 +203,8 @@ theorem exists_mem_fppfTopology_naiveLevelMap_app_eq (hN : ∀ b : B, (N : B.res
 /-- **Naive level problems as quotients of `[Γ(N)]`.** Let `N` be invertible on `B`, and let
 `ψ : A →* (ℤ/Nℤ)²` be an embedding such that every other embedding is `ψ` followed by an invertible
 matrix. If the problem of naive `A`-structures is relatively representable, then restriction along
-`ψ` exhibits it as the quotient of `[Γ(N)]` by the stabiliser `H` of `ψ` in `GL₂(ℤ/Nℤ)`. -/
+`ψ` exhibits it as the quotient of `[Γ(N)]` by the subgroup `H` of `GL₂(ℤ/Nℤ)` of the matrices `g`
+whose adjugate transpose `adj(g)ᵀ` fixes `ψ`. -/
 theorem isFppfQuotient_naiveLevelMap (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     (D : (naiveLevel B A).RelRepData) {H : Subgroup (GL (Fin 2) (ZMod N))}
     (hH : ∀ g, g ∈ H ↔

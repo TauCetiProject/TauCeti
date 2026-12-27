@@ -10,7 +10,6 @@ import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
-import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -329,10 +328,10 @@ theorem IsFiberwiseInjective.injective_pointsPullback (h : E.IsFiberwiseInjectiv
   (E'.isFiberwiseInjective_iff_injective _).mp (h.pointsPullback hg h0)
 
 /-- **Groups killed by a nonzero integer which embed fibrewise are finite.** If `φ : A →* E(S)` is
-injective on every fibre, `S` is nonempty and `A` is killed by `n ≠ 0`, then `A` is finite: it
-embeds in the `n`-torsion of a fibre. -/
+injective on every fibre, `S` is nonempty and `A` is killed by `n ≠ 0`, then `A` is finite. -/
 theorem IsFiberwiseInjective.finite_of_forall_pow_eq_one [Nonempty S]
     (h : E.IsFiberwiseInjective φ) {n : ℕ} (hn : n ≠ 0) (hA : ∀ a : A, a ^ n = 1) : Finite A := by
+  -- `A` embeds in the `n`-torsion of a geometric fibre
   obtain ⟨s⟩ := ‹Nonempty S›
   let t : Spec (.of (AlgebraicClosure (S.residueField s))) ⟶ S := S.fromSpecAlgebraicClosure s
   let E' := E.baseChange t
@@ -649,17 +648,12 @@ theorem IsFiberwiseInjective.exists_opens_ι_comp_eq {N : ℕ} [NeZero N]
   have hχ (a : A) : π (φ (χ a)) = π (ψ a) := by
     simpa only [MonoidHom.comp_apply] using MonoidHom.comp_codLift_apply _ _ hφi hmem a
   -- so `ψ a` and `φ (χ a)`, which are killed by `N`, agree near `s`
-  have hU (a : A) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ (ψ a).left = U.ι ≫ (φ (χ a)).left := by
-    have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one (n := N)
-      (x := ψ a) (y := φ (χ a)) (by exact_mod_cast hN)
+  have hU (a : A) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ (ψ a).left = U.ι ≫ (φ (χ a)).left :=
+    E.exists_opens_ι_comp_left_eq_of_mulBy_eq_one (n := N) (by exact_mod_cast hN)
       (by rw [comp_mulBy, zpow_natCast, hψ])
       (by simpa [MonoidHom.mem_ker] using range_le_ker_mulBy φ ⟨χ a, rfl⟩)
-    refine exists_opens_ι_comp_left_eq _ _ ((range_equalizer_ι_left_of_section _ _).ge ?_)
-    obtain ⟨p⟩ : Nonempty (Spec (.of L)) := inferInstance
-    have h := congr($((eq_pointsPullback_iff _ _).mp (hχ a)) p)
-    rw [pointsPullback_left_comp] at h
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, Scheme.fromSpecAlgebraicClosure_apply] at h
-    exact h.symm
+      (E.isPullback_baseChange t) (by simp) (hχ a).symm
+      (S.fromSpecAlgebraicClosure_apply s default)
   choose U hs hU using hU
   refine ⟨⨅ a, U a, χ, by
     rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf]

@@ -118,12 +118,12 @@ theorem exists_zmodProdMulAutEquiv_eq [NeZero N]
     MonoidHom.ext fun _ ↦ by simp⟩
 
 /-- **`GL₂(ℤ/Nℤ)` acts transitively on the embeddings of `ℤ/Nℤ` into `(ℤ/Nℤ)²`** for `N ≠ 0`: every
-injective homomorphism `χ : ℤ/Nℤ → (ℤ/Nℤ)²` is `y ↦ (0, y)` followed by an invertible matrix. Its
-second column is the unimodular vector `χ 1`. -/
+injective homomorphism `χ : ℤ/Nℤ → (ℤ/Nℤ)²` is `y ↦ (0, y)` followed by an invertible matrix. -/
 theorem exists_zmodProdMulAutEquiv_comp_inr_eq [NeZero N]
     {χ : Multiplicative (ZMod N) →* Multiplicative (ZMod N × ZMod N)} (hχ : Function.Injective χ) :
     ∃ g : GL (Fin 2) (ZMod N), (zmodProdMulAutEquiv N g).toMonoidHom.comp
       (AddMonoidHom.toMultiplicative (AddMonoidHom.inr (ZMod N) (ZMod N))) = χ := by
+  -- the vector `χ 1` is unimodular, so it is the second column of an invertible matrix
   have hχ1 : addOrderOf (χ (.ofAdd 1)).toAdd = N := by
     rw [← orderOf_ofAdd_eq_addOrderOf, ofAdd_toAdd, orderOf_injective χ hχ,
       orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
@@ -157,8 +157,7 @@ theorem zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff (hk : k ≠ 0) {g : G
 
 /-- **`GL₂(ℤ/nℤ)` acts transitively on the embeddings of `(ℤ/mℤ)²` into `(ℤ/nℤ)²`** for
 `n = m * k ≠ 0`: every injective homomorphism is multiplication by `k` followed by an invertible
-matrix. It takes values in the multiples of `k`, so it is multiplication by `k` after an
-automorphism of `(ℤ/mℤ)²`, whose matrix lifts to `GL₂(ℤ/nℤ)`. -/
+matrix. -/
 theorem exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq [NeZero n]
     {χ : Multiplicative (ZMod m × ZMod m) →* Multiplicative (ZMod n × ZMod n)}
     (hχ : Function.Injective χ) :
@@ -166,6 +165,8 @@ theorem exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq [NeZero n]
       (zmodProdMulAutEquiv n g).toMonoidHom.comp (zmodProdMulCastHom k h) = χ := by
   have hk : k ≠ 0 := right_ne_zero_of_mul (h ▸ NeZero.ne n)
   have : NeZero m := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne n)⟩
+  -- `χ` takes values in the multiples of `k`, so it is multiplication by `k` after an automorphism
+  -- `χ'` of `(ℤ/mℤ)²`, whose matrix lifts to `GL₂(ℤ/nℤ)`
   have hrange (a) : χ a ∈ Set.range (zmodProdMulCastHom k h) := by
     rw [← MonoidHom.coe_range, SetLike.mem_coe, mem_range_zmodProdMulCastHom_iff h (NeZero.ne m),
       ← map_pow, a.pow_eq_one_of_module_zmod, map_one]

@@ -65,12 +65,13 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
 
 /-- **Lifting with a prescribed determinant.** Let `φ : R →+* S` be surjective on special linear
 groups. Then an invertible matrix `g` over `S` lifts to an invertible matrix over `R` with any
-prescribed determinant `u` lifting `det g`: some matrix has determinant `u`, and what remains has
-determinant one. The index type is nonempty, as the empty matrix has determinant `1`. -/
+prescribed determinant `u` lifting `det g`. The index type is nonempty, as the empty matrix has
+determinant `1`. -/
 theorem exists_map_eq_and_det_eq [Nonempty n] (φ : R →+* S)
     (hs : Function.Surjective (SpecialLinearGroup.map (n := n) φ)) (g : GL n S) {u : Rˣ}
     (hu : Units.map (φ : R →* S) u = det g) :
     ∃ g' : GL n R, map φ g' = g ∧ det g' = u := by
+  -- some matrix `D` has determinant `u`, and `g` times the inverse of its image has determinant one
   obtain ⟨D, rfl⟩ := det_surjective (n := n) u
   have hdet : det (g * (map φ D)⁻¹) = 1 := by
     rw [map_mul, map_inv, GeneralLinearGroup.map_det, ← hu]
