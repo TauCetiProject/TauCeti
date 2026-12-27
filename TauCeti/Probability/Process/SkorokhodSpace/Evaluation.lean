@@ -286,15 +286,17 @@ theorem _root_.Filter.Tendsto.cadlag_apply_eq_of_forall [l.NeBot] {F G : Type*}
     (hφ : Continuous φ.uncurry) (h : ∀ a s, v a s = φ (u a s) (u' a s)) (t : ℝ≥0) :
     z t = φ (w t) (w' t) := by
   -- The evaluations converge at the times where the three limits are continuous.
-  let p : Cadlag (E × F × G) := ⟨fun s ↦ (w s, w' s, z s), w.isCadlag.continuous_comp₂
-    (w'.isCadlag.continuous_comp₂ z.isCadlag continuous_id) continuous_id⟩
+  have hp : IsCadlag fun s ↦ (w s, w' s, z s) := w.isCadlag.continuous_comp₂
+    (w'.isCadlag.continuous_comp₂ z.isCadlag continuous_id) continuous_id
   have hz : z = ⟨fun s ↦ φ (w s) (w' s), w.isCadlag.continuous_comp₂ w'.isCadlag hφ⟩ := by
-    refine p.dense_setOf_continuousAt.cadlag_eq fun s (hs : ContinuousAt p s) ↦ ?_
+    refine (Cadlag.mk _ hp).dense_setOf_continuousAt.cadlag_eq fun s hs ↦ ?_
+    rw [mem_ofPred_eq, coe_mk] at hs
+    rw [coe_mk]
     have hw := (continuousAt_eval_iff.2 hs.fst).tendsto.comp hu
     have hw' := (continuousAt_eval_iff.2 hs.snd.fst).tendsto.comp hu'
     have hz := (continuousAt_eval_iff.2 hs.snd.snd).tendsto.comp hv
     exact tendsto_nhds_unique (hz.congr fun a ↦ h a s)
       ((hφ.tendsto (w s, w' s)).comp (hw.prodMk_nhds hw'))
-  exact DFunLike.congr_fun hz t
+  rw [hz, coe_mk]
 
 end TauCeti.Cadlag

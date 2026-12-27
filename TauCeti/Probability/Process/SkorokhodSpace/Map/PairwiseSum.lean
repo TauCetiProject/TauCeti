@@ -24,19 +24,19 @@ limits jump at the same time. This cannot happen if the paths `(f i + f j) ∘ x
 too, since a sum of two such coordinates makes two jumps close to each other. So the J1 topology on
 the paths in `E` can be tested on the coordinates and on their pairwise sums:
 
-* `Topology.IsInducing.tendsto_cadlag_iff_map_add`: paths converge if and only if their images under
-  the `f i` and the `f i + f j` do.
+* `Topology.IsInducing.tendsto_cadlag_iff_cadlagMap_add`: paths converge if and only if their images
+  under the `f i` and the `f i + f j` do.
 
 If moreover the image of `E` in the product is closed, these maps also detect the existence of
 limits, compactness and tightness:
 
-* `Topology.IsInducing.exists_tendsto_cadlag_of_map_add`: if the images of a family of paths
+* `Topology.IsInducing.exists_tendsto_cadlag_of_cadlagMap_add`: if the images of a family of paths
   converge, then so does the family.
-* `Topology.IsInducing.isCompact_closure_cadlag_iff_map_add`: a set of paths is relatively compact
-  if and only if its images are.
-* `Topology.IsInducing.isTightMeasureSet_cadlag_iff_map_add`: for countable `ι`, a set of laws of
-  paths is tight if and only if its images are. Applied to the paths `g ∘ x`, this is
-  `Topology.IsInducing.isTightMeasureSet_map_cadlagMap_iff_map_add`.
+* `Topology.IsInducing.isCompact_closure_cadlag_iff_cadlagMap_add`: a set of paths is relatively
+  compact if and only if its images are.
+* `Topology.IsInducing.isTightMeasureSet_cadlag_iff_cadlagMap_add`: for countable `ι`, a set of laws
+  of paths is tight if and only if its images are. Applied to the paths `g ∘ x`, this is
+  `Topology.IsInducing.isTightMeasureSet_map_cadlagMap_iff_cadlagMap_add`.
 
 In particular, a criterion that gives tightness of the laws of the real paths `h ∘ x` for all `h` in
 a set of continuous functions stable under addition gives tightness of the laws of the vector-valued
@@ -44,6 +44,15 @@ paths `(h₁, …, h_k) ∘ x`, and also of the paths `(h₁, h₂, …) ∘ x` 
 
 The values are taken in an extended metric space `G` with a continuous cancellative addition, such
 as a normed group or `ℝ≥0`. Cancellation is needed to see the two jumps in the sum.
+
+## References
+
+* F. Coquet, J. Mémin and L. Słomiński, *On weak convergence of filtrations*, Séminaire de
+  Probabilités XXXV, Lecture Notes in Mathematics 1755, Springer, 2001, pp. 306–328, Lemma 1, for
+  convergence in `D(ℝ^k)` tested on the coordinates and on the partial sums of the coordinates,
+  instead of the pairwise sums.
+* J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
+  2003, Chapter VI, Proposition 2.2, for joint convergence through common jump times.
 -/
 
 public section
@@ -96,7 +105,7 @@ private theorem exists_forall_tendstoJump [IsCancelAdd G] [l.NeBot] (hf : ∀ i,
 /-- **J1 convergence through coordinates and their pairwise sums.** If the maps `f i` induce the
 topology of `E`, paths in `E` converge in the J1 topology if and only if their images under every
 `f i`, and under every `f i + f j` with `i ≠ j`, do. -/
-theorem tendsto_cadlag_iff_map_add [IsCancelAdd G] (hf : IsInducing fun e i ↦ f i e)
+theorem tendsto_cadlag_iff_cadlagMap_add [IsCancelAdd G] (hf : IsInducing fun e i ↦ f i e)
     {y : Cadlag E} :
     Tendsto x l (𝓝 y) ↔
       (∀ i, Tendsto (fun a ↦ Cadlag.map (f i) (x a)) l (𝓝 (Cadlag.map (f i) y))) ∧
@@ -117,7 +126,7 @@ theorem tendsto_cadlag_iff_map_add [IsCancelAdd G] (hf : IsInducing fun e i ↦ 
 `f i` induce the topology of `E` and that the image of `E` in the product is closed. If the images
 of paths `x` under every `f i`, and under every `f i + f j` with `i ≠ j`, converge along a
 nontrivial filter, then the paths `x` converge. The limits are not assumed to be compatible. -/
-theorem exists_tendsto_cadlag_of_map_add [IsCancelAdd G] [l.NeBot]
+theorem exists_tendsto_cadlag_of_cadlagMap_add [IsCancelAdd G] [l.NeBot]
     (hf : IsInducing fun e i ↦ f i e) (hc : IsClosed (range fun e i ↦ f i e))
     {w : ι → Cadlag G} {z : ι → ι → Cadlag G}
     (hw : ∀ i, Tendsto (fun a ↦ Cadlag.map (f i) (x a)) l (𝓝 (w i)))
@@ -140,20 +149,20 @@ theorem exists_tendsto_cadlag_of_map_add [IsCancelAdd G] [l.NeBot]
     exact ⟨continuousWithinAt_pi.2 fun i ↦ (w i).isCadlag.isRightContinuous t,
       b, tendsto_pi_nhds.2 hb⟩
   have hwy (i : ι) : Cadlag.map (f i) ⟨y, hyc⟩ = w i :=
-    Cadlag.ext fun t ↦ (Cadlag.map_apply _ (hfc i) t).trans (congrFun (hy t) i)
+    Cadlag.ext fun t ↦ by rw [Cadlag.map_apply _ (hfc i), Cadlag.coe_mk]; exact congrFun (hy t) i
   have hsum {i j : ι} (hij : i ≠ j) : Cadlag.map (f i + f j) ⟨y, hyc⟩ = z i j := by
     refine DFunLike.coe_injective ?_
     rw [Cadlag.coe_map_add _ (hfc i) (hfc j), hwy i, hwy j]
     exact funext fun t ↦ ((hw i).cadlag_apply_eq_of_forall (hw j) (hz hij) continuous_add
       (fun a ↦ congrFun ((x a).coe_map_add (hfc i) (hfc j))) t).symm
-  exact ⟨⟨y, hyc⟩, hf.tendsto_cadlag_iff_map_add.2
+  exact ⟨⟨y, hyc⟩, hf.tendsto_cadlag_iff_cadlagMap_add.2
     ⟨by simpa only [hwy] using hw, fun i j hij ↦ by simpa only [hsum hij] using hz hij⟩⟩
 
 /-- **Relative compactness of sets of càdlàg paths through coordinates and their pairwise sums.**
 Suppose that the maps `f i` induce the topology of `E` and that the image of `E` in the product is
 closed. A set of paths in `E` is relatively compact for the J1 topology if and only if its images
 under every `f i`, and under every `f i + f j` with `i ≠ j`, are. -/
-theorem isCompact_closure_cadlag_iff_map_add [IsCancelAdd G]
+theorem isCompact_closure_cadlag_iff_cadlagMap_add [IsCancelAdd G]
     (hf : IsInducing fun e i ↦ f i e) (hc : IsClosed (range fun e i ↦ f i e)) {A : Set (Cadlag E)} :
     IsCompact (closure A) ↔ (∀ i, IsCompact (closure (Cadlag.map (f i) '' A))) ∧
       Pairwise fun i j ↦ IsCompact (closure (Cadlag.map (f i + f j) '' A)) := by
@@ -175,7 +184,7 @@ theorem isCompact_closure_cadlag_iff_map_add [IsCancelAdd G]
     · exact ⟨w i, fun h ↦ (h hij).elim⟩
     · exact (hlim ((hfc i).add (hfc j)) (hz hij)).imp fun _ hv _ ↦ hv
   choose z hz using hz'
-  obtain ⟨y, hy⟩ := hf.exists_tendsto_cadlag_of_map_add hc (x := id) hw fun i j ↦ hz i j
+  obtain ⟨y, hy⟩ := hf.exists_tendsto_cadlag_of_cadlagMap_add hc (x := id) hw fun i j ↦ hz i j
   exact ⟨y, isClosed_closure.mem_of_tendsto hy hU, hy⟩
 
 /-- **Tightness of laws of càdlàg paths through coordinates and their pairwise sums.** Suppose that
@@ -183,7 +192,7 @@ countably many maps `f i` induce the topology of `E` and that the image of `E` i
 closed, for instance that `E` is a finite product and the `f i` are its coordinates. A set of
 measures on the càdlàg paths in `E` is tight for the J1 topology if and only if its images under
 `x ↦ f i ∘ x` for every `i`, and under `x ↦ (f i + f j) ∘ x` for every `i ≠ j`, are. -/
-theorem isTightMeasureSet_cadlag_iff_map_add [IsCancelAdd G] [Countable ι]
+theorem isTightMeasureSet_cadlag_iff_cadlagMap_add [IsCancelAdd G] [Countable ι]
     (hf : IsInducing fun e i ↦ f i e) (hc : IsClosed (range fun e i ↦ f i e))
     {S : Set (Measure (Cadlag E))} :
     IsTightMeasureSet S ↔ (∀ i, IsTightMeasureSet (Measure.map (Cadlag.map (f i)) '' S)) ∧
@@ -200,7 +209,7 @@ theorem isTightMeasureSet_cadlag_iff_map_add [IsCancelAdd G] [Countable ι]
     (Sum.rec hw fun p ↦ hz p.property)
   have hsub (k) : Cadlag.map (g k) '' (⋂ k, Cadlag.map (g k) ⁻¹' K k) ⊆ K k :=
     image_subset_iff.2 (iInter_subset _ k)
-  exact (hf.isCompact_closure_cadlag_iff_map_add hc).2
+  exact (hf.isCompact_closure_cadlag_iff_cadlagMap_add hc).2
     ⟨fun i ↦ (hK (.inl i)).closure_of_subset (hsub (.inl i)),
       fun i j hij ↦ (hK (.inr ⟨(i, j), hij⟩)).closure_of_subset (hsub (.inr ⟨(i, j), hij⟩))⟩
 
@@ -210,7 +219,7 @@ product is closed, and that `g : F → E` is continuous. For a set `S` of measur
 `x` in `F`, the laws of the paths `g ∘ x` are tight if and only if those of the paths `f i ∘ g ∘ x`
 for every `i`, and of their sums for every `i ≠ j`, are. For `E = ι → G` and its coordinates, this
 says when the laws of `(g i ∘ x)ᵢ` are tight. -/
-theorem isTightMeasureSet_map_cadlagMap_iff_map_add [IsCancelAdd G] [Countable ι]
+theorem isTightMeasureSet_map_cadlagMap_iff_cadlagMap_add [IsCancelAdd G] [Countable ι]
     (hf : IsInducing fun e i ↦ f i e) (hc : IsClosed (range fun e i ↦ f i e)) {F : Type*}
     [PseudoEMetricSpace F] {g : F → E} (hg : Continuous g) {S : Set (Measure (Cadlag F))} :
     IsTightMeasureSet (Measure.map (Cadlag.map g) '' S) ↔
@@ -223,7 +232,7 @@ theorem isTightMeasureSet_map_cadlagMap_iff_map_add [IsCancelAdd G] [Countable �
         Measure.map (Cadlag.map (h ∘ g)) '' S := by
     simp only [image_image, Measure.map_map hh.cadlagMap.measurable hg.cadlagMap.measurable,
       comp_def (Cadlag.map h), Cadlag.map_map _ _ hg]
-  simp only [hf.isTightMeasureSet_cadlag_iff_map_add hc, key (hfc _),
+  simp only [hf.isTightMeasureSet_cadlag_iff_cadlagMap_add hc, key (hfc _),
     key ((hfc _).add (hfc _)), Pi.add_comp]
 
 end Topology.IsInducing

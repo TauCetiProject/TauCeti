@@ -37,6 +37,14 @@ themselves.
   products.
 * `TauCeti.TendstoJump.eventuallyEq_of_add`: two families of functions converging to genuine
   jumps, whose sums converge to a single jump, eventually jump at the same times.
+
+## References
+
+* F. Coquet, J. Mémin and L. Słomiński, *On weak convergence of filtrations*, Séminaire de
+  Probabilités XXXV, Lecture Notes in Mathematics 1755, Springer, 2001, pp. 306–328, Lemma 1, where
+  the convergence of sums of coordinates gives that of vector-valued functions.
+* J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
+  2003, Chapter VI, Proposition 2.2, for the role of common jump times in joint convergence.
 -/
 
 public section
