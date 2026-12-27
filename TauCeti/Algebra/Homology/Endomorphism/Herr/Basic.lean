@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.CochainComplex.ThreeTerm
 public import TauCeti.LinearAlgebra.End.PowerRelation
-import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # The Herr complex of two commuting operators
@@ -86,21 +85,6 @@ theorem herrD₁_comp_d₀_eq_zero_iff : herrD₁ φ γ ∘ₗ d₀ γ φ = 0 �
     unfold herrD₁
     exact d₁_comp_d₀ (by rw [pow_one, hc.eq])
 
-variable {φ γ} {N : Type v} [AddCommGroup N] [Module C N] {φ' γ' : Module.End C N}
-
-/-- A linear map intertwining both operators commutes with the first Herr differentials. -/
-private theorem d₀_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
-    (hf' : f ∘ₗ γ = γ' ∘ₗ f) : d₀ γ' φ' ∘ₗ f = f.prodMap f ∘ₗ d₀ γ φ := by
-  refine LinearMap.ext fun x ↦ ?_
-  simpa using And.intro (sub_one_apply_of_comp_eq_comp hf x) (sub_one_apply_of_comp_eq_comp hf' x)
-
-/-- A linear map intertwining both operators commutes with the second Herr differentials. -/
-private theorem herrD₁_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
-    (hf' : f ∘ₗ γ = γ' ∘ₗ f) : herrD₁ φ' γ' ∘ₗ f.prodMap f = f ∘ₗ herrD₁ φ γ := by
-  refine LinearMap.ext fun x ↦ ?_
-  simpa using congrArg₂ (· - ·) (sub_one_apply_of_comp_eq_comp hf' x.1)
-    (sub_one_apply_of_comp_eq_comp hf x.2)
-
 end Differentials
 
 section Complex
@@ -144,8 +128,11 @@ def herrShortComplexMap (f : M →ₗ[C] N) (hf : f ∘ₗ φ = φ' ∘ₗ f) (h
   τ₁ := ModuleCat.ofHom f
   τ₂ := ModuleCat.ofHom (f.prodMap f)
   τ₃ := ModuleCat.ofHom f
-  comm₁₂ := by exact ModuleCat.hom_ext (d₀_comp_of_comp_eq_comp hf hf')
-  comm₂₃ := by exact ModuleCat.hom_ext (herrD₁_comp_of_comp_eq_comp hf hf')
+  comm₁₂ := by
+    exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (map_d₀ f hf' hf x).symm
+  comm₂₃ := by
+    dsimp only [herrShortComplex, ModuleCat.shortComplexOfCompEqZero, herrD₁]
+    exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (map_d₁ 1 f hf' hf x).symm
 
 /-- The first component of `herrShortComplexMap` is `f`. -/
 @[simp]

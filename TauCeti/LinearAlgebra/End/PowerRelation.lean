@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # Differentials for a pair of endomorphisms satisfying a power relation
@@ -33,6 +34,13 @@ complex. -/
 def d₁ (q : ℕ) (F τ : End k M) : M × M →ₗ[k] M :=
   (F - ∑ i ∈ Finset.range q, τ ^ i).coprod (1 - τ ^ q)
 
+theorem d₀_def (F τ : End k M) : d₀ F τ = (τ - 1).prod (F - 1) :=
+  (rfl)
+
+theorem d₁_def (q : ℕ) (F τ : End k M) :
+    d₁ q F τ = (F - ∑ i ∈ Finset.range q, τ ^ i).coprod (1 - τ ^ q) :=
+  (rfl)
+
 @[simp]
 theorem d₀_apply (F τ : End k M) (m : M) : d₀ F τ m = (τ m - m, F m - m) :=
   (rfl)
@@ -41,6 +49,22 @@ theorem d₀_apply (F τ : End k M) (m : M) : d₀ F τ m = (τ m - m, F m - m) 
 theorem d₁_apply (q : ℕ) (F τ : End k M) (x : M × M) :
     d₁ q F τ x = F x.1 - (∑ i ∈ Finset.range q, τ ^ i) x.1 + (x.2 - (τ ^ q) x.2) :=
   (rfl)
+
+/-- The first differential commutes with each linear map intertwining both operators. -/
+theorem map_d₀ {N : Type*} [AddCommGroup N] [Module k N] {F τ : End k M} {F' τ' : End k N}
+    (f : M →ₗ[k] N) (hF : f ∘ₗ F = F' ∘ₗ f) (hτ : f ∘ₗ τ = τ' ∘ₗ f) (m : M) :
+    f.prodMap f (d₀ F τ m) = d₀ F' τ' (f m) := by
+  simpa using And.intro (Module.End.sub_one_apply_of_comp_eq_comp hτ m).symm
+    (Module.End.sub_one_apply_of_comp_eq_comp hF m).symm
+
+/-- The second differential commutes with each linear map that commutes with `F` and `τ`. -/
+theorem map_d₁ {N : Type*} [AddCommGroup N] [Module k N] (q : ℕ) {F τ : End k M} {F' τ' : End k N}
+    (f : M →ₗ[k] N) (hF : f ∘ₗ F = F' ∘ₗ f) (hτ : f ∘ₗ τ = τ' ∘ₗ f) (x : M × M) :
+    f (d₁ q F τ x) = d₁ q F' τ' (f x.1, f x.2) := by
+  have hpow (i : ℕ) (m : M) : f ((τ ^ i) m) = (τ' ^ i) (f m) :=
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hτ.symm i) m).symm
+  have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
+  simp [hpow, hF', LinearMap.sum_apply]
 
 /-- The composite of the two differentials is zero when `F` and `τ` satisfy the power relation
 `F * τ = τ ^ q * F`. -/

@@ -50,7 +50,6 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 
 ## Main declarations
 
-* `TauCeti.TameCohomology.map_d₁`: the second differential is natural.
 * `TauCeti.TameCohomology.range_d₁_le_comap`: a morphism of representations respects the images of
   the second differentials.
 * `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
@@ -80,15 +79,6 @@ open _root_.groupCohomology GraphOfGroups Module PowerRelation
 section Complex
 
 variable {k M : Type*} [Semiring k] [AddCommGroup M] [Module k M]
-
-/-- The second differential commutes with each linear map that commutes with `F` and `τ`. -/
-theorem map_d₁ {N : Type*} [AddCommGroup N] [Module k N] (q : ℕ) {F τ : End k M} {F' τ' : End k N}
-    (f : M →ₗ[k] N) (hF : f ∘ₗ F = F' ∘ₗ f) (hτ : f ∘ₗ τ = τ' ∘ₗ f) (x : M × M) :
-    f (d₁ q F τ x) = d₁ q F' τ' (f x.1, f x.2) := by
-  have hpow (i : ℕ) (m : M) : f ((τ ^ i) m) = (τ' ^ i) (f m) :=
-    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hτ.symm i) m).symm
-  have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
-  simp [hpow, hF', LinearMap.sum_apply]
 
 /-- A morphism of representations respects the ranges of the second differentials. -/
 theorem range_d₁_le_comap {Γ : Type*} [Monoid Γ] {q : ℕ} {A B : Rep.{w} k Γ} (φ : A ⟶ B)
@@ -124,12 +114,7 @@ theorem range_d₁ {R N : Type*} [Ring R] [AddCommGroup N] [Module R N]
       (LinearMap.range (1 - τ)).mkQ ∘ₗ (F - (q : End R N)) := by
     ext x
     simp [Module.End.mk_range_one_sub_sum_pow_apply]
-  have hd : d₁ q F τ = (F - ∑ i ∈ Finset.range q, τ ^ i).coprod (1 - τ ^ q) := by
-    apply LinearMap.ext
-    intro x
-    rw [d₁_apply]
-    rfl
-  rw [hd, LinearMap.range_coprod,
+  rw [d₁_def, LinearMap.range_coprod,
     End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul h hF, sup_comm]
   -- Submodules that contain `range (1 - τ)` are equal if their images in the coinvariants are.
   calc LinearMap.range (1 - τ) ⊔ LinearMap.range (F - ∑ i ∈ Finset.range q, τ ^ i)
