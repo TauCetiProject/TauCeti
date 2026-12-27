@@ -72,6 +72,14 @@ private def circleQuaternion : Circle →* unitary ℍ[ℝ] :=
       (isOrtho_realCliffordForm_single (by decide) 1 1)
       (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]))
 
+/-- `circleQuaternion z` is the unit quaternion of `spinCircle z`. -/
+private theorem circleQuaternion_apply (z : Circle) :
+    circleQuaternion z = realSpinThreeEquivQuaternionUnitary
+      (spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
+        (isOrtho_realCliffordForm_single (by decide) 1 1)
+        (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]) z) :=
+  rfl
+
 /-- The coordinates of `circleQuaternion z`. -/
 private theorem coe_circleQuaternion (z : Circle) :
     (circleQuaternion z : ℍ[ℝ]) = ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ := by
@@ -86,9 +94,8 @@ private theorem coe_circleQuaternion (z : Circle) :
     apply Subtype.ext
     rw [coe_evenUnitaryGroupEvenPart, coe_spinGroupToEvenUnitary_apply]
     exact coe_spinCircle _ _ z
-  rw [circleQuaternion, MonoidHom.comp_apply]
-  refine (coe_realSpinThreeEquivQuaternionUnitary_apply _).trans ?_
-  rw [h, map_add, map_smul, AlgEquiv.commutes, realCliffordThreeZeroEvenEquivQuaternion_ι]
+  rw [circleQuaternion_apply, coe_realSpinThreeEquivQuaternionUnitary_apply, h, map_add,
+    map_smul, AlgEquiv.commutes, realCliffordThreeZeroEvenEquivQuaternion_ι]
   ext <;> simp
 
 /-- Conjugation by `Re z - Im z j` fixes `j`. -/
@@ -146,8 +153,7 @@ private theorem pairHom_negOne :
     rw [coe_circleQuaternion]; ext <;> simp
   have h : (realSpinThreeEquivQuaternionUnitary
       (spinGroup.negOne (realCliffordForm 3 0) hQ₃) : ℍ[ℝ]) = -1 := by
-    rw [← h', circleQuaternion, MonoidHom.comp_apply, spinCircle_neg_one]
-    rfl
+    rw [← h', circleQuaternion_apply, spinCircle_neg_one]
   apply toQuaternion.injective
   rw [toQuaternion_pairHom, h, h']
   simp
@@ -196,6 +202,7 @@ instance : SMulCommClass (realCliffordSpinCGroupZero 3) ℝ ThreeSpinor where
     simp only [toQuaternion_mk_smul, map_smul, mul_smul_comm, smul_mul_assoc]
 
 /-- `Spinᶜ(3)` acts on its spinors by isometries. -/
+@[simp]
 theorem norm_spinC_smul (c : realCliffordSpinCGroupZero 3) (ψ : ThreeSpinor) :
     ‖c • ψ‖ = ‖ψ‖ := by
   obtain ⟨⟨x, z⟩, rfl⟩ := spinCGroup.mk_surjective _ hQ₃ c
@@ -251,12 +258,18 @@ theorem toVector_smul (r : ℝ) (ψ : ThreeSpinor) : toVector (r • ψ) = r ^ 2
   ext i; fin_cases i <;> simp [toVector] <;> ring
 
 /-- The length of the vector of a spinor is the square of the length of the spinor. -/
+@[simp]
 theorem norm_toVector (ψ : ThreeSpinor) : ‖toVector ψ‖ = ‖ψ‖ ^ 2 := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), EuclideanSpace.norm_sq_eq,
     ← toQuaternion.norm_map, sq ‖toQuaternion ψ‖, ← Quaternion.normSq_eq_norm_mul_self,
     Quaternion.normSq_def', Fin.sum_univ_three]
   simp [toVector]
   ring
+
+/-- The vector of a spinor vanishes exactly when the spinor does. -/
+@[simp]
+theorem toVector_eq_zero_iff {ψ : ThreeSpinor} : toVector ψ = 0 ↔ ψ = 0 := by
+  rw [← norm_eq_zero, norm_toVector, sq_eq_zero_iff, norm_eq_zero]
 
 /-- **The vector of a spinor is equivariant**: the vector of `c • ψ` is the vector of `ψ` moved by
 the rotation of `c`. -/
@@ -284,9 +297,8 @@ theorem axisSpinCLift_smul_one (g : axisRotationGroup) :
   obtain ⟨y, hy⟩ := Circle.exists_pow_nat_eq (axisRotationAngle g) two_ne_zero
   apply toQuaternion.injective
   rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, ← hy, spinCCircle_sq, toQuaternion_mk_smul,
-    coe_circleQuaternion_inv, toQuaternion_one, mul_one]
-  refine (congrArg Subtype.val (map_mul circleQuaternion y y⁻¹)).symm.trans ?_
-  rw [mul_inv_cancel, map_one, Submonoid.coe_one]
+    coe_circleQuaternion_inv, toQuaternion_one, mul_one, ← circleQuaternion_apply,
+    ← Submonoid.coe_mul, ← map_mul, mul_inv_cancel, map_one, Submonoid.coe_one]
 
 /-- An element of `Spinᶜ(3)` which fixes the spinor `1` and has the rotation of the lift of `g` is
 the lift of `g`. -/

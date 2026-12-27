@@ -8,9 +8,9 @@ module
 public import TauCeti.Topology.VectorBundle.Section.Basic
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Analysis.Complex.Tietze
-import Mathlib.Geometry.Manifold.SmoothApprox
-import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.Geometry.Manifold.SmoothApprox.NowhereZero
+import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 
 /-!
 # Nowhere-zero sections of bundles of rank above the dimension of the base
@@ -30,7 +30,6 @@ zeros of the zero section.
 
 ## Main results
 
-* `ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`: approximation by maps without zeros.
 * `TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`: a bundle of rank larger than
   the dimension of its compact base has a continuous section without zeros.
 
@@ -47,32 +46,6 @@ open scoped Manifold
 
 namespace TauCeti
 
-section Approximation
-
-variable {X F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Approximation by nowhere-zero maps.** Let `X` and `F` be finite-dimensional real normed spaces
-with `dim X < dim F`. A continuous map from a closed subset `C` of `X` to `F` is uniformly close, to
-any precision, to the restriction to `C` of a continuous map `X → F` without zeros. -/
-theorem _root_.ContinuousOn.exists_continuous_forall_ne_zero_dist_lt [FiniteDimensional ℝ F]
-    (hdim : finrank ℝ X < finrank ℝ F) {C : Set X} (hC : IsClosed C) {g : X → F}
-    (hg : ContinuousOn g C) {ε : ℝ} (hε : 0 < ε) :
-    ∃ h : X → F, Continuous h ∧ (∀ x, h x ≠ 0) ∧ ∀ x ∈ C, dist (h x) (g x) < ε := by
-  obtain ⟨G, hG⟩ := ContinuousMap.exists_restrict_eq hC ⟨C.domRestrict g, hg.domRestrict⟩
-  obtain ⟨k, hk, hkG, -⟩ := G.continuous.exists_contDiff_approx 1
-    (ε := fun _ ↦ ε / 2) continuous_const fun _ ↦ half_pos hε
-  obtain ⟨c, hc, hcε⟩ := (hk.differentiable one_ne_zero
-    |>.dense_compl_range_of_finrank_lt_finrank hdim).exists_dist_lt 0 (half_pos hε)
-  refine ⟨fun x ↦ k x - c, hk.continuous.sub continuous_const,
-    fun x hx ↦ hc ⟨x, sub_eq_zero.1 hx⟩, fun x hx ↦ ?_⟩
-  have hGx : G x = g x := DFunLike.congr_fun hG ⟨x, hx⟩
-  calc dist (k x - c) (g x) ≤ dist (k x - c) (k x) + dist (k x) (g x) := dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (by simpa [dist_eq_norm] using hcε) (hGx ▸ hkG x)
-    _ = ε := add_halves ε
-
-end Approximation
-
 variable {X B F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [TopologicalSpace B] [ChartedSpace X B] [T2Space B] [CompactSpace B]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
@@ -83,7 +56,7 @@ omit [ChartedSpace X B] [T2Space B] [CompactSpace B] in
 /-- The approximation of a map to `F` by maps without zeros, on a compact subset of the source of a
 chart. -/
 private theorem exists_continuousOn_forall_ne_zero_dist_lt [FiniteDimensional ℝ X]
-    [FiniteDimensional ℝ F] (hdim : finrank ℝ X < finrank ℝ F) (φ : OpenPartialHomeomorph B X)
+    (hdim : finrank ℝ X < finrank ℝ F) (φ : OpenPartialHomeomorph B X)
     {T : Set B} (hT : IsCompact T) (hTφ : T ⊆ φ.source) {g : B → F} (hg : ContinuousOn g T)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ h : B → F, ContinuousOn h φ.source ∧ (∀ x, h x ≠ 0) ∧ ∀ x ∈ T, dist (h x) (g x) < δ := by
@@ -96,18 +69,10 @@ private theorem exists_continuousOn_forall_ne_zero_dist_lt [FiniteDimensional �
   exact ⟨h ∘ φ, hh.comp_continuousOn φ.continuousOn, fun x ↦ hh₀ (φ x), fun x hx ↦ by
     simpa [φ.left_inv (hTφ hx)] using hhg _ (mem_image_of_mem φ hx)⟩
 
-/-- Moving a vector `a` towards a vector `b` closer to it than its length does not reach zero. -/
-private theorem add_smul_sub_ne_zero {a b : F} (h : dist b a < ‖a‖) {r : ℝ} (hr : r ∈ Icc 0 1) :
-    a + r • (b - a) ≠ 0 := fun h₀ ↦ by
-  refine h.not_ge ?_
-  rw [eq_neg_of_add_eq_zero_left h₀, norm_neg, norm_smul, Real.norm_of_nonneg hr.1, ← dist_eq_norm,
-    ← eq_neg_of_add_eq_zero_left h₀]
-  exact mul_le_of_le_one_left dist_nonneg hr.2
-
 /-- Every point has a closed neighbourhood `N` such that a continuous section without zeros on a
 closed set `K` can be replaced by one without zeros on `K ∪ N`. -/
 private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ X]
-    [FiniteDimensional ℝ F] (hdim : finrank ℝ X < finrank ℝ F) (x₀ : B) :
+    (hdim : finrank ℝ X < finrank ℝ F) (x₀ : B) :
     ∃ N ∈ 𝓝 x₀, IsClosed N ∧ ∀ (K : Set B) (_ : IsClosed K) (σ : ∀ x, E x)
       (_ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) (_ : ∀ x ∈ K, σ x ≠ 0),
       ∃ σ' : ∀ x, E x, Continuous (fun x ↦ (⟨x, σ' x⟩ : TotalSpace F E)) ∧
@@ -149,7 +114,11 @@ private theorem exists_nhds_forall_exists_section_ne_zero [FiniteDimensional ℝ
     have hxe := (hχU hxT).2
     refine fun h₀ ↦ (?_ : g x + χ x • (h x - g x) ≠ 0) ?_
     · rcases hx with hxK | hxN
-      · exact add_smul_sub_ne_zero ((hhg x hxT).trans_le (hδg x ⟨hxK, hxT⟩)) (hχI x)
+      · have hlt : ‖h x - (1 : ℝ) • g x‖ < 1 * ‖g x‖ := by
+          simpa [dist_eq_norm] using (hhg x hxT).trans_le (hδg x ⟨hxK, hxT⟩)
+        refine fun h₁ ↦ zero_notMem_segment_of_norm_sub_smul_lt hlt ?_
+        rw [segment_symm, segment_eq_image']
+        exact ⟨χ x, hχI x, h₁⟩
       · simpa [hχN hxN] using hh₀ x
     · rw [← map_zero (e.continuousLinearMapAt ℝ x), ← h₀, map_add, map_smul, hge x hxe,
         e.continuousLinearMapAt_symmL hxe]
@@ -169,7 +138,6 @@ theorem exists_continuous_section_forall_ne_zero_of_finrank_lt
   · exact ⟨0, Trivialization.continuous_zeroSection ℝ, fun x ↦ isEmptyElim x⟩
   have : Nonempty B := ⟨b⟩
   have : FiniteDimensional ℝ X := .of_locallyCompact_manifold B 𝓘(ℝ, X)
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (pos_of_gt hdim)
   choose N hN hNc hstep using exists_nhds_forall_exists_section_ne_zero (E := E) hdim
   obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover N hN
   -- Correct the zero section successively over the closed sets of the finite cover.

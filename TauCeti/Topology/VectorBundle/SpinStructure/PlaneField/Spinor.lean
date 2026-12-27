@@ -173,11 +173,21 @@ private def IsAdapted.toFrame {x : X} {p : t.P x} (hp : IsAdapted ψ p) :
     OrthonormalFrameBundle.mem_orientedFrames_iff.2 <| by
       rw [← hs x, t.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o p]⟩
 
+/-- The adapted frame of an adapted point `p`, as an element of the reduction, is the frame of
+`p`. -/
+private theorem IsAdapted.val_frame_toFrame {x : X} {p : t.P x} (hp : IsAdapted ψ p) :
+    (hp.toFrame s o hψ hψ₀ hF hs).val.frame = t.frameAt p := by
+  rw [IsAdapted.toFrame, OrthonormalFrameBundle.Fiber.frame_ofFrame]
+
 /-- The frame of the adapted frame of an adapted point is the frame of that point. -/
 private theorem IsAdapted.frameAt_toFrame {x : X} {p : t.P x} (hp : IsAdapted ψ p) :
-    (spinorFrameLift s o hψ hψ₀ hF).frameAt (hp.toFrame s o hψ hψ₀ hF hs) = t.frameAt p :=
-  OrthonormalFrameBundle.mk_eq_mk_iff.1
-    ((spinorFrameLift s o hψ hψ₀ hF).toFrame_mk (hp.toFrame s o hψ hψ₀ hF hs)).symm
+    (spinorFrameLift s o hψ hψ₀ hF).frameAt (hp.toFrame s o hψ hψ₀ hF hs) = t.frameAt p := by
+  -- The fibre of `spinorFrameLift` is the reduction fibre by `planeFieldFrameLift_P`.
+  have h : (spinorFrameLift s o hψ hψ₀ hF).toFrame ⟨x, hp.toFrame s o hψ hψ₀ hF hs⟩ =
+      ⟨x, (hp.toFrame s o hψ hψ₀ hF hs).val.frame⟩ :=
+    OrthonormalFrameBundle.planeFieldFrameLift_toFrame s o _ _ hF _
+  rw [OrthonormalFrameLift.toFrame_mk, hp.val_frame_toFrame] at h
+  exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
 
 /-- The rotation of the lift of `g` applied to the frame of an adapted point `p` is the frame of the
 adapted frame of `p` moved by `g`. -/
@@ -187,8 +197,7 @@ private theorem IsAdapted.frameAt_smul {x : X} {p : t.P x} (hp : IsAdapted ψ p)
       (spinorFrameLift s o hψ hψ₀ hF).frameAt (op g • hp.toFrame s o hψ hψ₀ hF hs) := by
   refine LinearIsometryEquiv.ext fun v ↦ ?_
   rw [← WithLp.toLp_ofLp 2 v, t.frameAt_smul, OrthonormalFrameLift.frameAt_smul,
-    hp.frameAt_toFrame, ← toSpecialOrthogonal_comp_axisSpinCLift]
-  rfl
+    hp.frameAt_toFrame, ← toSpecialOrthogonal_comp_axisSpinCLift, MonoidHom.comp_apply _ _ g]
 
 /-- Two adapted points differ by the lift of the rotation between their frames. -/
 private theorem IsAdapted.smul_eq {x : X} {p q : t.P x} (hp : IsAdapted ψ p)
@@ -211,8 +220,10 @@ private theorem IsAdapted.smul_eq {x : X} {p q : t.P x} (hp : IsAdapted ψ p)
   refine Subtype.ext (LinearEquiv.ext fun v ↦ WithLp.toLp_injective 2 ((t.frameAt p).injective ?_))
   have h := hp.frameAt_smul s o hψ hψ₀ hF hs g
   rw [hg, PrincipalBundle.smul_division, IsAdapted.frameAt_toFrame, ← hg] at h
-  exact (t.frameAt_smul p c v).symm.trans
-    ((DFunLike.congr_fun h.symm (WithLp.toLp 2 v)).trans (t.frameAt_smul p _ v))
+  have hv := DFunLike.congr_fun h (WithLp.toLp 2 v)
+  rw [t.frameAt_smul, t.frameAt_smul] at hv
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hv
+  exact hv.symm
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] in
@@ -245,7 +256,9 @@ private theorem IsAdapted.continuousOn_toFrame {U : Set X} {q : ∀ x, t.P x}
       ((t.continuousOn_mk_frameAt hq).congr fun x _ ↦ ?_)
   exact (congrArg Subtype.val (congrFun
     OrthonormalFrameBundle.coe_reductionTotalSpaceHomeomorph _)).trans
-      (OrthonormalFrameBundle.coe_reductionTotalSpaceEquiv_apply _)
+      ((OrthonormalFrameBundle.coe_reductionTotalSpaceEquiv_apply _).trans
+        (congrArg (OrthonormalFrameBundle.mk x)
+          ((hqa x).val_frame_toFrame s o hψ hψ₀ hF hs)))
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] in
