@@ -107,7 +107,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
-  `U`-linear maps, with the special cases `of_surjective` (quotients) and `directSum`.
+  `U`-linear maps, with the special cases `of_surjective` (quotients) and `directSum`, and
+  `IsTypeOneWeightModule.prod` for the product of two type-1 weight modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.submodule`,
@@ -853,6 +854,24 @@ theorem IsTypeOneWeightModule.directSum
     (h : ∀ a, IsTypeOneWeightModule D q (P a)) : IsTypeOneWeightModule D q (⨁ a, P a) :=
   open scoped Classical in
   .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
+
+/-- A `U`-linear map sends a type-1 weight module into the span of the weight spaces. -/
+private theorem map_mem_iSup_weightSpace (hN : IsTypeOneWeightModule D q N)
+    (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M) (x : N) :
+    g x ∈ ⨆ lam, weightSpace D q M lam := by
+  have hx : x ∈ ⨆ lam, weightSpace D q N lam := isTypeOneWeightModule_iff.mp hN ▸ trivial
+  induction hx using Submodule.iSup_induction' with
+  | mem lam x hx => exact Submodule.mem_iSup_of_mem lam (map_mem_weightSpace g hx)
+  | zero => simp
+  | add x x' _ _ h h' => simpa using add_mem h h'
+
+/-- The product of two type-1 weight modules is a type-1 weight module. -/
+theorem IsTypeOneWeightModule.prod (hM : IsTypeOneWeightModule D q M)
+    (hN : IsTypeOneWeightModule D q N) : IsTypeOneWeightModule D q (M × N) := by
+  rw [isTypeOneWeightModule_iff, eq_top_iff]
+  rintro ⟨m, n⟩ -
+  simpa using add_mem (map_mem_iSup_weightSpace hM (LinearMap.inl _ M N) m)
+    (map_mem_iSup_weightSpace hN (LinearMap.inr _ M N) n)
 
 /-- A direct sum of modules integrable along `S` is integrable along `S`. -/
 theorem IsIntegrableAlong.directSum {S : Set ι} (h : ∀ a, IsIntegrableAlong D q (P a) S) :

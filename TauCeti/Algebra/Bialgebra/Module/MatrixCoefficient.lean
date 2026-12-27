@@ -52,6 +52,12 @@ under finite products and tensor products, and containing the trivial module, a 
 convolution dual, such as the algebra of representative functions of a quantized enveloping algebra
 spanned by the coefficients of its finite-dimensional type 1 modules.
 
+Over a field, if the product of any two members of a nonempty family of modules embeds into a
+member, every element of the span of the matrix coefficients of the family is a single matrix
+coefficient of a member, since `c_{φ,m} + c_{ψ,n}` is the matrix coefficient of the product at
+`(m, n)` (`TauCeti.ConvolutionDual.matrixCoefficient_coprod`,
+`TauCeti.ConvolutionDual.exists_matrixCoefficient_eq_of_mem_iSup`).
+
 ## Main definitions
 
 * `TauCeti.ConvolutionDual.matrixCoefficient`: the matrix coefficient `c_{φ,m}`.
@@ -269,6 +275,13 @@ theorem matrixCoefficientSubmodule_congr (e : M ≃ₗ[A] N) :
   le_antisymm (matrixCoefficientSubmodule_le_of_surjective A e.symm.toLinearMap e.symm.surjective)
     (matrixCoefficientSubmodule_le_of_surjective A e.toLinearMap e.surjective)
 
+/-- The matrix coefficient of a product of modules at `(m, n)`, for the functional `φ` on the first
+factor plus `ψ` on the second, is `c_{φ,m} + c_{ψ,n}`. -/
+@[simp]
+theorem matrixCoefficient_coprod (φ : Module.Dual R M) (ψ : Module.Dual R N) (m : M) (n : N) :
+    matrixCoefficient A (φ.coprod ψ) (m, n) = matrixCoefficient A φ m + matrixCoefficient A ψ n :=
+  WithConv.ofConv_injective <| LinearMap.ext fun a => by simp
+
 /-- The matrix coefficients of a product of modules span the sum of the spaces of matrix
 coefficients of the factors. -/
 theorem matrixCoefficientSubmodule_prod :
@@ -336,6 +349,33 @@ theorem matrixCoefficientSubmodule_le_of_injective (g : M →ₗ[A] N) (hg : Fun
     rw [LinearMap.comp_assoc, hr, LinearMap.comp_id]
   rw [h, matrixCoefficient_comp]
   exact matrixCoefficient_mem_submodule A _ _
+
+/-- If the product of any two members of a nonempty family `M` of modules embeds into a member,
+every element of the span of the matrix coefficients of the family is a single matrix coefficient
+`c_{φ,m}` of a member: the sum `c_{φ,m} + c_{ψ,n}` is the matrix coefficient at `(m, n)` of the
+product. -/
+theorem exists_matrixCoefficient_eq_of_mem_iSup {ι : Type*} [Nonempty ι] {M : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)] [∀ i, Module A (M i)]
+    [∀ i, IsScalarTower K A (M i)]
+    (hprod : ∀ i j, ∃ k, ∃ f : M i × M j →ₗ[A] M k, Function.Injective f)
+    {c : ConvolutionDual K A} (hc : c ∈ ⨆ i, matrixCoefficientSubmodule K A (M i)) :
+    ∃ i, ∃ (φ : Module.Dual K (M i)) (m : M i), matrixCoefficient A φ m = c := by
+  let S : Submodule K (ConvolutionDual K A) :=
+    { carrier := {c | ∃ i, ∃ (φ : Module.Dual K (M i)) (m : M i), matrixCoefficient A φ m = c}
+      add_mem' := by
+        rintro _ _ ⟨i, φ, m, rfl⟩ ⟨j, ψ, n, rfl⟩
+        obtain ⟨k, f, hf⟩ := hprod i j
+        obtain ⟨r, hr⟩ := (f.restrictScalars K).exists_leftInverse_of_injective
+          (LinearMap.ker_eq_bot.mpr hf)
+        refine ⟨k, φ.coprod ψ ∘ₗ r, f (m, n), ?_⟩
+        rw [← matrixCoefficient_comp, LinearMap.comp_assoc, hr, LinearMap.comp_id,
+          matrixCoefficient_coprod]
+      zero_mem' := ⟨Classical.arbitrary ι, 0, 0, matrixCoefficient_zero_left A 0⟩
+      smul_mem' := by
+        rintro a _ ⟨i, φ, m, rfl⟩
+        exact ⟨i, a • φ, m, matrixCoefficient_smul_left A a φ m⟩ }
+  exact (iSup_le fun i => matrixCoefficientSubmodule_le A fun φ m => ⟨i, φ, m, rfl⟩ :
+    ⨆ i, matrixCoefficientSubmodule K A (M i) ≤ S) hc
 
 /-- In a subcoalgebra of the finite dual containing the matrix coefficients of `M`, the
 comultiplication of a matrix coefficient is `Δ(c_{φ,m}) = ∑ᵢ c_{φ,bᵢ} ⊗ c_{bᵢ*,m}` over any
