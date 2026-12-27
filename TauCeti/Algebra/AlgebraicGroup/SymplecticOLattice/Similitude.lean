@@ -347,6 +347,7 @@ theorem coordinateIso_refl : L.coordinateIso b b = Iso.refl (L.coordinate b) :=
     exact CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (𝟙 _) _ f h
 
 /-- Changes of basis compose. -/
+@[simp]
 theorem coordinateIso_trans (b'' : Module.Basis (Fin n) ℤ L.lattice) :
     L.coordinateIso b' b'' ≪≫ L.coordinateIso b b' = L.coordinateIso b b'' :=
   Iso.ext <| L.eq_coordinateIso_hom_of_forall_coordinatePoints b b'' fun R _ f ↦
@@ -354,13 +355,19 @@ theorem coordinateIso_trans (b'' : Module.Basis (Fin n) ℤ L.lattice) :
       (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply _ _ _ f)).trans <|
     (L.coordinatePoints_coordinateIso b' b'' _).trans (L.coordinatePoints_coordinateIso b b' f)
 
+/-- Changes of basis compose, as morphisms of coordinate Hopf algebras. -/
+@[reassoc (attr := simp)]
+theorem coordinateIso_hom_comp_coordinateIso_hom (b'' : Module.Basis (Fin n) ℤ L.lattice) :
+    (L.coordinateIso b' b'').hom ≫ (L.coordinateIso b b').hom = (L.coordinateIso b b'').hom := by
+  rw [← Iso.trans_hom, coordinateIso_trans]
+
 /-- The inverse of a change of basis is the change of basis in the other direction. -/
 @[simp]
 theorem coordinateIso_symm : (L.coordinateIso b b').symm = L.coordinateIso b' b :=
   Iso.ext <| by
     -- Cancel `coordinateIso b b'` on the left of both sides.
-    rw [Iso.symm_hom, ← cancel_epi (L.coordinateIso b b').hom, Iso.hom_inv_id, ← Iso.trans_hom,
-      coordinateIso_trans, coordinateIso_refl, Iso.refl_hom]
+    rw [Iso.symm_hom, ← cancel_epi (L.coordinateIso b b').hom, Iso.hom_inv_id,
+      coordinateIso_hom_comp_coordinateIso_hom, coordinateIso_refl, Iso.refl_hom]
 
 /-- **The multiplier character does not depend on the basis.** -/
 @[reassoc (attr := simp)]

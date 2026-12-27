@@ -300,22 +300,31 @@ theorem finiteAdelicPointsCongr_refl : L.finiteAdelicPointsCongr b b =
       ContinuousMulEquiv.refl_apply]
 
 /-- Changes of basis compose. -/
+@[simp]
 theorem finiteAdelicPointsCongr_trans (b'' : Module.Basis (Fin n) ℤ L.lattice) :
     (L.finiteAdelicPointsCongr b b').trans (L.finiteAdelicPointsCongr b' b'') =
       L.finiteAdelicPointsCongr b b'' :=
   ContinuousMulEquiv.ext fun g ↦ L.finiteAdelicPoints_ext b'' fun h ↦ by
     rw [ContinuousMulEquiv.trans_apply, finiteAdelicPointsCongr_apply_one_tmul,
       finiteAdelicPointsCongr_apply_one_tmul, finiteAdelicPointsCongr_apply_one_tmul,
-      ← L.coordinateIso_trans b b' b'', Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
+      ← L.coordinateIso_hom_comp_coordinateIso_hom b b' b'', _root_.CommHopfAlgCat.hom_comp,
       BialgHom.comp_apply]
+
+/-- Changes of basis compose, applied to a finite adelic point. -/
+@[simp]
+theorem finiteAdelicPointsCongr_finiteAdelicPointsCongr (b'' : Module.Basis (Fin n) ℤ L.lattice)
+    (g : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)) :
+    L.finiteAdelicPointsCongr b' b'' (L.finiteAdelicPointsCongr b b' g) =
+      L.finiteAdelicPointsCongr b b'' g :=
+  DFunLike.congr_fun (L.finiteAdelicPointsCongr_trans b b' b'') g
 
 /-- The inverse of a change of basis is the change of basis in the other direction. -/
 @[simp]
 theorem finiteAdelicPointsCongr_symm :
     (L.finiteAdelicPointsCongr b b').symm = L.finiteAdelicPointsCongr b' b :=
   ContinuousMulEquiv.ext fun g ↦ (L.finiteAdelicPointsCongr b b').symm_apply_eq.mpr <| by
-    rw [← ContinuousMulEquiv.trans_apply, finiteAdelicPointsCongr_trans,
-      finiteAdelicPointsCongr_refl, ContinuousMulEquiv.refl_apply]
+    rw [finiteAdelicPointsCongr_finiteAdelicPointsCongr, finiteAdelicPointsCongr_refl,
+      ContinuousMulEquiv.refl_apply]
 
 /-- Change of basis is the identity on the similitudes over the integral finite adeles. -/
 @[simp]
