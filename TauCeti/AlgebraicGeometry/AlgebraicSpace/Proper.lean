@@ -76,8 +76,7 @@ universally closed. -/
 theorem isProperSpace_iff {f : F ⟶ G} :
     IsProperSpace f ↔ IsSeparatedSpace f ∧ LocallyOfFiniteTypeSpace f ∧ QuasiCompactSpace f ∧
       UniversallyClosedSpace f := by
-  rw [isProperSpace_def, ← and_assoc, ← and_assoc]
-  exact Iff.rfl
+  simp only [isProperSpace_def, MorphismProperty.inf_iff, and_assoc]
 
 namespace IsProperSpace
 
