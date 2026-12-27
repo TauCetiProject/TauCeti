@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.CofilteredSystem
 public import Mathlib.CategoryTheory.Limits.Types.Limits
 import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
+import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
 import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
@@ -64,11 +65,6 @@ private noncomputable def intModHomologyIso (j : ι) :
 variable {C : ℕᵒᵖ ⥤ HomologicalComplex AddCommGrpCat.{u} c} {s : Cone C} (hs : IsLimit s)
   (hC : ∀ n i, Function.Surjective ((C.map (homOfLE (Nat.le_succ n)).op).f i))
 
-/-- A limit cone of complexes of abelian groups is a limit cone over `ℤ`. -/
-private noncomputable def isLimitIntModMapCone :
-    IsLimit ((intMod.{u}.mapHomologicalComplex c).mapCone s) :=
-  isLimitOfEval _ _ fun i ↦ isLimitOfPreserves (eval _ c i ⋙ intMod) hs
-
 include hC in
 /-- Degreewise surjective transition maps make the shift of the tower surjective. -/
 private theorem shift_intMod_surjective (i : ι) : Function.Surjective
@@ -87,7 +83,8 @@ theorem surjective_sectionOfCone_homology (j : ι) : Function.Surjective
       ((homologyFunctor _ c j ⋙ CategoryTheory.forget AddCommGrpCat).mapCone s)) := by
   refine (Types.surjective_sectionOfCone_mapCone_iff (intModHomologyIso j) s).1 ?_
   intro y
-  obtain ⟨x, hx⟩ := ComplexTower.coneHomologyToLim_surjective (isLimitIntModMapCone hs)
+  obtain ⟨x, hx⟩ := ComplexTower.coneHomologyToLim_surjective
+    (isLimitOfPreserves (intMod.{u}.mapHomologicalComplex c) hs)
     (shift_intMod_surjective hC) j
     ⟨fun n ↦ y.val (op n), (ModuleTower.mem_lim _).2 fun n ↦ by
       rw [ComplexTower.homology_transition]
@@ -107,7 +104,8 @@ theorem injective_sectionOfCone_homology (j : ι)
         ((homologyFunctor _ c j ⋙ CategoryTheory.forget AddCommGrpCat).mapCone s)) := by
   refine (Types.injective_sectionOfCone_mapCone_iff (intModHomologyIso j) s).1 ?_
   intro x y hxy
-  refine (ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne (isLimitIntModMapCone hs)
+  refine (ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+    (isLimitOfPreserves (intMod.{u}.mapHomologicalComplex c) hs)
     (shift_intMod_surjective hC) j fun i hi ↦ ?_).1 (Subtype.ext (funext fun n ↦ ?_))
   · exact ModuleTower.subsingleton_limOne_of_isMittagLeffler _
       ((h i hi).of_iso (Functor.isoWhiskerLeft C (intModHomologyIso i)).symm)

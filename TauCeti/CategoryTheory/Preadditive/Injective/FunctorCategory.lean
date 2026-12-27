@@ -171,9 +171,6 @@ end
 /-- The limit functor preserves injective objects. -/
 instance preservesInjectiveObjects_lim {J : Type u} [Category.{v} J] {A : Type u'} [Category.{v'} A]
     [HasLimitsOfShape J A] : (lim : (J ⥤ A) ⥤ A).PreservesInjectiveObjects :=
-  have : (Functor.const J : A ⥤ J ⥤ A).PreservesMonomorphisms :=
-    ⟨fun f _ ↦ have : ∀ j, Mono (((Functor.const J).map f).app j) := fun _ ↦ ‹Mono f›
-      NatTrans.mono_of_mono_app _⟩
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms constLimAdj
 
 /-- The values of an injective functor to an abelian category are injective, if the morphism sets of
