@@ -48,6 +48,10 @@ import TauCeti.Data.Fintype.Fiber.Basic
   representing `s`, its orderings (`Multiset.natCard_coe_eq_countPerms`). Adding `k` copies of a
   new element to `s` multiplies it by `(card s + k).choose k`
   (`Multiset.countPerms_add_replicate`).
+* Multiplied by `(m!) ^ card κ`, the multinomial coefficient of `card κ` parts equal to `m` is
+  `(card κ * m)!` (`Nat.factorial_pow_mul_multinomial_const`). In a division semiring of
+  characteristic zero it is the quotient `(card κ * m)! / (m!) ^ card κ`
+  (`Nat.cast_multinomial_const`).
 * Repeating every part `f i` once for each element of a finite type `κ` multiplies the
   multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
@@ -235,6 +239,22 @@ theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] 
   rw [Finset.sum_congr rfl key, ← Finset.sum_mul, Finset.sum_filter_ne_zero,
     Nat.mul_factorial_pred hf]
 
+/-- **Equal parts.** Multiplied by `(m!) ^ card κ`, the multinomial coefficient of `card κ` parts,
+all equal to `m`, is `(card κ * m)!`. -/
+theorem factorial_pow_mul_multinomial_const {κ : Type*} [Fintype κ] (m : ℕ) :
+    m ! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ m) = (Fintype.card κ * m)! := by
+  simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ m)
+
+/-- **Equal parts, as a quotient.** In a division semiring of characteristic zero, the multinomial
+coefficient of `card κ` parts, all equal to `m`, is `(card κ * m)! / (m!) ^ card κ`. -/
+theorem cast_multinomial_const {K κ : Type*} [DivisionSemiring K] [CharZero K] [Fintype κ]
+    (m : ℕ) :
+    multinomial univ (fun _ : κ ↦ m) = (Fintype.card κ * m)! / (m ! : K) ^ Fintype.card κ := by
+  rw [eq_div_iff (pow_ne_zero _ (mod_cast m.factorial_ne_zero)),
+    ← factorial_pow_mul_multinomial_const (κ := κ) m]
+  push_cast
+  exact (Nat.cast_commute _ _).eq
+
 /-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
 `k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,
 times the `card κ`-th power of the original coefficient: both count the words of length
@@ -248,9 +268,7 @@ theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f :
   have hsum : ∑ c : ι × κ, f c.1 = Fintype.card κ * ∑ i, f i := by
     simp [Fintype.sum_prod_type, sum_mul, mul_comm]
   -- The factorial of the repeated total, split into `card κ` blocks of size `∑ i, f i`.
-  have hconst : (∑ i, f i)! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ ∑ i, f i) =
-      (Fintype.card κ * ∑ i, f i)! := by
-    simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ ∑ i, f i)
+  have hconst := factorial_pow_mul_multinomial_const (κ := κ) (∑ i, f i)
   refine Nat.eq_of_mul_eq_mul_left
     (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
   rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]

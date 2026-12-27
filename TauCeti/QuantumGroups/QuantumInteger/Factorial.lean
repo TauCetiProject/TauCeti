@@ -51,6 +51,8 @@ specializes to `n!` at `v = 1`.
   `ℓ > 0`, then `[n]_q! ≠ 0` iff `n < ℓ`.
 * `TauCeti.quantumBinomial_mul_quantumFactorial_mul_quantumFactorial`: for `k ≤ n`,
   `[n choose k]_q [k]_q! [n - k]_q! = [n]_q!`, with no hypothesis on `q`.
+* `TauCeti.quantumBinomial_ne_zero_of_quantumFactorial_ne_zero`: if `[n]_q! ≠ 0`, then
+  `[n choose k]_q ≠ 0` for `k ≤ n`.
 * `TauCeti.inv_quantumFactorial_smul_add_pow` and `TauCeti.quantumDividedPower_add`: the
   divided-power form of the `q`-binomial theorem, `(x + y)^(n) = ∑_k q^(k(n-k)) x^(k) y^(n-k)`
   when `y x = q² x y` and `[n]_q! ≠ 0`.
@@ -293,6 +295,13 @@ theorem quantumBinomial_eq_div {q : K} {n k : ℕ} (hn : quantumFactorial q n �
       (quantumFactorial_ne_zero_of_le (Nat.sub_le n k) hn)), ← mul_assoc,
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial q hk]
 
+/-- If `[n]_q! ≠ 0`, the quantum binomial coefficients `[n choose k]_q` with `k ≤ n` are nonzero. -/
+theorem quantumBinomial_ne_zero_of_quantumFactorial_ne_zero {q : K} {n k : ℕ}
+    (hn : quantumFactorial q n ≠ 0) (hk : k ≤ n) : quantumBinomial q n k ≠ 0 := by
+  rw [quantumBinomial_eq_div hn hk]
+  exact div_ne_zero hn (mul_ne_zero (quantumFactorial_ne_zero_of_le hk hn)
+    (quantumFactorial_ne_zero_of_le (Nat.sub_le _ _) hn))
+
 /-- **The divided-power `q`-binomial theorem**: if `y x = q² x y` and `[n]_q! ≠ 0`, then the
 divided power `(x + y)^(n) = (x + y)^n / [n]_q!` expands as
 `∑_k q^(k(n-k)) x^(k) y^(n-k)`, with `x^(k) = x^k / [k]_q!`. -/
@@ -500,6 +509,14 @@ theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul' (q : K) {r : K} {u x : A}
     by simpa only [← MulOpposite.op_mul, MulOpposite.op_smul] using congrArg MulOpposite.op h
   simpa only [MulOpposite.op_mul, MulOpposite.op_smul, ← MulOpposite.op_pow,
     op_quantumDividedPower] using quantumDividedPower_mul_of_mul_eq_sq_smul_mul q hop n
+
+/-- A product of three divided powers is the product of the powers, divided by the product of the
+three quantum factorials. -/
+theorem quantumDividedPower_mul_mul_eq_smul (q : K) (a b c : A) (x y z : ℕ) :
+    quantumDividedPower q a x * quantumDividedPower q b y * quantumDividedPower q c z =
+      (quantumFactorial q x * quantumFactorial q y * quantumFactorial q z)⁻¹ •
+        (a ^ x * b ^ y * c ^ z) := by
+  simp only [quantumDividedPower_def, smul_mul_smul_comm, mul_inv]
 
 /-- Product of two quantum divided powers of the same element:
 `x^(a) x^(b) = [a + b choose a]_q • x^(a + b)` when `[a + b]_q! ≠ 0`. -/
