@@ -17,6 +17,8 @@ For a `C^n` Riemannian metric `g` on the tangent bundle of `M`, given as a
 
 ## Main results
 
+* `Bundle.ContMDiffRiemannianMetric.inner_neg_mgradient_apply`: the negative gradient `v` of `f`
+  satisfies `g (v, ·) = -df`.
 * `Bundle.ContMDiffRiemannianMetric.neg_mgradient_eq_of_inner_eq_neg_mvfderiv`: if
   `g (v, ·) = -df_y`, then `v = -grad_g f y`.
 -/
@@ -43,5 +45,15 @@ theorem neg_mgradient_eq_of_inner_eq_neg_mvfderiv
   rw [neg_eq_iff_eq_neg]
   refine ((TauCeti.Manifold.eq_mgradient_iff (I := I) (f := f) (x := y)).2 fun w ↦ ?_).symm
   rw [inner_neg_left, g.inner_eq y v w, hg, neg_neg]
+
+/-- For a Riemannian metric `g`, the negative gradient `v` of `f` at `y` satisfies
+`g (v, ·) = -df_y`. -/
+theorem inner_neg_mgradient_apply
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (f : M → ℝ) (y : M)
+    (w : TangentSpace I y) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    g.inner y (-TauCeti.Manifold.mgradient I f y) w = -mvfderiv I f y w := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  rw [← g.inner_eq, inner_neg_left, TauCeti.Manifold.inner_mgradient]
 
 end Bundle.ContMDiffRiemannianMetric
