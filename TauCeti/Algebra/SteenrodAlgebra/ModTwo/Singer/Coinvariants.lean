@@ -222,21 +222,15 @@ within the kernel. -/
 @[simp]
 theorem augmentationIdeal_smul_ker_augmentation :
     augmentationIdeal • LinearMap.ker (augmentation (M := M)) = LinearMap.ker augmentation := by
-  refine le_antisymm Submodule.smul_le_right fun v hv ↦ ?_
-  -- Choose a surjection `p` from a free module, and lift `v` to an element `w` of the kernel.
+  -- Choose a surjection `p` from a free module. The target of its augmentation is flat.
   let p := Finsupp.linearCombination ModTwoSteenrodAlgebra (id : M → M)
   have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective _ M
-  obtain ⟨w, hw, rfl⟩ := exists_mem_ker_augmentation_map_eq hp hv
-  -- As the target of `augmentation` is free, the decomposable elements of the kernel are
-  -- decomposable within the kernel.
-  have hw' : w ∈ augmentationIdeal • LinearMap.ker (augmentation (M := M →₀ _)) := by
-    rw [← LinearMap.ker_inf_smul_top_eq_smul_of_balancedFlat _ _ augmentation_surjective]
-    exact ⟨hw, augmentation_mem_augmentationIdeal_smul_top_iff.1 (by simp [LinearMap.mem_ker.1 hw])⟩
-  have h := Submodule.mem_map_of_mem (f := map p) hw'
-  rw [Submodule.map_smul''] at h
-  refine Submodule.smul_mono le_rfl ?_ h
-  rintro _ ⟨z, hz, rfl⟩
-  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hz, map_zero]
+  refine LinearMap.smul_ker_eq_of_map_ker_eq (q := map p) augmentation_surjective
+    (fun w hw ↦ augmentation_mem_augmentationIdeal_smul_top_iff.1
+      (by simp [LinearMap.mem_ker.1 hw]))
+    (le_antisymm ?_ fun v hv ↦ exists_mem_ker_augmentation_map_eq hp hv)
+  rintro _ ⟨w, hw, rfl⟩
+  rw [LinearMap.mem_ker, augmentation_map, LinearMap.mem_ker.1 hw, map_zero]
 
 /-! ### Maps to modules which are bounded below -/
 
@@ -246,11 +240,9 @@ to `N` factors uniquely through the augmentation `R₊(M) → M`. -/
 theorem existsUnique_comp_augmentation_eq
     (hN : ∀ P : Submodule ModTwoSteenrodAlgebra N, P ≤ augmentationIdeal • P → P = ⊥)
     (f : SingerModule M →ₗ[ModTwoSteenrodAlgebra] N) :
-    ∃! g : M →ₗ[ModTwoSteenrodAlgebra] N, g ∘ₗ augmentation = f := by
-  rw [LinearMap.existsUnique_comp_eq_iff_ker_le f _ augmentation_surjective,
-    LinearMap.le_ker_iff_map]
-  refine hN _ ?_
-  rw [← Submodule.map_smul'', augmentationIdeal_smul_ker_augmentation]
+    ∃! g : M →ₗ[ModTwoSteenrodAlgebra] N, g ∘ₗ augmentation = f :=
+  LinearMap.existsUnique_comp_eq_of_smul_ker_eq _ hN f _ augmentation_surjective
+    augmentationIdeal_smul_ker_augmentation
 
 /-- **Maps from the Singer construction to modules which are bounded below.** Let `N` be a graded
 module over the mod 2 Steenrod algebra, such that `Sq^i` raises degrees by `i` and the grading
