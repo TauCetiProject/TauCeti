@@ -50,9 +50,9 @@ eventually isomorphisms. None of this uses exactness of products.
   `CategoryTheory.Functor.isZero_towerLimOne_of_isSplitEpi` are the case `N = 0`.
 * `CategoryTheory.Functor.isZero_towerLimOne_of_isIso_of_le`: `lim¹` vanishes when the
   transitions are eventually isomorphisms.
-* `CategoryTheory.Functor.isSplitEpi_map_towerDifference`: an additive functor `H` that preserves
-  the product sends the product–difference map of `F` to a split epimorphism when `F ⋙ H` is
-  eventually constant.
+* `CategoryTheory.Functor.IsEventuallyConstantTo.isSplitEpi_map_towerDifference`: an additive
+  functor `H` that preserves the product sends the product–difference map of `F` to a split
+  epimorphism when `F ⋙ H` is eventually constant.
 * `CategoryTheory.Functor.towerLimConstIso`, `CategoryTheory.Functor.isZero_towerLimOne_const`:
   the constant tower on `A` has `lim ≅ A` and `lim¹ = 0`.
 
@@ -357,11 +357,12 @@ omit [HasProduct fun n : ℕ ↦ F.obj (op n)] in
 /-- Let `H` be an additive functor that preserves the product of the terms of a tower `F`. If the
 tower `F ⋙ H` is eventually constant, then `H` sends the product–difference map of `F` to a split
 epimorphism. -/
-theorem isSplitEpi_map_towerDifference {D : Type*} [Category* D] [Preadditive D] {H : C ⥤ D}
-    [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
-    [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
+theorem IsEventuallyConstantTo.isSplitEpi_map_towerDifference {D : Type*} [Category* D]
+    [Preadditive D] {H : C ⥤ D} [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {N : ℕ}
     (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) : IsSplitEpi (H.map F.towerDifference) := by
+  have : HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)) :=
+    HasLimit.mk ⟨_, isLimitOfHasProductOfPreservesLimit H fun n : ℕ ↦ F.obj (op n)⟩
   have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
     inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
   have : IsSplitEpi (F ⋙ H).towerDifference :=

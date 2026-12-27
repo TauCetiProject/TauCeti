@@ -30,9 +30,9 @@ in the sense of Bhatt and Scholze, which says more: that `K ↦ {τ^{≥ -n} K}`
 
 * `DerivedCategory.exists_distTriang_towerDifference_truncGETower`: the triangle of the truncations
   `τ^{≥ -n} K`, when countable products in `C` are exact.
-* `DerivedCategory.exists_distTriang_towerDifference_of_eventually_isIso`: under the same assumption
-  on `C`, the same triangle for a cone with vertex `K` over a tower in `D(C)` whose projections, in
-  each cohomological degree, are isomorphisms from some index on.
+* `CategoryTheory.Limits.Cone.exists_distTriang_towerDifference_of_eventually_isIso`: under the same
+  assumption on `C`, the same triangle for a cone with vertex `K` over a tower in `D(C)` whose
+  projections, in each cohomological degree, are isomorphisms from some index on.
 
 The assumption holds for sheaves of `R`-modules, for a fixed ring `R`, on a replete topos, by
 `TauCeti.countableAB4Star_sheaf`.
@@ -58,13 +58,13 @@ namespace DerivedCategory
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
   [HasLimitsOfShape (Discrete ℕ) C] [HasExactLimitsOfShape (Discrete ℕ) C]
 
-/-- **Derived limits of eventually constant towers.** Let `c` be a cone over a tower `F` in the
-derived category. If in each degree `i` the projections of `c` are isomorphisms on cohomology from
-some index on, then the vertex of `c` is the derived limit of the tower: it is the first term of a
-distinguished triangle on the product–difference map `1 - s` of `∏ₙ Fₙ`. Countable products in `C`
-are assumed to be exact. -/
-theorem exists_distTriang_towerDifference_of_eventually_isIso {F : ℕᵒᵖ ⥤ DerivedCategory C}
-    (c : Cone F)
+/-- **Derived limits of towers with degreewise eventually constant cohomology.** Let `c` be a cone
+over a tower `F` in the derived category. If in each degree `i` the projections of `c` are
+isomorphisms on cohomology from some index on, then the vertex of `c` is the derived limit of the
+tower: it is the first term of a distinguished triangle on the product–difference map `1 - s` of `∏ₙ
+Fₙ`. Countable products in `C` are assumed to be exact. -/
+theorem _root_.CategoryTheory.Limits.Cone.exists_distTriang_towerDifference_of_eventually_isIso
+    {F : ℕᵒᵖ ⥤ DerivedCategory C} (c : Cone F)
     (h : ∀ i : ℤ, ∃ N, ∀ n, N ≤ n → IsIso ((homologyFunctor C i).map (c.π.app (op n)))) :
     ∃ δ : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ c.pt⟦(1 : ℤ)⟧,
       Triangle.mk (Pi.lift fun n : ℕ ↦ c.π.app (op n)) F.towerDifference δ ∈
@@ -83,12 +83,12 @@ theorem exists_distTriang_towerDifference_of_eventually_isIso {F : ℕᵒᵖ ⥤
     obtain ⟨N, hN, _⟩ := hF i
     obtain ⟨M, hM, -⟩ := hF (i - 1)
     have hE : Epi ((homologyFunctor C (i - 1)).map F.towerDifference) :=
-      have := Functor.isSplitEpi_map_towerDifference hM
+      have := hM.isSplitEpi_map_towerDifference
       inferInstance
     have : Mono ((homologyFunctor C i).map f) :=
       (HomologySequence.mono_homologyMap_mor₁_iff _ hT (i - 1) i (by lia)).2
         ((HomologySequence.epi_homologyMap_mor₂_iff _ hT (i - 1) i (by lia)).1 hE)
-    exact Functor.isIso_map_of_comp_eq_lift_π_app (hN.isLimitOfIsIso _) hφ.symm
+    exact (hN.isLimitOfIsIso _).isIso_map_of_comp_eq_lift_π_app hφ.symm
       (comp_distTriang_mor_zero₁₂ _ hT)
   exact ⟨δ ≫ (inv φ)⟦(1 : ℤ)⟧', isomorphic_distinguished _ hT _
     (Triangle.isoMk _ _ (asIso φ) (Iso.refl _) (Iso.refl _) (by simp [← hφ]) (by simp) (by simp))⟩
@@ -101,7 +101,7 @@ theorem exists_distTriang_towerDifference_truncGETower (K : DerivedCategory C) :
     ∃ δ : (∏ᶜ fun n : ℕ ↦ (TStructure.t.truncGETower K).obj (op n)) ⟶ K⟦(1 : ℤ)⟧,
       Triangle.mk (Pi.lift fun n : ℕ ↦ (TStructure.t.truncGETowerCone K).π.app (op n))
         (TStructure.t.truncGETower K).towerDifference δ ∈ distTriang (DerivedCategory C) :=
-  exists_distTriang_towerDifference_of_eventually_isIso (TStructure.t.truncGETowerCone K) fun i ↦
+  (TStructure.t.truncGETowerCone K).exists_distTriang_towerDifference_of_eventually_isIso fun i ↦
     ⟨(-i).toNat, fun n hn ↦ by
       have := isIso_homologyFunctor_map_truncGEπ_app K (n := -n) (q := i) (by lia)
       refine (isIso_comp_right_iff _ ((homologyFunctor C i).map

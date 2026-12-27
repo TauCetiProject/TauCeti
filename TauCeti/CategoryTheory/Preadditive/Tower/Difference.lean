@@ -43,7 +43,7 @@ products is needed for this.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
   `CategoryTheory.Functor.isLimitKernelForkOfIsLimit`: a kernel of the product–difference map is a
   limit of the tower, and a limit of the tower is a kernel of the product–difference map.
-* `CategoryTheory.Functor.isIso_map_of_comp_eq_lift_π_app`: a criterion for an additive functor to
+* `CategoryTheory.Limits.IsLimit.isIso_map_of_comp_eq_lift_π_app`: a criterion for a functor to
   send a comparison morphism to a kernel of the product–difference map to an isomorphism.
 * `CategoryTheory.Functor.towerSum`: the finite sums `∑_{a ≤ k < b} πₖ ≫ (Fₖ ⟶ Fₙ)`, which the
   product–difference map telescopes (`CategoryTheory.Functor.towerDifference_comp_towerSum`).
@@ -184,35 +184,28 @@ lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditi
   rw [hr, Category.assoc, he, ← H.map_comp, towerDifference_π]
   simp only [H.map_sub, H.map_comp, comp_map]
 
-/-- Let `H` be an additive functor that preserves the product of the terms of a tower `F`, and let
-`c` be a cone over `F` whose image under `H` is a limit. Let `φ` be a factorization, through a
-morphism `f` killed by the product–difference map, of the morphism from the vertex of `c` to the
-product. If `H` sends `f` to a monomorphism, then it sends `φ` to an isomorphism. -/
-theorem isIso_map_of_comp_eq_lift_π_app {D : Type*} [Category* D] [Preadditive D] {H : C ⥤ D}
-    [H.Additive] {F : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
-    [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
+/-- Let `H` be a functor that preserves the product of the terms of a tower `F`, and let `c` be a
+cone over `F` whose image under `H` is a limit. Let `φ` be a factorization, through a morphism `f`
+killed by the product–difference map, of the morphism from the vertex of `c` to the product. If `H`
+sends `f` to a monomorphism, then it sends `φ` to an isomorphism. -/
+theorem _root_.CategoryTheory.Limits.IsLimit.isIso_map_of_comp_eq_lift_π_app {D : Type*}
+    [Category* D] {H : C ⥤ D} {F : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {c : Cone F}
     (hc : IsLimit (H.mapCone c)) {P : C} {φ : c.pt ⟶ P} {f : P ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)}
     (hφ : φ ≫ f = Pi.lift fun n : ℕ ↦ c.π.app (op n)) (hf : f ≫ F.towerDifference = 0)
     [Mono (H.map f)] : IsIso (H.map φ) := by
-  have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
-    inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
-  let e := piComparison H fun n : ℕ ↦ F.obj (op n)
-  -- the image of the vertex is a kernel of the product–difference map of the image tower
-  have hk := isLimitKernelForkOfIsLimit hc
-  have hφe : H.map φ ≫ H.map f ≫ e = Pi.lift fun n : ℕ ↦ (H.mapCone c).π.app (op n) := by
-    rw [← H.map_comp_assoc, hφ]
-    exact map_lift_piComparison H _ _ _
-  have : Mono (Pi.lift fun n : ℕ ↦ (H.mapCone c).π.app (op n)) := mono_of_isLimit_fork hk
-  have : Mono (H.map φ) := mono_of_mono_fac hφe
-  have hz : (H.map f ≫ e) ≫ (F ⋙ H).towerDifference = 0 := by
-    rw [Category.assoc, ← map_towerDifference_comp_piComparison, ← H.map_comp_assoc, hf]
-    simp
-  obtain ⟨s, hs⟩ := KernelFork.IsLimit.lift' hk _ hz
-  replace hs : s ≫ H.map φ ≫ H.map f ≫ e = H.map f ≫ e := (congrArg (s ≫ ·) hφe).trans hs
-  have : IsSplitEpi (H.map φ) := ⟨⟨s, by
-    rw [← cancel_mono (H.map f ≫ e), Category.assoc, hs, Category.id_comp]⟩⟩
-  exact isIso_of_mono_of_isSplitEpi _
+  have hπ (n : ℕ) : φ ≫ f ≫ Pi.π _ n = c.π.app (op n) := by
+    rw [← Category.assoc, hφ, Pi.lift_comp_π]
+  -- `f` is a cone over the tower, so its image factors through the limit cone
+  let s : H.obj P ⟶ H.obj c.pt := hc.lift (H.mapCone (coneOfTowerDifference f hf))
+  have hs (n : ℕ) : s ≫ H.map (c.π.app (op n)) = H.map (f ≫ Pi.π _ n) :=
+    hc.fac (H.mapCone (coneOfTowerDifference f hf)) (op n)
+  refine ⟨s, hc.hom_ext fun n ↦ ?_, (cancel_mono (H.map f)).1 ?_⟩
+  · change (H.map φ ≫ s) ≫ H.map (c.π.app (op n.unop)) = 𝟙 _ ≫ H.map (c.π.app (op n.unop))
+    rw [Category.assoc, hs, ← H.map_comp, hπ, Category.id_comp]
+  · refine Fan.IsLimit.hom_ext (isLimitOfHasProductOfPreservesLimit H _) _ _ fun n ↦ ?_
+    change ((s ≫ H.map φ) ≫ H.map f) ≫ H.map (Pi.π _ n) = (𝟙 _ ≫ H.map f) ≫ H.map (Pi.π _ n)
+    simp only [Category.assoc, ← H.map_comp, hπ, hs, Category.id_comp]
 
 section Sum
 

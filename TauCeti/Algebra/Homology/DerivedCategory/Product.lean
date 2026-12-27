@@ -69,7 +69,9 @@ instance (n : ℤ) : PreservesLimitsOfShape (Discrete J) (singleFunctor C n) :=
   preservesLimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
 
 /-- When products indexed by `J` are exact in `C`, the homology functors of the derived category
-preserve them. -/
+preserve them. This instance and its proof are the dual of the instance in
+`TauCeti.Algebra.Homology.DerivedCategory.Coproduct` that the homology functors preserve exact
+coproducts. -/
 instance (n : ℤ) : PreservesLimitsOfShape (Discrete J) (homologyFunctor C n) where
   preservesLimit {G} := by
     -- represent the diagram by complexes, and compute its product degreewise
