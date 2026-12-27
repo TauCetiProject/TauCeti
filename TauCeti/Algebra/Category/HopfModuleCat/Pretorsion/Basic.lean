@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.HopfModuleCat.Exact
+public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Basic
-public import TauCeti.CategoryTheory.Monoidal.Subcategory.EpiMono
 
 /-!
 # Hereditary pretorsion classes of modules over a bialgebra
@@ -17,10 +16,6 @@ under submodules, quotients and direct sums. This file transfers the general res
 to classes of objects of `HopfModuleCat k H`, the category in which modules over a bialgebra `H`
 over a field `k` have a tensor product over `k`. The class `P` is an abelian category with enough
 injectives, and its inclusion preserves epimorphisms and monomorphisms.
-
-If `H` is a bialgebra and `P` contains the trivial module and is closed under tensor products, then
-tensoring with a module in `P` preserves epimorphisms and monomorphisms in `P`, by the instances in
-`TauCeti.CategoryTheory.Monoidal.Subcategory.EpiMono`.
 
 ## Main results
 

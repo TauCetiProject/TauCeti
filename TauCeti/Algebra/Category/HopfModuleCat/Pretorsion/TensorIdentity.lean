@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 public import TauCeti.Algebra.Category.HopfModuleCat.Pretorsion.Basic
 public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Coinduction
 public import TauCeti.CategoryTheory.Abelian.RightDerived.TensorIdentity
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Subcategory.EpiMono
 
 /-!
 # The tensor identity for coinduction between classes of modules over Hopf algebras
@@ -168,6 +170,13 @@ abbrev hopfCoinduction : Q.FullSubcategory ⥤ P.FullSubcategory :=
 abbrev hopfCoinductionAdjunction : hopfRestriction f h ⊣ hopfCoinduction f P Q :=
   pretorsionCoinductionAdjunction.{0} (f : S →+* H) h
 
+/-- Coinduction is an additive functor. -/
+instance additive_hopfCoinduction : (hopfCoinduction f P Q).Additive :=
+  have h0 : Functor.Additive (C := FullSubcategory (C := ModuleCat.{u} S) Q)
+    (D := FullSubcategory (C := ModuleCat.{u} H) P)
+      (pretorsionCoinduction.{0} (f : S →+* H) P Q) := inferInstance
+  ⟨h0.map_add⟩
+
 variable [P.IsMonoidal] [Q.IsMonoidal]
 
 /-- **The tensor identity for coinduction**: `V ⊗ R N ≅ R (V ⊗ N)`, naturally in `N`, where `R` is
@@ -205,13 +214,6 @@ theorem hopfCoinductionTensorIdentityIso_hom_app_tmul_apply_one (V V' : P.FullSu
   exact (congrArg (((hopfRestriction f h).obj V).obj ◁
     ((hopfCoinductionAdjunction f h).counit.app N).hom).hom h3).trans
       (h4.trans (congrArg (tmul k S (M := ((hopfRestriction f h).obj V).obj) v) h5))
-
-/-- Coinduction is an additive functor. -/
-instance additive_hopfCoinduction : (hopfCoinduction f P Q).Additive :=
-  have h0 : Functor.Additive (C := FullSubcategory (C := ModuleCat.{u} S) Q)
-    (D := FullSubcategory (C := ModuleCat.{u} H) P)
-      (pretorsionCoinduction.{0} (f : S →+* H) P Q) := inferInstance
-  ⟨h0.map_add⟩
 
 end TensorIdentity
 

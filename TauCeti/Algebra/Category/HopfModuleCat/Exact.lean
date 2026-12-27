@@ -35,9 +35,6 @@ Grothendieck groups.
 * `TauCeti.HopfModuleCat.shortExact_map_tensorLeft`,
   `TauCeti.HopfModuleCat.shortExact_map_tensorRight`: tensoring with a fixed module preserves
   short exact sequences.
-* `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorLeft`,
-  `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorRight`: tensoring with a fixed module preserves
-  epimorphisms.
 * `TauCeti.HopfModuleCat.isMonoidal_abelian`: the canonical exact structure on
   `HopfModuleCat k H` is monoidal.
 
@@ -113,20 +110,6 @@ theorem shortExact_map_tensorRight {S : ShortComplex (HopfModuleCat k H)} (hS : 
   · exact rTensor_exact M
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hS.exact)
       hS.moduleCat_surjective_g
-
-/-- Tensoring on the left with a module preserves epimorphisms. -/
-instance preservesEpimorphisms_tensorLeft (M : HopfModuleCat k H) :
-    (tensorLeft M).PreservesEpimorphisms :=
-  Functor.preservesEpimorphisms_of_preserves_shortExact_right _ fun _ hS =>
-    let h := shortExact_map_tensorLeft hS M
-    ⟨h.exact, h.epi_g⟩
-
-/-- Tensoring on the right with a module preserves epimorphisms. -/
-instance preservesEpimorphisms_tensorRight (M : HopfModuleCat k H) :
-    (tensorRight M).PreservesEpimorphisms :=
-  Functor.preservesEpimorphisms_of_preserves_shortExact_right _ fun _ hS =>
-    let h := shortExact_map_tensorRight hS M
-    ⟨h.exact, h.epi_g⟩
 
 /-- **The tensor product of all bialgebra modules is biexact.** The canonical exact structure on
 `HopfModuleCat k H` is monoidal. -/
