@@ -7,9 +7,9 @@ module
 
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
-import Mathlib.Data.Fintype.Vector
 import TauCeti.SetTheory.Cardinal.AlephOne
 import TauCeti.SetTheory.Descriptive.InvariantSeparation
+import TauCeti.SetTheory.Descriptive.LocalGZero.Dichotomy
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
@@ -72,61 +72,9 @@ structure Stage [MeasurableSpace X] (E : Setoid X) (G : SetRel X X) where
 
 namespace Data
 
-private theorem isClosed_truncate_eq (p : GlobalApproximation n) :
-    IsClosed {l : (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ) |
-      GlobalApproximation.truncate l.1 l.2 = p} := by
-  have heq (f : Fin n → ℕ) (w : List.Vector ℕ n) : List.ofFn f = w.toList ↔ f = w.get := by
-    rw [← List.ofFn_inj, ← List.Vector.toList_ofFn w.get, List.Vector.ofFn_get]
-  simp only [GlobalApproximation.ext_iff, funext_iff, ← List.Vector.toList_injective.eq_iff,
-    GlobalApproximation.toList_point_truncate, GlobalApproximation.toList_edge_truncate,
-    heq, ofPred_and, ofPred_forall]
-  exact IsClosed.inter
-    (isClosed_iInter fun _ => isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const)
-    (isClosed_iInter fun _ => isClosed_iInter fun _ => isClosed_eq (by fun_prop) continuous_const)
-
 section Derivative
 
 variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
-
-/-- Compatibility cuts out a Borel set of pairs of families of Baire streams. For the
-relation `F`, measurability in the product σ-algebra suffices. -/
-theorem measurableSet_localApproximations (hX : Continuous S.point)
-    (hedge : ∀ k, Continuous (S.edge k)) (p : GlobalApproximation n)
-    (hF : MeasurableSet {q : X × X | F q.1 q.2}) (hY : MeasurableSet Y) :
-    MeasurableSet (S.localApproximations p F Y) := by
-  rw [← ofPred_mem_eq (s := S.localApproximations p F Y)]
-  simp only [mem_localApproximations_iff, isLocalApproximation_iff, ofPred_and, ofPred_forall]
-  refine MeasurableSet.inter ?_ ((isClosed_truncate_eq p).measurableSet.inter
-    (MeasurableSet.inter ?_ ?_))
-  · apply IsClosed.measurableSet
-    refine isClosed_iInter fun e => isClosed_eq ?_ ?_
-    · exact (hedge e.index).comp (by fun_prop)
-    · fun_prop
-  · refine MeasurableSet.iInter fun s => MeasurableSet.iInter fun t => ?_
-    exact hF.preimage (f := fun l : (_ → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ) =>
-      (S.point (l.1 s), S.point (l.1 t))) (by have := hX.measurable; fun_prop)
-  · refine MeasurableSet.iInter fun s => ?_
-    exact hY.preimage (f := fun l : (_ → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ) =>
-      S.point (l.1 s)) (by have := hX.measurable; fun_prop)
-
-private theorem analyticSet_points (hX : Continuous S.point)
-    (hedge : ∀ k, Continuous (S.edge k)) (s : Stage E G) (p : GlobalApproximation n)
-    (w : List.Vector Bool n) :
-    AnalyticSet ((fun l => S.point (l.1 w)) '' S.localApproximations p s.F s.Y) := by
-  -- Supply the factor instances separately to keep instance search small.
-  have : PolishSpace ((List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)) := by
-    constructor
-  have : BorelSpace (List.Vector Bool n → ℕ → ℕ) := inferInstance
-  have : BorelSpace (EdgeIndex n → ℕ → ℕ) := inferInstance
-  exact (measurableSet_localApproximations hX hedge p s.smooth.measurableSet_setOf
-    s.measurableSet).analyticSet.image_of_continuous (by fun_prop)
-
-private theorem analyticSet_fstPoints (hX : Continuous S.point)
-    (hedge : ∀ k, Continuous (S.edge k)) (s : Stage E G) (p : GlobalApproximation n) :
-    AnalyticSet (S.fstPoints p s.F s.Y) := by
-  rw [← ofPred_mem_eq (s := S.fstPoints ..)]
-  simp only [mem_fstPoints_iff]
-  exact analyticSet_points hX hedge s p (S.word n).1
 
 private theorem exists_even_removal (hX : Continuous S.point)
     (hedge : ∀ k, Continuous (S.edge k)) (hG : AnalyticSet G)
@@ -145,7 +93,7 @@ private theorem exists_even_removal (hX : Continuous S.point)
   let P := {p : Σ n, GlobalApproximation n // Even p.1 ∧ S.IsTerminal p.2 s.F s.Y}
   choose B hBm hAB hBi using fun p : P =>
     SetRel.exists_measurableSet_isIndependent_superset hFG
-      (analyticSet_fstPoints hX hedge s p.val.2)
+      (analyticSet_fstPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet)
       (p.property.2.isIndependent_fstPoints (heven _ p.property.1).1 (heven _ p.property.1).2)
   refine ⟨range B, countable_range B, forall_mem_range.2 fun p => ⟨hBm p, hBi p⟩, ?_⟩
   intro n p hn hp
@@ -164,10 +112,8 @@ private theorem exists_odd_refinement (hX : Continuous S.point)
       S.fstPoints p.val.2 s.F s.Y ⊆ C ∧ Disjoint C (S.sndPoints p.val.2 s.F s.Y) := by
     refine E.exists_invariant_measurableSet_separating hE ?_ ?_
       (p.property.2.disjoint_image_quotientMk (hodd _ p.property.1) s.le)
-    · exact analyticSet_fstPoints hX hedge s p.val.2
-    · rw [← ofPred_mem_eq (s := S.sndPoints ..)]
-      simp only [mem_sndPoints_iff]
-      exact analyticSet_points hX hedge s p.val.2 (S.word p.val.1).2
+    · exact analyticSet_fstPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet
+    · exact analyticSet_sndPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet
   choose C hCm hCi hAC hCB using hsep
   obtain ⟨F', hEF', hF', hs, hrel⟩ := s.smooth.exists_refinement_of_invariant s.le hCm hCi
   refine ⟨F', hEF', hF', hs, ?_⟩
@@ -319,16 +265,13 @@ theorem IsTerminal.hasCountableBorelColoring [MeasurableSpace X] {s : Stage E G}
   have hi := h.isIndependent_fstPoints (Subsingleton.elim _ _) hG
   rw [fstPoints_zero, hsurj.range_eq, inter_univ] at hi
   obtain ⟨B, hBc, hB, hcov⟩ := s.cover
-  rw [SetRel.hasCountableBorelColoring_iff_exists_cover,
-    exists_seq_cover_iff_countable (p := fun b => MeasurableSet b ∧
-      SetRel.IsIndependent {q ∈ G | s.F q.1 q.2} b)]
-  · refine ⟨insert s.Y B, hBc.insert _, ?_, ?_⟩
-    · rintro b (rfl | hb)
-      · exact ⟨s.measurableSet, hi⟩
-      · exact hB b hb
-    · rw [sUnion_insert]
-      exact eq_univ_of_forall fun x => or_iff_not_imp_left.2 fun hx => hcov hx
-  · exact ⟨s.Y, s.measurableSet, hi⟩
+  refine SetRel.hasCountableBorelColoring_iff_exists_countable.2
+    ⟨insert s.Y B, hBc.insert _, ?_, ?_⟩
+  · rintro b (rfl | hb)
+    · exact ⟨s.measurableSet, hi⟩
+    · exact hB b hb
+  · rw [sUnion_insert]
+    exact eq_univ_of_forall fun x => or_iff_not_imp_left.2 fun hx => hcov hx
 
 /-- The nonterminal branch of the stable stage. Miller's Lemma 10 ensures that a
 nonterminal approximation has a nonterminal one-step extension. -/
