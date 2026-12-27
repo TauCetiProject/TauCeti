@@ -15,6 +15,7 @@ import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.FirstChernClass
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Classifying
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Generator
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
@@ -195,15 +196,9 @@ private theorem areaHom_curvaturePairing_circle
     rw [closedForms.coe_mpullback]
     exact (mpullback_curvaturePairing hA' hΦ f.contMDiff hΦf _).symm
   have hc : characterFirstChernClass P χ = _ :=
-    characterFirstChernClass_eq_singularCohomologyMap_of_equivariant P
+    ManifoldTotalSpace.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant P
       (MapFiber (ComplexProjectiveSpace.mk (n + 1))) χ ⟨f, f.contMDiff.continuous⟩
-      (Φ := (ManifoldTotalSpace.homeomorph _ _).symm ∘ Φ ∘ ManifoldTotalSpace.homeomorph _ _)
-      ((Homeomorph.continuous _).comp (hΦ.continuous.comp (Homeomorph.continuous _)))
-      (fun u x ↦ by
-        simp only [Function.comp_apply]
-        rw [← ManifoldTotalSpace.smul_homeomorph_eq, hΦG,
-          ManifoldTotalSpace.homeomorph_symm_smul_eq])
-      (fun x ↦ (hΦf _).trans (congrArg f (ManifoldTotalSpace.proj_homeomorph _ x.proj x.snd)))
+      hΦ.continuous hΦG hΦf
   rw [hσ, areaHom_mpullback, areaHom_curvaturePairing_complexProjectiveSpace, hc,
     TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
