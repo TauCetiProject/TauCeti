@@ -392,7 +392,49 @@ noncomputable def basePointTransportIso {p q : Γ.obj R} (g : p ⟶ q) :
         (L.basePoint hk hχ₀ hb hχb hab).transport g ≅
       (L.lift R).transport g ⋙
         (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ q)).functor :=
-  (L.lift R).mapActionsTransportIso _ _ g
+  Functor.isoWhiskerLeft _ (eqToIso (congrArg (EquivariantGroupoidLift.transport · g)
+    (L.basePoint_eq_mapActions hk hχ₀ hb hχb hab))) ≪≫ (L.lift R).mapActionsTransportIso _ _ g
+
+/-- The components of `TauCeti.RelativeEquivariantLift.basePointTransportIso` are the images of
+those of `TauCeti.EquivariantGroupoidLift.mapActionsInverseFiberIso` at `p` under the functor of the
+joint pseudofunctor at `g`, the fiber comparison at `q` and the equivalence of the fibers. The
+`eqToHom` is the identification of the value over the base ring by
+`TauCeti.RelativeEquivariantLift.basePoint_eq_mapActions`. -/
+@[simp]
+lemma basePointTransportIso_hom_app {p q : Γ.obj R} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
+    (L.basePointTransportIso hk hχ₀ hb hχb hab g).hom.app M =
+      eqToHom (congrArg (fun T ↦ (T.transport g).obj
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor.obj M))
+            (L.basePoint_eq_mapActions hk hχ₀ hb hχb hab)) ≫
+        (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ q)).functor.map
+          (((L.lift R).fiberEquivalence q).functor.map (((L.lift R).jointMap g).map
+            (((L.lift R).mapActionsInverseFiberIso
+              (prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab)
+              (fun p ↦ (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk
+                (hχ₀ p)).isEquivalence_functor) p).hom.app M))) :=
+  congrArg₂ (· ≫ ·) (eqToHom_app (congrArg (EquivariantGroupoidLift.transport · g)
+    (L.basePoint_eq_mapActions hk hχ₀ hb hχb hab)) _)
+      ((L.lift R).mapActionsTransportIso_hom_app _ _ g M)
+
+/-- The inverse components of `TauCeti.RelativeEquivariantLift.basePointTransportIso`, described as
+in `TauCeti.RelativeEquivariantLift.basePointTransportIso_hom_app`. -/
+@[simp]
+lemma basePointTransportIso_inv_app {p q : Γ.obj R} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
+    (L.basePointTransportIso hk hχ₀ hb hχb hab g).inv.app M =
+      (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ q)).functor.map
+          (((L.lift R).fiberEquivalence q).functor.map (((L.lift R).jointMap g).map
+            (((L.lift R).mapActionsInverseFiberIso
+              (prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab)
+              (fun p ↦ (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk
+                (hχ₀ p)).isEquivalence_functor) p).inv.app M))) ≫
+        eqToHom (congrArg (fun T ↦ (T.transport g).obj
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor.obj M))
+            (L.basePoint_eq_mapActions hk hχ₀ hb hχb hab).symm) :=
+  congrArg₂ (· ≫ ·) ((L.lift R).mapActionsTransportIso_inv_app _ _ g M)
+    (eqToHom_app (congrArg (EquivariantGroupoidLift.transport · g)
+      (L.basePoint_eq_mapActions hk hχ₀ hb hχb hab).symm) _)
 
 /-- The categories of the value over the base ring are preadditive, as full subcategories of
 modules. -/

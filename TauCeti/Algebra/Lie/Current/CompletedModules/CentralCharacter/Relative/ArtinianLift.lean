@@ -231,6 +231,35 @@ def toPointLiftTransportIso {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p �
           (ofId_comp_residueCharacter hΦ hΦs a χ q)).functor :=
   L.val.basePointTransportIso _ _ _ _ _ g
 
+/-- The components of `TauCeti.CurrentAlgebra.ArtinianLift.toPointLiftTransportIso` are those of
+`TauCeti.RelativeEquivariantLift.basePointTransportIso` at the residue field, under the
+identification `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift_val` of the lifts. -/
+@[simp]
+theorem toPointLiftTransportIso_hom_app {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (χ (ArtinLocalAlg.residue k k) p)).FullSubcategory) :
+    (L.toPointLiftTransportIso g).hom.app M =
+      eqToHom (congrArg (fun T ↦ (T.transport g).obj
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+            (ofId_comp_residueCharacter hΦ hΦs a χ p)).functor.obj M)) L.toPointLift_val) ≫
+        (L.val.basePointTransportIso _ _ _ _ _ g).hom.app M :=
+  -- Here `toPointLift` unfolds to `basePoint`, so the `eqToHom` is an identity.
+  (Category.id_comp _).symm
+
+/-- The inverse components of `TauCeti.CurrentAlgebra.ArtinianLift.toPointLiftTransportIso`,
+described as in `TauCeti.CurrentAlgebra.ArtinianLift.toPointLiftTransportIso_hom_app`. -/
+@[simp]
+theorem toPointLiftTransportIso_inv_app {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (χ (ArtinLocalAlg.residue k k) p)).FullSubcategory) :
+    (L.toPointLiftTransportIso g).inv.app M =
+      (L.val.basePointTransportIso _ _ _ _ _ g).inv.app M ≫
+        eqToHom (congrArg (fun T ↦ (T.transport g).obj
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+            (ofId_comp_residueCharacter hΦ hΦs a χ p)).functor.obj M)) L.toPointLift_val.symm) :=
+  -- As above.
+  (Category.comp_id _).symm
+
 end ArtinianLift
 
 end Artinian
