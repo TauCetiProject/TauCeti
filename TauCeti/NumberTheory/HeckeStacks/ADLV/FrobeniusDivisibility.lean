@@ -191,6 +191,14 @@ private theorem bddAbove_admissibleExponents (hσ : ∀ c, v (σ c) = v c) (hϖ 
     BddAbove (admissibleExponents v m σ ϖ M a) :=
   ⟨_, fun _ hn => le_semiModuleJump_of_mem_admissibleExponents hσ hϖ hbdd hn⟩
 
+/-- The admissible exponents at `a` are at most `φ_M a`. -/
+private theorem coe_le_frobeniusDivisibility_of_mem_admissibleExponents (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : v ϖ = 1) (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) {n : ℕ}
+    (hn : n ∈ admissibleExponents v m σ ϖ M a) : n ≤ frobeniusDivisibility v m σ ϖ M a := by
+  obtain ⟨x, hxM, hxa, -⟩ := mem_admissibleExponents.mp hn
+  rw [frobeniusDivisibility_eq_sSup (mem_leadingIndices.mpr ⟨x, hxM, hxa⟩)]
+  exact_mod_cast le_csSup (bddAbove_admissibleExponents hσ hϖ hbdd) hn
+
 /-- `n ≤ φ_M a` exactly when some `x ∈ M` of leading index `a` has `ϖ^(-n) b σ(x) ∈ M`, for an
 `O`-submodule `M` stable under `b σ` with leading indices bounded below. -/
 theorem coe_le_frobeniusDivisibility_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
@@ -212,10 +220,8 @@ theorem coe_le_frobeniusDivisibility_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v 
       ⟨0, x, hxM, hxa, by simpa using hΦ x hxM⟩ (bddAbove_admissibleExponents hσ hϖ hbdd)
     exact ⟨y, hyM, hya, AddValuation.inv_pow_smul_mem_of_le
       (AddValuation.ne_zero_of_map_eq_one hϖ) (zero_le_one.trans_eq hϖ.symm) hy hn⟩
-  · rintro ⟨x, hxM, hxa, hx⟩
-    rw [frobeniusDivisibility_eq_sSup (mem_leadingIndices.mpr ⟨x, hxM, hxa⟩)]
-    exact_mod_cast le_csSup (bddAbove_admissibleExponents hσ hϖ hbdd)
-      (mem_admissibleExponents.mpr ⟨x, hxM, hxa, hx⟩)
+  · exact fun hn => coe_le_frobeniusDivisibility_of_mem_admissibleExponents hσ hϖ hbdd
+      (mem_admissibleExponents.mpr hn)
 
 /-! ### The superlevel lattices of `φ_M` -/
 
@@ -268,6 +274,20 @@ theorem leadingIndices_superlevel (hϖ : v ϖ = 1)
   simp only [Set.mem_ofPred_eq, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ, mem_leadingIndices,
     SetLike.mem_coe, mem_superlevel]
   exact ⟨fun ⟨x, ⟨hx, hx'⟩, ha⟩ => ⟨x, hx, ha, hx'⟩, fun ⟨x, hx, ha, hx'⟩ => ⟨x, ⟨hx, hx'⟩, ha⟩⟩
+
+/-- If `A(M)` is bounded below and `φ_M a < n`, then `a` is not a leading index of the `n`-th
+superlevel lattice of `M`: a vector of this lattice of leading index at least `a` has leading index
+at least `a + 1`. -/
+theorem mem_leadingIndexSubmodule_add_one_of_frobeniusDivisibility_lt (hϖ : v ϖ = 1)
+    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) {n : ℕ}
+    (ha : frobeniusDivisibility v m σ ϖ M a < n) {x : Fin h → K}
+    (hx : x ∈ superlevel hσ m ϖ M n) (hxa : x ∈ leadingIndexSubmodule v h a) :
+    x ∈ leadingIndexSubmodule v h (a + 1) := by
+  refine mem_leadingIndexSubmodule_add_one_of_notMem (fun hmem => ha.not_ge ?_) hx hxa
+  obtain ⟨y, hy, hya⟩ := mem_leadingIndices.mp hmem
+  obtain ⟨hyM, hΦy⟩ := (mem_superlevel hσ).mp hy
+  exact coe_le_frobeniusDivisibility_of_mem_admissibleExponents hσ hϖ hbdd
+    (mem_admissibleExponents.mpr ⟨y, hyM, hya, hΦy⟩)
 
 /-- Multiplication by `ϖ` carries the `n`-th superlevel lattice into the next one, and only the
 vectors of `M` in the `n`-th superlevel lattice are carried there. -/

@@ -471,6 +471,14 @@ theorem φ_add_le_φ_add_mul (a : ℤ) (k : ℕ) : E.φ a + k ≤ E.φ (a + k * 
       _ ≤ E.φ (a + k * h + h) := E.φ_add_h _
       _ = E.φ (a + ↑(k + 1) * h) := by push_cast; ring_nf
 
+variable {E} in
+/-- If `n ≤ φ a`, then `a + m - n h` lies in `A`. -/
+theorem add_sub_mul_mem_of_le_φ {n : ℕ} (hn : n ≤ E.φ a) : a + m - n * h ∈ E.A := by
+  have hA := E.isNormalizedSemiModule
+  have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_le_ne_bot (WithBot.natCast_ne_bot n) hn)
+  exact (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
+    (hA.add_m_mem a ha) n).mpr (by exact_mod_cast hn.trans (E.φ_le_semiModuleJump a ha))
+
 /-- If every integer `≥ a - h` lies in `A`, then `φ (a - h) + 1 = φ a`. -/
 theorem φ_sub_h_add_one (hc : Set.Ici (a - h) ⊆ E.A) : E.φ (a - h) + 1 = E.φ a := by
   have hA := E.isNormalizedSemiModule.toIsSemiModule

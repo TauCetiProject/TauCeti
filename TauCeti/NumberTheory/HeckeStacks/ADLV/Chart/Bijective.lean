@@ -29,8 +29,9 @@ if `E` is cyclic. This is the statement on points of [Vie06, Theorem 4.3], from 
 ## The proof
 
 Let `n = φ a`. A vector `z` of leading index at least `c` with `z, ϖ^(-n) Φ z ∈ M` has leading index
-at least `c + 1` if `φ c < n` (`TauCeti.ADLV.leadingIndices_superlevel`), and it can be changed to
-one of leading index at least `c + 1` if `n ≤ φ c`.
+at least `c + 1` if `φ c < n`
+(`TauCeti.ADLV.mem_leadingIndexSubmodule_add_one_of_frobeniusDivisibility_lt`), and it can be
+changed to one of leading index at least `c + 1` if `n ≤ φ c`.
 
 *Injectivity.* Let `F` and `G` be chart families for `x` and `y` with the same lattice. By induction
 on `j`, the vectors `F a` and `G a` agree up to leading index `a + j`, and `x` and `y` agree at the
@@ -69,51 +70,6 @@ variable {m h : ℕ} {μ : Fin h → ℕ} {E : ExtendedSemiModule m h μ} {a : �
   {K : Type*} [Field K] [NeZero h] {v : AddValuation K (WithTop ℤ)} {σ : K →+* K} {ϖ : K}
   {x y : E.chartIndices → K} {F G : ℤ → Fin h → K} {J : ℕ}
   {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
-
-/-- For a lattice `M` with function `φ_M = φ`, a vector `z` with `ϖ ^ (-n) Φ z ∈ M` of leading index
-at least `c`, where `φ c < n`, has leading index at least `c + 1`. -/
-private theorem mem_leadingIndexSubmodule_add_one_of_φ_lt (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    (hΦ : ∀ z ∈ M, superbasicFrobenius m σ ϖ z ∈ M)
-    (hAM : leadingIndices v (M : Set (Fin h → K)) = E.A)
-    (hφM : frobeniusDivisibility v m σ ϖ M = E.φ) {n : ℕ} {c : ℤ} (hc : E.φ c < n)
-    {z : Fin h → K} (hz : z ∈ superlevel hσ m ϖ M n) (hzc : z ∈ leadingIndexSubmodule v h c) :
-    z ∈ leadingIndexSubmodule v h (c + 1) := by
-  refine mem_leadingIndexSubmodule_add_one_of_notMem (fun hmem => ?_) hz hzc
-  rw [leadingIndices_superlevel hσ hϖ (hAM ▸ E.isNormalizedSemiModule.bddBelow) hΦ, hφM] at hmem
-  exact hc.not_ge hmem
-
-omit [NeZero h] in
-/-- If the coordinates `x` vanish at the chart indices `(a, c)` with `c ≤ d`, then the third term of
-the chart relation for `a` has leading index larger than `d`. -/
-private theorem chartSum_mem_leadingIndexSubmodule_of_eq_zero (hx : ∀ p, 0 ≤ v (x p))
-    (hF : ∀ c ∈ E.A, F c ∈ leadingIndexSubmodule v h c) {d : ℤ}
-    (h0 : ∀ c (hc : (a, c) ∈ E.chartIndices), c ≤ d → x ⟨(a, c), hc⟩ = 0) :
-    E.chartSum x F a ∈ leadingIndexSubmodule v h (d + 1) :=
-  chartSum_mem_of_smul_mem fun c hc => by
-    rcases le_or_gt c d with hcd | hcd
-    · simp [h0 c hc hcd]
-    · exact AddValuation.smul_mem_of_nonneg (hx _) (leadingIndexSubmodule_antitone
-        (Int.add_one_le_of_lt hcd) (hF c (E.mem_chartIndices.mp hc).2.1))
-
-omit [NeZero h] in
-/-- If the coordinates `x` vanish at the chart indices `(a, c)` with `c < d`, then the third term of
-the chart relation for `a` is `x (a, d) F d` up to leading index larger than `d`. -/
-private theorem chartSum_sub_smul_mem_leadingIndexSubmodule_of_eq_zero (hx : ∀ p, 0 ≤ v (x p))
-    (hF : ∀ c ∈ E.A, F c ∈ leadingIndexSubmodule v h c) {d : ℤ} (hd : (a, d) ∈ E.chartIndices)
-    (h0 : ∀ c (hc : (a, c) ∈ E.chartIndices), c < d → x ⟨(a, c), hc⟩ = 0) :
-    E.chartSum x F a - x ⟨(a, d), hd⟩ • F d ∈ leadingIndexSubmodule v h (d + 1) := by
-  classical
-  have hsingle : E.chartSum (Pi.single ⟨(a, d), hd⟩ (x ⟨(a, d), hd⟩)) F a =
-      x ⟨(a, d), hd⟩ • F d := by
-    rw [chartSum_eq_smul hd fun c hc hcd => by simp [hcd], Pi.single_eq_same]
-  rw [← hsingle, ← Pi.sub_apply, ← chartSum_sub_left]
-  refine chartSum_mem_leadingIndexSubmodule_of_eq_zero (fun p => ?_) hF fun c hc hcd => ?_
-  · rcases eq_or_ne p ⟨(a, d), hd⟩ with rfl | hp
-    · simp
-    · simpa [hp] using hx p
-  · rcases hcd.eq_or_lt with rfl | hcd
-    · simp
-    · simp [hcd.ne, h0 c hc hcd]
 
 /-! ### The chart is injective -/
 
@@ -168,10 +124,9 @@ private theorem sub_mem_and_eq_of_chartLattice_eq (hσ : ∀ c, v (σ c) = v c) 
       have hajA := (E.mem_chartIndices.mp hV).2.1
       obtain ⟨n, hn⟩ := E.exists_φ_eq_coe ha
       have hmem : (F - G) a ∈ leadingIndexSubmodule v h (a + j + 1) :=
-        mem_leadingIndexSubmodule_add_one_of_φ_lt hσ hϖ
-          (fun _ => superbasicFrobenius_mem_chartLattice hσ hϖ hmh hx)
-          (leadingIndices_chartLattice hσ hϖ hmh hx)
-          hφ (hn ▸ hlt)
+        mem_leadingIndexSubmodule_add_one_of_frobeniusDivisibility_lt hσ hϖ
+          (leadingIndices_chartLattice hσ hϖ hmh hx ▸ E.isNormalizedSemiModule.bddBelow)
+          (hφ ▸ hn ▸ hlt)
           (sub_mem (hF.mem_superlevel hσ hϖ hmh hx hJ hn.ge)
             (heq ▸ hG.mem_superlevel hσ hϖ hmh hy hJ hn.ge)) (ih a ha).1
       have hsmul : (x - y) ⟨_, hV⟩ • G (a + j) ∈ leadingIndexSubmodule v h (a + j + 1) := by
@@ -249,7 +204,6 @@ first term at `a`. -/
 private theorem chartStep_eq_of_notMem
     (hFG : ∀ a ∈ E.A, E.φ (a + j) < E.φ a → F a = G a) :
     E.chartStep σ ϖ F a = E.chartStep σ ϖ G a := by
-  have hA := E.isNormalizedSemiModule
   have ha : a ∈ E.A := E.φ_ne_bot_iff.mp (ne_bot_of_gt haj)
   have hle := φ_add_le_φ_sub haj hV
   refine chartStep_congr ha (fun hah => hFG _ hah ?_) fun hb _ => ?_
@@ -263,11 +217,8 @@ private theorem chartStep_eq_of_notMem
     refine hFG _ hbA (lt_of_not_ge fun hge => ?_)
     rw [(E.φ_eq_bot_iff _).mpr (mem_residueBasis.mp hb).2, le_bot_iff, E.φ_eq_bot_iff] at hle
     rw [φ_add_mul_eq_of_chartShift_le hmh hb le_rfl] at hge
-    have hcA := E.φ_ne_bot_iff.mp (ne_bot_of_le_ne_bot (WithBot.natCast_ne_bot _) hge)
     refine hle ?_
-    convert (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
-      (hA.add_m_mem _ hcA) E.chartShift).mpr
-        (by exact_mod_cast hge.trans (E.φ_le_semiModuleJump _ hcA)) using 1
+    convert add_sub_mul_mem_of_le_φ hge using 1
     ring
 
 end Predecessor
@@ -303,8 +254,7 @@ private theorem exists_coordinates {C : Set K} (hC : ∀ c ∈ C, 0 ≤ v c)
       obtain ⟨w, hw, hwD⟩ := exists_mem_sub_mem_leadingIndexSubmodule_add_one
         (M := span (AddValuation.toValuation v).integer {F (a + j)})
         (mem_leadingIndices.mpr ⟨_, mem_span_singleton_self _, hlead⟩)
-        (sub_mem (hD a ha) (chartStep_mem_leadingIndexSubmodule hσ hϖ ha (hD _) fun hb _ =>
-          hD _ (Ici_add_chartShift_subset hmh hb Set.self_mem_Ici)))
+        (sub_mem (hD a ha) (chartStep_mem_leadingIndexSubmodule_of_forall_mem hσ hϖ hmh hD ha))
       obtain ⟨r, rfl⟩ := mem_span_singleton.mp hw
       obtain ⟨d, hdC, hd⟩ := hC' (x ⟨_, hp⟩ + r)
         (v.map_le_add (hx' _) ((AddValuation.mem_integer_toValuation_iff v).mp r.property))
@@ -347,6 +297,7 @@ private theorem exists_sub_mem_leadingIndexSubmodule_add_one
   choose z' hz' using this
   exact ⟨z', fun a ha => (hz' a ha).1, fun a ha => (hz' a ha).2⟩
 
+omit hΦ in
 /-- Let `z a ∈ M` have divisibility at least `φ a`. If `φ (a + j) < φ a` and `(a, a + j)` is not a
 chart index, then `a + j` is not a leading index of `z a - chartStep z a - chartSum x z a`. -/
 private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p, 0 ≤ v (x p))
@@ -364,8 +315,9 @@ private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p
     obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hah
     have hka := E.φ_add_h (a - h)
     rw [sub_add_cancel, hk] at hka
-    refine mem_leadingIndexSubmodule_add_one_of_φ_lt hσ hϖ hΦ hAM hφM (n := k + 1)
-      ((hle.trans hk.le).trans_lt (by exact_mod_cast k.lt_succ_self))
+    refine mem_leadingIndexSubmodule_add_one_of_frobeniusDivisibility_lt hσ hϖ
+      (hAM ▸ E.isNormalizedSemiModule.bddBelow) (n := k + 1)
+      (hφM ▸ (hle.trans hk.le).trans_lt (by exact_mod_cast k.lt_succ_self))
       (sub_mem (sub_mem (hz a ha _ (by exact_mod_cast hka)) ?_) (chartSum_mem hx fun c hc => ?_)) hB
     · rw [chartStep_of_sub_mem hah, smul_mem_superlevel_succ_iff hσ hϖ (hzM _ hah)]
       exact hz _ hah k hk.ge
@@ -385,6 +337,7 @@ private theorem sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule (hx : ∀ p
     exact ((mem_superlevel hσ).mp (hz _ (Ici_add_chartShift_subset hmh haB Set.self_mem_Ici) _
       (φ_add_mul_eq_of_chartShift_le hmh haB le_rfl).ge)).2
 
+omit hΦ in
 /-- Let the vectors `z a ∈ M` have divisibility at least `φ a` and agree with the chart family `F`
 to depth `j`. If `φ (a + j) < φ a` and `(a, a + j)` is not a chart index, then the values of `z - F`
 at `a` and its predecessor are related to depth `j + 1`. -/
@@ -407,12 +360,12 @@ private theorem sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem (hx : ∀ 
     abel
   rw [hdiff]
   refine add_mem
-    (sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule hσ hϖ hmh hΦ hAM hφM hx hz haj hV ?_)
+    (sub_chartStep_sub_chartSum_mem_leadingIndexSubmodule hσ hϖ hmh hAM hφM hx hz haj hV ?_)
     (sub_mem hsum hrel)
   rw [← sub_eq_iff_eq_add] at hdiff
   rw [← hdiff]
-  exact sub_mem (sub_mem (hzF a ha) (chartStep_mem_leadingIndexSubmodule hσ hϖ ha (hzF _)
-    fun hb _ => hzF _ (Ici_add_chartShift_subset hmh hb Set.self_mem_Ici)))
+  exact sub_mem (sub_mem (hzF a ha)
+    (chartStep_mem_leadingIndexSubmodule_of_forall_mem hσ hϖ hmh hzF ha))
     (leadingIndexSubmodule_antitone (Int.le_add_one le_rfl) (sub_mem hsum hrel))
 
 /-- The induction step for the surjectivity of the chart: the coordinates can be changed so that a
@@ -454,7 +407,7 @@ private theorem exists_isChartFamily_succ {C : Set K} (hC : ∀ c ∈ C, 0 ≤ v
         sub_eq_zero.mpr (hyne ⟨_, hc⟩ fun hcj => hV ((show c = a + j from hcj) ▸ hc)))
       by_cases haj : E.φ (a + j) < E.φ a
       · rw [hDz a ha haj, chartStep_eq_of_notMem hmh haj hV hDz]
-        exact sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem hσ hϖ hmh hΦ hAM hφM hx' hF hz
+        exact sub_sub_chartStep_mem_leadingIndexSubmodule_of_notMem hσ hϖ hmh hAM hφM hx' hF hz
           hzF haj hV
       · rw [sub_eq_zero.mpr ((hD a ha).trans (ite_eq_right haj))]
         exact zero_mem _
@@ -508,11 +461,21 @@ theorem exists_chartLattice_eq {C : Set K} (hC : ∀ c, 0 ≤ v c → ∃ d ∈ 
     rintro _ ⟨a, ha, rfl⟩
     obtain ⟨n, hn⟩ := E.exists_φ_eq_coe ha
     rw [SetLike.mem_coe, ← sub_sub_cancel (z a) (F a)]
-    exact sub_mem (superlevel_le hσ n (hz a ha n hn.ge)) (mem_of_Ici_subset_leadingIndices
-      ((Ici_chartTop_subset hmh).trans hAM.superset)
-      (mem_leadingIndexSubmodule.mp
-        (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop le_rfl ha (hzF a ha))))
+    exact sub_mem (superlevel_le hσ n (hz a ha n hn.ge))
+      (leadingIndexSubmodule_chartTop_le hmh hAM.superset
+        (leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop le_rfl ha (hzF a ha)))
   · rw [hAM, leadingIndices_chartLattice hσ hϖ hmh hx']
+
+/-- If every integral element of `K` is congruent to some `τ t` modulo the maximal ideal, then every
+lattice `M` as in `TauCeti.ExtendedSemiModule.exists_chartLattice_eq` is the chart lattice for
+coordinates of the form `τ ∘ t`. -/
+private theorem exists_chartLattice_comp_eq {k : Type*} {τ : k → K}
+    (hτ : ∀ c, 0 ≤ v c → ∃ t, 0 < v (c - τ t)) :
+    ∃ t : E.chartIndices → k, E.chartLattice v σ ϖ (τ ∘ t) = M := by
+  obtain ⟨x, hx, rfl⟩ := exists_chartLattice_eq hσ hϖ hmh hΦ hAM hφM (C := Set.range τ)
+    fun c hc => (hτ c hc).elim fun t ht => ⟨_, ⟨t, rfl⟩, ht⟩
+  choose t ht using fun p => (hx p).1
+  exact ⟨t, congrArg _ (funext ht)⟩
 
 end Surjective
 
@@ -546,12 +509,9 @@ theorem bijOn_chartLattice :
       (frobeniusDivisibility_chartLattice hσ hϖ hmh (fun _ => hτ _) ht) heq) p]
     simp
   · rintro M ⟨hM, hAM, hφM⟩
-    obtain ⟨x, hx, rfl⟩ := exists_chartLattice_eq hσ hϖ hmh
+    obtain ⟨t, rfl⟩ := exists_chartLattice_comp_eq hσ hϖ hmh
       (fun _ hz => hM.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hz) hAM hφM
-      (C := Set.range τ)
-      fun c hc => (hτ' c hc).exists.elim fun t ht => ⟨_, ⟨t, rfl⟩, ht⟩
-    choose t ht using fun p => (hx p).1
-    obtain rfl : τ ∘ t = x := funext ht
+      fun c hc => (hτ' c hc).exists
     exact ⟨t, hM, rfl⟩
 
 /-- For a cyclic extended semi-module, the chart is a bijection from `k^V` onto the set of the
@@ -567,14 +527,17 @@ theorem IsCyclic.bijOn_chartLattice (hE : E.IsCyclic) :
     Set.eq_univ_of_forall fun t => hE.hasHodgeType_chartLattice hσ hϖ hmh fun _ => hτ _
   exact huniv ▸ ExtendedSemiModule.bijOn_chartLattice hσ hϖ hmh hτ hτ'
 
-/-- The domain of the chart is not empty: the chart lattice has Hodge type `μ` for some
-`t ∈ k^V`. -/
-theorem exists_hasHodgeType_chartLattice : ∃ t : E.chartIndices → k,
-    HasHodgeType v (superbasicFrobenius m σ ϖ) ϖ μ (E.chartLattice v σ ϖ (τ ∘ t)) := by
-  obtain ⟨M, hM⟩ := E.exists_hasHodgeType (σ := σ) hσ hϖ hmh
-  obtain ⟨t, ht, -⟩ := (bijOn_chartLattice hσ hϖ hmh hτ hτ').surjOn hM
-  exact ⟨t, ht⟩
-
 end Bijective
+
+/-- The domain of the chart is not empty: if every integral element of `K` is congruent to some
+`τ t` modulo the maximal ideal, then the chart lattice has Hodge type `μ` for some `t ∈ k^V`. -/
+theorem exists_hasHodgeType_chartLattice {k : Type*} {τ : k → K} (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : v ϖ = 1) (hmh : m.Coprime h) (hτ : ∀ c, 0 ≤ v c → ∃ t, 0 < v (c - τ t)) :
+    ∃ t : E.chartIndices → k,
+      HasHodgeType v (superbasicFrobenius m σ ϖ) ϖ μ (E.chartLattice v σ ϖ (τ ∘ t)) := by
+  obtain ⟨M, hM, hAM, hφM⟩ := E.exists_hasHodgeType (σ := σ) hσ hϖ hmh
+  obtain ⟨t, rfl⟩ := exists_chartLattice_comp_eq hσ hϖ hmh
+    (fun _ hz => hM.apply_mem hσ (zero_le_one.trans_eq hϖ.symm) hz) hAM hφM hτ
+  exact ⟨t, hM⟩
 
 end TauCeti.ExtendedSemiModule

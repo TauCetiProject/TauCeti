@@ -221,7 +221,6 @@ private theorem exists_smul_eq (hJ : E.chartDepth + h ≤ J) (ha : a ∈ E.A) {z
     (∃ w ∈ E.chartLattice v σ ϖ x, ϖ • w = z) ∧
       ∃ w ∈ E.chartLattice v σ ϖ x,
         ϖ • w = (ϖ ^ (E.height a + 1))⁻¹ • superbasicFrobenius m σ ϖ z := by
-  have hA := E.isNormalizedSemiModule
   have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
   have key {c : ℤ} (hc : c ∈ E.A) {w : Fin h → K}
       (hw : w ∈ leadingIndexSubmodule v h (c + J)) :
@@ -230,11 +229,8 @@ private theorem exists_smul_eq (hJ : E.chartDepth + h ≤ J) (ha : a ∈ E.A) {z
       leadingIndexSubmodule_add_le_leadingIndexSubmodule_chartTop le_rfl hc <|
         smul_mem_leadingIndexSubmodule (k := -1) (by simp [v.map_inv, hϖ]) (by omega) hw,
       smul_inv_smul₀ hϖ0 w⟩
-  have hc : a + m - E.height a * h ∈ E.A :=
-    (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
-      (hA.add_m_mem a ha) _).mpr
-        (by exact_mod_cast (φ_eq_height ha).ge.trans (E.φ_le_semiModuleJump a ha))
-  exact ⟨key (hA.add_h_mem a ha) hz, key hc
+  exact ⟨key (E.isNormalizedSemiModule.add_h_mem a ha) hz,
+    key (add_sub_mul_mem_of_le_φ (φ_eq_height ha).ge)
     (inv_pow_smul_superbasicFrobenius_mem_leadingIndexSubmodule hσ hϖ
       (by push_cast; linarith) hz)⟩
 

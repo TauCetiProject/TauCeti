@@ -19,6 +19,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.WithBot
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -1107,11 +1108,8 @@ theorem mem_leadingIndexSubmodule_add_one_of_notMem {S : Set (Fin h → K)} {a :
     (hx : x ∈ leadingIndexSubmodule v h a) : x ∈ leadingIndexSubmodule v h (a + 1) := by
   rw [mem_leadingIndexSubmodule] at hx ⊢
   have hlt := hx.lt_of_ne fun hxa => ha (mem_leadingIndices.mpr ⟨x, hxS, hxa.symm⟩)
-  induction hw : leadingIndex v x using WithTop.recTopCoe with
-  | top => exact le_top
-  | coe n =>
-    rw [hw] at hlt
-    exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp hlt)
+  rw [← Order.succ_eq_add_one, ← WithTop.succ_coe]
+  exact Order.succ_le_of_lt hlt
 
 /-- If the leading index of `x` is at least `h T`, then every coordinate of `x` has valuation at
 least `T`. -/
