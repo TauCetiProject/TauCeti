@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.IsLimit
-public import Mathlib.CategoryTheory.Localization.LocalizerMorphism
 public import TauCeti.CategoryTheory.Localization.HomEquiv
+public import TauCeti.CategoryTheory.Localization.LocalizerMorphism
+public import TauCeti.CategoryTheory.Yoneda
+public import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Homotopy colimit cocones and homotopy limit cones
@@ -48,10 +50,15 @@ variable (LJ : (J ⥤ C) ⥤ DJ) [LJ.IsLocalization (W.functorCategory J)]
 variable (J) in
 /-- The constant-diagram functor, as a morphism of localizers from the morphisms in `W` to the
 objectwise morphisms in `W`. -/
-@[expose, simps]
 def constLocalizerMorphism : LocalizerMorphism W (W.functorCategory J) where
   functor := Functor.const J
   map _ _ _ hf := fun _ ↦ hf
+
+variable (J) in
+/-- The functor of `constLocalizerMorphism` is the constant-diagram functor. -/
+@[simp]
+lemma constLocalizerMorphism_functor : (constLocalizerMorphism J W).functor = Functor.const J :=
+  (rfl)
 
 /-- The constant-diagram functor between the localized categories. -/
 def homotopyConst : D ⥤ DJ :=
@@ -183,38 +190,12 @@ variable (L₁ : C ⥤ D₁) [L₁.IsLocalization W] (L₂ : C ⥤ D₂) [L₂.I
 variable (LJ₁ : (J ⥤ C) ⥤ DJ₁) [LJ₁.IsLocalization (W.functorCategory J)]
 variable (LJ₂ : (J ⥤ C) ⥤ DJ₂) [LJ₂.IsLocalization (W.functorCategory J)]
 
-/-- Bijectivity passes along a commuting square whose two other sides are equivalences. -/
-private lemma bijective_of_equiv_square {α₁ α₂ β₁ β₂ : Type*} {f₁ : α₁ → β₁} {f₂ : α₂ → β₂}
-    (e : α₁ ≃ α₂) (e' : β₁ ≃ β₂) (h : ∀ a, f₂ (e a) = e' (f₁ a)) (hf : Function.Bijective f₁) :
-    Function.Bijective f₂ := by
-  rw [← Equiv.bijective_comp e, show f₂ ∘ e = e' ∘ f₁ from funext h]
-  exact e'.bijective.comp hf
-
 /-- Compatibility of the localized constant-diagram functors with the canonical equivalences
 between two choices of localization. -/
 def homotopyConstTransportIso :
     homotopyConst W L₁ LJ₁ ⋙ (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor ≅
-      (Localization.uniq L₁ L₂ W).functor ⋙ homotopyConst W L₂ LJ₂ := by
-  let e := Localization.compUniqFunctor L₁ L₂ W
-  let eJ := Localization.compUniqFunctor LJ₁ LJ₂ (W.functorCategory J)
-  let H₁ := homotopyConst W L₁ LJ₁
-  let H₂ := homotopyConst W L₂ LJ₂
-  let E := (Localization.uniq L₁ L₂ W).functor
-  let EJ := (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor
-  let a₁ : L₁ ⋙ (H₁ ⋙ EJ) ≅ Functor.const J ⋙ LJ₂ :=
-    (Functor.associator L₁ H₁ EJ).symm ≪≫
-      Functor.isoWhiskerRight (homotopyConstFac W L₁ LJ₁) EJ ≪≫
-      Functor.associator (Functor.const J) LJ₁ EJ ≪≫
-      Functor.isoWhiskerLeft (Functor.const J) eJ
-  let a₂ : L₁ ⋙ (E ⋙ H₂) ≅ Functor.const J ⋙ LJ₂ :=
-    (Functor.associator L₁ E H₂).symm ≪≫
-      Functor.isoWhiskerRight e H₂ ≪≫ homotopyConstFac W L₂ LJ₂
-  letI : Localization.Lifting L₁ W (Functor.const J ⋙ LJ₂) (H₁ ⋙ EJ) := ⟨a₁⟩
-  letI : Localization.Lifting L₁ W (Functor.const J ⋙ LJ₂) (E ⋙ H₂) := ⟨a₂⟩
-  -- Expose the local abbreviations before applying the lifting API.
-  change H₁ ⋙ EJ ≅ E ⋙ H₂
-  exact Localization.liftNatIso L₁ W (Functor.const J ⋙ LJ₂) (Functor.const J ⋙ LJ₂)
-    (H₁ ⋙ EJ) (E ⋙ H₂) (Iso.refl _)
+      (Localization.uniq L₁ L₂ W).functor ⋙ homotopyConst W L₂ LJ₂ :=
+  (constLocalizerMorphism J W).localizedFunctorUniqIso L₁ L₂ LJ₁ LJ₂
 
 /-- Transport the target of a homotopy-colimit Hom bijection. -/
 def homotopyColimitDiagramHomEquiv {F : J ⥤ C} (Y : D₂) :
@@ -303,9 +284,8 @@ lemma homotopyConstTransportIso_hom_app (X : C) :
           ((Functor.const J).obj X) ≫
         (homotopyConstFac W L₂ LJ₂).inv.app X ≫
         (homotopyConst W L₂ LJ₂).map
-          ((Localization.compUniqFunctor L₁ L₂ W).inv.app X) := by
-  simp [homotopyConstTransportIso, Localization.liftNatIso_hom,
-    Localization.liftNatTrans_app, Localization.Lifting.iso, Category.assoc]
+          ((Localization.compUniqFunctor L₁ L₂ W).inv.app X) :=
+  (constLocalizerMorphism J W).localizedFunctorUniqIso_hom_app L₁ L₂ LJ₁ LJ₂ X
 
 /-- The inverse component of the constant-functor comparison at an object coming from `C`. -/
 lemma homotopyConstTransportIso_inv_app (X : C) :
@@ -316,10 +296,8 @@ lemma homotopyConstTransportIso_inv_app (X : C) :
         (Localization.compUniqFunctor LJ₁ LJ₂ (W.functorCategory J)).inv.app
           ((Functor.const J).obj X) ≫
         (Localization.uniq LJ₁ LJ₂ (W.functorCategory J)).functor.map
-          ((homotopyConstFac W L₁ LJ₁).inv.app X) := by
-  rw [← cancel_mono ((homotopyConstTransportIso W L₁ L₂ LJ₁ LJ₂).hom.app (L₁.obj X)),
-    Iso.inv_hom_id_app, homotopyConstTransportIso_hom_app]
-  cat_disch
+          ((homotopyConstFac W L₁ LJ₁).inv.app X) :=
+  (constLocalizerMorphism J W).localizedFunctorUniqIso_inv_app L₁ L₂ LJ₁ LJ₂ X
 
 /-- The explicit square transporting a homotopy-colimit Hom map to another localization. -/
 lemma homotopyColimitMap_transport {F : J ⥤ C} (c : Cocone F) (Y : D₂)
@@ -342,9 +320,9 @@ lemma homotopyColimitMap_transport {F : J ⥤ C} (c : Cocone F) (Y : D₂)
 theorem IsHomotopyColimitCocone.transport {F : J ⥤ C} (c : Cocone F)
     (h : IsHomotopyColimitCocone W L₁ LJ₁ c) :
     IsHomotopyColimitCocone W L₂ LJ₂ c :=
-  fun Y ↦ bijective_of_equiv_square (uniqObjHomEquiv W L₁ L₂ Y)
+  fun Y ↦ (Equiv.bijective_iff_of_intertwine (uniqObjHomEquiv W L₁ L₂ Y)
     (homotopyColimitDiagramHomEquiv W L₁ L₂ LJ₁ LJ₂ Y)
-    (homotopyColimitMap_transport W L₁ L₂ LJ₁ LJ₂ c Y) (h _)
+    (homotopyColimitMap_transport W L₁ L₂ LJ₁ LJ₂ c Y)).2 (h _)
 
 /-- The homotopy-colimit universal property is independent of both localization choices. -/
 theorem isHomotopyColimitCocone_iff {F : J ⥤ C} (c : Cocone F) :
@@ -374,9 +352,9 @@ lemma homotopyLimitMap_transport {F : J ⥤ C} (c : Cone F) (Y : D₂)
 /-- The homotopy-limit Hom bijection transports a homotopy-limit universal property. -/
 theorem IsHomotopyLimitCone.transport {F : J ⥤ C} (c : Cone F)
     (h : IsHomotopyLimitCone W L₁ LJ₁ c) : IsHomotopyLimitCone W L₂ LJ₂ c :=
-  fun Y ↦ bijective_of_equiv_square (uniqHomObjEquiv W L₁ L₂ Y)
+  fun Y ↦ (Equiv.bijective_iff_of_intertwine (uniqHomObjEquiv W L₁ L₂ Y)
     (homotopyLimitDiagramHomEquiv W L₁ L₂ LJ₁ LJ₂ Y)
-    (homotopyLimitMap_transport W L₁ L₂ LJ₁ LJ₂ c Y) (h _)
+    (homotopyLimitMap_transport W L₁ L₂ LJ₁ LJ₂ c Y)).2 (h _)
 
 /-- The homotopy-limit universal property is independent of both localization choices. -/
 theorem isHomotopyLimitCone_iff {F : J ⥤ C} (c : Cone F) :
@@ -501,10 +479,23 @@ def corepresentableBy (h : IsHomotopyColimitCocone W L LJ c) :
   homEquiv_comp g f := homotopyColimitMap_comp W L LJ c f g
 
 /-- The bijection of the corepresentation is the Hom map of the cocone. -/
+-- top-down (`↓`): bottom-up, `simp` first unfolds the values of the functor in the type of the
+-- equivalence, after which this lemma no longer matches
+@[simp↓]
 lemma corepresentableBy_homEquiv_apply (h : IsHomotopyColimitCocone W L LJ c) {Y : D}
     (f : L.obj c.pt ⟶ Y) :
     (corepresentableBy W L LJ h).homEquiv f = homotopyColimitMap W L LJ c f :=
   (rfl)
+
+/-- The inverse of the bijection of the corepresentation is the map induced by the universal
+property. -/
+-- top-down (`↓`): bottom-up, `simp` first unfolds the values of the functor in the type of the
+-- equivalence, after which this lemma no longer matches
+@[simp↓]
+lemma corepresentableBy_homEquiv_symm_apply (h : IsHomotopyColimitCocone W L LJ c) {Y : D}
+    (τ : LJ.obj F ⟶ (homotopyConst W L LJ).obj Y) :
+    (corepresentableBy W L LJ h).homEquiv.symm τ = desc W L LJ h τ := by
+  rw [Equiv.symm_apply_eq, corepresentableBy_homEquiv_apply, desc_spec]
 
 /-- The canonical isomorphism between the localized points of two homotopy-colimit cocones. -/
 def comparisonIso (h : IsHomotopyColimitCocone W L LJ c)
@@ -516,9 +507,9 @@ lemma comparisonIso_hom (h : IsHomotopyColimitCocone W L LJ c)
     (h' : IsHomotopyColimitCocone W L LJ c') :
     (comparisonIso W L LJ h h').hom = compare W L LJ h c' := by
   apply (corepresentableBy W L LJ h).homEquiv.injective
-  refine ((corepresentableBy W L LJ h).homEquiv.apply_symm_apply
-    ((corepresentableBy W L LJ h').homEquiv (𝟙 _))).trans ?_
-  exact (homotopyColimitMap_id W L LJ c').trans (desc_spec W L LJ h _).symm
+  rw [comparisonIso, Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom]
+  rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply, homotopyColimitMap_id,
+    compare, desc_spec]
 
 /-- The inverse of the comparison isomorphism is the canonical comparison in the other
 direction. -/
@@ -526,9 +517,10 @@ lemma comparisonIso_inv (h : IsHomotopyColimitCocone W L LJ c)
     (h' : IsHomotopyColimitCocone W L LJ c') :
     (comparisonIso W L LJ h h').inv = compare W L LJ h' c := by
   apply (corepresentableBy W L LJ h').homEquiv.injective
-  refine ((corepresentableBy W L LJ h').homEquiv.apply_symm_apply
-    ((corepresentableBy W L LJ h).homEquiv (𝟙 _))).trans ?_
-  exact (homotopyColimitMap_id W L LJ c).trans (desc_spec W L LJ h' _).symm
+  rw [comparisonIso, ← Category.comp_id (Iso.inv _),
+    Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp]
+  rw [corepresentableBy_homEquiv_apply, corepresentableBy_homEquiv_apply, homotopyColimitMap_id,
+    compare, desc_spec]
 
 /-- The canonical comparisons between two exhibited homotopy colimits compose to the identity. -/
 @[reassoc (attr := simp)]
@@ -700,15 +692,27 @@ lemma map_compare_comp_homotopyLimitConeπ (h : IsHomotopyLimitCone W L LJ c) (d
 /-- A homotopy limit cone represents the functor sending `Y` to the maps from the localized constant
 diagram on `Y` to the localized diagram. -/
 def representableBy (h : IsHomotopyLimitCone W L LJ c) :
-    ((homotopyConst W L LJ).op ⋙ yoneda.obj (LJ.obj F)).RepresentableBy (L.obj c.pt) where
-  homEquiv := Equiv.ofBijective _ (h _)
-  homEquiv_comp g f := homotopyLimitMap_comp W L LJ c g f
+    ((homotopyConst W L LJ).op ⋙ yoneda.obj (LJ.obj F)).RepresentableBy (L.obj c.pt) :=
+  Functor.IsRepresentedBy.representableBy (x := homotopyLimitConeπ W L LJ c) ⟨fun {Y} ↦ h Y⟩
 
 /-- The bijection of the representation is the Hom map of the cone. -/
+-- top-down (`↓`): bottom-up, `simp` first unfolds the values of the functor in the type of the
+-- equivalence, after which this lemma no longer matches
+@[simp↓]
 lemma representableBy_homEquiv_apply (h : IsHomotopyLimitCone W L LJ c) {Y : D}
     (f : Y ⟶ L.obj c.pt) :
     (representableBy W L LJ h).homEquiv f = homotopyLimitMap W L LJ c f :=
   (rfl)
+
+/-- The inverse of the bijection of the representation is the map induced by the universal
+property. -/
+-- top-down (`↓`): bottom-up, `simp` first unfolds the values of the functor in the type of the
+-- equivalence, after which this lemma no longer matches
+@[simp↓]
+lemma representableBy_homEquiv_symm_apply (h : IsHomotopyLimitCone W L LJ c) {Y : D}
+    (τ : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F) :
+    (representableBy W L LJ h).homEquiv.symm τ = lift W L LJ h τ := by
+  rw [Equiv.symm_apply_eq, representableBy_homEquiv_apply, lift_spec]
 
 /-- The canonical isomorphism between the localized points of two homotopy-limit cones. -/
 def comparisonIso (h : IsHomotopyLimitCone W L LJ c)
@@ -720,9 +724,9 @@ lemma comparisonIso_hom (h : IsHomotopyLimitCone W L LJ c)
     (h' : IsHomotopyLimitCone W L LJ c') :
     (comparisonIso W L LJ h h').hom = compare W L LJ h' c := by
   apply (representableBy W L LJ h').homEquiv.injective
-  refine ((representableBy W L LJ h').homEquiv.apply_symm_apply
-    ((representableBy W L LJ h).homEquiv (𝟙 _))).trans ?_
-  exact (homotopyLimitMap_id W L LJ c).trans (lift_spec W L LJ h' _).symm
+  rw [comparisonIso, Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom]
+  rw [representableBy_homEquiv_apply, representableBy_homEquiv_apply, homotopyLimitMap_id,
+    compare, lift_spec]
 
 /-- The inverse of the comparison isomorphism is the canonical comparison in the other
 direction. -/
@@ -730,9 +734,10 @@ lemma comparisonIso_inv (h : IsHomotopyLimitCone W L LJ c)
     (h' : IsHomotopyLimitCone W L LJ c') :
     (comparisonIso W L LJ h h').inv = compare W L LJ h c' := by
   apply (representableBy W L LJ h).homEquiv.injective
-  refine ((representableBy W L LJ h).homEquiv.apply_symm_apply
-    ((representableBy W L LJ h').homEquiv (𝟙 _))).trans ?_
-  exact (homotopyLimitMap_id W L LJ c').trans (lift_spec W L LJ h _).symm
+  rw [comparisonIso, ← Category.id_comp (Iso.inv _),
+    Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv]
+  rw [representableBy_homEquiv_apply, representableBy_homEquiv_apply, homotopyLimitMap_id,
+    compare, lift_spec]
 
 /-- The canonical comparisons between two exhibited homotopy limits compose to the identity. -/
 @[reassoc (attr := simp)]
