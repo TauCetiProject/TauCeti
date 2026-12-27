@@ -180,10 +180,8 @@ instance isFinite_iterateRelativeFrobenius [LocallyOfFiniteType π] (n : ℕ) :
 /-- **The relative Frobenius of a morphism locally of finite type is finite.** -/
 instance isFinite_relativeFrobenius [LocallyOfFiniteType π] :
     IsFinite (π.relativeFrobenius p hS) := by
-  refine (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr ⟨inferInstance, ?_⟩
-  have : LocallyOfFiniteType (π.relativeFrobenius p hS ≫ pullback.snd _ _) := by
-    rwa [relativeFrobenius_snd]
-  exact locallyOfFiniteType_of_comp _ (pullback.snd _ _)
+  rw [← iterateRelativeFrobenius_one]
+  infer_instance
 
 /-- The iterated relative Frobenius of a morphism locally of finite presentation is locally of
 finite presentation. -/
@@ -197,9 +195,8 @@ instance locallyOfFinitePresentation_iterateRelativeFrobenius [LocallyOfFinitePr
 presentation. -/
 instance locallyOfFinitePresentation_relativeFrobenius [LocallyOfFinitePresentation π] :
     LocallyOfFinitePresentation (π.relativeFrobenius p hS) := by
-  have : LocallyOfFinitePresentation (π.relativeFrobenius p hS ≫ pullback.snd _ _) := by
-    rwa [relativeFrobenius_snd]
-  exact locallyOfFinitePresentation_of_comp _ (pullback.snd _ _)
+  rw [← iterateRelativeFrobenius_one]
+  infer_instance
 
 end Hom
 

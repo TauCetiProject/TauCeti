@@ -185,7 +185,17 @@ theorem ker_kernel_ι_iterateRelativeFrobenius :
     (kernel.ι ((CommGrp.forget₂Grp (Over S)).map
       (E.iterateRelativeFrobenius p hS n))).hom.hom.left.ker = E.zero.ker ^ p ^ n := by
   rw [← ker_zero_comap_iterateRelativeFrobenius E p hS n]
-  exact Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (GroupScheme.isPullback_kernel_left _)
+  -- the kernel is the fibre of `F^n` over the unit of the group law, which is the zero section
+  have h : IsPullback
+      (kernel.ι ((CommGrp.forget₂Grp (Over S)).map
+        (E.iterateRelativeFrobenius p hS n))).hom.hom.left
+      (kernel ((CommGrp.forget₂Grp (Over S)).map (E.iterateRelativeFrobenius p hS n))).X.hom
+      (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left
+      (E.baseChange (S.iterateFrobenius p hS n)).zero := by
+    rw [← one_left]
+    -- `CommGrp.forget₂Grp` keeps the underlying morphism of schemes, by definition
+    exact GroupScheme.isPullback_kernel_left _
+  exact Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ h
 
 include hS in
 /-- **The zero section has exact order `p ^ n`** over every base of characteristic `p`: the divisor
