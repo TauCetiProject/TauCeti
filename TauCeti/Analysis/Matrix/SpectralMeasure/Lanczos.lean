@@ -185,8 +185,9 @@ theorem arnoldiMatrix_mulVec_last {k : ℕ} (hA : A.IsHermitian) (b : ι → �
     (arnoldiMatrix A b (k + 1) *ᵥ s) (Fin.last (k + 1)) =
       (↑(√(beta (hA.vectorSpectralMeasure b) (k + 1))) : 𝕜) * s (Fin.last k) := by
   have hrow (j : Fin (k + 1)) (hj : j < Fin.last k) :
-      arnoldiMatrix A b (k + 1) (Fin.last (k + 1)) j = 0 :=
-    arnoldiMatrix_apply_eq_zero_of_succ_lt (Nat.succ_lt_succ (show j.val < k from hj))
+      arnoldiMatrix A b (k + 1) (Fin.last (k + 1)) j = 0 := by
+    simp only [Fin.lt_def, Fin.val_last] at hj
+    exact arnoldiMatrix_apply_eq_zero_of_succ_lt (Nat.succ_lt_succ hj)
   have he : arnoldiMatrix A b (k + 1) (Fin.last (k + 1)) (Fin.last k) =
       lanczosMatrix A b (k + 2) (Fin.last (k + 1)) (Fin.last k).castSucc := by
     rw [arnoldiMatrix_apply, lanczosMatrix_apply, Fin.val_castSucc]
@@ -194,7 +195,8 @@ theorem arnoldiMatrix_mulVec_last {k : ℕ} (hA : A.IsHermitian) (b : ι → �
     (fun j hj ↦ (not_lt_of_ge (Fin.le_last j) hj).elim), he,
     hA.lanczosMatrix_eq_map_orthonormalJacobiMatrix, map_apply, orthonormalJacobiMatrix_def,
     TauCeti.jacobiMatrix_apply_subdiag _ _ _ (i := Fin.last (k + 1))
-      (j := (Fin.last k).castSucc) rfl, Fin.val_last, RCLike.algebraMap_eq_ofReal]
+      (j := (Fin.last k).castSucc) (by simp only [Fin.val_last, Fin.val_castSucc]),
+    Fin.val_last, RCLike.algebraMap_eq_ofReal]
 
 /-- **Lanczos residual identity.** The defect of the compressed action has only one
 component, along the next vector. No independence assumption on the Krylov sequence
