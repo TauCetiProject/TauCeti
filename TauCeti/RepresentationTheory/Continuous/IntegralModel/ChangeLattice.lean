@@ -102,6 +102,17 @@ theorem mapModLattice_toLinearMap (L : IntegralModel O σ) (f : ρ.Hom σ)
   rw [Representation.IntertwiningMap.toLinearMap_apply, ContinuousRep.Hom.toIntertwiningMap_apply,
     mapModLattice_apply_mk, mapQ_restrictScalars_apply_mk T L f hf]
 
+/-- A surjective intertwiner carrying one lattice into another remains surjective
+on the quotient coefficients. -/
+theorem mapModLattice_surjective (L : IntegralModel O σ) (f : ρ.Hom σ)
+    (hf : ∀ x ∈ T.lattice, f x ∈ L.lattice) (hsurj : Function.Surjective f) :
+    Function.Surjective (T.mapModLattice L f hf) := by
+  rw [← ContinuousRep.Hom.coe_toIntertwiningMap, ← Representation.IntertwiningMap.coe_toLinearMap,
+    mapModLattice_toLinearMap]
+  apply Submodule.mapQ_surjective
+  simpa only [LinearMap.coe_restrictScalars, Representation.IntertwiningMap.coe_toLinearMap,
+    ContinuousRep.Hom.coe_toIntertwiningMap] using hsurj
+
 /-- The canonical surjection on coefficients induced by an inclusion of lattices. -/
 def changeLattice (h : S ≤ T) : S.modLattice.Hom T.modLattice :=
   S.mapModLattice T (.id ρ) (fun _ hx ↦ by simpa using lattice_le_lattice.mpr h hx)
@@ -160,9 +171,9 @@ theorem changeLattice_comp (h : S ≤ T) (k : T ≤ L) :
 /-- Every coefficient class lifts through change of lattice. -/
 theorem changeLattice_surjective (h : S ≤ T) :
     Function.Surjective (changeLattice h) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  exact ⟨Submodule.Quotient.mk x, changeLattice_apply_mk h x⟩
+  unfold changeLattice
+  apply mapModLattice_surjective
+  simp [Function.Surjective]
 
 /-- The kernel of change of lattice is the image of the larger lattice in the source. -/
 theorem ker_changeLattice (h : S ≤ T) :
@@ -334,10 +345,10 @@ theorem modLatticeProjection_toLinearMap :
 /-- The projection `V / T → (V / W) / im(T)` is surjective. -/
 theorem modLatticeProjection_surjective :
     Function.Surjective (T.modLatticeProjection W hW) := by
-  intro y
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  obtain ⟨x, rfl⟩ := W.mkQ_surjective z
-  exact ⟨Submodule.Quotient.mk x, T.modLatticeProjection_apply_mk W hW x⟩
+  unfold modLatticeProjection
+  apply mapModLattice_surjective
+  simpa only [Function.Surjective, ContinuousRep.Hom.ofContinuousLinearMap_apply, mkQL_apply]
+    using W.mkQ_surjective
 
 /-- The kernel of the projection is the image of the invariant subspace in `V / T`. -/
 theorem ker_modLatticeProjection :
