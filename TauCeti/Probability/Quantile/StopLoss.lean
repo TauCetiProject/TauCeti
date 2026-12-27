@@ -39,9 +39,6 @@ integrals and back; they are how the increasing convex order is read off quantil
   at `t = μ.quantile p`.
 * `MeasureTheory.Measure.integral_max_sub_zero_eq_setIntegral_quantile_sub`: the stop-loss
   transform at `t` is `∫ u in Ioo (cdf μ t) 1, μ.quantile u - (1 - cdf μ t) t`.
-* `MeasureTheory.Measure.setIntegral_quantile_add_setIntegral_quantile_eq_integral`: the lower
-  quantile integral `∫ u in Ioo 0 p, μ.quantile u` and the upper one at the same level add up to
-  the mean, so for laws with equal means comparing either one compares the other.
 
 ## References
 
@@ -118,34 +115,6 @@ theorem setIntegral_quantile_eq_mul_quantile_add_integral_max_sub_zero
   exact setIntegral_quantile_eq_of_forall hμ hp.1.le hp.2.le
     (fun _ hu hup ↦ monotoneOn_quantile μ hu hp hup)
     (fun _ hu ↦ monotoneOn_quantile μ hp ⟨hp.1.trans hu.1, hu.2⟩ hu.1.le)
-
-omit [IsProbabilityMeasure μ] in
-/-- **Lower and upper quantile integrals add up to the mean.** For a law with finite first moment
-and every level `p`, `(∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x dμ`. The
-levels outside `(0, 1)` contribute nothing, since there the quantile function takes the value `0`
-except at the single level `1`. -/
-theorem setIntegral_quantile_add_setIntegral_quantile_eq_integral [IsZeroOrProbabilityMeasure μ]
-    (hμ : Integrable id μ) (p : ℝ) :
-    (∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x, x ∂μ := by
-  have hint : IntegrableOn μ.quantile (Ioo 0 1) := (integrableOn_quantile_iff μ).2 hμ
-  rw [← setIntegral_quantile_eq_integral μ]
-  rcases le_or_gt p 0 with hp0 | hp0
-  · -- No level lies in `Ioo 0 p`, and the quantile function vanishes on `Ioc p 0`.
-    rw [Ioo_eq_empty (not_lt.2 hp0), setIntegral_empty, zero_add]
-    exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
-      (Ioo_subset_Ioo_left hp0) fun u hu ↦
-        μ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
-  rcases le_or_gt 1 p with hp1 | hp1
-  · -- No level lies in `Ioo p 1`, and the quantile function vanishes on `Ioo 1 p`.
-    rw [Ioo_eq_empty (not_lt.2 hp1), setIntegral_empty, add_zero]
-    refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioo.nullMeasurableSet
-      (Ioo_subset_Ioo_right hp1) ?_
-    filter_upwards [volume.ae_ne (1 : ℝ)] with u hu1 hu
-    exact μ.quantile_of_one_lt (lt_of_le_of_ne (not_lt.1 fun h ↦ hu.2 ⟨hu.1.1, h⟩) hu1.symm)
-  · -- Split `Ioo 0 1` at `p`; the level `p` itself is a null set.
-    rw [setIntegral_congr_set Ioo_ae_eq_Ioc, ← Ioc_union_Ioo_eq_Ioo hp0.le hp1,
-      setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self) measurableSet_Ioo
-        (hint.mono_set (Ioc_subset_Ioo_right hp1)) (hint.mono_set (Ioo_subset_Ioo_left hp0.le))]
 
 /-- The stop-loss transform of a law with finite first moment at a threshold `t` is the upper
 quantile integral at the level `p = cdf μ t`, less `(1 - p) t`. -/

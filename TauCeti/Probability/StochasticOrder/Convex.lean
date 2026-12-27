@@ -10,7 +10,6 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.StopLoss
-import TauCeti.Probability.Quantile.StopLoss
 
 /-!
 # The convex order

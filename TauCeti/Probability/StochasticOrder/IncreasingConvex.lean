@@ -221,18 +221,15 @@ private theorem IncreasingConvexOrderLE.integral_max_sub_zero_conv_le [IsProbabi
     integral_conv (((Measure.integrable_id_conv_iff ξ ρ (IsProbabilityMeasure.ne_zero ξ)
       (IsProbabilityMeasure.ne_zero ρ)).2 ⟨hξ, hρ⟩).max_sub_zero (measure_ne_top _ _))
   -- `g` is nondecreasing and convex, as an average of translates of `x ↦ (x - t)⁺`.
-  have hmono : Monotone fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ := fun a b hab ↦
-    integral_mono (hint a) (hint b) fun y ↦ monotone_max_sub_zero t (by linarith : a + y ≤ b + y)
-  have hconv : ConvexOn ℝ univ fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ := by
-    refine ⟨convex_univ, fun a _ b _ s r hs hr hsr ↦ ?_⟩
-    simp only [smul_eq_mul]
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add ((hint a).const_mul s) ((hint b).const_mul r)]
-    refine integral_mono (hint _) (((hint a).const_mul s).add ((hint b).const_mul r)) fun y ↦ ?_
-    have := (convexOn_max_sub_zero t).2 (mem_univ (a + y)) (mem_univ (b + y)) hs hr hsr
-    simp only [smul_eq_mul] at this
-    convert this using 3
-    linear_combination y * hsr.symm
+  have hmono : Monotone fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ :=
+    monotoneOn_univ.1 <| integral_monotoneOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0)
+      (ae_of_all _ fun y ↦ by
+        simpa only [sub_sub_eq_add_sub] using (monotone_max_sub_zero (t - y)).monotoneOn univ)
+      fun x _ ↦ hint x
+  have hconv : ConvexOn ℝ univ fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ :=
+    integral_convexOn_of_integrand_ae (f := fun y x ↦ max (x + y - t) 0) convex_univ
+      (ae_of_all _ fun y ↦ by simpa only [sub_sub_eq_add_sub] using convexOn_max_sub_zero (t - y))
+      fun x _ ↦ hint x
   -- `g` is at most `(x - t)⁺ + ∫ y⁺ dρ`, so it is integrable under every law with a first moment.
   have hg (ξ : Measure ℝ) [IsProbabilityMeasure ξ] (hξ : Integrable id ξ) :
       Integrable (fun x ↦ ∫ y, max (x + y - t) 0 ∂ρ) ξ := by
