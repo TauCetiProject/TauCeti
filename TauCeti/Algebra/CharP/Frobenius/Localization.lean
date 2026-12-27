@@ -11,13 +11,19 @@ public import TauCeti.Algebra.CharP.Frobenius.Image
 import TauCeti.Algebra.CharP.Lemmas
 
 /-!
-# Frobenius and characteristic under localization at a prime
+# Frobenius and localization
 
 Let `R` be a commutative ring and `J` a prime ideal of `R`. If `R` has prime characteristic `p`,
 so does its localization `R_J`, since `R_J` is a nontrivial ring receiving a ring map from `R`.
 Frobenius of `R` sends the complement of `J` to itself, because `J` is its own preimage under
 Frobenius (`Ideal.IsPrime.comap_frobenius`), and the induced endomorphism of `R_J` is Frobenius of
 `R_J`.
+
+More generally, for any localization `B` of a commutative `R`-semiring `A` at a submonoid `S` and
+any `p : ℕ`, inverting `s ∈ S` is the same as inverting `s ^ p`, which lies in
+`frobeniusImage R A p`, so the Frobenius image of `B` consists of the elements `a / s ^ p` with
+`a ∈ frobeniusImage R A p` and `s ∈ S` (`TauCeti.mem_frobeniusImage_iff_of_isLocalization`). This
+is what makes Cartier descent a Zariski-local statement (Katz, Theorem 5.1).
 
 ## Main results
 
@@ -85,12 +91,11 @@ theorem mem_frobeniusImage_iff_of_isLocalization (S : Submonoid A) [IsLocalizati
       rw [map_mul, map_mul, ← h, ← h']
       ring
   · rintro ⟨a, ha, s, hs, h⟩
-    have hle : frobeniusImage R A p ≤ (frobeniusImage R B p).comap (IsScalarTower.toAlgHom R A B) :=
-      (frobeniusImage_le_iff R A p).mpr fun a ↦ by simp
     obtain ⟨u, hu⟩ := IsLocalization.map_units B (⟨s, hs⟩ : S)
     have hb : b = (↑u⁻¹ : B) ^ p * algebraMap A B a := by
       rw [← h, ← mul_assoc, ← mul_pow, ← hu, Units.inv_mul, one_pow, one_mul]
-    exact hb ▸ mul_mem (pow_mem_frobeniusImage R B p _) (hle ha)
+    exact hb ▸ mul_mem (pow_mem_frobeniusImage R B p _)
+      (map_frobeniusImage_le p (IsScalarTower.toAlgHom R A B) ⟨a, ha, rfl⟩)
 
 end FrobeniusImage
 
