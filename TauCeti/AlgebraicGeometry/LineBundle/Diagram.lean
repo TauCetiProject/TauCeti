@@ -135,7 +135,9 @@ private lemma exists_diagram_maps (hc : IsLimit c) (D : J ⥤ InvertibleSheaf c.
       (e : ∀ x, (PB (c.π.app j)).obj (M x) ≅ D.obj x),
       ∀ {x y : J} (f : x ⟶ y), (PB (c.π.app j)).map (b f) ≫ (e y).hom =
         (e x).hom ≫ D.map f := by
-  choose i L hL using fun x ↦ hc.exists_pullback_obj_iso_of_invertibleSheaf (D.obj x)
+  have : Nonempty I := IsCofiltered.nonempty
+  choose i _ L hL using fun x ↦
+    hc.exists_pullback_obj_iso_of_invertibleSheaf (Classical.arbitrary I) (D.obj x)
   let C := IsCofiltered.cone (Discrete.functor i)
   let p (x : J) : C.pt ⟶ i x := C.π.app ⟨x⟩
   let N (x : J) := (PB (F.map (p x))).obj (L x)

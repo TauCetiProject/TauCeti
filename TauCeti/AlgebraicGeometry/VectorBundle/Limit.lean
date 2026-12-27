@@ -126,24 +126,6 @@ private theorem exists_isOpenCover_trivialization [∀ i, CompactSpace (D.obj i)
     Scheme.exists_isOpenCover_and_isAffine D c hc (fun U : T ↦ U.val) hT fun U ↦ U.property.1
   exact ⟨i, s, inferInstance, V, hV, fun a ↦ (hVT a).1, fun a ↦ (hVT a).2 ▸ a.val.property.2⟩
 
-/-- Finite local freeness of the pullback of `M` is stable under further pullback. -/
-private lemma isFiniteLocallyFree_pullback_comp {X Z W : Scheme.{u}} (M : X.Modules) (h : W ⟶ Z)
-    (g : Z ⟶ X) (hg : Scheme.Modules.isFiniteLocallyFree Z ((PB g).obj M)) :
-    Scheme.Modules.isFiniteLocallyFree W ((PB (h ≫ g)).obj M) :=
-  (Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff _ _ _).2
-    (Scheme.Modules.isFiniteLocallyFree_pullback _ hg)
-
-/-- Finite local freeness of the pullback of `M` is local on the source. -/
-private lemma isFiniteLocallyFree_pullback_of_forall_exists {X Z : Scheme.{u}} (M : X.Modules)
-    (g : Z ⟶ X) (h : ∀ z, ∃ U : Z.Opens, z ∈ U ∧
-      Scheme.Modules.isFiniteLocallyFree _ ((PB (U.ι ≫ g)).obj M)) :
-    Scheme.Modules.isFiniteLocallyFree Z ((PB g).obj M) :=
-  Scheme.Modules.isFiniteLocallyFree_of_forall_exists_open _ fun z ↦
-    have ⟨U, hzU, hU⟩ := h z
-    ⟨U, hzU, (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
-      ((Scheme.Modules.restrictFunctorIsoPullback _).app _).symm
-      ((Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff _ _ _).1 hU)⟩
-
 include hc in
 /-- The quasi-separated case of `exists_isFiniteLocallyFree_pullback`, in which finite affine open
 covers of the limit come from a stage. The module lives on a scheme `X` below the stage, which is
@@ -168,8 +150,10 @@ private theorem exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace {i : 
   have : QuasiSeparatedSpace (D.obj k.left) := hqs k
   -- Over each member of the cover, `M` becomes finite locally free at a later stage.
   obtain ⟨j, f, hf⟩ := exists_map_of_isOpenCover (fun _ g ↦ Scheme.Modules.isFiniteLocallyFree _
-    ((PB g).obj ((PB (D.map k.hom)).obj M))) (fun _ _ ↦ isFiniteLocallyFree_pullback_comp _)
-    (fun _ ↦ isFiniteLocallyFree_pullback_of_forall_exists _) hV fun a ↦ by
+    ((PB g).obj ((PB (D.map k.hom)).obj M)))
+    (fun _ _ h _ hg ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff _ _ _).2
+      (Scheme.Modules.isFiniteLocallyFree_pullback h hg))
+    (fun _ ↦ Scheme.Modules.isFiniteLocallyFree_pullback_of_forall_exists_open _) hV fun a ↦ by
       obtain ⟨J, _, ⟨e⟩⟩ := hfree a
       refine hc.exists_isFiniteLocallyFree_restrict _ (hVaff a).isCompact (J := J) ?_
       exact ((Scheme.Modules.pullbackComp _ _).app _).symm ≪≫
@@ -190,8 +174,10 @@ theorem exists_isFiniteLocallyFree_pullback {i : I} [CompactSpace (D.obj i)]
   -- Finite local freeness is local, so it is enough to treat the preimages of an affine open.
   refine exists_map_of_forall_isAffineOpen
     (fun _ g ↦ Scheme.Modules.isFiniteLocallyFree _ ((PB g).obj M))
-    (fun _ _ ↦ isFiniteLocallyFree_pullback_comp M)
-    (fun _ ↦ isFiniteLocallyFree_pullback_of_forall_exists M) hM fun V hV hπ ↦ ?_
+    (fun _ _ h _ hg ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff _ _ _).2
+      (Scheme.Modules.isFiniteLocallyFree_pullback h hg))
+    (fun _ ↦ Scheme.Modules.isFiniteLocallyFree_pullback_of_forall_exists_open M) hM
+    fun V hV hπ ↦ ?_
   have : IsAffine ((opensDiagram D i V).obj (Over.mk (𝟙 i))) := hV.preimage (D.map (𝟙 i))
   exact (isLimitOpensCone D c hc i V).exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace
     _ M hπ

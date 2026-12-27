@@ -243,7 +243,7 @@ theorem Hom.perfection_fromPerfectionStage {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- The perfection of the projection to the `n`-th stage is an isomorphism
 `(X^perf)^perf ≅ X^perf`. -/
-instance Hom.isIso_perfection_fromPerfectionStage (n : ℕ)
+instance isIso_perfection_fromPerfectionStage (n : ℕ)
     (hX' : (p : Γ(X.perfection p hX, ⊤)) = 0) :
     IsIso ((X.fromPerfectionStage p hX n).perfection p hX' hX) := by
   rw [fromPerfectionStage, Hom.perfection_comp]

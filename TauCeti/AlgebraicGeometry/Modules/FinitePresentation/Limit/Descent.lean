@@ -19,8 +19,9 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentat
 Let `D : I ⥤ Scheme` be a cofiltered diagram with affine transition morphisms and limit cone `c`,
 and let `D.obj i` be a quasi-compact quasi-separated stage. This file shows that finitely presented
 modules on the limit, the morphisms between them, and the equalities and isomorphisms among these
-all come from a stage `D.obj j` with a morphism `j ⟶ i`. The statements about equalities and about
-isomorphisms only need `D.obj i` to be quasi-compact.
+all come from a stage `D.obj j` with a morphism `j ⟶ i`. For two morphisms to agree at a stage, and
+for a given morphism to become an isomorphism at a stage, it is enough that `D.obj i` is
+quasi-compact.
 
 Morphisms and their equalities are descended over a fixed base in
 `TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Hom.OnCover`; here they are applied to

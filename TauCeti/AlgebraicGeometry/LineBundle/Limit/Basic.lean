@@ -20,7 +20,6 @@ import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
-import Mathlib.CategoryTheory.Filtered.Final
 
 /-!
 # Line bundles over a limit of schemes
@@ -36,12 +35,11 @@ stage. Equality need not hold at the stage `i` itself: on `Spec k[ε]/(ε²)`, m
 This is the uniqueness half of the finite-stage description of line bundles on a limit
 (Stacks, Lemma 32.10.2, 01ZR): it lets a construction on the limit that is descended to a
 stage be compared with any other descended construction after passing to a common refinement.
-Conversely, every morphism between the pullbacks to the limit of two line bundles on a stage
-of a cofiltered limit of quasi-compact quasi-separated schemes with affine transitions descends
-to a refinement; this is the existence half (Stacks, Lemma 32.10.2, 01ZR, part (2)), and it
-applies to arbitrary module maps, not only isomorphisms.
+Conversely, every morphism between the pullbacks to the limit of two line bundles on a
+quasi-compact quasi-separated stage descends to a refinement; this is the existence half (Stacks,
+Lemma 32.10.2, 01ZR, part (2)), and it applies to arbitrary module maps, not only isomorphisms.
 
-When all members are quasi-compact and quasi-separated, every line bundle on the limit is
+When some member is quasi-compact and quasi-separated, every line bundle on the limit is
 isomorphic to the pullback of a line bundle on some member (Stacks, Lemma 32.10.2, 01ZR,
 part (1)). So line bundles, their morphisms and finitely many equalities between them can all be
 read at a finite stage. For instance, a line bundle on `X ×_A B` for an `A`-algebra
@@ -67,10 +65,10 @@ the finitely many loci cover a still later stage
 affineness, shows that global generation of a class on a quasi-compact quasi-separated stage
 descends from the limit to a finite stage.
 
-Triviality, and hence equality, of line-bundle classes descends in the same way: a nowhere
-vanishing section of the pullback to the limit comes from a section at some stage, whose
-nonvanishing locus contains the image of the limit and so, by `AlgebraicGeometry.exists_map_eq_top`,
-the image of a later stage.
+Equality of line-bundle classes on a quasi-compact quasi-separated stage descends because two
+finitely presented modules which are isomorphic on the limit are isomorphic at some stage
+(`CategoryTheory.Limits.IsLimit.exists_nonempty_pullback_iso_of_isFinitePresentation`). Triviality
+of a class is the case in which the other class is `1`.
 
 Presenting the local scheme `Spec 𝒪_{S,s}` as the limit of the principal open neighbourhoods of
 `s` in an affine open (`AlgebraicGeometry.IsAffineOpen.specStalkConeIsLimit`, also used for the
@@ -94,8 +92,9 @@ Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself giv
   for a finite family of pairs of morphisms, at one common stage.
 * `CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`: every morphism
   between pullbacks to the limit of line bundles on a stage comes from some later stage.
-* `CategoryTheory.Limits.IsLimit.exists_pullback_obj_iso_of_invertibleSheaf`: every line bundle on
-  the limit is the pullback of a line bundle on some stage.
+* `CategoryTheory.Limits.IsLimit.exists_pullback_obj_iso_of_invertibleSheaf`: given one
+  quasi-compact quasi-separated stage `i`, every line bundle on the limit is the pullback of a line
+  bundle on some stage over `i`.
 * `CategoryTheory.Limits.IsLimit.exists_pullbackSections_eq_of_invertibleSheaf`: every global
   section of the pullback to the limit of a line bundle on a stage comes from some later stage.
 * `CategoryTheory.Limits.IsLimit.exists_isAmple_pullback`: a line-bundle class on a stage whose
@@ -200,13 +199,13 @@ open AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 local notation "PB" => InvertibleSheaf.pullback
 
-/-- Every morphism between line bundles pulled back from stage `i` of a cofiltered limit of
-qcqs schemes with affine transitions comes from a refinement `j ⟶ i`. The equality at the
+/-- Every morphism between line bundles pulled back from a quasi-compact quasi-separated stage `i`
+of a cofiltered limit with affine transitions comes from a refinement `j ⟶ i`. The equality at the
 limit uses the canonical comparison of the two pullbacks on the underlying modules. -/
 theorem exists_pullback_map_eq_of_invertibleSheaf {I : Type u} [Category.{u} I] [IsCofiltered I]
     {D : I ⥤ Scheme.{u}} [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
-    [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)]
-    {c : Cone D} (hc : IsLimit c) {i : I} {L M : InvertibleSheaf (D.obj i)}
+    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)]
+    {L M : InvertibleSheaf (D.obj i)}
     (a : (PB (c.π.app i)).obj L ⟶ (PB (c.π.app i)).obj M) :
     ∃ (j : I) (f : j ⟶ i) (b : (PB (D.map f)).obj L ⟶ (PB (D.map f)).obj M),
       let e := Scheme.Modules.pullbackComp (c.π.app j) (D.map f) ≪≫
@@ -224,21 +223,21 @@ namespace CategoryTheory.Limits.IsLimit
 open AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
-  [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] [∀ i, CompactSpace (F.obj i)]
-  [∀ i, QuasiSeparatedSpace (F.obj i)] {c : Cone F}
+  [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F}
 
-/-- **Line bundles on a limit come from a finite stage.** Every invertible sheaf on the limit of a
-cofiltered diagram of quasi-compact quasi-separated schemes with affine transition morphisms is
-isomorphic to the pullback of an invertible sheaf on some member of the diagram. -/
+/-- **Line bundles on a limit come from a finite stage.** For a cofiltered diagram `F` of schemes
+with affine transition morphisms, a limit cone `c` and a quasi-compact quasi-separated stage
+`F.obj i`, every invertible sheaf on the limit is isomorphic to the pullback of an invertible sheaf
+on a stage `F.obj j` over `F.obj i`. -/
 @[stacks 01ZR "(1), for invertible modules"]
-theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : InvertibleSheaf c.pt) :
-    ∃ (i : I) (M : InvertibleSheaf (F.obj i)),
-      Nonempty ((InvertibleSheaf.pullback (c.π.app i)).obj M ≅ L) := by
-  have : Nonempty I := IsCofiltered.nonempty
-  obtain ⟨i, -, M, hM, ⟨e⟩⟩ := hc.exists_pullback_obj_iso_of_forall_rank_eq (Classical.arbitrary I)
+theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (i : I)
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] (L : InvertibleSheaf c.pt) :
+    ∃ (j : I) (_ : j ⟶ i) (M : InvertibleSheaf (F.obj j)),
+      Nonempty ((InvertibleSheaf.pullback (c.π.app j)).obj M ≅ L) := by
+  obtain ⟨j, f, M, hM, ⟨e⟩⟩ := hc.exists_pullback_obj_iso_of_forall_rank_eq i
     ((InvertibleSheaf.toFiniteLocallyFree _).obj L)
     (InvertibleSheaf.rank_toFiniteLocallyFree_apply L)
-  exact ⟨i, ⟨M.obj, M.isInvertible_iff_forall_rank_eq_one.mpr hM⟩, ⟨ObjectProperty.isoMk _
+  exact ⟨j, f, ⟨M.obj, M.isInvertible_iff_forall_rank_eq_one.mpr hM⟩, ⟨ObjectProperty.isoMk _
     (((FiniteLocallyFreeSheaf.pullbackCompιIso _).app M).symm ≪≫ (ObjectProperty.ι _).mapIso e)⟩⟩
 
 end CategoryTheory.Limits.IsLimit
@@ -431,10 +430,9 @@ every line-bundle class is pulled back from a stage. -/
 theorem exists_lineBundleClass_pullback_eq (hc : IsLimit c) (i₀ : I)
     [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)] (a : LineBundleClass c.pt) :
     ∃ (i : I) (b : LineBundleClass (F.obj i)), LineBundleClass.pullback (c.π.app i) b = a := by
-  let hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  obtain ⟨i, M, ⟨e⟩⟩ := hc'.exists_pullback_obj_iso_of_invertibleSheaf L
-  refine ⟨i.left, LineBundleClass.mk M, ?_⟩
+  obtain ⟨i, -, M, ⟨e⟩⟩ := hc.exists_pullback_obj_iso_of_invertibleSheaf i₀ L
+  refine ⟨i, LineBundleClass.mk M, ?_⟩
   rw [LineBundleClass.pullback_mk]
   exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible c.pt).ι.mapIso e⟩
 
