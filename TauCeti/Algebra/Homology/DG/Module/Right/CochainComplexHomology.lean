@@ -124,22 +124,17 @@ variable {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsSc
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒩] {dN : N →ₗ[R] N}
   {hN : IsDGRightModule h 𝒩 dN}
 
-/-- On the class of a cycle, the map induced on homology by a linear map `g` commuting with the
-differentials applies `g` to the cycle. -/
-private theorem toCochainComplexHomologyEquiv_homologyMap_homologyπ (g : M →ₗ[R] N)
-    (hg : LinearMap.IsHomogeneous g ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (g x) = g (dM x)) (k : ℤ)
-    (z : (DGRightModuleCat.of hM).toCochainComplex.cycles k) {w : hN.cycles}
-    (hw : (w : N) = g (gradedCochainComplexXEquiv k
-      ((DGRightModuleCat.of hM).toCochainComplex.iCycles k z))) :
-    (hN.toCochainComplexHomologyEquiv k (HomologicalComplex.homologyMap
-        (gradedCochainComplexHom (hdeg := hM.isHomogeneous) (hsq := fun _ x ↦ hM.sq_zero x)
-          (hdegN := hN.isHomogeneous) (hsqN := fun _ x ↦ hN.sq_zero x) g hg hcomm) k
+/-- A cochain map sends the class of a cycle to the class of its degreewise image. -/
+private theorem toCochainComplexHomologyEquiv_homologyMap_homologyπ
+    (φ : (DGRightModuleCat.of hM).toCochainComplex ⟶ (DGRightModuleCat.of hN).toCochainComplex)
+    (k : ℤ) (z : (DGRightModuleCat.of hM).toCochainComplex.cycles k) {w : hN.cycles}
+    (hw : (w : N) = gradedCochainComplexXEquiv k
+      (φ.f k ((DGRightModuleCat.of hM).toCochainComplex.iCycles k z))) :
+    (hN.toCochainComplexHomologyEquiv k (HomologicalComplex.homologyMap φ k
         ((DGRightModuleCat.of hM).toCochainComplex.homologyπ k z)) : hN.Cohomology) =
       Submodule.Quotient.mk w := by
   rw [HomologicalComplex.moduleCat_homologyMap_homologyπ, toCochainComplexHomologyEquiv_homologyπ]
   refine congrArg Submodule.Quotient.mk (Subtype.ext (Eq.trans ?_ hw.symm))
-  refine Eq.trans ?_ (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply
-    (hdegN := hN.isHomogeneous) (hsqN := fun _ x ↦ hN.sq_zero x) g hg hcomm k _)
   exact congrArg (fun y : (DGRightModuleCat.of hN).toCochainComplex.X k ↦
       (gradedCochainComplexXEquiv k y : N))
     (HomologicalComplex.moduleCat_iCycles_cyclesMap_apply _ _ _ z)
@@ -155,13 +150,10 @@ theorem toCochainComplexHomologyEquiv_homologyMap (f : DGRightModuleHom hM hN) (
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ k x
   apply Subtype.ext
   rw [DGRightModuleHom.coe_cohomologyGradingMap_apply,
-    HomologicalComplex.moduleCat_homologyMap_homologyπ, toCochainComplexHomologyEquiv_homologyπ,
     toCochainComplexHomologyEquiv_homologyπ, DGRightModuleHom.cohomologyMap_mk]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
+  refine hM.toCochainComplexHomologyEquiv_homologyMap_homologyπ _ k z ?_
   rw [DGRightModuleHom.cyclesMap_apply_coe]
-  simp only [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
-  exact DGRightModuleCat.toCochainMap_f_apply (M := .of hM) (N := .of hN) f k _
+  exact (DGRightModuleCat.toCochainMap_f_apply (M := .of hM) (N := .of hN) f k _).symm
 
 /-- **The action of a cycle of the algebra on the cohomology.** If the action of a cycle `a` of the
 algebra on `ℳ` is a linear map `g` of degree zero, the class of `a` acts on the cohomology of `ℳ`
@@ -175,7 +167,8 @@ theorem op_smul_toCochainComplexHomologyEquiv (a : h.cycles) (g : M →ₗ[R] M)
           rw [← hga, ← hga, hM.leibniz_of_map_eq_zero _ (h.mem_cycles.1 a.property)]) k x) := by
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ k x
   rw [toCochainComplexHomologyEquiv_homologyπ, ← Submodule.Quotient.mk_smul]
-  refine (hM.toCochainComplexHomologyEquiv_homologyMap_homologyπ g hg _ k z ?_).symm
+  refine (hM.toCochainComplexHomologyEquiv_homologyMap_homologyπ _ k z ?_).symm
+  rw [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply]
   rw [← hga, Submodule.coe_smul_of_tower, IsDGAlgebra.cycles_op_smul_def]
 
 end TauCeti.IsDGRightModule
