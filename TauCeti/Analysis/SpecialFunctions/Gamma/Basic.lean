@@ -61,6 +61,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Complex.analyticAt_Gamma` — Gamma is analytic away from the nonpositive integers.
 * `Real.analyticAt_Gamma` — the real Gamma function is real-analytic away from the nonpositive
   integers.
+* `Real.Gamma_mul_div_mul_duplication` — duplication for half-shifted Gamma quotients.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
@@ -225,6 +226,28 @@ theorem _root_.Nat.Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
 end TauCeti
 
 namespace Real
+
+/-- Legendre duplication combines two half-shifted ratios of Gamma products.
+The identity holds at poles as well, since only the powers of two and π cancel. -/
+theorem Gamma_mul_div_mul_duplication (a b s : ℝ) :
+    (Gamma (a + 1 / 2 + s / 2) * Gamma (a + 1 / 2 + b) /
+        (Gamma (a + 1 / 2) * Gamma (a + 1 / 2 + b + s / 2))) *
+      (Gamma (a + s / 2) * Gamma (a + b) / (Gamma a * Gamma (a + b + s / 2))) =
+      Gamma (2 * a + s) * Gamma (2 * a + 2 * b) /
+        (Gamma (2 * a) * Gamma (2 * a + 2 * b + s)) := by
+  rw [add_right_comm a (1 / 2) (s / 2), add_right_comm a (1 / 2) b,
+    add_right_comm (a + b) (1 / 2) (s / 2), mul_comm, div_mul_div_comm,
+    mul_mul_mul_comm, mul_mul_mul_comm (Gamma a), Gamma_mul_Gamma_add_half,
+    Gamma_mul_Gamma_add_half, Gamma_mul_Gamma_add_half, Gamma_mul_Gamma_add_half]
+  have e₁ : 2 * (a + s / 2) = 2 * a + s := by ring
+  have e₂ : 2 * (a + b + s / 2) = 2 * a + 2 * b + s := by ring
+  rw [e₁, e₂, mul_add 2 a b, mul_mul_mul_comm, mul_mul_mul_comm (Gamma (2 * a) * _),
+    mul_div_mul_right _ _ (by positivity : √π * √π ≠ 0), mul_mul_mul_comm,
+    mul_mul_mul_comm (Gamma (2 * a)), ← rpow_add two_pos, ← rpow_add two_pos]
+  have e : 1 - (2 * a + s) + (1 - (2 * a + 2 * b)) =
+      1 - 2 * a + (1 - (2 * a + 2 * b + s)) := by ring
+  rw [e, mul_div_mul_right _ _ (by positivity : (2 : ℝ) ^ (1 - 2 * a +
+    (1 - (2 * a + 2 * b + s))) ≠ 0)]
 
 /-- The ascending Pochhammer symbol is given by the ratio of real `Γ` values; this is the real
 counterpart of `Complex.Gamma_add_nat_div_Gamma_eq`. -/

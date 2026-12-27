@@ -15,7 +15,7 @@ import TauCeti.Probability.Moments.CompactDeterminacy
 For positive dimension `p` and positive hypothesis degrees of freedom `q`,
 `TauCeti.Probability.wilksMeasure_symm` gives `Λ(p, ν, q) = Λ(q, ν + q - p, p)` for every
 natural number `ν` of error degrees of freedom. When `ν < p`, both measures vanish.
-For `q = 1`, the right side is a single beta law by `TauCeti.Probability.wilksMeasure_one_left`.
+For `q = 1`, `TauCeti.Probability.wilksMeasure_one_right` gives the resulting single beta law.
 
 For `ν = d + p` and `k : ℕ`, write `P(m)` for the product of `Γ(i/2 + k) / Γ(i/2)` over
 `d < i ≤ d + m`. The Mellin transform `TauCeti.Probability.integral_rpow_wilksMeasure`
@@ -97,5 +97,14 @@ public theorem wilksMeasure_symm {p ν q : ℕ} (hp : 1 ≤ p) (hq : 1 ≤ q) :
   all_goals
     exact mem_ae_iff.mp <| Filter.eventually_mem_set.mp <|
       (ae_mem_Ioc_wilksMeasure _ _ _).mono fun _ hx ↦ Set.mem_Icc_of_Ioc hx
+
+/-- With one hypothesis degree of freedom and positive dimension `p`, Wilks' law is a single beta
+law: `Λ(p, ν, 1) = Beta((ν + 1 - p) / 2, p / 2)`. When `ν < p`, both sides are the zero
+measure. -/
+@[simp]
+public theorem wilksMeasure_one_right {p : ℕ} (hp : 1 ≤ p) (ν : ℕ) :
+    wilksMeasure p ν 1 =
+      ProbabilityTheory.betaMeasure (((ν + 1 - p : ℕ) : ℝ) / 2) ((p : ℝ) / 2) := by
+  rw [wilksMeasure_symm hp le_rfl, wilksMeasure_one_left]
 
 end TauCeti.Probability

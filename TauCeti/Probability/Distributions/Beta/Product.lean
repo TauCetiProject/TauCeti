@@ -6,6 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Beta.Reflection
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Probability.Moments.CompactDeterminacy
 import TauCeti.Probability.Distributions.Dirichlet.Marginal
 import TauCeti.Probability.Distributions.Dirichlet.StickBreaking.Basic
 
@@ -18,9 +21,12 @@ a proportion within a block multiplied by the proportion occupied by that block.
 In particular, it combines the independent squared radius and squared direction coordinate
 in the coordinate laws of a uniform point in a ball.
 
-The proof takes a coordinate of the three-coordinate Dirichlet stick-breaking construction,
+The proof uses a coordinate of the three-coordinate Dirichlet stick-breaking construction,
 using `map_dirichletStickInsert_prod_betaMeasure_dirichletMeasure` and the Dirichlet marginal
 law.
+
+The square root of the product of independent `Beta(a + 1/2, b)` and `Beta(a, b)` variables
+has law `Beta(2a, 2b)`. Here duplication of Gamma factors matches the moments on `[0, 1]`.
 
 ## References
 
@@ -32,7 +38,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Real
 
 namespace TauCeti.Probability
 
@@ -83,6 +89,47 @@ theorem map_mul_prod_betaMeasure {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0
           Measure.prod_swap]
   rw [← hprod, Measure.map_map (by fun_prop) (by fun_prop)]
   simpa only [Function.comp_def, mul_comm] using hins
+
+/-- The geometric mean of independent Beta variables with a half-unit shift in the
+first shape has both shapes doubled relative to the unshifted variable. -/
+theorem map_sqrt_mul_prod_betaMeasure {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    ((betaMeasure (a + 1 / 2) b).prod (betaMeasure a b)).map (fun z ↦ √(z.1 * z.2)) =
+      betaMeasure (2 * a) (2 * b) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · simp
+  rcases hb.eq_or_lt with rfl | hb
+  · simp
+  have ha' : 0 < a + 1 / 2 := by positivity
+  have := isProbabilityMeasureBeta ha hb
+  have := isProbabilityMeasureBeta ha' hb
+  have := isProbabilityMeasureBeta (mul_pos two_pos ha) (mul_pos two_pos hb)
+  have hmem : ∀ᵐ z ∂(betaMeasure (a + 1 / 2) b).prod (betaMeasure a b),
+      z.1 ∈ Set.Icc (0 : ℝ) 1 ∧ z.2 ∈ Set.Icc (0 : ℝ) 1 :=
+    (Measure.quasiMeasurePreserving_fst.ae (ae_mem_Icc_betaMeasure _ _)).and
+      (Measure.quasiMeasurePreserving_snd.ae (ae_mem_Icc_betaMeasure _ _))
+  refine TauCeti.Measure.ext_of_forall_integral_pow_eq_of_support (K := Set.Icc 0 1)
+    isCompact_Icc ?_ ?_ ?_
+  · rw [Measure.map_apply (by fun_prop) measurableSet_Icc.compl]
+    have hroot : ∀ᵐ z ∂(betaMeasure (a + 1 / 2) b).prod (betaMeasure a b),
+        √(z.1 * z.2) ∈ Set.Icc (0 : ℝ) 1 := by
+      filter_upwards [hmem] with z hz
+      exact ⟨Real.sqrt_nonneg _, Real.sqrt_le_one.mpr
+        ((mul_le_of_le_one_left hz.2.1 hz.1.2).trans hz.2.2)⟩
+    exact ae_iff.mp hroot
+  · exact mem_ae_iff.mp (Filter.eventually_mem_set.mp (ae_mem_Icc_betaMeasure _ _))
+  intro k
+  rw [integral_map (by fun_prop) (by fun_prop)]
+  have he : (fun z : ℝ × ℝ ↦ (√(z.1 * z.2)) ^ k) =ᵐ[
+      (betaMeasure (a + 1 / 2) b).prod (betaMeasure a b)]
+      fun z ↦ z.1 ^ ((k : ℝ) / 2) * z.2 ^ ((k : ℝ) / 2) := by
+    filter_upwards [hmem] with z hz
+    rw [← Real.rpow_natCast, ← Real.rpow_div_two_eq_sqrt _ (mul_nonneg hz.1.1 hz.2.1),
+      Real.mul_rpow hz.1.1 hz.2.1]
+  rw [integral_congr_ae he, integral_prod_mul (fun x : ℝ ↦ x ^ ((k : ℝ) / 2))
+    (fun y : ℝ ↦ y ^ ((k : ℝ) / 2)), integral_rpow_betaMeasure ha' hb (by positivity),
+    integral_rpow_betaMeasure ha hb (by positivity),
+    integral_pow_betaMeasure (by positivity) (by positivity)]
+  exact Real.Gamma_mul_div_mul_duplication a b k
 
 end TauCeti.Probability
 
