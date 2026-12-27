@@ -30,15 +30,8 @@ namespace TauCeti.Examples.LevyIto
 variable {Ω : Type*}
 
 -- A process with continuous paths has no jumps, and is its own Gaussian part.
-example {X : ℝ≥0 → Ω → ℝ} (hc : ∀ ω, Continuous (X · ω)) : levyGaussianPart X 0 = X := by
-  have hN (ω : Ω) : levyJumpMeasure X ω = 0 := by
-    rw [levyJumpMeasure_def, Cadlag.jumpPointMeasure_eq_zero_iff,
-      Cadlag.coe_ofFun (hc ω).isCadlag]
-    exact hc ω
-  ext t ω
-  have hM : compensatedSmallJumps (levyJumpMeasure X) 0 t ω = 0 :=
-    compensatedSmallJumps_eq_of_tendsto (by simp [compensatedShellSum_def, hN])
-  simp [levyGaussianPart_def, hM, largeJumpSum_def, hN]
+example {X : ℝ≥0 → Ω → ℝ} (hc : ∀ ω, Continuous (X · ω)) : levyGaussianPart X 0 = X :=
+  levyGaussianPart_measure_zero_of_continuous hc
 
 section Poisson
 

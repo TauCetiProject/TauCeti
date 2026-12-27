@@ -188,28 +188,34 @@ theorem HasIndepIncrements.add {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω
 /-- On a product space, the pair of two processes with independent increments, one on each factor,
 has independent increments. -/
 theorem HasIndepIncrements.prodMk_prod {T Ω Ω' E F : Type*} [Preorder T] [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] [MeasurableSpace E] [AddCommGroup E] [MeasurableSub₂ E]
-    [MeasurableSpace F] [AddCommGroup F] [MeasurableSub₂ F] {P : Measure Ω} {Q : Measure Ω'}
-    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {X : T → Ω → E} {Y : T → Ω' → F}
+    [MeasurableSpace Ω'] [MeasurableSpace E] [Sub E] [MeasurableSub₂ E] [MeasurableSpace F] [Sub F]
+    [MeasurableSub₂ F] {P : Measure Ω} {Q : Measure Ω'} {X : T → Ω → E} {Y : T → Ω' → F}
     (hX : HasIndepIncrements X P) (hY : HasIndepIncrements Y Q)
     (hXm : ∀ t, Measurable (X t)) (hYm : ∀ t, Measurable (Y t)) :
     HasIndepIncrements (fun t (p : Ω × Ω') ↦ (X t p.1, Y t p.2)) (P.prod Q) := by
-  have : MeasurableSub₂ (E × F) :=
-    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk (measurable_fst.snd.sub measurable_snd.snd)⟩
-  have hm₁ : Measurable fun ω t ↦ (X t ω, (0 : F)) := by fun_prop
-  have hm₂ : Measurable fun ω t ↦ ((0 : E), Y t ω) := by fun_prop
-  -- The pair is the sum of `(X, 0)` and `(0, Y)`, which are independent.
-  have h₁ : HasIndepIncrements (fun t (p : Ω × Ω') ↦ (X t p.1, (0 : F))) (P.prod Q) := by
-    have h : HasIndepIncrements (fun t ω ↦ (X t ω, (0 : F))) P := fun n t ht ↦ by
-      simpa [Function.comp_def] using (hX n t ht).comp (fun _ y ↦ (y, 0)) fun _ ↦ by fun_prop
-    refine h.of_identDistrib ⟨hm₁.aemeasurable, (hm₁.comp measurable_fst).aemeasurable, ?_⟩
-    exact (congrArg _ measurePreserving_fst.map_eq.symm).trans (Measure.map_map hm₁ measurable_fst)
-  have h₂ : HasIndepIncrements (fun t (p : Ω × Ω') ↦ ((0 : E), Y t p.2)) (P.prod Q) := by
-    have h : HasIndepIncrements (fun t ω ↦ ((0 : E), Y t ω)) Q := fun n t ht ↦ by
-      simpa [Function.comp_def] using (hY n t ht).comp (fun _ y ↦ (0, y)) fun _ ↦ by fun_prop
-    refine h.of_identDistrib ⟨hm₂.aemeasurable, (hm₂.comp measurable_snd).aemeasurable, ?_⟩
-    exact (congrArg _ measurePreserving_snd.map_eq.symm).trans (Measure.map_map hm₂ measurable_snd)
-  simpa using h₁.add h₂ (fun t ↦ by fun_prop) (fun t ↦ by fun_prop) (indepFun_prod hm₁ hm₂)
+  intro n t ht
+  have := (hX n t ht).isProbabilityMeasure
+  have := (hY n t ht).isProbabilityMeasure
+  let U : Ω → Fin n → E := fun ω i ↦ X (t i.succ) ω - X (t i.castSucc) ω
+  let V : Ω' → Fin n → F := fun ω i ↦ Y (t i.succ) ω - Y (t i.castSucc) ω
+  have hU : Measurable U := Measurable.of_eval fun i ↦ (hXm _).sub (hXm _)
+  have hV : Measurable V := Measurable.of_eval fun i ↦ (hYm _).sub (hYm _)
+  -- Each family of increments stays independent on the product space.
+  have hU' : iIndepFun (fun i (p : Ω × Ω') ↦ U p.1 i) (P.prod Q) :=
+    (hX n t ht).of_identDistrib ⟨hU.aemeasurable, (hU.comp measurable_fst).aemeasurable,
+      (congrArg _ measurePreserving_fst.map_eq.symm).trans (Measure.map_map hU measurable_fst)⟩
+  have hV' : iIndepFun (fun i (p : Ω × Ω') ↦ V p.2 i) (P.prod Q) :=
+    (hY n t ht).of_identDistrib ⟨hV.aemeasurable, (hV.comp measurable_snd).aemeasurable,
+      (congrArg _ measurePreserving_snd.map_eq.symm).trans (Measure.map_map hV measurable_snd)⟩
+  -- The two families are independent of each other, so they can be joined index by index.
+  have h := hU'.iIndep.sup hV'.iIndep
+    (indep_of_indep_of_le ((IndepFun_iff_Indep _ _ _).1 (indepFun_prod hU hV))
+      (iSup_le fun i ↦ ((measurable_pi_apply i).comp (comap_measurable (U ∘ Prod.fst))).comap_le)
+      (iSup_le fun i ↦ ((measurable_pi_apply i).comp (comap_measurable (V ∘ Prod.snd))).comap_le))
+    (fun i ↦ ((measurable_pi_apply i).comp (hU.comp measurable_fst)).comap_le)
+    (fun i ↦ ((measurable_pi_apply i).comp (hV.comp measurable_snd)).comap_le)
+  simp only [← MeasurableSpace.comap_prodMk] at h
+  exact (iIndepFun_iff_iIndep _ _ _).2 h
 
 /-- The natural-valued form of `HasIndepIncrements.add`. The values of each process are assumed
 almost surely ordered at each pair of ordered times, because subtraction in the natural numbers is
