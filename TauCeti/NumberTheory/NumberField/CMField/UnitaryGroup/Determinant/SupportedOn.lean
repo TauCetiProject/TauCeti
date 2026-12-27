@@ -21,7 +21,7 @@ The cut of `g` along `S ∪ conj S` is the product of `g_S` and the cut `g_{conj
 `conj S`. As `g` is unitary, `conj (det g_{conj S}) = d⁻¹`, so the cut along `S ∪ conj S` has
 determinant `d / conj d`. If `g` is equal to `1` outside `S ∪ conj S`, it is its own cut, so
 `det g = d / conj d`, and the determinant of `(1, g) ∈ G(s)` is the norm-one idele `d / conj d`
-(`TauCeti.ideleDivConj`).
+(`TauCeti.GlobalNumberFields.ideleDivConj`).
 
 ## Main results
 

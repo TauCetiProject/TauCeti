@@ -31,11 +31,14 @@ finite points on the image of `P^S` is `TauCeti.WeilData.pairWeilRep_ofFinite_eq
 in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws`.
 
 For finite points `g = (1, k)` and `h = (1, k′)` equal to `1` outside `S ∪ conj S`, the finite
-part of `x ↦ h x g⁻¹` is supported on `S ∪ conj S`, so it acts on `Ψ·f` by renaming `Ψ` and a
-scalar (`TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp`). Let `k_S` be the matrix equal to
-`k` at the places of `S` and to `1` elsewhere, and `d` the idele with finite part `det k_S` and
-infinite part `1`. The determinant of `g` is `d / conj d`
-(`TauCeti.adelicUnitaryGroup.det_ofFinite_eq_ideleDivConj_of_mem_supportedOn`), and the scalar is
+part of `x ↦ h x g⁻¹` is supported on `S ∪ conj S`, so the Hom action acts on `Ψ·f` by renaming
+`Ψ` and a scalar (`TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp`). Let `k_S` be the matrix
+equal to `k` at the places of `S` and to `1` elsewhere, and `d` the idele with finite part
+`det k_S` and infinite part `1`. The Hom action's scalar is untwisted and independent of `a`, `b`:
+it is `conj χ_𝔸(det(k′_S)^{|n|} det(k_S)^{−|n′|})`. Multiplying it by
+`TauCeti.WeilData.pairCharacter s s' a b (g, h)` gives the scalar of `ω_{a,b}`. As the
+determinant of `g` is `d / conj d`
+(`TauCeti.adelicUnitaryGroup.det_ofFinite_eq_ideleDivConj_of_mem_supportedOn`), that scalar is
 `a_{|n|}(d′) b_{|n′|}(d)⁻¹ |d|^{|n′|/2} |d′|^{−|n|/2}`, where `a_m = a(· / conj ·) υ^{−m}`.
 
 ## Main results
