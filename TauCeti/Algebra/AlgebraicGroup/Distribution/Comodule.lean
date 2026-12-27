@@ -80,10 +80,12 @@ open TauCeti TauCeti.Bialgebra WithConv
 
 attribute [local instance] Comodule.convolutionModule
 
+section Morphisms
+
 variable {R A M N P : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
-  [AddCommGroup M] [Module R M] [Comodule R A M]
-  [AddCommGroup N] [Module R N] [Comodule R A N]
-  [AddCommGroup P] [Module R P] [Comodule R A P]
+  [AddCommMonoid M] [Module R M] [Comodule R A M]
+  [AddCommMonoid N] [Module R N] [Comodule R A N]
+  [AddCommMonoid P] [Module R P] [Comodule R A P]
 
 namespace TauCeti.Comodule
 
@@ -181,6 +183,15 @@ theorem Hom.distributionLinearEquiv_symm_apply_toLinearMap
     LinearMap.restrictScalars_apply]
 
 end
+
+end TauCeti.Comodule
+
+end Morphisms
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
+  [AddCommGroup M] [Module R M] [Comodule R A M]
+
+namespace TauCeti.Comodule
 
 /-- **A vector is invariant exactly when every distribution `μ` acts on it by the scalar
 `μ 1`**, when the distributions separate the functions and the comodule is a projective
