@@ -61,6 +61,8 @@ candidate squared overlap `1 - 1 / θ²` of a spiked Wigner matrix.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal_add_add_div`,
   `TauCeti.Probability.inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div`: the
   derivative at the outlier location and the candidate squared overlap `1 - v / θ²`.
+* `TauCeti.Probability.tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal`: the
+  isotropic semicircle law extends from the upper half-plane to the real axis above the edge.
 * `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec`: the largest eigenvalue of
   `H k + θ u uᴴ` for Hermitian matrices whose isotropic resolvent tends to that of the standard
   semicircle law.
@@ -322,9 +324,11 @@ variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)
   {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {u : ∀ k, ι k → ℂ}
 
 include hH in
-/-- If the top of the spectrum tends to `2` and the isotropic resolvent tends to the semicircle
-transform in the upper half-plane, then it does so at every real `x > 2`. -/
-private theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec
+/-- **The isotropic semicircle law above the edge.** Let `H k` be Hermitian matrices whose largest
+eigenvalue tends to `2`, and `u k` unit vectors such that `uᴴ (H k - z)⁻¹ u` tends to the transform
+`m(z)` of the standard semicircle law at every `z` in the upper half-plane. Then `uᴴ (H k - x)⁻¹ u`
+tends to `m(x)` at every real `x > 2`. -/
+theorem tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal
     (hu : ∀ k, ∑ i, ‖u k i‖ ^ 2 = 1)
     (h2 : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) atTop (𝓝 2))
     (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - z • 1)⁻¹ *ᵥ u k) atTop
@@ -366,7 +370,7 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec (hu : ∀ k, ∑ i, ‖u k i
     split_ifs with hθ1
     exacts [(two_lt_add_inv_of_one_lt hθ1).le, le_rfl]
   refine tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH h2
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ h2ρ
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso) hθ h2ρ
     (fun y hy hyρ ↦ ?_) (fun y hy ↦ ?_) hB
   · split_ifs at hyρ with hθ1
     · exact (one_add_mul_resolventTransform_semicircleReal_neg_iff (hedge hy)).2
@@ -405,8 +409,8 @@ theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i�
   rw [← hlim]
   refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2)
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ0.ne' h2ρ
-    (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso) hθ0.ne'
+    h2ρ (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
     (hd ▸ inv_ne_zero (by nlinarith)) ?_ (.of_forall he) (.of_forall he₁)
   simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
 
@@ -428,7 +432,7 @@ theorem tendsto_norm_star_dotProduct_sq_of_le_one (hu : ∀ k, ∑ i, ‖u k i�
   rw [zero_add_two_mul_sqrt_one] at hblow
   refine tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j)
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso)
+    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec_semicircleReal hH hu h2 hiso)
     hθ.ne' hblow ?_ (.of_forall fun k j ↦ ?_) (.of_forall he) (.of_forall he₁)
   · simpa [not_lt.2 hθ1] using
       tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ.le hB

@@ -36,6 +36,8 @@ whose variance is `2`.
   the vector vanishes almost everywhere and the total mass is at most `1`.
 * `TauCeti.IsSubgaussianVector.integrable`: a sub-Gaussian vector in a finite-dimensional space
   is integrable.
+* `TauCeti.IsSubgaussianVector.memLp`: a sub-Gaussian vector in a finite-dimensional space has
+  moments of every finite order.
 * `TauCeti.IsSubgaussianVector.integral_eq_zero`: under a zero or probability measure, a
   sub-Gaussian vector has mean zero.
 * `TauCeti.IsSubgaussianVector.continuousLinearMap_comp`: for a complete source space, the image
@@ -184,6 +186,14 @@ theorem integrable [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) : 
   let b := stdOrthonormalBasis ℝ E
   rw [funext fun ω ↦ (b.sum_repr' (x ω)).symm]
   exact integrable_finsetSum _ fun i _ ↦ (h (b i)).integrable.smul_const (b i)
+
+/-- A sub-Gaussian vector in a finite-dimensional space has moments of every finite order. -/
+theorem memLp [FiniteDimensional ℝ E] (h : IsSubgaussianVector x c μ) (p : ℝ≥0) :
+    MemLp x p μ := by
+  let b := stdOrthonormalBasis ℝ E
+  rw [funext fun ω ↦ (b.sum_repr' (x ω)).symm]
+  exact memLp_finsetSum _ fun i _ ↦
+    (ContinuousLinearMap.toSpanSingleton ℝ (b i)).comp_memLp' ((h (b i)).memLp p)
 
 /-- Under a zero or probability measure, a sub-Gaussian vector has mean zero. -/
 theorem integral_eq_zero [IsZeroOrProbabilityMeasure μ] (h : IsSubgaussianVector x c μ) :

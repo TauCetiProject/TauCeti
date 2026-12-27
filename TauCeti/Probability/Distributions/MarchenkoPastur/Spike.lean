@@ -35,6 +35,8 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
 
 * `TauCeti.Probability.one_add_sqrt_sq_lt_mul_one_add_div_sub_one`: the outlier location lies
   above the upper edge.
+* `TauCeti.Probability.strictMonoOn_mul_one_add_div_sub_one`: the outlier location is strictly
+  increasing in the spike above the threshold.
 * `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_eq_zero_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff`,
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff`: the limiting secular
@@ -86,6 +88,26 @@ theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y
     field_simp
     linear_combination (-ℓ) * hr
   have : 0 < (ℓ - 1 - √(y : ℝ)) ^ 2 / (ℓ - 1) := div_pos (pow_pos (by linarith) 2) hu
+  linarith
+
+/-- The outlier location `ℓ (1 + y / (ℓ - 1))` is strictly increasing in the spike `ℓ` above the
+threshold `1 + √y`. -/
+theorem strictMonoOn_mul_one_add_div_sub_one (y : ℝ≥0) :
+    StrictMonoOn (fun ℓ : ℝ ↦ ℓ * (1 + y / (ℓ - 1))) (Set.Ioi (1 + √(y : ℝ))) := by
+  intro ℓ hℓ ℓ' hℓ' h
+  have hr := Real.sq_sqrt y.coe_nonneg
+  have hu := sub_one_pos_of_one_add_sqrt_lt hℓ
+  have hu' := sub_one_pos_of_one_add_sqrt_lt hℓ'
+  rw [Set.mem_Ioi] at hℓ hℓ'
+  have hprod : (y : ℝ) < (ℓ - 1) * (ℓ' - 1) := by
+    nlinarith [Real.sqrt_nonneg (y : ℝ)]
+  have key : ℓ' * (1 + y / (ℓ' - 1)) - ℓ * (1 + y / (ℓ - 1)) =
+      (ℓ' - ℓ) * ((ℓ - 1) * (ℓ' - 1) - y) / ((ℓ - 1) * (ℓ' - 1)) := by
+    field_simp
+    ring
+  have : 0 < (ℓ' - ℓ) * ((ℓ - 1) * (ℓ' - 1) - y) / ((ℓ - 1) * (ℓ' - 1)) :=
+    div_pos (mul_pos (sub_pos.2 h) (sub_pos.2 hprod)) (mul_pos hu hu')
+  dsimp only
   linarith
 
 /-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is `(1 + √y)²`, which

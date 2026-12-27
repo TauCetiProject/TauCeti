@@ -79,6 +79,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
   congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
+* `Matrix.IsHermitian.cfc_map_starAlgHom` — the functional calculus commutes with the entrywise
+  action of a real star-algebra homomorphism between `ℝ` and `ℂ`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
 * `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
@@ -193,6 +195,19 @@ theorem IsHermitian.cfc_mul_eq_mul_cfc {m : Type*} [Fintype m] [DecidableEq m]
     rw [aeval_map_algebraMap, ← cfc_polynomial q B hB.isSelfAdjoint]
     exact cfc_congr fun t ht ↦ (hq t (by simp [s, ht])).symm
   rw [hA', hB', aeval_mul_eq_mul_aeval h]
+
+/-- **The functional calculus commutes with the entrywise action of a real star-algebra
+homomorphism** `φ : 𝕜 →⋆ₐ[ℝ] 𝕜'`, for instance the embedding of `ℝ` into `ℂ`. -/
+theorem IsHermitian.cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (φ : 𝕜 →⋆ₐ[ℝ] 𝕜') (f : ℝ → ℝ) : cfc f (A.map φ) = (cfc f A).map φ := by
+  let Φ : Matrix n n 𝕜 →⋆ₐ[ℝ] Matrix n n 𝕜' :=
+    { φ.toAlgHom.mapMatrix with
+      map_star' := fun M ↦ by
+        ext i j
+        simpa [star_apply] using map_star φ (M j i) }
+  have hΦ : Continuous Φ := LinearMap.continuous_of_finiteDimensional Φ.toAlgHom.toLinearMap
+  exact (Φ.map_cfc f A (A.finite_real_spectrum.continuousOn f) hΦ hA.isSelfAdjoint
+    (hA.isSelfAdjoint.map Φ)).symm
 
 /-- **The functional calculus commutes with transposition**: `cfc f Aᵀ = (cfc f A)ᵀ`. -/
 @[simp]

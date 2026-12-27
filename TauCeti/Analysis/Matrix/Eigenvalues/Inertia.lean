@@ -43,6 +43,9 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`: if the form is less than `θ` times the
   squared norm at every nonzero vector of a subspace, at least its dimension of the sorted
   eigenvalues are less than `θ`.
+* `Matrix.IsHermitian.finrank_le_card_lt_eigenvalues₀`: if the form is greater than `θ` times the
+  squared norm at every nonzero vector of a subspace, at least its dimension of the sorted
+  eigenvalues are greater than `θ`.
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`: if the form is
   at most `θ` times the squared norm on a subspace, its dimension is at most the number of sorted
   eigenvalues less than `θ` plus the dimension of its intersection with the eigenspace of `θ`.
@@ -200,6 +203,19 @@ theorem finrank_le_card_eigenvalues₀_lt (hG : G.IsHermitian) {θ : ℝ} {W : S
   have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i < θ
   simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
   omega
+
+open Finset in
+/-- **Eigenvalues strictly above a bound against subspaces.** If the form of the Hermitian
+matrix `G` is greater than `θ` times the squared norm at every nonzero vector of a subspace `W`,
+then at least `dim W` of the sorted eigenvalues of `G` are greater than `θ`. -/
+theorem finrank_le_card_lt_eigenvalues₀ (hG : G.IsHermitian) {θ : ℝ} {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ v ∈ W, v ≠ 0 → θ * RCLike.re (star v ⬝ᵥ v) < RCLike.re (star v ⬝ᵥ G *ᵥ v)) :
+    finrank 𝕜 W ≤ #{i | θ < hG.eigenvalues₀ i} := by
+  -- Apply the previous bound to `-G`, whose sorted eigenvalues are those of `G` negated.
+  refine (hG.neg.finrank_le_card_eigenvalues₀_lt (θ := -θ) (W := W) fun v hv hv₀ ↦ ?_).trans_eq ?_
+  · rw [neg_mulVec, dotProduct_neg, map_neg]
+    linarith [hW v hv hv₀]
+  · exact card_equiv Fin.revPerm fun i ↦ by simp [hG.eigenvalues₀_neg]
 
 /-- The eigenvectors of `G` with index satisfying `P` are eigenvectors: `G` acts on their
 coordinates by the eigenvalues. -/

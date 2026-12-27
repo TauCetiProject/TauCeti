@@ -10,24 +10,18 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
-import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
-import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.ProperComplex
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.Moments.SubGaussian.Vector
-import TauCeti.Probability.RandomMatrix.QuadraticForm
-import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
-import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
-import TauCeti.Topology.Order.Lattice
+import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 
 /-!
 # The spiked sample covariance matrix
@@ -95,7 +89,7 @@ variable {ℓ : ℝ}
 
 /-- The companion `Xᴴ X / n` of the `r × n` array formed by the rows `1, …, r` of `a`. Its size
 does not depend on `r`. -/
-private def bulkCompanion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
+private abbrev bulkCompanion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
   (1 / (Fintype.card (Fin n) : ℝ)) •
     ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i + 1, j))ᴴ *
       Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i + 1, j))
@@ -199,240 +193,40 @@ section Limits
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
   {K : ℝ≥0} {y : ℝ≥0} {q : ℕ → ℕ}
 
-/-- Dropping the row `0` of the array is injective on the indices. -/
-private lemma injective_succ_fst : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + 1, ij.2) :=
-  (add_left_injective 1).prodMap Function.injective_id
-
-/-- The companion of the rows `1, …, q n` has largest eigenvalue tending to `(1 + √y)²`. -/
-private lemma ae_tendsto_iSup_eigenvalues_bulkCompanion [∀ n, NeZero (q n)]
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν) (hy : 0 < y)
+/-- Almost surely, the companion of the rows `1, …, q n` has largest eigenvalue tending to
+`(1 + √y)²`, and its resolvent satisfies the Marchenko–Pastur isotropic law in the direction of the
+row `0`. -/
+private lemma ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm [∀ n, NeZero (q n)]
+    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ ⨆ j,
-      (isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n).eigenvalues j) atTop
-        (𝓝 ((1 + √y) ^ 2)) := by
-  filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance
-    (x := fun ij ↦ x (ij.1 + 1, ij.2)) (fun ij ↦ hx _) (hindep.precomp injective_succ_fst)
-    hmean hvar h4 hy hq] with ω hω
-  refine hω.congr fun n ↦ ?_
-  rw [eigenvalues₀_zero_sampleCovariance]
-  exact (iSup_eigenvalues_smul_conjTranspose_mul_self _ _).symm
-
-/-- The normalized resolvent traces of the companion of the rows `1, …, q n` tend to the companion
-transform of `MP_y` at every non-real point. -/
-private lemma ae_tendsto_normalizedResolventTrace_bulkCompanion [∀ n, NeZero (q n)]
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦
-      (bulkCompanion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop
-        (𝓝 (marchenkoPasturCompanion y z)) := by
-  filter_upwards [marchenkoPastur_ae (x := fun ij ↦ x (ij.1 + 1, ij.2)) (fun ij ↦ hx _)
-    (hindep.precomp injective_succ_fst) hmean hvar hy hq] with ω hω z hz
-  -- Work with a nonempty column type.
-  rw [← tendsto_add_atTop_iff_nat 1, marchenkoPasturCompanion_def]
-  refine (tendsto_resolventTransform_sampleCovariance_companion (n := fun n ↦ n + 1) _
-    ((tendsto_add_atTop_iff_nat 1).2 hq) ((tendsto_add_atTop_iff_nat 1).2 hω) hz).congr fun n ↦ ?_
-  dsimp only
-  rw [resolventTransform_spectralMeasure _ _ (IsHermitian.notMem_spectrum_of_im_ne_zero
-    ((isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])) hz),
-    bulkCompanion, Fintype.card_fin]
-
-/-- The companion is a measurable function of the array. -/
-private lemma measurable_bulkCompanion (r n : ℕ) :
-    Measurable fun a : ℕ × ℕ → ℂ ↦ bulkCompanion a r n := by
-  refine Measurable.of_eval_matrix _ fun i j ↦ ?_
-  simp only [bulkCompanion, Matrix.smul_apply, Matrix.mul_apply, conjTranspose_apply, of_apply]
-  fun_prop
-
-/-- The companion of the rows `1, …, r` is independent of the row `0`. -/
-private lemma indepFun_bulkCompanion (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
-    (r n : ℕ) :
-    IndepFun (fun ω ↦ bulkCompanion (fun ij ↦ x ij ω) r n)
-      (fun ω (j : Fin n) ↦ star (x (0, j) ω)) P := by
-  let X (ω : Ω) : Matrix ℕ ℕ ℂ := Matrix.of fun i j ↦ x (i, j) ω
-  have hX : AEMeasurable X P := aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2 fun j ↦
-    (hx (i, j)).aemeasurable
-  have hrows : iIndepFun (fun i ω ↦ (X ω).row i) P :=
-    iIndepFun.matrix_row (X := X) hindep fun i j ↦ (hx (i, j)).aemeasurable
-  -- The companion of the rows `1, …, r` does not change if the row `0` is replaced by `0`.
-  have hbulk (ω : Ω) : bulkCompanion (fun ij ↦ (X ω).updateRow 0 0 ij.1 ij.2) r n =
-      bulkCompanion (fun ij ↦ x ij ω) r n := by
-    simp only [bulkCompanion, updateRow_ne (Nat.succ_ne_zero _), X, of_apply]
-  have hentries : Measurable fun (A : Matrix ℕ ℕ ℂ) (ij : ℕ × ℕ) ↦ A ij.1 ij.2 := by fun_prop
-  have hstar : Measurable fun (v : ℕ → ℂ) (j : Fin n) ↦ star (v j) := by fun_prop
-  have hf := (measurable_bulkCompanion r n).comp hentries
-  have h := (hrows.indepFun_updateRow_zero hX 0).comp hf hstar
-  exact h.congr (.of_forall hbulk) (.of_forall fun ω ↦ funext fun j ↦ by
-    simp only [Function.comp_apply, X, of_apply])
-
-/-- The exponent in the concentration bound for the quadratic form is linear in the sample size. -/
-private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
-    min (t ^ 2 / (L ^ 2 * ((1 / n : ℝ) ^ 2 * n * η⁻¹ ^ 2))) (t / (L * (|(1 / n : ℝ)| * η⁻¹))) =
-      n * min (t ^ 2 * η ^ 2 / L ^ 2) (t * η / L) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hn : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [mul_min_of_nonneg _ _ hn.le, abs_of_pos (by positivity)]
-  rcases eq_or_ne L 0 with rfl | hL
-  · simp
-  rcases eq_or_ne η 0 with rfl | hη
-  · simp
-  congr 1 <;> field_simp
-
-/-- The resolvent quadratic form in the row `0` over `√n`, minus the normalized trace, is `n⁻¹`
-times the quadratic form in the row itself minus the trace. -/
-private lemma quadraticForm_sub_normalizedResolventTrace_eq (a : ℕ × ℕ → ℂ) (r n : ℕ) (z : ℂ) :
-    star (spikeVector a n) ⬝ᵥ (bulkCompanion a r n - z • 1)⁻¹ *ᵥ spikeVector a n -
-        (bulkCompanion a r n).normalizedResolventTrace z =
-      ((1 / n : ℝ) : ℂ) * (star (fun j : Fin n ↦ star (a (0, j))) ⬝ᵥ
-        (bulkCompanion a r n - z • 1)⁻¹ *ᵥ (fun j : Fin n ↦ star (a (0, j))) -
-          ((1 : ℝ) : ℂ) * (bulkCompanion a r n - z • 1)⁻¹.trace) := by
-  set v : Fin n → ℂ := fun j ↦ star (a (0, j))
-  have hu : spikeVector a n = (((√n)⁻¹ : ℝ) : ℂ) • v :=
-    funext fun j ↦ by rw [spikeVector, Pi.smul_apply, smul_eq_mul]
-  have hq (R : Matrix (Fin n) (Fin n) ℂ) :
-      star (spikeVector a n) ⬝ᵥ R *ᵥ spikeVector a n =
-        ((1 / n : ℝ) : ℂ) * (star v ⬝ᵥ R *ᵥ v) := by
-    simp only [hu, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
-      Complex.star_def, Complex.conj_ofReal, ← ofReal_inv_sqrt_mul_self]
-    ring
-  rw [hq, normalizedResolventTrace_def, Fintype.card_fin]
-  push_cast
-  ring
-
-/-- The quadratic form of the resolvent of the companion of the rows `1, …, r` in the row `0`
-deviates from the normalized trace with probability exponentially small in the sample size. -/
-private lemma measureReal_quadraticForm_sub_normalizedResolventTrace_gt_le
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (r n : ℕ) (z : ℂ) (t : ℝ) :
-    P.real {ω | t < ‖star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
-        (bulkCompanion (fun ij ↦ x ij ω) r n - z • 1)⁻¹ *ᵥ spikeVector (fun ij ↦ x ij ω) n -
-      (bulkCompanion (fun ij ↦ x ij ω) r n).normalizedResolventTrace z‖} ≤
-      2 * Real.exp (n * -(1 / 150528 *
-        min (t ^ 2 * |z.im| ^ 2 / (K : ℝ) ^ 2) (t * |z.im| / K))) := by
-  have ha : AEMeasurable (fun ω ij ↦ x ij ω) P :=
-    aemeasurable_pi_iff.2 fun ij ↦ (hx ij).aemeasurable
-  have hinj : Function.Injective fun j : Fin n ↦ ((0 : ℕ), (j : ℕ)) := fun i j h ↦
-    Fin.ext (congrArg Prod.snd h)
-  have hZ : iIndepFun (fun (j : Fin n) ω ↦ star (x (0, j) ω)) P :=
-    (hindep.precomp hinj).comp (fun _ ↦ star) fun _ ↦ continuous_star.measurable
-  have hv (j : Fin n) : ∫ ω, ‖star (x (0, j) ω)‖ ^ 2 ∂P = 1 := by
-    simpa only [norm_star, Function.comp_def] using
-      ((hx (0, j)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
-  have hsubZ (j : Fin n) (u : ℂ) :
-      HasSubgaussianMGF (fun ω ↦ (star u * star (x (0, j) ω)).re) (‖u‖₊ ^ 2 * K) P := by
-    have h := isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hsub (0, j)) (star u)
-    rw [nnNorm_star] at h
-    refine h.congr (.of_forall fun ω ↦ ?_)
-    simp
-  have h := hZ.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_smul_trace_gt_le
-    (fun j u ↦ hsubZ j u) hv
-    ((measurable_bulkCompanion r n).comp_aemeasurable ha)
-    (.of_forall fun ω ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) r n)
-    (indepFun_bulkCompanion hx hindep r n) z (1 / n : ℝ) (d := n) (by simp) (t := t)
-  rw [min_div_eq_natCast_mul] at h
-  simp only [quadraticForm_sub_normalizedResolventTrace_eq]
-  refine h.trans_eq ?_
-  congr 2
-  ring
-
-/-- The quadratic form of the resolvent of the companion of the rows `1, …, q n` in the row `0`
-concentrates, almost surely, about the normalized trace. -/
-private lemma ae_tendsto_quadraticForm_sub_normalizedResolventTrace
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (q : ℕ → ℕ) {z : ℂ} (hz : z.im ≠ 0) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
-        (bulkCompanion (fun ij ↦ x ij ω) (q n) n - z • 1)⁻¹ *ᵥ spikeVector (fun ij ↦ x ij ω) n -
-      (bulkCompanion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
+        (isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n).eigenvalues j) atTop
+          (𝓝 ((1 + √y) ^ 2)) ∧
+      ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
+        star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
+          (bulkCompanion (fun ij ↦ x ij ω) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
+            spikeVector (fun ij ↦ x ij ω) n) atTop
+          (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  let L : ℝ≥0 := max K 1
-  have : 0 < (L : ℝ) := by exact_mod_cast one_pos.trans_le (le_max_right K 1)
-  have : 0 < |z.im| := abs_pos.2 hz
-  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦ ?_
-  -- The exceptional probabilities are at most `2 exp (-c n)` with `c > 0`.
-  set c : ℝ := 1 / 150528 * min ((ε / 2) ^ 2 * |z.im| ^ 2 / (L : ℝ) ^ 2) (ε / 2 * |z.im| / L)
-  have hc : 0 < c := by positivity
-  refine ne_top_of_le_ne_top (Summable.tsum_ofReal_ne_top
-    ((Real.summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)).mul_left 2))
-    (tsum_le_tsum fun n ↦ ?_)
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun ω hω ↦ ?_).trans
-    (measureReal_quadraticForm_sub_normalizedResolventTrace_gt_le hx hindep hvar
-      (fun ij ↦ (hsub ij).mono (le_max_left K 1)) (q n) n z (ε / 2)))
-  rw [Set.mem_ofPred_eq, dist_zero_right] at hω
-  exact (half_lt_self hε).trans_le hω
-
-/-- The squared norm of the row `0` divided by `√n` is almost surely eventually at most `2`. -/
-private lemma ae_eventually_sum_norm_sq_spikeVector_le (hx : ∀ ij, HasLaw (x ij) ν P)
-    (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
-    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ j, ‖spikeVector (fun ij ↦ x ij ω) n j‖ ^ 2 ≤ 2 := by
-  have hint : Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) ν := integrable_of_integral_eq_one hvar
-  have hY (j : ℕ) : HasLaw (fun ω ↦ ‖x (0, j) ω‖ ^ 2) (ν.map fun z ↦ ‖z‖ ^ 2) P :=
-    (hasLaw_map (X := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop)).fun_comp (hx (0, j))
-  filter_upwards [strong_law_ae_real (fun j ω ↦ ‖x (0, j) ω‖ ^ 2)
-    ((hx (0, 0)).integrable_comp hint)
-    (fun i j hij ↦ (hindep.indepFun (i := (0, i)) (j := (0, j)) (by simpa using hij)).comp
-      (φ := fun z : ℂ ↦ ‖z‖ ^ 2) (ψ := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop) (by fun_prop))
-    fun j ↦ (hY j).identDistrib (hY 0)] with ω hω
-  have h1 : ∫ ω, ‖x (0, 0) ω‖ ^ 2 ∂P = 1 :=
-    ((hx (0, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
-  rw [h1] at hω
-  filter_upwards [hω.eventually (ge_mem_nhds one_lt_two)] with n hn
-  refine le_of_eq_of_le ?_ hn
-  rw [Finset.sum_range, Finset.sum_div]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [spikeVector, norm_mul, norm_star, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
-    inv_pow, Real.sq_sqrt n.cast_nonneg]
-  ring
-
-/-- **The isotropic law for the companion in the direction of the independent row `0`.** Almost
-surely, `uᴴ (A - t)⁻¹ u` tends to the companion transform of `MP_y` at every real `t` above the
-edge, where `A` is the companion of the rows `1, …, q n` and `uᴴ` is the row `0` over `√n`. -/
-private lemma ae_tendsto_quadraticForm_bulkCompanion [∀ n, NeZero (q n)]
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hsub : ∀ ij, IsSubgaussianVector (x ij) K P)
-    (h4 : MemLp id 4 ν) (hy : 0 < y) (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
-      star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
-        (bulkCompanion (fun ij ↦ x ij ω) (q n) n - (t : ℂ) • 1)⁻¹ *ᵥ
-          spikeVector (fun ij ↦ x ij ω) n) atTop
-        (𝓝 ((marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
-  -- The law holds simultaneously at the non-real points of a countable dense set `D`.
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℂ
-  have hD : ∀ᵐ ω ∂P, ∀ z ∈ D, z.im ≠ 0 → Tendsto (fun n ↦
-      star (spikeVector (fun ij ↦ x ij ω) n) ⬝ᵥ
-        (bulkCompanion (fun ij ↦ x ij ω) (q n) n - z • 1)⁻¹ *ᵥ spikeVector (fun ij ↦ x ij ω) n -
-      (bulkCompanion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
-    refine (ae_ball_iff hDc).2 fun z _ ↦ ?_
-    by_cases hz : z.im = 0
-    · exact .of_forall fun _ h ↦ absurd hz h
-    · filter_upwards [ae_tendsto_quadraticForm_sub_normalizedResolventTrace hx hindep hvar hsub q
-        hz] with ω hω _ using hω
-  filter_upwards [hD, ae_tendsto_iSup_eigenvalues_bulkCompanion hx hindep hmean hvar h4 hy hq,
-    ae_tendsto_normalizedResolventTrace_bulkCompanion hx hindep hmean hvar hy hq,
-    ae_eventually_sum_norm_sq_spikeVector_le hx hindep hvar] with ω hωD hedge htrace hnorm t ht
-  -- Pass from the upper half-plane to the real axis above the edge.
-  let U : Set ℂ := {z | 0 < z.im}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
-  have hne : (𝓝[U ∩ D] (t : ℂ)).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot]
-    refine closure_minimal (hDd.open_subset_closure_inter hU) isClosed_closure ?_
-    rw [Complex.closure_setOfPred_lt_im]
-    simp
-  have hcont : ContinuousAt (marchenkoPasturCompanion y : ℂ → ℂ) (t : ℂ) := by
-    refine (hasDerivAt_marchenkoPasturCompanion ?_ ?_).continuousAt
-    · rintro ⟨s, hs, hst⟩
-      rw [Complex.coe_algebraMap, Complex.ofReal_inj] at hst
-      exact notMem_support_marchenkoPastur_of_lt (hst ▸ ht) hs
-    · exact Complex.ofReal_ne_zero.2 (pos_of_one_add_sqrt_sq_lt ht).ne'
-  rw [← marchenkoPasturCompanion_ofReal]
-  refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
-    (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n) (l' := 𝓝[U ∩ D] (t : ℂ))
-    hnorm (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
-    (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
-    (hcont.tendsto.mono_left nhdsWithin_le_nhds)
-  simpa using (hωD z hz.2 (ne_of_gt hz.1)).add (htrace z (ne_of_gt hz.1))
+  have hmean : ∫ z, z ∂ν = 0 := (hx (0, 0)).integral_eq.symm.trans (hsub (0, 0)).integral_eq_zero
+  have h4 : MemLp id 4 ν := by
+    rw [← (hx (0, 0)).map_eq,
+      memLp_map_measure_iff aestronglyMeasurable_id (hx (0, 0)).aemeasurable]
+    exact (hsub (0, 0)).memLp 4
+  have hinj : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + 1, ij.2) :=
+    (add_left_injective 1).prodMap Function.injective_id
+  filter_upwards [ae_tendsto_iSup_eigenvalues_companion (x := fun ij ↦ x (ij.1 + 1, ij.2))
+      (fun ij ↦ hx _) (hindep.precomp hinj) hmean hvar h4 hy hq,
+    ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul (r := 1) hx hindep hvar hsub
+      hy hq] with ω hedge hiso
+  refine ⟨hedge fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n, fun t ht ↦ ?_⟩
+  have h := tendsto_pi_nhds.1 (tendsto_pi_nhds.1 (hiso t ht) 0) 0
+  rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one] at h
+  have hcol (n : ℕ) : (Matrix.of fun (j : Fin n) (i : Fin 1) ↦
+      (((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω)).col 0 = spikeVector (fun ij ↦ x ij ω) n :=
+    funext fun j ↦ by rw [col_apply, of_apply, spikeVector, Fin.val_zero]
+  exact h.congr fun n ↦ by rw [conjTranspose_mul_mul_apply, hcol]
 
 end Limits
 
@@ -543,25 +337,6 @@ section Complex
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {K y : ℝ≥0} {p : ℕ → ℕ}
   [∀ n, NeZero (p n)]
 
-/-- The row counts `max (p n - 1) 1` are eventually `p n - 1` and have the aspect ratio of `p`. -/
-private lemma eventually_max_pred_eq_and_tendsto (hy : 0 < y)
-    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
-    (∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1) ∧
-      Tendsto (fun n ↦ ((max (p n - 1) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) := by
-  have hptop : Tendsto (fun n ↦ (p n : ℝ)) atTop atTop := by
-    refine (hp.pos_mul_atTop (by exact_mod_cast hy) tendsto_natCast_atTop_atTop).congr'
-      ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
-  have hev : ∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1 := by
-    filter_upwards [(tendsto_natCast_atTop_iff.1 hptop).eventually_ge_atTop 2] with n hn
-    omega
-  refine ⟨hev, ?_⟩
-  have h := hp.sub tendsto_one_div_atTop_nhds_zero_nat
-  rw [sub_zero] at h
-  refine h.congr' (hev.mono fun n hn ↦ ?_)
-  dsimp only
-  rw [hn, Nat.cast_sub (NeZero.one_le), Nat.cast_one, sub_div]
-
 /-- The spiked sample covariance theorem for complex entries. -/
 private theorem ae_tendsto_spikedCorner {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
@@ -576,20 +351,11 @@ private theorem ae_tendsto_spikedCorner {x : ℕ × ℕ → Ω → ℂ} {ν : Me
             (spikedCorner ℓ (fun ij ↦ x ij ω) (p n) n)).eigenvalues i : ℝ) : ℂ) • e n) →
         (∀ n, star (e n) ⬝ᵥ e n = 1) → Tendsto (fun n ↦ ‖e n 0‖ ^ 2) atTop
           (𝓝 (if 1 + √(y : ℝ) < ℓ then (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) else 0)) := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hmean : ∫ z, z ∂ν = 0 := (hx (0, 0)).integral_eq.symm.trans (hsub (0, 0)).integral_eq_zero
-  -- The fourth moment is finite, since the real and imaginary parts are sub-Gaussian.
-  have h4 : MemLp id 4 ν := by
-    have hs := isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hsub (0, 0))
-    have h : MemLp (x (0, 0)) 4 P := memLp_re_im_iff.1
-      ⟨(hasSubgaussianMGF_re_of_star_mul hs).memLp 4, (hasSubgaussianMGF_im_of_star_mul hs).memLp 4⟩
-    rw [← (hx (0, 0)).map_eq,
-      memLp_map_measure_iff aestronglyMeasurable_id (hx (0, 0)).aemeasurable]
-    exact h
-  obtain ⟨hqp, hq⟩ := eventually_max_pred_eq_and_tendsto hy hp
+  obtain ⟨hqp, hq⟩ := eventually_max_sub_add_eq_and_tendsto_div (y := y) (by exact_mod_cast hy) hp 1
+  replace hqp : ∀ᶠ n in atTop, max (p n - 1) 1 = p n - 1 := hqp.mono fun n hn ↦ by omega
   have (n : ℕ) : NeZero (max (p n - 1) 1) := ⟨by omega⟩
-  filter_upwards [ae_tendsto_iSup_eigenvalues_bulkCompanion hx hindep hmean hvar h4 hy hq,
-    ae_tendsto_quadraticForm_bulkCompanion hx hindep hmean hvar hsub h4 hy hq] with ω hedge hiso
+  filter_upwards [ae_tendsto_iSup_eigenvalues_bulkCompanion_and_quadraticForm hx hindep hvar hsub
+    hy hq] with ω ⟨hedge, hiso⟩
   exact ⟨tendsto_iSup_eigenvalues_spikedCorner hℓ hqp hedge hiso,
     fun e he he₁ ↦ tendsto_norm_sq_apply_zero_spikedCorner hy hℓ hqp hedge hiso he he₁⟩
 
