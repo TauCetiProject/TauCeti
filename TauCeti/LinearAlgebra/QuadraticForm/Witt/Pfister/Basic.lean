@@ -35,6 +35,8 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 * `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
+* `TauCeti.exists_pfisterForm_map_eq`: Pfister weights with slots coming from units of a ring `R`
+  come from units of `R`, compatibly with two ring homomorphisms to fields.
 * `TauCeti.pfisterForm_neg_one`: the weights of `<<-1, …, -1>>` are all `1`.
 * `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, two distinct weights differ by
   the factor `-aᵢ`.
@@ -149,6 +151,25 @@ theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin
     rw [map_mul, ← ih (Fin.tail a) k]
     -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
     exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)
+
+/-- The diagonal weights of a Pfister form whose slots come from units of a commutative ring `R`
+are themselves units of `R`, compatibly with two ring homomorphisms from `R` to fields. -/
+theorem exists_pfisterForm_map_eq {R L : Type*} [CommRing R] [Field L] (f : R →+* K)
+    (g : R →+* L) {n : ℕ} (ε : Fin n → Rˣ) :
+    ∃ c : Fin (2 ^ n) → Rˣ, ∀ k,
+      pfisterForm (fun i ↦ Units.map (f : R →* K) (ε i)) k = Units.map (f : R →* K) (c k) ∧
+        pfisterForm (fun i ↦ Units.map (g : R →* L) (ε i)) k = Units.map (g : R →* L) (c k) := by
+  induction n with
+  | zero => exact ⟨fun _ ↦ 1, fun k ↦ by simp⟩
+  | succ n ih =>
+    obtain ⟨c, hc⟩ := ih (Fin.tail ε)
+    refine ⟨fun k ↦ c ((finProdFinTwoEquiv n).symm k).1 *
+      ![1, -(ε 0)] ((finProdFinTwoEquiv n).symm k).2, fun k ↦ ?_⟩
+    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv n).surjective k
+    simp only [pfisterForm_finProdFinTwoEquiv, Equiv.symm_apply_apply, map_mul]
+    -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
+    exact ⟨congrArg₂ (· * ·) (hc k).1 (by fin_cases j <;> simp),
+      congrArg₂ (· * ·) (hc k).2 (by fin_cases j <;> simp)⟩
 
 /-- For every slot `i`, two distinct diagonal weights differ by the factor `-aᵢ`: the weights
 indexed by a set of slots not containing `i` and by the same set with `i` added. -/

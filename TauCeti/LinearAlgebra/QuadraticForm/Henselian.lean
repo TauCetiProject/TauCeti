@@ -43,6 +43,8 @@ rank, a form with nonsingular reduction is anisotropic exactly when its reductio
   polar form does not vanish identically lifts to a zero of `Q`.
 * `QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField`: an isotropic
   nonsingular reduction makes `Q` isotropic over every nontrivial `R`-algebra.
+* `QuadraticForm.exists_eq_one_and_apply_eq_zero_of_extendScalars`: over a valuation ring, a nonzero
+  zero over the fraction field rescales to an integral zero with a coordinate equal to `1`.
 * `QuadraticForm.not_anisotropic_extendScalars_residueField_of_not_anisotropic`: over a valuation
   ring, isotropy over the fraction field implies isotropy of the reduction.
 * `QuadraticForm.anisotropic_extendScalars_iff_residueField`: over the fraction field of a
@@ -129,6 +131,21 @@ theorem not_anisotropic_extendScalars_of_not_anisotropic_residueField [Henselian
   · exact (hzi.map (algebraMap R L)).ne_zero
   · rw [extendScalars_apply_algebraMap_comp, hz, map_zero]
 
+/-- **Rescaling a zero to a primitive integral zero.** Over the fraction field `K` of a valuation
+ring `R`, divide a nonzero zero `x` of `Q` by a coordinate `x j` of greatest value. The result is
+the image of an integral zero `z` of `Q` with the coordinate `z j = 1`. -/
+theorem exists_eq_one_and_apply_eq_zero_of_extendScalars [IsDomain R] [ValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (Q : QuadraticForm R (ι → R))
+    {x : ι → K} (hx0 : x ≠ 0) (hx : extendScalars K Q x = 0) :
+    ∃ (z : ι → R) (j : ι), z j = 1 ∧ Q z = 0 ∧ algebraMap R K ∘ z = (x j)⁻¹ • x := by
+  obtain ⟨j, hj, hint⟩ := TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
+  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
+  have hzx : algebraMap R K ∘ z = (x j)⁻¹ • x :=
+    funext fun i ↦ by rw [Function.comp_apply, hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
+  refine ⟨z, j, IsFractionRing.injective R K (by rw [hz, div_self hj, map_one]),
+    IsFractionRing.injective R K ?_, hzx⟩
+  rw [← extendScalars_apply_algebraMap_comp, hzx, QuadraticMap.map_smul, hx, smul_zero, map_zero]
+
 /-- **Reduction of an isotropic vector.** Over the fraction field `K` of a valuation ring `R`, if
 `Q` is isotropic over `K`, then its reduction to the residue field is isotropic. Neither
 henselianity nor nonsingularity of the reduction is needed. -/
@@ -137,15 +154,7 @@ theorem not_anisotropic_extendScalars_residueField_of_not_anisotropic [IsDomain 
     (Q : QuadraticForm R (ι → R)) (h : ¬(extendScalars K Q).Anisotropic) :
     ¬(extendScalars (ResidueField R) Q).Anisotropic := by
   obtain ⟨x, hx0, hx⟩ := (not_anisotropic_iff_exists _).mp h
-  -- Rescale `x` to an integral zero `z` with the coordinate `z j = 1`.
-  obtain ⟨j, hj, hint⟩ := TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
-  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
-  have hzj : z j = 1 := IsFractionRing.injective R K (by rw [hz, div_self hj, map_one])
-  have hzx : algebraMap R K ∘ z = (x j)⁻¹ • x :=
-    funext fun i ↦ by rw [Function.comp_apply, hz, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
-  have hQz : Q z = 0 := IsFractionRing.injective R K (by
-    rw [← extendScalars_apply_algebraMap_comp, hzx, QuadraticMap.map_smul, hx, smul_zero,
-      map_zero])
+  obtain ⟨z, j, hzj, hQz, -⟩ := exists_eq_one_and_apply_eq_zero_of_extendScalars Q hx0 hx
   refine (not_anisotropic_iff_exists _).mpr
     ⟨algebraMap R (ResidueField R) ∘ z, Function.ne_iff.mpr ⟨j, ?_⟩, ?_⟩
   · simp [hzj]

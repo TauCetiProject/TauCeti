@@ -42,6 +42,9 @@ isotropic. When `2` is not a unit, `1 - 4 a₀` is automatically a unit, the red
 
 ## Main results
 
+* `TauCeti.exists_extendScalars_eq_quadraticPfister`: a quadratic Pfister form with slots and
+  terminal entry in a local ring `R`, and its reduction, are the coordinate scalar extensions of
+  one quadratic form over `R`.
 * `TauCeti.not_anisotropic_quadraticPfister_of_not_anisotropic_residue`: over a henselian local
   ring, a zero of the nonsingular reduction lifts to a zero of the quadratic Pfister form.
 * `TauCeti.anisotropic_quadraticPfister_iff_residue`: **unit reduction**, a unit Pfister form over
@@ -68,28 +71,9 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-/-- The diagonal weights of a Pfister form whose slots come from units of `R` are themselves units
-of `R`, compatibly with two ring homomorphisms to fields. -/
-private theorem exists_pfisterForm_map_eq {K L : Type*} [Field K] [Field L] (f : R →+* K)
-    (g : R →+* L) (ε : Fin m → Rˣ) :
-    ∃ c : Fin (2 ^ m) → Rˣ, ∀ k,
-      pfisterForm (fun i ↦ Units.map (f : R →* K) (ε i)) k = Units.map (f : R →* K) (c k) ∧
-        pfisterForm (fun i ↦ Units.map (g : R →* L) (ε i)) k = Units.map (g : R →* L) (c k) := by
-  induction m with
-  | zero => exact ⟨fun _ ↦ 1, fun k ↦ by simp⟩
-  | succ m ih =>
-    obtain ⟨c, hc⟩ := ih (Fin.tail ε)
-    refine ⟨fun k ↦ c ((finProdFinTwoEquiv m).symm k).1 *
-      ![1, -(ε 0)] ((finProdFinTwoEquiv m).symm k).2, fun k ↦ ?_⟩
-    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv m).surjective k
-    simp only [pfisterForm_finProdFinTwoEquiv, Equiv.symm_apply_apply, map_mul]
-    -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
-    exact ⟨congrArg₂ (· * ·) (hc k).1 (by fin_cases j <;> simp),
-      congrArg₂ (· * ·) (hc k).2 (by fin_cases j <;> simp)⟩
-
 /-- A quadratic Pfister form with slots and terminal entry in a local ring `R`, and its reduction
 to the residue field, are the coordinate scalar extensions of one quadratic form over `R`. -/
-private theorem exists_extendScalars_eq_quadraticPfister [IsLocalRing R] {K : Type*} [Field K]
+theorem exists_extendScalars_eq_quadraticPfister [IsLocalRing R] {K : Type*} [Field K]
     [Algebra R K] (ε : Fin m → Rˣ) (a₀ : R) :
     ∃ Q : QuadraticForm R (Fin (2 ^ m) × Fin 2 → R),
       QuadraticForm.extendScalars K Q =
