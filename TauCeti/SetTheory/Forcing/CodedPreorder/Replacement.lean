@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Collection
-public import TauCeti.SetTheory.Forcing.CodedPreorder.Separation
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Truth
 
 /-!
 # Collection and Replacement in the generic extension
@@ -17,10 +17,7 @@ of the ground names (`TauCeti.Forcing.CodedPreorder.groundNames`), satisfies the
 principle for every formula of set theory with parameters
 (`TauCeti.Forcing.CodedPreorder.exists_forall_exists_mem_realize_extension`), and hence every
 instance of the Replacement schema
-(`TauCeti.Forcing.CodedPreorder.realize_replacement_extension`). With Separation in the extension
-(`TauCeti.Forcing.CodedPreorder.realize_separation_extension`) the image of an element of `M[G]`
-under a function defined by a formula over `M[G]` is itself an element of `M[G]`
-(`TauCeti.Forcing.CodedPreorder.exists_forall_mem_iff_exists_mem_realize_extension`).
+(`TauCeti.Forcing.CodedPreorder.realize_replacement_extension`).
 
 Only the finitely many parameters occurring free in a formula matter
 (`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`), so it suffices to treat formulas
@@ -55,8 +52,6 @@ nor a weakest condition is used.
   extension satisfies Collection.
 * `TauCeti.Forcing.CodedPreorder.realize_replacement_extension`: the generic extension satisfies
   the Replacement schema.
-* `TauCeti.Forcing.CodedPreorder.exists_forall_mem_iff_exists_mem_realize_extension`: the image of
-  an element of the generic extension under a function defined over it is an element of it.
 
 ## References
 
@@ -228,49 +223,5 @@ theorem realize_replacement_extension [Finite α] {G : PFilter P.Cond}
   rw [relMap_mem_substructure] at hX
   obtain ⟨Y, hY, h⟩ := hB X hX (hA X ((relMap_mem_substructure _).2 hX)).exists
   exact ⟨Y, (relMap_mem_substructure _).2 hY, h⟩
-
-/-- The image of a function in the generic extension, for a formula with parameters indexed by a
-finite type. -/
-private theorem exists_forall_mem_iff_exists_mem_realize_extension_of_finite [Finite α]
-    {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets)
-    (φ : Language.set.Formula (α ⊕ Fin 2)) (w : α → PName.extension P.groundNames G)
-    (A : PName.extension P.groundNames G)
-    (hφ : ∀ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) →
-      ∀ Y Y', φ.Realize (Sum.elim w ![X, Y]) → φ.Realize (Sum.elim w ![X, Y']) → Y = Y') :
-    ∃ B : PName.extension P.groundNames G, ∀ Y : PName.extension P.groundNames G,
-      (Y : ZFSet.{u}) ∈ (B : ZFSet.{u}) ↔
-        ∃ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) ∧
-          φ.Realize (Sum.elim w ![X, Y]) := by
-  -- Separate the set given by Collection by the formula `∃ X, X ∈ A ∧ φ(X, Y)`.
-  obtain ⟨B', hB'⟩ := exists_forall_exists_mem_realize_extension hM hG φ w A
-  obtain ⟨B, hB⟩ := (set.realize_separation _).1
-    (realize_separation_extension hM hG (set.imageFormula φ)) (Sum.elim w ![A]) B'
-  refine ⟨B, fun Y ↦ ?_⟩
-  simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
-    set.realize_imageFormula, Sum.elim_comp_inl, Sum.elim_inr] at hB
-  rw [hB]
-  refine ⟨fun ⟨_, h⟩ ↦ h, fun ⟨X, hX, hXY⟩ ↦ ⟨?_, X, hX, hXY⟩⟩
-  -- The value given by Collection at `X` is `Y`, since `φ` is single valued on `A`.
-  obtain ⟨Y', hY', hXY'⟩ := hB' X hX ⟨Y, hXY⟩
-  rwa [hφ X hX Y Y' hXY hXY']
-
-/-- **The image of a function in the generic extension.** Let `M` be a transitive model of ZF, `P`
-a preorder coded in `M`, and `G` a filter generic over `M`. For a formula `φ(X, Y)` of set theory
-with parameters, values `w` of the parameters in the extension `M[G]`, and an element `A` of
-`M[G]` on which `φ` is single valued, the image `{Y | ∃ X ∈ A, φ(X, Y)}` computed in `M[G]` is an
-element of `M[G]`. -/
-theorem exists_forall_mem_iff_exists_mem_realize_extension {G : PFilter P.Cond}
-    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2))
-    (w : α → PName.extension P.groundNames G) (A : PName.extension P.groundNames G)
-    (hφ : ∀ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) →
-      ∀ Y Y', φ.Realize (Sum.elim w ![X, Y]) → φ.Realize (Sum.elim w ![X, Y']) → Y = Y') :
-    ∃ B : PName.extension P.groundNames G, ∀ Y : PName.extension P.groundNames G,
-      (Y : ZFSet.{u}) ∈ (B : ZFSet.{u}) ↔
-        ∃ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) ∧
-          φ.Realize (Sum.elim w ![X, Y]) := by
-  classical
-  simpa only [Formula.realize_restrictFreeVarLeft] using
-    exists_forall_mem_iff_exists_mem_realize_extension_of_finite hM hG φ.restrictFreeVarLeft
-      (w ∘ (↑)) A (by simpa only [Formula.realize_restrictFreeVarLeft] using hφ)
 
 end TauCeti.Forcing.CodedPreorder

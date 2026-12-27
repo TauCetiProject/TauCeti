@@ -32,6 +32,10 @@ The axioms come from the following results.
 * Choice in the extension uses Choice in `M`
   (`TauCeti.Forcing.CodedPreorder.realize_choice_extension`).
 
+Results about every model of ZF then hold in `M[G]`; for instance, the image of an element of
+`M[G]` under a function defined by a formula over `M[G]` is an element of `M[G]`
+(`FirstOrder.Language.set.exists_forall_mem_iff_exists_mem_realize_of_model_zf`).
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.model_zf_extension`: the generic extension of a transitive model

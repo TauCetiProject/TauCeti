@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Reflection
 public import TauCeti.ModelTheory.Semantics
 public import TauCeti.ModelTheory.SetTheory
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # The axioms of ZFC as first-order sentences
@@ -44,7 +45,10 @@ instances with parameters indexed by any finite type
 `FirstOrder.Language.set.realize_replacement_of_model_zf`). For Separation alone, any structure
 satisfying the instances of the Separation schema with parameters indexed by every `Fin n` also
 satisfies the instances of the Separation schema with parameters indexed by any finite type
-(`FirstOrder.Language.set.realize_separation_of_forall_fin`).
+(`FirstOrder.Language.set.realize_separation_of_forall_fin`). In a model of ZF, Replacement and
+Separation give the image of an element under a function defined by a formula, with parameters
+indexed by any type
+(`FirstOrder.Language.set.exists_forall_mem_iff_exists_mem_realize_of_model_zf`).
 
 ## Main declarations
 
@@ -70,6 +74,8 @@ satisfies the instances of the Separation schema with parameters indexed by any 
 * `FirstOrder.Language.set.realize_separation_of_forall_fin`: the same for Separation, from the
   instances with parameters indexed by `Fin n` alone.
 * `FirstOrder.Language.set.realize_powerSet_of_model_zf`: a model of ZF satisfies Power Set.
+* `FirstOrder.Language.set.exists_forall_mem_iff_exists_mem_realize_of_model_zf`: in a model of
+  ZF, the image of an element under a function defined by a formula is an element.
 * `FirstOrder.Language.set.realize_foundation_of_wellFounded`: a structure whose membership is
   well-founded satisfies Foundation.
 
@@ -392,6 +398,60 @@ theorem realize_replacement_of_model_zf [M ⊨ Theory.zf] [Finite α]
   rw [realize_replacement] at h ⊢
   intro v A
   simpa [Sum.elim_comp_map, Function.comp_assoc] using h (v ∘ e.symm) A
+
+/-- The image of an element of a model of ZF under a function defined by a formula, for a formula
+with parameters indexed by a finite type. -/
+private theorem exists_forall_mem_iff_exists_mem_realize_of_finite [M ⊨ Theory.zf] [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (w : α → M) (A : M)
+    (hφ : ∀ x, RelMap mem ![x, A] → ∀ y y', φ.Realize (Sum.elim w ![x, y]) →
+      φ.Realize (Sum.elim w ![x, y']) → y = y') :
+    ∃ B : M, ∀ y, RelMap mem ![y, B] ↔ ∃ x, RelMap mem ![x, A] ∧
+      φ.Realize (Sum.elim w ![x, y]) := by
+  -- Separate `A` to the domain of `φ`, the elements `x` with `φ(x, y)` for some `y`.
+  obtain ⟨D, hD⟩ := (realize_separation _).1 (realize_separation_of_model_zf ((φ.relabel
+    (Sum.elim (Sum.inl ∘ Sum.inl) ![Sum.inl (Sum.inr 0), Sum.inr 0])).iExs (Fin 1))) w A
+  have hD' : ∀ x, RelMap mem ![x, D] ↔
+      RelMap mem ![x, A] ∧ ∃ y, φ.Realize (Sum.elim w ![x, y]) := by
+    refine fun x ↦ (hD x).trans (and_congr_right fun _ ↦ ?_)
+    rw [Formula.realize_iExs]
+    refine ⟨fun ⟨i, h⟩ ↦ ⟨i 0, ?_⟩, fun ⟨y, h⟩ ↦ ⟨![y], ?_⟩⟩ <;>
+    · rw [Formula.realize_relabel] at *
+      convert h using 2
+      funext j
+      match j with
+      | .inl _ => rfl
+      | .inr 0 => rfl
+      | .inr 1 => rfl
+  -- Replacement on the domain gives an element containing the image; separate it by the formula
+  -- `∃ x, x ∈ A ∧ φ(x, y)`.
+  obtain ⟨B', hB'⟩ := (realize_replacement φ).1 (realize_replacement_of_model_zf φ) w D
+    fun x hx ↦ have ⟨hxA, y, hy⟩ := (hD' x).1 hx
+      ⟨y, hy, fun y' hy' ↦ hφ x hxA y' y hy' hy⟩
+  obtain ⟨B, hB⟩ := (realize_separation _).1 (realize_separation_of_model_zf (imageFormula φ))
+    (Sum.elim w ![A]) B'
+  refine ⟨B, fun y ↦ ?_⟩
+  simp only [realize_imageFormula, Sum.elim_inr, Matrix.cons_val_zero, Sum.elim_comp_inl] at hB
+  rw [hB]
+  refine ⟨fun ⟨_, h⟩ ↦ h, fun ⟨x, hx, hxy⟩ ↦ ⟨?_, x, hx, hxy⟩⟩
+  -- The value given by Replacement at `x` is `y`, since `φ` is single valued on `A`.
+  obtain ⟨y', hy', hxy'⟩ := hB' x ((hD' x).2 ⟨hx, y, hxy⟩)
+  rwa [hφ x hx y y' hxy hxy']
+
+/-- **The image of a set under a definable function.** In a model of ZF, for a formula `φ(x, y)`
+of set theory with parameters, values `w` of the parameters, and an element `A` on which `φ` is
+single valued, the image `{y | ∃ x ∈ A, φ(x, y)}` is an element. It is the Replacement instance for
+`φ` on the domain of `φ` in `A`, followed by Separation. Only the finitely many parameters
+occurring free in `φ` matter (`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`). -/
+theorem exists_forall_mem_iff_exists_mem_realize_of_model_zf [M ⊨ Theory.zf]
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (w : α → M) (A : M)
+    (hφ : ∀ x, RelMap mem ![x, A] → ∀ y y', φ.Realize (Sum.elim w ![x, y]) →
+      φ.Realize (Sum.elim w ![x, y']) → y = y') :
+    ∃ B : M, ∀ y, RelMap mem ![y, B] ↔ ∃ x, RelMap mem ![x, A] ∧
+      φ.Realize (Sum.elim w ![x, y]) := by
+  classical
+  simpa only [Formula.realize_restrictFreeVarLeft] using
+    exists_forall_mem_iff_exists_mem_realize_of_finite φ.restrictFreeVarLeft (w ∘ (↑)) A
+      (by simpa only [Formula.realize_restrictFreeVarLeft] using hφ)
 
 end set
 

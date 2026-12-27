@@ -672,9 +672,8 @@ theorem exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem {G : Set P.
       mem_sep.2 ⟨pair_mem_prod.2 ⟨hsnd hpz, p.mem_carrier⟩, p.val, z, rfl, hpz⟩,
       (mk_val_decodeName_checkCode ho z).symm⟩
 
-/-- In a transitive model `M` of ZF, for an element `b` of `M`, the pairs `⟨μ, p⟩` of a name code
-`μ ∈ b` and a condition `p` code a ground name, whose valuation at a nonempty set of conditions
-contains the valuations of the names coded in `b`. -/
+/-- In a transitive model `M` of ZF, for an element `b` of `M`, some ground name has a valuation, at
+every nonempty set of conditions, that contains the valuations of all names coded in `b`. -/
 theorem exists_mem_groundNames_forall_mem_mk_val {b : ZFSet.{u}} (hbM : b ∈ M) :
     ∃ ρ ∈ P.groundNames, ∀ G : Set P.Cond, G.Nonempty → ∀ μ ∈ b, P.IsNameCode μ →
       ZFSet.mk ((P.decodeName μ).val G) ∈ ZFSet.mk (ρ.val G) := by
