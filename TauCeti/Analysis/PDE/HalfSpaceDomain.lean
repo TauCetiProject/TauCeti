@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Domains in a half-space of spacetime
@@ -25,8 +27,12 @@ derivatives within it are meaningful up to the initial slice.
 * `TauCeti.isHalfSpaceDomain_iff_mem_nhdsWithin`: the description by neighbourhoods within the
   half-space.
 * `TauCeti.IsHalfSpaceDomain.uniqueDiffOn`: half-space domains are uniquely differentiable.
+* `TauCeti.IsHalfSpaceDomain.locallyLipschitzOn`: `C¹` maps on half-space domains are locally
+  Lipschitz.
 * `TauCeti.IsHalfSpaceDomain.sUnion` and `TauCeti.IsHalfSpaceDomain.inter`: unions and finite
   intersections of half-space domains are half-space domains.
+* `TauCeti.IsHalfSpaceDomain.exists_isOpen_superset`: open neighbourhoods in spacetime of subsets of
+  a half-space domain.
 * `TauCeti.IsHalfSpaceDomain.isOpen_slice`: the time slices of a half-space domain are open in `E`.
 -/
 
@@ -94,6 +100,24 @@ theorem IsHalfSpaceDomain.mem_nhds (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D
     D ∈ 𝓝 p := by
   rw [← nhdsWithin_eq_nhds.2 (prod_mem_nhds (Ici_mem_nhds h) Filter.univ_mem)]
   exact hD.mem_nhdsWithin hp
+
+/-- A half-space domain is locally closed: it is the intersection of an open set with the closed
+half-space. -/
+theorem IsHalfSpaceDomain.isLocallyClosed (hD : IsHalfSpaceDomain t₀ D) : IsLocallyClosed D := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ⟨W, _, hW, isClosed_Ici.prod isClosed_univ, rfl⟩
+
+/-- A subset `K` of a half-space domain `D` whose points on the initial slice lie above an open set
+`S` has an open neighbourhood `W` in `ℝ × E` whose points at times at least `t₀` lie in `D`, and
+above `S` if they are on the initial slice. -/
+theorem IsHalfSpaceDomain.exists_isOpen_superset (hD : IsHalfSpaceDomain t₀ D) {K : Set (ℝ × E)}
+    {S : Set E} (hS : IsOpen S) (hK : K ⊆ D) (hKS : ∀ q ∈ K, q.1 = t₀ → q.2 ∈ S) :
+    ∃ W, IsOpen W ∧ K ⊆ W ∧ ∀ q ∈ W, t₀ ≤ q.1 → q ∈ D ∧ (q.1 = t₀ → q.2 ∈ S) := by
+  obtain ⟨V, hV, rfl⟩ := hD
+  refine ⟨V ∩ ({q | q.1 ≠ t₀} ∪ Prod.snd ⁻¹' S), hV.inter
+    ((isOpen_ne_fun continuous_fst continuous_const).union (hS.preimage continuous_snd)),
+    fun q hq ↦ ⟨(hK hq).1, or_iff_not_imp_left.2 fun h ↦ hKS q hq (not_not.1 h)⟩,
+    fun q hq ht ↦ ⟨⟨hq.1, ht, mem_univ _⟩, fun h ↦ hq.2.resolve_left (· h)⟩⟩
 
 /-- The empty set is a half-space domain. -/
 @[simp]
@@ -183,5 +207,13 @@ theorem IsHalfSpaceDomain.uniqueDiffOn {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨W, hW, rfl⟩ := hD
   rw [inter_comm]
   exact ((uniqueDiffOn_Ici t₀).prod uniqueDiffOn_univ).inter hW
+
+/-- A continuously differentiable map on a half-space domain is locally Lipschitz on it, also near
+the points of the initial slice. -/
+theorem IsHalfSpaceDomain.locallyLipschitzOn {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {t₀ : ℝ} {D : Set (ℝ × E)} {f : ℝ × E → F}
+    (hD : IsHalfSpaceDomain t₀ D) (hf : ContDiffOn ℝ 1 f D) : LocallyLipschitzOn D f := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ((convex_Ici t₀).prod convex_univ).locallyLipschitzOn_inter_of_contDiffOn hW hf
 
 end TauCeti

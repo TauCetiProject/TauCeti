@@ -66,10 +66,14 @@ theorem eq_bot_of_comapOfSurjective_le {I : HopfIdeal R H} (J : HopfIdeal R (quo
   rw [HopfIdeal.mem_kerOfSurjective]
   exact (mkQuotient_eq_zero_iff H I x).2 (hJ hx)
 
-/-- Over a field, if the restriction of a homomorphism to the closed subgroup cut out by `J` is a
-closed immersion, the Hopf ideal of its image is the inverse image of `J`. -/
-theorem kerOfSurjective_comp_mkQuotient {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
-    (f : H ⟶ K) (J : HopfIdeal k K) (hJ : Function.Surjective (f ≫ mkQuotient K J).hom) :
+/-- If the restriction of a homomorphism to the closed subgroup cut out by `J` is a
+closed immersion, the Hopf ideal of its image is the inverse image of `J`. We assume the
+quotient algebras are flat so that the inverse image is defined as a Hopf ideal. -/
+theorem kerOfSurjective_comp_mkQuotient {k : Type u} [CommRing k]
+    {H K : _root_.CommHopfAlgCat.{v} k} (f : H ⟶ K) (J : HopfIdeal k K)
+    [Module.Flat k (K ⧸ J.toIdeal)]
+    [Module.Flat k (H ⧸ Ideal.comap (f.hom : H →+* K) J.toIdeal)]
+    (hJ : Function.Surjective (f ≫ mkQuotient K J).hom) :
     HopfIdeal.kerOfSurjective (f ≫ mkQuotient K J).hom hJ = J.comap f.hom := by
   ext x
   exact (HopfIdeal.mem_kerOfSurjective _ hJ).trans

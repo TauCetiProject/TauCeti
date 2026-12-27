@@ -37,6 +37,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
 * `TauCeti.FiniteField.forall_pow_add_one_eq_self_iff_dvd`: in a finite field `F`, every element
   satisfies `x ^ (i + 1) = x` exactly when `#F - 1 ∣ i`.
+* `FiniteField.pow_card_sub_one`: `x ^ (q - 1) = if x ≠ 0 then 1 else 0` in a finite field with
+  `q` elements.
 * `TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`: in a field with `p ^ n` elements, `1 < p`,
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
@@ -48,6 +50,11 @@ characteristic: multiplication by `q` is injective on such torsion.
   of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
+
+## References
+
+* `FiniteField.pow_card_sub_one` is adapted from B. Braams, `lean-POLY`, file
+  `POLY/FiniteField/ChevalleyWarning.lean`, <https://github.com/bjbraams/lean-POLY>.
 -/
 
 public section
@@ -140,6 +147,16 @@ theorem forall_pow_add_one_eq_self_iff_dvd {i : ℕ} :
     · simp
     · exact pow_eq_self_of_pow_sub_one_eq_one i.succ_ne_zero
         (by simpa using congrArg Units.val (h (Units.mk0 x hx)))
+
+/-- In a finite field with `q` elements, `x ^ (q - 1)` is `1` for `x ≠ 0` and `0` for `x = 0`;
+this is the shape of Mathlib's `ZMod.pow_card_sub_one` for an arbitrary finite field. -/
+theorem _root_.FiniteField.pow_card_sub_one {K : Type*} [GroupWithZero K] [Fintype K]
+    [DecidableEq K] (x : K) :
+    x ^ (Fintype.card K - 1) = if x ≠ 0 then 1 else 0 := by
+  split_ifs with hx
+  · exact FiniteField.pow_card_sub_one_eq_one x hx
+  · have := Fintype.one_lt_card (α := K)
+    rw [not_not.mp hx, zero_pow (by omega)]
 
 omit [Finite F] in
 /-- In a field with `p ^ n` elements, where `1 < p`, every element is fixed by `x ↦ x ^ p ^ m`

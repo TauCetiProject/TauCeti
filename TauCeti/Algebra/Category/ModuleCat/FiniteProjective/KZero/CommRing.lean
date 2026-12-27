@@ -37,6 +37,8 @@ the ring isomorphism `Rᵐᵒᵖ ≃+* R`, restricted to finitely generated proj
   regarded as a left module.
 * `TauCeti.KZero.splitK0Equiv_symm_of`: the class of a left module `P` goes to the class of `P`
   regarded as a right module.
+* `TauCeti.KZero.splitK0Equiv_symm_toAddMonoidHom`: the inverse identification is extension
+  of scalars along `RingEquiv.toOpposite`.
 * `TauCeti.KZero.splitK0Equiv_symm_of_finiteProjectiveModulesRegular`: the class of the free left
   module of rank one goes to the class of the free right module of rank one;
   `TauCeti.KZero.splitK0Equiv_of_finiteProjectiveModulesRegular` is the converse.
@@ -106,6 +108,21 @@ theorem splitK0Equiv_symm_of (P : (finiteProjectiveModules R).FullSubcategory) :
     (splitK0Equiv R).symm (SplitK0.of.{u} P) =
       SplitK0.of.{u} ((finiteProjectiveRightEquivalence R).functor.obj P) := by
   rw [splitK0Equiv, AddEquiv.symm_symm, SplitK0.mapEquiv_of]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- Viewing left modules as right modules on projective K₀ amounts to extending scalars
+along the canonical isomorphism from a commutative ring to its opposite. -/
+theorem splitK0Equiv_symm_toAddMonoidHom (R : Type u) [CommRing R] :
+    (splitK0Equiv R).symm.toAddMonoidHom =
+      SplitK0.map.{u, u}
+        (RingEquiv.toOpposite R).toRingHom.finiteProjectiveModulesExtendScalars := by
+  refine SplitK0.hom_ext fun P ↦ ?_
+  rw [AddEquiv.coe_toAddMonoidHom, splitK0Equiv_symm_of, SplitK0.map_of]
+  let e := RingEquiv.toOpposite R
+  refine (SplitK0.of_extendScalars_obj ?_).symm
+  exact (BalancedExtension.equivOfSemilinearEquiv
+    (e.symm.restrictScalarsSemilinearEquiv P.obj).symm).trans
+      (eqToIso (finiteProjectiveRightEquivalence_functor_obj_obj R P)).symm.toLinearEquiv
 
 /-- The class of the free left module of rank one corresponds to the class of the free right
 module of rank one. -/

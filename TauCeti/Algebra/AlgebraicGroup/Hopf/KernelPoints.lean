@@ -269,8 +269,10 @@ end Image
 /-- **Points of an image.** If a homomorphism `Spec K → Spec H`, represented by `f : H ⟶ K`,
 restricts to a closed immersion on the closed subgroup cut out by `J`, then the points of the image
 of this subgroup, cut out by `J.comap f`, are the images of its points. -/
-theorem quotientPointsSubgroup_comap_eq_map {k : Type u} [Field k]
+theorem quotientPointsSubgroup_comap_eq_map {k : Type u} [CommRing k]
     {H K : _root_.CommHopfAlgCat.{v} k} (f : H ⟶ K) (J : HopfIdeal k K)
+    [Module.Flat k (K ⧸ J.toIdeal)]
+    [Module.Flat k (H ⧸ Ideal.comap (f.hom : H →+* K) J.toIdeal)]
     (hJ : Function.Surjective (f ≫ CommHopfAlgCat.mkQuotient K J).hom) (A : CommAlgCat.{x} k) :
     CommHopfAlgCat.quotientPointsSubgroup H (J.comap f.hom) A =
       (CommHopfAlgCat.quotientPointsSubgroup K J A).map (BialgHom.mapDomain (A := A) f.hom) := by
