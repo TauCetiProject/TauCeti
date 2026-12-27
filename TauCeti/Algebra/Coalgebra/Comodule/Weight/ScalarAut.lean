@@ -137,8 +137,8 @@ end Field
 
 section Regular
 
-variable {k C K : Type*} [CommRing k] [AddCommGroup C] [Module k C] [Coalgebra k C]
-  [Module.Projective k C] [CommRing K] [Algebra k K] [Module.Flat k K]
+variable {k C K : Type*} [CommSemiring k] [AddCommMonoid C] [Module k C] [Coalgebra k C]
+  [Module.Projective k C] [CommSemiring K] [Algebra k K] [Module.Flat k K]
 
 /-- Let `C` be projective and `K` flat over `k`. If an automorphism `σ` of `K` over `k` fixes the
 group-like element `χ` of `K ⊗[k] C`, there is a finitely generated subcomodule `N` of the regular
