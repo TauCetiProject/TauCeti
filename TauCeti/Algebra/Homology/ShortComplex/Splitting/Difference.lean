@@ -63,11 +63,13 @@ theorem g_diff : S.g ≫ s.diff t = t.r - s.r := by
 theorem diff_self : s.diff s = 0 := s.s_r
 
 /-- **The cocycle relation** for the differences of three splittings. -/
+@[simp]
 theorem diff_add_diff : s.diff t + t.diff u = s.diff u := by
   have := u.mono_f
   simp [← cancel_mono S.f, Preadditive.add_comp, diff_f]
 
 /-- Exchanging the two splittings changes the sign of their difference. -/
+@[simp]
 theorem neg_diff : -s.diff t = t.diff s :=
   neg_eq_of_add_eq_zero_right (by rw [diff_add_diff, diff_self])
 
@@ -78,22 +80,24 @@ theorem diff_eq_zero_iff : s.diff t = 0 ↔ s = t := by
   rw [← sub_eq_zero, ← diff_f, h, Limits.zero_comp]
 
 /-- An additive functor preserves the difference of two splittings. -/
+@[simp]
 theorem map_diff_map {D : Type*} [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive] :
     (s.map F).diff (t.map F) = F.map (s.diff t) := by
   simp [diff_def]
 
 /-- **The sign of the dual extension**: passing to the opposite category changes the sign of the
 difference of two splittings. -/
+@[simp]
 theorem op_diff_op : s.op.diff t.op = (-s.diff t).op := by
   rw [neg_diff, diff_def, diff_def, op_s, op_r, op_comp]
 
 /-- Let `a` and `b` be morphisms out of `S.X₂` that agree on `S.X₁`, such that `a` vanishes on the
 section of `s` and `b` on the section of `t`. Then `S.g`, followed by the difference of the
 splittings and by the common restriction of `a` and `b`, is `-(a - b)`. -/
-theorem g_diff_comp {Z : C} {a b : S.X₂ ⟶ Z} (ha : s.s ≫ a = 0) (hb : t.s ≫ b = 0)
+theorem g_diff_f_comp {Z : C} {a b : S.X₂ ⟶ Z} (ha : s.s ≫ a = 0) (hb : t.s ≫ b = 0)
     (hab : S.f ≫ a = S.f ≫ b) : S.g ≫ s.diff t ≫ S.f ≫ a = -(a - b) := by
-  rw [diff_f_assoc, Preadditive.sub_comp, ha, zero_sub, Preadditive.comp_neg, g_s_assoc,
-    Preadditive.sub_comp, Category.id_comp, Category.assoc, hab, ← Category.assoc, r_f]
-  simp [Preadditive.sub_comp, hb]
+  rw [g_diff_assoc, Preadditive.sub_comp]
+  nth_rw 1 [hab]
+  simp [r_f_assoc, Preadditive.sub_comp, ha, hb]
 
 end CategoryTheory.ShortComplex.Splitting
