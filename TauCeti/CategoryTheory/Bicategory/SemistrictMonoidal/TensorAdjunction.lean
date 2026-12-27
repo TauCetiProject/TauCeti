@@ -187,7 +187,7 @@ theorem tensorAdjunction_counit_slide (ag : g ⊣ g') :
     (α_ (tensorLeftMap b g') (tensorLeftMap b g) (tensorRightMap f' d)).hom ≫
       tensorLeftMap b g' ◁ (tensorator f' g).hom ≫
         (α_ (tensorLeftMap b g') (tensorRightMap f' c) (tensorLeftMap a g)).inv
-  haveI : IsIso p := by dsimp [p]; infer_instance
+  have : IsIso p := by dsimp [p]; infer_instance
   rw [← cancel_epi p]
   have h := tensorator_hom_naturality_right f' ag.counit
   rw [tensorator_hom_comp_right] at h
@@ -202,6 +202,9 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
           (f ≫ f', g ≫ g')) ≫
       (tensorMapComp f f' g g').hom := by
   rw [tensorAdjunction_unit, tensorAdjunctionCell_eq]
+  rw [whiskerRight_congr (tensorRightMap_id a c) (tensorLeftMap₂ a ag.unit),
+    whiskerRight_id,
+    congr_whiskerLeft (tensorLeftMap_comp a g g') (tensorRightMap₂ af.unit c)]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
@@ -218,13 +221,13 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw (config := { failIfUnchanged := false }) [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
+    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc]
   simp only [tensorMapId_inv, tensorMapComp_hom,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
-    eqToHom_whiskerRight, eqToHom_trans, whiskerLeft_id,
+    eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
@@ -238,6 +241,10 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
           ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d)) ≫
       (tensorMapId b d).hom := by
   rw [tensorAdjunction_counit, tensorAdjunctionCell_eq]
+  rw [whiskerRight_congr (tensorRightMap_comp f' f d) (tensorLeftMap₂ b ag.counit),
+    whiskerRight_comp,
+    congr_whiskerLeft (tensorLeftMap_id b d) (tensorRightMap₂ af.counit d),
+    id_whiskerLeft]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
@@ -255,13 +262,13 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw (config := { failIfUnchanged := false }) [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
+    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc]
   simp only [tensorMapId_hom, tensorMapComp_inv,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
-    eqToHom_whiskerRight, eqToHom_trans, whiskerLeft_id,
+    eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
