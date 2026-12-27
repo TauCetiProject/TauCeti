@@ -790,16 +790,10 @@ theorem hilbertDim_add_hilbertDim_orthogonal {𝕜 : Type*} {E : Type u} [RCLike
   obtain ⟨w₁, b₁, -⟩ := exists_hilbertBasis 𝕜 K
   obtain ⟨w₂, b₂, -⟩ := exists_hilbertBasis 𝕜 Kᗮ
   let v : w₁ ⊕ w₂ → E := Sum.elim (fun i ↦ (b₁ i : E)) fun j ↦ (b₂ j : E)
-  have hv : Orthonormal 𝕜 v := by
-    classical
-    have h₁ := orthonormal_iff_ite.1 b₁.orthonormal
-    have h₂ := orthonormal_iff_ite.1 b₂.orthonormal
-    refine orthonormal_iff_ite.2 ?_
-    rintro (i | i) (j | j)
-    · simpa [v, Submodule.coe_inner] using h₁ i j
-    · simpa [v] using K.inner_right_of_mem_orthogonal (b₁ i).property (b₂ j).property
-    · simpa [v] using K.inner_left_of_mem_orthogonal (b₁ j).property (b₂ i).property
-    · simpa [v, Submodule.coe_inner] using h₂ i j
+  have hv : Orthonormal 𝕜 v := TauCeti.orthonormal_sumElim_iff.2
+    ⟨b₁.orthonormal.comp_linearIsometry K.subtypeₗᵢ,
+      b₂.orthonormal.comp_linearIsometry Kᗮ.subtypeₗᵢ,
+      fun i j ↦ K.inner_right_of_mem_orthogonal (b₁ i).property (b₂ j).property⟩
   have hsp : (span 𝕜 (Set.range v))ᗮ = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
     have h : ∀ i, ⟪x, v i⟫_𝕜 = 0 := fun i ↦

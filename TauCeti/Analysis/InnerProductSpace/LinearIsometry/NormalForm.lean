@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.RotationBlock
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.NormalForm
 
 /-!
@@ -257,14 +258,9 @@ theorem exists_orthonormalBasis_apply_eq_cos_smul_add_sin_smul :
   have horth (j : Fin _) (ik : Fin 2 × Fin r) : ⟪(e j : E), g ik⟫_ℝ = 0 :=
     Submodule.inner_left_of_mem_orthogonal (hgW ik) (by rw [hK]; exact (e j).property)
   set f := Sum.elim (fun j ↦ (e j : E)) g
-  have hfon : Orthonormal ℝ f := by
-    have hgon := orthonormal_iff_ite.1 (hg ▸ hon.comp _ (Equiv.injective _))
-    rw [orthonormal_iff_ite]
-    rintro (i | i) (j | j)
-    · simpa [f, Submodule.coe_inner] using orthonormal_iff_ite.1 e.orthonormal i j
-    · simpa [f] using horth i j
-    · simpa [f, real_inner_comm] using horth j i
-    · simpa [f] using hgon i j
+  have hfon : Orthonormal ℝ f := TauCeti.orthonormal_sumElim_iff.2
+    ⟨e.orthonormal.comp_linearIsometry (Submodule.subtypeₗᵢ _),
+      hg ▸ hon.comp _ (Equiv.injective _), horth⟩
   have hspan : ⊤ ≤ Submodule.span ℝ (Set.range f) := by
     rw [← Submodule.sup_orthogonal_of_hasOrthogonalProjection (K := W), hK]
     refine sup_le (Submodule.span_le.2 ?_) fun x hx ↦ ?_

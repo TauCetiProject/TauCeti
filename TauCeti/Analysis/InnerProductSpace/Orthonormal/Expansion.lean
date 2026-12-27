@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 
 /-!
@@ -41,13 +42,13 @@ variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 along an orthonormal family `v` exactly when `∑ᵢ ‖⟪vᵢ, x⟫‖² = ‖x‖²`. -/
 theorem hasSum_inner_smul_iff_hasSum_norm_sq (hv : Orthonormal 𝕜 v) :
     HasSum (fun i ↦ ⟪v i, x⟫_𝕜 • v i) x ↔ HasSum (fun i ↦ ‖⟪v i, x⟫_𝕜‖ ^ 2) (‖x‖ ^ 2) := by
-  rw [HasSum, HasSum, tendsto_iff_norm_sub_tendsto_zero]
-  simp_rw [← norm_sub_rev x]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h1 := (h.pow 2).const_sub (‖x‖ ^ 2)
-    simp_rw [hv.norm_sub_sum_inner_smul_sq] at h1
-    refine (h1.congr fun s ↦ sub_sub_cancel _ _).trans_eq (by simp)
-  · have h1 := (h.const_sub (‖x‖ ^ 2)).sqrt
+  · simpa [norm_smul, hv.norm_eq_one] using
+      TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
+        (fun i j hij ↦ by simp [inner_smul_left, inner_smul_right, hv.inner_eq_zero hij]) h
+  · rw [HasSum, tendsto_iff_norm_sub_tendsto_zero]
+    simp_rw [← norm_sub_rev x]
+    have h1 := (Tendsto.const_sub (‖x‖ ^ 2) h).sqrt
     rw [sub_self, Real.sqrt_zero] at h1
     exact h1.congr fun s ↦ by
       rw [← hv.norm_sub_sum_inner_smul_sq, Real.sqrt_sq (norm_nonneg _)]

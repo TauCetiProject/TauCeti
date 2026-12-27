@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Products of Hilbert bases
@@ -36,14 +37,12 @@ protected noncomputable def prodLp (b : HilbertBasis ι 𝕜 E) (c : HilbertBasi
   HilbertBasis.mkOfOrthogonalEqBot
     (v := Sum.elim (fun i ↦ WithLp.toLp 2 (b i, (0 : F)))
       (fun j ↦ WithLp.toLp 2 ((0 : E), c j)))
-    (by
-      classical
-      rw [orthonormal_iff_ite]
-      rintro (i | j) (i' | j')
-      · simp [WithLp.prod_inner_apply, orthonormal_iff_ite.1 b.orthonormal]
-      · simp [WithLp.prod_inner_apply]
-      · simp [WithLp.prod_inner_apply]
-      · simp [WithLp.prod_inner_apply, orthonormal_iff_ite.1 c.orthonormal])
+    (TauCeti.orthonormal_sumElim_iff.2
+      ⟨⟨fun i ↦ by simp [b.orthonormal.norm_eq_one], fun i j hij ↦ by
+          simp [WithLp.prod_inner_apply, b.orthonormal.inner_eq_zero hij]⟩,
+        ⟨fun i ↦ by simp [c.orthonormal.norm_eq_one], fun i j hij ↦ by
+          simp [WithLp.prod_inner_apply, c.orthonormal.inner_eq_zero hij]⟩,
+        fun i j ↦ by simp [WithLp.prod_inner_apply]⟩)
     (by
       rw [Submodule.eq_bot_iff]
       intro x hx
