@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConver
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Variational.KyFan
 import TauCeti.Analysis.Normed.Algebra.OneAddSmulInverse
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.NumericalAnalysis.Eigenvalue.RitzValueConvergence
 import TauCeti.NumericalAnalysis.Eigenvalue.SolutionOperatorConvergence
 
