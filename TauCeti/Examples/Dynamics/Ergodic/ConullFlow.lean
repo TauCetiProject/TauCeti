@@ -93,8 +93,9 @@ theorem translationOffZero_ae_eq (t : ℝ) : translationOffZero t =ᵐ[volume] (
 /-- The maps of the family preserve Lebesgue measure. -/
 theorem measurePreserving_translationOffZero (t : ℝ) :
     MeasurePreserving (translationOffZero t) :=
-  ⟨measurable_uncurry_translationOffZero.comp measurable_prodMk_left,
-    (Measure.map_congr (translationOffZero_ae_eq t)).trans (map_add_right_eq_self volume t)⟩
+  (measurePreserving_add_right volume t).congr
+    (measurable_uncurry_translationOffZero.comp measurable_prodMk_left)
+    (translationOffZero_ae_eq t).symm
 
 /-- At time `0` the family is the identity. -/
 theorem translationOffZero_time_zero : translationOffZero 0 = id := by
@@ -139,14 +140,18 @@ theorem exists_conullFlow_ae_eq_translation_forall_exists_ne :
   have hσae : σ =ᵐ[volume] id := by
     filter_upwards [volume.ae_ne (0 : ℝ), volume.ae_ne (1 : ℝ)] with x h₀ h₁ using hσ h₀ h₁
   let e : (univ : Set ℝ) ≃ᵐ ℝ := (MeasurableEquiv.Set.univ ℝ).trans σ
-  have hσv : MeasurePreserving σ :=
-    ⟨σ.measurable, by rw [Measure.map_congr hσae, Measure.map_id]⟩
+  have hσv : MeasurePreserving σ := (MeasurePreserving.id volume).congr σ.measurable hσae.symm
   have hval : MeasurePreserving Subtype.val (volume.comap (Subtype.val : univ → ℝ)) volume :=
     ⟨measurable_subtypeVal, Measure.map_comap_subtype_coe_eq_self volume .univ (by simp)⟩
   have he : MeasurePreserving e (volume.comap Subtype.val) volume := hσv.comp hval
   let Φ : ConullFlow (volume : Measure ℝ) := .ofMeasurableEquiv univ .univ (by simp) e he
-  have hΦ (t x : ℝ) : Φ.timeMap t x = σ (t + σ x) :=
-    ConullFlow.timeMap_ofMeasurableEquiv _ _ _ _ _ t (mem_univ x)
+  -- `MeasurableEquiv.Set.univ ℝ` is the coercion, so these two formulas hold by definition of `e`.
+  have he_apply (x : (univ : Set ℝ)) : e x = σ x := rfl
+  have he_symm (y : ℝ) : (e.symm y : ℝ) = σ.symm y := rfl
+  have hσs : σ.symm = σ := MeasurableEquiv.ofInvolutive_symm ..
+  have hΦ (t x : ℝ) : Φ.timeMap t x = σ (t + σ x) := by
+    rw [ConullFlow.timeMap_ofMeasurableEquiv _ _ _ _ _ t (mem_univ x), he_symm, he_apply, hσs,
+      vadd_eq_add]
   refine ⟨Φ, ConullFlow.carrier_ofMeasurableEquiv .., fun t ↦ ?_, fun x ↦ ?_⟩
   · filter_upwards [volume.ae_ne (0 : ℝ), volume.ae_ne (1 : ℝ), volume.ae_ne (-t),
       volume.ae_ne (1 - t)] with x h₀ h₁ h₂ h₃

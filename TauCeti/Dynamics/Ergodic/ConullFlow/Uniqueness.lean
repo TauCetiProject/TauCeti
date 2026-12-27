@@ -11,13 +11,14 @@ import TauCeti.MeasureTheory.Measure.Prod.AESection
 /-!
 # Uniqueness of a flow defined almost everywhere up to null sets
 
-Let `Φ` and `Ψ` be conull flows on `(X, μ)` whose time-`t` maps agree almost everywhere for each
-`t`, the exceptional set depending on `t`. For instance `Φ` and `Ψ` may both realize the same family
-of maps (`TauCeti.exists_conullFlow_realization`). Then, after restriction to invariant measurable
-conull sets `s` and `s'`, the flows are conjugate by a measurable equivalence `θ : s ≃ᵐ s'` with
-`θ x = x` for almost every `x`
-(`TauCeti.ConullFlow.exists_measurableEquiv_of_ae_eq`). Here `θ x` is the unique point `y` of the
-carrier of `Ψ` such that `Φ v x = Ψ v y` for almost every `v`.
+Let `μ` be an s-finite measure on a measurable space `X` such that the diagonal of `X × X` is
+measurable, for instance a standard Borel space. Let `Φ` and `Ψ` be conull flows on `(X, μ)` whose
+time-`t` maps agree almost everywhere for each `t`, the exceptional set depending on `t`. For
+instance `Φ` and `Ψ` may both realize the same family of maps
+(`TauCeti.exists_conullFlow_realization`). Then, after restriction to invariant measurable conull
+sets `s` and `s'`, the flows are conjugate by a measurable equivalence `θ : s ≃ᵐ s'` with `θ x = x`
+for almost every `x` (`TauCeti.ConullFlow.exists_measurableEquiv_of_forall_ae_eq`). Here `θ x` is
+the unique point `y` of the carrier of `Ψ` such that `Φ v x = Ψ v y` for almost every `v`.
 
 In general `θ` is not the identity on any invariant conull set: the two flows may differ at some
 time along every orbit. An example is the flow on `ℝ` of
@@ -135,11 +136,12 @@ private noncomputable def matchingEquiv (Φ Ψ : ConullFlow μ) : matched Φ Ψ 
   measurable_toFun := (measurable_matchingPoint Φ Ψ).subtype_mk
   measurable_invFun := (measurable_matchingPoint Ψ Φ).subtype_mk
 
-/-- **Uniqueness of flows defined almost everywhere.** If the time-`t` maps of two conull flows
-agree almost everywhere for each `t`, then the flows have invariant measurable conull sets `s` and
-`s'` in their carriers, and there is a measurable equivalence `θ : s ≃ᵐ s'` which fixes almost every
-point and intertwines the two flows. -/
-theorem exists_measurableEquiv_of_ae_eq [MeasurableEq X] [SFinite μ] {Φ Ψ : ConullFlow μ}
+/-- **Uniqueness of flows defined almost everywhere.** Let `μ` be s-finite and let the diagonal of
+`X × X` be measurable, for instance `X` standard Borel. If the time-`t` maps of two conull flows on
+`(X, μ)` agree almost everywhere for each `t`, then the flows have invariant measurable conull sets
+`s` and `s'` in their carriers, and there is a measurable equivalence `θ : s ≃ᵐ s'` which fixes
+almost every point and intertwines the two flows. -/
+theorem exists_measurableEquiv_of_forall_ae_eq [MeasurableEq X] [SFinite μ] {Φ Ψ : ConullFlow μ}
     (h : ∀ t, Φ.timeMap t =ᵐ[μ] Ψ.timeMap t) :
     ∃ (s s' : Set X) (θ : s ≃ᵐ s') (hs : ∀ t, MapsTo (Φ.timeMap t) s s),
       MeasurableSet s ∧ MeasurableSet s' ∧ μ sᶜ = 0 ∧ μ s'ᶜ = 0 ∧

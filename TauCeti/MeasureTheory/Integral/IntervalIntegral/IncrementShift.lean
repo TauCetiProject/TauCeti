@@ -19,10 +19,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 
 The primitive `t ↦ ∫ s in 0..t, f s` of a locally integrable function `f : ℝ → E` is a continuous
 path that starts at `0`, `TauCeti.BasedMap.primitive f hf : BasedMap ℝ E 0 0`. The increment shift
-of paths corresponds to the translation of functions (`TauCeti.BasedMap.vadd_primitive`), and the
-primitive determines the function up to equality almost everywhere
-(`TauCeti.BasedMap.primitive_eq_primitive_iff`). The primitives of a jointly measurable family of
-functions depend measurably on the parameter (`TauCeti.BasedMap.measurable_primitive`).
+of paths corresponds to the translation of functions (`TauCeti.BasedMap.vadd_primitive`). If `E` is
+complete, then the primitive determines the function up to equality almost everywhere
+(`TauCeti.BasedMap.primitive_eq_primitive_iff`). If `E` is second countable, then the primitives of
+a jointly measurable family of functions depend measurably on the parameter
+(`TauCeti.BasedMap.measurable_primitive`).
 -/
 
 public section
@@ -33,16 +34,11 @@ namespace TauCeti.BasedMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
 
-omit [NormedSpace ℝ E] in
-private theorem intervalIntegrable_of_locallyIntegrable (hf : LocallyIntegrable f) (a b : ℝ) :
-    IntervalIntegrable f volume a b :=
-  (hf.locallyIntegrableOn univ).intervalIntegrable (subset_univ _)
-
 /-- The primitive `t ↦ ∫ s in 0..t, f s` of a locally integrable function, as a path starting at
 `0`. -/
 noncomputable def primitive (f : ℝ → E) (hf : LocallyIntegrable f) : BasedMap ℝ E 0 0 :=
   ⟨⟨fun t ↦ ∫ s in 0..t, f s, intervalIntegral.continuous_primitive
-    (intervalIntegrable_of_locallyIntegrable hf) 0⟩, intervalIntegral.integral_same⟩
+    hf.intervalIntegrable 0⟩, intervalIntegral.integral_same⟩
 
 @[simp]
 theorem primitive_apply (hf : LocallyIntegrable f) (t : ℝ) :
@@ -53,18 +49,18 @@ theorem primitive_apply (hf : LocallyIntegrable f) (t : ℝ) :
 theorem vadd_primitive (hf : LocallyIntegrable f) (t : ℝ) :
     t +ᵥ primitive f hf = primitive (fun s ↦ f (s + t)) (locallyIntegrableOn_univ.1
       ((hf.locallyIntegrableOn univ).comp_add_right_of_mapsTo (mapsTo_univ _ _))) := by
-  have hi := intervalIntegrable_of_locallyIntegrable hf
+  have hi := hf.intervalIntegrable
   ext s
   rw [vadd_apply, primitive_apply, primitive_apply, primitive_apply,
     intervalIntegral.integral_interval_sub_left (hi _ _) (hi _ _),
     intervalIntegral.integral_comp_add_right, zero_add]
 
-/-- Two locally integrable functions have the same primitive exactly when they agree almost
-everywhere. -/
+/-- Two locally integrable functions with values in a Banach space have the same primitive exactly
+when they agree almost everywhere. -/
 theorem primitive_eq_primitive_iff [CompleteSpace E] (hf : LocallyIntegrable f)
     (hg : LocallyIntegrable g) : primitive f hf = primitive g hg ↔ f =ᵐ[volume] g := by
-  have hfi := intervalIntegrable_of_locallyIntegrable hf
-  have hgi := intervalIntegrable_of_locallyIntegrable hg
+  have hfi := hf.intervalIntegrable
+  have hgi := hg.intervalIntegrable
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hs (s : ℝ) : ∫ v in 0..s, f v = ∫ v in 0..s, g v := by
       rw [← primitive_apply hf, h, primitive_apply]
@@ -78,8 +74,8 @@ theorem primitive_eq_primitive_iff [CompleteSpace E] (hf : LocallyIntegrable f)
     rw [primitive_apply, primitive_apply]
     exact intervalIntegral.integral_congr_ae (h.mono fun _ hv _ ↦ hv)
 
-/-- The primitives of a jointly measurable family of locally integrable functions form a measurable
-family of paths. -/
+/-- The primitives of a jointly measurable family of locally integrable functions, with values in a
+second countable normed space, form a measurable family of paths. -/
 theorem measurable_primitive {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [BorelSpace E]
     [SecondCountableTopology E] {F : Ω → ℝ → E} (hF : Measurable (uncurry F))
     (hFi : ∀ ω, LocallyIntegrable (F ω)) : Measurable fun ω ↦ primitive (F ω) (hFi ω) := by

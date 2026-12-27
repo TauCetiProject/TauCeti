@@ -7,12 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Arctan
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.MeasureTheory.Constructions.Polish.RealInjection
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IncrementShift
 
 /-!
@@ -28,7 +26,7 @@ defined only almost everywhere.
 
 The space `C` constructed here is the space of continuous paths `ω : ℝ → ℝ` with `ω 0 = 0`, with the
 increment shift `(t +ᵥ ω) s = ω (s + t) - ω t`, and `J x` is the primitive of `v ↦ i (γ x v)` for a
-bounded measurable injection `i : Z → ℝ`.
+bounded measurable injection `i : Z → ℝ` (`TauCeti.exists_measurable_injective_norm_le`).
 -/
 
 public section
@@ -36,17 +34,6 @@ public section
 open MeasureTheory Set Function
 
 namespace TauCeti
-
-/-- A countably separated measurable space has a bounded measurable injection to `ℝ`. -/
-private theorem exists_measurable_injective_norm_le (Z : Type*) [MeasurableSpace Z]
-    [MeasurableSpace.CountablySeparated Z] :
-    ∃ i : Z → ℝ, Measurable i ∧ Injective i ∧ ∃ c, ∀ z, ‖i z‖ ≤ c := by
-  obtain ⟨f, hfm, hfi⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated Z
-  refine ⟨fun z ↦ Real.arctan (embeddingReal (ℕ → Bool) (f z)),
-    Real.measurable_arctan.comp ((measurable_embeddingReal _).comp hfm),
-    Real.arctan_injective.comp ((measurableEmbedding_embeddingReal _).injective.comp hfi),
-    Real.pi / 2, fun z ↦ ?_⟩
-  exact (abs_lt.2 ⟨Real.neg_pi_div_two_lt_arctan _, Real.arctan_lt_pi_div_two _⟩).le
 
 /-- A jointly measurable family of curves in a countably separated measurable space is encoded, up
 to equality almost everywhere, by a measurable map `J` to a standard Borel space with a measurable
