@@ -270,6 +270,14 @@ theorem collarDiffeomorph_apply_succ (n : ℕ) {k : WithTop ℕ∞}
     (collarDiffeomorph (k := k) n p).val i.succ = p.1 i := by
   exact collarAmbientEquiv_apply_succ n p.1 p.2.val i
 
+/-- The boundary projection of the collar diffeomorphism is the first product coordinate. -/
+@[simp]
+theorem boundaryProj_collarDiffeomorph (n : ℕ) {k : WithTop ℕ∞}
+    (p : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
+    boundaryProj n (collarDiffeomorph (k := k) n p) = p.1 := by
+  ext i
+  simp
+
 /-- The boundary component of the inverse collar diffeomorphism is the boundary projection. -/
 @[simp]
 theorem collarDiffeomorph_symm_apply_fst (n : ℕ) {k : WithTop ℕ∞}
