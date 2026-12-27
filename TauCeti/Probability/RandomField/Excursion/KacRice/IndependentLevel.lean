@@ -129,7 +129,7 @@ theorem lintegral_encard_levelSet_eq_of_indepFun {P : Measure Ω} [IsFiniteMeasu
   have hFx (s : E) : Measurable (F s) := hF.comp measurable_prodMk_left
   have hD := (ContinuousLinearMap.continuous_det.comp_aestronglyMeasurable
     (aestronglyMeasurable_fderiv_of_ae_differentiableAt (μ := P.map X)
-      (f := fun x s ↦ F s x) (fun s ↦ (hFx s).aestronglyMeasurable)
+      (f := fun x s ↦ F s x) (.of_forall fun s ↦ (hFx s).aestronglyMeasurable)
       (hd.mono fun x hx ↦ hx t ht))).aemeasurable
   exact lintegral_map' ((continuous_abs.measurable.comp_aemeasurable hD).ennreal_ofReal.mul
     (hp.comp (hFx t)).aemeasurable) hX
