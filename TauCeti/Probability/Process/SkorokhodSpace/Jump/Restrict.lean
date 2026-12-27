@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Jump.PointMeasure
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Topology.Order.Cadlag
@@ -222,16 +223,15 @@ end Topological
 
 section Normed
 
-variable {F : Type*} [NormedAddCommGroup F]
-
 /-- Up to time `t`, a càdlàg path has finitely many jumps in a set at positive distance from `0`, so
 every function is integrable over them. -/
 theorem integrableOn_jumpPointMeasure [SeminormedAddCommGroup E] [MeasurableSingletonClass E]
-    (x : Cadlag E) {U : Set E} (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) (t : ℝ≥0)
-    (g : ℝ≥0 × E → F) : IntegrableOn g (Ioc 0 t ×ˢ U) x.jumpPointMeasure := by
+    {F : Type*} [SeminormedAddCommGroup F] (x : Cadlag E) {U : Set E} (hU : MeasurableSet U)
+    (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) (t : ℝ≥0) (g : ℝ≥0 × E → F) :
+    IntegrableOn g (Ioc 0 t ×ˢ U) x.jumpPointMeasure := by
   classical
+  have h0 := zero_notMem_of_forall_le_norm hU0
   obtain ⟨ε, hε, hU0⟩ := hU0
-  have h0 : (0 : E) ∉ U := fun h ↦ (hU0 0 h).not_gt (by simpa using hε)
   set T : Set ℝ≥0 := {s | s ≤ t ∧ ε / 2 < dist (leftLim x s) (x s)}
   have hT : T.Finite := x.isCadlag.finite_setOf_dist_leftLim_gt (half_pos hε) t
   -- The jumps in `U` up to time `t` occur at the times of `T`.
@@ -256,8 +256,8 @@ theorem integrableOn_jumpPointMeasure [SeminormedAddCommGroup E] [MeasurableSing
 /-- The integral of a strongly measurable function over a measurable set against the jump point
 measure is a strongly measurable function of the path. -/
 theorem stronglyMeasurable_setIntegral_jumpPointMeasure [NormedAddCommGroup E] [BorelSpace E]
-    [SecondCountableTopology E] [NormedSpace ℝ F] {g : ℝ≥0 × E → F} (hg : StronglyMeasurable g)
-    {S : Set (ℝ≥0 × E)} (hS : MeasurableSet S) :
+    [SecondCountableTopology E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : ℝ≥0 × E → F} (hg : StronglyMeasurable g) {S : Set (ℝ≥0 × E)} (hS : MeasurableSet S) :
     StronglyMeasurable fun x : Cadlag E ↦ ∫ p in S, g p ∂x.jumpPointMeasure :=
   hg.setIntegral_measure measurable_jumpPointMeasure hS
 

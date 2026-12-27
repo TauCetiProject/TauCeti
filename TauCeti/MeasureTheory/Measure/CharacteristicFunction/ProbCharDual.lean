@@ -16,9 +16,8 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 For a continuous linear form `L` on a real normed space, Mathlib's
 `BoundedContinuousFunction.probCharDual L` is the character `x ↦ exp (i L x)`, whose integral
 against a measure is the characteristic function of the measure at `L`. This file gives its algebra
-as a function of `x`: it has modulus `1`, it turns sums into products, and so it turns the increment
-of a sequence into the product of the characters of its successive increments. A character of a
-random variable is integrable for a finite measure.
+as a function of `x`: it has modulus `1` and it turns sums into products. A character of a random
+variable is integrable for a finite measure.
 
 If a process is continuous in probability along a compact set of times, then the characters of its
 increments are close to `1` in `L¹`, uniformly over the pairs of nearby times in this set
@@ -61,14 +60,6 @@ theorem norm_probCharDual_apply_sub_apply (L : StrongDual ℝ E) (x y : E) :
     rw [mul_sub, mul_one, ← probCharDual_apply_add, add_sub_cancel]
   rw [h, norm_mul, norm_probCharDual_apply, one_mul]
 
-/-- The character of the increment of a sequence is the product of the characters of its successive
-increments. -/
-theorem prod_range_probCharDual_apply_sub (L : StrongDual ℝ E) (z : ℕ → E) (n : ℕ) :
-    ∏ i ∈ Finset.range n, probCharDual L (z (i + 1) - z i) = probCharDual L (z n - z 0) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.prod_range_succ, ih, ← probCharDual_apply_add]; congr 1; abel
-
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {Ω : Type*} {mΩ : MeasurableSpace Ω}
   {P : Measure Ω} [IsFiniteMeasure P] {Z : Ω → E}
 
@@ -90,7 +81,7 @@ open BoundedContinuousFunction in
 the characters of its increments between nearby times of `K` are uniformly close to `1` in `L¹`. -/
 theorem IsCompact.exists_pos_integral_norm_probCharDual_sub_one_lt {T E Ω : Type*}
     [PseudoMetricSpace T] [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [SecondCountableTopology E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [OpensMeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [IsFiniteMeasure P] {K : Set T} (hK : IsCompact K) {Y : T → Ω → E}
     (hY : ∀ t, AEMeasurable (Y t) P) (hYc : ∀ t ∈ K, TendstoInMeasure P Y (𝓝[K] t) (Y t))
     (L : StrongDual ℝ E) {η : ℝ} (hη : 0 < η) :
@@ -111,8 +102,8 @@ theorem IsCompact.exists_pos_integral_norm_probCharDual_sub_one_lt {T E Ω : Typ
     rw [← integral_zero Ω ℝ (μ := P)]
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ 2) (fun n ↦ ?_) (integrable_const _)
       (fun n ↦ .of_forall fun ω ↦ ?_) ?_
-    · exact (integrable_norm_probCharDual_comp_sub_one L
-        ((hY _).sub (hY _))).aestronglyMeasurable
+    · simp only [← norm_probCharDual_apply_sub_apply]
+      exact ((hi _).sub (hi _)).norm.aestronglyMeasurable
     · simpa using norm_probCharDual_apply_sub_one_le L _
     · filter_upwards [hms] with ω hω
       have := ((probCharDual L).continuous.tendsto _).comp (hω.sub_const (Y t ω))

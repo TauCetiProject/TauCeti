@@ -11,11 +11,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 # The covariance of two functions close to constants
 
 For a probability measure, `∫ f g - (∫ f) (∫ g)` does not change when constants `a` and `b` are
-subtracted from `f` and `g`. It is therefore at most
+subtracted from `f` and `g`. Its norm is therefore at most
 `∫ ‖f - a‖ ‖g - b‖ + (∫ ‖f - a‖) (∫ ‖g - b‖)`
-(`MeasureTheory.Integrable.norm_integral_mul_sub_mul_integral_le`), which is small when one of the
-functions is close to a constant. The functions take values in `ℝ` or `ℂ`, and the product `f g` is
-taken without a conjugate.
+(`MeasureTheory.Integrable.norm_integral_mul_sub_mul_integral_le`). For instance, if
+`‖g - b‖ ≤ C` almost everywhere, this bound is at most `2 C ∫ ‖f - a‖`, which is small when `f` is
+close to `a` in `L¹`. The functions take values in `ℝ` or `ℂ`, and the product `f g` is taken
+without a conjugate.
 -/
 
 public section

@@ -256,13 +256,13 @@ the increment of `Y` is independent of that of `J`, then the paths of `Y` and `J
 independent. -/
 theorem HasIndepIncrements.indepFun_of_indepFun_sub {F : Type*} [MeasurableSpace F]
     [AddCommGroup F] [MeasurableSub₂ F] {Y : T → Ω → E} {J : T → Ω → F}
-    (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P) (hY : ∀ t, Measurable (Y t))
-    (hJ : ∀ t, Measurable (J t)) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hJ0 : ∀ᵐ ω ∂P, J ⊥ ω = 0)
+    (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P) (hY : ∀ t, AEMeasurable (Y t) P)
+    (hJ : ∀ t, AEMeasurable (J t) P) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hJ0 : ∀ᵐ ω ∂P, J ⊥ ω = 0)
     (h : ∀ s t, s ≤ t → IndepFun (fun ω ↦ Y t ω - Y s ω) (fun ω ↦ J t ω - J s ω) P) :
     IndepFun (fun ω t ↦ Y t ω) (fun ω t ↦ J t ω) P := by
   classical
   have := hYJ.isProbabilityMeasure
-  refine IndepFun.process_indepFun_process hY hJ fun I I' ↦ ?_
+  refine IndepFun.process_indepFun_process₀ hY hJ fun I I' ↦ ?_
   -- Sort `⊥` and the finitely many times involved into one monotone sequence `τ`.
   let K : Finset T := insert ⊥ (I ∪ I')
   obtain ⟨τ, hτ, -, -, hτK, -, -⟩ := K.exists_strictMonoOn_Iic_surj ⟨⊥, Finset.mem_insert_self _ _⟩
@@ -272,8 +272,8 @@ theorem HasIndepIncrements.indepFun_of_indepFun_sub {F : Type*} [MeasurableSpace
   have hτ0 : τ 0 = ⊥ := le_bot_iff.1 <|
     (hτ (Nat.zero_le (k ⊥))).trans_eq (hk _ (Finset.mem_insert_self _ _))
   -- The two families of increments along `τ` are independent, and the values are partial sums.
-  have hsub := iIndepFun.indepFun_pi_of_indepFun (fun i ↦ ((hY _).sub (hY _)).aemeasurable)
-    (fun i ↦ ((hJ _).sub (hJ _)).aemeasurable) (hYJ.nat hτ)
+  have hsub := iIndepFun.indepFun_pi_of_indepFun (fun i ↦ (hY _).sub (hY _))
+    (fun i ↦ (hJ _).sub (hJ _)) (hYJ.nat hτ)
     fun i ↦ h (τ i) (τ (i + 1)) (hτ i.le_succ)
   refine (hsub.comp (φ := fun z (i : I) ↦ ∑ j ∈ Finset.range (k i), z j)
     (ψ := fun z (i : I') ↦ ∑ j ∈ Finset.range (k i), z j)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.Basic
 import Mathlib.Topology.UrysohnsBounded
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -75,23 +76,18 @@ variable {Ω : Type*}
 
 section Path
 
-variable {E : Type*} [NormedAddCommGroup E] {U : Set E}
-
-private theorem zero_notMem (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) : (0 : E) ∉ U := by
-  obtain ⟨ε, hε, h⟩ := hU0
-  exact fun h0 ↦ (h 0 h0).not_gt (by simpa using hε)
-
-variable [MeasurableSpace E] [MeasurableSingletonClass E] {X : ℝ≥0 → Ω → E} {ω : Ω}
-
 /-- Up to time `t` a path has finitely many jumps in a set at positive distance from `0`, so every
 function is integrable over them against the jump measure. -/
-theorem integrableOn_levyJumpMeasure (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖)
-    {F : Type*} [NormedAddCommGroup F] (t : ℝ≥0) (g : ℝ≥0 × E → F) :
+theorem integrableOn_levyJumpMeasure {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
+    [MeasurableSingletonClass E] {X : ℝ≥0 → Ω → E} {ω : Ω} {U : Set E} (hU : MeasurableSet U)
+    (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) {F : Type*} [SeminormedAddCommGroup F] (t : ℝ≥0)
+    (g : ℝ≥0 × E → F) :
     IntegrableOn g (Ioc 0 t ×ˢ U) (levyJumpMeasure X ω) := by
   rw [levyJumpMeasure_def]
   exact Cadlag.integrableOn_jumpPointMeasure _ hU hU0 t g
 
-variable [NormedSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [MeasurableSingletonClass E] {X : ℝ≥0 → Ω → E} {ω : Ω} {U : Set E}
 
 /-- The integral of the marks in a set at positive distance from `0` against the jump measure up to
 time `t` is a càdlàg function of `t`. -/
@@ -117,7 +113,7 @@ theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_sub_leftLim (hc : IsCadlag f
         leftLim (fun t ↦ ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) s =
       U.indicator id (X s ω - leftLim (fun t ↦ X t ω) s) := by
   simp only [hc.levyJumpMeasure_eq_jumpPointMeasure]
-  exact Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU (zero_notMem hU0)
+  exact Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU (zero_notMem_of_forall_le_norm hU0)
     (Cadlag.integrableOn_jumpPointMeasure _ hU hU0 s _)
 
 /-- The jump measure of the sum of the jumps of `X` in `U` is the jump measure of `X` restricted to
@@ -277,7 +273,7 @@ private theorem tendstoInMeasure_setIntegral_levyJumpMeasure (hX : IsLevyProcess
   have hJ := isCadlag_setIntegral_levyJumpMeasure (X := X) (ω := ω) hU hU0
   refine Tendsto.comp (hJ.inseparable_leftLim_iff.1 (.of_eq (sub_eq_zero.1 ?_).symm)).tendsto hu
   rw [(hc ω).setIntegral_levyJumpMeasure_sub_leftLim hU hU0, hω, sub_self,
-    indicator_of_notMem (zero_notMem hU0)]
+    indicator_of_notMem (zero_notMem_of_forall_le_norm hU0)]
 
 /-- Every linear combination of `X` and the sum of its jumps in `U` is a Lévy process. -/
 private theorem isLevyProcess_clm_comp_prodMk (hX : IsLevyProcess X P)
@@ -384,7 +380,8 @@ theorem indepFun_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
     ContinuousLinearMap.coe_snd'] at hYJ
   refine (hYJ.indepFun_of_disjoint_jumps
     (C := fun t ω ↦ ∫ _ in Ioc 0 t ×ˢ U, (1 : ℝ) ∂levyJumpMeasure X ω)
-    hY.measurable hJ.measurable hY.ae_eval_zero hJ.ae_eval_zero hY.tendstoInMeasure hY.ae_isCadlag
+    (fun t ↦ (hY.measurable t).aemeasurable) (fun t ↦ (hJ.measurable t).aemeasurable)
+    hY.ae_eval_zero hJ.ae_eval_zero hY.tendstoInMeasure hY.ae_isCadlag
     (.of_forall fun ω ↦ isCadlag_setIntegral_Ioc_prod hU (h1 ω)) (fun t ↦ ?_)
     (.of_forall fun ω s t hst ↦ ⟨?_, setIntegral_one_levyJumpMeasure_add_one_le (hc ω) hU hU0 hst⟩)
     (.of_forall fun ω s ↦ ?_)).symm
@@ -397,7 +394,8 @@ theorem indepFun_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
       exact .inl (sub_eq_zero.1 h).symm
     · have h1 := h1 ω s
       simp only [(hc ω).levyJumpMeasure_eq_jumpPointMeasure] at h1 ⊢
-      have h := Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU (zero_notMem hU0) h1
+      have h := Cadlag.setIntegral_jumpPointMeasure_sub_leftLim _ hU
+        (zero_notMem_of_forall_le_norm hU0) h1
       exact .inr (sub_eq_zero.1 (h.trans (indicator_of_notMem hs _))).symm
 
 /-- **The jumps in a set away from `0` split off independently.** For `U` at positive distance from

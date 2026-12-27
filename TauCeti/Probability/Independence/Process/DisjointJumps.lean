@@ -11,11 +11,11 @@ public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Probability.Independence.CharacteristicFunction
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.MeasureTheory.Integral.Bochner.CenteredProduct
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ProbCharDual
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.GridSum
 
@@ -70,7 +70,7 @@ continuity in probability, and the factors `E‖g_i - 1‖` add up to at most a 
 
 public section
 
-open BoundedContinuousFunction Filter Function MeasureTheory Set
+open BoundedContinuousFunction Filter Function MeasureTheory NNReal Set
 open scoped NNReal Topology
 
 namespace ProbabilityTheory
@@ -105,27 +105,6 @@ private theorem continuous_cutoff : Continuous cutoff := by
   unfold cutoff
   fun_prop
 
-/-- The grid points `a + i (b - a) / n` of `[a, b]`. -/
-private noncomputable def gridPoint (a b : ℝ≥0) (n i : ℕ) : ℝ≥0 := a + i * ((b - a) / n)
-
-private theorem monotone_gridPoint (a b : ℝ≥0) (n : ℕ) : Monotone (gridPoint a b n) :=
-  fun i j hij ↦ by unfold gridPoint; gcongr
-
-private theorem gridPoint_zero (a b : ℝ≥0) (n : ℕ) : gridPoint a b n 0 = a := by
-  simp [gridPoint]
-
-private theorem gridPoint_self {a b : ℝ≥0} (hab : a ≤ b) {n : ℕ} (hn : n ≠ 0) :
-    gridPoint a b n n = b := by
-  have : (n : ℝ≥0) ≠ 0 := by exact_mod_cast hn
-  rw [gridPoint, mul_div_cancel₀ _ this, add_tsub_cancel_of_le hab]
-
-private theorem dist_gridPoint_succ (a b : ℝ≥0) (n i : ℕ) :
-    dist (gridPoint a b n i) (gridPoint a b n (i + 1)) = ((b - a : ℝ≥0) : ℝ) / n := by
-  rw [NNReal.dist_eq, gridPoint, gridPoint, abs_sub_comm]
-  push_cast
-  rw [add_sub_add_left_eq_sub, ← sub_mul, add_sub_cancel_left, one_mul,
-    abs_of_nonneg (by positivity)]
-
 omit [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] in
 /-- Along a càdlàg path of `(Y, C)` without common jumps, the sums of the products of
 `‖exp (i u (ΔY)) - 1‖` with the cutoff of `ΔC` over the cells of the uniform grids of `[a, b]`
@@ -134,8 +113,8 @@ private theorem tendsto_sum_norm_mul_cutoff {y : ℝ≥0 → E} {c : ℝ≥0 →
     (hc : IsCadlag c) (hdisj : ∀ s, leftLim y s = y s ∨ leftLim c s = c s)
     (u : StrongDual ℝ E) {a b : ℝ≥0} (hab : a ≤ b) :
     Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n,
-      ‖probCharDual u (y (gridPoint a b n (i + 1)) - y (gridPoint a b n i)) - 1‖ *
-        cutoff (c (gridPoint a b n (i + 1)) - c (gridPoint a b n i))) atTop (𝓝 0) := by
+      ‖probCharDual u (y (uniformGrid a b n (i + 1)) - y (uniformGrid a b n i)) - 1‖ *
+        cutoff (c (uniformGrid a b n (i + 1)) - c (uniformGrid a b n i))) atTop (𝓝 0) := by
   have hx : IsCadlag fun t ↦ (y t, c t) := hy.continuous_comp₂ hc (φ := Prod.mk) (by fun_prop)
   let f : E × ℝ → ℝ := fun p ↦ ‖probCharDual u p.1 - 1‖ * cutoff p.2
   have hf : Continuous f :=
@@ -146,7 +125,7 @@ private theorem tendsto_sum_norm_mul_cutoff {y : ℝ≥0 → E} {c : ℝ≥0 →
     simp [f, cutoff_eq_zero this]
   have h := hx.tendsto_sum_grid hf one_half_pos hf0 hab
   rw [finsum_mem_congr (g := fun _ ↦ 0) rfl fun s _ ↦ ?_, finsum_mem_zero] at h
-  · simpa [gridPoint] using h
+  · simpa [uniformGrid_def] using h
   · rw [hy.leftLim_continuous_comp₂ hc (φ := Prod.mk) (by fun_prop)]
     rcases hdisj s with h | h
     · simp [f, h, probCharDual_apply_zero]
@@ -168,25 +147,26 @@ private theorem norm_probCharDual_sub_one_le_cutoff (v : StrongDual ℝ F) {x y 
 /-- The expected sums of the products `‖exp (i u (ΔY)) - 1‖ ‖exp (i v (ΔJ)) - 1‖` over the cells
 of the uniform grids of `[a, b]` tend to `0`. -/
 private theorem tendsto_sum_integral_norm_mul_norm [IsProbabilityMeasure P]
-    (hY : ∀ t, Measurable (Y t)) (hJ : ∀ t, Measurable (J t))
+    (hY : ∀ t, AEMeasurable (Y t) P) (hJ : ∀ t, AEMeasurable (J t) P)
     (hYcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ Y t ω) (hCcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ C t ω)
     (hCint : ∀ t, Integrable (C t) P) (hCJ : Counts J C P)
     (hdisj : ∀ᵐ ω ∂P, ∀ s, leftLim (fun t ↦ Y t ω) s = Y s ω ∨ leftLim (fun t ↦ C t ω) s = C s ω)
     (u : StrongDual ℝ E) (v : StrongDual ℝ F) {a b : ℝ≥0} (hab : a ≤ b) :
     Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n,
-      ∫ ω, ‖probCharDual u (Y (gridPoint a b n (i + 1)) ω - Y (gridPoint a b n i) ω) - 1‖ *
-        ‖probCharDual v (J (gridPoint a b n (i + 1)) ω - J (gridPoint a b n i) ω) - 1‖ ∂P)
+      ∫ ω, ‖probCharDual u (Y (uniformGrid a b n (i + 1)) ω - Y (uniformGrid a b n i) ω) - 1‖ *
+        ‖probCharDual v (J (uniformGrid a b n (i + 1)) ω - J (uniformGrid a b n i) ω) - 1‖ ∂P)
       atTop (𝓝 0) := by
   have hmY (s t : ℝ≥0) := (integrable_norm_probCharDual_comp_sub_one (P := P) u
-    ((hY t).sub (hY s)).aemeasurable).aestronglyMeasurable
+    ((hY t).sub (hY s))).aestronglyMeasurable
   have hmJ (s t : ℝ≥0) := (integrable_norm_probCharDual_comp_sub_one (P := P) v
-    ((hJ t).sub (hJ s)).aemeasurable).aestronglyMeasurable
+    ((hJ t).sub (hJ s))).aestronglyMeasurable
   have hint (s t : ℝ≥0) : Integrable (fun ω ↦ ‖probCharDual u (Y t ω - Y s ω) - 1‖ *
       ‖probCharDual v (J t ω - J s ω) - 1‖) P :=
     .of_bound ((hmY s t).mul (hmJ s t)) (2 * 2) (.of_forall fun ω ↦ by
       rw [norm_mul, norm_norm, norm_norm]
       gcongr <;> exact norm_probCharDual_apply_sub_one_le _ _)
-  simp only [← integral_finsetSum _ fun i _ ↦ hint (gridPoint a b _ i) (gridPoint a b _ (i + 1))]
+  simp only [← integral_finsetSum _ fun i _ ↦
+    hint (uniformGrid a b _ i) (uniformGrid a b _ (i + 1))]
   rw [← integral_zero Ω ℝ (μ := P)]
   refine tendsto_integral_of_dominated_convergence (fun ω ↦ 2 * 2 * (C b ω - C a ω))
     (fun n ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hmY _ _).mul (hmJ _ _))
@@ -196,11 +176,11 @@ private theorem tendsto_sum_integral_norm_mul_norm [IsProbabilityMeasure P]
     rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)]
     rcases eq_or_ne n 0 with rfl | hn
     · simpa using (hω a b hab).1
-    have hsum := Finset.sum_range_sub (fun i ↦ C (gridPoint a b n i) ω) n
-    rw [gridPoint_self hab hn, gridPoint_zero] at hsum
+    have hsum := Finset.sum_range_sub (fun i ↦ C (uniformGrid a b n i) ω) n
+    rw [uniformGrid_self hab hn, uniformGrid_zero] at hsum
     rw [← hsum, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    obtain ⟨h₁, h₂⟩ := hω _ _ (monotone_gridPoint a b n i.le_succ)
+    obtain ⟨h₁, h₂⟩ := hω _ _ (monotone_uniformGrid a b n i.le_succ)
     rw [mul_assoc]
     gcongr
     · exact norm_probCharDual_apply_sub_one_le _ _
@@ -213,25 +193,26 @@ private theorem tendsto_sum_integral_norm_mul_norm [IsProbabilityMeasure P]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [mul_left_comm]
     gcongr
-    exact norm_probCharDual_sub_one_le_cutoff v (h₃ _ _ (monotone_gridPoint a b n i.le_succ)).2
+    exact norm_probCharDual_sub_one_le_cutoff v (h₃ _ _ (monotone_uniformGrid a b n i.le_succ)).2
 
+omit [SecondCountableTopology E] in
 /-- The sums over the cells of the uniform grids of `[a, b]` of the products of the expectations
 `E ‖exp (i u (ΔY)) - 1‖` and `E ‖exp (i v (ΔJ)) - 1‖` tend to `0`. -/
 private theorem tendsto_sum_integral_norm_mul_integral_norm [IsProbabilityMeasure P]
-    (hY : ∀ t, Measurable (Y t)) (hJ : ∀ t, Measurable (J t))
+    (hY : ∀ t, AEMeasurable (Y t) P) (hJ : ∀ t, AEMeasurable (J t) P)
     (hYc : ∀ t, TendstoInMeasure P Y (𝓝 t) (Y t))
     (hCint : ∀ t, Integrable (C t) P) (hCJ : Counts J C P)
     (u : StrongDual ℝ E) (v : StrongDual ℝ F) {a b : ℝ≥0} (hab : a ≤ b) :
     Tendsto (fun n : ℕ ↦ ∑ i ∈ Finset.range n,
-      (∫ ω, ‖probCharDual u (Y (gridPoint a b n (i + 1)) ω - Y (gridPoint a b n i) ω) - 1‖ ∂P) *
-        ∫ ω, ‖probCharDual v (J (gridPoint a b n (i + 1)) ω - J (gridPoint a b n i) ω) - 1‖ ∂P)
+      (∫ ω, ‖probCharDual u (Y (uniformGrid a b n (i + 1)) ω - Y (uniformGrid a b n i) ω) - 1‖ ∂P) *
+        ∫ ω, ‖probCharDual v (J (uniformGrid a b n (i + 1)) ω - J (uniformGrid a b n i) ω) - 1‖ ∂P)
       atTop (𝓝 0) := by
   -- The second factors are bounded by the expected increments of `C`, which telescope.
   have hJC (s t : ℝ≥0) (hst : s ≤ t) :
       ∫ ω, ‖probCharDual v (J t ω - J s ω) - 1‖ ∂P ≤ 2 * (∫ ω, C t ω ∂P - ∫ ω, C s ω ∂P) := by
     rw [← integral_sub (hCint t) (hCint s), ← integral_const_mul]
     refine integral_mono_ae
-      (integrable_norm_probCharDual_comp_sub_one v ((hJ t).sub (hJ s)).aemeasurable)
+      (integrable_norm_probCharDual_comp_sub_one v ((hJ t).sub (hJ s)))
       (((hCint t).sub (hCint s)).const_mul 2) ?_
     filter_upwards [hCJ] with ω hω
     exact (norm_probCharDual_sub_one_le_cutoff v (hω s t hst).2).trans
@@ -240,33 +221,54 @@ private theorem tendsto_sum_integral_norm_mul_integral_norm [IsProbabilityMeasur
   have hK : 0 ≤ K := (integral_nonneg fun _ ↦ norm_nonneg _).trans (hJC a b hab)
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   obtain ⟨δ, hδ, h⟩ := isCompact_Icc.exists_pos_integral_norm_probCharDual_sub_one_lt (K := Icc 0 b)
-    (fun t ↦ (hY t).aemeasurable) (fun t _ η hη ↦ (hYc t η hη).mono_left nhdsWithin_le_nhds) u
+    hY (fun t _ η hη ↦ (hYc t η hη).mono_left nhdsWithin_le_nhds) u
     (show 0 < ε / (K + 1) by positivity)
   filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat ((b - a : ℝ≥0) : ℝ)).eventually
     (gt_mem_nhds hδ), eventually_ne_atTop 0] with n hn hn0
-  have hle (i : ℕ) (hi : i ≤ n) : gridPoint a b n i ≤ b :=
-    (monotone_gridPoint a b n hi).trans_eq (gridPoint_self hab hn0)
+  have hle (i : ℕ) (hi : i ≤ n) : uniformGrid a b n i ≤ b :=
+    (monotone_uniformGrid a b n hi).trans_eq (uniformGrid_self hab hn0)
   rw [Real.dist_0_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ mul_nonneg
     (integral_nonneg fun _ ↦ norm_nonneg _) (integral_nonneg fun _ ↦ norm_nonneg _))]
-  calc _ ≤ ∑ i ∈ Finset.range n, ε / (K + 1) * (2 * (∫ ω, C (gridPoint a b n (i + 1)) ω ∂P -
-        ∫ ω, C (gridPoint a b n i) ω ∂P)) := by
+  calc _ ≤ ∑ i ∈ Finset.range n, ε / (K + 1) * (2 * (∫ ω, C (uniformGrid a b n (i + 1)) ω ∂P -
+        ∫ ω, C (uniformGrid a b n i) ω ∂P)) := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have hi := Finset.mem_range.1 hi
         gcongr
-        · exact (h _ ⟨zero_le, hle i hi.le⟩ _ ⟨zero_le, hle _ hi⟩ (by rwa [dist_gridPoint_succ])).le
-        · exact hJC _ _ (monotone_gridPoint a b n i.le_succ)
+        · exact (h _ ⟨zero_le, hle i hi.le⟩ _ ⟨zero_le, hle _ hi⟩
+            (by rwa [dist_comm, dist_uniformGrid_succ])).le
+        · exact hJC _ _ (monotone_uniformGrid a b n i.le_succ)
     _ = ε / (K + 1) * K := by
         rw [← Finset.mul_sum, ← Finset.mul_sum,
-          Finset.sum_range_sub (fun i ↦ ∫ ω, C (gridPoint a b n i) ω ∂P), gridPoint_self hab hn0,
-          gridPoint_zero]
+          Finset.sum_range_sub (fun i ↦ ∫ ω, C (uniformGrid a b n i) ω ∂P),
+          uniformGrid_self hab hn0, uniformGrid_zero]
     _ < ε := by
         rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
         nlinarith
 
+/-- Along a nondecreasing sequence of times, the joint characteristic function of the increments of
+`Y` and `J` between the first and the last time is the product of those over the cells. -/
+private theorem integral_probCharDual_mul_eq_prod
+    (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P)
+    (hY : ∀ t, AEMeasurable (Y t) P) (hJ : ∀ t, AEMeasurable (J t) P) {τ : ℕ → ℝ≥0}
+    (hτ : Monotone τ) (n : ℕ) (u : StrongDual ℝ E) (v : StrongDual ℝ F) :
+    ∫ ω, probCharDual u (Y (τ n) ω - Y (τ 0) ω) * probCharDual v (J (τ n) ω - J (τ 0) ω) ∂P =
+      ∏ i ∈ Finset.range n, ∫ ω, probCharDual u (Y (τ (i + 1)) ω - Y (τ i) ω) *
+        probCharDual v (J (τ (i + 1)) ω - J (τ i) ω) ∂P := by
+  have hD (s t : ℝ≥0) : AEMeasurable (fun ω ↦ (Y t ω, J t ω) - (Y s ω, J s ω)) P :=
+    ((hY t).prodMk (hJ t)).sub ((hY s).prodMk (hJ s))
+  have h (s t : ℝ≥0) : charFunDual (P.map fun ω ↦ (Y t ω, J t ω) - (Y s ω, J s ω)) (u.coprod v) =
+      ∫ ω, probCharDual u (Y t ω - Y s ω) * probCharDual v (J t ω - J s ω) ∂P := by
+    rw [charFunDual, integral_map (hD s t) (probCharDual _).continuous.aestronglyMeasurable]
+    simp [probCharDual_apply, add_mul, Complex.exp_add]
+  have hprod := ((hYJ.nat hτ).restrict (Finset.range n)).charFunDual_map_fun_finsetSum_eq_prod
+    fun i _ ↦ hD (τ i) (τ (i + 1))
+  rw [funext fun ω ↦ Finset.sum_range_sub (fun i ↦ (Y (τ i) ω, J (τ i) ω)) n] at hprod
+  simpa only [Finset.prod_apply, h] using congrFun hprod (u.coprod v)
+
 /-- The joint characteristic function of the increments of `Y` and `J` over `[a, b]` is the product
 of the characteristic functions. -/
 private theorem integral_probCharDual_mul (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P)
-    (hY : ∀ t, Measurable (Y t)) (hJ : ∀ t, Measurable (J t))
+    (hY : ∀ t, AEMeasurable (Y t) P) (hJ : ∀ t, AEMeasurable (J t) P)
     (hYc : ∀ t, TendstoInMeasure P Y (𝓝 t) (Y t))
     (hYcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ Y t ω) (hCcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ C t ω)
     (hCint : ∀ t, Integrable (C t) P) (hCJ : Counts J C P)
@@ -275,8 +277,8 @@ private theorem integral_probCharDual_mul (hYJ : HasIndepIncrements (fun t ω �
     ∫ ω, probCharDual u (Y b ω - Y a ω) * probCharDual v (J b ω - J a ω) ∂P =
       (∫ ω, probCharDual u (Y b ω - Y a ω) ∂P) * ∫ ω, probCharDual v (J b ω - J a ω) ∂P := by
   have := hYJ.isProbabilityMeasure
-  have hiY (s t : ℝ≥0) := integrable_probCharDual_comp (P := P) u ((hY t).sub (hY s)).aemeasurable
-  have hiJ (s t : ℝ≥0) := integrable_probCharDual_comp (P := P) v ((hJ t).sub (hJ s)).aemeasurable
+  have hiY (s t : ℝ≥0) := integrable_probCharDual_comp (P := P) u ((hY t).sub (hY s))
+  have hiJ (s t : ℝ≥0) := integrable_probCharDual_comp (P := P) v ((hJ t).sub (hJ s))
   have hiYJ (s t : ℝ≥0) : Integrable (fun ω ↦ probCharDual u (Y t ω - Y s ω) *
       probCharDual v (J t ω - J s ω)) P :=
     .of_bound ((hiY s t).aestronglyMeasurable.mul (hiJ s t).aestronglyMeasurable) 1
@@ -286,30 +288,12 @@ private theorem integral_probCharDual_mul (hYJ : HasIndepIncrements (fun t ω �
       hab).add (tendsto_sum_integral_norm_mul_integral_norm hY hJ hYc hCint hCJ u v hab)) ?_)
   filter_upwards [eventually_ne_atTop 0] with n hn
   -- Over each cell of the grid the three expectations multiply, by independence of the increments.
-  have hind := hYJ.nat (monotone_gridPoint a b n)
-  have hprod {φ : E × F → ℂ} (hφ : Measurable φ)
-      (hφ1 : ∀ i, Integrable (fun ω ↦ φ (Y (gridPoint a b n (i + 1)) ω - Y (gridPoint a b n i) ω,
-        J (gridPoint a b n (i + 1)) ω - J (gridPoint a b n i) ω)) P) :
-      ∫ ω, ∏ i ∈ Finset.range n, φ (Y (gridPoint a b n (i + 1)) ω - Y (gridPoint a b n i) ω,
-        J (gridPoint a b n (i + 1)) ω - J (gridPoint a b n i) ω) ∂P =
-      ∏ i ∈ Finset.range n, ∫ ω, φ (Y (gridPoint a b n (i + 1)) ω - Y (gridPoint a b n i) ω,
-        J (gridPoint a b n (i + 1)) ω - J (gridPoint a b n i) ω) ∂P := by
-    simp only [← Fin.prod_univ_eq_prod_range (n := n)]
-    exact ((hind.comp (fun _ ↦ φ) fun _ ↦ hφ).precomp
-      Fin.val_injective).integral_fun_prod_eq_prod_integral fun i ↦ (hφ1 i).aestronglyMeasurable
-  have hu : Measurable fun p : E × F ↦ probCharDual u p.1 :=
-    (probCharDual u).continuous.measurable.comp measurable_fst
-  have hv : Measurable fun p : E × F ↦ probCharDual v p.2 :=
-    (probCharDual v).continuous.measurable.comp measurable_snd
-  have e₁ := hprod (φ := fun p ↦ probCharDual u p.1 * probCharDual v p.2)
-    (hu.mul hv) fun i ↦ hiYJ _ _
-  have e₂ := hprod hu fun i ↦ hiY _ _
-  have e₃ := hprod hv fun i ↦ hiJ _ _
-  simp only [Finset.prod_mul_distrib] at e₁
-  have hYab (ω : Ω) := prod_range_probCharDual_apply_sub u (fun i ↦ Y (gridPoint a b n i) ω) n
-  have hJab (ω : Ω) := prod_range_probCharDual_apply_sub v (fun i ↦ J (gridPoint a b n i) ω) n
-  simp only [gridPoint_self hab hn, gridPoint_zero] at hYab hJab
-  simp only [hYab, hJab] at e₁ e₂ e₃
+  have hprod := integral_probCharDual_mul_eq_prod hYJ hY hJ (monotone_uniformGrid a b n) n
+  simp only [uniformGrid_self hab hn, uniformGrid_zero] at hprod
+  have e₁ := hprod u v
+  have e₂ := hprod u 0
+  have e₃ := hprod 0 v
+  simp only [probCharDual_zero, FunLike.coe_one, Pi.one_apply, mul_one, one_mul] at e₂ e₃
   rw [e₁, e₂, e₃, ← Finset.prod_mul_distrib, ← Finset.sum_add_distrib]
   have hle {Z : Ω → ℂ} (hZ : ∀ ω, ‖Z ω‖ ≤ 1) : ‖∫ ω, Z ω ∂P‖ ≤ 1 := by
     simpa using norm_integral_le_of_norm_le_const (μ := P) (.of_forall hZ)
@@ -330,7 +314,7 @@ moves only by jumps. If almost surely `Y` and `C` have no common jump time, then
 and `J` are independent. -/
 theorem HasIndepIncrements.indepFun_of_disjoint_jumps [CompleteSpace E] [CompleteSpace F]
     (hYJ : HasIndepIncrements (fun t ω ↦ (Y t ω, J t ω)) P)
-    (hY : ∀ t, Measurable (Y t)) (hJ : ∀ t, Measurable (J t))
+    (hY : ∀ t, AEMeasurable (Y t) P) (hJ : ∀ t, AEMeasurable (J t) P)
     (hY0 : ∀ᵐ ω ∂P, Y 0 ω = 0) (hJ0 : ∀ᵐ ω ∂P, J 0 ω = 0)
     (hYc : ∀ t, TendstoInMeasure P Y (𝓝 t) (Y t))
     (hYcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ Y t ω) (hCcad : ∀ᵐ ω ∂P, IsCadlag fun t ↦ C t ω)
@@ -343,12 +327,12 @@ theorem HasIndepIncrements.indepFun_of_disjoint_jumps [CompleteSpace E] [Complet
   refine hYJ.indepFun_of_indepFun_sub hY hJ hY0 hJ0 fun a b hab ↦ ?_
   have hYm := (hY b).sub (hY a)
   have hJm := (hJ b).sub (hJ a)
-  refine (indepFun_iff_charFunDual_prod hYm.aemeasurable hJm.aemeasurable).2 fun L ↦ ?_
+  refine (indepFun_iff_charFunDual_prod hYm hJm).2 fun L ↦ ?_
   have h := integral_probCharDual_mul hYJ hY hJ hYc hYcad hCcad hCint hCJ hdisj
     (L.comp (.inl ℝ E F)) (L.comp (.inr ℝ E F)) hab
   simp only [charFunDual]
-  rw [integral_map hYm.aemeasurable (probCharDual _).continuous.aestronglyMeasurable,
-    integral_map hJm.aemeasurable (probCharDual _).continuous.aestronglyMeasurable,
+  rw [integral_map hYm (probCharDual _).continuous.aestronglyMeasurable,
+    integral_map hJm (probCharDual _).continuous.aestronglyMeasurable,
     integral_map (by fun_prop) (probCharDual _).continuous.aestronglyMeasurable]
   refine Eq.trans ?_ h
   congr 1 with ω
