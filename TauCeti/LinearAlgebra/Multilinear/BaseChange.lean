@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Extension of scalars of multilinear maps
@@ -48,16 +50,9 @@ omit [Module R N] [IsScalarTower R A N] in
 /-- An `A`-multilinear map on extensions of scalars `A ⊗[R] M i` is determined by its values at the
 tuples `(1 ⊗ₜ m i)_i`. -/
 theorem ext_one_tmul [Finite ι] {f g : (Π i, A ⊗[R] M i) →ₘₗ[A] N}
-    (h : ∀ m : ∀ i, M i, f (fun i ↦ 1 ⊗ₜ m i) = g fun i ↦ 1 ⊗ₜ m i) : f = g := by
-  let _ : Module R N := Module.compHom N (algebraMap R A)
-  have : IsScalarTower R A N := .of_algebraMap_smul fun _ _ ↦ rfl
-  have key : PiTensorProduct.lift f ∘ₗ (PiTensorProduct.baseChangeEquiv R A M).toLinearMap =
-      PiTensorProduct.lift g ∘ₗ (PiTensorProduct.baseChangeEquiv R A M).toLinearMap := by
-    ext m
-    simpa using h m
-  ext x
-  simpa using LinearMap.congr_fun key
-    ((PiTensorProduct.baseChangeEquiv R A M).symm (PiTensorProduct.tprod A x))
+    (h : ∀ m : ∀ i, M i, f (fun i ↦ 1 ⊗ₜ m i) = g fun i ↦ 1 ⊗ₜ m i) : f = g :=
+  ext_of_span_eq_top (g := fun _ m ↦ (1 : A) ⊗ₜ[R] m)
+    (fun i ↦ TauCeti.span_one_tmul_eq_top (X := (id : M i → M i)) (by simp)) h
 
 section Finite
 

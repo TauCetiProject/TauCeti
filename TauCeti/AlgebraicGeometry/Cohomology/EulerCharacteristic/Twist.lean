@@ -185,12 +185,9 @@ theorem twistedEulerChar_pullback_of_isPullback (M : X.Modules) [M.IsQuasicohere
     twistedEulerChar K ((pullback g).obj M) (LineBundleClass.pullback g c) =
       twistedEulerChar k M c := by
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
-  -- `Y` is affine over `X`, so it is quasi-compact and quasi-separated too.
+  -- `Y` is affine over `X`, so one bound on the degrees of nonzero cohomology serves both.
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace g
-  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated g
-  obtain ⟨m, hm⟩ := exists_subsingleton_cohomology X
-  obtain ⟨n, hn⟩ := exists_subsingleton_cohomology Y
+  obtain ⟨b, hb⟩ := exists_subsingleton_cohomology_of_isAffineHom X
   -- Pullback commutes with the twist, and flat base change compares the cohomology.
   let e : (pullback g).obj M ⊗ ((InvertibleSheaf.pullback g).obj L).obj ≅
       (pullback g).obj (M ⊗ L.obj) :=
@@ -198,10 +195,8 @@ theorem twistedEulerChar_pullback_of_isPullback (M : X.Modules) [M.IsQuasicohere
       (asIso (Functor.OplaxMonoidal.δ (pullback g) M L.obj)).symm
   rw [LineBundleClass.pullback_mk, twistedEulerChar_mk, twistedEulerChar_mk,
     lengthEulerChar_congr K e,
-    lengthEulerChar_eq_eulerCharBelow K _ (n := max m n)
-      fun i hi ↦ hn _ i ((le_max_right m n).trans hi),
-    lengthEulerChar_eq_eulerCharBelow k _ (n := max m n)
-      fun i hi ↦ hm _ i ((le_max_left m n).trans hi),
+    lengthEulerChar_eq_eulerCharBelow K _ (n := b) fun i hi ↦ hb g _ i hi,
+    lengthEulerChar_eq_eulerCharBelow k _ (n := b) fun i hi ↦ hb (𝟙 X) _ i hi,
     eulerCharBelow_pullback_eq_of_isPullback H]
 
 include H in
