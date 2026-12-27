@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 
 /-!
 # Local lattices and regular extension for rational difference connections
@@ -18,9 +18,8 @@ every point `x : X`, and in dimension at most one it suffices to check codimensi
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
 
-On a Noetherian space, for all but finitely many codimension-one points `x`, Frobenius sends
-the lattice at `σ.hom x` onto the lattice at `x`. The exceptional codimension-one points are
-called singular points.
+The inverse image of the pullback lattice under the connection is the Frobenius image of
+the lattice at `σ.hom x` (`coe_modifiedLattice_connectionIso`).
 -/
 
 public section
@@ -102,6 +101,55 @@ private theorem frobenius_eq_comp (E : RationalDifferenceConnection σ) :
       E.connectionIso.inv.hom ∘ pullbackGenericSemilinear σ.hom E.bundle :=
   funext (toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear E)
 
+/-- In the original generic fibre the inverse image of the pullback lattice under the
+connection is the Frobenius image of the lattice at the shifted point. -/
+theorem coe_modifiedLattice_connectionIso (A : RationalDifferenceConnection σ) (x : X) :
+    (modifiedLattice A.connectionIso x : Set _) =
+      A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) := by
+  rw [coe_modifiedLattice, localLattice_pullback_set, frobenius_eq_comp, Set.image_comp]
+
+/-- The inverse image of the pullback lattice under the connection is the
+Frobenius image of the lattice at the next point. -/
+theorem image_frobenius_localLattice (A : RationalDifferenceConnection σ) (x : X) :
+    A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) =
+      (modifiedLattice A.connectionIso x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    frobenius_eq_comp, Set.image_comp, localLattice_pullback_set]
+
+/-- A rational horizontal isomorphism transports the Frobenius image of a local
+lattice into the original generic fiber. -/
+theorem image_frobenius_modifiedLattice {A B : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B) (x : X) :
+    A.toFrobeniusModule.obj.frobenius ''
+        (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
+      (WithRationalHom.fiberIso e).inv.hom '' (modifiedLattice B.connectionIso x : Set _) := by
+  have h : Function.Semiconj (WithRationalHom.fiberIso e).inv.hom
+      B.toFrobeniusModule.obj.frobenius A.toFrobeniusModule.obj.frobenius := by
+    rw [WithRationalHom.fiberIso_inv, WithRationalHom.fiberMap_hom]
+    exact FrobeniusModuleCat.map_frobenius e.inv.hom.hom
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    ← image_frobenius_localLattice B x]
+  exact (h.set_image _).symm
+
+section
+variable {A B : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj A ≅ (toWithRationalHom σ).obj B)
+
+/-- At a regular point the new lattice is the Frobenius image of the new lattice
+at its successor. This condition is also sufficient. -/
+theorem modifiedLattice_connectionIso_eq_iff (x : X) :
+    modifiedLattice B.connectionIso x = B.bundle.localLattice x ↔
+      A.toFrobeniusModule.obj.frobenius ''
+          (modifiedLattice (WithRationalHom.fiberIso e) (σ.hom x) : Set _) =
+        (modifiedLattice (WithRationalHom.fiberIso e) x : Set _) := by
+  let u := WithRationalHom.fiberIso e
+  have hi : Function.LeftInverse u.hom.hom u.inv.hom := Iso.inv_hom_id_apply u
+  rw [image_frobenius_modifiedLattice, modifiedLattice_def (WithRationalHom.fiberIso e),
+    Submodule.map_coe, LinearMap.coe_restrictScalars, hi.injective.image_injective.eq_iff,
+    SetLike.coe_set_eq]
+
+end
+
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :
@@ -139,16 +187,5 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
   rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.image_eq_iff_surjOn_mapsTo]
   exact and_congr (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
     (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
-
-/-- Frobenius maps the lattice at `σ.hom x` onto the lattice at `x` at all but finitely
-many codimension-one points `x`. At these singular points either inclusion may fail,
-even when the determinant has order zero. -/
-theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
-    (E : RationalDifferenceConnection σ) :
-    {x : CodimensionOnePoint X |
-      E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ≠
-        (E.bundle.localLattice x : Set _)}.Finite := by
-  simpa only [connectionIso_map_localLattice_eq_iff_image_frobenius_eq, ne_eq] using
-    FiniteLocallyFreeSheaf.finite_setOfPred_map_localLattice_ne E.connectionIso
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

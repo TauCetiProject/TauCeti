@@ -36,6 +36,8 @@ comparison of the two walks is in
 * `TauCeti.Probability.randomTransposition_singleton_one` and
   `TauCeti.Probability.randomTransposition_singleton_swap`: the point masses of the law of a random
   transposition.
+* `TauCeti.Probability.randomTransposition_singleton_conj`: the law of a random transposition is
+  constant on conjugacy classes.
 * `TauCeti.Probability.adjacentTransposition_singleton_one` and
   `TauCeti.Probability.adjacentTransposition_singleton_transposition`: the point masses of the law
   of a lazy random adjacent transposition.
@@ -151,6 +153,26 @@ theorem randomTransposition_singleton_ne_zero_iff {σ : Perm (Fin n)} :
   rw [randomTransposition_def, Measure.map_apply .of_discrete (measurableSet_singleton σ), Ne,
     uniformOn_eq_zero_iff Set.finite_univ, Set.univ_inter, ← Ne, Set.ne_empty_iff_nonempty]
   simp [Set.Nonempty]
+
+/-- **The law of a random transposition is constant on conjugacy classes**: conjugation permutes
+the transpositions and fixes the identity. -/
+@[simp]
+theorem randomTransposition_singleton_conj (σ τ : Perm (Fin n)) :
+    randomTransposition n {τ * σ * τ⁻¹} = randomTransposition n {σ} := by
+  by_cases h : ∃ a b, swap a b = σ
+  · obtain ⟨a, b, rfl⟩ := h
+    rw [← swap_apply_apply]
+    rcases eq_or_ne a b with rfl | hab
+    · simp only [swap_self]
+    · rw [randomTransposition_singleton_swap hab,
+        randomTransposition_singleton_swap (τ.injective.ne hab)]
+  · have h' : ¬∃ a b, swap a b = τ * σ * τ⁻¹ := by
+      rintro ⟨a, b, hab⟩
+      refine h ⟨τ⁻¹ a, τ⁻¹ b, ?_⟩
+      rw [swap_apply_apply, hab]
+      simp [mul_assoc]
+    rw [not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h),
+      not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h')]
 
 private theorem adjacentTransposition_apply_singleton (σ : Perm (Fin n)) :
     adjacentTransposition n {σ} = 2⁻¹ * (({σ} : Set (Perm (Fin n))).indicator 1 1 +

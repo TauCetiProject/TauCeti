@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass
 public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
+import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ProperPushforward
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
@@ -60,6 +62,8 @@ lengths over the two-dimensional local ring `𝒪_z`
   depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
   closed immersion `i`;
+* `Chow.map_principalIntersection_of_isProper`: the projection formula for a proper morphism to a
+  scheme locally of finite type over a field;
 * `Chow.principalIntersection_single_genericPoint_of_vanishingIdeal_eq`: on an integral scheme,
   `f · [X] = [closure {x}]` if `f ≠ 0` generates the ideal sheaf of `closure {x}`;
 * `Chow.principalIntersection_pullback_eq_map_of_section`: `f · p^* α = s_* α` for a section `s`
@@ -72,7 +76,7 @@ lengths over the two-dimensional local ring `𝒪_z`
 
 ## References
 
-* W. Fulton, *Intersection Theory*, 2nd ed., §2.3, Theorem 2.4, §2.6 and
+* W. Fulton, *Intersection Theory*, 2nd ed., §2.3, Proposition 2.3 (c), Theorem 2.4, §2.6 and
   Appendix A.2. Fulton works up to rational equivalence; equality of cycles is Case 1 of the proof
   of Theorem 2.4.
 -/
@@ -96,6 +100,23 @@ private noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
   if h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 then 0
   else Scheme.principalCartierDivisor _ (Units.mk0 _ h)
+
+omit [IsLocallyNoetherian X] in
+/-- If the restriction of `f` to the closure of `v` vanishes, `restrictDivisor f v` is zero. -/
+private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
+    (h : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0) :
+    restrictDivisor f v = 0 := by
+  rw [restrictDivisor, dite_eq_left h]
+
+omit [IsLocallyNoetherian X] in
+/-- If the restriction of `f` to the closure of `v` does not vanish, `restrictDivisor f v` is its
+principal divisor. -/
+private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
+    (h : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) ≠ 0) :
+    restrictDivisor f v = Scheme.principalCartierDivisor _ (Units.mk0 _ h) := by
+  rw [restrictDivisor, dite_eq_right h]
 
 /-- The coefficients of `restrictDivisor f v` are orders of vanishing, also when `f` vanishes on the
 closure of `v`, since `Scheme.ord 0 = 0`. -/
@@ -268,7 +289,8 @@ theorem principalIntersection_eq_zero {f : Γ(X, ⊤)} {α : AlgebraicCycle X �
   have hD (v : X) (hv : v ∈ α.support) :
       restrictDivisor f v = (0 : ∀ v : X, Scheme.CartierDivisor
         (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) v :=
-    dite_eq_left (germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mpr (h v hv))
+    restrictDivisor_of_eq_zero
+      (germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mpr (h v hv))
   rw [principalIntersection, cartierIntersection_congr hD, cartierIntersection_zero, zero_apply]
 
 /-- `(f g) · α = f · α + g · α` if neither `f` nor `g` vanishes at a point of `α`. -/
@@ -283,8 +305,8 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
     have hfg : v ∈ X.basicOpen (f * g) := by
       rw [Scheme.basicOpen_mul]
       exact ⟨hf v hv, hg v hv⟩
-    rw [Pi.add_apply, restrictDivisor, restrictDivisor, restrictDivisor, dite_eq_right (hne hfg),
-      dite_eq_right (hne (hf v hv)), dite_eq_right (hne (hg v hv)),
+    rw [Pi.add_apply, restrictDivisor_of_ne_zero (hne hfg),
+      restrictDivisor_of_ne_zero (hne (hf v hv)), restrictDivisor_of_ne_zero (hne (hg v hv)),
       ← Scheme.principalCartierDivisor_mul]
     congr 1
     exact Units.ext (by simp only [Units.val_mk0, Units.val_mul, map_mul])
@@ -340,6 +362,51 @@ theorem map_principalIntersection {Y : Scheme.{u}} [IsLocallyNoetherian Y] (i : 
     · rw [principalIntersection_single_apply_of_not_specializes _ fun h ↦
         hx (h.mem_closed i.isClosedEmbedding.isClosed_range hv), mul_zero]
     · rw [hα hv, zero_mul]
+
+section ProperPushforward
+
+variable {Y : Scheme.{u}} (p : Y ⟶ X)
+
+omit [IsLocallyNoetherian X] in
+/-- Restricting the pullback `p^* f` to the closure of `v` is pulling back the restriction of `f` to
+the closure of `p v`. -/
+private lemma restrictDivisor_appTop (f : Γ(X, ⊤)) :
+    restrictDivisor (p.appTop f) = pullbackCartierFamily p (restrictDivisor f) := by
+  funext v
+  let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
+  let j := (vanishingIdeal ⟨closure {p v}, isClosed_closure⟩).subschemeι
+  have hg : Scheme.germToFunctionField _ ⊤ (i.appTop (p.appTop f)) =
+      (p.closureMap v).functionFieldMap (Scheme.germToFunctionField _ ⊤ (j.appTop f)) := by
+    have hw : j.appTop ≫ (p.closureMap v).appLE ⊤ ⊤ (p.closureMap v).preimage_top.ge =
+        p.appTop ≫ i.appTop := by
+      rw [← Scheme.Hom.comp_appTop, ← p.closureMap_subschemeι, Scheme.Hom.comp_appTop]
+      -- The preimage of `⊤` is `⊤` by definition (`Scheme.Hom.preimage_top`).
+      exact congrArg _ (p.closureMap v).appLE_eq_app
+    rw [← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← CommRingCat.comp_apply,
+      ← CommRingCat.comp_apply, ← reassoc_of% hw, Scheme.Hom.appLE_germToFunctionField]
+  rw [pullbackCartierFamily_apply]
+  by_cases h : Scheme.germToFunctionField _ ⊤ (j.appTop f) = 0
+  · rw [restrictDivisor_of_eq_zero h, Scheme.CartierDivisor.pullback_zero]
+    exact restrictDivisor_of_eq_zero (hg.trans (by rw [h, map_zero]))
+  · rw [restrictDivisor_of_ne_zero h,
+      Scheme.CartierDivisor.pullback_principalCartierDivisor_of_isDominant]
+    have h' : Scheme.germToFunctionField _ ⊤ (i.appTop (p.appTop f)) ≠ 0 := by
+      rwa [hg, ne_eq, map_eq_zero_iff _ (RingHom.injective _)]
+    exact (restrictDivisor_of_ne_zero h').trans (congrArg _ (Units.ext hg))
+
+/-- **Projection formula for a proper morphism.** Let `p : Y ⟶ X` be a proper morphism to a scheme
+locally of finite type over a field `κ`, and `f` a function on `X`. Then
+`p_* (p^* f · α) = f · p_* α` as cycles, for every cycle `α` on `Y`. For closed immersions this is
+`map_principalIntersection`, which needs no base field. -/
+theorem map_principalIntersection_of_isProper (κ : Type u) [Field κ] [IsLocallyNoetherian Y]
+    [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))] [IsProper p] (f : Γ(X, ⊤))
+    (α : AlgebraicCycle Y ℤ) :
+    AlgebraicCycle.map p height height (principalIntersection (p.appTop f) α) =
+      principalIntersection f (AlgebraicCycle.map p height height α) := by
+  rw [principalIntersection, principalIntersection, restrictDivisor_appTop,
+    map_height_cartierIntersection_pullbackCartierFamily p _ κ]
+
+end ProperPushforward
 
 section Section
 

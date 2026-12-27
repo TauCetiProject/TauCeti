@@ -38,6 +38,8 @@ their metric duals, `⟪K, L⟫_HS = 2 ⟨φ, ψ⟩`.
   skew-adjoint `J`, `-⟪(J L + L J) u, u⟫ / 2 = ψ(u, J u)`.
 * `ContinuousAlternatingMap.exists_apply_vecCons_eq_inner_apply_apply`: for a skew-adjoint `j`,
   `(a, b) ↦ ⟪j (A a), A b⟫` is a two-form.
+* `ContinuousAlternatingMap.exists_apply_vecCons_eq_inner`: in finite dimension every two-form has a
+  metric dual `K`, `ψ(u, w) = ⟪K u, w⟫`.
 * `OrthonormalBasis.sum_sum_apply_mul_apply_eq_two_mul_alternatingFormInner`:
   `∑ᵢ ∑ⱼ φ(eᵢ, eⱼ) ψ(eᵢ, eⱼ) = 2 ⟨φ, ψ⟩` in an orthonormal basis.
 * `ContinuousAlternatingMap.hilbertSchmidtInner_eq_two_mul_alternatingFormInner`: the
@@ -90,6 +92,16 @@ theorem exists_apply_vecCons_eq_inner_apply_apply {U : Type*} [NormedAddCommGrou
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ W]
+
+/-- **Every two-form has a metric dual.** On a finite-dimensional real inner product space, a
+two-form `ψ` is the pairing `ψ(u, w) = ⟪K u, w⟫` with an endomorphism `K`: the contraction with
+the two-vector of `ψ`. -/
+theorem exists_apply_vecCons_eq_inner (ψ : W [⋀^Fin 2]→L[ℝ] ℝ) :
+    ∃ K : W →L[ℝ] W, ∀ u w, ψ ![u, w] = ⟪K u, w⟫ :=
+  ⟨LinearMap.toContinuousLinearMap (twoVectorContraction ((alternatingFormEquiv W 2).symm ψ)),
+    fun u w ↦ by
+      rw [LinearMap.coe_toContinuousLinearMap', inner_twoVectorContraction_apply,
+        inner_alternatingFormEquiv_symm_ιMulti]⟩
 
 /-- **The inner product of two-forms over all ordered pairs**: in an orthonormal basis `(eᵢ)`,
 `∑ᵢ ∑ⱼ φ(eᵢ, eⱼ) ψ(eᵢ, eⱼ) = 2 ⟨φ, ψ⟩`. -/
