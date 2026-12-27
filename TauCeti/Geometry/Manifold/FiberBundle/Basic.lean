@@ -463,6 +463,17 @@ theorem exists_op_smul_eq_of_proj_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq αᵐᵒᵖ p q
   exact ⟨g.unop, by rw [op_unop, smul_homeomorph, hg]⟩
 
+open MulOpposite in
+/-- If the right action is transitive on each fibre and `s` lifts a surjection to the base,
+every point of the total space is a right translate of a value of `s`. -/
+theorem exists_op_smul_lift_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)]
+    [∀ b, MulAction.IsPretransitive αᵐᵒᵖ (E b)] {X : Type*} {p : X → B}
+    {s : X → ManifoldTotalSpace F E} (hp : Function.Surjective p)
+    (hsp : ∀ e, proj F E (s e) = p e) (x : ManifoldTotalSpace F E) :
+    ∃ (e : X) (g : α), op g • s e = x := by
+  obtain ⟨e, he⟩ := hp (proj F E x)
+  exact ⟨e, exists_op_smul_eq_of_proj_eq α ((hsp e).trans he)⟩
+
 /-- A family of monoid actions on the fibres of a bundle induces a fibrewise monoid action on the
 charted total space. -/
 instance instMulAction {α : Type*} [Monoid α] [∀ b, MulAction α (E b)] :
