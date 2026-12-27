@@ -91,6 +91,9 @@ homotopy invariance of holonomy along differentiable loops of a flat connection 
   connection, the leaf projection is a quotient covering for the action of `Gᵐᵒᵖ`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift_of_proj`:
   the path lift through the covering agrees with a projecting horizontal lift on `[0, 1]`.
+* `WithHorizontalLeafTopology.horizontalLift_eq_of_homotopicRel_of_proj`, in the namespace
+  `TauCeti.PrincipalBundle`: homotopic projections relative to the endpoints give equal lift
+  endpoints for a common starting point when the leaf projection is a covering.
 * `WithHorizontalLeafTopology.coe_monodromyPerm_ofCurve_of_proj_horizontalLift`, in the namespace
   `TauCeti.PrincipalBundle`: the monodromy of a loop sends a point to the endpoint of a
   projecting horizontal lift.
@@ -403,6 +406,21 @@ theorem liftPath_apply_eq_mk_horizontalLift_of_proj (hA : IsConnectionForm A)
   have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
     ⟨hcont, funext hproj, by simp⟩
   exact (congrFun h t).symm
+
+/-- If the leaf projection of a principal connection is a covering, two horizontal lifts from
+one point end at the same point whenever their projections on `[0, 1]` are homotopic relative
+to the endpoints. -/
+theorem horizontalLift_eq_of_homotopicRel_of_proj (hA : IsConnectionForm A)
+    (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {γ γ' : C(I, B)}
+    (h : γ.HomotopicRel γ' {0, 1}) {x₀ : ManifoldTotalSpace G P} {c c' : ℝ → B}
+    (hproj : ∀ t : I, ManifoldTotalSpace.proj G P (horizontalLift A c 0 x₀ t) = γ t)
+    (hproj' : ∀ t : I, ManifoldTotalSpace.proj G P (horizontalLift A c' 0 x₀ t) = γ' t) :
+    horizontalLift A c 0 x₀ 1 = horizontalLift A c' 0 x₀ 1 := by
+  have he := hp.liftPath_apply_one_eq_of_homotopicRel h ⟨x₀⟩
+    (by simpa using (hproj 0).symm) (by simpa using (hproj' 0).symm)
+  rw [liftPath_apply_eq_mk_horizontalLift_of_proj hA hp _ hproj,
+    liftPath_apply_eq_mk_horizontalLift_of_proj hA hp _ hproj', Set.Icc.coe_one] at he
+  exact congrArg toTotalSpace he
 
 /-- **Lifting a `C²` path through the leaf covering is horizontal lift.** Consider a principal
 connection with complete group model. If the leaf projection is a covering map, the lift of a

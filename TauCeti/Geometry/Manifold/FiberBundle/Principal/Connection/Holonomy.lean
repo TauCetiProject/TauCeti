@@ -146,6 +146,14 @@ def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : �
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
+/-- Horizontal lifts from the same point with equal endpoints give equal holonomy, even when this is
+the default value or the right action is not free. -/
+theorem holonomy_congr {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {γ' : ℝ → B} {s' t' : ℝ}
+    (h : horizontalLift A γ s p t = horizontalLift A' γ' s' p t') :
+    holonomy A γ s t p = holonomy A' γ' s' t' p := by
+  rw [holonomy, holonomy, h]
+
 /-- If the endpoint of the lift is a right translate of `p`, holonomy chooses a translating
 element, even when the right action is not free. -/
 theorem horizontalLift_eq_op_holonomy_smul_of_exists
@@ -334,14 +342,16 @@ from `φ s` to `φ t`. -/
 theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {φ : ℝ → ℝ}
     (hφ : Differentiable ℝ φ) :
     holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
-  rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ, comp_apply]
+  exact holonomy_congr (congrFun (hA.horizontalLift_comp hγ hφ) t)
 
 omit [CompleteSpace EG] in
 /-- Running any path over `[0, 1]` backwards inverts its holonomy. Reversal preserves the
 existence of a lift in both directions, so the constant fallback also respects reversal. -/
 theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
-  rw [← hA.holonomy_symm, holonomy, holonomy, hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
+  rw [← hA.holonomy_symm]
+  apply holonomy_congr
+  rw [hA.horizontalLift_comp_one_sub, sub_zero, sub_self]
 
 /-- **Holonomy of a concatenation of loops.** Suppose the group model is complete.
 Let `γ₁` and `γ₂` be `C²` loops at `b`, with `γ₁` resting at `b` from time `1` on

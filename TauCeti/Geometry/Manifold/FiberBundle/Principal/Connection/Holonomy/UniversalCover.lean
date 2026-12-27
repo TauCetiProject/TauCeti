@@ -52,6 +52,8 @@ then give rise to `π₁(B, b₀)`-equivariant objects on `X`.
   lifts horizontally from any point over its initial value.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_ofCurve_of_flat`: the holonomy
   representation evaluates a differentiable loop by horizontal lift.
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_homotopic`: differentiable paths
+  homotopic relative to their endpoints give the same parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
   differentiable loops have equal holonomy.
 
@@ -300,25 +302,40 @@ theorem holonomy_ofCurve_of_flat (hA : IsConnectionForm A) (hF : gaugeCurvature 
     (isQuotientCoveringMap_proj hA hF) hx₀ hc.continuous hs ht
     fun _ ↦ hA.proj_horizontalLift_of_flat hF hc (hx₀.trans hs.symm) _
 
-open scoped unitInterval in
-/-- **Homotopy invariance of flat holonomy.** Assume the base and group models are finite
-dimensional and boundaryless. If two loops at `b` agreeing on `[0, 1]` with differentiable curves
-`c` and `c'` are homotopic relative to their endpoints, then `c` and `c'` have the same holonomy
-from time `0` to time `1` at every point over `b`. -/
-theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) {b : B}
-    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
-    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+open scoped unitInterval
+
+variable {x₀ : ManifoldTotalSpace G P} {a b : B} {c c' : ℝ → B}
+
+/-- **Homotopy invariance of flat transport.** For a flat principal connection with
+finite-dimensional boundaryless base and group models, differentiable curves agreeing on
+`[0, 1]` with paths homotopic relative to their endpoints give the same parallel transport from
+time `0` to time `1`. For an initial point outside the starting fibre both lifts are constant. -/
+theorem horizontalLift_eq_of_homotopic (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
+    {γ γ' : Path a b} (h : γ.Homotopic γ') (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
     (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
-    PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
-  have hp := isQuotientCoveringMap_proj hA hF
-  have h₀ : b = c 0 := by simpa using hγc 0
-  have h₀' : b = c' 0 := by simpa using hγc' 0
-  rw [← WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift hA hp hx₀ (γ := γ)
-        (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc (hx₀.trans h₀) u).trans (hγc u).symm),
-      ← WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift hA hp hx₀ (γ := γ')
-        (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc' (hx₀.trans h₀') u).trans (hγc' u).symm),
-      Path.Homotopic.Quotient.eq.2 h]
+    horizontalLift A c 0 x₀ 1 = horizontalLift A c' 0 x₀ 1 := by
+  have h₀ : a = c 0 := by simpa using hγc 0
+  have h₀' : a = c' 0 := by simpa using hγc' 0
+  by_cases hx₀ : ManifoldTotalSpace.proj G P x₀ = a
+  · exact WithHorizontalLeafTopology.horizontalLift_eq_of_homotopicRel_of_proj hA
+      (isQuotientCoveringMap_proj hA hF).isCoveringMap
+      (γ := γ.toContinuousMap) (γ' := γ'.toContinuousMap) h
+      (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc (hx₀.trans h₀) u).trans (hγc u).symm)
+      (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc' (hx₀.trans h₀') u).trans (hγc' u).symm)
+  · rw [horizontalLift_of_proj_ne A c 0 x₀ (by rwa [← h₀]),
+      horizontalLift_of_proj_ne A c' 0 x₀ (by rwa [← h₀'])]
+
+/-- **Homotopy invariance of flat holonomy.** For a flat principal connection with
+finite-dimensional boundaryless base and group models, differentiable curves agreeing on
+`[0, 1]` with paths homotopic relative to their endpoints have the same holonomy from time `0`
+to time `1`. This includes based loops. For distinct endpoints or a point outside the starting
+fibre both holonomies are trivial. -/
+theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
+    (hF : gaugeCurvature β A = 0) {γ γ' : Path a b} (h : γ.Homotopic γ')
+    (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c')
+    (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
+    holonomy A c 0 1 x₀ = holonomy A c' 0 1 x₀ :=
+  holonomy_congr (hA.horizontalLift_eq_of_homotopic hF h hc hc' hγc hγc')
 
 end IsConnectionForm
 
