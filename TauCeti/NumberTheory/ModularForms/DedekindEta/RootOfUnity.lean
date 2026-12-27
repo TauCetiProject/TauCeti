@@ -15,6 +15,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Complex.RootsOfUnity.LogOneSub
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.DedekindSum
@@ -113,41 +114,11 @@ theorem _root_.IsPrimitiveRoot.norm_dedekindPhase {ζ : ℂ} {m : ℕ} (hζ : Is
     norm_exp, div_natCast_re, hre, show (m : ℝ) * Real.log m / 2 / m = Real.log m / 2 by
       field_simp, Real.exp_half, Real.exp_log hm', inv_mul_cancel₀ (Real.sqrt_pos.2 hm').ne']
 
-/-- The Dedekind phase of a primitive `m`-th root of unity with `m ≠ 0` is not zero. -/
-theorem _root_.IsPrimitiveRoot.dedekindPhase_ne_zero {ζ : ℂ} {m : ℕ} (hζ : IsPrimitiveRoot ζ m)
-    (hm : m ≠ 0) : dedekindPhase m ζ ≠ 0 := by
-  rw [← norm_ne_zero_iff, hζ.norm_dedekindPhase hm]
-  exact one_ne_zero
-
-/-- For `a` prime to `m`, `π m s(a, m) = ∑_{r < m} r π (⟨a r / m⟩ - 1/2)`: the Dedekind sum as a
-real sum over `range m`, whose zero term vanishes. -/
-private theorem pi_mul_mul_dedekindSum_eq_sum {a : ℤ} {m : ℕ} (ha : IsCoprime a m) :
-    (π * m * dedekindSum a m : ℝ) =
-      ∑ r ∈ range m, r * (π * (Int.fract ((a * r : ℤ) / m : ℝ) - 1 / 2)) := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm
-  rw [ha.dedekindSum_eq, Rat.cast_sum, mul_sum]
-  rw [← sum_subset (s₁ := Ioo 0 m) (fun r hr ↦ mem_range.2 (mem_Ioo.1 hr).2)
-    (fun r _ hr ↦ by
-      rcases eq_or_ne r 0 with rfl | hr0
-      · simp
-      · exact absurd (mem_Ioo.2 ⟨Nat.pos_of_ne_zero hr0, by simp_all⟩) hr)]
-  refine sum_nbij' Int.toNat (↑) (fun r hr ↦ ?_) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
-    (fun r _ ↦ by simp) (fun r hr ↦ ?_)
-  · simp only [mem_Ioo] at hr ⊢
-    omega
-  · simp only [mem_Ioo] at hr ⊢
-    omega
-  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
-    simp [this]
-  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
-    have hr' : ((r.toNat : ℕ) : ℤ) = r := Int.toNat_of_nonneg this
-    have hr'' : ((r.toNat : ℕ) : ℝ) = r := by exact_mod_cast hr'
-    rw [hr']
-    push_cast
-    rw [hr'']
-    field_simp
+/-- For `m ≠ 0` the Dedekind phase of every `ζ` is not zero. -/
+theorem dedekindPhase_ne_zero {m : ℕ} (hm : m ≠ 0) (ζ : ℂ) : dedekindPhase m ζ ≠ 0 := by
+  have hm' : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
+  rw [dedekindPhase_def]
+  exact mul_ne_zero (inv_ne_zero (ofReal_ne_zero.2 (Real.sqrt_pos.2 hm').ne')) (exp_ne_zero _)
 
 /-- The weighted principal logarithms at `ζ = exp (2π i a / m)`, for `a` prime to `m`:
 `∑_{r < m} r Log (1 - ζ ^ r) = (m / 2) log m + π m s(a, m) i`. -/
@@ -156,19 +127,13 @@ theorem sum_mul_log_one_sub_exp_pow {a : ℤ} {m : ℕ} (ha : IsCoprime a m) :
       (m * Real.log m / 2 : ℝ) + (π * m * dedekindSum a m : ℝ) * I := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm
   have hprim : IsPrimitiveRoot (cexp (2 * π * I * a / m)) m := by
     have h := (isPrimitiveRoot_exp m hm).zpow_of_gcd_eq_one a (Int.isCoprime_iff_gcd_eq_one.1 ha)
     rwa [← exp_intCast_mul, show (a : ℂ) * (2 * π * I / m) = 2 * π * I * a / m by ring] at h
   -- The fractional part of `a r / m` is not zero for `0 < r < m`.
   have hfract (r : ℕ) (hr0 : r ≠ 0) (hrm : r < m) : Int.fract ((a * r : ℤ) / m : ℝ) ≠ 0 := by
-    rw [Ne, Int.fract_eq_zero_iff]
-    rintro ⟨z, hz⟩
-    have hdr : a * r = m * z := by
-      rw [eq_div_iff hm'] at hz
-      exact_mod_cast hz.symm.trans (mul_comm _ _)
-    have hdvd : (m : ℤ) ∣ r := ha.symm.dvd_of_dvd_mul_left ⟨z, hdr⟩
-    exact (Int.le_of_dvd (by omega) hdvd).not_gt (by exact_mod_cast hrm)
+    have h := ha.fract_mul_div_ne_zero (K := ℝ) (r := r) (by omega) (by exact_mod_cast hrm)
+    rwa [Int.cast_natCast] at h
   -- Each nonzero term has argument `π (⟨a r / m⟩ - 1/2)`.
   have harg (r : ℕ) (hr : r ∈ range m) : (r : ℝ) * arg (1 - cexp (2 * π * I * a / m) ^ r) =
       r * (π * (Int.fract ((a * r : ℤ) / m : ℝ) - 1 / 2)) := by
@@ -183,8 +148,8 @@ theorem sum_mul_log_one_sub_exp_pow {a : ℤ} {m : ℕ} (ha : IsCoprime a m) :
     rw [← hprim.sum_mul_log_norm_one_sub_pow]
   · simp only [im_sum, mul_im, natCast_re, natCast_im, log_im, add_im, ofReal_im, ofReal_re,
       I_re, I_im, zero_mul, mul_zero, mul_one, add_zero, zero_add]
-    rw [pi_mul_mul_dedekindSum_eq_sum ha]
-    exact sum_congr rfl harg
+    rw [mul_assoc π, ha.natCast_mul_dedekindSum_eq_sum_range, mul_sum]
+    exact sum_congr rfl fun r hr ↦ (harg r hr).trans (by ring)
 
 /-- **The Dedekind phase as a Dedekind sum.** For `a` prime to `m ≠ 0` and
 `ζ = exp (2π i a / m)`, the Dedekind phase is `exp (π i s(a, m))`. -/
@@ -202,55 +167,60 @@ theorem dedekindPhase_exp {a : ℤ} {m : ℕ} (hm : m ≠ 0) (ha : IsCoprime a m
 
 /-- Dedekind's functional equation for `γ = (-u -v; m -a)` at `τ = a / m + i ε / (2π m)`, where
 `a u + m v = 1`: then `m τ - a = i ε / (2π)` and `γ τ = -u / m + 2π i / (m ε)`. -/
-private theorem eta_neg_div_add_mul_I {a u v : ℤ} {m : ℕ} (hm : m ≠ 0) (hv : a * u + m * v = 1)
+private theorem eta_neg_div_add_mul_I {a u v : ℤ} {m : ℕ} (hv : a * u + m * v = 1)
     {ε : ℝ} (hε : 0 < ε) :
     η (-u / m + 2 * π / (m * ε) * I) =
       cexp (π * I * ((-u + -a) / (12 * m) - -(dedekindSum a m : ℂ) - 1 / 4)) *
         ((√(ε / (2 * π)) : ℂ) * cexp (π * I / 4)) * η (a / m + ε / (2 * π * m) * I) := by
+  -- At `m = 0` both arguments of `η` are `0`, where `η` vanishes.
+  rcases eq_or_ne m 0 with rfl | hm
+  · have h0 : η 0 = 0 := by
+      rw [ModularForm.eta_eq_exp_mul_tprod]
+      simp [tprod_of_exists_eq_zero]
+    simp [h0]
   have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm
   have hεC : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
   have hvC : (a : ℂ) * u + m * v = 1 := by exact_mod_cast hv
-  let γ : SL(2, ℤ) := ⟨!![-u, -v; m, -a], by simp [Matrix.det_fin_two]; linarith⟩
-  let τ : ℍ := ⟨a / m + ((ε / (2 * π * m) : ℝ) : ℂ) * I, by
-    simpa [-ofReal_div] using div_pos hε (by positivity : (0 : ℝ) < 2 * π * m)⟩
+  let γ : SL(2, ℤ) := ⟨!![-u, -v; m, -a], by rw [Matrix.det_fin_two_of]; linear_combination hv⟩
+  have hγ00 : γ 0 0 = -u := rfl
+  have hγ01 : γ 0 1 = -v := rfl
+  have hγ10 : γ 1 0 = m := rfl
+  have hγ11 : γ 1 1 = -a := rfl
+  let τ : ℍ := UpperHalfPlane.mk (a / m + ((ε / (2 * π * m) : ℝ) : ℂ) * I) (by
+    simpa [-ofReal_div] using div_pos hε (by positivity : (0 : ℝ) < 2 * π * m))
   have hτ : (τ : ℂ) = a / m + ε / (2 * π * m) * I := by
-    rw [← ofReal_natCast, ← ofReal_ofNat, ← ofReal_mul, ← ofReal_mul, ← ofReal_div]; rfl
+    rw [UpperHalfPlane.coe_mk]
+    norm_cast
   have hden : (m : ℂ) * (a / m + ε / (2 * π * m) * I) + -a = ((ε / (2 * π) : ℝ) : ℂ) * I := by
     push_cast
     field_simp
     ring
   have hγτ : ((γ • τ : ℍ) : ℂ) = -u / m + 2 * π / (m * ε) * I := by
-    rw [UpperHalfPlane.coe_specialLinearGroup_apply]
-    simp only [γ, hτ]
-    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.empty_val', Matrix.cons_val_fin_one, algebraMap_int_eq, eq_intCast, Int.cast_neg,
-      Int.cast_natCast, ofReal_neg, ofReal_intCast, ofReal_natCast]
+    rw [UpperHalfPlane.coe_specialLinearGroup_apply, hγ00, hγ01, hγ10, hγ11, hτ]
+    simp only [algebraMap_int_eq, eq_intCast, Int.cast_neg, Int.cast_natCast, ofReal_neg,
+      ofReal_intCast, ofReal_natCast]
     rw [hden, div_eq_iff (mul_ne_zero (ofReal_ne_zero.2 (by positivity)) I_ne_zero)]
     push_cast
     field_simp
     linear_combination (-2 * π : ℂ) * hvC + (-2 * π : ℂ) * I_sq
-  have h := ModularForm.eta_smul_of_c_pos γ (by simp [γ]; omega) τ
-  rw [hγτ] at h
-  simp only [γ] at h
-  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.empty_val', Matrix.cons_val_fin_one, dedekindSum_neg, Rat.cast_neg, Int.cast_neg,
-    Int.cast_natCast, hτ, hden] at h
+  have h := ModularForm.eta_smul_of_c_pos γ (by rw [hγ10]; exact_mod_cast Nat.pos_of_ne_zero hm) τ
+  rw [hγτ, hγ00, hγ10, hγ11, hτ] at h
+  simp only [dedekindSum_neg, Rat.cast_neg, Int.cast_neg, Int.cast_natCast, hden] at h
   rw [h, sqrt_ofReal_mul (by positivity), sqrt_ofReal_of_nonneg (by positivity), sqrt_I_eq_exp]
 
 /-- The exponents in `eta_neg_div_add_mul_I` combine to `ε / (24 m) - π² / (6 m ε) - π i s`. -/
-private theorem exp_mul_exp_pi_mul_I_eq {a u : ℤ} {m : ℕ} {ε : ℝ} (hm : (m : ℂ) ≠ 0)
-    (hε : (ε : ℂ) ≠ 0) (s : ℂ) :
+private theorem exp_mul_exp_pi_mul_I_eq {a u : ℤ} {m : ℕ} {ε : ℝ} (s : ℂ) :
     cexp (2 * π * I * (-u / m + 2 * π / (m * ε) * I) / 24) * cexp (π * I * s) =
       cexp (ε / (24 * m) - π ^ 2 / (6 * m * ε)) *
         (cexp (π * I * ((-u + -a) / (12 * m) - -s - 1 / 4)) *
           cexp (π * I / 4) * cexp (2 * π * I * (a / m + ε / (2 * π * m) * I) / 24)) := by
-  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hπ : (π : ℂ) * (π : ℂ)⁻¹ = 1 := mul_inv_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero)
   simp only [← exp_add]
   congr 1
-  field_simp
-  linear_combination (1152 * π ^ 2 - 288 * ε ^ 2 : ℂ) * I_sq
+  linear_combination (π ^ 2 * (m : ℂ)⁻¹ * (ε : ℂ)⁻¹ / 6 - ε * (m : ℂ)⁻¹ * π * (π : ℂ)⁻¹ / 24) *
+    I_sq + (ε * (m : ℂ)⁻¹ / 24) * hπ
 
-/-- **The Euler product near a root of unity.** Let `m ≠ 0`, `a u ≡ 1 mod m`, `ε > 0` and
+/-- **The Euler product near a root of unity.** Let `a u ≡ 1 mod m`, `ε > 0` and
 `ζ = exp (2π i a / m)`. Then `q = ζ exp (-ε / m)` satisfies
 `(q; q)_∞ = χ⁻¹ (2π / ε)^(1/2) exp (ε / (24 m) - π² / (6 m ε)) (q'; q')_∞`, where `χ` is the
 Dedekind phase of `ζ` and `q' = exp (-2π i u / m) exp (-4π² / (m ε))`. -/
@@ -269,7 +239,7 @@ theorem tprod_one_sub_exp_mul_pow_eq {a u : ℤ} {m : ℕ} (hau : a * u ≡ 1 [Z
     exact ⟨k, by linarith⟩
   have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm
   have hεC : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
-  have h := eta_neg_div_add_mul_I hm hv hε
+  have h := eta_neg_div_add_mul_I hv hε
   have hq : cexp (2 * π * I * (a / m + ε / (2 * π * m) * I)) =
       cexp (2 * π * I * a / m) * (Real.exp (-(ε / m)) : ℂ) := by
     rw [ofReal_exp, ← exp_add]
@@ -292,7 +262,7 @@ theorem tprod_one_sub_exp_mul_pow_eq {a u : ℤ} {m : ℕ} (hau : a * u ≡ 1 [Z
   generalize ∏' n : ℕ, (1 - (cexp (-(2 * π * I * u / m)) *
     (Real.exp (-(4 * π ^ 2 / (m * ε))) : ℂ)) ^ (n + 1)) = P' at h ⊢
   push_cast
-  have hkey := exp_mul_exp_pi_mul_I_eq (a := a) (u := u) hmC hεC (dedekindSum a m : ℂ)
+  have hkey := exp_mul_exp_pi_mul_I_eq (a := a) (u := u) (m := m) (ε := ε) (dedekindSum a m : ℂ)
   have hr : (√(ε / (2 * π)) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
   have hX := exp_ne_zero (π * I * dedekindSum a m)
   have hA' := exp_ne_zero (2 * π * I * (-u / m + 2 * π / (m * ε) * I) / 24)
@@ -337,25 +307,25 @@ theorem _root_.IsPrimitiveRoot.norm_dedekindPhase_mul_tprod_sub_one_le {ζ : ℂ
     ring_nf
   rw [hexp, tprod_one_sub_exp_mul_pow_eq hau hε]
   rw [← hexp]
-  have hχ := hζ.dedekindPhase_ne_zero hm
+  have hχ := dedekindPhase_ne_zero hm (cexp (2 * π * I * (i / m)))
   have hreal : ((√(ε / (2 * π)) * Real.exp (π ^ 2 / (6 * m * ε) - ε / (24 * m)) : ℝ) : ℂ) *
       ((√(2 * π / ε) * Real.exp (ε / (24 * m) - π ^ 2 / (6 * m * ε)) : ℝ) : ℂ) = 1 := by
-    rw [← ofReal_mul, mul_mul_mul_comm, ← Real.sqrt_mul (by positivity), ← Real.exp_add,
-      div_mul_div_comm, mul_comm ε, div_self (by positivity), Real.sqrt_one, one_mul,
-      sub_add_sub_cancel', sub_self, Real.exp_zero, ofReal_one]
+    rw [show √(2 * π / ε) = (√(ε / (2 * π)))⁻¹ by rw [← Real.sqrt_inv, inv_div],
+      show ε / (24 * m) - π ^ 2 / (6 * m * ε) = -(π ^ 2 / (6 * m * ε) - ε / (24 * m)) by ring,
+      Real.exp_neg, ← mul_inv, ofReal_inv]
+    exact mul_inv_cancel₀ (ofReal_ne_zero.2 (by positivity))
   have hnorm : ‖cexp (-(2 * π * I * u / m)) * (Real.exp (-(4 * π ^ 2 / (m * ε))) : ℂ)‖ =
       Real.exp (-(4 * π ^ 2 / (m * ε))) := by
     rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, norm_exp,
       show (-(2 * π * I * u / m)).re = 0 by simp, Real.exp_zero, one_mul]
-  calc _ = ‖∏' n : ℕ, (1 - (cexp (-(2 * π * I * u / m)) *
-        (Real.exp (-(4 * π ^ 2 / (m * ε))) : ℂ)) ^ (n + 1) * 1) - 1‖ := by
-        rw [← mul_assoc, ← mul_assoc, mul_assoc _ _ (dedekindPhase _ _)⁻¹,
-          mul_comm _ (dedekindPhase _ _)⁻¹, ← mul_assoc, mul_inv_cancel₀ hχ, one_mul, hreal,
-          one_mul]
-        simp only [mul_one]
-    _ ≤ _ := by
-        have h := norm_tprod_one_sub_pow_mul_sub_one_le_div (by rwa [hnorm]) (norm_one (α := ℂ)).le
-        rwa [hnorm] at h
+  -- The phase and the real normalisation cancel, leaving the Euler product at `q'`.
+  have hcancel (χ R R' P' : ℂ) (hχ : χ ≠ 0) (h : R * R' = 1) : χ * R * (χ⁻¹ * R' * P') = P' := by
+    rw [show χ * R * (χ⁻¹ * R' * P') = χ * χ⁻¹ * (R * R') * P' by ring, mul_inv_cancel₀ hχ, h,
+      one_mul, one_mul]
+  rw [hcancel _ _ _ _ hχ hreal]
+  have h := norm_tprod_one_sub_pow_mul_sub_one_le_div (by rwa [hnorm]) (norm_one (α := ℂ)).le
+  rw [hnorm] at h
+  simpa only [mul_one] using h
 
 /-- **The Euler product near a primitive root of unity is flat after normalisation.** For a
 primitive `m`-th root of unity `ζ`, `q = ζ exp (-ε / m)` and every `k`,

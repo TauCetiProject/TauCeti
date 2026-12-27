@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Rat.Floor
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Rat.BigOperators
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.NumberTheory.FloorSum
@@ -60,6 +61,10 @@ sum for `(h, c)` to the sums of `⌊c s / h⌋` and `⌊c s / h⌋²`, and the r
 * `TauCeti.dedekindSum_eq_of_mul_modEq_one`: `s(d, c) = s(d', c)` when `d * d' ≡ 1 [ZMOD c]`.
 * `TauCeti.dedekindSum_add_dedekindSum`: the reciprocity law of Dedekind sums.
 * `TauCeti.dedekindSum_one_left`: `s(1, c) = (c - 1)(c - 2) / (12 c)` for `c ≥ 0`.
+* `IsCoprime.fract_mul_div_ne_zero`: for `d` prime to `c` and `0 < r < c`, `d r / c` is not an
+  integer.
+* `IsCoprime.natCast_mul_dedekindSum_eq_sum_range`: for `d` prime to `c`,
+  `c s(d, c) = ∑_{r < c} r (⟨d r / c⟩ - 1/2)` in every linearly ordered field with a floor.
 
 ## References
 
@@ -190,6 +195,23 @@ theorem dedekindSum_self_mul (c k : ℤ) : dedekindSum (c * k) c = 0 :=
 
 end TauCeti
 
+/-- For `d` prime to `c` and `0 < r < c`, the quotient `d r / c` is not an integer: its fractional
+part is nonzero. -/
+theorem IsCoprime.fract_mul_div_ne_zero {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {d c r : ℤ} (hdc : IsCoprime d c) (hr0 : 0 < r)
+    (hrc : r < c) : Int.fract (((d * r : ℤ) : K) / c) ≠ 0 := by
+  have hc : (c : K) ≠ 0 := by
+    have := hr0.trans hrc
+    positivity
+  -- Otherwise `c ∣ d r`, hence `c ∣ r`, which is impossible for `0 < r < c`.
+  rw [Ne, Int.fract_eq_zero_iff]
+  rintro ⟨z, hz⟩
+  have hdr : d * r = c * z := by
+    rw [eq_div_iff hc] at hz
+    exact_mod_cast (hz.symm.trans (mul_comm _ _))
+  have hdvd : c ∣ r := hdc.symm.dvd_of_dvd_mul_left ⟨z, hdr⟩
+  exact (Int.le_of_dvd hr0 hdvd).not_gt hrc
+
 /-- For coprime arguments, the Dedekind sum uses `Int.fract - 1/2` at every summand. -/
 theorem IsCoprime.dedekindSum_eq {d c : ℤ} (hdc : IsCoprime d c) :
     TauCeti.dedekindSum d c =
@@ -197,19 +219,39 @@ theorem IsCoprime.dedekindSum_eq {d c : ℤ} (hdc : IsCoprime d c) :
   rw [TauCeti.dedekindSum_def]
   refine sum_congr rfl fun r hr ↦ ?_
   obtain ⟨hr0, hrc⟩ := mem_Ioo.1 hr
-  have hc : (c : ℚ) ≠ 0 := by
-    have := hr0.trans hrc
-    positivity
-  -- Since `c ∤ d r` for `0 < r < c`, the fractional part of `d r / c` is nonzero.
-  have hfract : Int.fract (((d * r : ℤ) : ℚ) / c) ≠ 0 := by
-    rw [Ne, Int.fract_eq_zero_iff]
-    rintro ⟨z, hz⟩
-    have hdr : d * r = c * z := by
-      rw [eq_div_iff hc] at hz
-      exact_mod_cast (hz.symm.trans (mul_comm _ _))
-    have hdvd : c ∣ r := hdc.symm.dvd_of_dvd_mul_left ⟨z, hdr⟩
-    exact (Int.le_of_dvd hr0 hdvd).not_gt hrc
-  rw [ite_eq_right hfract]
+  rw [ite_eq_right (hdc.fract_mul_div_ne_zero hr0 hrc)]
+
+/-- For `d` prime to `c`, `c s(d, c) = ∑_{r < c} r (⟨d r / c⟩ - 1/2)` in every linearly ordered
+field with a floor function, where `⟨x⟩` is the fractional part. -/
+theorem IsCoprime.natCast_mul_dedekindSum_eq_sum_range {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {d : ℤ} {c : ℕ} (hdc : IsCoprime d c) :
+    (c * TauCeti.dedekindSum d c : K) =
+      ∑ r ∈ range c, r * (Int.fract ((d * r : ℤ) / c : K) - 1 / 2) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hc' : (c : K) ≠ 0 := by exact_mod_cast hc
+  rw [hdc.dedekindSum_eq, Rat.cast_sum, mul_sum]
+  -- The zero term on the right vanishes, and `Ioo 0 c` over `ℤ` matches `Ioo 0 c` over `ℕ`.
+  rw [← sum_subset (s₁ := Ioo 0 c) (fun r hr ↦ mem_range.2 (mem_Ioo.1 hr).2)
+    (fun r _ hr ↦ by
+      rcases eq_or_ne r 0 with rfl | hr0
+      · simp
+      · exact absurd (mem_Ioo.2 ⟨Nat.pos_of_ne_zero hr0, by simp_all⟩) hr)]
+  refine sum_nbij' Int.toNat (↑) (fun r hr ↦ ?_) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
+    (fun r _ ↦ by simp) (fun r hr ↦ ?_)
+  · simp only [mem_Ioo] at hr ⊢
+    omega
+  · simp only [mem_Ioo] at hr ⊢
+    omega
+  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
+    simp [this]
+  · have : 0 ≤ r := (mem_Ioo.1 hr).1.le
+    have hr' : ((r.toNat : ℕ) : ℤ) = r := Int.toNat_of_nonneg this
+    have hr'' : ((r.toNat : ℕ) : K) = r := by exact_mod_cast hr'
+    rw [hr']
+    push_cast
+    rw [hr'']
+    field_simp
 
 namespace TauCeti
 
