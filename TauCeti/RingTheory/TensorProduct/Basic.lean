@@ -45,7 +45,8 @@ The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
 `TauCeti.Algebra.TensorProduct.toRingHom_includeLeft` and
 `TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom` rewrite the underlying ring
 homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
-`includeLeftRingHom`.
+`includeLeftRingHom`. The base change of `includeLeft` is again the map `z ↦ z ⊗ₜ 1`
+(`TauCeti.Algebra.TensorProduct.assoc_symm_map_id_includeLeft`).
 -/
 
 public section
@@ -214,5 +215,17 @@ theorem algebraMap_eq_includeLeftRingHom {R A B : Type*} [CommSemiring R] [CommS
     [Semiring B] [Algebra R A] [Algebra R B] :
     algebraMap A (A ⊗[R] B) = _root_.Algebra.TensorProduct.includeLeftRingHom := by
   rw [_root_.Algebra.TensorProduct.algebraMap_def, _root_.Algebra.algebraMap_self, RingHom.comp_id]
+
+/-- After reassociation, the base change of `a ↦ a ⊗ₜ 1` is `z ↦ z ⊗ₜ 1`. -/
+theorem assoc_symm_map_id_includeLeft {R C A B H : Type*} [CommSemiring R] [CommSemiring C]
+    [Algebra R C] [Semiring A] [Algebra R A] [Algebra C A] [IsScalarTower R C A]
+    [CommSemiring B] [Algebra R B] [Algebra C B] [IsScalarTower R C B] [Semiring H] [Algebra R H]
+    (z : B ⊗[C] A) :
+    (_root_.Algebra.TensorProduct.assoc R C B B A H).symm
+        (_root_.Algebra.TensorProduct.map (AlgHom.id B B)
+          (_root_.Algebra.TensorProduct.includeLeft : A →ₐ[C] A ⊗[R] H) z) = z ⊗ₜ 1 := by
+  induction z with
+  | tmul b a => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, add_tmul]
 
 end TauCeti.Algebra.TensorProduct

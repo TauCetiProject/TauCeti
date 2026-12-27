@@ -18,6 +18,9 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 along a ring map is the unit ideal in terms of contracted primes.
 `PrimeSpectrum.iUnion_range_comap_eq_univ` says that a family of ring maps is jointly surjective on
 spectra if every prime is the kernel of a member of the family.
+`Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le` and
+`PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le` give criteria for a prime to lie under
+a prime that contains a given ideal, and for the image of the zero locus of an ideal to be closed.
 -/
 
 public section
@@ -64,3 +67,32 @@ theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRi
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
     ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
   rfl
+
+/-- **Lying over modulo an ideal.** Let `f : R →+* S` be a ring map, `I` an ideal of `S` and `p` a
+prime of `R`. If the extension of `p` along `f` together with `I` contracts into `p`, then `p` is
+the contraction of a prime of `S` that contains `I`. For `I = ⊥` see
+`Ideal.comap_map_eq_self_iff_of_isPrime`. -/
+theorem Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le {R S : Type*} [CommRing R]
+    [CommRing S] {f : R →+* S} {I : Ideal S} {p : Ideal R} [p.IsPrime]
+    (h : (p.map f ⊔ I).comap f ≤ p) : ∃ q : Ideal S, q.IsPrime ∧ I ≤ q ∧ q.comap f = p := by
+  obtain ⟨q, hq, hqp, hle⟩ := Ideal.exists_ideal_comap_le_prime p (p.map f ⊔ I) h
+  exact ⟨q, hqp, le_sup_right.trans hq,
+    hle.antisymm (Ideal.map_le_iff_le_comap.1 (le_sup_left.trans hq))⟩
+
+/-- **A criterion for the image of a closed set to be closed.** Let `f : R →+* S` be a ring map and
+`I` an ideal of `S`. If each prime `p` of `R` that contains the contraction of `I` also contains the
+contraction of the sum of `I` and the extension of `p`, then the image of the zero locus of `I` in
+the spectrum of `R` is the zero locus of the contraction of `I`. -/
+theorem PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le {R S : Type*} [CommRing R]
+    [CommRing S] {f : R →+* S} {I : Ideal S}
+    (h : ∀ p : Ideal R, p.IsPrime → I.comap f ≤ p → (p.map f ⊔ I).comap f ≤ p) :
+    PrimeSpectrum.comap f '' PrimeSpectrum.zeroLocus (I : Set S) =
+      PrimeSpectrum.zeroLocus (I.comap f : Set R) := by
+  ext p
+  simp only [Set.mem_image, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
+  refine ⟨?_, fun hp ↦ ?_⟩
+  · rintro ⟨q, hq, rfl⟩
+    exact Ideal.comap_mono hq
+  · obtain ⟨q, hq, hIq, hqp⟩ :=
+      Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le (h p.asIdeal p.isPrime hp)
+    exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext hqp⟩

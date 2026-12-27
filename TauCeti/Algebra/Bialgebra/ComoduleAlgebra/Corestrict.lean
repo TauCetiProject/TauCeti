@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Corestriction of comodule algebras
@@ -16,6 +18,9 @@ A bialgebra morphism corestricts a comodule algebra by applying that morphism to
 coefficient factor of the coaction. In particular, a quotient of a coordinate Hopf algebra
 restricts the regular action to the closed subgroup it represents. This uses the comodule
 corestriction `Comodule.Corestrict`, retaining the original algebra structure.
+
+Corestriction along an injective morphism does not change the coinvariants of a flat comodule
+algebra (`TauCeti.ComoduleAlgebra.coinvariants_corestrict_of_injective`).
 -/
 
 public section
@@ -62,5 +67,17 @@ theorem corestrict_coactAlgHom (f : H →ₐc[R] K) :
       (Algebra.TensorProduct.map (AlgHom.id R A) f.toAlgHom).comp (coactAlgHom R H A) := by
   ext a
   simp only [coactAlgHom_apply, AlgHom.comp_apply, corestrict_coact_apply]
+
+/-- Corestriction along an injective bialgebra morphism does not change the coinvariants of a flat
+comodule algebra. -/
+theorem coinvariants_corestrict_of_injective [Module.Flat R A] (f : H →ₐc[R] K)
+    (hf : Function.Injective f) :
+    letI := Corestrict (A := A) f
+    coinvariants R K A = coinvariants R H A := by
+  ext a
+  let := Corestrict (A := A) f
+  rw [mem_coinvariants, corestrict_coact_apply, mem_coinvariants,
+    ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap hf).eq_iff]
+  simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]
 
 end TauCeti.ComoduleAlgebra
