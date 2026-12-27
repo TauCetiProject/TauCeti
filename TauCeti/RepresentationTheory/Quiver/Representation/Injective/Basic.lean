@@ -32,8 +32,8 @@ path algebra it is the `k`-dual `D(eᵢ · kQ)` of the right ideal spanned by th
 * `TauCeti.isSplitMono_of_indecInjRep_app_injective`: a morphism out of `Iᵢ` that is injective at
   `i` is a split monomorphism.
 * `TauCeti.injective_indecInjRep`: `Iᵢ` is an injective object of `TauCeti.QuiverRep k Q`.
-* `TauCeti.dimVector_indecInjRep`: the dimension vector of `Iᵢ` counts the paths into `i`, and
-  `TauCeti.not_isZero_indecInjRep`: `Iᵢ` is nonzero.
+* `TauCeti.finrank_indecInjRep_obj`: the dimension of `Iᵢ` at `j` is the number of paths `j → i`,
+  and `TauCeti.not_isZero_indecInjRep`: `Iᵢ` is nonzero.
 * `TauCeti.finrank_hom_indecInjRep_indecInjRep`: `dim Hom(Iᵢ, Iⱼ)` is the number of paths `j → i`,
   the same path count as `TauCeti.finrank_hom_indecProjRep_indecProjRep`.
 
@@ -50,7 +50,7 @@ contravariant functor `M ↦ Module.Dual k Mᵢ`; both are independent of any fi
 The two agree exactly when there are finitely many paths `j → i`, and the product is the right
 choice: it is the full `k`-dual of the span of the paths ending at `i`, and only the product
 corepresents `Module.Dual k Mᵢ` on representations with infinite-dimensional vertex spaces. The
-dimension count `TauCeti.dimVector_indecInjRep` is nevertheless unconditional, because
+dimension count `TauCeti.finrank_indecInjRep_obj` is nevertheless unconditional, because
 `Module.finrank` of an infinite-dimensional space and `Nat.card` of an infinite type are both `0`.
 
 Because the vertex spaces are function types rather than `Finsupp`s, no basis is needed to name
@@ -145,7 +145,9 @@ theorem indecInjRep_map_apply (i : Q) {a b : Q} (p : Quiver.Path a b)
 
 /-- The dimension of the vector space `Iᵢ` puts at `j` is the number of paths `j → i`. With
 infinitely many such paths both sides are `0`, by the conventions for `Module.finrank` and
-`Nat.card`. -/
+`Nat.card`. Together with `TauCeti.finrank_indecProjRep_obj` this says that the dimension vectors of
+the injectives are the transposes of the dimension vectors of the projectives. -/
+@[simp]
 theorem finrank_indecInjRep_obj (i j : Q) :
     Module.finrank k ((indecInjRep k Q i).obj j) = Nat.card (Quiver.Path j i) := by
   -- `(Iᵢ)_j` is by construction the full `k`-dual of the free module on the paths `j → i`.
@@ -159,19 +161,11 @@ instance finiteDimensional_indecInjRep_obj (i j : Q) [Finite (Quiver.Path j i)] 
     FiniteDimensional k ((indecInjRep k Q i).obj j) :=
   Module.Finite.pi
 
-/-- The dimension vector of `Iᵢ` counts, at each vertex, the paths from it to `i`. Together with
-`TauCeti.dimVector_indecProjRep` this says that the dimension vectors of the injectives are the
-transposes of the dimension vectors of the projectives. -/
-theorem dimVector_indecInjRep (i j : Q) :
-    dimVector (indecInjRep k Q i) j = Nat.card (Quiver.Path j i) := by
-  rw [dimVector_apply, Paths.of_obj]
-  exact finrank_indecInjRep_obj i j
-
 /-- The dimension vector of `Iᵢ` is the transpose of the dimension vector of `Pⱼ`: both count the
 paths `j → i`. -/
 theorem dimVector_indecInjRep_eq_dimVector_indecProjRep (i j : Q) :
     dimVector (indecInjRep k Q i) j = dimVector (indecProjRep k Q j) i := by
-  rw [dimVector_indecInjRep, dimVector_indecProjRep]
+  simp
 
 /-! ### The universal property -/
 
@@ -327,7 +321,7 @@ theorem finrank_hom_indecInjRep (i : Q) (M : QuiverRep k Q) :
 `Hom(Iᵢ, Iⱼ)` is the number of paths `j → i`, the same count as for `Hom(Pⱼ, Pᵢ)`. -/
 theorem finrank_hom_indecInjRep_indecInjRep (i j : Q) :
     Module.finrank k (indecInjRep k Q i ⟶ indecInjRep k Q j) = Nat.card (Quiver.Path j i) := by
-  rw [finrank_hom_indecInjRep, dimVector_indecInjRep]
+  rw [finrank_hom_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecInjRep_obj]
 
 /-- The representation `Iᵢ` is nonzero: the function that is `1` on every path is a nonzero element
 of `(Iᵢ)_i`, since the trivial path is one of them. -/

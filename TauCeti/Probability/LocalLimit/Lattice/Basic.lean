@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import Mathlib.Probability.CentralLimitTheorem
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -18,6 +19,7 @@ import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Nonlattice
 import TauCeti.Probability.LocalLimit.Norming
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Gnedenko's local limit theorem for integer laws
@@ -64,6 +66,8 @@ holds for every law with an infinite second moment; the span hypothesis is not n
   approximation changes under an affine change of the lattice.
 * `TauCeti.Probability.localLimit_lattice`: Gnedenko's local limit theorem for independent
   identically distributed integer summands of maximal span one.
+* `TauCeti.Probability.localLimit_lattice_convolutionPower`: the same theorem for the convolution
+  powers of an integer law.
 * `TauCeti.Probability.localLimit_lattice_of_memLp`: its case of a finite second moment.
 * `TauCeti.Probability.localLimit_lattice_of_not_memLp`: its case of an infinite second moment,
   `√n · P(Sₙ = k) → 0` uniformly in `k`, for a law of any span.
@@ -308,6 +312,30 @@ private theorem exists_measureReal_sum_eq_one_of_variance_eq_zero [IsProbability
   refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 (ae_forall_eq_of_identDistrib hident h0))
   rw [Set.mem_ofPred_eq]
   exact fun hall ↦ hω (by simp [hall])
+
+/-- **Gnedenko's local limit theorem for convolution powers.** For a probability measure `μ` on `ℤ`
+of maximal span one, with mean `m` and variance `σ²`, the numbers `√n · μ^{*n} {k}` are close to the
+density of `N(0, σ²)` at `(k - n m) / √n`, uniformly in `k : ℤ`. As in `localLimit_lattice`, no
+moment hypothesis is needed: if `μ` has an infinite second moment, its variance is `0` by convention
+and the theorem says that `√n · μ^{*n} {k} → 0` uniformly in `k`. -/
+theorem localLimit_lattice_convolutionPower {μ : Measure ℤ} [IsProbabilityMeasure μ]
+    (hspan : μ.HasMaximalSpanOne) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
+      |√(n : ℝ) * (μ.convolutionPower n).real {k} -
+          gaussianPDFReal 0 (Var[fun k : ℤ ↦ (k : ℝ); μ]).toNNReal
+            ((k - n * ∫ k : ℤ, (k : ℝ) ∂μ) / √(n : ℝ))| ≤ ε := by
+  obtain ⟨Ω, _, P, X, -, hlaw, hindep, _⟩ := exists_iid ℕ μ
+  intro ε hε
+  filter_upwards [localLimit_lattice X hindep
+    (fun i ↦ (hlaw i).identDistrib (hlaw 0)) (by rwa [(hlaw 0).map_eq]) ε hε] with n hn k
+  have hsum := (hindep.hasLaw_finset_sum_convolutionPower hlaw (Finset.range n)).measureReal_eq
+    (p := (· = k)) (measurableSet_singleton k)
+  simp only [Finset.card_range, Finset.sum_apply, Set.ofPred_eq_eq_singleton] at hsum
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  have hvar := (hlaw 0).variance_comp hcast.aemeasurable
+  have hmean := (hlaw 0).integral_comp (f := (Int.cast : ℤ → ℝ)) hcast.aestronglyMeasurable
+  rw [← hsum, ← hvar, ← hmean]
+  exact hn k
 
 /-- **The span hypothesis of the lattice local limit theorem is necessary.** Let `X 0, X 1, …` be
 identically distributed, integer valued and square integrable, with mean `m` and variance `σ²`.

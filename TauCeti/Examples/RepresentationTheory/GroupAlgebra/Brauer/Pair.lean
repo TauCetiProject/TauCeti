@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Cyclic
+public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Symmetric
+public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Induction
+public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Pair.PGroup
+import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
+
+/-!
+# Brauer pairs of `S₃` and `C_p`
+
+The Checks of `TauCeti.BrauerPair`. When the centralizer `C_G(Q)` of a `p`-subgroup `Q` is a
+`p`-group, `1` is the only block of `k[C_G(Q)]`, so `(Q, 1)` is the only Brauer pair over `Q`
+(`TauCeti.BrauerPair.eq_ofIsPGroupCentralizer`). This gives the maximal pairs in three examples:
+
+* `G = S₃`, `p = 2`, `Q = ⟨s⟩` for a transposition `s`: `(⟨s⟩, 1)` is a maximal pair for the
+  principal block `1 + ρ + ρ²` of `𝔽₂[S₃]`;
+* `G = S₃`, `p = 3`: `(A₃, 1)` is a maximal pair for the single block `1` of `𝔽₃[S₃]`, and the only
+  one;
+* `G = C_p`: `(C_p, 1)` is the only maximal pair for the single block `1` of `k[C_p]`.
+
+The other block `ρ + ρ²` of `𝔽₂[S₃]` has defect group `1`, so its only Brauer pair is
+`(1, ρ + ρ²)` (`TauCeti.BrauerPair.ofBlock_le_iff_eq_of_isDefectGroup_bot`). In particular
+`(⟨s⟩, 1)` is not a pair for this block.
+-/
+
+public section
+
+namespace TauCeti.Examples.BrauerPairs
+
+open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlockDefectExamples
+  TauCeti.Examples.BlockDefectSymmetric
+
+/-! ### `S₃` at `p = 2` -/
+
+/-- The centralizer of `⟨s⟩` in `S₃` is a `2`-group. -/
+theorem isPGroup_centralizer_zpowers_s :
+    IsPGroup 2 (Subgroup.centralizer (Subgroup.zpowers s : Set S₃)) :=
+  BlockInductionExamples.isPGroup_D.to_le BlockInductionExamples.centralizer_D.le
+
+/-- **Check.** `(⟨s⟩, 1)` is a maximal Brauer pair for the principal block `1 + ρ + ρ²` of
+`𝔽₂[S₃]`. -/
+theorem maximal_zpowers_s_one :
+    Maximal (fun P : BrauerPair (ZMod 2) S₃ 2 => .ofBlock 2 isBlockIdempotent_blockOneS₃ ≤ P)
+      (.ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
+        isDefectGroup_blockOneS₃_zpowers_s.isPGroup isPGroup_centralizer_zpowers_s) :=
+  BrauerPair.maximal_ofIsPGroupCentralizer _ isDefectGroup_blockOneS₃_zpowers_s _
+
+/-- **Check.** The only Brauer pair for the block `ρ + ρ²` of `𝔽₂[S₃]`, which has defect `0`, is
+`(1, ρ + ρ²)`. -/
+theorem ofBlock_blockTwoS₃_le_iff {P : BrauerPair (ZMod 2) S₃ 2} :
+    .ofBlock 2 isBlockIdempotent_blockTwoS₃ ≤ P ↔
+      P = .ofBlock 2 isBlockIdempotent_blockTwoS₃ :=
+  BrauerPair.ofBlock_le_iff_eq_of_isDefectGroup_bot _ isDefectGroup_blockTwoS₃_bot
+
+/-- **Check.** `(⟨s⟩, 1)` is not a Brauer pair for the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem not_ofBlock_blockTwoS₃_le_zpowers_s_one :
+    ¬ .ofBlock 2 isBlockIdempotent_blockTwoS₃ ≤
+      BrauerPair.ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
+        isDefectGroup_blockOneS₃_zpowers_s.isPGroup isPGroup_centralizer_zpowers_s := fun h => by
+  have h1 := congrArg BrauerPair.subgroup (ofBlock_blockTwoS₃_le_iff.1 h)
+  rw [BrauerPair.subgroup_ofIsPGroupCentralizer, BrauerPair.subgroup_ofBlock,
+    Subgroup.zpowers_eq_bot] at h1
+  exact absurd h1 (by decide)
+
+/-! ### `S₃` at `p = 3` -/
+
+/-- **Check.** `(A₃, 1)`, with `A₃ ≅ C₃`, is the only maximal Brauer pair for the block `1` of
+`𝔽₃[S₃]`. -/
+theorem maximal_one_zmod_three_iff {P : BrauerPair (ZMod 3) S₃ 3} :
+    Maximal (fun P : BrauerPair (ZMod 3) S₃ 3 =>
+      .ofBlock 3 isBlockIdempotent_one_zmod_three ≤ P) P ↔
+      P = .ofIsPGroupCentralizer (by rw [CharP.cast_eq_zero]; simp)
+        isPGroup_three_alternatingGroup_fin_three
+        (isPGroup_three_alternatingGroup_fin_three.to_le
+          centralizer_alternatingGroup_fin_three_le) :=
+  BrauerPair.maximal_iff_eq_ofIsPGroupCentralizer _
+    (by simpa using isDefectGroup_one_zmod_three_iff.2 rfl) _
+
+/-! ### `C_p` at `p` -/
+
+section Cyclic
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p]
+
+/-- `1` is a block idempotent of `k[C_p]`. -/
+theorem isBlockIdempotent_one_multiplicative_zmod : IsBlockIdempotent
+    (1 : Subalgebra.center k (MonoidAlgebra k (Multiplicative (ZMod p)))) :=
+  isBlockIdempotent_one_of_isPGroup (p := p) (by simp)
+    (ZModModule.isPGroup_multiplicative p (ZMod p))
+
+/-- **Check.** `(C_p, 1)` is the only maximal Brauer pair for the block `1` of `k[C_p]`. -/
+theorem maximal_one_cyclic_iff {P : BrauerPair k (Multiplicative (ZMod p)) p} :
+    Maximal (fun P : BrauerPair k (Multiplicative (ZMod p)) p =>
+      .ofBlock p (isBlockIdempotent_one_multiplicative_zmod p k) ≤ P) P ↔
+      P = .ofIsPGroupCentralizer (Q := ⊤) (by simp)
+        ((ZModModule.isPGroup_multiplicative p (ZMod p)).to_subgroup _)
+        ((ZModModule.isPGroup_multiplicative p (ZMod p)).to_subgroup _) := by
+  have hD : IsDefectGroup k p ((1 : Subalgebra.center k (MonoidAlgebra k
+      (Multiplicative (ZMod p)))) : MonoidAlgebra k (Multiplicative (ZMod p))) ⊤ := by
+    simpa using BlockDefectCyclic.isDefectGroup_top p k
+  exact BrauerPair.maximal_iff_eq_ofIsPGroupCentralizer _ hD _
+
+end Cyclic
+
+end TauCeti.Examples.BrauerPairs
