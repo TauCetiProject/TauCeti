@@ -126,28 +126,8 @@ theorem rationalLocalizationPair_plus_eq_integralClosure
     (rationalLocalizationPair P U hP T s S hden).plus =
       (integralClosure (completionLocalization P T s S hden).ringOfDefinition
         (Completion S)).toSubring := by
-  let _ := locUniformSpace P T s S hden
-  have _ := isUniformAddGroup_locUniformSpace P T s S hden
-  have _ := isTopologicalRing_locUniformSpace P T s S hden
-  have _ := isHuberRing_completion_locTopology P T s S hden
-  let C := (completionLocalization P T s S hden).ringOfDefinition
-  have hclosed := (integralClosure C (Completion S)).toSubring.toAddSubgroup.isClosed_of_isOpen
-    (isOpen_integralClosure_toSubring (completionLocalization P T s S hden).isOpen_ringOfDefinition)
-  refine le_antisymm ?_ ?_
-  · rw [rationalLocalizationPair_plus]
-    refine (completedPlusSubring_le_comap P U.plus T s S hden hclosed (φ := RingHom.id _)
-      continuous_id (fun a ha ↦ ?_) fun t ht ↦ ?_).trans_eq (by ext; simp [C])
-    · -- the structure map restricts to a homomorphism between the rings of definition
-      exact IsIntegral.map_of_comp_eq
-        (((toCompletionLoc P T s S hden).comp P.ringOfDefinition.subtype).codRestrict _ fun b ↦
-          toCompletionLoc_mem_completionLocalization_ringOfDefinition P T s S hden b.property)
-        (toCompletionLoc P T s S hden) (RingHom.ext fun _ ↦ rfl) (hU a ha)
-    · exact isIntegral_algebraMap (x := (⟨_, divBy_mem_completionLocalization_ringOfDefinition
-        P T s S hden ht⟩ : C))
-  · have :=
-      (rationalLocalizationPair P U hP T s S hden).isRingOfIntegralElements.isIntegrallyClosedIn
-    exact Subring.integralClosure_subring_le_iff.mpr
-      (completionLocalization_ringOfDefinition_le_rationalLocalizationPair P U hP T s S hden)
+  exact (rationalLocalizationPair_plus P U hP T s S hden).trans
+    (completedPlusSubring_eq_integralClosure P U.plus hP hU T s S hden)
 
 /-- The structure map to a completed rational localisation as a morphism of Huber pairs. -/
 noncomputable def toCompletionLocHom :

@@ -32,7 +32,8 @@ The numerators are `πⁿ` and `[ϖ]`; the second one adds only the fraction `[�
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_periodChart`: `[ϖ]` is a topologically
   nilpotent unit of `Bₙ`.
 * `TauCeti.RamifiedWittVector.isTateRing_periodChart`: `Bₙ` is a Tate ring.
-* `TauCeti.RamifiedWittVector.periodChartPair_plus`: `Bₙ⁺` is the integral closure of `Cₙ`.
+* `TauCeti.RamifiedWittVector.periodChartPair_plus`: `Bₙ⁺` is the integral closure of `Cₙ`,
+  and `TauCeti.RamifiedWittVector.mem_periodChartPair_plus` is the membership form.
 * `TauCeti.RamifiedWittVector.periodChartPairOfDefinition_ringOfDefinition`: `Cₙ` is the completion
   of the subring `W[πⁿ/[ϖ]]` of `W[1/[ϖ]]`.
 * `TauCeti.RamifiedWittVector.vle_algebraMap_periodChart`: the chart satisfies `|π|ⁿ ≤ |[ϖ]| ≠ 0`.
@@ -191,6 +192,7 @@ theorem periodChartPairOfDefinition_ringOfDefinition_le :
     (Pair.powerBounded (W A)) hP₀ _ _ _ _
 
 /-- **The plus ring of a period chart** is the integral closure of `Cₙ` in `Bₙ`. -/
+@[simp]
 theorem periodChartPair_plus :
     (periodChartPair hI n).plus =
       (integralClosure (periodChartPairOfDefinition hI n).ringOfDefinition
@@ -200,6 +202,13 @@ theorem periodChartPair_plus :
   -- the ring of definition of `W` is all of `W`, so everything is integral over it
   exact (P₀).rationalLocalizationPair_plus_eq_integralClosure _ _ _ _ _ _ fun a _ ↦
     isIntegral_algebraMap (x := (⟨a, by simp⟩ : (P₀).ringOfDefinition))
+
+/-- An element of `Bₙ` lies in `Bₙ⁺` if and only if it is integral over `Cₙ`. -/
+theorem mem_periodChartPair_plus {x : PeriodChart hI n} :
+    x ∈ (periodChartPair hI n).plus ↔
+      IsIntegral (periodChartPairOfDefinition hI n).ringOfDefinition x := by
+  rw [periodChartPair_plus]
+  exact mem_integralClosure_iff _ _
 
 /-- The structure map `W → Bₙ` has values in `Bₙ⁺`. -/
 theorem algebraMap_mem_periodChartPair_plus (a : W A) :
