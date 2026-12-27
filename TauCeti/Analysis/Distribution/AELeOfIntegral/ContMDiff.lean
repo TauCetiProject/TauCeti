@@ -59,7 +59,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The integral of a locally integrable function over a compact set is a limit of its integrals
 against nonnegative smooth compactly supported functions. -/
 theorem exists_contMDiff_seq_tendsto_setIntegral [OpensMeasurableSpace M] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {u : M → F} (hu : LocallyIntegrable u μ) {s : Set M} (hs : IsCompact s) :
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {u : M → F} (hu : LocallyIntegrable u μ) {s : Set M}
+    (hs : IsCompact s) :
     ∃ g : ℕ → M → ℝ, (∀ n, CMDiff ∞ (g n)) ∧ (∀ n, HasCompactSupport (g n)) ∧
       (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x • u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
   have := I.locallyCompactSpace
