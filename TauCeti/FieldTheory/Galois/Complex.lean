@@ -20,6 +20,8 @@ classification is expressed as the generator condition used by cyclic group coho
 conjugation is a nontrivial automorphism (`conjAe_ne_one`). The quadratic-extension instance
 makes the Galois structure of `ℂ/ℝ` available to that API.
 
+The involution and inverse identities are `conjAe_mul_conjAe` and `conjAe_inv`.
+
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
 order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`).
 -/
@@ -36,6 +38,15 @@ instance instIsQuadraticExtensionRealComplex : Algebra.IsQuadraticExtension ℝ 
 theorem conjAe_ne_one : (Complex.conjAe : Gal(ℂ/ℝ)) ≠ 1 := fun h ↦ by
   have := congrArg (· Complex.I) h
   norm_num [Complex.ext_iff] at this
+
+/-- Applying complex conjugation twice gives the identity automorphism. -/
+theorem conjAe_mul_conjAe : Complex.conjAe * Complex.conjAe = 1 :=
+  AlgEquiv.ext fun z ↦ Complex.conj_conj z
+
+/-- Complex conjugation is its own inverse. -/
+@[simp]
+theorem conjAe_inv : Complex.conjAe⁻¹ = Complex.conjAe :=
+  inv_eq_of_mul_eq_one_left conjAe_mul_conjAe
 
 /-- Complex conjugation generates the full group of real algebra automorphisms of `ℂ`. -/
 @[simp] theorem zpowers_conjAe_eq_top : Subgroup.zpowers Complex.conjAe = ⊤ :=

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Algebra.Module.Projective
 
 /-!
 # The periods of `exp (π i ·)` and `exp (2 π i ·)`, and branches of the logarithm
@@ -84,6 +85,10 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `TauCeti.expTwoPiIMulHom`: the exponential `x ↦ exp (2 π i x)` as a homomorphism from `ℂ`
   onto the units of `ℂ`, written additively (`TauCeti.surjective_expTwoPiIMulHom`), with kernel
   `ℤ` (`TauCeti.ker_expTwoPiIMulHom`).
+* `TauCeti.expPiI`: the homomorphism `z ↦ exp (π i z)`, with period group `2 ℤ`.
+  `TauCeti.exists_expPiI_eq` lifts a homomorphism from an abelian group with projective
+  underlying ℤ-module. `TauCeti.exists_eq_two_mul_dual` describes homomorphisms killed by
+  `expPiI` as twice integral ones.
 * `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 * `Complex.exp_ne_exp_neg`: an exponential differs from its reciprocal away from `π i ℤ`.
@@ -415,6 +420,74 @@ theorem ker_expTwoPiIMulHom : expTwoPiIMulHom.ker = AddSubgroup.zmultiples (1 : 
   rw [AddMonoidHom.mem_ker, expTwoPiIMulHom_apply, ofMul_eq_zero, Units.ext_iff,
     Units.val_mk0, Units.val_one, exp_two_pi_mul_I_mul_eq_one_iff, AddSubgroup.mem_zmultiples_iff]
   simp [eq_comm]
+
+open scoped ComplexConjugate
+
+/-- The homomorphism `z ↦ exp(π i z)` from `ℂ` to `ℂˣ`, written additively. -/
+noncomputable def expPiI : ℂ →+ Additive ℂˣ :=
+  expTwoPiIMulHom.comp (AddMonoidHom.mulLeft (1 / 2 : ℂ))
+
+/-- The value of the half-scaled exponential. -/
+@[simp]
+theorem expPiI_apply (z : ℂ) :
+    expPiI z = .ofMul (Units.mk0 (exp (π * I * z)) (exp_ne_zero _)) := by
+  rw [expPiI, AddMonoidHom.comp_apply, expTwoPiIMulHom_apply]
+  apply Additive.toMul.injective
+  apply Units.ext
+  rw [toMul_ofMul, toMul_ofMul, Units.val_mk0, Units.val_mk0]
+  congr 1
+  -- `AddMonoidHom.mulLeft` evaluates by multiplication.
+  change 2 * (π : ℂ) * I * (1 / 2 * z) = π * I * z
+  ring
+
+/-- Every complex unit is a value of the half-scaled exponential. -/
+theorem expPiI_surjective : Function.Surjective expPiI :=
+  surjective_expTwoPiIMulHom.comp fun z ↦ ⟨2 * z, by
+    -- `AddMonoidHom.mulLeft` evaluates by multiplication.
+    change 1 / 2 * (2 * z) = z
+    ring⟩
+
+/-- The half-scaled exponential kills exactly the even integers. -/
+theorem expPiI_eq_zero_iff {z : ℂ} : expPiI z = 0 ↔ ∃ n : ℤ, z = 2 * n := by
+  rw [expPiI, AddMonoidHom.comp_apply, ← AddMonoidHom.mem_ker, ker_expTwoPiIMulHom,
+    AddSubgroup.mem_zmultiples_iff]
+  simp only [zsmul_eq_mul, mul_one]
+  -- `AddMonoidHom.mulLeft` evaluates by multiplication.
+  change (∃ n : ℤ, (n : ℂ) = 1 / 2 * z) ↔ _
+  exact exists_congr fun n ↦ ⟨fun h ↦ by linear_combination -2 * h,
+    fun h ↦ by linear_combination -h / 2⟩
+
+/-- The half-scaled exponential sends an integer to the corresponding power of `-1`. -/
+theorem expPiI_intCast (n : ℤ) : expPiI n = .ofMul ((-1) ^ n) := by
+  apply Additive.toMul.injective
+  apply Units.ext
+  rw [expPiI_apply, toMul_ofMul, toMul_ofMul, Units.val_mk0, Units.val_zpow_eq_zpow_val,
+    Units.val_neg, Units.val_one, mul_comm, ← neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
+
+/-- Conjugating a value of the half-scaled exponential negates the conjugate of its argument. -/
+theorem map_conj_expPiI (z : ℂ) :
+    Units.map (conjAe : ℂ →* ℂ) (expPiI z).toMul = (expPiI (-conj z)).toMul := by
+  apply Units.ext
+  simp [← exp_conj, conjAe_coe]
+
+variable {X : Type*} [CommGroup X] [Module.Projective ℤ (Additive X)]
+
+/-- A homomorphism to `ℂˣ` from an abelian group projective over `ℤ` has a logarithm. -/
+theorem exists_expPiI_eq (f : X →* ℂˣ) :
+    ∃ v : Additive X →+ ℂ, ∀ x, expPiI (v (.ofMul x)) = .ofMul (f x) := by
+  obtain ⟨v, hv⟩ := Module.projective_lifting_property expPiI.toIntLinearMap
+    f.toAdditive.toIntLinearMap expPiI_surjective
+  exact ⟨v.toAddMonoidHom, fun x ↦ LinearMap.congr_fun hv (.ofMul x)⟩
+
+omit [Module.Projective ℤ (Additive X)] in
+/-- A homomorphism to `ℂ` that `expPiI` kills is twice an integral one. -/
+theorem exists_eq_two_mul_dual {v : Additive X →+ ℂ} (h : ∀ x, expPiI (v x) = 0) :
+    ∃ l : Module.Dual ℤ (Additive X), ∀ x, v x = 2 * (l x : ℂ) := by
+  choose l hl using fun x ↦ expPiI_eq_zero_iff.mp (h x)
+  refine ⟨(AddMonoidHom.mk' l fun x y ↦ ?_).toIntLinearMap, hl⟩
+  have h2 := map_add v x y
+  rw [hl, hl, hl, ← mul_add] at h2
+  exact_mod_cast mul_left_cancel₀ two_ne_zero h2
 
 end TauCeti
 
