@@ -255,6 +255,38 @@ theorem toCechCohomology_app_cechOneHomology {ι : Type u}
   exact TauCeti.CategoryTheory.toCechCohomology_app_cechOneHomology _ (fun _ _ h ↦ h) Q
     (FormalCoproduct.mk ι U) _
 
+section Zero
+
+variable (Q) (hQ : TopCat.Presheaf.IsSheaf (X := X)
+  (Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))
+
+private theorem cechCohomologyZeroIso_hom_eq (F : X.Sheaf (ModuleCat.{u} R)) :
+    (cechCohomologyZeroIso F).hom =
+      (TauCeti.CategoryTheory.cechCohomologyZeroIso PointOpenCover.toFormalCoproduct
+        (fun _ _ h ↦ h) isTerminalTop F.obj
+        (fun U ↦ quasiIsoAt_cechAugmentation_zero_of_iSup_eq_top U.opens U.isOpenCover F)).hom := by
+  let U : PointOpenCover X := default
+  rw [cechCohomologyZeroIso_hom F U,
+    TauCeti.CategoryTheory.cechCohomologyZeroIso_hom _ _ _ _ _ U]
+
+/-- The unit section represents the Čech unit class in degree zero. -/
+theorem cechCohomologyZeroIso_hom_one :
+    (cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom (1 : Q.obj (Opposite.op ⊤)) =
+      cechCohomologyOne PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) Q := by
+  rw [cechCohomologyZeroIso_hom_eq]
+  exact TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_one _ _ Q isTerminalTop _
+
+/-- Multiplication of global sections corresponds to the degree-zero cup product. -/
+theorem cechCohomologyZeroIso_hom_mul (s t : Q.obj (Opposite.op ⊤)) :
+    (cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom (s * t) =
+      cechCohomologyCup PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) Q 0 0 0 rfl
+        ((cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom s)
+        ((cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom t) := by
+  rw [cechCohomologyZeroIso_hom_eq]
+  exact TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_mul _ _ Q isTerminalTop _ s t
+
+end Zero
+
 /-- **Graded commutativity with constant coefficients.** For every topological space `X` and
 commutative ring `R`, the cup product on the Čech cohomology `H^*(X; R)` of the sheaf `R_X` of
 locally constant functions satisfies `y ⌣ x = (-1) ^ (p q) x ⌣ y` for classes `x` of degree `p`

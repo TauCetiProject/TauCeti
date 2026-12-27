@@ -86,6 +86,12 @@ theorem isSheaf_locallyConstantAlgCatPresheaf : (locallyConstantAlgCatPresheaf X
     ((locallyConstantAlgCatPresheaf_comp_forget₂ X R).symm ▸
       isSheaf_locallyConstantRingCatPresheaf X R)
 
+/-- The sheaf of modules underlying the locally constant coefficient algebra. -/
+abbrev locallyConstantModuleCatSheaf : X.Sheaf (ModuleCat.{u} R) :=
+  ⟨locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R),
+    CategoryTheory.Presheaf.isSheaf_comp_of_isSheaf _ _ (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+      (isSheaf_locallyConstantAlgCatPresheaf X R)⟩
+
 variable {X} {Y : TopCat.{u}} (f : X ⟶ Y)
 
 /-- Composition with a continuous map `f : X ⟶ Y`, as the morphism from the presheaf of `R`-algebras

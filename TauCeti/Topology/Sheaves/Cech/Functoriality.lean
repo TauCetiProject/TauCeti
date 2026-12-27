@@ -122,6 +122,22 @@ theorem toCechCohomology_app_comp_cechCohomologyPullback {ι : Type u}
     cechComplexHomologyMap_app]
   exact cechPullbackLeg_refinement f n α φ hU V.isOpenCover
 
+/-- In degree zero, pullback of Čech classes is the map on global sections. -/
+@[reassoc]
+theorem cechCohomologyZeroIso_hom_comp_cechCohomologyPullback [HasZeroObject A]
+    {F : Y.Sheaf A} {G : X.Sheaf A}
+    (β : F.obj ⟶ (TopCat.Presheaf.pushforward A f).obj G.obj) :
+    (TauCeti.Topology.cechCohomologyZeroIso F).hom ≫ f.cechCohomologyPullback 0 β =
+      β.app (op ⊤) ≫ (TauCeti.Topology.cechCohomologyZeroIso G).hom := by
+  let U : PointOpenCover Y := default
+  rw [cechCohomologyZeroIso_hom_eq_toCechCohomology A U.opens U.isOpenCover F,
+    cechCohomologyZeroIso_hom_eq_toCechCohomology A _ (U.isOpenCover.comap f.hom) G,
+    Category.assoc, Category.assoc, toCechCohomology_app_comp_cechCohomologyPullback,
+    ← HomologicalComplex.homologyMap_comp_assoc,
+    Functor.cechAugmentation_comp_cechComplexPullbackAlong _ _ _ _ _ isTerminalTop,
+    HomologicalComplex.homologyMap_comp_assoc]
+  exact HomologicalComplex.singleObjHomologySelfIso_inv_naturality_assoc _ _ _ _
+
 /-- Pullback commutes with the structure maps of a small open cover `U` of `Y` and of any small
 open cover `W` of `X` refining the inverse-image cover `f⁻¹ U`: on the covers it is the fixed-cover
 pullback followed by the refinement `φ`. -/
