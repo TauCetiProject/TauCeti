@@ -76,6 +76,11 @@ the class of `g` when `f i ∈ g i` for `U`-almost every `i`. It is membership l
 `U` by `Filter.Germ.LiftRel`. -/
 def ultrapowerMem : (U : Filter I).Product (fun _ ↦ ZFSet.{u}) →
     (U : Filter I).Product (fun _ ↦ ZFSet.{u}) → Prop :=
+  -- For a constant family, `Filter.Product l (fun _ ↦ β)` is definitionally `Filter.Germ l β`:
+  -- both are quotients of `I → β`, by `Filter.productSetoid` and `Filter.germSetoid`, whose
+  -- relations both unfold to `∀ᶠ i in l, f i = g i` (`Filter.EventuallyEq`). The coercions of a
+  -- function `f : I → β` into the two quotients are both `Quotient.mk'` of `f`, so they agree too.
+  -- This identification lets the lift of membership to germs serve as membership in the product.
   Germ.LiftRel (l := (U : Filter I)) fun x y : ZFSet.{u} ↦ x ∈ y
 
 /-- The ultrapower of the universe of sets is a model of ZFC: the diagonal embedding of the
@@ -90,6 +95,7 @@ ultrapower exactly when `f i ∈ g i` for `U`-almost every `i`. -/
 @[simp]
 theorem ultrapowerMem_coe (f g : I → ZFSet.{u}) :
     U.ultrapowerMem (f : (U : Filter I).Product fun _ ↦ ZFSet.{u}) g ↔ ∀ᶠ i in U, f i ∈ g i :=
+  -- The coercion into the product is the coercion into germs, as explained at `ultrapowerMem`.
   Germ.liftRel_coe
 
 /-- The membership symbol of the language of set theory is interpreted in the ultrapower of the
