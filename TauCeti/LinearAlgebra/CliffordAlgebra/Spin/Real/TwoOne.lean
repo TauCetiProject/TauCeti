@@ -40,6 +40,9 @@ identity component of `SO(2,1)`.
 ## References
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I, §4.
+* E. Herzig and V. Ramakrishna, *An Elementary, First Principles Approach to the Indefinite Spin
+  Groups*, arXiv:1512.04587, Definition 2.1 and §5.1: the source for the name `Spin⁺(2,1)` for the
+  group of even elements of reverse norm `1`.
 -/
 
 public section
