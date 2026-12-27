@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Roots of unity in the circle
@@ -19,8 +18,6 @@ spaces.
 
 ## Main results
 
-* `Complex.exp_two_pi_mul_I_div_mul_pow`: multiplying a complex number by `exp (2πi / e)` does
-  not change its `e`-th power.
 * `ZMod.toCircle_intCast_eq_circleExp`: the value at the class of an integer `j` is the point
   `Circle.exp (2πj / n)`.
 * `ZMod.toCircle_pow_eq_one`: every value of `ZMod.toCircle` is an `n`-th root of unity.
@@ -35,18 +32,6 @@ spaces.
 -/
 
 public section
-
-namespace Complex
-
-open Real in
-/-- Rotation by `exp (2πi / e)` does not change `e`-th powers. For `e = 0` both sides are `1`. -/
-theorem exp_two_pi_mul_I_div_mul_pow (e : ℕ) (z : ℂ) :
-    (exp (2 * π * I / e) * z) ^ e = z ^ e := by
-  obtain rfl | he := eq_or_ne e 0
-  · simp only [pow_zero]
-  rw [mul_pow, (isPrimitiveRoot_exp e he).pow_eq_one, one_mul]
-
-end Complex
 
 namespace ZMod
 
