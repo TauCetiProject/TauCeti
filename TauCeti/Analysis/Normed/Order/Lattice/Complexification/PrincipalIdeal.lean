@@ -20,7 +20,8 @@ The representation of a real principal order ideal by a lattice homomorphism
 `J : C(K, ℝ) →L[ℝ] E` extends to a complex representation in any lattice complexification
 `L` of `E`. The operator `L.complexifyContinuousMap J` acts by `J` on both coordinates
 and sends pointwise complex modulus to lattice modulus. Consequently its ambient operator
-norm is that of `J`, while the order-unit norm associated with `J 1` is the uniform norm.
+norm is that of `J` and is attained at the constant function one, while the order-unit norm
+associated with `J 1` is the uniform norm.
 
 Taking the generator to be the lattice power sum of the moduli of a finite family gives
 continuous representatives with pointwise sequence norm one. This permits estimates on
@@ -65,6 +66,16 @@ theorem complexifyContinuousMap_ofReal (J : C(K, ℝ) →L[ℝ] E) (g : C(K, ℝ
     L.complexifyContinuousMap J (equivContinuousMap K (ofReal g)) =
       L.coords.symm (ofReal (J g)) := by
   apply L.coords.injective
+  simp
+
+/-- The extension sends the constant function one to `J 1` in the real copy of `E`. -/
+@[simp]
+theorem complexifyContinuousMap_one (J : C(K, ℝ) →L[ℝ] E) :
+    L.complexifyContinuousMap J 1 = L.coords.symm (ofReal (J 1)) := by
+  rw [← L.complexifyContinuousMap_ofReal]
+  congr 1
+  ext t
+  rw [equivContinuousMap_ofReal]
   simp
 
 /-- Agreement on real-valued functions characterizes the complex-linear extension of `J`. -/
@@ -131,6 +142,13 @@ theorem norm_complexifyContinuousMap (hJ : Monotone J) :
       ((L.complexifyContinuousMap J).le_opNorm (equivContinuousMap K w))
     simpa only [coords_complexifyContinuousMap, LinearIsometryEquiv.symm_apply_apply,
       LinearIsometryEquiv.norm_map] using h
+
+/-- The complex extension of a positive operator attains its operator norm at the constant
+function one. In particular its norm is `‖u‖` when `J 1 = u`. -/
+theorem norm_complexifyContinuousMap_eq_norm_apply_one (hJ : Monotone J) :
+    ‖L.complexifyContinuousMap J‖ = ‖L.complexifyContinuousMap J 1‖ := by
+  rw [L.norm_complexifyContinuousMap hJ, J.opNorm_eq_norm_apply_one_of_monotone hJ,
+    complexifyContinuousMap_one, norm_coords_symm_ofReal]
 
 /-- The order-unit bound on the image of a function is exactly its uniform norm bound. -/
 theorem modulus_complexifyContinuousMap_le_smul_iff (hi : Function.Injective J)
