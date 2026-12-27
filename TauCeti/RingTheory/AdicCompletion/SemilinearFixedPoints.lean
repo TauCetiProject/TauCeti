@@ -52,9 +52,10 @@ all iterates of `Ψ`. In this last statement `Ψ` is not assumed to be injective
 * `LinearMap.surjOn_sub_id_of_mapsTo`, `LinearMap.surjOn_sub_id_of_subset_image`: `x ↦ Ψ x - x` maps
   a finite complete submodule `Λ` of a larger module onto a set containing `Λ`, if `Ψ` maps `Λ` into
   itself, or if `φ` is bijective, `Ψ` is injective and `Λ` is contained in the image of `Λ`.
-* `LinearMap.surjOn_add_sub_id_of_surjOn_sub_id`: the same for a perturbation of `Ψ` which is
-  congruent to `Ψ` modulo an element fixed by `φ`, over any Noetherian ring which is complete for
-  this element.
+* `LinearMap.surjOn_add_sub_id_of_surjOn_sub_id`: if `x ↦ Ψ x - x` maps a finitely generated
+  submodule `Λ` onto a set containing `Λ`, then so does `x ↦ Ψ x + C (Ψ x) - x` for a linear map `C`
+  with `C Λ ⊆ π Λ`, where `φ` fixes `π`. This holds over any Noetherian ring which is `(π)`-adically
+  complete.
 * `LinearMap.exists_isFixedPt_sub_mem_of_sub_mem`: every fixed vector of the reduction of `Ψ` modulo
   `𝔪` lifts to a fixed vector of `Ψ`.
 * `LinearMap.span_fixedPoints_eq_top_of_residue_eq_pow`: if the range of `Ψ` spans `M`, then the
@@ -240,8 +241,8 @@ omit [IsLocalRing O] [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (Res
 /-- **Perturbation of `Ψ - 1`.** Let `O` be a Noetherian ring which is `(π)`-adically complete, let
 `φ` be an endomorphism of `O` which fixes `π`, and let `Ψ` be a `φ`-semilinear endomorphism of an
 `O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ` onto a set containing
-`Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every `y ∈ Λ` is of the form
-`Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under `Ψ`. -/
+`Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every `y ∈ Λ` is of the
+form `Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under `Ψ`. -/
 theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] {π : O}
     [IsAdicComplete (Ideal.span {π}) O] (hφπ : φ π = π) (Ψ : M →ₛₗ[φ] M)
     {Λ : Submodule O M} (hΛ : Λ.FG) (hΨ : Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ) (C : M →ₗ[O] M)

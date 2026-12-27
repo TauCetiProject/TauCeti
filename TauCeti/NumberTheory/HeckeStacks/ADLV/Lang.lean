@@ -55,7 +55,8 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
   `σ`-centralizer of `b` acts transitively on the locus.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_doubleCoset` and
   `TauCeti.ADLV.exists_twistedConjugate_eq_one_of_surjOn`: the hypothesis follows from the same
-  statement for `I w`, and for `w = 1` from the surjectivity of the Lang map.
+  statement for `I w` if `I` is contained in its image under `σ`, and for `w = 1` from the
+  surjectivity of the Lang map.
 * `TauCeti.ADLV.range_mapComap_eq_affineDeligneLusztigPoints_one_one`: for `b = w = 1` the points of
   the locus are the cosets of the elements fixed by `σ`.
 

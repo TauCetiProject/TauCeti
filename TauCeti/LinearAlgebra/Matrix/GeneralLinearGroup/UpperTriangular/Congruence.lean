@@ -226,8 +226,8 @@ theorem comap_generalLinearGroupMap_upperUnitriangularGroup {S : Type*} [CommRin
     Matrix.IsUpperTriangular, Matrix.BlockTriangular, id, GeneralLinearGroup.map_apply,
     mem_upperUnitriangularCongruenceSubgroup_iff, RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
 
-/-- The preimage of the upper-triangular congruence subgroup modulo `J` under entrywise application of
-a ring homomorphism `f` is the one modulo the preimage of `J`. -/
+/-- The preimage of the upper-triangular congruence subgroup modulo `J` under entrywise application
+of a ring homomorphism `f` is the one modulo the preimage of `J`. -/
 theorem comap_generalLinearGroupMap_upperTriangularCongruenceSubgroup {S : Type*} [CommRing S]
     (f : R →+* S) (J : Ideal S) :
     (upperTriangularCongruenceSubgroup m J).comap (GeneralLinearGroup.map f) =
