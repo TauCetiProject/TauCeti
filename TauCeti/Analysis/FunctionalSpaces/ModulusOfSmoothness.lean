@@ -178,33 +178,6 @@ theorem eLpNorm_fwdDiff_iter_nsmul_rpow_min_le (hp : p ≠ 0) (f : G → F) (h :
       _ = m ^ (r + 1) * eLpNorm (Δ_[h]^[r + 1] f) p μ ^ (min 1 p).toReal := by
           rw [pow_succ', mul_assoc]
 
-open Finset in
-/-- For a right-translation-invariant measure, the sum over `i : Fin r → Fin m` satisfies
-`‖∑ᵢ g(· + (∑ⱼ iⱼ) • h)‖_p ≤ (r (m - 1) + 1)^e m^r ‖g‖_p`,
-where `e = (p⁻¹ - 1).toReal` equals `(1/p - 1)₊` for `p > 0`. The `m ^ r` terms use at most
-`r * (m - 1) + 1` distinct shifts. This also applies to differences extended by zero. -/
-theorem eLpNorm_sum_comp_add_sum_nsmul_le {G : Type*} [AddGroup G] [MeasurableSpace G]
-    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] (g : G → F) (h : G) (m r : ℕ) :
-    eLpNorm (∑ i : Fin r → Fin m, fun x ↦ g (x + (∑ j, (i j : ℕ)) • h)) p μ ≤
-      ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * m ^ r * eLpNorm g p μ := by
-  classical
-  -- The shifts are the multiples `k • h` with `k ≤ r (m - 1)`.
-  have hcard : #((univ : Finset (Fin r → Fin m)).image
-      fun i ↦ (∑ j, (i j : ℕ)) • h) ≤ r * (m - 1) + 1 := by
-    have hsub : (univ : Finset (Fin r → Fin m)).image (fun i ↦ (∑ j, (i j : ℕ)) • h) ⊆
-        (range (r * (m - 1) + 1)).image fun k ↦ k • h := by
-      intro w hw
-      obtain ⟨i, -, rfl⟩ := mem_image.1 hw
-      refine mem_image_of_mem (· • h) (mem_range.2 (Nat.lt_succ_of_le ?_))
-      calc ∑ j, (i j : ℕ) ≤ ∑ _j : Fin r, (m - 1) :=
-            sum_le_sum fun j _ ↦ Nat.le_sub_one_of_lt (i j).isLt
-        _ = r * (m - 1) := by simp
-    exact (card_le_card hsub).trans (card_image_le.trans (card_range _).le)
-  refine (eLpNorm_sum_comp_add_le _ _ _).trans ?_
-  rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
-  -- the number of distinct shifts is compared by `hcard`, which `gcongr` uses as an assumption
-  gcongr
-
 /-- **The step bound for differences with few distinct shifts**: for a translation-invariant
 measure,
 `‖Δ_{m h}^r f‖_p ≤ (r (m - 1) + 1) ^ (1/p - 1)₊ m ^ r ‖Δ_h^r f‖_p`. The difference `Δ_{m h}^r f` is
