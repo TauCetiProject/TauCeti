@@ -77,10 +77,10 @@ variable {q : Type*} [Fintype q] [DecidableEq q]
 null set. -/
 theorem ballVolume_compl_freeLocus [Countable Γ] :
     ballVolume q (freeLocus Γ (ball (0 : EuclideanSpace ℂ q) 1) :
-      Set (ball (0 : EuclideanSpace ℂ q) 1))ᶜ = 0 := by
-  rw [compl_freeLocus_eq_iUnion_fixedBy, measure_iUnion_null_iff]
+      Set (ball (0 : EuclideanSpace ℂ q) 1))ᶜ = 0 :=
   -- the action of an element of `Γ` is by definition the action of its image in `PU(1, q)`
-  exact fun γ ↦ ballVolume_fixedBy_eq_zero fun h ↦ γ.property (Subtype.ext h)
+  measure_compl_freeLocus_eq_zero fun _ hγ ↦
+    ballVolume_fixedBy_eq_zero fun h ↦ hγ (Subtype.ext h)
 
 /-- **Existence of fundamental domains.** A discrete subgroup of `PU(1, q)` has a measurable
 fundamental domain in the ball whose translates by distinct elements are disjoint. -/

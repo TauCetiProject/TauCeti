@@ -33,8 +33,7 @@ element `γ ≠ 1` of `PU(1, q)` is a null set.
 
 * `TauCeti.Matrix.ballVolume_eq_withDensity`: the density with respect to Lebesgue measure.
 * `TauCeti.Matrix.instSMulInvariantMeasureBallVolume`: the volume is `PU(1, q)`-invariant.
-* `TauCeti.Matrix.ballVolume_subBall`, `TauCeti.IsSubBall.ballVolume_eq_zero`: proper sub-balls are
-  null sets.
+* `TauCeti.IsSubBall.ballVolume_eq_zero`: proper sub-balls are null sets.
 * `TauCeti.Matrix.ballVolume_fixedBy_eq_zero`: so are the sets of fixed points.
 
 ## References
@@ -116,38 +115,29 @@ instance instNeZeroBallVolume : NeZero (ballVolume q) :=
 
 variable {q}
 
-/-- **Proper sub-balls are null sets** for the invariant volume. -/
-theorem ballVolume_subBall {W : Submodule ℂ (Fin 1 ⊕ q → ℂ)} (hW : W ≠ ⊤) :
-    ballVolume q (subBall W) = 0 := by
-  rcases (subBall W).eq_empty_or_nonempty with h | ⟨w, hw⟩
-  · rw [h, measure_empty]
-  obtain ⟨D, rfl⟩ := exists_affineSectionSubspace_eq (mem_subBall_iff.1 hw)
-  rw [ballVolume_eq_withDensity]
-  refine withDensity_absolutelyContinuous _ _ ?_
-  rw [(MeasurableEmbedding.subtypeVal isOpen_ball.measurableSet).comap_apply]
-  let A : AffineSubspace ℝ (EuclideanSpace ℂ q) :=
-    AffineSubspace.mk' (w : EuclideanSpace ℂ q) (D.restrictScalars ℝ)
-  refine measure_mono_null ?_ (Measure.addHaar_affineSubspace volume A fun hA ↦ hW ?_)
-  · rw [subBall_affineSectionSubspace]
-    rintro _ ⟨x, hx, rfl⟩
-    -- `A` is the affine subspace `w + D`, regarded as a real one
-    rw [mem_preimage, SetLike.mem_coe, AffineSubspace.mem_mk'] at hx
-    rwa [SetLike.mem_coe, AffineSubspace.mem_mk', Submodule.restrictScalars_mem]
-  · have hD : D = ⊤ := by
-      have h := congrArg AffineSubspace.direction hA
-      rwa [AffineSubspace.direction_mk', AffineSubspace.direction_top,
-        Submodule.restrictScalars_eq_top_iff] at h
-    rw [hD, affineSectionSubspace_top]
-
 variable [DecidableEq q]
 
-/-- A sub-ball of dimension less than the dimension of the ball is a null set for the invariant
-volume. -/
+/-- **Proper sub-balls are null sets**: a sub-ball of dimension less than the dimension of the ball
+is a null set for the invariant volume. -/
 theorem _root_.TauCeti.IsSubBall.ballVolume_eq_zero {m : ℕ}
     {S : Set (ball (0 : EuclideanSpace ℂ q) 1)} (h : IsSubBall m S) (hm : m < Fintype.card q) :
     ballVolume q S = 0 := by
-  obtain ⟨W, hW, rfl⟩ := h.exists_ne_top hm
-  exact ballVolume_subBall hW
+  obtain ⟨w, hw⟩ := h.nonempty
+  obtain ⟨A, hA, rfl⟩ := h.exists_affineSubspace_ne_top hm
+  rw [ballVolume_eq_withDensity]
+  refine withDensity_absolutelyContinuous _ _ ?_
+  rw [(MeasurableEmbedding.subtypeVal isOpen_ball.measurableSet).comap_apply]
+  -- `A`, regarded as a real affine subspace
+  let A' : AffineSubspace ℝ (EuclideanSpace ℂ q) :=
+    AffineSubspace.mk' (w : EuclideanSpace ℂ q) (A.direction.restrictScalars ℝ)
+  refine measure_mono_null ?_ (Measure.addHaar_affineSubspace volume A' fun hA' ↦ hA ?_)
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, AffineSubspace.mem_mk', Submodule.restrictScalars_mem]
+    exact A.vsub_mem_direction hx hw
+  · have hD := congrArg AffineSubspace.direction hA'
+    rwa [AffineSubspace.direction_mk', AffineSubspace.direction_top,
+      Submodule.restrictScalars_eq_top_iff,
+      AffineSubspace.direction_eq_top_iff_of_nonempty ⟨_, hw⟩] at hD
 
 /-- **The volume of the ball is invariant under `PU(1, q)`.** -/
 instance instSMulInvariantMeasureBallVolume :

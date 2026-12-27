@@ -99,7 +99,8 @@ theorem exists_isSubBall_fixedBy_ball {γ : ProjectiveIndefiniteUnitaryGroup (Fi
     have hW := fixedBy_ball_mk_eq_subBall (mem_fixedBy_ball_mk.1 hw)
     set W := End.eigenspace (g : GL (Fin 1 ⊕ q) 𝕜).val.mulVecLin
       (ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) (w : EuclideanSpace 𝕜 q))
-    obtain ⟨m, hWm⟩ := exists_finrank_eq_add_one (hW ▸ ⟨w, hw⟩ : (subBall W).Nonempty)
+    obtain ⟨m, hWm⟩ :=
+      exists_finrank_eq_add_one_of_subBall_nonempty (hW ▸ ⟨w, hw⟩ : (subBall W).Nonempty)
     have hm : IsSubBall m
         (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1)
           (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :=

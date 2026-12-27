@@ -86,12 +86,9 @@ variable (Γ : Subgroup PSL(2, ℂ))
 /-- For a countable subgroup of `PSL(2, ℂ)`, the points of `ℍ³` with nontrivial stabilizer form a
 null set: they are covered by the countably many null fixed sets of the nontrivial elements. -/
 theorem volume_compl_freeLocus [Countable Γ] :
-    volume ((freeLocus Γ (UpperHalfSpace ℂ) : Set (UpperHalfSpace ℂ))ᶜ) = 0 := by
-  refine measure_mono_null (fun p hp ↦ ?_) <| (measure_iUnion_null_iff (ι := Γ)).2 fun g ↦
-    (measure_iUnion_null_iff (ι := g ≠ 1)).2 fun hg ↦
-      volume_fixedBy_psl_eq_zero (g := (g : PSL(2, ℂ))) fun h ↦ hg (Subtype.ext h)
-  obtain ⟨g, hg1⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp (by simpa using hp)
-  exact mem_iUnion₂.mpr ⟨g, fun h ↦ hg1 (Subtype.ext h), g.property⟩
+    volume ((freeLocus Γ (UpperHalfSpace ℂ) : Set (UpperHalfSpace ℂ))ᶜ) = 0 :=
+  measure_compl_freeLocus_eq_zero fun g hg ↦
+    volume_fixedBy_psl_eq_zero (g := (g : PSL(2, ℂ))) fun h ↦ hg (Subtype.ext h)
 
 /-- A countable subgroup of `PSL(2, ℂ)` has a point of `ℍ³` with trivial stabilizer. -/
 theorem freeLocus_nonempty [Countable Γ] :

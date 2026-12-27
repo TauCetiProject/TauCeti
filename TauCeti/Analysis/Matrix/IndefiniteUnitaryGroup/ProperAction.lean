@@ -47,7 +47,7 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
   stabilizers of the points in it are finite, by the instance
   `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`.
 * `isCancelSMul_ball_of_isMulTorsionFree`: a torsion-free discrete subgroup acts freely.
-* `exists_isOpen_stabilizer_invariant_ball`: precisely invariant neighbourhoods.
+* `exists_isOpen_image_smul_eq_and_disjoint_ball`: precisely invariant neighbourhoods.
 * `compactSpace_quotient_iff_compactSpace_orbitRelQuotient_ball`: `G ⧸ Γ` is compact exactly when
   `Γ \ B` is.
 
@@ -127,7 +127,7 @@ instance isCancelSMul_ball_of_isMulTorsionFree [DiscreteTopology Γ] [IsMulTorsi
 neighbourhood `V` of a point `w` of the ball contains an open neighbourhood `U` of `w` which the
 elements of the stabilizer `Γ_w` map onto itself and the other elements of `Γ` map to a set
 disjoint from it. -/
-theorem exists_isOpen_stabilizer_invariant_ball [DiscreteTopology Γ]
+theorem exists_isOpen_image_smul_eq_and_disjoint_ball [DiscreteTopology Γ]
     (w : ball (0 : EuclideanSpace 𝕜 q) 1) {V : Set (ball (0 : EuclideanSpace 𝕜 q) 1)}
     (hV : V ∈ 𝓝 w) :
     ∃ U ⊆ V, IsOpen U ∧ w ∈ U ∧ (∀ γ ∈ stabilizer Γ w, (γ • ·) '' U = U) ∧

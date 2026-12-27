@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.Lattice
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 
 /-!
@@ -165,11 +166,7 @@ theorem eq_of_map_smul_const_eq (hp : IsProperMap fun g : G ↦ g • x₀) (μ 
   have hA0 : μ' A ≠ 0 :=
     (measure_pos_of_mem_nhds μ' (Filter.mem_of_superset hC1 (subset_preimage_image _ C))).ne'
   have hA1 : μ' A ≠ ∞ := (hp.isCompact_preimage hpC).measure_lt_top.ne
-  have hμ := isMulLeftInvariant_eq_smul μ μ'
-  have hc : ((haarScalarFactor μ μ' : NNReal) : ℝ≥0∞) = 1 := by
-    rw [hμ, coe_nnreal_smul_apply] at hA
-    exact (ENNReal.mul_eq_right hA0 hA1).1 hA
-  rw [hμ, ENNReal.coe_eq_one.1 hc, one_smul]
+  exact isMulLeftInvariant_eq_of_apply_eq μ μ' hA0 hA1 hA
 
 /-- **Haar measures and invariant measures**: if the orbit map `g ↦ g • x₀` is proper with a
 measurable section, every nonzero invariant measure on `X` which is finite on compact sets is the

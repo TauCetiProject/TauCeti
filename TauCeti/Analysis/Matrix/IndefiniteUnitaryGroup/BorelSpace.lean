@@ -23,6 +23,10 @@ space to a second countable Hausdorff space, and Suslin's theorem applies. So th
 measures and lattices of `PU(p, q)`, which are stated for an arbitrary `σ`-algebra equal to the
 Borel one, apply to the `σ`-algebra given by the instances.
 
+The instance for `PU(p, q)` is Mathlib's `QuotientGroup.borelSpace`. It is stated here because
+instance search does not find it for arbitrary index types `p` and `q`: the resulting term exceeds
+the default bound `synthInstance.maxSize`.
+
 ## Main results
 
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.instBorelSpace`: the quotient `σ`-algebra of

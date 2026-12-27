@@ -252,13 +252,6 @@ def affineSectionSubspace (p : EuclideanSpace 𝕜 q) (D : Submodule 𝕜 (Eucli
   D.comap (subSMul p)
 
 omit [Fintype q] [DecidableEq q] in
-/-- The subspace attached to `p` and the whole space is the whole space. -/
-@[simp]
-theorem affineSectionSubspace_top (p : EuclideanSpace 𝕜 q) :
-    affineSectionSubspace p (⊤ : Submodule 𝕜 (EuclideanSpace 𝕜 q)) = ⊤ :=
-  Submodule.comap_top _
-
-omit [Fintype q] [DecidableEq q] in
 @[simp]
 theorem mem_affineSectionSubspace_iff {p : EuclideanSpace 𝕜 q}
     {D : Submodule 𝕜 (EuclideanSpace 𝕜 q)} {z : Fin 1 ⊕ q → 𝕜} :
@@ -511,7 +504,7 @@ private theorem exists_finset_card_eq [Finite q] {m : ℕ} (hm : finrank 𝕜 W 
 
 omit [DecidableEq q] in
 /-- A subspace whose sub-ball is nonempty has positive dimension. -/
-theorem exists_finrank_eq_add_one (hW : (subBall W).Nonempty) :
+theorem exists_finrank_eq_add_one_of_subBall_nonempty (hW : (subBall W).Nonempty) :
     ∃ m, finrank 𝕜 W = m + 1 := by
   obtain ⟨w, hw⟩ := hW
   have : Nontrivial W := ⟨⟨_, hw⟩, 0, fun h ↦ Sum.elim_one_ne_zero _ (congrArg Subtype.val h)⟩
@@ -523,7 +516,7 @@ theorem exists_smul_submodule_eq (hW : (subBall W).Nonempty) (hW' : (subBall W')
     (h : finrank 𝕜 W = finrank 𝕜 W') :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
       (g : GL (Fin 1 ⊕ q) 𝕜) • W = W' := by
-  obtain ⟨m, hm⟩ := exists_finrank_eq_add_one hW
+  obtain ⟨m, hm⟩ := exists_finrank_eq_add_one_of_subBall_nonempty hW
   obtain ⟨s, rfl⟩ := exists_finset_card_eq hm
   obtain ⟨g, hg⟩ := exists_smul_eq_inrCoordinateSubspace hW hm
   obtain ⟨g', hg'⟩ := exists_smul_eq_inrCoordinateSubspace hW' (h ▸ hm)
@@ -669,14 +662,16 @@ theorem isSubBall_card_iff : IsSubBall (Fintype.card q) S ↔ S = univ := by
   · rintro rfl
     exact ⟨⟨⟨0, mem_ball_self one_pos⟩, mem_univ _⟩, ⊤, (finrank_top _ _).trans hcard, subBall_top⟩
 
-/-- A sub-ball of dimension less than the dimension of the ball is the sub-ball of a proper
-subspace. -/
-theorem IsSubBall.exists_ne_top (h : IsSubBall m S) (hm : m < Fintype.card q) :
-    ∃ W : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜), W ≠ ⊤ ∧ subBall W = S := by
-  have ⟨W, _, hWS⟩ := h
-  refine ⟨W, ?_, hWS⟩
+/-- A sub-ball of dimension less than the dimension of the ball is the intersection of the ball with
+a proper affine subspace. -/
+theorem IsSubBall.exists_affineSubspace_ne_top (h : IsSubBall m S) (hm : m < Fintype.card q) :
+    ∃ A : AffineSubspace 𝕜 (EuclideanSpace 𝕜 q), A ≠ ⊤ ∧
+      (↑) ⁻¹' (A : Set (EuclideanSpace 𝕜 q)) = S := by
+  obtain ⟨-, A, hA, hS⟩ := isSubBall_iff_exists_affineSubspace.1 h
+  refine ⟨A, ?_, hS⟩
   rintro rfl
-  exact hm.ne (h.eq_of_isSubBall (isSubBall_card_iff.2 (hWS.symm.trans subBall_top)))
+  rw [AffineSubspace.direction_top, finrank_top, finrank_euclideanSpace] at hA
+  exact hm.ne' hA
 
 /-- **A nonempty intersection of sub-balls is a sub-ball.** -/
 theorem IsSubBall.exists_le_isSubBall_inter {m' : ℕ} (h : IsSubBall m S) (h' : IsSubBall m' S')
@@ -684,7 +679,7 @@ theorem IsSubBall.exists_le_isSubBall_inter {m' : ℕ} (h : IsSubBall m S) (h' :
   obtain ⟨-, W, hW, rfl⟩ := isSubBall_iff.1 h
   obtain ⟨-, W', hW', rfl⟩ := isSubBall_iff.1 h'
   rw [← subBall_inf] at hne ⊢
-  obtain ⟨k, hk⟩ := exists_finrank_eq_add_one hne
+  obtain ⟨k, hk⟩ := exists_finrank_eq_add_one_of_subBall_nonempty hne
   have h₁ := Submodule.finrank_mono (inf_le_left : W ⊓ W' ≤ W)
   have h₂ := Submodule.finrank_mono (inf_le_right : W ⊓ W' ≤ W')
   exact ⟨k, by omega, isSubBall_iff.2 ⟨hne, W ⊓ W', hk, rfl⟩⟩
