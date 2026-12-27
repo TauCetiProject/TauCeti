@@ -60,6 +60,8 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   cocycles is the class of their product.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk`: the same for cocycles
   given as elements of the cochain modules.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass`: the same for cocycles
+  given as elements of the kernels of the differentials.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_left`,
   `TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right`: the class of a `0`-cocycle which is a
   unit for the product of cochains is a unit for the product on cohomology.
@@ -213,6 +215,19 @@ theorem moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk {p q n : ℕ} (h : 
   congr 1
   apply K₀.moduleCat_iCycles_injective
   simp
+
+/-- **The product on classes of kernel elements**: the product of the classes of two elements of the
+kernels of the differentials is the class of their product. -/
+theorem moduleCatHomologyMap₂_moduleCatKerHomologyClass {p q n : ℕ} (h : p + q = n)
+    (x : LinearMap.ker (K₁.d p (p + 1)).hom) (y : LinearMap.ker (K₂.d q (q + 1)).hom) :
+    moduleCatHomologyMap₂ μ hμ p q n h
+        (K₁.moduleCatKerHomologyClass (CochainComplex.next ℕ p) x)
+        (K₂.moduleCatKerHomologyClass (CochainComplex.next ℕ q) y) =
+      K₀.moduleCatKerHomologyClass (CochainComplex.next ℕ n) ⟨μ p q n h x y, by
+        rw [LinearMap.mem_ker, hμ, LinearMap.mem_ker.1 x.property, LinearMap.mem_ker.1 y.property]
+        simp⟩ := by
+  simp only [HomologicalComplex.moduleCatKerHomologyClass_apply]
+  exact moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk μ hμ h _ _ _ _ _ _ _ _
 
 section Unit
 
