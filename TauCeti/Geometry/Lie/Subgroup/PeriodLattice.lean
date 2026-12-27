@@ -201,8 +201,7 @@ theorem span_periodLatticeOfSubgroup_eq_top :
   refine ⟨⟨_, d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y⟩, ?_, rfl⟩
   rw [SetLike.mem_coe, mem_periodLattice] at hY
   rw [SetLike.mem_coe, mem_periodLatticeOfSubgroup, Submodule.coe_mk, ← map_smul,
-    d.lieExp_lieMapSubtypeVal, hY]
-  rfl
+    d.lieExp_lieMapSubtypeVal, hY, OneMemClass.coe_one]
 
 /-- The period vectors `X ∈ Lie(K)`, with `lieExp (2π X) = 1`, span `Lie(K)`: the image of
 `TauCeti.Lie.span_periodLatticeOfSubgroup_eq_top` in the Lie algebra of `G`. -/

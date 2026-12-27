@@ -48,7 +48,8 @@ no roots, and this is the rationality of the Atiyah–Guillemin–Sternberg poly
   vanishing roots and a fixed stabilizer `K = G_m`, of which finitely many suffice
   (`TauCeti.IsRootPlaneDecomposition.exists_finite_forall_exists_stabilizer_mem`), the subspace
   `p + D` is determined by the restriction of `B p` to the Lie algebra `𝔨` of `K`. This restriction
-  is one of the finitely many values of the moment map of `K` on the fixed-point set `M^K`.
+  is one of the finitely many values of the moment map of `K` on the fixed-point set `M^K`
+  (`TauCeti.IsRootPlaneDecomposition.exists_finite_representatives`).
 * **Convexity.** A closed convex set in which every point has free directions from a finite family
   of affine subspaces is cut out by the functionals cutting out these subspaces, up to sign
   (`Convex.exists_finset_forall_isLeast_and_eq_setOf_forall_le`).
@@ -114,50 +115,6 @@ variable [CompleteSpace E] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 
   [MulAction G M] [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M}
 
 include hD hB hsep hF
-
-/-- **Finitely many points of the fibres over `t` represent all of them.** There is a finite set
-`R` of pairs `(p, m)` with `p ∈ t` and `μ m = B p` such that for every `y ∈ t` with `B y ∈ μ(M)`
-there are a point `m'` with `μ m' = B y` and a pair `(p, m) ∈ R` such that the same roots vanish at
-`p` and `y`, the points `m` and `m'` have the same stabilizer, and `B p = B y` on its Lie
-algebra. -/
-private theorem exists_finite_representatives [CompactSpace M] (h : σ.IsEquivariantMomentMap μ) :
-    ∃ R : Set (t × M), R.Finite ∧ (∀ r ∈ R, μ r.2 = B (r.1 : GroupLieAlgebra I G)) ∧
-      ∀ y : t, B (y : GroupLieAlgebra I G) ∈ range μ → ∃ m' : M, μ m' = B y ∧ ∃ r ∈ R,
-        (∀ i, α i r.1 = 0 ↔ α i y = 0) ∧ stabilizer G r.2 = stabilizer G m' ∧
-        ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy r.2,
-          B (r.1 : GroupLieAlgebra I G) ξ = B y ξ := by
-  obtain ⟨S, hS, hSm⟩ := hD.exists_finite_forall_exists_stabilizer_mem hB hsep hF h
-  -- The pairs with a given set `Z` of vanishing roots and a given stabilizer `K`.
-  let A (Z : Set ι) (K : Subgroup G) : Set (t × M) :=
-    {r | μ r.2 = B (r.1 : GroupLieAlgebra I G) ∧ {i | α i r.1 = 0} = Z ∧ stabilizer G r.2 = K}
-  -- Finitely many of them realize all restrictions of `B p` to the Lie algebra of `K`.
-  have key (Z : Set ι) (K : Subgroup G) : ∃ R ⊆ A Z K, R.Finite ∧ ∀ y ∈ A Z K, ∃ r ∈ R,
-      ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy r.2,
-        B (r.1 : GroupLieAlgebra I G) ξ = B (y.1 : GroupLieAlgebra I G) ξ := by
-    rcases (A Z K).eq_empty_or_nonempty with h0 | ⟨r₁, hr₁⟩
-    · exact ⟨∅, empty_subset _, finite_empty, by simp [h0]⟩
-    let f : t × M → Dual ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy r₁.2).toSubmodule :=
-      fun r ↦ (B (r.1 : GroupLieAlgebra I G)).domRestrict _
-    have hfin : (f '' A Z K).Finite :=
-      (h.toIsMomentMap.finite_image_domRestrict_isotropy r₁.2).subset <| by
-        rintro _ ⟨r, hr, rfl⟩
-        exact ⟨r.2, (hr₁.2.2.trans hr.2.2.symm).le, by simp only [f, hr.1]⟩
-    obtain ⟨R, hRA, hR⟩ := exists_subset_bijOn (A Z K) f
-    refine ⟨R, hRA, hR.finite_iff_finite.2 hfin, fun y hy ↦ ?_⟩
-    obtain ⟨r, hr, hry⟩ := hR.surjOn (mem_image_of_mem f hy)
-    refine ⟨r, hr, fun ξ hξ ↦ ?_⟩
-    rw [isotropy_fundamental_eq_of_stabilizer_eq ((hRA hr).2.2.trans hr₁.2.2.symm)] at hξ
-    exact LinearMap.congr_fun hry ⟨ξ, hξ⟩
-  choose R hRA hR hRy using key
-  refine ⟨⋃ Z, ⋃ K ∈ S, R Z K, finite_iUnion fun Z ↦ hS.biUnion fun K _ ↦ hR Z K,
-    fun r hr ↦ ?_, fun y hy ↦ ?_⟩
-  · obtain ⟨Z, hr⟩ := mem_iUnion.1 hr
-    obtain ⟨K, -, hr⟩ := mem_iUnion₂.1 hr
-    exact (hRA Z K hr).1
-  · obtain ⟨m', hm', hm'S⟩ := hSm y hy
-    obtain ⟨r, hr, hry⟩ := hRy {i | α i y = 0} (stabilizer G m') (y, m') ⟨hm', rfl, rfl⟩
-    exact ⟨m', hm', r, mem_iUnion.2 ⟨_, mem_biUnion hm'S hr⟩,
-      fun i ↦ Set.ext_iff.1 (hRA _ _ hr).2.1 i, (hRA _ _ hr).2.2, hry⟩
 
 include hT ht
 

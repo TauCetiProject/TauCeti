@@ -51,8 +51,9 @@ polytope: it has finitely many extreme points, and it is their convex hull.
   has a point whose stabilizer is one of finitely many subgroups `K`. For a fixed `K`, with Lie
   algebra `𝔨`, the restriction of `B p` to `𝔨` is a value of the moment map of `K` on `M^K`, of
   which there are finitely many
-  (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_domRestrict_isotropy`), and it determines `p`:
-  the difference of two such extreme points with the same restriction is a direction `q` as above,
+  (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_domRestrict_isotropy`). So finitely many points
+  `r` of these fibres represent all of them (`exists_finite_representatives`), and an extreme point
+  `p` is determined by its representative: the difference `r - p` is a direction `q` as above,
   hence zero.
 
 By Minkowski's theorem (`IsCompact.convexHull_extremePoints`) the compact convex set `Δ` is the
@@ -78,6 +79,9 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
   `Δ` contains a segment around `p` in the direction `q`.
 * `exists_finite_forall_exists_stabilizer_mem`: finitely many subgroups occur as stabilizers of
   suitable points in the fibres of `μ` over `t`.
+* `exists_finite_representatives`: finitely many points of the fibres of `μ` over `t` represent
+  all of them, with the same vanishing roots, the same stabilizer, and the same restriction of
+  `B p` to the isotropy algebra.
 
 ## References
 
@@ -188,33 +192,6 @@ theorem eq_zero_of_mem_extremePoints
   have := hp.2 hs hs' ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
   exact (smul_eq_zero.1 (add_eq_left.1 this)).resolve_left hs0
 
-/-- The extreme points of the moment image whose set of vanishing roots is a given set `Z`, and
-whose fibre has a point with a given stabilizer `K`, are finitely many. -/
-private theorem finite_setOf_mem_extremePoints_and_stabilizer_eq [CompactSpace M]
-    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic) (Z : Set ι) (K : Subgroup G) :
-    {p ∈ {q : t | q ∈ closedChamber α X ∧
-        B (q : GroupLieAlgebra I G) ∈ range μ}.extremePoints ℝ | {i | α i p = 0} = Z ∧
-      ∃ m : M, μ m = B p ∧ stabilizer G m = K}.Finite := by
-  rcases eq_empty_or_nonempty {p ∈ {q : t | q ∈ closedChamber α X ∧
-        B (q : GroupLieAlgebra I G) ∈ range μ}.extremePoints ℝ | {i | α i p = 0} = Z ∧
-      ∃ m : M, μ m = B p ∧ stabilizer G m = K} with h0 | ⟨p₁, -, -, m₁, -, hm₁⟩
-  · exact h0 ▸ finite_empty
-  -- On these points `p ↦ B p|_𝔨` is injective, with values among the finitely many values of `μ`,
-  -- read on the isotropy algebra `𝔨`, at the points fixed by `K`.
-  refine Set.Finite.of_injOn (f := fun p : t ↦ (B p).domRestrict
-    ((InfinitesimalAction.fundamental I G I' M).isotropy m₁).toSubmodule) ?_ ?_
-    (h.toIsMomentMap.finite_image_domRestrict_isotropy m₁)
-  · rintro p ⟨-, -, m, hm, hmK⟩
-    exact ⟨m, (hm₁.trans hmK.symm).le, by simp only [hm]⟩
-  · rintro p ⟨hp, hpZ, m, hm, hmK⟩ p' ⟨-, hpZ', -⟩ hpp'
-    refine (sub_eq_zero.1 (hD.eq_zero_of_mem_extremePoints hB hsep h hσ hp hm (q := p' - p)
-      (fun i hi ↦ ?_) fun ξ hξ ↦ ?_)).symm
-    · rw [map_sub, hi, (Set.ext_iff.1 (hpZ.trans hpZ'.symm) i).1 hi, sub_zero]
-    · rw [isotropy_fundamental_eq_of_stabilizer_eq (hmK.trans hm₁.symm)] at hξ
-      have hξp := LinearMap.congr_fun hpp' ⟨ξ, hξ⟩
-      simp only [LinearMap.domRestrict_apply] at hξp
-      simp [hξp]
-
 include hF in
 /-- **Finitely many stabilizers suffice over `t`.** Let a compact connected Lie group `G` act
 smoothly on a compact manifold `M`, with equivariant momentum map `μ`. There is a finite set of
@@ -260,6 +237,51 @@ theorem exists_finite_forall_exists_stabilizer_mem [CompactSpace M]
   exact ⟨l • m, hlm, hlS⟩
 
 include hF in
+/-- **Finitely many points of the fibres over `t` represent all of them.** There is a finite set
+`R` of pairs `(p, m)` with `p ∈ t` and `μ m = B p` such that for every `y ∈ t` with `B y ∈ μ(M)`
+there are a point `m'` with `μ m' = B y` and a pair `(p, m) ∈ R` such that the same roots vanish at
+`p` and `y`, the points `m` and `m'` have the same stabilizer, and `B p = B y` on its Lie
+algebra. -/
+theorem exists_finite_representatives [CompactSpace M] (h : σ.IsEquivariantMomentMap μ) :
+    ∃ R : Set (t × M), R.Finite ∧ (∀ r ∈ R, μ r.2 = B (r.1 : GroupLieAlgebra I G)) ∧
+      ∀ y : t, B (y : GroupLieAlgebra I G) ∈ range μ → ∃ m' : M, μ m' = B y ∧ ∃ r ∈ R,
+        (∀ i, α i r.1 = 0 ↔ α i y = 0) ∧ stabilizer G r.2 = stabilizer G m' ∧
+        ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy r.2,
+          B (r.1 : GroupLieAlgebra I G) ξ = B y ξ := by
+  obtain ⟨S, hS, hSm⟩ := hD.exists_finite_forall_exists_stabilizer_mem hB hsep hF h
+  -- The pairs with a given set `Z` of vanishing roots and a given stabilizer `K`.
+  let A (Z : Set ι) (K : Subgroup G) : Set (t × M) :=
+    {r | μ r.2 = B (r.1 : GroupLieAlgebra I G) ∧ {i | α i r.1 = 0} = Z ∧ stabilizer G r.2 = K}
+  -- Finitely many of them realize all restrictions of `B p` to the Lie algebra of `K`.
+  have key (Z : Set ι) (K : Subgroup G) : ∃ R ⊆ A Z K, R.Finite ∧ ∀ y ∈ A Z K, ∃ r ∈ R,
+      ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy r.2,
+        B (r.1 : GroupLieAlgebra I G) ξ = B (y.1 : GroupLieAlgebra I G) ξ := by
+    rcases (A Z K).eq_empty_or_nonempty with h0 | ⟨r₁, hr₁⟩
+    · exact ⟨∅, empty_subset _, finite_empty, by simp [h0]⟩
+    let f : t × M → Dual ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy r₁.2).toSubmodule :=
+      fun r ↦ (B (r.1 : GroupLieAlgebra I G)).domRestrict _
+    have hfin : (f '' A Z K).Finite :=
+      (h.toIsMomentMap.finite_image_domRestrict_isotropy r₁.2).subset <| by
+        rintro _ ⟨r, hr, rfl⟩
+        exact ⟨r.2, (hr₁.2.2.trans hr.2.2.symm).le, by simp only [f, hr.1]⟩
+    obtain ⟨R, hRA, hR⟩ := exists_subset_bijOn (A Z K) f
+    refine ⟨R, hRA, hR.finite_iff_finite.2 hfin, fun y hy ↦ ?_⟩
+    obtain ⟨r, hr, hry⟩ := hR.surjOn (mem_image_of_mem f hy)
+    refine ⟨r, hr, fun ξ hξ ↦ ?_⟩
+    rw [isotropy_fundamental_eq_of_stabilizer_eq ((hRA hr).2.2.trans hr₁.2.2.symm)] at hξ
+    exact LinearMap.congr_fun hry ⟨ξ, hξ⟩
+  choose R hRA hR hRy using key
+  refine ⟨⋃ Z, ⋃ K ∈ S, R Z K, finite_iUnion fun Z ↦ hS.biUnion fun K _ ↦ hR Z K,
+    fun r hr ↦ ?_, fun y hy ↦ ?_⟩
+  · obtain ⟨Z, hr⟩ := mem_iUnion.1 hr
+    obtain ⟨K, -, hr⟩ := mem_iUnion₂.1 hr
+    exact (hRA Z K hr).1
+  · obtain ⟨m', hm', hm'S⟩ := hSm y hy
+    obtain ⟨r, hr, hry⟩ := hRy {i | α i y = 0} (stabilizer G m') (y, m') ⟨hm', rfl, rfl⟩
+    exact ⟨m', hm', r, mem_iUnion.2 ⟨_, mem_biUnion hm'S hr⟩,
+      fun i ↦ Set.ext_iff.1 (hRA _ _ hr).2.1 i, (hRA _ _ hr).2.2, hry⟩
+
+include hF in
 /-- **The moment image has finitely many extreme points.** Let a compact connected Lie group `G`
 act smoothly on a compact symplectic manifold `(M, σ)`, with equivariant momentum map `μ`. Then the
 set of the points `q` of the closed Weyl chamber whose covectors `B q` are values of `μ` has
@@ -268,12 +290,16 @@ theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpa
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic) :
     ({q : t | q ∈ closedChamber α X ∧
       B (q : GroupLieAlgebra I G) ∈ range μ}.extremePoints ℝ).Finite := by
-  obtain ⟨S, hS, hSm⟩ := hD.exists_finite_forall_exists_stabilizer_mem hB hsep hF h
-  refine (Set.finite_iUnion fun Z : Set ι ↦ hS.biUnion fun K _ ↦
-    hD.finite_setOf_mem_extremePoints_and_stabilizer_eq hB hsep (X := X) h hσ Z K).subset
-    fun p hp ↦ ?_
-  obtain ⟨m, hm, hmS⟩ := hSm p hp.1.2
-  exact mem_iUnion.2 ⟨_, mem_biUnion hmS ⟨hp, rfl, m, hm, rfl⟩⟩
+  -- An extreme point `p` agrees with the first coordinate of its representative `r`, since
+  -- `r.1 - p` is a free direction at `p`.
+  obtain ⟨R, hR, -, hRy⟩ := hD.exists_finite_representatives hB hsep hF h
+  refine (hR.image Prod.fst).subset fun p hp ↦ ?_
+  obtain ⟨m', hm', r, hr, hroot, hstab, hry⟩ := hRy p hp.1.2
+  have hrp := hD.eq_zero_of_mem_extremePoints hB hsep h hσ hp hm' (q := r.1 - p)
+    (fun i hi ↦ by rw [map_sub, hi, (hroot i).2 hi, sub_zero]) fun ξ hξ ↦ by
+      rw [← isotropy_fundamental_eq_of_stabilizer_eq hstab] at hξ
+      simp [hry ξ hξ]
+  exact ⟨r, hr, sub_eq_zero.1 hrp⟩
 
 include hT hF ht hX in
 /-- **The image of the chamber map has finitely many extreme points**, for a compact connected Lie

@@ -64,11 +64,14 @@ theorem isotropy_fundamental_le_span_image [T2Space G] (hi : Toric.IsIntegralLat
     BoundarylessManifold.isInteriorPoint
   -- The Lie algebra of the compact stabilizer `G_x`, read in `𝔤` through `e`, is `𝔤_x`, and it is
   -- spanned by the period vectors of `G` it contains.
-  have hspan := congrArg (Submodule.map (Submodule.subtype _))
-    (span_periodLatticeOfSubgroup_eq_top (I := I) hH.isCompact)
-  rw [Submodule.map_top, Submodule.range_subtype, ← Submodule.span_image,
-    ← LinearMap.toAddMonoidHom_coe, ← AddSubgroup.coe_map, map_subtype_periodLatticeOfSubgroup,
-    lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
+  have hspan : Submodule.span ℝ ((periodLattice I G ⊓
+      (lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)).toSubmodule.toAddSubgroup :
+        AddSubgroup _) : Set (LeftInvariantDerivation I G)) =
+      (lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)).toSubmodule := by
+    rw [← map_subtype_periodLatticeOfSubgroup]
+    simp only [AddSubgroup.coe_map, LinearMap.toAddMonoidHom_coe, Submodule.span_image,
+      span_periodLatticeOfSubgroup_eq_top hH.isCompact, Submodule.map_top, Submodule.range_subtype]
+  rw [lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
     at hspan
   have hmem {Y : LeftInvariantDerivation I G} :
       Y ∈ ((InfinitesimalAction.fundamental I G I' M).isotropy x).comap
