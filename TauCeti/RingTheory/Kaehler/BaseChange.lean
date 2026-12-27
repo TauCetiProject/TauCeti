@@ -53,6 +53,9 @@ over `A` give differentials spanning `Ω[B⁄A]`. For `S = A ⊗[R] C` one can u
 * `TauCeti.map_comp_mapBaseChange_eq_tensorKaehlerEquiv`
 * `KaehlerDifferential.mapBaseChange_surjective_of_formallyUnramified`: if `B` is formally
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
+* `KaehlerDifferential.formallyUnramified_of_span_eq_top`: if `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]`
+  is surjective and the base-changed differentials of elements of `S` that vanish in `A` span
+  `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over `R`.
 * `KaehlerDifferential.tensorKaehlerEquiv_tmul`: for `B = S ⊗[R] A`, the isomorphism
   `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b • map R S A B ω`.
 * `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
@@ -170,6 +173,29 @@ theorem mapBaseChange_surjective_of_formallyUnramified (R S A : Type*) [CommRing
   LinearMap.range_eq_top.mp <|
     (TauCeti.subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top R S A).mp
       inferInstance
+
+/-- If `A ⊗[S] Ω[S⁄R] → Ω[A⁄R]` is surjective, and a family of elements of `S` vanishes in `A`
+with base-changed differentials spanning `A ⊗[S] Ω[S⁄R]`, then `A` is formally unramified over
+`R`. -/
+theorem formallyUnramified_of_span_eq_top (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
+    [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A] {ι : Type*} (b : ι → S)
+    (hsurj : Function.Surjective (mapBaseChange R S A))
+    (hspan : Submodule.span A
+      (Set.range fun i ↦ (1 : A) ⊗ₜ[S] D R S (b i)) = ⊤)
+    (hzero : ∀ i, algebraMap S A (b i) = 0) : Algebra.FormallyUnramified R A := by
+  have hsurj' : Submodule.map (mapBaseChange R S A) ⊤ = ⊤ := by
+    rw [Submodule.map_top, LinearMap.range_eq_top]
+    exact hsurj
+  have htop : (⊤ : Submodule A Ω[A⁄R]) = ⊥ := by
+    rw [← hsurj', ← hspan, Submodule.map_span, Submodule.span_eq_bot]
+    rintro x ⟨i, hi, rfl⟩
+    obtain ⟨j, rfl⟩ := hi
+    simp [hzero j]
+  have hz : ∀ z : Ω[A⁄R], z = 0 := fun z ↦ by
+    have hz' : z ∈ (⊥ : Submodule A Ω[A⁄R]) := by rw [← htop]; exact Submodule.mem_top
+    simpa using hz'
+  have hΩ : Subsingleton Ω[A⁄R] := ⟨fun x y ↦ by rw [hz x, hz y]⟩
+  exact ⟨hΩ⟩
 
 section Pushout
 
