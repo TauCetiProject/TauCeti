@@ -60,10 +60,12 @@ def trivialToCosetSheaf :
         exact (congrArg (fun b : G.obj.obj V ↦ (cosetSheaf.π J i.hom).app V (ULift.up b⁻¹))
           (Torsor.trivial_sheaf_obj_map_apply a g)).trans h.symm }
 
-/-- The morphism `trivialToCosetSheaf i` sends a section `g` of `G` to the class of `g⁻¹`. -/
+/-- The morphism `trivialToCosetSheaf i` sends a section `g` of `G` to the class of `g⁻¹`. The
+source is given explicitly to put the left-hand side in simp normal form. -/
 @[simp]
 lemma trivialToCosetSheaf_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
-    (trivialToCosetSheaf i).hom.app U g = (cosetSheaf.π J i.hom).app U (ULift.up g⁻¹) :=
+    (InducedCategory.Hom.hom (X := (Torsor.trivial G).sheaf) (trivialToCosetSheaf i)).app U g =
+      (cosetSheaf.π J i.hom).app U (ULift.up g⁻¹) :=
   (rfl)
 
 /-- Two sections of `G` have the same image in the coset sheaf under `trivialToCosetSheaf i` if and

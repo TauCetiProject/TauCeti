@@ -272,10 +272,12 @@ def trivialToYonedaSheaf :
       naturality _ _ a := ConcreteCategory.hom_ext _ _ fun g ↦
         (invCoset_trivial_map hF H₀ a g).trans (yonedaSheaf_obj_map_apply (hF _) a _).symm }
 
-/-- The morphism `trivialToYonedaSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. -/
+/-- The morphism `trivialToYonedaSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. The source
+is given explicitly to put the left-hand side in simp normal form. -/
 @[simp]
 lemma trivialToYonedaSheaf_hom_app {V : Cᵒᵖ} (g : C(F.obj V.unop, G)) :
-    (trivialToYonedaSheaf hF H₀).hom.app V g = invCoset H₀ g := (rfl)
+    (InducedCategory.Hom.hom (X := (Torsor.trivial (yonedaGrpSheaf F G (hF G))).sheaf)
+      (trivialToYonedaSheaf hF H₀)).app V g = invCoset H₀ g := (rfl)
 
 /-- Two sections of the trivial torsor have the same image under `trivialToYonedaSheaf hF H₀` if and
 only if they differ by the action of a continuous map to `H₀`. -/

@@ -334,7 +334,7 @@ lemma latticeSheafMap_id : latticeSheafMap.{w} i (𝟙 X) = 𝟙 _ :=
   latticeMap_eq_id.{w} rfl _
 
 /-- Composites of equivariant morphisms induce composites on lattices. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 lemma latticeSheafMap_comp {Z : MulActionSheaf G}
     [∀ U, IsCancelSMul (G.obj.obj U) (Z.sheaf.obj.obj U)] (a : X ⟶ Y) (b : Y ⟶ Z) :
     latticeSheafMap.{w} i (a ≫ b) = latticeSheafMap.{w} i a ≫ latticeSheafMap.{w} i b :=
