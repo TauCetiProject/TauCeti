@@ -43,13 +43,15 @@ those, like the jumps of a Poisson process, which do not.
   pairwise disjoint graphs of countably many predictable times and countably many totally
   inaccessible times, the latter contained in the union of the given graphs.
 
-The disjoint covers, the existence of the decomposition and the two results on countable families
-assume that the time set is linearly ordered, with a second-countable order topology.
+Throughout, the time set is a preorder with a least element. The disjoint covers, the existence of
+the decomposition and the two results on countable families assume moreover that it is linearly
+ordered, with a second-countable order topology.
 
 If the time set is linearly ordered with a first-countable order topology, a stopping time with
 countably many values is accessible, so on a countable linearly ordered time set, such as `ℕ`, all
 stopping times are (`MeasureTheory.IsStoppingTime.isAccessibleTime_of_countable`). In contrast,
-a random time with an atomless law is totally inaccessible for the filtration in which all that is
+if the time set is linearly ordered with an order-closed topology whose open sets are measurable, a
+random time with an atomless law is totally inaccessible for the filtration in which all that is
 known at each time before it occurs is that it has not occurred yet
 (`MeasureTheory.exists_isTotallyInaccessibleTime_coe`).
 
