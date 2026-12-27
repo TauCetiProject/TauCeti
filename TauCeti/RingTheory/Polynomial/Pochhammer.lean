@@ -139,6 +139,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval`,
   `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two`: the products
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
+* `TauCeti.ascPochhammer_two_mul_eval_sub_natCast_add_one`: `(a − k + 1)₂ₖ = (−1)ᵏ (−a)ₖ (a + 1)ₖ`
+  over any ring, the polynomial form of `Γ(a + k + 1) / Γ(a − k + 1)`.
 * `TauCeti.two_pow_mul_ascPochhammer_eval_div_two`: `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`.
 * `TauCeti.prod_range_sub_two_mul`: `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`.
 * `TauCeti.prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul`:
