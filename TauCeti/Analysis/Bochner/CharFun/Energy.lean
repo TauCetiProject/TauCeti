@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
 # Energies of the kernel of a characteristic function
@@ -37,25 +38,20 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [Measu
 `Λ`, for finite measures `μ`, `ν` and `Λ`. -/
 theorem integral_charFun_sub_prod :
     ∫ z, charFun Λ (z.1 - z.2) ∂μ.prod ν = ∫ q, charFun μ q * conj (charFun ν q) ∂Λ := by
-  let e (z : E × E) (q : E) : ℂ := cexp (⟪z.1, q⟫ * I) * cexp (⟪z.2, -q⟫ * I)
-  have hpt (z : E × E) : charFun Λ (z.1 - z.2) = ∫ q, e z q ∂Λ := by
-    rw [charFun_apply]
-    refine integral_congr_ae (.of_forall fun q ↦ ?_)
-    simp only [e, ← Complex.exp_add]
-    congr 1
-    rw [inner_sub_right, inner_neg_right, real_inner_comm q z.1, real_inner_comm q z.2]
-    push_cast
-    ring
-  have hint : Integrable (Function.uncurry e) ((μ.prod ν).prod Λ) := by
+  have hint : Integrable (Function.uncurry fun (z : E × E) (q : E) ↦ cexp (⟪q, z.1 - z.2⟫ * I))
+      ((μ.prod ν).prod Λ) := by
     refine (integrable_const (1 : ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
       (.of_forall fun p ↦ ?_)
-    simp [e, Function.uncurry, Complex.norm_exp]
+    simp [Function.uncurry, Complex.norm_exp]
+  have hpt (z : E × E) : charFun Λ (z.1 - z.2) = ∫ q, cexp (⟪q, z.1 - z.2⟫ * I) ∂Λ :=
+    charFun_apply _
   simp_rw [hpt]
   rw [integral_integral_swap hint]
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
-  simp only [e]
-  rw [integral_prod_mul (fun x : E ↦ cexp (⟪x, q⟫ * I)) (fun y : E ↦ cexp (⟪y, -q⟫ * I)),
-    ← charFun_apply, ← charFun_apply, charFun_neg]
+  beta_reduce
+  rw [← charFun_map_sub_prod μ ν q, charFun_apply,
+    integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
+  simp only [real_inner_comm q]
 
 /-- **The energy of a difference of measures.** For finite measures `μ`, `ν` and `Λ` the integral
 of `‖φ_μ - φ_ν‖²` against `Λ` is the double integral of `φ_Λ(x - y)` against

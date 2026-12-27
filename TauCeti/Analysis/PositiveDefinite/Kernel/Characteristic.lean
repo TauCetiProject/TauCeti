@@ -13,8 +13,11 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.CharFun.Bochner
 import TauCeti.Analysis.Bochner.CharFun.Energy
 import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.PositiveDefinite.Function.Autocorrelation
 import TauCeti.Analysis.PositiveDefinite.RealValued
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 
 /-!
 # Characteristic kernels and the spectral form of the maximum mean discrepancy
@@ -94,15 +97,12 @@ private theorem exists_isProbabilityMeasure_charFun_eq_zero [FiniteDimensional �
     (fun x ↦ (F 0)⁻¹ • (F x : ℂ))).mp ⟨by fun_prop, hpd, by simp [hF0.ne']⟩
   refine ⟨P, hP, fun t ht ↦ ?_⟩
   have h0 : F t = 0 := by
-    rw [hF]
-    refine integral_eq_zero_of_ae (.of_forall fun s ↦ mul_eq_zero.mpr ?_)
-    by_contra! h
-    have h1 := f.support_eq ▸ (Function.mem_support.mpr h.1)
-    have h2 := f.support_eq ▸ (Function.mem_support.mpr h.2)
-    rw [mem_ball_zero_iff] at h1 h2
-    have h3 := norm_sub_le (s + t) s
-    rw [add_sub_cancel_left] at h3
-    have h4 : f.rOut = r / 2 := rfl
+    have hneg : (fun t ↦ f (-t)) = f := funext f.neg
+    have hs := support_convolution_subset_ball (μ := (volume : Measure E))
+      (ContinuousLinearMap.lsmul ℝ ℝ) f.support_eq.subset (hneg ▸ f.support_eq).subset
+    by_contra h
+    have h1 := mem_ball_zero_iff.mp (hs (Function.mem_support.mpr h))
+    have h2 : f.rOut = r / 2 := rfl
     linarith
   simp [hPF, h0]
 
@@ -112,17 +112,15 @@ private theorem charFun_withDensity_one_add_cos (P : Measure E)
     [IsFiniteMeasure P] (q₀ t : E) :
     charFun (P.withDensity fun x ↦ ENNReal.ofReal (1 + Real.cos ⟪x, q₀⟫)) t =
       charFun P t + (charFun P (t + q₀) + charFun P (t - q₀)) / 2 := by
-  have hi (v : E) : Integrable (fun x : E ↦ cexp (⟪x, v⟫ * I)) P := by
-    refine (integrable_const (1 : ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
-      (.of_forall fun x ↦ ?_)
-    simp [Complex.norm_exp]
+  have hi (v : E) := TauCeti.integrable_exp_inner_mul_I (μ := P) v
   have hn (x : E) : 0 ≤ 1 + Real.cos ⟪x, q₀⟫ := by linarith [Real.neg_one_le_cos ⟪x, q₀⟫]
-  rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-    (.of_forall fun x ↦ ENNReal.ofReal_lt_top), charFun_apply, charFun_apply, charFun_apply,
+  rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := P)
+    (ρ := fun x ↦ 1 + Real.cos ⟪x, q₀⟫) (by fun_prop) (.of_forall hn), charFun_apply,
+    charFun_apply, charFun_apply,
     ← integral_add (hi _) (hi _), ← integral_div,
     ← integral_add (hi _) (by exact ((hi _).add (hi _)).div_const 2)]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [ENNReal.toReal_ofReal (hn x), real_smul, ofReal_add, ofReal_one, ofReal_cos,
+  simp only [real_smul, ofReal_add, ofReal_one, ofReal_cos,
     Complex.cos, inner_add_right, inner_sub_right, ofReal_sub, add_mul, sub_mul, Complex.exp_add,
     Complex.exp_sub, neg_mul, Complex.exp_neg]
   ring
@@ -232,17 +230,6 @@ theorem mmd_sq_eq_integral_charFun (hk : Matrix.PosSemidef k)
   push_cast
   ring
 
-/-- The spectral measure of a real positive-definite kernel is symmetric. -/
-theorem map_neg_eq_of_charFun [CompleteSpace E]
-    (hk : Matrix.PosSemidef k) (hΛ : ∀ x y, (k x y : ℂ) = charFun Λ (x - y)) :
-    Λ.map Neg.neg = Λ := by
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  have h1 : charFun Λ (-t) = charFun Λ t := by
-    rw [← zero_sub, ← hΛ, ← sub_zero t, ← hΛ, sub_zero]
-    exact congrArg _ (hk.isHermitian.apply t 0)
-  rw [← h1, charFun_apply, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
-  simp
-
 /-- **A kernel whose spectral measure charges every nonempty open set separates finite
 measures.** -/
 theorem kernelMeanEmbedding_inj_of_isOpenPosMeasure [CompleteSpace E] [Λ.IsOpenPosMeasure]
@@ -283,8 +270,9 @@ theorem isCharacteristic_iff_isOpenPosMeasure {E : Type*} [NormedAddCommGroup E]
   let Q := P.withDensity fun x ↦ ENNReal.ofReal (1 + Real.cos ⟪x, q₀⟫)
   have hQ (t : E) := charFun_withDensity_one_add_cos P q₀ t
   -- The spectral measure is symmetric, so it does not charge `-U` either.
-  have hneg : Λ (Neg.neg ⁻¹' U) = 0 := by
-    rw [← Measure.map_apply measurable_neg hU.measurableSet, hk.map_neg_eq_of_charFun hΛ, hU0]
+  have hΛneg : Λ.IsNegInvariant := isNegInvariant_iff_forall_charFun_im_eq_zero.mpr fun t ↦ by
+    rw [← sub_zero t, ← hΛ, Complex.ofReal_im]
+  have hneg : Λ (Neg.neg ⁻¹' U) = 0 := by rw [Measure.measure_preimage_neg, hU0]
   have hQP : IsProbabilityMeasure Q := by
     refine isProbabilityMeasure_iff_real.mpr ?_
     have h0 := hQ 0

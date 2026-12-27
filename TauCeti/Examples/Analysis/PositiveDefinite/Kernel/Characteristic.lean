@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Characteristic
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import TauCeti.Probability.Distributions.Uniform.Basic
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Examples of characteristic and non-characteristic kernels
@@ -51,21 +55,18 @@ example : ¬ posSemidef_sinc.IsCharacteristic := by
 
 /-- The spectral measure of the kernel `1` is `δ₀`. -/
 theorem one_spectral (x y : ℝ) :
-    (((1 : ℝ → ℝ → ℝ) x y : ℝ) : ℂ) = charFun (Measure.dirac 0) (x - y) := by
+    ((1 : ℝ) : ℂ) = charFun (Measure.dirac 0) (x - y) := by
   simp
-
-/-- The kernel `1` is positive definite. -/
-theorem posSemidef_one : Matrix.PosSemidef (1 : ℝ → ℝ → ℝ) := .of_charFun one_spectral
 
 /-- The MMD of the kernel `1` between two laws is `0`. -/
 example (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
-    posSemidef_one.mmd μ ν = 0 := by
-  rw [← sq_eq_zero_iff, posSemidef_one.mmd_sq_eq_integral_charFun one_spectral]
+    (posSemidef_const_one (α := ℝ) (R := ℝ)).mmd μ ν = 0 := by
+  rw [← sq_eq_zero_iff, posSemidef_const_one.mmd_sq_eq_integral_charFun one_spectral]
   simp
 
 /-- The kernel `1` is not characteristic. -/
-example : ¬ posSemidef_one.IsCharacteristic := by
-  rw [posSemidef_one.isCharacteristic_iff_isOpenPosMeasure one_spectral]
+example : ¬ (posSemidef_const_one (α := ℝ) (R := ℝ)).IsCharacteristic := by
+  rw [posSemidef_const_one.isCharacteristic_iff_isOpenPosMeasure one_spectral]
   intro h
   exact isOpen_Ioo.measure_ne_zero (Measure.dirac (0 : ℝ)) (U := Set.Ioo (1 : ℝ) 2)
     ⟨3 / 2, by norm_num, by norm_num⟩ (by simp)
@@ -77,12 +78,8 @@ example (hk : Matrix.PosSemidef (0 : EuclideanSpace ℝ (Fin 0) → EuclideanSpa
       (∀ x y, (((0 : EuclideanSpace ℝ (Fin 0) → EuclideanSpace ℝ (Fin 0) → ℝ) x y : ℝ) : ℂ) =
         charFun (0 : Measure (EuclideanSpace ℝ (Fin 0))) (x - y)) ∧
       ¬ (0 : Measure (EuclideanSpace ℝ (Fin 0))).IsOpenPosMeasure := by
-  refine ⟨hk.isCharacteristic_iff.mpr fun μ ν _ _ _ _ _ ↦ Measure.ext fun s _ ↦ ?_, by simp,
-    fun h ↦ ?_⟩
-  · rcases s.eq_empty_or_nonempty with rfl | hs
-    · simp
-    · rw [Subsingleton.eq_univ_of_nonempty hs, measure_univ,
-        measure_univ]
+  refine ⟨hk.isCharacteristic_iff.mpr fun μ ν _ _ _ _ _ ↦ ?_, by simp, fun h ↦ ?_⟩
+  · rw [Measure.eq_dirac_of_subsingleton μ 0, Measure.eq_dirac_of_subsingleton ν 0]
   · exact isOpen_univ.measure_ne_zero (0 : Measure (EuclideanSpace ℝ (Fin 0))) Set.univ_nonempty rfl
 
 /-- For Lebesgue measure on `ℝ`, which is infinite, `charFun` is `0`, so the kernel `0` satisfies
@@ -92,11 +89,7 @@ example (hk : Matrix.PosSemidef (0 : ℝ → ℝ → ℝ)) :
     (∀ x y, (((0 : ℝ → ℝ → ℝ) x y : ℝ) : ℂ) = charFun (volume : Measure ℝ) (x - y)) ∧
       (volume : Measure ℝ).IsOpenPosMeasure ∧ ¬ hk.IsCharacteristic := by
   refine ⟨fun x y ↦ ?_, inferInstance, fun h ↦ ?_⟩
-  · rw [charFun_apply, integral_undef, Pi.zero_apply, Pi.zero_apply, Complex.ofReal_zero]
-    intro hi
-    have h1 := hi.norm
-    simp only [Complex.norm_exp_ofReal_mul_I, integrable_const_iff, one_ne_zero, false_or,
-      isFiniteMeasure_iff, Real.volume_univ, lt_self_iff_false] at h1
+  · simp [charFun_of_not_isFiniteMeasure (not_isFiniteMeasure_iff.mpr Real.volume_univ)]
   · have hz (x y : ℝ) : (((0 : ℝ → ℝ → ℝ) x y : ℝ) : ℂ) = charFun (0 : Measure ℝ) (x - y) := by
       simp
     have := (hk.isCharacteristic_iff_isOpenPosMeasure hz).mp h
@@ -108,7 +101,6 @@ example : (posSemidef_exp_neg_mul_sq_norm (V := ℝ) zero_le_one).mmd (Measure.d
   rw [ne_eq, (isCharacteristic_exp_neg_mul_sq_norm zero_lt_one).mmd_eq_zero_iff
     (integrable_kolmogorovFeature_exp_neg_mul_sq_norm zero_le_one _)
     (integrable_kolmogorovFeature_exp_neg_mul_sq_norm zero_le_one _)]
-  intro h
-  simpa using congrArg (fun μ : Measure ℝ ↦ μ {0}) h
+  simp [dirac_eq_dirac_iff]
 
 end TauCeti.Examples.CharacteristicKernel
