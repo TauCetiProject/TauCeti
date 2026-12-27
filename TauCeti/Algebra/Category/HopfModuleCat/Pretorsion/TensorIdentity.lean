@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.HopfModuleCat.Pretorsion.Basic
 public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Coinduction
 public import TauCeti.CategoryTheory.Abelian.RightDerived.TensorIdentity
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
-import TauCeti.Algebra.Category.HopfModuleCat.Exact
 
 /-!
 # The tensor identity for coinduction between classes of modules over Hopf algebras
@@ -44,6 +44,11 @@ adjoint is quantum induction.
   `Res M ⊗ Res N` and `Res (M ⊗ N)` are the identity on pure tensors.
 * `TauCeti.hopfCoinductionTensorIdentityIso_hom_app_tmul_apply_one`: the tensor identity in
   formulas.
+* `TauCeti.toRightDerivedZero_comp_hopfCoinductionRightDerivedTensorIdentityIso`: in degree
+  zero the tensor identity for the derived functors is the one for coinduction.
+* `TauCeti.hopfCoinductionTensorIdentityIso_def`,
+  `TauCeti.hopfCoinductionRightDerivedTensorIdentityIso_def`: the two isomorphisms are those of
+  the adjunction between restriction and coinduction.
 
 ## References
 
@@ -144,62 +149,6 @@ theorem δ_hopfRestriction_tmul (M N : P.FullSubcategory) (m : M.obj) (n : N.obj
 
 end Restriction
 
-section Exact
-
-variable {H : Type u} [Ring H] [Bialgebra k H] {P : ObjectProperty (HopfModuleCat k H)}
-  [IsHereditaryPretorsionClass (A := H) P]
-
-/-- A hereditary pretorsion class of modules over a bialgebra is an abelian category. -/
-instance abelianFullSubcategoryHopfModuleCat : Abelian P.FullSubcategory :=
-  inferInstanceAs (Abelian (FullSubcategory (C := ModuleCat.{u} H) P))
-
-/-- A hereditary pretorsion class of modules over a bialgebra has enough injectives. -/
-instance enoughInjectives_fullSubcategory_hopfModuleCat : EnoughInjectives P.FullSubcategory :=
-  IsHereditaryPretorsionClass.enoughInjectives.{0} (A := H) (P := P)
-
-variable [P.IsMonoidal] (V : P.FullSubcategory)
-
-/-- Tensoring with a module in a hereditary pretorsion class preserves epimorphisms in the class. -/
-instance preservesEpimorphisms_tensorLeft_fullSubcategory :
-    (tensorLeft V).PreservesEpimorphisms where
-  preserves f _ := by
-    have : P.ι.PreservesEpimorphisms :=
-      preservesEpimorphisms_ι_of_isNormalMonoCategory (C := ModuleCat.{u} H) P
-    have h : Epi ((tensorLeft V.obj).map (P.ι.map f)) := inferInstance
-    exact P.ι.epi_of_epi_map h
-
-/-- Tensoring with a module in a hereditary pretorsion class preserves monomorphisms in the
-class. -/
-instance preservesMonomorphisms_tensorLeft_fullSubcategory :
-    (tensorLeft V).PreservesMonomorphisms where
-  preserves f _ := by
-    have : P.ι.PreservesMonomorphisms :=
-      preservesMonomorphisms_ι_of_isNormalEpiCategory (C := ModuleCat.{u} H) P
-    have h : Mono ((tensorLeft V.obj).map (P.ι.map f)) := inferInstance
-    exact P.ι.mono_of_mono_map h
-
-/-- Tensoring on the right with a module in a hereditary pretorsion class preserves epimorphisms in
-the class. -/
-instance preservesEpimorphisms_tensorRight_fullSubcategory :
-    (tensorRight V).PreservesEpimorphisms where
-  preserves f _ := by
-    have : P.ι.PreservesEpimorphisms :=
-      preservesEpimorphisms_ι_of_isNormalMonoCategory (C := ModuleCat.{u} H) P
-    have h : Epi ((tensorRight V.obj).map (P.ι.map f)) := inferInstance
-    exact P.ι.epi_of_epi_map h
-
-/-- Tensoring on the right with a module in a hereditary pretorsion class preserves monomorphisms in
-the class. -/
-instance preservesMonomorphisms_tensorRight_fullSubcategory :
-    (tensorRight V).PreservesMonomorphisms where
-  preserves f _ := by
-    have : P.ι.PreservesMonomorphisms :=
-      preservesMonomorphisms_ι_of_isNormalEpiCategory (C := ModuleCat.{u} H) P
-    have h : Mono ((tensorRight V.obj).map (P.ι.map f)) := inferInstance
-    exact P.ι.mono_of_mono_map h
-
-end Exact
-
 section TensorIdentity
 
 variable {S : Type v} {H : Type u} [Ring S] [Ring H] [Bialgebra k S] [Bialgebra k H]
@@ -226,6 +175,13 @@ def hopfCoinductionTensorIdentityIso (V V' : P.FullSubcategory) [ExactPairing V 
     hopfCoinduction f P Q ⋙ tensorLeft V ≅
       tensorLeft ((hopfRestriction f h).obj V) ⋙ hopfCoinduction f P Q :=
   (hopfCoinductionAdjunction f h).tensorIdentityIso V V'
+
+/-- `hopfCoinductionTensorIdentityIso` is the tensor identity of the adjunction between restriction
+and coinduction. -/
+theorem hopfCoinductionTensorIdentityIso_def (V V' : P.FullSubcategory) [ExactPairing V V'] :
+    hopfCoinductionTensorIdentityIso f h V V' =
+      (hopfCoinductionAdjunction f h).tensorIdentityIso V V' :=
+  (rfl)
 
 /-- The tensor identity sends `v ⊗ g`, for a map `g : H → N`, to a map with the value `v ⊗ g(1)` at
 `1`. -/
@@ -274,6 +230,26 @@ def hopfCoinductionRightDerivedTensorIdentityIso (V V' : P.FullSubcategory) [Exa
     (hopfCoinduction f P Q).rightDerived n ⋙ tensorLeft V ≅
       tensorLeft ((hopfRestriction f h).obj V) ⋙ (hopfCoinduction f P Q).rightDerived n :=
   (hopfCoinductionAdjunction f h).rightDerivedTensorIdentityIso V V' n
+
+/-- `hopfCoinductionRightDerivedTensorIdentityIso` is the tensor identity for the right derived
+functors of the adjunction between restriction and coinduction. Its value on an injective resolution
+is given by `Adjunction.rightDerivedTensorIdentityIso_app_injectiveResolution`. -/
+theorem hopfCoinductionRightDerivedTensorIdentityIso_def (V V' : P.FullSubcategory)
+    [ExactPairing V V'] (n : ℕ) : hopfCoinductionRightDerivedTensorIdentityIso f h V V' n =
+      (hopfCoinductionAdjunction f h).rightDerivedTensorIdentityIso V V' n :=
+  (rfl)
+
+/-- In degree zero the tensor identity for the derived functors is the tensor identity for
+coinduction, compared along the canonical maps `R ⟶ R⁰`. -/
+@[reassoc]
+theorem toRightDerivedZero_comp_hopfCoinductionRightDerivedTensorIdentityIso
+    (V V' : P.FullSubcategory) [ExactPairing V V'] (N : Q.FullSubcategory) :
+    V ◁ (hopfCoinduction f P Q).toRightDerivedZero.app N ≫
+        (hopfCoinductionRightDerivedTensorIdentityIso f h V V' 0).hom.app N =
+      (hopfCoinductionTensorIdentityIso f h V V').hom.app N ≫
+        (hopfCoinduction f P Q).toRightDerivedZero.app ((hopfRestriction f h).obj V ⊗ N) :=
+  (hopfCoinductionAdjunction f h)
+    |>.whiskerLeft_toRightDerivedZero_app_comp_rightDerivedTensorIdentityIso_hom_app V V' N
 
 end RightDerived
 
