@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # The Petersson product on adelic unitary groups
@@ -28,8 +28,6 @@ measure on `G(s)`).
 * `TauCeti.adelicUnitaryGroup.petersson ν F F'`: the Petersson product `∫ conj F · F' dν`, and
   `TauCeti.FramedHermitianSpace.peterssonForm V ν`, the sesquilinear form it defines on bounded
   automorphic functions when `ν` is finite.
-* `TauCeti.FramedHermitianSpace.peterssonCore V μ`: the Petersson product over `Γ_V \ G(s)` as a
-  positive definite inner product on bounded automorphic functions.
 
 ## Main results
 
@@ -41,6 +39,8 @@ measure on `G(s)`).
 * `TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff` and
   `TauCeti.FramedHermitianSpace.re_peterssonForm_cutoffMeasure_self_pos`: definiteness and
   positivity over `Γ_V \ G(s)`.
+* `TauCeti.FramedHermitianSpace.isPosDef_domRestrict_peterssonForm`: the Petersson form over
+  `Γ_V \ G(s)` is positive definite on every space of bounded automorphic functions.
 * `TauCeti.FramedHermitianSpace.exists_basis_peterssonForm_orthonormal`: a finite-dimensional space
   of bounded automorphic functions has a basis that is orthonormal for the Petersson product.
 * `TauCeti.FramedHermitianSpace.peterssonForm_boundedAutomorphicRepresentation`: right
@@ -62,10 +62,9 @@ Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). Here the measure is a parameter.
 `TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff` is the counterpart of
 `New.Space.IsAutomorphic.eq_zero_of_petersson_self` in the same file, and the positive definite
-product `TauCeti.FramedHermitianSpace.peterssonCore` is the counterpart of
-`New.Space.peterssonCore` there, which is defined on the forms of a type. The use of an orthonormal
-basis is adapted from `New.Space.volume_mul_trace_eq` in
-`src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of the same repository.
+product on forms is `New.Space.peterssonCore` there. The use of an orthonormal basis is adapted from
+`New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of the same
+repository.
 
 `TauCeti.FramedHermitianSpace.petersson_comp_mul_right` is adapted from grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -259,30 +258,22 @@ theorem re_peterssonForm_cutoffMeasure_self_pos [MeasurableMul₂ (adelicUnitary
     (by rw [peterssonForm_apply, adelicUnitaryGroup.petersson_self, h, Complex.ofReal_zero])
 
 variable (V) in
-/-- **The Petersson inner product.** For a measure `μ` on `G(s)` that is invariant under `Γ_V` and
-positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite, the Petersson product
-over `Γ_V \ G(s)` is a positive definite inner product on the bounded automorphic functions. It is
-not an instance, as it depends on `μ` and its norm is not the supremum norm. Spaces of forms carry
-its pullback `InnerProductSpace.Core.comap`. -/
-@[instance_reducible]
-def peterssonCore [MeasurableMul₂ (adelicUnitaryGroup E s)]
+/-- **The Petersson product on a space of automorphic functions is positive definite.** Let `μ` be a
+measure on `G(s)` that is invariant under `Γ_V` and positive on nonempty open sets and such that
+`Γ_V.cutoffMeasure μ` is finite. The Petersson product over `Γ_V \ G(s)` is positive definite on
+every space `W` of bounded automorphic functions, so that it makes `W` an inner product space
+`LinearMap.PairingSpace`. The norm of `W` itself is the supremum norm. -/
+theorem isPosDef_domRestrict_peterssonForm [MeasurableMul₂ (adelicUnitaryGroup E s)]
     [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
     [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
-    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] :
-    InnerProductSpace.Core ℂ V.BoundedAutomorphicFunction :=
-  (V.isSymm_peterssonForm (V.rationalPoints.cutoffMeasure μ)).innerProductCore fun _ hF ↦
-    re_peterssonForm_cutoffMeasure_self_pos hF
-
-/-- The inner product of `peterssonCore` is the Petersson form over `Γ_V \ G(s)`. -/
-@[simp]
-theorem peterssonCore_inner [MeasurableMul₂ (adelicUnitaryGroup E s)]
-    [Countable V.rationalPoints] (μ : Measure (adelicUnitaryGroup E s)) [SFinite μ]
-    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
-    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (F F' : V.BoundedAutomorphicFunction) :
-    (V.peterssonCore μ).inner F F' = V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F' :=
-  LinearMap.IsSymm.innerProductCore_inner _ _ F F'
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (W : Submodule ℂ V.BoundedAutomorphicFunction) :
+    ((V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W).IsPosDef where
+  isSymm := (V.isSymm_peterssonForm _).domRestrict W
+  re_apply_self_pos v hv := by
+    simpa only [LinearMap.domRestrict₁₂_apply, RCLike.re_eq_complex_re] using
+      re_peterssonForm_cutoffMeasure_self_pos (μ := μ) (Subtype.coe_ne_coe.2 hv)
 
 /-- **Orthonormal bases of automorphic functions.** Let `μ` be a measure on `G(s)` that is invariant
 under `Γ_V` and positive on nonempty open sets and such that `Γ_V.cutoffMeasure μ` is finite. A
@@ -300,9 +291,8 @@ theorem exists_basis_peterssonForm_orthonormal [MeasurableMul₂ (adelicUnitaryG
   simpa only [LinearMap.domRestrict₁₂_apply] using
     LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := W)
       (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W)
-      ((V.isSymm_peterssonForm _).domRestrict W) fun v hv ↦ by
-        simpa only [LinearMap.domRestrict₁₂_apply, RCLike.re_eq_complex_re] using
-          re_peterssonForm_cutoffMeasure_self_pos (μ := μ) (Subtype.coe_ne_coe.2 hv)
+      (V.isPosDef_domRestrict_peterssonForm μ W).isSymm
+      (V.isPosDef_domRestrict_peterssonForm μ W).re_apply_self_pos
 
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals

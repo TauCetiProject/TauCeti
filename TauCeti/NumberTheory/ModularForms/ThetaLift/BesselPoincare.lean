@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.IntegrableMul
-import TauCeti.Analysis.InnerProductSpace.CoreTransport
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Level.Trace
 
 /-!
@@ -67,7 +66,7 @@ are parameters, as is the additive character.
 public section
 noncomputable section
 
-open MeasureTheory NumberField Representation
+open LinearMap MeasureTheory NumberField Representation
 open scoped ComplexConjugate NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
@@ -172,11 +171,18 @@ The forms of type `e` and level `K` have to make up a finite-dimensional space. 
 cusp kernel `e` and an open `K` (`finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`). -/
 def besselPoincareMap :
     ((standard E X).algebraicModularForms ρ).toSubmodule →ₗ[ℂ] V.formsOfTypeOfLevel μ e K :=
-  InnerProductSpace.Core.poincareMap (F := V.formsOfTypeOfLevel μ e K)
+  -- the forms with the Petersson product as inner product, instead of the supremum norm
+  let B := (V.peterssonForm (V.rationalPoints.cutoffMeasure ν)).domRestrict₁₂
+    (V.formsOfTypeOfLevel μ e K) (V.formsOfTypeOfLevel μ e K)
+  have : B.IsPosDef := V.isPosDef_domRestrict_peterssonForm ν _
+  have : FiniteDimensional ℂ (PairingSpace B) := Module.Finite.equiv (PairingSpace.equiv B)
+  (PairingSpace.equiv B).symm.toLinearMap ∘ₗ poincareMapOfPeriod
     (μ := ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure η)
-    ((V.peterssonCore ν).comap _ (V.formsOfTypeOfLevel μ e K).injective_subtype)
-    (V.besselRestrict Y g μ e K) (V.besselSourceMap Y ψ ρ t)
-    fun φ y ↦ V.integrable_besselSourceMap_mul_conj Y η hm hψc hψ ht g φ y.val
+    (V.besselRestrict Y g μ e K ∘ₗ (PairingSpace.equiv B).symm.toLinearMap)
+    (V.besselSourceMap Y ψ ρ t) fun φ y ↦ by
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, besselRestrict_apply] using
+        V.integrable_besselSourceMap_mul_conj Y η hm hψc hψ ht g φ
+          ((PairingSpace.equiv B).symm y).val
 
 /-- The Poincaré map is the only linear map `P` to the forms of type `e` and level `K` such
 that `⟨y, Pφ⟩` is the Bessel period of `φ` against `y`. -/
@@ -185,10 +191,14 @@ theorem eq_besselPoincareMap_iff
     P = V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν ↔ ∀ φ (y : V.formsOfTypeOfLevel μ e K),
       V.peterssonForm (V.rationalPoints.cutoffMeasure ν) y.val (P φ).val =
         V.besselPeriod Y η hm hψc hψ ht g φ y.val := by
-  rw [besselPoincareMap]
-  refine (InnerProductSpace.Core.eq_poincareMap_iff (F := V.formsOfTypeOfLevel μ e K) _
-    (V.besselRestrict Y g μ e K) (V.besselSourceMap Y ψ ρ t) _ P).trans ?_
-  simp only [InnerProductSpace.Core.comap_inner, peterssonCore_inner, Submodule.subtype_apply,
+  let B := (V.peterssonForm (V.rationalPoints.cutoffMeasure ν)).domRestrict₁₂
+    (V.formsOfTypeOfLevel μ e K) (V.formsOfTypeOfLevel μ e K)
+  have : B.IsPosDef := V.isPosDef_domRestrict_peterssonForm ν _
+  have : FiniteDimensional ℂ (PairingSpace B) := Module.Finite.equiv (PairingSpace.equiv B)
+  rw [besselPoincareMap, LinearEquiv.eq_toLinearMap_symm_comp, eq_poincareMapOfPeriod_iff]
+  refine forall_congr' fun φ ↦ (PairingSpace.equiv B).surjective.forall.trans ?_
+  simp only [B, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, PairingSpace.inner_def, LinearMap.domRestrict₁₂_apply,
     besselPeriod_apply, besselSourceMap_apply, besselRestrict_apply]
 
 /-- **The defining property of the Poincaré map.** For a form `y` of type `e` and level `K`,
@@ -237,20 +247,21 @@ theorem relIndex_mul_integral_mul_besselPoincareMap
     V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
   set P := V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ
   -- `z'` is the conjugate of `z`, and the level trace `y` of `z'` is of level `K`.
-  let z' : V.BoundedAutomorphicFunction := ⟨star z.val, star_mem_boundedAutomorphicFunctions z⟩
-  have hz'z (x) : conj (z' x) = z x := Complex.conj_conj _
   rw [mem_formsOfTypeOfLevel_iff] at hz
-  have hz' : z' ∈ V.formsOfTypeOfLevel μ e J := (mem_formsOfTypeOfLevel_iff _ _).2
-    ⟨star_mem_formsOfType (star_star e).symm hz.1, fun k hk x ↦ congrArg star (hz.2 k hk x)⟩
+  let z' := conjForm (star_star e).symm ⟨z, hz.1⟩
+  have hz'_apply (x) : z'.val x = conj (z x) := congrFun (coe_conjForm _ _) x
+  have hz'z (x) : conj (z'.val x) = z x := by rw [hz'_apply, Complex.conj_conj]
+  have hz' : z'.val ∈ V.formsOfTypeOfLevel μ e J := (mem_formsOfTypeOfLevel_iff _ _).2
+    ⟨z'.property, fun k hk x ↦ by rw [hz'_apply, hz'_apply, hz.2 k hk x]⟩
   let y : V.formsOfTypeOfLevel μ e K :=
-    ⟨V.levelTrace J K z', V.levelTrace_mem_formsOfTypeOfLevel μ e J K hz'⟩
+    ⟨V.levelTrace J K z'.val, V.levelTrace_mem_formsOfTypeOfLevel μ e J K hz'⟩
   have hyx (x) : conj (y.val x) = ∑ i, z (x * adelicUnitaryGroup.ofFinite E s (γ i)) := by
     rw [levelTrace_apply_eq_sum_of_bijective
       ((V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).2
         ((mem_formsOfTypeOfLevel_iff _ _).1 hz').2) γ hγ, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ hz'z _
   calc _ = (J.relIndex K : ℂ) *
-        V.peterssonForm (V.rationalPoints.cutoffMeasure ν) z' P.val := by
+        V.peterssonForm (V.rationalPoints.cutoffMeasure ν) z'.val P.val := by
         simp only [peterssonForm_apply, adelicUnitaryGroup.petersson_def, hz'z]
     _ = V.peterssonForm (V.rationalPoints.cutoffMeasure ν) y.val P.val := by
         rw [← (V.isSymm_peterssonForm _).eq P.val, ← (V.isSymm_peterssonForm _).eq P.val y.val,
