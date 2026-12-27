@@ -29,6 +29,16 @@ namespace Homeomorph
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+/-- The subspace `Prod.fst ⁻¹' s` of `X × Y` is homeomorphic to `s × Y`. -/
+@[simps]
+def Set.preimageFst (s : Set X) : ↥(Prod.fst ⁻¹' s : Set (X × Y)) ≃ₜ s × Y where
+  toFun z := (⟨z.val.1, z.property⟩, z.val.2)
+  invFun z := ⟨(z.1.val, z.2), z.1.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
 /-- The subspace `Prod.snd ⁻¹' t` of `X × Y` is homeomorphic to `X × t`. -/
 @[simps]
 def Set.preimageSnd (t : Set Y) : ↥(Prod.snd ⁻¹' t : Set (X × Y)) ≃ₜ X × t where
