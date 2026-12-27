@@ -27,15 +27,18 @@ series in `q - 1` is the expansion of an element of `ℤ[q]^{ℕ_{>0}}` exactly 
 The expansions factor through the completion `R[q]^{m}` at the single order `m`, where the
 statement is `TauCeti.CycloCompletion.range_restrict_pos_eq_iInf`. Images under an injective map
 commute with intersections, so the theorem holds whenever the expansion of `R[q]^{m}` at `ζ` is
-injective. This is so over a domain contained in `B` that is separated at every prime, by Habiro's
-rigidity theorem `TauCeti.CycloCompletion.taylorAt_injective`, and over every ring at `m = 1`,
-`ζ = 1`.
+injective. This is so over a domain contained in `B` that is separated at every odd prime dividing
+`m`, and at `2` if `4 ∣ m`, by Habiro's rigidity theorem
+`TauCeti.CycloCompletion.taylorAt_injective`; over a ring contained in `B` and in a field over which
+`Φ_m` is irreducible, by `TauCeti.CycloCompletion.taylorAt_injective_of_irreducible`; and over every
+ring at `m = 1`, `ζ = 1`.
 
 ## Main results
 
 * `TauCeti.CycloCompletion.range_taylorAt_pos_eq_iInf_of_injective`: the general statement.
-* `TauCeti.CycloCompletion.range_taylorAt_pos_eq_iInf`: over a domain separated at every prime, at
-  any root of `Φ_m`.
+* `TauCeti.CycloCompletion.range_taylorAt_pos_eq_iInf`: at any root of `Φ_m`, over a domain in which
+  each prime is invertible or that is separated for it, and that is separated at the odd primes
+  dividing `m`, and at `2` if `4 ∣ m`.
 * `TauCeti.CycloCompletion.range_taylorAt_one_eq_iInf`: at `ζ = 1`, over any ring in which each
   prime is invertible or that is separated for it.
 * `TauCeti.CycloCompletion.range_taylorAt_one_int_eq_iInf`: the Habiro ring is the intersection of
@@ -84,19 +87,21 @@ theorem range_taylorAt_pos_eq_iInf_of_injective
     fun N ↦ hfac (Set.singleton_subset_iff.1 N.property)
 
 /-- **The full completion is the intersection of the divisor completions in `B⟦X⟧`.** Let `R` be a
-domain that is separated at every prime, and let `ζ` be a root of `Φ_m`, `m > 0`, in an `R`-algebra
-`B` containing `R`. Then the image of the Taylor expansion at `ζ` of the completion at all positive
-orders is the intersection of the images of the completions at the divisors of `N`, over the `N`
-having `m` as a divisor. -/
+domain such that every prime is invertible in `R` or `R` is separated for it, and let `m > 0` be
+such that `R` is separated for every odd prime dividing `m`, and for `2` if `4 ∣ m`. Let `ζ` be a
+root of `Φ_m` in an `R`-algebra `B` containing `R`. Then the image of the Taylor expansion at `ζ` of
+the completion at all positive orders is the intersection of the images of the completions at the
+divisors of `N`, over the `N` having `m` as a divisor. -/
 theorem range_taylorAt_pos_eq_iInf [IsDomain R]
-    (hR : ∀ p : ℕ, p.Prime → IsHausdorff (Ideal.span {(p : R)}) R) {m : ℕ} (hm : 0 < m)
+    (hR : ∀ p : ℕ, p.Prime → IsUnit (p : R) ∨ IsHausdorff (Ideal.span {(p : R)}) R) {m : ℕ}
+    (hm : 0 < m)
+    (hsep : ∀ p : ℕ, p.Prime → p ∣ m → (p ≠ 2 ∨ 4 ∣ m) → IsHausdorff (Ideal.span {(p : R)}) R)
     {B : Type*} [CommRing B] [Algebra R B] [FaithfulSMul R B] {ζ : B}
     (hζ : aeval ζ (cyclotomic m R) = 0) :
     (taylorAt (S := {n | 0 < n}) hm ζ hζ).range =
       ⨅ N : {N : ℕ // m ∈ (N.divisors : Set ℕ)}, (taylorAt N.property ζ hζ).range :=
-  range_taylorAt_pos_eq_iInf_of_injective (fun p hp ↦ .inr (hR p hp)) hm hζ
-    (taylorAt_injective (Relation.isChainConnectedOn_singleton _) (Set.mem_singleton m)
-      (fun p hp _ _ ↦ hR p hp) hζ)
+  range_taylorAt_pos_eq_iInf_of_injective hR hm hζ
+    (taylorAt_injective (Relation.isChainConnectedOn_singleton _) (Set.mem_singleton m) hsep hζ)
 
 /-- **The full completion is the intersection of the divisor completions in `R⟦X⟧`, `X = q - 1`.**
 Let every prime be invertible in `R` or `R` be separated for it. Then the image of the Taylor

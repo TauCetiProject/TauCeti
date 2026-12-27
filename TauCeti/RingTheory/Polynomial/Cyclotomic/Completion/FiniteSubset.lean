@@ -53,6 +53,9 @@ elements of the completions at finite order sets.
 * `TauCeti.CycloCompletion.ext_restrict_of_directed`,
   `TauCeti.CycloCompletion.existsUnique_restrict_eq_of_directed`: extensionality and gluing along a
   directed union of sets of orders.
+* `TauCeti.CycloCompletion.range_eq_iInf_range_of_directed`: the image of `R[q]^S` in an algebra in
+  which the completions at the members of a directed cover of `S` embed is the intersection of their
+  images.
 
 ## References
 
@@ -417,6 +420,29 @@ theorem existsUnique_restrict_eq_of_directed (hU : Directed (· ⊆ ·) U) (hUS 
   refine ⟨(finiteSubsetEquiv R S).symm z, fun j ↦ ext_restrict fun F hFj hfin ↦ ?_⟩
   rw [restrict_restrict, restrict_finiteSubsetEquiv_symm ⟨F, hFj.trans (hUS j), hfin⟩]
   exact (FiniteSubsetLimit.proj_mk _ _ _).trans (key _ _)
+
+/-- **The image of a completion at a directed union.** Let `S` be the union of a directed family of
+sets of orders `U i`, and let the completions `R[q]^{U i}` embed in an algebra `A` compatibly with
+restriction. Then the image in `A` of `R[q]^S` is the intersection of the images of the
+`R[q]^{U i}`. -/
+theorem range_eq_iInf_range_of_directed {A : Type*} [Semiring A] [Algebra R A]
+    (hU : Directed (· ⊆ ·) U) (hUS : ∀ i, U i ⊆ S) (hSU : S ⊆ ⋃ i, U i)
+    (φ : CycloCompletion R S →ₐ[R] A) (ψ : ∀ i, CycloCompletion R (U i) →ₐ[R] A)
+    (hψ : ∀ i, Function.Injective (ψ i)) (hφ : ∀ i x, ψ i (restrict R (hUS i) x) = φ x)
+    (hcomp : ∀ i j (h : U i ⊆ U j) x, ψ i (restrict R h x) = ψ j x) :
+    φ.range = ⨅ i, (ψ i).range := by
+  refine le_antisymm (le_iInf fun i ↦ ?_) fun a ha ↦ ?_
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨restrict R (hUS i) x, hφ i x⟩
+  choose x hx using fun i ↦ Algebra.mem_iInf.1 ha i
+  obtain ⟨y, hy, -⟩ := existsUnique_restrict_eq_of_directed hU hUS hSU x fun i j h ↦
+    hψ i ((hcomp i j h _).trans ((hx j).trans (hx i).symm))
+  obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
+  · -- The empty union: the completion is the zero ring, and so is `A`.
+    have := subsingleton_of_subset_zero (R := R) (S := S) (hSU.trans (by simp))
+    have := φ.toRingHom.codomain_trivial
+    exact ⟨0, Subsingleton.elim _ _⟩
+  · exact ⟨y, by rw [← hx i, ← hy i]; exact (hφ i y).symm⟩
 
 end Directed
 
