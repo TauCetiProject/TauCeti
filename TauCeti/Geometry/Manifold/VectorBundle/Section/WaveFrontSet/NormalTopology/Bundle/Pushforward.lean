@@ -13,16 +13,18 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Normal
 # Continuity of the pushforward of bundle-valued distribution densities in the normal topology
 
 Let `f : X → Y` be a smooth map of manifolds without boundary modelled on finite-dimensional real
-inner product spaces, and let `V → Y` be a smooth real vector bundle of finite rank. A functional
-`T` on the tests of the pullback bundle `f*V` over `X` is pushed forward to a functional on the
+inner product spaces, let `V → Y` be a smooth real vector bundle of finite rank, and let `𝕜` be a
+field between `ℝ` and `ℂ`. A continuous real-linear functional `T` on the tests of the pullback
+bundle `f*V` over `X`, with values in `𝕜`, is pushed forward to a `𝕜`-valued functional on the
 tests of `V`, as `f_* (χ T) : s ↦ T (χ f^*s)` with a compactly supported smooth cutoff `χ`
 (`TauCeti.BundleTest.Pullback.cutoffPushforwardCLM`), and, when `f` is proper on the support of
-`T`, as `TauCeti.BundleTest.Pullback.pushforward`. For `V = B*` these push the distribution
-densities on `X` with values in `f*B` forward to distribution densities on `Y` with values in `B`.
-If the wave front set of `T` lies in a cone `Γ`, that of `f_* (χ T)` lies in the fixed cone
-`f_* (Γ, supp χ)` (`ContMDiffMap.covectorPushforward`), and that of `f_* T`, for `T` supported in a
-set `C` on which `f` is proper, lies in `f_* (Γ, C)`. This file proves that both pushforwards are
-continuous for the normal topologies of Hörmander's spaces of bundle-valued distribution densities
+`T`, as `TauCeti.BundleTest.Pullback.pushforward`. For `V = B*` these push the `𝕜`-valued
+distribution densities on `X` with values in `f*B`, that is, in `f*B ⊗_ℝ 𝕜`, forward to `𝕜`-valued
+distribution densities on `Y` with values in `B`, that is, in `B ⊗_ℝ 𝕜`. If the wave front set of
+`T` lies in a cone `Γ`, that of `f_* (χ T)` lies in the fixed cone `f_* (Γ, supp χ)`
+(`ContMDiffMap.covectorPushforward`), and that of `f_* T`, for `T` supported in a set `C` on which
+`f` is proper, lies in `f_* (Γ, C)`. This file proves that both pushforwards are continuous for the
+normal topologies of Hörmander's spaces of bundle-valued distribution densities
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace`):
 
 `f_* (χ ·) : 𝓓'_Γ(X; f*V) →L[𝕜] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`
@@ -32,8 +34,8 @@ continuous for the normal topologies of Hörmander's spaces of bundle-valued dis
 `f_* : {u ∈ 𝓓'_Γ(X; f*V) | supp u ⊆ C} →L[𝕜] 𝓓'_{f_* (Γ, C)}(Y; V)`
 
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace.pushforwardCLM`), where `𝓓'_Γ(X; f*V)` denotes the
-functionals on the tests of `f*V` with wave front set in `Γ`. The target cones are fixed in
-advance; they do not vary with the distribution density. These are the bundle versions of the
+`𝕜`-valued functionals on the tests of `f*V` with wave front set in `Γ`. The target cones are fixed
+in advance; they do not vary with the distribution density. These are the bundle versions of the
 scalar statements `TauCeti.BundleTest.DensityWaveFrontSpace.cutoffPushforwardCLM` and
 `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM` (Brouder, Dang and Hélein, §6, on open
 subsets of Euclidean spaces).

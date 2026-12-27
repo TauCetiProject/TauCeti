@@ -42,8 +42,9 @@ bundle `V → Y` with finite-dimensional fibre, a functional `T` on the tests of
 `f*V` over `X` is pushed forward to a functional on the tests of `V`, as
 `f_* (χ T) : s ↦ T (χ f^*s)` (`TauCeti.BundleTest.Pullback.cutoffPushforwardCLM`) and, when `f` is
 proper on the support of `T`, as `TauCeti.BundleTest.Pullback.pushforward`. For `V = B*` these are
-the distribution densities with values in `f*B` and in `B`. Their wave front sets obey the same
-bound (`TauCeti.BundleTest.Pullback.waveFrontSet_cutoffPushforwardCLM_subset`,
+the `𝕜`-valued distribution densities with values in `f*B` and in `B`, that is, in `f*B ⊗_ℝ 𝕜` and
+in `B ⊗_ℝ 𝕜`. Their wave front sets obey the same bound
+(`TauCeti.BundleTest.Pullback.waveFrontSet_cutoffPushforwardCLM_subset`,
 `TauCeti.BundleTest.Pullback.waveFrontSet_pushforward_subset`), also with the fixed cones
 `f_* (Γ, supp χ)` and `f_* (Γ, C)`.
 

@@ -15,11 +15,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Ext
 Let `V → M` be a smooth real vector bundle of finite rank over a manifold without boundary
 modelled on a finite-dimensional real inner product space, and let `𝕜` be a field between `ℝ` and
 `ℂ`. The continuous real-linear functionals with values in `𝕜` on the tests
-`TauCeti.BundleTest I F V` of `V`, the compactly supported smooth sections, are the `𝕜`-valued
-distribution densities on `M` with values in the dual bundle: for `V = B*` they are the
-distribution densities with values in `B`, just as the scalar distribution densities are the
-functionals on the compactly supported smooth functions. These are the objects that are pushed
-forward along smooth maps with values in a pullback bundle
+`TauCeti.BundleTest I F V` of `V`, the compactly supported smooth sections, are for `V = B*` the
+`𝕜`-valued distribution densities on `M` with values in `B`, that is, in `B ⊗_ℝ 𝕜`: in `B` itself
+for `𝕜 = ℝ`, and in its complexification for `𝕜 = ℂ`. In the same way the `𝕜`-valued scalar
+distribution densities are the functionals on the compactly supported smooth functions. These are
+the objects that are pushed forward along smooth maps with values in a pullback bundle
 (`TauCeti.BundleTest.Pullback.cutoffPushforwardCLM`, `TauCeti.BundleTest.Pullback.pushforward`).
 This file defines Hörmander's space `𝓓'_Γ` of these functionals with wave front set in a set `Γ` of
 covectors (`TauCeti.BundleTest.BundleDensityWaveFrontSpace F V 𝕜 Γ`), with its *normal topology*.
@@ -89,7 +89,8 @@ values in `𝕜`, whose wave front set lies in `Γ`, with the *normal topology*:
 for which the contractions with the smooth sections of `V` are continuous into the space `𝓓'_Γ(M)`
 of scalar distribution densities with its normal topology
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace.contractCLM`). For `V = B*` these are the
-distribution densities with values in `B` whose wave front set lies in `Γ`. -/
+`𝕜`-valued distribution densities with values in `B`, that is, in `B ⊗_ℝ 𝕜`, whose wave front set
+lies in `Γ`. -/
 def BundleDensityWaveFrontSpace (Γ : Set (CotangentBundle I M)) : Type _ :=
   waveFrontSubmodule I F V 𝕜 Γ
 
