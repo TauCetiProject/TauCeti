@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Fubini
 public import TauCeti.MeasureTheory.Function.Lp.Unconditional.Product
-import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Projection series randomized by independent phases
@@ -35,47 +34,6 @@ variable {ι Ω E : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ}
 
 namespace ProjectionFamily
-
-/-- Adjoining a distinguished projection to a family with two-sided finite phase
-bounds costs at most its operator norm in each direction. This covers the central
-projection in an inhomogeneous frequency decomposition. -/
-theorem steinhausMoment_bounds_of_forall_ne (D : ProjectionFamily ι ℂ E) {p : ℝ} (hp : 1 ≤ p)
-    (j : ι) {A B : ℝ≥0} {C : ℝ} (hC : ‖D.component j‖ ≤ C)
-    (h : ∀ {m : ℕ} (b : Fin m → ι), Function.Injective b → (∀ i, b i ≠ j) → ∀ f,
-      steinhausMoment p (fun i ↦ D.component (b i) f) ≤ A * ‖f‖ ∧
-      ‖∑ i, D.component (b i) f‖ ≤ B * steinhausMoment p (fun i ↦ D.component (b i) f))
-    {n : ℕ} (b : Fin n → ι) (hb : Function.Injective b) (f : E) :
-    steinhausMoment p (fun i ↦ D.component (b i) f) ≤ (C + A) * ‖f‖ ∧
-      ‖∑ i, D.component (b i) f‖ ≤ (C + B) * steinhausMoment p (fun i ↦ D.component (b i) f) := by
-  classical
-  have hc := (norm_nonneg _).trans hC
-  by_cases hj : ∃ i, b i = j
-  swap
-  · have H := h b hb (not_exists.mp hj) f
-    exact ⟨H.1.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hc) (norm_nonneg _)),
-      H.2.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hc) (steinhausMoment_nonneg _))⟩
-  obtain ⟨i, rfl⟩ := hj
-  cases n with
-  | zero => exact Fin.elim0 i
-  | succ n =>
-    let x (k) := D.component (b k) f
-    let e := i.succAboveEmb
-    have H := h (b ∘ e) (hb.comp e.injective)
-      (fun k he ↦ i.succAbove_ne k (hb he)) f
-    have hs : Pi.single i (x i) + Function.extend e (x ∘ e) 0 = x := by
-      rw [e.injective.extend_zero_eq_sum_single]
-      have hsum := Finset.univ_sum_single x
-      rw [Fin.sum_univ_succAbove _ i] at hsum
-      exact hsum
-    have ht := steinhausMoment_add_le hp (Pi.single i (x i)) (Function.extend e (x ∘ e) 0)
-    rw [hs, steinhausMoment_single (zero_lt_one.trans_le hp), steinhausMoment_extend_zero] at ht
-    have hle (y) := (D.component (b i)).le_of_opNorm_le_of_le hC (le_refl ‖y‖)
-    have hlow : ‖x i‖ ≤ C * ‖x i‖ := by simpa [x] using hle (x i)
-    rw [Fin.sum_univ_succAbove _ i, add_mul, add_mul]
-    exact ⟨ht.trans (add_le_add (hle f) H.1), (norm_add_le _ _).trans (add_le_add
-      (hlow.trans (mul_le_mul_of_nonneg_left (norm_le_steinhausMoment hp x i) hc))
-      (H.2.trans (mul_le_mul_of_nonneg_left
-        (steinhausMoment_comp_embedding_le hp x e) B.coe_nonneg)))⟩
 
 variable [Fact (1 ≤ ENNReal.ofReal p)]
 

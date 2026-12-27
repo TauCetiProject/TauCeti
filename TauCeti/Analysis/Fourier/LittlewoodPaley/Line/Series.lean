@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.LittlewoodPaley.Line
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Steinhaus
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.ProjectionFamily
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
@@ -89,39 +90,54 @@ theorem FourierMultiplierBound.steinhausMoment_bounds_dyadicLineBand
     ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_ofNat, toReal_eNorm] using
     And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
 
-/-- The two-sided finite estimates with negative scales grouped into the central
-interval. In each direction this adds at most `C * B`, the product of the Hilbert
-transform bound and the complex UMD bound. -/
+/-- Two-sided finite estimates for any bounded realizations of the inhomogeneous
+bands. Adjoining the central interval adds at most `C * B` in each direction, the
+product of the Hilbert transform bound and the complex UMD bound. -/
 theorem FourierMultiplierBound.steinhausMoment_bounds_inhomogeneousLineBand
     (h : FourierMultiplierBound (.ofReal p)
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hB : UMD.CubeBound ℂ X (.ofReal p) B) (hp : 1 < p)
-    (D : ProjectionFamily (Option (Bool × ℕ)) ℂ (Lp X (.ofReal p) (volume : Measure ℝ)))
-    (hD : ∀ i (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) (.ofReal p) volume),
-      (D.component i (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume]
+    (T : Option (Bool × ℕ) → Lp X (.ofReal p) (volume : Measure ℝ) →L[ℂ] Lp X (.ofReal p) volume)
+    (hT : ∀ i (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) (.ofReal p) volume),
+      (T i (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume]
         𝓕⁻ ((inhomogeneousLineBand i).indicator a))
     {n : ℕ} (b : Fin n → Option (Bool × ℕ)) (hb : Injective b) (f : Lp X (.ofReal p) volume) :
-    steinhausMoment p (fun i ↦ D.component (b i) f) ≤ 19 * C * B * ‖f‖ ∧
-      ‖∑ i, D.component (b i) f‖ ≤
-        19 * C * B * steinhausMoment p (fun i ↦ D.component (b i) f) := by
-  have hlow : ‖D.component none‖ ≤ (C : ℝ) * B := by
-    cases subsingleton_or_nontrivial X
-    · have : Subsingleton (Lp X (.ofReal p) (volume : Measure ℝ)) :=
-        (subsingleton_Lp_iff ENNReal.ofReal_ne_top).mpr (.inl ‹_›)
-      rw [Subsingleton.elim (D.component none) 0, norm_zero]
-      positivity
-    have h1 := hB.one_le (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp)).ne'
-    refine le_trans ?_ (le_mul_of_one_le_right C.coe_nonneg (by exact_mod_cast h1))
-    have hI := h.intervalProjection_of_hilbert Fact.out (-1) 1
-    have he := (D.component none).opENorm_eq_fourierMultiplierNorm ENNReal.ofReal_ne_top
+    steinhausMoment p (fun i ↦ T (b i) f) ≤ 19 * C * B * ‖f‖ ∧
+      ‖∑ i, T (b i) f‖ ≤ 19 * C * B * steinhausMoment p (fun i ↦ T (b i) f) := by
+  cases subsingleton_or_nontrivial X
+  · have : Subsingleton (Lp X (.ofReal p) (volume : Measure ℝ)) :=
+      (subsingleton_Lp_iff ENNReal.ofReal_ne_top).mpr (.inl ‹_›)
+    rw [Subsingleton.elim f 0]
+    simp [← Pi.zero_def]
+  have hp0 := (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp)).ne'
+  have hB1 : 1 ≤ (B : ℝ) := by exact_mod_cast hB.one_le hp0
+  have hI := h.intervalProjection_of_hilbert Fact.out (-1) 1
+  have hCB : 1 ≤ (C : ℝ) * B := by
+    obtain ⟨M, hM⟩ := (isFourierSymbol_iff.mp hI.isFourierSymbol).1
+    have hm := (stronglyMeasurable_intervalProjectionSymbol (X := X) (-1) 1).aestronglyMeasurable
+      (μ := volume)
+    have ha := ae_norm_symbol_le_of_fourierInv_bound (C := C) hp0
+      ((memLp_top_of_bound hm M hM).locallyIntegrable le_top)
+      (fun a ha hap _ ↦ (hI.memLp_and_eLpNorm_le ha hap).2)
+    obtain ⟨ξ, hξ, hle⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+      (isOpen_Ioo.measure_ne_zero volume (Set.nonempty_Ioo.mpr (by norm_num : (-1 : ℝ) < 1)))
+      (ae_restrict_of_ae ha)
+    rw [intervalProjectionSymbol_apply, ite_eq_left (Set.mem_Ioo.mp hξ),
+      ContinuousLinearMap.norm_id] at hle
+    exact one_le_mul_of_one_le_of_one_le hle hB1
+  have hlow : ‖T none‖ ≤ (C : ℝ) * B := by
+    refine le_trans ?_ (le_mul_of_one_le_right C.coe_nonneg hB1)
+    have he := (T none).opENorm_eq_fourierMultiplierNorm ENNReal.ofReal_ne_top
       hI.isFourierSymbol (by
         intro a ha hap
         rw [intervalProjectionSymbol_apply_eq_indicator]
-        simpa only [inhomogeneousLineBand_none] using hD none a ha hap)
+        simpa only [inhomogeneousLineBand_none] using hT none a ha hap)
     simpa only [toReal_eNorm, ENNReal.coe_toReal] using
       ENNReal.toReal_mono ENNReal.coe_ne_top (he.trans_le hI.norm_le)
   rw [show 19 * (C : ℝ) * B = C * B + ↑(18 * C * B : ℝ≥0) by push_cast; ring]
-  refine D.steinhausMoment_bounds_of_forall_ne hp.le none hlow ?_ b hb f
+  refine And.imp_right (fun hs ↦ hs.trans (mul_le_mul_of_nonneg_right
+    (add_le_add_left hCB _) (steinhausMoment_nonneg _)))
+    (steinhausMoment_bounds_of_forall_ne T hp.le none hlow ?_ b hb f)
   intro m c hc hne y
   choose t ht using fun i ↦ Option.ne_none_iff_exists'.mp (hne i)
   have ht' : Injective (fun i ↦ ((t i).1, ((t i).2 : ℤ))) := by
@@ -130,9 +146,9 @@ theorem FourierMultiplierBound.steinhausMoment_bounds_inhomogeneousLineBand
     rw [ht, ht]
     simpa [Prod.ext_iff] using hij
   simp only [NNReal.coe_mul, NNReal.coe_ofNat]
-  refine h.steinhausMoment_bounds_dyadicLineBand hB hp ht' (fun i ↦ D.component (c i)) ?_ y
+  refine h.steinhausMoment_bounds_dyadicLineBand hB hp ht' (fun i ↦ T (c i)) ?_ y
   intro i a ha hap
-  simpa only [ht, inhomogeneousLineBand_some] using hD (c i) a ha hap
+  simpa only [ht, inhomogeneousLineBand_some] using hT (c i) a ha hap
 
 /-- **Sharp Littlewood–Paley series on the line.** The homogeneous signed bands and
 the inhomogeneous bands with a single low interval both give unconditional projection
@@ -184,6 +200,6 @@ theorem exists_unconditional_and_hasPhaseSeriesBounds_lineBand
       (independentPhases_infinitePi_addCircle (ι := Option (Bool × ℕ)))
     intro n b hb f
     simpa only [K, NNReal.coe_mul, NNReal.coe_ofNat, mul_assoc] using
-      h.steinhausMoment_bounds_inhomogeneousLineBand hB hp D hD b hb f
+      h.steinhausMoment_bounds_inhomogeneousLineBand hB hp D.component hD b hb f
 
 end TauCeti
