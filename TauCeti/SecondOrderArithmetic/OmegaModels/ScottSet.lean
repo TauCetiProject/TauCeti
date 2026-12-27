@@ -124,12 +124,9 @@ theorem isScottSet_sUnion_of_directedOn {C : Set (Set (Set ℕ))} (hC : C.Nonemp
 /-- The union of a nonempty directed family of Scott sets is a Scott set. -/
 theorem isScottSet_iUnion_of_directed {ι : Sort*} [Nonempty ι] {S : ι → Set (Set ℕ)}
     (hS : ∀ i, IsScottSet (S i)) (hd : Directed (· ⊆ ·) S) :
-    IsScottSet (⋃ i, S i) where
-  toIsTuringIdeal := isTuringIdeal_iUnion_of_directed (fun i => (hS i).toIsTuringIdeal) hd
-  has_path hT hTS := by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hTS
-    obtain ⟨f, hf, hfS⟩ := (hS i).has_path hT hi
-    exact ⟨f, hf, Set.mem_iUnion.2 ⟨i, hfS⟩⟩
+    IsScottSet (⋃ i, S i) :=
+  isScottSet_sUnion_of_directedOn (Set.range_nonempty S) (Set.forall_mem_range.2 hS)
+    hd.directedOn_range
 
 /-- The empty collection is not a Scott set. -/
 @[simp]

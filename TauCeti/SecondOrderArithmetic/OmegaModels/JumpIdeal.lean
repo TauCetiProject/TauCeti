@@ -80,6 +80,7 @@ namespace IsJumpIdeal
 variable {S : Set (Set ℕ)}
 
 /-- A set belongs to a jump ideal iff its Turing jump does. -/
+@[simp]
 theorem jump_mem_iff (hS : IsJumpIdeal S) {X : Set ℕ} : X.jump ∈ S ↔ X ∈ S :=
   ⟨fun h => hS.mem_of_turingReducible h (Set.turingReducible_jump X), hS.jump_mem⟩
 
@@ -89,13 +90,10 @@ theorem iterate_jump_mem (hS : IsJumpIdeal S) {X : Set ℕ} (hX : X ∈ S) (n : 
   Set.MapsTo.iterate (fun _ h => hS.jump_mem h) n hX
 
 /-- A set belongs to a jump ideal iff any finite iterate of its Turing jump does. -/
+@[simp]
 theorem iterate_jump_mem_iff (hS : IsJumpIdeal S) {X : Set ℕ} (n : ℕ) :
     Set.jump^[n] X ∈ S ↔ X ∈ S :=
-  ⟨fun h => hS.mem_of_turingReducible h
-    (by
-      simpa only [Function.iterate_zero_apply] using
-        Set.turingReducible_iterate_jump_of_le X (Nat.zero_le n)),
-    fun h => hS.iterate_jump_mem h n⟩
+  Function.iterate_iff (f := Set.jump) (P := (· ∈ S)) (fun _ => hS.jump_mem_iff) n X
 
 /-- Every jump ideal is a Scott set, by relativized Kleene's basis theorem. -/
 theorem isScottSet (hS : IsJumpIdeal S) : IsScottSet S where
@@ -130,8 +128,8 @@ jump ideal. -/
 theorem isJumpIdeal_setOf_exists_turingReducible_iterate_jump (X : Set ℕ) :
     IsJumpIdeal {Y : Set ℕ | ∃ n : ℕ, Y.oracle ≤ᵀ (Set.jump^[n] X).oracle} where
   toIsTuringIdeal := isTuringIdeal_setOf_exists_turingReducible
-    (g := fun n => (Set.jump^[n] X).oracle) fun n => by
-      simpa only [Function.iterate_succ_apply'] using Set.turingReducible_jump (Set.jump^[n] X)
+    (g := fun n => (Set.jump^[n] X).oracle)
+    fun n => Set.turingReducible_iterate_jump_of_le X (Nat.le_succ n)
   jump_mem := by
     rintro Y ⟨n, hn⟩
     exact ⟨n + 1, by
@@ -180,11 +178,9 @@ theorem isJumpIdeal_sUnion_of_directedOn {C : Set (Set (Set ℕ))} (hC : C.Nonem
 /-- The union of a nonempty directed family of jump ideals is a jump ideal. -/
 theorem isJumpIdeal_iUnion_of_directed {ι : Sort*} [Nonempty ι] {S : ι → Set (Set ℕ)}
     (hS : ∀ i, IsJumpIdeal (S i)) (hd : Directed (· ⊆ ·) S) :
-    IsJumpIdeal (⋃ i, S i) where
-  toIsTuringIdeal := isTuringIdeal_iUnion_of_directed (fun i => (hS i).toIsTuringIdeal) hd
-  jump_mem hX := by
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hX
-    exact Set.mem_iUnion.2 ⟨i, (hS i).jump_mem hi⟩
+    IsJumpIdeal (⋃ i, S i) :=
+  isJumpIdeal_sUnion_of_directedOn (Set.range_nonempty S) (Set.forall_mem_range.2 hS)
+    hd.directedOn_range
 
 /-- The empty collection is not a jump ideal. -/
 @[simp]
