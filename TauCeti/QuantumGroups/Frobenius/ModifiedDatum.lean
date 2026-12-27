@@ -445,8 +445,9 @@ lemma modifiedDatum_coroot (L : ℕ) (hL : 0 < L) :
 lemma pairing_coroot_eq_frobeniusOrder_mul {L : ℕ} (hL : 0 < L) (ν : D.modifiedWeightLattice L)
     (i : ι) : D.pairing (ν : X) (D.coroot i) = D.frobeniusOrder L i *
       (D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) := by
-  rw [modifiedDatum_pairing, modifiedDatum_coroot, Dual.eval_apply, modifiedCoroot_apply,
-    Int.mul_ediv_cancel' ((D.mem_modifiedWeightLattice_iff L (ν : X)).1 ν.property i)]
+  rw [modifiedDatum_pairing, modifiedDatum_coroot, Dual.eval_apply]
+  simpa only [LinearMap.smul_apply, nsmul_eq_mul, coweightToModified_apply] using
+    LinearMap.congr_fun (D.frobeniusOrder_nsmul_modifiedCoroot L i).symm ν
 
 @[simp]
 lemma modifiedDatum_symmetrizer (L : ℕ) (hL : 0 < L) (i : ι) :
@@ -501,15 +502,16 @@ theorem simpleTorus_modifiedDatum (L : ℕ) (hL : 0 < L) (i : ι) :
 theorem pow_modifiedDatum_symmetrizer_sq_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
     (hL : 0 < L) (hζ : ζ ^ (2 * L) = 1) (i : ι) :
     (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^ 2 = 1 := by
-  rw [← D.frobeniusTarget_sq_eq_one hζ i, D.frobeniusTarget_def, D.modifiedDatum_symmetrizer,
-    mul_comm]
+  simpa only [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer ζ L hL i,
+    ← toSymmetrizableDatum_modifiedDatum, toSymmetrizableDatum_symmetrizer] using
+    D.toSymmetrizableDatum.frobeniusTarget_sq_eq_one hζ i
 
 /-- If `ζ^L = 1`, `L ≥ 1`, then `ζᵢ* = ζ^(dᵢ ℓᵢ²)` is `1`. -/
 theorem pow_modifiedDatum_symmetrizer_eq_one {M : Type*} [Monoid M] {ζ : M} {L : ℕ}
     (hL : 0 < L) (hζ : ζ ^ L = 1) (i : ι) : ζ ^ (D.modifiedDatum L hL).symmetrizer i = 1 := by
-  rw [← D.toSymmetrizableDatum.frobeniusTarget_eq_one_of_pow_eq_one hζ i,
-    D.toSymmetrizableDatum_frobeniusTarget, D.frobeniusTarget_def, D.modifiedDatum_symmetrizer,
-    mul_comm]
+  simpa only [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer ζ L hL i,
+    ← toSymmetrizableDatum_modifiedDatum, toSymmetrizableDatum_symmetrizer] using
+    D.toSymmetrizableDatum.frobeniusTarget_eq_one_of_pow_eq_one hζ i
 
 /-- For `ν ∈ X*`, `ζ^⟨ν, ℓᵢ j dᵢ hᵢ⟩ = (ζᵢ*)^(⟨ν, hᵢ*⟩ j)`. -/
 theorem zpow_pairing_simpleTorus_mul {G : Type*} [DivisionMonoid G] (ζ : G) {L : ℕ} (hL : 0 < L)
@@ -517,11 +519,12 @@ theorem zpow_pairing_simpleTorus_mul {G : Type*} [DivisionMonoid G] (ζ : G) {L 
     ζ ^ (D.pairing (ν : X) (D.simpleTorus i) * (D.frobeniusOrder L i * j)) =
       (ζ ^ (D.modifiedDatum L hL).symmetrizer i) ^
         ((D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) * j) := by
-  rw [← zpow_natCast, ← zpow_mul, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
-    D.pairing_coroot_eq_frobeniusOrder_mul hL, D.modifiedDatum_symmetrizer]
+  have h := LinearMap.congr_fun (D.simpleTorus_modifiedDatum L hL i) ν
+  rw [simpleTorus_def, LinearMap.smul_apply, LinearMap.smul_apply, coweightToModified_apply,
+    nsmul_eq_mul, nsmul_eq_mul] at h
+  rw [← zpow_natCast, ← zpow_mul, modifiedDatum_pairing, Dual.eval_apply]
   congr 1
-  push_cast
-  ring
+  rw [← mul_assoc, mul_comm (D.pairing (ν : X) (D.simpleTorus i)), ← h, mul_assoc]
 
 /-! ### Invariance under normalization of the symmetrizer -/
 

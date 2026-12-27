@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Dual
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
 import TauCeti.RingTheory.RootsOfUnity.Sign
 
@@ -61,9 +62,8 @@ private theorem algebraMap_neg_one_pow_mul_T_neg (hL : 0 < L)
     algebraMap ℤ[T;T⁻¹] k ((-1) ^ (D.frobeniusOrder L i * n) * T (-((D.symmetrizer i *
       (D.frobeniusOrder L i * n * (D.frobeniusOrder L i * n - 1)) : ℕ) : ℤ))) = (-1) ^ n := by
   have h := congrArg Inv.inv (algebraMap_neg_one_pow_mul_T (D := D) hL hζ i n)
-  have hs (m : ℕ) : ((-1 : k) ^ m)⁻¹ = (-1) ^ m := by rw [← inv_pow, inv_neg, inv_one]
-  rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, mul_inv, hs, hs,
-    ← zpow_neg] at h
+  rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, mul_inv,
+    TauCeti.inv_neg_one_pow, TauCeti.inv_neg_one_pow, ← zpow_neg] at h
   rwa [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow]
 
 /-! ### The antipode on weights in `X*` -/
