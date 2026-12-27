@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
-import TauCeti.Analysis.InnerProductSpace.Gram.Perturbation
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
@@ -381,30 +381,6 @@ theorem measure_closedBall_le_mul_deriv_add {J : AlmostComplexStructure E}
     (fun x hx ↦ hdF x (hsubo (ball_subset_closedBall hx))) (hδ.mono hsubo)
     (fun x hx ↦ hω x (hsubo (ball_subset_closedBall hx))) hB
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A constant `L` with `0 ≤ L ‖x - c‖` on a sphere of positive radius is nonnegative. -/
-private lemma nonneg_of_forall_mem_sphere_nonneg_mul {c u : E} {σ L : ℝ} (hσ : 0 < σ)
-    (hu : ‖u‖ = 1) (h : ∀ x ∈ sphere c σ, 0 ≤ L * ‖x - c‖) : 0 ≤ L := by
-  have h' := h (c + σ • u) (by simp [norm_smul, abs_of_pos hσ, hu])
-  rw [add_sub_cancel_left, norm_smul, hu, mul_one, Real.norm_of_nonneg hσ.le] at h'
-  exact nonneg_of_mul_nonneg_left h' hσ
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The Gram perturbation bound: a coframe `S` with `‖S - 1‖ ≤ ε ≤ M` moves the complex structure
-`J` to `J S†S`, which is within `(2 + M) ε` of `J`. -/
-private lemma norm_apply_adjoint_apply_sub_le [CompleteSpace E] {J : AlmostComplexStructure E}
-    (hJ : ∀ u v, ⟪J u, J v⟫ = ⟪u, v⟫) {S : E →L[ℝ] E} {ε M : ℝ} (hS : ‖S - 1‖ ≤ ε) (hε : ε ≤ M)
-    (v : E) : ‖J (S.adjoint (S v)) - J v‖ ≤ (2 + M) * ε * ‖v‖ := by
-  have hG := S.norm_adjoint_comp_self_sub_adjoint_comp_self_le 1
-  rw [ContinuousLinearMap.adjoint_one, ← ContinuousLinearMap.mul_def 1 1, mul_one] at hG
-  rw [← J.apply_sub, AlmostComplexStructure.norm_apply hJ]
-  refine (S.adjoint ∘L S - 1).le_of_opNorm_le (hG.trans ?_) v
-  have h1 : ‖(1 : E →L[ℝ] E)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-  have hSn : ‖S‖ ≤ 1 + ε :=
-    (norm_le_norm_add_norm_sub' S 1).trans (add_le_add h1 hS)
-  have hε₀ : 0 ≤ ε := (norm_nonneg _).trans hS
-  exact mul_le_mul (by linarith) hS (norm_nonneg _) (by linarith)
-
 /-! ### The monotonicity inequality in a Darboux chart -/
 
 /-- **Taubes's monotonicity inequality in a Darboux chart.** Let `J`, `e` and the closed two-form
@@ -436,8 +412,10 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add {J : AlmostComplexStruct
         K * (1 + 2 * L * R) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)) * σ ^ 4 := by
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
   -- The bound on `J' x - J` at the point `c + σ e₀` of the sphere shows that `L ≥ 0`.
-  have hL : 0 ≤ L := nonneg_of_forall_mem_sphere_nonneg_mul (u := e 0) hσ.1 (by simp)
-    fun x hx ↦ nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hJ x hx (e 0))) (by simp)
+  have : Nontrivial E := nontrivial_of_ne _ _ (e.orthonormal.ne_zero 0)
+  have hL : 0 ≤ L := nonneg_of_mul_nonneg_left (TauCeti.nonneg_of_forall_norm_eq_abs_le
+    (f := fun z ↦ ‖J' (c + z) (e 0) - J (e 0)‖) hσ.1.le fun z hz ↦ by
+      simpa [hz] using hJ (c + z) (by simpa using hz) (e 0)) hσ.1
   have hKR : K ≤ K * (1 + 2 * L * R) := by
     nlinarith [mul_nonneg hK (mul_nonneg hL (hσ.1.trans hσ.2).le)]
   -- On the sphere, `δ` bounds the Hermitian part of `F` for the constant structure `J`, at the
@@ -509,8 +487,10 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComp
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
   -- The bound on `S x - 1` at the point `c + σ e₀` of the sphere shows that `L ≥ 0`.
-  have hL : 0 ≤ L := nonneg_of_forall_mem_sphere_nonneg_mul (u := e 0) hσ.1 (by simp)
-    fun x hx ↦ (norm_nonneg _).trans (hS x hx)
+  have : Nontrivial E := nontrivial_of_ne _ _ (e.orthonormal.ne_zero 0)
+  have hL : 0 ≤ L := nonneg_of_mul_nonneg_left (TauCeti.nonneg_of_forall_norm_eq_abs_le
+    (f := fun z ↦ ‖S (c + z) - 1‖) hσ.1.le fun z hz ↦ by
+      simpa [hz] using hS (c + z) (by simpa using hz)) hσ.1
   have hM : 0 ≤ L * R := mul_nonneg hL (hσ.1.trans hσ.2).le
   have hK₁ : K ≤ K * (1 + L * R) ^ 2 := le_mul_of_one_le_right hK (one_le_pow₀ (by linarith))
   -- On the sphere, `S x` is within `L σ ≤ L R` of the identity.
@@ -539,7 +519,10 @@ theorem measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {J : AlmostComp
   · -- `J' x - J = J (S†S - 1†1)`, a Gram perturbation of size at most `(2 + L R) ‖S - 1‖`.
     intro x hx v
     rw [show (2 + L * R) * L * ‖x - c‖ = (2 + L * R) * (L * ‖x - c‖) by ring]
-    exact norm_apply_adjoint_apply_sub_le hJ (hS x hx) (hεM x hx) v
+    refine (AlmostComplexStructure.norm_apply_adjoint_apply_sub_le hJ (hS x hx) v).trans ?_
+    have := (norm_nonneg _).trans (hS x hx)
+    gcongr
+    exact hεM x hx
   · -- The norm of `F x = G x ∘ S x` is at most `‖G x‖ ‖S x‖²`.
     intro x hx
     rw [hFG x hx]

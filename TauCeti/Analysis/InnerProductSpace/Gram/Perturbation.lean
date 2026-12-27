@@ -22,6 +22,9 @@ source or target spaces. In finite dimension, pointwise bounds on algebraic line
 corresponding pointwise Gram perturbation estimates. The target-Gram version
 assumes a nontrivial source to infer nonnegativity of the pointwise bounds.
 
+For an endomorphism near the identity they bound the distance of its Gram operator from the
+identity (`ContinuousLinearMap.norm_adjoint_comp_self_sub_one_le`).
+
 The identities expose the two terms linear in the perturbation `A - B`. The target-space
 statements follow from the source-space statements by taking adjoints. The proofs use Mathlib's
 isometric adjoint equivalence and the submultiplicativity of the operator norm.
@@ -79,6 +82,16 @@ theorem norm_adjoint_comp_self_sub_adjoint_comp_self_le (A B : E →L[𝕜] F) :
     _ = (‖A‖ + ‖B‖) * ‖A - B‖ := by
       rw [adjoint.norm_map, adjoint.norm_map]
       ring
+
+/-- The source Gram operator of an endomorphism `S` is within `(2 + ‖S - 1‖) ‖S - 1‖` of the
+identity. -/
+theorem norm_adjoint_comp_self_sub_one_le (S : E →L[𝕜] E) :
+    ‖S.adjoint ∘L S - 1‖ ≤ (2 + ‖S - 1‖) * ‖S - 1‖ := by
+  have h := norm_adjoint_comp_self_sub_adjoint_comp_self_le S 1
+  rw [adjoint_one, ← mul_def 1 1, mul_one] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  have h1 : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := norm_id_le
+  linarith [norm_le_norm_add_norm_sub' S 1]
 
 /-- Perturbing an operator changes its target Gram operator by at most the norm of the
 perturbation times the sum of the two operator norms. -/
