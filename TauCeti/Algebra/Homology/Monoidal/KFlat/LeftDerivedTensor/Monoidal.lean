@@ -403,6 +403,7 @@ tensor product. -/
 theorem derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q (K L : CochainComplex C ℤ) :
     ((derivedTensorIsoCurriedTensor C).hom.app (Q.obj K)).app (Q.obj L) ≫ LaxMonoidal.μ Q K L =
       ((derivedTensorCounit C).app K).app L :=
+  -- By definition, `μ Q K L` is the inverse of the first factor followed by the counit.
   Iso.hom_inv_id_assoc (((derivedTensorIsoCurriedTensor C).app _).app _) _
 
 -- `tensorComparison` is the formula in `DerivedCategory.instLaxMonoidalQ`.
@@ -418,16 +419,18 @@ theorem _root_.DerivedCategory.μ_Q_kFlat (K L : KFlat C) :
 /-- The tensor comparison of the localization functor is an isomorphism if the first complex is
 K-flat. -/
 instance _root_.DerivedCategory.isIso_μ_Q_of_isKFlat_left (K L : CochainComplex C ℤ) [K.IsKFlat] :
-    IsIso (LaxMonoidal.μ Q K L) :=
-  inferInstanceAs (IsIso ((((derivedTensorIsoCurriedTensor C).app _).app _).inv ≫
-    ((derivedTensorCounit C).app K).app L))
+    IsIso (LaxMonoidal.μ Q K L) := by
+  rw [← isIso_comp_left_iff (((derivedTensorIsoCurriedTensor C).hom.app (Q.obj K)).app (Q.obj L)),
+    derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q]
+  infer_instance
 
 /-- The tensor comparison of the localization functor is an isomorphism if the second complex is
 K-flat. -/
 instance _root_.DerivedCategory.isIso_μ_Q_of_isKFlat_right (K L : CochainComplex C ℤ) [L.IsKFlat] :
-    IsIso (LaxMonoidal.μ Q K L) :=
-  inferInstanceAs (IsIso ((((derivedTensorIsoCurriedTensor C).app _).app _).inv ≫
-    ((derivedTensorCounit C).app K).app L))
+    IsIso (LaxMonoidal.μ Q K L) := by
+  rw [← isIso_comp_left_iff (((derivedTensorIsoCurriedTensor C).hom.app (Q.obj K)).app (Q.obj L)),
+    derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q]
+  infer_instance
 
 /-- The localization functor is lax braided. -/
 instance _root_.DerivedCategory.instLaxBraidedQ :
