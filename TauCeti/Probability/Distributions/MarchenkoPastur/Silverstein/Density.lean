@@ -32,8 +32,9 @@ assumption on `ν` other than its support is needed; in particular `ν` may be d
 ## Main results
 
 * `TauCeti.Probability.isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion`,
-  `TauCeti.Probability.tendsto_generalizedMarchenkoPasturCompanion`: on the real axis, its values
-  are limits from the upper half-plane and satisfy Silverstein's equation.
+  `TauCeti.Probability.tendsto_generalizedMarchenkoPasturCompanion`: on the real axis without `0`,
+  and also at `0` if `y (1 - ν {0}) > 1`, its values are limits from the upper half-plane and
+  satisfy Silverstein's equation.
 * `TauCeti.Probability.restrict_compl_zero_generalizedMarchenkoPastur`: the density away from `0`.
 
 ## References
@@ -54,9 +55,11 @@ namespace TauCeti.Probability
 variable {ν : Measure ℝ} {y : ℝ≥0} {z : ℂ} {x : ℝ}
 
 /-- The companion transform `s(z) = y m(z) - (1 - y) / z` of the generalized Marchenko–Pastur law,
-where `m` is its resolvent transform, extended by continuity from the open upper half-plane. It is
-the solution of Silverstein's equation in the open upper half-plane, and its limit at the points of
-the real axis. -/
+where `m` is its resolvent transform, extended by continuity from the open upper half-plane. If `ν`
+is a probability measure on `[0, ∞)` and `y ≠ 0`, it is the solution of Silverstein's equation in
+the open upper half-plane, and the limit of this solution at every real `x ≠ 0`, and also at `0` if
+`y (1 - ν {0}) > 1`. If `y (1 - ν {0}) ≤ 1`, the solution tends to infinity at `0`, and the value
+there has no meaning. -/
 def generalizedMarchenkoPasturCompanion (y : ℝ≥0) (ν : Measure ℝ) : ℂ → ℂ :=
   extendFrom {z | 0 < z.im} fun z ↦
     y * resolventTransform (generalizedMarchenkoPastur y ν : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹
@@ -86,7 +89,7 @@ private lemma exists_tendsto_generalizedMarchenkoPasturCompanion (hν : ∀ᵐ t
     IsSilversteinBoundaryValue ν y z (generalizedMarchenkoPasturCompanion y ν z) ∧
       Tendsto (generalizedMarchenkoPasturCompanion y ν) (𝓝[{z | 0 < z.im}] z)
         (𝓝 (generalizedMarchenkoPasturCompanion y ν z)) := by
-  obtain ⟨s, hs, hlim⟩ := exists_tendsto_isSilversteinSolution hy
+  obtain ⟨s, hs, hlim⟩ := exists_isSilversteinBoundaryValue_tendsto hy
     (fun w hw ↦ isSilversteinSolution_generalizedMarchenkoPastur hν hy hw) hz hz₀
   have hcl : z ∈ closure {z : ℂ | 0 < z.im} := by
     rw [closure_setOfPred_lt_im]
@@ -117,7 +120,7 @@ theorem continuousOn_generalizedMarchenkoPasturCompanion (hν : ∀ᵐ t ∂ν, 
   refine continuousOn_extendFrom (fun z hz ↦ ?_) fun z hz ↦ ?_
   · rw [closure_setOfPred_lt_im]
     exact hz.1
-  · obtain ⟨s, -, hs⟩ := exists_tendsto_isSilversteinSolution hy
+  · obtain ⟨s, -, hs⟩ := exists_isSilversteinBoundaryValue_tendsto hy
       (fun w hw ↦ isSilversteinSolution_generalizedMarchenkoPastur hν hy hw) hz.1 (.inl hz.2)
     exact ⟨s, hs⟩
 
@@ -128,7 +131,8 @@ theorem continuousOn_generalizedMarchenkoPasturCompanion_ofReal (hν : ∀ᵐ t 
   (continuousOn_generalizedMarchenkoPasturCompanion hν hy).comp continuous_ofReal.continuousOn
     fun x hx ↦ ⟨(ofReal_im x).ge, ofReal_ne_zero.2 hx⟩
 
-/-- The vertical limits of the companion transform at the real axis. -/
+/-- The vertical limits of the companion transform at the real axis without `0`, and also at `0` if
+`y (1 - ν {0}) > 1`. -/
 theorem tendsto_generalizedMarchenkoPasturCompanion_add_mul_I (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
     (hx : x ≠ 0 ∨ 1 < y * (1 - ν.real {0})) :
     Tendsto (fun η : ℝ ↦ generalizedMarchenkoPasturCompanion y ν (x + η * I)) (𝓝[>] 0)

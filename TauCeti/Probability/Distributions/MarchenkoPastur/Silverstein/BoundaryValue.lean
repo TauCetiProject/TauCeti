@@ -11,9 +11,8 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.UniformIntegrable
-import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
 /-!
 # Boundary values of the solution of Silverstein's equation
@@ -43,12 +42,14 @@ upper half-plane its solutions satisfy `y ∫ |g|² dν < 1`. We call `s` a *bou
 
 * `TauCeti.Probability.isSilversteinBoundaryValue_iff`: in the open upper half-plane, the boundary
   values are the solutions of Silverstein's equation.
+* `TauCeti.Probability.IsSilversteinBoundaryValue.eq_neg_inv_add_mul_integral`: boundary values
+  satisfy Silverstein's equation, also on the real axis.
 * `TauCeti.Probability.IsSilversteinBoundaryValue.unique`: uniqueness of boundary values.
-* `TauCeti.Probability.exists_tendsto_isSilversteinSolution`: the solution tends to a boundary value
-  at every `x ≠ 0` with `Im x ≥ 0`, and also at `0` if `y (1 - ν {0}) > 1`.
+* `TauCeti.Probability.exists_isSilversteinBoundaryValue_tendsto`: the solution tends to a boundary
+  value at every `x ≠ 0` with `Im x ≥ 0`, and also at `0` if `y (1 - ν {0}) > 1`.
 * `TauCeti.Probability.IsSilversteinBoundaryValue.exists_pos_eq_of_zero` and
-  `TauCeti.Probability.tendsto_norm_isSilversteinSolution_atTop`: for `ν` on `[0, ∞)`, a boundary
-  value at `0` is a positive real number, and the solution is unbounded at `0` if
+  `TauCeti.Probability.tendsto_norm_atTop_of_isSilversteinSolution`: for `ν` on `[0, ∞)`, a
+  boundary value at `0` is a positive real number, and the solution tends to infinity at `0` if
   `y (1 - ν {0}) ≤ 1`.
 
 ## References
@@ -77,7 +78,7 @@ structure IsSilversteinBoundaryValue (ν : Measure ℝ) (y : ℝ≥0) (z s : ℂ
   /-- The boundary value lies in the closed upper half-plane. -/
   im_nonneg : 0 ≤ s.im
   /-- The kernel `t s / (1 + t s)` has no pole on a set of positive measure. -/
-  ae_ne_zero : ∀ᵐ t : ℝ ∂ν, 1 + (t : ℂ) * s ≠ 0
+  ae_one_add_mul_ne_zero : ∀ᵐ t : ℝ ∂ν, 1 + (t : ℂ) * s ≠ 0
   /-- The kernel is square integrable. -/
   memLp : MemLp (fun t : ℝ ↦ (t : ℂ) * s / (1 + t * s)) 2 ν
   /-- The bound for the second moment of the kernel. -/
@@ -94,6 +95,15 @@ theorem ne_zero (h : IsSilversteinBoundaryValue ν y z s) : s ≠ 0 := by
   rintro rfl
   simpa using h.mul_integral_eq
 
+/-- A boundary value satisfies Silverstein's equation. -/
+theorem eq_neg_inv_add_mul_integral (h : IsSilversteinBoundaryValue ν y z s) :
+    z = -s⁻¹ + y * ∫ t, (t : ℂ) / (1 + t * s) ∂ν := by
+  have hker (t : ℝ) : (t : ℂ) * s / (1 + t * s) = s * (t / (1 + t * s)) := by ring
+  have h1 := h.mul_integral_eq
+  simp_rw [hker, integral_const_mul] at h1
+  refine mul_left_cancel₀ h.ne_zero ?_
+  linear_combination -h1 + mul_inv_cancel₀ h.ne_zero
+
 /-- If there were two boundary values `s₁ ≠ s₂` at `z`, with kernels `g₁` and `g₂`, then
 `y ∫ g₁ g₂ dν = 1`. -/
 private lemma mul_integral_mul_eq_one [IsFiniteMeasure ν] (h₁ : IsSilversteinBoundaryValue ν y z s₁)
@@ -103,7 +113,7 @@ private lemma mul_integral_mul_eq_one [IsFiniteMeasure ν] (h₁ : IsSilverstein
   have hI₂ := h₂.memLp.integrable one_le_two
   have hae : ∀ᵐ t : ℝ ∂ν, s₂ * ((t : ℂ) * s₁ / (1 + t * s₁)) - s₁ * ((t : ℂ) * s₂ / (1 + t * s₂)) =
       (s₂ - s₁) * ((t : ℂ) * s₁ / (1 + t * s₁) * ((t : ℂ) * s₂ / (1 + t * s₂))) := by
-    filter_upwards [h₁.ae_ne_zero, h₂.ae_ne_zero] with t ht₁ ht₂
+    filter_upwards [h₁.ae_one_add_mul_ne_zero, h₂.ae_one_add_mul_ne_zero] with t ht₁ ht₂
     rw [← mul_div_assoc, ← mul_div_assoc, div_sub_div _ _ ht₁ ht₂, div_mul_div_comm,
       ← mul_div_assoc]
     congr 1
@@ -163,8 +173,8 @@ theorem unique [IsFiniteMeasure ν] (h₁ : IsSilversteinBoundaryValue ν y z s�
   by_contra hne
   have hone := mul_integral_mul_eq_one h₁ h₂ hne
   have hts : ∀ᵐ t : ℝ ∂ν, (t : ℂ) * s₁ = t * conj s₂ := by
-    filter_upwards [ae_eq_conj_of_mul_integral_mul_eq_one h₁ h₂ hone, h₁.ae_ne_zero, h₂.ae_ne_zero]
-      with t h ht₁ ht₂
+    filter_upwards [ae_eq_conj_of_mul_integral_mul_eq_one h₁ h₂ hone, h₁.ae_one_add_mul_ne_zero,
+      h₂.ae_one_add_mul_ne_zero] with t h ht₁ ht₂
     have ht₂' : 1 + (t : ℂ) * conj s₂ ≠ 0 := by
       simpa using (map_ne_zero (starRingEnd ℂ)).2 ht₂
     simp only [map_div₀, map_mul, map_add, map_one, conj_ofReal] at h
@@ -213,7 +223,6 @@ equation. -/
 theorem isSilversteinBoundaryValue_iff (hz : 0 < z.im) :
     IsSilversteinBoundaryValue ν y z s ↔ IsSilversteinSolution ν y z s := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isSilversteinBoundaryValue hz⟩
-  have hker (t : ℝ) : (t : ℂ) * s / (1 + t * s) = s * (t / (1 + t * s)) := by ring
   -- A real boundary value would make the left side of the equation real, but not the right side.
   have him : s.im ≠ 0 := fun him ↦ by
     have hs : s = (s.re : ℂ) := Complex.ext (by simp) (by simp [him])
@@ -228,10 +237,7 @@ theorem isSilversteinBoundaryValue_iff (hz : 0 < z.im) :
       zero_add] at h2
     refine h.ne_zero (Complex.ext ?_ him)
     exact (mul_eq_zero.1 h2.symm).resolve_left hz.ne'
-  refine ⟨h.im_nonneg.lt_of_ne' him, mul_left_cancel₀ h.ne_zero ?_⟩
-  have h1 := h.mul_integral_eq
-  simp_rw [hker, integral_const_mul] at h1
-  linear_combination -h1 + mul_inv_cancel₀ h.ne_zero
+  exact ⟨h.im_nonneg.lt_of_ne' him, h.eq_neg_inv_add_mul_integral⟩
 
 variable {zs ss : ℕ → ℂ}
 
@@ -245,9 +251,27 @@ private lemma eLpNorm_kernel_le (hy : y ≠ 0) (h : IsSilversteinBoundaryValue �
   rw [one_pow, one_mul, ← one_div, le_div_iff₀' hy']
   exact h.mul_integral_sq_norm_le_one
 
+omit [IsFiniteMeasure ν] in
+/-- Lower semicontinuity of the `L²` bound: if the kernels at boundary values tend almost everywhere
+to `g`, then `g` is square integrable and `y ∫ |g|² dν ≤ 1`. -/
+private lemma memLp_and_mul_integral_sq_norm_le_one_of_tendsto (hy : y ≠ 0)
+    (hb : ∀ n, IsSilversteinBoundaryValue ν y (zs n) (ss n)) {g : ℝ → ℂ}
+    (hlim : ∀ᵐ t : ℝ ∂ν, Tendsto (fun n ↦ (t : ℂ) * ss n / (1 + t * ss n)) atTop (𝓝 (g t))) :
+    MemLp g 2 ν ∧ y * ∫ t, ‖g t‖ ^ 2 ∂ν ≤ 1 := by
+  have hy' : (0 : ℝ) < y := by positivity
+  have hmeas (n : ℕ) := (hb n).memLp.aestronglyMeasurable
+  have hle := Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ eLpNorm_kernel_le hy (hb n)) hmeas
+    (aestronglyMeasurable_of_tendsto_ae _ hmeas hlim) hlim
+  have hmem : MemLp g 2 ν :=
+    (memLp_iff_eLpNorm_of_pos two_pos).2 (hle.trans_lt ENNReal.ofReal_lt_top)
+  refine ⟨hmem, ?_⟩
+  rwa [hmem.eLpNorm_two_eq_ofReal_sqrt_integral, one_mul,
+    ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
+    Real.sqrt_le_sqrt_iff (inv_nonneg.2 hy'.le), ← one_div, le_div_iff₀' hy'] at hle
+
 /-- If `sₙ → s` and the kernels at `sₙ` are bounded in `L²(ν)`, then `ν` has no mass at a pole of
 the kernel at `s`. -/
-private lemma ae_ne_zero_of_tendsto {C : ℝ} (hss : ∀ n, 0 < (ss n).im)
+private lemma ae_one_add_mul_ne_zero_of_tendsto {C : ℝ} (hss : ∀ n, 0 < (ss n).im)
     (hmem : ∀ n, MemLp (fun t : ℝ ↦ (t : ℂ) * ss n / (1 + t * ss n)) 2 ν)
     (hC : ∀ n, ∫ t, ‖(t : ℂ) * ss n / (1 + t * ss n)‖ ^ 2 ∂ν ≤ C)
     (hs : Tendsto ss atTop (𝓝 s)) : ∀ᵐ t : ℝ ∂ν, 1 + (t : ℂ) * s ≠ 0 := by
@@ -291,26 +315,20 @@ theorem isSilversteinBoundaryValue_of_tendsto (hy : y ≠ 0) (hzs : ∀ n, 0 < (
     (hs : Tendsto ss atTop (𝓝 s)) : IsSilversteinBoundaryValue ν y z s := by
   have hb (n : ℕ) := (h n).isSilversteinBoundaryValue (hzs n)
   have hy' : (0 : ℝ) < y := by positivity
-  have hne := ae_ne_zero_of_tendsto (C := 1 / y) (fun n ↦ (h n).im_pos) (fun n ↦ (hb n).memLp)
-    (fun n ↦ (le_div_iff₀' hy').2 (hb n).mul_integral_sq_norm_le_one) hs
+  have hle (n : ℕ) := (le_div_iff₀' hy').2 (hb n).mul_integral_sq_norm_le_one
+  have hne := ae_one_add_mul_ne_zero_of_tendsto (fun n ↦ (h n).im_pos) (fun n ↦ (hb n).memLp)
+    hle hs
   have hlim : ∀ᵐ t : ℝ ∂ν, Tendsto (fun n ↦ (t : ℂ) * ss n / (1 + t * ss n)) atTop
       (𝓝 ((t : ℂ) * s / (1 + t * s))) := hne.mono fun t ht ↦
     (hs.const_mul _).div ((hs.const_mul _).const_add _) ht
-  have hmeas (n : ℕ) := (hb n).memLp.aestronglyMeasurable
-  have hle := Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ eLpNorm_kernel_le hy (hb n)) hmeas
-    (aestronglyMeasurable_of_tendsto_ae _ hmeas hlim) hlim
-  have hmem : MemLp (fun t : ℝ ↦ (t : ℂ) * s / (1 + t * s)) 2 ν :=
-    (memLp_iff_eLpNorm_of_pos two_pos).2 (hle.trans_lt ENNReal.ofReal_lt_top)
+  obtain ⟨hmem, hsq⟩ := memLp_and_mul_integral_sq_norm_le_one_of_tendsto hy hb hlim
   refine ⟨ge_of_tendsto' ((continuous_im.tendsto s).comp hs) fun n ↦ (h n).im_pos.le, hne, hmem,
-    ?_, ?_⟩
-  · rw [hmem.eLpNorm_two_eq_ofReal_sqrt_integral, one_mul,
-      ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
-      Real.sqrt_le_sqrt_iff (inv_nonneg.2 hy'.le), ← one_div, le_div_iff₀' hy'] at hle
-    exact hle
-  · have hint := (tendsto_integral_of_ae_tendsto_of_eLpNorm_le (q := 2) ENNReal.one_lt_two
-      ENNReal.ofReal_ne_top (fun n ↦ eLpNorm_kernel_le hy (hb n)) hlim).const_mul (y : ℂ)
-    simp_rw [(hb _).mul_integral_eq] at hint
-    exact tendsto_nhds_unique hint ((hz.mul hs).const_add 1)
+    hsq, ?_⟩
+  have hint := (tendsto_integral_of_integral_norm_sq_le (.of_forall fun n ↦ (hb n).memLp)
+    (.of_forall hle) (tendstoInMeasure_of_tendsto_ae
+      (fun n ↦ (hb n).memLp.aestronglyMeasurable) hlim)).const_mul (y : ℂ)
+  simp_rw [(hb _).mul_integral_eq] at hint
+  exact tendsto_nhds_unique hint ((hz.mul hs).const_add 1)
 
 end Finite
 
@@ -347,7 +365,6 @@ private lemma eq_zero_and_le_of_tendsto_atTop (hy : y ≠ 0) (hzs : ∀ n, 0 < (
     (h : ∀ n, IsSilversteinSolution ν y (zs n) (ss n)) (hz : Tendsto zs atTop (𝓝 z))
     (hs : Tendsto (fun n ↦ ‖ss n‖) atTop atTop) : z = 0 ∧ y * (1 - ν.real {0}) ≤ 1 := by
   have hb (n : ℕ) := (h n).isSilversteinBoundaryValue (hzs n)
-  have hy' : (0 : ℝ) < y := by positivity
   constructor
   · by_contra hz0
     have hprod : Tendsto (fun n ↦ ‖zs n‖ * ‖ss n‖) atTop atTop :=
@@ -376,13 +393,7 @@ private lemma eq_zero_and_le_of_tendsto_atTop (hy : y ≠ 0) (hzs : ∀ n, 0 < (
     refine (sub_zero (1 : ℂ) ▸ h0.const_sub 1).congr fun n ↦ ?_
     field_simp [hne n]
     ring
-  have hmeas (n : ℕ) := (hb n).memLp.aestronglyMeasurable
-  have hle := Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ eLpNorm_kernel_le hy (hb n)) hmeas
-    (aestronglyMeasurable_of_tendsto_ae _ hmeas hlim) hlim
-  have hmem := (memLp_iff_eLpNorm_of_pos two_pos).2 (hle.trans_lt ENNReal.ofReal_lt_top)
-  rw [hmem.eLpNorm_two_eq_ofReal_sqrt_integral, one_mul,
-    ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
-    Real.sqrt_le_sqrt_iff (inv_nonneg.2 hy'.le), ← one_div, le_div_iff₀' hy'] at hle
+  have hle := (memLp_and_mul_integral_sq_norm_le_one_of_tendsto hy hb hlim).2
   have hind (t : ℝ) : ‖({0}ᶜ : Set ℝ).indicator (fun _ ↦ (1 : ℂ)) t‖ ^ 2 =
       ({0}ᶜ : Set ℝ).indicator 1 t := by
     by_cases ht : t ∈ ({0}ᶜ : Set ℝ) <;> simp [ht]
@@ -411,8 +422,10 @@ private lemma exists_tendsto_subseq {x : ℂ} {u : ℕ → ℂ}
   exact ⟨s, isSilversteinBoundaryValue_of_tendsto hy (fun n ↦ (hφR (ψ n)).2)
     (fun n ↦ hS _ (hφR (ψ n)).2) (hux.comp (hφ.comp hψ).tendsto_atTop) hs, φ ∘ ψ, hφ.comp hψ, hs⟩
 
-/-- **The solution of Silverstein's equation extends continuously to the real axis.** -/
-theorem exists_tendsto_isSilversteinSolution {x : ℂ} (hx : 0 ≤ x.im)
+/-- **Continuous extension of the solution of Silverstein's equation.** At every `x ≠ 0` with
+`Im x ≥ 0`, and also at `x = 0` if `y (1 - ν {0}) > 1`, the solution has a limit from the open
+upper half-plane, and the limit is a boundary value. -/
+theorem exists_isSilversteinBoundaryValue_tendsto {x : ℂ} (hx : 0 ≤ x.im)
     (hx₀ : x ≠ 0 ∨ 1 < y * (1 - ν.real {0})) :
     ∃ s, IsSilversteinBoundaryValue ν y x s ∧ Tendsto S (𝓝[{z | 0 < z.im}] x) (𝓝 s) := by
   have hsub {u : ℕ → ℂ} (hu : Tendsto u atTop (𝓝[{z | 0 < z.im}] x)) :=
@@ -438,32 +451,17 @@ end Limits
 
 section Zero
 
-variable [IsProbabilityMeasure ν]
-
 namespace IsSilversteinBoundaryValue
 
-omit [IsProbabilityMeasure ν] in
 private lemma coe_pos_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) : (0 : ℝ) < y := by
   refine y.coe_nonneg.lt_of_ne' fun h0 ↦ ?_
   have h1 := h.mul_integral_eq
   rw [h0, ofReal_zero, zero_mul, zero_mul, add_zero] at h1
   exact zero_ne_one h1
 
-/-- The kernel `g = t s / (1 + t s)` satisfies `g - |g|² = s t / |1 + t s|²`. -/
-private lemma kernel_sub_sq_norm {t : ℝ} (ht : 1 + (t : ℂ) * s ≠ 0) :
-    (t : ℂ) * s / (1 + t * s) - ((‖(t : ℂ) * s / (1 + t * s)‖ ^ 2 : ℝ) : ℂ) =
-      s * ((t / ‖1 + (t : ℂ) * s‖ ^ 2 : ℝ) : ℂ) := by
-  have ht' : (‖1 + (t : ℂ) * s‖ : ℂ) ^ 2 = (1 + t * s) * conj (1 + t * s) := (mul_conj' _).symm
-  have hc : conj (1 + (t : ℂ) * s) ≠ 0 := (map_ne_zero _).2 ht
-  simp only [norm_div, div_pow, ofReal_div, ofReal_pow, ht']
-  rw [← mul_conj' ((t : ℂ) * s), div_sub_div _ _ ht (mul_ne_zero ht hc), ← mul_div_assoc,
-    div_eq_div_iff (mul_ne_zero ht (mul_ne_zero ht hc)) (mul_ne_zero ht hc)]
-  simp only [map_add, map_one, map_mul, conj_ofReal]
-  ring
-
-/-- For a law `ν` on `[0, ∞)`, a boundary value at `0` is a positive real number. -/
-theorem exists_pos_eq_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : ∀ᵐ t ∂ν, 0 ≤ t) :
-    ∃ r : ℝ, 0 < r ∧ s = r := by
+/-- For a finite measure `ν` on `[0, ∞)`, a boundary value at `0` is a positive real number. -/
+theorem exists_pos_eq_of_zero [IsFiniteMeasure ν] (h : IsSilversteinBoundaryValue ν y 0 s)
+    (hν : ∀ᵐ t ∂ν, 0 ≤ t) : ∃ r : ℝ, 0 < r ∧ s = r := by
   have hs := h.ne_zero
   have hy : (0 : ℝ) < y := h.coe_pos_of_zero
   -- The kernel `g` satisfies `g - |g|² = s k` with `k ≥ 0`.
@@ -473,7 +471,7 @@ theorem exists_pos_eq_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : �
   have hgi₂ : Integrable (fun t ↦ ((‖g t‖ ^ 2 : ℝ) : ℂ)) ν :=
     (h.memLp.integrable_norm_pow two_ne_zero).ofReal
   have hgk : ∀ᵐ t : ℝ ∂ν, g t - ((‖g t‖ ^ 2 : ℝ) : ℂ) = s * (k t : ℂ) :=
-    h.ae_ne_zero.mono fun t ht ↦ kernel_sub_sq_norm ht
+    .of_forall fun t ↦ ofReal_mul_div_one_add_ofReal_mul_sub_sq_norm s t
   have hki : Integrable k ν := by
     have hc : Integrable (fun t ↦ (k t : ℂ)) ν := by
       refine ((hgi.sub hgi₂).const_mul s⁻¹).congr (hgk.mono fun t ht ↦ ?_)
@@ -492,7 +490,8 @@ theorem exists_pos_eq_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : �
   have hK : 0 < ∫ t, k t ∂ν := by
     refine (integral_nonneg_of_ae hk0).lt_of_ne' fun h0 ↦ ?_
     have hz : ∀ᵐ t : ℝ ∂ν, g t = 0 := by
-      filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hk0 hki).1 h0, h.ae_ne_zero] with t ht ht₁
+      filter_upwards [(integral_eq_zero_iff_of_nonneg_ae hk0 hki).1 h0,
+        h.ae_one_add_mul_ne_zero] with t ht ht₁
       have h2 : ‖1 + (t : ℂ) * s‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 ht₁)
       have h3 : t = 0 := (div_eq_zero_iff.1 ht).resolve_right h2
       simp [g, h3]
@@ -508,8 +507,10 @@ theorem exists_pos_eq_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : �
   intro h0
   exact hs (by rw [hs', h0, ofReal_zero])
 
+variable [IsProbabilityMeasure ν]
+
 /-- For a law `ν` on `[0, ∞)`, a boundary value at `0` exists only if `y (1 - ν {0}) > 1`. -/
-theorem one_lt_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : ∀ᵐ t ∂ν, 0 ≤ t) :
+theorem one_lt_mul_one_sub_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : ∀ᵐ t ∂ν, 0 ≤ t) :
     1 < y * (1 - ν.real {0}) := by
   obtain ⟨r, hr, rfl⟩ := h.exists_pos_eq_of_zero hν
   by_contra! hle
@@ -559,9 +560,11 @@ theorem one_lt_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (hν : ∀ᵐ t
 
 end IsSilversteinBoundaryValue
 
+variable [IsProbabilityMeasure ν]
+
 /-- For a law `ν` on `[0, ∞)` with `y (1 - ν {0}) ≤ 1`, the solutions of Silverstein's equation tend
 to infinity at `0`. -/
-theorem tendsto_norm_isSilversteinSolution_atTop {S : ℂ → ℂ} (hy : y ≠ 0)
+theorem tendsto_norm_atTop_of_isSilversteinSolution {S : ℂ → ℂ} (hy : y ≠ 0)
     (hS : ∀ z, 0 < z.im → IsSilversteinSolution ν y z (S z)) (hν : ∀ᵐ t ∂ν, 0 ≤ t)
     (h : y * (1 - ν.real {0}) ≤ 1) :
     Tendsto (fun z ↦ ‖S z‖) (𝓝[{z | 0 < z.im}] 0) atTop := by
@@ -569,7 +572,7 @@ theorem tendsto_norm_isSilversteinSolution_atTop {S : ℂ → ℂ} (hy : y ≠ 0
   by_cases hinf : Tendsto (fun n ↦ ‖S (u n)‖) atTop atTop
   · exact ⟨id, hinf⟩
   · obtain ⟨s, hs, -⟩ := exists_tendsto_subseq hy hS hu hinf
-    exact absurd (hs.one_lt_of_zero hν) h.not_gt
+    exact absurd (hs.one_lt_mul_one_sub_of_zero hν) h.not_gt
 
 end Zero
 

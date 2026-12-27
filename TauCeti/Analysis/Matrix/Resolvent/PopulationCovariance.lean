@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.Resolvent.Companion
 public import TauCeti.Analysis.Matrix.SampleCovariance.SelfConsistency
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
+import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 
 /-!
 # The resolvent of a sample covariance matrix with a population covariance
@@ -45,6 +47,10 @@ invertible, so `C` can be kept deterministic, and independent of `yₖ`, while `
   resulting quantitative deterministic equivalent.
 * `Matrix.PosSemidef.inv_mul_trace_resolventDeterministicEquivalent`: the normalized trace of `Q`
   as an integral against the spectral measure of `T`.
+* `Matrix.smul_mul_resolventDeterministicEquivalent`: `s • (T * Q) = -z⁻¹ • 1 - Q`.
+* `Matrix.tendsto_inv_mul_trace_mul_resolventDeterministicEquivalent`: if the spectral measures of
+  matrices `Tᵢ` tend weakly to `ν`, the normalized traces of `Tᵢ Qᵢ` tend to
+  `-z⁻¹ ∫ t / (1 + t s) dν`.
 * `Matrix.PosSemidef.norm_resolventDeterministicEquivalent_le`: `‖Q‖ ≤ 1 / Im z` for positive
   semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`.
 
@@ -145,6 +151,71 @@ theorem PosSemidef.inv_mul_trace_resolventDeterministicEquivalent [Nonempty p]
   rw [mul_inv, inv_neg]
   push_cast
   ring
+
+/-- If `-z • (1 + s • T)` is invertible, the deterministic equivalent `Q = (-z • (1 + s • T))⁻¹`
+satisfies `s • (T * Q) = -z⁻¹ • 1 - Q`. -/
+theorem smul_mul_resolventDeterministicEquivalent (hQ : IsUnit (-z • (1 + s • T))) :
+    s • (T * resolventDeterministicEquivalent T s z) =
+      -z⁻¹ • (1 : Matrix p p ℂ) - resolventDeterministicEquivalent T s z := by
+  rcases isEmpty_or_nonempty p with hp | hp
+  · exact Subsingleton.elim _ _
+  have hz : z ≠ 0 := by
+    rintro rfl
+    simp at hQ
+  have h := Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).1 hQ)
+  rw [← resolventDeterministicEquivalent_def, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul,
+    Matrix.smul_mul] at h
+  rw [← h, smul_smul, neg_mul_neg, inv_mul_cancel₀ hz, one_smul, add_sub_cancel_left]
+
+section Limit
+
+open Filter MeasureTheory
+open scoped Topology
+
+variable {ι : Type*} {l : Filter ι} {q : ι → Type*} [∀ i, Fintype (q i)] [∀ i, DecidableEq (q i)]
+  [∀ i, Nonempty (q i)] {ν : ProbabilityMeasure ℝ}
+
+/-- Let `Im z > 0`, `s ≠ 0` and `0 ≤ Im (z s)`. If the spectral measures of positive semidefinite
+matrices `Tᵢ` tend weakly to `ν`, then the normalized traces of the products of `Tᵢ` with the
+deterministic equivalents `(-z • (1 + s • Tᵢ))⁻¹` tend to `-z⁻¹ ∫ t / (1 + t s) dν`. -/
+theorem tendsto_inv_mul_trace_mul_resolventDeterministicEquivalent
+    {T : ∀ i, Matrix (q i) (q i) ℂ} (hT : ∀ i, (T i).PosSemidef)
+    (hν : Tendsto (fun i ↦ (T i).spectralMeasure (hT i).isHermitian) l (𝓝 ν)) (hz : 0 < z.im)
+    (hs₀ : s ≠ 0) (hs : 0 ≤ (z * s).im) :
+    Tendsto (fun i ↦ (Fintype.card (q i) : ℂ)⁻¹ *
+      (T i * resolventDeterministicEquivalent (T i) s z).trace) l
+        (𝓝 (-z⁻¹ * ∫ t : ℝ, (t : ℂ) / (1 + t * s) ∂(ν : Measure ℝ))) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hν₀ := TauCeti.ae_nonneg_of_tendsto_spectralMeasure (.of_forall hT) hν
+  have hz₀ := Complex.ne_zero_of_im_pos hz
+  have hint : Integrable (fun t : ℝ ↦ (1 + (t : ℂ) * s)⁻¹) (ν : Measure ℝ) :=
+    .of_bound (by fun_prop : Measurable fun t : ℝ ↦ (1 + (t : ℂ) * s)⁻¹).aestronglyMeasurable
+      (‖z‖ / z.im) (hν₀.mono fun t ht ↦ Complex.norm_inv_one_add_ofReal_mul_le hz hs ht)
+  have hker : ∫ t : ℝ, (t : ℂ) / (1 + t * s) ∂(ν : Measure ℝ) =
+      s⁻¹ * (1 - ∫ t : ℝ, (1 + (t : ℂ) * s)⁻¹ ∂(ν : Measure ℝ)) := by
+    have h : ∀ᵐ t : ℝ ∂(ν : Measure ℝ),
+        (t : ℂ) / (1 + t * s) = s⁻¹ * (1 - (1 + (t : ℂ) * s)⁻¹) := hν₀.mono fun t ht ↦ by
+      have := Complex.one_add_ofReal_mul_ne_zero hz hs ht
+      field_simp
+      ring
+    rw [integral_congr_ae h, integral_const_mul, integral_sub (integrable_const _) hint]
+    simp
+  rw [hker]
+  refine (((TauCeti.tendsto_integral_inv_one_add_ofReal_mul_const hν hz hs
+    (.of_forall fun i ↦ (hT i).ae_mem_Ici_spectralMeasure)).const_sub 1).const_mul
+      s⁻¹).const_mul (-z⁻¹) |>.congr fun i ↦ ?_
+  have htr := congrArg ((Fintype.card (q i) : ℂ)⁻¹ * trace ·)
+    (smul_mul_resolventDeterministicEquivalent ((hT i).isUnit_neg_smul_one_add_smul hz hs))
+  simp only [trace_smul, trace_sub, trace_one, smul_eq_mul, mul_sub,
+    (hT i).inv_mul_trace_resolventDeterministicEquivalent hz hs] at htr
+  refine mul_left_cancel₀ hs₀ ?_
+  rw [mul_left_comm s (Fintype.card (q i) : ℂ)⁻¹, htr]
+  have hq : (Fintype.card (q i) : ℂ) ≠ 0 := by simp
+  field_simp
+  ring
+
+end Limit
 
 /-- For positive semidefinite `T` and `Im z > 0`, the deterministic equivalent
 `(-z • (1 + s • T))⁻¹` is Lipschitz in the parameter `s` on the region `0 ≤ Im (z s)`, with constant

@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 public import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
@@ -106,14 +108,6 @@ theorem weightedSpectralMeasure_vecMulVec_star (hA : A.IsHermitian) (b : n → �
     EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm b, star_dotProduct b,
     op_smul_eq_mul, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
 
-/-- The weight of an eigenvector as a diagonal entry in the eigenbasis. -/
-private lemma star_dotProduct_mulVec_eigenvectorBasis (hA : A.IsHermitian) (T : Matrix n n 𝕜)
-    (i : n) : star ⇑(hA.eigenvectorBasis i) ⬝ᵥ T *ᵥ ⇑(hA.eigenvectorBasis i) =
-      ((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ * T *
-        (hA.eigenvectorUnitary : Matrix n n 𝕜)) i i := by
-  rw [Matrix.mul_assoc, Matrix.mul_apply', ← hA.eigenvectorUnitary_col_eq]
-  rfl
-
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E]
@@ -154,6 +148,7 @@ theorem weightedSpectralMeasure_real_Iic (hA : A.IsHermitian) (hT : T.PosSemidef
 
 /-- For positive semidefinite `T`, the total mass of the weighted spectral measure is the normalized
 trace of `T`. -/
+@[simp]
 theorem weightedSpectralMeasure_real_univ (hA : A.IsHermitian) (hT : T.PosSemidef) :
     (hA.weightedSpectralMeasure T).real Set.univ =
       (Fintype.card n : ℝ)⁻¹ * RCLike.re T.trace := by
@@ -164,20 +159,24 @@ theorem weightedSpectralMeasure_real_univ (hA : A.IsHermitian) (hT : T.PosSemide
     rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
       Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property, Matrix.one_mul]
   rw [h, ← htr, trace, map_sum]
-  simp only [diag_apply, smul_eq_mul, mul_one, star_dotProduct_mulVec_eigenvectorBasis]
+  simp only [diag_apply, smul_eq_mul, mul_one, conjTranspose_mul_mul_apply,
+    hA.eigenvectorUnitary_col_eq]
 
 /-- **The resolvent transform of the weighted spectral measure.** For positive semidefinite `T` and
-`z` off the real axis, it is the normalized trace of `T (A - z)⁻¹`, computed in the complex
+`z` off the spectrum of `A`, it is the normalized trace of `T (A - z)⁻¹`, computed in the complex
 matrices. -/
 theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.PosSemidef) {z : ℂ}
-    (hz : z.im ≠ 0) :
+    (hz : z ∉ spectrum ℂ (A.map (TauCeti.toComplexStarAlgHom 𝕜))) :
     resolventTransform (hA.weightedSpectralMeasure T) z = (Fintype.card n : ℂ)⁻¹ *
       (T.map (TauCeti.toComplexStarAlgHom 𝕜) *
         (A.map (TauCeti.toComplexStarAlgHom 𝕜) - z • 1)⁻¹).trace := by
   set f := TauCeti.toComplexStarAlgHom 𝕜
   set U : Matrix n n 𝕜 := (hA.eigenvectorUnitary : Matrix n n 𝕜) with hU
   set d : n → ℂ := fun i ↦ (hA.eigenvalues i : ℂ) - z with hdef
-  have hd (i : n) : d i ≠ 0 := fun h ↦ hz (by simpa [d] using congrArg Complex.im h)
+  have hd (i : n) : d i ≠ 0 := fun h ↦ hz <| by
+    have hAf : (A.map f).IsHermitian := hA.map f (map_star f)
+    rw [← sub_eq_zero.1 h, ← hA.eigenvalues_map_starAlgHom f hAf]
+    exact spectrum.algebraMap_mem ℂ (hAf.eigenvalues_mem_spectrum_real i)
   have hUf : (U.map f)ᴴ = Uᴴ.map f := (conjTranspose_map _ (map_star f)).symm
   have hUU : (U.map f)ᴴ * U.map f = 1 := by
     rw [hUf, ← Matrix.map_mul, ← star_eq_conjTranspose,
@@ -201,7 +200,7 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
   have hw (i : n) : ((RCLike.re (star ⇑(hA.eigenvectorBasis i) ⬝ᵥ
       T *ᵥ ⇑(hA.eigenvectorBasis i)) : ℝ) : ℂ) = ((U.map f)ᴴ * T.map f * U.map f) i i := by
     rw [hUf, ← Matrix.map_mul, ← Matrix.map_mul, map_apply, hU,
-      ← star_dotProduct_mulVec_eigenvectorBasis, TauCeti.toComplexStarAlgHom_apply,
+      conjTranspose_mul_mul_apply, hA.eigenvectorUnitary_col_eq, TauCeti.toComplexStarAlgHom_apply,
       (RCLike.nonneg_iff.1 (hT.dotProduct_mulVec_nonneg _)).2]
     simp
   rw [inv_eq_right_inv hAd, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc,

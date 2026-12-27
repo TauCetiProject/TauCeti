@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Density
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -20,11 +21,11 @@ import TauCeti.Probability.Distributions.MarchenkoPastur.BoundaryValue
 
 Let `μ` be the generalized Marchenko–Pastur law of a population law `ν` on `[0, ∞)` and a ratio
 `y > 0`, and let `s` be its companion transform, the solution of Silverstein's equation, extended to
-the real axis. For a sample covariance matrix `S` with eigenvalues `λᵢ` and orthonormal eigenvectors
-`uᵢ` and population covariance `T`, the measures `p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}` have resolvent
-transforms `p⁻¹ tr (T (S - z)⁻¹)`, whose limit is `-z⁻¹ ∫ t / (1 + t s(z)) dν`. This file identifies
-the measure on the real line with this transform. It has a density with respect to `μ`, the
-*Ledoit–Péché weight*
+the real axis without `0`, and to `0` if `y (1 - ν {0}) > 1`. For a sample covariance matrix `S`
+with eigenvalues `λᵢ` and orthonormal eigenvectors `uᵢ` and population covariance `T`, the measures
+`p⁻¹ ∑ᵢ (uᵢ* T uᵢ) δ_{λᵢ}` have resolvent transforms `p⁻¹ tr (T (S - z)⁻¹)`, whose limit is
+`-z⁻¹ ∫ t / (1 + t s(z)) dν`. This file identifies the measure on the real line with this transform.
+It has a density with respect to `μ`, the *Ledoit–Péché weight*
 
 `δ(x) = x / |1 - y - y x m(x + i0)|² = (x |s(x)|²)⁻¹` for `x > 0`,
 
@@ -50,9 +51,9 @@ with `μ {0} = max (ν {0}) (1 - y⁻¹)`.
   weakly to the measure with density `δ`. The corresponding limits of integrals and of distribution
   functions are `TauCeti.Probability.tendsto_integral_ledoitPecheWeight_mul` and
   `TauCeti.Probability.tendsto_measureReal_Iic_ledoitPecheWeight`.
-* `TauCeti.Probability.ledoitPecheWeight_dirac_one` and
-  `TauCeti.Probability.ledoitPecheWeight_dirac_one_zero`: for `ν = δ₁` the weight is `1` in the
-  closed bulk, and at the atom `0` if `y > 1`.
+* `TauCeti.Probability.ledoitPecheWeight_dirac_one_of_mem_Icc` and
+  `TauCeti.Probability.ledoitPecheWeight_dirac_one_zero_of_one_lt`: for `ν = δ₁` the weight is `1`
+  at every `x > 0` of the closed bulk, and at the atom `0` if `y > 1`.
 
 ## References
 
@@ -105,28 +106,28 @@ theorem ledoitPecheWeight_of_neg (hx : x < 0) : ledoitPecheWeight y ν x = 0 := 
 
 section
 
-variable [IsProbabilityMeasure ν]
-
-/-- The companion transform has a positive real value at `0` if `y (1 - ν {0}) > 1`. -/
-theorem exists_pos_eq_generalizedMarchenkoPasturCompanion_zero (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
-    (h : 1 < y * (1 - ν.real {0})) :
-    ∃ r : ℝ, 0 < r ∧ generalizedMarchenkoPasturCompanion y ν 0 = r :=
-  (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν hy zero_im.ge
-    (.inr h)).exists_pos_eq_of_zero hν
-
-omit [IsProbabilityMeasure ν] in
 /-- The condition `y (1 - ν {0}) > 1` for a finite value of the companion transform at `0` implies
 `y > 1`. -/
 private lemma one_lt_of_one_lt_mul (h : 1 < y * (1 - ν.real {0})) : 1 < (y : ℝ) :=
   h.trans_le (mul_le_of_le_one_right y.coe_nonneg (sub_le_self _ measureReal_nonneg))
 
+variable [IsProbabilityMeasure ν]
+
+/-- The companion transform has a positive real value at `0` if `y (1 - ν {0}) > 1`. -/
+theorem exists_pos_eq_generalizedMarchenkoPasturCompanion_zero (hν : ∀ᵐ t ∂ν, 0 ≤ t)
+    (h : 1 < y * (1 - ν.real {0})) :
+    ∃ r : ℝ, 0 < r ∧ generalizedMarchenkoPasturCompanion y ν 0 = r := by
+  have hy : y ≠ 0 := NNReal.coe_ne_zero.1 (zero_lt_one.trans (one_lt_of_one_lt_mul h)).ne'
+  exact (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν hy zero_im.ge
+    (.inr h)).exists_pos_eq_of_zero hν
+
 /-- The Ledoit–Péché weight is nonnegative. -/
-theorem ledoitPecheWeight_nonneg (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) (x : ℝ) :
+theorem ledoitPecheWeight_nonneg (hν : ∀ᵐ t ∂ν, 0 ≤ t) (x : ℝ) :
     0 ≤ ledoitPecheWeight y ν x := by
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · exact (ledoitPecheWeight_of_neg hx).ge
   · rcases lt_or_ge 1 (y * (1 - ν.real {0})) with h | h
-    · obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν hy h
+    · obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν h
       rw [ledoitPecheWeight_zero_of_one_lt h, hrs, ofReal_re]
       exact inv_nonneg.2 (mul_nonneg (sub_nonneg.2 (one_lt_of_one_lt_mul h).le) hr.le)
     · exact (ledoitPecheWeight_zero_of_le_one h).ge
@@ -250,7 +251,7 @@ private lemma measureReal_singleton_zero_eq_mul (hν : ∀ᵐ t ∂ν, 0 ≤ t) 
     ρ.real {0} =
       ledoitPecheWeight y ν 0 * (generalizedMarchenkoPastur y ν : Measure ℝ).real {0} := by
   rcases lt_or_ge 1 (y * (1 - ν.real {0})) with h₁ | h₁
-  · obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν hy h₁
+  · obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν h₁
     have hy₁ := one_lt_of_one_lt_mul h₁
     have hlim := tendsto_generalizedMarchenkoPasturCompanion_add_mul_I (x := 0) hν hy (.inr h₁)
     simp only [ofReal_zero, zero_add, hrs] at hlim
@@ -266,7 +267,7 @@ private lemma measureReal_singleton_zero_eq_mul (hν : ∀ᵐ t ∂ν, 0 ≤ t) 
   · have hline : Tendsto (fun η : ℝ ↦ (η : ℂ) * I) (𝓝[>] 0) (𝓝[{z | 0 < z.im}] 0) := by
       simpa only [ofReal_zero, zero_add] using Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos 0
     have hlim := tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1
-      ((tendsto_norm_isSilversteinSolution_atTop hy (fun z hz ↦
+      ((tendsto_norm_atTop_of_isSilversteinSolution hy (fun z hz ↦
         isSilversteinSolution_generalizedMarchenkoPasturCompanion hν hy hz) hν h₁).comp hline))
     rw [measureReal_singleton_zero_eq hν hy h hlim, ledoitPecheWeight_zero_of_le_one h₁, zero_re,
       mul_zero, zero_mul]
@@ -288,7 +289,7 @@ theorem eq_withDensity_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y
   · rw [Measure.restrict_singleton, Measure.restrict_singleton]
     congr 1
     rw [withDensity_apply _ hms, lintegral_singleton, ← ofReal_measureReal, ← ofReal_measureReal,
-      ← ENNReal.ofReal_mul (ledoitPecheWeight_nonneg hν hy 0)]
+      ← ENNReal.ofReal_mul (ledoitPecheWeight_nonneg hν 0)]
     congr 1
     exact measureReal_singleton_zero_eq_mul hν hy h
   · rw [restrict_withDensity hms.compl, restrict_compl_zero_eq_withDensity hν hy h,
@@ -330,14 +331,12 @@ private lemma tendsto_integral_div_one_add_mul_companion (hν : ∀ᵐ t ∂ν, 
   · filter_upwards [eventually_gt_atTop 0] with η hη
     have him := (isSilversteinSolution_generalizedMarchenkoPasturCompanion hν hy
       (hz hη)).im_mul_nonneg hν
-    rw [mul_assoc, im_ofReal_mul, I_mul_im] at him
     filter_upwards [hν] with t ht
-    have h1 : 1 ≤ ‖1 + (t : ℂ) * generalizedMarchenkoPasturCompanion y ν (η * I)‖ := by
-      refine le_trans ?_ (re_le_norm _)
-      rw [add_re, one_re, re_ofReal_mul]
-      exact le_add_of_nonneg_right (mul_nonneg ht (nonneg_of_mul_nonneg_right him hη))
-    rw [norm_div, norm_real, Real.norm_eq_abs]
-    exact div_le_self (abs_nonneg t) h1
+    have h1 := norm_inv_one_add_ofReal_mul_le (hz hη) him ht
+    rw [norm_mul, norm_I, mul_one, norm_real, Real.norm_of_nonneg hη.le, im_ofReal_mul, I_im,
+      mul_one, div_self hη.ne'] at h1
+    rw [div_eq_mul_inv, norm_mul, norm_real, Real.norm_eq_abs]
+    exact mul_le_of_le_one_right (abs_nonneg t) h1
   · have h1 : Tendsto (fun η : ℝ ↦ 1 + (t : ℂ) * generalizedMarchenkoPasturCompanion y ν (η * I))
         atTop (𝓝 1) := by
       simpa using (hs0.const_mul (t : ℂ)).const_add 1
@@ -455,7 +454,7 @@ theorem tendsto_integral_ledoitPecheWeight_mul (hν : ∀ᵐ t ∂ν, 0 ≤ t) (
     rw [hρ, integral_withDensity_eq_integral_toReal_smul
       (measurable_ledoitPecheWeight hν hy).ennreal_ofReal
         (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (ledoitPecheWeight_nonneg hν hy _), smul_eq_mul]
+    simp only [ENNReal.toReal_ofReal (ledoitPecheWeight_nonneg hν _), smul_eq_mul]
   rw [← hval]
   exact FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hlim f
 
@@ -480,7 +479,7 @@ theorem tendsto_measureReal_Iic_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t
   have hval : (ρ : Measure ℝ).real (Iic x) =
       ∫ t in Iic x, ledoitPecheWeight y ν t ∂(generalizedMarchenkoPastur y ν : Measure ℝ) := by
     rw [hρ, measureReal_def, withDensity_apply _ measurableSet_Iic,
-      integral_eq_lintegral_of_nonneg_ae (.of_forall (ledoitPecheWeight_nonneg hν hy))
+      integral_eq_lintegral_of_nonneg_ae (.of_forall (ledoitPecheWeight_nonneg hν))
         (measurable_ledoitPecheWeight hν hy).aestronglyMeasurable]
   rw [← hval]
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
@@ -492,7 +491,7 @@ end
 
 /-- For the identity population `ν = δ₁`, the Ledoit–Péché weight is `1` at every `x > 0` in the
 closed bulk of the Marchenko–Pastur law. -/
-theorem ledoitPecheWeight_dirac_one (hy : y ≠ 0) (hx₀ : 0 < x)
+theorem ledoitPecheWeight_dirac_one_of_mem_Icc (hy : y ≠ 0) (hx₀ : 0 < x)
     (hx : x ∈ Icc ((1 - √(y : ℝ)) ^ 2) ((1 + √(y : ℝ)) ^ 2)) :
     ledoitPecheWeight y (Measure.dirac 1) x = 1 := by
   have hm := tendsto_resolventTransform_marchenkoPastur_add_mul_I_of_mem_Icc
@@ -503,13 +502,12 @@ theorem ledoitPecheWeight_dirac_one (hy : y ≠ 0) (hx₀ : 0 < x)
 
 /-- For the identity population `ν = δ₁` and `y > 1`, the Ledoit–Péché weight is `1` at the atom `0`
 of the Marchenko–Pastur law. -/
-theorem ledoitPecheWeight_dirac_one_zero (hy : 1 < y) :
+theorem ledoitPecheWeight_dirac_one_zero_of_one_lt (hy : 1 < y) :
     ledoitPecheWeight y (Measure.dirac 1) 0 = 1 := by
   have hy' : (1 : ℝ) < y := by exact_mod_cast hy
   have hν : ∀ᵐ t ∂(Measure.dirac (1 : ℝ)), 0 ≤ t := by simp [ae_dirac_eq]
   have h : 1 < y * (1 - (Measure.dirac (1 : ℝ)).real {0}) := by simpa [measureReal_def] using hy'
-  obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν
-    (zero_lt_one.trans hy).ne' h
+  obtain ⟨r, hr, hrs⟩ := exists_pos_eq_generalizedMarchenkoPasturCompanion_zero hν h
   have hb := (isSilversteinBoundaryValue_generalizedMarchenkoPasturCompanion hν
     (zero_lt_one.trans hy).ne' zero_im.ge (.inr h)).mul_integral_eq
   rw [hrs, integral_dirac, zero_mul, add_zero, ofReal_one, one_mul] at hb
