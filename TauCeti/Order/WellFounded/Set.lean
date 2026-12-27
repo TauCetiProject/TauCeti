@@ -32,7 +32,7 @@ sequence of its elements is eventually constant.
   one of them.
 * `Set.isPWO_iff_exists_finset_subset_biUnion_Ici`: if every `Ici a` is partially well-ordered,
   a set is partially well-ordered exactly when finitely many `Ici a` cover it.
-* `Set.IsWF.exists_forall_ge_eq_of_antitone`: a nonincreasing sequence in a well-founded set is
+* `Set.IsWF.antitone_chain_condition`: a nonincreasing sequence in a well-founded set is
   eventually constant.
 -/
 
@@ -91,7 +91,7 @@ theorem isPWO_iff_exists_finset_subset_biUnion_Ici (h : ∀ a : α, (Ici a).IsPW
 
 /-- **Antitone chain condition in a well-founded set.** A nonincreasing sequence of elements of a
 well-founded set is eventually constant. -/
-theorem IsWF.exists_forall_ge_eq_of_antitone (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j, f j ∈ s)
+theorem IsWF.antitone_chain_condition (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j, f j ∈ s)
     (h : Antitone f) : ∃ j₀, ∀ j, j₀ ≤ j → f j = f j₀ := by
   have : WellFoundedLT s := hs
   obtain ⟨j₀, hj₀⟩ := WellFoundedLT.antitone_chain_condition (f := fun j ↦ (⟨f j, hf j⟩ : s))

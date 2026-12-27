@@ -49,7 +49,7 @@ lexicographic order (`MvPowerSeries.isWF_range_toLex_localQuotientHilbertSamuel`
 residual orders have denominators bounded on each stratum where the preceding entries are fixed.
 Any set of words with these three properties is well-founded
 (`TauCeti.InvariantWord.isWF_of_length_residuals_le`), so every nonincreasing sequence of its
-words is eventually constant, by `Set.IsWF.exists_forall_ge_eq_of_antitone` applied to
+words is eventually constant, by `Set.IsWF.antitone_chain_condition` applied to
 `isWF_of_length_residuals_le n hH hlen hden`.
 
 ## Main definitions
