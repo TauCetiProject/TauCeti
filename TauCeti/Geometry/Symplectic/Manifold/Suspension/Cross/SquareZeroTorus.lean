@@ -121,8 +121,9 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 include hd hmin in
 /-- **Orbit tori have genus one.** Let `x` be a periodic point of `φ` of least period `d > 0`, and
 let `J` send `∂_s` to the suspension vector field `T` along the orbit torus of `x`. Then the image
-`(ℝ / ℤ) × γ` of the orbit torus is the image of an embedded pseudoholomorphic curve of genus one,
-parametrized by `ℂ ⧸ (ℤ + d i ℤ)`. -/
+`(ℝ / ℤ) × γ` of the orbit torus is the image of an embedded pseudoholomorphic curve of genus one.
+The genus is obtained because this image is also the image of the pseudoholomorphic map
+`orbitTorusUniformization` on `ℂ ⧸ (ℤ + d i ℤ)`. -/
 theorem exists_range_eq_range_orbitTorus_and_genus_eq_one
     (hJ : ∀ y ∈ range (orbitTorus φ hx),
       J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
