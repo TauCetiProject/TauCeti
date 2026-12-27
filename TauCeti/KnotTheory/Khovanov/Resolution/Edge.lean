@@ -157,9 +157,9 @@ theorem resolutionEdgeMap_comp_resolutionEdgeMap_comm :
       D.resolutionEdgeMap_eq_resolutionMergeMap _ _ _ _ a₂,
       D.resolutionEdgeMap_eq_resolutionMergeMap _ _ _ _ a₂', ← AlgHom.comp_toLinearMap,
       ← AlgHom.comp_toLinearMap]
-    obtain ⟨_, _, h⟩ := D.resolutionMergeMap_comp_resolutionMergeMap_comm
-      hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' R a₁ a₁'
-    simpa using congrArg AlgHom.toLinearMap h
+    exact congrArg AlgHom.toLinearMap
+      (D.resolutionMergeMap_comp_resolutionMergeMap_comm
+        hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' R a₁ a₁')
   · rw [D.resolutionEdgeMap_eq_resolutionMergeMap _ _ _ _ a₁,
       D.resolutionEdgeMap_eq_resolutionSplitMap _ _ _ _ a₁',
       D.resolutionEdgeMap_eq_resolutionMergeMap _ _ _ _ a₂,
@@ -189,9 +189,8 @@ theorem resolutionEdgeMap_comp_resolutionEdgeMap_comm :
       D.resolutionEdgeMap_eq_resolutionSplitMap _ _ _ _ a₁',
       D.resolutionEdgeMap_eq_resolutionSplitMap _ _ _ _ a₂,
       D.resolutionEdgeMap_eq_resolutionSplitMap _ _ _ _ a₂']
-    obtain ⟨_, _, h⟩ := D.resolutionSplitMap_comp_resolutionSplitMap_comm
+    exact D.resolutionSplitMap_comp_resolutionSplitMap_comm
       hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' R a₁ a₁'
-    exact h
 
 end Face
 
