@@ -522,7 +522,7 @@ theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) :=
       (Int.isClosedEmbedding_coe_real.isClosed_range.preimage (hc 0 1))
 
 /-- The Lie algebra of the integral upper unipotent group is zero. -/
-theorem lieSubalgebraOfSubgroup_integralUnipotent :
+theorem lieSubalgebraOfSubgroup_integralUnipotent_eq_bot :
     lieSubalgebraOfSubgroup (I := I) integralUnipotent = ⊥ :=
   lieSubalgebraOfSubgroup_eq_bot_of_countable (Set.countable_range _)
 
@@ -548,7 +548,7 @@ theorem not_isCompl_integralUnipotent :
   have h' := (θ₂).isCompl_fixedSubalgebra_sup_positiveRestrictedRootSubalgebra
     (isMaximalAbelianInP_diagonalLine I) (apply_diagonalElt_ne_zero I)
   have htop := h.sup_eq_top
-  rw [lieSubalgebraOfSubgroup_integralUnipotent, LieSubalgebra.bot_toSubmodule, sup_bot_eq,
+  rw [lieSubalgebraOfSubgroup_integralUnipotent_eq_bot, LieSubalgebra.bot_toSubmodule, sup_bot_eq,
     (θ₂).isSymmetricPair.lieSubalgebraOfSubgroup_eq] at htop
   have hbot := top_disjoint.1 (htop ▸ h'.disjoint)
   have hE := (mem_positiveRestrictedRootSubalgebra_iff I).2 ⟨1, rfl⟩

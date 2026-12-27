@@ -32,7 +32,8 @@ subgroup which is the exponential of its Lie algebra `𝔫`, with `[𝔞, 𝔫] 
 * a homeomorphism (`TauCeti.Lie.IwasawaData.iwasawaHomeomorph`);
 * a diffeomorphism (`TauCeti.Lie.IwasawaData.iwasawaDiffeomorph`), for all smooth structures on
   `K`, `A`, `N` for which the inclusions into `G` are smooth embeddings, such as those of the
-  closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
+  closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`): `K` is compact, `A`
+  is closed (`TauCeti.Lie.IwasawaData.isClosed_A`), and `N` is closed by definition.
 
 Moreover `N` is a nilpotent group (`TauCeti.Lie.IwasawaData.isNilpotent_N`), and `A N` is a closed
 subgroup meeting `K` trivially.
@@ -155,7 +156,23 @@ theorem isNilpotent_N : Group.IsNilpotent D.N := by
   have hg1 : g = 1 := Subtype.ext (by rw [← hgY, hY', lieExp_zero, Subgroup.coe_one])
   exact hg1 ▸ one_mem _
 
-/-! ### The subgroup `A N` -/
+/-! ### The subgroups `A` and `A N` -/
+
+/-- **`A` is a closed subgroup.** -/
+theorem isClosed_A : IsClosed (D.A : Set G) := by
+  obtain ⟨a, _, ha, -, h⟩ := D.exists_contMDiff_coordinates
+  have hset : (D.A : Set G) = {g | g = lieExp (a g : LeftInvariantDerivation I G)} := by
+    ext g
+    rw [SetLike.mem_coe, D.mem_A]
+    constructor
+    · rintro ⟨X, hX, rfl⟩
+      have := (h 1 (one_mem _) ⟨X, hX⟩ 0).1
+      rw [one_mul, Submodule.coe_zero, lieExp_zero, mul_one] at this
+      rw [Set.mem_ofPred_eq, this]
+    · exact fun hg ↦ ⟨a g, (a g).property, hg.symm⟩
+  rw [hset]
+  exact isClosed_eq continuous_id
+    (contMDiff_lieExp.continuous.comp (continuous_subtypeVal.comp ha.continuous))
 
 /-- `A` normalizes `N`. -/
 theorem A_le_normalizer_N : D.A ≤ Subgroup.normalizer (D.N : Set G) := by
@@ -251,7 +268,8 @@ private theorem isClopen_mul : IsClopen ((D.K : Set G) * ((D.A ⊔ D.N : Subgrou
   exact ⟨k * k', mul_mem hk hk', s' * s, mul_mem hs' hs, by simp [mul_assoc]⟩
 
 /-- **Existence in the Iwasawa decomposition**: `K A N = G`. -/
-theorem coe_K_mul_coe_A_sup_N : (D.K : Set G) * ((D.A ⊔ D.N : Subgroup G) : Set G) = Set.univ := by
+theorem coe_K_mul_coe_A_sup_N_eq_univ :
+    (D.K : Set G) * ((D.A ⊔ D.N : Subgroup G) : Set G) = Set.univ := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨⟨k, X⟩, rfl⟩ := D.cartan.cartanHomeomorph.surjective g
@@ -272,7 +290,7 @@ theorem bijective_mul_lieExp_mul_lieExp :
       (p.1 : G) * lieExp (p.2.1 : LeftInvariantDerivation I G) *
         lieExp (p.2.2 : LeftInvariantDerivation I G) := by
   refine ⟨D.injective_mul_lieExp_mul_lieExp, fun g ↦ ?_⟩
-  obtain ⟨k, hk, s, hs, rfl⟩ := D.coe_K_mul_coe_A_sup_N.symm ▸ Set.mem_univ g
+  obtain ⟨k, hk, s, hs, rfl⟩ := D.coe_K_mul_coe_A_sup_N_eq_univ.symm ▸ Set.mem_univ g
   obtain ⟨X, hX, Y, hY, rfl⟩ := D.mem_A_sup_N.1 hs
   exact ⟨(⟨k, hk⟩, ⟨X, hX⟩, ⟨Y, hY⟩), mul_assoc _ _ _⟩
 
