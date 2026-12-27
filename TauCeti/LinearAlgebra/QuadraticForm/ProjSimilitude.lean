@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 public import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Similitude
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Trace
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
-import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.CharTwo
@@ -28,8 +29,9 @@ describes quadrics when `2` is invertible, it is defined from `Q` itself and wor
 characteristic.
 
 When every unit is a square, the projective similitude group is the image of the orthogonal group.
-In characteristic two the only scalar isometry of a nonzero form is the identity, so over a finite
-field of characteristic two the projective similitude group has the same order as `O(Q)`. With the
+In characteristic two the only scalar isometry of a nonzero form is the identity, so over a perfect
+(for instance finite) field of characteristic two the projective similitude group has the same
+order as `O(Q)`. With the
 order of `O(Q)` from
 `TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two`, this gives the
 orders of the stabilizers in `PGL₄(𝔽_q)`, for `q` even, of the smooth quadric surfaces:
@@ -48,7 +50,7 @@ non-split one (Arf invariant one). The odd characteristic counterparts are
   is the Gram-matrix stabilizer `Matrix.projSimilitudeGroup` of `QuadraticForm.toMatrix' Q`.
 * `QuadraticMap.projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear`: when every
   unit is a square, the projective similitude group is the projective orthogonal group.
-* `QuadraticMap.natCard_projSimilitudeGroup_of_charTwo`: over a finite field of characteristic
+* `QuadraticMap.natCard_projSimilitudeGroup_of_charTwo`: over a perfect field of characteristic
   two, the projective similitude group of a nonzero form has the order of its orthogonal group.
 * `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_zero` and
   `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_one`: the
@@ -141,12 +143,10 @@ theorem projSimilitudeGroup_comp_mulVecLin (P : GL n R) :
   simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, ← map_inv, inv_inv,
     MulAut.conj_apply, ← map_mul, mk_mem_projSimilitudeGroup_iff, comp_apply, mulVecLin_apply,
     Units.val_mul, ← mulVec_mulVec]
-  have hP (v : n → R) : (P : Matrix n n R) *ᵥ ((P⁻¹ : GL n R) : Matrix n n R) *ᵥ v = v := by
-    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
   refine exists_congr fun c ↦ ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
-  · simpa only [hP] using h (((P⁻¹ : GL n R) : Matrix n n R) *ᵥ v)
-  · simpa only [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
-      using h ((P : Matrix n n R) *ᵥ v)
+  · simpa only [GeneralLinearGroup.mulVec_inv_mulVec] using
+      h (((P⁻¹ : GL n R) : Matrix n n R) *ᵥ v)
+  · simpa only [GeneralLinearGroup.inv_mulVec_mulVec] using h ((P : Matrix n n R) *ᵥ v)
 
 /-- The order of the projective similitude group is invariant under a change of coordinates. -/
 theorem natCard_projSimilitudeGroup_comp_mulVecLin (P : GL n R) :
@@ -230,15 +230,19 @@ theorem mk_comp_orthogonalToGeneralLinear_injective_of_charTwo (hQ : Q ≠ 0) :
       (one_mul 1).symm)
   exact Subtype.ext (LinearEquiv.ext fun w ↦ by simp [hov, hu1])
 
-variable [Finite K]
+variable [PerfectRing K 2]
 
 /-- **In characteristic two, the projective similitude group of a nonzero quadratic form over a
-finite field has the same order as its orthogonal group**, since every element of the field is a
-square and the only scalar isometry is the identity. -/
+perfect field has the same order as its orthogonal group**, since every element of the field is a
+square and the only scalar isometry is the identity. This applies to every finite field of
+characteristic two. -/
 theorem natCard_projSimilitudeGroup_of_charTwo (hQ : Q ≠ 0) :
     Nat.card Q.projSimilitudeGroup = Nat.card (orthogonalGroup Q) := by
-  rw [projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
-    fun c ↦ isSquare_of_charTwo' (c : K), MonoidHom.projectiveImage_def]
+  have hsq (c : Kˣ) : IsSquare (c : K) := by
+    obtain ⟨r, hr⟩ := surjective_frobenius K 2 c
+    exact ⟨r, by rw [← hr, frobenius_def, pow_two]⟩
+  rw [projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear hsq,
+    MonoidHom.projectiveImage_def]
   exact Nat.card_congr (MonoidHom.ofInjective
     (mk_comp_orthogonalToGeneralLinear_injective_of_charTwo hQ)).toEquiv.symm
 

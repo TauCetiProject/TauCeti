@@ -286,6 +286,14 @@ theorem traceArf_of_not_finiteDimensional (Q : QuadraticForm k V)
     (h : ¬FiniteDimensional k V) : Q.traceArf = 0 := by
   simp [traceArf, h]
 
+/-- Over an infinite field, the absolute trace `Algebra.trace (ZMod 2) k` vanishes, so
+`Q.traceArf = 0`. -/
+@[simp]
+theorem traceArf_of_not_finite (Q : QuadraticForm k V) (hk : ¬Finite k) : Q.traceArf = 0 := by
+  have h0 : Algebra.trace (ZMod 2) k = 0 :=
+    Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
+  simp [traceArf, h0]
+
 /-- When `Q.polarBilin` is degenerate, `Q.traceArf` takes the default value `0`. -/
 @[simp]
 theorem traceArf_of_not_nondegenerate_polarBilin (Q : QuadraticForm k V)
@@ -472,9 +480,7 @@ theorem _root_.QuadraticForm.traceArf_restrict_orthogonal_span_pair {V : Type*}
       (Submodule.span k {e, f}))).traceArf = Q.traceArf := by
   by_cases hk : Finite k
   swap
-  · have h0 : Algebra.trace (ZMod 2) k = 0 :=
-      Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
-    simp [QuadraticMap.traceArf, h0]
+  · rw [QuadraticMap.traceArf_of_not_finite _ hk, QuadraticMap.traceArf_of_not_finite _ hk]
   rw [(QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal
     he hf hef).traceArf_eq]
   set W := LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span k {e, f})
@@ -498,8 +504,6 @@ theorem traceArf_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
   by_cases hk : Finite k
   · rw [QuadraticMap.traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
     simp
-  · have h0 : Algebra.trace (ZMod 2) k = 0 :=
-      Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
-    simp [QuadraticMap.traceArf, h0]
+  · exact QuadraticMap.traceArf_of_not_finite _ hk
 
 end TauCeti

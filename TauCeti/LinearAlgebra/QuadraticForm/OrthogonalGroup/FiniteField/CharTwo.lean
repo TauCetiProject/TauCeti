@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.ZeroCount
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.Basic
@@ -26,16 +27,19 @@ order formula
 $$\#O(Q) = 2 q^{m(m+1)} (q^{m+1} - ε) \prod_{i=1}^{m} (q^{2i} - 1),$$
 where `ε = (-1) ^ Arf(Q)` is `1` for the split form (maximal Witt index) and `-1` otherwise.
 
-The proof is the usual induction on the Witt index through orbit–stabilizer. A hyperbolic pair
+The proof is the usual induction on `m` through orbit–stabilizer, removing one hyperbolic plane at
+a time. A hyperbolic pair
 `e, f` (isotropic vectors with `polar Q e f = 1`) splits `V` as the hyperbolic plane on `e, f`
 plus its polar orthogonal complement `W`, which has the same Arf invariant as `V`, and
 `#O(Q) = (Z - 1) q ^ (dim V - 2) #O(Q|W)`, where `Z` counts the zeros of `Q`
 (`TauCeti.QuadraticMap.natCard_orthogonalGroup_eq_mul`, in
 `TauCeti/LinearAlgebra/QuadraticForm/OrthogonalGroup/FiniteField/Basic.lean`).
 
-The induction ends at the anisotropic plane, whose orthogonal group has order `2 (q + 1)`: it acts
-transitively on the `q + 1` vectors of each nonzero norm (by reflections), and the stabilizer of
-such a vector is the identity and the reflection in it.
+The induction ends at a plane, whose orthogonal group has order `2 (q - ε)`. If the plane is
+hyperbolic (`ε = 1`), the hyperbolic-pair count with zero complement gives `2 (q - 1)`. If it is
+anisotropic (`ε = -1`), the orthogonal group acts transitively on the `q + 1` vectors of each
+nonzero norm (by reflections), and the stabilizer of such a vector is the identity and the
+reflection in it, which gives `2 (q + 1)`.
 
 ## Main results
 
@@ -59,8 +63,6 @@ namespace TauCeti.QuadraticMap
 section AnisotropicPlane
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
-
-private theorem smul_apply (g : orthogonalGroup Q) (v : V) : g • v = (g : V ≃ₗ[K] V) v := rfl
 
 variable [CharP K 2]
 
@@ -110,8 +112,8 @@ private theorem natCard_stabilizer_of_finrank_eq_two (hQ : Q.polarBilin.Nondegen
   -- An element of the stabilizer sends `w` to `w + c • v` with `c * (c * Q v + 1) = 0`.
   have hstab : (MulAction.stabilizer (orthogonalGroup Q) v : Set (orthogonalGroup Q)) = {1, τ} := by
     ext g
-    simp only [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_apply, Set.mem_insert_iff,
-      Set.mem_singleton_iff]
+    simp only [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+      LinearEquiv.smul_def, Set.mem_insert_iff, Set.mem_singleton_iff]
     refine ⟨fun hg ↦ ?_, ?_⟩
     · obtain ⟨a, b, hab⟩ := mem_span_pair.mp (hspan ▸ mem_top (x := (g : V ≃ₗ[K] V) w))
       have hb : b = 1 := by
@@ -188,7 +190,7 @@ private theorem natCard_orthogonalGroup_of_anisotropic (hQ : Q.polarBilin.Nondeg
     ext u
     refine ⟨?_, fun h ↦ exists_orthogonalGroup_smul_eq_of_anisotropic hQa (Eq.symm h)⟩
     rintro ⟨g, rfl⟩
-    simp only [Set.mem_ofPred_eq, smul_apply]
+    simp only [Set.mem_ofPred_eq, Subgroup.smul_def, LinearEquiv.smul_def]
     exact map_app_of_mem_orthogonalGroup g.property v
   rw [← Subgroup.card_mul_index (MulAction.stabilizer (orthogonalGroup Q) v),
     MulAction.index_stabilizer, natCard_stabilizer_of_finrank_eq_two hQ hdim hQv, horbit,
@@ -221,11 +223,11 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
   have hq : 1 < Nat.card K := Finite.one_lt_card
   have hZ := natCard_zero_of_finrank_eq_two_mul_add_two hQ (m := 0) hdim
   simp only [mul_zero, zero_add, pow_one, pow_zero, mul_one] at hZ
-  by_cases hiso : ∃ e : V, e ≠ 0 ∧ Q e = 0
+  by_cases hQa : Q.Anisotropic
+  swap
   · -- A hyperbolic pair: the complement is zero, and the second zero forces `ε = 1`.
-    obtain ⟨e, he0, he⟩ := hiso
     have hrad := (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot
-    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hrad he0 he
+    obtain ⟨e, f, he0, he, hf, hef⟩ := exists_isotropic_pair_of_radical_eq_bot hrad hQa
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have : Subsingleton (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :=
       Module.finrank_zero_iff (R := K).mp (by omega)
@@ -243,9 +245,6 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
     · ring
     · linarith
   · -- An anisotropic plane: `Z = 1` forces `ε = -1`.
-    have hQa : Q.Anisotropic := fun v hv ↦ by
-      by_contra h
-      exact hiso ⟨v, h, hv⟩
     have hZ1 : Nat.card {v : V // Q v = 0} = 1 :=
       Nat.card_eq_one_iff_unique.mpr ⟨⟨fun a b ↦ Subtype.ext ((hQa _ a.property).trans
         (hQa _ b.property).symm)⟩, ⟨⟨0, map_zero Q⟩⟩⟩
@@ -275,28 +274,18 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin
   | succ m ih =>
     have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
     have : Finite V := Module.finite_of_finite K
-    have hq : 1 < Nat.card K := Finite.one_lt_card
     have hZ := natCard_zero_of_finrank_eq_two_mul_add_two hQ hdim
-    -- In dimension at least four, `Z > 1`, so `Q` has a hyperbolic pair.
-    have hZ2 : 1 < Nat.card {v : V // Q v = 0} := by
-      zify
-      rw [hZ]
-      have hx : (Nat.card K : ℤ) ≤ (Nat.card K : ℤ) ^ (m + 1) :=
-        le_self_pow₀ (by exact_mod_cast hq.le) (by omega)
-      have hpow : (Nat.card K : ℤ) ^ (2 * (m + 1) + 1) =
-          (Nat.card K : ℤ) ^ (m + 1) * (Nat.card K : ℤ) ^ (m + 1) * Nat.card K := by ring
-      have hq' : (2 : ℤ) ≤ Nat.card K := by exact_mod_cast hq
-      rw [hpow]
-      rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] <;> nlinarith [hq', hx]
-    have := Finite.one_lt_card_iff_nontrivial.mp hZ2
-    obtain ⟨⟨e, he⟩, he0⟩ := exists_ne (⟨0, map_zero Q⟩ : {v : V // Q v = 0})
-    have he0 : e ≠ 0 := fun h ↦ he0 (Subtype.ext h)
+    -- In dimension at least three, `Q` is isotropic, so it has a hyperbolic pair.
     have hrad := (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot
-    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hrad he0 he
+    obtain ⟨e, f, -, he, hf, hef⟩ :=
+      exists_isotropic_pair_of_radical_eq_bot hrad (QuadraticForm.not_anisotropic_of_finite Q
+        (by omega))
+    have : Nonempty {v : V // Q v = 0} := ⟨⟨0, map_zero Q⟩⟩
+    have hZ1 : 1 ≤ Nat.card {v : V // Q v = 0} := Nat.card_pos
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have h := natCard_orthogonalGroup_eq_mul hrad he hf hef
     rw [hdim, show 2 * (m + 1) + 2 - 2 = 2 * m + 2 by omega] at h
-    zify [hZ2.le] at h
+    zify [hZ1] at h
     rw [h, hZ,
       ih (QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair he hf hef hQ)
         (by omega),
