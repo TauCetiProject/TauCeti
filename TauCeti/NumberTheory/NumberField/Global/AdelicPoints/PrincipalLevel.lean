@@ -44,7 +44,8 @@ a prime number `p` that lies in a maximal ideal of `R`, with `3 ≤ p ^ m`.
 * `TauCeti.IntegralModel.exists_sub_counit_eq_mul_of_mem_principalLevel`: the values of an element
   of `K(N)` at one place.
 * `TauCeti.IntegralModel.isNeatLevel_principalLevel`: principal levels of level divisible by a
-  prime power `p ^ m ≥ 3` are neat, for a prime number `p` that is not a unit in `R`.
+  prime power `p ^ m ≥ 3` are neat, for a prime number `p` that lies in a maximal ideal of `R`,
+  given a multiplicative matrix over `A` whose entries and their antipodes generate `A`.
 
 ## References
 
@@ -180,11 +181,7 @@ theorem integralReduction_apply {N : Ideal R} (hN : N ≠ ⊥)
 /-- The kernel of the reduction `𝒢(Ô) → 𝒢(R ⧸ N)` is the congruence subgroup of level `N Ô`. -/
 theorem ker_integralReduction {N : Ideal R} (hN : N ≠ ⊥) :
     (integralReduction K A hN).ker = congruenceSubgroup R A (completedIdeal K N) := by
-  rw [integralReduction, ker_mapValue_eq_congruenceSubgroup]
-  congr 1
-  rw [← ker_integralAdelesToQuotient hN]
-  ext x
-  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, integralAdelesToQuotientₐ_apply]
+  rw [integralReduction, ker_mapValue_eq_congruenceSubgroup, ker_integralAdelesToQuotientₐ]
 
 /-- **The principal level is the kernel of reduction**: for `N ≠ 0`, the subgroup `K(N)` of
 `G(𝔸_f)` is the image of the kernel of `𝒢(Ô) → 𝒢(R ⧸ N)`. -/

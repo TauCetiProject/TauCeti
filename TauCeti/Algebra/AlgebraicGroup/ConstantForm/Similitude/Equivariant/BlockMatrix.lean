@@ -156,6 +156,7 @@ private theorem blockMatrix_eq_map : blockMatrix R n C S =
 
 /-- The value of the block matrix at a point is the block diagonal matrix of the similitude and the
 multiplier of the point. -/
+@[simp]
 theorem blockMatrix_map {A : Type*} [CommRing A] [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
     (blockMatrix R n C S).map f.ofConv =
@@ -177,6 +178,7 @@ theorem comul_blockMatrix (i j : Fin n ⊕ Unit) :
     (Comodule.map_comul_map R _ (coordinateMap R n C S).hom (map_comul_ambientBlock R n)) i j
 
 /-- The counit takes the block matrix to the identity matrix. -/
+@[simp]
 theorem counit_blockMatrix (i j : Fin n ⊕ Unit) :
     Coalgebra.counit (R := R) (blockMatrix R n C S i j) = if i = j then 1 else 0 := by
   rw [blockMatrix_eq_map]

@@ -373,6 +373,20 @@ theorem integralAdelesToQuotientₐ_apply {N : Ideal R} (hN : N ≠ ⊥) (x : in
     integralAdelesToQuotientₐ K hN x = integralAdelesToQuotient K hN x :=
   (rfl)
 
+/-- The underlying ring homomorphism of `integralAdelesToQuotientₐ` is
+`integralAdelesToQuotient`. -/
+@[simp]
+theorem integralAdelesToQuotientₐ_toRingHom {N : Ideal R} (hN : N ≠ ⊥) :
+    (integralAdelesToQuotientₐ K hN : integralAdeles R K →+* R ⧸ N) =
+      integralAdelesToQuotient K hN :=
+  (rfl)
+
+/-- The kernel of the reduction `Ô → R ⧸ N`, as a homomorphism of `R`-algebras, is `NÔ`. -/
+theorem ker_integralAdelesToQuotientₐ {N : Ideal R} (hN : N ≠ ⊥) :
+    RingHom.ker (integralAdelesToQuotientₐ K hN : integralAdeles R K →+* R ⧸ N) =
+      completedIdeal K N := by
+  rw [integralAdelesToQuotientₐ_toRingHom, ker_integralAdelesToQuotient]
+
 variable (K) in
 /-- For `N ≠ ⊥`, the completion `NÔ` has the same index in `Ô` as `N` has in `R`. -/
 @[simp]
