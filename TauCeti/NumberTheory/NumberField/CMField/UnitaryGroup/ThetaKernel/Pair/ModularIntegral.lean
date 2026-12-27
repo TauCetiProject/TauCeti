@@ -102,7 +102,7 @@ theorem exists_linearMap_eq_integral_modKernel
   have h_int (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
       Integrable (fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) ν := by
     obtain ⟨C, hC⟩ :=
-      (hasRapidDecay_iff S).1 (W.hasRapidDecay_modKernel h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ P h) 0
+      S.hasRapidDecay_iff.1 (W.hasRapidDecay_modKernel h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ P h) 0
     exact .of_bound (by fun_prop : Continuous _).aestronglyMeasurable C
       (.of_forall fun g ↦ by simpa using hC g)
   exact ⟨{ toFun P := ∫ g, W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) ∂ν
