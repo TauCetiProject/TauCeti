@@ -62,7 +62,7 @@ theorem map_re_trace_mul_haarProb_unitaryGroup [Nonempty ι] (hA : A.IsHermitian
     (hB : B.IsHermitian) (hr : A.rank ≤ 1) :
     (haarProb (unitaryGroup ι ℂ)).map
         (fun U : unitaryGroup ι ℂ ↦
-          (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re) =
+          (A * U.val * B * star U.val).trace.re) =
       (dirichletMeasure fun _ : ι ↦ 1).map
         fun x ↦ A.trace.re * ∑ i, hB.eigenvalues i * x i := by
   obtain ⟨i, hi, hi0⟩ := hA.exists_eigenvalues_eq_trace hr
@@ -77,7 +77,7 @@ theorem map_re_trace_mul_haarProb_unitaryGroup [Nonempty ι] (hA : A.IsHermitian
     (measurePreserving_mul_right _ hB.eigenvectorUnitary).comp
       (measurePreserving_mul_left _ hA.eigenvectorUnitary⁻¹)
   have hfun : (fun U : unitaryGroup ι ℂ ↦
-      (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re) =
+      (A * U.val * B * star U.val).trace.re) =
       (fun x : EuclideanSpace ℝ ι ↦ A.trace.re * ∑ i, hB.eigenvalues i * x i) ∘
         (fun U : unitaryGroup ι ℂ ↦ WithLp.toLp 2 fun j ↦ ‖(U : Matrix ι ι ℂ) i j‖ ^ 2) ∘
           fun U ↦ hA.eigenvectorUnitary⁻¹ * U * hB.eigenvectorUnitary := by
@@ -94,12 +94,12 @@ theorem map_re_trace_mul_haarProb_unitaryGroup [Nonempty ι] (hA : A.IsHermitian
 private theorem integral_exp_trace_mul_eq_mgf [Nonempty ι] (hA : A.IsHermitian)
     (hB : B.IsHermitian) (hr : A.rank ≤ 1) (t : ℝ) :
     ∫ U : unitaryGroup ι ℂ,
-        Real.exp (t * (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re)
+        Real.exp (t * (A * U.val * B * star U.val).trace.re)
           ∂haarProb (unitaryGroup ι ℂ) =
       mgf (fun x ↦ ∑ i, hB.eigenvalues i * x i) (dirichletMeasure fun _ : ι ↦ 1)
         (t * A.trace.re) := by
   have hcont : Continuous fun U : unitaryGroup ι ℂ ↦
-      (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re := by
+      (A * U.val * B * star U.val).trace.re := by
     fun_prop
   have h := congrArg (fun ν ↦ ∫ y, Real.exp (t * y) ∂ν)
     (hA.map_re_trace_mul_haarProb_unitaryGroup hB hr)
@@ -117,7 +117,7 @@ theorem hasSum_integral_exp_trace_mul_unitaryGroup (hA : A.IsHermitian) (hB : B.
     HasSum (fun k : ℕ ↦ ((Fintype.card ι - 1)! / (Fintype.card ι - 1 + k)! : ℝ) *
         MvPolynomial.eval hB.eigenvalues (MvPolynomial.hsymm ι ℝ k) * (t * A.trace.re) ^ k)
       (∫ U : unitaryGroup ι ℂ,
-        Real.exp (t * (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re)
+        Real.exp (t * (A * U.val * B * star U.val).trace.re)
           ∂haarProb (unitaryGroup ι ℂ)) := by
   cases isEmpty_or_nonempty ι with
   | inl h =>
@@ -136,7 +136,7 @@ distinct. Then, over normalized Haar measure on `U(n)` and for `t ≠ 0`,
 theorem integral_exp_trace_mul_unitaryGroup (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hr : A.rank = 1) (hb : Function.Injective hB.eigenvalues) {t : ℝ} (ht : t ≠ 0) :
     ∫ U : unitaryGroup ι ℂ,
-        Real.exp (t * (A * ((U : Matrix ι ι ℂ) * B * star (U : Matrix ι ι ℂ))).trace.re)
+        Real.exp (t * (A * U.val * B * star U.val).trace.re)
           ∂haarProb (unitaryGroup ι ℂ) =
       (Fintype.card ι - 1)! * ∑ j, Real.exp (t * A.trace.re * hB.eigenvalues j) /
         ∏ i ∈ univ.erase j, (t * A.trace.re * (hB.eigenvalues j - hB.eigenvalues i)) := by

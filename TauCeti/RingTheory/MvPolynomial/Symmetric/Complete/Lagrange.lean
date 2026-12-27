@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
-import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -39,32 +39,6 @@ namespace TauCeti
 
 variable {σ K : Type*} [Fintype σ] [DecidableEq σ] [Field K]
 
-/-- Reversing the coefficients of `∑_j w_j ∏_{i ≠ j} (X - b_i) = 1`, where `w_j` are the Lagrange
-weights of the distinct points `b`, gives `∑_j w_j ∏_{i ≠ j} (1 - b_i X) = X ^ (n - 1)`. -/
-private theorem sum_C_nodalWeight_mul_prod_erase [Nonempty σ] {b : σ → K}
-    (hb : Function.Injective b) :
-    ∑ j, PowerSeries.C (nodalWeight univ b j) *
-        ∏ i ∈ univ.erase j, (1 - PowerSeries.C (b i) * PowerSeries.X) =
-      PowerSeries.X ^ (Fintype.card σ - 1) := by
-  have hterm (j : σ) : (Lagrange.basis univ b j).reflect (Fintype.card σ - 1) =
-      Polynomial.C (nodalWeight univ b j) *
-        ∏ i ∈ univ.erase j, (1 - Polynomial.C (b i) * Polynomial.X) := by
-    have h := Polynomial.reflect_prod (univ.erase j) (fun i ↦ Polynomial.X - Polynomial.C (b i))
-      (fun _ ↦ 1) fun i _ ↦ Polynomial.natDegree_X_sub_C_le (b i)
-    rw [sum_const, smul_eq_mul, mul_one, card_erase_of_mem (mem_univ j), card_univ] at h
-    rw [basis_eq_prod_sub_inv_mul_nodal_div (mem_univ j), ← nodal_erase_eq_nodal_div (mem_univ j),
-      Polynomial.reflect_C_mul, nodal, h]
-    simp [Polynomial.reflect_sub]
-  have h : ∑ j, (Lagrange.basis univ b j).reflect (Fintype.card σ - 1) =
-      Polynomial.X ^ (Fintype.card σ - 1) := by
-    rw [← Polynomial.reflect_one, ← sum_basis hb.injOn univ_nonempty]
-    ext
-    simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_reflect]
-  have h' := congrArg (Polynomial.coeToPowerSeries.ringHom (R := K)) h
-  simp only [hterm, map_sum, map_mul, map_prod, map_sub, map_one, map_pow] at h'
-  simpa only [Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_C, Polynomial.coe_X]
-    using h'
-
 /-- **The generating function of the moments of the Lagrange weights.** For distinct points `b_j`,
 `n ≥ 1` in number, with weights `w_j = ∏_{i ≠ j} (b_j - b_i)⁻¹`,
 `∑_m (∑_j b_j ^ m w_j) X ^ m = X ^ (n - 1) ∑_k h_k(b) X ^ k`. -/
@@ -79,7 +53,11 @@ theorem mk_sum_pow_mul_nodalWeight (R : Type*) [CommSemiring R] [Algebra R K] [N
     ext m
     simp [mul_comm]
   -- multiply by `∏ i, (1 - b_i X)`, which is the inverse of the generating function of the `h_k`
-  rw [← sum_C_nodalWeight_mul_prod_erase hb, hmk, sum_mul]
+  have h := congrArg (Polynomial.coeToPowerSeries.ringHom (R := K))
+    (sum_C_nodalWeight_mul_prod_erase hb.injOn univ_nonempty)
+  simp only [map_sum, map_mul, map_prod, map_sub, map_one, map_pow,
+    Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_C, Polynomial.coe_X, card_univ] at h
+  rw [← h, hmk, sum_mul]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [← mul_prod_erase univ _ (mem_univ j)] at hh
   have hj := powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (b j)

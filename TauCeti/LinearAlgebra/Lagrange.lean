@@ -10,6 +10,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Order.Fin.Interlacing
 
@@ -134,6 +135,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   fraction expansion
   `∏ⱼ (t - w yⱼ) / (1 - w yⱼ) = t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)` with
   `A_j(y; t) = ∏_{k ≠ j} (t yⱼ - y_k) / (yⱼ - y_k)`.
+* `Lagrange.sum_C_nodalWeight_mul_prod_erase`: reversing the sum of the Lagrange basis
+  polynomials gives `∑ j ∈ s, w_j ∏ i ∈ s.erase j, (1 - v i X) = X ^ (#s - 1)`.
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
@@ -831,6 +834,25 @@ end MacdonaldCoefficients
 section NodalWeight
 
 variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
+
+/-- Reversing the sum of the Lagrange basis polynomials at distinct nodes gives a weighted
+sum of products of linear factors with constant term one. -/
+theorem sum_C_nodalWeight_mul_prod_erase (hv : Set.InjOn v s) (hs : s.Nonempty) :
+    ∑ j ∈ s, C (nodalWeight s v j) * ∏ i ∈ s.erase j, (1 - C (v i) * X) =
+      X ^ (#s - 1) := by
+  calc
+    _ = ∑ j ∈ s, (Lagrange.basis s v j).reflect (#s - 1) := by
+      refine sum_congr rfl fun j hj ↦ ?_
+      have h := reflect_prod (s.erase j) (fun i ↦ X - C (v i)) (fun _ ↦ 1)
+        fun i _ ↦ natDegree_X_sub_C_le (v i)
+      rw [sum_const, smul_eq_mul, mul_one, card_erase_of_mem hj] at h
+      rw [basis_eq_prod_sub_inv_mul_nodal_div hj, ← nodal_erase_eq_nodal_div hj,
+        reflect_C_mul, nodal, h]
+      simp [reflect_sub]
+    _ = _ := by
+      rw [← reflect_one, ← sum_basis hv hs]
+      ext
+      simp only [finsetSum_coeff, coeff_reflect]
 
 /-- The coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight. For
 nodes that are not distinct both sides can vanish, and no injectivity is assumed. -/
