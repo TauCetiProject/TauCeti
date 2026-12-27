@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Analysis.Complex.Hadamard
+import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
@@ -30,10 +31,8 @@ Then `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p` for every simple `f`
 (`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm`). The exponents are arbitrary in `(0, ∞]` on
 the source side (an exponent `0` makes the statement trivial) and in `[1, ∞]` on the target
 side, and the constant is the weighted geometric mean of the two endpoint norms. The scalars
-are complex: for real scalars the bound holds in general only up to a factor `2`. The target
-measure is σ-finite, an assumption only needed for an infinite target exponent `q`; for `q < ∞`
-the theorem holds on an arbitrary measure space
-(`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top`).
+are complex: for real scalars the bound holds in general only up to a factor `2`. Both measures
+are arbitrary; in particular `ν` need not be σ-finite, also when `q = ∞`.
 
 Between the endpoints `(p, q) = (1, ∞)` and `(2, 2)`, the shape of the Hausdorff–Young
 inequalities, the intermediate exponents are conjugate, `θ = 2 / q`, and the bound reads
@@ -88,6 +87,14 @@ almost everywhere turns `Y`-valued functions into scalar ones without increasing
 (`MeasureTheory.AEEqFun.exists_linearMap_eLpNorm_le`). Composing `T`
 with these two maps gives a scalar operator with the endpoint bounds of `T`, whose value at `‖f‖`
 has `L^q` norm at least `c ‖T f‖_q`.
+
+Duality against simple functions computes the `L^∞` norm only when `ν` has enough sets of finite
+measure. For `q = ∞`, where `q₀ = q₁ = ∞`, the theorem is therefore applied to a different target.
+The simple functions `f` for which `T f` is essentially bounded form a subspace, and the restriction
+of `T` to it extends to a linear map from all simple functions into the normed space
+`F = L^∞(ν; Y)`. As `F` is the space `L^∞` of `F`-valued functions on a single point of mass one,
+this gives the bound for every `f` in the subspace. For the other `f` the right-hand side is
+infinite.
 
 ## References
 
@@ -539,6 +546,62 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace
           rwa [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg])
     _ ≤ _ := hS
 
+/-- The Riesz–Thorin bound into `L^∞` on an arbitrary measure space. The restriction of `T` to the
+simple functions `f` with `T f` essentially bounded extends to a linear map from all simple
+functions into the normed space `F = L^∞(ν; Y)`, that is, into the `F`-valued functions on a point
+of mass one. For the other `f` the right-hand side is infinite. -/
+private theorem eLpNorm_top_le {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ}
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {M₀ M₁ : ℝ≥0}
+    (h₀ : ∀ f, eLpNorm (T f) ∞ ν ≤ M₀ * eLpNorm f p₀ μ)
+    (h₁ : ∀ f, eLpNorm (T f) ∞ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
+    eLpNorm (T f) ∞ ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  have htop {g : SimpleFunc α X} (hg : ¬MemLp (T g) ∞ ν) : eLpNorm (T g) ∞ ν = ∞ :=
+    not_lt_top_iff.1 (mt (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 hg)
+  by_cases hf : MemLp (T f) ∞ ν
+  · obtain ⟨U', hU'⟩ := (T.submoduleComap (Lp.LpSubmodule ℂ Y ∞ ν)).exists_extend
+    have hU'T (g : SimpleFunc α X) (hg : MemLp (T g) ∞ ν) : (U' g : β →ₘ[ν] Y) = T g := by
+      have h := LinearMap.congr_fun hU' ⟨g, Submodule.mem_comap.2 (Lp.mem_Lp_iff_memLp.2 hg)⟩
+      rw [LinearMap.comp_apply, Submodule.subtype_apply] at h
+      rw [h, LinearMap.submoduleComap_apply_coe]
+    -- `Lp` is by definition the additive group of `Lp.LpSubmodule` (`Lp.coe_LpSubmodule`).
+    let U : SimpleFunc α X →ₗ[ℂ] Lp Y ∞ ν := U'
+    have hU (g : SimpleFunc α X) (hg : MemLp (T g) ∞ ν) : (U g : β →ₘ[ν] Y) = T g := hU'T g hg
+    let ι : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ()) →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=
+      (Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())).subtype
+    have hι (u : Lp (Lp Y ∞ ν) ∞ (Measure.dirac ())) : ι u = u.val :=
+      Submodule.subtype_apply (p := Lp.LpSubmodule ℂ (Lp Y ∞ ν) ∞ (Measure.dirac ())) u
+    let V : SimpleFunc α X →ₗ[ℂ] (Unit →ₘ[Measure.dirac ()] Lp Y ∞ ν) :=
+      ι ∘ₗ Lp.constₗ ∞ (Measure.dirac ()) ℂ ∘ₗ U
+    have hV (g : SimpleFunc α X) : eLpNorm (V g) ∞ (Measure.dirac ()) = ‖U g‖ₑ := by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hι, Lp.constₗ_apply, Lp.const_val,
+        eLpNorm_congr_ae (AEEqFun.coeFn_const _ _), eLpNorm_dirac _ _ ENNReal.top_ne_zero,
+        Function.const_apply]
+    have hVT (g : SimpleFunc α X) :
+        eLpNorm (V g) ∞ (Measure.dirac ()) ≤ eLpNorm (T g) ∞ ν := by
+      by_cases hg : MemLp (T g) ∞ ν
+      · rw [hV, Lp.eNorm_def, hU g hg]
+      · exact le_top.trans_eq (htop hg).symm
+    have key := eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace (T := V) (q := ∞) le_top le_top
+      hθ hp (by simp) (.inr inferInstance) (fun g ↦ (hVT g).trans (h₀ g))
+      (fun g ↦ (hVT g).trans (h₁ g)) f
+    rwa [hV, Lp.eNorm_def, hU f hf] at key
+  · -- If `T f` is not in `L^∞`, then `f` has infinite norm at both endpoints, hence in between.
+    have hend {M : ℝ≥0} {r : ℝ≥0∞} (h : eLpNorm (T f) ∞ ν ≤ M * eLpNorm f r μ) :
+        M ≠ 0 ∧ r ≠ 0 ∧ ¬MemLp f r μ := by
+      rw [htop hf, top_le_iff] at h
+      refine ⟨?_, ?_, fun hfr ↦ ENNReal.mul_ne_top ENNReal.coe_ne_top hfr.eLpNorm_ne_top h⟩ <;>
+        rintro rfl <;> simp [eLpNorm_exponent_zero f.aestronglyMeasurable] at h
+    obtain ⟨hM₀, hp₀, hf₀⟩ := hend (h₀ f)
+    obtain ⟨hM₁, hp₁, -⟩ := hend (h₁ f)
+    have hp_top : p ≠ ∞ := ne_top_of_inv_eq (s₀ := p₀) hθ (fun h ↦ hf₀ (h ▸ f.memLp_top μ)) hp
+    have hp_zero : p ≠ 0 := by
+      rw [← ENNReal.inv_ne_top, inv_eq_ofReal_of_inv_eq hp₀ hp₁ (Set.Ioo_subset_Icc_self hθ) hp]
+      exact ENNReal.ofReal_ne_top
+    rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp hp_zero hp_top hf₀, ENNReal.mul_top]
+    · exact le_top
+    · simp [NNReal.rpow_eq_zero_iff, hM₀, hM₁]
+
 end Vector
 
 end RieszThorin
@@ -548,40 +611,27 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddComm
 
 open RieszThorin in
 /-- **The Riesz–Thorin interpolation theorem.** Let `T` be a complex-linear map from `X`-valued
-simple functions on `(α, μ)` to almost-everywhere classes of `Y`-valued functions on a σ-finite
-`(β, ν)`, for complex normed spaces `X` and `Y`, with
+simple functions on `(α, μ)` to almost-everywhere classes of `Y`-valued functions on `(β, ν)`, for
+complex normed spaces `X` and `Y` and arbitrary measures `μ` and `ν`, with
 `‖T f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and `‖T f‖_{q₁} ≤ M₁ ‖f‖_{p₁}` for all simple `f`, where
 `p₀, p₁ ∈ [0, ∞]` and `1 ≤ q₀, q₁ ≤ ∞`. For `0 < θ < 1` and the intermediate exponents
 `1 / p = (1 - θ) / p₀ + θ / p₁`, `1 / q = (1 - θ) / q₀ + θ / q₁`,
 
 `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`
 
-for every simple `f`. σ-finiteness of `ν` is only used when `q = ∞`; for `q < ∞` see
-`TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top`. -/
-theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm [SigmaFinite ν]
+for every simple `f`. -/
+theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm
     {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
     (hq₁ : 1 ≤ q₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) {M₀ M₁ : ℝ≥0}
     (h₀ : ∀ f, eLpNorm (T f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
     (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
-    eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
-  eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace hq₀ hq₁ hθ hp hq (Or.inr ‹_›) h₀ h₁ f
-
-open RieszThorin in
-/-- **The Riesz–Thorin interpolation theorem** for a finite target exponent, on an arbitrary
-measure space `(β, ν)`: under the hypotheses of `TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm`,
-if the intermediate exponent `q` is finite then `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p` for every
-simple `f`, without assuming `ν` σ-finite. -/
-theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top
-    {T : SimpleFunc α X →ₗ[ℂ] (β →ₘ[ν] Y)} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} (hq₀ : 1 ≤ q₀)
-    (hq₁ : 1 ≤ q₁) {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) (hqtop : q ≠ ∞)
-    {M₀ M₁ : ℝ≥0} (h₀ : ∀ f, eLpNorm (T f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
-    (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α X) :
-    eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
-  eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace hq₀ hq₁ hθ hp hq (Or.inl hqtop) h₀ h₁ f
+    eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hq).1 rfl
+    exact eLpNorm_top_le hθ hp h₀ h₁ f
+  · exact eLpNorm_le_of_ne_top_or_sigmaFinite_of_normedSpace hq₀ hq₁ hθ hp hq (.inl hq_top) h₀ h₁ f
 
 /-- **Interpolation between the `L¹ → L^∞` and `L² → L²` bounds** for a linear map on simple
 functions with values in complex normed spaces. Let `T` satisfy `‖T f‖_∞ ≤ M₀ ‖f‖₁` and
@@ -628,7 +678,7 @@ theorem eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le {T : SimpleFunc α X →�
     rwa [(ENNReal.HolderConjugate.top_one).conjExponent_eq,
       ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2),
       ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)] at h
-  exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top le_top one_le_two hθ hp' hq' hqtop h₀ h₁ f
+  exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm le_top one_le_two hθ hp' hq' h₀ h₁ f
 
 end TauCeti
 
