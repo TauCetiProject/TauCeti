@@ -163,6 +163,16 @@ private def singularCohomologyCupHom (t t' t'' : ℕ) (ht : t + t' = t'') (n : S
       (X.singularCohomologyModule T k P t'').obj n :=
   ModuleCat.ofHom (TensorProduct.lift ((X.obj (op n)).singularCup k u μ t t' t'' ht))
 
+/-- The cup product morphism sends `a ⊗ b` to `a ⌣ b`. This is `ModuleCat.hom_ofHom` followed by
+`TensorProduct.lift.tmul`, which cannot be rewritten in turn: the source and target of
+`singularCohomologyCupHom` are the cohomology modules only by unfolding the cosimplicial modules. -/
+private lemma singularCohomologyCupHom_tmul (t t' t'' : ℕ) (ht : t + t' = t'')
+    (n : SimplexCategory) (a : (X.obj (op n)).singularCohomology R k M t)
+    (b : (X.obj (op n)).singularCohomology S k N t') :
+    (X.singularCohomologyCupHom k u μ t t' t'' ht n).hom (a ⊗ₜ[k] b) =
+      (X.obj (op n)).singularCup k u μ t t' t'' ht a b :=
+  rfl
+
 /-- The cup product `Hᵗ(X_s; M) ⊗ H^{t'}(X_s; N) ⟶ H^{t''}(X_s; P)` in every simplicial degree, as a
 cup pairing of the cosimplicial modules of cohomology. -/
 def singularCohomologyCupPairing (t t' t'' : ℕ) (ht : t + t' = t'') :
@@ -179,9 +189,32 @@ lemma singularCohomologyCupPairing_μ_tmul (t t' t'' : ℕ) (ht : t + t' = t'')
     (b : (X.obj (op n)).singularCohomology S k N t') :
     ((X.singularCohomologyCupPairing k u μ t t' t'' ht).μ n).hom (a ⊗ₜ[k] b) =
       (X.obj (op n)).singularCup k u μ t t' t'' ht a b := by
-  rw [singularCohomologyCupPairing, CosimplicialObject.CupPairing.mk'_μ]
-  -- `TensorProduct.lift` on a pure tensor
-  rfl
+  rw [singularCohomologyCupPairing, CosimplicialObject.CupPairing.mk'_μ,
+    singularCohomologyCupHom_tmul]
+
+/-- The comparison of the complexes of vertical cohomology modules with the alternating coface map
+complexes of the cosimplicial modules of cohomology carries the product on the cohomology of the
+columns to the cosimplicial cup product of the cup pairing of cohomology. -/
+private lemma columnHomologyComplexSingularCochainBicomplexIso_hom_f_columnHomologyProduct
+    (t t' t'' : ℕ) (ht : t + t' = t'') (s s' s'' : ℕ) (hs : s + s' = s'')
+    (a : ((X.singularCochainBicomplex R k M).columnHomologyComplex t).X s)
+    (b : ((X.singularCochainBicomplex S k N).columnHomologyComplex t').X s') :
+    ((X.columnHomologyComplexSingularCochainBicomplexIso T k P t'').hom.f s'').hom
+        ((X.cochainBicomplexPairing k u μ).columnHomologyProduct s s' s'' hs t t' t'' ht a b) =
+      (X.singularCohomologyCupPairing k u μ t t' t'' ht).cupBilin s s' s'' hs
+        (((X.columnHomologyComplexSingularCochainBicomplexIso R k M t).hom.f s).hom a)
+        (((X.columnHomologyComplexSingularCochainBicomplexIso S k N t').hom.f s').hom b) := by
+  -- the comparisons are identities in every degree
+  have he {R M : C} (t s : ℕ)
+      (x : ((X.singularCochainBicomplex R k M).columnHomologyComplex t).X s) :
+      ((X.columnHomologyComplexSingularCochainBicomplexIso R k M t).hom.f s).hom x = x :=
+    congrArg (fun f ↦ f.hom x) (X.columnHomologyComplexSingularCochainBicomplexIso_hom_f R k M t s)
+  rw [he, he, he]
+  -- The terms of the two complexes agree only by unfolding the alternating coface map complex, so
+  -- the remaining evaluation formulas are composed as terms.
+  exact (X.columnHomologyProduct_cochainBicomplexPairing k u μ s s' s'' hs t t' t'' ht a b).trans
+    (((X.singularCohomologyCupPairing k u μ t t' t'' ht).cupBilin_apply s s' s'' hs a b).trans
+      (X.singularCohomologyCupPairing_μ_tmul k u μ t t' t'' ht ⦋s''⦌ _ _)).symm
 
 /-- **The product on the second page** of the filtration of the bicomplex of singular cochains by
 the simplicial degree. For `α ∈ Hˢ(s ↦ Hᵗ(X_s; M))` and `β ∈ H^{s'}(s' ↦ H^{t'}(X_{s'}; N))` it is
@@ -204,11 +237,6 @@ theorem cochainBicomplexPairing_pageProduct_cohomologyEquivPageTwo
     (X.columnHomologyComplexSingularCochainBicomplexIso R k M t) s).toLinearEquiv.surjective α
   obtain ⟨β, rfl⟩ := (HomologicalComplex.homologyMapIso
     (X.columnHomologyComplexSingularCochainBicomplexIso S k N t') s').toLinearEquiv.surjective β
-  -- the comparisons are identities in every degree
-  have he {R M : C} (t s : ℕ)
-      (x : ((X.singularCochainBicomplex R k M).columnHomologyComplex t).X s) :
-      ((X.columnHomologyComplexSingularCochainBicomplexIso R k M t).hom.f s).hom x = x :=
-    congrArg (fun f ↦ f.hom x) (X.columnHomologyComplexSingularCochainBicomplexIso_hom_f R k M t s)
   have key := TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂
     (fun s s' s'' hs ↦ (X.cochainBicomplexPairing k u μ).columnHomologyProduct s s' s'' hs
       t t' t'' ht) ((X.cochainBicomplexPairing k u μ).d_columnHomologyProduct ht)
@@ -217,12 +245,8 @@ theorem cochainBicomplexPairing_pageProduct_cohomologyEquivPageTwo
     (X.columnHomologyComplexSingularCochainBicomplexIso R k M t).hom
     (X.columnHomologyComplexSingularCochainBicomplexIso S k N t').hom
     (X.columnHomologyComplexSingularCochainBicomplexIso T k P t'').hom
-    (fun s s' s'' hs a b ↦ (he t'' s'' _).trans <|
-      ((X.columnHomologyProduct_cochainBicomplexPairing k u μ s s' s'' hs t t' t'' ht a b).trans
-        (((X.singularCohomologyCupPairing k u μ t t' t'' ht).cupBilin_apply s s' s'' hs a b).trans
-          (X.singularCohomologyCupPairing_μ_tmul k u μ t t' t'' ht ⦋s''⦌ _ _)).symm).trans
-        (congrArg₂ (fun a b ↦ (X.singularCohomologyCupPairing k u μ t t' t'' ht).cupBilin
-          s s' s'' hs a b) (he t s a) (he t' s' b)).symm)
+    (X.columnHomologyComplexSingularCochainBicomplexIso_hom_f_columnHomologyProduct k u μ
+      t t' t'' ht)
     s s' s'' hs α β
   refine (congrArg₂ (fun x y ↦ (X.cochainBicomplexPairing k u μ).pageProduct 2 s s' s''
       (by omega) a b n h x y) (X.cohomologyEquivPageTwo_homologyMap R k M s t a ha α)

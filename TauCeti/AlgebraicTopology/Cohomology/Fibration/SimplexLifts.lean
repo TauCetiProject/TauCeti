@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SerreLocalSystem
-public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Bicomplex
+public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SimplexLifts
 import TauCeti.Topology.Homotopy.SerreFibration.MappingSpace

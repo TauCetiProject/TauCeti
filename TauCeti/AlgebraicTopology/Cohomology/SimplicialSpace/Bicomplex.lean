@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.ColumnSubmodul
 public import TauCeti.Algebra.Homology.TotalComplex.Product
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import TauCeti.AlgebraicTopology.Cohomology.Opposite
+public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 
@@ -38,8 +39,6 @@ modules, given by `TauCeti.singularCochainComplexOpFunctor`. The two forms are c
   `CategoryTheory.SimplicialObject.singularCochainBicomplex_d_f` its horizontal differential.
 * `CategoryTheory.SimplicialObject.alternatingFaceMapComplexSingularCochainsIsoOp`: the comparison
   with the bicomplex in the opposite category.
-* `CategoryTheory.SimplicialObject.singularCohomologyModule`: the cosimplicial module
-  `s ↦ Hᵗ(X_s; M)`.
 * `CategoryTheory.SimplicialObject.cohomologyEquivPageTwo`: the second page of the filtration by the
   simplicial degree.
 
@@ -134,12 +133,6 @@ lemma alternatingFaceMapComplexSingularCochainsIsoOp_inv_f_f (s t : ℕ) :
   (rfl)
 
 /-! ### The second page -/
-
-/-- The cosimplicial module `s ↦ Hᵗ(X_s; M)` of the cohomology of a simplicial space. -/
-abbrev singularCohomologyModule {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
-    (X : SimplicialObject TopCat.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C) (t : ℕ) :
-    CosimplicialObject (ModuleCat.{v} k) :=
-  X.rightOp ⋙ TauCeti.singularCohomologyFunctor R k M t
 
 section SecondPage
 

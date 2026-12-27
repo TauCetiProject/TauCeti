@@ -217,8 +217,9 @@ lemma eqToHom_cochainComplex_eq_f_cupCochain (p q n : ℕ) (h : p + q = n)
     (a : (cochainComplex L).X p) (b : (cochainComplex K).X q) :
     ((eqToHom (cochainComplex_eq P)).f n).hom (cupCochain μ p q n h a b) =
       (cochainsCupPairing μ).cupBilin p q n h (((eqToHom (cochainComplex_eq L)).f p).hom a)
-        (((eqToHom (cochainComplex_eq K)).f q).hom b) :=
-  eqToHom_cochainComplex_eq_f_symm_apply P n _
+        (((eqToHom (cochainComplex_eq K)).f q).hom b) := by
+  simp only [cupCochain, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply]
+  exact eqToHom_cochainComplex_eq_f_symm_apply P n _
 
 /-- **The cup product on a simplex**: the value of `a ⌣ b` on a singular `n`-simplex `σ` pairs the
 value of `a` on the front `p`-face of `σ` with the value of `b` on its back `q`-face, both

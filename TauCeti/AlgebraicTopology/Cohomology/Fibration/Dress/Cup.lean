@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CupPairing
-public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.DoubleComplex
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.SpectralSequence
 public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Cup
 
 /-!
@@ -60,7 +60,6 @@ products of cosimplicial modules use the tensor product of modules in a single u
 * `TopCat.Hom.simplexLiftsPairing`: the cup product of these bicomplexes.
 * `TopCat.Hom.simplexLiftsTotalπ_total`: the quasi-isomorphism is multiplicative on cochains.
 * `TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`: it is multiplicative on cohomology.
-* `TauCeti.TopCat.cohomologyEquivPageTwo`: the second page for a Serre fibration.
 * `TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`: the product on it is, up
   to sign, the cup product with local coefficients.
 
@@ -198,41 +197,14 @@ end Cup
 
 end TopCat.Hom
 
-/-! ### The second page for a Serre fibration -/
+/-! ### The product on the second page for a Serre fibration -/
 
 namespace TauCeti.TopCat
 
 open LocalCoefficientSystem
 
 variable {E B : TopCat.{w}} {p : E ⟶ B} (hp : serreFibrations p) {A : Type w} [CommRing A]
-
-section Page
-
-variable (R : ModuleCat.{w} A) (k : Type w) [CommRing k] [Linear k (ModuleCat.{w} A)]
-  (M : ModuleCat.{w} A)
-
-/-- **The second page for a Serre fibration.** The second page of the filtration of the bicomplex
-`Cᵗ(simplexLifts p s; M)` by the simplicial degree is the cohomology of the base with values in the
-local system of the cohomology of the fibres: `Hˢ(B; Hᵗ(F; M)) ≅ E₂^{s,s+t}`. -/
-def cohomologyEquivPageTwo (s t n : ℕ) (h : s + t = n) :
-    cohomology (serreFiberCohomologyLocalSystem hp R k M t) s ≃ₗ[k]
-      (p.simplexLiftsBicomplex R k M).totalColumnFiltration.page 2 s n :=
-  (cohomologyIsoSimplexLifts hp R k M t s).toLinearEquiv ≪≫ₗ
-    p.simplexLifts.cohomologyEquivPageTwo R k M s t n h
-
-/-- The identification of the second page is that of the simplicial space of lifts, after the
-isomorphism `TauCeti.TopCat.cohomologyIsoSimplexLifts` from the cohomology of the base to the
-cohomology of the cosimplicial module `s ↦ Hᵗ(simplexLifts p s; M)`. -/
-lemma cohomologyEquivPageTwo_apply (s t n : ℕ) (h : s + t = n)
-    (x : cohomology (serreFiberCohomologyLocalSystem hp R k M t) s) :
-    cohomologyEquivPageTwo hp R k M s t n h x =
-      p.simplexLifts.cohomologyEquivPageTwo R k M s t n h
-        ((cohomologyIsoSimplexLifts hp R k M t s).hom x) :=
-  (rfl)
-
-end Page
-
-variable {R S T M N P : ModuleCat.{w} A} (k : Type w) [CommRing k] [Linear k (ModuleCat.{w} A)]
+  {R S T M N P : ModuleCat.{w} A} (k : Type w) [CommRing k] [Linear k (ModuleCat.{w} A)]
   [MonoidalLinear k (ModuleCat.{w} A)] (v : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ P)
 
 /-- **The product on the second page for a Serre fibration.** Under
