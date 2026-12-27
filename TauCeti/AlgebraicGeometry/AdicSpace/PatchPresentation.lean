@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import TauCeti.Topology.Spectral.ProConstructible
 import TauCeti.Topology.Spectral.PatchCriterion
@@ -42,6 +43,9 @@ side (`isProConstructible_val_preimage_setOfPred_forall_vle_one`), not by restri
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.cardinalMk_le_two_power` : `Spv A` has at most `2 ^ (#A * #A)` points,
+  since the table determines the point; for infinite `A` this is `2 ^ #A`
+  (`TauCeti.ValuationSpectrum.cardinalMk_le_two_power_of_infinite`).
 * `TauCeti.ValuationSpectrum.isClosedEmbedding_toPatch` : The table is a closed embedding
   of the witness topology into the product.
 * `TauCeti.ValuationSpectrum.compactSpace_patchTopology` : The witness topology is compact.
@@ -55,6 +59,12 @@ side (`isProConstructible_val_preimage_setOfPred_forall_vle_one`), not by restri
   shape of the sub-unit condition of `Spa (A, A⁺)`; the `Spv (A, IA)` statement that Wedhorn's
   Theorem 7.35 consumes is `isProConstructible_val_preimage_setOfPred_forall_vle_one`
   (`SpvOfIdeal/Spectral.lean`), proved there since the inclusion is not spectral.
+
+## References
+
+* T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Proposition 4.7, Theorem 4.9.
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §4, proof of Proposition 4.4, for
+  the bound on the number of points.
 
 ## Provenance
 
@@ -89,6 +99,18 @@ lemma toPatch_eq_true_iff (v : Spv A) (p : A × A) :
 /-- The relation table determines the point: `toPatch` is injective. -/
 lemma toPatch_injective : Function.Injective (toPatch (A := A)) := fun _ _ h ↦
   ext' fun x y ↦ decide_eq_decide.mp (congrFun h (x, y))
+
+open scoped Cardinal in
+/-- A point of `Spv A` is determined by its relation table on `A × A`, so `Spv A` has at most
+`2 ^ (#A * #A)` points. -/
+theorem cardinalMk_le_two_power (A : Type*) [CommRing A] : #(Spv A) ≤ 2 ^ (#A * #A) := by
+  simpa using Cardinal.mk_le_of_injective (toPatch_injective (A := A))
+
+open scoped Cardinal in
+/-- Over an infinite ring `A`, the valuation spectrum has at most `2 ^ #A` points. -/
+theorem cardinalMk_le_two_power_of_infinite (A : Type*) [CommRing A] [Infinite A] :
+    #(Spv A) ≤ 2 ^ #A := by
+  simpa only [Cardinal.mul_eq_self (Cardinal.aleph0_le_mk A)] using cardinalMk_le_two_power A
 
 /-- The compact witness topology on `Spv A`: the topology induced from the product
 `(A × A) → Bool` of discrete factors along the relation table. -/
