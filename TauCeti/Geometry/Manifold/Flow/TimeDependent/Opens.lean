@@ -97,6 +97,7 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {s t : ℝ} {y : U}
 include hX
 
+omit [BoundarylessManifold I M] in
 /-- **The flow of a restriction to an open submanifold is the ambient flow.** If the flow of the
 restriction of `X` to an open submanifold `U` runs from `(s, y)` up to time `t`, then so does the
 flow of `X`, and the two flows agree at time `t`. -/

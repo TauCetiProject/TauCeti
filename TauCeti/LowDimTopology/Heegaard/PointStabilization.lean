@@ -86,7 +86,7 @@ complementary classes of `H₂(Y; ℤ)` are not singled out here.
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
   (multipointed diagrams of `Y` as singly pointed diagrams of `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`,
   and the twisted coefficients in `𝔽[H₂]`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander

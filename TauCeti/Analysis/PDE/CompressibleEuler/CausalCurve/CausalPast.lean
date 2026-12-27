@@ -153,7 +153,7 @@ theorem futureDomainOfDependence_inter_subset (h : D' ⊆ D)
         hy.apply_fst⟩)
   exact ⟨t, ht, htS, hx.mem t ht⟩
 
-/-! ### Dependence on a subset of the initial slice -/
+/-! ### Compactness and upper semicontinuity -/
 
 /-- **Limits of points of causal pasts for shrinking cones.** Let `κ = (c, v)` be a continuous cone
 field on a locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie

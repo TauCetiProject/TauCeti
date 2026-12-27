@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
@@ -23,15 +23,18 @@ import TauCeti.CategoryTheory.Subfunctor.Pullback
 /-!
 # Nonspecial divisors in the relative Picard fppf sheaf
 
-For a smooth proper geometrically connected curve over a field, the nonspecial divisors of
+For a smooth proper geometrically connected curve over a field, the rank-one nonspecial divisors of
 degree the genus form an open chart of the Picard fppf sheaf. This requires neither a rational
-point nor a representing scheme for the Picard sheaf. A local line-bundle representative detects
-the rank-one nonspecial locus; the local loci agree on overlaps and commute with base change.
+point nor a representing scheme for the Picard sheaf. The effective divisors of degree the genus
+are given by an arbitrary scheme representing them, such as the Hilbert scheme
+(`relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert`). A local line-bundle
+representative detects the rank-one nonspecial locus; the local loci agree on overlaps and commute
+with base change.
 
-`exists_isPullback_nonspecialAbelMap` represents the inverse image of the chart along any
-section by this open. `isPullback_nonspecialDivisorSchemeι` identifies the pullback along the
-Abel morphism on the Hilbert scheme with its existing nonspecial open subscheme.
-`isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree` realizes
+`exists_isPullback_rankOneNonspecialAbelMap` represents the inverse image of the chart along any
+section by this open. `isPullback_rankOneNonspecialDivisorSchemeι` identifies the pullback along the
+Abel morphism on the scheme of effective divisors with its rank-one nonspecial open subscheme.
+`isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree` realizes
 this chart in the represented degree-genus Picard component.
 
 ## References
@@ -55,66 +58,69 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))] {D : Over (Spec (.of k))}
+  (rD : (relativeEffectiveCartierDegreeSubfunctor
+    (X ↘ Spec (.of k)) (X.genus k)).toFunctor.RepresentableBy D)
 
 local notation "f" => (X ↘ Spec (CommRingCat.of k))
 
-/-- Distinct maps to the nonspecial Hilbert chart remain distinct in the Picard fppf sheaf,
+/-- Distinct maps to the rank-one nonspecial chart remain distinct in the Picard fppf sheaf,
 without assuming a rational point on the curve. -/
-theorem relativePicardToFppfSheafOfMul_map_nonspecialDivisorClass_injective
+theorem relativePicardToFppfSheafOfMul_map_rankOneNonspecialDivisorClass_injective
     (T : Over (Spec (.of k))) :
-    Function.Injective fun a : T ⟶ nonspecialDivisorScheme k X ↦
+    Function.Injective fun a : T ⟶ rankOneNonspecialDivisorScheme rD ↦
       (relativePicardToFppfSheafOfMul f).app (op T)
-        ((relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X)) := by
+        ((relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD)) := by
   intro a b hab
   obtain ⟨R, hR, h⟩ := exists_covering_of_relativePicardToFppfSheafOfMul_app_eq f hab
   have hs := GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable
-    (J := Scheme.fppfTopology.over (Spec (.of k))) (yoneda.obj (nonspecialDivisorScheme k X))
+    (J := Scheme.fppfTopology.over (Spec (.of k))) (yoneda.obj (rankOneNonspecialDivisorScheme rD))
   refine (hs.isSeparated _ hR).ext (t₁ := a) (t₂ := b) ?_
   intro U g hg
   simp only [yoneda_obj_map, Quiver.Hom.unop_op, TypeCat.ofHom_apply]
-  apply map_nonspecialDivisorClass_injective k X U
+  apply map_rankOneNonspecialDivisorClass_injective rD rfl U
   simpa only [op_comp, Functor.map_comp, CommGrpCat.comp_apply] using h g hg
 
 /-- The Abel morphism from the nonspecial chart to the sheaf of relative Picard classes. -/
-noncomputable def nonspecialAbelMap :
-    yoneda.obj (nonspecialDivisorScheme k X) ⋙ uliftFunctor.{u + 1} ⟶
+noncomputable def rankOneNonspecialAbelMap :
+    yoneda.obj (rankOneNonspecialDivisorScheme rD) ⋙ uliftFunctor.{u + 1} ⟶
     (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
-  uliftYonedaEquiv.symm ((relativePicardToFppfSheafOfMul f).app _ (nonspecialDivisorClass k X))
+  uliftYonedaEquiv.symm
+    ((relativePicardToFppfSheafOfMul f).app _ (rankOneNonspecialDivisorClass rD))
 
 /-- The nonspecial Abel map gives the fppf image of the pulled-back universal divisor class. -/
 -- Evaluate the chart before simplifying the coerced functor application.
 @[simp↓]
-theorem nonspecialAbelMap_app_apply {T : Over (Spec (.of k))}
-    (a : T ⟶ nonspecialDivisorScheme k X) :
-    (nonspecialAbelMap k X).app (op T) (ULift.up a) =
+theorem rankOneNonspecialAbelMap_app_apply {T : Over (Spec (.of k))}
+    (a : T ⟶ rankOneNonspecialDivisorScheme rD) :
+    (rankOneNonspecialAbelMap rD).app (op T) (ULift.up a) =
       (relativePicardToFppfSheafOfMul f).app (op T)
-        ((relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X)) := by
-  rw [nonspecialAbelMap, uliftYonedaEquiv_symm_apply_app]
+        ((relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD)) := by
+  rw [rankOneNonspecialAbelMap, uliftYonedaEquiv_symm_apply_app]
   -- Yoneda evaluation uses the underlying map of sheaf sections.
   change (relativePicardFppfSheaf f).obj.map a.op _ = _
   rw [relativePicardToFppfSheafOfMul_app_map]
 
-instance : Mono (nonspecialAbelMap k X) := by
+instance : Mono (rankOneNonspecialAbelMap rD) := by
   rw [NatTrans.mono_iff_mono_app]
   rintro ⟨T⟩
   rw [mono_iff_injective]
   rintro ⟨a⟩ ⟨b⟩ h
   apply congrArg ULift.up
-  apply relativePicardToFppfSheafOfMul_map_nonspecialDivisorClass_injective k X T
-  rwa [nonspecialAbelMap_app_apply, nonspecialAbelMap_app_apply] at h
+  apply relativePicardToFppfSheafOfMul_map_rankOneNonspecialDivisorClass_injective rD T
+  rwa [rankOneNonspecialAbelMap_app_apply, rankOneNonspecialAbelMap_app_apply] at h
 
 /-- A Picard section admitting nonspecial divisors fppf locally comes from a global divisor.
 The Abel image of the chart needs no further sheafification. -/
-theorem range_nonspecialAbelMap_eq_sheafify :
-    Subfunctor.range (nonspecialAbelMap k X) =
-      (Subfunctor.range (nonspecialAbelMap k X)).sheafify
+theorem range_rankOneNonspecialAbelMap_eq_sheafify :
+    Subfunctor.range (rankOneNonspecialAbelMap rD) =
+      (Subfunctor.range (rankOneNonspecialAbelMap rD)).sheafify
         (Scheme.fppfTopology.over (Spec (.of k))) := by
   have hs := (relativePicardFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat)
   apply Subfunctor.eq_sheafify _ hs
-  apply Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange (nonspecialAbelMap k X)))
+  apply Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange (rankOneNonspecialAbelMap rD)))
   exact GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _
 
 section Locus
@@ -221,16 +227,16 @@ theorem isOpen_relativePicardFppfRankOneNonspecialLocus {T : Over (Spec (.of k))
 
 /-- A Picard section is represented by a nonspecial divisor precisely when its rank-one
 nonspecial locus is the entire test scheme. -/
-theorem mem_range_nonspecialAbelMap_iff {T : Over (Spec (.of k))}
+theorem mem_range_rankOneNonspecialAbelMap_iff {T : Over (Spec (.of k))}
     (x : (relativePicardFppfSheaf f).obj.obj (op T)) :
-    x ∈ (Subfunctor.range (nonspecialAbelMap k X)).obj (op T) ↔
+    x ∈ (Subfunctor.range (rankOneNonspecialAbelMap rD)).obj (op T) ↔
       relativePicardFppfRankOneNonspecialLocus f x = Set.univ := by
   constructor
   · rintro ⟨⟨a⟩, rfl⟩
-    rw [nonspecialAbelMap_app_apply, relativePicardFppfRankOneNonspecialLocus_app]
+    rw [rankOneNonspecialAbelMap_app_apply, relativePicardFppfRankOneNonspecialLocus_app]
     simp
   · intro h
-    rw [range_nonspecialAbelMap_eq_sheafify k X]
+    rw [range_rankOneNonspecialAbelMap_eq_sheafify rD]
     have hc := Presheaf.imageSieve_mem (Scheme.fppfTopology.over (Spec (.of k)))
       (relativePicardToFppfSheaf f) x
     refine (Scheme.fppfTopology.over (Spec (.of k))).superset_covering ?_ hc
@@ -240,40 +246,41 @@ theorem mem_range_nonspecialAbelMap_iff {T : Over (Spec (.of k))}
     have hL := (relativePicardToFppfSheafOfMul_app_mk f L).trans hz
     have he := preimage_relativePicardFppfRankOneNonspecialLocus f g x (QuotientGroup.mk L) hL
     rw [h, Set.preimage_univ] at he
-    obtain ⟨a, ha⟩ := exists_map_nonspecialDivisorClass_eq k X he.symm
+    obtain ⟨a, ha⟩ := exists_map_rankOneNonspecialDivisorClass_eq rD rfl he.symm
     refine ⟨ULift.up a, ?_⟩
-    rw [nonspecialAbelMap_app_apply, ha]
+    rw [rankOneNonspecialAbelMap_app_apply, ha]
     exact hL
 
 /-- The inverse image of the nonspecial Abel chart by any fppf Picard section is open,
 as tested by all maps from schemes over the ground field. -/
-theorem exists_opens_nonspecialAbelMap {T : Over (Spec (.of k))}
+theorem exists_opens_rankOneNonspecialAbelMap {T : Over (Spec (.of k))}
     (x : (relativePicardFppfSheaf f).obj.obj (op T)) :
     ∃ V : T.left.Opens, ∀ (W : Over (Spec (.of k))) (g : W ⟶ T),
-      (∃ a : W ⟶ nonspecialDivisorScheme k X,
+      (∃ a : W ⟶ rankOneNonspecialDivisorScheme rD,
         (relativePicardFppfSheaf f).obj.map g.op x =
-          (nonspecialAbelMap k X).app (op W) (ULift.up a)) ↔ Set.range g.left ⊆ V := by
-  refine ⟨⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus k X x⟩, fun W g ↦ ?_⟩
-  have he := mem_range_nonspecialAbelMap_iff k X ((relativePicardFppfSheaf f).obj.map g.op x)
+          (rankOneNonspecialAbelMap rD).app (op W) (ULift.up a)) ↔ Set.range g.left ⊆ V := by
+  refine ⟨⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus x⟩, fun W g ↦ ?_⟩
+  have he := mem_range_rankOneNonspecialAbelMap_iff rD ((relativePicardFppfSheaf f).obj.map g.op x)
   rw [relativePicardFppfRankOneNonspecialLocus_map f g x, Set.preimage_eq_univ_iff] at he
   exact Iff.trans ⟨fun ⟨a, ha⟩ ↦ ⟨ULift.up a, ha.symm⟩, fun ⟨⟨a⟩, ha⟩ ↦ ⟨a, ha.symm⟩⟩ he
 
 /-- The scheme cut out on a test scheme by a section of the Picard sheaf and the nonspecial Abel
 chart is the open subscheme on the rank-one nonspecial locus. -/
-theorem exists_isPullback_nonspecialAbelMap {T : Over (Spec (.of k))}
+theorem exists_isPullback_rankOneNonspecialAbelMap {T : Over (Spec (.of k))}
     (x : (relativePicardFppfSheaf f).obj.obj (op T)) :
-    ∃ (U : Over (Spec (.of k))) (i : U ⟶ T) (b : U ⟶ nonspecialDivisorScheme k X),
+    ∃ (U : Over (Spec (.of k))) (i : U ⟶ T) (b : U ⟶ rankOneNonspecialDivisorScheme rD),
       IsOpenImmersion i.left ∧ Set.range i.left = relativePicardFppfRankOneNonspecialLocus f x ∧
       IsPullback (uliftYoneda.{u + 1}.map i) (uliftYoneda.{u + 1}.map b)
         ((uliftYonedaEquiv.{u + 1} (F := (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
           (X := T)).symm x)
-          (nonspecialAbelMap k X) := by
-  let V : T.left.Opens := ⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus k X x⟩
+          (rankOneNonspecialAbelMap rD) := by
+  let V : T.left.Opens := ⟨_, isOpen_relativePicardFppfRankOneNonspecialLocus x⟩
   let U := Over.mk (V.ι ≫ T.hom)
   let i : U ⟶ T := Over.homMk V.ι rfl
   have hr : Set.range i.left = relativePicardFppfRankOneNonspecialLocus f x := V.range_ι
-  have hi := (mem_range_nonspecialAbelMap_iff k X ((relativePicardFppfSheaf f).obj.map i.op x)).mpr
-    (by rw [relativePicardFppfRankOneNonspecialLocus_map f i, Set.preimage_eq_univ_iff, hr])
+  have hi := (mem_range_rankOneNonspecialAbelMap_iff rD
+    ((relativePicardFppfSheaf f).obj.map i.op x)).mpr (by
+      rw [relativePicardFppfRankOneNonspecialLocus_map f i, Set.preimage_eq_univ_iff, hr])
   obtain ⟨⟨b⟩, hb⟩ := hi
   let φ := (uliftYonedaEquiv.{u + 1} (F := (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
     (X := T)).symm x
@@ -283,7 +290,8 @@ theorem exists_isPullback_nonspecialAbelMap {T : Over (Spec (.of k))}
     -- The forgetful composite acts by the underlying map of sheaf sections.
     rw [uliftYonedaEquiv_symm_apply_app]
     rfl
-  have hw : uliftYoneda.{u + 1}.map i ≫ φ = uliftYoneda.{u + 1}.map b ≫ nonspecialAbelMap k X := by
+  have hw : uliftYoneda.{u + 1}.map i ≫ φ =
+      uliftYoneda.{u + 1}.map b ≫ rankOneNonspecialAbelMap rD := by
     apply uliftYonedaEquiv.injective
     rw [uliftYonedaEquiv_comp, uliftYonedaEquiv_comp, uliftYonedaEquiv_uliftYoneda_map,
       uliftYonedaEquiv_uliftYoneda_map, hφ]
@@ -291,9 +299,9 @@ theorem exists_isPullback_nonspecialAbelMap {T : Over (Spec (.of k))}
   have hiOpen : IsOpenImmersion i.left := inferInstanceAs (IsOpenImmersion V.ι)
   refine ⟨U, i, b, hiOpen, hr, ?_⟩
   refine (NatTrans.isPullback_of_preimage_range (uliftYoneda.map b) (uliftYoneda.map i)
-    (nonspecialAbelMap k X) φ hw.symm ?_).flip
+    (rankOneNonspecialAbelMap rD) φ hw.symm ?_).flip
   ext ⟨W⟩ ⟨a⟩
-  rw [Subfunctor.preimage_obj, Set.mem_preimage, hφ, mem_range_nonspecialAbelMap_iff,
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, hφ, mem_range_rankOneNonspecialAbelMap_iff,
     relativePicardFppfRankOneNonspecialLocus_map f a, Set.preimage_eq_univ_iff, ← hr]
   constructor
   · intro ha
@@ -304,89 +312,85 @@ theorem exists_isPullback_nonspecialAbelMap {T : Over (Spec (.of k))}
     rw [← ha]
     exact Scheme.Hom.range_comp_subset_range c.left i.left
 
-section Hilbert
-
-attribute [local instance] isRepresentable_hilbertFunctor_curve
-
-local notation "D₀" => relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)
+section AbelMorphism
 
 /-- For a family of degree-genus divisors, equality in the Picard sheaf with the Abel class of a
-nonspecial family forces equality of the families in the Hilbert scheme. -/
-theorem representedAbelMapOfDegree_app_eq_nonspecialAbelMap_app_iff {T : Over (Spec (.of k))}
-    (a : T ⟶ (hilbertFunctor f (X.genus k)).reprX) (b : T ⟶ nonspecialDivisorScheme k X) :
-    (representedAbelMapOfDegree f D₀).app (op T) (ULift.up a) =
-      (nonspecialAbelMap k X).app (op T) (ULift.up b) ↔
-      a = b ≫ nonspecialDivisorSchemeι k X := by
-  let z := (abelMap f).app (op (hilbertFunctor f (X.genus k)).reprX)
-    (ULift.up ((D₀).homEquiv (𝟙 _)).val)
-  have hz (a : T ⟶ (hilbertFunctor f (X.genus k)).reprX) : (relativePicardPresheaf f).map a.op z =
-      (abelMap f).app (op T) (ULift.up ((D₀).homEquiv a).val) :=
-    relativePicardPresheaf_map_abelMap_homEquiv_id f D₀ a
-  rw [representedAbelMapOfDegree_app_apply, nonspecialAbelMap_app_apply, ← hz a]
+nonspecial family forces equality of the classifying morphisms. -/
+theorem representedAbelMapOfDegree_app_eq_rankOneNonspecialAbelMap_app_iff {T : Over (Spec (.of k))}
+    (a : T ⟶ D) (b : T ⟶ rankOneNonspecialDivisorScheme rD) :
+    (representedAbelMapOfDegree f rD).app (op T) (ULift.up a) =
+      (rankOneNonspecialAbelMap rD).app (op T) (ULift.up b) ↔
+      a = b ≫ rankOneNonspecialDivisorSchemeι rD := by
+  let z := (abelMap f).app (op D) (ULift.up (rD.homEquiv (𝟙 _)).val)
+  have hz (a : T ⟶ D) : (relativePicardPresheaf f).map a.op z =
+      (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) :=
+    relativePicardPresheaf_map_abelMap_homEquiv_id f rD a
+  rw [representedAbelMapOfDegree_app_apply, rankOneNonspecialAbelMap_app_apply, ← hz a]
   constructor
   · intro h
     have hl : relativePicardRankOneNonspecialLocus f ((relativePicardPresheaf f).map a.op z) =
         Set.univ := (locus_eq_of_image_eq f h).trans (by simp)
-    obtain ⟨c, hc⟩ := exists_map_nonspecialDivisorClass_eq k X hl
-    have hcb := relativePicardToFppfSheafOfMul_map_nonspecialDivisorClass_injective k X T
+    obtain ⟨c, hc⟩ := exists_map_rankOneNonspecialDivisorClass_eq rD rfl hl
+    have hcb := relativePicardToFppfSheafOfMul_map_rankOneNonspecialDivisorClass_injective rD T
       ((congrArg ((relativePicardToFppfSheafOfMul f).app (op T)) hc).trans h)
-    have ha := (D₀).homEquiv.injective
+    have ha := rD.homEquiv.injective
       ((existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hl).unique
-        (hz a).symm ((map_nonspecialDivisorClass_eq_abelMap k X c).symm.trans hc))
-    exact ha.trans (congrArg (· ≫ nonspecialDivisorSchemeι k X) hcb)
+        (hz a).symm ((map_rankOneNonspecialDivisorClass_eq_abelMap rD c).symm.trans hc))
+    exact ha.trans (congrArg (· ≫ rankOneNonspecialDivisorSchemeι rD) hcb)
   · rintro rfl
-    rw [hz, map_nonspecialDivisorClass_eq_abelMap]
+    rw [hz, map_rankOneNonspecialDivisorClass_eq_abelMap]
 
-/-- The inverse image of the nonspecial Abel chart along the Hilbert Abel morphism is precisely
-the open Hilbert subscheme of nonspecial divisors, over any field and as functors on all tests. -/
-theorem isPullback_nonspecialDivisorSchemeι :
-    IsPullback (uliftYoneda.{u + 1}.map (nonspecialDivisorSchemeι k X)) (𝟙 _)
-      (representedAbelMapOfDegree f D₀) (nonspecialAbelMap k X) := by
-  have := Over.mono_of_mono_left (nonspecialDivisorSchemeι k X)
+/-- The inverse image of the nonspecial Abel chart along the represented Abel map is precisely
+the open subscheme of rank-one nonspecial divisors, over any field and as functors on all tests. -/
+theorem isPullback_rankOneNonspecialDivisorSchemeι :
+    IsPullback (uliftYoneda.{u + 1}.map (rankOneNonspecialDivisorSchemeι rD)) (𝟙 _)
+      (representedAbelMapOfDegree f rD) (rankOneNonspecialAbelMap rD) := by
+  have := Over.mono_of_mono_left (rankOneNonspecialDivisorSchemeι rD)
   refine (NatTrans.isPullback_of_preimage_range (𝟙 _)
-    (uliftYoneda.map (nonspecialDivisorSchemeι k X)) (nonspecialAbelMap k X)
-    (representedAbelMapOfDegree f D₀) ?_ ?_).flip
+    (uliftYoneda.map (rankOneNonspecialDivisorSchemeι rD)) (rankOneNonspecialAbelMap rD)
+    (representedAbelMapOfDegree f rD) ?_ ?_).flip
   · ext W b
-    exact ((representedAbelMapOfDegree_app_eq_nonspecialAbelMap_app_iff k X _ b.down).mpr rfl).symm
+    exact ((representedAbelMapOfDegree_app_eq_rankOneNonspecialAbelMap_app_iff rD _
+      b.down).mpr rfl).symm
   · ext W ⟨a⟩
     constructor
     · rintro ⟨⟨b⟩, h⟩
-      have he := (representedAbelMapOfDegree_app_eq_nonspecialAbelMap_app_iff k X a b).mp h.symm
+      have he :=
+        (representedAbelMapOfDegree_app_eq_rankOneNonspecialAbelMap_app_iff rD a b).mp h.symm
       exact ⟨ULift.up b, congrArg ULift.up he.symm⟩
     · rintro ⟨⟨b⟩, h⟩
-      have he : b ≫ nonspecialDivisorSchemeι k X = a := congrArg ULift.down h
+      have he : b ≫ rankOneNonspecialDivisorSchemeι rD = a := congrArg ULift.down h
       exact ⟨ULift.up b,
-        ((representedAbelMapOfDegree_app_eq_nonspecialAbelMap_app_iff k X a b).mpr he.symm).symm⟩
+        ((representedAbelMapOfDegree_app_eq_rankOneNonspecialAbelMap_app_iff rD a
+          b).mpr he.symm).symm⟩
 
 /-- Restricting the represented Abel map of degree the genus to the nonspecial locus gives
 an open immersion into the degree-genus Picard component, over any field. -/
-theorem isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree
+theorem isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree
     {P : Over (Spec (.of k))}
     (r : (relativePicardDegreeFppfSubfunctor f (X.genus k)).toFunctor.RepresentableBy P) :
-    IsOpenImmersion ((nonspecialDivisorSchemeι k X) ≫ abelMorphismOfDegree f
-      (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)) r).left := by
-  let B := abelMorphismOfDegree f
-    (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)) r
-  let a := nonspecialDivisorSchemeι k X ≫ B
+    IsOpenImmersion (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree f rD r).left := by
+  let B := abelMorphismOfDegree f rD r
+  let a := rankOneNonspecialDivisorSchemeι rD ≫ B
   let ζ := r.homEquiv a
-  have he (W : Over (Spec (.of k))) (c : W ⟶ nonspecialDivisorScheme k X) :
+  have he (W : Over (Spec (.of k))) (c : W ⟶ rankOneNonspecialDivisorScheme rD) :
       ((relativePicardDegreeFppfSubfunctor f (X.genus k)).toFunctor.map c.op ζ).val =
-        (nonspecialAbelMap k X).app (op W) (ULift.up c) := by
-    rw [← r.homEquiv_comp, show c ≫ a = (c ≫ nonspecialDivisorSchemeι k X) ≫ B from
-      (Category.assoc c (nonspecialDivisorSchemeι k X) B).symm,
+        (rankOneNonspecialAbelMap rD).app (op W) (ULift.up c) := by
+    rw [← r.homEquiv_comp, show c ≫ a = (c ≫ rankOneNonspecialDivisorSchemeι rD) ≫ B from
+      (Category.assoc c (rankOneNonspecialDivisorSchemeι rD) B).symm,
       homEquiv_comp_abelMorphismOfDegree_val]
-    exact (representedAbelMapOfDegree_app_eq_nonspecialAbelMap_app_iff k X _ c).mpr rfl
+    exact (representedAbelMapOfDegree_app_eq_rankOneNonspecialAbelMap_app_iff rD _ c).mpr rfl
   have h := Scheme.LocalRepresentability.isOpenImmersion_of_chart r ζ
     (fun {_} _ c d h ↦ congrArg ULift.down <|
-      (mono_iff_injective ((nonspecialAbelMap k X).app _)).mp inferInstance <|
+      (mono_iff_injective ((rankOneNonspecialAbelMap rD).app _)).mp inferInstance <|
         (he _ c).symm.trans ((congrArg Subtype.val h).trans (he _ d)))
-    (fun T _ x ↦ (exists_opens_nonspecialAbelMap k X x.val).imp fun _ h W _ g ↦ by
+    (fun T _ x ↦ (exists_opens_rankOneNonspecialAbelMap rD x.val).imp fun _ h W _ g ↦ by
       rw [← h W g]
       exact exists_congr fun c ↦ by
         rw [← he W c]
         exact Subtype.ext_iff)
   simpa only [ζ, Equiv.symm_apply_apply] using h
 
-end Hilbert
+end AbelMorphism
 
 end TauCeti.AlgebraicGeometry
