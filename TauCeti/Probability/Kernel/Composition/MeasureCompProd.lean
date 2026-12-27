@@ -44,6 +44,10 @@ kernel masses of the vertical sections.
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
+* `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
+  over a point `a` of the base has mass `μ {a}` times the `κ a`-mass of the section of `T` at `a`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter`
+  gives the scaling factor `ν {j} / μ {j}` for real masses over `j` when `ν ≪ μ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
@@ -63,6 +67,9 @@ kernel masses of the vertical sections.
 * `MeasureTheory.Measure.ae_compProd_of_ae_eq_dirac` — if `κ a = Measure.dirac (f a)` for
   `μ`-almost every `a` and `f` has countable range into a space with measurable singletons, then
   `μ ⊗ₘ κ`-almost every pair lies on the graph of `f`.
+* `MeasureTheory.Measure.map_prod_eq_map_compProd_of_eq_sum` — an independent draw from `ν` and a
+  noise of law `ρ`, updated jointly to `(g x, f (w, x))`, has the law `ρ.map g ⊗ₘ κ` if this holds
+  on finitely many pieces of `ρ` on which `g` is constant.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -267,6 +274,30 @@ theorem restrict_singleton_compProd (μ : Measure W) (a : W)
     μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
   rw [restrict_singleton, compProd_smul_left, dirac_compProd]
 
+/-- The part of an arbitrary set `T` in the fibre over a point `a` has mass `μ {a}` times the mass
+of the section of `T` at `a` under the row `κ a`. No measurability of `T` is needed. -/
+theorem compProd_apply_preimage_fst_singleton_inter [MeasurableSingletonClass W]
+    (μ : Measure W) [SFinite μ] (κ : Kernel W Z) [IsSFiniteKernel κ] (a : W) (T : Set (W × Z)) :
+    (μ ⊗ₘ κ) (Prod.fst ⁻¹' {a} ∩ T) = μ {a} * (κ a).map (Prod.mk a) T := by
+  rw [Set.inter_comm, ← restrict_apply' (measurable_fst (measurableSet_singleton a)),
+    ← Set.prod_univ, ← compProd_restrict_left μ κ (measurableSet_singleton a),
+    restrict_singleton_compProd, smul_apply, smul_eq_mul]
+
+/-- If `ν ≪ μ`, changing the base from `μ` to `ν` multiplies the real mass of the part of
+any set `T` over `j` by the ratio of the singleton masses. -/
+theorem AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter
+    [MeasurableSingletonClass W] {μ ν : Measure W} [SigmaFinite μ] [SFinite ν] {κ : Kernel W Z}
+    (hac : ν ≪ μ) (j : W) (T : Set (W × Z)) :
+    (ν ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) =
+      ν.real {j} / μ.real {j} * (μ ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
+  simp only [measureReal_def, compProd_apply_preimage_fst_singleton_inter, ENNReal.toReal_mul]
+  rcases eq_or_ne (μ {j}) 0 with h | h
+  · simp [hac h, h]
+  · field_simp [ENNReal.toReal_ne_zero.mpr ⟨h, measure_singleton_lt_top.ne⟩]
+
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.
 This generalizes the product-measure identity `map_fst_restrict_prod_eq_withDensity` to
@@ -336,6 +367,37 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
     simp [Set.indicator_eq_one_iff_mem]
   filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
   exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
+
+/-- **Checking a conditional law one piece of the noise at a time.** Let `w` have law `ν` and let
+the noise `x` have law `ρ`, independently. Split `ρ` into finitely many pieces, on each of which
+`g x` is almost surely constant. If on each piece the law of `f (w, x)` is the row of `κ` at that
+constant, up to the mass of the piece, then `κ` is the conditional law of `f (w, x)` given
+`g x`. -/
+theorem map_prod_eq_map_compProd_of_eq_sum {X J : Type*} [MeasurableSpace X] {ν : Measure W}
+    {ρ : Measure X} {s : Finset J} {η : J → Measure X} (hη : ∀ j ∈ s, SFinite (η j))
+    {g : X → Y} {f : W × X → Z} {κ : Kernel Y Z} [IsSFiniteKernel κ] {e : J → Y}
+    (hg : Measurable g) (hf : Measurable f) (hρ : ρ = ∑ j ∈ s, η j)
+    (he : ∀ j ∈ s, ∀ᵐ x ∂η j, g x = e j)
+    (hs : ∀ j ∈ s, (ν.prod (η j)).map f = η j Set.univ • κ (e j)) :
+    (ν.prod ρ).map (fun p ↦ (g p.2, f p)) = ρ.map g ⊗ₘ κ := by
+  have hF : Measurable fun p : W × X ↦ (g p.2, f p) := (hg.comp measurable_snd).prodMk hf
+  have (j : s) : SFinite (η j) := hη j j.property
+  -- On one piece `g` is the constant `e j`.
+  have hpiece (j : s) :
+      (ν.prod (η j)).map (fun p ↦ (g p.2, f p)) = (η j).map g ⊗ₘ κ := by
+    have hae : (fun p : W × X ↦ (g p.2, f p)) =ᵐ[ν.prod (η j)] Prod.mk (e j) ∘ f := by
+      filter_upwards [quasiMeasurePreserving_snd.ae (he j j.property)] with p hp
+      rw [hp, Function.comp_apply]
+    calc (ν.prod (η j)).map (fun p ↦ (g p.2, f p))
+        = ((ν.prod (η j)).map f).map (Prod.mk (e j)) := by
+          rw [map_congr hae, map_map measurable_prodMk_left hf]
+      _ = η j Set.univ • (κ (e j)).map (Prod.mk (e j)) := by
+          rw [hs j j.property, Measure.map_smul _ measurable_prodMk_left.aemeasurable]
+      _ = (η j).map g ⊗ₘ κ := by
+          rw [map_congr (he j j.property), map_const, compProd_smul_left, dirac_compProd]
+  rw [hρ, ← sum_coe_finset, prod_sum_right, map_sum hF.aemeasurable, map_sum hg.aemeasurable,
+    compProd_sum_left]
+  exact congrArg sum (funext hpiece)
 
 /-- Let `s` and `V` be measurable sets and `F` a measurable `ℝ≥0∞`-valued function of the first
 variable. If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of

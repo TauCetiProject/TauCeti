@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Logic.Equiv.PartialEquiv
 
+import Mathlib.Data.Set.Lattice.Disjoint
+import TauCeti.Logic.Equiv.Set
+
 /-!
 # Image transport, intertwining and plaques for partial equivalences
 
@@ -51,6 +54,8 @@ the second coordinate is constant.
   `PartialEquiv.pairwise_disjoint_plaque`, `PartialEquiv.iUnion_plaque` (plaques partition the
   source), `PartialEquiv.plaque_eq_of_target_eq_prod` (slices of a product target) and
   `PartialEquiv.image_plaque`.
+* `PartialEquiv.exists_equiv_of_eq_compl_iUnion`: an equivalence assembled from a complement
+  equivalence and partial equivalences on pairwise disjoint pieces.
 -/
 
 public section
@@ -58,6 +63,45 @@ public section
 namespace PartialEquiv
 
 variable {α β γ : Type*}
+
+open Function Set in
+/-- A partial equivalence between the complements of two disjoint unions extends to an
+equivalence if partial equivalences carry the corresponding pieces onto one another. -/
+theorem exists_equiv_of_eq_compl_iUnion {ι : Type*}
+    {K : ι → Set α} {L : ι → Set β} (e : PartialEquiv α β) (p : ι → PartialEquiv α β)
+    (hdisK : Pairwise (Disjoint on K)) (hdisL : Pairwise (Disjoint on L))
+    (hsource : e.source = (⋃ i, K i)ᶜ) (htarget : e.target = (⋃ i, L i)ᶜ)
+    (hsub : ∀ i, K i ⊆ (p i).source) (himage : ∀ i, p i '' K i = L i) :
+    ∃ f : α ≃ β, EqOn f e e.source ∧ ∀ i, EqOn f (p i) (K i) := by
+  classical
+  let q (i : ι) : K i ≃ L i :=
+    (((p i).injOn.mono (hsub i)).bijOn_image.equiv (p i)).trans (equivOfEq (himage i))
+  let qUnion : (⋃ i, K i) ≃ (⋃ i, L i) :=
+    (unionEqSigmaOfDisjoint hdisK).trans
+      ((Equiv.sigmaCongrRight q).trans (unionEqSigmaOfDisjoint hdisL).symm)
+  let qCompl : ↥((⋃ i, K i)ᶜ) ≃ ↥((⋃ i, L i)ᶜ) :=
+    (equivOfEq hsource.symm).trans (e.toEquiv.trans (equivOfEq htarget))
+  have hq (i : ι) (x : K i) : (q i x : β) = p i x := by
+    simp only [q, Equiv.trans_apply, equivOfEq_apply, BijOn.equiv_apply]
+  have hqCompl (x : ↥((⋃ i, K i)ᶜ)) : (qCompl x : β) = e x := by
+    simp only [qCompl, Equiv.trans_apply, equivOfEq_apply, toEquiv_eq_codRestrict_restrict,
+      Set.val_codRestrict_apply, Set.domRestrict_apply]
+  obtain ⟨f, hf⟩ := (Equiv.Set.compl qUnion).surjective qCompl
+  refine ⟨f.val, ?_, fun i ↦ ?_⟩
+  · intro x hx
+    have hx' : x ∈ (⋃ i, K i)ᶜ := hsource ▸ hx
+    have h := congrArg Subtype.val (Equiv.congr_fun hf ⟨x, hx'⟩)
+    simpa only [Equiv.Set.compl, Equiv.coe_fn_mk, Equiv.subtypeEquiv_apply] using
+      h.trans (hqCompl ⟨x, hx'⟩)
+  · intro x hx
+    have hx' : x ∈ ⋃ j, K j := mem_iUnion.2 ⟨i, hx⟩
+    have hlookup : unionEqSigmaOfDisjoint hdisK ⟨x, hx'⟩ = ⟨i, ⟨x, hx⟩⟩ := by
+      apply (unionEqSigmaOfDisjoint hdisK).eq_symm_apply.mp
+      apply Subtype.ext
+      rw [coe_unionEqSigmaOfDisjoint_symm_apply]
+    refine (f.property ⟨x, hx'⟩).trans ?_
+    simpa only [qUnion, Equiv.trans_apply, hlookup, Equiv.sigmaCongrRight_apply,
+      coe_unionEqSigmaOfDisjoint_symm_apply] using hq i ⟨x, hx⟩
 
 /-- Pushing a set forward along a composition `e.trans e'` of partial equivalences pushes its
 `e`-source trace through `e` and then its `e'`-source trace through `e'`. -/

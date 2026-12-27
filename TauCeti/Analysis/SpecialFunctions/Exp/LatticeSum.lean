@@ -6,6 +6,7 @@ Authors: Jon Crall, GPT 5.6 High
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
@@ -19,6 +20,8 @@ integers, and its sum equals `(1 + exp (-a)) / (1 - exp (-a))`.
 The analogous one-sided positive tail is an ordinary geometric series; for a complex
 exponential with `0 < Re z` it sums to `∑_{k ≥ 0} e^{−(k+1)z} = 1/(e^z − 1)`
 (`TauCeti.hasSum_exp_neg_natCast_add_one_mul`).
+Over the integers `n ≥ N` with a real shift `r`, the terms `exp (-ε(n + r))` sum to
+`exp (-ε(N + r)) / (1 - exp (-ε))` (`TauCeti.hasSum_ite_le_exp`).
 
 ## Provenance
 
@@ -100,6 +103,18 @@ theorem tsum_int_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) :
       field_simp [hne]
       ring
 
+/-- The geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N` is
+`exp(-ε(N + r)) / (1 - exp(-ε))`. -/
+theorem hasSum_ite_le_exp (N : ℤ) (r : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    HasSum (fun n : ℤ ↦ if N ≤ n then Real.exp (-(ε * (n + r))) else 0)
+      (Real.exp (-(ε * (N + r))) / (1 - Real.exp (-ε))) := by
+  have hexp (n : ℤ) : Real.exp (-(ε * (n + r))) = Real.exp (-(ε * r)) * Real.exp (-ε) ^ n := by
+    rw [← Real.exp_intCast_mul, ← Real.exp_add]
+    congr 1
+    ring
+  simpa only [hexp, mul_ite, mul_zero, mul_div_assoc] using
+    (hasSum_ite_le_zpow N (Real.exp_pos (-ε))
+      (Real.exp_lt_one_iff.2 (neg_neg_of_pos hε))).mul_left (Real.exp (-(ε * r)))
 
 end
 

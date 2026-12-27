@@ -172,10 +172,11 @@ theorem
     isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous
   have hmd (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ) :=
     ((hu k).contMDiffAt (hSo.mem_nhds hz)).mdifferentiableAt one_ne_zero
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
   -- Each `uₖ` extends across infinity, smooth and `J₀`-holomorphic in the chart there.
   choose q hlim hw hwhol using fun k ↦
-    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀
-      (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hc hJc' (hu k) (hhol k) (hint k)
+    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ (hu k)
+      (hhol k) (hint k)
   set w : ℕ → ℝ × ℝ → M := fun k ↦ update (fun y ↦ u k (realChart (fun ζ ↦ ζ⁻¹) y)) 0 (q k)
   -- The area of `wₖ` over `Ω` is at most the area of `uₖ` outside the disc of radius `T`.
   have hwE (k : ℕ) := hω.integrableOn_and_setIntegral_le_of_eq_comp_inv hJ₀ hΩ hΩT (hmd k)

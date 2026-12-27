@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.QuadraticPoint
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
-public import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Quotient
 import TauCeti.NumberTheory.BinaryQuadraticForm.Root
 
 /-!

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
@@ -34,6 +35,9 @@ group, in `TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange`.
 * `SymmetricAlgebra.scalarTensorBialgEquiv_symm_ι_tmul`: the inverse on pure-tensor
   generators.
 * `SymmetricAlgebra.scalarTensorBialgEquiv_tmul_one`: the equivalence on scalar copies.
+* `SymmetricAlgebra.instNoZeroDivisorsTensorProduct` and
+  `SymmetricAlgebra.instIsDomainTensorProduct`: the scalar extension of the symmetric algebra of a
+  free module to a domain is a domain.
 
 * `LinearMap.scalarTensorBialgEquiv_comp_map`: naturality under linear maps.
 
@@ -258,6 +262,21 @@ theorem scalarTensorBialgEquiv_tmul_one (s : K) :
     _ = _ := AlgEquiv.commutes
       (scalarTensorBialgEquiv (k := k) (K := K) (M := M) :
         (K ⊗[k] SymmetricAlgebra k M) ≃ₐ[K] SymmetricAlgebra K (K ⊗[k] M)) s
+
+/-- The scalar extension of the symmetric algebra of a free module to a commutative semiring with
+no zero-divisors has no zero-divisors: it is the symmetric algebra of a free module over the
+extension. -/
+instance instNoZeroDivisorsTensorProduct [NoZeroDivisors K] [Module.Free k M] :
+    NoZeroDivisors (K ⊗[k] SymmetricAlgebra k M) :=
+  (scalarTensorBialgEquiv (k := k) (K := K) (M := M)).toMulEquiv.noZeroDivisors
+
+/-- The scalar extension of the symmetric algebra of a free module to an integral domain is a
+domain. In rank one this says that the additive group stays integral after every extension of
+scalars to a domain. -/
+instance instIsDomainTensorProduct {k : Type u} {K : Type v} {M : Type w} [CommRing k]
+    [CommRing K] [Algebra k K] [AddCommGroup M] [Module k M] [IsDomain K] [Module.Free k M] :
+    IsDomain (K ⊗[k] SymmetricAlgebra k M) :=
+  (scalarTensorBialgEquiv (k := k) (K := K) (M := M)).toMulEquiv.isDomain _
 
 end SymmetricAlgebra
 

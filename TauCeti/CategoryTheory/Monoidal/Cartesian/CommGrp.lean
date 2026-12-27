@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Commutative group objects form a preadditive category
@@ -62,7 +63,9 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
   base change.
 * `CategoryTheory.Functor.additive_mapCommGrp`: a braided functor induces an additive functor on
   commutative group objects, so it induces ring homomorphisms of endomorphism rings
-  (`CategoryTheory.Functor.mapEndRingHom`).
+  (`CategoryTheory.Functor.mapEndRingHom`), which apply `F` to underlying morphisms
+  (`CategoryTheory.Functor.mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom`). For group schemes,
+  this is the base change of endomorphisms, and of ring actions.
 -/
 
 public section
@@ -307,5 +310,14 @@ instance additive_mapCommGrp : F.mapCommGrp.Additive where
     -- The underlying morphism of `F.mapCommGrp.map h` is `F.map` of the underlying morphism of `h`.
     exact (congrArg F.map (CommGrp.add_hom_hom_hom f g)).trans
       (F.map_mul f.hom.hom.hom g.hom.hom.hom)
+
+/-- The ring homomorphism `End A →+* End (F.mapCommGrp.obj A)` induced by a braided functor `F`
+applies `F` to the underlying morphism of an endomorphism of the commutative group object `A`. For
+an action `ρ : O →+* End A` of a ring `O`, this describes the induced action
+`(F.mapCommGrp.mapEndRingHom A).comp ρ` on the image of `A`; for group schemes and `F` a base
+change functor, it is the base change of the action. -/
+theorem mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom (A : CommGrp C) (f : End A) :
+    (F.mapCommGrp.mapEndRingHom A f).asHom.hom.hom.hom = F.map f.asHom.hom.hom.hom := by
+  rw [mapEndRingHom_apply_asHom, mapCommGrp_map_hom_hom_hom]
 
 end CategoryTheory.Functor

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Functor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 public import Mathlib.CategoryTheory.Core
+import TauCeti.AlgebraicGeometry.LineBundle.InvertibleObject
 
 /-!
 # Tensor powers of line bundles
@@ -43,8 +44,16 @@ commutes with tensor powers by the specified isomorphism
 `CategoryTheory.Functor.mapTensorPowIso`. It is natural in `L`
 (`CategoryTheory.Functor.mapTensorPowIso_hom_naturality`), and compatible with the identity and
 composition comparisons `InvertibleSheaf.pullbackId` and `InvertibleSheaf.pullbackComp`, because
-these are monoidal natural isomorphisms. These naturality and coherence results here concern the
-natural-power comparison; the integer-power pullback comparison is specified by its two cases.
+these are monoidal natural isomorphisms. An identification `e : f^*L ≅ M` of line bundles then
+gives `f^*(L^{⊗m}) ≅ M^{⊗m}` on underlying sheaves (`pullbackTensorPowIsoOfIso`). These
+naturality and coherence results here concern the natural-power comparison; the integer-power
+pullback comparison is specified by its two cases.
+
+A family of line bundles `F n`, for `n : ℤ`, with isomorphisms `𝒪_X ≅ F 0` and
+`L ⊗ F n ≅ F (n + 1)` is identified with the integer powers of `L` by
+`InvertibleSheaf.tensorZPowIsoOfSucc`. No comparison of `F (-1)` with the dual of `L` has to be
+supplied: tensoring with `L` is an equivalence, so the isomorphism at `n` is determined by the one
+at `n + 1`.
 
 Ported from `roed-math/TauCeti-w2-fresh`, branch
 `lookahead/StableReduction/relative-ampleness`, commit `efa6fc8f3735`.
@@ -64,6 +73,8 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   commute with pullback of line bundles.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_tensorPow`: the class of `L^{⊗n}` is the `n`-th
   power of the class of `L` in the Picard group.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_pow_eq_mk_iff`: a power relation in the
+  Picard group is equivalent to the existence of an isomorphism of line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_tensorPow_obj_iso`: tensor powers of
   isomorphic line bundles are isomorphic, via `TauCeti.tensorPowMapIso`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorPowTrivialIso X n`: the isomorphism
@@ -79,6 +90,11 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   equalities of isomorphisms.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.mapTensorPowIso_trivial_trans_tensorPowTrivialIso`:
   pullback carries `tensorPowTrivialIso Y n` to `tensorPowTrivialIso X n`.
+* `TauCeti.AlgebraicGeometry.pullbackTensorPowIsoOfIso`: the isomorphism
+  `f^*(L^{⊗m}) ≅ M^{⊗m}` induced by an identification `f^*L ≅ M` of line bundles. It is computed on
+  modules by `TauCeti.AlgebraicGeometry.pullbackTensorPowIsoOfIso_hom`, and satisfies the identity
+  and composition laws `TauCeti.AlgebraicGeometry.pullbackTensorPowIsoOfIso_pullbackId` and
+  `TauCeti.AlgebraicGeometry.pullbackTensorPowIsoOfIso_comp`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPow`: integer tensor powers as line bundles.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPowMapIso`: functorial transport of integer
   powers through isomorphisms.
@@ -86,6 +102,9 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
   `L^m ⊗ L^n ≅ L^(m + n)` for integer exponents.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackTensorZPowIso`: the specified comparison
   `f^*(L^n) ≅ (f^*L)^n` for integer exponents.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.tensorZPowIsoOfSucc`: the isomorphisms `L^n ≅ F n`
+  for a family `F` with `𝒪_X ≅ F 0` and `L ⊗ F n ≅ F (n + 1)`, and
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_tensorZPowIsoOfSucc`: their uniqueness.
 
 ## References
 
@@ -227,6 +246,36 @@ def objTensorPowIso (L : InvertibleSheaf X) (n : ℕ) :
     L.objTensorPow n ≅ TauCeti.tensorPow L n :=
   ObjectProperty.isoMk _ (eqToIso (tensorPow_obj L n).symm)
 
+/-- For the exponent `0` both tensor powers are the structure sheaf, and `objTensorPowIso` is the
+identity on it. -/
+@[simp]
+theorem objTensorPowIso_zero_hom_hom (L : InvertibleSheaf X) :
+    (L.objTensorPowIso 0).hom.hom = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- For the exponent `0` the inverse of `objTensorPowIso` is the identity of the structure
+sheaf. -/
+@[simp]
+theorem objTensorPowIso_zero_inv_hom (L : InvertibleSheaf X) :
+    (L.objTensorPowIso 0).inv.hom = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- On `L^{⊗(n+1)} = L ⊗ L^{⊗n}`, the comparison `objTensorPowIso` is the comparison for `L^{⊗n}` on
+the right factor. -/
+@[simp]
+theorem objTensorPowIso_succ_hom_hom (L : InvertibleSheaf X) (n : ℕ) :
+    (L.objTensorPowIso (n + 1)).hom.hom = L.obj ◁ (L.objTensorPowIso n).hom.hom :=
+  -- by definition both comparisons are transports `eqToHom`, and `L^{⊗(n+1)}` is `L ⊗ L^{⊗n}`
+  (whiskerLeft_eqToHom L.obj (tensorPow_obj L n).symm).symm
+
+/-- On `L^{⊗(n+1)} = L ⊗ L^{⊗n}`, the inverse of `objTensorPowIso` is the inverse of the comparison
+for `L^{⊗n}` on the right factor. -/
+@[simp]
+theorem objTensorPowIso_succ_inv_hom (L : InvertibleSheaf X) (n : ℕ) :
+    (L.objTensorPowIso (n + 1)).inv.hom = L.obj ◁ (L.objTensorPowIso n).inv.hom :=
+  -- by definition both comparisons are transports `eqToHom`, and `L^{⊗(n+1)}` is `L ⊗ L^{⊗n}`
+  (whiskerLeft_eqToHom L.obj (tensorPow_obj L n)).symm
+
 end
 
 variable (X) in
@@ -265,6 +314,14 @@ lemma mk_objTensorPow (L : InvertibleSheaf X) (n : ℕ) : mk (L.objTensorPow n) 
 end LineBundleClass
 
 namespace InvertibleSheaf
+
+/-- The class of `M` raised to the `n`-th power is the class of `L` exactly when
+the `n`-th tensor power of `M` is isomorphic to `L`. -/
+theorem mk_pow_eq_mk_iff {n : ℕ} (M L : InvertibleSheaf X) :
+    LineBundleClass.mk M ^ n = LineBundleClass.mk L ↔ Nonempty (tensorPow M n ≅ L) := by
+  rw [← LineBundleClass.mk_tensorPow, LineBundleClass.mk_eq_mk_iff]
+  exact ((SheafOfModules.isInvertible X).fullyFaithfulι.isoEquiv
+    (X := tensorPow M n) (Y := L)).symm.nonempty_congr
 
 /-- The underlying sheaves of `L^{⊗n}` and `K^{⊗n}` are isomorphic whenever the underlying sheaves
 of `L` and `K` are. -/
@@ -439,6 +496,17 @@ theorem tensorZPowSuccIso_negSucc (L : InvertibleSheaf X) (n : ℕ) :
         λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
           eqToIso (congrArg L.tensorZPow (by omega)) := (rfl)
 
+/-- On negative powers, once its target is written as a power of the dual, the successor comparison
+is evaluation of `L` against the first dual factor, with no further transport. For a numeral `n` the
+hypothesis `h` holds by `rfl`. -/
+@[reassoc]
+theorem tensorZPowSuccIso_negSucc_hom_comp_eqToHom (L : InvertibleSheaf X) (n : ℕ)
+    (h : L.tensorZPow (Int.negSucc n + 1) = TauCeti.tensorPow L.dual n) :
+    (tensorZPowSuccIso L (Int.negSucc n)).hom ≫ eqToHom h =
+      (α_ L L.dual (TauCeti.tensorPow L.dual n)).inv ≫
+        (tensorDualUnitIso L).hom ▷ TauCeti.tensorPow L.dual n ≫ (λ_ _).hom := by
+  simp [tensorZPowSuccIso_negSucc]
+
 /-- Multiplication by the dual decreases the integer tensor exponent by one. On positive powers
 this cancels one factor of `L` by evaluation after exchanging the two factors. -/
 def tensorZPowPredIso (L : InvertibleSheaf X) :
@@ -532,9 +600,261 @@ theorem pullbackTensorZPowIso_negSucc (f : X ⟶ Y) (L : InvertibleSheaf Y) (n :
       (pullback f).mapTensorPowIso L.dual (n + 1) ≪≫
         TauCeti.tensorPowMapIso (pullbackDualIso f L) (n + 1) := (rfl)
 
+section OfSucc
+
+variable {L : InvertibleSheaf X} {F : ℤ → InvertibleSheaf X}
+  (e : 𝟙_ (InvertibleSheaf X) ≅ F 0) (s : ∀ n, L ⊗ F n ≅ F (n + 1))
+
+/-- The isomorphisms `L^n ≅ F n` for natural `n`, by multiplication by `L`. -/
+private def tensorPowIsoOfSucc : (n : ℕ) → TauCeti.tensorPow L n ≅ F n
+  | 0 => e
+  | n + 1 => whiskerLeftIso L (tensorPowIsoOfSucc n) ≪≫ s n
+
+/-- The isomorphisms `L^(-(n + 1)) ≅ F (-(n + 1))`, by cancelling `L` from the isomorphism at the
+next exponent. The endpoints agree because `Int.negSucc 0 + 1` and `Int.negSucc (n + 1) + 1`
+compute to `0` and `Int.negSucc n`. -/
+private def tensorZPowNegSuccIsoOfSucc :
+    (n : ℕ) → L.tensorZPow (Int.negSucc n) ≅ F (Int.negSucc n)
+  | 0 => (tensorLeft L).preimageIso
+      (tensorZPowSuccIso L (Int.negSucc 0) ≪≫ e ≪≫ (s (Int.negSucc 0)).symm)
+  | n + 1 => (tensorLeft L).preimageIso
+      (tensorZPowSuccIso L (Int.negSucc (n + 1)) ≪≫ tensorZPowNegSuccIsoOfSucc n ≪≫
+        (s (Int.negSucc (n + 1))).symm)
+
+/-- **Recognizing the integer powers of a line bundle.** If `F n`, for `n : ℤ`, are line bundles
+with isomorphisms `e : 𝒪_X ≅ F 0` and `s n : L ⊗ F n ≅ F (n + 1)`, these are the isomorphisms
+`L^n ≅ F n` which are `e` at `n = 0` (`tensorZPowIsoOfSucc_zero`) and turn `L ⊗ L^n ≅ L^(n + 1)`
+into `s n` (`tensorZPowSuccIso_trans_tensorZPowIsoOfSucc`). They are the only ones with these two
+properties (`eq_tensorZPowIsoOfSucc`). -/
+def tensorZPowIsoOfSucc : (n : ℤ) → L.tensorZPow n ≅ F n
+  | (n : ℕ) => tensorPowIsoOfSucc e s n
+  | Int.negSucc n => tensorZPowNegSuccIsoOfSucc e s n
+
+/-- At exponent zero, `tensorZPowIsoOfSucc e s` is the given isomorphism `e : 𝒪_X ≅ F 0`. -/
+@[simp]
+theorem tensorZPowIsoOfSucc_zero : tensorZPowIsoOfSucc e s 0 = e := (rfl)
+
+/-- At exponent one, `tensorZPowIsoOfSucc e s` is `L ⊗ 𝒪_X ≅ L ⊗ F 0 ≅ F 1`. -/
+@[simp]
+theorem tensorZPowIsoOfSucc_one :
+    tensorZPowIsoOfSucc e s 1 = whiskerLeftIso L e ≪≫ s 0 := (rfl)
+
+/-- The isomorphisms `L^n ≅ F n` turn the multiplication `L ⊗ L^n ≅ L^(n + 1)` into the given
+isomorphism `s n : L ⊗ F n ≅ F (n + 1)`, for every integer `n`. -/
+@[reassoc]
+theorem tensorZPowSuccIso_trans_tensorZPowIsoOfSucc (n : ℤ) :
+    tensorZPowSuccIso L n ≪≫ tensorZPowIsoOfSucc e s (n + 1) =
+      whiskerLeftIso L (tensorZPowIsoOfSucc e s n) ≪≫ s n := by
+  -- tensoring a preimage under `L ⊗ -` with `L` gives back the original isomorphism
+  have key {A B C : InvertibleSheaf X} (a : L ⊗ A ≅ C) (b : L ⊗ B ≅ C) :
+      whiskerLeftIso L ((tensorLeft L).preimageIso (a ≪≫ b.symm)) ≪≫ b = a := by
+    ext1
+    simpa using congr($((tensorLeft L).map_preimage (a ≪≫ b.symm).hom) ≫ b.hom)
+  match n with
+  | (n : ℕ) =>
+    -- for natural `n` this is the recursion defining `tensorPowIsoOfSucc`
+    rw [tensorZPowSuccIso_natCast]
+    exact Iso.refl_trans _
+  -- for negative `n` the isomorphism at `n` is the preimage of a composite ending in `(s n).symm`
+  | Int.negSucc 0 => exact (key (_ ≪≫ _) _).symm
+  | Int.negSucc (n + 1) => exact (key (_ ≪≫ _) _).symm
+
+/-- The isomorphisms `tensorZPowIsoOfSucc e s` are the only isomorphisms `L^n ≅ F n` that are `e`
+at `n = 0` and turn `L ⊗ L^n ≅ L^(n + 1)` into `s n` for every integer `n`. -/
+theorem eq_tensorZPowIsoOfSucc (φ : ∀ n, L.tensorZPow n ≅ F n) (h0 : φ 0 = e)
+    (hs : ∀ n, tensorZPowSuccIso L n ≪≫ φ (n + 1) = whiskerLeftIso L (φ n) ≪≫ s n) (n : ℤ) :
+    φ n = tensorZPowIsoOfSucc e s n := by
+  have hstep (n : ℤ) : φ (n + 1) = tensorZPowIsoOfSucc e s (n + 1) ↔
+      φ n = tensorZPowIsoOfSucc e s n := by
+    have hψ := tensorZPowSuccIso_trans_tensorZPowIsoOfSucc e s n
+    refine ⟨fun h ↦ Iso.ext ((tensorLeft L).map_injective ?_), fun h ↦ Iso.ext ?_⟩
+    · rw [← h, hs n] at hψ
+      exact (cancel_mono (s n).hom).mp congr(($hψ).hom)
+    · rw [← h, ← hs n] at hψ
+      exact ((cancel_epi (tensorZPowSuccIso L n).hom).mp congr(($hψ).hom)).symm
+  induction n with
+  | zero => exact h0
+  | succ n ih => exact (hstep n).mpr ih
+  | pred n ih => exact (hstep _).mp (by rw [sub_add_cancel]; exact ih)
+
+end OfSucc
+
 end
 
 end InvertibleSheaf
+
+section TensorPowPullback
+
+open MonoidalCategory
+
+variable (f : X ⟶ Y) {L : InvertibleSheaf Y} {M : InvertibleSheaf X}
+  (e : (InvertibleSheaf.pullback f).obj L ≅ M)
+
+/-- The `m`-th tensor power of an identification `e : f^* L ≅ M` of line bundles, as an isomorphism
+`f^* (L^{⊗m}) ≅ M^{⊗m}`: pullback of line bundles commutes with tensor powers
+(`CategoryTheory.Functor.mapTensorPowIso`), and carries `L` to `M` by `e`. -/
+noncomputable def pullbackTensorPowIsoOfIso (m : ℕ) :
+    (Scheme.Modules.pullback f).obj (TauCeti.tensorPow L.obj m) ≅ TauCeti.tensorPow M.obj m :=
+  (SheafOfModules.isInvertible X).ι.mapIso
+    ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
+      (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
+      TauCeti.tensorPowMapIso e m ≪≫
+      (InvertibleSheaf.objTensorPowIso _ m).symm)
+
+/-- `pullbackTensorPowIsoOfIso f e m` commutes pullback with the `m`-th tensor power and then
+applies the `m`-th tensor power of `e`, read through the identifications
+`InvertibleSheaf.objTensorPowIso`. -/
+lemma pullbackTensorPowIsoOfIso_def (m : ℕ) :
+    pullbackTensorPowIsoOfIso f e m =
+      (SheafOfModules.isInvertible X).ι.mapIso
+        ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
+          (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
+          TauCeti.tensorPowMapIso e m ≪≫
+          (InvertibleSheaf.objTensorPowIso _ m).symm) :=
+  (rfl)
+
+private lemma pullbackTensorPowIsoOfIso_hom_aux (m : ℕ) :
+    (pullbackTensorPowIsoOfIso f e m).hom =
+      ((InvertibleSheaf.pullback f).map (L.objTensorPowIso m).hom ≫
+        ((InvertibleSheaf.pullback f).mapTensorPowIso L m).hom ≫
+          TauCeti.tensorPowMap e.hom m ≫ (M.objTensorPowIso m).inv).hom := by
+  rw [pullbackTensorPowIsoOfIso_def, Functor.mapIso_hom, ObjectProperty.ι_map]
+  simp only [Iso.trans_hom, Functor.mapIso_hom, TauCeti.tensorPowMapIso_hom, Iso.symm_hom]
+  -- `TauCeti.tensorPow L.obj m` is the module underlying `L.objTensorPow m` by definition
+  rfl
+
+private lemma pullbackTensorPowIsoOfIso_succ_hom (m : ℕ) :
+    (pullbackTensorPowIsoOfIso f e (m + 1)).hom =
+      Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L.obj m) ≫
+        (e.hom.hom ⊗ₘ (pullbackTensorPowIsoOfIso f e m).hom) := by
+  -- The module underlying `(InvertibleSheaf.pullback f).obj A` is by definition
+  -- `(Scheme.Modules.pullback f).obj A.obj`, so the transports `eqToHom` between the two in
+  -- `InvertibleSheaf.pullback_map` and `InvertibleSheaf.pullback_δ_hom` are identities. They are
+  -- removed here by `exact`: their source and target are different terms, so `Category.id_comp`
+  -- does not rewrite them.
+  have hmap {A B : InvertibleSheaf Y} (g : A ⟶ B) :
+      ((InvertibleSheaf.pullback f).map g).hom = (Scheme.Modules.pullback f).map g.hom := by
+    rw [InvertibleSheaf.pullback_map]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  have hδ (A : InvertibleSheaf Y) :
+      (Functor.OplaxMonoidal.δ (InvertibleSheaf.pullback f) L A).hom =
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A.obj := by
+    rw [InvertibleSheaf.pullback_δ_hom, eqToHom_tensorHom_eqToHom]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  -- naturality of `δ` in the second factor
+  have key {A A' : Y.Modules} (g : A ⟶ A') {B C D : X.Modules}
+      (p : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj)
+      (q : (Scheme.Modules.pullback f).obj A' ⟶ B) (r : B ⟶ C) (t : C ⟶ D) :
+      (Scheme.Modules.pullback f).map (L.obj ◁ g) ≫
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A' ≫
+          _ ◁ q ≫ (p ⊗ₘ r) ≫ M.obj ◁ t =
+      Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj A ≫
+        (p ⊗ₘ ((Scheme.Modules.pullback f).map g ≫ q ≫ r ≫ t)) := by
+    rw [← Functor.OplaxMonoidal.δ_natural_right_assoc, whiskerLeft_comp_tensorHom_assoc,
+      tensorHom_comp_whiskerLeft, whiskerLeft_comp_tensorHom]
+    simp only [Category.assoc]
+  rw [pullbackTensorPowIsoOfIso_hom_aux, pullbackTensorPowIsoOfIso_hom_aux,
+    Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ]
+  simp only [ObjectProperty.whiskerLeft_def, ObjectProperty.tensorHom_def, Category.assoc,
+    ObjectProperty.FullSubcategory.comp_hom, hmap, hδ, ObjectProperty.homMk_hom,
+    InvertibleSheaf.objTensorPowIso_succ_hom_hom, InvertibleSheaf.objTensorPowIso_succ_inv_hom]
+  -- the goal is `key`, with the module underlying `(InvertibleSheaf.pullback f).obj L` in place of
+  -- `(Scheme.Modules.pullback f).obj L.obj`
+  exact key _ _ _ _ _
+
+private lemma pullbackTensorPowIsoOfIso_zero_hom :
+    (pullbackTensorPowIsoOfIso f e 0).hom = (Scheme.Modules.pullbackObjUnitIso f).hom := by
+  rw [pullbackTensorPowIsoOfIso_hom_aux, Functor.mapTensorPowIso_zero, tensorPowMap_zero]
+  simp only [InvertibleSheaf.objTensorPowIso_zero_hom_hom,
+    InvertibleSheaf.objTensorPowIso_zero_inv_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
+    Category.id_comp, ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullback_map,
+    CategoryTheory.Functor.map_id, eqToHom_trans, eqToHom_refl, InvertibleSheaf.pullback_η_hom]
+  -- the remaining transport is along an equality that holds by definition
+  exact (Category.comp_id _).trans (Category.id_comp _)
+
+/-- **The comparison as a morphism of modules.** `pullbackTensorPowIsoOfIso f e m` is the comparison
+`f^* (L^{⊗m}) ≅ (f^* L)^{⊗m}` of the monoidal functor `Scheme.Modules.pullback f`, followed by the
+`m`-th tensor power of the morphism of modules underlying `e`. -/
+theorem pullbackTensorPowIsoOfIso_hom (m : ℕ) :
+    (pullbackTensorPowIsoOfIso f e m).hom =
+      ((Scheme.Modules.pullback f).mapTensorPowIso L.obj m).hom ≫
+        TauCeti.tensorPowMap (C := X.Modules) e.hom.hom m := by
+  induction m with
+  | zero =>
+    rw [pullbackTensorPowIsoOfIso_zero_hom, Functor.mapTensorPowIso_zero, tensorPowMap_zero,
+      Iso.symm_hom, Functor.Monoidal.εIso_inv, Scheme.Modules.pullback_η, Category.comp_id]
+  | succ m ih =>
+    -- The source of `e.hom.hom` is the module underlying `(InvertibleSheaf.pullback f).obj L`,
+    -- which is `(Scheme.Modules.pullback f).obj L.obj` only by definition; `key` is typed with the
+    -- latter, so that rewriting applies.
+    have key (a : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj) :
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L.obj m) ≫
+            (a ⊗ₘ (((Scheme.Modules.pullback f).mapTensorPowIso L.obj m).hom ≫
+              TauCeti.tensorPowMap a m)) =
+          ((Scheme.Modules.pullback f).mapTensorPowIso L.obj (m + 1)).hom ≫
+            TauCeti.tensorPowMap a (m + 1) := by
+      rw [Functor.mapTensorPowIso_succ_hom, tensorPowMap_succ, Category.assoc,
+        whiskerLeft_comp_tensorHom]
+    rw [pullbackTensorPowIsoOfIso_succ_hom, ih]
+    exact key e.hom.hom
+
+/-- For the identity morphism and the identity comparison `(𝟙 X)^* L ≅ L`, the isomorphism of tensor
+powers is the identity comparison `(𝟙 X)^* (L^{⊗m}) ≅ L^{⊗m}`. -/
+theorem pullbackTensorPowIsoOfIso_pullbackId (L : InvertibleSheaf X) (m : ℕ) :
+    pullbackTensorPowIsoOfIso (𝟙 X) ((InvertibleSheaf.pullbackId X).app L) m =
+      (Scheme.Modules.pullbackId X).app (TauCeti.tensorPow L.obj m) := by
+  ext1
+  rw [pullbackTensorPowIsoOfIso_hom]
+  have h := NatTrans.app_tensorPow_comp_mapTensorPowIso_hom (Scheme.Modules.pullbackId X).hom
+    L.obj m
+  rw [Functor.mapTensorPowIso_id, Iso.refl_hom] at h
+  -- on underlying sheaves `InvertibleSheaf.pullbackId` is `Scheme.Modules.pullbackId`, after a
+  -- transport along an equality of objects that holds by definition
+  have hid : ((InvertibleSheaf.pullbackId X).app L).hom.hom =
+      (Scheme.Modules.pullbackId X).hom.app L.obj :=
+    (InvertibleSheaf.pullbackId_hom_app_hom X L).trans (Category.id_comp _)
+  exact (congrArg (fun φ ↦ _ ≫ TauCeti.tensorPowMap φ m) hid).trans
+    (h.symm.trans (Category.comp_id _))
+
+/-- **Composition law.** For `e : g^* L ≅ M` and `e' : f^* M ≅ N`, the isomorphism
+`(f ≫ g)^* (L^{⊗m}) ≅ N^{⊗m}` given by the composite `(f ≫ g)^* L ≅ f^* g^* L ≅ f^* M ≅ N` is the
+composite `(f ≫ g)^* (L^{⊗m}) ≅ f^* g^* (L^{⊗m}) ≅ f^* (M^{⊗m}) ≅ N^{⊗m}`. -/
+theorem pullbackTensorPowIsoOfIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
+    {L : InvertibleSheaf Z} {M : InvertibleSheaf Y} {N : InvertibleSheaf X}
+    (e : (InvertibleSheaf.pullback g).obj L ≅ M)
+    (e' : (InvertibleSheaf.pullback f).obj M ≅ N) (m : ℕ) :
+    pullbackTensorPowIsoOfIso (f ≫ g) (((InvertibleSheaf.pullbackComp f g).app L).symm ≪≫
+        (InvertibleSheaf.pullback f).mapIso e ≪≫ e') m =
+      ((Scheme.Modules.pullbackComp f g).app (TauCeti.tensorPow L.obj m)).symm ≪≫
+        (Scheme.Modules.pullback f).mapIso (pullbackTensorPowIsoOfIso g e m) ≪≫
+          pullbackTensorPowIsoOfIso f e' m := by
+  ext1
+  -- The statement for sheaves of modules: `pullbackComp` is monoidal, and the comparisons with
+  -- tensor powers are natural.
+  have key (a : (Scheme.Modules.pullback g).obj L.obj ⟶ M.obj)
+      (b : (Scheme.Modules.pullback f).obj M.obj ⟶ N.obj) :
+      ((Scheme.Modules.pullback (f ≫ g)).mapTensorPowIso L.obj m).hom ≫
+          TauCeti.tensorPowMap ((Scheme.Modules.pullbackComp f g).inv.app L.obj ≫
+            (Scheme.Modules.pullback f).map a ≫ b) m =
+        (Scheme.Modules.pullbackComp f g).inv.app (TauCeti.tensorPow L.obj m) ≫
+          (Scheme.Modules.pullback f).map
+            (((Scheme.Modules.pullback g).mapTensorPowIso L.obj m).hom ≫
+              TauCeti.tensorPowMap a m) ≫
+          ((Scheme.Modules.pullback f).mapTensorPowIso M.obj m).hom ≫ TauCeti.tensorPowMap b m := by
+    rw [← cancel_epi ((Scheme.Modules.pullbackComp f g).hom.app (TauCeti.tensorPow L.obj m)),
+      NatTrans.app_tensorPow_comp_mapTensorPowIso_hom_assoc, Functor.mapTensorPowIso_comp,
+      ← TauCeti.tensorPowMap_comp, Iso.hom_inv_id_app_assoc, Iso.hom_inv_id_app_assoc]
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Functor.map_comp, Category.assoc,
+      TauCeti.tensorPowMap_comp, Functor.mapTensorPowIso_hom_naturality_assoc]
+  -- `key` applies to the underlying morphisms of `e` and `e'`: the line bundle `f^* L` has
+  -- underlying module `f^* L` by definition.
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_inv,
+    pullbackTensorPowIsoOfIso_hom]
+  refine Eq.trans ?_ (key e.hom.hom e'.hom.hom)
+  exact congrArg (fun φ ↦ _ ≫ TauCeti.tensorPowMap φ m)
+    (congrArg (· ≫ _) (InvertibleSheaf.pullbackComp_inv_app_hom f g L))
+
+end TensorPowPullback
 
 namespace LineBundleClass
 

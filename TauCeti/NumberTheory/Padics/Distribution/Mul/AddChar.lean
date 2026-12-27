@@ -108,7 +108,7 @@ noncomputable def mulAddChar (t : R) (ht : ‖t‖ < 1) :
   Module.DirectLimit.lift R ℕ _ _
     (fun h ↦ ofStage R (max h (addCharLevel (p := p) ht)) ∘ₗ
       (stageMulAddChar (le_max_left h _) (lt_amiceRadius_max ht h)).toLinearMap)
-    fun h k hhk c ↦ eval_injective R PadicInt.isSMulRegular_natCast_p_of_module_padic <|
+    fun h k hhk c ↦ eval_injective R (PadicInt.isSMulRegular_natCast_p_of_module ℚ_[p]) <|
       ContinuousMap.ext fun x ↦ by
         simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, eval_ofStage,
           eval_stageMulAddChar ht, eval_transitionLE]
@@ -134,15 +134,16 @@ theorem mulAddChar_ofStage {t : R} (ht : ‖t‖ < 1) {h k : ℕ} (hhk : h ≤ k
     (hk : ‖t‖ < amiceRadius p k) (c : AnalyticStage p h R) :
     mulAddChar t ht (ofStage R h c) =
       ofStage R k (smulLeft R (addCharExpansion p k t hk) (transitionLE R hhk c)) :=
-  eval_injective R PadicInt.isSMulRegular_natCast_p_of_module_padic <| ContinuousMap.ext fun x ↦ by
-    rw [eval_mulAddChar ht, eval_ofStage, eval_ofStage, eval_smulLeft, eval_transitionLE,
-      eval_addCharExpansion ℤ_[p] hk (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht), smul_eq_mul]
+  eval_injective R (PadicInt.isSMulRegular_natCast_p_of_module ℚ_[p]) <|
+    ContinuousMap.ext fun x ↦ by
+      rw [eval_mulAddChar ht, eval_ofStage, eval_ofStage, eval_smulLeft, eval_transitionLE,
+        eval_addCharExpansion ℤ_[p] hk (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht), smul_eq_mul]
 
 /-- Multiplication by the trivial character `χ_0 = 1` is the identity. -/
 @[simp]
 theorem mulAddChar_zero (f : LocallyAnalytic p R R) :
     mulAddChar (0 : R) (by simp) f = f := by
-  refine eval_injective R PadicInt.isSMulRegular_natCast_p_of_module_padic <|
+  refine eval_injective R (PadicInt.isSMulRegular_natCast_p_of_module ℚ_[p]) <|
     ContinuousMap.ext fun x ↦ ?_
   rw [eval_mulAddChar, ← PadicInt.eq_addChar_of_value_at_one _ (κ := 1) continuous_const
     (by simp)]
@@ -154,7 +155,7 @@ theorem mulAddChar_mulAddChar {t w : R} (ht : ‖t‖ < 1) (hw : ‖w‖ < 1)
     (f : LocallyAnalytic p R R) :
     mulAddChar t ht (mulAddChar w hw f) = mulAddChar ((1 + t) * (1 + w) - 1)
       (norm_mul_sub_one_lt le_rfl (by simpa using ht) (by simpa using hw)) f := by
-  refine eval_injective R PadicInt.isSMulRegular_natCast_p_of_module_padic <|
+  refine eval_injective R (PadicInt.isSMulRegular_natCast_p_of_module ℚ_[p]) <|
     ContinuousMap.ext fun x ↦ ?_
   rw [eval_mulAddChar, eval_mulAddChar, eval_mulAddChar, ← mul_assoc, ← mul_apply,
     PadicInt.addChar_of_value_at_one_mul_addChar_of_value_at_one]

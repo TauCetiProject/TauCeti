@@ -80,7 +80,8 @@ rank.
 * `TopCat.isSplitMono_singularHomologyKunneth`: the Künneth map is a split monomorphism when the
   cycles split off, for instance over a principal ideal domain.
 * `TopCat.singularHomologyKunnethUnitIso`: its form `⨁ Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)`
-  with coefficients in the ring itself.
+  with coefficients in the ring itself, natural in both spaces
+  (`TopCat.singularHomologyKunnethUnitIso_hom_naturality`).
 * `TopCat.eq_top_of_forall_singularHomologyCross_mem`: when the Künneth map is onto, a submodule
   of `Hₙ(X × Y; k)` containing every cross product is everything.
 * `TopCat.isZero_singularHomology_tensor`: over a commutative semisimple ring, a product of spaces
@@ -324,24 +325,25 @@ theorem isIso_singularHomologyKunneth_of_projective_homology (X Y : TopCat.{w})
   have := ChainComplex.isSplitMono_iCycles_of_projective_homology ((toSSet.obj Y).chainComplex N)
   isIso_singularHomologyKunneth_of_projective X Y M N n
 
-variable [IsSemisimpleRing k]
-
 /-- **The Künneth isomorphism with coefficients in the ring**:
-`⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)` over a commutative semisimple ring `k`, for
-instance a field.  It is the Künneth isomorphism for `M = N = k` followed by the map induced by
-the unitor `k ⊗ k ≅ k`. -/
-def singularHomologyKunnethUnitIso (X Y : TopCat.{w}) (n : ℕ) :
+`⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)` over a commutative ring `k` for which the
+Künneth map of `X` and `Y` is an isomorphism in degree `n`, for instance a semisimple one such as a
+field.  It is the Künneth map for `M = N = k` followed by the map induced by the unitor
+`k ⊗ k ≅ k`. -/
+def singularHomologyKunnethUnitIso (X Y : TopCat.{w}) (n : ℕ)
+    [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
     GradedObject.Monoidal.tensorObj
         (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
         (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) n ≅
       ((singularHomologyFunctor _ n).obj (𝟙_ (ModuleCat.{w} k))).obj (X ⊗ Y) :=
-  singularHomologyKunnethIso X Y _ _ n ≪≫
+  asIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n) ≪≫
     ((singularHomologyFunctor _ n).mapIso (λ_ (𝟙_ (ModuleCat.{w} k)))).app (X ⊗ Y)
 
 /-- On the summand `Hₚ(X; k) ⊗ H_q(Y; k)`, the Künneth isomorphism with coefficients in the ring
 is the homology cross product followed by the map induced by the unitor `k ⊗ k ≅ k`. -/
 @[reassoc (attr := simp)]
-lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n) :
+lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n)
+    [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
     GradedObject.Monoidal.ιTensorObj
         (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
         (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) p q n h ≫
@@ -349,6 +351,22 @@ lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h 
     singularHomologyCross X Y _ _ p q n h ≫
       ((singularHomologyFunctor _ n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y) := by
   simp [singularHomologyKunnethUnitIso]
+
+/-- **Naturality of the Künneth isomorphism with coefficients in the ring** in both spaces. -/
+@[reassoc]
+lemma singularHomologyKunnethUnitIso_hom_naturality {X Y X' Y' : TopCat.{w}} (f : X ⟶ X')
+    (g : Y ⟶ Y') (n : ℕ) [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)]
+    [IsIso (singularHomologyKunneth X' Y' (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
+    GradedObject.Monoidal.tensorHom
+          (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).map f)
+          (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).map g) n ≫
+        (singularHomologyKunnethUnitIso X' Y' n).hom =
+      (singularHomologyKunnethUnitIso X Y n).hom ≫
+        ((singularHomologyFunctor _ n).obj (𝟙_ (ModuleCat.{w} k))).map (f ⊗ₘ g) := by
+  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+  simp [singularHomologyCross_naturality_assoc]
+
+variable [IsSemisimpleRing k]
 
 /-- **A product of acyclic spaces is acyclic.** Over a commutative semisimple ring `k`, for
 instance a field, if `X` and `Y` have vanishing singular homology with coefficients in `k` in every

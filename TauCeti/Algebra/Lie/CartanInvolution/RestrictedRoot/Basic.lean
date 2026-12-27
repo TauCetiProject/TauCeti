@@ -70,6 +70,8 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   centralizer in `𝔭`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_sup`: `𝔤_0 = 𝔪 + 𝔞` with
   `𝔪 = 𝔤_0 ∩ 𝔨`.
+* `LieEquiv.IsMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint`: a subspace meeting
+  `𝔨 + 𝔞` trivially meets `𝔤_0` trivially.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_iff`: `𝔤_0 = 𝔞` exactly when
   `𝔪 = 0`.
 * `LieEquiv.IsMaximalAbelianInP.map_of_injective`: the image of a maximal abelian subspace `𝔞` of
@@ -229,14 +231,8 @@ theorem iSupIndep_restrictedRootSpace [IsDomain R] [IsTorsionFree R L] :
 theorem exists_dual_eq_of_iInf_eigenspace_ne_bot [IsDomain R] [IsTorsionFree R L] {χ : 𝔞 → R}
     (hχ : ⨅ H : 𝔞, End.eigenspace (ad R L H) (χ H) ≠ ⊥) : ∃ μ : Dual R 𝔞, ⇑μ = χ := by
   obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hχ
-  have hH (H : 𝔞) : ⁅(H : L), x⁆ = χ H • x := by
+  exact TauCeti.exists_dual_eq_of_forall_lie_eq_smul hx0 fun H ↦ by
     simpa using (Submodule.mem_iInf _).mp hx H
-  have hcancel {a b : R} (h : a • x = b • x) : a = b :=
-    smul_left_injective R hx0 h
-  refine ⟨{ toFun := χ, map_add' := fun H H' ↦ hcancel ?_, map_smul' := fun c H ↦ hcancel ?_ },
-    rfl⟩
-  · rw [add_smul, ← hH, ← hH, ← hH, coe_add, add_lie]
-  · rw [smul_eq_mul, RingHom.id_apply, mul_smul, ← hH, ← hH, coe_smul, smul_lie]
 
 /-- A Noetherian Lie algebra has finitely many restricted roots for each submodule `𝔞`. -/
 theorem finite_restrictedRoots [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L] :
@@ -399,6 +395,16 @@ theorem restrictedRootSpace_zero_eq_sup (h2 : IsUnit (2 : R)) (hθ : Function.In
     (mem_sup_left ⟨add_mem hx hθx, add_apply_mem_fixedSubalgebra hθ x⟩) (mem_sup_right ?_)
   rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
   exact ⟨sub_mem hx hθx, sub_apply_mem_cartanP hθ x⟩
+
+/-- **A complement of `𝔨 + 𝔞` has no zero weight.** If `𝔞` is maximal abelian in `𝔭`, a
+subspace meeting `𝔨 + 𝔞` trivially meets the centralizer `𝔤_0` of `𝔞` trivially. -/
+theorem disjoint_restrictedRootSpace_zero_of_disjoint {𝔫 : Submodule R L}
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    (h : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫) :
+    Disjoint (𝔞.restrictedRootSpace 0) 𝔫 :=
+  -- `𝔤_0 = 𝔪 + 𝔞 ⊆ 𝔨 + 𝔞`
+  h.mono_left <| (h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ).trans_le <|
+    sup_le_sup_right inf_le_right _
 
 /-- **`𝔤_0 = 𝔞` exactly when `𝔪 = 0`**: the centralizer of a maximal abelian subspace `𝔞` of
 `𝔭` is `𝔞` itself exactly when `𝔪 = 𝔤_0 ∩ 𝔨` vanishes. -/

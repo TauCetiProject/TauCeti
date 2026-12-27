@@ -49,6 +49,9 @@ needed: coordinates are read off from the scalar endomorphisms of the members.
 
 * `TauCeti.FusionBasis.finrank_hom`: over a nontrivial commutative ring, `N_{ab}^c` is the rank of
   `S a ⊗ S b ⟶ S c`.
+* `TauCeti.FusionBasis.bijective_algebraMap`: the endomorphisms of each `S a` are the scalars.
+* `TauCeti.FusionBasis.tensorUnit_hom_eq_zero` and `TauCeti.FusionBasis.hom_tensorObj_ext`:
+  morphisms out of the tensor unit.
 * `TauCeti.FusionBasis.sumWhiskerRight_bijective`, `TauCeti.FusionBasis.sumWhiskerLeft_bijective`:
   the decompositions of morphisms out of `Y ⊗ S c` and `S a ⊗ Y`.
 * `TauCeti.FusionBasis.left_eq_fSymbols`: the left family in terms of the right family.
@@ -178,6 +181,32 @@ spaces. -/
 theorem finrank_hom [StrongRankCondition R] (a b c : ι) :
     finrank R (S a ⊗ S b ⟶ S c) = N.N a b c := by
   rw [finrank_eq_card_basis (φ.basis a b c), Fintype.card_fin]
+
+include φ in
+/-- If a family `S` has a fusion basis, the endomorphisms of each `S a` are exactly the scalars:
+`algebraMap R (End (S a))` is bijective. The family need not be split simple. -/
+theorem bijective_algebraMap (a : ι) : Function.Bijective (algebraMap R (End (S a))) :=
+  -- `S u ⊗ S a ⟶ S a` is free of rank one, and `S u ⊗ S a` is isomorphic to `S a`.
+  bijective_algebraMap_of_linearEquiv <|
+    ((Basis.singleton (Fin (N.N N.unit a a)) R).equiv (φ.basis N.unit a a) (Equiv.refl _)).trans <|
+      (Linear.homCongr R (whiskerRightIso φ.unitIso.symm (S a) ≪≫ λ_ (S a)) (Iso.refl _)).trans
+        End.linearEquiv.symm
+
+include φ in
+/-- There are no nonzero morphisms from the tensor unit to a member other than `S u`. -/
+theorem tensorUnit_hom_eq_zero {f : ι} (hf : f ≠ N.unit) (h : 𝟙_ C ⟶ S f) : h = 0 := by
+  -- `Hom(𝟙, S f) ≃ Hom(S u ⊗ S u, S f)`, which has an empty basis.
+  rw [← cancel_epi ((φ.unitIso.inv ⊗ₘ φ.unitIso.inv) ≫ (λ_ (𝟙_ C)).hom)]
+  exact (φ.basis N.unit N.unit f).ext_elem fun i ↦ absurd (N.eq_of_unit_left i).symm hf
+
+include φ in
+/-- Morphisms `𝟙 ⟶ S a ⊗ S b` are determined by their composites with the basis `φ^{ab→u}`. -/
+theorem hom_tensorObj_ext [HasFiniteBiproducts C] (hS : IsSplitSimpleFamily R S) {a b : ι}
+    {f g : 𝟙_ C ⟶ S a ⊗ S b} (h : ∀ k, f ≫ φ.basis a b N.unit k = g ≫ φ.basis a b N.unit k) :
+    f = g := by
+  rw [← cancel_epi φ.unitIso.inv]
+  refine hS.hom_ext_of_basis (φ.basis a b N.unit) fun k ↦ ?_
+  rw [Category.assoc, Category.assoc, h]
 
 section Decomposition
 

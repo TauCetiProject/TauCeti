@@ -57,9 +57,9 @@ which it arises for gradients of weak solutions, is
   the layer-cake formula bounds `∫_{B(x₀, r)} g ^ q min(g, k) ^ δ` by a small multiple of the
   same quantity on `B(x₀, s)`, plus terms that blow up only like a power of `(s - r)⁻¹`. The
   truncated layer-cake bounds for the three terms of the level-set estimate are proved first.
-* The absorption lemma over the radii `R / 2 ≤ r < s ≤ R`
-  (`TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`) removes the small multiple; the truncation
-  at `k` keeps every quantity finite, and monotone convergence lets `k → ∞`.
+* The absorption lemma in `ℝ≥0∞` over the radii `R / 2 ≤ r < s ≤ R`
+  (`TauCeti.exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`) removes the small multiple; the
+  truncation at `k` keeps the truncated integrals finite, and monotone convergence lets `k → ∞`.
 
 This is the classical scheme of Gehring and of Giaquinta–Modica: a level-set estimate integrated
 against a power of the height, followed by absorption. Stopping balls and the Vitali covering
@@ -390,13 +390,17 @@ private theorem exists_gehring_constants {q : ℝ} (hq : 1 < q) (b : ℝ≥0) (d
 
 /-- `t₀ ^ δ` for the threshold `t₀ = ((16 R / u) ^ d a) ^ (1 / q)` of Gehring's lemma, written as a
 power of the gap `u`. -/
-private theorem rpow_inv_rpow_eq {d : ℕ} {q δ R a u : ℝ} (hR : 0 ≤ R) (ha : 0 ≤ a) (hu : 0 < u) :
-    (((16 * R / u) ^ d * a) ^ q⁻¹) ^ δ =
-      (16 * R) ^ (d * δ / q) * a ^ (δ / q) * u ^ (-(d * δ / q)) := by
-  have h16 : 0 ≤ 16 * R / u := by positivity
-  rw [← Real.rpow_mul (by positivity), Real.mul_rpow (by positivity) ha, ← Real.rpow_natCast,
-    ← Real.rpow_mul h16, Real.div_rpow (by positivity) hu.le, Real.rpow_neg hu.le]
-  field_simp
+private theorem rpow_inv_rpow_eq {d : ℕ} {q δ R u : ℝ} (hq : 0 < q) (hδ : 0 < δ) (hR : 0 ≤ R)
+    (hu : 0 < u) (a : ℝ≥0∞) :
+    ((ENNReal.ofReal ((16 * R / u) ^ d) * a) ^ q⁻¹) ^ δ =
+      ENNReal.ofReal ((16 * R) ^ (d * δ / q)) * a ^ (δ / q) *
+        ENNReal.ofReal (u ^ (-(d * δ / q))) := by
+  have h : ((16 * R / u) ^ d) ^ (δ / q) = (16 * R) ^ (d * δ / q) * u ^ (-(d * δ / q)) := by
+    rw [mul_div_assoc (d : ℝ) δ q, ← Real.rpow_natCast_mul (by positivity),
+      Real.div_rpow (by positivity) hu.le, Real.rpow_neg hu.le, div_eq_mul_inv]
+  rw [← ENNReal.rpow_mul, ← div_eq_inv_mul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), h]
+  rw [ENNReal.ofReal_mul (by positivity), mul_right_comm]
 
 /-- Truncating at `k` bounds `∫_A g ^ q min(g, k) ^ δ` by `k ^ δ ∫_B g ^ q` for `A ⊆ B`; in
 particular the truncated integrals are finite when `∫_B g ^ q` is. -/
@@ -425,7 +429,7 @@ the reverse Hölder inequality on every ball `B(y, ρ)` with `B(y, 2ρ) ⊆ B(x�
 of `g` and `h ^ q` above `ε t`. -/
 private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) {g h : E → ℝ≥0∞} (hg : Measurable g) {x₀ : E} {R r s : ℝ}
-    (hrs : r < s) (hsR : s ≤ R) (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
+    (hrs : r < s) (hsR : s ≤ R)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -468,26 +472,12 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
       ⨍⁻ y in ball x ρ', G y ∂μ ≤ t ^ q :=
     fun x hx hne => Real.exists_lt_and_forall_mul_le one_lt_two hne (hlarge x hx)
   -- Lebesgue's differentiation theorem: almost every point where `g > t` has a radius in `S x`.
-  have hleb : ∀ᵐ x ∂μ, x ∈ ball x₀ r → t < g x → (S x).Nonempty := by
-    have hF : AEMeasurable ((ball x₀ R).indicator G) μ :=
-      ((hg.pow_const q).indicator measurableSet_ball).aemeasurable
-    have hFfin : ∫⁻ x, (ball x₀ R).indicator G x ∂μ ≠ ∞ := by
-      rwa [lintegral_indicator measurableSet_ball]
-    have := isFiniteMeasure_withDensity hFfin
-    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hF] with x hx hxr htg
-    have hxR : x ∈ ball x₀ R := hsubR (ball_subset_ball hrs.le hxr)
-    have hev : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), t ^ q < ⨍⁻ y in ball x ρ, (ball x₀ R).indicator G y ∂μ :=
-      hx (Ioi_mem_nhds (by rw [indicator_of_mem hxR]; exact ENNReal.rpow_lt_rpow htg hq0))
-    have hpos : 0 < min ρm (R - dist x x₀) := lt_min hρm0 (sub_pos.2 (mem_ball.1 hxR))
-    have hev2 : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ρ < min ρm (R - dist x x₀) :=
-      nhdsWithin_le_nhds (Iio_mem_nhds hpos)
-    obtain ⟨ρ, h1, h2, h3⟩ := (hev.and (hev2.and self_mem_nhdsWithin)).exists
-    refine ⟨ρ, h3, (h2.trans_le (min_le_left _ _)).le, ?_⟩
-    -- On `B(x, ρ) ⊆ B(x₀, R)` the indicator agrees with `G`.
-    have hsub' : ball x ρ ⊆ ball x₀ R :=
-      ball_subset_ball' (by linarith [h2.trans_le (min_le_right _ _)])
-    rwa [setLAverage_eq, setLIntegral_congr_fun measurableSet_ball
-      (fun y hy => indicator_of_mem (hsub' hy) G), ← setLAverage_eq] at h1
+  have hleb : ∀ᵐ x ∂μ, t < g x → (S x).Nonempty := by
+    filter_upwards [IsUnifLocDoublingMeasure.ae_forall_lt_eventually_lt_setLAverage_ball μ
+      (hg.pow_const q).aemeasurable] with x hx htg
+    obtain ⟨ρ, h1, h2⟩ :=
+      ((hx _ (ENNReal.rpow_lt_rpow htg hq0)).and (Ioc_mem_nhdsGT hρm0)).exists
+    exact ⟨ρ, h2.1, h2.2, h1⟩
   -- Choose the stopping radii; on each stopping ball the estimate on a stopping set applies.
   choose! ρ hρS hρbig using hstop
   set X := {x | x ∈ ball x₀ r ∧ (S x).Nonempty}
@@ -534,7 +524,7 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
         refine lintegral_mono_ae ?_
         filter_upwards [ae_restrict_of_ae hleb, ae_restrict_mem measurableSet_ball] with x hx hxr
         by_cases htg : t < g x
-        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx hxr htg⟩)]
+        · rw [indicator_of_mem htg, indicator_of_mem (hXU ⟨hxr, hx htg⟩)]
         · rw [indicator_of_notMem htg]
           exact zero_le
     _ ≤ ∫⁻ x, U.indicator G x ∂μ := setLIntegral_le_lintegral _ _
@@ -546,7 +536,6 @@ private theorem setLIntegral_indicator_rpow_le {q : ℝ} (hq : 1 < q) {b ε : �
 private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
     (hε : b * ε + ε ^ q ≤ 2⁻¹) (hε0 : ε ≠ 0) (hε1 : ε ≤ 1) {g h : E → ℝ≥0∞} (hg : Measurable g)
     (hh : Measurable h) {x₀ : E} {R r s : ℝ} (hrs : r < s) (hsR : s ≤ R)
-    (hfin : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
@@ -590,7 +579,7 @@ private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ�
             exact measure_mono (subset_univ _)
         _ ≤ _ := le_self_add
     · refine le_add_left ?_
-      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hfin hRH
+      have hlev := setLIntegral_indicator_rpow_le hq hε hg (μ := μ) (h := h) hrs hsR hRH
         ENNReal.ofReal_ne_top (hT.trans (ENNReal.rpow_le_rpow
           (ENNReal.ofReal_le_ofReal htt) hq0.le))
       have hg' := measurableSet_lt (measurable_const (a := ENNReal.ofReal t)) hg
@@ -648,77 +637,46 @@ private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ�
     _ ≤ _ := add_le_add hIA (mul_le_mul_right (add_le_add
         ((mul_le_mul_right hIB b).trans_eq (by ring)) hIC) _)
 
-/-- **The step inequality in real form.** For `r < s ≤ R`, the truncated integrals
-`Φ(ρ) = ∫_{B(x₀, ρ)} g ^ q min(g, k) ^ δ` satisfy
+/-- **The step inequality.** Under the hypotheses of `setLIntegral_mul_min_rpow_le` on `g`, `h` and
+`ε`, the truncated integrals `Φ(ρ) = ∫_{B(x₀, ρ)} g ^ q min(g, k) ^ δ` satisfy, for `r < s ≤ R`,
 
 `Φ(r) ≤ θ Φ(s) + (16 R) ^ β a ^ (δ / q) (∫_{B(x₀, R)} g ^ q) (s - r) ^ (-β) + K ε⁻¹ ^ δ I`,
 
 with `I = ∫_{B(x₀, R)} h ^ (q + δ)`, where `θ` is the coefficient of
 `setLIntegral_mul_min_rpow_le`, `K = 2 · 4 ^ dim E`, `a` is the average of `g ^ q` over
 `B(x₀, R)` and `β = dim E · δ / q`. This is the hypothesis of the absorption lemma
-`exists_le_mul_mul_rpow_add_of_le_mul_add`. -/
-private theorem toReal_setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
-    (hb : b ≠ ∞) (hε : b * ε + ε ^ q ≤ 2⁻¹) (hε0 : ε ≠ 0) (hε1 : ε ≤ 1) {g h : E → ℝ≥0∞}
+`exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`. -/
+private theorem setLIntegral_mul_min_rpow_le_add {q : ℝ} (hq : 1 < q) {b ε : ℝ≥0∞}
+    (hε : b * ε + ε ^ q ≤ 2⁻¹) (hε0 : ε ≠ 0) (hε1 : ε ≤ 1) {g h : E → ℝ≥0∞}
     (hg : Measurable g) (hh : Measurable h) {x₀ : E} {R r s : ℝ} (hR : 0 < R) (hrs : r < s)
     (hsR : s ≤ R) {δ : ℝ} (hδ : 0 < δ)
     (hRH : ∀ y ρ, 0 < ρ → ball y (2 * ρ) ⊆ ball x₀ R →
       ⨍⁻ x in ball y ρ, g x ^ q ∂μ ≤
         b * (⨍⁻ x in ball y (2 * ρ), g x ∂μ) ^ q + ⨍⁻ x in ball y (2 * ρ), h x ^ q ∂μ)
-    (hIg : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞) (hIh : ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ ≠ ∞)
-    (k : ℝ≥0) :
-    (∫⁻ x in ball x₀ r, g x ^ q * min (g x) k ^ δ ∂μ).toReal ≤
-      (2 * ENNReal.ofReal (4 ^ finrank ℝ E) *
-          (b * ENNReal.ofReal (δ / (q + δ - 1)) * ε⁻¹ ^ (q + δ - 1))).toReal *
-        (∫⁻ x in ball x₀ s, g x ^ q * min (g x) k ^ δ ∂μ).toReal +
-      (16 * R) ^ (finrank ℝ E * δ / q) * (⨍⁻ x in ball x₀ R, g x ^ q ∂μ).toReal ^ (δ / q) *
-        (∫⁻ x in ball x₀ R, g x ^ q ∂μ).toReal * (s - r) ^ (-(finrank ℝ E * δ / q)) +
-      (2 * ENNReal.ofReal (4 ^ finrank ℝ E) * ε⁻¹ ^ δ *
-        ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ).toReal := by
+    (hIg : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞) (k : ℝ≥0) :
+    ∫⁻ x in ball x₀ r, g x ^ q * min (g x) k ^ δ ∂μ ≤
+      2 * ENNReal.ofReal (4 ^ finrank ℝ E) *
+          (b * ENNReal.ofReal (δ / (q + δ - 1)) * ε⁻¹ ^ (q + δ - 1)) *
+        ∫⁻ x in ball x₀ s, g x ^ q * min (g x) k ^ δ ∂μ +
+      ENNReal.ofReal ((16 * R) ^ (finrank ℝ E * δ / q)) *
+          (⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ (δ / q) * (∫⁻ x in ball x₀ R, g x ^ q ∂μ) *
+        ENNReal.ofReal ((s - r) ^ (-(finrank ℝ E * δ / q))) +
+      2 * ENNReal.ofReal (4 ^ finrank ℝ E) * ε⁻¹ ^ δ *
+        ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ := by
   have hq0 : 0 < q := one_pos.trans hq
-  have hu : 0 < s - r := sub_pos.2 hrs
-  set d := finrank ℝ E
-  set K := 2 * ENNReal.ofReal (4 ^ d)
-  set θE := K * (b * ENNReal.ofReal (δ / (q + δ - 1)) * ε⁻¹ ^ (q + δ - 1))
-  set Ig := ∫⁻ x in ball x₀ R, g x ^ q ∂μ
-  set Ih := ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ
-  set a := (⨍⁻ x in ball x₀ R, g x ^ q ∂μ).toReal
-  set Φ : ℝ → ℝ≥0∞ := fun ρ => ∫⁻ x in ball x₀ ρ, g x ^ q * min (g x) k ^ δ ∂μ
-  have hεinv : ε⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hε0
-  have hKtop : K ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top
-  have hθtop : θE ≠ ∞ := ENNReal.mul_ne_top hKtop (ENNReal.mul_ne_top
-    (ENNReal.mul_ne_top hb ENNReal.ofReal_ne_top)
-    (ENNReal.rpow_ne_top_of_nonneg (by linarith) hεinv))
-  have hKhtop : K * ε⁻¹ ^ δ * Ih ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top hKtop (ENNReal.rpow_ne_top_of_nonneg hδ.le hεinv)) hIh
-  have hΦs : Φ s ≠ ∞ := ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hδ.le ENNReal.coe_ne_top) hIg)
-    (setLIntegral_mul_min_rpow_le_of_subset hδ.le k (ball_subset_ball hsR))
   -- The level-set estimate applies above the height `t₀ = X ^ (1 / q)`.
-  set X := (16 * R / (s - r)) ^ d * a
-  have hX : 0 ≤ X := by positivity
-  have hav : ⨍⁻ x in ball x₀ R, g x ^ q ∂μ = ENNReal.ofReal a :=
-    (ENNReal.ofReal_toReal (setLAverage_lt_top hIg).ne).symm
-  have hT : ENNReal.ofReal ((16 * R / (s - r)) ^ d) * ⨍⁻ x in ball x₀ R, g x ^ q ∂μ ≤
-      ENNReal.ofReal (X ^ q⁻¹) ^ q := by
-    rw [hav, ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_nonneg
-      (by positivity) hq0.le, Real.rpow_inv_rpow hX hq0.ne']
-  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hIg hRH
-    (by positivity) hT k hδ
-  have hle : Φ r ≤ ENNReal.ofReal ((X ^ q⁻¹) ^ δ) * Ig + θE * Φ s + K * ε⁻¹ ^ δ * Ih := by
-    refine h3.trans ?_
-    have h0 : ∫⁻ x in ball x₀ r, g x ^ q ∂μ ≤ Ig :=
-      lintegral_mono_set (ball_subset_ball (hrs.le.trans hsR))
-    have h1 : ∫⁻ x in ball x₀ s, h x ^ (q + δ) ∂μ ≤ Ih :=
-      lintegral_mono_set (ball_subset_ball hsR)
-    calc _ ≤ ENNReal.ofReal ((X ^ q⁻¹) ^ δ) * Ig + K * (b * ENNReal.ofReal (δ / (q + δ - 1)) *
-          ε⁻¹ ^ (q + δ - 1) * Φ s + ε⁻¹ ^ δ * Ih) := by gcongr
-      _ = _ := by ring
-  -- Pass to real numbers; `rpow_inv_rpow_eq` writes `t₀ ^ δ` as a power of `s - r`.
-  have := ENNReal.toReal_mono (by finiteness) hle
-  simp (disch := first | finiteness | positivity) only [ENNReal.toReal_add, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal] at this ⊢
-  rw [rpow_inv_rpow_eq hR.le ENNReal.toReal_nonneg hu] at this
-  linarith
+  set X := ENNReal.ofReal ((16 * R / (s - r)) ^ finrank ℝ E) * ⨍⁻ x in ball x₀ R, g x ^ q ∂μ
+    with hX
+  have ht₀ : ENNReal.ofReal (X ^ q⁻¹).toReal = X ^ q⁻¹ := ENNReal.ofReal_toReal
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (setLAverage_lt_top hIg).ne))
+  have h3 := setLIntegral_mul_min_rpow_le hq hε hε0 hε1 hg hh hrs hsR hRH
+    ENNReal.toReal_nonneg (by rw [ht₀, ENNReal.rpow_inv_rpow hq0.ne']) k hδ
+  rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hδ.le, ht₀, hX,
+    rpow_inv_rpow_eq hq0 hδ hR.le (sub_pos.2 hrs)] at h3
+  grw [h3, lintegral_mono_set (ball_subset_ball (hrs.le.trans hsR)),
+    lintegral_mono_set (f := fun x => h x ^ (q + δ)) (ball_subset_ball hsR)]
+  exact le_of_eq (by ring)
 
 /-- **From the absorbed estimate to averages.** Suppose the integral of `g ^ (q + δ)` over
 `B(x₀, R / 2)` is at most the output
@@ -727,74 +685,46 @@ of the absorption lemma, where `a` is the average of `g ^ q` over `B(x₀, R)` a
 `β = dim E · δ / q`. Dividing by the measure of the half ball, which is `2 ^ (-dim E)` times that
 of `B(x₀, R)`, gives Gehring's estimate with the constant `C₀ 2 ^ dim E (32 ^ β + K)`. -/
 private theorem setLAverage_rpow_add_le_of_setLIntegral_le {q δ : ℝ} (hq : 0 < q) (hδ : 0 < δ)
-    {C₀ K : ℝ} (hC₀ : 0 ≤ C₀) (hK : 0 ≤ K) {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ} (hR : 0 < R)
-    (hIg : ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞) (hIh : ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ ≠ ∞)
-    (hJ : ∫⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤ ENNReal.ofReal (C₀ *
-      ((16 * R) ^ (finrank ℝ E * δ / q) * (⨍⁻ x in ball x₀ R, g x ^ q ∂μ).toReal ^ (δ / q) *
-          (∫⁻ x in ball x₀ R, g x ^ q ∂μ).toReal * (R / 2) ^ (-(finrank ℝ E * δ / q)) +
-        K * (∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ).toReal))) :
+    {C₀ K : ℝ≥0∞} {g h : E → ℝ≥0∞} {x₀ : E} {R : ℝ} (hR : 0 < R)
+    (hJ : ∫⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤ C₀ *
+      (ENNReal.ofReal ((16 * R) ^ (finrank ℝ E * δ / q)) *
+          (⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ (δ / q) * (∫⁻ x in ball x₀ R, g x ^ q ∂μ) *
+          ENNReal.ofReal ((R / 2) ^ (-(finrank ℝ E * δ / q))) +
+        K * ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ)) :
     ⨍⁻ x in ball x₀ (R / 2), g x ^ (q + δ) ∂μ ≤
-      ENNReal.ofReal (C₀ * 2 ^ finrank ℝ E * (32 ^ (finrank ℝ E * δ / q) + K)) *
+      C₀ * ENNReal.ofReal (2 ^ finrank ℝ E) *
+          (ENNReal.ofReal (32 ^ (finrank ℝ E * δ / q)) + K) *
         ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
-  set d := finrank ℝ E
-  set β : ℝ := d * δ / q
-  set C := C₀ * 2 ^ d * (32 ^ β + K) with hCdef
-  have _hC : 0 ≤ C := by positivity
-  -- The measures of the two balls, as real numbers.
-  set m := μ (ball x₀ (R / 2))
-  have hm0 : m ≠ 0 := (measure_ball_pos μ x₀ (by positivity)).ne'
-  have hmtop : m ≠ ∞ := measure_ball_lt_top.ne
-  set mr := m.toReal
-  have hmr : 0 < mr := ENNReal.toReal_pos hm0 hmtop
+  set β : ℝ := finrank ℝ E * δ / q
   have hB₀ : μ (ball x₀ R) ≠ ∞ := measure_ball_lt_top.ne
-  have hB₀eq : μ (ball x₀ R) = ENNReal.ofReal (2 ^ d * mr) := by
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hmtop]
-    conv_lhs => rw [show R = 2 * (R / 2) by ring]
-    rw [Measure.addHaar_ball_mul_of_pos μ x₀ two_pos (R / 2), ← Measure.addHaar_ball_center μ x₀]
-  -- The averages and integrals over `B(x₀, R)`, as real numbers.
-  set a := (⨍⁻ x in ball x₀ R, g x ^ q ∂μ).toReal
-  have ha : 0 ≤ a := ENNReal.toReal_nonneg
-  have hav : ⨍⁻ x in ball x₀ R, g x ^ q ∂μ = ENNReal.ofReal a :=
-    (ENNReal.ofReal_toReal (setLAverage_lt_top hIg).ne).symm
-  have hIgr : (∫⁻ x in ball x₀ R, g x ^ q ∂μ).toReal = 2 ^ d * mr * a := by
-    rw [← measure_mul_setLAverage _ hB₀, hav, hB₀eq, ← ENNReal.ofReal_mul (by positivity),
-      ENNReal.toReal_ofReal (by positivity)]
-  set Ihr := (∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ).toReal
-  have _hIhr : 0 ≤ Ihr := ENNReal.toReal_nonneg
-  have havh : ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ = ENNReal.ofReal (Ihr / (2 ^ d * mr)) := by
-    rw [setLAverage_eq, hB₀eq, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_toReal hIh]
-  have h32 : (16 * R) ^ β * (R / 2) ^ (-β) = 32 ^ β := by
-    rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv, ← Real.div_rpow (by positivity)
-      (by positivity)]
-    congr 1
+  have hB₀eq : μ (ball x₀ R) = ENNReal.ofReal (2 ^ finrank ℝ E) * μ (ball x₀ (R / 2)) := by
+    rw [Measure.addHaar_ball_center μ x₀ (R / 2), ← Measure.addHaar_ball_mul_of_pos μ x₀ two_pos,
+      mul_div_cancel₀ R two_ne_zero]
+  have h32 : ENNReal.ofReal (32 ^ β) =
+      ENNReal.ofReal ((16 * R) ^ β) * ENNReal.ofReal ((R / 2) ^ (-β)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_neg (by positivity), ← div_eq_mul_inv,
+      ← Real.div_rpow (by positivity) (by positivity)]
+    congr 2
     field_simp
     norm_num
-  have hP : a ^ (δ / q) * a = a ^ ((q + δ) / q) := by
-    rw [show (q + δ) / q = δ / q + 1 by field_simp; ring, Real.rpow_add' ha (by positivity),
-      Real.rpow_one]
-  set P := a ^ ((q + δ) / q)
-  have _hP0 : 0 ≤ P := by positivity
-  -- Reduce to an inequality between real numbers.
-  rw [setLAverage_eq, hav, havh, ENNReal.div_le_iff hm0 hmtop, ← ENNReal.ofReal_toReal hmtop]
-  simp (disch := positivity) only [ENNReal.ofReal_rpow_of_nonneg, ← ENNReal.ofReal_add,
-    ← ENNReal.ofReal_mul]
-  refine hJ.trans (ENNReal.ofReal_le_ofReal ?_)
-  rw [hIgr]
-  have hrhs : C * (P + Ihr / (2 ^ d * mr)) * mr =
-      C₀ * (2 ^ d * 32 ^ β * mr * P + 2 ^ d * K * mr * P + 32 ^ β * Ihr + K * Ihr) := by
-    rw [hCdef]
-    field_simp
-    ring
-  calc C₀ * ((16 * R) ^ β * a ^ (δ / q) * (2 ^ d * mr * a) * (R / 2) ^ (-β) + K * Ihr)
-      = C₀ * (2 ^ d * 32 ^ β * mr * P + K * Ihr) := by
-        rw [← h32, ← hP]
-        ring
-    _ ≤ _ := by
-        rw [hrhs]
+  have hP (a : ℝ≥0∞) : a ^ ((q + δ) / q) = a ^ (δ / q) * a := by
+    rw [add_comm, add_div, div_self hq.ne', ENNReal.rpow_add_of_nonneg _ _ (by positivity)
+      zero_le_one, ENNReal.rpow_one]
+  rw [setLAverage_eq, ENNReal.div_le_iff (measure_ball_pos μ x₀ (by positivity)).ne'
+    measure_ball_lt_top.ne]
+  refine hJ.trans ?_
+  rw [← measure_mul_setLAverage _ hB₀, ← measure_mul_setLAverage _ hB₀, hB₀eq, h32, hP]
+  set a := ⨍⁻ x in ball x₀ R, g x ^ q ∂μ
+  set c := ENNReal.ofReal ((16 * R) ^ β) * ENNReal.ofReal ((R / 2) ^ (-β)) with hc
+  set A := ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ
+  set D := ENNReal.ofReal (2 ^ finrank ℝ E)
+  set m := μ (ball x₀ (R / 2))
+  calc _ = C₀ * D * (c * (a ^ (δ / q) * a) + K * A) * m := by rw [hc]; ring
+    _ ≤ C₀ * D * ((c + K) * (a ^ (δ / q) * a) + (c + K) * A) * m := by
         gcongr
-        have : 0 ≤ 2 ^ d * K * mr * P + 32 ^ β * Ihr := by positivity
-        linarith
+        exacts [le_self_add, le_add_self]
+    _ = _ := by ring
 
 /-- Gehring's lemma for measurable functions; see `exists_setLAverage_rpow_add_le`. -/
 private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 1 < q) (b : ℝ≥0)
@@ -811,58 +741,33 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (hq : 
   -- The height ratio `ε`, and the constant `C₀` of the absorption lemma for the coefficient
   -- `θ < 1` and the exponent `β = dim E · δ / q`.
   obtain ⟨ε, hε0, hε1, hε, hθ⟩ := exists_gehring_constants hq b (finrank ℝ E)
-  set d := finrank ℝ E
-  set β : ℝ := d * δ / q
-  have hθ1 : (2 * ENNReal.ofReal (4 ^ d) *
-      ((b : ℝ≥0∞) * ENNReal.ofReal (δ / (q + δ - 1)) * ε⁻¹ ^ (q + δ - 1))).toReal < 1 := by
-    have := ENNReal.toReal_mono (by simp) (hθ δ hδ hδb)
-    rw [ENNReal.toReal_inv, ENNReal.toReal_ofNat] at this
-    linarith
-  obtain ⟨C₀, hC₀pos, hC₀⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add ENNReal.toReal_nonneg hθ1 β
-  set Kh := (2 * ENNReal.ofReal (4 ^ d) * ε⁻¹ ^ δ).toReal
-  have hKh : 0 ≤ Kh := ENNReal.toReal_nonneg
-  set C : ℝ := C₀ * 2 ^ d * (32 ^ β + Kh)
-  have hC : 0 < C := by positivity
+  obtain ⟨C₀, hC₀pos, hC₀⟩ := exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add
+    ((hθ δ hδ hδb).trans_lt ENNReal.one_half_lt_one) (finrank ℝ E * δ / q)
+  set C : ℝ≥0∞ := C₀ * ENNReal.ofReal (2 ^ finrank ℝ E) *
+    (ENNReal.ofReal (32 ^ (finrank ℝ E * δ / q)) + 2 * ENNReal.ofReal (4 ^ finrank ℝ E) * ε⁻¹ ^ δ)
+  have hC : C ≠ 0 := by positivity
+  have hCtop : C ≠ ∞ := by
+    have := ENNReal.rpow_ne_top_of_nonneg hδ.le (ENNReal.inv_ne_top.2 hε0)
+    finiteness
   refine ⟨C.toNNReal, fun {g h x₀ R} hR hg hh hRH => ?_⟩
-  rw [ENNReal.ofNNReal_toNNReal]
-  have hCne : ENNReal.ofReal C ≠ 0 := (ENNReal.ofReal_pos.2 hC).ne'
-  have hB₀ : μ (ball x₀ R) ≠ ∞ := measure_ball_lt_top.ne
-  -- If either integral on the right is infinite, there is nothing to prove.
+  rw [ENNReal.coe_toNNReal hCtop]
+  -- If the integral of `g ^ q` is infinite, there is nothing to prove.
   by_cases hIg : ∫⁻ x in ball x₀ R, g x ^ q ∂μ = ∞
-  · rw [setLAverage_eq μ (fun x => g x ^ q) (ball x₀ R), hIg, ENNReal.top_div_of_ne_top hB₀,
-      ENNReal.top_rpow_of_pos (by positivity), top_add, ENNReal.mul_top hCne]
-    exact le_top
-  by_cases hIh : ∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ = ∞
-  · rw [setLAverage_eq μ (fun x => h x ^ (q + δ)) (ball x₀ R), hIh, ENNReal.top_div_of_ne_top hB₀,
-      add_top, ENNReal.mul_top hCne]
+  · rw [setLAverage_eq μ (fun x => g x ^ q) (ball x₀ R), hIg,
+      ENNReal.top_div_of_ne_top measure_ball_lt_top.ne,
+      ENNReal.top_rpow_of_pos (by positivity), top_add, ENNReal.mul_top hC]
     exact le_top
   -- For each truncation level `k`, absorb the small multiple across the radii
-  -- `R / 2 ≤ r < s ≤ R`; the truncated integrals are finite, hence bounded in `ρ`.
-  have hkI : ∀ k : ℝ≥0, (k : ℝ≥0∞) ^ δ * ∫⁻ x in ball x₀ R, g x ^ q ∂μ ≠ ∞ := fun k =>
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hδ.le ENNReal.coe_ne_top) hIg
-  have hk : ∀ k : ℕ, ∫⁻ x in ball x₀ (R / 2), g x ^ q * min (g x) ((k : ℝ≥0) : ℝ≥0∞) ^ δ ∂μ ≤
-      ENNReal.ofReal (C₀ * ((16 * R) ^ β * (⨍⁻ x in ball x₀ R, g x ^ q ∂μ).toReal ^ (δ / q) *
-          (∫⁻ x in ball x₀ R, g x ^ q ∂μ).toReal * (R / 2) ^ (-β) +
-        Kh * (∫⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ).toReal)) := by
-    intro k
-    have hΦ : ∀ ρ ≤ R, ∫⁻ x in ball x₀ ρ, g x ^ q * min (g x) ((k : ℝ≥0) : ℝ≥0∞) ^ δ ∂μ ≤
-        ((k : ℝ≥0) : ℝ≥0∞) ^ δ * ∫⁻ x in ball x₀ R, g x ^ q ∂μ := fun ρ hρ =>
-      setLIntegral_mul_min_rpow_le_of_subset hδ.le _ (ball_subset_ball hρ)
-    have hbdd : BddAbove ((fun ρ => (∫⁻ x in ball x₀ ρ,
-        g x ^ q * min (g x) ((k : ℝ≥0) : ℝ≥0∞) ^ δ ∂μ).toReal) '' Icc (R / 2) R) :=
-      ⟨(((k : ℝ≥0) : ℝ≥0∞) ^ δ * ∫⁻ x in ball x₀ R, g x ^ q ∂μ).toReal, by
-        rintro _ ⟨ρ, hρ, rfl⟩
-        exact ENNReal.toReal_mono (hkI k) (hΦ ρ hρ.2)⟩
-    have habs := hC₀ (by linarith) (by positivity) ENNReal.toReal_nonneg hbdd
-      fun r s _ hrs hsR => toReal_setLIntegral_mul_min_rpow_le hq ENNReal.coe_ne_top hε hε0 hε1
-        hg hh hR hrs hsR hδ hRH hIg hIh k
-    rw [show R - R / 2 = R / 2 by ring, ENNReal.toReal_mul] at habs
-    exact (ENNReal.le_ofReal_iff_toReal_le (ne_top_of_le_ne_top (hkI k) (hΦ _ (by linarith)))
-      (ENNReal.toReal_nonneg.trans habs)).2 habs
-  -- Let the truncation level tend to infinity, and pass to averages.
-  have hlim := Measure.tendsto_lintegral_mul_min_rpow (μ.restrict (ball x₀ (R / 2))) hg hq0.le hδ
-  exact setLAverage_rpow_add_le_of_setLIntegral_le hq0 hδ hC₀pos.le hKh hR hIg hIh
-    (le_of_tendsto' hlim hk)
+  -- `R / 2 ≤ r < s ≤ R`; then let `k` tend to infinity, and pass to averages.
+  refine setLAverage_rpow_add_le_of_setLIntegral_le hq0 hδ hR (le_of_tendsto'
+    (Measure.tendsto_lintegral_mul_min_rpow (μ.restrict (ball x₀ (R / 2))) hg hq0.le hδ)
+    fun k => ?_)
+  have habs := hC₀ (half_lt_self hR)
+    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hδ.le ENNReal.coe_ne_top) hIg)
+    (fun ρ hρ => setLIntegral_mul_min_rpow_le_of_subset hδ.le k (ball_subset_ball hρ.2))
+    fun r s _ hrs hsR => setLIntegral_mul_min_rpow_le_add hq hε hε0 hε1 hg hh hR hrs hsR hδ hRH
+      hIg k
+  rwa [sub_half] at habs
 
 /-- **Gehring's lemma.** Let `q > 1` and `b ≥ 0`. For every `0 < δ ≤ gehringGain d q b`, where `d`
 is the dimension of `E`, there is a constant `C`, independent of the functions, the centre and the

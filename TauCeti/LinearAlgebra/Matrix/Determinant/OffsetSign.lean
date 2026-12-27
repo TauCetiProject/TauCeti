@@ -6,20 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
-# Signs in determinants of offset-indexed families
+# Signs and powers in determinants of offset-indexed families
 
 Let `x : ℤ → R` vanish at negative indices, and consider a matrix whose `(i, j)` entry is
 `x (p i + q j)`, an integer row offset plus an integer column offset. This is the shape of
 Toeplitz minors and of Jacobi–Trudi matrices. Inserting the sign `(-1)^(p i + q j)` into each
 entry, with the exponent read as a natural number on the nonnegative entries, multiplies the
-determinant by one sign per row and one per column.
+determinant by one sign per row and one per column. Inserting the power `u^(p i + q j)` of any
+element `u` instead multiplies the determinant by a single power of `u`, whose exponent is the sum
+of all the offsets.
 
 ## Main results
 
 * `TauCeti.det_neg_one_pow_toNat_mul`: the signed determinant is the unsigned one times
   `∏ i, (-1)^|p i|` and `∏ j, (-1)^|q j|`.
+* `Matrix.det_pow_toNat_mul`: the determinant with the powers `u^(p i + q j)` inserted is the
+  original one times `u^(∑ i, p i + ∑ j, q j)`.
 -/
 
 public section
@@ -48,3 +53,26 @@ theorem det_neg_one_pow_toNat_mul {R ι : Type*} [CommRing R] [Fintype ι] [Deci
       (congrArg _ (Matrix.det_mul_row _ (Matrix.of fun i j ↦ x (p i + q j))))
 
 end TauCeti
+
+namespace Matrix
+
+/-- Let `A` be a square matrix whose `(i, j)` entry vanishes when `p i + q j < 0`. Inserting the
+power `u^(p i + q j)` into each entry, with the exponent read as a natural number, multiplies the
+determinant by `u^(∑ i, p i + ∑ j, q j)`. When the total offset `∑ i, p i + ∑ j, q j` is negative
+both determinants vanish. -/
+theorem det_pow_toNat_mul {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι R) (p q : ι → ℤ) (hA : ∀ i j, p i + q j < 0 → A i j = 0) (u : R) :
+    (of fun i j ↦ u ^ (p i + q j).toNat * A i j).det =
+      u ^ (∑ i, p i + ∑ j, q j).toNat * A.det := by
+  rw [det_apply', det_apply', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  simp only [of_apply, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  by_cases h : ∀ j, 0 ≤ p (σ j) + q j
+  · rw [← Equiv.sum_comp σ p, ← Finset.sum_add_distrib, Int.toNat_sum_of_nonneg fun j _ ↦ h j,
+      mul_left_comm]
+  · obtain ⟨j, hj⟩ := not_forall.mp h
+    have hprod : ∏ j, A (σ j) j = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ j) (hA _ _ (not_le.mp hj))
+    simp only [hprod, mul_zero]
+
+end Matrix

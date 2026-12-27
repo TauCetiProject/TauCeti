@@ -9,12 +9,13 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
+import TauCeti.Combinatorics.ElectricalNetwork.Complete
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
 
 /-!
-# Escape probabilities on a path, a triangle and an edge with a loop
+# Escape probabilities on a path, a triangle, an edge with a loop and complete graphs
 
-Three checks of the escape probability formula `P_a(τ_z < τ_a⁺) = 1 / (c a * R(a ↔ z))` of
+Four checks of the escape probability formula `P_a(τ_z < τ_a⁺) = 1 / (c a * R(a ↔ z))` of
 `TauCeti.ElectricalNetwork.escapeProb_eq`. The path and triangle use the networks and
 resistances from `ElectricalNetworkCommuteTime`. For the edge with a loop we use
 `TauCeti.ElectricalNetwork.effResistance_eq_div`.
@@ -28,6 +29,9 @@ resistances from `ElectricalNetworkCommuteTime`. For the edge with a loop we use
 * On the unit edge `0 — 1` with a unit loop at `0`, the weight `c 0 = 2` counts the loop,
   `R(0 ↔ 1) = 1`, and the escape probability is `1/2`, the probability that the first step leaves
   `0`. Leaving the loop out of `c 0` would give the wrong value `1`.
+* On the complete graph with `n ≥ 2` vertices, unit conductances and no loops, every weight is
+  `n - 1` and `R(x ↔ y) = 2 / n`, so the walk from `x` enters `y ≠ x` before it returns with
+  probability `n / (2 (n - 1))` (`escapeProb_unitNetwork_top`).
 -/
 
 public section
@@ -44,7 +48,7 @@ open ElectricalNetworkCommuteTime (unitPath unitPath_preconnected effResistance_
 /-- On the unit path, the walk started at `0` reaches `2` before it returns to `0` with
 probability `1/2`. -/
 theorem escapeProb_unitPath : unitPath.escapeProb {0} {2} 0 = 1 / 2 := by
-  rw [escapeProb_eq unitPath_preconnected (by decide), effResistance_unitPath, weight_def,
+  rw [escapeProb_eq unitPath_preconnected (by decide), effResistance_unitPath, weight_eq_sum,
     Fin.sum_univ_three]
   norm_num [unitPath_cond]
 
@@ -57,7 +61,7 @@ open ElectricalNetworkCommuteTime (unitTriangle unitTriangle_preconnected
 probability `3/4`. -/
 theorem escapeProb_unitTriangle : unitTriangle.escapeProb {0} {2} 0 = 3 / 4 := by
   rw [escapeProb_eq unitTriangle_preconnected (by decide), effResistance_unitTriangle,
-    weight_def, Fin.sum_univ_three]
+    weight_eq_sum, Fin.sum_univ_three]
   norm_num [unitTriangle_cond]
 
 /-! ### An edge with a loop -/
@@ -92,8 +96,21 @@ theorem effResistance_loopEdge : loopEdge.effResistance 0 1 = 1 := by
 /-- On the unit edge with a loop at `0`, the walk started at `0` reaches `1` before it returns to
 `0` with probability `1/2`: the loop counts in the weight `c 0 = 2`. -/
 theorem escapeProb_loopEdge : loopEdge.escapeProb {0} {1} 0 = 1 / 2 := by
-  rw [escapeProb_eq preconnected_loopEdge (by decide), effResistance_loopEdge, weight_def,
+  rw [escapeProb_eq preconnected_loopEdge (by decide), effResistance_loopEdge, weight_eq_sum,
     Fin.sum_univ_two]
   norm_num [loopEdge]
+
+/-! ### Complete graphs -/
+
+/-- On the complete graph with `n` vertices, unit conductances and no loops, the walk from `x`
+enters `y ≠ x` before it returns with probability `n / (2 (n - 1))`. -/
+theorem escapeProb_unitNetwork_top {V : Type*} [Fintype V] [DecidableEq V] [MeasurableSpace V]
+    [MeasurableSingletonClass V] {x y : V} (hxy : x ≠ y) :
+    (⊤ : SimpleGraph V).unitNetwork.escapeProb {x} {y} x =
+      Fintype.card V / (2 * (Fintype.card V - 1)) := by
+  have : Nonempty V := ⟨x⟩
+  rw [escapeProb_eq (by simp) hxy, SimpleGraph.weight_unitNetwork,
+    SimpleGraph.complete_graph_degree, Nat.cast_pred Fintype.card_pos,
+    SimpleGraph.effResistance_unitNetwork_top hxy, ← mul_div_assoc, inv_div, mul_comm _ (2 : ℝ)]
 
 end TauCeti.Examples.ElectricalNetworkEscapeProbability

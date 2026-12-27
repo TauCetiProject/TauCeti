@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Rectangle
+import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Faces
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
@@ -31,7 +33,8 @@ preserve and reflect colimit cocones. The pullback proof uses reversal of both c
 
 * `SSet.rectangle.isPushoutSquare_paste_horiz_iff` and
   `SSet.rectangle.isPullbackSquare_paste_horiz_iff`.
-* `SSet.rectangle.exists_of_squares` fills the coherent rectangle from adjacent squares.
+* `SSet.rectangle.exists_of_squares` fills the coherent rectangle from adjacent squares, and
+  `SSet.rectangle.exists_of_squares_of_compStruct` does so with a prescribed row `0`.
 
 ## References
 
@@ -237,10 +240,7 @@ private lemma rlp_column_one_leftSquare [Quasicategory C] :
   apply rlp_restrict_of_range p _ (face 2) column_one_le_leftSquare range_vertical range_face_two
   apply (coslice.map_mem_iff _ _ _).2
   apply coslice.rlp_map_of_rightAnodyneExtensions
-  have h : rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
-    rw [CosimplicialObject.δ, SimplexCategory.δ_zero_eq_const]
-    exact rightAnodyneExtensions_last.{u} 0
-  exact h.whiskerRight _
+  exact rightAnodyneExtensions.δ_one_zero.whiskerRight _
 
 private lemma rlp_bottomSpine_bottomRow [Quasicategory C] :
     (monomorphisms SSet.{u}).rlp (restrict p
@@ -409,27 +409,74 @@ theorem isPullbackSquare_paste_horiz_iff {C : SSet.{u}} [Quasicategory C]
     square.isPullbackSquare_iff_isPushoutSquare_op, ← h₀, ← h₁]
   exact isPushoutSquare_paste_horiz_iff τ h
 
+/-- Two adjacent squares in a quasicategory with equal common edge extend to a coherent rectangle
+whose row `0` is a given `2`-simplex on the edges of the two squares in this row. In particular, by
+`SSet.rectangle.edgeFst_face_edge`, the edge of the outer square in this row can be any composite of
+these edges. -/
+theorem exists_of_squares_of_compStruct [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[1] ⟶ C)
+    (hστ : (square.edgeSnd σ 1).edge = (square.edgeSnd τ 0).edge) {x y z : C _⦋0⦌}
+    {f : C.Edge x y} {g : C.Edge y z} {h : C.Edge x z}
+    (hf : (square.edgeFst σ 0).edge = f.edge) (hg : (square.edgeFst τ 0).edge = g.edge)
+    (s : Edge.CompStruct f g h) :
+    ∃ p : Δ[2] ⊗ Δ[1] ⟶ C, face 2 ≫ p = σ ∧ face 0 ≫ p = τ ∧
+      yonedaEquiv (lift (𝟙 Δ[2]) (const (stdSimplex.const 1 0 _)) ≫ p) = s.simplex := by
+  have hι (X : SSet.{u}) : X ◁ (stdSimplex.δ 1 : Δ[0] ⟶ Δ[1]) =
+      fst _ _ ≫ lift (𝟙 X) (const (stdSimplex.const 1 0 _)) := whiskerLeft_stdSimplex_δ_one X
+  -- Glue the two squares along `Λ[2, 1] ⊗ Δ[1]` to the `2`-simplex on the row `0`.
+  let sq := horn₂₁.isPushout.{u}.map (tensorRight (Δ[1] : SSet.{u}))
+  let d : Λ[2, 1].toSSet ⊗ Δ[1] ⟶ C :=
+    sq.desc σ τ ((square.δ_rev_tensorHom_id_comp_eq_iff σ τ 1 0).2 hστ)
+  let P := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet.{u}) Λ[2, 1].ι
+    (stdSimplex.δ 1 : Δ[0] ⟶ Δ[1])
+  have hP : innerAnodyneExtensions P.ι := innerAnodyneExtensions_pushoutObjObjι' P
+    (innerAnodyneExtensions.horn_ι (n := 2) (i := 1) (by decide) (by decide))
+  have hrow (ρ : Δ[1] ⊗ Δ[1] ⟶ C) {a b : C _⦋0⦌} (e : C.Edge a b) (j : Fin 3)
+      (i : Δ[1] ⟶ Λ[2, 1].toSSet) (hi : i ≫ Λ[2, 1].ι = stdSimplex.δ j) (hd : i ▷ Δ[1] ≫ d = ρ)
+      (hρ : (square.edgeFst ρ 0).edge = e.edge) (he : C.δ j s.simplex = e.edge) :
+      i ▷ Δ[0] ≫ Λ[2, 1].toSSet ◁ stdSimplex.δ 1 ≫ d =
+        i ▷ Δ[0] ≫ Λ[2, 1].ι ▷ Δ[0] ≫ fst _ _ ≫ yonedaEquiv.symm s.simplex := by
+    have hρ' : lift (𝟙 Δ[1]) (const (stdSimplex.const 1 0 _)) ≫ ρ =
+        stdSimplex.δ j ≫ yonedaEquiv.symm s.simplex := by
+      rw [stdSimplex.δ_comp_yonedaEquiv_symm, he, ← hρ, square.edgeFst_edge,
+        Equiv.symm_apply_apply]
+    rw [← whisker_exchange_assoc, hd, hι]
+    simp only [Category.assoc, hρ', whiskerRight_fst_assoc, reassoc_of% hi]
+  have hw : Λ[2, 1].toSSet ◁ stdSimplex.δ 1 ≫ d =
+      Λ[2, 1].ι ▷ Δ[0] ≫ fst _ _ ≫ yonedaEquiv.symm s.simplex := by
+    apply (horn₂₁.isPushout.{u}.map (tensorRight (Δ[0] : SSet.{u}))).hom_ext
+    · exact hrow σ f 2 _ (horn.ι_ι ..) (sq.inl_desc _ _ _) hf s.d₂
+    · exact hrow τ g 0 _ (horn.ι_ι ..) (sq.inr_desc _ _ _) hg s.d₀
+  have := hP _ (mem_innerFibrations (terminal.from C))
+  let c : CommSq (P.isPushout.desc (fst _ _ ≫ yonedaEquiv.symm s.simplex) d hw.symm) P.ι
+      (terminal.from C) (terminal.from _) := ⟨terminalIsTerminal.hom_ext _ _⟩
+  have hd : Λ[2, 1].ι ▷ Δ[1] ≫ c.lift = d := by
+    have h := P.inr ≫= c.fac_left
+    rwa [P.inr_ι_assoc, P.isPushout.inr_desc] at h
+  have hs : Δ[2] ◁ stdSimplex.δ 1 ≫ c.lift = fst _ _ ≫ yonedaEquiv.symm s.simplex := by
+    have h := P.inl ≫= c.fac_left
+    rwa [P.inl_ι_assoc, P.isPushout.inl_desc] at h
+  have hface (j : Fin 3) (i : Δ[1] ⟶ Λ[2, 1].toSSet) (hi : i ≫ Λ[2, 1].ι = stdSimplex.δ j) :
+      face j ≫ c.lift = i ▷ Δ[1] ≫ d := by
+    refine Eq.trans ?_ (congrArg (i ▷ Δ[1] ≫ ·) hd)
+    rw [← comp_whiskerRight_assoc, hi, face_def, tensorHom_id]
+  refine ⟨c.lift, (hface 2 _ (horn.ι_ι ..)).trans (sq.inl_desc _ _ _),
+    (hface 0 _ (horn.ι_ι ..)).trans (sq.inr_desc _ _ _), ?_⟩
+  have e : lift (𝟙 Δ[2]) (const (stdSimplex.const 1 0 _)) =
+      lift (𝟙 Δ[2]) (stdSimplex.isTerminalObj₀.from _) ≫ Δ[2] ◁ stdSimplex.δ 1 := by
+    rw [hι, lift_fst_assoc, Category.id_comp]
+  rw [e, Category.assoc, hs, lift_fst_assoc, Category.id_comp, Equiv.apply_symm_apply]
+
 /-- Two adjacent squares in a quasicategory with equal common side extend to a coherent
 rectangle. -/
-theorem exists_of_squares {C : SSet.{u}} [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[1] ⟶ C)
+theorem exists_of_squares [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[1] ⟶ C)
     (h : (stdSimplex.δ 0 ⊗ₘ 𝟙 Δ[1]) ≫ σ = (stdSimplex.δ 1 ⊗ₘ 𝟙 Δ[1]) ≫ τ) :
     ∃ p : Δ[2] ⊗ Δ[1] ⟶ C, face 2 ≫ p = σ ∧ face 0 ≫ p = τ := by
-  let sq := horn₂₁.isPushout.{u}.map (tensorRight (Δ[1] : SSet.{u}))
-  let d := sq.desc σ τ h
-  have ha : innerAnodyneExtensions (Λ[2, 1].ι ▷ (Δ[1] : SSet.{u})) :=
-    (innerAnodyneExtensions.horn_ι (n := 2) (i := 1) (by decide) (by decide)).whiskerRight _
-  have := ha _ (mem_innerFibrations (terminal.from C))
-  let s : CommSq d (Λ[2, 1].ι ▷ Δ[1]) (terminal.from C) (terminal.from _) :=
-    ⟨terminalIsTerminal.hom_ext _ _⟩
-  refine ⟨s.lift, ?_, ?_⟩
-  · have e : face.{u} 2 = (horn₂₁.ι₀₁ ▷ Δ[1]) ≫ (Λ[2, 1].ι ▷ Δ[1]) := by
-      rw [face_def, tensorHom_id, ← comp_whiskerRight, horn.ι_ι]
-    rw [e, Category.assoc, s.fac_left]
-    exact sq.inl_desc _ _ _
-  · have e : face.{u} 0 = (horn₂₁.ι₁₂ ▷ Δ[1]) ≫ (Λ[2, 1].ι ▷ Δ[1]) := by
-      rw [face_def, tensorHom_id, ← comp_whiskerRight, horn.ι_ι]
-    rw [e, Category.assoc, s.fac_left]
-    exact sq.inr_desc _ _ _
+  have h' := (square.δ_rev_tensorHom_id_comp_eq_iff σ τ 1 0).1 h
+  have hv : square.vertex τ 0 0 = square.vertex σ 1 0 := by
+    rw [← (square.edgeSnd τ 0).src_eq, ← h', Edge.src_eq]
+  obtain ⟨g, ⟨s⟩⟩ := (square.edgeFst σ 0).exists_compStruct ((square.edgeFst τ 0).ofEq hv rfl)
+  obtain ⟨p, hσ, hτ, -⟩ := exists_of_squares_of_compStruct σ τ h' rfl rfl s
+  exact ⟨p, hσ, hτ⟩
 
 end rectangle
 

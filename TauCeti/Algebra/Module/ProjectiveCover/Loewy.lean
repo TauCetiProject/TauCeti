@@ -44,7 +44,7 @@ theorem projective_of_trace_eq_top_of_minimal_loewy [IsLeftPerfectRing A]
     (hd : HasProjectiveDimensionLE (ModuleCat.of A M) 1) : Module.Projective A M := by
   suffices ∀ {C : Type (max u v)} [AddCommGroup C] [Module A C] {p : C →ₗ[A] M},
       IsProjectiveCover p → Module.Projective A M by
-    obtain ⟨C, hc⟩ := IsLeftPerfectRing.exists_isProjectiveCover M
+    obtain ⟨C, hc⟩ := IsLeftPerfectRing.exists_isProjectiveCover (A := A) M
     exact this (C := ↥C) hc
   intro C _ _ p hp
   have := hp.projective

@@ -50,6 +50,7 @@ again a power of `q`.
   of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.add_le_pow_two_pow`: `a + k ≤ a ^ (2 ^ k)` for `2 ≤ a`.
 * `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
 * `Nat.pow_dvd_iff_forall_dvd_div_pow`: `p ^ k ∣ n` iff `p ∣ n / p ^ j` for every `j < k`.
 -/
@@ -234,5 +235,13 @@ theorem pow_add_pow_eq_two_mul_add_two_iff {p q i j : ℕ} (hpq : p ∣ q) (hq :
   · exact ⟨rfl, Or.inl (by omega)⟩
   · have := (dvd_pow_self 2 hk).trans hdvd
     omega
+
+/-- Iterated squaring of a natural number at least two dominates repeated increment. -/
+theorem add_le_pow_two_pow {a : ℕ} (ha : 2 ≤ a) (k : ℕ) : a + k ≤ a ^ (2 ^ k) := by
+  have h : StrictMono (fun n : ℕ => a ^ n) := fun _ _ hmn => Nat.pow_lt_pow_right ha hmn
+  calc
+    a + k = k + a ^ 1 := by rw [Nat.pow_one, Nat.add_comm]
+    _ ≤ a ^ (k + 1) := h.add_le_nat k 1
+    _ ≤ a ^ (2 ^ k) := h.monotone k.lt_two_pow_self
 
 end Nat

@@ -36,45 +36,45 @@ open scoped Manifold
 namespace TauCeti
 
 /-- The matrix from normalized initial jets to covariant initial jets. -/
-def normalizedCovariantJetMatrix (k : ℤ) (s : ℕ) (τ : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
+def normalizedCovariantJetMatrix (k : ℂ) (s : ℕ) (τ : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
   covariantJetMatrix k s τ *
     Matrix.diagonal (fun j : Fin s ↦ (2 * Real.pi * Complex.I : ℂ) ^ (j : ℕ))
 
 /-- The normalized matrix rescales column `j` by `(2πi)ʲ`. -/
-theorem normalizedCovariantJetMatrix_apply (k : ℤ) (s : ℕ) (τ : ℍ)
+theorem normalizedCovariantJetMatrix_apply (k : ℂ) (s : ℕ) (τ : ℍ)
     (i j : Fin s) :
     normalizedCovariantJetMatrix k s τ i j =
       serreOrdinaryCoeff k i j τ * (2 * Real.pi * Complex.I : ℂ) ^ (j : ℕ) := by
   simp only [normalizedCovariantJetMatrix, Matrix.mul_diagonal, covariantJetMatrix_apply]
 
 /-- Entries strictly above the diagonal vanish. -/
-theorem normalizedCovariantJetMatrix_apply_eq_zero_of_lt (k : ℤ) (s : ℕ) (τ : ℍ)
+theorem normalizedCovariantJetMatrix_apply_eq_zero_of_lt (k : ℂ) (s : ℕ) (τ : ℍ)
     (i j : Fin s) (h : i < j) : normalizedCovariantJetMatrix k s τ i j = 0 := by
   rw [normalizedCovariantJetMatrix_apply]
   simp only [congrFun (serreOrdinaryCoeff_eq_zero k (Fin.lt_def.mp h)) τ,
     Pi.zero_apply, zero_mul]
 
 /-- Every diagonal entry of the normalized coordinate change equals one. -/
-@[simp] theorem normalizedCovariantJetMatrix_apply_eq (k : ℤ) (s : ℕ) (τ : ℍ)
+@[simp] theorem normalizedCovariantJetMatrix_apply_eq (k : ℂ) (s : ℕ) (τ : ℍ)
     (i : Fin s) : normalizedCovariantJetMatrix k s τ i i = 1 := by
   rw [normalizedCovariantJetMatrix_apply, congrFun (serreOrdinaryCoeff_self k i) τ,
     inv_pow, inv_mul_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero)]
 
 /-- The normalized jet coordinate change has determinant one. -/
-@[simp] theorem normalizedCovariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
+@[simp] theorem normalizedCovariantJetMatrix_det (k : ℂ) (s : ℕ) (τ : ℍ) :
     (normalizedCovariantJetMatrix k s τ).det = 1 := by
   rw [Matrix.det_of_isLowerTriangular _
     (fun i j h ↦ normalizedCovariantJetMatrix_apply_eq_zero_of_lt k s τ i j h)]
   simp only [normalizedCovariantJetMatrix_apply_eq, Finset.prod_const_one]
 
 /-- The normalized-to-covariant initial jet coordinate equivalence. -/
-def normalizedCovariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) :
+def normalizedCovariantJetEquiv (k : ℂ) (s : ℕ) (τ : ℍ) :
     (Fin s → ℂ) ≃ₗ[ℂ] (Fin s → ℂ) :=
   Matrix.toLinearEquiv (Pi.basisFun ℂ (Fin s)) (normalizedCovariantJetMatrix k s τ)
     (by rw [normalizedCovariantJetMatrix_det]; exact isUnit_one)
 
 /-- Application of the normalized initial jet equivalence. -/
-@[simp] theorem normalizedCovariantJetEquiv_apply (k : ℤ) (s : ℕ) (τ : ℍ)
+@[simp] theorem normalizedCovariantJetEquiv_apply (k : ℂ) (s : ℕ) (τ : ℍ)
     (v : Fin s → ℂ) :
     normalizedCovariantJetEquiv k s τ v = (normalizedCovariantJetMatrix k s τ).mulVec v := by
   rw [normalizedCovariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
@@ -82,7 +82,7 @@ def normalizedCovariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) :
 
 /-- For an analytic function, the unit triangular coordinate change takes normalized
 derivative initial data to the changing-weight Serre initial data. -/
-theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℤ) (s : ℕ)
+theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℂ) (s : ℕ)
     (f : ℍ → ℂ) (τ : ℍ) (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
     normalizedCovariantJetEquiv k s τ
       (fun j ↦ (Derivative.normalizedDerivOfComplex^[(j : ℕ)] f) τ) =
@@ -99,7 +99,7 @@ theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℤ) (s : ℕ)
 
 /-- The modular Wronskian equals the determinant of the normalized derivative jets.
 Only analyticity of each function at the evaluation point is required. -/
-theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex (k : ℤ) (s : ℕ)
+theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex (k : ℂ) (s : ℕ)
     (F : Fin s → ℍ → ℂ) (τ : ℍ) (hF : ∀ j, AnalyticAt ℂ (F j ∘ ofComplex) (τ : ℂ)) :
     modularWronskian k F τ =
       (Matrix.of fun i j : Fin s ↦
@@ -120,7 +120,7 @@ theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex (k : ℤ) (s : 
 
 /-- The modular Wronskian of an analytic family is `(2πi)⁻ᵉ` times the ordinary Wronskian
 of the complex representatives `F i ∘ ofComplex`, where `e = s(s - 1) / 2`. -/
-theorem modularWronskian_eq_scaled_derivWronskian (k : ℤ) (s : ℕ) (F : Fin s → ℍ → ℂ)
+theorem modularWronskian_eq_scaled_derivWronskian (k : ℂ) (s : ℕ) (F : Fin s → ℍ → ℂ)
     (τ : ℍ) (hF : ∀ j, AnalyticAt ℂ (F j ∘ ofComplex) (τ : ℂ)) :
     modularWronskian k F τ =
       ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (s * (s - 1) / 2) *
@@ -132,7 +132,7 @@ theorem modularWronskian_eq_scaled_derivWronskian (k : ℤ) (s : ℕ) (F : Fin s
 on `ℍ` is linearly independent over `ℂ` if and only if its modular Wronskian, in any weight `k`,
 is not identically zero. -/
 theorem linearIndependent_iff_modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ}
-    (hF : ∀ i, MDiff (F i)) (k : ℤ) :
+    (hF : ∀ i, MDiff (F i)) (k : ℂ) :
     LinearIndependent ℂ F ↔ modularWronskian k F ≠ 0 := by
   rw [linearIndependent_iff_det_iterate_normalizedDerivOfComplex_ne_zero hF,
     funext fun τ ↦ modularWronskian_eq_det_iterate_normalizedDerivOfComplex k s F τ
@@ -142,7 +142,7 @@ theorem linearIndependent_iff_modularWronskian_ne_zero {s : ℕ} {F : Fin s → 
 /-- The modular Wronskian of a linearly independent holomorphic family is not identically zero.
 It may still vanish at individual points of `ℍ`. -/
 theorem modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
-    (hli : LinearIndependent ℂ F) (k : ℤ) : modularWronskian k F ≠ 0 :=
+    (hli : LinearIndependent ℂ F) (k : ℂ) : modularWronskian k F ≠ 0 :=
   (linearIndependent_iff_modularWronskian_ne_zero hF k).mp hli
 
 end TauCeti

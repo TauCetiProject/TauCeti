@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Discriminant
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -17,7 +18,9 @@ hyperbolic planes and the middle block `diag(1_κ, -n)`. Under every complex emb
 form `diag(1_κ, n)` is anisotropic. With `TauCeti.besselFrameDiscriminant_eq_mul_star_dotProduct`
 this makes the frame discriminant of `γ` `n` times a sum of squared norms under `φ`; with
 `TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`, a nonzero discriminant forces an
-invertible frame Gram matrix.
+invertible frame Gram matrix. In norms, `‖φ D(γ)‖ + (n ‖φ δ_ϱ‖)² = ‖φ δ_{ϱ+1}‖²`, where `D(γ)` is
+the frame discriminant and `δ_ϱ`, `δ_{ϱ+1}` are the last two leading minors of the frame Gram
+matrix.
 
 ## Main results
 
@@ -25,9 +28,11 @@ invertible frame Gram matrix.
   `diag(1_κ, n)` is anisotropic over `E`.
 * `TauCeti.besselFrameDiscriminant_pos_or_eq_zero`: either the frame discriminant is positive
   under every complex embedding and the frame Gram matrix is invertible, or it vanishes.
+* `TauCeti.norm_map_besselFrameDiscriminant_add_sq_eq_norm_det_sq`: the identity in norms.
 
-Adapted from `New.Filling.eq_zero_of_ratMiddle_form_eq_zero`, `New.Filling.map_termDisc_eq_norm`
-and `New.Filling.termDisc_eq_zero_of_det_eq_zero` (`src/New/Spanning/Unfolding/Terms.lean`) in
+Adapted from `New.Filling.eq_zero_of_ratMiddle_form_eq_zero`, `New.Filling.map_termDisc_eq_norm`,
+`New.Filling.termDisc_eq_zero_of_det_eq_zero` and
+`New.Filling.norm_map_termDisc_add_sq_eq_norm_det_sq` (`src/New/Spanning/Unfolding/Terms.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, Copyright
 2026 Anthropic, PBC), which descends from lsernau/grh-lean. The source has no single statement of
 `TauCeti.besselFrameDiscriminant_pos_or_eq_zero`: there the nonnegativity of the discriminant at
@@ -92,5 +97,36 @@ theorem besselFrameDiscriminant_pos_or_eq_zero {n : ℕ}
   rw [hdisc, map_mul, map_natCast, RingHom.map_star_dotProduct_self]
   exact mul_nonneg (by exact_mod_cast n.zero_le)
     (Complex.zero_le_real.2 (Finset.sum_nonneg fun i _ ↦ by positivity))
+
+/-- **The frame discriminant at a complex embedding.** For an isometry `γ` of the split form of
+`diag(1_κ, -n)` over a CM field, `‖φ D(γ)‖ + (n ‖φ δ_ϱ‖)² = ‖φ δ_{ϱ+1}‖²` for every complex
+embedding `φ`, where `δ_ϱ` and `δ_{ϱ+1} = det Z` are the last two leading minors of the frame Gram
+matrix. -/
+theorem norm_map_besselFrameDiscriminant_add_sq_eq_norm_det_sq {n : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E}
+    (hγ : γᴴ * splitGram ϱ (middleGram (n : E)) * γ = splitGram ϱ (middleGram (n : E)))
+    (φ : E →+* ℂ) :
+    ‖φ (besselFrameDiscriminant (n : E) γ)‖ +
+        ((n : ℝ) * ‖φ (frameMinor (middleGram (n : E)) γ (Fin.last ϱ).castSucc)‖) ^ 2 =
+      ‖φ (frameGram (middleGram (n : E)) γ).det‖ ^ 2 := by
+  -- Under `φ` the discriminant is the real number `‖φ δ_{ϱ+1}‖² - (n ‖φ δ_ϱ‖)²`.
+  have h : φ (besselFrameDiscriminant (n : E) γ) =
+      ((‖φ (frameGram (middleGram (n : E)) γ).det‖ ^ 2 - ((n : ℝ) *
+        ‖φ (frameMinor (middleGram (n : E)) γ (Fin.last ϱ).castSucc)‖) ^ 2 : ℝ) : ℂ) := by
+    rw [besselFrameDiscriminant_def, frameMinor_castSucc_last,
+      mul_comm (frameGram (middleGram (n : E)) γ).det,
+      mul_comm ((frameGram (middleGram (n : E)) γ).submatrix Fin.castSucc Fin.castSucc).det,
+      map_sub, map_mul φ ((n : E) ^ 2), RingHom.map_star_mul_self, RingHom.map_star_mul_self,
+      map_pow, map_natCast]
+    push_cast
+    ring
+  -- It is nonnegative: positive, or zero.
+  have h0 : 0 ≤ φ (besselFrameDiscriminant (n : E) γ) := by
+    rcases besselFrameDiscriminant_pos_or_eq_zero hγ with ⟨hpos, -⟩ | hzero
+    · exact (hpos φ).le
+    · rw [hzero, map_zero]
+  rw [h] at h0 ⊢
+  rw [Complex.norm_real, Real.norm_of_nonneg (Complex.zero_le_real.1 h0)]
+  ring
 
 end TauCeti

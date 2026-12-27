@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -29,6 +30,8 @@ upper half-plane `ℂ₊` with
 
 * `TauCeti.lintegral_rpow_eNorm_le_upperHalfPlaneHardyNorm_rpow`: on every horizontal line
   `Im z = y > 0`, `∫ |F(x + iy)|^p dx ≤ ‖F‖_p^p`.
+* `TauCeti.upperHalfPlaneHardyNorm_le_of_tendsto`: **Fatou's lemma**, a bound on the Hardy norms
+  of a sequence passes to its pointwise limit.
 * `TauCeti.MemUpperHalfPlaneHardy.rpow_norm_le`: the **point bound**
   `|F(z)|^p ≤ 2 ‖F‖_p^p / (π Im z)` for `F ∈ H^p(ℂ₊)`, `0 < p < ∞` and `z ∈ ℂ₊`.
 * `TauCeti.MemUpperHalfPlaneHardy.differentiableOn_add_mul_I`,
@@ -123,6 +126,17 @@ theorem MemUpperHalfPlaneHardy.of_eLpNorm_le (hF : DifferentiableOn ℂ F upperH
     MemUpperHalfPlaneHardy p F :=
   ⟨hF, (upperHalfPlaneHardyNorm_le_iff.2 h).trans_lt hC⟩
 
+/-- **Fatou's lemma for Hardy norms**: a pointwise limit on `ℂ₊` of functions whose Hardy norms are
+frequently at most `C` has Hardy norm at most `C`. -/
+theorem upperHalfPlaneHardyNorm_le_of_tendsto {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {G : ι → ℂ → ℂ} {C : ℝ≥0∞}
+    (hlim : ∀ z ∈ upperHalfPlaneSet, Tendsto (fun i ↦ G i z) l (𝓝 (F z)))
+    (hC : ∃ᶠ i in l, upperHalfPlaneHardyNorm p (G i) ≤ C) :
+    upperHalfPlaneHardyNorm p F ≤ C :=
+  upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ eLpNorm_le_of_ae_tendsto_of_frequently_le
+    (.of_forall fun x ↦ hlim _ (by simpa [upperHalfPlaneSet] using hy))
+    (hC.mono fun _ hi ↦ (eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans hi)
+
 /-- The Hardy norm depends only on the values of `F` on the upper half-plane. -/
 theorem upperHalfPlaneHardyNorm_congr {G : ℂ → ℂ} (h : EqOn F G upperHalfPlaneSet) :
     upperHalfPlaneHardyNorm p F = upperHalfPlaneHardyNorm p G := by
@@ -175,10 +189,8 @@ private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 0 < p)
       2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p / (π * r) := by
   set H := upperHalfPlaneHardyNorm (ENNReal.ofReal p) F
   -- the closed disc lies in the half-plane, and the open disc in the strip `|Im w - Im z| < r`
-  have hball : closedBall z r ⊆ upperHalfPlaneSet := fun w hw ↦ by
-    have : |w.im - z.im| ≤ r := (abs_im_le_norm (w - z)).trans (by simpa [dist_eq_norm] using hw)
-    rw [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq]
-    linarith [abs_le.1 this]
+  have hball : closedBall z r ⊆ upperHalfPlaneSet :=
+    UpperHalfPlane.closedBall_subset_upperHalfPlaneSet hrz
   have hballS : ball z r ⊆ univ ×ℂ Ioo (z.im - r) (z.im + r) := fun w hw ↦ by
     have : |w.im - z.im| < r := (abs_im_le_norm (w - z)).trans_lt (by simpa [dist_eq_norm] using hw)
     exact ⟨trivial, by linarith [abs_lt.1 this], by linarith [abs_lt.1 this]⟩

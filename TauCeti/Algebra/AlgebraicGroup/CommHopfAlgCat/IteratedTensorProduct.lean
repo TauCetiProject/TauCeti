@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.Group.Equiv.Pi
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -21,7 +22,9 @@ For a finite family of affine group schemes, `iteratedTensorProduct` is the coor
 algebra of their product. A morphism from this algebra is uniquely determined by its restrictions
 to the factors. Over every coefficient algebra, product points are tuples of factor points.
 Restriction along `includeFactor` reads the corresponding coordinate in either direction of
-`iteratedTensorProductPointsMulEquiv`. The empty family represents the trivial group, with
+`iteratedTensorProductPointsMulEquiv`. On points, the morphism out of the product algebra given by
+a family of morphisms is computed by `iteratedTensorProductPointsMulEquiv_symm_mapDomain`.
+The empty family represents the trivial group, with
 `iteratedTensorProductEmptyAlgEquiv` identifying its coordinate algebra with the ground ring.
 The structural theorem `iteratedTensorProduct_induction` transfers properties preserved by
 binary tensor products to a family indexed by any finite type.
@@ -267,6 +270,13 @@ theorem iteratedTensorProduct_induction (H : ι → CommHopfAlgCat.{max u w} R)
       exact htensor _ _ (hF 0) (ih _ (fun i => hF i.succ))
   exact h _ _ (fun i => hH ((Finite.equivFin ι).symm i))
 
+/-- A finite tensor product of commutative Hopf algebras that are projective modules is a projective
+module. -/
+instance projective_iteratedTensorProduct (H : ι → CommHopfAlgCat.{max u w} R)
+    [∀ i, Module.Projective R (H i)] : Module.Projective R (iteratedTensorProduct R H) :=
+  iteratedTensorProduct_induction R H (P := fun X ↦ Module.Projective R X)
+    (fun _ e ↦ .of_equiv e.symm.toLinearEquiv) (fun _ _ _ _ ↦ inferInstance) inferInstance
+
 /-- The coordinate inclusion of one factor into a finite tensor product. -/
 noncomputable def includeFactor (H : ι → CommHopfAlgCat.{max u w} R) :
     (i : ι) → H i ⟶ iteratedTensorProduct R H :=
@@ -367,5 +377,29 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
       ((iteratedTensorProductPointsMulEquiv R A H).symm p) = p i := by
   refine Eq.trans ?_ (includeFactor_iteratedTensorProductPointsMulEquiv_symm R A H p i)
   exact TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map _ _ _
+
+/-- The components of a point composed with `iteratedTensorProductDesc` are the composites of the
+point with the maps on the factors. -/
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
+    (A : CommAlgCat.{v} R) (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R}
+    (f : ∀ i, H i ⟶ L) (p : HopfAlgebra.points (R := R) (H := L) A) (i : ι) :
+    iteratedTensorProductPointsMulEquiv R A H
+        (BialgHom.mapDomain (iteratedTensorProductDesc R H f).hom p) i =
+      BialgHom.mapDomain (f i).hom p := by
+  rw [iteratedTensorProductPointsMulEquiv_apply,
+    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map,
+    ← includeFactor_iteratedTensorProductDesc R H f i, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The tuple of the images of one point `a` under the maps that a family `φ i : H i ⟶ L` induces on
+points is the image of `a` under the map that `iteratedTensorProductDesc R H φ` induces. -/
+theorem iteratedTensorProductPointsMulEquiv_symm_mapDomain (A : CommAlgCat.{v} R)
+    (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R} (φ : ∀ i, H i ⟶ L)
+    (a : HopfAlgebra.points (R := R) (H := L) A) :
+    (iteratedTensorProductPointsMulEquiv R A H).symm
+        (fun i ↦ BialgHom.mapDomain (A := A) (φ i).hom a) =
+      BialgHom.mapDomain (A := A) (iteratedTensorProductDesc R H φ).hom a :=
+  (MulEquiv.symm_apply_eq _).mpr (funext fun i ↦
+    (iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc R A H φ a i).symm)
 
 end CommHopfAlgCat

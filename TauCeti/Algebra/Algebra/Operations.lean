@@ -53,6 +53,8 @@ subring `R` of `K`, the submodule `1` of `K` is `R` itself (`Subring.mem_one_sub
 
 The span `R ∙ algebraMap R A t` consists of the images of the multiples of `t`; along an
 injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `t ∣ x`.
+For a nonzero nonunit `a` of a subring `O` of a field `E`, the integer powers of `a` span a
+strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n` is nonnegative.
 
 ## Main results
 
@@ -74,6 +76,9 @@ injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `
   `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
 * `Subring.mem_one_submodule_iff`: for a subring `R` of `K`, the submodule `(1 : Submodule R K)`
   consists of the elements of `R`.
+* `Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff`, `Submodule.algebraMap_zpow_mem_one_iff`:
+  for a nonzero nonunit `a` of `O ⊆ E`, `aᵐ ∈ O ∙ aⁿ` exactly when `n ≤ m`, and `aⁿ` lies in `O`
+  exactly when `0 ≤ n`.
 * `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
   multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
   subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
@@ -316,5 +321,19 @@ theorem inv_algebraMap_notMem_one [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu 
     (algebraMap O E a)⁻¹ ∉ (1 : Submodule O E) := by
   have h := (strictAnti_span_singleton_zpow (E := E) ha hu (show (-1 : ℤ) < 0 by decide)).not_ge
   simpa only [zpow_zero, zpow_neg_one, ← one_eq_span, span_singleton_le_iff_mem] using h
+
+/-- If `a` is a nonzero nonunit of `O ⊆ E`, then `aᵐ` is a multiple of `aⁿ` by an element of `O`
+exactly when `n ≤ m`. -/
+theorem algebraMap_zpow_mem_span_singleton_zpow_iff [FaithfulSMul O E] {a : O} (ha : a ≠ 0)
+    (hu : ¬ IsUnit a) {m n : ℤ} :
+    algebraMap O E a ^ m ∈ O ∙ algebraMap O E a ^ n ↔ n ≤ m := by
+  rw [← span_singleton_le_iff_mem]
+  exact (strictAnti_span_singleton_zpow ha hu).le_iff_ge
+
+/-- If `a` is a nonzero nonunit of `O ⊆ E`, then `aⁿ` lies in `O` exactly when `0 ≤ n`. -/
+theorem algebraMap_zpow_mem_one_iff [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a)
+    {n : ℤ} : algebraMap O E a ^ n ∈ (1 : Submodule O E) ↔ 0 ≤ n := by
+  rw [one_eq_span, ← zpow_zero (algebraMap O E a)]
+  exact algebraMap_zpow_mem_span_singleton_zpow_iff ha hu
 
 end Submodule
