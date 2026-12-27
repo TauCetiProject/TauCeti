@@ -88,8 +88,7 @@ def multisimplicialRev : (I → SimplexCategoryᵒᵖ) ⥤ (I → SimplexCategor
   have h : (multisimplicialRev (∅ : Set I)).map f = f := by
     apply Pi.ext
     intro i
-    simp only [multisimplicialRev_map_apply, Set.notMem_empty, ite_false]
-    exact Eq.refl (f i)
+    exact (multisimplicialRev_map_apply _ f i).trans (ite_eq_right (Set.notMem_empty i))
   -- The degree tuple is definitionally unchanged.
   exact h.trans ((Category.id_comp _).trans (Category.comp_id _)).symm
 

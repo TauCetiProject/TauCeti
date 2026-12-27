@@ -57,6 +57,8 @@ cases, for every Cartan datum.
   the toral binomials in `v^d`, and on `[Kᵢ; 0 choose m]`.
 * `counit_integralFormBaseChange_tmul`, `antipode_integralFormBaseChange_tmul`: the counit and the
   antipode are the base changes of those of `U_A`.
+* `antipode_antipode_specializedDividedE`, `antipode_antipode_specializedDividedF`: the square of
+  the antipode multiplies `Eᵢ^(n)` and `Fᵢ^(n)` by powers of `v`.
 
 ## References
 
@@ -278,9 +280,7 @@ private theorem antipode_one_tmul_eq {x x' : integralForm D (FractionRing ℤ[T;
     (h : antipodeLinearEquiv D (laurentParameter (FractionRing ℤ[T;T⁻¹])) x = x') :
     HopfAlgebra.antipode R (1 ⊗ₜ x : IntegralFormBaseChange D R) = 1 ⊗ₜ x' := by
   rw [antipode_integralFormBaseChange_tmul]
-  refine congrArg _ (Subtype.ext ((isStableUnderHopfOps_integralForm.coe_antipode x).trans ?_))
-  rw [hopfAlgebra_antipode]
-  exact h
+  exact congrArg _ (Subtype.ext ((coe_antipode_integralForm x).trans h))
 
 /-- `S(K_y) = K_(-y)` in `U_R`. -/
 @[simp] theorem antipode_specializedK (y : Y) :
@@ -339,6 +339,39 @@ theorem antipode_specializedDividedF (i : ι) (n : ℕ) :
     rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, zpow_neg,
       zpow_natCast, pow_mul _ (D.symmetrizer i), inv_pow]
   rw [hc, algebraMap_smul, simpleK_pow, Subalgebra.coe_smul, Subalgebra.coe_mul]
+
+/-- The square of the antipode of `U_R` on the image of an element of `U_A`. -/
+private theorem antipode_antipode_one_tmul_eq
+    {x x' : integralForm D (FractionRing ℤ[T;T⁻¹])}
+    (h : antipodeSqEquiv D (laurentParameter (FractionRing ℤ[T;T⁻¹])) x = x') :
+    HopfAlgebra.antipode R (HopfAlgebra.antipode R (1 ⊗ₜ x : IntegralFormBaseChange D R)) =
+      1 ⊗ₜ x' := by
+  rw [antipode_integralFormBaseChange_tmul, antipode_integralFormBaseChange_tmul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_antipode_integralForm, coe_antipode_integralForm,
+    antipodeLinearEquiv_antipodeLinearEquiv, h]
+
+/-- `S²(Eᵢ^(n)) = vᵢ^(-2n) Eᵢ^(n)` in `U_R`. -/
+@[simp] theorem antipode_antipode_specializedDividedE (i : ι) (n : ℕ) :
+    HopfAlgebra.antipode R (HopfAlgebra.antipode R (specializedDividedE D R i n)) =
+      (T (-(D.symmetrizer i * (2 * n) : ℕ)) : ℤ[T;T⁻¹]) • specializedDividedE D R i n := by
+  rw [specializedDividedE_def, ← TensorProduct.tmul_smul]
+  refine antipode_antipode_one_tmul_eq D R ?_
+  rw [map_quantumDividedPower, antipodeSqEquiv_e, quantumDividedPower_smul, Subalgebra.coe_smul,
+    ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]) (T _ : ℤ[T;T⁻¹]),
+    algebraMap_T_eq_laurentParameter_zpow]
+  simp only [zpow_neg, zpow_natCast, inv_pow, pow_mul]
+
+/-- `S²(Fᵢ^(n)) = vᵢ^(2n) Fᵢ^(n)` in `U_R`. -/
+@[simp] theorem antipode_antipode_specializedDividedF (i : ι) (n : ℕ) :
+    HopfAlgebra.antipode R (HopfAlgebra.antipode R (specializedDividedF D R i n)) =
+      (T ((D.symmetrizer i * (2 * n) : ℕ) : ℤ) : ℤ[T;T⁻¹]) • specializedDividedF D R i n := by
+  rw [specializedDividedF_def, ← TensorProduct.tmul_smul]
+  refine antipode_antipode_one_tmul_eq D R ?_
+  rw [map_quantumDividedPower, antipodeSqEquiv_f, quantumDividedPower_smul, Subalgebra.coe_smul,
+    ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]) (T _ : ℤ[T;T⁻¹]),
+    algebraMap_T_eq_laurentParameter_zpow]
+  simp only [zpow_natCast, pow_mul]
 
 /-- The counit of `U_R` on the image of an element of `U_A`. -/
 private theorem counit_one_tmul_eq {x : integralForm D (FractionRing ℤ[T;T⁻¹])} {a : ℤ[T;T⁻¹]}
