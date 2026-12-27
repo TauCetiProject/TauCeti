@@ -69,7 +69,8 @@ theorem integrable_cexp_neg_mul_sq_mul_cos_cube_div_three {s : ℂ} (hs : 0 < s.
 /-- The entire integrand `exp(i(v³/3 + x v))` of the cosine integral of `Ai`. -/
 private noncomputable def airyOsc (x : ℝ) (v : ℂ) : ℂ := cexp (I * (v ^ 3 / 3 + x * v))
 
-/-- On the line `Im v = c`, with `x = c²`, the integrand is a Gaussian times a phase. -/
+/-- For `x = c²`, the values of the integrand at `t + c i` and `-t + c i` sum to
+`2 exp(-2c³/3) exp(-c t²) cos(t³/3)`. -/
 private theorem airyOsc_add_airyOsc_neg_shift (c t : ℝ) :
     airyOsc (c ^ 2) (t + c * I) + airyOsc (c ^ 2) ((-t : ℝ) + c * I) =
       2 * cexp (-(2 / 3 * (c : ℂ) ^ 3)) *
