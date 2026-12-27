@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.Idempotents
 public import Mathlib.Topology.Sets.Closeds
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
 
-import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Units
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
 import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Idempotent
+import TauCeti.Analysis.Normed.Unbundled.SmoothingSeminorm
 
 /-!
 # Idempotents and clopen subsets of the Berkovich spectrum
@@ -36,7 +38,7 @@ normed ring; completeness is not needed.
 
 public section
 
-open TopologicalSpace UniformSpace
+open TopologicalSpace
 
 namespace TauCeti.Spectrum
 
@@ -124,20 +126,14 @@ variable {A : Type*} [NormedCommRing A] {e f : A}
 @[simp]
 theorem idempotentClopen_eq_bot_iff (he : IsIdempotentElem e) :
     idempotentClopen he = ⊥ ↔ e = 0 := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; exact idempotentClopen_zero⟩
-  have h0 (x : Spectrum A) : x e = 0 :=
-    (he.map x).eq_zero_or_one.resolve_right fun hx ↦ by
-      have hx' := mem_idempotentClopen (he := he).2 hx
-      rw [h, ← SetLike.mem_coe, Clopens.coe_bot] at hx'
-      exact Set.notMem_empty x hx'
-  -- In the completion, `1 - e` is positive at every point of the spectrum, hence a unit.
-  have he' : IsIdempotentElem (e : Completion A) := he.map Completion.coeRingHom
-  have hu : IsUnit (1 - (e : Completion A)) := by
-    rw [isUnit_iff]
-    intro y
-    have hy : y (e : Completion A) = 0 := by simpa using h0 (completionHomeomorph y)
-    simp [he'.apply_one_sub y, hy]
-  exact Completion.coe_eq_zero_iff.1 (hu.mul_left_eq_zero.1 he'.mul_one_sub_self)
+  refine ⟨fun h ↦ by_contra fun hne ↦ ?_, by rintro rfl; exact idempotentClopen_zero⟩
+  -- The spectral seminorm of `e` is `1`, and it is attained at a point of the spectrum.
+  have := nontrivial_of_ne e 0 hne
+  obtain ⟨x, hx⟩ := exists_apply_eq_smoothingFun e
+  rw [smoothingFun_normRingSeminorm, he.gelfandRadius_eq_one hne] at hx
+  have hx' := mem_idempotentClopen (he := he).2 hx
+  rw [h, ← SetLike.mem_coe, Clopens.coe_bot] at hx'
+  exact Set.notMem_empty x hx'
 
 /-- Inclusion of the clopen subsets cut out by two idempotents is divisibility of the
 idempotents. -/
