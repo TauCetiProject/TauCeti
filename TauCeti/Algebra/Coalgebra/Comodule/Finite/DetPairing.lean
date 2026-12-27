@@ -36,6 +36,7 @@ The standard representation of `SL₂` is the main example, in
 * `TauCeti.FGComoduleCat.detPairing_coevaluation_apply`,
   `TauCeti.FGComoduleCat.detPairing_evaluation_tmul`: its coevaluation and its evaluation.
 * `TauCeti.FGComoduleCat.detPairing_circle`: its closed circle is `-2`.
+* `TauCeti.FGComoduleCat.detPairing_evaluation_surjective`: its evaluation is surjective.
 
 ## References
 
@@ -172,6 +173,11 @@ theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) 
   refine hom_ext_toLinearMap ?_
   rw [toLinearMap_comp, hom_smul, ComoduleCat.toLinearMap_smul, toLinearMap_id]
   exact b.detCap_comp_detCup
+
+/-- The evaluation of `detPairing` is surjective. -/
+theorem detPairing_evaluation_surjective (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    Function.Surjective (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)) := fun c ↦
+  ⟨b 0 ⊗ₜ[R] (c • b 1), (detPairing_evaluation_tmul h _ _).trans <| by simp⟩
 
 end FGComoduleCat
 

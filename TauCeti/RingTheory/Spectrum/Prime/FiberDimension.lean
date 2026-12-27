@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
