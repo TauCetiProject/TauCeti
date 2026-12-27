@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Maps between the rings of relative period annuli
@@ -44,6 +45,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le`,
   `TauCeti.RamifiedWittVector.denseRange_intervalRingRestrict`: restriction is contractive with
   dense image.
+* `TauCeti.RamifiedWittVector.norm_eq_max_norm_intervalRingRestrict`: the norm of `B_[r,s]` is the
+  maximum of the norms of the restrictions to `[r, a]` and `[b, s]`, for all `a, b ∈ [r, s]`.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
   functorial.
@@ -292,6 +295,24 @@ theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMa
   obtain ⟨_, n, rfl⟩ := m
   simp only [coe_intervalRingRestrict, intervalRingExtend, Completion.mapAlgHom_coe,
     localizationExtend_mk', AlgHom.id_apply]
+
+/-- **The norm of a function on an annulus is the maximum of its norms on two annuli that contain
+the two boundary circles.** The two annuli need not cover the larger one; they can be the boundary
+circles themselves. -/
+theorem norm_eq_max_norm_intervalRingRestrict {a b : ℝ} (hra : r ≤ a) (has : a ≤ s) (hrb : r ≤ b)
+    (hbs : b ≤ s) (x : B) :
+    ‖x‖ = max ‖intervalRingRestrict hpow hπ hc hr hs le_rfl hra has x‖
+      ‖intervalRingRestrict hpow hπ hc hr hs hrb hbs le_rfl x‖ := by
+  refine le_antisymm ?_ (max_le (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..))
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x =>
+    obtain ⟨x, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) x
+    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, Submonoid.pow_apply,
+      IntervalLocalization.norm_mk']
+    have := pow_pos hc.1 n
+    rw [max_div_div_right this.le]
+    exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]

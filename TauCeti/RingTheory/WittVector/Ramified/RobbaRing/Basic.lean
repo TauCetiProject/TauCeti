@@ -43,6 +43,8 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.RobbaRing.of_injective`,
   `TauCeti.RamifiedWittVector.RobbaRing.exists_of_eq`: `ℛ` is the union of the rings `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.RobbaRing.frobeniusEquiv_of`: the Frobenius divides exponents by `q`.
+* `TauCeti.RamifiedWittVector.RobbaRing.exists_of_natCard_mul_eq`: every element comes from an
+  exponent of the form `q r`, to which the previous result applies.
 
 ## References
 
@@ -80,12 +82,20 @@ variable (hpow hπ hc) in
 /-- The restriction maps `B_(0,r] → B_(0,r']` as a system indexed by the exponents `r > 0`, in
 decreasing order. -/
 noncomputable def robbaTransition (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
-    D (ofDual i).val →ₐ[Wᵇ] D (ofDual j).val := puncturedDiscRestrict hpow hπ hc h
+    D (ofDual i).val →ₐ[Wᵇ] D (ofDual j).val :=
+  puncturedDiscRestrict hpow hπ hc (r := (ofDual i).val) (r' := (ofDual j).val)
+    (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))
+
+@[simp]
+theorem robbaTransition_eq_puncturedDiscRestrict (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
+    robbaTransition hpow hπ hc i j h =
+      puncturedDiscRestrict hpow hπ hc (r := (ofDual i).val) (r' := (ofDual j).val)
+        (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) := (rfl)
 
 instance : DirectedSystem (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
     (robbaTransition hpow hπ hc · · ·) where
-  map_self i x := by simp [robbaTransition]
-  map_map i j k hij hjk x := puncturedDiscRestrict_puncturedDiscRestrict hij hjk x
+  map_self i x := by simp
+  map_map i j k hij hjk x := by simp
 
 variable (hpow hπ hc) in
 /-- **The relative Robba ring `ℛ`**, the union of the rings `B_(0,r]` of functions on the punctured
@@ -122,12 +132,13 @@ noncomputable def of (hr : 0 < r) : D r →ₐ[Wᵇ] R :=
 theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D r) :
     of hpow hπ hc hr' (puncturedDiscRestrict hpow hπ hc h x) = of hpow hπ hc (hr'.trans_le h) x :=
   DirectLimit.Algebra.of_f (f := robbaTransition hpow hπ hc) (i := toDual ⟨r, hr'.trans_le h⟩)
-    (j := toDual ⟨r', hr'⟩) h x
+    (j := toDual ⟨r', hr'⟩) (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
 
 /-- **The map `B_(0,r] → ℛ` is injective.** -/
 theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
   TauCeti.DirectLimit.Algebra.of_injective (f := robbaTransition hpow hπ hc)
-    (fun _ j h ↦ puncturedDiscRestrict_injective (ofDual j).property h) _
+    (fun _ j h ↦ puncturedDiscRestrict_injective (ofDual j).property
+      (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))) _
 
 /-- **Every element of `ℛ` is a function on some punctured disc.** -/
 theorem exists_of_eq (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D r), of hpow hπ hc hr y = x := by
@@ -163,7 +174,7 @@ noncomputable def lift {S : Type*} [Semiring S] (g : ∀ (r : ℝ), 0 < r → D 
     (hg : ∀ (r r' : ℝ) (hr' : 0 < r') (h : r' ≤ r) (x : D r),
       g r' hr' (puncturedDiscRestrict hpow hπ hc h x) = g r (hr'.trans_le h) x) : R →+* S :=
   DirectLimit.Ring.lift _ (robbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
-    fun _ j h x ↦ hg _ _ (ofDual j).property h x
+    fun _ j h x ↦ hg _ _ (ofDual j).property (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) x
 
 @[simp]
 theorem lift_of {S : Type*} [Semiring S] {g : ∀ (r : ℝ), 0 < r → D r →+* S}
@@ -172,9 +183,11 @@ theorem lift_of {S : Type*} [Semiring S] {g : ∀ (r : ℝ), 0 < r → D r →+*
     (x : D r) : lift hpow hπ hc g hg (of hpow hπ hc hr x) = g r hr x := by
   exact DirectLimit.Ring.lift_of (G := fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
     (f := robbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
-    (fun _ j h x ↦ hg _ _ (ofDual j).property h x) (toDual ⟨r, hr⟩) x
+    (fun _ j h x ↦ hg _ _ (ofDual j).property (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) x)
+    (toDual ⟨r, hr⟩) x
 
 /-- Ring homomorphisms out of `ℛ` are equal if they agree on the functions on punctured discs. -/
+@[ext]
 theorem ringHom_ext {S : Type*} [Semiring S] {g h : R →+* S}
     (H : ∀ (r : ℝ) (hr : 0 < r) (x : D r), g (of hpow hπ hc hr x) = h (of hpow hπ hc hr x)) :
     g = h := RingHom.ext fun x ↦ induction_on x H
@@ -223,8 +236,9 @@ private theorem frobeniusRingHom_of (hr : 0 < r) (x : D (q * r)) :
   exact of_puncturedDiscFrobenius_puncturedDiscRestrict _
     (mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')).le x
 
-/-- Every element comes from an exponent of the form `q r`. -/
-private theorem exists_of_natCard_mul_eq (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D (q * r)),
+/-- Every element of `ℛ` comes from an exponent of the form `q r`, so that `frobeniusEquiv_of`
+computes its Frobenius. -/
+theorem exists_of_natCard_mul_eq (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D (q * r)),
     of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) y = x := by
   obtain ⟨r, hr, y, rfl⟩ := exists_of_eq x
   exact ⟨r / q, div_pos hr (Nat.cast_pos.2 Nat.card_pos), puncturedDiscRestrict hpow hπ hc
@@ -273,8 +287,8 @@ theorem frobeniusEquiv_symm_of (hr : 0 < r) (x : D r) :
     (frobeniusEquiv hpow hπ hc).symm (of hpow hπ hc hr x) =
       of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
         ((puncturedDiscFrobeniusEquiv hpow hπ hc r).symm x) := by
-  rw [AlgEquiv.symm_apply_eq, frobeniusEquiv_of, ← puncturedDiscFrobeniusEquiv_apply,
-    AlgEquiv.apply_symm_apply]
+  rw [AlgEquiv.symm_apply_eq, frobeniusEquiv_of,
+    puncturedDiscFrobenius_puncturedDiscFrobeniusEquiv_symm]
 
 /-- On bounded vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
 @[simp]
@@ -303,9 +317,7 @@ variable {hpow' hπ'} {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a)
 private theorem mapRingHom_of (hr : 0 < r) (x : D r) :
     mapRingHom hpow hπ hc hpow' hπ' g hg (of hpow hπ hc hr x) =
       of hpow' hπ' hc hr (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x) := by
-  rw [mapRingHom, lift_of]
-  -- Both sides apply the same two maps; the left one through a composite of ring homomorphisms.
-  rfl
+  simp [mapRingHom]
 
 private theorem mapRingHom_algebraMap (x : Wᵇ) :
     mapRingHom hpow hπ hc hpow' hπ' g hg (algebraMap Wᵇ R x) =

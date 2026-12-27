@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Restriction of functions on relative period annuli is injective
@@ -29,8 +30,8 @@ coefficient algebra need not be a field, and its seminorm need not be multiplica
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le_rpow_mul_rpow`: `|x|_t` is log-convex in
   `t`, the Hadamard three circles theorem for `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.continuous_norm_intervalRingRestrict`: `|x|_t` is continuous in `t`.
-* `TauCeti.RamifiedWittVector.norm_eq_max_norm_intervalRingRestrict_self`: the norm of `B_[r,s]` is
-  the maximum of the norms on the two boundary circles.
+* `TauCeti.RamifiedWittVector.eq_zero_of_intervalRingRestrict_eq_zero`: a function that vanishes on
+  one circle is zero.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_injective`: restriction to a smaller annulus is
   injective.
 
@@ -65,9 +66,10 @@ local notation "B" => IntervalRing hpow hπ hc hr hs
 /-- The norm of a fraction of bounded vectors on the circle with exponent `t`. -/
 private theorem norm_restrict_mk' {t : ℝ} (h₁ : r ≤ t) (h₂ : t ≤ s) (x : Wᵇ) (n : ℕ) :
     ‖intervalRingRestrict hpow hπ hc hr hs h₁ le_rfl h₂
-      (IsLocalization.mk' L x (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _) : L)‖ =
+      (IsLocalization.mk' L x (Submonoid.pow (algebraMap O Wᵇ π) n) : L)‖ =
       gaussNorm f c t (x : W A) / c ^ n := by
-  rw [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk', max_self]
+  rw [intervalRingRestrict_coe_mk', Completion.norm_coe, Submonoid.pow_apply,
+    IntervalLocalization.norm_mk', max_self]
 
 /-- **The three circles theorem for `B_[r,s]`**: the norm on the circle with exponent `t` is
 log-convex in `t`. -/
@@ -84,8 +86,7 @@ theorem norm_intervalRingRestrict_le_rpow_mul_rpow {t u v a b : ℝ} (hrt : r �
     · exact .rpow_const (by fun_prop) fun _ ↦ .inr ha
     · exact .rpow_const (by fun_prop) fun _ ↦ .inr hb
   | ih x =>
-    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+    obtain ⟨x, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) x
     have hbdd {ρ : ℝ} (hρ : 0 < ρ) := hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property
       hc.1.le hc.2.le hρ.le
     have hcn : 0 < c ^ n := pow_pos hc.1 n
@@ -108,42 +109,28 @@ theorem continuous_norm_intervalRingRestrict (x : B) :
   refine ⟨fun t ↦
     ‖intervalRingRestrict hpow hπ hc hr hs t.property.1 le_rfl t.property.2 (y : B)‖,
     ?_, fun t ↦ hU ?_⟩
-  · obtain ⟨y, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) y
+  · obtain ⟨y, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) y
     simp only [norm_restrict_mk']
-    have hconv := convexOn_gaussNorm (apply_nonneg f) fun ρ hρ ↦
-      hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ y.property hc.1.le hc.2.le (le_of_lt hρ)
+    have hconv := convexOn_gaussNorm (convex_Ioi 0) Ioi_subset_Ici_self (apply_nonneg f)
+      fun ρ hρ ↦ hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ y.property hc.1.le hc.2.le
+        (le_of_lt hρ)
     exact ((hconv.continuousOn isOpen_Ioi).comp_continuous continuous_subtypeVal
       fun t ↦ hr.trans_le t.property.1).div_const _
   · refine (dist_norm_norm_le _ _).trans_lt ?_
     rw [← map_sub]
     exact (norm_intervalRingRestrict_le ..).trans_lt (by rwa [← dist_eq_norm])
 
-/-- **The norm of `B_[r,s]` is the maximum of the norms at the two boundary circles.** -/
-theorem norm_eq_max_norm_intervalRingRestrict_self (hrs : r ≤ s) (x : B) :
-    ‖x‖ = max ‖intervalRingRestrict hpow hπ hc hr hs le_rfl le_rfl hrs x‖
-      ‖intervalRingRestrict hpow hπ hc hr hs hrs le_rfl le_rfl x‖ := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-    rw [norm_restrict_mk', norm_restrict_mk', Completion.norm_coe, IntervalLocalization.norm_mk',
-      max_div_div_right (pow_pos hc.1 n).le]
-
 /-- **The identity theorem for relative period annuli**: a function on the annulus with exponents in
 `[r, s]` that vanishes on the circle with exponent `t ∈ [r, s]` is zero. -/
-theorem eq_zero_of_intervalRingRestrict_self_eq_zero {t : ℝ} (h₁ : r ≤ t) (h₂ : t ≤ s) {x : B}
+theorem eq_zero_of_intervalRingRestrict_eq_zero {t : ℝ} (h₁ : r ≤ t) (h₂ : t ≤ s) {x : B}
     (hx : intervalRingRestrict hpow hπ hc hr hs h₁ le_rfl h₂ x = 0) : x = 0 := by
   have hrs := h₁.trans h₂
   -- For `u ∈ [r, s]` the norm vanishes on the half-open segment from `t` to `u`, hence at `u`.
   have key (u : Icc r s) :
       ‖intervalRingRestrict hpow hπ hc hr hs u.property.1 le_rfl u.property.2 x‖ = 0 := by
-    let γ (b : unitInterval) : Icc r s := ⟨(1 - b : ℝ) * u + b * t,
-      convex_Icc r s u.property ⟨h₁, h₂⟩ (sub_nonneg.2 b.property.2) b.property.1
-        (sub_add_cancel _ _)⟩
-    have hγ : Continuous γ := by fun_prop
-    have hγ0 : γ 0 = u := by ext; simp [γ]
+    let γ := Icc.convexComb u ⟨t, h₁, h₂⟩
+    have hγ : Continuous γ := Icc.continuous_convexComb ..
+    have hγ0 : γ 0 = u := Icc.convexComb_zero ..
     have hcont := (continuous_norm_intervalRingRestrict x).comp hγ
     have hzero : EqOn (fun b ↦ ‖intervalRingRestrict hpow hπ hc hr hs (γ b).property.1 le_rfl
         (γ b).property.2 x‖) (fun _ ↦ 0) {0}ᶜ := fun b hb ↦ by
@@ -154,14 +141,14 @@ theorem eq_zero_of_intervalRingRestrict_self_eq_zero {t : ℝ} (h₁ : r ≤ t) 
     exact (congrArg (fun u : Icc r s ↦
       ‖intervalRingRestrict hpow hπ hc hr hs u.property.1 le_rfl u.property.2 x‖) hγ0).symm.trans
         (congrFun (hcont.ext_on (dense_compl_singleton 0) continuous_const hzero) 0)
-  rw [← norm_eq_zero, norm_eq_max_norm_intervalRingRestrict_self hrs, key ⟨r, le_rfl, hrs⟩,
-    key ⟨s, hrs, le_rfl⟩, max_self]
+  rw [← norm_eq_zero, norm_eq_max_norm_intervalRingRestrict le_rfl hrs hrs le_rfl,
+    key ⟨r, le_rfl, hrs⟩, key ⟨s, hrs, le_rfl⟩, max_self]
 
 /-- **Restriction to a smaller annulus is injective.** -/
 theorem intervalRingRestrict_injective {r' s' : ℝ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
     Function.Injective (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) :=
   (injective_iff_map_eq_zero _).2 fun x hx ↦
-    eq_zero_of_intervalRingRestrict_self_eq_zero h₁ (h₁₂.trans h₂) <| by
+    eq_zero_of_intervalRingRestrict_eq_zero h₁ (h₁₂.trans h₂) <| by
       rw [← intervalRingRestrict_intervalRingRestrict h₁ h₁₂ h₂ le_rfl le_rfl h₁₂, hx, map_zero]
 
 end TauCeti.RamifiedWittVector

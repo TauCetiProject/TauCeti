@@ -23,8 +23,9 @@ B_(0,r] = lim_{s → 0} B_[s,r]
 along the restriction maps, with the inverse limit topology. A function in `B_(0,r]` restricts to
 each annulus with exponents in `[s, t]`, for `0 < s ≤ t ≤ r`, and the norms of these restrictions
 define the topology. So `B_(0,r]` is a Fréchet ring: it is complete and Hausdorff, and its
-uniformity is countably generated. Every family of annuli whose inner exponents tend to `0` gives
-the same ring and the same topology. Bounded ramified Witt vectors are dense after inverting `π`.
+uniformity is countably generated. Every family of annuli with exponents in `[u i, r]`, with the
+same outer exponent `r` and with inner exponents `u i` arbitrarily close to `0`, gives the same ring
+and the same topology. The fractions `w / πⁿ` of bounded ramified Witt vectors `w` are dense.
 
 The union of the rings `B_(0,r]` over `r` is the relative Robba ring
 (`TauCeti.RamifiedWittVector.RobbaRing`). An element of `B_(0,r]` has one restriction for each `s`,
@@ -41,11 +42,17 @@ with norms that may tend to infinity for `s → 0`; it need not extend to a func
 
 * `TauCeti.RamifiedWittVector.isUniformInducing_puncturedDiscToInterval`,
   `TauCeti.RamifiedWittVector.existsUnique_puncturedDiscToInterval_eq`: the topology and the
-  elements of `B_(0,r]` can be computed with any family of inner exponents tending to `0`.
+  elements of `B_(0,r]` can be computed with the annuli with exponents in `[u i, r]`, for any family
+  of inner exponents `u i` arbitrarily close to `0`.
+* `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
+  injective.
 * `TauCeti.RamifiedWittVector.mem_nhds_zero_puncturedDiscRing_iff`: the norms of the restrictions
   define the topology.
-* `TauCeti.RamifiedWittVector.dense_puncturedDiscRing`,
-  `TauCeti.RamifiedWittVector.puncturedDiscRing_ringHom_ext`: density of bounded vectors.
+* `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedDiscRing`: bounded
+  vectors are dense after inverting `π`.
+* `TauCeti.RamifiedWittVector.puncturedDiscRing_ringHom_ext`: continuous ring homomorphisms from
+  `B_(0,r]` to a semiring with a Hausdorff topology are determined by their values on bounded
+  vectors.
 
 ## References
 
@@ -85,6 +92,15 @@ noncomputable def puncturedDiscSubalgebra :
   add_mem' hx hy s t h := by simp [hx s t h, hy s t h]
   algebraMap_mem' a s t h := by simp
 
+variable {hpow hπ hc r} in
+/-- A family of functions on the annuli with exponents in `[s, r]` lies in the inverse limit if and
+only if it is compatible with restriction. -/
+@[simp]
+theorem mem_puncturedDiscSubalgebra_iff {x : ∀ s : Ioc (0 : ℝ) r,
+    IntervalRing hpow hπ hc s.property.1 (s.property.1.trans_le s.property.2)} :
+    x ∈ puncturedDiscSubalgebra hpow hπ hc r ↔ ∀ (s t : Ioc (0 : ℝ) r) (h : s.val ≤ t.val),
+      intervalRingRestrict hpow hπ hc _ _ h t.property.2 le_rfl (x s) = x t := Iff.rfl
+
 /-- **The ring `B_(0,r]` of functions on the punctured relative period disc** with exponents in
 `(0, r]`: the inverse limit of the interval rings `B_[s,r]`, for `0 < s ≤ r`. It is trivial for
 `r ≤ 0`. -/
@@ -122,14 +138,13 @@ instance : T2Space (D r) :=
   inferInstanceAs (T2Space (puncturedDiscSubalgebra hpow hπ hc r))
 
 instance : CompleteSpace (D r) := by
-  have h : (puncturedDiscSubalgebra hpow hπ hc r).carrier =
+  have h : (puncturedDiscSubalgebra hpow hπ hc r : Set (∀ s : Ioc (0 : ℝ) r,
+      IntervalRing hpow hπ hc s.property.1 (s.property.1.trans_le s.property.2))) =
       ⋂ (s : Ioc (0 : ℝ) r) (t : Ioc (0 : ℝ) r) (h : s.val ≤ t.val),
         {x | intervalRingRestrict hpow hπ hc _ _ h t.property.2 le_rfl (x s) = x t} := by
     ext x
-    simp only [mem_iInter]
-    rfl
+    simp only [SetLike.mem_coe, mem_puncturedDiscSubalgebra_iff, mem_iInter, mem_ofPred_eq]
   refine completeSpace_coe_iff_isComplete.2 (IsClosed.isComplete ?_)
-  change IsClosed (puncturedDiscSubalgebra hpow hπ hc r).carrier
   rw [h]
   exact isClosed_iInter fun s ↦ isClosed_iInter fun t ↦ isClosed_iInter fun h ↦
     isClosed_eq (by fun_prop) (by fun_prop)
@@ -180,6 +195,21 @@ theorem puncturedDiscRing_ext {x y : D r} (h : ∀ (s : ℝ) (hs : 0 < s) (hsr :
   Subtype.ext <| funext fun s ↦ by
     simpa only [puncturedDiscToInterval_eq] using h s.val s.property.1 s.property.2
 
+/-- **Restriction from the punctured disc to a single annulus is injective.** The annulus can be a
+circle. -/
+theorem puncturedDiscToInterval_injective (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
+    Function.Injective
+      (puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hs hst htr) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ puncturedDiscRing_ext fun u hu hur ↦ ?_
+  -- `x` vanishes on `[s, t]`, hence on `[min u s, r]` and on `[u, r]`.
+  have hm : 0 < min u s := lt_min hu hs
+  have hmr : min u s ≤ r := (min_le_left _ _).trans hur
+  have h0 : puncturedDiscToInterval hm hmr le_rfl x = 0 := by
+    refine intervalRingRestrict_injective (min_le_right _ _) hst htr ?_
+    rw [intervalRingRestrict_puncturedDiscToInterval, hx, map_zero]
+  rw [← intervalRingRestrict_puncturedDiscToInterval hm hmr le_rfl (min_le_left _ _) hur le_rfl,
+    h0, map_zero, map_zero]
+
 /-- **The universal property of `B_(0,r]`**: compatible ring homomorphisms to the rings `B_[s,r]`
 come from a ring homomorphism to `B_(0,r]`. -/
 noncomputable def puncturedDiscLift {C : Type*} [Semiring C]
@@ -217,8 +247,8 @@ variable {ι : Type*} {u : ι → ℝ} (hu0 : ∀ i, 0 < u i) (hur : ∀ i, u i 
   (hu : ∀ s, 0 < s → s ≤ r → ∃ i, u i ≤ s)
 
 include hu in
-/-- **The topology of `B_(0,r]` is determined by any family of inner exponents that tends to `0`.**
--/
+/-- **The topology of `B_(0,r]` is determined by the annuli with exponents in `[u i, r]`**, for any
+family of inner exponents `u i` that come arbitrarily close to `0`. -/
 theorem isUniformInducing_puncturedDiscToInterval :
     IsUniformInducing fun (x : D r) i ↦ puncturedDiscToInterval (hu0 i) (hur i) le_rfl x := by
   choose i hi using hu
@@ -234,9 +264,9 @@ theorem isUniformInducing_puncturedDiscToInterval :
       isUniformInducing_puncturedDiscToInterval_all
 
 include hu in
-/-- **The elements of `B_(0,r]` are determined by any family of inner exponents that tends to `0`**:
-compatible functions on the annuli with exponents in `[u i, r]` come from a unique function on the
-punctured disc. -/
+/-- **The elements of `B_(0,r]` are determined by the annuli with exponents in `[u i, r]`**, for any
+family of inner exponents `u i` that come arbitrarily close to `0`: compatible functions on these
+annuli come from a unique function on the punctured disc. -/
 theorem existsUnique_puncturedDiscToInterval_eq
     (y : ∀ i, IntervalRing hpow hπ hc (hu0 i) ((hu0 i).trans_le (hur i)))
     (hy : ∀ i j (h : u i ≤ u j),
@@ -270,9 +300,7 @@ exponents in `[s, r]` are. -/
 theorem continuous_puncturedDiscRing_iff {X : Type*} [TopologicalSpace X] {g : X → D r} :
     Continuous g ↔ ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
       Continuous fun x ↦ puncturedDiscToInterval hs hsr le_rfl (g x) := by
-  rw [(isUniformInducing_puncturedDiscToInterval (ι := Ioc (0 : ℝ) r) (fun s ↦ s.property.1)
-    (fun s ↦ s.property.2) fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩).isInducing.continuous_iff,
-    continuous_pi_iff]
+  rw [isUniformInducing_puncturedDiscToInterval_all.isInducing.continuous_iff, continuous_pi_iff]
   exact ⟨fun h s hs hsr ↦ h ⟨s, hs, hsr⟩, fun h s ↦ h s s.property.1 s.property.2⟩
 
 /-- For `r ≤ 0` there are no annuli, and the ring is trivial. -/
@@ -311,9 +339,8 @@ private theorem monotone_comap_puncturedDiscToInterval :
 
 private theorem nhds_zero_puncturedDiscRing : 𝓝 (0 : D r) = ⨅ s : Ioc (0 : ℝ) r,
     comap (puncturedDiscToInterval s.property.1 s.property.2 le_rfl) (𝓝 0) := by
-  have h := (isUniformInducing_puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc)
-    (ι := Ioc (0 : ℝ) r) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
-    fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩).isInducing.nhds_eq_comap 0
+  have h := (isUniformInducing_puncturedDiscToInterval_all (hpow := hpow) (hπ := hπ) (hc := hc)
+    (r := r)).isInducing.nhds_eq_comap 0
   rw [nhds_pi, Filter.pi, comap_iInf] at h
   simpa only [comap_comap, Function.comp_def, map_zero] using h
 
@@ -373,7 +400,7 @@ private theorem puncturedDiscToInterval_ofLocalization {s : ℝ} (hs : 0 < s) (h
 
 /-- **Bounded vectors are dense in `B_(0,r]` after inverting `π`**: the elements `w / πⁿ`, for
 bounded ramified Witt vectors `w`, are dense. -/
-theorem dense_puncturedDiscRing :
+theorem dense_setOf_pow_mul_eq_algebraMap_puncturedDiscRing :
     Dense {x : D r | ∃ (n : ℕ) (w : Wᵇ), algebraMap O (D r) π ^ n * x = algebraMap Wᵇ (D r) w} := by
   intro x
   rcases le_or_gt r 0 with hr | hr
@@ -384,13 +411,12 @@ theorem dense_puncturedDiscRing :
     (puncturedDiscToInterval hs hsr le_rfl x) ε hε
   refine ⟨ofLocalization hpow hπ hc r ((IsLocalization.algEquiv
     (.powers (algebraMap O Wᵇ π)) _ _).symm y), ?_, ?_⟩
-  · obtain ⟨w, ⟨_, n, rfl⟩, hw⟩ := IsLocalization.exists_mk'_eq (.powers (algebraMap O Wᵇ π))
+  · obtain ⟨n, w, hw⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π)
       ((IsLocalization.algEquiv (.powers (algebraMap O Wᵇ π)) _ _).symm y :
         Localization.Away (algebraMap O Wᵇ π))
     refine ⟨n, w, ?_⟩
-    rw [← hw, IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap,
-      ← ofLocalization_algebraMap, ← map_pow, ← map_pow, ← map_mul]
-    exact congrArg _ (IsLocalization.mk'_spec' _ w (⟨_, n, rfl⟩ : Submonoid.powers _))
+    rw [IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap,
+      ← ofLocalization_algebraMap, ← hw, map_mul, map_pow, mul_comm]
   · rwa [map_sub, puncturedDiscToInterval_ofLocalization, AlgEquiv.apply_symm_apply,
       norm_sub_rev, ← dist_eq_norm]
 
@@ -399,12 +425,12 @@ theorem isUnit_algebraMap_self_puncturedDiscRing : IsUnit (algebraMap O (D r) π
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← ofLocalization_algebraMap]
   exact (IsLocalization.Away.algebraMap_isUnit _).map _
 
-/-- Continuous ring homomorphisms out of `B_(0,r]` are determined by their values on bounded
-vectors. -/
+/-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
+determined by their values on bounded vectors. -/
 theorem puncturedDiscRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
     {g h : D r →+* S} (hg : Continuous g) (hh : Continuous h)
     (H : ∀ x, g (algebraMap Wᵇ (D r) x) = h (algebraMap Wᵇ (D r) x)) : g = h := by
-  refine DFunLike.ext' (hg.ext_on dense_puncturedDiscRing hh ?_)
+  refine DFunLike.ext' (hg.ext_on dense_setOf_pow_mul_eq_algebraMap_puncturedDiscRing hh ?_)
   rintro x ⟨n, w, hx⟩
   have hπ' : g (algebraMap O (D r) π) = h (algebraMap O (D r) π) := by
     rw [IsScalarTower.algebraMap_apply O Wᵇ, H]

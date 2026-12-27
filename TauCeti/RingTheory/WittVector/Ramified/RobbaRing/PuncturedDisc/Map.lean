@@ -86,13 +86,7 @@ theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s
     (htr : t ≤ r') (x : D r) :
     puncturedDiscToInterval hs hst htr (puncturedDiscRestrict hpow hπ hc h x) =
       puncturedDiscToInterval hs hst (htr.trans h) x := by
-  -- This holds by definition.
-  have hx : puncturedDiscRestrict hpow hπ hc h x = puncturedDiscLift
-    (fun _ hs hsr ↦ (puncturedDiscToInterval hs hsr h : D r →ₐ[Wᵇ] _).toRingHom)
-    (fun _ _ hs hst htr x ↦
-      intervalRingRestrict_puncturedDiscToInterval hs _ h hst htr le_rfl x) x := rfl
-  rw [hx, puncturedDiscToInterval_puncturedDiscLift]
-  exact intervalRingRestrict_puncturedDiscToInterval ..
+  simp [puncturedDiscRestrict]
 
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
@@ -116,20 +110,14 @@ theorem puncturedDiscRestrict_puncturedDiscRestrict (h : r' ≤ r) (h' : r'' ≤
 /-- **Restriction to a smaller punctured disc is injective.** -/
 theorem puncturedDiscRestrict_injective (hr' : 0 < r') (h : r' ≤ r) :
     Function.Injective (puncturedDiscRestrict hpow hπ hc h) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ puncturedDiscRing_ext fun s hs hsr ↦ ?_
-  -- `x` vanishes on `[min s r', r']`, hence on `[min s r', r]` and on `[s, r]`.
-  have hm : 0 < min s r' := lt_min hs hr'
-  have h0 : puncturedDiscToInterval hm ((min_le_right _ _).trans h) le_rfl x = 0 := by
-    refine intervalRingRestrict_injective le_rfl (min_le_right _ _) h ?_
-    rw [intervalRingRestrict_puncturedDiscToInterval, map_zero,
-      ← puncturedDiscToInterval_puncturedDiscRestrict h hm _ le_rfl, hx, map_zero]
-  rw [← intervalRingRestrict_puncturedDiscToInterval hm ((min_le_right _ _).trans h) le_rfl
-    (min_le_left _ _) hsr le_rfl, h0, map_zero, map_zero]
+  refine .of_comp (f := puncturedDiscToInterval hr' le_rfl le_rfl) ?_
+  simpa only [Function.comp_def, puncturedDiscToInterval_puncturedDiscRestrict] using
+    puncturedDiscToInterval_injective hr' le_rfl h
 
 /-- **Restriction to a smaller punctured disc has dense image.** -/
 theorem denseRange_puncturedDiscRestrict (h : r' ≤ r) :
     DenseRange (puncturedDiscRestrict hpow hπ hc h) := by
-  refine dense_puncturedDiscRing.mono ?_
+  refine dense_setOf_pow_mul_eq_algebraMap_puncturedDiscRing.mono ?_
   rintro x ⟨n, w, hx⟩
   obtain ⟨u, hu⟩ := (isUnit_algebraMap_self_puncturedDiscRing (hpow := hpow) (hπ := hπ) (hc := hc)
     (r := r)).pow n
@@ -169,17 +157,7 @@ private theorem puncturedDiscToInterval_puncturedDiscFrobenius_aux (hs : 0 < s) 
       intervalRingFrobenius hpow hπ hc hs (hs.trans_le hsr)
         (puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
           (mul_le_mul_of_nonneg_left hsr (Nat.cast_nonneg _)) le_rfl x) := by
-  -- This holds by definition.
-  have hx : puncturedDiscFrobenius hpow hπ hc r x = puncturedDiscLift (fun s hs hsr ↦
-      (intervalRingFrobenius hpow hπ hc hs (hs.trans_le hsr)).toRingHom.comp
-        (puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
-          (mul_le_mul_of_nonneg_left hsr (Nat.cast_nonneg _)) le_rfl :
-            D (q * r) →ₐ[Wᵇ] _).toRingHom)
-    (fun s t hs hst htr x ↦ by simp [intervalRingRestrict_intervalRingFrobenius]) x := rfl
-  rw [hx, puncturedDiscToInterval_puncturedDiscLift, intervalRingRestrict_self,
-    AlgHom.coe_id, id_eq]
-  -- Both sides apply the same two maps; the left one through a composite of ring homomorphisms.
-  rfl
+  simp [puncturedDiscFrobenius]
 
 /-- The Frobenius is given on each annulus by the Frobenius of interval rings. -/
 @[simp]
@@ -254,6 +232,16 @@ noncomputable def puncturedDiscFrobeniusEquiv : D (q * r) ≃ₐ[O] D r :=
 theorem puncturedDiscFrobeniusEquiv_apply (x : D (q * r)) :
     puncturedDiscFrobeniusEquiv hpow hπ hc r x = puncturedDiscFrobenius hpow hπ hc r x := (rfl)
 
+@[simp]
+theorem puncturedDiscFrobenius_puncturedDiscFrobeniusEquiv_symm (x : D r) :
+    puncturedDiscFrobenius hpow hπ hc r ((puncturedDiscFrobeniusEquiv hpow hπ hc r).symm x) = x :=
+  (puncturedDiscFrobeniusEquiv hpow hπ hc r).apply_symm_apply x
+
+@[simp]
+theorem puncturedDiscFrobeniusEquiv_symm_puncturedDiscFrobenius (x : D (q * r)) :
+    (puncturedDiscFrobeniusEquiv hpow hπ hc r).symm (puncturedDiscFrobenius hpow hπ hc r x) = x :=
+  (puncturedDiscFrobeniusEquiv hpow hπ hc r).symm_apply_apply x
+
 /-- The inverse of the Frobenius is given on each annulus by the inverse for interval rings. -/
 @[simp]
 theorem puncturedDiscToInterval_puncturedDiscFrobeniusEquiv_symm (hs : 0 < s) (hst : s ≤ t)
@@ -265,7 +253,7 @@ theorem puncturedDiscToInterval_puncturedDiscFrobeniusEquiv_symm (hs : 0 < s) (h
       (intervalRingFrobeniusEquiv hpow hπ hc hs (hs.trans_le hst)).symm
         (puncturedDiscToInterval hs hst htr y) := by
   obtain ⟨x, rfl⟩ := (puncturedDiscFrobeniusEquiv hpow hπ hc r).surjective y
-  rw [AlgEquiv.symm_apply_apply, puncturedDiscFrobeniusEquiv_apply,
+  rw [puncturedDiscFrobeniusEquiv_apply, puncturedDiscFrobeniusEquiv_symm_puncturedDiscFrobenius,
     puncturedDiscToInterval_puncturedDiscFrobenius,
     intervalRingFrobeniusEquiv_symm_intervalRingFrobenius]
 
@@ -316,14 +304,7 @@ theorem puncturedDiscToInterval_puncturedDiscMap (hs : 0 < s) (hst : s ≤ t) (h
     puncturedDiscToInterval hs hst htr (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x) =
       intervalRingMap hpow hπ hc hs (hs.trans_le hst) hpow' hπ' g hg
         (puncturedDiscToInterval hs hst htr x) := by
-  -- This holds by definition.
-  have hx : puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x = puncturedDiscLift (fun s hs hsr ↦
-      (intervalRingMap hpow hπ hc hs (hs.trans_le hsr) hpow' hπ' g hg).toRingHom.comp
-        (puncturedDiscToInterval hs hsr le_rfl : D r →ₐ[Wᵇ] _).toRingHom)
-    (fun s t hs hst htr x ↦ by simp [← intervalRingMap_intervalRingRestrict]) x := rfl
-  rw [hx, puncturedDiscToInterval_puncturedDiscLift]
-  refine (intervalRingMap_intervalRingRestrict hg le_rfl hst htr _).symm.trans ?_
-  exact congrArg _ (intervalRingRestrict_puncturedDiscToInterval ..)
+  simp [puncturedDiscMap, ← intervalRingMap_intervalRingRestrict]
 
 @[fun_prop]
 theorem continuous_puncturedDiscMap :
