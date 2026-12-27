@@ -150,6 +150,13 @@ noncomputable def corootProj : Y →ₗ[ℤ] Y :=
   Fintype.linearCombination ℤ D.coroot ∘ₗ Matrix.cramer D.cartanᵀ ∘ₗ
     LinearMap.pi fun i => D.pairing (D.root i)
 
+/-- The coroot coefficients of the Cramer map are given by Cramer's map on the simple root
+values, using the transposed Cartan matrix. -/
+theorem corootProj_apply (y : Y) :
+    D.corootProj y = ∑ i, (D.cartanᵀ.cramer (fun j => D.pairing (D.root j) y) i) • D.coroot i := by
+  simp only [corootProj, LinearMap.comp_apply, Fintype.linearCombination_apply]
+  rfl
+
 /-- The Cramer map vanishes on central coweights. -/
 theorem corootProj_eq_zero_of_mem_centralCoweights {y : Y} (hy : y ∈ D.centralCoweights) :
     D.corootProj y = 0 := by
@@ -159,21 +166,27 @@ theorem corootProj_eq_zero_of_mem_centralCoweights {y : Y} (hy : y ∈ D.central
 
 /-- Pairing the Cramer map of a coweight with a simple root scales the original root value by
 the Cartan determinant. -/
+@[simp]
 theorem pairing_root_corootProj (j : ι) (y : Y) :
     D.pairing (D.root j) (corootProj D y) = D.cartan.det * D.pairing (D.root j) y := by
-  simp only [corootProj, LinearMap.comp_apply, Fintype.linearCombination_apply]
-  rw [D.pairing_root_sum_smul_coroot, Matrix.mulVec_cramer, Matrix.det_transpose]
+  rw [D.corootProj_apply, D.pairing_root_sum_smul_coroot, Matrix.mulVec_cramer,
+    Matrix.det_transpose]
   simp
 
-/-- The Cramer map acts by the Cartan determinant on each symmetrized simple coroot. -/
-theorem corootProj_simpleTorus (i : ι) :
-    corootProj D (D.simpleTorus i) = D.cartan.det • D.simpleTorus i := by
+/-- The Cramer map acts by the Cartan determinant on each simple coroot. -/
+@[simp]
+theorem corootProj_coroot (i : ι) :
+    D.corootProj (D.coroot i) = D.cartan.det • D.coroot i := by
   have h : (LinearMap.pi fun j => D.pairing (D.root j)) (D.coroot i) = D.cartan i :=
     funext fun j => by simp
-  rw [simpleTorus_def, map_nsmul]
   simp only [corootProj, LinearMap.comp_apply, h, Matrix.cramer_transpose_row_self,
     Fintype.linearCombination_apply_single]
-  exact smul_comm _ _ _
+
+/-- The Cramer map acts by the Cartan determinant on each symmetrized simple coroot. -/
+@[simp]
+theorem corootProj_simpleTorus (i : ι) :
+    D.corootProj (D.simpleTorus i) = D.cartan.det • D.simpleTorus i := by
+  rw [simpleTorus_def, map_nsmul, corootProj_coroot, smul_comm]
 
 /-- **`det A` times a coweight is the sum of a combination of coroots and a central coweight.** -/
 theorem exists_det_smul_eq_sum_smul_coroot_add (y : Y) :

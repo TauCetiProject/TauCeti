@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.LinearAlgebra.BilinearMap
-public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
