@@ -224,11 +224,9 @@ private theorem apply_zero_of_map_mul_diag2nUnit {F : Type*} [Field F] [Algebra 
   have hent (i : Fin 2) := congrArg (fun z : SpecialLinearGroup (Fin 2) F ↦ z 0 i) h
   have h₀ := hent 0
   have h₁ := hent 1
-  simp only [SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
-    SpecialLinearGroup.map_apply_coe, Matrix.map_apply, diag2nUnit_coe, Matrix.diagonal_apply_eq,
-    Matrix.diagonal_apply_ne _ zero_ne_one,
-    Matrix.diagonal_apply_ne _ one_ne_zero, ite_true, ite_eq_right one_ne_zero, Units.val_mk0,
-    Units.val_inv_eq_inv_val, mul_zero, zero_mul, add_zero, zero_add] at h₀ h₁
+  simp only [SpecialLinearGroup.coe_mul, SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
+    diag2nUnit_coe, Matrix.mul_diagonal, Matrix.diagonal_mul, ite_true, ite_eq_right one_ne_zero,
+    Units.val_mk0, Units.val_inv_eq_inv_val] at h₀ h₁
   refine ⟨hinj (mul_right_cancel₀ hn (h₀.trans (mul_comm _ _))), hinj ?_⟩
   rw [mul_inv_eq_iff_eq_mul₀ hn] at h₁
   rw [h₁, map_mul, map_pow]
