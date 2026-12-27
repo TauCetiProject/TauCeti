@@ -62,13 +62,13 @@ theorem semiconj_smul_iterate_frobenius {M N : FrobeniusModuleCat σ} (f : M ⟶
 
 /-- The condition `a F ^ d = 1` is invariant under isomorphisms. -/
 instance (a : S) (d : ℕ) : (isPeriodic σ a d).IsClosedUnderIsomorphisms where
-  of_iso {M N} i hM n := by
-    obtain ⟨m, rfl⟩ : ∃ m, i.hom.hom.f m = n :=
-      ⟨i.inv.hom.f n, ((forget σ).mapIso i).inv_hom_id_apply n⟩
+  of_iso {M N} i hM := isPeriodic_iff.2 fun n ↦ by
+    obtain ⟨m, rfl⟩ : ∃ m, i.hom.hom.f m = n := ⟨i.inv.hom.f n, by
+      rw [← ModuleCat.comp_apply, ← comp_hom_f, i.inv_hom_id, id_hom_f, ModuleCat.id_apply]⟩
     calc a • N.frobenius^[d] (i.hom.hom.f m)
       _ = i.hom.hom.f (a • M.frobenius^[d] m) :=
         (semiconj_smul_iterate_frobenius i.hom a d m).symm
-      _ = i.hom.hom.f m := by rw [hM m]
+      _ = i.hom.hom.f m := by rw [isPeriodic_iff.1 hM m]
 
 /-- If `a F ^ d = 1`, then `a ^ e F ^ (d e) = 1`. The scalar `a` need not be fixed by `σ ^ d`,
 because `a F ^ d = 1` holds on every element. -/

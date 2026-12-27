@@ -34,19 +34,26 @@ theorem span_fixed_eq_top_of_iterate_eq_id {E W : Type*} [Field E] [AddCommMonoi
     Submodule.span E {w : W | T w = w} = ⊤ := by
   let := Module.addCommMonoidToAddCommGroup E (M := W)
   let L : Module.End ℤ W := T.toAddMonoidHom.toIntLinearMap
+  have hLT (w : W) : L w = T w := by
+    unfold L
+    rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
   have : Finite (Subgroup.zpowers σ) := hσ.finite_zpowers
   let s : Subgroup.zpowers σ := ⟨σ, Subgroup.mem_zpowers σ⟩
   have hs (g : Subgroup.zpowers σ) : g ∈ Subgroup.zpowers s :=
     (Subgroup.zpowers_mk_self_eq_top σ).ge (Subgroup.mem_top g)
   have hL : L ^ orderOf s = 1 := LinearMap.ext fun w ↦ by
-    rw [← Subgroup.orderOf_coe s, pow_apply_eq_iterate]
-    exact hT w
+    have hso : orderOf s = orderOf σ := Subgroup.orderOf_mk σ (Subgroup.mem_zpowers σ)
+    rw [hso, pow_apply_eq_iterate, funext hLT, hT w, one_apply_eq_self]
+  have hLs (a : E) (w : W) : L (a • w) = (s • a) • L w := by
+    have hsa : s • a = σ a :=
+      (Subgroup.mk_smul σ (Subgroup.mem_zpowers σ) a).trans (RingAut.smul_def σ a)
+    rw [hLT, hLT, map_smulₛₗ, RingEquiv.coe_toRingHom, hsa]
   let ρ := Representation.ofForallMemZpowers hs hL
   have hρ (g : Subgroup.zpowers σ) (a : E) (w : W) : ρ g (a • w) = (g • a) • ρ g w :=
-    Representation.ofForallMemZpowers_apply_smul hs hL (map_smulₛₗ T) g a w
+    Representation.ofForallMemZpowers_apply_smul hs hL hLs g a w
   have h := span_invariants_eq_top (L := E) (ρ := ρ) hρ
   refine eq_top_iff.mpr (h ▸ Submodule.span_mono fun w hw ↦ ?_)
-  exact (LinearMap.congr_fun (Representation.ofForallMemZpowers_apply_gen hs hL) w).symm.trans
-    (hw s)
+  rw [Set.mem_ofPred_eq, ← hLT, ← Representation.ofForallMemZpowers_apply_gen hs hL]
+  exact (Representation.mem_invariants _ _).1 hw s
 
 end TauCeti.GaloisDescent
