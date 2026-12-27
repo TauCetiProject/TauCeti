@@ -75,42 +75,42 @@ def prodSumDistribOrderIso (α β γ : Type*) [LE α] [LE β] [LE γ] :
 
 variable [LE α] [LE β] [LE γ]
 
-@[simp]
+@[simp, grind =]
 theorem sumProdDistribOrderIso_apply_inl (a : α) (c : γ) :
     sumProdDistribOrderIso α β γ (inl a, c) = inl (a, c) :=
   Equiv.sumProdDistrib_apply_left a c
 
-@[simp]
+@[simp, grind =]
 theorem sumProdDistribOrderIso_apply_inr (b : β) (c : γ) :
     sumProdDistribOrderIso α β γ (inr b, c) = inr (b, c) :=
   Equiv.sumProdDistrib_apply_right b c
 
-@[simp]
+@[simp, grind =]
 theorem sumProdDistribOrderIso_symm_apply_inl (x : α × γ) :
     (sumProdDistribOrderIso α β γ).symm (inl x) = (inl x.1, x.2) :=
   Equiv.sumProdDistrib_symm_apply_left x
 
-@[simp]
+@[simp, grind =]
 theorem sumProdDistribOrderIso_symm_apply_inr (x : β × γ) :
     (sumProdDistribOrderIso α β γ).symm (inr x) = (inr x.1, x.2) :=
   Equiv.sumProdDistrib_symm_apply_right x
 
-@[simp]
+@[simp, grind =]
 theorem prodSumDistribOrderIso_apply_inl (a : α) (b : β) :
     prodSumDistribOrderIso α β γ (a, inl b) = inl (a, b) :=
   Equiv.prodSumDistrib_apply_left a b
 
-@[simp]
+@[simp, grind =]
 theorem prodSumDistribOrderIso_apply_inr (a : α) (c : γ) :
     prodSumDistribOrderIso α β γ (a, inr c) = inr (a, c) :=
   Equiv.prodSumDistrib_apply_right a c
 
-@[simp]
+@[simp, grind =]
 theorem prodSumDistribOrderIso_symm_apply_inl (x : α × β) :
     (prodSumDistribOrderIso α β γ).symm (inl x) = (x.1, inl x.2) :=
   Equiv.prodSumDistrib_symm_apply_left x
 
-@[simp]
+@[simp, grind =]
 theorem prodSumDistribOrderIso_symm_apply_inr (x : α × γ) :
     (prodSumDistribOrderIso α β γ).symm (inr x) = (x.1, inr x.2) :=
   Equiv.prodSumDistrib_symm_apply_right x
@@ -133,8 +133,33 @@ def sumElim (f : α →o γ) (g : β →o γ) : α ⊕ β →o γ where
     · exact (not_inr_le_inl h).elim
     · exact g.monotone (inr_le_inr_iff.1 h)
 
-@[simp]
+@[simp, grind =]
 theorem coe_sumElim (f : α →o γ) (g : β →o γ) : ⇑(f.sumElim g) = Sum.elim f g := (rfl)
+
+/-- The applied form of `OrderHom.coe_sumElim`, which `grind` needs to evaluate `f.sumElim g` at a
+point. -/
+@[grind =]
+theorem sumElim_apply (f : α →o γ) (g : β →o γ) (x : α ⊕ β) :
+    f.sumElim g x = Sum.elim f g x := (rfl)
+
+/-- The restriction of `f.sumElim g` to the first summand is `f`. -/
+@[simp]
+theorem sumElim_comp_inl (f : α →o γ) (g : β →o γ) :
+    (f.sumElim g).comp ⟨inl, inl_mono⟩ = f := by
+  ext; simp
+
+/-- The restriction of `f.sumElim g` to the second summand is `g`. -/
+@[simp]
+theorem sumElim_comp_inr (f : α →o γ) (g : β →o γ) :
+    (f.sumElim g).comp ⟨inr, inr_mono⟩ = g := by
+  ext; simp
+
+/-- An order-preserving map out of a disjoint sum is determined by its restrictions to the
+summands. -/
+@[simp]
+theorem sumElim_comp_inl_inr (h : α ⊕ β →o γ) :
+    (h.comp ⟨inl, inl_mono⟩).sumElim (h.comp ⟨inr, inr_mono⟩) = h := by
+  ext (a | b) <;> simp
 
 /-- Maps out of a disjoint sum are compared on each summand separately. -/
 @[simp]
@@ -157,19 +182,19 @@ restrictions to the summands, and the pointwise orders correspond. This is
 def sumOrderHomOrderIso : (α ⊕ β →o γ) ≃o (α →o γ) × (β →o γ) where
   toFun f := (f.comp ⟨inl, inl_mono⟩, f.comp ⟨inr, inr_mono⟩)
   invFun p := p.1.sumElim p.2
-  left_inv f := by ext (a | b) <;> simp
-  right_inv p := by ext <;> simp
+  left_inv := OrderHom.sumElim_comp_inl_inr
+  right_inv p := Prod.ext (p.1.sumElim_comp_inl p.2) (p.1.sumElim_comp_inr p.2)
   map_rel_iff' := by simp [Prod.le_def, OrderHom.le_def]
 
-@[simp]
+@[simp, grind =]
 theorem sumOrderHomOrderIso_apply_fst (f : α ⊕ β →o γ) (a : α) :
     (sumOrderHomOrderIso f).1 a = f (inl a) := (rfl)
 
-@[simp]
+@[simp, grind =]
 theorem sumOrderHomOrderIso_apply_snd (f : α ⊕ β →o γ) (b : β) :
     (sumOrderHomOrderIso f).2 b = f (inr b) := (rfl)
 
-@[simp]
+@[simp, grind =]
 theorem sumOrderHomOrderIso_symm_apply (p : (α →o γ) × (β →o γ)) :
     sumOrderHomOrderIso.symm p = p.1.sumElim p.2 := (rfl)
 
