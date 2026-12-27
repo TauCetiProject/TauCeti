@@ -155,11 +155,8 @@ private theorem exists_forall_integral_inner_eq_and_apply_eq [FiniteDimensional 
   · -- `T + T'` is formally self-adjoint, and the real scalar `1 / 2` moves across.
     have h := ContMDiffSection.forall_integral_inner_add_eq hTT' hTT' u v
     rw [add_comm T'] at h
-    have hs (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
-        ((2⁻¹ : ℂ) • s) x = (2⁻¹ : ℂ) • s x :=
-      rfl
-    simp only [LinearMap.smul_apply, hs, inner_smul_left, inner_smul_right, integral_const_mul, h,
-      map_inv₀, map_ofNat]
+    simp only [LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+      inner_smul_left, inner_smul_right, integral_const_mul, h, map_inv₀, map_ofNat]
   · simp [hTG g u v huv y, hT'G g u v huv y]
 
 /-- **Equivariant order-reducing operators.** Let a compact Lie group `G` act smoothly on a compact
