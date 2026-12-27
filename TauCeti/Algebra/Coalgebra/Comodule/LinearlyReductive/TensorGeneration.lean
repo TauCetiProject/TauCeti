@@ -22,7 +22,7 @@ linearly reductive affine group `G`, and let `A` be a commutative `k`-algebra. N
 imposed on `A`; it can have nilpotents and need not be Noetherian. This file describes the
 representations of `G` over `A` on finite projective `A`-modules, that is, the comodules over
 `A ⊗[k] H` that are finite and projective over `A`. The statements use the language of groups, but
-`H` need not be commutative, except in the result on products of two groups.
+`H` need not be commutative.
 
 Each of them is a retract of the scalar extension `A ⊗[k] V` of a representation `V` over `k`. If
 the matrix coefficients of a family `F` of representations over `k` span `H`, then `V` is a retract
@@ -160,8 +160,6 @@ theorem exists_forall_tensorPowRetractHull_baseChange_obj [Algebra.FiniteType k 
     (Comodule.matrixCoefficientSubalgebra_transport e).trans hV'
   exact ⟨of (Fin (Module.finrank k V) → k), hH.tensorPowRetractHull_baseChange_obj hU⟩
 
-end HopfAlgebra
-
 /-- **Generation by external tensor products.** Let `F` and `F'` be families of finite-dimensional
 representations of linearly reductive groups `G` and `G'` whose matrix coefficients span the
 coordinate rings. For every commutative `k`-algebra `A`, every representation of `G × G'` over `A`
@@ -169,9 +167,8 @@ on a finite projective module is a retract of a finite sum of scalar extensions 
 products `F a ⊠ F' b`. The families can be the tensor powers of two representations as in
 `tensorPowRetractHull_baseChange_obj`, by
 `TauCeti.FGComoduleCat.iSup_matrixCoefficientSubmodule_tensorPow`. -/
-theorem exists_retract_biproduct_baseChange_externalTensor {H : Type v} [CommRing H]
-    [HopfAlgebra k H] {H' : Type w} [CommRing H'] [HopfAlgebra k H']
-    (hH : IsLinearlyReductive.{u, v, u} k H)
+theorem exists_retract_biproduct_baseChange_externalTensor {H' : Type w} [Ring H']
+    [HopfAlgebra k H'] (hH : IsLinearlyReductive.{u, v, u} k H)
     (hH' : IsLinearlyReductive.{u, w, u} k H') {κ κ' : Type}
     {F : κ → FGComoduleCat.{u, v, max x y} k H} {F' : κ' → FGComoduleCat.{u, w, max x y} k H'}
     (hF : ⨆ i, Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := F i) = ⊤)
@@ -186,6 +183,8 @@ theorem exists_retract_biproduct_baseChange_externalTensor {H : Type v} [CommRin
     ⟨hH, hH'⟩).exists_retract_biproduct_baseChange
       (iSup_matrixCoefficientSubmodule_externalTensor hF hF') M hM
   exact ⟨ι, inferInstance, fun j ↦ (g j).1, fun j ↦ (g j).2, hg⟩
+
+end HopfAlgebra
 
 end Coalgebra.IsLinearlyReductive
 

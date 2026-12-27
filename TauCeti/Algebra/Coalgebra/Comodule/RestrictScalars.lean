@@ -70,6 +70,7 @@ theorem restrictScalarsCoact_smul (a : A) (m : M) :
   simp only [restrictScalarsCoact_apply, map_smul]
 
 /-- The restricted coaction of a scalar extension `A ⊗[R] V` sends `a ⊗ v` to `(a ⊗ v₀) ⊗ v₁`. -/
+@[simp]
 theorem restrictScalarsCoact_baseChange_tmul {V : Type*} [AddCommMonoid V] [Module R V]
     [Comodule R C V] (a : A) (v : V) :
     letI := baseChange (R := R) (H := C) (M := V) A
