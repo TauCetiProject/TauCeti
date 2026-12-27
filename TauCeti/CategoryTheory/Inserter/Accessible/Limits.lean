@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Inserter.Accessible.Basic
 public import TauCeti.CategoryTheory.Inserter.Small
 
 import Mathlib.CategoryTheory.Inserter.Limits
+import Mathlib.CategoryTheory.Presentable.StrongGenerator
 import Mathlib.CategoryTheory.Presentable.Uniformization
 
 /-!
@@ -124,15 +125,12 @@ theorem isCardinalFilteredGenerator_inverseImage_proj
   have : Nonempty lam.ord.ToType := Cardinal.nonempty_ord_toType
     (ne_of_gt (Cardinal.aleph0_pos.trans_le hlam₀))
   have : NoMaxOrder lam.ord.ToType := Cardinal.noMaxOrder hlam₀
-  refine ObjectProperty.IsCardinalFilteredGenerator.mk' (fun X hX ↦ ?_) (fun E ↦ ?_)
-  · have : IsCardinalPresentable X.obj κ := hX
-    exact inferInstanceAs (IsCardinalPresentable X κ)
-  · have := isCardinalFiltered_costructuredArrow κ lam.ord.ToType hlam E
-    have : ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι.IsDense :=
-      ⟨fun E ↦ isDenseAt_ι_inverseImage_proj κ lam.ord.ToType hlam E⟩
-    exact ⟨_, inferInstance, inferInstance, inferInstance,
-      ⟨_, _, ((isCardinalPresentable K κ).inverseImage
-        (Inserter.proj F G)).ι.denseAt E⟩, fun j ↦ j.left.property⟩
+  have : ((isCardinalPresentable K κ).inverseImage (Inserter.proj F G)).ι.IsDense :=
+    ⟨fun E ↦ isDenseAt_ι_inverseImage_proj κ lam.ord.ToType hlam E⟩
+  have := isCardinalFiltered_costructuredArrow (F := F) (G := G) κ lam.ord.ToType hlam
+  refine IsCardinalFilteredGenerator.of_isDense_ι _ κ fun X hX ↦ ?_
+  have : IsCardinalPresentable X.obj κ := hX
+  exact inferInstanceAs (IsCardinalPresentable X κ)
 
 /-- Under the hypotheses of `isCardinalFilteredGenerator_inverseImage_proj`, the inserter of `F`
 and `G` is `κ`-accessible. -/
