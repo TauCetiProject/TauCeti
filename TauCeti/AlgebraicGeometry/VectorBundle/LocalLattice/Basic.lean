@@ -683,6 +683,17 @@ theorem modifiedLattice_symm_le_iff (x : X) :
   ext
   simp
 
+/-- The inverse image of the target lattice commutes with pullback by a scheme isomorphism. -/
+theorem modifiedLattice_pullbackGenericIso {Y : Scheme.{u}} [IsIntegral Y]
+    (e : Y ≅ X) (y : Y) :
+    modifiedLattice (pullbackGenericIso e.hom g) y =
+      (modifiedLattice g (e.hom y)).map (pullbackGenericSemilinearStalkOfIso e E y) := by
+  rw [modifiedLattice_def, modifiedLattice_def, localLattice_pullback_of_iso]
+  apply SetLike.coe_injective
+  simp only [Submodule.map_coe, LinearMap.coe_restrictScalars, Set.image_image,
+    pullbackGenericSemilinearStalkOfIso_apply, pullbackGenericIso_inv_hom,
+    pullbackGenericMap_apply_semilinear]
+
 variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
 
 theorem modifiedLattice_trans (x : X) :

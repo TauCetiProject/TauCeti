@@ -75,24 +75,17 @@ private theorem smul_kummerCoeff_eq_neg (n : ℕ) [NeZero n] (g : AbsoluteGalois
   have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
   smul_kummerCoeff_eq_neg_of_isOfFinOrder (isOfFinOrder_of_finite g) hg ζ
 
-private theorem natCast_two_ne_zero : ((2 : ℕ) : F) ≠ 0 := by
-  have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
-  have : Nontrivial (AbsoluteGaloisGroup F) :=
-    Finite.one_lt_card_iff_nontrivial.1 (h2 ▸ one_lt_two)
-  let e := (absoluteGaloisGroupRestrictEquiv F).symm.toMulEquiv
-  have : Finite (Field.absoluteGaloisGroup F) := .of_equiv _ e.toEquiv
-  have : Nontrivial (Field.absoluteGaloisGroup F) := e.symm.toEquiv.nontrivial
-  obtain ⟨τ, hτ⟩ := exists_ne (1 : Field.absoluteGaloisGroup F)
-  have := Field.absoluteGaloisGroup.isFormallyReal_of_isOfFinOrder τ (isOfFinOrder_of_finite τ) hτ
-  exact Nat.cast_ne_zero.2 two_ne_zero
-
 /-- **If the absolute Galois group has order two, then there is exactly one nonzero continuous
 homomorphism `u → ℤ/2`.** -/
 theorem existsUnique_continuous_ne_zero_hom_zmod_two :
     ∃! χ : KalethaGroup F →+ ZMod 2, Continuous χ ∧ χ ≠ 0 := by
-  have hF := natCast_two_ne_zero h2
   have hneg := smul_kummerCoeff_eq_neg h2
   have : Finite (AbsoluteGaloisGroup F) := Nat.finite_of_card_ne_zero (h2 ▸ two_ne_zero)
+  have : Nontrivial (AbsoluteGaloisGroup F) :=
+    Finite.one_lt_card_iff_nontrivial.1 (h2 ▸ one_lt_two)
+  obtain ⟨g, hg⟩ := exists_ne (1 : AbsoluteGaloisGroup F)
+  have := AbsoluteGaloisGroup.isFormallyReal_of_isOfFinOrder g (isOfFinOrder_of_finite g) hg
+  have hF : ((2 : ℕ) : F) ≠ 0 := Nat.cast_ne_zero.2 two_ne_zero
   have : FiniteDimensional F (SeparableClosure F) := IsGalois.finiteDimensional_of_finite F _
   let E : FiniteGaloisIntermediateField F (SeparableClosure F) :=
     { toIntermediateField := ⊤
