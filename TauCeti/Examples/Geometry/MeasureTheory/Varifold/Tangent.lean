@@ -40,9 +40,9 @@ tangents, and tangent spaces with multiplicity, are computed. For a unit vector 
   `Euclidean.not_exists_abs_firstVariation_verticalLift_le`).
 * *Tangent spaces.* Two lines through `0` carrying different planes have no tangent space at `0`
   (`not_hasTangentSpace_crossing`), and Lebesgue measure with a constant line has none anywhere
-  (`not_hasTangentSpace_volume`). The vertical lift of a line `ℝu` through `0` has no tangent space
-  at `0` (`not_hasTangentSpace_verticalLift`), although its weight has the approximate tangent space
-  `ℝu` there (`hasApproxTangentSpace_weight_verticalLift`).
+  (`not_hasTangentSpace_volume`). The vertical lift of a line `ℝu` through `0` along a vector
+  orthogonal to `u` has no tangent space at `0` (`not_hasTangentSpace_verticalLift`), although its
+  weight has the approximate tangent space `ℝu` there (`hasApproxTangentSpace_weight_verticalLift`).
 
 ## References
 
