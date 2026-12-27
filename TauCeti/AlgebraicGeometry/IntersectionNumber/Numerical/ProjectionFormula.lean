@@ -37,7 +37,7 @@ If `X` is integral of dimension at most `|ι|`, `Y` is integral and `f` is domin
 
 `(∏ᵢ f^* aᵢ)_X = [K(X) : K(Y)] · (∏ᵢ aᵢ)_Y`
 
-(`LineBundleClass.eulerIntersectionNumber_pullback_of_isDominant`).
+(`LineBundleClass.eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant`).
 In particular a birational `f` preserves the intersection numbers of a family of classes
 (`LineBundleClass.eulerIntersectionNumber_pullback_of_isIso_functionFieldMap`),
 so they may be computed on any proper birational model.
@@ -66,7 +66,7 @@ finite over `K(Y)`, the morphism `f` is finite over a neighbourhood of the gener
   intersection numbers of pullbacks in terms of higher direct images.
 * `AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pullback_eq_zero_of_lt`: vanishing when the
   image of `f` has dimension less than `|ι|`.
-* `LineBundleClass.eulerIntersectionNumber_pullback_of_isDominant`:
+* `LineBundleClass.eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant`:
   the projection formula for a dominant morphism of integral schemes.
 * `LineBundleClass.eulerIntersectionNumber_pullback_eq_residueDegree_mul`:
   the projection formula for the reduced closure of a point.
@@ -170,7 +170,7 @@ Then for all line-bundle classes `aᵢ` on `Y`,
 If `K(X)` is infinite over `K(Y)`, that is, if `Y` has smaller dimension than `X`, the degree is
 zero by convention, and both sides vanish. -/
 @[stacks 0BET]
-theorem eulerIntersectionNumber_pullback_of_isDominant
+theorem eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant
     (hX : topologicalKrullDim X ≤ Fintype.card ι) (a : ι → LineBundleClass Y) :
     eulerIntersectionNumber k (fun i ↦ pullback f (a i)) =
       Module.finrank f.functionFieldMap.hom.fieldRange X.functionField *
@@ -212,7 +212,7 @@ theorem eulerIntersectionNumber_pullback_of_isIso_functionFieldMap [IsIso f.func
   have h : f.toRationalMap.topologicalDegree = 1 :=
     (Scheme.RationalMap.topologicalDegree_eq_one_iff_isIso _).2 <| by
       rw [Scheme.Hom.functionFieldMap_toRationalMap]; infer_instance
-  rw [eulerIntersectionNumber_pullback_of_isDominant k f hX,
+  rw [eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant k f hX,
     ← Scheme.Hom.topologicalDegree_toRationalMap, h, Nat.cast_one, one_mul]
 
 end Dominant
@@ -243,7 +243,7 @@ theorem eulerIntersectionNumber_pullback_eq_residueDegree_mul (x : X)
   have hI : topologicalKrullDim I.subscheme ≤ Fintype.card ι := by
     rwa [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
       coe_support_vanishingIdeal]
-  have h := eulerIntersectionNumber_pullback_of_isDominant k g hI
+  have h := eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant k g hI
     fun i ↦ pullback J.subschemeι (a i)
   rw [g.finrank_fieldRange_functionFieldMap_eq_residueDegree,
     Scheme.Hom.residueDegree_eq_of_comp_eq hg,

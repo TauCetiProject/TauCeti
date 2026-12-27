@@ -24,9 +24,8 @@ Let `G : D ⥤ R-Mod` be an additive functor on an abelian category. For an obje
 The main result concerns a composite `F ⋙ G` for which `F : C ⥤ D` sends injective objects to right
 acyclic objects for the left exact functor `G`, as in the Grothendieck spectral sequence
 `RᵖG(RᵠF(X)) ⇒ Rᵖ⁺ᵠ(F ⋙ G)(X)`. If `RᵠF(X)` vanishes for large `q`, and each `RᵠF(X)` satisfies the
-above finiteness condition for `G`, then so does `X` for `F ⋙ G`
-(`CategoryTheory.Functor.isFiniteLength_rightDerived_comp_obj`,
-`CategoryTheory.Functor.exists_isZero_rightDerived_comp_obj`), and
+above finiteness condition for `G`, then the modules `Rⁿ(F ⋙ G)(X)` have finite length
+(`CategoryTheory.Functor.isFiniteLength_rightDerived_comp_obj`), and
 
 `∑ₙ (-1)ⁿ ℓ_R(Rⁿ(F ⋙ G)(X)) = ∑_q (-1)ᵠ ∑ₚ (-1)ᵖ ℓ_R(RᵖG(RᵠF(X)))`
 
@@ -168,20 +167,6 @@ theorem isFiniteLength_rightDerived_comp_obj (n : ℕ) :
     IsFiniteLength R (((F ⋙ G).rightDerived n).obj X) :=
   (F.rightDerivedCompHomologyIso G X hF n).toLinearEquiv.isFiniteLength
     ((F.hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj G h hp hq).isFiniteLength n)
-
-/-- Under the hypotheses of `CategoryTheory.Functor.isFiniteLength_rightDerived_comp_obj`, the
-modules `Rⁿ(F ⋙ G)(X)` vanish for large `n`. -/
-theorem exists_isZero_rightDerived_comp_obj :
-    ∃ N : ℕ, ∀ n, N ≤ n → IsZero (((F ⋙ G).rightDerived n).obj X) := by
-  obtain ⟨b, hb⟩ := (F.hasFiniteLengthCohomology_rightDerivedFunctorPlus_obj G h hp
-    hq).finite_nontrivial.bddAbove
-  refine ⟨(b + 1).toNat, fun n hn ↦ ?_⟩
-  have : Subsingleton (((G.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor _ 0).shift (n : ℤ)).obj
-      (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X))) :=
-    not_nontrivial_iff_subsingleton.1 fun hn' ↦ by
-      have : (n : ℤ) ≤ b := hb hn'
-      omega
-  exact (ModuleCat.isZero_of_subsingleton _).of_iso (F.rightDerivedCompHomologyIso G X hF n).symm
 
 /-- **The Euler characteristic of a composite of right derived functors.** Suppose that `F` sends
 injective objects to right acyclic objects for the left exact functor `G`, that `RᵠF(X) = 0` for
