@@ -24,7 +24,7 @@ every point of `U`. Only the singular points in `U`, where the leading coefficie
 a condition (`PowerSeries.isHolonomicOn_iff_forall_aeval_eq_zero_imp`). The other solutions of the
 equation may have poles, and different equations may be used for different series.
 
-These series form a `K`-algebra (`PowerSeries.holonomicSubalgebra`), which contains the polynomials
+These series form a `K`-algebra (`TauCeti.holonomicSubalgebra`), which contains the polynomials
 over `K` (`PowerSeries.isHolonomicOn_polynomial`). It is closed under multiplication by any rational
 function with coefficients in `k` that has no pole at the origin, even one with poles in `U`
 (`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). In particular the expansions of such rational
@@ -47,7 +47,7 @@ The field `k` can be replaced by a larger field that maps to `K` and to `ℂ`
 
 * `PowerSeries.IsHolonomicOn k U f`: the series `f` satisfies a linear differential equation over
   `k[X]` that has a full meromorphic solution basis at every point of `U`.
-* `PowerSeries.holonomicSubalgebra k K U`: the `K`-algebra of these series.
+* `TauCeti.holonomicSubalgebra k K U`: the `K`-algebra of these series.
 
 ## References
 
@@ -290,6 +290,16 @@ theorem IsHolonomicOn.sub (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
   rw [sub_eq_add_neg]
   exact hf.add hg.neg
 
+end PowerSeries
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {k K : Type*} [Field k] [CommRing K] [Algebra k K] [Algebra k ℂ] {U : Set ℂ} {f : K⟦X⟧}
+
+/-! ### The algebra of holonomic series -/
+
 variable (k K U) in
 /-- The `K`-algebra of power series over `K` that are holonomic on `U`, with equations over `k`. -/
 def holonomicSubalgebra : Subalgebra K K⟦X⟧ where
@@ -308,4 +318,4 @@ variable (k K) in
 theorem holonomicSubalgebra_antitone : Antitone (holonomicSubalgebra k K) :=
   fun _ _ h _ hf ↦ hf.mono h
 
-end PowerSeries
+end TauCeti

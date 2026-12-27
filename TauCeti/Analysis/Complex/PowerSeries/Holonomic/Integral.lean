@@ -24,19 +24,19 @@ consists of the series `f ∈ ℚ⟦x⟧` such that
 * `f` satisfies a nonzero linear differential equation with polynomial coefficients over the field
   of algebraic numbers that has a full basis of meromorphic solutions at every point of `U`.
 
-Here it is `PowerSeries.integralHolonomicSeries U hχ`, a subring of `ℚ⟦X⟧`. An example is
+Here it is `TauCeti.integralHolonomicSeries U hχ`, a subring of `ℚ⟦X⟧`. An example is
 `1 / (1 - X)`, for `U = ℂ` and `χ = t`: its equation `(1 - X) f' = f` is singular at `1`, but
 the solutions are meromorphic there. The exponential series satisfies `f' = f`, but it does not have
 integral coefficients.
 
 ## Main results
 
-* `PowerSeries.mem_integralHolonomicSeries`: the description of the elements.
-* `PowerSeries.mem_integralHolonomicSeries_of_isHolonomicOn`: an equation over `ℚ` is enough.
-* `PowerSeries.mem_integralHolonomicSeries_of_coe_eq`: the expansion of a rational function `p`
+* `TauCeti.mem_integralHolonomicSeries`: the description of the elements.
+* `TauCeti.mem_integralHolonomicSeries_of_isHolonomicOn`: an equation over `ℚ` is enough.
+* `TauCeti.mem_integralHolonomicSeries_of_coe_eq`: the expansion of a rational function `p`
   over `ℚ` without a pole at the origin belongs to the ring as soon as `p ∘ χ` is integral, even if
   `p` has poles in `U`.
-* `PowerSeries.isDFinite_of_mem_integralHolonomicSeries`: the elements are D-finite over `ℚ`.
+* `TauCeti.isDFinite_of_mem_integralHolonomicSeries`: the elements are D-finite over `ℚ`.
 
 ## References
 
@@ -46,10 +46,10 @@ integral coefficients.
 
 public section
 
-open Polynomial TauCeti
-open scoped LaurentSeries RatFunc
+open PowerSeries
+open scoped LaurentSeries Polynomial RatFunc
 
-namespace PowerSeries
+namespace TauCeti
 
 variable {U V : Set ℂ} {χ f : ℚ⟦X⟧} {hχ : HasSubst χ}
 
@@ -139,4 +139,4 @@ example : exp ℚ ∉ integralHolonomicSeries Set.univ (HasSubst.X' : HasSubst (
   have : (2 * a : ℤ) = 1 := by exact_mod_cast (by simp [ha] : (2 * a : ℚ) = 1)
   omega
 
-end PowerSeries
+end TauCeti
