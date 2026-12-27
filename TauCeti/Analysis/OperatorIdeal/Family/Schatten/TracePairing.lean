@@ -76,14 +76,20 @@ private def tracePairingCLM :
     SchattenClass 𝕜 p F E →L[𝕜] SchattenClass 𝕜 q E F →L[𝕜] 𝕜 :=
   (tracePairingAux p q).mkContinuous₂ 1 (norm_tracePairingAux_le p q)
 
+private theorem tracePairingCLM_apply (X : SchattenClass 𝕜 p F E) (Y : SchattenClass 𝕜 q E F) :
+    tracePairingCLM p q X Y = (X.toContinuousLinearMap ∘L Y.toContinuousLinearMap).trace := by
+  rw [tracePairingCLM, LinearMap.mkContinuous₂_apply, tracePairingAux, LinearMap.mk₂_apply]
+
 /-- **The trace pairing.** For conjugate exponents `p` and `q`, the map `X ↦ Tr (X ·)` is an
 isometric embedding of `S_p(F, E)` into the dual of `S_q(E, F)`. -/
 def tracePairing : SchattenClass 𝕜 p F E →ₗᵢ[𝕜] StrongDual 𝕜 (SchattenClass 𝕜 q E F) where
   toLinearMap := (tracePairingCLM p q).toLinearMap
   norm_map' X := by
     rw [ContinuousLinearMap.coe_coe]
-    refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg X) fun Y ↦
-      (norm_tracePairingAux_le p q X Y).trans_eq (by rw [one_mul])) ?_
+    refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg X) fun Y ↦ ?_) ?_
+    · rw [tracePairingCLM_apply]
+      simpa only [one_mul, tracePairingAux, LinearMap.mk₂_apply] using
+        norm_tracePairingAux_le p q X Y
     -- Finite-rank operators norm `S_p`.
     rw [← eNorm_le_iff_norm_le, enorm_eq_schattenGauge]
     refine (schattenGauge_le_iff_enorm_trace_comp_le p q fun h ↦ ?_).2 fun B ⟨k, hB⟩ ↦ ?_
@@ -92,12 +98,12 @@ def tracePairing : SchattenClass 𝕜 p F E →ₗᵢ[𝕜] StrongDual 𝕜 (Sch
     · let Y : SchattenClass 𝕜 q E F :=
         ⟨B, mem_finiteSubmodule_schattenOperatorGauge_of_rank_le q hB⟩
       have h := (tracePairingCLM p q X).le_opENorm Y
-      rwa [enorm_eq_schattenGauge q Y] at h
+      rwa [tracePairingCLM_apply, enorm_eq_schattenGauge q Y] at h
 
 /-- The trace pairing of `X` and `Y` is `Tr (X Y)`. -/
 @[simp]
 theorem tracePairing_apply (X : SchattenClass 𝕜 p F E) (Y : SchattenClass 𝕜 q E F) :
     tracePairing p q X Y = (X.toContinuousLinearMap ∘L Y.toContinuousLinearMap).trace :=
-  (rfl)
+  tracePairingCLM_apply p q X Y
 
 end TauCeti.SchattenClass

@@ -21,7 +21,7 @@ any finite length. We record two such criteria for the Rademacher moments
 * **One-sided directional estimate.** Let `2 ≤ q` and `0 ≤ K`. Suppose the additive functionals
   `Λ x` satisfy `‖x‖ ^ q ≤ Λ x x` and
   `Λ x (x - y) - Λ y (x - y) ≤ K ‖x - y‖ ^ 2 (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))`.
-  Then `K_q(y) ^ 2 ≤ 2 K ∑ᵢ ‖yᵢ‖ ^ 2` (`TauCeti.sq_rademacherMoment_le_of_dualityMap`).
+  Then `K_q(y) ^ 2 ≤ 2 K ∑ᵢ ‖yᵢ‖ ^ 2` (`TauCeti.sq_rademacherMoment_le_of_directional_estimate`).
 
 For the second criterion write `S` for the signed sum and `S⁽ᵏ⁾` for the sum with the sign of the
 `k`-th term reversed. The two sums have the same distribution and `S - S⁽ᵏ⁾ = 2 εₖ yₖ`, so
@@ -46,11 +46,6 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
 
-/-- Reversing the sign of one coordinate does not change an average over the sign cube. -/
-private theorem expect_mulSingle_mul (k : ι) (f : (ι → ℤˣ) → ℝ) :
-    𝔼 ε : ι → ℤˣ, f (Pi.mulSingle k (-1) * ε) = 𝔼 ε : ι → ℤˣ, f ε :=
-  Fintype.expect_equiv (Equiv.mulLeft (Pi.mulSingle k (-1))) _ _ fun _ ↦ rfl
-
 /-- **Rademacher sums under a two-point inequality.** If
 `(‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2 ≤ ‖x‖ ^ p + C ‖y‖ ^ p` for all `x` and `y`, then the Rademacher
 `p`-th moment of every finite family satisfies `K_p(y) ^ p ≤ C ∑ᵢ ‖yᵢ‖ ^ p`. -/
@@ -73,7 +68,8 @@ theorem rademacherMoment_rpow_le_mul_sum_of_forall_two_point {p : ℝ} (hp : 0 <
       congr 1
       exact sum_congr rfl fun i hi ↦ by
         rw [Pi.mul_apply, Pi.mulSingle_eq_of_ne (ne_of_mem_of_not_mem hi hk), one_mul]
-    have h₁ := expect_mulSingle_mul k fun ε ↦ ‖∑ i ∈ insert k s, ε i • y i‖ ^ p
+    have h₁ := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦
+      ‖∑ i ∈ insert k s, ε i • y i‖ ^ p
     simp only [hflip] at h₁
     have h₂ : 𝔼 ε : ι → ℤˣ, (‖∑ i ∈ insert k s, ε i • y i‖ ^ p +
         ‖∑ i ∈ s, ε i • y i - ε k • y k‖ ^ p) ≤
@@ -100,7 +96,7 @@ private theorem expect_norm_rpow_sub_two_le {q : ℝ} (hq : 2 ≤ q) (y : ι →
 Suppose the additive functionals `Λ x` satisfy `‖x‖ ^ q ≤ Λ x x` and
 `Λ x (x - y) - Λ y (x - y) ≤ K ‖x - y‖ ^ 2 (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))`. Then the Rademacher
 `q`-th moment of every finite family satisfies `K_q(y) ^ 2 ≤ 2 K ∑ᵢ ‖yᵢ‖ ^ 2`. -/
-theorem sq_rademacherMoment_le_of_dualityMap {q K : ℝ} (hq : 2 ≤ q) (hK : 0 ≤ K)
+theorem sq_rademacherMoment_le_of_directional_estimate {q K : ℝ} (hq : 2 ≤ q) (hK : 0 ≤ K)
     (Λ : E → E →+ ℝ) (h₁ : ∀ x, ‖x‖ ^ q ≤ Λ x x)
     (h₂ : ∀ x y, Λ x (x - y) - Λ y (x - y) ≤
       K * ‖x - y‖ ^ 2 * (‖x‖ ^ (q - 2) + ‖y‖ ^ (q - 2))) (y : ι → E) :
@@ -115,10 +111,10 @@ theorem sq_rademacherMoment_le_of_dualityMap {q K : ℝ} (hq : 2 ≤ q) (hK : 0 
       Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, sub_neg_eq_add]
   -- The contribution of the `k`-th term.
   have hterm (k : ι) : 𝔼 ε : ι → ℤˣ, Λ (S ε) (ε k • y k) ≤ 2 * K * ‖y k‖ ^ 2 * m := by
-    have hneg := expect_mulSingle_mul k fun ε ↦ Λ (S ε) (ε k • y k)
+    have hneg := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦ Λ (S ε) (ε k • y k)
     simp only [Pi.mul_apply, Pi.mulSingle_eq_same, neg_one_mul, Units.neg_smul, map_neg,
       expect_neg_distrib] at hneg
-    have hnorm := expect_mulSingle_mul k fun ε ↦ ‖S ε‖ ^ (q - 2)
+    have hnorm := expect_signCube_mul_left (Pi.mulSingle k (-1)) fun ε ↦ ‖S ε‖ ^ (q - 2)
     have hle : 𝔼 ε : ι → ℤˣ, (2 * Λ (S ε) (ε k • y k) -
         2 * Λ (S (Pi.mulSingle k (-1) * ε)) (ε k • y k)) ≤
         𝔼 ε : ι → ℤˣ, 4 * K * ‖y k‖ ^ 2 *

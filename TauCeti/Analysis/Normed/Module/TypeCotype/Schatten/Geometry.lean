@@ -47,9 +47,9 @@ operators between Euclidean spaces
 suffices to consider random signs. For `p ≤ 2` the bound then follows from Clarkson's inequality
 and induction on the number of operators. For `2 ≤ p < ∞`, reversing one sign gives two sums `A` and
 `B`. We use the upper bound on `Λ A (A - B) - Λ B (A - B)` for the additive functionals from
-`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_dualityMap`. The cotype bounds follow by
-duality, since the trace pairing embeds `S_p` isometrically into the dual of `S_q` for the
-conjugate exponent `q`
+`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_directional_estimate`. The cotype bounds
+follow by duality, since the trace pairing embeds `S_p` isometrically into the dual of `S_q` for
+the conjugate exponent `q`
 (`TauCeti.TypeCotype.cot_schattenClass_le_tau_schattenClass`).
 
 ## References
@@ -129,12 +129,14 @@ private theorem rademacherMoment_schattenClass_le_mul_norm_toLp_two (hp : 2 ≤ 
     rademacherMoment p.toReal X ≤ √(2 * (p.toReal - 1)) * ‖WithLp.toLp 2 X‖ := by
   have hr : 2 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
   obtain ⟨Λ, hΛ, hΛ'⟩ :=
-    UnitarilyInvariantSeminorm.exists_schatten_dualityMap (𝕜 := 𝕜) (E := E) (F := F) hp hp'
+    UnitarilyInvariantSeminorm.exists_schatten_directional_estimate
+      (𝕜 := 𝕜) (E := E) (F := F) hp hp'
   let φ : SchattenClass 𝕜 p E F →+ (E →ₗ[𝕜] F) :=
-    AddMonoidHom.mk' (fun A ↦ (A.toContinuousLinearMap : E →ₗ[𝕜] F)) fun _ _ ↦ rfl
+    AddMonoidHom.mk' (fun A ↦ (A.toContinuousLinearMap : E →ₗ[𝕜] F)) fun A B ↦ by
+      rw [OperatorGauge.Carrier.toContinuousLinearMap_add, ContinuousLinearMap.toLinearMap_add]
   have hφ (A : SchattenClass 𝕜 p E F) :
       ‖A‖ = UnitarilyInvariantSeminorm.schatten 𝕜 E F p (φ A) := A.norm_eq_schatten p
-  have h := sq_rademacherMoment_le_of_dualityMap hr (K := p.toReal - 1) (by linarith)
+  have h := sq_rademacherMoment_le_of_directional_estimate hr (K := p.toReal - 1) (by linarith)
     (fun A ↦ (Λ (φ A)).comp φ) (fun A ↦ by rw [AddMonoidHom.comp_apply, hΛ, hφ])
     (fun A B ↦ by simpa only [AddMonoidHom.comp_apply, hφ, map_sub] using hΛ' (φ A) (φ B)) X
   refine (sq_le_sq₀ (rademacherMoment_nonneg _ _) (by positivity)).1 ?_

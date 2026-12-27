@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
 import TauCeti.Analysis.InnerProductSpace.Clarkson
+import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Normal
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Positive.Superadditive
+import TauCeti.Analysis.InnerProductSpace.SingularValues.SchurHorn
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -28,7 +30,7 @@ inequalities that express the smoothness of the Schatten seminorm `‖·‖_p` o
 * For `2 ≤ p < ∞`, there are additive functionals `Λ A` with `Λ A A = ‖A‖_p ^ p` and the
   one-sided directional estimate
   `Λ A (A - B) - Λ B (A - B) ≤ (p - 1) ‖A - B‖_p ^ 2 (‖A‖_p ^ (p - 2) + ‖B‖_p ^ (p - 2))`
-  (`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_dualityMap`).
+  (`TauCeti.UnitarilyInvariantSeminorm.exists_schatten_directional_estimate`).
 
 ## Proofs
 
@@ -168,15 +170,9 @@ private theorem sum_schurWeight_mul_sq_sub (hT : T.IsSymmetric) (hS : S.IsSymmet
     ∑ j, (hS.eigenvectorBasis hn).schurWeight (hT.eigenvectorBasis hn) j i *
         (hT.eigenvalues hn i - hS.eigenvalues hn j) ^ 2 =
       ‖(T - S) (hT.eigenvectorBasis hn i)‖ ^ 2 := by
-  rw [← (hS.eigenvectorBasis hn).sum_sq_norm_inner_right]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h : ⟪hS.eigenvectorBasis hn j, (T - S) (hT.eigenvectorBasis hn i)⟫_𝕜 =
-      ((hT.eigenvalues hn i - hS.eigenvalues hn j : ℝ) : 𝕜) *
-        ⟪hS.eigenvectorBasis hn j, hT.eigenvectorBasis hn i⟫_𝕜 := by
-    rw [LinearMap.sub_apply, inner_sub_right, hT.apply_eigenvectorBasis, inner_smul_right, ← hS,
-      hS.apply_eigenvectorBasis, inner_smul_left, RCLike.conj_ofReal, RCLike.ofReal_sub, sub_mul]
-  rw [h, norm_mul, mul_pow, RCLike.norm_ofReal, sq_abs, OrthonormalBasis.schurWeight_apply,
-    mul_comm]
+  rw [TauCeti.norm_sub_apply_sq_eq_sum_schurWeight_mul i (hT.apply_eigenvectorBasis hn i)
+    (hS.apply_eigenvectorBasis hn), ← (hS.eigenvectorBasis hn).transpose_schurWeight]
+  simp only [Matrix.transpose_apply, ← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs]
 
 /-- An upper bound on the difference of the functionals of symmetric operators `T` and `S`
 evaluated at `T - S`, before applying Hölder's inequality. -/
@@ -278,7 +274,7 @@ private theorem sum_abs_rpow_mul_sq_norm_apply_le (hp : 2 ≤ p) (hp' : p ≠ �
 /-- **A one-sided directional estimate for the Schatten seminorm when `2 ≤ p < ∞`.**
 There are additive functionals `Λ A` on `E →ₗ[𝕜] F` with `Λ A A = ‖A‖_p ^ p` and
 `Λ A (A - B) - Λ B (A - B) ≤ (p - 1) ‖A - B‖_p ^ 2 (‖A‖_p ^ (p - 2) + ‖B‖_p ^ (p - 2))`. -/
-theorem exists_schatten_dualityMap (hp : 2 ≤ p) (hp' : p ≠ ∞) :
+theorem exists_schatten_directional_estimate (hp : 2 ≤ p) (hp' : p ≠ ∞) :
     ∃ Λ : (E →ₗ[𝕜] F) → (E →ₗ[𝕜] F) →+ ℝ,
       (∀ A, Λ A A = schatten 𝕜 E F p A ^ p.toReal) ∧
       ∀ A B, Λ A (A - B) - Λ B (A - B) ≤ (p.toReal - 1) * schatten 𝕜 E F p (A - B) ^ 2 *
