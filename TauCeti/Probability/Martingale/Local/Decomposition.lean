@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.IntegrableSup
 public import TauCeti.Probability.Process.PasteStop
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Patching
@@ -20,26 +21,30 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # Decompositions into a local martingale and a predictable process are local
 
-Let `X` be a process with càdlàg paths which, stopped along a localizing sequence `τ`, has
-decompositions `1_{τ n > ⊥} X^{τ n} = M n + A n` into a martingale and a predictable process.
+Let `X` be a process which, stopped along a localizing sequence `τ`, has decompositions
+`1_{τ n > ⊥} X^{τ n} = M n + A n` into a martingale and a predictable process, with càdlàg paths.
 Nothing relates the decompositions for different `n`. This file shows that, on a complete
 filtration, they can nevertheless be glued into one decomposition of `X` into a local martingale and
 a predictable process.
 
 The classical argument deduces from the uniqueness of the decomposition that `A n` is `A (n + 1)`
 stopped at `τ n`. Here no uniqueness is used: only the increments of `A (n + 1)` between `τ n` and
-`τ (n + 1)` are kept, and these are summed (`MeasureTheory.pasteStop`). The pasted stages are
-compatible by construction and glue to a predictable process
+`τ (n + 1)` are kept, and these are summed (`MeasureTheory.pasteStop`). At a sample point where `τ`
+first exceeds `⊥` at the stage `n`, the initial value of `A n` is kept as well; it is zero in the
+Doob–Meyer and finite variation decompositions below. The pasted stages are compatible by
+construction and glue to a predictable process
 (`TauCeti.exists_isStronglyPredictable_patch_stopIndicator`), and the difference is a local
 martingale since pasting the martingales `M n` gives martingales, by optional stopping. The
 filtration need not be right-continuous.
 
 ## Main results
 
-* `TauCeti.exists_isLocalMartingale_sub_of_stopIndicator_eq_add`: the gluing theorem for processes
-  with values in a Banach space. The paths of the glued predictable process agree on each interval
-  `[⊥, t]` with those of the pasted stages, so it inherits the properties of paths which are
-  preserved by pasting.
+* `ProbabilityTheory.IsLocalizingSequence.exists_isLocalMartingale_sub_of_stopIndicator_eq_add`: the
+  gluing theorem for processes with values in a Banach space. Every path of the glued predictable
+  process is either zero or agrees on each interval `[⊥, t]` with those of the pasted stages for all
+  large `n`. So it inherits the properties of paths which are preserved by pasting, hold for the
+  zero path, and hold for a path as soon as, for each `t`, it agrees on `[⊥, t]` with a path having
+  the property.
 * `TauCeti.exists_doob_meyer_iff_locally`: a real process with càdlàg paths is the sum of a local
   martingale and of a predictable process with càdlàg nondecreasing paths started from `0` iff it is
   locally the sum of a martingale and of such a process.
@@ -48,8 +53,10 @@ filtration need not be right-continuous.
   such a decomposition. So the Doob–Meyer decomposition of local submartingales reduces to that of
   the submartingales which localize them.
 * `ProbabilityTheory.IsLocalMartingale.isLocalSubmartingale_add_of_monotone`: conversely, the sum of
-  a local martingale and of an adapted process with càdlàg nondecreasing paths and locally
-  integrable supremum is a local submartingale. This does not need a complete filtration.
+  a local martingale and of an adapted, locally integrable process with right-continuous
+  nondecreasing paths is a local submartingale. This does not need a complete filtration. The case
+  of a process with locally integrable supremum is
+  `IsLocalMartingale.isLocalSubmartingale_add_of_monotone_of_hasLocallyIntegrableSup`.
 * `TauCeti.exists_isLocalMartingale_add_locallyBoundedVariationOn_iff_locally` and
   `TauCeti.exists_isLocalMartingale_add_lintegral_eVariationOn_lt_top_iff_locally`: the same
   localization for predictable processes with paths of locally bounded variation, with values in a
@@ -73,29 +80,12 @@ public section
 open Filter MeasureTheory ProbabilityTheory Set TopologicalSpace
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {ℱ : Filtration ι mΩ}
+  {ℱ : Filtration ι mΩ} [TopologicalSpace ι] [OrderTopology ι]
 
-/-- Pasting along nondecreasing times preserves nondecreasing paths which start from `0`. -/
-private theorem monotone_and_bot_pasteStop {τ : ℕ → Ω → WithTop ι} {A : ℕ → ι → Ω → ℝ} {ω : Ω}
-    (hτ : Monotone (τ · ω)) (hA : ∀ k, Monotone (A k · ω) ∧ A k ⊥ ω = 0) (n : ℕ) :
-    Monotone (pasteStop τ A n · ω) ∧ pasteStop τ A n ⊥ ω = 0 :=
-  ⟨Monotone.pasteStop (fun k ↦ (hA k).1) hτ n, pasteStop_apply_bot (fun k ↦ (hA k).2) n⟩
+namespace ProbabilityTheory
 
-/-- A path which agrees on every interval `[⊥, t]` with a nondecreasing path started from `0` is
-nondecreasing and starts from `0`. -/
-private theorem monotone_and_bot_of_forall_exists_eqOn_Iic {f : ι → ℝ}
-    (h : ∀ t, ∃ g : ι → ℝ, (Monotone g ∧ g ⊥ = 0) ∧ EqOn f g (Iic t)) :
-    Monotone f ∧ f ⊥ = 0 := by
-  refine ⟨fun s t hst ↦ ?_, ?_⟩
-  · obtain ⟨g, hg, hfg⟩ := h t
-    simpa only [hfg (mem_Iic.2 hst), hfg self_mem_Iic] using hg.1 hst
-  · obtain ⟨g, hg, hfg⟩ := h ⊥
-    rw [hfg self_mem_Iic, hg.2]
-
-variable [TopologicalSpace ι] [OrderTopology ι]
+open TauCeti
 
 /-- The strongly predictable processes with càdlàg paths form a stable class. -/
 private theorem isStable_isStronglyPredictable_isCadlag [TopologicalSpace E] [Zero E]
@@ -107,44 +97,54 @@ private theorem isStable_isStronglyPredictable_isCadlag [TopologicalSpace E] [Ze
 
 variable [SecondCountableTopology ι] [IsFiniteMeasure P]
 
-/-- The sum of a local martingale and of an adapted process with càdlàg nondecreasing paths and
-locally integrable supremum is a local submartingale. The filtration need not be complete. -/
-theorem _root_.ProbabilityTheory.IsLocalMartingale.isLocalSubmartingale_add_of_monotone
-    [MeasurableSpace ι] {M A : ι → Ω → ℝ} (hM : IsLocalMartingale M ℱ P)
-    (hA : StronglyAdapted ℱ A) (hAc : ∀ ω, IsCadlag (A · ω)) (hAm : ∀ ω, Monotone (A · ω))
-    (hAi : HasLocallyIntegrableSup A ℱ P) : IsLocalSubmartingale (M + A) ℱ P := by
-  have hAr (ω : Ω) : IsRightContinuous (A · ω) := (hAc ω).isRightContinuous
-  obtain ⟨τ, hτ, hτA⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hAi)
-  have hAloc : Locally (fun B ↦ (StronglyAdapted ℱ B ∧ (∀ ω, Monotone (B · ω)) ∧
-      (∀ ω, IsRightContinuous (B · ω)) ∧ ∀ t, Integrable (B t) P) ∧
-      ∀ ω, IsCadlag (B · ω)) ℱ A P := by
-    refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
-    have hB := hA.stopIndicator hAr (hτ.isStoppingTime n)
-    exact ⟨⟨hB, fun ω ↦ (hAm ω).stopIndicator, fun ω ↦ (hAr ω).stopIndicator, fun t ↦
-      (hτA n).integrable ((hB t).mono (ℱ.le t)).aestronglyMeasurable⟩,
-      isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag A hAc _ (hτ.isStoppingTime n)⟩
+/-- The sum of a local martingale and of an adapted process with right-continuous nondecreasing
+paths which is locally integrable at every time is a local submartingale. The filtration need not be
+complete. -/
+theorem IsLocalMartingale.isLocalSubmartingale_add_of_monotone
+    {M A : ι → Ω → ℝ} (hM : IsLocalMartingale M ℱ P) (hA : StronglyAdapted ℱ A)
+    (hAr : ∀ ω, IsRightContinuous (A · ω)) (hAm : ∀ ω, Monotone (A · ω))
+    (hAi : Locally (fun B ↦ ∀ t, Integrable (B t) P) ℱ A P) :
+    IsLocalSubmartingale (M + A) ℱ P := by
+  obtain ⟨τ, hτ, hτA⟩ := locally_iff_stopIndicator.1 hAi
+  have hAloc : Locally (fun B ↦ StronglyAdapted ℱ B ∧ (∀ ω, Monotone (B · ω)) ∧
+      (∀ ω, IsRightContinuous (B · ω)) ∧ ∀ t, Integrable (B t) P) ℱ A P :=
+    locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ⟨hA.stopIndicator hAr (hτ.isStoppingTime n),
+      fun ω ↦ (hAm ω).stopIndicator, fun ω ↦ (hAr ω).stopIndicator, hτA n⟩⟩
   refine isLocalSubmartingale_iff.2 (Locally.map₂ ℱ.isStable_martingale_isCadlag
-    ((ℱ.isStable_stronglyAdapted_monotone_isRightContinuous_integrable P).and
-      ℱ.isStable_isCadlag) (isLocalMartingale_iff.1 hM) hAloc (· + ·) (add_zero 0) ?_)
-  rintro M' B ⟨hM', hMc⟩ ⟨⟨hB, hBm, -, hBi⟩, hBc⟩
+    (ℱ.isStable_stronglyAdapted_monotone_isRightContinuous_integrable P)
+    (isLocalMartingale_iff.1 hM) hAloc (· + ·) (add_zero 0) ?_)
+  rintro M' B ⟨hM', hMc⟩ ⟨hB, hBm, hBr, hBi⟩
   exact ⟨hM'.submartingale.add
     (hB.submartingale_of_ae_le hBi fun s t hst ↦ ae_of_all _ fun ω ↦ hBm ω hst),
-    fun ω ↦ (hMc ω).add (hBc ω)⟩
+    fun ω ↦ (hMc ω).add ((hBm ω).isCadlag (hBr ω))⟩
+
+/-- The sum of a local martingale and of an adapted process with right-continuous nondecreasing
+paths and locally integrable supremum is a local submartingale. -/
+theorem IsLocalMartingale.isLocalSubmartingale_add_of_monotone_of_hasLocallyIntegrableSup
+    [MeasurableSpace ι] {M A : ι → Ω → ℝ} (hM : IsLocalMartingale M ℱ P)
+    (hA : StronglyAdapted ℱ A) (hAr : ∀ ω, IsRightContinuous (A · ω))
+    (hAm : ∀ ω, Monotone (A · ω)) (hAi : HasLocallyIntegrableSup A ℱ P) :
+    IsLocalSubmartingale (M + A) ℱ P := by
+  obtain ⟨τ, hτ, hτA⟩ := locally_iff_stopIndicator.1 (hasLocallyIntegrableSup_iff.1 hAi)
+  exact hM.isLocalSubmartingale_add_of_monotone hA hAr hAm (locally_iff_stopIndicator.2
+    ⟨τ, hτ, fun n t ↦ (hτA n).integrable
+      ((hA.stopIndicator hAr (hτ.isStoppingTime n) t).mono (ℱ.le t)).aestronglyMeasurable⟩)
 
 variable [ℱ.IsComplete P]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
 
 /-- **Gluing decompositions into a martingale and a predictable process.** Let `X` be a process
-with càdlàg paths on a complete filtration, `τ` a localizing sequence, and suppose that
+on a complete filtration, `τ` a localizing sequence, and suppose that
 `1_{τ n > ⊥} X^{τ n} = M n + A n` for all `n`, with `M n` a martingale and `A n` a strongly
 predictable process, both with càdlàg paths. The decompositions need not be compatible. Then there
-is a strongly predictable process `B` with càdlàg paths such that `X - B` is a local martingale.
+is a strongly predictable process `B` with càdlàg paths such that `X - B` is a local martingale. The
+paths of `X` are not assumed to be càdlàg: the decompositions imply it only outside a null event.
 
 Its stopped stages `1_{τ n > ⊥} B^{τ n}` are the processes `A n` pasted along `τ`, up to
 indistinguishability, and every path of `B` is either zero or agrees on each `[⊥, t]` with that of
 `pasteStop τ A n` for all large `n`. -/
-theorem exists_isLocalMartingale_sub_of_stopIndicator_eq_add {τ : ℕ → Ω → WithTop ι}
-    (hτ : IsLocalizingSequence ℱ τ P) (hX : ∀ ω, IsCadlag (X · ω)) {M A : ℕ → ι → Ω → E}
+theorem IsLocalizingSequence.exists_isLocalMartingale_sub_of_stopIndicator_eq_add
+    {τ : ℕ → Ω → WithTop ι} (hτ : IsLocalizingSequence ℱ τ P) {M A : ℕ → ι → Ω → E}
     (hM : ∀ n, Martingale (M n) ℱ P) (hMc : ∀ n ω, IsCadlag (M n · ω))
     (hA : ∀ n, IsStronglyPredictable ℱ (A n)) (hAc : ∀ n ω, IsCadlag (A n · ω))
     (h : ∀ n, stopIndicator (τ n) X = M n + A n) :
@@ -169,22 +169,28 @@ theorem exists_isLocalMartingale_sub_of_stopIndicator_eq_add {τ : ℕ → Ω �
       obtain ⟨n, hn⟩ := (hω t).exists
       exact ⟨_, (hA' n).2 ω, hn⟩
   refine ⟨B, hB, hBc, isLocalMartingale_iff.2 (locally_iff_stopIndicator.2
-    ⟨τ, hτ, fun n ↦ ⟨?_, isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag _
-      (fun ω ↦ (hX ω).sub (hBc ω)) _ (hτ.isStoppingTime n)⟩⟩), hBpath, hBstop⟩
+    ⟨τ, hτ, fun n ↦ ⟨?_, fun ω ↦ ?_⟩⟩), hBpath, hBstop⟩
+  swap
+  · rw [stopIndicator_sub, h n]
+    exact ((hMc n ω).add (hAc n ω)).sub
+      (isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag B hBc _ (hτ.isStoppingTime n) ω)
   borelize ι
   -- The stopped difference is adapted, and indistinguishable from the pasted martingale.
   have hind : stopIndicator (τ n) (X - B) ≡ᵐ[P] pasteStop τ M n := by
     filter_upwards [hτ.mono, hBstop n] with ω hω hBω t
     rw [stopIndicator_sub, Pi.sub_apply, Pi.sub_apply, hBω t, sub_eq_iff_eq_add]
     exact (pasteStop_add_pasteStop_apply hω (fun k s ↦ by rw [h k]; rfl) n t).symm
-  refine ⟨?_, fun {s t} hst ↦ ?_⟩
-  · rw [stopIndicator_sub, h n]
-    exact ((hM n).stronglyAdapted.add (hA n).stronglyAdapted).sub
-      (hB.stronglyAdapted.stopIndicator (fun ω ↦ (hBc ω).isRightContinuous)
-        (hτ.isStoppingTime n))
-  · have hae (u : ι) : stopIndicator (τ n) (X - B) u =ᵐ[P] pasteStop τ M n u :=
-      hind.mono fun ω hω ↦ hω u
-    exact (condExp_congr_ae (hae t)).trans (((hM' n).1.condExp_ae_eq hst).trans (hae s).symm)
+  refine (hM' n).1.congr ?_ hind.symm.ae_eq_eval
+  rw [stopIndicator_sub, h n]
+  exact ((hM n).stronglyAdapted.add (hA n).stronglyAdapted).sub
+    (hB.stronglyAdapted.stopIndicator (fun ω ↦ (hBc ω).isRightContinuous) (hτ.isStoppingTime n))
+
+end ProbabilityTheory
+
+namespace TauCeti
+
+variable [SecondCountableTopology ι] [IsFiniteMeasure P] [ℱ.IsComplete P]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
 
 /-- Localization of decompositions into a local martingale and a predictable process `A` whose paths
 satisfy `r` and which satisfies `q`. The property `r` of paths is assumed to be preserved by
@@ -240,7 +246,7 @@ private theorem exists_decomposition_iff_locally {r : (ι → E) → Prop} {q : 
       exact ⟨M, A, hY, ⟨hM, hMc⟩, hq, ⟨hA, hAc⟩, hr⟩
     choose M A hXMA hM hqA hA hAr using h
     obtain ⟨B, hB, hBc, hXB, hBpath, hBstop⟩ :=
-      exists_isLocalMartingale_sub_of_stopIndicator_eq_add hτ hX (fun n ↦ (hM n).1)
+      hτ.exists_isLocalMartingale_sub_of_stopIndicator_eq_add (fun n ↦ (hM n).1)
         (fun n ↦ (hM n).2) (fun n ↦ (hA n).1) (fun n ↦ (hA n).2) hXMA
     refine ⟨X - B, B, (sub_add_cancel X B).symm, hXB, fun ω ↦ (hX ω).sub (hBc ω), hB, hBc,
       fun ω ↦ ?_, locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ hq_congr _ _ (hBstop n).symm ?_⟩⟩
@@ -276,8 +282,10 @@ private theorem exists_monotone_decomposition_iff_locally {X : ι → Ω → ℝ
   have h := exists_decomposition_iff_locally (P := P) (ℱ := ℱ) (q := q)
     (r := fun f : ι → ℝ ↦ Monotone f ∧ f ⊥ = 0) hX ⟨monotone_const, rfl⟩
     (fun f u _ hf ↦ ⟨hf.1.comp (monotone_id.min monotone_const), by simpa using hf.2⟩)
-    (fun _ _ _ hσ hC ↦ monotone_and_bot_pasteStop hσ hC)
-    (fun _ ↦ monotone_and_bot_of_forall_exists_eqOn_Iic)
+    (fun _ _ _ hσ hC n ↦
+      ⟨Monotone.pasteStop (fun k ↦ (hC k).1) hσ n, pasteStop_apply_bot (fun k ↦ (hC k).2) n⟩)
+    (fun f hf ↦ ⟨monotone_of_forall_exists_eqOn_Iic fun t ↦ (hf t).imp fun _ hg ↦ ⟨hg.1.1, hg.2⟩,
+      let ⟨_, hg, hfg⟩ := hf ⊥; (hfg self_mem_Iic).trans hg.2⟩)
     (fun C hC hCc hr ↦ hq_stop C hC hCc fun ω ↦ (hr ω).1) hq_sub hq_congr
   simpa only [forall_and, and_assoc, funext_iff, Pi.zero_apply] using h
 
@@ -352,13 +360,14 @@ theorem exists_doob_meyer_hasLocallyIntegrableSup_iff_locally [MeasurableSpace �
     (fun C hC hCc hCm hq σ hσ ↦ hC.stronglyAdapted.integrable_stopIndicator_of_monotone hCm
       (fun ω ↦ (hCc ω).isRightContinuous) hq hσ)
     (fun _ _ _ _ _ _ hC hD t ↦ (hC t).sub (hD t))
-    (fun _ _ hCD hC t ↦ (hC t).congr (hCD.mono fun _ hω ↦ hω t))
+    (fun _ _ hCD hC t ↦ (hC t).congr (hCD.ae_eq_eval t))
   refine Iff.trans ?_ (h.trans ⟨Locally.mono ?_, Locally.mono ?_⟩)
   · refine exists₂_congr fun M A ↦ ?_
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
       and_congr_right fun hA ↦ and_congr_right fun _ ↦ and_congr_right fun hAm ↦
-      and_congr_right fun hA0 ↦ hasLocallyIntegrableSup_iff_locally_integrable_of_monotone
-        (hA.stronglyMeasurable_uncurry.mono ℱ.predictable_le_prod) hAm fun t ω ↦ ?_
+      and_congr_right fun hA0 ↦ (hA.stronglyMeasurable_uncurry.mono
+        ℱ.predictable_le_prod).hasLocallyIntegrableSup_iff_locally_integrable_of_monotone hAm
+          fun t ω ↦ ?_
     have h0 : A ⊥ ω = 0 := congrFun hA0 ω
     rw [Pi.zero_apply, Pi.zero_apply, ← h0]
     exact hAm ω bot_le
@@ -412,19 +421,17 @@ theorem exists_isLocalMartingale_add_lintegral_eVariationOn_lt_top_iff_locally
     (fun C hq σ _ t ↦ (lintegral_mono fun ω ↦
       eVariationOn_stopIndicator_le σ C ω (IsLowerSet.Iic t)).trans_lt (hq t))
     (fun C D hC _ hCc _ hqC hqD t ↦ ?_)
-    (fun _ _ hCD hC t ↦ ?_)
-  · have hm : Measurable fun ω ↦ eVariationOn (C · ω) (Iic t) := by
-      simpa only [Icc_bot] using ((hC.eVariationOn_Icc (a := ⊥)
-        fun ω ↦ (hCc ω).isRightContinuousOn) t).measurable.mono (ℱ.le t) le_rfl
-    calc ∫⁻ ω, eVariationOn ((C - D) · ω) (Iic t) ∂P
-        ≤ ∫⁻ ω, eVariationOn (C · ω) (Iic t) + eVariationOn (D · ω) (Iic t) ∂P :=
-          lintegral_mono fun ω ↦ eVariationOn.sub_le (f := (C · ω)) (g := (D · ω))
-      _ = ∫⁻ ω, eVariationOn (C · ω) (Iic t) ∂P + ∫⁻ ω, eVariationOn (D · ω) (Iic t) ∂P :=
-          lintegral_add_left hm _
-      _ < ∞ := ENNReal.add_lt_top.2 ⟨hqC t, hqD t⟩
-  · refine (lintegral_congr_ae ?_).trans_lt (hC t)
-    filter_upwards [hCD] with ω hω
-    exact congrArg (eVariationOn · (Iic t)) (funext fun s ↦ (hω s).symm)
+    (fun _ _ hCD hC t ↦ (lintegral_congr_ae
+      (hCD.symm.ae_eq.fun_comp (eVariationOn · (Iic t)))).trans_lt (hC t))
+  have hm : Measurable fun ω ↦ eVariationOn (C · ω) (Iic t) := by
+    simpa only [Icc_bot] using ((hC.eVariationOn_Icc (a := ⊥)
+      fun ω ↦ (hCc ω).isRightContinuousOn) t).measurable.mono (ℱ.le t) le_rfl
+  calc ∫⁻ ω, eVariationOn ((C - D) · ω) (Iic t) ∂P
+      ≤ ∫⁻ ω, eVariationOn (C · ω) (Iic t) + eVariationOn (D · ω) (Iic t) ∂P :=
+        lintegral_mono fun ω ↦ eVariationOn.sub_le (f := (C · ω)) (g := (D · ω))
+    _ = ∫⁻ ω, eVariationOn (C · ω) (Iic t) ∂P + ∫⁻ ω, eVariationOn (D · ω) (Iic t) ∂P :=
+        lintegral_add_left hm _
+    _ < ∞ := ENNReal.add_lt_top.2 ⟨hqC t, hqD t⟩
 
 end FiniteVariation
 
