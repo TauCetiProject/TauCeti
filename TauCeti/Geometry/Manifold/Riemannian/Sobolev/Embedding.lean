@@ -19,12 +19,14 @@ import TauCeti.MeasureTheory.Integral.AbsRpow
 Let `M` be a compact boundaryless manifold of dimension `n > 2` with a continuous Riemannian metric
 and volume `dV`. Extending the smooth Sobolev inequality
 (`TauCeti.Manifold.exists_eLpNorm_le_mul_eLpNorm_mgradient_two_add`) by continuity from dense smooth
-functions and composing with `MeasureTheory.Lp.ofExponentLEL` yields the continuous linear inclusion
+functions and composing with `MeasureTheory.Lp.ofExponentLEL` yields the continuous linear value map
 
 `TauCeti.Manifold.SobolevH1.toLpOfLE : H¹(M) →L[ℝ] L^q(M)`
 
 for every `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence class
-(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). Consequently `toLp w ∈ L^q(M)` for all
+(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). On a smooth Hausdorff manifold with a `C¹` metric
+this map is injective (`TauCeti.Manifold.SobolevH1.toLpOfLE_injective`). Consequently
+`toLp w ∈ L^q(M)` for all
 `q ≤ 2 n / (n - 2)` (`TauCeti.Manifold.SobolevH1.memLp_toLp`), both `w ↦ ∫ |toLp w| ^ p dV` and
 `v ↦ ∫ |toLp w| ^ (p - 2) (toLp w) (toLp v) dV` are norm-continuous on `H¹(M)` for
 `1 ≤ p ≤ 2 n / (n - 2)` (`TauCeti.Manifold.SobolevH1.continuous_integral_abs_toLp_rpow`,
@@ -59,12 +61,6 @@ private theorem two_lt_criticalReal (hn : 2 < finrank ℝ E) :
 private theorem one_le_ofReal_critical (hn : 2 < finrank ℝ E) :
     (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
   ENNReal.one_le_ofReal.2 ((by norm_num : (1 : ℝ) ≤ 2).trans (two_lt_criticalReal hn).le)
-
-/-- A nonzero exponent is at most `2 n / (n - 2)` only in dimension `n > 2`. -/
-private theorem two_lt_finrank_of_le_critical {q : ℝ≥0∞} (hq0 : q ≠ 0)
-    (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) : 2 < finrank ℝ E :=
-  Yamabe.criticalExponent_pos_iff.1 <| Yamabe.criticalExponent_def _ ▸
-    ENNReal.ofReal_pos.1 ((pos_iff_ne_zero.2 hq0).trans_le hq)
 
 end Exponents
 
@@ -107,7 +103,7 @@ private theorem exists_norm_toLp_critical_le (hn : 2 < finrank ℝ E) :
         rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ← ENNReal.ofReal_coe_nnreal,
           ← ENNReal.ofReal_mul C.coe_nonneg]; ring_nf
 
-/-- The critical Sobolev inclusion `H¹(M) →L[ℝ] L^{2n/(n-2)}(M)` constructed by completion. -/
+/-- The critical Sobolev map `H¹(M) →L[ℝ] L^{2n/(n-2)}(M)` constructed by completion. -/
 private def toCriticalLpAux (hn : 2 < finrank ℝ E) :
     letI : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
       ⟨one_le_ofReal_critical hn⟩
@@ -122,17 +118,20 @@ private def toCriticalLpAux (hn : 2 < finrank ℝ E) :
           M; ℝ⟯ →ₗ[ℝ] C(M, ℝ)))
     (exists_norm_toLp_critical_le hn)
 
-/-- **The Sobolev embedding on a closed Riemannian manifold.** On a compact manifold without
-boundary of dimension `n` with a continuous Riemannian metric, `H¹(M)` embeds continuously and
-linearly into `L^q(M)` for every `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence
-class (`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). The bounds on `q` force `n > 2`. -/
+/-- **The Sobolev value map on a closed Riemannian manifold.** On a compact manifold without
+boundary of dimension `n` with a continuous Riemannian metric, this is the continuous linear map
+`H¹(M) →L[ℝ] L^q(M)` for `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence class
+(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). The bounds on `q` force `n > 2`. On a smooth
+Hausdorff manifold with a `C¹` metric it is injective, hence a Sobolev embedding
+(`TauCeti.Manifold.SobolevH1.toLpOfLE_injective`). -/
 def toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :
     SobolevH1 I M →L[ℝ] Lp ℝ q (riemannianVolume I M) :=
   letI : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
     ⟨(Fact.out : 1 ≤ q).trans hq⟩
   (Lp.ofExponentLEL ℝ ℝ hq).comp
-    (toCriticalLpAux (two_lt_finrank_of_le_critical (one_pos.trans_le Fact.out).ne' hq))
+    (toCriticalLpAux (Yamabe.two_lt_of_le_ofReal_criticalExponent (one_pos.trans_le Fact.out).ne'
+      (Yamabe.criticalExponent_def _ ▸ hq)))
 
 /-- On a smooth function `u`, the Sobolev embedding into `L^q(M)` gives the `L^q` class of `u`. -/
 @[simp]
@@ -175,7 +174,8 @@ theorem coeFn_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)]
     ⇑(toLpOfLE hq w) = ⇑(toLp w) := by
   have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
     ENNReal.ofReal_ofNat 2 ▸ ENNReal.ofReal_le_ofReal (two_lt_criticalReal
-      (two_lt_finrank_of_le_critical (one_pos.trans_le Fact.out).ne' hq)).le
+      (Yamabe.two_lt_of_le_ofReal_criticalExponent (one_pos.trans_le Fact.out).ne'
+        (Yamabe.criticalExponent_def _ ▸ hq))).le
   have h1 : Lp.ofExponentLEL ℝ ℝ (Fact.out : 1 ≤ q) (toLpOfLE hq w) =
       Lp.ofExponentLEL ℝ ℝ one_le_two (toLp w) := by
     rw [ofExponentLEL_toLpOfLE, ← toLpOfLE_two h2, ofExponentLEL_toLpOfLE]
@@ -196,7 +196,8 @@ theorem memLp_toLp {q : ℝ≥0∞}
   rcases eq_or_ne q 0 with rfl | hq0
   · exact (Lp.memLp (toLp w)).mono_exponent zero_le_two
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
-    ⟨one_le_ofReal_critical (two_lt_finrank_of_le_critical hq0 hq)⟩
+    ⟨one_le_ofReal_critical (Yamabe.two_lt_of_le_ofReal_criticalExponent hq0
+      (Yamabe.criticalExponent_def _ ▸ hq))⟩
   exact coeFn_toLpOfLE le_rfl w ▸ (Lp.memLp (toLpOfLE le_rfl w)).mono_exponent hq
 
 /-! ### Integral functionals up to the critical exponent -/
