@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.TransitionSign
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
-public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
 import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 
 /-!
@@ -37,11 +36,6 @@ all bundles. It does not affect the following consequences.
 * **Torsion `Spinᶜ` structures.** If `c₁(𝔰)` is a torsion class, then `c₁(a +ᵥ 𝔰)` is torsion
   exactly when `a` is (`TauCeti.SpinCStructure.IsoClass.isOfFinAddOrder_firstChernClass_vadd_iff`).
 
-For the `Spinᶜ` structures of nowhere vanishing vector fields on a three-manifold
-(`TauCeti.VectorFieldClass.toSpinCIsoClass`), which all induce the given orientation, the first
-Chern class determines the structure when `H²(M; ℤ)` has no element of order two
-(`TauCeti.VectorFieldClass.toSpinCIsoClass_eq_iff_firstChernClass_eq`).
-
 The group acting has coefficients `ℤ` and first Chern classes have coefficients `ULift ℤ`; they are
 compared through `TopCat.uliftIntCohomologyIso`.
 
@@ -68,7 +62,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Module TopologicalSpace
+open Bundle CategoryTheory TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -220,33 +214,5 @@ theorem injOn_firstChernClass_iff {σ : ∀ x, Orientation ℝ (V x) (Fin n)}
 end Orientation
 
 end SpinCStructure.IsoClass
-
-/-! ### Vector fields on three-manifolds -/
-
-namespace VectorFieldClass
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
-  [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type}
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContinuousFiberNorm F V]
-  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M]
-  [SecondCountableTopology M] [IM.Boundaryless] [CompactSpace M]
-
-include IM in
-/-- **The first Chern class determines the `Spinᶜ` structure of a vector field**, when `H²(M; ℤ)`
-has no element of order two: two classes of nowhere vanishing sections of an oriented rank-three
-bundle over a compact manifold have the same `Spinᶜ` structure exactly when their first Chern
-classes agree. -/
-theorem toSpinCIsoClass_eq_iff_firstChernClass_eq (s : VectorBundleOrientation F V (Fin 3))
-    (o : Orientation ℝ (EuclideanSpace ℝ (Fin 3)) (Fin 3)) (hF : finrank ℝ F = 3)
-    (hM : ∀ a : H²(M; ℤ), 2 • a = 0 → a = 0) (c d : VectorFieldClass F V) :
-    toSpinCIsoClass s o hF c = toSpinCIsoClass s o hF d ↔
-      (toSpinCIsoClass s o hF c).firstChernClass = (toSpinCIsoClass s o hF d).firstChernClass :=
-  ⟨congrArg _, fun h ↦ (SpinCStructure.IsoClass.injOn_firstChernClass_iff IM o rfl).2 hM rfl
-    (funext fun x ↦ by simp) h⟩
-
-end VectorFieldClass
 
 end TauCeti
