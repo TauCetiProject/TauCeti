@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.PruferQuotient
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 
 /-!
@@ -131,9 +132,8 @@ on primary components. -/
   apply Subtype.ext
   ext a
   rw [Ideal.primaryComponent.map_apply_coe]
-  -- Evaluate precomposition through the semireducible CharacterModule wrapper.
-  change (padicCharacterEquiv p A (f.comp g)).val a = (padicCharacterEquiv p B f).val (g a)
-  simp only [padicCharacterEquiv_apply, AddMonoidHom.comp_apply]
+  rw [CharacterModule.coe_dual_eq_opDual, CharacterModule.opDual_apply]
+  simp only [padicCharacterEquiv_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_toIntLinearMap]
 
 end Naturality
 

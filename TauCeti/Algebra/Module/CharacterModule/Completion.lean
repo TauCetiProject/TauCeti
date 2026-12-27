@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.CharacterModule.Bidual
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -40,7 +41,9 @@ def adicCharacterEquiv :
     have h := congrArg Subtype.val hχ
     rw [Ideal.primaryComponent.map_apply_coe] at h
     have hx := hI.smodEq_of_eval_eq M hm.symm
-    exact ((I ^ n).smodEq_iff_forall_torsionBySet.mp hx χ.val hn).trans (DFunLike.congr_fun h m)
+    have hmχ := DFunLike.congr_fun h m
+    rw [coe_dual_eq_opDual, opDual_apply] at hmχ
+    exact ((I ^ n).smodEq_iff_forall_torsionBySet.mp hx χ.val hn).trans hmχ
   · intro χ
     obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp χ.property
     rw [← Ideal.range_dual_mkQ_smul_top] at hn
@@ -48,6 +51,7 @@ def adicCharacterEquiv :
     refine ⟨⟨dual (eval I M n) ψ, (I.primaryComponent_mem _ _).mpr ⟨n, ?_⟩⟩, ?_⟩
     · apply (CharacterModule.mem_torsionBySet_iff_forall _ _).mpr
       intro x hx
+      rw [coe_dual_eq_opDual, opDual_apply]
       exact (congrArg ψ (pow_smul_top_le_ker_eval (M := M) I n hx)).trans (map_zero ψ)
     · apply Subtype.ext
       rw [Ideal.primaryComponent.map_apply_coe, ← hψ, ← eval_comp_of, dual_comp,
@@ -88,9 +92,8 @@ variable {M} {N : Type*} [AddCommGroup N] [Module R N]
   ext m
   rw [adicCharacterEquiv_apply, Ideal.primaryComponent.map_apply_coe,
     Ideal.primaryComponent.map_apply_coe]
-  -- Evaluate both dual maps through the semireducible CharacterModule wrapper.
-  change χ.val (AdicCompletion.map I g (of I M m)) = (hI.adicCharacterEquiv N χ).val (g m)
-  rw [AdicCompletion.map_of, adicCharacterEquiv_apply]
+  rw [coe_dual_eq_opDual, opDual_apply, coe_dual_eq_opDual, opDual_apply,
+    LinearMap.restrictScalars_apply, AdicCompletion.map_of, adicCharacterEquiv_apply]
 
 variable (M) [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
 
@@ -137,7 +140,6 @@ variable {M} [∀ n : ℕ, Finite (N ⧸ (I ^ n • ⊤ : Submodule R N))]
   rw [LinearEquiv.apply_symm_apply] at h
   rw [adicCompletionEquivCharacterBidual_apply, adicCompletionEquivCharacterBidual_apply,
     ← h, LinearEquiv.symm_apply_apply, Ideal.primaryComponent.map_apply_coe]
-  -- The dual map acts by precomposition.
-  rfl
+  rw [coe_dual_eq_opDual, opDual_apply, LinearMap.restrictScalars_apply]
 
 end Ideal.FG

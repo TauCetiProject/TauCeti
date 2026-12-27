@@ -53,7 +53,7 @@ def padicCompletionEquivBidual :
 
 /-- Transporting a bidual value to the rational circle gives the general adic bidual
 evaluated at the corresponding primary character. -/
-theorem coe_symm_padicCompletionEquivBidual
+theorem coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply
     (h : (𝔭).FG)
     (x : PadicCompletion p A) (f : A →+ D) :
     ((ratCirclePrimaryEquivPadicQuotient p).symm (padicCompletionEquivBidual p A x f)).val =
@@ -66,7 +66,7 @@ theorem coe_symm_padicCompletionEquivBidual
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_symm_padicCompletionEquivBidual p A h,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
     h.adicCompletionEquivCharacterBidual_of A x, padicCharacterEquiv_apply]
 
 /-- A character killed by `p ^ n` reads just the `n`th residue of the completed element. -/
@@ -81,7 +81,7 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
       map_zero, Submodule.coe_zero]
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_symm_padicCompletionEquivBidual p A h,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
     h.adicCompletionEquivCharacterBidual_apply_of_eval_eq A x _ hχ ha,
     padicCharacterEquiv_apply]
 
@@ -107,8 +107,9 @@ variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
-  rw [coe_symm_padicCompletionEquivBidual p B h,
-    coe_symm_padicCompletionEquivBidual p A h, h.adicCompletionEquivCharacterBidual_map,
+  rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p B h,
+    coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,
+    h.adicCompletionEquivCharacterBidual_map,
     padicCharacterEquiv_comp]
 
 end TauCeti
