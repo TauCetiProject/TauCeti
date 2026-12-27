@@ -45,7 +45,7 @@ The class is closed under **gluing along a countable partition**
 conditional measure `μ[|f ⁻¹' {b}]` on a fibre of positive mass of a random variable `f` with
 countably many values, then it is one under `μ`, with the witnesses on the fibre of `ω` read off at
 `ω`. This follows from the law of total probability over the fibres
-(`ProbabilityTheory.sum_meas_smul_cond_fiber_of_countable`), since a fibre of mass zero contributes
+(`MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable`), since a null fibre contributes
 nothing to the finite path masses. The case `f = X 0` passes from representations of a process
 started at each fixed state to one with a random initial state.
 
@@ -293,7 +293,8 @@ theorem mixedMarkovChainWith_of_forall_cond [Countable α] [MeasurableSingletonC
     MixedMarkovChainWith μ X (fun ω => ν (f ω) ω) fun ω => κ (f ω) ω := by
   have hfib : ∀ b, MeasurableSet (f ⁻¹' {b}) := fun b => hf (measurableSet_singleton b)
   -- the law of total probability over the fibres of `f`
-  have hμ := sum_meas_smul_cond_fiber_of_countable hf μ
+  have hμ := μ.sum_meas_smul_cond_fiber_of_countable (f := f)
+    (fun b ↦ (hfib b).nullMeasurableSet) fun _ ↦ measure_ne_top μ _
   -- coordinatewise a.e. measurability under `μ` is inherited from the positive-mass fibres
   have hX : ∀ i, AEMeasurable (X i) μ := fun i => by
     rw [← hμ, aemeasurable_sum_measure_iff]
@@ -317,11 +318,10 @@ theorem mixedMarkovChainWith_of_forall_cond [Countable α] [MeasurableSingletonC
     simp only [hG, hω]
   -- the prefix event is the block cylinder of the singletons `{w i}`
   have hA : NullMeasurableSet {ω | ∀ i : Fin (n + 1), X i.val ω = w i} μ := by
-    have hcyl : {ω | ∀ i : Fin (n + 1), X i.val ω = w i} =
-        blockCylinder X (fun i : Fin (n + 1) => i.val) fun i => {w i} :=
-      Set.ext fun ω => by simp
-    rw [hcyl]
-    exact nullMeasurableSet_blockCylinder (fun i => hX i.val) fun i => measurableSet_singleton (w i)
+    convert nullMeasurableSet_blockCylinder (k := Fin.val) (C := fun i ↦ {w i})
+      (fun i ↦ hX i.val) (fun i ↦ measurableSet_singleton (w i)) using 1
+    ext ω
+    simp
   calc prefixLaw μ X (n + 1) {w}
       = μ {ω | ∀ i : Fin (n + 1), X i.val ω = w i} :=
         prefixLaw_singleton_eq_measure (fun i => hX i.val) w

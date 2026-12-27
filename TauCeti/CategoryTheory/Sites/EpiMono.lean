@@ -45,6 +45,11 @@ locally surjective morphisms) satisfy `MorphismProperty.IsStableUnderBaseChange`
 `TauCeti.IsReplete.epi_pi_map`, this makes base-change stability of epimorphisms automatic on
 sheaf topoi.
 
+A monomorphism `i` of presheaves with values in a concrete category that has pullbacks and whose
+forgetful functor preserves monomorphisms does not change image sieves: the image sieve of `i y`
+under `p ≫ i` is the image sieve of `y` under `p`
+(`CategoryTheory.Presheaf.imageSieve_comp_of_mono`).
+
 Finally, a monomorphism of sheaves with values in a concrete category whose forgetful functor
 preserves pullbacks is injective on the sections over every object
 (`CategoryTheory.Sheaf.injective_app_of_mono`).
@@ -79,6 +84,23 @@ theorem isLocallySurjective_of_isPullback {C : Type*} [Category* C] (J : Grothen
         (sq.map ((evaluation Cᵒᵖ A).obj (Opposite.op V) ⋙ forget A))
         y (X.map i.op x) hx
     exact ⟨p, hp⟩
+
+/-- **Image sieves along a monomorphism.** Let `p : F ⟶ G` and `i : G ⟶ H` be morphisms of
+presheaves with values in a concrete category that has pullbacks and whose forgetful functor
+preserves monomorphisms, with `i` a monomorphism. For a section `y` of `G`, a restriction of `i y`
+lifts to `F` along `p ≫ i` if and only if the same restriction of `y` lifts to `F` along `p`. -/
+lemma imageSieve_comp_of_mono {C : Type*} [Category* C] {A : Type*} [Category* A]
+    {FA : A → A → Type*} {CA : A → Type w} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+    [ConcreteCategory.{w} A FA] [HasPullbacks A] [(forget A).PreservesMonomorphisms]
+    {F G H : Cᵒᵖ ⥤ A} (p : F ⟶ G) (i : G ⟶ H) [Mono i] {U : C}
+    (y : ToType (G.obj (Opposite.op U))) :
+    imageSieve (p ≫ i) (i.app (Opposite.op U) y) = imageSieve p y := by
+  ext V f
+  -- A monomorphism of presheaves is injective on sections.
+  have hi : Function.Injective (i.app (Opposite.op V)) :=
+    (mono_iff_injective ((forget A).map (i.app (Opposite.op V)))).1 inferInstance
+  simp only [imageSieve_apply, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ← NatTrans.naturality_apply, hi.eq_iff]
 
 end CategoryTheory.Presheaf
 

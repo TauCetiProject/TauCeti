@@ -39,6 +39,7 @@ ring `R`, whose algebraic structure Mathlib provides in
   `n : ℕ`.
 * `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
   are equal or are its two endpoints.
+* `unitInterval.dense_Ioo`: the open interval `(0, 1)` is dense in the unit interval.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
 
@@ -46,6 +47,7 @@ ring `R`, whose algebraic structure Mathlib provides in
 * `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
   `TauCeti.iccTent_one`: the coercion formula, continuity, and vanishing at `0` and `1` of
   `TauCeti.iccTent`.
+* `TauCeti.surjective_iccTent`: when `2` is invertible, `TauCeti.iccTent` is onto.
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : Set.Icc (0 : R) 1`.
 * `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
   `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
@@ -106,6 +108,10 @@ theorem unitInterval.eq_or_of_sub_eq_intCast {a a' : I} {n : ℤ} (h : (a' : ℝ
   · exact Or.inr <| Or.inl ⟨Subtype.ext (by rw [Icc.coe_zero]; linarith),
       Subtype.ext (by rw [Icc.coe_one]; linarith)⟩
 
+/-- The open interval `(0, 1)` is dense in the unit interval. -/
+theorem unitInterval.dense_Ioo : Dense (Ioo (0 : I) 1) := by
+  rw [dense_iff_closure_eq, closure_Ioo zero_ne_one, univ_eq_Icc]
+
 /-- The convex combination of points `x` and `y` of a real closed interval with parameter `s` lies
 at distance `s * dist x y` from `x`. -/
 theorem Set.Icc.dist_convexComb_left {a b : ℝ} (x y : Icc a b) (s : I) :
@@ -157,6 +163,19 @@ theorem iccTent_zero : iccTent (0 : Icc (0 : R) 1) = 0 := by
 theorem iccTent_one : iccTent (1 : Icc (0 : R) 1) = 0 := by
   ext
   norm_num
+
+/-- When `2` is invertible, the tent map on the unit interval is onto: `x` is the value at
+`⅟2 * x`. -/
+theorem surjective_iccTent [Invertible (2 : R)] :
+    Function.Surjective (iccTent : Icc (0 : R) 1 → Icc (0 : R) 1) := fun x ↦ by
+  have h : 2 * (⅟2 * (x : R)) = x := mul_invOf_cancel_left' 2 _
+  have h0 : 0 ≤ ⅟2 * (x : R) := le_of_not_gt fun hn ↦
+    x.property.1.not_gt (by simpa only [← two_mul, h] using add_neg hn hn)
+  have h1 : ⅟2 * (x : R) ≤ x := by
+    simpa only [← two_mul, h] using le_add_of_nonneg_left (a := ⅟2 * (x : R)) h0
+  refine ⟨⟨⅟2 * x, h0, h1.trans x.property.2⟩, Subtype.ext ?_⟩
+  rw [coe_iccTent, h, min_eq_left]
+  exact le_sub_iff_add_le.2 (one_add_one_eq_two (R := R) ▸ add_le_add x.property.2 x.property.2)
 
 end Tent
 

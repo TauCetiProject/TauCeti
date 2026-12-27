@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph.Basic
 
 /-!
 # The region above the cubic `y = x³` as a regular domain

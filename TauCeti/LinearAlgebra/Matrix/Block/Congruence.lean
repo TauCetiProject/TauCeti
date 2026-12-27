@@ -11,7 +11,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 # Congruences of block diagonal matrices
 
 Multiplying a block diagonal matrix by a stack of row blocks multiplies each row block
-separately. Congruence by the stack then sums the congruences of the individual blocks.
+separately. The form of the block diagonal matrix on two stacks, and in particular the congruence
+by one stack, then sums the forms of the individual blocks.
 The results cover both a pair assembled with `Matrix.fromRows` and an indexed family
 assembled with `Matrix.rowStack`.
 
@@ -25,11 +26,14 @@ public section
 
 namespace Matrix
 
-/-- Congruence of a two-block diagonal matrix by a stacked pair adds the two congruences. -/
-theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j : Type*}
+/-- The form of a two-block diagonal matrix on two stacked pairs is the sum of the forms of the
+blocks: `(V; W)ᴴ diag(A, B) (V'; W') = Vᴴ A V' + Wᴴ B W'`. For `V' = V` and `W' = W`, congruence by
+a stacked pair adds the two congruences. -/
+theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j j' : Type*}
     [NonUnitalNonAssocSemiring R] [Star R] [Fintype m] [Fintype n]
-    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R) :
-    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V W = Vᴴ * A * V + Wᴴ * B * W := by
+    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R)
+    (V' : Matrix m j' R) (W' : Matrix n j' R) :
+    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V' W' = Vᴴ * A * V' + Wᴴ * B * W' := by
   ext i j
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 

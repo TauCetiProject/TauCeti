@@ -112,9 +112,8 @@ theorem _root_.IsClosed.exists_isometry_ray_of_not_isCompact {Y : Type*}
     have hindex : (N : ℝ) ≤ φ n := by exact_mod_cast hn.trans (hφ.id_le n)
     have hdist := hq (φ n)
     linarith
-  refine ⟨γ, mem_basedMinimizingRays.2 ⟨hγ0, Isometry.of_dist_eq fun s t ↦ ?_⟩, ?_⟩
-  · apply tendsto_nhds_unique ((hγ s).dist (hγ t))
-    apply tendsto_const_nhds.congr'
+  refine ⟨γ, mem_basedMinimizingRays.2 ⟨hγ0, isometry_of_tendsto_dist hγ fun s t ↦ ?_⟩, ?_⟩
+  · apply tendsto_const_nhds.congr'
     filter_upwards [hlong s, hlong t] with n hs ht
     rw [hdist, min_eq_left hs, min_eq_left ht, NNReal.dist_eq]
   · rintro _ ⟨t, rfl⟩

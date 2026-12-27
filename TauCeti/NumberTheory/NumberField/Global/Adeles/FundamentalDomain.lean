@@ -62,7 +62,10 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain_eq_one`: the measure of `F × Ô`, and
   its value one for the self-dual normalization of `Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_pi_adeleFundamentalDomain`,
-  `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`: the same for `K^ι ⊂ 𝔸_K^ι`.
+  `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`,
+  `MeasureTheory.IsAddFundamentalDomain.measure_eq_pi_adeleFundamentalDomain`: the same for
+  `K^ι ⊂ 𝔸_K^ι`, where `K^ι` is countable for finite `ι`
+  (`TauCeti.GlobalNumberFields.countable_pi_principalSubgroup`).
 * `TauCeti.GlobalNumberFields.measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`,
   `TauCeti.GlobalNumberFields.measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`: the vectors
   in `𝔸_K^ι` with infinite components in `A` and finite components in `B` form a measurable set,
@@ -314,6 +317,20 @@ theorem existsUnique_sub_algebraMap_mem_pi_adeleFundamentalDomain (a : ι → �
   choose x hx hxu using fun i ↦ existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K (a i)
   exact ⟨x, fun i _ ↦ hx i, fun x' hx' ↦ funext fun i ↦ hxu i (x' i) (hx' i trivial)⟩
 
+/-- An adelic vector lies in `K^ι` exactly when it is a vector over `K`. -/
+theorem mem_pi_principalSubgroup_iff {g : ι → 𝔸[K]} :
+    g ∈ AddSubgroup.pi Set.univ (fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) ↔
+      ∃ x : ι → K, algebraMap K 𝔸[K] ∘ x = g := by
+  refine (AddSubgroup.mem_pi _).trans ⟨fun hg ↦ ?_, fun ⟨x, hx⟩ i _ ↦ ⟨x i, congrFun hx i⟩⟩
+  choose x hx using fun i ↦ hg i trivial
+  exact ⟨x, funext hx⟩
+
+/-- For finite `ι`, the subgroup `K^ι` of `𝔸_K^ι` is countable. -/
+instance countable_pi_principalSubgroup [Finite ι] :
+    Countable (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) :=
+  ((Set.countable_range fun x : ι → K ↦ algebraMap K 𝔸[K] ∘ x).mono
+    fun _ hg ↦ (mem_pi_principalSubgroup_iff K).1 hg).to_subtype
+
 /-- **`(F × Ô)^ι` is a fundamental domain for `K^ι` acting on `𝔸_K^ι`**, for every measure. -/
 theorem isAddFundamentalDomain_pi_adeleFundamentalDomain [Countable ι]
     (μ : Measure (ι → 𝔸[K])) :
@@ -323,9 +340,7 @@ theorem isAddFundamentalDomain_pi_adeleFundamentalDomain [Countable ι]
   refine .of_existsUnique_sub ((algebraMap K 𝔸[K]).toAddMonoidHom.compLeft ι) (fun g ↦ ?_)
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_adeleFundamentalDomain K).nullMeasurableSet
     (existsUnique_sub_algebraMap_mem_pi_adeleFundamentalDomain K)
-  refine (AddSubgroup.mem_pi _).trans ⟨fun hg ↦ ?_, fun ⟨x, hx⟩ i _ ↦ ⟨x i, congrFun hx i⟩⟩
-  choose x hx using fun i ↦ hg i trivial
-  exact ⟨x, funext hx⟩
+  exact mem_pi_principalSubgroup_iff K
 
 open Classical in
 /-- **The measure of `(F × Ô)^ι`** is the `#ι`-th power of that of `F × Ô`. -/
@@ -335,6 +350,17 @@ theorem measure_pi_adeleFundamentalDomain [Fintype ι] (μ : Measure 𝔸ᶠ[K])
       ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ *
         μ (FiniteAdeleRing.integralAdeles (𝓞 K) K)) ^ Fintype.card ι := by
   rw [Measure.pi_pi, measure_adeleFundamentalDomain, Finset.prod_const, Finset.card_univ]
+
+variable {K} in
+/-- **`𝔸_K^ι / K^ι` has a well-defined volume**: for finite `ι` and a translation-invariant
+measure, every null-measurable fundamental domain of `K^ι` acting on `𝔸_K^ι` has the measure
+of `(F × Ô)^ι`. -/
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.measure_eq_pi_adeleFundamentalDomain
+    [Finite ι] {μ : Measure (ι → 𝔸[K])} [μ.IsAddLeftInvariant] {s : Set (ι → 𝔸[K])}
+    (hs : IsAddFundamentalDomain
+      (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K) s μ) :
+    μ s = μ (Set.univ.pi fun _ ↦ adeleFundamentalDomain K) :=
+  hs.measure_eq (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)
 
 variable {K} in
 open Classical InfiniteAdeleRing in

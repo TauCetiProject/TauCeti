@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.ZLattice.Quotient.Haar
 import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.Analysis.Normed.Group.Quotient
+public import TauCeti.Topology.Algebra.Group.Quotient.PathConnected
 import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
 
 /-!
@@ -18,6 +19,8 @@ import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
 For any integer submodule `L` of Euclidean space, the quotient projection is injective on
 every open ball of radius `LatticeTorus.injectivityRadius L`. This radius is half
 the first successive minimum in positive dimension and infinity in dimension zero.
+The kernel of the projection is `L`, and the quotient is path connected, as is every quotient
+of a path-connected group (`QuotientAddGroup.instPathConnectedSpace`).
 
 For a discrete full lattice the radius is positive and the quotient is a compact flat
 position space. Its Haar measure has total mass equal to the covolume of `L`.
@@ -69,6 +72,12 @@ theorem mk_eq_mk_iff {a b : E[d]} : mk L a = mk L b ↔ a - b ∈ L := by
 theorem mk_eq_zero_iff {a : E[d]} : mk L a = 0 ↔ a ∈ L := by
   rw [coe_mk]
   exact QuotientAddGroup.eq_zero_iff a
+
+/-- The kernel of the projection is the lattice. -/
+@[simp]
+theorem ker_mk : (mk L).ker = L.toAddSubgroup := by
+  ext a
+  rw [AddMonoidHom.mem_ker, mk_eq_zero_iff, Submodule.mem_toAddSubgroup]
 
 /-- The quotient projection is continuous. -/
 @[fun_prop]

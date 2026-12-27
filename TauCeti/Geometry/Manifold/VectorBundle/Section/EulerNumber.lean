@@ -15,13 +15,13 @@ import TauCeti.LinearAlgebra.Orientation.Basic
 /-!
 # The Euler number as a signed count of transverse zeros
 
-Let `M` be a boundaryless manifold of dimension `n + 1`, modelled on a real inner product space
-`X` and oriented by a smooth orientation `oM`, and let `E → M` be a real vector bundle of rank
-`n + 1` with orientation `o`. At a zero `z` of a section `s` which is differentiable at `z` and
-whose linearization `Dₛ(z) : T_z M → E_z` (`TauCeti.sectionLinearization`) is invertible, the local
-index of `s` (`TauCeti.VectorBundleOrientation.sectionIndex`, with respect to the homological
-orientation of `oM`) is the orientation sign of `Dₛ(z)`: it is `1` if `Dₛ(z)` carries the
-orientation of `T_z M` to that of `E_z`, and `-1` otherwise.
+Let `M` be a boundaryless manifold of dimension `n + 1`, modelled on a real normed space `X` and
+oriented by a smooth orientation `oM`, and let `E → M` be a real vector bundle of rank `n + 1` with
+orientation `o`. At a zero `z` of a section `s` which is differentiable at `z` and whose
+linearization `Dₛ(z) : T_z M → E_z` (`TauCeti.sectionLinearization`) is invertible, the local index
+of `s` (`TauCeti.VectorBundleOrientation.sectionIndex`, with respect to the homological orientation
+of `oM`) is the orientation sign of `Dₛ(z)`: it is `1` if `Dₛ(z)` carries the orientation of `T_z M`
+to that of `E_z`, and `-1` otherwise.
 
 Combined with the sum-of-local-indices formula
 `TauCeti.VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex`, this
@@ -36,10 +36,8 @@ trivialization `e` at `z`. In these coordinates the section has derivative the i
 image of `z`, so `TauCeti.VectorBundleOrientation.sectionIndex_eq_sign_det_of_hasFDerivAt`
 computes the local index as `1`, once the coordinate chart `Λ ∘ φ` is known to carry the local
 orientation of `oM` at `z` to the local orientation of `F` selected by the orientation that `e`
-reads on the fibres near `z`. That follows from the description of the homological orientation of
-`oM` by oriented charts (`TauCeti.localOrientationOfManifoldOrientation_eq`) and from the
-transport of the local orientation selected by an oriented chart along a linear equivalence
-(`OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOrientedChart`).
+reads on the fibres near `z`
+(`TauCeti.localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation`).
 
 ## Main results
 
@@ -80,7 +78,7 @@ namespace VectorBundleOrientation
 
 section LocalIndex
 
-variable {X M : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+variable {X M : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
   [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M] {n : ℕ}
   (hX : finrank ℝ X = n + 1)
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] {E : M → Type}
@@ -132,30 +130,8 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
     refine (Orientation.map_trans D.toLinearEquiv (e.linearEquivAt ℝ z hze)
       (oM.orientationAt z)).trans ?_
     rw [ho, Trivialization.mapOrientation_apply]
-  -- The index formula centers after `Λ`; linearity identifies it with the canonical chart map.
-  have hσ : (⟨fun x : φ.source ↦ φ x - φ z,
-      φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, F)) =
-      (ContinuousMap.ofClass ((Λ : X →L[ℝ] F))).comp
-        ((⟨fun y ↦ y - (chartAt X z) z, by fun_prop⟩ : C(X, X)).comp
-          (chartAt X z).sourceRestrict) :=
-    ContinuousMap.ext fun x ↦ by
-      -- The source subtype is written as `φ.source` on the left and `(chartAt X z).source`
-      -- on the right. Their induced topologies become identical after unfolding the composite
-      -- chart, so `erw` is needed for the composition and source-restriction application
-      -- lemmas to match. The final equality uses the same source identification as `hσ`.
-      erw [ContinuousMap.comp_apply, ContinuousMap.comp_apply]
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, ContinuousLinearEquiv.coe_coe,
-        φ, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-        ContinuousLinearEquiv.coe_toHomeomorph]
-      erw [(chartAt X z).sourceRestrict_apply]
-      exact (map_sub Λ ((chartAt X z) x) ((chartAt X z) z)).symm
-  have hφ := (chartAt X z).localHomologyMap_chart_localOrientationOfOrientedChart
-    (mem_chart_source X z) Λ (oM.orientationAt z) hX hF (by
-      rw [← hσ]
-      exact fun x hx ↦ Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx)))
-  simp only [← hσ] at hφ
-  rw [hmap, ← localOrientationOfManifoldOrientation_eq,
-    ← Manifold.Orientation.toHomologicalOrientation_apply] at hφ
+  have hφ := localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation hX hF oM rfl Λ hzφ
+  rw [hmap] at hφ
   have hdet : (ContinuousLinearMap.id ℝ F).det = 1 := by
     rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id]
   rw [sectionIndex_eq_sign_det_of_hasFDerivAt o hF _ hs e φ hUo hzU hUz hz hUe hUφ ho' hφ hA
@@ -262,8 +238,8 @@ section Comparison
 open TauCeti.Manifold
 
 variable {X Y M N F G : Type}
-  [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
-  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
   [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M]
   [TopologicalSpace N] [ChartedSpace Y N] [T2Space N] [IsManifold 𝓘(ℝ, Y) 1 N]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {E : M → Type}

@@ -74,7 +74,7 @@ end CofreeRetract
 
 /-- Comodules over a flat coalgebra have enough injectives, with no restriction on their
 coefficient modules. The carrier universe contains those of the ring and coalgebra. -/
-instance : EnoughInjectives (ComoduleCat.{u, v, max u v w} R C) :=
+instance instEnoughInjectivesOfFlat : EnoughInjectives (ComoduleCat.{u, v, max u v w} R C) :=
   EnoughInjectives.of_adjunction (cofreeAdjunction.{u, v, max u w} R C)
 
 section Retractions

@@ -44,10 +44,11 @@ balanced product `G ×_H N` is
 * **Closedness.** `Ω` is closed when `σ` is (`TauCeti.CotangentBundle.isClosed_inducedForm`).
 * **Invariance.** Left translations of the `G`-factor preserve `λ` and `Ω`
   (`TauCeti.CotangentBundle.mpullback_prodMap_mul_left_inducedForm`). Right translation by `k`
-  together with a map `φ` of `N` preserves them as soon as `f (φ n) = f n ∘ Ad_k` and, for `Ω`,
-  `φ^* σ = σ` (`TauCeti.CotangentBundle.mpullback_prodMap_mul_right_inducedForm`). For the action
-  of `H` this is the case `k = h⁻¹`, `φ = (h • ·)`, where the condition on `f` is its
-  equivariance `f (h • n) = Ad*_h (f n)`.
+  together with a map `φ : N → N'` pulls the forms of `(N', σ', f')` back to those of `(N, σ, f)`
+  as soon as `f' (φ n) = f n ∘ Ad_k` and, for `Ω`, `φ^* σ' = σ`
+  (`TauCeti.CotangentBundle.mpullback_prodMap_mul_right_inducedForm`). For the action of `H` this
+  is the case `N' = N`, `k = h⁻¹`, `φ = (h • ·)`, where the condition on `f` is its equivariance
+  `f (h • n) = Ad*_h (f n)`.
 * **Naturality in the fibre.** A smooth map `φ : N → N'` with `f' ∘ φ = f` and `φ^* σ' = σ`
   pulls the forms of `(N', σ', f')` back to those of `(N, σ, f)` along `id × φ`
   (`TauCeti.CotangentBundle.mpullback_prodMap_id_inducedLiouvilleForm`,
@@ -158,20 +159,26 @@ theorem mpullback_prodMap_mul_left_inducedLiouvilleForm (hf : ContMDiff IN 𝓘(
   rw [mfderiv_prodMap_apply_fst mdifferentiableAt_id, ← hξ,
     mfderiv_mul_left_mulInvariantVectorField, Prod.map_fst]
 
+variable {EN' HN' : Type*} [NormedAddCommGroup EN'] [NormedSpace ℝ EN'] [TopologicalSpace HN']
+  {IN' : ModelWithCorners ℝ EN' HN'} {N' : Type*} [TopologicalSpace N'] [ChartedSpace HN' N']
+  [IsManifold IN' ∞ N'] {f' : N' → E →L[ℝ] ℝ}
+
 /-- **Right translation of the induced Liouville form.** Right translation of the `G`-factor by
-`k`, together with a map `φ` of `N` such that `f (φ n) = f n ∘ Ad_k`, preserves `⟨f, θ⟩`. -/
+`k`, together with a map `φ : N → N'` such that `f' (φ n) = f n ∘ Ad_k`, pulls `⟨f', θ⟩` back to
+`⟨f, θ⟩`. For `k = 1` this is the naturality of `⟨f, θ⟩` in the fibre. -/
 theorem mpullback_prodMap_mul_right_inducedLiouvilleForm
-    (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f) (k : G) {φ : N → N} (hφ : ContMDiff IN IN ∞ φ)
-    (hfφ : ∀ n, f (φ n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) k) :
+    (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f) (hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f') (k : G)
+    {φ : N → N'} (hφ : ContMDiff IN IN' ∞ φ)
+    (hfφ : ∀ n, f' (φ n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) k) :
     SmoothForm.mpullback (Prod.map (· * k) φ) (contMDiff_mul_right.prodMap hφ)
-      (inducedLiouvilleForm I G hf) = inducedLiouvilleForm I G hf := by
+      (inducedLiouvilleForm I G hf') = inducedLiouvilleForm I G hf := by
   apply Subtype.ext
   funext p
   ext v
   obtain ⟨ξ, hξ⟩ := exists_mulInvariantVectorField_eq (I := I) (G := G) (g := p.1) (v 0).1
   rw [SmoothForm.coe_mpullback, TauCeti.mpullback_apply,
     inducedLiouvilleForm_apply_of_fst_eq hf p hξ.symm,
-    inducedLiouvilleForm_apply_of_fst_eq hf _ (ξ := Lie.adjointContinuousLinearMap (I := I) k⁻¹ ξ)]
+    inducedLiouvilleForm_apply_of_fst_eq hf' _ (ξ := Lie.adjointContinuousLinearMap (I := I) k⁻¹ ξ)]
   · rw [Prod.map_snd, hfφ]
     -- `(f ∘ Ad_k) (Ad_{k⁻¹} ξ) = f (Ad_k (Ad_{k⁻¹} ξ))`, by `ContinuousLinearMap.comp_apply`, which
     -- `rw` cannot use since `Ad_k` acts on `GroupLieAlgebra I G` and `f p.2` on the model space.
@@ -226,24 +233,25 @@ theorem mpullback_prodMap_mul_left_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E �
     SmoothForm.mpullback_congr _ contMDiff_snd ((Prod.map_snd' _ _).trans (Function.id_comp _))]
 
 /-- **Right translation of the induced form.** Right translation of the `G`-factor by `k`, together
-with a map `φ` of `N` preserving `σ` with `f (φ n) = f n ∘ Ad_k`, preserves
-`-d⟨f, θ⟩ + pr₂^* σ`. -/
-theorem mpullback_prodMap_mul_right_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f) (k : G)
-    {φ : N → N} (hφ : ContMDiff IN IN ∞ φ)
-    (hfφ : ∀ n, f (φ n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) k)
-    (hσφ : SmoothForm.mpullback φ hφ σ = σ) :
+with a map `φ : N → N'` pulling `σ'` back to `σ` with `f' (φ n) = f n ∘ Ad_k`, pulls
+`-d⟨f', θ⟩ + pr₂^* σ'` back to `-d⟨f, θ⟩ + pr₂^* σ`. For `N' = N` and `φ` the action of an element
+of a subgroup this is the invariance of the induced form under that subgroup; for `k = 1` it is the
+naturality of symplectic induction in the fibre. -/
+theorem mpullback_prodMap_mul_right_inducedForm {σ' : SmoothTwoForm IN' N'}
+    (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f) (hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f') (k : G)
+    {φ : N → N'} (hφ : ContMDiff IN IN' ∞ φ)
+    (hfφ : ∀ n, f' (φ n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) k)
+    (hσφ : SmoothForm.mpullback φ hφ σ' = σ) :
     SmoothForm.mpullback (Prod.map (· * k) φ) (contMDiff_mul_right.prodMap hφ)
-      (inducedForm I G σ hf) = inducedForm I G σ hf := by
+      (inducedForm I G σ' hf') = inducedForm I G σ hf := by
   rw [inducedForm, map_add, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    mpullback_prodMap_mul_right_inducedLiouvilleForm hf k hφ hfφ, SmoothForm.mpullback_mpullback]
-  conv_rhs => rw [← hσφ, SmoothForm.mpullback_mpullback]
-  rw [SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
+    mpullback_prodMap_mul_right_inducedLiouvilleForm hf hf' k hφ hfφ,
+    SmoothForm.mpullback_mpullback, inducedForm, ← hσφ, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (hφ.comp contMDiff_snd) (Prod.map_snd' _ _)]
 
 section Naturality
 
-variable {EN' HN' : Type*} [NormedAddCommGroup EN'] [NormedSpace ℝ EN'] [TopologicalSpace HN']
-  {IN' : ModelWithCorners ℝ EN' HN'} {N' : Type*} [TopologicalSpace N'] [ChartedSpace HN' N']
-  [IsManifold IN' ∞ N'] {f' : N' → E →L[ℝ] ℝ} {σ' : SmoothTwoForm IN' N'}
+variable {σ' : SmoothTwoForm IN' N'}
 
 /-- **Naturality of the induced Liouville form in the fibre.** A smooth map `φ : N → N'` with
 `f' ∘ φ = f` pulls `⟨f', θ⟩` back to `⟨f, θ⟩` along `id × φ`. -/

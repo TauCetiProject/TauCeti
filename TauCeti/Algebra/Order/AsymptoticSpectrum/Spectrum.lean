@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # The asymptotic spectrum
@@ -13,7 +13,8 @@ public import Mathlib.Basic.Real.Basic
 The `asymptoticSpectrum` of a relation consists of the real-valued maps that are monotone,
 additive, multiplicative and preserve one. The basic value formulas use the unary numerals
 `Nat.unaryCast` and recursive powers `npowRec` from Mathlib, without requiring a semiring
-structure on the domain.
+structure on the domain. The spectrum is closed in the product topology on `R → ℝ`
+(`TauCeti.isClosed_asymptoticSpectrum`).
 
 ## References
 
@@ -48,6 +49,19 @@ theorem asymptoticSpectrum_antitone : Antitone (asymptoticSpectrum (R := R)) := 
   intro r s hrs φ hφ
   obtain ⟨ha, hm, h₁, hmono⟩ := mem_asymptoticSpectrum_iff.mp hφ
   exact mem_asymptoticSpectrum_iff.mpr ⟨ha, hm, h₁, fun a b hab => hmono a b (hrs a b hab)⟩
+
+/-- The asymptotic spectrum is closed in `R → ℝ`. -/
+theorem isClosed_asymptoticSpectrum (le : R → R → Prop) : IsClosed (asymptoticSpectrum le) := by
+  have h : asymptoticSpectrum le = {φ : R → ℝ | ∀ a b, φ (a + b) = φ a + φ b} ∩
+      ({φ : R → ℝ | ∀ a b, φ (a * b) = φ a * φ b} ∩ ({φ : R → ℝ | φ 1 = 1} ∩
+        ⋂ a, ⋂ b, ⋂ (_ : le a b), {φ : R → ℝ | φ a ≤ φ b})) := by
+    ext φ
+    simp only [mem_asymptoticSpectrum_iff, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+  rw [h]
+  exact (isClosed_setOfPred_map_add R ℝ).inter <| (isClosed_setOfPred_map_mul R ℝ).inter <|
+    (isClosed_setOfPred_map_one R ℝ).inter <|
+      isClosed_iInter fun a => isClosed_iInter fun b => isClosed_iInter fun _ =>
+        isClosed_le (continuous_apply a) (continuous_apply b)
 
 namespace AsymptoticSpectrum
 

@@ -108,11 +108,11 @@ theorem norm_sq_gradient_inner_div_norm [CompleteSpace E] (he : ‖e‖ = 1) (hx
 
 variable [FiniteDimensional ℝ E]
 
-/-- Away from the origin, the Laplacian of `x ↦ ⟪e, x⟫ / ‖x‖` is
-`-(dim E - 1) ⟪e, x⟫ / ‖x‖ ^ 3`. -/
-theorem laplacian_inner_div_norm (e : E) (hx : x ≠ 0) :
+/-- The Laplacian of `x ↦ ⟪e, x⟫ / ‖x‖` is `-(dim E - 1) ⟪e, x⟫ / ‖x‖ ^ 3`. At the origin both
+sides are `0`. -/
+theorem laplacian_inner_div_norm (e x : E) :
     Δ (fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖) x = -(Module.finrank ℝ E - 1) * ⟪e, x⟫_ℝ / ‖x‖ ^ 3 := by
-  rw [inner_div_norm_eq_inner_mul_norm_rpow, laplacian_inner_mul_norm_rpow_of_ne e (-1) hx,
+  rw [inner_div_norm_eq_inner_mul_norm_rpow, laplacian_inner_mul_norm_rpow,
     norm_rpow_neg_one_sub_two]
   ring
 
@@ -142,7 +142,7 @@ theorem laplacian_norm_rpow_mul_comp_inner_div_norm {F : ℝ → ℝ} (he : ‖e
       hgq.hasFDerivAt).fderiv
   have hmixed :
       ⟪∇ (fun y : E ↦ ‖y‖ ^ μ) x, ∇ (F ∘ fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖) x⟫_ℝ = 0 := by
-    rw [inner_gradient_right, conj_trivial, hfd, gradient_norm_rpow_of_ne μ hx]
+    rw [inner_gradient_right, conj_trivial, hfd, gradient_norm_rpow]
     simp only [smul_apply, toDual_apply_apply, inner_smul_right, smul_eq_mul]
     rw [← hgq.gradient, inner_gradient_inner_div_norm_self e hx, mul_zero, mul_zero]
   have hpow : ‖x‖ ^ μ = ‖x‖ ^ (μ - 2) * ‖x‖ ^ 2 := by
@@ -154,8 +154,8 @@ theorem laplacian_norm_rpow_mul_comp_inner_div_norm {F : ℝ → ℝ} (he : ‖e
     _ = _ := hp.laplacian_fun_mul hFq
     _ = _ := by
       rw [hmixed, ContDiffAt.laplacian_comp (q := fun y : E ↦ ⟪e, y⟫_ℝ / ‖y‖) hF hq,
-        norm_sq_gradient_inner_div_norm he hx, laplacian_inner_div_norm e hx,
-        laplacian_norm_rpow_of_ne μ hx, hpow]
+        norm_sq_gradient_inner_div_norm he hx, laplacian_inner_div_norm,
+        laplacian_norm_rpow, hpow]
       simp only [Function.comp_apply]
       field_simp
       ring

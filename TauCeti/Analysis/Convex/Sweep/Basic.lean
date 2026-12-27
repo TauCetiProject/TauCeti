@@ -6,11 +6,11 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Tactic.Module
 public import TauCeti.Analysis.Convex.Recession.Basic
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Transverse sweeps
@@ -40,27 +40,20 @@ section Field
 variable {𝕜 V : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- A transverse direction admits a linear height constant on the base. -/
-theorem exists_sweep_height {P : Set V} {n : V} (hP : P.Nonempty)
-    (hn : n ∉ vectorSpan 𝕜 P) :
+theorem exists_sweep_height {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P) :
     ∃ (f : V →ₗ[𝕜] 𝕜) (c : 𝕜), f n = 1 ∧ ∀ x ∈ P, f x = c := by
-  obtain ⟨f, hfn, hf⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hn inferInstance
-  obtain ⟨p, hp⟩ := hP
-  refine ⟨(f n)⁻¹ • f, (f n)⁻¹ * f p, ?_, ?_⟩
-  · simp [hfn]
-  · intro x hx
-    have h : f (x - p) = 0 := by
-      have hmem : f (x - p) ∈ (vectorSpan 𝕜 P).map f :=
-        Submodule.mem_map_of_mem (vsub_mem_vectorSpan 𝕜 hx hp)
-      rwa [hf, Submodule.mem_bot] at hmem
-    have heq : f x = f p := sub_eq_zero.mp (by simpa only [map_sub] using h)
-    simp [heq]
+  obtain ⟨f, hf, hfn⟩ := LinearMap.exists_extend_of_notMem (0 : vectorSpan 𝕜 P →ₗ[𝕜] 𝕜) hn 1
+  have hker : vectorSpan 𝕜 P ≤ f.ker := LinearMap.le_ker_iff_comp_subtype_eq_zero.mpr hf
+  have hconst : Function.IsConstOn f P := fun _ hx _ hy =>
+    LinearMap.sub_mem_ker_iff.mp (hker (vsub_mem_vectorSpan 𝕜 hx hy))
+  obtain ⟨c, hc⟩ := Function.isConstOn_iff_exists_forall_eq.mp hconst
+  exact ⟨f, c, hfn, hc⟩
 
 /-- Points in a transverse affine span have unique base and ray coordinates. -/
 theorem sweep_coordinates_unique {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P)
     {x x' : V} (hx : x ∈ affineSpan 𝕜 P) (hx' : x' ∈ affineSpan 𝕜 P) {t t' : 𝕜}
     (h : x - t • n = x' - t' • n) : x = x' ∧ t = t' := by
-  obtain ⟨f, c, hfn, hfP⟩ :=
-    exists_sweep_height ((affineSpan_nonempty 𝕜).mp ⟨x, hx⟩) hn
+  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
   have hfA : ∀ y ∈ affineSpan 𝕜 P, f y = c :=
     AffineMap.eqOn_affineSpan (f := f.toAffineMap) (g := AffineMap.const 𝕜 V c) hfP
   have hheight := congrArg f h
@@ -262,7 +255,7 @@ theorem sweepEquiv_symm_apply {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P)
 theorem add_smul_notMem_sweep {P : Set V} {n x : V}
     (hn : n ∉ vectorSpan 𝕜 P) (hx : x ∈ P) {t : 𝕜} (ht : 0 < t) :
     x + t • n ∉ sweep 𝕜 P n := by
-  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height ⟨x, hx⟩ hn
+  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
   intro h
   have hle := ((mem_sweep_iff_of_height f c hfn hfP).mp h).1
   have : c + t ≤ c := by simpa [hfP x hx, hfn] using hle

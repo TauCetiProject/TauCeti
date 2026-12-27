@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
-public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.MonoidAlgebra
 
 /-!
-# Induction to the trivial group is the invariant submodule
+# Invariants and induction
+
+For a bialgebra map `f : C → D`, the invariants of the induced comodule `Ind_f V`
+are naturally isomorphic to the invariants of `V`.
 
 Let `R` be a commutative ring, regarded as a coalgebra over itself: the coordinate ring of the
 trivial group. A coalgebra morphism `f : R →ₗc[R] D` is determined by the group-like element
@@ -31,6 +35,9 @@ comodule over a monoid algebra `R[G]` all of whose vectors have one weight `g �
 weight-one line of the multiplicative group, whose coordinate ring is `R[ℤ]`, it is zero.
 
 ## Main declarations
+
+* `BialgHom.fixedInducedEquiv` identifies the invariants of `Ind_f V` with those of `V`.
+* `BialgHom.inducedCompFixedFunctorIso` gives this identification as a natural isomorphism.
 
 * `TauCeti.Comodule.mem_induced_iff_coact_rid`: membership in `Ind_f M` for a coalgebra morphism
   `f` out of the base ring.
@@ -226,3 +233,123 @@ theorem induced_unitBialgHom_groupLike_eq_bot {G : Type v} [Monoid G] {g : G} (h
 end Examples
 
 end TauCeti.Comodule
+
+
+open CategoryTheory TauCeti TauCeti.Comodule TauCeti.ComoduleCat
+open scoped TensorProduct
+
+section
+
+universe u v w y
+
+namespace BialgHom
+
+section Fixed
+
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C] [Module.Flat R C]
+variable {D : Type w} [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+variable (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V]
+
+attribute [local instance] Comodule.cofree
+
+/-- An invariant vector of an induced comodule is the tensor `v ⊗ 1` of its value `v` at the
+identity. -/
+private theorem eq_tmul_one_of_mem_fixed {t : induced f.toCoalgHom V}
+    (ht : t ∈ fixedSubcomodule R C (induced f.toCoalgHom V)) :
+    (t : V ⊗[R] C) = cofreeCounit R C V t ⊗ₜ[R] (1 : C) := by
+  have h := (Subcomodule.subtype (induced f.toCoalgHom V)).mem_fixedSubcomodule ht
+  simp only [Subcomodule.subtype_apply] at h
+  exact ((mem_fixedSubcomodule_cofree_iff (R := R) (H := C) (N := V) t.val).mp h).symm
+
+/-- The value at the identity of an invariant vector is invariant. -/
+private theorem cofreeCounit_mem_fixed {t : induced f.toCoalgHom V}
+    (ht : t ∈ fixedSubcomodule R C (induced f.toCoalgHom V)) :
+    cofreeCounit R C V t ∈ fixedSubcomodule R D V := by
+  let := Corestrict (M := induced f.toCoalgHom V) f.toCoalgHom
+  have h := (inducedEval f.toCoalgHom (M := V)).mem_fixedSubcomodule (m := t) (by
+    rw [mem_fixedSubcomodule, corestrict_coact_apply, mem_fixedSubcomodule.mp ht]
+    simp)
+  rwa [inducedEval_apply] at h
+
+/-- The tensor `v ⊗ 1` with an invariant vector `v` lies in the induced comodule. -/
+private theorem tmul_one_mem_induced {v : V} (hv : v ∈ fixedSubcomodule R D V) :
+    v ⊗ₜ[R] (1 : C) ∈ induced f.toCoalgHom V := by
+  rw [mem_induced_iff, LinearMap.rTensor_tmul, mem_fixedSubcomodule.mp hv]
+  simp [Algebra.TensorProduct.one_def]
+
+private theorem tmul_one_mem_fixed {v : V} (hv : v ∈ fixedSubcomodule R D V) :
+    (⟨v ⊗ₜ[R] (1 : C), tmul_one_mem_induced f V hv⟩ : induced f.toCoalgHom V) ∈
+      fixedSubcomodule R C (induced f.toCoalgHom V) := by
+  rw [← Hom.mem_fixedSubcomodule_iff_of_injective
+    (Subcomodule.subtype (induced f.toCoalgHom V))
+      (Subcomodule.subtype_injective _), mem_fixedSubcomodule]
+  simp [Algebra.TensorProduct.one_def]
+
+/-- **Invariants of an induced comodule.** Evaluation at the identity is an isomorphism from the
+invariants of `Ind_f V` to the invariants of `V`. -/
+noncomputable def fixedInducedEquiv :
+    fixedSubcomodule R C (induced f.toCoalgHom V) ≃ₗ[R] fixedSubcomodule R D V where
+  toFun t := ⟨cofreeCounit R C V t.val, cofreeCounit_mem_fixed f V t.property⟩
+  map_add' s t := Subtype.ext (by simp)
+  map_smul' r t := Subtype.ext (by simp)
+  invFun v := ⟨⟨v.val ⊗ₜ[R] (1 : C), tmul_one_mem_induced f V v.property⟩,
+    tmul_one_mem_fixed f V v.property⟩
+  left_inv t := Subtype.ext (Subtype.ext (eq_tmul_one_of_mem_fixed f V t.property).symm)
+  right_inv v := Subtype.ext (by simp)
+
+variable {V}
+
+/-- The comparison of invariants applies the counit of `C`. -/
+@[simp]
+theorem coe_fixedInducedEquiv_apply
+    (t : fixedSubcomodule R C (induced f.toCoalgHom V)) :
+    (fixedInducedEquiv f V t : V) = cofreeCounit R C V t.val :=
+  (rfl)
+
+/-- The inverse comparison of invariants sends `v` to `v ⊗ 1`. -/
+@[simp]
+theorem coe_fixedInducedEquiv_symm_apply (v : fixedSubcomodule R D V) :
+    (((fixedInducedEquiv f V).symm v).val : V ⊗[R] C) = v.val ⊗ₜ[R] (1 : C) :=
+  (rfl)
+
+end Fixed
+
+end BialgHom
+
+namespace BialgHom
+
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C] [Module.Flat R C]
+variable {D : Type w} [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+
+/-- **Invariants of induced comodules, as functors.** Induction followed by the invariants of `C`
+is the functor of invariants of `D`. -/
+noncomputable def inducedCompFixedFunctorIso :
+    TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f.toCoalgHom ⋙
+      TauCeti.ComoduleCat.fixedFunctor R C ≅
+      TauCeti.ComoduleCat.fixedFunctor.{u, w, max v y} R D :=
+  NatIso.ofComponents (fun V ↦ (f.fixedInducedEquiv V).toModuleIso) fun {V V'} g ↦ by
+    ext t
+    refine Subtype.ext ?_
+    have h := Comodule.inducedEval_inducedMap f.toCoalgHom g t.val
+    rw [Comodule.inducedEval_apply, Comodule.inducedEval_apply] at h
+    have h' := TauCeti.ComoduleCat.coe_fixedFunctor_map_hom_apply R C
+      ((TauCeti.ComoduleCat.inducedFunctor f.toCoalgHom).map g) t
+    -- Unfolding NatIso.ofComponents and Functor.comp_map gives the composite in ModuleCat.
+    -- Its underlying linear map evaluates the fixed vector by the cofree counit on both
+    -- sides, by LinearEquiv.toModuleIso and the definition of fixedInducedEquiv.
+    refine (congrArg (fun z : Comodule.induced f.toCoalgHom V' ↦ Comodule.cofreeCounit R C V' z)
+      h').trans ?_
+    exact h.trans
+      (TauCeti.ComoduleCat.coe_fixedFunctor_map_hom_apply R D g (f.fixedInducedEquiv V t)).symm
+
+@[simp]
+theorem inducedCompFixedFunctorIso_hom_app (V : ComoduleCat.{u, w, max v y} R D) :
+    (inducedCompFixedFunctorIso f).hom.app V = (f.fixedInducedEquiv V).toModuleIso.hom := (rfl)
+
+@[simp]
+theorem inducedCompFixedFunctorIso_inv_app (V : ComoduleCat.{u, w, max v y} R D) :
+    (inducedCompFixedFunctorIso f).inv.app V = (f.fixedInducedEquiv V).toModuleIso.inv := (rfl)
+
+end BialgHom
+
+end

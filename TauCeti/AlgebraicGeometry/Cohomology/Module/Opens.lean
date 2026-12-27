@@ -208,9 +208,8 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyOnZeroEquiv_smul (U : X.
     cohomologyOnZeroEquiv M U (r • x) =
       X.presheaf.map U.leTop.op r • cohomologyOnZeroEquiv M U x := by
   rw [cohomologyOn_smul_def]
-  refine (cohomologyOnZeroEquiv_naturality M (M.globalSectionsSmul r) U x).trans ?_
-  rw [globalSectionsSmul_app]
-  exact M.smul_apply _ _
+  exact (cohomologyOnZeroEquiv_naturality M (M.globalSectionsSmul r) U x).trans
+    (M.globalSectionsSmul_app_apply r U _)
 
 /-- In degree zero, the identification `cohomologyOnZeroEquiv` of `H⁰(U, M)` with the sections of
 `M` over `U`, as a map that is semilinear along the restriction `Γ(X, ⊤) ⟶ Γ(X, U)`. -/

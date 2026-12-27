@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Bitwise
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Data.List.Nodup
 
 /-!
 # Bits of a bitwise operation accumulated over a list
@@ -19,7 +20,9 @@ value or in one of the terms.
 
 `Nat.setBits?` accumulates the mask of the bits named by a list of natural numbers and fails when
 a bit is named twice, so that evaluating it tests in one pass whether the list has a repeated
-entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`).
+entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`). Run on the values of a map
+at the numbers below `N`, it certifies that the map is injective there
+(`Nat.injOn_of_setBits?_isSome`).
 
 A map `f : ℕ → ℕ` that commutes with exclusive or is determined by its values at the powers of
 two. If it sends `2 ^ i` to `2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then it
@@ -107,6 +110,15 @@ theorem testBit_of_setBits?_eq_some {m m' : ℕ} {l : List ℕ} (h : m.setBits? 
     (p : ℕ) : m'.testBit p = (m.testBit p || decide (p ∈ l)) := by
   rw [(setBits?_eq_some_iff.mp h).2.2, testBit_foldl_or]
   simp [one_shiftLeft, testBit_two_pow, List.any_eq]
+
+/-- **A one-pass certificate of injectivity.** If `Nat.setBits?` succeeds on the values of `f` at
+`0, …, N - 1`, then `f` is injective on the numbers below `N`. -/
+theorem injOn_of_setBits?_isSome {m N : ℕ} {f : ℕ → ℕ}
+    (h : (m.setBits? ((List.range N).map f)).isSome) : Set.InjOn f (Set.Iio N) := by
+  obtain ⟨m', hm'⟩ := Option.isSome_iff_exists.mp h
+  intro x hx y hy hxy
+  exact List.inj_on_of_nodup_map (setBits?_eq_some_iff.mp hm').1 (List.mem_range.mpr hx)
+    (List.mem_range.mpr hy) hxy
 
 /-! ### Maps that commute with exclusive or -/
 

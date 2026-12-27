@@ -20,6 +20,8 @@ integers.
 
 * `continuous_hatFunction`: the hat function is continuous.
 * `hatFunction_eq_zero_iff`: it vanishes exactly when `1 ≤ |t|`.
+* `hatFunction_div`: the hat function rescaled to `[-L, L]` is the clipped triangle
+  `max 0 (1 - |y| / L)`.
 * `max_zero_one_sub_abs_div_eq_zero_of_le`: the hat function rescaled to `[-L, L]` vanishes on
   `L ≤ |y|`.
 * `hatFunction_of_mem_Icc`, `hatFunction_sub_one`: on `[0, 1]`, `φ t = 1 − t` and `φ (t − 1) = t`.
@@ -28,6 +30,9 @@ integers.
   at `m` and `m + 1` vanishes.
 * `hatFunction_add_sub_intCast`: every integer translate of the hat function is affine on each
   cell `[m, m + 1]`.
+* `hatFunction_sub_eq_min`: a translate of the hat function is a second difference of
+  `k ↦ min k u`.
+* `sum_range_hatFunction_sub_natCast`: the translates centred at `0, …, n` sum to one on `[0, n]`.
 -/
 
 public section
@@ -66,6 +71,11 @@ theorem hatFunction_le_one (t : ℝ) : hatFunction t ≤ 1 := by
 /-- The hat function vanishes exactly outside `(-1, 1)`. -/
 theorem hatFunction_eq_zero_iff {t : ℝ} : hatFunction t = 0 ↔ 1 ≤ |t| := by
   rw [hatFunction, max_eq_left_iff, sub_nonpos]
+
+/-- The hat function rescaled to `[-L, L]` is the clipped triangle `max 0 (1 - |y| / L)`. -/
+theorem hatFunction_div {L : ℝ} (hL : 0 ≤ L) (y : ℝ) :
+    hatFunction (y / L) = max 0 (1 - |y| / L) := by
+  rw [hatFunction_def, abs_div, abs_of_nonneg hL]
 
 /-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L`, the hat function rescaled
 to `[-L, L]`, vanishes on `L ≤ |y|`. -/
@@ -113,5 +123,27 @@ theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 :
     hatFunction_sub_intCast_eq_zero (u := m) le_rfl (by linarith) hkm hkm',
     hatFunction_sub_intCast_eq_zero (u := m + 1) (by linarith) le_rfl hkm hkm']
   ring
+
+/-- A translate of the hat function is a second difference of the function `k ↦ min k u`. -/
+theorem hatFunction_sub_eq_min (u k : ℝ) :
+    hatFunction (u - k) = 2 * min k u - min (k - 1) u - min (k + 1) u := by
+  rw [hatFunction]
+  grind
+
+/-- The translates of the hat function centred at `0, …, n` form a partition of unity on
+`[0, n]`. -/
+theorem sum_range_hatFunction_sub_natCast {n : ℕ} {u : ℝ} (h0 : 0 ≤ u) (hn : u ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), hatFunction (u - k) = 1 := by
+  have h (m : ℕ) : ∑ k ∈ Finset.range m, hatFunction (u - k) =
+      min ((m : ℝ) - 1) u - min (m : ℝ) u + 1 := by
+    induction m with
+    | zero => simp [h0]; grind
+    | succ m ih =>
+      rw [Finset.sum_range_succ, ih, hatFunction_sub_eq_min]
+      push_cast
+      grind
+  rw [h]
+  push_cast
+  grind
 
 end TauCeti

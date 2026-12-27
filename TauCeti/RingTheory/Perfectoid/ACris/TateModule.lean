@@ -14,6 +14,9 @@ import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 /-!
 # The rational Tate logarithm in crystalline plus periods
 
+The integral and rational logarithms commute with maps of untilts. In particular,
+isomorphisms preserve the nonzero elements of the image of the rational Tate logarithm.
+
 Over a domain, the image of the rationalization of `tateLogarithm` is the span of the
 logarithm of any primitive root system `ε`. This span is one-dimensional if `xi p ε`
 generates ker θ.
@@ -40,15 +43,25 @@ variable (p : ℕ) [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O
 
 local notation "T" => TateModule p (Additive Oˣ)
 
-/-- Changing the generator of the Fontaine kernel preserves the integral Tate logarithm. -/
+variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (Ideal.span {(p : R)}) R] {ζ : _root_.WittVector p (PreTilt R p)}
+  (hζ : RingHom.ker (fontaineTheta R p) = Ideal.span {ζ}) (f : O →+* R)
+
+/-- The integral Tate logarithm is natural for maps of untilts. -/
 @[simp]
+theorem ACris.map_tateLogarithm (x : T) :
+    ACris.map p hξ hζ f (tateLogarithm p hξ x) =
+      tateLogarithm p hζ (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
+  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
+  rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
+    ACris.map_def, map_logTeichmuller p hξ hζ]
+  simp only [toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
+
+/-- Changing the generator of the Fontaine kernel preserves the integral Tate logarithm. -/
 theorem ACris.map_id_tateLogarithm (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η})
     (x : T) :
     ACris.map p hξ hη (RingHom.id O) (tateLogarithm p hξ x) = tateLogarithm p hη x := by
-  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
-  rw [tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv, ACris.map_def,
-    map_logTeichmuller p hξ hη]
-  simp only [PreTilt.map_id, RingHom.id_apply]
+  simp
 
 /-- The rational Tate logarithm into the crystalline plus ring, formed by scalar extension. -/
 def rationalTateLogarithm : ℚ_[p] ⊗[ℤ_[p]] T →ₗ[ℚ_[p]] BCrisPlus p ξ :=
@@ -61,15 +74,30 @@ theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : T) :
       a • algebraMap (ACris p ξ) (BCrisPlus p ξ) (tateLogarithm p hξ x) := by
   simp [rationalTateLogarithm]
 
-/-- The rational logarithm is compatible with the change of principal presentation. -/
+/-- On rational Tate periods the crystalline map acts by scalar extension of the
+levelwise map on roots of unity. -/
 @[simp]
-theorem BCrisPlus.map_id_rationalTateLogarithm
-    (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η}) (x : ℚ_[p] ⊗[ℤ_[p]] T) :
-    BCrisPlus.map p hξ hη (RingHom.id O) (rationalTateLogarithm p hξ x) =
-      rationalTateLogarithm p hη x := by
+theorem BCrisPlus.map_rationalTateLogarithm (x : ℚ_[p] ⊗[ℤ_[p]] T) :
+    BCrisPlus.map p hξ hζ f (rationalTateLogarithm p hξ x) =
+      rationalTateLogarithm p hζ
+        ((TateModule.mapLinearMap (Units.map f.toMonoidHom).toAdditive).baseChange ℚ_[p] x) := by
   induction x using TensorProduct.inductionOn with
   | tmul a x => simp [Algebra.smul_def]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- An isomorphism of untilts sends nonzero elements of the range of the rational Tate
+logarithm to nonzero elements of the corresponding range in the target. -/
+theorem BCrisPlus.mapsTo_nonzero_rationalTateLogarithm (e : O ≃+* R) :
+    Set.MapsTo (BCrisPlus.map p hξ hζ e.toRingHom)
+      {x | x ∈ LinearMap.range (rationalTateLogarithm p hξ) ∧ x ≠ 0}
+      {y | y ∈ LinearMap.range (rationalTateLogarithm p hζ) ∧ y ≠ 0} := by
+  rintro _ ⟨⟨x, rfl⟩, hx⟩
+  refine ⟨⟨_, (BCrisPlus.map_rationalTateLogarithm p hξ hζ e.toRingHom x).symm⟩, ?_⟩
+  intro h
+  apply hx
+  have he := congrArg (BCrisPlus.map p hζ hξ e.symm.toRingHom) h
+  rwa [← RingHom.comp_apply, ← BCrisPlus.map_comp, RingEquiv.symm_toRingHom_comp_toRingHom,
+    BCrisPlus.map_id, RingHom.id_apply, map_zero] at he
 
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
   (hker : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε})

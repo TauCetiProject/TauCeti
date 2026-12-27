@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Eigenspace.AlgHom
+public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
+
+/-!
+# The graded ring of eigenspaces for the powers of a scalar
+
+Let `B` be an `E`-algebra with an endomorphism `φ`, and let `π : E`. The eigenspaces
+`B^{φ = πⁿ}`, `n ∈ ℕ` (`AlgHom.powEigenspace φ π n`), satisfy
+`B^{φ = πᵐ} · B^{φ = πⁿ} ⊆ B^{φ = πᵐ⁺ⁿ}`, so their direct sum
+
+`P = ⨁ₙ B^{φ = πⁿ}`
+
+is a graded `E`-algebra. It is realized as the subalgebra `AlgHom.eigenspaceRing φ π` of `B[X]` of
+polynomials `∑ bₙ Xⁿ` with `φ bₙ = πⁿ bₙ`, graded by the power of `X`. Its degree-zero part is the
+subalgebra `B^{φ = 1}` of elements fixed by `φ`.
+
+The motivating example is the graded ring of the schematic Fargues–Fontaine curve. There `B` is the
+ring of analytic functions on the punctured disc `𝒴`, `φ` is the Frobenius and `π` a uniformizer of
+the local field `E`; the eigenspace `B^{φ = πⁿ}` is the space of global sections of the line bundle
+`𝒪(n)` on `𝒳 = 𝒴 / φ^ℤ`, and `Proj P` is the schematic curve. The homogeneous localizations of `P`
+are computed in `TauCeti.RingTheory.GradedAlgebra.EigenspaceRing.Away`.
+
+## Main definitions
+
+* `AlgHom.eigenspaceRing φ π`: the ring `⨁ₙ B^{φ = πⁿ}`, inside `B[X]`.
+* `AlgHom.eigenspaceRingGrade φ π`: its grading, `n ↦ B^{φ = πⁿ} Xⁿ`. The isomorphism
+  `b ↦ b Xⁿ` from `B^{φ = πⁿ}` onto the degree `n` piece is `TauCeti.coeffSubalgebra.gradeEquiv`.
+* `AlgHom.eigenspaceRingGradeZeroEquiv φ π`: the isomorphism from `B^{φ = 1}` onto the degree-zero
+  part.
+* `AlgHom.eigenspaceRingMap ψ h`: the graded homomorphism induced by a homomorphism `ψ : B → B'`
+  that commutes with the endomorphisms.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  Astérisque 406 (2018).
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section II.2.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  Section 6.3.
+-/
+
+public section
+
+open TauCeti Polynomial
+
+namespace AlgHom
+
+variable {E B : Type*} [CommRing E] [Ring B] [Algebra E B] (φ : B →ₐ[E] B) (π : E)
+
+/-- The graded ring `⨁ₙ B^{φ = πⁿ}`, realized as the polynomials `∑ bₙ Xⁿ` with
+`φ bₙ = πⁿ bₙ`. -/
+noncomputable abbrev eigenspaceRing : Subalgebra E B[X] :=
+  coeffSubalgebra (φ.powEigenspace π)
+
+/-- The grading of `⨁ₙ B^{φ = πⁿ}`: the degree `n` piece consists of the monomials `b Xⁿ` with
+`φ b = πⁿ b`. -/
+noncomputable abbrev eigenspaceRingGrade (n : ℕ) : Submodule E (φ.eigenspaceRing π) :=
+  coeffSubalgebra.grade (φ.powEigenspace π) n
+
+variable {φ π} in
+/-- Membership in `⨁ₙ B^{φ = πⁿ}`, coefficient by coefficient. -/
+theorem mem_eigenspaceRing_iff {f : B[X]} :
+    f ∈ φ.eigenspaceRing π ↔ ∀ n, φ (f.coeff n) = π ^ n • f.coeff n := by
+  simp
+
+/-- The degree-zero part of `⨁ₙ B^{φ = πⁿ}` is the algebra `B^{φ = 1}` of elements fixed by `φ`:
+the isomorphism sends `b` to the constant polynomial `b`. -/
+noncomputable def eigenspaceRingGradeZeroEquiv :
+    equalizer φ (AlgHom.id E B) ≃ₐ[E] φ.eigenspaceRingGrade π 0 :=
+  have h := toSubmodule_equalizer_id φ π
+  AlgEquiv.ofLinearEquiv
+    ((LinearEquiv.ofEq _ _ h).trans (coeffSubalgebra.gradeEquiv (φ.powEigenspace π) 0))
+    fun b c ↦ by
+      ext1; ext1
+      simp [LinearEquiv.coe_ofEq_apply h b, LinearEquiv.coe_ofEq_apply h c,
+        LinearEquiv.coe_ofEq_apply h (b * c)]
+
+@[simp]
+theorem coe_eigenspaceRingGradeZeroEquiv_apply (b : equalizer φ (AlgHom.id E B)) :
+    ((φ.eigenspaceRingGradeZeroEquiv π b : φ.eigenspaceRing π) : B[X]) = C (b : B) := by
+  simp [eigenspaceRingGradeZeroEquiv,
+    LinearEquiv.coe_ofEq_apply (toSubmodule_equalizer_id φ π) b]
+
+@[simp]
+theorem coe_eigenspaceRingGradeZeroEquiv_symm_apply (f : φ.eigenspaceRingGrade π 0) :
+    ((φ.eigenspaceRingGradeZeroEquiv π).symm f : B) =
+      ((f : φ.eigenspaceRing π) : B[X]).coeff 0 := by
+  obtain ⟨b, rfl⟩ := (φ.eigenspaceRingGradeZeroEquiv π).surjective f
+  simp
+
+/-! ### Functoriality -/
+
+section Map
+
+variable {φ} {B' B'' : Type*} [Ring B'] [Algebra E B'] {φ' : B' →ₐ[E] B'} [Ring B'']
+  [Algebra E B''] {φ'' : B'' →ₐ[E] B''}
+
+/-- The homomorphism of graded rings `⨁ₙ B^{φ = πⁿ} → ⨁ₙ B'^{φ' = πⁿ}` induced by a homomorphism
+`ψ : B → B'` with `φ' ∘ ψ = ψ ∘ φ`. -/
+noncomputable def eigenspaceRingMap (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ) :
+    φ.eigenspaceRingGrade π →ₐᵍ[E] φ'.eigenspaceRingGrade π :=
+  coeffSubalgebra.gradedMap _ _ ψ fun n _ hb ↦ by
+    simpa only [coe_toLinearMap, SetLike.mem_coe] using
+      Module.End.mapsTo_genEigenspace_of_comp ψ.toLinearMap
+        (by simpa only [comp_toLinearMap] using congrArg AlgHom.toLinearMap h) (π ^ n) 1 hb
+
+@[simp]
+theorem coe_eigenspaceRingMap (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ)
+    (f : φ.eigenspaceRing π) : (eigenspaceRingMap π ψ h f : B'[X]) = (f : B[X]).map ψ := by
+  simp [eigenspaceRingMap]
+
+@[simp]
+theorem eigenspaceRingMap_id :
+    eigenspaceRingMap π (AlgHom.id E B) (φ.comp_id.trans φ.id_comp.symm) =
+      GradedAlgHom.id E (φ.eigenspaceRingGrade π) := by
+  ext f n
+  simp
+
+theorem eigenspaceRingMap_comp (ψ : B →ₐ[E] B') (h : φ'.comp ψ = ψ.comp φ) (ψ' : B' →ₐ[E] B'')
+    (h' : φ''.comp ψ' = ψ'.comp φ') :
+    (eigenspaceRingMap π ψ' h').comp (eigenspaceRingMap π ψ h) =
+      eigenspaceRingMap π (ψ'.comp ψ) (by rw [← comp_assoc, h', comp_assoc, h, comp_assoc]) := by
+  ext f n
+  simp
+
+end Map
+
+end AlgHom

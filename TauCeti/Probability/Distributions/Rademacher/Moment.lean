@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Statistics.Learning.Risk.Basic
 
@@ -18,6 +19,20 @@ The finite-average Rademacher moment agrees with the Lᵖ seminorm on the unifor
 This identifies moment estimates for signed sums with estimates on a probability space.
 The type and cotype inequalities therefore give second-moment seminorm bounds with the
 same constants, suitable for integration against a further probability measure.
+
+Logarithmic convexity of the Lᵖ seminorms also passes to Rademacher moments. A single reverse
+comparison `rademacherMoment r x ≤ K * rademacherMoment s x` with `s < r` therefore extrapolates
+to every pair of exponents `p ≤ q` with `0 < p ≤ s` and `q ≤ r`
+(`TauCeti.rademacherMoment_le_rpow_mul_of_rademacherMoment_le_mul`). Together with the sharp
+first-to-second comparison `R₂ ≤ √2 R₁` this gives the sharp low-exponent comparison
+`R_q ≤ 2 ^ (1 / p - 1 / q) R_p` for `0 < p ≤ 1` and `p ≤ q ≤ 2`.
+
+## References
+
+* R. Latała and K. Oleszkiewicz, *On the best constant in the Khinchin–Kahane inequality*,
+  Studia Math. 109 (1994), 101–104.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Notes to §6.2, pp. 48–49.
 -/
 
 public noncomputable section
@@ -93,5 +108,43 @@ theorem eLpNorm_sum_ite_eq_ofReal_rademacherMoment
     (w.measurePreserving_uniformOn_univ .of_discrete) (p := .ofReal p)
   simpa only [Function.comp_def, w, Equiv.piCongrRight_apply, Pi.map_apply, he,
     eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp] using h
+
+/-- **Extrapolation of a reverse Rademacher moment inequality.** Let `0 < p ≤ s < r` and
+`p ≤ q ≤ r`. If `rademacherMoment r x ≤ K * rademacherMoment s x`, then
+`rademacherMoment q x ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) * rademacherMoment p x`. For
+`s = 1` and `r = 2` the exponent of `K` is `2 * (1 / p - 1 / q)`. -/
+theorem rademacherMoment_le_rpow_mul_of_rademacherMoment_le_mul
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] {p q s r K : ℝ}
+    (hp : 0 < p) (hps : p ≤ s) (hsr : s < r) (hpq : p ≤ q) (hqr : q ≤ r) {x : ι → E}
+    (h : rademacherMoment r x ≤ K * rademacherMoment s x) :
+    rademacherMoment q x ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) * rademacherMoment p x := by
+  have hs : 0 < s := hp.trans_le hps
+  have hq : 0 < q := hp.trans_le hpq
+  have hr : 0 < r := hs.trans hsr
+  rcases lt_or_ge K 0 with hK | hK
+  · -- A negative multiplier forces every signed sum to have norm zero.
+    have hall := (rademacherMoment_eq_zero_iff hr.ne' x).1 <| le_antisymm
+      (h.trans (mul_nonpos_of_nonpos_of_nonneg hK.le (rademacherMoment_nonneg s x)))
+      (rademacherMoment_nonneg r x)
+    rw [(rademacherMoment_eq_zero_iff hq.ne' x).2 hall,
+      (rademacherMoment_eq_zero_iff hp.ne' x).2 hall, mul_zero]
+  let _ : MeasurableSpace (ι → ℤˣ) := ⊤
+  have hmom {t : ℝ} (ht : 0 < t) := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment ht x
+  have hinv {t : ℝ} (ht : 0 < t) : (ENNReal.ofReal t)⁻¹.toReal = 1 / t := by
+    rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal ht.le, one_div]
+  have he : 0 ≤ (1 / p - 1 / q) / (1 / s - 1 / r) :=
+    div_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le hp hpq))
+      (sub_nonneg.2 (one_div_le_one_div_of_le hs hsr.le))
+  have key := eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul
+    (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (μ := uniformOn Set.univ) (K := ENNReal.ofReal K)
+    (ENNReal.ofReal_pos.2 hp).ne' (ENNReal.ofReal_le_ofReal hps)
+    ((ENNReal.ofReal_lt_ofReal_iff hr).2 hsr) (ENNReal.ofReal_le_ofReal hpq)
+    (ENNReal.ofReal_le_ofReal hqr) (by rw [hmom hr]; exact ENNReal.ofReal_ne_top)
+    (by rw [hmom hr, hmom hs, ← ENNReal.ofReal_mul hK]; exact ENNReal.ofReal_le_ofReal h)
+  rw [hmom hq, hmom hp, hinv hp, hinv hq, hinv hs, hinv hr,
+    ENNReal.ofReal_rpow_of_nonneg hK he, ← ENNReal.ofReal_mul (Real.rpow_nonneg hK _),
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Real.rpow_nonneg hK _)
+      (rademacherMoment_nonneg p x))] at key
+  exact key
 
 end TauCeti

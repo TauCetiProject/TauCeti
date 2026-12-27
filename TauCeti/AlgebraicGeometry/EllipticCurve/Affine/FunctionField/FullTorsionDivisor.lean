@@ -38,6 +38,8 @@ chosen over `K` up to a nonzero constant of `K`.
 
 ## Main results
 
+* `WeierstrassCurve.Affine.ord_blochRho_eq_zero`: the zeros and poles of `ρ` lie at the points of
+  `E[C]`.
 * `WeierstrassCurve.Affine.principal_blochRho`: when `E[C] ≅ (ℤ/C)²`, the divisor of `ρ` is
   `∑_{a ∈ E[C]} ((O) - (a))`, and `principal_blochRho_eq_sub` restates it as
   `(C² - 1)(O) - ∑_{0 ≠ a ∈ E[C]} (a)`.
@@ -80,6 +82,48 @@ noncomputable def blochRho : W.FunctionFieldˣ :=
 
 variable {W C}
 
+/-- If some function has divisor `∑_{a ∈ E[C]} ((O) - (a))`, then `ρ` has this divisor. -/
+theorem principal_blochRho_of_principal_eq {z : W.FunctionFieldˣ}
+    (hz : Divisor.principal W.isFunctionField z =
+      ∑ a : AddSubgroup.torsionBy W.Point (C : ℤ),
+        (WeilDivisor.ofPoint (Place.infinity W) -
+          WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace a).val)) :
+    Divisor.principal W.isFunctionField (W.blochRho C) =
+      ∑ a : AddSubgroup.torsionBy W.Point (C : ℤ),
+        (WeilDivisor.ofPoint (Place.infinity W) -
+          WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace a).val) := by
+  have h : ∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z = _ := ⟨z, hz⟩
+  rw [blochRho, dite_eq_left h]
+  exact h.choose_spec
+
+/-- If no function has divisor `∑_{a ∈ E[C]} ((O) - (a))`, then `ρ` is `1`. -/
+theorem blochRho_eq_one (h : ¬∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
+      ∑ a : AddSubgroup.torsionBy W.Point (C : ℤ),
+        (WeilDivisor.ofPoint (Place.infinity W) -
+          WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace a).val)) :
+    W.blochRho C = 1 := by
+  rw [blochRho, dite_eq_right h]
+
+/-- **The zeros and poles of Bloch's function lie at the `C`-torsion points**, the origin
+included. -/
+theorem ord_blochRho_eq_zero {Q : Place F W.FunctionField}
+    (hQ : ∀ a : AddSubgroup.torsionBy W.Point (C : ℤ), Q ≠ (W.pointEquivDegreeOnePlace a).val) :
+    Q.ord (W.blochRho C : W.FunctionField) = 0 := by
+  by_cases h : ∃ z : W.FunctionFieldˣ, Divisor.principal W.isFunctionField z =
+      ∑ a : AddSubgroup.torsionBy W.Point (C : ℤ),
+        (WeilDivisor.ofPoint (Place.infinity W) -
+          WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace a).val)
+  · obtain ⟨z, hz⟩ := h
+    have h0 : Q ≠ Place.infinity W := by
+      simpa [Point.zero_def] using hQ 0
+    rw [← Divisor.coeff_principal W.isFunctionField, principal_blochRho_of_principal_eq hz]
+    refine Finset.sum_induction _ (fun D : Divisor F W.FunctionField ↦ D.coeff Q = 0)
+      (fun D E hD hE ↦ by rw [WeilDivisor.coeff_add, hD, hE, add_zero])
+      (WeilDivisor.coeff_zero _) fun a _ ↦ ?_
+    rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_of_ne h0,
+      WeilDivisor.coeff_ofPoint_of_ne (hQ a), sub_zero]
+  · simp [blochRho_eq_one h]
+
 /-- **The divisor of Bloch's function**: when `E[C] ≅ (ℤ/C)²`, the divisor of `ρ` is
 `∑_{a ∈ E[C]} ((O) - (a))`. -/
 theorem principal_blochRho
@@ -104,8 +148,7 @@ theorem principal_blochRho
     (fun a : AddSubgroup.torsionBy W.Point (C : ℤ) ↦ (a : W.Point))).2
     (by simp only [neg_one_zsmul, Finset.sum_neg_distrib, hsum, neg_zero])
   simp only [neg_one_zsmul, neg_sub] at hex
-  rw [blochRho, dite_eq_left hex]
-  exact hex.choose_spec
+  exact principal_blochRho_of_principal_eq hex.choose_spec
 
 /-- **The divisor of Bloch's function, in Bloch's form**: when `E[C] ≅ (ℤ/C)²`, the divisor of `ρ`
 is `(C² - 1)(O) - ∑_{0 ≠ a ∈ E[C]} (a)`. -/

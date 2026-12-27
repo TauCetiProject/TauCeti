@@ -56,6 +56,9 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
+  logarithm of the density expression at `c • S` (the log-density of
+  `multivariateGaussian m (c • S)` when `S.PosDef`);
 * `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
   `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
@@ -76,7 +79,7 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.support_multivariateGaussian` — the support at a positive-semidefinite
   covariance is the affine range `m + range S`;
 * `TauCeti.Probability.ae_mem_affineRange_multivariateGaussian` — the law is almost surely in
-  this affine range;
+  `m + range S`, for every matrix `S`;
 * `TauCeti.Probability.ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self` — at a rank-one
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
@@ -173,6 +176,23 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
         exp (-(c⁻¹ * ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫) / 2) := by
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
+
+/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`, the logarithm of the
+density expression at `c • S` is
+`log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
+where `n` is the dimension. It is the log-density of `multivariateGaussian m (c • S)` when
+`S.PosDef`. -/
+theorem log_multivariateGaussianPDFReal_smul {c : ℝ} (hc : 0 < c) (hS : 0 < S.det)
+    (m x : EuclideanSpace ℝ ι) :
+    Real.log (multivariateGaussianPDFReal m (c • S) x) =
+      -(Fintype.card ι / 2) * Real.log (2 * Real.pi) - Real.log S.det / 2 -
+        Fintype.card ι * Real.log c / 2 - ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / (2 * c) := by
+  have hcn : 0 < c ^ Fintype.card ι * S.det := by positivity
+  rw [multivariateGaussianPDFReal_smul, Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_exp, Real.log_rpow (by positivity),
+    Real.log_rpow hcn, Real.log_mul (by positivity) hS.ne', Real.log_pow]
+  field_simp
+  ring
 
 /-- **The Gaussian likelihood as a density in the signal.** For `c ≠ 0` and `0 < v`, the
 likelihood `φ_v(y - c • x)` of the centered isotropic density, as a function of `x`, is a
@@ -542,15 +562,17 @@ theorem support_multivariateGaussian (hS : S.PosSemidef) (m : EuclideanSpace ℝ
       abel
   rw [hrange, hAclosed.closure_eq]
 
-/-- A multivariate Gaussian measure with positive-semidefinite covariance is almost surely in the
-affine range of its covariance. -/
-theorem ae_mem_affineRange_multivariateGaussian (hS : S.PosSemidef)
-    (m : EuclideanSpace ℝ ι) :
+/-- A multivariate Gaussian measure is almost surely in the affine range of its covariance, for
+every matrix `S`: if `S` is not positive semidefinite, the law is the point mass at the mean. -/
+theorem ae_mem_affineRange_multivariateGaussian (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     ∀ᵐ x ∂multivariateGaussian m S,
       x ∈ (AffineSubspace.mk' m (LinearMap.range (Matrix.toEuclideanLin S)) :
         Set (EuclideanSpace ℝ ι)) := by
-  exact Filter.eventually_mem_set.mpr <|
-    support_multivariateGaussian hS m ▸ (multivariateGaussian m S).support_mem_ae
+  by_cases hS : S.PosSemidef
+  · exact Filter.eventually_mem_set.mpr <|
+      support_multivariateGaussian hS m ▸ (multivariateGaussian m S).support_mem_ae
+  · rw [multivariateGaussian_of_not_posSemidef m hS, ae_dirac_eq, Filter.eventually_pure]
+    exact AffineSubspace.self_mem_mk' _ _
 
 open Matrix in
 /-- A Gaussian vector with rank-one covariance `c cᵀ` lies almost surely on the line through
@@ -558,8 +580,7 @@ its mean in the direction `c`. -/
 theorem ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self (m : EuclideanSpace ℝ ι)
     (c : ι → ℝ) :
     ∀ᵐ x ∂multivariateGaussian m (vecMulVec c c), ∃ t : ℝ, ∀ j, x j - m j = t * c j := by
-  filter_upwards [ae_mem_affineRange_multivariateGaussian
-    (posSemidef_vecMulVec_self c) m] with x hx
+  filter_upwards [ae_mem_affineRange_multivariateGaussian m (vecMulVec c c)] with x hx
   simp only [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, LinearMap.mem_range] at hx
   obtain ⟨y, hy⟩ := hx
   refine ⟨c ⬝ᵥ y, fun j ↦ ?_⟩
@@ -727,11 +748,20 @@ theorem mutuallySingular_multivariateGaussian_volume (hS : ¬ S.PosDef)
       A.isClosed_of_finiteDimensional.measurableSet.compl
     refine ⟨(A : Set (EuclideanSpace ℝ ι))ᶜ, hAc, ?_, ?_⟩
     · simpa only [hA, hp] using
-        mem_ae_iff.mp (Filter.eventually_mem_set.mp (ae_mem_affineRange_multivariateGaussian hSS m))
+        mem_ae_iff.mp (Filter.eventually_mem_set.mp (ae_mem_affineRange_multivariateGaussian m S))
     · rw [compl_compl]
       exact Measure.addHaar_affineSubspace volume A hAtop
   · rw [multivariateGaussian_of_not_posSemidef m hSS]
     exact mutuallySingular_dirac m volume
+
+/-- A multivariate Gaussian law is absolutely continuous with respect to Lebesgue measure exactly
+when its covariance is positive definite. -/
+theorem multivariateGaussian_absolutelyContinuous_volume_iff {m : EuclideanSpace ℝ ι} :
+    multivariateGaussian m S ≪ volume ↔ S.PosDef := by
+  refine ⟨fun h ↦ ?_, fun hS ↦ multivariateGaussian_absolutelyContinuous hS m⟩
+  by_contra hS
+  exact IsProbabilityMeasure.ne_zero _ (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular
+    h (mutuallySingular_multivariateGaussian_volume hS m))
 
 /-- A degenerate multivariate Gaussian law has vanishing Radon–Nikodym derivative. -/
 theorem rnDeriv_multivariateGaussian_of_not_posDef (hS : ¬ S.PosDef)

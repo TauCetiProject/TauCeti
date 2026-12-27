@@ -24,6 +24,8 @@ valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valu
   for positive even weights divisible by `p - 1`.
 * `TauCeti.ModularForm.padicValRat_eisensteinMultiplier_eq_one`: the odd-prime weight
   `p - 1` case.
+* `TauCeti.ModularForm.norm_eisensteinMultiplier_lt_one_of_dvd`: the multiplier has `p`-adic norm
+  less than one at every weight divisible by `p - 1`.
 * `TauCeti.ModularForm.map_eisensteinQExpansionPadic`: the rational and integral series
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
@@ -81,11 +83,22 @@ theorem padicValRat_eisensteinMultiplier_eq_one (hp₂ : p ≠ 2) :
   rw [padicValRat_eisensteinMultiplier_of_dvd hweight (hp.even_sub_one hp₂) dvd_rfl]
   simp only [padicValRat.of_nat, multiplicity_eq_zero_of_not_dvd hnum, Nat.cast_zero, zero_add]
 
-/-- At positive even weight divisible by `p - 1`, the Eisenstein multiplier has `p`-adic
-norm strictly less than one. This includes `p = 2`. -/
-theorem norm_eisensteinMultiplier_lt_one_of_dvd {k : ℕ}
-    (hk : 0 < k) (he : Even k) (hd : p - 1 ∣ k) :
+/-- At a weight divisible by `p - 1`, the Eisenstein multiplier has `p`-adic norm strictly less
+than one. This includes `p = 2` and the weights with no Eisenstein series: the multiplier is `4`
+at weight `1`, which forces `p = 2`, and `0` at weight `0` and at the other odd weights. -/
+theorem norm_eisensteinMultiplier_lt_one_of_dvd {k : ℕ} (hd : p - 1 ∣ k) :
     ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1 := by
+  rcases k.even_or_odd with he | ho
+  swap
+  · rcases (Nat.one_le_iff_ne_zero.mpr ho.pos.ne').eq_or_lt with rfl | hk
+    · have h4 : eisensteinMultiplier 1 = (4 : ℤ) := by
+        norm_num [eisensteinMultiplier_def, bernoulli_one]
+      obtain rfl : p = 2 := by have := Nat.dvd_one.mp hd; omega
+      rw [h4, Rat.cast_intCast, Padic.norm_intCast_lt_one_iff]
+      norm_num
+    · simp [eisensteinMultiplier_def, bernoulli_eq_zero_of_odd ho hk]
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp [eisensteinMultiplier_def]
   rw [← zpow_zero (p : ℝ), Padic.norm_lt_pow_iff_norm_le_pow_sub_one, zero_sub]
   apply Padic.norm_ratCast_le_zpow_neg_iff.mpr
   right

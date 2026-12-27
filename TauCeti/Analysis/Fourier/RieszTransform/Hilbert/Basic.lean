@@ -339,12 +339,13 @@ theorem hasStandardKernel_rieszTransform_real_iff (v : ℝ) {C : ℝ≥0} :
     intro x y y'
     norm_num [Real.dist_eq]
   refine ⟨fun h ↦ le_of_forall_norm_rieszKernel_real_sub_add_norm_rieszKernel_real_sub_le v
-    fun x y y' hy ↦ ?_, fun hC ↦ ⟨one_pos, fun x y _ ↦ ?_, fun x y y' hy ↦ ?_,
+    fun x y y' hy ↦ ?_, fun hC ↦ ⟨⟨one_pos, fun x y _ ↦ ?_, fun x y y' hy ↦ ?_⟩,
       (hasStandardKernel_rieszTransform (F := F) v).ae_apply_eq_integral⟩⟩
   · rw [← hdim]
     exact h.norm_sub_add_norm_sub_le x y y' (by rwa [Real.dist_eq, Real.dist_eq])
   · -- The size estimate holds with `|v| / π ≤ 4 |v| / π`.
-    simp only [Module.finrank_self, pow_one, Real.dist_eq, Complex.norm_real, Real.norm_eq_abs,
+    simp only [Module.finrank_self, Nat.cast_one, Real.rpow_one, Real.dist_eq, Complex.norm_real,
+      Real.norm_eq_abs,
       rieszKernel_real, abs_div, abs_mul, abs_of_pos Real.pi_pos]
     have hv : |v| / π ≤ C := le_trans (by gcongr; linarith [abs_nonneg v]) hC
     calc |v| / (π * |x - y|) = |v| / π / |x - y| := by ring

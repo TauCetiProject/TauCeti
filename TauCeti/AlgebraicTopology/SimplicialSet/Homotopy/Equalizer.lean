@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.ModelCategory.Instances
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.PushoutProduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 
 /-!
 # Families equipped with a path between two specified values
@@ -70,12 +71,8 @@ noncomputable def path : homotopyEqualizer f g ⟶ (ihom Δ[1]).obj X :=
 
 /-- For Kan `X`, the projection to the parameter is a Kan fibration by base change
 of the restriction fibration `(pre ∂Δ[1].ι).app X`. -/
-instance fibration_parameter [KanComplex X] : Fibration (parameter f g) := by
-  have : (fibrations SSet.{u}).IsStableUnderBaseChange := by
-    rw [modelCategoryQuillen.fibrations_eq]
-    infer_instance
-  exact inferInstanceAs (Fibration (pullback.fst (pathEndpoints f g)
-    ((pre ∂Δ[1].ι).app X)))
+instance fibration_parameter [KanComplex X] : Fibration (parameter f g) :=
+  inferInstanceAs (Fibration (pullback.fst (pathEndpoints f g) ((pre ∂Δ[1].ι).app X)))
 
 instance kanComplex [KanComplex A] [KanComplex X] : KanComplex (homotopyEqualizer f g) :=
   isFibrant_of_fibration (parameter f g)

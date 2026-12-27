@@ -36,6 +36,9 @@ can be computed in the localized basis.
 * `Module.Basis.linearIndependent_row_toMatrix_iff`: over a field, its rows are linearly
   independent if and only if `y` spans `M`.
 * `Module.Basis.toMatrix_localizationLocalization`: coordinates in a localized basis.
+* `Submodule.coe_basis_eq_sum_toMatrix_smul`: for submodules `I ≤ J` with bases `bI` and `bJ`,
+  each `bI j` is the combination of the `bJ i` given by the `j`-th column of the matrix of `bI` in
+  the basis `bJ`.
 -/
 
 public section
@@ -113,3 +116,20 @@ theorem linearIndependent_row_toMatrix_iff [Finite ι] [Finite κ] [Field R] [Ad
   exact Submodule.map_eq_top_iff
 
 end Module.Basis
+
+namespace Submodule
+
+variable {R M ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+
+/-- **The change of basis to a submodule.** If `I ≤ J` are submodules with bases `bI` and `bJ`,
+then `bI j = ∑ i, P i j • bJ i` in the ambient module, where `P` is the matrix of `bI` in the basis
+`bJ`. -/
+theorem coe_basis_eq_sum_toMatrix_smul {I J : Submodule R M} (h : I ≤ J) (bI : Module.Basis κ R I)
+    (bJ : Module.Basis ι R J) (j : κ) :
+    (bI j : M) = ∑ i, bJ.toMatrix (fun k => (⟨bI k, h (bI k).property⟩ : J)) i j • (bJ i : M) := by
+  have hj := congrArg Subtype.val
+    (bJ.sum_toMatrix_smul_self (fun k => (⟨bI k, h (bI k).property⟩ : J)) j)
+  simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
+  exact hj.symm
+
+end Submodule

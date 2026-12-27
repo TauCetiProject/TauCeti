@@ -198,7 +198,6 @@ private theorem memWkpLoc_one_of_hasWeakFDerivOn_of_ae_eq_of_inner [FiniteDimens
     (hη : MemLpLoc r Ω η)
     (h : ∀ᵐ z ∂volume.restrict Ω, Dξ z 1 + J₀ (Dξ z Complex.I) + S z (ξ z) = η z) :
     MemWkpLoc r Ω 1 ξ := by
-  have hloc := Ω.isOpen.isLocallyClosed
   have hq1 : q⁻¹ < 1 := ENNReal.inv_lt_one.2 hq
   -- The weak derivative is locally `L^q`.
   obtain ⟨-, D, hD, hDq⟩ := memWkpLoc_succ_iff_of_isOpen.1 hξ
@@ -223,16 +222,12 @@ private theorem memWkpLoc_one_of_hasWeakFDerivOn_of_ae_eq_of_inner [FiniteDimens
   set P : ℝ≥0∞ := (1 - q⁻¹)⁻¹
   have hP : P⁻¹ + q⁻¹ ≤ 1 := by rw [inv_inv, tsub_add_cancel_of_le hq1.le]
   have hP_top : P ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hq1).ne'
-  have hSξ : LocallyIntegrableOn (fun z ↦ S z (ξ z)) Ω :=
-    hS.locallyIntegrableOn_clm_apply hξt hpt.le hloc
   have h₀ : IsWeakCRSolution q Ω (fun _ ↦ J₀) (fderiv ℝ fun _ ↦ J₀) (fun _ ↦ 0) ξ
       (fun z ↦ η z - S z (ξ z)) := by
     refine ((IsSobolevCRCoefficients.of_contDiffOn contDiffOn_const continuousOn_const P)
-      |>.isWeakCRSolution_iff_ae hP hP_top hq_top hDξ hξ.memLpLoc hDξq
-        ((hη.locallyIntegrableOn hr.le hloc).sub hSξ)).2 ?_
+      |>.isWeakCRSolution_iff_ae hP hP_top hq_top hDξ hξ.memLpLoc hDξq).2 ?_
     filter_upwards [h] with z hz
-    rw [Pi.sub_apply, ← hz, _root_.zero_apply, add_zero,
-      add_sub_cancel_right]
+    rw [← hz, _root_.zero_apply, add_zero, add_sub_cancel_right]
   -- Moving `S ξ` back into the zeroth-order coefficient.
   have h₁ := (h₀.of_memLpLoc hξt).add_zeroth hS hpt.le
   refine h₁.memWkpLoc_one_of_le

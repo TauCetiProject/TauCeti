@@ -84,7 +84,10 @@ one-parameter automorphism groups of C⋆-algebras.
   that is skew for a continuous bilinear map `B` preserves `B`.
 * `TauCeti.apply_dysonSeries_neg_apply`: the inverse of such a propagator is its adjoint for
   `B`.
-* `TauCeti.contDiff_dysonSeriesLeft`: the left series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n : ℕ∞`.
+* `TauCeti.contDiff_dysonSeriesLeft`, `TauCeti.contDiff_dysonSeries`: both series of a `Cⁿ` path
+  are `Cⁿ⁺¹`, for `n : ℕ∞`.
+* `TauCeti.hasDerivAt_dysonSeries_apply`: the series of a path of bounded operators is an
+  integrating factor, `(Γ w)' = Γ (w' + M w)`.
 * `TauCeti.dysonSeriesLeft_const`: the left series of a constant path `a` is `t ↦ exp (t • a)`.
 * `TauCeti.dysonSeriesLeft_add`: `Γ (a + t) = Γₐ t * Γ a` for the left series `Γₐ` of the
   translated path `s ↦ p (a + s)`.
@@ -656,6 +659,25 @@ theorem contDiff_dysonSeriesLeft {n : ℕ∞} (hp : ContDiff ℝ n p) :
     simpa using h
   | coe k => exact_mod_cast hfin k (by exact_mod_cast hp)
 
+/-- The Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n` finite or infinite. This is
+`TauCeti.contDiff_dysonSeriesLeft` in the opposite algebra. -/
+theorem contDiff_dysonSeries {n : ℕ∞} (hp : ContDiff ℝ n p) :
+    ContDiff ℝ (n + 1) (dysonSeries p) := by
+  have hop : ContDiff ℝ n fun s => MulOpposite.op (p s) :=
+    (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).contDiff.comp hp
+  have hf (t : ℝ) : HasDerivAt
+      (fun t => MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t))
+      (MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t) * p t) t := by
+    simpa [Function.comp_def] using
+      (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.hasFDerivAt.comp_hasDerivAt t
+        (hasDerivAt_dysonSeriesLeft hop.continuous t)
+  have heq : dysonSeries p =
+      fun t => MulOpposite.unop (dysonSeriesLeft (fun s => MulOpposite.op (p s)) t) :=
+    funext fun t => by simpa using (eq_mul_dysonSeries hp.continuous hf t).symm
+  rw [heq]
+  exact (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.contDiff.comp
+    (contDiff_dysonSeriesLeft hop)
+
 /-- **Rotating the left equation by a path of complex structures.** Let `J` be a differentiable
 path with `J t * J t = -1` and derivative `D`, and let `p` be continuous. Then the left Dyson
 series of the rotated path `J D - J p J` is `-J(t) Γ(t) J(0)` for the left Dyson series `Γ` of
@@ -725,6 +747,14 @@ theorem hasDerivAt_dysonSeriesLeft_apply {M : ℝ → X →L[ℝ] X} (hM : Conti
     (t : ℝ) :
     HasDerivAt (fun t => dysonSeriesLeft M t x) (M t (dysonSeriesLeft M t x)) t := by
   simpa using (hasDerivAt_dysonSeriesLeft hM t).clm_apply (hasDerivAt_const t x)
+
+/-- The Dyson series `Γ` of `M` is an integrating factor for `w' + M w`:
+`(Γ w)' = Γ (w' + M w)`. -/
+theorem hasDerivAt_dysonSeries_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M) {w : ℝ → X} {w' : X}
+    {t : ℝ} (hw : HasDerivAt w w' t) :
+    HasDerivAt (fun t => dysonSeries M t (w t)) (dysonSeries M t (w' + M t (w t))) t :=
+  ((hasDerivAt_dysonSeries hM t).clm_apply hw).congr_deriv (by
+    rw [map_add, add_comm, mul_apply_eq_comp])
 
 /-- **The return twist of the propagator.** For a continuous path `M` of period `d`, if `x` lies
 in the `ε`-eigenspace of `Ψ(d) ^ n`, where `Ψ = dysonSeriesLeft M`, then the solution

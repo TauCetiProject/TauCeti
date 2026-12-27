@@ -39,7 +39,9 @@ trivially, and these characters are the one-dimensional ones.
 
 * `TauCeti.lowerBlockTriangularSubalgebra R m n`: the matrices `[[A, 0], [C, D]]`, as a Lie
   subalgebra of `gl (m ⊕ n) R`.
-* `TauCeti.lowerBlockTriangularCharacter R m n a b`: its character
+* `TauCeti.lowerBlockTriangularToProd R m n`: the homomorphism of Lie algebras
+  `[[A, 0], [C, D]] ↦ (A, D)` onto `gl m × gl n`, with kernel the lower left block.
+* `TauCeti.lowerBlockTriangularCharacter R m n a b`: the scalar character
   `[[A, 0], [C, D]] ↦ a tr A + b tr D`.
 
 ## Main results
@@ -173,6 +175,48 @@ private noncomputable def lowerBlockTriangularEquiv :
 
 instance : Module.Free R (lowerBlockTriangularSubalgebra R m n) :=
   .of_equiv lowerBlockTriangularEquiv.symm
+
+variable (R m n)
+
+/-- **The block diagonal part** `[[A, 0], [C, D]] ↦ (A, D)` of the block lower triangular
+subalgebra, a homomorphism of Lie algebras onto `𝔨 = gl m × gl n`. Its kernel is the lower left
+block `𝔭⁻` (`TauCeti.lowerBlockTriangularToProd_eq_zero_iff`), so a `𝔨`-module becomes a
+`𝔮`-module on which `𝔭⁻` acts trivially by composing with it. -/
+def lowerBlockTriangularToProd :
+    lowerBlockTriangularSubalgebra R m n →ₗ⁅R⁆ Matrix m m R × Matrix n n R where
+  toFun A := ((A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁, (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂)
+  map_add' A B := by simp
+  map_smul' c A := by simp
+  map_lie' {A B} := Prod.ext (toBlocks₁₁_lie_of_mem A.property B.property)
+    (toBlocks₂₂_lie_of_mem A.property B.property)
+
+variable {R m n}
+
+/-- The block diagonal part of `A` is the pair of its upper left and lower right blocks. -/
+theorem lowerBlockTriangularToProd_apply (A : lowerBlockTriangularSubalgebra R m n) :
+    lowerBlockTriangularToProd R m n A =
+      ((A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁, (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂) :=
+  (rfl)
+
+/-- The block diagonal part of `[[A, 0], [C, D]]` is `(A, D)`. -/
+@[simp]
+theorem lowerBlockTriangularToProd_fromBlocks (A : Matrix m m R) (C : Matrix n m R)
+    (D : Matrix n n R) :
+    lowerBlockTriangularToProd R m n
+        ⟨fromBlocks A 0 C D, fromBlocks_mem_lowerBlockTriangularSubalgebra A C D⟩ = (A, D) := by
+  simp [lowerBlockTriangularToProd_apply]
+
+/-- **The kernel of the block diagonal part is `𝔭⁻`**: a block lower triangular matrix has zero
+block diagonal part exactly when it is `[[0, 0], [C, 0]]` for some `C`. -/
+theorem lowerBlockTriangularToProd_eq_zero_iff {A : lowerBlockTriangularSubalgebra R m n} :
+    lowerBlockTriangularToProd R m n A = 0 ↔
+      ∃ C : Matrix n m R, fromBlocks 0 0 C 0 = (A : Matrix (m ⊕ n) (m ⊕ n) R) := by
+  rw [lowerBlockTriangularToProd_apply, Prod.mk_eq_zero]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨(A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁, ?_⟩, ?_⟩
+  · have h := fromBlocks_toBlocks_lowerBlockTriangularSubalgebra A
+    rwa [h₁, h₂] at h
+  · rintro ⟨C, hC⟩
+    simp [← hC]
 
 variable (R m n)
 
