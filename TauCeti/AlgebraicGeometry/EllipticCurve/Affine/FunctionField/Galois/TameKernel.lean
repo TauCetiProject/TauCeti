@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 public import TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # Galois descent for the tame kernel of an elliptic curve
@@ -181,8 +181,7 @@ theorem finrank_nsmul_mem_range_tameKernelRestriction
       (W⁄k').toAffine.FunctionField).range := by
   rw [← finrank_functionFieldBaseChange k' W]
   exact tameKernel.finrank_nsmul_mem_range_restriction k k' _ _ (W⁄k').toAffine.isFunctionField
-    (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-      (constantCompositum_functionField_eq_top k' W))
+    (ramificationIdx_functionFieldBaseChange W)
     (invariants_tameKernelGaloisRepresentation k' W ▸ hy)
 
 /-- **Transfer followed by restriction** is the norm of the action of `Gal(k'/k)` on the tame kernel
@@ -191,11 +190,10 @@ theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffin
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.restriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ
         tameKernel.transfer k h (W⁄k').toAffine.isFunctionField
-          (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-            (constantCompositum_functionField_eq_top k' W)) =
+          (ramificationIdx_functionFieldBaseChange W) =
       (tameKernelGaloisRepresentation k' W).norm := by
   rw [tameKernel.restriction_comp_transfer, tameKernelGaloisRepresentation_def,
-    Representation.norm_comp_mulEquiv]
+    MulEquiv.toMonoidHom_eq_coe, Representation.norm_comp_mulEquiv]
 
 /-- **Transfer followed by restriction** modulo constants and torsion is the norm of the action of
 `Gal(k'/k)`, for every list `l` that generates `k'(W)` over `k(W)`. -/
@@ -204,12 +202,12 @@ theorem tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.quotientRestriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ
         tameKernel.quotientTransfer h (W⁄k').toAffine.isFunctionField
-          (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-            (constantCompositum_functionField_eq_top k' W))
+          (ramificationIdx_functionFieldBaseChange W)
           W.toAffine.isIntegrallyClosedIn_functionField =
       (tameKernelQuotientGaloisRepresentation k' W).norm := by
   rw [tameKernel.quotientRestriction_comp_quotientTransfer,
-    tameKernelQuotientGaloisRepresentation_def, Representation.norm_comp_mulEquiv]
+    tameKernelQuotientGaloisRepresentation_def, MulEquiv.toMonoidHom_eq_coe,
+    Representation.norm_comp_mulEquiv]
 
 variable (R : Type*) [CommRing R] (hR : IsUnit (finrank k k' : R))
 
@@ -222,8 +220,7 @@ noncomputable def tameKernelGaloisDescent :
       ((tameKernelGaloisRepresentation k' W).baseChange R).invariants :=
   (tameKernel.galoisDescent k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField
     (W⁄k').toAffine.isFunctionField
-    (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-      (constantCompositum_functionField_eq_top k' W)) R
+    (ramificationIdx_functionFieldBaseChange W) R
     (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
         rw [tameKernelGaloisRepresentation_def, Representation.baseChange_comp,
@@ -247,8 +244,7 @@ theorem finrank_nsmul_tameKernelGaloisDescent_symm_apply {l : List (W⁄k').toAf
     (y : ((tameKernelGaloisRepresentation k' W).baseChange R).invariants) :
     finrank k k' • (tameKernelGaloisDescent k' W R hR).symm y =
       (tameKernel.transfer k h (W⁄k').toAffine.isFunctionField
-        (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-          (constantCompositum_functionField_eq_top k' W))).baseChange R
+        (ramificationIdx_functionFieldBaseChange W)).baseChange R
             (y : R ⊗[ℤ] tameKernel k' (W⁄k').toAffine.FunctionField) := by
   rw [← finrank_functionFieldBaseChange k' W, tameKernelGaloisDescent, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply, tameKernel.finrank_nsmul_galoisDescent_symm_apply h,
@@ -264,8 +260,7 @@ noncomputable def tameKernelQuotientGaloisDescent :
       ((tameKernelQuotientGaloisRepresentation k' W).baseChange R).invariants :=
   (tameKernel.quotientGaloisDescent W.toAffine.FunctionField (W⁄k').toAffine.FunctionField
     (W⁄k').toAffine.isFunctionField
-    (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-      (constantCompositum_functionField_eq_top k' W))
+    (ramificationIdx_functionFieldBaseChange W)
     W.toAffine.isIntegrallyClosedIn_functionField R
     (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
@@ -293,8 +288,7 @@ theorem finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply
     (y : ((tameKernelQuotientGaloisRepresentation k' W).baseChange R).invariants) :
     finrank k k' • (tameKernelQuotientGaloisDescent k' W R hR).symm y =
       (tameKernel.quotientTransfer h (W⁄k').toAffine.isFunctionField
-        (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
-          (constantCompositum_functionField_eq_top k' W))
+        (ramificationIdx_functionFieldBaseChange W)
         W.toAffine.isIntegrallyClosedIn_functionField).baseChange R
           (y : R ⊗[ℤ] (tameKernel k' (W⁄k').toAffine.FunctionField ⧸
             tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField)) := by

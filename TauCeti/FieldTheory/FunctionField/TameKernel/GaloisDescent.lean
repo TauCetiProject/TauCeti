@@ -94,8 +94,8 @@ theorem _root_.TauCeti.towerTransfer_mem_tameKernel (h : adjoin F {b | b ∈ l} 
     {y : MilnorK.degree F' 2} (hy : y ∈ tameKernel k' F') :
     MilnorK.towerTransfer h 2 y ∈ tameKernel k F := by
   -- It suffices that the restriction to `F'` is tame, and that is the sum over the Galois group.
-  rw [← degreeMap_algebraMap_mem_tameKernel_iff hF' hunr, ← LinearMap.comp_apply,
-    MilnorK.degreeMap_algebraMap_comp_towerTransfer, Representation.norm, LinearMap.sum_apply]
+  rw [← degreeMap_algebraMap_mem_tameKernel_iff hF' hunr,
+    MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum]
   exact sum_mem fun σ _ ↦ by
     simpa using (galoisRepresentation k k' F F' σ ⟨y, hy⟩).property
 
@@ -127,11 +127,9 @@ theorem transfer_comp_restriction :
 theorem restriction_comp_transfer :
     restriction k k' F F' ∘ₗ transfer k h hF' hunr = (galoisRepresentation k k' F F').norm := by
   refine LinearMap.ext fun y ↦ Subtype.ext ?_
-  have := LinearMap.congr_fun (MilnorK.degreeMap_algebraMap_comp_towerTransfer h 2) y
-  simp only [LinearMap.comp_apply, Representation.norm, LinearMap.sum_apply,
-    MilnorK.degreeRepresentation_apply] at this
   simp only [LinearMap.comp_apply, coe_restriction_apply, coe_transfer_apply, Representation.norm,
-    LinearMap.sum_apply, AddSubgroup.val_finsetSum, coe_galoisRepresentation_apply, this]
+    LinearMap.sum_apply, AddSubgroup.val_finsetSum, coe_galoisRepresentation_apply,
+    MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum]
 
 variable (k k' F F')
 
@@ -199,8 +197,9 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
     (hunr : ∀ P' : Place k' F', P'.ramificationIdx F = 1) (hex : IsIntegrallyClosedIn k F)
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
     transfer k h hF' hunr x ∈ constantsSupTorsion k F := by
-  obtain ⟨_, _⟩ :=
-    finiteDimensional_and_isGalois_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have := isSeparable_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
+  have : IsGalois k k' := ⟨⟩
+  have := finiteDimensional_constants_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
   have h₀ : adjoin k {b | b ∈ S.toList} = ⊤ := by simpa using hS
   let f := restrictRestrictAlgEquivMapHom k k' F F'
@@ -210,17 +209,13 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
     hx (coe_transfer_apply h hF' hunr x)
   -- It suffices to compare the restrictions to `F'`, which are sums of conjugates of `y`.
   refine MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero (E := F') ?_
-  have h₁ := LinearMap.congr_fun (MilnorK.degreeMap_algebraMap_comp_towerTransfer h 2)
-    (MilnorK.degreeMap (algebraMap k' F') 2 y)
-  have h₂ := LinearMap.congr_fun (MilnorK.degreeMap_algebraMap_comp_towerTransfer h₀ 2) y
-  simp only [LinearMap.comp_apply, Representation.norm, LinearMap.sum_apply,
-    MilnorK.degreeRepresentation_apply] at h₁ h₂
   -- `Gal(F'/F)` maps onto `Gal(k'/k)`, so each conjugate of `y` occurs `#ker f` times.
   have hsum := f.sum_comp_of_surjective
     (restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn hex) fun τ ↦
       MilnorK.degreeMap (algebraMap k' F') 2 (MilnorK.degreeMap (τ : k' →+* k') 2 y)
   simp only [f, MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom] at hsum
-  rw [map_sub, sub_eq_zero, h₁, hsum, ← map_sum, ← h₂,
+  rw [map_sub, sub_eq_zero, MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum, hsum, ← map_sum,
+    ← MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum h₀,
     MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, map_nsmul, map_nsmul,
     MilnorK.degreeMap_algebraMap_degreeMap_algebraMap]
 

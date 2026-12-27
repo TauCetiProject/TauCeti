@@ -25,7 +25,8 @@ side does not involve `l`.
 
 ## Main results
 
-* `TauCeti.MilnorK.degreeMap_algebraMap_comp_towerTransfer`: `res ∘ N_l = Σ_σ σ`.
+* `TauCeti.MilnorK.degreeMap_algebraMap_comp_towerTransfer`: `res ∘ N_l = Σ_σ σ`, with the pointwise
+  form `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum`.
 
 ## References
 
@@ -44,15 +45,22 @@ namespace TauCeti.MilnorK
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E] [IsGalois F E]
   {l : List E}
 
+/-- **Transfer followed by restriction**, pointwise: `res (N_l x) = Σ_σ σ x`, the sum over the group
+of a finite Galois extension. -/
+theorem degreeMap_algebraMap_towerTransfer_eq_sum (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ)
+    (x : degree E n) : degreeMap (algebraMap F E) n (towerTransfer h n x) =
+      ∑ σ : E ≃ₐ[F] E, degreeMap (σ : E →+* E) n x := by
+  rw [degreeMap_algebraMap_towerTransfer_of_splits h (fun y ↦ Normal.splits inferInstance y),
+    Algebra.IsSeparable.finInsepDegree_eq, one_smul, ← (algEquivEquivAlgHom F E).toEquiv.sum_comp]
+  -- `algEquivEquivAlgHom` does not change the underlying ring homomorphism.
+  rfl
+
 /-- **Transfer followed by restriction**: `res ∘ N_l = Σ_σ σ`, the sum over the group of a finite
 Galois extension. -/
 theorem degreeMap_algebraMap_comp_towerTransfer (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) :
     degreeMap (algebraMap F E) n ∘ₗ towerTransfer h n = (degreeRepresentation F E n).norm := by
   ext x : 1
-  rw [LinearMap.comp_apply, degreeMap_algebraMap_towerTransfer_of_splits h
-    (fun y ↦ Normal.splits inferInstance y), Algebra.IsSeparable.finInsepDegree_eq, one_smul,
-    Representation.norm, LinearMap.sum_apply, ← (algEquivEquivAlgHom F E).toEquiv.sum_comp]
-  -- `algEquivEquivAlgHom` does not change the underlying ring homomorphism.
-  exact Finset.sum_congr rfl fun σ _ ↦ (degreeRepresentation_apply σ x).symm
+  simp only [LinearMap.comp_apply, degreeMap_algebraMap_towerTransfer_eq_sum, Representation.norm,
+    LinearMap.sum_apply, degreeRepresentation_apply]
 
 end TauCeti.MilnorK

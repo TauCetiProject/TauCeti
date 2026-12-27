@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 
 /-!
 # Weierstrass function fields under constant field extension
@@ -35,6 +37,8 @@ available for Weierstrass curves.
 * `WeierstrassCurve.finiteDimensional_functionFieldBaseChange` and
   `WeierstrassCurve.isGalois_functionFieldBaseChange`: `k'(W) / k(W)` is finite, respectively
   Galois, if `k' / k` is.
+* `WeierstrassCurve.ramificationIdx_functionFieldBaseChange`: every place of `k'(W)` is unramified
+  over `k(W)` if `k' / k` is separable.
 -/
 
 public section
@@ -111,5 +115,14 @@ theorem isGalois_functionFieldBaseChange [IsGalois k k'] :
     IsGalois W.toAffine.FunctionField (W⁄k').toAffine.FunctionField :=
   have := isScalarTower_functionFieldBaseChangeAlgebra k' W
   isGalois_of_constantCompositum_eq_top (k := k) (constantCompositum_functionField_eq_top k' W)
+
+variable {k'} in
+/-- **Every place of `k'(W)` is unramified over `k(W)`** if `k' / k` is separable. -/
+theorem ramificationIdx_functionFieldBaseChange [Algebra.IsSeparable k k']
+    (P' : Place k' (W⁄k').toAffine.FunctionField) :
+    P'.ramificationIdx W.toAffine.FunctionField = 1 :=
+  have := isScalarTower_functionFieldBaseChangeAlgebra k' W
+  Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+    (constantCompositum_functionField_eq_top k' W) P'
 
 end WeierstrassCurve

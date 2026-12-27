@@ -44,7 +44,6 @@ inverse `tr / |G|`.
   times the class of `x`.
 * `Representation.Coinvariants.ker_le_ker_norm`: the norm vanishes on the coinvariant kernel.
 * `Representation.norm_apply_of_mem_invariants`: the norm is `|G|` on the invariants.
-* `Representation.norm_comp_mulEquiv`: the norm does not change along an isomorphism of groups.
 * `Representation.norm_baseChange`: the norm commutes with extension of scalars.
 * `Representation.card_nsmul_invariantsEquivOfTransfer_symm_apply`: the inverse of
   `Representation.invariantsEquivOfTransfer` is `tr / |G|`.
@@ -97,14 +96,9 @@ theorem norm_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
     ρ.norm v = Nat.card G • v := by
   simp [norm, (mem_invariants ρ v).1 hv, Nat.card_eq_fintype_card]
 
-/-- The norm does not change along an isomorphism of groups. -/
-theorem norm_comp_mulEquiv {k G H V : Type*} [Semiring k] [Group G] [Fintype G] [Group H]
-    [Fintype H] [AddCommMonoid V] [Module k V] (ρ : Representation k G V) (e : H ≃* G) :
-    norm (ρ.comp e.toMonoidHom) = ρ.norm := by
-  simpa [norm] using e.toEquiv.sum_comp (ρ ·)
-
 /-- **The norm commutes with extension of scalars.** -/
-theorem norm_baseChange (A : Type*) [CommRing A] [Algebra k A] :
+theorem norm_baseChange {k G V : Type*} [CommSemiring k] [Group G] [Fintype G] [AddCommMonoid V]
+    [Module k V] (ρ : Representation k G V) (A : Type*) [Semiring A] [Algebra k A] :
     (ρ.baseChange A).norm = ρ.norm.baseChange A := by
   simp [norm, baseChange_apply, ← LinearMap.baseChangeHom_apply]
 

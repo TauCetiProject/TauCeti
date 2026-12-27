@@ -8,8 +8,10 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
 public import TauCeti.RingTheory.MilnorK.Galois
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
+import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # The tame kernel along an extension of function fields
@@ -166,12 +168,13 @@ noncomputable def restriction [Algebra.IsIntegral F F'] :
 `k'` integral over a subfield `k` of `F`. An automorphism need not fix `k'`. -/
 noncomputable def galoisRepresentation [Algebra.IsIntegral k k'] :
     Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F') :=
-  -- By definition `AddSubgroup.toIntSubmodule` does not change the elements of a subgroup.
-  (MilnorK.degreeRepresentation F F' 2).subrepresentation (tameKernel k' F').toIntSubmodule
+  ((MilnorK.degreeRepresentation F F' 2).subrepresentation (tameKernel k' F').toIntSubmodule
     fun σ x hx ↦ by
       have hσ : (σ.restrictScalars k : F' →+* F') = σ := by ext; simp
-      rw [Submodule.mem_comap, MilnorK.degreeRepresentation_apply, ← hσ]
-      exact (degreeMap_mem_tameKernel_iff_of_isIntegral (σ.restrictScalars k)).2 hx
+      rw [Submodule.mem_comap, MilnorK.degreeRepresentation_apply, ← hσ,
+        AddSubgroup.mem_toIntSubmodule]
+      exact (degreeMap_mem_tameKernel_iff_of_isIntegral (σ.restrictScalars k)).2
+        (AddSubgroup.mem_toIntSubmodule.1 hx)).transport (tameKernel k' F').toIntSubmoduleEquiv
 
 variable {k F F'}
 
@@ -187,8 +190,8 @@ variable (k) in
 theorem coe_galoisRepresentation_apply [Algebra.IsIntegral k k'] (σ : F' ≃ₐ[F] F')
     (x : tameKernel k' F') :
     (galoisRepresentation k k' F F' σ x : MilnorK.degree F' 2) =
-      MilnorK.degreeMap (σ : F' →+* F') 2 x :=
-  MilnorK.degreeRepresentation_apply σ x.val
+      MilnorK.degreeMap (σ : F' →+* F') 2 x := by
+  simp [galoisRepresentation]
 
 /-- **Restriction has Galois invariant values.** -/
 theorem restriction_apply_mem_invariants [Algebra.IsIntegral k k'] [Algebra.IsIntegral F F']
@@ -246,9 +249,11 @@ noncomputable def quotientRestriction [Algebra.IsIntegral F F'] :
 constants. -/
 noncomputable def quotientGaloisRepresentation [Normal k k'] :
     Representation ℤ (F' ≃ₐ[F] F') (tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
-  -- By definition the quotient by a subgroup is that by the corresponding `ℤ`-submodule.
-  (galoisRepresentation k k' F F').quotient (constantsSupTorsion k' F').toIntSubmodule
-    fun σ _ hx ↦ galoisRepresentation_apply_mem_constantsSupTorsion k σ hx
+  ((galoisRepresentation k k' F F').quotient (constantsSupTorsion k' F').toIntSubmodule
+    fun σ _ hx ↦ AddSubgroup.mem_toIntSubmodule.2 <|
+      galoisRepresentation_apply_mem_constantsSupTorsion k σ
+        (AddSubgroup.mem_toIntSubmodule.1 hx)).transport
+          (constantsSupTorsion k' F').quotientToIntSubmoduleEquiv
 
 variable {k F F'}
 
@@ -264,8 +269,8 @@ variable (k) in
 @[simp]
 theorem quotientGaloisRepresentation_mk [Normal k k'] (σ : F' ≃ₐ[F] F') (x : tameKernel k' F') :
     quotientGaloisRepresentation k k' F F' σ (x : tameKernel k' F' ⧸ constantsSupTorsion k' F') =
-      (galoisRepresentation k k' F F' σ x : tameKernel k' F' ⧸ constantsSupTorsion k' F') :=
-  (rfl)
+      (galoisRepresentation k k' F F' σ x : tameKernel k' F' ⧸ constantsSupTorsion k' F') := by
+  simp [quotientGaloisRepresentation]
 
 /-- **Restriction modulo constants and torsion has Galois invariant values.** -/
 theorem quotientRestriction_apply_mem_invariants [Normal k k'] [Algebra.IsIntegral F F']
