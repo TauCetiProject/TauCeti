@@ -123,6 +123,13 @@ theorem relEigenvalueFunction_add_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)
   rw [ddbarHermitianForm_add hφ contMDiff_const.contMDiffAt]
   simp
 
+/-- A real two-form `α` with `α(v, i v) ≥ 0` for every `v` has nonnegative relative eigenvalues. -/
+theorem relEigenvalueFunction_zero_nonneg (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    {α : RoughForm 𝓘(ℝ, E) X ℝ 2} {x : X} (hpos : ∀ v : E, 0 ≤ α x ![v, I • v])
+    (i : Fin (finrank ℂ E)) : 0 ≤ relEigenvalueFunction E κ α 0 x i := by
+  rw [relEigenvalueFunction_def, ddbarHermitianForm_zero]
+  exact relEigenvalueVector_nonneg _ (fun v ↦ by simpa [twoFormHermitianForm_def] using hpos v) i
+
 /-- **The complex Laplacian of a constant vanishes.** -/
 @[simp]
 theorem complexLaplacian_const (κ : SmoothTwoForm 𝓘(ℝ, E) X) (c : ℝ) (x : X) :
@@ -149,19 +156,6 @@ theorem Compatible.isRelEigenvalueVector_relEigenvalueFunction
       (relEigenvalueFunction E κ α φ x) :=
   isRelEigenvalueVector_relEigenvalueVector_of_exists
     (hκ.exists_isRelEigenvalueVector_ddbarHermitianForm hα hφ)
-
-/-- A (1,1)-form with nonnegative values on complex lines has nonnegative relative eigenvalues. -/
-theorem Compatible.relEigenvalueFunction_zero_nonneg
-    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v])
-    (hpos : ∀ v : E, 0 ≤ α x ![v, I • v]) (i : Fin (finrank ℂ E)) :
-    0 ≤ relEigenvalueFunction E κ α 0 x i := by
-  obtain ⟨b, hb⟩ := (isRelEigenvalueVector_def _ _ _).mp
-    (hκ.isRelEigenvalueVector_relEigenvalueFunction (φ := (0 : X → ℝ)) hα contMDiffAt_const)
-  have hdiag := congrArg Complex.re (hb i i).2
-  simp only [ddbarHermitianForm_zero, twoFormHermitianForm_def, ite_true] at hdiag
-  -- The real part of the scalar embedded in `ℂ` is that scalar.
-  change α x ![b i, I • b i] = relEigenvalueFunction E κ α 0 x i at hdiag
-  exact hdiag ▸ hpos (b i)
 
 /-- **Positive eigenvalues are positivity of the form.** Where `α` has type (1,1) and `φ` is `C²`,
 the eigenvalues `λ_κ[α + i ∂∂bar φ](x)` are all positive exactly when the Hermitian form

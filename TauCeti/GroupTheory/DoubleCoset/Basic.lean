@@ -29,12 +29,15 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
+* `DoubleCoset.mk_out_bijective`: the chosen representatives represent each double coset once.
 * `DoubleCoset.apply_out_mk`: a left `H`-invariant and right `K`-invariant function takes the
   same value at `g` and at the chosen representative of the double coset `H g K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
 * `DoubleCoset.mul_mem_doubleCoset_of_mem_right`: membership in `HaK` is closed under right
   multiplication by `K`, for an arbitrary set `H` and subsemigroup `K`.
+* `DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right`: so is membership in the `m`-fold product
+  `(HaK) ^ m`, for `m ≠ 0`.
 * `DoubleCoset.mem_doubleCoset_of_quotient_eq`: recognising `HxK` from an equation in `G ⧸ K`.
 * `DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne`, `DoubleCoset.exists_inv_mul_mul_mem_iff`,
   `DoubleCoset.nonempty_inv_mul_mul_mem_iff`,
@@ -147,6 +150,12 @@ theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
   classical
   simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
 
+/-- The chosen representatives `Quotient.out` of the double cosets `H \ G / K` represent each double
+coset exactly once. -/
+theorem mk_out_bijective (H K : Subgroup G) :
+    Function.Bijective fun q : Quotient (H : Set G) (K : Set G) ↦ mk H K q.out := by
+  simpa only [out_eq'] using! Function.bijective_id
+
 /-- A function invariant under left multiplication by `H` and right multiplication by `K` takes
 the same value at `g` and at the chosen representative of the double coset `H g K`. -/
 theorem apply_out_mk {H K : Subgroup G} {X : Type*} {f : G → X}
@@ -172,6 +181,17 @@ theorem mul_mem_doubleCoset_of_mem_right {M S : Type*} [Semigroup M] [SetLike S 
     (hb : b ∈ K) : z * b ∈ doubleCoset a H (K : Set M) := by
   obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp hz
   exact mem_doubleCoset.mpr ⟨x, hx, y * b, mul_mem hy hb, by simp only [mul_assoc]⟩
+
+/-- **Membership in a power of a double coset is closed under right multiplication** by the right
+subsemigroup: if `m ≠ 0`, `z ∈ (HaK) ^ m` and `b ∈ K`, then `z * b ∈ (HaK) ^ m`. -/
+theorem mul_mem_doubleCoset_pow_of_mem_right {M S : Type*} [Monoid M] [SetLike S M]
+    [MulMemClass S M] {H : Set M} {K : S} {a z b : M} {m : ℕ} (hm : m ≠ 0)
+    (hz : z ∈ doubleCoset a H (K : Set M) ^ m) (hb : b ∈ K) :
+    z * b ∈ doubleCoset a H (K : Set M) ^ m := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [Nat.succ_eq_add_one, pow_succ] at hz ⊢
+  obtain ⟨x, hx, y, hy, rfl⟩ := hz
+  exact ⟨x, hx, y * b, mul_mem_doubleCoset_of_mem_right hy hb, (mul_assoc x y b).symm⟩
 
 /-- **Translating an inverse along a left coset.** If `w` and `x` lie in the same left coset of
 `H`, then `x⁻¹ d` belongs to the double coset `H g K` if and only if `w⁻¹ d` does. -/

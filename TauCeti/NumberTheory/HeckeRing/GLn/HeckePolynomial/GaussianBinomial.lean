@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 
 /-!
@@ -32,12 +33,8 @@ theorem reflect_glnHeckePolynomial_gaussianBinomial {A : Type*} [CommRing A] (q 
       ∏ i ∈ range n, (1 + C q ^ i * -(C c * X)) := by
     rw [qPochhammer_def]
     exact prod_congr rfl fun _ _ ↦ by ring
-  rw [hprod, prod_one_add_pow_mul_eq_sum_gaussianBinomial, glnHeckePolynomial_def, Finset.sum_range]
-  have hrefsum (f : Fin (n + 1) → A[X]) :
-      (∑ i, f i).reflect n = ∑ i, (f i).reflect n := by
-    ext i
-    simp only [coeff_reflect, finsetSum_coeff]
-  rw [hrefsum]
+  rw [hprod, prod_one_add_pow_mul_eq_sum_gaussianBinomial, glnHeckePolynomial_def, Finset.sum_range,
+    reflect_sum]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [reflect_C_mul_X_pow, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self k.is_le,
     ← map_gaussianBinomial (C : A →+* A[X]), neg_eq_neg_one_mul (C c * X), mul_pow, mul_pow]

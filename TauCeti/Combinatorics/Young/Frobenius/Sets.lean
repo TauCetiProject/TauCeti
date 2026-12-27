@@ -39,6 +39,8 @@ of naturals of equal cardinality.
 
 * `YoungDiagram.frobeniusArms_eq_image_armLength`, `YoungDiagram.frobeniusLegs_eq_image_legLength`:
   the sets are the values of the arm and leg lengths of the diagonal cells.
+* `YoungDiagram.frobeniusCoordinates_eq_zip`: the Frobenius coordinates as a list pair the
+  elements of the two sets, each in decreasing order.
 * `YoungDiagram.card_frobeniusArms`, `YoungDiagram.card_frobeniusLegs`: both sets have `r`
   elements.
 * `YoungDiagram.card_eq_sum_frobeniusArms_add_sum_frobeniusLegs`: the size of a diagram.
@@ -115,6 +117,25 @@ theorem toFinset_map_snd_frobeniusCoordinates (μ : YoungDiagram) :
   rw [frobeniusLegs_eq_image_legLength]
   ext t
   simp [mem_frobeniusCoordinates]
+
+/-- The first coordinates of the Frobenius list are the Frobenius arms in decreasing order. -/
+theorem map_fst_frobeniusCoordinates (μ : YoungDiagram) :
+    μ.frobeniusCoordinates.map Prod.fst = μ.frobeniusArms.sort (· ≥ ·) := by
+  rw [← toFinset_map_fst_frobeniusCoordinates,
+    μ.sortedGT_map_fst_frobeniusCoordinates.sort_toFinset]
+
+/-- The second coordinates of the Frobenius list are the Frobenius legs in decreasing order. -/
+theorem map_snd_frobeniusCoordinates (μ : YoungDiagram) :
+    μ.frobeniusCoordinates.map Prod.snd = μ.frobeniusLegs.sort (· ≥ ·) := by
+  rw [← toFinset_map_snd_frobeniusCoordinates,
+    μ.sortedGT_map_snd_frobeniusCoordinates.sort_toFinset]
+
+/-- **The Frobenius coordinates as a list** pair the arms and the legs, each in decreasing
+order. -/
+theorem frobeniusCoordinates_eq_zip (μ : YoungDiagram) :
+    μ.frobeniusCoordinates =
+      (μ.frobeniusArms.sort (· ≥ ·)).zip (μ.frobeniusLegs.sort (· ≥ ·)) :=
+  List.zip_of_prod μ.map_fst_frobeniusCoordinates μ.map_snd_frobeniusCoordinates
 
 /-- A number is a Frobenius leg of `μ` if it is `colLen j - j - 1` for a column `j` meeting the
 diagonal inside `μ`. -/

@@ -122,11 +122,10 @@ variable [FiniteDimensional ℝ E] [SigmaCompactSpace M] {σ : SmoothTwoForm I M
   [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
 
 /-- **The time reversal preserves vertical Chern numbers.** The vertical Chern number of `(V, σ_v)`
-on the image in `Y_{φ⁻¹}` of a map `u` of the torus into `Y_φ` under the time reversal is the
+on the image in `Y_{φ⁻¹}` of a map `u` of the square into `Y_φ` under the time reversal is the
 vertical Chern number of `u`. -/
 theorem verticalTorusChernNumber_comp_symmMap
-    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) :
     verticalTorusChernNumber (SmoothForm.mpullback_symm_eq_of_mpullback_eq hσ) h G
         ((⟨symmMap φ, continuous_symmMap φ⟩ : C(SmoothMappingTorus φ,
           SmoothMappingTorus φ.symm)).comp u) =
@@ -137,7 +136,8 @@ theorem verticalTorusChernNumber_comp_symmMap
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G ((contMDiff_symmMap φ).of_le (by simp))
     (isContMDiffDistribution_ker_mfderiv_proj φ.symm (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h) (mfderiv_symmMap_mem_ker_mfderiv_proj φ)
-    (fun z v hv w hw ↦ eval₂_fiberForm_mfderiv_symmMap hσ z v hv w hw) u hR hT
+    (fun z v hv w hw ↦ eval₂_fiberForm_mfderiv_symmMap hσ z v hv w hw) u
+    fun hu ↦ ⟨fun t ↦ symmMap_injective φ (hu.1 t), fun s ↦ symmMap_injective φ (hu.2 s)⟩
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [FiniteDimensional ℝ E]
   [SigmaCompactSpace M] in
@@ -183,11 +183,6 @@ theorem chernTransgression_symm_ofMul_map_symmHomeomorph
   induction a using Quotient.inductionOn with | h p =>
   set T := freeLoopTorusCube (GenLoop.map (seamedPathLoop φ) rfl p :
     SingularCube C(Circle, SmoothMappingTorus φ) 1)
-  have hR (t : unitInterval) : T.comp squareReflect ![1, t] = T.comp squareReflect ![0, t] := by
-    simp [T]
-  have hT (s : unitInterval) : T.comp squareReflect ![s, 1] = T.comp squareReflect ![s, 0] := by
-    simpa [T] using (freeLoopTorusCube_top _ (unitInterval.symm s)).trans
-      (freeLoopTorusCube_bottom _ (unitInterval.symm s)).symm
   -- Both transgressions are vertical Chern numbers of swept tori, related by the time reversal
   -- and the reflection of the square. The steps are terms rather than rewrites: the reversed loop
   -- is a loop of `φ⁻¹⁻¹`-seamed paths, which `chernTransgression (φ := φ.symm)` reads as
@@ -203,7 +198,7 @@ theorem chernTransgression_symm_ofMul_map_symmHomeomorph
             SmoothMappingTorus φ.symm)).comp (T.comp squareReflect)) :=
         congrArg _ (freeLoopTorusCube_map_symmHomeomorph p)
     _ = verticalTorusChernNumber hσ h G (T.comp squareReflect) :=
-        verticalTorusChernNumber_comp_symmMap hσ h G _ hR hT
+        verticalTorusChernNumber_comp_symmMap hσ h G _
     _ = -verticalTorusChernNumber hσ h G T := by
         rw [verticalTorusChernNumber_def, verticalTorusChernNumber_def,
           SmoothTwoForm.restrictTorusChernNumber_comp_squareReflect]

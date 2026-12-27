@@ -28,9 +28,6 @@ the opposite writhe, and its normalized Kauffman bracket is that of the crossing
 
 * `TauCeti.BasedOrientedGaussCode.toOrientedPDCode_mirror`: the PD-code of the mirror of a Gauss
   code is the reflection of the plane of its PD-code.
-* `TauCeti.BasedOrientedGaussCode.isPlanar_toOrientedPDCode_mirror` and
-  `TauCeti.BasedOrientedGaussCode.normalizedKauffmanBracket_toOrientedPDCode_mirror`: its
-  planarity and its normalized Kauffman bracket.
 
 ## References
 
@@ -65,7 +62,9 @@ theorem crossingOutgoing_mirror (D : BasedOrientedGaussCode n) (c : Fin n) (slot
     simp only [crossingOutgoing_def, sign_mirror, h, neg_neg, hne, ↓reduceIte] <;>
     revert slot <;> decide
 
-/-- **The PD-code of a mirrored Gauss code is the reflection of the plane of its PD-code.** -/
+/-- **The PD-code of a mirrored Gauss code is the reflection of the plane of its PD-code.**
+Its normalized Kauffman bracket equals that of the crossing change of the original PD-code,
+although the two codes differ as soon as there is a crossing. -/
 @[simp]
 theorem toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
     D.mirror.toOrientedPDCode = D.toOrientedPDCode.reflectPlane := by
@@ -87,20 +86,6 @@ theorem toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
     obtain ⟨⟨i, outgoing⟩, rfl⟩ := (visitHalfEdgeEquiv n).surjective h
     simp
   · simp
-
-/-- The PD-code of a mirrored Gauss code is planar exactly when the PD-code of the original is. -/
-theorem isPlanar_toOrientedPDCode_mirror (D : BasedOrientedGaussCode n) :
-    D.mirror.toOrientedPDCode.IsPlanar ↔ D.toOrientedPDCode.IsPlanar := by
-  simp
-
-/-- The PD-code of a mirrored Gauss code has the normalized Kauffman bracket of the crossing
-change of the PD-code of the original, although the two codes differ as soon as there is a
-crossing. -/
-theorem normalizedKauffmanBracket_toOrientedPDCode_mirror {R : Type*} [CommRing R]
-    (D : BasedOrientedGaussCode n) (a : Rˣ) :
-    D.mirror.toOrientedPDCode.normalizedKauffmanBracket a =
-      D.toOrientedPDCode.mirror.normalizedKauffmanBracket a := by
-  simp
 
 end BasedOrientedGaussCode
 

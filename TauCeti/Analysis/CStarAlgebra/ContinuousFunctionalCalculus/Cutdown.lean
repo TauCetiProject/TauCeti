@@ -28,9 +28,15 @@ calculus: `cfcₙ (fun t ↦ g t * t * g t) a = cfcₙ g a * a * cfcₙ g a`
 For a positive `x`, `ε ≥ 0` and a cut-off `k` with `|k| ≤ 1` that vanishes on `(-∞, ε]` and equals
 `1` on `[2ε, ∞)`, the element `w = c x c - ε c²` with `c = cfcₙ k x` is positive and lies within
 `2ε` of `x`, and `‖c c‖ ≤ 1` (`TauCeti.cfcₙ_mul_mul_sub_smul_mul_spec`).
+
+For a positive element `b` of a unital C⋆-algebra and `δ > 0`, there is an element `0 ≤ g ≤ 1` with
+`1 ≤ g + δ⁻¹ b`, so that `g` is close to `1` where `b` is small, and `‖g b g‖ ≤ δ`
+(`TauCeti.exists_one_le_add_inv_smul_and_norm_mul_mul_le`).
 -/
 
 public section
+
+open scoped NNReal
 
 namespace TauCeti
 
@@ -156,5 +162,30 @@ theorem cfcₙ_mul_mul_sub_smul_mul_spec {x : A} (hx : 0 ≤ x) {ε : ℝ} (hε 
     refine norm_cfcₙ_le fun t ht ↦ ?_
     rw [Real.norm_eq_abs, abs_mul]
     nlinarith [abs_nonneg (k t), hk1 t ht]
+
+/-- For `0 ≤ b` and `0 < δ`, an element `0 ≤ g ≤ 1` that is close to `1` where `b` is small and
+cuts `b` down to norm at most `δ`. -/
+theorem exists_one_le_add_inv_smul_and_norm_mul_mul_le {A : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {b : A} (hb : 0 ≤ b) {δ : ℝ≥0} (hδ : 0 < δ) :
+    ∃ g : A, 0 ≤ g ∧ ‖g‖ ≤ 1 ∧ 1 ≤ g + δ⁻¹ • b ∧ ‖g * b * g‖ ≤ δ := by
+  let f : ℝ≥0 → ℝ≥0 := fun t ↦ 1 - δ⁻¹ * t
+  refine ⟨cfc f b, cfc_nonneg_of_predicate, ?_, ?_, ?_⟩
+  · exact_mod_cast nnNorm_cfc_nnreal_le (f := f) (a := b) (c := 1) fun t _ ↦ tsub_le_self
+  · have h : cfc (fun _ : ℝ≥0 ↦ (1 : ℝ≥0)) b ≤ cfc (fun t ↦ f t + δ⁻¹ • t) b :=
+      cfc_mono (fun t _ ↦ by simpa [f] using le_tsub_add) (by fun_prop) (by fun_prop)
+    rwa [cfc_const_one ℝ≥0 b, cfc_add (a := b) f (fun t ↦ δ⁻¹ • t) (by fun_prop) (by fun_prop),
+      cfc_smul δ⁻¹ (fun t : ℝ≥0 ↦ t) b (by fun_prop), cfc_id' ℝ≥0 b] at h
+  · have h : cfc f b * b * cfc f b = cfc (fun t ↦ f t * t * f t) b := by
+      rw [cfc_mul (fun t ↦ f t * t) f b (by fun_prop) (by fun_prop),
+        cfc_mul f (fun t ↦ t) b (by fun_prop) (by fun_prop), cfc_id' ℝ≥0 b]
+    rw [h]
+    refine NNReal.coe_le_coe.mpr (nnNorm_cfc_nnreal_le fun t _ ↦ ?_)
+    rcases le_total t δ with ht | ht
+    · calc f t * t * f t ≤ 1 * δ * 1 := by gcongr <;> exact tsub_le_self
+        _ = δ := by simp
+    · have h₀ : f t = 0 := tsub_eq_zero_of_le (by
+        rw [← inv_mul_cancel₀ hδ.ne']
+        gcongr)
+      simp [h₀]
 
 end TauCeti

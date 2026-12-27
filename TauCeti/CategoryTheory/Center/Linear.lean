@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.CategoryTheory.Center.Linear
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.FunctorCategory
@@ -20,7 +20,8 @@ functor in the `R`-linear category `C ⥤ C`, so Mathlib makes it an `R`-module,
 commutative semiring `R` an `R`-algebra (`CategoryTheory.Linear.instAlgebraEnd`), in which `a : R`
 acts on every object as the scalar `a`. The lemmas `CatCenter.app_smul` and
 `CatCenter.algebraMap_app` evaluate scalar multiples and scalars on an object. The evaluation at an
-object is the homomorphism of algebras `CatCenter.appAlgHom`.
+object `X` is the homomorphism of algebras `CatCenter.appAlgHom` to `End X`. Its values are central,
+and `CatCenter.appCenterAlgHom` is the same evaluation with values in the centre of `End X`.
 
 Conversely, every preadditive category is linear over its centre. Mathlib's `CatCenter.smul_eq`
 uses postcomposition, whereas `Linear.ofRingMorphism` uses precomposition. We use naturality to
@@ -85,6 +86,28 @@ def appAlgHom (R : Type w) [CommSemiring R] [Linear R C] (X : C) : CatCenter C �
 theorem appAlgHom_asHom [CommSemiring R] [Linear R C] (X : C) (z : CatCenter C) :
     (appAlgHom R X z).asHom = z.app X :=
   ((evaluation C C).obj X).mapEndAlgHom_asHom R (𝟭 C) z
+
+section Center
+
+variable (R) [CommSemiring R] [Linear R C]
+
+/-- A central endomorphism acts on every object `X` by a central element of `End X`. -/
+theorem appAlgHom_mem_center (X : C) (z : CatCenter C) :
+    appAlgHom R X z ∈ Subalgebra.center R (End X) :=
+  Subalgebra.mem_center_iff.2 fun f ↦ End.ext <| by
+    simpa using (z.naturality f.asHom).symm
+
+/-- **Evaluation at an object `X`**, as a homomorphism of algebras from the centre of a linear
+category to the centre of the endomorphism algebra of `X`. -/
+def appCenterAlgHom (X : C) : CatCenter C →ₐ[R] Subalgebra.center R (End X) :=
+  (appAlgHom R X).codRestrict _ (appAlgHom_mem_center R X)
+
+@[simp]
+theorem coe_appCenterAlgHom_apply (X : C) (z : CatCenter C) :
+    (appCenterAlgHom R X z : End X) = appAlgHom R X z :=
+  (rfl)
+
+end Center
 
 end CatCenter
 

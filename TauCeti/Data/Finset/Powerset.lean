@@ -6,25 +6,40 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Prod
+import Mathlib.Data.Finset.Preimage
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
-# Counting subsets by intersection size
+# Counting subsets of a fixed size, and subsets of an image
 
 `Finset.card_filter_powersetCard_card_inter` counts the subsets of a fixed size meeting a
 marked set in exactly a prescribed number of points. Splitting a subset into its marked and
 unmarked parts gives the product of binomial coefficients used in sampling without replacement.
+`Finset.card_filter_powersetCard_succ_insert` counts the subsets of `insert a s` of a fixed size
+with a given property by splitting them according to whether they contain `a`.
 
 For `S ∈ powersetCard a U`, `Finset.card_sdiff_of_mem_powersetCard` computes the size of the
 complement `U \ S` when `#U = a + b`. A subset `S` of `U` meets the complement in `U` of any other
 set `T` with at most as many elements (`Finset.inter_sdiff_nonempty_of_card_le`); in particular
 `Finset.inter_sdiff_nonempty_of_mem_powersetCard` says that `S ∈ powersetCard a U` meets the
 complement in `U` of any other `T ∈ powersetCard a U`.
+
+`Finset.powerset_map` describes the subsets of the image of `s` under an embedding as the images of
+the subsets of `s`.
+
+`Finset.powersetCard_filter` describes the subsets of a fixed size of a filtered set: they are
+the subsets of that size of the whole set all of whose elements pass the filter.
 -/
 
 public section
 
 namespace Finset
+
+/-- The subsets of the image of `s` under an embedding are the images of the subsets of `s`. -/
+theorem powerset_map {α β : Type*} (f : α ↪ β) (s : Finset α) :
+    (s.map f).powerset = s.powerset.map (mapEmbedding f).toEmbedding := by
+  ext t
+  simp [subset_map_iff, eq_comm]
 
 variable {α : Type*} [DecidableEq α]
 
@@ -69,6 +84,15 @@ theorem card_filter_powersetCard_card_inter (s t : Finset α) {n k : ℕ} (hkn :
         grind [disjoint_left.mp hbt]
   simpa only [card_product, card_powersetCard] using hcard
 
+/-- For `a ∉ s`, the `n + 1`-element subsets of `insert a s` with a property `p` are the
+`n + 1`-element subsets of `s` with that property, together with the sets `insert a u` with that
+property for `u` an `n`-element subset of `s`. This is their count. -/
+theorem card_filter_powersetCard_succ_insert {s : Finset α} {a : α} (ha : a ∉ s) (n : ℕ)
+    (p : Finset α → Prop) [DecidablePred p] :
+    #{u ∈ (insert a s).powersetCard (n + 1) | p u} =
+      #{u ∈ s.powersetCard (n + 1) | p u} + #{u ∈ s.powersetCard n | p (insert a u)} := by
+  simp only [card_filter, sum_powersetCard_succ_insert ha]
+
 /-- The complement in a set `U` of `a + b` elements of an `a`-element subset has `b` elements. -/
 theorem card_sdiff_of_mem_powersetCard {U S : Finset α} {a b : ℕ} (hU : #U = a + b)
     (hS : S ∈ powersetCard a U) : #(U \ S) = b := by
@@ -89,5 +113,15 @@ theorem inter_sdiff_nonempty_of_mem_powersetCard {U S T : Finset α} {a : ℕ}
     (S ∩ (U \ T)).Nonempty := by
   rw [mem_powersetCard] at hS hT
   exact inter_sdiff_nonempty_of_card_le hS.1 (hT.2.trans hS.2.symm).le hST
+
+omit [DecidableEq α] in
+/-- The `n`-element subsets of `{a ∈ s | p a}` are the `n`-element subsets of `s` all of whose
+elements satisfy `p`. -/
+theorem powersetCard_filter (p : α → Prop) [DecidablePred p] (s : Finset α) (n : ℕ) :
+    (s.filter p).powersetCard n = {T ∈ s.powersetCard n | ∀ a ∈ T, p a} := by
+  ext T
+  simp only [mem_powersetCard, mem_filter, subset_iff]
+  exact ⟨fun h => ⟨⟨fun a ha => (h.1 ha).1, h.2⟩, fun a ha => (h.1 ha).2⟩,
+    fun h => ⟨fun a ha => ⟨h.1.1 ha, h.2 a ha⟩, h.1.2⟩⟩
 
 end Finset

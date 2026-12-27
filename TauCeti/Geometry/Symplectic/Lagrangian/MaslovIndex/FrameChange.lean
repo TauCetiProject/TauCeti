@@ -43,26 +43,24 @@ the paths moved by `Ψ (s t)` at time `t`, and from naturality under the single 
 
 **The loop law.** Moving only the first path by a loop `Φ` based at the identity shifts the index
 by twice the Maslov index of the loop (`TauCeti.SymplecticForm.maslovIndex`),
-`μ(Φ Λ, Λ') = μ(Λ, Λ') - 2 μ(Φ)`
+`μ(Φ Λ, Λ') = μ(Λ, Λ') + 2 μ(Φ)`
 (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`). For a loop based at `A`,
-the second path is moved by `A`: `μ(Φ Λ, A Λ') = μ(Λ, Λ') - 2 μ(Φ)`
+the second path is moved by `A`: `μ(Φ Λ, A Λ') = μ(Λ, Λ') + 2 μ(Φ)`
 (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_map`). This is the change of the
 boundary Maslov index of a bundle pair under a change of trivialization along a closed boundary
 component.
 
-The sign in the loop law is that of the conventions of `TauCeti.SymplecticForm.maslovIndex`, which
-reads loops in symplectic bases where `ω` has the matrix `Matrix.J`. On `ℂ` with the form
-`Im ⟪·, ·⟫`, the rotation loop `t ↦ e^{2π i t}` has Maslov index `-1` in these conventions
-(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_mul_two_pi_eq`), so the loop law gives
-`μ(e^{2π i t} ℝ, ℝ) = 2` for the line `ℝ` turning once around.
+For instance, on `ℂ` with the form `Im ⟪·, ·⟫` the rotation loop `t ↦ e^{2π i t}` has Maslov
+index `1` (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`), so the
+loop law gives `μ(e^{2π i t} ℝ, ℝ) = 2` for the line `ℝ` turning once around.
 
 The proof of the loop law reads the loop in Darboux coordinates `ℂⁿ`, as a loop of symplectic
 matrices. The polar deformation (`TauCeti.GLSymplectic.polarHomotopy`) contracts it, through
 loops based at the identity, to the loop of its orthogonal factors, which are complex-linear
 unitary maps `W t`. Along this homotopy neither side of the law changes. For a loop of unitary
 matrices `μ(W Λ, Λ') - μ(Λ, Λ')` is twice the winding number of `det W`
-(`Matrix.UnitaryGroup.pairMaslovIndex_mul_left`), and the Maslov index of the loop is minus that
-winding number (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_neg_degree`).
+(`Matrix.UnitaryGroup.pairMaslovIndex_mul_left`), and the Maslov index of the loop is that
+winding number (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_degree`).
 
 ## Main declarations
 
@@ -361,7 +359,7 @@ private theorem pairMaslovIndex_mapPath_left_euclideanSpace
     (Φ : Path (1 : EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n) 1)
     (hΦ : ∀ t u v, imInnerSymplecticForm _ (Φ t u) (Φ t v) = imInnerSymplecticForm _ u v) :
     (Λ.mapPath Φ Φ.continuous hΦ).pairMaslovIndex Λ' =
-      Λ.pairMaslovIndex Λ' - 2 * (imInnerSymplecticForm _).maslovIndex Φ hΦ := by
+      Λ.pairMaslovIndex Λ' + 2 * (imInnerSymplecticForm _).maslovIndex Φ hΦ := by
   classical
   -- Deform `Φ` to a loop `g` of unitary matrices `W t`; neither side changes along the way.
   obtain ⟨W, F, hF, hF₀, hF0, hF1, hFW⟩ := exists_homotopy_unitary Φ hΦ
@@ -385,19 +383,17 @@ private theorem pairMaslovIndex_mapPath_left_euclideanSpace
       (fun s ↦ Homotopy.refl_apply (Λ₀ := Λ') (s, 0))
       fun s ↦ Homotopy.refl_apply (Λ₀ := Λ') (s, 1)
   rw [hpair, pairMaslovIndex_mapPath_left_of_unitary Λ Λ' hg (W := W) hFW, hμ,
-    maslovIndex_imInnerSymplecticForm_eq_neg_degree g hg (W := W) hFW]
-  push_cast
-  ring
+    maslovIndex_imInnerSymplecticForm_eq_degree g hg (W := W) hFW]
 
 end EuclideanSpace
 
 /-- **The loop law.** Moving the first of two paths of Lagrangian subspaces by a loop `Φ` of linear
 maps preserving `ω`, based at the identity, changes the Robbin–Salamon index by twice the Maslov
-index of the loop: `μ(Φ Λ, Λ') = μ(Λ, Λ') - 2 μ(Φ)`. -/
+index of the loop: `μ(Φ Λ, Λ') = μ(Λ, Λ') + 2 μ(Φ)`. -/
 theorem pairMaslovIndex_mapPath_left (Λ Λ' : ω.LagrangianPath) (Φ : Path (1 : V →L[ℝ] V) 1)
     (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v) :
     (Λ.mapPath Φ Φ.continuous hΦ).pairMaslovIndex Λ' =
-      Λ.pairMaslovIndex Λ' - 2 * ω.maslovIndex Φ hΦ := by
+      Λ.pairMaslovIndex Λ' + 2 * ω.maslovIndex Φ hΦ := by
   -- Read everything in Darboux coordinates `e : V ≃ ℂᵐ`, where `Φ` becomes `e ∘ Φ ∘ e⁻¹`.
   obtain ⟨m, e₀, he₀⟩ := exists_isSymplectomorphism_euclideanSpace ω
   let e := e₀.toContinuousLinearEquiv
@@ -426,13 +422,13 @@ theorem pairMaslovIndex_mapPath_left (Λ Λ' : ω.LagrangianPath) (Φ : Path (1 
 /-- **The loop law, at any base point.** Moving the first of two paths of Lagrangian subspaces by a
 loop `Φ` of linear maps preserving `ω` based at `A`, and the second by the linear
 symplectomorphism `A`, changes the Robbin–Salamon index by twice the Maslov index of the loop:
-`μ(Φ Λ, A Λ') = μ(Λ, Λ') - 2 μ(Φ)`. -/
+`μ(Φ Λ, A Λ') = μ(Λ, Λ') + 2 μ(Φ)`. -/
 theorem pairMaslovIndex_mapPath_map (Λ Λ' : ω.LagrangianPath) {A : V →L[ℝ] V}
     (Φ : Path A A) (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v) :
     (Λ.mapPath Φ Φ.continuous hΦ).pairMaslovIndex
         (Λ'.map (ω.equivOfMapEq A (by simpa using hΦ 0))
           (ω.isSymplectomorphism_equivOfMapEq _ (by simpa using hΦ 0))) =
-      Λ.pairMaslovIndex Λ' - 2 * ω.maslovIndex Φ hΦ := by
+      Λ.pairMaslovIndex Λ' + 2 * ω.maslovIndex Φ hΦ := by
   -- Write `Φ = A ∘ (A⁻¹ ∘ Φ)`, where `A⁻¹ ∘ Φ` is a loop based at the identity.
   have hA₀ : ∀ u v, ω (A u) (A v) = ω u v := by simpa using hΦ 0
   let a := ω.equivOfMapEq A hA₀

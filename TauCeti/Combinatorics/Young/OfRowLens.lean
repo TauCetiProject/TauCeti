@@ -38,6 +38,8 @@ are matched against weight data for `GL n`.
   reads them off at every index from a function on `ℕ` vanishing from `n` on.
 * `YoungDiagram.exists_rowLen_eq`: every weakly decreasing `g : ℕ → ℕ` that reaches zero gives the
   row lengths of a Young diagram.
+* `YoungDiagram.existsUnique_rowLen_zero_eq_and_dropRows_one_eq`: any row at least as long as those
+  of a diagram can be put on top of it, in exactly one way.
 * `YoungDiagram.colLen_zero_ofRowLensFin_le` and
   `YoungDiagram.ofRowLensFin_rowLen`: `ofRowLensFin` lands in the diagrams with at most
   `n` rows, and is there inverse to reading off the first `n` row lengths.
@@ -86,6 +88,21 @@ theorem exists_rowLen_eq {g : ℕ → ℕ} (hg : Antitone g) (hn : g n = 0) :
     ∃ μ : _root_.YoungDiagram, ∀ i, μ.rowLen i = g i :=
   ⟨ofRowLensFin (fun i : Fin n => g i) fun _ _ h => hg h,
     rowLen_ofRowLensFin_of_eq_zero_of_le _ fun _ hi => Nat.le_zero.mp ((hg hi).trans_eq hn)⟩
+
+/-- **A Young diagram is its first row on top of the rest.** Above a diagram `μ` whose rows have
+length at most `c` there is exactly one way to place a first row of length `c`. -/
+theorem existsUnique_rowLen_zero_eq_and_dropRows_one_eq {μ : _root_.YoungDiagram} {c : ℕ}
+    (h : μ.rowLen 0 ≤ c) : ∃! ν : _root_.YoungDiagram, ν.rowLen 0 = c ∧ ν.dropRows 1 = μ := by
+  have hanti : Antitone fun i ↦ Nat.casesOn (motive := fun _ ↦ ℕ) i c μ.rowLen :=
+    antitone_nat_of_succ_le fun i ↦ by
+      cases i with
+      | zero => exact h
+      | succ i => exact μ.rowLen_anti _ _ i.le_succ
+  obtain ⟨ν, hν⟩ := exists_rowLen_eq (n := μ.colLen 0 + 1) hanti (rowLen_eq_zero_iff.mpr le_rfl)
+  have hνμ : ν.dropRows 1 = μ := rowLen_injective (funext fun i ↦ by
+    rw [rowLen_dropRows, Nat.add_comm, hν])
+  exact ⟨ν, ⟨hν 0, hνμ⟩, fun ρ ⟨hρ, hρμ⟩ ↦
+    eq_of_rowLen_zero_eq_of_dropRows_one_eq (hρ.trans (hν 0).symm) (hρμ.trans hνμ.symm)⟩
 
 /-- `ofRowLensFin f hf` has at most `n` rows. -/
 theorem colLen_zero_ofRowLensFin_le (f : Fin n → ℕ) (hf : Antitone f) :

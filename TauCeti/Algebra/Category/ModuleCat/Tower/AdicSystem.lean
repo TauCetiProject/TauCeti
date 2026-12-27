@@ -33,6 +33,9 @@ reassembles a compatible system of finite modules over the truncations `A ⧸ I^
 ring into a single finite `A`-module; it is the algebraic input for coherent modules on formal
 schemes. Neither noetherianity of `A` nor finite generation of `I` is needed.
 
+The kernel, quotient and morphism results only require precompleteness of the source limit.
+In the finite case above, apply `IsPrecomplete.of_finite` to `finite_lim`.
+
 ## Main definitions
 
 * `TauCeti.ModuleTower.IsAdicSystem`: the tower is an `I`-adic system.
@@ -325,15 +328,9 @@ lemma finitePresentation_levelModule (n : ℕ) :
 
 end QuotientLevels
 
-variable [IsPrecomplete I A] [Module.Finite A (F.obj (op 0))]
+section Finite
 
-/-- **The kernel of `lim Mₙ → Mₙ` is `I^{n+1} lim Mₙ`** for an `I`-adic system over an
-`I`-adically precomplete ring with `M₀` finite (EGA I, Ch. 0, 7.2.9). -/
-theorem ker_limπ (n : ℕ) : LinearMap.ker (F.limπ n) = I ^ (n + 1) • ⊤ := by
-  obtain ⟨k, φ, hφ⟩ := hF.exists_fin_surjective_limπ_zero_comp
-  refine le_antisymm (fun z hz ↦ ?_) (hF.pow_smul_top_le_ker _)
-  obtain ⟨a, ha, rfl⟩ := hF.exists_mem_pow_smul_top_eq (hF.surjective_limπ_comp hφ) hz
-  exact Submodule.smul_top_le_comap_smul_top _ φ ha
+variable [IsPrecomplete I A] [Module.Finite A (F.obj (op 0))]
 
 /-- **The limit of an `I`-adic system with `M₀` finite is a finite module** over an `I`-adically
 precomplete ring (EGA I, Ch. 0, 7.2.9). -/
@@ -341,8 +338,20 @@ theorem finite_lim : Module.Finite A F.lim := by
   obtain ⟨k, φ, hφ⟩ := hF.exists_fin_surjective_limπ_zero_comp
   exact Module.Finite.of_surjective φ (hF.surjective_of_surjective_limπ_zero_comp hφ)
 
-/-- **`lim Mₙ ⧸ I^{n+1} lim Mₙ ≃ Mₙ`** for an `I`-adic system over an `I`-adically precomplete ring
-with `M₀` finite (EGA I, Ch. 0, 7.2.9), induced by the projection `lim Mₙ → Mₙ`. -/
+end Finite
+
+variable [IsPrecomplete I F.lim]
+
+/-- The kernel of the projection `lim Mₙ → Mₙ` is `I^{n+1} lim Mₙ` when the limit is
+`I`-adically precomplete (compare EGA I, Ch. 0, 7.2.9). -/
+theorem ker_limπ (n : ℕ) : LinearMap.ker (F.limπ n) = I ^ (n + 1) • ⊤ := by
+  refine le_antisymm (fun z hz ↦ ?_) (hF.pow_smul_top_le_ker _)
+  obtain ⟨a, ha, he⟩ := hF.exists_mem_pow_smul_top_eq (φ := LinearMap.id)
+    (fun m ↦ F.limπ_surjective hF.transition_surjective m) hz
+  rwa [← he, LinearMap.id_apply]
+
+/-- For an adic system with precomplete limit, the projection induces
+`lim Mₙ ⧸ I^{n+1} lim Mₙ ≃ Mₙ` (compare EGA I, Ch. 0, 7.2.9). -/
 noncomputable def limQuotientEquiv (n : ℕ) :
     (F.lim ⧸ I ^ (n + 1) • (⊤ : Submodule A F.lim)) ≃ₗ[A] F.obj (op n) :=
   (Submodule.quotEquivOfEq _ _ (hF.ker_limπ n).symm).trans
@@ -401,7 +410,7 @@ private theorem ofLimHomApp_coe (n : ℕ) (x : F.lim) :
       Submodule.liftQ_apply]
 
 /-- The morphism of `I`-adic systems induced by a linear map `φ : lim Mₙ → lim Nₙ` of their limits,
-over an `I`-adically precomplete ring with `M₀` finite (EGA I, Ch. 0, 7.2.10). It is the inverse of
+when the source limit is precomplete (compare EGA I, Ch. 0, 7.2.10). It is the inverse of
 `ModuleTower.limMap`, see `ModuleTower.IsAdicSystem.limMapEquiv`. -/
 noncomputable def ofLimHom : F ⟶ G :=
   NatTrans.ofOpSequence (fun n ↦ ModuleCat.ofHom (hF.ofLimHomApp hG φ n)) fun n ↦ by
@@ -427,10 +436,10 @@ theorem limMap_ofLimHom : limMap (hF.ofLimHom hG φ) = φ := by
 theorem ofLimHom_limMap (f : F ⟶ G) : hF.ofLimHom hG (limMap f) = f :=
   (limMap_inj hF.transition_surjective).1 (hF.limMap_ofLimHom hG _)
 
-/-- **Morphisms of `I`-adic systems are the linear maps of their limits** (EGA I, Ch. 0, 7.2.10):
-over an `I`-adically precomplete ring, if `M₀` is finite, then `f ↦ lim f` is a bijection from
-morphisms of towers `(Mₙ) ⟶ (Nₙ)` to linear maps `lim Mₙ → lim Nₙ`, for every `I`-adic system
-`(Nₙ)`. It is additive. -/
+/-- **Morphisms of `I`-adic systems are the linear maps of their limits**.
+If the source limit is precomplete, then `f ↦ lim f` is an additive bijection from morphisms
+of towers `(Mₙ) ⟶ (Nₙ)` to linear maps `lim Mₙ → lim Nₙ` for every `I`-adic system `(Nₙ)`
+(compare EGA I, Ch. 0, 7.2.10, for `A` precomplete and `M₀` finite). -/
 noncomputable def limMapEquiv : (F ⟶ G) ≃+ (F.lim →ₗ[A] G.lim) where
   toFun := limMap
   invFun := hF.ofLimHom hG

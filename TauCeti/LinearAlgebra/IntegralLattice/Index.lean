@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 
 /-!
@@ -21,10 +20,8 @@ det(L) = det(M) · [M : L]²,      disc(L) = disc(M) · [M : L]².
 Nondegeneracy is not needed: in the degenerate case both determinants vanish and the equalities
 are `0 = 0`.
 
-Extending carrier bases of the two lattices to bases of the ambient rational space, the index is
-the absolute determinant of the change-of-basis matrix by `AddSubgroup.relIndex_eq_abs_det`,
-while the Gram determinants differ by the square of that same determinant because a bilinear
-form's matrix transforms by congruence.
+This is the index formula for Gram determinants of bilinear forms,
+`LinearMap.BilinForm.gramDet_comp_eq_relIndex_sq_mul`, applied to bases of the two carriers.
 
 ## Main results
 
@@ -59,31 +56,16 @@ theorem determinant_eq_mul_relIndex_sq (L M : IntegralLattice V) (hform : L.form
     (hle : L.carrier ≤ M.carrier) :
     L.determinant =
       M.determinant * (L.carrier.toAddSubgroup.relIndex M.carrier.toAddSubgroup : ℤ) ^ 2 := by
-  classical
-  let bM : Basis (Module.Free.ChooseBasisIndex ℤ M) ℤ M := Module.Free.chooseBasis ℤ M
-  let eM := bM.extendOfIsFullLattice ℚ
-  let σ := (Module.Free.chooseBasis ℤ L).extendOfIsFullLattice ℚ |>.indexEquiv eM
-  let bL : Basis (Module.Free.ChooseBasisIndex ℤ M) ℤ L :=
-    (Module.Free.chooseBasis ℤ L).reindex σ
-  let eL := bL.extendOfIsFullLattice ℚ
-  have hidx : ((L.carrier.toAddSubgroup.relIndex M.carrier.toAddSubgroup : ℕ) : ℚ)
-      = |eM.det eL| :=
-    AddSubgroup.relIndex_eq_abs_det _ _ ((Submodule.toAddSubgroup_le _ _).mpr hle) eL eM
-      bL.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
-      bM.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
-  have hmat : (eM.toMatrix eL)ᵀ * LinearMap.BilinForm.toMatrix eM L.form * eM.toMatrix eL
-      = LinearMap.BilinForm.toMatrix eL L.form :=
-    LinearMap.BilinForm.toMatrix_mul_basis_toMatrix (b := eM) eL L.form
-  have hdetL : (L.determinant : ℚ) = Matrix.det (LinearMap.BilinForm.toMatrix eL L.form) := by
-    rw [L.determinant_eq_gramDet bL, L.intCast_gramDet bL]
-  have hdetM : (M.determinant : ℚ) = Matrix.det (LinearMap.BilinForm.toMatrix eM L.form) := by
-    rw [M.determinant_eq_gramDet bM, M.intCast_gramDet bM, hform]
+  -- Index a basis of `L` by the index type of a basis of `M`.
+  let bM := Module.Free.chooseBasis ℤ M
+  let bL := (Module.Free.chooseBasis ℤ L).reindex <|
+    ((Module.Free.chooseBasis ℤ L).extendOfIsFullLattice ℚ).indexEquiv (bM.extendOfIsFullLattice ℚ)
   apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [hdetL, ← hmat, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, ← hdetM,
-    ← Basis.det_apply, hidx]
-  rw [sq_abs]
-  ring
+  push_cast [L.determinant_eq_gramDet bL, M.determinant_eq_gramDet bM,
+    intCast_gramDet_eq_form_gramDet, hform]
+  rw [mul_comm]
+  simpa only [Function.comp_def, Submodule.subtype_apply, Submodule.coe_inclusion] using
+    M.form.gramDet_comp_eq_relIndex_sq_mul M.carrier.subtype hle bL bM
 
 /-- **The discriminant of a full sublattice scales by the square of the index.** -/
 theorem discriminant_eq_mul_relIndex_sq (L M : IntegralLattice V) (hform : L.form = M.form)

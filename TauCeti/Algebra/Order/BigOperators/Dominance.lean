@@ -70,6 +70,9 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.dominates_iff_forall_prefixSum_le`: dominance compares prefix sums of every length.
 * `TauCeti.dominates_of_forall_prefixSum_le_of_lt`: for antitone vectors with the same total,
   dominance need only be tested at the lengths at which the first vector drops strictly.
+* `TauCeti.dominates_intCast_iff`, `TauCeti.dominates_natCast_iff`: casting integer or natural
+  vectors to an ordered ring preserves and reflects dominance.
+* `TauCeti.Dominates.of_comp_perm`: a vector is dominated by `g` if its antitone rearrangement is.
 * `TauCeti.Dominates.neg_comp_rev`, `TauCeti.dominates_neg_comp_rev_iff`: dominance is preserved
   by reversing the coordinates and changing their signs, and this operation is an involution.
 * `TauCeti.dominates_iff_exists_nonneg_sub_eq_sum`, `TauCeti.dominates_iff_exists_nat_sub_eq_sum`:
@@ -161,6 +164,20 @@ theorem dominates_iff_forall_prefixSum_le [AddCommMonoid M] [LE M] {a g : Fin n 
       simpa only [prefixSum_of_le hk.le, Fin.castLE_rfl, id] using h n le_rfl
   · simpa only [prefixSum_eq_sum_castLE hk] using h k
 
+/-- Casting integer vectors, for instance to `ℚ`, preserves and reflects dominance. -/
+@[simp, norm_cast]
+theorem dominates_intCast_iff [AddCommGroupWithOne M] [PartialOrder M] [AddLeftMono M]
+    [ZeroLEOneClass M] [CharZero M] {a g : Fin n → ℤ} :
+    Dominates (fun i ↦ (a i : M)) (fun i ↦ (g i : M)) ↔ Dominates a g := by
+  simp only [dominates_def, ← Int.cast_sum, Int.cast_inj, Int.cast_le]
+
+/-- Casting vectors of natural numbers, for instance to `ℤ`, preserves and reflects dominance. -/
+@[simp, norm_cast]
+theorem dominates_natCast_iff [AddCommMonoidWithOne M] [PartialOrder M] [AddLeftMono M]
+    [ZeroLEOneClass M] [CharZero M] {a g : Fin n → ℕ} :
+    Dominates (fun i ↦ (a i : M)) (fun i ↦ (g i : M)) ↔ Dominates a g := by
+  simp only [dominates_def, ← Nat.cast_sum, Nat.cast_inj, Nat.cast_le]
+
 /-- **Dominance can be tested at break points.** Let `a` and `g` be antitone with the same total.
 Then `a ≼ g` as soon as the prefix sums of `a` are at most those of `g` at every length `m` at
 which `a` drops strictly, that is, `a j < a i` for all `i < m ≤ j`. -/
@@ -212,6 +229,18 @@ theorem dominates_iff_eq_fin_one [AddCommMonoid M] [Preorder M] {a g : Fin 1 →
     Dominates a g ↔ a = g := by
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ Dominates.refl a⟩
   simpa only [Fin.sum_univ_one, Fin.fin_one_eq_zero i] using h.1.symm
+
+/-- Rearranging a vector into decreasing order does not decrease its prefix sums. So a vector is
+dominated by `g` if its decreasing rearrangement is. The converse fails: `(0, 2)` is dominated by
+`(1, 1)`, but `(2, 0)` is not. -/
+theorem Dominates.of_comp_perm [AddCommMonoid M] [Preorder M] [IsOrderedAddMonoid M]
+    {a g : Fin n → M} {τ : Equiv.Perm (Fin n)} (hτ : Antitone (a ∘ τ)) (h : Dominates (a ∘ τ) g) :
+    Dominates a g := by
+  rw [dominates_iff_forall_prefixSum_le] at h ⊢
+  refine ⟨h.1.trans (Equiv.sum_comp τ a), fun k ↦ le_trans ?_ (h.2 k)⟩
+  have hk := hτ.sum_le_prefixSum ((univ.filter fun i : Fin n ↦ i.val < k).map τ.symm.toEmbedding)
+  rw [card_map, Fin.card_filter_val_lt, min_comm, prefixSum_min] at hk
+  simpa [sum_map, prefixSum_def] using hk
 
 /-- On vectors of length two, dominance compares the totals and the first coordinates. -/
 theorem dominates_iff_fin_two [AddCommMonoid M] [LE M] [@Std.Refl M (· ≤ ·)] {a g : Fin 2 → M} :

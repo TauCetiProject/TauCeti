@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Stability.CoefficientSystem
 
 /-!

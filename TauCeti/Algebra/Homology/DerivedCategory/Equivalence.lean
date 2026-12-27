@@ -30,7 +30,9 @@ variable {A : Type u₁} [Category.{v₁} A] [Abelian A] [HasDerivedCategory.{w�
   {B : Type u₂} [Category.{v₂} B] [Abelian B] [HasDerivedCategory.{w₂} B]
   (e : A ≌ B) [e.functor.Additive]
 
-/-- An additive equivalence of abelian categories acts termwise on the derived categories. -/
+/-- An additive equivalence of abelian categories acts termwise on the derived categories. It is
+exposed so that its functor and inverse are the termwise derived actions by definition. -/
+@[expose]
 noncomputable def mapDerivedCategory : DerivedCategory A ≌ DerivedCategory B :=
   Equivalence.mk e.functor.mapDerivedCategory e.inverse.mapDerivedCategory
     ((Functor.mapDerivedCategoryIdIso A).symm ≪≫ NatIso.mapDerivedCategory e.unitIso ≪≫
@@ -47,6 +49,17 @@ lemma mapDerivedCategory_functor :
 @[simp]
 lemma mapDerivedCategory_inverse :
     e.mapDerivedCategory.inverse = e.inverse.mapDerivedCategory := (rfl)
+
+/-- The counit of the induced equivalence is the derived image of the original counit, between the
+comparisons of derived functors for a composite and for the identity. -/
+lemma mapDerivedCategory_counitIso :
+    e.mapDerivedCategory.counitIso =
+      Functor.mapDerivedCategoryCompIso e.inverse e.functor ≪≫
+        NatIso.mapDerivedCategory e.counitIso ≪≫ Functor.mapDerivedCategoryIdIso B := by
+  ext1
+  change (Functor.mapDerivedCategoryCompIso e.inverse e.functor ≪≫
+    NatIso.mapDerivedCategoryToId e.counitIso).hom = _
+  simp only [Iso.trans_hom, NatIso.mapDerivedCategoryToId_hom, NatIso.mapDerivedCategory_hom]
 
 noncomputable instance : e.mapDerivedCategory.functor.CommShift ℤ :=
   inferInstanceAs (e.functor.mapDerivedCategory.CommShift ℤ)

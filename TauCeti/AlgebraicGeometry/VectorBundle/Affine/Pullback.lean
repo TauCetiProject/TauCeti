@@ -6,18 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
+public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Base change of finite locally free sheaves on affine schemes
 
 Global sections of a pulled-back bundle identify with extension of scalars of its global
-sections.
+sections. In particular a basis of the extended module trivializes the pulled-back bundle.
+
+Every bundle on the spectrum of a local ring is trivial. So if a bundle on `X` is a pullback along
+`f : X ⟶ Y`, it is trivial on the base change of `f` to the spectrum of a local ring, and in
+particular on the fibres of `f` (`exists_iso_free_of_mem_essImage_pullback`).
 -/
 
 public noncomputable section
 
 open CategoryTheory AlgebraicGeometry
-open scoped ChangeOfRings
+open scoped ChangeOfRings TensorProduct
 
 universe u
 
@@ -71,5 +77,40 @@ lemma moduleSpecΓPullbackFiniteLocallyFreeIso_inv_app {R S : CommRingCat.{u}} (
         (f.moduleSpecΓPullbackIso E.obj).inv := by
   rw [← Iso.app_inv, moduleSpecΓPullbackFiniteLocallyFreeIso_app, Iso.trans_inv,
     Functor.mapIso_inv, eqToIso.inv]
+
+/-- A basis over `S` of `S ⊗[R] Γ(E)`, for an `R`-algebra `S`, identifies the pullback of a finite
+locally free sheaf `E` on `Spec R` to `Spec S` with a free sheaf. -/
+def pullbackSpecMapIsoFreeOfBasis {R : CommRingCat.{u}} (S : Type u) [CommRing S]
+    [Algebra R S] (E : FiniteLocallyFreeSheaf (Spec R)) {I : Type u} [Finite I]
+    (b : Module.Basis I S (S ⊗[R] moduleSpecΓFunctor.obj E.obj)) :
+    (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj E ≅ free _ I :=
+  let φ := CommRingCat.ofHom (algebraMap R S)
+  isoFreeOfBasis _ (b.map ((moduleSpecΓFunctor.obj E.obj).extendScalarsAlgebraMapIso.symm ≪≫
+    (moduleSpecΓPullbackFiniteLocallyFreeIso φ).app E).toLinearEquiv)
+
+/-- `pullbackSpecMapIsoFreeOfBasis` is `isoFreeOfBasis` for the basis of the global sections of the
+pullback which corresponds to `b` under the base change comparison
+`moduleSpecΓPullbackFiniteLocallyFreeIso`. -/
+lemma pullbackSpecMapIsoFreeOfBasis_def {R : CommRingCat.{u}} (S : Type u) [CommRing S]
+    [Algebra R S] (E : FiniteLocallyFreeSheaf (Spec R)) {I : Type u} [Finite I]
+    (b : Module.Basis I S (S ⊗[R] moduleSpecΓFunctor.obj E.obj)) :
+    pullbackSpecMapIsoFreeOfBasis S E b =
+      isoFreeOfBasis ((pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj E)
+        (b.map ((moduleSpecΓFunctor.obj E.obj).extendScalarsAlgebraMapIso.symm ≪≫
+          (moduleSpecΓPullbackFiniteLocallyFreeIso
+            (CommRingCat.ofHom (algebraMap R S))).app E).toLinearEquiv) :=
+  (rfl)
+
+/-- **A bundle which descends is trivial on the fibres.** If a finite locally free sheaf `E` on `X`
+is a pullback along `f : X ⟶ Y`, it becomes free on every scheme `T` over `X` whose map to `Y`
+factors through the spectrum of a local ring. This applies to the fibres of `f`, the local ring
+then being a field, and to the base change of `f` to the local ring of `Y` at a point. -/
+theorem exists_iso_free_of_mem_essImage_pullback {X Y : Scheme.{u}} {f : X ⟶ Y}
+    {E : FiniteLocallyFreeSheaf X} (hE : (pullback f).essImage E)
+    {R : CommRingCat.{u}} [IsLocalRing R] {T : Scheme.{u}} {g' : T ⟶ X} {t : T ⟶ Spec R}
+    {g : Spec R ⟶ Y} (sq : CommSq g' t f g) :
+    ∃ n : ℕ, Nonempty ((pullback g').obj E ≅ free T (ULift.{u} (Fin n))) := by
+  obtain ⟨F, ⟨e⟩⟩ := mem_essImage_pullback_of_commSq sq hE
+  exact ⟨_, ⟨e.symm ≪≫ (pullback t).mapIso (isoFreeOfIsLocalRing F rfl) ≪≫ pullbackFreeIso t _⟩⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

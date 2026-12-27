@@ -112,7 +112,8 @@ theorem ddbarForm_eq_mextDeriv_twistedDifferential
   have hsymm := hhC.isSymmSndFDerivAt (by simp)
   have pair (v w : E) : ddbarForm E u x ![v, w] =
       mextDeriv ((ofComplexManifold E M).twistedDifferential u) x ![v, w] := by
-    have key := extDeriv_ofSubsingletonLIE_apply_pair hLd.differentiableAt v w
+    have key := extDeriv_ofSubsingletonLIE_apply_pair
+      (L := fun z ↦ negHalfCompI (fderiv ℝ h z)) z₀ v w
     rw [mextDeriv_eq_extDeriv_inChartAt, hev.extDeriv_eq]
     refine Eq.trans ?_ key.symm
     rw [ddbarForm_apply_vecCons, manifoldLeviForm_def, hz₀, im_leviForm_apply, im_leviForm_apply,

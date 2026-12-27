@@ -37,6 +37,7 @@ lower bound. We prove the dynamic programming principle and that `v` is bounded 
   `|v(t, x) - v(s, x)| ≤ (M_L + C M_f) (s - t)` with `C = (K_L (T - s) + K_g) e^(K_f (T - s))`.
 * `TauCeti.ControlProblem.valueFunction_bounded_lipschitz`: `v` is bounded and Lipschitz on
   `[0, T] × ℝⁿ`.
+* `TauCeti.ControlProblem.continuousOn_valueFunction`: `v` is continuous on `[0, T] × ℝⁿ`.
 
 ## Provenance
 
@@ -344,5 +345,20 @@ theorem valueFunction_bounded_lipschitz (hP : P.Assumptions) :
       gcongr
       exacts [le_max_left _ _, le_max_right _ _]
     _ = max (ML + Cx * Mf) Cx * (|t - s| + ‖x - y‖) := by ring
+
+/-- Under the standing assumptions the value function is continuous on `[0, T] × ℝⁿ`. -/
+theorem continuousOn_valueFunction (hP : P.Assumptions) :
+    ContinuousOn (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ P.valueFunction z.1 z.2)
+      (Icc 0 P.T ×ˢ univ) := by
+  obtain ⟨-, L, hL⟩ := P.valueFunction_bounded_lipschitz hP
+  refine (LipschitzOnWith.of_dist_le_mul (K := (2 * L).toNNReal) fun z hz z' hz' ↦ ?_).continuousOn
+  have hd : |z.1 - z'.1| + ‖z.2 - z'.2‖ ≤ 2 * dist z z' := by
+    rw [Prod.dist_eq, Real.dist_eq, dist_eq_norm]
+    linarith [le_max_left |z.1 - z'.1| ‖z.2 - z'.2‖, le_max_right |z.1 - z'.1| ‖z.2 - z'.2‖]
+  have hX : 0 ≤ |z.1 - z'.1| + ‖z.2 - z'.2‖ := by positivity
+  rw [Real.dist_eq, Real.coe_toNNReal']
+  linarith [hL z.1 hz.1 z'.1 hz'.1 z.2 z'.2,
+    mul_nonneg (sub_nonneg.2 (le_max_left (2 * L) 0)) hX,
+    mul_nonneg (le_max_right (2 * L) 0) (sub_nonneg.2 hd)]
 
 end TauCeti.ControlProblem
