@@ -50,6 +50,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   spectra over `Spec R`.
 * `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`: an algebra equivalence
   identifies an affine base change over its new base.
+* `TauCeti.AlgebraicGeometry.isPullback_SpecMap_of_algEquiv`: an isomorphism `T ⊗[R] B ≃ₐ[T] C`
+  exhibits `Spec C` as the base change of `Spec B`.
 * `CategoryTheory.IsPullback.exists_split`: a scheme split over a commutative ring stays split
   after affine base change, with the same finite index type.
 * `TauCeti.AlgebraicGeometry.exists_isPullback_of_algEquiv_tensorProduct`: an affine scheme over
@@ -182,6 +184,25 @@ theorem pullbackSpecIsoOfAlgEquiv_hom_left (R B T C : Type u)
       (pullbackSymmetry (Spec.algebraMap R B) (Spec.algebraMap R T)).hom ≫
         (pullbackSpecIso R T B).hom ≫ Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
   (rfl)
+
+/-- An isomorphism `e : T ⊗[R] B ≃ₐ[T] C` of `T`-algebras exhibits `Spec C` as the base change of
+`Spec B` along `Spec T ⟶ Spec R`, with projection to `Spec B` given by `b ↦ e (1 ⊗ b)`. -/
+theorem isPullback_SpecMap_of_algEquiv {R B T C : Type u} [CommRing R] [CommRing B] [CommRing T]
+    [CommRing C] [Algebra R B] [Algebra R T] [Algebra T C] (e : T ⊗[R] B ≃ₐ[T] C) :
+    IsPullback (Spec.map (CommRingCat.ofHom (e.toAlgHom.toRingHom.comp
+        (Algebra.TensorProduct.includeRight : B →ₐ[R] T ⊗[R] B).toRingHom)))
+      (Spec.algebraMap T C) (Spec.algebraMap R B) (Spec.algebraMap R T) := by
+  have : IsIso (CommRingCat.ofHom e.toAlgHom.toRingHom) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 e.bijective
+  -- Paste the isomorphism `Spec e` over `Spec T` with the cartesian square of the tensor product.
+  have he : IsPullback (Spec.map (CommRingCat.ofHom e.toAlgHom.toRingHom)) (Spec.algebraMap T C)
+      (Spec.algebraMap T (T ⊗[R] B)) (𝟙 _) :=
+    .of_horiz_isIso ⟨by
+      rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) e.toAlgHom.comp_algebraMap⟩
+  have h := he.paste_horiz (isPullback_SpecMap_of_isPushout _ _ _ _
+    (CommRingCat.isPushout_tensorProduct R T B)).flip
+  rwa [Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp] at h
 
 /-- If `V` is affine over `Spec S` and `Γ(V, ⊤) ≅ S ⊗[R] A` as `S`-algebras, then `V` is the base
 change of `Spec A` along `Spec S ⟶ Spec R`. -/
