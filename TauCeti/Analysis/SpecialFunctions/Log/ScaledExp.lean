@@ -18,8 +18,11 @@ excludes every `R ≤ 0`.
 Above an explicit natural-number cutoff, half the exponential decay absorbs a constant
 prefactor and bounds the scaled exponential by a natural power.
 
+A logarithm in the exponent is itself a scale: `exp (-(log x + c))` is `exp (-c) / x`.
+
 ## Main results
 
+* `Real.exp_neg_log_add`: for `0 < x`, `exp (-(log x + c)) = exp (-c) / x`.
 * `Real.mul_exp_le_iff_log_add_le_log`: for `0 < a`,
   `a * exp s ≤ R ↔ 0 < R ∧ log a + s ≤ log R`.
 -/
@@ -27,6 +30,10 @@ prefactor and bounds the scaled exponential by a natural power.
 public section
 
 namespace Real
+
+/-- For `0 < x`, the exponential decay at `log x + c` is the decay at `c` divided by `x`. -/
+theorem exp_neg_log_add {x : ℝ} (hx : 0 < x) (c : ℝ) : exp (-(log x + c)) = exp (-c) / x := by
+  rw [neg_add_rev, exp_add, exp_neg (log x), exp_log hx, div_eq_mul_inv]
 
 /-- For `a > 0`, a scaled exponential bound `a * exp s ≤ R` is equivalent to `0 < R` together
 with the linearized logarithmic inequality `log a + s ≤ log R`. The positivity conjunct cannot
