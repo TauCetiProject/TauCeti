@@ -14,8 +14,11 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 /-!
 # Algebraic restriction of a real Weil homomorphism
 
-Use the semidirect product model of the Galois form of an L-group. The
-commutative Hopf algebra `H` represents its dual group over the base `k`.
+Use the semidirect product model of the Galois form of an L-group.
+The formulas only use the convolution group of algebra maps from a Hopf
+algebra to ℂ and hold even for noncommutative Hopf algebras over a
+commutative semiring. In the application `H` is the commutative coordinate
+ring of the dual group over `k`.
 A morphism from the complexification of the Deligne torus to the complex
 dual group extends the restriction to ℂˣ if its values at `(z, star z)`
 agree with the Weil homomorphism under the canonical inclusion. In
@@ -35,7 +38,7 @@ open scoped SemidirectProduct TensorProduct
 
 namespace TauCeti.Langlands
 
-variable {k H Γ : Type*} [CommRing k] [Algebra k ℂ] [CommRing H] [HopfAlgebra k H]
+variable {k H Γ : Type*} [CommSemiring k] [Algebra k ℂ] [Semiring H] [HopfAlgebra k H]
   [Group Γ] (μ : Γ →* MulAut (WithConv (H →ₐ[k] ℂ)))
 
 /-- View a complex point of the base-changed dual group in the semidirect product
@@ -62,8 +65,8 @@ theorem complexDualInclusion_injective : Function.Injective (complexDualInclusio
 variable {μ} (f : ℂ ⊗[k] H →ₐc[ℂ] LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ)
   (r : WeilGroupReal →* WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ)
 
-/-- The algebraic group morphism represented by `f` extends the restriction
-of `r` to the identity component of the real Weil group. -/
+/-- On complex points `f` gives the restriction of `r` to the identity
+component of the real Weil group. -/
 def ExtendsRealRestriction : Prop :=
   ∀ z : ℂˣ, r (includeComplex z) = complexDualInclusion μ (pairPointsHom ℂ f (z, star z))
 
@@ -94,10 +97,10 @@ theorem ExtendsRealRestriction.apply_includeComplex_realPointsMulEquiv
   rw [DeligneTorus.complexSplitting_real]
   exact h _
 
-/-- Transport through a homomorphism that acts on the dual groups by the
-algebraic group morphism represented by `g`. -/
+/-- Transport the restriction equation through a homomorphism whose action
+on the first factor is induced by the bialgebra morphism `g`. -/
 theorem ExtendsRealRestriction.map (h : ExtendsRealRestriction f r)
-    {H' Γ' : Type*} [CommRing H'] [HopfAlgebra k H'] [Group Γ']
+    {H' Γ' : Type*} [Semiring H'] [HopfAlgebra k H'] [Group Γ']
     {μ' : Γ' →* MulAut (WithConv (H' →ₐ[k] ℂ))}
     (q : WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ →* WithConv (H' →ₐ[k] ℂ) ⋊[μ'] Γ')
     (g : ℂ ⊗[k] H' →ₐc[ℂ] ℂ ⊗[k] H)

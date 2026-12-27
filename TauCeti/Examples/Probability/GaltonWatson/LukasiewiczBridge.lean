@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.LukasiewiczBridge
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 
@@ -21,12 +22,21 @@ The Łukasiewicz bridge is the path of `n` independent offspring numbers conditi
   `TauCeti.Probability.eventually_abs_integral_stopAt_lukasiewiczPath_sub_le` are then `0` and `1`,
   so its hypothesis of span `1` is needed.
 * For geometric offspring of parameter `p ≠ 0`, any two words of length `n` and sum `n - 1` have the
-  same mass under the conditioned law.
+  same mass under the conditioned law. For `p = ½` the variance is `2`, and the path of the
+  conditioned letters divided by `√(2 n)` and stopped at a time `a < 1` converges to the Brownian
+  bridge stopped at `a`.
+* At a fixed time `a < 1`, the rescaled bridge converges in distribution to the centred Gaussian law
+  of variance `a (1 - a)`.
+* For `ν = ½ δ₀ + ½ δ₂`, of mean `1`, variance `1` and span `2`, the stopped bridges do not converge
+  in distribution to any random path, for any scales, since the conditioned law is the zero measure
+  for even `n`.
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory unitInterval
+open Filter MeasureTheory Measure ProbabilityTheory unitInterval
+open TauCeti.Examples.GaltonWatsonLocalLimit
+open scoped BoundedContinuousFunction Topology
 
 namespace TauCeti.Examples.LukasiewiczBridge
 
@@ -64,5 +74,50 @@ example {p : unitInterval} (hp : p ≠ 0) {n : ℕ} {x y : Fin n → ℕ} (hx : 
   simp only [cond_pi_real_singleton, Set.mem_ofPred_eq, hx, hy, ite_true,
     geometricMeasure_real_singleton hp, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
   rw [Nat.succ_injective (hx.trans hy.symm)]
+
+section Limit
+
+variable {ν : Measure ℕ} [IsProbabilityMeasure ν] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  {b : Ω → C(I, ℝ)}
+
+/-- For geometric offspring of parameter `½`, the scale of the Łukasiewicz bridge is `√(2 n)`. -/
+example (hb : IsBrownianBridge b P) {a : I} (ha : (a : ℝ) < 1) (F : C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, F (stopAt a (interpolate n fun j ↦
+        ((List.ofFn x).lukasiewiczPath j : ℝ) / √(2 * n)))
+          ∂(Measure.pi fun _ : Fin n ↦ geometricMeasure half)[|{x | ∑ i, x i + 1 = n}]) atTop
+      (𝓝 (∫ ω, F (stopAt a (b ω)) ∂P)) := by
+  simpa [variance_geometricMeasure_half] using
+    tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond offspringMean_geometricMeasure_half
+      (by simp [variance_geometricMeasure_half]) offspringSpan_geometricMeasure_half hb ha F
+
+/-- At a time `a < 1`, the rescaled Łukasiewicz bridge converges in distribution to the centred
+Gaussian law of variance `a (1 - a)`. -/
+example (hmean : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν])
+    (hspan : ν.offspringSpan = 1) {a : I} (ha : (a : ℝ) < 1) (G : ℝ →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, G (interpolate n (fun j ↦
+        ((List.ofFn x).lukasiewiczPath j : ℝ) / (√(Var[fun k : ℕ ↦ (k : ℝ); ν]) * √(n : ℝ))) a)
+          ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + 1 = n}]) atTop
+      (𝓝 (∫ y, G y ∂gaussianReal 0 (toNNReal a * toNNReal (σ a)))) := by
+  obtain ⟨Q, hQ⟩ := exists_isBrownianBridge
+  have hlaw := (hasLaw_eval_standardBrownianBridgeMeasure a).comp hQ.hasLaw
+  rw [← hlaw.integral_comp G.continuous.aestronglyMeasurable]
+  simpa using tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond hmean hvar hspan hQ ha
+    (G.compContinuous ⟨fun f : C(I, ℝ) ↦ f a, continuous_eval_const a⟩)
+
+/-- The law `ν = ½ δ₀ + ½ δ₂` has mean `1` (`offspringMean_binary`), variance `1`
+(`variance_binary`) and span `2` (`offspringSpan_binary`). For no scales `c n` do the means of every
+bounded continuous `F` converge to its mean for a random path `b` stopped at `a`: this fails for
+`F = 1`. So the hypothesis of span `1` is needed. -/
+example [IsProbabilityMeasure P] (a : I) (c : ℕ → ℝ) :
+    ¬ ∀ F : C(I, ℝ) →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F (stopAt a (interpolate n fun j ↦
+        ((List.ofFn x).lukasiewiczPath j : ℝ) / c n))
+          ∂(Measure.pi fun _ : Fin n ↦ GaltonWatsonConditionedTree.binary)[|{x | ∑ i, x i + 1 = n}])
+        atTop (𝓝 (∫ ω, F (stopAt a (b ω)) ∂P)) := by
+  intro h
+  have h1 := (h 1).comp (tendsto_id.const_mul_atTop' two_pos)
+  have h0 (n : ℕ) := cond_binary_eq_zero (even_two_mul n)
+  simp [Function.comp_def, h0] at h1
+
+end Limit
 
 end TauCeti.Examples.LukasiewiczBridge
