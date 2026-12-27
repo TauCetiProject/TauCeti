@@ -29,11 +29,11 @@ on `S` descends to the quotient. This is the norm-free analogue of
 `Submodule.quotientDualEquivAnnihilator`, so it applies to spaces such as tangent spaces that carry
 a topology but no norm.
 
-In addition, the polar of any neighborhood of zero in a topological module over a
-normed field is von Neumann bounded in the strong dual
-(`StrongDual.isVonNBounded_polar`), extending `NormedSpace.isBounded_polar_of_mem_nhds_zero`
-beyond normed spaces: every bounded subset of the primal space is absorbed by the
-neighborhood, so functionals in the polar are uniformly bounded on it. Dually, the polar of an
+In addition, the polar of any set that absorbs every von Neumann bounded subset in a topological
+module over a normed field is von Neumann bounded in the strong dual
+(`StrongDual.isVonNBounded_polar_of_absorbs`); in particular, the polar of any neighborhood of zero
+is von Neumann bounded in the strong dual (`StrongDual.isVonNBounded_polar`), extending
+`NormedSpace.isBounded_polar_of_mem_nhds_zero` beyond normed spaces. Dually, the polar of an
 absorbent set is von Neumann bounded for any weak topology
 (`LinearMap.IsWeak.isVonNBounded_flip_polar`), in particular in the weak-star dual
 (`Absorbent.isVonNBounded_weakDual_polar`).
@@ -96,20 +96,27 @@ section Bounded
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
 
-/-- The polar of a neighborhood of zero is von Neumann bounded in the strong dual. -/
-theorem isVonNBounded_polar {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
-    Bornology.IsVonNBounded 𝕜 (polar 𝕜 U) := by
+/-- The polar of a set that absorbs every von Neumann bounded set is von Neumann bounded in the
+strong dual. -/
+theorem isVonNBounded_polar_of_absorbs {T : Set E}
+    (hT : ∀ s : Set E, Bornology.IsVonNBounded 𝕜 s → Absorbs 𝕜 T s) :
+    Bornology.IsVonNBounded 𝕜 (polar 𝕜 T) := by
   refine ContinuousLinearMap.isVonNBounded_iff.2 fun s hs ↦ ?_
   by_cases hne : (Bornology.cobounded 𝕜).NeBot
-  · obtain ⟨c, hc⟩ := (hs hU).eventually.exists
+  · obtain ⟨c, hc⟩ := (hT s hs).eventually.exists
     refine (NormedSpace.isVonNBounded_closedBall 𝕜 𝕜 ‖c‖).subset ?_
     rintro _ ⟨f, hf, x, hx, rfl⟩
-    obtain ⟨u, hu, rfl⟩ := hc hx
+    obtain ⟨t, ht, rfl⟩ := hc hx
     simp only [Metric.mem_closedBall, dist_zero_right, map_smul, smul_eq_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg c) (hf u hu)
+    exact mul_le_of_le_one_right (norm_nonneg c) (hf t ht)
   · intro V _
     rw [Absorbs, Filter.not_neBot.1 hne]
     exact Filter.eventually_bot
+
+/-- The polar of a neighborhood of zero is von Neumann bounded in the strong dual. -/
+theorem isVonNBounded_polar {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
+    Bornology.IsVonNBounded 𝕜 (polar 𝕜 U) :=
+  isVonNBounded_polar_of_absorbs fun _ hs ↦ hs hU
 
 end Bounded
 

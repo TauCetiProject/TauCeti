@@ -8,44 +8,42 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
-# Equicontinuity and separately continuous bilinear maps on barrelled spaces
+# Quasi-barrelled spaces, equicontinuity, and separately continuous bilinear maps
 
-On a barrelled space `E`, every von Neumann bounded set of continuous semilinear maps into a
+A topological vector space `E` over `𝕜` is *quasi-barrelled* (`TauCeti.QuasiBarrelledSpace`) if
+every lower semicontinuous `𝕜`-seminorm bounded above on every von Neumann bounded set is
+continuous; every barrelled space is quasi-barrelled
+(`TauCeti.QuasiBarrelledSpace.of_barrelledSpace`).
+On a quasi-barrelled space `E`, every von Neumann bounded set of continuous semilinear maps into a
 polynormable space `F` is uniformly equicontinuous (`Bornology.IsVonNBounded.uniformEquicontinuous`)
-and hence equicontinuous (`Bornology.IsVonNBounded.equicontinuous`): evaluation at any vector maps a
-bounded set of operators to a bounded subset of `F`, so the Banach–Steinhaus theorem
-(`PolynormableSpace.banach_steinhaus`) applies.
+and hence equicontinuous (`Bornology.IsVonNBounded.equicontinuous`). On a barrelled space, every
+von Neumann bounded subset of the weak-star dual is equicontinuous
+(`Bornology.IsVonNBounded.equicontinuous_weakDual`).
 
 A bilinear map `B : E × F → G` that is continuous in each variable separately need not be jointly
 continuous. It is when `E` is barrelled and both `E` and `F` are first countable, for instance
-when `E` and `F` are Fréchet spaces: if `xₘ → 0` and `yₘ → 0`, the continuous linear maps
-`B(·, yₘ)` converge pointwise to zero, so they are pointwise bounded, and the Banach–Steinhaus
-theorem (`PolynormableSpace.banach_steinhaus`) makes them equicontinuous. Hence
-`B(xₘ, yₘ) → 0`, which is continuity at the origin for sequences, and a bilinear map continuous at
-the origin and in each variable is continuous.
-
-This is how the continuity of a linear map from test functions to distributions yields a
-continuous bilinear form on two spaces of test functions supported in fixed compact sets, and
-hence finite-order bounds for it.
-
-Without first countability, a separately continuous bilinear map `B : E × F → G` with `E`
-barrelled is still **hypocontinuous**: `x ↦ B(x, ·)` is continuous from `E` to `F →L[𝕜] G` with the
-topology of uniform convergence on bounded sets
-(`LinearMap.continuous_of_barrelledSpace`). For a bounded set `S ⊆ F`, the continuous
-linear maps `B(·, y)`, `y ∈ S`, are pointwise bounded, since each `B(x, ·)` maps `S` to a bounded
-set, so they are equicontinuous by the Banach–Steinhaus theorem, and `B(x, y) → 0` uniformly in
-`y ∈ S` as `x → 0`. Spaces of test functions are not first countable; when they are barrelled,
-this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuous.
+when `E` and `F` are Fréchet spaces (`LinearMap.continuous_uncurry_of_barrelledSpace`), and
+between Fréchet spaces when `g (B x y)` is separately continuous for one injective continuous map
+`g` into a Hausdorff space (`LinearMap.continuous_uncurry_of_injective`). Without first
+countability, a separately continuous bilinear map `B : E × F → G` with `E` barrelled is still
+**hypocontinuous**: `x ↦ B(x, ·)` is continuous from `E` to `F →L[𝕜] G` with the topology of
+uniform convergence on bounded sets (`LinearMap.continuous_of_barrelledSpace`).
 
 ## Main results
 
+* `TauCeti.QuasiBarrelledSpace`, `TauCeti.QuasiBarrelledSpace.of_barrelledSpace`: quasi-barrelled
+  topological vector spaces, generalizing `BarrelledSpace`.
+* `Seminorm.continuous_of_lowerSemicontinuous_of_bddAbove`, `Seminorm.continuous_iSup_of_bddAbove`:
+  continuity of lower semicontinuous seminorms and pointwise bounded suprema on quasi-barrelled
+  spaces.
 * `Bornology.IsVonNBounded.uniformEquicontinuous`, `Bornology.IsVonNBounded.equicontinuous`: von
-  Neumann bounded families of continuous semilinear maps out of a barrelled space into a
+  Neumann bounded families of continuous semilinear maps out of a quasi-barrelled space into a
   polynormable space are uniformly equicontinuous and equicontinuous.
 * `Bornology.IsVonNBounded.equicontinuous_weakDual`: on a barrelled space, every von Neumann
   bounded subset of the weak-star dual is equicontinuous.
@@ -70,36 +68,113 @@ public section
 
 open Filter Topology Uniformity
 
+namespace TauCeti
+
+/-- A topological vector space `E` over `𝕜` is **quasi-barrelled** if every lower semicontinuous
+`𝕜`-seminorm on `E` that is bounded above on every von Neumann bounded set is continuous. -/
+class QuasiBarrelledSpace (𝕜 E : Type*) [SeminormedRing 𝕜] [AddGroup E] [SMul 𝕜 E]
+    [TopologicalSpace E] : Prop where
+  /-- Every lower semicontinuous seminorm bounded above on every von Neumann bounded set is
+  continuous. -/
+  continuous_of_lowerSemicontinuous_of_bddAbove :
+    ∀ p : Seminorm 𝕜 E, LowerSemicontinuous p →
+      (∀ s : Set E, Bornology.IsVonNBounded 𝕜 s → BddAbove (p '' s)) → Continuous p
+
+/-- Every barrelled space is quasi-barrelled. -/
+instance QuasiBarrelledSpace.of_barrelledSpace {𝕜 E : Type*} [SeminormedRing 𝕜] [AddGroup E]
+    [SMul 𝕜 E] [TopologicalSpace E] [BarrelledSpace 𝕜 E] : QuasiBarrelledSpace 𝕜 E where
+  continuous_of_lowerSemicontinuous_of_bddAbove p hp _ :=
+    p.continuous_of_lowerSemicontinuous hp
+
+end TauCeti
+
+namespace Seminorm
+
+/-- In a quasi-barrelled space, a lower semicontinuous seminorm bounded above on every von Neumann
+bounded set is continuous. -/
+theorem continuous_of_lowerSemicontinuous_of_bddAbove {𝕜 E : Type*} [SeminormedRing 𝕜]
+    [AddGroup E] [SMul 𝕜 E] [TopologicalSpace E] [TauCeti.QuasiBarrelledSpace 𝕜 E]
+    (p : Seminorm 𝕜 E) (hp : LowerSemicontinuous p)
+    (hbdd : ∀ s : Set E, Bornology.IsVonNBounded 𝕜 s → BddAbove (p '' s)) : Continuous p :=
+  TauCeti.QuasiBarrelledSpace.continuous_of_lowerSemicontinuous_of_bddAbove p hp hbdd
+
+/-- In a quasi-barrelled space, the supremum of a pointwise bounded family of continuous seminorms
+is continuous whenever it is bounded above on every von Neumann bounded set. -/
+theorem continuous_iSup_of_bddAbove {ι : Sort*} {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [TauCeti.QuasiBarrelledSpace 𝕜 E] (p : ι → Seminorm 𝕜 E)
+    (hp : ∀ i, Continuous (p i)) (bdd : BddAbove (Set.range p))
+    (hbdd : ∀ s : Set E, Bornology.IsVonNBounded 𝕜 s → BddAbove ((⨆ i, p i) '' s)) :
+    Continuous (⨆ i, p i) := by
+  rw [← Seminorm.coe_iSup_eq bdd]
+  refine Seminorm.continuous_of_lowerSemicontinuous_of_bddAbove _ ?_ ?_
+  · rw [Seminorm.coe_iSup_eq bdd, show (⨆ i, (p i : E → ℝ)) = fun x ↦ ⨆ i, p i x from
+      funext fun _ ↦ iSup_apply]
+    exact lowerSemicontinuous_ciSup (Seminorm.bddAbove_range_iff.mp bdd)
+      fun i ↦ (hp i).lowerSemicontinuous
+  · intro s hs
+    simpa only [Seminorm.coe_iSup_eq bdd] using hbdd s hs
+
+end Seminorm
+
 namespace Bornology
 
 section Uniform
 
-variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NontriviallyNormedField 𝕜₂]
+private lemma bddAbove_comp_of_isVonNBounded {𝕜₁ 𝕜₂ E F : Type*} [NormedField 𝕜₁]
+    [NontriviallyNormedField 𝕜₂] {σ₁₂ : 𝕜₁ →+* 𝕜₂}
+    [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜₂ F] {S : Set (E →SL[σ₁₂] F)} (hS : IsVonNBounded 𝕜₂ S)
+    {q : Seminorm 𝕜₂ F} (hq : Continuous q) {s : Set E} (hs : IsVonNBounded 𝕜₁ s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : S, ∀ x ∈ s, q (f.val x) ≤ C := by
+  have himg : IsVonNBounded 𝕜₂ (Set.image2 (fun f x ↦ f x) S s) :=
+    ContinuousLinearMap.isVonNBounded_image2_apply hS hs
+  obtain ⟨C, hC⟩ := himg.bddAbove_image_seminorm hq
+  refine ⟨max C 0, le_max_right C 0, fun f x hx ↦ ?_⟩
+  exact (hC ⟨f.val x, ⟨f.val, f.property, x, hx, rfl⟩, rfl⟩).trans (le_max_left C 0)
+
+variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NormedField 𝕜₂]
   {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
   [AddCommGroup E] [Module 𝕜₁ E] [UniformSpace E] [IsUniformAddGroup E] [ContinuousSMul 𝕜₁ E]
-  [BarrelledSpace 𝕜₁ E]
+  [TauCeti.QuasiBarrelledSpace 𝕜₁ E]
   [AddCommGroup F] [Module 𝕜₂ F] [UniformSpace F] [IsUniformAddGroup F] [PolynormableSpace 𝕜₂ F]
 
-/-- Every von Neumann bounded set of continuous semilinear maps from a barrelled space into a
-polynormable space is uniformly equicontinuous. -/
+/-- Every von Neumann bounded set of continuous semilinear maps from a quasi-barrelled space into
+a polynormable space is uniformly equicontinuous. -/
 protected theorem IsVonNBounded.uniformEquicontinuous {S : Set (E →SL[σ₁₂] F)}
     (hS : IsVonNBounded 𝕜₂ S) : UniformEquicontinuous fun f : S ↦ (f.val : E → F) := by
-  refine PolynormableSpace.banach_steinhaus (𝓕 := fun f : S ↦ f.val) fun x ↦ ?_
-  refine (ContinuousLinearMap.isVonNBounded_image2_apply hS (isVonNBounded_singleton x)).subset ?_
-  rintro _ ⟨f, rfl⟩
-  exact ⟨f.val, f.property, x, Set.mem_singleton x, rfl⟩
+  let _ : NontriviallyNormedField 𝕜₂ :=
+    { ‹NormedField 𝕜₂› with
+      non_trivial :=
+        let ⟨c, hc⟩ := NontriviallyNormedField.non_trivial (α := 𝕜₁)
+        ⟨σ₁₂ c, by rwa [RingHomIsometric.norm_map]⟩ }
+  have hF := PolynormableSpace.withSeminorms 𝕜₂ F
+  refine (hF.uniformEquicontinuous_iff_bddAbove_and_continuous_iSup
+    (fun f : S ↦ f.val.toLinearMap)).2 fun q ↦ ?_
+  have hbdd_pt : BddAbove (Set.range fun f : S ↦ q.val.comp f.val.toLinearMap) := by
+    rw [Seminorm.bddAbove_range_iff]
+    intro x
+    obtain ⟨C, _, hC⟩ := bddAbove_comp_of_isVonNBounded hS q.property (isVonNBounded_singleton x)
+    exact ⟨C, Set.forall_mem_range.2 fun f ↦ hC f x (Set.mem_singleton x)⟩
+  refine ⟨hbdd_pt, Seminorm.continuous_iSup_of_bddAbove _
+    (fun f ↦ q.property.comp f.val.continuous) hbdd_pt fun s hs ↦ ?_⟩
+  obtain ⟨C, hC0, hC⟩ := bddAbove_comp_of_isVonNBounded hS q.property hs
+  refine ⟨C, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rw [iSup_apply]
+  exact Real.iSup_le (fun f ↦ hC f x hx) hC0
 
 end Uniform
 
 section Topological
 
-variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NontriviallyNormedField 𝕜₂]
+variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NormedField 𝕜₂]
   {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
   [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul 𝕜₁ E] [BarrelledSpace 𝕜₁ E]
+  [ContinuousSMul 𝕜₁ E] [TauCeti.QuasiBarrelledSpace 𝕜₁ E]
   [AddCommGroup F] [Module 𝕜₂ F] [UniformSpace F] [IsUniformAddGroup F] [PolynormableSpace 𝕜₂ F]
 
-/-- Every von Neumann bounded set of continuous semilinear maps from a barrelled topological
+/-- Every von Neumann bounded set of continuous semilinear maps from a quasi-barrelled topological
 vector space into a uniformly topologized polynormable space is equicontinuous. -/
 protected theorem IsVonNBounded.equicontinuous {S : Set (E →SL[σ₁₂] F)}
     (hS : IsVonNBounded 𝕜₂ S) : Equicontinuous fun f : S ↦ (f.val : E → F) := by
