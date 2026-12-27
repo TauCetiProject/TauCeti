@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Sites.CoverLifting
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Topology.Sheaves.Skyscraper
+public import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Extension by zero along an open subset
@@ -48,11 +49,20 @@ left exact sheafification, extension by zero preserves finite limits.
   extension by zero of `F` is naturally the stalk of `F`.
 * `TopologicalSpace.Opens.isZero_stalk_extendByZero_obj`: for coefficients with a zero object,
   the stalk outside `U` is zero.
+* `TopologicalSpace.Opens.mono_extendByZeroAdjunction_counit_app`: the counit `j_! j^* F ⟶ F` is a
+  monomorphism.
+* `TopologicalSpace.Opens.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map`: a morphism of sheaves
+  that is an isomorphism over `U` induces isomorphisms of stalks at the points of `U`. In
+  particular this holds for the counit
+  (`TopologicalSpace.Opens.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app`).
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise II.1.19.
 * P. Scholze, *Étale cohomology of diamonds*, proof of Theorem 16.1 and Lemma 20.4.
+
+The two results on the counit are the topological form of those for modules on a scheme in
+`TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic`.
 -/
 
 public section
@@ -60,7 +70,6 @@ public section
 open CategoryTheory Limits TopologicalSpace Opposite
 
 universe u
-
 namespace TopologicalSpace.Opens
 
 variable {X : TopCat.{u}} (U : Opens X)
@@ -140,9 +149,40 @@ noncomputable def extendByZeroIsoSheafify [HasZeroObject A] [HasZeroMorphisms A]
   U.extendByZeroIsoSheafPullback A ≪≫ U.sheafEquivOver.inverse.isoWhiskerLeft
     (TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify U _)
 
+/-- The counit `j_! j^* F ⟶ F` of extension by zero from an open subset is a monomorphism. -/
+instance mono_extendByZeroAdjunction_counit_app [HasZeroObject A] [HasFiniteLimits A]
+    [HasSheafify (Opens.grothendieckTopology X) A] (F : X.Sheaf A) :
+    Mono ((U.extendByZeroAdjunction A).counit.app F) := by
+  let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
+  have h := TauCeti.CategoryTheory.SheafExtensionByZero.mono_sheafAdjunctionContinuous_counit_app U
+    (Opens.grothendieckTopology X) F
+  unfold extendByZeroAdjunction
+  -- the counit is the one on the slice site, composed with two isomorphisms
+  rw [← Adjunction.homEquiv_symm_id, Adjunction.homEquiv_ofNatIsoRight_symm_apply,
+    Adjunction.homEquiv_counit, Adjunction.comp_counit_app, Category.id_comp]
+  have h₁ : IsIso ((U.sheafEquivOver.symm.functor ⋙ (Over.forget U).sheafPullback A
+      ((Opens.grothendieckTopology X).over U) (Opens.grothendieckTopology X)).map
+      (U.overPullbackSheafEquivOver.inv.app F)) := inferInstance
+  have : IsIso (U.sheafEquivOver.symm.toAdjunction.counit.app
+      (((Over.forget U).sheafPushforwardContinuous A ((Opens.grothendieckTopology X).over U)
+        (Opens.grothendieckTopology X)).obj F)) :=
+    inferInstanceAs (IsIso (U.sheafEquivOver.symm.counit.app _))
+  exact mono_comp' (@IsIso.mono_of_iso _ _ _ _ _ h₁) (mono_comp' inferInstance h)
+
 end Extension
 
 section Stalks
+
+/-- A morphism of sheaves on `X` that is an isomorphism over the open subset `U` induces an
+isomorphism of stalks at each point of `U`. -/
+theorem isIso_stalkFunctor_map_of_isIso_sheafRestrict_map {A : Type*} [Category.{u} A]
+    [HasColimits A] {F G : X.Sheaf A} (c : F ⟶ G) [IsIso (U.sheafRestrict.map c)] {x : X}
+    (hx : x ∈ U) : IsIso ((TopCat.Presheaf.stalkFunctor A x).map c.hom) :=
+  -- the stalk of `F` at `x` is the stalk at `x` of the restriction of `F` to `U`, naturally in `F`
+  (NatIso.isIso_map_iff (U.isOpenEmbedding.whiskeringLeftCompStalkFunctorIso (C := A)
+    (⟨x, hx⟩ : TopCat.of U)) c.hom).1 <|
+      inferInstanceAs (IsIso ((TopCat.Sheaf.forget A (TopCat.of U) ⋙
+        TopCat.Presheaf.stalkFunctor A (⟨x, hx⟩ : TopCat.of U)).map (U.sheafRestrict.map c)))
 
 variable {A : Type*} [Category.{u} A] [HasColimits A]
   [((Opens.grothendieckTopology X).overPullback A U).IsRightAdjoint]
@@ -180,6 +220,16 @@ theorem isZero_stalk_extendByZero_obj [HasZeroObject A]
       exact y.property⟩
   let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
   exact (IsZero.iff_id_eq_zero _).2 ((adj.homEquiv F _).injective (Subsingleton.elim _ _))
+
+/-- At a point of `U`, the counit of extension by zero induces an isomorphism of stalks. -/
+theorem isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (F : X.Sheaf A) {x : X}
+    (hx : x ∈ U) :
+    IsIso ((TopCat.Presheaf.stalkFunctor A x).map
+      ((U.extendByZeroAdjunction A).counit.app F).hom) := by
+  -- the restriction of the counit to `U` is inverse to the unit
+  have : IsIso (U.sheafRestrict.map ((U.extendByZeroAdjunction A).counit.app F)) :=
+    IsIso.of_isIso_fac_left ((U.extendByZeroAdjunction A).right_triangle_components F)
+  exact U.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map _ hx
 
 end Stalks
 

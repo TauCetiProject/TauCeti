@@ -40,11 +40,16 @@ of the restricted sheaf in `TauCeti.CategoryTheory.Sites.SheafCohomology.Over`.
 
 * `TauCeti.CategoryTheory.PresheafExtensionByZero.functor`: extension by zero of presheaves.
 * `TauCeti.CategoryTheory.PresheafExtensionByZero.adjunction`: its adjunction to restriction.
+  Its counit is a monomorphism
+  (`TauCeti.CategoryTheory.PresheafExtensionByZero.mono_adjunction_counit_app`).
 * `TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify`: Mathlib's canonical
   left adjoint to restriction is the sheafification of the presheaf extension by zero.
 * `TauCeti.CategoryTheory.SheafExtensionByZero.preservesFiniteLimits_sheafPullback`: left
   exactness of Mathlib's canonical extension functor for sheaves with values in a category with
   a zero object and finite limits, assuming left exact sheafification.
+* `TauCeti.CategoryTheory.SheafExtensionByZero.mono_sheafAdjunctionContinuous_counit_app`: under the
+  same assumptions, the counit of extension by zero of sheaves from a lower interval is a
+  monomorphism.
 
 ## References
 
@@ -267,6 +272,19 @@ def adjunction : functor (D := D) U ⊣
         ext V
         exact (Category.assoc _ _ _).symm }
 
+/-- The counit of extension by zero is a monomorphism of presheaves: it is an isomorphism on the
+lower interval of `U`, and its source is zero elsewhere. -/
+instance mono_adjunction_counit_app (G : Pᵒᵖ ⥤ D) :
+    Mono ((adjunction (D := D) U).counit.app G) := by
+  have (V : Pᵒᵖ) : Mono (((adjunction (D := D) U).counit.app G).app V) := by
+    by_cases h : V.unop ≤ U
+    · -- the counit is `extendHom` of the identity by unfolding `adjunction`
+      change Mono (extendApp U (𝟙 ((Over.forget U).op ⋙ G)) V)
+      rw [extendApp, dite_eq_left h]
+      exact mono_comp' inferInstance inferInstance
+    · exact (isZero_obj_of_not_le U _ h).mono _
+  exact NatTrans.mono_of_mono_app _
+
 end PresheafExtensionByZero
 
 namespace SheafExtensionByZero
@@ -284,6 +302,37 @@ def sheafPullbackIsoSheafify :
       (sheafificationAdjunction J D)).restrictFullyFaithful
       (fullyFaithfulSheafToPresheaf (J.over U) _) (Functor.FullyFaithful.id _)
       (Iso.refl _) (Iso.refl _))
+
+omit [HasWeakSheafify J D] in
+/-- On a preorder site with left exact sheafification, the counit of extension by zero from a lower
+interval is a monomorphism. -/
+instance mono_sheafAdjunctionContinuous_counit_app [HasSheafify J D] [HasFiniteLimits D]
+    (F : Sheaf J D) :
+    Mono (((Over.forget U).sheafAdjunctionContinuous D (J.over U) J).counit.app F) := by
+  let adj := ((PresheafExtensionByZero.adjunction U).comp
+      (sheafificationAdjunction J D)).restrictFullyFaithful
+      (L := sheafToPresheaf (J.over U) D ⋙ PresheafExtensionByZero.functor U ⋙ presheafToSheaf J D)
+      (R := (Over.forget U).sheafPushforwardContinuous D (J.over U) J)
+      (fullyFaithfulSheafToPresheaf (J.over U) _) (Functor.FullyFaithful.id _)
+      (Iso.refl _) (Iso.refl _)
+  have h : adj.counit.app F = (presheafToSheaf J D).map
+      ((PresheafExtensionByZero.adjunction U).counit.app F.obj) ≫
+        (sheafificationAdjunction J D).counit.app F := by
+    refine (Adjunction.map_restrictFullyFaithful_counit_app
+      ((PresheafExtensionByZero.adjunction U).comp (sheafificationAdjunction J D))
+      (L := sheafToPresheaf (J.over U) D ⋙ PresheafExtensionByZero.functor U ⋙ presheafToSheaf J D)
+      (R := (Over.forget U).sheafPushforwardContinuous D (J.over U) J)
+      (fullyFaithfulSheafToPresheaf (J.over U) _) (Functor.FullyFaithful.id _)
+      (Iso.refl _) (Iso.refl _) F).trans ?_
+    -- both comparison isomorphisms are identities
+    exact ((Category.id_comp _).trans (eq_whisker (CategoryTheory.Functor.map_id _ _) _)).trans
+      ((Category.id_comp _).trans (Adjunction.comp_counit_app _ _ _))
+  have : Mono (adj.counit.app F) := by
+    rw [h]
+    have := PresheafExtensionByZero.mono_adjunction_counit_app U F.obj
+    exact mono_comp' ((presheafToSheaf J D).map_mono _) inferInstance
+  rw [← Adjunction.leftAdjointUniq_hom_app_counit _ adj]
+  infer_instance
 
 end SheafExtensionByZero
 

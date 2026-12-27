@@ -20,7 +20,9 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding.
+stalk comparison for an embedding. For an open embedding `f`, the stalk at `x` of the restriction of
+a presheaf along `f` is its stalk at `f x`, naturally in the presheaf
+(`Topology.IsOpenEmbedding.whiskeringLeftCompStalkFunctorIso`).
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -234,6 +236,35 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
 
 end Pushforward
+
+section OpenEmbedding
+
+variable {C : Type*} [Category.{u} C] [HasColimits C] {X Y : TopCat.{u}} {f : X ⟶ Y}
+
+/-- **Stalks of a restriction to an open subspace.** For an open embedding `f : X ⟶ Y` and a point
+`x` of `X`, the stalk at `x` of the restriction of a presheaf on `Y` along `f` is its stalk at
+`f x`, naturally in the presheaf. -/
+def _root_.Topology.IsOpenEmbedding.whiskeringLeftCompStalkFunctorIso
+    (hf : Topology.IsOpenEmbedding f) (x : X) :
+    (Functor.whiskeringLeft (Opens X)ᵒᵖ (Opens Y)ᵒᵖ C).obj hf.isOpenMap.functor.op ⋙
+      stalkFunctor C x ≅ stalkFunctor C (f x) :=
+  -- the images of the neighbourhoods of `x` are cofinal among the neighbourhoods of `f x`
+  have := Functor.initial_of_adjunction (hf.adjunctionNhds x)
+  ((Functor.whiskeringLeft _ _ C).obj (OpenNhds.inclusion (f x)).op).isoWhiskerLeft
+    (Functor.Final.colimIso (hf.functorNhds x).op)
+
+/-- The comparison of stalks along an open embedding is the identity on germs. -/
+@[reassoc (attr := simp)]
+theorem germ_whiskeringLeftCompStalkFunctorIso_hom_app (hf : Topology.IsOpenEmbedding f) (x : X)
+    (F : Y.Presheaf C) (U : Opens X) (hx : x ∈ U) :
+    germ (hf.isOpenMap.functor.op ⋙ F) U x hx ≫
+        (hf.whiskeringLeftCompStalkFunctorIso x).hom.app F =
+      F.germ (hf.isOpenMap.functor.obj U) (f x) ⟨x, hx, rfl⟩ :=
+  have := Functor.initial_of_adjunction (hf.adjunctionNhds x)
+  Functor.Final.ι_colimitIso_hom (hf.functorNhds x).op ((OpenNhds.inclusion (f x)).op ⋙ F)
+    (op ⟨U, hx⟩)
+
+end OpenEmbedding
 
 end TopCat.Presheaf
 
