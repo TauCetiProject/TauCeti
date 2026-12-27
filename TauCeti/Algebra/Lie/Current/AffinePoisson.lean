@@ -341,9 +341,9 @@ variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinF
   {S : Type*} [CommRing S] [Algebra k S]
 
 /-- The Laurent coordinates `q_i = κ(A, b i)` of the connection `d + A dt`, where `A` is a current
-over a commutative `k`-algebra `S`. -/
-def connectionCoordinates (A : S⸨X⸩ ⊗[k] L) (i : ι) : S⸨X⸩ :=
-  LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ b i)
+over a commutative `k`-algebra `S`, as an `S⸨X⸩`-linear map in `A`. -/
+def connectionCoordinates : S⸨X⸩ ⊗[k] L →ₗ[S⸨X⸩] ι → S⸨X⸩ :=
+  LinearMap.pi fun i ↦ LinearMap.flip (LinearMap.BilinForm.baseChange S⸨X⸩ κ) (1 ⊗ₜ b i)
 
 @[simp]
 theorem connectionCoordinates_tmul (f : S⸨X⸩) (x : L) (i : ι) :
@@ -351,20 +351,9 @@ theorem connectionCoordinates_tmul (f : S⸨X⸩) (x : L) (i : ι) :
   simp [connectionCoordinates, LinearMap.BilinForm.baseChange_tmul]
 
 @[simp]
-theorem connectionCoordinates_add (A B : S⸨X⸩ ⊗[k] L) (i : ι) :
-    connectionCoordinates b κ (A + B) i =
-      connectionCoordinates b κ A i + connectionCoordinates b κ B i := by
-  simp [connectionCoordinates]
-
-@[simp]
-theorem connectionCoordinates_smul (f : S⸨X⸩) (A : S⸨X⸩ ⊗[k] L) (i : ι) :
-    connectionCoordinates b κ (f • A) i = f * connectionCoordinates b κ A i := by
-  simp [connectionCoordinates]
-
-@[simp]
 theorem coeff_connectionCoordinates (A : currentAlgebra k L) (i : ι) (j : ℤ) :
     (connectionCoordinates b κ A i).coeff j = κ (coeff k L j A) (b i) := by
-  rw [connectionCoordinates, coeff_baseChange_one_tmul]
+  rw [connectionCoordinates, LinearMap.pi_apply, LinearMap.flip_apply, coeff_baseChange_one_tmul]
 
 /-- A current of order at least `-N` has coordinates with poles of order at most `N`. -/
 theorem isPoleBound_connectionCoordinates {A : currentAlgebra k L} {N : ℕ}
@@ -382,7 +371,7 @@ theorem exists_isPoleBound_connectionCoordinates (A : S⸨X⸩ ⊗[k] L) :
     obtain ⟨M, hM⟩ := hA
     obtain ⟨N, hN⟩ := hB
     refine ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ ?_⟩
-    rw [connectionCoordinates_add, HahnSeries.coeff_add,
+    rw [map_add, Pi.add_apply, HahnSeries.coeff_add,
       isPoleBound_iff.1 (hM.mono (le_max_left M N)) i j hj,
       isPoleBound_iff.1 (hN.mono (le_max_right M N)) i j hj, add_zero]
   | tmul f x =>
@@ -522,7 +511,7 @@ theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
       i = (connectionCoordinates b κ A i).map g := by
   rw [← HahnSeries.mapAlgHom_apply]
   induction A using TensorProduct.inductionOn with
-  | add A B hA hB => simp only [map_add, connectionCoordinates_add, hA, hB]
+  | add A B hA hB => simp only [map_add, Pi.add_apply, hA, hB]
   | tmul f x => simp
 
 /-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
@@ -546,7 +535,7 @@ theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : cu
   have hF (x : k) : F (inl x) = algebraMap k T x := F.commutes x
   refine (evalConnection_eq_eval b κ (_root_.funext fun i ↦ ?_) _).trans (eval_map _ F)
   ext j : 2
-  simp [φ, hF, Algebra.smul_def, mul_comm]
+  simp [φ, hF, Algebra.smul_def (A := T), mul_comm]
 
 end Map
 

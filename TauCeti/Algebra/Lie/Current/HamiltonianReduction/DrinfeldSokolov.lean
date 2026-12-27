@@ -107,6 +107,18 @@ def restrictSlice : LaurentCoordinateAlgebra ι K →ₐ[K] LaurentCoordinateAlg
       rw [← connectionCoordinates_map, map_sliceConnection]
       simp [HahnSeries.mapAlgHom_apply]
 
+/-- **The restrictions of the coordinates to the slice** are affine linear in the coordinates of the
+slice: `q_(i,j)` restricts to `δ_(j,0) κ(f, c i) + ∑ l, κ(p l, c i) q_(l,j)`. -/
+@[simp]
+theorem restrictSlice_coord (i : ι) (j : ℤ) :
+    restrictSlice c κ f p (coord i j) =
+      algebraMap K _ (if j = 0 then κ f (c i) else 0) + ∑ l, κ (p l) (c i) • coord l j := by
+  have := Module.Finite.finite_basis c
+  ext N : 1
+  rw [restrictSlice, proj_pullback, eval_coord, sliceConnection_def, map_add, map_add,
+    AlgHom.commutes]
+  split_ifs with hj <;> simp [HahnSeries.coeff_one, MvPolynomial.smul_eq_C_mul, hj]
+
 /-- Restriction to the slice is continuous. -/
 theorem continuous_restrictSlice : Continuous (restrictSlice c κ f p) :=
   haveI := Module.Finite.finite_basis c
