@@ -73,7 +73,8 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
   conditions, starting with the `dq_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.denseRange_ofKaehler`: the algebraic
   differentials are dense in the continuous ones.
-* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.tendsto_lift`: the lift depends
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.tendsto_lift`,
+  `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.continuous_lift_uncurry`: the lift depends
   continuously on parameters.
 * `TauCeti.LaurentCoordinateAlgebra.proj_coeff_d`: the coefficients of `d x` in the stage `N` are
   the partial derivatives of the image of `x` in that stage.
@@ -450,12 +451,22 @@ theorem tendsto_lift (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0
     · exact smul_mem_of_not_mem (m := fun p ↦ m' t p - m p) (hσN (le_max_left _ _))
         (fun p hp ↦ U.sub_mem (hm't p hp) (h₂ p (by omega))) hp
 
+/-- **The lift is jointly continuous** in the differential and in a parameter `t`, if the prescribed
+values `m' t (i,j)` are continuous in `t` and tend to zero as `j → -∞`, uniformly in `i` and locally
+uniformly in `t`. -/
+theorem continuous_lift_uncurry [TopologicalSpace T]
+    (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : ∀ t, Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ 𝓝 t) (𝓝 0))
+    (hcont : ∀ p, Continuous (m' · p)) :
+    Continuous fun y : T × Ω ↦ lift σ hσ (m' y.1) (hm' y.1) y.2 :=
+  continuous_iff_continuousAt.2 fun ⟨t, ξ⟩ ↦ by
+    rw [ContinuousAt, nhds_prod_eq]
+    exact tendsto_lift hσ (hm' t) hm' (hunif t) (fun p ↦ (hcont p).tendsto t) ξ
+
 /-- The lift is continuous. -/
 theorem continuous_lift : Continuous (lift σ hσ m hm) :=
-  continuous_iff_continuousAt.2 fun ξ ↦
-    (tendsto_lift (l := 𝓝 ()) hσ hm (fun _ ↦ hm) (hm.comp tendsto_fst)
-      (fun _ ↦ tendsto_const_nhds) ξ).comp
-        ((tendsto_const_nhds (x := ()) (f := 𝓝 ξ)).prodMk tendsto_id)
+  (continuous_lift_uncurry (T := Unit) hσ (fun _ ↦ hm) (fun _ ↦ hm.comp tendsto_fst)
+    fun _ ↦ continuous_const).comp (.prodMk_right ())
 
 end Lift
 
@@ -799,6 +810,16 @@ theorem tendsto_centerLift {T : Type*} {l : Filter T} {m' : T → ι × ℤ → 
     Tendsto (fun y : T × Ω ↦ centerLift c hc (m' y.1) (hm' y.1) y.2) (l ×ˢ 𝓝 ξ₀)
       (𝓝 (centerLift c hc m hm ξ₀)) :=
   tendsto_lift _ hm hm' hunif hlim ξ₀
+
+/-- The lift with central coefficients is jointly continuous in the differential and in a parameter:
+the case of `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.continuous_lift_uncurry` for
+coefficients in the center. -/
+theorem continuous_centerLift_uncurry {T : Type*} [TopologicalSpace T] {m' : T → ι × ℤ → B}
+    (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : ∀ t, Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ 𝓝 t) (𝓝 0))
+    (hcont : ∀ p, Continuous (m' · p)) :
+    Continuous fun y : T × Ω ↦ centerLift c hc (m' y.1) (hm' y.1) y.2 :=
+  continuous_lift_uncurry _ hm' hunif hcont
 
 /-- The lift with central coefficients is continuous. -/
 theorem continuous_centerLift : Continuous (centerLift c hc m hm) :=

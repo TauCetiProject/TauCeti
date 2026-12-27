@@ -120,10 +120,8 @@ private theorem continuous_sharpAt (f : 𝒜) : Continuous (sharpAt ρ hρ f) :=
 
 private theorem continuous_sharpAt_uncurry :
     Continuous fun y : 𝒜 × Ω ↦ sharpAt ρ hρ y.1 y.2 :=
-  continuous_iff_continuousAt.2 fun ⟨f, ξ⟩ ↦ by
-    rw [ContinuousAt, nhds_prod_eq]
-    exact tendsto_lift _ _ (tendsto_coord_apply_const ρ hρ) (tendsto_coord_apply ρ hρ f)
-      (fun p ↦ (continuous_apply ρ hρ _).tendsto f) ξ
+  continuous_lift_uncurry _ (tendsto_coord_apply_const ρ hρ) (tendsto_coord_apply ρ hρ)
+    fun _ ↦ continuous_apply ρ hρ _
 
 /-- **The Hamiltonian map on continuous differentials**: the linear map which sends
 `∑ f_(i,j) dq_(i,j)` to the derivation `∑ f_(i,j) {q_(i,j), ·}` of the coordinate algebra. -/
@@ -247,11 +245,8 @@ private theorem continuous_torsionAt (f : 𝒜) : Continuous (torsionAt ρ hρ f
 
 private theorem continuous_torsionAt_uncurry :
     Continuous fun y : 𝒜 × Ω ↦ torsionAt ρ hρ y.1 y.2 :=
-  continuous_iff_continuousAt.2 fun ⟨f, ξ⟩ ↦ by
-    rw [ContinuousAt, nhds_prod_eq]
-    refine tendsto_lift _ _ (tendsto_d_apply_coord_const ρ hρ) (tendsto_d_apply_coord ρ hρ f)
-      (fun p ↦ ?_) ξ
-    exact (continuous_d.comp (hρ.comp (.prodMk_left _))).tendsto f
+  continuous_lift_uncurry _ (tendsto_d_apply_coord_const ρ hρ) (tendsto_d_apply_coord ρ hρ)
+    fun _ ↦ continuous_d.comp (hρ.comp (.prodMk_left _))
 
 private theorem torsionAt_zero : torsionAt ρ hρ 0 = 0 :=
   CompletedDifferential.linearMap_ext_of_continuous (continuous_torsionAt ρ hρ 0)
@@ -282,10 +277,8 @@ private theorem continuous_torsion (η : Ω) : Continuous (torsion ρ hρ η) :=
 
 private theorem continuous_torsion_uncurry :
     Continuous fun y : Ω × Ω ↦ torsion ρ hρ y.1 y.2 :=
-  continuous_iff_continuousAt.2 fun ⟨η, ξ⟩ ↦ by
-    rw [ContinuousAt, nhds_prod_eq]
-    exact tendsto_lift _ _ (tendsto_torsionAt_coord_const ρ hρ) (tendsto_torsionAt_coord ρ hρ η)
-      (fun p ↦ (continuous_torsionAt ρ hρ _).tendsto η) ξ
+  continuous_lift_uncurry _ (tendsto_torsionAt_coord_const ρ hρ) (tendsto_torsionAt_coord ρ hρ)
+    fun _ ↦ continuous_torsionAt ρ hρ _
 
 private theorem torsion_add (η η' : Ω) :
     torsion ρ hρ (η + η') = torsion ρ hρ η + torsion ρ hρ η' :=

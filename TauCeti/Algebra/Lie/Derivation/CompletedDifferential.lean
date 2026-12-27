@@ -97,10 +97,8 @@ private theorem hasSum_toEnd (ξ : CompletedDifferential ι k) (b : B) :
 
 private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
     Continuous (toEnd c hc hδ ξ) :=
-  continuous_iff_continuousAt.2 fun b ↦
-    (tendsto_centerLift c hc (tendsto_apply hδ b) (tendsto_apply hδ) (hδ b)
-      (fun p ↦ (continuousDerivationLieAlgebra.continuous (δ p)).tendsto b) ξ).comp
-        (tendsto_id.prodMk tendsto_const_nhds)
+  (continuous_centerLift_uncurry c hc (tendsto_apply hδ) hδ
+    fun p ↦ continuousDerivationLieAlgebra.continuous (δ p)).comp (.prodMk_left ξ)
 
 variable [SeparatelyContinuousMul B]
 
