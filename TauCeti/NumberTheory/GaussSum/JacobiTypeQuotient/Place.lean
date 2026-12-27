@@ -85,7 +85,7 @@ private theorem exists_addCircle_hom_map_jacobiTypeQuotient_eq_of_lt_one [CharZe
     .of_pow_eq_one_of_ne_one (ψ.pow_char_eq_one p 1) ((AddChar.zmod_char_ne_one_iff p ψ).1 hψ)
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p - 1)
   obtain ⟨τ, -⟩ := ((IsCyclotomicExtension.zeta_spec (p * (p - 1)) ℚ F).existsUnique_algHom_apply_eq
-    (Polynomial.cyclotomic.irreducible_rat (NeZero.pos _))
+    ℚ (Polynomial.cyclotomic.irreducible_rat (NeZero.pos _))
     (hψ1.mul_of_coprime hζ (hp.coprime_iff_not_dvd.mpr hpk))).exists
   let σ : F →+* L := τ.toRingHom
   let e : MulChar (ZMod p) F ≃* MulChar (ZMod p) L :=

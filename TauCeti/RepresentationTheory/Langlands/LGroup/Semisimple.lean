@@ -177,7 +177,7 @@ theorem isSemisimplePoint_toFiniteForm_iff_twistedNorm (h : ρ.comp η = σ) {n 
   rw [← isSemisimplePoint_pow_iff hn, ← map_pow,
     toFiniteForm_of_map_right_eq_one h (by rw [pow_right, map_pow, hx]), pow_left,
     BialgHom.mapDomain_apply, isSemisimplePoint_mapDomain_iff_of_surjective _
-      (ConstantGroup.coordinateInl_surjective ρ)]
+      (ConstantGroup.action ρ).coordinateInl_surjective]
 
 end FiniteForm
 

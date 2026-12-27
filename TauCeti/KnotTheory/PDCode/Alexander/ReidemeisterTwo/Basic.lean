@@ -146,15 +146,6 @@ private theorem alexanderWeight_insertClasp_last_one_mul :
     simp only [Bool.false_eq_true, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one,
       ← T_add, neg_add_cancel, add_neg_cancel, T_zero]
 
-/-- The same strand is over at both new crossings: the strand through `p` (slots `0` of the first
-and `1` of the second) or the strand through `q` (slots `1` of the first and `0` of the second). -/
-private theorem alexanderWeight_insertClasp_over :
-    ((D.insertClasp p q b hqp hqe).alexanderWeight (Fin.last n).castSucc 0 = 1 ∧
-        (D.insertClasp p q b hqp hqe).alexanderWeight (Fin.last (n + 1)) 1 = 1) ∨
-      ((D.insertClasp p q b hqp hqe).alexanderWeight (Fin.last n).castSucc 1 = 1 ∧
-        (D.insertClasp p q b hqp hqe).alexanderWeight (Fin.last (n + 1)) 0 = 1) := by
-  cases b <;> simp
-
 /-! ### The generators of the cut arcs -/
 
 /-- In the code with the clasp, the relations of the two new crossings identify slots `2` and `3`
@@ -181,8 +172,7 @@ private theorem alexanderGenerator_insertClasp_inr_two_three :
   rw [← arc₁] at rB₁
   obtain ⟨h₀, h₁⟩ := clasp_relations
     (alexanderWeight_insertClasp_last_zero_mul D p q b hqp hqe)
-    (alexanderWeight_insertClasp_last_one_mul D p q b hqp hqe)
-    (alexanderWeight_insertClasp_over D p q b hqp hqe) rA₀ rA₁
+    (alexanderWeight_insertClasp_last_one_mul D p q b hqp hqe) rA₀ rA₁
   refine ⟨rB₀.trans h₀, ?_⟩
   rw [rB₁, rB₀, h₀, h₁]
 
@@ -267,7 +257,6 @@ private theorem claspSecond_relations :
   exact claspValue_relations
     (alexanderWeight_insertClasp_last_zero_mul D p q b hqp hqe)
     (alexanderWeight_insertClasp_last_one_mul D p q b hqp hqe)
-    (alexanderWeight_insertClasp_over D p q b hqp hqe)
     (D.alexanderGenerator (.inl p)) (D.alexanderGenerator (.inl q))
 
 /-- The map from the Alexander module of the code with the clasp, sending the old half-edges to

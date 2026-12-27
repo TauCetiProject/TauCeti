@@ -21,6 +21,7 @@ extension of `K`.
 ## Main definitions
 
 * `RatFunc.expand`: the `K`-algebra endomorphism `K(X) →ₐ[K] K(X)` substituting `X ↦ X ^ N`.
+* `RatFunc.expandMonoidHom`: these substitutions as an action of `ℕ+` by ring endomorphisms.
 
 ## Main results
 
@@ -124,6 +125,19 @@ theorem expand_expand {K : Type*} [CommRing K] [IsDomain K] (d e : ℕ+) (r : Ra
         AlgHom.comp_apply, expand_algebraMap, ← Polynomial.expand_eq_comp_X_pow,
         ← Polynomial.expand_mul, PNat.mul_coe]
   exact RingHom.congr_fun hcomp r
+
+/-- The substitutions `X ↦ X ^ N` as an action of the multiplicative monoid of positive integers on
+`K(X)` by ring endomorphisms. -/
+noncomputable def expandMonoidHom (K : Type*) [CommRing K] [IsDomain K] :
+    ℕ+ →* (RatFunc K →+* RatFunc K) where
+  toFun N := expand K N
+  map_one' := RingHom.ext fun r ↦ by simp
+  map_mul' d e := RingHom.ext fun r ↦ (expand_expand d e r).symm
+
+@[simp]
+theorem expandMonoidHom_apply {K : Type*} [CommRing K] [IsDomain K] (N : ℕ+) (r : RatFunc K) :
+    expandMonoidHom K N r = expand K N r :=
+  (rfl)
 
 end RatFunc
 

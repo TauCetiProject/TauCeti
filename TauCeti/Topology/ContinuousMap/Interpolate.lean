@@ -23,12 +23,16 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 ## Main results
 
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
-* `TauCeti.interpolate_apply_of_mul_eq`: the interpolation takes the value `f k` at the grid
-  point `k / n`.
+* `TauCeti.interpolate_apply_of_mul_eq`, `TauCeti.interpolate_projIcc_div`: the interpolation takes
+  the value `f k` at the grid point `k / n`.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
   below between `j / n` and `k / n`.
 * `Convex.interpolate_apply_mem`: a convex set that contains the values `f k`, `k ≤ n`, with
   `|n s - k| < 1` contains the value at `s`.
+* `TauCeti.interpolate_const_mul`, `TauCeti.interpolate_sub`: the interpolation commutes with
+  multiplication by a constant and with differences.
+* `TauCeti.abs_interpolate_apply_sub_interpolate_apply_le`: a bound for the differences
+  `|f k - g k|` with `|n s - k| < 1` bounds the distance of the two interpolations at `s`.
 * `TauCeti.norm_interpolate_le`: a bound for `|f 0|, …, |f n|` bounds the interpolation.
 * `TauCeti.interpolate_comp_symm`: reversing the sequence reverses the interpolation.
 * `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
@@ -41,8 +45,12 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
   converge to it uniformly.
 * `TauCeti.interpolate_apply_eq_linearInterpolate`: the interpolation at speed `n` is the
   interpolation `TauCeti.linearInterpolate` of the sequence on the real line, at the time `n s`.
+* `TauCeti.interpolate_apply_congr`: the value at `s` depends only on the `f k` with `k ≤ ⌈n s⌉`.
+* `TauCeti.abs_interpolate_apply_sub_ceil_le`: the interpolation at `s` is within one increment of
+  the value at the first grid point from `s` on.
 * `TauCeti.interpolate_congr`, `TauCeti.interpolate_mono`: the interpolation depends only on
   `f 0, …, f n`, and is monotone in these values.
+* `TauCeti.continuous_interpolate`: the interpolation is a continuous function of the sequence.
 -/
 
 public section
@@ -129,6 +137,12 @@ theorem natCast_mul_projIcc_div {n k : ℕ} (hk : k ≤ n) :
     obtain rfl : n = 0 := by exact_mod_cast hn
     simpa using hk
 
+/-- For `k ≤ n`, the interpolation takes the value `f k` at the grid point `k / n`, projected to
+`[0, 1]`. -/
+theorem interpolate_projIcc_div {n k : ℕ} (f : ℕ → ℝ) (hk : k ≤ n) :
+    interpolate n f (projIcc 0 1 zero_le_one ((k : ℝ) / n)) = f k :=
+  interpolate_apply_of_mul_eq f (natCast_mul_projIcc_div hk)
+
 /-- A lower bound for the values `f j, …, f k` is a lower bound for the interpolation between the
 grid points `j / n` and `k / n`. -/
 theorem le_interpolate_apply {n j k : ℕ} {f : ℕ → ℝ} {c : ℝ} (h : ∀ i ∈ Set.Icc j k, c ≤ f i)
@@ -158,6 +172,27 @@ theorem _root_.Convex.interpolate_apply_mem {n : ℕ} {f : ℕ → ℝ} {S : Set
       (not_le.1 (mt hatFunction_eq_zero_iff.2 (Finset.mem_filter.1 hk).2))
   rw [Finset.sum_filter_of_ne fun k _ h ↦ left_ne_zero_of_smul h] at hmem
   simpa only [interpolate_apply, smul_eq_mul, mul_comm] using hmem
+
+/-- The interpolation of a multiple of a sequence is the multiple of the interpolation. -/
+theorem interpolate_const_mul (n : ℕ) (c : ℝ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ c * f k) = c • interpolate n f := by
+  ext s
+  simp only [interpolate_apply, smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+
+/-- The interpolation of the difference of two sequences is the difference of the interpolations. -/
+@[simp] theorem interpolate_sub (n : ℕ) (f g : ℕ → ℝ) :
+    interpolate n (fun k ↦ f k - g k) = interpolate n f - interpolate n g := by
+  ext s
+  simp only [interpolate_apply, sub_apply, ← Finset.sum_sub_distrib, sub_mul]
+
+/-- The interpolations of two sequences differ at `s` by at most `M` if the terms `f k` and `g k`,
+`k ≤ n`, with `|n s - k| < 1` differ by at most `M`. -/
+theorem abs_interpolate_apply_sub_interpolate_apply_le {n : ℕ} {f g : ℕ → ℝ} {M : ℝ} {s : I}
+    (h : ∀ k ≤ n, |(n : ℝ) * s - k| < 1 → |f k - g k| ≤ M) :
+    |interpolate n f s - interpolate n g s| ≤ M := by
+  rw [← sub_apply, ← interpolate_sub, ← Real.norm_eq_abs, ← mem_closedBall_zero_iff]
+  exact (convex_closedBall 0 M).interpolate_apply_mem fun k hk hks ↦
+    mem_closedBall_zero_iff.2 (h k hk hks)
 
 /-- A bound for the absolute values of `f 0, …, f n` bounds the norm of the interpolation. -/
 theorem norm_interpolate_le {n : ℕ} {f : ℕ → ℝ} {M : ℝ} (h : ∀ k ≤ n, |f k| ≤ M) :
@@ -252,12 +287,30 @@ theorem interpolate_apply_eq_linearInterpolate (n : ℕ) (f : ℕ → ℝ) (s : 
   rw [linearInterpolate_def]
   exact interpolate_apply_of_mem_Icc f (Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s))
 
+/-- The value of the interpolation at `s` depends only on the values `f k` at the grid points
+`k ≤ ⌈n s⌉`. -/
+theorem interpolate_apply_congr {n : ℕ} {f g : ℕ → ℝ} {s : I}
+    (h : ∀ k ≤ ⌈(n : ℝ) * s⌉₊, f k = g k) : interpolate n f s = interpolate n g s := by
+  have hs : 0 ≤ (n : ℝ) * s := mul_nonneg n.cast_nonneg s.property.1
+  have hfloor := h _ (Nat.floor_le_ceil _)
+  have hceil := h _ le_rfl
+  rw [interpolate_apply_eq_linearInterpolate, interpolate_apply_eq_linearInterpolate]
+  exact (linearInterpolate_le_linearInterpolate hs hfloor.le hceil.le).antisymm
+    (linearInterpolate_le_linearInterpolate hs hfloor.ge hceil.ge)
+
+/-- The interpolation at `s` differs from the value `f ⌈n s⌉` at the first grid point from `s` on by
+at most the increment of `f` between `⌊n s⌋` and `⌈n s⌉`. At a grid point both sides are `0`. -/
+theorem abs_interpolate_apply_sub_ceil_le (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    |interpolate n f s - f ⌈(n : ℝ) * s⌉₊| ≤ |f ⌈(n : ℝ) * s⌉₊ - f ⌊(n : ℝ) * s⌋₊| := by
+  rw [interpolate_apply_eq_linearInterpolate]
+  exact abs_linearInterpolate_sub_le (mul_nonneg n.cast_nonneg s.property.1)
+    (abs_sub_comm _ _).le (by simp)
+
 /-- The interpolation at speed `n` depends only on the values `f 0, …, f n`. -/
 theorem interpolate_congr {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k = g k) :
-    interpolate n f = interpolate n g := by
-  ext s
-  simp only [interpolate_apply]
-  exact Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range_succ_iff.1 hk)]
+    interpolate n f = interpolate n g :=
+  ContinuousMap.ext fun s ↦ interpolate_apply_congr fun k hk ↦
+    h k (hk.trans (Nat.ceil_le.2 (mul_le_of_le_one_right n.cast_nonneg s.property.2)))
 
 /-- The interpolation at speed `n` is monotone in the values `f 0, …, f n`. -/
 theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤ g k) :
@@ -267,11 +320,25 @@ theorem interpolate_mono {n : ℕ} {f g : ℕ → ℝ} (h : ∀ k ≤ n, f k ≤
   exact Finset.sum_le_sum fun k hk ↦ mul_le_mul_of_nonneg_right
     (h k (Finset.mem_range_succ_iff.1 hk)) (hatFunction_nonneg _)
 
+/-- The interpolation is a continuous function of the sequence, for the product topology on
+sequences and the uniform topology on continuous paths. -/
+@[fun_prop]
+theorem continuous_interpolate (n : ℕ) : Continuous (interpolate n) :=
+  ContinuousMap.continuous_of_continuous_uncurry _ <| by
+    simp only [Function.uncurry_def, interpolate_apply]
+    fun_prop
+
 /-- The interpolation at speed `0` is constant, equal to `f 0`. -/
 @[simp] theorem interpolate_zero_left (f : ℕ → ℝ) :
     interpolate 0 f = ContinuousMap.const I (f 0) := by
   ext s
   exact interpolate_apply_of_mul_eq f (by simp)
+
+/-- The interpolation of the negated sequence is the negated interpolation. -/
+@[simp] theorem interpolate_neg (n : ℕ) (f : ℕ → ℝ) :
+    interpolate n (fun k ↦ -f k) = -interpolate n f := by
+  ext s
+  simp only [interpolate_apply, neg_apply, neg_mul, Finset.sum_neg_distrib]
 
 /-- The interpolation of a constant sequence is constant. -/
 @[simp] theorem interpolate_const (n : ℕ) (a : ℝ) :

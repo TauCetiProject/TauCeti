@@ -27,9 +27,9 @@ including in the empty product case (`IsEmpty ι`).
 
 Factorwise application of `Projectivization.projector` gives the product projector map
 `Projectivization.piProjector` into `(i : ι) → Matrix (κ i) (κ i) K` and its flattened entry form
-`Projectivization.piProjectorCoords` into `(Σ i, κ i × κ i) → K`. Over an ordered field it is a
-bijection onto the product projector locus `TauCeti.piProjectorLocus`, recovers each factor from any
-row with nonzero diagonal entry (`Projectivization.mk_piProjectorCoords_row_eq`), transports
+`Projectivization.piProjectorCoords` into `(Σ i, κ i × κ i) → K`. It recovers each
+factor from any nonzero row (`Projectivization.mk_piProjectorCoords_row_eq`). Over an ordered field
+it is a bijection onto the product projector locus `TauCeti.piProjectorLocus`, transports
 complements as relative complements inside that locus, and expresses every standard product affine
 chart in terms of ratios of matrix entries.
 
@@ -42,7 +42,7 @@ chart in terms of ratios of matrix entries.
 * `TauCeti.piProjectorLocus`, `Projectivization.piProjector` and
   `Projectivization.piProjectorCoords`: the product projector locus and the factorwise and
   flattened product projector maps.
-* `Projectivization.mk_piProjectorCoords_row_eq`: factor recovery from a nonzero-diagonal row of
+* `Projectivization.mk_piProjectorCoords_row_eq`: factor recovery from a nonzero row of
   `piProjectorCoords`.
 
 ## References
@@ -345,6 +345,14 @@ theorem piMatrixLinearEquiv_symm_piProjectorCoords (p : (i : ι) → ℙ K (κ i
     (piMatrixLinearEquiv K κ κ K).symm (piProjectorCoords p) = piProjector p :=
   (piMatrixLinearEquiv K κ κ K).symm_apply_apply (piProjector p)
 
+/-- Recovering the `i`-th projective factor from a nonzero row of `piProjectorCoords p`. -/
+theorem mk_piProjectorCoords_row_eq {i : ι} (p : (i : ι) → ℙ K (κ i → K)) {r : κ i}
+    (hv : (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) ≠ 0) :
+    mk K (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) hv = p i := by
+  have hrow : (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) = projector (p i) r :=
+    funext fun j ↦ piProjectorCoords_apply p ⟨i, r, j⟩
+  simpa only [hrow] using mk_projector_row (p i) (hrow ▸ hv)
+
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- Over an ordered field, the product projector of every point lies in the product projector
@@ -419,15 +427,6 @@ theorem image_piProjectorCoords_piAffineOpen (I : ∀ i, κ i) :
   constructor
   · rintro ⟨A, ⟨hA, hdiag⟩, rfl⟩; exact ⟨⟨A, hA, rfl⟩, fun i ↦ by simpa using hdiag i⟩
   · rintro ⟨⟨A, hA, rfl⟩, hdiag⟩; exact ⟨A, ⟨hA, fun i ↦ by simpa using hdiag i⟩, rfl⟩
-
-/-- Recovering the `i`-th projective factor from a row of `piProjectorCoords p` whose diagonal
-entry is nonzero. -/
-theorem mk_piProjectorCoords_row_eq {i : ι} (p : (i : ι) → ℙ K (κ i → K)) {r : κ i}
-    (hr : projector (p i) r r ≠ 0) (hv : (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) ≠ 0) :
-    mk K (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) hv = p i := by
-  have hrow : (fun j ↦ piProjectorCoords p ⟨i, r, j⟩) = projector (p i) r :=
-    funext fun j ↦ piProjectorCoords_apply p ⟨i, r, j⟩
-  simpa only [hrow] using mk_projector_row (p i) hr (hrow ▸ hv)
 
 omit [∀ i, Fintype (κ i)] in
 /-- The standard product affine chart `piAffineChart I` reads off the coordinates of `p` from its

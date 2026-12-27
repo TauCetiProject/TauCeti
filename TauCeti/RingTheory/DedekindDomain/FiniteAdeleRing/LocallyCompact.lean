@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.NumberTheory.LocalField.Topology
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.Countable
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
@@ -25,7 +26,8 @@ instances are found by instance search.
 
 The finite-residue-field hypothesis is stated directly, rather than specialized to rings of
 integers, so this applies to every Dedekind domain for which the same local compactness argument is
-valid.
+valid. This module re-exports `IsDedekindDomain.HeightOneSpectrum.finite_quotient_asIdeal`, so the
+hypothesis is found by instance search for `ℤ` and for every other ring with finite quotients.
 
 ## Main results
 

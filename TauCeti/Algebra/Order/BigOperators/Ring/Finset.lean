@@ -26,6 +26,9 @@ times a common upper bound, in a partially ordered semiring.
 along a monotone prefix in a partially ordered ring, bounding the sum of their squares by
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
+`Finset.sum_sq_le_of_le_mul_sum` is the convex concentration inequality: nonnegative elements
+that each make up at most the fraction `ε` of their sum `g` have sum of squares at most
+`(ε ^ 2 + (1 - ε) ^ 2) * g ^ 2`.
 
 `Finset.abs_sum_sum_mul_mul_le` bounds the absolute value of a bilinear sum by an entrywise
 bound on its coefficients times the two sums of absolute values of its arguments.
@@ -86,6 +89,9 @@ norms that build adapted metrics on hyperbolic sets.
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
 weighted Hardy inequality uses this bound.
 
+`Finset.sum_div_card_mem_Icc` shows that the mean of finitely many numbers in `[0, 1]` lies in
+`[0, 1]`, even when there are none.
+
 `TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
 every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
 positive or some term vanishes. The first nonpositive term cannot be negative, since the partial
@@ -108,6 +114,9 @@ Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality
 the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
 
 ## References
+
+* M. Lipnowski and J. Tsimerman, *How large is A_g(𝔽_q)?*, Duke Math. J. 167 (2018),
+  3403–3453, arXiv:1511.02212, Lemma 5.9: the convex concentration inequality.
 
 For the equality case of Bergström's inequality, the Cauchy-Schwarz equality case
 `DLMF.AlgebraicAnalytic.sq_sum_mul_eq_iff` of lean-DLMF
@@ -204,6 +213,37 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
   rw [sum_mul]
   exact sum_le_sum fun i hi ↦ by
     simpa only [pow_two] using mul_le_mul_of_nonneg_left (hδ i hi) (hf i hi)
+
+/-- **Convex concentration inequality.** If nonnegative elements `f i` each make up at most the
+fraction `ε` of their sum `g`, then the sum of their squares is at most
+`(ε ^ 2 + (1 - ε) ^ 2) * g ^ 2`. For `1 / 2 ≤ ε ≤ 1` this is attained by two elements `ε * g`
+and `(1 - ε) * g`. No bound on `ε` is needed: for `ε < 1 / 2` the constant exceeds `1 / 2`, and
+for `ε > 1` it exceeds `1`.
+
+This is Lemma 5.9 of Lipnowski and Tsimerman, *How large is A_g(𝔽_q)?*. -/
+theorem sum_sq_le_of_le_mul_sum {ι R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {s : Finset ι} {f : ι → R} {ε : R} (hf : ∀ i ∈ s, 0 ≤ f i)
+    (hε : ∀ i ∈ s, f i ≤ ε * ∑ j ∈ s, f j) :
+    ∑ i ∈ s, f i ^ 2 ≤ (ε ^ 2 + (1 - ε) ^ 2) * (∑ i ∈ s, f i) ^ 2 := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  -- Compare with a largest element `M = f i₀`: the sum of squares is at most `M * g`, and also
+  -- at most `M ^ 2 + (g - M) ^ 2`, as the other elements sum to `g - M`.
+  obtain ⟨i₀, hi₀, hmax⟩ := s.exists_max_image f hs
+  have h₁ : ∑ i ∈ s, f i ^ 2 ≤ (∑ i ∈ s, f i) * f i₀ := sum_sq_le_sum_mul hf hmax
+  have h₂ : ∑ i ∈ s, f i ^ 2 ≤ f i₀ ^ 2 + (∑ i ∈ s, f i - f i₀) ^ 2 := by
+    rw [← add_sum_erase s _ hi₀, ← add_sum_erase s _ hi₀, add_sub_cancel_left]
+    gcongr
+    exact sum_sq_le_sq_sum_of_nonneg fun i hi ↦ hf i (mem_of_mem_erase hi)
+  have h₀ := hf i₀ hi₀
+  have hε₀ := hε i₀ hi₀
+  rcases le_or_gt (2 * f i₀) (∑ i ∈ s, f i) with h | h
+  · -- A largest element of at most half the sum: the bound `M * g ≤ g ^ 2 / 2` suffices.
+    nlinarith [mul_nonneg (sq_nonneg (2 * ε - 1)) (sq_nonneg (∑ i ∈ s, f i))]
+  · -- Otherwise `M ^ 2 + (g - M) ^ 2` increases with `M` on `[g / 2, ε * g]`.
+    nlinarith [mul_nonneg (sub_nonneg.2 hε₀) (by linarith : (0 : R) ≤ ε * ∑ i ∈ s, f i +
+      f i₀ - ∑ i ∈ s, f i)]
 
 /-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
 `i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
@@ -310,6 +350,15 @@ theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder 
     [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
     (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
   div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
+/-- The mean of finitely many numbers in `[0, 1]` lies in `[0, 1]`, including for the empty family,
+whose mean is `0`. -/
+theorem sum_div_card_mem_Icc {ι K : Type*} [DivisionSemiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] (s : Finset ι) {a : ι → K} (ha : ∀ i ∈ s, a i ∈ Set.Icc 0 1) :
+    (∑ i ∈ s, a i) / #s ∈ Set.Icc 0 1 :=
+  ⟨div_nonneg (sum_nonneg fun i hi ↦ (ha i hi).1) (Nat.cast_nonneg _),
+    div_le_one_of_le₀ (by simpa using sum_le_card_nsmul s a 1 fun i hi ↦ (ha i hi).2)
+      (Nat.cast_nonneg _)⟩
 
 /-- **A `2 × 2` Cauchy–Binet inequality.** If for all `i, j ∈ s` the `2 × 2` minors
 `u₁ i * u₂ j - u₁ j * u₂ i` and `v₁ i * v₂ j - v₁ j * v₂ i` have a nonnegative product, then the

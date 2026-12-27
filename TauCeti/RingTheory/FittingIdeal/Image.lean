@@ -7,10 +7,14 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.FittingIdeal.Basic
-import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Determinant.Cons
+import TauCeti.RingTheory.FittingIdeal.Generators
 import TauCeti.RingTheory.FittingIdeal.Span
+import TauCeti.RingTheory.Ideal.RegularPrincipal
+import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # Projectivity of a submodule with an invertible ideal of minors
@@ -28,17 +32,23 @@ Let `Δ` be the minor `det (f j (v i))` of functionals `f` and vectors `v` in `N
 functional `ψ` on `I` gives functionals `ψ ∘ δ i` on `N` with `∑ i, ψ (δ i w) • v i = ψ Δ • w`. If
 `I` is invertible, then `1` is a sum of values `ψ x`, and the identity of `N` has finite rank.
 
-The condition on `I` is necessary. Multiplication by `2` on `ℤ/4ℤ` has the image `2ℤ/4ℤ`, which is
-not flat, and the ideal of its `1 × 1` minors is not invertible.
+The condition on `I` is sufficient, but not necessary, and it cannot be omitted. Multiplication by
+`2` on `ℤ/4ℤ` has the image `2ℤ/4ℤ`, which is not flat, and the ideal of its `1 × 1` minors is not
+invertible.
 
 ## Main results
 
 * `Submodule.sum_det_update_smul_eq`: the identity `∑ i, δ i w • v i = Δ • w`.
 * `Submodule.finite_of_invertible_minorsIdeal` and `Submodule.projective_of_invertible_minorsIdeal`:
   the submodule is finite and projective.
-* `Submodule.exists_basis_of_minorsIdeal_eq_span_singleton`: over a local ring it has a basis of `k`
-  elements, if a non-zero-divisor generates the ideal of `k × k` minors.
-* `LinearMap.projective_range_of_invertible_fittingIdeal`: the image of a linear map.
+* `Submodule.exists_basis_eq_of_minorsIdeal_eq_span_det`: over any commutative ring, vectors of the
+  submodule are a basis if one of their minors is a non-zero-divisor and generates the ideal of
+  `k × k` minors.
+* `Submodule.nonempty_basis_of_minorsIdeal_eq_span_singleton`: over a local ring the submodule has a
+  basis of `k` elements, if a non-zero-divisor generates the ideal of `k × k` minors.
+* `LinearMap.finite_range_of_invertible_fittingIdeal`,
+  `LinearMap.projective_range_of_invertible_fittingIdeal` and
+  `LinearMap.nonempty_basis_range_of_fittingIdeal_eq_span_singleton`: the image of a linear map.
 
 ## References
 
@@ -62,41 +72,11 @@ private noncomputable def detDual (f : Fin k → Dual R F) : F [⋀^Fin k]→ₗ
 private theorem detDual_apply (f : Fin k → Dual R F) (v : Fin k → F) :
     detDual f v = (Matrix.of fun i j ↦ f j (v i)).det := rfl
 
-/-- Laplace expansion of a bordered minor along the column of the additional functional `g`. -/
-private theorem detDual_cons_cons (g : Dual R F) (f : Fin k → Dual R F) (w : F) (v : Fin k → F) :
-    detDual (Fin.cons g f : Fin (k + 1) → Dual R F) (Fin.cons w v) =
-      g w * detDual f v - ∑ i, detDual f (Function.update v i w) * g (v i) := by
-  rw [detDual_apply, Matrix.det_succ_column_zero, Fin.sum_univ_succ, sub_eq_add_neg,
-    ← Finset.sum_neg_distrib]
-  congr 1
-  · have h : (Matrix.of fun i j ↦ (Fin.cons g f : Fin (k + 1) → Dual R F) j
-        ((Fin.cons w v : Fin (k + 1) → F) i)).submatrix (Fin.succAbove 0) Fin.succ =
-        Matrix.of fun i j ↦ f j (v i) := by
-      ext i j
-      simp
-    rw [h, ← detDual_apply]
-    simp
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    obtain _ | k := k
-    · exact i.elim0
-    have h : (Matrix.of fun i j ↦ (Fin.cons g f : Fin (k + 2) → Dual R F) j
-        ((Fin.cons w v : Fin (k + 2) → F) i)).submatrix i.succ.succAbove Fin.succ =
-        Matrix.of fun l j ↦ f j (Matrix.vecCons w (i.removeNth v) l) := by
-      ext l j
-      cases l using Fin.cases <;> simp [Fin.removeNth]
-    have hdet : detDual f (Function.update v i w) =
-        (-1) ^ (i : ℕ) * detDual f (Matrix.vecCons w (i.removeNth v)) := by
-      rw [← Fin.insertNth_removeNth, AlternatingMap.map_insertNth]
-      simp
-    rw [h, ← detDual_apply, hdet]
-    simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, Fin.val_succ, pow_succ]
-    ring
-
 variable {N : Submodule R F} [Projective R F]
 
 /-- **Cramer's rule for a submodule with vanishing minors.** If all `(k + 1) × (k + 1)` minors of
-`N` vanish, then `∑ i, δ i • v i = Δ • w` for `v i` and `w` in `N`, where `Δ = det (f j (v i))` and
-`δ i` is the determinant in which `w` replaces `v i`. -/
+a submodule `N` of a projective module vanish, then `∑ i, δ i • v i = Δ • w` for `v i` and `w` in
+`N`, where `Δ = det (f j (v i))` and `δ i` is the determinant in which `w` replaces `v i`. -/
 theorem sum_det_update_smul_eq (h : N.minorsIdeal (k + 1) = ⊥) (f : Fin k → Dual R F)
     {v : Fin k → F} (hv : ∀ i, v i ∈ N) {w : F} (hw : w ∈ N) :
     ∑ i, (Matrix.of fun l j ↦ f j (Function.update v i w l)).det • v i =
@@ -105,8 +85,8 @@ theorem sum_det_update_smul_eq (h : N.minorsIdeal (k + 1) = ⊥) (f : Fin k → 
   intro g
   have hmem := det_mem_minorsIdeal (N := N) (Fin.cons g f : Fin (k + 1) → Dual R F)
     (v := Fin.cons w v) fun i ↦ by cases i using Fin.cases <;> simp [hv, hw]
-  rw [h, mem_bot, ← detDual_apply, detDual_cons_cons, sub_eq_zero] at hmem
-  simp only [map_sub, map_sum, map_smul, smul_eq_mul, ← detDual_apply, ← hmem]
+  rw [h, mem_bot, det_cons_cons, sub_eq_zero] at hmem
+  simp only [map_sub, map_sum, map_smul, smul_eq_mul, ← hmem]
   ring
 
 /-- The minor in which an element of `N` replaces `v i`, as a linear map to the ideal of minors. -/
@@ -149,13 +129,9 @@ private theorem smul_one_mem_range_dualTensorHom (h : N.minorsIdeal (k + 1) = �
 
 private theorem one_mem_range_dualTensorHom [Module.Invertible R (N.minorsIdeal k)]
     (h : N.minorsIdeal (k + 1) = ⊥) : 1 ∈ LinearMap.range (dualTensorHom R N N) := by
-  have key (t : Dual R (N.minorsIdeal k) ⊗[R] N.minorsIdeal k) :
-      contractLeft R _ t • (1 : End R N) ∈ LinearMap.range (dualTensorHom R N N) := by
-    induction t with
-    | tmul ψ x => exact smul_one_mem_range_dualTensorHom h ψ x
-    | add t t' ht ht' => simpa only [map_add, add_smul] using add_mem ht ht'
-  obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := R) (M := N.minorsIdeal k)).surjective 1
-  simpa [ht] using key t
+  obtain ⟨s, hs⟩ := Module.Invertible.exists_finset_sum_apply_eq_one (R := R) (M := N.minorsIdeal k)
+  rw [← one_smul R (1 : End R N), ← hs, Finset.sum_smul]
+  exact sum_mem fun q _ ↦ smul_one_mem_range_dualTensorHom h q.1 q.2
 
 /-- A submodule of a projective module is finite if its `(k + 1) × (k + 1)` minors vanish and the
 ideal of its `k × k` minors is an invertible module. -/
@@ -163,20 +139,22 @@ theorem finite_of_invertible_minorsIdeal (h : N.minorsIdeal (k + 1) = ⊥)
     [Module.Invertible R (N.minorsIdeal k)] : Module.Finite R N :=
   .of_one_mem_range_dualTensorHom (one_mem_range_dualTensorHom h)
 
-/-- **A submodule with an invertible ideal of maximal minors is projective.** Here all
-`(k + 1) × (k + 1)` minors vanish, and the ideal of `k × k` minors is an invertible module. -/
+/-- **A submodule with an invertible ideal of maximal minors is projective.** Here the ambient
+module is projective, all `(k + 1) × (k + 1)` minors vanish, and the ideal of `k × k` minors is an
+invertible module. -/
 theorem projective_of_invertible_minorsIdeal (h : N.minorsIdeal (k + 1) = ⊥)
     [Module.Invertible R (N.minorsIdeal k)] : Projective R N :=
   .of_one_mem_range_dualTensorHom (one_mem_range_dualTensorHom h)
 
-/-- If `Δ = det (f j (v i))` is a non-zero-divisor that generates the ideal of `k × k` minors of `N`
-and the larger minors vanish, then the vectors `v i` are a basis of `N`. -/
-private theorem nonempty_basis_of_det (h : N.minorsIdeal (k + 1) = ⊥) {f : Fin k → Dual R F}
-    {v : Fin k → N} (hΔ : (Matrix.of fun i j ↦ f j (v i)).det ∈ R⁰)
+/-- **Vectors with a generating minor are a basis.** Let the `(k + 1) × (k + 1)` minors of a
+submodule `N` of a projective module vanish. If `det (f j (v i))` is a non-zero-divisor that
+generates the ideal of `k × k` minors of `N`, then the vectors `v i` are a basis of `N`. -/
+theorem exists_basis_eq_of_minorsIdeal_eq_span_det (h : N.minorsIdeal (k + 1) = ⊥)
+    {f : Fin k → Dual R F} {v : Fin k → N} (hΔ : (Matrix.of fun i j ↦ f j (v i)).det ∈ R⁰)
     (hN : N.minorsIdeal k = Ideal.span {(Matrix.of fun i j ↦ f j (v i)).det}) :
-    Nonempty (Basis (Fin k) R N) := by
+    ∃ b : Basis (Fin k) R N, ⇑b = v := by
   set Δ := (Matrix.of fun i j ↦ f j (v i)).det with hΔ'
-  refine ⟨.mk (v := v) ?_ ?_⟩
+  refine ⟨.mk (v := v) ?_ ?_, Basis.coe_mk _ _⟩
   · refine Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun ?_
     refine Matrix.eq_zero_of_det_mem_nonZeroDivisors_of_vecMul_eq_zero hΔ (funext fun j ↦ ?_)
     simpa [Matrix.vecMul, dotProduct] using congrArg (f j ∘ₗ N.subtype) hc
@@ -194,31 +172,26 @@ private theorem nonempty_basis_of_det (h : N.minorsIdeal (k + 1) = ⊥) {f : Fin
     rw [mul_comm, ← hsum, sub_eq_zero]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-/-- **Freeness over a local ring.** If the `(k + 1) × (k + 1)` minors of a submodule vanish and a
-non-zero-divisor generates the ideal of its `k × k` minors, then the submodule has a basis of `k`
-elements. -/
-theorem exists_basis_of_minorsIdeal_eq_span_singleton [IsLocalRing R]
+/-- **Freeness over a local ring.** If the `(k + 1) × (k + 1)` minors of a submodule of a projective
+module vanish and a non-zero-divisor generates the ideal of its `k × k` minors, then the submodule
+has a basis of `k` elements. -/
+theorem nonempty_basis_of_minorsIdeal_eq_span_singleton [IsLocalRing R]
     (h : N.minorsIdeal (k + 1) = ⊥) {a : R} (ha : a ∈ R⁰) (hN : N.minorsIdeal k = Ideal.span {a}) :
     Nonempty (Basis (Fin k) R N) := by
-  obtain ⟨f, v, hv⟩ : ∃ (f : Fin k → Dual R F) (v : Fin k → N),
-      Ideal.span {(Matrix.of fun i j ↦ f j (v i)).det} = Ideal.span {a} := by
-    -- If each minor is a multiple of `a` by a non-unit, then `a` is such a multiple of itself.
-    by_contra! hne
-    have hle : N.minorsIdeal k ≤ IsLocalRing.maximalIdeal R * Ideal.span {a} := by
-      refine minorsIdeal_le_iff.2 fun f v hv ↦ ?_
-      obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (hN.le (det_mem_minorsIdeal f hv))
-      refine Ideal.mem_mul_span_singleton.2 ⟨c, ?_, hc⟩
-      refine (IsLocalRing.mem_maximalIdeal c).2 fun hu ↦ hne f (fun i ↦ ⟨v i, hv i⟩) ?_
-      exact (congrArg (fun x ↦ Ideal.span {x}) hc.symm).trans
-        (Ideal.span_singleton_mul_left_unit hu a)
-    obtain ⟨c, hc, hca⟩ :=
-      Ideal.mem_mul_span_singleton.1 (hle (hN.ge (Ideal.mem_span_singleton_self a)))
-    have hc1 : c = 1 := mul_cancel_right_mem_nonZeroDivisors ha |>.1 (hca.trans (one_mul a).symm)
-    rw [hc1] at hc
-    exact (Ideal.ne_top_iff_one _).1 (IsLocalRing.maximalIdeal.isMaximal R).ne_top hc
-  refine nonempty_basis_of_det h (f := f) (v := v) ?_ (hN.trans hv.symm)
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 (hv.ge (Ideal.mem_span_singleton_self a))
-  exact (mul_mem_nonZeroDivisors.1 (hc.symm ▸ ha)).2
+  have hdef := (minorsIdeal_span (R := R) (N : Set F) k).trans (minorsIdealOfSet_def _ k)
+  rw [span_eq] at hdef
+  -- Over a local ring one of the minors generates the principal ideal of minors.
+  have hp : (N.minorsIdeal k).IsPrincipal := ⟨a, hN⟩
+  rw [hdef] at hp
+  rcases IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton hp with
+    h0 | ⟨_, ⟨f, v, hv, rfl⟩, hspan⟩
+  · exact absurd (Ideal.span_singleton_eq_bot.1 (hN.symm.trans (hdef.trans h0)))
+      (nonZeroDivisors.ne_zero ha)
+  · have hgen := hdef.trans hspan
+    obtain ⟨b, -⟩ := exists_basis_eq_of_minorsIdeal_eq_span_det h (f := f)
+      (v := fun i ↦ ⟨v i, hv i⟩) (Ideal.mem_nonZeroDivisors_of_span_eq_of_mem_spanSubmonoid
+        (Ideal.span_singleton_mem_spanSubmonoid ha) (hgen.symm.trans hN)) hgen
+    exact ⟨b⟩
 
 end Submodule
 
@@ -227,22 +200,48 @@ namespace LinearMap
 variable {R C F : Type*} [CommRing R] [AddCommGroup C] [Module R C] [AddCommGroup F] [Module R F]
   [Module.Free R F] [Module.Finite R F] {φ : C →ₗ[R] F} {r : ℕ}
 
+private theorem fittingIdeal_quotient_range (φ : C →ₗ[R] F) (j : ℕ) :
+    fittingIdeal R (F ⧸ range φ) j = (range φ).minorsIdeal (finrank R F - j) := by
+  rw [fittingIdeal_eq_minorsIdeal_ker (range φ).mkQ_surjective, Submodule.ker_mkQ]
+
+/-- If the Fitting ideals of the cokernel vanish below `r`, then the minors of the image vanish
+above the complementary size. -/
+private theorem minorsIdeal_range_eq_bot (h : ∀ j < r, fittingIdeal R (F ⧸ range φ) j = ⊥) :
+    (range φ).minorsIdeal (finrank R F - r + 1) = ⊥ := by
+  rcases r with _ | j
+  · exact le_bot_iff.1 <| (Submodule.minorsIdeal_mono le_top _).trans_eq
+      (Submodule.minorsIdeal_top_eq_bot_of_finrank_lt (by omega))
+  · exact le_bot_iff.1 <| ((range φ).minorsIdeal_antitone (by omega)).trans_eq
+      ((fittingIdeal_quotient_range φ j).symm.trans (h j j.lt_succ_self))
+
+/-- The image of a map `φ : C → F` is finite if `F` is free of finite rank, the Fitting ideals
+`Fitt_j` of the cokernel vanish for `j < r`, and `Fitt_r` is an invertible module. The module `C` is
+arbitrary. -/
+theorem finite_range_of_invertible_fittingIdeal
+    (h : ∀ j < r, fittingIdeal R (F ⧸ range φ) j = ⊥)
+    [Module.Invertible R (fittingIdeal R (F ⧸ range φ) r)] : Module.Finite R (range φ) :=
+  have : Module.Invertible R ((range φ).minorsIdeal (finrank R F - r)) := by
+    rwa [← fittingIdeal_quotient_range]
+  Submodule.finite_of_invertible_minorsIdeal (minorsIdeal_range_eq_bot h)
+
 /-- **The image of a map with an invertible Fitting ideal is projective.** If `F` is free of finite
 rank, the Fitting ideals `Fitt_j` of the cokernel of `φ : C → F` vanish for `j < r`, and `Fitt_r` is
 an invertible module, then the image of `φ` is projective. -/
 theorem projective_range_of_invertible_fittingIdeal
     (h : ∀ j < r, fittingIdeal R (F ⧸ range φ) j = ⊥)
-    [Module.Invertible R (fittingIdeal R (F ⧸ range φ) r)] : Projective R (range φ) := by
-  have hfit (j : ℕ) : fittingIdeal R (F ⧸ range φ) j =
-      (range φ).minorsIdeal (finrank R F - j) := by
-    rw [fittingIdeal_eq_minorsIdeal_ker (range φ).mkQ_surjective, Submodule.ker_mkQ]
+    [Module.Invertible R (fittingIdeal R (F ⧸ range φ) r)] : Projective R (range φ) :=
   have : Module.Invertible R ((range φ).minorsIdeal (finrank R F - r)) := by
-    rwa [← hfit]
-  refine Submodule.projective_of_invertible_minorsIdeal (k := finrank R F - r) ?_
-  rcases r with _ | j
-  · exact le_bot_iff.1 <| (Submodule.minorsIdeal_mono le_top _).trans_eq
-      (Submodule.minorsIdeal_top_eq_bot_of_finrank_lt (by omega))
-  · exact le_bot_iff.1 <| ((range φ).minorsIdeal_antitone (by omega)).trans_eq
-      ((hfit j).symm.trans (h j j.lt_succ_self))
+    rwa [← fittingIdeal_quotient_range]
+  Submodule.projective_of_invertible_minorsIdeal (minorsIdeal_range_eq_bot h)
+
+/-- **Freeness of the image over a local ring.** If `F` is free of finite rank, the Fitting ideals
+`Fitt_j` of the cokernel of `φ : C → F` vanish for `j < r`, and a non-zero-divisor generates
+`Fitt_r`, then the image of `φ` is free of rank `finrank R F - r`. -/
+theorem nonempty_basis_range_of_fittingIdeal_eq_span_singleton [IsLocalRing R]
+    (h : ∀ j < r, fittingIdeal R (F ⧸ range φ) j = ⊥) {a : R} (ha : a ∈ R⁰)
+    (hr : fittingIdeal R (F ⧸ range φ) r = Ideal.span {a}) :
+    Nonempty (Basis (Fin (finrank R F - r)) R (range φ)) :=
+  Submodule.nonempty_basis_of_minorsIdeal_eq_span_singleton (minorsIdeal_range_eq_bot h) ha
+    ((fittingIdeal_quotient_range φ r).symm.trans hr)
 
 end LinearMap
