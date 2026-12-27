@@ -645,12 +645,12 @@ theorem finite_of_mulVec_surjective {K : Type*} [Semiring K] [RankCondition K]
   by_contra hn
   let : Infinite m := not_finite_iff_infinite.mp hn
   let f : Fin (Fintype.card n + 1) ↪ m := Fin.valEmbedding.trans (Infinite.natEmbedding m)
-  have hs : Function.Surjective (A.submatrix f id).mulVec := by
+  have hs : Function.Surjective (A.submatrix f (Equiv.refl n)).mulVec := by
     intro b
     obtain ⟨v, hv⟩ := h (Function.extend f b 0)
-    refine ⟨v, funext fun i ↦ ?_⟩
-    change (A *ᵥ v) (f i) = b i
-    rw [hv, f.injective.extend_apply]
+    refine ⟨v, ?_⟩
+    rw [submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, hv,
+      Function.extend_comp f.injective]
   obtain ⟨C, hC⟩ := mulVec_surjective_iff_exists_right_inverse.mp hs
   simpa using card_le_card_of_mul_eq_one hC
 

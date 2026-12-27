@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -52,6 +53,9 @@ section
 variable [Semiring R] [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p]
     {A : Matrix n m R} {B : Matrix p n R}
 
+-- The linear ladder lemma assumes a ring. Use its additive version over semirings.
+local notation "φ" M:max => LinearMap.toAddMonoidHom (mulVecBilin R Rᵐᵒᵖ M)
+
 /-- Changing the three frames preserves short exactness. -/
 theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
     (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
@@ -59,25 +63,23 @@ theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
   have hP := mulVec_bijective_of_isUnit P.isUnit
   have hQ := mulVec_bijective_of_isUnit Q.isUnit
   have hT := mulVec_bijective_of_isUnit T.isUnit
-  have hi := mulVec_bijective_of_isUnit (P⁻¹).isUnit
-  refine ⟨?_, fun y ↦ ?_, ?_⟩
+  have hP' := mulVec_bijective_of_isUnit (P⁻¹).isUnit
+  have hQ' := mulVec_bijective_of_isUnit (Q⁻¹).isUnit
+  refine ⟨?_, ?_, ?_⟩
   · intro x z hx
     simp only [← mulVec_mulVec] at hx
     exact hQ.1 (h.injective (hP.1 hx))
-  · rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_zero T.val, hT.1.eq_iff, h.exact]
-    constructor
-    · rintro ⟨x, hx⟩
-      obtain ⟨z, rfl⟩ := hQ.2 x
-      exact ⟨z, by
-        rw [← mulVec_mulVec, ← mulVec_mulVec, hx, mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
-    · rintro ⟨x, rfl⟩
-      exact ⟨Q.val *ᵥ x, by
-        simp only [← mulVec_mulVec]
-        rw [mulVec_mulVec _ (↑P⁻¹ : Matrix n n R), Units.inv_mul, one_mulVec]⟩
+  · refine (AddMonoidHom.exact_iff_of_surjective_of_bijective_of_injective
+      (φ A) (φ B) (φ (P.val * A * Q.val)) (φ (T.val * B * (↑P⁻¹ : Matrix n n R)))
+      (φ (↑Q⁻¹ : Matrix m m R)) (φ P.val) (φ T.val) ?_ ?_ hQ'.2 hP hT.1).mp h.exact
+    all_goals
+      apply AddMonoidHom.ext
+      intro x
+      simp [mulVec_mulVec, Matrix.mul_assoc]
   · intro w
     obtain ⟨x, hx⟩ := hT.2 w
     obtain ⟨y, hy⟩ := h.surjective x
-    obtain ⟨z, hz⟩ := hi.2 y
+    obtain ⟨z, hz⟩ := hP'.2 y
     exact ⟨z, by rw [← mulVec_mulVec, ← mulVec_mulVec, hz, hy, hx]⟩
 
 /-- Short exactness is independent of the frames of all three terms. -/
