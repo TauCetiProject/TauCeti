@@ -66,32 +66,21 @@ variable (𝕜) in
 `L ↦ e'_b ∘ L ∘ e_b⁻¹` of linear maps `E_b → E'_b` in the frames of `e` and `e'`, as a linear
 equivalence. Its inverse sends `A : F → F'` to `e'_b⁻¹ ∘ A ∘ e_b`. -/
 def frameReadingEquiv (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet) :
-    (E b →ₗ[𝕜] E' b) ≃ₗ[𝕜] F →L[𝕜] F' where
-  __ := e.frameReading 𝕜 e' b
-  invFun A :=
-    (e'.symmL 𝕜 b).toLinearMap ∘ₗ A.toLinearMap ∘ₗ (e.continuousLinearMapAt 𝕜 b).toLinearMap
-  left_inv L := by
-    ext v
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
-      ContinuousLinearMap.coe_coe]
-    rw [frameReading_apply, e'.symmL_continuousLinearMapAt hb', e.symmL_continuousLinearMapAt hb]
-  right_inv A := by
-    ext v
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
-    rw [frameReading_apply]
-    simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
-    rw [e'.continuousLinearMapAt_symmL hb', e.continuousLinearMapAt_symmL hb]
+    (E b →ₗ[𝕜] E' b) ≃ₗ[𝕜] F →L[𝕜] F' :=
+  ((e.linearEquivAt 𝕜 b hb).arrowCongr (e'.linearEquivAt 𝕜 b hb')).trans
+    LinearMap.toContinuousLinearMap
 
 @[simp]
 theorem frameReadingEquiv_apply (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet) (L : E b →ₗ[𝕜] E' b) :
-    e.frameReadingEquiv 𝕜 e' hb hb' L = e.frameReading 𝕜 e' b L :=
-  (rfl)
+    e.frameReadingEquiv 𝕜 e' hb hb' L = e.frameReading 𝕜 e' b L := by
+  ext v
+  simp [frameReadingEquiv, hb, hb', symmL_apply, continuousLinearMapAt_apply_of_mem]
 
 @[simp]
 theorem frameReadingEquiv_symm_apply_apply (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
     (A : F →L[𝕜] F') (v : E b) :
     (e.frameReadingEquiv 𝕜 e' hb hb').symm A v =
-      e'.symmL 𝕜 b (A (e.continuousLinearMapAt 𝕜 b v)) :=
-  (rfl)
+      e'.symmL 𝕜 b (A (e.continuousLinearMapAt 𝕜 b v)) := by
+  simp [frameReadingEquiv, hb, hb', symmL_apply, continuousLinearMapAt_apply_of_mem]
 
 end Bundle.Trivialization
