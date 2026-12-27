@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Linear.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction
 public import TauCeti.CategoryTheory.Monoidal.NatIsoSplitSimple
-import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Fusion bases and monoidal natural isomorphisms
@@ -92,26 +91,12 @@ variable [HasFiniteBiproducts C] [MonoidalPreadditive D]
 `φ.map F` to `φ.map G` is monoidal. -/
 theorem isMonoidal_of_congrIso_map (hS : IsSplitSimpleFamily R S) (τ : F ≅ G)
     (h : (φ.map F).congrIso (fun a ↦ τ.app (S a)) = φ.map G) : NatTrans.IsMonoidal τ.hom := by
-  refine hS.isMonoidal_of_tensor τ.hom fun a b ↦ ?_
-  -- The two sides agree after composition with the images under `G` of the fusion basis vectors.
-  have hb (c : ι) (i : Fin (N.N a b c)) :
-      (Functor.LaxMonoidal.μ F (S a) (S b) ≫ τ.hom.app (S a ⊗ S b)) ≫ G.map (φ.basis a b c i) =
-        ((τ.hom.app (S a) ⊗ₘ τ.hom.app (S b)) ≫ Functor.LaxMonoidal.μ G (S a) (S b)) ≫
-          G.map (φ.basis a b c i) := by
-    have := congrArg (fun ψ : FusionBasis R (fun a ↦ G.obj (S a)) N ↦ ψ.basis a b c i) h
-    simp only [congrIso_basis, map_basis, Iso.app_hom, Iso.app_inv] at this
-    rw [Category.assoc, Category.assoc, ← this, tensorHom_comp_tensorHom_assoc,
-      Iso.hom_inv_id_app, Iso.hom_inv_id_app, id_tensorHom_id, Category.id_comp,
-      ← τ.hom.naturality, Category.assoc]
-  -- So they agree after composition with the image of every morphism to a member of the family.
-  have hp (c : ι) (p : S a ⊗ S b ⟶ S c) :
-      (Functor.LaxMonoidal.μ F (S a) (S b) ≫ τ.hom.app (S a ⊗ S b)) ≫ G.map p =
-        ((τ.hom.app (S a) ⊗ₘ τ.hom.app (S b)) ≫ Functor.LaxMonoidal.μ G (S a) (S b)) ≫
-          G.map p := by
-    rw [← (φ.basis a b c).sum_repr p]
-    simp only [G.map_sum, G.map_smul, Preadditive.comp_sum, Linear.comp_smul, hb]
-  obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id (S a ⊗ S b)
-  exact G.hom_ext_of_sum_comp_eq_id' hpq fun k ↦ hp _ (p k)
+  refine hS.isMonoidal_of_tensor τ.hom fun a b ↦ φ.hom_ext_of_comp_map_basis hS G fun c i ↦ ?_
+  have := congrArg (fun ψ : FusionBasis R (fun a ↦ G.obj (S a)) N ↦ ψ.basis a b c i) h
+  simp only [congrIso_basis, map_basis, Iso.app_hom, Iso.app_inv] at this
+  rw [Category.assoc, Category.assoc, ← this, tensorHom_comp_tensorHom_assoc,
+    Iso.hom_inv_id_app, Iso.hom_inv_id_app, id_tensorHom_id, Category.id_comp,
+    ← τ.hom.naturality, Category.assoc]
 
 /-- **Criterion for monoidal isomorphism.** Let `S` be a split simple family with a fusion basis
 `φ`, and let `F` and `G` be fully faithful linear monoidal functors. There is a monoidal natural

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Measure.Continuity
 
@@ -18,6 +19,8 @@ Remove a set of arbitrarily small measure from `C`. For each remaining point,
 the measure of visits outside `V • C` is at most `r * m (F n)`. This bounds
 the fraction of time outside by `r` when `0 < m (F n) < ∞`. The compact set
 `V` can depend on `r`. The exceptional set is independent of `r`.
+For an outer regular measure, the remaining points can form a compact set
+on which a specified almost everywhere property holds everywhere.
 
 ## References
 
@@ -114,5 +117,26 @@ theorem exists_uniform_visits_of_maximal_ineq (hc : IsCompact C) {ε : ℝ≥0�
   refine ⟨V i, hv i, fun x hx n ↦ ?_⟩
   exact (he i x hx.1 (fun hx' ↦ hx.2 (mem_iUnion.mpr ⟨i, hx'⟩)) n).trans
     (mul_le_mul_left hi.le _)
+
+/-- For an outer regular measure, choose a compact set of points that satisfy `p`
+and have uniform visit bounds for every positive threshold. The set omits less
+than `ε` of the measure of `C`. -/
+theorem exists_isCompact_uniform_visits_of_maximal_ineq [μ.OuterRegular]
+    (hc : IsCompact C) {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ Q ⊆ C, IsCompact Q ∧ μ (C \ Q) < ε ∧ (∀ x ∈ Q, p x) ∧
+      ∀ r : ℝ≥0∞, 0 < r → ∃ V : Set H, IsCompact V ∧ ∀ x ∈ Q, ∀ n,
+        m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
+  obtain ⟨A, -, hA, hv⟩ := exists_uniform_visits_of_maximal_ineq hfin hD hmax hc hε
+  let T := {x ∈ A | p x}
+  have heq : C \ T =ᵐ[μ] C \ A := Filter.eventuallyEqSet_iff.2
+    (hp.mono fun x hx ↦ by simp [T, hx])
+  have ht : μ (C \ T) < ε := by rwa [measure_congr heq]
+  obtain ⟨W, hw, ho, hm⟩ := (C \ T).exists_isOpen_lt_of_lt ε ht
+  have hs : C \ W ⊆ T := fun x hx ↦ Classical.byContradiction fun h ↦ hx.2 (hw ⟨hx.1, h⟩)
+  refine ⟨C \ W, sdiff_subset, hc.diff ho, ?_, fun _ hx ↦ (hs hx).2, fun r hr ↦ ?_⟩
+  · rw [sdiff_sdiff_right_self]
+    exact (measure_mono inter_subset_right).trans_lt hm
+  obtain ⟨V, hV, h⟩ := hv r hr
+  exact ⟨V, hV, fun x hx ↦ h x (hs hx).1⟩
 
 end MeasureTheory
