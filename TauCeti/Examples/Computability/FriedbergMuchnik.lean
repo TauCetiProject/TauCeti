@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Computability.FriedbergMuchnik.Basic
+import TauCeti.Computability.SingleOracle.Trace
 
 /-!
 # Regression examples: the original Friedberg–Muchnik construction
