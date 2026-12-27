@@ -321,6 +321,16 @@ theorem Hom.mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {b : 
   rintro _ ⟨a, ha, rfl⟩
   exact f.map_mem_plus a ha
 
+/-- If `f : (A, A⁺) → (B, B⁺)` is a morphism of Huber pairs and `ψ ∘ g = f` for ring maps
+`g : A → R` and `ψ : R → B`, then `ψ` sends the elements of `R` that are integral over `g(A⁺)` into
+`B⁺`, because `B⁺` is integrally closed in `B`. No topology on `R` is needed. -/
+theorem Hom.map_mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {R : Type*}
+    [CommRing R] {g : A →+* R} (ψ : R →+* B) (hψ : ψ.comp g = f.toRingHom) {r : R}
+    (hr : IsIntegral (S.plus.map g) r) : ψ r ∈ T.plus := by
+  refine f.mem_plus_of_isIntegral (hr.map_of_comp_eq (ψ.restrict _ _ ?_) ψ rfl)
+  rintro _ ⟨a, ha, rfl⟩
+  exact ⟨a, ha, (RingHom.congr_fun hψ a).symm⟩
+
 /-- Integrality over plus-ring images is transitive: if every element of `T⁺` is integral over
 the image of `S⁺`, then an element integral over the image of `T⁺` is integral over the image of
 `S⁺` under the composite, because the integral closure of the latter image contains the former. -/
@@ -483,24 +493,9 @@ noncomputable def Hom.quotientLift {S : Pair A} {T : Pair B} (J : Ideal A) (f : 
     (hJ : J ≤ RingHom.ker f.toRingHom) : Hom (S.quotient J) T where
   toRingHom := Ideal.Quotient.lift J f.toRingHom fun a ha ↦ RingHom.mem_ker.mp (hJ ha)
   continuous_toRingHom := continuous_coinduced_dom.mpr f.continuous_toRingHom
-  map_mem_plus := by
-    let ψ : A ⧸ J →+* B := Ideal.Quotient.lift J f.toRingHom fun a ha ↦
-      RingHom.mem_ker.mp (hJ ha)
-    let R : Subring (A ⧸ J) := S.plus.map (Ideal.Quotient.mk J)
-    let φ : R →+* T.plus :=
-      (ψ.comp R.subtype).codRestrict T.plus fun x ↦ by
-        obtain ⟨a, ha, hax⟩ := Subring.mem_map.mp x.property
-        have hψx : ψ x = f.toRingHom a := by
-          rw [← hax]
-          exact Ideal.Quotient.lift_mk J f.toRingHom _
-        have hψx' : ψ (R.subtype x) = f.toRingHom a := by
-          simpa only [Subring.coe_subtype] using hψx
-        rw [RingHom.comp_apply, hψx']
-        exact f.map_mem_plus a ha
-    intro x hx
-    apply Subring.isIntegrallyClosedIn_iff.mp T.isRingOfIntegralElements.isIntegrallyClosedIn
+  map_mem_plus x hx := by
     rw [quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
-    exact hx.map_of_comp_eq φ ψ (by ext y; rfl)
+    exact f.map_mem_plus_of_isIntegral _ (Ideal.Quotient.lift_comp_mk J f.toRingHom _) hx
 
 /-- The underlying ring homomorphism of the quotient factorisation is `Ideal.Quotient.lift`. -/
 @[simp]
