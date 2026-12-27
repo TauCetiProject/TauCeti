@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
-public import TauCeti.Topology.Order.DecreasingRearrangement
+public import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 -- Proof-only: powers as mixtures of hinges.
 import TauCeti.MeasureTheory.Integral.LayerCake
 -- Proof-only: hinge and power sums of countable families through threshold counts.

@@ -20,7 +20,8 @@ Airy line ensembles*, Invent. Math. 195 (2014), Definition 2.1).
 For any linearly ordered codomain with closed order relation, the set of strictly ordered
 configurations is a G-delta set, and hence Borel,
 for countably many curves on a sigma-compact time domain. For finitely many curves on
-compact time domains the set is open. Restriction along strictly increasing indices
+compact time domains the set is open. For infinitely many discrete linearly ordered indices
+and a nonempty time domain, it has empty interior. Restriction along strictly increasing indices
 preserves strict ordering, and so do scaling all curves by one positive constant and adding or
 subtracting one function of time.
 -/
@@ -94,6 +95,38 @@ theorem isStrictlyOrdered_sub_comp_snd_iff [AddGroup R] [ContinuousSub R] [AddRi
 end ContinuousMap
 
 namespace ContinuousMap
+
+/-- For an infinite discrete linearly ordered index set and any nonempty time domain,
+strict ordering has empty interior in the compact-open topology. This holds even when
+the time domain is compact, where finite index sets give an open ordering condition
+for values in a linear order with closed order relation. -/
+theorem interior_setOfPred_isStrictlyOrdered_eq_empty {ι T R : Type*} [TopologicalSpace ι]
+    [DiscreteTopology ι] [LinearOrder ι] [Infinite ι] [TopologicalSpace T] [Nonempty T]
+    [TopologicalSpace R] [Preorder R] :
+    interior {L : C(ι × T, R) | L.IsStrictlyOrdered} = ∅ := by
+  refine eq_empty_iff_forall_notMem.mpr fun L hL ↦ ?_
+  obtain ⟨S, hS, hK, hsub⟩ := ContinuousMap.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hL)
+  have hfin : (⋃ p ∈ S, Prod.fst '' p.1).Finite := by
+    refine hS.biUnion fun ⟨K, U⟩ h ↦ ?_
+    exact isCompact_iff_finite.mp ((hK K U h).1.image continuous_fst)
+  obtain ⟨i, hi⟩ := hfin.exists_notMem
+  obtain ⟨j, hj⟩ := exists_ne i
+  let f : ι → ι := Function.update id i j
+  let M : C(ι × T, R) :=
+    L.comp (prodMap ⟨f, continuous_of_discreteTopology⟩ (ContinuousMap.id T))
+  have hM_apply (k : ι) (t : T) : M (k, t) = L (f k, t) := by simp [M, Prod.map_apply]
+  have hM : M.IsStrictlyOrdered := by
+    apply hsub
+    intro K U h ⟨k, t⟩ hx
+    have hxi : k ≠ i := by
+      rintro rfl
+      exact hi (mem_biUnion h ⟨(k, t), hx, rfl⟩)
+    rw [hM_apply]
+    simpa [f, hxi] using (hK K U h).2.2 hx
+  obtain ⟨t⟩ := ‹Nonempty T›
+  apply hj
+  apply (hM.strictAnti t).injective
+  simp [hM_apply, f, hj]
 
 variable {ι T R : Type*} [TopologicalSpace ι] [TopologicalSpace T]
   [TopologicalSpace R] [LinearOrder R] [OrderClosedTopology R]

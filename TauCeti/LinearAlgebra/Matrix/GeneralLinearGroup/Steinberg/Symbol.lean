@@ -99,15 +99,6 @@ theorem diagGL_one_inv_mem_elementarySubgroup (u : Rˣ) :
   exact h ▸ (Equiv.reindexGL_mem_elementarySubgroup_iff _).2
     (diagGL_inv_one_mem_elementarySubgroup u)
 
-/-- For commuting units `u` and `v`, the commutator of `diag(u, u⁻¹, 1)` and `diag(v, 1, v⁻¹)`
-is trivial. -/
-private theorem commutatorElement_diagGL_eq_one {u v : Rˣ} (h : Commute u v) :
-    ⁅GeneralLinearGroup.diagonal ![u, u⁻¹, 1], GeneralLinearGroup.diagonal ![v, 1, v⁻¹]⁆ = 1 := by
-  rw [← map_commutatorElement, ← map_one GeneralLinearGroup.diagonal]
-  congr 1
-  ext i : 1
-  fin_cases i <;> simp [commutatorElement_def, h.eq]
-
 /-- For `j' : Fin 3` different from `0` with value `j`, the diagonal lift word `h₀ⱼ(u)` lifts the
 stable diagonal matrix with entries `u` at `0`, `u⁻¹` at `j'` and `1` at the remaining index. -/
 private theorem toStableGL_h_zero {j : ℕ} (hj : 0 ≠ j) {j' : Fin 3} (hjj' : (j' : ℕ) = j) (u : Rˣ)
@@ -139,9 +130,8 @@ commutator `⁅h₀₁(u), h₀₂(v)⁆` in the Steinberg group `St(R)` of the 
 (`TauCeti.coe_steinbergSymbol_eq_commutatorElement`). -/
 def steinbergSymbol (u v : Rˣ) (h : Commute u v) : AlgebraicK2 R :=
   ⟨⁅IndexedSteinbergGroup.h (by decide : (0 : ℕ) ≠ 1) u,
-    IndexedSteinbergGroup.h (by decide : (0 : ℕ) ≠ 2) v⁆, by
-    rw [MonoidHom.mem_ker, map_commutatorElement, toStableGL_h_zero_one, toStableGL_h_zero_two,
-      ← map_commutatorElement, commutatorElement_diagGL_eq_one h, map_one]⟩
+    IndexedSteinbergGroup.h (by decide : (0 : ℕ) ≠ 2) v⁆,
+    SteinbergGroup.commutatorElement_h_h_mem_ker _ _ h⟩
 
 /-- **The Steinberg symbol is a commutator of diagonal lift words**: `{u, v}` is the commutator
 `⁅h₀₁(u), h₀₂(v)⁆` in `St(R)` of the diagonal lift words `TauCeti.IndexedSteinbergGroup.h` at the
@@ -234,13 +224,14 @@ the diagonal subgroup of `St(R)`, since each Steinberg symbol is the commutator 
 elements `h₀₁(u)` and `h₀₂(v)`. -/
 theorem mem_diagonalSubgroup_of_mem_symbolSubgroup {x : AlgebraicK2 R}
     (hx : x ∈ symbolSubgroup R) :
-    (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ R := by
-  refine (symbolSubgroup_le_iff (H := (IndexedSteinbergGroup.diagonalSubgroup ℕ R).comap
-    (SteinbergGroup.toStableGL R).ker.subtype)).2 (fun u v h ↦ ?_) hx
+    (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ (⊤ : Subgroup Rˣ) := by
+  refine (symbolSubgroup_le_iff (H :=
+    (IndexedSteinbergGroup.diagonalSubgroup ℕ (⊤ : Subgroup Rˣ)).comap
+      (SteinbergGroup.toStableGL R).ker.subtype)).2 (fun u v h ↦ ?_) hx
   rw [Subgroup.mem_comap, Subgroup.coe_subtype, coe_steinbergSymbol_eq_commutatorElement_h]
   exact Subgroup.commutator_le_self _ (Subgroup.commutator_mem_commutator
-    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) u)
-    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) v))
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) (Subgroup.mem_top _))
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) (Subgroup.mem_top _)))
 
 /-- The homomorphism `K₂(R) →* K₂(S)` induced by a ring homomorphism `f` maps the symbol subgroup
 of `K₂(R)` into that of `K₂(S)`, since it sends `{u, v}` to `{f u, f v}`. -/
