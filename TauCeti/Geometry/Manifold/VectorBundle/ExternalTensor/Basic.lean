@@ -79,6 +79,11 @@ instance (p : M × N) : TopologicalSpace (ExternalTensor 𝕜 V W p) :=
 instance (p : M × N) : IsModuleTopology 𝕜 (ExternalTensor 𝕜 V W p) :=
   ⟨rfl⟩
 
+/-- The fibre of `V ⊠ W` over `(x, y)` is finite-dimensional when `V x` and `W y` are. -/
+instance (p : M × N) [FiniteDimensional 𝕜 (V p.1)] [FiniteDimensional 𝕜 (W p.2)] :
+    FiniteDimensional 𝕜 (ExternalTensor 𝕜 V W p) :=
+  inferInstanceAs (FiniteDimensional 𝕜 (V p.1 ⊗[𝕜] W p.2))
+
 variable {𝕜 V W} in
 /-- Scalars pull out of both factors of a pure tensor in a fibre of `V ⊠ W`:
 `(a • v) ⊗ (b • w) = (a * b) • (v ⊗ w)` for `v ∈ V x` and `w ∈ W y`. The fibres of `V ⊠ W` are

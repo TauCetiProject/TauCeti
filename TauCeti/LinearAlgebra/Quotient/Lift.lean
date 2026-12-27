@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import TauCeti.Algebra.Module.Projective.Schanuel
 
 /-!
 # Lifting maps of subspaces and quotients
@@ -20,9 +21,15 @@ the quotients is induced by a single linear map `W → V` taking `B` into `A`
 (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
 through `V → V ⧸ A`, and add.
 
+Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
+the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
+
 Over any rings, a bilinear map which vanishes on the kernels of two surjections, one in each
 variable, descends uniquely along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form
 of Mathlib's `LinearMap.liftOfSurjective`, and the way products of cocycles pass to cohomology.
+
+Over a ring, `LinearMap.exists_sub_mem_of_mapsTo_sup` uses a projective
+quotient to correct a map by a term in a second submodule.
 
 ## References
 
@@ -37,6 +44,14 @@ namespace LinearMap
 variable {R S M N M' N' P : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module S N] [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module S N']
   [AddCommGroup P] [Module R P] [Module S P] [SMulCommClass S R P]
+
+/-- A linear map `g` factors uniquely through a surjective linear map `f` if and only if it vanishes
+on the kernel of `f`. -/
+theorem existsUnique_comp_eq_iff_ker_le (g : M →ₗ[R] P) (f : M →ₗ[R] M')
+    (hf : Function.Surjective f) : (∃! h : M' →ₗ[R] P, h ∘ₗ f = g) ↔ ker f ≤ ker g := by
+  refine ⟨fun ⟨h, hh, _⟩ ↦ hh ▸ ker_le_ker_comp f h, fun hg ↦ ?_⟩
+  have h : f.liftOfSurjective hf ⟨g, hg⟩ ∘ₗ f = g := by ext; simp
+  exact ⟨_, h, fun h' hh' ↦ (cancel_right hf).1 (hh'.trans h.symm)⟩
 
 attribute [local instance] SMulCommClass.symm
 
@@ -94,3 +109,38 @@ theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submod
     simp [(Submodule.Quotient.mk_eq_zero B).2 w.prop]
   · ext w
     simp [(Submodule.Quotient.mk_eq_zero A).2 (c w).prop]
+
+namespace LinearMap
+
+variable {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] {D Z : Submodule 𝕜 E}
+
+/-- Suppose that `M ⧸ T` is projective, `f` takes values in `D ⊔ Z`, and `f` maps `T`
+into `D`. Then a linear map into `D` agrees with `f` on `T` and modulo `Z` on all of `M`. -/
+theorem exists_sub_mem_of_mapsTo_sup {M : Type*} [AddCommGroup M] [Module 𝕜 M]
+    {T : Submodule 𝕜 M} [Module.Projective 𝕜 (M ⧸ T)] {f : M →ₗ[𝕜] E}
+    (hf : ∀ x, f x ∈ D ⊔ Z) (ht : ∀ x ∈ T, f x ∈ D) :
+    ∃ F : M →ₗ[𝕜] D, (∀ x, f x - (F x).val ∈ Z) ∧ ∀ x ∈ T, f x = (F x).val := by
+  let p := D.mkQ.comp Z.subtype
+  let g := T.mapQ D f (fun x hx ↦ ht x hx)
+  have h : g.range ≤ p.range := by
+    rintro _ ⟨v, rfl⟩
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective T v
+    obtain ⟨a, ha, z, hz, he⟩ := Submodule.mem_sup.mp (hf x)
+    refine ⟨⟨z, hz⟩, ?_⟩
+    simp only [p, g, comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply, Submodule.mapQ_apply]
+    rw [← he, Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero D).mpr ha, zero_add]
+  obtain ⟨L, hL⟩ := TauCeti.exists_comp_eq_of_range_le h
+  let F := f - Z.subtype.comp (L.comp T.mkQ)
+  have hF (x : M) : F x = f x - (L (T.mkQ x)).val := by
+    simp only [F, LinearMap.sub_apply, comp_apply, Submodule.subtype_apply]
+  have hm (x : M) : F x ∈ D := by
+    rw [hF, ← Submodule.Quotient.mk_eq_zero D, Submodule.Quotient.mk_sub, sub_eq_zero]
+    simpa only [p, g, comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
+      Submodule.mapQ_apply] using (LinearMap.congr_fun hL (T.mkQ x)).symm
+  refine ⟨F.codRestrict D hm, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [codRestrict_apply, hF, sub_sub_cancel]
+    exact (L _).property
+  · rw [codRestrict_apply, hF, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero T).mpr hx,
+      map_zero, Submodule.coe_zero, sub_zero]
+
+end LinearMap

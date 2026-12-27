@@ -13,7 +13,7 @@ import TauCeti.FieldTheory.FunctionField.Radical.Genus
 -- Proof-only: algebra generators of a domain generate its fraction field.
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 -- Proof-only: `y ^ n - f` is irreducible when `n` is coprime to `deg f`.
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 
 /-!
 # The function field of a cyclic cover
@@ -35,6 +35,7 @@ field statements of `TauCeti.FieldTheory.FunctionField.Radical.Infinity` and of
 
 * `TauCeti.CyclicCover.adjoin_root_eq_top` and `TauCeti.CyclicCover.finrank_ratFunc_fractionRing`:
   `F = K(x)(y)` and `[F : K(x)] = n`.
+* `TauCeti.CyclicCover.isFunctionField_fractionRing`: `F` is an algebraic function field over `K`.
 * `TauCeti.CyclicCover.isTotallyRamified_of_restrict_eq_infty`: the places of `F` above infinity
   are totally ramified.
 * `TauCeti.CyclicCover.existsUnique_restrict_eq_infty`: `F` has exactly one place above
@@ -88,6 +89,12 @@ theorem finrank_ratFunc_fractionRing :
     Module.finrank (RatFunc K) (FractionRing (CoordinateRing K n f)) = n :=
   standardTameCover_finrank_fractionRing f NeZero.one_le (RatFunc K) _
 
+/-- The function field of `y ^ n = f(x)` is an algebraic function field over `K`: it is finite
+over `K(x)`. -/
+theorem isFunctionField_fractionRing :
+    IsFunctionField K (FractionRing (CoordinateRing K n f)) :=
+  isFunctionField_iff_functionField.mpr inferInstance
+
 variable (hc : n.Coprime f.natDegree)
 include hc
 
@@ -118,7 +125,7 @@ theorem isIntegrallyClosedIn_fractionRing :
     IsIntegrallyClosedIn K (FractionRing (CoordinateRing K n f)) := by
   -- The statement needs no domain hypothesis: coprimality makes `y ^ n - f` irreducible.
   have : IsDomain (CoordinateRing K n f) := AdjoinRoot.isDomain_of_prime
-    (irreducible_X_pow_sub_C_of_coprime_natDegree (NeZero.ne n) hc).prime
+    (irreducible_X_pow_sub_C_of_coprime_natDegree hc).prime
   exact isIntegrallyClosedIn_of_pow_eq_of_coprime hc adjoin_root_eq_top algebraMap_root_pow
 
 /-- **The genus of the cyclic cover `y ^ n = f(x)` is `(n - 1) (deg f - 1) / 2`** when `f` is

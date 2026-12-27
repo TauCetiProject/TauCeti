@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Ideal
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Intertwining Lie algebra homomorphisms
@@ -15,7 +16,9 @@ construction of `LieEquiv` from mutually inverse `LieHom`s (`LieEquiv.ofLieHoms`
 intertwining homomorphisms, and intertwining of inverse equivalences on Lie algebras and bracket
 actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), the group structure
 on Lie automorphisms (`LieEquiv.automorphismGroup`), the transport `e ∘ θ ∘ e⁻¹` of automorphisms
-along an isomorphism as a group isomorphism (`LieEquiv.conj`), the conjugate `φ ∘ τ ∘ φ⁻¹` of a
+along an isomorphism as a group isomorphism (`LieEquiv.conj`), the centralizer of an automorphism as
+the fixed points of conjugation by it (`LieEquiv.mem_centralizer_singleton_iff_conj_eq`), the
+conjugate `φ ∘ τ ∘ φ⁻¹` of a
 semilinear map by a Lie automorphism (`LieEquiv.conjSemilinear`), and the restriction of a Lie
 homomorphism to Lie subalgebras or Lie ideals it maps into each other (`LieHom.restrict`,
 `LieHom.restrictIdeal`).
@@ -136,6 +139,54 @@ theorem conj_apply (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) (x : M) : e.
 @[simp]
 theorem symm_conj_conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.symm.conj (e.conj θ) = θ :=
   LieEquiv.ext fun x ↦ by simp
+
+/-- Transporting along the identity does nothing. -/
+@[simp]
+theorem refl_conj (θ : L ≃ₗ⁅R⁆ L) : (refl : L ≃ₗ⁅R⁆ L).conj θ = θ :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The transport of the inverse of `θ` is the inverse of the transport of `θ`. As a `simp` lemma it
+is used from right to left, so that `LieEquiv.conj_apply` applies to the inverse of a transport. -/
+@[simp ←]
+theorem conj_symm (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.conj θ.symm = (e.conj θ).symm :=
+  by simpa only [inv_eq_symm] using map_inv e.conj θ
+
+/-- Transporting along a composite is transporting along `e₁` and then along `e₂`. -/
+theorem trans_conj (e₁ : L ≃ₗ⁅R⁆ M) (e₂ : M ≃ₗ⁅R⁆ N) (θ : L ≃ₗ⁅R⁆ L) :
+    (e₁.trans e₂).conj θ = e₂.conj (e₁.conj θ) :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- Conjugation by a product `φ * ψ` is conjugation by `ψ` and then by `φ`. -/
+theorem mul_conj (φ ψ θ : L ≃ₗ⁅R⁆ L) : (φ * ψ).conj θ = φ.conj (ψ.conj θ) := by
+  rw [mul_eq_trans, trans_conj]
+
+/-- For an automorphism `ψ` of `L`, the transport along `ψ` is conjugation by `ψ` in the group of
+automorphisms. -/
+theorem conj_eq_mul_mul_inv (ψ θ : L ≃ₗ⁅R⁆ L) : ψ.conj θ = ψ * θ * ψ⁻¹ :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-! ### The centralizer of an automorphism -/
+
+section Centralizer
+
+variable {θ φ : L ≃ₗ⁅R⁆ L}
+
+/-- The centralizer of `θ` consists of the automorphisms fixed by conjugation by `θ`. -/
+theorem mem_centralizer_singleton_iff_conj_eq :
+    φ ∈ Subgroup.centralizer {θ} ↔ θ.conj φ = φ := by
+  rw [Subgroup.mem_centralizer_singleton_iff, conj_eq_mul_mul_inv, mul_inv_eq_iff_eq_mul]
+  exact eq_comm
+
+/-- The elements of the centralizer of `θ` commute with `θ` pointwise. -/
+theorem apply_comm_of_mem_centralizer (hφ : φ ∈ Subgroup.centralizer {θ}) (x : L) :
+    θ (φ x) = φ (θ x) := by
+  simpa using (DFunLike.congr_fun (Subgroup.mem_centralizer_singleton_iff.mp hφ).eq x).symm
+
+/-- Conjugation by an automorphism commuting with `θ` fixes `θ`. -/
+theorem conj_eq_of_mem_centralizer (hφ : φ ∈ Subgroup.centralizer {θ}) : φ.conj θ = θ := by
+  rw [conj_eq_mul_mul_inv, (Subgroup.mem_centralizer_singleton_iff.mp hφ).eq, mul_inv_cancel_right]
+
+end Centralizer
 
 /-- The transport of an involution is an involution. -/
 theorem involutive_conj {e : L ≃ₗ⁅R⁆ M} {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) :

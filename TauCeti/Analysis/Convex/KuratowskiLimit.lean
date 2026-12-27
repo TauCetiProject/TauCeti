@@ -39,15 +39,9 @@ by fixed scalars suffice for passing convex combinations to the limit. This gene
 inner-limit assertion of Rockafellar–Wets, Proposition 4.15. -/
 theorem convex_innerLimit (hC : ∀ᶠ i in l, Convex 𝕜 (C i)) : Convex 𝕜 (innerLimit l C) := by
   intro x hx y hy a b ha hb hab
-  refine mem_innerLimit_iff.mpr fun U hU => ?_
-  have hcont : Continuous (fun p : X × X => a • p.1 + b • p.2) :=
-    (continuous_fst.const_smul a).add (continuous_snd.const_smul b)
-  have hpre : (fun p : X × X => a • p.1 + b • p.2) ⁻¹' U ∈ 𝓝 (x, y) :=
-    hcont.continuousAt.preimage_mem_nhds hU
-  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp hpre
-  filter_upwards [hC, mem_innerLimit_iff.mp hx V hV, mem_innerLimit_iff.mp hy W hW]
-    with i hi ⟨u, huC, huV⟩ ⟨v, hvC, hvW⟩
-  exact ⟨a • u + b • v, hi huC hvC ha hb hab, hVW (mk_mem_prod huV hvW)⟩
+  exact map_mem_innerLimit₂ (f := fun u v ↦ a • u + b • v)
+    ((continuous_fst.const_smul a).add (continuous_snd.const_smul b)).continuousAt
+    (hC.mono fun _ h _ hu _ hv ↦ h hu hv ha hb hab) hx hy
 
 /-- A Kuratowski limit of an eventually convex family of sets along a nontrivial filter is convex,
 since it equals the inner limit. -/

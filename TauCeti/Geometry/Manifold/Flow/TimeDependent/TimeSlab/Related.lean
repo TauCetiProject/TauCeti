@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.TimeSlab
 import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -15,15 +16,15 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 Let `X` be a time-dependent vector field on `J × M` and `Y` one on `K × M'`, for open sets of
 times `J ≤ K`, and let `f : M → M'` be a differentiable map relating them at every time of `J`:
 `df_x (X u x) = Y u (f x)`. The map `(u, x) ↦ (u, f x)` then relates the suspensions of `X` and
-`Y`, so the theorems on related autonomous flows (`MDifferentiable.apply_flowOf`) show that `f`
-intertwines the two open-slab flows,
+`Y`. Thus the flow of `Y` is defined wherever that of `X` is defined, with no regularity
+assumptions on either field (`MDifferentiable.mem_timeDependentFlowDomainOn_of_le`).
 
-`f (φ^X_{t,s} x) = φ^Y_{t,s} (f x)`,
+If `Y` is jointly `C¹` and `M'` is a Hausdorff `C¹` manifold, `MDifferentiable.apply_flowOf` on the
+suspensions gives equality on the source domain (`MDifferentiable.apply_timeDependentFlowOn_of_le`):
 
-wherever the flow of `X` is defined, and that the flow of `Y` is defined there
-(`MDifferentiable.mem_timeDependentFlowDomainOn_of_le`,
-`MDifferentiable.apply_timeDependentFlowOn_of_le`). Only the target field needs to be `C¹`, and
-no inverse of `f` is needed. Three cases are recorded separately:
+`f (φ^X_{t,s} x) = φ^Y_{t,s} (f x)`.
+
+No inverse of `f` is needed. Three cases are recorded separately:
 
 * **Naturality**, for `J = K` (`MDifferentiable.mem_timeDependentFlowDomainOn`,
   `MDifferentiable.apply_timeDependentFlowOn`): a map relating two fields intertwines their flows,
@@ -37,15 +38,14 @@ no inverse of `f` is needed. Three cases are recorded separately:
   (`TauCeti.timeDependentFlowOn_restrict_opens`): the flow of the restriction of `X` to `U` is the
   flow of `X`, as long as it is defined.
 
-For a time-independent field `v`, restriction in time from the full time axis identifies the
-open-slab flow over any `J` with the maximal flow of `v` at the elapsed time:
-`(t, s, x)` lies in the two-time domain exactly when `(t - s, x)` lies in the flow domain of `v`
-and every time between `s` and `t` lies in `J`, and then the flow is `flowOf v (t - s) x`
-(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`,
-`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_mem`). When `J` is order-connected the two flows
-agree everywhere, junk values included
-(`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_ordConnected`); for a disconnected `J` they do
-not, since the flow over `J` cannot cross a gap of `J`.
+For any autonomous field `v`, the open-slab flow over `J` is defined at `(t, s, x)` exactly
+when `(t - s, x)` lies in the flow domain of `v` and the time segment from `s` to `t` lies in `J`
+(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`).
+
+If `v` is `C¹` on a Hausdorff `C¹` manifold, the open-slab flow agrees with `flowOf v (t - s) x`
+whenever the segment lies in `J`, even outside both flow domains
+(`ContMDiff.timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset`). Hence the flows agree everywhere
+when `J` is order-connected (`ContMDiff.timeDependentFlowOn_const_eq_flowOf_of_ordConnected`).
 
 ## References
 
@@ -103,7 +103,7 @@ theorem mem_timeDependentFlowDomainOn_of_le (hf : MDifferentiable I I' f) (hJK :
     |>.maximalIntegralCurveInterval_subset
       (mfderiv_prodMap_timeDependentSuspensionFieldOn hf hJK hXY) (s, x)) h
 
-variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- **Open-slab flows of related fields are intertwined.** Let `J ≤ K` be open sets of times, `Y`
 a jointly `C¹` field on `K × M'`, and `f` a differentiable map whose differential carries `X u` to
@@ -124,7 +124,7 @@ theorem apply_timeDependentFlowOn_of_le (hf : MDifferentiable I I' f) (hJK : J �
   rw [timeDependentFlowOn_eq_snd_flowOf, timeDependentFlowOn_eq_snd_flowOf]
   exact congrArg Prod.snd heq
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- **Related maps preserve the domain of open-slab flows.** If a differentiable map `f` carries
 `X u` to `Y u` at every time `u` of `J`, then wherever the open-slab flow of `X` from time `s` to
 time `t` is defined at `x`, the flow of `Y` from `s` to `t` is defined at `f x`. -/
@@ -148,16 +148,18 @@ theorem apply_timeDependentFlowOn (hf : MDifferentiable I I' f)
 
 end MDifferentiable
 
-namespace TauCeti
+section
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {J K : Opens ℝ} {t s : J} {x : M}
+
+namespace TauCeti
 
 /-! ### Restriction in time -/
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- **The domain of the flow over a smaller time slab.** For `J ≤ K` and a field `X` on `K × M`,
 the open-slab flow of the restriction `X ∘ Opens.inclusion` to `J × M` runs from `s` to `t` at `x`
 exactly when the flow of `X` does and every time between `s` and `t` lies in `J`. No regularity of
@@ -224,7 +226,7 @@ theorem timeDependentFlowOn_restrict_opens {X : J → (x : M) → TangentSpace I
 
 /-! ### Time-independent fields -/
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- **The domain of the open-slab flow of a time-independent field.** The open-slab flow of `v`
 over `J` runs from `s` to `t` at `x` exactly when the maximal flow of `v` is defined at `x` at the
 elapsed time `t - s` and every time between `s` and `t` lies in `J`. No regularity of `v` is
@@ -244,20 +246,25 @@ theorem mem_timeDependentFlowDomainOn_const_iff {v : (x : M) → TangentSpace I 
   simpa only [hγ0] using mem_timeDependentFlowDomainOn_of_hasMFDerivAt_sub
     (X := fun _ : J ↦ v) (fun u hu ↦ (hγ _ hu).hasMFDerivAt (Ioo_mem_nhds hu.1 hu.2)) h0 ht hJ
 
-section Const
+end TauCeti
+
+namespace ContMDiff
+
+open TauCeti
 
 variable {v : (x : M) → TangentSpace I x}
   (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
 include hv
 
-/-- **The open-slab flow of a time-independent field.** For a `C¹` field `v`, wherever the
-open-slab flow of `v` over `J` runs from `s` to `t` at `x`, it is the maximal flow of `v` at the
-elapsed time `t - s`. -/
-theorem timeDependentFlowOn_const_eq_flowOf_of_mem
-    (h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)) :
-    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x :=
-  (timeDependentFlowOn_comp_inclusion_of_mem (X := fun _ : (⊤ : Opens ℝ) ↦ v)
-    (hv.comp contMDiff_snd) le_top h).trans (timeDependentFlowOn_top_const_eq_flowOf hv)
+/-- The suspension over an open slab projects to the flow of the autonomous field whenever
+the slab contains the entire time segment, including times outside both flow domains. -/
+theorem timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset (hJ : uIcc (s : ℝ) t ⊆ J) :
+    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
+  rw [timeDependentFlowOn_eq_snd_flowOf]
+  exact mdifferentiable_snd.apply_flowOf_of_mem_imp (fun _ ↦ hv.contMDiffAt)
+    (fun p ↦ by rw [mfderiv_snd]; exact timeDependentSuspensionFieldOn_snd (fun _ : J ↦ v) p)
+    fun ht ↦ mem_timeDependentFlowDomainOn_iff.mp
+      (mem_timeDependentFlowDomainOn_const_iff.mpr ⟨ht, hJ⟩)
 
 /-- **The open-slab flow of a time-independent field over an interval.** For a `C¹` field `v` and
 an order-connected open set of times `J`, the open-slab flow of `v` over `J` from `s` to `t` is the
@@ -265,12 +272,9 @@ maximal flow of `v` at the elapsed time `t - s`, everywhere. Order-connectedness
 `v = 1` on `ℝ` and `J = (0, 1) ∪ (2, 3)`, the flow over `J` from `1/2` to `5/2` is undefined and
 takes the junk value `x`, while `flowOf v 2 x = x + 2`. -/
 theorem timeDependentFlowOn_const_eq_flowOf_of_ordConnected (hJ : (J : Set ℝ).OrdConnected) :
-    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
-  by_cases h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)
-  · exact timeDependentFlowOn_const_eq_flowOf_of_mem hv h
-  rw [timeDependentFlowOn_of_notMem h, flowOf_of_notMem fun h' ↦
-    h (mem_timeDependentFlowDomainOn_const_iff.2 ⟨h', hJ.uIcc_subset s.property t.property⟩)]
+    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x :=
+  hv.timeDependentFlowOn_const_eq_flowOf_of_uIcc_subset (hJ.uIcc_subset s.property t.property)
 
-end Const
+end ContMDiff
 
-end TauCeti
+end

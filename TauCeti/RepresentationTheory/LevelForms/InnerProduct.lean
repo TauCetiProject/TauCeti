@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.LevelForms.ClassSum
 public import TauCeti.RepresentationTheory.LevelForms.L2
+import TauCeti.Analysis.InnerProductSpace.CoreTransport
 
 /-!
 # The unweighted inner product of level forms
@@ -37,10 +38,9 @@ variable (c : DoubleCoset.Quotient (Γ : Set G) J → G)
 representatives, without stabilizer weights. Use `InnerProductSpace.Core.toNormedAddCommGroup`
 and `InnerProductSpace.ofCore` to install the associated norm and inner product locally. -/
 @[instance_reducible]
-noncomputable def levelFormsInnerProductCore : InnerProductSpace.Core 𝕜 (ρ.levelForms Γ) := by
-  let e := ρ.levelFormsEquivL2 Γ c hc
-  exact @InnerProductSpace.toCore 𝕜 _ _ (NormedAddCommGroup.induced _ _ e.toLinearMap e.injective)
-    (InnerProductSpace.induced e.toLinearMap)
+noncomputable def levelFormsInnerProductCore : InnerProductSpace.Core 𝕜 (ρ.levelForms Γ) :=
+  InnerProductSpace.toCore.comap (ρ.levelFormsEquivL2 Γ c hc).toLinearMap
+    (ρ.levelFormsEquivL2 Γ c hc).injective
 
 /-- For the norm from `levelFormsInnerProductCore`, evaluation is a linear isometric
 equivalence onto the `ℓ²` product of the stabilizer-invariant coefficient spaces. -/
@@ -50,7 +50,9 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
   letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
   letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
   -- The core converts back to the pairing pulled back along `levelFormsEquivL2`.
-  exact (ρ.levelFormsEquivL2 Γ c hc).isometryOfInner fun _ _ ↦ rfl
+  exact (ρ.levelFormsEquivL2 Γ c hc).isometryOfInner fun x y ↦
+    (InnerProductSpace.Core.comap_inner InnerProductSpace.toCore
+      (ρ.levelFormsEquivL2 Γ c hc).toLinearMap (ρ.levelFormsEquivL2 Γ c hc).injective x y).symm
 
 /-- Forgetting the isometry recovers the linear equivalence given by evaluation. -/
 @[simp] theorem levelFormsLinearIsometryEquivPiLp_toLinearEquiv :
@@ -78,7 +80,8 @@ representative. -/
   rw [← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The inner product on level forms is the unweighted sum of the coefficient inner products. -/
-@[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
+@[simp high]
+theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
     ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Bialgebra.Primitive
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # The reduced coproduct of a bialgebra
@@ -20,6 +21,8 @@ commute with it.
 
 * `TauCeti.Bialgebra.reducedComul`: the reduced coproduct defect, as a linear map.
 * `TauCeti.Bialgebra.reducedComul_apply`: its value as an explicit formula.
+* `TauCeti.Bialgebra.map_sub_counit_comul`: it is the image of `Δ x` under the square of the
+  projection `y ↦ y - ε(y) 1` to the augmentation ideal.
 * `TauCeti.Bialgebra.reducedComul_algebraMap`, `Bialgebra.IsPrimitiveElem.reducedComul_eq_zero`:
   it vanishes on scalars and on primitive elements.
 * `BialgHom.map_reducedComul`: bialgebra maps commute with it.
@@ -46,6 +49,20 @@ theorem reducedComul_apply {B : Type*} [Ring B] [Bialgebra k B] (x : B) :
     reducedComul k B x = Coalgebra.comul x - x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] x +
       algebraMap k (B ⊗[k] B) (Coalgebra.counit (R := k) x) := by
   simp [reducedComul, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
+
+/-- The reduced coproduct defect of `x` is the image of `Δ x` under the tensor square of the
+projection `y ↦ y - ε(y) 1` of `B` to its augmentation ideal. -/
+theorem map_sub_counit_comul {B : Type*} [Ring B] [Bialgebra k B] (x : B) :
+    TensorProduct.map (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit)
+        (.id - Algebra.linearMap k B ∘ₗ Coalgebra.counit) (Coalgebra.comul (R := k) x) =
+      reducedComul k B x := by
+  have h : Algebra.linearMap k B ∘ₗ (Coalgebra.counit : B →ₗ[k] k) =
+      (Coalgebra.counit : B →ₗ[k] k).smulRight (1 : B) := by
+    ext
+    simp [Algebra.algebraMap_eq_smul_one]
+  rw [h, Coalgebra.map_comul_sub_counit, reducedComul_apply, Algebra.algebraMap_eq_smul_one,
+    Algebra.TensorProduct.one_def]
+  abel
 
 /-- The reduced coproduct defect vanishes on scalars. -/
 @[simp]

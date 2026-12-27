@@ -19,6 +19,8 @@ monomial `X^k` identifies the lattice at `a` with the lattice at `a + k`.
 In particular, multiplication by `X^n` takes `U_a(V)` onto `U_(a+n)(V)`. Thus the lattice
 filtration is the `X`-adic filtration on every fixed lattice, and its finite-jet quotients
 inherit the power-series action. No freeness or finite-dimensionality of `V` is needed.
+
+The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the coefficient module.
 -/
 
 public section
@@ -174,6 +176,18 @@ theorem powerSeriesLatticeShift_symm_apply (a k : ℤ)
       single (-k) (1 : R) • (f : HahnModule ℤ R V) :=
   (rfl)
 
+variable (R V)
+
+/-- A common power of the parameter clears the poles of a finite family. -/
+theorem exists_X_pow_smul_mem_powerSeriesLattice {ι : Type*} [Finite ι] (a : ℤ)
+    (x : ι → HahnModule ℤ R V) :
+    ∃ n : ℕ, ∀ i, (PowerSeries.X ^ n : R⟦X⟧) • x i ∈ powerSeriesLattice R V a := by
+  obtain ⟨b, hb⟩ := LaurentSeries.exists_forall_mem_lattice R (fun i ↦ (of R).symm (x i))
+  refine ⟨(a - b).toNat, fun i ↦ powerSeriesLattice_antitone R V
+    (show a ≤ b + ((a - b).toNat : ℤ) by omega) ?_⟩
+  apply (X_pow_smul_mem_powerSeriesLattice_iff _ _ _).mpr
+  simpa using (of_mem_lattice_iff R V).mpr (hb i)
+
 end Semiring
 
 section CommSemiring
@@ -309,3 +323,48 @@ theorem latticeQuotientShift_add_one_eq_zero (a : ℤ) :
 end Ring
 
 end TauCeti.HahnModule
+
+namespace LinearMap
+
+open TauCeti.HahnModule HahnModule
+
+variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+
+/-- Coefficientwise linear maps commute with the power series action. -/
+@[simp]
+theorem hahnModuleMap_powerSeries_smul (p : R⟦X⟧) (x : HahnModule ℤ R V) :
+    f.hahnModuleMap (p • x) = p • f.hahnModuleMap x := by
+  rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_smul]
+
+/-- Apply a coefficient map on the lattice with lower bound `a`. -/
+noncomputable def powerSeriesLatticeMap (a : ℤ) :
+    powerSeriesLattice R V a →ₗ[R⟦X⟧] powerSeriesLattice R W a where
+  toFun x := ⟨f.hahnModuleMap x.val, (mem_powerSeriesLattice R W).mpr
+    (f.hahnModuleMap_mem_lattice ((mem_powerSeriesLattice R V).mp x.property))⟩
+  map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
+  map_smul' r x := by
+    apply Subtype.ext
+    exact f.hahnModuleMap_powerSeries_smul r x.val
+
+@[simp]
+theorem powerSeriesLatticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
+    (powerSeriesLatticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
+
+/-- Composition of coefficient maps on a fixed lattice. -/
+theorem powerSeriesLatticeMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : W →ₗ[R] U) (a : ℤ) :
+    powerSeriesLatticeMap (g.comp f) a =
+      (powerSeriesLatticeMap g a).comp (powerSeriesLatticeMap f a) := by
+  ext x : 1
+  apply Subtype.ext
+  simp [LinearMap.hahnModuleMap_comp]
+
+@[simp]
+theorem powerSeriesLatticeMap_id (a : ℤ) :
+    powerSeriesLatticeMap (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
+  ext x : 1
+  apply Subtype.ext
+  simp
+
+end LinearMap

@@ -13,6 +13,8 @@ import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Torsion modules are those killed by localization
@@ -54,12 +56,17 @@ localization at every generator is zero. This identifies modules supported on th
   `LinearMap.baseChange_bijective_iff_isTorsion'`: for a localization `A` of `R` at `S`,
   `f.baseChange A` is injective, surjective or bijective iff the kernel, the cokernel or both of
   `f` are `S`-torsion.
+* `LinearMap.baseChange_bijective_iff_injective_and_isTorsion'_coker`: if `S` consists of
+  nonzerodivisors and the source of `f` is torsion-free, `f.baseChange A` is bijective iff
+  `f` is injective with `S`-torsion cokernel.
 * `LinearMap.baseChange_injective_iff_isTorsion_ker`,
   `LinearMap.baseChange_surjective_iff_isTorsion_coker`,
   `LinearMap.baseChange_bijective_iff_isTorsion`: the same over the total ring of fractions `K`,
   with torsion kernel and cokernel.
 * `TensorProduct.tmul_eq_inv_mul_tmul_smul`: if `s` becomes the unit `u` of `B`, then
   `b ⊗ x = (u⁻¹ b) ⊗ (s • x)`.
+* `Module.IsTorsion'.subsingleton_tensorProduct`: an `S`-torsion module vanishes after base change
+  to any algebra in which `S` becomes invertible.
 * `LinearMap.baseChange_surjective_of_isTorsion'_coker`: more generally, the base change of a map
   with `S`-torsion cokernel to any algebra in which `S` becomes invertible is surjective.
 * `LinearMap.ker_baseChange_le_ker_baseChange`: if such an algebra is flat, and `g` sends the
@@ -188,6 +195,21 @@ theorem baseChange_bijective_iff_isTorsion' :
   and_congr (f.baseChange_injective_iff_isTorsion'_ker S A)
     (f.baseChange_surjective_iff_isTorsion'_coker S A)
 
+variable {S} in
+/-- Let `S` consist of nonzerodivisors and let the source of `f` be torsion-free, for instance
+flat or projective. The base change of `f` to a localization at `S` is bijective iff `f` is
+injective and its cokernel is `S`-torsion. -/
+theorem baseChange_bijective_iff_injective_and_isTorsion'_coker [Module.IsTorsionFree R M]
+    (hS : S ≤ nonZeroDivisors R) :
+    Bijective (f.baseChange A) ↔ Injective f ∧ Module.IsTorsion' (N ⧸ range f) S := by
+  rw [baseChange_bijective_iff_isTorsion' f S A]
+  refine and_congr_left' ⟨fun h ↦ (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨s, hsS, hs⟩ := Module.isTorsion'_iff.mp h ⟨x, hx⟩
+    have hsx : s • x = 0 := by simpa using congrArg Subtype.val hs
+    exact Module.IsTorsionFree.isSMulRegular
+      (isRegular_iff_mem_nonZeroDivisors.mpr (hS hsS)) (hsx.trans (smul_zero s).symm)
+  · exact ⟨1, by rw [one_smul]; exact Subtype.ext (h (x.property.trans (map_zero f).symm))⟩
+
 end Localization
 
 section Inverting
@@ -202,6 +224,20 @@ theorem _root_.TensorProduct.tmul_eq_inv_mul_tmul_smul {s : R} {u : Bˣ}
 
 variable (hS : ∀ s ∈ S, IsUnit (algebraMap R B s))
 include hS
+
+/-- An `S`-torsion module vanishes after base change to any algebra in which every element of `S`
+becomes a unit. Unlike in `Submonoid.isTorsion'_iff_subsingleton_tensorProduct`, the algebra need
+not be a localization. -/
+theorem _root_.Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsion' M S) :
+    Subsingleton (B ⊗[R] M) := by
+  refine subsingleton_of_forall_eq 0 fun t ↦ ?_
+  induction t using TensorProduct.inductionOn with
+  | tmul b x =>
+    obtain ⟨⟨s, hs⟩, hsx⟩ := @hM x
+    rw [Submonoid.mk_smul] at hsx
+    obtain ⟨u, hu⟩ := hS s hs
+    rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
+  | add x y hx hy => rw [hx, hy, add_zero]
 
 /-- If the cokernel of `f` is `S`-torsion, then the base change of `f` to any algebra in which
 every element of `S` becomes a unit is surjective. Unlike
@@ -332,14 +368,8 @@ non-zero-divisors to non-zero-divisors, for instance when it is an injective map
 theorem baseChange {B : Type*} [CommSemiring B] [Algebra R B] (hM : Module.IsTorsion R M)
     (hR : nonZeroDivisors R ≤ (nonZeroDivisors B).comap (algebraMap R B)) :
     Module.IsTorsion B (B ⊗[R] M) := by
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | tmul b m =>
-    obtain ⟨⟨a, ha⟩, ham⟩ := @hM m
-    refine ⟨⟨algebraMap R B a, Submonoid.mem_comap.mp (hR ha)⟩, ?_⟩
-    rw [Submonoid.mk_smul] at ham ⊢
-    rw [algebraMap_smul, smul_tmul', smul_tmul, ham, tmul_zero]
-  | add x y hx hy => exact (Submodule.torsion B (B ⊗[R] M)).add_mem hx hy
+  exact Module.IsTorsion'.mono (Module.IsTorsion'.baseChange hM B)
+    (Submonoid.map_le_iff_le_comap.mpr hR)
 
 end Module.IsTorsion
 

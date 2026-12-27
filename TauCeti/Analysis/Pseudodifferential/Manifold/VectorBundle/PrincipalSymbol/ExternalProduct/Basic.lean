@@ -89,10 +89,9 @@ representative of the external product of the symbols of `P` and `Q`.
   of the two ratios is at least `1/2`, say the first, so `c₁ = 1` and `ξ ≠ 0`, and `A_χ` is the
   external product block of the invertible `a(x, ξ)` and of `c₂ b(y, η)`
   (`TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_le`, and
-  `TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_ge` on the other cone), which in
-  finite dimensions is invertible
-  (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`). The argument applies to any block
-  that is, on each of the two cones, the external product block of one of `a`, `b` and of any
+  `TauCeti.sectionExternalProductCotangentSymbol_adjoint_of_ge` on the other cone), invertible in
+  finite dimensions (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`). This applies to
+  any block that is, on each cone, the external product block of one of `a`, `b` and of any
   multiple of the other (`TauCeti.bijective_of_eq_prod_coprod_rTensor_lTensor_adjoint`).
 * **Affine in the cutoff.** For the convex combination `χ_s = (1 - s) χ₀ + s χ₁` of two conic
   cutoffs (`TauCeti.ConicCutoff.lineMap`), `A_{χ_s} = (1 - s) A_{χ₀} + s A_{χ₁}`
@@ -1058,6 +1057,32 @@ variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, Coord
   (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
   (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
 
+/-- `A_χ(a, a†, b, b†)` is the external product block `[[f ⊗ 1, -(1 ⊗ g†)], [1 ⊗ g, f† ⊗ 1]]` of
+`f = χ(q₁ / (q₁ + q₂)) a(x, ξ)` and `g = χ(q₂ / (q₁ + q₂)) b(y, η)`. -/
+theorem sectionExternalProductCotangentSymbol_adjoint {p : M₁ × M₂}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} [FiniteDimensional ℂ (E₀ p.1)]
+    [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)] [FiniteDimensional ℂ (F₁ p.2)] :
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ =
+      ((((χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
+          (-(LinearMap.adjoint ((χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
+        ((((χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
+          ((LinearMap.adjoint ((χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
+  simp only [sectionExternalProductCotangentSymbol, sectionConicCutoffFstCotangentSymbol_def,
+    sectionConicCutoffSndCotangentSymbol_def, sectionSymbolAdjoint_eq, map_smulₛₗ,
+    Complex.conj_ofReal, LinearMap.lTensor_smul, LinearMap.rTensor_smul]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
+  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
+  rfl
+
 /-- On the cone `0 ≤ q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0`, the first cutoff is `1`, and the
 cut-off external product `A_χ(a, a†, b, b†)` is the block of `a(x, ξ)` and `c₂ b(y, η)`. -/
 theorem sectionExternalProductCotangentSymbol_adjoint_of_le {p : M₁ × M₂}
@@ -1075,13 +1100,8 @@ theorem sectionExternalProductCotangentSymbol_adjoint_of_le {p : M₁ × M₂}
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
               b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
           ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  simp only [sectionExternalProductCotangentSymbol,
-    sectionConicCutoffFstCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
-    sectionConicCutoffSndCotangentSymbol_def, sectionSymbolAdjoint_eq, map_smulₛₗ,
-    Complex.conj_ofReal, LinearMap.lTensor_smul]
-  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
-  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
-  rfl
+  rw [sectionExternalProductCotangentSymbol_adjoint, χ.apply_eq_one_of_one_div_two_le
+    ((le_div_iff₀ ?_).2 ?_), Complex.ofReal_one, one_smul] <;> linarith
 
 /-- On the cone `0 ≤ q₁(x, ξ) ≤ q₂(y, η)` with `q₂(y, η) > 0`, the second cutoff is `1`, and the
 cut-off external product `A_χ(a, a†, b, b†)` is the block of `c₁ a(x, ξ)` and `b(y, η)`. -/
@@ -1100,13 +1120,8 @@ theorem sectionExternalProductCotangentSymbol_adjoint_of_ge {p : M₁ × M₂}
           ((LinearMap.adjoint ((χ (q₁ p.1 (prodCotangentFst p ζ) /
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
               a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  simp only [sectionExternalProductCotangentSymbol,
-    sectionConicCutoffSndCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
-    sectionConicCutoffFstCotangentSymbol_def, sectionSymbolAdjoint_eq, map_smulₛₗ,
-    Complex.conj_ofReal, LinearMap.rTensor_smul]
-  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
-  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
-  rfl
+  rw [sectionExternalProductCotangentSymbol_adjoint, χ.apply_eq_one_of_one_div_two_le
+    ((le_div_iff₀ (b := q₂ _ _) ?_).2 ?_), Complex.ofReal_one, one_smul] <;> linarith
 
 /-- **A block that is an external product block on each cone is elliptic.** Let `q₁` and `q₂`
 vanish at the zero covector and be positive at nonzero covectors, and let `a(x, ξ)` and `b(y, η)`

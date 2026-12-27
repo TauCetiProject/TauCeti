@@ -66,8 +66,8 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
   respect to a basis beginning with `v` and continuing with `b`, is its determinant with respect
   to `b`.
 * `Module.Basis.det_finCons_ne_zero`: `v` followed by a basis of `W` has nonzero determinant.
-* `Module.Basis.exists_repr_zero_ne_zero`: a nonzero vector has nonzero zeroth coordinate in some
-  basis indexed by `Fin (k + 1)`.
+* `Module.Basis.exists_repr_zero_ne_zero`: a nonzero vector of a free module of rank `k + 1` has
+  nonzero zeroth coordinate in some basis indexed by `Fin (k + 1)`.
 * `Module.Basis.exists_basis_finCons_of_apply_eq_one`: if a linear functional takes the value one
   on `v`, then `v` followed by a basis of its kernel is a basis.
 * `Module.Basis.reindex_finCongr_comp_cast`: a basis reindexed along `finCongr` and precomposed
@@ -136,6 +136,15 @@ theorem reindexFinrank_apply (b : Basis (Fin n) R M) (i : Fin (finrank R M)) :
 theorem reindexFinrank_repr_apply (b : Basis (Fin n) R M) (v : M) (i : Fin (finrank R M)) :
     b.reindexFinrank.repr v i = b.repr v (finCongr b.finrank_eq_of_fin i) := by
   simp [reindexFinrank]
+
+/-- A nonzero vector of a free module of rank `k + 1` has nonzero zeroth coordinate in some
+basis indexed by `Fin (k + 1)`. -/
+theorem exists_repr_zero_ne_zero [Module.Free R M] {k : ℕ} (hk : finrank R M = k + 1) {v : M}
+    (hv : v ≠ 0) : ∃ b : Basis (Fin (k + 1)) R M, b.repr v 0 ≠ 0 := by
+  have := Module.finite_of_finrank_eq_succ hk
+  let b₀ := Module.finBasisOfFinrankEq R M hk
+  obtain ⟨i₀, hi₀⟩ := not_forall.mp (mt b₀.forall_coord_eq_zero_iff.mp hv)
+  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
 
 end Finrank
 
@@ -352,16 +361,6 @@ theorem det_finCons_ne_zero (e : Basis (Fin (k + 1)) K V) (b : Basis (Fin k) K W
   have hV : finrank K V = k + 1 := e.finrank_eq_of_fin
   rw [← coe_mkFinConsOfNotMem v b hv hV]
   exact (e.isUnit_det _).ne_zero
-
-/-- A nonzero vector of a finite-dimensional space of dimension `k + 1` has nonzero zeroth
-coordinate in some basis indexed by `Fin (k + 1)`. -/
-theorem exists_repr_zero_ne_zero [FiniteDimensional K V] (hk : finrank K V = k + 1) {v : V}
-    (hv : v ≠ 0) : ∃ b : Basis (Fin (k + 1)) K V, b.repr v 0 ≠ 0 := by
-  let b₀ := Module.finBasisOfFinrankEq K V hk
-  obtain ⟨i₀, hi₀⟩ : ∃ i, b₀.repr v i ≠ 0 := by
-    by_contra! h
-    exact hv (b₀.repr.injective (by ext i; simp [h i]))
-  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
 
 end Field
 

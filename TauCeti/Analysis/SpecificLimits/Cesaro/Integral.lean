@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Continuous-time Cesàro means
 
-Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of real functions `φ` as `T → ∞`.
+Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of functions `φ` on the half-line as
+`T → ∞`, for `φ` real-valued or, where stated, with values in a normed space.
 
 ## Main results
 
@@ -26,7 +28,15 @@ Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of real f
   Cesàro mean in absolute value exactly when its square does;
 * `TauCeti.tendsto_average_norm_apply_add`, `TauCeti.isClosed_setOf_tendsto_average_norm`: for a
   continuous family `φ x` additive in `x`, the `x` for which the Cesàro means of `‖φ x t‖` tend
-  to `0` are closed under addition, and form a closed set when `‖φ x t‖ ≤ C ‖x‖`.
+  to `0` are closed under addition, and form a closed set when `‖φ x t‖ ≤ C ‖x‖`;
+* `TauCeti.tendsto_of_tendsto_average_of_slowlyOscillating`: a slowly oscillating function with
+  values in a Banach space converges to its Cesàro limit.
+
+## References
+
+* W. Arendt, C. J. K. Batty, M. Hieber, F. Neubrander, *Vector-valued Laplace Transforms and Cauchy
+  Problems*, 2nd ed., Birkhäuser, 2011, Theorem 4.2.5 (p. 249), for the Tauberian theorem for
+  slowly oscillating functions (called feebly oscillating there).
 -/
 
 public section
@@ -201,5 +211,58 @@ theorem isClosed_setOf_tendsto_average_norm (hc : ∀ x, Continuous (φ x))
   linarith [norm_add_le (φ y t) (φ (x - y) t)]
 
 end Family
+
+/-- **Slowly oscillating functions converge to their Cesàro limit.** Let `φ`, with values in a
+Banach space, be locally integrable on `[0, ∞)` and slowly oscillating: for every `ε > 0` there is
+`c > 1` such that `‖φ u - φ t‖ ≤ ε` for all large `t` and all `u ∈ [t, c t]`. If the Cesàro means of
+`φ` tend to `A`, then so does `φ`. -/
+theorem tendsto_of_tendsto_average_of_slowlyOscillating {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {φ : ℝ → E} {A : E}
+    (hφ : LocallyIntegrableOn φ (Set.Ici 0))
+    (hosc : ∀ ε > 0, ∃ c > 1, ∀ᶠ t in atTop, ∀ u ∈ Set.Icc t (c * t), ‖φ u - φ t‖ ≤ ε)
+    (hA : Tendsto (fun T : ℝ => T⁻¹ • ∫ t in (0 : ℝ)..T, φ t) atTop (𝓝 A)) :
+    Tendsto φ atTop (𝓝 A) := by
+  have hint {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : IntervalIntegrable φ volume a b :=
+    hφ.intervalIntegrable (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 (le_min ha hb)))
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨c, hc, hosc⟩ := hosc (ε / 2) (half_pos hε)
+  have hc1 : 0 < c - 1 := sub_pos.2 hc
+  have hc0 : 0 < c := one_pos.trans hc
+  -- The averages of `φ` over the windows `[t, c t]` tend to `A`.
+  have hwin : Tendsto (fun t : ℝ => ((c - 1) * t)⁻¹ • ∫ u in t..c * t, φ u) atTop (𝓝 A) := by
+    have h := (((hA.comp (tendsto_id.const_mul_atTop hc0)).const_smul c).sub hA).const_smul
+      (c - 1)⁻¹
+    have hlim : (c - 1)⁻¹ • (c • A - A) = A := by
+      rw [← one_smul ℝ A, smul_smul, ← sub_smul, mul_one, smul_smul, inv_mul_cancel₀ hc1.ne']
+    rw [hlim] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    have hct : 0 ≤ c * t := by positivity
+    have hcoef : c * (c * t)⁻¹ = t⁻¹ := by field_simp
+    simp only [Function.comp_apply, id]
+    rw [smul_smul c, hcoef, ← smul_sub, smul_smul, ← mul_inv,
+      intervalIntegral.integral_interval_sub_left (hint le_rfl hct) (hint le_rfl ht.le)]
+  filter_upwards [hosc, Metric.tendsto_nhds.1 hwin (ε / 2) (half_pos hε),
+    eventually_gt_atTop 0] with t ht hwt ht0
+  have hct : t ≤ c * t := le_mul_of_one_le_left ht0.le hc.le
+  have hlen : 0 < (c - 1) * t := mul_pos hc1 ht0
+  have hdiff : ((c - 1) * t)⁻¹ • (∫ u in t..c * t, φ u) - φ t =
+      ((c - 1) * t)⁻¹ • ∫ u in t..c * t, (φ u - φ t) := by
+    rw [intervalIntegral.integral_sub (hint ht0.le (ht0.le.trans hct)) intervalIntegrable_const,
+      intervalIntegral.integral_const, smul_sub, smul_smul,
+      show c * t - t = (c - 1) * t by ring, inv_mul_cancel₀ hlen.ne', one_smul]
+  have hle : dist (((c - 1) * t)⁻¹ • ∫ u in t..c * t, φ u) (φ t) ≤ ε / 2 := by
+    rw [dist_eq_norm, hdiff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlen.le),
+      inv_mul_le_iff₀ hlen]
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := ε / 2) fun u hu => ?_).trans_eq
+      (by rw [abs_of_nonneg (sub_nonneg.2 hct)]; ring)
+    rw [Set.uIoc_of_le hct] at hu
+    exact ht u ⟨hu.1.le, hu.2⟩
+  calc dist (φ t) A
+      ≤ dist (((c - 1) * t)⁻¹ • ∫ u in t..c * t, φ u) (φ t) +
+          dist (((c - 1) * t)⁻¹ • ∫ u in t..c * t, φ u) A := dist_triangle_left _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt hle hwt
+    _ = ε := add_halves ε
 
 end TauCeti

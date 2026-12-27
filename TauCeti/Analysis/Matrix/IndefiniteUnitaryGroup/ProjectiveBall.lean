@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Group.Pi.Sum
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 public import TauCeti.Topology.Algebra.Projectivization
 import TauCeti.Analysis.Normed.Lp.PiLp.Topology
@@ -48,6 +49,10 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 
 ## Main results
 
+* `TauCeti.exists_ball_smul_sumElim_one_eq`: a positive vector is a multiple of the lift `(1, w)`
+  of a point `w` of the ball.
+* `TauCeti.re_indefiniteForm_self_neg_of_apply_eq_zero`: a nonzero vector orthogonal to a positive
+  vector is negative.
 * `TauCeti.isOpenEmbedding_euclideanToProjective`: `w ↦ [1 : w]` is an open embedding.
 * `TauCeti.euclideanToProjective_image_ball`, `TauCeti.euclideanToProjective_image_closedBall` and
   `TauCeti.euclideanToProjective_image_sphere`: the images of the balls and of the sphere.
@@ -201,6 +206,67 @@ theorem projectiveClosedBall_sdiff_projectiveBall :
     mk_mem_projectiveSphere_iff, not_lt, and_comm, ← le_antisymm_iff]
 
 end Sets
+
+/-! ### Positive vectors -/
+
+section PositiveVectors
+
+open TauCeti.Matrix
+
+variable [Fintype q] [DecidableEq q]
+
+/-- A positive vector `z` is the multiple `z₀ • (1, w)` of the lift of a point `w` of the ball. -/
+theorem exists_ball_smul_sumElim_one_eq {z : Fin 1 ⊕ q → 𝕜}
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    z (Sum.inl 0) ≠ 0 ∧ ∃ w : ball (0 : EuclideanSpace 𝕜 q) 1,
+      z (Sum.inl 0) • Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp = z := by
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, sub_pos] at hz
+  have h0 : z (Sum.inl 0) ≠ 0 := fun h ↦ by
+    rw [h, norm_zero, zero_pow two_ne_zero] at hz
+    exact hz.not_ge (by positivity)
+  have h0' : 0 < ‖z (Sum.inl 0)‖ ^ 2 := by positivity
+  refine ⟨h0, ⟨WithLp.toLp 2 fun i ↦ z (Sum.inr i) / z (Sum.inl 0), ?_⟩, ?_⟩
+  · rw [mem_ball_zero_iff, ← sq_lt_one_iff₀ (norm_nonneg _), EuclideanSpace.norm_sq_eq]
+    simpa [div_pow, ← Finset.sum_div, div_lt_one h0'] using hz
+  · rw [EuclideanSpace.sumElim_one_toLp_div h0, smul_inv_smul₀ h0]
+
+/-- The lift `(1, w)` of a point of the ball is positive. -/
+theorem re_indefiniteForm_sumElim_one_self_pos (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)) := by
+  rw [re_indefiniteForm_self]
+  simpa [← EuclideanSpace.norm_sq_eq, sq_lt_one_iff₀] using mem_ball_zero_iff.1 w.property
+
+/-- **A nonzero vector orthogonal to a positive vector is negative**, for the form of signature
+`(1, q)`. -/
+theorem re_indefiniteForm_self_neg_of_apply_eq_zero {p z : Fin 1 ⊕ q → 𝕜}
+    (hp : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 p p)) (h : indefiniteForm (Fin 1) q 𝕜 p z = 0)
+    (hz : z ≠ 0) : RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) < 0 := by
+  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq hp
+  let z' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ z (Sum.inr i)
+  -- Up to scaling `p = (1, w)`, so that `z₀ = ⟪w, z'⟫` with `‖w‖ < 1`.
+  have hz0 : z (Sum.inl 0) = inner 𝕜 (w : EuclideanSpace 𝕜 q) z' := by
+    rw [← hw, LinearMap.map_smulₛₗ₂, smul_eq_mul, mul_eq_zero, map_eq_zero, or_iff_right h0,
+      indefiniteForm_apply_eq_sum, sub_eq_zero] at h
+    simpa [z', PiLp.inner_apply, mul_comm] using h
+  have hz' : 0 < ‖z'‖ := by
+    refine norm_pos_iff.2 fun h' ↦ hz (funext fun i ↦ ?_)
+    rcases i with i | i
+    · rw [Fin.fin_one_eq_zero i, hz0, h', inner_zero_right, Pi.zero_apply]
+    · exact congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) h'
+  have hlt : ‖z (Sum.inl 0)‖ < ‖z'‖ := by
+    rw [hz0]
+    calc _ ≤ ‖(w : EuclideanSpace 𝕜 q)‖ * ‖z'‖ := norm_inner_le_norm _ _
+      _ < 1 * ‖z'‖ := by
+        gcongr
+        exact mem_ball_zero_iff.1 w.property
+      _ = ‖z'‖ := one_mul _
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, sub_neg]
+  calc ‖z (Sum.inl 0)‖ ^ 2 < ‖z'‖ ^ 2 := by gcongr
+    _ = _ := EuclideanSpace.norm_sq_eq z'
+
+end PositiveVectors
 
 /-! ### The map `w ↦ [1 : w]` -/
 

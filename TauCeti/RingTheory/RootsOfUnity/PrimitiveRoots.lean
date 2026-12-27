@@ -116,6 +116,8 @@ if `X ^ n - 1` splits over `K`.
   `n ≠ 0`, exactly `n` elements have `n`-th power `1`.
 * `IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow`: if `q²` is a primitive `l`-th root of unity
   with `l > 0`, then `q^(l(l+1)) = (-1)^(l+1)`.
+* `IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one`: under the same hypotheses,
+  `(-1)^l q^(l(l-1)) = -1`.
 * `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`: for a primitive `n`-th root of unity `ζ` in a
   domain with `0 < n`, the product of the `n`-th roots of unity is
   `∏ i ∈ range n, ζ ^ i = (-1) ^ (n + 1)`.
@@ -123,6 +125,8 @@ if `X ^ n - 1` splits over `K`.
   `μ ^ l = 1` forces `g ^ l = 1`, then `μ` is a primitive root of unity of order `orderOf g`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul_X`: for a primitive `n`-th root of unity `ζ` in a domain
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
+* `IsPrimitiveRoot.prod_sub_pow_mul`: for a primitive `n`-th root of unity `ζ` in a domain and
+  `0 < n`, `∏ i < n, (u - ζ ^ i * v) = u ^ n - v ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
@@ -294,6 +298,14 @@ theorem _root_.IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow {q : R} {l : ℕ}
     rw [show (2 * k + 1) * (2 * k + 1 + 1) = 2 * (2 * k + 1) * (k + 1) by ring, pow_mul, pow_mul,
       hq.pow_eq_one, one_pow, (show Even (2 * k + 1 + 1) from ⟨k + 1, by ring⟩).neg_one_pow]
 
+/-- If `q²` is a primitive `l`-th root of unity with `l > 0`, then `(-1)^l q^(l(l-1)) = -1`. -/
+theorem _root_.IsPrimitiveRoot.neg_one_pow_mul_pow_mul_sub_one_eq_neg_one {q : R} {l : ℕ}
+    (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) : (-1) ^ l * q ^ (l * (l - 1)) = -1 := by
+  have h : q ^ (l * (l - 1)) = (-1) ^ (l + 1) := by
+    rw [← hq.pow_mul_add_one_eq_neg_one_pow hl, show l + 1 = l - 1 + 2 by omega, mul_add, pow_add,
+      mul_comm l 2, pow_mul q 2, hq.pow_eq_one, mul_one]
+  rw [h, ← pow_add, Odd.neg_one_pow ⟨l, by ring⟩]
+
 /-- **The cyclotomic character from the action on `ζ`.** An automorphism has cyclotomic character
 `k` modulo `m` exactly when it raises the primitive `m`-th root of unity `ζ` to the `k`-th
 power. -/
@@ -415,41 +427,29 @@ theorem _root_.IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow {n : ℕ} {ζ : R}
     _ = (-1) ^ (n + 1) := by rw [mul_assoc, ← h0, pow_succ]
 
 open Polynomial in
+/-- **Factorization of `u ^ n - v ^ n` over the powers of a primitive root.** For `0 < n` and a
+primitive `n`-th root of unity `ζ` in an integral domain, the product of `u - ζ ^ i * v` over
+`i < n` equals `u ^ n - v ^ n`. -/
+theorem _root_.IsPrimitiveRoot.prod_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (u v : R) : ∏ i ∈ Finset.range n, (u - ζ ^ i * v) = u ^ n - v ^ n := by
+  have h := congrArg (eval u) (X_pow_sub_C_eq_prod hζ hn (rfl : v ^ n = v ^ n))
+  simpa [eval_prod] using h.symm
+
+open Polynomial in
 /-- **Reciprocal cyclotomic factorization of `1 - X ^ n`.** If `ζ` is a primitive `n`-th root of
 unity in an integral domain `R` and `0 < n`, then `1 - X ^ n` is the product over `i < n` of the
 linear Euler factors `1 - C (ζ ^ i) * X` in `R[X]`. The positivity hypothesis `0 < n` is needed
 because at `n = 0` the empty product is `1` while `1 - X ^ 0 = 0`. -/
 theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul_X {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
     (hn : 0 < n) : ∏ i ∈ Finset.range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n := by
-  let u : Rˣ := (hζ.isUnit hn.ne').unit
-  have hu : IsPrimitiveRoot u n := IsPrimitiveRoot.coe_units_iff.mp (by simpa [u] using hζ)
-  have hη : IsPrimitiveRoot ((u⁻¹ : Rˣ) : R) n := IsPrimitiveRoot.coe_units_iff.mpr hu.inv
-  -- Evaluating `X ^ n - 1 = ∏ (X - ζ ^ i)` at `0` pins down the product of `-ζ ^ i` as `-1`.
-  have hprod_ζ := X_pow_sub_C_eq_prod hζ hn (one_pow n)
-  have hprod_η := X_pow_sub_C_eq_prod hη hn (one_pow n)
-  simp only [mul_one, C_1] at hprod_ζ hprod_η
-  have hzero : ∏ i ∈ Finset.range n, -(ζ ^ i) = -1 := by
-    have h0 := congrArg (Polynomial.eval 0) hprod_ζ
-    simpa [hn.ne', eval_prod] using h0.symm
-  -- Each factor `1 - ζ ^ i X` is `(-ζ ^ i) * (X - (u⁻¹) ^ i)`.
-  have hterm (i : ℕ) :
-      (1 : R[X]) - C (ζ ^ i) * X = C (-(ζ ^ i)) * (X - C (((u⁻¹ : Rˣ) : R) ^ i)) := by
-    have hmul : ζ ^ i * ((u⁻¹ : Rˣ) : R) ^ i = 1 := by
-      have hu1 : ζ * ((u⁻¹ : Rˣ) : R) = 1 := by
-        simp [u]
-      rw [← mul_pow, hu1, one_pow]
-    rw [mul_sub, ← C_mul, neg_mul, hmul]
-    simp [sub_eq_add_neg, add_comm]
-  simp_rw [hterm, Finset.prod_mul_distrib, ← map_prod, hzero, ← hprod_η]
-  simp [sub_eq_add_neg, add_comm]
+  simpa using (hζ.map_of_injective C_injective).prod_sub_pow_mul hn 1 X
 
 /-- **Scalar product of `1 - ζ ^ i * z` over the powers of a primitive root.** For `0 < n` and a
 primitive `n`-th root of unity `ζ` in an integral domain `R`, the product of `1 - ζ ^ i * z` over
 `i < n` equals `1 - z ^ n`. -/
 theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
     (hn : 0 < n) (z : R) : ∏ i ∈ Finset.range n, (1 - ζ ^ i * z) = 1 - z ^ n := by
-  have h := congrArg (Polynomial.eval z) (hζ.prod_one_sub_pow_mul_X hn)
-  simpa [Polynomial.eval_prod] using h
+  rw [hζ.prod_sub_pow_mul hn, one_pow]
 
 /-- **Factorization of `1 - ζ ^ (b * n)` into differences.** If `ζ` is a primitive `m * n`-th root
 of unity in an integral domain `R` with `0 < m` and `0 < n`, then `1 - ζ ^ (b * n)` is the product

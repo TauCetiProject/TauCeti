@@ -140,9 +140,7 @@ theorem CubeBound.exists_martingale_decomposition (hC : CubeBound 𝕜 E p C)
   obtain ⟨v, hvm, hv, hconv⟩ :=
     (Lp.memLp u).exists_stronglyMeasurable_isRelativeCondExp_tendsto_eLpNorm Fact.out hp hum
   have hL (j : ℕ) : MemLp (v j) p μ := (hv j).memLp Fact.out (Lp.memLp u)
-  have hmart : MartingaleOnCover v F μ :=
-    ⟨hvm, fun i j _ ↦ (hL j).sigmaIntegrable (F.le i) Fact.out,
-      fun i j hij ↦ (hv j).isRelativeCondExp_of_le (hv i) (F.mono hij) (hσ i)⟩
+  have hmart := StronglyAdapted.martingaleOnCover_of_isRelativeCondExp hvm hσ hv
   have hlim : Tendsto (fun j ↦ (hL j).toLp (v j)) atTop (𝓝 u) := by
     simpa only [Lp.toLp_coeFn] using
       (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' v hL _ (Lp.memLp u)).2 hconv

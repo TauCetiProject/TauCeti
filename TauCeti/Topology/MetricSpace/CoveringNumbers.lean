@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Packing and covering numbers via finite subsets
@@ -27,9 +28,12 @@ theorem into a bound on the size of a net.
 * `Metric.coveringNumber_le_encard_of_subset_biUnion`: a cover of a set by an indexed family of
   sets of diameter at most `ε` bounds its covering number at radius `ε` by the size of the index
   set.
+* `Metric.coveringNumber_inter_Iio_mul_le_encard`: the part of a set of nonnegative reals below
+  `M * δ` has covering number at radius `δ` at most the number of the first `M` consecutive
+  intervals of length `δ` that meet the set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
-* `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite
+* `TauCeti.packingNumber_le_of_forall_finset_card_le`: a bound on the sizes of the finite
   `ε`-separated subsets of a set bounds its packing number.
 * `TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`: a set of finite packing number
   at scale `ε` contains a finite `ε`-separated `ε`-net whose cardinality is the packing number.
@@ -65,23 +69,21 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- If every finite `ε`-separated subset of `A` has at most `B ≠ ∞` elements, then the packing
-number of `A` at scale `ε` is at most `B`. -/
+/-- If every finite `ε`-separated subset of `A` has at most `B` elements, then the packing number of
+`A` at scale `ε` is at most `B`. -/
 theorem packingNumber_le_of_forall_finset_card_le {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0}
-    {A : Set X} {B : ℝ≥0∞} (hB : B ≠ ∞)
+    {A : Set X} {B : ℝ≥0∞}
     (h : ∀ s : Finset X, (s : Set X) ⊆ A → IsSeparated ε (s : Set X) → (s.card : ℝ≥0∞) ≤ B) :
     (packingNumber ε A : ℝ≥0∞) ≤ B := by
+  rcases eq_or_ne B ∞ with rfl | hB
+  · exact le_top
   rw [packingNumber]
   simp only [ENat.toENNReal_iSup]
   refine iSup₂_le fun C hCA ↦ iSup_le fun hC ↦ ?_
-  rcases C.finite_or_infinite with hCf | hCi
-  · rw [hCf.encard_eq_coe_toFinset_card, ENat.toENNReal_coe]
-    exact h hCf.toFinset (by simpa using hCA) (by simpa using hC)
-  · -- An infinite separated subset would contain finite separated subsets of every size.
-    exfalso
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hB
-    obtain ⟨s, hsC, rfl⟩ := hCi.exists_subset_card_eq n
-    exact (h s (hsC.trans hCA) (hC.subset hsC)).not_gt hn
+  have hCf : C.Finite := Set.finite_of_forall_finset_card_mul_le one_ne_zero hB fun s hsC ↦ by
+    simpa using h s (hsC.trans hCA) (hC.subset hsC)
+  rw [hCf.encard_eq_coe_toFinset_card, ENat.toENNReal_coe]
+  exact h hCf.toFinset (by simpa using hCA) (by simpa using hC)
 
 /-- If the packing number of `A` at scale `ε` is finite, then `A` contains a finite `ε`-separated
 `ε`-net whose cardinality is the packing number. Such a net is `Metric.maximalSeparatedSet ε A`,
@@ -143,6 +145,25 @@ theorem coveringNumber_le_encard_of_subset_biUnion {X ι : Type*} [PseudoEMetric
     have hne : (A ∩ t i).Nonempty := ⟨x, hx, hxi⟩
     exact ⟨c i, ⟨i, ⟨hi, hne⟩, rfl⟩,
       (edist_le_ediam_of_mem hxi (hc i hne).2).trans (ht i hi)⟩
+
+/-- The part of a set `A` of nonnegative reals below `M * δ` has covering number at radius `δ` at
+most the number of the intervals `[k * δ, k * δ + δ]`, `k < M`, that meet `A`. -/
+theorem coveringNumber_inter_Iio_mul_le_encard (A : Set ℝ≥0) (δ : ℝ≥0) (M : ℕ) :
+    coveringNumber δ (A ∩ Set.Iio (M * δ)) ≤
+      {k : ℕ | k < M ∧ (A ∩ Set.Icc (k * δ) (k * δ + δ)).Nonempty}.encard := by
+  obtain rfl | hδ' := eq_zero_or_pos δ
+  · simp
+  refine coveringNumber_le_encard_of_subset_biUnion (t := fun k : ℕ ↦ Set.Icc (k * δ) (k * δ + δ))
+    (fun t ⟨htA, htM⟩ ↦ ?_) fun k _ ↦ ediam_le fun x hx y hy ↦ ?_
+  · have hk₁ : (⌊t / δ⌋₊ : ℝ≥0) * δ ≤ t := (le_div_iff₀ hδ').1 (Nat.floor_le zero_le)
+    have hk₂ : t ≤ (⌊t / δ⌋₊ : ℝ≥0) * δ + δ := by
+      rw [← add_one_mul, ← div_le_iff₀ hδ']
+      exact (Nat.lt_floor_add_one _).le
+    have hk : ⌊t / δ⌋₊ < M := (Nat.floor_lt zero_le).2 ((div_lt_iff₀ hδ').2 htM)
+    exact Set.mem_iUnion₂.2 ⟨⌊t / δ⌋₊, ⟨hk, t, htA, hk₁, hk₂⟩, hk₁, hk₂⟩
+  · rw [eDist_nnDist, ENNReal.coe_le_coe, NNReal.nnDist_eq, max_le_iff, tsub_le_iff_left,
+      tsub_le_iff_left]
+    exact ⟨hx.2.trans (by gcongr; exact hy.1), hy.2.trans (by gcongr; exact hx.1)⟩
 
 /-- The closed balls of radius `ε / 2` around the points of an `ε`-separated set are pairwise
 disjoint. -/

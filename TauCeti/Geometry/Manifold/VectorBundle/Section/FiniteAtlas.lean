@@ -33,9 +33,9 @@ that every compact chart-frame `C^k` seminorm, in any smooth trivialization, is 
 multiple of the finite-atlas seminorm
 (`ContMDiffSection.exists_chartCkSeminorm_le_finiteAtlasSeminorm`), so any two covering finite
 chart-frame atlases define equivalent norms (`ContMDiffSection.exists_finiteAtlasSeminorm_le`).
-On a boundaryless manifold modelled on a locally compact space, it follows that near each point of a
-chart target the coordinate derivatives through order `k` of the frame coefficients of a section,
-in any smooth trivialization, are bounded by a fixed multiple of the finite-atlas seminorm
+On a boundaryless manifold, it follows that near each point of a chart target the coordinate
+derivatives through order `k` of the frame coefficients of a section, in any smooth trivialization,
+are bounded by a fixed multiple of the finite-atlas seminorm
 (`ContMDiffSection.exists_norm_iteratedFDeriv_frameCoordinates_le`). On a manifold which need not
 be compact, every compact chart-frame `C^k` seminorm is likewise dominated on the sections supported
 in a closed set `C` whose points the relative interiors of the pieces cover
@@ -386,13 +386,15 @@ of the compact pieces cover `M`, then for any smooth trivialization `e'` on an o
 point `x` of `U'` and any point `w₀` of the extended chart target at `x`, the derivatives of order
 `m ≤ k` of the frame coefficients of a section in `e'`, read in the chart at `x`, are bounded near
 `w₀` by a fixed multiple of the finite-atlas `C^k` seminorm of the section. -/
-theorem exists_norm_iteratedFDeriv_frameCoordinates_le [I.Boundaryless] [LocallyCompactSpace E]
+theorem exists_norm_iteratedFDeriv_frameCoordinates_le [I.Boundaryless]
     (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
     (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') {w₀ : E} (hw₀ : w₀ ∈ (extChartAt I x).target)
     (k : ℕ) (hk : k ≤ n) {m : ℕ} (hm : m ≤ k) :
     ∃ C, ∀ᶠ z in 𝓝 w₀, ∀ s : Cₛ^n⟮I; F, V⟯,
       ‖iteratedFDeriv 𝕜 m (fun w ↦ e'.frameCoordinates hU' s ((extChartAt I x).symm w)) z‖ ≤
         C * finiteAtlasSeminorm e U hU c K k hk s := by
+  have : Nonempty M := ⟨x⟩
+  have : LocallyCompactSpace E := I.locallyCompactSpace_of_extChartAt_interior_cover hK
   -- The frame coefficients are vector-valued maps on `U'`, bounded by a scalar chart seminorm.
   obtain ⟨L, hL⟩ :=
     ContMDiffMap.exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm (F := F) x hw₀ k

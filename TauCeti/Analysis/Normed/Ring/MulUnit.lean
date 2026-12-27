@@ -18,13 +18,13 @@ This file develops the ring-specific properties of `TauCeti.IsNormMulUnit`, whos
 and multiplicative closure properties live in `TauCeti.Analysis.Normed.Monoid.MulUnit`.
 
 A nontrivial normed ring with a multiplicative unit has `‖1‖ = 1`. In a seminormed ring,
-a unit is multiplicative precisely when its inverse has reciprocal norm. Norm-preserving
-monoid homomorphisms between seminormed rings preserve multiplicative units, even when they are
-not onto, and along a contractive homomorphism scaling by the image of a multiplicative unit with
-`‖u‖ * c = 1` puts the product in the closed unit ball precisely when the cofactor has norm at
-most `c`. In a complete ultrametric norm-one ring, small
-perturbations of one are multiplicative units. More generally, an element `f` within less than
-`‖u‖` of a multiplicative unit `u` is again a multiplicative unit: it factors as
+a unit is multiplicative precisely when its inverse has reciprocal norm. Contractive monoid
+homomorphisms between seminormed rings preserve multiplicative units, and also their norms when
+the target is a nontrivial normed ring. Along a contractive homomorphism, scaling by the image of
+a multiplicative unit with `‖u‖ * c = 1` puts the product in the closed unit ball precisely when
+the cofactor has norm at most `c`. In a complete ultrametric norm-one ring, small perturbations of
+one are multiplicative units. More generally, an element `f` within less than `‖u‖` of a
+multiplicative unit `u` is again a multiplicative unit: it factors as
 `f = u * (1 - x)` with `x = u⁻¹ * (u - f)` of norm less than one, so its inverse is the Neumann
 series `∑ₙ xⁿ * u⁻¹`, of norm `‖u‖⁻¹`.
 
@@ -79,14 +79,30 @@ theorem _root_.Units.isNormMulUnit_iff_norm_inv (u : Rˣ) :
 
 namespace IsNormMulUnit
 
-/-- Norm-preserving monoid homomorphisms between seminormed rings preserve multiplicative units,
-even when they are not onto. -/
-theorem map {u : R} (hu : IsNormMulUnit u) (φ : R →* S)
-    (hφ : ∀ x, ‖φ x‖ = ‖x‖) : IsNormMulUnit (φ u) := by
+/-- Along a contractive monoid homomorphism `φ`, multiplying `y` by the image of a multiplicative
+unit `u` gives a product of norm at least `‖u‖ * ‖y‖`. -/
+private theorem norm_mul_norm_le_norm_map_mul {u : R} (hu : IsNormMulUnit u) (φ : R →* S)
+    (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (y : S) : ‖u‖ * ‖y‖ ≤ ‖φ u * y‖ := by
   obtain ⟨v, rfl⟩ := hu.isUnit
-  have hv := (Units.isNormMulUnit_iff_norm_inv v).mp hu
-  apply (Units.isNormMulUnit_iff_norm_inv (Units.map φ v)).mpr
-  exact (hφ _).trans (hv.trans (congrArg (·⁻¹) (hφ _).symm))
+  rcases (norm_nonneg (v : R)).eq_or_lt with hv | hv
+  · simp [← hv]
+  rw [← le_inv_mul_iff₀ hv, ← (Units.isNormMulUnit_iff_norm_inv v).mp hu]
+  calc ‖y‖ = ‖φ ((v⁻¹ : Rˣ) : R) * (φ v * y)‖ := by simp [← mul_assoc, ← map_mul]
+    _ ≤ ‖((v⁻¹ : Rˣ) : R)‖ * ‖φ v * y‖ := norm_mul_le_of_le (hφ _) le_rfl
+
+/-- Contractive monoid homomorphisms between seminormed rings preserve multiplicative units. -/
+theorem map {u : R} (hu : IsNormMulUnit u) (φ : R →* S)
+    (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) : IsNormMulUnit (φ u) :=
+  (isNormMulUnit_iff _).mpr ⟨hu.isUnit.map φ, fun y ↦ (norm_mul_le _ _).antisymm <|
+    (mul_le_mul_of_nonneg_right (hφ u) (norm_nonneg y)).trans
+      (hu.norm_mul_norm_le_norm_map_mul φ hφ y)⟩
+
+/-- A contractive monoid homomorphism into a nontrivial normed ring preserves the norm of every
+multiplicative unit. -/
+theorem norm_map {T : Type*} [NormedRing T] [Nontrivial T] {u : R} (hu : IsNormMulUnit u)
+    (φ : R →* T) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) : ‖φ u‖ = ‖u‖ := by
+  refine (hφ u).antisymm ?_
+  simpa [(hu.map φ hφ).norm_one] using hu.norm_mul_norm_le_norm_map_mul φ hφ 1
 
 /-- If `u : Rˣ` is a multiplicative unit with `‖(u : R)‖ * S₀ = R₀` and `‖a‖ < R₀`, then
 `‖((u⁻¹ : Rˣ) : R) * a‖ < S₀`. -/

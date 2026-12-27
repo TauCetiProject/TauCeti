@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 
 /-!
-# The kernel of the Sobolev realization of `∂bar` on a holomorphic bundle
+# The kernel and cokernel of `∂bar` on a holomorphic bundle
 
 Let `V` be a holomorphic vector bundle over a Riemann surface `M`, with
 finite-dimensional model fibre `F` and a finite bundle atlas `A`. Its Cauchy–Riemann operator
@@ -32,6 +33,10 @@ smooth over `ℝ` (`MDifferentiable.contMDiff_section_real`). So:
   (`TauCeti.exists_mdifferentiable_of_sobolevL_dbarSection_eq_zero`), and the Sobolev section of
   every holomorphic section lies in the kernel
   (`TauCeti.sobolevL_dbarSection_ofContMDiffSection_eq_zero`).
+
+On a compact Hausdorff surface the cokernel of `∂bar` on smooth sections is finite-dimensional
+(`TauCeti.finiteDimensional_quotient_range_dbarSmoothL`), as for every smooth real Cauchy–Riemann
+operator.
 
 ## References
 
@@ -63,11 +68,6 @@ local instance instFiniteDimensionalRealSobolevDbar : FiniteDimensional ℝ F :=
 
 local instance instVectorBundleRealSobolevDbar : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
-
-local instance instContMDiffVectorBundleRealSobolevDbar :
-    ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, ℂ))
 
 variable (A : FiniteBundleAtlas ℂ M F V) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -110,5 +110,14 @@ theorem exists_mdifferentiable_of_sobolevL_dbarSection_eq_zero (hp : 1 < p)
     IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero A _ _ hp hw
   exact ⟨σ, fun x ↦ (dbarSection_eq_zero_iff ((hσs x).mdifferentiableAt (by simp))).1 (hσ x),
     rfl⟩
+
+variable (F V) in
+/-- **The cokernel of `∂bar` is finite-dimensional.** On a compact Hausdorff Riemann surface, the
+smooth `(0,1)`-forms with values in a holomorphic vector bundle `V` of finite rank, modulo `∂bar` of
+smooth sections of `V`, form a finite-dimensional real vector space. -/
+instance finiteDimensional_quotient_range_dbarSmoothL [CompactSpace M] :
+    FiniteDimensional ℝ (smoothZeroOneSections F V ⧸ (dbarSmoothL F V).range) := by
+  rw [dbarSmoothL_def]
+  exact IsRealCauchyRiemannOperator.finiteDimensional_quotient_range_smoothL _ _
 
 end TauCeti

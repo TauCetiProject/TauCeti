@@ -106,7 +106,7 @@ additive group `N ≃+ ZMod n`. -/
 theorem natCard_of_addEquiv_zmod (hM : ∀ x : M, n • x = 0) :
     Nat.card (InternalHom G M N) = Nat.card M := by
   rw [← e.natCard_addMonoidHom_zmod hM]
-  exact Nat.card_congr ⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩
+  exact Nat.card_congr (toAddMonoidHomEquiv G M N)
 
 variable [Group G] [DistribMulAction G M] [DistribMulAction G N]
 

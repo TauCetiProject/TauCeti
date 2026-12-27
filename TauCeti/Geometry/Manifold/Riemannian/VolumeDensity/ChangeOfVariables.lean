@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -15,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Matrix.Determinant.Sqrt
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
@@ -60,6 +62,10 @@ orientation is used, and `M` may have boundary or corners.
   Jacobian are positive where the differential is injective.
 * `TauCeti.contDiffOn_riemannianJacobian`: the Jacobian of a `C^(m+1)` map with injective
   differentials is `C^m` for a `C^m` metric.
+* `Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_chartMetric`: compute the
+  Jacobian from the derivative in a target chart and the metric coefficients in that chart.
+* `Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_abs_pow_mul_sqrt_det`: factor a scalar
+  from the chart derivative before computing the Jacobian.
 * `TauCeti.riemannianJacobian_unique`: for a basis consisting of a single vector, the Jacobian is
   the norm of the image of that vector under the differential.
 * `TauCeti.riemannianJacobian_changeBasis`: a change of basis multiplies the Jacobian by the
@@ -163,6 +169,61 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_i
   let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
   exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
     (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) (g.gram_eq_matrix_inner (f x) v))
+
+/-- For a continuous map at `z` with `f z` in the chart at `x`, compute the Riemannian Jacobian
+from the value `D` of `fderiv` of its chart expression. The matrix pairs the images of the
+domain basis vectors under `D` using the target metric in that chart at `f z`. This includes
+the nondifferentiable case, where `fderiv` is zero. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_chartMetric
+    {E F H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I ∞ M] {n : ℕ∞ω} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) {x : M} {f : F → M} {z : F} {D : F →L[ℝ] E}
+    (hf : ContinuousAt f z) (hx : f z ∈ (extChartAt I x).source)
+    (hD : fderiv ℝ (extChartAt I x ∘ f) z = D) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f z) =
+      Real.sqrt (Matrix.of fun i j ↦ g.toNondegenerateMetric.chartMetric x
+        (extChartAt I x (f z)) (D (b i)) (D (b j))).det := by
+  have hbase : f z ∈ (trivializationAt E (TangentSpace I) x).baseSet := by
+    simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hx
+  have hd (v : F) : (trivializationAt E (TangentSpace I) x).symmL ℝ (f z) (D v) =
+      mfderiv 𝓘(ℝ, F) I f z v := by
+    rw [← hD, hf.symmL_fderiv_extChartAt_comp_apply hx]
+  rw [g.riemannianJacobian_eq_sqrt_det_inner]
+  congr 1
+  congr 1
+  ext i j
+  rw [Matrix.of_apply, Matrix.of_apply, g.toNondegenerateMetric.chartMetric_extChartAt_apply hx,
+    ← Trivialization.symmL_apply (R := ℝ) _ hbase,
+    ← Trivialization.symmL_apply (R := ℝ) _ hbase, g.toNondegenerateMetric_apply, hd, hd]
+
+/-- If `fderiv` of the chart expression equals `s • D`, the Riemannian Jacobian is `|s| ^ dim` times
+the square root of the determinant of the chart Gram matrix `A` of `D`. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_abs_pow_mul_sqrt_det
+    {E F H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I ∞ M] {n : ℕ∞ω} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) {x : M} {f : F → M} {z : F} {D : F →L[ℝ] E} {s : ℝ}
+    (hf : ContinuousAt f z) (hx : f z ∈ (extChartAt I x).source)
+    (hD : fderiv ℝ (extChartAt I x ∘ f) z = s • D) {A : Matrix ι ι ℝ}
+    (hA : ∀ i j, A i j = g.toNondegenerateMetric.chartMetric x (extChartAt I x (f z))
+      (D (b i)) (D (b j))) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f z) = |s| ^ Fintype.card ι * Real.sqrt A.det := by
+  rw [g.riemannianJacobian_eq_sqrt_det_chartMetric b hf hx hD]
+  have hmat :
+      (Matrix.of fun i j ↦ g.toNondegenerateMetric.chartMetric x (extChartAt I x (f z))
+        ((s • D) (b i)) ((s • D) (b j))) = (s ^ 2) • A := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.smul_apply, hA, smul_apply]
+    rw [ContinuousLinearMap.map_smul₂, map_smul]
+    simp only [smul_eq_mul, pow_two, mul_assoc]
+  rw [hmat, Matrix.sqrt_det_smul A (sq_nonneg s), Real.sqrt_sq_eq_abs]
 
 /-- The Riemannian Jacobian is nonnegative. -/
 theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
