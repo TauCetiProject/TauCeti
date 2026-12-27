@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.QCalculus.Series
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.PowerSeries.DilationEquation
 import TauCeti.RingTheory.PowerSeries.Rescale
 

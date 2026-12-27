@@ -30,7 +30,9 @@ with `β*(n)` the number of monic irreducible polynomials of degree `n` other th
 `U_u(u X) = ∏_{r ≥ 1} (1 - uʳ X)⁻¹`, so this is
 `(1 - X)⁻¹ = ∏_{n ≥ 1} ∏_{r ≥ 1} (1 - q ^ (-r n) Xⁿ) ^ (-β*(n))`.
 
-All products converge for the coefficientwise topology, for every topology on the coefficients.
+The products over `f` and over `n` in the results below converge coefficientwise, for every topology
+on the coefficients. The products over `r` are only motivation: they are not used here, and their
+convergence depends on the topology of the coefficients.
 
 ## Main results
 
@@ -78,15 +80,10 @@ theorem hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible
   refine WithPiTopology.hasProd_of_hasProd_bot ?_
   let : TopologicalSpace R := ⊥
   have : DiscreteTopology R := discreteTopology_bot R
-  -- The Euler product `∏_f (1 - X ^ deg f) = 1 - q X`, with coefficients in `R`.
-  have hD : HasProd (fun f : MonicIrreducible F ↦ (1 - X ^ f.val.natDegree : R⟦X⟧))
-      (1 - C (Nat.card F : R) * X) := by
-    simpa [Function.comp_def] using (hasProd_monicIrreducible_one_sub_X_pow (F := F)).map
-      (PowerSeries.map (Int.castRingHom R))
-      (WithPiTopology.continuous_map continuous_of_discreteTopology)
   refine hasProd_expand_rescale_qPochhammerInvSeries
     (m := fun f : MonicIrreducible F ↦ ⟨f.val.natDegree, f.property.2.natDegree_pos⟩)
-    (finite_monicIrreducible_natDegree_le F) hu hD (by simp) ?_
+    (finite_monicIrreducible_natDegree_le F) hu
+    (hasProd_monicIrreducible_one_sub_X_pow R) (by simp) ?_
   -- The shift identity `(1 - X) U_u(X) = U_u(u X)`, rescaled by `q u`.
   have h := congrArg (rescale (Nat.card F * u)) (one_sub_X_mul_qPochhammerInvSeries hu)
   rw [rescale_rescale] at h
