@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Map
+import Mathlib.CategoryTheory.Sites.Subcanonical
 
 /-!
 # When a map of quotient sheaves is a monomorphism or an epimorphism
@@ -34,18 +35,29 @@ universe w v u
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) [J.Subcanonical]
   [HasSheafify J (Type (max v w))] {R U R' V : C} {s t : R ⟶ U} {s' t' : R' ⟶ V}
 
+omit [HasSheafify J (Type (max v w))] in
 /-- Two morphisms from a representable sheaf agree if they agree on the identity. -/
 private theorem hom_ext_app_id {T : C} {F : Sheaf J (Type (max v w))}
     {φ ψ : J.uliftYoneda.{w}.obj T ⟶ F}
     (h : φ.hom.app (op T) (ULift.up (𝟙 T)) = ψ.hom.app (op T) (ULift.up (𝟙 T))) : φ = ψ :=
   J.uliftYonedaEquiv.injective h
 
+omit [HasSheafify J (Type (max v w))] in
 /-- Composing with a map of representable sheaves is evaluation on the composite morphism. -/
 private theorem app_uliftYoneda_map_comp {T T' : C} {F : Sheaf J (Type (max v w))}
     (φ : J.uliftYoneda.{w}.obj T' ⟶ F) (x : T ⟶ T') :
     (J.uliftYoneda.{w}.map x ≫ φ).hom.app (op T) (ULift.up (𝟙 T)) =
       φ.hom.app (op T) (ULift.up x) :=
   congrArg (fun y ↦ φ.hom.app (op T) (ULift.up y)) (Category.id_comp x)
+
+omit [HasSheafify J (Type (max v w))] in
+/-- The value of a map out of a representable sheaf at `f` is the restriction along `f` of its value
+at the identity. -/
+private theorem app_eq_map {T V : C} {F : Sheaf J (Type (max v w))}
+    (φ : J.uliftYoneda.{w}.obj V ⟶ F) (f : T ⟶ V) :
+    φ.hom.app (op T) (ULift.up f) = F.obj.map f.op (φ.hom.app (op V) (ULift.up (𝟙 V))) := by
+  have h := NatTrans.naturality_apply φ.hom f.op (ULift.up.{w} (𝟙 V) : ULift.{w} (V ⟶ V))
+  exact (congrArg (fun y ↦ φ.hom.app (op T) (ULift.up y)) (Category.comp_id f).symm).trans h
 
 /-- **Monomorphisms of quotient sheaves.** For equivalence relations `(t, s)` on `U` and `(t', s')`
 on `V`, the induced map `U/R ⟶ V/R'` is a monomorphism if and only if every pair `(x, y)` of
@@ -60,7 +72,7 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
       (J.uliftYoneda.{w}.map x ≫ quotientSheaf.π.{w} J s t) ≫ quotientSheaf.map.{w} J a r hs ht =
         J.uliftYoneda.{w}.map (x ≫ a) ≫ quotientSheaf.π.{w} J s' t' := by
     rw [Category.assoc, quotientSheaf.π_map, Functor.map_comp, Category.assoc]
-  refine ⟨fun hm T x y e hx hy ↦ (quotientSheaf.uliftYoneda_map_π_eq_iff h).1 ?_, fun H ↦ ?_⟩
+  refine ⟨fun hm T x y e hx hy ↦ (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h).1 ?_, fun H ↦ ?_⟩
   · rw [← cancel_mono (quotientSheaf.map.{w} J a r hs ht), key, key]
     exact quotientSheaf.uliftYoneda_map_π_eq_of_factor e hx hy
   refine (sheafToPresheaf J _).mono_of_mono_map ?_
@@ -75,6 +87,7 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
       J.uliftYoneda.{w}.map (y.down ≫ a) ≫ quotientSheaf.π.{w} J s' t' := by
     refine hom_ext_app_id J ?_
     rw [← key, ← key]
+    -- `key` composes maps of sheaves; here we read both sides as sections over `T'`.
     change (quotientSheaf.map.{w} J a r hs ht).hom.app (op T')
         ((J.uliftYoneda.{w}.map x.down ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩) =
       (quotientSheaf.map.{w} J a r hs ht).hom.app (op T')
@@ -82,7 +95,7 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
     rw [app_uliftYoneda_map_comp, app_uliftYoneda_map_comp, ULift.up_down, ULift.up_down, hx, hy]
     exact (NatTrans.naturality_apply _ f.op z).trans
       ((congrArg _ hz).trans (NatTrans.naturality_apply _ f.op z').symm)
-  obtain ⟨e, hex, hey⟩ := (quotientSheaf.uliftYoneda_map_π_eq_iff h').1 hxy
+  obtain ⟨e, hex, hey⟩ := (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 hxy
   obtain ⟨e₀, rfl, rfl⟩ := H x.down y.down e hex hey
   have := congrArg (fun φ ↦ φ.hom.app (op T') (ULift.up (𝟙 T')))
     (quotientSheaf.uliftYoneda_map_π_eq_of_factor.{w} (J := J) (s := s) (t := t) e₀ rfl rfl)
@@ -106,11 +119,10 @@ theorem quotientSheaf.epi_map_iff (h' : IsEquivalenceRelation t' s') (a : U ⟶ 
       (Sheaf.isLocallySurjective_iff_epi _).2 this
     refine ⟨_, hsurj.imageSieve_mem
       ((quotientSheaf.π.{w} J s' t').hom.app (op V) ⟨𝟙 V⟩), fun T f ⟨x, hx⟩ ↦ ?_⟩
-    refine ⟨x.down, (quotientSheaf.uliftYoneda_map_π_eq_iff h').1 (hom_ext_app_id J ?_)⟩
+    refine ⟨x.down, (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 (hom_ext_app_id J ?_)⟩
     rw [Functor.map_comp, Category.assoc, app_uliftYoneda_map_comp, app_uliftYoneda_map_comp,
-      ULift.up_down, hx, ← NatTrans.naturality_apply]
-    exact congrArg (fun y ↦ (quotientSheaf.π.{w} J s' t').hom.app (op T) (ULift.up y))
-      (Category.comp_id f).symm
+      ULift.up_down]
+    exact (app_eq_map J _ f).trans hx.symm
   · refine hom_ext_app_id J ?_
     refine (((isSheaf_iff_isSheaf_of_type J _).1 F.property S hS).isSeparatedFor).ext
       fun T f hf ↦ ?_
@@ -121,11 +133,11 @@ theorem quotientSheaf.epi_map_iff (h' : IsEquivalenceRelation t' s') (a : U ⟶ 
       rw [key, ← Functor.map_comp_assoc]
       exact quotientSheaf.uliftYoneda_map_π_eq_of_factor e he he'
     have res (φ : quotientSheaf.{w} J s' t' ⟶ F) :
-        F.obj.map f.op ((quotientSheaf.π.{w} J s' t' ≫ φ).hom.app (op V) ⟨𝟙 V⟩) =
-          (J.uliftYoneda.{w}.map f ≫ quotientSheaf.π.{w} J s' t' ≫ φ).hom.app (op T) ⟨𝟙 T⟩ := by
-      rw [app_uliftYoneda_map_comp, ← NatTrans.naturality_apply]
-      exact congrArg (fun y ↦ (quotientSheaf.π.{w} J s' t' ≫ φ).hom.app (op T) (ULift.up y))
-        (Category.comp_id f)
+        F.obj.map f.op ((quotientSheaf.π.{w} J s' t' ≫ φ).hom.app (op V) (ULift.up (𝟙 V))) =
+          (J.uliftYoneda.{w}.map f ≫ quotientSheaf.π.{w} J s' t' ≫ φ).hom.app (op T)
+            (ULift.up (𝟙 T)) := by
+      rw [app_uliftYoneda_map_comp]
+      exact (app_eq_map J _ f).symm
     rw [res, res, reassoc_of% hf', reassoc_of% hf', hg]
 
 end TauCeti.CategoryTheory
