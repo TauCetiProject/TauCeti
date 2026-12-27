@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Chart
 public import TauCeti.Geometry.Manifold.Translation.Groupoid
+import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # The translation atlas of the Katok–Zemlyakov surface
@@ -171,19 +172,22 @@ variable (T) in
 /-- The restriction of a chart of the surface to the complement of the vertex points. -/
 noncomputable def restrictChart (e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ) :
     OpenPartialHomeomorph ↥T.vertexPointsᶜ ℂ :=
-  (T.isOpen_compl_vertexPoints.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).trans e
+  e.subtypeRestr (s := ⟨T.vertexPointsᶜ, T.isOpen_compl_vertexPoints⟩)
+    T.instNonemptyComplVertexPoints
 
 /-- The restriction of a chart has the same values. -/
 @[simp]
 theorem restrictChart_apply (e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ)
-    (y : ↥T.vertexPointsᶜ) : T.restrictChart e y = e y := by
-  simp [restrictChart]
+    (y : ↥T.vertexPointsᶜ) : T.restrictChart e y = e y :=
+  congrFun (e.subtypeRestr_coe (s := ⟨T.vertexPointsᶜ, T.isOpen_compl_vertexPoints⟩)
+    T.instNonemptyComplVertexPoints) y
 
 /-- The domain of the restriction of a chart. -/
 @[simp]
 theorem mem_source_restrictChart {e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ}
-    {y : ↥T.vertexPointsᶜ} : y ∈ (T.restrictChart e).source ↔ ↑y ∈ e.source := by
-  simp [restrictChart]
+    {y : ↥T.vertexPointsᶜ} : y ∈ (T.restrictChart e).source ↔ ↑y ∈ e.source :=
+  Set.ext_iff.1 (e.subtypeRestr_source (s := ⟨T.vertexPointsᶜ, T.isOpen_compl_vertexPoints⟩)
+    T.instNonemptyComplVertexPoints) y
 
 variable (T) in
 /-- **The atlas of the Katok–Zemlyakov surface on the complement of the vertex points**: its charts

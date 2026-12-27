@@ -148,11 +148,8 @@ theorem area_translationSurface_univ :
   have hcopy (g : T.reflectionGroup) :
       T.translationSurface.area (interiorChart g).source = volume T.carrier := by
     rw [source_interiorChart, area_translationSurface_image_point,
-      show (Subtype.val '' {x : T.carrier | (x : ℂ) ∈ interior T.carrier} : Set ℂ) =
-        interior T.carrier from ?_]
-    · exact measure_interior_of_null_frontier T.volume_frontier_carrier
-    · ext z
-      exact ⟨fun ⟨_, hx, hxz⟩ => hxz ▸ hx, fun hz => ⟨⟨z, interior_subset hz⟩, hz, rfl⟩⟩
+      Subtype.coe_image_of_subset interior_subset,
+      measure_interior_of_null_frontier T.volume_frontier_carrier]
   rw [hcover, measure_congr (union_ae_eq_left_of_ae_eq_empty
       (ae_eq_empty.2 T.area_translationSurface_setOf_mem_frontier)),
     measure_iUnion hdisj fun g => (interiorChart g).open_source.measurableSet]

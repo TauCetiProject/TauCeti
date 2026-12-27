@@ -124,13 +124,6 @@ theorem sideHeight_sideLineReflection {s : T.Side} {p : ℂ} (hp : p ∈ T.side 
     show ∀ a b : ℂ, a + (p - b) - p = a - b from fun a b => by ring, ← map_sub,
     Billiard.im_conj_mul_sideReflection]
 
-/-- The side reflection `σ_S`, the linear part of `ρ_S`, fixes the difference of two points of the
-side. -/
-theorem sideReflection_sub_eq_self {s : T.Side} {x y : ℂ} (hx : x ∈ T.side s) (hy : y ∈ T.side s) :
-    Billiard.sideReflection s.direction (x - y) = x - y :=
-  (Billiard.sideReflection_eq_self_iff _ _).2 <|
-    (sideHeight_def _ _ _).symm.trans (sideHeight_eq_zero_of_mem_side hy hx)
-
 variable (T)
 
 /-- The **unfolding group** of a polygonal table: the group of affine isometries of the plane

@@ -27,7 +27,7 @@ The proof builds the inverse of the cone chart. Let `u` be the bisector and `α`
 sector which `P` is near `v`. For `r ≥ 0` small and `t ∈ ℝ` let `F(r, t)` be the point at distance
 `r` from the vertex reached after turning by the angle `t` around it: if `|t - j α| ≤ α / 2`, it is
 the point `[w_j, v + r u e^{± i (t - j α)}]` of the `j`-th copy of the sector, where `w_j` is the
-`j`-th wedge isometry (`TauCeti.PolygonalTable.wedgeIsometry`). Then `F` has period `2n · α = 2π m`
+`j`-th wedge isometry (`TauCeti.Billiard.wedgeIsometry`). Then `F` has period `2n · α = 2π m`
 in `t` and is otherwise injective for `r > 0`, so `ζ ↦ F(|ζ| ^ m / m, m arg ζ)` maps a disc
 homeomorphically onto a neighbourhood of `[1, v]`. On the copy `k` its inverse `φ` satisfies
 `u φ ^ m / m = k (x - v)`, so `φ ^ m / m` is, up to a rotation, a translation chart.
@@ -46,6 +46,7 @@ homeomorphically onto a neighbourhood of `[1, v]`. On the copy `k` its inverse `
 public section
 
 open Set Topology Filter Metric
+open TauCeti.Billiard
 open TauCeti.Complex (conjReflection)
 open scoped Real
 

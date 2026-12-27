@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable
+public import TauCeti.Dynamics.Billiard.SideReflection
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Frontier
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -98,6 +99,12 @@ theorem sideHeight_eq_zero_of_mem_side {s : T.Side} {p z : ℂ} (hp : p ∈ T.si
     ring
   rw [sideHeight, hsub]
   simp [mul_left_comm, Circle.conj_coe_mul_self]
+
+/-- The side reflection `σ_S` fixes the difference of two points of the side `S`. -/
+theorem sideReflection_sub_eq_self {s : T.Side} {x y : ℂ} (hx : x ∈ T.side s) (hy : y ∈ T.side s) :
+    Billiard.sideReflection s.direction (x - y) = x - y :=
+  (Billiard.sideReflection_eq_self_iff _ _).2 <|
+    (sideHeight_def _ _ _).symm.trans (sideHeight_eq_zero_of_mem_side hy hx)
 
 /-- **Near a point `c`, the frontier of the table lies in the sides through `c`.** For a vertex
 these are the sides meeting there; for a point of the relative interior of a side it is that side

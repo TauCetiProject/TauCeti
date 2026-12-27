@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Surface
 public import TauCeti.Examples.Dynamics.Billiard.RationalPolygon
-import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
-import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 
 /-!
 # The Katok–Zemlyakov surface of the L-shaped hexagon
@@ -20,10 +18,6 @@ angle `2π`: they are regular points of the flat structure.
 
 ## Main results
 
-* `TauCeti.Examples.KatokZemlyakov.interiorAngle_lShape_eq_or`: every interior angle of the L-shaped
-  hexagon is `π / 2` or `3π / 2`.
-* `TauCeti.Examples.KatokZemlyakov.existsUnique_interiorAngle_lShape`: exactly one interior angle of
-  the L-shaped hexagon is `3π / 2`.
 * `TauCeti.Examples.KatokZemlyakov.exists_coneAngle_lShape`: the cone angles of the surface.
 
 ## References
@@ -36,56 +30,9 @@ public section
 
 open Set
 open TauCeti.PolygonalTable TauCeti.Examples.RationalPolygon
-open scoped EuclideanGeometry Real
+open scoped Real
 
 namespace TauCeti.Examples.KatokZemlyakov
-
-/-- The interior angles of the L-shaped hexagon are `π / 2` and `3π / 2`. -/
-theorem interiorAngle_lShape_eq_or (j : Fin lShapeSimplePolygon.numVertices) :
-    (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j) = π / 2 ∨
-      (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j) =
-        3 * π / 2 := by
-  have h := angle_lShapeSimplePolygon ((finRotate _).symm j)
-  rw [Equiv.apply_symm_apply, EuclideanGeometry.angle_comm] at h
-  rcases interiorAngle_ofSimplePolygon_eq_or lShapeSimplePolygon j with h' | h' <;> rw [h'] <;>
-    rw [h]
-  · exact .inl rfl
-  · exact .inr (by ring)
-
-/-- **Exactly one interior angle of the L-shaped hexagon is `3π / 2`**, by the angle sum. -/
-theorem existsUnique_interiorAngle_lShape : ∃! j : Fin lShapeSimplePolygon.numVertices,
-    (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j) =
-      3 * π / 2 := by
-  classical
-  have hsum := sum_interiorAngle_ofSimplePolygon lShapeSimplePolygon
-  set β := fun j : Fin lShapeSimplePolygon.numVertices =>
-    (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j)
-  have hval (j) : β j = π / 2 + if β j = 3 * π / 2 then π else 0 := by
-    split_ifs with h
-    · rw [h]
-      ring
-    · rw [add_zero]
-      exact (interiorAngle_lShape_eq_or j).resolve_right h
-  have hcard : (Finset.univ.filter fun j => β j = 3 * π / 2).card = 1 := by
-    have h₁ : ∑ j, β j = ∑ j, (π / 2 + if β j = 3 * π / 2 then π else 0) :=
-      Finset.sum_congr rfl fun j _ => hval j
-    rw [Finset.sum_add_distrib, Finset.sum_const, ← Finset.sum_filter, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, nsmul_eq_mul] at h₁
-    have h₂ := h₁.symm.trans hsum
-    have hn : (lShapeSimplePolygon.numVertices : ℝ) = 6 := by
-      exact_mod_cast numVertices_lShapeSimplePolygon
-    have h₃ : ((Finset.univ.filter fun j => β j = 3 * π / 2).card : ℝ) = 1 :=
-      mul_right_cancel₀ Real.pi_ne_zero (by linear_combination h₂ + π / 2 * hn)
-    exact_mod_cast h₃
-  obtain ⟨j, hj⟩ := Finset.card_eq_one.1 hcard
-  have hmem (i) : β i = 3 * π / 2 ↔ i = j := by
-    rw [← Finset.mem_singleton (a := j), ← hj, Finset.mem_filter, and_iff_right (Finset.mem_univ i)]
-  exact ⟨j, (hmem j).2 rfl, fun i hi => (hmem i).1 hi⟩
-
-/-- The reflection group of the L-shaped hexagon is finite. -/
-instance finite_reflectionGroup_lShape :
-    Finite (ofSimplePolygon lShapeSimplePolygon).reflectionGroup :=
-  Nat.finite_of_card_ne_zero (by rw [natCard_reflectionGroup_lShape]; decide)
 
 /-- **The Katok–Zemlyakov surface of the L-shaped hexagon** has one cone point of angle `6π`, and
 all its other cone points have angle `2π`. -/
