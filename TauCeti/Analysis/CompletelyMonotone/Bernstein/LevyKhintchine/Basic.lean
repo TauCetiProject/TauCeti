@@ -22,9 +22,9 @@ functions. A measure `mu` on `ℝ≥0` is a Bernstein Levy measure when it has n
 `t ↦ ∫ x, (1 - exp (-t * x)) ∂mu`.
 
 The integrability condition ensures that this integral is finite for every `t ≥ 0`: it controls the
-kernel linearly near zero and by a constant at infinity. Without it the integral is undefined at every `t ≠ 0`, so
-that the jump exponent is `0`. With it, the derivative at every positive time is the
-Laplace transform of the measure with density `x` with respect to `mu`. That transform is
+kernel linearly near zero and by a constant at infinity. Without it the integral is undefined at
+every `t ≠ 0`, so that the jump exponent is `0`. With it, the derivative at every positive time is
+the Laplace transform of the measure with density `x` with respect to `mu`. That transform is
 completely monotone, so the jump exponent, and hence its sum with nonnegative killing and drift
 terms, is a Bernstein function.
 
