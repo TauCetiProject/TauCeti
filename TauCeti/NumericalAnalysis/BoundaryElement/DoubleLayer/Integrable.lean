@@ -114,8 +114,7 @@ theorem exists_lintegral_eNorm_doubleLayerKernel_le (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) :
     ∃ C : ℝ≥0, ∀ z : WithLp 2 (ℝ × E),
       ∫⁻ y, ‖doubleLayerKernel Ω.outerUnitNormal z y‖ₑ ∂boundaryMeasure Ω ≤ C := by
-  have hae : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ frontier Ω := by
-    simpa using measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)
+  have hae := ae_mem_frontier_boundaryMeasure Ω
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- On the line the kernel is bounded.
     have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc

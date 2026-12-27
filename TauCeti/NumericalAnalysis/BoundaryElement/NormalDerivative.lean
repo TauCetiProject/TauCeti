@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.Lp.Duality
-import TauCeti.MeasureTheory.Integral.Kernel.Potential
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryOperators
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 
@@ -355,14 +355,9 @@ private theorem integrable_doubleLayerKernel_const_of_notMem_frontier (hΩ : Ω.
     (n : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel (fun _ ↦ n) y z) (boundaryMeasure Ω) := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
-  have hG : Integrable (fun y ↦ divergenceKernel volume (z - y)) (boundaryMeasure Ω) := by
-    simpa only [one_smul] using
-      (integrable_const (1 : ℝ)).integrable_smul_comp_sub_of_continuousAt
-        (fun _ h ↦ (hasFDerivAt_divergenceKernel _ h).continuousAt) hc
-        (boundaryMeasure_compl_frontier Ω) hz
-  refine (hG.const_inner n).neg.congr (.of_forall fun y ↦ ?_)
-  simp only [Pi.neg_apply, doubleLayerKernel_def]
-  rw [← neg_sub z y, divergenceKernel_neg, inner_neg_right]
+  exact integrable_of_continuousOn_of_measure_compl_eq_zero hc (boundaryMeasure_compl_frontier Ω) <|
+    (continuousOn_const (s := univ)).uncurry_doubleLayerKernel.comp (f := fun y ↦ (y, z))
+      (by fun_prop) fun _ hy ↦ ⟨ne_of_mem_of_not_mem hy hz, mem_univ _⟩
 
 /-! ### The estimate -/
 
@@ -459,8 +454,7 @@ theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.
               doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x)| ≤
           C * |t| * lpNorm φ ∞ (boundaryMeasure Ω) := by
   obtain ⟨C, δ₁, hC0, hδ₁, hC⟩ := exists_lintegral_enorm_doubleLayerKernel_add_sub_le hΩ hc
-  obtain ⟨δ₂, hδ₂, hdist⟩ :=
-    hΩ.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq hc
+  obtain ⟨δ₂, hδ₂, hoff⟩ := hΩ.exists_add_smul_outerUnitNormal_notMem_frontier hc
   refine ⟨C, min δ₁ δ₂, lt_min hδ₁ hδ₂, fun φ hφ x t ht ↦ ?_⟩
   have hself : adjointDoubleLayer (boundaryMeasure Ω) (fun _ ↦ Ω.outerUnitNormal x) φ x =
       adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ x := by
@@ -469,19 +463,14 @@ theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.
   by_cases h0 : t • Ω.outerUnitNormal x = 0
   · rw [h0, add_zero, hself, sub_self, abs_zero]
     exact mul_nonneg (by positivity) lpNorm_nonneg
-  have ht0 : 0 < |t| := abs_pos.2 (left_ne_zero_of_smul h0)
   have hx : x ∈ frontier Ω := by
     by_contra hx
     exact right_ne_zero_of_smul h0 (outerUnitNormal_eq_zero_of_notMem_frontier hx)
-  set z := x + t • Ω.outerUnitNormal x
-  have hz : z ∉ frontier Ω := fun hz ↦ by
-    have h := hdist x hx z hz t (ht.trans (min_le_right _ _))
-    rw [sub_self, norm_zero] at h
-    nlinarith [sq_pos_of_pos ht0, sq_abs t, sq_nonneg ‖x - z‖]
+  have hz := hoff x t (left_ne_zero_of_smul h0) (ht.trans (min_le_right _ _))
   simp only [adjointDoubleLayer_def, doubleLayerPotential_def]
   exact abs_integral_add_sub_le
     (integrable_doubleLayerKernel_const_of_notMem_frontier hΩ hc hz (Ω.outerUnitNormal x))
-    (hΩ.integrable_doubleLayerKernel hc z)
+    (hΩ.integrable_doubleLayerKernel hc _)
     (integrable_doubleLayerKernel_left_of_mem_frontier hΩ hc hx)
     (hΩ.integrable_doubleLayerKernel hc x) hφ (by positivity)
     (hC x hx t (ht.trans (min_le_left _ _)))
@@ -508,8 +497,7 @@ theorem exists_abs_inner_gradient_singleLayerPotential_add_doubleLayerPotential_
           C * |t| * lpNorm φ ∞ (boundaryMeasure Ω) := by
   obtain ⟨C, δ₁, hδ₁, hC⟩ :=
     hΩ.exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le hc
-  obtain ⟨δ₂, hδ₂, hdist⟩ :=
-    hΩ.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq hc
+  obtain ⟨δ₂, hδ₂, hoff⟩ := hΩ.exists_add_smul_outerUnitNormal_notMem_frontier hc
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
   have hF : finrank ℝ (WithLp 2 (ℝ × E)) = 2 ∨ finrank ℝ (WithLp 2 (ℝ × E)) = 3 := by
     have : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
@@ -519,15 +507,9 @@ theorem exists_abs_inner_gradient_singleLayerPotential_add_doubleLayerPotential_
   have hgrad : ⟪Ω.outerUnitNormal x,
       ∇ (singleLayerPotential (boundaryMeasure Ω) φ) (x + t • Ω.outerUnitNormal x)⟫ =
       adjointDoubleLayer (boundaryMeasure Ω) (fun _ ↦ Ω.outerUnitNormal x) φ
-        (x + t • Ω.outerUnitNormal x) := by
-    by_cases hx : x ∈ frontier Ω
-    · refine inner_gradient_singleLayerPotential hF hc (boundaryMeasure_compl_frontier Ω)
-        (hφ.integrable le_top) (fun hz ↦ ?_) _
-      have h := hdist x hx _ hz t (ht.trans (min_le_right _ _))
-      rw [sub_self, norm_zero] at h
-      nlinarith [sq_pos_of_ne_zero ht0, sq_nonneg ‖x - (x + t • Ω.outerUnitNormal x)‖]
-    · simp [outerUnitNormal_eq_zero_of_notMem_frontier hx, adjointDoubleLayer_def,
-        doubleLayerKernel_def]
+        (x + t • Ω.outerUnitNormal x) :=
+    inner_gradient_singleLayerPotential hF hc (boundaryMeasure_compl_frontier Ω)
+      (hφ.integrable le_top) (hoff x t ht0 (ht.trans (min_le_right _ _))) _
   rw [hgrad]
   exact hC φ hφ x t (ht.trans (min_le_left _ _))
 

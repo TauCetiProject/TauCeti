@@ -280,8 +280,8 @@ theorem IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le {F : T
   -- Every boundary point is at distance more than `δ / 2` from `x`.
   have hσ : boundaryMeasure Ω = (boundaryMeasure Ω).restrict {y | δ / 2 < dist y x} := by
     refine (Measure.restrict_eq_self_of_ae_mem ?_).symm
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)] with y hy
-    have := infDist_le_dist_of_mem (x := x) (notMem_compl_iff.1 hy)
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
+    have := infDist_le_dist_of_mem (x := x) hy
     rw [dist_comm]
     linarith
   have htail := setLIntegral_ofReal_dist_rpow_neg_le (μ := boundaryMeasure Ω) (y := x)

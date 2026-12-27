@@ -239,6 +239,26 @@ theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
   harmonicOnNhd_integral_comp_sub_mul (fun _ hz ↦ harmonicAt_laplaceFundamentalSolution hF hz)
     hK hσ hφ
 
+/-- For a measure `σ` carried by a closed set `K` and an integrable density `φ`, the field
+`y ↦ φ y G(x - y)`, `G = TauCeti.divergenceKernel volume`, is integrable for `x` off `K`, in every
+dimension. In the plane and in space, and for `K` compact, its integral is the negative of the
+gradient of the single-layer potential (`TauCeti.hasGradientAt_singleLayerPotential`). -/
+theorem integrable_smul_divergenceKernel_sub (hK : IsClosed K) (hσ : σ Kᶜ = 0) {φ : F → ℝ}
+    (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
+    Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ := by
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hK.isOpen_compl x hx
+  -- On `K` the kernel is bounded, because `|x - y| ≥ r`.
+  refine hφ.smul_bdd ((finrank ℝ F * volume.real (ball (0 : F) 1))⁻¹ * r ^ (1 - finrank ℝ F : ℝ))
+    ((measurable_divergenceKernel _).comp (by fun_prop)).aestronglyMeasurable ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ] with y hy
+  have hry : r ≤ ‖x - y‖ := by
+    by_contra! h
+    exact hy (hball (by rwa [mem_ball, dist_comm, dist_eq_norm]))
+  have : Nontrivial F := ⟨x, y, sub_ne_zero.1 (norm_pos_iff.1 (hr.trans_le hry))⟩
+  have hd : (1 : ℝ) ≤ finrank ℝ F := Nat.one_le_cast.2 finrank_pos
+  exact (norm_divergenceKernel_le _ _).trans (mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow_of_nonpos hr hry (by linarith)) (by positivity))
+
 /-- **The gradient of the single-layer potential** off the boundary, in the plane and in space: for
 a measure `σ` carried by a compact set `K` and an integrable density `φ`,
 `∇ S φ (x) = -∫ φ y G(x - y) dσ(y)` for `x` off `K`, where `G = TauCeti.divergenceKernel volume`. -/
@@ -264,9 +284,7 @@ theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
   have hdual (v : F) : toDual ℝ F v = innerSL ℝ v := by
     ext
     simp
-  have hint : Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ :=
-    hφ.integrable_smul_comp_sub_of_continuousAt
-      (fun _ hz ↦ (hasFDerivAt_divergenceKernel _ hz).continuousAt) hK hσ hx
+  have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
   rw [hasGradientAt_iff_hasFDerivAt, hS, hdual, map_neg, ← (innerSL ℝ).integral_comp_comm hint,
     ← integral_neg, ← integral_congr_ae hae]
   exact h
@@ -278,9 +296,7 @@ theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank 
     (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K)
     (n : F) :
     ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
-  have hint : Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ :=
-    hφ.integrable_smul_comp_sub_of_continuousAt
-      (fun _ hz ↦ (hasFDerivAt_divergenceKernel _ hz).continuousAt) hK hσ hx
+  have hint := integrable_smul_divergenceKernel_sub hK.isClosed hσ hφ hx
   rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
     ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm hint, adjointDoubleLayer_def,
     ← integral_neg]

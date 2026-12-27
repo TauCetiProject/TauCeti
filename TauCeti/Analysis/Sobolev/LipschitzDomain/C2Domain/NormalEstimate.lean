@@ -41,6 +41,8 @@ The first estimate implies that the point `x + t ν(x)`, for `|t|` small, stays 
   a `C²` domain with bounded boundary, `E` finite-dimensional.
 * `Set.IsC2Domain.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq`: the
   points `x ± t ν(x)`, `0 ≤ t ≤ δ`, have distance at least `t` from the boundary, uniformly in `x`.
+  `Set.IsC2Domain.exists_add_smul_outerUnitNormal_notMem_frontier`: they are off the boundary for
+  `t ≠ 0`.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_sub_le`: for a compact boundary, the bound
   `|⟪ν(y), z - y⟫| ≤ dist(z, ∂Ω) + L ‖z - y‖²` for a boundary point `y` and any point `z`.
 
@@ -207,6 +209,23 @@ theorem exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq
   rw [add_sub_right_comm, norm_add_sq_real, inner_smul_right, norm_smul,
     hΩ.norm_outerUnitNormal hx, mul_one, Real.norm_eq_abs, sq_abs, real_inner_comm]
   linarith [neg_abs_le (t * ⟪Ω.outerUnitNormal x, x - y⟫)]
+
+/-- On a `C²` domain with compact frontier and outer unit normal `ν` there is `δ > 0` such that
+`x + t ν(x)` is not on the frontier for all `0 < |t| ≤ δ` and all points `x`; for `x` off the
+frontier `ν(x) = 0`. -/
+theorem exists_add_smul_outerUnitNormal_notMem_frontier
+    {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∃ δ > 0, ∀ (x : WithLp 2 (ℝ × E)) (t : ℝ), t ≠ 0 → |t| ≤ δ →
+      x + t • Ω.outerUnitNormal x ∉ frontier Ω := by
+  obtain ⟨δ, hδ, hdist⟩ :=
+    hΩ.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq hc
+  refine ⟨δ, hδ, fun x t ht0 ht hz ↦ ?_⟩
+  by_cases hx : x ∈ frontier Ω
+  · have h := hdist x hx _ hz t ht
+    rw [sub_self, norm_zero] at h
+    nlinarith [sq_pos_of_ne_zero ht0, sq_nonneg ‖x - (x + t • Ω.outerUnitNormal x)‖]
+  · rw [outerUnitNormal_eq_zero_of_notMem_frontier hx, smul_zero, add_zero] at hz
+    exact hx hz
 
 /-- **The normal component of `z - y` for a point `z` off the boundary.** On a `C²` domain with
 compact boundary there is a constant `L` such that `|⟪ν y, z - y⟫| ≤ dist(z, ∂Ω) + L |z - y|²` for
