@@ -29,7 +29,7 @@ namespace Matrix
 variable {R S m n p : Type*} [Fintype m] [Fintype n]
 
 /-- The sequence of column vectors under `A` followed by `B` is short exact. -/
-structure ShortExact [NonUnitalNonAssocSemiring R]
+@[mk_iff] structure ShortExact [NonUnitalNonAssocSemiring R]
     (A : Matrix n m R) (B : Matrix p n R) : Prop where
   /-- The first arrow is injective. -/
   injective : Injective A.mulVec
