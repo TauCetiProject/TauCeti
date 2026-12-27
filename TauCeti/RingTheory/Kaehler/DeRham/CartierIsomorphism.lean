@@ -14,7 +14,8 @@ import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 
 /-!
 # The Cartier isomorphism for polynomial algebras
@@ -97,47 +98,11 @@ private theorem commute_extDeriv_eulerOp (i : σ) :
     Commute (extDeriv A (MvPolynomial σ A)) (eulerOp i) :=
   LinearMap.ext fun x ↦ (euler i).extDeriv_deRhamLieDeriv _ x
 
-section DecidableEq
-
-variable [DecidableEq σ]
-
-private theorem eulerOp_ι_D_X (i j : σ) :
-    eulerOp (A := A) i (ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))) =
-      (if j = i then 1 else 0 : A) • ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j)) := by
-  rw [Derivation.deRhamLieDeriv_ι, Derivation.kaehlerLieDeriv_D, smul_apply, pderiv_X,
-    smul_eq_mul]
-  split_ifs with h
-  · subst h
-    simp
-  · simp [h]
-
-/-- `Lᵢ` multiplies a product of coordinate differentials by the multiplicity of `dX i`. -/
-private theorem eulerOp_prod (i : σ) (l : List σ) :
-    eulerOp (A := A) i ((l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod) =
-      (l.count i : A) •
-        (l.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  induction l with
-  | nil => simp
-  | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, Derivation.deRhamLieDeriv_mul, ih, eulerOp_ι_D_X,
-      List.count_cons]
-    simp only [smul_mul_assoc, mul_smul_comm, ← add_smul, beq_iff_eq]
-    congr 1
-    split_ifs <;> simp [add_comm]
-
-end DecidableEq
-
 /-! ### The monomial basis and weights -/
 
 section Basis
 
 variable [LinearOrder σ]
-
-private theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
-    mvPolynomialFormBasis A σ x = monomial x.1 (1 : A) •
-      (x.2.sort.map fun j ↦ ExteriorAlgebra.ι _ (D A (MvPolynomial σ A) (X j))).prod := by
-  rw [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort, List.map_map]
-  simp [Function.comp_def]
 
 /-- The weight of the monomial form `X ^ a • dXₛ` in the variable `i`: its eigenvalue for the Lie
 derivative along `X i ∂ᵢ`. -/
@@ -146,13 +111,11 @@ private def weight (x : (σ →₀ ℕ) × Finset σ) (i : σ) : ℕ :=
 
 private theorem eulerOp_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp i (mvPolynomialFormBasis A σ x) = (weight x i : A) • mvPolynomialFormBasis A σ x := by
-  have hcount : x.2.sort.count i = if i ∈ x.2 then 1 else 0 := by
-    split_ifs with h
-    · exact List.count_eq_one_of_mem (Finset.sort_nodup _ _) ((Finset.mem_sort _).mpr h)
-    · exact List.count_eq_zero_of_not_mem (by simpa using h)
-  rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul, eulerOp_prod, smul_apply,
-    smul_eq_mul, X_mul_pderiv_monomial, hcount]
-  split_ifs <;> simp [weight, *, add_smul, mul_smul, Nat.cast_smul_eq_nsmul]
+  rw [deRhamLieDeriv_mvPolynomialFormBasis (w := Pi.single i 1) fun j ↦ by
+      rw [smul_apply, pderiv_X, smul_eq_mul]
+      obtain rfl | h := eq_or_ne j i <;> simp [*],
+    ← Nat.cast_smul_eq_nsmul A, Finsupp.weight_single_index, smul_eq_mul, mul_one,
+    Finset.sum_pi_single', weight]
 
 private theorem eulerOp_pow_formBasis (i : σ) (n : ℕ) (x : (σ →₀ ℕ) × Finset σ) :
     (eulerOp i ^ n) (mvPolynomialFormBasis A σ x) =
