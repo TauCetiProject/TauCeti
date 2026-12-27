@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth

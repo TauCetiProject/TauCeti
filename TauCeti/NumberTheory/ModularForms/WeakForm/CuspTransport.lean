@@ -7,11 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.LaurentSeries.Rescale
-public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
 # Laurent expansions of weak forms under a change of cusp representative and period
