@@ -47,6 +47,8 @@ their restrictions to the module.
   Theorem 5.2.
 * `IsPrecomplete.of_surjective`: adic precompleteness passes along a surjective linear map.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
+* `IsPrecomplete.tensorProduct_of_finite`: more generally, `V ⊗[R] M` is precomplete for a
+  precomplete module `V` and a finite module `M`.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
 * `LinearMap.le_range_of_le_range_sup_smul`: a submodule `N` with `N ≤ range f + J N` lies in the
@@ -133,6 +135,20 @@ theorem IsHausdorff.of_finite_of_isTorsionFree {I : Ideal R} [IsDomain R]
 theorem IsPrecomplete.of_finite [IsPrecomplete I R] [Module.Finite R M] : IsPrecomplete I M := by
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
   exact IsPrecomplete.of_surjective I f hf
+
+variable {M} in
+open scoped TensorProduct in
+/-- The tensor product of an `I`-adically precomplete module with a finite module is
+`I`-adically precomplete. Neither flatness nor a Noetherian hypothesis is needed; `V = R` is
+`IsPrecomplete.of_finite`. -/
+theorem IsPrecomplete.tensorProduct_of_finite {V : Type*} [AddCommGroup V] [Module R V]
+    [IsPrecomplete I V] [Module.Finite R M] : IsPrecomplete I (V ⊗[R] M) := by
+  -- `V ⊗ M` is a quotient of `V ⊗ Rⁿ`, a finite power of `V`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  have : IsPrecomplete I (V ⊗[R] (Fin n → R)) := .of_surjective I
+    (TensorProduct.piScalarRight R R V (Fin n)).symm.toLinearMap
+    (TensorProduct.piScalarRight R R V _).symm.surjective
+  exact .of_surjective I (f.lTensor V) (LinearMap.lTensor_surjective V hf)
 
 /-- **Nakayama's lemma for adically complete rings**: an `I`-adically separated module over an
 `I`-adically precomplete ring is finite as soon as its reduction modulo `I` is. Lifting finitely
