@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The logarithm of a product, and smoothness of the logarithm and real powers
@@ -218,38 +220,6 @@ theorem cfc_log_le_sub_one (a : A) (ha : IsStrictlyPositive a := by cfc_tac) :
     _ = a - 1 := by
       rw [cfc_add_const (-1) (fun x : ℝ ↦ x) a, cfc_id' ℝ a, map_neg, map_one, ← sub_eq_add_neg]
 
-/-- A closed set of nonnegative reals on which `Real.log` is continuous has no points in some
-interval `(0, ε)`: near `0` the logarithm tends to `-∞`, while `Real.log 0 = 0`. -/
-private theorem exists_pos_forall_eq_zero_of_continuousOn_log {U : Set ℝ}
-    (hU : ∀ x ∈ U, 0 ≤ x) (hc : IsClosed U) (hlog : ContinuousOn Real.log U) :
-    ∃ ε > 0, ∀ x ∈ U, x < ε → x = 0 := by
-  by_cases h0 : (0 : ℝ) ∈ U
-  · have h := hlog 0 h0
-    rw [ContinuousWithinAt, Real.log_zero] at h
-    obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhdsWithin_iff.1 (h (Ioo_mem_nhds neg_one_lt_zero one_pos))
-    refine ⟨min δ (Real.exp (-1)), lt_min hδ (Real.exp_pos _), fun x hx hxε ↦ ?_⟩
-    by_contra hx0
-    have hxpos : 0 < x := (hU x hx).lt_of_ne' hx0
-    have h1 := (hδU ⟨by simpa [abs_of_pos hxpos] using hxε.trans_le (min_le_left _ _), hx⟩).1
-    have h2 := Real.log_lt_log hxpos (hxε.trans_le (min_le_right _ _))
-    rw [Real.log_exp] at h2
-    linarith
-  · obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hc.isOpen_compl 0 h0
-    refine ⟨ε, hε, fun x hx hxε ↦ absurd hx (hεU ?_)⟩
-    rwa [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (hU x hx)]
-
-/-- A real function that is continuous away from `0` is continuous on a set with no points in
-some interval `(0, ε)`. -/
-private theorem continuousOn_of_forall_eq_zero {U : Set ℝ} {g : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε)
-    (hU : ∀ x ∈ U, x < ε → x = 0) (hg : ∀ x ∈ U, x ≠ 0 → ContinuousAt g x) :
-    ContinuousOn g U := by
-  intro x hx
-  rcases eq_or_ne x 0 with rfl | hx0
-  · refine (continuousWithinAt_const (b := g 0)).congr_of_eventuallyEq ?_ rfl
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hε)] with y hy hyε
-    rw [hU y hy hyε]
-  · exact (hg x hx hx0).continuousWithinAt
-
 /-- The logarithm of a real power of a nonnegative element on whose real spectrum `Real.log` is
 continuous is the rescaled logarithm: `log (a ^ s) = s • log a`. The hypothesis holds for every
 strictly positive element and for every nonnegative element with finite real spectrum, so `a` may
@@ -261,9 +231,9 @@ theorem cfc_log_rpow [IsSemitopologicalRing A] [T2Space A] {a : A} (ha : 0 ≤ a
   have hS (x : ℝ) (hx : x ∈ spectrum ℝ a) : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
   have hK := ContinuousFunctionalCalculus.isCompact_spectrum (R := ℝ) a
   -- Continuity of `Real.log` forces `0` to be an isolated point of the spectrum, if it lies there.
-  obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_eq_zero_of_continuousOn_log hS hK.isClosed hlog
+  obtain ⟨ε, hε, hiso⟩ := Real.exists_pos_forall_eq_zero_of_continuousOn_log hS hK.isClosed hlog
   have hf : ContinuousOn (· ^ s) (spectrum ℝ a) :=
-    continuousOn_of_forall_eq_zero hε hiso fun x _ hx ↦ Real.continuousAt_rpow_const x s (.inl hx)
+    continuousOn_of_forall_lt_eq hε hiso fun x _ hx ↦ Real.continuousAt_rpow_const x s (.inl hx)
   -- The same holds for the spectrum of `a ^ s`, the image of the spectrum of `a`.
   obtain ⟨ε', hε', hiso'⟩ : ∃ ε' > 0, ∀ x ∈ spectrum ℝ a, x ^ s < ε' → x ^ s = 0 := by
     obtain ⟨M, hM⟩ := hK.bddAbove
@@ -279,7 +249,7 @@ theorem cfc_log_rpow [IsSemitopologicalRing A] [T2Space A] {a : A} (ha : 0 ≤ a
     · refine ⟨ε ^ s, Real.rpow_pos_of_pos hε s, fun x hx hxs ↦ ?_⟩
       rw [hiso x hx ((Real.rpow_lt_rpow_iff (hS x hx) hε.le hs).1 hxs), Real.zero_rpow hs.ne']
   have hg : ContinuousOn Real.log ((· ^ s) '' spectrum ℝ a) :=
-    continuousOn_of_forall_eq_zero hε' (by rintro _ ⟨x, hx, rfl⟩ hxs; exact hiso' x hx hxs)
+    continuousOn_of_forall_lt_eq hε' (by rintro _ ⟨x, hx, rfl⟩ hxs; exact hiso' x hx hxs)
       fun y _ hy ↦ Real.continuousAt_log hy
   rw [CFC.rpow_eq_cfc_real ha, ← cfc_comp' Real.log (· ^ s) a hg hf, ← cfc_smul s _ a hlog]
   refine cfc_congr fun x hx ↦ ?_
