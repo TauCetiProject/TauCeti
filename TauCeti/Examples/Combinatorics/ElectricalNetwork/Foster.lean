@@ -29,9 +29,9 @@ Each sum below is computed from the effective resistances of the edges, without 
   `6 · 2 / 3 = 4 = 2 (3 - 1)`. Since `c(0, 2) R(0 ↔ 2) = 2 / 3 < 1`, the edge `02` is not a
   bridge.
 * On one vertex, with or without a loop, both sides of Foster's theorem are `0`.
-* Connectivity is needed for both statements: on two vertices with no edge, the double sum is the
-  junk value `0`, while `2 (n - 1) = 2`. The pair `01` is a bridge there, vacuously, but
-  `c(0, 1) R(0 ↔ 1) = 0`.
+* Connectivity is needed for Foster's theorem and for the bridge characterization: on two vertices
+  with no edge, the double sum is the junk value `0`, while `2 (n - 1) = 2`. The pair `01` is a
+  bridge there, vacuously, but `c(0, 1) R(0 ↔ 1) = 0`.
 
 ## References
 
@@ -131,8 +131,11 @@ theorem sum_cond_mul_effResistance_noEdge :
   · simp
   · norm_num
 
-/-- **Preconnectedness is needed for the resistance of a bridge**: on two vertices with no edge,
-`01` is a bridge because `0` and `1` are not joined at all, but `c(0, 1) R(0 ↔ 1) = 0`. -/
+/-- **Preconnectedness is needed in the bridge characterization**
+(`TauCeti.ElectricalNetwork.cond_mul_effResistance_eq_one_iff`): on two vertices with no edge,
+`01` is a bridge because `0` and `1` are not joined at all, but `c(0, 1) R(0 ↔ 1) = 0`. The junk
+values still give `R(0 ↔ 1) = 0 = c(0, 1)⁻¹`, so this does not break
+`TauCeti.ElectricalNetwork.effResistance_eq_inv_of_isBridge`. -/
 theorem isBridge_noEdge_and_cond_mul_effResistance_eq_zero :
     noEdge.graph.IsBridge s(0, 1) ∧ noEdge.cond 0 1 * noEdge.effResistance 0 1 = 0 := by
   refine ⟨SimpleGraph.IsBridge.of_not_reachable fun hr => ?_, by simp⟩

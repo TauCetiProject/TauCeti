@@ -71,20 +71,26 @@ theorem effResistance_eq_inv_of_isBridge (hN : N.graph.Preconnected)
       (fun i j hij => (hij (Subsingleton.elim i j)).elim)
       fun _ p => ⟨_, SimpleGraph.isBridge_iff_forall_walk_mem_edges.1 h p, mem_singleton_self _⟩
 
-/-- If `c(x, y) R(x ↔ y) = 1`, then on a preconnected network the voltage of the unit current from
-`x` to `y` keeps its maximum `R(x ↔ y)` along every step from a maximizer that avoids the edge
-`xy`. -/
-private theorem voltage_eq_effResistance_of_adj (hN : N.graph.Preconnected) (hxy : x ≠ y)
-    (h : N.cond x y * N.effResistance x y = 1) {u w : V}
-    (huw : (N.graph.deleteEdges {s(x, y)}).Adj u w)
+/-- If `c(x, y) R(x ↔ y) = 1`, then the voltage of the unit current from `x` to `y` keeps its
+maximum `R(x ↔ y)` along every step from a maximizer that avoids the edge `xy`. -/
+private theorem voltage_eq_effResistance_of_adj (h : N.cond x y * N.effResistance x y = 1)
+    {u w : V} (huw : (N.graph.deleteEdges {s(x, y)}).Adj u w)
     (hu : N.voltage x y u = N.effResistance x y) :
     N.voltage x y w = N.effResistance x y := by
+  -- `R(x ↔ y)` vanishes when `x = y` and on disconnected networks, so neither case occurs.
+  have hR : N.effResistance x y ≠ 0 := right_ne_zero_of_mul_eq_one h
+  have hxy : x ≠ y := by
+    rintro rfl
+    exact hR (N.effResistance_self x)
+  have hN : N.graph.Preconnected := by
+    by_contra hN
+    exact hR (N.effResistance_eq_zero_of_not_connected (fun hc => hN hc.preconnected) x y)
   rw [SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff] at huw
   have hle (t : V) : N.voltage x y t ≤ N.effResistance x y := N.voltage_le_effResistance x y t
   rcases eq_or_ne u y with huy | huy
   · -- The voltage vanishes at `y`, below the positive resistance `R(x ↔ y)`.
     subst u
-    exact absurd hu ((N.voltage_apply_right x y).trans_ne (N.effResistance_pos hN hxy).ne)
+    exact absurd hu ((N.voltage_apply_right x y).trans_ne hR.symm)
   rcases eq_or_ne u x with hux | hux
   · -- The edge `xy` alone carries the unit current, so no current flows from `x` to `w ≠ y`.
     subst u
@@ -109,10 +115,7 @@ exactly when `xy` is a bridge of the graph of the network. Otherwise `c(x, y) R(
 theorem cond_mul_effResistance_eq_one_iff (hN : N.graph.Preconnected) (x y : V) :
     N.cond x y * N.effResistance x y = 1 ↔ N.graph.IsBridge s(x, y) := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · have hxy : x ≠ y := by
-      rintro rfl
-      simp at h
-    rw [SimpleGraph.isBridge_iff]
+  · rw [SimpleGraph.isBridge_iff]
     intro hreach
     -- Along a walk from `x` to `y` avoiding `xy`, the voltage keeps its value `R(x ↔ y)` at `x`,
     -- but it vanishes at `y`.
@@ -123,9 +126,9 @@ theorem cond_mul_effResistance_eq_one_iff (hN : N.graph.Preconnected) (x y : V) 
       induction q with
       | nil => exact id
       | cons hadj _ ih =>
-        exact fun hu => ih (N.voltage_eq_effResistance_of_adj hN hxy h hadj hu)
-    exact (N.effResistance_pos hN hxy).ne
-      ((N.voltage_apply_right x y).symm.trans (key p (effResistance_def N x y).symm))
+        exact fun hu => ih (N.voltage_eq_effResistance_of_adj h hadj hu)
+    exact right_ne_zero_of_mul_eq_one h
+      ((key p (effResistance_def N x y).symm).symm.trans (N.voltage_apply_right x y))
   · have hadj := (h.reachable_iff_adj).1 (hN x y)
     rw [N.effResistance_eq_inv_of_isBridge hN h, mul_inv_cancel₀ (N.cond_pos_of_adj hadj).ne']
 
