@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.NumberTheory.ModularForms.Basic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -79,16 +79,6 @@ lemma orderOfVanishingAt_eq_zero_of_ne_zero {z : ℍ}
     simpa [Function.comp_apply, ofComplex_apply] using hz
   rw [orderOfVanishingAt, hf.meromorphicOrderAt_eq_zero_iff.mpr this]
   rfl
-
-private lemma meromorphicOrderAt_comp_ofComplex_ne_top (hf : MDiff f) (hne : f ≠ 0)
-    (z : ℍ) : meromorphicOrderAt (f ∘ ofComplex) (z : ℂ) ≠ ⊤ := by
-  obtain ⟨τ, hτ⟩ := Function.ne_iff.mp hne
-  refine MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected
-    (fun w hw ↦ (analyticAt_comp_ofComplex hf hw).meromorphicAt)
-    (Convex.isPreconnected (convex_halfSpace_im_gt 0)) τ.im_pos z.im_pos ?_
-  rw [((analyticAt_comp_ofComplex hf τ.im_pos).meromorphicNFAt).meromorphicOrderAt_eq_zero_iff.mpr
-    (by simpa [Function.comp_apply, ofComplex_apply] using hτ)]
-  exact WithTop.zero_ne_top
 
 /-- A zero of a nonzero holomorphic function on `ℍ` has nonzero vanishing order. -/
 lemma orderOfVanishingAt_ne_zero_of_eq_zero (hf : MDiff f) (hne : f ≠ 0) {z : ℍ}

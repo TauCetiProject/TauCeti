@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
-public import Mathlib.NumberTheory.ModularForms.Basic
+public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -203,52 +203,24 @@ theorem eq_monicCoefficient_of_mul_eq {b : ℍ → ℂ} (hW : MDiff W) (hb : MDi
   · exact (hτ₀ (congrFun hzero τ₀)).elim
   · exact sub_eq_zero.mp hzero
 
-/-- The slash action preserves the meromorphic normal form on the upper half-plane. -/
-private theorem meromorphicNFAt_SL_slash {f : ℍ → ℂ}
-    (hf : MeromorphicNFOn (f ∘ ofComplex) upperHalfPlaneSet) (w : ℤ)
-    (γ : SL(2, ℤ)) (τ : ℍ) : MeromorphicNFAt ((f ∣[w] γ) ∘ ofComplex) (τ : ℂ) := by
-  let g := Matrix.SpecialLinearGroup.mapGL ℝ γ
-  let m (z : ℂ) : ℂ := ↑(g • ofComplex z)
-  have hm : AnalyticAt ℂ m (τ : ℂ) := τ.analyticAt_smul (g := g) (by
-    rw [← Matrix.GeneralLinearGroup.val_det_apply, Matrix.SpecialLinearGroup.det_mapGL]
-    exact zero_lt_one)
-  have hfm : MeromorphicNFAt (f ∘ ofComplex) (m τ) := by
-    simpa only [m, ofComplex_apply] using hf (g • τ).im_pos
-  have hfactor := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-    (UpperHalfPlane.mdifferentiable_denom_zpow g (-w)) τ.im_pos
-  have heq : (f ∣[w] γ) ∘ ofComplex =
-      ((f ∘ ofComplex) ∘ m) * ((fun z : ℍ ↦ denom g z ^ (-w)) ∘ ofComplex) := by
-    funext z
-    simp only [comp_apply, ModularForm.SL_slash_apply, Pi.mul_apply, m, ofComplex_apply,
-      MulAction.compHom_smul_def, g, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
-  rw [heq]
-  exact (meromorphicNFAt_mul_iff_left hfactor
-    (by simpa only [comp_apply, ofComplex_apply] using zpow_ne_zero (-w) (denom_ne_zero g τ))).2
-      (hfm.comp_analyticAt hm)
-
 /-- The common multiplier cancels at any point where the denominator and its slash are nonzero. -/
 private theorem monicCoefficient_slash_eq_at {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
     (hW : MDiff W) (hh : MDiff h) (hc : c ≠ 0)
     (hWslash : W ∣[k] γ = c • W) (hhslash : h ∣[k + w] γ = c • h)
     {τ : ℍ} (hWτ : W τ ≠ 0) :
     (monicCoefficient W h ∣[w] γ) τ = monicCoefficient W h τ := by
-  let b := monicCoefficient W h
   have hWγ : (W ∣[k] γ) τ ≠ 0 := by
     rw [congrFun hWslash τ, Pi.smul_apply, smul_eq_mul]
     exact mul_ne_zero hc hWτ
   have hWγτ : W (γ • τ) ≠ 0 := by
     intro hzero
     exact hWγ (by rw [ModularForm.SL_slash_apply, hzero, zero_mul])
-  apply mul_left_cancel₀ hWγ
-  calc
-    (W ∣[k] γ) τ * (b ∣[w] γ) τ = ((W * b) ∣[k + w] γ) τ :=
-      congrFun (mul_slash_SL2 k w γ W b).symm τ
-    _ = (h ∣[k + w] γ) τ := by
-      simp only [ModularForm.SL_slash_apply, Pi.mul_apply, b]
-      rw [mul_monicCoefficient hW hh (fun hzero ↦ (hWγτ hzero).elim)]
-    _ = (W ∣[k] γ) τ * b τ := by
-      simp only [hhslash, hWslash, Pi.smul_apply, smul_eq_mul, mul_assoc, b]
-      rw [mul_monicCoefficient hW hh (fun hzero ↦ (hWτ hzero).elim)]
+  have hdiv := congrFun (div_slash_SL2 (k + w) k γ h W) τ
+  rw [add_sub_cancel_left, hhslash, hWslash] at hdiv
+  rw [ModularForm.SL_slash_apply, monicCoefficient_eq_div hW hh hWγτ,
+    monicCoefficient_eq_div hW hh hWτ]
+  simpa only [ModularForm.SL_slash_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul,
+    mul_div_mul_left _ _ hc] using hdiv.symm
 
 /-- Let `W` and `h` be holomorphic on `ℍ`. If `W ∣[k] γ = c • W` and
 `h ∣[k + w] γ = c • h`, then the normal-form quotient is invariant in weight `w` under `γ`,
@@ -267,18 +239,16 @@ theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
   have hc : c ≠ 0 := fun hc ↦ hW0 ((SlashAction.slash_eq_zero_iff k γ W).mp (by
     simpa only [hc, zero_smul] using hWslash))
   funext τ
-  have hWne : ∀ᶠ z in 𝓝[≠] (τ : ℂ), W (ofComplex z) ≠ 0 := by
-    refine (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW τ.im_pos
-      |>.eventually_eq_zero_or_eventually_ne_zero).resolve_left ?_
-    intro hz
-    have hcoe : Tendsto ((↑) : ℍ → ℂ) (𝓝 τ) (𝓝 (τ : ℂ)) := continuous_coe.continuousAt
-    have hzero : ∀ᶠ σ in 𝓝 τ, W σ = 0 := by
-      simpa only [comp_apply, ofComplex_apply, Pi.zero_apply] using hcoe.eventually hz
-    exact hW0 (UpperHalfPlane.eq_zero_of_frequently hW
-      (hzero.filter_mono nhdsWithin_le_nhds).frequently)
+  have hWne : ∀ᶠ z in 𝓝[≠] (τ : ℂ), W (ofComplex z) ≠ 0 :=
+    (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
+      (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hW τ.im_pos).meromorphicAt).mp
+        (TauCeti.UpperHalfPlane.meromorphicOrderAt_comp_ofComplex_ne_top hW hW0 τ)
   have hnf := meromorphicNFOn_monicCoefficient W h
   have heq := (MeromorphicNFAt.eventuallyEq_nhdsNE_iff_eventuallyEq_nhds
-    (meromorphicNFAt_SL_slash hnf w γ τ) (hnf τ.im_pos)).mp ?_
+    ((by simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+      MulAction.compHom_smul_def, ModularForm.SL_slash] using
+        (hnf (Matrix.SpecialLinearGroup.mapGL ℝ γ • τ).im_pos).slash
+          (det_pos_of_mem_slGL (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)) w)) (hnf τ.im_pos)).mp ?_
   · simpa only [comp_apply, ofComplex_apply] using heq.self_of_nhds
   · filter_upwards [hWne] with z hz
     exact monicCoefficient_slash_eq_at hW hh hc hWslash hhslash hz
@@ -333,12 +303,10 @@ theorem ModularCovariantDifferentialEquations.monicSerreOperator_eq_zero
     (hcof : ∀ τ, W τ * jet s τ + ∑ l : Fin s, h l τ * jet l τ = 0)
     (hb : ∀ l τ, W τ * b l τ = h l τ) (hL : Continuous (monicSerreOperator s b jet)) (τ : ℍ) :
     monicSerreOperator s b jet τ = 0 := by
-  have hfreq : ∃ᶠ σ in 𝓝 τ, W σ ≠ 0 := by
-    by_contra hnf
-    rw [not_frequently] at hnf
-    have hW0 : W = 0 := UpperHalfPlane.eq_zero_of_frequently hW
-      ((hnf.mono fun _ hσ ↦ not_not.1 hσ).filter_mono nhdsWithin_le_nhds).frequently
-    exact hτ₀ (congrFun hW0 τ₀)
+  have hW0 : W ≠ 0 := fun hzero ↦ hτ₀ (congrFun hzero τ₀)
+  have hfreq : ∃ᶠ σ in 𝓝 τ, W σ ≠ 0 :=
+    (not_frequently.mp (mt (UpperHalfPlane.eq_zero_of_frequently hW) hW0)).frequently
+      |>.filter_mono nhdsWithin_le_nhds
   exact tendsto_nhds_unique_of_frequently_eq (hL.tendsto τ) tendsto_const_nhds
     (hfreq.mono fun σ hσ ↦ monicSerreOperator_eq_zero_of_ne_zero (hcof σ) (hb · σ) hσ)
 

@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -64,6 +65,8 @@ AINTLIB `LeanModularForms` project
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
+* `MeromorphicNFAt.slash`: a positive-determinant slash preserves meromorphic normal form
+  at a point, using the same germ formula.
 * `ModularFormClass.eq_zero_of_slash_eqOn_zero`: the identity theorem, a modular form whose slash
   vanishes on a nonempty open subset of the upper half-plane is zero.
 * `ModularForm.slash_scalar`: a real scalar matrix acts by its scalar to the power `k - 2`
@@ -375,6 +378,29 @@ theorem _root_.ModularForm.slash_comp_ofComplex_eventuallyEq {g : GL (Fin 2) ℝ
   simp only [Function.comp_apply, ofComplex_apply, ModularForm.slash_apply,
     σ_eq_refl_of_det_pos hg, ContinuousAlgEquiv.refl_apply]
   ring
+
+/-- **The slash preserves meromorphic normal form at a point.** For a positive-determinant
+matrix, it composes with a holomorphic Möbius map and multiplies by an analytic nonzero factor.
+Only normal form at the translated point is required. -/
+theorem _root_.MeromorphicNFAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ : ℍ}
+    (hf : MeromorphicNFAt (f ∘ ofComplex) (g • τ : ℍ))
+    (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (k : ℤ) :
+    MeromorphicNFAt ((f ∣[k] g) ∘ ofComplex) (τ : ℂ) := by
+  let m : ℂ → ℂ := fun z ↦ ((g • ofComplex z : ℍ) : ℂ)
+  let J : ℂ → ℂ := fun z ↦ ((|g.det.val| : ℝ) : ℂ) ^ (k - 1) * denom g z ^ (-k)
+  have hm : AnalyticAt ℂ m τ := τ.analyticAt_smul hg
+  have hf' : MeromorphicNFAt (f ∘ ofComplex) (m τ) := by
+    simpa only [m, ofComplex_apply] using hf
+  have hfm := hf'.comp_analyticAt hm
+  have hJ : AnalyticAt ℂ J τ := by
+    refine analyticAt_const.mul (AnalyticAt.zpow ?_ (denom_ne_zero g τ))
+    unfold denom
+    fun_prop
+  have hJ0 : J τ ≠ 0 := mul_ne_zero
+    (zpow_ne_zero _ (by exact_mod_cast abs_ne_zero.mpr g.det_ne_zero))
+    (zpow_ne_zero _ (denom_ne_zero g τ))
+  exact (meromorphicNFAt_congr
+    (ModularForm.slash_comp_ofComplex_eventuallyEq hg k f τ)).mpr ((meromorphicNFAt_mul_iff_right hJ hJ0).mpr hfm)
 
 /-- **The identity theorem for modular forms.** A modular form whose slash by some `g` vanishes on
 a nonempty open subset of the upper half-plane is zero. -/
