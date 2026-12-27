@@ -36,7 +36,7 @@ the two agree, because `conj φ₀ (conj β − b) = φ₀ (β − b)` on `ℂ�
 
 ## Provenance
 
-Adapted from the field `exists_eigenline` of `New.ThetaTori.ThetaTorus` in
+Adapted from the theorem `New.ThetaTori.ThetaTorus.exists_eigenline` in
 `src/Lib/Shimura/ThetaModuli/FamilyFromPoints.lean` of leanprover-community/riemann-hypothesis at
 commit `bc0e48a9c6` (lineage: grh-lean, https://github.com/lsernau/grh-lean, commit `72fead1`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There the eigenline is cut out on the data of a theta
