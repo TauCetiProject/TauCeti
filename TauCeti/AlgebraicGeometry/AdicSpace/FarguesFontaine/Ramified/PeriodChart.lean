@@ -80,6 +80,7 @@ local notation "τ" => (teichmuller ϖ : W A)
 -- `id` states the finite generation for `Ideal.span`, so that `rw` and `simp` can use `P₀`
 local notation "P₀" =>
   PairOfDefinition.adic _ hI (id (α := Ideal.FG _) (Submodule.fg_span (Set.toFinite _)))
+local notation "hHuber" => Huber.isHuberRing_of_isAdic _ hI (Submodule.fg_span (Set.toFinite _))
 local notation "hP₀" =>
   LE.le.trans_eq (PairOfDefinition.le_powerBoundedSubring P₀) (Eq.symm Pair.powerBounded_plus)
 
@@ -179,7 +180,7 @@ instance isTateRing_periodChart : IsTateRing (PeriodChart hI n) :=
 /-- The period chart `(Bₙ, Bₙ⁺)` as a Huber pair. Its plus ring is described by
 `periodChartPair_plus`. -/
 noncomputable def periodChartPair : Pair (PeriodChart hI n) :=
-  haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  haveI : IsHuberRing (W A) := hHuber
   (P₀).rationalLocalizationPair (Pair.powerBounded (W A)) hP₀
     (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _)
@@ -187,7 +188,7 @@ noncomputable def periodChartPair : Pair (PeriodChart hI n) :=
 /-- The ring of definition `Cₙ` lies in the plus ring `Bₙ⁺`. -/
 theorem periodChartPairOfDefinition_ringOfDefinition_le :
     (periodChartPairOfDefinition hI n).ringOfDefinition ≤ (periodChartPair hI n).plus :=
-  haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  haveI : IsHuberRing (W A) := hHuber
   (P₀).completionLocalization_ringOfDefinition_le_rationalLocalizationPair
     (Pair.powerBounded (W A)) hP₀ _ _ _ _
 
@@ -197,7 +198,7 @@ theorem periodChartPair_plus :
     (periodChartPair hI n).plus =
       (integralClosure (periodChartPairOfDefinition hI n).ringOfDefinition
         (PeriodChart hI n)).toSubring := by
-  have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  have : IsHuberRing (W A) := hHuber
   rw [periodChartPair, periodChartPairOfDefinition]
   -- the ring of definition of `W` is all of `W`, so everything is integral over it
   exact (P₀).rationalLocalizationPair_plus_eq_integralClosure _ _ _ _ _ _ fun a _ ↦
@@ -224,7 +225,7 @@ theorem vle_algebraMap_periodChart {w : ValuationSpectrum (PeriodChart hI n)}
     w.toValuativeRel.vle (algebraMap (W A) (PeriodChart hI n) (algebraMap O (W A) π) ^ n)
         (algebraMap (W A) (PeriodChart hI n) τ) ∧
       ¬ w.toValuativeRel.vle (algebraMap (W A) (PeriodChart hI n) τ) 0 := by
-  have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  have : IsHuberRing (W A) := hHuber
   have h := (P₀).spaComap_toCompletionLocHom_mem_rationalSubset (Pair.powerBounded (W A))
     hP₀ (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _) ⟨w, hw⟩
@@ -248,7 +249,7 @@ theorem existsUnique_periodChartPair_hom {R : Type*} [CommRing R] [UniformSpace 
         ¬ w.toValuativeRel.vle (f τ) 0) :
     ∃! g : Pair.Hom (periodChartPair hI n) V,
       g.toRingHom.comp (algebraMap (W A) (PeriodChart hI n)) = f := by
-  have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  have : IsHuberRing (W A) := hHuber
   let F : Pair.Hom (Pair.powerBounded (W A)) V := ⟨f, hf, fun a _ ↦ hV a⟩
   have hF : ∀ w : spa V.plus, F.spaComap w ∈
       Subtype.val ⁻¹' rationalSubset (Pair.powerBounded (W A)).plus

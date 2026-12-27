@@ -689,10 +689,11 @@ theorem completedPlusSubring_eq_integralClosure (P : PairOfDefinition A) (Aplus 
   · refine (completedPlusSubring_le_comap P Aplus T s S hden hclosed (φ := RingHom.id _)
       continuous_id (fun a ha ↦ ?_) fun t ht ↦ ?_).trans_eq (by ext; simp [C])
     · -- the structure map restricts to a homomorphism between the rings of definition
-      exact IsIntegral.map_of_comp_eq
-        (((toCompletionLoc P T s S hden).comp P.ringOfDefinition.subtype).codRestrict _ fun b ↦
-          toCompletionLoc_mem_completionLocalization_ringOfDefinition P T s S hden b.property)
-        (toCompletionLoc P T s S hden) (RingHom.ext fun _ ↦ rfl) (hAplus a ha)
+      let f := toCompletionLoc P T s S hden
+      have h : ∀ a ∈ P.ringOfDefinition, f a ∈ C :=
+        fun _ ha ↦ toCompletionLoc_mem_completionLocalization_ringOfDefinition P T s S hden ha
+      exact IsIntegral.map_of_comp_eq (f.restrict P.ringOfDefinition C h) f
+        (f.comp_restrict P.ringOfDefinition C h) (hAplus a ha)
     · exact isIntegral_algebraMap (x := (⟨_, divBy_mem_completionLocalization_ringOfDefinition
         P T s S hden ht⟩ : C))
   · have := isIntegrallyClosedIn_completedPlusSubring P Aplus (fun j _ ↦ hP j.property) T s S hden
