@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Instances
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import TauCeti.FieldTheory.IsAlgClosed.ULift
 public import TauCeti.FieldTheory.IsSepClosed
 public import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
@@ -21,6 +23,8 @@ This file complements `Mathlib.RingTheory.LocalRing.ResidueField.Instances` with
   separably closed, so is the prime residue field `(IsLocalRing.maximalIdeal S).ResidueField`.
 * `TauCeti.Field.isSepClosed_residueField`: the residue field `IsLocalRing.ResidueField K` of a
   separably closed field `K` is separably closed.
+* `TauCeti.IsLocalRing.isAlgClosed_residueField_of_isIntegral`: an integral extension of local rings
+  preserves algebraic closedness of the residue field.
 * `TauCeti.IsLocalRing.normal_residueField`: for a normal extension `L / K` of the fraction field of
   an integrally closed local domain `A` whose integral closure `B` in `L` is local, the residue
   field of `B` is normal over that of `A`.
@@ -52,6 +56,19 @@ instance Field.isSepClosed_residueField (K : Type*) [Field K] [IsSepClosed K] :
     IsSepClosed (_root_.IsLocalRing.ResidueField K) :=
   .of_ringEquiv (RingEquiv.ofBijective (_root_.IsLocalRing.residue K)
     ⟨(_root_.IsLocalRing.residue K).injective, _root_.IsLocalRing.residue_surjective⟩)
+
+/-- If `B` is an integral extension of a local ring `A` with algebraically closed residue field,
+then the residue field of `B` is algebraically closed, being an algebraic extension of that of `A`.
+-/
+theorem IsLocalRing.isAlgClosed_residueField_of_isIntegral (A B : Type*) [CommRing A]
+    [_root_.IsLocalRing A] [CommRing B] [_root_.IsLocalRing B] [Algebra A B]
+    [Algebra.IsIntegral A B] [IsAlgClosed (_root_.IsLocalRing.ResidueField A)] :
+    IsAlgClosed (_root_.IsLocalRing.ResidueField B) :=
+  have : Algebra.IsIntegral A (_root_.IsLocalRing.ResidueField B) := .trans B
+  have : Algebra.IsIntegral (_root_.IsLocalRing.ResidueField A)
+    (_root_.IsLocalRing.ResidueField B) := .tower_top A
+  .of_ringEquiv' (.ofBijective (algebraMap (_root_.IsLocalRing.ResidueField A)
+    (_root_.IsLocalRing.ResidueField B)) IsAlgClosed.algebraMap_bijective_of_isIntegral)
 
 open Polynomial in
 /-- **The residue extension of a normal extension is normal.** Let `A` be an integrally closed local

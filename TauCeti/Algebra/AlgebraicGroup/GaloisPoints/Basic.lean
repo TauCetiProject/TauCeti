@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
+import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -33,6 +35,11 @@ fixed points are the rational points `G(k)`.
 * `TauCeti.GaloisPoints.map`: functoriality in the affine group.
 * `TauCeti.GaloisPoints.ofRational`: extension of scalars `G(k) → G(L)`.
 * `TauCeti.GaloisPoints.fixedPointsEquiv`: over a Galois extension, `G(k) ≃* G(L)^{Gal(L/k)}`.
+
+## Main results
+
+* `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
+  coboundary if its inflation to a larger extension is one.
 
 ## References
 
@@ -266,6 +273,47 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   convert AlgHom.stabilizer_isOpen_of_finiteType ((equiv k A L).symm x).ofConv
     fun a ↦ Algebra.IsIntegral.isIntegral _ using 1
   exact Set.ext fun _ ↦ smul_eq_self_iff
+
+/-- **Coboundaries descend along a tower.** Let `L ⊆ M` be normal extensions of `K` with `M/L`
+Galois, and let `c` be a `1`-cocycle of `Gal(L/K)` in the `L`-points of an affine group. If its
+inflation to `Gal(M/K)` is the coboundary of an `M`-point `b`, then `b` is fixed by `Gal(M/L)`,
+because `c 1 = 1`. So `b` is an `L`-point, and `c` is its coboundary. -/
+theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semiring H]
+    [_root_.HopfAlgebra K H] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] [Normal K L] [Normal K M] [IsGalois L M]
+    (c : Gal(L/K) → WithConv (H →ₐ[K] L))
+    (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ))
+    (h : ∃ b : WithConv (H →ₐ[K] M), ∀ γ : Gal(M/K),
+      AlgHom.mapValue (IsScalarTower.toAlgHom K L M) (c (AlgEquiv.restrictNormalHom L γ)) =
+        b⁻¹ * AlgHom.mapValue (γ : M →ₐ[K] M) b) :
+    ∃ b : WithConv (H →ₐ[K] L), ∀ γ : Gal(L/K),
+      c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) b := by
+  obtain ⟨b, hb⟩ := h
+  let ι := IsScalarTower.toAlgHom K L M
+  have hι : Function.Injective ι := ι.injective
+  have h₁ : c 1 = 1 := by
+    have h := hc 1 1
+    have h' : AlgHom.mapValue ((1 : Gal(L/K)) : L →ₐ[K] L) (c 1) = c 1 :=
+      DFunLike.congr_fun (AlgHom.mapValue_id (H := H) (A := L)) (c 1)
+    rwa [mul_one, h', left_eq_mul] at h
+  -- `b` is fixed by `Gal(M/L)`, so its values lie in `L`.
+  obtain ⟨b, rfl⟩ : b ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) ι) := by
+    refine (AlgHom.mem_mrange_mapValue_iff hι).2 fun x ↦ ?_
+    refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun γ ↦ ?_
+    have h := hb (γ.restrictScalars K)
+    have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 := by
+      ext y
+      apply (algebraMap L M).injective
+      exact (AlgEquiv.restrictNormal_commutes _ L y).trans (γ.commutes y)
+    rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
+    simpa using (DFunLike.congr_fun (congrArg ofConv h) x).symm
+  refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
+  obtain ⟨γ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) γ
+  rw [hb, map_mul, map_inv]
+  congr 1
+  refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
+  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  exact (AlgEquiv.restrictNormal_commutes γ L (b.ofConv x)).symm
 
 end GaloisPoints
 
