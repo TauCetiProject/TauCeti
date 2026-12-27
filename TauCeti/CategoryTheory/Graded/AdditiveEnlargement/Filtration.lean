@@ -75,6 +75,7 @@ noncomputable def lowering (i j : C) : Submodule R (X.obj i →ₗ[R] X.obj j) :
   ⨅ p : ℕ, (F.step (p + 1) i).compatibleMaps (F.step p j)
 
 /-- Test a lowering coefficient on the individual steps. -/
+@[simp]
 theorem mem_lowering_iff {i j : C} {f : X.obj i →ₗ[R] X.obj j} :
     f ∈ F.lowering i j ↔ ∀ p, ∀ x ∈ F.step (p + 1) i, f x ∈ F.step p j := by
   simp only [lowering, Submodule.mem_iInf, Submodule.mem_compatibleMaps]
