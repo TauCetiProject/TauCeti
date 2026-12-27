@@ -691,18 +691,12 @@ theorem existsUnique_continuous_ringHom_intervalRingRestrict
   let i := IsLocalization.atUnit B (Localization.Away s₀) s₀ hs₀
   let ψ : Localization.Away s₀ →+* C := φ.comp (i.symm : Localization.Away s₀ →+* B)
   have hψ (x : B) : ψ (algebraMap B _ x) = φ x := congrArg φ (i.symm.commutes x)
-  have hψc := P.continuous_of_continuous_algebraMap_of_isPowerBounded T s₀ _ hden ψ
-    (hφ.congr fun x ↦ (hψ x).symm) fun t ht ↦ by
-      obtain ⟨x, rfl⟩ := hs₀.dvd (a := t)
-      rw [Localization.divBy_mul_cancel_left, hψ]
-      exact hT x ht
-  rw [← P.locUniformSpace_toTopologicalSpace] at hψc
-  let _ := P.locUniformSpace T s₀ (Localization.Away s₀) hden
-  have _ := P.isUniformAddGroup_locUniformSpace T s₀ (Localization.Away s₀) hden
-  have _ := P.isTopologicalRing_locUniformSpace T s₀ (Localization.Away s₀) hden
-  let g : ratLoc P T s₀ hden →+* C := Completion.extensionHom ψ hψc
-  -- The map underlying `extensionHom` is by definition `Completion.extension`.
-  have hg : Continuous g := Completion.continuous_extension
+  obtain ⟨g, ⟨hg, hgψ⟩, -⟩ :=
+    P.existsUnique_continuous_ringHom_completion_of_continuous_algebraMap_of_isPowerBounded T s₀ _
+      hden ψ (hφ.congr fun x ↦ (hψ x).symm) fun t ht ↦ by
+        obtain ⟨x, rfl⟩ := hs₀.dvd (a := t)
+        rw [Localization.divBy_mul_cancel_left, hψ]
+        exact hT x ht
   let e := ratLocEquivIntervalRing h₁ h₁₂ h₂ h P
   have hge : Continuous (g.comp e.symm.toRingHom) :=
     hg.comp (continuous_ratLocEquivIntervalRing_symm h₁ h₁₂ h₂ h P)
@@ -710,7 +704,7 @@ theorem existsUnique_continuous_ringHom_intervalRingRestrict
     rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       ratLocEquivIntervalRing_symm_intervalRingRestrict, algebraMap_ratLoc,
       PairOfDefinition.toCompletionLoc_apply]
-    exact (Completion.extensionHom_coe ψ hψc _).trans (hψ x)
+    exact (hgψ _).trans (hψ x)
   exact ⟨_, ⟨hge, hgeφ⟩, fun g' ⟨hg', hg'φ⟩ ↦ DFunLike.coe_injective <|
     (denseRange_intervalRingRestrict h₁ h₁₂ h₂).equalizer hg' hge <| funext fun x ↦
       (hg'φ x).trans (hgeφ x).symm⟩
