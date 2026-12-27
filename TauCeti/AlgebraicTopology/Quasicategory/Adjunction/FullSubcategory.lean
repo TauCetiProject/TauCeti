@@ -9,22 +9,21 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.Adjunction.Triangle
+import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory.Limit
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Homotopy
-import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.IdVertex
 
 /-!
 # Left adjoints of inclusions of full subcategories
 
 Let `A` be a full subcategory of a quasicategory `C`. If the comma quasicategory `A ×_C C_{c/}` has
 an initial vertex for every vertex `c` of `C` outside `A`, then the inclusion `ι : A ⟶ C` has a left
-adjoint. The left adjoint is a right Kan extension of the identity of `A` along `ι`. For a vertex
-`c` of `A`, the identity of `c` is an initial vertex of `A ×_C C_{c/}`.
+adjoint. The left adjoint is a right Kan extension of the identity of `A` along `ι`.
 
 ## Main results
 
 * `SSet.QCat.nonempty_adjunction_of_isLimit_pointwiseCone`: a given retraction `L` is left
-  adjoint to `ι` if both `L` and `L ≫ ι` have pointwise limit cones.
+  adjoint to `ι` if the pointwise cones of `L ≫ ι` are limit cones at all vertices outside `A`.
 * `SSet.QCat.exists_adjunction_fullEnhancedSubcategory_ι`: under the hypothesis above on the comma
   quasicategories, `ι` has a left adjoint `L` with `ι ≫ L = 𝟙 A`.
 
@@ -46,21 +45,26 @@ namespace QCat
 open SSet.Homotopy
 
 /-- A retraction `L` of the inclusion `ι` of a full subcategory is left adjoint to `ι` if the
-pointwise cones of `L` and of `L ≫ ι` are limit cones. -/
+pointwise cones of `L ≫ ι` are limit cones at every vertex outside the subcategory. -/
 theorem nonempty_adjunction_of_isLimit_pointwiseCone {C : QCat.{u}}
     {P : C.obj _⦋0⦌ → Prop}
     (L : (C.obj : SSet) ⟶ (C.obj.fullEnhancedSubcategory P : SSet))
     (hL : (C.obj.fullEnhancedSubcategory P).ι ≫ L = 𝟙 _)
-    (hlimL : ∀ c, slice.IsLimit _
-      (comma.pointwiseCone (C.obj.fullEnhancedSubcategory P).ι c L rfl))
-    (hlim' : ∀ c, slice.IsLimit _ (comma.pointwiseCone (C.obj.fullEnhancedSubcategory P).ι c
-      (L ≫ (C.obj.fullEnhancedSubcategory P).ι) rfl)) :
+    (hlim' : ∀ c, ¬ P c → slice.IsLimit _
+      (comma.pointwiseCone (C.obj.fullEnhancedSubcategory P).ι c
+        (L ≫ (C.obj.fullEnhancedSubcategory P).ι) rfl)) :
     Nonempty (Bicategory.Adjunction
       (ObjectProperty.homMk L : C ⟶ ⟨(C.obj.fullEnhancedSubcategory P : SSet), inferInstance⟩)
       (ObjectProperty.homMk (C.obj.fullEnhancedSubcategory P).ι)) := by
   let S := C.obj.fullEnhancedSubcategory P
-  have hLι : S.ι ≫ L ≫ S.ι = S.ι :=
-    (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ S.ι) hL).trans (Category.id_comp _))
+  replace hlim' := mem_rightKanExtensions_iff.1
+    ((mem_rightKanExtensions_fullEnhancedSubcategory_iff (P := P) (G := L ≫ S.ι)).2 hlim')
+  have hlimL (c) : slice.IsLimit _ (comma.pointwiseCone S.ι c L rfl) := by
+    refine slice.isLimit_of_map_fullEnhancedSubcategory_ι P _ _ ?_
+    -- The two parenthesizations of the diagram agree definitionally for simplicial maps.
+    exact (congrArg (slice.IsLimit _) (comma.pointwiseCone_comp S.ι c L rfl S.ι)).mpr (hlim' c)
+  have hLι : S.ι ≫ L ≫ S.ι = S.ι := by
+    rw [← Category.assoc, hL, Category.id_comp]
   -- The unit extends the constant homotopy of `ι`, and the counit is constant.
   obtain ⟨η, hη⟩ := exists_homotopy_whiskerRight_ι_eq (G := 𝟙 C.obj) hlim'
     (.mk' (fst _ _ ≫ S.ι) (by simp; rfl) (by rw [hLι]; simp))
@@ -102,23 +106,10 @@ theorem exists_adjunction_fullEnhancedSubcategory_ι {C : QCat.{u}} {P : C.obj _
       (_ : Bicategory.Adjunction L (ObjectProperty.homMk (C.obj.fullEnhancedSubcategory P).ι)),
       (C.obj.fullEnhancedSubcategory P).ι ≫ L.hom = 𝟙 _ := by
   let S := C.obj.fullEnhancedSubcategory P
-  replace h (c) : ∃ z, (comma S.ι c).IsInitialVertex z := by
-    by_cases hc : P c
-    · -- For a vertex `c` of the full subcategory, the identity of `c` is an initial vertex.
-      exact ⟨_, comma.isInitialVertex_idVertex S.ι
-        ⟨c, (mem_fullEnhancedSubcategory_obj_zero_iff P c).2 hc⟩
-        (comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι P _)⟩
-    · exact h c hc
   obtain ⟨L, hL, hlim⟩ := exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι
-    (F := 𝟙 (S : SSet)) fun c _ ↦ (h c).choose_spec.exists_isLimit _
-  -- The right Kan extension `L` of the identity is absolute.
-  have hlim' (c) : slice.IsLimit _ (comma.pointwiseCone S.ι c (L ≫ S.ι) rfl) :=
-    (h c).choose_spec.isLimit_pointwiseCone_comp (hlim c) S.ι rfl
-  have hlimL (c) : slice.IsLimit _ (comma.pointwiseCone S.ι c L rfl) := by
-    have aux {F} (hF : S.ι ≫ L = F) (hl : slice.IsLimit _ (comma.pointwiseCone S.ι c L hF)) :
-        slice.IsLimit _ (comma.pointwiseCone S.ι c L rfl) := by subst hF; exact hl
-    exact aux hL (hlim c)
-  obtain ⟨adj⟩ := nonempty_adjunction_of_isLimit_pointwiseCone L hL hlimL hlim'
+    (F := 𝟙 (S : SSet)) fun c hc ↦ (h c hc).choose_spec.exists_isLimit _
+  obtain ⟨adj⟩ := nonempty_adjunction_of_isLimit_pointwiseCone L hL fun c hc ↦
+    (h c hc).choose_spec.isLimit_pointwiseCone_comp (hlim c) S.ι rfl
   exact ⟨_, adj, hL⟩
 
 end QCat

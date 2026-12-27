@@ -9,12 +9,11 @@ public import TauCeti.Probability.Distributions.Stable.NormalAttraction
 public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.LocalLimit.Stable.Nonlattice
 public import TauCeti.Probability.LocalLimit.Stable.PassageTime
-import TauCeti.Probability.CentralLimitTheorem.SlowVariation
 import TauCeti.Probability.Distributions.Cauchy.CharFun
-import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Levy.Support
 import TauCeti.Probability.Distributions.Pareto.Basic
 import TauCeti.Probability.Distributions.Stable.Operations
+import TauCeti.Probability.LocalLimit.Stable.SlowVariation
 
 /-!
 # Examples for Stone's local limit theorem in a stable domain of attraction
@@ -93,18 +92,11 @@ example {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
       |√(n * Real.log n) * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} -
         h * gaussianPDFReal 0 1 ((x - n * 2) / √(n * Real.log n))| ≤ ε := by
-  have := hindep.isProbabilityMeasure
   have := isProbabilityMeasure_paretoMeasure one_pos two_pos
   have hident (i : ℕ) : IdentDistrib (X i) (X 0) P P := (hlaw i).identDistrib (hlaw 0)
   have hmean : P[X 0] = 2 := by
     rw [(hlaw 0).integral_paretoMeasure one_pos one_lt_two]
     norm_num
-  -- A law with a density has no atoms, so it is not a lattice law.
-  have hlattice : ¬ (paretoMeasure 1 2).IsLatticeLaw := by
-    have : NullSingletonClass (paretoMeasure 1 2) := by
-      rw [paretoMeasure_eq_withDensity_ofReal]
-      infer_instance
-    exact Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _)
   have htail : Tendsto (fun x : ℝ ↦ x ^ 2 * P.real {ω | x < |X 0 ω|}) atTop (𝓝 (1 : ℝ≥0)) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with x hx
@@ -113,14 +105,10 @@ example {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
       measureReal_paretoMeasure_lt_abs zero_le_one two_pos hx, Real.rpow_two]
     field_simp
     simp
-  have hconv := hindep.tendstoInDistribution_gaussianReal_of_tendsto_sq_mul_tail hident htail
-  rw [hmean] at hconv
-  rw [← charFunDensity_gaussianReal]
-  refine hindep.localLimit_stable_nonlattice hident ((hlaw 0).map_eq ▸ hlattice) ?_
-    (isStableLawWithIndex_two_gaussianReal 0 one_ne_zero).not_isDegenerate hconv H
-  filter_upwards [eventually_gt_atTop 1] with n hn
-  have := Real.log_pos (Nat.one_lt_cast.2 hn)
-  positivity
+  -- A law with a density has no atoms, so it is not a lattice law.
+  simpa only [hmean] using hindep.localLimit_nonlattice_of_tendsto_sq_mul_tail hident
+    ((hlaw 0).map_eq ▸ Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _)) one_ne_zero
+    htail H
 
 /-- **The nonlattice hypothesis is needed.** Let `Tₙ` be the first time at which the simple random
 walk is at the level `n`. By
