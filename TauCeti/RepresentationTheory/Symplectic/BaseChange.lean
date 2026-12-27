@@ -238,17 +238,16 @@ symplectic pairs out of `(B, B ⊗[A] V)` with the same algebra component are eq
 composites with `toBaseChange` are. -/
 theorem Hom.ext_baseChange {f f' : Hom k (M.baseChange B) M'} (hA : f.algHom = f'.algHom)
     (h : f.comp (M.toBaseChange B k) = f'.comp (M.toBaseChange B k)) : f = f' := by
-  have hV (x : V) : f.moduleHom (tmul A 1 x) = f'.moduleHom (tmul A 1 x) := by
-    simpa using congr(($h).moduleHom x)
-  have hL (l : L) : f.lineHom (tmul A 1 l) = f'.lineHom (tmul A 1 l) := by
-    simpa using congr(($h).lineHom l)
-  refine Hom.ext hA (fun z ↦ ?_) (fun z ↦ ?_)
-  · induction z using SemilinearTensor.induction_on with
-    | tmul b x => rw [SemilinearTensor.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, hV, hA]
-    | add z z' hz hz' => rw [map_add, map_add, hz, hz']
-  · induction z using SemilinearTensor.induction_on with
-    | tmul b l => rw [SemilinearTensor.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, hL, hA]
-    | add z z' hz hz' => rw [map_add, map_add, hz, hz']
+  -- Destructure so that the two module (and line) maps become semilinear over the same map.
+  revert hA h
+  obtain ⟨a, -, φ, l, -, -, -⟩ := f
+  obtain ⟨a', -, φ', l', -, -, -⟩ := f'
+  intro (hA : a = a') h
+  subst hA
+  refine Hom.ext rfl (DFunLike.congr_fun (SemilinearTensor.ext_baseChange A fun x ↦ ?_))
+    (DFunLike.congr_fun (SemilinearTensor.ext_baseChange A fun x ↦ ?_))
+  · simpa using congr(($h).moduleHom x)
+  · simpa using congr(($h).lineHom x)
 
 /-- A morphism of symplectic pairs out of `(B, B ⊗[A] V)` is the morphism induced by its
 composite with `toBaseChange` and its algebra component. -/

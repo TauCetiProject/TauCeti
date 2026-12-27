@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -131,26 +132,8 @@ theorem BilinMap.baseChange_mul {B : Type*} [Semiring B] [Algebra R B] (S : Type
 /-- **The base change of an alternating bilinear map is alternating**, with values in any module:
 `C x x = 0` for all `x` implies `C_S z z = 0` for all `z ∈ S ⊗[R] M`. -/
 theorem IsAlt.baseChange {C : BilinMap R M P} (hC : C.IsAlt) (S : Type*) [CommSemiring S]
-    [Algebra R S] : (BilinMap.baseChange S C).IsAlt := by
-  have hswap (x y : M) : C x y + C y x = 0 := by
-    simpa [hC x, hC y] using hC (x + y)
-  have hskew (z w : S ⊗[R] M) : BilinMap.baseChange S C z w + BilinMap.baseChange S C w z = 0 := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a x =>
-      induction w using TensorProduct.inductionOn with
-      | tmul b y =>
-        rw [BilinMap.baseChange_tmul, BilinMap.baseChange_tmul, mul_comm b a,
-          ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero]
-      | add w w' hw hw' =>
-        rw [map_add, map_add, LinearMap.add_apply, add_add_add_comm, hw, hw', add_zero]
-    | add z z' hz hz' =>
-      rw [map_add, map_add, LinearMap.add_apply, add_add_add_comm, hz, hz', add_zero]
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul a x => simp [hC x]
-  | add z w hz hw =>
-    rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, hz, hw, zero_add, add_zero,
-      hskew]
+    [Algebra R S] : (BilinMap.baseChange S C).IsAlt :=
+  BilinMap.tmul_isAlt mul_comm hC
 
 section LiftBaseChange
 

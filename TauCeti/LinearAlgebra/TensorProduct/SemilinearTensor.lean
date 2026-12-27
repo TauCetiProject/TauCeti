@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Algebra.SMulDistribClass
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The diagonal action on a tensor product of semilinear modules
@@ -37,7 +39,8 @@ linear equivalence `TauCeti.SemilinearTensor.equiv`.
   `TauCeti.SemilinearTensor.liftBaseChange L g φ hg`: for an `L`-algebra `B` and an `L`-module `M`,
   the map `x ↦ 1 ⊗ x` into the extension of scalars `SemilinearTensor L B M`, and the map
   `b ⊗ x ↦ g b • φ x` out of it induced by a semilinear map `φ` and a ring homomorphism `g`
-  extending the ring homomorphism of `φ`.
+  extending the ring homomorphism of `φ`, unique by `TauCeti.SemilinearTensor.ext_baseChange`
+  and characterized by `TauCeti.SemilinearTensor.eq_liftBaseChange_iff`.
 * `TauCeti.SemilinearTensor.map f f'`: the tensor product of two `τ`-semilinear maps.
 * `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
   `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
@@ -194,52 +197,53 @@ theorem tmul_eq_smul_one_tmul {S : Type*} [Semiring S] [Module L S] [SMulCommCla
   TensorProduct.tmul_eq_smul_one_tmul s x
 
 variable (M) in
-/-- The pure tensors `x ↦ 1 ⊗ x` of an extension of scalars `SemilinearTensor L B M`, as a
+/-- The pure tensors `x ↦ 1 ⊗ x` of an extension of scalars `SemilinearTensor L B M`: Tau Ceti's
+`TensorProduct.mkSemilinear L B` on `B ⊗[L] M`, through `TauCeti.SemilinearTensor.equiv`, as a
 semilinear map over any ring homomorphism `σ` equal to the structure map `L → B`. Taking `σ` as an
 argument lets it be, for instance, the coercion of `IsScalarTower.toAlgHom k L B`, which equals
 `algebraMap L B` only up to unfolding. -/
 def oneTmul (σ : L →+* B) (hσ : σ = algebraMap L B) : M →ₛₗ[σ] SemilinearTensor L B M where
-  toFun x := tmul L 1 x
-  map_add' := tmul_add L 1
-  map_smul' a x := by
-    rw [tmul_smul, ← smul_tmul_left, ← smul_tmul_left, hσ, Algebra.smul_def, smul_eq_mul,
-      mul_one]
+  toAddHom := ((equiv L B M B).symm.toLinearMap ∘ₛₗ TensorProduct.mkSemilinear L B).toAddHom
+  map_smul' a x := hσ ▸
+    ((equiv L B M B).symm.toLinearMap ∘ₛₗ TensorProduct.mkSemilinear L B).map_smulₛₗ a x
 
 @[simp]
 theorem oneTmul_apply (σ : L →+* B) (hσ : σ = algebraMap L B) (x : M) :
-    oneTmul L M σ hσ x = tmul L 1 x :=
-  (rfl)
+    oneTmul L M σ hσ x = tmul L 1 x := by
+  simp [oneTmul]
 
 variable {R E : Type*} [Semiring R] [AddCommMonoid E] [Module R E] {σ : L →+* R}
 
 /-- The extension `b ⊗ x ↦ g b • φ x` of a `σ`-semilinear map `φ : M → E` to the extension of
 scalars `SemilinearTensor L B M`, along a ring homomorphism `g : B → R` that restricts to `σ` on
-`L`. -/
+`L`: Tau Ceti's `LinearMap.liftBaseChangeSemilinear` on `B ⊗[L] M`, through
+`TauCeti.SemilinearTensor.equiv`. -/
 def liftBaseChange (g : B →+* R) (φ : M →ₛₗ[σ] E) (hg : g.comp (algebraMap L B) = σ) :
-    SemilinearTensor L B M →ₛₗ[g] E where
-  toFun z := TensorProduct.liftAddHom
-    { toFun b :=
-        { toFun x := g b • φ x
-          map_zero' := by rw [map_zero, smul_zero]
-          map_add' x x' := by rw [map_add, smul_add] }
-      map_zero' := by ext x; simp
-      map_add' b b' := by ext x; simp [add_smul] }
-    (fun a b x ↦ by
-      change g (a • b) • φ x = g b • φ (a • x)
-      subst hg
-      rw [Algebra.smul_def, Algebra.commutes, φ.map_smulₛₗ, RingHom.comp_apply, ← mul_smul,
-        ← map_mul])
-    (equiv L B M L z)
-  map_add' z z' := by rw [map_add, map_add]
-  map_smul' b z := by
-    induction z using induction_on with
-    | tmul b' x => simp [← smul_tmul_left, mul_smul]
-    | add z z' hz hz' => simp only [smul_add, map_add] at hz hz' ⊢; rw [hz, hz']
+    SemilinearTensor L B M →ₛₗ[g] E :=
+  (LinearMap.liftBaseChangeSemilinear (σ := g)
+      { toAddHom := φ.toAddHom, map_smul' := fun a x ↦ hg ▸ φ.map_smulₛₗ a x }) ∘ₛₗ
+    (equiv L B M B).toLinearMap
 
 @[simp]
 theorem liftBaseChange_tmul (g : B →+* R) (φ : M →ₛₗ[σ] E) (hg : g.comp (algebraMap L B) = σ)
     (b : B) (x : M) : liftBaseChange L g φ hg (tmul L b x) = g b • φ x := by
   simp [liftBaseChange]
+
+/-- **Uniqueness in the universal property of extension of scalars**: two semilinear maps out of
+`SemilinearTensor L B M`, over the same ring homomorphism of `B`, agree if they agree on the pure
+tensors `1 ⊗ x`. -/
+theorem ext_baseChange {g : B →+* R} {φ ψ : SemilinearTensor L B M →ₛₗ[g] E}
+    (h : ∀ x, φ (tmul L 1 x) = ψ (tmul L 1 x)) : φ = ψ := by
+  have h' := LinearMap.ext_one_tmul (g₁ := φ ∘ₛₗ (equiv L B M B).symm.toLinearMap)
+    (g₂ := ψ ∘ₛₗ (equiv L B M B).symm.toLinearMap) fun x ↦ by simpa using h x
+  exact LinearMap.ext fun z ↦ by simpa using congr($h' (equiv L B M B z))
+
+/-- A semilinear map out of `SemilinearTensor L B M` is the extension of scalars of its
+restriction along `x ↦ 1 ⊗ x`. -/
+theorem eq_liftBaseChange_iff {g : B →+* R} {φ : M →ₛₗ[σ] E} (hg : g.comp (algebraMap L B) = σ)
+    {ψ : SemilinearTensor L B M →ₛₗ[g] E} :
+    ψ = liftBaseChange L g φ hg ↔ ∀ x, ψ (tmul L 1 x) = φ x :=
+  ⟨fun h x ↦ by simp [h], fun h ↦ ext_baseChange L fun x ↦ by simp [h]⟩
 
 end BaseChange
 
