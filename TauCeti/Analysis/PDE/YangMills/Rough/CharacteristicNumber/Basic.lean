@@ -26,8 +26,7 @@ space of dimension `d = 2k`, and let `f` be a `k`-linear form on `𝔤`. A poten
 `E`, which fixes the orientation: orthonormal bases with the same orientation give the same number,
 and those with opposite orientations give opposite numbers
 (`TauCeti.CompactMatrixStructureGroup.characteristicNumber_eq_of_orientation_eq`,
-`TauCeti.CompactMatrixStructureGroup.characteristicNumber_eq_neg_of_orientation_ne`). On `ℝ^{2k}`
-the basis is the standard one.
+`TauCeti.CompactMatrixStructureGroup.characteristicNumber_eq_neg_of_orientation_ne`).
 
 If `k > 0` and the curvature is in `L^{d/2} = L^k`, then the integral converges absolutely
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.integrableOn_bilinearWedgePow`), and

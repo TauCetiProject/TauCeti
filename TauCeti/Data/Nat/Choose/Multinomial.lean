@@ -233,8 +233,8 @@ theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] 
   rw [Finset.sum_congr rfl key, ← Finset.sum_mul, Finset.sum_filter_ne_zero,
     Nat.mul_factorial_pred hf]
 
-/-- **Equal parts.** The multinomial coefficient of `card κ` parts, all equal to `m`, is
-`(card κ * m)! / (m!) ^ card κ`. -/
+/-- **Equal parts.** Multiplied by `(m!) ^ card κ`, the multinomial coefficient of `card κ` parts,
+all equal to `m`, is `(card κ * m)!`. -/
 theorem factorial_pow_mul_multinomial_const {κ : Type*} [Fintype κ] (m : ℕ) :
     m ! ^ Fintype.card κ * multinomial univ (fun _ : κ ↦ m) = (Fintype.card κ * m)! := by
   simpa [prod_const] using multinomial_spec univ (fun _ : κ ↦ m)

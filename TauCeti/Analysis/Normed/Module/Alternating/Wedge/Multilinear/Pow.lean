@@ -329,7 +329,9 @@ theorem norm_multilinearWedgePow_le (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]
     ‖f.multilinearWedgePow φ‖ ≤
       (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ * ‖φ‖ ^ k := by
   rw [ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp (finCongr (sum_const_eq_mul k m))
-    (f.multilinearWedgePow_apply_eq_multilinearWedge φ (sum_const_eq_mul k m))]
+    (g := f.multilinearWedge fun _ ↦ φ) fun v ↦ by
+      simp only [multilinearWedgePow_apply_eq_multilinearWedge _ _ (sum_const_eq_mul k m),
+        Function.comp_def, finCongr_apply]]
   simpa [Nat.cast_multinomial_const, mul_comm k m] using f.norm_multilinearWedge_apply_le fun _ ↦ φ
 
 /-- **Local Lipschitz bound**: `‖f(φ ∧ ⋯ ∧ φ) - f(ψ ∧ ⋯ ∧ ψ)‖` is at most
@@ -354,8 +356,7 @@ theorem norm_multilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (φ ψ : E [⋀
   refine (ContinuousAlternatingMap.norm_eq_of_forall_apply_eq_comp
     (finCongr (sum_const_eq_mul k m)) fun v ↦ ?_).trans_le h
   simp only [_root_.sub_apply, multilinearWedgePow_apply_eq_multilinearWedge _ _
-    (sum_const_eq_mul k m)]
-  rfl
+    (sum_const_eq_mul k m), Function.comp_def, finCongr_apply]
 
 /-- `f(φ ∧ ⋯ ∧ φ)` is continuous in the form `φ`. -/
 @[fun_prop]
