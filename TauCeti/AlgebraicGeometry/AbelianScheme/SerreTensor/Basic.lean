@@ -124,6 +124,20 @@ def serreTensorOfSplittingBalancedHom :
     BalancedHom ρ M (CommGrp.mk (serreTensorOfSplitting ρ h).toOver) :=
   .ofSplitting ρ f (A.powBicone n) (serreTensorOfSplittingπ ρ h)
 
+theorem serreTensorOfSplittingBalancedHom_val_apply (m : M) :
+    (serreTensorOfSplittingBalancedHom ρ h).val m =
+      (∑ i, (ρ (f i m)).asHom ≫ (A.powBicone n).ι i) ≫ serreTensorOfSplittingπ ρ h :=
+  BalancedHom.ofSplitting_val_apply f _ m
+
+/-- The coordinate `i` in `Aⁿ` of the value at `m` of the balanced map of a splitting is
+`x ↦ f i m · x`. -/
+@[simp]
+theorem serreTensorOfSplittingBalancedHom_val_apply_comp_ι_comp_powProj (m : M) (i : Fin n) :
+    (serreTensorOfSplittingBalancedHom ρ h).val m ≫ serreTensorOfSplittingι ρ h ≫
+      homEquivCommGrp _ _ (A.powProj i) = (ρ (f i m)).asHom :=
+  BalancedHom.ofSplitting_val_apply_comp_π h (A.powBiconeIsBilimit n)
+    ((serreTensorOfSplittingπ_comp_ι ρ h).trans (congrArg End.asHom (powMatrixAction_apply ρ _))) m i
+
 /-- The balanced map of a splitting is universal. -/
 theorem isUniversal_serreTensorOfSplittingBalancedHom :
     (serreTensorOfSplittingBalancedHom ρ h).IsUniversal :=
@@ -183,6 +197,22 @@ def serreTensorPointsEquiv (T : (Over S)ᵒᵖ) :
       Additive (T.unop ⟶ (serreTensor ρ M).toOver) :=
   (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquiv T
 
+/-- The points of the Serre tensor are identified by the comparison `m ⊗ x ↦ x ≫ β m` of its
+universal balanced map `β`. -/
+theorem serreTensorPointsEquiv_apply {T : (Over S)ᵒᵖ}
+    (z : BalancedTensorProduct ℤ R M ((CommGrp.pointsModule ρ).obj T)) :
+    serreTensorPointsEquiv ρ M T z = CommGrp.tensorPoints (serreTensorBalancedHom ρ M) T z :=
+  (isSerreTensor_serreTensorBalancedHom ρ M).pointsEquiv_apply z
+
+/-- The identification `M ⊗_R A(T) ≃+ (M ⊗_R A)(T)` is natural in `T`. -/
+theorem toMul_serreTensorPointsEquiv_map {T T' : (Over S)ᵒᵖ} (t : T ⟶ T')
+    (z : BalancedTensorProduct ℤ R M ((CommGrp.pointsModule ρ).obj T)) :
+    (serreTensorPointsEquiv ρ M T'
+      (BalancedTensorProduct.lTensor ℤ M ((CommGrp.pointsModule ρ).map t).hom z)).toMul =
+        t.unop ≫ (serreTensorPointsEquiv ρ M T z).toMul := by
+  rw [serreTensorPointsEquiv_apply, serreTensorPointsEquiv_apply]
+  exact CommGrp.toMul_tensorPoints_map _ t z
+
 variable {ρ M} in
 /-- A pure tensor `m ⊗ x` corresponds to the image of the point `x` under the homomorphism
 `serreTensorBalancedHom ρ M m` from `A` to `M ⊗_R A`. -/
@@ -191,10 +221,9 @@ theorem toMul_serreTensorPointsEquiv_tmul {T : (Over S)ᵒᵖ} (m : M)
     (x : (CommGrp.pointsModule ρ).obj T) :
     (serreTensorPointsEquiv ρ M T (BalancedTensorProduct.tmul ℤ R m x)).toMul =
       (CommGrp.pointsModuleEquiv ρ T x).toMul ≫
-        ((serreTensorBalancedHom ρ M).val m).hom.hom.hom :=
-  (congrArg Additive.toMul (((isSerreTensor_serreTensorBalancedHom ρ M).pointsEquiv_apply _).trans
-    (CommGrp.tensorPoints_tmul (serreTensorBalancedHom ρ M) m x))).trans
-    (CommGrp.toMul_pointsHom_apply _ _)
+        ((serreTensorBalancedHom ρ M).val m).hom.hom.hom := by
+  rw [serreTensorPointsEquiv_apply, CommGrp.tensorPoints_tmul, CommGrp.pointsPostcomp_apply,
+    toMul_ofMul]
 
 /-- **The points of the Serre tensor as homomorphisms from the dual module**:
 `(M ⊗_R A)(T) ≃+ Hom_R(M*, A(T))`, where `M* = Hom_{Rᵐᵒᵖ}(M, R)`. -/
@@ -211,6 +240,22 @@ theorem serreTensorPointsEquivHomDual_serreTensorPointsEquiv_tmul_apply {T : (Ov
     serreTensorPointsEquivHomDual ρ M T
       (serreTensorPointsEquiv ρ M T (BalancedTensorProduct.tmul ℤ R m x)) φ = φ m • x := by
   simp [serreTensorPointsEquivHomDual]
+
+/-- The identification `(M ⊗_R A)(T) ≃+ Hom_R(M*, A(T))` is natural in `T`. -/
+theorem serreTensorPointsEquivHomDual_comp {T T' : (Over S)ᵒᵖ} (t : T ⟶ T')
+    (y : T.unop ⟶ (serreTensor ρ M).toOver) :
+    serreTensorPointsEquivHomDual ρ M T' (.ofMul (t.unop ≫ y)) =
+      ((CommGrp.pointsModule ρ).map t).hom ∘ₗ serreTensorPointsEquivHomDual ρ M T (.ofMul y) := by
+  obtain ⟨z, hz⟩ := (serreTensorPointsEquiv ρ M T).surjective (.ofMul y)
+  have h : Additive.ofMul (t.unop ≫ y) = serreTensorPointsEquiv ρ M T'
+      (BalancedTensorProduct.lTensor ℤ M ((CommGrp.pointsModule ρ).map t).hom z) :=
+    Additive.toMul.injective <| by rw [toMul_serreTensorPointsEquiv_map, hz, toMul_ofMul, toMul_ofMul]
+  rw [h, ← hz]
+  ext φ
+  clear hz h
+  induction z using BalancedTensorProduct.induction_on with
+  | ht m x => simp
+  | ha z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz', LinearMap.comp_add]
 
 /-- **The presheaf `T ↦ M ⊗_R A(T)` on `S`-schemes is an fppf sheaf**, for a finite projective
 module `M`. No sheafification is needed, because the presheaf is represented by the Serre tensor. -/
@@ -251,31 +296,6 @@ end Unique
 section BaseChange
 
 variable (s : T ⟶ S)
-
-/-- Base change of homomorphisms of commutative abelian schemes is the pullback functor on
-commutative group objects. -/
-theorem homEquivCommGrp_baseChangeFunctor_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
-    (u : A ⟶ B) :
-    homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
-      (Over.pullback s).mapCommGrp.map (homEquivCommGrp A B u) :=
-  CommGrp.hom_ext _ _ <| (homEquivCommGrp_apply_hom_hom_hom _).trans <|
-    (toOverHom_baseChangeFunctor_map s u).trans <|
-      congrArg (Over.pullback s).map (homEquivCommGrp_apply_hom_hom_hom u).symm
-
-variable {ρ} in
-/-- The base change of an equivariant homomorphism is equivariant for the actions on the base
-changes. -/
-theorem endBaseChange_comp_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
-    {τ : R →+* End (CommGrp.mk B.toOver)} (u : A ⟶ B)
-    (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A B u = homEquivCommGrp A B u ≫ (τ r).asHom) (r : R) :
-    (((GroupScheme.endBaseChange s A.toOver).comp ρ) r).asHom ≫
-        homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
-      homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) ≫
-        (((GroupScheme.endBaseChange s B.toOver).comp τ) r).asHom := by
-  rw [RingHom.comp_apply, RingHom.comp_apply, GroupScheme.endBaseChange_apply_asHom,
-    GroupScheme.endBaseChange_apply_asHom, homEquivCommGrp_baseChangeFunctor_map]
-  exact (Functor.map_comp _ _ _).symm.trans
-    ((congrArg (Over.pullback s).mapCommGrp.map (hu r)).trans (Functor.map_comp _ _ _))
 
 -- The argument `γ` below states the target of the base-changed action as the endomorphism ring of
 -- `A.baseChange s`; it is otherwise inferred to be that of `(Over.pullback s).obj A.toOver`, from

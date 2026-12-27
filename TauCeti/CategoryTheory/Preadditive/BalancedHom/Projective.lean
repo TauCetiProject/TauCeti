@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.BalancedHom.Basic
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Projector
 
 /-!
 # Tensoring a finite projective module with an object
@@ -16,7 +16,7 @@ Let `R` act on an object `X` of a preadditive category through `ρ : R →+* End
 finite projective right `R`-module. Choose vectors `v i` and linear forms `f i` with
 `x = ∑ i, v i · f i x` for all `x`; equivalently, `x ↦ (f i x)` embeds `M` in `Rⁿ` with the
 retraction `(r i) ↦ ∑ i, v i · r i`. The corresponding projector on `Rⁿ` is the matrix
-`(f i (v j))`. If the endomorphism of `Xⁿ` with this matrix splits through an object `P`, then `P`
+`(f i (v j))` (`TauCeti.BimoduleRightDual.projector`). If the endomorphism of `Xⁿ` with this matrix splits through an object `P`, then `P`
 is the tensor product `M ⊗_R X`.
 
 Whether a balanced map out of `M` is universal is then an equational condition
@@ -25,7 +25,6 @@ every additive functor.
 
 ## Main definitions
 
-* `TauCeti.BimoduleRightDual.projector`: the matrix `(f i (v j))` of a splitting.
 * `CategoryTheory.Preadditive.BalancedHom.ofSplitting`: the balanced map from `M` to `X ⟶ P`, for a
   splitting `P` of the projector on `Xⁿ`.
 
@@ -52,32 +51,6 @@ open CategoryTheory Limits MulOpposite TauCeti
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module Rᵐᵒᵖ M]
   {ι : Type*} [Fintype ι]
-
-namespace TauCeti.BimoduleRightDual
-
-/-- The matrix `(f i (v j))` of a family of vectors `v` and linear forms `f` of a right module. If
-`x = ∑ i, v i · f i x` for all `x`, it is the projector of `Rⁿ` onto the image of the module. -/
-def projector (v : ι → M) (f : ι → BimoduleRightDual R M) : Matrix ι ι R :=
-  .of fun i j ↦ f i (v j)
-
-omit [Fintype ι] in
-@[simp]
-theorem projector_apply (v : ι → M) (f : ι → BimoduleRightDual R M) (i j : ι) :
-    projector v f i j = f i (v j) :=
-  (rfl)
-
-/-- The projector fixes the coordinates of the vectors of the module. -/
-theorem sum_projector_mul {v : ι → M} {f : ι → BimoduleRightDual R M}
-    (h : ∀ x, ∑ i, op (f i x) • v i = x) (i : ι) (x : M) :
-    ∑ j, projector v f i j * f j x = f i x := by
-  simpa using congrArg (f i) (h x)
-
-/-- The matrix of a splitting of a finite projective module is idempotent. -/
-theorem isIdempotentElem_projector {v : ι → M} {f : ι → BimoduleRightDual R M}
-    (h : ∀ x, ∑ i, op (f i x) • v i = x) : IsIdempotentElem (projector v f) :=
-  Matrix.ext fun i k ↦ sum_projector_mul h i (v k)
-
-end TauCeti.BimoduleRightDual
 
 namespace CategoryTheory.Preadditive.BalancedHom
 
@@ -154,6 +127,18 @@ theorem ofSplitting_id_val_apply_comp_π (f : ι → BimoduleRightDual R M) (m :
   rw [ofSplitting_val_apply]
   simp [Preadditive.sum_comp, b.ι_π, comp_ite]
 
+/-- Let `x = ∑ i, v i · f i x` on `M`, and let the endomorphism of `Xⁿ` with matrix `ρ (f i (v j))`
+factor as `r ≫ s`. The components in `Xⁿ` of the balanced map `ofSplitting ρ f b r` are the maps
+`m ↦ ρ (f i m)`. -/
+theorem ofSplitting_val_apply_comp_π (h : ∀ x, ∑ i, op (f i x) • v i = x) (hb : b.IsBilimit)
+    {s : P ⟶ b.pt} {r : b.pt ⟶ P}
+    (hrs : r ≫ s = (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom) (m : M) (i : ι) :
+    (ofSplitting ρ f b r).val m ≫ s ≫ b.π i = (ρ (f i m)).asHom := by
+  classical
+  rw [ofSplitting_val_apply, Category.assoc, reassoc_of% hrs,
+    hb.endRingEquivMatrix_symm_apply_asHom_π, ← sum_projector_mul h i m, map_sum, End.sum_asHom]
+  simp [Preadditive.sum_comp, Preadditive.comp_sum, b.ι_π_assoc, ite_comp, comp_ite]
+
 /-- **The splitting of the projector on `Xⁿ` is the tensor product `M ⊗_R X`.** Let
 `x = ∑ i, v i · f i x` on `M`, and let the endomorphism of `Xⁿ` with matrix `ρ (f i (v j))` be split
 by `s : P ⟶ Xⁿ` and `r : Xⁿ ⟶ P`. Then the balanced map `ofSplitting ρ f b r` is universal. -/
@@ -161,19 +146,16 @@ theorem isUniversal_ofSplitting (h : ∀ x, ∑ i, op (f i x) • v i = x) (hb :
     {s : P ⟶ b.pt} {r : b.pt ⟶ P} (hsr : s ≫ r = 𝟙 P)
     (hrs : r ≫ s = (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom) :
     (ofSplitting ρ f b r).IsUniversal := by
-  refine isUniversal_of_sum_eq_id h (fun i ↦ s ≫ b.π i) (fun i m ↦ ?_) ?_
-  · classical
-    rw [ofSplitting_val_apply, Category.assoc, reassoc_of% hrs,
-      hb.endRingEquivMatrix_symm_apply_asHom_π, ← sum_projector_mul h i m, map_sum, End.sum_asHom]
-    simp [Preadditive.sum_comp, Preadditive.comp_sum, b.ι_π_assoc, ite_comp, comp_ite]
-  · have hs : ∑ i, b.π i ≫ ∑ j, (ρ (f j (v i))).asHom ≫ b.ι j =
-        (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom := by
-      rw [Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom, Finset.sum_comm]
-      simp [Preadditive.comp_sum]
-    simp only [ofSplitting_val_apply, Category.assoc, ← Preadditive.comp_sum]
-    rw [← hsr]
-    simp only [← Category.assoc, ← Preadditive.sum_comp, hs, ← hrs]
-    rw [Category.assoc, hsr, Category.comp_id]
+  refine isUniversal_of_sum_eq_id h (fun i ↦ s ≫ b.π i) 
+    (fun i m ↦ ofSplitting_val_apply_comp_π h hb hrs m i) ?_
+  have hs : ∑ i, b.π i ≫ ∑ j, (ρ (f j (v i))).asHom ≫ b.ι j =
+      (hb.endRingEquivMatrix.symm ((projector v f).map ρ)).asHom := by
+    rw [Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom, Finset.sum_comm]
+    simp [Preadditive.comp_sum]
+  simp only [ofSplitting_val_apply, Category.assoc, ← Preadditive.comp_sum]
+  rw [← hsr]
+  simp only [← Category.assoc, ← Preadditive.sum_comp, hs, ← hrs]
+  rw [Category.assoc, hsr, Category.comp_id]
 
 end Splitting
 

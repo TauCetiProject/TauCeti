@@ -13,12 +13,12 @@ public import TauCeti.CategoryTheory.Preadditive.BalancedHom.Basic
 
 Let `R` act on objects `X` and `X'` of a preadditive category. This file shows that the tensor
 product of a right `R`-module with an object, in the sense of universal balanced maps, commutes with
-finite direct sums in both variables.
+binary direct sums in both variables, and is zero for the zero module.
 
 ## Main results
 
 * `CategoryTheory.Preadditive.BalancedHom.isUniversal_of_subsingleton`: `0 ⊗_R X = 0`.
-* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.sum`: a biproduct of `M ⊗_R X` and
+* `CategoryTheory.Preadditive.BalancedHom.IsUniversal.prodMap`: a biproduct of `M ⊗_R X` and
   `M' ⊗_R X` is `(M × M') ⊗_R X`.
 * `CategoryTheory.Preadditive.BalancedHom.IsUniversal.biprod`: a biproduct of `M ⊗_R X` and
   `M ⊗_R X'` is `M ⊗_R (X ⊞ X')`.
@@ -44,34 +44,34 @@ theorem isUniversal_of_subsingleton [Subsingleton M] (hB : IsZero B) (β : Balan
 
 /-- The balanced map out of a direct sum of modules given by balanced maps out of the summands, with
 values in a biproduct: `(m, m') ↦ β m ≫ c.inl + β' m' ≫ c.inr`. -/
-def sum (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B') (c : BinaryBicone B B') :
+def prodMap (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B') (c : BinaryBicone B B') :
     BalancedHom ρ (M × M') c.pt :=
-  map (.fst Rᵐᵒᵖ M M') (𝟙 X) (by simp) (β.postcomp _ c.inl) +
-    map (.snd Rᵐᵒᵖ M M') (𝟙 X) (by simp) (β'.postcomp _ c.inr)
+  precomp (.fst Rᵐᵒᵖ M M') (𝟙 X) (by simp) (β.postcomp _ c.inl) +
+    precomp (.snd Rᵐᵒᵖ M M') (𝟙 X) (by simp) (β'.postcomp _ c.inr)
 
 @[simp]
-theorem sum_val_apply (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B') (c : BinaryBicone B B')
+theorem prodMap_val_apply (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B') (c : BinaryBicone B B')
     (m : M × M') :
-    (β.sum β' c).val m = β.val m.1 ≫ c.inl + β'.val m.2 ≫ c.inr := by
-  simp [sum]
+    (β.prodMap β' c).val m = β.val m.1 ≫ c.inl + β'.val m.2 ≫ c.inr := by
+  simp [prodMap]
 
-theorem sum_val_apply_comp_fst (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B')
-    (c : BinaryBicone B B') (m : M × M') : (β.sum β' c).val m ≫ c.fst = β.val m.1 := by
+theorem prodMap_val_apply_comp_fst (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B')
+    (c : BinaryBicone B B') (m : M × M') : (β.prodMap β' c).val m ≫ c.fst = β.val m.1 := by
   simp [Preadditive.add_comp]
 
-theorem sum_val_apply_comp_snd (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B')
-    (c : BinaryBicone B B') (m : M × M') : (β.sum β' c).val m ≫ c.snd = β'.val m.2 := by
+theorem prodMap_val_apply_comp_snd (β : BalancedHom ρ M B) (β' : BalancedHom ρ M' B')
+    (c : BinaryBicone B B') (m : M × M') : (β.prodMap β' c).val m ≫ c.snd = β'.val m.2 := by
   simp [Preadditive.add_comp]
 
 /-- **The tensor product is additive in the module**: if `β` and `β'` exhibit `M ⊗_R X` and
 `M' ⊗_R X`, then a biproduct of these objects is `(M × M') ⊗_R X`. -/
-theorem IsUniversal.sum {β : BalancedHom ρ M B} {β' : BalancedHom ρ M' B'} (h : β.IsUniversal)
+theorem IsUniversal.prodMap {β : BalancedHom ρ M B} {β' : BalancedHom ρ M' B'} (h : β.IsUniversal)
     (h' : β'.IsUniversal) {c : BinaryBicone B B'} (hc : c.IsBilimit) :
-    (β.sum β' c).IsUniversal where
+    (β.prodMap β' c).IsUniversal where
   bijective_postcomp Y := by
     refine ⟨fun g g' hg ↦ ?_, fun γ ↦ ⟨c.fst ≫
-      h.desc (BalancedHom.map (.inl Rᵐᵒᵖ M M') (𝟙 X) (by simp) γ) + c.snd ≫
-        h'.desc (BalancedHom.map (.inr Rᵐᵒᵖ M M') (𝟙 X) (by simp) γ), ?_⟩⟩
+      h.desc (BalancedHom.precomp (.inl Rᵐᵒᵖ M M') (𝟙 X) (by simp) γ) + c.snd ≫
+        h'.desc (BalancedHom.precomp (.inr Rᵐᵒᵖ M M') (𝟙 X) (by simp) γ), ?_⟩⟩
     · have hg' := comp_eq_comp_of_postcomp_eq hg
       refine BinaryCofan.IsColimit.hom_ext hc.isColimit (h.hom_ext fun m ↦ ?_)
         (h'.hom_ext fun m ↦ ?_)
@@ -91,7 +91,7 @@ variable {b : BinaryBicone X X'} {τ : R →+* End b.pt}
 which the two projections are equivariant, that is, the diagonal action. -/
 def biprod (β : BalancedHom ρ M B) (β' : BalancedHom ρ' M B') (c : BinaryBicone B B') :
     BalancedHom τ M c.pt :=
-  map .id b.fst hfst (β.postcomp _ c.inl) + map .id b.snd hsnd (β'.postcomp _ c.inr)
+  precomp .id b.fst hfst (β.postcomp _ c.inl) + precomp .id b.snd hsnd (β'.postcomp _ c.inr)
 
 @[simp]
 theorem biprod_val_apply (β : BalancedHom ρ M B) (β' : BalancedHom ρ' M B')
@@ -120,8 +120,8 @@ theorem IsUniversal.biprod {β : BalancedHom ρ M B} {β' : BalancedHom ρ' M B'
       BinaryFan.IsLimit.hom_ext hb.isLimit (by simp [hfst]) (by simp [hsnd])
     have hinr (r : R) : (ρ' r).asHom ≫ b.inr = b.inr ≫ (τ r).asHom :=
       BinaryFan.IsLimit.hom_ext hb.isLimit (by simp [hfst]) (by simp [hsnd])
-    refine ⟨fun g g' hg ↦ ?_, fun γ ↦ ⟨c.fst ≫ h.desc (BalancedHom.map .id b.inl hinl γ) +
-      c.snd ≫ h'.desc (BalancedHom.map .id b.inr hinr γ), ?_⟩⟩
+    refine ⟨fun g g' hg ↦ ?_, fun γ ↦ ⟨c.fst ≫ h.desc (BalancedHom.precomp .id b.inl hinl γ) +
+      c.snd ≫ h'.desc (BalancedHom.precomp .id b.inr hinr γ), ?_⟩⟩
     · have hg' := comp_eq_comp_of_postcomp_eq hg
       refine BinaryCofan.IsColimit.hom_ext hc.isColimit (h.hom_ext fun m ↦ ?_)
         (h'.hom_ext fun m ↦ ?_)

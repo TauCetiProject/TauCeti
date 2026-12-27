@@ -17,8 +17,8 @@ Let a ring `R` act on commutative abelian schemes `A` and `A'` over an arbitrary
 linear map `f : M → M'` of finite projective right `R`-modules and an `R`-equivariant homomorphism
 `u : A ⟶ A'` induce a homomorphism `f ⊗ u : M ⊗_R A ⟶ M' ⊗_R A'`, given on points by
 `m ⊗ x ↦ f m ⊗ u x`. This is functorial and additive in both variables, and the Serre tensor
-commutes with finite products in both variables. The base-change isomorphism is natural in both
-variables.
+commutes with binary products in both variables, and is the identity abelian scheme for the zero
+module. The base-change isomorphism is natural in both variables.
 
 Equivariance of `u` is stated as `ρ r ≫ u = u ≫ ρ' r` for all `r`, in the category of commutative
 group schemes. The diagonal action on `A ×_S A'` is any action for which both projections are
@@ -187,6 +187,16 @@ theorem serreTensorEndAction_intCast_apply_asHom_hom_hom_hom (n : ℤ) :
     (serreTensorEndAction ρ M n).asHom.hom.hom.hom = (serreTensor ρ M).mulBy n := by
   rw [map_intCast, CommGrp.intCast_hom_hom_hom, mulBy_eq_zpow]
 
+/-- The comparison of the Serre tensor with an abelian scheme `B` which has a universal balanced map
+`β`, followed by a homomorphism `g : B ⟶ C`, sends `m ⊗ x` to `g (β m x)`. -/
+private theorem serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp {ρ : R →+* End (.mk A.toOver)}
+    {B C : AbelianScheme S} [IsCommMonObj B.toOver] [IsCommMonObj C.toOver]
+    {β : BalancedHom ρ M (CommGrp.mk B.toOver)} (hβ : β.IsUniversal) (g : B ⟶ C) (m : M) :
+    (serreTensorBalancedHom ρ M).val m ≫
+      homEquivCommGrp _ _ ((serreTensorIsoOfIsUniversal hβ).hom ≫ g) =
+        β.val m ≫ homEquivCommGrp _ _ g := by
+  rw [homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_isoOfIsUniversal_hom]
+
 /-! ### Regular, free and zero modules -/
 
 /-- **`R ⊗_R A ≅ A`.** -/
@@ -211,10 +221,10 @@ theorem serreTensorBalancedHom_comp_piIso_hom_comp_powProj {n : ℕ} (m : Fin n 
     (serreTensorBalancedHom ρ (Fin n → R)).val m ≫
       homEquivCommGrp _ _ (serreTensorPiIso ρ n).hom ≫ homEquivCommGrp _ _ (A.powProj i) =
         (ρ (m i)).asHom := by
-  have h := serreTensorBalancedHom_comp_isoOfIsUniversal_hom
-    (BalancedHom.isUniversal_pi (ρ := ρ) (A.powBiconeIsBilimit n)) m
-  rw [← Category.assoc]
-  exact (congrArg (· ≫ homEquivCommGrp _ _ (A.powProj i)) h).trans
+  rw [← homEquivCommGrp_comp]
+  -- The point of `A.powBicone n` is `Aⁿ` by definition, and its projections are the `A.powProj i`
+  -- (`powBicone_π`).
+  exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ (A.powProj i) m).trans
     (BalancedHom.ofSplitting_id_val_apply_comp_π _ m i)
 
 /-- The coordinate `i` of `Rⁿ ⊗_R A ≅ Aⁿ` is induced by the projection of `Rⁿ` to its coordinate
@@ -235,14 +245,17 @@ def serreTensorIsoIdentity [Subsingleton M] : serreTensor ρ M ≅ identity S :=
   serreTensorIsoOfIsUniversal
     (BalancedHom.isUniversal_of_subsingleton (ρ := ρ) (isZero_commGrpMk_identity S) (0 : _))
 
-/-! ### Products -/
+/-! ### Products
+
+In the next proofs, the point of `prodBicone A B` is `A.prod B` by definition, and its projections are
+`prod.fst A B` and `prod.snd A B` (`prodBicone_fst`, `prodBicone_snd`). -/
 
 variable (M M') in
 /-- **The Serre tensor of a direct sum of modules is a product**:
 `(M × M') ⊗_R A ≅ (M ⊗_R A) ×_S (M' ⊗_R A)`. -/
 def serreTensorProdModuleIso :
     serreTensor ρ (M × M') ≅ (serreTensor ρ M).prod (serreTensor ρ M') :=
-  serreTensorIsoOfIsUniversal ((isUniversal_serreTensorBalancedHom ρ M).sum
+  serreTensorIsoOfIsUniversal ((isUniversal_serreTensorBalancedHom ρ M).prodMap
     (isUniversal_serreTensorBalancedHom ρ M')
     (prodBiconeIsBilimit (serreTensor ρ M) (serreTensor ρ M')))
 
@@ -253,12 +266,8 @@ theorem serreTensorProdModuleIso_hom_fst :
     (serreTensorProdModuleIso ρ M M').hom ≫ prod.fst _ _ =
       serreTensorMap ρ ρ (.fst Rᵐᵒᵖ M M') (𝟙 A) (by simp) :=
   serreTensor_hom_ext fun m ↦ by
-    have h := serreTensorBalancedHom_comp_isoOfIsUniversal_hom
-      ((isUniversal_serreTensorBalancedHom ρ M).sum (isUniversal_serreTensorBalancedHom ρ M')
-        (prodBiconeIsBilimit (serreTensor ρ M) (serreTensor ρ M'))) m
-    rw [homEquivCommGrp_comp, ← Category.assoc]
-    exact ((congrArg (· ≫ homEquivCommGrp _ _ (prod.fst _ _)) h).trans
-      (BalancedHom.sum_val_apply_comp_fst _ _ (prodBicone _ _) m)).trans (by simp)
+    exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
+      ((BalancedHom.prodMap_val_apply_comp_fst _ _ (prodBicone _ _) m).trans (by simp))
 
 /-- The second component of `(M × M') ⊗_R A ≅ (M ⊗_R A) ×_S (M' ⊗_R A)` is induced by the second
 projection of `M × M'`. -/
@@ -267,12 +276,8 @@ theorem serreTensorProdModuleIso_hom_snd :
     (serreTensorProdModuleIso ρ M M').hom ≫ prod.snd _ _ =
       serreTensorMap ρ ρ (.snd Rᵐᵒᵖ M M') (𝟙 A) (by simp) :=
   serreTensor_hom_ext fun m ↦ by
-    have h := serreTensorBalancedHom_comp_isoOfIsUniversal_hom
-      ((isUniversal_serreTensorBalancedHom ρ M).sum (isUniversal_serreTensorBalancedHom ρ M')
-        (prodBiconeIsBilimit (serreTensor ρ M) (serreTensor ρ M'))) m
-    rw [homEquivCommGrp_comp, ← Category.assoc]
-    exact ((congrArg (· ≫ homEquivCommGrp _ _ (prod.snd _ _)) h).trans
-      (BalancedHom.sum_val_apply_comp_snd _ _ (prodBicone _ _) m)).trans (by simp)
+    exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
+      ((BalancedHom.prodMap_val_apply_comp_snd _ _ (prodBicone _ _) m).trans (by simp))
 
 section ProdObject
 
@@ -299,14 +304,9 @@ theorem serreTensorProdIso_hom_fst :
     (serreTensorProdIso M hfst hsnd).hom ≫ prod.fst _ _ =
       serreTensorMap τ ρ (.id : M →ₗ[Rᵐᵒᵖ] M) (prod.fst A A') hfst :=
   serreTensor_hom_ext fun m ↦ by
-    have h := serreTensorBalancedHom_comp_isoOfIsUniversal_hom
-      ((isUniversal_serreTensorBalancedHom ρ M).biprod (b := A.prodBicone A') hfst hsnd
-        (isUniversal_serreTensorBalancedHom ρ' M) (prodBiconeIsBilimit A A')
-        (prodBiconeIsBilimit (serreTensor ρ M) (serreTensor ρ' M))) m
-    rw [homEquivCommGrp_comp, ← Category.assoc]
-    exact ((congrArg (· ≫ homEquivCommGrp _ _ (prod.fst _ _)) h).trans
-      (BalancedHom.biprod_val_apply_comp_fst hfst hsnd _ _ (prodBicone _ _) m)).trans
-        (serreTensorBalancedHom_comp_map .id _ hfst m).symm
+    exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
+      ((BalancedHom.biprod_val_apply_comp_fst hfst hsnd _ _ (prodBicone _ _) m).trans 
+        (serreTensorBalancedHom_comp_map .id _ hfst m).symm)
 
 /-- The second component of `M ⊗_R (A ×_S A') ≅ (M ⊗_R A) ×_S (M ⊗_R A')` is induced by the second
 projection of `A ×_S A'`. -/
@@ -315,14 +315,9 @@ theorem serreTensorProdIso_hom_snd :
     (serreTensorProdIso M hfst hsnd).hom ≫ prod.snd _ _ =
       serreTensorMap τ ρ' (.id : M →ₗ[Rᵐᵒᵖ] M) (prod.snd A A') hsnd :=
   serreTensor_hom_ext fun m ↦ by
-    have h := serreTensorBalancedHom_comp_isoOfIsUniversal_hom
-      ((isUniversal_serreTensorBalancedHom ρ M).biprod (b := A.prodBicone A') hfst hsnd
-        (isUniversal_serreTensorBalancedHom ρ' M) (prodBiconeIsBilimit A A')
-        (prodBiconeIsBilimit (serreTensor ρ M) (serreTensor ρ' M))) m
-    rw [homEquivCommGrp_comp, ← Category.assoc]
-    exact ((congrArg (· ≫ homEquivCommGrp _ _ (prod.snd _ _)) h).trans
-      (BalancedHom.biprod_val_apply_comp_snd hfst hsnd _ _ (prodBicone _ _) m)).trans
-        (serreTensorBalancedHom_comp_map .id _ hsnd m).symm
+    exact (serreTensorBalancedHom_comp_isoOfIsUniversal_hom_comp _ _ m).trans
+      ((BalancedHom.biprod_val_apply_comp_snd hfst hsnd _ _ (prodBicone _ _) m).trans 
+        (serreTensorBalancedHom_comp_map .id _ hsnd m).symm)
 
 end ProdObject
 
@@ -356,8 +351,7 @@ private theorem serreTensorMap_comp_eq_comp_of_eq
   serreTensor_hom_ext fun m ↦ by
     rw [homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_map, Category.assoc,
       hi', ht, homEquivCommGrp_comp, ← Category.assoc, hi, hw]
-    exact (Functor.map_comp _ _ _).symm.trans ((congrArg (Over.pullback s).mapCommGrp.map
-      (serreTensorBalancedHom_comp_map f u hu m).symm).trans (Functor.map_comp _ _ _))
+    exact mapCommGrp_map_comp_eq_comp_of_eq s (serreTensorBalancedHom_comp_map f u hu m).symm
 
 /-- **The base-change isomorphism `M ⊗_R A_T ≅ (M ⊗_R A)_T` is natural** in the module and in the
 abelian scheme with its action. -/

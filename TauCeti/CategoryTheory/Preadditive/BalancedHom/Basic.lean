@@ -26,7 +26,7 @@ object with its action. For abelian schemes this is the Serre tensor constructio
 
 * `CategoryTheory.Preadditive.balancedHom ρ M Y`: the additive group of balanced maps from `M` to
   `X ⟶ Y`, and `CategoryTheory.Preadditive.BalancedHom ρ M Y`, the type of its elements.
-* `CategoryTheory.Preadditive.BalancedHom.postcomp`, `CategoryTheory.Preadditive.BalancedHom.map`:
+* `CategoryTheory.Preadditive.BalancedHom.postcomp`, `CategoryTheory.Preadditive.BalancedHom.precomp`:
   the action of morphisms out of `Y`, and of pairs of a linear map of modules and an equivariant
   morphism of objects.
 * `CategoryTheory.Preadditive.BalancedHom.functorMap`: the image of a balanced map under an additive
@@ -108,7 +108,7 @@ theorem comp_eq_comp_of_postcomp_eq {β : BalancedHom ρ M Y} {g g' : Y ⟶ Z}
 
 /-- Restricting a balanced map along a linear map `f : M → M'` of right modules and a morphism
 `u : X ⟶ X'` which commutes with the actions of `R`. -/
-def map (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X') (hu : ∀ r, (ρ r).asHom ≫ u = u ≫ (ρ' r).asHom) :
+def precomp (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X') (hu : ∀ r, (ρ r).asHom ≫ u = u ≫ (ρ' r).asHom) :
     BalancedHom ρ' M' Y →+ BalancedHom ρ M Y where
   toFun β := ⟨((leftComp Y u).comp β.val).comp f.toAddMonoidHom,
     mem_balancedHom_iff.2 fun r m ↦ by simp [leftComp, reassoc_of% hu r]⟩
@@ -116,9 +116,9 @@ def map (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X') (hu : ∀ r, (ρ r).asHom �
   map_add' β γ := by ext m; simp
 
 @[simp]
-theorem map_apply_val_apply (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X')
+theorem precomp_apply_val_apply (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X')
     (hu : ∀ r, (ρ r).asHom ≫ u = u ≫ (ρ' r).asHom) (β : BalancedHom ρ' M' Y) (m : M) :
-    (map f u hu β).val m = u ≫ β.val (f m) :=
+    (precomp f u hu β).val m = u ≫ β.val (f m) :=
   (rfl)
 
 variable (ρ) in
@@ -249,7 +249,7 @@ equivariant morphism `u : X ⟶ X'` induce `f ⊗ u : M ⊗_R X ⟶ M' ⊗_R X'`
 universal property. -/
 noncomputable def map (h : β.IsUniversal) (β' : BalancedHom ρ' M' B') (f : M →ₗ[Rᵐᵒᵖ] M')
     (u : X ⟶ X') (hu : ∀ r, (ρ r).asHom ≫ u = u ≫ (ρ' r).asHom) : B ⟶ B' :=
-  h.desc (BalancedHom.map f u hu β')
+  h.desc (BalancedHom.precomp f u hu β')
 
 @[reassoc (attr := simp)]
 theorem fac_map (h : β.IsUniversal) (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X')

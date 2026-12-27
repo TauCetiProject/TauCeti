@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Sites.Canonical
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
 public import TauCeti.CategoryTheory.Preadditive.BalancedHom.Projective
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 import Mathlib.Algebra.Category.Grp.Limits
@@ -34,7 +33,6 @@ Serre tensor exists.
 
 ## Main definitions
 
-* `CategoryTheory.CommGrp.pointsModule ρ`: the presheaf of left `R`-modules of points of `G`.
 * `CategoryTheory.CommGrp.tensorPresheaf ρ M`: the presheaf `T ↦ M ⊗_R G(T)` of abelian groups.
 * `CategoryTheory.CommGrp.tensorPoints β T`: the comparison `M ⊗_R G(T) →+ B(T)`.
 * `CategoryTheory.CommGrp.IsSerreTensor β`: the comparison is bijective for every `T`.
@@ -69,60 +67,9 @@ namespace CategoryTheory.CommGrp
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
   {G G' B B' Y : CommGrp C} {R : Type*} [Ring R]
 
-/-! ### Homomorphisms on points -/
-
-/-- A homomorphism `g : B ⟶ Y` of commutative group objects acts on points by postcomposition,
-additively in the homomorphism and in the point. -/
-def pointsHom (T : C) : (B ⟶ Y) →+ Additive (T ⟶ B.X) →+ Additive (T ⟶ Y.X) where
-  toFun g := (IsMonHom.monoidHom g.hom.hom.hom T).toAdditive
-  map_zero' := AddMonoidHom.ext fun x ↦ Additive.toMul.injective <| by simp [MonObj.comp_one]
-  map_add' g h := AddMonoidHom.ext fun x ↦ Additive.toMul.injective <| by simp [MonObj.comp_mul]
-
-@[simp]
-theorem toMul_pointsHom_apply {T : C} (g : B ⟶ Y) (x : Additive (T ⟶ B.X)) :
-    (pointsHom T g x).toMul = x.toMul ≫ g.hom.hom.hom :=
-  (rfl)
-
-@[simp]
-theorem pointsHom_id {T : C} (x : Additive (T ⟶ B.X)) : pointsHom T (𝟙 B) x = x :=
-  Additive.toMul.injective <| by simp
-
-theorem pointsHom_comp {T : C} (g : G ⟶ B) (h : B ⟶ Y) (x : Additive (T ⟶ G.X)) :
-    pointsHom T (g ≫ h) x = pointsHom T h (pointsHom T g x) :=
-  Additive.toMul.injective <| by simp
-
-/-- Two homomorphisms of commutative group objects agree if they agree on all points. -/
-theorem hom_ext_of_pointsHom {g h : B ⟶ Y}
-    (H : ∀ (T : Cᵒᵖ) x, pointsHom T.unop g x = pointsHom T.unop h x) : g = h :=
-  CommGrp.hom_ext _ _ <| by simpa using congrArg Additive.toMul (H (op B.X) (.ofMul (𝟙 B.X)))
-
-/-! ### The points of a commutative group object with a ring action -/
-
-variable (ρ : R →+* End G)
-
-/-- The presheaf of left `R`-modules of points of a commutative group object `G` with an action
-`ρ : R →+* End G`: a ring element `r` acts on a point `x : T ⟶ G.X` by `x ≫ ρ r`. -/
-noncomputable def pointsModule : Cᵒᵖ ⥤ ModuleCat.{v} R :=
-  yonedaModule G ⋙ ModuleCat.restrictScalars ρ
-
-/-- The elements of `pointsModule ρ` over `T` are the points `T ⟶ G.X`, written additively. -/
-noncomputable def pointsModuleEquiv (T : Cᵒᵖ) : (pointsModule ρ).obj T ≃+ Additive (T.unop ⟶ G.X) :=
-  AddEquiv.refl _
-
-variable {ρ}
-
-@[simp]
-theorem pointsModuleEquiv_smul {T : Cᵒᵖ} (r : R) (x : (pointsModule ρ).obj T) :
-    pointsModuleEquiv ρ T (r • x) = pointsHom T.unop (ρ r).asHom (pointsModuleEquiv ρ T x) :=
-  (rfl)
-
-@[simp]
-theorem toMul_pointsModuleEquiv_map {T T' : Cᵒᵖ} (t : T ⟶ T') (x : (pointsModule ρ).obj T) :
-    (pointsModuleEquiv ρ T' ((pointsModule ρ).map t x)).toMul =
-      t.unop ≫ (pointsModuleEquiv ρ T x).toMul :=
-  (rfl)
-
 /-! ### Tensoring points with a right module -/
+
+variable {ρ : R →+* End G}
 
 variable {M : Type w} [AddCommGroup M] [Module Rᵐᵒᵖ M]
 
@@ -159,13 +106,13 @@ noncomputable def tensorPoints (β : BalancedHom ρ M B) (T : Cᵒᵖ) :
     BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T) →+ Additive (T.unop ⟶ B.X) :=
   BalancedTensorProduct.liftAddHom
     (((AddMonoidHom.compHom'
-      (pointsModuleEquiv ρ T).toAddMonoidHom).comp (pointsHom T.unop)).comp β.val)
-    fun r m x ↦ by simp [pointsHom_comp]
+      (pointsModuleEquiv ρ T).toAddMonoidHom).comp (pointsPostcomp T.unop)).comp β.val)
+    fun r m x ↦ by simp
 
 @[simp]
 theorem tensorPoints_tmul (β : BalancedHom ρ M B) {T : Cᵒᵖ} (m : M) (x : (pointsModule ρ).obj T) :
     tensorPoints β T (BalancedTensorProduct.tmul ℤ R m x) =
-      pointsHom T.unop (β.val m) (pointsModuleEquiv ρ T x) := by
+      pointsPostcomp T.unop (β.val m) (pointsModuleEquiv ρ T x) := by
   simp [tensorPoints]
 
 /-- The comparison `M ⊗_R G(T) →+ B(T)` is natural in `T`. -/
@@ -180,9 +127,9 @@ theorem toMul_tensorPoints_map (β : BalancedHom ρ M B) {T T' : Cᵒᵖ} (t : T
 /-- The comparison is natural in the target of the balanced map. -/
 theorem tensorPoints_postcomp (β : BalancedHom ρ M B) (g : B ⟶ Y) {T : Cᵒᵖ}
     (z : BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T)) :
-    tensorPoints (β.postcomp Y g) T z = pointsHom T.unop g (tensorPoints β T z) := by
+    tensorPoints (β.postcomp Y g) T z = pointsPostcomp T.unop g (tensorPoints β T z) := by
   induction z using BalancedTensorProduct.induction_on with
-  | ht m x => simp [pointsHom_comp]
+  | ht m x => simp
   | ha x y hx hy => simp only [map_add, hx, hy]
 
 /-! ### Serre tensors -/
@@ -238,20 +185,15 @@ theorem representableBy_homEquiv_apply (h : IsSerreTensor β) {T : C} (y : T ⟶
 if it is represented by a commutative group object. -/
 theorem isSheaf_tensorPresheaf (h : IsSerreTensor β) (J : GrothendieckTopology C)
     [J.Subcanonical] : Presheaf.IsSheaf J (tensorPresheaf ρ M) := by
-  let e : uliftYoneda.{w}.obj B.X ≅
-      tensorPresheaf ρ M ⋙ CategoryTheory.forget AddCommGrpCat.{max w v} :=
-    NatIso.ofComponents
-      (fun T ↦ (Equiv.ulift.trans (h.representableBy.homEquiv (X := T.unop))).toIso)
-      fun t ↦ by
-        ext y
-        exact h.representableBy.homEquiv_comp t.unop y.down
+  have := h.representableBy.isRepresentable
   exact Presheaf.isSheaf_of_isSheaf_comp J _ (CategoryTheory.forget AddCommGrpCat.{max w v})
-    ((Presheaf.isSheaf_of_iso_iff e).1 (J.uliftYoneda.{w}.obj B.X).property)
+    ((isSheaf_iff_isSheaf_of_type J _).2
+      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _))
 
 /-- **A Serre tensor is a universal balanced map** in the category of commutative group objects. -/
 theorem isUniversal (h : IsSerreTensor β) : β.IsUniversal where
   bijective_postcomp Y := by
-    refine ⟨fun g g' hg ↦ hom_ext_of_pointsHom fun T y ↦ ?_, fun γ ↦ ?_⟩
+    refine ⟨fun g g' hg ↦ hom_ext_of_pointsPostcomp fun T y ↦ ?_, fun γ ↦ ?_⟩
     · obtain ⟨z, rfl⟩ := (h.bijective_tensorPoints T).surjective y
       exact (tensorPoints_postcomp β g z).symm.trans
         ((congrArg (tensorPoints · T z) hg).trans (tensorPoints_postcomp β g' z))
@@ -266,12 +208,12 @@ theorem isUniversal (h : IsSerreTensor β) : β.IsUniversal where
       have : IsMonHom k := (isMonHom_iff_forall_one_comp_mul_comp k).2 fun T ↦
         ⟨by simp [hk (T := op T)], fun x y ↦ by simp [hk (T := op T)]⟩
       refine ⟨homMk k, BalancedHom.ext fun m ↦
-        hom_ext_of_pointsHom fun T x ↦ Additive.toMul.injective ?_⟩
-      have hx : (h.pointsEquiv T).symm (pointsHom T.unop (β.val m) x) =
+        hom_ext_of_pointsPostcomp fun T x ↦ Additive.toMul.injective ?_⟩
+      have hx : (h.pointsEquiv T).symm (pointsPostcomp T.unop (β.val m) x) =
           BalancedTensorProduct.tmul ℤ R m ((pointsModuleEquiv ρ T).symm x) := by
         rw [AddEquiv.symm_apply_eq]
         simp
-      have := hk (pointsHom T.unop (β.val m) x).toMul
+      have := hk (pointsPostcomp T.unop (β.val m) x).toMul
       rw [ofMul_toMul, hx] at this
       simpa using this
 
@@ -290,20 +232,20 @@ theorem _root_.CategoryTheory.Preadditive.BalancedHom.IsUniversal.isSerreTensor
     obtain ⟨n, v, f, hf⟩ := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
     let σ (i : Fin n) : B ⟶ G := h.desc (.ofLinearForm ρ (f i))
     refine Function.bijective_iff_has_inverse.2 ⟨fun y ↦ ∑ i, BalancedTensorProduct.tmul ℤ R (v i)
-      ((pointsModuleEquiv ρ T).symm (pointsHom T.unop (σ i) y)), fun z ↦ ?_, fun y ↦ ?_⟩
+      ((pointsModuleEquiv ρ T).symm (pointsPostcomp T.unop (σ i) y)), fun z ↦ ?_, fun y ↦ ?_⟩
     · induction z using BalancedTensorProduct.induction_on with
       | ht m x =>
-        have hx (i : Fin n) : (pointsModuleEquiv ρ T).symm (pointsHom T.unop (σ i)
-            (pointsHom T.unop (β.val m) (pointsModuleEquiv ρ T x))) = f i m • x := by
-          rw [AddEquiv.symm_apply_eq, pointsModuleEquiv_smul, ← pointsHom_comp, h.fac,
+        have hx (i : Fin n) : (pointsModuleEquiv ρ T).symm (pointsPostcomp T.unop (σ i)
+            (pointsPostcomp T.unop (β.val m) (pointsModuleEquiv ρ T x))) = f i m • x := by
+          rw [AddEquiv.symm_apply_eq, pointsModuleEquiv_smul, ← pointsPostcomp_comp, h.fac,
             BalancedHom.ofLinearForm_val_apply]
         simp only [tensorPoints_tmul, hx, ← BalancedTensorProduct.balance,
           ← BalancedTensorProduct.sum_tmul, hf]
       | ha x y hx hy =>
         simp only [map_add, BalancedTensorProduct.tmul_add, Finset.sum_add_distrib] at hx hy ⊢
         rw [hx, hy]
-    · simp only [map_sum, tensorPoints_tmul, AddEquiv.apply_symm_apply, ← pointsHom_comp]
-      rw [← sum_apply, ← map_sum, h.sum_desc_ofLinearForm_comp hf, pointsHom_id]
+    · simp only [map_sum, tensorPoints_tmul, AddEquiv.apply_symm_apply, ← pointsPostcomp_comp]
+      rw [← sum_apply, ← map_sum, h.sum_desc_ofLinearForm_comp hf, pointsPostcomp_id]
 
 /-- For a finite projective module, Serre tensors are the universal balanced maps. -/
 theorem isSerreTensor_iff_isUniversal : IsSerreTensor β ↔ β.IsUniversal :=
