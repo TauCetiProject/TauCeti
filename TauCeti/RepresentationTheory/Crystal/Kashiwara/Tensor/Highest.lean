@@ -44,7 +44,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 theorem tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing (hc : c.IsSeminormal)
     (hd : d.IsUpperSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).e i x = none ↔
       c.e i x.1 = none ∧ d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
-  rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff (hc.zero_le_φ i x.1) hd]
+  rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff (hc.zero_le_φ i x.1)
+    (hd.e_eq_none_iff i x.2).1]
   refine and_congr_right fun h => ?_
   rw [c.φ_eq_ε_add, (hc.e_eq_none_iff i _).1 h, zero_add]
 
