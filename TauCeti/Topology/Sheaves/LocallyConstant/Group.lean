@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 /-!
 # Locally constant group-valued functions
 
-For a quotient covering with discrete group, changes of local section take values
-in the sheaf of locally constant functions with values in the group. No commutativity
-or choice of topology on the group is needed.
+`TopCat.locallyConstantGrpSheaf` is the sheaf of locally constant functions with values
+in a group `G`, which need not be commutative. It is the multiplicative counterpart of
+`TopCat.locallyConstantAddCommGrpSheaf`.
 -/
 
 public section

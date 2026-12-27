@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying.Torsor
-import TauCeti.Analysis.Complex.RootsOfUnity.Circle
-public import TauCeti.Topology.Covering.Torsor
+public import TauCeti.Topology.Covering.Quotient.Torsor
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The power covering in the classifying stack on the circle
@@ -41,10 +42,9 @@ theorem exists_nontrivial_powerCover (n : ℕ) [Fact (1 < n)] :
   intro J G
   let hp := isQuotientCoveringMap_npow n
   have : Nontrivial (powMonoidHom (α := Circle) n).ker := by
-    exact Function.Injective.nontrivial
-      (f := fun j : ZMod n ↦ (⟨ZMod.toCircle j, ZMod.toCircle_pow_eq_one j⟩ :
-        (powMonoidHom (α := Circle) n).ker))
-      (fun _ _ h ↦ ZMod.injective_toCircle (congrArg Subtype.val h))
+    apply Finite.one_lt_card_iff_nontrivial.mp
+    rw [TauCeti.natCard_powMonoidHom_ker]
+    exact Fact.out
   exact classifying.exists_not_iso_trivial_of_mk_ne_one J G isTerminalTop
     hp.sectionTorsor hp.mk_sectionTorsor_ne_one
 
