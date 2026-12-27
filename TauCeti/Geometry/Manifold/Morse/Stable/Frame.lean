@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Derivative
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -973,8 +974,7 @@ theorem flow_log_eq_of_exp_smul_negativeCoord_eq (hf : IsMorse 𝓘(ℝ, E) f) {
   rw [add_sub_cancel] at h₁ he₁
   rw [add_sub_cancel] at h₂ he₂
   have hk : Real.exp (-(S + Real.log μ)) * μ = Real.exp (-S) := by
-    rw [neg_add, Real.exp_add, Real.exp_neg (Real.log μ), Real.exp_log hμ,
-      inv_mul_cancel_right₀ hμ.ne']
+    rw [add_comm, Real.exp_neg_log_add hμ, div_mul_cancel₀ _ hμ.ne']
   -- Both points are in the chart, with the same image, so they agree.
   have heq : hX.flow (-S) y₁ = hX.flow (-(S + Real.log μ)) y₂ := by
     refine φ.toChart.injOn h₁.1 h₂.1 ?_
