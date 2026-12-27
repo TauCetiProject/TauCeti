@@ -23,6 +23,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Algebra.Exact.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -189,10 +190,8 @@ theorem endMatrix_apply (b : Module.Basis ι R (ι → R)) (a : ι × ι) :
 @[simp] theorem endMatrix_repr_apply (b : Module.Basis ι R (ι → R))
     (M : Matrix ι ι R) (i j : ι) :
     b.endMatrix.repr M (i, j) = LinearMap.toMatrix b b M.mulVecLin i j := by
-  rw [endMatrix, Module.Basis.map_repr]
-  change b.end.repr M.mulVecLin (i, j) = _
-  rw [Module.Basis.end_repr_apply]
-  rfl
+  simp only [endMatrix, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
+    Matrix.toLin'_apply', Module.Basis.end_repr_apply, Matrix.stdBasis_repr_apply]
 
 /-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
 @[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis ι R (ι → R)) (i j : ι) :

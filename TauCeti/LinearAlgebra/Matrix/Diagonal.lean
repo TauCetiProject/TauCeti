@@ -14,6 +14,7 @@ import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -374,10 +375,8 @@ theorem toMatrix_mulVecLin_inv_eq_diagonal {K ι : Type*} [Semifield K] [Fintype
   intro i
   rw [Matrix.mulVecLin_apply, Pi.inv_apply]
   have h : d i • ((↑s⁻¹ : Matrix ι ι K) *ᵥ b i) = b i := by
-    rw [← Matrix.mulVec_smul, ← he i, Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
-  have hd : d i ≠ 0 := by
-    intro hz
-    exact b.ne_zero i (by simpa only [hz, zero_smul] using h.symm)
+    rw [← Matrix.mulVec_smul, ← he i, Matrix.GeneralLinearGroup.inv_mulVec_mulVec]
+  have hd := Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul (b.ne_zero i) (he i)
   exact ((inv_smul_eq_iff₀ hd).mpr h.symm).symm
 
 end Module.Basis
