@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.Convolution.Power
-public import TauCeti.Probability.Distributions.Geometric.Basic
 public import TauCeti.Probability.Distributions.NegativeBinomial.Basic
 import TauCeti.Probability.Distributions.Sums
 import TauCeti.Probability.Independence.ConvolutionPower
@@ -30,6 +28,7 @@ namespace TauCeti.Probability
 /-- The convolution powers of a geometric law of success probability `p ≠ 0` are negative binomial
 laws, including the empty sum at exponent zero. For `p = 0`, where the geometric law is totalized
 to the point mass at `0`, the negative binomial measure is `0` instead. -/
+@[simp]
 theorem geometricMeasure_convolutionPower {p : unitInterval} (hp : p ≠ 0) (n : ℕ) :
     (geometricMeasure p).convolutionPower n = negativeBinomialMeasure n p := by
   simpa using (Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) (geometricMeasure p)).symm.trans

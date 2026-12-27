@@ -23,8 +23,8 @@ Galton–Watson process, and of the duality principle.
 * Binomial offspring: `k P(T = k)` is a binomial mass.
 * The offspring law `δ₁`: the process never dies out and `T = ⊤`.
 * Geometric offspring and binary splitting: the total progeny with geometric offspring in terms of
-  binomial coefficients, and its agreement with the number of childless individuals of binary
-  splitting.
+  binomial coefficients, and the equality of its probabilities at `j + 1` with those of binary
+  splitting at `2 j + 1`.
 
 ## References
 
@@ -48,8 +48,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measur
 noncomputable def dualOffspringLaw : Measure ℕ :=
   (2⁻¹ : ℝ≥0∞) • dirac 0 + (4⁻¹ : ℝ≥0∞) • dirac 1 + (4⁻¹ : ℝ≥0∞) • dirac 2
 
+/-- The defining formula of `dualOffspringLaw`. -/
+theorem dualOffspringLaw_def : dualOffspringLaw =
+    (2⁻¹ : ℝ≥0∞) • dirac 0 + (4⁻¹ : ℝ≥0∞) • dirac 1 + (4⁻¹ : ℝ≥0∞) • dirac 2 := by
+  rw [dualOffspringLaw]
+
 instance : IsProbabilityMeasure dualOffspringLaw :=
-  ⟨by simp [dualOffspringLaw, add_assoc, ENNReal.inv_four_add_inv_four,
+  ⟨by simp [dualOffspringLaw_def, add_assoc, ENNReal.inv_four_add_inv_four,
     ENNReal.inv_two_add_inv_two]⟩
 
 /-- The masses of `offspringLaw`, multiplied by `4`. -/
@@ -111,13 +116,6 @@ example (h : IsGaltonWatson offspringLaw Z μ) :
     μ {ω | totalProgeny (fun n ↦ Z n ω) = (4 : ℕ)} = 7 * 4⁻¹ ^ 4 :=
   measure_totalProgeny_offspringLaw h (k := 4) (c := 7) (by norm_num) (by decide)
 
-/-- The extinction probability of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `1/2`. -/
-theorem extinctionProb_offspringLaw : offspringLaw.extinctionProb = 1 / 2 := by
-  refine (eq_extinctionProb_of_pgf_eq_self ?_ (by norm_num) (by norm_num) ?_).symm
-  · simp [offspringLaw_singleton, weight]
-  · rw [pgf_offspringLaw]
-    norm_num
-
 /-- **The dual of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `½ δ₀ + ¼ δ₁ + ¼ δ₂`.** The factor `q ^ (k - 1)` is
 `2`, `1` and `1/2` at `k = 0, 1, 2`. -/
 theorem cond_extinct_offspringLaw (h : IsGaltonWatson offspringLaw Z μ) :
@@ -125,8 +123,8 @@ theorem cond_extinct_offspringLaw (h : IsGaltonWatson offspringLaw Z μ) :
   refine h.cond_extinct (by norm_num [extinctionProb_offspringLaw]) fun k ↦ ?_
   rw [extinctionProb_offspringLaw]
   match k with
-  | 0 | 1 | 2 => norm_num [measureReal_def, offspringLaw_def, dualOffspringLaw]
-  | k + 3 => simp [measureReal_def, offspringLaw_def, dualOffspringLaw]
+  | 0 | 1 | 2 => norm_num [measureReal_def, offspringLaw_def, dualOffspringLaw_def]
+  | k + 3 => simp [measureReal_def, offspringLaw_def, dualOffspringLaw_def]
 
 /-! ### Other offspring laws -/
 
@@ -157,9 +155,9 @@ example {r : I} (hr : r ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ r)) Z �
   field_simp
   ring
 
-/-- The total progeny is `j + 1` with geometric offspring of success probability `1 - a` as often
-as it is `2 j + 1`, with `j + 1` childless individuals, for binary splitting with probability
-`a`. -/
+/-- The total progeny is `j + 1` with geometric offspring of success probability `1 - a` with the
+same probability as it is `2 j + 1` for binary splitting with probability `a`. Informally, a finite
+family tree with `2 j + 1` vertices, each with two children or none, has `j + 1` childless ones. -/
 example {Ω' : Type*} [MeasurableSpace Ω'] {Z' : ℕ → Ω' → ℕ} {μ' : Measure Ω'} {a : I}
     (ha : a ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ a)) Z μ)
     (h' : IsGaltonWatson (bernoulliMeasure 2 0 a) Z' μ') (j : ℕ) :
