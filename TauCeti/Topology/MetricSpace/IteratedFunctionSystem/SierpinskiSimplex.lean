@@ -16,7 +16,6 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Mid
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
@@ -170,7 +169,7 @@ private theorem semiconj_spanEmbed (i : ι) :
     exact (spanEmbed v i₀).toAffineMap.map_midpoint _ _
 
 /-- The attractor of the midpoint system on the complete vector span is sent by the embedding to
-an attractor of the midpoint system on `E`. -/
+an attractor of the midpoint system with vertices `v` on `P`. -/
 private theorem exists_isAttractor_spanVertex [Finite ι] :
     ∃ A, (midpointIFS (spanVertex v i₀)).IsAttractor A ∧
       (midpointIFS v).IsAttractor (spanEmbed v i₀ '' A) := by
