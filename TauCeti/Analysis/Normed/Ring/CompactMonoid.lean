@@ -99,9 +99,10 @@ theorem forall_norm_sub_one_lt_iff_of_generators (χ : G →* R) (hχ : Continuo
   refine ⟨fun h i ↦ h _, fun h g ↦ ?_⟩
   have hinv (x : G) (hx : ‖χ x - 1‖ < B) : ‖χ x⁻¹ - 1‖ < B := by
     have he := TauCeti.norm_one_add_mul_of_norm_lt_one (hx.trans_le hB') (χ x⁻¹ - 1)
-    rw [add_comm, sub_add_cancel, mul_sub, ← map_mul, mul_inv_cancel, map_one, mul_one,
-      norm_sub_rev] at he
-    exact he ▸ hx
+    simp only [add_comm 1 (χ x - 1), sub_add_cancel, mul_sub,
+      map_mul_eq_one χ (mul_inv_cancel x), mul_one] at he
+    rw [← he, norm_sub_rev]
+    exact hx
   let S : Subgroup G :=
     { carrier := {x | ‖χ x - 1‖ < B}
       one_mem' := by simpa using hB
