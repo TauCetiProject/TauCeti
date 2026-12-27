@@ -17,7 +17,6 @@ import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.FirstCohomology.Archime
 import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Hom
 import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 import TauCeti.GroupTheory.Index.DomRestrict
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
@@ -49,10 +48,10 @@ continuous homomorphisms `u → ℤ/2`. This is the kernel of `χ`, so `χ` iden
 * `TauCeti.KalethaGroup.ker_eq_range_nsmul_two`: if `Γ` has order two, the kernel of each
   nonzero homomorphism `u → ℤ/2` is `2u`.
 * `TauCeti.KalethaGroup.nonempty_H2_real_addEquiv`: `H²(Γ, u) ≃ ℤ/2` for `F = ℝ`.
-* `TauCeti.KalethaGroup.nonempty_H2_completion_addEquiv_of_isReal`: the same for the completion at a
-  real place.
-* `TauCeti.KalethaGroup.subsingleton_H2_completion_of_isComplex`: `H²(Γ, u) = 0` for the completion
-  at a complex place.
+* `NumberField.InfinitePlace.nonempty_H2_kalethaGroup_completion_addEquiv_of_isReal`:
+  the same for the completion at a real place.
+* `NumberField.InfinitePlace.subsingleton_H2_kalethaGroup_completion_of_isComplex`:
+  `H²(Γ, u) = 0` for the completion at a complex place.
 
 ## References
 
@@ -63,7 +62,7 @@ public section
 
 namespace TauCeti.KalethaGroup
 
-open ContCohomology NumberField
+open ContCohomology
 
 section OrderTwo
 
@@ -160,9 +159,8 @@ noncomputable def H2EquivZModTwo {σ : AbsoluteGaloisGroup F} (hσ : σ ≠ 1)
       fun h ↦ ⟨x, hx.trans h.symm⟩
   (explicitH2CyclicEquivOfSMulEqSelf _ _ σ (fun _ ↦ mem_zpowers_of_prime_card h2 hσ)
     (smul_eq_self_of_forall_smul_eq_neg (.inl h2) (smul_kummerCoeff_eq_neg h2))).trans <|
-    (QuotientAddGroup.quotientAddEquivOfEq
-      (by rw [h2]; exact (ker_eq_range_nsmul_two h2 h0).symm)).trans
-      (QuotientAddGroup.quotientKerEquivOfSurjective χ hsurj)
+    QuotientAddGroup.liftEquiv _ (φ := χ) hsurj
+      (by rw [h2]; exact (ker_eq_range_nsmul_two h2 h0).symm)
 
 /-- The isomorphism `H²(Γ, u) ≃ ℤ/2` sends the class of a cocycle `f` to
 `χ (f (1, σ) + f (σ, σ))`. -/
@@ -182,8 +180,7 @@ theorem H2EquivZModTwo_mk {σ : AbsoluteGaloisGroup F} (hσ : σ ≠ 1)
   rw [← Finset.sum_pair (f := fun x ↦
     (f : AbsoluteGaloisGroup F × AbsoluteGaloisGroup F → KalethaGroup F) (x, σ)) hσ.symm, ← huniv,
     H2EquivZModTwo, AddEquiv.trans_apply, explicitH2CyclicEquivOfSMulEqSelf_mk,
-    AddEquiv.trans_apply, QuotientAddGroup.quotientAddEquivOfEq_mk,
-    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
+    QuotientAddGroup.liftEquiv_mk]
 
 /-- **The second cohomology of `u` is `ℤ/2`** if the absolute Galois group has order two. -/
 theorem nonempty_H2_addEquiv_of_natCard_eq_two :
@@ -202,17 +199,23 @@ theorem nonempty_H2_real_addEquiv :
     Nonempty (H2 (AbsoluteGaloisGroup ℝ) (KalethaGroup ℝ) ≃+ ZMod 2) :=
   nonempty_H2_addEquiv_of_natCard_eq_two natCard_absoluteGaloisGroup_real
 
+end TauCeti.KalethaGroup
+
+namespace NumberField.InfinitePlace
+
+open TauCeti TauCeti.ContCohomology
+
 variable {K : Type*} [Field K] (w : InfinitePlace K)
 
 /-- **The second cohomology of `u` over the completion at a real place is `ℤ/2`.** -/
-theorem nonempty_H2_completion_addEquiv_of_isReal (hw : w.IsReal) :
+theorem nonempty_H2_kalethaGroup_completion_addEquiv_of_isReal (hw : w.IsReal) :
     Nonempty (H2 (AbsoluteGaloisGroup w.Completion) (KalethaGroup w.Completion) ≃+ ZMod 2) :=
-  nonempty_H2_addEquiv_of_natCard_eq_two (w.natCard_absoluteGaloisGroup_of_isReal hw)
+  KalethaGroup.nonempty_H2_addEquiv_of_natCard_eq_two (w.natCard_absoluteGaloisGroup_of_isReal hw)
 
 /-- **The second cohomology of `u` over the completion at a complex place vanishes.** -/
-theorem subsingleton_H2_completion_of_isComplex (hw : w.IsComplex) :
+theorem subsingleton_H2_kalethaGroup_completion_of_isComplex (hw : w.IsComplex) :
     Subsingleton (H2 (AbsoluteGaloisGroup w.Completion) (KalethaGroup w.Completion)) := by
   have := ClassFieldTheory.subsingleton_absoluteGaloisGroup_of_isComplex w hw
   exact subsingleton_H2_of_subsingleton _ _
 
-end TauCeti.KalethaGroup
+end NumberField.InfinitePlace

@@ -54,8 +54,7 @@ theorem smul_kummerCoeff_eq_neg_of_isOfFinOrder [NeZero n] {g : AbsoluteGaloisGr
     (absoluteGaloisGroupRestrictEquiv F).symm.injective (h.trans (map_one _).symm)
   let u : (SeparableClosure F)ˣ := (y.toMul : rootsOfUnity n (SeparableClosure F))
   have hz : ((u : SeparableClosure F) : AlgebraicClosure F) ^ n = 1 := by
-    have hu : (u : SeparableClosure F) ^ n = 1 := by
-      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity n u).mp y.toMul.property, Units.val_one]
+    have hu : (u : SeparableClosure F) ^ n = 1 := (mem_rootsOfUnity' n u).mp y.toMul.property
     exact_mod_cast hu
   have hinv := RealClosure.apply_eq_inv_of_pow_eq_one hσ hσ1 (NeZero.ne n) hz
   rw [absoluteGaloisGroupRestrictEquiv_symm_apply_coe] at hinv

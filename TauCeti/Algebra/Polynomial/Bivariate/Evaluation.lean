@@ -42,6 +42,30 @@ theorem map_aevalAeval_eq_aevalAeval_map {R S A B : Type*}
     simpa using (DFunLike.congr_fun h x).symm
   · simp
 
+/-- Specializing the first variable at `x` and then mapping coefficients along a commuting square of
+coefficient maps agrees with specializing the image polynomial at the image point. -/
+theorem map_map_aeval_eq_map_aeval_map_mapRingHom {R S A B : Type*}
+    [CommSemiring R] [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra S B]
+    {φ : R →+* S} (ψ : A →+* B) (h : (algebraMap S B).comp φ = ψ.comp (algebraMap R A))
+    (x : A) (P : R[X][Y]) :
+    (P.map (aeval x).toRingHom).map ψ =
+      (P.map (mapRingHom φ)).map (aeval (ψ x)).toRingHom := by
+  rw [Polynomial.map_map, Polynomial.map_map]
+  congr 1
+  apply Polynomial.ringHom_ext
+  · intro r
+    simpa using (DFunLike.congr_fun h r).symm
+  · simp
+
+/-- Specializing the first variable at a function `f` and then evaluating the coefficients at a
+point `y` is the same as specializing the first variable at `f y`. -/
+theorem map_evalRingHom_map_aeval {α R : Type*} [CommSemiring R] (f : α → R) (y : α) (P : R[X][Y]) :
+    (P.map (aeval f).toRingHom).map (Pi.evalRingHom (fun _ ↦ R) y) =
+      P.map (evalRingHom (f y)) := by
+  rw [Polynomial.map_map]
+  congr 1
+  ext <;> simp
+
 /-- Mapping coefficients preserves evaluation when the two coefficient maps into the target
 agree. -/
 theorem aevalAeval_map_of_comp_eq {R S A : Type*} [CommSemiring R] [CommSemiring S]

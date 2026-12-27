@@ -364,17 +364,19 @@ noncomputable def explicitH2CyclicEquivOfSMulEqSelf (G' : Type u) [Group G'] [To
     [IsTopologicalAddGroup M'] [DistribMulAction G' M'] [ContinuousSMul G' M'] (g' : G')
     (hg' : ∀ x : G', x ∈ Subgroup.zpowers g') (h : ∀ (x : G') (m : M'), x • m = m) :
     H2 G' M' ≃+ M' ⧸ (nsmulAddMonoidHom (α := M') (Nat.card G')).range :=
+  let e : H0 G' M' ≃+ M' :=
+    (AddEquiv.addSubgroupCongr ((AddSubgroup.eq_top_iff' _).2 fun m x ↦ h x m)).trans
+      AddSubgroup.topEquiv
   (explicitH2CyclicEquiv G' M' g' hg').trans <|
-    QuotientAddGroup.congr _ _
-      ((AddEquiv.addSubgroupCongr ((AddSubgroup.eq_top_iff' _).2 fun m x ↦ h x m)).trans
-        AddSubgroup.topEquiv) <| by
-      ext m
-      simp only [AddSubgroup.mem_map, AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mem_range]
-      constructor
-      · rintro ⟨x, ⟨a, ha⟩, rfl⟩
-        exact ⟨a, by simpa [h] using ha⟩
-      · rintro ⟨a, rfl⟩
-        exact ⟨⟨Nat.card G' • a, fun x ↦ h x _⟩, ⟨a, by simp [h]⟩, rfl⟩
+    QuotientAddGroup.congr _ _ e <| by
+      have he : (e : H0 G' M' →+ M') = (H0 G' M').subtype := by
+        ext m
+        simp [e]
+      have hle : (groupNorm G' M').range ≤ H0 G' M' := fun m _ x ↦ h x m
+      have hn : groupNorm G' M' = nsmulAddMonoidHom (α := M') (Nat.card G') := by
+        ext m
+        simp [h]
+      rw [he, AddSubgroup.map_addSubgroupOf_eq_of_le hle, hn]
 
 /-- For a trivial action the cyclic `H²` equivalence sends a cocycle class to the class of the sum
 of its values `f (x, g)` over the first variable. -/

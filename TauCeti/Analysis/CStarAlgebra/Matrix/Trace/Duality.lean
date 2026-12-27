@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 
 /-!
@@ -56,8 +57,8 @@ theorem trace_star_mul_star {n A : Type*} [Fintype n] [CommSemiring A] [StarRing
     (x y : CStarMatrix n n A) :
     Matrix.trace (ofMatrix.symm (star x * star y)) =
       star (Matrix.trace (ofMatrix.symm (x * y))) := by
-  rw [ofMatrix_symm_mul, ofMatrix_symm_star, ofMatrix_symm_star, ← Matrix.conjTranspose_mul,
-    Matrix.trace_conjTranspose, Matrix.trace_mul_comm, ofMatrix_symm_mul]
+  rw [ofMatrix_symm_mul, ofMatrix_symm_star, ofMatrix_symm_star,
+    Matrix.trace_conjTranspose_mul_conjTranspose, ofMatrix_symm_mul]
 
 /-- Adjoint invariance of the trace-pairing norm for finite families in `CStarMatrix n n A`. -/
 theorem norm_sum_trace_star_mul_star {ι n A : Type*} [Fintype ι] [Fintype n] [NormedCommRing A]
