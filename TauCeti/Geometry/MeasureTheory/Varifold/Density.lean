@@ -146,9 +146,10 @@ private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s 
     ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s =
       ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) /
         TauCeti.unitBallVolume k := by
-  have h := Measure.ofReal_mul_densityRatio_eq (k := k) (exp_pos (Λ * s)).le hs
-    (by rw [eball_ofReal]; exact weight_ball_ne_top hsW)
-  rwa [eball_ofReal, measureReal_def, ← zpow_natCast, ← zpow_neg] at h
+  have hball : eball x (ENNReal.ofReal s) = ball x s := Metric.eball_ofReal
+  have h := Measure.ofReal_mul_densityRatio_eq (μ := weight V) (k := k) (x := x)
+    (exp_pos (Λ * s)).le hs (by rw [hball]; exact weight_ball_ne_top hsW)
+  rwa [hball, measureReal_def, ← zpow_natCast, ← zpow_neg] at h
 
 /-! ### Monotonicity of the mass ratio -/
 
