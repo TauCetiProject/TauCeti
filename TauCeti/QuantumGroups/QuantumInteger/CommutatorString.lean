@@ -587,9 +587,15 @@ theorem qCommString_qCommString {q : K} (a : ℤ) (z w : A) {t r : ℕ}
       have h2 := mul_qCommString_sub (a := a) z w (r := t + r) h
       have ih' := ih (quantumFactorial_ne_zero_of_le (Nat.le_succ _) h)
       have hexp : a + 2 * (t : ℤ) + 2 * r = a + 2 * ((t + r : ℕ) : ℤ) := by push_cast; ring
-      rw [quantumFactorial_succ, mul_right_comm, mul_smul, ← h1, smul_sub, ← mul_smul_comm,
-        smul_comm _ (q ^ _), ← smul_mul_assoc, ih', hexp, ← add_assoc, quantumFactorial_succ,
-        mul_smul, ← h2, smul_sub, mul_smul_comm, smul_mul_assoc, smul_comm _ (q ^ _)]
+      -- the induction hypothesis multiplied by `z` on the left and on the right
+      have hl := congrArg (z * ·) ih'
+      have hr' := congrArg (· * z) ih'
+      simp only [mul_smul_comm, smul_mul_assoc] at hl hr'
+      rw [hexp] at h1
+      rw [← add_assoc, quantumFactorial_succ, quantumFactorial_succ]
+      linear_combination (norm := module)
+        -(quantumFactorial q r * quantumFactorial q t) • h1 + quantumFactorial q (t + r) • h2 +
+          hl - q ^ (a + 2 * ((t + r : ℕ) : ℤ)) • hr'
   have hr := quantumFactorial_ne_zero_of_le (Nat.le_add_left r t) h
   have ht := quantumFactorial_ne_zero_of_le (Nat.le_add_right t r) h
   have hb := quantumBinomial_mul_quantumFactorial_mul_quantumFactorial q (Nat.le_add_left r t)

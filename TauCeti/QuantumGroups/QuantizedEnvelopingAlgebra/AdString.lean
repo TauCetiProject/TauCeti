@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
-public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QCommString
@@ -98,21 +97,6 @@ theorem adStringF_def (i j : ι) (r : ℕ) :
   simp [adStringE_def, adStringF_def]
 
 variable {D q}
-
-/-- If `w` has degree `c`, then the term of length `r` of its string under `Eᵢ` has degree
-`c + r αᵢ`. -/
-theorem qCommString_e_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
-    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
-    qCommString p a (e D q i) w r ∈ gradedPiece D q (c + r • Finsupp.single i 1) :=
-  qCommString_mem_graded (e_mem_gradedPiece i) hw p a r
-
-/-- If `w` has degree `c`, then the term of length `r` of its string under `Fᵢ` has degree
-`c - r αᵢ`. -/
-theorem qCommString_f_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
-    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
-    qCommString p a (f D q i) w r ∈ gradedPiece D q (c - r • Finsupp.single i 1) := by
-  rw [sub_eq_add_neg, ← smul_neg]
-  exact qCommString_mem_graded (f_mem_gradedPiece i) hw p a r
 
 theorem adStringE_mem_gradedPiece (i j : ι) (r : ℕ) :
     adStringE D q i j r ∈
