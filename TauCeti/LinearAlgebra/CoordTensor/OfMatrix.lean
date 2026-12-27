@@ -153,8 +153,8 @@ private theorem coeff_ofMatrix_mul_mul [CommSemiring K] {m' n' : ℕ}
   funext x
   simp only [mulVec, dotProduct]
   rw [← (ofMatrixIndexEquiv hab M).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [kroneckerPi_apply, Fintype.prod_eq_mul ⟨a, by simp⟩ ⟨b, by simp⟩
-    (Subtype.coe_ne_coe.1 hab) fun s hs =>
+  simp only [coeff_ofMatrix_ofMatrixIndexEquiv_symm, kroneckerPi_apply,
+    Fintype.prod_eq_mul ⟨a, by simp⟩ ⟨b, by simp⟩ (Subtype.coe_ne_coe.1 hab) fun s hs =>
       absurd (Finset.eq_or_eq_of_mem_pair s) (not_or.2 hs)]
   simp only [coeff_ofMatrix, ofMatrixIndexEquiv_symm_apply_left,
     ofMatrixIndexEquiv_symm_apply_right, factor, Matrix.mul_apply, Finset.sum_mul, ↓reduceDIte,
@@ -201,7 +201,9 @@ theorem isIntegralRestriction_ofMatrix_mul_mul {v : AbsoluteValue K ℝ}
     coeff_ofMatrix_mul_mul hab A M B⟩
   unfold factor
   split_ifs
-  · exact hA _ _
-  · exact hB _ _
+  · rw [submatrix_apply]
+    exact hA _ _
+  · rw [submatrix_apply, transpose_apply]
+    exact hB _ _
 
 end TauCeti.CoordTensor

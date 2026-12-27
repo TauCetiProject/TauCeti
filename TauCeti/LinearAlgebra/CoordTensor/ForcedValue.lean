@@ -78,8 +78,9 @@ theorem IsFlexiblePrice.apply_ofMatrix_mul_mul (hF : IsFlexiblePrice v F) {a b :
         (GeneralLinearGroup.map (v.valuationSubring hF.nonarchimedean).subtype V).val)) =
       F {a, b} (ofMatrix hab M) := by
   have hO {k : ℕ} (g : GL (Fin k) (v.valuationSubring hF.nonarchimedean)) (i j : Fin k) :
-      v ((GeneralLinearGroup.map (v.valuationSubring hF.nonarchimedean).subtype g).val i j) ≤ 1 :=
-    (v.mem_valuationSubring_iff hF.nonarchimedean).1 (g i j).property
+      v ((GeneralLinearGroup.map (v.valuationSubring hF.nonarchimedean).subtype g).val i j) ≤ 1 := by
+    rw [GeneralLinearGroup.map_apply]
+    exact (v.mem_valuationSubring_iff hF.nonarchimedean).1 (g i j).property
   refine le_antisymm (hF.mono _ _ _ (isIntegralRestriction_ofMatrix_mul_mul hab (hO U) (hO V) M)) ?_
   have hM : (GeneralLinearGroup.map (v.valuationSubring hF.nonarchimedean).subtype U⁻¹).val *
       ((GeneralLinearGroup.map (v.valuationSubring hF.nonarchimedean).subtype U).val * M *
