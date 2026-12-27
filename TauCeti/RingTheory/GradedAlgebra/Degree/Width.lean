@@ -436,8 +436,8 @@ theorem maxDeg_mul_of_mul_ne_zero {x y : A} (h : maxHomogPart 𝒜 x * maxHomogP
   have hxy : x * y ≠ 0 := fun h0 ↦ hcomp (by simp [h0])
   exact (maxDeg_eq_iff 𝒜 hxy).mpr ⟨hcomp, fun _ hk ↦ coe_decompose_mul_eq_zero_of_gt 𝒜 hk⟩
 
-/-- For nonzero `x` in a reduced graded ring, the least degree and the least homogeneous part of
-`x ^ n` are computed together. -/
+/-- For nonzero `x` in a reduced graded ring, `x ^ n` has least degree `n • minDeg 𝒜 x` and least
+homogeneous part `minHomogPart 𝒜 x ^ n`. -/
 private theorem minDeg_and_minHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx : x ≠ 0) (n : ℕ) :
     minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x ∧ minHomogPart 𝒜 (x ^ n) = minHomogPart 𝒜 x ^ n := by
   induction n with
@@ -451,8 +451,8 @@ private theorem minDeg_and_minHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx
     rw [pow_succ', minHomogPart, hdeg, coe_decompose_mul_minDeg_add 𝒜 hx (pow_ne_zero n hx), ih.2,
       ← pow_succ']
 
-/-- For nonzero `x` in a reduced graded ring, the greatest degree and the greatest homogeneous part
-of `x ^ n` are computed together. -/
+/-- For nonzero `x` in a reduced graded ring, `x ^ n` has greatest degree `n • maxDeg 𝒜 x` and
+greatest homogeneous part `maxHomogPart 𝒜 x ^ n`. -/
 private theorem maxDeg_and_maxHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx : x ≠ 0) (n : ℕ) :
     maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x ∧ maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n := by
   induction n with
@@ -466,6 +466,8 @@ private theorem maxDeg_and_maxHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx
     rw [pow_succ', maxHomogPart, hdeg, coe_decompose_mul_maxDeg_add 𝒜 hx (pow_ne_zero n hx), ih.2,
       ← pow_succ']
 
+/-- In a reduced graded ring, the least homogeneous part of `x ^ n` is the `n`-th power of that of
+`x` (including `x = 0`). -/
 @[simp]
 theorem minHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
     minHomogPart 𝒜 (x ^ n) = minHomogPart 𝒜 x ^ n := by
@@ -473,6 +475,8 @@ theorem minHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
   · cases n <;> simp [hx]
   exact (minDeg_and_minHomogPart_pow_of_ne_zero 𝒜 hx n).2
 
+/-- In a reduced graded ring, the greatest homogeneous part of `x ^ n` is the `n`-th power of that
+of `x` (including `x = 0`). -/
 @[simp]
 theorem maxHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
     maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n := by
@@ -480,12 +484,16 @@ theorem maxHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
   · cases n <;> simp [hx]
   exact (maxDeg_and_maxHomogPart_pow_of_ne_zero 𝒜 hx n).2
 
+/-- In a reduced graded ring, the least degree of `x ^ n` is `n` times that of `x` (including
+`x = 0`). -/
 @[simp]
 theorem minDeg_pow [IsReduced A] (x : A) (n : ℕ) : minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x := by
   by_cases hx : x = 0
   · cases n <;> simp [hx]
   exact (minDeg_and_minHomogPart_pow_of_ne_zero 𝒜 hx n).1
 
+/-- In a reduced graded ring, the greatest degree of `x ^ n` is `n` times that of `x` (including
+`x = 0`). -/
 @[simp]
 theorem maxDeg_pow [IsReduced A] (x : A) (n : ℕ) : maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x := by
   by_cases hx : x = 0
@@ -708,6 +716,8 @@ theorem degWidth_mul_of_isUnit_of_mem_right [IsOrderedAddMonoid ι] {u : A} {d :
     simpa [maxHomogPart_of_mem 𝒜 hud] using mt hu.mul_left_eq_zero.mp (maxHomogPart_ne_zero 𝒜 hx)
   rw [degWidth, hmax, hmin, add_sub_add_right_eq_sub, ← degWidth]
 
+/-- In a reduced graded ring, the degree width of `x ^ n` is `n` times that of `x` (including
+`x = 0`). -/
 @[simp]
 theorem degWidth_pow [IsOrderedAddMonoid ι] [IsReduced A] (x : A) (n : ℕ) :
     degWidth 𝒜 (x ^ n) = n • degWidth 𝒜 x := by
