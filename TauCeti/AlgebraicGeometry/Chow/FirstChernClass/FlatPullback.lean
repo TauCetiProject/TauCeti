@@ -142,13 +142,7 @@ private lemma pullback_cartierIntersection_single [DecidableEq Y] (f : X ⟶ Y) 
       fun ξ hξ ↦ ?_
   have := (pullback.snd f ι).isDominant_subschemeι_vanishingIdeal_closure_singleton_comp
     (Flat.generalizingMap _) hξ
-  -- The generic points of `X ×_Y V` lie over the generic point of `V`, which maps to `w`.
-  refine pullbackCartierFamily_eq_pullback _ E ?_ _ ?_
-  · rw [pullback.condition, Scheme.Hom.comp_apply,
-      (Flat.generalizingMap _).apply_eq_genericPoint_of_mem_genericPoints
-        (pullback.snd f ι).continuous hξ,
-      subschemeι_genericPoint_vanishingIdeal_closure_singleton]
-  · rw [Category.assoc, pullback.condition]
+  exact pullbackCartierFamily_eq_pullback _ E _ (by rw [Category.assoc, pullback.condition])
 
 /-- **Flat pullback of an intersection with Cartier divisors** (Fulton, *Intersection Theory*,
 Proposition 2.3 (d)). For `f : X ⟶ Y` flat of pure relative dimension `n` between schemes locally
@@ -161,45 +155,35 @@ theorem pullback_cartierIntersection (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of
     AlgebraicCycle.pullback f (cartierIntersection E α) =
       cartierIntersection (pullbackCartierFamily f E) (AlgebraicCycle.pullback f α) := by
   classical
-  let L := (AlgebraicCycle.pullback f).comp (cartierIntersection E)
-  let R := (cartierIntersection (pullbackCartierFamily f E)).comp
-    (AlgebraicCycle.pullback (R := ℤ) f)
   -- The two sides agree on finitely supported cycles.
-  have hLR : L.comp Function.locallyFinsupp.ofFinsupp =
-      R.comp Function.locallyFinsupp.ofFinsupp := by
-    refine Finsupp.addHom_ext fun w c ↦ ?_
-    have hs : Function.locallyFinsupp.ofFinsupp (Finsupp.single w c) =
-        c • Function.locallyFinsuppWithin.single w 1 := by
+  have hfin (β : AlgebraicCycle Y ℤ) (hβ : β.support.Finite) :
+      AlgebraicCycle.pullback f (cartierIntersection E β) =
+        cartierIntersection (pullbackCartierFamily f E) (AlgebraicCycle.pullback f β) := by
+    rw [← Function.locallyFinsuppWithin.sum_apply_smul_single_eq_self_on_univ hβ, map_sum,
+      map_sum, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    have hs : Function.locallyFinsuppWithin.single w (β w) =
+        β w • Function.locallyFinsuppWithin.single w 1 := by
       ext x
-      simp [Finsupp.single_apply, Pi.single_apply]
-    simp only [AddMonoidHom.comp_apply, hs, map_zsmul, L, R,
+      simp [Pi.single_apply]
+    rw [hs, map_zsmul, map_zsmul, map_zsmul, map_zsmul,
       pullback_cartierIntersection_single κ E f n w]
   ext x
   -- Both coefficients at `x` only involve the finitely many points of `α` specializing to `f x`.
   let β := Function.locallyFinsupp.indicator α {w | w ⤳ f x}
-  have hfin : (Function.support β).Finite :=
-    Function.locallyFinsupp.finite_support_indicator_setOf_specializes α (f x)
-  have hβ : β = Function.locallyFinsupp.ofFinsupp (Finsupp.ofSupportFinite β hfin) := by
-    ext
-    rw [Function.locallyFinsupp.ofFinsupp_apply, Finsupp.ofSupportFinite_coe]
-  have hL : L α x = L β x := by
-    simp only [L, AddMonoidHom.comp_apply, AlgebraicCycle.pullback_apply, β,
-      cartierIntersection_indicator_specializes_apply]
-  have hR : R α x = R β x := by
-    simp only [R, AddMonoidHom.comp_apply]
-    rw [← cartierIntersection_indicator_specializes_apply _ (AlgebraicCycle.pullback f α),
-      ← cartierIntersection_indicator_specializes_apply _ (AlgebraicCycle.pullback f β)]
-    congr 2
+  have hR : Function.locallyFinsupp.indicator (AlgebraicCycle.pullback f α) {v | v ⤳ x} =
+      Function.locallyFinsupp.indicator (AlgebraicCycle.pullback f β) {v | v ⤳ x} := by
     ext v
     rw [Function.locallyFinsupp.indicator_apply, Function.locallyFinsupp.indicator_apply]
-    by_cases hv : v ∈ {v | v ⤳ x}
-    · rw [Set.indicator_of_mem hv, Set.indicator_of_mem hv, AlgebraicCycle.pullback_apply,
-        AlgebraicCycle.pullback_apply, Function.locallyFinsupp.indicator_apply,
-        Set.indicator_of_mem (Specializes.map hv f.continuous)]
-    · rw [Set.indicator_of_notMem hv, Set.indicator_of_notMem hv]
-  have h : L α x = R α x := by
-    rw [hL, hR, hβ, ← AddMonoidHom.comp_apply L, hLR, AddMonoidHom.comp_apply]
-  simpa only [L, R, AddMonoidHom.comp_apply] using h
+    refine congrFun (Set.indicator_congr fun v hv ↦ ?_) v
+    rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply,
+      Function.locallyFinsupp.indicator_apply,
+      Set.indicator_of_mem (Specializes.map hv f.continuous)]
+  rw [AlgebraicCycle.pullback_apply, ← cartierIntersection_indicator_specializes_apply E α,
+    ← AlgebraicCycle.pullback_apply, hfin β
+      (Function.locallyFinsupp.finite_support_indicator_setOf_specializes α (f x)),
+    ← cartierIntersection_indicator_specializes_apply _ (AlgebraicCycle.pullback f α), hR,
+    cartierIntersection_indicator_specializes_apply]
 
 /-- **Flat pullback of the first Chern class** (Fulton, *Intersection Theory*, Proposition 2.5 (d);
 [Stacks, Section 42.25](https://stacks.math.columbia.edu/tag/02SN)):
