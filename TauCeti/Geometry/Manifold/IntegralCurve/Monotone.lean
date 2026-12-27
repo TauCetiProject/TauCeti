@@ -38,7 +38,7 @@ straightening `v` to a constant field, its integral curves are straight lines. I
 that time.
 
 If `df(v) > 0` along an integral curve away from the zeros of the field, the curve cannot converge
-to the same point in both directions of time unless it is constant.
+in both directions of time to the same point `p`, with `f` continuous at `p`, unless it is constant.
 
 On a boundaryless manifold modelled on a Banach space, local integral curves of a `C¹` field pass
 through every point, so a function differentiable at a point, and keeping its value there along
@@ -65,8 +65,8 @@ field pointing out of a domain `{f ≤ c}` along its boundary are shown never to
   `C¹` at its zeros on `γ`, `df(v) < 0` elsewhere on `γ`, and the field does not vanish at some
   point of `γ`.
 * `IsMIntegralCurve.apply_eq_of_tendsto_atTop_of_tendsto_atBot`: when `df(v) > 0` along `γ` away
-  from the zeros of the field and `γ` converges to the same point forward and backward in time, `γ`
-  is constant.
+  from the zeros of the field, `γ` converges to the same point forward and backward in time, and `f`
+  is continuous at that point, `γ` is constant.
 * `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
   convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space

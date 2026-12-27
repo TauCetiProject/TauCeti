@@ -96,7 +96,7 @@ theorem apply_exp_smul_apply_exp_smul (h : ω.IsLinearLiouvilleField A) (t : ℝ
   let w₀ : TangentSpace 𝓘(ℝ, V) (0 : V) := w
   have hvw := congr($hscale ![v₀, w₀])
   rw [mpullback_apply_pair, ← SmoothBundleForm.eval₂_apply,
-    eval₂_constSmooth_mfderiv_continuousLinearMap] at hvw
+    eval₂_constSmooth_mfderiv_continuousLinearMap, smul_apply, smul_eq_mul] at hvw
   exact hvw.trans (congrArg (Real.exp t * ·) (ω.constSmooth_val_apply_pair 0 v w))
 
 /-- The flow of a linear Liouville field moves across `ω` as `ω (exp (t • A) v) w =

@@ -13,7 +13,6 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -58,35 +57,15 @@ theorem isWeinsteinHandleAt (h : ω.IsLinearLiouvilleField A) (hA : A.HasLyapuno
     ContinuousLinearMap.exists_pos_forall_mul_norm_le_norm_apply_of_forall_le_inner hS hc hcS
   have hSinv : S.IsInvertible := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
     rfl).2 (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric hS hα hgap).injective
+  obtain ⟨δ, hδ, hle⟩ := hS.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two hc hcS
+    (Z := fun x ↦ A x) fun _ ↦ NormedSpace.fromTangentSpace_apply _ _
   refine ⟨ω.isNondegenerate_constSmooth, h.mextDeriv_linearPrimitive,
     ω.constSmooth_interior_continuousLinearMap A, fun x ↦ ⟪S x, x⟫_ℝ / 2,
     ((S.contDiff.inner ℝ contDiff_id).div_const 2).contMDiff.contMDiffAt,
     isManifoldNondegenerateCriticalPoint_modelSpace_iff.2
       (hS.isNondegenerateCriticalPoint_inner_apply_self_div_two hSinv), ?_,
-    c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1), by positivity, .of_forall fun x ↦ ?_⟩
-  · rw [manifoldMorseIndex_modelSpace, hS.morseIndex_inner_apply_self_div_two,
-      ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hS hc hcS]
-  have hd (v : TangentSpace 𝓘(ℝ, E) x) :
-      mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x v = ⟪S x, v⟫_ℝ := by
-    rw [mvfderiv_eq_fderiv_apply, (hS.hasGradientAt_inner_apply_self_div_two x).hasFDerivAt.fderiv]
-    exact InnerProductSpace.toDual_apply_apply ..
-  let Z : TangentSpace 𝓘(ℝ, E) x := A x
-  have hZ : ‖Z‖ ≤ ‖A‖ * ‖x‖ := by
-    rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
-    exact A.le_opNorm x
-  have hφ : ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x‖ ≤ ‖S‖ * ‖x‖ := by
-    rw [← Manifold.norm_mgradient_eq_norm_mvfderiv,
-      Manifold.norm_mgradient_eq_norm_gradient_of_eq rfl, hS.gradient_inner_apply_self_div_two]
-    exact S.le_opNorm x
-  calc c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) *
-        (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x‖ ^ 2)
-      ≤ c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) * ((‖A‖ * ‖x‖) ^ 2 + (‖S‖ * ‖x‖) ^ 2) := by gcongr
-    _ = c * ‖x‖ ^ 2 * ((‖A‖ ^ 2 + ‖S‖ ^ 2) / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1)) := by ring
-    _ ≤ c * ‖x‖ ^ 2 := by
-      refine mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 ?_)
-      linarith
-    _ ≤ ⟪S (A x), x⟫_ℝ := hcS x
-    _ = mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x Z := by
-      rw [hd, hS.apply_clm, real_inner_comm]
+    δ, hδ, .of_forall hle⟩
+  rw [manifoldMorseIndex_modelSpace, hS.morseIndex_inner_apply_self_div_two,
+    ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hS hc hcS]
 
 end TauCeti.SymplecticForm.IsLinearLiouvilleField
