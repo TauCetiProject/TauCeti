@@ -27,7 +27,7 @@ noncomputable section
 
 namespace HolomorphicWeakVectorForm
 
-variable {d : ℕ} {data : NormalizedCuspData d} {k : ℤ}
+variable {d : ℕ} {data : RealCuspExpansionData d} {k : ℤ}
 private theorem exp_mul_height (a y : ℝ) :
     Real.exp (a * y) = Real.exp a * Real.exp (a * (y - 1)) := by
   rw [← Real.exp_add]
@@ -86,7 +86,7 @@ theorem exists_cuspBasis_apply_isBigO_exp (F : HolomorphicWeakVectorForm data k)
   refine ⟨-2 * Real.pi * e, F.cuspBasis_apply_isBigO_exp_of_le_exponent i e ?_⟩
   intro n hn
   have hlow : (data.lower i : ℝ) ≤ n := by exact_mod_cast F.lower_le_of_coeff_ne_zero hn
-  simp only [e, NormalizedCuspData.exponent_def]
+  simp only [e, RealCuspExpansionData.exponent_def]
   linarith
 
 /-- If the exponents of all nonzero coefficients are at least `C`, every value-span coordinate
@@ -128,12 +128,12 @@ theorem exists_scalarCoordinate_isBigO_exp (F : HolomorphicWeakVectorForm data k
     Finset.single_le_sum (fun t _ ↦ abs_nonneg (data.exponent t (data.lower t))) (Finset.mem_univ i)
   have he : -B ≤ data.exponent i (data.lower i) := by
     linarith [neg_abs_le (data.exponent i (data.lower i))]
-  simp only [NormalizedCuspData.exponent_def] at he ⊢
+  simp only [RealCuspExpansionData.exponent_def] at he ⊢
   linarith
 
 /-- The modular Wronskian of the actual value-span coordinates has weight `s (k + s - 1)`, where
 `s` is the effective rank, and transforms by the determinant character. -/
-theorem modularWronskian_scalarCoordinate_slash {d : ℕ} {data : NormalizedCuspData d} {k : ℤ}
+theorem modularWronskian_scalarCoordinate_slash {d : ℕ} {data : RealCuspExpansionData d} {k : ℤ}
     (F : HolomorphicWeakVectorForm data k) (γ : SL(2, ℤ)) :
     modularWronskian k F.scalarCoordinate ∣[(F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)] γ =
       fun τ ↦ (F.determinantCharacter γ : ℂ) * modularWronskian k F.scalarCoordinate τ := by

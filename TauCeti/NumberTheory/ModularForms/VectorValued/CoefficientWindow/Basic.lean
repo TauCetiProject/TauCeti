@@ -18,8 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 # Finite coefficient windows for weak vector-valued modular forms
 
 We bundle holomorphic weak vector-valued forms with a normally convergent shifted cusp
-expansion. The cusp data choose a basis that diagonalizes translation with unit-modulus
-eigenvalues, expressed by real shifts in `[0, 1)`. We prove uniqueness of the coefficients,
+expansion. The cusp data choose an invertible basis and arbitrary real shifts. Covariance and
+cusp reconstruction are supplied by the forms. We prove uniqueness of the coefficients,
 construct scalar coordinates on the span of the form's values, and define the finite
 coefficient window and its linear map. The Wronskian bound using these coordinates is based
 on the argument of Gannon and Mason cited in the accompanying Sturm module.
@@ -32,25 +32,19 @@ open scoped BigOperators Manifold MatrixGroups
 namespace TauCeti
 
 noncomputable section
-/-- Diagonal cusp coordinates, normalized shifts, and component lower cutoffs. -/
-structure NormalizedCuspData (d : ℕ) where
+/-- Cusp coordinates, arbitrary real shifts, and component lower cutoffs. -/
+structure RealCuspExpansionData (d : ℕ) where
   /-- The complex representation of the full modular group. -/
   ρ : Representation ℂ SL(2, ℤ) (Fin d → ℂ)
   /-- The fixed invertible cusp basis. -/
   cuspBasis : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)
-  /-- The normalized real shift of each component. -/
+  /-- The real shift of each component. -/
   shift : Fin d → ℝ
-  shift_nonneg : ∀ i, 0 ≤ shift i
-  shift_lt_one : ∀ i, shift i < 1
   /-- The first integer exponent allowed in each component. -/
   lower : Fin d → ℤ
-  /-- Translation is diagonal in the chosen basis with eigenvalue `exp (2π i rᵢ)`. -/
-  translation_eigen : ∀ v i,
-    cuspBasis (ρ T v) i =
-      Complex.exp (2 * Real.pi * Complex.I * shift i) * cuspBasis v i
-namespace NormalizedCuspData
+namespace RealCuspExpansionData
 
-variable {d : ℕ} (D : NormalizedCuspData d)
+variable {d : ℕ} (D : RealCuspExpansionData d)
 /-- The real exponent represented by the integer index `n` in component `i`. -/
 def exponent (i : Fin d) (n : ℤ) : ℝ := n + D.shift i
 theorem exponent_def (i : Fin d) (n : ℤ) : D.exponent i n = n + D.shift i := by rfl
@@ -100,7 +94,7 @@ theorem exists_uniform_strict_exponent_cutoff (C : ℝ) :
   linarith
 
 /-- The upper integer cutoff in component `i` is `⌊(k + d - 1)/12 - rᵢ⌋`, where `rᵢ` is
-the normalized shift. Thus `n ≤ upper k i` holds exactly when `n + rᵢ ≤ (k + d - 1)/12`.
+the real shift. Thus `n ≤ upper k i` holds exactly when `n + rᵢ ≤ (k + d - 1)/12`.
 The ambient dimension `d` bounds the effective rank of every form with the given cusp data. -/
 def upper (k : ℤ) (i : Fin d) : ℤ :=
   ⌊(((k + (d : ℤ) - 1 : ℤ) : ℝ) / 12) - D.shift i⌋
@@ -127,9 +121,9 @@ abbrev WindowIndex (k : ℤ) :=
   Σ i : Fin d, D.componentWindow k i
 /-- The finite coefficient target for the uniform window. -/
 abbrev WindowCoefficients (k : ℤ) := D.WindowIndex k → ℂ
-end NormalizedCuspData
+end RealCuspExpansionData
 /-- An actual holomorphic weak vector-valued form with a normally convergent cusp expansion. -/
-structure HolomorphicWeakVectorForm {d : ℕ} (D : NormalizedCuspData d) (k : ℤ) where
+structure HolomorphicWeakVectorForm {d : ℕ} (D : RealCuspExpansionData d) (k : ℤ) where
   /-- The actual vector-valued function on the upper half-plane. -/
   toFun : ℍ → Fin d → ℂ
   /-- Holomorphy is asserted componentwise. -/
@@ -138,7 +132,7 @@ structure HolomorphicWeakVectorForm {d : ℕ} (D : NormalizedCuspData d) (k : �
   slash_covariant : ∀ γ i,
     (fun τ ↦ D.cuspBasis (toFun τ) i) ∣[k] γ =
       fun τ ↦ D.cuspBasis (D.ρ γ (toFun τ)) i
-  /-- Actual Laurent coefficients in the normalized shifted coordinates. -/
+  /-- Actual Laurent coefficients in the real shifted coordinates. -/
   coeff : Fin d → ℤ → ℂ
   /-- The finite-principal-part lower cutoff. -/
   coeff_eq_zero_of_lt : ∀ i n, n < D.lower i → coeff i n = 0
@@ -150,7 +144,7 @@ structure HolomorphicWeakVectorForm {d : ℕ} (D : NormalizedCuspData d) (k : �
       (D.cuspBasis (toFun τ) i)
 namespace HolomorphicWeakVectorForm
 
-variable {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
+variable {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ}
 /-- The norm of a term of the shifted cusp expansion at a given height. -/
 theorem norm_mul_exp_exponent (F : HolomorphicWeakVectorForm D k) (i : Fin d) (n : ℤ)
     (τ : ℍ) :
@@ -277,7 +271,7 @@ private theorem coeff_eq_of_toFun_eq (F G : HolomorphicWeakVectorForm D k)
     rw [show c H m = H.coeff i m * Complex.exp (-2 * Real.pi * D.exponent i m) from rfl,
       mul_assoc, ← Complex.exp_add]
     congr 2
-    simp only [μ, NormalizedCuspData.exponent_def, Complex.ofReal_one, div_one]
+    simp only [μ, RealCuspExpansionData.exponent_def, Complex.ofReal_one, div_one]
     push_cast
     linear_combination -(2 * (Real.pi : ℂ) * (m + D.shift i)) * Complex.I_sq
   have h := fun H : HolomorphicWeakVectorForm D k ↦
@@ -547,7 +541,7 @@ theorem index_le_upper_of_exponent_le_effectiveCoefficientBound (F : Holomorphic
   rw [D.le_upper_iff]
   have hs : (F.effectiveRank : ℝ) ≤ d := by
     exact_mod_cast F.effectiveRank_le
-  simp only [NormalizedCuspData.exponent_def, effectiveCoefficientBound_def] at h ⊢
+  simp only [RealCuspExpansionData.exponent_def, effectiveCoefficientBound_def] at h ⊢
   linarith
 /-- Any nonzero coefficient satisfying the effective-rank bound occurs in the stated finite
 ambient window. -/

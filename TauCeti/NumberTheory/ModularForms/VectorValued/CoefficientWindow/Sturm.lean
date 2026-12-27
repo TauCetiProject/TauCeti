@@ -16,15 +16,16 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 /-!
 # Sturm argument for uniform coefficient determination
 
-For a nonzero holomorphic weak vector-valued form of integral weight `k` with real normalized
+For a nonzero holomorphic weak vector-valued form of integral weight `k` with real
 cusp shifts, there is a nonzero coefficient of exponent at most `(k + s - 1) / 12`, where
 `s` is the dimension of the span of the form's values. The twelfth power of the modular
 Wronskian of the value-span coordinates has trivial character. Multiplication by a power of
 the discriminant gives a holomorphic scalar form to which the level-one Sturm bound applies.
 
 The bound makes the finite coefficient window injective and bounds the dimension by the number
-of retained coefficients. The cusp data require diagonalizable translation with unit-modulus
-eigenvalues. The bound applies without a finite-image or positive invariant form hypothesis.
+of retained coefficients. The cusp data allow arbitrary real shifts in an invertible basis.
+The forms supply the covariance and expansion hypotheses. The bound applies without a finite-image
+or positive invariant form hypothesis.
 
 ## References
 
@@ -67,7 +68,7 @@ namespace HolomorphicWeakVectorForm
 /-- The twelfth power of the value-span Wronskian is invariant under the
 weight `12 s (k + s - 1)` slash action of `SL(2, ℤ)`. -/
 theorem modularWronskian_scalarCoordinate_pow_twelve_slash
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ}
     (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ)) :
     (modularWronskian k F.scalarCoordinate ^ (12 : ℕ))
         ∣[12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1))] γ =
@@ -84,7 +85,7 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_slash
     congrArg (fun z : ℂ ↦ z * modularWronskian k F.scalarCoordinate τ ^ (12 : ℕ)) hχ
 /-- The actual invariant Wronskian power has the cusp growth required of a weak form. -/
 theorem exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     ∃ C : ℝ, (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
   obtain ⟨C, hC⟩ := exists_modularWronskian_isBigO_exp
@@ -94,7 +95,7 @@ theorem exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
 /-- If each nonzero coefficient has exponent at least `C`, the twelfth Wronskian power
 is `O(exp(-24π s C Im τ))` at the cusp. -/
 theorem modularWronskian_scalarCoordinate_pow_twelve_isBigO_of_le_exponent
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) (C : ℝ)
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) (C : ℝ)
     (hcoeff : ∀ i n, F.coeff i n ≠ 0 → C ≤ D.exponent i n) :
     (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp ((-24 * Real.pi * F.effectiveRank * C) * τ.im) := by
@@ -105,7 +106,7 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_isBigO_of_le_exponent
     ring
 /-- An exponential bound at infinity makes the twelfth Wronskian power a scalar weak form. -/
 private theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBigO
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ}
     (F : HolomorphicWeakVectorForm D k) {C : ℝ}
     (hgrowth : (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im)) :
@@ -119,14 +120,14 @@ private theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBig
     exact hgrowth
 /-- The invariant Wronskian power is unconditionally an actual scalar weak form. -/
 theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     TauCeti.IsWeakForm ⊤ (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)))
       (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) := by
   obtain ⟨C, hC⟩ := F.exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
   exact F.isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBigO hC
 /-- Native pole clearing for the actual invariant Wronskian power. -/
 theorem exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     ∃ m : ℕ, ∃ G : ModularForm (⊤ : Subgroup SL(2, ℤ))
         (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + 12 * m),
       ⇑G = (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) *
@@ -137,7 +138,7 @@ theorem exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_disc
 /-- If each nonzero coefficient has exponent at least `C`, the Wronskian power times
 `Δ^m` is `O(exp(-2π (12 s C + m) Im τ))` at the cusp. -/
 private theorem modularForm_isBigO_exp_of_le_exponent
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) (C : ℝ)
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) (C : ℝ)
     (hcoeff : ∀ i n, F.coeff i n ≠ 0 → C ≤ D.exponent i n) (m : ℕ)
     (G : ModularForm (⊤ : Subgroup SL(2, ℤ))
       (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)) + 12 * m))
@@ -158,7 +159,7 @@ private theorem modularForm_isBigO_exp_of_le_exponent
 /-- A nonzero weak vector-valued form with real cusp shifts has a nonzero coefficient of
 exponent at most `(k + s - 1) / 12`, where `s` is its effective rank. -/
 theorem hasEffectiveBoundedCoefficient_of_ne_zero
-    {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k)
+    {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k)
     (hF : F ≠ 0) :
     F.HasEffectiveBoundedCoefficient := by
   by_contra hbound
@@ -203,7 +204,7 @@ theorem hasEffectiveBoundedCoefficient_of_ne_zero
   refine ModularForm.sturm_bound_finiteIndex_SL2Z G ?_
   simpa only [Subgroup.index_top, Nat.cast_one, mul_one, N] using horder
 
-variable {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
+variable {d : ℕ} {D : RealCuspExpansionData d} {k : ℤ}
 
 /-- Two forms with real cusp shifts and equal finite coefficient windows are equal. -/
 theorem eq_of_window_eq (F G : HolomorphicWeakVectorForm D k) (hwindow : F.window = G.window) :
