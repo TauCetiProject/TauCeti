@@ -96,9 +96,10 @@ end ContinuousMap
 
 namespace ContinuousMap
 
-/-- With infinitely many discrete linearly ordered indices, strict ordering has empty interior
-even on compact nonempty time domains. A basic neighbourhood constrains only finitely many
-curves, so one unconstrained curve can be replaced by a copy of another. -/
+/-- For an infinite discrete linearly ordered index set and any nonempty time domain,
+strict ordering has empty interior in the compact-open topology. This holds even when
+the time domain is compact, where finite index sets give an open ordering condition
+for values in a linear order with closed order relation. -/
 theorem interior_setOfPred_isStrictlyOrdered_eq_empty {ι T R : Type*} [TopologicalSpace ι]
     [DiscreteTopology ι] [LinearOrder ι] [Infinite ι] [TopologicalSpace T] [Nonempty T]
     [TopologicalSpace R] [Preorder R] :
@@ -112,20 +113,20 @@ theorem interior_setOfPred_isStrictlyOrdered_eq_empty {ι T R : Type*} [Topologi
   obtain ⟨j, hj⟩ := exists_ne i
   let f : ι → ι := Function.update id i j
   let M : C(ι × T, R) :=
-    L.comp ⟨Prod.map f id, continuous_of_discreteTopology.prodMap continuous_id⟩
+    L.comp (prodMap ⟨f, continuous_of_discreteTopology⟩ (ContinuousMap.id T))
+  have hM_apply (k : ι) (t : T) : M (k, t) = L (f k, t) := rfl
   have hM : M.IsStrictlyOrdered := by
     apply hsub
-    intro K U h x hx
-    have hxi : x.1 ≠ i := by
+    intro K U h ⟨k, t⟩ hx
+    have hxi : k ≠ i := by
       rintro rfl
-      exact hi (mem_biUnion h ⟨x, hx, rfl⟩)
-    change L (f x.1, x.2) ∈ U
+      exact hi (mem_biUnion h ⟨(k, t), hx, rfl⟩)
+    rw [hM_apply]
     simpa [f, hxi] using (hK K U h).2.2 hx
   obtain ⟨t⟩ := ‹Nonempty T›
   apply hj
   apply (hM.strictAnti t).injective
-  change L (f j, t) = L (f i, t)
-  simp [f, hj]
+  simp [hM_apply, f, hj]
 
 variable {ι T R : Type*} [TopologicalSpace ι] [TopologicalSpace T]
   [TopologicalSpace R] [LinearOrder R] [OrderClosedTopology R]
