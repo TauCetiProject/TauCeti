@@ -102,8 +102,9 @@ theorem LinearIndependent.of_dual_eq_zero_of_not_lt [NoZeroDivisors R] {α : Typ
 
 /-- For a linearly independent family `b`, the family `(a, i) ↦ b i` is linearly independent on the
 pairs with a fixed first component. -/
-theorem LinearIndependent.linearIndepOn_snd {α : Type*} {b : ι → M} (hb : LinearIndependent R b)
-    (a : α) : LinearIndepOn R (fun q : α × ι ↦ b q.2) {q | q.1 = a} :=
+theorem LinearIndependent.linearIndepOn_snd {ι R M α : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {b : ι → M} (hb : LinearIndependent R b) (a : α) :
+    LinearIndepOn R (fun q : α × ι ↦ b q.2) {q | q.1 = a} :=
   hb.comp (fun q : {q : α × ι | q.1 = a} ↦ q.val.2) fun q q' h ↦
     Subtype.ext (Prod.ext (q.property.trans q'.property.symm) h)
 
