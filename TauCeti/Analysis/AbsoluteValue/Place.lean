@@ -251,7 +251,7 @@ theorem exists_forall_apply_sub_lt (S : Finset (Place L)) (z : Place L → L) {�
   obtain ⟨x, hx⟩ := _root_.AbsoluteValue.exists_forall_apply_sub_lt
     (a := fun w : S ↦ (w : Place L).val) (fun w ↦ (w : Place L).isNontrivial)
     (fun _ _ hvw h ↦ hvw (Subtype.ext (eq_of_isEquiv h))) (fun w ↦ z w) hε
-  exact ⟨x, fun w hw ↦ hx ⟨w, hw⟩⟩
+  exact ⟨x, fun w hw ↦ by simpa only [coe_apply] using hx ⟨w, hw⟩⟩
 
 /-! ### Restriction to a subfield -/
 

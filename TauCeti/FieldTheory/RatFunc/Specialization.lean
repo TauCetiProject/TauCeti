@@ -366,7 +366,7 @@ theorem div_mem_regularSubring {t : K} {f g : RatFunc K} (hf : f ∈ regularSubr
   have hg := mem_regularSubring_of_eval_ne_zero h
   have h' : regularEval t ⟨g, hg⟩ ≠ 0 := by rwa [regularEval_apply]
   obtain ⟨v, hv⟩ := isUnit_iff_regularEval_ne_zero.mpr h'
-  have hg' : g = (regularSubring t).subtype v := by rw [hv]; rfl
+  have hg' : g = (regularSubring t).subtype v := by rw [hv, Subring.subtype_apply]
   rw [div_eq_mul_inv, hg', ← map_units_inv]
   exact mul_mem hf (Subtype.property _)
 
@@ -667,9 +667,9 @@ private theorem algHom_mem_regularSubring_and_eval {σ : RatFunc K →ₐ[K] Rat
   set r : regularSubring u := ⟨σ RatFunc.X, hX⟩
   -- On polynomials, `σ` is evaluation at `σ T`, which lies in the subalgebra `Rᵤ`.
   have hP (P : K[X]) : σ (algebraMap K[X] (RatFunc K) P) = (aeval r P : regularSubring u) := by
-    rw [← RatFunc.aeval_X_left_eq_algebraMap, ← Polynomial.aeval_algHom_apply]
-    exact Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom K (regularSubring u) (RatFunc K))
-      r P
+    rw [← RatFunc.aeval_X_left_eq_algebraMap, ← Polynomial.aeval_algHom_apply,
+      ← Subring.subtype_apply, ← Algebra.algebraMap_ofSubring, ← aeval_algebraMap_apply,
+      Algebra.algebraMap_ofSubring, Subring.subtype_apply]
   have hval (P : K[X]) : RatFunc.eval (RingHom.id K) u (σ (algebraMap K[X] (RatFunc K) P)) =
       P.eval (RatFunc.eval (RingHom.id K) u (σ RatFunc.X)) := by
     rw [hP, ← regularEval_apply, regularEval_aeval, regularEval_apply]
@@ -733,8 +733,7 @@ theorem specialize_map_algHom {σ : RatFunc K →ₐ[K] RatFunc K} {u : K}
     specialize u (p.map (σ : RatFunc K →+* RatFunc K)) =
       specialize (RatFunc.eval (RingHom.id K) u (σ RatFunc.X)) p := by
   ext n
-  rw [coeff_specialize, coeff_specialize, coeff_map]
-  exact eval_algHom hX _
+  rw [coeff_specialize, coeff_specialize, coeff_map, RingHom.coe_coe, eval_algHom hX]
 
 end TauCeti.RationalSpecialization
 

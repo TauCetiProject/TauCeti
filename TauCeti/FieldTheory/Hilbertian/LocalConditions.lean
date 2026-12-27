@@ -66,9 +66,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- **Hilbert sets along `t₀ + m / (1 + m n)`.** Over a number field `K`, for every `t₀ ∈ K` and
 every positive integer `m`, the Hilbert set of a finite family of irreducible polynomials in
-`K(T)[Y]` contains `t₀ + m / (1 + m n)` for infinitely many natural numbers `n`. The proof
-substitutes the linear fractional transformation `T ↦ t₀ + m / (1 + m T)` for the parameter and
-uses that Hilbert sets of `K` contain infinitely many natural numbers. -/
+`K(T)[Y]` contains `t₀ + m / (1 + m n)` for infinitely many natural numbers `n`. -/
 theorem infinite_setOf_add_div_one_add_mul_mem_hilbertSet {s : Finset (RatFunc K)[X]}
     (hs : ∀ p ∈ s, Irreducible p) (t₀ : K) {m : ℕ} (hm : m ≠ 0) :
     {n : ℕ | t₀ + m / (1 + m * n) ∈ hilbertSet (s : Set (RatFunc K)[X])}.Infinite := by
@@ -83,13 +81,15 @@ theorem infinite_setOf_add_div_one_add_mul_mem_hilbertSet {s : Finset (RatFunc K
     simpa [σ] using TauCeti.RatFunc.mobiusOf_mem_regularSubring (hden n)
   have hτ (n : ℕ) : RatFunc.eval (RingHom.id K) n (σ RatFunc.X) = t₀ + m / (1 + m * n) := by
     rw [AlgEquiv.toAlgHom_apply, TauCeti.RatFunc.mobiusAutOf_X,
-      TauCeti.RatFunc.eval_mobiusOf (hden n), div_eq_iff (hden n), add_mul, div_mul_eq_mul_div,
-      add_comm (1 : K), mul_div_cancel_right₀ _ (hden n)]
+      TauCeti.RatFunc.eval_mobiusOf (hden n), add_comm (1 : K)]
+    have := hden n
+    field_simp
     ring
   have hs' : ∀ p ∈ s.image fun p ↦ p.map (σ : RatFunc K →+* RatFunc K), Irreducible p := by
     simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-    exact fun p hp ↦ (MulEquiv.irreducible_iff
-      (Polynomial.mapEquiv (TauCeti.RatFunc.mobiusAutOf hdet).toRingEquiv).toMulEquiv).mpr (hs p hp)
+    intro p hp
+    simpa [σ] using (MulEquiv.irreducible_iff
+      (Polynomial.mapEquiv (TauCeti.RatFunc.mobiusAutOf hdet).toRingEquiv)).mpr (hs p hp)
   refine (infinite_setOf_natCast_mem_hilbertSet K hs').mono fun n hn ↦ ?_
   rwa [Set.mem_ofPred_eq, Finset.coe_image, mem_hilbertSet_image_map_iff (hX n), hτ] at hn
 
@@ -132,14 +132,14 @@ theorem exists_mem_hilbertSet_forall_apply_sub_lt {s : Finset (RatFunc K)[X]}
       have h2 := (Nat.le_ceil (2 / ε)).trans (Nat.cast_le.mpr hnε.le)
       rw [div_le_iff₀ hε] at h2
       rw [← AbsoluteValue.Place.coe_apply, show (m / (1 + m * n) : K) =
-          ((m / (1 + m * n) : ℚ) : K) by push_cast; rfl,
+          ((m / (1 + m * n) : ℚ) : K) by simp,
         AbsoluteValue.Place.apply_ratCast_of_not_isNonarchimedean hna]
       push_cast
       rw [abs_of_nonneg (by positivity), div_lt_iff₀ (by positivity)]
       nlinarith
   calc w (t₀ + m / (1 + m * n) - z w) ≤ w (m / (1 + m * n)) + w (t₀ - z w) := by
         rw [show t₀ + m / (1 + m * n) - z w = m / (1 + m * n) + (t₀ - z w) by ring]
-        exact w.val.add_le _ _
+        simpa only [AbsoluteValue.Place.coe_apply] using w.val.add_le _ _
     _ < ε / 2 + ε / 2 := add_lt_add hsmall (ht₀ w hw)
     _ = ε := add_halves ε
 
