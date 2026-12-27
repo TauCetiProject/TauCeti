@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
-public import Mathlib.RingTheory.Coalgebra.Basic
+public import Mathlib.RingTheory.Coalgebra.Hom
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.TensorProduct.Pi
 
@@ -20,6 +20,7 @@ sums over the index type: `Δ f = ∑ i, (single i ⊗ single i) (Δ (f i))` and
 comultiplication, and the counit contractions `ε(a₁) a₂` and `a₁ ε(a₂)` componentwise. When
 every `A i` is moreover an algebra, it computes componentwise the products in
 `(Π i, A i)^{⊗ 3}` and the expressions `F(f₁) G(f₂)` for componentwise linear maps `F` and `G`.
+Coalgebra maps out of the product correspond to families of coalgebra maps out of the factors.
 
 For the algebra `n → R` of functions on a finite type, with indicator functions `eᵢ`, this gives
 `Δ f = ∑ i, eᵢ ⊗ f i eᵢ`. Multiplication after comultiplication is then the identity, and
@@ -40,6 +41,8 @@ nontrivial.
 * `Pi.mul'_map_comul_apply`, `Pi.mul'_lTensor_piMap_comul_apply`,
   `Pi.mul'_rTensor_piMap_comul_apply`: the components of `F(f₁) G(f₂)` for componentwise
   linear maps `F` and `G`.
+* `Pi.singleCoalgHom`, `Pi.coalgHomDesc`, `Pi.coalgHom_ext`: a finite product of coalgebras is
+  their coproduct, with the coalgebra maps `Pi.single i` as inclusions.
 * `Pi.comul_eq_sum_single`: `Δ f = ∑ i, eᵢ ⊗ f i eᵢ` on `n → R`.
 * `Pi.mul'_comp_comul`: multiplication after comultiplication is the identity on `n → R`.
 * `Pi.comul_one_ne_one`: `Δ(1) ≠ 1 ⊗ 1` on `n → R` when `n` has two distinct elements and `R` is
@@ -116,6 +119,67 @@ theorem rid_lTensor_counit_map_single (i : n) (w : A i ⊗[R] A i) :
   | tmul a b => simp [Pi.single_smul]
 
 end Product
+
+section CoalgHom
+
+variable {A : n → Type*} [Π i, AddCommMonoid (A i)] [Π i, Module R (A i)] [Π i, Coalgebra R (A i)]
+  {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+
+variable (R A) in
+/-- The inclusion of the `i`-th factor of a finite product of coalgebras, as a coalgebra map. -/
+noncomputable def singleCoalgHom (i : n) : A i →ₗc[R] Π i, A i where
+  toLinearMap := LinearMap.single R A i
+  counit_comp := by ext; simp
+  map_comp_comul := by ext; simp
+
+/-- The coalgebra map out of a finite product given by coalgebra maps `f i` out of the factors:
+finite products are coproducts of coalgebras. -/
+noncomputable def coalgHomDesc (f : ∀ i, A i →ₗc[R] D) : (Π i, A i) →ₗc[R] D where
+  toLinearMap := LinearMap.lsum R A R fun i ↦ (f i).toLinearMap
+  counit_comp := by
+    ext i x
+    simp only [LinearMap.comp_apply, LinearMap.single_apply, Pi.counit_single]
+    rw [LinearMap.lsum_piSingle]
+    exact LinearMap.congr_fun (f i).counit_comp x
+  map_comp_comul := by
+    ext i x
+    have h (j : n) : (LinearMap.lsum R A R fun i ↦ (f i).toLinearMap) ∘ₗ LinearMap.single R A j =
+        (f j).toLinearMap := LinearMap.ext fun y ↦ LinearMap.lsum_piSingle ..
+    simp only [LinearMap.comp_apply, LinearMap.single_apply, Pi.comul_single,
+      TensorProduct.map_map, h]
+    rw [LinearMap.lsum_piSingle]
+    exact LinearMap.congr_fun (f i).map_comp_comul x
+
+/-- The map `Pi.singleCoalgHom R A i` places an element in the `i`-th component. -/
+@[simp]
+theorem singleCoalgHom_apply (i : n) (a : A i) : singleCoalgHom R A i a = Pi.single i a := (rfl)
+
+/-- The map `Pi.coalgHomDesc f` sums the values of the maps `f i` on the components. -/
+@[simp]
+theorem coalgHomDesc_apply (f : ∀ i, A i →ₗc[R] D) (a : Π i, A i) :
+    coalgHomDesc f a = ∑ i, f i (a i) :=
+  (LinearMap.congr_fun (LinearMap.lsum_apply R A R fun i ↦ (f i).toLinearMap) a).trans <| by
+    simp
+
+/-- The map `Pi.coalgHomDesc f` has the value `f i a` on `Pi.single i a`. -/
+theorem coalgHomDesc_single (f : ∀ i, A i →ₗc[R] D) (i : n) (a : A i) :
+    coalgHomDesc f (Pi.single i a) = f i a :=
+  LinearMap.lsum_piSingle R A R (fun i ↦ (f i).toLinearMap) i a
+
+/-- The map `Pi.coalgHomDesc f` restricts to `f i` on the `i`-th factor. -/
+@[simp]
+theorem coalgHomDesc_comp_singleCoalgHom (f : ∀ i, A i →ₗc[R] D) (i : n) :
+    (coalgHomDesc f).comp (singleCoalgHom R A i) = f i :=
+  CoalgHom.ext fun a ↦ by
+    rw [CoalgHom.comp_apply, singleCoalgHom_apply, coalgHomDesc_single]
+
+/-- Two coalgebra maps out of a finite product are equal if they agree on every factor. -/
+theorem coalgHom_ext {f g : (Π i, A i) →ₗc[R] D}
+    (h : ∀ i, f.comp (singleCoalgHom R A i) = g.comp (singleCoalgHom R A i)) : f = g :=
+  CoalgHom.linearMapOfClass_injective <| LinearMap.pi_ext fun i a ↦ by
+    simpa using DFunLike.congr_fun (h i) a
+
+end CoalgHom
 
 section Algebra
 

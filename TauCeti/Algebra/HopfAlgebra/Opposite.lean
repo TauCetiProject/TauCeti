@@ -18,6 +18,8 @@ For a Hopf algebra `H` over a commutative semiring `R`:
   whose antipode is induced directly from the antipode `S` of `H`.
 * When the antipode `S` of `H` is bijective, `Hᵐᵒᵖ` (`MulOpposite.hopfAlgebra`) carries a Hopf
   algebra structure whose antipode is induced by `S⁻¹` (`TauCeti.HopfAlgebra.inverseAntipode`).
+* A coalgebra map `i : E → H` gives the coalgebra map `S ∘ i : Coop E → H`
+  (`CoalgHom.antipodeComp`).
 
 ## Main declarations
 
@@ -25,6 +27,8 @@ For a Hopf algebra `H` over a commutative semiring `R`:
   anti-multiplicative linear equivalence.
 * `MulOpposite.instHopfAlgebraCoop`: the `HopfAlgebra` instance on `(Coop H)ᵐᵒᵖ`.
 * `MulOpposite.hopfAlgebra`: the `HopfAlgebra` structure on `Hᵐᵒᵖ` when `S` is bijective.
+* `CoalgHom.antipodeComp`: a coalgebra map into `H` followed by the antipode, as a coalgebra map out
+  of the co-opposite coalgebra.
 -/
 
 @[expose] public section
@@ -182,3 +186,43 @@ theorem antipode_op_hopfAlgebra
   rfl
 
 end MulOpposite
+
+namespace CoalgHom
+
+open TauCeti
+
+variable {R E H : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E] [Coalgebra R E]
+  [Semiring H] [HopfAlgebra R H]
+
+/-- For a coalgebra map `i : E → H` into a Hopf algebra with antipode `S`, the map `S ∘ i` as a
+coalgebra map out of the co-opposite of `E`. -/
+noncomputable def antipodeComp (i : E →ₗc[R] H) : Coop E →ₗc[R] H where
+  toLinearMap := HopfAlgebra.antipode R ∘ₗ i.toLinearMap ∘ₗ (Coop.linearEquiv R E).toLinearMap
+  counit_comp := by
+    ext x
+    simp [Coop.counit_apply]
+  map_comp_comul := by
+    ext x
+    obtain ⟨e, rfl⟩ := Coop.mk_surjective x
+    have h : Coalgebra.comul (i e) = TensorProduct.map i.toLinearMap i.toLinearMap
+        (Coalgebra.comul (R := R) e) := (LinearMap.congr_fun i.map_comp_comul e).symm
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply,
+      Coop.comul_mk, TensorProduct.map_map, LinearMap.comp_assoc,
+      LinearEquiv.comp_symm, LinearMap.comp_id, CoalgHom.coe_toLinearMap]
+    rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, h, TensorProduct.map_comm,
+      TensorProduct.map_comm, TensorProduct.map_map]
+
+/-- The map `i.antipodeComp` applies `i` and then the antipode. -/
+@[simp]
+theorem antipodeComp_apply (i : E →ₗc[R] H) (x : Coop E) :
+    i.antipodeComp x = HopfAlgebra.antipode R (i x.val) :=
+  congrArg (fun e ↦ HopfAlgebra.antipode R (i e)) (Coop.linearEquiv_apply x)
+
+/-- For a commutative Hopf algebra, `i.antipodeComp` is injective if `i` is. -/
+theorem antipodeComp_injective {H : Type*} [CommSemiring H] [HopfAlgebra R H] {i : E →ₗc[R] H}
+    (hi : Function.Injective i) : Function.Injective i.antipodeComp := fun x y h ↦ by
+  rw [antipodeComp_apply, antipodeComp_apply] at h
+  exact Coop.val_injective (hi ((TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).injective
+    (by simpa using h)))
+
+end CoalgHom

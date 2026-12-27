@@ -53,6 +53,11 @@ theorem coordinateRingMap_injective : Function.Injective (coordinateRingMap R n)
       (R := R) (n := Fin n)))
   simpa only [coordinateRingMap_apply] using h
 
+/-- The coordinate Hopf algebra of `GLₙ` is flat over the base ring: it is a localization of a
+polynomial ring. -/
+instance : Module.Flat R (coordinateHopfAlgebra R n) :=
+  .of_linearEquiv (coordinateHopfAlgebraAlgEquiv R n).symm.toLinearEquiv
+
 /-- The determinant localization map transported across the bundled coordinate algebras. -/
 private noncomputable def polynomialCoordinateAlgHom :
     MatrixMonoid.coordinateBialgebra R (Fin n) →ₐ[R] coordinateHopfAlgebra R n :=
