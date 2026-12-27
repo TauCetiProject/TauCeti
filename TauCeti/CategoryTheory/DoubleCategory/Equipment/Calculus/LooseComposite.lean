@@ -25,16 +25,12 @@ square (`TauCeti.beckChevalleyCell`), the identity cell of `m`, and the comparis
 
 No invertibility assumption is involved: the comparison, defined by the universal property of
 restriction and extension cells, is identified with an explicit pasting of binding cells of
-companions and conjoints. The first four statements below hold for arbitrary companions and
-conjoints, with no equipment assumption.
+companions and conjoints, using the pasting identities for the formula restriction and extension
+cells in `TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Basic`. The first two
+statements below hold for arbitrary companions and conjoints, with no equipment assumption.
 
 ## Main statements
 
-* `TauCeti.Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell`:
-  pasting the extension cell along `(f, g)` above and the restriction cell along `(u, v)` below
-  the loose composite of a cell `α` with binding cells recovers `α`.
-* `TauCeti.Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell`: a restriction
-  cell followed by an extension cell, both given by the formulas, is a loose composite.
 * `TauCeti.Restriction.ofCompanionConjoint_beckChevalley_eq_hcomp`: the Beck–Chevalley comparison
   of the formula restrictions and extensions is a loose composite of binding cells.
 * `TauCeti.Restriction.ofCompanionConjoint_beckChevalley_eq_comp_hcomp_beckChevalleyCell`: it is
@@ -64,117 +60,6 @@ open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
-
-/-! ### Pasting with binding cells -/
-
-/-- The middle of the pasting in
-`TauCeti.Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell`, before
-the unitors: by interchange, the binding cells cancel to unit cells on both sides of `α`. -/
-private theorem hcomp_binding_vcomp_eq_hcomp_unitCell {a b x' y' x y : D}
-    {f : a ⟶ x'} {g : b ⟶ y'} {u : x' ⟶ x} {v : y' ⟶ y} {φ : a ⟶ x} {ψ : b ⟶ y}
-    (hφ : f ≫ u = φ) (hψ : g ≫ v = ψ) (F : Conjoint f) (G : Companion g) (U : Companion u)
-    (V : Conjoint v) {m : Loose a b} {n : Loose x y} (α : Cell m n φ ψ) :
-    vcomp (hcomp (hcomp F.unit (cellId m)) G.unit)
-      (vcomp (hcomp (hcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) α)
-          (vcomp G.counit V.unit hψ (Category.id_comp _)))
-        (hcomp (hcomp U.counit (cellId n)) V.counit)
-        (Category.id_comp u) (Category.id_comp v)) hφ hψ =
-      hcomp (hcomp (unitCell φ) α) (unitCell ψ) := by
-  rw [← PseudoDoubleCategory.interchange (hg := Category.comp_id ψ),
-    ← PseudoDoubleCategory.interchange (hg := Category.comp_id φ),
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp ψ),
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp φ),
-    Conjoint.unit_vcomp_vcomp_counit_unit_vcomp_counit,
-    Companion.unit_vcomp_vcomp_counit_unit_vcomp_counit, PseudoDoubleCategory.vcomp_id,
-    PseudoDoubleCategory.id_vcomp]
-
-/-- `TauCeti.Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell` with
-the extension and restriction cells unfolded to their pasting formulas. -/
-private theorem ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell_aux
-    {a b x' y' x y : D}
-    {f : a ⟶ x'} {g : b ⟶ y'} {u : x' ⟶ x} {v : y' ⟶ y} {φ : a ⟶ x} {ψ : b ⟶ y}
-    (hφ : f ≫ u = φ) (hψ : g ≫ v = ψ) (F : Conjoint f) (G : Companion g) (U : Companion u)
-    (V : Conjoint v) {m : Loose a b} {n : Loose x y} (α : Cell m n φ ψ) :
-    vcomp (vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
-          (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
-        (hcomp (hcomp F.unit (cellId m)) G.unit) (Category.id_comp f) (Category.id_comp g))
-      (vcomp (hcomp (hcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) α)
-          (vcomp G.counit V.unit hψ (Category.id_comp _)))
-        (vcomp (vcomp (hcomp (hcomp U.counit (cellId n)) V.counit)
-          (rightUnitor (looseId x ⊙ n)) (Category.comp_id u) (Category.comp_id v))
-          (leftUnitor n) (Category.comp_id u) (Category.comp_id v))
-        (Category.id_comp u) (Category.id_comp v)) hφ hψ = α := by
-  rw [globular_vcomp_vcomp, vcomp_vcomp_globular (hcomp (hcomp U.counit (cellId n)) V.counit),
-    ← vcomp_vcomp_globular _ (hcomp (hcomp U.counit (cellId n)) V.counit),
-    ← vcomp_vcomp_globular (hcomp (hcomp F.unit (cellId m)) G.unit),
-    hcomp_binding_vcomp_eq_hcomp_unitCell,
-    globular_vcomp_vcomp (leftUnitorInv m), ← globular_vcomp_vcomp (rightUnitorInv _),
-    ← vcomp_vcomp_globular _ (rightUnitor _),
-    rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor, ← globular_vcomp_vcomp,
-    leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
-
-/-- Let `f : a ⟶ x'`, `u : x' ⟶ x`, `g : b ⟶ y'`, `v : y' ⟶ y`, with a conjoint `F` of `f`, a
-companion `G` of `g`, a companion `U` of `u` and a conjoint `V` of `v`. For a cell
-`α : Cell m n φ ψ` with `φ = f ≫ u` and `ψ = g ≫ v`, form the globular cell
-`(F.loose ⊙ m) ⊙ G.loose ⟶ (U.loose ⊙ n) ⊙ V.loose` as the loose composite of `α` with the
-counit of `F` followed by the unit of `U` on the left and the counit of `G` followed by the unit
-of `V` on the right. Pasting it below the extension cell of `m` along `(f, g)` and above the
-restriction cell of `n` along `(u, v)` recovers `α`. -/
-theorem Extension.ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell
-    {a b x' y' x y : D}
-    {f : a ⟶ x'} {g : b ⟶ y'} {u : x' ⟶ x} {v : y' ⟶ y} {φ : a ⟶ x} {ψ : b ⟶ y}
-    (hφ : f ≫ u = φ) (hψ : g ≫ v = ψ) (F : Conjoint f) (G : Companion g) (U : Companion u)
-    (V : Conjoint v) {m : Loose a b} {n : Loose x y} (α : Cell m n φ ψ) :
-    vcomp (Extension.ofConjointCompanion F m G).cell
-      (vcomp (hcomp (hcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) α)
-          (vcomp G.counit V.unit hψ (Category.id_comp _)))
-        (Restriction.ofCompanionConjoint U n V).cell
-        (Category.id_comp u) (Category.id_comp v)) hφ hψ = α := by
-  rw [Extension.ofConjointCompanion_cell_eq, Restriction.ofCompanionConjoint_cell_eq]
-  -- The cells now have the concrete loose arrows `(F.loose ⊙ m) ⊙ G.loose` and
-  -- `(U.loose ⊙ n) ⊙ V.loose` as endpoints, which are the `loose` fields of the two structures.
-  exact ofConjointCompanion_cell_vcomp_hcomp_vcomp_ofCompanionConjoint_cell_aux hφ hψ F G U V α
-
-/-- `TauCeti.Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell` with the
-restriction and extension cells unfolded to their pasting formulas. -/
-private theorem ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell_aux {a' b' a b x y : D}
-    {h : a' ⟶ a} {k : b' ⟶ b} {p : a ⟶ x} {q : b ⟶ y} {φ : a' ⟶ x} {ψ : b' ⟶ y}
-    (hφ : h ≫ p = φ) (hψ : k ≫ q = ψ) (H : Companion h) (K : Conjoint k) (P : Conjoint p)
-    (Q : Companion q) (m : Loose a b) :
-    vcomp
-      (vcomp (vcomp (hcomp (hcomp H.counit (cellId m)) K.counit) (rightUnitor (looseId a ⊙ m))
-          (Category.comp_id h) (Category.comp_id k))
-        (leftUnitor m) (Category.comp_id h) (Category.comp_id k))
-      (vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
-          (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
-        (hcomp (hcomp P.unit (cellId m)) Q.unit) (Category.id_comp p) (Category.id_comp q))
-      hφ hψ =
-      hcomp (hcomp (vcomp H.counit P.unit hφ (Category.id_comp _)) (cellId m))
-        (vcomp K.counit Q.unit (Category.id_comp _) hψ) := by
-  rw [vcomp_vcomp_globular (hcomp (hcomp H.counit (cellId m)) K.counit), vcomp_globular_vcomp,
-    ← globular_vcomp_vcomp (vcomp (rightUnitor _) (leftUnitor m)), globular_vcomp_vcomp
-      (rightUnitor _), ← globular_vcomp_vcomp (leftUnitor m), leftUnitor_vcomp_inv,
-    PseudoDoubleCategory.id_vcomp, rightUnitor_vcomp_inv, PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp (𝟙 b)),
-    ← PseudoDoubleCategory.interchange (hg := Category.id_comp (𝟙 a)),
-    PseudoDoubleCategory.id_vcomp]
-
-/-- The restriction cell of `m` along `(h, k)` given by a companion `H` of `h` and a conjoint `K`
-of `k`, followed by the extension cell of `m` along `(p, q)` given by a conjoint `P` of `p` and a
-companion `Q` of `q`, is the loose composite of the counit of `H` followed by the unit of `P`,
-the identity cell of `m`, and the counit of `K` followed by the unit of `Q`. -/
-theorem Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell {a' b' a b x y : D}
-    {h : a' ⟶ a} {k : b' ⟶ b} {p : a ⟶ x} {q : b ⟶ y} {φ : a' ⟶ x} {ψ : b' ⟶ y}
-    (hφ : h ≫ p = φ) (hψ : k ≫ q = ψ) (H : Companion h) (K : Conjoint k) (P : Conjoint p)
-    (Q : Companion q) (m : Loose a b) :
-    vcomp (Restriction.ofCompanionConjoint H m K).cell (Extension.ofConjointCompanion P m Q).cell
-      hφ hψ =
-      hcomp (hcomp (vcomp H.counit P.unit hφ (Category.id_comp _)) (cellId m))
-        (vcomp K.counit Q.unit (Category.id_comp _) hψ) := by
-  rw [Extension.ofConjointCompanion_cell_eq, Restriction.ofCompanionConjoint_cell_eq]
-  -- The cells now have the concrete loose arrows `(H.loose ⊙ m) ⊙ K.loose` and
-  -- `(P.loose ⊙ m) ⊙ Q.loose` as endpoints, which are the `loose` fields of the two structures.
-  exact ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell_aux hφ hψ H K P Q m
 
 /-! ### The Beck–Chevalley comparison -/
 

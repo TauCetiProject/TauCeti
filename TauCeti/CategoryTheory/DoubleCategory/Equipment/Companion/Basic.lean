@@ -219,6 +219,7 @@ theorem unit_vcomp_vcomp_counit_of_counit
 
 /-- The unit of a companion `G` of `g`, the counit of `G` followed by the unit of a conjoint `V`
 of `v`, and the counit of `V` paste to the unit cell of `g ≫ v`. -/
+@[simp]
 theorem unit_vcomp_vcomp_counit_unit_vcomp_counit {b y' y : D}
     {g : b ⟶ y'} {v : y' ⟶ y} {ψ : b ⟶ y} (hψ : g ≫ v = ψ) (G : Companion g) (V : Conjoint v) :
     vcomp G.unit (vcomp (vcomp G.counit V.unit hψ (Category.id_comp _)) V.counit
@@ -599,6 +600,7 @@ theorem unit_vcomp_vcomp_counit_of_counit
 
 /-- The unit of a conjoint `F` of `f`, the counit of `F` followed by the unit of a companion `U`
 of `u`, and the counit of `U` paste to the unit cell of `f ≫ u`. -/
+@[simp]
 theorem unit_vcomp_vcomp_counit_unit_vcomp_counit {a x' x : D}
     {f : a ⟶ x'} {u : x' ⟶ x} {φ : a ⟶ x} (hφ : f ≫ u = φ) (F : Conjoint f) (U : Companion u) :
     vcomp F.unit (vcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) U.counit
