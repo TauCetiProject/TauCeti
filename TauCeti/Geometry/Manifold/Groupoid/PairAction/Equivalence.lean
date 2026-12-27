@@ -188,45 +188,46 @@ variable (m₀ : M)
 
 /-- The unit of the equivalence: the trivialisation `x ↦ (p x, (m₀, p x) · x)` of a smooth action
 as an isomorphism onto the product with its fibre over `m₀`. -/
-def unitIso (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+def unitIso (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M)) :
     X ≅ (prodFunctor I).obj ((fiberFunctor I m₀).obj X) :=
   LieGroupoidActionCat.isoOfDiffeomorph (diffeomorphProdFiber I X.modelWithCorners X.anchor m₀)
     (isEquivariant_diffeomorphProdFiber I X.modelWithCorners X.anchor m₀)
 
 /-- The unit of the equivalence is the trivialisation. -/
 @[simp]
-theorem unitIso_hom_apply (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M))
+theorem unitIso_hom_apply (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M))
     (x : X) : (unitIso I m₀ X).hom x = GroupoidAction.equivProdFiber X.anchor m₀ x :=
   diffeomorphProdFiber_apply I X.modelWithCorners X.anchor m₀ x
 
 /-- The inverse of the unit of the equivalence is the inverse of the trivialisation. -/
 @[simp]
-theorem unitIso_inv_apply (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M))
+theorem unitIso_inv_apply (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M))
     (q : M × {x : X // X.anchor x = Codiscrete.mk m₀}) :
     (unitIso I m₀ X).inv q = (GroupoidAction.equivProdFiber X.anchor m₀).symm q :=
   diffeomorphProdFiber_symm_apply I X.modelWithCorners X.anchor m₀ q
 
 /-- The counit of the equivalence: the fibre of `M × F → M` over `m₀` is `F`. -/
-def counitIso (F : ManifoldCat.{u, 0, 0}) :
+def counitIso (F : ManifoldCat.{max u u', 0, 0}) :
     (fiberFunctor I m₀).obj ((prodFunctor I).obj F) ≅ F :=
   ManifoldCat.isoOfDiffeomorph (fiberProdDiffeomorph I F.modelWithCorners F m₀)
 
 /-- The counit of the equivalence sends `(m₀, f)` to `f`. -/
 @[simp]
-theorem counitIso_hom_apply (F : ManifoldCat.{u, 0, 0})
+theorem counitIso_hom_apply (F : ManifoldCat.{max u u', 0, 0})
     (q : {q : M × F // Codiscrete.mk q.1 = Codiscrete.mk m₀}) :
     (counitIso I m₀ F).hom q = q.val.2 :=
   fiberProdDiffeomorph_apply I F.modelWithCorners F m₀ q
 
 /-- The inverse of the counit of the equivalence sends `f` to `(m₀, f)`. -/
 @[simp]
-theorem counitIso_inv_apply (F : ManifoldCat.{u, 0, 0}) (f : F) :
+theorem counitIso_inv_apply (F : ManifoldCat.{max u u', 0, 0}) (f : F) :
     (counitIso I m₀ F).inv f =
       (⟨(m₀, f), rfl⟩ : {q : M × F // Codiscrete.mk q.1 = Codiscrete.mk m₀}) :=
   Subtype.ext (coe_fiberProdDiffeomorph_symm_apply I F.modelWithCorners F m₀ f)
 
 /-- The unit of the equivalence is natural. -/
-theorem unitIso_hom_naturality {X Y : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)}
+theorem unitIso_hom_naturality
+    {X Y : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M)}
     (φ : X ⟶ Y) :
     φ ≫ (unitIso I m₀ Y).hom =
       (unitIso I m₀ X).hom ≫ (prodFunctor I).map ((fiberFunctor I m₀).map φ) :=
@@ -235,7 +236,7 @@ theorem unitIso_hom_naturality {X Y : LieGroupoidActionCat.{u, v, w} I (I.prod I
       congrArg ((prodFunctor I).map ((fiberFunctor I m₀).map φ)) (unitIso_hom_apply I m₀ X x).symm
 
 /-- The counit of the equivalence is natural. -/
-theorem counitIso_hom_naturality {F F' : ManifoldCat.{u, 0, 0}} (g : F ⟶ F') :
+theorem counitIso_hom_naturality {F F' : ManifoldCat.{max u u', 0, 0}} (g : F ⟶ F') :
     (fiberFunctor I m₀).map ((prodFunctor I).map g) ≫ (counitIso I m₀ F').hom =
       (counitIso I m₀ F).hom ≫ g :=
   ManifoldCat.hom_ext <| ContMDiffMap.ext fun q ↦ (counitIso_hom_apply I m₀ F' _).trans <|
@@ -245,7 +246,7 @@ theorem counitIso_hom_naturality {F F' : ManifoldCat.{u, 0, 0}} (g : F ⟶ F') :
 /-- The triangle identity of the equivalence: on the fibre over `m₀`, the trivialisation followed
 by the identification of the fibre of `M × F` with `F` is the identity, `y ↦ (m₀, y) ↦ y`. -/
 theorem fiberFunctor_map_unitIso_hom_comp
-    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M)) :
     (fiberFunctor I m₀).map (unitIso I m₀ X).hom ≫
         (counitIso I m₀ ((fiberFunctor I m₀).obj X)).hom =
       𝟙 ((fiberFunctor I m₀).obj X) :=
@@ -262,7 +263,8 @@ inverse sends `F` to the product action on `M × F → M`, the unit is the trivi
 `x ↦ (p x, (m₀, p x) · x)`, and the counit identifies the fibre of `M × F` over `m₀` with `F`. -/
 @[expose]
 def equivalence :
-    LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M) ≌ ManifoldCat.{u, 0, 0} where
+    LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M) ≌
+      ManifoldCat.{max u u', 0, 0} where
   functor := fiberFunctor I m₀
   inverse := prodFunctor I
   unitIso := NatIso.ofComponents (unitIso I m₀) (unitIso_hom_naturality I m₀)
@@ -282,38 +284,40 @@ theorem equivalence_inverse : (equivalence I m₀).inverse = prodFunctor I :=
 /-- The unit of the equivalence is the trivialisation. -/
 @[simp]
 theorem equivalence_unitIso_hom_app
-    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M)) :
     (equivalence I m₀).unitIso.hom.app X = (unitIso I m₀ X).hom :=
   rfl
 
 /-- The inverse of the unit of the equivalence is the inverse of the trivialisation. -/
 @[simp]
 theorem equivalence_unitIso_inv_app
-    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (X : LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M)) :
     (equivalence I m₀).unitIso.inv.app X = (unitIso I m₀ X).inv :=
   rfl
 
 /-- The counit of the equivalence identifies the fibre of `M × F` over `m₀` with `F`. -/
 @[simp]
-theorem equivalence_counitIso_hom_app (F : ManifoldCat.{u, 0, 0}) :
+theorem equivalence_counitIso_hom_app (F : ManifoldCat.{max u u', 0, 0}) :
     (equivalence I m₀).counitIso.hom.app F = (counitIso I m₀ F).hom :=
   rfl
 
 /-- The inverse of the counit of the equivalence sends `f` to `(m₀, f)`. -/
 @[simp]
-theorem equivalence_counitIso_inv_app (F : ManifoldCat.{u, 0, 0}) :
+theorem equivalence_counitIso_inv_app (F : ManifoldCat.{max u u', 0, 0}) :
     (equivalence I m₀).counitIso.inv.app F = (counitIso I m₀ F).inv :=
   rfl
 
 /-- Taking the fibre over `m₀` is an equivalence from smooth actions of the pair groupoid to
 manifolds. -/
-instance isEquivalence_fiberFunctor : (fiberFunctor.{u, v, w} I m₀).IsEquivalence :=
+instance isEquivalence_fiberFunctor :
+    (fiberFunctor I m₀ :
+      LieGroupoidActionCat.{max u u', v, w} I (I.prod I) (Codiscrete M) ⥤ _).IsEquivalence :=
   (equivalence I m₀).isEquivalence_functor
 
 /-- Over a nonempty base, `F ↦ M × F` is an equivalence onto the smooth actions of the pair
 groupoid. -/
 instance isEquivalence_prodFunctor [Nonempty M] :
-    (prodFunctor (M := M) I : ManifoldCat.{u, 0, 0} ⥤ _).IsEquivalence :=
+    (prodFunctor (M := M) I : ManifoldCat.{max u u', 0, 0} ⥤ _).IsEquivalence :=
   (equivalence I (Classical.arbitrary M)).isEquivalence_inverse
 
 /-- **Equivariant maps of products are products of maps.** Over a nonempty base, the functor
