@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.KComplex
 public import TauCeti.Algebra.Homology.ModuleCat.Grading
-import Mathlib.Algebra.DirectSum.Finsupp
-import TauCeti.Algebra.Module.GradedModule.Coarsen
-import TauCeti.Algebra.Module.GradedModule.DirectSum
+public import Mathlib.Algebra.DirectSum.Finsupp
+public import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.Algebra.Module.GradedModule.DirectSum
 
 /-!
 # Internal grading of the K-complex
@@ -46,12 +46,22 @@ def grading (q : ℕ) : InternalGrading k ((Fin q → c.carrier) →₀ M) Γ :=
   exact ((InternalGrading.directSum (M := fun _ : Fin q → c.carrier ↦ M) (fun _ ↦ 𝓜)).map
     (finsuppLEquivDirectSum k M _).symm).coarsen (· + q • δ)
 
+open scoped Classical in
+variable [AddMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ) in
+/-- The piece of internal degree `n` is the sum of the tuple submodules of coefficient
+degrees `p` satisfying `p + q • δ = n`, even when the shift is not injective. -/
+theorem grading_piece (q : ℕ) (n : Γ) :
+    (grading c 𝓜 δ q).piece n = coarsenGrading
+      ((InternalGrading.directSum (M := fun _ : Fin q → c.carrier ↦ M) (fun _ ↦ 𝓜)).map
+        (finsuppLEquivDirectSum k M _).symm).piece (· + q • δ) n := by
+  rw [grading, InternalGrading.coarsen_piece]
+
 variable [AddMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ) in
 /-- A piece outside the image of the degree shift vanishes. In natural degrees with `δ = 1`
 this includes every internal degree below the chain degree. -/
 theorem grading_piece_eq_bot {q : ℕ} {n : Γ} (h : ∀ p, p + q • δ ≠ n) :
     (grading c 𝓜 δ q).piece n = ⊥ := by
-  rw [grading, InternalGrading.coarsen_piece, eq_bot_iff, coarsenGrading_le_iff]
+  rw [grading_piece, eq_bot_iff, coarsenGrading_le_iff]
   exact fun p hp ↦ (h p hp).elim
 
 variable [AddMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ) in
@@ -59,7 +69,7 @@ variable [AddMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ) in
 theorem single_mem_grading_piece {q : ℕ} (w : Fin q → c.carrier) {p : Γ} {m : M}
     (hm : m ∈ 𝓜.piece p) : Finsupp.single w m ∈ (grading c 𝓜 δ q).piece (p + q • δ) := by
   classical
-  rw [grading, InternalGrading.coarsen_piece]
+  rw [grading_piece]
   apply mem_coarsenGrading_of_mem
   rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, finsuppLEquivDirectSum_single,
     InternalGrading.directSum_piece]
@@ -72,7 +82,7 @@ variable [AddRightCancelMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ)
 theorem mem_grading_piece_add_iff {q : ℕ} {p : Γ} {x : (Fin q → c.carrier) →₀ M} :
     x ∈ (grading c 𝓜 δ q).piece (p + q • δ) ↔ ∀ w, x w ∈ 𝓜.piece p := by
   classical
-  rw [grading, InternalGrading.coarsen_piece, coarsenGrading_apply_of_injective _
+  rw [grading_piece, coarsenGrading_apply_of_injective _
     (add_left_injective _), InternalGrading.mem_map_piece_iff]
   simp
 
