@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Discrepancy.DenjoyKoksma
 public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -239,8 +240,10 @@ theorem not_forall_abs_sum_sub_integral_le_of_isCoprime :
   have hDK := h φ 161 100 hcop f hper
     (boundedVariationOn_of_le_two eVariationOn_indicator_Icc_le) 0
   have hint : ∫ t in (0 : ℝ)..1, f t = 0.631190 - 0.554175 := by
-    rw [intervalIntegral.integral_indicator_one_fract measurableSet_Icc.nullMeasurableSet
-      Icc_subset_Ico, Real.volume_real_Icc_of_le (by norm_num)]
+    rw [intervalIntegral.integral_comp_fract ((Icc (0.554175 : ℝ) 0.631190).indicator 1),
+      intervalIntegral.integral_indicator_one measurableSet_Icc.nullMeasurableSet zero_le_one,
+      Set.inter_eq_left.2 (Set.Icc_subset_Ioc (by norm_num) (by norm_num)),
+      Real.volume_real_Icc_of_le (by norm_num)]
   have hφ₁ : (1.6180339887 : ℝ) < φ := by rw [goldenRatio]; linarith [sqrt_five_gt_d10]
   have hφ₂ : φ < (1.61803398875 : ℝ) := by rw [goldenRatio]; linarith [sqrt_five_lt_d10]
   have hsum : ((10 : ℕ) : ℝ) ≤ ∑ j ∈ range 100, f (0 + j * φ) :=
@@ -308,8 +311,13 @@ theorem not_forall_abs_sum_sub_integral_le_half_eVariationOn :
   have hDK := h φ 21 13 hcop hα f hper
     (boundedVariationOn_of_le_two eVariationOn_indicator_Ico_le) (3 / 50)
   have hint : ∫ t in (0 : ℝ)..1, f t = 3 / 10 := by
-    rw [intervalIntegral.integral_indicator_one_fract measurableSet_Ico.nullMeasurableSet
-      Ico_subset_Ico, Real.volume_real_Ico_of_le (by norm_num), sub_zero]
+    have hs : Ico (0 : ℝ) (3 / 10) ∩ Set.Ioc 0 1 = Set.Ioo 0 (3 / 10) := by
+      ext t
+      simp only [Set.mem_inter_iff, Set.mem_Ico, Set.mem_Ioc, Set.mem_Ioo]
+      grind
+    rw [intervalIntegral.integral_comp_fract ((Ico (0 : ℝ) (3 / 10)).indicator 1),
+      intervalIntegral.integral_indicator_one measurableSet_Ico.nullMeasurableSet zero_le_one, hs,
+      Real.volume_real_Ioo_of_le (by norm_num), sub_zero]
   have hsum : ((5 : ℕ) : ℝ) ≤ ∑ j ∈ range 13, f (3 / 50 + j * φ) :=
     le_sum_indicator_fract (S := {0, 2, 5, 8, 10}) Ico_subset_Ico (by decide) (by decide)
       fun j hj ↦ by
