@@ -332,6 +332,34 @@ theorem rpow_neg_le_mul_rpow_neg {x y a q : ℝ} (hx : 0 < x) (ha : 0 ≤ a) (hq
         (mul_inv_cancel_left₀ (rpow_pos_of_pos ha q).ne' _).symm
     _ ≤ a ^ q * x ^ (-q) := by gcongr
 
+/-- If `0 ≤ G` and `0 < H ≤ X * Y ≤ X`, a bound on `G * (X ^ r * Y ^ n)` by a multiple of
+`X ^ (r - n - δ)` gives a bound on `G` by the same multiple of `H ^ (-n - δ)` for `δ ≥ 0`. -/
+theorem le_mul_rpow_of_mul_pow_mul_pow_le {n r : ℕ} {G H X Y C δ : ℝ}
+    (hG : 0 ≤ G) (hH : 0 < H) (hHX : H ≤ X * Y) (hle : X * Y ≤ X)
+    (hδ : 0 ≤ δ)
+    (h : G * (X ^ r * Y ^ n) ≤ C * X ^ ((r : ℝ) - n - δ)) :
+    G ≤ C * H ^ (-(n : ℝ) - δ) := by
+  have hXH : H ≤ X := hHX.trans hle
+  have hX := hH.trans_le hXH
+  have hY := pos_of_mul_pos_right (hH.trans_le hHX) hX.le
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (le_trans (by positivity) h) (by positivity)
+  apply le_of_mul_le_mul_right _ (mul_pos (pow_pos hH n)
+    (rpow_pos_of_pos hX ((r : ℝ) - n)))
+  calc
+    _ ≤ G * ((X * Y) ^ n * X ^ ((r : ℝ) - n)) := by gcongr
+    _ = G * (X ^ r * Y ^ n) := by
+      rw [mul_pow, mul_right_comm, ← rpow_natCast X n, ← rpow_add hX,
+        add_sub_cancel, rpow_natCast]
+    _ ≤ C * X ^ ((r : ℝ) - n - δ) := h
+    _ = C * X ^ (-δ) * X ^ ((r : ℝ) - n) := by
+      rw [mul_assoc, ← rpow_add hX, sub_eq_add_neg _ δ, add_comm (-δ)]
+    _ ≤ C * H ^ (-δ) * X ^ ((r : ℝ) - n) := by
+      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC) (by positivity)
+      exact rpow_le_rpow_of_nonpos hH hXH (neg_nonpos.mpr hδ)
+    _ = _ := by
+      rw [← mul_assoc, mul_assoc C _ (H ^ n), ← rpow_natCast H n, ← rpow_add hH]
+      ring_nf
+
 /-- If a product of nonnegative factors is at least `t > 0`, the nonpositive part `b` of the
 exponent `a + b` contributes at most `t ^ b` to the product of powers. -/
 theorem finsetProd_rpow_add_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} {a b t : ℝ}
