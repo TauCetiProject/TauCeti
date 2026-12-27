@@ -310,23 +310,18 @@ subgroup need not be normal; with the compactness and separation instances, this
 `G ⧸ H` is a profinite space. -/
 instance instTotallyDisconnectedSpace {H : Subgroup G} [hH : IsClosed (H : Set G)] :
     TotallyDisconnectedSpace (G ⧸ H) := by
-  suffices TotallySeparatedSpace (G ⧸ H) from inferInstance
-  refine totallySeparatedSpace_iff_exists_isClopen.mpr fun x y hxy => ?_
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
-  have hab : a⁻¹ * b ∉ ⨅ U : OpenNormalSubgroup G, H ⊔ U.toSubgroup := by
-    rw [← Subgroup.eq_iInf_sup_openNormalSubgroup H hH]
-    exact fun h => hxy (QuotientGroup.eq.mpr h)
-  obtain ⟨U, hU⟩ := not_forall.mp (mt Subgroup.mem_iInf.mpr hab)
-  -- The fibre over `aK` of the projection from `G ⧸ H` to the discrete space `G ⧸ K` is clopen.
-  let K : Subgroup G := H ⊔ U.toSubgroup
-  have hK : IsOpen (K : Set G) := Subgroup.isOpen_mono le_sup_right U.toOpenSubgroup.isOpen
-  have : DiscreteTopology (G ⧸ K) := QuotientGroup.discreteTopology hK
-  refine ⟨Subgroup.quotientMapOfLE (le_sup_left : H ≤ K) ⁻¹' {(a : G ⧸ K)},
-    (isClopen_discrete _).preimage (Subgroup.continuous_quotientMapOfLE _),
-    Subgroup.quotientMapOfLE_apply_mk _ a, fun hb => ?_⟩
-  rw [Set.mem_preimage, Subgroup.quotientMapOfLE_apply_mk, Set.mem_singleton_iff] at hb
-  exact hU (QuotientGroup.eq.mp hb.symm)
+  -- `H` is the infimum of the open subgroups `K U = H ⊔ U`, so `G ⧸ H` embeds into the product
+  -- of the discrete spaces `G ⧸ K U`.
+  let K (U : OpenNormalSubgroup G) : Subgroup G := H ⊔ U.toSubgroup
+  suffices ∀ N : Subgroup G, N = ⨅ U, K U → TotallyDisconnectedSpace (G ⧸ N) from
+    this H (Subgroup.eq_iInf_sup_openNormalSubgroup H hH)
+  rintro N rfl
+  have (U : OpenNormalSubgroup G) : DiscreteTopology (G ⧸ K U) :=
+    QuotientGroup.discreteTopology (Subgroup.isOpen_mono le_sup_right U.toOpenSubgroup.isOpen)
+  have hf : Continuous (Subgroup.quotientiInfEmbedding K) :=
+    continuous_pi fun U => Subgroup.continuous_quotientMapOfLE (iInf_le K U)
+  exact ⟨isTotallyDisconnected_of_image hf.continuousOn (Subgroup.quotientiInfEmbedding K).injective
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
 
 end QuotientGroup
 
