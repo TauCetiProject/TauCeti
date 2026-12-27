@@ -15,6 +15,8 @@ import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.FallingFactorial
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Series
 
 /-!
@@ -141,9 +143,13 @@ private theorem hasSum_covariance_iteratedDeriv_zero_one {c : ℕ → ℝ≥0}
     HasSum (fun k ↦ (c k : ℝ) * (k * s ^ (k - 1) * (k * t ^ (k - 1))))
       cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) s,
         fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] := by
-  have h00 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 0 hs ht
-  have h01 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 0 1 hs ht
-  have h11 := hasSum_covariance_iteratedDeriv_randomPowerSeries ha hind hc 1 1 hs ht
+  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
+  have h (i j : ℕ) := hasSum_covariance_iteratedDeriv_randomPowerSeries
+    (fun k ↦ (ha k).hasGaussianLaw) hind (by simpa only [hsq] using hc) i j hs ht
+  simp only [(ha _).variance_gaussianReal] at h
+  have h00 := h 0 0
+  have h01 := h 0 1
+  have h11 := h 1 1
   simp only [iteratedDeriv_zero, iteratedDeriv_one, Nat.descFactorial_zero, Nat.descFactorial_one,
     Nat.cast_one, one_mul, Nat.sub_zero] at h00 h01 h11
   exact ⟨h00, h01, h11⟩
@@ -234,12 +240,12 @@ theorem setLIntegral_Icc_one_div_pi_mul_one_sub_sq {x y : ℝ} (hx : -1 < x) (hx
     (fun t ht ↦ by
       simpa [mul_inv, mul_comm] using (Real.hasDerivAt_artanh (hsub ht)).const_mul π⁻¹)
     hcont.intervalIntegrable
-  rw [← ofReal_integral_eq_lintegral_ofReal
-      (hcont.integrableOn_uIcc.mono_set (Set.uIcc_of_le hxy).ge)
-      ((ae_restrict_mem measurableSet_Icc).mono fun t ht ↦ by
-        have := hne t (by rwa [Set.uIcc_of_le hxy])
-        positivity),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hxy, hint,
+  rw [← restrict_Ioo_eq_restrict_Icc,
+    TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hxy hcont.intervalIntegrable
+      fun t ht ↦ by
+        have := hne t (Set.Icc_subset_uIcc (Set.Ioo_subset_Icc_self ht))
+        positivity,
+    hint,
     artanh_eq_half_log ⟨hx.le, hxy.trans hy.le⟩,
     artanh_eq_half_log ⟨hx.le.trans hxy, hy.le⟩]
   congr 1
