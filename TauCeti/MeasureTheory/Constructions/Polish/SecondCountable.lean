@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.Topology.MetricSpace.Cover
 import TauCeti.MeasureTheory.MeasurableSpace.Card
+import TauCeti.Topology.MetricSpace.Cover
 
 /-!
 # A metrizable standard Borel space is second countable
@@ -28,7 +28,6 @@ is second countable: it cannot have too many open sets.
 public section
 
 open MeasureTheory Metric Set TopologicalSpace
-open scoped NNReal
 
 namespace TauCeti
 
@@ -39,20 +38,14 @@ theorem secondCountableTopology_of_standardBorelSpace (X : Type*) [TopologicalSp
     SecondCountableTopology X := by
   let := metrizableSpaceMetric X
   refine Metric.secondCountable_of_almost_dense_set fun ε hε ↦ ?_
-  lift ε to ℝ≥0 using hε.le
-  -- A maximal set `D` of points with pairwise distances greater than `ε` is `ε`-dense.
-  obtain ⟨D, hD⟩ := zorn_subset {N : Set X | N ⊆ univ ∧ IsSeparated ε N} fun c hc hchain ↦
-    ⟨⋃₀ c, ⟨subset_univ _, (pairwise_sUnion hchain.directedOn).2 fun s hs ↦ (hc hs).2⟩,
-      fun s hs ↦ subset_sUnion_of_mem hs⟩
-  have hcover (x : X) : ∃ y ∈ D, dist x y ≤ ε := by
-    obtain ⟨y, hy, hxy⟩ := IsCover.of_maximal_isSeparated hD (mem_univ x)
-    exact ⟨y, hy, edist_le_coe.1 hxy⟩
-  refine ⟨D, ?_, hcover⟩
+  -- An `ε`-dense set `D` of points with pairwise distances at least `ε`.
+  obtain ⟨D, -, hsep, hcover⟩ :=
+    TauCeti.Metric.exists_separated_forall_exists_dist_lt hε (univ : Set X)
+  refine ⟨D, ?_, fun x ↦ (hcover x (mem_univ x)).imp fun y hy ↦ ⟨hy.1, hy.2.le⟩⟩
   -- All subsets of `D` are closed, hence measurable. If `D` were uncountable, it would be
   -- isomorphic to the Cantor space, which has a non-measurable subset.
-  have hmeas {s : Set X} (hs : s ⊆ D) : MeasurableSet s := by
-    refine (isClosed_of_pairwise_le_dist hε fun x hx y hy hxy ↦ ?_).measurableSet
-    exact (not_le.1 fun h ↦ (hD.1.2 (hs hx) (hs hy) hxy).not_ge (edist_le_coe.2 h)).le
+  have hmeas {s : Set X} (hs : s ⊆ D) : MeasurableSet s :=
+    (isClosed_of_pairwise_le_dist hε (hsep.mono hs)).measurableSet
   by_contra hunc
   have : StandardBorelSpace D := (hmeas subset_rfl).standardBorel
   let e : D ≃ᵐ (ℕ → Bool) := PolishSpace.measurableEquivNatBoolOfNotCountable hunc
