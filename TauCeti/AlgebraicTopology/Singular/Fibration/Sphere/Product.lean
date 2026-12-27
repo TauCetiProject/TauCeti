@@ -84,14 +84,15 @@ theorem sphereProdSerreSpectralSequence_degeneratesAt :
   let S := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1)
   let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)
   let e := _root_.TopCat.isoOfHomeo (fstFiberHomeomorph (B := S) F (spherePolePoint h))
-  have hfac : (fst S F).fiberι (spherePolePoint h) ≫ snd S F = e.hom := by
-    ext x
-    exact (congrArg (snd S F) ((fst S F).fiberι_apply _ x)).trans
-      (fstFiberHomeomorph_apply (B := S) (F := F) _ x).symm
-  have : Mono (H.map ((fst S F).fiberι (spherePolePoint h)) ≫ H.map (snd S F)) := by
-    rw [← H.map_comp, hfac]
-    infer_instance
-  exact mono_of_mono (H.map ((fst S F).fiberι (spherePolePoint h))) (H.map (snd S F))
+  apply (mono_comp_iff_of_isIso (H.map e.inv) _).mp
+  rw [← H.map_comp]
+  rw [show e.inv ≫ (fst S F).fiberι (spherePolePoint h) =
+      _root_.TopCat.prodFiberInclusion S F (spherePolePoint h) by
+    apply ConcreteCategory.hom_ext
+    intro x
+    rw [ConcreteCategory.comp_apply, _root_.TopCat.Hom.fiberι_apply]
+    exact coe_fstFiberHomeomorph_symm_apply (B := S) (F := F) _ x]
+  infer_instance
 
 /-- **The column `0` of the Serre spectral sequence of `Sⁿ × F ⟶ Sⁿ`** is the homology of `F` on
 every page: `E_{0,q} ≅ Hq(F; R)`, through the fibre over the pole, identified with
