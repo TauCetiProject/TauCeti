@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.SecondMoment.Filling
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # The unipotent covolume of filling data
@@ -21,9 +22,11 @@ the weighted product of the frame scale squares. The exponent `ϱ (ϱ + k)` is w
 `∑_{a < ϱ} (a + (k + 1) + a)` of the ranks of the frame blocks, as it arises in the measure
 computation.
 
-The number `ν` is the common covolume, independent of the class, of the groups of rational
-unipotent points in the real unipotent group; it is the normalising constant `ν` that divides the
-amplitude blocks of the scaled Poincaré map.
+When `E` contains a primitive `5040`-th root of unity and `S` is admissible, `ν` is the common
+covolume, independent of the class `c`, of the level-restricted unipotent lattice `U_c(M)` in the
+real unipotent group `U_∞` (for the chosen product Haar measure on `U_∞` and counting measure on
+`U_c(M)`); it is the normalising constant `ν` that divides the amplitude blocks of the scaled
+Poincaré map.
 
 ## Main definitions
 
@@ -59,9 +62,11 @@ namespace Filling
 /-- The **unipotent covolume** `ν` of filling data: the positive real number
 `(M ^ (2 d + ϱ) / N ^ k) ^ f · vol(Ô) ^ (-d) · ⁴√|d_E| ^ ϱ / Λ`, where `M = p₀ p₁` is the level,
 `N` the prime, `vol(Ô) = volIntegralAdeles E`, `d_E = discr E`, `Λ = frameScaleProd`, `k = #κ`,
-`f` the number of infinite places of `E`, and `d = ∑_{a < ϱ} (a + (k + 1) + a) = ϱ (ϱ + k)`. It is
-the covolume, the same for every class, of the rational unipotent points in the real unipotent
-group. -/
+`f` the number of infinite places of `E`, and `d = ∑_{a < ϱ} (a + (k + 1) + a) = ϱ (ϱ + k)`. When
+`E` contains a primitive `5040`-th root of unity and `S` is admissible, it is the covolume, the same
+for every class `c`, of the level-restricted unipotent lattice `U_c(M)` in the real unipotent group
+`U_∞` with respect to the chosen product Haar measure on `U_∞` (and counting measure on
+`U_c(M)`). -/
 noncomputable def unipotentCovolume : ℝ :=
   let d : ℕ := ∑ a ∈ Finset.range ϱ, (a + (Fintype.card κ + 1) + a)
   ((S.M : ℝ) ^ (2 * d + ϱ) / (S.N : ℝ) ^ Fintype.card κ) ^ Fintype.card (InfinitePlace E) /
@@ -87,7 +92,7 @@ theorem unipotentCovolume_pos : 0 < S.unipotentCovolume := by
       pos_iff_ne_zero.mpr (GlobalNumberFields.volIntegralAdeles_ne_zero E)
     exact_mod_cast this
   have hdiscr : (0 : ℝ) < |(NumberField.discr E : ℝ)| :=
-    abs_pos.mpr (by exact_mod_cast NumberField.discr_ne_zero E)
+    NumberField.abs_cast_discr_pos E
   have hΛ : 0 < S.frameScaleProd := S.frameScaleProd_pos
   rw [unipotentCovolume_def]
   positivity
