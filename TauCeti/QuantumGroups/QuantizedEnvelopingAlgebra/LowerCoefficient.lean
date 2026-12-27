@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Coefficient
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -23,12 +24,13 @@ which `qᵢ` is generic, that is, neither zero nor a root of unity. Every elemen
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangular_induction`: induction along the products
-  `x(E) K_y z(F)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_of_mem_torus`: `cₘ` is left linear over `U⁰`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_of_mem_positiveBorel`: `cₘ` is left linear over
+  the positive Borel subalgebra `U⁺U⁰`.
 * `TauCeti.QuantizedEnvelopingAlgebra.sum_lowerCoeff_mul`: `u = ∑ₘ cₘ(u) Fᵢ^(m)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_quantumDividedPower_self`:
   `cₘ(u Fᵢ^(s)) = [m choose s] cₘ₋ₛ(u)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_lowerCoeff`: `cₘ(cₙ(u))` is `cₙ(u)` for `m = 0` and
+  `0` otherwise.
 * `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_negativeHalf`:
   `cₘ(u y) = ∑ₜ cₜ(u) cₘ(Fᵢ^(t) y)` for `y ∈ U⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_torus`: `cₘ(u t) = cₘ(u) t'` for `t ∈ U⁰`,
@@ -65,38 +67,6 @@ local notation "θ^(" n ")" => quantumDividedPower (q ^ CartanDatum.symmetrizer 
 local notation "c[" hi ", " m "]" => halfCoeff (cartanBraiding D q) (cartanBraiding_symm D q) i
   (cartanBraiding_self D q i) (quantumFactorial_ne_zero hi) m
 
-/-! ### The opposite triangular decomposition -/
-
-/-- Moving `K_y` from right to left past an element of the negative half rescales each generator
-`θᵢ` by `q^⟨αᵢ, y⟩`. -/
-theorem negativeHalf_mul_k (y : Y) (z : H) :
-    φ⁻ z * k D q y = k D q y * φ⁻ (halfScale χ hχ (torusScale D q (-y)) z) := by
-  rw [← one_mul (φ⁻ z * k D q y), ← k_mul_k_neg D q y, mul_assoc, ← mul_assoc (k D q (-y)),
-    k_mul_negativeHalf, mul_assoc (φ⁻ _), k_neg_mul_k, mul_one]
-
-/-- Induction along the opposite triangular decomposition: a property of elements of `U` that is
-stable under sums and holds for every `x(E) K_y z(F)` holds for all of `U`. This holds for every
-`q`: at `q = 0` the `Eᵢ` and `Fᵢ` vanish and the `K_y` span `U`. -/
-@[elab_as_elim]
-theorem oppositeTriangular_induction {P : U → Prop} (add : ∀ a b, P a → P b → P (a + b))
-    (mon : ∀ (x : H) (y : Y) (z : H), P (φ⁺ x * (k D q y * φ⁻ z))) (u : U) : P u := by
-  have zero : P 0 := by simpa using mon 0 0 0
-  obtain ⟨t, rfl⟩ : ∃ t, oppositeTriangularMap D q t = u := by
-    rcases eq_or_ne q 0 with rfl | hq
-    · obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective K D u
-      exact ⟨1 ⊗ₜ (a ⊗ₜ 1), by simp⟩
-    · exact (oppositeTriangularMap_bijective hq).2 u
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => rw [map_add]; exact add _ _ hs ht
-  | tmul x b =>
-    induction b using TensorProduct.inductionOn with
-    | add s t hs ht => rw [tmul_add, map_add]; exact add _ _ hs ht
-    | tmul a z =>
-      induction a using AddMonoidAlgebra.induction_linear with
-      | zero => simpa using zero
-      | add a b ha hb => rw [add_tmul, tmul_add, map_add]; exact add _ _ ha hb
-      | single w c => simpa using mon (c • x) w z
-
 /-! ### The coefficients -/
 
 variable (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -104,17 +74,19 @@ variable (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
 /-- The linear map `cₘ : U → U` with `cₘ(p t n) = p t cₘ(n)` for `p ∈ U⁺`, `t ∈ U⁰` and `n ∈ U⁻`,
 where `n = ∑ₘ cₘ(n) Fᵢ^(m)` and `cₘ(n)` is in the image of the kernel of `Rᵢ`. -/
 def lowerCoeff (m : ℕ) : U →ₗ[K] U :=
-  oppositeTriangularMap D q ∘ₗ .lTensor H (.lTensor (AddMonoidAlgebra K Y) c[hi, m]) ∘ₗ
-    (oppositeTriangularEquiv hi.of_pow.ne_zero).symm.toLinearMap
+  (oppositeTriangularEquiv hi.of_pow.ne_zero).conj
+    (.lTensor H (.lTensor (AddMonoidAlgebra K Y) c[hi, m]))
 
 /-- `cₘ(p t n) = p t cₘ(n)` for `t ∈ U⁰` the image of an element of `K[Y]`. -/
+@[simp]
 theorem lowerCoeff_mul_torusAlgHom_mul (m : ℕ) (x z : H) (a : AddMonoidAlgebra K Y) :
     lowerCoeff hi m (φ⁺ x * (torusAlgHom D q a * φ⁻ z)) =
       φ⁺ x * (torusAlgHom D q a * φ⁻ (c[hi, m] z)) := by
-  simp only [lowerCoeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    oppositeTriangularEquiv_symm_mul, LinearMap.lTensor_tmul, oppositeTriangularMap_tmul]
+  simp only [lowerCoeff, LinearEquiv.conj_apply_apply, oppositeTriangularEquiv_symm_mul,
+    LinearMap.lTensor_tmul, oppositeTriangularEquiv_apply, oppositeTriangularMap_tmul]
 
 /-- `cₘ(p K_y n) = p K_y cₘ(n)`. -/
+@[simp]
 theorem lowerCoeff_mul (m : ℕ) (x z : H) (y : Y) :
     lowerCoeff hi m (φ⁺ x * (k D q y * φ⁻ z)) = φ⁺ x * (k D q y * φ⁻ (c[hi, m] z)) := by
   simpa using lowerCoeff_mul_torusAlgHom_mul hi m x z (.single y 1)
@@ -125,56 +97,70 @@ theorem lowerCoeff_negativeHalf (m : ℕ) (z : H) :
     lowerCoeff hi m (φ⁻ z) = φ⁻ (c[hi, m] z) := by
   simpa using lowerCoeff_mul hi m 1 z 0
 
-/-- `cₘ` is left linear over `U⁰`. -/
-theorem lowerCoeff_mul_of_mem_torus (m : ℕ) {t : U} (ht : t ∈ Algebra.adjoin K (Set.range (k D q)))
-    (u : U) : lowerCoeff hi m (t * u) = t * lowerCoeff hi m u := by
+/-- The value of `cₘ` at the product of `p K_y n` with an element of `U⁻`. -/
+private theorem lowerCoeff_mul_mul_negativeHalf (m : ℕ) (x z w : H) (y : Y) :
+    lowerCoeff hi m (φ⁺ x * (k D q y * φ⁻ z) * φ⁻ w) =
+      φ⁺ x * (k D q y * φ⁻ (c[hi, m] (z * w))) := by
+  simp only [mul_assoc, ← map_mul (negativeHalf D q), lowerCoeff_mul]
+
+/-- `cₘ` is left linear over the positive Borel subalgebra `U⁺U⁰`. -/
+theorem lowerCoeff_mul_of_mem_positiveBorel (m : ℕ) {t : U} (ht : t ∈ positiveBorel D q) (u : U) :
+    lowerCoeff hi m (t * u) = t * lowerCoeff hi m u := by
+  rw [positiveBorel_def] at ht
   induction ht using Algebra.adjoin_induction generalizing u with
   | mem t ht =>
-    obtain ⟨y, rfl⟩ := ht
     induction u using oppositeTriangular_induction with
     | mon x w z =>
-      have h (z : H) : k D q y * (φ⁺ x * (k D q w * φ⁻ z)) =
-          φ⁺ (halfScale χ hχ (fun j => q ^ D.pairing (D.root j) y) x) *
-            (k D q (y + w) * φ⁻ z) := by
-        rw [← mul_assoc, k_mul_positiveHalf, mul_assoc, k_mul_k_assoc]
-      rw [h, lowerCoeff_mul, lowerCoeff_mul, h]
+      rcases ht with ⟨j, rfl⟩ | ⟨y, rfl⟩
+      · have h (z : H) : φ⁺ (halfGenerator χ hχ j) * (φ⁺ x * (k D q w * φ⁻ z)) =
+            φ⁺ (halfGenerator χ hχ j * x) * (k D q w * φ⁻ z) := by
+          rw [map_mul, mul_assoc]
+        rw [← positiveHalf_generator, h, lowerCoeff_mul, lowerCoeff_mul, h]
+      · have h (z : H) : k D q y * (φ⁺ x * (k D q w * φ⁻ z)) =
+            φ⁺ (halfScale χ hχ (fun j => q ^ D.pairing (D.root j) y) x) *
+              (k D q (y + w) * φ⁻ z) := by
+          rw [← mul_assoc, k_mul_positiveHalf, mul_assoc, k_mul_k_assoc]
+        rw [h, lowerCoeff_mul, lowerCoeff_mul, h]
     | add u u' hu hu' => rw [mul_add, map_add, hu, hu', map_add, mul_add]
   | algebraMap c => rw [← Algebra.smul_def, ← Algebra.smul_def, map_smul]
   | add s t _ _ hs ht => rw [add_mul, add_mul, map_add, hs, ht]
   | mul s t _ _ hs ht => rw [mul_assoc, hs, ht, mul_assoc]
 
-/-- Only finitely many of the `cₘ(u)` are not `0`. -/
-theorem exists_lowerCoeff_eq_zero (u : U) : ∃ N, ∀ m, N ≤ m → lowerCoeff hi m u = 0 := by
+/-- `cₘ` is left linear over `U⁰`. -/
+theorem lowerCoeff_mul_of_mem_torus (m : ℕ) {t : U} (ht : t ∈ Algebra.adjoin K (Set.range (k D q)))
+    (u : U) : lowerCoeff hi m (t * u) = t * lowerCoeff hi m u := by
+  refine lowerCoeff_mul_of_mem_positiveBorel hi m ?_ u
+  rw [positiveBorel_def]
+  exact Algebra.adjoin_mono Set.subset_union_right ht
+
+/-- From some `N` on the `cₘ(u)` are `0`, and the partial sums of `∑ₘ cₘ(u) Fᵢ^(m)` are `u`. -/
+private theorem exists_lowerCoeff_cutoff (u : U) : ∃ N, (∀ m, N ≤ m → lowerCoeff hi m u = 0) ∧
+    ∀ M, N ≤ M → ∑ m ∈ range M, lowerCoeff hi m u * F^(m) = u := by
   induction u using oppositeTriangular_induction with
   | mon x y z =>
     obtain ⟨N, hN⟩ := exists_halfCoeff_eq_zero (cartanBraiding_self D q i)
       (quantumFactorial_ne_zero hi) z
-    exact ⟨N, fun m hm => by rw [lowerCoeff_mul, hN m hm, map_zero, mul_zero, mul_zero]⟩
+    refine ⟨N, fun m hm => by rw [lowerCoeff_mul, hN m hm, map_zero, mul_zero, mul_zero],
+      fun M hM => ?_⟩
+    conv_rhs => rw [← sum_halfCoeff_mul _ _ fun m hm => hN m (hM.trans hm)]
+    simp only [lowerCoeff_mul, map_sum, mul_sum, map_mul, map_quantumDividedPower,
+      negativeHalf_generator, mul_assoc]
   | add u u' hu hu' =>
-    obtain ⟨N, hN⟩ := hu
-    obtain ⟨N', hN'⟩ := hu'
-    exact ⟨max N N', fun m hm => by
-      rw [map_add, hN m (le_of_max_le_left hm), hN' m (le_of_max_le_right hm), add_zero]⟩
+    obtain ⟨N, hN, hs⟩ := hu
+    obtain ⟨N', hN', hs'⟩ := hu'
+    refine ⟨max N N', fun m hm => ?_, fun M hM => ?_⟩
+    · rw [map_add, hN m (le_of_max_le_left hm), hN' m (le_of_max_le_right hm), add_zero]
+    · simp only [map_add, add_mul, sum_add_distrib]
+      rw [hs M (le_of_max_le_left hM), hs' M (le_of_max_le_right hM)]
+
+/-- Only finitely many of the `cₘ(u)` are not `0`. -/
+theorem exists_lowerCoeff_eq_zero (u : U) : ∃ N, ∀ m, N ≤ m → lowerCoeff hi m u = 0 :=
+  (exists_lowerCoeff_cutoff hi u).imp fun _ h => h.1
 
 /-- **The decomposition at a simple root**: `u = ∑ₘ cₘ(u) Fᵢ^(m)`. -/
 theorem sum_lowerCoeff_mul {u : U} {N : ℕ} (hN : ∀ m, N ≤ m → lowerCoeff hi m u = 0) :
     ∑ m ∈ range N, lowerCoeff hi m u * F^(m) = u := by
-  have key (u : U) : ∃ N, ∀ M, N ≤ M → ∑ m ∈ range M, lowerCoeff hi m u * F^(m) = u := by
-    induction u using oppositeTriangular_induction with
-    | mon x y z =>
-      obtain ⟨N, hN⟩ := exists_halfCoeff_eq_zero (cartanBraiding_self D q i)
-        (quantumFactorial_ne_zero hi) z
-      refine ⟨N, fun M hM => ?_⟩
-      conv_rhs => rw [← sum_halfCoeff_mul _ _ fun m hm => hN m (hM.trans hm)]
-      simp only [lowerCoeff_mul, map_sum, mul_sum, map_mul, map_quantumDividedPower,
-        negativeHalf_generator, mul_assoc]
-    | add u u' hu hu' =>
-      obtain ⟨N, hN⟩ := hu
-      obtain ⟨N', hN'⟩ := hu'
-      refine ⟨max N N', fun M hM => ?_⟩
-      simp only [map_add, add_mul, sum_add_distrib]
-      rw [hN M (le_of_max_le_left hM), hN' M (le_of_max_le_right hM)]
-  obtain ⟨N', hN'⟩ := key u
+  obtain ⟨N', -, hN'⟩ := exists_lowerCoeff_cutoff hi u
   rw [← eventually_constant_sum (fun m hm => by rw [hN m hm, zero_mul]) (le_max_left N N'),
     hN' _ (le_max_right N N')]
 
@@ -184,9 +170,9 @@ theorem lowerCoeff_mul_quantumDividedPower_self (u : U) (s m : ℕ) :
       quantumBinomial (q ^ D.symmetrizer i) m s • lowerCoeff hi (m - s) u := by
   induction u using oppositeTriangular_induction with
   | mon x y z =>
-    rw [← negativeHalf_generator, ← map_quantumDividedPower, mul_assoc, mul_assoc, ← map_mul,
-      lowerCoeff_mul, halfCoeff_mul_quantumDividedPower_self, lowerCoeff_mul, map_smul,
-      mul_smul_comm, mul_smul_comm]
+    rw [← negativeHalf_generator, ← map_quantumDividedPower, lowerCoeff_mul_mul_negativeHalf,
+      halfCoeff_mul_quantumDividedPower_self]
+    simp only [lowerCoeff_mul, map_smul, mul_smul_comm]
   | add u u' hu hu' => rw [add_mul, map_add, hu, hu', map_add, smul_add]
 
 include hi in
@@ -201,14 +187,21 @@ theorem mul_quantumDividedPower_f_injective (n : ℕ) :
   exact (smul_eq_zero.1 h.symm).resolve_left (quantumBinomial_ne_zero_of_quantumFactorial_ne_zero
     (quantumFactorial_ne_zero hi _) (Nat.le_add_left n m))
 
-/-- `cₘ(cₜ(u) y) = cₜ(u) cₘ(y)` for `y ∈ U⁻`. -/
-private theorem lowerCoeff_lowerCoeff_mul_negativeHalf (m n : ℕ) (u : U) (z : H) :
+/-- `cₘ(cₙ(u) y) = cₙ(u) cₘ(y)` for `y ∈ U⁻`. -/
+theorem lowerCoeff_lowerCoeff_mul_negativeHalf (m n : ℕ) (u : U) (z : H) :
     lowerCoeff hi m (lowerCoeff hi n u * φ⁻ z) = lowerCoeff hi n u * φ⁻ (c[hi, m] z) := by
   induction u using oppositeTriangular_induction with
   | mon x y w =>
-    rw [lowerCoeff_mul, mul_assoc, mul_assoc, ← map_mul, lowerCoeff_mul,
-      halfCoeff_mul_of_mem _ _ (halfCoeff_mem _ _ n w), map_mul, mul_assoc, mul_assoc]
+    rw [lowerCoeff_mul hi n, lowerCoeff_mul_mul_negativeHalf,
+      halfCoeff_mul_of_mem _ _ (halfCoeff_mem _ _ n w)]
+    simp only [map_mul, mul_assoc]
   | add u u' hu hu' => rw [map_add, add_mul, map_add, hu, hu', add_mul]
+
+/-- The coefficients of a coefficient: `cₘ(cₙ(u))` is `cₙ(u)` for `m = 0` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_lowerCoeff (m n : ℕ) (u : U) :
+    lowerCoeff hi m (lowerCoeff hi n u) = if m = 0 then lowerCoeff hi n u else 0 := by
+  simpa [apply_ite] using lowerCoeff_lowerCoeff_mul_negativeHalf hi m n u 1
 
 /-- **The coefficients of a product with an element of `U⁻`**: `cₘ(u y) = ∑ₜ cₜ(u) cₘ(Fᵢ^(t) y)`. -/
 theorem lowerCoeff_mul_negativeHalf {u : U} {N : ℕ}
@@ -222,11 +215,6 @@ theorem lowerCoeff_mul_negativeHalf {u : U} {N : ℕ}
     lowerCoeff_lowerCoeff_mul_negativeHalf]
 
 /-! ### Right multiplication by the torus -/
-
-/-- `Fᵢ^(m) K_y = q^(m ⟨αᵢ, y⟩) K_y Fᵢ^(m)`. -/
-private theorem quantumDividedPower_f_mul_k (m : ℕ) (y : Y) :
-    F^(m) * k D q y = ((q ^ D.pairing (D.root i) y) ^ m • k D q y) * F^(m) := by
-  rw [quantumDividedPower_mul_of_mul_eq_smul_mul _ (f_mul_k D q y i), smul_mul_assoc]
 
 /-- `cₘ(u K_y) = q^(m ⟨αᵢ, y⟩) cₘ(u) K_y`. -/
 theorem lowerCoeff_mul_k (m : ℕ) (u : U) (y : Y) : lowerCoeff hi m (u * k D q y) =
@@ -242,30 +230,18 @@ theorem lowerCoeff_mul_k (m : ℕ) (u : U) (y : Y) : lowerCoeff hi m (u * k D q 
 theorem lowerCoeff_mul_torus {m : ℕ} {t t' : U} (ht : t ∈ Algebra.adjoin K (Set.range (k D q)))
     (h : F^(m) * t = t' * F^(m)) (u : U) :
     lowerCoeff hi m (u * t) = lowerCoeff hi m u * t' := by
-  -- Some `s` satisfies both conditions, and `s = t'` since right multiplication by `Fᵢ^(m)` is
-  -- injective.
-  have key : ∃ s, F^(m) * t = s * F^(m) ∧
-      ∀ u, lowerCoeff hi m (u * t) = lowerCoeff hi m u * s := by
-    clear h
-    induction ht using Algebra.adjoin_induction with
-    | mem t ht =>
-      obtain ⟨y, rfl⟩ := ht
-      exact ⟨_, quantumDividedPower_f_mul_k m y, fun u => by
-        rw [lowerCoeff_mul_k, mul_smul_comm]⟩
-    | algebraMap c => exact ⟨algebraMap K _ c, (Algebra.commutes _ _).symm, fun u => by
-        rw [← Algebra.commutes, ← Algebra.commutes, ← Algebra.smul_def, ← Algebra.smul_def,
-          map_smul]⟩
-    | add s t _ _ hs ht =>
-      obtain ⟨s', hs', hs⟩ := hs
-      obtain ⟨t', ht', ht⟩ := ht
-      exact ⟨s' + t', by rw [mul_add, hs', ht', add_mul],
-        fun u => by rw [mul_add, map_add, hs, ht, mul_add]⟩
-    | mul s t _ _ hs ht =>
-      obtain ⟨s', hs', hs⟩ := hs
-      obtain ⟨t', ht', ht⟩ := ht
-      exact ⟨s' * t', by rw [← mul_assoc, hs', mul_assoc, ht', mul_assoc],
-        fun u => by rw [← mul_assoc, ht, hs, mul_assoc]⟩
-  obtain ⟨s, hs', hs⟩ := key
-  rw [hs, mul_quantumDividedPower_f_injective hi m (hs'.symm.trans h)]
+  refine mul_quantumDividedPower_f_injective hi m ?_
+  -- After multiplication by `Fᵢ^(m)` the statement is linear in `t` and can be checked at `K_y`.
+  dsimp only
+  rw [mul_assoc _ t', ← h]
+  clear h
+  rw [← range_torusAlgHom] at ht
+  obtain ⟨a, rfl⟩ := ht
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, mul_add, add_mul, ha, hb]
+  | single y c =>
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, torusAlgHom_single, mul_smul_comm,
+      map_smul, smul_mul_assoc, lowerCoeff_mul_k, quantumDividedPower_f_mul_k, mul_assoc]
 
 end TauCeti.QuantizedEnvelopingAlgebra
