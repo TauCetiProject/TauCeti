@@ -26,7 +26,7 @@ exists, then all of them are the products `s * u` with `u` in the centralizer of
   satisfying the conjugation condition.
 * `MonoidHom.extensionEquivTransporter`: the extensions of `f` correspond to the elements
   `s` satisfying the conjugation condition.
-* `SemidirectProduct.centralizerEquivExtension`: for one extension `F` of `f`, the centralizer of
+* `MonoidHom.centralizerEquivExtension`: for one extension `F` of `f`, the centralizer of
   the range of `f` parametrizes all extensions of `f`: the element `u` goes to the extension with
   value `F σ * u` at `σ`.
 
@@ -119,34 +119,31 @@ theorem coe_extensionEquivTransporter_symm_apply (f : N →* H) {φ : Multiplica
       f.liftMint s.val s.property :=
   (rfl)
 
-end MonoidHom
-
-namespace SemidirectProduct
-
-variable {φ : Multiplicative ℤ →* MulAut N}
-
 /-- **The extensions form a torsor under the centralizer.** If `F` is one extension of `f : N →* H`
 to `N ⋊[φ] Multiplicative ℤ`, then the centralizer of the range of `f` parametrizes all extensions
 of `f`. The element `u` goes to the extension whose value at the generator of the integers is the
 value of `F` times `u`. -/
-def centralizerEquivExtension {f : N →* H}
-    (F : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp inl = f}) :
-    Subgroup.centralizer (Set.range f) ≃ {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp inl = f} :=
+def centralizerEquivExtension (f : N →* H) {φ : Multiplicative ℤ →* MulAut N}
+    (F : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp SemidirectProduct.inl = f}) :
+    Subgroup.centralizer (Set.range f) ≃
+      {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp SemidirectProduct.inl = f} :=
   (TauCeti.centralizerRangeEquivConjugators (f.extensionEquivTransporter F).property).trans
     f.extensionEquivTransporter.symm
 
 @[simp]
-theorem centralizerEquivExtension_apply_inr_ofAdd_one {f : N →* H}
-    (F : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp inl = f})
+theorem centralizerEquivExtension_apply_inr_ofAdd_one (f : N →* H)
+    {φ : Multiplicative ℤ →* MulAut N}
+    (F : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp SemidirectProduct.inl = f})
     (u : Subgroup.centralizer (Set.range f)) :
-    (centralizerEquivExtension F u).val (inr (ofAdd 1)) = F.val (inr (ofAdd 1)) * u := by
+    (f.centralizerEquivExtension F u).val (SemidirectProduct.inr (ofAdd 1)) =
+      F.val (SemidirectProduct.inr (ofAdd 1)) * u := by
   simp [centralizerEquivExtension]
 
 @[simp]
-theorem coe_centralizerEquivExtension_symm_apply {f : N →* H}
-    (F F' : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp inl = f}) :
-    ((centralizerEquivExtension F).symm F' : H) =
-      (F.val (inr (ofAdd 1)))⁻¹ * F'.val (inr (ofAdd 1)) := by
+theorem coe_centralizerEquivExtension_symm_apply (f : N →* H) {φ : Multiplicative ℤ →* MulAut N}
+    (F F' : {F : N ⋊[φ] Multiplicative ℤ →* H // F.comp SemidirectProduct.inl = f}) :
+    ((f.centralizerEquivExtension F).symm F' : H) =
+      (F.val (SemidirectProduct.inr (ofAdd 1)))⁻¹ * F'.val (SemidirectProduct.inr (ofAdd 1)) := by
   simp [centralizerEquivExtension]
 
-end SemidirectProduct
+end MonoidHom
