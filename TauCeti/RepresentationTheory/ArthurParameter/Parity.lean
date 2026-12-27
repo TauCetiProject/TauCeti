@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Units
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Algebra.Group.Nat.Even
 public import Mathlib.Algebra.Order.Group.Multiset
-public import Mathlib.Data.Multiset.Count
 
 /-!
 # Parity of self-dual Arthur blocks
@@ -99,8 +97,8 @@ public theorem hasParity_pair (a b : α × ℕ) :
   by_cases e : a = b
   · subst b
     simp only [eq_self, true_or, iff_true]
-    intro c _
-    exact ⟨Multiset.count c {a}, by simp [Multiset.count_cons, Multiset.count_singleton]⟩
+    simpa only [two_nsmul, Multiset.singleton_add] using
+      hasParity_nsmul_of_even ε δ (n := 2) ⟨1, rfl⟩ {a}
   · have hs : (a ::ₘ ({b} : Multiset (α × ℕ))).Nodup := by simp [e]
     rw [hasParity_iff_of_nodup ε δ hs]
     simp [e]
