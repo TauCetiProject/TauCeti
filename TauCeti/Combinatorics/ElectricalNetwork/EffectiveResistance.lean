@@ -644,12 +644,28 @@ theorem voltage_reweight_const (c : ℝ≥0) (a z : V) :
     · rw [N.graph_reweight_of_pos _ fun _ _ => pos_iff_ne_zero.2 hc] at hN'
       rw [N.voltage_eq_zero_of_not_connected hN', smul_zero]
 
+/-- Pulling a constant factor `c` out of a reweighting divides the voltage of a unit current by
+`c`. This is the form of `voltage_reweight_const` that applies to a network already reweighted. -/
+@[simp]
+theorem voltage_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).voltage a z = (c : ℝ)⁻¹ • (N.reweight s).voltage a z := by
+  rw [← reweight_reweight, voltage_reweight_const]
+
 /-- Multiplying all conductances by `c` divides every effective resistance by `c`. No connectivity
 is assumed, and for `c = 0` both sides are `0`. -/
 @[simp]
 theorem effResistance_reweight_const (c : ℝ≥0) (a z : V) :
     (N.reweight fun _ => c).effResistance a z = (c : ℝ)⁻¹ * N.effResistance a z := by
   simp [effResistance_def]
+
+/-- Pulling a constant factor `c` out of a reweighting divides every effective resistance by `c`.
+This is the form of `effResistance_reweight_const` that applies to a network already
+reweighted. -/
+@[simp]
+theorem effResistance_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).effResistance a z =
+      (c : ℝ)⁻¹ * (N.reweight s).effResistance a z := by
+  rw [← reweight_reweight, effResistance_reweight_const]
 
 /-- On a preconnected network, the inverse of the grounded Laplacian at `z` solves the Poisson
 equation `L W = f` for every `f` whose entries sum to `0`: extending `(L_z)⁻¹ f` by `0` at `z`

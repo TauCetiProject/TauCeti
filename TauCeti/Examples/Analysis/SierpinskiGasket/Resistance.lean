@@ -35,10 +35,11 @@ Two consequences:
   effective resistance between two corners at level `m` is `(2/3) (5/3)^m`
   (`effResistance_unitNetwork_levelGraph_corner`), which tends to infinity.
 * *Corners of a cell.* Two corners of the triangle have effective resistance `2/3`, and by scaling
-  two corners of a cell of level `k` have effective resistance at most `(2/3) (3/5)^k`. For `k ≥ 1`
-  this is strict (`effResistance_wordMap_corner_lt`), because the rest of the gasket offers further
-  paths: the constant `2/3` can be replaced by `11/18` (`effResistance_wordMap_corner_le`), which
-  is attained at `k = 1` by a corner of the triangle and the midpoint of an adjacent side.
+  (`TauCeti.SierpinskiGasket.effResistance_wordMap_le`) two corners of a cell of level `k` have
+  effective resistance at most `(2/3) (3/5)^k`. For `k ≥ 1` this is strict
+  (`effResistance_wordMap_corner_lt`), because the rest of the gasket offers further paths: the
+  constant `2/3` can be replaced by `11/18` (`effResistance_wordMap_corner_le`), which is attained
+  at `k = 1` by a corner of the triangle and the midpoint of an adjacent side.
 
 ## References
 
@@ -54,7 +55,7 @@ noncomputable section
 
 namespace TauCeti.Examples.SierpinskiGasketResistance
 
-open TauCeti SierpinskiGasket Finset Filter
+open TauCeti SierpinskiGasket Filter
 
 /-! ### The vertices and the energy of level `1` -/
 
@@ -99,18 +100,20 @@ private theorem energy_one_eq (g : Plane → ℝ) :
     levelOnePoint, Sum.elim_inl, Sum.elim_inr]
   ring
 
-/-- **A certificate for an effective resistance between two vertices of level `1`.** Let the
-potential `u` be `1` at `s` and `0` at `t`, with energy `c`, and suppose that every other such
-potential `v` has the energy `c + E₁(v - u)`. Then the effective resistance is `c⁻¹`, at every
-level. -/
-private theorem effResistance_levelOnePoint_eq_inv (m : ℕ) {s t : Fin 3 ⊕ Fin 3}
+/-- **A certificate for an effective resistance between two vertices of level `1`.** Let `x` and `y`
+be the vertices at the positions `s` and `t`, let the potential `u` be `1` at `s` and `0` at `t`,
+with energy `c`, and suppose that every other such potential `v` has the energy `c + E₁(v - u)`.
+Then the effective resistance between `x` and `y` is `c⁻¹`, at every level. -/
+private theorem effResistance_eq_inv_of_eq_levelOnePoint {m : ℕ} {x y : ↥(vertices (m + 1))}
+    {s t : Fin 3 ⊕ Fin 3} (hx : (x : Plane) = levelOnePoint s) (hy : (y : Plane) = levelOnePoint t)
     {u : Fin 3 ⊕ Fin 3 → ℝ} {c : ℝ} (hus : u s = 1) (hut : u t = 0) (hu : levelOneEnergy u = c)
     (h : ∀ v : Fin 3 ⊕ Fin 3 → ℝ, v s = 1 → v t = 0 →
       levelOneEnergy v = c + levelOneEnergy (v - u)) :
-    (levelNetwork (m + 1)).effResistance
-      ⟨levelOnePoint s, monotone_vertices (Nat.le_add_left 1 m) (levelOnePoint_mem_vertices s)⟩
-      ⟨levelOnePoint t, monotone_vertices (Nat.le_add_left 1 m) (levelOnePoint_mem_vertices t)⟩ =
-        c⁻¹ := by
+    (levelNetwork (m + 1)).effResistance x y = c⁻¹ := by
+  obtain ⟨x, hxm⟩ := x
+  obtain ⟨y, hym⟩ := y
+  obtain rfl : x = levelOnePoint s := hx
+  obtain rfl : y = levelOnePoint t := hy
   have hst : levelOnePoint s ≠ levelOnePoint t := fun hst ↦ by
     rw [levelOnePoint_injective hst, hut] at hus
     exact zero_ne_one hus
@@ -130,9 +133,10 @@ private theorem effResistance_levelOnePoint_eq_inv (m : ℕ) {s t : Fin 3 ⊕ Fi
 /-- **A corner and the midpoint of an adjacent side** have effective resistance `11/30` in the
 network of every level `m + 1`. -/
 theorem effResistance_corner_midpointVertex_of_ne (m : ℕ) {i j : Fin 3} (hij : i ≠ j) :
-    (levelNetwork (m + 1)).effResistance ⟨corner i, corner_mem_vertices (m + 1) i⟩
-      (midpointVertex m j) = 11 / 30 := by
-  have h := effResistance_levelOnePoint_eq_inv m (s := .inl i) (t := .inr j) (c := 30 / 11)
+    (levelNetwork (m + 1)).effResistance (cornerVertex (m + 1) i) (midpointVertex m j) =
+      11 / 30 := by
+  have h := effResistance_eq_inv_of_eq_levelOnePoint (s := .inl i) (t := .inr j)
+    (coe_cornerVertex (m + 1) i) (coe_midpointVertex m j) (c := 30 / 11)
     (u := Sum.elim (fun l ↦ if l = i then 1 else if l = j then 3 / 11 else 1 / 11)
       fun l ↦ if l = i then 2 / 11 else if l = j then 0 else 4 / 11)
     (by simp) (by simp [hij.symm])
@@ -141,25 +145,26 @@ theorem effResistance_corner_midpointVertex_of_ne (m : ℕ) {i j : Fin 3} (hij :
     (fun v hs ht ↦ by
       fin_cases i <;> fin_cases j <;>
         first | exact absurd rfl hij | (simp_all [levelOneEnergy]; ring))
-  simpa [levelOnePoint, midpointVertex] using h
+  simpa using h
 
 /-- **A corner and the midpoint of the opposite side** have effective resistance `1/2` in the
 network of every level `m + 1`. -/
 theorem effResistance_corner_midpointVertex_self (m : ℕ) (i : Fin 3) :
-    (levelNetwork (m + 1)).effResistance ⟨corner i, corner_mem_vertices (m + 1) i⟩
-      (midpointVertex m i) = 1 / 2 := by
-  have h := effResistance_levelOnePoint_eq_inv m (s := .inl i) (t := .inr i) (c := 2)
+    (levelNetwork (m + 1)).effResistance (cornerVertex (m + 1) i) (midpointVertex m i) = 1 / 2 := by
+  have h := effResistance_eq_inv_of_eq_levelOnePoint (s := .inl i) (t := .inr i)
+    (coe_cornerVertex (m + 1) i) (coe_midpointVertex m i) (c := 2)
     (u := Sum.elim (fun l ↦ if l = i then 1 else 1 / 5) fun l ↦ if l = i then 0 else 2 / 5)
     (by simp) (by simp) (by fin_cases i <;> norm_num [levelOneEnergy])
     (fun v hs ht ↦ by
       fin_cases i <;> (simp_all [levelOneEnergy]; ring))
-  simpa [levelOnePoint, midpointVertex] using h
+  simpa using h
 
 /-- **The midpoints of two sides** have effective resistance `4/15` in the network of every level
 `m + 1`. -/
 theorem effResistance_midpointVertex_midpointVertex (m : ℕ) {i j : Fin 3} (hij : i ≠ j) :
     (levelNetwork (m + 1)).effResistance (midpointVertex m i) (midpointVertex m j) = 4 / 15 := by
-  have h := effResistance_levelOnePoint_eq_inv m (s := .inr i) (t := .inr j) (c := 15 / 4)
+  have h := effResistance_eq_inv_of_eq_levelOnePoint (s := .inr i) (t := .inr j)
+    (coe_midpointVertex m i) (coe_midpointVertex m j) (c := 15 / 4)
     (u := Sum.elim (fun l ↦ if l = i then 1 / 4 else if l = j then 3 / 4 else 1 / 2)
       fun l ↦ if l = i then 1 else if l = j then 0 else 1 / 2)
     (by simp) (by simp [hij.symm])
@@ -168,7 +173,7 @@ theorem effResistance_midpointVertex_midpointVertex (m : ℕ) {i j : Fin 3} (hij
     (fun v hs ht ↦ by
       fin_cases i <;> fin_cases j <;>
         first | exact absurd rfl hij | (simp_all [levelOneEnergy]; ring))
-  simpa [levelOnePoint, midpointVertex] using h
+  simpa using h
 
 /-! ### Unit conductances -/
 
@@ -176,8 +181,8 @@ theorem effResistance_midpointVertex_midpointVertex (m : ℕ) {i j : Fin 3} (hij
 level: with conductance `1` on every edge of level `m` it is `(2/3) (5/3)^m`. -/
 theorem effResistance_unitNetwork_levelGraph_corner (m : ℕ) [DecidableRel (levelGraph m).Adj]
     {i j : Fin 3} (hij : i ≠ j) :
-    (levelGraph m).unitNetwork.effResistance ⟨corner i, corner_mem_vertices m i⟩
-      ⟨corner j, corner_mem_vertices m j⟩ = 2 / 3 * (5 / 3) ^ m := by
+    (levelGraph m).unitNetwork.effResistance (cornerVertex m i) (cornerVertex m j) =
+      2 / 3 * (5 / 3) ^ m := by
   have hN : levelNetwork m = (levelGraph m).unitNetwork.reweight fun _ ↦ (5 / 3) ^ m := by
     ext x y
     simp
@@ -190,30 +195,30 @@ theorem effResistance_unitNetwork_levelGraph_corner (m : ℕ) [DecidableRel (lev
 /-- With unit conductances the effective resistance between two corners tends to infinity. -/
 theorem tendsto_effResistance_unitNetwork_levelGraph_corner
     [∀ m, DecidableRel (levelGraph m).Adj] {i j : Fin 3} (hij : i ≠ j) :
-    Tendsto (fun m ↦ (levelGraph m).unitNetwork.effResistance
-      ⟨corner i, corner_mem_vertices m i⟩ ⟨corner j, corner_mem_vertices m j⟩) atTop atTop := by
+    Tendsto (fun m ↦ (levelGraph m).unitNetwork.effResistance (cornerVertex m i) (cornerVertex m j))
+      atTop atTop := by
   simp only [effResistance_unitNetwork_levelGraph_corner _ hij]
   exact (tendsto_pow_atTop_atTop_of_one_lt (by norm_num)).const_mul_atTop (by norm_num)
 
 /-! ### Two corners of a cell -/
 
 /-- The corners of the cell of level `1` at `pₖ` are `pₖ` and the midpoints `qₗ` with `l ≠ k`. -/
-private theorem cellMap_corner_eq_or (k i : Fin 3) :
-    cellMap k (corner i) = corner k ∨
-      ∃ l ≠ k, cellMap k (corner i) = midpoint ℝ (corner (l + 1)) (corner (l + 2)) := by
-  rw [cellMap_apply]
+private theorem cellMap_corner_eq_or (k i : Fin 3) (h : cellMap k (corner i) ∈ vertices 1) :
+    (⟨cellMap k (corner i), h⟩ : ↥(vertices 1)) = cornerVertex 1 k ∨
+      ∃ l ≠ k, (⟨cellMap k (corner i), h⟩ : ↥(vertices 1)) = midpointVertex 0 l := by
+  simp only [Subtype.ext_iff, coe_cornerVertex, coe_midpointVertex, cellMap_apply]
+  clear h
   obtain rfl | rfl | rfl : i = k ∨ i = k + 1 ∨ i = k + 2 := by decide +revert
   · exact .inl (midpoint_self ℝ _)
   · exact .inr ⟨k + 2, by decide +revert, by rw [add_assoc, add_assoc]; simp⟩
   · exact .inr ⟨k + 1, by decide +revert, by rw [add_assoc, add_assoc, midpoint_comm]; simp⟩
 
 /-- Two corners of a cell of level `1` have effective resistance at most `11/30` at level `1`. -/
-private theorem effResistance_le_of_eq_or {k : Fin 3} {x y : Plane}
-    (h : ∀ z ∈ ({x, y} : Set Plane), z = corner k ∨
-      ∃ l ≠ k, z = midpoint ℝ (corner (l + 1)) (corner (l + 2)))
-    (hx : x ∈ vertices 1) (hy : y ∈ vertices 1) :
-    (levelNetwork 1).effResistance ⟨x, hx⟩ ⟨y, hy⟩ ≤ 11 / 30 := by
-  obtain rfl | ⟨l, hl, rfl⟩ := h x (by simp) <;> obtain rfl | ⟨l', hl', rfl⟩ := h y (by simp)
+private theorem effResistance_le_of_eq_or {k : Fin 3} {x y : ↥(vertices 1)}
+    (hx : x = cornerVertex 1 k ∨ ∃ l ≠ k, x = midpointVertex 0 l)
+    (hy : y = cornerVertex 1 k ∨ ∃ l ≠ k, y = midpointVertex 0 l) :
+    (levelNetwork 1).effResistance x y ≤ 11 / 30 := by
+  obtain rfl | ⟨l, hl, rfl⟩ := hx <;> obtain rfl | ⟨l', hl', rfl⟩ := hy
   · simp; norm_num
   · exact (effResistance_corner_midpointVertex_of_ne 0 hl'.symm).le
   · rw [ElectricalNetwork.effResistance_comm]
@@ -233,39 +238,17 @@ theorem effResistance_wordMap_corner_le {n : ℕ} {w : List (Fin 3)} (hw : w ≠
         11 / 18 * (3 / 5) ^ w.length := by
   obtain ⟨v, k, rfl⟩ : ∃ v k, w = v ++ [k] :=
     ⟨w.dropLast, w.getLast hw, (List.dropLast_append_getLast hw).symm⟩
-  have hmem {x : Plane} (hx : x ∈ vertices 1) :
-      sierpinskiIFS.wordMap v x ∈ vertices (v.length + 1) := by
-    obtain ⟨u, l, rfl⟩ := mem_vertices.1 hx
-    simpa [IFS.wordMap_append] using wordMap_corner_mem_vertices (v ++ List.ofFn u) l
   have hcell (l : Fin 3) : cellMap k (corner l) ∈ vertices 1 :=
     cellMap_mem_vertices_succ k (corner_mem_vertices 0 l)
-  -- The cell `F_v` contributes `(5/3)^|v| E₁(g ∘ F_v)` to the energy of `g` at level `|v| + 1`.
-  have key := ElectricalNetwork.mul_effResistance_le_of_mul_dirichletEnergy_comp_le
-    (N := levelNetwork 1) (N' := levelNetwork (v.length + 1))
-    (ι := fun x ↦ ⟨sierpinskiIFS.wordMap v x, hmem x.property⟩) (c := (5 / 3) ^ v.length)
-    (connected_levelNetwork 1).preconnected (fun g ↦ by
-      obtain ⟨G, rfl⟩ : ∃ G : Plane → ℝ, (fun x : ↥(vertices (v.length + 1)) ↦ G x) = g :=
-        Subtype.val_injective.surjective_comp_right g
-      have hle := Finset.single_le_sum (s := univ)
-        (f := fun u : Fin v.length → Fin 3 ↦
-          energy 1 (G ∘ sierpinskiIFS.wordMap (List.ofFn u)))
-        (fun u _ ↦ energy_nonneg 1 _) (mem_univ v.get)
-      rw [List.ofFn_get, energy_def] at hle
-      rw [← energy_def, energy_add_eq_sum_comp_wordMap]
-      exact mul_le_mul_of_nonneg_left hle (by positivity))
-    ⟨_, hcell i⟩ ⟨_, hcell j⟩
-  have hone := key.trans (effResistance_le_of_eq_or (k := k)
-    (by rintro z (rfl | rfl) <;> exact cellMap_corner_eq_or k _) (hcell i) (hcell j))
-  have hpow : (5 / 3 : ℝ) ^ v.length * (3 / 5) ^ v.length = 1 := by
-    rw [← mul_pow]
-    norm_num
   have heq := effResistance_levelNetwork_eq_of_le (m := v.length + 1) (n := n) (by simpa using hn)
-    (hmem (hcell i)) (hmem (hcell j))
+    (wordMap_mem_vertices_add v (hcell i)) (wordMap_mem_vertices_add v (hcell j))
   simp only [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil, Function.comp_apply,
-    sierpinskiIFS_apply, id_eq, List.length_append, List.length_singleton, pow_succ, heq]
-  have hpos : (0 : ℝ) < (5 / 3) ^ v.length := by positivity
-  refine le_of_mul_le_mul_left (hone.trans_eq ?_) hpos
-  linear_combination (-11 / 30 : ℝ) * hpow
+    sierpinskiIFS_apply, id_eq, List.length_append, List.length_singleton, heq]
+  calc _ ≤ (3 / 5) ^ v.length * _ := effResistance_wordMap_le v (hcell i) (hcell j)
+    _ ≤ (3 / 5) ^ v.length * (11 / 30) := by
+      gcongr
+      exact effResistance_le_of_eq_or (cellMap_corner_eq_or k i _) (cellMap_corner_eq_or k j _)
+    _ = 11 / 18 * (3 / 5) ^ (v.length + 1) := by ring
 
 /-- **The rest of the gasket offers further paths.** Scaling the effective resistance `2/3` between
 two corners of the triangle bounds that between two corners of a cell of level `k` by
