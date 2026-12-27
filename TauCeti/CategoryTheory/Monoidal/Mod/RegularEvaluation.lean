@@ -381,11 +381,8 @@ private noncomputable def regularπ :
     A.X ⊗ V.X ⟶ (ofRightModFunctor (rightModTensor V)).X :=
   rightModTensorπ V (Mod.regular (mop A.X))
 
-private theorem regularπ_hom_ext {Z : C}
-    {f g : letI := rightModTensorLaxLeftLinear V; (ofRightModFunctor (rightModTensor V)).X ⟶ Z}
-    (h : regularπ V ≫ f = regularπ V ≫ g) : f = g :=
-  rightModTensor_hom_ext V h
-
+-- `rightModTensor_whiskerLeft_hom_ext` restated with `regularπ`: the `rw` steps in the proof of
+-- `ofRightModFunctorRightModTensorIso` need the source of `regularπ` written as `A.X ⊗ V.X`.
 private theorem whiskerLeft_regularπ_hom_ext {X Z : C}
     {f g : letI := rightModTensorLaxLeftLinear V; X ⊗ (ofRightModFunctor (rightModTensor V)).X ⟶ Z}
     (h : X ◁ regularπ V ≫ f = X ◁ regularπ V ≫ g) : f = g :=
@@ -454,12 +451,6 @@ noncomputable def ofRightModFunctorRightModTensorIso :
       rw [regularπ_whiskerRight_actRight_assoc, regularπ_regularHom, ← comp_whiskerRight_assoc,
         regularπ_regularHom, Bimod.middle_assoc])
 
-@[reassoc]
-private theorem regularπ_ofRightModFunctorRightModTensorIso_hom_hom :
-    letI := rightModTensorLaxLeftLinear V
-    regularπ V ≫ (ofRightModFunctorRightModTensorIso V).hom.hom = V.actLeft :=
-  regularπ_regularHom V
-
 /-- On representatives, `A ⊗_A V ≅ V` is the action of `A` on `V`. -/
 @[reassoc (attr := simp)]
 theorem rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom :
@@ -478,12 +469,6 @@ theorem ofRightModFunctorRightModTensorIso_inv_hom :
 
 variable {V} {V' : Bimod A B}
 
-@[reassoc]
-private theorem regularπ_rightModTensorMap_app_hom (g : V ⟶ V') :
-    regularπ V ≫ ((rightModTensorMap g).app (Mod.regular (mop A.X))).hom.unmop =
-      A.X ◁ g.hom ≫ regularπ V' :=
-  rightModTensorπ_rightModTensorMap_app_hom g (Mod.regular (mop A.X))
-
 /-- The isomorphism `A ⊗_A V ≅ V` is natural in `V`. -/
 @[reassoc]
 theorem ofRightModFunctorRightModTensorIso_hom_naturality (g : V ⟶ V') :
@@ -496,10 +481,12 @@ theorem ofRightModFunctorRightModTensorIso_hom_naturality (g : V ⟶ V') :
   let _ := rightModTensorLaxLeftLinear V'
   have _ := isLeftLinear_rightModTensorMap g
   ext
-  apply regularπ_hom_ext
+  apply rightModTensor_hom_ext V
   simp only [comp_hom', ofRightModFunctorMap_hom]
-  rw [regularπ_rightModTensorMap_app_hom_assoc, regularπ_ofRightModFunctorRightModTensorIso_hom_hom,
-    regularπ_ofRightModFunctorRightModTensorIso_hom_hom_assoc, Hom.left_act_hom]
+  rw [rightModTensorπ_rightModTensorMap_app_hom_assoc,
+    rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom,
+    rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom_assoc]
+  exact (Hom.left_act_hom g).symm
 
 /-- The comparison `M ⊗_A F(A) ⟶ F(M)` is invertible at the regular right module `M = A`. -/
 theorem isIso_rightModTensorOfRightModFunctorHom_app_regular
