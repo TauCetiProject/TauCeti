@@ -40,6 +40,15 @@ The body is exposed because the sections over `T` are, by definition, the contin
   ContinuousMap.yonedaGrpSheaf Scheme.forgetToTop G <|
     .of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G)
 
+/-- Restriction along `f` in `continuousMapSheafGrp G` is precomposition with `f`. -/
+@[simp]
+lemma continuousMapSheafGrp_obj_map_apply {G : Type v} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] {T T' : Scheme.{u}ᵒᵖ} (f : T ⟶ T') (a : C(T.unop, G)) (x : T'.unop) :
+    DFunLike.coe (F := C(T'.unop, G)) ((continuousMapSheafGrp G).obj.map f a) x = a (f.unop x) :=
+  ContinuousMap.yonedaGrpSheaf_obj_map_apply (F := Scheme.forgetToTop)
+    (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G))
+    f a x
+
 namespace Scheme
 
 /-- The sheaf of groups `T ↦ C(T, G)` on the big fppf site of a scheme `S`, for a topological
@@ -60,9 +69,7 @@ lemma continuousMapGroup_map_apply {T T' : (Over S)ᵒᵖ} (f : T ⟶ T') (a : C
     (x : T'.unop.left) :
     DFunLike.coe (F := C(T'.unop.left, G)) ((continuousMapGroup S G).obj.map f a) x =
       a (f.unop.left x) :=
-  ContinuousMap.yonedaGrpSheaf_obj_map_apply (F := Scheme.forgetToTop)
-    (.of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_fpqcTopology_continuousMapPresheaf G))
-    f.unop.left.op a x
+  continuousMapSheafGrp_obj_map_apply f.unop.left.op a x
 
 /-- The morphism of sheaves of groups `C(-, H) ⟶ C(-, G)` given by composition with a continuous
 homomorphism `φ : H →ₜ* G`. -/

@@ -50,11 +50,9 @@ forgetful functor preserves monomorphisms does not change image sieves: the imag
 under `p ≫ i` is the image sieve of `y` under `p`
 (`CategoryTheory.Presheaf.imageSieve_comp_of_mono`).
 
-Finally, a monomorphism of sheaves with values in a concrete category that has pullbacks and whose
-forgetful functor preserves pullbacks is injective on the sections over every object
-(`CategoryTheory.Sheaf.injective_app_of_mono`). If the forgetful functor also preserves sheaves
-(`[J.HasSheafCompose (forget C)]`), a section of the target comes from the source if it does so
-locally (`CategoryTheory.Sheaf.mem_range_app_iff_imageSieve_mem_of_mono`).
+Finally, a monomorphism of sheaves with values in a concrete category whose forgetful functor
+preserves pullbacks is injective on the sections over every object
+(`CategoryTheory.Sheaf.injective_app_of_mono`).
 -/
 
 public section
@@ -199,26 +197,6 @@ theorem injective_app_of_mono (f : F ⟶ G) [Mono f] (W : Dᵒᵖ) :
   have : Mono f.hom := (sheafToPresheaf J C).map_mono f
   have : Mono (f.hom.app W) := inferInstance
   exact ConcreteCategory.injective_of_mono_of_preservesPullback (f.hom.app W)
-
-/-- **The image of a monomorphism of sheaves is local.** Let `f : F ⟶ G` be a monomorphism of
-sheaves of a concrete category, whose forgetful functor preserves pullbacks and sheaves. A section
-`y` of `G` comes from a section of `F` if and only if it does so locally. -/
-theorem mem_range_app_iff_imageSieve_mem_of_mono [J.HasSheafCompose (forget C)] (f : F ⟶ G)
-    [Mono f] {W : D} (y : ToType (G.obj.obj (Opposite.op W))) :
-    y ∈ Set.range (f.hom.app (Opposite.op W)) ↔ Presheaf.imageSieve f.hom y ∈ J W := by
-  refine ⟨?_, fun hy ↦ ?_⟩
-  · rintro ⟨x, rfl⟩
-    rw [Presheaf.imageSieve_app]
-    exact J.top_mem W
-  · -- The range of the underlying map of presheaves of sets is a sheaf, as it is isomorphic to `F`.
-    let f' := Functor.whiskerRight f.hom (forget C)
-    have hF := (isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J (forget C)).obj F).property
-    have hG := (isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J (forget C)).obj G).property
-    have (X : Dᵒᵖ) : Mono (f'.app X) := (mono_iff_injective _).2 (injective_app_of_mono f X)
-    have : Mono f' := NatTrans.mono_of_mono_app f'
-    rw [Presheaf.imageSieve_eq_sieveOfSection] at hy
-    exact ((Subfunctor.range f').isSheaf_iff hG).1
-      (Presieve.isSheaf_iso J (asIso (Subfunctor.toRange f')) hF) _ y hy
 
 end Mono
 

@@ -9,11 +9,7 @@ public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
-# Translations of a torsor and automorphisms of an abelian torsor
-
-For a torsor `P` under a sheaf of groups `G`, a compatible global section of `G` acts on the
-underlying sheaf of `P` by an automorphism (`Torsor.sheafTranslationIso`), which need not be
-equivariant.
+# Automorphisms of an abelian torsor
 
 For a torsor under a sheaf of commutative groups, positive translation identifies the
 compatible global sections of the group sheaf with the automorphism group of the torsor.
@@ -32,87 +28,41 @@ universe w v u
 namespace CategoryTheory.Sheaf.Torsor
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  {G : Sheaf J GrpCat.{w}} (P : Torsor G)
+  {G : Sheaf J GrpCat.{w}} [∀ U, IsMulCommutative (G.obj.obj U)] (P : Torsor G)
 
-/-- Translation by a compatible global section, as an endomorphism of the underlying sheaf. It is
-equivariant if `G` is commutative, see `translationHom`. -/
-def sheafTranslationHom (s : (G.obj ⋙ forget GrpCat).sections) : P.sheaf ⟶ P.sheaf :=
-  ObjectProperty.homMk
-    { app U := ↾fun p ↦ GrpCat.sectionsπMonoidHom G.obj U s • p
-      naturality U V f := by
-        ext p
-        exact ((P.map_smul f (GrpCat.sectionsπMonoidHom G.obj U s) p).trans
-          (congrArg (fun g : G.obj.obj V ↦ g • P.sheaf.obj.map f p) (s.property f))).symm }
-
-@[simp]
-lemma sheafTranslationHom_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
-    (p : P.sheaf.obj.obj U) :
-    (P.sheafTranslationHom s).hom.app U p = GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
-
-/-- Translation of the underlying sheaf by the unit section is the identity. -/
-@[simp]
-lemma sheafTranslationHom_one : P.sheafTranslationHom 1 = 𝟙 P.sheaf := by
-  ext U p
-  simp
-
-/-- Translation of the underlying sheaf by `t` and then by `s` is translation by `s * t`. -/
-@[reassoc (attr := simp)]
-lemma sheafTranslationHom_comp (s t : (G.obj ⋙ forget GrpCat).sections) :
-    P.sheafTranslationHom t ≫ P.sheafTranslationHom s = P.sheafTranslationHom (s * t) := by
-  ext U p
-  simp [mul_smul]
-
-/-- Equivariant morphisms commute with translation of the underlying sheaves. -/
-@[reassoc]
-lemma sheafTranslationHom_naturality {Q : Torsor G} (f : P ⟶ Q)
-    (s : (G.obj ⋙ forget GrpCat).sections) :
-    P.sheafTranslationHom s ≫ f.hom = f.hom ≫ Q.sheafTranslationHom s := by
-  ext U p
-  simp [f.map_smul]
-
-/-- Translation by a compatible global section, as an automorphism of the underlying sheaf. -/
-def sheafTranslationIso (s : (G.obj ⋙ forget GrpCat).sections) : P.sheaf ≅ P.sheaf where
-  hom := P.sheafTranslationHom s
-  inv := P.sheafTranslationHom s⁻¹
-
-/-- The isomorphism `P.sheafTranslationIso s` is translation by `s`. -/
-@[simp]
-lemma sheafTranslationIso_hom (s : (G.obj ⋙ forget GrpCat).sections) :
-    (P.sheafTranslationIso s).hom = P.sheafTranslationHom s := (rfl)
-
-/-- The inverse of `P.sheafTranslationIso s` is translation by `s⁻¹`. -/
-@[simp]
-lemma sheafTranslationIso_inv (s : (G.obj ⋙ forget GrpCat).sections) :
-    (P.sheafTranslationIso s).inv = P.sheafTranslationHom s⁻¹ := (rfl)
-
-variable [∀ U, IsMulCommutative (G.obj.obj U)]
-
-/-- Positive translation by a compatible global section, as an equivariant morphism. -/
+/-- Positive translation by a compatible global section, as an equivariant morphism. Its underlying
+morphism of sheaves is `MulActionSheaf.sheafTranslationHom`. -/
 def translationHom (s : (G.obj ⋙ forget GrpCat).sections) : P ⟶ P where
-  hom := P.sheafTranslationHom s
-  map_smul U g p := by simp [← mul_smul, mul_comm']
+  hom := ((toMulActionSheaf G).obj P).sheafTranslationHom s
+  map_smul U g p := by
+    have h (q : P.sheaf.obj.obj U) :=
+      MulActionSheaf.sheafTranslationHom_hom_app ((toMulActionSheaf G).obj P) s U q
+    rw [h, h, ← mul_smul, ← mul_smul, mul_comm']
 
 @[simp]
 lemma translationHom_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
     (p : P.sheaf.obj.obj U) : (P.translationHom s).hom.hom.app U p =
-      GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
+      GrpCat.sectionsπMonoidHom G.obj U s • p :=
+  MulActionSheaf.sheafTranslationHom_hom_app ((toMulActionSheaf G).obj P) s U p
 
 /-- Translation by the unit section is the identity. -/
 @[simp]
-lemma translationHom_one : P.translationHom 1 = 𝟙 P :=
-  hom_ext P.sheafTranslationHom_one
+lemma translationHom_one : P.translationHom 1 = 𝟙 P := by
+  ext U p
+  simp
 
 /-- Equivariant morphisms commute with translation by a global section. -/
 @[reassoc]
 lemma translationHom_naturality {Q : Torsor G} (f : P ⟶ Q) (s : (G.obj ⋙ forget GrpCat).sections) :
-    P.translationHom s ≫ f = f ≫ Q.translationHom s :=
-  hom_ext (P.sheafTranslationHom_naturality f s)
+    P.translationHom s ≫ f = f ≫ Q.translationHom s := by
+  ext U p
+  simp [f.map_smul]
 
 /-- Translation gives a homomorphism into the automorphism group of an abelian torsor. -/
 def translation : (G.obj ⋙ forget GrpCat).sections →* Aut P where
   toFun s := .of (asIso (P.translationHom s))
   map_one' := by ext1; exact Iso.ext P.translationHom_one
-  map_mul' s t := by ext U p; simp [translationHom, mul_smul]
+  map_mul' s t := by ext U p; simp [mul_smul]
 
 /-- The arrow underlying the automorphism `P.translation s` is positive translation by `s`. -/
 @[simp]
