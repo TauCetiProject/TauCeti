@@ -34,7 +34,7 @@ are both undefined. Joseph's uniqueness theorem, in
 * `TauCeti.KashiwaraCrystal.IsClosedFamily.fWord_tensor_eq_comm`: two lowering words agree on
   `b_λ ⊗ b_μ` exactly when they agree on `b_μ ⊗ b_λ`.
 * `TauCeti.KashiwaraCrystal.IsClosedFamily.ε_eq_of_fWord_eq_some`,
-  `TauCeti.KashiwaraCrystal.IsClosedFamily.ε_tensor_eq_of_fWord_eq_some`: a lowering word leads from
+  `TauCeti.KashiwaraCrystal.IsClosedFamily.tensor_ε_eq_of_fWord_eq_some`: a lowering word leads from
   all the elements `b_λ` and `b_λ ⊗ b_μ` on which it is defined to elements with the same `εᵢ`.
 
 ## References
@@ -129,7 +129,7 @@ theorem fWord_tensor_of_fWord_eq_some {lam mu : D.dominantWeights} {w : List ι}
   (hc.isSeminormal lam).fWord_tensor_of_fWord_eq_some (fun i _ => (hc.ε_eq_zero mu i).le) h
 
 /-- `εᵢ (x ⊗ b_μ) = εᵢ x` for `x` in `B_λ`. -/
-theorem ε_tensor_right {lam : D.dominantWeights} (mu : D.dominantWeights) (i : ι) (x : B lam) :
+theorem tensor_ε_eq_left {lam : D.dominantWeights} (mu : D.dominantWeights) (i : ι) (x : B lam) :
     ((c lam).tensor (c mu)).ε i (x, b mu) = (c lam).ε i x :=
   tensor_ε_of_le ((hc.ε_eq_zero mu i).trans_le ((hc.isSeminormal lam).zero_le_φ i x))
 
@@ -160,10 +160,10 @@ theorem ε_eq_of_fWord_eq_some {lam mu : D.dominantWeights} {w : List ι} {x : B
   rw [add_comm mu lam] at h
   obtain ⟨v, hv, hyv⟩ := h
   obtain rfl : u = v := Option.some_injective _ (hu.symm.trans hv)
-  rw [← hc.ε_tensor_right mu, hxu, ← hyv, hc.ε_tensor_right]
+  rw [← hc.tensor_ε_eq_left mu, hxu, ← hyv, hc.tensor_ε_eq_left]
 
 /-- A lowering word defined on `b_λ ⊗ b_μ` and on `b_ν` leads to elements with the same `εᵢ`. -/
-theorem ε_tensor_eq_of_fWord_eq_some {lam mu nu : D.dominantWeights} {w : List ι}
+theorem tensor_ε_eq_of_fWord_eq_some {lam mu nu : D.dominantWeights} {w : List ι}
     {z : B lam × B mu} {y : B nu} (hz : ((c lam).tensor (c mu)).fWord w (b lam, b mu) = some z)
     (hy : (c nu).fWord w (b nu) = some y) (i : ι) :
     ((c lam).tensor (c mu)).ε i z = (c nu).ε i y := by

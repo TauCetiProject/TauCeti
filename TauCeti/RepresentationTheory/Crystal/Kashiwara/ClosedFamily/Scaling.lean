@@ -24,13 +24,21 @@ map `S_m : B(λ) → B(mλ)`.
 
 ## The proof
 
-Kashiwara obtains `S_m` from the embeddings of `B(∞)`. We argue by induction on the length of a word
-`w` defined on `b_λ`. Let `k` be its first letter. If `w` is a power of `k`, everything is explicit.
-Otherwise let `j ≠ k` be a letter of `w`, and choose a dominant `μ` with `⟨μ, hₖ⟩ = 0` and
-`⟨μ, hⱼ⟩ > 0`. Closedness for `(λ, μ)` and `(μ, λ)` moves `f_w b_λ` to an element `p ⊗ q` reached
-from `b_μ ⊗ b_λ`. The first letter `k` acts on `b_λ`, and some letter up to the first `j` acts on
-`b_μ`, so `p` and `q` are both reached by shorter words. By induction they scale, and the tensor
-product rule is compatible with scaling. Closedness of the second family leads back to `b'_(mλ)`.
+Kashiwara obtains `S_m` from the embeddings of `B(∞)`. We argue instead with the axioms of a closed
+family, which are due to Joseph. For `m = 1` the theorem says that lowering words agree on `b_λ` as
+they do on `b'_λ`, which is the main step of Joseph's uniqueness theorem for closed families
+(*Quantum groups and their primitive ideals*, §6.4), and the induction below generalizes the
+argument for that theorem to arbitrary `m`. The theorem itself is derived in
+`TauCeti/RepresentationTheory/Crystal/Kashiwara/ClosedFamily/Uniqueness.lean`. Joseph passes to the
+limit crystal `B(∞)` of the family, which is not used here.
+
+The induction is on the length of a word `w` defined on `b_λ`. Let `k` be its first letter. If `w`
+is a power of `k`, everything is explicit. Otherwise let `j ≠ k` be a letter of `w`, and choose a
+dominant `μ` with `⟨μ, hₖ⟩ = 0` and `⟨μ, hⱼ⟩ > 0`. Closedness for `(λ, μ)` and `(μ, λ)` moves
+`f_w b_λ` to an element `p ⊗ q` reached from `b_μ ⊗ b_λ`. The first letter `k` acts on `b_λ`, and
+some letter up to the first `j` acts on `b_μ`, so `p` and `q` are both reached by shorter words. By
+induction they scale, and the tensor product rule is compatible with scaling. Closedness of the
+second family leads back to `b'_(mλ)`.
 
 ## Main results
 
@@ -39,6 +47,8 @@ product rule is compatible with scaling. Closedness of the second family leads b
 
 ## References
 
+* A. Joseph, *Quantum groups and their primitive ideals*, Ergebnisse der Mathematik (3) 29,
+  Springer, 1995, §6.4.
 * M. Kashiwara, *Similarity of crystal bases*, in Lie algebras and their representations (Seoul,
   1995), Contemp. Math. 194, Amer. Math. Soc. (1996), 177–186.
 -/
@@ -271,8 +281,8 @@ private theorem exists_scalesTo_of_ne [Finite ι] (h : Scales m c b c' b' n) {k 
   obtain ⟨x', hx'⟩ := exists_fWord_flatMap hc hc' h hw.le hx
   have hx₀' := hc'.fWord_tensor_of_fWord_eq_some (mu := m • mu) hx'
   refine ⟨x', ⟨wt_eq_nsmul hc hc' hx hx', fun i => ?_⟩, fun v hv => ?_⟩
-  · rw [← hc'.ε_tensor_eq_of_fWord_eq_some (hzv _ hw hpq) hx', hz'.ε_eq,
-      hc.ε_tensor_eq_of_fWord_eq_some hpq hx]
+  · rw [← hc'.tensor_ε_eq_of_fWord_eq_some (hzv _ hw hpq) hx', hz'.ε_eq,
+      hc.tensor_ε_eq_of_fWord_eq_some hpq hx]
   · have hvn := (length_eq_of_fWord_eq_some hv hx).trans hw
     obtain ⟨x'', hx''⟩ := exists_fWord_flatMap hc hc' h hvn.le hv
     have hvpq := ((hc.fWord_tensor_eq_comm lam mu _ _).1

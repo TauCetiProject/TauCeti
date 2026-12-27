@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.WithTop
+public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Algebra.Order.SuccPred
 import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
@@ -56,9 +57,9 @@ theorem lt_add_one [NoMaxOrder α] {a : WithBot α} (ha : a ≠ ⊥) : a < a + 1
   | bot => exact absurd rfl ha
   | coe a => exact_mod_cast Order.lt_add_one_iff.2 le_rfl
 
-/-- In `WithBot α`, with `α` an ordered additive monoid with one and a `SuccAddOrder`, `a < c`
-implies `n • a + n ≤ n • c`. -/
-theorem nsmul_add_natCast_le_nsmul_of_lt {α : Type*} [AddCommMonoidWithOne α] [PartialOrder α]
+/-- In `WithBot α`, with `α` a preordered commutative additive monoid with one and a
+`SuccAddOrder`, `a < c` implies `n • a + n ≤ n • c`. -/
+theorem nsmul_add_natCast_le_nsmul_of_lt {α : Type*} [AddCommMonoidWithOne α] [Preorder α]
     [IsOrderedAddMonoid α] [SuccAddOrder α] {a c : WithBot α} (h : a < c) (n : ℕ) :
     n • a + (n : WithBot α) ≤ n • c := by
   rw [← nsmul_one, ← nsmul_add]
