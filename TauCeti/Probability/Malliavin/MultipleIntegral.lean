@@ -10,6 +10,7 @@ public import TauCeti.Probability.Malliavin.Kernel
 public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -187,10 +188,8 @@ variable {μ} {P : Measure Ω} {W : Lp ℝ 2 μ → Ω → ℝ}
 /-- A multiple integral only depends on the orthogonal projection of the kernel onto the
 symmetric kernels. -/
 theorem apply_starProjection (hI : IsMultipleWienerIntegral μ W P I) (q : ℕ)
-    (f : Lp ℝ 2 (kernelMeasure μ q)) : I q ((symmetricKernels μ q).starProjection f) = I q f := by
-  have h := hI.apply_eq_zero q _ (Submodule.sub_starProjection_mem_orthogonal f)
-  rw [map_sub, sub_eq_zero] at h
-  exact h.symm
+    (f : Lp ℝ 2 (kernelMeasure μ q)) : I q ((symmetricKernels μ q).starProjection f) = I q f :=
+  (symmetricKernels μ q).apply_starProjection_eq_of_forall_mem_orthogonal (hI.apply_eq_zero q) f
 
 /-- Every multiple integral of order `q` lies in the Wiener chaos of order `q`. -/
 theorem apply_mem_wienerChaos (hI : IsMultipleWienerIntegral μ W P I) (q : ℕ)
@@ -290,7 +289,7 @@ theorem map_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegr
     ⟨kernelTensorPow μ h q, kernelTensorPow_mem_symmetricKernels μ h q,
       hI.apply_kernelTensorPow q h⟩
   rw [hrange]
-  exact (hJ.isClosedEmbedding J.uniformContinuous).isClosed_range
+  exact hJ.isClosed_range J.uniformContinuous
 
 end IsMultipleWienerIntegral
 
