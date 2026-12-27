@@ -51,8 +51,8 @@ example :
       rw [Set.image_insert_eq, Set.image_singleton, ← Set.singleton_union, Ideal.span_union]
     rw [he]
     simpa [Set.ncard_pair (by decide : (0 : Fin 3) ≠ 1)] using hcoord {0, 1}
-  have : I.IsPrime := (hplane 0).1
-  have : J.IsPrime := (hplane 1).1
+  have : I.radical.IsPrime := Ideal.isPrime_radical (hplane 0).1.isPrimary
+  have : J.radical.IsPrime := Ideal.isPrime_radical (hplane 1).1.isPrimary
   have : (I ⊔ J).IsPrime := hline.1
   refine ⟨hline.1, hline.2, le_antisymm ?_ ?_⟩
   · have hp : I ⊔ J ∈ (I ⊔ J).minimalPrimes := by

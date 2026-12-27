@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.KrullDimension.Intersection
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
-import TauCeti.RingTheory.Spectrum.Prime.Irreducible
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Intersecting an affine cone with a diagonal
@@ -44,13 +44,14 @@ open PrimeSpectrum in
 /-- A cone and an irreducible closed set through its vertex satisfy the affine dimension
 inequality, even if the cone is reducible or has components of different dimensions. -/
 theorem ringKrullDim_quotient_add_le_of_le_idealOfVars
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) [hJ : J.IsPrime] (h0 : J ≤ idealOfVars σ k) :
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) [hJ : J.radical.IsPrime]
+    (h0 : J ≤ idealOfVars σ k) :
     ringKrullDim (MvPolynomial σ k ⧸ I) + ringKrullDim (MvPolynomial σ k ⧸ J) ≤
       ringKrullDim (MvPolynomial σ k ⧸ (I ⊔ J)) + Nat.card σ := by
   rw [← I.topologicalKrullDim_zeroLocus, ← J.topologicalKrullDim_zeroLocus,
     ← Ideal.topologicalKrullDim_zeroLocus, PrimeSpectrum.zeroLocus_sup]
   refine TauCeti.topologicalKrullDim_add_le_of_forall_irreducibleComponents_inter_nonempty
-    (isClosed_zeroLocus _) ((isIrreducible_zeroLocus_iff_of_radical _ hJ.isRadical).mpr hJ)
+    adjoin_range_X (isClosed_zeroLocus _) ((isIrreducible_zeroLocus_iff J).mpr hJ)
     (isClosed_zeroLocus _) ?_
   intro C hC
   have hP := (vanishingIdeal_image_mem_minimalPrimes_iff (I := I) rfl (C := C)).mpr
@@ -85,7 +86,7 @@ theorem ringKrullDim_quotient_add_le_of_diagonal (hI : I.IsHomogeneous (homogene
     simpa [a] using congrFun (h a hz) j
   have : Finite τ := Finite.of_surjective _ hf
   let J := RingHom.ker (rename (R := k) f : MvPolynomial σ k →+* MvPolynomial τ k)
-  have : J.IsPrime := RingHom.ker_isPrime _
+  have : J.radical.IsPrime := Ideal.isPrime_radical (RingHom.ker_isPrime _).isPrimary
   have hJ : J ≤ idealOfVars σ k := by
     rw [← ker_constantCoeff]
     intro p hp
