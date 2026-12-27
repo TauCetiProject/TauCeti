@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.Bool
+public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 public import TauCeti.Combinatorics.CombinatorialMap.Dual
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.FiberSubgroup
@@ -35,10 +36,12 @@ characteristic and the genus of `M`, and it is planar iff `M` is.
 Conversely, a map on `D × Bool` is the quadrangulation of a map on `D` iff its edges are the pairs
 `{(d, true), (d, false)}`, its rotation preserves the second coordinate and its faces have degree
 `4`. Hence every map with faces of degree `4` whose vertices have a proper colouring with two
-colours is a quadrangulation of this form up to a bijection of the darts. For rooted maps, the
-quadrangulation rooted at `(r, true)` determines the connected map rooted at `r`, up to the
-relabellings that fix the root. This is the correspondence behind Tutte's bijection between rooted
-planar maps with `n` edges and rooted planar quadrangulations with `n` faces.
+colours is a quadrangulation of this form up to a bijection of the darts. A relabelling that carries
+the quadrangulation of a connected map to that of another map, and preserves the second coordinate
+of one dart, comes from a relabelling of `D` that carries the first map to the second. These two
+facts are behind Tutte's bijection between rooted planar maps with `n` edges and rooted planar
+quadrangulations with `n` faces, which is proved in
+`TauCeti.Combinatorics.CombinatorialMap.Rooted.Quadrangulation`.
 
 ## Main definitions
 
@@ -47,11 +50,14 @@ planar maps with `n` edges and rooted planar quadrangulations with `n` faces.
   `TauCeti.CombinatorialMap.quadrangulationEdgeEquiv`,
   `TauCeti.CombinatorialMap.quadrangulationFaceEquiv`: its vertices are the vertices and the faces
   of the map, its edges are the corners and its faces are the edges.
-* `TauCeti.CombinatorialMap.RootedClass.quadrangulation`: the induced function on rooted classes.
 
 ## Main statements
 
 * `TauCeti.CombinatorialMap.faceDegree_quadrangulation`: every face has degree `4`.
+* `TauCeti.CombinatorialMap.isQuadrangulation_quadrangulation`: the quadrangulation of a map is a
+  quadrangulation.
+* `TauCeti.CombinatorialMap.isBipartite_quadrangulation`: the quadrangulation of a map is
+  bipartite.
 * `TauCeti.CombinatorialMap.eulerChar_quadrangulation`,
   `TauCeti.CombinatorialMap.isPlanar_quadrangulation_iff`: for finitely many darts, the
   quadrangulation has the Euler characteristic of the map, and it is planar iff the map is.
@@ -63,12 +69,9 @@ planar maps with `n` edges and rooted planar quadrangulations with `n` faces.
   quadrangulations of maps on `D`.
 * `TauCeti.CombinatorialMap.exists_smul_quadrangulation_eq`: a map on `D × Bool` with faces of
   degree `4` and a proper two-colouring is a relabelled quadrangulation, with a prescribed root.
-* `TauCeti.CombinatorialMap.RootedClass.quadrangulation_injective`,
-  `TauCeti.CombinatorialMap.RootedClass.quadrangulation_surjective`: sufficient conditions for the
-  function on rooted classes to be injective and to be surjective.
-* `TauCeti.CombinatorialMap.RootedClass.quadrangulation_isPlanar_bijective`: for finitely many
-  darts, the rooted planar maps on `D` correspond to the rooted planar maps on `D × Bool` that have
-  faces of degree `4` and a proper two-colouring.
+* `TauCeti.CombinatorialMap.IsConnected.exists_prodCongr_eq_of_smul_quadrangulation_eq`: a
+  relabelling between the quadrangulations of two maps, the first one connected, that preserves the
+  second coordinate of one dart comes from a relabelling between the maps.
 
 ## References
 
@@ -395,6 +398,17 @@ theorem faceDegree_quadrangulation (x : D × Bool) : M.quadrangulation.faceDegre
   · rw [← key (M.σ.symm d)]
     exact faceDegree_eq_of_faceOf_eq _ (M.faceOf_quadrangulation_true d)
 
+/-- **The quadrangulation of a map is a quadrangulation.** -/
+@[simp]
+theorem isQuadrangulation_quadrangulation : M.quadrangulation.IsQuadrangulation :=
+  isQuadrangulation_iff.2 (faceDegree_quadrangulation M)
+
+/-- **The quadrangulation of a map is bipartite.** -/
+@[simp]
+theorem isBipartite_quadrangulation : M.quadrangulation.IsBipartite :=
+  (isBipartite_iff_exists_dart_coloring (M := M.quadrangulation)).2
+    ⟨Prod.snd, by simp, by simp⟩
+
 /-! ### Connectedness, Euler characteristic and planarity -/
 
 /-- The quadrangulation is connected iff the map is. -/
@@ -542,70 +556,6 @@ theorem IsConnected.exists_prodCongr_eq_of_smul_quadrangulation_eq (hM : M.IsCon
     rw [hρ, prodCongr_refl_right]
   refine ⟨ρ true, hρ', quadrangulation_inj.1 ?_⟩
   rw [smul_eq_transport, quadrangulation_transport, hρ', ← smul_eq_transport, hτ]
-
-/-! ### Rooted classes -/
-
-namespace RootedClass
-
-variable {P : CombinatorialMap D → Prop} {Q : CombinatorialMap (D × Bool) → Prop} {r : D}
-
-/-- The function on rooted classes induced by the quadrangulation, for properties `P` and `Q` such
-that the quadrangulation of a map with property `P` has property `Q`. A map rooted at `r` goes to
-its quadrangulation rooted at `(r, true)`. -/
-def quadrangulation (hPQ : ∀ M, P M → Q M.quadrangulation) :
-    RootedClass P r → RootedClass Q (r, true) :=
-  lift (fun M ↦ mk (r, true) ⟨M.val.quadrangulation, hPQ _ M.property⟩) fun M M' τ hr hτ ↦
-    mk_eq_mk_iff.2 ⟨τ.prodCongr (Equiv.refl Bool), by simp [hr], by
-      simp only [← hτ, smul_eq_transport, quadrangulation_transport]⟩
-
-/-- The class of a map is sent to the class of its quadrangulation. -/
-@[simp]
-theorem quadrangulation_mk (hPQ : ∀ M, P M → Q M.quadrangulation) (M : {M // P M}) :
-    (mk r M).quadrangulation hPQ = mk (r, true) ⟨M.val.quadrangulation, hPQ _ M.property⟩ := by
-  rw [quadrangulation, lift_mk]
-
-/-- **A rooted connected map is determined by its rooted quadrangulation.** -/
-theorem quadrangulation_injective (hconn : ∀ M, P M → M.IsConnected)
-    (hPQ : ∀ M, P M → Q M.quadrangulation) :
-    Injective (quadrangulation hPQ : RootedClass P r → RootedClass Q (r, true)) := by
-  intro c c' h
-  obtain ⟨M, rfl⟩ := mk_surjective c
-  obtain ⟨M', rfl⟩ := mk_surjective c'
-  rw [quadrangulation_mk, quadrangulation_mk, mk_eq_mk_iff] at h
-  obtain ⟨τ, hr, hτ⟩ := h
-  obtain ⟨ρ, rfl, hρ⟩ :=
-    (hconn _ M.property).exists_prodCongr_eq_of_smul_quadrangulation_eq hτ (congrArg Prod.snd hr)
-  exact mk_eq_mk_iff.2 ⟨ρ, by simpa using hr, hρ⟩
-
-/-- Let `Q` be a property of two-colourable maps with faces of degree `4` such that a map has
-property `P` as soon as a relabelling of its quadrangulation that fixes the root `(r, true)` has
-property `Q`. Then every rooted class of maps with property `Q` is the class of the quadrangulation
-of a map with property `P`. -/
-theorem quadrangulation_surjective (hPQ : ∀ M, P M → Q M.quadrangulation)
-    (hQ : ∀ N, Q N → (∀ x, N.faceDegree x = 4) ∧
-      ∃ c : D × Bool → Bool, (∀ x, c (N.σ x) = c x) ∧ ∀ x, c (N.α x) ≠ c x)
-    (hQP : ∀ M (τ : Perm (D × Bool)), τ (r, true) = (r, true) → Q (τ • M.quadrangulation) → P M) :
-    Surjective (quadrangulation hPQ : RootedClass P r → RootedClass Q (r, true)) := by
-  intro c
-  obtain ⟨⟨N, hN⟩, rfl⟩ := mk_surjective c
-  obtain ⟨h4, c, hσ, hα⟩ := hQ N hN
-  obtain ⟨M, τ, hr, rfl⟩ := exists_smul_quadrangulation_eq h4 hσ hα r
-  exact ⟨mk r ⟨M, hQP M τ hr hN⟩, by
-    rw [quadrangulation_mk]; exact mk_eq_mk_iff.2 ⟨τ, hr, rfl⟩⟩
-
-/-- **Rooted planar maps and their quadrangulations.** For finitely many darts, the quadrangulation
-is a bijection from the rooted planar maps on `D` to the rooted planar maps on `D × Bool` that have
-faces of degree `4` and a colouring of the darts by two colours that is constant around each vertex
-and changes along each edge. -/
-theorem quadrangulation_isPlanar_bijective [Finite D] (r : D) :
-    Bijective (quadrangulation (P := fun M ↦ M.IsPlanar)
-      (Q := fun N ↦ N.IsPlanar ∧ (∀ x, N.faceDegree x = 4) ∧
-        ∃ c : D × Bool → Bool, (∀ x, c (N.σ x) = c x) ∧ ∀ x, c (N.α x) ≠ c x)
-      (r := r) fun M hM ↦ ⟨by simpa using hM, by simp, Prod.snd, by simp, by simp⟩) :=
-  ⟨quadrangulation_injective (fun _ h ↦ h.isConnected) _,
-    quadrangulation_surjective _ (fun _ h ↦ h.2) fun _ _ _ h ↦ by simpa using h.1⟩
-
-end RootedClass
 
 end CombinatorialMap
 

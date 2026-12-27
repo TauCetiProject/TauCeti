@@ -78,6 +78,8 @@ precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
+* `TauCeti.OrthonormalFrameLift.toLp_frameAt_smul_symm`: the coordinates of a vector in the
+  frame of `p` are its coordinates in the frame of `p • g`, transformed by `ρ g`.
 * `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
 * `TauCeti.OrthonormalFrameLift.frameAt_pullback`, `TauCeti.OrthonormalFrameLift.frameAt_map`: the
   frames of the pullback of a lift are its frames at the image point, and those of its transport
@@ -190,6 +192,15 @@ theorem frameAt_smul (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (
   have h := s.toFrame_smul x p g v
   rw [toFrame_mk, toFrame_mk] at h
   exact TotalSpace.mk_inj.1 h
+
+/-- **Frame coordinates rotate under `G`**: the coordinates of `v ∈ E x` in the frame of `p` are
+its coordinates in the frame of `p • g`, transformed by `ρ g`. -/
+theorem toLp_frameAt_smul_symm (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (g : G)
+    (v : E x) :
+    WithLp.toLp 2 (ρ g ((s.frameAt (op g • p)).symm v).ofLp) = (s.frameAt p).symm v := by
+  have h := s.frameAt_smul p g ((s.frameAt (op g • p)).symm v).ofLp
+  rw [WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply] at h
+  rw [LinearIsometryEquiv.eq_symm_apply, ← h]
 
 /-- Every fibre `E x` of a bundle whose orthonormal frame bundle of rank `n` has a lift is
 finite-dimensional. -/

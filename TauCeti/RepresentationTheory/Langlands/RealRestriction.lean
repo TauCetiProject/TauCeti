@@ -65,8 +65,11 @@ theorem complexDualInclusion_injective : Function.Injective (complexDualInclusio
 variable {μ} (f : ℂ ⊗[k] H →ₐc[ℂ] LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ)
   (r : WeilGroupReal →* WithConv (H →ₐ[k] ℂ) ⋊[μ] Γ)
 
-/-- On complex points `f` gives the restriction of `r` to the identity
-component of the real Weil group. -/
+/-- The morphism represented by `f` extends the restriction of `r` to ℂˣ.
+We test this on the real points of the Deligne torus. For each `z : ℂˣ`,
+evaluate `f` at `(z, star z)` in split coordinates, with `z` first and its
+complex conjugate second. The image under `complexDualInclusion` must equal
+`r (includeComplex z)`. -/
 def ExtendsRealRestriction : Prop :=
   ∀ z : ℂˣ, r (includeComplex z) = complexDualInclusion μ (pairPointsHom ℂ f (z, star z))
 

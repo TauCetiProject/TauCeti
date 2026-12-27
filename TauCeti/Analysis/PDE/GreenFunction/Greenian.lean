@@ -147,7 +147,11 @@ theorem greatestHarmonicMinorant_le {s : EuclideanSpace ℝ (Fin n) → EReal}
   iSup₂_le fun h hh ↦ H h hh.1 hh.2
 
 /-- The Green function `G_Ω(x, y) = Φ(x - y) - h_x(y)` of `Ω`, with `h_x` the greatest harmonic
-minorant of `Φ(· - x)` on `Ω`, truncated below at `0`. -/
+minorant of `Φ(· - x)` on `Ω`, truncated below at `0`.
+
+In dimension one its value at the pole `y = x` only reflects the convention `Φ(0) = ⊤`: the
+classical Green function of an interval is finite and continuous on the diagonal, and is
+`TauCeti.rescaledBallGreenKernel 1 c R`. -/
 def greenFunction (Ω : Set (EuclideanSpace ℝ (Fin n))) (x y : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
   (fundamentalSolution n (x - y) -
     greatestHarmonicMinorant (fun z => fundamentalSolution n (z - x)) Ω y).toENNReal
@@ -350,7 +354,9 @@ theorem greenFunction_ball_eq (hn : n ≠ 2) (hn0 : n ≠ 0) {c x y : EuclideanS
   rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy]
 
 /-- Outside dimensions zero and two, the Green function of a ball is `⊤` on the diagonal of the
-ball. -/
+ball. In dimension one this only reflects the convention `Φ(0) = ⊤`: the classical Green function of
+an interval is finite and continuous on the diagonal, and is
+`TauCeti.rescaledBallGreenKernel 1 c R`. -/
 @[simp]
 theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
     {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by

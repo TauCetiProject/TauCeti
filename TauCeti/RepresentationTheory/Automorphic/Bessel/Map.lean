@@ -62,8 +62,8 @@ variable {G S H E : Type*} [Group G] [Group S] [MeasurableSpace S]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The Bessel map `w ↦ ∫ ⟪ξ, τ(x⁻¹ j(s)) w⟫ • ρ(s)⁻¹ v dν(s)` from `H` to `E`, for an
-isometric representation `τ` of `G` on `H`, an isometric action `ρ` of `S` on `E` and
-`j : S →* G`. Where the integral diverges, its value is `0` by convention. -/
+isometric representation `τ` of `G` on `H`, an isometric action `ρ` of `S` on `E` and `j : S →* G`.
+Where the integral diverges, or if `E` is not complete, its value is `0` by convention. -/
 noncomputable def besselMap (ν : Measure S) (j : S →* G) (τ : G →* H ≃ₗᵢ[ℂ] H)
     (ρ : S →* E ≃ₗᵢ[ℂ] E) (ξ : H) (v : E) (x : G) (w : H) : E :=
   ∫ s, ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ • ρ s⁻¹ v ∂ν
