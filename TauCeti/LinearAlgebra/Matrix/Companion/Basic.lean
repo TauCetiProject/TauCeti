@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.SuccPred
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -32,6 +32,9 @@ subdiagonal, first row `q`, and zeros elsewhere.
 * `Matrix.companion_mulVec_apply_zero`, `Matrix.companion_mulVec_apply_succ`: the action on
   column vectors,
   `(x₀, …, xₙ) ↦ (a₀ xₙ, x₀ + a₁ xₙ, …, xₙ₋₁ + aₙ xₙ)`.
+* `Matrix.det_companion_succ`: the determinant is `(-1) ^ n * a₀` in size `n + 1`.
+* `Matrix.exists_forall_castSucc_eq_commutator_companion`: every matrix agrees with a commutator
+  with `Matrix.companion a` outside the last column.
 -/
 
 public section
@@ -130,5 +133,39 @@ theorem companion_mulVec_apply_succ (a x : Fin (n + 1) → R) (i : Fin n) :
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 end MulVec
+
+/-- The determinant of a companion matrix of positive size is, up to a sign determined by the size,
+the first entry of its last column. -/
+@[simp]
+theorem det_companion_succ {R : Type*} [CommRing R] {n : ℕ} (a : Fin (n + 1) → R) :
+    (companion a).det = (-1) ^ n * a 0 := by
+  -- the first row has only its last entry, whose minor is the identity matrix
+  have hminor : (companion a).submatrix Fin.succ Fin.castSucc = 1 := by
+    ext i j
+    simp [Matrix.one_apply, eq_comm]
+  rw [det_succ_row_zero, Fin.sum_univ_castSucc]
+  simp [hminor]
+
+section Commutator
+
+variable {R : Type*} [Ring R] {n : ℕ}
+
+/-- **Transversality of the companion matrices to commutators.** Every matrix `Y` agrees, outside
+the last column, with a commutator `C * x - x * C`, where `C` is a given companion matrix. -/
+theorem exists_forall_castSucc_eq_commutator_companion (a : Fin (n + 1) → R)
+    (Y : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    ∃ x : Matrix (Fin (n + 1)) (Fin (n + 1)) R, ∀ (i : Fin (n + 1)) (j : Fin n),
+      Y i j.castSucc = (companion a * x - x * companion a) i j.castSucc := by
+  -- The columns `xⱼ` of `x` are found from the recursion `x₀ = 0`, `xⱼ₊₁ = C xⱼ - Yⱼ`.
+  let col : Fin (n + 1) → Fin (n + 1) → R :=
+    Fin.induction 0 fun j v ↦ companion a *ᵥ v - Y.col j.castSucc
+  refine ⟨of fun i j ↦ col j i, fun i j ↦ ?_⟩
+  have h : (companion a * of fun i j ↦ col j i) i j.castSucc =
+      (companion a *ᵥ col j.castSucc) i := by
+    simp [Matrix.mul_apply, mulVec, dotProduct]
+  rw [Matrix.sub_apply, h, Matrix.mul_apply]
+  simp [col]
+
+end Commutator
 
 end Matrix

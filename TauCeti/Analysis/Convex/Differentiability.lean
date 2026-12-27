@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 
 /-!
@@ -113,30 +113,14 @@ representatives of the derivative. -/
 theorem hasFDerivAt_apply_eq_of_mem_subdifferential {f' : E →L[ℝ] ℝ}
     (hy : y ∈ subdifferential B f x) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
     (hf : HasFDerivAt (fun x' => (f x').toReal) f' x) (v : E) : f' v = B v y := by
-  -- Along the line `t ↦ x + t • v`, the function `t ↦ (f (x + t • v)).toReal - t * B v y`
-  -- has a local minimum at `0`, by the subgradient inequality, and derivative `f' v - B v y`.
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
-    ⟨_, (EReal.coe_toReal (ne_top_of_mem_subdifferential B hy)
-      (ne_bot_of_mem_subdifferential B hy)).symm⟩
-  have hderiv : HasDerivAt (fun t : ℝ => (f (x + t • v)).toReal - t * B v y)
-      (f' v - B v y) 0 := by
-    have := (hf.hasLineDerivAt v).sub
-      ((hasDerivAt_id (0 : ℝ)).mul_const (B v y))
-    rw [one_mul] at this
-    exact this
-  have hmin : IsLocalMin (fun t : ℝ => (f (x + t • v)).toReal - t * B v y) 0 := by
-    have hcont : Tendsto (fun t : ℝ => x + t • v) (𝓝 0) (𝓝 x) := by
-      exact Continuous.tendsto' (by fun_prop) 0 x (by simp)
-    filter_upwards [hcont.eventually hdom] with t ht
-    have hle : ((r + t * B v y : ℝ) : EReal) ≤ f (x + t • v) := by
-      have := add_le_of_mem_subdifferential B hy (x + t • v)
-      have hpair : B (x + t • v - x) y = t * B v y := by simp
-      simpa only [hr, hpair, EReal.coe_add, EReal.coe_mul] using this
-    have := EReal.toReal_le_toReal hle (EReal.coe_ne_bot _) ht
-    simp only [EReal.toReal_coe] at this
-    simp only [zero_smul, add_zero, hr, EReal.toReal_coe, zero_mul, sub_zero]
-    linarith
-  exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero hderiv)
+  -- Near `x` the subgradient inequality says that the affine function of slope `B · y` through
+  -- `(x, (f x).toReal)` supports the real representative.
+  refine (hf.hasLineDerivAt v).eq_apply_of_eventually_add_le (u := B.flip y) ?_
+  filter_upwards [hdom] with x' hx'
+  rw [LinearMap.flip_apply, ← EReal.coe_le_coe_iff, EReal.coe_add,
+    EReal.coe_toReal (ne_top_of_mem_subdifferential B hy) (ne_bot_of_mem_subdifferential B hy),
+    EReal.coe_toReal hx' (apply_ne_bot_of_mem_subdifferential B hy x')]
+  exact add_le_of_mem_subdifferential B hy x'
 
 /-- The `fderiv` form of `TauCeti.hasFDerivAt_apply_eq_of_mem_subdifferential`: at a point where
 `f` is finite nearby and differentiable, every subgradient `y` satisfies

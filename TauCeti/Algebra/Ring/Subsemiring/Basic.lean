@@ -18,6 +18,10 @@ Finite certificates for one also test membership from denominator-cleared produc
 multiplication order. No membership assumption is needed on the denominators themselves.
 Membership also follows in the prime-power case when the second clearing factor is
 not divisible by the prime.
+
+In a commutative ring, if `eᵢ` and `oᵢ` lie in a subsemiring, so does
+`∏ᵢ (eᵢ + oᵢ) ^ nᵢ - ∏ᵢ (eᵢ - oᵢ) ^ nᵢ` (`SubsemiringClass.prod_add_pow_sub_prod_sub_pow_mem`):
+the second product changes the sign of the terms of odd degree in the `oᵢ` only.
 -/
 
 public section
@@ -92,6 +96,36 @@ theorem mem_of_sum_mul_eq_one_left (H : S) (s : Finset ι) (u a : ι → R) {f :
     exact mul_mem (hu i hi) (hf i hi)
 
 end NonUnitalSubsemiringClass
+
+namespace SubsemiringClass
+
+variable {R S ι : Type*} [CommRing R] [SetLike S R] [SubsemiringClass S R]
+
+/-- If `eᵢ` and `oᵢ` lie in a subsemiring `H` of a commutative ring, then so does
+`∏ᵢ (eᵢ + oᵢ) ^ nᵢ - ∏ᵢ (eᵢ - oᵢ) ^ nᵢ`: expanding both products, the terms with an even number of
+factors `oᵢ` cancel and the others appear twice. -/
+theorem prod_add_pow_sub_prod_sub_pow_mem (H : S) (s : Finset ι) {e o : ι → R}
+    (he : ∀ i ∈ s, e i ∈ H) (ho : ∀ i ∈ s, o i ∈ H) (n : ι → ℕ) :
+    ∏ i ∈ s, (e i + o i) ^ n i - ∏ i ∈ s, (e i - o i) ^ n i ∈ H := by
+  -- The pairs `(E + O, E - O)` with `E, O ∈ H` form a submonoid of `R × R`.
+  let M : Submonoid (R × R) :=
+    { carrier := {p | ∃ E ∈ H, ∃ O ∈ H, p.1 = E + O ∧ p.2 = E - O}
+      mul_mem' := by
+        rintro _ _ ⟨E, hE, O, hO, h₁, h₂⟩ ⟨E', hE', O', hO', h₁', h₂'⟩
+        refine ⟨E * E' + O * O', add_mem (mul_mem hE hE') (mul_mem hO hO'),
+          E * O' + O * E', add_mem (mul_mem hE hO') (mul_mem hO hE'), ?_, ?_⟩
+        · rw [Prod.fst_mul, h₁, h₁']
+          ring
+        · rw [Prod.snd_mul, h₂, h₂']
+          ring
+      one_mem' := ⟨1, one_mem H, 0, zero_mem H, by simp, by simp⟩ }
+  obtain ⟨E, -, O, hO, h₁, h₂⟩ : ∏ i ∈ s, ((e i + o i, e i - o i) : R × R) ^ n i ∈ M :=
+    M.prod_mem fun i hi ↦ M.pow_mem (show _ ∈ M from ⟨e i, he i hi, o i, ho i hi, rfl, rfl⟩) _
+  simp only [Prod.fst_prod, Prod.snd_prod, Prod.pow_fst, Prod.pow_snd] at h₁ h₂
+  rw [h₁, h₂, show E + O - (E - O) = O + O by ring]
+  exact add_mem hO hO
+
+end SubsemiringClass
 
 namespace RingHom
 

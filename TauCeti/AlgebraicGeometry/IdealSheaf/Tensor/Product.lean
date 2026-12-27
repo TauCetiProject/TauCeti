@@ -335,6 +335,24 @@ theorem tensorSheafι_def (I : X.IdealSheafData) (E : X.Modules) :
     I.tensorSheafι E = E ◁ I.sheafι ≫ (ρ_ E).hom :=
   (rfl)
 
+/-- The inclusion `E ⊗ I ⟶ E` in terms of `sheafιUnit`. The composite is formed in `X.Modules`, so
+the lemmas on monoidal categories apply to it. -/
+theorem tensorSheafι_eq_whiskerLeft_sheafιUnit (I : X.IdealSheafData) (E : X.Modules) :
+    I.tensorSheafι E = E ◁ I.sheafιUnit ≫ (ρ_ E).hom :=
+  (rfl)
+
+/-- The inclusion `E ⊗ I ⟶ E` is natural in the sheaf of modules `E`. -/
+@[reassoc (attr := simp)]
+theorem tensorSheafι_naturality (I : X.IdealSheafData) {E F : X.Modules} (f : E ⟶ F) :
+    f ▷ I.sheaf ≫ I.tensorSheafι F = I.tensorSheafι E ≫ f := by
+  rw [tensorSheafι_eq_whiskerLeft_sheafιUnit, tensorSheafι_eq_whiskerLeft_sheafιUnit,
+    Category.assoc, ← rightUnitor_naturality, whisker_exchange_assoc]
+
+/-- The inclusion `(L ⊗ E) ⊗ I ⟶ L ⊗ E` is obtained from `E ⊗ I ⟶ E` by tensoring with `L`. -/
+theorem tensorSheafι_tensor (I : X.IdealSheafData) (L E : X.Modules) :
+    I.tensorSheafι (L ⊗ E) = (α_ L E I.sheaf).hom ≫ L ◁ I.tensorSheafι E := by
+  simp [tensorSheafι_eq_whiskerLeft_sheafιUnit]
+
 end SheafιUnit
 
 end

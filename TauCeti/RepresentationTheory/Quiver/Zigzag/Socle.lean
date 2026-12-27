@@ -175,12 +175,16 @@ theorem isSimpleModule_span_singleton_zigzagVolume (i : V) (hi : ∃ j, G.Adj i 
     exact q.smul_mem _ hyq
   exact hq.ne (le_antisymm hq.le (by rwa [Submodule.span_le, Set.singleton_subset_iff]))
 
-/-- Every volume class lies in the socle. -/
-theorem zigzagVolume_mem_socle (i : V) (hi : ∃ j, G.Adj i j) :
+/-- Every volume class lies in the socle. At an isolated vertex the volume class is zero. -/
+@[simp]
+theorem zigzagVolume_mem_socle (i : V) :
     zigzagVolume k G i ∈
-      socle (nonisolatedZigzagQuotient k G) (nonisolatedZigzagQuotient k G) :=
-  le_socle (isSimpleModule_span_singleton_zigzagVolume i hi)
-    (Submodule.mem_span_singleton_self _)
+      socle (nonisolatedZigzagQuotient k G) (nonisolatedZigzagQuotient k G) := by
+  by_cases hi : G.IsIsolated i
+  · rw [zigzagVolume_eq_zero_of_isIsolated k G hi]
+    exact zero_mem _
+  · exact le_socle (isSimpleModule_span_singleton_zigzagVolume i
+      (SimpleGraph.exists_adj_iff_not_isIsolated.2 hi)) (Submodule.mem_span_singleton_self _)
 
 /-- **The socle of a zigzag algebra is the square of its Jacobson radical.**  Equivalently, by
 `TauCeti.restrictScalars_jacobson_sq_nonisolatedZigzagQuotient_eq_zigzagVolumeSpan`, it is the
@@ -235,7 +239,7 @@ theorem socle_nonisolatedZigzagQuotient_eq_jacobson_sq (hns : ∀ i : V, ∃ j, 
       exact hx
     refine zigzagVolumeSpan_le (N := (socle (nonisolatedZigzagQuotient k G)
       (nonisolatedZigzagQuotient k G)).restrictScalars k) (fun i => ?_) hx'
-    exact zigzagVolume_mem_socle i (hns i)
+    exact zigzagVolume_mem_socle i
 
 /-- **The socle of a zigzag algebra is the span of its volume classes.** -/
 theorem restrictScalars_socle_nonisolatedZigzagQuotient_eq_zigzagVolumeSpan

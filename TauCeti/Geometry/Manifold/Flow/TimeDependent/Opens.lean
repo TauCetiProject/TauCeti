@@ -119,7 +119,7 @@ theorem timeDependentFlowOf_restrict_opens
   have hy : (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s s y : M) = y := by
     exact congrArg Subtype.val (timeDependentFlowOf_self _ s y)
   refine ⟨hy ▸ mem_timeDependentFlowDomain_of_hasMFDerivAt hγ hs ht, ?_⟩
-  rw [← timeDependentFlowOf_eq_of_hasMFDerivAt hX hγ hs ht, hy]
+  rw [← timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hγ hs ht, hy]
 
 /-- **The differential of the flow of a restriction to an open submanifold is that of the ambient
 flow.** If the flow of the restriction of `X` to an open submanifold `U` runs from `(s, y)` up to

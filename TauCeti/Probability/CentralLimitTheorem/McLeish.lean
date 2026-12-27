@@ -11,10 +11,14 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Martingale.Difference.Array
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Supremum
+import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
 /-!
 # McLeish's central limit theorem for martingale difference arrays
@@ -54,6 +58,16 @@ The proof is McLeish's product method. By Lévy's continuity theorem it suffices
 
 * `TauCeti.MeasureTheory.IsMartingaleDiffArray.tendstoInDistribution_sum_of_sum_sq`: McLeish's
   central limit theorem.
+* `TauCeti.MeasureTheory.IsMartingaleDiffArray.tendstoInDistribution_sum_mul_of_sum_sq`: the theorem
+  for rows with bounded weights, each measurable for the previous σ-algebra.
+* `TauCeti.MeasureTheory.IsMartingaleDiffArray.tendstoInDistribution_sum_Ico_of_sum_sq`: the theorem
+  for the entries between two stopping times;
+  `TauCeti.MeasureTheory.IsMartingaleDiffArray.tendstoInMeasure_sum_Ico_of_sum_sq` is the case of
+  variance `0`, for a finite measure.
+* `TauCeti.MeasureTheory.IsMartingaleDiffArray.tendstoInDistribution_sum_mul_sum_range_of_sum_sq`:
+  the theorem for linear combinations of row sums truncated at several lengths.
+* `TauCeti.MeasureTheory.lintegral_sq_sup_nnnorm_inv_sqrt_mul_le`: the condition on the row maxima
+  for the array `Y j / √n` of a sequence bounded in `L²`.
 
 ## References
 
@@ -537,7 +551,218 @@ theorem tendstoInDistribution_sum_of_sum_sq [IsProbabilityMeasure μ]
   simp only [Pi.sub_apply, Pi.zero_apply, h0, sub_zero, abs_zero] at hω
   exact hε.not_ge hω
 
+/-! ### Weighted, stopped and truncated rows -/
+
+/-- **McLeish's theorem for weighted rows.** Let `X` satisfy the conditions of McLeish's theorem on
+the row maxima, and let `H n j` be weights measurable for the previous σ-algebra `ℱ n j` and
+bounded by a constant. If the sums of squares `∑ⱼ (H n j * X n j) ^ 2` tend in probability to
+`σ² ≥ 0`, then `∑ⱼ H n j * X n j` converges in law to any random variable `Z` with law `N(0, σ²)`.
+The sums of squares of `X` itself need not converge. -/
+theorem tendstoInDistribution_sum_mul_of_sum_sq [IsProbabilityMeasure μ]
+    (hX : IsMartingaleDiffArray μ ℱ k X)
+    (hmax : ∃ C : ℝ≥0, ∀ n,
+      ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (hmax0 : TendstoInMeasure μ
+      (fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ)) atTop 0)
+    {H : ℕ → ℕ → Ω → ℝ} (hH : ∀ ⦃n j : ℕ⦄, j < k n → StronglyMeasurable[ℱ n j] (H n j))
+    {M : ℝ≥0} (hHM : ∀ ⦃n j : ℕ⦄, j < k n → ∀ᵐ ω ∂μ, ‖H n j ω‖₊ ≤ M) (σ2 : ℝ≥0)
+    (hsq : TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ range (k n), (H n j ω * X n j ω) ^ 2) atTop
+      (fun _ ↦ (σ2 : ℝ)))
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {Z : Ω' → ℝ} (hZ : HasLaw Z (gaussianReal 0 σ2) μ') :
+    TendstoInDistribution (fun n ω ↦ ∑ j ∈ range (k n), H n j ω * X n j ω) atTop Z
+      (fun _ ↦ μ) μ' := by
+  have hle (n : ℕ) : ∀ᵐ ω ∂μ, (((range (k n)).sup fun j ↦ ‖H n j ω * X n j ω‖₊ : ℝ≥0) : ℝ) ≤
+      M * ((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) := by
+    filter_upwards [(Finset.eventually_all (range (k n))).2 fun j hj ↦ hHM (mem_range.1 hj)]
+      with ω hω
+    rw [← NNReal.coe_mul, NNReal.coe_le_coe]
+    refine Finset.sup_le fun j hj ↦ ?_
+    rw [nnNorm_mul]
+    exact mul_le_mul' (hω j hj) (Finset.le_sup (f := fun j ↦ ‖X n j ω‖₊) hj)
+  obtain ⟨C, hC⟩ := hmax
+  refine (hX.mul_left hH fun n j hj ↦ ?_).tendstoInDistribution_sum_of_sum_sq
+    ⟨M ^ 2 * C, fun n ↦ ?_⟩ ?_ σ2 hsq hZ
+  · exact (hX.integrable hj).bdd_mul (c := M)
+      ((hH hj).mono ((ℱ n).le j)).aestronglyMeasurable (hHM hj)
+  · calc ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖H n j ω * X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ
+        ≤ ∫⁻ ω, (M : ℝ≥0∞) ^ 2 *
+            (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ := by
+          refine lintegral_mono_ae ((hle n).mono fun ω hω ↦ ?_)
+          rw [← mul_pow]
+          exact pow_le_pow_left (by exact_mod_cast hω) 2
+      _ ≤ (M ^ 2 * C : ℝ≥0) := by
+          rw [lintegral_const_mul' _ _ (by simp), ENNReal.coe_mul, ENNReal.coe_pow]
+          exact mul_le_mul_right (hC n) _
+  · have h : TendstoInMeasure μ (fun n ω ↦
+        (M : ℝ) * ((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0)) atTop fun _ ↦ 0 := by
+      simpa using hmax0.const_smul (M : ℝ)
+    refine tendstoInProbability_iff_tendstoInMeasure.1 <|
+      (tendstoInProbability_iff_tendstoInMeasure.2 h).of_dist_le (a := (0 : ℝ))
+        (.of_forall fun n ↦ ?_)
+    filter_upwards [hle n] with ω hω
+    rwa [dist_zero_right, dist_zero_right, Real.norm_of_nonneg (NNReal.coe_nonneg _),
+      Real.norm_of_nonneg (by positivity)]
+
+/-- **McLeish's theorem between stopping times.** Let `X` satisfy the conditions of McLeish's
+theorem on the row maxima, and let `ρ n` and `τ n ≤ k n` be stopping times of the row filtrations.
+If the sums of squares over `ρ n ≤ j < τ n` tend in probability to `σ² ≥ 0`, then the sums of the
+entries over `ρ n ≤ j < τ n` converge in law to any random variable `Z` with law `N(0, σ²)`. The
+sums are empty where `τ n ≤ ρ n`. -/
+theorem tendstoInDistribution_sum_Ico_of_sum_sq [IsProbabilityMeasure μ]
+    (hX : IsMartingaleDiffArray μ ℱ k X)
+    (hmax : ∃ C : ℝ≥0, ∀ n,
+      ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (hmax0 : TendstoInMeasure μ
+      (fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ)) atTop 0)
+    {ρ τ : ℕ → Ω → ℕ} (hρ : ∀ n, IsStoppingTime (ℱ n) fun ω ↦ (ρ n ω : WithTop ℕ))
+    (hτ : ∀ n, IsStoppingTime (ℱ n) fun ω ↦ (τ n ω : WithTop ℕ)) (hτk : ∀ n ω, τ n ω ≤ k n)
+    (σ2 : ℝ≥0)
+    (hsq : TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ Ico (ρ n ω) (τ n ω), X n j ω ^ 2) atTop
+      (fun _ ↦ (σ2 : ℝ)))
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {Z : Ω' → ℝ} (hZ : HasLaw Z (gaussianReal 0 σ2) μ') :
+    TendstoInDistribution (fun n ω ↦ ∑ j ∈ Ico (ρ n ω) (τ n ω), X n j ω) atTop Z
+      (fun _ ↦ μ) μ' := by
+  classical
+  -- The entry `j` is kept on an event of the previous σ-algebra.
+  let A (n j : ℕ) : Set Ω := {ω | ρ n ω ≤ j ∧ j < τ n ω}
+  have hA (n j : ℕ) : MeasurableSet[ℱ n j] (A n j) := by
+    simpa [A, Set.ofPred_and, Set.compl_ofPred] using (hρ n j).inter (hτ n j).compl
+  have hsum (n : ℕ) (ω : Ω) (f : ℕ → ℝ) :
+      ∑ j ∈ range (k n), (A n j).indicator 1 ω * f j = ∑ j ∈ Ico (ρ n ω) (τ n ω), f j := by
+    simp only [Set.indicator_apply, Pi.one_apply, ite_mul, one_mul, zero_mul]
+    rw [← sum_filter]
+    congr 1
+    ext j
+    simpa [A] using fun _ h ↦ h.trans_le (hτk n ω)
+  have hsumsq (n : ℕ) (ω : Ω) : ∑ j ∈ range (k n), ((A n j).indicator 1 ω * X n j ω) ^ 2 =
+      ∑ j ∈ Ico (ρ n ω) (τ n ω), X n j ω ^ 2 := by
+    rw [← hsum]
+    refine sum_congr rfl fun j _ ↦ ?_
+    by_cases h : ω ∈ A n j <;> simp [h]
+  have h := hX.tendstoInDistribution_sum_mul_of_sum_sq hmax hmax0
+    (H := fun n j ↦ (A n j).indicator 1) (M := 1)
+    (fun n j _ ↦ stronglyMeasurable_one.indicator (hA n j))
+    (fun n j _ ↦ ae_of_all _ fun ω ↦ by by_cases h : ω ∈ A n j <;> simp [h]) σ2
+    (by simpa only [hsumsq] using hsq) hZ
+  simpa only [hsum] using h
+
+/-- **McLeish's theorem between stopping times, with variance `0`.** Let `X` satisfy the conditions
+of McLeish's theorem on the row maxima, for a finite measure, and let `ρ n` and `τ n ≤ k n` be
+stopping times of the row filtrations. If the sums of squares over `ρ n ≤ j < τ n` tend to `0` in
+measure, so do the sums of the entries over `ρ n ≤ j < τ n`. -/
+theorem tendstoInMeasure_sum_Ico_of_sum_sq [IsFiniteMeasure μ]
+    (hX : IsMartingaleDiffArray μ ℱ k X)
+    (hmax : ∃ C : ℝ≥0, ∀ n,
+      ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (hmax0 : TendstoInMeasure μ
+      (fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ)) atTop 0)
+    {ρ τ : ℕ → Ω → ℕ} (hρ : ∀ n, IsStoppingTime (ℱ n) fun ω ↦ (ρ n ω : WithTop ℕ))
+    (hτ : ∀ n, IsStoppingTime (ℱ n) fun ω ↦ (τ n ω : WithTop ℕ)) (hτk : ∀ n ω, τ n ω ≤ k n)
+    (hsq : TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ Ico (ρ n ω) (τ n ω), X n j ω ^ 2) atTop
+      fun _ ↦ 0) :
+    TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ Ico (ρ n ω) (τ n ω), X n j ω) atTop fun _ ↦ 0 := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact fun ε _ ↦ by simp
+  -- Normalise the measure to a probability measure `P`.
+  obtain ⟨C, hC⟩ := hmax
+  have hc : (μ .univ)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (NeZero.ne _)
+  set P := (μ .univ)⁻¹ • μ
+  have hP : IsProbabilityMeasure P := isProbabilityMeasureSMul
+  have hPμ : P ≪ μ := Measure.smul_absolutelyContinuous
+  have hμP : μ ≪ P := Measure.absolutelyContinuous_smul (by simp)
+  have hlaw : HasLaw id (gaussianReal 0 0) (.dirac 0) := by
+    rw [gaussianReal_zero_var]
+    exact HasLaw.id
+  -- Convergence in law to the Dirac mass at `0` is convergence in probability to `0`.
+  have h := (hX.smul_measure hc).tendstoInDistribution_sum_Ico_of_sum_sq
+    ⟨(μ .univ)⁻¹.toNNReal * C, fun n ↦ ?_⟩ (hmax0.mono_ac hPμ) hρ hτ hτk 0
+    (by simpa using hsq.mono_ac hPμ) hlaw
+  · exact (tendstoInProbability_iff_tendstoInMeasure.1
+      (tendstoInOuterDistribution_dirac_iff.1 h.tendstoInOuterDistribution)).mono_ac hμP
+  rw [lintegral_smul_measure, ENNReal.coe_mul, ENNReal.coe_toNNReal hc, smul_eq_mul]
+  exact mul_le_mul_right (hC n) _
+
+/-- **McLeish's theorem for several truncations of the rows.** Let `X` satisfy the conditions of
+McLeish's theorem on the row maxima, and let `r n i ≤ k n` be row lengths indexed by a finite set
+`s`. If the sums of squares over `j < min (r n i) (r n i')` tend in probability to constants
+`V i i'`, then every linear combination `∑ i ∈ s, a i * ∑_{j < r n i} X n j` of the truncated row
+sums converges in law to any random variable `Z` with the centred Gaussian law of variance
+`∑ i, i' ∈ s, a i * a i' * V i i'`, which is nonnegative. By the Cramér–Wold theorem this is the
+joint convergence of the truncated row sums. -/
+theorem tendstoInDistribution_sum_mul_sum_range_of_sum_sq [IsProbabilityMeasure μ]
+    (hX : IsMartingaleDiffArray μ ℱ k X)
+    (hmax : ∃ C : ℝ≥0, ∀ n,
+      ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ C)
+    (hmax0 : TendstoInMeasure μ
+      (fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : ℝ≥0) : ℝ)) atTop 0)
+    {κ : Type*} (s : Finset κ) {r : ℕ → κ → ℕ} (hr : ∀ n, ∀ i ∈ s, r n i ≤ k n) (a : κ → ℝ)
+    {V : κ → κ → ℝ} (hsq : ∀ i ∈ s, ∀ i' ∈ s, TendstoInMeasure μ
+      (fun n ω ↦ ∑ j ∈ range (min (r n i) (r n i')), X n j ω ^ 2) atTop fun _ ↦ V i i')
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → ℝ}
+    (hZ : HasLaw Z (gaussianReal 0 (∑ i ∈ s, ∑ i' ∈ s, a i * a i' * V i i').toNNReal) μ') :
+    TendstoInDistribution (fun n ω ↦ ∑ i ∈ s, a i * ∑ j ∈ range (r n i), X n j ω) atTop Z
+      (fun _ ↦ μ) μ' := by
+  -- The linear combination is the sum of the row with deterministic weights `H n j`.
+  let H (n j : ℕ) : ℝ := ∑ i ∈ s, if j < r n i then a i else 0
+  have hsumsq (n : ℕ) (ω : Ω) : ∑ j ∈ range (k n), (H n j * X n j ω) ^ 2 =
+      ∑ i ∈ s, ∑ i' ∈ s, a i * a i' * ∑ j ∈ range (min (r n i) (r n i')), X n j ω ^ 2 := by
+    simp only [mul_pow, H, ← sq,
+      sum_sum_mul_sum_range_min_eq s s a a fun i hi _ _ ↦ (min_le_left _ _).trans (hr n i hi)]
+  have hlim : TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ range (k n), (H n j * X n j ω) ^ 2) atTop
+      fun _ ↦ ∑ i ∈ s, ∑ i' ∈ s, a i * a i' * V i i' := by
+    simp only [hsumsq]
+    exact .finset_sum s fun i hi ↦ .finset_sum s fun i' hi' ↦
+      (hsq i hi i' hi').const_smul (a i * a i')
+  -- The limit of the sums of squares is nonnegative.
+  have hnn : 0 ≤ ∑ i ∈ s, ∑ i' ∈ s, a i * a i' * V i i' := by
+    obtain ⟨φ, -, hφ⟩ := hlim.exists_seq_tendsto_ae
+    obtain ⟨ω, hω⟩ := hφ.exists
+    exact ge_of_tendsto' hω fun n ↦ sum_nonneg fun j _ ↦ sq_nonneg _
+  simp only [fun n ω ↦ sum_mul_sum_range_eq s a (hr n) (X n · ω)]
+  refine hX.tendstoInDistribution_sum_mul_of_sum_sq hmax hmax0 (H := fun n j _ ↦ H n j)
+    (fun _ _ _ ↦ stronglyMeasurable_const) (M := ∑ i ∈ s, ‖a i‖₊)
+    (fun n j _ ↦ ae_of_all _ fun _ ↦ ?_) _ (by rwa [Real.coe_toNNReal _ hnn]) hZ
+  refine (nnNorm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
+  split_ifs <;> simp
+
 end IsMartingaleDiffArray
+
+/-! ### The condition on the row maxima for normalized sequences -/
+
+/-- If `E[(Y j) ^ 2] ≤ v` for every `j < k`, with `k ≤ n T`, the maximum of `|Y j| / √n` over
+`j < k` has second moment at most `T v`. So the row maxima of the array `Y j / √n`, with row lengths
+at most `n T`, are bounded in `L²` when the `Y j` are, as McLeish's theorem requires. -/
+theorem lintegral_sq_sup_nnnorm_inv_sqrt_mul_le {Ω : Type*} {m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} {Y : ℕ → Ω → ℝ} {n k : ℕ} (hY : ∀ j < k, MemLp (Y j) 2 μ) {v : ℝ≥0}
+    (hv : ∀ j < k, ∫ ω, Y j ω ^ 2 ∂μ ≤ v) {T : ℝ≥0} (hk : k ≤ n * T) :
+    ∫⁻ ω, (((range k).sup fun j ↦ ‖(√n)⁻¹ * Y j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ (T * v : ℝ≥0) := by
+  have hX (j : ℕ) (hj : j < k) : MemLp (fun ω ↦ (√n)⁻¹ * Y j ω) 2 μ := (hY j hj).const_mul _
+  have hvX (j : ℕ) (hj : j < k) :
+      ∫⁻ ω, (‖(√n)⁻¹ * Y j ω‖₊ : ℝ≥0∞) ^ 2 ∂μ ≤ ((n : ℝ≥0)⁻¹ * v : ℝ≥0) := by
+    have h : ∫ ω, ‖(√n)⁻¹ * Y j ω‖ ^ 2 ∂μ ≤ ((n : ℝ≥0)⁻¹ * v : ℝ≥0) := by
+      simp only [norm_mul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow,
+        Real.sq_sqrt (Nat.cast_nonneg n), integral_const_mul]
+      push_cast
+      gcongr
+      exact hv j hj
+    simpa only [← eNorm_eq_nnNorm,
+      ((hX j hj).integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral] using
+      ENNReal.ofReal_le_of_le_toReal h
+  have hkv : (k : ℝ≥0) * ((n : ℝ≥0)⁻¹ * v) ≤ T * v := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    calc (k : ℝ≥0) * ((n : ℝ≥0)⁻¹ * v) ≤ (n * T) * ((n : ℝ≥0)⁻¹ * v) := by gcongr
+      _ = T * v := by field_simp
+  calc _ ≤ ∑ j ∈ range k, ∫⁻ ω, (‖(√n)⁻¹ * Y j ω‖₊ : ℝ≥0∞) ^ 2 ∂μ :=
+        lintegral_finsetSup_pow_le _ (fun j hj ↦
+          (hX j (mem_range.1 hj)).aestronglyMeasurable.aemeasurable.nnNorm) two_ne_zero
+    _ ≤ ∑ _j ∈ range k, (((n : ℝ≥0)⁻¹ * v : ℝ≥0) : ℝ≥0∞) :=
+        sum_le_sum fun j hj ↦ hvX j (mem_range.1 hj)
+    _ ≤ _ := by
+        rw [sum_const, card_range, nsmul_eq_mul]
+        exact_mod_cast hkv
 
 end MeasureTheory
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Comodule
+public import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 /-!
@@ -55,19 +56,14 @@ variable {A : Type*} [CommSemiring A] [Algebra k A]
 variable (k) in
 /-- The covector `X ↦ tr (Y X)` on the Lie algebra `𝔤𝔩ₙ` with values in `A` attached to a matrix
 `Y` with entries in `A` by the trace pairing. -/
-noncomputable def traceCovector (Y : Matrix (Fin n) (Fin n) A) : 𝔤 →ₗ[k] A where
-  toFun x := (Y * (cotangentDualMatrixEquiv x).map (algebraMap k A)).trace
-  map_add' x y := by
-    rw [map_add, Matrix.map_add _ (map_add _), Matrix.mul_add, Matrix.trace_add]
-  map_smul' c x := by
-    rw [map_smul, RingHom.id_apply, Matrix.map_smul' _ _ _ fun _ _ ↦ map_mul _ _ _,
-      Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Algebra.smul_def]
+noncomputable def traceCovector (Y : Matrix (Fin n) (Fin n) A) : 𝔤 →ₗ[k] A :=
+  Matrix.tracePairing k Y ∘ₗ cotangentDualMatrixEquiv.toLinearMap
 
 /-- The trace covector of `Y` pairs `Y` with the matrix of a vector of `𝔤𝔩ₙ`. -/
 @[simp]
 theorem traceCovector_apply (Y : Matrix (Fin n) (Fin n) A) (x : 𝔤) :
-    traceCovector k Y x = (Y * (cotangentDualMatrixEquiv x).map (algebraMap k A)).trace :=
-  (rfl)
+    traceCovector k Y x = (Y * (cotangentDualMatrixEquiv x).map (algebraMap k A)).trace := by
+  simp [traceCovector]
 
 /-- The trace pairing is linear in the matrix. -/
 theorem traceCovector_smul (a : A) (Y : Matrix (Fin n) (Fin n) A) :
@@ -110,17 +106,12 @@ covector of its matrix, the evaluation of the generic matrix at it. -/
 @[simp]
 theorem traceCovector_map_lift_coadjointGenericMatrix (ψ : 𝔤 →ₗ[k] A) :
     traceCovector k ((coadjointGenericMatrix k n).map (SymmetricAlgebra.lift ψ)) = ψ := by
-  ext x
-  conv_rhs => rw [← cotangentDualMatrixEquiv.symm_apply_apply x,
-    Matrix.matrix_eq_sum_single (cotangentDualMatrixEquiv x)]
-  simp only [map_sum, traceCovector_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply,
-    Matrix.map_apply, coadjointGenericMatrix_apply, SymmetricAlgebra.lift_ι_apply]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  have hs : Matrix.single j i (cotangentDualMatrixEquiv x j i) =
-      cotangentDualMatrixEquiv x j i • Matrix.single j i (1 : k) := by
-    rw [Matrix.smul_single, smul_eq_mul, mul_one]
-  rw [hs, map_smul, map_smul, Algebra.smul_def, mul_comm]
+  obtain ⟨Y, hY, -⟩ :=
+    (ψ ∘ₗ cotangentDualMatrixEquiv.symm.toLinearMap).existsUnique_tracePairing_eq
+  obtain rfl : traceCovector k Y = ψ := by
+    ext x
+    simpa using LinearMap.congr_fun hY (cotangentDualMatrixEquiv x)
+  rw [map_lift_traceCovector_coadjointGenericMatrix]
 
 /-- The characteristic coefficients of the generic matrix below the leading one vanish at the
 origin. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Scale
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Operator
 
 /-!
 # Scaling the coordinates of a completed Laurent ring
@@ -202,8 +203,6 @@ theorem constantCoeff_completedScale (u : K → A⟦X⟧ˣ) (f : (LaurentRing A 
     PowerSeries.constantCoeff (completedScale u f) =
       scale (fun i ↦ Units.map ((PowerSeries.constantCoeff : A⟦X⟧ →+* A) : A⟦X⟧ →* A) (u i))
         (PowerSeries.constantCoeff f) := by
-  have : IsScalarTower A A⟦X⟧ (LaurentRing A K)⟦X⟧ := .of_algebraMap_eq fun a ↦ by
-    simp [PowerSeries.algebraMap_apply]
   -- Both sides are ring homomorphisms killing `h`, and they agree on the constant series because
   -- they do so on the coordinates.
   have hC : ((PowerSeries.constantCoeffAlgHom A).comp

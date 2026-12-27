@@ -233,6 +233,51 @@ theorem presentationLimitAppTop_mem_plus
     (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP f x a).mp
       (((mem_spa_iff Aplus (f.base x : spa Aplus).val).mp (f.base x : spa Aplus).property).2 a ha)
 
+/-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
+landing in `U` is given by an element `a` of `A`: at every point `z`, the germ of `a` is the image
+of the germ of `s` under the stalk map of `f`. -/
+theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
+    ∃ a : A, ∀ z, presentationLimitGlobalGerm P Aplus z a =
+      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
+  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
+      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
+  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
+  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
+    (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
+  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
+  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
+  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
+  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
+  -- equations are chained by elaboration
+  refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
+  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
+  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
+  exact congrArg (CommRingCat.Hom.hom ((presentationLimitPreAdicSpace P Aplus hAplus
+    hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
+    (presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P Aplus hAplus hP t)
+
+/-- Let `f : Spa(A, A⁺) ⟶ X` be a morphism and `z` a point of `Spa(A, A⁺)`. If the germs at `z` of
+`a, b ∈ A` are the images of the germs `p, q` at `f z` under the stalk map of `f`, then
+`v(p) ≤ v(q)` for the stalk valuation at `f z` exactly when `z(a) ≤ z(b)`. -/
+theorem stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
+    {z : presentationLimitPreAdicSpace P Aplus hAplus hP}
+    {p q : X.toRingPresheafedSpace.presheaf.stalk (f.base z)} {a b : A}
+    (ha : presentationLimitGlobalGerm P Aplus z a = f.stalkMap z p)
+    (hb : presentationLimitGlobalGerm P Aplus z b = f.stalkMap z q) :
+    (X.stalkValuation (f.base z)).toValuativeRel.vle p q ↔
+      (z : spa Aplus).val.toValuativeRel.vle a b := by
+  rw [f.stalkValuation_eq_comap z, comap_vle, presentationLimitPreAdicSpace_stalkValuation]
+  refine Iff.trans ?_ (Iff.of_eq (congrArg (fun v : Spv A ↦ v.toValuativeRel.vle a b)
+    (comap_presentationLimitGlobalGerm P Aplus hAplus hP z)))
+  -- `z` is a point of the space, but the germ and the stalk map live at a point of
+  -- `toRingPresheafedSpace`. The two types agree only up to unfolding, so after this rewrite the
+  -- two sides differ only in the type of the stalk, and `rw` cannot close the goal by itself
+  rw [comap_vle, ha, hb]
+  exact Iff.rfl
+
 end AppTop
 
 variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]

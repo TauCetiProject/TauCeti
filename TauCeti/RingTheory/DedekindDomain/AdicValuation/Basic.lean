@@ -63,7 +63,9 @@ by the class-group interface and the multiplicative value can be read off from o
   ring (and any valuation subring equal to it) is a localization at the prime, exposing Mathlib's
   quotient-to-residue equivalence.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField_valuationSubring`: its residue field is
-  finite whenever the quotient of the original domain by the prime is finite.
+  finite whenever the quotient of the original domain by the prime is finite, and
+  `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_valuationSubring`: it has as many
+  elements as that quotient.
 * `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one` and
   `IsDedekindDomain.HeightOneSpectrum.irreducible_iff_valuation_eq_exp_neg_one_of_eq`: the
   uniformisers of the valuation ring at `v` are the elements of valuation `exp (-1)`.
@@ -338,6 +340,14 @@ instance finite_residueField_valuationSubring
   Finite.of_equiv (R ⧸ v.asIdeal)
     (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
       (v.valuation K).valuationSubring).toEquiv
+
+/-- The valuation residue field at `v` has as many elements as the quotient by `v`. -/
+theorem natCard_residueField_valuationSubring :
+    Nat.card (IsLocalRing.ResidueField (v.valuation K).valuationSubring) =
+      Nat.card (R ⧸ v.asIdeal) := by
+  rw [← v.valuationSubringAtPrime_eq_valuationSubring (K := K)]
+  exact (Nat.card_congr (IsLocalization.AtPrime.equivQuotMaximalIdeal v.asIdeal
+    (valuationSubringAtPrime K v)).toEquiv).symm
 
 /-- **Uniformisers of the valuation ring at `v`.** An element of the valuation ring of `K` at
 `v` is irreducible, that is a uniformiser, exactly when it has `v`-adic valuation `exp (-1)`. -/
