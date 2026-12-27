@@ -212,7 +212,7 @@ variable [CompleteSpace EG]
 /-- **Transports along two paths differ by the holonomy of the loop out along one and back along
 the other.** Let `γ` and `γ'` be `C²` paths from `a` to `b`, resting at `b` after time `1`. The
 transport of `x₀` along `γ` is the right translate of its transport along `γ'` by the holonomy
-around the loop out along `γ` and back along `γ'`. Off the fibre over `a`, both transports fix `x₀`. -/
+around the loop out along `γ` and back along `γ'`. Off the fibre at `a`, both lifts fix `x₀`. -/
 theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {γ' : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {a b : B} (h₀ : γ 0 = a)

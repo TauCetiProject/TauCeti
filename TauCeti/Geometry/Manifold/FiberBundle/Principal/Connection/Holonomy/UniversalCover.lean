@@ -197,9 +197,8 @@ distribution of `A`. -/
 theorem mfderiv_universalCoverLift_mem (e : UniversalCover b₀) (v : TangentSpace IB e) :
     mfderiv IB (IB.prod IG) (universalCoverLift hp x₀ hx₀) e v ∈
       horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) :=
-  (isHorizontalMap_of_continuous_mk hp.isCoveringMap.continuous
-    (continuous_mk_universalCoverLift hp x₀ hx₀) (proj_universalCoverLift hp x₀ hx₀)
-    (UniversalCover.mdifferentiable_proj b₀)).mfderiv_mem e v
+  (isHorizontalMap_of_continuous_mk (IM := IB) hp.isCoveringMap.continuous
+    (continuous_mk_universalCoverLift hp x₀ hx₀)).mfderiv_mem e v
 
 variable [PrincipalBundle G P] (hA : IsConnectionForm A)
 

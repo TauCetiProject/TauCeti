@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizon
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Existence of horizontal lifts and parallel transport
@@ -75,8 +76,8 @@ over a preconnected base every point is a right translate of a parallel transpor
 point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Over a
 horizontal local section `s` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`), parallel
 transport follows the section: the horizontal lift of a path through `s (γ t₀)` is `s ∘ γ`
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`), and over a base without
-boundary two horizontal local sections which agree at a point agree near it
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`). Two horizontal local
+sections which agree at a point of their open domains agree near it
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`).
 
 ## Main definitions
@@ -860,13 +861,12 @@ theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnec
 
 omit [CompleteSpace EG] in
 /-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
-open sets of a base without boundary which agree at a point `b` agree on a neighbourhood of `b`. -/
-theorem eventuallyEq_of_apply_eq [IB.Boundaryless] {V : Set B} {t : B → ManifoldTotalSpace G P}
+open sets which agree at a point `b` agree on a neighbourhood of `b`. -/
+theorem eventuallyEq_of_apply_eq {V : Set B} {t : B → ManifoldTotalSpace G P}
     (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U) (hV : IsOpen V)
     (ht : IsHorizontalSectionOn A t V) {b : B} (hbU : b ∈ U) (hbV : b ∈ V) (h : s b = t b) :
     s =ᶠ[𝓝 b] t := by
-  have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace B := ChartedSpace.locallyConnectedSpace HB B
+  have := IB.locallyPathConnectedSpace_of_chartedSpace B
   obtain ⟨N, ⟨hN, hbN, hN'⟩, hNUV⟩ :=
     (LocallyConnectedSpace.open_connected_basis b).mem_iff.1 ((hU.inter hV).mem_nhds ⟨hbU, hbV⟩)
   have hs' := hs.mono fun _ hx ↦ (hNUV hx).1

@@ -45,8 +45,8 @@ continuous loops.
   file on the holonomy representation).
 * **Parallel sections are locally constant on the leaves.** On the image of a horizontal local
   section `s` over an open set `U`, a parallel section `ξ` has zero derivative along `ds`, so
-  `ξ ∘ s` is locally constant; these images form a basis of the leaf topology of a flat
-  connection, so `ξ` is locally constant for the leaf topology
+  `ξ ∘ s` is locally constant. When the leaf projection is continuous, these images cover
+  the total space, so `ξ` is locally constant for the leaf topology
   (`WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero`, in the
   namespace `TauCeti.PrincipalBundle`).
 * **Parallel sections are invariant under the holonomy representation.** The lift through `x₀` of a
@@ -107,19 +107,18 @@ namespace WithHorizontalLeafTopology
 
 /-! ### Parallel sections are locally constant on the leaves -/
 
-section Flat
-
-variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-
-/-- **A parallel section is locally constant on the leaves of a flat connection**: for a flat
-connection form `A` and a zero-form `ξ` with `d_A ξ = 0`, the map `ξ` is locally constant on the
-total space with the leaf topology of `A`. -/
-theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A parallel section is locally constant on the leaves** whenever the leaf projection
+is continuous. Each point lies in the image of a horizontal section along which the derivative
+of `ξ` vanishes. -/
+theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
+    (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hd : gaugeCovariantDeriv β A ξ = 0) :
     IsLocallyConstant fun x : WithHorizontalLeafTopology A ↦ ξ.val x.toTotalSpace 0 := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
+  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ :=
+    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
   have hξ : MDifferentiable (IB.prod IG) 𝓘(ℝ, EG) fun y ↦ ξ.val y 0 :=
     ξ.contMDiff_apply_zero.mdifferentiable (by simp)
   -- `ξ ∘ s` has zero derivative on `U`, so it is constant near `b`.
@@ -135,15 +134,13 @@ theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectio
   rintro _ ⟨c, hc, rfl⟩
   exact (hVc hc).1
 
-end Flat
-
 end WithHorizontalLeafTopology
 
 /-! ### The parallel sections are the invariants of `𝔤_(Ad ρ)` -/
 
 namespace IsConnectionForm
 
-variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
 /-- **A parallel section is invariant under the holonomy representation**: for a flat connection
@@ -174,15 +171,16 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
     (WithHorizontalLeafTopology.holonomy_eq_iff hp hx₀ (hp.isCoveringMap.liftPath_lifts _ _ hc₀)
       (hp.isCoveringMap.liftPath_zero _ _ hc₀)).1 (hγ ▸ rfl)
   -- Along the lift, `ξ` is constant.
-  have hF :=
-    WithHorizontalLeafTopology.gaugeCurvature_eq_zero_of_continuous_proj hβ hA hp.continuous
+  have hloc := WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
+    hp.continuous hd
   have hconst : η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 1).toTotalSpace 0 =
       η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 0).toTotalSpace 0 :=
-    ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hA hF
-      hd).comp_continuous (ContinuousMap.continuous _)).apply_eq_of_preconnectedSpace 1 0
+    (hloc.comp_continuous (ContinuousMap.continuous _)).apply_eq_of_preconnectedSpace 1 0
   rw [hΓ₁, hp.isCoveringMap.liftPath_zero, hη.apply_op_smul_zero] at hconst
   conv_lhs => rw [← hconst]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
+
+variable [FiniteDimensional ℝ EB] [IB.Boundaryless]
 
 include hβ in
 /-- **The holonomy invariants of a flat connection are the invariants of `𝔤_(Ad ρ)`.** Over a

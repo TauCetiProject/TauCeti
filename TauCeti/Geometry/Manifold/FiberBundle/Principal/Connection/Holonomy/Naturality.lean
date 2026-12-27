@@ -103,8 +103,6 @@ theorem continuous_mk_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature
   have hA := hA'.mpullback hf hfg
   have hFA := gaugeCurvature_mpullback_eq_zero hf hF
   have hfd : MDifferentiable (IB.prod IG) (IB'.prod IG) f := hf.mdifferentiable (by simp)
-  have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
-  have := ChartedSpace.locallyConnectedSpace HB B
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
   obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hFA x
   -- For a horizontal local section `s` of `f^* A'`, the map `f ∘ s` is horizontal for `A'`.
