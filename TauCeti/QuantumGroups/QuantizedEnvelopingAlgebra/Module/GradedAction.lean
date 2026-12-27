@@ -42,6 +42,8 @@ degree `γ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.isPositiveLocallyFinite`,
   `IsTypeOneWeightModule.isPositiveLocallyFinite_of_forall_exists_add_eq`: local finiteness of the
   positive half from the two conditions on weights.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite.of_surjective`: local finiteness
+  passes to quotients.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_eq_top`: local finiteness can
   be checked on a spanning set.
 * `isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`: for finitely many simple
@@ -89,6 +91,17 @@ theorem isPositiveLocallyFinite_iff : IsPositiveLocallyFinite D q M ↔
     ∀ m : M, {γ : ι →₀ ℕ | ∃ x ∈ halfGradedPiece _ (cartanBraiding_symm D q) γ,
       positiveHalf D q x • m ≠ 0}.Finite :=
   Iff.rfl
+
+variable {D q} in
+/-- Local finiteness of the action of the positive half passes to quotients. -/
+theorem IsPositiveLocallyFinite.of_surjective {M N : Type*} [AddCommGroup M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [AddCommGroup N]
+    [Module (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (hg : Function.Surjective g)
+    (h : IsPositiveLocallyFinite D q M) : IsPositiveLocallyFinite D q N := fun n => by
+  obtain ⟨m, rfl⟩ := hg n
+  exact (h m).subset fun γ ⟨x, hx, hxm⟩ =>
+    ⟨x, hx, fun h0 => hxm (by rw [← map_smul, h0, map_zero])⟩
 
 end LocallyFinite
 
