@@ -72,8 +72,8 @@ coefficient one, so it splits off as `fₙ`.
   `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
-* `Nat.sum_range_add_choose_mul_two_pow`: the binomial sums weighted by powers of two are partial
-  row sums, `∑_{k ≤ n} C(m + k, k) * 2^(n - k) = ∑_{i ≤ n} C(m + n + 1, i)`.
+* `Nat.sum_range_add_choose_mul_pow_mul_add_pow`: a truncated binomial expansion in powers of
+  `x + y`, `∑_{k ≤ n} C(m + k, k) xᵏ (x + y)ⁿ⁻ᵏ = ∑_{i ≤ n} C(m + n + 1, i) xⁱ yⁿ⁻ⁱ`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
@@ -165,27 +165,34 @@ theorem sum_range_choose_right (n k : ℕ) :
   | zero => simp
   | succ n ih => rw [sum_range_succ, ih, choose_succ_succ', add_comm]
 
-/-- The sum of `(m + k).choose k` over `k ≤ n`, weighted by `2 ^ (n - k)`, is the sum of the first
-`n + 1` entries of row `m + n + 1` of Pascal's triangle. For `m = n` both sides are `4 ^ n`, by
-`Nat.sum_range_choose_halfway`. -/
-theorem sum_range_add_choose_mul_two_pow (m n : ℕ) :
-    ∑ k ∈ range (n + 1), (m + k).choose k * 2 ^ (n - k) =
-      ∑ i ∈ range (n + 1), (m + n + 1).choose i := by
+/-- The terms of degree at most `n` in `x` of the binomial expansion of `(x + y) ^ (m + n + 1)`,
+divided by `y ^ (m + 1)`, expanded in powers of `x + y`:
+`∑_{k ≤ n} C(m + k, k) xᵏ (x + y)ⁿ⁻ᵏ = ∑_{i ≤ n} C(m + n + 1, i) xⁱ yⁿ⁻ⁱ`.
+For `x = y = 1` the left side is the sum of the `C(m + k, k)` weighted by `2 ^ (n - k)`, and the
+right side is a partial row sum of Pascal's triangle. -/
+theorem sum_range_add_choose_mul_pow_mul_add_pow {R : Type*} [CommSemiring R] (x y : R)
+    (m n : ℕ) :
+    ∑ k ∈ range (n + 1), ((m + k).choose k : R) * x ^ k * (x + y) ^ (n - k) =
+      ∑ i ∈ range (n + 1), ((m + n + 1).choose i : R) * x ^ i * y ^ (n - i) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    have h : ∑ k ∈ range (n + 1), (m + k).choose k * 2 ^ (n + 1 - k) =
-        2 * ∑ k ∈ range (n + 1), (m + k).choose k * 2 ^ (n - k) := by
+    -- raising the exponent of the second factor multiplies the sum over `k ≤ n` by its base
+    have h (c : ℕ → R) (z : R) : ∑ k ∈ range (n + 1), c k * x ^ k * z ^ (n + 1 - k) =
+        z * ∑ k ∈ range (n + 1), c k * x ^ k * z ^ (n - k) := by
       rw [mul_sum]
       refine sum_congr rfl fun k hk ↦ ?_
       rw [Nat.sub_add_comm (mem_range_succ_iff.1 hk), pow_succ]
       ring
-    have hrow (M : ℕ) : ∑ i ∈ range (n + 2), (M + 1).choose i =
-        ∑ i ∈ range (n + 1), M.choose i + ∑ i ∈ range (n + 2), M.choose i := by
-      rw [sum_range_succ', sum_range_succ' (fun i ↦ M.choose i) (n + 1)]
-      simp only [choose_succ_succ', sum_add_distrib, choose_zero_right, add_assoc]
-    rw [sum_range_succ, h, ih, ← add_assoc m n 1, hrow, sum_range_succ _ (n + 1), Nat.sub_self,
-      pow_zero, mul_one]
+    -- Pascal's rule for row `m + n + 2`
+    have hrow : ∑ i ∈ range (n + 2), ((m + n + 1 + 1).choose i : R) * x ^ i * y ^ (n + 1 - i) =
+        x * ∑ i ∈ range (n + 1), ((m + n + 1).choose i : R) * x ^ i * y ^ (n - i) +
+          ∑ i ∈ range (n + 2), ((m + n + 1).choose i : R) * x ^ i * y ^ (n + 1 - i) := by
+      rw [sum_range_succ', sum_range_succ' _ (n + 1), mul_sum, ← add_assoc, ← sum_add_distrib]
+      simp only [choose_succ_succ', choose_zero_right, Nat.add_sub_add_right, cast_add]
+      congr 1
+      exact sum_congr rfl fun i _ ↦ by ring
+    rw [sum_range_succ, h, ih, ← add_assoc m n 1, hrow, sum_range_succ _ (n + 1), h, Nat.sub_self]
     ring
 
 /-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,

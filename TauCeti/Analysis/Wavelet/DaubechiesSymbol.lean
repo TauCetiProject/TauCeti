@@ -56,14 +56,15 @@ namespace TauCeti
 private theorem four_mul_pow_eq_sum (n : ℕ) (y : ℝ) :
     (4 * y) ^ n =
       ∑ k ∈ range (n + 1), ((n + 1 + k - 1).choose k : ℝ) * ((2 * y) ^ (n - k) * y ^ k) := by
-  have hsum : (4 : ℝ) ^ n = ∑ k ∈ range (n + 1), ((n + k).choose k : ℝ) * 2 ^ (n - k) := by
-    have h := Nat.sum_range_add_choose_mul_two_pow n n
-    rw [← two_mul, Nat.sum_range_choose_halfway] at h
-    exact_mod_cast h.symm
-  rw [mul_pow, hsum, sum_mul]
-  refine sum_congr rfl fun k hk ↦ ?_
-  rw [show n + 1 + k - 1 = n + k by omega, mul_pow, mul_assoc, mul_assoc, ← pow_add,
-    Nat.sub_add_cancel (mem_range_succ_iff.1 hk)]
+  have h := Nat.sum_range_add_choose_mul_pow_mul_add_pow y y n n
+  have hchoose : ∑ i ∈ range (n + 1), ((n + n + 1).choose i : ℝ) = 4 ^ n := by
+    rw [← two_mul]
+    exact_mod_cast Nat.sum_range_choose_halfway n
+  rw [mul_pow, ← hchoose, sum_mul]
+  refine (sum_congr rfl fun i hi ↦ ?_).trans (h.symm.trans (sum_congr rfl fun k _ ↦ ?_))
+  · rw [mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_range_succ_iff.1 hi)]
+  · rw [show n + 1 + k - 1 = n + k by omega, two_mul]
+    ring
 
 /-- The polynomial `P_N(y) = ∑_{k < N} C(N + k - 1, k) yᵏ` is at most `(4y)^{N-1}` for `y ≥ 1/2`.
 There is equality at `y = 1/2` for `N ≥ 1`. -/
