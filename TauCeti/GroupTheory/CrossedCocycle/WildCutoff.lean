@@ -171,16 +171,12 @@ theorem comap_wildCutoff {Δ : Type*} [Group Δ] (f : Δ →* Γ)
 /-- The restriction of a crossed cocycle `c` for `β ∘ η` to `P ⊓ ker η`, as a homomorphism: the
 action is trivial there. The group `P ⊓ ker η` is written as the subgroup `η.ker.subgroupOf P` of
 `P`. -/
-def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H where
-  toFun x := c (x : P)
-  map_one' := by simp
-  map_mul' x y := by
-    have hx := MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)
-    simp [c.apply_mul, hx]
+def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H :=
+  c.kerHom.comp (P.subtype.subgroupComap η.ker)
 
 @[simp]
 theorem restrictKer_apply (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
-  (rfl)
+  c.kerHom_apply _
 
 /-- The wild cutoff, as a subgroup of `P`, is the kernel of the homomorphism that `c` induces on
 `P ⊓ ker η`. -/
@@ -255,7 +251,8 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) := by
   -- On `K` the action is trivial, so `c` restricts to a continuous homomorphism.
   let K := η.ker.subgroupOf P
-  let f : K →ₜ* H := ⟨c.restrictKer P, hc.domRestrict.comp continuous_subtypeVal⟩
+  let f : K →ₜ* H := ⟨c.restrictKer P,
+    (hc.domRestrict.comp continuous_subtypeVal).congr fun x ↦ (c.restrictKer_apply x).symm⟩
   -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains the trace
   -- on `K` of an open subgroup `V` of `P`.
   obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
