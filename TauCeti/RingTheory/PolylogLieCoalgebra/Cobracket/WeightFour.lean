@@ -166,6 +166,15 @@ theorem weightFourCobracketThreeOne_double (x y : Fˣ) :
         (PolylogPresentation.single y : PolylogWeightThree F) ⊗ₜ unitVector (1 - (x : F)⁻¹) :=
   lift_double _ _ _ _
 
+/-- The tensor component of the raw cobracket is antisymmetric on double symbols,
+also when an argument is one. -/
+theorem weightFourCobracketThreeOne_double_swap (x y : Fˣ) :
+    weightFourCobracketThreeOne (double y x) = -weightFourCobracketThreeOne (double x y) := by
+  simp only [weightFourCobracketThreeOne_double, PolylogWeightThree.double_comm y x,
+    ← inv_div x y, PolylogWeightThree.single_inv, ofMul_inv,
+    ← neg_sub (unitVector (1 - (x : F))) (unitVector (1 - (y : F))), tmul_neg]
+  abel
+
 /-- The `L₃ ⊗ U` component at the degenerate second argument `1`:
 `δ₃₁D₃₁(x, 1) = D₂₁(x, 1) ⊗ x + S₃(x) ⊗ u(1−x) − S₃(1) ⊗ u(1−1/x)`. -/
 theorem weightFourCobracketThreeOne_double_one_right (x : Fˣ) :
@@ -223,6 +232,20 @@ theorem weightFourCobracket_apply (s : RawPolylogSymbols F) :
 theorem weightFourCobracket_double_one_one :
     weightFourCobracket (double (1 : Fˣ) 1) = 0 := by
   simp
+
+/-- Reversal negates the raw cobracket. Equivalently the cobracket vanishes on every
+inversion pair of single symbols and every symmetric pair of double symbols. -/
+@[simp high]
+theorem weightFourCobracket_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourCobracket (weightFourReversal s) = -weightFourCobracket s := by
+  have h : weightFourCobracket ∘ₗ weightFourReversal =
+      -(weightFourCobracket (F := F)) := by
+    refine hom_ext (fun x ↦ ?_) (fun x y ↦ ?_)
+    · simp [tmul_neg]
+    · simp only [LinearMap.comp_apply, LinearMap.neg_apply, weightFourReversal_double,
+        weightFourCobracket_apply, weightFourCobracketThreeOne_double_swap x y,
+        weightFourCobracketTwoTwo_double_swap x y, Prod.neg_mk]
+  exact LinearMap.congr_fun h s
 
 /-- **Functoriality.** The raw weight-four cobracket commutes with the maps induced by a field
 embedding `f : F →+* K`, in both components. -/

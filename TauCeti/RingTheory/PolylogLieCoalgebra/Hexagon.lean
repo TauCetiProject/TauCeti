@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PolylogLieCoalgebra.Cobracket.WeightFour
-public import TauCeti.RingTheory.PolylogLieCoalgebra.SixPoint
 public import TauCeti.RingTheory.PolylogLieCoalgebra.WeightFour
 
 /-!
@@ -35,82 +34,12 @@ public section
 
 noncomputable section
 
-open Function TensorProduct
+open Function
 open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti.RawPolylogSymbols
 
-section Reversal
-
-variable {G : Type*} [Monoid G]
-
-/-- Reversal on raw weight-four symbols: invert a single argument and swap double
-arguments. The sum of a symbol and its reversal is a correction in the facet identity. -/
-def weightFourReversal : RawPolylogSymbols G →ₗ[ℚ] RawPolylogSymbols G :=
-  lift (fun x ↦ single x⁻¹) (fun x y ↦ double y x)
-
-@[simp]
-theorem weightFourReversal_single (x : Gˣ) : weightFourReversal (single x) = single x⁻¹ :=
-  lift_single _ _ _
-
-@[simp]
-theorem weightFourReversal_double (x y : Gˣ) : weightFourReversal (double x y) = double y x :=
-  lift_double _ _ _ _
-
-@[simp]
-theorem weightFourReversal_weightFourReversal (s : RawPolylogSymbols G) :
-    weightFourReversal (weightFourReversal s) = s := by
-  have h : weightFourReversal ∘ₗ weightFourReversal =
-      (LinearMap.id : RawPolylogSymbols G →ₗ[ℚ] RawPolylogSymbols G) := by
-    ext <;> simp
-  exact LinearMap.congr_fun h s
-
-variable {K : Type*} [GroupWithZero K]
-
-@[simp]
-theorem weightFourReversal_single₀ (x : K) : weightFourReversal (single₀ x) = single₀ x⁻¹ := by
-  obtain rfl | hx := eq_or_ne x 0
-  · simp
-  rw [single₀_of_ne_zero hx, weightFourReversal_single, single₀_of_ne_zero (inv_ne_zero hx)]
-  congr 1
-  ext
-  simp
-
-@[simp]
-theorem weightFourReversal_double₀ (x y : K) :
-    weightFourReversal (double₀ x y) = double₀ y x := by
-  obtain rfl | hx := eq_or_ne x 0
-  · simp
-  obtain rfl | hy := eq_or_ne y 0
-  · simp
-  rw [double₀_of_ne_zero hx hy, double₀_of_ne_zero hy hx, weightFourReversal_double]
-
-end Reversal
-
 variable {F : Type*} [Field F]
-
-/-- The tensor component of the raw cobracket is antisymmetric on double symbols,
-also when an argument is one. -/
-theorem weightFourCobracketThreeOne_double_swap (x y : Fˣ) :
-    weightFourCobracketThreeOne (double y x) = -weightFourCobracketThreeOne (double x y) := by
-  simp only [weightFourCobracketThreeOne_double, PolylogWeightThree.double_comm y x,
-    ← inv_div x y, PolylogWeightThree.single_inv, ofMul_inv,
-    ← neg_sub (unitVector (1 - (x : F))) (unitVector (1 - (y : F))), tmul_neg]
-  abel
-
-/-- Reversal negates the raw cobracket. Equivalently the cobracket vanishes on every
-inversion pair of single symbols and every symmetric pair of double symbols. -/
-@[simp high]
-theorem weightFourCobracket_weightFourReversal (s : RawPolylogSymbols F) :
-    weightFourCobracket (weightFourReversal s) = -weightFourCobracket s := by
-  have h : weightFourCobracket ∘ₗ weightFourReversal =
-      -(weightFourCobracket (F := F)) := by
-    refine hom_ext (fun x ↦ ?_) (fun x y ↦ ?_)
-    · simp [tmul_neg]
-    · simp only [LinearMap.comp_apply, LinearMap.neg_apply, weightFourReversal_double,
-        weightFourCobracket_apply, weightFourCobracketThreeOne_double_swap x y,
-        weightFourCobracketTwoTwo_double_swap x y, Prod.neg_mk]
-  exact LinearMap.congr_fun h s
 
 /-- One summand of the alternating hexagon formula, before rotation and sign. -/
 def hexagonCyclicTerm (x : Fin 6 → ℙ F (Fin 2 → F)) : RawPolylogSymbols F :=
@@ -189,9 +118,6 @@ private theorem sixPointRatio_shift {x : Fin 6 → ℙ F (Fin 2 → F)} (hx : In
   rw [← sixPointRatio_rotate (x := fun i ↦ x (i + k)) (hx.comp (Equiv.addRight k).injective)]
   simp only [add_assoc]
 
--- Evaluate the inclusion of the first six vertices before matching cross-ratios.
-private theorem castSucc_six : (Fin.castSucc : Fin 6 → Fin 7) = ![0, 1, 2, 3, 4, 5] := by decide
-
 -- Of the six single cross-ratio terms, four form consecutive differences.
 -- The remaining two are s₃₅₀₁ = s₀₁₃₅ and s₂₄₅₀ = 1/s₄₅₀₂.
 private theorem hexagon_facet {x : Fin 7 → ℙ F (Fin 2 → F)} (hx : Injective x) :
@@ -220,7 +146,7 @@ private theorem hexagon_facet {x : Fin 7 → ℙ F (Fin 2 → F)} (hx : Injectiv
   rw [hexagon_expand]
   simp only [hexagonCyclicTerm_def, h₅, h₄, h₃, h₂, h₁, inv_inv]
   simp only [diagonalPair, quad, rotate, weightFourReversal_double₀, weightFourReversal_single₀,
-    comp_def, Fin.reduceAdd, castSucc_six, Matrix.cons_val, h₃₅, h₂₄]
+    comp_def, Fin.reduceAdd, Fin.reduceCastSucc, h₃₅, h₂₄]
   module
 
 private theorem reversal_sub_cyclicTerm (x : Fin 7 → ℙ F (Fin 2 → F)) :
@@ -230,9 +156,8 @@ private theorem reversal_sub_cyclicTerm (x : Fin 7 → ℙ F (Fin 2 → F)) :
       (3 : ℚ) • (single₀ (sixPointRatio (x ∘ Fin.castSucc))⁻¹ -
         single₀ (sixPointRatio (x ∘ Fin.castSucc))) := by
   simp only [weightFourCyclicTerm_def, diagonalPair, quad, sixPointRatio_def, comp_apply,
-    castSucc_six, Matrix.cons_val,
-    map_add, map_neg, map_sub, map_smul, weightFourReversal_double₀, weightFourReversal_single₀,
-    smul_sub]
+    Fin.reduceCastSucc, map_add, map_neg, map_sub, map_smul, weightFourReversal_double₀,
+    weightFourReversal_single₀, smul_sub]
   abel
 
 /-- The sum of the seven hexagonal facets in the raw symbol module is the reversal

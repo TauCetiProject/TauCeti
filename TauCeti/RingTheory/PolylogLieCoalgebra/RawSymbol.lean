@@ -36,6 +36,7 @@ enters through the relations and through the specialization table
   elements of a group with zero, with the convention that a symbol with an argument `0` is the
   zero vector. Functional equations are written with them, since their arguments are values of
   rational functions such as cross-ratios.
+* `TauCeti.RawPolylogSymbols.weightFourReversal`: inversion on singles and exchange on doubles.
 
 ## Main results
 
@@ -253,6 +254,59 @@ theorem map_double₀ {f : G →* H} (hf : f 0 = 0) (x y : G) :
   simp [← Units.coe_map]
 
 end GroupWithZero
+
+section Reversal
+
+/-- Reversal on raw weight-four symbols: invert a single argument and swap double
+arguments. The sum of a symbol and its reversal is a correction in the facet identity. -/
+def weightFourReversal : RawPolylogSymbols F →ₗ[ℚ] RawPolylogSymbols F :=
+  lift (fun x ↦ single x⁻¹) (fun x y ↦ double y x)
+
+@[simp]
+theorem weightFourReversal_single (x : Fˣ) : weightFourReversal (single x) = single x⁻¹ :=
+  lift_single _ _ _
+
+@[simp]
+theorem weightFourReversal_double (x y : Fˣ) : weightFourReversal (double x y) = double y x :=
+  lift_double _ _ _ _
+
+@[simp]
+theorem weightFourReversal_weightFourReversal (s : RawPolylogSymbols F) :
+    weightFourReversal (weightFourReversal s) = s := by
+  have h : weightFourReversal ∘ₗ weightFourReversal =
+      (LinearMap.id : RawPolylogSymbols F →ₗ[ℚ] RawPolylogSymbols F) := by
+    ext <;> simp
+  exact LinearMap.congr_fun h s
+
+/-- Mapping the arguments of raw symbols commutes with weight-four reversal. -/
+@[simp]
+theorem map_weightFourReversal (f : F →* K) (s : RawPolylogSymbols F) :
+    map f (weightFourReversal s) = weightFourReversal (map f s) := by
+  have h : map f ∘ₗ weightFourReversal = weightFourReversal ∘ₗ map f := by
+    ext <;> simp
+  exact LinearMap.congr_fun h s
+
+variable {G : Type*} [GroupWithZero G]
+
+@[simp]
+theorem weightFourReversal_single₀ (x : G) : weightFourReversal (single₀ x) = single₀ x⁻¹ := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  rw [single₀_of_ne_zero hx, weightFourReversal_single, single₀_of_ne_zero (inv_ne_zero hx)]
+  congr 1
+  ext
+  simp
+
+@[simp]
+theorem weightFourReversal_double₀ (x y : G) :
+    weightFourReversal (double₀ x y) = double₀ y x := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  obtain rfl | hy := eq_or_ne y 0
+  · simp
+  rw [double₀_of_ne_zero hx hy, double₀_of_ne_zero hy hx, weightFourReversal_double]
+
+end Reversal
 
 end RawPolylogSymbols
 

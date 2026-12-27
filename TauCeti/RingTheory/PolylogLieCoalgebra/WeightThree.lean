@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.RingTheory.PolylogLieCoalgebra.Relations
+public import TauCeti.RingTheory.PolylogLieCoalgebra.SixPoint
 
 /-!
 # The weight-three presentation `L₃(F)`
@@ -60,6 +60,7 @@ induces the map `TauCeti.PolylogPresentation.map hG f`, where `hG` is
 ## Main results
 
 * `TauCeti.PolylogWeightThree.double_comm`: `D₂₁(x, y) = D₂₁(y, x)` in `L₃(F)`.
+* `TauCeti.PolylogWeightThree.single_inv`: `S₃(x⁻¹) = S₃(x)` in `L₃(F)` over any field.
 * `TauCeti.PolylogWeightThree.mk_weightThreeGenericRelation`: `Q₃` vanishes in `L₃(F)`.
 * `TauCeti.RawPolylogSymbols.map_mem_specializedRelations_weightThreeGeneratingRelations`: field
   embeddings preserve the relations, specializations included.
@@ -214,6 +215,36 @@ theorem mk_weightThreeGenericRelation {p : Fin 6 → ℙ F (Fin 2 → F)} (hp : 
     mk .three weightThreeGeneratingRelations F (weightThreeGenericRelation p) = 0 :=
   mk_eq_zero_of_isSpecializedRelation
     (.of (weightThreeGenericRelation_mem_weightThreeGeneratingRelations hp))
+
+private theorem single_inv_of_infinite [Infinite F] (z : Fˣ) :
+    (PolylogPresentation.single z⁻¹ : PolylogWeightThree F) = PolylogPresentation.single z := by
+  obtain ⟨x, hx, hz⟩ := exists_sixPointRatio_eq z.ne_zero
+  have hrot : Injective (fun i ↦ x (i + 1)) := hx.comp (Equiv.addRight 1).injective
+  have hs : (∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k + 1))) =
+      ∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k)) := by
+    simp only [add_assoc]
+    exact Equiv.sum_comp (Equiv.addRight 1) (fun k ↦ weightThreeCyclicTerm (fun i ↦ x (i + k)))
+  have h := mk_weightThreeGenericRelation hrot
+  have h' := mk_weightThreeGenericRelation hx
+  simp only [weightThreeGenericRelation_def, ← sixPointRatio_def (fun i ↦ x (i + 1)),
+    ← sixPointRatio_def x, hs, sixPointRatio_rotate hx,
+    hz, ← Units.val_inv_eq_inv_val, single₀_coe, map_sub, map_smul,
+    PolylogPresentation.mk_single, sub_eq_zero] at h h'
+  exact smul_right_injective _ (by norm_num : (4 : ℚ) ≠ 0) (h.symm.trans h')
+
+/-- Inversion of single symbols in the weight-three presentation, including over finite
+fields by specializing the identity on constant arguments over `F(t)`. -/
+@[simp]
+theorem single_inv (z : Fˣ) :
+    (PolylogPresentation.single z⁻¹ : PolylogWeightThree F) = PolylogPresentation.single z := by
+  let : Infinite (RatFunc F) := Infinite.of_injective _ (RatFunc.algebraMap_injective F)
+  let f := ((RatFunc.C : F →+* RatFunc F) : F →* RatFunc F)
+  have h := single_inv_of_infinite (Units.map f z)
+  rw [← map_inv, ← PolylogPresentation.mk_single, ← PolylogPresentation.mk_single,
+    ← RawPolylogSymbols.map_single,
+    ← RawPolylogSymbols.map_single] at h
+  simpa only [f, PolylogPresentation.specialization_mk, specialization_map_C,
+    PolylogPresentation.mk_single] using congrArg PolylogPresentation.specialization h
 
 end PolylogWeightThree
 

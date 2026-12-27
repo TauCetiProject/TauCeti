@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PolylogLieCoalgebra.WeightThree
+public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
-# The six-point function and inversion in weight three
+# The six-point function on the projective line
 
 The six-point function of Goncharov and Rudenko is a product of two cross-ratios.
-Rotating the points inverts it, while leaving the cyclic sum of the six-point relation
-unchanged. Comparing the two relations gives inversion for single symbols in
-`TauCeti.PolylogWeightThree`. The argument over an infinite field uses that every nonzero
-value occurs on six distinct points. Specialization of constants then gives the result
-over arbitrary fields as well.
+Rotating six distinct points inverts the value. Over an infinite field every nonzero
+scalar occurs as such a value. These facts give inversion for single symbols in the
+weight-three presentation by comparing the six-point relation with its rotation.
 
 ## References
 
@@ -71,9 +70,8 @@ theorem sixPointRatio_mk {v : Fin 6 → Fin 2 → F} (hv : ∀ i, v i ≠ 0)
     sixPointRatio (fun i ↦ mk F (v i) (hv i)) =
       -(of ![v 0, v 1]).det * (of ![v 2, v 3]).det * (of ![v 4, v 5]).det /
         ((of ![v 1, v 2]).det * (of ![v 3, v 4]).det * (of ![v 5, v 0]).det) := by
-  have swap (i j : Fin 6) : (of ![v i, v j]).det = -(of ![v j, v i]).det := by
-    simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
-    ring
+  have swap (i j : Fin 6) : (of ![v i, v j]).det = -(of ![v j, v i]).det :=
+    detRowAlternating.map_vecCons_swap (v i) (v j)
   have h (i j : Fin 6) (hij : i ≠ j) : (of ![v i, v j]).det ≠ 0 :=
     (mk_eq_mk_iff_det_eq_zero (hv i) (hv j)).not.mp (hx.ne hij)
   rw [sixPointRatio_def, crossRatio_mk _ _ _ _ (hx.ne (by decide)) (hx.ne (by decide)),
@@ -122,46 +120,12 @@ theorem exists_sixPointRatio_eq [Infinite F] {z : F} (hz : z ≠ 0) :
   have hcb : c ≠ b := by simp [c, hz, ha₀, sub_ne_zero.mpr hba]
   let p : Fin 6 → OnePoint F := ![∞, ↑(1 : F), ↑(0 : F), ↑a, ↑b, ↑c]
   refine ⟨OnePoint.equivProjectivization F ∘ p, (Equiv.injective _).comp ?_, ?_⟩
-  · intro i j
-    fin_cases i <;> fin_cases j <;> simp [p] <;> grind -ring
+  · simp only [p, Matrix.vecCons, Fin.cons_injective_iff, Fin.range_cons]
+    simp [injective_of_subsingleton, Ne.symm ha₀, Ne.symm ha₁, Ne.symm hb₀, Ne.symm hb₁,
+      Ne.symm hba, hc₀.symm, hc₁.symm, hca.symm, hcb.symm]
   · simp only [sixPointRatio_def, comp_apply, p, Matrix.cons_val,
       Projectivization.crossRatio_equivProjectivization,
       OnePoint.crossRatioSphere_coe_infty_coe_coe, inv_div, zero_sub, neg_div_neg_eq, div_one]
     rw [← mul_div_assoc, hc, mul_div_cancel_right₀ _ (sub_ne_zero.mpr hba)]
-
-namespace PolylogWeightThree
-
-open RawPolylogSymbols
-
-private theorem single_inv_of_infinite [Infinite F] (z : Fˣ) :
-    (PolylogPresentation.single z⁻¹ : PolylogWeightThree F) = PolylogPresentation.single z := by
-  obtain ⟨x, hx, hz⟩ := exists_sixPointRatio_eq z.ne_zero
-  have hrot : Injective (fun i ↦ x (i + 1)) := hx.comp (Equiv.addRight 1).injective
-  have hs : (∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k + 1))) =
-      ∑ k : Fin 6, weightThreeCyclicTerm (fun i ↦ x (i + k)) := by
-    simp only [add_assoc]
-    exact Equiv.sum_comp (Equiv.addRight 1) (fun k ↦ weightThreeCyclicTerm (fun i ↦ x (i + k)))
-  have h := mk_weightThreeGenericRelation hrot
-  have h' := mk_weightThreeGenericRelation hx
-  simp only [weightThreeGenericRelation_def, ← sixPointRatio_def (fun i ↦ x (i + 1)),
-    ← sixPointRatio_def x, hs, sixPointRatio_rotate hx,
-    hz, ← Units.val_inv_eq_inv_val, single₀_coe, map_sub, map_smul,
-    PolylogPresentation.mk_single, sub_eq_zero] at h h'
-  exact smul_right_injective _ (by norm_num : (4 : ℚ) ≠ 0) (h.symm.trans h')
-
-/-- Inversion of single symbols in the weight-three presentation, including over finite
-fields by specializing the identity on constant arguments over `F(t)`. -/
-@[simp]
-theorem single_inv (z : Fˣ) :
-    (PolylogPresentation.single z⁻¹ : PolylogWeightThree F) = PolylogPresentation.single z := by
-  let : Infinite (RatFunc F) := Infinite.of_injective _ (RatFunc.algebraMap_injective F)
-  let f := ((RatFunc.C : F →+* RatFunc F) : F →* RatFunc F)
-  have h := single_inv_of_infinite (Units.map f z)
-  rw [← map_inv, ← PolylogPresentation.mk_single, ← PolylogPresentation.mk_single,
-    ← map_single, ← map_single] at h
-  simpa only [f, PolylogPresentation.specialization_mk, specialization_map_C,
-    PolylogPresentation.mk_single] using congrArg PolylogPresentation.specialization h
-
-end PolylogWeightThree
 
 end TauCeti
