@@ -23,7 +23,8 @@ Under the explicit hypothesis that the principal-part map is bijective, its prei
 Laurent degree by `-m` and preserves the coefficient there (`gaugeCoeff_X_pow_smul`).
 The degree-zero preimages `X(j;0)` form a polynomial basis, with `X` acting as `j`, and
 every weak form is `F(τ) = Ξ(τ) p(j(τ))` at every point of the upper half-plane.
-The bijectivity of the exponent is assumed; its existence and the index formula are not proved.
+The bijectivity of `gaugePrincipalMap k ρ η hη` is assumed; existence of an exponent and the
+index formula are not proved.
 
 ## Main declarations
 
@@ -67,8 +68,8 @@ theorem laurentQExpansion_gaugeComponent_smul (hη : IsExponent ρ η)
     (IsVectorWeakForm.meromorphicAt_cuspFunction_gaugeComponent
       (mem_vectorWeakForms_iff.mp F.property) hη i)]
 
-/-- **The principal-part preimages.** If the principal part is bijective, the forms
-`X(j;n) = P_λ⁻¹(q⁻ⁿ eⱼ)` are a complex basis of the weak forms. -/
+/-- **The principal-part preimages.** If `P_η = gaugePrincipalMap w ρ η hη` is bijective, the
+forms `X(j;n) = P_η⁻¹(q⁻ⁿ eⱼ)` are a complex basis of the weak forms. -/
 def principalPartBasis
     (hη : IsExponent ρ η)
     (hbij : Bijective (gaugePrincipalMap w ρ η hη)) :
@@ -117,26 +118,19 @@ theorem gaugeCoeff_X_pow_smul
   have hj : ∀ n ∈ (UpperHalfPlane.laurentQExpansion 1 ModularForm.j).support, -1 ≤ n :=
     fun n hn ↦ WithTop.coe_le_coe.mp (ModularForm.orderTop_laurentQExpansion_j.ge.trans
       (HahnSeries.orderTop_le_of_coeff_ne_zero hn))
-  have hjOrder : (UpperHalfPlane.laurentQExpansion 1 ModularForm.j ^ m).orderTop =
-      ((-(m : ℤ) : ℤ) : WithTop ℤ) := by
-    rw [HahnSeries.orderTop_pow, ModularForm.orderTop_laurentQExpansion_j]
-    -- Expose the integer cast of the order of `j` before moving `nsmul` through it.
-    change m • ((-1 : ℤ) : WithTop ℤ) = _
-    rw [← WithTop.coe_nsmul]
-    simp
   have hjCoeff : (UpperHalfPlane.laurentQExpansion 1 ModularForm.j ^ m).coeff (-(m : ℤ)) = 1 := by
     simpa [ModularForm.laurentQExpansion_j_coeff_neg_one] using
       HahnSeries.coeff_pow_nsmul_of_forall_le hj m
-  have hNF : (N : WithTop ℤ) ≤ (UpperHalfPlane.laurentQExpansion 1
-      (gaugeComponent η F i)).orderTop :=
-    HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ hF' n (WithTop.coe_lt_coe.mp hn)
+  have hFsupp : ∀ n ∈ (UpperHalfPlane.laurentQExpansion 1
+      (gaugeComponent η F i)).support, N ≤ n :=
+    fun n hn ↦ not_lt.mp fun h ↦ hn (hF' n h)
   have hsum : N - m = -(m : ℤ) + N := by ring
   simp only [gaugeCoeff_def, laurentQExpansion_gaugeComponent_smul F hη, hjm]
-  refine ⟨fun n hn ↦ HahnSeries.coeff_eq_zero_of_lt_orderTop ?_, ?_⟩
-  · rw [HahnSeries.orderTop_mul]
-    rw [hjOrder]
-    refine lt_of_lt_of_le ?_ (add_le_add le_rfl hNF)
-    rw [← WithTop.coe_add, WithTop.coe_lt_coe]
+  refine ⟨fun n hn ↦ ?_, ?_⟩
+  · by_contra h
+    have hle := HahnSeries.add_le_of_mem_support_mul
+      (HahnSeries.nsmul_le_of_mem_support_pow hj m) hFsupp n h
+    simp only [nsmul_eq_mul] at hle
     omega
   · rw [hsum, HahnSeries.coeff_mul_add_of_forall_le
       (fun n hn ↦ by simpa using HahnSeries.nsmul_le_of_mem_support_pow hj m n hn)
@@ -157,13 +151,19 @@ private theorem gaugePrincipalMap_basis_zero (j i : ι) (n : ℕ) :
     by_cases hn : n = 0 <;> simp [hn]
   · simp [hij]
 
-/-- The gauged coefficients of `X(j;0)` vanish in negative degree. -/
-private theorem gaugeCoeff_basis_zero_neg (j i : ι) (k : ℤ) (hk : k < 0) :
-    gaugeCoeff η (principalPartBasis hη hbij ⟨j, 0⟩) i k = 0 := by
-  have h := gaugePrincipalMap_basis_zero hη hbij j i (-k).toNat
-  have hne : (-k).toNat ≠ 0 := by omega
-  rw [gaugePrincipalMap_apply, Int.toNat_of_nonneg (by omega), neg_neg] at h
-  simpa [hne] using h
+/-- The degree-zero principal-part preimage lies in the weak forms with no negative
+gauged coefficients. -/
+private theorem principalPartBasis_zero_mem_boundedWeakForms (j : ι) :
+    principalPartBasis hη hbij ⟨j, 0⟩ ∈ boundedWeakForms w ρ η hη 0 := by
+  apply gaugePrincipalMap_mem_cutoffParts_iff.mp
+  apply mem_cutoffParts_iff.mpr
+  intro i n hn
+  rw [gaugePrincipalMap_basis_zero hη hbij j i n]
+  have hn0 : n ≠ 0 := by
+    intro h
+    subst n
+    simp at hn
+  simp [hn0]
 
 /-- `jᵐ X(j;0)` has principal part `eⱼ q⁻ᵐ` in degrees at least `m`. -/
 private theorem gaugePrincipalMap_X_pow_smul_basis (m : ℕ) (j i : ι) (n : ℕ) (hn : m ≤ n) :
@@ -171,7 +171,8 @@ private theorem gaugePrincipalMap_X_pow_smul_basis (m : ℕ) (j i : ι) (n : ℕ
       ((Polynomial.X ^ m : Polynomial ℂ) • principalPartBasis hη hbij ⟨j, 0⟩) i n =
       if i = j ∧ n = m then 1 else 0 := by
   have hg := gaugeCoeff_X_pow_smul (principalPartBasis hη hbij ⟨j, 0⟩) hη m i (N := 0)
-    fun k hk ↦ gaugeCoeff_basis_zero_neg hη hbij j i k hk
+    fun k hk ↦ mem_boundedWeakForms_iff.mp
+      (principalPartBasis_zero_mem_boundedWeakForms hη hbij j) i k (by simpa using hk)
   rw [gaugePrincipalMap_apply]
   rcases hn.lt_or_eq with hlt | heq
   · rw [hg.1 _ (by omega)]
@@ -210,21 +211,15 @@ private theorem exists_lower_principalPart (N : ℕ) (F : vectorWeakForms w ρ)
     rw [← C_smul]
     rw [smul_smul]
     exact S.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
-  -- `G = F - H`, computed in the principal-part space.
-  obtain ⟨G, hG⟩ := hbij.2 (gaugePrincipalMap w ρ η hη F - gaugePrincipalMap w ρ η hη H)
-  refine ⟨G, fun i n hn ↦ ?_, fun hGS ↦ ?_⟩
-  · rw [hG, Pi.sub_apply, sub_apply]
-    -- Pointwise subtraction in the function of finitely supported rows.
-    change gaugePrincipalMap w ρ η hη F i n - gaugePrincipalMap w ρ η hη H i n = 0
+  refine ⟨F - H, fun i n hn ↦ ?_, fun hGS ↦ ?_⟩
+  · rw [map_sub, Pi.sub_apply, sub_apply]
     rw [gaugePrincipalMap_sum_X_pow_smul_basis hη hbij N c i n hn]
     rcases hn.lt_or_eq with hlt | heq
     · rw [hF i n hlt]
       simp [show n ≠ N by omega]
     · subst heq
       simp [c]
-  · have hEq : F = G + H := hbij.1 (by rw [map_add, hG, sub_add_cancel])
-    rw [hEq]
-    exact S.add_mem hGS hHS
+  · exact sub_add_cancel F H ▸ S.add_mem hGS hHS
 
 /-- Weak forms whose principal part vanishes above degree `N` lie in the `ℂ[X]`-span of the
 `X(j;0)`. -/
@@ -296,23 +291,13 @@ theorem linearIndependent_principalPartBasis_zero :
   · by_contra hy0
     obtain ⟨i, n, _, hn⟩ := exists_gaugePrincipalMap_X_smul_ne_zero hη hbij y hy0
     exact hn (by rw [hy, map_zero]; simp)
-  · have hz0 : ∀ i n, 0 < n → gaugePrincipalMap w ρ η hη z i n = 0 := by
-      clear hzy
-      induction hz using Submodule.span_induction with
-      | mem x hx =>
-        obtain ⟨j, rfl⟩ := hx
-        intro i n hn
-        rw [gaugePrincipalMap_basis_zero hη hbij j i n]
-        simp only [ne_of_gt hn, and_false, ↓reduceIte]
-      | zero => simp
-      | add x y _ _ hx hy =>
-        intro i n hn
-        rw [map_add]
-        simp only [Pi.add_apply, add_apply, hx i n hn, hy i n hn, add_zero]
-      | smul c x _ hx =>
-        intro i n hn
-        rw [map_smul]
-        simp only [Pi.smul_apply, smul_apply, hx i n hn, smul_zero]
+  · have hzmem : z ∈ boundedWeakForms w ρ η hη 0 :=
+      (Submodule.span_le.mpr (by
+        rintro _ ⟨j, rfl⟩
+        exact principalPartBasis_zero_mem_boundedWeakForms hη hbij j)) hz
+    have hzcut := gaugePrincipalMap_mem_cutoffParts_iff.mpr hzmem
+    have hz0 : ∀ i n, 0 < n → gaugePrincipalMap w ρ η hη z i n = 0 :=
+      mem_cutoffParts_iff.mp hzcut
     by_cases hy : y = 0
     · rw [hzy, hy, smul_zero]
     · obtain ⟨i, n, hn, hne⟩ := exists_gaugePrincipalMap_X_smul_ne_zero hη hbij y hy

@@ -13,8 +13,9 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm.LevelOne
 # Polynomial action on vector-valued weak modular forms
 
 The canonical space `vectorWeakForms k ρ` is a module over `ℂ[X]`, with `X` acting by
-pointwise multiplication by `j`. Scalar weak forms of weight zero preserve its holomorphy,
-covariance and exponential bounds on every vertical half-strip of positive height.
+pointwise multiplication by `j`. Scalar weak forms act on vector-valued weak forms, adding their
+weight while preserving holomorphy, covariance and exponential bounds on every vertical
+half-strip of positive height.
 -/
 
 public noncomputable section
@@ -24,16 +25,16 @@ open scoped Manifold MatrixGroups ModularForm Topology UpperHalfPlane
 
 namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k r : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
 
-/-- Multiplication by a scalar weak form of weight zero preserves vector-valued weak forms. -/
-theorem IsVectorWeakForm.mul {F : ℍ → ι → ℂ} (hF : IsVectorWeakForm k ρ F)
-    {f : ℍ → ℂ} (hf : IsWeakForm ⊤ 0 f) :
-    IsVectorWeakForm k ρ fun τ ↦ f τ • F τ where
+/-- Scalar multiplication by a weak form adds its weight to a vector-valued weak form. -/
+theorem IsVectorWeakForm.smul_of_isWeakForm {F : ℍ → ι → ℂ} (hF : IsVectorWeakForm k ρ F)
+    {f : ℍ → ℂ} (hf : IsWeakForm ⊤ r f) :
+    IsVectorWeakForm (r + k) ρ fun τ ↦ f τ • F τ where
   mdifferentiable i := hf.mdifferentiable.mul (hF.mdifferentiable i)
   slash_eq γ i := by
     funext τ
-    simpa only [zero_add, Pi.smul_apply] using
+    simpa only [Pi.smul_apply] using
       VectorValuedModularForm.smul_slash_eq_mulVec τ
         (congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ)
         (fun i ↦ congrFun (hF.slash_eq γ i) τ) i
@@ -58,9 +59,10 @@ theorem IsVectorWeakForm.mul {F : ℍ → ι → ℂ} (hF : IsVectorWeakForm k �
 /-- Polynomials act on the canonical weak-form space by evaluation at `j`. -/
 instance : SMul ℂ[X] (vectorWeakForms k ρ) where
   smul P F := ⟨fun τ ↦ aeval (ModularForm.j τ) P • F.val τ,
-    mem_vectorWeakForms_iff.mpr <|
-      IsVectorWeakForm.mul (mem_vectorWeakForms_iff.mp F.property)
-        (by simpa only [Polynomial.aeval_pi_apply] using isWeakForm_j.aeval P)⟩
+    mem_vectorWeakForms_iff.mpr <| by
+      simpa only [zero_add] using
+        IsVectorWeakForm.smul_of_isWeakForm (r := 0) (mem_vectorWeakForms_iff.mp F.property)
+          (by simpa only [Polynomial.aeval_pi_apply] using isWeakForm_j.aeval P)⟩
 
 @[simp]
 theorem coe_smul_polynomial (P : ℂ[X]) (F : vectorWeakForms k ρ) :
