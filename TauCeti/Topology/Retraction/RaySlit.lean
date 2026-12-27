@@ -89,7 +89,6 @@ theorem mem_finiteRay {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray : P
   simp [finiteRay]
 
 /-- The base point of a ray lies on its finite part. -/
-@[simp]
 theorem source_mem_finiteRay {X : Type*} [TopologicalSpace X] {p : X}
     (ray : Path (p : OnePoint X) ∞) : p ∈ ray.finiteRay :=
   ⟨0, ray.source'⟩

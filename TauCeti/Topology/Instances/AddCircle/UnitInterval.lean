@@ -85,7 +85,6 @@ theorem ofUnitInterval_eq_ofUnitInterval_iff [hp : Fact (0 < p)] {s t : I} :
 
 /-- A point of the unit interval maps to zero on the circle exactly when it is one of the two
 endpoints. -/
-@[simp]
 theorem ofUnitInterval_eq_zero_iff [hp : Fact (0 < p)] {t : I} :
     ofUnitInterval p t = 0 ↔ t = 0 ∨ t = 1 := by
   rw [← ofUnitInterval_zero (p := p), ofUnitInterval_eq_ofUnitInterval_iff]
