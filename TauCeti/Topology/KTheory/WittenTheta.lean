@@ -136,6 +136,12 @@ theorem wittenTheta_ofNat (n : ℕ) [n.AtLeastTwo] :
     wittenTheta (ofNat(n) : TopologicalKZero 𝕜 X) = 1 :=
   wittenTheta_natCast n
 
+/-- The class of the trivial bundle of locally constant rank `r` has `Θ_q = 1`. -/
+@[simp]
+theorem wittenTheta_of_trivial (r : LocallyConstant X ℕ) :
+    wittenTheta (SplitK0.of (FiniteRankAtlas.trivial 𝕜 X r) : TopologicalKZero 𝕜 X) = 1 := by
+  rw [← trivialHom_map_natCast, wittenTheta_trivialHom]
+
 /-! ### Sums -/
 
 /-- The sum law: `Θ_q(V + W) = Θ_q(V) Θ_q(W)`. -/
@@ -197,6 +203,48 @@ theorem wittenTheta_add_ofNat (a : TopologicalKZero 𝕜 X) (n : ℕ) [n.AtLeast
 theorem wittenTheta_ofNat_add (n : ℕ) [n.AtLeastTwo] (a : TopologicalKZero 𝕜 X) :
     wittenTheta (ofNat(n) + a) = wittenTheta a := by
   rw [add_comm, wittenTheta_add_ofNat]
+
+@[simp]
+theorem wittenTheta_add_of_trivial (a : TopologicalKZero 𝕜 X) (r : LocallyConstant X ℕ) :
+    wittenTheta (a + SplitK0.of (FiniteRankAtlas.trivial 𝕜 X r)) = wittenTheta a := by
+  rw [wittenTheta_add, wittenTheta_of_trivial, mul_one]
+
+@[simp]
+theorem wittenTheta_of_trivial_add (r : LocallyConstant X ℕ) (a : TopologicalKZero 𝕜 X) :
+    wittenTheta (SplitK0.of (FiniteRankAtlas.trivial 𝕜 X r) + a) = wittenTheta a := by
+  rw [add_comm, wittenTheta_add_of_trivial]
+
+/-! Subtracting a trivial class, such as passing to the reduced class `V - rank V`, does not
+change `Θ_q` either. -/
+
+@[simp]
+theorem wittenTheta_sub_trivialHom (a : TopologicalKZero 𝕜 X) (r : LocallyConstant X ℤ) :
+    wittenTheta (a - trivialHom 𝕜 X r) = wittenTheta a := by
+  rw [sub_eq_add_neg, ← map_neg, wittenTheta_add_trivialHom]
+
+@[simp]
+theorem wittenTheta_sub_intCast (a : TopologicalKZero 𝕜 X) (n : ℤ) :
+    wittenTheta (a - (n : TopologicalKZero 𝕜 X)) = wittenTheta a := by
+  rw [← trivialHom_intCast, wittenTheta_sub_trivialHom]
+
+@[simp]
+theorem wittenTheta_sub_natCast (a : TopologicalKZero 𝕜 X) (n : ℕ) :
+    wittenTheta (a - (n : TopologicalKZero 𝕜 X)) = wittenTheta a := by
+  exact_mod_cast wittenTheta_sub_intCast a n
+
+@[simp]
+theorem wittenTheta_sub_one (a : TopologicalKZero 𝕜 X) : wittenTheta (a - 1) = wittenTheta a := by
+  exact_mod_cast wittenTheta_sub_natCast a 1
+
+@[simp]
+theorem wittenTheta_sub_ofNat (a : TopologicalKZero 𝕜 X) (n : ℕ) [n.AtLeastTwo] :
+    wittenTheta (a - ofNat(n)) = wittenTheta a :=
+  wittenTheta_sub_natCast a n
+
+@[simp]
+theorem wittenTheta_sub_of_trivial (a : TopologicalKZero 𝕜 X) (r : LocallyConstant X ℕ) :
+    wittenTheta (a - SplitK0.of (FiniteRankAtlas.trivial 𝕜 X r)) = wittenTheta a := by
+  rw [← trivialHom_map_natCast, wittenTheta_sub_trivialHom]
 
 /-- The finite sum law: `Θ_q(∑ᵢ Vᵢ) = ∏ᵢ Θ_q(Vᵢ)`. -/
 theorem wittenTheta_sum {ι : Type*} (s : Finset ι) (f : ι → TopologicalKZero 𝕜 X) :
