@@ -579,7 +579,7 @@ theorem homologyZeroEquivSpan_homologyMap_map {ι κ : Type v} [Fintype ι] [Fin
     (z : (koszulComplex (Fintype.linearCombination R x)).homology 0) :
     homologyZeroEquivSpan y (HomologicalComplex.homologyMap (map g h) 0 z) =
       Ideal.Quotient.factor (show Ideal.span (Set.range x) ≤ Ideal.span (Set.range y) by
-        change Submodule.span R (Set.range x) ≤ Submodule.span R (Set.range y)
+        simp only [← Ideal.submodule_span_eq]
         rw [← Fintype.range_linearCombination R x, ← Fintype.range_linearCombination R y, ← h]
         exact LinearMap.range_comp_le_range g _) (homologyZeroEquivSpan x z) := by
   simp only [homologyZeroEquivSpan, LinearEquiv.trans_apply, homologyZeroEquiv_homologyMap_map]

@@ -463,8 +463,9 @@ theorem Fintype.linearCombination_pow_comp_mulLeft {ι : Type*} [Fintype ι]
     Fintype.linearCombination S (y ^ n) ∘ₗ LinearMap.mulLeft S (y ^ k) =
       Fintype.linearCombination S (y ^ m) := by
   rw [Fintype.linearCombination_comp_mulLeft]
-  change Fintype.linearCombination S (y ^ k * y ^ n) = _
-  rw [← pow_add, h]
+  congr 1
+  ext i
+  simp [← h, pow_add]
 
 section Reindex
 
