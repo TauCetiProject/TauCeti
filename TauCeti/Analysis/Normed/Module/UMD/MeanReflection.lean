@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
@@ -204,10 +206,8 @@ private theorem twice_mean_phaseVectors [DecidableEq ι] (z : Bool → ℂ)
   have hn : (Fintype.card ι : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   have hsum (b : Bool) : ∑ i : ι, (if i = j then z b else 1) =
       Fintype.card ι + (z b - 1) := by
-    have he (i : ι) : (if i = j then z b else 1) =
-        1 + if i = j then z b - 1 else 0 := by split <;> simp
-    simp_rw [he]
-    simp [sum_add_distrib]
+    rw [Finset.sum_ite_eq_card_nsmul_add]
+    simp [Finset.filter_eq', nsmul_eq_mul]
   have htotal : ∑ a : ι × Bool, (if a.1 = j then z a.2 else 1) = Fintype.card ι := by
     rw [Fintype.sum_prod_type_right, Fintype.sum_bool, hsum, hsum]
     linear_combination hz
@@ -253,9 +253,8 @@ theorem sqrt_card_le_beta_pi_complex {𝕜 : Type*} [NormedField 𝕜] [NormedSp
   let w := (Fintype.card (ι × Bool) : ℝ)⁻¹
   have hcard : 0 < (Fintype.card (ι × Bool) : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
   have hw : 0 < w := inv_pos.mpr hcard
-  have hw₁ : ∑ _ : ι × Bool, w = 1 := by
-    rw [sum_const, card_univ, nsmul_eq_mul]
-    exact mul_inv_cancel₀ hcard.ne'
+  have hw₁ : ∑ _ : ι × Bool, w = 1 :=
+    Finset.sum_inv_card_eq_one (s := Finset.univ (α := ι × Bool)) (K := ℝ) hcard.ne'
   let i := Classical.arbitrary ι
   refine le_beta_of_meanReflection hp (fun _ ↦ w) (fun _ ↦ hw.le) hw₁ x
     ⟨(i, true), hw, norm_ne_zero_iff.mp (by rw [hx]; norm_num)⟩ fun a _ ↦ ?_
