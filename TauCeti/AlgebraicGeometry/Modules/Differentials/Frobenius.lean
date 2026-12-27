@@ -73,7 +73,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_relativeFrobenius_a
     (D : M.Derivation R) (p : ℕ) [Fact p.Prime] (hR : (p : Γ(Spec (.of R), ⊤)) = 0)
     (V : (pullback π ((Spec (.of R)).frobenius p hR)).Opens)
     (b : Γ(pullback π ((Spec (.of R)).frobenius p hR), V)) :
-    D.d (X := op ((π).relativeFrobenius p hR ⁻¹ᵁ V)) (((π).relativeFrobenius p hR).app V b) = 0 := by
+    D.d (X := op ((π).relativeFrobenius p hR ⁻¹ᵁ V))
+      (((π).relativeFrobenius p hR).app V b) = 0 := by
   have hp : (p : CommRingCat.of R) = 0 := by
     simpa using congr((ΓSpecIso (.of R)).hom $hR)
   let T := pullback π ((Spec (.of R)).frobenius p hR)
