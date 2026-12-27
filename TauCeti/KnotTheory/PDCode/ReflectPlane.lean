@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.PDCode.Kauffman
 public import TauCeti.KnotTheory.PDCode.Oriented.Component
 public import TauCeti.KnotTheory.PDCode.Planar
+public import TauCeti.KnotTheory.PDCode.RotateCrossing
 
 /-!
 # Reflecting the plane of a PD-code
@@ -137,6 +138,24 @@ theorem crossing_reflectPlane (i : Fin n) (slot : Fin 4) :
   · rfl
   · rfl
 
+/-- Rotating a crossing before reflection is cancelled by rotating it again after reflection. -/
+@[simp] theorem rotateCrossing_reflectPlane_rotateCrossing (i : Fin n) :
+    ((D.rotateCrossing i).reflectPlane).rotateCrossing i = D.reflectPlane := by
+  ext1
+  · refine Equiv.ext fun x ↦ ?_
+    obtain ⟨⟨j, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
+    by_cases hj : j = i
+    · subst hj
+      simp [add_assoc]
+    · simp [hj]
+  · simp
+  · simp
+  · funext j
+    by_cases hj : j = i
+    · subst hj
+      simp
+    · simp [hj]
+
 /-- Reflecting the plane is an involution on PD-codes. -/
 theorem reflectPlane_involutive : Function.Involutive (reflectPlane (n := n)) :=
   reflectPlane_reflectPlane
@@ -214,13 +233,21 @@ with the other local smoothing at every crossing. -/
   rw [smoothingTurn_crossing, crossing_apply, reflectPlane_halfEdge_apply,
     reflectPlane_halfEdge_apply, smoothingTurn_crossing, crossing_apply, neg_slotSmoothing]
 
+/-- Plane reflection preserves the local smoothing choice selected by a symbolic state. -/
+@[simp] theorem smoothingChoice_reflectPlane (s : Fin n → Bool) :
+    D.reflectPlane.smoothingChoice s = D.smoothingChoice s := by
+  funext i
+  cases hs : s i <;> simp [hs]
+
 /-- The reflection exchanges the `A`- and `B`-smoothings, so it acts on states by negation, like
 the crossing change `TauCeti.PDCode.statePerm_mirror`. -/
 @[simp] theorem statePerm_reflectPlane (s : Fin n → Bool) :
     D.reflectPlane.statePerm s = D.statePerm fun i ↦ !(s i) := by
   have h : (fun i ↦ !D.reflectPlane.smoothingChoice s i) = D.smoothingChoice fun i ↦ !(s i) := by
     funext i
-    cases hs : s i <;> simp [hs]
+    rw [smoothingChoice_reflectPlane]
+    exact (D.smoothingChoice_eq_not_smoothingChoice
+      (s := s) (t := fun j ↦ !(s j)) (c := i) (by simp)).symm
   rw [statePerm_def, statePerm_def, smoothingTurn_reflectPlane, h, reflectPlane_edgePair]
 
 /-- Every state leaves as many circles in the reflected code as the negated state in `D`. -/
@@ -281,6 +308,11 @@ variable (D : OrientedPDCode n)
 
 /-- Reflecting the plane of an oriented code twice gives the original code. -/
 @[simp] theorem reflectPlane_reflectPlane : D.reflectPlane.reflectPlane = D := by
+  apply OrientedPDCode.ext <;> simp
+
+/-- Rotating an oriented crossing before reflection is cancelled by rotating it again after. -/
+@[simp] theorem rotateCrossing_reflectPlane_rotateCrossing (i : Fin n) :
+    ((D.rotateCrossing i).reflectPlane).rotateCrossing i = D.reflectPlane := by
   apply OrientedPDCode.ext <;> simp
 
 /-- Reflecting the plane is an involution on oriented PD-codes. -/
