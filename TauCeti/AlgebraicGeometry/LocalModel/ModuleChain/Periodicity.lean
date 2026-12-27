@@ -9,15 +9,17 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Datum
 public import TauCeti.RingTheory.IntegralOrder.Uniformizer
 import Mathlib.Order.Int.LeastGreatest
 import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # The lattices of an EL datum modulo periodicity
 
 Let `(B, V, O_B, 𝓛)` be an EL datum over a discrete valuation ring `O`, and let `ϖ` be a uniformizer
-of the maximal order `O_B`. Multiplication by `ϖ` maps the chain `𝓛` to itself and makes every
-lattice smaller. There are only finitely many lattices between two given ones, and every lattice has
-a multiple `ϖ ^ k Λ` in the interval from `ϖ Λ₀` to `Λ₀`. So the chain is determined by the finitely
-many lattices in one period `ϖ Λ₀ < Λ ≤ Λ₀`.
+of the maximal order `O_B`. Multiplication by `ϖ` maps the chain `𝓛` to itself, and it makes every
+lattice strictly smaller if `V ≠ 0`. If `V = 0` there is only one lattice, and `ϖ Λ = Λ`. There are
+only finitely many lattices between two given ones, and every lattice has a multiple `ϖ ^ k Λ` in
+the interval from `ϖ Λ₀` to `Λ₀`. So the chain is determined by the finitely many lattices in the
+interval `ϖ Λ₀ ≤ Λ ≤ Λ₀`.
 
 ## Main results
 
@@ -27,9 +29,10 @@ many lattices in one period `ϖ Λ₀ < Λ ≤ Λ₀`.
 * `TauCeti.ELDatum.Lattice.exists_pow_smul_le`: `ϖ ^ n Λ ≤ Λ'` for some `n`.
 * `TauCeti.ELDatum.Lattice.exists_zpow_smul_mem_Icc`: every lattice has a multiple `ϖ ^ k Λ` with
   `ϖ Λ₀ ≤ ϖ ^ k Λ ≤ Λ₀`.
-* `TauCeti.ELDatum.Lattice.exists_zpow_smul_mem_Ioc`: every lattice with a predecessor has a
-  multiple `ϖ ^ k Λ` with `ϖ Λ₀ < ϖ ^ k Λ ≤ Λ₀`.
-* `TauCeti.ELDatum.Lattice.exists_least_zpow_smul_le`: there is a least `k` with `ϖ ^ k L ≤ Λ`.
+* `TauCeti.ELDatum.Lattice.exists_zpow_smul_mem_Ioc`: if `ϖ Λ < Λ`, the lattice `Λ` has a multiple
+  `ϖ ^ k Λ` with `ϖ Λ₀ < ϖ ^ k Λ ≤ Λ₀`.
+* `TauCeti.ELDatum.Lattice.exists_least_zpow_smul_le`: if `ϖ L < L`, there is a least `k` with
+  `ϖ ^ k L ≤ Λ`.
 -/
 
 public section
@@ -43,21 +46,6 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
 
-/-- An element of `O_B` which normalizes `O_B` maps every lattice into itself. -/
-theorem smul_le_self {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :
-    b • Λ ≤ Λ :=
-  smul_le_iff.2 fun _ hv ↦ Λ.smul_mem hb hv
-
-/-- An inclusion into `b Λ` is an inclusion of the translate by `b⁻¹` into `Λ`. -/
-theorem le_smul_iff {b : D.normalizer} {Λ Λ' : D.Lattice} : Λ' ≤ b • Λ ↔ b⁻¹ • Λ' ≤ Λ := by
-  rw [← smul_le_smul_iff b (Λ := b⁻¹ • Λ'), smul_inv_smul]
-
-/-- Multiplication by a unit normalizing `O_B` preserves immediate predecessors. -/
-@[simp]
-theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ⋖ b • Λ' ↔ Λ ⋖ Λ' :=
-  let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
-  apply_covBy_apply_iff e
-
 variable [IsDomain O] [IsDiscreteValuationRing O]
 
 section Finite
@@ -66,25 +54,18 @@ variable [IsFractionRing O K]
 
 /-- There are only finitely many lattices of an EL datum between two given ones. -/
 theorem finite_Icc (Λ Λ' : D.Lattice) : (Set.Icc Λ Λ').Finite := by
+  rcases le_or_gt Λ Λ' with h | h
+  swap
+  · exact Set.Icc_eq_empty_of_lt h ▸ Set.finite_empty
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 <|
     Submodule.isFiniteLength_quotient_comap_subtype K
       (A := Λ'.toSubmodule) (Submodule.IsLattice.fg K _) Λ.toSubmodule
-  -- a lattice between `Λ` and `Λ'` is determined by its image in `Λ' ⧸ Λ`
-  let i := Λ'.toSubmodule.subtype
-  let f (M : Set.Icc Λ Λ') : Submodule O (Λ'.toSubmodule ⧸ Λ.toSubmodule.comap i) :=
-    (M.val.toSubmodule.comap i).map (Submodule.mkQ _)
-  have hf : StrictMono f := by
-    refine Monotone.strictMono_of_injective
-      (fun M N h ↦ Submodule.map_mono (Submodule.comap_mono h)) fun M N h ↦ ?_
-    have h' := congrArg (Submodule.comap (Submodule.mkQ _)) h
-    simp only [f, Submodule.comap_map_mkQ,
-      sup_eq_right.2 (Submodule.comap_mono (f := i) M.property.1),
-      sup_eq_right.2 (Submodule.comap_mono (f := i) N.property.1)] at h'
-    have h'' := congrArg (Submodule.map i) h'
-    rw [Submodule.map_comap_subtype, Submodule.map_comap_subtype,
-      inf_eq_right.2 (toSubmodule_le_toSubmodule.2 M.property.2),
-      inf_eq_right.2 (toSubmodule_le_toSubmodule.2 N.property.2)] at h''
-    exact Subtype.ext (Lattice.ext h'')
+  -- the lattices between `Λ` and `Λ'` correspond to submodules of `Λ' ⧸ Λ`
+  let e := Submodule.iccOrderIsoQuotientOfMapEq (Λ.toSubmodule.comap Λ'.toSubmodule.subtype)
+    (by rw [Submodule.map_comap_subtype, inf_eq_right.2 (toSubmodule_le_toSubmodule.2 h)])
+  let f (M : Set.Icc Λ Λ') : Submodule O (Λ'.toSubmodule ⧸ Λ.toSubmodule.comap _) :=
+    e ⟨M.val.toSubmodule, M.property⟩
+  have hf : StrictMono f := fun _ _ h ↦ e.strictMono h
   have := hf.wellFoundedLT
   have := hf.wellFoundedGT
   exact Finite.of_wellFoundedLT_of_wellFoundedGT (Set.Icc Λ Λ')
@@ -113,18 +94,16 @@ theorem exists_pow_smul_le (Λ Λ' : D.Lattice) : ∃ n : ℕ, ϖ ^ n • Λ ≤
   obtain ⟨n, hn⟩ := hϖ.exists_pow_mem
   obtain ⟨m, hm⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K Λ'.toSubmodule
     (Submodule.IsLattice.fg K Λ.toSubmodule)
+  -- `O_B` maps `N Λ` into itself, and so `𝔪 O_B` maps it into `𝔪 N Λ`
+  have hstable (a : D.order) (N : Ideal O) :
+      N • Λ.toSubmodule ≤ (N • Λ.toSubmodule).comap (Algebra.lsmul O O V (a : B)) :=
+    (Submodule.smul_mono le_rfl fun _ hv ↦ Λ.smul_mem a.property hv).trans
+      (Submodule.smul_comap_le_comap_smul _ _ _)
   have key (a : D.order) (ha : a ∈ maximalIdeal O • (⊤ : Submodule O D.order)) (N : Ideal O)
-      (v : V) (hv : v ∈ N • Λ.toSubmodule) : (a : B) • v ∈ maximalIdeal O • N • Λ.toSubmodule := by
-    refine Submodule.smul_induction_on ha (fun r hr a _ ↦ ?_) fun x y hx hy ↦ ?_
-    · rw [SetLike.val_smul, smul_assoc]
-      refine Submodule.smul_mem_smul hr ?_
-      refine Submodule.smul_induction_on hv (fun s hs v hv ↦ ?_) fun x y hx hy ↦ ?_
-      · rw [smul_comm]
-        exact Submodule.smul_mem_smul hs (Λ.smul_mem a.property hv)
-      · rw [smul_add]
-        exact add_mem hx hy
-    · rw [Subalgebra.coe_add, add_smul]
-      exact add_mem hx hy
+      (v : V) (hv : v ∈ N • Λ.toSubmodule) : (a : B) • v ∈ maximalIdeal O • N • Λ.toSubmodule :=
+    Submodule.smul_comap_le_comap_smul
+      ((LinearMap.toSpanSingleton B V v).restrictScalars O ∘ₗ D.order.val.toLinearMap) _ _
+      (Submodule.smul_mono le_rfl (fun a _ ↦ hstable a N hv) ha)
   have h (k : ℕ) : ∀ v ∈ Λ.toSubmodule, (((ϖ ^ n) ^ k : Bˣ) : B) • v ∈
       maximalIdeal O ^ k • Λ.toSubmodule := by
     induction k with
@@ -152,7 +131,8 @@ that `V = 0`. -/
 theorem smul_lt_self_of_lt {Λ' Λ : D.Lattice} (h : Λ' < Λ) : ϖ • Λ < Λ := by
   refine (smul_le_self hϖ.mem Λ).lt_of_ne fun hΛ ↦ ?_
   obtain ⟨n, hn⟩ := exists_pow_smul_le hϖ Λ Λ'
-  have hpow : ϖ ^ n • Λ = Λ := pow_mem (MulAction.mem_stabilizer_iff.2 hΛ) n
+  have hpow : ϖ ^ n • Λ = Λ :=
+    MulAction.mem_stabilizer_iff.1 (pow_mem (MulAction.mem_stabilizer_iff.2 hΛ) n)
   exact h.not_ge (hpow ▸ hn)
 
 /-- If `ϖ Λ` is strictly contained in `Λ`, then `Λ` has a multiple `ϖ ^ k Λ` in the period
@@ -172,7 +152,8 @@ theorem exists_zpow_smul_mem_Icc (Λ₀ Λ : D.Lattice) :
   · -- here `V = 0`, and `Λ` is the only lattice
     refine ⟨0, ?_, ?_⟩ <;> rw [zpow_zero, one_smul]
     · obtain ⟨n, hn⟩ := exists_pow_smul_le hϖ (ϖ • Λ₀) Λ
-      have hpow : ϖ ^ n • Λ = Λ := pow_mem (MulAction.mem_stabilizer_iff.2 hΛ) n
+      have hpow : ϖ ^ n • Λ = Λ :=
+        MulAction.mem_stabilizer_iff.1 (pow_mem (MulAction.mem_stabilizer_iff.2 hΛ) n)
       exact (smul_le_smul_iff (ϖ ^ n)).1 (hn.trans hpow.ge)
     · exact le_of_not_gt fun h ↦ (smul_lt_self_of_lt hϖ h).ne hΛ
 

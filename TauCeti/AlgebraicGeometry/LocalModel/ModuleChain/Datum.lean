@@ -169,6 +169,21 @@ theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
     Submodule.map_le_iff_le_comap, le_iff_mem_imp_mem]
   simp
 
+/-- An element of `O_B` which normalizes `O_B` maps every lattice into itself. -/
+theorem smul_le_self {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :
+    b • Λ ≤ Λ :=
+  smul_le_iff.2 fun _ hv ↦ Λ.smul_mem hb hv
+
+/-- An inclusion into `b Λ` is an inclusion of the translate by `b⁻¹` into `Λ`. -/
+theorem le_smul_iff {b : D.normalizer} {Λ Λ' : D.Lattice} : Λ' ≤ b • Λ ↔ b⁻¹ • Λ' ≤ Λ := by
+  rw [← smul_le_smul_iff b (Λ := b⁻¹ • Λ'), smul_inv_smul]
+
+/-- Multiplication by a unit normalizing `O_B` preserves immediate predecessors. -/
+@[simp]
+theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ⋖ b • Λ' ↔ Λ ⋖ Λ' :=
+  let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
+  apply_covBy_apply_iff e
+
 end Lattice
 
 section Homothety

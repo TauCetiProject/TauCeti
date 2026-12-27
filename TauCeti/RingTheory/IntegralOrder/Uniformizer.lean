@@ -20,7 +20,7 @@ in `𝔪 Λ`, and that `Λ ⧸ Λ ϖ` is a semisimple `Λ`-module, so that `Λ �
 `R` is henselian and `Λ` is finite over `R`.
 
 The valuation ring of a finite-dimensional division algebra over the fraction field of a henselian
-discrete valuation ring has a uniformizer. Any element of the least positive valuation is one.
+discrete valuation ring has a uniformizer.
 
 ## Main definitions
 
@@ -30,8 +30,6 @@ discrete valuation ring has a uniformizer. Any element of the least positive val
 
 * `TauCeti.IntegralOrder.IsUniformizer.isSemisimpleModule_of_smul_eq_zero`: a module killed by a
   uniformizer is semisimple.
-* `TauCeti.IntegralOrder.units_mem_conjStabilizer_integralElements`: every unit of a division
-  algebra normalizes its valuation ring.
 * `TauCeti.IntegralOrder.exists_isUniformizer_integralElements`: the valuation ring of a division
   algebra has a uniformizer.
 * `TauCeti.IntegralOrder.IsMaximalOrder.exists_isUniformizer`: over a complete discrete valuation
@@ -86,13 +84,6 @@ section DivisionAlgebra
 variable {R : Type*} (K : Type*) {D : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [HenselianRing R (maximalIdeal R)] [Field K] [Algebra R K] [IsFractionRing R K]
   [Ring D] [IsDomain D] [Algebra K D] [Algebra R D] [IsScalarTower R K D] [FiniteDimensional K D]
-
-/-- Every unit of a division algebra normalizes its valuation ring. -/
-theorem units_mem_conjStabilizer_integralElements (u : Dˣ) :
-    u ∈ (Subalgebra.toSubmodule (integralElements R K D)).conjStabilizer :=
-  Submodule.mem_conjStabilizer_iff.2
-    ⟨fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u).2 hy,
-      fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u⁻¹).2 hy⟩
 
 /-- The valuation `w x` of the norm of `x` is additive on the nonzero elements of the valuation
 ring, and `x / y` is integral if `w y ≤ w x`. -/
@@ -206,9 +197,8 @@ omit hϖ hϖ' hmin hmul hpos
 
 variable (R K D) in
 /-- **The valuation ring of a division algebra has a uniformizer.** Let `D` be a finite-dimensional
-division algebra over the fraction field of a henselian discrete valuation ring. An element of `D`
-which is integral, with an inverse which is not, and whose norm has the least possible valuation is
-a uniformizer of the ring of integral elements of `D`. -/
+division algebra over the fraction field of a henselian discrete valuation ring. Then the ring of
+integral elements of `D` has a uniformizer. -/
 theorem exists_isUniformizer_integralElements :
     ∃ ϖ, IsUniformizer (integralElements R K D) ϖ := by
   obtain ⟨w, hmul, hdiv⟩ := exists_order (R := R) K (D := D)
@@ -225,6 +215,8 @@ theorem exists_isUniformizer_integralElements :
     obtain ⟨c, hc⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_algebraMap_iff.1 h1)
     refine .of_mul_eq_one c (IsFractionRing.injective R K ?_)
     rw [map_mul, hc, mul_inv_cancel₀ hπ0, map_one]
+  -- among the integral elements whose inverse is not integral, one whose norm has the least
+  -- valuation is a uniformizer
   let ϖ : Dˣ := Function.argminOn w S ⟨p, hpS⟩
   have hϖ : ϖ ∈ S := Function.argminOn_mem w S _
   have hmin (x : Dˣ) (hx : (x : D) ∈ integralElements R K D)

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Periodicity
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.PeriodicSystem
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Nakayama's lemma for periodic systems of modules
@@ -88,14 +89,11 @@ private theorem exists_smul_mem [∀ Λ, Module.Finite R (P.obj Λ)] (Λ : D.Lat
     refine add_mem (Submodule.mem_sup_left hx) (Submodule.mem_sup_right ?_)
     obtain ⟨y, rfl⟩ := (P.periodicity _ _).surjective m'
     rw [P.transition_periodicity _ ⟨_, hmem⟩ rfl]
-    have key (a : D.order) (ha : a ∈ maximalIdeal O • (⊤ : Submodule O D.order)) :
-        P.action Λ a y ∈ (maximalIdeal O).map (algebraMap O R) • (⊤ : Submodule R (P.obj Λ)) := by
-      refine Submodule.smul_induction_on ha (fun r hr a _ ↦ ?_) fun a a' h h' ↦ ?_
-      · rw [Algebra.smul_def, map_mul, mul_apply_eq_comp, P.action_algebraMap]
-        exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hr) Submodule.mem_top
-      · rw [map_add, LinearMap.add_apply]
-        exact add_mem h h'
-    refine key _ ?_
+    -- `a ↦ a y` is semilinear over `O → R`, so it maps `𝔪 O_B` into `𝔪 R M_Λ`
+    let f : D.order →ₛₗ[algebraMap O R] P.obj Λ :=
+      { (LinearMap.applyₗ y).toAddMonoidHom.comp (P.action Λ).toAddMonoidHom with
+        map_smul' c a := by simp [Algebra.smul_def] }
+    refine Submodule.smul_top_le_comap_smul_topₛₗ le_rfl f ?_
     convert hn
   obtain ⟨r, hr, hr'⟩ := Submodule.exists_sub_one_mem_and_smul_le_of_fg_of_le_sup
     (Module.Finite.fg_top) le_top hle

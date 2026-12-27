@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Generators
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Nakayama
+import TauCeti.RingTheory.Localization.Away.ResidueField
 
 /-!
 # Chains of modules are locally isomorphic to the standard chain
@@ -38,8 +39,6 @@ for the finitely many lattices in one period exist over `R`.
 
 ## Main results
 
-* `TauCeti.ELDatum.PeriodicSystem.transition_bijective_of_isUnit`: the transition maps are
-  bijective if an element of `𝔪` is invertible in `R`.
 * `TauCeti.ELDatum.PeriodicSystem.isLocallyStandard_iff`: a periodic system is a chain of modules
   exactly when it is locally isomorphic to the standard system.
 * `TauCeti.ELDatum.PeriodicSystem.isLocallyStandard_iff_of_isDomain`: the same for a division
@@ -89,7 +88,7 @@ private theorem exists_lift {Q : Type*} [AddCommGroup Q] [Module D.order Q]
     (hv : ∀ (a : D.order) q, v (a • q) = D.latticeSystem.action Λ a (v q)) :
     ∃ m : Q →+ P.obj Λ, (∀ (a : D.order) q, m (a • q) = P.action Λ a (m q)) ∧
       ∀ q, e (Submodule.Quotient.mk (m q)) = 1 ⊗ₜ Submodule.Quotient.mk (v q) := by
-  -- `O_B` acts on `M_Λ` through `P.action Λ`
+  -- `O_B` acts on `M_Λ` through `P.action Λ`, so `a • x` is `P.action Λ a x` by definition
   let := Module.compHom (P.obj Λ) (P.action Λ)
   -- the fibre product of `M_Λ` and `Q` over `R ⊗ (Λ / Λ')`
   let G : Submodule D.order (P.obj Λ × Q) :=
@@ -165,18 +164,11 @@ private noncomputable def isoOfSurjective {P : PeriodicSystem.{u, w} D R}
     {Q : PeriodicSystem.{u, w'} D R}
     [∀ Λ, Module.Finite R (P.obj Λ)] (f : P.Hom Q) (hf : ∀ Λ, Function.Surjective (f.hom Λ))
     (e : ∀ Λ, Nonempty (Q.obj Λ ≃ₗ[R] P.obj Λ)) : P.Iso Q :=
-  .ofBijective f fun Λ ↦ ⟨by
+  .ofBijective f fun Λ ↦ by
     obtain ⟨e⟩ := e Λ
-    have := OrzechProperty.injective_of_surjective_endomorphism
-      (e.toLinearMap ∘ₗ (f.hom Λ).toLinearMap) (e.surjective.comp (hf Λ))
-    exact .of_comp (f := e) this, hf Λ⟩
-
-variable (K) in
-/-- The modules of the standard system are finitely generated. -/
-private theorem finite_obj_standard (Λ : D.Lattice) : Module.Finite R ((D.standard R).obj Λ) :=
-  have : Module.Finite O (D.latticeSystem.obj Λ) :=
-    Module.Finite.iff_fg.2 (Submodule.IsLattice.fg K Λ.toSubmodule)
-  inferInstanceAs (Module.Finite R (R ⊗[O] D.latticeSystem.obj Λ))
+    have := Module.Finite.equiv e.symm
+    exact OrzechProperty.bijective_of_surjective_of_injective e.symm.toLinearMap
+      (f.hom Λ).toLinearMap e.symm.injective (hf Λ)
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
   [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
@@ -213,7 +205,6 @@ private theorem exists_hom_forall_smul_mem_range
   choose m hm_action hm using hm
   obtain ⟨f, hf⟩ := G.exists_hom P m hm_action
   have (Λ : D.Lattice) : Module.Finite R (P.obj Λ) :=
-    have := finite_obj_standard (R := R) K Λ
     (nonempty_linearEquiv_standard hϖ P Λ₀ h Λ).elim fun e ↦ .equiv e.symm
   obtain ⟨r, hr, hr'⟩ := P.exists_sub_one_mem_forall_smul_mem hϖ
     (fun Λ ↦ LinearMap.range (f.hom Λ).toLinearMap) (fun b Λ Λ' h ↦ by
@@ -234,9 +225,10 @@ private theorem nonempty_iso_standard_of_isUnit {P : PeriodicSystem.{u, w} D R}
     (hf : ∀ Λ m, ∃ x, f.hom Λ x = r • m) (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
     [IsScalarTower O R S] (hr : IsUnit (algebraMap R S r)) :
     Nonempty ((P.baseChange S).Iso (D.standard S)) := by
-  have (Λ : D.Lattice) : Module.Finite S (((D.standard R).baseChange S).obj Λ) :=
-    have := finite_obj_standard (R := R) K Λ
-    inferInstanceAs (Module.Finite S (S ⊗[R] (D.standard R).obj Λ))
+  -- By definition the modules of an extension of scalars are the tensor products `S ⊗[R] _`, and
+  -- the maps between them are the extensions of scalars (`baseChange_obj`, `Hom.baseChange_hom`).
+  -- The equations below are composed, not rewritten, because `y` has the first type and the
+  -- tensors have the second one.
   have hsurj (Λ : D.Lattice) : Function.Surjective ((f.baseChange S).hom Λ) := by
     refine (LinearMap.range_eq_top (f := ((f.baseChange S).hom Λ).toLinearMap)).1
       (eq_top_iff.2 fun y _ ↦ ?_)
@@ -250,44 +242,6 @@ private theorem nonempty_iso_standard_of_isUnit {P : PeriodicSystem.{u, w} D R}
     | add y z hy hz => exact add_mem (hy trivial) (hz trivial)
   exact ⟨(isoOfSurjective (f.baseChange S) hsurj fun Λ ↦
     (e Λ).map fun e ↦ e.baseChange R S _ _).symm.trans (D.latticeSystem.baseChangeTowerIso R S)⟩
-
-omit [HenselianRing O (maximalIdeal O)] in
-/-- If an element of the maximal ideal of `O` is invertible in `R`, the transition maps of every
-periodic system over `R` are bijective. -/
-theorem transition_bijective_of_isUnit (P : PeriodicSystem.{u, w} D R) {c : O}
-    (hc : c ∈ maximalIdeal O) (hcu : IsUnit (algebraMap O R c)) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
-    Function.Bijective (P.transition h) := by
-  rcases eq_or_ne c 0 with rfl | hc0
-  · -- here `R = 0`
-    have := isUnit_zero_iff.1 (map_zero (algebraMap O R) ▸ hcu)
-    have := subsingleton_of_zero_eq_one this
-    have (L : D.Lattice) : Subsingleton (P.obj L) := Module.subsingleton R _
-    exact ⟨Function.injective_of_subsingleton _, fun x ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  obtain ⟨n, hn⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K Λ'.toSubmodule
-    (Submodule.IsLattice.fg K Λ.toSubmodule)
-  obtain ⟨b, hb⟩ := exists_normalizer_eq_algebraMap D (pow_ne_zero n hc0)
-  have hbΛ : b • Λ ≤ Λ' := Lattice.smul_le_iff.2 fun v hv ↦ by
-    rw [hb, algebraMap_smul]
-    exact hn (Submodule.smul_mem_smul (Ideal.pow_mem_pow hc n) hv)
-  have hu : IsUnit (algebraMap O R (c ^ n)) := by
-    rw [map_pow]
-    exact hcu.pow n
-  have hmap {L : D.Lattice} (hL : b • L ≤ L) (x : P.obj L) :
-      P.map b hL x = algebraMap O R (c ^ n) • x := by
-    rw [P.map_eq_transition_periodicity, P.transition_periodicity_algebraMap b _ hb]
-  have hΛ' : b • Λ' ≤ Λ' := ((Lattice.smul_le_smul_iff b).2 h).trans hbΛ
-  refine ⟨fun x y hxy ↦ hu.smul_left_cancel.1 ?_, fun x ↦ ?_⟩
-  · have key (z : P.obj Λ') : P.map b hbΛ (P.transition h z) = P.map b hΛ' z := by
-      rw [P.transition_apply, P.map_map _ _ _ _ (by simpa using hΛ')]
-      simp only [mul_one]
-    rw [← hmap hΛ', ← hmap hΛ', ← key, ← key, hxy]
-  · obtain ⟨u, hu⟩ := hu
-    have hy : P.transition h (P.map b hbΛ x) = (u : R) • x := by
-      rw [hu, ← hmap (hbΛ.trans h), P.transition_apply,
-        P.map_map _ _ _ _ (by simpa using hbΛ.trans h)]
-      simp only [one_mul]
-    refine ⟨(↑u⁻¹ : R) • P.map b hbΛ x, ?_⟩
-    rw [map_smul, hy, smul_smul, u.inv_mul, one_smul]
 
 omit [HenselianRing O (maximalIdeal O)] in
 include hϖ in
@@ -342,19 +296,10 @@ private theorem nonempty_iso_standard_of_isUnit_algebraMap {c : O}
     refine Eq.trans ?_ (hmt L q)
     refine (congrArg (f.hom Λ₀) (D.latticeSystem.baseChange_transition_tmul R _ 1 _).symm).trans ?_
     exact (f.hom_transition L.property.2 _).trans (congrArg (P.transition _) (hf L q))
-  have hfg (y : R ⊗[O] D.latticeSystem.obj Λ₀) : f.hom Λ₀ y = g.symm y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul r x =>
-      have hr : r ⊗ₜ[O] x = r • (1 ⊗ₜ[O] x) := by
-        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-      rw [hr]
-      exact (map_smul (f.hom Λ₀) r _).trans
-        ((congrArg (r • ·) (DFunLike.congr_fun hadd x)).trans (map_smul g.symm r _).symm)
-    | add y z hy hz =>
-      exact (map_add (f.hom Λ₀) y z).trans
-        ((congrArg₂ (· + ·) hy hz).trans (map_add g.symm y z).symm)
+  have hfg : (f.hom Λ₀).toLinearMap = g.symm.toLinearMap :=
+    baseChange_linearMap_ext fun x ↦ DFunLike.congr_fun hadd x
   have h₀ : Function.Bijective (f.hom Λ₀) :=
-    (funext hfg : ⇑(f.hom Λ₀) = g.symm) ▸ g.symm.bijective
+    (funext (LinearMap.congr_fun hfg) : ⇑(f.hom Λ₀) = g.symm) ▸ g.symm.bijective
   exact ⟨(Iso.ofBijective f (bijective_of_isUnit hϖ Λ₀ hc hcu f h₀)).symm⟩
 
 end Global
@@ -371,6 +316,8 @@ private theorem nonempty_equiv_standard {P : PeriodicSystem.{u, w} D R} {Λ : D.
     (S : Type v) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S]
     (hs : IsUnit (algebraMap R S s)) :
     Nonempty (((P.baseChange S).rep Λ).Equiv ((D.standard S).rep Λ)) :=
+  -- The two representations are `(P.rep Λ).baseChange S` and `(D.latticeSystem.rep Λ).baseChange S`
+  -- by definition (`baseChange_rep`). This cannot be rewritten, since the modules change as well.
   (Representation.nonempty_equiv_baseChange_of_isUnit h S hs).map
     fun e ↦ e.trans (Representation.baseChangeTowerEquiv _)
 
@@ -443,28 +390,6 @@ private theorem exists_notMem_forall_nonempty {P : PeriodicSystem.{u, w} D R}
   obtain ⟨Λ, -, h⟩ := p.isPrime.prod_mem_iff.1 h
   exact p.isPrime.mul_notMem (ha Λ) (hb Λ) h
 
-/-- Let `p` be a prime of `R` containing the image of `𝔪`, let `s ∉ p`, and let
-`r ∈ 1 + 𝔪 R[1 / s]`. If `b ∈ R` is the product of `r` and a power of `s`, then `b ∉ p`. -/
-private theorem notMem_of_mul_pow_eq {O R : Type*} [CommRing O] [IsLocalRing O] [CommRing R]
-    [Algebra O R] (p : PrimeSpectrum R) (hp : ∀ c ∈ maximalIdeal O, algebraMap O R c ∈ p.asIdeal)
-    {s b : R} (hs : s ∉ p.asIdeal) {r : Localization.Away s}
-    (hr : r - 1 ∈ (maximalIdeal O).map (algebraMap O (Localization.Away s))) {n : ℕ}
-    (hb : r * algebraMap R _ s ^ n = algebraMap R _ b) : b ∉ p.asIdeal := fun hbp ↦ by
-  let φ : R →+* p.asIdeal.ResidueField := algebraMap _ _
-  have hφ (x : R) : φ x = 0 ↔ x ∈ p.asIdeal := Ideal.algebraMap_residueField_eq_zero
-  have hu : IsUnit (φ s) := isUnit_iff_ne_zero.2 ((hφ s).not.2 hs)
-  let ψ : Localization.Away s →+* p.asIdeal.ResidueField := IsLocalization.Away.lift s hu
-  have hψ (x : R) : ψ (algebraMap R _ x) = φ x := IsLocalization.Away.lift_eq s hu x
-  have hr' : ψ (r - 1) = 0 := by
-    suffices h : (maximalIdeal O).map (algebraMap O (Localization.Away s)) ≤ RingHom.ker ψ from h hr
-    refine Ideal.map_le_iff_le_comap.2 fun c hc ↦ ?_
-    rw [Ideal.mem_comap, RingHom.mem_ker, IsScalarTower.algebraMap_apply O R, hψ]
-    exact (hφ _).2 (hp c hc)
-  have := congrArg ψ hb
-  rw [map_mul, map_pow, hψ, hψ, (hφ b).2 hbp, sub_eq_zero.1 ((map_sub ψ r 1).symm.trans hr'),
-    _root_.map_one, one_mul] at this
-  exact hu.ne_zero (eq_zero_of_pow_eq_zero this)
-
 include hϖ in
 /-- The main theorem at a prime of `R` which contains the image of `𝔪`. -/
 private theorem exists_iso_standard_of_le {P : PeriodicSystem.{u, w} D R}
@@ -475,28 +400,31 @@ private theorem exists_iso_standard_of_le {P : PeriodicSystem.{u, w} D R}
   obtain ⟨Λ₀⟩ := (inferInstance : Nonempty D.Lattice)
   obtain ⟨s, hs, h, h'⟩ := exists_notMem_forall_nonempty (ϖ := ϖ) hP p Λ₀
   obtain ⟨f, r, hr, hf⟩ := exists_hom_forall_smul_mem_range hϖ _ Λ₀ h h'
-  -- choose `b ∈ R` such that `r` becomes a unit in `R[1 / (s * b)]`
-  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj s r
-  have hbp : b ∉ p.asIdeal := notMem_of_mul_pow_eq p hp hs hr hb
-  refine ⟨s * b, p.isPrime.mul_notMem hs hbp, ?_⟩
-  let S := Localization.Away (s * b)
-  have hu : IsUnit (algebraMap R S s * algebraMap R S b) :=
-    map_mul (algebraMap R S) s b ▸ IsLocalization.Away.algebraMap_isUnit (s * b)
-  have hsu := isUnit_of_mul_isUnit_left hu
-  algebraize [IsLocalization.Away.lift (S := Localization.Away s) s hsu]
-  have hRS : IsScalarTower R (Localization.Away s) S :=
-    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq s hsu x).symm
-  have : IsScalarTower O (Localization.Away s) S := .of_algebraMap_eq fun x ↦ by
-    rw [IsScalarTower.algebraMap_apply O R S,
-      IsScalarTower.algebraMap_apply O R (Localization.Away s),
-      ← IsScalarTower.algebraMap_apply R (Localization.Away s) S]
-  have hru : IsUnit (algebraMap (Localization.Away s) S r) := by
-    have := congrArg (algebraMap (Localization.Away s) S) hb
-    rw [map_mul, ← IsScalarTower.algebraMap_apply] at this
-    exact isUnit_of_mul_isUnit_left (this ▸ isUnit_of_mul_isUnit_right hu)
+  -- `r` has the image `1` in the residue field of `p`
+  have hsp : algebraMap R p.asIdeal.ResidueField s ≠ 0 :=
+    Ideal.algebraMap_residueField_eq_zero.not.2 hs
+  let φ : Localization.Away s →ₐ[R] p.asIdeal.ResidueField :=
+    IsLocalization.Away.liftAlgHom (f := Algebra.ofId R _) s hsp.isUnit
+  have hφ : (maximalIdeal O).map (algebraMap O (Localization.Away s)) ≤
+      RingHom.ker (φ : Localization.Away s →+* p.asIdeal.ResidueField) := by
+    refine Ideal.map_le_iff_le_comap.2 fun c hc ↦ ?_
+    rw [Ideal.mem_comap, RingHom.mem_ker, IsScalarTower.algebraMap_apply O R, RingHom.coe_coe,
+      φ.commutes]
+    exact Ideal.algebraMap_residueField_eq_zero.2 (hp c hc)
+  have hφr : φ r = 1 := by
+    rw [← sub_eq_zero, ← _root_.map_one φ, ← map_sub]
+    exact RingHom.mem_ker.1 (hφ hr)
+  -- hence `r` becomes a unit in `R[1 / a]` for some `a ∉ p`
+  obtain ⟨a, ha, ψ, hψ⟩ := Localization.Away.exists_algHom_isUnit_of_residueField_ne_zero p.asIdeal
+    φ (fun _ : Unit ↦ r) fun _ ↦ by simp [hφr]
+  refine ⟨a, ha, ?_⟩
+  algebraize [ψ.toRingHom]
+  have hRS : IsScalarTower R (Localization.Away s) (Localization.Away a) :=
+    .of_algebraMap_eq fun x ↦ (ψ.commutes x).symm
+  have : IsScalarTower O (Localization.Away s) (Localization.Away a) := .to₁₃₄ O R _ _
   obtain ⟨e⟩ := nonempty_iso_standard_of_isUnit
-    (nonempty_linearEquiv_standard hϖ _ Λ₀ h) f hf S hru
-  exact ⟨(P.baseChangeTowerIso (Localization.Away s) S).symm.trans e⟩
+    (nonempty_linearEquiv_standard hϖ _ Λ₀ h) f hf (Localization.Away a) (hψ ())
+  exact ⟨(P.baseChangeTowerIso (Localization.Away s) (Localization.Away a)).symm.trans e⟩
 
 include hϖ in
 /-- **Chains of modules are locally isomorphic to the standard chain.** Let `(B, V, O_B, 𝓛)` be an
@@ -523,6 +451,8 @@ theorem IsLocallyStandard.of_exists_iso_standard {P : PeriodicSystem.{u, w} D R}
     P.IsLocallyStandard where
   isLocallyIsomorphic_rep Λ := Representation.isLocallyIsomorphic_iff.2 fun p ↦ by
     obtain ⟨f, hf, ⟨e⟩⟩ := h p
+    -- `e.equiv Λ` is an equivalence between the extensions of scalars of `P.rep Λ` and
+    -- `D.latticeSystem.rep Λ` by definition (`baseChange_rep`).
     exact ⟨f, hf, ⟨(e.equiv Λ).trans (Representation.baseChangeTowerEquiv _).symm⟩⟩
   isLocallyIsomorphic_quotient h' := Representation.isLocallyIsomorphic_iff.2 fun p ↦ by
     obtain ⟨f, hf, ⟨e⟩⟩ := h p
