@@ -157,6 +157,16 @@ structure IsDynamicallyHyperbolicRelativeToFamily (P : ι → Subgroup G) : Prop
   /-- The group is hyperbolic relative to the set of all conjugates of the members. -/
   isDynamicallyHyperbolicRelativeTo : IsDynamicallyHyperbolicRelativeTo G (familyConjugates P)
 
+/-- If `G` is hyperbolic relative to `ℋ` in the dynamical sense, then `ℋ` is the set of conjugates
+of a peripheral family. -/
+theorem IsDynamicallyHyperbolicRelativeTo.exists_familyConjugates_eq
+    (h : IsDynamicallyHyperbolicRelativeTo G ℋ) :
+    ∃ (ι : Type u) (P : ι → Subgroup G), IsDynamicallyHyperbolicRelativeToFamily P ∧
+      familyConjugates P = ℋ := by
+  obtain ⟨ι, P, hP, rfl⟩ := exists_pairwiseNotConj_and_familyConjugates_eq fun g _ hR ↦
+    (h.conj_smul_mem_iff g).2 hR
+  exact ⟨ι, P, ⟨hP, h⟩, rfl⟩
+
 /-- Replacing the members of a family by conjugates does not change whether the group is hyperbolic
 relative to it in the dynamical sense. -/
 theorem isDynamicallyHyperbolicRelativeToFamily_congr

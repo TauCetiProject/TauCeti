@@ -249,6 +249,15 @@ structure IsHyperbolicRelativeToFamily (P : ι → Subgroup G) : Prop where
   /-- The group is hyperbolic relative to the set of all conjugates of the members. -/
   isHyperbolicRelativeTo : IsHyperbolicRelativeTo G (familyConjugates P)
 
+/-- If `G` is hyperbolic relative to `ℋ`, then `ℋ` is the set of conjugates of a peripheral
+family. -/
+theorem IsHyperbolicRelativeTo.exists_familyConjugates_eq (h : IsHyperbolicRelativeTo G ℋ) :
+    ∃ (ι : Type u) (P : ι → Subgroup G), IsHyperbolicRelativeToFamily P ∧
+      familyConjugates P = ℋ := by
+  obtain ⟨ι, P, hP, rfl⟩ := exists_pairwiseNotConj_and_familyConjugates_eq fun g _ hR ↦
+    (h.conj_smul_mem_iff g).2 hR
+  exact ⟨ι, P, ⟨hP, h⟩, rfl⟩
+
 /-- Replacing the members of a family by conjugates does not change whether the group is hyperbolic
 relative to it. -/
 theorem isHyperbolicRelativeToFamily_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q i) :
@@ -330,7 +339,8 @@ theorem IsHyperbolic.isHyperbolicRelativeTo_empty [h : IsHyperbolic G] :
   · -- An element that fixes an edge stabilizes the finite set of its ends.
     have hfin : (e : Set G).Finite := by induction e with | _ a b => simp
     refine (stabilizer_finite ⟨_, e.out_fst_mem⟩ hfin).subset fun g hg ↦ ?_
-    exact mem_stabilizer_iff.2 ((Sym2.coe_map ..).symm.trans (congrArg _ hg))
+    rw [SetLike.mem_coe, mem_stabilizer_iff, ← image_smul, ← Sym2.coe_map]
+    exact congrArg _ hg
 
 /-- **An infinite group is hyperbolic relative to itself**, and a finite one is not. -/
 @[simp]

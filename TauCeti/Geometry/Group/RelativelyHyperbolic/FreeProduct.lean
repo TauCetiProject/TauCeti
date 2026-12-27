@@ -117,20 +117,25 @@ theorem isHyperbolicRelativeToFamily_coprod (M : Type u) (N : Type v) [Group M] 
     | true => inferInstanceAs (Infinite (ULift N))
   have h := (isHyperbolicRelativeToFamily_coprodI (Coprod.Factors M N)).map
     Coprod.equivCoprodI.symm
-  rw [← (finTwoEquiv.trans
-    (Equiv.subtypeUnivEquiv hinf).symm).isHyperbolicRelativeToFamily_comp_iff] at h
+  let e : Fin 2 ≃ {b // Infinite (Coprod.Factors M N b)} :=
+    finTwoEquiv.trans (Equiv.subtypeUnivEquiv hinf).symm
+  have he₀ : e 0 = ⟨false, hinf false⟩ := by simp [e, finTwoEquiv]
+  have he₁ : e 1 = ⟨true, hinf true⟩ := by simp [e, finTwoEquiv]
+  rw [← e.isHyperbolicRelativeToFamily_comp_iff] at h
   -- The isomorphism with the free product of the family matches the factors.
   have hfalse : (CoprodI.of (M := Coprod.Factors M N) (i := false)).range.map
-      Coprod.equivCoprodI.symm.toMonoidHom = (Coprod.inl : M →* Coprod M N).range :=
-    (MonoidHom.map_range _ _).trans <| (congrArg _ Coprod.equivCoprodI_symm_comp_of_false).trans
-      (MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective)
+      ((Coprod.equivCoprodI : Coprod M N ≃* _).symm : _ →* Coprod M N) =
+        (Coprod.inl : M →* Coprod M N).range := by
+    rw [MonoidHom.map_range, Coprod.equivCoprodI_symm_comp_of_false]
+    exact MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective
   have htrue : (CoprodI.of (M := Coprod.Factors M N) (i := true)).range.map
-      Coprod.equivCoprodI.symm.toMonoidHom = (Coprod.inr : N →* Coprod M N).range :=
-    (MonoidHom.map_range _ _).trans <| (congrArg _ Coprod.equivCoprodI_symm_comp_of_true).trans
-      (MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective)
+      ((Coprod.equivCoprodI : Coprod M N ≃* _).symm : _ →* Coprod M N) =
+        (Coprod.inr : N →* Coprod M N).range := by
+    rw [MonoidHom.map_range, Coprod.equivCoprodI_symm_comp_of_true]
+    exact MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective
   convert h using 1
-  funext i
-  fin_cases i
-  exacts [hfalse.symm, htrue.symm]
+  refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · rw [comp_apply, he₀, hfalse, Matrix.cons_val_zero]
+  · rw [comp_apply, he₁, htrue, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
 end Group

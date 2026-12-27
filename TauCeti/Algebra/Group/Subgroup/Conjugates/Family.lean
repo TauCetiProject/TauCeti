@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
 public import TauCeti.GroupTheory.Finiteness.Members
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Conjugates of a family of subgroups
@@ -25,6 +26,8 @@ different classes, that is, if they are pairwise non-conjugate.
 
 * `TauCeti.familyConjugates_congr`, `TauCeti.pairwiseNotConj_congr`: neither notion changes when
   the members of a family are replaced by conjugates.
+* `TauCeti.exists_pairwiseNotConj_and_familyConjugates_eq`: every set of subgroups that is closed
+  under conjugation is the set of conjugates of a pairwise non-conjugate family.
 * `MonoidHom.image_map_familyConjugates`: a surjective homomorphism maps the conjugates of a family
   to the conjugates of the image family.
 * `MulEquiv.pairwiseNotConj_map_iff`: an isomorphism preserves and reflects that a family is
@@ -37,6 +40,8 @@ public section
 
 open Function MulAction Set
 open scoped Pointwise
+
+universe u
 
 namespace TauCeti
 
@@ -140,6 +145,25 @@ theorem _root_.MulEquiv.pairwiseNotConj_map_iff (φ : G ≃* H) :
     PairwiseNotConj (fun i ↦ (P i).map (φ : G →* H)) ↔ PairwiseNotConj P := by
   simpa [comp_def, PairwiseNotConj] using φ.orbitRelQuotientSubgroupEquiv.comp_injective
     fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
+
+/-- A set of subgroups that is closed under conjugation is the set of conjugates of a pairwise
+non-conjugate family, which consists of one member of each conjugacy class in the set. -/
+theorem exists_pairwiseNotConj_and_familyConjugates_eq {G : Type u} [Group G]
+    {ℋ : Set (Subgroup G)} (h : ∀ (g : G) ⦃R : Subgroup G⦄, R ∈ ℋ → MulAut.conj g • R ∈ ℋ) :
+    ∃ (ι : Type u) (P : ι → Subgroup G), PairwiseNotConj P ∧ familyConjugates P = ℋ := by
+  -- Index by the conjugacy classes whose chosen representative is in the set.
+  let P (c : {c : orbitRel.Quotient (ConjAct G) (Subgroup G) // c.out ∈ ℋ}) := c.val.out
+  refine ⟨_, P, pairwiseNotConj_iff_injective_mk.2 fun c d hcd ↦ Subtype.ext ?_, ?_⟩
+  · simpa only [P, Quotient.out_eq'] using hcd
+  · ext R
+    refine mem_familyConjugates_iff.trans ⟨fun ⟨c, g, hg⟩ ↦ hg ▸ h g c.property, fun hR ↦ ?_⟩
+    -- The member `R` is a conjugate of the representative of its class.
+    obtain ⟨g, hg⟩ := TauCeti.MulAction.exists_smul_out_eq (G := ConjAct G) (y := R) rfl
+    obtain ⟨g, rfl⟩ := ConjAct.toConjAct.surjective g
+    rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul] at hg
+    refine ⟨⟨Quotient.mk'' R, ?_⟩, g, hg⟩
+    rw [eq_inv_smul_iff.2 hg, ← map_inv]
+    exact h g⁻¹ hR
 
 /-- The conjugates of the members of a family are finitely generated if and only if the members
 are. -/

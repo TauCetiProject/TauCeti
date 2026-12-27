@@ -140,8 +140,8 @@ theorem _root_.MulEquiv.peripheralSubgroups_eq_image_map (φ : G ≃* H) (e : Y 
     peripheralSubgroups H Z = Subgroup.map (φ : G →* H) '' peripheralSubgroups G Y := by
   ext Q
   obtain ⟨P, rfl⟩ := φ.mapSubgroup.surjective Q
-  exact (map_mem_peripheralSubgroups_iff φ e he).trans
-    (Subgroup.map_injective φ.injective).mem_set_image.symm
+  rw [MulEquiv.coe_mapSubgroup, map_mem_peripheralSubgroups_iff φ e he, MulEquiv.toMonoidHom_eq_coe,
+    (Subgroup.map_injective φ.injective).mem_set_image]
 
 /-- That the peripheral subgroups are finitely generated is invariant under homeomorphisms that are
 equivariant along an isomorphism of the acting groups. -/
