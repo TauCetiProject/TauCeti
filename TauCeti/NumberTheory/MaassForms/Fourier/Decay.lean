@@ -48,9 +48,10 @@ and a Maass cusp form by its coefficients.
   `TauCeti.MaassForms.IsMaassCuspForm.memLp`: a cusp form is bounded, and `Lᵖ` on the quotient.
 * `TauCeti.MaassForms.IsMaassCuspForm.exists_norm_fourierCoefficientAt_le`,
   `TauCeti.MaassForms.IsMaassCuspForm.exists_norm_fourierCoefficient_le`: the trivial bound.
-* `TauCeti.MaassForms.IsMaassForm.eq_of_fourierCoefficient_eq`,
-  `TauCeti.MaassForms.IsMaassCuspForm.eq_of_fourierCoefficient_eq`,
-  `TauCeti.MaassForms.injOn_fourierCoefficient`: the coefficients at `∞` determine the form.
+* `TauCeti.MaassForms.IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq`: the coefficients
+  and the constant term at `∞` determine a Maass form.
+* `TauCeti.MaassForms.IsMaassCuspForm.eq_of_fourierCoefficient_eq`,
+  `TauCeti.MaassForms.injOn_fourierCoefficient`: the coefficients at `∞` determine a cusp form.
 
 ## References
 
@@ -193,16 +194,10 @@ theorem IsMaassForm.isBigO_sub_constantTerm_atImInfty [NeZero N] (hf : IsMaassFo
       exact_mod_cast Int.one_le_abs (Int.cast_ne_zero.mp hn)
   simpa only [ite_eq_left hσ, mul_one] using h
 
-/-- An allowed frequency at an irregular cusp is at positive distance from the integers. -/
-private theorem abs_sub_round_pos_of_not_isRegularCusp (hσ : ¬IsRegularCusp χ σ)
-    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) : 0 < |ν - round ν| :=
-  abs_pos.mpr fun h ↦ hσ <| by
-    rw [isRegularCusp_iff, ← hν, exp_two_pi_mul_I_mul_ofReal_eq_one_iff]
-    exact ⟨round ν, sub_eq_zero.mp h⟩
-
 /-- **Decay of a Maass form at an irregular cusp**: if `e(ν) = cuspMultiplier χ σ ≠ 1`, then
 `f(σ(x + iy)) = O(e^{-2πδy/w})` as `y → ∞`, uniformly in `x`, where `δ = |ν - round ν| > 0` is the
-distance from `ν` to the nearest integer, and `w` is the width of the cusp. -/
+distance from `ν` to the nearest integer (`abs_sub_round_pos_of_not_isRegularCusp`), and `w` is the
+width of the cusp. -/
 theorem IsMaassForm.isBigO_atImInfty_of_not_isRegularCusp [NeZero N] (hf : IsMaassForm N χ lam f)
     (hσ : ¬IsRegularCusp χ σ) (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) :
     (fun z : ℍ ↦ f (σ • z))
@@ -259,8 +254,8 @@ every fundamental domain of `PΓ₀(N)`. -/
 theorem IsMaassCuspForm.memLp [NeZero N] (hf : IsMaassCuspForm N χ lam f) {F : Set ℍ}
     (hF : IsFundamentalDomain (gamma0PSL N) F) (p : ℝ≥0∞) : MemLp f p (volume.restrict F) := by
   obtain ⟨C, hC⟩ := hf.exists_norm_le
-  have : IsFiniteMeasure (volume.restrict F) :=
-    isFiniteMeasure_restrict.mpr (volume_ne_top_of_isFundamentalDomain_gamma0PSL hF)
+  have hΓ : (gamma0PSL N).IsCofinite := gamma0PSL_def N ▸ isCofinite_Gamma0 N
+  have : IsFiniteMeasure (volume.restrict F) := isFiniteMeasure_restrict.mpr (hΓ.volume_ne_top hF)
   exact .of_bound hf.continuous.aestronglyMeasurable C (.of_forall hC)
 
 /-! ### The trivial bound for the coefficients -/
@@ -317,7 +312,7 @@ theorem IsMaassCuspForm.exists_norm_fourierCoefficient_le [NeZero N]
 
 /-- **A Maass form is determined by its Fourier coefficients and its constant term at `∞`**, among
 the Maass forms of the same eigenvalue, of any level and nebentypus. -/
-theorem IsMaassForm.eq_of_fourierCoefficient_eq [NeZero N] {M : ℕ} [NeZero M]
+theorem IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq [NeZero N] {M : ℕ} [NeZero M]
     {χ' : DirichletCharacter ℂ M} (hf : IsMaassForm N χ lam f) (hg : IsMaassForm M χ' lam g)
     (h : fourierCoefficient f = fourierCoefficient g)
     (h₀ : ∀ y : ℝ, 0 < y → constantTerm N 1 f y = constantTerm M 1 g y) : f = g := by
@@ -332,7 +327,7 @@ forms of the same eigenvalue, of any level and nebentypus. -/
 theorem IsMaassCuspForm.eq_of_fourierCoefficient_eq [NeZero N] {M : ℕ} [NeZero M]
     {χ' : DirichletCharacter ℂ M} (hf : IsMaassCuspForm N χ lam f) (hg : IsMaassCuspForm M χ' lam g)
     (h : fourierCoefficient f = fourierCoefficient g) : f = g :=
-  hf.toIsMaassForm.eq_of_fourierCoefficient_eq hg.toIsMaassForm h fun y hy ↦ by
+  hf.toIsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq hg.toIsMaassForm h fun y hy ↦ by
     rw [hf.constantTerm_eq_zero (isRegularCusp_one_right χ) hy,
       hg.constantTerm_eq_zero (isRegularCusp_one_right χ') hy]
 
