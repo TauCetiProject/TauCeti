@@ -105,9 +105,7 @@ private theorem IsCombinatorialManifold.link_sphere_or_bot_of_notMem
     (∃ d, IsCombinatorialSphere (link L s) d) ∨ link L s = ⊥ := by
   by_cases hc : s.card ≤ n
   · exact Or.inl ⟨_, (hL.notMem_manifoldBoundary_iff hs hc).mp hb⟩
-  · refine Or.inr ((hL.link_eq_bot_iff hs).mpr ?_)
-    have := hL.isPure.card_le hs
-    omega
+  · exact Or.inr (Classical.byContradiction fun hne ↦ hc (hL.card_le_of_link_ne_bot hne))
 
 /-- The link of any finset in a combinatorial sphere is a combinatorial sphere or void. -/
 private theorem IsCombinatorialSphere.link_sphere_or_bot (hK : IsCombinatorialSphere K m)
@@ -163,14 +161,11 @@ theorem IsCombinatorialBall.manifoldBoundary_join_sphere (hL : IsCombinatorialBa
 boundary `K`, tagged into the base vertices. -/
 theorem IsCombinatorialSphere.manifoldBoundary_cone (hK : IsCombinatorialSphere K m) :
     manifoldBoundary (cone K) = K.map Sum.inl := by
-  have huniv : (Finset.univ : Finset PUnit) = {PUnit.unit} := by
-    ext x
-    simp
   rw [cone_eq_join, ← simplex_univ, ← map_join_swap,
     ← map_manifoldBoundary _ Sum.swap_injective,
     (isCombinatorialBall_simplex (V := Finset.univ) (n := 0) (by simp)).manifoldBoundary_join_sphere
       hK,
-    manifoldBoundary_simplex, huniv, simplexBoundary_singleton, bot_join, map_map]
+    manifoldBoundary_simplex, Fintype.univ_punit, simplexBoundary_singleton, bot_join, map_map]
   rfl
 
 /-- Joining the boundary of the left ball with the right ball gives boundary faces of the join. -/
