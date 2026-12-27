@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.KasparovCycle.OperatorHomotopy
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.InteriorTensor
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Graded
+public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Unit
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Unitary
 
 /-!

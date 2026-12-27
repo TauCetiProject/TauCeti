@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
 public import TauCeti.Analysis.CStarAlgebra.Module.Graded
 
@@ -44,7 +45,7 @@ the left. The cycles for `KK(A, B)` live on right Hilbert `B`-modules, which are
 * `TauCeti.KasparovCycle.opposite`: the cycle `(Eᵒᵖ, φ ∘ α, -F)` with the opposite grading.
 * `TauCeti.KasparovCycle.perturb`: perturbation of `F` by an odd operator that is module-compact
   after multiplication by the representation, and `TauCeti.KasparovCycle.selfAdjointPart`: the
-  cycle with the self-adjoint operator `(F + F*) / 2`.
+  cycle with the self-adjoint operator `ℜ F = (F + F*) / 2`.
 * `TauCeti.KasparovCycle.comap`: restriction along a graded `⋆`-homomorphism into `A`.
 * `TauCeti.KasparovCycle.map` and `TauCeti.KasparovCycle.IsUnitarilyEquivalent`: transport along
   a module unitary, and unitary equivalence of cycles on possibly different modules, with the
@@ -58,6 +59,7 @@ the left. The cycles for `KK(A, B)` live on right Hilbert `B`-modules, which are
 public section
 
 open CStarModule
+open scoped ComplexStarModule
 
 namespace TauCeti
 
@@ -382,16 +384,27 @@ theorem op_perturb : (P.perturb K hK hKr hKl).op = P.op + K := (rfl)
 
 end Perturb
 
-/-- The cycle with the operator `(F + F*) / 2`, a perturbation of `F` by `(F* - F) / 2`. -/
+/-- The perturbation `ℜ F - F` as a complex multiple of `F - F*`. -/
+private theorem realPart_op_sub_op :
+    (ℜ P.op : AdjointableMap B E E) - P.op = (-2⁻¹ : ℂ) • (P.op - star P.op) := by
+  rw [realPart_apply_coe, ← Complex.coe_smul]
+  push_cast
+  module
+
+/-- The cycle with the operator `ℜ F = (F + F*) / 2`, a perturbation of `F` by
+`ℜ F - F = (F* - F) / 2`. -/
 noncomputable def selfAdjointPart : KasparovCycle α β E :=
-  P.perturb ((2 : ℂ)⁻¹ • (star P.op - P.op))
-    (Submodule.smul_mem _ _ (sub_mem (StarGrading.star_mem_odd P.op_mem_odd) P.op_mem_odd))
+  P.perturb ((ℜ P.op : AdjointableMap B E E) - P.op)
+    (by
+      rw [realPart_op_sub_op]
+      exact Submodule.smul_mem _ _
+        (sub_mem P.op_mem_odd (StarGrading.star_mem_odd P.op_mem_odd)))
     (fun a ↦ by
-      rw [smul_mul_assoc, ← neg_sub P.op, neg_mul]
-      exact Submodule.smul_mem _ _ (neg_mem (P.op_sub_star_mul_rep_mem a)))
+      rw [realPart_op_sub_op, smul_mul_assoc]
+      exact Submodule.smul_mem _ _ (P.op_sub_star_mul_rep_mem a))
     (fun a ↦ by
-      rw [mul_smul_comm, ← neg_sub P.op, mul_neg]
-      exact Submodule.smul_mem _ _ (neg_mem (P.rep_mul_op_sub_star_mem a)))
+      rw [realPart_op_sub_op, mul_smul_comm]
+      exact Submodule.smul_mem _ _ (P.rep_mul_op_sub_star_mem a))
 
 @[simp]
 theorem grading_selfAdjointPart : P.selfAdjointPart.grading = P.grading := (rfl)
@@ -400,9 +413,8 @@ theorem grading_selfAdjointPart : P.selfAdjointPart.grading = P.grading := (rfl)
 theorem rep_selfAdjointPart : P.selfAdjointPart.rep = P.rep := (rfl)
 
 @[simp]
-theorem op_selfAdjointPart : P.selfAdjointPart.op = (2 : ℂ)⁻¹ • (P.op + star P.op) := by
-  rw [selfAdjointPart, op_perturb]
-  module
+theorem op_selfAdjointPart : P.selfAdjointPart.op = (ℜ P.op : AdjointableMap B E E) := by
+  rw [selfAdjointPart, op_perturb, add_sub_cancel]
 
 /-- `selfAdjointPart` is a perturbation of the cycle. -/
 theorem exists_selfAdjointPart_eq_perturb :
@@ -410,9 +422,8 @@ theorem exists_selfAdjointPart_eq_perturb :
   ⟨_, _, _, _, rfl⟩
 
 /-- The operator of `selfAdjointPart` is self-adjoint. -/
-theorem isSelfAdjoint_op_selfAdjointPart : IsSelfAdjoint P.selfAdjointPart.op := by
-  rw [op_selfAdjointPart, IsSelfAdjoint, star_smul, star_add, star_star, add_comm]
-  simp
+theorem isSelfAdjoint_op_selfAdjointPart : IsSelfAdjoint P.selfAdjointPart.op :=
+  P.op_selfAdjointPart ▸ (ℜ P.op).property
 
 /-! ### Restriction along a graded homomorphism -/
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod.Map
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
-public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Unit
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Lift
 
 /-!
