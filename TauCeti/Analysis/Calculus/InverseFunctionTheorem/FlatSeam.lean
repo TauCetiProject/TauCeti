@@ -127,39 +127,6 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
 
 /-! ### Immersion normal form at a flat seam -/
 
-/-- A map sending the seam `ρ = 0` near `x₀` into the seam `σ = 0` has a transverse derivative
-proportional to `ρ`: `σ (Df w) = σ (Df v) ρ w`, where `ρ v = 1`. -/
-private theorem apply_fderiv_eq_mul_of_flatSeam {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x₀ : E}
-    (hv : ρ v = 1) {s : Set E} (hs : s ∈ 𝓝 x₀) (hρ₀ : ρ x₀ = 0) {f : E → F} {D : E →L[ℝ] F}
-    (hf : HasFDerivAt f D x₀) (hseam : ∀ x ∈ s, ρ x = 0 → σ (f x) = 0) (w : E) :
-    σ (D w) = σ (D v) * ρ w := by
-  -- Along the seam direction `w' = w - ρ w • v`, the function `t ↦ σ (f (x₀ + t w'))` vanishes
-  -- near `0`, so its derivative `σ (D w')` there vanishes.
-  set w' := w - ρ w • v
-  have hw' : ρ w' = 0 := by simp [w', hv]
-  have hline : HasDerivAt (fun t : ℝ ↦ x₀ + t • w') w' 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w').const_add x₀
-  have hd : HasDerivAt (fun t : ℝ ↦ σ (f (x₀ + t • w'))) (σ (D w')) 0 :=
-    σ.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hf.comp_hasDerivAt_of_eq (0 : ℝ) hline (by simp))
-  have hzero : (fun t : ℝ ↦ σ (f (x₀ + t • w'))) =ᶠ[𝓝 0] fun _ ↦ 0 := by
-    filter_upwards [hline.continuousAt.preimage_mem_nhds (by simpa using hs)] with t ht
-    exact hseam _ ht (by simp [hρ₀, hw'])
-  have h0 : σ (D w') = 0 :=
-    hd.unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hzero)
-  have hw : w = w' + ρ w • v := by simp [w']
-  rw [hw, map_add, map_add, h0, map_smul, map_smul, smul_eq_mul, map_add, map_smul, hw', hv]
-  ring
-
-/-- If `σ (D v) ≠ 0`, the range of `D` and the hyperplane `ker σ` together span the space. -/
-private theorem codisjoint_ker_range_of_apply_ne_zero {σ : F →L[ℝ] ℝ} {D : E →L[ℝ] F} {v : E}
-    (hv : σ (D v) ≠ 0) : Codisjoint σ.ker D.range := by
-  rw [codisjoint_iff, Submodule.eq_top_iff']
-  intro y
-  refine Submodule.mem_sup.2 ⟨y - (σ y / σ (D v)) • D v, ?_, (σ y / σ (D v)) • D v,
-    ⟨(σ y / σ (D v)) • v, by simp⟩, by simp⟩
-  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_smul, smul_eq_mul,
-    div_mul_cancel₀ _ hv, sub_self]
-
 /-- **Immersion normal form at a flat seam.** Let `f : E → F` be `Cⁿ`, `n ≥ 1`, on an open set
 `s`, into a finite-dimensional space, and send the seam `ρ = 0` in `s` into the seam `σ = 0`.
 At a seam point `x₀` where `Df` is injective with positive transverse derivative `σ (Df v)`,
@@ -179,9 +146,14 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
   set D := fderiv ℝ f x₀
   have hfd : HasFDerivAt f D x₀ :=
     ((hf.differentiableOn hn').differentiableAt (hs.mem_nhds hx₀)).hasFDerivAt
-  have hD := apply_fderiv_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hfd hseam
+  have hD := hfd.apply_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hseam
   -- A complement `C` of the range of `D` inside the hyperplane `ker σ`.
-  obtain ⟨C, hCK, hC⟩ := (codisjoint_ker_range_of_apply_ne_zero hpos.ne').exists_isCompl
+  have hcod : Codisjoint σ.ker D.range := by
+    rw [codisjoint_iff, eq_top_iff,
+      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[ℝ] ℝ) hpos.ne', sup_comm]
+    exact sup_le_sup_left
+      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
+  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
   have hσC (c : C) : σ c = 0 := LinearMap.mem_ker.1 (hCK c.property)
   let L := D.coprodSubtypeLEquivOfIsCompl hC.symm
     (LinearMap.ker_eq_bot (f := (D : E →ₗ[ℝ] F)).2 hinj)
@@ -194,7 +166,7 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
   have hΨd : HasFDerivAt Ψ (L : E × C →L[ℝ] F) (x₀, 0) := by
     convert (hfd.comp (x₀, (0 : C)) hasFDerivAt_fst).add
       (C.subtypeL.hasFDerivAt.comp (x₀, (0 : C)) hasFDerivAt_snd) using 1
-    · rfl
+    · exact funext fun p ↦ by simp [Ψ]
     · exact ContinuousLinearMap.ext fun p ↦ by simp [hL]
   obtain ⟨e, -, -, -, -, -, he, hxe, hes, -, hsymm, hside, -, -, -⟩ :=
     exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam (l := (⊤ : Filter Unit))
@@ -207,11 +179,13 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
       ⟨L, hΨd.fderiv.symm⟩ (by simpa [hΨd.fderiv, hL] using hpos)
   -- The chart is the inverse of `Ψ` followed by `L`, which reads the side `0 ≤ ρ` as `0 ≤ σ`.
   refine ⟨C, L, e.symm.transHomeomorph L.toHomeomorph, fun y hy ↦ ?_, ?_, ?_, ?_⟩
-  · have hy' : y ∈ e.target := hy
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-      ContinuousLinearEquiv.coe_toHomeomorph, mem_ofPred_eq, hL, map_add, hσC, add_zero, hD,
-      ← hside.symm_apply_mem_iff hy']
-    exact mul_nonneg_iff_of_pos_left hpos
+  · have hy' : y ∈ e.target := by
+      rwa [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.symm_source] at hy
+    simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, mem_ofPred_eq, hL, map_add, hσC, add_zero]
+    -- `hD` is not a `simp` lemma: its right-hand side contains an instance of its left-hand side.
+    rw [hD, mul_nonneg_iff_of_pos_left hpos]
+    simpa using hside.symm_apply_mem_iff hy'
   · exact L.contDiff.comp_contDiffOn hsymm
   · rw [OpenPartialHomeomorph.transHomeomorph_symm_apply,
       OpenPartialHomeomorph.transHomeomorph_target, OpenPartialHomeomorph.symm_symm,
@@ -221,7 +195,7 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
     filter_upwards [hcont.continuousAt.preimage_mem_nhds (e.open_source.mem_nhds hxe)] with x hx
     have hfx : e (x, 0) = f x := by simp [he, Ψ]
     refine ⟨hfx ▸ e.map_source hx, ?_⟩
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, ← hfx, e.left_inv hx]
-    rfl
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, ← hfx, e.left_inv hx,
+      ContinuousLinearEquiv.coe_toHomeomorph]
 
 end TauCeti
