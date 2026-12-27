@@ -96,7 +96,8 @@ theorem natCast_natCard_orbitRelQuotient_markoffHurwitzNonzeroRotation_eq_sum (h
         ↥(markoffHurwitzSet 3 c 0 \ {0})) : ℚ) =
       ∑ a : K, ((markoffHurwitzConic c 0 i a).ncard : ℚ) / traceOrder (c * a) := by
   classical
-  rw [natCast_natCard_orbitRelQuotient_zpowers_eq_sum_inv]
+  rw [natCast_natCard_orbitRelQuotient_zpowers_eq_sum_inv (X := ↥(markoffHurwitzSet 3 c 0 \ {0}))
+    (K := ℚ) (markoffHurwitzNonzeroRotation c 0 i)]
   -- Every point of the slice `x i = a` has period `traceOrder (c * a)`.
   have hper (x : ↥(markoffHurwitzSet 3 c 0 \ {0})) :
       minimalPeriod (markoffHurwitzNonzeroRotation c 0 i • ·) x =
@@ -304,13 +305,6 @@ private theorem natCast_ncard_markoffHurwitzConic_zero (hK : ringChar K ≠ 2) (
   rw [ncard_markoffHurwitzConic_of_zero_or_sq_eq_four hK (.inl rfl), Nat.card_eq_fintype_card]
   split_ifs <;> simp_all [Nat.cast_sub Fintype.card_pos]
 
-omit [DecidableEq K] in
-/-- The trace `0` is split, `X² + 1` having a root, exactly when `q ≢ 3 (mod 4)`. -/
-private theorem exists_root_zero_iff :
-    (∃ μ : K, μ ^ 2 - 0 * μ + 1 = 0) ↔ Fintype.card K % 4 ≠ 3 := by
-  rw [← FiniteField.isSquare_neg_one_iff, isSquare_iff_exists_sq]
-  refine exists_congr fun μ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> linear_combination -h
-
 omit [Fintype K] in
 /-- A sum over traces of slice sizes divided by trace orders, when every slice over a nonzero trace
 in `S` has `m` points: the slice over `t = 0`, of period `4`, only contributes a correction. -/
@@ -340,8 +334,8 @@ private theorem sum_ncard_div_traceOrder_split (hK : ringChar K ≠ 2) {c : K} (
     sum_inv_traceOrder_split hK]
   · have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
         Fintype.card K % 4 ≠ 3 := by
-      rw [mem_filter, ← exists_root_zero_iff]
-      simp [h4.symm]
+      rw [mem_filter, ← FiniteField.isSquare_neg_one_iff, isSquare_iff_exists_sq]
+      simp [h4.symm, eq_comm (a := (-1 : K)), eq_neg_iff_add_eq_zero]
     rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK]
     by_cases h : Fintype.card K % 4 = 3
     · rw [ite_eq_right (fun h' ↦ h0.1 h' h), ite_eq_left h]
@@ -365,8 +359,9 @@ private theorem sum_ncard_div_traceOrder_nonsplit (hK : ringChar K ≠ 2) {c : K
     sum_inv_traceOrder_nonsplit hK]
   · have h0 : (0 : K) ∈ ({t | t ^ 2 ≠ 4 ∧ ¬∃ μ : K, μ ^ 2 - t * μ + 1 = 0} : Finset K) ↔
         Fintype.card K % 4 = 3 := by
-      rw [mem_filter, exists_root_zero_iff]
-      simp [h4.symm]
+      rw [mem_filter, ← not_ne_iff (a := Fintype.card K % 4), ← FiniteField.isSquare_neg_one_iff,
+        isSquare_iff_exists_sq]
+      simp [h4.symm, eq_comm (a := (-1 : K)), eq_neg_iff_add_eq_zero]
     rw [mul_zero, natCast_ncard_markoffHurwitzConic_zero hK]
     by_cases h : Fintype.card K % 4 = 3
     · rw [ite_eq_left (h0.2 h), ite_eq_left h, ite_eq_left h]

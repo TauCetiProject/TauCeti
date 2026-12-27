@@ -229,17 +229,24 @@ theorem natCast_natCard_orbitRelQuotient_eq_sum_inv {G X K : Type*} [Group G] [M
 
 /-- **Counting the cycles of a cyclic action.** The number of orbits of `Subgroup.zpowers a` on a
 finite type is the sum over the points `x` of `1 / p(x)`, where `p(x)` is the minimal period of
-`x` under `a • ·`. -/
+`x` under `a • ·`, provided these periods are nonzero in `K`. In characteristic zero the default
+proof of `hperiod` applies. -/
 @[to_additive (dont_translate := K)
   AddAction.natCast_natCard_orbitRelQuotient_zmultiples_eq_sum_inv
   /-- **Counting the cycles of a cyclic additive action.** The number of orbits of
   `AddSubgroup.zmultiples a` on a finite type is the sum over the points `x` of `1 / p(x)`, where
-  `p(x)` is the minimal period of `x` under `a +ᵥ ·`. -/]
+  `p(x)` is the minimal period of `x` under `a +ᵥ ·`, provided these periods are nonzero in `K`.
+  In characteristic zero, `hperiod` is automatic. -/]
 theorem natCast_natCard_orbitRelQuotient_zpowers_eq_sum_inv {G X K : Type*} [Group G]
-    [MulAction G X] [Fintype X] [DivisionSemiring K] [CharZero K] (a : G) :
+    [MulAction G X] [Fintype X] [DivisionSemiring K] (a : G)
+    (hperiod : ∀ x : X, (Function.minimalPeriod (a • ·) x : K) ≠ 0 := by
+      intro x
+      exact Nat.cast_ne_zero.2 (Function.minimalPeriod_pos_of_mem_periodicPts
+        (Function.Injective.mem_periodicPts (fun _ _ h ↦ by simpa using h) x)).ne') :
     (Nat.card (orbitRel.Quotient (Subgroup.zpowers a) X) : K) =
       ∑ x : X, (Function.minimalPeriod (a • ·) x : K)⁻¹ := by
-  rw [natCast_natCard_orbitRelQuotient_eq_sum_inv (G := Subgroup.zpowers a) (X := X) (K := K)]
+  rw [natCast_natCard_orbitRelQuotient_eq_sum_inv (G := Subgroup.zpowers a) (X := X) (K := K)
+    fun x ↦ by rw [natCard_orbit_zpowers]; exact hperiod x]
   simp only [natCard_orbit_zpowers]
 
 section OrbitFiniteness
