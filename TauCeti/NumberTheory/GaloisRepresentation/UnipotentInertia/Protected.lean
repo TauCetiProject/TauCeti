@@ -369,7 +369,7 @@ omit [CharP k p] in
 include hP in
 /-- Let `P` be a matrix over `Λ` whose reduction conjugates `ρbar` to the inflation of `ρ'`. Then
 the reduction of the image of `P` in `GL₂(A)` does so too. -/
-theorem comp_toIwasawaGroup_apply_eq_conj (A : CompleteLocalAlg Λ k)
+theorem _root_.TauCeti.Deformation.comp_toIwasawaGroup_apply_eq_conj (A : CompleteLocalAlg Λ k)
     (g : Field.absoluteGaloisGroup K) :
     (ρ'.comp (toIwasawaGroup hσ τ hτ : Field.absoluteGaloisGroup K →* IwasawaGroup K)) g =
       GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)
