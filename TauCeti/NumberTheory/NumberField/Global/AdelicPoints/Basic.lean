@@ -657,6 +657,14 @@ theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal
   (ContinuousMulEquiv.symm_apply_eq _).2
     (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
 
+/-- The inverse of the change of the ring of integers is natural in the group. -/
+theorem mapDomain_finiteAdelicPointsExtensionContinuousMulEquiv_symm {H' : Type*} [Semiring H']
+    [Bialgebra K H'] (f : H' →ₐc[K] H) (x : FiniteAdelicPoints B K H) :
+    BialgHom.mapDomain f ((finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm x) =
+      (finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).symm (BialgHom.mapDomain f x) := by
+  ext c
+  simp
+
 end ChangeOfIntegers
 
 end AdelicPoints
