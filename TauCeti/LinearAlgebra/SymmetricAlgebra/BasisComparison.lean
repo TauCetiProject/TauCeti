@@ -67,7 +67,7 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   multiset of basis indices is the product of the corresponding generators.
 * `TauCeti.SymmetricAlgebra.instModuleFreeHomogeneousSubmodule`,
   `TauCeti.SymmetricAlgebra.instModuleFiniteHomogeneousSubmodule`: the homogeneous components of
-  the symmetric algebra of a finite free module are finite free.
+  the symmetric algebra of a free module are free, and those of a finite module are finite.
 * `TauCeti.SymmetricAlgebra.finrank_homogeneousSubmodule`: the rank of its degree-`n` component
   is `(Module.finrank R M).multichoose n`.
 -/
@@ -375,11 +375,11 @@ instance instModuleFreeHomogeneousSubmodule [Module.Free R M] (n : ℕ) :
     Module.Free R (homogeneousSubmodule R M n) :=
   .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
 
-/-- Each homogeneous component of the symmetric algebra of a finite free module is finite: its
-monomial basis is indexed by the degree-`n` multisets of a finite basis. -/
-instance instModuleFiniteHomogeneousSubmodule [Module.Free R M] [Module.Finite R M] (n : ℕ) :
+/-- Each homogeneous component of the symmetric algebra of a finite module is finite: it is a power
+of the finitely generated submodule of the generators. -/
+instance instModuleFiniteHomogeneousSubmodule [Module.Finite R M] (n : ℕ) :
     Module.Finite R (homogeneousSubmodule R M n) :=
-  .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
+  .of_fg ((Submodule.FG.of_finite (N := LinearMap.range (_root_.SymmetricAlgebra.ι R M))).pow n)
 
 variable [StrongRankCondition R] [Module.Free R M] [Module.Finite R M]
 

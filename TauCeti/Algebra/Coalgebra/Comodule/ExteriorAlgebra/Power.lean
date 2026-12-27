@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior powers as comodules
@@ -17,10 +19,10 @@ comodules in their own right. The grading splits their inclusions into the exter
 algebra, so no flatness assumption on the bialgebra is needed. Mathlib's finite-generation
 instance makes these finite comodules whenever the original module is finite.
 
-The inclusion and maps induced by comodule morphisms are equivariant. The wedge formula
-for the point action describes this finite representation inside the scalar extension of
-the exterior algebra. It is the homogeneous representation used to replace a subspace
-stabilizer by the stabilizer of its top exterior line.
+The inclusion, the exterior multiplication and maps induced by comodule morphisms are
+equivariant. The wedge formula for the point action describes this finite representation inside
+the scalar extension of the exterior algebra. It is the homogeneous representation used to
+replace a subspace stabilizer by the stabilizer of its top exterior line.
 
 ## References
 
@@ -65,6 +67,14 @@ theorem subtype_rTensor_exteriorPowerCoact (n : ℕ) (x : ⋀[R]^n M) :
     (⋀[R]^n M).subtype.rTensor H (exteriorPowerCoact R H M n x) =
       exteriorAlgebraCoact R H M x := by
   exact LinearMap.codRestrictOfInjective_comp_apply _ _ _ _ x
+
+/-- The coaction on the zeroth exterior power is trivial. -/
+theorem exteriorPowerCoact_zero (x : ⋀[R]^0 M) : exteriorPowerCoact R H M 0 x = x ⊗ₜ 1 := by
+  apply DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H 0
+  obtain ⟨r, hr⟩ := Submodule.mem_one.mp
+    ((pow_zero (LinearMap.range (ExteriorAlgebra.ι (M := M) R))).le x.property)
+  simp [← hr, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
+    TensorProduct.smul_tmul']
 
 variable (R H M) in
 /-- The `n`th exterior power of a comodule. This is not a global instance: select it
@@ -153,6 +163,46 @@ theorem exteriorPowerSubtype_comp_exteriorPowerMap (n : ℕ) (f : Hom R H M N) :
   simpa only [comp_toLinearMap, exteriorPowerSubtype_toLinearMap,
     exteriorPowerMap_toLinearMap, exteriorAlgebraMap_toLinearMap] using
     _root_.exteriorPower.subtype_comp_map_eq f.toLinearMap
+
+section Wedge
+
+attribute [local instance] tensor
+
+variable (R H M) in
+/-- Exterior multiplication `M ⊗ ⋀ⁿ M → ⋀ⁿ⁺¹ M`, `m ⊗ x ↦ m ∧ x`, as a comodule morphism. -/
+noncomputable def exteriorPowerWedge (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (⋀[R]^(n + 1) M) where
+  toLinearMap := TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)
+  map_coact := by
+    refine TensorProduct.ext' fun m x ↦
+      DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H (n + 1) ?_
+    have key (p : M ⊗[R] H) (q : ⋀[R]^n M ⊗[R] H) :
+        (⋀[R]^(n + 1) M).subtype.rTensor H
+          ((TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)).rTensor H
+            (tensorCombine (p ⊗ₜ q))) =
+          (ExteriorAlgebra.ι R).rTensor H p * (⋀[R]^n M).subtype.rTensor H q := by
+      induction p using TensorProduct.inductionOn with
+      | add p p' hp hp' => simp only [TensorProduct.add_tmul, map_add, add_mul, hp, hp']
+      | tmul m h =>
+        induction q using TensorProduct.inductionOn with
+        | add q q' hq hq' => simp only [TensorProduct.tmul_add, map_add, mul_add, hq, hq']
+        | tmul x h' => simp
+    have h := key (coact m) (coact x)
+    simp only [LinearMap.comp_apply, tensor_coact, tensorCoact_tmul, ← LinearMap.rTensor_def,
+      exteriorPower_coact, TensorProduct.lift.tmul, subtype_rTensor_exteriorPowerCoact] at h ⊢
+    rw [h]
+    simp
+
+@[simp]
+theorem exteriorPowerWedge_toLinearMap (n : ℕ) : (exteriorPowerWedge R H M n).toLinearMap =
+    TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n) :=
+  (rfl)
+
+@[simp]
+theorem exteriorPowerWedge_tmul (n : ℕ) (m : M) (x : ⋀[R]^n M) :
+    exteriorPowerWedge R H M n (m ⊗ₜ x) = ExteriorAlgebra.wedgeLeft m n x := by
+  simp [exteriorPowerWedge, ← Hom.coe_toLinearMap]
+
+end Wedge
 
 end Hom
 
