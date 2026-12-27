@@ -10,7 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Character
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Seminormal
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
-import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
+import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.OneRow
 import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 
 /-!
