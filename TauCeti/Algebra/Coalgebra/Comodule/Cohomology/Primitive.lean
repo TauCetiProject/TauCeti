@@ -130,20 +130,6 @@ theorem _root_.BialgHom.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestri
   obtain ⟨a, rfl⟩ := (TensorProduct.lid R H).symm.surjective x
   simp [cochainsRestrict_succ, cochainsRestrict_zero]
 
-/-- Inflation along an injective bialgebra map is injective on first cohomology
-with trivial scalar coefficients. -/
-theorem _root_.BialgHom.cohomologyRestrict_one_injective (φ : H →ₐc[R] K)
-    (h : ∀ r : R, coact (R := R) (C := H) r = r ⊗ₜ[R] (1 : H))
-    (hφ : Function.Injective φ) :
-    letI := Corestrict (M := R) φ.toCoalgHom
-    Function.Injective (cohomologyRestrict R φ 1).hom := by
-  intro x y he
-  apply (cohomologyOneEquivPrimitiveElements h).injective
-  apply Subtype.ext
-  apply hφ
-  rw [← φ.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict h,
-    ← φ.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict h, he]
-
 end Restriction
 
 section AdditiveCharacter
@@ -169,7 +155,7 @@ theorem cohomologyOneEquivAdditiveCharacter_apply_ι (z : cohomology R H R 1) (r
 
 /-- Recover the primitive of a character by evaluating on the coordinate. -/
 @[simp]
-theorem coe_cohomologyOneEquivPrimitiveElements_additiveCharacter_symm
+theorem coe_cohomologyOneEquivPrimitiveElements_cohomologyOneEquivAdditiveCharacter_symm
     (f : SymmetricAlgebra R R →ₐc[R] H) :
     (cohomologyOneEquivPrimitiveElements h
       ((cohomologyOneEquivAdditiveCharacter h).symm f) : H) = f (SymmetricAlgebra.ι R R 1) := by
