@@ -11,17 +11,19 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.Adjunction.Triangle
 import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Homotopy
+import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.IdVertex
 
 /-!
 # Left adjoints of inclusions of full subcategories
 
-Let `A` be a full subcategory of a quasicategory `C`. If every comma quasicategory `A ×_C C_{c/}`,
-for `c` a vertex of `C`, has an initial vertex, then the inclusion `ι : A ⟶ C` has a left adjoint.
-The left adjoint is a right Kan extension of the identity of `A` along `ι`.
+Let `A` be a full subcategory of a quasicategory `C`. If the comma quasicategory `A ×_C C_{c/}` has
+an initial vertex for every vertex `c` of `C` outside `A`, then the inclusion `ι : A ⟶ C` has a left
+adjoint. The left adjoint is a right Kan extension of the identity of `A` along `ι`. For a vertex
+`c` of `A`, the identity of `c` is an initial vertex of `A ×_C C_{c/}`.
 
 ## Main results
 
-* `SSet.QCat.exists_adjunction_fullEnhancedSubcategory_ι`: under the hypothesis above on all comma
+* `SSet.QCat.exists_adjunction_fullEnhancedSubcategory_ι`: under the hypothesis above on the comma
   quasicategories, `ι` has a left adjoint `L` with `ι ≫ L = 𝟙 A`.
 
 ## References
@@ -52,15 +54,22 @@ private lemma homotopyClass₂_comp_eq_of_h_eq {X Y : QCat.{u}} {f g : X ⟶ Y} 
   rw [homotopyClass₂_eq_id J hJ, Category.comp_id]
 
 /-- **Left adjoints of inclusions of full subcategories.** Let `P` be a predicate on the vertices of
-a quasicategory `C` and `ι : A ⟶ C` the inclusion of the full subcategory on it. If for every vertex
-`c` of `C` the comma quasicategory `A ×_C C_{c/}` has an initial vertex, then `ι` has a left adjoint
-`L`, and `L` can be chosen with `ι ≫ L = 𝟙 A`. -/
+a quasicategory `C` and `ι : A ⟶ C` the inclusion of the full subcategory on it. If the comma
+quasicategory `A ×_C C_{c/}` has an initial vertex for every vertex `c` of `C` which does not
+satisfy `P`, then `ι` has a left adjoint `L`, and `L` can be chosen with `ι ≫ L = 𝟙 A`. -/
 theorem exists_adjunction_fullEnhancedSubcategory_ι {C : QCat.{u}} {P : C.obj _⦋0⦌ → Prop}
-    (h : ∀ c, ∃ z, (comma (C.obj.fullEnhancedSubcategory P).ι c).IsInitialVertex z) :
+    (h : ∀ c, ¬ P c → ∃ z, (comma (C.obj.fullEnhancedSubcategory P).ι c).IsInitialVertex z) :
     ∃ (L : C ⟶ ⟨(C.obj.fullEnhancedSubcategory P : SSet), inferInstance⟩)
       (_ : Bicategory.Adjunction L (ObjectProperty.homMk (C.obj.fullEnhancedSubcategory P).ι)),
       (C.obj.fullEnhancedSubcategory P).ι ≫ L.hom = 𝟙 _ := by
   let S := C.obj.fullEnhancedSubcategory P
+  replace h (c) : ∃ z, (comma S.ι c).IsInitialVertex z := by
+    by_cases hc : P c
+    · -- For a vertex `c` of the full subcategory, the identity of `c` is an initial vertex.
+      exact ⟨_, comma.isInitialVertex_idVertex S.ι
+        ⟨c, (mem_fullEnhancedSubcategory_obj_zero_iff P c).2 hc⟩
+        (comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι P _)⟩
+    · exact h c hc
   obtain ⟨L, hL, hlim⟩ := exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι
     (F := 𝟙 (S : SSet)) fun c _ ↦ (h c).choose_spec.exists_isLimit _
   -- The right Kan extension `L` of the identity is absolute.

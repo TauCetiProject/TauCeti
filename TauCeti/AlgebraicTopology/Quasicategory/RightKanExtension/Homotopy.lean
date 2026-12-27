@@ -53,17 +53,15 @@ theorem exists_homotopy_whiskerRight_ι_eq {S : B.Subcomplex}
         boundary.ι 1 ≫ t = yonedaEquiv.symm ((ihomObj₀Equiv B D).symm G) :=
     ⟨_, boundary.ι_zero_comp_descOne _ _, boundary.ι_one_comp_descOne _ _⟩
   have w : t ≫ (pre S.ι).app D = ∂Δ[1].ι ≫ yonedaEquiv.symm e.edge := by
-    refine boundary.hom_ext fun i ↦ ?_
-    rw [boundary.ι_ι_assoc, stdSimplex.δ_comp_yonedaEquiv_symm]
-    fin_cases i
-    · refine Eq.trans ?_ (congrArg yonedaEquiv.symm e.tgt_eq).symm
-      -- `fin_cases` leaves an unreduced index: `change` restates it as the literal `0`.
-      change boundary.ι 0 ≫ t ≫ _ = _
-      rw [reassoc_of% ht₀, yonedaEquiv_symm_comp, pre_app_app_ihomObj₀Equiv_symm]
-    · refine Eq.trans ?_ (congrArg yonedaEquiv.symm e.src_eq).symm
-      -- As above, `change` restates the index as the literal `1`.
-      change boundary.ι 1 ≫ t ≫ _ = _
-      rw [reassoc_of% ht₁, yonedaEquiv_symm_comp, pre_app_app_ihomObj₀Equiv_symm]
+    rw [boundary.eq_ι_comp_iff, Equiv.apply_symm_apply]
+    intro j
+    fin_cases j
+    · refine Eq.trans ?_ e.tgt_eq.symm
+      refine (congrArg yonedaEquiv ((reassoc_of% ht₀) _)).trans ?_
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, pre_app_app_ihomObj₀Equiv_symm]
+    · refine Eq.trans ?_ e.src_eq.symm
+      refine (congrArg yonedaEquiv ((reassoc_of% ht₁) _)).trans ?_
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, pre_app_app_ihomObj₀Equiv_symm]
   have hv : t.app _ (boundary.vertex 0 (Fin.last 1)) = (ihomObj₀Equiv B D).symm G' := by
     have hι : boundary.vertex 0 (Fin.last 1) = yonedaEquiv (boundary.ι (0 : Fin 2)) := by
       have := boundary.map_const_yonedaEquiv_ι (n := 0) 0 0
@@ -71,12 +69,10 @@ theorem exists_homotopy_whiskerRight_ι_eq {S : B.Subcomplex}
       exact this.symm
     rw [hι, ← yonedaEquiv_comp, ht₀, Equiv.apply_symm_apply]
   obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_boundary hG' t hv _ w
-  have hl (i : Fin 2) : yonedaEquiv.symm (((ihom B).obj D).δ i (yonedaEquiv l)) =
-      boundary.ι i ≫ t := by
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply, ← h₁, boundary.ι_ι_assoc]
+  have hl := (boundary.eq_ι_comp_iff _ _).1 h₁.symm
   let e' : Edge ((ihomObj₀Equiv B D).symm G) ((ihomObj₀Equiv B D).symm G') :=
-    Edge.mk (yonedaEquiv l) (yonedaEquiv.symm.injective ((hl 1).trans ht₁))
-      (yonedaEquiv.symm.injective ((hl 0).trans ht₀))
+    Edge.mk (yonedaEquiv l) ((hl 1).symm.trans (by rw [ht₁, Equiv.apply_symm_apply]))
+      ((hl 0).symm.trans (by rw [ht₀, Equiv.apply_symm_apply]))
   refine ⟨ihomEdgeEquiv _ _ e', curry_injective ?_⟩
   rw [ihomEdgeEquiv_apply_h, ← curry_pre_app, curry_uncurry]
   -- `e'` is a local definition: `change` unfolds its underlying edge, which no lemma rewrites.
@@ -120,10 +116,10 @@ theorem homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq {S : B.Subcomplex}
       refine (congrArg yonedaEquiv ((reassoc_of% h₂) _)).trans ?_
       rw [yonedaEquiv_comp, Equiv.apply_symm_apply, ← Edge.map_edge, Edge.map_id]
   have hv : hf.desc.app _ (boundary.vertex 1 (Fin.last 2)) = (ihomObj₀Equiv B D).symm G' := by
-    have hc : SimplexCategory.const ⦋0⦌ ⦋1⦌ 1 = SimplexCategory.δ 0 := by decide
     have := boundary.map_const_yonedaEquiv_ι (n := 1) 0 1
     refine (congrArg _ this.symm).trans ?_
-    rw [NatTrans.naturality_apply, ← yonedaEquiv_comp, h₀, Equiv.apply_symm_apply, hc]
+    rw [NatTrans.naturality_apply, ← yonedaEquiv_comp, h₀, Equiv.apply_symm_apply,
+      ← SimplexCategory.δ_zero_eq_const]
     exact e.tgt_eq
   obtain ⟨l, hl, -⟩ := exists_lift_pre_boundary hG' hf.desc hv _ w
   have hl' (j : Fin 3) := (boundary.eq_ι_comp_iff _ _).1 hl.symm j
