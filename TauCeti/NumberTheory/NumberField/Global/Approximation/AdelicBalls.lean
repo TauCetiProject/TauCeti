@@ -226,14 +226,18 @@ theorem exists_mem_closedBalls (c : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCo
   -- `R'⁻¹` is a unit of the mixed space
   have hinv : mixedSpaceOfRealSpace R' * mixedSpaceOfRealSpace R'⁻¹ = 1 := by
     ext w <;> simp [mixedSpaceOfRealSpace_apply, (hR' _).ne']
-  let u : (mixedSpace K)ˣ := ⟨_, _, by rw [mul_comm, hinv], hinv⟩
-  set L := (idealLattice K (toFractionalIdeal t)).map (LinearMap.mulLeft ℤ (u : mixedSpace K))
-  -- `L` is the preimage of the discrete lattice `σ(𝔟)` under the continuous linear equivalence
-  -- `smulLeft u⁻¹`, which is the inverse of `u.mulLeftLinearEquiv` by definition
+  obtain ⟨u, hu⟩ : IsUnit (mixedSpaceOfRealSpace R'⁻¹) := .of_mul_eq_one_right _ hinv
+  set L := (idealLattice K (toFractionalIdeal t)).map
+    (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace R'⁻¹))
+  -- `L` is the preimage of the discrete lattice `σ(𝔟)` under multiplication by `u⁻¹`,
+  -- a continuous linear equivalence
+  have hL : L = ZLattice.comap ℝ (idealLattice K (toFractionalIdeal t))
+      (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := mixedSpace K) u⁻¹).toLinearMap := by
+    ext x
+    simp [L, ← hu, ZLattice.mem_comap, Submodule.mem_map, Units.smul_def,
+      ← Units.eq_inv_mul_iff_mul_eq]
   have : DiscreteTopology L := by
-    rw [show L = ZLattice.comap ℝ _
-        (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := mixedSpace K) u⁻¹).toLinearMap from
-      Submodule.map_equiv_eq_comap_symm (u.mulLeftLinearEquiv ℤ (mixedSpace K)) _]
+    rw [hL]
     infer_instance
   -- the nonzero vectors of the dual of `L` have squared length at least `r ^ 3`
   have hdual (y : mixedSpace K) (hy : y ∈ mixedDual K L) (hy0 : y ≠ 0) :
