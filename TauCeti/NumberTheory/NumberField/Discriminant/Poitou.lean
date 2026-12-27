@@ -21,10 +21,11 @@ the test function has compact support. Its quadratic departure from one controls
 apparent singularity of the first archimedean integral at zero. We evaluate both tails
 and the pole integral exactly.
 
+Both definitions accept every real `b`. For `b > 0`, the support radius is `b` and
 `poitouLowerBound n r₁ b` consists of the terms left in the explicit formula after dropping
 the prime and zero sums. In the totally complex case (`r₁ = 0`), we normalize by dividing
 by the degree `n`. For fixed `b > 0`, the quotient increases strictly with positive degree
-and tends to a limit below `log (4π exp γ)`. The number-field inequality
+and tends to a limit below `log (4π exp γ)`. For `b > 0`, the number-field inequality
 `poitouLowerBound n r₁ b ≤ log |d_K|` remains to be proved.
 
 See A. M. Odlyzko, *Bounds for discriminants and related estimates for class numbers,
@@ -40,7 +41,8 @@ open scoped Topology Asymptotics
 
 namespace TauCeti
 
-/-- Poitou's test function of radius `b`, in the normalization with `F(0) = 1`. -/
+/-- Poitou's test function with real dilation parameter `b`, normalized by `F(0) = 1`.
+For `b > 0`, the support radius is `b`. -/
 def poitouTestFunction (b x : ℝ) : ℝ := odlyzkoKernel (x / b) / cosh (x / 2)
 
 /-- The dilation and hyperbolic weight defining Poitou's test function. -/
@@ -198,10 +200,7 @@ theorem contDiffOn_poitouTestFunction_Icc (b : ℝ) {n : WithTop ℕ∞} :
     exact ContDiff.div (by fun_prop) (by fun_prop) (fun _ ↦ (cosh_pos _).ne')
   refine hf.contDiffOn.congr fun x hx ↦ ?_
   have hb := hx.1.trans hx.2
-  have hu : x / b ≤ 1 := by
-    rcases hb.eq_or_lt with rfl | h
-    · simp
-    · exact (div_le_one h).mpr hx.2
+  have hu := div_le_one_of_le₀ hx.2 hb
   rw [poitouTestFunction_def, odlyzkoKernel_of_mem_Icc ⟨div_nonneg hx.1 hb, hu⟩]
 
 /-! ## The archimedean terms -/
@@ -209,11 +208,9 @@ theorem contDiffOn_poitouTestFunction_Icc (b : ℝ) {n : WithTop ℕ∞} :
 /-- The first archimedean integrand is at most linear as it approaches zero. -/
 theorem one_sub_poitouTestFunction_div_two_mul_sinh_le (b : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) ≤ (π ^ 2 / (2 * b ^ 2) + 1 / 4) * x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
   have h : x ≤ 2 * sinh (x / 2) := by
-    linarith [self_le_sinh_iff.mpr (half_pos hx).le]
-  rw [div_le_iff₀ (hx.trans_le h)]
+    linarith [self_le_sinh_iff.mpr (div_nonneg hx zero_le_two)]
+  refine div_le_of_le_mul₀ (hx.trans h) (by positivity) ?_
   refine (one_sub_poitouTestFunction_le b x).trans ?_
   rw [sq x, ← mul_assoc]
   exact mul_le_mul_of_nonneg_left h (by positivity)
@@ -227,9 +224,9 @@ private theorem integral_Ioi_poitou_tail (hb : 0 < b) (f : ℝ → ℝ) :
       rw [(poitouTestFunction_eq_zero_iff hb).mpr (le_trans hx.le (le_abs_self _)),
         sub_zero, div_eq_mul_inv x, div_div, mul_comm]
     _ = _ := by
-      rw [integral_div,
-        integral_comp_mul_right_Ioi (fun x ↦ 1 / f x) _ (by norm_num : 0 < (2 : ℝ)⁻¹),
-        inv_inv, smul_eq_mul, mul_div_cancel_left₀ _ two_ne_zero, div_eq_mul_inv b]
+      rw [integral_div]
+      simpa only [smul_eq_mul, inv_mul_eq_div, ← div_eq_mul_inv] using
+        integral_comp_mul_right_Ioi' (fun x ↦ 1 / f x) b (by norm_num : 0 < (2 : ℝ)⁻¹)
 
 /-- Outside the cutoff the first archimedean integral has a logarithmic tail. -/
 theorem integral_Ioi_one_sub_poitouTestFunction_div_two_mul_sinh (hb : 0 < b) :
@@ -245,19 +242,18 @@ theorem integral_Ioi_one_sub_poitouTestFunction_div_two_mul_cosh (hb : 0 < b) :
   rw [integral_Ioi_poitou_tail hb cosh, integral_Ioi_one_div_cosh]
 
 private theorem integrableOn_poitou_of_integrableOn_one_div (b : ℝ) {a : ℝ} {f : ℝ → ℝ}
-    (hf : Continuous f) (hp : ∀ x ∈ Ioi a, 0 < f (x / 2))
     (hi : IntegrableOn (fun x ↦ 1 / f x) (Ioi (a / 2))) :
     IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / (2 * f (x / 2))) (Ioi a) := by
   rw [div_eq_mul_inv a] at hi
   have h := (integrableOn_Ioi_comp_mul_right_iff (fun x ↦ 1 / f x) a
     (by norm_num : 0 < (2 : ℝ)⁻¹)).mpr hi
-  refine (h.div_const 2).mono' (Measurable.aestronglyMeasurable
-    ((continuous_const.sub (continuous_poitouTestFunction b)).measurable.div (by fun_prop))) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-  have hd := mul_pos two_pos (hp x hx)
-  rw [Real.norm_of_nonneg (div_nonneg (sub_nonneg.mpr (poitouTestFunction_le_one b x)) hd.le),
-    div_div, ← div_eq_mul_inv, mul_comm (f _)]
-  exact div_le_div_of_nonneg_right (sub_le_self _ (poitouTestFunction_nonneg _ _)) hd.le
+  have hbound (x : ℝ) : ‖1 - poitouTestFunction b x‖ ≤ 1 := by
+    rw [Real.norm_of_nonneg (sub_nonneg.mpr (poitouTestFunction_le_one b x))]
+    exact sub_le_self _ (poitouTestFunction_nonneg _ _)
+  simpa only [IntegrableOn, ← div_eq_mul_inv, ← mul_div_assoc, mul_one,
+    div_mul_eq_div_div_swap] using
+    (h.div_const 2).bdd_mul (f := fun x ↦ 1 - poitouTestFunction b x) (c := 1)
+      (by fun_prop) (Eventually.of_forall hbound)
 
 /-- The first archimedean integral converges despite its vanishing denominator at zero. -/
 theorem integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh (b : ℝ) :
@@ -265,23 +261,19 @@ theorem integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh (b : �
   rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, integrableOn_union]
   constructor
   · have h : Continuous (fun x : ℝ ↦ (π ^ 2 / (2 * b ^ 2) + 1 / 4) * x) := by fun_prop
-    have hi : IntegrableOn _ (Ioc (0 : ℝ) 1) :=
-      h.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-    refine hi.mono' (Measurable.aestronglyMeasurable
+    refine h.integrableOn_Ioc.mono' (Measurable.aestronglyMeasurable
       ((continuous_const.sub (continuous_poitouTestFunction b)).measurable.div (by fun_prop))) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     rw [Real.norm_of_nonneg (div_nonneg (sub_nonneg.mpr (poitouTestFunction_le_one b x))
       (mul_nonneg zero_le_two (sinh_nonneg_iff.mpr (half_pos hx.1).le)))]
     exact one_sub_poitouTestFunction_div_two_mul_sinh_le b hx.1.le
-  · exact integrableOn_poitou_of_integrableOn_one_div b continuous_sinh
-      (fun _ hx ↦ sinh_pos_iff.mpr (half_pos (zero_lt_one.trans hx)))
+  · exact integrableOn_poitou_of_integrableOn_one_div b
       (integrableOn_Ioi_one_div_sinh one_half_pos)
 
 /-- The real-place integral converges on the positive half-line. -/
 theorem integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_cosh (b : ℝ) :
     IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / (2 * cosh (x / 2))) (Ioi 0) :=
-  integrableOn_poitou_of_integrableOn_one_div b continuous_cosh
-    (fun _ _ ↦ cosh_pos _) (integrableOn_Ioi_one_div_cosh _)
+  integrableOn_poitou_of_integrableOn_one_div b (integrableOn_Ioi_one_div_cosh _)
 
 /-- The first archimedean integral strictly exceeds the contribution of the hyperbolic
 weight alone. This gives the limiting ceiling for the normalized discriminant bound. -/
@@ -295,9 +287,9 @@ theorem log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh
       simp only [f, g, poitouTestFunction_def, div_zero, odlyzkoKernel_zero, one_div]
       rw [div_div, ← div_eq_mul_inv, mul_comm (sinh _)]
     simp_rw [heq]
-    rw [integral_div, integral_comp_mul_right_Ioi g _ (by norm_num : 0 < (2 : ℝ)⁻¹),
-      zero_mul, inv_inv, smul_eq_mul, mul_div_cancel_left₀ _ two_ne_zero]
-    exact integral_Ioi_one_sub_inv_cosh_div_sinh
+    rw [integral_div, ← integral_Ioi_one_sub_inv_cosh_div_sinh]
+    simpa only [smul_eq_mul, inv_mul_eq_div, zero_mul] using
+      integral_comp_mul_right_Ioi' g 0 (by norm_num : 0 < (2 : ℝ)⁻¹)
   have hi (c : ℝ) : IntegrableOn (f c) (Ioi 0) :=
     integrableOn_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh c
   have hp : 0 < ∫ x in Ioi 0, f b x - f 0 x := by
@@ -321,8 +313,8 @@ theorem log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh
 
 /-! ## The bound and its dependence on the degree -/
 
-/-- Poitou's expression for the lower bound on the log absolute discriminant of a
-degree-`n` field with `r₁` real places, at dilation parameter `b`. -/
+/-- Poitou's expression at real dilation parameter `b`. For `b > 0`, it gives the proposed
+lower bound on the log absolute discriminant of a degree-`n` field with `r₁` real places. -/
 def poitouLowerBound (n r₁ : ℕ) (b : ℝ) : ℝ :=
   r₁ * π / 2 + n * (eulerMascheroniConstant + log (8 * π))
     - n * (∫ x in Ioi (0 : ℝ), (1 - poitouTestFunction b x) / (2 * sinh (x / 2)))
