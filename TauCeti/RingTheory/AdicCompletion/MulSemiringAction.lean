@@ -36,6 +36,7 @@ it acts on the completion of the local ring; this is an instance, and the result
 public section
 
 open IsLocalRing
+open scoped Pointwise
 
 namespace AdicCompletion
 
@@ -70,7 +71,7 @@ variable {G S : Type*} [Group G] [CommRing S] [IsLocalRing S] [MulSemiringAction
 noncomputable instance instMulSemiringActionMaximalIdeal :
     MulSemiringAction G (AdicCompletion (maximalIdeal S) S) :=
   mulSemiringAction fun g ↦ (maximalIdeal S).le_comap_toAlgHom_of_mem_stabilizer
-    (TauCeti.IsLocalRing.smul_maximalIdeal g)
+    (MulAction.mem_stabilizer_iff.mpr (TauCeti.IsLocalRing.smul_maximalIdeal g))
 
 /-- An element of the group acts on the completion of a local ring as the completion of its action
 on the ring, over any base ring `R` whose scalars commute with the action. -/
@@ -78,7 +79,7 @@ theorem smul_eq_mapₐ (R : Type*) [CommRing R] [Algebra R S] [SMulCommClass G R
     (x : AdicCompletion (maximalIdeal S) S) :
     g • x = mapₐ (MulSemiringAction.toAlgHom R S g)
       ((maximalIdeal S).le_comap_toAlgHom_of_mem_stabilizer
-        (TauCeti.IsLocalRing.smul_maximalIdeal g)) x :=
+        (MulAction.mem_stabilizer_iff.mpr (TauCeti.IsLocalRing.smul_maximalIdeal g))) x :=
   mulSemiringAction_smul_eq_mapₐ R _ g _ x
 
 /-- The action on the completion extends the action on the local ring. -/

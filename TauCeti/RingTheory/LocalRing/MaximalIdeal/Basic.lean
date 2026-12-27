@@ -45,7 +45,10 @@ namespace TauCeti.IsLocalRing
 open _root_.IsLocalRing
 
 /-- The structure map of a local algebra `S` over a local ring `R`, as the algebra homomorphism
-`Algebra.ofId R S`, maps the maximal ideal into the maximal ideal. -/
+`Algebra.ofId R S`, maps the maximal ideal into the maximal ideal. This is the form of
+`IsLocalRing.maximalIdeal_comap` which is needed for `AdicCompletion.mapₐ (Algebra.ofId R S)`:
+`Ideal.comap (algebraMap R S)` and `Ideal.comap (Algebra.ofId R S)` agree only after unfolding
+`Algebra.ofId`. -/
 theorem maximalIdeal_le_comap_ofId (R S : Type*) [CommSemiring R] [IsLocalRing R] [CommSemiring S]
     [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] :
     maximalIdeal R ≤ (maximalIdeal S).comap (Algebra.ofId R S) :=

@@ -66,8 +66,8 @@ is contained in `I A`. Then the completion of `A` along `J` is `A ⊗[R] R̂`, a
 (`AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian`). For `J = I A`, this is Mathlib's
 comparison `AdicCompletion.ofTensorProduct` for the finite `R`-module `A`. The other case of
 interest is that `A` and `R` are local, and `I` and `J` are their maximal ideals. The canonical map
-`A ⊗[R] R̂ → Â` is natural in `A` (`AdicCompletion.ofTensorProductₐ_map`). So if a group acts on a
-local `R`-algebra `A`, then it is equivariant (`AdicCompletion.smul_ofTensorProductₐ`).
+`A ⊗[R] R̂ → Â` is natural in `A` (`AdicCompletion.ofTensorProductₐ_naturality`). So if a group acts
+on a local `R`-algebra `A`, then it is equivariant (`AdicCompletion.smul_ofTensorProductₐ`).
 
 ## Main results
 
@@ -80,7 +80,8 @@ local `R`-algebra `A`, then it is equivariant (`AdicCompletion.smul_ofTensorProd
   module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary universes.
 * `AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian`: `A ⊗[R] R̂ ≃ₐ[A] Â` for a finite algebra
   `A` over a Noetherian ring `R`.
-* `AdicCompletion.ofTensorProductₐ_map`: the map `A ⊗[R] R̂ → Â` is natural in the algebra `A`.
+* `AdicCompletion.ofTensorProductₐ_naturality`: the map `A ⊗[R] R̂ → Â` is natural in the algebra
+  `A`.
 * `AdicCompletion.smul_ofTensorProductₐ`: the map `A ⊗[R] R̂ → Â` is equivariant for a group acting
   on a local `R`-algebra `A`.
 
@@ -257,17 +258,16 @@ theorem ofTensorProductₐ_tmul (h : I ≤ J.comap (Algebra.ofId R A)) (a : A)
   rw [ofTensorProductₐ, AlgHom.liftEquiv_tmul]
 
 /-- The canonical map `A ⊗[R] R̂ → Â` is natural in the `R`-algebra `A` and the ideal `J`. -/
-theorem ofTensorProductₐ_map {A' : Type*} [CommRing A'] [Algebra R A'] {J : Ideal A} {J' : Ideal A'}
-    (h : I ≤ J.comap (Algebra.ofId R A)) (h' : I ≤ J'.comap (Algebra.ofId R A')) (f : A →ₐ[R] A')
-    (hf : J ≤ J'.comap f) (z : A ⊗[R] AdicCompletion I R) :
+theorem ofTensorProductₐ_naturality {A' : Type*} [CommRing A'] [Algebra R A'] {J : Ideal A}
+    {J' : Ideal A'} (h : I ≤ J.comap (Algebra.ofId R A)) (h' : I ≤ J'.comap (Algebra.ofId R A'))
+    (f : A →ₐ[R] A') (hf : J ≤ J'.comap f) (z : A ⊗[R] AdicCompletion I R) :
     ofTensorProductₐ I J' h' (Algebra.TensorProduct.map f (AlgHom.id R _) z) =
       mapₐ f hf (ofTensorProductₐ I J h z) := by
   induction z with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul a x =>
-    rw [Algebra.TensorProduct.map_tmul, ofTensorProductₐ_tmul, ofTensorProductₐ_tmul,
-      Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_apply, algebraMap_apply,
-      Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply, mapₐ_of, mapₐ_mapₐ]
+    simp only [Algebra.TensorProduct.map_tmul, ofTensorProductₐ_tmul, Algebra.smul_def, map_mul,
+      algebraMap_apply, Algebra.algebraMap_self_apply, mapₐ_of, mapₐ_mapₐ]
     exact congrArg _ (mapₐ_congr (fun r ↦ by simp) x)
 
 /-- Let a group `G` act on a local `R`-algebra `A`. The canonical map from `A ⊗[R] R̂` to the
@@ -278,7 +278,7 @@ theorem smul_ofTensorProductₐ {G : Type*} [IsLocalRing A] [Group G] [MulSemiri
     g • ofTensorProductₐ I (IsLocalRing.maximalIdeal A) h z =
       ofTensorProductₐ I (IsLocalRing.maximalIdeal A) h
         (Algebra.TensorProduct.map (MulSemiringAction.toAlgHom R A g) (AlgHom.id R _) z) := by
-  rw [smul_eq_mapₐ R, ofTensorProductₐ_map]
+  rw [smul_eq_mapₐ R, ofTensorProductₐ_naturality]
 
 /-- The case `J = I A` of `ofTensorProductₐ_bijective`. -/
 private theorem ofTensorProductₐ_map_bijective [IsNoetherianRing R] [Module.Finite R A]
@@ -290,9 +290,10 @@ private theorem ofTensorProductₐ_map_bijective [IsNoetherianRing R] [Module.Fi
     induction z with
     | add z w hz hw => simp only [map_add, hz, hw, Function.comp_apply]
     | tmul a x =>
+      have h1 : map I (Algebra.linearMap R A) 1 = of I A 1 := by
+        rw [← of_one, map_of, Algebra.linearMap_apply, map_one]
       have hx : map I (Algebra.linearMap R A) x = x • of I A 1 := by
-        have := map_smul (map I (Algebra.linearMap R A)) x (1 : AdicCompletion I R)
-        rwa [smul_eq_mul, mul_one, ← of_one, map_of, Algebra.linearMap_apply, map_one] at this
+        rw [← h1, ← map_smul, smul_eq_mul, mul_one]
       have ha : map I ((LinearMap.lsmul A A a).restrictScalars R) (x • of I A 1) =
           x • of I A a := by
         rw [map_smul, map_of]
@@ -348,8 +349,8 @@ theorem ofTensorProductₐEquivOfFiniteNoetherian_apply [IsNoetherianRing R] [Mo
 theorem ofTensorProductₐEquivOfFiniteNoetherian_symm_of [IsNoetherianRing R] [Module.Finite R A]
     (h : I ≤ J.comap (Algebra.ofId R A)) (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) (a : A) :
     (ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm (of J A a) = a ⊗ₜ 1 := by
-  rw [AlgEquiv.symm_apply_eq, ofTensorProductₐEquivOfFiniteNoetherian_apply, ofTensorProductₐ_tmul,
-    map_one, Algebra.smul_def, mul_one, algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [AlgEquiv.symm_apply_eq]
+  simp [Algebra.smul_def, algebraMap_apply]
 
 /-- The inverse of `ofTensorProductₐEquivOfFiniteNoetherian` maps the image of `x : R̂` to
 `1 ⊗ₜ x`. -/
@@ -359,8 +360,8 @@ theorem ofTensorProductₐEquivOfFiniteNoetherian_symm_mapₐ [IsNoetherianRing 
     (x : AdicCompletion I R) :
     (ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm (mapₐ (Algebra.ofId R A) h x) =
       1 ⊗ₜ x := by
-  rw [AlgEquiv.symm_apply_eq, ofTensorProductₐEquivOfFiniteNoetherian_apply, ofTensorProductₐ_tmul,
-    one_smul]
+  rw [AlgEquiv.symm_apply_eq]
+  simp
 
 end Finite
 
