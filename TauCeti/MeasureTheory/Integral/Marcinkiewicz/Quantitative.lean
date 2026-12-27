@@ -10,8 +10,10 @@ public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 import TauCeti.Analysis.MeanInequalities.TwoPowerSum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
+import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -30,6 +32,13 @@ Then for `0 < s < p < r` the operator is bounded on `Lᵖ`, and on weak `Lᵖ` f
 a.e. measurable image, on an arbitrary pair of measure spaces, with explicit constants built from
 
 `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)` and `b(r, p) = r / (r - p)`.
+
+At the `L^∞` endpoint, subadditivity and the bound `T g ≤ B ‖g‖_∞` are only required for functions
+in `L^∞` with σ-finite support, that is, for a.e. finitely strongly measurable ones. So `T` may be
+an operator that is only defined on the sum of `Lˢ` and these functions, which can be smaller than
+`Lˢ + L^∞` when `μ` is not σ-finite. This suffices because a function in `L^{p, ∞}`, `p < ∞`, has
+σ-finite support (`TauCeti.MemLorentz.aefinStronglyMeasurable`), and hence so does its radial
+retraction.
 
 At each height `t > 0` the input is split by the radial retraction `R_λ` at the radius
 `λ = c t` into `f - R_λ f ∈ Lˢ` and `R_λ f ∈ Lʳ`. A weak `Lᵖ` input lies in the domain of `T`
@@ -70,7 +79,8 @@ Compared with the hard truncation `f 1_{‖f‖ > c t}` used in
 `TauCeti.MeasureTheory.Integral.Marcinkiewicz.General`, the radial retraction trades one
 coefficient for the other: the first coefficient improves to `a(s, p)` from `p / (p - s)`, while
 the second becomes `r / (r - p)` instead of `p / (r - p)`. In return `T` only needs to be defined
-on `Lˢ + Lʳ` (or `Lˢ + L^∞`), since both parts of the splitting lie in the endpoint spaces.
+on `Lˢ + Lʳ` (or on the functions in `Lˢ + L^∞` with σ-finite support), since both parts of the
+splitting lie in the endpoint spaces.
 
 ## Main statements
 
@@ -607,38 +617,41 @@ end Parameter
 section Infinite
 
 variable {B : ℝ}
-    (hadd : ∀ g h : α → E, MemLp g (ENNReal.ofReal s) μ → MemLp h ∞ μ →
-      T (g + h) ≤ᵐ[ν] T g + T h)
-    (hweak₀ : ∀ g : α → E, MemLp g (ENNReal.ofReal s) μ → ∀ c : ℝ≥0∞,
-      c ^ s * ν {y | c < T g y} ≤ A₀ * ∫⁻ x, ‖g x‖ₑ ^ s ∂μ)
-    (hinfty : ∀ g : α → E, MemLp g ∞ μ → T g ≤ᵐ[ν] fun _ => ENNReal.ofReal B * eLpNormEssSup g μ)
-include hadd hweak₀ hinfty
 
-/-- **The superlevel-set estimate with an `L^∞` endpoint.** Let `T` be subadditive on
-`Lˢ + L^∞`, of weak type `(s, s)` with constant `A₀` and bounded on `L^∞` with constant `B`.
-If `f - R_l f ∈ Lˢ` and the radius obeys `B l ≤ e t`, then the image of `R_l f` stays below `e t`,
-and for splitting weights `d > 0`, `e ≥ 0` with `d + e ≤ 1`
+/-- **The superlevel-set estimate with an `L^∞` endpoint.** Let `R_l` be the radial retraction at
+the radius `l ≥ 0`, and suppose that at the one function `f`
 
-`ν {T f > t} ≤ A₀ (d t) ^ (-s) ∫ ‖f - R_l f‖ ^ s dμ`. -/
-theorem meas_ofReal_lt_le_lintegral_sub_radialRetraction (hf : AEStronglyMeasurable f μ)
-    (ht : 0 < t) (hl : 0 ≤ l) (hd : 0 < d) (he : 0 ≤ e) (hde : d + e ≤ 1) (hBl : B * l ≤ e * t)
-    (hf₀ : MemLp (fun x => f x - radialRetraction l (f x)) (ENNReal.ofReal s) μ) :
+* `T f ≤ T (f - R_l f) + T (R_l f)` almost everywhere,
+* `c ^ s ν {T (f - R_l f) > c} ≤ A₀ ∫ ‖f - R_l f‖ ^ s dμ` for every `c`,
+* `T (R_l f) ≤ B ‖R_l f‖_∞` almost everywhere.
+
+If the radius obeys `B l ≤ e t`, then the image of `R_l f` stays below `e t`, and for splitting
+weights `d > 0`, `e ≥ 0` with `d + e ≤ 1`
+
+`ν {T f > t} ≤ A₀ (d t) ^ (-s) ∫ ‖f - R_l f‖ ^ s dμ`.
+
+Only these three images enter, so the estimate applies whatever the domain of `T` is, for instance
+to operators on `Lˢ + L^∞` as well as to operators defined only on the functions in that sum with
+σ-finite support. -/
+theorem meas_ofReal_lt_le_lintegral_sub_radialRetraction
+    (hadd : T f ≤ᵐ[ν] T (fun x => f x - radialRetraction l (f x)) +
+      T fun x => radialRetraction l (f x))
+    (hweak₀ : ∀ c : ℝ≥0∞, c ^ s * ν {y | c < T (fun x => f x - radialRetraction l (f x)) y} ≤
+      A₀ * ∫⁻ x, ‖f x - radialRetraction l (f x)‖ₑ ^ s ∂μ)
+    (hinfty : T (fun x => radialRetraction l (f x)) ≤ᵐ[ν] fun _ =>
+      ENNReal.ofReal B * eLpNormEssSup (fun x => radialRetraction l (f x)) μ)
+    (ht : 0 < t) (hl : 0 ≤ l) (hd : 0 < d) (he : 0 ≤ e) (hde : d + e ≤ 1)
+    (hBl : B * l ≤ e * t) :
     ν {y | ENNReal.ofReal t < T f y} ≤
       A₀ * ENNReal.ofReal ((d * t) ^ (-s)) * ∫⁻ x, ‖f x - radialRetraction l (f x)‖ₑ ^ s ∂μ := by
   have hbound : ∀ᵐ x ∂μ, ‖radialRetraction l (f x)‖ₑ ≤ ENNReal.ofReal l :=
     .of_forall fun x => by
       rw [enorm_radialRetraction hl]
       exact min_le_right _ _
-  have hf₁ : MemLp (fun x => radialRetraction l (f x)) ∞ μ :=
-    memLp_top_of_bound_eNorm
-      ((lipschitzWith_radialRetraction hl).continuous.comp_aestronglyMeasurable hf) l.toNNReal
-      hbound
-  have hTf := hadd _ _ hf₀ hf₁
-  rw [sub_radialRetraction_add_radialRetraction] at hTf
   -- The image of the retracted part never exceeds `e t`.
   have hnull : ν {y | ENNReal.ofReal (e * t) < T (fun x => radialRetraction l (f x)) y} = 0 := by
     rw [measure_eq_zero_iff_ae_notMem]
-    filter_upwards [hinfty _ hf₁] with y hy hlt
+    filter_upwards [hinfty] with y hy hlt
     refine not_lt.2 (hy.trans ?_) (mem_ofPred.1 hlt)
     calc ENNReal.ofReal B * eLpNormEssSup (fun x => radialRetraction l (f x)) μ
         ≤ ENNReal.ofReal B * ENNReal.ofReal l := by
@@ -647,21 +660,42 @@ theorem meas_ofReal_lt_le_lintegral_sub_radialRetraction (hf : AEStronglyMeasura
       _ ≤ ENNReal.ofReal (e * t) := by
           rw [← ENNReal.ofReal_mul' hl]
           exact ENNReal.ofReal_le_ofReal hBl
-  refine (measure_mono_ae (setOf_ofReal_lt_ae_le_union ht.le hd.le he hde hTf)).trans
+  refine (measure_mono_ae (setOf_ofReal_lt_ae_le_union ht.le hd.le he hde hadd)).trans
     ((measure_union_le _ _).trans ?_)
   rw [hnull, add_zero]
-  exact (meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ _ hf₀ _)).trans_eq (by ring)
+  exact (meas_ofReal_lt_le_of_weak (mul_pos hd ht) (hweak₀ _)).trans_eq (by ring)
+
+variable
+    (hadd : ∀ g h : α → E, MemLp g (ENNReal.ofReal s) μ → MemLp h ∞ μ →
+      AEFinStronglyMeasurable h μ → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hweak₀ : ∀ g : α → E, MemLp g (ENNReal.ofReal s) μ → ∀ c : ℝ≥0∞,
+      c ^ s * ν {y | c < T g y} ≤ A₀ * ∫⁻ x, ‖g x‖ₑ ^ s ∂μ)
+    (hinfty : ∀ g : α → E, MemLp g ∞ μ → AEFinStronglyMeasurable g μ →
+      T g ≤ᵐ[ν] fun _ => ENNReal.ofReal B * eLpNormEssSup g μ)
+include hadd hweak₀ hinfty
 
 /-- The superlevel-set estimate with an `L^∞` endpoint at the radius `c t`, where `B c ≤ e`
-makes the radius admissible. -/
+makes the radius admissible. The input lies in `L^{p, ∞}` with `p < ∞`, so it has σ-finite support,
+and so does its radial retraction. -/
 private theorem meas_ofReal_lt_le_lintegral_sub_radialRetraction_mul
     (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hs : 0 < s) (hsp : s < p) (hc : 0 < c)
     (hd : 0 < d) (he : 0 ≤ e) (hde : d + e ≤ 1) (hBc : B * c ≤ e) (ht : 0 < t) :
     ν {y | ENNReal.ofReal t < T f y} ≤ A₀ * ENNReal.ofReal ((d * t) ^ (-s)) *
-      ∫⁻ x, ‖f x - radialRetraction (c * t) (f x)‖ₑ ^ s ∂μ :=
-  meas_ofReal_lt_le_lintegral_sub_radialRetraction hadd hweak₀ hinfty hf.aestronglyMeasurable ht
-    (mul_pos hc ht).le hd he hde (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hBc ht.le)
-    (hf.memLp_sub_radialRetraction hs hsp (mul_pos hc ht))
+      ∫⁻ x, ‖f x - radialRetraction (c * t) (f x)‖ₑ ^ s ∂μ := by
+  have hl : 0 < c * t := mul_pos hc ht
+  have hf₀ := hf.memLp_sub_radialRetraction hs hsp hl
+  have hfin : AEFinStronglyMeasurable (fun x => radialRetraction (c * t) (f x)) μ :=
+    (lipschitzWith_radialRetraction hl.le).continuous.comp_aefinStronglyMeasurable
+      (hf.aefinStronglyMeasurable (ENNReal.ofReal_pos.2 (hs.trans hsp)).ne' ENNReal.ofReal_ne_top
+        ENNReal.top_ne_zero) (radialRetraction_of_norm_eq_zero norm_zero)
+  have hf₁ : MemLp (fun x => radialRetraction (c * t) (f x)) ∞ μ :=
+    memLp_top_of_bound_eNorm hfin.aestronglyMeasurable (c * t).toNNReal (.of_forall fun x => by
+      rw [enorm_radialRetraction hl.le]
+      exact min_le_right _ _)
+  have hTf := hadd _ _ hf₀ hf₁ hfin
+  rw [sub_radialRetraction_add_radialRetraction] at hTf
+  exact meas_ofReal_lt_le_lintegral_sub_radialRetraction hTf (hweak₀ _ hf₀) (hinfty _ hf₁ hfin) ht
+    hl.le hd he hde (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hBc ht.le)
 
 /-- The superlevel-set estimate with an `L^∞` endpoint at the radius `c t`, weighted by
 `t ^ (p - 1)` and written with the scalar truncation of `‖f‖`, ready for the layer cake formula. -/
@@ -684,9 +718,10 @@ private theorem meas_ofReal_lt_mul_ofReal_rpow_le (hf : MemLorentz f (ENNReal.of
         ring
 
 /-- **Marcinkiewicz interpolation with an `L^∞` endpoint and explicit constant, strong form.**
-Let `T` be subadditive on `Lˢ + L^∞`, of weak type `(s, s)` with constant `A₀` and bounded on
-`L^∞` with constant `B`, where `0 < s < p`. Then for every `f ∈ Lᵖ`, every scale `c > 0`
-with `B c ≤ e` and all splitting weights `d > 0`, `e ≥ 0` with `d + e ≤ 1`
+Let `T` be of weak type `(s, s)` with constant `A₀`, where `0 < s < p`. On the functions in `L^∞`
+with σ-finite support let `T` be bounded with constant `B`, and let `T (g + h) ≤ T g + T h` a.e.
+for `g ∈ Lˢ` and such `h`. Then for every `f ∈ Lᵖ`, every scale `c > 0` with `B c ≤ e` and all
+splitting weights `d > 0`, `e ≥ 0` with `d + e ≤ 1`
 
 `∫ (T f) ^ p dν ≤ a(s, p) c ^ (s - p) d ^ (-s) A₀ ∫ ‖f‖ ^ p dμ`
 
@@ -719,10 +754,11 @@ theorem lintegral_rpow_le_of_le_eLpNormEssSup_of_memLp (hf : MemLp f (ENNReal.of
             hsp hc]
         ring
 
-/-- **Marcinkiewicz interpolation with an `L^∞` endpoint, the optimal scale.** Let `T` be
-subadditive on `Lˢ + L^∞`, of weak type `(s, s)` with finite constant `A₀` and bounded on `L^∞`
-with constant `B ≥ 0`, where `0 < s < p`. Then for every `f ∈ Lᵖ` and all splitting weights
-`d, e > 0` with `d + e ≤ 1`
+/-- **Marcinkiewicz interpolation with an `L^∞` endpoint, the optimal scale.** Let `T` be of weak
+type `(s, s)` with finite constant `A₀`, where `0 < s < p`. On the functions in `L^∞` with σ-finite
+support let `T` be bounded with constant `B ≥ 0`, and let `T (g + h) ≤ T g + T h` a.e. for
+`g ∈ Lˢ` and such `h`. Then for every `f ∈ Lᵖ` and all splitting weights `d, e > 0` with
+`d + e ≤ 1`
 
 `∫ (T f) ^ p dν ≤ a(s, p) (B / e) ^ (p - s) d ^ (-s) A₀ ∫ ‖f‖ ^ p dμ`
 
@@ -883,16 +919,18 @@ private theorem mul_ofReal_rpow_mul_rpow_rpow_inv (hp : 1 < p) (A₀ B : ℝ≥0
 section WeakOneOne
 
 variable {B : ℝ≥0}
-    (hadd : ∀ g h : α → E, MemLp g 1 μ → MemLp h ∞ μ → T (g + h) ≤ᵐ[ν] T g + T h)
+    (hadd : ∀ g h : α → E, MemLp g 1 μ → MemLp h ∞ μ → AEFinStronglyMeasurable h μ →
+      T (g + h) ≤ᵐ[ν] T g + T h)
     (hweak : ∀ g : α → E, MemLp g 1 μ → ∀ c : ℝ≥0∞, c * ν {y | c < T g y} ≤ A₀ * ∫⁻ x, ‖g x‖ₑ ∂μ)
-    (hinfty : ∀ g : α → E, MemLp g ∞ μ → T g ≤ᵐ[ν] fun _ => B * eLpNormEssSup g μ)
+    (hinfty : ∀ g : α → E, MemLp g ∞ μ → AEFinStronglyMeasurable g μ →
+      T g ≤ᵐ[ν] fun _ => B * eLpNormEssSup g μ)
 
 include hadd hweak hinfty
 
 /-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, strong form for `p`-th
-powers.** Let `T` satisfy `T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and `h ∈ L^∞`, be of weak type
-`(1, 1)` with constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`, and be bounded on `L^∞` with
-constant `B`. Then for `1 < p < ∞` and every `f ∈ Lᵖ`
+powers.** Let `T` be of weak type `(1, 1)` with constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for
+`g ∈ L¹`. On the functions in `L^∞` with σ-finite support let `T` be bounded with constant `B`, and
+let `T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and such `h`. Then for `1 < p < ∞` and every `f ∈ Lᵖ`
 
 `∫ (T f) ^ p dν ≤ A₀ (p / (p - 1)) ^ p B ^ (p - 1) ∫ ‖f‖ ^ p dμ`,
 
@@ -905,30 +943,32 @@ theorem lintegral_rpow_le_mul_of_le_eLpNormEssSup_of_memLp
     ∫⁻ y, T f y ^ p ∂ν ≤
       A₀ * ENNReal.ofReal ((p / (p - 1)) ^ p) * (B : ℝ≥0∞) ^ (p - 1) * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
   have hp₀ : 0 < p := zero_lt_one.trans hp
+  have he : 0 < 1 - p⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hp)
   rcases eq_or_ne A₀ ∞ with rfl | hA₀
-  · -- The right-hand side is infinite unless `‖f‖ₑ = 0` a.e., and then `T f = 0` a.e.
+  · -- The right-hand side is infinite unless `∫ ‖f‖ ^ p dμ = 0`, and then the bound at the single
+    -- scale `(1 - 1 / p) / B` gives `∫ (T f) ^ p dν = 0`.
+    have hB₀ : 0 < (B : ℝ) := by simpa [pos_iff_ne_zero] using hAB
     have hB : (B : ℝ≥0∞) ^ (p - 1) ≠ 0 := by
       simpa [ENNReal.rpow_eq_zero_iff, sub_pos.2 hp] using hAB
     rw [ENNReal.top_mul (ENNReal.ofReal_pos.2
       (Real.rpow_pos_of_pos (div_pos hp₀ (sub_pos.2 hp)) p)).ne', ENNReal.top_mul hB]
     rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ ^ p ∂μ) 0 with h0 | h0
-    · rw [lintegral_eq_zero_iff' (hf.aestronglyMeasurable.eNorm.pow_const p)] at h0
-      have hT := ae_eq_zero_of_le_eLpNormEssSup hinfty hf.aestronglyMeasurable
-        (h0.mono fun x hx => (ENNReal.rpow_eq_zero_iff_of_pos hp₀).1 hx)
-      rw [lintegral_congr_ae (hT.mono fun y hy => by
-        rw [hy, Pi.zero_apply, ENNReal.zero_rpow_of_pos hp₀])]
-      simp
+    · have h := lintegral_rpow_le_of_le_eLpNormEssSup_of_memLp (T := T) (ν := ν) (s := 1)
+        (B := B) (d := p⁻¹) (e := 1 - p⁻¹) (c := (1 - p⁻¹) / B) (by simpa using hadd)
+        (by simpa using hweak) (by simpa using hinfty) hf one_pos hp (div_pos he hB₀)
+        (inv_pos.2 hp₀) he.le (by linarith) (mul_div_cancel₀ _ hB₀.ne').le
+      simpa [h0] using h
     · simp [ENNReal.top_mul h0]
   have key := lintegral_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLp (T := T) (ν := ν) (s := 1)
     (B := B) (d := p⁻¹) (e := 1 - p⁻¹) (by simpa using hadd) (by simpa using hweak)
-    (by simpa using hinfty) hf one_pos hp B.coe_nonneg (inv_pos.2 hp₀)
-    (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)) (by linarith) hA₀
+    (by simpa using hinfty) hf one_pos hp B.coe_nonneg (inv_pos.2 hp₀) he (by linarith) hA₀
   rwa [ofReal_gamma_mul_div_rpow_mul_eq hp] at key
 
-/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, strong form.** Let `T`
-satisfy `T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and `h ∈ L^∞`, be of weak type `(1, 1)` with
-constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`, and be bounded on `L^∞` with constant `B`.
-Then for `1 < p < ∞` and every `f ∈ Lᵖ` with a.e. measurable image `T f`
+/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, strong form.** Let `T` be
+of weak type `(1, 1)` with constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`. On the functions
+in `L^∞` with σ-finite support let `T` be bounded with constant `B`, and let
+`T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and such `h`. Then for `1 < p < ∞` and every `f ∈ Lᵖ`
+with a.e. measurable image `T f`
 
 `‖T f‖_p ≤ p' A₀ ^ (1 / p) B ^ (1 / p') ‖f‖_p`, where `p' = p / (p - 1)`,
 
@@ -953,10 +993,11 @@ theorem eLpNorm_le_mul_of_le_eLpNormEssSup_of_memLp
   rw [← mul_ofReal_rpow_mul_rpow_rpow_inv hp]
   exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp₀ h
 
-/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, weak form.** Let `T`
-satisfy `T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and `h ∈ L^∞`, be of weak type `(1, 1)` with
-constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`, and be bounded on `L^∞` with constant `B`.
-Then for `1 < p < ∞` and every `f ∈ L^{p, ∞}` with a.e. measurable image `T f`
+/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, weak form.** Let `T` be
+of weak type `(1, 1)` with constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`. On the functions
+in `L^∞` with σ-finite support let `T` be bounded with constant `B`, and let
+`T (g + h) ≤ T g + T h` a.e. for `g ∈ L¹` and such `h`. Then for `1 < p < ∞` and every
+`f ∈ L^{p, ∞}` with a.e. measurable image `T f`
 
 `‖T f‖_{p, ∞} ≤ p' A₀ ^ (1 / p) B ^ (1 / p') ‖f‖_{p, ∞}`, where `p' = p / (p - 1)`,
 
@@ -970,25 +1011,29 @@ theorem eLorentzNorm_top_le_mul_of_le_eLpNormEssSup_of_memLorentz
       ENNReal.ofReal (p / (p - 1)) * A₀ ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹) *
         eLorentzNorm f (ENNReal.ofReal p) ∞ μ := by
   have hp₀ : 0 < p := zero_lt_one.trans hp
+  have he : 0 < 1 - p⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ hp)
   rcases eq_or_ne A₀ ∞ with rfl | hA₀
-  · -- The right-hand side is infinite unless `‖f‖ₑ = 0` a.e., and then `T f = 0` a.e.
+  · -- The right-hand side is infinite unless `‖f‖_{p, ∞} = 0`, and then the bound at the single
+    -- scale `(1 - 1 / p) / B` gives `‖T f‖_{p, ∞} = 0`.
+    have hB₀ : 0 < (B : ℝ) := by simpa [pos_iff_ne_zero] using hAB
     have hC : ENNReal.ofReal (p / (p - 1)) * ∞ ^ p⁻¹ * (B : ℝ≥0∞) ^ (1 - p⁻¹) = ∞ := by
       rw [ENNReal.top_rpow_of_pos (inv_pos.2 hp₀),
         ENNReal.mul_top (ENNReal.ofReal_pos.2 (div_pos hp₀ (sub_pos.2 hp))).ne',
         ENNReal.top_mul (by simpa [ENNReal.rpow_eq_zero_iff, inv_lt_one_of_one_lt₀ hp] using hAB)]
     rw [hC]
     rcases eq_or_ne (eLorentzNorm f (ENNReal.ofReal p) ∞ μ) 0 with h0 | h0
-    · rw [← eLorentzNorm_eNorm hf.aestronglyMeasurable,
-        eLorentzNorm_eq_zero_iff hf.aestronglyMeasurable.eNorm.aestronglyMeasurable
-          (ENNReal.ofReal_pos.2 hp₀).ne' ENNReal.top_ne_zero] at h0
-      rw [eLorentzNorm_congr_ae
-        (ae_eq_zero_of_le_eLpNormEssSup hinfty hf.aestronglyMeasurable h0), eLorentzNorm_zero]
+    · have h := eLorentzNorm_top_rpow_le_of_le_eLpNormEssSup_of_memLorentz (T := T) (ν := ν)
+        (s := 1) (B := B) (d := p⁻¹) (e := 1 - p⁻¹) (c := (1 - p⁻¹) / B) (by simpa using hadd)
+        (by simpa using hweak) (by simpa using hinfty) hf hTf one_pos hp (div_pos he hB₀)
+        (inv_pos.2 hp₀) he.le (by linarith) (mul_div_cancel₀ _ hB₀.ne').le
+      rw [h0, ENNReal.zero_rpow_of_pos hp₀, mul_zero, nonpos_iff_eq_zero,
+        ENNReal.rpow_eq_zero_iff_of_pos hp₀] at h
+      rw [h]
       exact zero_le
     · simp [ENNReal.top_mul h0]
   have key := eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz (T := T) (ν := ν)
     (s := 1) (B := B) (d := p⁻¹) (e := 1 - p⁻¹) (by simpa using hadd) (by simpa using hweak)
-    (by simpa using hinfty) hf hTf one_pos hp B.coe_nonneg (inv_pos.2 hp₀)
-    (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)) (by linarith) hA₀
+    (by simpa using hinfty) hf hTf one_pos hp B.coe_nonneg (inv_pos.2 hp₀) he (by linarith) hA₀
   rw [ofReal_gamma_mul_div_rpow_mul_eq hp] at key
   rw [← mul_ofReal_rpow_mul_rpow_rpow_inv hp]
   exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp₀ key
@@ -1062,7 +1107,8 @@ splitting weights `d, e > 0` with `d + e ≤ 1`,
 `‖T f‖_{p, ∞} ^ p ≤ a(s, p) (B / e) ^ (p - s) d ^ (-s) A₀ ‖x‖ ^ p`,
 
 with `a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)`, as in
-`TauCeti.eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz`. -/
+`TauCeti.eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz`. Lebesgue measure is
+σ-finite, so here every function in `L^∞` has σ-finite support. -/
 theorem eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_le_eLpNormEssSup
     {T : (ℝ → E) → β → ℝ≥0∞} {B : ℝ}
     (hadd : ∀ g h : ℝ → E, MemLp g (ENNReal.ofReal s) (volume.restrict (Ioi 0)) →
@@ -1077,8 +1123,9 @@ theorem eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_le_eLpNormEssSup
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * (B / e) ^ (p - s)) *
         (A₀ * ENNReal.ofReal (d ^ (-s))) * ‖x‖ₑ ^ p :=
   le_mul_eNorm_rpow_of_memLorentz_rpow_neg_inv_smul_Ioi (hs.trans hsp) x fun hf =>
-    eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz hadd hweak₀ hinfty hf
-      hTx hs hsp hB hd he hde hA₀
+    eLorentzNorm_top_rpow_le_div_rpow_of_le_eLpNormEssSup_of_memLorentz
+      (fun g h hg hh _ => hadd g h hg hh) hweak₀ (fun g hg _ => hinfty g hg) hf hTx hs hsp hB hd he
+      hde hA₀
 
 end WeakPower
 
