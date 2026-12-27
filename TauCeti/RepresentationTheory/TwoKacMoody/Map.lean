@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Linear.Functor
 public import TauCeti.RepresentationTheory.TwoKacMoody.Family
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 import TauCeti.CategoryTheory.Linear.Conj
 
 /-!

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import Mathlib.CategoryTheory.Functor.Currying
-public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
