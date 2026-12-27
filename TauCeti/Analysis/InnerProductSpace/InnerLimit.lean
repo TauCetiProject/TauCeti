@@ -13,10 +13,10 @@ import TauCeti.Analysis.Normed.Operator.Dense
 
 Let `u i` be vectors of a real or complex inner product space, eventually bounded by `C` along a
 filter `l`. If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a set `D` with
-dense span, then they converge for every vector `g`. This is
-`TauCeti.exists_tendsto_inner_of_dense_span`, the case of the functionals `⟪u i, ·⟫` of
-`ContinuousLinearMap.exists_tendsto_apply_of_dense_span`. In a Hilbert space, if `l` is
-nontrivial, the limit is the inner product with a vector `w` of norm at most `C`, by the
+dense span, then there is a continuous linear functional `φ` such that `⟪u i, g⟫ → φ g` along `l`
+for every vector `g`. This is `TauCeti.exists_tendsto_inner_of_dense_span`, the case of the
+functionals `⟪u i, ·⟫` of `ContinuousLinearMap.exists_tendsto_apply_of_dense_span`. In a Hilbert
+space, if `l` is nontrivial, `φ` is the inner product with a vector `w` of norm at most `C`, by the
 Fréchet–Riesz theorem (`TauCeti.exists_norm_le_forall_tendsto_inner`): the family converges weakly
 to `w`.
 
@@ -50,9 +50,11 @@ theorem abs_inner_sub_inner_le_of_norm_le {x g d : H} {C δ : ℝ} (hx : ‖x‖
 
 variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-- The limits of the functionals `⟪u i, ·⟫` of an eventually bounded family form a continuous
-linear functional. -/
-private theorem exists_strongDual_tendsto_inner {ι : Type*} {l : Filter ι} {u : ι → F} {C : ℝ}
+/-- **Weak limits of functionals from test vectors with dense span.** If vectors `u i` of a real or
+complex inner product space are eventually bounded by `C` along a filter `l`, and `⟪u i, d⟫`
+converges along `l` for every `d` in a set with dense span, then there is a continuous linear
+functional `φ` such that `⟪u i, g⟫ → φ g` along `l` for every `g`. -/
+theorem exists_tendsto_inner_of_dense_span {ι : Type*} {l : Filter ι} {u : ι → F} {C : ℝ}
     (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set F} (hD : Dense (Submodule.span 𝕜 D : Set F))
     (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ inner 𝕜 (u i) d) l (𝓝 L)) :
     ∃ φ : StrongDual 𝕜 F, ∀ g, Tendsto (fun i ↦ inner 𝕜 (u i) g) l (𝓝 (φ g)) := by
@@ -60,16 +62,6 @@ private theorem exists_strongDual_tendsto_inner {ι : Type*} {l : Filter ι} {u 
     ContinuousLinearMap.exists_tendsto_apply_of_dense_span hD (f := fun i ↦ innerSL 𝕜 (u i))
       (hC.mono fun i hi ↦ by rwa [innerSL_apply_norm])
       fun d hd ↦ by simpa only [innerSL_apply_apply] using hlim d hd
-
-/-- If vectors `u i` of a real or complex inner product space are eventually bounded by `C` along a
-filter `l`, and `⟪u i, d⟫` converges along `l` for every `d` in a set with dense span, then
-`⟪u i, g⟫` converges along `l` for every `g`. -/
-theorem exists_tendsto_inner_of_dense_span {ι : Type*} {l : Filter ι} {u : ι → F} {C : ℝ}
-    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set F} (hD : Dense (Submodule.span 𝕜 D : Set F))
-    (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ inner 𝕜 (u i) d) l (𝓝 L)) (g : F) :
-    ∃ L, Tendsto (fun i ↦ inner 𝕜 (u i) g) l (𝓝 L) :=
-  let ⟨φ, hφ⟩ := exists_strongDual_tendsto_inner hC hD hlim
-  ⟨φ g, hφ g⟩
 
 variable [CompleteSpace F]
 
@@ -83,7 +75,7 @@ theorem exists_norm_le_forall_tendsto_inner {ι : Type*} {l : Filter ι} [l.NeBo
     ∃ w : F, ‖w‖ ≤ C ∧ ∀ g, Tendsto (fun i ↦ inner 𝕜 (u i) g) l (𝓝 (inner 𝕜 w g)) := by
   have hC0 : 0 ≤ C := eventually_const.1 (hC.mono fun _ ↦ (norm_nonneg _).trans)
   -- The limit is a continuous linear functional of norm at most `C`, represented by some `w`.
-  obtain ⟨φ, hφ⟩ := exists_strongDual_tendsto_inner hC hD hlim
+  obtain ⟨φ, hφ⟩ := exists_tendsto_inner_of_dense_span hC hD hlim
   refine ⟨(InnerProductSpace.toDual 𝕜 F).symm φ, ?_, fun g ↦ ?_⟩
   · rw [LinearIsometryEquiv.norm_map]
     refine φ.opNorm_le_bound hC0 fun g ↦ le_of_tendsto (hφ g).norm (hC.mono fun i hi ↦ ?_)
