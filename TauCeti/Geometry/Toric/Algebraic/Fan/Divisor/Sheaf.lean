@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward.Basic
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sections
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward

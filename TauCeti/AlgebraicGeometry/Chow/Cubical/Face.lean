@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
@@ -31,7 +32,8 @@ is `i.succAbove l` and `i'` is `l.predAbove i`, the indexing of `TauCeti.Cubical
 The face maps commute with flat pullback along a morphism of bases, and so with open restriction.
 The square formed by the faces of the two cubes and the induced maps of cubes is cartesian, so this
 follows from the compatibility of intersections with functions and flat pullback
-(`Chow.pullback_principalIntersection`).
+(`Chow.pullback_principalIntersection`). They also commute with pushforward along proper morphisms
+of bases, by the projection formula `Chow.map_principalIntersection_of_isProper`.
 
 The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`. In the coordinate
 `t / (t - 1)` on `ℙ¹ \ {1}` these are the faces `t = 0` and `t = ∞`.
@@ -44,12 +46,13 @@ The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`
   are orders of vanishing of `x_i - ε` on `W`;
 * `Chow.cubicalFace_comp_cubicalFace`: the cubical identity;
 * `Chow.cubicalCyclesPullback_cubicalFace` and `Chow.cubicalCyclesRestrict_cubicalFace`: the face
-  maps commute with flat pullback and with open restriction.
+  maps commute with flat pullback and with open restriction;
+* `Chow.cubicalCyclesMap_cubicalFace`: the face maps commute with proper pushforward.
 
 ## References
 
 * J. I. Burgos Gil and E. Feliu, [*Higher arithmetic Chow groups*](https://arxiv.org/abs/0907.5169),
-  §2.1.
+  §2.1 and §2.2.
 * W. Fulton, *Intersection Theory*, 2nd ed., Proposition 2.3 and Theorem 2.4.
 -/
 
@@ -220,7 +223,7 @@ theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ 
   exact principalIntersection_comm k _ _ fun v hv x hvx hl hi ↦
     height_add_one_ne_of_mem_support i l ε δ hv hvx hi hl
 
-section Pullback
+section Functoriality
 
 variable {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (Y ↘ Spec (.of k))]
@@ -259,6 +262,28 @@ theorem cubicalCyclesRestrict_cubicalFace (f : Y ⟶ X) [IsOpenImmersion f] (i :
     cubicalCyclesRestrict_apply, cubicalFace_apply,
     coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict] at h
 
-end Pullback
+/-- **The face maps commute with proper pushforward** of cubical cycles: for `f` proper,
+`f_* (∂_i^ε α) = ∂_i^ε (f_* α)`. -/
+theorem cubicalCyclesMap_cubicalFace (f : Y ⟶ X) [IsProper f] (i : Fin (n + 1)) (ε : Bool)
+    (α : cubicalCycles Y j (n + 1)) :
+    cubicalCyclesMap f j n (cubicalFace k j i ε α) =
+      cubicalFace k j i ε (cubicalCyclesMap f j (n + 1) α) := by
+  have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
+  have hw := map_cubeFace (n := n) i (if ε then 1 else 0) f
+  rw [he] at hw
+  have hp (m : ℕ) : IsProper (AffineSpace.map (ULift.{u} (Fin m)) f) :=
+    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
+  have hs {S T : Scheme.{u}} (g : S ⟶ T) [IsProper g] : SpecializingMap g :=
+    g.isClosedMap.specializingMap
+  apply Subtype.ext
+  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
+    (cubeFace X i (if ε then 1 else 0)) ?_
+  rw [map_cubicalFace, coe_cubicalCyclesMap, coe_cubicalCyclesMap,
+    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _),
+    ← map_principalIntersection_of_isProper _ k, map_appTop_cubeFaceEquation, he,
+    ← map_cubicalFace k, ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  simp only [hw]
+
+end Functoriality
 
 end TauCeti.AlgebraicGeometry.Chow

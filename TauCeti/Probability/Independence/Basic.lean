@@ -18,7 +18,7 @@ A dependent family of random variables is independent if all but at most one coo
 almost surely constant; no measurability assumption or restriction on the index type is needed
 (`TauCeti.Probability.iIndepFun_of_ae_eq_const_outside_subsingleton`).
 
-Under a zero or probability measure `P`, a random variable `Z` is independent of a sub-σ-algebra `m`
+Under a zero or probability measure `P`, a random variable `Z` is independent of a σ-algebra `m`
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
@@ -227,12 +227,12 @@ open Set
 
 variable {Ω β : Type*} [MeasurableSpace β]
 
-/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a
-sub-σ-algebra `m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z`
-in the ambient σ-algebra is not required beyond the almost-everywhere measurability carried by
-`HasLaw`. -/
+/-- Under a zero or probability measure `P`, if restricting `P` to every event `A` of a σ-algebra
+`m` gives `Z` the law `P A • ν`, then `Z` is independent of `m`. Measurability of `Z` in the ambient
+σ-algebra is not required beyond the almost-everywhere measurability carried by `HasLaw`, and `m`
+need not be contained in the ambient σ-algebra. -/
 theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} (hm : m ≤ mΩ)
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β}
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P A • ν) (P.restrict A)) :
     Indep (.comap Z inferInstance) m P := by
   rcases eq_zero_or_isProbabilityMeasure P with rfl | hP
@@ -242,7 +242,8 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
   rintro _ A ⟨C, hC, rfl⟩ hA
   have hZA := h A hA
   calc
-    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) := (Measure.restrict_apply' (hm A hA)).symm
+    P (Z ⁻¹' C ∩ A) = P.restrict A (Z ⁻¹' C) :=
+      (Measure.restrict_apply₀ (hZA.aemeasurable.nullMeasurableSet_preimage hC)).symm
     _ = Measure.map Z (P.restrict A) C :=
       (Measure.map_apply_of_aemeasurable hZA.aemeasurable hC).symm
     _ = (P A • ν) C := by rw [hZA.map_eq]
@@ -250,7 +251,7 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
     _ = Measure.map Z P C * P A := by rw [hZ.map_eq]
     _ = P (Z ⁻¹' C) * P A := by rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable hC]
 
-/-- If `Z` is independent of a sub-σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
+/-- If `Z` is independent of a σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
 an event `A` of `m` gives `Z` the law `P A • ν`. This is the converse of
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict`, for an arbitrary measure `P`. -/
 theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : Measure β}
@@ -266,12 +267,12 @@ theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν 
 
 /-- Under a zero or probability measure, restricted scalar-multiple laws on `A ∩ F` for every
 `m`-event `A` and an almost-surely holding event `F` imply that `Z` is independent of `m`. -/
-theorem indep_comap_of_forall_hasLaw_restrict_inter {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω} (hm : m ≤ mΩ)
+theorem indep_comap_of_forall_hasLaw_restrict_inter {m _ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsZeroOrProbabilityMeasure P] {ν : Measure β} {Z : Ω → β} {F : Set Ω}
     (hF : ∀ᵐ ω ∂P, ω ∈ F)
     (h : ∀ A, MeasurableSet[m] A → HasLaw Z (P (A ∩ F) • ν) (P.restrict (A ∩ F))) :
     Indep (.comap Z inferInstance) m P :=
-  indep_comap_of_forall_hasLaw_restrict hm fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
+  indep_comap_of_forall_hasLaw_restrict fun A hA ↦ (h A hA).of_restrict_inter_of_ae_mem hF
 
 /-- Every independent, identically distributed family of random variables admits a measurable
 version agreeing almost everywhere at each index, preserving independence, identical distribution

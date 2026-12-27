@@ -230,15 +230,12 @@ omit [IsSmooth ρ] in
 surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
 theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    Function.Surjective f.smoothDualMap := by
-  intro l
-  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (Subgroup.one_mem _))
-  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  obtain ⟨m, hm⟩ := f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
-    ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
-  refine ⟨m.val, ?_⟩
-  simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res] using congrArg Subtype.val hm
+    Function.Surjective f.smoothDualMap :=
+  IntertwiningMap.surjective_of_forall_invariantsMap (V := σ.dual.smoothVectors.toSubmodule)
+    (W := ρ.dual.smoothVectors.toSubmodule) (U := fun U : OpenSubgroup G ↦ U.toSubgroup)
+    hG.hasBasis_nhds_one f.smoothDualMap fun U ⟨hUc, hU⟩ ↦
+      have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+      f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
 
 omit [IsSmooth ρ] in
 /-- Over a field in which the compact open subgroups of invertible pro-order form a neighbourhood

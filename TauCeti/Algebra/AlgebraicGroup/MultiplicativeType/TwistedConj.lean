@@ -322,11 +322,7 @@ theorem newtonCocharacter_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra k H'
 theorem newtonCocharacter_eq_zero_of_smul_eq_inv (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹)
     (c : (σ : L →ₐ[k] L).TwistedConjClasses H) : newtonCocharacter hsplit ho c = 0 := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  have h := cocharacterAut_eq_neg_of_smul_eq_inv hinv
-  rw [newtonCocharacter_mk, cocharacterAverage_eq two_ne_zero (by
-    rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, iterate_one, h]
-    simp), Finset.sum_range_succ, Finset.sum_range_one, h]
-  simp
+  rw [newtonCocharacter_mk, cocharacterAverage_eq_zero_of_smul_eq_inv hinv]
 
 end Newton
 

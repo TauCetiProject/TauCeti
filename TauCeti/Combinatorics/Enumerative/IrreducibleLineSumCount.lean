@@ -78,8 +78,7 @@ theorem natCard_isIrreducibleLineSumComponent_univ {ι κ : Type*} [Fintype ι] 
   refine Nat.card_congr ((Matrix.reindex e f).subtypeEquiv fun A => ?_)
   have h := isIrreducibleLineSumComponent_submatrix (A := A) (r := r) (S := univ) (T := univ)
     e.symm.toEmbedding f.symm.toEmbedding
-  rw [map_univ_equiv, map_univ_equiv] at h
-  exact h.symm
+  simpa only [Matrix.reindex_apply, Equiv.coe_toEmbedding, map_univ_equiv] using h.symm
 
 open scoped Classical in
 /-- `f_r(n)` as the number of irreducible elements of the finite set of `n × n` matrices with all
