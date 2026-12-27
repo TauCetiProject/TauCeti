@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Integral
 public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
+import TauCeti.Analysis.Approximation.Rational.Basic
 import TauCeti.Analysis.Polynomial.Exp.Integral
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -40,8 +41,9 @@ whenever `3` divides `n`.
   real rational function of type `(m, n)` without poles.
 * `TauCeti.norm_exp_neg_sub_pade_le`: the `(m, 3m)` approximant has a positive denominator and
   error at most `3^(-3m)` on `[0, ∞)`.
-* `TauCeti.expDecayError_le_one_third_pow`, `TauCeti.expDecayError_self_le_one_third_pow`:
-  `E_{m,3m}(e^{-x}) ≤ 3^(-3m)`, and `E_{nn}(e^{-x}) ≤ 3⁻ⁿ` when `3 ∣ n`.
+* `TauCeti.expDecayError_three_mul_le_one_third_pow`,
+  `TauCeti.expDecayError_self_le_one_third_pow`: `E_{m,3m}(e^{-x}) ≤ 3^(-3m)`, and
+  `E_{nn}(e^{-x}) ≤ 3⁻ⁿ` when `3 ∣ n`.
 
 ## References
 
@@ -89,20 +91,16 @@ theorem factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal (m n 
   have hsub : x ^ (m + n + 1) *
       ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) =
         ∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t) := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    have h := intervalIntegral.integral_comp_mul_right
-      (fun t : ℝ ↦ t ^ n * (x - t) ^ m * Real.exp (-t)) (a := 0) (b := 1) hx
-    rw [zero_mul, one_mul, smul_eq_mul] at h
+    have h := intervalIntegral.smul_integral_comp_mul_right (a := 0) (b := 1)
+      (fun t : ℝ ↦ t ^ n * (x - t) ^ m * Real.exp (-t)) x
     have hcongr : (∫ u in (0 : ℝ)..1, (u * x) ^ n * (x - u * x) ^ m * Real.exp (-(u * x))) =
         x ^ (m + n) * ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) := by
       rw [← intervalIntegral.integral_const_mul]
       refine intervalIntegral.integral_congr fun u _ ↦ ?_
       rw [show x - u * x = x * (1 - u) by ring, mul_pow, mul_pow, pow_add]
       ring
-    rw [hcongr] at h
-    rw [pow_succ, mul_comm (x ^ (m + n)) x, mul_assoc, h, ← mul_assoc, mul_inv_cancel₀ hx,
-      one_mul]
+    rw [zero_mul, one_mul, smul_eq_mul, hcongr] at h
+    rw [pow_succ', mul_assoc, h]
   rw [hreal, ← hsub]
   push_cast
   rw [neg_pow, neg_pow (x : ℂ)]
@@ -141,11 +139,7 @@ theorem eval_padeDen_neg_ofReal_pos (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
   have hf : (0 : ℂ) < ((m + n)! : ℂ) := by exact_mod_cast Nat.factorial_pos _
   have hpos := Complex.zero_lt_real.2 (integral_add_pow_mul_pow_mul_exp_neg_pos m n hx)
   rw [← factorial_mul_eval_padeDen_neg_ofReal] at hpos
-  have heq : (padeDen m n).eval (-(x : ℂ)) =
-      ((m + n)! : ℂ)⁻¹ * (((m + n)! : ℂ) * (padeDen m n).eval (-(x : ℂ))) := by
-    rw [← mul_assoc, inv_mul_cancel₀ hf.ne', one_mul]
-  rw [heq]
-  exact mul_pos (inv_pos_of_pos hf) hpos
+  exact pos_of_mul_pos_right hpos hf.le
 
 /-- **The error of the Padé approximants of `e^{-x}` on the half-line**: for `x ≥ 0` the error of
 the `[m/n]` approximant `p / q` of `eᶻ` at `-x` is
@@ -260,30 +254,23 @@ theorem exists_ratFunc_eval_eq_padeNum_div_padeDen (m n : ℕ) :
   have hQne {x : ℝ} (hx : 0 ≤ x) : Q.eval x ≠ 0 := by
     have h := hQx x
     exact_mod_cast h ▸ mul_ne_zero hf (eval_padeDen_neg_ofReal_pos m n hx).ne'
-  have hQ0 : Q ≠ 0 := fun h ↦ hQne le_rfl (by rw [h, eval_zero])
   have hdeg {N : ℕ} (c : ℕ → ℝ) :
       (∑ k ∈ Finset.range (N + 1), C (c k) * X ^ k).natDegree ≤ N :=
     natDegree_sum_le_of_forall_le _ _ fun k hk ↦
       (natDegree_C_mul_X_pow_le _ k).trans (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  set r := algebraMap ℝ[X] (RatFunc ℝ) P / algebraMap ℝ[X] (RatFunc ℝ) Q
-  -- `r` is `P / Q` up to the common factor of `P` and `Q`, so it has the same values
-  have hr {x : ℝ} (hx : 0 ≤ x) : r.denom.eval x ≠ 0 ∧ r.num.eval x / r.denom.eval x =
-      P.eval x / Q.eval x := by
-    obtain ⟨c, hPc, hQc⟩ := RatFunc.exists_eq_mul_num_and_eq_mul_denom hQ0 (z := r) rfl
-    have h := hQne hx
-    rw [hQc, eval_mul] at h
-    rw [hPc, hQc, eval_mul, eval_mul, mul_div_mul_left _ _ (left_ne_zero_of_mul h)]
-    exact ⟨right_ne_zero_of_mul h, rfl⟩
-  refine ⟨r, ?_, (natDegree_le_of_dvd (RatFunc.denom_div_dvd P Q) hQ0).trans (hdeg _),
-    fun x hx ↦ ⟨(hr hx).1, ?_⟩⟩
-  · by_cases hP0 : P = 0
-    · simp [r, hP0]
-    · exact (natDegree_le_of_dvd (RatFunc.num_div_dvd P hQ0) hP0).trans (hdeg _)
-  · rw [(hr hx).2, Complex.ofReal_div, hPx, hQx, mul_div_mul_left _ _ hf]
+  -- `P / Q` is of type `(m, n)` without poles on every interval `[0, x]`
+  have hr (x : ℝ) : IsRationalOn 0 x m n
+      (algebraMap ℝ[X] (RatFunc ℝ) P / algebraMap ℝ[X] (RatFunc ℝ) Q) :=
+    isRationalOn_div (hdeg _) (hdeg _) fun y hy ↦ hQne hy.1
+  simp only [isRationalOn_iff] at hr
+  refine ⟨_, (hr 0).1, (hr 0).2.1, fun x hx ↦ ⟨(hr x).2.2 x (right_mem_Icc.2 hx), ?_⟩⟩
+  rw [← RatFunc.eval_id_eq_div, RingHom.eval_algebraMap_div_algebraMap _
+    (by simpa using hQne hx), eval₂_id, eval₂_id, Complex.ofReal_div, hPx, hQx,
+    mul_div_mul_left _ _ hf]
 
 /-- The error `E_{m,3m}(e^{-x})` of best rational approximation of type `(m, 3m)` of `e^{-x}` on
 `[0, ∞)` is at most `3^(-3m)`. -/
-theorem expDecayError_le_one_third_pow (m : ℕ) :
+theorem expDecayError_three_mul_le_one_third_pow (m : ℕ) :
     expDecayError m (3 * m) ≤ (1 / 3 : ℝ) ^ (3 * m) := by
   obtain ⟨r, hm, hn, hr⟩ := exists_ratFunc_eval_eq_padeNum_div_padeDen m (3 * m)
   refine expDecayError_le hm hn fun x hx ↦ ?_
@@ -296,6 +283,6 @@ theorem expDecayError_le_one_third_pow (m : ℕ) :
 theorem expDecayError_self_le_one_third_pow {n : ℕ} (hn : 3 ∣ n) :
     expDecayError n n ≤ (1 / 3 : ℝ) ^ n := by
   obtain ⟨m, rfl⟩ := hn
-  exact (expDecayError_anti (by omega) le_rfl).trans (expDecayError_le_one_third_pow m)
+  exact (expDecayError_anti (by omega) le_rfl).trans (expDecayError_three_mul_le_one_third_pow m)
 
 end TauCeti
