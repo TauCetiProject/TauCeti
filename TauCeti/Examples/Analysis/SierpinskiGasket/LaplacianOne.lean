@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SierpinskiGasket.Laplacian
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 import TauCeti.Analysis.SierpinskiGasket.Holder
 import TauCeti.Analysis.SierpinskiGasket.LevelForm
+import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -108,19 +109,16 @@ private theorem vertexSolution_wordMap_midpoint (w : List (Fin 3)) (i : Fin 3) :
 
 /-! ### Continuity -/
 
-/-- The values of the vertex solution at the corners of the subcell `Fₐ` of a cell: the rule,
-lowered at the two new vertices. -/
+/-- The values of the vertex solution at the corners of the subcell `Fₐ` of a cell: those given by
+the rule matrix of `Fₐ`, lowered at the two new vertices. -/
 private theorem vertexSolution_wordMap_append_corner (w : List (Fin 3)) (a j : Fin 3) :
     vertexSolution (sierpinskiIFS.wordMap (w ++ [a]) (corner j)) =
-      if j = a then vertexSolution (sierpinskiIFS.wordMap w (corner a)) else
-        (∑ l, vertexSolution (sierpinskiIFS.wordMap w (corner l)) +
-          vertexSolution (sierpinskiIFS.wordMap w (corner a)) +
-          vertexSolution (sierpinskiIFS.wordMap w (corner j))) / 5 -
-            1 / 3 * (1 / 5) ^ (w.length + 1) := by
-  simp only [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil, Function.comp_apply, id_eq,
-    sierpinskiIFS_apply, cellMap_apply]
+      (ruleMatrix a *ᵥ fun l ↦ vertexSolution (sierpinskiIFS.wordMap w (corner l))) j -
+        if j = a then 0 else 1 / 3 * (1 / 5) ^ (w.length + 1) := by
+  simp only [ruleMatrix_mulVec_apply, IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil,
+    Function.comp_apply, id_eq, sierpinskiIFS_apply, cellMap_apply]
   split_ifs with hj
-  · rw [hj, midpoint_self]
+  · rw [hj, midpoint_self, sub_zero]
   · obtain ⟨i, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ :
         ∃ i, (a = i + 1 ∧ j = i + 2) ∨ (a = i + 2 ∧ j = i + 1) := by
       revert a j
@@ -139,24 +137,19 @@ private theorem vertexSolution_wordMap_append_corner (w : List (Fin 3)) (a j : F
 /-- One step of the rule lowered by `t` turns an oscillation `D` into at most `(3/5) D + t`. -/
 private theorem abs_sub_le_of_rule {x : Fin 3 → ℝ} {D t : ℝ} (ht : 0 ≤ t)
     (hx : ∀ i j, |x i - x j| ≤ D) (a i j : Fin 3) :
-    |(if i = a then x a else (∑ l, x l + x a + x i) / 5 - t) -
-        (if j = a then x a else (∑ l, x l + x a + x j) / 5 - t)| ≤ 3 / 5 * D + t := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hx 0 0)
-  -- The deviation of a new value from the value kept at the corner `a`.
-  have key (k : Fin 3) : |x a - (∑ l, x l + x a + x k) / 5| ≤ 3 / 5 * D := by
-    have h₁ := abs_le.1 (hx a (a + 1))
-    have h₂ := abs_le.1 (hx a (a + 2))
-    have h₃ := abs_le.1 (hx a k)
-    have hs : ∑ l, x l = x a + x (a + 1) + x (a + 2) := by
-      rw [← Equiv.sum_comp (Equiv.addLeft a) x]
-      simp [Fin.sum_univ_three]
-    rw [hs, abs_le]
-    constructor <;> linarith
-  have hi := abs_le.1 (key i)
-  have hj := abs_le.1 (key j)
-  have hij := abs_le.1 (hx i j)
+    |((ruleMatrix a *ᵥ x) i - if i = a then 0 else t) -
+        ((ruleMatrix a *ᵥ x) j - if j = a then 0 else t)| ≤ 3 / 5 * D + t := by
+  have hD : Finset.univ.sup' Finset.univ_nonempty x - Finset.univ.inf' Finset.univ_nonempty x ≤
+      D := by
+    obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty x
+    obtain ⟨l, -, hl⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty x
+    rw [hk, hl]
+    exact (le_abs_self _).trans (hx k l)
+  have h := sup'_sub_inf'_ruleMatrix_mulVec_le a x
+  have lo (k : Fin 3) := Finset.inf'_le (ruleMatrix a *ᵥ x) (Finset.mem_univ k)
+  have hi (k : Fin 3) := Finset.le_sup' (ruleMatrix a *ᵥ x) (Finset.mem_univ k)
   rw [abs_le]
-  split_ifs <;> constructor <;> linarith
+  split_ifs <;> constructor <;> linarith [lo i, lo j, hi i, hi j]
 
 /-- The values at the corners of a cell of level `m` differ by at most
 `(1/6) ((3/5)^m - (1/5)^m)`. -/
@@ -225,6 +218,7 @@ theorem solution_corner (i : Fin 3) : solution (corner i) = 0 := by
 /-- **The values of the solution.** At the image `F_w(qᵢ)` of the midpoint of the side opposite the
 corner `pᵢ`, under a word `w` of length `m`, the solution is `(1/3) (1/5)^(m+1)` less than the
 value given by the `(2/5, 2/5, 1/5)` rule of harmonic functions. -/
+@[simp]
 theorem solution_wordMap_midpoint (w : List (Fin 3)) (i : Fin 3) :
     solution (sierpinskiIFS.wordMap w (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
       2 / 5 * (solution (sierpinskiIFS.wordMap w (corner (i + 1))) +
@@ -236,6 +230,7 @@ theorem solution_wordMap_midpoint (w : List (Fin 3)) (i : Fin 3) :
     vertexSolution_wordMap_midpoint]
 
 /-- **The solution at the midpoints of the sides** is `-1/15`. -/
+@[simp]
 theorem solution_midpoint (i : Fin 3) :
     solution (midpoint ℝ (corner (i + 1)) (corner (i + 2))) = -1 / 15 := by
   have h := solution_wordMap_midpoint [] i
@@ -392,35 +387,31 @@ theorem levelNetwork_laplacian_mulVec_solution {m : ℕ} {x : Plane} (hx : x ∈
     · rw [laplacian_succ_of_notMem hv hx hx']
       linear_combination -(2 / 3) * this
 
+/-- The scaling `-(3/2) 3^m` of the level Laplacian turns the values of
+`levelNetwork_laplacian_mulVec_solution` into `1`. -/
+private theorem neg_mul_neg_eq_one (m : ℕ) :
+    -(3 / 2 * 3 ^ m) * -(2 / 3 * (1 / 3) ^ m) = (1 : ℝ) := by
+  have h : (3 : ℝ) ^ m * (1 / 3) ^ m = 1 := by
+    rw [← mul_pow]
+    norm_num
+  linear_combination h
+
 /-- **The level equations as sums over neighbours.** At every vertex `x` of level `m` outside the
 corners, `(3/2) 5^m ∑_(y ∼_m x) (u(y) - u(x)) = 1` exactly, with no error term. -/
 theorem mul_sum_neighbors_solution_sub {m : ℕ} {x : Plane} (hx : x ∈ vertices m)
     (hx₀ : x ∉ vertices 0) :
     3 / 2 * 5 ^ m * ∑ y ∈ neighbors m x, (solution y - solution x) = 1 := by
-  have h := levelNetwork_laplacian_mulVec_solution hx hx₀
-  rw [levelNetwork_laplacian_mulVec_eq_sum_neighbors] at h
-  have h₁ : ∑ y ∈ neighbors m x, (solution y - solution x) =
-      -∑ y ∈ neighbors m x, (solution x - solution y) := by
-    simp
-  have h₂ : (5 : ℝ) ^ m = 3 ^ m * (5 / 3) ^ m := by
-    rw [← mul_pow]
-    norm_num
-  have h₃ : (3 : ℝ) ^ m * (1 / 3) ^ m = 1 := by
-    rw [← mul_pow]
-    norm_num
-  rw [h₁, h₂]
-  linear_combination -(3 / 2 * 3 ^ m) * h + h₃
+  rw [← sum_filter_mem_edges_eq_sum_neighbors x fun y ↦ solution y - solution x,
+    ← neg_mul_levelNetwork_laplacian_mulVec_apply m (fun y ↦ solution y) ⟨x, hx⟩,
+    levelNetwork_laplacian_mulVec_solution hx hx₀, neg_mul_neg_eq_one]
 
 /-- **The solution solves `Δu = 1`** on the Sierpiński gasket. -/
 theorem isLaplacianOn_solution {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     IsLaplacianOn K solution 1 := by
   refine isLaplacianOn_def.2 ⟨continuousOn_solution hK, continuousOn_const,
     fun ε hε ↦ ⟨0, fun m _ x hx ↦ ?_⟩⟩
-  have h₃ : (3 : ℝ) ^ m * (1 / 3) ^ m = 1 := by
-    rw [← mul_pow]
-    norm_num
-  rw [levelNetwork_laplacian_mulVec_solution x.property hx, Pi.one_apply,
-    show -(3 / 2 * 3 ^ m) * -(2 / 3 * (1 / 3) ^ m) - (1 : ℝ) = 0 by linear_combination h₃, abs_zero]
+  rw [levelNetwork_laplacian_mulVec_solution x.property hx, neg_mul_neg_eq_one, Pi.one_apply,
+    sub_self, abs_zero]
   exact hε.le
 
 /-- **The level solutions restrict to one another.** For every `m`, the only function `g` on `V_m`
@@ -438,15 +429,8 @@ theorem eq_solution_of_mul_sum_eq_one {m : ℕ} {g : ↥(vertices m) → ℝ}
   · obtain ⟨i, rfl⟩ := exists_cornerVertex_eq_iff.2 hx
     exact hg₀ i
   · have h := hg x hx
-    rw [← neg_neg (∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (g y - g x)),
-      ← Finset.sum_neg_distrib] at h
-    simp only [neg_sub] at h
-    rw [levelNetwork_laplacian_mulVec_apply]
-    have h₅ : (5 / 3 : ℝ) ^ m = 5 ^ m * (1 / 3) ^ m := by
-      rw [← mul_pow]
-      norm_num
-    rw [h₅]
-    linear_combination -(2 / 3 * (1 / 3) ^ m) * h
+    rw [← neg_mul_levelNetwork_laplacian_mulVec_apply] at h
+    exact mul_left_cancel₀ (neg_ne_zero.2 (by positivity)) (h.trans (neg_mul_neg_eq_one m).symm)
   · obtain ⟨i, hi⟩ := mem_vertices_zero.1 hx
     rw [← hi, solution_corner]
 
