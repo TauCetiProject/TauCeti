@@ -21,11 +21,11 @@ the measure of the set of `a ∈ A` with `a⁻¹ * x ∈ B`. It is supported in 
 left invariant and `A`, `B` have finite measure, it has total integral `μ.real A * μ.real B`.
 
 The *multiplicative energy* of `A` and `B` is the Bochner integral
-`μ.mulEnergy A B = ∫ x, (1_A ⋆ₘ[μ] 1_B) x ^ 2 ∂μ`. When `A` and `B` have finite measure and `μ` is
-left invariant, the convolution is in `L²` and this is its squared `L²` norm; when the square is
-not integrable, the integral is `0` by convention. The energy measures the solutions of
-`a * b = a' * b'` with `a, a' ∈ A` and `b, b' ∈ B`, and for the counting measure it is Mathlib's
-`Finset.mulEnergy` (`MeasureTheory.Measure.mulEnergy_count`, in
+`μ.mulEnergy A B = ∫ x, (1_A ⋆ₘ[μ] 1_B) x ^ 2 ∂μ`. When `A` and `B` are measurable of finite
+measure and `μ` is left invariant, the convolution is in `L²` and this is its squared `L²` norm;
+when the square is not integrable, the integral is `0` by convention. The energy measures the
+solutions of `a * b = a' * b'` with `a, a' ∈ A` and `b, b' ∈ B`, and for the counting measure it is
+Mathlib's `Finset.mulEnergy` (`MeasureTheory.Measure.mulEnergy_count`, in
 `TauCeti.MeasureTheory.Group.Convolution.Comparison`). The Cauchy–Schwarz inequality bounds it
 below in terms of the measure of the product set:
 `μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.mulEnergy A B * μ.real (A * B)` when `μ (A * B) ≠ ∞`, and
@@ -44,8 +44,8 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 * `MeasureTheory.integral_indicator_one_mconvolution_indicator_one`: its integral is
   `μ.real A * μ.real B`.
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
-  `MeasureTheory.memLp_two_indicator_one_mconvolution_indicator_one`: for sets of finite measure
-  it is integrable and square integrable.
+  `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for measurable sets of finite
+  measure it is integrable and in `Lᵖ` for every `1 ≤ p`.
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_subgroup`: for a subgroup `H`,
   `1_H ⋆ₘ[μ] 1_H = μ.real H • 1_H`.
 * `MeasureTheory.Measure.mulEnergy`: the multiplicative energy `μ.mulEnergy A B`.
@@ -57,7 +57,8 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
   same bound with `μ (A * B)` in `ℝ≥0∞`, which needs no finiteness.
 * `MeasureTheory.Measure.mulEnergy_le_sq_measureReal_mul_measureReal`: the trivial bound
   `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`.
-* `MeasureTheory.Measure.mulEnergy_pos`: sets of positive finite measure have positive energy.
+* `MeasureTheory.Measure.mulEnergy_pos`: measurable sets of positive finite measure have
+  positive energy.
 * `MeasureTheory.Measure.mulEnergy_inv_inv`: `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B`.
 * `MeasureTheory.Measure.mulEnergy_subgroup`: a subgroup `H` has energy `μ.real H ^ 3`.
 
@@ -122,13 +123,14 @@ theorem integrable_indicator_one_mconvolution_indicator_one (hA : MeasurableSet 
   ((integrable_indicator_iff hA).2 (integrableOn_const hAfin)).mconvolution
     ((integrable_indicator_iff hB).2 (integrableOn_const hBfin))
 
-/-- The convolution of the indicators of measurable sets of finite measure is square integrable,
-so `MeasureTheory.Measure.mulEnergy` is its squared `L²` norm. -/
-theorem memLp_two_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    MemLp (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) 2 μ :=
+/-- The convolution of the indicators of measurable sets of finite measure is in `Lᵖ` for every
+`1 ≤ p`. For `p = 2` and real values, `MeasureTheory.Measure.mulEnergy` is its squared `L²`
+norm. -/
+theorem memLp_indicator_one_mconvolution_indicator_one {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    MemLp (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) p μ :=
   ((integrable_indicator_iff hA).2 (integrableOn_const hAfin)).memLp_mconvolution
-    (memLp_indicator_const 2 hB.nullMeasurableSet (1 : ℝ) (.inr hBfin)) one_le_two
+    (memLp_indicator_const p hB.nullMeasurableSet (1 : 𝕜) (.inr hBfin)) hp
 
 /-- The integral of the convolution of the indicators of sets `A` and `B` of finite measure is
 `μ.real A * μ.real B`. -/
@@ -165,7 +167,7 @@ namespace Measure
 /-- The *multiplicative energy* of sets `A` and `B` with respect to a measure `μ` on a group: the
 Bochner integral `∫ x, (1_A ⋆ₘ[μ] 1_B) x ^ 2 ∂μ` of the squared convolution of their indicators.
 For measurable `A`, `B` of finite measure and left-invariant `μ` this is the squared `L²` norm of
-the convolution (`MeasureTheory.memLp_two_indicator_one_mconvolution_indicator_one`); when the
+the convolution (`MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`); when the
 square is not integrable it is `0` by convention. It measures the solutions of `a * b = a' * b'`
 with `a, a' ∈ A` and `b, b' ∈ B`; for the counting measure it is `Finset.mulEnergy`
 (`MeasureTheory.Measure.mulEnergy_count`). -/
@@ -246,7 +248,7 @@ theorem sq_measureReal_mul_sq_measureReal_le_mulEnergy_mul (hA : MeasurableSet A
   have hint : ∫ x, f x ∂μ = μ.real A * μ.real B := by
     simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
   have hCS := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq f (A * B) hAB
-    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
       hBfin).integrable_sq.integrableOn
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero h0,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [h0 x hx], hint,
@@ -265,7 +267,8 @@ theorem mulEnergy_pos (hA : MeasurableSet A) (hB : MeasurableSet B) (hA0 : 0 < �
     simpa [f] using (integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin
       hBfin).symm ▸ mul_pos hA0 hB0
   rw [mulEnergy_def, integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg (f x))
-    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin).integrable_sq,
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
+      hBfin).integrable_sq,
     support_pow f two_ne_zero]
   exact (integral_pos_iff_support_of_nonneg hf0
     (integrable_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin)).1 hint
@@ -308,7 +311,8 @@ theorem mulEnergy_mono {A' B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSe
     exact integrableOn_const (measure_ne_top_of_subset inter_subset_left hAfin)
   rw [mulEnergy_def, mulEnergy_def]
   exact integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin).integrable_sq
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
+      hBfin).integrable_sq
     (.of_forall fun x ↦ pow_le_pow_left₀ (indicator_one_mconvolution_indicator_one_nonneg _ _ _ x)
       (hle x) 2)
 
@@ -344,9 +348,10 @@ theorem mulEnergy_le_sq_measureReal_mul_measureReal (hAfin : μ A ≠ ∞) (hBfi
       ≤ μ.mulEnergy A' B' :=
         mulEnergy_mono hA hB hA'fin hB'fin (subset_toMeasurable μ A) (subset_toMeasurable μ B)
     _ ≤ ∫ x, μ.real A' * (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ∂μ := by
-        refine integral_mono (memLp_two_indicator_one_mconvolution_indicator_one hA hB hA'fin
-          hB'fin).integrable_sq ((integrable_indicator_one_mconvolution_indicator_one hA hB hA'fin
-          hB'fin).const_mul _) fun x ↦ ?_
+        refine integral_mono (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
+          hA hB hA'fin hB'fin).integrable_sq
+          ((integrable_indicator_one_mconvolution_indicator_one hA hB hA'fin hB'fin).const_mul _)
+          fun x ↦ ?_
         rw [sq]
         exact mul_le_mul_of_nonneg_right
           (indicator_one_mconvolution_indicator_one_le_measureReal hA'fin x)

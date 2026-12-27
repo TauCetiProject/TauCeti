@@ -48,8 +48,9 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   the second.
 * `MeasureTheory.mconvolution_apply_inv`: `(f ⋆ₘ[μ] g) x⁻¹` is the convolution of the inverted
   factors in the opposite order, evaluated at `x`.
-* `MeasureTheory.const_mconvolution`: convolving a constant `c` with `g` gives the constant
-  `c * ∫ g`, for a measure invariant under left translation and inversion.
+* `MeasureTheory.const_mconvolution`, `MeasureTheory.const_mconvolution_of_isInvInvariant`:
+  convolving a constant `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ` for a left-invariant
+  measure, which is `c * ∫ g` when the measure is also inversion invariant.
 * `MeasureTheory.support_mconvolution_subset`: `f ⋆ₘ[μ] g` is supported in
   `support f * support g`.
 * `Set.indicator_one_mul_indicator_one_inv_mul`: the integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of
@@ -222,16 +223,21 @@ theorem mconvolution_apply_inv [MeasurableMul G] [μ.IsMulLeftInvariant] (f g : 
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [mul_inv_rev, inv_inv, inv_mul_cancel_left, mul_comm (f y)]
 
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ`, for a
+left-invariant measure. -/
+theorem const_mconvolution [MeasurableMul G] [μ.IsMulLeftInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y⁻¹ ∂μ := by
+  ext x
+  rw [mconvolution_def, integral_const_mul, ← integral_mul_left_eq_self (fun y ↦ g (y⁻¹ * x)) x]
+  simp
+
 /-- Convolving a constant function `c` with `g` gives the constant `c * ∫ g`, for a measure
 invariant under left translation and inversion. -/
 @[simp]
-theorem const_mconvolution [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
-    [μ.IsInvInvariant] (c : 𝕜) (g : G → 𝕜) :
+theorem const_mconvolution_of_isInvInvariant [MeasurableMul G] [MeasurableInv G]
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (c : 𝕜) (g : G → 𝕜) :
     ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y ∂μ := by
-  ext x
-  rw [mconvolution_def, integral_const_mul, ← integral_mul_left_eq_self (fun y ↦ g (y⁻¹ * x)) x,
-    ← integral_inv_eq_self g μ]
-  simp
+  rw [const_mconvolution, integral_inv_eq_self g μ]
 
 open scoped Pointwise in
 /-- The convolution `f ⋆ₘ[μ] g` vanishes off the pointwise product `support f * support g`. -/
