@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.LastPassage.Basic
-public import TauCeti.Probability.Distributions.Gaussian.Moments
+public import TauCeti.Probability.Distributions.Gaussian.Maximum
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
