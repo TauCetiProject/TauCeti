@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
 public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Algebra.Homology.ChainComplex.Opposite
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Refinements
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products
@@ -399,9 +398,10 @@ theorem exactAt_homotopyFixedPoints {n : ℤ} (h : ∀ j, n ≤ j → X.ExactAt 
   -- The zero endomorphism of `X` is a quasi-isomorphism in degrees at least `n`, hence so is the
   -- zero endomorphism of `X^{hC₂}` in degree `n`.
   have := quasiIsoAt_homotopyFixedPointsMap hT hT (0 : X ⟶ X) (by simp) fun j hj ↦
-    quasiIsoAt_zero_iff.2 ⟨h j hj, h j hj⟩
-  rw [homotopyFixedPointsMap_zero] at this
-  exact (quasiIsoAt_zero_iff.1 this).1
+    (quasiIsoAt_iff_exactAt _ j (h j hj)).2 (h j hj)
+  rw [homotopyFixedPointsMap_zero, quasiIsoAt_iff_isIso_homologyMap, homologyMap_zero] at this
+  exact (exactAt_iff_isZero_homology _ _).2 <|
+    (IsZero.iff_id_eq_zero _).2 (isIsoZeroSelfEquiv _ this)
 
 /-- The homotopy fixed points of an acyclic complex are acyclic. -/
 theorem acyclic_homotopyFixedPoints (h : X.Acyclic) : (X.homotopyFixedPoints T hT).Acyclic :=
@@ -564,9 +564,10 @@ theorem exactAt_homotopyOrbits {n : ℤ} (h : ∀ j ≤ n, X.ExactAt j) :
   -- The zero endomorphism of `X` is a quasi-isomorphism in degrees at most `n`, hence so is the
   -- zero endomorphism of `X_{hC₂}` in degree `n`.
   have := quasiIsoAt_homotopyOrbitsMap hT hT (0 : X ⟶ X) (by simp) fun j hj ↦
-    quasiIsoAt_zero_iff.2 ⟨h j hj, h j hj⟩
-  rw [homotopyOrbitsMap_zero] at this
-  exact (quasiIsoAt_zero_iff.1 this).1
+    (quasiIsoAt_iff_exactAt _ j (h j hj)).2 (h j hj)
+  rw [homotopyOrbitsMap_zero, quasiIsoAt_iff_isIso_homologyMap, homologyMap_zero] at this
+  exact (exactAt_iff_isZero_homology _ _).2 <|
+    (IsZero.iff_id_eq_zero _).2 (isIsoZeroSelfEquiv _ this)
 
 /-- The homotopy orbits of an acyclic complex are acyclic. -/
 theorem acyclic_homotopyOrbits (h : X.Acyclic) : (X.homotopyOrbits T hT).Acyclic :=

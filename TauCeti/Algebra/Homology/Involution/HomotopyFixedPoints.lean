@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Homotopy fixed points of a chain complex with an involution
@@ -138,15 +137,14 @@ private lemma resolutionD_comp_d (k : ℕ) (p q : ℤ) :
   HomologicalComplex.id_add_zsmul_f_comp_d T _ p q
 
 omit [HasProductsOfShape ℕ C] in
-/-- `CategoryTheory.Preadditive.id_add_neg_one_pow_smul_comp_eq_zero` for `resolutionD`, with a
-transport between equal degrees. -/
+/-- `HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero` for `resolutionD`, with a transport
+between equal degrees. -/
 private lemma resolutionD_comp_resolutionD_succ_eq_zero (hT : T ≫ T = 𝟙 X) (k : ℕ) {p q : ℤ}
     (h : p = q) :
     resolutionD X T k p ≫ (X.XIsoOfEq h).hom ≫ resolutionD X T (k + 1) q = 0 := by
   subst h
   rw [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
-  exact Preadditive.id_add_neg_one_pow_smul_comp_eq_zero
-    (HomologicalComplex.f_comp_f_of_comp_eq_id hT p) ⟨k, by ring⟩
+  exact HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero hT ⟨k, by ring⟩ p
 
 /-- The differential of `X^{hC₂}` squares to zero: in `d (d φ)` the terms in `d (d φ_s)` cancel by
 `d² = 0`, those in `d φ_{s - 1}` because the sign `(-1)^(n + s)` changes with `n`, and those in
@@ -476,6 +474,20 @@ namespace Homotopy
 variable {C : Type u} [Category.{v} C] [Preadditive C] {X Y : ChainComplex C ℤ} {T : X ⟶ X}
   {T' : Y ⟶ Y} {f g : X ⟶ Y}
 
+/-- If `T H T' - H = G d - d G`, then `H T' = T H + T G d - d T G`. -/
+private lemma hom_comp_f_eq (hT : T ≫ T = 𝟙 X) {H : Homotopy f g}
+    {G : (i j : ℤ) → (X.X i ⟶ Y.X j)}
+    (hG : ∀ i j k l, k + 1 = i → i + 1 = j → j + 1 = l →
+      T.f i ≫ H.hom i j ≫ T'.f j - H.hom i j = G i l ≫ Y.d l j - X.d i k ≫ G k j)
+    {i j k l : ℤ} (hki : k + 1 = i) (hij : i + 1 = j) (hjl : j + 1 = l) :
+    H.hom i j ≫ T'.f j =
+      T.f i ≫ H.hom i j + T.f i ≫ G i l ≫ Y.d l j - X.d i k ≫ T.f k ≫ G k j := by
+  rw [← HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT i (H.hom i j ≫ T'.f j),
+    eq_add_of_sub_eq (hG i j k l hki hij hjl),
+    ← HomologicalComplex.Hom.comm_assoc]
+  simp only [Preadditive.comp_add, Preadditive.comp_sub]
+  abel
+
 variable [HasProductsOfShape ℕ C] {hT : T ≫ T = 𝟙 X} {hT' : T' ≫ T' = 𝟙 Y}
 
 /-- The coefficients of the homotopy between maps of homotopy fixed points, from degree `n` to
@@ -516,9 +528,9 @@ private lemma homotopyFixedPointsMap_comm (H : Homotopy f g) (hf : T ≫ f = f �
   have hXTG {a b : ℤ} (h : a = b) (c : ℤ) :=
     X.XIsoOfEq_hom_comp_family (fun i ↦ T.f i ≫ G i c) h
   have hHT := X.homotopyFixedPointsCoeff T hT n s ≫=
-    HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq hT
-      (hG (n + s) (n + (s + 1 : ℕ)) (n - 1 + s) (n + 1 + (s + 1 : ℕ)) (by ring)
-        (by push_cast; ring) (by ring))
+    hom_comp_f_eq hT hG (show n - 1 + s + 1 = n + s by ring)
+      (show n + s + 1 = n + (s + 1 : ℕ) by push_cast; ring)
+      (show n + (s + 1 : ℕ) + 1 = n + 1 + (s + 1 : ℕ) by ring)
   have hc' := X.homotopyFixedPointsCoeff T hT n (s + 1) ≫= hc
   simp only [Preadditive.comp_add, Preadditive.comp_sub] at hHT hc'
   rcases s with _ | s <;>

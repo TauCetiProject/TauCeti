@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Linear.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
-import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Homotopy orbits of a chain complex with an involution
@@ -165,9 +164,8 @@ private lemma orbitsDesc_dCoeff_comp (hT : T ≫ T = 𝟙 X) (l : ℤ) :
       simp only [hsign, Preadditive.comp_add, Linear.comp_units_smul, X.d_comp_d_assoc,
         zero_comp, zero_add, HomologicalComplex.id_add_zsmul_f_comp_d_assoc, Units.neg_smul,
         Preadditive.comp_neg,
-        Preadditive.id_add_neg_one_pow_smul_comp_eq_zero_assoc
-          (HomologicalComplex.f_comp_f_of_comp_eq_id hT p) hodd, smul_zero, add_zero,
-        neg_add_cancel]
+        HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero_assoc hT hodd, smul_zero,
+        add_zero, neg_add_cancel]
 
 /-- The **homotopy orbits** `X_{hC₂} = X ⊗_{ℤ[C₂]} W` of a chain complex `X` with an involution `T`,
 for the standard free resolution `W` of `ℤ` over `ℤ[C₂]`: the term in degree `n` is
@@ -443,8 +441,9 @@ def homotopyOrbitsMap :
       prevD_eq _ (show (ComplexShape.down ℤ).Rel (n + 1) n by simp),
       ite_eq_left (by omega), ite_eq_left rfl]
     refine homotopyOrbitsMap_comm H hf hg (fun i j k l hki hij hjl ↦ ?_) (fun i j hij ↦ ?_) n
-    · simpa using
-        HomologicalComplex.comp_eq_add_sub_of_f_comp_comp_sub_eq hT (hG i j k l hki hij hjl)
+    · have h := T.f i ≫= hG i j k l hki hij hjl
+      rw [Preadditive.comp_sub, HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT] at h
+      simp [eq_add_of_sub_eq' h, add_sub_assoc]
     · rw [Category.assoc, hG' i j hij, HomologicalComplex.f_comp_f_of_comp_eq_id_assoc hT]
 
 /-- The homotopy between maps of homotopy orbits sends `x ⊗ e₀` to `H x ⊗ e₀`. -/
