@@ -99,8 +99,8 @@ theorem toHomologicalOrientation_orientation_eq_prod_of_tames :
           (hσn.isOrientationPreservingAt_orientation (finrank_eq_two_of_finrank_prod_prod hW) hσn
             (finrank_eq_two_of_finrank_prod_prod hW) φ.contMDiff hσ)).toHomologicalOrientation
               (n := 2) (by simp [finrank_eq_two_of_finrank_prod_prod hW])) := by
-  rw [orientation_eq_prod_of_tames hJ hσn hW, Manifold.Orientation.toHomologicalOrientation_neg,
-    HomologicalOrientation.neg_prod]
+  rw [orientation_eq_prod_of_tames hJ hσn (finrank_eq_two_of_finrank_prod_prod hW),
+    Manifold.Orientation.toHomologicalOrientation_neg, HomologicalOrientation.neg_prod]
   exact Manifold.Orientation.toHomologicalOrientation_prod_of_odd (m := 0) (n := 2) (by simp)
     (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hW _ _ (by decide)
 
