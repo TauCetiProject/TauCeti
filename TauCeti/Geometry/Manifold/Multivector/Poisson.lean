@@ -19,7 +19,8 @@ Schouten square `[π, π]` vanishes (`TauCeti.MultivectorField.IsPoisson`), that
 `{f, g} = π(df, dg)` of smooth functions satisfies the Jacobi identity
 (`TauCeti.MultivectorField.isPoisson_iff_jacobi`). The bracket of a Poisson bivector field is then
 a Poisson bracket on the algebra `C^∞(M)` (`TauCeti.MultivectorField.IsPoisson.toPoissonBracket`),
-so the smooth functions form a Lie algebra under it (`TauCeti.PoissonBracket.Lie`).
+so the smooth functions form a Lie algebra under it, which acts by derivations of the product: the
+Poisson algebra `TauCeti.PoissonBracket.Lie` of that Poisson bracket.
 
 Conversely, on a boundaryless manifold every alternating biderivation of `C^∞(M)` is the bracket of
 a unique bivector field, which is Poisson exactly when the biderivation satisfies the Jacobi
