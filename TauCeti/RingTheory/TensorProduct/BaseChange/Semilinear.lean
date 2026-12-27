@@ -33,15 +33,17 @@ API it follows; `LinearMap.isSemilinearBaseChange_iff_isBaseChange` identifies t
   `TauCeti.TensorAlong σ M ≃ₗ[S] N`.
 * `LinearMap.IsSemilinearBaseChange.lift`: the `S`-linear map out of `N` induced by a semilinear
   map out of `M`.
-* `LinearMap.IsSemilinearBaseChange.map`: the base change of an `R`-linear map.
+* `LinearMap.IsSemilinearBaseChange.map`: the induced `S`-linear map extending `f₂.comp g`
+  (representing the base change of `g` when `f₂.IsSemilinearBaseChange` holds).
 
 ## Main results
 
 * `LinearMap.isSemilinearBaseChange_iff_isBaseChange`: equivalence with Mathlib's `IsBaseChange`
   when `σ = algebraMap R S`.
 * `LinearMap.IsSemilinearBaseChange.of_lift_unique`: universal-property constructor.
-* `TauCeti.TensorAlong.isSemilinearBaseChange_includeRight`: the canonical base change
-  `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M`.
+* `RingHom.isSemilinearBaseChange_includeRight`: the canonical semilinear map `m ↦ 1 ⊗ m` into
+  `TauCeti.TensorAlong σ M` exhibits a base change, with `@[simp]` identifications of its `equiv`,
+  `lift`, and `map` with `LinearEquiv.refl`, `TensorAlong.lift`, and `TensorAlong.map`.
 * `LinearMap.IsSemilinearBaseChange.hom_ext`, `map_id`, `map_comp`: uniqueness and functoriality.
 * `LinearEquiv.isSemilinearBaseChange`: a semilinear equivalence along a ring isomorphism is a
   base change.
@@ -150,8 +152,9 @@ variable {M₁ M₂ M₃ N₁ N₂ N₃ : Type*} [AddCommMonoid M₁] [Module R 
   [AddCommMonoid N₂] [Module S N₂] [AddCommMonoid N₃] [Module S N₃]
   {f₁ : M₁ →ₛₗ[σ] N₁} {f₂ : M₂ →ₛₗ[σ] N₂}
 
-/-- The base change along `σ` of an `R`-linear map `g : M₁ →ₗ[R] M₂`: the unique `S`-linear map
-`N₁ → N₂` sending `f₁ m` to `f₂ (g m)`. -/
+/-- The induced `S`-linear map `N₁ →ₗ[S] N₂` extending `f₂.comp g`, uniquely sending `f₁ m` to
+`f₂ (g m)`. When `f₂.IsSemilinearBaseChange` holds, this represents the base change of `g` along
+`σ`. -/
 noncomputable def map (h : f₁.IsSemilinearBaseChange) (f₂ : M₂ →ₛₗ[σ] N₂) (g : M₁ →ₗ[R] M₂) :
     N₁ →ₗ[S] N₂ :=
   h.lift (f₂.comp g)
@@ -178,16 +181,39 @@ end IsSemilinearBaseChange
 
 end LinearMap
 
-/-- The canonical inclusion `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M` exhibits it as the base
-change of `M` along `σ`. -/
-theorem TauCeti.TensorAlong.isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
+/-- The canonical semilinear map `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M` exhibits it as the
+base change of `M` along `σ`. -/
+theorem _root_.RingHom.isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
     [CommSemiring S] (σ : R →+* S) (M : Type*) [AddCommMonoid M] [Module R M] :
     (TauCeti.TensorAlong.includeRight σ M).IsSemilinearBaseChange := by
-  rw [LinearMap.isSemilinearBaseChange_iff]
-  have h : TauCeti.TensorAlong.lift (TauCeti.TensorAlong.includeRight σ M) = LinearMap.id :=
-    TauCeti.TensorAlong.ext fun m ↦ by simp
-  rw [h]
+  rw [LinearMap.isSemilinearBaseChange_iff, TauCeti.TensorAlong.lift_includeRight_eq_id]
   exact Function.bijective_id
+
+@[simp]
+theorem _root_.RingHom.equiv_isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (σ : R →+* S) (M : Type*) [AddCommMonoid M] [Module R M] :
+    (σ.isSemilinearBaseChange_includeRight M).equiv =
+      LinearEquiv.refl S (TauCeti.TensorAlong σ M) :=
+  LinearEquiv.toLinearMap_injective <| TauCeti.TensorAlong.ext fun m ↦ by simp
+
+@[simp]
+theorem _root_.RingHom.lift_isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (σ : R →+* S) {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module S N] (g : M →ₛₗ[σ] N) :
+    (σ.isSemilinearBaseChange_includeRight M).lift g = TauCeti.TensorAlong.lift g :=
+  TauCeti.TensorAlong.ext fun m ↦ by
+    rw [← TauCeti.TensorAlong.includeRight_apply, LinearMap.IsSemilinearBaseChange.lift_eq,
+      TauCeti.TensorAlong.lift_includeRight]
+
+@[simp]
+theorem _root_.RingHom.map_isSemilinearBaseChange_includeRight {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (σ : R →+* S) {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] (g : M₁ →ₗ[R] M₂) :
+    (σ.isSemilinearBaseChange_includeRight M₁).map (TauCeti.TensorAlong.includeRight σ M₂) g =
+      TauCeti.TensorAlong.map σ g :=
+  TauCeti.TensorAlong.ext fun m ↦ by
+    rw [← TauCeti.TensorAlong.includeRight_apply, LinearMap.IsSemilinearBaseChange.map_eq]
+    simp
 
 /-- A semilinear equivalence along a ring isomorphism exhibits its target as a base change of its
 source. -/

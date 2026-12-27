@@ -215,7 +215,7 @@ is the transport `F i ↦ (F i).map e` of a filtration `F` on `M` (as happens fo
 over a perfect field), `Z` is ordinary if and only if `D (i - 1)` and `F i` are complementary in
 `M` for every `i : ℤ`. -/
 theorem FZip.isOrdinary_iff_isCompl_of_semilinearEquiv
-    (e : M ≃ₛₗ[σ] M') (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
+    {e : M ≃ₛₗ[σ] M'} (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
     (hC : ∀ i, Z.C i = (F i).map e.toLinearMap) :
     Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Z.D (i - 1)) (F i) := by
   rw [FZip.isOrdinary_iff]

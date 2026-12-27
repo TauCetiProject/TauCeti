@@ -289,6 +289,10 @@ theorem lift_tmul (g : M →ₛₗ[f] N) (b : B) (m : M) : lift g (tmul b m) = b
 theorem lift_includeRight (g : M →ₛₗ[f] N) (m : M) : lift g (includeRight f M m) = g m := by
   simp
 
+@[simp]
+theorem lift_includeRight_eq_id : lift (includeRight f M) = LinearMap.id :=
+  ext fun m ↦ by simp
+
 /-- **The universal property of `B ⊗[A, f] M`.** The `f`-semilinear maps `M →ₛₗ[f] N` correspond
 to the `B`-linear maps `B ⊗[A, f] M →ₗ[B] N`, by composition with `includeRight`. -/
 def liftEquiv : (M →ₛₗ[f] N) ≃ₗ[B] (TensorAlong f M →ₗ[B] N) where
