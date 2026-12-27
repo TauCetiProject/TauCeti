@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
@@ -103,37 +104,25 @@ variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 
 namespace MonoidalFunctor
 
-/-- A morphism of strong monoidal functors is an isomorphism as soon as its underlying natural
-transformation is one. -/
-theorem isIso_of_isIso_hom {F G : MonoidalFunctor C D} (α : F ⟶ G) [IsIso α.hom.hom] : IsIso α :=
-  have : NatTrans.IsMonoidal (asIso α.hom.hom).hom := α.hom.isMonoidal
-  (isoMk (asIso α.hom.hom)).isIso_hom
-
 /-- Strong monoidal functors out of a right rigid category form a groupoid. -/
 instance isGroupoid_of_rightRigid [RightRigidCategory C] : IsGroupoid (MonoidalFunctor C D) where
   all_isIso α :=
     have := α.hom.isMonoidal
     have : IsIso α.hom.hom := NatTrans.isIso_of_rightRigid α.hom.hom
-    isIso_of_isIso_hom α
+    isIso_of_isIso_hom_hom α
 
 /-- Strong monoidal functors out of a left rigid category form a groupoid. -/
 instance isGroupoid_of_leftRigid [LeftRigidCategory C] : IsGroupoid (MonoidalFunctor C D) where
   all_isIso α :=
     have := α.hom.isMonoidal
     have : IsIso α.hom.hom := NatTrans.isIso_of_leftRigid α.hom.hom
-    isIso_of_isIso_hom α
+    isIso_of_isIso_hom_hom α
 
 end MonoidalFunctor
 
 namespace BraidedFunctor
 
 variable [BraidedCategory C] [BraidedCategory D]
-
-/-- A morphism of strong braided functors is an isomorphism as soon as its underlying natural
-transformation is one. -/
-theorem isIso_of_isIso_hom {F G : BraidedFunctor C D} (α : F ⟶ G) [IsIso α.hom] : IsIso α :=
-  have : NatTrans.IsMonoidal (asIso α.hom).hom := α.isMonoidal
-  (isoMk (asIso α.hom)).isIso_hom
 
 /-- Strong braided functors out of a right rigid category form a groupoid. -/
 instance isGroupoid_of_rightRigid [RightRigidCategory C] : IsGroupoid (BraidedFunctor C D) where

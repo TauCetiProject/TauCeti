@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Topology.JacobsonSpace
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Regular loci for rational maps and frames of vector bundles
@@ -17,7 +19,8 @@ lattice on an open set containing the generic point. A finite generating family 
 fiber spans the local lattice on such an open as well. If the space is Noetherian, the
 exceptional sets in codimension one are finite. Freeness of each local lattice gives
 a pointwise choice of adapted bases agreeing with a given basis at all but finitely many
-codimension-one points.
+codimension-one points. In dimension at most one, a finite spanning set of the generic
+fiber in any rational coordinates generates the lattice at all but finitely many points of `X`.
 -/
 
 public section
@@ -106,6 +109,21 @@ theorem isOpen_setOfPred_localLattice_eq_span {s : Set ((genericFiber X).obj E).
     SetLike.coe_subset_coe]
   simp only [Set.subset_def, SetLike.mem_coe]
 
+/-- If the lattices agree with a single model around `x`, membership of a fixed vector
+in the lattice at `x` persists on an open neighborhood. -/
+theorem exists_open_forall_mem_of_mem {V : Type*} [AddCommGroup V] [Module X.functionField V]
+    (L : ∀ x : X, Submodule (X.stalkSubring x) V) (x : X)
+    (hxmodel : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+        ∀ y ∈ U, L y = modelLattice F f y) (v : V) (hv : v ∈ L x) :
+    ∃ U : X.Opens, x ∈ U ∧ ∀ y ∈ U, v ∈ L y := by
+  obtain ⟨U, hx, E, f, hf⟩ := hxmodel
+  rw [hf x hx, mem_modelLattice_iff] at hv
+  refine ⟨U ⊓ ⟨_, E.isOpen_setOfPred_mem_localLattice (f.symm v)⟩, ⟨hx, hv⟩, ?_⟩
+  intro y hy
+  rw [hf y hy.1, mem_modelLattice_iff]
+  exact hy.2
+
 variable {ι : Type*}
 variable [NoetherianSpace X]
 
@@ -129,6 +147,20 @@ theorem finite_setOfPred_image_localLattice_ne
   have h := Order.coheight_eq_zero.mpr (Scheme.isMax_genericPoint (X := X))
   rw [E.localLattice_eq_top_of_coheight_eq_zero h, F.localLattice_eq_top_of_coheight_eq_zero h]
   simp
+
+/-- A generic isomorphism identifies the local lattices at all but finitely many
+codimension-one points. -/
+theorem finite_setOfPred_map_localLattice_ne {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    {p : CodimensionOnePoint X |
+      (E.localLattice p).map (g.hom.hom.hom.restrictScalars (X.stalkSubring p)) ≠
+        F.localLattice p}.Finite := by
+  have he : ⇑((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv = ⇑g.hom.hom := by
+    funext v
+    rw [Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
+  simpa only [ne_eq, ← SetLike.coe_set_eq, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    he] using E.finite_setOfPred_image_localLattice_ne F
+      ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
 
 /-- Any finite generating set of the generic fiber spans all but finitely many of the
 codimension-one lattices. -/
@@ -161,5 +193,72 @@ theorem exists_basis_localLattice_eq_span_and_finite_setOfPred_ne
   · refine (E.finite_setOfPred_localLattice_ne_span (Set.finite_range b) b.span_eq).subset ?_
     intro x h hx
     exact h (ite_eq_left (show p x from hx))
+
+section
+
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+any finite spanning set in the generic fiber generates the model lattice at all but
+finitely many points. -/
+theorem eventually_modelLattice_eq_span (hX : topologicalKrullDim X ≤ 1)
+    {s : Set V} (hs : s.Finite) (hspan : Submodule.span X.functionField s = ⊤) :
+    ∀ᶠ x in cofinite, modelLattice E e x = Submodule.span (X.stalkSubring x) s := by
+  have he : ∀ᶠ x in cofinite, E.localLattice x =
+      Submodule.span (X.stalkSubring x) (e.symm '' s) := by
+    refine Filter.eventually_cofinite.mpr (Scheme.finite_of_isClosed_of_genericPoint_notMem hX
+      (E.isOpen_setOfPred_localLattice_eq_span (hs.image e.symm)).isClosed_compl ?_)
+    simp only [Set.mem_ofPred_eq, not_not]
+    refine E.localLattice_genericPoint.trans
+      (X.span_stalkSubring_eq_top_of_coheight_eq_zero
+        (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) ?_).symm
+    exact Submodule.span_image_eq_top_of_surjective (f := e.symm.toLinearMap)
+      hspan e.symm.surjective
+  filter_upwards [he] with x hx
+  rw [modelLattice_def, hx, Submodule.map_span]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+  exact congrArg (Submodule.span (X.stalkSubring x)) (e.toEquiv.image_symm_image s)
+
+end
+
+section Curve
+
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
+  (L : ∀ x : X, Submodule (X.stalkSubring x) V) (E : FiniteLocallyFreeSheaf X)
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+a finite modification of the model lattices is locally realized around `x` if the new
+lattice there is free and full and the generic lattice is full. -/
+theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x : X)
+    [Module.Free (X.stalkSubring x) (L x)] [(L x).IsFullLattice X.functionField]
+    [(L (genericPoint X)).IsFullLattice X.functionField]
+    (hfin : ∀ᶠ y in cofinite, L y = modelLattice E e y) :
+    ∃ U : X.Opens, x ∈ U ∧ ∃ f : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V,
+      ∀ y ∈ U, L y = modelLattice E f y := by
+  obtain ⟨f, hf⟩ := exists_modelLattice_eq E e x (L x)
+  have he : ∀ᶠ y in cofinite, L y = modelLattice E f y := by
+    have := Module.Finite.equiv e
+    let b := Module.Free.chooseBasis X.functionField V
+    have hb := Set.finite_range b
+    filter_upwards [hfin, E.eventually_modelLattice_eq_span e hX hb b.span_eq,
+      E.eventually_modelLattice_eq_span f hX hb b.span_eq] with y hy h₁ h₂
+    exact hy.trans (h₁.trans h₂.symm)
+  let S := {y | L y ≠ modelLattice E f y}
+  have hs : S.Finite := Filter.eventually_cofinite.mp he
+  have hc : IsClosed S := by
+    refine hs.isClosed_of_subset_closedPoints fun y hy ↦
+      Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
+    rintro rfl
+    exact hy ((X.fullLattice_eq_top_of_coheight_eq_zero
+      (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) (L (genericPoint X))).trans
+        (E.modelLattice_genericPoint f).symm)
+  refine ⟨⟨Sᶜ, hc.isOpen_compl⟩, ?_, f, ?_⟩
+  · simpa [S] using hf.symm
+  · intro y hy
+    simpa [S] using hy
+
+end Curve
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
