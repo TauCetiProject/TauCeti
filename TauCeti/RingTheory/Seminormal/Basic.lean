@@ -85,17 +85,14 @@ instance (priority := 100) [IsDomain A] [IsIntegrallyClosed A] : IsSeminormalRin
 preserve products and that `f` is a left inverse of `g`. -/
 theorem IsSeminormalRing.of_leftInverse [IsSeminormalRing A] (f : A →* B) (g : B →ₙ* A)
     (hfg : Function.LeftInverse f g) : IsSeminormalRing B := by
-  have : IsReduced B := (isReduced_iff_pow_one_lt 2 one_lt_two).2 fun b hb ↦ by
-    have h₁ : g b * g b = g 0 := by rw [← map_mul, ← sq, hb]
-    have h₂ : g b * g 0 = g 0 := by rw [← map_mul, mul_zero]
-    have h₃ : g 0 * g 0 = g 0 := by rw [← map_mul, mul_zero]
-    have h : g b = g 0 := sub_eq_zero.1 <| IsReduced.eq_zero _
-      ⟨2, by linear_combination h₁ - 2 * h₂ + h₃⟩
-    exact hfg.injective h
-  refine ⟨fun x y h ↦ ?_⟩
+  refine isSeminormalRing_iff_existsUnique.2 fun x y h ↦ ?_
   obtain ⟨z, hx, hy⟩ := IsSeminormalRing.exists_eq_pow (g x) (g y) (by
     simpa only [sq, pow_three, map_mul] using congrArg g h)
-  exact ⟨f z, by rw [← map_pow, ← hx, hfg], by rw [← map_pow, ← hy, hfg]⟩
+  refine ⟨f z, ⟨by rw [← map_pow, ← hx, hfg], by rw [← map_pow, ← hy, hfg]⟩, ?_⟩
+  rintro w ⟨hw₃, hw₂⟩
+  have hw : g w = z := eq_of_sq_eq_sq_of_pow_three_eq (by rw [← hy, hw₂, sq, sq, map_mul])
+    (by rw [← hx, hw₃, pow_three, pow_three, map_mul, map_mul])
+  rw [← hw, hfg]
 
 /-- Seminormality is invariant under isomorphism; a ring isomorphism is a special case of `e`. -/
 theorem IsSeminormalRing.of_equiv [IsSeminormalRing A] (e : A ≃* B) : IsSeminormalRing B :=
