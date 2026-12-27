@@ -44,7 +44,9 @@ theorem coe_gamma0Degeneracy (h : d * M ∣ N) (g : Gamma0 N) :
 theorem Gamma0Map_toHomUnits_gamma0Degeneracy (h : d * M ∣ N) (g : Gamma0 N) :
     (Gamma0Map M).toHomUnits (gamma0Degeneracy h g) =
       ZMod.unitsMap ((dvd_mul_left M d).trans h) ((Gamma0Map N).toHomUnits g) := by
+  rw [← Gamma0Map_toHomUnits_of_dvd _ g
+    (Gamma0_le_Gamma0_of_dvd ((dvd_mul_left M d).trans h) g.property)]
   ext
-  simp [Gamma0Map_apply, ZMod.unitsMap_def]
+  simp [Gamma0Map_apply]
 
 end TauCeti

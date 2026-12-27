@@ -42,20 +42,12 @@ theorem exists_trace_eq_and_Gamma0Map_eq_iff (t : ℤ) (u : ZMod N) :
     have hg : g ∈ Gamma0 N := Gamma0_mem.mpr (by simp [g, hd, hu])
     exact ⟨⟨g, hg⟩, by simp [g, trace_fin_two], by simp [Gamma0Map_apply, g, hd]⟩
 
-/-- At trace two the possible labels are exactly `1 + x` with `x² = 0` modulo `N`.
-In particular a trace-two matrix need not have trivial diamond label. -/
-theorem exists_trace_eq_two_and_Gamma0Map_eq_iff (u : ZMod N) :
-    (∃ g : Gamma0 N, g.val.val.trace = 2 ∧ Gamma0Map N g = u) ↔ (u - 1) ^ 2 = 0 := by
-  rw [exists_trace_eq_and_Gamma0Map_eq_iff, Int.cast_ofNat, sub_sq, mul_one, one_pow]
-
-/-- A diamond character kills the matrices of trace `t` exactly when it kills every
-root of `X² - tX + 1` modulo `N`. The traces `±2` test the cusp stabilizers, while
-`0` and `±1` account for elliptic elements. -/
-theorem forall_trace_eq_apply_Gamma0Map_eq_zero_iff
-    {A : Type*} [AddMonoid A] (χ : Additive (ZMod N)ˣ →+ A) (t : ℤ) :
-    (∀ g : Gamma0 N, g.val.val.trace = t →
-      χ (Additive.ofMul ((Gamma0Map N).toHomUnits g)) = 0) ↔
-    ∀ u : (ZMod N)ˣ, (u : ZMod N) ^ 2 - t * u + 1 = 0 → χ (Additive.ofMul u) = 0 := by
+/-- A predicate holds on all diamond labels at trace `t` exactly when it holds on
+every unit root of `X² - tX + 1` modulo `N`. The traces `±2` test the cusp stabilizers,
+while `0` and `±1` account for elliptic elements. -/
+theorem forall_trace_eq_apply_Gamma0Map_toHomUnits_iff (P : (ZMod N)ˣ → Prop) (t : ℤ) :
+    (∀ g : Gamma0 N, g.val.val.trace = t → P ((Gamma0Map N).toHomUnits g)) ↔
+    ∀ u : (ZMod N)ˣ, (u : ZMod N) ^ 2 - t * u + 1 = 0 → P u := by
   constructor
   · intro h u hu
     obtain ⟨g, ht, hg⟩ := (exists_trace_eq_and_Gamma0Map_eq_iff t (u : ZMod N)).mpr hu

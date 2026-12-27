@@ -32,6 +32,10 @@ We use the difference of pullbacks convention here.
 
 ## References
 
+* K. Wohlfahrt, *An extension of F. Klein's level concept*, Illinois J. Math. 8 (1964), 529–535,
+  Theorem 2.
+* I. Kiming, M. Schütt and H. A. Verrill, *Lifts of projective congruence groups*,
+  J. London Math. Soc. 83 (2011), 96–120, §3, for the normal generation argument.
 * K. A. Ribet, *Congruence relations between modular forms*, §4, Theorems 4.1 and 4.3.
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, §§4.5–4.6.
 -/
@@ -94,7 +98,7 @@ theorem eq_zero_of_mem_congruenceClasses_Gamma1_of_trace_eq_two {ψ : Additive (
 
 /-- A character of `Γ₀(N)` killing the trace-two elements of `Γ₁(N)` is congruence exactly
 when it comes from a unique character of the diamond group via the lower-right entry. -/
-theorem mem_congruenceClasses_Gamma0_iff_existsUnique_comp [NeZero N]
+theorem mem_congruenceClasses_Gamma0_iff_existsUnique_comp_eq [NeZero N]
     {ψ : Additive (Gamma0 N) →+ A}
     (htr : ∀ g : Gamma1 N, g.val.val.trace = 2 →
       ψ (Additive.ofMul (Subgroup.inclusion (Gamma1_le_Gamma0 N) g)) = 0) :
@@ -127,18 +131,20 @@ theorem mem_congruenceClasses_Gamma0_and_forall_abs_trace_le_two_iff [NeZero N]
         χ (Additive.ofMul u) = 0 := by
   constructor
   · rintro ⟨hψ, ht⟩
-    obtain ⟨χ, hχ, hu⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp
+    obtain ⟨χ, hχ, hu⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp_eq
       (fun g hg ↦ ht (Subgroup.inclusion (Gamma1_le_Gamma0 N) g) (by norm_num [hg]))).mp hψ
     refine ⟨χ, ⟨hχ, fun t h ↦ ?_⟩, fun χ' h' ↦ hu χ' h'.1⟩
-    rw [← forall_trace_eq_apply_Gamma0Map_eq_zero_iff]
+    apply (forall_trace_eq_apply_Gamma0Map_toHomUnits_iff
+      (fun u ↦ χ (Additive.ofMul u) = 0) t).mp
     intro g hg
     rw [← hχ] at ht
     exact ht g (hg.symm ▸ h)
   · rintro ⟨χ, ⟨hχ, h⟩, -⟩
     have ht (g : Gamma0 N) (hg : |g.val.val.trace| ≤ 2) : ψ (Additive.ofMul g) = 0 := by
       rw [← hχ]
-      exact (forall_trace_eq_apply_Gamma0Map_eq_zero_iff χ _).mpr (h _ hg) g rfl
-    exact ⟨(mem_congruenceClasses_Gamma0_iff_existsUnique_comp
+      exact (forall_trace_eq_apply_Gamma0Map_toHomUnits_iff
+        (fun u ↦ χ (Additive.ofMul u) = 0) _).mpr (h _ hg) g rfl
+    exact ⟨(mem_congruenceClasses_Gamma0_iff_existsUnique_comp_eq
       (fun g hg ↦ ht (Subgroup.inclusion (Gamma1_le_Gamma0 N) g) (by norm_num [hg]))).mpr
         ⟨χ, hχ, fun _ he ↦
           (AddMonoidHom.cancel_right Gamma0Map_toHomUnits_surjective).mp (he.trans hχ.symm)⟩, ht⟩
@@ -188,7 +194,7 @@ theorem comp_inclusion_eq_comp_gamma0Degeneracy_iff {M d : ℕ} [NeZero N]
   have hMN := (dvd_mul_left M d).trans h
   have : NeZero M := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne N) hMN⟩
   have hφ' := (comp_inclusion_mem_congruenceClasses_iff _ (Gamma_is_cong_sub M)).mp hcong
-  obtain ⟨χ, hχ, -⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp hφ).mp hφ'
+  obtain ⟨χ, hχ, -⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp_eq hφ).mp hφ'
   let i := Subgroup.inclusion (Gamma0_le_Gamma0_of_dvd hMN)
   have he (g : Gamma0 N) : (Gamma0Map M).toHomUnits (i g) =
       ZMod.unitsMap hMN ((Gamma0Map N).toHomUnits g) :=
@@ -204,15 +210,14 @@ theorem comp_inclusion_eq_comp_gamma0Degeneracy_iff {M d : ℕ} [NeZero N]
     rw [← comp_inclusion_mem_congruenceClasses_iff (Gamma0_le_Gamma0_of_dvd hMN)
       (Gamma0_is_congruence N), hagree]
     exact comp_inclusion_mem_congruenceClasses _ hφ'
-  obtain ⟨χ', hχ', -⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp hψ).mp hψ'
+  obtain ⟨χ', hχ', -⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp_eq hψ).mp hψ'
+  have hsurj : Function.Surjective ((Gamma0Map M).toHomUnits.comp i) := by
+    rw [MonoidHom.coe_comp, Function.comp_def, funext he]
+    exact (ZMod.unitsMap_surjective hMN).comp Gamma0Map_toHomUnits_surjective
   have heq : χ' = χ := by
-    ext x
-    obtain ⟨g, hg⟩ := ((ZMod.unitsMap_surjective hMN).comp
-      Gamma0Map_toHomUnits_surjective) x
-    rw [Function.comp_apply, ← he] at hg
-    rw [← hg]
     rw [← hχ', ← hχ] at hagree
-    exact DFunLike.congr_fun hagree (Additive.ofMul g)
+    exact (AddMonoidHom.cancel_right
+      (f := ((Gamma0Map M).toHomUnits.comp i).toAdditive) hsurj).mp hagree
   rw [← hχ', heq, hχ]
 
 end CongruenceSubgroup
