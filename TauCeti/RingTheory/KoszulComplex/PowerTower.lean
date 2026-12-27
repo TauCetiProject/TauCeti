@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.RingTheory.KoszulComplex.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
@@ -14,6 +15,7 @@ public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 
 For a finite family `x`, level `n` of `TauCeti.koszulComplex.powerTower` uses the powers
 `xᵢ^(n+1)`. The map from level `m` to level `n ≤ m` scales the generators by `xᵢ^(m-n)`.
+In degree zero the transitions are identities.
 On zeroth homology these maps are the usual quotient maps
 (`TauCeti.koszulComplex.homologyZeroEquivSpan_powerTower_transitionOfLE`).
 Higher homology need not vanish for a nonregular sequence.
@@ -34,25 +36,12 @@ universe u v
 
 variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] (x : ι → R)
 
-/-- Scaling by the missing powers intertwines the two linear forms. -/
-theorem linearCombination_pow_comp_mulLeft {S : Type*} [CommSemiring S] (y : ι → S)
-    {n m : ℕ} (h : n ≤ m) :
-    Fintype.linearCombination S (y ^ (n + 1)) ∘ₗ LinearMap.mulLeft S (y ^ (m - n)) =
-      Fintype.linearCombination S (y ^ (m + 1)) := by
-  have he : m - n + (n + 1) = m + 1 := by omega
-  ext v
-  simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearMap.mulLeft_apply,
-    Pi.mul_apply, Pi.pow_apply, smul_eq_mul]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [mul_comm _ (v i), mul_assoc, ← pow_add, he]
-
 /-- The strict inverse system of Koszul complexes on successive positive powers of `x`.
 The object formula is exposed so that the transition components accept exterior powers. -/
 @[expose] def powerTower : ComplexTower.{max u v} R (.down ℕ) where
   obj n := koszulComplex (Fintype.linearCombination R (x ^ (n.unop + 1)))
   map {m n} f := map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
-    (linearCombination_pow_comp_mulLeft x (leOfHom f.unop))
+    (Fintype.linearCombination_pow_comp_mulLeft x (leOfHom f.unop))
   map_id n := by
     simp only [Nat.sub_self, pow_zero, LinearMap.mulLeft_one]
     exact map_id
@@ -72,7 +61,7 @@ theorem powerTower_obj (n : ℕᵒᵖ) :
 /-- The transition chain map is induced by coordinatewise multiplication. -/
 theorem powerTower_map {m n : ℕᵒᵖ} (f : m ⟶ n) :
     (powerTower x).map f = map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
-      (linearCombination_pow_comp_mulLeft x (leOfHom f.unop)) :=
+      (Fintype.linearCombination_pow_comp_mulLeft x (leOfHom f.unop)) :=
   (rfl)
 
 /-- Each component is the exterior power of coordinatewise multiplication. -/
@@ -86,12 +75,20 @@ theorem powerTower_map_f {m n : ℕᵒᵖ} (f : m ⟶ n) (k : ℕ) :
 @[simp↓]
 theorem powerTower_map_f_zero {m n : ℕᵒᵖ} (f : m ⟶ n) :
     ((powerTower x).map f).f 0 = 𝟙 (ModuleCat.of R (⋀[R]^0 (ι → R))) := by
-  rw [powerTower_map_f]
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro z
-  exact (exteriorPower.zeroEquiv R (ι → R)).injective
-    (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality _) z)
+  rw [powerTower_map, map_f_zero]
+
+/-- Every transition of the degree-zero tower fixes scalars. -/
+@[simp↓]
+theorem powerTower_term_zero_transitionOfLE {n m : ℕ} (h : n ≤ m) (z : ⋀[R]^0 (ι → R)) :
+    ((powerTower x).term 0).transitionOfLE h z = z := by
+  rw [ModuleTower.transitionOfLE_def, Functor.comp_map, eval_map, powerTower_map_f_zero]
+  rfl
+
+/-- The one-step transition in degree zero fixes scalars. -/
+@[simp↓]
+theorem powerTower_term_zero_transition (n : ℕ) (z : ⋀[R]^0 (ι → R)) :
+    ((powerTower x).term 0).transition n z = z := by
+  rw [← ModuleTower.transitionOfLE_succ, powerTower_term_zero_transitionOfLE]
 
 /-- From level `m` to level `n`, each generator is scaled by the corresponding
 `(m - n)`-th power. -/

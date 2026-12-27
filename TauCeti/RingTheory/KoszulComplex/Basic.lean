@@ -391,6 +391,17 @@ theorem map_f (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) (n : ℕ) :
     (map g h).f n = ModuleCat.ofHom (exteriorPower.map n g) := by
   rfl
 
+/-- A linear endomorphism intertwining two forms induces the identity in degree zero. -/
+@[simp↓]
+theorem map_f_zero {ψ : Module.Dual R M} (g : M →ₗ[R] M) (h : ψ ∘ₗ g = φ) :
+    (map g h).f 0 = 𝟙 (ModuleCat.of R (⋀[R]^0 M)) := by
+  rw [map_f]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  exact (exteriorPower.zeroEquiv R M).injective
+    (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality g) z)
+
 /-- The identity of `M` induces the identity of `K(φ)`. -/
 @[simp]
 theorem map_id : map (φ := φ) LinearMap.id (LinearMap.comp_id φ) = 𝟙 (koszulComplex φ) := by
