@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedR
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Chebyshev iteration weights and the shifted residual recurrence
@@ -81,12 +82,6 @@ theorem chebyshevIterationWeight_zero (hα : 0 ≤ α) (hαβ : α < β) :
   simp only [chebyshevIterationWeight_eq hα hαβ, pow_zero, zero_add, pow_one]
   rw [mul_div_cancel_left₀ _ (by positivity), one_add_one_eq_two]
 
-private theorem sq_chebyshevFactor_lt_one (hα : 0 < α) (hαβ : α < β) :
-    ((√β - √α) / (√β + √α)) ^ 2 < 1 := by
-  have hq := sub_pos.mpr (Real.sqrt_lt_sqrt hα.le hαβ)
-  exact pow_lt_one₀ (by positivity)
-    ((div_lt_one (by positivity)).mpr (by linarith [Real.sqrt_pos.mpr hα])) (by decide)
-
 /-- On a strictly positive interval, the weights decrease strictly with each step. -/
 theorem strictAnti_chebyshevIterationWeight (hα : 0 < α) (hαβ : α < β) :
     StrictAnti (chebyshevIterationWeight α β) := by
@@ -96,7 +91,8 @@ theorem strictAnti_chebyshevIterationWeight (hα : 0 < α) (hαβ : α < β) :
   set r := ((√β - √α) / (√β + √α)) ^ 2
   have hq := sub_pos.mpr (Real.sqrt_lt_sqrt hα.le hαβ)
   have hr : 0 < r := by positivity
-  have hl : r < 1 := sq_chebyshevFactor_lt_one hα hαβ
+  have hl : r < 1 :=
+    Real.sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one (hα.trans hαβ) hα
   rw [div_lt_div_iff₀ (by positivity) (by positivity), ← sub_pos, pow_succ _ (k + 1), pow_succ]
   convert mul_pos (mul_pos (show 0 < 1 + r by positivity) (pow_pos hr k))
     (pow_pos (sub_pos.mpr hl) 2) using 1
@@ -109,7 +105,8 @@ theorem tendsto_chebyshevIterationWeight (hα : 0 ≤ α) (hαβ : α < β) :
   rcases hα.eq_or_lt with rfl | hα
   · simp [div_self (Real.sqrt_pos.mpr hαβ).ne']
   let r := ((√β - √α) / (√β + √α)) ^ 2
-  have hl : r < 1 := sq_chebyshevFactor_lt_one hα hαβ
+  have hl : r < 1 :=
+    Real.sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one (hα.trans hαβ) hα
   have ht := tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg _) hl
   have h := ((ht.const_add 1).const_mul (1 + r)).div
     ((ht.mul_const r).const_add 1) (by simp)
