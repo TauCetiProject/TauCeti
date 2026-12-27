@@ -88,9 +88,8 @@ theorem val_pointEquivDegreeZeroDivisorClass_some {x y : F} (h : W.Nonsingular x
           WeilDivisor.ofPoint (Place.infinity W)) := by
   have hclass : Point.toClass (Point.some x y h) =
       Additive.ofMul (CoordinateRing.pointPlace h.left).classGroupMk := by
-    rw [Point.toClass_some_eq_ofMul_mk0, HeightOneSpectrum.classGroupMk_eq_mk0]
-    exact congrArg Additive.ofMul (congrArg ClassGroup.mk0
-      (Subtype.ext (CoordinateRing.pointPlace_asIdeal h.left).symm))
+    rw [Point.toClass_some, W.classGroupMk_pointPlace h]
+    rfl -- `Additive.ofMul` is the identity on the underlying class.
   rw [pointEquivDegreeZeroDivisorClass, AddEquiv.trans_apply, Point.toClassEquiv_apply, hclass]
   simpa only [Place.degree_ofPrime, CoordinateRing.pointPlace.finrank_residueField_eq_one,
     one_smul] using
