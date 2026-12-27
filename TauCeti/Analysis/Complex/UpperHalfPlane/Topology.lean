@@ -117,6 +117,16 @@ theorem TauCeti.reProdIm_univ_Ioi_zero :
     (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
   ext; simp [upperHalfPlaneSet, mem_reProdIm]
 
+/-- A closed ball whose radius is smaller than the height of its centre lies in the upper
+half-plane. -/
+theorem TauCeti.UpperHalfPlane.closedBall_subset_upperHalfPlaneSet {z : ℂ} {r : ℝ}
+    (hr : r < z.im) : closedBall z r ⊆ upperHalfPlaneSet := by
+  intro y hy
+  have hdelta : |y.im - z.im| ≤ r :=
+    (abs_im_le_norm (y - z)).trans (by simpa [dist_eq_norm] using hy)
+  rw [upperHalfPlaneSet, mem_ofPred_eq]
+  linarith [abs_le.mp hdelta |>.1]
+
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/
 theorem ContinuousOn.comp_ofReal_add_mul_I_upperHalfPlane {Y : Type*} [TopologicalSpace Y]
@@ -573,7 +583,8 @@ theorem isCompact_setOf_re_mem_Icc_im_mem_Icc {a b c d : ℝ} (hc : 0 < c) :
     exact hc.trans_le (Complex.mem_reProdIm.mp hw).2.1).mpr
     (isCompact_Icc.reProdIm isCompact_Icc)
 
-/-- There is a continuous bijection from `ℂ` onto `ℍ`, namely `w ↦ re w + exp (im w) i`. -/
+/-- There is a continuous bijection from `ℂ` onto `ℍ`, for example
+`w ↦ re w + exp (im w) i`. -/
 theorem exists_continuous_bijective_complex :
     ∃ f : ℂ → ℍ, Continuous f ∧ Function.Bijective f := by
   refine ⟨fun w ↦ ⟨w.re + Real.exp w.im * Complex.I,

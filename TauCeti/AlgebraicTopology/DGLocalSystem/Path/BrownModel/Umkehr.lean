@@ -171,11 +171,8 @@ theorem fibrationUmkehrMap_naturality (n n' : ℕ) (hn : (n' : ℤ) + s = n)
         fibrationUmkehrMap hm hm' hh v n n' hn =
       fibrationUmkehrMap hm hm' hk u n n' hn ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n' := by
-  have hS := congrArg (fun w ↦ (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap w
-    (-n : ℤ) (-n' : ℤ) (by omega)) huv
-  dsimp only at hS
-  rw [Functor.shiftMap_comp, Functor.shiftMap_comp', CochainComplex.homologyFunctor_shift_map,
-    CochainComplex.homologyFunctor_shift_map] at hS
+  have hS := CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm huv
+    (-n : ℤ) (-n' : ℤ) (by omega)
   rw [← cancel_epi (fibrationHomologyIsoOfCocycleEq hm' p' n).hom,
     fibrationHomologyIsoOfCocycleEq_hom_fibrationUmkehrMap_assoc,
     ← homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom_assoc hm' l' hl',

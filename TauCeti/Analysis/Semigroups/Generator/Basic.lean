@@ -138,6 +138,16 @@ theorem StronglyContinuousSemigroup.generator_tendsto
   simp only [StronglyContinuousSemigroup.generator]
   exact Classical.choose_spec x.property
 
+/-- The form of `StronglyContinuousSemigroup.generator_tendsto` for nonnegative times: for `x` in
+the domain of the generator `A` of `S`, the difference quotient `(S τ x - x) / τ` tends to `A x` as
+`τ → 0⁺` in `ℝ≥0`. -/
+theorem StronglyContinuousSemigroup.generator_tendsto_nnreal
+    (S : StronglyContinuousSemigroup X) (x : S.generator.domain) :
+    Filter.Tendsto (fun τ : ℝ≥0 => (τ : ℝ)⁻¹ • (S τ x - x)) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (S.generator x)) := by
+  simpa only [Function.comp_def, S.realOperator_coe, one_div] using
+    (S.generator_tendsto ⟨x, S.generator_domain.le x.property⟩).comp (NNReal.map_coe_nhdsGT 0).le
+
 /-- The generator difference quotient, rebased at `s`: the defining quotient of `S.generator` at
 `x` (`generator_tendsto`), precomposed with `u ↦ u - s` so that it approaches `s` from the right
 rather than `0`. -/

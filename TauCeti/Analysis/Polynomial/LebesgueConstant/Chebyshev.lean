@@ -51,6 +51,13 @@ For `n > 0` this constant is also the mean of the cosecants of the node angles, 
 nodes have supplementary angles. Away from the nodes a cotangent formula for `λ(cos t)` gives
 an upper bound of period `π / n`.
 
+Conversely the Lebesgue constant is at most `(2/π) (log n + 3)`, hence at most `(2/π) log n + 3`
+(`TauCeti.lebesgueConstant_chebyshevRoot_le`). Since it equals `λ(1)`, the bound `cot u < 1/u` on
+`(0, π]` (`Real.cot_lt_inv`) gives `λ(1) ≤ (4/π) ∑_{i < n} 1/(2 i + 1)`, and that sum is at most
+`(3 + log n)/2` (`TauCeti.sum_range_inv_two_mul_add_one_le`). By Lebesgue's inequality
+(`TauCeti.norm_sub_interpolate_le`), the error of interpolation at these points is therefore at
+most `(2/π) log n + 4` times the error of best approximation.
+
 ## Main statements
 
 * `TauCeti.lebesgueFunction_chebyshevRoot_cos`: the cotangent formula away from the nodes.
@@ -64,6 +71,9 @@ an upper bound of period `π / n`.
   `(2/π) log n`.
 * `TauCeti.two_div_pi_mul_log_le_lebesgueConstant_chebyshevRoot`: the Lebesgue constant of the `n`
   Chebyshev points on `[-1, 1]` is at least `(2/π) log n`.
+* `TauCeti.lebesgueConstant_chebyshevRoot_le_two_div_pi_mul_log_add_three`: it is at most
+  `(2/π) (log n + 3)`.
+* `TauCeti.lebesgueConstant_chebyshevRoot_le`: it is at most `(2/π) log n + 3`.
 
 ## References
 
@@ -72,6 +82,7 @@ an upper bound of period `π / n`.
   cotangent identities (3.7.10)–(3.7.11). Sun lists the nodes in reverse order in (3.7.8)
   and gives the formula for `λ(1)` on p. 47. Here we prove periodicity of the upper bound
   by telescoping two shifted sums, then compare distances to the nodes in the first gap.
+  Sun's Theorem 3.7.2 states the upper bound with `4` in place of `3`.
 -/
 
 public section
@@ -307,5 +318,42 @@ theorem lebesgueConstant_chebyshevRoot_eq_sum_one_div_sin (n : ℕ) :
   simp only [hh, ← one_div_sin_add_cot, sum_add_distrib] at h ⊢
   apply congrArg (· / (n : ℝ))
   linarith
+
+/-! ### The upper bound -/
+
+/-- **The Lebesgue constant of the Chebyshev points grows at most logarithmically.** On
+`[-1, 1]`, the Lebesgue constant of the `n` Chebyshev points `chebyshevRoot n i`, `i < n`, is at
+most `(2/π) (log n + 3)`. For `n = 0` there are no nodes, the left side is `0` and the right side
+`6/π`. -/
+theorem lebesgueConstant_chebyshevRoot_le_two_div_pi_mul_log_add_three (n : ℕ) :
+    lebesgueConstant (-1) 1 (range n) (chebyshevRoot n) ≤ 2 / π * (log n + 3) := by
+  rw [lebesgueConstant_chebyshevRoot_eq_lebesgueFunction_one, lebesgueFunction_chebyshevRoot_one]
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp only [range_zero, sum_empty, CharP.cast_eq_zero, div_zero, log_zero, zero_add]
+    positivity
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  -- Termwise, `cot uᵢ < 1/uᵢ = (4 n/π)/(2 i + 1)` for `uᵢ = (2 i + 1) π/(4 n) ∈ (0, π/2)`.
+  have hcot : ∀ i ∈ range n,
+      cot ((2 * i + 1) * π / (4 * n)) ≤ 4 * n / π * ((2 * i + 1 : ℝ))⁻¹ := fun i hi ↦ by
+    obtain ⟨h0, h1⟩ := two_mul_add_one_mul_pi_div_four_mul_mem_Ioo (mem_range.mp hi)
+    refine (cot_lt_inv h0 (by linarith [pi_pos])).le.trans_eq ?_
+    field_simp
+  rw [div_le_iff₀ hn']
+  calc ∑ i ∈ range n, cot ((2 * i + 1) * π / (4 * n))
+      ≤ 4 * n / π * ∑ i ∈ range n, ((2 * i + 1 : ℝ))⁻¹ := by
+        rw [mul_sum]
+        exact sum_le_sum hcot
+    _ ≤ 4 * n / π * ((3 + log n) / 2) := by gcongr; exact sum_range_inv_two_mul_add_one_le n
+    _ = 2 / π * (log n + 3) * n := by field_simp; ring
+
+/-- **The Lebesgue constant of the Chebyshev points** on `[-1, 1]`, of the `n` points
+`chebyshevRoot n i`, `i < n`, is at most `(2/π) log n + 3`. For `n = 0` there are no nodes and the
+statement reads `0 ≤ 3`. -/
+theorem lebesgueConstant_chebyshevRoot_le (n : ℕ) :
+    lebesgueConstant (-1) 1 (range n) (chebyshevRoot n) ≤ 2 / π * log n + 3 := by
+  refine (lebesgueConstant_chebyshevRoot_le_two_div_pi_mul_log_add_three n).trans ?_
+  -- The constant `6/π` is below `3` because `π > 2`.
+  have h : 6 / π ≤ 3 := (div_le_iff₀ pi_pos).2 (by linarith [pi_gt_three])
+  linarith [mul_add (2 / π) (log n) 3, show 2 / π * 3 = 6 / π by ring]
 
 end TauCeti

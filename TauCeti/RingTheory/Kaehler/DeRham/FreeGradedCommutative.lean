@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
-public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.Sum
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction

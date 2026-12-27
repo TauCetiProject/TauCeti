@@ -45,6 +45,8 @@ their nonclosed points. The closed orbit produced is not claimed to be unique.
   orbit has a rational point in its boundary.
 * `TauCeti.SchemeAction.isClosed_orbit_of_forall_mem_orbitClosure`: an orbit of minimal dimension
   is closed.
+* `TauCeti.SchemeAction.exists_smul_eq_of_mem_orbitClosure`: a point in the closure of an orbit
+  lies in this orbit if its own orbit has at least the same dimension.
 * `TauCeti.SchemeAction.exists_isClosed_orbit_subset_orbitClosure`: every orbit closure contains a
   closed orbit.
 * `TauCeti.SchemeAction.exists_isClosed_orbit`: a nonempty `X` has a closed orbit.
@@ -155,6 +157,15 @@ theorem isClosed_orbit_of_forall_mem_orbitClosure (x : 𝟙_ (Over (Spec (.of k)
   obtain ⟨y, a, hy⟩ := exists_rationalPoint_mem_orbitBoundary_of_not_isClosed G x hne
   exact (hmin y a (orbitBoundary_subset_orbitClosure G x hy)).not_gt
     (topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G hy)
+
+/-- If `x` lies in the closure of the orbit of `x'` and the orbit of `x` has at least the dimension
+of the orbit of `x'`, then `x` is a translate of `x'`. -/
+theorem exists_smul_eq_of_mem_orbitClosure (x x' : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+    {a : (𝟙_ (Over (Spec (.of k)))).left} (hx : x.left a ∈ orbitClosure G x')
+    (hdim : topologicalKrullDim (orbit G x') ≤ topologicalKrullDim (orbit G x)) :
+    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x' = x := by
+  refine (left_apply_mem_orbit_iff G x' x a).mp (by_contra fun h ↦ hdim.not_gt ?_)
+  exact topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G ((mem_orbitBoundary G _ _).mpr ⟨hx, h⟩)
 
 /-- **Existence of closed orbits.** The closure of the orbit of every rational point contains the
 closed orbit of a rational point. -/

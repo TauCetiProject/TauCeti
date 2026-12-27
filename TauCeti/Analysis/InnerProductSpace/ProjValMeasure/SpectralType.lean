@@ -55,6 +55,9 @@ countably carried, which hold under weaker hypotheses.
   `TauCeti.ProjValMeasure.exists_diag_eq_singularContinuousPart`: the absolutely continuous,
   singular and singular continuous parts of every diagonal measure are diagonal measures of
   vectors.
+* `TauCeti.ProjValMeasure.exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul`: pieces
+  `P(A i) (g i)` of vectors on countably many pairwise disjoint sets glue to a single vector that
+  restricts on each `A i` to a nonzero multiple of its piece.
 * `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum_restrict`: the sum of countably many diagonal
   measures restricted to pairwise disjoint sets has the same null sets as a single diagonal
   measure.
@@ -196,13 +199,15 @@ theorem exists_diag_eq_singularContinuousPart [MeasurableSingletonClass X]
   exact ⟨g, by rw [hg, P.diag_proj, singularContinuousPart_def, diffusePart_def]⟩
 
 open Function in
-/-- The sum of countably many diagonal measures restricted to pairwise disjoint measurable sets
-has the same null sets as a single diagonal measure. -/
-theorem exists_ae_diag_eq_ae_sum_restrict
+/-- Spectrally disjoint pieces of vectors glue: if `A i`, for `i` in a countable type, are pairwise
+disjoint measurable sets, then a single vector `f` in the closed span of the pieces
+`P(A i) (g i)` restricts on each `A i` to a nonzero multiple of the piece:
+`P(A i) f = c i • P(A i) (g i)` with `c i ≠ 0`. -/
+theorem exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul
     (P : ProjValMeasure X H) {ι : Type*} [Countable ι] {A : ι → Set X}
     (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) (g : ι → H) :
-    ∃ f : H, MeasureTheory.ae (P.diag f) =
-      MeasureTheory.ae (Measure.sum (fun i ↦ (P.diag (g i)).restrict (A i))) := by
+    ∃ f ∈ (Submodule.span ℂ (Set.range fun i ↦ P.proj (A i) (hA i) (g i))).topologicalClosure,
+      ∀ i, ∃ c : ℂ, c ≠ 0 ∧ P.proj (A i) (hA i) f = c • P.proj (A i) (hA i) (g i) := by
   classical
   set w : ι → H := fun i ↦ P.proj (A i) (hA i) (g i)
   have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
@@ -232,17 +237,28 @@ theorem exists_ae_diag_eq_ae_sum_restrict
     intro i
     exact Submodule.smul_mem _ _
       (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩))
+  exact ⟨f, hspan, fun j ↦ ⟨c j, hc j, hproj j⟩⟩
+
+open Function in
+/-- The sum of countably many diagonal measures restricted to pairwise disjoint measurable sets
+has the same null sets as a single diagonal measure. -/
+theorem exists_ae_diag_eq_ae_sum_restrict
+    (P : ProjValMeasure X H) {ι : Type*} [Countable ι] {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) (g : ι → H) :
+    ∃ f : H, MeasureTheory.ae (P.diag f) =
+      MeasureTheory.ae (Measure.sum (fun i ↦ (P.diag (g i)).restrict (A i))) := by
+  obtain ⟨f, hspan, hf⟩ := P.exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul hA hd g
   refine ⟨f, le_antisymm ?_ ?_⟩
   · apply Measure.AbsolutelyContinuous.ae_le
-    simpa only [w, P.diag_proj] using
-      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span w f hspan
+    simpa only [P.diag_proj] using
+      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span _ f hspan
   · apply Measure.AbsolutelyContinuous.ae_le
     apply absolutelyContinuous_sum_left
     intro i
-    have heq : (P.diag f).restrict (A i) = ‖c i‖ₑ ^ 2 • (P.diag (g i)).restrict (A i) := by
-      rw [← P.diag_proj _ (hA i), hproj, P.diag_smul]
-      simp only [w, P.diag_proj]
-    exact ((absolutelyContinuous_smul (by simp [hc i])).trans
+    obtain ⟨c, hc, hfi⟩ := hf i
+    have heq : (P.diag f).restrict (A i) = ‖c‖ₑ ^ 2 • (P.diag (g i)).restrict (A i) := by
+      rw [← P.diag_proj _ (hA i), hfi, P.diag_smul, P.diag_proj]
+    exact ((absolutelyContinuous_smul (by simp [hc])).trans
       (heq.symm ▸ absolutelyContinuous_restrict))
 
 /-- The diagonal measure of a single vector realises the null sets of the sum of any countable
