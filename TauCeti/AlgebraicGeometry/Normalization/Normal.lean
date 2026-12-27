@@ -45,8 +45,9 @@ normal at the points outside the open subscheme
 dominant open immersion, `T` is normal at the points outside `W`, and `T` is integral over `Y`, then
 `T` is the relative normalization of `Y` in `W` when the composite is quasi-compact
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
-A lift through an integral morphism on such an open extends uniquely
-(`Hom.existsUnique_extension_of_isIntegralHom`).
+A lift through an integral morphism extends uniquely along any quasi-compact, quasi-separated
+morphism with trivial relative normalization (`Hom.existsUnique_extension_of_isIso_fromNormalization`).
+The open-immersion case is `Hom.existsUnique_extension_of_isIntegralHom`.
 
 ## References
 
@@ -205,13 +206,10 @@ theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
     ← Hom.normalizationCompIntegralIso_inv]
   infer_instance
 
-/-- Let `j : U ⟶ X` be a dominant quasi-compact open immersion with integrally closed
-local domains outside its image. A lift of `j ≫ f` through an integral morphism `q` extends
-uniquely to a lift of `f`. -/
-theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
-    (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
-    (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
-      IsIntegrallyClosed (X.presheaf.stalk x))
+/-- If the relative normalization of `j` is trivial, a lift through an integral
+morphism after precomposition with `j` extends uniquely to the whole base. -/
+theorem Hom.existsUnique_extension_of_isIso_fromNormalization {U X Y S : Scheme.{u}}
+    (j : U ⟶ X) [QuasiCompact j] [QuasiSeparated j] [IsIso j.fromNormalization]
     (f : X ⟶ S) (q : Y ⟶ S) [IsIntegralHom q] (g : U ⟶ Y) (hg : g ≫ q = j ≫ f) :
     ∃! a : X ⟶ Y, a ≫ q = f ∧ j ≫ a = g := by
   -- The graph of the given lift factors through the relative normalization.
@@ -219,7 +217,6 @@ theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
   have hb : j = b ≫ pullback.fst f q := (pullback.lift_fst ..).symm
   let c := j.normalizationDesc b (pullback.fst f q) hb
   have hc : c ≫ pullback.fst f q = j.fromNormalization := j.normalizationDesc_comp ..
-  have := j.isIso_fromNormalization_of_isOpenImmersion hX
   have : IsSchemeTheoreticallyDominant j := by
     rw [← j.toNormalization_fromNormalization]
     infer_instance
@@ -236,5 +233,17 @@ theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
       j.toNormalization_normalizationDesc .., pullback.lift_snd]
   exact ⟨a, ⟨ha, hja⟩, fun _ h ↦
     TauCeti.ext_of_isSchemeTheoreticallyDominant j q (h.1.trans ha.symm) (h.2.trans hja.symm)⟩
+
+/-- Let `j : U ⟶ X` be a dominant quasi-compact open immersion with integrally closed
+local domains outside its image. A lift of `j ≫ f` through an integral morphism `q` extends
+uniquely to a lift of `f`. -/
+theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
+    (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
+    (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
+      IsIntegrallyClosed (X.presheaf.stalk x))
+    (f : X ⟶ S) (q : Y ⟶ S) [IsIntegralHom q] (g : U ⟶ Y) (hg : g ≫ q = j ≫ f) :
+    ∃! a : X ⟶ Y, a ≫ q = f ∧ j ≫ a = g := by
+  have := j.isIso_fromNormalization_of_isOpenImmersion hX
+  exact j.existsUnique_extension_of_isIso_fromNormalization f q g hg
 
 end AlgebraicGeometry.Scheme

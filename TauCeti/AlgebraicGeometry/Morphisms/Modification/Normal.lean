@@ -43,11 +43,13 @@ theorem AlgebraicGeometry.Scheme.Hom.existsUnique_lift_of_dense_preimage_isoLocu
   exact ⟨a, ha.1, fun b hb ↦ hu b ⟨hb,
     q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, hb])⟩⟩
 
-namespace TauCeti.AlgebraicGeometry.IsModification
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry.IsModification
 
 /-- A modification with normal source lifts uniquely through an integral modification
 if the inclusion of the inverse image of the isomorphism locus is quasi-compact. -/
-theorem existsUnique_lift_of_isNormalScheme [IsNormalScheme X]
+theorem existsUnique_lift_of_isNormalScheme_of_isModification [IsNormalScheme X]
     (f : X ⟶ S) (q : Y ⟶ S) [IsModification f] [IsModification q] [IsIntegralHom q]
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] :
     ∃! a : X ⟶ Y, a ≫ q = f :=
@@ -57,13 +59,15 @@ theorem existsUnique_lift_of_isNormalScheme [IsNormalScheme X]
 
 /-- Integral modifications with normal sources are uniquely isomorphic over their common
 base. The quasi-compactness conditions hold automatically for locally noetherian sources. -/
-theorem existsUnique_iso_of_isNormalScheme [IsNormalScheme X] [IsNormalScheme Y]
+theorem existsUnique_iso_of_isNormalScheme_of_isModification [IsNormalScheme X] [IsNormalScheme Y]
     (f : X ⟶ S) (q : Y ⟶ S) [IsModification f] [IsIntegralHom f]
     [IsModification q] [IsIntegralHom q]
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] [QuasiCompact (q ⁻¹ᵁ f.isoLocus).ι] :
     ∃! a : X ≅ Y, a.hom ≫ q = f := by
-  obtain ⟨a, ha, hu⟩ := existsUnique_lift_of_isNormalScheme f q
-  obtain ⟨b, hb, -⟩ := existsUnique_lift_of_isNormalScheme q f
+  obtain ⟨a, ha, hu⟩ :=
+    f.existsUnique_lift_of_isNormalScheme_of_isModification q
+  obtain ⟨b, hb, -⟩ :=
+    q.existsUnique_lift_of_isNormalScheme_of_isModification f
   have hab : a ≫ b = 𝟙 X :=
     f.ext_of_dense_preimage_isoLocus (by rw [Category.assoc, hb, ha, Category.id_comp])
       (by rw [Category.assoc, hb, ha]; exact (witness_isoLocus f).dense_preimage)
@@ -72,4 +76,4 @@ theorem existsUnique_iso_of_isNormalScheme [IsNormalScheme X] [IsNormalScheme Y]
       (by rw [Category.assoc, ha, hb]; exact (witness_isoLocus q).dense_preimage)
   exact ⟨⟨a, b, hab, hba⟩, ha, fun e he ↦ Iso.ext (hu e.hom he)⟩
 
-end TauCeti.AlgebraicGeometry.IsModification
+end AlgebraicGeometry.Scheme.Hom
