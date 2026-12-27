@@ -186,13 +186,13 @@ theorem isEmbedding_subtype_adicModuleTopology [IsNoetherianRing R] [Module.Fini
 
 /-- An `I`-adically precomplete submodule `P` of an `I`-adically Hausdorff module `M` satisfying
 an Artin–Rees bound `P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P` is closed for the `I`-adic topology on
-`M`: by `IsHausdorff.of_exact_of_surjective` the quotient `M ⧸ P` is `I`-adically separated, so
-`P`, the preimage of `0` under the continuous map `M → M ⧸ P`, is closed. -/
+`M`. -/
 theorem isClosed_adicModuleTopology_of_exists_inf_pow_smul_le
     (P : Submodule R M) (I : Ideal R) [IsPrecomplete I P] [IsHausdorff I M]
     (h : ∃ k : ℕ, ∀ n : ℕ, P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P) :
     @IsClosed M (I.adicModuleTopology M) (P : Set M) := by
   obtain ⟨k, hk⟩ := h
+  -- `M ⧸ P` is separated, and `P` is the preimage of `0` under the continuous map `M → M ⧸ P`.
   have : IsHausdorff I (M ⧸ P) :=
     IsHausdorff.of_exact_of_surjective (LinearMap.exact_subtype_mkQ P) P.mkQ_surjective
       fun n x hx ↦ (Submodule.mem_smul_top_iff (I ^ n) P x).mpr (hk n ⟨x.property, hx⟩)

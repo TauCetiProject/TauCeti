@@ -134,10 +134,11 @@ theorem IsPrecomplete.of_finite [IsPrecomplete I R] [Module.Finite R M] : IsPrec
 variable {M} in
 open scoped TensorProduct in
 /-- The tensor product of an `I`-adically precomplete module with a finite module is
-`I`-adically precomplete: it is a quotient of a finite power of the precomplete module. Neither
-flatness nor a Noetherian hypothesis is needed; `V = R` is `IsPrecomplete.of_finite`. -/
+`I`-adically precomplete. Neither flatness nor a Noetherian hypothesis is needed; `V = R` is
+`IsPrecomplete.of_finite`. -/
 theorem IsPrecomplete.tensorProduct_of_finite {V : Type*} [AddCommGroup V] [Module R V]
     [IsPrecomplete I V] [Module.Finite R M] : IsPrecomplete I (V ⊗[R] M) := by
+  -- `V ⊗ M` is a quotient of `V ⊗ Rⁿ`, a finite power of `V`.
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
   have : IsPrecomplete I (V ⊗[R] (Fin n → R)) := .of_surjective I
     (TensorProduct.piScalarRight R R V (Fin n)).symm.toLinearMap
