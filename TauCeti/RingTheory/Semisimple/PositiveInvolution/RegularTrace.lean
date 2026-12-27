@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.LinearAlgebra.BilinearForm.OrthonormalBasis
 import TauCeti.LinearAlgebra.Matrix.Trace.FrobeniusForm
+import TauCeti.RingTheory.Discriminant.Equiv
 import TauCeti.RingTheory.Semisimple.Wedderburn.Real
 
 /-!
@@ -161,12 +162,7 @@ theorem IsSemisimpleRing.exists_basis_abs_regularDiscr_eq_one_and_norm_sq_le (A 
   · have hf : (f : Fin _ → A) = (e.symm ∘ g) ∘ (finCongr hrank.symm).symm := by
       ext i
       simp [f]
-    have hg' : regularDiscr ℝ (e.symm ∘ g) = regularDiscr ℝ g := by
-      rw [regularDiscr_def, regularDiscr_def]
-      congr 1
-      ext i j
-      exact regularTraceForm_algHom_apply e.symm.toAlgHom e.symm.injective hrank.symm _ _
-    rw [hf, regularDiscr_reindex, hg']
+    rw [hf, regularDiscr_reindex, regularDiscr_algEquiv]
     exact abs_regularDiscr_eq_one_of_toMatrix₂_eq_one hs hg
   · have hsq : regularTraceStarForm ℝ _ (e x) (e x) = ∑ j, g.repr (e x) j ^ 2 := by
       nth_rewrite 2 [← g.sum_repr (e x)]

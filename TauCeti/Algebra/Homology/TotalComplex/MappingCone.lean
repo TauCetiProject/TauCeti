@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.TotalComplex.Homotopy
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 import TauCeti.Algebra.Homology.TotalComplex.Basic
 

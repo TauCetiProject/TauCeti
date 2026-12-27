@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.LocalFunctional
+import TauCeti.Algebra.Coalgebra.Comodule.Regular
 
 /-!
 # The unit law for Tannakian local functionals
 
-Let `H` be a commutative Hopf algebra over a field `k`, and let `A` be a commutative
-`k`-algebra. A tensor automorphism of scalar extension on the finite-dimensional
+Let `H` be a bialgebra over a commutative semiring `k`, flat as a `k`-module, and let `A` be a
+commutative `k`-algebra. A tensor automorphism of scalar extension on the finitely generated
 `H`-comodules determines compatible linear functionals on the finite subcomodules of the
 regular comodule. This file proves the tensor-unit part of the algebra-map laws for those
 functionals: whenever a finite regular subcomodule contains `1`, its local functional sends
@@ -23,7 +24,10 @@ monoidal unit axiom says that its component on the tensor unit fixes the canonic
 The resulting theorem is the unit-law prerequisite for gluing the local functionals into the
 algebra-valued point in Tannakian reconstruction.
 
-## Main declaration
+## Main declarations
+
+* `TauCeti.Tannaka.regularUnitHom`: the morphism from the tensor unit to a finite regular
+  subcomodule containing one.
 
 * `TauCeti.Tannaka.localFunctional_one`: every local functional sends the unit of a finite
   regular subcomodule to one.
@@ -43,11 +47,11 @@ namespace TauCeti.Tannaka
 
 universe u
 
-variable (k H A : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A]
+variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H] [Module.Flat k H]
+  [CommSemiring A] [Algebra k A]
 
 /-- The comodule morphism from the tensor unit to a finite regular subcomodule containing one. -/
-private noncomputable def regularUnitHom
+noncomputable def regularUnitHom
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H))
     (hOne : (1 : H) ∈ N.val) :
     𝟙_ (FGComoduleCat.{u, u, u} k H) ⟶ finiteRegularObject k H N := by
@@ -57,8 +61,9 @@ private noncomputable def regularUnitHom
     ((Comodule.Hom.trivialToRegular (R := k) (C := H)).codRestrict N.val fun r ↦ by
       simpa [Algebra.smul_def] using N.val.toSubmodule.smul_mem r hOne)
 
+/-- The morphism from the tensor unit sends a scalar `r` to `r • 1`. -/
 @[simp]
-private theorem regularUnitHom_apply
+theorem regularUnitHom_apply
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H))
     (hOne : (1 : H) ∈ N.val) (r : k) :
     regularUnitHom k H N hOne r =

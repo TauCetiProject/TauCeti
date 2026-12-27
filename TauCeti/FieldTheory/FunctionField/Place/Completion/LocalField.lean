@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Finiteness
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.Topology.Algebra.Valued.WithVal
@@ -144,17 +143,7 @@ over the constants `k`, the residue field of `P.Completion` has `(Nat.card k) ^ 
 a finite field `k` with `q` elements this is `q ^ deg P`. -/
 theorem natCard_valuativeResidueField [Module.Finite k P.ResidueField] :
     Nat.card 𝓀[P.Completion] = Nat.card k ^ P.degree := by
-  rw [Nat.card_congr P.valuativeResidueFieldEquiv.toEquiv]
-  rcases finite_or_infinite k with hk | hk
-  · have := Module.finite_of_finite k (M := P.ResidueField)
-    have := Fintype.ofFinite k
-    have := Fintype.ofFinite P.ResidueField
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := k),
-      degree_eq_finrank]
-  · -- Over infinite constants both sides vanish, as `deg P ≥ 1`.
-    have := Infinite.of_injective _ (algebraMap k P.ResidueField).injective
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite,
-      zero_pow (Nat.one_le_iff_ne_zero.mp (one_le_degree P))]
+  rw [Nat.card_congr P.valuativeResidueFieldEquiv.toEquiv, P.natCard_residueField]
 
 variable [Finite P.ResidueField]
 

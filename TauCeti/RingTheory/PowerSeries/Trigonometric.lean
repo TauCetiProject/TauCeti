@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Algebra.Module.Rat
@@ -13,7 +14,7 @@ import Mathlib.Data.Nat.Cast.Field
 import Mathlib.Tactic.FieldSimp
 
 /-!
-# Formal derivatives of sine and cosine
+# Formal derivatives of sine and cosine, and the hyperbolic functions
 
 Over a commutative `ℚ`-algebra `A`, Mathlib's formal power series `PowerSeries.sin A` and
 `PowerSeries.cos A` satisfy the differential equations of sine and cosine,
@@ -23,11 +24,24 @@ convergence is involved: these are identities of formal power series.
 These are the facts behind the formal identities `tan′ = 1 + tan²` and `sec′ = tan · sec`, which
 identify the exponential generating function of the Euler zigzag numbers with `sec X + tan X`.
 
+The file also defines the formal power series `cosh = ∑ X^(2n) / (2n)!` and
+`sinh = ∑ X^(2n+1) / (2n+1)!`, the even and odd parts of the exponential series. They satisfy
+`d/dX cosh = sinh`, `d/dX sinh = cosh` and `cosh² - sinh² = 1`, so they are a fundamental system of
+solutions of `y'' = y`.
+
+## Main definitions
+
+* `PowerSeries.cosh A`, `PowerSeries.sinh A`: the formal hyperbolic cosine and sine.
+
 ## Main results
 
 * `PowerSeries.derivative_sin`: `d/dX sin = cos`.
 * `PowerSeries.derivative_cos`: `d/dX cos = -sin`.
 * `PowerSeries.sin_sq_add_cos_sq`: `sin² + cos² = 1`.
+* `PowerSeries.cosh_add_sinh`: `cosh + sinh = exp`.
+* `PowerSeries.derivative_cosh`, `PowerSeries.derivative_sinh`: `d/dX cosh = sinh` and
+  `d/dX sinh = cosh`.
+* `PowerSeries.cosh_sq_sub_sinh_sq`: `cosh² - sinh² = 1`.
 
 ## References
 
@@ -66,6 +80,64 @@ theorem constantCoeff_sin : constantCoeff (sin A) = 0 := by
 @[simp]
 theorem constantCoeff_cos : constantCoeff (cos A) = 1 := by
   simp [← coeff_zero_eq_constantCoeff_apply]
+
+variable (A) in
+/-- The formal hyperbolic cosine `∑ X^(2n) / (2n)!`, the even part of `PowerSeries.exp A`. -/
+def cosh : A⟦X⟧ := mk fun n ↦ if Even n then algebraMap ℚ A (1 / n !) else 0
+
+variable (A) in
+/-- The formal hyperbolic sine `∑ X^(2n+1) / (2n+1)!`, the odd part of `PowerSeries.exp A`. -/
+def sinh : A⟦X⟧ := mk fun n ↦ if Even n then 0 else algebraMap ℚ A (1 / n !)
+
+/-- The `n`-th coefficient of `cosh`. -/
+@[simp]
+theorem coeff_cosh (n : ℕ) :
+    coeff n (cosh A) = if Even n then algebraMap ℚ A (1 / n !) else 0 :=
+  coeff_mk _ _
+
+/-- The `n`-th coefficient of `sinh`. -/
+@[simp]
+theorem coeff_sinh (n : ℕ) :
+    coeff n (sinh A) = if Even n then 0 else algebraMap ℚ A (1 / n !) :=
+  coeff_mk _ _
+
+/-- The constant coefficient of `cosh` is `1`. -/
+@[simp]
+theorem constantCoeff_cosh : constantCoeff (cosh A) = 1 := by
+  simp [← coeff_zero_eq_constantCoeff_apply]
+
+/-- The constant coefficient of `sinh` is `0`. -/
+@[simp]
+theorem constantCoeff_sinh : constantCoeff (sinh A) = 0 := by
+  simp [← coeff_zero_eq_constantCoeff_apply]
+
+variable (A) in
+/-- The exponential series is the sum of its even and odd parts. -/
+@[simp]
+theorem cosh_add_sinh : cosh A + sinh A = exp A := by
+  ext n
+  rw [map_add, coeff_cosh, coeff_sinh, coeff_exp]
+  split_ifs <;> simp
+
+/-- The hyperbolic cosine is natural in the coefficients. -/
+@[simp]
+theorem map_cosh {A' : Type*} [Ring A'] [Algebra ℚ A'] (f : A →+* A') :
+    PowerSeries.map f (cosh A) = cosh A' := by
+  ext n
+  rw [coeff_map, coeff_cosh, coeff_cosh]
+  split_ifs
+  · exact f.map_rat_algebraMap _
+  · exact map_zero f
+
+/-- The hyperbolic sine is natural in the coefficients. -/
+@[simp]
+theorem map_sinh {A' : Type*} [Ring A'] [Algebra ℚ A'] (f : A →+* A') :
+    PowerSeries.map f (sinh A) = sinh A' := by
+  ext n
+  rw [coeff_map, coeff_sinh, coeff_sinh]
+  split_ifs
+  · exact map_zero f
+  · exact f.map_rat_algebraMap _
 
 end Ring
 
@@ -117,6 +189,30 @@ theorem sin_sq_add_cos_sq : sin A ^ 2 + cos A ^ 2 = 1 := by
 @[simp]
 theorem cos_sq_add_sin_sq : cos A ^ 2 + sin A ^ 2 = 1 := by
   rw [add_comm, sin_sq_add_cos_sq]
+
+/-- **The derivative of the hyperbolic cosine.** `d/dX cosh = sinh`. -/
+@[simp]
+theorem derivative_cosh : d⁄dX (cosh A) = sinh A := by
+  ext n
+  rw [coeff_derivative, coeff_cosh, coeff_sinh, ite_mul, zero_mul,
+    algebraMap_div_factorial_succ_mul]
+  rcases Nat.even_or_odd n with h | h <;> simp [parity_simps, h]
+
+/-- **The derivative of the hyperbolic sine.** `d/dX sinh = cosh`. -/
+@[simp]
+theorem derivative_sinh : d⁄dX (sinh A) = cosh A := by
+  ext n
+  rw [coeff_derivative, coeff_cosh, coeff_sinh, ite_mul, zero_mul,
+    algebraMap_div_factorial_succ_mul]
+  rcases Nat.even_or_odd n with h | h <;> simp [parity_simps, h]
+
+/-- **The hyperbolic Pythagorean identity.** `cosh² - sinh² = 1` in `A⟦X⟧`. -/
+@[simp]
+theorem cosh_sq_sub_sinh_sq : cosh A ^ 2 - sinh A ^ 2 = 1 := by
+  have : HasUniqueDiv A := .of_module_rat A
+  refine derivative.ext ?_ (by simp)
+  simp only [map_sub, derivative_pow, derivative_sinh, derivative_cosh, derivative_one]
+  ring
 
 end CommRing
 

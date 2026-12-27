@@ -91,6 +91,14 @@ theorem psumPart_eq_psumPart_partition {ρ : n.Partition} {π : Perm (Fin n)}
   rw [psumPart, psumPart, ← (partitionEquivConjClasses n).symm_apply_apply ρ, ← hπ,
     parts_partitionEquivConjClasses_symm_mk]
 
+/-- The power-sum product of the partition of `n` indexing the class of `π` is that of Mathlib's
+partition `π.partition`, which is a partition of `Fintype.card (Fin n)`. Not a `simp` lemma:
+`TauCeti.partitionEquivConjClasses_symm_mk` rewrites the partition on the left side. -/
+theorem psumPart_partitionEquivConjClasses_symm_mk (π : Perm (Fin n)) :
+    psumPart σ R ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) =
+      psumPart σ R π.partition :=
+  psumPart_eq_psumPart_partition R ((partitionEquivConjClasses n).apply_symm_apply _).symm
+
 /-- The colouring of `Fin n` by the rows of `ν`, the `i`-th row being written as the `i`-th letter
 of the alphabet `σ`. -/
 private noncomputable def youngColouring (ν : n.Partition) (hν : ν.parts.card ≤ Fintype.card σ) :

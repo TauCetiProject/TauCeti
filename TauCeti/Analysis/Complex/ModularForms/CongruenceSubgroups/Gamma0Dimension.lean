@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
+public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.Parity
+import TauCeti.NumberTheory.ModularForms.SturmBound
+import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
 /-!
 # The dimension of `S_k(Γ₀(N))` in closed form
@@ -30,6 +33,10 @@ odd weight, since `-1 ∈ Γ₀(N)`, and in weight `k ≤ 0`.
 
 * `CongruenceSubgroup.finrank_cuspForm_eq_gamma0CuspDim`: `dim S_k(Γ₀(N)) = gamma0CuspDim k N` in
   every integral weight `k`.
+* `TauCeti.finrank_cuspFormCharSpace_two_one`: `dim S₂(N, 1)`, the dimension of the weight-two
+  cusp forms of trivial nebentypus, is the genus of `X₀(N)`.
+* `TauCeti.subsingleton_cuspFormCharSpace_iff_genus_eq_zero`: `S₂(N, 1) = 0` exactly when
+  `X₀(N)` has genus `0`.
 
 ## References
 
@@ -91,3 +98,22 @@ theorem finrank_cuspForm_eq_gamma0CuspDim (N : ℕ) [NeZero N] (k : ℤ) :
       (Subgroup.mem_map.mpr ⟨-1, neg_one_mem_Gamma0, mapGL_neg_one⟩) ho
 
 end CongruenceSubgroup
+
+namespace TauCeti
+
+/-- **`dim S₂(N, 1)` is the genus of `X₀(N)`.** The weight-two cusp forms of trivial nebentypus
+are those of `Γ₀(N)` (`TauCeti.cuspFormCharSpaceOneEquiv`), whose dimension is the genus of
+`X₀(N)` (`Subgroup.finrank_cuspForm_map_mapGL_two`). -/
+theorem finrank_cuspFormCharSpace_two_one (N : ℕ) [NeZero N] :
+    Module.finrank ℂ (cuspFormCharSpace (N := N) 2 1) =
+      genus ((CongruenceSubgroup.Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient := by
+  rw [(cuspFormCharSpaceOneEquiv N 2).finrank_eq, Subgroup.finrank_cuspForm_map_mapGL_two]
+
+/-- **`S₂(N, 1) = 0` exactly when `X₀(N)` has genus `0`**: the dimension of `S₂(N, 1)` is the
+genus of `X₀(N)` (`TauCeti.finrank_cuspFormCharSpace_two_one`). -/
+theorem subsingleton_cuspFormCharSpace_iff_genus_eq_zero (N : ℕ) [NeZero N] :
+    Subsingleton (cuspFormCharSpace (N := N) 2 1) ↔
+      genus ((CongruenceSubgroup.Gamma0 N).map sl2zToPSL2R).CompactifiedQuotient = 0 := by
+  rw [← finrank_cuspFormCharSpace_two_one, Module.finrank_zero_iff]
+
+end TauCeti

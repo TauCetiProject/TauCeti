@@ -32,7 +32,7 @@ block upper-triangular system `A` with graded diagonal `scaleRowsBySlopeEval μ 
 torsor `stokesTorsor` and class `stokesClass` in `CategoryTheory.Sheaf.NonabelianH1` whose
 cocycle on overlaps matches `StokesSection.transition`.
 
-The rigidity theorem imported from `TauCeti.Analysis.Meromorphic.DifferenceEquation.BlockEquation`
+The rigidity theorem imported from `TauCeti.Analysis.Meromorphic.DifferenceEquation.Block.Equation`
 shows that the single-block equation
 `X (q * z) * B - z ^ d • (A * X z) = ∑ k : Fin d, z ^ k • y k` forces `X = 0` on `ℂˣ` and `y = 0`
 when `‖(q : ℂ)‖ < 1`, `d > 0`, `A, B` are invertible, and `X` is holomorphic on `ℂˣ`.

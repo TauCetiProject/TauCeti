@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.RingTheory.Ideal.Colon
 import Mathlib.Algebra.Module.LocalizedModule.Basic
+import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
@@ -47,6 +49,10 @@ Over a Noetherian ring, prime avoidance characterises the ideals containing a re
   `Ideal.exists_mem_isSMulRegular_iff`: an ideal `I` contains an `M`-regular element if and only if
   it lies in no associated prime of `M`, for `M` with finitely many associated primes, in
   particular for `M` finite (Stacks, Tag 00LL).
+* `Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes`: if `R` is an algebra over
+  an infinite field `K`, a `K`-subspace `F` of `R` contains an `M`-regular element if and only if
+  it lies in no associated prime of `M`, for `M` with finitely many associated primes, since `F` is
+  not a finite union of proper subspaces.
 
 For a finitely generated ideal over an arbitrary commutative ring, associatedness still admits
 direct annihilator and linear-map characterizations without assuming the ring is Noetherian:
@@ -58,6 +64,12 @@ direct annihilator and linear-map characterizations without assuming the ring is
   associated prime of `M` if and only if it annihilates a nonzero element of `M`.
 * `Ideal.FG.isAssociatedPrime_iff_nontrivial_linearMap`: a finitely generated maximal ideal `m` is
   an associated prime of `M` if and only if `(R ⧸ m) →ₗ[R] M` is nontrivial.
+
+Over a Noetherian ring of dimension at most one, a torsion quotient has an associated prime which
+is maximal:
+
+* `Submodule.exists_isMaximal_notMem_forall_smul_mem_of_isTorsion`: if `N ≠ ⊤` and `F ⧸ N` is
+  torsion, some maximal ideal maps an element outside `N` into `N`.
 
 ## References
 
@@ -169,6 +181,36 @@ prime of `M`. -/
 theorem Ideal.exists_mem_isSMulRegular_iff (I : Ideal R) :
     (∃ a ∈ I, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ I ≤ p :=
   I.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes (associatedPrimes.finite R M)
+
+omit [Module.Finite R M] in
+/-- **Prime avoidance for regular elements of a subspace.** Let `R` be a Noetherian algebra over
+an infinite field `K`, and `M` an `R`-module with finitely many associated primes. A `K`-subspace
+`F` of `R` contains an `M`-regular element if and only if `F` lies in no associated prime of `M`.
+-/
+theorem Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes {K : Type*} [Field K]
+    [Infinite K] [Algebra K R] (hfin : (associatedPrimes R M).Finite) (F : Submodule K R) :
+    (∃ a ∈ F, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ F ≤ p.restrictScalars K := by
+  classical
+  have hzd := biUnion_associatedPrimes_eq_compl_regular R M
+  refine ⟨fun ⟨a, ha, reg⟩ p hp hle ↦ ?_, fun h ↦ ?_⟩
+  · have hmem : a ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := Set.mem_biUnion hp (hle ha)
+    rw [hzd] at hmem
+    exact hmem reg
+  · -- Otherwise `F` is the union of its finitely many proper subspaces `F ∩ p`.
+    by_contra! hreg
+    refine Subspace.biUnion_ne_univ_of_top_notMem (k := K) (E := F)
+      (s := hfin.toFinset.image fun p ↦ (p.restrictScalars K).comap F.subtype) ?_ ?_
+    · simp only [Finset.mem_image, Set.Finite.mem_toFinset, Submodule.comap_subtype_eq_top,
+        not_exists, not_and]
+      exact h
+    · refine Set.eq_univ_of_forall fun a ↦ ?_
+      have ha : (a : R) ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := by
+        rw [hzd]
+        exact hreg a a.property
+      obtain ⟨p, hp, hap⟩ := Set.mem_iUnion₂.1 ha
+      simp only [Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_iUnion, SetLike.mem_coe,
+        exists_prop, exists_exists_and_eq_and]
+      exact ⟨p, hp, hap⟩
 
 end RegularElements
 
@@ -302,3 +344,26 @@ theorem isAssociatedPrime_iff_nontrivial_linearMap {m : Ideal R} [m.IsMaximal] (
 end AddCommGroup
 
 end Ideal.FG
+
+/-- Let `R` be a Noetherian ring of dimension at most one and `N` a proper submodule with torsion
+quotient. Then a maximal ideal maps some element outside `N` into `N`. -/
+theorem Submodule.exists_isMaximal_notMem_forall_smul_mem_of_isTorsion {R F : Type*} [CommRing R]
+    [IsNoetherianRing R] [Ring.DimensionLEOne R] [AddCommGroup F] [Module R F]
+    {N : Submodule R F} (hN : N ≠ ⊤) (htor : Module.IsTorsion R (F ⧸ N)) :
+    ∃ p : Ideal R, p.IsMaximal ∧ ∃ e ∉ N, ∀ a ∈ p, a • e ∈ N := by
+  have : Nontrivial (F ⧸ N) := Submodule.Quotient.nontrivial_iff.2 hN
+  have : Nontrivial R := Module.nontrivial R (F ⧸ N)
+  obtain ⟨p, hpr, x, hx⟩ := (associatedPrimes.nonempty R (F ⧸ N)).imp
+    fun p hp ↦ (isAssociatedPrime_iff (R := R)).1 hp
+  obtain ⟨e, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have hmem (a : R) : a ∈ p ↔ a • (Submodule.Quotient.mk e : F ⧸ N) = 0 := by
+    rw [hx, Submodule.mem_colon_singleton, Submodule.mem_bot]
+  have hp0 : p ≠ ⊥ := fun h ↦ by
+    obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk e)
+    exact nonZeroDivisors.ne_zero a.property <| (Submodule.mem_bot R).1 <| h ▸ (hmem a).2 ha
+  refine ⟨p, hpr.isMaximal hp0, e, fun h ↦ hpr.ne_top ?_,
+    fun a ha ↦ by
+      rw [← Submodule.Quotient.mk_eq_zero N, Submodule.Quotient.mk_smul]
+      exact (hmem a).1 ha⟩
+  rw [p.eq_top_iff_one, hmem, one_smul, Submodule.Quotient.mk_eq_zero]
+  exact h

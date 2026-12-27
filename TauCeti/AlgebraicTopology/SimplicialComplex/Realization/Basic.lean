@@ -539,11 +539,26 @@ theorem Realization.sum_eq_one (K : AbstractSimplicialComplex ι) (x : Realizati
     x.val.sum (fun _ r => r) = 1 :=
   StandardSimplex.sum_eq_one ⟨x.val, mem_convexHull_carrier K x⟩
 
+/-- A complex on an empty vertex type has empty realization: its points would have barycentric
+coordinates summing to one. -/
+instance instIsEmptyRealization [IsEmpty ι] (K : AbstractSimplicialComplex ι) :
+    IsEmpty (Realization K) :=
+  ⟨fun x => by simpa [Subsingleton.elim x.val 0] using Realization.sum_eq_one K x⟩
+
 /-- The barycentric coordinates of a realization point sum to one over every finite set containing
 its support. -/
 theorem Realization.sum_eq_one_of_support_subset (K : AbstractSimplicialComplex ι)
     (x : Realization K) {s : Finset ι} (hx : x.val.support ⊆ s) : ∑ v ∈ s, x.val v = 1 := by
   rw [← Realization.sum_eq_one K x, Finsupp.sum_of_support_subset _ hx _ fun _ _ => rfl]
+
+/-- The barycentric coordinates of a realization point sum to one over every list without
+duplicates containing its support. -/
+theorem Realization.sum_map_eq_one_of_forall_mem (K : AbstractSimplicialComplex ι)
+    (x : Realization K) {l : List ι} (hl : l.Nodup) (hx : ∀ v ∈ x.val.support, v ∈ l) :
+    (l.map x.val).sum = 1 := by
+  classical
+  rw [← List.sum_toFinset _ hl]
+  exact Realization.sum_eq_one_of_support_subset K x fun v hv ↦ List.mem_toFinset.2 (hx v hv)
 
 /-- The segment between two points of `|K|` whose supports together span a face of `K` lies
 in `|K|`. -/

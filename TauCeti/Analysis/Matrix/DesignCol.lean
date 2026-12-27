@@ -26,6 +26,8 @@ its inner products, and the span of the columns indexed by a finite set.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `OrthonormalBasis.designCol_toBasis_toMatrix`: the columns of the matrix of a family in an
+  orthonormal basis are the coordinate vectors of the family.
 * `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
@@ -59,6 +61,15 @@ theorem designCol_apply (X : Matrix m ι 𝕜) (j : ι) (i : m) : X.designCol j 
   rw [designCol_def, WithLp.ofLp_toLp, col_apply]
 
 variable [Fintype m]
+
+/-- The `j`-th column of the matrix of a family in an orthonormal basis is the coordinate vector of
+the `j`-th member of the family. -/
+@[simp]
+theorem _root_.OrthonormalBasis.designCol_toBasis_toMatrix {E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (b : OrthonormalBasis m 𝕜 E) (v : ι → E)
+    (j : ι) : (b.toBasis.toMatrix v).designCol j = b.repr (v j) := by
+  ext i
+  rw [designCol_apply, Module.Basis.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply]
 
 /-- The squared norm of a column is the sum of the squares of its entries. -/
 theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^ 2 = ∑ i, X i j ^ 2 := by

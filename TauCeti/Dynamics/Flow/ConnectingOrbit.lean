@@ -39,6 +39,10 @@ in the unstable set of its start, and after its start in the stable set of its e
 contain the endpoints. A continuous map intertwining two flows carries connecting paths to
 connecting paths (`Flow.connectingPath_map`), for instance the projections of a product flow onto
 its factors, and the path traced by a fixed point is constant (`Flow.connectingPath_eq_refl`).
+The range of the path is the orbit of `y` together with `p` and `q`
+(`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
+(`Flow.isClosed_insert_insert_orbit`): the closure of a connecting orbit adds at most its two
+limits.
 -/
 
 public section
@@ -110,6 +114,12 @@ theorem connectingPath_apply_of_mem_Ioo (hp : y ∈ unstableSet φ p) (hq : y �
     {s : unitInterval} (hs : s ∈ Ioo (0 : unitInterval) 1) :
     connectingPath hp hq s = φ (Real.log (s / (1 - s))) y := by
   simp only [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, id_eq]
+
+/-- The path traced by a connecting trajectory passes through `φ t y` at the sigmoid of `t`. -/
+@[simp]
+theorem connectingPath_apply_sigmoid (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) (t : ℝ) :
+    connectingPath hp hq (unitInterval.sigmoid t) = φ t y :=
+  Path.ofTendstoAtBotAtTop_apply_sigmoid _ _ _ t
 
 /-- The path traced by a connecting trajectory passes through the point `y` defining it, at the
 middle of the unit interval. -/
@@ -184,6 +194,21 @@ by its trajectory, from `y` to `y`, is the constant path. -/
 theorem connectingPath_eq_refl (hy : ∀ t, φ t y = y) (hp : y ∈ unstableSet φ y)
     (hq : y ∈ stableSet φ y) : connectingPath hp hq = Path.refl y :=
   Path.ofTendstoAtBotAtTop_eq_refl _ _ _ hy
+
+/-- **The range of the path traced by a connecting trajectory** is the orbit of `y` together with
+its two limits `p` and `q`. -/
+theorem range_connectingPath (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) :
+    range (connectingPath hp hq) = insert p (insert q (orbit φ y)) := by
+  rw [connectingPath, Path.range_ofTendstoAtBotAtTop, orbit_eq_range]
+  rfl
+
+/-- **A connecting orbit closed up by its limits is closed.** If the trajectory of `y` converges
+to `p` in backward time and to `q` in forward time, then the orbit of `y` together with `p` and `q`
+is closed, being the range of the path `Flow.connectingPath` it traces. So the closure of the orbit
+of `y` adds at most `p` and `q`. -/
+theorem isClosed_insert_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) : IsClosed (insert p (insert q (orbit φ y))) :=
+  range_connectingPath hp hq ▸ (isCompact_range (connectingPath hp hq).continuous).isClosed
 
 end ConnectingPath
 

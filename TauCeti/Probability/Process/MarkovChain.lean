@@ -223,6 +223,14 @@ theorem _root_.ProbabilityTheory.Kernel.measurable_markovChainLaw_dirac :
   rw [h]
   exact κ.markovChainKernel.measurable
 
+variable {κ} in
+/-- For an event `A` of path space, the probability `x ↦ ℙₓ(A)` that the chain started at `x`
+lies in `A` is measurable. -/
+theorem _root_.ProbabilityTheory.Kernel.measurable_measureReal_markovChainLaw_dirac
+    {A : Set (ℕ → α)} (hA : MeasurableSet A) :
+    Measurable fun x => (markovChainLaw (Measure.dirac x) κ).real A :=
+  (Measure.measurable_coe hA |>.comp κ.measurable_markovChainLaw_dirac).ennreal_toReal
+
 /-- **The chain starts from its initial law.** -/
 @[simp]
 theorem markovChainLaw_map_eval_zero :
@@ -520,21 +528,11 @@ the point mass on the orbit `n ↦ f^[n] a`. -/
 theorem markovChainLaw_dirac_deterministic {f : α → α} (hf : Measurable f) (a : α) :
     markovChainLaw (Measure.dirac a) (Kernel.deterministic f hf) =
       Measure.dirac (fun n => f^[n] a) := by
-  symm
-  refine Measure.eq_markovChainLaw (Measure.dirac a) (Kernel.deterministic f hf) ?_ fun n => ?_
-  · simp [Measure.map_dirac' (measurable_pi_apply 0)]
-  · have hcomap : (Kernel.deterministic f hf).comap
-        (fun w : Fin (n + 1) → α => w (Fin.last n)) (measurable_pi_apply (Fin.last n)) =
-        Kernel.deterministic (fun w : Fin (n + 1) → α => f (w (Fin.last n)))
-          (hf.comp (measurable_pi_apply (Fin.last n))) := by
-      ext1 w
-      simp [Kernel.comap_apply, Kernel.deterministic_apply]
-    have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + 1) => x i.val := by fun_prop
-    have hpair : Measurable fun x : ℕ → α => ((fun i : Fin (n + 1) => x i.val), x (n + 1)) :=
-      by fun_prop
-    have hstep_m : Measurable fun u : Fin (n + 1) → α => (u, f (u (Fin.last n))) := by fun_prop
-    rw [hcomap, Measure.compProd_deterministic, Measure.map_dirac' hpair, Measure.map_dirac' hpre,
-      Measure.map_dirac' hstep_m, Fin.val_last, Function.iterate_succ_apply']
+  rw [Measure.markovChainLaw_eq_trajMeasure]
+  refine Kernel.trajMeasure_dirac_of_apply_eq_dirac (X := fun _ ↦ α) (x := fun n ↦ f^[n] a)
+    fun n ↦ ?_
+  rw [chainStep_apply, Kernel.deterministic_apply, pathEval_apply, frestrictLe_apply,
+    Function.iterate_succ_apply']
 
 variable {κ} in
 /-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
@@ -543,16 +541,9 @@ fixed, the path law from `a` is the point mass at the constant path. -/
 theorem markovChainLaw_dirac_of_apply_eq_dirac {a : α}
     (ha : κ a = Measure.dirac a) :
     markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
-  symm
-  refine Measure.eq_markovChainLaw (Measure.dirac a) κ
-    (Measure.map_dirac' (measurable_pi_apply 0) _) fun n => ?_
-  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
-  ext s hs
-  rw [Measure.compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
-    Kernel.comap_apply, ha, Measure.dirac_apply' _ (measurable_prodMk_left hs),
-    Measure.dirac_apply' _ hs]
-  -- The constant `1` composed with `Prod.mk` is `1` by definition (`Pi.one_comp`).
-  exact (Set.indicator_comp_right _ (g := 1)).symm
+  rw [Measure.markovChainLaw_eq_trajMeasure]
+  exact Kernel.trajMeasure_dirac_of_apply_eq_dirac (X := fun _ ↦ α) (x := fun _ ↦ a)
+    fun n ↦ by rw [chainStep_apply, pathEval_apply, frestrictLe_apply, ha]
 
 /-- The path-law kernel of `deterministic f hf` is the deterministic kernel sending each starting
 state `a` to its orbit `n ↦ f^[n] a`. -/

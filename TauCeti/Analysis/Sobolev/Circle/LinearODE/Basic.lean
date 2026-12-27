@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Sobolev.Circle.LoopMultiplication
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
@@ -459,7 +459,7 @@ theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le {S : ℝ → C(AddCi
     (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle T, F →L[ℝ] F)) :
     ∃ c, ∀ s a, ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
       c * ‖inclusion zero_le_one a‖ := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle T, F →L[ℝ] F)) hS hbot htop
+  obtain ⟨M, hM⟩ := hS.exists_forall_norm_le_of_tendsto (F := C(AddCircle T, F →L[ℝ] F)) hbot htop
   refine ⟨M + ‖S'‖, fun s a ↦ ?_⟩
   rw [sub_apply, smul_apply, smul_apply, ← smul_sub, norm_smul, Complex.norm_I, one_mul]
   refine (norm_loopOperator_apply_sub_loopOperator_apply_le T _ _ a).trans ?_

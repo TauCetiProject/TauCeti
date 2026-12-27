@@ -55,6 +55,8 @@ and `Additive`.
 
 ## Main results
 
+* `TauCeti.forall_card_smul_symmDiff_lt_mono` and `TauCeti.forall_card_vadd_symmDiff_lt_mono`: a
+  finite set passing the finite test for `K` and `ε` passes it for every `K' ⊆ K` and `ε' ≥ ε`.
 * `IsFoelner.tendsto_card_smul_symmDiff_div_card` and
   `IsAddFoelner.tendsto_card_vadd_symmDiff_div_card`: the real cardinality ratios of a
   counting-measure Følner family of finite sets tend to zero.
@@ -213,6 +215,18 @@ end TauCeti
 end Count
 
 namespace TauCeti
+
+/-- A finite set `F` that passes the finite Følner test for `K` with tolerance `ε`, that is
+`|gF △ F| < ε · |F|` for all `g ∈ K`, passes it for every `K' ⊆ K` with every tolerance
+`ε' ≥ ε`. -/
+@[to_additive /-- A finite set `F` that passes the finite additive Følner test for `K` with
+tolerance `ε`, that is `|(g +ᵥ F) △ F| < ε · |F|` for all `g ∈ K`, passes it for every `K' ⊆ K`
+with every tolerance `ε' ≥ ε`. -/]
+theorem forall_card_smul_symmDiff_lt_mono {M X : Type*} [SMul M X] [DecidableEq X]
+    {K K' : Finset M} {F : Finset X} {ε ε' : ℝ} (hK : K' ⊆ K) (hε : ε ≤ ε')
+    (hF : ∀ g ∈ K, (#((g • F) ∆ F) : ℝ) < ε * #F) :
+    ∀ g ∈ K', (#((g • F) ∆ F) : ℝ) < ε' * #F :=
+  fun g hg ↦ (hF g (hK hg)).trans_le (by gcongr)
 
 variable (G) in
 /-- A group `G` has Følner sets when Mathlib's maximal Følner filter for the left regular action
@@ -386,7 +400,7 @@ theorem hasFoelnerSets_iff_of_closure_finset_eq_top [DecidableEq G] {S : Finset 
   rw [hasFoelnerSets_iff_of_closure_eq_top hS]
   refine ⟨fun h => h S subset_rfl, fun h K hK ε hε => ?_⟩
   obtain ⟨F, hF, hFS⟩ := h ε hε
-  exact ⟨F, hF, fun g hg => hFS g (mod_cast hK hg)⟩
+  exact ⟨F, hF, forall_card_smul_symmDiff_lt_mono (mod_cast hK) le_rfl hFS⟩
 
 end TauCeti
 

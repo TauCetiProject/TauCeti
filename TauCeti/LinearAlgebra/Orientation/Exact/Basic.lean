@@ -69,6 +69,8 @@ Naturality carries these orientations along the flow.
 * `Orientation.ofExact_inl_snd`: for a product, the induced orientation is the product
   orientation.
 * `Orientation.ofExact_eq_map_prod`: the induced orientation read in a splitting of the sequence.
+* `Orientation.reindex_ofExact_of_right_eq_zero`: with a zero quotient, the induced orientation is
+  the orientation of the subspace, carried along the isomorphism and scaled by a sign.
 * `Orientation.ofExact_comm`: two complementary short exact sequences `A → B → C` and
   `C → B → A` that split each other induce orientations differing by `(-1) ^ (dim A * dim C)`.
 
@@ -425,6 +427,31 @@ theorem ofExact_eq_map_prod {A₀ : Type*} [AddCommGroup A₀] [Module R A₀] [
       LinearMap.snd_apply]) o p hm hn
   rw [map_refl, Equiv.refl_apply, ofExact_inl_snd] at h
   rw [← h, ← map_trans, LinearEquiv.symm_trans_self, map_refl, Equiv.refl_apply]
+
+/-- **A zero quotient.** When the injection `f` of a short exact sequence `0 → A → B → C → 0` is the
+isomorphism `e`, so that `C` is zero, the orientation of `B` induced by `o` and `p`, reindexed by
+the dimension `k` of `B`, is the orientation `o` of `A`, reindexed likewise and carried to `B` by
+`e`, scaled by the sign of `p` relative to the empty basis of `C`. It is the form for exact
+sequences of `Orientation.reindex_prod_of_right_eq_zero`. -/
+theorem reindex_ofExact_of_right_eq_zero (o : Orientation R A (Fin m))
+    (p : Orientation R C (Fin n)) (hm : finrank R A = m) (hn : finrank R C = n) {k : ℕ}
+    (hk : m + n = k) (hmk : m = k) (e : A ≃ₗ[R] B) (he : ∀ x, e x = f x) :
+    reindex R B (finCongr hk) (ofExact hf hfg hg o p hm hn) =
+      Units.map (Int.castRingHom R).toMonoidHom (signBasis p (finBasisOfFinrankEq R C hn)) •
+        Orientation.map (Fin k) e (reindex R A (finCongr hmk) o) := by
+  -- The quotient is zero, since `g` is surjective and vanishes on the range of `f`, all of `B`.
+  have : Subsingleton C := ⟨fun z z' ↦ by
+    obtain ⟨y, rfl⟩ := hg z
+    obtain ⟨y', rfl⟩ := hg z'
+    rw [← e.apply_symm_apply y, ← e.apply_symm_apply y', he, he, hfg.apply_apply_eq_zero,
+      hfg.apply_apply_eq_zero]⟩
+  let := uniqueOfSubsingleton (0 : C)
+  rw [ofExact_eq_map_prod hf hfg hg (LinearEquiv.refl R A) (LinearEquiv.prodUnique.trans e)
+      (fun x ↦ by simp [he]) (fun _ ↦ Subsingleton.elim _ _) o p hm hn,
+    map_refl, Equiv.refl_apply, ← map_reindex,
+    reindex_prod_of_right_eq_zero o p hm hn hk hmk LinearEquiv.prodUnique.symm
+      (fun x ↦ Prod.ext rfl (Subsingleton.elim _ _)),
+    map_units_smul, ← map_trans, LinearEquiv.symm_trans_cancel_left]
 
 /-- **Exchanging two complementary short exact sequences.** Let `0 → A → B → C → 0`, by `f` and
 `g`, and `0 → C → B → A → 0`, by `f'` and `g'`, split each other: `g' ∘ f` and `g ∘ f'` are the

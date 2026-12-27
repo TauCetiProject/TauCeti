@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Hodge.Tate.Twist
-public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Basic
+public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Morphism
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
@@ -31,6 +31,11 @@ Definitions 1.13–1.14, and Voisin, *Hodge Theory and Complex Algebraic Geometr
   are the `+i`- and `-i`-eigenspaces of `J`.
 * `TauCeti.AlmostComplexStructure.RiemannForm.homological_weilOperator`: the Weil operator is
   `-J`.
+* `TauCeti.AlmostComplexStructure.RiemannForm.two_mul_homological_hodgeNumber`: the nonzero Hodge
+  numbers are half the rank of `Λ`.
+* `TauCeti.AlmostComplexStructure.RiemannForm.homologicalHom`: an integral map whose real extension
+  is complex linear is a morphism of homological Hodge structures, compatibly with identities and
+  composites.
 -/
 
 public section
@@ -100,12 +105,62 @@ theorem homological_piece_eq_bot {p : ℤ} (hp : p ≠ -1) (hp' : p ≠ 0) :
   rw [homological_piece]
   exact (-J).latticeHodgeStructure_piece_eq_bot hℂ (by omega) (by omega)
 
+/-- **The Hodge numbers of the homological structure**: `h^{-1,0} = h^{0,-1}` is half the rank of
+the lattice, and all other Hodge numbers vanish. -/
+theorem two_mul_homological_hodgeNumber [Module.Free ℤ V] [Module.Finite ℤ V] (p : ℤ) :
+    2 * (homological J hℂ).hodgeNumber p =
+      if p = -1 ∨ p = 0 then Module.finrank ℤ V else 0 := by
+  rw [homological_def, Hodge.HodgeStructureOn.tateTwist_hodgeNumber,
+    two_mul_latticeHodgeStructure_hodgeNumber]
+  exact if_congr (by omega) rfl rfl
+
 /-- **The Weil operator of the homological structure is `C = -J`.** -/
 @[simp]
 theorem homological_weilOperator :
     (homological J hℂ).weilOperator = -J.latticeComplexification hℂ := by
   rw [homological_def, Hodge.HodgeStructureOn.tateTwist_weilOperator,
     latticeHodgeStructure_weilOperator, latticeComplexification_neg]
+
+section Hom
+
+variable {V' V'' Vℂ' Vℂ'' : Type*} [AddCommGroup V'] [AddCommGroup Vℂ']
+  [Module ℂ Vℂ'] [AddCommGroup V''] [AddCommGroup Vℂ''] [Module ℂ Vℂ''] {ιℂ' : V' →ₗ[ℤ] Vℂ'}
+  {ιℂ'' : V'' →ₗ[ℤ] Vℂ''} {J : AlmostComplexStructure (Hodge.Realification V)}
+  {J' : AlmostComplexStructure (Hodge.Realification V')}
+  {J'' : AlmostComplexStructure (Hodge.Realification V'')}
+  (hℂ : IsBaseChange ℂ ιℂ) (hℂ' : IsBaseChange ℂ ιℂ') (hℂ'' : IsBaseChange ℂ ιℂ'')
+
+/-- **The homological Hodge morphism of a complex-linear lattice map.** An integral linear map
+`f : V → V'` whose real extension is complex linear for `J` and `J'` is a morphism of the
+homological Hodge structures. -/
+noncomputable def homologicalHom (f : V →ₗ[ℤ] V') (hf : IsComplexLinearMap J J' (f.baseChange ℝ)) :
+    Hodge.HodgeStructure.Hom (homological J hℂ) (homological J' hℂ') :=
+  (latticeHodgeHom (J := -J) (J' := -J') hℂ hℂ' f hf.neg_neg).tateTwist 1
+
+/-- The integral map underlying `homologicalHom` is the given one. -/
+@[simp]
+theorem homologicalHom_toIntLinearMap (f : V →ₗ[ℤ] V')
+    (hf : IsComplexLinearMap J J' (f.baseChange ℝ)) :
+    (homologicalHom hℂ hℂ' f hf).toIntLinearMap = f := by
+  rw [homologicalHom, Hodge.HodgeStructure.Hom.tateTwist_toIntLinearMap,
+    latticeHodgeHom_toIntLinearMap]
+
+/-- The identity of `V` is the identity Hodge morphism of `homological J`. -/
+@[simp]
+theorem homologicalHom_id :
+    homologicalHom hℂ hℂ LinearMap.id (isComplexLinearMap_baseChange_id J) =
+      Hodge.HodgeStructure.Hom.id _ :=
+  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp
+
+/-- The homological Hodge morphism of a composite is the composite of the Hodge morphisms. -/
+theorem homologicalHom_comp {f : V →ₗ[ℤ] V'} {g : V' →ₗ[ℤ] V''}
+    (hf : IsComplexLinearMap J J' (f.baseChange ℝ))
+    (hg : IsComplexLinearMap J' J'' (g.baseChange ℝ)) :
+    homologicalHom hℂ hℂ'' (g ∘ₗ f) (isComplexLinearMap_baseChange_comp hg hf) =
+      (homologicalHom hℂ' hℂ'' g hg).comp (homologicalHom hℂ hℂ' f hf) :=
+  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp
+
+end Hom
 
 end RiemannForm
 

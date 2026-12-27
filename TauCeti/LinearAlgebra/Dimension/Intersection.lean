@@ -9,10 +9,13 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
-# Codimension of a common kernel
+# Dimensions of intersections
 
 The simultaneous equations given by a finite family of linear maps remove at most as many
 dimensions as the sum of their individual ranks. The targets can be different spaces.
+
+An injective linear map keeps the dimension of the intersection of two submodules
+(`Submodule.finrank_map_inf_map_of_injective`).
 -/
 
 public section
@@ -39,3 +42,17 @@ theorem finrank_le_finrank_iInf_ker_add_sum_finrank_range {K V ι : Type*} {W : 
     exact Nat.zero_le _
 
 end LinearMap
+
+namespace Submodule
+
+/-- An injective linear map carries the intersection of two submodules onto the intersection of
+their images, so the two intersections have the same dimension. -/
+theorem finrank_map_inf_map_of_injective {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} (hf : Function.Injective f)
+    (L L' : Submodule R M) :
+    Module.finrank R (L.map f ⊓ L'.map f : Submodule R N) =
+      Module.finrank R (L ⊓ L' : Submodule R M) := by
+  rw [← map_inf _ hf]
+  exact (equivMapOfInjective _ hf _).finrank_eq.symm
+
+end Submodule

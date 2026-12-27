@@ -48,7 +48,8 @@ groups are compared with the cohomology of the cells.
 * `TopPair.directCohomologyMap`: the induced map `Hⁿ(Y, B; L) ⟶ Hⁿ(X, A; f*L)`.
 * `TopPair.directCohomologyπ_naturality`, `TopPair.directCohomologyδ_naturality`: naturality of
   the long exact sequence of a pair.
-* `TopPair.directCohomologyMap_id`, `TopPair.directCohomologyMap_comp`: functoriality.
+* `TopPair.directCohomologyMap_id`, `TopPair.directCohomologyMap_comp`: functoriality, and
+  `TopPair.directCohomologyMap_congr` for two maps with the same ambient component.
 * `TopPair.isIso_directCohomologyMap_of_isIso`: the five lemma.
 
 ## References
@@ -275,6 +276,19 @@ lemma directCohomologyMap_comp (n : ℕ) :
           P.directCohomologyCoefficientMap (fstPullbackCompIso f g K).inv n := by
   rw [directCohomologyMap, directCochainComplexMap_comp, HomologicalComplex.homologyMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+variable {f} in
+/-- Two maps of pairs with the same ambient component induce the same map on relative cohomology
+with values in a local system, after the canonical identification of their pulled-back systems.
+This is the cohomological counterpart of `TopPair.twistedHomologyMap_congr`. -/
+lemma directCohomologyMap_congr {f' : P ⟶ Q} (h : Hom.fst f = Hom.fst f') (n : ℕ) :
+    directCohomologyMap f L n =
+      directCohomologyMap f' L n ≫
+        P.directCohomologyCoefficientMap
+          (eqToHom (congrArg (fun g : P.fst ⟶ Q.fst ↦
+            (LocalCoefficientSystem.pullback g.hom).obj L) h.symm)) n := by
+  obtain rfl : f = f' := hom_ext_of_fst f h
+  rw [eqToHom_refl, directCohomologyCoefficientMap_id, Category.comp_id]
 
 /-- **Five lemma for relative cochains with values in a local system.** A map of pairs whose
 pullbacks of cochains of the ambient spaces and of the subspaces are quasi-isomorphisms induces a

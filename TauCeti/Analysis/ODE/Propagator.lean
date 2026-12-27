@@ -635,8 +635,7 @@ theorem propagator_eq_one_add_integral_right (hP : IntegrableOn P (Icc a b)) (hs
       Measure.ae_ne volume b] with r hr hra hrb hmem
     have hr' := uIcc_subset_Icc hs ht (uIoc_subset_uIcc hmem)
     exact hr ⟨lt_of_le_of_ne hr'.1 (Ne.symm hra), lt_of_le_of_ne hr'.2 hrb⟩
-  have hint := hac.integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable hV
-    (intervalIntegrable_propagator_comp_right hP hs ht).neg
+  have hint := hac.integral_eq_sub_of_ae_hasDerivAt hV
   rw [propagator_self, intervalIntegral.integral_neg] at hint
   rw [← neg_neg (∫ r in s..t, propagator P t r ∘L P r), hint]
   abel

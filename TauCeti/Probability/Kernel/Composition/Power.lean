@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -16,11 +19,22 @@ Iterating an s-finite kernel remains s-finite; iterating a uniformly finite kern
 uniformly finite. The latter permits taking finite transition masses, and thus nonnegative real
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
+A setwise limit of the powers from one state is invariant if the one-step probabilities also
+converge in integral. An invariant probability agrees with a common limit if the powers have
+mass at most one and converge on each measurable set almost everywhere under that probability.
+In coupling from the past (`TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`)
+and the Lindley recursion (`TauCeti.Probability.Queueing.Lindley.Stationary`), these criteria
+identify the limiting law as the unique invariant probability measure.
+
 Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
 measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
 mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
 measurable map `f` under each transition `η s` is `κ (f s)`, the same holds for all powers of `η`
 and `κ`.
+
+A uniformly bounded space–time harmonic family of a finite kernel, `Λ n y = ∫ Λ (n + 1) dκ(y)`,
+satisfies `Λ n y = ∫ Λ (n + m) dκᵐ(y)` for every `m`
+(`ProbabilityTheory.Kernel.eq_integral_pow_of_eq_integral_succ`).
 
 The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
 that one step keeps fixed is kept fixed by every power. Restricting
@@ -108,6 +122,62 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
 
+/-- Iterating a space–time harmonic family: for a finite kernel `κ` and a family `Λ n` of
+measurable functions with `|Λ n y| ≤ C` for all `n` and `y`, if `Λ n y = ∫ Λ (n + 1) dκ(y)` for
+all `n` and `y`, then `Λ n y = ∫ Λ (n + m) dκᵐ(y)` for all `m`. -/
+theorem eq_integral_pow_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKernel κ]
+    {Λ : ℕ → α → ℝ} (hm : ∀ n, Measurable (Λ n)) {C : ℝ} (hC : ∀ n y, |Λ n y| ≤ C)
+    (hΛ : ∀ n y, Λ n y = ∫ z, Λ (n + 1) z ∂κ y) (m n : ℕ) (y : α) :
+    Λ n y = ∫ z, Λ (n + m) z ∂(κ ^ m) y := by
+  induction m generalizing n y with
+  | zero => rw [pow_zero, one_apply, add_zero, integral_dirac' _ _ (hm n).stronglyMeasurable]
+  | succ m ih =>
+    have hint : Integrable (Λ (n + (m + 1))) ((κ ^ (m + 1)) y) :=
+      .of_bound (hm _).aestronglyMeasurable C (.of_forall fun z => by simpa using hC _ z)
+    -- `κ ^ (m + 1) = κ ^ m ∘ₖ κ`: first one step, then `m` steps.
+    rw [pow_succ, mul_def] at hint ⊢
+    rw [integral_comp hint, hΛ n y]
+    simp_rw [ih (n + 1), add_assoc, add_comm 1 m]
+
+section Limits
+
+open Filter Topology
+
+/-- A setwise limit of the powers from one state is invariant if the integrals of the
+one-step transition probabilities also converge to their integrals under the limit. -/
+theorem invariant_of_tendsto_pow_apply (κ : Kernel α α) {x : α} {μ : Measure α}
+    (hlim : ∀ s, MeasurableSet s → Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s)))
+    (hstep : ∀ s, MeasurableSet s →
+      Tendsto (fun n : ℕ ↦ ∫⁻ y, κ y s ∂(κ ^ n) x) atTop (𝓝 (∫⁻ y, κ y s ∂μ))) :
+    κ.Invariant μ := by
+  rw [Invariant]
+  ext s hs
+  rw [Measure.bind_apply hs κ.aemeasurable]
+  exact tendsto_nhds_unique
+    ((hstep s hs).congr fun n ↦ (κ.pow_succ_apply_eq_lintegral n x hs).symm)
+    ((tendsto_add_atTop_iff_nat (f := fun n ↦ (κ ^ n) x s) 1).2 (hlim s hs))
+
+/-- An invariant probability `π` equals `μ` if each power has mass at most one `π`-almost
+everywhere and, for each measurable set, the transition probabilities converge to its
+`μ`-mass from `π`-almost every state. -/
+theorem Invariant.eq_of_tendsto_pow_apply {κ : Kernel α α} {π μ : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hle : ∀ n : ℕ, ∀ᵐ x ∂π, (κ ^ n) x Set.univ ≤ 1)
+    (hlim : ∀ s, MeasurableSet s → ∀ᵐ x ∂π,
+      Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s))) :
+    π = μ := by
+  ext s hs
+  have hstat (n : ℕ) : ∫⁻ x, (κ ^ n) x s ∂π = π s := by
+    rw [← Measure.bind_apply hs (κ ^ n).aemeasurable, hπ.pow_comp n]
+  have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ ↦ 1)
+    (fun n ↦ (κ ^ n).measurable_coe hs)
+    (fun n ↦ (hle n).mono fun _ hx ↦ (measure_mono (Set.subset_univ s)).trans hx)
+    (by simp) (hlim s hs)
+  simp only [hstat, MeasureTheory.lintegral_const, measure_univ, mul_one] at hconv
+  exact tendsto_nhds_unique tendsto_const_nhds hconv
+
+end Limits
+
 /-- For an invariant measure `π` of a Markov kernel `κ` and a measurable set `A`, the chain
 started from `π` restricted to `A` carries mass at most `t` times the one-step flow
 `∫⁻ x in A, κ x Aᶜ ∂π` outside `A` after `t` steps. -/
@@ -191,17 +261,8 @@ the paths that sit at the intermediate state `y` at time `m`. -/
 theorem pow_apply_singleton_mul_le_pow_add_apply (κ : Kernel α α) (m n : ℕ) (x y : α)
     {s : Set α} :
     (κ ^ m) x {y} * (κ ^ n) y s ≤ (κ ^ (m + n)) x s := by
-  have hts : (κ ^ (m + n)) x (toMeasurable ((κ ^ (m + n)) x) s) = (κ ^ (m + n)) x s :=
-    measure_toMeasurable s
-  have ht := measurableSet_toMeasurable ((κ ^ (m + n)) x) s
-  calc (κ ^ m) x {y} * (κ ^ n) y s
-      ≤ (κ ^ m) x {y} * (κ ^ n) y (toMeasurable ((κ ^ (m + n)) x) s) :=
-        mul_le_mul_right (measure_mono (subset_toMeasurable _ s)) _
-    _ ≤ (κ ^ (m + n)) x (toMeasurable ((κ ^ (m + n)) x) s) := by
-        rw [pow_add_apply_eq_lintegral _ _ _ _ ht, mul_comm,
-          ← lintegral_singleton' ((κ ^ n).measurable_coe ht)]
-        exact setLIntegral_le_lintegral _ _
-    _ = (κ ^ (m + n)) x s := hts
+  rw [add_comm, pow_add, comp_apply]
+  exact Measure.singleton_mul_apply_le_bind_apply _ (κ ^ n).measurable.aemeasurable y
 
 /-- Positive multi-step masses compose: if `x` reaches `y` with positive probability in `m` steps
 and `y` reaches `s` with positive probability in `n` steps, then `x` reaches `s` with positive

@@ -66,6 +66,9 @@ continuous
   the operator norm.
 * `TauCeti.sectionChartSobolevExtension_smul_comp_smul_id`: the extension of `s ↦ f P (g s)` is
   the extension of `P` between the extensions of the multiplications by `g` and `f`.
+* `TauCeti.continuous_sectionChartSobolevExtension_smul`: for a classical pseudodifferential
+  operator `Q` of order `m` and a family `g p` as above, the extensions
+  `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operators `g p • Q` depend continuously on `p`.
 -/
 
 public section
@@ -285,5 +288,51 @@ theorem sectionChartSobolevExtension_smul_comp_smul_id
     LinearMap.smul_comp, LinearMap.id_comp]
 
 end SMul
+
+/-! ### Multiples of a fixed operator -/
+
+section SMulComp
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {t' : ν → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
+  {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
+  {b' : Module.Basis μ ℂ W}
+
+/-- **Smooth multiples of a fixed operator are continuous on the Sobolev scale.** Let
+`Q : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m` on a compact manifold and
+`g p` complex-valued smooth functions jointly smooth in a parameter `p` of a real normed space and
+the point of `M`. For source chart and frame data for `E` whose chart cutoffs `ψᵢ ∘ eᵢ` add up to
+`1` and whose frame cutoffs `ρᵢ` equal `1` on `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame
+data for `F`, the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operators
+`u ↦ g p • Q u` depend continuously on `p` in the operator norm. -/
+theorem continuous_sectionChartSobolevExtension_smul {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P]
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun q : P × M ↦ g q.1 q.2)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s - m) :
+    Continuous fun p ↦
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (g p • Q) s q := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
+  -- Factor through `H^q(M; F)`, read in chart and frame data whose cutoffs add up to `1`.
+  obtain ⟨N, c, ϑ, σ, hϑ, hσ, hσϑ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  have hcomp (p : P) := sectionChartSobolevExtension_comp_of_mem (he'' := he') (ϑ := φ)
+    (t'' := t') (hσ := hχ) (b'' := b') (t := t) (hρ := hρ) (b := b)
+    (t' := fun j ↦ trivializationAt W F (c j)) (hχ := hσ) (b' := Module.finBasis ℂ W) hQ
+    (smul_mem_sectionClassicalPseudodifferentialOperators
+      id_mem_sectionClassicalPseudodifferentialOperators (g p)) hψ hρψ hϑ hσϑ hq (sub_zero q).ge
+  simp only [LinearMap.smul_comp, LinearMap.id_comp] at hcomp
+  simp_rw [← hcomp]
+  exact (continuous_sectionChartSobolevExtension_smul_id hg hϑ hσϑ le_rfl).clm_comp continuous_const
+
+end SMulComp
 
 end TauCeti

@@ -242,20 +242,19 @@ private theorem norm_tripleTensor_le (c : Triple n m F V G W →₀ ℂ) :
         2 * ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖ ∧
       ‖tripleTensor he ψ t ρ hρ b he' φ t' χ hχ b' 0 1 c‖ ≤
         2 * ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖ := by
-  have h := norm_tripleTensor_sq_add_norm_tripleTensor_sq he ψ t ρ hρ b he' φ t' χ hχ b' c
-  -- The `H⁰` norm of a combination is at most its `H¹` norm.
-  have h0 : ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 0 c‖ ≤
-      ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖ := by
-    simp only [tripleSobolev_apply, LinearMap.norm_toRangeClosure]
-    exact norm_sectionChartReading_le_of_le _ _ _ _ _ _ zero_le_one _
-  replace h0 := pow_le_pow_left₀ (norm_nonneg _) h0 2
-  have h1 := sq_nonneg ‖tripleSobolev he ψ t ρ hρ b he' φ t' χ hχ b' 1 c‖
-  have ha := sq_nonneg ‖tripleTensor he ψ t ρ hρ b he' φ t' χ hχ b' 1 0 c‖
-  have hb := sq_nonneg ‖tripleTensor he ψ t ρ hρ b he' φ t' χ hχ b' 0 1 c‖
-  constructor <;>
-  · refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-    rw [mul_pow]
-    linarith
+  simp only [norm_tripleTensor, tripleSobolev_apply, LinearMap.norm_toRangeClosure,
+    Finsupp.linearCombination_apply, Finsupp.sum]
+  have hσ : ∀ p, (∑ q ∈ c.support, c q • q.val.1) p =
+      ∑ q ∈ c.support, ((c q • q.val.2.1) p.1 ⊗ₜ[ℂ] q.val.2.2 p.2 : ExternalTensor ℂ V W p) :=
+    fun p ↦ by
+      rw [ContMDiffSection.coe_sum, Finset.sum_apply]
+      refine Finset.sum_congr rfl fun q _ ↦ ?_
+      rw [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, q.property p,
+        ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, ExternalTensor.smul_tmul']
+  exact ⟨norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left he ψ t ρ hρ b he' φ t' χ hχ b'
+      c.support _ _ hσ,
+    norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right he ψ t ρ hρ b he' φ t' χ hχ b'
+      c.support _ _ hσ⟩
 
 /-- The generating combinations are dense in `H^s(M × N; V ⊠ W)`. -/
 private theorem denseRange_tripleSobolev (s : ℝ) :

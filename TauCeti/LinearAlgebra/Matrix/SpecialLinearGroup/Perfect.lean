@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
@@ -46,7 +46,7 @@ coordinate types. Generation is reused from
   instance.
 * `Matrix.SpecialLinearGroup.commutator_eq_top_of_three_le_card`: perfectness on at least three
   coordinates over every field.
-* `Subgroup.index_specialLinearGroup_ne_two`: absence of index-two subgroups over a field of
+* `Subgroup.index_matrixSpecialLinearGroup_ne_two`: absence of index-two subgroups over a field of
   characteristic other than `2`.
 * `Matrix.SpecialLinearGroup.instSubsingletonMonoidHomUnits`: triviality of every homomorphism
   `SL(ι, F) →* Fˣ`, over every field.
@@ -156,14 +156,10 @@ instance instSubsingletonMonoidHomUnits : Subsingleton (SpecialLinearGroup ι F 
     ⟨fun ψ ψ' ↦ (h ψ).trans (h ψ').symm⟩
   intro ψ
   cases finite_or_infinite F
-  · classical
-    have := Fintype.ofFinite F
-    have hcard : (Nat.card Fˣ : F) ≠ 0 := by
-      simpa [Nat.card_eq_fintype_card] using
-        FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Fˣ)
-    ext g
+  · ext g
     simpa using DFunLike.congr_fun
-      (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero hcard) g
+      (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero
+        (TauCeti.FiniteField.natCast_natCard_units_ne_zero F)) g
   · exact Subsingleton.elim ψ 1
 
 end Matrix.SpecialLinearGroup
@@ -173,7 +169,7 @@ namespace Subgroup
 open Matrix Matrix.SpecialLinearGroup in
 /-- Over a field of characteristic other than `2`, `SL(ι, F)` has no subgroup of index `2` (in
 every finite rank, including `SL₂(𝔽₃)` where the group is solvable rather than perfect). -/
-theorem index_specialLinearGroup_ne_two {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
+theorem index_matrixSpecialLinearGroup_ne_two {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
     [NeZero (2 : F)] (H : Subgroup (Matrix.SpecialLinearGroup ι F)) :
     H.index ≠ 2 := by
   -- Every transvection is the square of the half-parameter transvection, hence lies in `H`.

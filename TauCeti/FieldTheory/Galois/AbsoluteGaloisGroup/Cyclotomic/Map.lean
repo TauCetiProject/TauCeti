@@ -170,7 +170,7 @@ section FixingSubgroupModel
 
 variable {F : Type*} (K : Type*) {Ω Ω' : Type*} [Field F] [Field K] [Field Ω] [Field Ω']
   [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra F Ω']
-  [Algebra.IsAlgebraic F Ω]
+  [Algebra.IsAlgebraic F K]
 
 /-- **The model preserves the cyclotomic character**: the `p`-adic cyclotomic character of
 `ι.restrictScalarsAutCongr K σ`, acting on `Ω'`, is that of `σ`, acting on `Ω`. -/

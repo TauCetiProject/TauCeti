@@ -342,10 +342,12 @@ theorem exists_strong_deformation_retraction_negGradientStableSet {C : Set M} (h
     (hCcrit : C ⊆ criticalPoints I' (momentNormSq μ K)) :
     ∃ r : C(negGradientStableSet I' (momentNormSq μ K) C, C),
       (∀ p, r (ContinuousMap.inclusion (subset_negGradientStableSet
-        ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp)) hCcrit) p) = p) ∧
+        (fun y _ ↦ (h.toIsMomentMap.contMDiff_momentNormSq (K := K) y).of_le (by simp))
+        hCcrit) p) = p) ∧
       (ContinuousMap.id _).HomotopicRel
         ((ContinuousMap.inclusion (subset_negGradientStableSet
-          ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp)) hCcrit)).comp r)
+          (fun y _ ↦ (h.toIsMomentMap.contMDiff_momentNormSq (K := K) y).of_le (by simp))
+          hCcrit)).comp r)
         {x | (x : M) ∈ C} := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)

@@ -10,8 +10,14 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.NumberTheory.Padics.Hensel
 import TauCeti.NumberTheory.Padics.UnitsCharacter
+import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
 # `ℓ`-adic characters of the Galois group of a finite field
@@ -38,6 +44,17 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
   odd number. The eigenvalue `u = 1 + ℓ` has `ι`-weight `2 log_q (1 + ℓ)` for every `ι`, and an
   integer weight `w` only when `(1 + ℓ) ^ 2 = q ^ w`.
 
+An algebraic Frobenius eigenvalue can moreover be `ι`-pure of an integer weight for one embedding
+`ι` and not for another. For a character `χ` of `ℤ̂` with values in a field of characteristic zero
+and cardinality at most `𝔠`, with `χ gen` algebraic over `ℚ`, the embeddings `ι` send `χ gen` to
+every complex root of its minimal polynomial, so the `ι`-weights of its line are those of the
+complex conjugates of `χ gen`. The complex roots of the irreducible quartic
+`X⁴ - X³ - X² - X + 1` are a conjugate pair of absolute value `1` and two reciprocal positive
+reals. So if `χ gen` is a root of it, the line of `χ` is `ι`-pure of weight `0` for an embedding
+sending `χ gen` to the unit circle, it is not for one sending `χ gen` to the real root greater than
+`1`, and it is pure of no integer weight. The quartic has a root `u` in `ℤ_43`, by Hensel's lemma
+at `3`, and `u` is a unit, so `padicCharacter u` is such a character.
+
 ## Main definitions
 
 * `TauCeti.zHat.padicCharacter u`: the continuous character `ℤ̂ → ℚ_ℓˣ` sending `zHat.gen` to the
@@ -63,6 +80,15 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
 * `Representation.not_isPureOutside_padicCharacter_two`,
   `Representation.isPureOutside_padicCharacter_one_add_iff`,
   `Representation.isIotaPureOutside_padicCharacter_one_add`: the eigenvalues `2` and `1 + ℓ`.
+* `Representation.exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero`:
+  for an algebraic value `χ gen`, each complex conjugate `z` of it is `ι (χ gen)` for some `ι`, and
+  the line of `χ` is then `ι`-pure of weight `r` exactly when `‖z‖ = q ^ (r / 2)`.
+* `Representation.exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero`:
+  if `χ gen` is a root of `X⁴ - X³ - X² - X + 1`, the line of `χ` is `ι`-pure of weight `0` for
+  some embedding `ι` and not for another, and pure of no integer weight.
+* `Representation.exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside`: for `ℓ = 43`,
+  the character of a root `u ∈ ℤ_ℓˣ` of `X⁴ - X³ - X² - X + 1` is `ι`-pure of weight `0` for some
+  embedding `ι : ℚ_ℓ →+* ℂ` and not for another, and pure of no integer weight.
 
 ## References
 
@@ -72,7 +98,7 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
 
 public section
 
-open Polynomial Real
+open Cardinal Polynomial Real
 
 universe v
 
@@ -151,6 +177,55 @@ theorem not_isPureOutside_ofLinearCharacter_zHat_of_transcendental [Algebra ℚ 
     {χ : zHat.{v} →* Eˣ} (hχ : Transcendental ℚ (χ gen : E)) (w : ℤ) :
     ¬(ofLinearCharacter χ).IsPureOutside (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w :=
   fun h ↦ hχ ((isPureOutside_ofLinearCharacter_zHat_iff χ).mp h).isIntegral.isAlgebraic
+
+/-- Let `χ` be a character of `ℤ̂` with values in a field `E` of characteristic zero with
+`#E ≤ 𝔠`, such as `ℚ_ℓ` or a finite extension of it, and suppose `χ gen` is algebraic over `ℚ`.
+For every complex root `z` of the minimal polynomial of `χ gen` over `ℚ`, some embedding
+`ι : E →+* ℂ` sends `χ gen` to `z`, and for it the line of `χ` is `ι`-pure of weight `r` exactly
+when `‖z‖ = q ^ (r / 2)`. So as `ι` varies, the `ι`-weights of this line are those of the complex
+conjugates of `χ gen`. -/
+theorem exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
+    [Algebra ℚ E] (hE : #E ≤ 𝔠) (χ : zHat.{v} →* Eˣ) (hχ : IsAlgebraic ℚ (χ gen : E)) {z : ℂ}
+    (hz : aeval z (minpoly ℚ (χ gen : E)) = 0) :
+    ∃ ι : E →+* ℂ, ι (χ gen) = z ∧ ∀ r : ℝ,
+      (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ r ↔
+        ‖z‖ = (q : ℝ) ^ (r / 2) := by
+  obtain ⟨φ, -, hφ⟩ := Complex.exists_algHom_apply_eq_of_isAlgebraic hE hχ hz
+  exact ⟨φ, hφ, fun r ↦ by rw [isIotaPureOutside_ofLinearCharacter_zHat_iff]; simp [hφ]⟩
+
+/-- **`ι`-purity for one embedding does not give purity.** Let `χ` be a character of `ℤ̂` with
+values in a field `E` of characteristic zero with `#E ≤ 𝔠`, such that `χ gen` is a root of the
+irreducible quartic `X⁴ - X³ - X² - X + 1`. The line of `χ` is pure of no integer weight, since
+`χ gen` is not a Weil number. Yet it is `ι`-pure of weight `0` for an embedding `ι : E →+* ℂ`
+sending `χ gen` to a complex root of absolute value `1`, and it is not `ι`-pure of weight `0` for an
+embedding sending `χ gen` to the real root greater than `1`. -/
+theorem exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero
+    [Algebra ℚ E] (hE : #E ≤ 𝔠) (χ : zHat.{v} →* Eˣ)
+    (hχ : aeval (χ gen : E) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0) :
+    (∀ w : ℤ, ¬(ofLinearCharacter χ).IsPureOutside (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q)
+        ∅ w) ∧
+      (∃ ι : E →+* ℂ, (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen)
+        (fun _ ↦ q) ∅ 0) ∧
+      ∃ ι : E →+* ℂ, ¬(ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen)
+        (fun _ ↦ q) ∅ 0 := by
+  have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ (χ gen : E) :=
+    minpoly.eq_of_irreducible_of_monic
+      irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one hχ (by monicity!)
+  have halg : IsAlgebraic ℚ (χ gen : E) := ⟨_, Monic.ne_zero (by monicity!), hχ⟩
+  obtain ⟨z, hz, hz1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
+  obtain ⟨r, hr1, hr⟩ :=
+    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
+  obtain ⟨ι₁, -, h₁⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
+    (q := q) hE χ halg (hmin ▸ hz)
+  obtain ⟨ι₂, -, h₂⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
+    (q := q) hE χ halg (hmin ▸ hr)
+  refine ⟨fun w ↦ ?_, ⟨ι₁, (h₁ 0).mpr (by simp [hz1])⟩, ι₂, fun h ↦ ?_⟩
+  · rw [isPureOutside_ofLinearCharacter_zHat_iff]
+    exact not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero hχ
+  · have := (h₂ 0).mp h
+    rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)] at this
+    simp [hr1.ne'] at this
 
 end LinearCharacter
 
@@ -253,5 +328,44 @@ theorem isIotaPureOutside_padicCharacter_one_add (ι : ℚ_[ℓ] →+* ℂ) (hq 
   have h := isIotaPureOutside_padicCharacter_of_coe_eq_ratCast.{v} ι
     (u := (PadicInt.isUnit_one_add_of_dvd (dvd_refl (ℓ : ℤ_[ℓ]))).unit) (r := 1 + ℓ) (by simp) hq
   rwa [Rat.cast_add, Rat.cast_one, Rat.cast_natCast, abs_of_pos (by positivity)] at h
+
+/-! ### An algebraic Frobenius eigenvalue pure at one embedding and not at another -/
+
+/-- The quartic `X⁴ - X³ - X² - X + 1` has a root in `ℤ_43`, and this root is a unit. -/
+private theorem exists_padicInt_forty_three_aeval_eq_zero :
+    letI : Fact (Nat.Prime 43) := ⟨by norm_num⟩
+    ∃ u : ℤ_[43]ˣ, aeval ((u : ℤ_[43]) : ℚ_[43]) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 := by
+  have : Fact (Nat.Prime 43) := ⟨by norm_num⟩
+  have h43 : padicValInt 43 43 = 1 := by exact_mod_cast padicValInt_self (p := 43)
+  -- Hensel's lemma at `3`: the value there is `43` and the derivative `74` is prime to `43`.
+  obtain ⟨x, hx, -⟩ := hensels_lemma (F := (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℤ[X]))
+    (a := ((3 : ℤ) : ℤ_[43])) <| (norm_aeval_intCast_lt_sq_iff _ 3).mpr
+      ⟨by norm_num, Or.inr <| by norm_num [padicValInt.eq_zero_of_not_dvd, h43]⟩
+  simp only [map_add, map_sub, map_pow, aeval_X, map_one] at hx
+  have hunit : IsUnit x := .of_mul_eq_one (1 + x + x ^ 2 - x ^ 3) (by linear_combination -hx)
+  refine ⟨hunit.unit, ?_⟩
+  simpa using congrArg ((↑) : ℤ_[43] → ℚ_[43]) hx
+
+/-- For the prime `ℓ = 43`, some unit `u` of `ℤ_ℓ` is a root of the irreducible quartic
+`X⁴ - X³ - X² - X + 1`. The line of the continuous character `padicCharacter u` of `ℤ̂`, the
+absolute Galois group of `𝔽_q`, is pure of no integer weight, since `u` is not a Weil number. Yet
+it is `ι`-pure of weight `0` for an embedding `ι : ℚ_ℓ →+* ℂ` sending `u` to a complex root of
+absolute value `1`, and it is not `ι`-pure of weight `0` for an embedding sending `u` to the real
+root greater than `1`. -/
+theorem exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside :
+    letI : Fact (Nat.Prime 43) := ⟨by norm_num⟩
+    ∃ u : ℤ_[43]ˣ, aeval ((u : ℤ_[43]) : ℚ_[43]) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧
+      (∀ w : ℤ, ¬(ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside
+        (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w) ∧
+      (∃ ι : ℚ_[43] →+* ℂ, (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside
+        ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ 0) ∧
+      ∃ ι : ℚ_[43] →+* ℂ, ¬(ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside
+        ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ 0 := by
+  have : Fact (Nat.Prime 43) := ⟨by norm_num⟩
+  obtain ⟨u, hu⟩ := exists_padicInt_forty_three_aeval_eq_zero
+  have hχ : ((padicCharacter.{v} u).toMonoidHom gen : ℚ_[43]) = ((u : ℤ_[43]) : ℚ_[43]) := by simp
+  exact ⟨u, hu,
+    exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero
+      (Padic.cardinalMk_eq_continuum 43).le _ (hχ ▸ hu)⟩
 
 end Representation

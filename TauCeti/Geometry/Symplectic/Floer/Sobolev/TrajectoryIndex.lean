@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
@@ -191,7 +191,7 @@ private theorem index_continuationHomotopy_eq_familyDomainTrajectoryOperator
   -- The model operator is the realization of `∂s + i (∂t - S₀(s, t))`, whose index is that of the
   -- trajectory operator of `S₀`.
   obtain ⟨B, hB⟩ :=
-    exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hS₀c hbot₀ htop₀
+    hS₀c.exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hbot₀ htop₀
   have hM : ∀ᵐ z ∂stripMeasure, ∀ v, ω.floerJetCoeff
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) u₀ z v =

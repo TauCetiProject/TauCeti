@@ -68,10 +68,10 @@ theorem prodEquivGL_symm_mem_connectedComponentOfOne_iff {n : Type*} [Fintype n]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
   · rw [← unitsMap_fst_prodEquivGL_symm p]
     exact Subgroup.map_connectedComponentOfOne_le
-      (Units.continuous_map (continuous_id.matrix_map continuous_fst)) ⟨_, h, rfl⟩
+      (Continuous.units_map_mapMatrix continuous_fst) ⟨_, h, rfl⟩
   · rw [← unitsMap_snd_prodEquivGL_symm p]
     exact Subgroup.map_connectedComponentOfOne_le
-      (Units.continuous_map (continuous_id.matrix_map continuous_snd)) ⟨_, h, rfl⟩
+      (Continuous.units_map_mapMatrix continuous_snd) ⟨_, h, rfl⟩
   · -- The pair lies in the identity component of the product group, which the continuous
     -- inverse of `prodEquivGL` maps into the identity component of `GLₙ(A × B)`.
     have hp : p ∈ Subgroup.connectedComponentOfOne (GL n A × GL n B) := by

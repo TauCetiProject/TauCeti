@@ -66,7 +66,7 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
   have hconn : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hw.connected
   apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
   exact Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hw.closed)
-    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected (hρ.isClosedMap _ hv.closed) he
+    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected he
 
 /-- A closed embedding preserves maximality inside the image subgroup. -/
 theorem MaximalUnipotent.map [TopologicalSpace R] (hv : V.MaximalUnipotent ρ L)

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The Herglotz representation of holomorphic functions with nonnegative real part
@@ -79,10 +80,8 @@ private lemma circleAverage_herglotzRieszKernel_smul_re_add_of_center_zero
     (continuous_re.comp_continuousOn hcont).circleIntegrable'
   have hreC : CircleIntegrable (fun ζ ↦ ((f ζ).re : ℂ)) 0 R :=
     (continuous_ofReal.comp_continuousOn (continuous_re.comp_continuousOn hcont)).circleIntegrable'
-  have hball : ball (0 : ℂ) R ⊆ (sphere 0 |R|)ᶜ := by
-    intro z hz hzs
-    rw [abs_of_pos hR, mem_sphere_zero_iff_norm] at hzs
-    exact (mem_ball_zero_iff.1 hz).ne hzs
+  have hball : ball (0 : ℂ) R ⊆ (sphere 0 |R|)ᶜ :=
+    sphere_abs_disjoint_ball.subset_compl_left
   -- `G` is the Herglotz–Riesz integral of the real part of `f`; it is holomorphic on the disc.
   set G : ℂ → ℂ := fun z ↦
     circleAverage (fun ζ ↦ herglotzRieszKernel 0 z ζ • ((f ζ).re : ℂ)) 0 R with hG_def

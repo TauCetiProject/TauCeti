@@ -37,6 +37,8 @@ complex, and CM by `TauCeti.NumberField.IsCMField.of_forall_isConj`.
   conjugation on the reflex field.
 * `TauCeti.CMType.isConj_reflexFieldConj`: complex conjugation on `E*` is the conjugation of every
   complex embedding of `E*`.
+* `TauCeti.CMType.instStarCompCommuteReflexField`: every ring endomorphism of `ℂ` commutes with
+  complex conjugation on the embeddings of `E*`, an instance.
 * `TauCeti.CMType.isCMField_reflexField`: the reflex field is a CM field, an instance.
 * `TauCeti.CMType.complexConj_reflexField_apply`: its complex conjugation is
   `TauCeti.CMType.reflexFieldConj`.
@@ -98,6 +100,16 @@ theorem isConj_reflexFieldConj [StarCompCommute E] [Algebra ℚ E] [FiniteDimens
     (Φ : CMType E) (ρ : Φ.reflexField →+* ℂ) : IsConj ρ Φ.reflexFieldConj :=
   Φ.reflexField.isConj_of_forall_map_conj Φ.coe_reflexFieldConj_apply
     (fun σ _ hx ↦ Φ.apply_conj_eq_conj_apply σ hx) ρ
+
+/-- Every ring endomorphism of `ℂ` commutes with complex conjugation on the complex embeddings of
+the reflex field, so `Aut(ℂ)` acts on the CM types on `E*`. -/
+instance instStarCompCommuteReflexField [StarCompCommute E] [Algebra ℚ E] [FiniteDimensional ℚ E]
+    (Φ : CMType E) : StarCompCommute Φ.reflexField where
+  star_comp σ ψ := by
+    have h (ρ : Φ.reflexField →+* ℂ) (x : Φ.reflexField) : star ρ x = ρ (Φ.reflexFieldConj x) :=
+      (RingHom.star_apply ρ x).trans ((Φ.isConj_reflexFieldConj ρ).eq x).symm
+    ext x
+    rw [h, RingHom.comp_apply, RingHom.comp_apply, h]
 
 /-- Complex conjugation is not the identity on the reflex field of a CM type on a ring with a
 complex embedding: it would then preserve `Φ`, whereas `ιΦ` is the complement of `Φ`. -/

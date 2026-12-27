@@ -86,7 +86,7 @@ theorem Integrable.ae_eq_zero_of_forall_fourierCoeff_eq_zero (hf : Integrable f 
     (h : ∀ n, AddCircle.fourierCoeff f n = 0) : f =ᵐ[haarAddCircle] 0 :=
   hf.ae_eq_zero_of_forall_integral_smul_eq_zero fun φ ↦ by
     simpa [Complex.coe_smul] using hf.integral_smul_eq_zero_of_span_closure_eq_top
-      AddCircle.span_fourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
+      continuous_id AddCircle.span_fourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
         simpa [AddCircle.fourierCoeff, -AddCircle.fourier_apply] using h (-n))
       ⟨fun t ↦ (φ t : ℂ), Complex.continuous_ofReal.comp φ.continuous⟩
 

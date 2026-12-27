@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
@@ -45,6 +46,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
 * `Δ(σ g) = σ Δ(g)` for a ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)` carrying `Ô_E` into `Ô_L`,
   such as conjugation;
+* `Δ(1 ⊗ g) = Δ(g)^m` for the identity matrix `1` of size `m`;
 * `Δ` is invariant under reindexing, and multiplicative on block-diagonal matrices and on
   products `a b` where `a` is `1` along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of
   `𝔸_f`: for instance `a` supported at a set `S` of finite places and `b` supported off `S`.
@@ -62,9 +64,9 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
-  `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL` and
-  `glMultiplier_cutGL_mul_cutGL_one_sub`, with its Weil-data-free index form
-  `relIndex_comap_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL`,
+  `glMultiplier_kroneckerHom_one_left` and `glMultiplier_cutGL_mul_cutGL_one_sub`, with its
+  Weil-data-free index form `relIndex_comap_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -293,7 +295,7 @@ theorem glMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ 
     ← QuotientGroup.mk_mul]
   congr 1
   ext
-  simp [val_det_apply, det_fromBlocks_zero₂₁]
+  simp [val_det_apply]
 
 /-- **Invariance under reindexing.** -/
 @[simp]
@@ -301,6 +303,15 @@ theorem glMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n �
     (g : GL n 𝔸ᶠ[E]) : glMultiplier (e.reindexGL 𝔸ᶠ[E] g) = glMultiplier g := by
   obtain ⟨u, hu⟩ := exists_isSaturating g
   rw [(hu.reindexGL e).glMultiplier_eq, hu.glMultiplier_eq, Equiv.det_reindexGL]
+
+/-- **Power law on `1 ⊗ g`.** `Δ(1_m ⊗ g) = Δ(g)^{|m|}`. -/
+@[simp]
+theorem glMultiplier_kroneckerHom_one_left {m : Type*} [Fintype m] [DecidableEq m]
+    (g : GL n 𝔸ᶠ[E]) :
+    glMultiplier (kroneckerHom ((1 : GL m 𝔸ᶠ[E]), g)) = glMultiplier g ^ Fintype.card m := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  rw [hu.kroneckerHom_one_left.glMultiplier_eq, hu.glMultiplier_eq, det_kroneckerHom, map_one,
+    one_pow, one_mul, QuotientGroup.mk_pow]
 
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
 multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b` is `1` along `e` and

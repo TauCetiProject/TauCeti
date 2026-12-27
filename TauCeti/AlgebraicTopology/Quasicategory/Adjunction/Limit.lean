@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Quasicategory.Adjunction.ConeSpaces
+public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
+
+/-!
+# Adjoints preserve limits and colimits of quasicategories
+
+Restricting cones over the entire limit cone to cones over its base diagram is a trivial
+fibration. The adjunction comparisons on the spaces of cones with specified apex
+intertwine this restriction. Thus the corresponding restriction for the image cone under
+the right adjoint is fibrewise a weak homotopy equivalence, and it is a trivial fibration.
+The dual assertion for left adjoints follows by passing to opposite quasicategories.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, Proposition 5.2.3.5.
+-/
+
+public section
+
+universe w u
+
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
+  SSet SSet.QCat SSet.Homotopy
+
+namespace CategoryTheory.Bicategory.Adjunction
+
+open SSet.slice
+
+variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
+
+include adj in
+/-- **Right adjoints of quasicategories preserve limits.** The image of a limit cone of
+any simplicial diagram under the right adjoint is a limit cone of the image diagram. -/
+theorem rightAdjoint_isLimit_map {K : SSet.{u}} {p : K ⟶ D.obj} {c : (slice p) _⦋0⦌}
+    (hc : IsLimit p c) :
+    IsLimit (p ≫ G.hom) ((map (𝟙 K) G.hom (by simp)).app _ c) := by
+  obtain ⟨H, hH⟩ := homotopyClass₂_surjective (f := 𝟙 C) (g := F ≫ G) adj.unit
+  -- The edges `H.component x` have the endpoints expected here: the value of `𝟙 C` at `x` is `x`,
+  -- and that of `F ≫ G` is the value of `G` at `F x`, by definition.
+  exact isLimit_map_of_isIso_coneComparison G.hom H.component hc
+    (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH p)
+    (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH (objEquiv c).val)
+
+include adj in
+/-- **Left adjoints of quasicategories preserve colimits.** The image of a colimit cocone
+of any simplicial diagram under the left adjoint is a colimit cocone of the image diagram. -/
+theorem leftAdjoint_isColimit_map {K : SSet.{u}} {p : K ⟶ C.obj} {c : (coslice p) _⦋0⦌}
+    (hc : coslice.IsColimit p c) :
+    coslice.IsColimit (p ≫ F.hom) ((coslice.map (𝟙 K) F.hom (by simp)).app _ c) := by
+  rw [coslice.isColimit_map_iff_isLimit_op (𝟙 K) F.hom (by simp) (opFunctor.map_id K) rfl]
+  obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
+  -- The edges `J.op.component x` have the endpoints expected here because `opFunctor` preserves
+  -- identities and composites by definition.
+  exact isLimit_map_of_isIso_coneComparison (opFunctor.map F.hom) J.op.component
+    ((coslice.isColimit_iff_isLimit_op c).1 hc)
+    (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
+    (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
+
+/-- A right adjoint preserves limits of every supported indexing size. -/
+theorem rightAdjoint_preservesLimits {C D : QCat.{max w u}} {F : C ⟶ D} {G : D ⟶ C}
+    (adj : Bicategory.Adjunction F G) : PreservesLimitsOfSize.{w, u} G.hom where
+  isLimit_map K p q h c hc := by
+    simp only [Category.id_comp] at h
+    subst q
+    exact adj.rightAdjoint_isLimit_map hc
+
+/-- A left adjoint preserves colimits of every supported indexing size. -/
+theorem leftAdjoint_preservesColimits {C D : QCat.{max w u}} {F : C ⟶ D} {G : D ⟶ C}
+    (adj : Bicategory.Adjunction F G) : PreservesColimitsOfSize.{w, u} F.hom where
+  isColimit_map K p q h c hc := by
+    simp only [Category.id_comp] at h
+    subst q
+    exact adj.leftAdjoint_isColimit_map hc
+
+include adj in
+/-- A right adjoint preserves terminal vertices. -/
+theorem rightAdjoint_isTerminalVertex_map {d : D.obj _⦋0⦌} (hd : D.obj.IsTerminalVertex d) :
+    C.obj.IsTerminalVertex (G.hom.app _ d) := by
+  have := adj.rightAdjoint_preservesLimits.{0, u}
+  exact PreservesLimitsOfSize.isTerminalVertex_map.{0, u} G.hom hd
+
+include adj in
+/-- A left adjoint preserves initial vertices. -/
+theorem leftAdjoint_isInitialVertex_map {c : C.obj _⦋0⦌} (hc : C.obj.IsInitialVertex c) :
+    D.obj.IsInitialVertex (F.hom.app _ c) := by
+  have := adj.leftAdjoint_preservesColimits.{0, u}
+  exact PreservesColimitsOfSize.isInitialVertex_map.{0, u} F.hom hc
+
+end CategoryTheory.Bicategory.Adjunction

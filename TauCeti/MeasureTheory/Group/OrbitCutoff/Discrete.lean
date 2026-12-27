@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -40,8 +41,9 @@ covolume is finite, `μ` is also right invariant
 some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
 the quotient `G ⧸ Γ` is compact (`Subgroup.instIsFiniteMeasureCutoffMeasure`); then
 continuous left `Γ`-invariant functions are integrable over `Γ \ G`
-(`Subgroup.integrable_cutoffMeasure_of_isCompact`), and closed subgroups containing `Γ`
-are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
+(`Subgroup.integrable_cutoffMeasure_of_isCompact`), with integrals that depend continuously on
+parameters (`Subgroup.continuous_integral_cutoffMeasure_of_isCompact`), and closed subgroups
+containing `Γ` are unimodular (`Subgroup.isMulRightInvariant_of_le_of_isCompact`).
 
 Finally, the integral over a quotient by a countable group acting diagonally on a product of a
 subgroup `R ⊂ G` and `G` may be taken over either factor
@@ -69,7 +71,7 @@ public section
 
 open MeasureTheory Measure Set
 
-open scoped ENNReal Pointwise
+open scoped ENNReal Pointwise Topology
 
 namespace MeasureTheory
 
@@ -349,9 +351,38 @@ theorem integrable_cutoffMeasure_of_isCompact {F : Type*} [NormedAddCommGroup F]
   obtain ⟨B, hB⟩ := hC.exists_bound_of_continuousOn hf.continuousOn
   refine .of_bound hf.aestronglyMeasurable B (.of_forall fun x ↦ ?_)
   -- Every value of `f` is a value on `C`.
-  obtain ⟨γ, hγ, y, hy, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC ▸ mem_univ x
+  obtain ⟨γ, hγ, y, hy, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC.ge (mem_univ x)
   rw [hinv γ hγ y]
   exact hB y hy
+
+/-- **Integrals over a cocompact quotient depend continuously on a parameter**: if `Γ C = G` for a
+compact set `C`, and `f (z, x)` is jointly continuous and left `Γ`-invariant in `x`, then the
+integral of `f (z, x)` over `x ∈ Γ \ G` is continuous in `z`. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.continuous_integral_cutoffMeasure_of_isCompact /--
+**Integrals over a cocompact quotient depend continuously on a parameter**: if `Γ + C = G` for a
+compact set `C`, and `f (z, x)` is jointly continuous and left `Γ`-invariant in `x`, then the
+integral of `f (z, x)` over `x ∈ Γ \ G` is continuous in `z`. -/]
+theorem continuous_integral_cutoffMeasure_of_isCompact {Z F : Type*} [TopologicalSpace Z]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {C : Set G} (hC : IsCompact C)
+    (hΓC : (Γ : Set G) * C = univ) {f : Z → G → F} (hf : Continuous f.uncurry)
+    (hinv : ∀ z, ∀ γ ∈ Γ, ∀ x, f z (γ * x) = f z x) :
+    Continuous fun z ↦ ∫ x, f z x ∂Γ.cutoffMeasure μ := by
+  have := Γ.isFiniteMeasure_cutoffMeasure_of_isCompact (μ := μ) hC hΓC
+  have hint (z : Z) : Integrable (f z) (Γ.cutoffMeasure μ) :=
+    Γ.integrable_cutoffMeasure_of_isCompact hC hΓC (hf.comp (.prodMk_right z)) (hinv z)
+  refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
+  -- Near `z₀`, the functions `f z` and `f z₀` are uniformly close on `C`, so on all of `G`.
+  have hunif : TendstoUniformlyOn f (f z₀) (𝓝 z₀) univ := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+    have hnear : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ C, dist (f z₀ x) (f z x) < ε :=
+      hC.eventually_forall_of_forall_eventually fun x _ ↦
+        ((hf.comp (.prodMk continuous_const continuous_snd)).dist hf).continuousAt.eventually_lt
+          continuousAt_const (by simpa using hε)
+    filter_upwards [hnear] with z hz x _
+    obtain ⟨γ, hγ, y, hy, rfl⟩ : x ∈ (Γ : Set G) * C := hΓC.ge (mem_univ x)
+    simpa only [hinv _ γ hγ] using hz y hy
+  exact tendsto_integral_of_L1 (f z₀) (hint z₀).aestronglyMeasurable (.of_forall hint)
+    (by simpa using hunif.tendsto_setLIntegral_enorm_sub (measure_ne_top _ univ))
 
 omit [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G] [DiscreteTopology Γ] in

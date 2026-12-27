@@ -54,6 +54,8 @@ adjointness of substitutions in the Fischer pairing
 * `TauCeti.Fock.innerSL_vacuum_weilRep_polyVector`: the coefficient against the vacuum.
 * `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector`: the harmonic matrix-coefficient formula.
 * `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_pos`: positivity at positive definite `u`.
+* `TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul`: the
+  coefficient of a harmonic polynomial that the substitution by `C(u)` scales.
 
 ## Provenance
 
@@ -66,6 +68,9 @@ at commit bc0e48a9c6, Apache 2.0), same file (`New.Fock.fockMatrixCoeff_one_left
 `New.Fock.fockMatrixCoeff_eq_fockInner`, and the coefficient part of
 `New.Fock.fockInner_detTwist_pos`). The source's `linSubst A` is
 `TauCeti.polynomialAction A` here.
+`TauCeti.Fock.innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul` is adapted from
+`New.Rows.polyMatrixCoeff_eq_of_linSubst_eq_smul` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+latter repository at the same commit.
 
 ## References
 
@@ -292,5 +297,35 @@ theorem innerSL_polyVector_weilRep_polyVector_pos
   rw [innerSL_polyVector_weilRep_polyVector u hd P hP P hP, hB, star_eq_conjTranspose,
     polynomialAction_mul_apply, ← innerSL_polyVector_polynomialAction]
   exact mul_pos (inv_pos.2 (posDef_negBlock ε hu).det_pos) (innerSL_self_pos hBP)
+
+/-- **Coefficients of eigenvectors of the complex-linear part.** Let `P` be a polynomial killed
+by `∂_i ∂_j` whenever `ε i ≠ ε j`, and `u ∈ U(ε)`. If the substitution `TauCeti.polynomialAction`
+by the complex-linear part `C(u)` multiplies `P` by `t`, then
+`⟨v_P, ω_ε(u) v_P⟩ = det(u₋₋)⁻¹ · conj t⁻¹ · ⟨v_P, v_P⟩`. -/
+theorem innerSL_polyVector_weilRep_polyVector_of_polynomialAction_eq_smul
+    {P : MvPolynomial ι ℂ} (hP : ∀ i j, ε i ≠ ε j → pderiv i (pderiv j P) = 0) {t : ℂ}
+    (h : polynomialAction (complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ)) P = t • P) :
+    innerSL (polyVector ε P) (weilRep ε u (polyVector ε P)) =
+      (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹ * conj t⁻¹ *
+        innerSL (polyVector ε P) (polyVector ε P) := by
+  have harmonic (i j : ι) (_ : () = ()) (hij : ε i ≠ ε j) : pderiv i (pderiv j P) = 0 :=
+    hP i j hij
+  have h_one := nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 (isUnit_complexLinearPart ε u))
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- As `C(u)` is invertible, `P = 0`.
+    have hP0 : P = 0 := calc
+      P = polynomialAction ((complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ *
+          complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ)) P := by
+        rw [h_one, polynomialAction_one, AlgHom.id_apply]
+      _ = 0 := by rw [polynomialAction_mul_apply, h, zero_smul, map_zero]
+    simp [hP0]
+  -- The inverse substitution multiplies `P` by `t⁻¹`.
+  have h_inv : polynomialAction (complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ P =
+      t⁻¹ • P := by
+    rw [eq_inv_smul_iff₀ ht, ← map_smul, ← h, ← polynomialAction_mul_apply, h_one,
+      polynomialAction_one, AlgHom.id_apply]
+  rw [innerSL_polyVector_weilRep_polyVector (d := fun _ ↦ ()) u (fun _ _ h ↦ absurd rfl h) P
+    harmonic P harmonic, h_inv, map_smul, map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+    mul_assoc]
 
 end TauCeti.Fock

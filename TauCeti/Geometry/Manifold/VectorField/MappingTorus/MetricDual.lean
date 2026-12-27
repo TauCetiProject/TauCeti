@@ -113,7 +113,7 @@ theorem metricDual_timeForm_productMetric [RiemannianBundle (fun x : M ↦ Tange
 
 /-! ### The negative dual flow of the time form -/
 
-variable {φ : M ≃ₘ⟮I, I⟯ M} [I.Boundaryless]
+variable {φ : M ≃ₘ⟮I, I⟯ M}
   [RiemannianBundle (fun y : SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod I) y)]
 
 /-- **The negative dual flow of the time form is the suspension flow run backwards**, for a metric
@@ -124,7 +124,6 @@ theorem flowOf_neg_metricDual_timeForm
     flowOf (-RoughForm.metricDual (timeForm φ).val) s y = flow φ (-s) y := by
   rw [h, flowOf_neg_timeVectorField]
 
-omit [I.Boundaryless] in
 /-- For a metric in which the suspension field is the dual of the time form, the dual has unit
 length. -/
 theorem norm_metricDual_timeForm (h : RoughForm.metricDual (timeForm φ).val = timeVectorField φ)

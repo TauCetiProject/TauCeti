@@ -32,9 +32,9 @@ public section
 
 open scoped TensorProduct
 
-universe v w w'
+universe u v w w'
 
-variable {R : Type} {G : Type v} {M : Type w} {N : Type w'}
+variable {R : Type u} {G : Type v} {M : Type w} {N : Type w'}
 
 namespace Representation
 

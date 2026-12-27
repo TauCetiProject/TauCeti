@@ -11,7 +11,7 @@ public import Mathlib.Data.Sym.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Order.Partition.Finpartition
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Permutations acting on finite partitions
@@ -92,9 +92,9 @@ theorem parts_val_perm_smul (σ : Equiv.Perm α) (P : Finpartition (univ : Finse
 /-- **The part of `σ • P` through `σ x`** is the image under `σ` of the part of `P` through `x`. -/
 @[simp]
 theorem part_perm_smul (σ : Equiv.Perm α) (P : Finpartition (univ : Finset α)) (x : α) :
-    (σ • P).part (σ x) = (P.part x).map σ.toEmbedding := by
-  have h := part_comap_copy_equiv P σ.symm (σ x)
-  rwa [Equiv.symm_apply_apply, Equiv.symm_symm] at h
+    (σ • P).part (σ x) = (P.part x).map σ.toEmbedding :=
+  (part_comap_copy_equiv P σ.symm (σ x)).trans <| by
+    rw [Equiv.symm_apply_apply, Equiv.symm_symm]
 
 /-! ### Colour patterns -/
 

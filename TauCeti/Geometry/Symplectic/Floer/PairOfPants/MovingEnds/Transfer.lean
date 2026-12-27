@@ -516,11 +516,8 @@ theorem movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le (ha : ∀ j,
         √(movingEndsWeight c ((movingEndsInputBandChart c a i (ha i)).chart ζ)) ≤
       2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
   refine (movingEndsInputBandChart c a i (ha i)).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
-  have hzc : Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i :=
-    (ne_movingEndsInputBandChart_center_iff (ha i)).1 (by
-      rw [← movingEndsInputBandChart_chart (ha i)]
-      exact (movingEndsInputBandChart c a i (ha i)).chart_ne_center ζ)
-  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc
+  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep (i := i)
+    (z := movingEndChart c a (some i) ζ)
     (norm_equivRealProdCLM_symm_movingEndChart_some_sub_le hζ)
   have hK : (2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4)) ^ 2 =
       (2 * π) ^ 2 * ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
@@ -648,7 +645,7 @@ theorem norm_sub_mul_sqrt_movingEndsWeight_mul_movingEndsInputCutoff_le (ha : �
       √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) :=
   -- On the support of the cutoff, `ρ |z - c i|² ≤ K`.
   norm_sub_mul_sqrt_mul_le (abs_movingEndsInputCutoff_le_one c a i T)
-    (fun _ hy hyc ↦ movingEndsWeight_mul_norm_sub_sq_le ha hsep hyc
+    (fun _ hy hyc ↦ movingEndsWeight_mul_norm_sub_sq_le ha hsep
       (norm_sub_lt_of_mem_tsupport_movingEndsInputCutoff (ha i) hT (subset_tsupport _ hy) hyc).le)
     z
 

@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
@@ -49,9 +47,9 @@ character is the sum of the weights of the basis vectors
 (`Module.Basis.comoduleFormalCharacter_eq_sum`). Tensor products, products and duals of
 weight bases are again weight bases. Tensor products of weight vectors are handled by
 `TauCeti.Comodule.tmul_mem_weightSpace_tensor` in
-`TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic`. The underlying statements about dual
-weight vectors, `TauCeti.Comodule.mem_weightSpace_dual_iff` and
-`Module.Basis.dualBasis_mem_comoduleWeightSpace`, hold over every commutative semiring.
+`TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic`, and dual weight bases by
+`Module.Basis.dualBasis_mem_comoduleWeightSpace` in
+`TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Dual`.
 
 ## Main definitions
 
@@ -59,8 +57,6 @@ weight vectors, `TauCeti.Comodule.mem_weightSpace_dual_iff` and
 
 ## Main results
 
-* `TauCeti.Comodule.mem_weightSpace_dual_iff`: a functional has weight `g` on the dual comodule
-  exactly when it kills every weight space other than that of `g⁻¹`.
 * `TauCeti.Comodule.formalCharacter_coeff`: the coefficients of the formal character are the
   weight multiplicities.
 * `TauCeti.Comodule.formalCharacter_coeff_eq_zero_iff`: the formal character is supported on the
@@ -106,69 +102,6 @@ open Module TensorProduct
 namespace TauCeti.Comodule
 
 universe u v w x y
-
-/-! ### Weights of duals -/
-
-section Dual
-
-variable {R : Type u} {G : Type v} [CommSemiring R]
-variable {V : Type w} [AddCommMonoid V] [Module R V] [Comodule R (MonoidAlgebra R G) V]
-variable [Group G] [Module.Finite R V] [Module.Projective R V]
-
-attribute [local instance] Comodule.dual
-
-/-- On a vector of weight `h`, the coaction of a functional on the dual comodule evaluates to a
-multiple of `h⁻¹`. -/
-private theorem dualTensorHom_coact_of_mem_weightSpace (φ : Module.Dual R V) {h : G} {v : V}
-    (hv : v ∈ weightSpace R G V h) :
-    dualTensorHom R V (MonoidAlgebra R G)
-        (coact (R := R) (C := MonoidAlgebra R G) (M := Module.Dual R V) φ) v =
-      MonoidAlgebra.single h⁻¹ (φ v) := by
-  rw [dual_coact, dualTensorHom_dualCoact_apply, matrixCoefficient_of_mem_weightSpace hv]
-  simp
-
-/-- **Weights negate in the dual.** A functional on a finite projective comodule over `R[G]` has
-weight `g` for the dual coaction exactly when it vanishes on every weight space of `V` other than
-the `g⁻¹`-weight space. -/
-theorem mem_weightSpace_dual_iff {φ : Module.Dual R V} {g : G} :
-    φ ∈ weightSpace R G (Module.Dual R V) g ↔
-      ∀ h : G, h ≠ g⁻¹ → ∀ v ∈ weightSpace R G V h, φ v = 0 := by
-  constructor
-  · intro hφ h hne v hv
-    have key := dualTensorHom_coact_of_mem_weightSpace φ hv
-    rw [mem_weightSpace.mp hφ] at key
-    simpa [MonoidAlgebra.single_inj, ← inv_eq_iff_eq_inv, hne.symm] using key
-  · intro hφ
-    rw [mem_weightSpace]
-    apply (dualTensorHomEquiv R V (MonoidAlgebra R G)).injective
-    refine LinearMap.ext fun v ↦ ?_
-    have hv : v ∈ ⨆ h : G, weightSpace R G V h := by
-      rw [iSup_weightSpace_eq_top]
-      exact Submodule.mem_top
-    induction hv using Submodule.iSup_induction' with
-    | mem h v hv =>
-      rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
-        dualTensorHom_coact_of_mem_weightSpace φ hv]
-      by_cases hh : h = g⁻¹
-      · simp [hh]
-      · simp [hφ h hh v hv]
-    | zero => simp
-    | add v₁ v₂ _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
-
-/-- **The dual basis of a weight basis is a weight basis, with inverted weights.** -/
-theorem _root_.Module.Basis.dualBasis_mem_comoduleWeightSpace {ι : Type*} [Finite ι]
-    [DecidableEq ι] (b : Basis ι R V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace R G V (wt i))
-    (i : ι) : b.dualBasis i ∈ weightSpace R G (Module.Dual R V) (wt i)⁻¹ := by
-  rw [mem_weightSpace_dual_iff, inv_inv]
-  intro h hne v hv
-  have hle : weightSpace R G V h ≤ LinearMap.ker (b.dualBasis i) := by
-    rw [b.comoduleWeightSpace_eq_span wt hb h, Submodule.span_le]
-    rintro _ ⟨j, hj, rfl⟩
-    have hji : j ≠ i := fun hji ↦ hne (hji ▸ hj).symm
-    simp [hji]
-  exact hle hv
-
-end Dual
 
 /-! ### The formal character -/
 

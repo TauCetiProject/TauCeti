@@ -19,7 +19,9 @@ matrix is the propagator of the constant coefficient `K`
 `M_c(t, z) = cosh(tκ) + (sinh(tκ) / κ) K` (`TauCeti.diracFundamentalMatrix_const`), and for
 `z² = |c|²` it is `1 + t K` (`TauCeti.diracFundamentalMatrix_const_of_sq_eq`). At `z = 0` and
 `κ = |c|` this is `M_c(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) K` with
-`K = [[Re c, -Im c], [-Im c, -Re c]]` (`TauCeti.diracFundamentalMatrix_const_zero`).
+`K = [[Re c, -Im c], [-Im c, -Re c]]` (`TauCeti.diracFundamentalMatrix_const_zero`). For a real
+constant `c` the four entries of `M_c(t, z)` are written out in
+`TauCeti.diracFundamentalMatrix_ofReal_const_apply_zero_zero` and its three siblings.
 -/
 
 public section
@@ -57,6 +59,42 @@ theorem diracFundamentalMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖
     propagator_const_eq_one_add_of_mul_self_eq_zero
       (by rw [← map_mul, diracCoeff_mul_self, hz, sub_self, zero_smul, map_zero]), sub_zero]
   simp only [map_add, map_smul, map_one, RCLike.ofReal_eq_complex_ofReal]
+
+/-- `TauCeti.diracFundamentalMatrix_const` for a real constant `c`, with `κ² = c² - z²`. -/
+private theorem diracFundamentalMatrix_ofReal_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z =
+      cosh (t * κ) • 1 + (sinh (t * κ) / κ) • diracCoeff (fun _ ↦ (c : ℂ)) z 0 := by
+  refine diracFundamentalMatrix_const _ _ hκ ?_ t
+  rw [hκ2, norm_real, Real.norm_eq_abs, ← ofReal_pow |c|, sq_abs, ofReal_pow]
+
+/-- **The `(0, 0)` entry for a real constant potential.** For a real constant `c`, `κ ≠ 0` and
+`κ² = c² - z²`, `M_c(t, z)₀₀ = cosh(tκ) + (sinh(tκ) / κ) c`. -/
+theorem diracFundamentalMatrix_ofReal_const_apply_zero_zero {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 0 = cosh (t * κ) + sinh (t * κ) / κ * c := by
+  simp [diracFundamentalMatrix_ofReal_const hκ hκ2, diracCoeff_def]
+
+/-- **The `(1, 0)` entry for a real constant potential.** For a real constant `c`, `κ ≠ 0` and
+`κ² = c² - z²`, `M_c(t, z)₁₀ = (sinh(tκ) / κ) z`. -/
+theorem diracFundamentalMatrix_ofReal_const_apply_one_zero {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 0 = sinh (t * κ) / κ * z := by
+  simp [diracFundamentalMatrix_ofReal_const hκ hκ2, diracCoeff_def]
+
+/-- **The `(0, 1)` entry for a real constant potential.** For a real constant `c`, `κ ≠ 0` and
+`κ² = c² - z²`, `M_c(t, z)₀₁ = -(sinh(tκ) / κ) z`. -/
+theorem diracFundamentalMatrix_ofReal_const_apply_zero_one {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 1 = -(sinh (t * κ) / κ * z) := by
+  simp [diracFundamentalMatrix_ofReal_const hκ hκ2, diracCoeff_def]
+
+/-- **The `(1, 1)` entry for a real constant potential.** For a real constant `c`, `κ ≠ 0` and
+`κ² = c² - z²`, `M_c(t, z)₁₁ = cosh(tκ) - (sinh(tκ) / κ) c`. -/
+theorem diracFundamentalMatrix_ofReal_const_apply_one_one {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 1 = cosh (t * κ) - sinh (t * κ) / κ * c := by
+  simp [diracFundamentalMatrix_ofReal_const hκ hκ2, diracCoeff_def, sub_eq_add_neg]
 
 /-- **A constant potential at `z = 0`.** For a constant `c`,
 `M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) Ω Q_c`, with

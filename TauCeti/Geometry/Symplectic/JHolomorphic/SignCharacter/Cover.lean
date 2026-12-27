@@ -436,7 +436,7 @@ theorem coverTwistSign_ker_update [DecidableEq (Λ →+ ZMod 2)] [DecidableEq (�
     exact hφ (hχ.symm.trans
       ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).2 (Or.inr rfl)))
 
-variable [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+variable [Module.Free ℤ Λ]
 
 /-- **The twist index of a double cover of a torus.** On a lattice of rank two, let `ι` be a
 nonzero sign character and `χ` one other than `0` and `ι`. The double cover defined by `ι` has

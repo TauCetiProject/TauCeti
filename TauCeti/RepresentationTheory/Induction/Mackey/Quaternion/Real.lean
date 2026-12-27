@@ -214,7 +214,8 @@ theorem quaternionRealIndIso_inv_apply (q : ℍ) :
 
 /-- The real quaternion representation is a simple finite-dimensional object. -/
 instance quaternionReal_simple : Simple (FDRep.of quaternionRealRepresentation) :=
-  (FDRep.simple_iff_isIrreducible _).mpr quaternionRealRepresentation_isIrreducible
+  have := quaternionRealRepresentation_isIrreducible
+  FDRep.simple_of_of_isIrreducible _
 
 /-- The real representation induced from the rotation plane of Q₈ is simple. -/
 instance quaternionRealInd_simple :

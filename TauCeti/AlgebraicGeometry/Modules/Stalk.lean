@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
-import Mathlib.Topology.Sheaves.LocallySurjective
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Module structures on scheme-module stalks
@@ -28,7 +28,8 @@ stalks `M_x → N_x` sending the germ of a section `m` to the germ of `φ m`
 (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`); it agrees with the generic stalk map of
 presheaves of modules (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing`). An
 epimorphism of `𝒪_X`-modules is surjective on every stalk
-(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`). Forgetting the
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`), and morphisms that agree on all
+stalks are equal (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_stalkₗ`). Forgetting the
 module structures, the stalk at `x` of the underlying abelian sheaf is the functor
 `AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
 
@@ -61,19 +62,6 @@ theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :
       X.presheaf.germ U x hx r • M.presheaf.germ U x hx m :=
   M.val.germ_smul (R := X.presheaf) x U hx r m
 
-private def unitStalkIso (x : X) :
-    AddCommGrpCat.of (X.presheaf.stalk x) ≅
-      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x :=
-  preservesColimitIso (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
-    ((OpenNhds.inclusion x).op ⋙ X.presheaf)
-
-private theorem unitStalkIso_hom_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
-    (unitStalkIso x).hom (X.presheaf.germ U x hx r) =
-      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
-  ConcreteCategory.congr_hom
-    (ι_preservesColimitIso_hom (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
-      ((OpenNhds.inclusion x).op ⋙ X.presheaf) (op (⟨U, hx⟩ : OpenNhds x))) r
-
 /-- The stalk of the structure sheaf as a module is the local ring of the scheme.
 
 Typeclass search does not synthesize the unit presheaf's \`stalkModule\` action in this
@@ -83,23 +71,16 @@ def unitStalkLinearEquiv (x : X) :
       (RingHom.id _) (RingHom.id _) inferInstance inferInstance (X.presheaf.stalk x)
       ((presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x)
       inferInstance inferInstance inferInstance
-      (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) := by
-  letI := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  have hsmul (a m : X.presheaf.stalk x) :
-      (unitStalkIso x).hom (a • m) = a • (unitStalkIso x).hom m := by
-    obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    obtain ⟨V, hVU, hxV, s, rfl⟩ := X.presheaf.exists_le_germ_eq m hxU
-    rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, smul_eq_mul, ← map_mul,
-      unitStalkIso_hom_germ, unitStalkIso_hom_germ]
-    exact germ_smul (SheafOfModules.unit X.ringCatSheaf : X.Modules) x V hxV _ s
-  exact (unitStalkIso x).addCommGroupIsoToAddEquiv.toLinearEquiv hsmul
+      (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) :=
+  -- `(SheafOfModules.unit _).val` is the unit presheaf of modules by definition
+  PresheafOfModules.unitStalkLinearEquivCommRing x X.presheaf
 
 /-- The unit stalk equivalence sends a ring germ to the same germ in the unit module. -/
 @[simp]
 theorem unitStalkLinearEquiv_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
     unitStalkLinearEquiv x (X.presheaf.germ U x hx r) =
       (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
-  unitStalkIso_hom_germ x U hx r
+  PresheafOfModules.unitStalkLinearEquivCommRing_germ x X.presheaf U hx r
 
 /-- The inverse unit stalk equivalence sends a unit-module germ to the same ring germ. -/
 @[simp]
@@ -261,11 +242,16 @@ theorem Hom.stalkₗ_comp (φ : M ⟶ N) (ψ : N ⟶ P) (x : X) :
 /-- An epimorphism of `𝒪_X`-modules is surjective on every stalk. -/
 theorem Hom.stalkₗ_surjective_of_epi (φ : M ⟶ N) [Epi φ] (x : X) :
     Function.Surjective (φ.stalkₗ x) := by
-  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ)).mpr inferInstance
-  rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at h
-  rw [Hom.coe_stalkₗ]
-  exact (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp h x
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- By definition, `X.Modules` is the category of sheaves of modules over `X.ringCatSheaf`.
+  have : Epi (C := SheafOfModules X.ringCatSheaf) φ := ‹Epi φ›
+  exact SheafOfModules.stalkMapCommRing_surjective_of_epi φ x
+
+/-- Morphisms of `𝒪_X`-modules that agree on all stalks are equal. -/
+theorem hom_ext_of_stalkₗ {φ ψ : M ⟶ N} (h : ∀ x, φ.stalkₗ x = ψ.stalkₗ x) : φ = ψ := by
+  ext U s
+  refine TopCat.Presheaf.section_ext ⟨N.presheaf, N.isSheaf⟩ U _ _ fun x hx ↦ ?_
+  simpa only [Hom.stalkₗ_germ] using LinearMap.congr_fun (h x) (M.presheaf.germ U x hx s)
 
 end Hom
 
