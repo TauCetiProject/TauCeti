@@ -459,10 +459,8 @@ lemma pullbackOfSchemeIso_hom_app (g : V ⟶ U) (F : QCoh (ofScheme U)) :
     (pullbackOfSchemeIso g).hom.app F =
       eqToHom (Functor.congr_obj (pullback_comp_ofSchemeEquiv_functor g) F) ≫
         (F.restrictIso g ((ofScheme.objEquiv U U).symm (𝟙 U))).hom ≫
-          eqToHom (Functor.congr_obj (ofSchemeEquiv_functor_comp_pullback g).symm F) :=
-  congrArg₂ (· ≫ ·) (eqToHom_app (pullback_comp_ofSchemeEquiv_functor g) F)
-    (congrArg₂ (· ≫ ·) (evaluationMapIso_hom_app F g _)
-      (eqToHom_app (ofSchemeEquiv_functor_comp_pullback g).symm F))
+          eqToHom (Functor.congr_obj (ofSchemeEquiv_functor_comp_pullback g).symm F) := by
+  simp [pullbackOfSchemeIso, eqToHom_app]
 
 /-- Up to the identifications of objects, the component of the inverse of `pullbackOfSchemeIso g` at
 `F` is the inverse of the restriction isomorphism of `F` along `g`. -/
@@ -470,11 +468,8 @@ lemma pullbackOfSchemeIso_inv_app (g : V ⟶ U) (F : QCoh (ofScheme U)) :
     (pullbackOfSchemeIso g).inv.app F =
       eqToHom (Functor.congr_obj (ofSchemeEquiv_functor_comp_pullback g) F) ≫
         (F.restrictIso g ((ofScheme.objEquiv U U).symm (𝟙 U))).inv ≫
-          eqToHom (Functor.congr_obj (pullback_comp_ofSchemeEquiv_functor g).symm F) :=
-  (Category.assoc _ _ _).trans <|
-    congrArg₂ (· ≫ ·) (eqToHom_app (ofSchemeEquiv_functor_comp_pullback g) F)
-      (congrArg₂ (· ≫ ·) (evaluationMapIso_inv_app F g _)
-        (eqToHom_app (pullback_comp_ofSchemeEquiv_functor g).symm F))
+          eqToHom (Functor.congr_obj (pullback_comp_ofSchemeEquiv_functor g).symm F) := by
+  simp [pullbackOfSchemeIso, eqToHom_app]
 
 end OfScheme
 

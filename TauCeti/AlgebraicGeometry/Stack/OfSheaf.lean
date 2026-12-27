@@ -318,7 +318,9 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
         (prod.snd : T ⨯ T' ⟶ T'))).app S).toFunctor).IsEquivalence := by
   obtain ⟨⟨U⟩⟩ := S
   -- An object of a fibre of the stack of a scheme is the morphism it corresponds to, and the
-  -- projections compose it with the projections of the product.
+  -- projections compose it with the projections of the product. The components of `φ` below are
+  -- typed with fibres of `prod'`, which are those of `hfst` and `hsnd` only by definition, so the
+  -- equalities are composed as terms rather than with `rw`.
   have hfst := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
     (prod.fst : T ⨯ T' ⟶ T) U
   have hsnd := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj

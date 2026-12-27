@@ -270,13 +270,13 @@ noncomputable def toStrongTransFunctor :
     Module F ⥤ (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) where
   obj := toStrongTrans
   map := toStrongTransMap
-  map_id M := Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
-    Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦ toStrongTransMap_as_app_toNatTrans_app (𝟙 M) X x))
-  map_comp f g := Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
-    Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦
-      (toStrongTransMap_as_app_toNatTrans_app (f ≫ g) X x).trans
-        (congrArg₂ (· ≫ ·) (toStrongTransMap_as_app_toNatTrans_app f X x)
-          (toStrongTransMap_as_app_toNatTrans_app g X x)).symm))
+  map_id M := by
+    ext X x
+    exact toStrongTransMap_as_app_toNatTrans_app (𝟙 M) X x
+  map_comp f g := by
+    ext X x
+    refine Eq.trans ?_ (Cat.Hom₂.comp_app _ _ _).symm
+    simp only [toStrongTransMap_as_app_toNatTrans_app, comp_app]
 
 /-- The morphism of modules induced by a modification of strong transformations. -/
 noncomputable def ofStrongTransMap
@@ -316,9 +316,12 @@ noncomputable def strongTransUnitIso :
   NatIso.ofComponents (fun M ↦ isoMk (fun _ ↦ Iso.refl _) (fun _ _ ↦ by
     -- `erw`: the objects of the two modules agree only up to unfolding.
     erw [CategoryTheory.Functor.map_id, Category.id_comp]))
-    (fun f ↦ hom_ext fun x ↦ (Category.comp_id (f.app x)).trans <|
-      ((Category.id_comp _).trans ((ofStrongTransMap_app _ x).trans
-        (toStrongTransMap_as_app_toNatTrans_app f _ _))).symm)
+    fun f ↦ by
+      refine hom_ext fun x ↦ ?_
+      refine (comp_app _ _ x).trans (Eq.trans ?_ (comp_app _ _ x).symm)
+      simp only [Functor.comp_map, Functor.id_map, toStrongTransFunctor_map,
+        ofStrongTransFunctor_map, toStrongTransMap_as_app_toNatTrans_app, ofStrongTransMap_app]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- A strong transformation is recovered from its module: the components are identities. -/
 noncomputable def toStrongTransOfStrongTransIso
@@ -358,13 +361,13 @@ noncomputable def strongTransCounitIso :
     ofStrongTransFunctor F ⋙ toStrongTransFunctor F ≅
       𝟭 (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :=
   NatIso.ofComponents toStrongTransOfStrongTransIso
-    (fun {η θ} Γ ↦ Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
-      Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦
-        (congrArg₂ (· ≫ ·) (toStrongTransMap_as_app_toNatTrans_app _ X x)
-          (toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app θ X x)).trans <|
-            (Category.comp_id _).trans <| (Category.id_comp _).symm.trans
-              (congrArg (· ≫ (Γ.as.app X).toNatTrans.app x)
-                (toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app η X x)).symm)))
+    fun Γ ↦ by
+      ext X x
+      refine (Cat.Hom₂.comp_app _ _ _).trans (Eq.trans ?_ (Cat.Hom₂.comp_app _ _ _).symm)
+      simp only [Functor.comp_map, Functor.id_map, toStrongTransFunctor_map,
+        ofStrongTransFunctor_map, toStrongTransMap_as_app_toNatTrans_app, ofStrongTransMap_app,
+        toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app]
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 variable (F) in
 /-- Modules over `F` are equivalent to strong transformations from `F`, viewed as a pseudofunctor

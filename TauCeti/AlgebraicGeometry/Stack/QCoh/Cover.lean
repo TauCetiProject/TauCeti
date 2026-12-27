@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Presentation
 
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
+import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 
 /-!
 # Descent of quasi-coherent modules along a covering of a stack
@@ -154,16 +155,16 @@ the value of `F` at the isomorphism `coverObjIso x`. -/
 lemma coverDescentEquivCompForgetIso_hom_app (F : QCoh X) :
     (coverDescentEquivCompForgetIso x hV).hom.app F =
       eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV) F) ≫
-        (F.value U).map (coverObjIso x).hom :=
-  congrArg (· ≫ _) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV) F)
+        (F.value U).map (coverObjIso x).hom := by
+  simp [coverDescentEquivCompForgetIso, eqToHom_app]
 
 /-- Up to the identification of objects, the component of the inverse of
 `coverDescentEquivCompForgetIso` at `F` is the value of `F` at the inverse of `coverObjIso x`. -/
 lemma coverDescentEquivCompForgetIso_inv_app (F : QCoh X) :
     (coverDescentEquivCompForgetIso x hV).inv.app F =
       (F.value U).map (coverObjIso x).inv ≫
-        eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV).symm F) :=
-  congrArg (_ ≫ ·) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV).symm F)
+        eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV).symm F) := by
+  simp [coverDescentEquivCompForgetIso, eqToHom_app]
 
 end Scheme
 

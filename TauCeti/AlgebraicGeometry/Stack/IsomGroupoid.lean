@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Isom
 
