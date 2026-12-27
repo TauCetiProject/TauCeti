@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.BlockAverage.Measure
 public import TauCeti.Probability.Exchangeability.L2.Covariance
+import TauCeti.Probability.Moments.Covariance.WeightedSum
 
 /-!
 # Two-window L² bounds for block averages of a contractable sequence
@@ -73,27 +74,6 @@ namespace Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- The double sum of block covariances splits along the diagonal into the common variance and
-the common off-diagonal covariance of a contractable `L²` sequence. -/
-private theorem sum_sum_cov_eq (hX : Contractable μ X)
-    (hmeas : ∀ m, AEMeasurable (X m) μ) {n : ℕ} {k : Fin n → ℕ} (hk : Function.Injective k) :
-    ∑ i, ∑ j, cov[X (k i), X (k j); μ]
-      = (n : ℝ) ^ 2 * cov[X 0, X 1; μ] + n * (Var[X 0; μ] - cov[X 0, X 1; μ]) := by
-  have hcov : ∀ i j : Fin n, cov[X (k i), X (k j); μ]
-      = cov[X 0, X 1; μ] + (if i = j then Var[X 0; μ] - cov[X 0, X 1; μ] else 0) := by
-    intro i j
-    by_cases hij : i = j
-    · subst hij
-      rw [ite_eq_left rfl, covariance_self (hmeas _), hX.variance_coord_eq (hmeas _) (hmeas 0)]
-      ring
-    · rw [ite_eq_right hij, hX.covariance_eq_of_ne (hmeas _) (hmeas _) (hmeas 0) (hmeas 1)
-        (fun h => hij (hk h)) (by norm_num)]
-      ring
-  simp_rw [hcov]
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  ring
-
 /-- **The variance of a block average of a contractable L² sequence.** For a contractable
 real-valued process with `L²` coordinates and an injective selection `k : Fin n → ℕ` (`0 < n`),
 the block average has the closed-form variance `(v - c) / n + c`, where `v = Var[X 0]` is the
@@ -103,11 +83,17 @@ theorem Contractable.variance_blockAverage [IsFiniteMeasure μ] (hX : Contractab
     (hk : Function.Injective k) :
     Var[blockAverage X k; μ] = (Var[X 0; μ] - cov[X 0, X 1; μ]) / n + cov[X 0, X 1; μ] := by
   have hmeas : ∀ m, AEMeasurable (X m) μ := fun m => (hX_L2 m).aestronglyMeasurable.aemeasurable
-  have hne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  rw [blockAverage_eq_smul_sum ℝ, variance_smul, variance_sum (fun i => hX_L2 (k i)),
-    sum_sum_cov_eq hX hmeas hk]
-  field_simp
-  ring
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  have h := variance_average_of_eq (s := (univ : Finset (Fin n))) univ_nonempty
+    (fun i ↦ X (k i)) (fun i _ ↦ hX_L2 (k i))
+    (fun i _ ↦ hX.variance_coord_eq (hmeas (k i)) (hmeas 0))
+    (fun i _ j _ hij ↦ hX.covariance_eq_of_ne (hmeas (k i)) (hmeas (k j)) (hmeas 0) (hmeas 1)
+      (fun he ↦ hij (hk he)) (by norm_num))
+  have he : blockAverage X k = fun ω ↦ (∑ i, X (k i) ω) / (n : ℝ) := by
+    ext ω
+    rw [blockAverage_apply_eq_smul_sum ℝ, smul_eq_mul, div_eq_inv_mul]
+  rw [he, add_comm]
+  simpa only [card_univ, Fintype.card_fin] using h
 
 /-- **The mean of a block average of a contractable process.** A block average over any
 selection of length `0 < n` has the common coordinate mean `μ[X 0]`. -/
