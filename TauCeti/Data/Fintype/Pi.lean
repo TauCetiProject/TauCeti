@@ -20,7 +20,8 @@ curried rows `Function.curry x b` lie in prescribed sets `S b` are counted by `�
 (`Fintype.card_filter_forall_curry_mem`).
 
 The graph of a map `i : κ → ι` on a finite type is the finite set of the pairs `(j, i j)`
-(`TauCeti.tupleGraph`). It determines the map, and a product over it is a product over `κ`.
+(`TauCeti.tupleGraph`). It determines the map, it has as many elements as `κ`, and a product over it
+is a product over `κ`.
 
 ## Main results
 
@@ -29,8 +30,10 @@ The graph of a map `i : κ → ι` on a finite type is the finite set of the pai
   type with one element.
 * `Fintype.card_filter_forall_curry_mem`: the number of maps on `β × κ` whose rows lie in
   prescribed sets.
-* `TauCeti.tupleGraph_injective`, `TauCeti.prod_tupleGraph`: distinct maps have distinct graphs, and
-  a product over a graph is a product over the index type.
+* `TauCeti.tupleGraph_injective`, `TauCeti.card_tupleGraph`: distinct maps have distinct graphs, and
+  each graph has as many elements as the index type.
+* `TauCeti.prod_tupleGraph`, `TauCeti.sum_tupleGraph`: a product or sum over a graph is a product or
+  sum over the index type.
 -/
 
 public section
@@ -69,8 +72,10 @@ namespace TauCeti
 
 variable {κ ι : Type*} [Fintype κ]
 
-/-- The finite set of the pairs `(j, i j)`, the graph of `i : κ → ι`. A product of one member from
-each of finitely many families is the product of the members with index in such a set. -/
+/-- The finite set of the pairs `(j, i j)`, the graph of `i : κ → ι`. These sets are the
+transversals of the blocks `{j} × ι`: they have exactly one element in each block. A product of one
+member from each of finitely many families is the product of the members with index in such a
+set. -/
 def tupleGraph (i : κ → ι) : Finset (κ × ι) :=
   Finset.univ.map ⟨fun j ↦ (j, i j), fun _ _ h ↦ congrArg Prod.fst h⟩
 
@@ -83,8 +88,17 @@ theorem tupleGraph_injective : Function.Injective (tupleGraph : (κ → ι) → 
   fun i i' h ↦ funext fun j ↦ (mem_tupleGraph.1 (h ▸ mem_tupleGraph.2 rfl :
     (j, i j) ∈ tupleGraph i')).symm
 
-/-- The product over the pairs `(j, i j)` is the product over `j`. -/
 @[simp]
+theorem tupleGraph_inj {i i' : κ → ι} : tupleGraph i = tupleGraph i' ↔ i = i' :=
+  tupleGraph_injective.eq_iff
+
+/-- The graph of a map has one element for each index. -/
+@[simp]
+theorem card_tupleGraph (i : κ → ι) : (tupleGraph i).card = Fintype.card κ :=
+  Finset.card_map _
+
+/-- The product over the pairs `(j, i j)` is the product over `j`. -/
+@[to_additive (attr := simp) /-- The sum over the pairs `(j, i j)` is the sum over `j`. -/]
 theorem prod_tupleGraph {M : Type*} [CommMonoid M] (i : κ → ι) (f : κ × ι → M) :
     ∏ q ∈ tupleGraph i, f q = ∏ j, f (j, i j) :=
   Finset.prod_map _ _ _

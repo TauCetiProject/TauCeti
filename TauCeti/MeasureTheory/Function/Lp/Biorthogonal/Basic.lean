@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -21,10 +22,8 @@ conjugate exponent, and the moment identities `∫ aᵢ conj(bⱼ) = δᵢⱼ` n
 duality. The identities transfer to the `Lᵖ` classes of the coordinates and tests
 (`TauCeti.BiorthogonalAt.integral_toLp_mul_conj`), the form used by finite biorthogonal
 projections.
-The classes are `TauCeti.BiorthogonalAt.coord`. Pairing a tensor `f ⊗ x`, for `x` in a Banach space,
-with a scalar function multiplies the scalar pairing by `x`
-(`TauCeti.integral_smul_toSpanSingleton_compLp`), so the test `bᵢ` recovers the coefficient of
-`aⱼ ⊗ x` (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
+The classes are `TauCeti.BiorthogonalAt.coord`. For `x` in a Banach space, the test `bᵢ` recovers
+the coefficient of `aⱼ ⊗ x` (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -88,11 +87,11 @@ theorem BiorthogonalAt.integral_toLp_mul_conj {a b : ι → Ω → 𝕜} {p : �
   filter_upwards [(h.memLp_left i).coeFn_toLp, (h.memLp_right j).coeFn_toLp] with ω h₁ h₂
   rw [h₁, h₂]
 
-/-- If the members of a family with biorthogonal tests are the products of functions `z q` over
-finite sets `A i` of indices, then these sets are distinct. -/
-theorem BiorthogonalAt.injective_of_ae_eq_finsetProd {κ : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞}
-    {μ : Measure Ω} {z : κ → Ω → 𝕜} {A : ι → Finset κ} (h : BiorthogonalAt a b p μ)
-    (ha : ∀ i, a i =ᵐ[μ] fun ω ↦ ∏ q ∈ A i, z q ω) : Function.Injective A := by
+/-- If each coordinate `a i` of a family with biorthogonal tests is almost everywhere a function
+`F (A i)` determined by a parameter `A i`, then these parameters are distinct. -/
+theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    {A : ι → β} {F : β → Ω → 𝕜} (h : BiorthogonalAt a b p μ) (ha : ∀ i, a i =ᵐ[μ] F (A i)) :
+    Function.Injective A := by
   intro i j hij
   by_contra hne
   have hae : a i =ᵐ[μ] a j := (ha i).trans (hij ▸ (ha j).symm)
@@ -135,21 +134,12 @@ theorem BiorthogonalAt.integrable_conj_smul [Fact (1 ≤ p)] {a b : ι → Ω �
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- The integral of `g • (f ⊗ x)` is the scalar integral of `f * g` times the vector `x`. -/
-theorem integral_smul_toSpanSingleton_compLp (g : Ω → 𝕜) (f : Lp 𝕜 p μ) (x : E) :
-    ∫ ω, g ω • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp f) ω ∂μ =
-      (∫ ω, f ω * g ω ∂μ) • x := by
-  rw [← integral_smul_const]
-  refine integral_congr_ae ?_
-  filter_upwards [(ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp f] with ω hω
-  rw [hω, ContinuousLinearMap.toSpanSingleton_apply, smul_smul, mul_comm]
-
 /-- The coefficient of `a j ⊗ x` at `i` is `x` for `i = j` and zero otherwise. -/
 theorem BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp [DecidableEq ι]
     {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) (i j : ι) (x : E) :
     ∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (h.coord j)) ω ∂μ =
       if j = i then x else 0 := by
-  rw [integral_smul_toSpanSingleton_compLp, integral_congr_ae
+  rw [Lp.integral_smul_toSpanSingleton_compLp, integral_congr_ae
     ((h.memLp_left j).coeFn_toLp.mono fun ω hω ↦ congrArg (· * conj (b i ω)) hω),
     h.integral_mul_conj]
   split_ifs <;> simp

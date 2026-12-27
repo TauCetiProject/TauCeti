@@ -15,9 +15,10 @@ import TauCeti.Probability.Independence.FinsetProd
 Let `z` be a family of independent scalar random variables, let `A i` be finite sets of indices, and
 let the coordinates `a i = ∏ q ∈ A i, z q` have biorthogonal tests at an exponent `1 ≤ p ≤ ∞`. Sets
 `A i` with one element give the coordinates `z q` themselves. By
-`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`, such tests exist at every exponent when the
-`z q` are centered of modulus one, as random signs and uniform complex phases are, and the sets
-`A i` are distinct.
+`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`, the coordinates are their own tests when
+the sets `A i` are distinct and the `z q` are centered, have second absolute moment one, and lie in
+`Lᵖ` and in the conjugate space. For random signs and uniform complex phases this holds at every
+exponent.
 
 For a finite set `S` of indices, consider the truncation of a coefficient sum `∑ i, a i ⊗ x i`, with
 `x i` in a Banach space, to the products with `A i ⊆ S`. If the factors `z q` are integrable, and
@@ -25,8 +26,13 @@ every deleted product has at least one centered factor with index outside `S`, t
 is the conditional expectation given the `z q` with `q ∈ S`. Hence it does not increase norms on the
 closed span of the coefficient sums
 (`TauCeti.BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd`), and no geometric property of the
-Banach space is needed. The sets of indices of these truncations are arbitrarily large
-(`Function.Injective.frequently_forall_mem_iff_subset`).
+Banach space is needed.
+
+The sets `A i` are distinct (`TauCeti.BiorthogonalAt.injective_of_ae_eq`), so the finite sets of
+indices `{i | A i ⊆ S}`, for finite `S`, are always arbitrarily large. The truncations to them need
+not be contractive, since for given factors there may be no finite `S` that satisfies the centering
+condition above. If every factor is centered, then every finite `S` satisfies it, and arbitrarily
+large truncations are contractive.
 
 ## References
 

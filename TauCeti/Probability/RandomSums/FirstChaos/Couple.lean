@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -27,9 +26,9 @@ their values agree almost everywhere in the ambient space of `(X₀, X₁)`
 The inclusions of the two spans form a map into the Bochner couple
 (`TauCeti.CompatibleCouple.fstToSum_subtypeL_eq_sndToSum_inclusionL`) when the second span lies in
 the upper endpoint of that couple. This is a condition only for `p₁ = ∞`, and there it suffices that
-the functions `a₁ i` have σ-finite support (`TauCeti.firstChaos_le_bochnerUpperEndpoint`). For one
-family of coordinates at two exponents with a finite interpolated exponent this holds for every
-measure (`TauCeti.BiorthogonalAt.firstChaos_le_bochnerUpperEndpoint`).
+the functions `a₁ i` have σ-finite support (`TauCeti.firstChaos_le_bochnerUpperEndpoint`). For two
+families that agree almost everywhere and a finite interpolated exponent this holds for every
+measure (`TauCeti.firstChaos_le_bochnerUpperEndpoint_of_ae_eq`).
 
 When the two families have the same index type and agree almost everywhere, as they do for the
 classes of one family of functions at two exponents, a vector `w` of `X₀ ∩ X₁` gives the element
@@ -64,21 +63,20 @@ theorem firstChaos_le_bochnerUpperEndpoint {𝕜 X Ω ι : Type*} [NontriviallyN
       ((toSpanSingleton 𝕜 x).continuous.comp_aefinStronglyMeasurable (h hp i) (map_zero _)).congr
       (((toSpanSingleton 𝕜 x).coeFn_compLp (a i)).mono fun _ h ↦ h.symm)
 
-/-- Let one family of coordinates have biorthogonal tests at the exponents `p₀` and `p₁`. If
+/-- Let `a₀` and `a₁` be families in `L^{p₀}(μ)` and `L^{p₁}(μ)` that agree almost everywhere. If
 `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, then `p₀` or `p₁` is finite, and the closed span of
-the coefficient sums at the exponent `p₁` lies in the upper endpoint of the Bochner couple. The
-measure is arbitrary. -/
-theorem BiorthogonalAt.firstChaos_le_bochnerUpperEndpoint {𝕜 X Ω ι : Type*} [RCLike 𝕜]
+the coefficient sums `∑ i, a₁ i ⊗ x i` lies in the upper endpoint of the Bochner couple. The measure
+is arbitrary. -/
+theorem firstChaos_le_bochnerUpperEndpoint_of_ae_eq {𝕜 X Ω ι : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [MeasurableSpace Ω] {μ : Measure Ω} {p₀ p₁ p : ℝ≥0∞}
-    [Fact (1 ≤ p₁)] {a b₀ b₁ : ι → Ω → 𝕜} (h₀ : BiorthogonalAt a b₀ p₀ μ)
-    (h₁ : BiorthogonalAt a b₁ p₁ μ) {θ : ℝ}
+    [Fact (1 ≤ p₁)] {a₀ : ι → Lp 𝕜 p₀ μ} {a₁ : ι → Lp 𝕜 p₁ μ} (h₀₁ : ∀ i, a₀ i =ᵐ[μ] a₁ i) {θ : ℝ}
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
-    firstChaos h₁.coord X ≤ bochnerUpperEndpoint 𝕜 X p₁ μ := by
-  refine TauCeti.firstChaos_le_bochnerUpperEndpoint fun hp₁ i ↦ ?_
+    firstChaos a₁ X ≤ bochnerUpperEndpoint 𝕜 X p₁ μ := by
+  refine firstChaos_le_bochnerUpperEndpoint fun hp₁ i ↦ ?_
   have hp₀ : p₀ ≠ ∞ := by
     rintro rfl
     exact hp_top (by simpa [hp₁] using hp)
-  exact ((h₀.memLp_left i).aefinStronglyMeasurable hp₀).congr (h₁.memLp_left i).coeFn_toLp.symm
+  exact ((Lp.memLp (a₀ i)).aefinStronglyMeasurable hp₀).congr (h₀₁ i)
 
 namespace CompatibleCouple
 

@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Independence.FinsetProd
 
 /-!
 # Biorthogonal tests for independent coordinates
@@ -33,11 +33,12 @@ for which they lie in both `Lᵖ` and the conjugate space
 (`Pairwise.biorthogonalAt_self`). For coordinates with a common law these
 are moment conditions on the law alone (`Pairwise.biorthogonalAt_self_of_hasLaw`).
 
-Products of independent centered coordinates of modulus one, such as random signs or uniform complex
-phases, over distinct finite sets `A i` of indices are also their own tests, at every exponent
-(`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`). All finite sets of random signs give the
-Walsh functions. These products need not be pairwise independent, and here the coordinates are
-assumed jointly independent.
+Under the same moment conditions, products of independent coordinates over distinct finite sets
+`A i` of indices are also their own tests
+(`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`). For coordinates of modulus one, such as
+random signs or uniform complex phases, this holds at every exponent, and all finite sets of random
+signs give the Walsh functions. These products need not be pairwise independent, and here the
+coordinates are assumed jointly independent.
 
 The first two constructions work over the real or complex field and for arbitrary index sets, and
 assume only pairwise independence of the coordinates. The structure `TauCeti.BiorthogonalAt`,
@@ -224,26 +225,30 @@ theorem _root_.Pairwise.biorthogonalAt_self_of_hasLaw {ν : Measure 𝕜}
     (fun i ↦ (ha i).memLp hq) (fun i ↦ (ha i).integral_eq.trans hmean)
     (fun i ↦ ((ha i).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hsecond)
 
-/-- Products of independent centered coordinates of modulus one over distinct finite sets of
-indices are biorthogonal to themselves at every exponent. -/
+/-- Products of independent centered coordinates of second absolute moment one over distinct finite
+sets of indices are biorthogonal to themselves at every exponent `p` for which the coordinates lie
+in `Lᵖ` and in the conjugate space. The coordinates may have different laws. -/
 theorem _root_.ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd {κ : Type*}
-    {z : κ → Ω → 𝕜} {A : ι → Finset κ} (hi : iIndepFun z μ)
-    (hz : ∀ q, AEMeasurable (z q) μ) (hnorm₁ : ∀ q, ∀ᵐ ω ∂μ, ‖z q ω‖ = 1)
-    (h0 : ∀ q, ∫ ω, z q ω ∂μ = 0) (hA : Function.Injective A) (p : ℝ≥0∞) :
+    {z : κ → Ω → 𝕜} {A : ι → Finset κ} (hi : iIndepFun z μ) (hp : ∀ q, MemLp (z q) p μ)
+    (hq : ∀ q, MemLp (z q) p.conjExponent μ) (hmean : ∀ q, ∫ ω, z q ω ∂μ = 0)
+    (hsecond : ∀ q, ∫ ω, ‖z q ω‖ ^ 2 ∂μ = 1) (hA : Function.Injective A) :
     BiorthogonalAt (fun i ω ↦ ∏ q ∈ A i, z q ω) (fun i ω ↦ ∏ q ∈ A i, z q ω) p μ := by
   classical
-  have := hi.isProbabilityMeasure
-  have hnorm (i : ι) : ∀ᵐ ω ∂μ, ‖∏ q ∈ A i, z q ω‖ = 1 := by
-    filter_upwards [(A i).eventually_all.2 fun q _ ↦ hnorm₁ q] with ω hω
-    rw [norm_prod, Finset.prod_eq_one hω]
-  have hmem (i : ι) (r : ℝ≥0∞) : MemLp (fun ω ↦ ∏ q ∈ A i, z q ω) r μ :=
-    (memLp_top_of_bound (Finset.aemeasurable_fun_prod _ fun q _ ↦ hz q).aestronglyMeasurable 1
-      ((hnorm i).mono fun _ h ↦ h.le)).mono_exponent le_top
-  refine ⟨fun i ↦ hmem i p, fun i ↦ hmem i _, fun i ↦ ?_, fun i j hij ↦ ?_⟩
-  · have h : (fun ω ↦ (∏ q ∈ A i, z q ω) * conj (∏ q ∈ A i, z q ω)) =ᵐ[μ] fun _ ↦ 1 :=
-      (hnorm i).mono fun ω hω ↦ by simp only [RCLike.mul_conj, hω]; simp
-    rw [integral_congr_ae h]
-    simp
+  have hz (q : κ) : AEMeasurable (z q) μ := (hp q).aestronglyMeasurable.aemeasurable
+  refine ⟨fun i ↦ hi.memLp_finsetProd _ fun q _ ↦ hp q,
+    fun i ↦ hi.memLp_finsetProd _ fun q _ ↦ hq q, fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · -- The integrand is the product of the independent variables `‖z q‖ ^ 2`.
+    have hsq : iIndepFun (fun (q : A i) ω ↦ ‖z q ω‖ ^ 2) μ :=
+      (hi.precomp Subtype.val_injective).comp (fun _ c ↦ ‖c‖ ^ 2) fun _ ↦ by fun_prop
+    have h := hsq.integral_fun_prod_eq_prod_integral fun q ↦
+      ((hz q).norm.pow_const 2).aestronglyMeasurable
+    have hprod (ω : Ω) : (∏ q ∈ A i, z q ω) * conj (∏ q ∈ A i, z q ω) =
+        ((∏ q : A i, ‖z q ω‖ ^ 2 : ℝ) : 𝕜) := by
+      rw [RCLike.mul_conj, norm_prod, ← Finset.prod_coe_sort (A i), ← RCLike.ofReal_pow,
+        Finset.prod_pow]
+    simp only [hprod]
+    rw [integral_ofReal, h]
+    simp [hsecond]
   · -- Some coordinate is a factor of only one of the two products, and it is centered.
     let e : A i ⊕ A j → κ := Sum.elim (↑) (↑)
     let g : A i ⊕ A j → 𝕜 → 𝕜 := Sum.elim (fun _ ↦ id) fun _ ↦ conj
@@ -261,7 +266,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd {κ : Type*
       by_contra! h
       exact hij (hA (Finset.ext h))
     by_cases hqi : q ∈ A i
-    · refine hi.integral_fun_prod_comp_eq_zero hz hg (t := .inl ⟨q, hqi⟩) ?_ (h0 q)
+    · refine hi.integral_fun_prod_comp_eq_zero hz hg (t := .inl ⟨q, hqi⟩) ?_ (hmean q)
       rintro (s | s) hs
       · exact congrArg _ (Subtype.ext hs)
       · have hs' : (s : κ) = q := hs
@@ -272,7 +277,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd {κ : Type*
         · have hs' : (s : κ) = q := hs
           exact absurd (hs' ▸ s.property) hqi
         · exact congrArg _ (Subtype.ext hs)
-      · exact integral_conj.trans ((congrArg conj (h0 q)).trans (map_zero _))
+      · exact integral_conj.trans ((congrArg conj (hmean q)).trans (map_zero _))
 
 end SelfBiorthogonal
 

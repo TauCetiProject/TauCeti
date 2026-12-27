@@ -264,9 +264,14 @@ theorem IsUnitLaw.biorthogonalAt_finsetProd {κ : Type*} {z : κ → Ω → 𝕜
     (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ)
     (hA : Function.Injective A) (p : ℝ≥0∞) :
     TauCeti.BiorthogonalAt (fun i ω ↦ ∏ q ∈ A i, z q ω) (fun i ω ↦ ∏ q ∈ A i, z q ω) p μ :=
-  hi.biorthogonalAt_finsetProd (fun q ↦ (hz q).aemeasurable)
-    (fun q ↦ ((hz q).ae_iff (by fun_prop)).2 hν.ae_norm_eq_one)
-    (fun q ↦ (hz q).integral_eq.trans hν.integral_id) hA p
+  have := hi.isProbabilityMeasure
+  have hmem (r : ℝ≥0∞) (q : κ) : MemLp (z q) r μ :=
+    ((hz q).memLp hν.memLp_id_top).mono_exponent le_top
+  have hsecond (q : κ) : ∫ ω, ‖z q ω‖ ^ 2 ∂μ = 1 :=
+    have := (hz q).isProbabilityMeasure_iff.1 this
+    ((hz q).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hν.integral_norm_sq
+  hi.biorthogonalAt_finsetProd (hmem p) (hmem _)
+    (fun q ↦ (hz q).integral_eq.trans hν.integral_id) hsecond hA
 
 /-- The products of one coordinate from each of finitely many families are biorthogonal to
 themselves at every exponent, when all coordinates are independent with a common unit law. -/

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Star
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # Finite biorthogonal projections on Bochner spaces
@@ -115,7 +115,7 @@ theorem finiteBiorthogonalProjection_toSpanSingleton_compLp
   have hm (i : ι) :
       (∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a j)) ω ∂μ) =
         if j = i then x else 0 := by
-    rw [integral_smul_toSpanSingleton_compLp, hab]
+    rw [Lp.integral_smul_toSpanSingleton_compLp, hab]
     split_ifs <;> simp
   simp_rw [hm]
   rw [Finset.sum_eq_single j]

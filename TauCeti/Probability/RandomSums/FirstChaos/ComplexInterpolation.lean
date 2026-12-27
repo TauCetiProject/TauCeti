@@ -10,9 +10,10 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
+import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Data.Fintype.Pi
-import TauCeti.Order.Filter.AtTopBot.Finset
 import TauCeti.Probability.RandomSums.FirstChaos.Product
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
 /-!
 # Complex interpolation of closed spans of coefficient sums
@@ -28,9 +29,10 @@ The interpolated inclusion of the closed spans into the Bochner spaces, followed
 identification `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ = Lᵖ([X₀, X₁]_θ)`, is an injective contraction
 `TauCeti.CompatibleCouple.firstChaosComplexMethodToLp` that keeps the underlying function. It is
 defined for two arbitrary families of coordinates, provided that the span in `L^{p₁}(μ; X₁)` lies in
-the upper endpoint of the Bochner couple; see `TauCeti.firstChaos_le_bochnerUpperEndpoint`. Now
-suppose that `a` has biorthogonal tests at both exponents, so that this condition holds for every
-measure.
+the upper endpoint of the Bochner couple; see `TauCeti.firstChaos_le_bochnerUpperEndpoint`. This
+holds for every measure when the two families agree almost everywhere
+(`TauCeti.firstChaos_le_bochnerUpperEndpoint_of_ae_eq`). Now suppose that one family of tests is
+biorthogonal to `a` at both exponents `p₀` and `p₁`.
 
 * If arbitrarily large finite truncations are bounded on the two closed spans, then the values of
   this contraction lie in the closed span in `Lᵖ(μ; [X₀, X₁]_θ)`
@@ -124,15 +126,15 @@ end Inclusion
 section Matching
 
 variable {a₀ : ι → Lp ℂ p₀ μ} {a₁ : ι → Lp ℂ p₁ μ} {a : ι → Lp ℂ p μ}
-  (h₀₁ : ∀ i, a₀ i =ᵐ[μ] a₁ i) (ha : ∀ i, a i =ᵐ[μ] a₀ i)
-  (hS : firstChaos a₁ X₁ ≤ bochnerUpperEndpoint ℂ X₁ p₁ μ) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+  (h₀₁ : ∀ i, a₀ i =ᵐ[μ] a₁ i) (ha : ∀ i, a i =ᵐ[μ] a₀ i) (hθ : θ ∈ Ioo (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
 
 include ha in
 /-- The canonical map sends `a i ⊗ w`, for `w ∈ X₀ ∩ X₁`, to `a i ⊗ w` with `w` regarded as an
 element of `[X₀, X₁]_θ`. -/
 theorem firstChaosComplexMethodToLp_ofInter_chaosTermInter (i : ι) (w : C.inter) :
-    C.firstChaosComplexMethodToLp a₀ a₁ hS hθ hp hp_top
+    C.firstChaosComplexMethodToLp a₀ a₁
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq h₀₁ hp hp_top) hθ hp hp_top
         (ComplexMethodSpace.ofInter θ (C.chaosTermInter h₀₁ i w)) =
       (toSpanSingleton ℂ (ComplexMethodSpace.ofInter θ w)).compLp (a i) := by
   have hθ' := Ioo_subset_Icc_self hθ
@@ -166,10 +168,11 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos {M₀ M₁ : ℝ}
       ∀ g : firstChaos h₁.coord X₁, ‖h₁.truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ M₁ * ‖g‖)
     (u : (C.firstChaosCouple h₀.coord h₁.coord).ComplexMethodSpace θ) :
     C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top u ∈
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top)
+        hθ hp hp_top u ∈
       firstChaos a (C.ComplexMethodSpace θ) := by
   set T := C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-    (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top
+    (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top) hθ hp hp_top
   have hcl := (isClosed_firstChaos (E := C.ComplexMethodSpace θ) a).preimage T.continuous
   refine hcl.closure_subset_iff.2 ?_ ((ComplexMethodSpace.denseRange_ofInter θ).dense_image
     (ComplexMethodSpace.ofInter θ).continuous (C.dense_iSup_range_chaosTermInter h₀ h₁ hM) u)
@@ -181,7 +184,7 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos {M₀ M₁ : ℝ}
     rintro _ ⟨w, rfl⟩
     rw [Submodule.mem_comap]
     exact (C.firstChaosComplexMethodToLp_ofInter_chaosTermInter (h₀.coord_ae_eq_coord h₁) ha
-      _ hθ hp hp_top i w).symm ▸ compLp_toSpanSingleton_mem_firstChaos a i _
+      hθ hp hp_top i w).symm ▸ compLp_toSpanSingleton_mem_firstChaos a i _
   exact hle hx
 
 variable {K₀ K₁ : ℝ}
@@ -205,10 +208,12 @@ theorem norm_le_rpow_mul_rpow_mul_norm_firstChaosComplexMethodToLp
     (u : (C.firstChaosCouple h₀.coord h₁.coord).ComplexMethodSpace θ) :
     ‖u‖ ≤ K₀ ^ (1 - θ) * K₁ ^ θ *
       ‖C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top u‖ := by
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top)
+        hθ hp hp_top u‖ := by
   set T := C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-    (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top
-  have hS := h₀.firstChaos_le_bochnerUpperEndpoint (X := X₁) h₁ hp hp_top
+    (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top) hθ hp hp_top
+  have hS := firstChaos_le_bochnerUpperEndpoint_of_ae_eq (X := X₁) (h₀.coord_ae_eq_coord h₁) hp
+    hp_top
   have hθ' := Ioo_subset_Icc_self hθ
   have hcl : IsClosed {u | ‖u‖ ≤ K₀ ^ (1 - θ) * K₁ ^ θ * ‖T u‖} :=
     isClosed_le continuous_norm (continuous_const.mul T.continuous.norm)
@@ -248,10 +253,11 @@ include ha hK in
 `∑ i, a i ⊗ x i` with `x i ∈ [X₀, X₁]_θ`. -/
 theorem range_firstChaosComplexMethodToLp :
     (C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top).range =
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top)
+        hθ hp hp_top).range =
       firstChaos a (C.ComplexMethodSpace θ) := by
   set T := C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-    (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top
+    (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top) hθ hp hp_top
   have hR : IsClosed (T.range : Set (Lp (C.ComplexMethodSpace θ) p μ)) := by
     obtain ⟨t, ht₀, ht₁⟩ := hK.exists
     have hK₀ := (norm_nonneg (h₀.truncation X₀ t)).trans ht₀
@@ -267,7 +273,7 @@ theorem range_firstChaosComplexMethodToLp :
   · exact hR
   · refine (ComplexMethodSpace.denseRange_ofInter θ).induction_on
       (p := fun y ↦ (toSpanSingleton ℂ y).compLp (a i) ∈ T.range) y ?_ fun w ↦
-      ⟨_, C.firstChaosComplexMethodToLp_ofInter_chaosTermInter (h₀.coord_ae_eq_coord h₁) ha _
+      ⟨_, C.firstChaosComplexMethodToLp_ofInter_chaosTermInter (h₀.coord_ae_eq_coord h₁) ha
         hθ hp hp_top i w⟩
     simpa only [Set.preimage, Function.comp_apply, coe_chaosTerm, SetLike.mem_coe] using
       hR.preimage (continuous_subtypeVal.comp (chaosTerm a i).continuous)
@@ -280,22 +286,17 @@ most one (`norm_firstChaosComplexMethodEquiv_le`), and its inverse has norm at m
 def firstChaosComplexMethodEquiv :
     (C.firstChaosCouple h₀.coord h₁.coord).ComplexMethodSpace θ ≃L[ℂ]
       firstChaos a (C.ComplexMethodSpace θ) :=
-  .ofBijective ((C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top).codRestrict _
-      (C.firstChaosComplexMethodToLp_mem_firstChaos h₀ h₁ ha hθ hp hp_top
-        (frequently_norm_truncation_le h₀ h₁ hK)))
-    (LinearMap.ker_eq_bot.2 fun _ _ h ↦ C.firstChaosComplexMethodToLp_injective _ hθ hp hp_top
-      (congrArg Subtype.val h))
-    (LinearMap.range_eq_top.2 fun f ↦ by
-      obtain ⟨u, hu⟩ := (C.range_firstChaosComplexMethodToLp h₀ h₁ ha hθ hp hp_top hK).ge f.property
-      exact ⟨u, Subtype.ext hu⟩)
+  have hR := C.range_firstChaosComplexMethodToLp h₀ h₁ ha hθ hp hp_top hK
+  (equivRange (C.firstChaosComplexMethodToLp_injective _ hθ hp hp_top)
+    (isClosed_range_of_range_eq hR)).trans (.ofEq _ _ hR)
 
 @[simp]
 theorem coe_firstChaosComplexMethodEquiv
     (u : (C.firstChaosCouple h₀.coord h₁.coord).ComplexMethodSpace θ) :
     (C.firstChaosComplexMethodEquiv h₀ h₁ ha hθ hp hp_top hK u : Lp (C.ComplexMethodSpace θ) p μ) =
       C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top u :=
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top)
+        hθ hp hp_top u :=
   (rfl)
 
 /-- The equivalence does not increase norms. -/
@@ -320,11 +321,11 @@ section Product
 
 variable {κ : Type*} {z : κ → Ω → ℂ} {A : ι → Finset κ} {α β : ι → Ω → ℂ}
 
-/-- Let the coordinates `α i` have biorthogonal tests at both exponents, and let them be products of
-independent integrable centered random variables over finite sets `A i` of indices. Then the
-canonical map takes its values in the closed span of the coefficient sums `∑ i, a i ⊗ x i` with
-`x i ∈ [X₀, X₁]_θ`. The endpoints `X₀` and `X₁` are arbitrary Banach spaces; no geometric assumption
-on them is needed. -/
+/-- Let the coordinates `α i` have common biorthogonal tests `β i` at both exponents, and let them
+be products of independent integrable centered random variables over finite sets `A i` of indices.
+Then the canonical map takes its values in the closed span of the coefficient sums `∑ i, a i ⊗ x i`
+with `x i ∈ [X₀, X₁]_θ`. The endpoints `X₀` and `X₁` are arbitrary Banach spaces; no geometric
+assumption on them is needed. -/
 theorem firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd
     (h₀ : BiorthogonalAt α β p₀ μ) (h₁ : BiorthogonalAt α β p₁ μ)
     (hi : ProbabilityTheory.iIndepFun z μ) (hz : ∀ i, ∀ q ∈ A i, Integrable (z q) μ)
@@ -333,10 +334,16 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
     (u : (C.firstChaosCouple h₀.coord h₁.coord).ComplexMethodSpace θ) :
     C.firstChaosComplexMethodToLp h₀.coord h₁.coord
-        (h₀.firstChaos_le_bochnerUpperEndpoint h₁ hp hp_top) hθ hp hp_top u ∈
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq (h₀.coord_ae_eq_coord h₁) hp hp_top)
+        hθ hp hp_top u ∈
       firstChaos a (C.ComplexMethodSpace θ) := by
+  -- The sets `A i` are distinct, so the finite sets `{i | A i ⊆ S}` are arbitrarily large.
+  have hA := h₀.injective_of_ae_eq (F := fun s ω ↦ ∏ q ∈ s, z q ω) hα
+  have hcof : ∃ᶠ t : Finset ι in atTop, ∃ S : Finset κ, ∀ i, i ∈ t ↔ A i ⊆ S :=
+    ((tendsto_finset_preimage_atTop_atTop hA).comp tendsto_finset_powerset_atTop_atTop).frequently
+      (.of_forall fun S ↦ ⟨S, fun i ↦ by simp⟩)
   refine C.firstChaosComplexMethodToLp_mem_firstChaos (M₀ := 1) (M₁ := 1) h₀ h₁ ha hθ hp hp_top
-    ((h₀.injective_of_ae_eq_finsetProd hα).frequently_forall_mem_iff_subset.mono ?_) u
+    (hcof.mono ?_) u
   rintro t ⟨S, hS⟩
   have h0S (i : ι) (hi : ¬A i ⊆ S) : ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0 := by
     obtain ⟨q, hq, hqS⟩ := Finset.not_subset.1 hi
@@ -358,8 +365,8 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos_of_isUnitLaw [Fintype κ] {z 
     (u : (C.firstChaosCouple (hν.biorthogonalAt_prod_apply hi hz p₀).coord
       (hν.biorthogonalAt_prod_apply hi hz p₁).coord).ComplexMethodSpace θ) :
     C.firstChaosComplexMethodToLp _ _
-        ((hν.biorthogonalAt_prod_apply hi hz p₀).firstChaos_le_bochnerUpperEndpoint _ hp hp_top)
-        hθ hp hp_top u ∈
+        (firstChaos_le_bochnerUpperEndpoint_of_ae_eq ((hν.biorthogonalAt_prod_apply hi hz
+          p₀).coord_ae_eq_coord (hν.biorthogonalAt_prod_apply hi hz p₁)) hp hp_top) hθ hp hp_top u ∈
       firstChaos (hν.biorthogonalAt_prod_apply hi hz p).coord (C.ComplexMethodSpace θ) := by
   have := hi.isProbabilityMeasure
   have hmean (q : κ × ι) : ∫ ω, z q ω ∂μ = 0 := (hz q).integral_eq.trans hν.integral_id
