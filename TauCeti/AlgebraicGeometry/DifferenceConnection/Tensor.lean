@@ -120,11 +120,6 @@ def tensorFrobeniusIso :
 
 variable {E F}
 
-instance : (forgetBundle σ).Monoidal := by
-  -- Forgetting the bundle's connection is the projection from the invertible inserter.
-  exact inferInstanceAs (Inserter.IsoInserter.forget (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)).Monoidal
-
 variable (σ) in
 /-- The generic fiber of the unit connection has the standard semilinear action. -/
 def unitFrobeniusIso :
@@ -479,24 +474,6 @@ theorem toWithRationalHom_map_rightUnitor_inv (E : RationalDifferenceConnection 
   erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_rightUnitor_inv]
   exact congrArg (genericFiber X).map (rightUnitor_inv_hom_hom E)
 
-@[simp] theorem forgetBundle_μ (E F : RationalDifferenceConnection σ) :
-    μ (forgetBundle σ) E F = 𝟙 (E.bundle ⊗ F.bundle) :=
-  Inserter.IsoInserter.forget_μ E F
-
-@[simp] theorem forgetBundle_δ (E F : RationalDifferenceConnection σ) :
-    δ (forgetBundle σ) E F = 𝟙 (E.bundle ⊗ F.bundle) :=
-  Inserter.IsoInserter.forget_δ E F
-
-@[simp] theorem forgetBundle_ε :
-    ε (forgetBundle σ) = 𝟙 (𝟙_ _) :=
-  Inserter.IsoInserter.forget_ε (L := genericFiber X)
-    (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-
-@[simp] theorem forgetBundle_η :
-    η (forgetBundle σ) = 𝟙 (𝟙_ _) :=
-  Inserter.IsoInserter.forget_η (L := genericFiber X)
-    (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-
 open WithRationalHom in
 /-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
@@ -512,11 +489,11 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
   exact (Functor.CoreMonoidal.ofFaithful i (Iso.refl _) (fun _ _ ↦ Iso.refl _) (by
     -- Unfold the common underlying module of the two unit objects.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, underlying_ε, comp_ε,
-      forgetBundle_ε, CategoryTheory.Functor.map_id, Category.comp_id]) (by
+      Inserter.IsoInserter.forget_ε, CategoryTheory.Functor.map_id, Category.comp_id]) (by
     intro E F
     -- The comparisons identify the generic fibers of the same bundle tensor product.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, id_tensorHom_id,
-      Category.id_comp, underlying_μ, comp_μ, forgetBundle_μ,
+      Category.id_comp, underlying_μ, comp_μ, Inserter.IsoInserter.forget_μ,
       CategoryTheory.Functor.map_id, Category.comp_id]
     rfl)).toMonoidal
 
