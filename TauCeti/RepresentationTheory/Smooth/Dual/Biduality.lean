@@ -27,6 +27,13 @@ dual of an admissible representation is admissible (`Representation.IsAdmissible
 smooth representation on a projective module is admissible exactly when its smooth dual is
 (`Representation.isAdmissible_smoothDual_iff`).
 
+Over any commutative ring, when these subgroups form a neighbourhood basis, evaluation into the
+smooth bidual is bijective exactly when the fixed module `Vᵁ` is reflexive for each compact open
+subgroup `U` of invertible pro-order
+(`Representation.smoothDualEval_bijective_iff_forall_isReflexive`). On the fixed vectors of one such
+`U`, bijectivity is the reflexivity of `Vᵁ`
+(`Representation.smoothDualEval_invariantsMap_bijective_iff`).
+
 ## References
 
 * J. Bernstein, *Representations of p-adic groups*, Chapter I, §2.2, Propositions 6–7.
@@ -93,16 +100,44 @@ theorem smoothBidualInvariantsEquiv_eval (v : invariants (ρ.comp U.toSubgroup.s
   ext l
   simp
 
+include hU in
+/-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
+coefficient ring, smooth bidual evaluation is bijective on the `U`-fixed vectors exactly when the
+fixed module is reflexive. -/
+theorem smoothDualEval_invariantsMap_bijective_iff :
+    Function.Bijective ((ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)) ↔
+      Module.IsReflexive A (invariants (ρ.comp U.toSubgroup.subtype)) := by
+  have he : ⇑(ρ.smoothBidualInvariantsEquiv U hU) ∘
+      ⇑(ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap = Dual.eval A _ :=
+    funext (ρ.smoothBidualInvariantsEquiv_eval U hU)
+  rw [← EquivLike.comp_bijective _ (ρ.smoothBidualInvariantsEquiv U hU), he]
+  exact ⟨fun h ↦ ⟨h⟩, fun _ ↦ bijective_dual_eval A _⟩
+
 end Invariants
+
+/-- Smooth bidual evaluation is injective if it is injective on the fixed vectors of every compact
+open subgroup of invertible pro-order, and these subgroups form a neighbourhood basis of `1`. -/
+private theorem smoothDualEval_injective_of_forall (hG : TauCeti.HasCofinalUnitProOrder A G)
+    (h : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → TauCeti.HasUnitProOrder A U →
+      Function.Injective ((ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+        (W := ρ.smoothDual.dual.smoothVectors.toSubmodule))) :
+    Function.Injective ρ.smoothDualEval := by
+  refine (injective_iff_map_eq_zero ρ.smoothDualEval.toLinearMap).2 fun v hv ↦ ?_
+  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
+    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
+  let w : invariants (ρ.comp U.toSubgroup.subtype) := ⟨v, mem_invariants_comp_subtype_iff.mpr hfix⟩
+  have hz : (ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule) w = 0 := by
+    apply Subtype.ext
+    simpa [w] using hv
+  exact congrArg Subtype.val (h U hUc hU (hz.trans (map_zero _).symm))
 
 /-- The smooth dual of a smooth representation on a projective module separates points if
 compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
 theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     Function.Injective ρ.smoothDualEval := by
-  apply (injective_iff_map_eq_zero ρ.smoothDualEval.toLinearMap).2
-  intro v hv
-  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
+  refine ρ.smoothDualEval_injective_of_forall hG fun U hUc hU v w hvw ↦ ?_
   let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
   let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
   have : IsSmooth σ := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
@@ -110,14 +145,36 @@ theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofina
   have : Module.Projective A σ.invariants :=
     Module.Projective.of_split σ.invariants.subtype hp.codRestrict
       (LinearMap.ext hp.codRestrict_apply_cod)
-  let w : σ.invariants := ⟨v, mem_invariants_comp_subtype_iff.mpr hfix⟩
-  have hz : (ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
-      (W := ρ.smoothDual.dual.smoothVectors.toSubmodule) w = 0 := by
-    apply Subtype.ext
-    simpa [w] using hv
-  have h := ρ.smoothBidualInvariantsEquiv_eval U hU w
-  rw [hz, map_zero, ← (Dual.eval A _).map_zero] at h
-  exact congrArg Subtype.val (eval_apply_injective A h.symm)
+  apply eval_apply_injective A
+  simp only [← ρ.smoothBidualInvariantsEquiv_eval U hU, hvw]
+
+/-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
+evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order
+is reflexive, provided these subgroups form a neighbourhood basis of `1`. -/
+theorem smoothDualEval_bijective_iff_forall_isReflexive
+    (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    Function.Bijective ρ.smoothDualEval ↔
+      ∀ U : OpenSubgroup G, IsCompact (U : Set G) → TauCeti.HasUnitProOrder A U →
+        Module.IsReflexive A (invariants (ρ.comp U.toSubgroup.subtype)) := by
+  constructor
+  · intro h U hUc hU
+    let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+    have : IsSmooth (ρ.comp U.toSubgroup.subtype) := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
+    refine (ρ.smoothDualEval_invariantsMap_bijective_iff U hU).1
+      ⟨fun v w hvw ↦ Subtype.ext (h.1 ?_), IntertwiningMap.invariantsMap_surjective hU _ ?_⟩
+    · simpa using congrArg Subtype.val hvw
+    · simpa using h.2
+  · intro h
+    have hb : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → TauCeti.HasUnitProOrder A U →
+        Function.Bijective ((ρ.smoothDualEval.res U.toSubgroup.subtype).invariantsMap
+          (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)) := fun U hUc hU ↦
+      let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+      (ρ.smoothDualEval_invariantsMap_bijective_iff U hU).2 (h U hUc hU)
+    refine ⟨ρ.smoothDualEval_injective_of_forall hG fun U hUc hU ↦ (hb U hUc hU).1, fun l ↦ ?_⟩
+    obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
+      ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual.smoothDual) l).mem_nhds (Subgroup.one_mem _))
+    obtain ⟨v, hv⟩ := (hb U hUc hU).2 ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
+    exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
 
 section Field
 
@@ -145,23 +202,16 @@ exactly when it is admissible, provided the compact open subgroups of invertible
 form a neighbourhood basis. -/
 theorem smoothDualEval_bijective_iff_isAdmissible (hG : TauCeti.HasCofinalUnitProOrder k G) :
     Function.Bijective ρ.smoothDualEval ↔ IsAdmissible ρ := by
+  rw [ρ.smoothDualEval_bijective_iff_forall_isReflexive hG]
   constructor
   · intro h
     apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
     rintro U ⟨hUc, hU⟩
-    let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-    apply (ρ.smoothDualEval_invariantsMap_surjective_iff U hU).1
-    have : IsSmooth (ρ.comp U.toSubgroup.subtype) := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
-    apply IntertwiningMap.invariantsMap_surjective hU
-    simpa using h.2
-  · intro h
-    refine ⟨ρ.smoothDualEval_injective hG, fun l ↦ ?_⟩
-    obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
-      ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual.smoothDual) l).mem_nhds (Subgroup.one_mem _))
-    let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-    have hs := (ρ.smoothDualEval_invariantsMap_surjective_iff U hU).2 (h.finite_invariants U hUc)
-    obtain ⟨v, hv⟩ := hs ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
-    exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
+    have := h U hUc hU
+    infer_instance
+  · intro h U hUc _
+    have := h.finite_invariants U hUc
+    infer_instance
 
 end Field
 
