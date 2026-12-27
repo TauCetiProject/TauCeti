@@ -52,6 +52,9 @@ eigenvalues. At `∞`, where the allowed frequencies are the integers, the refle
 exchanges the coefficients of index `n` and `-n`, and the coefficients of `z ↦ f (d z)` are
 `√d a(n / d)` for `d ∣ n`, and `0` otherwise.
 
+By the expansion at `∞`, a Maass form is determined by its coefficients and its constant term there,
+and a Maass cusp form by its coefficients.
+
 ## Main definitions
 
 * `TauCeti.MaassForms.fourierCoefficientAt N σ f ν`: the Fourier coefficient at the cusp `σ ∞`.
@@ -76,6 +79,10 @@ exchanges the coefficients of index `n` and `-n`, and the coefficients of `z ↦
   coefficients and their limit formula at `∞`.
 * `TauCeti.MaassForms.IsMaassForm.hasSum_fourierCoefficient`,
   `TauCeti.MaassForms.IsMaassCuspForm.hasSum_fourierCoefficient`: the expansion at `∞`.
+* `TauCeti.MaassForms.IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq`: the coefficients
+  and the constant term at `∞` determine a Maass form.
+* `TauCeti.MaassForms.IsMaassCuspForm.eq_of_fourierCoefficient_eq`,
+  `TauCeti.MaassForms.injOn_fourierCoefficient`: the coefficients at `∞` determine a cusp form.
 * `TauCeti.MaassForms.IsAutomorphic.fourierCoefficient_reflection`,
   `TauCeti.MaassForms.IsMaassForm.fourierCoefficient_comp_scaleGL_smul`: the coefficients of the
   reflection and of a dilate.
@@ -346,8 +353,7 @@ theorem IsMaassCuspForm.hasSum_fourierCoefficientAt [NeZero N] (hf : IsMaassCusp
       positiveAxisBesselK (besselOrder lam) (2 * π * |ν + n| / cuspWidthGamma0 N σ * y) *
         cexp (2 * π * I * (ν + n) * x / cuspWidthGamma0 N σ)) (f (σ • pt x y)) :=
   hf.toIsMaassForm.hasSum_fourierCoefficientAt_of_constantTerm_eq_zero hν x hy fun hσ ↦
-    (isCuspidal_iff_constantTerm_eq_zero hf.isAutomorphic.apply_cuspGeneratorGamma0_smul).mp
-      hf.isCuspidal σ hσ y hy
+    hf.constantTerm_eq_zero hσ hy
 
 /-! ### The cusp `∞` -/
 
@@ -445,6 +451,36 @@ theorem IsMaassCuspForm.hasSum_fourierCoefficient [NeZero N] (hf : IsMaassCuspFo
       positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| * y) * cexp (2 * π * I * n * x))
       (f (pt x y)) := by
   simpa using hf.hasSum_fourierCoefficientAt (σ := 1) (ν := 0) (by simp) x hy
+
+/-! ### The coefficients determine the form -/
+
+/-- **A Maass form is determined by its Fourier coefficients and its constant term at `∞`**, among
+the Maass forms of the same eigenvalue, of any level and nebentypus. -/
+theorem IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq [NeZero N] {M : ℕ} [NeZero M]
+    {χ' : DirichletCharacter ℂ M} (hf : IsMaassForm N χ lam f) (hg : IsMaassForm M χ' lam g)
+    (h : fourierCoefficient f = fourierCoefficient g)
+    (h₀ : ∀ y : ℝ, 0 < y → constantTerm N 1 f y = constantTerm M 1 g y) : f = g := by
+  funext z
+  have hfz := hf.hasSum_fourierCoefficient z.re z.im_pos
+  have hgz := hg.hasSum_fourierCoefficient z.re z.im_pos
+  rw [← h, ← h₀ z.im z.im_pos] at hgz
+  simpa using hfz.unique hgz
+
+/-- **A Maass cusp form is determined by its Fourier coefficients at `∞`**, among the Maass cusp
+forms of the same eigenvalue, of any level and nebentypus. -/
+theorem IsMaassCuspForm.eq_of_fourierCoefficient_eq [NeZero N] {M : ℕ} [NeZero M]
+    {χ' : DirichletCharacter ℂ M} (hf : IsMaassCuspForm N χ lam f) (hg : IsMaassCuspForm M χ' lam g)
+    (h : fourierCoefficient f = fourierCoefficient g) : f = g :=
+  hf.toIsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq hg.toIsMaassForm h fun y hy ↦ by
+    rw [hf.constantTerm_eq_zero (isRegularCusp_one_right χ) hy,
+      hg.constantTerm_eq_zero (isRegularCusp_one_right χ') hy]
+
+variable (N χ lam) in
+/-- **The Fourier coefficients at `∞` are injective on `S(N, χ, λ)`.** -/
+theorem injOn_fourierCoefficient [NeZero N] :
+    InjOn fourierCoefficient (maassCuspSpace N χ lam : Set (ℍ → ℂ)) :=
+  fun _ hf _ hg h ↦ (mem_maassCuspSpace.mp hf).eq_of_fourierCoefficient_eq
+    (mem_maassCuspSpace.mp hg) h
 
 /-! ### Reflection and dilation -/
 

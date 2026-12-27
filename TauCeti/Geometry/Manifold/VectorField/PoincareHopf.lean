@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Geometry.Manifold.Morse.CWModel
-public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
+public import TauCeti.Geometry.Manifold.VectorField.Zero.Index
 import TauCeti.Geometry.Manifold.FixedPointIndex.EulerCharacteristic
 import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.VectorField.FixedPointIndex

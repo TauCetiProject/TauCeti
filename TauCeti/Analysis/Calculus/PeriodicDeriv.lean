@@ -81,6 +81,9 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   coordinate has a Fréchet derivative of period `c` in it.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
+* `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `E × ℝ` of period
+  `c` in the second coordinate, converging uniformly on one period to a continuous family of
+  linear maps, is eventually bounded.
 * `TauCeti.hasDerivAt_of_periodic_of_hasDerivWithinAt`: a periodic function solving `x' = Y` for a
   periodic `Y` within a single closed period interval `[a, a + T]` solves it everywhere.
 -/
@@ -352,6 +355,25 @@ theorem exists_mem_Ico_fderiv_comp_add_right_eq {E F : Type*} [NormedAddCommGrou
   refine ⟨t, ht, ?_⟩
   rw [fderiv_comp_add_right, Prod.mk_add_mk, zero_add, add_zero]
   exact heq.symm
+
+/-- **A derivative converging uniformly on one period is bounded.** If a map `f` on `E × ℝ` of
+period `c > 0` in the second coordinate has derivative within `g s` of `A t` at `(s, t)`, for
+`t ∈ [0, c]`, where `A` is continuous on `[0, c]` and `g s → 0` along `l`, then its derivative is
+eventually bounded along `l`, uniformly for all `t ∈ ℝ`. -/
+theorem exists_eventually_forall_norm_fderiv_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E × ℝ → F} {c : ℝ}
+    (hc : 0 < c) (hf : ∀ x t, f (x, t + c) = f (x, t)) {A : ℝ → E × ℝ →L[ℝ] F}
+    (hA : ContinuousOn A (Set.Icc 0 c)) {g : E → ℝ} {l : Filter E}
+    (hg : Filter.Tendsto g l (nhds 0))
+    (h : ∀ᶠ s in l, ∀ t ∈ Set.Icc 0 c, ‖fderiv ℝ f (s, t) - A t‖ ≤ g s) :
+    ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ f (s, t)‖ ≤ C := by
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hA
+  refine ⟨1 + D, (h.and (hg.eventually (ge_mem_nhds one_pos))).mono fun s hs t ↦ ?_⟩
+  have hper : Function.Periodic (fun t ↦ fderiv ℝ f (s, t)) c := fderiv_add_snd_of_periodic_snd hf s
+  obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ hc t
+  have ht'c : t' ∈ Set.Icc 0 c := Set.Ico_subset_Icc_self ht'
+  rw [heq]
+  exact (norm_le_norm_sub_add _ (A t')).trans (add_le_add ((hs.1 _ ht'c).trans hs.2) (hD _ ht'c))
 
 open Set in
 /-- **Periodic solutions of a differential equation on one period.** Let `x` and `Y` be
