@@ -7,11 +7,14 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 import TauCeti.Algebra.Module.Torsion.ScalarAction
+import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.HalfAlgebra.Rename
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ExtremalMonomial
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
@@ -39,9 +42,11 @@ The left ideal is the annihilator of the highest vector `u_λ` of `V(λ)`, for t
 datum with simple roots `i` and `j` (`negativeHalf_smul_highestVector_eq_zero_iff`), so the two
 monomials have to be compared on `u_λ`.
 
-* Both send `u_λ` to a nonzero vector of the extremal weight space `V(λ)_(w₀λ)`, which is a line, so
-  the two vectors are proportional. This rests on the twist of `V(λ)` by the braid operators
-  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist`).
+* Both send `u_λ` to a nonzero vector of the extremal weight space `V(λ)_(w₀λ)`
+  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector`). This space is a line,
+  by the twist of `V(λ)` by the braid operators
+  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist`), so the two
+  vectors are proportional.
 * The vectors for `λ + μ` are sent to the tensor products of those for `λ` and for `μ` by the map
   `V(λ + μ) → V(λ) ⊗ V(μ)`. So the identity for `λ` and for `μ` implies the one for `λ + μ`.
 * If `a = 0` or `b = 0`, the two monomials are equal, because the first or last letter of each has
@@ -93,6 +98,7 @@ variable (hq : IsGenericQuantumParameter q) {lam mu : X} (hlam : D.IsDominant la
   (hmu : D.IsDominant mu)
 include hq hlam
 
+omit hlam in
 /-- At the weight of a short alternating word, a nonzero vector is highest for the next
 rank-one string, with nonnegative coweight and the corresponding bound on lowering powers. -/
 private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
@@ -101,9 +107,17 @@ private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
     (hx0 : x ≠ 0) :
     let nu := ((alternatingWord i j k).reverse.map D.reflection).prod lam
     e D q i • x = 0 ∧ 0 ≤ D.coweight nu i ∧ f D q i ^ ((D.coweight nu i).toNat + 1) • x = 0 := by
-  have he := IrreducibleIntegrable.e_smul_eq_zero_of_mem_weightSpace_alternatingWord hlam hq hk hx
+  have hM := isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hq
+  have hr : D.weylCoxeterSystem.IsReduced (i :: (alternatingWord i j k).reverse) := by
+    have h := (D.weylCoxeterSystem.isReduced_alternatingWord (i := j) (i' := i)
+      (.inl (D.coxeterMatrix.symmetric i j ▸ Nat.succ_le_of_lt hk))).reverse
+    rwa [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
+      List.reverse_singleton, List.singleton_append] at h
+  have he := hM.e_smul_eq_zero_of_not_isLeftDescent (fun k => hq.pow (D.symmetrizer_pos k))
+    (fun _ h => sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot hq h)
+    hr.not_isLeftDescent_wordProd (by rwa [D.weightAction_wordProd])
   have hgen := hq.pow (D.symmetrizer_pos i)
-  have hF := (isIntegrable_irreducibleIntegrable hq).exists_pow_f_smul_eq_zero i x
+  have hF := hM.exists_pow_f_smul_eq_zero i x
   exact ⟨he, coweight_nonneg_of_e_smul_eq_zero i hgen hx hx0 he hF,
     f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero i hgen hx he hF⟩
 
@@ -116,25 +130,12 @@ private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
         weightSpace D q _ (((alternatingWord i j k).reverse.map D.reflection).prod lam) ∧
       negativeHalf D q (halfExtremalMonomial D q lam (alternatingWord i j k).reverse) •
         highestVector D q lam ≠ 0 := by
-  have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
-  induction k generalizing i j with
-  | zero =>
-    simpa [alternatingWord] using highestVector_ne_zero hq.ne_zero hlam
-  | succ k ih =>
-    rw [D.coxeterMatrix.symmetric] at hk
-    obtain ⟨hx, hx0⟩ := ih (i := j) (j := i) (by omega)
-    have hshort : k < D.coxeterMatrix j i := by omega
-    obtain ⟨he, h0, -⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
-    rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
-      List.reverse_singleton, List.singleton_append, extremal_cons_smul]
-    set nu := ((alternatingWord j i k).reverse.map D.reflection).prod lam with hnu
-    refine ⟨?_, ?_⟩
-    · rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← hnu, D.coweight_def]
-      exact quantumDividedPower_f_smul_mem_weightSpace_reflection j (by rwa [← D.coweight_def]) hx
-    · rw [quantumDividedPower_def, smul_assoc]
-      exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero (hgen j) _))
-        (f_pow_smul_ne_zero j (hgen j) hx he hx0 (by
-          rw [← D.coweight_def, Int.toNat_of_nonneg h0]))
+  have hr := (D.weylCoxeterSystem.isReduced_alternatingWord (.inl hk)).reverse
+  rw [negativeHalf_halfExtremalMonomial, ← D.weightAction_wordProd]
+  exact ⟨extremalMonomial_smul_mem_weightSpace hlam hr highestVector_mem_weightSpace,
+    (isIntegrable_irreducibleIntegrable hq).extremalMonomial_smul_ne_zero hlam hr
+      (fun k => hq.pow (D.symmetrizer_pos k)) highestVector_mem_weightSpace
+      (highestVector_ne_zero hq.ne_zero hlam)⟩
 
 include hmu
 
@@ -156,8 +157,8 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
     have hshort : k < D.coxeterMatrix j i := by omega
     obtain ⟨hx, hx0⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hlam hshort.le
     obtain ⟨hx', hx0'⟩ := extremal_smul_highestVector_mem_and_ne_zero hq hmu hshort.le
-    obtain ⟨-, h0, hF⟩ := alternatingWord_weightSpace_string hq hlam hshort hx hx0
-    obtain ⟨-, h0', hF'⟩ := alternatingWord_weightSpace_string hq hmu hshort hx' hx0'
+    obtain ⟨-, h0, hF⟩ := alternatingWord_weightSpace_string hq hshort hx hx0
+    obtain ⟨-, h0', hF'⟩ := alternatingWord_weightSpace_string hq hshort hx' hx0'
     rw [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append, extremal_cons_smul, extremal_cons_smul,
       extremal_cons_smul, ih (by omega), map_add, D.coweight_add, Int.toNat_add h0 h0']
