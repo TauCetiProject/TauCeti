@@ -46,11 +46,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 open Bundle.ContMDiffRiemannianMetric
 
-/-- At an interior time of a smooth Ricci flow, the real volume of a fixed measurable subset
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- At an interior time of a smooth Ricci flow, the real volume of a fixed subset
 of a compact set has derivative minus the scalar-curvature integral over the subset. -/
 theorem IsRicciFlowOn.hasDerivAt_riemannianVolume_real
     (hflow : IsRicciFlowOn g J) (ht : t ∈ interior J)
-    (hS : MeasurableSet S) (hK : IsCompact K) (hSK : S ⊆ K) :
+    (hK : IsCompact K) (hSK : S ⊆ K) :
     HasDerivAt (fun τ ↦
       (riemannianVolume I (WithMetric (g τ))).real (WithMetric.ofWithMetric ⁻¹' S))
       (-(∫ x in WithMetric.ofWithMetric ⁻¹' S, (g t).scalarCurvature x.ofWithMetric
@@ -84,8 +85,9 @@ theorem IsRicciFlowOn.hasDerivAt_riemannianVolume_real
   rw [hrestrict] at hint
   simp only [hd, integral_neg] at hint
   simpa only [f, μ, S₀,
-    riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (g t) _ hS] using hint
+    riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (g t) _ S] using hint
 
+omit [MeasurableSpace M] [BorelSpace M] in
 /-- The derivative of total volume on a compact Ricci flow is minus the total
 scalar curvature at every interior time. -/
 theorem IsRicciFlowOn.hasDerivAt_riemannianTotalVolume [CompactSpace M]
@@ -94,8 +96,7 @@ theorem IsRicciFlowOn.hasDerivAt_riemannianTotalVolume [CompactSpace M]
       (-(∫ x : WithMetric (g t), (g t).scalarCurvature x.ofWithMetric
         ∂riemannianVolume I (WithMetric (g t)))) t := by
   simpa only [riemannianTotalVolume_def, preimage_univ, Measure.restrict_univ]
-    using hflow.hasDerivAt_riemannianVolume_real (S := univ) ht MeasurableSet.univ
-      isCompact_univ subset_rfl
+    using hflow.hasDerivAt_riemannianVolume_real (S := univ) ht isCompact_univ subset_rfl
 
 /-- An interior upper bound on integrated scalar curvature limits the loss of fixed-set
 volume between any two ordered times in a convex time set. -/
@@ -110,7 +111,7 @@ theorem IsRicciFlowOn.riemannianVolume_real_sub_mul_le_of_setIntegral_scalarCurv
   have hcont := hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
     hS hK hK.isClosed.measurableSet hSK
   have hd (t : ℝ) (ht : t ∈ interior J) :=
-    hflow.hasDerivAt_riemannianVolume_real ht hS hK hSK
+    hflow.hasDerivAt_riemannianVolume_real ht hK hSK
   have h := hJ.mul_sub_le_image_sub_of_le_deriv (C := -P) hcont
     (fun t ht ↦ (hd t ht).differentiableAt.differentiableWithinAt)
     (fun t ht ↦ by rw [(hd t ht).deriv]; exact neg_le_neg (hP t ht)) a ha b hb hab
@@ -129,10 +130,10 @@ theorem IsRicciFlowOn.antitoneOn_riemannianVolume_real_of_setIntegral_scalarCurv
     (hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
       hS hK hK.isClosed.measurableSet hSK)
   · intro s hs
-    exact (hflow.hasDerivAt_riemannianVolume_real hs hS hK hSK).differentiableAt
+    exact (hflow.hasDerivAt_riemannianVolume_real hs hK hSK).differentiableAt
       |>.differentiableWithinAt
   · intro s hs
-    rw [(hflow.hasDerivAt_riemannianVolume_real hs hS hK hSK).deriv]
+    rw [(hflow.hasDerivAt_riemannianVolume_real hs hK hSK).deriv]
     exact neg_nonpos.mpr (hR s hs)
 
 end TauCeti

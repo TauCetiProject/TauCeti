@@ -166,6 +166,16 @@ theorem IsCompact.eventually_forall_eq_of_apply_eq {Q : Set (E × E)} (hQ : IsCo
     (fun q hq ↦ ⟨(hu q hq).1.continuousAt, (hu q hq).2.continuousAt⟩) fun q hq h ↦
       (h₀ q hq h).imp_right ((hu q hq).1.exists_mem_nhds_injOn_fst_prodMk hn)
 
+/-- Injectivity on a compact set persists near the base parameter if the family is jointly
+`C^n` there, `n ≠ 0`, and the base map has injective derivative on the set. -/
+theorem IsCompact.eventually_injOn_of_contDiffAt {s : Set E} (hs : IsCompact s)
+    (hu : ∀ z ∈ s, ContDiffAt 𝕜 n (uncurry u) (x₀, z)) (hn : n ≠ 0)
+    (hi : InjOn (u x₀) s) (hD : ∀ z ∈ s, Injective (fderiv 𝕜 (u x₀) z)) :
+    ∀ᶠ x in 𝓝 x₀, InjOn (u x) s :=
+  TauCeti.eventually_injOn_of_injOn_fst_prodMk (φ := uncurry u) hs
+    (fun z hz ↦ (hu z hz).continuousAt)
+    (fun z hz ↦ (hu z hz).exists_mem_nhds_injOn_fst_prodMk hn (hD z hz)) hi
+
 end Family
 
 section Antilipschitz

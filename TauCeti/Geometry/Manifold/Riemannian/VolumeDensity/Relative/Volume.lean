@@ -108,8 +108,7 @@ theorem relativeVolume_eq_sub_of_measure_ne_top {S : Set M}
       (s := WithMetric.ofWithMetric ⁻¹' S) fun x hx ↦ sub_eq_zero.mpr (hJ x.ofWithMetric hx),
     integral_sub ⟨hmeas, (hasFiniteIntegral_iff_ofReal hnonneg).2 h'.lt_top⟩
       (integrableOn_const h), setIntegral_const, smul_eq_mul, mul_one,
-    integral_eq_lintegral_of_nonneg_ae hnonneg hmeas,
-    ← riemannianVolume_eq_setLIntegral_relativeVolumeDensity, ← measureReal_def]
+    ← riemannianVolume_real_eq_setIntegral_relativeVolumeDensity]
 
 /-- If the relative volume density is one outside a compact set, the relative volume is the
 difference of the two volumes of that set. -/

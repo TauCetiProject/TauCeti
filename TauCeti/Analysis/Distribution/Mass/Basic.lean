@@ -279,6 +279,20 @@ theorem localMass_smul [NormedSpace ℝ V] (a : ℝ) : localMass (a • f) U = �
 theorem mass_smul [NormedSpace ℝ V] (a : ℝ) : mass (a • f) = ‖a‖ₑ * mass f := by
   simpa using localMass_smul (f := f) (U := univ) a
 
+/-- An integer multiplicity scales local mass by its absolute value. -/
+@[simp]
+theorem localMass_zsmul [NormedSpace ℝ V] (q : ℤ) :
+    localMass (q • f) U = (q.natAbs : ℝ≥0∞) * localMass f U := by
+  rw [← Int.cast_smul_eq_zsmul ℝ, localMass_smul, Real.eNorm_eq_ofReal_abs,
+    ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast, ENNReal.ofReal_natCast]
+
+/-- An integer multiplicity scales mass by its absolute value. -/
+@[simp]
+theorem mass_zsmul [NormedSpace ℝ V] (q : ℤ) :
+    mass (q • f) = (q.natAbs : ℝ≥0∞) * mass f := by
+  rw [← Int.cast_smul_eq_zsmul ℝ, mass_smul, Real.eNorm_eq_ofReal_abs,
+    ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast, ENNReal.ofReal_natCast]
+
 @[simp]
 theorem localMass_neg : localMass (-f) U = localMass f U := by
   simpa only [localMassWithComass_normSeminorm] using

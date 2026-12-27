@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.Rectifiable.SmoothSheetMass
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Hausdorff
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
-import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Riemannian mass and first variation of a smooth sheet current
@@ -29,6 +28,10 @@ that time, differentiating the masses gives the first variation of the correspon
 
 ## Main results
 
+* `Distribution.mass_eq_riemannianVolume_of_smoothSheet`: the mass of a sheet current as a
+  Riemannian volume.
+* `Distribution.hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation`: the first variation of
+  mass for a smooth family of sheets with fixed integer multiplicity.
 * `Distribution.mass_comp_pullbackCLM_eq_riemannianVolume`: the mass of the pushforward as a
   Riemannian volume.
 * `Distribution.hasDerivAt_mass_zsmul_comp_pullbackCLM_firstVariation`: the derivative of the mass
@@ -52,22 +55,32 @@ local notation "D" => EuclideanSpace ℝ (Fin k)
 local notation "𝓘D" => 𝓘(ℝ, D)
 local notation "𝓘V" => 𝓘(ℝ, V)
 
-private theorem toReal_mass_zsmul (T : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) (q : ℤ) :
-    (mass (q • T)).toReal = q.natAbs * (mass T).toReal := by
-  rw [← Int.cast_smul_eq_zsmul ℝ, FunLike.coe_smul, mass_smul, ENNReal.toReal_mul, toReal_eNorm,
-    Real.norm_eq_abs, Nat.cast_natAbs, Int.cast_abs]
-
-/-- In a `C¹` family of immersions, injectivity on a compact set persists. -/
-private theorem eventually_injOn_of_contMDiff {Φ : ℝ → D → V} {t₀ : ℝ} {s : Set D}
-    (hs : IsCompact s) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘D) 𝓘V 1 (uncurry Φ)) (hi : InjOn (Φ t₀) s)
-    (hD : ∀ x, Injective (mfderiv 𝓘D 𝓘V (Φ t₀) x)) : ∀ᶠ t in 𝓝 t₀, InjOn (Φ t) s := by
-  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiff_iff_contDiff] at hΦ
-  exact eventually_injOn_of_injOn_fst_prodMk (φ := uncurry Φ) hs
-    (fun _ _ ↦ hΦ.continuous.continuousAt)
-    (fun x _ ↦ hΦ.contDiffAt.exists_mem_nhds_injOn_fst_prodMk one_ne_zero
-      (injective_mfderiv_iff_injective_fderiv.1 (hD x))) hi
-
 variable [FiniteDimensional ℝ V]
+
+/-- The mass of the current of an injective compact patch of a smooth immersed sheet equals
+its volume for the pulled-back Euclidean metric, restricted to the part of the patch mapped
+into `Ω'`. -/
+theorem mass_eq_riemannianVolume_of_smoothSheet
+    {f : D → V} {s : Set D} (hs : IsCompact s)
+    {T : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : ∀ φ : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ),
+      T φ = ∫ x in s, φ (f x) (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin k) ℝ))
+    (hi : InjOn f s) {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘V n V (fun y : V ↦ TangentSpace 𝓘V y))
+    (hg : ∀ y (v w : TangentSpace 𝓘V y), g.inner y v w = ⟪v, w⟫_ℝ)
+    (hC : ContMDiff 𝓘D 𝓘V (n + 1) f)
+    (hD : ∀ x, Injective (mfderiv 𝓘D 𝓘V f x)) :
+    mass T = riemannianVolume 𝓘D (WithMetric (g.pullback f hC hD))
+      (WithMetric.ofWithMetric ⁻¹' (s ∩ f ⁻¹' Ω')) := by
+  borelize V
+  have hC₁ : ContDiff ℝ 1 f := (contMDiff_iff_contDiff.1 hC).of_le le_add_self
+  rw [mass_eq_euclideanHausdorffMeasure_of_contDiffOn hs isOpen_univ (subset_univ s)
+    hC₁.contDiffOn hi (fun x _ ↦ injective_mfderiv_iff_injective_fderiv.1 (hD x)) hT,
+    ← image_inter_preimage]
+  simpa only [finrank_euclideanSpace_fin] using
+    euclideanHausdorffMeasure_image_eq_riemannianVolume_pullback g hg hC hD
+      (hs.measurableSet.inter (Ω'.isOpen.preimage hC.continuous).measurableSet)
+      (hi.mono inter_subset_left)
 
 /-- The mass of the pushforward by `G` of the oriented current of a sheet `f` over a compact patch
 is the volume of the part of the patch that `G ∘ f` maps into `Ω'`, for the pullback of the
@@ -87,16 +100,82 @@ theorem mass_comp_pullbackCLM_eq_riemannianVolume
     (hD : ∀ x, Injective (mfderiv 𝓘D 𝓘V (G ∘ f) x)) :
     mass (T ∘L pullbackCLM G hG hGp) =
       riemannianVolume 𝓘D (WithMetric (g.pullback (G ∘ f) hC hD))
-        (WithMetric.ofWithMetric ⁻¹' (s ∩ (G ∘ f) ⁻¹' Ω')) := by
-  borelize V
-  have hC₁ : ContDiff ℝ 1 (G ∘ f) := (contMDiff_iff_contDiff.1 hC).of_le le_add_self
-  rw [mass_comp_pullbackCLM_eq_euclideanHausdorffMeasure hs isOpen_univ (subset_univ s) hf hfΩ hT
-    hC₁.contDiffOn hi fun x _ ↦ injective_mfderiv_iff_injective_fderiv.1 (hD x),
-    ← image_inter_preimage]
-  simpa only [finrank_euclideanSpace_fin] using
-    euclideanHausdorffMeasure_image_eq_riemannianVolume_pullback g hg hC hD
-      (hs.measurableSet.inter (Ω'.isOpen.preimage hC.continuous).measurableSet)
-      (hi.mono inter_subset_left)
+        (WithMetric.ofWithMetric ⁻¹' (s ∩ (G ∘ f) ⁻¹' Ω')) :=
+  mass_eq_riemannianVolume_of_smoothSheet hs (comp_pullbackCLM_apply_eq_integral
+    (ae_restrict_of_forall_mem hs.measurableSet hf)
+    (ae_restrict_of_forall_mem hs.measurableSet hfΩ) hT) hi g hg hC hD
+
+/-- For a jointly smooth family of immersed sheets, the derivative of the mass with integer
+multiplicity `q` is the first variation of the base sheet with multiplicity `|q|`. -/
+theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation
+    {s : Set D} (hs : IsCompact s) {Φ : ℝ → D → V}
+    {S : ℝ → 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hS : ∀ t (φ : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] ℝ)),
+      S t φ = ∫ x in s, φ (Φ t x) (fderiv ℝ (Φ t) x ∘ EuclideanSpace.basisFun (Fin k) ℝ))
+    {n : ℕ∞ω} (g : ContMDiffRiemannianMetric 𝓘V n V (fun y : V ↦ TangentSpace 𝓘V y))
+    (hn : 1 ≤ n) (hg : ∀ y (v w : TangentSpace 𝓘V y), g.inner y v w = ⟪v, w⟫_ℝ)
+    {t₀ : ℝ}
+    (hΦΩ' : MapsTo (Φ t₀) s Ω') (hi : InjOn (Φ t₀) s)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘D) 𝓘V (n + 1) (uncurry Φ))
+    (hD : ∀ t x, Injective (mfderiv 𝓘D 𝓘V (Φ t) x))
+    (hΦoff : ∀ᶠ t in 𝓝 t₀, ∀ x ∉ s, Φ t x = Φ t₀ x)
+    {X : (y : V) → TangentSpace 𝓘V y}
+    (hX : ContMDiff 𝓘V (𝓘V).tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle 𝓘V V)))
+    (hvel : familyVariationField 𝓘V Φ t₀ = fun x ↦ X (Φ t₀ x))
+    (q : ℤ) :
+    let g₀ := g.pullback (Φ t₀) (hΦ.curry_right (x := t₀)) (hD t₀)
+    let μ := (riemannianVolume 𝓘D (WithMetric g₀)).map WithMetric.ofWithMetric
+    HasDerivAt (fun t ↦ (mass (q • S t)).toReal)
+      (grassmannBundle.firstVariation 𝓘V (grassmannBundle.immersionMeasure 𝓘D 𝓘V
+        (hD t₀) (μ.restrict s) q.natAbs) X) t₀ := by
+  intro g₀ μ
+  let g₁ (t : ℝ) := g.pullback (Φ t) (hΦ.curry_right (x := t)) (hD t)
+  let M (t : ℝ) : ℝ := (mass (q • S t)).toReal
+  have hC : ContMDiff 𝓘D 𝓘V 1 (Φ t₀) := hΦ.curry_right.of_le (hn.trans le_self_add)
+  -- Near `t₀` the sheet over the patch is injective and stays in `Ω'`, so its mass is its volume.
+  have hmass (t : ℝ) (hit : InjOn (Φ t) s) (htΩ : MapsTo (Φ t) s Ω') :
+      M t = q.natAbs * (riemannianVolume 𝓘D (WithMetric (g₁ t))).real
+        (WithMetric.ofWithMetric ⁻¹' s) := by
+    dsimp only [M, g₁]
+    rw [← Int.cast_smul_eq_zsmul ℝ, FunLike.coe_smul, Int.cast_smul_eq_zsmul ℝ,
+      mass_zsmul, ENNReal.toReal_mul, ENNReal.toReal_natCast,
+      mass_eq_riemannianVolume_of_smoothSheet hs (hS t) hit g hg hΦ.curry_right (hD t),
+      inter_eq_left.2 htΩ, measureReal_def]
+  have hΩ' : ∀ᶠ t in 𝓝 t₀, MapsTo (Φ t) s Ω' :=
+    hs.eventually_forall_of_forall_eventually fun x hx ↦
+      hΦ.continuous.continuousAt.preimage_mem_nhds (Ω'.isOpen.mem_nhds (hΦΩ' hx))
+  have hΦdiff : ContDiff ℝ 1 (uncurry Φ) := by
+    have h := hΦ.of_le (hn.trans le_self_add : 1 ≤ n + 1)
+    rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiff_iff_contDiff] at h
+  have hinj : ∀ᶠ t in 𝓝 t₀, InjOn (Φ t) s :=
+    hs.eventually_injOn_of_contDiffAt (fun _ _ ↦ hΦdiff.contDiffAt) one_ne_zero hi
+      (fun x _ ↦ injective_mfderiv_iff_injective_fderiv.1 (hD t₀ x))
+  have heq : M =ᶠ[𝓝 t₀]
+      fun t ↦ q.natAbs * ContMDiffRiemannianMetric.relativeVolume g₀ (g₁ t) + M t₀ := by
+    filter_upwards [g.eventually_forall_notMem_pullback_inner_eq hΦ hD hs.isClosed hΦoff,
+      hinj, hΩ']
+      with t ht hit htΩ
+    rw [g₀.relativeVolume_eq_sub_of_isCompact (g₁ t) hs fun x hx ↦
+        (g₀.relativeVolumeDensity_congr (g₁ t) rfl (ht x hx)).trans
+          (ContMDiffRiemannianMetric.relativeVolumeDensity_self g₀ x),
+      hmass t hit htΩ, hmass t₀ hi hΦΩ']
+    dsimp only [g₀, g₁]
+    ring
+  have h := g.hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure hn hg hΦ
+    hD hX hvel hs (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hΦoff q.natAbs
+  have hlift := grassmannBundle.continuous_immersionLift 𝓘D 𝓘V (hD t₀) hC
+  have hdiv := grassmannBundle.continuous_tangentialDivergence (k := finrank ℝ D) 𝓘V hX
+  dsimp only at h
+  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) _ q.natAbs X
+    hlift.aemeasurable hdiv.aestronglyMeasurable] at h
+  -- Off the patch the family is stationary, so the tangential divergence vanishes there.
+  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) (μ.restrict s) q.natAbs X
+    hlift.aemeasurable hdiv.aestronglyMeasurable,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+      grassmannBundle.tangentialDivergence_immersionLift_eq_zero_of_notMem 𝓘D 𝓘V
+        (Φ := Φ) (hD t₀ x) ((hX _).mdifferentiableAt one_ne_zero)
+        (.of_forall (congrFun hvel)) hs.isClosed hΦoff hx]
+  exact (h.add_const (M t₀)).congr_of_eventuallyEq heq
 
 /-- **First variation of mass of a smooth sheet.** Let `T` be the oriented current of a sheet `f`
 over a compact patch, and `G t` a family of maps, smooth on `Ω` and proper from `Ω` to `Ω'`, such
@@ -126,46 +205,10 @@ theorem hasDerivAt_mass_zsmul_comp_pullbackCLM_firstVariation
     let μ := (riemannianVolume 𝓘D (WithMetric g₀)).map WithMetric.ofWithMetric
     HasDerivAt (fun t ↦ (mass (q • (T ∘L pullbackCLM (G t) (hG t) (hGp t)))).toReal)
       (grassmannBundle.firstVariation 𝓘V (grassmannBundle.immersionMeasure 𝓘D 𝓘V
-        (hD t₀) (μ.restrict s) q.natAbs) X) t₀ := by
-  intro g₀ μ
-  let g₁ (t : ℝ) := g.pullback (G t ∘ f) (hΦ.curry_right (x := t)) (hD t)
-  let M (t : ℝ) : ℝ := (mass (q • (T ∘L pullbackCLM (G t) (hG t) (hGp t)))).toReal
-  have hC : ContMDiff 𝓘D 𝓘V 1 (G t₀ ∘ f) := hΦ.curry_right.of_le (hn.trans le_self_add)
-  -- Near `t₀` the sheet over the patch is injective and stays in `Ω'`, so its mass is its volume.
-  have hmass (t : ℝ) (hit : InjOn (G t ∘ f) s) (htΩ : MapsTo (G t ∘ f) s Ω') :
-      M t = q.natAbs * (riemannianVolume 𝓘D (WithMetric (g₁ t))).real
-        (WithMetric.ofWithMetric ⁻¹' s) := by
-    dsimp only [M, g₁]
-    rw [toReal_mass_zsmul, mass_comp_pullbackCLM_eq_riemannianVolume hs hf hfΩ hT hit g hg
-      hΦ.curry_right (hD t), inter_eq_left.2 htΩ, measureReal_def]
-  have hΩ' : ∀ᶠ t in 𝓝 t₀, MapsTo (G t ∘ f) s Ω' :=
-    hs.eventually_forall_of_forall_eventually fun x hx ↦
-      hΦ.continuous.continuousAt.preimage_mem_nhds (Ω'.isOpen.mem_nhds (hGΩ' hx))
-  have heq : M =ᶠ[𝓝 t₀]
-      fun t ↦ q.natAbs * ContMDiffRiemannianMetric.relativeVolume g₀ (g₁ t) + M t₀ := by
-    filter_upwards [g.eventually_forall_notMem_pullback_inner_eq hΦ hD hs.isClosed hΦoff,
-      eventually_injOn_of_contMDiff hs (hΦ.of_le (hn.trans le_self_add)) hi (hD t₀), hΩ']
-      with t ht hit htΩ
-    rw [g₀.relativeVolume_eq_sub_of_isCompact (g₁ t) hs fun x hx ↦
-        (g₀.relativeVolumeDensity_congr (g₁ t) rfl (ht x hx)).trans
-          (ContMDiffRiemannianMetric.relativeVolumeDensity_self g₀ x),
-      hmass t hit htΩ, hmass t₀ hi hGΩ']
-    dsimp only [g₀, g₁]
-    ring
-  have h := g.hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure hn hg hΦ
-    hD hX hvel hs (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hΦoff q.natAbs
-  have hlift := grassmannBundle.continuous_immersionLift 𝓘D 𝓘V (hD t₀) hC
-  have hdiv := grassmannBundle.continuous_tangentialDivergence (k := finrank ℝ D) 𝓘V hX
-  dsimp only at h
-  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) _ q.natAbs X
-    hlift.aemeasurable hdiv.aestronglyMeasurable] at h
-  -- Off the patch the family is stationary, so the tangential divergence vanishes there.
-  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) (μ.restrict s) q.natAbs X
-    hlift.aemeasurable hdiv.aestronglyMeasurable,
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
-      grassmannBundle.tangentialDivergence_immersionLift_eq_zero_of_notMem 𝓘D 𝓘V
-        (Φ := fun t ↦ G t ∘ f) (hD t₀ x) ((hX _).mdifferentiableAt one_ne_zero)
-        (.of_forall (congrFun hvel)) hs.isClosed hΦoff hx]
-  exact (h.add_const (M t₀)).congr_of_eventuallyEq heq
+        (hD t₀) (μ.restrict s) q.natAbs) X) t₀ :=
+  hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation hs (fun t ↦
+    comp_pullbackCLM_apply_eq_integral (hΦ := hG t) (hΦp := hGp t)
+      (ae_restrict_of_forall_mem hs.measurableSet hf)
+      (ae_restrict_of_forall_mem hs.measurableSet hfΩ) hT) g hn hg hGΩ' hi hΦ hD hΦoff hX hvel q
 
 end Distribution

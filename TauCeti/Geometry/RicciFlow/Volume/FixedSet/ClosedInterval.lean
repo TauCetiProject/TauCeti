@@ -72,7 +72,7 @@ theorem IsRicciFlowOn.hasDerivWithinAt_riemannianVolume_real_Icc
     (hflow.continuousOn_setIntegral_scalarCurvature (convex_Icc a b) hS hK hSK).neg
     _ ht
   intro s hs
-  exact hflow.hasDerivAt_riemannianVolume_real (by simpa only [interior_Icc] using hs) hS hK hSK
+  exact hflow.hasDerivAt_riemannianVolume_real (by simpa only [interior_Icc] using hs) hK hSK
 
 /-- On a compact manifold the total-volume equation holds within a closed flow interval.
 If `a < b`, the derivative at either endpoint is one-sided. -/
@@ -103,7 +103,7 @@ theorem IsRicciFlowOn.riemannianVolume_real_sub_riemannianVolume_real_eq_integra
     hS hK hK.isClosed.measurableSet hSK
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab.le hcont
     (fun _ ht ↦ hflow.hasDerivAt_riemannianVolume_real
-      (by simpa only [interior_Icc] using ht) hS hK hSK)
+      (by simpa only [interior_Icc] using ht) hK hSK)
     hint
   rw [intervalIntegral.integral_neg] at h
   linarith only [h]
