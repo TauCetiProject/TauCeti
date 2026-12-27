@@ -40,19 +40,12 @@ of `α`, then the grade of an element of `[a, b]` is the grade of `a` plus the c
 corresponding subset. -/
 theorem grade_eq_add_card_apply (e : Set.Icc a b ≃o Finset α) (s : Set.Icc a b) :
     grade ℕ (s : P) = grade ℕ a + #(e s) := by
-  classical
-  obtain ⟨A, rfl⟩ := e.symm.surjective s
-  rw [e.apply_symm_apply]
-  induction A using Finset.induction_on with
-  | empty =>
-    have hab : a ≤ b := (e.symm ∅).property.1.trans (e.symm ∅).property.2
-    have h : e ⟨a, le_rfl, hab⟩ = ∅ := e.map_bot' (fun x => x.property.1) fun _ => bot_le
-    simp [← h]
-  | insert i A hi ih =>
-    have hcov : (e.symm A : P) ⋖ e.symm (insert i A) :=
-      ((apply_covBy_apply_iff e.symm).2 (covBy_insert hi)).image (OrderEmbedding.subtype _)
-        (Subtype.range_coe.symm ▸ Set.ordConnected_Icc)
-    rw [hcov.grade_eq_add_one, ih, card_insert_of_notMem hi, add_assoc]
+  let f : Finset α ↪o P := e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hf : (Set.range f).OrdConnected :=
+    ((e.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe) ▸ Set.ordConnected_Icc
+  have hab : a ≤ b := s.property.1.trans s.property.2
+  have h0 : e ⟨a, le_rfl, hab⟩ = ∅ := e.map_bot' (fun x => x.property.1) fun _ => bot_le
+  simpa [f, ← h0] using f.grade_apply_eq_add_card hf (e s)
 
 /-- The binomial theorem over an interval `[a, b]` of an `ℕ`-graded preorder that is isomorphic to
 the lattice of finite subsets of a type:
@@ -64,11 +57,7 @@ theorem sum_Icc_pow_mul_pow_eq_add_pow {R : Type*} [CommSemiring R] [LocallyFini
   have : Finite (Finset α) := .of_equiv _ e.toEquiv
   have : Finite α := .of_injective _ (singleton_injective (α := α))
   have := Fintype.ofFinite α
-  have hab : a ≤ b := (e.symm ∅).property.1.trans (e.symm ∅).property.2
-  have hb : grade ℕ b = grade ℕ a + Fintype.card α := by
-    have h : e ⟨b, hab, le_rfl⟩ = univ := e.map_top' (fun x => x.property.2) fun _ => le_top
-    simpa [h] using e.grade_eq_add_card_apply ⟨b, hab, le_rfl⟩
-  rw [hb, Nat.add_sub_cancel_left, ← Fintype.sum_pow_mul_eq_add_pow]
+  rw [e.grade_eq_add_card, Nat.add_sub_cancel_left, ← Fintype.sum_pow_mul_eq_add_pow]
   refine sum_bij' (fun s hs => e ⟨s, mem_Icc.1 hs⟩) (fun A _ => (e.symm A : P))
     (fun _ _ => mem_univ _) (fun A _ => mem_Icc.2 (e.symm A).property) (by simp) (by simp)
     fun s hs => ?_
