@@ -240,6 +240,17 @@ theorem hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow (R : T
       (LaurentSeries.expand_mem_coeffSubring_iff _).mpr <|
         LaurentSeries.coe_mem_coeffSubring.mpr fun n ↦ by simp
 
+/-- The expansion of `h₀ ^ k` at period `24 N` is fixed by every ring endomorphism of `ℂ`: its
+coefficients are integers. -/
+@[simp]
+theorem mapRingHom_laurentQExpansion_weightReductionForm_zpow (φ : ℂ →+* ℂ) (N : ℕ+) (k : ℤ) :
+    HahnSeries.mapRingHom φ
+        (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) (weightReductionForm ^ k)) =
+      TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) (weightReductionForm ^ k) := by
+  rw [laurentQExpansion_weightReductionForm_zpow, map_mul, HahnSeries.mapRingHom_single, map_one,
+    LaurentSeries.mapRingHom_expand, HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
+    PowerSeries.map_map_intCastRingHom]
+
 /-! ### Multiplication by `h₀ ^ k` -/
 
 /-- Multiplication by `h₀ ^ (-k)` undoes multiplication by `h₀ ^ k`. -/
