@@ -335,17 +335,19 @@ instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
 
 /-- In a prespectral space the closure of a set compact in the constructible topology
 consists of the specializations of its points. -/
-theorem TauCeti.closure_eq_setOfPred_specializes_of_isCompact
+theorem TauCeti.closure_eq_setOfPred_specializes_of_isCompact_preimage_ofTopology
     [PrespectralSpace X] {s : Set X}
     (hs : IsCompact (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X))) :
     closure s = {y | ∃ x ∈ s, x ⤳ y} := by
   refine Set.Subset.antisymm (fun y hy ↦ ?_) ?_
-  · obtain ⟨x, hx, hxy⟩ := hs.exists_mapClusterPt_of_frequently
+  · -- Membership in the preimage reduces to membership in s since ofTopology (toTopology z) = z.
+    obtain ⟨x, hx, hxy⟩ := hs.exists_mapClusterPt_of_frequently
       (f := WithTopology.toTopology (constructibleTopology X))
       (l := 𝓝 y) (mem_closure_iff_frequently.mp hy)
     refine ⟨WithTopology.ofTopology x, hx,
       PrespectralSpace.isTopologicalBasis.nhds_hasBasis.specializes_iff.mpr ?_⟩
     rintro U ⟨⟨ho, hc⟩, hyU⟩
+    -- Again, ofTopology (toTopology z) = z identifies the preimage condition with membership in U.
     exact (hc.isClopen_preimage_ofTopology_of_isOpen ho).isClosed.mem_of_mapClusterPt
       hxy (ho.mem_nhds hyU)
   · rintro y ⟨x, hx, hxy⟩

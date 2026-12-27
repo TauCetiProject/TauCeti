@@ -283,7 +283,7 @@ theorem IsProConstructible.finite [CompactSpace X] (hs : IsProConstructible s)
 
 /-- The part of the image of a pro-constructible set in a compact open of the target
 is compact for the constructible topology. -/
-theorem IsProConstructible.isCompact_image_inter (hs : IsProConstructible s)
+theorem IsProConstructible.isCompact_preimage_ofTopology_image_inter (hs : IsProConstructible s)
     {f : X → Y} (hf : IsSpectralMap f) {U : Set Y} (ho : IsOpen U) (hc : IsCompact U) :
     IsCompact (WithTopology.ofTopology ⁻¹' (f '' s ∩ U) : Set (WithConstructibleTopology Y)) := by
   let K := f ⁻¹' U
@@ -308,7 +308,7 @@ theorem IsProConstructible.isSpectralMap_subtypeVal (hs : IsProConstructible s) 
     IsSpectralMap ((↑) : s → X) where
   toContinuous := continuous_subtypeVal
   isCompact_preimage_of_isOpen := fun U hUo hUc ↦ by
-    have h := (hs.isCompact_image_inter isSpectralMap_id hUo hUc).image
+    have h := (hs.isCompact_preimage_ofTopology_image_inter isSpectralMap_id hUo hUc).image
       (continuous_ofTopology_withConstructibleTopology X)
     rw [Set.image_preimage_eq _ (WithTopology.ofTopology_surjective _), Set.image_id] at h
     rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe]
@@ -409,7 +409,7 @@ theorem IsProConstructible.image [PrespectralSpace Y] [T0Space Y] {f : X → Y}
   obtain ⟨U, ⟨ho, hc⟩, hyU, -⟩ :=
     PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open
       (mem_univ (WithTopology.ofTopology y)) isOpen_univ
-  have h := (hs.isCompact_image_inter hf ho hc).isClosed
+  have h := (hs.isCompact_preimage_ofTopology_image_inter hf ho hc).isClosed
   refine ⟨_, ?_, (hc.isClopen_preimage_ofTopology_of_isOpen ho).isOpen.inter h.isOpen_compl,
     hyU, fun hz ↦ hy hz.1⟩
   exact fun z hz hzs ↦ hz.2 ⟨hzs, hz.1⟩
@@ -430,7 +430,8 @@ theorem IsProConstructible.closure_image_eq_setOfPred_specializes [PrespectralSp
   · obtain ⟨U, ⟨ho, hc⟩, hyU, -⟩ :=
       PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open (mem_univ y) isOpen_univ
     have hy' : y ∈ closure (f '' s ∩ U) := ho.closure_inter ⟨hy, hyU⟩
-    rw [closure_eq_setOfPred_specializes_of_isCompact (hs.isCompact_image_inter hf ho hc)] at hy'
+    rw [closure_eq_setOfPred_specializes_of_isCompact_preimage_ofTopology
+      (hs.isCompact_preimage_ofTopology_image_inter hf ho hc)] at hy'
     obtain ⟨_, ⟨⟨x, hx, rfl⟩, -⟩, hxy⟩ := hy'
     exact ⟨x, hx, hxy⟩
   · rintro y ⟨x, hx, hxy⟩
