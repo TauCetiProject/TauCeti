@@ -23,7 +23,7 @@ subtraction. Consequently addition is finite flat of degree `d + 1`.
 
 ## References
 
-* The Stacks Project, Tags 0B9I and 0B9J.
+* The Stacks Project, Tags 0B9G (adding a point), 0B9I and 0B9J (the universal divisor).
 -/
 
 public section

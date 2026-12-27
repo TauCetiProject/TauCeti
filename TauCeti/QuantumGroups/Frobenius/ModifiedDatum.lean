@@ -52,8 +52,8 @@ unchanged (`TauCeti.CartanDatum.frobeniusOrder_normalizeSymmetrizer`,
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 -/
 
 public section

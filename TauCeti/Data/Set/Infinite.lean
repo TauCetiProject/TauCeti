@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Basic.Countable.Defs
+public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Piecewise
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -23,6 +25,11 @@ A set is infinite exactly when it contains injective tuples of every finite leng
 
 The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
 fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
+
+Conversely, the image `f '' S` is finite if along a subsequence of every sequence in `S` the values
+of `f` are eventually constant (`Set.finite_image_of_forall_exists_strictMono_eventually_eq`). This
+is how compactness and isolation together give finiteness: a sequence has a convergent subsequence,
+and near an isolated limit the sequence is eventually constant.
 -/
 
 public section
@@ -73,5 +80,22 @@ theorem forall_exists_injective_iff_infinite {α : Type*} (s : Set α) :
       fun i j hij => Fin.val_injective ((hs.natEmbedding s).injective
         (Subtype.val_injective hij)),
       fun i => (hs.natEmbedding s i).property⟩
+
+/-- **Finiteness from eventually constant subsequences.** If every sequence `w` in `S` has a
+subsequence `w ∘ φ` along which the values of `f` are eventually constant, then `f '' S` is
+finite. -/
+theorem finite_image_of_forall_exists_strictMono_eventually_eq {α β : Type*} {f : α → β}
+    {S : Set α} (h : ∀ w : ℕ → α, (∀ n, w n ∈ S) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ b, ∀ᶠ n in Filter.atTop, f (w (φ n)) = b) :
+    (f '' S).Finite := by
+  by_contra hinf
+  -- Otherwise some sequence in `S` has pairwise distinct values under `f`.
+  set g := Infinite.natEmbedding _ hinf
+  choose w hw hwg using fun n ↦ (g n).property
+  obtain ⟨φ, hφ, b, hb⟩ := h w hw
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hb
+  have hg : g (φ N) = g (φ (N + 1)) := Subtype.ext <| by
+    rw [← hwg, ← hwg, hN N le_rfl, hN (N + 1) N.le_succ]
+  exact N.succ_ne_self (hφ.injective (g.injective hg)).symm
 
 end Set

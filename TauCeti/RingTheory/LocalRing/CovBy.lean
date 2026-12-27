@@ -11,6 +11,7 @@ import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
@@ -123,10 +124,9 @@ noncomputable def iooOrderIsoResidueSubmodule (L : Submodule R V) :
       {W : Submodule (ResidueField R) (ResidueField R ⊗[R] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
   let e := submoduleQuotSMulOrderIso L (maximalIdeal R)
   (iooOrderIsoQuotientOfMapEq (maximalIdeal R • (⊤ : Submodule R L)) (by simp)).trans
-    { toEquiv := e.toEquiv.subtypeEquiv fun W ↦
-        -- `ResidueField R` is by definition `R ⧸ maximalIdeal R`.
-        ((map_eq_bot_iff e).not.and (map_eq_top_iff e).not).symm
-      map_rel_iff' := e.le_iff_le }
+    (e.subtypeEquiv fun W ↦
+      -- `ResidueField R` is by definition `R ⧸ maximalIdeal R`.
+      ((map_eq_bot_iff e).not.and (map_eq_top_iff e).not).symm)
 
 /-- The correspondence for submodules strictly between `𝔪 L` and `L` is the restriction of
 `Submodule.iccOrderIsoResidueSubmodule`. -/
@@ -136,8 +136,9 @@ theorem coe_iooOrderIsoResidueSubmodule_apply {L : Submodule R V}
     (iooOrderIsoResidueSubmodule L N).val =
       iccOrderIsoResidueSubmodule L ⟨N, Set.Ioo_subset_Icc_self N.property⟩ :=
   -- By definition, both sides are the images of submodules of `L ⧸ 𝔪 L`, and these agree.
-  congrArg (submoduleQuotSMulOrderIso L (maximalIdeal R))
-    (coe_iooOrderIsoQuotientOfMapEq_apply _ (by simp) N)
+  (OrderIso.subtypeEquiv_apply_coe _ _ _).trans <|
+    congrArg (submoduleQuotSMulOrderIso L (maximalIdeal R))
+      (coe_iooOrderIsoQuotientOfMapEq_apply _ (by simp) N)
 
 /-- The inverse of the correspondence for submodules strictly between `𝔪 L` and `L` is the
 restriction of the inverse of `Submodule.iccOrderIsoResidueSubmodule`. -/
