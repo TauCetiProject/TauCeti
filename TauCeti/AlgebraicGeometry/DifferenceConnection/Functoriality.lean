@@ -330,6 +330,7 @@ def changeCommonDivisor (hK : K.IsEffectiveCartier) (hL : L.IsEffectiveCartier) 
     changeCommonDivisor i i E E i' i' hK hL (𝟙 _) = 𝟙 _ := by
   apply hom_ext
   rw [changeCommonDivisor_hom_hom]
+  -- Both inserter identities project to the identity on the unchanged sheaf E.sheaf.
   rfl
 
 lemma changeCommonDivisor_comp {N : X.IdealSheafData}
