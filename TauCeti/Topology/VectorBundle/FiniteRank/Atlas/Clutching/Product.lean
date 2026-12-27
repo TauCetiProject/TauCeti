@@ -280,25 +280,15 @@ theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff :
 
 /-- Clutching is additive, so it sends direct sums of clutching data to direct sums of bundles. -/
 instance additive_prodClutchingFunctor : (prodClutchingFunctor 𝕜 sq hm).Additive := by
-  let e := clutchingEquivalence 𝕜 sq (.prodMap .id hm)
   -- The outer functors of `prodTransform` are by definition pullback functors.
   have : (prodTransform 𝕜 X m g).left.Additive :=
     inferInstanceAs (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × A, X))).Additive
   have : (prodTransform 𝕜 X m g).right.Additive :=
     inferInstanceAs (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × B, X))).Additive
-  have : e.functor.Additive := by
-    have he : e.functor = _ := clutchingEquivalence_functor sq (.prodMap .id hm)
-    rw [he]
-    -- The patching functor followed by a projection is by definition the pullback functor along
-    -- `id × i` or `id × j`.
-    have : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
-        sq.toCommSq.hom_comp_eq) ⋙ CategoricalPullback.π₁ _ _).Additive :=
-      inferInstanceAs (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap i)).Additive
-    have : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
-        sq.toCommSq.hom_comp_eq) ⋙ CategoricalPullback.π₂ _ _).Additive :=
-      inferInstanceAs (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap j)).Additive
-    exact Functor.additive_of_comp_π₁_of_comp_π₂ _
-  exact inferInstanceAs (CategoricalPullback.map (prodTransform 𝕜 X m g) ⋙ e.inverse).Additive
+  have : (clutchingEquivalence 𝕜 sq (.prodMap .id hm)).functor.Additive :=
+    additive_clutchingEquivalence_functor sq (.prodMap .id hm)
+  exact inferInstanceAs (CategoricalPullback.map (prodTransform 𝕜 X m g) ⋙
+    (clutchingEquivalence 𝕜 sq (.prodMap .id hm)).inverse).Additive
 
 /-- **Every bundle is clutched.** If `A` and `B` are contractible and compact, every bundle over
 `X × T` is isomorphic to one clutched from an isomorphism over `X × S`. -/
@@ -350,16 +340,16 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
   -- as isomorphisms between the objects that `P.iso` and `Q.iso` relate.
   let u : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.fst ≅
       (pullbackFunctor 𝕜 .fst).obj Q.fst :=
-    (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap m)).mapIso α
+    (pullbackFunctor 𝕜 (.prodMk .fst (m.comp .snd))).mapIso α
   let w : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.snd ≅
       (pullbackFunctor 𝕜 .fst).obj Q.snd :=
-    (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap g)).mapIso β
+    (pullbackFunctor 𝕜 (.prodMk .fst (g.comp .snd))).mapIso β
+  -- By definition `id × m` in `H` is `(fst, m ∘ snd)`, and the same for `g`. We cannot rewrite `H`
+  -- with this equality, because the bundles in it depend on the map.
   have huw : u ≪≫ Q.iso = P.iso ≪≫ w := Iso.ext H
   have hP : P.iso = u ≪≫ Q.iso ≪≫ w.symm := by
     rw [← Iso.trans_assoc, huw, Iso.trans_assoc, Iso.self_symm_id, Iso.trans_refl]
   rw [mapIso_sliceIso, mapIso_sliceIso, hP]
-  -- In `key` the maps `id × m` and `id × g` are written `(fst, m ∘ snd)` and `(fst, g ∘ snd)`,
-  -- which are the same maps by definition.
   exact key
 
 /-- If `A` and `B` are contractible and two automorphisms `f` and `k`, normalized to be the identity

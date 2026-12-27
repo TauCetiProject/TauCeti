@@ -135,6 +135,8 @@ theorem FiniteRankAtlasHomotopic.hcomp {C : FiniteRankAtlas 𝕜 X} {σ₀ σ₁
     (σ₀ ≪≫ τ₀).FiniteRankAtlasHomotopic (σ₁ ≪≫ τ₁) := by
   obtain ⟨σ, hσ⟩ := hσ
   obtain ⟨τ, hτ⟩ := hτ
+  -- The fibres over `(x, t)` are those over `x` only by unfolding `pullback`, so the congruences
+  -- are applied by unification.
   refine ⟨σ ≪≫ τ, fun x ↦ ⟨?_, ?_⟩⟩
   · simp only [trans_hom, FiniteRankAtlas.fiberMap_comp]
     exact congrArg₂ (· ∘ₗ ·) (hτ x).1 (hσ x).1
@@ -194,6 +196,8 @@ theorem finiteRankAtlasHomotopic_mapIso_prodMk
     (b.comp .fst).prodMk (H.toContinuousMap.comp ContinuousMap.prodSwap)
   -- The fibre of `E.pullback fst` over `(x, t)` is literally the fibre of `E` over `x`.
   let ρ (z : Z) (t : T) : E.Fiber (b z) →ₗ[𝕜] F.Fiber (b z) := φ.hom.fiberMap (b z, t)
+  -- Since `fst ∘ k = b ∘ fst` by definition, pulling back along `fst` and then `k`, or along `b`
+  -- and then `fst`, is literally pulling back along `b ∘ fst` (`pullback_comp`).
   refine ⟨(pullbackFunctor 𝕜 k).mapIso φ, fun z ↦ ⟨?_, ?_⟩⟩
   · exact (fiberMap_pullbackMap k φ.hom (z, 0)).trans <|
       (congrArg (ρ z) (H.apply_zero z)).trans (fiberMap_pullbackMap (b.prodMk c₀) φ.hom z).symm
@@ -297,6 +301,8 @@ a homotopy equivalence with homotopy inverse `s`, then every bundle over `X` is 
 `p`, up to isomorphism. -/
 theorem essSurj_pullbackFunctor_of_homotopic_id {p : C(X, Y)} {s : C(Y, X)}
     (h : (s.comp p).Homotopic (.id X)) : (pullbackFunctor 𝕜 p).EssSurj where
+  -- Pulling back along `s` and then `p` is literally pulling back along `s.comp p`
+  -- (`pullback_comp`).
   mem_essImage A := ⟨A.pullback s, (A.nonempty_pullback_iso_pullback_of_homotopic h).map
     (· ≪≫ pullbackIdIso A)⟩
 
@@ -307,6 +313,7 @@ theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [Contractib
     [R1Space (X × T)] [ParacompactSpace (X × T)] :
     (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).EssSurj := by
   obtain ⟨t, ht⟩ := id_nullhomotopic T
+  -- The ends of the homotopy are `(x, y) ↦ (x, t)` and the identity, by definition.
   exact essSurj_pullbackFunctor_of_homotopic_id (s := (ContinuousMap.id X).prodMk (.const X t))
     ((ContinuousMap.Homotopic.refl .fst).prodMk (ht.symm.comp (.refl .snd)))
 
