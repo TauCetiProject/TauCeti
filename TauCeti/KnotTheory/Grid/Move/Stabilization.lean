@@ -120,14 +120,13 @@ theorem induction_on {motive : GridDiagram n → GridDiagram n → Prop}
   have back (f : Equiv.Perm (Fin n) → GridDiagram n → GridDiagram n) (hf₁ : ∀ H, f 1 H = H)
       (hf : ∀ σ τ H, f σ (f τ H) = f (σ * τ) H) (hr : ∀ H, r H (f (finRotate n) H))
       (H : GridDiagram n) : Relation.TransGen r (f (finRotate n) H) H := by
-    have iter (k : ℕ) :
-        Relation.TransGen r (f (finRotate n) H) (f (finRotate n ^ (k + 2)) H) := by
-      induction k with
-      | zero => rw [pow_two, ← hf]; exact .single (hr _)
-      | succ k ih => rw [pow_succ', ← hf]; exact ih.tail (hr _)
-    have h := iter (2 * orderOf (finRotate n) - 2)
-    have hpos := orderOf_pos (finRotate n)
-    rwa [Nat.sub_add_cancel (by omega), pow_mul', pow_orderOf_eq_one, one_pow, hf₁] at h
+    have h := Relation.TransGen.lift (p := r) (fun i ↦ f (finRotate n ^ i) H) (fun _ _ ↦ id) _ _ <|
+      transGen_of_succ_of_lt (n := 1) (m := 2 * orderOf (finRotate n))
+        (fun i j ↦ r (f (finRotate n ^ i) H) (f (finRotate n ^ j) H))
+        (fun i _ ↦ by rw [Nat.succ_eq_succ, pow_succ', ← hf]; exact hr _)
+        (by have := orderOf_pos (finRotate n); omega)
+    dsimp only [Function.onFun] at h
+    rwa [pow_one, pow_mul', pow_orderOf_eq_one, one_pow, hf₁] at h
   have back_rows := back (fun σ H ↦ H.relabelRows σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
     fun _ ↦ .inl rfl
   have hsymm {A B} (h : Relation.TransGen r A B) : Relation.TransGen r B A := by
