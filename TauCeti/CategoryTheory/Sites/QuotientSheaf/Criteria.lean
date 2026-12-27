@@ -99,7 +99,8 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
       (nat z').symm)
   obtain ⟨e, hex, hey⟩ := (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 hxy
   obtain ⟨e₀, rfl, rfl⟩ := H x y e hex hey
-  have := congrArg (fun φ : J.uliftYoneda.{w}.obj T' ⟶ quotientSheaf.{w} J s t ↦ φ.hom.app (op T') (ULift.up (𝟙 T')))
+  have := congrArg (fun φ : J.uliftYoneda.{w}.obj T' ⟶ quotientSheaf.{w} J s t ↦
+    φ.hom.app (op T') (ULift.up (𝟙 T')))
     (quotientSheaf.uliftYoneda_map_π_eq_of_factor.{w} (J := J) (s' := s) (t' := t) e₀ rfl rfl)
   simpa only [app_uliftYoneda_map_comp, ULift.up_down] using this
 
@@ -121,7 +122,8 @@ theorem quotientSheaf.epi_map_iff (h' : IsEquivalenceRelation t' s') (a : U ⟶ 
       (Sheaf.isLocallySurjective_iff_epi _).2 this
     refine ⟨_, hsurj.imageSieve_mem
       ((quotientSheaf.π.{w} J s' t').hom.app (op V) ⟨𝟙 V⟩), fun T f ⟨x, hx⟩ ↦ ?_⟩
-    refine ⟨x.down, (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 (hom_ext_app_id J ?_)⟩
+    refine ⟨x.down,
+      (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 (hom_ext_app_id J ?_)⟩
     rw [Functor.map_comp, Category.assoc, app_uliftYoneda_map_comp, app_uliftYoneda_map_comp,
       ULift.up_down]
     exact (app_eq_map J _ f).trans hx.symm
