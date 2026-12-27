@@ -46,7 +46,9 @@ zero, the category of conflations is not balanced, so it is not abelian.
   functor `C × C ⥤ E.ConflationCategory`.
 * `TauCeti.ExactStructure.ConflationCategory.cobaseChange` and
   `TauCeti.ExactStructure.ConflationCategory.baseChange`: the cobase change and the base change of a
-  conflation as objects of the category of conflations.
+  conflation as objects of the category of conflations, with the morphisms
+  `TauCeti.ExactStructure.ConflationCategory.toCobaseChange` and
+  `TauCeti.ExactStructure.ConflationCategory.fromBaseChange` comparing them with the conflation.
 
 ## Main results
 
@@ -99,8 +101,8 @@ zero, the category of conflations is not balanced, so it is not abelian.
 `biprodShortComplexFunctor` is `@[expose]`d, like `TauCeti.ConflationClass.ConflationCategory.lift`,
 so that the conflation it assigns to an object is definitionally the expected short complex.
 Without that, the components of its values on morphisms could not be stated with the expected
-types. For the same reason the split conflations `idZero` and `zeroId` are abbreviations, like
-`TauCeti.biprodShortComplex`.
+types. For the same reason `cobaseChange` and `baseChange` are `@[expose]`d, and the split
+conflations `idZero` and `zeroId` are abbreviations, like `TauCeti.biprodShortComplex`.
 
 ## References
 
@@ -211,38 +213,84 @@ theorem conflationCategory_isDeflation_iff_τ₁_τ₃ {S T : E.ConflationCatego
   (conflationCategory_isDeflation_iff φ).trans ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1,
     isDeflation_τ₂_of_isDeflation_τ₁_of_isDeflation_τ₃ φ.hom S.property T.property h.1 h.2, h.2⟩⟩
 
-section BaseChange
+namespace ConflationCategory
+
+section CobaseChange
+
+variable (S : E.ConflationCategory) {X' Q : C} {u : S.obj.X₁ ⟶ X'} {v : S.obj.X₂ ⟶ Q} {w : X' ⟶ Q}
+  (sq : IsPushout S.obj.f u v w)
 
 /-- The cobase change `X' ⟶ Q ⟶ X₃` of a conflation `X₁ ⟶ X₂ ⟶ X₃` along a morphism
 `u : X₁ ⟶ X'`, as an object of the category of conflations. -/
-noncomputable abbrev ConflationCategory.cobaseChange (S : E.ConflationCategory) {X' Q : C}
-    {u : S.obj.X₁ ⟶ X'} {v : S.obj.X₂ ⟶ Q} {w : X' ⟶ Q} (sq : IsPushout S.obj.f u v w) :
-    E.ConflationCategory :=
+-- Exposed, like `biprodShortComplexFunctor`, so that the terms of the cobase change reduce to `X'`,
+-- `Q` and `S.obj.X₃`: the statements below about its arrows, and about the components of
+-- `toCobaseChange`, need this to elaborate.
+@[expose] noncomputable def cobaseChange : E.ConflationCategory :=
   ⟨.mk w (cobaseChangeπ S.obj sq) (by simp),
     TauCeti.cobaseChange_def S.obj sq ▸ E.conflation_cobaseChange S.property sq⟩
 
+@[simp] theorem cobaseChange_obj_X₁ : (cobaseChange S sq).obj.X₁ = X' := (rfl)
+@[simp] theorem cobaseChange_obj_X₂ : (cobaseChange S sq).obj.X₂ = Q := (rfl)
+@[simp] theorem cobaseChange_obj_X₃ : (cobaseChange S sq).obj.X₃ = S.obj.X₃ := (rfl)
+@[simp] theorem cobaseChange_obj_f : (cobaseChange S sq).obj.f = w := (rfl)
+@[simp] theorem cobaseChange_obj_g : (cobaseChange S sq).obj.g = cobaseChangeπ S.obj sq := (rfl)
+
 /-- The morphism from a conflation to its cobase change, which is the identity on quotients. -/
-noncomputable abbrev ConflationCategory.toCobaseChange (S : E.ConflationCategory) {X' Q : C}
-    {u : S.obj.X₁ ⟶ X'} {v : S.obj.X₂ ⟶ Q} {w : X' ⟶ Q} (sq : IsPushout S.obj.f u v w) :
-    S ⟶ cobaseChange S sq :=
-  homMk u v (𝟙 _) sq.w.symm (by simp)
+noncomputable def toCobaseChange : S ⟶ cobaseChange S sq :=
+  homMk u v (𝟙 _) sq.w.symm ((inl_cobaseChangeπ S.obj sq).trans (Category.comp_id _).symm)
+
+@[simp]
+theorem toCobaseChange_hom_τ₁ : (toCobaseChange S sq).hom.τ₁ = u :=
+  homMk_hom_τ₁ _ _ _ _ _
+
+@[simp]
+theorem toCobaseChange_hom_τ₂ : (toCobaseChange S sq).hom.τ₂ = v :=
+  homMk_hom_τ₂ _ _ _ _ _
+
+@[simp]
+theorem toCobaseChange_hom_τ₃ : (toCobaseChange S sq).hom.τ₃ = 𝟙 S.obj.X₃ :=
+  homMk_hom_τ₃ _ _ _ _ _
+
+end CobaseChange
+
+section BaseChange
+
+variable (S : E.ConflationCategory) {Z' Q : C} {u : Z' ⟶ S.obj.X₃} {v : Q ⟶ S.obj.X₂} {w : Q ⟶ Z'}
+  (sq : IsPullback v w S.obj.g u)
 
 /-- The base change `X₁ ⟶ Q ⟶ Z'` of a conflation `X₁ ⟶ X₂ ⟶ X₃` along a morphism
 `u : Z' ⟶ X₃`, as an object of the category of conflations. -/
-noncomputable abbrev ConflationCategory.baseChange (S : E.ConflationCategory) {Z' Q : C}
-    {u : Z' ⟶ S.obj.X₃} {v : Q ⟶ S.obj.X₂} {w : Q ⟶ Z'} (sq : IsPullback v w S.obj.g u) :
-    E.ConflationCategory :=
+-- Exposed for the same reason as `cobaseChange`.
+@[expose] noncomputable def baseChange : E.ConflationCategory :=
   ⟨.mk (baseChangeι S.obj sq) w (by simp),
     TauCeti.baseChange_def S.obj sq ▸ E.conflation_baseChange S.property sq⟩
 
+@[simp] theorem baseChange_obj_X₁ : (baseChange S sq).obj.X₁ = S.obj.X₁ := (rfl)
+@[simp] theorem baseChange_obj_X₂ : (baseChange S sq).obj.X₂ = Q := (rfl)
+@[simp] theorem baseChange_obj_X₃ : (baseChange S sq).obj.X₃ = Z' := (rfl)
+@[simp] theorem baseChange_obj_f : (baseChange S sq).obj.f = baseChangeι S.obj sq := (rfl)
+@[simp] theorem baseChange_obj_g : (baseChange S sq).obj.g = w := (rfl)
+
 /-- The morphism from the base change of a conflation to the conflation, which is the identity on
 subobjects. -/
-noncomputable abbrev ConflationCategory.fromBaseChange (S : E.ConflationCategory) {Z' Q : C}
-    {u : Z' ⟶ S.obj.X₃} {v : Q ⟶ S.obj.X₂} {w : Q ⟶ Z'} (sq : IsPullback v w S.obj.g u) :
-    baseChange S sq ⟶ S :=
-  homMk (𝟙 _) v u (by simp) sq.w
+noncomputable def fromBaseChange : baseChange S sq ⟶ S :=
+  homMk (𝟙 _) v u ((Category.id_comp _).trans (baseChangeι_fst S.obj sq).symm) sq.w
+
+@[simp]
+theorem fromBaseChange_hom_τ₁ : (fromBaseChange S sq).hom.τ₁ = 𝟙 S.obj.X₁ :=
+  homMk_hom_τ₁ _ _ _ _ _
+
+@[simp]
+theorem fromBaseChange_hom_τ₂ : (fromBaseChange S sq).hom.τ₂ = v :=
+  homMk_hom_τ₂ _ _ _ _ _
+
+@[simp]
+theorem fromBaseChange_hom_τ₃ : (fromBaseChange S sq).hom.τ₃ = u :=
+  homMk_hom_τ₃ _ _ _ _ _
 
 end BaseChange
+
+end ConflationCategory
 
 /-- **Lifting along a morphism of conflations with invertible subobject component.** Let `π : S ⟶ T`
 be a morphism of conflations whose component on subobjects is an isomorphism, so that its right

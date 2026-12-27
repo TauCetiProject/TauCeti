@@ -217,12 +217,12 @@ theorem exists_isStronglyCocartesian_comp_eq (S : E.ConflationCategory) {M N : C
     E.hasPullbacks_deflations.hasPullback _ (E.isDeflation_g S'.property)
   let T := ConflationCategory.baseChange S' (IsPullback.of_hasPullback S'.obj.g q)
   let π : T ⟶ S' := ConflationCategory.fromBaseChange S' _
-  have hι₃ : ι.hom.τ₃ = 𝟙 _ := homMk_hom_τ₃ _ _ _ _ _
-  have hπ₁ : π.hom.τ₁ = 𝟙 _ := homMk_hom_τ₁ _ _ _ _ _
-  have : IsIso ι.hom.τ₃ := hι₃ ▸ inferInstance
-  have : IsIso π.hom.τ₁ := hπ₁ ▸ inferInstance
-  have hι₁ : ι.hom.τ₁ = i := homMk_hom_τ₁ _ _ _ _ _
-  have hπ₃ : π.hom.τ₃ = q := homMk_hom_τ₃ _ _ _ _ _
+  have hι₃ : ι.hom.τ₃ = 𝟙 _ := ConflationCategory.toCobaseChange_hom_τ₃ S _
+  have hπ₁ : π.hom.τ₁ = 𝟙 _ := ConflationCategory.fromBaseChange_hom_τ₁ S' _
+  have : IsIso ι.hom.τ₃ := hι₃ ▸ IsIso.id _
+  have : IsIso π.hom.τ₁ := hπ₁ ▸ IsIso.id _
+  have hι₁ : ι.hom.τ₁ = i := ConflationCategory.toCobaseChange_hom_τ₁ S _
+  have hπ₃ : π.hom.τ₃ = q := ConflationCategory.fromBaseChange_hom_τ₃ S' _
   have hι : E.conflationCategory.IsInflation ι :=
     (conflationCategory_isInflation_iff_τ₁_τ₃ ι).2 ⟨hι₁ ▸ hi, E.isInflation_of_isIso _⟩
   have hπ : E.conflationCategory.IsDeflation π :=
