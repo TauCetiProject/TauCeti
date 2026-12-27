@@ -11,10 +11,19 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Comparing growth rates of two sequences
 
-Suppose that up to errors negligible relative to `u n + v n`, the next term of `u` is at most
-`r * u n` and the next term of `v` is at least `s * v n`, where `r < s`. For eventually nonnegative
-sequences this forces one to dominate the other. The proof uses eventual invariance of each
-region `u n ≤ K * v n` for `K > 0`.
+The Poincaré–Perron theorem uses these results to compare the norms of the two characteristic
+components of a solution to a second-order recurrence.
+
+## Main results
+
+Let `r < s`. Suppose that for every `δ > 0`, the real sequences `u` and `v` eventually satisfy
+`u (n + 1) ≤ r * u n + δ * (u n + v n)` and `s * v n - δ * (u n + v n) ≤ v (n + 1)`.
+
+* `tendsto_div_zero_of_growth_bounds_of_eventually_le_mul` shows that if
+  `0 ≤ u n ≤ K * v n` eventually for some `K > 0`, then `u / v → 0`.
+* `tendsto_div_zero_or_tendsto_div_zero_of_growth_bounds` shows that if `u n` and `v n` are
+  eventually nonnegative and eventually not both zero, then `u / v → 0` or `v / u → 0`,
+  with an eventually positive denominator.
 -/
 
 public section
