@@ -523,8 +523,12 @@ omit [CompleteSpace EG] in
 connection form `A` takes at every point `p` a value commuting with every holonomy of `A` based
 at `p`. -/
 theorem commute_holonomy_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
-    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) (hts : γ t = γ s) :
+    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) :
     Commute ((u : ManifoldTotalSpace G P → G) p) (holonomy A γ s t p) := by
+  by_cases hts : γ t = γ s
+  case neg =>
+    rw [holonomy_eq_one_of_ne hts]
+    exact Commute.one_right _
   have h := hA.apply_horizontalLift_of_mem_gaugeStabilizer hu γ s p t
   rw [horizontalLift_eq_op_holonomy_smul hts, apply_op_smul_of_mem_gaugeGroup u.property,
     mul_assoc, inv_mul_eq_iff_eq_mul] at h
