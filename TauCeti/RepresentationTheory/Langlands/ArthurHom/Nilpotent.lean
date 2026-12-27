@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
+public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Basic
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 
 /-!
 # The nilpotent element of an Arthur homomorphism
@@ -60,6 +62,8 @@ comes from an Arthur homomorphism that restricts to `φ`.
   and nilpotent element `e`.
 * `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`: the weight spaces
   of the cocharacter of `ψ` are the eigenspaces of the neutral element.
+* `TauCeti.Langlands.ArthurHom.isMonodromyGrading_differential_nilpotent`: the weight spaces of the
+  cocharacter of `ψ` are a monodromy grading of its nilpotent element.
 
 ## References
 
@@ -207,12 +211,11 @@ theorem adDerivationLieEquiv_sl2Points_differential_eq_smul (ψ : ArthurHom W H)
     (h : s.val * A.val * (s⁻¹).val = c • A.val) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.sl2Points s))
       (ψ.differential A) = c • ψ.differential A := by
-  rw [Derivation.adDerivationLieEquiv_apply, Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    sl2Points_apply, ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
-    differential_apply, ← derivationComp_adDerivation, ← _root_.map_smul]
-  refine congrArg _ ((SpecialLinear.adDerivation_eq_smul_iff 2 _ _ _).2 ?_)
-  rwa [SpecialLinear.counitPointsMulEquiv_eq_pointsMulEquiv, MulEquiv.apply_symm_apply,
-    MulEquiv.apply_symm_apply, ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply]
+  rw [Derivation.adDerivationLieEquiv_pointInCounitAlgebra, sl2Points_apply, differential_apply,
+    ← Derivation.derivationComp_adjointRepresentation, Derivation.adjointRepresentation_apply,
+    (SpecialLinear.adDerivation_eq_smul_iff 2 _ _ c).2 ?_, _root_.map_smul]
+  rwa [SpecialLinear.counitPointsMulEquiv_pointInCounitAlgebra, MulEquiv.apply_symm_apply,
+    ← SpecialLinear.tangentLieEquivSl_apply, LieEquiv.apply_symm_apply]
 
 /-- The value of the cocharacter of `ψ` at `u` scales `N_ψ` by `u ^ 2`. -/
 -- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
@@ -378,6 +381,21 @@ theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)
     · exact IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (ψ.map i).isSl2TripleOrZero
         (hh' ▸ hn ▸ (ψ'.map i).isSl2TripleOrZero)
   simpa using congr(($h).sl2.hom y)
+
+/-- The weight spaces of the cocharacter of `ψ`, in the opposite order, are a monodromy grading,
+centred at `0`, of the nilpotent element of `ψ`. -/
+theorem isMonodromyGrading_differential_nilpotent (ψ : ArthurHom W H) (M : Type*) [AddCommGroup M]
+    [Module k M] [Comodule k H M] [FiniteDimensional k M] :
+    (Comodule.differential (R := k) (H := H) (M := M) ψ.nilpotent).IsMonodromyGrading 0
+      fun j ↦ ψ.cocharacter.cocharacterWeightSpace M (-j) := by
+  have h := (ψ.isSl2TripleOrZero.symm.map
+    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_toEnd_f (K := k) (M := M)
+  rw [LieModule.toEnd_module_end, LieHom.id_apply] at h
+  convert h using 2 with j
+  ext x
+  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace, LieHom.id_apply,
+    Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, map_neg, LinearMap.neg_apply,
+    Int.cast_neg, neg_smul, neg_eq_iff_eq_neg]
 
 variable [Algebra.FiniteType k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
 

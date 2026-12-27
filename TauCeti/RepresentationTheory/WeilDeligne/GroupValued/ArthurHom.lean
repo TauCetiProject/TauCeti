@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
 
 /-!
@@ -31,13 +30,13 @@ Here the group `SL₂` accounts for the monodromy. For an Arthur parameter, whic
 `SL₂`, the structure `ArthurHom` describes that other group instead; only the algebra of the
 structure is used in this file.
 
-Let `ι : E → ℂ` be a field embedding, `Φ` a geometric Frobenius lift, that is, `deg Φ = -1`, and `ρ`
-a representation of `G` on `M`. On the space of weight `-j` of the cocharacter of `ψ`, the operator
-`ρ(φ(Φ))` is `χ(Φ) ^ (-j) ρ(ψ(Φ))`. Since `χ(Φ) ^ 2 = q⁻¹`, all its eigenvalues there have
-`ι`-weight `j` if `ρ ∘ ψ|_W` is bounded at `ι`. By the representation theory of `𝔰𝔩₂` these spaces
-form a monodromy grading of `dρ(N)`. This gives the comparison of two ways to express that the
-parameter is pure of weight `0` on `M` at `ι`: if the inertia image is finite and `ρ ∘ φ` is
-Frobenius semisimple, then `ρ ∘ ψ|_W` is bounded at `ι` if and only if the `ι`-weight parts of
+Let `q ≠ 1`, and let `ι : E → ℂ` be a field embedding, `Φ` a geometric Frobenius lift, that is,
+`deg Φ = -1`, and `ρ` a representation of `G` on `M`. On the space of weight `-j` of the cocharacter
+of `ψ`, the operator `ρ(φ(Φ))` is `χ(Φ) ^ (-j) ρ(ψ(Φ))`. Since `χ(Φ) ^ 2 = q⁻¹`, all its eigenvalues
+there have `ι`-weight `j` if `ρ ∘ ψ|_W` is bounded at `ι`. By the representation theory of `𝔰𝔩₂`
+these spaces form a monodromy grading of `dρ(N)`. This gives the comparison of two ways to express
+that the parameter is pure of weight `0` on `M` at `ι`: if the inertia image is finite and `ρ ∘ φ`
+is Frobenius semisimple, then `ρ ∘ ψ|_W` is bounded at `ι` if and only if the `ι`-weight parts of
 `ρ(φ(Φ))` are a monodromy grading of `dρ(N)` centred at `0`
 (`TauCeti.GroupWeilDeligneParameter.isIotaBounded_iff_isMonodromyGrading_ofArthurHom`). For the
 standard representation of `GLₙ` the first condition says that the Weil part is bounded.
@@ -53,8 +52,6 @@ as `N` is zero or is the lowering element of an `sl₂` triple whose neutral ele
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurHom.isMonodromyGrading_differential_nilpotent`: the weight spaces of the
-  cocharacter of `ψ` are a monodromy grading of its nilpotent element.
 * `TauCeti.GroupWeilDeligneParameter.cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom` and
   `TauCeti.GroupWeilDeligneParameter.isMonodromyGrading_ofArthurHom`: boundedness of `ρ ∘ ψ|_W`
   implies that the `ι`-weight parts are the weight spaces of the cocharacter of `ψ`, and that they
@@ -82,27 +79,6 @@ namespace TauCeti
 
 universe u
 
-namespace Langlands.ArthurHom
-
-variable {W : Type*} [Monoid W] {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
-
-/-- The weight spaces of the cocharacter of `ψ`, in the opposite order, are a monodromy grading,
-centred at `0`, of the nilpotent element of `ψ`. -/
-theorem isMonodromyGrading_differential_nilpotent (ψ : ArthurHom W H) (M : Type*) [AddCommGroup M]
-    [Module k M] [Comodule k H M] [FiniteDimensional k M] :
-    (Comodule.differential (R := k) (H := H) (M := M) ψ.nilpotent).IsMonodromyGrading 0
-      fun j ↦ ψ.cocharacter.cocharacterWeightSpace M (-j) := by
-  have h := (ψ.isSl2TripleOrZero.symm.map
-    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_toEnd_f (K := k) (M := M)
-  rw [LieModule.toEnd_module_end, LieHom.id_apply] at h
-  convert h using 2 with j
-  ext x
-  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace, LieHom.id_apply,
-    Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, map_neg, LinearMap.neg_apply,
-    Int.cast_neg, neg_smul, neg_eq_iff_eq_neg]
-
-end Langlands.ArthurHom
-
 namespace GroupWeilDeligneParameter
 
 variable {E : Type u} [Field E] {H : CommHopfAlgCat.{u} E} {W : Type*} [Group W]
@@ -110,7 +86,7 @@ variable {E : Type u} [Field E] {H : CommHopfAlgCat.{u} E} {W : Type*} [Group W]
 
 section Weights
 
-variable {ψ : ArthurHom W H} {χ : W →* Eˣ} {ι : E →+* ℂ} {Φ : W} {α : E}
+variable {χ : W →* Eˣ} {ι : E →+* ℂ} {Φ : W} {α : E}
 
 /-- If `χ ^ 2 = q ^ deg` and `Φ` is a geometric Frobenius lift, then `χ(Φ)` has `ι`-weight `-1`, so
 `α` has `ι`-weight `j` exactly when `χ(Φ) ^ j α` has absolute value `1` at `ι`. -/
@@ -131,34 +107,6 @@ private theorem norm_zpow_mul_eq_one_iff (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) 
   rw [zero_div, Real.rpow_zero] at h
   rw [← h, ← (hχΦ.zpow j).mul_left_iff (β := j), mul_neg_one, neg_add_cancel]
 
-/-- On the space of weight `-j` of the cocharacter of `ψ`, the Langlands homomorphism is
-`χ ^ (-j) • ψ`. -/
-private theorem langlandsHom_apply_eq_smul_iff {M : Type*} [AddCommGroup M] [Module E M]
-    [Comodule E H M] {j : ℤ} {v : M} (hv : v ∈ ψ.cocharacter.cocharacterWeightSpace M (-j))
-    (w : W) :
-    Comodule.basePointsRepresentation (H := H) M (ψ.langlandsHom χ w) v = α • v ↔
-      Comodule.basePointsRepresentation (H := H) M (ψ.weil w) v = ((χ w : E) ^ j * α) • v := by
-  rw [ψ.basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace χ w hv, zpow_neg,
-    ← Units.smul_def, inv_smul_eq_iff, Units.smul_def, smul_smul, Units.val_zpow_eq_zpow_val]
-
-/-- If the `ι`-weight parts of an injective endomorphism at the integers span the space, then the
-`ι`-weight of every eigenvalue is an integer. -/
-private theorem exists_int_isIotaPure {M : Type*} [AddCommGroup M] [Module E M]
-    [FiniteDimensional E M] {F : End E M} (hF : Function.Injective F)
-    (h : ⨆ k : ℤ, iotaWeightPart ι q k F = ⊤) (hα : F.HasEigenvalue α) :
-    ∃ k : ℤ, IsIotaPure ι q k α := by
-  obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    exact hv.2 (hF (by simpa using hv.apply_eq_smul))
-  by_contra! hne
-  have hdisj := (iSupIndep_iotaWeightPart (ι := ι) (q := q) (F := F)) (iotaWeight ι q α)
-  rw [show ⨆ β, ⨆ (_ : β ≠ iotaWeight ι q α), iotaWeightPart ι q β F = ⊤ from
-    top_le_iff.1 (h.ge.trans (iSup_le fun k ↦ le_iSup₂_of_le (k : ℝ)
-      (fun hk ↦ hne k (hk ▸ isIotaPure_iotaWeight hα0)) le_rfl)), disjoint_top] at hdisj
-  exact hv.2 ((Submodule.mem_bot E).1 (hdisj ▸
-    mem_iotaWeightPart_of_apply_eq_smul (isIotaPure_iotaWeight hα0) hv.apply_eq_smul))
-
 end Weights
 
 variable [TopologicalSpace W]
@@ -178,11 +126,10 @@ noncomputable def ofArthurHom (ψ : ArthurHom W H) (χ : W →* Eˣ)
       have : Module.Finite E M := hM
       exact ψ.isNilpotent_comoduleDifferential_nilpotent M
   adDerivation_N w := by
-    rw [← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ArthurHom.langlandsHom_apply,
-      ← Derivation.adjointRepresentation_apply, map_mul, mul_apply_eq_comp,
-      Derivation.adjointRepresentation_apply, Derivation.adjointRepresentation_apply,
-      ← Derivation.adDerivationLieEquiv_apply, ← Derivation.adDerivationLieEquiv_apply,
-      ψ.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent, _root_.map_smul,
+    rw [Derivation.adDerivation_pointsMulEquiv_symm, ArthurHom.langlandsHom_apply, map_mul,
+      mul_apply_eq_comp]
+    simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
+    rw [ψ.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent, _root_.map_smul,
       ψ.adDerivationLieEquiv_weil_nilpotent, hχ]
 
 variable (ψ : ArthurHom W H) (χ : W →* Eˣ)
@@ -244,10 +191,10 @@ section Purity
 variable {ψ χ hχ hψ} {ι : E →+* ℂ} {Φ : W} [SeparatelyContinuousMul W] (M : Type*) [AddCommGroup M]
   [Module E M] [Comodule E H M] [FiniteDimensional E M] [IsAlgClosed E]
 
-/-- **The `ι`-weights of the associated parameter.** Let `(φ, N)` be the parameter associated with
-`ψ`, let `ρ` be a representation of `G` on `M`, and suppose that the restriction of `ρ ∘ ψ` to `W`
-is bounded at `ι`. Then the space of weight `-j` of the cocharacter of `ψ` is the `ι`-weight-`j`
-part of `ρ(φ(Φ))`, for a geometric Frobenius lift `Φ`. -/
+/-- **The `ι`-weights of the associated parameter.** Let `q ≠ 1`, let `(φ, N)` be the parameter
+associated with `ψ`, let `ρ` be a representation of `G` on `M`, and suppose that the restriction of
+`ρ ∘ ψ` to `W` is bounded at `ι`. Then the space of weight `-j` of the cocharacter of `ψ` is the
+`ι`-weight-`j` part of `ρ(φ(Φ))`, for a geometric Frobenius lift `Φ`. -/
 theorem cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom (hq : q ≠ 1)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     (h : Representation.IsIotaBounded ι
@@ -271,14 +218,14 @@ theorem cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom (hq : q ≠ 1)
   have hvα : Comodule.basePointsRepresentation (H := H) M (ψ.langlandsHom χ Φ) v = α • v :=
     congr(($(Module.End.mem_eigenspace_iff.1 hvα)).val)
   refine (norm_zpow_mul_eq_one_iff hχ hq hΦ j).1 (h.norm_eq_one_of_hasEigenvalue (w := Φ) ?_)
-  exact Module.End.hasEigenvalue_of_hasEigenvector
-    ⟨Module.End.mem_eigenspace_iff.2 ((langlandsHom_apply_eq_smul_iff hv Φ).1 hvα),
-      fun h0 ↦ hv0 (Subtype.ext h0)⟩
+  refine Module.End.hasEigenvalue_of_hasEigenvector
+    ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv0 (Subtype.ext h0)⟩
+  simpa using (ψ.basePointsRepresentation_langlandsHom_eq_smul_iff χ Φ hv).1 hvα
 
-/-- **Bounded homomorphisms give monodromy gradings.** Let `(φ, N)` be the parameter associated with
-`ψ`, and suppose that the restriction of `ρ ∘ ψ` to `W` is bounded at `ι`. Then the `ι`-weight parts
-of `ρ(φ(Φ))`, for a geometric Frobenius lift `Φ`, are a monodromy grading of `dρ(N)` centred at `0`.
-In particular all `ι`-weights are integers. -/
+/-- **Bounded homomorphisms give monodromy gradings.** Let `q ≠ 1`, let `(φ, N)` be the parameter
+associated with `ψ`, and suppose that the restriction of `ρ ∘ ψ` to `W` is bounded at `ι`. Then the
+`ι`-weight parts of `ρ(φ(Φ))`, for a geometric Frobenius lift `Φ`, are a monodromy grading of
+`dρ(N)` centred at `0`. In particular all `ι`-weights are integers. -/
 theorem isMonodromyGrading_ofArthurHom (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     (h : Representation.IsIotaBounded ι
       ((Comodule.basePointsRepresentation (H := H) M).comp ψ.weil)) :
@@ -308,10 +255,10 @@ private theorem finite_image_weil_ker
     rw [algebraicComp_r, ofArthurHom_φ, ← map_mul, ArthurHom.langlandsHom_apply,
       mul_inv_cancel_right]
 
-/-- **Monodromy gradings come from bounded homomorphisms.** Let `(φ, N)` be the parameter associated
-with `ψ`, and suppose that `ρ ∘ (φ, N)` is Frobenius semisimple with finite inertia image. If the
-`ι`-weight parts of `ρ(φ(Φ))` are a monodromy grading of `dρ(N)` centred at `0`, then the
-restriction of `ρ ∘ ψ` to `W` is bounded at `ι`. -/
+/-- **Monodromy gradings come from bounded homomorphisms.** Let `q ≠ 1`, let `(φ, N)` be the
+parameter associated with `ψ`, and suppose that `ρ ∘ (φ, N)` is Frobenius semisimple with finite
+inertia image. If the `ι`-weight parts of `ρ(φ(Φ))` are a monodromy grading of `dρ(N)` centred at
+`0`, then the restriction of `ρ ∘ ψ` to `W` is bounded at `ι`. -/
 theorem isIotaBounded_of_isMonodromyGrading_ofArthurHom
     (hI : (((ofArthurHom ψ χ hχ hψ).algebraicComp M).r '' (deg.ker : Set W)).Finite)
     (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
@@ -346,21 +293,21 @@ theorem isIotaBounded_of_isMonodromyGrading_ofArthurHom
       rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff] at hvα
       have hα := isIotaPure_of_mem_iotaWeightPart hvG hv0 hvα
       exact Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem
-        ((norm_zpow_mul_eq_one_iff hχ hq hΦ j).2 hα)
-        (Module.End.mem_eigenspace_iff.2 ((langlandsHom_apply_eq_smul_iff hv Φ).1 hvα)))
+        ((norm_zpow_mul_eq_one_iff hχ hq hΦ j).2 hα) (Module.End.mem_eigenspace_iff.2 (by
+          simpa using (ψ.basePointsRepresentation_langlandsHom_eq_smul_iff χ Φ hv).1 hvα)))
   · -- The eigenvalue `α` has some `ι`-weight, which is an integer because the pieces span.
     rcases eq_or_ne v 0 with rfl | hv0
     · exact zero_mem _
-    obtain ⟨i, hi⟩ := exists_int_isIotaPure (Representation.apply_bijective _ _).injective
-      h.isInternal.submodule_iSup_eq_top (Module.End.hasEigenvalue_of_hasEigenvector ⟨hvα, hv0⟩)
+    obtain ⟨i, hi⟩ := exists_isIotaPure_of_hasEigenvalue h.isInternal.submodule_iSup_eq_top
+      (Module.End.hasEigenvalue_of_hasEigenvector ⟨hvα, hv0⟩)
     exact Submodule.mem_iSup_of_mem i
       ⟨hv, mem_iotaWeightPart_of_apply_eq_smul hi (Module.End.mem_eigenspace_iff.1 hvα)⟩
 
-/-- **Boundedness and purity of weight `0` at `ι`.** Let `(φ, N)` be the parameter associated with
-`ψ`, and suppose that `ρ ∘ (φ, N)` is Frobenius semisimple with finite inertia image. Then the
-restriction of `ρ ∘ ψ` to `W` is bounded at `ι` exactly when the `ι`-weight parts of `ρ(φ(Φ))` are a
-monodromy grading of `dρ(N)` centred at `0`. For the standard representation of `GLₙ` this compares
-boundedness of the Weil part with purity of weight `0` at `ι`. -/
+/-- **Boundedness and purity of weight `0` at `ι`.** Let `q ≠ 1`, let `(φ, N)` be the parameter
+associated with `ψ`, and suppose that `ρ ∘ (φ, N)` is Frobenius semisimple with finite inertia
+image. Then the restriction of `ρ ∘ ψ` to `W` is bounded at `ι` exactly when the `ι`-weight parts of
+`ρ(φ(Φ))` are a monodromy grading of `dρ(N)` centred at `0`. For the standard representation of
+`GLₙ` this compares boundedness of the Weil part with purity of weight `0` at `ι`. -/
 theorem isIotaBounded_iff_isMonodromyGrading_ofArthurHom
     (hI : (((ofArthurHom ψ χ hχ hψ).algebraicComp M).r '' (deg.ker : Set W)).Finite)
     (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
@@ -382,20 +329,16 @@ variable [CharZero E] [Algebra.FiniteType E H] {D : GroupWeilDeligneParameter E 
 /-- **Parameters associated with a homomorphism from `W × SL₂`.** Let `(φ, N)` be a parameter such
 that `N` is the lowering element of an `sl₂` triple `(h, e, N)` with `Ad(φ(w)) h = h` for all `w`.
 For every square root `χ` of the character `w ↦ q ^ deg w`, the parameter is associated with `χ` and
-some `ψ`. The restriction of `ψ` to `W` is `w ↦ φ(w) μ(χ(w))⁻¹`, where `μ` is the cocharacter of the
-opposite triple `(-h, N, e)`. -/
+some `ψ`. -/
 theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
     (hh : ∀ w, Derivation.adDerivation E
       ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm (D.φ w)) h = h)
     (χ : W →* Eˣ) (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd) :
     ∃ (ψ : ArthurHom W H) (hψ : IsOpen ((ψ.langlandsHom χ).ker : Set W)),
       D = ofArthurHom ψ χ hχ hψ := by
-  have hAd (g : WithConv (H →ₐ[E] E)) (x : Derivation E H (Bialgebra.CounitAlgebra E H E)) :
-      Derivation.adDerivationLieEquiv E (Derivation.pointInCounitAlgebra E g) x =
-        Derivation.adjointRepresentation (R := E) (A := H) E g x := by
-    rw [Derivation.adDerivationLieEquiv_apply, Derivation.adjointRepresentation_apply]
-  simp_rw [← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    ← Derivation.adjointRepresentation_apply] at hh
+  have hAd := Derivation.adDerivationLieEquiv_pointInCounitAlgebra (R := E) (A := H) (B := E)
+  have hD := D.adDerivation_N
+  simp only [Derivation.adDerivation_pointsMulEquiv_symm] at hh hD
   -- The Arthur homomorphism of the opposite triple `(-h, N, e)`, trivial on `W`, has the
   -- cocharacter `μ`, which commutes with `φ` because `Ad ∘ φ` fixes `-h`.
   let ψ₀ : ArthurHom W H := .ofSl2Triple 1 t.symm
@@ -421,9 +364,6 @@ theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
   have hN' (w : W) : Derivation.adDerivationLieEquiv E (Derivation.pointInCounitAlgebra E (φ' w))
       D.N = D.N := by
     have := ψ₀.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent (χ w)⁻¹
-    have hD := D.adDerivation_N w
-    rw [← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-      ← Derivation.adjointRepresentation_apply] at hD
     rw [hAd, hN] at this
     rw [hAd, hφ', map_mul, mul_apply_eq_comp, this, map_smul, hD, ← hχ, smul_smul, ← mul_pow,
       Units.inv_mul, one_pow, one_smul]

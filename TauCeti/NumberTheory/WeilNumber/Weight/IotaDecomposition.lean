@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
 # Decomposition of a Frobenius module by real `ι`-weights
@@ -70,6 +71,10 @@ that of `G`. No semisimplicity is assumed.
 * `TauCeti.le_iotaWeightPart`: the `ι`-weight-`β` part contains every `F`-stable subspace on
   which the characteristic polynomial of `F` splits and all its eigenvalues are `ι`-pure of
   weight `β`.
+* `TauCeti.mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹`
+  has `ι`-weight `-2`.
+* `TauCeti.exists_isIotaPure_of_hasEigenvalue`: if the parts at given `ι`-weights span the space,
+  every eigenvalue has one of these `ι`-weights.
 * `TauCeti.isIotaPure_of_mem_iotaWeightPart`: the eigenvalue of a nonzero eigenvector in the
   `ι`-weight-`β` part is `ι`-pure of weight `β`.
 * `TauCeti.weightPart_le_iotaWeightPart`: over an algebraically closed field, the weight-`n` part in
@@ -171,6 +176,34 @@ theorem mem_iotaWeightPart_of_apply_eq_smul {α : Ω} (hα : IsIotaPure ι q β 
   exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem hα
     (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 hx)))
 
+/-- Let `q ≠ 1` be a natural number. A vector on which an injective `F` acts by `q⁻¹` lies in the
+`ι`-weight-`-2` part of `F`. The weight is written as an integer, as in a grading by integral
+`ι`-weights. -/
+theorem mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : q ≠ 1)
+    (hF : Function.Injective F) {x : V} (hx : F x = (q : Ω)⁻¹ • x) :
+    x ∈ iotaWeightPart ι q (-2 : ℤ) F := by
+  rcases q.eq_zero_or_pos with rfl | hq₀
+  · -- For `q = 0` the vector `x` is zero.
+    rw [Nat.cast_zero, inv_zero, zero_smul, map_eq_zero_iff _ hF] at hx
+    exact hx ▸ zero_mem _
+  refine mem_iotaWeightPart_of_apply_eq_smul ?_ hx
+  simpa using isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq₀)
+    (by exact_mod_cast hq) (-1)
+
+/-- If the `ι`-weight parts of `F` at the weights `b k` span the space, then every eigenvalue of `F`
+is `ι`-pure of weight `b k` for some `k`. -/
+theorem exists_isIotaPure_of_hasEigenvalue {κ : Type*} {b : κ → ℝ}
+    (h : ⨆ k, iotaWeightPart ι q (b k) F = ⊤) {α : Ω} (hα : F.HasEigenvalue α) :
+    ∃ k, IsIotaPure ι q (b k) α := by
+  by_contra! hne
+  -- Otherwise all these parts lie in the sum of the other generalized eigenspaces.
+  have hle : ⨆ k, iotaWeightPart ι q (b k) F ≤ ⨆ (μ) (_ : μ ≠ α), F.maxGenEigenspace μ :=
+    iSup_le fun k ↦ iotaWeightPart_eq_iSup_maxGenEigenspace.trans_le <|
+      biSup_mono fun μ hμ ↦ by rintro rfl; exact hne k hμ
+  have hdisj := F.independent_maxGenEigenspace α
+  rw [top_le_iff.1 (h.ge.trans hle), disjoint_top] at hdisj
+  exact hα (le_bot_iff.1 (hdisj ▸ Module.End.eigenspace_le_maxGenEigenspace))
+
 /-- An eigenvalue of `F` with a nonzero eigenvector in the `ι`-weight-`β` part of `F` is `ι`-pure of
 weight `β`. -/
 theorem isIotaPure_of_mem_iotaWeightPart {α : Ω} {x : V} (hx : x ∈ iotaWeightPart ι q β F)
@@ -254,7 +287,7 @@ theorem weightPart_le_iotaWeightPart [Algebra ℚ Ω] [IsAlgClosed Ω] (n : ℤ)
   refine le_iotaWeightPart weightPart_le_comap (IsAlgClosed.splits _) fun α hα ↦ ?_
   have h : IsWeilNumber q n α :=
     (isPure_restrict_weightPart (F := F)).isWeilNumber_of_mem_aroots (by simpa using hα)
-  exact (isIotaPure_iff_norm_apply_eq h.pos h.one_lt.ne').2 (h.norm_apply_eq ι)
+  exact h.isIotaPure ι
 
 end IotaWeightPart
 

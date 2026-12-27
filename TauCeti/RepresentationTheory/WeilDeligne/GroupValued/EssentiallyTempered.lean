@@ -11,6 +11,7 @@ import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
 import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.MonodromyUnique
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Sl2Triple
+import TauCeti.RepresentationTheory.WeilDeligne.Special
 
 /-!
 # Essentially tempered Weil–Deligne parameters
@@ -24,20 +25,22 @@ if it is associated with a homomorphism `ψ` from `W × SL₂` to `G`
 `ι`. The condition concerns the image of `ψ|_W` in the adjoint representation only, so it does not
 constrain the values of `φ` in the centre of `G`.
 
-Suppose that `E` is algebraically closed, that `G` is of finite type, that the inertia image of
-`Ad ∘ φ` is finite and that `Ad ∘ φ` is Frobenius semisimple. Then `D` is essentially tempered at
-`ι` if and only if the `ι`-weight parts of `Ad(φ(Φ))`, for a geometric Frobenius lift `Φ`, are a
-monodromy grading of `ad N` centred at `0`
+Suppose that `E` is algebraically closed, that `G` is of finite type, that `1 < q`, that there is a
+geometric Frobenius lift `Φ`, that is, `deg Φ = -1`, that the inertia image of `Ad ∘ φ` is finite
+and that `Ad ∘ φ` is Frobenius semisimple. Then `D` is essentially tempered at `ι` if and only if
+the `ι`-weight parts of `Ad(φ(Φ))` are a monodromy grading of `ad N` centred at `0`
 (`TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_iff_isMonodromyGrading`). This is the
 condition that `Ad ∘ D` is pure of weight `0` at `ι`. The construction of `ψ` from the grading works
 for every square root `χ` of `w ↦ q ^ deg w`, so the choice of `χ` does not matter.
 
-It follows that a given `φ` has at most one essentially tempered completion `(φ, N)` at `ι`, up to
-conjugation by the points of any closed subgroup with the full Lie algebra, such as the dual group
-in an L-group (`TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq`). Neither
-reductivity of `G`, nor semisimplicity of `φ`, nor finiteness of the inertia image is needed for
-this. A parameter whose adjoint composite is pure of weight `0` in the sense of Weil numbers is
-essentially tempered at every `ι`
+For `q ≠ 1` and in the presence of a geometric Frobenius lift, it follows that a given `φ` has at
+most one essentially tempered completion `(φ, N)` at `ι`, up to conjugation by the points of any
+closed subgroup with the full Lie algebra, such as the dual group in an L-group
+(`TauCeti.GroupWeilDeligneParameter.IsEssentiallyTempered.exists_conj_eq`). Neither reductivity of
+`G`, nor semisimplicity of `φ`, nor finiteness of the inertia image is needed for this. For `q = 1`
+uniqueness fails: a trivial `φ` with values in `SL₂` has essentially tempered completions with
+`N = 0` and with `N ≠ 0`. A parameter whose adjoint composite is pure of weight `0` in the sense of
+Weil numbers is essentially tempered at every `ι`
 (`TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_of_isPure_adjointComp`). Conversely,
 essential temperedness at one `ι` does not imply that the eigenvalues are algebraic.
 
@@ -128,7 +131,7 @@ theorem isEssentiallyTempered_conj_iff (g : WithConv (H →ₐ[E] E)) :
 
 /-- For a parameter without monodromy, essential temperedness at `ι` says that `Ad ∘ φ` is bounded
 at `ι`. No finiteness of the inertia image is assumed. The square root `χ` exists if `E` is
-algebraically closed and `q ≠ 0`. -/
+algebraically closed and `q ≠ 0`, by `TauCeti.WeilDeligneParameter.exists_sq_eq_omega`. -/
 theorem isEssentiallyTempered_iff_of_N_eq_zero (hN : D.N = 0) (χ : W →* Eˣ)
     (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd) :
     D.IsEssentiallyTempered ι ↔ Representation.IsIotaBounded ι D.adjointComp.r := by
@@ -144,9 +147,9 @@ theorem isEssentiallyTempered_iff_of_N_eq_zero (hN : D.N = 0) (χ : W →* Eˣ)
     rw [hN, ArthurHom.langlandsHom_ofWeil, ArthurHom.weil_ofWeil]
   rwa [ofArthurHom_φ, hφ]
 
-/-- **The weights of an essentially tempered parameter.** If `(φ, N)` is essentially tempered at
-`ι`, then the `ι`-weight parts of `Ad(φ(Φ))`, for a geometric Frobenius lift `Φ`, are a monodromy
-grading of `ad N` centred at `0`. -/
+/-- **The weights of an essentially tempered parameter.** Let `q ≠ 1` and let `Φ` be a geometric
+Frobenius lift. If `(φ, N)` is essentially tempered at `ι`, then the `ι`-weight parts of `Ad(φ(Φ))`
+are a monodromy grading of `ad N` centred at `0`. -/
 theorem IsEssentiallyTempered.isMonodromyGrading [IsAlgClosed E] (h : D.IsEssentiallyTempered ι)
     (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
     D.adjointComp.N.IsMonodromyGrading 0
@@ -159,20 +162,10 @@ end Definition
 
 variable [SeparatelyContinuousMul W] [Algebra.FiniteType E H] [IsAlgClosed E]
 
-omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
-/-- Over an algebraically closed field in which `q ≠ 0`, the character `w ↦ q ^ deg w` has a square
-root. -/
-private theorem exists_monoidHom_sq_eq (deg : W →* Multiplicative ℤ) (hq : (q : E) ≠ 0) :
-    ∃ χ : W →* Eˣ, ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd := by
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (q : E) two_pos
-  lift s to Eˣ using (by rintro rfl; exact hq (by simpa using hs.symm) : s ≠ 0).isUnit
-  refine ⟨(zpowersHom Eˣ s).comp deg, fun w ↦ ?_⟩
-  rw [← hs, MonoidHom.comp_apply, zpowersHom_apply, Units.val_zpow_eq_zpow_val, ← zpow_natCast,
-    ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
-
-/-- **A criterion for essential temperedness.** Let `(φ, N)` be a parameter such that `Ad ∘ φ` is
-Frobenius semisimple with finite inertia image. If the `ι`-weight parts of `Ad(φ(Φ))` are a
-monodromy grading of `ad N` centred at `0`, then `(φ, N)` is essentially tempered at `ι`. -/
+/-- **A criterion for essential temperedness.** Let `1 < q`, let `Φ` be a geometric Frobenius lift,
+and let `(φ, N)` be a parameter such that `Ad ∘ φ` is Frobenius semisimple with finite inertia
+image. If the `ι`-weight parts of `Ad(φ(Φ))` are a monodromy grading of `ad N` centred at `0`, then
+`(φ, N)` is essentially tempered at `ι`. -/
 theorem isEssentiallyTempered_of_isMonodromyGrading (hq : 1 < q)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hI : (D.adjointComp.r '' (deg.ker : Set W)).Finite)
     (hs : D.adjointComp.IsFrobeniusSemisimple)
@@ -180,17 +173,16 @@ theorem isEssentiallyTempered_of_isMonodromyGrading (hq : 1 < q)
       fun k ↦ iotaWeightPart ι q k (D.adjointComp.r Φ)) : D.IsEssentiallyTempered ι := by
   have := ι.charZero
   have hqE : (q : E) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  obtain ⟨χ, hχ⟩ := exists_monoidHom_sq_eq deg hqE
+  obtain ⟨χ, hχ⟩ := WeilDeligneParameter.exists_sq_eq_omega deg hqE (IsAlgClosed.isSquare _)
+  rw [WeilDeligneParameter.sq_eq_omega_iff] at hχ
   obtain ⟨ψ, hψ, rfl⟩ : ∃ (ψ : ArthurHom W H) (hψ : IsOpen ((ψ.langlandsHom χ).ker : Set W)),
       D = ofArthurHom ψ χ hχ hψ := by
     by_cases hN : D.N = 0
     · exact ⟨_, _, eq_ofArthurHom_ofWeil χ hχ hN⟩
-    have hα := isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by positivity)
-      (by exact_mod_cast hq.ne') (-1)
-    rw [Rat.cast_natCast, Rat.cast_natCast, show 2 * ((-1 : ℤ) : ℝ) = (-2 : ℤ) by norm_num] at hα
     obtain ⟨h, e, t, hh⟩ := exists_isSl2Triple_of_isMonodromyGrading h
-      (mem_iotaWeightPart_of_apply_eq_smul hα
-        (by rw [D.adjointComp_r_apply_symm_N, hΦ, toAdd_ofAdd])) hN
+      (mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul hq.ne'
+        (D.adjointComp.r.apply_bijective Φ).injective
+        (by rw [D.adjointComp_r_apply_symm_N, hΦ, toAdd_ofAdd, zpow_neg_one])) hN
     exact exists_eq_ofArthurHom_of_isSl2Triple t (fun w ↦ hh w
       (Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker hI (IsAlgClosed.splits _)
         w q _)) χ hχ
@@ -198,10 +190,10 @@ theorem isEssentiallyTempered_of_isMonodromyGrading (hq : 1 < q)
   exact ⟨ψ, χ, hχ, hψ, rfl,
     isIotaBounded_of_isMonodromyGrading_ofArthurHom _ hI hq.ne' hΦ hs h⟩
 
-/-- **Essential temperedness in terms of weights.** Let `(φ, N)` be a parameter such that `Ad ∘ φ`
-is Frobenius semisimple with finite inertia image. It is essentially tempered at `ι` exactly when
-the `ι`-weight parts of `Ad(φ(Φ))`, for a geometric Frobenius lift `Φ`, are a monodromy grading of
-`ad N` centred at `0`. -/
+/-- **Essential temperedness in terms of weights.** Let `1 < q`, let `Φ` be a geometric Frobenius
+lift, and let `(φ, N)` be a parameter such that `Ad ∘ φ` is Frobenius semisimple with finite inertia
+image. It is essentially tempered at `ι` exactly when the `ι`-weight parts of `Ad(φ(Φ))` are a
+monodromy grading of `ad N` centred at `0`. -/
 theorem isEssentiallyTempered_iff_isMonodromyGrading (hq : 1 < q)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hI : (D.adjointComp.r '' (deg.ker : Set W)).Finite)
     (hs : D.adjointComp.IsFrobeniusSemisimple) :
@@ -211,10 +203,10 @@ theorem isEssentiallyTempered_iff_isMonodromyGrading (hq : 1 < q)
     isEssentiallyTempered_of_isMonodromyGrading hq hΦ hI hs⟩
 
 /-- **Purity in the sense of Weil numbers implies essential temperedness at every embedding.** Let
-`(φ, N)` be a parameter such that `Ad ∘ φ` is Frobenius semisimple with finite inertia image. If the
-adjoint composite is pure of weight `0`, for instance if `(φ, N)` is pure, then `(φ, N)` is
-essentially tempered at every `ι`. The hypothesis `q ≠ 0` only matters if the Lie algebra is zero.
--/
+`(φ, N)` be a parameter such that `Ad ∘ φ` is Frobenius semisimple with finite inertia image, and
+suppose that there is a geometric Frobenius lift `Φ`. If the adjoint composite is pure of weight
+`0`, for instance if `(φ, N)` is pure, then `(φ, N)` is essentially tempered at every `ι`. The
+hypothesis `q ≠ 0` only matters if the Lie algebra is zero. -/
 theorem isEssentiallyTempered_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.IsPure 0)
     (hq : q ≠ 0) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     (hI : (D.adjointComp.r '' (deg.ker : Set W)).Finite)
@@ -222,7 +214,9 @@ theorem isEssentiallyTempered_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjoi
   rcases subsingleton_or_nontrivial (Module.Dual E (Bialgebra.CotangentSpace E H)) with _ | _
   · -- If the Lie algebra is zero, there is no monodromy, and the adjoint representation is bounded.
     have := ι.charZero
-    obtain ⟨χ, hχ⟩ := exists_monoidHom_sq_eq (E := E) deg (Nat.cast_ne_zero.2 hq)
+    obtain ⟨χ, hχ⟩ := WeilDeligneParameter.exists_sq_eq_omega (E := E) deg (Nat.cast_ne_zero.2 hq)
+      (IsAlgClosed.isSquare _)
+    rw [WeilDeligneParameter.sq_eq_omega_iff] at hχ
     exact (isEssentiallyTempered_iff_of_N_eq_zero (Derivation.cotangentDualLieEquiv.symm.injective
       (Subsingleton.elim _ _)) χ hχ).2 <|
         Representation.isIotaBounded_iff.2 fun ξ v ↦ ⟨0, by simp [Subsingleton.elim v 0]⟩
@@ -233,10 +227,11 @@ theorem isEssentiallyTempered_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjoi
 
 variable {J : HopfIdeal E H}
 
-/-- **Uniqueness of the essentially tempered completion.** Two parameters `(φ, N)` and `(φ, N')`
-with the same `φ` that are essentially tempered at the same `ι` are conjugate by a point of the
-group. The point can be taken in any closed subgroup with the full Lie algebra, such as the dual
-group in an L-group. The homomorphism `φ` need not be semisimple. -/
+/-- **Uniqueness of the essentially tempered completion.** Let `q ≠ 1`, and suppose that there is a
+geometric Frobenius lift `Φ`. Then two parameters `(φ, N)` and `(φ, N')` with the same `φ` that are
+essentially tempered at the same `ι` are conjugate by a point of the group. The point can be taken
+in any closed subgroup with the full Lie algebra, such as the dual group in an L-group. The
+homomorphism `φ` need not be semisimple. -/
 theorem IsEssentiallyTempered.exists_conj_eq (h : D.IsEssentiallyTempered ι)
     (h' : D'.IsEssentiallyTempered ι) (hφ : D'.φ = D.φ) (hq : q ≠ 1)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
@@ -249,9 +244,10 @@ theorem IsEssentiallyTempered.exists_conj_eq (h : D.IsEssentiallyTempered ι)
     algebraicComp_r, ofArthurHom_φ]
   exact fun _ hv ↦ ψ.mapsTo_basePointsRepresentation_langlandsHom_cocharacterWeightSpace χ w _ hv
 
-/-- **An essentially tempered parameter is determined by its homomorphism.** Two parameters that are
-essentially tempered at the same `ι` are conjugate by a point of a closed subgroup with the full Lie
-algebra exactly when their homomorphisms are. -/
+/-- **An essentially tempered parameter is determined by its homomorphism.** Let `q ≠ 1`, and
+suppose that there is a geometric Frobenius lift `Φ`. Then two parameters that are essentially
+tempered at the same `ι` are conjugate by a point of a closed subgroup with the full Lie algebra
+exactly when their homomorphisms are. -/
 theorem IsEssentiallyTempered.exists_conj_eq_iff (h : D.IsEssentiallyTempered ι)
     (h' : D'.IsEssentiallyTempered ι) (hq : q ≠ 1) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
     (hJ : J.lieSubalgebra (B := E) = ⊤) :

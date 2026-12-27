@@ -220,9 +220,8 @@ theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.
     (fun k w ↦ Representation.weightPart_apply_le_comap_of_finite_image_ker
       (finite_image_adjointComp_r_ker hI) Φ w k) (fun x hx ↦ ?_) (h.isMonodromyGrading hΦ)
     (hr ▸ h'.isMonodromyGrading hΦ) hJ
-  have hα := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
-  simp only [Rat.cast_natCast] at hα
-  exact mem_weightPart_of_apply_eq_smul hα (by rw [hx, hΦ, toAdd_ofAdd])
+  exact mem_weightPart_neg_two_of_apply_eq_inv_smul hq
+    (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
 
 /-- **The monodromy is unique for stable weight parts at one embedding.** This is
 `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart` with the
@@ -242,17 +241,8 @@ theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap (ι : E 
   have := ι.charZero
   have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
   refine exists_conj_eq_of_isMonodromyGrading hφ hG (fun x hx ↦ ?_) h (hr ▸ h') hJ
-  have hx := hx Φ
-  rw [hΦ, toAdd_ofAdd] at hx
-  rcases q.eq_zero_or_pos with rfl | hq₀
-  · -- For `q = 0` the vector `x` is zero.
-    rw [Nat.cast_zero, zero_zpow _ (by decide), zero_smul,
-      map_eq_zero_iff _ (D.adjointComp.r.apply_bijective Φ).injective] at hx
-    exact hx ▸ zero_mem _
-  have hα := isIotaPure_ratCast_self_zpow (ι := ι) (q := (q : ℚ)) (by exact_mod_cast hq₀)
-    (by exact_mod_cast hq) (-1)
-  rw [Rat.cast_natCast, Rat.cast_natCast, show 2 * ((-1 : ℤ) : ℝ) = (-2 : ℤ) by norm_num] at hα
-  exact mem_iotaWeightPart_of_apply_eq_smul hα hx
+  exact mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul hq
+    (D.adjointComp.r.apply_bijective Φ).injective (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
 
 /-- **The monodromy is unique for weights at one embedding.** Let `ι : E → ℂ` be a field embedding,
 let `q ≠ 1`, and let `D = (φ, N)` and `D' = (φ, N')` be parameters with the same `φ`, with finite

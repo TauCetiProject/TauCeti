@@ -98,12 +98,10 @@ theorem IsPure.exists_isSl2Triple [Algebra ℚ E] {Φ : W} (hD : D.IsPure) (hN :
     ∃ h e, IsSl2Triple h e D.N ∧ Derivation.adDerivation E
       ((Bialgebra.CounitAlgebra.pointsMulEquiv E H E).symm (D.φ Φ)) h = h := by
   have : CharZero E := algebraRat.charZero E
-  have hq := hD.one_lt hΦ
-  have hα := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
-  rw [Rat.cast_natCast, Rat.cast_natCast] at hα
   obtain ⟨h, e, t, hh⟩ := exists_isSl2Triple_of_isMonodromyGrading
     (hD.isPure_adjointComp.isMonodromyGrading hΦ)
-    (mem_weightPart_of_apply_eq_smul hα (by rw [D.adjointComp_r_apply_symm_N, hΦ, toAdd_ofAdd])) hN
+    (mem_weightPart_neg_two_of_apply_eq_inv_smul (hD.one_lt hΦ)
+      (by rw [D.adjointComp_r_apply_symm_N, hΦ, toAdd_ofAdd, zpow_neg_one])) hN
   exact ⟨h, e, t, hh Φ weightPart_le_comap⟩
 
 end TauCeti.GroupWeilDeligneParameter
