@@ -541,11 +541,11 @@ end Complete
 
 namespace IsMomentMap
 
-variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+variable [LieGroup I ∞ G]
 
-section CompleteSpace
+section Defect
 
-variable [CompleteSpace E']
+variable [FiniteDimensional ℝ E] [CompleteSpace E']
 
 /-- Each component `g ↦ θ(g, x)(ξ)` of the defect of a moment map is smooth. -/
 private theorem contMDiff_momentDefect_apply
@@ -681,34 +681,36 @@ theorem isEquivariantMomentMap_of_momentCocycle_eq_zero [PreconnectedSpace G]
     h.momentDefect_eq_zero_of_mem_connectedComponent_one hσ hc
       (by simp [PreconnectedSpace.connectedComponent_eq_univ])⟩)
 
-end CompleteSpace
+end Defect
 
 /-! ### Locally free points are regular -/
 
-variable [FiniteDimensional ℝ E']
+variable [CompleteSpace E] [FiniteDimensional ℝ E']
 
-/-- **Locally free points are regular points of a moment map.** At a point where the form is
-nondegenerate, the differential `dμ_x` of a moment map of a smooth action is surjective exactly when
-the stabilizer `G_x` is discrete, that is, when the action is locally free at `x`. -/
+/-- **Locally free points are regular points of a moment map.** For a smooth action of a Banach Lie
+group on a finite-dimensional manifold, at a point where the form is nondegenerate the differential
+`dμ_x` of a moment map is surjective exactly when the stabilizer `G_x` is discrete. -/
 theorem differential_surjective_iff_discreteTopology_stabilizer
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) :
     Function.Surjective (h.differential x) ↔ DiscreteTopology (MulAction.stabilizer G x) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  rw [h.differential_surjective_iff hσ,
-    Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')]
+  rw [h.differential_surjective_iff hσ]
+  constructor
+  · intro hx
+    have := finiteDimensional_of_isotropy_fundamental_eq_bot hx
+    have : T2Space G := I.t2Space_of_lieGroup ∞
+    exact Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hx
+  · intro hd
+    exact Lie.isotropy_eq_bot_of_totallyDisconnectedSpace_stabilizer x
 
-/-- **Freeness implies regularity.** At a point with trivial stabilizer where the form is
-nondegenerate, the differential `dμ_x` of a moment map of a smooth action is surjective. So for a
-symplectic form and a free action, every value of `μ` is a regular value. -/
+/-- **Freeness implies regularity.** For a smooth action on a finite-dimensional manifold, at a
+point with trivial stabilizer where the form is nondegenerate, the differential `dμ_x` of a moment
+map is surjective. For a symplectic form and a free action, every value of `μ` is regular. -/
 theorem differential_surjective_of_stabilizer_eq_bot
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : MulAction.stabilizer G x = ⊥) :
-    Function.Surjective (h.differential x) := by
-  have : Subsingleton (MulAction.stabilizer G x) := by
-    rw [hx]
-    infer_instance
-  exact (h.differential_surjective_iff_discreteTopology_stabilizer hσ).2 inferInstance
+    Function.Surjective (h.differential x) :=
+  (h.differential_surjective_iff hσ).2 (Lie.isotropy_eq_bot_of_stabilizer_eq_bot hx)
 
 end IsMomentMap
 

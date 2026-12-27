@@ -237,29 +237,29 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
   [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle] {χ : ι → F}
   {α : ι → StrongDual ℝ E}
 
 omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
-/-- **The fundamental vector fields in weight coordinates.** Let `G` act linearly and smoothly on
+/-- **The fundamental vector fields in weight coordinates.** Let `G` act linearly with class `C¹` on
 `V`, and let `L : V → ℂ^ι` be a continuous linear map carrying the action of `g` to the rotation
 `zₖ ↦ χₖ(g) zₖ` through characters with real weights `α_k`. Then `L` sends the fundamental vector
 field `ξ_V` at `v` to the generator `weightGenerator (α ξ)` of the rotation by the angles `α_k(ξ)`
 at `L v`. -/
 theorem apply_fundamentalLinearMap_eq_weightGenerator
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
-    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V]
+    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
     (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hLχ : ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ arg (χ k g : ℂ)) (L v))
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
     (ξ : GroupLieAlgebra I G) (v : V) :
     L (fundamentalLinearMap I G V ξ v) = weightGenerator (fun k ↦ α k ξ) (L v) := by
   have h := mfderiv_fundamentalVectorField_eq_weightGenerator (I' := 𝓘(ℝ, V))
-    L.mdifferentiableAt (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) v 1)
+    L.mdifferentiableAt (ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero v 1)
     hα (fun g ↦ hLχ g v) ξ
   rw [L.mfderiv_eq] at h
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
@@ -277,16 +277,16 @@ theorem fundamentalLinearMap_eq_weightGenerator
 
 omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
-/-- **The quadratic moment map in weight coordinates.** Let `G` act linearly and smoothly on a
+/-- **The quadratic moment map in weight coordinates.** Let `G` act linearly with class `C¹` on a
 symplectic space `(V, ω_V)`, and let `L : V → ℂ^ι` be a continuous linear map carrying `ω_V` to the
 standard symplectic form and the action of `g` to the rotation `zₖ ↦ χₖ(g) zₖ` through characters
 with real weights `α_k`. Then the quadratic moment map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` of `V` is the
 moment map of the weight model at `L v`, `-½ Σ_k |(L v)_k|² α_k`. -/
 theorem linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
-    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V] {ωV : SymplecticForm V}
+    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V] {ωV : SymplecticForm V}
     (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hL : ∀ u w, stdSymplecticForm (L u) (L w) = ωV u w)
     (hLχ : ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ arg (χ k g : ℂ)) (L v))

@@ -247,8 +247,7 @@ private theorem mulInvariantExp_eq_one_iff {n : ℕ} {x : M}
     (heff : ∀ g : MulAction.stabilizer G x, (∀ k, χ k g = 1) → g = 1) {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) :
     mulInvariantExp ξ = 1 ↔ ∀ k, (2 * π)⁻¹ * β k ξ ∈ range Int.cast := by
-  have hmem : mulInvariantExp ξ ∈ MulAction.stabilizer G x := by
-    simpa using mulInvariantExp_smul_mem_stabilizer (I' := 𝓘(ℝ, E')) ⟨ξ, hξ⟩ 1
+  have hmem := mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E')) (p := x) ⟨ξ, hξ⟩
   have hχξ (k : Fin n) : χ k ⟨_, hmem⟩ = Circle.exp (β k ξ) := hχ k _ ξ hξ rfl
   refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
   · have h1 : (⟨_, hmem⟩ : MulAction.stabilizer G x) = 1 := Subtype.ext h
@@ -286,8 +285,7 @@ private theorem exists_apply_ne_one_of_weight_ne_zero {n : ℕ} {x : M}
   have hβ : β k ξ' = π := by
     rw [apply_smul_groupLieAlgebra]
     field_simp
-  have hmem : mulInvariantExp ξ' ∈ MulAction.stabilizer G x := by
-    simpa using mulInvariantExp_smul_mem_stabilizer (I' := 𝓘(ℝ, E')) ⟨ξ', hξ'⟩ 1
+  have hmem := mulInvariantExp_mem_stabilizer (I' := 𝓘(ℝ, E')) (p := x) ⟨ξ', hξ'⟩
   refine ⟨⟨_, hmem⟩, fun h ↦ ?_⟩
   rw [hχ k _ ξ' hξ' rfl, hβ] at h
   obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 h

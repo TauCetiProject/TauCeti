@@ -134,7 +134,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 include I G I' M in
 variable (I G I' M) in
 /-- A free `C¹` action of a Banach Lie group `G` on a nonempty finite-dimensional manifold `M`
-forces `G` to be finite-dimensional with `dim G ≤ dim M`. -/
+gives the finrank inequality `dim G ≤ dim M`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_isCancelSMul [FiniteDimensional ℝ E']
     [IsCancelSMul G M] [Nonempty M] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
@@ -156,7 +156,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 include I I' in
 variable (I I') in
 /-- For a `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N`,
-a point with trivial stabilizer forces `A` to be finite-dimensional with `dim A ≤ dim N`. -/
+a point with trivial stabilizer gives the finrank inequality `dim A ≤ dim N`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N}
     (hx : AddAction.stabilizer A x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
@@ -166,7 +166,7 @@ theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N
 include I A I' N in
 variable (I A I' N) in
 /-- A free `C¹` action of an additive Banach Lie group `A` on a nonempty finite-dimensional
-manifold `N` forces `A` to be finite-dimensional with `dim A ≤ dim N`. -/
+manifold `N` gives the finrank inequality `dim A ≤ dim N`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
   I.finrank_le_of_isCancelSMul (Multiplicative A) I' N

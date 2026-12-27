@@ -290,7 +290,7 @@ section Regular
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable [LieGroup IG ∞ G] [FiniteDimensional ℝ EG] [FiniteDimensional ℝ E]
+variable [LieGroup IG ∞ G] [CompleteSpace EG] [FiniteDimensional ℝ E]
   [IsManifold I ∞ M] [ContMDiffSMul IG I ∞ G M] [ContMDiffConstSMul I ∞ G M]
   [IsCancelSMul G M]
 

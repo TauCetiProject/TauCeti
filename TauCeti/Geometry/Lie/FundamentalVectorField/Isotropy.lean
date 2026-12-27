@@ -65,8 +65,6 @@ as a subrepresentation of the adjoint representation of any subgroup `K` of `G_p
 
 * `TauCeti.isotropy_fundamental_eq_top_of_forall_smul_eq`: at a point fixed by the whole group,
   the isotropy algebra is the whole Lie algebra.
-* `TauCeti.mulInvariantExp_smul_mem_stabilizer`, `TauCeti.mulInvariantExp_mem_stabilizer`: every
-  `exp (t ξ)` fixes `p`.
 * `TauCeti.hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization`: `A_ξ` is the
   derivative at `t = 0` of `t ↦ d(exp (t ξ))_p`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_isotropyLinearization`: a map into `T_p M` through
@@ -171,28 +169,6 @@ theorem isotropy_fundamental_eq_top_of_forall_smul_eq (hp : ∀ g : G, g • p =
     exact fundamentalVectorField_eq_zero_of_forall_smul_eq hp ξ
 
 variable [T2Space G] [BoundarylessManifold I G]
-
-section Stabilizer
-
-omit [I'.Boundaryless]
-
-/-- For `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`. -/
-theorem mulInvariantExp_smul_mem_stabilizer
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (t : ℝ) :
-    mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p := by
-  have : IsManifold I' 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) (m := ∞) (by simp)
-  exact (mulInvariantExp_smul_smul_eq_iff (I' := I')).2
-    (fundamentalVectorField_isotropy_eq_zero ξ) t
-
-/-- For `ξ` in the isotropy algebra of `p`, `exp ξ` fixes `p`. -/
-theorem mulInvariantExp_mem_stabilizer
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
-    mulInvariantExp (ξ : GroupLieAlgebra I G) ∈ MulAction.stabilizer G p := by
-  have h := mulInvariantExp_smul_mem_stabilizer ξ 1
-  rwa [one_smul] at h
-
-end Stabilizer
 
 variable [T2Space M]
 

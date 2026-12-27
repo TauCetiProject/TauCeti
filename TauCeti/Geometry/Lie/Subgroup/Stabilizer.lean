@@ -43,7 +43,7 @@ subgroup modelled on its Lie algebra `𝔤_x`, this happens exactly when `𝔤_x
 `ξ ↦ ξ_M(x)` is injective. In particular, at any point with trivial stabilizer the isotropy
 algebra vanishes (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`), and at any locally free (or
 free) point on a finite-dimensional manifold we have `dim G ≤ dim M`
-(`TauCeti.Lie.finrank_le_of_discreteTopology_stabilizer`,
+(`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
 `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). Through
 `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff` this is what makes every point
 with discrete stabilizer, at which the form is nondegenerate, a regular point of a moment map.
@@ -70,9 +70,11 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   exactly when the isotropy algebra is trivial.
 * `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
   trivial isotropy algebra.
-* `TauCeti.Lie.finrank_le_of_discreteTopology_stabilizer`,
-  `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`: where the stabilizer is discrete (or trivial),
-  `dim G ≤ dim M`.
+* `TauCeti.Lie.injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer`: the
+  orbit differential at the identity is injective for a totally disconnected stabilizer. For
+  finite-dimensional targets this yields the finrank bound `dim G ≤ dim M`
+  (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
+  `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`).
 
 ## References
 
@@ -112,6 +114,24 @@ closed-subgroup theorem. -/
 theorem isEmbeddedLieSubgroup_stabilizer [ContinuousSMul G M] [T1Space M] (x : M) :
     IsEmbeddedLieSubgroup (I := I) (MulAction.stabilizer G x) :=
   isEmbeddedLieSubgroup_of_isClosed (isClosed_stabilizer (continuous_id.smul continuous_const))
+
+/-- For a `C¹` action on a `C¹` manifold, the orbit differential at the identity is injective
+when the stabilizer is totally disconnected. Indeed, if the orbit velocity vanishes, the entire
+exponential line lies in the stabilizer and must be constant. -/
+theorem injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
+    [CompleteSpace E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M] (x : M)
+    [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
+    Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  rw [injective_iff_map_eq_zero]
+  intro ξ hξ
+  have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
+    (by rw [fundamentalVectorField_apply]; exact hξ)
+  let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
+  have hc : Continuous c := (contMDiff_mulInvariantExp_smul ξ).continuous.subtype_mk hfix
+  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
+    (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans
+      (by simp [c])
 
 section Smooth
 
@@ -153,16 +173,22 @@ theorem mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le [CompleteSpac
     mem_isotropy_fundamental_iff]
 
 omit [T2Space G] in
-/-- **Free points are locally free.** Where the stabilizer of `x` is trivial, so is the isotropy
-algebra `𝔤_x`. -/
+/-- The isotropy algebra is trivial when the stabilizer is totally disconnected. -/
+theorem isotropy_eq_bot_of_totallyDisconnectedSpace_stabilizer [CompleteSpace E'] (x : M)
+    [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  simp only [LieSubalgebra.eq_bot_iff, InfinitesimalAction.mem_isotropy_iff,
+    InfinitesimalAction.fundamental_apply, fundamentalVectorField_apply]
+  exact (injective_iff_map_eq_zero _).1
+    (injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer x)
+
+omit [T2Space G] in
+/-- Where the stabilizer of `x` is trivial, so is the isotropy algebra `𝔤_x`. -/
 theorem isotropy_eq_bot_of_stabilizer_eq_bot [CompleteSpace E'] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) :
     (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  rw [LieSubalgebra.eq_bot_iff]
-  intro ξ hξ
-  have h := mem_isotropy_fundamental_iff.1 hξ
-  simpa only [hx, Subgroup.mem_bot, forall_mulInvariantExp_smul_eq_one_iff] using h
+  have : Subsingleton (MulAction.stabilizer G x) := by rw [hx]; infer_instance
+  exact isotropy_eq_bot_of_totallyDisconnectedSpace_stabilizer x
 
 omit [T2Space G] in
 /-- A smooth action of a connected one-dimensional Lie group on a Banach manifold has trivial
@@ -187,10 +213,7 @@ theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace 
     rw [← closure_range_lieExp_eq_top (I := I), Subgroup.closure_le]
     rintro _ ⟨X, rfl⟩
     rw [lieExp_eq_mulInvariantExp]
-    have hmem := (mem_isotropy_fundamental_iff (I' := I') (x := x) (ξ :=
-      leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint X)).1 (by rw [htop]; exact LieSubalgebra.mem_top _) 1
-    rwa [one_smul] at hmem
+    exact mulInvariantExp_mem_stabilizer (I' := I') ⟨_, by rw [htop]; exact LieSubalgebra.mem_top _⟩
   exact fun g ↦ hle (Subgroup.mem_top g)
 
 end Complete
@@ -292,37 +315,25 @@ variable [CompleteSpace E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M]
 
 include I I' in
 variable (I G I') in
-/-- **Locally free points satisfy `dim G ≤ dim M`.** At any point `x` with discrete stabilizer of a
-`C¹` action of a Banach Lie group `G` on a finite-dimensional manifold `M`, the orbit differential
-is injective, so `G` is finite-dimensional and `dim G ≤ dim M`. -/
-theorem finrank_le_of_discreteTopology_stabilizer [FiniteDimensional ℝ E'] (x : M)
-    [DiscreteTopology (MulAction.stabilizer G x)] :
+/-- A `C¹` action of a Banach Lie group `G` on a finite-dimensional manifold `M` with totally
+disconnected stabilizer at `x` satisfies the finrank inequality `dim G ≤ dim M`. -/
+theorem _root_.ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer
+    [FiniteDimensional ℝ E'] (x : M) [TotallyDisconnectedSpace (MulAction.stabilizer G x)] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- If the orbit velocity vanishes, the exponential line lies in the discrete stabilizer.
-  have hinj : Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) := by
-    rw [injective_iff_map_eq_zero]
-    intro ξ hξ
-    have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
-      (by rw [fundamentalVectorField_apply]; exact hξ)
-    let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
-    have hc : Continuous c := (contMDiff_mulInvariantExp_smul ξ).continuous.subtype_mk hfix
-    exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-      (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans
-        (by simp [c])
   simpa only [finrank_tangentSpace] using LinearMap.finrank_le_finrank_of_injective
-    (f := (mfderiv I I' (fun g : G ↦ g • x) 1).toLinearMap) hinj
+    (f := (mfderiv I I' (fun g : G ↦ g • x) 1).toLinearMap)
+    (injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer x)
 
 include I I' in
 variable (I I') in
 /-- At a point `x` with trivial stabilizer of a `C¹` action of a Banach Lie group `G` on a
-finite-dimensional manifold `M`, the group is finite-dimensional and `dim G ≤ dim M`. -/
+finite-dimensional manifold `M`, the model finranks satisfy `dim G ≤ dim M`. -/
 theorem finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   have : Subsingleton (MulAction.stabilizer G x) := by
     rw [hx]
     infer_instance
-  exact finrank_le_of_discreteTopology_stabilizer I G I' x
+  exact I.finrank_le_of_totallyDisconnectedSpace_stabilizer G I' x
 
 end TauCeti.Lie

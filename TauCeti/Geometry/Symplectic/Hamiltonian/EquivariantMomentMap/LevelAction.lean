@@ -342,11 +342,9 @@ theorem isCancelSMul_levelMulAction (h : σ.IsEquivariantMomentMap μ)
 
 end GroupSymmetry
 
-variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+/-! ### Regularity for finite-dimensional target manifolds -/
 
-/-! ### Regularity -/
-
-variable [FiniteDimensional ℝ E']
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E']
 
 /-- **Locally free points of the level are regular.** At a point `z` of the level `μ⁻¹(c)` where
 the form is nondegenerate, the differential `dμ_z` is surjective exactly when the stabilizer of `z`
