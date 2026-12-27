@@ -36,7 +36,7 @@ The formula is derived from the Koszul formula.
 * `TauCeti.ComplexUnitBall.constantField_add`, `TauCeti.ComplexUnitBall.constantField_smul`: the
   field is real linear in its value.
 * `TauCeti.ComplexUnitBall.contMDiff_constantField`,
-  `TauCeti.ComplexUnitBall.mlieBracket_constantField`: constant fields are smooth and commute.
+  `TauCeti.ComplexUnitBall.mlieBracket_constantField`: constant fields are analytic and commute.
 * `TauCeti.ComplexUnitBall.inner_constantField`,
   `TauCeti.ComplexUnitBall.eval₂_kahlerForm_constantField`: the metric and the Kähler form on
   constant fields.
@@ -113,9 +113,9 @@ theorem constantField_sub (v w : E) (x : ComplexUnitBall E) :
     constantField (v - w) x = constantField v x - constantField w x :=
   map_sub _ v w
 
-/-- Constant vector fields on the ball are smooth. -/
-theorem contMDiff_constantField (v : E) :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) ∞
+/-- Constant vector fields on the ball are analytic. -/
+theorem contMDiff_constantField {n : ℕ∞ω} (v : E) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) n
       (fun y ↦ (⟨y, constantField v y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) :=
   contMDiff_vectorField_comp_coe (X := fun _ ↦ v) fun _ _ ↦ contDiffAt_const
 
@@ -123,7 +123,7 @@ theorem contMDiff_constantField (v : E) :
 theorem mdifferentiableAt_constantField (v : E) (x : ComplexUnitBall E) :
     MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
       (fun y ↦ (⟨y, constantField v y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) x :=
-  (contMDiff_constantField v x).mdifferentiableAt (by simp)
+  (contMDiff_constantField (n := 1) v x).mdifferentiableAt one_ne_zero
 
 /-- Constant vector fields on the ball commute. -/
 @[simp]
@@ -142,6 +142,49 @@ theorem mvfderiv_comp_coe_constantField {F : Type*} [NormedAddCommGroup F] [Norm
   mfderiv_comp_coe_apply hf u
 
 end ConstantField
+
+section ComplexConstantField
+
+omit [InnerProductSpace ℂ E]
+variable [NormedSpace ℂ E]
+
+/-- Multiplication by `i` on the tangent spaces sends the constant vector field `v` to `i v`. -/
+@[simp]
+theorem ofComplexManifold_constantField (x : ComplexUnitBall E) (v : E) :
+    SmoothAlmostComplexStructure.ofComplexManifold E (ComplexUnitBall E) x (constantField v x) =
+      constantField (I • v) x :=
+  -- `constantField v x` is `v`, as `tangentSpaceCastModel` is the identity of the model space.
+  SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace x (constantField v x)
+
+/-- A constant vector field multiplied by a complex-valued function is the sum of two constant
+vector fields multiplied by real-valued functions. -/
+private theorem smul_constantField_eq (a : E → ℂ) (w : E) :
+    (fun y : ComplexUnitBall E ↦ constantField (a y • w) y) =
+      (fun y : ComplexUnitBall E ↦ (a y).re) • constantField w +
+        (fun y : ComplexUnitBall E ↦ (a y).im) • constantField (I • w) := by
+  funext y
+  simp only [Pi.add_apply, Pi.smul_apply', ← constantField_smul, ← constantField_add]
+  congr 1
+  nth_rw 1 [← re_add_im (a y)]
+  rw [add_smul, mul_smul, coe_smul, coe_smul]
+
+/-- A constant vector field multiplied by a differentiable complex-valued function is
+differentiable. -/
+theorem mdifferentiableAt_smul_constantField {a : E → ℂ} {L : E →L[ℝ] ℂ} {x : ComplexUnitBall E}
+    (ha : HasFDerivAt a L (x : E)) (w : E) :
+    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
+      (fun y ↦ (⟨y, constantField (a y • w) y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) x := by
+  have hre := mdifferentiableAt_comp_coe
+    (Complex.reCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
+  have him := mdifferentiableAt_comp_coe
+    (Complex.imCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
+  have h := mdifferentiableAt_add_section
+    (hre.smul_section (mdifferentiableAt_constantField w x))
+    (him.smul_section (mdifferentiableAt_constantField (I • w) x))
+  convert h using 3 with y
+  exact congrFun (smul_constantField_eq a w) y
+
+end ComplexConstantField
 
 /-! ### The connection -/
 
@@ -165,15 +208,6 @@ theorem eval₂_kahlerForm_constantField (x : ComplexUnitBall E) (v w : E) :
       2 * (manifoldLeviForm E kahlerPotential x v w).im :=
   -- `constantField v x` is `v`, as `tangentSpaceCastModel` is the identity of the model space.
   eval₂_kahlerForm_eq_manifoldLeviForm x v w
-
-omit [FiniteDimensional ℂ E] in
-/-- Multiplication by `i` on the tangent spaces sends the constant vector field `v` to `i v`. -/
-@[simp]
-theorem ofComplexManifold_constantField (x : ComplexUnitBall E) (v : E) :
-    SmoothAlmostComplexStructure.ofComplexManifold E (ComplexUnitBall E) x (constantField v x) =
-      constantField (I • v) x :=
-  -- `constantField v x` is `v`, as `tangentSpaceCastModel` is the identity of the model space.
-  SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace x (constantField v x)
 
 omit [FiniteDimensional ℂ E] in
 /-- The derivative of the function whose real part is half the inner product of two constant vector
@@ -248,36 +282,6 @@ theorem leviCivitaConnection_constantField_apply (x : ComplexUnitBall E) (u v : 
   push_cast
   simp only [re_eq_add_conj, map_add, map_mul, map_pow, hc, inner_conj_symm, map_ofNat]
   ring
-
-omit [FiniteDimensional ℂ E] in
-/-- A constant vector field multiplied by a complex-valued function is the sum of two constant
-vector fields multiplied by real-valued functions. -/
-private theorem smul_constantField_eq (a : E → ℂ) (w : E) :
-    (fun y : ComplexUnitBall E ↦ constantField (a y • w) y) =
-      (fun y : ComplexUnitBall E ↦ (a y).re) • constantField w +
-        (fun y : ComplexUnitBall E ↦ (a y).im) • constantField (I • w) := by
-  funext y
-  simp only [Pi.add_apply, Pi.smul_apply', ← constantField_smul, ← constantField_add]
-  congr 1
-  nth_rw 1 [← re_add_im (a y)]
-  rw [add_smul, mul_smul, coe_smul, coe_smul]
-
-omit [FiniteDimensional ℂ E] in
-/-- A constant vector field multiplied by a differentiable complex-valued function is
-differentiable. -/
-theorem mdifferentiableAt_smul_constantField {a : E → ℂ} {L : E →L[ℝ] ℂ} {x : ComplexUnitBall E}
-    (ha : HasFDerivAt a L (x : E)) (w : E) :
-    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
-      (fun y ↦ (⟨y, constantField (a y • w) y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) x := by
-  have hre := mdifferentiableAt_comp_coe
-    (Complex.reCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
-  have him := mdifferentiableAt_comp_coe
-    (Complex.imCLM.hasFDerivAt.comp (x : E) ha).differentiableAt
-  have h := mdifferentiableAt_add_section
-    (hre.smul_section (mdifferentiableAt_constantField w x))
-    (him.smul_section (mdifferentiableAt_constantField (I • w) x))
-  convert h using 3 with y
-  exact congrFun (smul_constantField_eq a w) y
 
 /-- **The Leibniz rule for complex coefficients**: if `a` is a complex-valued function on `E` with
 derivative `L` at `x`, then `∇_u (a • w) = L u • w + a x • ∇_u w` at `x`. -/

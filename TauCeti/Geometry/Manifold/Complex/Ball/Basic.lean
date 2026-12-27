@@ -233,7 +233,7 @@ instance instSigmaFiniteComapCoe [MeasurableSpace E] [BorelSpace E]
 /-- The open unit ball is contractible, being convex. In particular it is simply connected. -/
 instance instContractibleSpace [NormedSpace ℝ E] : ContractibleSpace (ComplexUnitBall E) :=
   have : ContractibleSpace (Metric.ball (0 : E) 1) := Metric.contractibleSpace_ball one_pos
-  (isOpenEmbedding_coe.isEmbedding.toHomeomorph.trans (.setCongr range_coe)).contractibleSpace
+  (homeomorphBall E).contractibleSpace
 
 section Manifold
 

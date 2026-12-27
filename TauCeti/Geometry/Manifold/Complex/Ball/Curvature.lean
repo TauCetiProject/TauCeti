@@ -294,10 +294,8 @@ theorem ricciTensor_eq (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) 
 @[simp]
 theorem scalarCurvature_eq (x : ComplexUnitBall E) :
     (∇).scalarCurvature x = -2 * Module.finrank ℂ E * (Module.finrank ℂ E + 1) := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace 𝓘(ℝ, E) x)
-  rw [(∇).scalarCurvature_eq_sum x b]
-  simp only [ricciTensor_eq, real_inner_self_eq_norm_sq, b.norm_eq_one]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_fin,
+  rw [(∇).scalarCurvature_eq_of_ricciTensor_eq_smul_inner x (-(Module.finrank ℂ E + 1))
+      (LinearMap.ext₂ fun u v ↦ ricciTensor_eq x u v),
     TauCeti.finrank_tangentSpace, finrank_real_of_complex]
   push_cast
   ring

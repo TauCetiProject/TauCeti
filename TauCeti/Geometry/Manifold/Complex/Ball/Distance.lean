@@ -54,9 +54,8 @@ finite-dimensional complex inner product space `E`:
   `√2 * artanh ‖x‖`.
 * `TauCeti.ComplexUnitBall.riemannianEDist_eq_ofReal_ballDist`: **the Riemannian distance of the
   ball is `TauCeti.ballDist`**.
-* `TauCeti.ComplexUnitBall.instIsRiemannianManifold`, `TauCeti.ComplexUnitBall.instProperSpace` and
-  `TauCeti.ComplexUnitBall.completeSpace_ofRiemannianMetric`: the ball is a complete Riemannian
-  manifold.
+* `TauCeti.ComplexUnitBall.instIsRiemannianManifold`, `TauCeti.ComplexUnitBall.instProperSpace`: the
+  ball is a proper, hence complete, Riemannian manifold.
 * `TauCeti.ComplexUnitBall.isometry_map`: the sub-balls through the origin are isometrically
   embedded as metric spaces, and not only as Riemannian manifolds.
 
@@ -75,11 +74,11 @@ noncomputable section
 
 namespace TauCeti.ComplexUnitBall
 
-section InnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-
 /-! ### The radial lines -/
+
+section RadialLine
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The line `s ↦ tanh (s / √2) • v` through the origin of the ball, for a unit vector `v`. It has
 unit speed for the complex hyperbolic metric
@@ -137,7 +136,12 @@ theorem curveVelocity_radialLine (s : ℝ) :
   exact (mfderiv_apply_of_hasFDerivAt_coe (hasDerivAt_coe_radialLine v s).hasFDerivAt 1).trans
     (one_smul ℝ _)
 
-variable [FiniteDimensional ℂ E]
+end RadialLine
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+  (v : Metric.sphere (0 : E) 1) [FiniteDimensional ℂ E]
 
 /-- **The radial lines have unit speed.** -/
 @[simp]
@@ -240,18 +244,12 @@ private theorem radialCoordinate_radialLine (s : ℝ) :
   rw [radialCoordinate, hi, Real.artanh_tanh, mul_div_cancel₀ _ (by positivity)]
 
 omit [FiniteDimensional ℂ E] in
-private theorem abs_re_inner_le (x : E) :
-    |(inner ℂ (v : E) x).re| ≤ ‖inner ℂ (v : E) x‖ ∧ ‖inner ℂ (v : E) x‖ ≤ ‖x‖ :=
-  ⟨Complex.abs_re_le_norm _, (norm_inner_le_norm _ _).trans_eq
-    (by rw [norm_eq_of_mem_sphere, one_mul])⟩
-
-omit [FiniteDimensional ℂ E] in
 private theorem hasFDerivAt_radialCoordinate {x : E} (hx : ‖x‖ < 1) :
     HasFDerivAt (radialCoordinate v)
       ((√2 / (1 - (inner ℂ (v : E) x).re ^ 2)) •
         (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ))) x := by
-  obtain ⟨h1, h2⟩ := abs_re_inner_le v x
-  have h := abs_lt.1 (h1.trans_lt (h2.trans_lt hx))
+  have h := abs_lt.1 ((Complex.abs_re_le_norm _).trans_lt
+    ((norm_inner_le_of_norm_le_one (𝕜 := ℂ) (norm_eq_of_mem_sphere v).le x).trans_lt hx))
   have hre : HasFDerivAt (fun y ↦ (inner ℂ (v : E) y).re)
       (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)) x :=
     (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)).hasFDerivAt
@@ -262,8 +260,8 @@ omit [FiniteDimensional ℂ E] in
 private theorem contMDiff_radialCoordinate :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 1 fun x : ComplexUnitBall E ↦ radialCoordinate v x :=
   contMDiff_comp_coe fun x hx ↦ by
-    obtain ⟨h1, h2⟩ := abs_re_inner_le v x
-    have h := abs_lt.1 (h1.trans_lt (h2.trans_lt hx))
+    have h := abs_lt.1 ((Complex.abs_re_le_norm _).trans_lt
+      ((norm_inner_le_of_norm_le_one (𝕜 := ℂ) (norm_eq_of_mem_sphere v).le x).trans_lt hx))
     have hre : ContDiffAt ℝ 1 (fun y ↦ (inner ℂ (v : E) y).re) x :=
       (Complex.reCLM.comp ((innerSL ℂ (v : E)).restrictScalars ℝ)).contDiff.contDiffAt
     have hcomp : ContDiffAt ℝ 1 (fun y ↦ Real.artanh (inner ℂ (v : E) y).re) x :=
@@ -278,12 +276,12 @@ private theorem edist_radialCoordinate_le (x y : ComplexUnitBall E) :
   refine TauCeti.Manifold.riemannianEDist_le_mul (contMDiff_radialCoordinate v) one_ne_zero
     (fun x w ↦ ?_) x y
   rw [NNReal.coe_one, one_mul]
-  obtain ⟨h1, h2⟩ := abs_re_inner_le v (x : E)
+  have h2 := norm_inner_le_of_norm_le_one (𝕜 := ℂ) (norm_eq_of_mem_sphere v).le (x : E)
   set u : E := tangentSpaceCastModel 𝓘(ℝ, E) x w
   have hpos : 0 < 1 - ‖inner ℂ (v : E) (x : E)‖ ^ 2 := by
     nlinarith [norm_nonneg (inner ℂ (v : E) (x : E)), h2.trans_lt x.norm_coe_lt_one]
-  have hle : (inner ℂ (v : E) (x : E)).re ^ 2 ≤ ‖inner ℂ (v : E) (x : E)‖ ^ 2 := sq_le_sq' (by
-    linarith [(abs_le.1 h1).1]) (abs_le.1 h1).2
+  have hle : (inner ℂ (v : E) (x : E)).re ^ 2 ≤ ‖inner ℂ (v : E) (x : E)‖ ^ 2 :=
+    sq_le_sq.2 ((Complex.abs_re_le_norm _).trans_eq (abs_norm _).symm)
   refine le_trans ?_ (sqrt_two_mul_norm_inner_div_le_norm v x w)
   have hd : ‖mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ) (fun x : ComplexUnitBall E ↦ radialCoordinate v x) x w‖ =
       ‖√2 / (1 - (inner ℂ (v : E) (x : E)).re ^ 2) * (inner ℂ (v : E) u).re‖ := by
@@ -344,15 +342,13 @@ theorem riemannianEDist_eq_ofReal_ballDist (x y : ComplexUnitBall (EuclideanSpac
 isometry for the Riemannian distance (`TauCeti.ComplexUnitBall.isometryEquivHyperbolicBall`). -/
 def homeomorphHyperbolicBall :
     ComplexUnitBall (EuclideanSpace ℂ q) ≃ₜ HyperbolicBall ℂ q :=
-  (isOpenEmbedding_coe.isEmbedding.toHomeomorph.trans (.setCongr range_coe)).trans
-    HyperbolicBall.homeomorphBall.symm
+  (homeomorphBall _).trans HyperbolicBall.homeomorphBall.symm
 
 @[simp]
 theorem coe_toBall_homeomorphHyperbolicBall (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
     ((homeomorphHyperbolicBall x).toBall : EuclideanSpace ℂ q) = x := by
-  rw [homeomorphHyperbolicBall, Homeomorph.trans_apply, HyperbolicBall.homeomorphBall_symm_apply]
-  -- both homeomorphisms onto the subset `Metric.ball 0 1` keep the underlying vector
-  rfl
+  rw [homeomorphHyperbolicBall, Homeomorph.trans_apply, HyperbolicBall.homeomorphBall_symm_apply,
+    coe_homeomorphBall]
 
 @[simp]
 theorem coe_homeomorphHyperbolicBall_symm (x : HyperbolicBall ℂ q) :
@@ -407,20 +403,9 @@ theorem isometryEquivHyperbolicBall_symm_apply (x : HyperbolicBall ℂ q) :
 
 /-- **Closed balls of the complex hyperbolic metric are compact.** In particular the ball is
 complete. -/
-instance instProperSpace : ProperSpace (ComplexUnitBall (EuclideanSpace ℂ q)) where
-  isCompact_closedBall x r := by
-    have h := isometryEquivHyperbolicBall.preimage_closedBall (isometryEquivHyperbolicBall x) r
-    rw [IsometryEquiv.symm_apply_apply] at h
-    rw [← h]
-    exact isometryEquivHyperbolicBall.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
-
-/-- **The complex hyperbolic metric is complete**, for the metric space structure which
-`TauCeti.MetricSpace.ofRiemannianMetric` associates to a Riemannian metric. -/
-theorem completeSpace_ofRiemannianMetric :
-    @CompleteSpace (ComplexUnitBall (EuclideanSpace ℂ q))
-      (MetricSpace.ofRiemannianMetric 𝓘(ℝ, EuclideanSpace ℂ q)
-        (ComplexUnitBall (EuclideanSpace ℂ q))).toPseudoMetricSpace.toUniformSpace :=
-  MetricSpace.completeSpace_ofRiemannianMetric 𝓘(ℝ, EuclideanSpace ℂ q) _
+instance instProperSpace : ProperSpace (ComplexUnitBall (EuclideanSpace ℂ q)) :=
+  isometryEquivHyperbolicBall.isometry.lipschitzWith.properSpace
+    isometryEquivHyperbolicBall.toHomeomorph.isProperMap
 
 /-- `U(1, q)` acts on the ball by isometries of the Riemannian distance. -/
 instance instIsIsometricSMul [DecidableEq q] :

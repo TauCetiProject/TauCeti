@@ -28,6 +28,7 @@ equality, by Pythagoras, when `e` is a unit vector.
 ## Main results
 
 * `TauCeti.norm_inner_sub_one_le`: `‖⟪ξ, x⟫ - 1‖ ≤ ‖x - ξ‖` for a unit vector `ξ`.
+* `TauCeti.norm_inner_le_of_norm_le_one`: `‖⟪e, x⟫‖ ≤ ‖x‖` for `‖e‖ ≤ 1`.
 * `TauCeti.inner_sub_inner_smul_self_eq_zero`: `⟪ξ, x - ⟪ξ, x⟫ ξ⟫ = 0` for a unit vector `ξ`.
 * `TauCeti.one_sub_inner_ne_zero`: `1 - ⟪b, w⟫ ≠ 0` for `‖b‖ ≤ 1` and `‖w‖ < 1`.
 * `TauCeti.one_sub_inner_ne_zero_of_ne`: `1 - ⟪b, w⟫ ≠ 0` for distinct vectors `b`, `w` of the
@@ -57,6 +58,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem norm_inner_sub_one_le {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) : ‖⟪ξ, x⟫_𝕜 - 1‖ ≤ ‖x - ξ‖ := by
   rw [← inner_self_eq_one_of_norm_eq_one hξ, ← inner_sub_right]
   simpa [hξ] using norm_inner_le_norm (𝕜 := 𝕜) ξ (x - ξ)
+
+/-- The coefficient of `x` against a vector `e` of the closed unit ball is at most `‖x‖`. -/
+theorem norm_inner_le_of_norm_le_one {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {e : F} (he : ‖e‖ ≤ 1) (x : F) : ‖⟪e, x⟫_𝕜‖ ≤ ‖x‖ :=
+  (norm_inner_le_norm e x).trans (mul_le_of_le_one_left (norm_nonneg x) he)
 
 /-- For a unit vector `ξ`, the remainder `x - ⟪ξ, x⟫ ξ` of `x` is orthogonal to `ξ`. -/
 theorem inner_sub_inner_smul_self_eq_zero {ξ : E} (hξ : ‖ξ‖ = 1) (x : E) :

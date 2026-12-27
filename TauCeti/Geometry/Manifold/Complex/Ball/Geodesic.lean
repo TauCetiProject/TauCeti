@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Covering.CartanHadamard
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.MetricSegment
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Velocity
 
 /-!
 # Geodesics of the complex unit ball
@@ -30,6 +30,8 @@ geodesic.
 * `TauCeti.ComplexUnitBall.isGeodesicCurve_radialLine`: the radial lines
   `s ↦ tanh (s / √2) • v` are geodesics.
 * `TauCeti.ComplexUnitBall.coe_riemannianExp_zero`: the exponential map at the origin.
+* `TauCeti.ComplexUnitBall.exists_eq_radialLine`: every unit speed geodesic through the origin is a
+  radial line.
 * `TauCeti.ComplexUnitBall.bijective_riemannianExp`: the exponential map at every point is a
   bijection.
 * `TauCeti.ComplexUnitBall.existsUnique_isGeodesicCurve`: two points are joined by a unique
@@ -111,19 +113,28 @@ theorem coe_riemannianExp_zero (w : 𝔼) :
   rw [smul_inv_smul₀ hn] at h
   rw [h, coe_radialLine, mul_div_cancel_left₀ _ (by positivity), smul_smul, div_eq_mul_inv]
 
+/-- **Every unit speed geodesic through the origin is a radial line** `s ↦ tanh (s / √2) • v`. This
+is the converse of `TauCeti.ComplexUnitBall.isGeodesicCurve_radialLine`. -/
+theorem exists_eq_radialLine {γ : ℝ → 𝔹} (hγ : IsGeodesicCurve 𝓘(ℝ, 𝔼) γ) (h0 : γ 0 = 0)
+    (h1 : ‖curveVelocity 𝓘(ℝ, 𝔼) γ 0‖ = 1) :
+    ∃ v : Metric.sphere (0 : 𝔼) 1, ∀ s, γ s = radialLine v s := by
+  have key (x : 𝔹) (hx : x = 0) (u : TangentSpace 𝓘(ℝ, 𝔼) x) (hu : ‖u‖ = 1) :
+      ∃ v : Metric.sphere (0 : 𝔼) 1, ∀ s : ℝ,
+        riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x (s • u) = radialLine v s := by
+    subst hx
+    rw [norm_tangentSpace_zero] at hu
+    set w : 𝔼 := tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) u
+    have hv : ‖√2 • w‖ = 1 := by
+      rwa [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg 2)]
+    refine ⟨⟨√2 • w, mem_sphere_zero_iff_norm.2 hv⟩, fun s ↦ ?_⟩
+    have h := riemannianExp_zero_smul ⟨√2 • w, mem_sphere_zero_iff_norm.2 hv⟩ (s / √2)
+    rw [mul_div_cancel₀ _ (by positivity), smul_smul, div_mul_cancel₀ _ (by positivity)] at h
+    -- the tangent space at the origin is `𝔼` by definition
+    exact h
+  obtain ⟨v, h⟩ := key (γ 0) h0 _ h1
+  exact ⟨v, fun s ↦ by rw [← h, hγ.eq_riemannianExp_sub_smul 0 s, sub_zero]⟩
+
 /-! ### Geodesics through an arbitrary point -/
-
-/-- The exponential map at `g • 0` is that at the origin, moved by `g`. -/
-private theorem riemannianExp_smul_zero [DecidableEq q]
-    (g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ) (w : TangentSpace 𝓘(ℝ, 𝔼) (0 : 𝔹)) :
-    riemannianExp 𝓘(ℝ, 𝔼) 𝔹 (unitaryToIsom g 0)
-      (mfderiv 𝓘(ℝ, 𝔼) 𝓘(ℝ, 𝔼) (unitaryToIsom g) 0 w) = g • riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w := by
-  rw [RiemannianIsometry.riemannianExp_mfderiv, unitaryToIsom_apply]
-
-private theorem exists_unitaryToIsom_zero_eq [DecidableEq q] (x : 𝔹) :
-    ∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, unitaryToIsom g 0 = x := by
-  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ) (0 : 𝔹) x
-  exact ⟨g, by rw [unitaryToIsom_apply, hg]⟩
 
 /-- **The exponential map of the complex hyperbolic metric at every point is a bijection** from the
 tangent space to the ball. -/
@@ -165,23 +176,14 @@ theorem exists_eq_smul_radialLine [DecidableEq q] {γ : ℝ → 𝔹}
     (hγ : IsGeodesicCurve 𝓘(ℝ, 𝔼) γ) (h1 : ‖curveVelocity 𝓘(ℝ, 𝔼) γ 0‖ = 1) :
     ∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, ∃ v : Metric.sphere (0 : 𝔼) 1,
       ∀ s, γ s = g • radialLine v s := by
-  have key (x : 𝔹) (u : TangentSpace 𝓘(ℝ, 𝔼) x) (hu : ‖u‖ = 1) :
-      ∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, ∃ v : Metric.sphere (0 : 𝔼) 1,
-        ∀ s : ℝ, riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x (s • u) = g • radialLine v s := by
-    obtain ⟨g, rfl⟩ := exists_unitaryToIsom_zero_eq x
-    obtain ⟨w, rfl⟩ := (unitaryToIsom g).mfderiv_surjective 0 u
-    rw [(unitaryToIsom g).norm_mfderiv, norm_tangentSpace_zero] at hu
-    set w' : 𝔼 := tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w
-    have hv : ‖√2 • w'‖ = 1 := by
-      rwa [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg 2)]
-    refine ⟨g, ⟨√2 • w', mem_sphere_zero_iff_norm.2 hv⟩, fun s ↦ ?_⟩
-    rw [← map_smul, riemannianExp_smul_zero]
-    congr 1
-    have h := riemannianExp_zero_smul ⟨√2 • w', mem_sphere_zero_iff_norm.2 hv⟩ (s / √2)
-    rw [mul_div_cancel₀ _ (by positivity), smul_smul, div_mul_cancel₀ _ (by positivity)] at h
-    -- the tangent space at the origin is `𝔼` by definition
-    exact h
-  obtain ⟨g, v, h⟩ := key (γ 0) _ h1
-  exact ⟨g, v, fun s ↦ by rw [← h, hγ.eq_riemannianExp_sub_smul 0 s, sub_zero]⟩
+  obtain ⟨g, hg⟩ :=
+    MulAction.exists_smul_eq (Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ) (0 : 𝔹) (γ 0)
+  -- Move `γ` to a geodesic through the origin by `g⁻¹`.
+  obtain ⟨v, hv⟩ := exists_eq_radialLine (γ := unitaryToIsom g⁻¹ ∘ γ)
+    ((unitaryToIsom g⁻¹).isGeodesicCurve_comp_iff.2 hγ)
+    (by rw [Function.comp_apply, unitaryToIsom_apply, ← hg, inv_smul_smul])
+    (by rw [(unitaryToIsom g⁻¹).isLocalRiemannianIsometry.norm_curveVelocity_comp
+      (hγ.contMDiff.mdifferentiable two_ne_zero 0), h1])
+  exact ⟨g, v, fun s ↦ by rw [← hv, Function.comp_apply, unitaryToIsom_apply, smul_inv_smul]⟩
 
 end TauCeti.ComplexUnitBall
