@@ -199,8 +199,8 @@ private theorem exists_eq_mul_coboundary_aux [NeZero n] [HasEnoughRootsOfUnity L
     fun σ ↦ ?_, fun σ ↦ hinj ?_, fun σ τ ↦ hinj ?_⟩
   · rw [mul_right_comm, hw, mul_inv_cancel_right]
   · have := hpow σ
-    rwa [hw, mul_pow, mul_eq_right, ← map_pow,
-      ← map_one (Units.map (algebraMap L E : L →* E))] at this
+    rw [hw, mul_pow, mul_eq_right] at this
+    rw [map_pow, this, map_one]
   · -- Apply `hw` to `v σ * σ (v τ) * (σ τ) h` in two ways.
     have key : v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) * (σ * τ) • h =
         Units.map (algebraMap L E : L →* E) (w σ * w τ) *
@@ -254,10 +254,10 @@ theorem inflation {K : IntermediateField L E} [Normal L K] {x : powerClassQuotie
   obtain ⟨u, v, hv, rfl, hu, hc⟩ := hx
   let r : Gal(E/L) →* Gal(K/L) := AlgEquiv.restrictNormalHom K
   let U := Units.map (algebraMap K E : K →* E)
-  -- The lemma writes the inclusion as `K.val` and the action on units as `Units.map`, which are
-  -- `algebraMap K E` and `•` by definition.
-  have hU (σ : Gal(E/L)) (a : Kˣ) : σ • U a = U (r σ • a) :=
-    (K.units_map_val_restrictNormalHom σ a).symm
+  have hval : Units.map K.val.toRingHom.toMonoidHom = U :=
+    MonoidHom.ext fun a ↦ Units.ext <| by simp [U]
+  have hU (σ : Gal(E/L)) (a : Kˣ) : σ • U a = U (r σ • a) := by
+    rw [← hval, ← K.units_map_val_restrictNormalHom, AlgEquiv.smul_units_def (r σ)]
   refine ⟨U u, fun σ ↦ U (v (r σ)),
     (hv.comp_continuous (InfiniteGalois.restrictNormalHom_continuous K)).comp _,
     by rw [powerClassHom_apply, powerClassHom_apply, powerClassMap_mk], fun σ ↦ ?_, fun σ τ ↦ ?_⟩

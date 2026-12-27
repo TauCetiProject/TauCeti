@@ -94,9 +94,9 @@ private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
     hy.trans (IsScalarTower.algebraMap_apply F L E _)
   obtain ⟨z, hz⟩ := σ.exists_apply_eq_algebraMap_mul_of_pow_eq hy'
   have hσ : σ y ^ n = y ^ n := by rw [← map_pow, hy', σ.commutes]
+  rw [hz, mul_pow, mul_eq_right₀ (pow_ne_zero _ (ne_zero_of_pow_eq_algebraMap hy))] at hσ
   have hzn : z ^ n = 1 := Units.ext <| (algebraMap L E).injective <| by
-    rwa [hz, mul_pow, mul_eq_right₀ (pow_ne_zero _ (ne_zero_of_pow_eq_algebraMap hy)), ← map_pow,
-      ← map_one (algebraMap L E), ← Units.val_pow_eq_pow_val, ← Units.val_one] at hσ
+    rw [Units.val_pow_eq_pow_val, map_pow, hσ, Units.val_one, map_one]
   obtain ⟨k, hk⟩ := hζ.exists_rootHom_eq (u := ofMul z) (by rw [← ofMul_pow, hzn, ofMul_one])
   refine ⟨k, fun x hx ↦ ?_⟩
   obtain ⟨c, rfl⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) (hx.trans hy.symm)
