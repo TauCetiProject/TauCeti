@@ -75,8 +75,6 @@ theorem exists_isStandard_of_isBilimit_of_surjective [MonoidalLinear ℂ C]
     (hX : ∀ i, Function.Surjective (algebraMap ℂ (End (X i)))) :
     ∃ Q : ExactPairing b.pt Z, Q.IsStandard :=
   exists_isStandard_of_isBilimit hb P fun i ↦
-    let ⟨_, _, hQ⟩ := (HasRightDual.exact : ExactPairing (X i) (X i)ᘁ).exists_pos_isStandard_rescale
-      hUnit (hX i)
-    ⟨_, _, hQ⟩
+    exists_isStandard_of_surjective hUnit (hX i)
 
 end CategoryTheory.ExactPairing

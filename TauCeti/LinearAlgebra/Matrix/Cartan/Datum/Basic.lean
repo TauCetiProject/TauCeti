@@ -424,15 +424,13 @@ lemma degreeTorus_single (i : ι) (n : ℕ) :
     D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
   Finsupp.linearCombination_single _ _ _
 
-/-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
-lemma pairing_linearCombination_root_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
-    D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.simpleTorus i) =
-      D.pairing (D.root i) (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add μ ν hμ hν => simp only [map_add, LinearMap.add_apply, hμ, hν, degreeTorus_add]
-  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
+/-- The pairing with `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ` as a sum over the simple coroots. -/
+theorem pairing_degreeTorus (μ : X) (ν : ι →₀ ℕ) :
+    D.pairing μ (D.degreeTorus ν) =
+      Finsupp.linearCombination ℕ (fun i => D.pairing μ (D.simpleTorus i)) ν := by
+  rw [degreeTorus_def]
+  exact Finsupp.apply_linearCombination ℕ (D.pairing μ).toAddMonoidHom.toNatLinearMap
+    D.simpleTorus ν
 
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
@@ -525,6 +523,11 @@ lemma coweight_def (lam : X) (i : ι) : D.coweight lam i = D.pairing lam (D.coro
 @[simp] lemma coweight_nsmul (n : ℕ) (lam : X) (i : ι) :
     D.coweight (n • lam) i = n • D.coweight lam i := by
   simp only [coweight_def, map_nsmul, LinearMap.smul_apply]
+
+/-- If `⟨λ, hᵢ⟩ = 1`, then `⟨n λ, hᵢ⟩ = n`. -/
+lemma coweight_nsmul_of_coweight_eq_one {lam : X} {i : ι} (h : D.coweight lam i = 1) (n : ℕ) :
+    D.coweight (n • lam) i = n := by
+  rw [coweight_nsmul, h, nsmul_one]
 
 /-- For a natural number `n` and a weight `λ`, the integers `⟨n λ, hᵢ⟩` are divisible by `n`. -/
 lemma dvd_coweight_nsmul (n : ℕ) (lam : X) (i : ι) : (n : ℤ) ∣ D.coweight (n • lam) i := by
