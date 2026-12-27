@@ -364,20 +364,17 @@ theorem isZero_homologyCoefficients_X₂ {i : ι}
     (h₁ : IsZero ((P.homologyCoefficients i).obj S.X₁))
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
     IsZero ((P.homologyCoefficients i).obj S.X₂) :=
-  ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i).isZero_of_both_zeros
-    (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
+  ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i).isZero_of_both_isZero h₁ h₃
 
 /-- Let `P` have flat terms. If homology with coefficients in the last term of a short exact
 sequence vanishes in degree `i`, then homology with coefficients in the first term embeds in that
 with coefficients in the middle term in the next degree `j`. -/
 theorem homologyCoefficients_map_f_injective {i j : ι} (h : c.Rel i j)
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
-    Function.Injective ((P.homologyCoefficients j).map S.f) := by
-  obtain ⟨δ, -, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
-  have := ModuleCat.subsingleton_of_isZero h₃
-  refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-  obtain ⟨z, rfl⟩ := (hδ y).1 hy
-  rw [Subsingleton.elim z 0, map_zero]
+    Function.Injective ((P.homologyCoefficients j).map S.f) :=
+  (ModuleCat.mono_iff_injective _).1 <|
+    ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₁ i j h).mono_g
+      (h₃.eq_zero_of_src _)
 
 /-- Let `P` have flat terms. If homology with coefficients vanishes for the last term of a short
 exact sequence in degree `i` and for the middle term in the next degree `j`, then it vanishes for
@@ -386,9 +383,7 @@ theorem isZero_homologyCoefficients_X₁ {i j : ι} (h : c.Rel i j)
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃))
     (h₂ : IsZero ((P.homologyCoefficients j).obj S.X₂)) :
     IsZero ((P.homologyCoefficients j).obj S.X₁) :=
-  have := ModuleCat.subsingleton_of_isZero h₂
-  have := (P.homologyCoefficients_map_f_injective hP hS h h₃).subsingleton
-  ModuleCat.isZero_of_subsingleton _
+  ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₁ i j h).isZero_of_both_isZero h₃ h₂
 
 /-- Let `P` have flat terms. If homology with coefficients in the middle term of a short exact
 sequence vanishes in degree `i`, and homology with coefficients in the first term embeds in that
@@ -397,12 +392,11 @@ last term vanishes in degree `i`. -/
 theorem isZero_homologyCoefficients_X₃_of_injective {i j : ι} (h : c.Rel i j)
     (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
     (hf : Function.Injective ((P.homologyCoefficients j).map S.f)) :
-    IsZero ((P.homologyCoefficients i).obj S.X₃) := by
-  obtain ⟨δ, hg, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
-  have := ModuleCat.subsingleton_of_isZero h₂
-  refine @ModuleCat.isZero_of_subsingleton _ _ _ (subsingleton_of_forall_eq 0 fun x ↦ ?_)
-  obtain ⟨y, rfl⟩ := (hg x).1 (hf (by rw [(hδ _).2 ⟨x, rfl⟩, map_zero]))
-  rw [Subsingleton.elim y 0, map_zero]
+    IsZero ((P.homologyCoefficients i).obj S.X₃) :=
+  have hS' := P.shortExact_map_tensorCoefficients hP hS
+  -- the connecting map `Hᵢ(X₃ ⊗ P) ⟶ Hⱼ(X₁ ⊗ P)` vanishes, since the map after it is injective
+  (hS'.homology_exact₃ i j h).isZero_of_both_zeros (h₂.eq_zero_of_src _)
+    ((hS'.homology_exact₁ i j h).mono_g_iff.1 ((ModuleCat.mono_iff_injective _).2 hf))
 
 /-- Let `P` have flat terms. If homology with coefficients vanishes for the middle term of a short
 exact sequence in degree `i` and for the first term in the next degree `j`, then it vanishes for the
@@ -411,8 +405,7 @@ theorem isZero_homologyCoefficients_X₃ {i j : ι} (h : c.Rel i j)
     (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
     (h₁ : IsZero ((P.homologyCoefficients j).obj S.X₁)) :
     IsZero ((P.homologyCoefficients i).obj S.X₃) :=
-  have := ModuleCat.subsingleton_of_isZero h₁
-  P.isZero_homologyCoefficients_X₃_of_injective hP hS h h₂ (Function.injective_of_subsingleton _)
+  ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₃ i j h).isZero_of_both_isZero h₂ h₁
 
 end LongExactSequence
 
