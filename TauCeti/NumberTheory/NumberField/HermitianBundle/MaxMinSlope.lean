@@ -45,6 +45,10 @@ are `0`, a junk value.
 * `TauCeti.HermitianBundle.maxSlope_le_iff_normalizedDegree_le`,
   `TauCeti.HermitianBundle.le_minSlope_iff_normalizedDegree_le`: the bounds `μ̂_max(Ē) ≤ θ` and
   `θ ≤ μ̂_min(Ē)` as linear bounds for the degrees of the sub-bundles.
+* `TauCeti.HermitianBundle.le_minSlope_iff_normalizedDegree_ofSubmodule_le`: the same bound for
+  `μ̂_min(Ē)` over all submodules of `E`, saturated or not.
+* `TauCeti.HermitianMetric.IsometryEquiv.maxSlope_eq`,
+  `TauCeti.HermitianMetric.IsometryEquiv.minSlope_eq`: both slopes are invariant under isometries.
 * `TauCeti.HermitianBundle.minSlope_le_normalizedSlope`,
   `TauCeti.HermitianBundle.normalizedSlope_le_maxSlope`: `μ̂_min(Ē) ≤ μ̂(Ē) ≤ μ̂_max(Ē)`.
 * `TauCeti.HermitianBundle.isSemistable_iff_maxSlope_eq`,
@@ -69,29 +73,9 @@ open scoped TensorProduct
 
 namespace TauCeti.HermitianBundle
 
-universe u v
+universe u v w
 
 variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K) {μ : ℝ}
-
-/-! ### The whole generic fibre -/
-
-/-- The rank of `rankDegree` at the whole generic fibre is the rank of `Ē`. -/
-theorem rankDegree_rank_top : Ē.rankDegree.rank ⊤ = Ē.rank := by
-  rw [rankDegree_rank, finrank_top, rank_eq_finrank_tensorProduct]
-
-/-- The degree of `rankDegree` at the whole generic fibre is the normalized degree of `Ē`. -/
-theorem rankDegree_degree_top : Ē.rankDegree.degree ⊤ = Ē.normalizedDegree := by
-  rw [rankDegree_degree, submoduleOfSubspace_top, normalizedDegree_ofSubmodule_top]
-
-/-- The slope of `rankDegree` from `0` to the whole generic fibre is the normalized slope of `Ē`. -/
-theorem slope_rankDegree_bot_top : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedSlope := by
-  rw [slope_rankDegree_bot, submoduleOfSubspace_top,
-    Ē.isometryEquivOfSubmoduleTop.normalizedSlope_eq]
-
-/-- The generic fibre `K ⊗ E` is nonzero exactly when `Ē` has positive rank. -/
-theorem bot_lt_top_iff_rank_ne_zero : (⊥ : Submodule K (K ⊗[𝓞 K] Ē)) < ⊤ ↔ Ē.rank ≠ 0 := by
-  rw [bot_lt_iff_ne_bot, ne_eq, ne_eq, ← Submodule.finrank_eq_zero, finrank_top,
-    rank_eq_finrank_tensorProduct]
 
 /-! ### The maximal slope -/
 
@@ -176,6 +160,24 @@ theorem maxSlope_eq_normalizedSlope_of_rank_le_one (h : Ē.rank ≤ 1) :
     Ē.maxSlope = Ē.normalizedSlope :=
   Ē.isSemistable_iff_maxSlope_eq.1 (Ē.isSemistable_of_rank_le_one h)
 
+/-- **The maximal slope is invariant under isometries**. -/
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.maxSlope_eq
+    {Ē : HermitianBundle.{u, v} K} {Ē' : HermitianBundle.{u, w} K}
+    (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) : Ē.maxSlope = Ē'.maxSlope := by
+  have hr : Ē.rank = Ē'.rank := by
+    rw [rank_def, rank_def]
+    exact e.toLinearEquiv.finrank_eq
+  rcases eq_or_ne Ē.rank 0 with h | h
+  · rw [maxSlope_of_rank_eq_zero _ h, maxSlope_of_rank_eq_zero _ (hr ▸ h)]
+  -- Every submodule of `Ē'` is the image of a submodule `F` of `Ē`.
+  have key (μ : ℝ) : Ē.maxSlope ≤ μ ↔ Ē'.maxSlope ≤ μ := by
+    rw [maxSlope_le_iff _ h, maxSlope_le_iff _ (hr ▸ h),
+      (Submodule.map_surjective_of_surjective (f := e.toLinearEquiv.toLinearMap)
+        e.toLinearEquiv.surjective).forall]
+    refine forall_congr' fun F ↦ ?_
+    rw [(e.submoduleMap F).normalizedSlope_eq, ne_eq, ne_eq, Submodule.map_eq_bot_iff]
+  exact le_antisymm ((key _).2 le_rfl) ((key _).1 le_rfl)
+
 /-! ### The minimal slope -/
 
 /-- The **minimal slope** `μ̂_min(Ē)`: the least normalized slope of the quotient bundle
@@ -233,6 +235,33 @@ theorem le_minSlope_iff_normalizedDegree_le (h : Ē.rank ≠ 0) :
   simp only [rankDegree_rank, rankDegree_degree]
   exact forall_congr' fun V ↦ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
+/-- For `Ē` of positive rank, `μ ≤ μ̂_min(Ē)` exactly when every submodule `F` of `E`, saturated or
+not, with the restricted metrics, has `deĝ_n(F) ≤ deĝ_n(Ē) - μ · (rank Ē - rank F)`. -/
+theorem le_minSlope_iff_normalizedDegree_ofSubmodule_le (h : Ē.rank ≠ 0) :
+    μ ≤ Ē.minSlope ↔ ∀ F : Submodule (𝓞 K) Ē,
+      (Ē.ofSubmodule F).normalizedDegree ≤
+        Ē.normalizedDegree - μ * (Ē.rank - (Ē.ofSubmodule F).rank) := by
+  rw [Ē.le_minSlope_iff_normalizedDegree_le h]
+  refine ⟨fun H F ↦ ?_, fun H V ↦ by simpa using H (Ē.submoduleOfSubspace V)⟩
+  -- The saturation `E ∩ (K ⊗ F)` of `F` has the same rank and at least the degree of `F`.
+  have hF := H (F.baseChange K)
+  rw [finrank_submoduleBaseChange] at hF
+  exact (Ē.normalizedDegree_ofSubmodule_le_submoduleOfSubspace_submoduleBaseChange F).trans hF
+
+/-- Every submodule `F` of `E`, with the restricted metrics, has normalized degree at most
+`deĝ_n(Ē) - μ̂_min(Ē) · (rank Ē - rank F)`. -/
+theorem normalizedDegree_ofSubmodule_le_normalizedDegree_sub_minSlope_mul
+    (F : Submodule (𝓞 K) Ē) :
+    (Ē.ofSubmodule F).normalizedDegree ≤
+      Ē.normalizedDegree - Ē.minSlope * (Ē.rank - (Ē.ofSubmodule F).rank) := by
+  rcases eq_or_ne Ē.rank 0 with h | h
+  · -- In rank zero, `E` is zero, so `F = E`.
+    have htop : (⊤ : Submodule (𝓞 K) Ē) = ⊥ :=
+      Ē.rank_ofSubmodule_eq_zero.1 (Ē.rank_ofSubmodule_top.trans h)
+    obtain rfl : F = ⊤ := top_unique (htop ▸ bot_le)
+    simp [normalizedDegree_ofSubmodule_top, rank_ofSubmodule_top]
+  · exact (Ē.le_minSlope_iff_normalizedDegree_ofSubmodule_le h).1 le_rfl F
+
 /-- The minimal slope of `Ē` is at most its normalized slope. -/
 theorem minSlope_le_normalizedSlope : Ē.minSlope ≤ Ē.normalizedSlope := by
   rw [← slope_rankDegree_bot_top]
@@ -251,6 +280,31 @@ theorem isSemistable_iff_minSlope_eq : Ē.IsSemistable ↔ Ē.minSlope = Ē.norm
 theorem minSlope_eq_normalizedSlope_of_rank_le_one (h : Ē.rank ≤ 1) :
     Ē.minSlope = Ē.normalizedSlope :=
   Ē.isSemistable_iff_minSlope_eq.1 (Ē.isSemistable_of_rank_le_one h)
+
+/-- **The minimal slope is invariant under isometries**. -/
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.minSlope_eq
+    {Ē : HermitianBundle.{u, v} K} {Ē' : HermitianBundle.{u, w} K}
+    (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) : Ē.minSlope = Ē'.minSlope := by
+  have hr : Ē.rank = Ē'.rank := by
+    rw [rank_def, rank_def]
+    exact e.toLinearEquiv.finrank_eq
+  rcases eq_or_ne Ē.rank 0 with h | h
+  · rw [minSlope_of_rank_eq_zero _ h, minSlope_of_rank_eq_zero _ (hr ▸ h)]
+  -- Every submodule of `Ē'` is the image of a submodule `F` of `Ē`, with the same rank and
+  -- normalized degree.
+  have key (μ : ℝ) : μ ≤ Ē.minSlope ↔ μ ≤ Ē'.minSlope := by
+    rw [le_minSlope_iff_normalizedDegree_ofSubmodule_le _ h,
+      le_minSlope_iff_normalizedDegree_ofSubmodule_le _ (hr ▸ h),
+      (Submodule.map_surjective_of_surjective (f := e.toLinearEquiv.toLinearMap)
+        e.toLinearEquiv.surjective).forall]
+    refine forall_congr' fun F ↦ ?_
+    have hrF :
+        (Ē.ofSubmodule F).rank = (Ē'.ofSubmodule (F.map e.toLinearEquiv.toLinearMap)).rank := by
+      rw [rank_def, rank_def]
+      exact (e.submoduleMap F).toLinearEquiv.finrank_eq
+    rw [normalizedDegree_def, normalizedDegree_def, normalizedDegree_def, normalizedDegree_def,
+      e.degree_eq, (e.submoduleMap F).degree_eq, hr, hrF]
+  exact le_antisymm ((key _).1 le_rfl) ((key _).2 le_rfl)
 
 /-! ### The maximal destabilizing subspace -/
 
@@ -275,6 +329,7 @@ theorem isMaxDestabilizing_maxDestabilizing (h : Ē.rank ≠ 0) :
   exact Ē.rankDegree.isMaxDestabilizing_maxDestabilizing _
 
 /-- The maximal destabilizing subspace is `0` exactly when `Ē` has rank zero. -/
+@[simp]
 theorem maxDestabilizing_eq_bot_iff : Ē.maxDestabilizing = ⊥ ↔ Ē.rank = 0 := by
   refine ⟨fun hV ↦ by_contra fun h ↦ ?_, fun h ↦ ?_⟩
   · exact (Ē.isMaxDestabilizing_maxDestabilizing h).left_lt.ne' hV
@@ -283,6 +338,7 @@ theorem maxDestabilizing_eq_bot_iff : Ē.maxDestabilizing = ⊥ ↔ Ē.rank = 0 
     exact eq_bot_iff.2 (htop ▸ le_top)
 
 /-- The sub-bundle on `E ∩ V_max` has normalized slope `μ̂_max(Ē)`. -/
+@[simp]
 theorem normalizedSlope_ofSubmodule_maxDestabilizing :
     (Ē.ofSubmodule (Ē.submoduleOfSubspace Ē.maxDestabilizing)).normalizedSlope = Ē.maxSlope := by
   rcases eq_or_ne Ē.rank 0 with h | h
@@ -314,6 +370,7 @@ theorem isSemistable_ofSubmodule_maxDestabilizing :
 
 /-- The maximal destabilizing subspace is the whole generic fibre exactly when `Ē` is
 semistable. -/
+@[simp]
 theorem maxDestabilizing_eq_top_iff : Ē.maxDestabilizing = ⊤ ↔ Ē.IsSemistable := by
   rw [isSemistable_iff_semistable_rankDegree]
   rcases eq_or_ne Ē.rank 0 with h | h

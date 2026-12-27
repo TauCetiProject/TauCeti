@@ -262,6 +262,19 @@ theorem slope_rankDegree_top (V : Submodule K (K ⊗[𝓞 K] Ē)) :
     Ē.normalizedDegree_eq_add (Ē.submoduleOfSubspace V), ← rank_eq_finrank_tensorProduct,
     ← Ē.rank_ofSubmodule_add_rank_quotient (Ē.submoduleOfSubspace V)]
 
+/-- The rank of `rankDegree` at the whole generic fibre is the rank of `Ē`. -/
+theorem rankDegree_rank_top : Ē.rankDegree.rank ⊤ = Ē.rank := by
+  rw [rankDegree_rank, finrank_top, rank_eq_finrank_tensorProduct]
+
+/-- The degree of `rankDegree` at the whole generic fibre is the normalized degree of `Ē`. -/
+theorem rankDegree_degree_top : Ē.rankDegree.degree ⊤ = Ē.normalizedDegree := by
+  rw [rankDegree_degree, submoduleOfSubspace_top, normalizedDegree_ofSubmodule_top]
+
+/-- The slope of `rankDegree` from `0` to the whole generic fibre is the normalized slope of `Ē`. -/
+theorem slope_rankDegree_bot_top : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedSlope := by
+  rw [slope_rankDegree_bot, submoduleOfSubspace_top,
+    Ē.isometryEquivOfSubmoduleTop.normalizedSlope_eq]
+
 /-! ### Subquotients -/
 
 /-- The **subquotient bundle** of two subspaces `V`, `W` of `K ⊗ E`: the module

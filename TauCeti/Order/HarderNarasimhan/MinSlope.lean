@@ -8,7 +8,6 @@ module
 public import TauCeti.Order.HarderNarasimhan.Basic
 
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import TauCeti.Order.HarderNarasimhan.Threshold
 
