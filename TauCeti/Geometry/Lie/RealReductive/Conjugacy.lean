@@ -54,10 +54,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {C D : CartanInvolution I G}
 
-/-- On the negative eigenspace of a Cartan involution, the kernel of the adjoint
-action after exponentiation is exactly the split central part. -/
-theorem Ad_lieExp_eq_one_iff_of_mem_cartanP {X : LeftInvariantDerivation I G}
-    (hX : X ∈ C.differential.cartanP) :
+/-- If the Cartan differential negates `X` modulo the centre, the adjoint action of
+`lieExp X` is trivial exactly when `X` is central. -/
+theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDerivation I G}
+    (hX : C.differential X + X ∈ center ℝ (LeftInvariantDerivation I G)) :
     Ad (I := I) (lieExp X) = 1 ↔ X ∈ center ℝ (LeftInvariantDerivation I G) := by
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
@@ -65,8 +65,7 @@ theorem Ad_lieExp_eq_one_iff_of_mem_cartanP {X : LeftInvariantDerivation I G}
   constructor
   · intro h
     have hker : ⊤ ≤ LinearMap.ker (ad ℝ (LeftInvariantDerivation I G) X) := by
-      have hs := C.isReductiveCartanInvolution_differential.iSup_eigenspace_ad_eq_top
-        (x := X) (by rw [LieEquiv.mem_cartanP.mp hX, neg_add_cancel]; exact zero_mem _)
+      have hs := C.isReductiveCartanInvolution_differential.iSup_eigenspace_ad_eq_top hX
       rw [← hs]
       refine iSup_le fun μ Y hY ↦ ?_
       rw [Module.End.mem_eigenspace_iff] at hY
@@ -87,6 +86,15 @@ theorem Ad_lieExp_eq_one_iff_of_mem_cartanP {X : LeftInvariantDerivation I G}
   · intro h
     refine LieEquiv.ext fun Y ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero ?_
     rw [← lie_skew, h, neg_zero]
+
+/-- On the negative eigenspace of a Cartan involution, the kernel of the adjoint
+action after exponentiation is exactly the split central part. -/
+theorem Ad_lieExp_eq_one_iff_of_mem_cartanP {X : LeftInvariantDerivation I G}
+    (hX : X ∈ C.differential.cartanP) :
+    Ad (I := I) (lieExp X) = 1 ↔ X ∈ center ℝ (LeftInvariantDerivation I G) := by
+  apply Ad_lieExp_eq_one_iff_of_differential_add_mem_center (C := C)
+  rw [LieEquiv.mem_cartanP.mp hX, neg_add_cancel]
+  exact zero_mem _
 
 private theorem exists_log_on_fixedSubgroup (hd : C.differential = D.differential)
     (k : C.fixedSubgroup) :
@@ -199,10 +207,10 @@ theorem exists_conj_lieExp_of_differential_eq (hd : C.differential = D.different
         hk, θ_lieExp, ← hd, mul_assoc, (commute_lieExp_of_lie_eq_zero (hcomm _)).eq]
 
 omit [T2Space G] in
-/-- A central vector fixed by one Cartan differential is fixed by every Cartan
-differential. Its one-parameter subgroup is contained in a compact group. -/
-theorem differential_eq_self_of_mem_center_of_fixed (D : CartanInvolution I G)
-    {X : LeftInvariantDerivation I G} (hz : X ∈ center ℝ (LeftInvariantDerivation I G))
+/-- A vector fixed by one Cartan differential is fixed by a second if it commutes
+with its image under the second differential. -/
+theorem differential_eq_self_of_lie_eq_zero_of_fixed (D : CartanInvolution I G)
+    {X : LeftInvariantDerivation I G} (hcomm : ⁅X, D.differential X⁆ = 0)
     (hx : C.differential X = X) : D.differential X = X := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := I.t2Space_of_lieGroup (G := G) ∞
@@ -217,8 +225,7 @@ theorem differential_eq_self_of_mem_center_of_fixed (D : CartanInvolution I G)
         Submodule.coe_smul_of_tower, Y, smul_sub, ← lieExp_neg]
       rw [sub_eq_add_neg]
       exact (lieExp_add_of_lie_eq_zero (I := I) (G := G) (by
-        rw [lie_neg, smul_lie, lie_smul, (LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp
-          (D.differential.apply_mem_center_iff.mpr hz), smul_zero, smul_zero, neg_zero])).symm
+        rw [lie_neg, smul_lie, lie_smul, hcomm, smul_zero, smul_zero, neg_zero])).symm
     simp only [f, he, Homeomorph.symm_apply_apply]
   have hcont : Continuous f := by unfold f; fun_prop
   obtain ⟨B, hB⟩ := C.isCompact_fixedSubgroup.exists_bound_of_continuousOn hcont.continuousOn
@@ -249,8 +256,10 @@ theorem centerCongr_differential_eq_of_cartanP_inf_center_le
     exact hz ⟨LieEquiv.sub_apply_mem_cartanP C.involutive_differential _,
       sub_mem X.property (C.differential.apply_mem_center_iff.mpr X.property)⟩
   have hm := LieEquiv.mem_cartanP.mp hp.1
-  have hplus := differential_eq_self_of_mem_center_of_fixed (C := C) D
-    (add_mem X.property (C.differential.apply_mem_center_iff.mpr X.property))
+  have hz' : X.val + C.differential X ∈ center ℝ (LeftInvariantDerivation I G) :=
+    add_mem X.property (C.differential.apply_mem_center_iff.mpr X.property)
+  have hplus := differential_eq_self_of_lie_eq_zero_of_fixed (C := C) D
+    ((LieModule.mem_maxTrivSubmodule ℝ _ _ _).mp (D.differential.apply_mem_center_iff.mpr hz') _)
     (by rw [map_add, differential_differential, add_comm])
   rw [map_sub] at hm
   rw [map_add] at hplus
