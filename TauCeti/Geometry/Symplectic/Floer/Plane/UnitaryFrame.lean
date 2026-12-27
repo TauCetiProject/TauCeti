@@ -83,16 +83,6 @@ private theorem isOpen_endPart (T : ℝ) : IsOpen (endPart T) := by
   simpa only [endPart] using
     isOpen_lt continuous_const Complex.equivRealProdCLM.symm.continuous.norm
 
-private theorem realChart_mem_endPart (p : PSSPlane) {T : ℝ} {ζ : ℝ × ℝ} :
-    realChart p.cylindricalEndLift ζ ∈ endPart T ↔ T < p.endSign * ζ.1 :=
-  mem_endPart.trans p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff
-
-private theorem exists_eq_realChart_of_mem_endPart (p : PSSPlane) {T : ℝ} {z : ℝ × ℝ}
-    (hz : z ∈ endPart T) :
-    ∃ ζ : ℝ × ℝ, T < p.endSign * ζ.1 ∧ realChart p.cylindricalEndLift ζ = z := by
-  obtain ⟨ζ, hζ, -, hζz⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
-  exact ⟨ζ, hζ, hζz⟩
-
 private theorem endPart_mono {T T' : ℝ} (h : T ≤ T') : endPart T' ⊆ endPart T := fun _ hz ↦
   mem_endPart.2 <| (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h Real.two_pi_pos.le)).trans_lt
     (mem_endPart.1 hz)
@@ -132,13 +122,14 @@ private theorem exists_retraction_endPart (p : PSSPlane) {T T' : ℝ} (hTT' : T 
       contDiffAt_const.mul
         ((p.contDiffAt_re_endCoord hz₀).comp z Complex.equivRealProdCLM.symm.contDiff.contDiffAt)
     exact ((contDiffAt_const.mul ((hP.contDiffAt.comp z hh).sub hh)).exp).smul contDiffAt_id
-  · obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
-    rw [hr, realChart_mem_endPart, ← mul_assoc, endSign_mul_endSign, one_mul]
+  · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
+    rw [hr, mem_endPart, p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff, ← mul_assoc,
+      endSign_mul_endSign, one_mul]
     rcases le_total (p.endSign * ζ.1) c with h | h
     · rwa [hPid _ ⟨hζ.le, h⟩]
     · exact hbc.trans_le ((hPid c ⟨hbc.le, le_rfl⟩).ge.trans (hPm h))
-  · obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
-    rw [realChart_mem_endPart, not_lt] at hzc
+  · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
+    rw [mem_endPart, p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff, not_lt] at hzc
     rw [hr, hPid _ ⟨hζ.le, hzc⟩, ← mul_assoc, endSign_mul_endSign, one_mul]
 
 /-! ### Matching a frame on the end -/
@@ -205,11 +196,13 @@ theorem exists_contMDiff_unitary_frame_eq_comp_loop [T2Space M] [SigmaCompactSpa
     contMDiffOn_univ.1 (univ_prod_univ ▸ hχ), fun z ↦ hχJ z (mem_univ z),
     fun z ↦ hχσ z (mem_univ z), fun v ↦ contDiff_iff_contDiffAt.2 fun t ↦ ?_,
     fun t ↦ by simp only [realChart_cylindricalEndLift_add_one], fun ζ hζ v ↦ ?_⟩
-  · exact (hkn _ (p.realChart_mem_endPart.2 hbT') v).contDiffAt.comp (g := fun z ↦ k z v)
+  · exact (hkn _ (mem_endPart.2 <| p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.2 hbT')
+      v).contDiffAt.comp (g := fun z ↦ k z v)
       (f := fun t ↦ realChart p.cylindricalEndLift (p.endSign * T', t)) t
         ((TauCeti.Complex.contDiff_realChart p.contDiff_cylindricalEndLift).comp
           (contDiff_const.prodMk contDiff_id)).contDiffAt
-  · rw [hχψ _ (p.realChart_mem_endPart.2 ((hbc.trans hcT').trans_le hζ)), hrT' ζ hζ]
+  · rw [hχψ _ (mem_endPart.2 <| p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.2
+      ((hbc.trans hcT').trans_le hζ)), hrT' ζ hζ]
 
 /-! ### Orbit frames on the end -/
 
@@ -282,7 +275,7 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
       (AddCircle.coe_add_period 1) _).trans ?_
     rw [Complex.equivRealProdCLM_symm_apply_im]
   have haW {z : ℝ × ℝ} (hz : z ∈ endPart T) : (a z, u z) ∈ W := by
-    obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
+    obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
     exact ha ζ ▸ huW ζ hζ.le
   have hacm {z : ℝ × ℝ} (hz : z ∈ endPart T) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n a z :=
     ContMDiffAt.comp (g := fun q : ℂ × ℝ ↦ ((p.endCoord q.1).im : AddCircle (1 : ℝ)))
@@ -309,12 +302,12 @@ private theorem exists_unitary_frame_of_orbitFrame (p : PSSPlane)
         ((((hacm hz).prodMk hu.contMDiffAt).comp (z, v) contMDiffAt_fst).prodMk
           contMDiffAt_snd)).congr_of_eventuallyEq ?_
     filter_upwards [prod_mem_nhds ((isOpen_endPart T).mem_nhds hz) univ_mem] with q hq
-    obtain ⟨ζ, hζ, hζq⟩ := p.exists_eq_realChart_of_mem_endPart hq.1
+    obtain ⟨ζ, hζ, -, hζq⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hq.1)
     simp only [comp_apply]
     rw [← hζq, hψ ζ hζ, ha]
-  · obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
+  · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
     rw [hψ ζ hζ, hψ ζ hζ, hJe ζ hζ.le, (hΘW _ _ (huW ζ hζ.le)).2.1]
-  · obtain ⟨ζ, hζ, rfl⟩ := p.exists_eq_realChart_of_mem_endPart hz
+  · obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (mem_endPart.1 hz)
     rw [hψ ζ hζ, hψ ζ hζ, (hΘW _ _ (huW ζ hζ.le)).2.2]
 
 /-- **Unitary frames along a plane which are orbit frames on the end.** Let `(M, σ)` be a closed
