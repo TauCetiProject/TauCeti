@@ -43,9 +43,11 @@ the solution map `(g, ℓ) ↦ u` is a bounded linear operator `TauCeti.PDE.mixe
 coercivity, for a measurable principal coefficient with ellipticity constant `λ` and an essentially
 bounded mass coefficient `c`:
 
-* a mass floor `c ≥ δ > 0` gives the constant `min λ δ`, for every `Γ`;
-* `c ≥ 0` and a Poincaré–Friedrichs inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)` give the
-  constant `λ / (1 + P²)`.
+* a mass floor `c ≥ δ > 0` gives `min λ δ ‖u‖² ≤ B(u, u)`, for every `Γ`
+  (`TauCeti.PDE.IsUniformlyEllipticAE.min_mul_norm_sq_le_energyFormH1_self_of_zero_drift`);
+* `c ≥ 0` and a Poincaré–Friedrichs inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)` give
+  `λ / (P² + 1) ‖u‖² ≤ B(u, u)` there
+  (`TauCeti.PDE.IsUniformlyEllipticAE.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`).
 
 The second applies on a bounded connected Lipschitz domain `Ω ⊆ EuclideanSpace ℝ ι` when `Γ` meets
 the frontier in a set of positive surface measure: this is the Poincaré–Friedrichs inequality
@@ -511,8 +513,9 @@ variable [DecidableEq ι] {lam Lam : ℝ}
 /-- **Coercivity on `H¹_Γ(Ω)` from a mass floor, for an inverse-coercive principal coefficient.**
 For a measurable inverse-coercive principal coefficient `a` with lower constant `λ`, a drift
 vanishing almost everywhere on `Ω` and an essentially bounded mass coefficient with `c ≥ δ > 0`
-almost everywhere on `Ω`, the energy form is coercive on `H¹_Γ(Ω)` for every `Γ`. The proof gives
-the constant `min λ δ`. -/
+almost everywhere on `Ω`, the energy form is coercive on `H¹_Γ(Ω)` for every `Γ`. The lower
+bound with constant `min λ δ` is
+`TauCeti.PDE.IsUniformlyEllipticAE.min_mul_norm_sq_le_energyFormH1_self_of_zero_drift`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -528,8 +531,9 @@ theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
 principal coefficient.** For a measurable inverse-coercive principal coefficient `a` with lower
 constant `λ`, a drift vanishing almost everywhere on `Ω` and an essentially bounded mass
 coefficient `c ≥ 0` almost everywhere on `Ω`, if `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` for every
-`u ∈ H¹_Γ(Ω)`, the energy form is coercive on `H¹_Γ(Ω)`. The proof gives the constant
-`λ / (P² + 1)`. -/
+`u ∈ H¹_Γ(Ω)`, the energy form is coercive on `H¹_Γ(Ω)`. The lower bound with
+constant `λ / (P² + 1)` is
+`TauCeti.PDE.IsUniformlyEllipticAE.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_poincare {P : ℝ}
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -550,8 +554,9 @@ variable [DecidableEq ι] {lam Lam gamma : ℝ}
 
 /-- **Coercivity on `H¹_Γ(Ω)` from a mass floor.** For a measurable uniformly elliptic principal
 coefficient with constant `λ`, no drift and a bounded measurable mass coefficient with `0 < δ ≤ c`
-on `Ω`, the energy form is coercive on `H¹_Γ(Ω)` for every `Γ`. The proof gives the constant
-`min λ δ`. -/
+on `Ω`, the energy form is coercive on `H¹_Γ(Ω)` for every `Γ`. The lower bound with
+constant `min λ δ` is
+`TauCeti.PDE.IsUniformlyEllipticAE.min_mul_norm_sq_le_energyFormH1_self_of_zero_drift`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -570,7 +575,8 @@ theorem isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound {delta : ℝ}
 /-- **Coercivity on `H¹_Γ(Ω)` from a Poincaré–Friedrichs inequality.** For a measurable uniformly
 elliptic principal coefficient with constant `λ`, no drift and a bounded measurable mass coefficient
 `c ≥ 0`, if `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` for every `u ∈ H¹_Γ(Ω)`, the energy form is coercive on
-`H¹_Γ(Ω)`. The proof gives the constant `λ / (P² + 1)`. -/
+`H¹_Γ(Ω)`. The lower bound with constant `λ / (P² + 1)` is
+`TauCeti.PDE.UniformlyEllipticOn.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_poincare {P : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -608,8 +614,9 @@ connected Lipschitz domain of `EuclideanSpace ℝ ι` and `μ` an additive Haar 
 meet the frontier of `Ω` in a set of positive `μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]`-measure. For
 a measurable inverse-coercive principal coefficient `a` with lower constant `λ`, a drift vanishing
 almost everywhere, and an essentially bounded mass coefficient `c ≥ 0`, the energy form is coercive
-on `H¹_Γ(Ω)`. The proof gives the constant `λ / (P² + 1)` for a Poincaré–Friedrichs constant `P` of
-`(Ω, Γ)`. -/
+on `H¹_Γ(Ω)`. For a Poincaré–Friedrichs constant `P` of `(Ω, Γ)`, the lower bound with constant
+`λ / (P² + 1)` is
+`TauCeti.PDE.IsUniformlyEllipticAE.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain
     (hA : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
