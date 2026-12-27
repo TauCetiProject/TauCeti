@@ -33,8 +33,8 @@ closure of `f v`. The divisors `g_v^* E_{f v}` satisfy
 * `Chow.pullbackCartierFamily`: the family `v ↦ g_v^* E_{f v}`, and
   `Chow.toLineBundleClass_pullbackCartierFamily`: its line bundles;
 * `Chow.pullbackCartierFamily_eq_pullback`: its value at `v` is the pullback of `E_{f v}` along any
-  morphism compatible with the inclusions of the closures, and `Chow.pullbackCartierFamily_comp`:
-  it is functorial;
+  dominant morphism compatible with the inclusions of the closures, and
+  `Chow.pullbackCartierFamily_comp`: it is functorial;
 * `Chow.map_height_cartierIntersection_pullbackCartierFamily`: the projection formula for cycles;
 * `Chow.properPushforward_cyclesC1`: the projection formula for `c₁`.
 
