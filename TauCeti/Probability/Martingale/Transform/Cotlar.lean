@@ -26,7 +26,9 @@ for the maximal truncation `T★f = supⱼ ‖Tⱼ f‖`, where
 
 The statements here are made for an arbitrary terminal function `G` and an arbitrary family `T`
 of functions with `Tⱼ` almost everywhere strongly measurable at level `j`; the transform
-structure enters only through the localized weak bound.
+structure enters only through the localized weak bound. They are applied to operator-valued
+martingale transforms in `TauCeti.Probability.Martingale.Transform.Cotlar.Window` and
+`TauCeti.Probability.Martingale.Transform.Cotlar.Path`.
 
 * `TauCeti.ae_iSup_eNorm_le_conditionalMaxPower_add_iSup_condLExp`: if
   `μ (A ∩ {‖G - Tⱼ‖ > t}) ≤ t⁻¹ ∫_A hⱼ` for all sets `A` of level `j` with finite measure and all
@@ -35,6 +37,9 @@ structure enters only through the localized weak bound.
 * `TauCeti.ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one`: **Cotlar's
   inequality**. If the weak `L¹` norm of `1_A (G - Tⱼ)` is at most `K ∫_A ‖f - Eⱼ f‖`, then
   `supⱼ ‖Tⱼ‖ ≤ 2 ^ (1 / δ - 1) M_δ G + (2 / (1 - δ)) ^ (1 / δ) K M₁ f` almost everywhere.
+* `TauCeti.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower`: a function `S` with
+  `S ≤ 2 ^ (1 / δ - 1) M_δ G + (2 / (1 - δ)) ^ (1 / δ) K M₁ f` for all `0 < δ < 1` satisfies
+  `‖S‖_{1, ∞} ≤ 48 K ‖f‖₁` when `‖G‖_{1, ∞} ≤ K ‖f‖₁`.
 * `TauCeti.eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound`: if moreover
   `‖G‖_{1, ∞} ≤ K ‖f‖₁`, then `‖supⱼ ‖Tⱼ‖‖_{1, ∞} ≤ 48 K ‖f‖₁`. For a transform of weak type
   `(1, 1)` with norm `K` this bounds the maximal truncation `T★` from `L¹` to weak `L¹` by `48 K`.
@@ -197,26 +202,21 @@ section LinearOrder
 variable [LinearOrder ι] {F : Filtration ι m₀} [SigmaFiniteFiltration μ F]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **Weak type `(1, 1)` of the maximal truncation.** Let `G` be almost everywhere strongly
-measurable with `‖G‖_{1, ∞} ≤ K ‖f‖₁`, and let each `T j` be almost everywhere strongly
-measurable for the level `F j`. Suppose that for every level `j` and every set `A` of level `j`
-with finite measure the weak `L¹` norm of `1_A (G - T j)` is at most `K ∫_A ‖f - Eⱼ f‖`. Then
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **From Cotlar's inequality to weak type `(1, 1)`.** Let `‖G‖_{1, ∞} ≤ K ‖f‖₁`, and suppose that
+the nonnegative function `S` satisfies, for every `0 < δ < 1`, almost everywhere
 
-`‖supⱼ ‖T j‖‖_{1, ∞} ≤ 48 K ‖f‖₁`.
+`S ≤ 2 ^ (1 / δ - 1) M_δ G + (2 / (1 - δ)) ^ (1 / δ) K M₁ f`.
 
-For a martingale transform `T` of weak type `(1, 1)` with norm `K`, applied to `f` with
-truncations `T j = Tⱼ f` and terminal value `G = Tf`, this bounds the maximal truncation
-`T★ f = supⱼ ‖Tⱼ f‖` from `L¹` to weak `L¹` by `48 K`. -/
-theorem eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound {G : Ω → Y}
-    {T : ι → Ω → Y} (hG : AEStronglyMeasurable G μ)
-    (hT : ∀ j, AEStronglyMeasurable[F j] (T j) μ) (f : Ω → E) (K : ℝ≥0)
+Then `‖S‖_{1, ∞} ≤ 48 K ‖f‖₁`. -/
+theorem eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower {G : Ω → Y} {S : Ω → ℝ≥0∞}
+    (hS : AEMeasurable S μ) {f : Ω → E} {K : ℝ≥0}
     (hGK : eLorentzNorm G 1 ∞ μ ≤ K * eLpNorm f 1 μ)
-    (hloc : ∀ j A, MeasurableSet[F j] A → μ A < ∞ →
-      eLorentzNorm (A.indicator fun x => G x - T j x) 1 ∞ μ ≤
-        K * ∫⁻ x in A, ‖f x - μ[f | F j] x‖ₑ ∂μ) :
-    eLorentzNorm (fun ω => ⨆ j, ‖T j ω‖ₑ) 1 ∞ μ ≤ 48 * K * eLpNorm f 1 μ := by
-  have hpt := ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one
-    (δ := 1 / 2) (by norm_num) (by norm_num) hG hT f K hloc
+    (h : ∀ ⦃δ : ℝ⦄, 0 < δ → δ < 1 → ∀ᵐ ω ∂μ,
+      S ω ≤ (2 : ℝ≥0∞) ^ (1 / δ - 1) * conditionalMaxPower μ F δ G ω +
+        ENNReal.ofReal ((2 / (1 - δ)) ^ (1 / δ)) * K * conditionalMaxPower μ F 1 f ω) :
+    eLorentzNorm S 1 ∞ μ ≤ 48 * K * eLpNorm f 1 μ := by
+  have hpt := h (δ := 1 / 2) (by norm_num) (by norm_num)
   have hc₁ : (2 : ℝ≥0∞) ^ (1 / (1 / 2 : ℝ) - 1) = 2 := by norm_num
   have hc₂ : ENNReal.ofReal ((2 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ))) = 16 := by
     rw [show (2 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ)) = 16 by norm_num]
@@ -235,14 +235,12 @@ theorem eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound {G : Ω �
   have hM₁ : eLorentzNorm (conditionalMaxPower μ F 1 f) 1 ∞ μ ≤ eLpNorm f 1 μ := by
     simpa using eLorentzNorm_conditionalMaxPower_le_eLpNorm (μ := μ) (F := F) (p := 1) (δ := 1)
       one_pos le_rfl f
-  have hsup : AEStronglyMeasurable (fun ω => ⨆ j, ‖T j ω‖ₑ) μ :=
-    (AEMeasurable.iSup fun j => ((hT j).mono (F.le j)).eNorm).aestronglyMeasurable
   have hMG := (measurable_conditionalMaxPower (μ := μ) F (1 / 2) G).aestronglyMeasurable (μ := μ)
   have hMf := (measurable_conditionalMaxPower (μ := μ) F 1 f).aestronglyMeasurable (μ := μ)
-  calc eLorentzNorm (fun ω => ⨆ j, ‖T j ω‖ₑ) 1 ∞ μ
+  calc eLorentzNorm S 1 ∞ μ
       ≤ eLorentzNorm ((fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) +
           fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ :=
-        eLorentzNorm_mono_eNorm_ae hsup (hpt.mono fun ω hω => by simpa using hω)
+        eLorentzNorm_mono_eNorm_ae hS.aestronglyMeasurable (hpt.mono fun ω hω => by simpa using hω)
     _ ≤ ENNReal.ofReal (2 ^ ((1 : ℝ≥0∞)⁻¹).toReal) *
           (eLorentzNorm (fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) 1 ∞ μ +
             eLorentzNorm (fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ) :=
@@ -252,6 +250,28 @@ theorem eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound {G : Ω �
         simp only [inv_one, ENNReal.toReal_one, Real.rpow_one, ENNReal.ofReal_ofNat]
         gcongr
     _ = 48 * K * eLpNorm f 1 μ := by ring
+
+/-- **Weak type `(1, 1)` of the maximal truncation.** Let `G` be almost everywhere strongly
+measurable with `‖G‖_{1, ∞} ≤ K ‖f‖₁`, and let each `T j` be almost everywhere strongly
+measurable for the level `F j`. Suppose that for every level `j` and every set `A` of level `j`
+with finite measure the weak `L¹` norm of `1_A (G - T j)` is at most `K ∫_A ‖f - Eⱼ f‖`. Then
+
+`‖supⱼ ‖T j‖‖_{1, ∞} ≤ 48 K ‖f‖₁`.
+
+For a martingale transform `T` of weak type `(1, 1)` with norm `K`, applied to `f` with
+truncations `T j = Tⱼ f` and terminal value `G = Tf`, this bounds the maximal truncation
+`T★ f = supⱼ ‖Tⱼ f‖` from `L¹` to weak `L¹` by `48 K`. -/
+theorem eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound {G : Ω → Y}
+    {T : ι → Ω → Y} (hG : AEStronglyMeasurable G μ)
+    (hT : ∀ j, AEStronglyMeasurable[F j] (T j) μ) (f : Ω → E) (K : ℝ≥0)
+    (hGK : eLorentzNorm G 1 ∞ μ ≤ K * eLpNorm f 1 μ)
+    (hloc : ∀ j A, MeasurableSet[F j] A → μ A < ∞ →
+      eLorentzNorm (A.indicator fun x => G x - T j x) 1 ∞ μ ≤
+        K * ∫⁻ x in A, ‖f x - μ[f | F j] x‖ₑ ∂μ) :
+    eLorentzNorm (fun ω => ⨆ j, ‖T j ω‖ₑ) 1 ∞ μ ≤ 48 * K * eLpNorm f 1 μ :=
+  eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower
+    (.iSup fun j => ((hT j).mono (F.le j)).eNorm) hGK fun _ hδ hδ1 =>
+      ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one hδ hδ1 hG hT f K hloc
 
 end LinearOrder
 
