@@ -91,7 +91,7 @@ theorem fgContinuous_padicInt_iff_padic {M : Type*} [AddCommGroup M] [Module ℚ
   have : Module.Finite ℚ_[p] N := .of_fg hN
   have := IsModuleTopology.isTopologicalAddGroup ℚ_[p] N
   have := IsModuleTopology.toContinuousSMul ℚ_[p] N
-  have : T2Space N := ModuleTopology.t2Space (Module.finBasis ℚ_[p] N)
+  have : T2Space N := t2Space_moduleTopology
   exact (fgContinuous_padicInt_iff_continuous.2 hf).map (N.subtype.restrictScalars ℤ_[p])
 
 end TauCeti

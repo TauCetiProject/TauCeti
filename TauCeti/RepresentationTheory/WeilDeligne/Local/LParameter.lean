@@ -24,11 +24,11 @@ An L-parameter with values in `G(Λ)` (`TauCeti.LParameter`) is a crossed cocycl
 that is continuous in the sense of Fargues and Scholze. A Weil–Deligne parameter
 (`TauCeti.LocalCrossedWeilDeligneParameter`) is a pair of a crossed cocycle `φ₀`, trivial on an open
 subgroup, and a `Λ`-point `N` of the nilpotent cone of the Lie algebra with
-`Ad (φ₀ w) (w • N) = q ^ deg w • N`, where `deg` is the arithmetic degree
-`TauCeti.ClassFieldTheory.weilDegree`. An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and an element `Φ` of `W_K`
-with `deg Φ = 1`, that is, an arithmetic Frobenius lift, give the tame coordinate `τ : W_K → ℤ_ℓ`.
-This file shows that the two notions are equivalent for this choice: `φ` corresponds to `(φ₀, N)`
-with `φ w = exp (τ w • N) * φ₀ w`.
+`Ad (φ₀ w) (w • N) = q ^ deg w • N`, where `q` is the order of the residue field of `K` and `deg` is
+the arithmetic degree `TauCeti.ClassFieldTheory.weilDegree`. An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and
+an element `Φ` of `W_K` with `deg Φ = 1`, that is, an arithmetic Frobenius lift, give the tame
+coordinate `τ : W_K → ℤ_ℓ`. This file shows that the two notions are equivalent for this choice: `φ`
+corresponds to `(φ₀, N)` with `φ w = exp (τ w • N) * φ₀ w`.
 
 The equivalence is natural in `Λ` and equivariant for gauge by `G(Λ)`. So on points, it is the
 `G`-equivariant isomorphism from the space of L-parameters to the space of Weil–Deligne parameters.
@@ -40,6 +40,8 @@ The monodromy `N` of an L-parameter does not depend on `Φ`, and it is rescaled 
 * `TauCeti.LParameter.exists_hasExpMonodromy`: an L-parameter is `σ ↦ exp (t σ • N)` on an open
   subgroup of inertia, for the tame coordinate `t` of inertia.
 * `TauCeti.LParameter.weilDeligneEquiv`: **the equivalence.**
+* `TauCeti.LParameter.apply_eq_nilpotentConeExp_mul_cocycle` and
+  `TauCeti.LParameter.cocycle_weilDeligneEquiv_apply`: the formulas for `φ` and for `φ₀`.
 * `TauCeti.LParameter.weilDeligneEquiv_smul` and `TauCeti.LParameter.weilDeligneEquiv_map`: gauge
   and change of coefficients.
 * `TauCeti.LParameter.monodromy_weilDeligneEquiv_eq_iff`: `N` is the monodromy of `φ` exactly when
@@ -48,7 +50,8 @@ The monodromy `N` of an L-parameter does not depend on `Φ`, and it is rescaled 
   `TauCeti.LParameter.monodromy_weilDeligneEquiv_eq_smul`: the dependence of the monodromy on `Φ`
   and on `T`.
 * `TauCeti.LParameter.weilDeligneEquiv_eq_nilpotentConeExp_smul`: the parameter `(φ₀, N)` depends on
-  `Φ` only up to gauge by a point `exp (-b • N)`.
+  `Φ` only up to gauge: for `Φ'` in place of `Φ`, by the point `exp (-b • N)` with
+  `b = τ' Φ / (1 - q)`, where `τ'` is the tame coordinate for `Φ'`.
 * `TauCeti.LParameter.eq_smul_monodromy_weilDeligneEquiv`: the monodromy as a logarithm.
 * `TauCeti.LParameter.exists_openSubgroup_forall_apply_eq_one_of_isCocomm`: for a commutative
   group, for example a torus, an L-parameter is trivial on an open subgroup.
@@ -99,6 +102,7 @@ theorem exists_hasExpMonodromy (φ : LParameter ρ η Λ) :
     ∃ N, φ.toCrossedCocycle.HasExpMonodromy
       (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) N :=
   CrossedCocycle.exists_hasExpMonodromy_of_forall_fgContinuous hℓ T hΦ
+    (η.toMonoidHom.continuous_iff_isOpen_ker.1 η.continuous)
     ((CrossedCocycle.isCondensedFamily_iff_inertia _).1 φ.isCondensedFamily')
 
 variable (Λ ρ η) in
@@ -142,6 +146,17 @@ theorem apply_eq_nilpotentConeExp_mul_cocycle (φ : LParameter ρ η Λ) (w : We
       (weilDeligneEquiv hℓ T hΦ Λ ρ η φ).cocycle w := by
   rw [← tameCocycle_apply, tameCocycle_weilDeligneEquiv, toCrossedCocycle_apply]
 
+/-- **The cocycle of the Weil–Deligne parameter** `(φ₀, N)` of an L-parameter `φ`:
+`φ₀ w = exp (-τ w • N) * φ w`. -/
+theorem cocycle_weilDeligneEquiv_apply (φ : LParameter ρ η Λ) (w : WeilGroup K) :
+    (weilDeligneEquiv hℓ T hΦ Λ ρ η φ).cocycle w = nilpotentConeExp
+        (-algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w) •
+          (weilDeligneEquiv hℓ T hΦ Λ ρ η φ).monodromy)
+        (smul_mem_nilpotentConePoints _ (weilDeligneEquiv hℓ T hΦ Λ ρ η φ).monodromy_mem) *
+      φ w := by
+  rw [apply_eq_nilpotentConeExp_mul_cocycle hℓ T hΦ φ w,
+    nilpotentConeExp_neg_smul, inv_mul_cancel_left]
+
 /-! ### Gauge and change of coefficients -/
 
 /-- **Equivariance for gauge.** -/
@@ -183,7 +198,9 @@ theorem monodromy_weilDeligneEquiv_congr {Φ' : WeilGroup K} (hΦ' : weilDegree 
     ← monodromy_weilDeligneEquiv_eq_iff]
 
 /-- **The dependence of the Weil–Deligne parameter on `Φ`**: if `Φ` is replaced by `Φ'`, then the
-parameter `(φ₀, N)` of `φ` is replaced by its gauge transform by a point `exp (-b • N)`. -/
+parameter `(φ₀, N)` of `φ` is replaced by its gauge transform by the point `exp (-b • N)` with
+`b = τ' Φ / (1 - q)`, for the tame coordinate `τ'` given by `Φ'` and the order `q` of the residue
+field. -/
 theorem weilDeligneEquiv_eq_nilpotentConeExp_smul {Φ' : WeilGroup K}
     (hΦ' : weilDegree K Φ' = .ofAdd 1) (φ : LParameter ρ η Λ) :
     weilDeligneEquiv hℓ T hΦ' Λ ρ η φ =
@@ -223,9 +240,10 @@ theorem eq_smul_monodromy_weilDeligneEquiv (φ : LParameter ρ η Λ) {σ : iner
     hσ hz h
 
 include hℓ in
-/-- **L-parameters of a commutative group are smooth.** If `G` is a
-commutative affine group of finite type over `ℚ_ℓ`, for example the dual group of a torus, then an
-L-parameter with values in `G(Λ)` is trivial on an open subgroup. -/
+/-- **L-parameters of a commutative group are smooth.** Let `ℓ` be different from the residue
+characteristic of `K`, and let `G` be a commutative affine group of finite type over `ℚ_ℓ`, for
+example the dual group of a torus. Then an L-parameter with values in `G(Λ)` is trivial on an open
+subgroup. -/
 theorem exists_openSubgroup_forall_apply_eq_one_of_isCocomm
     [Coalgebra.IsCocomm ℚ_[ℓ] H] (φ : LParameter ρ η Λ) :
     ∃ U : OpenSubgroup (WeilGroup K), ∀ w ∈ U, φ w = 1 := by
