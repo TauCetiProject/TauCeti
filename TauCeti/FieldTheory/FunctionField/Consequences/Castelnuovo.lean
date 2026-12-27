@@ -20,6 +20,7 @@ import TauCeti.FieldTheory.FunctionField.Different.Separating
 import TauCeti.FieldTheory.FunctionField.Different.Tame
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 
 /-!
 # Castelnuovo's inequality
@@ -594,11 +595,13 @@ has prime index `p = [F : E]` and `z ∉ E`, then for `d = [F : k(z)]` we have
 `genus k F ≤ p * genus k E + (p - 1) * (d - 1)`. The field `k` need not be perfect, and neither
 `F / E` nor `F / k(z)` is assumed separable. -/
 theorem genus_le_finrank_mul_genus_add_of_finrank_prime_of_notMem
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {x : F} (hx : Transcendental k x)
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (x : F)
     [Algebra.IsSeparable k⟮x⟯ F] {E : IntermediateField k F}
     (hp : (Module.finrank E F).Prime) {z : F} (hz : z ∉ E) :
     genus k F ≤ Module.finrank E F * genus k E +
       (Module.finrank E F - 1) * (Module.finrank k⟮z⟯ F - 1) := by
+  have : Algebra.Transcendental k F := Algebra.transcendental_def.mpr hF.exists_transcendental
+  have hx : Transcendental k x := transcendental_of_isAlgebraic_adjoin
   have hz' : Transcendental k z := by
     intro h
     obtain ⟨c, hc⟩ := isIntegrallyClosedIn_iff_forall_isAlgebraic.mp hex z h
@@ -617,8 +620,8 @@ theorem genus_le_two_mul_genus_add_finrank_sub_one_of_notMem [PerfectField k]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {E : IntermediateField k F}
     (h₂ : Module.finrank E F = 2) {z : F} (hz : z ∉ E) :
     genus k F ≤ 2 * genus k E + (Module.finrank k⟮z⟯ F - 1) := by
-  obtain ⟨x, hx, hsep⟩ := hF.exists_transcendental_and_isSeparable_adjoin_of_perfectField
+  obtain ⟨x, -, hsep⟩ := hF.exists_transcendental_and_isSeparable_adjoin_of_perfectField
   have hp : (Module.finrank E F).Prime := h₂ ▸ Nat.prime_two
-  simpa [h₂] using genus_le_finrank_mul_genus_add_of_finrank_prime_of_notMem hF hex hx hp hz
+  simpa [h₂] using genus_le_finrank_mul_genus_add_of_finrank_prime_of_notMem hF hex x hp hz
 
 end TauCeti
