@@ -21,6 +21,8 @@ bialgebra equivalence induces a multiplicative equivalence of group-like element
 * `BialgHom.mapGroupLike`: the monoid homomorphism of group-like elements induced by a bialgebra
   morphism, compatible with `BialgHom.id` and `BialgHom.comp`, and injective when the morphism
   is (`BialgHom.mapGroupLike_injective`).
+* `BialgHom.injective_of_mapGroupLike_injective`: conversely, a morphism injective on group-like
+  elements is injective, if these span the source and are linearly independent in the target.
 * `BialgEquiv.mapGroupLike`: the multiplicative equivalence of group-like elements induced by a
   bialgebra equivalence, upgrading `CoalgEquiv.mapGroupLike` and compatible with
   `BialgEquiv.refl`, `BialgEquiv.trans` and `BialgEquiv.symm`.
@@ -59,6 +61,26 @@ theorem linearIndep_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
   apply LinearIndependent.of_comp (f : A →ₗ[R] B)
   simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
     hB.comp f.mapGroupLike hf
+
+/-- **A bialgebra map out of a bialgebra spanned by its group-like elements is injective if it is
+injective on group-like elements** and the group-like elements of the target are linearly
+independent. -/
+theorem injective_of_mapGroupLike_injective (f : A →ₐc[R] B)
+    (hA : Submodule.span R (Set.range (GroupLike.val (R := R) (A := A))) = ⊤)
+    (hf : Function.Injective f.mapGroupLike)
+    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) : Function.Injective f := by
+  have h : LinearIndependent R ((f : A →ₗ[R] B) ∘ GroupLike.val (R := R) (A := A)) := by
+    simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
+      hB.comp f.mapGroupLike hf
+  have hsurj :
+      Function.Surjective (Finsupp.linearCombination R (GroupLike.val (R := R) (A := A))) :=
+    LinearMap.range_eq_top.1 ((Finsupp.range_linearCombination R).trans hA)
+  refine Function.Injective.of_comp_right (g := Finsupp.linearCombination R GroupLike.val) ?_ hsurj
+  have hcomp : f ∘ Finsupp.linearCombination R (GroupLike.val (R := R) (A := A)) =
+      Finsupp.linearCombination R ((f : A →ₗ[R] B) ∘ GroupLike.val) :=
+    funext (Finsupp.apply_linearCombination R (f : A →ₗ[R] B) _)
+  rw [hcomp]
+  exact h
 
 /-- Mapping group-like elements respects identity bialgebra morphisms. -/
 @[simp]
