@@ -21,7 +21,8 @@ To compute the homology of `W` with coefficients in the pullback along `φ` of a
   (`TauCeti.IsSublevelSaturated`), for instance one having `W` as a strict sublevel;
 * an adapted pseudo-gradient satisfying the Morse–Smale condition;
 * levels recording its broken trajectories;
-* a map `θ : W → Y` homotopic to `φ` which sends every critical point of `f` in `W` to `y₀`;
+* a map `θ : W → Y` sending every critical point of `f` in `W` to `y₀`, with a homotopy from `φ` to
+  `θ`;
 * a twisting chain system on the trajectory spaces representing their fundamental classes.
 
 Such a choice is a **DG Morse datum** of `W` (`TauCeti.DGMorseRegionDatum`). It has a DG Morse
@@ -40,6 +41,8 @@ does not depend on `θ` and on the chain system
 * `TauCeti.DGMorseRegionDatum`: a DG Morse datum of a region.
 * `TauCeti.DGMorseRegionDatum.complexFunctor`: its DG Morse complex, as a functor of the DG local
   system.
+* `TauCeti.DGMorseRegionDatum.cocycle`: its Barraud–Cornea cocycle, whose twisted complexes are the
+  DG Morse complexes.
 
 ## Main results
 
@@ -68,9 +71,9 @@ universe uM
 
 /-- **A DG Morse datum** of a region `W` of a closed manifold `M`, for a map `φ : W → Y`, a base
 point `y₀` of `Y`, and coefficients in `k`: a Morse function for whose sublevels `W` is saturated,
-with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map homotopic to
-`φ` sending the critical points in `W` to `y₀`, and a twisting chain system representing the
-fundamental classes of the trajectory spaces. -/
+with a Morse–Smale pseudo-gradient and levels recording its broken trajectories, a map `θ : W → Y`
+sending the critical points in `W` to `y₀`, with a homotopy from `φ` to `θ`, and a twisting chain
+system representing the fundamental classes of the trajectory spaces. -/
 structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {M : Type} [TopologicalSpace M] [ChartedSpace E M]
     [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {W : Set M} {Y : Type*}
@@ -162,6 +165,24 @@ theorem complexFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ k} (ψ : 𝓕 
       (D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
         D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem).twistedCochainComplexMap
           𝓕.isDGRightModule 𝓖.isDGRightModule ψ :=
+  (rfl)
+
+/-- **The Barraud–Cornea cocycle of a DG Morse datum**: the cocycle of its region, whose twisted
+complexes are the DG Morse complexes of the datum. -/
+@[expose] def cocycle :
+    TwistingCocycle (R := k) (A := loopChainAlgebra Y y₀ k)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) k)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) k)
+      (criticalPointsIn 𝓘(ℝ, E) D.morseFunction W)
+      fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ) :=
+  D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
+    D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem
+
+/-- The DG Morse complexes of a DG Morse datum are the twisted complexes of its Barraud–Cornea
+cocycle. -/
+theorem complexFunctor_eq_twistedCochainComplexFunctor :
+    D.complexFunctor.{uM} =
+      D.cocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k) :=
   (rfl)
 
 /-- A quasi-isomorphism of DG local systems induces a quasi-isomorphism of the DG Morse complexes of

@@ -58,7 +58,6 @@ space.
 
 ## Main definitions
 
-* `TauCeti.DGMorseRegionDatum.cocycle`: the Barraud–Cornea cocycle of a DG Morse datum.
 * `TauCeti.DGMorseRegionDatum.DirectMapDatum`: the choices from which a direct map is built.
 * `TauCeti.DGMorseRegionDatum.DirectMapDatum.cocycle`,
   `TauCeti.DGMorseRegionDatum.DirectMapDatum.hom`: the direct cocycle, and the direct map, a natural
@@ -97,27 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Y : Type*} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)} {y₀ : Y}
   {k : Type} [CommRing k]
 
-/-! ### The Barraud–Cornea cocycle of a DG Morse datum -/
-
-/-- **The Barraud–Cornea cocycle of a DG Morse datum**: the cocycle of its region, whose twisted
-complexes are the DG Morse complexes of the datum. -/
-@[expose] def cocycle (D : DGMorseRegionDatum E φ₀ y₀ k) [DecidablePred (· ∈ W₀)] :
-    TwistingCocycle (R := k) (A := loopChainAlgebra Y y₀ k)
-      (cubicalChainGrading (MooreLoopSpace Y y₀) k)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) k)
-      (criticalPointsIn 𝓘(ℝ, E) D.morseFunction W₀)
-      fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ) :=
-  D.isAdapted.regionBarraudCorneaCocycle D.isMorse D.subset_closure_range_level
-    D.isSublevelSaturated D.level_ne D.eval_eq D.chainSystem
-
-/-- The DG Morse complexes of a DG Morse datum are the twisted complexes of its Barraud–Cornea
-cocycle. -/
-theorem complexFunctor_eq_twistedCochainComplexFunctor (D : DGMorseRegionDatum E φ₀ y₀ k)
-    [DecidablePred (· ∈ W₀)] :
-    D.complexFunctor.{uM} =
-      D.cocycle.twistedCochainComplexFunctor (loopChain_isDGAlgebra Y y₀ k) :=
-  (rfl)
-
 /-! ### Direct map data -/
 
 /-- **A direct map datum** between DG Morse data `D₀` and `D₁` of regions `W₀` and `W₁`, along a map
@@ -126,8 +104,8 @@ change of the evaluation map of `D₁` which sends the images of the critical po
 as well, and chain systems on the spaces of continuation trajectories and of marked trajectories.
 
 The coefficient ring `k` is required to have `1` as its only unit, such as `ZMod 2`: the
-fundamental classes of the continuation spaces are then unique, and the direct map is determined by
-`j` and `Hj`. Over a ring with other units they would have to be induced by orientations. -/
+fundamental classes of the continuation spaces are then unique, so no choice of orientations is
+needed. Over a ring with other units they would have to be induced by orientations. -/
 structure DirectMapDatum [Subsingleton kˣ] (D₀ : DGMorseRegionDatum E φ₀ y₀ k)
     (D₁ : DGMorseRegionDatum E' φ₁ y₀ k)
     [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] (j : C(W₀, W₁))
@@ -217,29 +195,24 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)]
 cocycle along the Morse–Smale map, followed by the continuation cocycle of the homotopy from the
 changed evaluation map of `W₁` back to that of `D₁`. -/
 def cocycle : ContinuationCocycle D₀.cocycle D₁.cocycle :=
-  ((D₀.isAdapted.regionCollapseCocycle D₀.isMorse D₀.subset_closure_range_level
-      D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq T.sourceHomotopy
-      T.sourceMarkedHomotopy).comp (loopChain_isDGAlgebra Y y₀ k)
-    (D₀.isAdapted.regionContinuationCocycle T.map D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
+  (D₀.isAdapted.regionDirectCocycle T.map D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
       D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne
-      D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level T.eval_map_eq
-      T.eval_eq T.chainSystem)).comp (loopChain_isDGAlgebra Y y₀ k)
+      D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq
+      T.eval_map_eq T.eval_eq (.id Y) rfl T.sourceHomotopy T.sourceMarkedHomotopy
+      T.chainSystem).comp (loopChain_isDGAlgebra Y y₀ k)
     (D₁.isAdapted.regionCollapseCocycle D₁.isMorse D₁.subset_closure_range_level
       D₁.isSublevelSaturated D₁.level_ne T.eval_eq D₁.eval_eq T.evalHomotopy.symm
       T.targetMarkedHomotopy)
 
-/-- The direct cocycle of a direct map datum is the composite of its three continuation
-cocycles. -/
+/-- The direct cocycle of a direct map datum is the direct cocycle of the regions along its
+Morse–Smale map, followed by the continuation cocycle of the homotopy of evaluation maps on `W₁`. -/
 theorem cocycle_def :
     T.cocycle =
-      ((D₀.isAdapted.regionCollapseCocycle D₀.isMorse D₀.subset_closure_range_level
-          D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq T.sourceHomotopy
-          T.sourceMarkedHomotopy).comp (loopChain_isDGAlgebra Y y₀ k)
-        (D₀.isAdapted.regionContinuationCocycle T.map D₁.isAdapted D₁.isMorse
-          D₀.isSublevelSaturated D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale
-          D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
-          D₁.subset_closure_range_level T.eval_map_eq T.eval_eq T.chainSystem)).comp
-        (loopChain_isDGAlgebra Y y₀ k)
+      (D₀.isAdapted.regionDirectCocycle T.map D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated
+          D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₀.level_ne
+          D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level D₀.eval_eq
+          T.eval_map_eq T.eval_eq (.id Y) rfl T.sourceHomotopy T.sourceMarkedHomotopy
+          T.chainSystem).comp (loopChain_isDGAlgebra Y y₀ k)
         (D₁.isAdapted.regionCollapseCocycle D₁.isMorse D₁.subset_closure_range_level
           D₁.isSublevelSaturated D₁.level_ne T.eval_eq D₁.eval_eq T.evalHomotopy.symm
           T.targetMarkedHomotopy) :=
@@ -363,6 +336,12 @@ theorem directSystem_homologyFunctor_map_le_succ (𝓕 : DGLocalSystem.{uM} Y y�
     ((directSystem D T).homologyFunctor 𝓕.isDGRightModule p).map (homOfLE n.le_succ) =
       HomologicalComplex.homologyMap ((T n).hom.app 𝓕) p := by
   rw [ContinuationSystem.homologyFunctor_map, directSystem_ν_le_succ, DirectMapDatum.hom_app]
+  -- Both sides are the map in homology of the continuation map of `(T n).cocycle`. They differ
+  -- only in how its source and target are written: as the twisted complexes of the cocycles
+  -- `(directSystem D T).m n` and `.m (n + 1)` on the left, as the DG Morse complexes of `D n` and
+  -- `D (n + 1)` on the right. These agree by `directSystem_m` and
+  -- `complexFunctor_eq_twistedCochainComplexFunctor`, which hold by `rfl`; the goal is only
+  -- type-correct up to this unfolding, so `rw` or `simp` with them fail, and `rfl` closes it.
   rfl
 
 end Sequence

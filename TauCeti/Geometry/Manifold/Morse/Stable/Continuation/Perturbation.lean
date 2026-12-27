@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 public import TauCeti.Topology.Connected.SublevelSaturated
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
-import TauCeti.Geometry.Manifold.Measure.SubmersiveFamily
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
+import TauCeti.Geometry.Manifold.Morse.PseudoGradient.SublevelSaturated
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
 
 /-!
 # Perturbing a map between sublevels to a Morse–Smale map
@@ -34,8 +34,6 @@ closure of `W₀` is a compact subset of `W₁`, and small perturbations stay in
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `flow_mem_of_mem`, `flow_mem_of_mem_closure`: the flow preserves a saturated region, and moves its
-  closure into it when no critical point lies on the frontier.
 * `exists_homotopy_isMorseSmaleMap`: small Morse–Smale perturbations of a smooth map.
 * `exists_isMorseSmaleMap_mapsTo_homotopic`: the perturbation of a map between regions.
 
@@ -56,56 +54,6 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-section Flow
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {W : Set M}
-
-/-- A point is joined to the points of its forward orbit within its sublevel. -/
-theorem joinedIn_flow (hX : IsAdaptedPseudoGradient f X) (x : M) {t : ℝ} (ht : 0 ≤ t) :
-    JoinedIn {y | f y ≤ f x} x (hX.flow t x) := by
-  refine JoinedIn.ofLine (f := fun s ↦ hX.flow (s * t) x) ?_ ?_ ?_ ?_
-  · exact (hX.flow.continuous (continuous_id.mul continuous_const) continuous_const).continuousOn
-  · simp
-  · simp
-  · rintro _ ⟨s, hs, rfl⟩
-    simpa using hX.antitone_flow x (mul_nonneg hs.1 ht)
-
-/-- The flow of an adapted pseudo-gradient preserves a region saturated for the sublevels, at
-nonnegative times. -/
-theorem flow_mem_of_mem (hX : IsAdaptedPseudoGradient f X) (hW : IsSublevelSaturated f W) {x : M}
-    (hx : x ∈ W) {t : ℝ} (ht : 0 ≤ t) : hX.flow t x ∈ W :=
-  hW.mem_of_joinedIn hx (hX.joinedIn_flow x ht)
-
-/-- **The flow moves the closure of a region into the region.** Let `W` be saturated for the
-sublevels of `f`, with no critical point of `f` on its frontier, such as a strict sublevel
-`{f < a}` at a regular value `a`. Then the flow of an adapted pseudo-gradient sends the closure of
-`W` into `W` at every positive time. -/
-theorem flow_mem_of_mem_closure (hX : IsAdaptedPseudoGradient f X) (hW : IsSublevelSaturated f W)
-    (hfr : ∀ x ∈ frontier W, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0) {x : M} (hx : x ∈ closure W) {t : ℝ}
-    (ht : 0 < t) : hX.flow t x ∈ W := by
-  by_cases hxW : x ∈ W
-  · exact hX.flow_mem_of_mem hW hxW ht.le
-  have hf := hX.mdifferentiable.continuous
-  -- The orbit of `x` descends below some level `b < f x`.
-  have hlt : f (hX.flow t x) < f x := by
-    simpa using hX.strictAnti_flow_of_mfderiv_ne_zero
-      (hfr x ⟨hx, fun h ↦ hxW (interior_subset h)⟩) ht
-  obtain ⟨b, hb, hbx⟩ := exists_between hlt
-  have := ChartedSpace.locallyPathConnectedSpace E M
-  obtain ⟨N, ⟨hN, hNc⟩, hNb⟩ := (path_connected_basis (hX.flow t x)).mem_iff.1
-    ((isOpen_lt hf continuous_const).mem_nhds hb)
-  -- A point `w` of `W` close to `x` lies above `b`, and its orbit reaches a path-connected
-  -- neighbourhood of `flow t x` below `b`.
-  obtain ⟨w, hwW, hwN, hwb⟩ := ((mem_closure_iff_frequently.1 hx).and_eventually
-    (((hX.flow.continuous continuous_const continuous_id).continuousAt.eventually_mem hN).and
-      (hf.continuousAt.eventually_const_lt hbx))).exists
-  exact hW.mem_of_joinedIn hwW ((hX.joinedIn_flow w ht.le).trans
-    ((hNc.joinedIn _ hwN _ (mem_of_mem_nhds hN)).mono fun z hz ↦ ((hNb hz).trans hwb).le))
-
-end Flow
 
 section Perturbation
 
@@ -142,12 +90,7 @@ theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X�
         (hU.mem_nhds (by simpa [h0] using hKU hx))
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hsmall
   -- For times arbitrarily close to zero, `g` followed by the ordered flow is Morse–Smale.
-  have hMS := ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := univ)
-    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 (g p.1))
-    (P := fun φ ↦ IsMorseSmaleMap hX₀ hX₁ φ)
-    (hΨ.comp (contMDiff_snd.prodMk (hg.comp contMDiff_fst)))
-    (hsurj.mono fun _ ht x _ ↦ ht (g x)) fun _ hΨ hs ↦
-      isNullSet_setOf_not_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ (n := ⊤) hΨ le_top fun x ↦ hs x trivial
+  have hMS := hX₀.frequently_isMorseSmaleMap_orderedFlowOf_comp hX₁ hf₀ hf₁ hg hV hsurj
   obtain ⟨t, ht, htε⟩ := (hMS.and_eventually (Metric.ball_mem_nhds 0 hε)).exists
   refine ⟨⟨fun x ↦ orderedFlowOf V t (g x),
       hcont.comp (continuous_const.prodMk g.continuous)⟩,

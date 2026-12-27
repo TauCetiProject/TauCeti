@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Sublevel
 import TauCeti.Geometry.Manifold.CollapsePoints
+import TauCeti.Geometry.Manifold.Diffeomorph.Pi
 import TauCeti.Geometry.Manifold.ModelTransport.RegularValue
 import TauCeti.Geometry.Manifold.Morse.ModelTransport
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Morse
@@ -44,21 +45,25 @@ one level `t` at which this holds for all numbers of vertices
 
 Repeating the base vertex, `ιⁿ(q₀, …, qₙ) = (q₀, q₀, q₁, …, qₙ)`, preserves the energy and the
 broken geodesic, so it maps the region of `Mⁿ⁺¹` over a set of free loops to the one of `Mⁿ⁺²`,
-compatibly with the broken geodesic maps. The direct maps along `ιⁿ` between the DG Morse complexes
-of these regions require, for coefficients in any ring:
+compatibly with the broken geodesic maps
+(`TauCeti.Manifold.freeLoopRegionMap_comp_repeatFirstVertex`). It is smooth, and the frontier of the
+region lies on the energy level of the cut-off, so no critical point lies on it when the cut-off is
+a regular value. The direct maps along `ιⁿ` between the DG Morse complexes of these regions replace
+`ιⁿ` by a homotopic Morse–Smale map, and the evaluation map of the target by a homotopic one sending
+the critical points and their images under that Morse–Smale map to `γ₀`. They are constructed,
+with the direct limit of the DG Morse complexes along them, only for coefficients in a ring whose
+only unit is `1`, in `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`.
+
+Separately, for coefficients in any ring, this file supplies:
 
 * Morse functions on all the powers `Mⁿ⁺¹` with Morse–Smale pseudo-gradients, whose strict sublevels
   at a common cut-off are the energy carriers
   (`TauCeti.Manifold.exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSublevel`);
 * evaluation maps homotopic to the broken geodesic maps, hence compatible with `ιⁿ` up to homotopy,
-  which send the critical points and their images under `ιⁿ` to one base loop
+  which send the critical points and their images under `ιⁿ` itself to one base loop
   (`TauCeti.Manifold.exists_forall_homotopic_freeLoopRegionMap`). They take values in a
   path-connected union `S` of path components of `𝓛M`, such as the contractible loops
   (`TauCeti.MooreFreeLoopSpace.isPathConnected_contractibleLoops`).
-
-The direct maps also need continuation chain systems along maps homotopic to `ιⁿ`. They are
-constructed, with the direct limit of the DG Morse complexes along the direct maps, in
-`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit`.
 
 The power `Mⁿ⁺¹` is modelled on the model space of `M`, through a product model with corners, while
 the DG Morse complex is defined for manifolds charted on a vector space. The region is therefore
@@ -149,10 +154,10 @@ theorem contMDiff_repeatFirstVertex [I.Boundaryless] [ChartedSpace H M] (n : ℕ
   have hcons : ContMDiff (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I)
       (ModelWithCorners.pi fun _ : Fin (n + 2) ↦ I) m
         fun q : Fin (n + 1) → M ↦ (Fin.cons (q 0) q : Fin (n + 2) → M) :=
-    contMDiff_pi_iff.2 fun i ↦ by
-      cases i using Fin.cases with
-      | zero => simpa only [Fin.cons_zero] using contMDiff_apply
-      | succ i => simpa only [Fin.cons_succ] using contMDiff_apply
+    ((Diffeomorph.piCons (m := n + 1) (fun _ ↦ I) (fun _ ↦ M) m).contMDiff.comp
+      ((contMDiff_apply (Ii := fun _ : Fin (n + 1) ↦ I) (Mi := fun _ ↦ M) (i := 0)).prodMk
+        contMDiff_id)).congr fun q ↦
+      (Diffeomorph.piCons_apply (m := n + 1) (fun _ ↦ I) (fun _ ↦ M) m (q 0, q)).symm
   refine (((BoundarylessModel.diffeomorph _ m).contMDiff.comp hcons).comp
     (BoundarylessModel.diffeomorph _ m).symm.contMDiff).congr fun q ↦ ?_
   simp only [Function.comp_apply, BoundarylessModel.coe_diffeomorph,
@@ -256,8 +261,7 @@ theorem isOpen_freeLoopRegion (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) :
 
 /-- **The frontier of the region over a union of path components of the free loop space** lies on
 the energy level of the cut-off: every continuous function whose strict sublevel at some level is
-the energy carrier takes this level there. The rest of the energy carrier is the region over the
-other path components, which is open. -/
+the energy carrier takes this level there. -/
 theorem apply_eq_of_mem_frontier_freeLoopRegion (hS : ∀ γ ∈ S, pathComponent γ ⊆ S)
     {f : BoundarylessModel (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (Fin (n + 1) → M) → ℝ}
     (hfc : Continuous f) {b : ℝ} (hf : {q | f q < b} =
@@ -270,7 +274,8 @@ theorem apply_eq_of_mem_frontier_freeLoopRegion (hS : ∀ γ ∈ S, pathComponen
   refine le_antisymm ?_ (not_lt.1 fun hlt ↦ ?_)
   · exact closure_minimal (fun x hx ↦ (hsub hx).le) (isClosed_le hfc continuous_const)
       (frontier_subset_closure hq)
-  · -- A point of the energy carrier outside the region over `S` has a neighbourhood outside it.
+  · -- A point of the energy carrier outside the region over `S` has a neighbourhood outside it:
+    -- the rest of the energy carrier is the region over the other path components, which is open.
     have hqS : q ∉ freeLoopRegion hr hc n S :=
       ((isOpen_freeLoopRegion hr hc hS).frontier_eq ▸ hq).2
     have hqc : q ∈ (BoundarylessModel.homeomorph _ _).symm ⁻¹'
