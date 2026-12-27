@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Function.Lp.Kernel
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.RowLaw
+import TauCeti.Probability.Exchangeability.Arrays.Gram
+import TauCeti.Probability.Kernel.ProbabilityMeasure
 import TauCeti.Probability.ProductMeasure.Integral
 import TauCeti.Probability.ProductMeasure.Prod
 import TauCeti.Probability.RandomField.GaussianField.Measurability
@@ -98,14 +100,6 @@ private theorem measurable_secondMoment : Measurable secondMoment :=
   Measurable.of_eval fun p ↦ (StronglyMeasurable.integral_probabilityMeasure
     (by fun_prop : Measurable fun x : ℕ → ℝ ↦ x p.1 * x p.2).stronglyMeasurable).measurable
 
-private theorem measurableSet_setOf_forall_memLp :
-    MeasurableSet {P : ProbabilityMeasure (ℕ → ℝ) |
-      ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ))} := by
-  rw [Set.ofPred_forall]
-  exact MeasurableSet.iInter fun l ↦
-    (measurable_pi_apply l).stronglyMeasurable.measurableSet_setOf_memLp_kernel
-      ⟨Subtype.val, measurable_subtypeVal⟩
-
 /-- A jointly exchangeable positive semidefinite array is the array of second moments of a coded
 row, whose coordinates are square integrable. -/
 private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [IsProbabilityMeasure ρ]
@@ -154,12 +148,17 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
     filter_upwards [hpsd] with r hr
     funext p
     simpa [secondMoment] using (hlaw hr).integral_eval_mul_eval p.1 p.2
-  · have h : ∀ᵐ P : ProbabilityMeasure (ℕ → ℝ) ∂ρ.map γ,
+  · have hmeas : MeasurableSet {P : ProbabilityMeasure (ℕ → ℝ) |
+        ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ))} := by
+      simpa only [samplingKernel_apply] using measurableSet_setOf_forall_memLp_kernel
+        (samplingKernel (ℕ → ℝ)) (p := fun _ ↦ 2) fun l : ℕ ↦
+          (measurable_pi_apply l).stronglyMeasurable
+    have h : ∀ᵐ P : ProbabilityMeasure (ℕ → ℝ) ∂ρ.map γ,
         ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ)) := by
-      rw [ae_map_iff hγ.aemeasurable measurableSet_setOf_forall_memLp]
+      rw [ae_map_iff hγ.aemeasurable hmeas]
       exact hpsd.mono fun r hr l ↦ (hlaw hr).memLp_eval l ENNReal.ofNat_ne_top
     rwa [← hFγ, ae_map_iff (AldousHoover.measurable_separateRowLaw hF).aemeasurable
-      measurableSet_setOf_forall_memLp] at h
+      hmeas] at h
 
 /-- The second moments of a coded row. Two coordinates are conditionally independent given the row
 variable, so off the diagonal the cell variables can be integrated out first. -/
@@ -263,14 +262,6 @@ theorem exists_measurable_map_gram_eq (hH : ¬ FiniteDimensional ℝ H)
     rw [← hp, real_inner_self_eq_norm_sq, Real.coe_toNNReal _ ha₀, add_sub_cancel]
   · rw [add_zero, hinner]
 
-private theorem measurable_gram_add_diag : Measurable fun (s : ℕ → ℓ²(ℕ, ℝ) × ℝ≥0) (p : ℕ × ℕ) ↦
-    ⟪(s p.1).1, (s p.2).1⟫_ℝ + if p.1 = p.2 then ((s p.1).2 : ℝ) else 0 := by
-  have ⟨_, _⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.1
-    ⟨LinearIsometryEquiv.refl ℝ ℓ²(ℕ, ℝ)⟩
-  have : SecondCountableTopology ℓ²(ℕ, ℝ) := UniformSpace.secondCountable_of_separable _
-  refine Measurable.of_eval fun p ↦ ?_
-  split_ifs <;> fun_prop
-
 /-- **The Dovbysh–Sudakov representation.** If `ρ` is the law of a jointly exchangeable array that
 is almost surely positive semidefinite, there is a Markov kernel `η` from the unit interval to
 `ℓ²(ℕ, ℝ) × [0, ∞)` such that `ρ` is the law of the following array: draw `w` uniformly and, given
@@ -292,9 +283,9 @@ theorem exists_isMarkovKernel_eq_bind_map_gram (ρ : Measure (ℕ × ℕ → ℝ
     ⟨fun w ↦ by dsimp; infer_instance⟩, ?_⟩
   have hm : Measurable fun (z : I × (ℕ → I)) (p : ℕ × ℕ) ↦
       ⟪Φ (z.1, z.2 p.1), Φ (z.1, z.2 p.2)⟫_ℝ +
-        if p.1 = p.2 then (a (z.1, z.2 p.1) : ℝ) else 0 := by
-    refine Measurable.of_eval fun p ↦ ?_
-    split_ifs <;> fun_prop
+        if p.1 = p.2 then (a (z.1, z.2 p.1) : ℝ) else 0 :=
+    measurable_gram_add_diag.comp (f := fun (z : I × (ℕ → I)) l ↦ (Φ (z.1, z.2 l), a (z.1, z.2 l)))
+      (by fun_prop)
   rw [← hρ, Measure.prod_eq_of_sfinite,
     Measure.map_bind Measurable.map_prodMk_left.aemeasurable hm.aemeasurable]
   congr 1 with w : 1
@@ -321,6 +312,7 @@ theorem exists_isMarkovKernel_eq_bind_map_gram_of_not_finiteDimensional
   -- Transport `η` along a linear isometry `J : ℓ² → H`.
   have ⟨_, _⟩ := nonempty_linearIsometryEquiv_lp_nat_iff.1
     ⟨LinearIsometryEquiv.refl ℝ ℓ²(ℕ, ℝ)⟩
+  have : SecondCountableTopology ℓ²(ℕ, ℝ) := UniformSpace.secondCountable_of_separable _
   obtain ⟨J⟩ := nonempty_linearIsometry_of_separableSpace_of_not_finiteDimensional
     (E := ℓ²(ℕ, ℝ)) hH
   have hT : MeasurableEmbedding (Prod.map J id : ℓ²(ℕ, ℝ) × ℝ≥0 → H × ℝ≥0) :=

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.ProductMeasure.Prod
 
 /-!
@@ -35,7 +35,7 @@ namespace TauCeti.Probability
 integrable. Then the integral of `f (s, x i) * g (s, x j)` for `μ.prod (Measure.infinitePi P)` is
 the integral over `s` of the product of the integrals of `f (s, ·)` and `g (s, ·)`. -/
 theorem integral_mul_eval_prod_infinitePi_of_ne {S ι 𝕜 : Type*} {X : ι → Type*} [RCLike 𝕜]
-    [MeasurableSpace S] [∀ i, MeasurableSpace (X i)] {μ : Measure S} [SFinite μ]
+    [MeasurableSpace S] [∀ i, MeasurableSpace (X i)] {μ : Measure S}
     {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hij : i ≠ j)
     {p q : ℝ≥0∞} [ENNReal.HolderTriple p q 1] {f : S × X i → 𝕜} {g : S × X j → 𝕜}
     (hf : MemLp f p (μ.prod (P i))) (hg : MemLp g q (μ.prod (P j))) :
@@ -45,23 +45,14 @@ theorem integral_mul_eval_prod_infinitePi_of_ne {S ι 𝕜 : Type*} {X : ι → 
       (μ.prod (Measure.infinitePi P)) :=
     (hf.comp_measurePreserving (measurePreserving_prodMk_eval_infinitePi P i)).integrable_mul
       (hg.comp_measurePreserving (measurePreserving_prodMk_eval_infinitePi P j))
-  rw [integral_prod _ hint]
+  rw [← TauCeti.integral_integral_eq_integral_prod hint]
   refine integral_congr_ae ?_
   filter_upwards [hf.aestronglyMeasurable.prodMk_left, hg.aestronglyMeasurable.prodMk_left]
     with s hfs hgs
-  have hi := measurePreserving_eval_infinitePi P i
-  have hj := measurePreserving_eval_infinitePi P j
-  have hind : IndepFun (fun x : ∀ i, X i ↦ f (s, x i)) (fun x ↦ g (s, x j))
-      (Measure.infinitePi P) :=
-    ((iIndepFun_infinitePi (P := P) (X := fun _ x ↦ x)
-      fun _ ↦ measurable_id).indepFun hij).comp₀ (φ := fun x ↦ f (s, x)) (ψ := fun x ↦ g (s, x))
-      hi.aemeasurable hj.aemeasurable (by rw [hi.map_eq]; exact hfs.aemeasurable)
-      (by rw [hj.map_eq]; exact hgs.aemeasurable)
-  have hfi : ∫ x, f (s, x i) ∂Measure.infinitePi P = ∫ x, f (s, x) ∂P i :=
-    hi.hasLaw.integral_comp (f := fun x ↦ f (s, x)) hfs
-  have hgj : ∫ x, g (s, x j) ∂Measure.infinitePi P = ∫ x, g (s, x) ∂P j :=
-    hj.hasLaw.integral_comp (f := fun x ↦ g (s, x)) hgs
-  rw [hind.integral_fun_mul_eq_mul_integral (hfs.comp_measurePreserving hi)
-    (hgs.comp_measurePreserving hj), hfi, hgj]
+  have hlaw : HasLaw (fun x : ∀ i, X i ↦ (x i, x j)) ((P i).prod (P j)) (Measure.infinitePi P) :=
+    ⟨by fun_prop, Measure.infinitePi_map_eval_prod hij⟩
+  exact (hlaw.integral_comp (f := fun y ↦ f (s, y.1) * g (s, y.2))
+    (hfs.comp_fst.mul hgs.comp_snd)).trans
+      (integral_prod_mul (fun x ↦ f (s, x)) fun x ↦ g (s, x))
 
 end TauCeti.Probability

@@ -25,8 +25,6 @@ of `x`, and in a separable space the distances to the points determine the Borel
 
 ## Main results
 
-* `MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_prodMk`: the set of `x` for which
-  `f (x, ·)` is in `Lᵖ(ν)` is measurable.
 * `MeasureTheory.StronglyMeasurable.stronglyMeasurable_curryLp`: the section map into `Lᵖ(ν; E)` is
   strongly measurable.
 -/
@@ -38,17 +36,8 @@ open scoped ENNReal
 
 namespace MeasureTheory.StronglyMeasurable
 
-variable {α β ε E : Type*} [MeasurableSpace α] [MeasurableSpace β] {ν : Measure β} [SFinite ν]
-  [TopologicalSpace ε] [ContinuousENorm ε] [NormedAddCommGroup E] {p : ℝ≥0∞}
-
-/-- For a strongly measurable function `f` of two variables and an s-finite measure `ν`, the set of
-`x` for which the section `f (x, ·)` is in `Lᵖ(ν)` is measurable. -/
-theorem measurableSet_setOf_memLp_prodMk {f : α × β → ε} (hf : StronglyMeasurable f) :
-    MeasurableSet {x | MemLp (fun y ↦ f (x, y)) p ν} := by
-  -- Apply the version for kernels to the images of `ν` under `y ↦ (x, y)`.
-  let κ : Kernel α (α × β) := ⟨fun x ↦ ν.map (Prod.mk x), .map_prodMk_left⟩
-  convert hf.measurableSet_setOf_memLp_kernel (p := p) κ using 3 with x
-  exact (memLp_map_measure_iff hf.aestronglyMeasurable measurable_prodMk_left.aemeasurable).symm
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {ν : Measure β} [SFinite ν]
+  [NormedAddCommGroup E] {p : ℝ≥0∞}
 
 /-- **Strong measurability of the section map into `Lᵖ`.** Let `f` be a strongly measurable
 function of two variables and `ν` an s-finite measure such that `Lᵖ(ν; E)` is separable, `1 ≤ p`.

@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
-# `Lᵖ` seminorms and Markov kernels
+# `Lᵖ` seminorms and kernels
 
 The pointwise `Lᵖ` seminorm of a strongly measurable function against a kernel is measurable.
 Taking its `Lᵖ` seminorm against a measure gives the seminorm against the mixture measure. All
@@ -19,6 +19,11 @@ statements hold for every exponent `p`, including `0` and `∞`.
 * `TauCeti.measurable_eLpNorm_kernel`: measurability of the pointwise seminorm;
 * `MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_kernel`: measurability of the set of
   parameters for which the function is in `Lᵖ`;
+* `TauCeti.measurableSet_setOf_forall_memLp_kernel`: the same for countably many functions, each
+  with its own exponent;
+* `MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_prodMk`: for a strongly measurable
+  function of two variables and an s-finite measure, measurability of the set of `x` for which the
+  section at `x` is in `Lᵖ`;
 * `TauCeti.eLpNorm_eLpNorm_kernel`: the seminorm of pointwise seminorms equals the seminorm
   against the mixture.
 -/
@@ -67,6 +72,25 @@ theorem _root_.MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_kernel
     exact measurableSet_lt (κ.measurable_coe (measurableSet_support hf.eNorm)) measurable_const
   · simp only [memLp_iff_eLpNorm_of_ne_zero hp0]
     exact measurableSet_lt (measurable_eLpNorm_kernel κ hf) measurable_const
+
+/-- For countably many strongly measurable functions `f i`, exponents `p i` and a kernel `κ`, the
+set of `x` for which every `f i` is in `L^(p i) (κ x)` is measurable. -/
+theorem measurableSet_setOf_forall_memLp_kernel (κ : Kernel X Y) {ι : Type*} [Countable ι]
+    {ε : ι → Type*} [∀ i, TopologicalSpace (ε i)] [∀ i, ContinuousENorm (ε i)] {p : ι → ℝ≥0∞}
+    {f : ∀ i, Y → ε i} (hf : ∀ i, StronglyMeasurable (f i)) :
+    MeasurableSet {x | ∀ i, MemLp (f i) (p i) (κ x)} := by
+  rw [Set.ofPred_forall]
+  exact MeasurableSet.iInter fun i ↦ (hf i).measurableSet_setOf_memLp_kernel κ
+
+/-- For a strongly measurable function `f` of two variables and an s-finite measure `ν`, the set of
+`x` for which the section `f (x, ·)` is in `Lᵖ(ν)` is measurable. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.measurableSet_setOf_memLp_prodMk {ν : Measure Y}
+    [SFinite ν] {f : X × Y → ε} (hf : StronglyMeasurable f) :
+    MeasurableSet {x | MemLp (fun y ↦ f (x, y)) p ν} := by
+  -- Apply the version for kernels to the images of `ν` under `y ↦ (x, y)`.
+  let κ : Kernel X (X × Y) := ⟨fun x ↦ ν.map (Prod.mk x), .map_prodMk_left⟩
+  convert hf.measurableSet_setOf_memLp_kernel (p := p) κ using 3 with x
+  exact (memLp_map_measure_iff hf.aestronglyMeasurable measurable_prodMk_left.aemeasurable).symm
 
 /-- Averaging the pointwise `L^p` seminorms `x ↦ ‖f‖_{L^p (κ x)}` over `μ` in `L^p` gives the
 `L^p` seminorm of `f` against the mixture `κ ∘ₘ μ`, for every exponent `p`. -/

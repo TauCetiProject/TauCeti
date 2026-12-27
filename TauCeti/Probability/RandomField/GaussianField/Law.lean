@@ -141,21 +141,6 @@ theorem IsGaussianFieldLaw.map_restrict [DecidableEq D] (h : IsGaussianFieldLaw 
   have hlim := h.isGaussianProcess.isProjectiveLimit_map_multivariateGaussian aemeasurable_id I
   simpa only [id_eq, h.integral_eval, h.covariance_eval, Measure.map_id'] using hlim
 
-/-- Reading a Gaussian field law along a map `f` of index sets gives the Gaussian field law with
-the mean and the covariance read along `f`. -/
-theorem IsGaussianFieldLaw.map_comp {D' : Type*} (h : IsGaussianFieldLaw m K μ) (f : D' → D) :
-    IsGaussianFieldLaw (fun t ↦ m (f t)) (fun s t ↦ K (f s) (f t))
-      (μ.map fun x t ↦ x (f t)) := by
-  have := h.isProbabilityMeasure
-  have hf : Measurable fun (x : D → ℝ) (t : D') ↦ x (f t) := by fun_prop
-  refine isGaussianFieldLaw_iff.mpr ⟨inferInstance, ⟨fun I ↦ ⟨by fun_prop, ?_⟩⟩, fun t ↦ ?_,
-    fun s t ↦ ?_⟩
-  · rw [Measure.map_map (by fun_prop) hf]
-    exact ((h.isGaussianProcess.comp_right f).hasGaussianLaw I).isGaussian_map
-  · rw [integral_map hf.aemeasurable (measurable_pi_apply t).aestronglyMeasurable, h.integral_eval]
-  · rw [covariance_map_fun (measurable_pi_apply s).aestronglyMeasurable
-      (measurable_pi_apply t).aestronglyMeasurable hf.aemeasurable, h.covariance_eval]
-
 namespace IsGaussianFieldLaw
 
 /-- Finite linear combinations of the coordinates have a Gaussian law under a Gaussian field
@@ -278,6 +263,15 @@ theorem _root_.ProbabilityTheory.IsGaussianProcess.isGaussianFieldLaw_map {Ω : 
     fun s t ↦ covariance_map (he s).aestronglyMeasurable (he t).aestronglyMeasurable hm⟩
   rw [AEMeasurable.map_map_of_aemeasurable I.measurable_restrict.aemeasurable hm]
   exact (hX.hasGaussianLaw I).isGaussian_map
+
+/-- Reading a Gaussian field law along a map `f` of index sets gives the Gaussian field law with
+the mean and the covariance read along `f`. -/
+theorem IsGaussianFieldLaw.map_comp {D' : Type*} (h : IsGaussianFieldLaw m K μ) (f : D' → D) :
+    IsGaussianFieldLaw (fun t ↦ m (f t)) (fun s t ↦ K (f s) (f t))
+      (μ.map fun x t ↦ x (f t)) := by
+  simpa only [Function.comp_def, h.integral_eval, h.covariance_eval] using
+    (h.isGaussianProcess.comp_right f).isGaussianFieldLaw_map
+      (Measurable.of_eval fun t ↦ measurable_pi_apply (f t)).aemeasurable
 
 /-- Adding a function `c` to the paths of a Gaussian field law adds `c` to its mean and keeps its
 covariance. -/
