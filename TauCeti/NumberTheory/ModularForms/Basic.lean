@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!

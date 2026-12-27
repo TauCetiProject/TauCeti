@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -113,13 +114,6 @@ form and only this form makes the lemma usable as a conditional `simp` rule. -/
 lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) : σ g = ContinuousAlgEquiv.refl ℝ ℂ :=
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
-
-/-- An upper triangular real matrix with positive diagonal ratio has positive determinant. -/
-theorem _root_.Matrix.GeneralLinearGroup.det_pos_of_lowerLeft_eq_zero {g : GL (Fin 2) ℝ}
-    (hg : g 1 0 = 0) (hpos : 0 < g 0 0 / g 1 1) :
-    0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by
-  rw [Matrix.det_fin_two, hg, mul_zero, sub_zero]
-  exact mul_pos_iff.mpr (div_pos_iff.mp hpos)
 
 /-- An upper triangular real matrix with positive diagonal ratio acts on the upper half-plane
 by scaling by `a / d` and then translating by `b / d`. -/

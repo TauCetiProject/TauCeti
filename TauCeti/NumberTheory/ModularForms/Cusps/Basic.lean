@@ -41,6 +41,8 @@ its slash action gives the weight-parity sign under translation.
   `Subgroup.strictWidthInfty_coe_eq_integerCuspWidth`: for a subgroup of `SL(2, ℤ)` the
   strict periods are the multiples of the integer cusp width, which is the strict width at `∞`.
 * `TauCeti.ModularForm.slash_T_zpow_apply`: slashing by a power of `T` is an integer shift.
+* `TauCeti.periodic_slash_of_conj_T_pow_mem`: slash invariance and membership of a conjugated
+  translation give periodicity at the corresponding cusp.
 * `Subgroup.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty`: the negative shift
   belonging to the group when it is irregular at `∞`.
 * `TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem`: a negative
@@ -94,6 +96,18 @@ lemma ModularForm.slash_T_zpow_apply (k j : ℤ) (g : ℍ → ℂ) (τ : ℍ) :
     (g ∣[k] (ModularGroup.T ^ j : SL(2, ℤ))) τ = g ((j : ℝ) +ᵥ τ) := by
   rw [_root_.ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
     ModularGroup.mapGL_T_zpow_eq_upperRightHom, ModularForm.slash_upperRightHom_apply]
+
+/-- If `f` is invariant under the weight-`k` slash action of `Γ` and `g Tᵖ g⁻¹ ∈ Γ`,
+then the translate `f ∣[k] g` is periodic with period `p`. -/
+theorem periodic_slash_of_conj_T_pow_mem {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {g : SL(2, ℤ)} {p : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
+    Function.Periodic ((f ∣[k] g) ∘ ofComplex) p :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    have hT := ModularForm.slash_T_zpow_apply k p (f ∣[k] g) τ
+    rw [zpow_natCast, Int.cast_natCast] at hT
+    rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ p) g,
+      SlashAction.slash_mul, hf _ hΓ]
 
 /-- A negative translation in the group gives the weight-parity transformation
 law under translation by `h`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
@@ -65,9 +66,9 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   weak forms bounded at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction`: a weak form is meromorphic at `i∞`, at every
   period.
-* `TauCeti.periodic_slash_of_conj_T_pow_mem` and
-  `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem`: periodicity and
-  meromorphy at any natural period for which the conjugated translation belongs to `Γ`.
+* `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem`: meromorphy at any
+  natural period for which the conjugated translation belongs to `Γ` (the corresponding general
+  periodicity lemma is in `ModularForms.Cusps.Basic`).
 * `TauCeti.IsWeakForm.periodic_of_strictLevel_dvd`: every multiple of the strict level of `Γ` is a
   period.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
@@ -257,17 +258,6 @@ theorem aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] (hf : IsWeakForm Γ 0
 end IsWeakForm
 
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
-
-/-- If `f` is invariant under the weight-`k` slash action of `Γ` and `g Tᵖ g⁻¹ ∈ Γ`,
-then the translate `f ∣[k] g` is periodic with period `p`. -/
-theorem periodic_slash_of_conj_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
-    {g : SL(2, ℤ)} {p : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
-    Periodic ((f ∣[k] g) ∘ ofComplex) p :=
-  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-    have hT := ModularForm.slash_T_zpow_apply k p (f ∣[k] g) τ
-    rw [zpow_natCast, Int.cast_natCast] at hT
-    rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ p) g,
-      SlashAction.slash_mul, hf _ hΓ]
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
 `f ∣[k] g` is periodic with period the strict level of `Γ`. -/

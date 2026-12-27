@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.CuspTransport
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
+import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # Checks: Laurent expansions at cusps for arbitrary representatives and scalings
@@ -38,29 +39,18 @@ example {k : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm (Gamma 2) k f) {g g' : SL(2
     (Subgroup.strictLevel_dvd_iff.mp (CongruenceSubgroup.strictLevel_Gamma 2).dvd g)
     (((Gamma 2).cuspOrbitOfSL2Z_eq_iff g g').mp hc)
 
-/-- The real scaling `diag(2, 1)`. -/
-noncomputable def diagTwoOne : GL (Fin 2) ℝ :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![2, 0; 0, 1] (by norm_num [Matrix.det_fin_two])
-
 /-- At level one, the expansion of `f ∣[k] diag(2, 1)` at period `1/2` is `2ᵏ⁻¹` times the
 expansion of `f` at period `1`. -/
 example {k : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f) :
-    laurentQExpansion (1 / 2) (f ∣[k] diagTwoOne) =
+    laurentQExpansion (1 / 2) (f ∣[k] scaleGL 2) =
       ((2 : ℂ) ^ (k - 1)) • laurentQExpansion 1 f := by
   have H := hf.laurentQExpansion_slash_mul_upperTriangular (g := 1) (p := 1) one_pos
-    (Subgroup.mem_top _) (u := diagTwoOne)
-    (by simp [diagTwoOne, Matrix.GeneralLinearGroup.mkOfDetNeZero])
-    (by norm_num [diagTwoOne, Matrix.GeneralLinearGroup.mkOfDetNeZero])
-  have e00 : (diagTwoOne : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 2 := by
-    simp [diagTwoOne, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  have e01 : (diagTwoOne : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = 0 := by
-    simp [diagTwoOne, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  have e11 : (diagTwoOne : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = 1 := by
-    simp [diagTwoOne, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  have hdet : |(diagTwoOne.det : ℝ)| = 2 := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_fin_two, e00, e01, e11]
-    norm_num
-  rw [e00, e01, e11, hdet, map_one, one_mul, SlashAction.slash_one] at H
+    (Subgroup.mem_top _) (u := scaleGL 2) (by simp [coe_scaleGL]) (by norm_num [coe_scaleGL])
+  have hdet : |((scaleGL 2).det : ℝ)| = 2 := by rw [val_det_scaleGL]; norm_num
+  rw [show ((scaleGL 2) 0 0 : ℝ) = 2 by simp [coe_scaleGL],
+    show ((scaleGL 2) 0 1 : ℝ) = 0 by simp [coe_scaleGL],
+    show ((scaleGL 2) 1 1 : ℝ) = 1 by simp [coe_scaleGL], hdet,
+    map_one, one_mul, SlashAction.slash_one] at H
   have hu : Units.mk0 (Function.Periodic.qParam ((1 : ℕ) : ℝ) (((0 : ℝ) / 1 : ℝ) : ℂ))
       (Function.Periodic.qParam_ne_zero _) = 1 :=
     Units.ext (by simp [Function.Periodic.qParam])
