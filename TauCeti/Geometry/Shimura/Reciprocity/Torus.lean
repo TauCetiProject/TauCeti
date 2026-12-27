@@ -23,8 +23,11 @@ homomorphism
 
 `G_E^ab → T(𝔸_f) / closure(T(ℚ))`, `art_E(s) ↦ r_h(s)`.
 
-The closure appears because the kernel of `art_E` is the closure of the principal finite ideles,
-which is larger than `Eˣ` as soon as `E` has infinitely many units.
+The closure appears because the kernel of `art_E` is contained in the closure of the principal
+finite ideles `Eˣ`, but not in `Eˣ` itself as soon as `E` has infinitely many units. Only the
+containment is used here. It is strict if `E` has a real place: the kernel is then the closure of
+the totally positive elements of `Eˣ`. For `E = ℚ`, the finite idele `-1` maps to complex
+conjugation.
 
 If `K` is an open subgroup of `T(𝔸_f)`, then `closure(T(ℚ))` acts trivially on
 `Sh_K(T, h) = T(ℚ)\T(𝔸_f)/K`. Therefore `G_E^ab` acts on this set by
