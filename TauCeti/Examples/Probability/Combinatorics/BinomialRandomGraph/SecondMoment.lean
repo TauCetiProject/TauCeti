@@ -24,8 +24,11 @@ example {c δ : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {p : ℕ → I}
       fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
   obtain ⟨d, hcd, hd1⟩ := exists_between hc1
   -- Any `b > 0` with `2 b < 1 - δ` will do, as `P(|C(v)| ≥ 2)` does not tend to `0`.
-  refine isBigO_binomialRandom_real_forall_componentSize_lt (a := 0) (b := (1 - δ) / 4)
-    (k := fun _ ↦ 2) (hc0.trans hcd) hd1 (hp.eventually_le_const hcd) (by simp) ?_ (by linarith)
+  refine isBigO_binomialRandom_real_setOf_forall_componentSize_lt (a := 0) (b := (1 - δ) / 4)
+    (k := fun _ ↦ 2) (hc0.trans hcd) hd1 ?_ (by simp) ?_ (by linarith)
+  · filter_upwards [hp.eventually_le_const hcd] with n hn
+    refine (mul_le_mul_of_nonneg_right ?_ (p n).property.1).trans hn
+    exact_mod_cast Nat.sub_le n 1
   have hpow : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (-((1 - δ) / 4))) atTop (𝓝 0) :=
     (tendsto_rpow_neg_atTop (by linarith)).comp tendsto_natCast_atTop_atTop
   have he : 0 < 1 - exp (-(c / 4)) := sub_pos.2 (exp_lt_one_iff.2 (by linarith))
@@ -50,6 +53,6 @@ example {c δ : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {p : ℕ → I}
     _ = G(Fin n, p n).real {G | G.IsIsolated v}ᶜ := (probReal_compl_eq_one_sub .of_discrete).symm
     _ ≤ _ := measureReal_mono fun G hG ↦ by
       -- A neighbour of `v` lies in the component of `v`.
-      obtain ⟨w, hw⟩ : ∃ w, G.Adj v w := by simpa [IsIsolated] using hG
+      obtain ⟨w, hw⟩ := exists_adj_iff_not_isIsolated.mpr hG
       rw [Set.mem_ofPred_eq, ← Finset.card_pair hw.ne]
       exact card_le_componentSize (by simp [hw.reachable])

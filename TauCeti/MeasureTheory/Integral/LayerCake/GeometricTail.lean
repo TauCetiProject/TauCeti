@@ -20,16 +20,16 @@ order of `k` times the bound for that set:
 
 ## Main results
 
-* `TauCeti.lintegral_ite_le_natCast_le_of_measure_le_mul_pow`: this bound, for any measure and any
-  function with values in `ℕ`, measurable or not.
+* `MeasureTheory.Measure.lintegral_ite_le_natCast_le_of_measure_le_mul_pow`: this bound, for any
+  measure and any function with values in `ℕ`, measurable or not.
 -/
 
 public section
 
-open MeasureTheory
+open TauCeti
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 /-- **The truncated mean under a geometric tail.** If `μ {t ≤ X} ≤ C r ^ t` for every `t ≥ k`, then
 the integral of `X` over `{k ≤ X}` is at most `C r ^ k (k + r / (1 - r))`. For `r ≥ 1` the quotient
@@ -45,7 +45,8 @@ theorem lintegral_ite_le_natCast_le_of_measure_le_mul_pow {Ω : Type*} [Measurab
   · calc _ ≤ ∑ _i ∈ Finset.range k, C * r ^ k := by
           refine Finset.sum_le_sum fun i _ ↦ (measure_mono fun ω hω ↦ ?_).trans (h k le_rfl)
           by_contra hk
-          simp [show ¬ k ≤ X ω from hk] at hω
+          rw [Set.mem_ofPred_eq] at hk
+          simp [hk] at hω
       _ = _ := by simp [mul_comm]
   · calc _ ≤ ∑' i : ℕ, C * r ^ k * r ^ (i + 1) := by
           refine tsum_le_tsum fun i ↦ ?_
@@ -59,4 +60,4 @@ theorem lintegral_ite_le_natCast_le_of_measure_le_mul_pow {Ω : Type*} [Measurab
           · simp [hk] at hω
       _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_add_one]
 
-end TauCeti
+end MeasureTheory.Measure
