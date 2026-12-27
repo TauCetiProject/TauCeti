@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Diffeomorph
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.Instances.AddCircle.Lift
 
@@ -35,6 +35,7 @@ deck translation descend to diffeotopies of `A`.
 
 * `TauCeti.contMDiffOn_stripToAnnulus`, `TauCeti.surjOn_stripToAnnulus`: the projection is smooth on
   the strip and maps it onto the annulus.
+* `TauCeti.stripToAnnulus_add_intCast`: the projection is invariant under the deck translations.
 * `TauCeti.stripToAnnulus_eq_iff`: two points of the strip have the same image exactly when they
   differ by a deck translation.
 * `TauCeti.exists_strip_lift`: every `C^n` diffeomorphism of the annulus, `n ≠ 0`, lifts to a `C^n`
@@ -70,6 +71,27 @@ def stripToAnnulus (p : ℝ × ℝ) : Annulus :=
 theorem stripToAnnulus_apply (p : ℝ × ℝ) :
     stripToAnnulus p = (projIcc 0 1 zero_le_one p.2, (p.1 : AddCircle (1 : ℝ))) :=
   (rfl)
+
+/-- The radial coordinate of the projection of `(x, y)` is the projection of `y` to `[0, 1]`. -/
+@[simp]
+theorem fst_stripToAnnulus (p : ℝ × ℝ) : (stripToAnnulus p).1 = projIcc 0 1 zero_le_one p.2 :=
+  (rfl)
+
+/-- The angular coordinate of the projection of `(x, y)` is the class of `x`. -/
+@[simp]
+theorem snd_stripToAnnulus (p : ℝ × ℝ) : (stripToAnnulus p).2 = (p.1 : AddCircle (1 : ℝ)) :=
+  (rfl)
+
+/-- The projection is invariant under the deck translations `(x, y) ↦ (x + k, y)`, `k ∈ ℤ`. -/
+@[simp]
+theorem stripToAnnulus_add_intCast (p : ℝ × ℝ) (k : ℤ) :
+    stripToAnnulus (p + ((k : ℝ), 0)) = stripToAnnulus p := by
+  ext1 <;> simp
+
+/-- The projection is invariant under the deck translation `(x, y) ↦ (x + 1, y)`. -/
+@[simp]
+theorem stripToAnnulus_add_one (p : ℝ × ℝ) : stripToAnnulus (p + (1, 0)) = stripToAnnulus p := by
+  simpa using stripToAnnulus_add_intCast p 1
 
 /-- The point `(x, y)` of the strip projects to `(y, [x])`. -/
 @[simp]
@@ -183,9 +205,13 @@ theorem exists_diffeotopy_of_isStripDiffeomorph {n : ℕ∞} (hn : 1 ≤ n) {H :
         (contMDiff_of_stripToAnnulus hk (fun t ↦ (hbij t).mapsTo) fun t p hp ↦ hd t hp)
       contMDiff_invFun := contMDiff_fst.prodMk
         (contMDiff_of_stripToAnnulus hk' hS' fun t p hp ↦ hd' t hp) }
-  refine ⟨⟨e, fun _ ↦ rfl, fun a ↦ ?_⟩, fun t p hp ↦ (hd t hp).trans (by rw [hkH t t.property hp])⟩
-  obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
-  exact (hd 0 hp).trans (by rw [hk0])
+  -- The total map `e` is a structure literal, which `simp` does not unfold; `he` states its value.
+  have he (t : I) (a : Annulus) : e (t, a) = (t, descend (k t) a) := rfl
+  refine ⟨⟨e, fun _ ↦ rfl, fun a ↦ ?_⟩, fun t p hp ↦ ?_⟩
+  · obtain ⟨p, hp, rfl⟩ := surjOn_stripToAnnulus (mem_univ a)
+    rw [he, Icc.coe_zero, hd 0 hp, hk0]
+  · dsimp only
+    rw [he, hd t hp, hkH t t.property hp]
 
 /-! ### Lifting diffeomorphisms to the strip -/
 
@@ -257,7 +283,7 @@ theorem exists_strip_lift {n : ℕ∞ω} (hn : n ≠ 0) (f : Diff ((𝓡∂ 1).p
     refine exists_int_forall_eq_add
       (hu.continuousOn.comp (by fun_prop) fun p hp ↦ hadd hp 1) hu.continuousOn
       (fun p hp ↦ huS (hadd hp 1)) huS fun p hp ↦ ?_
-    rw [hug p hp, hug _ (hadd hp 1), (stripToAnnulus_eq_iff (hadd hp 1) hp).2 ⟨1, by simp⟩]
+    rw [hug p hp, hug _ (hadd hp 1), stripToAnnulus_add_one]
   obtain ⟨d, hd⟩ := hdeck hF hFS hFf
   obtain ⟨d', hd'⟩ := hdeck hG hGS hGf
   -- The composite of the lifts of `f` and `f⁻¹` is a deck translation.
@@ -285,12 +311,9 @@ theorem exists_strip_lift {n : ℕ∞ω} (hn : n ≠ 0) (f : Diff ((𝓡∂ 1).p
     exact add_right_cancel this
   · have hu : UniqueDiffWithinAt ℝ S p :=
       (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
-    have h1 := ((hG.differentiableOn hn _ (hFS hp)).hasFDerivWithinAt.comp p
-      (hF.differentiableOn hn p hp).hasFDerivWithinAt hFS)
-    have h2 : HasFDerivWithinAt (G ∘ F) (.id ℝ (ℝ × ℝ)) S p :=
-      ((hasFDerivWithinAt_id p S).add_const ((k : ℝ), 0)).congr hk (hk p hp)
-    have h3 := hu.eq h1 h2
-    exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2
-      (LeftInverse.injective (g := fderivWithin ℝ G S (F p)) fun v ↦ congr($h3 v))
+    exact (hF.differentiableOn hn p hp).hasFDerivWithinAt.isInvertible_of_eqOn_comp
+      (hG.differentiableOn hn _ (hFS hp)).hasFDerivWithinAt
+      ((hasFDerivWithinAt_id p S).add_const ((k : ℝ), 0)) hFS hk hu hp
+      (ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ (ℝ × ℝ))) rfl
 
 end TauCeti

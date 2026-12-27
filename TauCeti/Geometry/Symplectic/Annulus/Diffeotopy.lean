@@ -8,12 +8,12 @@ module
 public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Orientation
-import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus.Strip
 import TauCeti.Geometry.Manifold.Boundary.Invariance.Homeomorph
 import TauCeti.Geometry.Manifold.Orientation.AddCircle
 import TauCeti.Geometry.Manifold.Orientation.Interval
 import TauCeti.Geometry.Manifold.Orientation.Prod
 import TauCeti.Geometry.Symplectic.Annulus.FixedPoints
+import TauCeti.Geometry.Symplectic.Annulus.Strip.Projection
 
 /-!
 # Diffeomorphisms of the closed annulus isotopic to the identity
@@ -56,11 +56,11 @@ namespace TauCeti
 
 /-! ### Boundary circles -/
 
-/-- A diffeomorphism of the annulus maps boundary points to boundary points. -/
-private theorem fst_apply_eq_zero_or_eq_one {n : ℕ∞ω} (f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus n)
-    {p : Annulus} (hp : p.1 = 0 ∨ p.1 = 1) : (f p).1 = 0 ∨ (f p).1 = 1 := by
+/-- A homeomorphism of the annulus maps boundary points to boundary points. -/
+private theorem fst_apply_eq_zero_or_eq_one (f : Annulus ≃ₜ Annulus) {p : Annulus}
+    (hp : p.1 = 0 ∨ p.1 = 1) : (f p).1 = 0 ∨ (f p).1 = 1 := by
   rw [← mem_boundary_annulus_iff] at hp ⊢
-  rw [← f.toHomeomorph.image_boundary ((𝓡∂ 1).prod 𝓘(ℝ)) ((𝓡∂ 1).prod 𝓘(ℝ))]
+  rw [← f.image_boundary ((𝓡∂ 1).prod 𝓘(ℝ)) ((𝓡∂ 1).prod 𝓘(ℝ))]
   exact mem_image_of_mem f hp
 
 /-- A continuous map from a preconnected space to `[0, 1]` with values in `{0, 1}` is constant. -/
@@ -70,9 +70,9 @@ private theorem apply_eq_of_forall_eq_zero_or_eq_one {X : Type*} [TopologicalSpa
   isPreconnected_univ.constant_of_mapsTo (Set.toFinite {(0 : I), 1}).isDiscrete hg.continuousOn
     (fun z _ ↦ h z) (mem_univ x) (mem_univ y)
 
-/-- A diffeomorphism of the annulus mapping the boundary circle `{0} × ℝ/ℤ` into itself maps the
+/-- A homeomorphism of the annulus mapping the boundary circle `{0} × ℝ/ℤ` into itself maps the
 other boundary circle into itself. -/
-theorem fst_apply_annulus_one {n : ℕ∞ω} {f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus n}
+theorem fst_apply_annulus_one_of_forall_fst_apply_annulus_zero {f : Annulus ≃ₜ Annulus}
     (h₀ : ∀ θ, (f (0, θ)).1 = 0) (θ : AddCircle (1 : ℝ)) : (f (1, θ)).1 = 1 := by
   refine (fst_apply_eq_zero_or_eq_one f (.inr rfl)).resolve_left fun hθ ↦ ?_
   -- Otherwise `f` maps the whole boundary into `{0} × ℝ/ℤ`, and `(1, 0)` has no preimage.
@@ -80,9 +80,9 @@ theorem fst_apply_annulus_one {n : ℕ∞ω} {f : Diff ((𝓡∂ 1).prod 𝓘(�
     (apply_eq_of_forall_eq_zero_or_eq_one
       (continuous_fst.comp (f.continuous.comp (continuous_const.prodMk continuous_id)))
       (fun _ ↦ fst_apply_eq_zero_or_eq_one f (.inr rfl)) θ' θ).trans hθ
-  have hq := fst_apply_eq_zero_or_eq_one (f⁻¹) (p := (1, 0)) (.inr rfl)
-  have hfq : f (f⁻¹ (1, 0)) = (1, 0) := f.apply_symm_apply _
-  generalize f⁻¹ (1, 0) = q at hq hfq
+  have hq := fst_apply_eq_zero_or_eq_one f.symm (p := (1, 0)) (.inr rfl)
+  have hfq : f (f.symm (1, 0)) = (1, 0) := f.apply_symm_apply _
+  generalize f.symm (1, 0) = q at hq hfq
   obtain ⟨y, θ'⟩ := q
   have h01 : (f (y, θ')).1 = 0 := by rcases hq with rfl | rfl <;> simp only [h₀, h₁]
   simp [hfq] at h01
@@ -95,7 +95,8 @@ private theorem fst_apply_annulus {p : Annulus} (hp : p.1 = 0 ∨ p.1 = 1) : (Φ
   have h := apply_eq_of_forall_eq_zero_or_eq_one (g := fun s ↦ (Φ (s, p)).1)
     (continuous_fst.comp (Φ.contMDiff.continuous.comp (continuous_id.prodMk continuous_const)))
     (fun s ↦ by
-      simpa only [Φ.timeSlice_apply] using fst_apply_eq_zero_or_eq_one (Φ.timeSlice s) hp) t 0
+      simpa only [Diffeomorph.coe_toHomeomorph, Φ.timeSlice_apply] using
+        fst_apply_eq_zero_or_eq_one (Φ.timeSlice s).toHomeomorph hp) t 0
   exact h.trans (congrArg Prod.fst (Φ.apply_zero p))
 
 /-- Every stage of a diffeotopy of the annulus maps the boundary circle `{0} × ℝ/ℤ` into itself. -/
@@ -132,14 +133,16 @@ private theorem exists_diffeotopy_of_lift {f : Annulus → Annulus} (h₀ : ∀ 
 
 /-- **Isotopy classes of annulus diffeomorphisms, up to reflection.** Let `f` be a smooth
 diffeomorphism of the closed annulus `[0, 1] × ℝ/ℤ` which maps the boundary circle `{0} × ℝ/ℤ` into
-itself, hence also the other one (`TauCeti.fst_apply_annulus_one`). Then `f` is the final map of a
+itself, hence also the other one
+(`TauCeti.fst_apply_annulus_one_of_forall_fst_apply_annulus_zero`). Then `f` is the final map of a
 diffeotopy starting at the identity, or its composite `(t, θ) ↦ f (t, -θ)` with the reflection
 is. -/
 theorem exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg
     {f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞} (h₀ : ∀ θ, (f (0, θ)).1 = 0) :
     ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus,
       ⇑Φ.final = f ∨ ⇑Φ.final = f ∘ Prod.map id Neg.neg := by
-  have h₁ := fst_apply_annulus_one h₀
+  have h₁ : ∀ θ, (f (1, θ)).1 = 1 :=
+    fst_apply_annulus_one_of_forall_fst_apply_annulus_zero (f := f.toHomeomorph) h₀
   obtain ⟨F, hF, hFS, hinj, hinv, hFf, d, rfl | rfl, hd⟩ := exists_strip_lift (by simp) f
   · obtain ⟨Φ, hΦ⟩ := exists_diffeotopy_of_lift h₀ h₁ hF hFS hinj hinv hFf (by simpa using hd)
     exact ⟨Φ, .inl hΦ⟩
@@ -162,7 +165,7 @@ theorem exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg
     rw [h]
     exact (hinv _ (hRm hp)).comp ContinuousLinearMap.isInvertible_equiv
   · rw [comp_apply, hFf _ (hRm hp)]
-    simp [hR, stripToAnnulus_apply]
+    exact congrArg f (by ext1 <;> simp [hR])
   · -- Apply the deck relation at the point `R (p + (1, 0)) = R p - (1, 0)`.
     have h := hd (R (p + (1, 0))) (hRm (by simpa using hp))
     have hRp : R (p + (1, 0)) + (1, 0) = R p := by ext <;> simp [hR]
@@ -198,8 +201,10 @@ private theorem isOrientationReversingAt_prodMap_neg {ι : Type*} [Fintype ι]
 /-- **Diffeomorphisms of the closed annulus isotopic to the identity.** For any orientation `o` of
 the closed annulus `[0, 1] × ℝ/ℤ`, a smooth diffeomorphism `f` is the final map of a diffeotopy
 starting at the identity exactly when it maps the boundary circle `{0} × ℝ/ℤ` into itself, hence
-also the other one (`TauCeti.fst_apply_annulus_one`), and preserves `o`. Every stage of such a
-diffeotopy has the same two properties. -/
+also the other one (`TauCeti.fst_apply_annulus_one_of_forall_fst_apply_annulus_zero`), and
+preserves `o`. The statement only concerns the final map, but every stage of any diffeotopy of the
+annulus has the same two properties, by `TauCeti.Diffeotopy.fst_apply_annulus_zero` and
+`TauCeti.Diffeotopy.isOrientationPreservingAt_timeSlice`. -/
 theorem exists_diffeotopy_annulus_final_eq_iff {ι : Type*} [Fintype ι]
     (o : Manifold.Orientation ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ι)
     {f : Diff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞} :
