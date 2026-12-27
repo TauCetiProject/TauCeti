@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.Algebra.CubicAlgebra.Etale
-import Mathlib.FieldTheory.RatFunc.Degree
 import TauCeti.Algebra.CubicAlgebra.Domain
 import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
+import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
 # Checks for the étale criterion for cubic algebras
@@ -49,17 +49,6 @@ theorem etale_splitForm (R : Type*) [CommRing R] : Algebra.Etale R (splitForm R)
 /-- The form `x³ - t y³` over `𝔽₃(t)`. -/
 noncomputable abbrev cubeRootForm : Cubic (RatFunc (ZMod 3)) := ⟨1, 0, 0, -RatFunc.X⟩
 
-/-- The rational function `t` is not a cube in `𝔽₃(t)`: its degree `1` is not divisible by `3`. -/
-theorem pow_three_ne_X (r : RatFunc (ZMod 3)) : r ^ 3 ≠ RatFunc.X := by
-  intro h
-  have hr : r ≠ 0 := by
-    rintro rfl
-    exact RatFunc.X_ne_zero (by simpa using h.symm)
-  have hdeg := congr_arg RatFunc.intDegree h
-  rw [pow_three, RatFunc.intDegree_mul hr (mul_ne_zero hr hr), RatFunc.intDegree_mul hr hr,
-    RatFunc.intDegree_X] at hdeg
-  omega
-
 /-- The cubic algebra of `x³ - t y³` over `𝔽₃(t)` is a field. -/
 theorem isField_cubeRootForm : IsField cubeRootForm.CubicAlgebra := by
   refine isField_iff_projectiveZeros_eq_empty.mpr (Set.eq_empty_of_forall_notMem fun z hz ↦ ?_)
@@ -69,7 +58,7 @@ theorem isField_cubeRootForm : IsField cubeRootForm.CubicAlgebra := by
   by_cases hy : z.rep 1 = 0
   · have hx : z.rep 0 = 0 := by simpa [hy] using hz'
     exact z.rep_ne_zero (by ext i; fin_cases i <;> simp [hx, hy])
-  · refine pow_three_ne_X (z.rep 0 / z.rep 1) ?_
+  · refine RatFunc.pow_ne_X (n := 3) (by norm_num) (z.rep 0 / z.rep 1) ?_
     rw [div_pow, hz', mul_div_assoc, div_self (pow_ne_zero 3 hy), mul_one]
 
 /-- The cubic algebra of `x³ - t y³` over `𝔽₃(t)` is not étale: its discriminant `-27 t²`
