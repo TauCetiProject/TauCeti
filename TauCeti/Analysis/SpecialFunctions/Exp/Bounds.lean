@@ -135,6 +135,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
 * `TauCeti.one_add_abs_add_rpow_mul_exp_le`: for `|a| ≤ m`,
   `(1 + |a + y|) ^ q exp (c |a + y|) ≤ (1 + m) ^ |q| exp (|c| m) (1 + |y|) ^ q exp (c |y|)`.
+* `TauCeti.one_add_abs_add_mul_pow_mul_exp_le`: its affine form, for a natural exponent `K`,
+  `(1 + |a + d t|) ^ K exp (r |a + d t|) ≤
+  ((1 + |a|) (1 + |d|)) ^ K exp (|r| |a|) (1 + |t|) ^ K exp (r |d| |t|)`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
@@ -1006,6 +1009,26 @@ theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : �
       ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
         mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
     _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
+
+/-- At an affine height `y = a + d * t`, the weight `(1 + |y|) ^ K * exp (r * |y|)` is at most
+`((1 + |a|) * (1 + |d|)) ^ K * exp (|r| * |a|)` times the weight
+`(1 + |t|) ^ K * exp (r * |d| * |t|)`. -/
+theorem one_add_abs_add_mul_pow_mul_exp_le (a d r t : ℝ) (K : ℕ) :
+    (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|) ≤
+      ((1 + |a|) * (1 + |d|)) ^ K * Real.exp (|r| * |a|) * (1 + |t|) ^ K *
+        Real.exp (r * |d| * |t|) := by
+  -- The shift `a` costs the factor `(1 + |a|) ^ K * exp (|r| * |a|)`.
+  have h := one_add_abs_add_rpow_mul_exp_le (le_refl |a|) K r (d * t)
+  simp only [Nat.abs_cast, Real.rpow_natCast, abs_mul, ← mul_assoc] at h
+  -- The slope `d` costs the factor `(1 + |d|) ^ K`.
+  have hd : 1 + |d| * |t| ≤ (1 + |d|) * (1 + |t|) := by
+    nlinarith [abs_nonneg d, abs_nonneg t]
+  calc (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|)
+      ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * (1 + |d| * |t|) ^ K *
+          Real.exp (r * |d| * |t|) := h
+    _ ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * ((1 + |d|) * (1 + |t|)) ^ K *
+          Real.exp (r * |d| * |t|) := by gcongr
+    _ = _ := by rw [mul_pow, mul_pow]; ring
 
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for
