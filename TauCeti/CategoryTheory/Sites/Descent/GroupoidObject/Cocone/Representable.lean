@@ -43,7 +43,7 @@ of cocones to the category of descent data.
 
 public section
 
-universe w' v u
+universe w' w v' u' v u
 
 open CategoryTheory Opposite Bicategory Pseudofunctor
 open Pseudofunctor.StrongTrans Pseudofunctor.LocallyDiscreteOpToCat
@@ -51,14 +51,18 @@ open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.CategoryTheory.GroupoidObject
 
-variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{v} C} {U V : C}
+variable {C : Type u} [Category.{v} C]
+
+section DescentDatum
+
+variable {G : GroupoidObject.{w} C} {U V : C}
   (hX : G.X.RepresentableBy U) (hR : G.R.RepresentableBy V)
 
 /-- **Descent data for a representable groupoid**: an object `M` of the fibre `H(U)` over the object
 representing the presheaf of objects of `G`, with an isomorphism `φ : s^* M ≅ t^* M` over the object
 representing the presheaf of arrows, such that `(c f g)^* φ = f^* φ ≫ g^* φ` for all composable
 `f g : T ⟶ V`. -/
-structure DescentDatum (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}) where
+structure DescentDatum (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) where
   /-- The underlying object. -/
   obj : H.obj (.mk (op U))
   /-- The isomorphism between the pullbacks along the source and the target. -/
@@ -73,7 +77,7 @@ structure DescentDatum (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}) wh
 
 namespace DescentDatum
 
-variable {hX hR} {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}}
+variable {hX hR} {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
 
 /-- A morphism of descent data: a morphism of the underlying objects compatible with the
 isomorphisms. -/
@@ -126,6 +130,11 @@ instance faithful_forget : (forget hX hR H).Faithful where
   map_injective h := hom_ext h
 
 end DescentDatum
+
+end DescentDatum
+
+variable {G : GroupoidObject.{v} C} {U V : C}
+  (hX : G.X.RepresentableBy U) (hR : G.R.RepresentableBy V)
 
 section OfCells
 
@@ -235,18 +244,25 @@ lemma cellApp_comp_modApp_of_universal
     {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as) :
     cellApp β.hom r ≫ modApp M (G.t.app a.as r) =
       modApp M (G.s.app a.as r) ≫ cellApp β'.hom r := by
-  have := isEquivalence_evaluation.{w'} H hR
+  have := isEquivalence_sectionEvaluation.{w'} H hR
   let m₁ := β.hom ≫ _ ◁ M
   let m₂ := _ ◁ M ≫ β'.hom
-  -- The two modifications agree at the universal arrow, hence at every arrow.
+  -- The components of `m₁` and `m₂`. After `cellApp_def` both sides agree by definition: `modApp`
+  -- of a vertical composite and of a whiskering unfolds by `homCategory_comp_as_app`,
+  -- `whiskerLeft_as_app`, `Cat.Hom₂.comp_app` and `Cat.whiskerLeft_app`. These lemmas cannot be
+  -- used with `rw`, since the components of `ofPresheafMap G.t ≫ h` are composites in `Cat` only
+  -- after unfolding, so the goal is not type-correct for `rw` after the first two of them.
   have hm₁ {b : LocallyDiscrete Cᵒᵖ} (r : G.R.obj b.as) :
-      modApp m₁ r = cellApp β.hom r ≫ modApp M (G.t.app b.as r) :=
-    congrArg (· ≫ modApp M (G.t.app b.as r)) (cellApp_def β.hom r).symm
+      modApp m₁ r = cellApp β.hom r ≫ modApp M (G.t.app b.as r) := by
+    rw [cellApp_def]
+    rfl
   have hm₂ {b : LocallyDiscrete Cᵒᵖ} (r : G.R.obj b.as) :
-      modApp m₂ r = modApp M (G.s.app b.as r) ≫ cellApp β'.hom r :=
-    congrArg (modApp M (G.s.app b.as r) ≫ ·) (cellApp_def β'.hom r).symm
+      modApp m₂ r = modApp M (G.s.app b.as r) ≫ cellApp β'.hom r := by
+    rw [cellApp_def]
+    rfl
+  -- The two modifications agree at the universal arrow, hence at every arrow.
   have key : m₁ = m₂ :=
-    (evaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_injective
+    (sectionEvaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_injective
       ((hm₁ _).trans (hM.trans (hm₂ _).symm))
   rw [← hm₁, ← hm₂, key]
 
@@ -259,7 +275,7 @@ variable {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}}
 /-- **The descent datum of a cocone**: the value of the cocone at the universal object of `G`, with
 the component of its invertible modification at the universal arrow. -/
 @[expose, simps]
-noncomputable def toDescentDatumObj (c : Cocone.{w'} G H) : DescentDatum.{w'} hX hR H where
+noncomputable def toDescentDatumObj (c : Cocone.{w'} G H) : DescentDatum hX hR H where
   obj := objApp c.hom (a := .mk (op U)) (hX.homEquiv (𝟙 U))
   iso := descentIso hX hR c.iso
   pullHom_compHom _ f g hfg := (pullHom_compHom_descentIso_iff hX hR c.iso f g hfg
@@ -293,7 +309,7 @@ variable (H) in
 /-- Evaluation of cocones at the universal object and the universal arrow of a representable
 groupoid, as a functor to descent data. -/
 @[expose, simps]
-noncomputable def toDescentDatum : Cocone.{w'} G H ⥤ DescentDatum.{w'} hX hR H where
+noncomputable def toDescentDatum : Cocone.{w'} G H ⥤ DescentDatum hX hR H where
   obj c := toDescentDatumObj hX hR c
   map m :=
     { hom := modApp m.hom (a := .mk (op U)) (hX.homEquiv (𝟙 U))
@@ -302,30 +318,30 @@ noncomputable def toDescentDatum : Cocone.{w'} G H ⥤ DescentDatum.{w'} hX hR H
   map_comp _ _ := DescentDatum.hom_ext rfl
 
 /-- Morphisms of cocones are determined by their values at the universal object. -/
-instance faithful_toDescentDatum : (toDescentDatum.{w'} hX hR H).Faithful where
+instance faithful_toDescentDatum : (toDescentDatum hX hR H).Faithful where
   map_injective {c c'} f g hfg := by
-    have := isEquivalence_evaluation.{w'} H hX
-    exact hom_ext ((evaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))).map_injective
+    have := isEquivalence_sectionEvaluation.{w'} H hX
+    exact hom_ext ((sectionEvaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))).map_injective
       (congrArg DescentDatum.Hom.hom hfg))
 
 /-- Every morphism between the descent data of two cocones comes from a morphism of cocones. -/
-instance full_toDescentDatum : (toDescentDatum.{w'} hX hR H).Full where
+instance full_toDescentDatum : (toDescentDatum hX hR H).Full where
   map_surjective {c c'} ψ := by
-    have := isEquivalence_evaluation.{w'} H hX
+    have := isEquivalence_sectionEvaluation.{w'} H hX
     obtain ⟨M, hM⟩ : ∃ M : c.hom ⟶ c'.hom,
         modApp M (a := .mk (op U)) (hX.homEquiv (𝟙 U)) = ψ.hom :=
-      (evaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))).map_surjective ψ.hom
+      (sectionEvaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))).map_surjective ψ.hom
     refine ⟨⟨M, cellApp_comp_modApp_of_universal hR c.iso c'.iso M
       ((descentIso_comp_map_modApp_iff hX hR M).1 ?_)⟩, DescentDatum.hom_ext hM⟩
     rw [hM]
     exact ψ.comm
 
 /-- Every descent datum for a representable groupoid comes from a cocone. -/
-instance essSurj_toDescentDatum : (toDescentDatum.{w'} hX hR H).EssSurj where
+instance essSurj_toDescentDatum : (toDescentDatum hX hR H).EssSurj where
   mem_essImage D := by
-    have := isEquivalence_evaluation.{w'} H hX
-    have := isEquivalence_evaluation.{w'} H hR
-    let E := evaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))
+    have := isEquivalence_sectionEvaluation.{w'} H hX
+    have := isEquivalence_sectionEvaluation.{w'} H hR
+    let E := sectionEvaluation.{w'} H (a := .mk (op U)) (hX.homEquiv (𝟙 U))
     let h : ofPresheaf.{w'} G.X ⟶ H := E.objPreimage D.obj
     let e : objApp h (a := .mk (op U)) (hX.homEquiv (𝟙 U)) ≅ D.obj := E.objObjPreimageIso D.obj
     -- The isomorphism of `D`, transported to the value of `h` at the universal object.
@@ -337,10 +353,10 @@ instance essSurj_toDescentDatum : (toDescentDatum.{w'} hX hR H).EssSurj where
         hX.objAppIso h (sourceHom hX hR) ≪≫ φ ≪≫ (hX.objAppIso h (targetHom hX hR)).symm ≪≫
           objAppMapIso h (a := .mk (op V)) (homEquiv_targetHom hX hR)
     let β : ofPresheafMap.{w'} G.s ≫ h ≅ ofPresheafMap.{w'} G.t ≫ h :=
-      (evaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).preimageIso ε
+      (sectionEvaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).preimageIso ε
     have hβ : cellApp β.hom (a := .mk (op V)) (hR.homEquiv (𝟙 V)) = ε.hom :=
       (cellApp_def β.hom _).trans
-        ((evaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_preimage
+        ((sectionEvaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_preimage
           (X := ofPresheafMap.{w'} G.s ≫ h) (Y := ofPresheafMap.{w'} G.t ≫ h) ε.hom)
     have he {T : C} (y : T ⟶ U) : (H.map y.op.toLoc).toFunctor.map e.inv ≫
         (H.map y.op.toLoc).toFunctor.map e.hom = 𝟙 _ := by
@@ -374,7 +390,7 @@ instance essSurj_toDescentDatum : (toDescentDatum.{w'} hX hR H).EssSurj where
 /-- **Cocones under a representable groupoid are descent data**: evaluation at the universal object
 and the universal arrow is an equivalence from the category of cocones under `G` with values in
 `H` to the category of objects of `H(U)` with descent data. -/
-instance isEquivalence_toDescentDatum : (toDescentDatum.{w'} hX hR H).IsEquivalence where
+instance isEquivalence_toDescentDatum : (toDescentDatum hX hR H).IsEquivalence where
 
 end Cocone
 

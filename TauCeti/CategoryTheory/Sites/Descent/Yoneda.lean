@@ -34,7 +34,7 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
 The lemma is also stated for a presheaf `P` which is represented by an object `U` without being
 equal to `yoneda.obj U`, such as the presheaves of objects and of arrows of the groupoid of a group
 action: evaluation at the universal section of `P` over `U` is an equivalence
-(`Pseudofunctor.StrongTrans.isEquivalence_evaluation`).
+(`Pseudofunctor.StrongTrans.isEquivalence_sectionEvaluation`).
 
 ## Main declarations
 
@@ -44,11 +44,11 @@ action: evaluation at the universal section of `P` over `U` is an equivalence
   `F(X) ⥤ (ofPresheaf (yoneda.obj X) ⟶ F)`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
   `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`, whose functor is evaluation at the identity of `X`
-  (`CategoryTheory.Pseudofunctor.StrongTrans.evaluation`).
+  (`CategoryTheory.Pseudofunctor.StrongTrans.sectionEvaluation`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
   up to isomorphism from a representable is detected on the fibre.
-* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_evaluation`: evaluation at the universal
-  section of a representable presheaf is an equivalence.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_sectionEvaluation`: evaluation at
+  the universal section of a representable presheaf is an equivalence.
 * `CategoryTheory.Functor.RepresentableBy.objAppIso`: for a presheaf represented by `U`, the value
   of a strong transformation at the section given by `f : T ⟶ U` is the restriction along `f` of its
   value at the universal section.
@@ -257,7 +257,7 @@ lemma yonedaPullback_map {x y : F.obj (.mk (op X))} (φ : x ⟶ y) :
 /-- The counit of the 2-Yoneda equivalence: evaluating `f ↦ F(f)(x)` at `𝟙 X` gives
 `F(𝟙)(x) ≅ x`, the unit comparison of `F`. -/
 def yonedaCounitIso : yonedaPullback F X ⋙
-    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ≅ 𝟭 _ :=
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ≅ 𝟭 _ :=
   NatIso.ofComponents (fun x ↦ (Cat.Hom.toNatIso (F.mapId (.mk (op X)))).app x)
     (fun φ ↦ (F.mapId (.mk (op X))).hom.toNatTrans.naturality φ)
 
@@ -348,11 +348,11 @@ lemma yonedaUnitIsoApp_inv_as_app (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F)
 
 /-- The unit of the 2-Yoneda equivalence. -/
 def yonedaUnitIso : 𝟭 _ ≅
-    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ⋙
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ⋙
       yonedaPullback F X :=
   NatIso.ofComponents (yonedaUnitIsoApp F X) fun {η θ} Γ ↦ by
     dsimp only [Functor.id_obj, Functor.comp_obj, yonedaPullback_obj, Functor.id_map,
-      Functor.comp_map, yonedaPullback_map, StrongTrans.evaluation, objApp, modApp]
+      Functor.comp_map, yonedaPullback_map, sectionEvaluation, StrongTrans.evaluation]
     ext ⟨⟨Z⟩⟩ a
     simp only [homCategory_comp_as_app]
     dsimp only [yonedaUnitIsoApp_hom_as_app, yonedaPullbackMap_as_app, yonedaPullbackObj_app]
@@ -387,13 +387,13 @@ modifications as morphisms, and the fibre `F(X)`. Its inverse sends `x` to the s
 transformation `f ↦ F(f)(x)`. -/
 @[stacks 004B]
 def yonedaEquiv : (ofPresheaf.{w'} (yoneda.obj X) ⟶ F) ≌ F.obj (.mk (op X)) :=
-  Equivalence.mk (StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X))
+  Equivalence.mk (StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X))
     (yonedaPullback F X) (yonedaUnitIso F X) (yonedaCounitIso F X)
 
 /-- The functor of the 2-Yoneda equivalence is evaluation at the identity of `X`. -/
 @[simp]
 lemma yonedaEquiv_functor : (yonedaEquiv F X).functor =
-    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) :=
+    StrongTrans.sectionEvaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) :=
   rfl
 
 @[simp]
@@ -423,20 +423,22 @@ theorem StrongTrans.exists_comp_iso_iff_essImage
 /-- **The 2-Yoneda lemma for representable presheaves** (Stacks, Lemma 004B): if `U` represents
 `P`, evaluation at the universal section of `P` over `U` is an equivalence from the category of
 strong transformations from the discrete pseudofunctor of `P` to `H`, to the fibre `H(U)`. -/
-theorem StrongTrans.isEquivalence_evaluation {P : Cᵒᵖ ⥤ Type v} {U : C}
+theorem StrongTrans.isEquivalence_sectionEvaluation {P : Cᵒᵖ ⥤ Type v} {U : C}
     (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'}) (hP : P.RepresentableBy U) :
-    (evaluation.{w'} H (a := .mk (op U)) (hP.homEquiv (𝟙 U))).IsEquivalence := by
+    (sectionEvaluation.{w'} H (a := .mk (op U)) (hP.homEquiv (𝟙 U))).IsEquivalence := by
   let i := ofPresheafMap.{w'} hP.toIso.hom
   have (T : LocallyDiscrete Cᵒᵖ) : (i.app T).toFunctor.IsEquivalence :=
     (isEquivalence_ofPresheafMap_app_iff _ T).2 ((hP.toIso.app T.as).toEquiv.bijective)
   have : (precomp H i).IsEquivalence := i.equivalenceOfIsEquivalence.isEquivalence_precomp H
-  have : (evaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
+  have : (sectionEvaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
     yonedaEquiv_functor H U ▸ (yonedaEquiv H U).isEquivalence_functor
   have hi : hP.toIso.hom.app (op U) (𝟙 U) = hP.homEquiv (𝟙 U) := by
     simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
   rw [← hi]
-  exact Functor.isEquivalence_of_iso
-    (precompCompEvaluationIso H hP.toIso.hom (a := .mk (op U)) (𝟙 U))
+  -- By definition of `ofPresheafMap`, the component of `i` at `U` sends the object of the section
+  -- `𝟙 U` to that of its image under `hP.toIso.hom`.
+  exact Functor.isEquivalence_of_iso (precompCompEvaluationIso H i
+    ((objEquiv.{w'} (P := yoneda.obj U) (op U)).symm (𝟙 U)))
 
 end CategoryTheory.Pseudofunctor
 

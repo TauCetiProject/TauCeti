@@ -64,7 +64,7 @@ quasi-coherent module `M` on `U` with an isomorphism `φ : s^* M ≅ t^* M` on `
 `(c f g)^* φ = f^* φ ≫ g^* φ` for all composable `f g : T ⟶ V`. -/
 abbrev QuasicoherentDescentDatum {𝒢 : GroupoidObject.{u} Scheme.{u}} {U V : Scheme.{u}}
     (hX : 𝒢.X.RepresentableBy U) (hR : 𝒢.R.RepresentableBy V) : Type (u + 1) :=
-  GroupoidObject.DescentDatum.{u + 1} hX hR qcohPseudofunctor.{u}
+  GroupoidObject.DescentDatum hX hR qcohPseudofunctor.{u}
 
 namespace QCoh
 
@@ -115,11 +115,19 @@ lemma presentationEquiv_functor_comp_forget :
       evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
         ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
   rw [presentationEquiv_functor, quotientEquiv_functor, Stack.quotient.π_def]
-  -- Both sides are evaluation at the image of the universal section under `ofObjects 𝒢`, `unit` and
-  -- `p`: `value` and `valueMap` are the components of strong transformations and of modifications,
-  -- and the components of a composite of strong transformations are the composites of the
-  -- components, by definition.
-  rfl
+  -- The cocone of `h` has the underlying strong transformation `ofObjects 𝒢 ≫ h`, and the descent
+  -- datum of a cocone has its value at the universal section as underlying object, by definition.
+  have h : GroupoidObject.Cocone.ofStrongTransFunctor 𝒢 qcohPseudofunctor.{u} ⋙
+      GroupoidObject.Cocone.toDescentDatum hX hR _ ⋙ GroupoidObject.DescentDatum.forget hX hR _ =
+        Pseudofunctor.StrongTrans.evaluation qcohPseudofunctor.{u}
+          (((GroupoidObject.ofObjects.{u + 1} 𝒢).app (.mk (op U))).toFunctor.obj
+            ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) :=
+    rfl
+  -- Precomposition with `unit` and then with `p` applies them to the object of the evaluation. The
+  -- components of `(ofObjects 𝒢 ≫ unit) ≫ p` are the composites of the components by definition.
+  exact (congrArg (precomp _ p ⋙ precomp _ (Stack.quotient.unit _ 𝒢) ⋙ ·) h).trans <|
+    (congrArg (precomp _ p ⋙ ·) (Pseudofunctor.StrongTrans.precomp_comp_evaluation _ _ _)).trans <|
+      Pseudofunctor.StrongTrans.precomp_comp_evaluation _ p _
 
 end QCoh
 

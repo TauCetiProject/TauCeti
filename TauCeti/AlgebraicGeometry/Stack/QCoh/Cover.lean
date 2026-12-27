@@ -88,11 +88,6 @@ variable {U V : Scheme.{u}} (x : (ofScheme U).Hom X)
 -- The stack `ofScheme U` is by definition `ofSheaf (Scheme.fppfTopology.yoneda.obj U)`. Instance
 -- search does not unfold it, so the instances for sheaves are supplied by name in this section.
 
-/-- The prestack instance of `isomGroupoid` for a morphism from the stack of a scheme. -/
-local instance isPrestack_toPseudofunctor_isomGroupoid_ofScheme :
-    (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
-  isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
-
 variable (hV : (isomGroupoid x).R.RepresentableBy V)
   [hx : StrongTrans.IsLocallyEssSurj (F := (ofScheme U).toSchPseudofunctor)
     (G := X.toSchPseudofunctor) x Scheme.fppfTopology]
@@ -136,20 +131,6 @@ lemma coverDescentEquiv_functor_comp_forget :
   -- whose section `𝟙 U` appears on both sides.
   rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, homEquiv_isomGroupoidRepresentableBy]
   rfl
-
-/-- The isomorphism between the image of the identity of `U` under `U ⟶ [U/V] ⟶ X` and the object
-of `X(U)` given by `x : U ⟶ X`: the component of the isomorphism
-`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `U`. -/
-@[expose]
-def coverObjIso :
-    ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
-        Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
-          Scheme.fppfTopology x).app (.mk (op U))).toFunctor.obj
-            ((ofScheme.objEquiv U U).symm (𝟙 U)) ≅
-      (x.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U)) :=
-  (Cat.Hom.toNatIso (StrongTrans.isoApp
-    (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj U).obj)
-      Scheme.fppfTopology x) (.mk (op U)))).app _
 
 /-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
 `X` is the value of `F` at the object of `X(U)` given by `x : U ⟶ X`, naturally in `F`. -/

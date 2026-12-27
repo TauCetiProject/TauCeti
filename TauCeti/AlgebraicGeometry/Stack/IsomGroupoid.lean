@@ -35,6 +35,9 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
   isomorphisms is equivalent to `X`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidRepresentableBy`: the presheaf of
   objects of the groupoid of isomorphisms of a morphism from a scheme is represented by the scheme.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.coverObjIso`: for a morphism `x : V ⟶ X` from a
+  scheme, the object of `X(V)` given by `V ⟶ [V/R] ⟶ X`, where `R` is `V ×_X V`, is isomorphic to
+  the object given by `x`.
 
 ## References
 
@@ -100,6 +103,15 @@ instance isPrestack_toPseudofunctor_isomGroupoid (x : (ofSheaf U).Hom X) :
     (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
   GroupoidObject.isom.isPrestack_toPseudofunctor.{u + 1} (P := U.obj) x
 
+/-- The pseudofunctor of the groupoid of isomorphisms of a morphism from the stack of a scheme is a
+prestack. -/
+-- The stack `ofScheme V` is by definition `ofSheaf (Scheme.fppfTopology.yoneda.obj V)`. Instance
+-- search does not unfold it, so the instance for sheaves is supplied by name.
+instance isPrestack_toPseudofunctor_isomGroupoid_ofScheme {V : Scheme.{u}}
+    (x : (ofScheme V).Hom X) :
+    (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
+  isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj V) x
+
 /-- If every object of `X` comes fppf locally from `x : U ⟶ X`, the canonical morphism from the
 quotient of `U` by the groupoid `U ×_X U ⇉ U` to `X` is an equivalence on fibres. -/
 theorem isEquivalence_isomDesc_isomGroupoid_app (x : (ofSheaf U).Hom X)
@@ -127,5 +139,19 @@ lemma homEquiv_isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Ho
     {T : Scheme.{u}} (f : T ⟶ V) :
     (isomGroupoidRepresentableBy y).homEquiv f = f :=
   (rfl)
+
+/-- The isomorphism between the image of the identity of `V` under `V ⟶ [V/R] ⟶ X` and the object
+of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the component of the isomorphism
+`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
+@[expose]
+def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
+        Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj V).obj)
+          Scheme.fppfTopology x).app (.mk (op V))).toFunctor.obj
+            ((ofScheme.objEquiv V V).symm (𝟙 V)) ≅
+      (x.app (.mk (op V))).toFunctor.obj ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  (Cat.Hom.toNatIso (StrongTrans.isoApp
+    (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj V).obj)
+      Scheme.fppfTopology x) (.mk (op V)))).app _
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom

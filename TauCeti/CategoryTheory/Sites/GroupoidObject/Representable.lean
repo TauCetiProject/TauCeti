@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.GroupoidObject
+public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Groupoid objects represented by objects of the category
@@ -30,46 +31,44 @@ scheme by its structure morphisms (Stacks, Definition 39.13.1 (0231)).
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory
 
 namespace TauCeti.CategoryTheory.GroupoidObject
 
-variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{v} C} {U V : C}
+variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{w} C} {U V : C}
   (hX : G.X.RepresentableBy U) (hR : G.R.RepresentableBy V)
 
 /-- The source, as a morphism between the objects representing the arrows and the objects of `G`. -/
 def sourceHom : V ⟶ U :=
-  hX.homEquiv.symm (G.s.app _ (hR.homEquiv (𝟙 V)))
+  hR.homOfNatTrans hX G.s
 
 /-- The target, as a morphism between the objects representing the arrows and the objects of `G`. -/
 def targetHom : V ⟶ U :=
-  hX.homEquiv.symm (G.t.app _ (hR.homEquiv (𝟙 V)))
+  hR.homOfNatTrans hX G.t
 
 /-- Composition with `sourceHom` gives the source of an arrow. -/
 @[simp]
 lemma homEquiv_comp_sourceHom {T : C} (f : T ⟶ V) :
-    hX.homEquiv (f ≫ sourceHom hX hR) = G.s.app _ (hR.homEquiv f) := by
-  rw [hX.homEquiv_comp, sourceHom, Equiv.apply_symm_apply, hR.homEquiv_eq f]
-  exact (NatTrans.naturality_apply G.s f.op _).symm
+    hX.homEquiv (f ≫ sourceHom hX hR) = G.s.app _ (hR.homEquiv f) :=
+  hR.homEquiv_comp_homOfNatTrans hX G.s f
 
 /-- Composition with `targetHom` gives the target of an arrow. -/
 @[simp]
 lemma homEquiv_comp_targetHom {T : C} (f : T ⟶ V) :
-    hX.homEquiv (f ≫ targetHom hX hR) = G.t.app _ (hR.homEquiv f) := by
-  rw [hX.homEquiv_comp, targetHom, Equiv.apply_symm_apply, hR.homEquiv_eq f]
-  exact (NatTrans.naturality_apply G.t f.op _).symm
+    hX.homEquiv (f ≫ targetHom hX hR) = G.t.app _ (hR.homEquiv f) :=
+  hR.homEquiv_comp_homOfNatTrans hX G.t f
 
 /-- `sourceHom` classifies the source of the universal arrow. -/
 @[simp]
-lemma homEquiv_sourceHom : hX.homEquiv (sourceHom hX hR) = G.s.app _ (hR.homEquiv (𝟙 V)) := by
-  rw [sourceHom, Equiv.apply_symm_apply]
+lemma homEquiv_sourceHom : hX.homEquiv (sourceHom hX hR) = G.s.app _ (hR.homEquiv (𝟙 V)) :=
+  hR.homEquiv_homOfNatTrans hX G.s
 
 /-- `targetHom` classifies the target of the universal arrow. -/
 @[simp]
-lemma homEquiv_targetHom : hX.homEquiv (targetHom hX hR) = G.t.app _ (hR.homEquiv (𝟙 V)) := by
-  rw [targetHom, Equiv.apply_symm_apply]
+lemma homEquiv_targetHom : hX.homEquiv (targetHom hX hR) = G.t.app _ (hR.homEquiv (𝟙 V)) :=
+  hR.homEquiv_homOfNatTrans hX G.t
 
 /-- Morphisms `f g : T ⟶ V` are composable if and only if the arrows which they classify are. -/
 lemma comp_targetHom_eq_comp_sourceHom_iff {T : C} (f g : T ⟶ V) :

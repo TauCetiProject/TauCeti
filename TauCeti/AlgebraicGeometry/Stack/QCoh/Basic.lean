@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
 
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
@@ -159,20 +159,15 @@ def homMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ⟶ G.value T)
       (app T').app ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) ≫
           (G.restrictIso f x).hom =
         (F.restrictIso f x).hom ≫
-          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).app x)) : F ⟶ G where
-  as :=
-    { app T := (app T.as.unop).toCatHom₂
-      naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
-        have h := comm f.as.unop x
-        rw [restrictIso_def, restrictIso_def, Pseudofunctor.StrongTrans.naturalityObjIso_hom,
-          Pseudofunctor.StrongTrans.naturalityObjIso_hom] at h
-        exact h }
+          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).app x)) : F ⟶ G :=
+  Pseudofunctor.StrongTrans.homOfNatTrans (fun T ↦ app T.as.unop) fun _ _ f x ↦ comm f.as.unop x
 
 /-- The values of `homMk` are the given morphisms. -/
 @[simp]
 lemma valueMap_homMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ⟶ G.value T) (comm)
     (T : Scheme.{u}) : valueMap (homMk app comm) T = app T :=
-  (rfl)
+  Pseudofunctor.StrongTrans.homOfNatTrans_as_app
+    (η := F) (θ := G) (fun T ↦ app T.as.unop) _ (LocallyDiscrete.mk (op T))
 
 /-- Build an isomorphism `F ≅ G` of quasi-coherent modules on a stack from isomorphisms `F_x ≅ G_x`,
 natural in the object `x` of `X(T)` and compatible with the restriction isomorphisms. -/
@@ -181,26 +176,22 @@ def isoMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T)
       (app T').hom.app ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) ≫
           (G.restrictIso f x).hom =
         (F.restrictIso f x).hom ≫
-          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).hom.app x)) : F ≅ G where
-  hom := homMk (fun T ↦ (app T).hom) comm
-  inv := homMk (fun T ↦ (app T).inv) fun T' T f x ↦
-    (CommSq.horiz_inv (f := (app T').app _)
-      (i := (qcohPseudofunctor.map f.op.toLoc).toFunctor.mapIso ((app T).app x))
-      ⟨comm f x⟩).w
-  hom_inv_id := by ext; simp
-  inv_hom_id := by ext; simp
+          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).hom.app x)) : F ≅ G :=
+  Pseudofunctor.StrongTrans.isoOfNatIso (fun T ↦ app T.as.unop) fun _ _ f x ↦ comm f.as.unop x
 
 /-- The values of `isoMk` are the given isomorphisms. -/
 @[simp]
 lemma valueMap_isoMk_hom {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T) (comm)
     (T : Scheme.{u}) : valueMap (isoMk app comm).hom T = (app T).hom :=
-  (rfl)
+  Pseudofunctor.StrongTrans.isoOfNatIso_hom_as_app
+    (η := F) (θ := G) (fun T ↦ app T.as.unop) _ (LocallyDiscrete.mk (op T))
 
 /-- The values of the inverse of `isoMk` are the inverses of the given isomorphisms. -/
 @[simp]
 lemma valueMap_isoMk_inv {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T) (comm)
     (T : Scheme.{u}) : valueMap (isoMk app comm).inv T = (app T).inv :=
-  (rfl)
+  Pseudofunctor.StrongTrans.isoOfNatIso_inv_as_app
+    (η := F) (θ := G) (fun T ↦ app T.as.unop) _ (LocallyDiscrete.mk (op T))
 
 /-- The restriction isomorphism along the identity is the unit isomorphism of `X`, up to that of the
 pullback of quasi-coherent modules. -/
@@ -229,38 +220,59 @@ lemma restrictIso_hom_comp' (g : T'' ⟶ T') (f : T' ⟶ T) (h : T'' ⟶ T)
 
 /-- Evaluation at an object `x` of `X(T)`, as a functor from the quasi-coherent modules on `X` to
 those on `T`. -/
-@[expose, simps]
-def evaluation (x : X.toSchPseudofunctor.obj (.mk (op T))) : QCoh X ⥤ QuasicoherentSheaf T where
-  obj F := (F.value T).obj x
-  map φ := (valueMap φ T).app x
+@[expose]
+def evaluation (x : X.toSchPseudofunctor.obj (.mk (op T))) : QCoh X ⥤ QuasicoherentSheaf T :=
+  Pseudofunctor.StrongTrans.evaluation qcohPseudofunctor.{u} x
+
+/-- Evaluation at `x` sends `F` to its value at `x`. -/
+@[simp]
+lemma evaluation_obj (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    (evaluation x).obj F = (F.value T).obj x :=
+  rfl
+
+/-- Evaluation at `x` sends a morphism to its value at `x`. -/
+@[simp]
+lemma evaluation_map (x : X.toSchPseudofunctor.obj (.mk (op T))) {F G : QCoh X} (φ : F ⟶ G) :
+    (evaluation x).map φ = (valueMap φ T).app x :=
+  rfl
 
 /-- Evaluations at isomorphic objects of `X(T)` are isomorphic: the component at `F` is the value of
 `F` at the isomorphism. -/
-@[expose, simps!]
+@[expose]
 def evaluationCongr {x y : X.toSchPseudofunctor.obj (.mk (op T))} (e : x ≅ y) :
     evaluation x ≅ evaluation y :=
-  NatIso.ofComponents (fun F ↦ (F.value T).mapIso e) fun φ ↦
-    ((valueMap φ T).naturality e.hom).symm
+  Pseudofunctor.StrongTrans.evaluationCongr qcohPseudofunctor.{u} e
+
+/-- The components of `evaluationCongr e` are the values at `e`. -/
+@[simp]
+lemma evaluationCongr_hom_app {x y : X.toSchPseudofunctor.obj (.mk (op T))} (e : x ≅ y) :
+    (evaluationCongr e).hom.app F = (F.value T).map e.hom :=
+  rfl
+
+/-- The components of the inverse of `evaluationCongr e` are the values at the inverse of `e`. -/
+@[simp]
+lemma evaluationCongr_inv_app {x y : X.toSchPseudofunctor.obj (.mk (op T))} (e : x ≅ y) :
+    (evaluationCongr e).inv.app F = (F.value T).map e.inv :=
+  rfl
 
 /-- Evaluation at the restriction of an object `x` is the pullback of evaluation at `x`. -/
 def evaluationMapIso (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     evaluation ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) ≅
       evaluation x ⋙ (qcohPseudofunctor.map f.op.toLoc).toFunctor :=
-  NatIso.ofComponents (fun F ↦ F.restrictIso f x)
-    fun φ ↦ valueMap_app_comp_restrictIso_hom φ f x
+  Pseudofunctor.StrongTrans.evaluationMapIso qcohPseudofunctor.{u} f.op.toLoc x
 
 /-- The components of `evaluationMapIso` are the restriction isomorphisms. -/
 @[simp]
 lemma evaluationMapIso_hom_app (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (evaluationMapIso f x).hom.app F = (F.restrictIso f x).hom :=
-  (rfl)
+  Pseudofunctor.StrongTrans.evaluationMapIso_hom_app _ f.op.toLoc x F
 
 /-- The components of the inverse of `evaluationMapIso` are the inverses of the restriction
 isomorphisms. -/
 @[simp]
 lemma evaluationMapIso_inv_app (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (evaluationMapIso f x).inv.app F = (F.restrictIso f x).inv :=
-  (rfl)
+  Pseudofunctor.StrongTrans.evaluationMapIso_inv_app _ f.op.toLoc x F
 
 end Value
 
@@ -284,6 +296,12 @@ lemma valueMap_pullback_map (f : Hom X Y) {F G : QCoh Y} (φ : F ⟶ G) (T : Sch
     valueMap ((pullback f).map φ) T =
       Functor.whiskerLeft (f.app (.mk (op T))).toFunctor (valueMap φ T) :=
   rfl
+
+/-- Pullback along `f : X ⟶ Y` followed by evaluation at `x` is evaluation at `f x`. -/
+lemma pullback_comp_evaluation (f : Hom X Y) {T : Scheme.{u}}
+    (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    pullback f ⋙ evaluation x = evaluation ((f.app (.mk (op T))).toFunctor.obj x) :=
+  Pseudofunctor.StrongTrans.precomp_comp_evaluation qcohPseudofunctor.{u} f x
 
 /-- The restriction isomorphisms of a pullback. -/
 @[simp]
@@ -381,9 +399,8 @@ def ofSchemeEquiv : QCoh (ofScheme U) ≌ QuasicoherentSheaf U :=
 lemma ofSchemeEquiv_functor :
     (ofSchemeEquiv U).functor = evaluation ((ofScheme.objEquiv U U).symm (𝟙 U)) := by
   rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
-  -- By definition, `value` and `valueMap` are the components of strong transformations and of
-  -- modifications, so `QCoh.evaluation` at the object of a section is
-  -- `Pseudofunctor.StrongTrans.evaluation` at this section. The pseudofunctor of `ofScheme U` is
+  -- `QCoh.evaluation` at the object of a section is `Pseudofunctor.StrongTrans.sectionEvaluation`
+  -- at this section, by definition of both. The pseudofunctor of `ofScheme U` is
   -- `ofPresheaf (yoneda.obj U)` by `ofScheme_toSchPseudofunctor`, which also holds by definition.
   exact qcohPseudofunctor.yonedaEquiv_functor U
 
@@ -392,6 +409,8 @@ pullbacks along the morphisms to `U`. -/
 @[simp]
 lemma ofSchemeEquiv_inverse :
     (ofSchemeEquiv U).inverse = qcohPseudofunctor.yonedaPullback.{u + 1} U :=
+  -- The pseudofunctor of `ofScheme U` is `ofPresheaf (yoneda.obj U)` by definition; this is
+  -- `ofScheme_toSchPseudofunctor`.
   qcohPseudofunctor.yonedaEquiv_inverse U
 
 variable {U} {V : Scheme.{u}}
@@ -403,8 +422,11 @@ lemma pullback_comp_ofSchemeEquiv_functor (g : V ⟶ U) :
         (ofSchemeEquiv V).functor =
       evaluation (((ofScheme U).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
         ((ofScheme.objEquiv U U).symm (𝟙 U))) :=
-  (congrArg (pullback _ ⋙ ·) (ofSchemeEquiv_functor V)).trans
-    (congrArg evaluation (ofSheafMap_yoneda_map_app_toFunctor_obj_id g))
+  -- The source of `ofSheafMap (yoneda.map g)` is `ofScheme V` only after unfolding `ofScheme`, so
+  -- the steps are composed as terms rather than with `rw`.
+  (congrArg (pullback _ ⋙ ·) (ofSchemeEquiv_functor V)).trans <|
+    (pullback_comp_evaluation _ _).trans <|
+      congrArg evaluation (ofSheafMap_yoneda_map_app_toFunctor_obj_id g)
 
 /-- `ofSchemeEquiv U` followed by pullback along `g : V ⟶ U` is evaluation at the identity of `U`
 followed by the restriction functor of `qcohPseudofunctor`. -/
