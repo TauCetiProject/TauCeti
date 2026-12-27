@@ -293,8 +293,7 @@ theorem laxPairCurvature_mkdvMatrix_const_mul_eq_zero_iff {q : 𝕜 → 𝕜 →
       deriv (q · x) t + iteratedDeriv 3 (q t) x = 6 * σ * q t x ^ 2 * deriv (q t) x := by
   have hd : ∀ k, iteratedDeriv k (fun y ↦ σ * q t y) = fun y ↦ σ * iteratedDeriv k (q t) y :=
     fun k ↦ funext fun y ↦ iteratedDeriv_const_mul_field σ (q t)
-  have hd₁ : deriv (fun y ↦ σ * q t y) = fun y ↦ σ * deriv (q t) y := by
-    simpa only [iteratedDeriv_one] using hd 1
+  have hd₁ : deriv (fun y ↦ σ * q t y) = fun y ↦ σ * deriv (q t) y := deriv_const_mul_field' σ
   refine (laxPairCurvature_mkdvMatrix_eq_zero_iff ζ hq hq₁ hq₂ (hq.const_mul σ)
     (hd₁ ▸ hq₁.const_mul σ) (hd 2 ▸ hq₂.const_mul σ)).trans ?_
   rw [deriv_const_mul_field, hd₁, hd 3]
@@ -313,8 +312,7 @@ theorem laxPairCurvature_mkdvMatrix_neg_one_eq_zero_iff {u : 𝕜 → 𝕜 → �
       deriv (u · x) t + iteratedDeriv 3 (u t) x = 6 * u t x * deriv (u t) x := by
   have hd : ∀ k, iteratedDeriv k (fun y ↦ -u t y) = fun y ↦ -iteratedDeriv k (u t) y :=
     fun k ↦ funext fun y ↦ iteratedDeriv_fun_neg k (u t) y
-  have hd₁ : deriv (fun y ↦ -u t y) = fun y ↦ -deriv (u t) y := by
-    simpa only [iteratedDeriv_one] using hd 1
+  have hd₁ : deriv (fun y ↦ -u t y) = fun y ↦ -deriv (u t) y := deriv.fun_neg'
   have hc (k : ℕ) (hk : k < 3) : DifferentiableAt 𝕜 (iteratedDeriv k fun _ : 𝕜 ↦ (-1 : ℂ)) x :=
     (contDiff_const (n := 3)).differentiable_iteratedDeriv k (by exact_mod_cast hk) x
   refine (laxPairCurvature_mkdvMatrix_eq_zero_iff (q := fun t x ↦ -u t x) (r := fun _ _ ↦ -1) ζ
@@ -333,10 +331,9 @@ theorem laxPairCurvature_nlsMatrix_conj_eq_zero_iff {q : ℝ → ℝ → ℂ} {t
     laxPairCurvature (fun t x ↦ matrix ζ (q t x) (σ * conj (q t x)))
         (fun t ↦ nlsMatrix ζ (q t) (fun x ↦ σ * conj (q t x))) t x = 0 ↔
       I * deriv (q · x) t + iteratedDeriv 2 (q t) x = 2 * σ * ‖q t x‖ ^ 2 * q t x := by
-  have hd (f : ℝ → ℂ) : deriv (fun y ↦ σ * conj (f y)) = fun y ↦ σ * conj (deriv f y) :=
-    funext fun y ↦ by
-      simpa only [deriv_const_mul_field, starRingEnd_apply] using
-        congrArg ((σ : ℂ) * ·) (deriv.star (f := f) (x := y))
+  have hd (f : ℝ → ℂ) : deriv (fun y ↦ σ * conj (f y)) = fun y ↦ σ * conj (deriv f y) := by
+    simp only [starRingEnd_apply]
+    rw [deriv_const_mul_field', deriv.star']
   have hd₂ : iteratedDeriv 2 (fun y ↦ σ * conj (q t y)) x =
       σ * conj (iteratedDeriv 2 (q t) x) := by
     simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]

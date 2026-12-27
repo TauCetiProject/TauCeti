@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The sech soliton of the focusing cubic Schrödinger equation
@@ -167,12 +168,14 @@ theorem focusing_of_travelingWave
   linear_combination 4 * (η ^ 2 - ξ ^ 2) * p (x - x₀ + 4 * ξ * t) *
     cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) * I_sq
 
-/-- The derivative of the profile `p(y) = 2η sech(2ηy)` of the sech soliton. -/
+/-- The derivative of the profile `p(y) = 2η sech(2ηy)` of the sech soliton is
+`p'(y) = -2η tanh(2ηy) p(y)`. -/
 theorem hasDerivAt_sechSoliton_profile (η y : ℝ) :
     HasDerivAt (fun y ↦ 2 * η / Real.cosh (2 * η * y))
-      (-(4 * η ^ 2 * Real.sinh (2 * η * y) / Real.cosh (2 * η * y) ^ 2)) y :=
-  ((hasDerivAt_const y (2 * η)).div ((hasDerivAt_id' y).const_mul (2 * η)).cosh
-    (Real.cosh_pos _).ne').congr_deriv (by field_simp; ring)
+      (-(2 * η) * Real.tanh (2 * η * y) * (2 * η / Real.cosh (2 * η * y))) y := by
+  simp only [div_eq_mul_inv]
+  exact (((Real.hasDerivAt_inv_cosh _).comp y ((hasDerivAt_id' y).const_mul (2 * η))).const_mul
+    (2 * η)).congr_deriv (by ring)
 
 /-- The profile `p(y) = 2η sech(2ηy)` of the sech soliton satisfies `p'' = 4η²p - 2p³`. -/
 theorem hasDerivAt_deriv_sechSoliton_profile (η y : ℝ) :
@@ -181,19 +184,11 @@ theorem hasDerivAt_deriv_sechSoliton_profile (η y : ℝ) :
       y := by
   rw [show (deriv fun y ↦ 2 * η / Real.cosh (2 * η * y)) = _ from
     funext fun y ↦ (hasDerivAt_sechSoliton_profile η y).deriv]
-  have hc := (Real.cosh_pos (2 * η * y)).ne'
-  have hcs := Real.cosh_sq_sub_sinh_sq (2 * η * y)
-  have h := (hasDerivAt_id' y).const_mul (2 * η)
-  refine (((h.sinh.const_mul (4 * η ^ 2)).div (h.cosh.pow 2)
-    (pow_ne_zero 2 hc)).neg).congr_deriv ?_
-  simp only [Pi.pow_apply]
-  generalize Real.cosh (2 * η * y) = c at hc hcs ⊢
-  generalize Real.sinh (2 * η * y) = s at hcs ⊢
-  -- With `c² - s² = 1`, both sides differ by a multiple of `s² + 1 - c²`.
-  have hcs' : s ^ 2 + 1 - c ^ 2 = 0 := by linear_combination -hcs
-  rw [← sub_eq_zero]
-  calc _ = 16 * η ^ 3 * (s ^ 2 + 1 - c ^ 2) / c ^ 3 := by field_simp; ring
-    _ = 0 := by rw [hcs', mul_zero, zero_div]
+  refine ((((Real.hasDerivAt_tanh _).comp y ((hasDerivAt_id' y).const_mul (2 * η))).const_mul
+    (-(2 * η))).mul (hasDerivAt_sechSoliton_profile η y)).congr_deriv ?_
+  simp only [Function.comp_apply]
+  -- Both sides differ by a multiple of `1 - tanh² = sech²`.
+  linear_combination -8 * η ^ 3 / Real.cosh (2 * η * y) * Real.one_sub_tanh_sq (2 * η * y)
 
 /-- The profile `p(y) = 2η sech(2ηy)` of the sech soliton is differentiable near every point. -/
 theorem eventually_differentiableAt_sechSoliton_profile (η y₀ : ℝ) :
