@@ -569,11 +569,10 @@ theorem SatisfiesWeightLaws.map_reflectionEquiv {M' : Type*} [AddCommGroup M'] [
       (hv : ∃ B, ∀ r, B ≤ r → v r • (x : M) = 0) :
       g (∑ᶠ c, a c • u c • v c • (x : M)) = ∑ᶠ c, a c • u c • v c • g x := by
     obtain ⟨B, hB⟩ := hv
-    refine (g.toAddMonoidHom.map_finsum ((Set.finite_Iio B).subset fun c hc => ?_)).trans
-      (finsum_congr fun c => ?_)
-    · by_contra hcB
-      exact hc (by simp [hB c (not_lt.mp hcB)])
-    · simp [LinearMap.map_smul_of_tower]
+    refine (g.toAddMonoidHom.map_finsum <|
+      hasFiniteSupport_of_forall_eq_zero B fun c hc => by simp [hB c hc]).trans
+        (finsum_congr fun c => ?_)
+    simp [LinearMap.map_smul_of_tower]
   rcases pairing_cases (D := D) (i := i) μ with ⟨n, hn⟩ | ⟨n, -, hn⟩
   · rw [h.reflectionEquiv_apply_of_eq_natCast hE hF hn,
       h'.reflectionEquiv_apply_of_eq_natCast hE' hF' hn, key _ _ _ (hE x)]
