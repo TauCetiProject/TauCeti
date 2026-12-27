@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -113,6 +114,10 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   whole-space equation whose scalar forcing has mean zero.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`: the weak equation of a local
   weak solution, tested against a test function supported in `U ⊆ Ω`, as integrals over `U`.
+* `TauCeti.PDE.exists_w1p_forall_setIntegral_eq`: the restriction of a local weak solution to an
+  open `V ⊆ Ω` where it has another integrability solves the same equation there.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
+  data of a weak solution by a constant.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
   weak solution as integrals over the support of the cutoff, for test functions on any open set.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
@@ -301,6 +306,49 @@ theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
     ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hUΩ
       (fun x hx => by simp [(h0 x hx).2])]
   exact hu ψ
+
+/-- **Restricting a solution and changing its exponent.** Let `u ∈ W^{1,p}(Ω)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and let the value and gradient of `u` lie in `Lˢ(V)` for
+an open `V ⊆ Ω`. Then the restriction of `u` to `V` is represented in `W^{1,s}(V)`, and it solves
+the same equation there. -/
+theorem exists_w1p_forall_setIntegral_eq {p s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ s)]
+    {V : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hVΩ : V ⊆ Ω) (hV : IsOpen V) (u : W1p volume Ω p)
+    (hvu : MemLp (W1p.value u) s (volume.restrict V))
+    (hgu : MemLp (W1p.gradient u) s (volume.restrict V))
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) :
+    ∃ v : W1p volume (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) s,
+      W1p.value v =ᵐ[volume.restrict V] W1p.value u ∧
+      W1p.gradient v =ᵐ[volume.restrict V] W1p.gradient u ∧
+      ∀ φ : 𝓓((⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+        ∫ x in V, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient v x) =
+          (∫ x in V, f x * φ x) + ∫ x in V, ⟪G x, ∇ φ x⟫_ℝ := by
+  have hle : (⟨V, hV⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω := hVΩ
+  have h1 := W1p.value_restrictL_ae hle u
+  have h2 := W1p.gradient_restrictL_ae hle u
+  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (W1p.restrictL hle u)
+    (hvu.ae_eq h1.symm) (hgu.ae_eq h2.symm)
+  have hgrad := hv2.trans h2
+  refine ⟨v, hv1.trans h1, hgrad, fun φ => ?_⟩
+  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hVΩ hu
+    ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hVΩ⟩ φ.tsupport_subset
+  simp only [TestFunction.coe_mk] at h
+  rw [← h]
+  exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
+
+/-- Multiplying the coefficients and the data of a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` by
+`c` gives a weak solution of the multiplied equation. -/
+theorem setIntegral_matrixBilinearForm_smul_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p volume Ω p}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (c : ℝ) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x in Ω, matrixBilinearForm ((c • a) x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, (c • f) x * φ x) + ∫ x in Ω, ⟪(c • G) x, ∇ φ x⟫_ℝ := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, smul_eq_mul, real_inner_smul_left,
+    mul_assoc, integral_const_mul, hu φ, mul_add]
 
 /-- The weak equation of `u ∈ W^{1,q}(Ω)` tested against `ζ φ`, for a test function `φ` on any open
 set, when `ζ φ` is supported in `U ⊆ Ω`. -/

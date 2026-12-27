@@ -17,7 +17,8 @@ Adding a base-ring constant does not change transcendence, over an arbitrary com
 in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
 injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
 of Mathlib's `isAlgebraic_algHom_iff`, nor, in a field, inversion
-(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`).
+(`TauCeti.transcendental_inv_iff`, `Transcendental.inv`). A transcendental element over a nontrivial
+ring is not a root of unity (`Transcendental.pow_ne_one`).
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
@@ -37,6 +38,7 @@ of an `R`-algebra automorphism is transcendental over `R`
 In a linearly ordered algebra over a field `K`, a positive element algebraic over `K` is not
 infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 (`IsAlgebraic.exists_ne_zero_abs_algebraMap_lt`).
+Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
 A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
 `A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
 -/
@@ -109,6 +111,11 @@ theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y
     Transcendental R y⁻¹ :=
   TauCeti.transcendental_inv_iff.mpr hy
 
+/-- **A transcendental element is not a root of unity**: if `x` is transcendental over a nontrivial
+commutative ring `R`, then `x ^ n ≠ 1` for every `n > 0`. -/
+theorem pow_ne_one [Nontrivial R] (hx : Transcendental R x) {n : ℕ} (hn : 0 < n) : x ^ n ≠ 1 :=
+  fun h ↦ hx.pow hn (h ▸ isAlgebraic_one)
+
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/
 theorem algebraMap_of_isAlgebraic {R S A B : Type*}
@@ -156,6 +163,12 @@ theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [Com
 end Transcendental
 
 end Transcendental
+
+/-- Over a domain `R`, a finite sum of elements algebraic over `R` is algebraic over `R`. -/
+theorem IsAlgebraic.sum {R S ι : Type*} [CommRing R] [IsDomain R] [CommRing S] [Algebra R S]
+    {s : Finset ι} {f : ι → S} (hf : ∀ i ∈ s, IsAlgebraic R (f i)) :
+    IsAlgebraic R (∑ i ∈ s, f i) :=
+  Subalgebra.sum_mem (Subalgebra.algebraicClosure R S) hf
 
 /-- **A retract of a ring without zero divisors is algebraically closed in it**: a ring homomorphism
 `ψ : A → R` that is a left inverse of `algebraMap R A` fixes every element of `A` algebraic over
