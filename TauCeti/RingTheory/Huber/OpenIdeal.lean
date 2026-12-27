@@ -60,8 +60,8 @@ needs, in addition, an `I`-adically complete ring of definition.
   the open-ideal clause of Wedhorn's Proposition 7.34. The proof is Nakayama's lemma in the
   `I`-adically complete ring of definition.
 * `TauCeti.Huber.PairOfDefinition.isAdic_map_idealOfDefinition_of_mem_nhds`: for compatible rings of
-  definition, a continuous map extending the source ideal of definition to an open ambient ideal
-  makes its extension an ideal of definition in the target ring of definition.
+  definition, a map continuous at zero that carries the source ideal of definition to a
+  neighbourhood of zero makes its extension an ideal of definition in the target ring of definition.
 * `TauCeti.Huber.PairOfDefinition.addSubgroupClosure_pow_mul_mem_nhds`: for any subset `T`
   whose span is a neighbourhood of zero, every `Tᵐ · U` generates a neighbourhood of zero when
   `U` is one.
@@ -475,11 +475,10 @@ theorem isAdic_map_idealOfDefinition_of_mem_nhds {B : Type*} [CommRing B] [Topol
   let f₀ := f.restrict _ _ h
   have : IsTopologicalRing P.ringOfDefinition :=
     P.isAdic_idealOfDefinition ▸ P.idealOfDefinition.nonarchimedean.toIsTopologicalRing
-  have hc₀ : ContinuousAt (f ∘ (Subtype.val : P.ringOfDefinition → A)) 0 :=
-    hf.comp (x := (0 : P.ringOfDefinition)) continuous_subtypeVal.continuousAt
-  have hc : Continuous f₀ := continuous_of_continuousAt_zero f₀ <|
-    Q.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.isInducing.continuousAt_iff.mpr <| by
-      simpa only [f₀, Function.comp_def, RingHom.coe_restrict_apply] using hc₀
+  have hc : Continuous f₀ := continuous_of_continuousAt_zero f₀
+    (ContinuousAt.restrict (f := f) (s := (P.ringOfDefinition : Set A))
+      (t := (Q.ringOfDefinition : Set B))
+      (fun a ha ↦ h a ha) (x := 0) hf)
   have hrad := P.isAdic_idealOfDefinition.map_le_radical_of_continuous
     Q.isAdic_idealOfDefinition hc
   apply Q.isAdic_idealOfDefinition.isAdic_iff_isOpen_and_exists_pow_le.mpr

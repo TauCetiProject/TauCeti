@@ -176,15 +176,14 @@ theorem isAdic_map_idealOfDefinition [SeparatelyContinuousMul B]
     refine Filter.mem_of_superset (P.hasBasis_nhds_zero.mem_of_mem (i := 1) trivial) ?_
     rw [← pow_one P.extendedIdealOfDefinition, P.extendedIdealOfDefinition_pow]
     exact Ideal.subset_span
-  have hQ : (Q₀.extendedIdealOfDefinition : Set B) ∈ 𝓝 (0 : B) := by
-    refine Filter.mem_of_superset (Q₀.hasBasis_nhds_zero.mem_of_mem (i := 1) trivial) ?_
-    rw [← pow_one Q₀.extendedIdealOfDefinition, Q₀.extendedIdealOfDefinition_pow]
-    exact Ideal.subset_span
   obtain ⟨n, hn⟩ := P₀.exists_pow_le_of_mem_nhds_zero hP
   have hmap : (P.extendedIdealOfDefinition.map f : Set B) ∈ 𝓝 (0 : B) := by
-    refine Filter.mem_of_superset (Q₀.pow_mem_nhds_zero_of_mem_nhds_zero hQ n) ?_
-    rw [← heq, ← Ideal.map_pow]
-    exact Ideal.map_mono hn
+    refine Filter.mem_of_superset (Q₀.hasBasis_nhds_zero.mem_of_mem (i := n) trivial) ?_
+    have hle : Q₀.extendedIdealOfDefinition ^ n ≤ P.extendedIdealOfDefinition.map f := by
+      rw [← heq, ← Ideal.map_pow]
+      exact Ideal.map_mono hn
+    rw [Q₀.extendedIdealOfDefinition_pow] at hle
+    exact Ideal.subset_span.trans hle
   have hP := P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt_zero hmap
   exact hI.map_of_isAdic_map P.isAdic_idealOfDefinition hP
 
