@@ -19,19 +19,26 @@ Then `X` contains only finitely many mutually orthogonal nonzero subobjects: the
 `‖η‖ * ‖ε‖`, for every solution `(η, ε)` of the conjugate equations for `X`. Hence it is at most the
 intrinsic dimension of `X`.
 
-If `z` has scalar endomorphisms, then `z ⟶ X` is an inner product space, and its orthonormal
-families are families of isometries with mutually orthogonal ranges. So the dimension of `z ⟶ X` is
-at most the intrinsic dimension of `X`; the object `z` need not be dualizable. Applying this to the
-unit in place of `z`, all spaces of arrows between dualizable objects are finite-dimensional.
+If `z` is nonzero and has scalar endomorphisms, then `z ⟶ X` is an inner product space, and its
+orthonormal families are families of isometries with mutually orthogonal ranges. So the dimension of
+`z ⟶ X` is at most the intrinsic dimension of `X`; the object `z` need not be dualizable. Applying
+this to the unit in place of `z`, all spaces of arrows between dualizable objects are
+finite-dimensional.
 
 ## Main declarations
 
-* `CategoryTheory.ExactPairing.card_le_norm_coevaluation_mul_norm_evaluation`: the bound on the
-  number of orthogonal subobjects;
-* `CategoryTheory.ExactPairing.rank_hom_le`, `TauCeti.finrank_hom_le_intrinsicDimension`: the bounds
-  on the dimension of `z ⟶ X`;
-* `TauCeti.CStarCategory.finiteDimensional_hom`: arrows between dualizable objects form
-  finite-dimensional spaces.
+In all of these the tensor unit has scalar endomorphisms.
+
+* `CategoryTheory.ExactPairing.card_le_norm_coevaluation_mul_norm_evaluation`: the number of
+  isometries out of nonzero objects into `X` with mutually orthogonal ranges is at most
+  `‖η‖ * ‖ε‖`, for every exact pairing of `X`;
+* `CategoryTheory.ExactPairing.rank_hom_le`, `TauCeti.finrank_hom_le_intrinsicDimension`: if `z` has
+  scalar endomorphisms, the dimension of `z ⟶ X` is at most `‖η‖ * ‖ε‖`, for every exact pairing of
+  `X`, and at most the intrinsic dimension of a dualizable object `X`;
+* `TauCeti.CStarCategory.finiteDimensional_hom_of_surjective_algebraMap`: if `z` has scalar
+  endomorphisms and `X` is dualizable, then `z ⟶ X` is finite-dimensional;
+* `TauCeti.CStarCategory.finiteDimensional_hom`: arrows between two dualizable objects form a
+  finite-dimensional space.
 
 ## References
 
@@ -59,8 +66,10 @@ section Orthogonal
 variable {ι : Type*} [Fintype ι] {s : ι → C} {v : ∀ i, s i ⟶ X}
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
-/-- A positive linear map `φ` from `End X` to a C*-algebra of scalars, bounded by `K`, has values of
-total norm at most `K` on the range projections of isometries with orthogonal ranges. -/
+/-- Let the tensor unit have scalar endomorphisms, and let `φ : End X → End (𝟙_ C)` be a positive
+linear map with `‖φ a‖ ≤ K * ‖a‖` for all `a`, where `0 ≤ K`. The values of `φ` on the range
+projections of finitely many isometries `v i : s i ⟶ X` with mutually orthogonal ranges have total
+norm at most `K`. -/
 private theorem sum_norm_apply_dagger_comp_le (φ : End X →ₚ[ℂ] End (𝟙_ C)) {K : ℝ} (hK : 0 ≤ K)
     (hφ : ∀ a, ‖φ a‖ ≤ K * ‖a‖) (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
@@ -73,12 +82,13 @@ private theorem sum_norm_apply_dagger_comp_le (φ : End X →ₚ[ℂ] End (𝟙_
         comp_sum_dagger_comp_eq_self hv hvo]
     · ext
       simp
-  rw [← CStarAlgebra.norm_sum_of_nonneg hC fun i _ ↦
+  rw [← CStarAlgebra.norm_sum_of_nonneg_of_surjective hC fun i _ ↦
     map_nonneg φ (End.dagger_comp_self_nonneg (v i)), ← map_sum]
   exact (hφ _).trans (mul_le_of_le_one_right hK hp.norm_le)
 
-/-- Over a tensor unit with scalar endomorphisms, the transposes along the coevaluation of the
-adjoints of isometries `v i : s i ⟶ X` with orthogonal ranges have square-sum at most `‖η‖ ^ 2`. -/
+/-- Over a tensor unit with scalar endomorphisms, let `X` have a right dual `Y`, and let
+`v i : s i ⟶ X` be finitely many isometries with mutually orthogonal ranges. The squared norms of
+the transposes of the arrows `dagger (v i)` along the coevaluation have sum at most `‖η‖ ^ 2`. -/
 theorem sum_norm_coevaluation_comp_sq_le (P : ExactPairing X Y)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
@@ -89,8 +99,9 @@ theorem sum_norm_coevaluation_comp_sq_le (P : ExactPairing X Y)
   rw [← CStarCategory.norm_self_comp_dagger, End.norm_def]
   simp
 
-/-- Over a tensor unit with scalar endomorphisms, the transposes along the evaluation of isometries
-`v i : s i ⟶ X` with orthogonal ranges have square-sum at most `‖ε‖ ^ 2`. -/
+/-- Over a tensor unit with scalar endomorphisms, let `X` have a right dual `Y`, and let
+`v i : s i ⟶ X` be finitely many isometries with mutually orthogonal ranges. The squared norms of
+the transposes of the arrows `v i` along the evaluation have sum at most `‖ε‖ ^ 2`. -/
 theorem sum_norm_comp_evaluation_sq_le (P : ExactPairing X Y)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
@@ -102,8 +113,8 @@ theorem sum_norm_comp_evaluation_sq_le (P : ExactPairing X Y)
   simp [-CStarCategory.norm_dagger]
 
 /-- **A dualizable object has finitely many orthogonal subobjects.** Over a tensor unit with scalar
-endomorphisms, let `X` have a right dual `Y`. The number of isometries `v i : s i ⟶ X` out of
-nonzero objects with mutually orthogonal ranges is at most `‖η‖ * ‖ε‖`. -/
+endomorphisms, let `X` have a right dual `Y`. A finite family of isometries `v i : s i ⟶ X` out of
+nonzero objects with mutually orthogonal ranges has size at most `‖η‖ * ‖ε‖`. -/
 theorem card_le_norm_coevaluation_mul_norm_evaluation (P : ExactPairing X Y)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) (hs : ∀ i, ¬IsZero (s i))
     (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
@@ -127,8 +138,8 @@ end Orthogonal
 
 attribute [local instance] CStarCategory.normedAddCommGroup CStarCategory.normedSpace in
 /-- Over a tensor unit with scalar endomorphisms, let `X` have a right dual `Y` and let `z` have
-scalar endomorphisms. The rank of `z ⟶ X` is at most `‖η‖ * ‖ε‖`. The object `z` need not be
-dualizable. -/
+scalar endomorphisms. The rank of `z ⟶ X` is at most the integer part of `‖η‖ * ‖ε‖`. The object `z`
+need not be dualizable. -/
 theorem rank_hom_le (P : ExactPairing X Y) (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     {z : C} (hz : Function.Surjective (algebraMap ℂ (End z))) :
     Module.rank ℂ (z ⟶ X) ≤ (⌊‖η_ X Y‖ * ‖ε_ X Y‖⌋₊ : ℕ) := by

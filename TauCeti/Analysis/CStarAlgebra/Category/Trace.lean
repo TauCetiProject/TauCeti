@@ -49,8 +49,9 @@ identity of `X` and using two standard solutions for `X`.
   two objects;
 * `CategoryTheory.ExactPairing.IsStandard.trace_tensor_tensorHom`: multiplicativity on tensor
   products;
-* `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor`: multiplicativity of intrinsic
-  dimension for objects with standard solutions.
+* `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor`: over a tensor unit with
+  scalar endomorphisms, intrinsic dimension is multiplicative on tensor products of objects with
+  standard solutions.
 
 ## References
 
