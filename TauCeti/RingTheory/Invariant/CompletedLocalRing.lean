@@ -26,15 +26,18 @@ algebra, such that `R → A` is injective and its image is the ring of invariant
 the completions of `R` and `A` along their maximal ideals. Then `G` acts on `Â`, and `R̂ → Â` has
 values in the invariants of `Â`. If `R` is Noetherian and `A` is finite over `R`, then completion
 commutes with taking invariants, that is, `R̂` is the ring of invariants of `Â`; and `Â` is
-`A ⊗[R] R̂`, equivariantly for the action of `G` on `A` (`AdicCompletion.ofTensorProductₐ_smul`).
+`A ⊗[R] R̂`, equivariantly for the action of `G` on `A` (`AdicCompletion.smul_ofTensorProductₐ`).
 Injectivity of `R → A` is not needed for `R̂` to map onto the invariants of `Â`.
 
-If `A` is Noetherian and the order of `G` is not zero in the residue field of `A`, then the
-hypotheses on `R` hold automatically. So for such a *tame* action, the ring of invariants is a
-Noetherian local ring, `A` is finite over it, and both comparisons are isomorphisms. The action of
-`G` on the residue field need not be trivial, and `A` need not be regular. This reduces questions
-about the quotient of a scheme by a finite group at a closed point to the action on the completed
-local ring, for example whether the quotient is regular, or an explicit equation for it.
+If `A` is Noetherian and the order of `G` is invertible in `A`, or equivalently in the residue field
+of `A`, then the hypotheses on `R` hold automatically
+(`TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card` and
+`TauCeti.Algebra.IsInvariant.isNoetherian_of_isUnit_card`). So for such a *tame* action, the ring of
+invariants is a Noetherian local ring, `A` is finite over it, and both comparisons are isomorphisms.
+The action of `G` on the residue field need not be trivial, and `A` need not be regular. This
+reduces questions about the quotient of a scheme by a finite group at a closed point to the action
+on the completed local ring, for example whether the quotient is regular, or an explicit equation
+for it.
 
 The ring of invariants of a local ring is local, by the instances in
 `TauCeti.RingTheory.LocalRing.FixedPoints.Basic`. So the results apply to
@@ -51,9 +54,9 @@ All of them are in the namespace `TauCeti.Algebra.IsInvariant`.
   and `R → A` is injective.
 * `isRegularLocalRing_fixedPoints_completion_iff`: under the same hypotheses, the invariants of `Â`
   form a regular local ring if and only if `R` is a regular local ring.
-* `isNoetherianRing_and_finite_and_completion_bijective_of_card_ne_zero`: for a tame action
-  with `R → A` injective, `R` is Noetherian, `A` is finite over `R`, and `R̂ → Âᴳ` and
-  `A ⊗[R] R̂ → Â` are bijective.
+* `completionToFixedPoints_bijective_of_isUnit_card`: for a tame action on a Noetherian ring `A`
+  with `R → A` injective, `R̂ → Âᴳ` is bijective.
+* `ofTensorProductₐ_bijective_of_isUnit_card`: in the same case, `A ⊗[R] R̂ → Â` is bijective.
 
 ## References
 
@@ -151,23 +154,35 @@ theorem isRegularLocalRing_fixedPoints_completion_iff :
 
 end Finite
 
-/-- **Completion of tame quotients of local rings.** Let a finite group `G` act on a Noetherian
-local ring `A` with ring of invariants `R`, and let the order of `G` be nonzero in the residue field
-of `A`. Then `R` is Noetherian, `A` is finite over `R`, the completion of `R` is the ring of
-invariants of the completion of `A`, and the completion of `A` is `A ⊗[R] R̂`. Finiteness of `G` is
-not a separate hypothesis, because `Nat.card G = 0` if `G` is infinite. -/
-theorem isNoetherianRing_and_finite_and_completion_bijective_of_card_ne_zero [IsNoetherianRing A]
-    [Algebra.IsInvariant R A G] [FaithfulSMul R A] (hG : (Nat.card G : ResidueField A) ≠ 0) :
-    IsNoetherianRing R ∧ Module.Finite R A ∧
-      Function.Bijective (completionToFixedPoints R A G) ∧
-      Function.Bijective (AdicCompletion.ofTensorProductₐ (maximalIdeal R) (maximalIdeal A)
-        (maximalIdeal_le_comap_ofId R A)) := by
-  have : Finite G := TauCeti.finite_of_natCast_card_ne_zero hG
-  have hG' : IsUnit (Nat.card G : A) := (residue_ne_zero_iff_isUnit _).mp (by simpa using hG)
-  have := isNoetherian_of_isUnit_card R A G hG'
-  have := isNoetherianRing_of_isUnit_card R A G hG'
+section Tame
+
+variable [IsNoetherianRing A] [Algebra.IsInvariant R A G] [FaithfulSMul R A]
+
+/-- **Completion commutes with invariants of a tame action.** Let a finite group `G` act on a
+Noetherian local ring `A` with ring of invariants `R`, and let the order of `G` be invertible in
+`A`, or equivalently in the residue field of `A`. Then the completion of `R` is the ring of
+invariants of the completion of `A`. Finiteness of `G` is not a separate hypothesis, because
+`Nat.card G = 0` if `G` is infinite. -/
+theorem completionToFixedPoints_bijective_of_isUnit_card (hG : IsUnit (Nat.card G : A)) :
+    Function.Bijective (completionToFixedPoints R A G) := by
+  have : Finite G := TauCeti.finite_of_natCast_card_ne_zero hG.ne_zero
+  have := isNoetherian_of_isUnit_card R A G hG
+  have := isNoetherianRing_of_isUnit_card R A G hG
+  exact completionToFixedPoints_bijective R A G
+
+omit [SMulCommClass G R A] in
+/-- **Completion of a local ring with a tame action.** Let a finite group `G` act on a Noetherian
+local ring `A` with ring of invariants `R`, and let the order of `G` be invertible in `A`, or
+equivalently in the residue field of `A`. Then the completion of `A` is `A ⊗[R] R̂`, where `R̂` is
+the completion of `R`. -/
+theorem ofTensorProductₐ_bijective_of_isUnit_card (hG : IsUnit (Nat.card G : A)) :
+    Function.Bijective (AdicCompletion.ofTensorProductₐ (maximalIdeal R) (maximalIdeal A)
+      (maximalIdeal_le_comap_ofId R A)) := by
+  have := isNoetherian_of_isUnit_card R A G hG
+  have := isNoetherianRing_of_isUnit_card R A G hG
   obtain ⟨N, -, hN⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := R) (S := A)
-  exact ⟨inferInstance, inferInstance, completionToFixedPoints_bijective R A G,
-    AdicCompletion.ofTensorProductₐ_bijective _ _ _ ⟨N, hN⟩⟩
+  exact AdicCompletion.ofTensorProductₐ_bijective _ _ _ ⟨N, hN⟩
+
+end Tame
 
 end TauCeti.Algebra.IsInvariant
