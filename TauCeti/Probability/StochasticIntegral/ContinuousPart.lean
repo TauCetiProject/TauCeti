@@ -7,11 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part
 public import TauCeti.Probability.StochasticIntegral.Isometric
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.LinearMap
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Process.SimpleProcess.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # Stochastic integrals and the continuous part of a martingale
@@ -30,23 +26,27 @@ against a purely discontinuous martingale is purely discontinuous. By definition
 `X` is orthogonal in the Hilbert space `ℳ²` to the martingales `Y` without jumps. The adjoint of
 the elementary integral for this inner product is an elementary integral,
 
-`⟪∫ B(V, dX), Y⟫ = ⟪X, ∫ B'(V, dY)⟫`, where `B' e` is the adjoint of `B e`,
+`⟪∫ B(V, dX), Y⟫ = ⟪X, ∫ B'(V, dY)⟫`, where `B' e` is the adjoint of `B e`
+(`TauCeti.SimpleProcess.inner_integralL2ₗ`),
 
 and `∫ B'(V, dY)` has no jumps, so both sides vanish. The case of a general integrand follows by
 density, as both subspaces of `ℳ²` are closed.
 
 ## Main statements
 
-* `TauCeti.SimpleProcess.inner_integralL2ₗ`: the adjoint of the elementary integral in `ℳ²`.
 * `TauCeti.SimpleProcess.isPurelyDiscontinuous_integral`,
   `TauCeti.isPurelyDiscontinuous_stochasticIntegralL2`: the elementary integral and the isometric
   stochastic integral against a purely discontinuous martingale are purely discontinuous.
-* `TauCeti.IsSquareIntegrable.continuousPart_integral`,
-  `TauCeti.IsSquareIntegrable.discontinuousPart_integral`: the two parts of an elementary integral.
-* `TauCeti.IsSquareIntegrable.setLIntegral_eNorm_continuousPart_sub_sq_le`,
-  `TauCeti.IsSquareIntegrable.setLIntegral_eNorm_discontinuousPart_sub_sq_le`: the second moments of
-  the increments of `Xᶜ` and `Xᵈ` are at most those of `X`. So a measure which dominates `X` for the
-  construction of the isometric integral also dominates `Xᶜ` and `Xᵈ`.
+* `TauCeti.IsAESquareIntegrable.continuousPart_integral`,
+  `TauCeti.IsAESquareIntegrable.discontinuousPart_integral`: the two parts of an elementary
+  integral.
+* `TauCeti.IsAESquareIntegrable.setLIntegral_eNorm_continuousPart_sub_sq_add_discontinuousPart`: the
+  second moments of the increments of `Xᶜ` and `Xᵈ` add up to those of `X`, on every event known at
+  the start of the interval.
+* `TauCeti.IsAESquareIntegrable.setLIntegral_eNorm_continuousPart_sub_sq_le`,
+  `TauCeti.IsAESquareIntegrable.setLIntegral_eNorm_discontinuousPart_sub_sq_le`: so each of them is
+  at most that of `X`, and a measure which dominates `X` for the construction of the isometric
+  integral also dominates `Xᶜ` and `Xᵈ`.
 * `TauCeti.IsSquareIntegrable.continuousPart_stochasticIntegralL2`,
   `TauCeti.IsSquareIntegrable.discontinuousPart_stochasticIntegralL2`: the two parts of an isometric
   stochastic integral.
@@ -65,21 +65,6 @@ open scoped InnerProductSpace TauCeti.SimpleProcess
 
 namespace TauCeti
 
-/-- A continuous bilinear map `B` with values in a Hilbert space has an adjoint in its second
-variable. -/
-private theorem exists_bilin_adjoint {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G] (B : E →L[ℝ] F →L[ℝ] G) :
-    ∃ B' : E →L[ℝ] G →L[ℝ] F, ∀ e x y, ⟪B e x, y⟫_ℝ = ⟪x, B' e y⟫_ℝ := by
-  refine ⟨LinearMap.mkContinuous₂ (LinearMap.mk₂ ℝ (fun e y ↦ (B e).adjoint y)
-    (fun e e' y ↦ by simp) (fun c e y ↦ by simp) (fun e y y' ↦ map_add _ y y')
-    fun c e y ↦ map_smul _ c y) ‖B‖ fun e y ↦ ?_, fun e x y ↦ ?_⟩
-  · refine ((B e).adjoint.le_opNorm y).trans ?_
-    rw [LinearIsometryEquiv.norm_map]
-    gcongr
-    exact B.le_opNorm e
-  · exact ((B e).adjoint_inner_right x y).symm
-
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -88,55 +73,16 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace 
 
 namespace SimpleProcess
 
-/-- If a path of `X` has no jumps, neither has the path of the elementary integral `V ●[B] X`. -/
-theorem hasNoJumps_integral [OrderClosedTopology ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G} (V : SimpleProcess E 𝓕)
-    {X : ι → Ω → F} {ω : Ω} (hX : HasNoJumps (X · ω)) : HasNoJumps ((V ●[B] X) · ω) where
-  continuous := V.continuous_integral hX.continuous
-  eq_of_covBy s t hst := by
-    have h (a : ι) : X (min a t) ω = X (min a s) ω := by
-      rcases le_or_gt t a with ha | ha
-      · rw [min_eq_right ha, min_eq_right (hst.le.trans ha), hX.eq_of_covBy hst]
-      · rw [min_eq_left ha.le, min_eq_left (hst.le_of_lt ha)]
-    simp only [integral_apply, h]
-
-variable [OrderTopology ι] [SigmaFiniteFiltration P 𝓕]
-
 /-- The elementary integral against a square-integrable martingale without jumps is in the space
 `ℳ²_c(G)` of the square-integrable martingales without jumps. -/
-theorem integralL2ₗ_mem_continuousSquareIntegrable [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+theorem integralL2ₗ_mem_continuousSquareIntegrable [OrderClosedTopology ι]
+    [SigmaFiniteFiltration P 𝓕] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} (V : SimpleProcess E 𝓕)
     (hX : IsSquareIntegrable X 𝓕 P) (hXj : ∀ᵐ ω ∂P, HasNoJumps (X · ω)) :
     integralL2ₗ B hX V ∈ continuousSquareIntegrable G P 𝓕 := by
   rw [integralL2ₗ_apply, mk_mem_continuousSquareIntegrable]
   filter_upwards [hXj] with ω hω using V.hasNoJumps_integral hω
-
-variable [SecondCountableTopology ι]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
-  {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F}
-
-/-- **The adjoint of the elementary integral in `ℳ²`.** If `⟪B e x, y⟫ = ⟪x, B' e y⟫` for all `e`,
-`x` and `y`, then `⟪V ●[B] X, Y⟫ = ⟪X, V ●[B'] Y⟫` for the inner products of `ℳ²(G)` and `ℳ²(F)`. -/
-theorem inner_integralL2ₗ {B' : E →L[ℝ] G →L[ℝ] F} (h : ∀ e x y, ⟪B e x, y⟫_ℝ = ⟪x, B' e y⟫_ℝ)
-    {Y : ι → Ω → G} (V : SimpleProcess E 𝓕) (hX : IsSquareIntegrable X 𝓕 P)
-    (hY : IsSquareIntegrable Y 𝓕 P) :
-    ⟪integralL2ₗ B hX V, SquareIntegrable.mk Y hY.isAESquareIntegrable⟫_ℝ =
-      ⟪SquareIntegrable.mk X hX.isAESquareIntegrable, integralL2ₗ B' hY V⟫_ℝ := by
-  refine tendsto_nhds_unique (SquareIntegrable.tendsto_integral_inner _ _)
-    ((SquareIntegrable.tendsto_integral_inner _ _).congr fun t ↦ ?_)
-  have hV := V.integral_bilin_integral_eq (C := innerSL ℝ) (C' := innerSL ℝ) hX.martingale
-    hY.martingale (by simpa only [innerSL_real_apply_apply] using h) (hX.memLp_two t)
-    (hY.memLp_two t)
-  simp only [innerSL_real_apply_apply] at hV
-  refine Eq.trans (integral_congr_ae ?_) (hV.symm.trans (integral_congr_ae ?_))
-  · filter_upwards [(SquareIntegrable.coeFn_mk X hX.isAESquareIntegrable).ae_eq_eval t,
-      (coeFn_integralL2ₗ (B := B') hY V).ae_eq_eval t] with ω h₁ h₂
-    rw [h₁, h₂]
-  · filter_upwards [(SquareIntegrable.coeFn_mk Y hY.isAESquareIntegrable).ae_eq_eval t,
-      (coeFn_integralL2ₗ (B := B) hX V).ae_eq_eval t] with ω h₁ h₂
-    rw [h₁, h₂]
 
 end SimpleProcess
 
@@ -148,23 +94,29 @@ variable [OrderTopology ι] [SecondCountableTopology ι]
 /-- **The elementary integral against a purely discontinuous martingale is purely
 discontinuous.** -/
 theorem SimpleProcess.isPurelyDiscontinuous_integral [SigmaFiniteFiltration P 𝓕]
-    (V : SimpleProcess E 𝓕) (hX : IsSquareIntegrable X 𝓕 P) (hXd : IsPurelyDiscontinuous X 𝓕 P) :
+    (V : SimpleProcess E 𝓕) (hXd : IsPurelyDiscontinuous X 𝓕 P) :
     IsPurelyDiscontinuous (V ●[B] X) 𝓕 P := by
-  obtain ⟨B', hB'⟩ := exists_bilin_adjoint B
+  -- Replace `X` by a square-integrable martingale.
+  obtain ⟨X', hX, h⟩ := isAESquareIntegrable_def.1 hXd.isAESquareIntegrable
+  replace hXd := hXd.congr h
+  refine IsPurelyDiscontinuous.congr (X := V ●[B] X') ?_
+    (h.symm.mono fun ω hω t ↦ V.integral_apply_congr fun s _ ↦ hω s)
   rw [← (V.isSquareIntegrable_integral hX).isAESquareIntegrable
     |>.mk_mem_orthogonal_continuousSquareIntegrable, ← SimpleProcess.integralL2ₗ_apply hX V,
     Submodule.mem_orthogonal']
   intro Y hY
   rw [← Y.mk_coeFn Y.isSquareIntegrable.isAESquareIntegrable,
-    V.inner_integralL2ₗ hB' hX Y.isSquareIntegrable]
+    V.inner_integralL2ₗ (B' := .adjointRealCLM ∘L B) (fun e x y ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjointRealCLM_apply,
+        ContinuousLinearMap.adjoint_inner_right]) hX Y.isSquareIntegrable]
   exact Submodule.inner_left_of_mem_orthogonal
     (V.integralL2ₗ_mem_continuousSquareIntegrable Y.isSquareIntegrable
       (mem_continuousSquareIntegrable.1 hY))
     (hX.isAESquareIntegrable.mk_mem_orthogonal_continuousSquareIntegrable.2 hXd)
 
-namespace IsSquareIntegrable
+namespace IsAESquareIntegrable
 
-variable [IsFiniteMeasure P] [𝓕.IsComplete P] (hX : IsSquareIntegrable X 𝓕 P)
+variable [IsFiniteMeasure P] [𝓕.IsComplete P] (hX : IsAESquareIntegrable X 𝓕 P)
 
 include hX
 
@@ -173,8 +125,8 @@ include hX
 theorem continuousPart_integral (V : SimpleProcess E 𝓕) :
     continuousPart (V ●[B] X) 𝓕 P ≡ᵐ[P] (V ●[B] continuousPart X 𝓕 P) := by
   have hXc := isSquareIntegrable_continuousPart X 𝓕 P
-  refine ((V.isPurelyDiscontinuous_integral (B := B) hX.discontinuousPart
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart).indist_continuousPart
+  refine ((V.isPurelyDiscontinuous_integral (B := B)
+    hX.isPurelyDiscontinuous_discontinuousPart).indist_continuousPart
     (V.isSquareIntegrable_integral hXc).isAESquareIntegrable ?_ ?_).symm
   · filter_upwards [ae_hasNoJumps_continuousPart X 𝓕 P] with ω hω using V.hasNoJumps_integral hω
   · rw [← SimpleProcess.integral_add_right, continuousPart_add_discontinuousPart]
@@ -189,54 +141,55 @@ theorem discontinuousPart_integral (V : SimpleProcess E 𝓕) :
 
 /-! ### The second moments of the increments of the two parts -/
 
-omit [IsFiniteMeasure P] [𝓕.IsComplete P] in
-/-- The squared norm in `ℳ²(F)` of the elementary integral of the indicator of `(s, t] × A` is the
-second moment over `A` of the increment over `(s, t]`. -/
-private theorem eNorm_integralL2ₗ_indicator_IocProd_sq [SigmaFiniteFiltration P 𝓕] {s t : ι}
-    (hst : s ≤ t) {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) :
-    ‖SimpleProcess.integralL2ₗ (ContinuousLinearMap.lsmul ℝ ℝ) hX
-        ((ElementaryPredictableSet.IocProd s t hA).indicator 1)‖ₑ ^ 2 =
+/-- **The second moments of the increments of the two parts add up**: for `s ≤ t` and `A` known at
+time `s`, `E[1_A ‖Xᶜ t - Xᶜ s‖²] + E[1_A ‖Xᵈ t - Xᵈ s‖²] = E[1_A ‖X t - X s‖²]`. -/
+theorem setLIntegral_eNorm_continuousPart_sub_sq_add_discontinuousPart {s t : ι} (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) :
+    ∫⁻ ω in A, ‖continuousPart X 𝓕 P t ω - continuousPart X 𝓕 P s ω‖ₑ ^ 2 ∂P +
+        ∫⁻ ω in A, ‖TauCeti.discontinuousPart X 𝓕 P t ω -
+          TauCeti.discontinuousPart X 𝓕 P s ω‖ₑ ^ 2 ∂P =
       ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
-  classical
+  -- Replace `X` by a square-integrable martingale `Y`.
+  obtain ⟨Y, hY, h⟩ := isAESquareIntegrable_def.1 hX
+  have hcongr {Z Z' : ι → Ω → F} (hZ : Z ≡ᵐ[P] Z') :
+      ∫⁻ ω in A, ‖Z t ω - Z s ω‖ₑ ^ 2 ∂P = ∫⁻ ω in A, ‖Z' t ω - Z' s ω‖ₑ ^ 2 ∂P :=
+    lintegral_congr_ae (ae_restrict_of_ae (hZ.mono fun ω hω ↦ by simp only [hω]))
+  rw [continuousPart_congr h, hcongr (discontinuousPart_congr h), hcongr h]
+  -- The second moments are the squared norms in `ℳ²(F)` of the integrals of `1_{(s, t] × A}`, and
+  -- the integrals against the two parts are orthogonal.
+  have hYc := isSquareIntegrable_continuousPart Y 𝓕 P
+  have hnorm {Z : ι → Ω → F} (hZ : IsSquareIntegrable Z 𝓕 P) :
+      ∫⁻ ω in A, ‖Z t ω - Z s ω‖ₑ ^ 2 ∂P =
+        ‖SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hZ
+          ((ElementaryPredictableSet.IocProd s t hA).indicator (1 : ℝ))‖ₑ ^ 2 := by
+    simp [SimpleProcess.eNorm_integralL2ₗ_indicator_IocProd_sq hZ (1 : ℝ) hst hA]
+  rw [hnorm hYc, hnorm hY.discontinuousPart, hnorm hY]
   set V : SimpleProcess ℝ 𝓕 := (ElementaryPredictableSet.IocProd s t hA).indicator 1
-  have hV (r : ι) : (V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) r =
-      A.indicator fun ω ↦ X (min t r) ω - X (min s r) ω := by
-    ext ω
-    simp [V, ElementaryPredictableSet.integral_indicator_apply, ElementaryPredictableSet.I_IocProd,
-      ElementaryPredictableSet.set_IocProd, hst]
-  -- The elementary integral is constant after `t`, so the supremum of its norms is attained at `t`.
-  have hsup : ⨆ r, eLpNorm ((V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) r) 2 P =
-      eLpNorm ((V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) t) 2 P := by
-    refine le_antisymm (iSup_le fun r ↦ ?_)
-      (le_iSup (fun r ↦ eLpNorm ((V ●[ContinuousLinearMap.lsmul ℝ ℝ] X) r) 2 P) t)
-    refine ((V.martingale_integral hX.martingale).eLpNorm_monotone one_le_two
-      (le_max_left r t)).trans_eq ?_
-    simp [hV, hst, hst.trans (le_max_right r t)]
-  rw [SimpleProcess.integralL2ₗ_apply, SquareIntegrable.eNorm_mk, hsup, hV,
-    eLpNorm_indicator_eq_eLpNorm_restrict (𝓕.le s A hA).nullMeasurableSet, min_self,
-    min_eq_left hst]
-  exact eLpNorm_two_sq_eq_lintegral
-    ((hX.memLp_two t).sub (hX.memLp_two s)).aestronglyMeasurable.restrict
+  have hadd : SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hY V =
+      SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hYc V +
+        SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hY.discontinuousPart V := by
+    simp only [SimpleProcess.integralL2ₗ_apply, SquareIntegrable.mk_add_mk,
+      ← SimpleProcess.integral_add_right, continuousPart_add_discontinuousPart]
+  have hd : SimpleProcess.integralL2ₗ (.lsmul ℝ ℝ) hY.discontinuousPart V ∈
+      (continuousSquareIntegrable F P 𝓕)ᗮ := by
+    rw [SimpleProcess.integralL2ₗ_apply,
+      IsAESquareIntegrable.mk_mem_orthogonal_continuousSquareIntegrable]
+    exact V.isPurelyDiscontinuous_integral
+      hY.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart
+  have hinner := Submodule.inner_right_of_mem_orthogonal
+    (V.integralL2ₗ_mem_continuousSquareIntegrable (B := .lsmul ℝ ℝ) hYc
+      (ae_hasNoJumps_continuousPart Y 𝓕 P)) hd
+  simp only [hadd, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity), norm_add_sq_real, hinner, mul_zero,
+    add_zero]
 
 /-- **The increments of the continuous part have smaller second moments**: for `s ≤ t` and `A` known
 at time `s`, `E[1_A ‖Xᶜ t - Xᶜ s‖²] ≤ E[1_A ‖X t - X s‖²]`. -/
 theorem setLIntegral_eNorm_continuousPart_sub_sq_le {s t : ι} (hst : s ≤ t) {A : Set Ω}
     (hA : MeasurableSet[𝓕 s] A) :
     ∫⁻ ω in A, ‖continuousPart X 𝓕 P t ω - continuousPart X 𝓕 P s ω‖ₑ ^ 2 ∂P ≤
-      ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
-  have hXc := isSquareIntegrable_continuousPart X 𝓕 P
-  rw [← hXc.eNorm_integralL2ₗ_indicator_IocProd_sq hst hA,
-    ← hX.eNorm_integralL2ₗ_indicator_IocProd_sq hst hA]
-  set V : SimpleProcess ℝ 𝓕 := (ElementaryPredictableSet.IocProd s t hA).indicator 1
-  have h : SimpleProcess.integralL2ₗ (ContinuousLinearMap.lsmul ℝ ℝ) hXc V =
-      (continuousSquareIntegrable F P 𝓕).starProjection
-        (SimpleProcess.integralL2ₗ (ContinuousLinearMap.lsmul ℝ ℝ) hX V) := by
-    rw [SimpleProcess.integralL2ₗ_apply, SimpleProcess.integralL2ₗ_apply,
-      ← IsAESquareIntegrable.mk_continuousPart]
-    exact SquareIntegrable.mk_eq_mk.2 (hX.continuousPart_integral V).symm
-  rw [h, ← ofReal_norm, ← ofReal_norm]
-  gcongr
-  exact Submodule.norm_starProjection_apply_le _ _
+      ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P :=
+  le_self_add.trans_eq (hX.setLIntegral_eNorm_continuousPart_sub_sq_add_discontinuousPart hst hA)
 
 /-- **The increments of the purely discontinuous part have smaller second moments**: for `s ≤ t` and
 `A` known at time `s`, `E[1_A ‖Xᵈ t - Xᵈ s‖²] ≤ E[1_A ‖X t - X s‖²]`. -/
@@ -244,22 +197,10 @@ theorem setLIntegral_eNorm_discontinuousPart_sub_sq_le {s t : ι} (hst : s ≤ t
     (hA : MeasurableSet[𝓕 s] A) :
     ∫⁻ ω in A, ‖TauCeti.discontinuousPart X 𝓕 P t ω -
         TauCeti.discontinuousPart X 𝓕 P s ω‖ₑ ^ 2 ∂P ≤
-      ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
-  have hXd := hX.discontinuousPart
-  rw [← hXd.eNorm_integralL2ₗ_indicator_IocProd_sq hst hA,
-    ← hX.eNorm_integralL2ₗ_indicator_IocProd_sq hst hA]
-  set V : SimpleProcess ℝ 𝓕 := (ElementaryPredictableSet.IocProd s t hA).indicator 1
-  have h : SimpleProcess.integralL2ₗ (ContinuousLinearMap.lsmul ℝ ℝ) hXd V =
-      (continuousSquareIntegrable F P 𝓕)ᗮ.starProjection
-        (SimpleProcess.integralL2ₗ (ContinuousLinearMap.lsmul ℝ ℝ) hX V) := by
-    rw [Submodule.starProjection_orthogonal_val, SimpleProcess.integralL2ₗ_apply,
-      SimpleProcess.integralL2ₗ_apply, ← IsAESquareIntegrable.mk_discontinuousPart]
-    exact SquareIntegrable.mk_eq_mk.2 (hX.discontinuousPart_integral V).symm
-  rw [h, ← ofReal_norm, ← ofReal_norm]
-  gcongr
-  exact Submodule.norm_starProjection_apply_le _ _
+      ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P :=
+  le_add_self.trans_eq (hX.setLIntegral_eNorm_continuousPart_sub_sq_add_discontinuousPart hst hA)
 
-end IsSquareIntegrable
+end IsAESquareIntegrable
 
 /-! ### The isometric stochastic integral -/
 
@@ -297,7 +238,7 @@ theorem isPurelyDiscontinuous_stochasticIntegralL2 (hX : IsSquareIntegrable X �
     fun W ↦ ?_
   rw [stochasticIntegralL2_toL2Predictable hX hν, SimpleProcess.integralL2ₗ_apply,
     IsAESquareIntegrable.mk_mem_orthogonal_continuousSquareIntegrable]
-  exact W.isPurelyDiscontinuous_integral hX hXd
+  exact W.isPurelyDiscontinuous_integral hXd
 
 namespace IsSquareIntegrable
 
@@ -313,12 +254,13 @@ theorem stochasticIntegralL2_eq_continuousPart_add_discontinuousPart :
     stochasticIntegralL2 B hX ν =
       stochasticIntegralL2 B (isSquareIntegrable_continuousPart X 𝓕 P) ν +
         stochasticIntegralL2 B hX.discontinuousPart ν := by
+  have hX' := hX.isAESquareIntegrable
   refine stochasticIntegralL2_unique hX _ fun V ↦ ?_
   rw [FunLike.coe_add, Pi.add_apply, stochasticIntegralL2_toL2Predictable _
-      fun u v huv A hA ↦ (hX.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans
+      fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans
         (hν u v huv A hA),
     stochasticIntegralL2_toL2Predictable _
-      fun u v huv A hA ↦ (hX.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans
+      fun u v huv A hA ↦ (hX'.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans
         (hν u v huv A hA)]
   simp only [SimpleProcess.integralL2ₗ_apply, SquareIntegrable.mk_add_mk,
     ← SimpleProcess.integral_add_right, continuousPart_add_discontinuousPart]
@@ -328,13 +270,14 @@ theorem stochasticIntegralL2_eq_continuousPart_add_discontinuousPart :
 theorem continuousPart_stochasticIntegralL2 (V : L2Predictable E 𝓕 ν) :
     continuousPart (stochasticIntegralL2 B hX ν V) 𝓕 P ≡ᵐ[P]
       stochasticIntegralL2 B (isSquareIntegrable_continuousPart X 𝓕 P) ν V := by
+  have hX' := hX.isAESquareIntegrable
   refine ((isPurelyDiscontinuous_stochasticIntegralL2 (B := B) hX.discontinuousPart
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart (fun u v huv A hA ↦
-      (hX.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans (hν u v huv A hA))
+    hX'.isPurelyDiscontinuous_discontinuousPart (fun u v huv A hA ↦
+      (hX'.setLIntegral_eNorm_discontinuousPart_sub_sq_le huv hA).trans (hν u v huv A hA))
     V).indist_continuousPart (SquareIntegrable.isSquareIntegrable _).isAESquareIntegrable
     (mem_continuousSquareIntegrable.1 (stochasticIntegralL2_mem_continuousSquareIntegrable _
       (ae_hasNoJumps_continuousPart X 𝓕 P) (fun u v huv A hA ↦
-        (hX.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans (hν u v huv A hA)) V))
+        (hX'.setLIntegral_eNorm_continuousPart_sub_sq_le huv hA).trans (hν u v huv A hA)) V))
     ?_).symm
   rw [hX.stochasticIntegralL2_eq_continuousPart_add_discontinuousPart hν]
   exact SquareIntegrable.coeFn_add _ _

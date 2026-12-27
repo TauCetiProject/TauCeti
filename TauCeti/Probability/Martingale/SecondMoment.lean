@@ -40,6 +40,9 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_bilin_sub_sub`,
   `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`: the product of two increments, given the
   past and integrated against a bounded weight known at time `i`.
+* `MeasureTheory.Martingale.integral_trilin_sub_eq_sub_sub`: in the integral of the product of a
+  bounded weight known at time `i`, of `X j - X i` and of a later value `Y k`, this value can be
+  replaced by the increment `Y j - Y i`.
 * `MeasureTheory.Martingale.condExp_inner`: `E[⟪X i, X j⟫ | ℱ i] = ‖X i‖²`.
 * `MeasureTheory.Martingale.condExp_norm_sub_sq`,
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
@@ -150,6 +153,57 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
     hX.condExp_bilin_sub_sub hY B hij hXj hYj, condExp_sub hjj hii (ℱ i)] with ω h₁ h₂ h₃ h₄
   rw [hii'] at h₄
   exact h₁.trans ((congrArg (g ω • ·) (h₃.trans h₄.symm)).trans h₂.symm)
+
+omit [CompleteSpace G] in
+/-- **Only the increment of `Y` over the same interval contributes.** Let `X` and `Y` be martingales
+in `L^p` at time `j` and in `L^q` at time `k`, for Hölder conjugate exponents `p` and `q`, let
+`i ≤ j ≤ k` and let `v` be a bounded weight known at time `i`. For a continuous trilinear map `T`,
+`∫ T v (X j - X i) (Y k) = ∫ T v (X j - X i) (Y j - Y i)`. -/
+theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {k : ι}
+    (hX : Martingale X ℱ μ) (hY : Martingale Y ℱ μ) (T : H →L[ℝ] E →L[ℝ] F →L[ℝ] G) (hij : i ≤ j)
+    (hjk : j ≤ k) (hXj : MemLp (X j) p μ) (hYk : MemLp (Y k) q μ) {v : Ω → H}
+    (hv : AEStronglyMeasurable[ℱ i] v μ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ C) :
+    ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω) ∂μ =
+      ∫ ω, T (v ω) (X j ω - X i ω) (Y j ω - Y i ω) ∂μ := by
+  by_cases hσj : SigmaFinite (μ.trim (ℱ.le j))
+  swap
+  · -- Then `X j` and `X i` vanish almost everywhere.
+    have hσi : ¬ SigmaFinite (μ.trim (ℱ.le i)) := fun _ ↦
+      hσj (sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono hij))
+    refine integral_congr_ae ?_
+    filter_upwards [hX.ae_eq_zero_of_not_sigmaFinite hσj, hX.ae_eq_zero_of_not_sigmaFinite hσi]
+      with ω h₁ h₂
+    simp [h₁, h₂]
+  have hq := ENNReal.HolderConjugate.one_le q p
+  have hYj := hY.memLp_of_le hjk hq hYk
+  have hYi := hY.memLp_of_le hij hq hYj
+  have hΔ : MemLp (fun ω ↦ T (v ω) (X j ω - X i ω)) p μ :=
+    T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC)
+      (hXj.sub (hX.memLp_of_le hij (ENNReal.HolderConjugate.one_le p q) hXj))
+  have hint {Z : Ω → F} (hZ : MemLp Z q μ) :
+      Integrable (fun ω ↦ T (v ω) (X j ω - X i ω) (Z ω)) μ :=
+    memLp_one_iff_integrable.1 ((ContinuousLinearMap.id ℝ (F →L[ℝ] G)).memLp_of_bilin 1 hΔ hZ)
+  -- `∫ T v (X j - X i) (Y k - Y j) = 0`: the first factors are known at time `j`.
+  have h₁ : ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω - Y j ω) ∂μ = 0 :=
+    hY.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] G)) hjk
+      (T.continuous₂.comp_aestronglyMeasurable ((hv.mono (ℱ.mono hij)).prodMk
+        ((hX.stronglyMeasurable j).sub
+          ((hX.stronglyMeasurable i).mono (ℱ.mono hij))).aestronglyMeasurable))
+  -- `∫ T v (X j - X i) (Y i) = 0`: the weight and `Y i` are known at time `i`.
+  have h₂ : ∫ ω, T (v ω) (X j ω - X i ω) (Y i ω) ∂μ = 0 := by
+    by_cases hσi : SigmaFinite (μ.trim (ℱ.le i))
+    · let T' : H →L[ℝ] F →L[ℝ] E →L[ℝ] G :=
+        (ContinuousLinearMap.flipₗᵢ ℝ E F G).toContinuousLinearEquiv.toContinuousLinearMap ∘L T
+      exact hX.integral_bilin_sub_eq_zero (.id ℝ (E →L[ℝ] G)) hij
+        (T'.continuous₂.comp_aestronglyMeasurable
+          (hv.prodMk (hY.stronglyMeasurable i).aestronglyMeasurable))
+    · refine integral_eq_zero_of_ae ?_
+      filter_upwards [hY.ae_eq_zero_of_not_sigmaFinite hσi] with ω h
+      simp [h]
+  have h₃ := integral_sub (hint hYk) (hint hYj)
+  have h₄ := integral_sub (hint hYj) (hint hYi)
+  simp only [← map_sub] at h₃ h₄
+  rw [h₄, h₂, sub_zero, ← sub_eq_zero, ← h₃, h₁]
 
 end Bilinear
 
