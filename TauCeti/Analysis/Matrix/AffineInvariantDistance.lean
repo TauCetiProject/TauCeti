@@ -164,7 +164,7 @@ theorem riemDist_sq_eq_sum_roots {A B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB
 
 /-- From a matrix `A` that is not positive definite, the distance is the junk value `0`, since
 the inverse square root of `A` is `0`. -/
-theorem riemDist_of_not_posDef {A : Matrix n n 𝕜} (hA : ¬A.PosDef) (B : Matrix n n 𝕜) :
+theorem riemDist_eq_zero_of_not_posDef {A : Matrix n n 𝕜} (hA : ¬A.PosDef) (B : Matrix n n 𝕜) :
     riemDist A B = 0 := by
   rw [riemDist_def, inv_sqrt_eq_zero_of_not_posDef hA, Matrix.mul_zero, cfc_apply_zero,
     Real.log_zero, map_zero, norm_zero]
@@ -617,7 +617,7 @@ theorem riemDist_triangle {A B C : Matrix n n 𝕜} (hB : B.PosDef) (hC : C.PosD
     riemDist A C ≤ riemDist A B + riemDist B C := by
   by_cases hA : A.PosDef
   swap
-  · rw [riemDist_of_not_posDef hA]
+  · rw [riemDist_eq_zero_of_not_posDef hA]
     exact add_nonneg (riemDist_nonneg _ _) (riemDist_nonneg _ _)
   -- Congruence by `T = A^(-1/2)` moves `A` to `1`; then use the exponential metric increasing
   -- property for `δ(B, C)` and the triangle inequality for the Frobenius norm.
