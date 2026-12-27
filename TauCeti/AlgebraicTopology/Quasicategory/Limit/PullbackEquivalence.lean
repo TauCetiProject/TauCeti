@@ -22,12 +22,13 @@ over the edge `x ⟶ z` to its source is a trivial fibration because the inclusi
 
 Consequently a cone over `q` is a limit cone exactly when its leg at `x` is an equivalence
 (`SSet.slice.isLimit_iff_isEquivalence_edge_of_isEquivalence`), and such a limit cone exists
-(`SSet.slice.exists_isLimit_horn₂₂_of_isEquivalence`). For squares: a square whose edge from
-`(0, 1)` to `(1, 1)` is an equivalence is a pullback square exactly when the opposite edge, from
-`(0, 0)` to `(1, 0)`, is an equivalence (`SSet.square.isPullbackSquare_iff_isEquivalence`), and
-every cospan whose edge from `1` to `2` is an equivalence is the cospan of a pullback square
-(`SSet.exists_isPullbackSquare_of_isEquivalence`). In other words, pullbacks along equivalences
-exist and are equivalences.
+(`SSet.slice.exists_isLimit_horn₂₂_of_isEquivalence`). For squares: every cospan whose edge from
+`1` to `2` is an equivalence is the cospan of a pullback square
+(`SSet.exists_isPullbackSquare_of_isEquivalence`). In such a square the opposite edge, from
+`(0, 0)` to `(1, 0)`, is an equivalence too, by
+`SSet.square.isPullbackSquare_iff_isEquivalence_edgeFst` in
+`TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare`. In other words, pullbacks along
+equivalences exist and are equivalences.
 
 ## References
 
@@ -97,21 +98,6 @@ theorem exists_isLimit_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) �
     ((isLimit_iff _).1 hd))⟩
 
 end slice
-
-namespace square
-
-/-- **Pullback squares along an equivalence.** A square whose edge from `(0, 1)` to `(1, 1)` is an
-equivalence is a pullback square exactly when its edge from `(0, 0)` to `(1, 0)` is an
-equivalence. -/
-theorem isPullbackSquare_iff_isEquivalence (σ : Δ[1] ⊗ Δ[1] ⟶ C)
-    (hσ : (edgeFst σ 1).IsEquivalence) :
-    IsPullbackSquare σ ↔ (edgeFst σ 0).IsEquivalence := by
-  have hq : (Edge.mk' (yonedaEquiv (horn₂₂.ι₁₂ ≫ cospan σ))).IsEquivalence :=
-    (Edge.isEquivalence_iff_of_edge_eq (by simp [edgeFst_edge])).2 hσ
-  rw [isPullbackSquare_iff, slice.isLimit_iff_isEquivalence_edge_of_isEquivalence _ hq,
-    Edge.isEquivalence_iff_of_edge_eq (edge_cone_horn_const_zero σ)]
-
-end square
 
 /-- **Pullbacks along an equivalence exist.** Every cospan `q : x ⟶ z ⟵ y` whose edge `y ⟶ z` is an
 equivalence is the cospan of a pullback square. -/

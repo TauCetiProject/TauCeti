@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Localization
 
 Let `E` be an exact structure with enough injectives. The homotopy category `K⁺(Inj E)` of bounded
 below complexes of `E`-injective objects is equivalent to the bounded below derived category
-`D⁺(E)`, as a triangulated category (Bühler, Example 10.23; Keller).
+`D⁺(E)`, as a triangulated category (Bühler, Example 10.24; Keller).
 
 The proof combines two facts with the general description of a Verdier quotient by a right
 orthogonal class, `CategoryTheory.ObjectProperty.isEquivalence_ι_comp_of_le_rightOrthogonal`:
@@ -44,7 +44,7 @@ orthogonal class, `CategoryTheory.ObjectProperty.isEquivalence_ι_comp_of_le_rig
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Theorem 10.22 and Example 10.23.
+  <https://arxiv.org/abs/0811.1480v2>, Theorem 10.22 and Example 10.24.
 * Bernhard Keller, *Chain complexes and stable categories*, Manuscripta Math. **67** (1990),
   379--417, Section 4.1.
 -/
@@ -171,7 +171,7 @@ theorem exists_acyclicPlus_trW_injectivePlus (X : HomotopyCategory.Plus C) :
     (E.acyclicPlus_trW_iff _).2 (E.homotopyAcyclic_trW_quotient_map α hα)⟩
 
 include hE in
-/-- **`K⁺(Inj E) ≃ D⁺(E)`** (Bühler, Example 10.23): for an exact structure with enough injectives,
+/-- **`K⁺(Inj E) ≃ D⁺(E)`** (Bühler, Example 10.24): for an exact structure with enough injectives,
 the Verdier quotient functor restricts to an equivalence from the bounded below complexes of
 injectives to the bounded below derived category. -/
 theorem isEquivalence_injectivePlus_ι_comp_Q :
