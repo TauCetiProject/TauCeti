@@ -206,19 +206,19 @@ theorem apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero (hd : gaugeCovariant
     (f := fun y ↦ ξ.val y 0) (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
     (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) t
 
-/-- **The value of a parallel section is fixed by the holonomy**: for a parallel section `ξ` of
-the adjoint bundle, any path `γ` and any point `p`, `Ad(hol_p(γ)) ξ(p) = ξ(p)`. Transport around
-a loop takes `p` to `p · hol_p(γ)`, where `ξ` takes the value `Ad(hol_p(γ)⁻¹) ξ(p)`. Away from loops
-the holonomy is trivial. -/
+omit [PrincipalBundle G P] in
+/-- **The value of a parallel section is fixed by the holonomy.** For any right action, if the
+lift endpoint is a translate of `p`, equivariance gives `Ad(hol_p(γ)⁻¹) ξ(p) = ξ(p)` for the chosen
+translating element. Otherwise holonomy defaults to the identity. -/
 theorem adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
     (hξ : IsAdTensorialForm ξ) (hd : gaugeCovariantDeriv β A ξ = 0)
     {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P} :
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)
       (ξ.val p 0 : GroupLieAlgebra IG G) = ξ.val p 0 := by
-  by_cases hts : γ t = γ s
-  case neg => rw [holonomy_eq_one_of_ne hts, Lie.adjointContinuousLinearMap_one]; rfl
+  by_cases ht : ∃ g : G, horizontalLift A γ s p t = op g • p
+  case neg => rw [holonomy_eq_one_of_not_exists ht, Lie.adjointContinuousLinearMap_one]; rfl
   have h := apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd γ s p t
-  rw [horizontalLift_eq_op_holonomy_smul hts, hξ.apply_op_smul_zero] at h
+  rw [horizontalLift_eq_op_holonomy_smul_of_exists ht, hξ.apply_op_smul_zero] at h
   conv_lhs => rw [← h]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
 

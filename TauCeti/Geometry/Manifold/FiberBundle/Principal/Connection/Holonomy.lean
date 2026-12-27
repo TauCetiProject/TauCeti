@@ -137,9 +137,10 @@ point `p` of the total space, is a chosen element `g` of `G` with `τ(p) = p · 
 the parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from
 `s` to `t` (`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul_of_exists`). If there
 is no such `g`, the value is `1` (`TauCeti.PrincipalBundle.holonomy_eq_one_of_not_exists`).
-For a principal bundle the action is free, so such a `g` is unique when it exists
-(`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`). It exists whenever `γ t = γ s`
-(`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul`). -/
+For a free action such a `g` is unique when it exists
+(`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`). For a fibrewise transitive action
+it exists whenever `γ t = γ s` (`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul`).
+Both conditions hold for principal bundles. -/
 def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B) (s t : ℝ)
     (p : ManifoldTotalSpace G P) : G :=
   if h : ∃ g : G, horizontalLift A γ s p t = op g • p then h.choose else 1
@@ -161,19 +162,6 @@ theorem holonomy_eq_one_of_not_exists
     (h : ¬ ∃ g : G, horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = 1 := by
   rw [holonomy, dite_eq_right h]
 
-/-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
-This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
-theorem holonomy_eq_of_horizontalLift_eq [PrincipalBundle G P] {g : G}
-    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g :=
-  op_smul_eq_op_smul_iff.1 ((horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, h⟩).symm.trans h)
-
-/-- On a principal bundle the holonomy from a time to itself is trivial, even for fallback lifts. -/
-@[simp]
-theorem holonomy_self [PrincipalBundle G P]
-    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (γ : ℝ → B) (s : ℝ) (p : ManifoldTotalSpace G P) : holonomy A γ s s p = 1 :=
-  holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_self, op_one, one_smul])
-
 /-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
 `hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
 the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. For a connection form
@@ -194,17 +182,35 @@ theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG
       γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
   Iff.rfl
 
-variable [PrincipalBundle G P] {u : ℝ}
+section Free
 
-/-- On a principal bundle holonomy is trivial if the start lies outside the initial fibre. -/
+variable [IsCancelSMul Gᵐᵒᵖ (ManifoldTotalSpace G P)]
+
+/-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
+This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
+theorem holonomy_eq_of_horizontalLift_eq {g : G}
+    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g :=
+  op_injective <| IsCancelSMul.right_cancel _ _ p
+    ((horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, h⟩).symm.trans h)
+
+/-- For a free action the holonomy from a time to itself is trivial, even for fallback lifts. -/
 @[simp]
-theorem holonomy_eq_one_of_proj_ne (hp : proj G P p ≠ γ s) : holonomy A γ s t p = 1 :=
+theorem holonomy_self
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (γ : ℝ → B) (s : ℝ) (p : ManifoldTotalSpace G P) : holonomy A γ s s p = 1 :=
+  holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_self, op_one, one_smul])
+
+/-- For a free action holonomy is trivial if the start lies outside the initial fibre. -/
+@[simp]
+theorem holonomy_eq_one_of_proj_ne
+    (hp : proj G P p ≠ γ s) : holonomy A γ s t p = 1 :=
   holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne A γ s p hp, op_one, one_smul])
 
-/-- On a principal bundle holonomy is trivial away from loops. A projecting lift changes fibres,
+/-- For a free action holonomy is trivial away from loops. A projecting lift changes fibres,
 while the constant fallback always gives the identity. -/
 @[simp]
-theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
+theorem holonomy_eq_one_of_ne
+    (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
   rcases proj_horizontalLift_or_eq_const A γ s p with h | h
   · apply holonomy_eq_one_of_not_exists
     rintro ⟨g, hg⟩
@@ -212,18 +218,24 @@ theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 :=
     rw [← h t, hg, ManifoldTotalSpace.proj_smul, ← h s, horizontalLift_self]
   · exact holonomy_eq_of_horizontalLift_eq (by rw [h, op_one, one_smul])
 
+end Free
+
 /-- **Transport around a loop is right multiplication by the holonomy.** The identity holds
-on a principal bundle for arbitrary forms and paths, including the constant fallback. -/
-theorem horizontalLift_eq_op_holonomy_smul (hts : γ t = γ s) :
+for fibrewise transitive actions and arbitrary forms and paths, including the constant fallback. -/
+theorem horizontalLift_eq_op_holonomy_smul [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
+    (hts : γ t = γ s) :
     horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
   obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_horizontalLift_eq_of_eq A γ s p hts).symm
   exact horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, hg.symm⟩
 
-/-- **Characterization of holonomy.** On a principal bundle, if `γ t = γ s`, the holonomy is the
-unique `g` such that transport along `γ` from `s` to `t` takes `p` to `p · g`. -/
-theorem holonomy_eq_iff (hts : γ t = γ s) {g : G} :
-    holonomy A γ s t p = g ↔ horizontalLift A γ s p t = op g • p := by
-  rw [horizontalLift_eq_op_holonomy_smul hts, op_smul_eq_op_smul_iff]
+/-- **Characterization of holonomy.** For a free, fibrewise transitive action, if `γ t = γ s`, the
+holonomy is the unique `g` such that transport along `γ` from `s` to `t` takes `p` to `p · g`. -/
+theorem holonomy_eq_iff [IsCancelSMul Gᵐᵒᵖ (ManifoldTotalSpace G P)]
+    [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)] (hts : γ t = γ s) {g : G} :
+    holonomy A γ s t p = g ↔ horizontalLift A γ s p t = op g • p :=
+  ⟨fun h ↦ h ▸ horizontalLift_eq_op_holonomy_smul hts, holonomy_eq_of_horizontalLift_eq⟩
+
+variable [PrincipalBundle G P] {u : ℝ}
 
 namespace IsConnectionForm
 
