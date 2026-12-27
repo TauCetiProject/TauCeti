@@ -107,6 +107,16 @@ noncomputable def autTrivialEquiv :
     (principalBundleStack.trivial (Over.mk p) G (Over.mk a))).symm.trans
     (principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a))
 
+/-- Including a torsor automorphism into the stack preserves its associated section. -/
+lemma autTrivialEquiv_mapAut
+    (σ : Aut (principalBundleStack.trivial (Over.mk p) G (Over.mk a))) :
+    autTrivialEquiv p G a
+        ((Pseudofunctor.sigmaOver.ι (principalBundleStack (Over.mk p) G) a).mapAut _ σ) =
+      principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a) σ := by
+  rw [← (fullyFaithfulι (principalBundleStack (Over.mk p) G) a).autMulEquivOfFullyFaithful_apply]
+  exact congrArg (principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk a))
+    (MulEquiv.symm_apply_apply _ σ)
+
 /-- The automorphism of the stack point attached to a section is the image of its
 torsor automorphism under the inclusion of the fibre. -/
 lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj (Over.mk a) ⟶ G.X) :
@@ -152,17 +162,9 @@ theorem autTrivialEquiv_autMulEquivOfIso_mapAut (φ : Aut (trivial p G a)) :
   have h' := (Pseudofunctor.sigmaOver.ι F (g ≫ a)).mapAut_autMulEquivOfIso e
     ((pull F (lift g a)).mapAut t ψ)
   rw [h, ← MulEquiv.trans_apply, ← Aut.autMulEquivOfIso_trans] at h'
-  -- The automorphism equivalence of the fibre inclusion acts by mapAut.
-  have hi {C : Scheme.{u}} (c : C ⟶ B)
-      (σ : Aut (principalBundleStack.trivial (Over.mk p) G (Over.mk c))) :
-      autTrivialEquiv p G c ((Pseudofunctor.sigmaOver.ι F c).mapAut _ σ) =
-        principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk c) σ := by
-    rw [← (fullyFaithfulι F c).autMulEquivOfFullyFaithful_apply]
-    exact congrArg (principalBundleStack.autTrivialMulEquiv (Over.mk p) G (Over.mk c))
-      (MulEquiv.symm_apply_apply _ σ)
   rw [mapTrivialIso_def, Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply]
   -- Pullback in bunG is sigmaOver.map along the underlying arrow of lift g a.
-  erw [← h', hi, hi]
+  erw [← h', autTrivialEquiv_mapAut, autTrivialEquiv_mapAut]
   exact principalBundleStack.autTrivialMulEquiv_autMulEquivOfIso_mapAut
     (Over.mk p) G (lift g a) ψ
 

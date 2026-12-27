@@ -329,6 +329,17 @@ noncomputable def trivialIsoRegular :
     ((Over.pullback T.hom).mapGrp.obj G)).preimageIso
     ((torsorOverEquivalenceFunctorCompIso G T).app _ ≪≫ i)
 
+private lemma mapIso_trivialIsoRegular :
+    ((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+      ((Over.pullback T.hom).mapGrp.obj G)).mapIso (trivialIsoRegular G T) =
+        (torsorOverEquivalenceFunctorCompIso G T).app
+          (Sheaf.Torsor.trivial
+            (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)) ≪≫
+          @asIso _ _ _ _ (regularTorsorPointsHom G T) (IsGroupoid.all_isIso _) := by
+  -- The inverse of isoEquiv is the preimageIso defining trivialIsoRegular.
+  exact ((Scheme.fppfTopology.over T.left).fullyFaithfulToTorsorFunctor
+    ((Over.pullback T.hom).mapGrp.obj G)).isoEquiv.apply_symm_apply _
+
 /-- On sections over `W`, the trivialization sends a point of `G` to its transpose
 under the pullback adjunction for `T.hom`. -/
 lemma trivialIsoRegular_hom_apply {W : Over T.left}
@@ -343,11 +354,9 @@ lemma trivialIsoRegular_hom_apply {W : Over T.left}
           ((Over.pullback T.hom).mapGrp.obj G)).map
           (trivialIsoRegular G T).hom).hom.hom.app (op W) v) =
         (baseChangePointMulEquiv T.hom G W).symm (uliftYonedaGrpObjEquiv G _ v) := by
-  rw [trivialIsoRegular]
-  -- In the fibre of geometric torsors the functor of points cancels the fully
-  -- faithful preimage, leaving the comparison followed by regularTorsorPointsHom.
-  erw [Functor.FullyFaithful.preimageIso_hom, Functor.FullyFaithful.map_preimage,
-    Iso.trans_hom, Iso.app_hom, Iso.inv_hom_id_app_assoc]
+  -- The fibre of torsorPseudofunctor unfolds to the full subcategory of geometric torsors.
+  erw [← Functor.mapIso_hom, mapIso_trivialIsoRegular]
+  erw [Iso.trans_hom, Iso.app_hom, Iso.inv_hom_id_app_assoc]
   exact regularTorsorPointsHom_apply G T v
 
 private lemma regularTorsorPointsHom_comp_map_conj (g : T ⟶ G.X) :
@@ -368,13 +377,10 @@ private lemma regularTorsorPointsHom_comp_map_conj (g : T ⟶ G.X) :
       ((uliftYonedaGrpObjEquiv G _).symm g)).asHom
   have he := congrArg (fun f ↦ e.inv.app _ ≫ f ≫ d) (e.hom.naturality ψ)
   simp only [Functor.comp_map, Category.assoc, Iso.inv_hom_id_app_assoc] at he
-  rw [autTrivialMulEquiv_symm_apply_asIso_hom, trivialIsoRegular]
-  -- The fibre of torsorPseudofunctor is definitionally the full subcategory of
-  -- geometric torsors, so the functor of points applies to these composites.
-  erw [Functor.map_comp, Functor.map_comp, Functor.FullyFaithful.preimageIso_inv,
-    Functor.FullyFaithful.preimageIso_hom, Functor.FullyFaithful.map_preimage,
-    Functor.FullyFaithful.map_preimage]
-  -- The inverse of the comparison ends with e.inv after cancelling d.
+  rw [autTrivialMulEquiv_symm_apply_asIso_hom]
+  -- The fibre of torsorPseudofunctor is the full subcategory of geometric torsors.
+  erw [Functor.map_comp, Functor.map_comp]
+  erw [← Functor.mapIso_inv, ← Functor.mapIso_hom, mapIso_trivialIsoRegular]
   erw [Iso.trans_inv, Category.assoc]
   exact (IsIso.hom_inv_id_assoc d _).trans he
 
