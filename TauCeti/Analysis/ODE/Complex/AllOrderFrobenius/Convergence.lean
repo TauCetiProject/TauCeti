@@ -219,7 +219,11 @@ private theorem norm_frobenius_recurrence_sum_mul_pow_le {s : ℕ}
           (‖normalizedFrobeniusCoeff s u α k‖ * t ^ (k : ℕ)) :=
       Finset.sum_le_sum fun k _ ↦ norm_sum_frobenius_summand_mul_pow_le ht hu
         (Nat.le_of_lt_succ k.isLt) le_rfl
-    _ = _ := by rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range]
+    _ = _ := by
+      rw [← Finset.mul_sum]
+      congr 1
+      exact Fin.sum_univ_eq_sum_range
+        (fun k : ℕ ↦ ‖normalizedFrobeniusCoeff s u α k‖ * t ^ k) (n + 1)
 
 /-- The degree-order denominator bound reduces the recurrence to the canonical scalar
 majorant hypothesis after cancelling the common positive power of the successor index. -/
@@ -237,7 +241,7 @@ private theorem natCast_mul_norm_normalizedFrobeniusCoeff_succ_le {s : ℕ}
     rw [hzero, norm_zero, mul_zero] at hden
     exact (not_le_of_gt (pow_pos (by positivity) s)) hden
   have hclear := norm_indicial_mul_norm_normalizedFrobeniusCoeff_succ hI
-  have hsum := norm_frobenius_recurrence_sum_mul_pow_le ht hu n
+  have hsum := norm_frobenius_recurrence_sum_mul_pow_le (α := α) ht hu n
   have hbig : ((n + 1 : ℕ) : ℝ) ^ s *
       (‖normalizedFrobeniusCoeff s u α (n + 1)‖ * t ^ (n + 1)) ≤
       ((n + 1 : ℕ) : ℝ) ^ (s - 1) *
@@ -255,7 +259,10 @@ private theorem natCast_mul_norm_normalizedFrobeniusCoeff_succ_le {s : ℕ}
           ∑ k ∈ range (n + 1), ‖normalizedFrobeniusCoeff s u α k‖ * t ^ k) :=
         mul_le_mul_of_nonneg_left hsum (by positivity)
       _ = _ := by rw [mul_pow]; push_cast; ring
-  rw [show s = s - 1 + 1 by omega, pow_succ, mul_assoc] at hbig
+  have hpow : ((n + 1 : ℕ) : ℝ) ^ s =
+      ((n + 1 : ℕ) : ℝ) ^ (s - 1) * ((n + 1 : ℕ) : ℝ) := by
+    conv_lhs => rw [show s = s - 1 + 1 by omega, pow_succ]
+  rw [hpow, mul_assoc] at hbig
   exact le_of_mul_le_mul_left hbig (by positivity)
 
 /-- The canonical scalar binomial majorant bounds the weighted Frobenius coefficients. -/
@@ -325,7 +332,9 @@ private theorem shiftedEulerEquationCoeff_eq_frobeniusEquationCoeff
 theorem frobeniusEquationCoeff_normalized_zero_eq_zero {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
     (hα : eulerIndicial s u α = 0) :
     frobeniusEquationCoeff s u α (normalizedFrobeniusCoeff s u α) 0 = 0 := by
-  simp [frobeniusEquationCoeff, hα]
+  simp only [frobeniusEquationCoeff_apply, Nat.cast_zero, add_zero,
+    normalizedFrobeniusCoeff_zero, mul_one, Fin.sum_univ_zero]
+  exact hα
 
 /-- The normalized recurrence solves every positive-index coefficient equation whenever the
 corresponding indicial denominator is nonzero. -/
@@ -371,7 +380,8 @@ theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
             apply Finset.sum_congr rfl
             intro k _
             simp only [ih k k.isLt]
-          rw [hsum, normalizedFrobeniusCoeff_succ]
+          rw [hsum] at heq
+          rw [normalizedFrobeniusCoeff_succ]
           field_simp
           linear_combination heq
 
@@ -484,7 +494,9 @@ theorem le_radius_ofScalars_normalizedFrobeniusCoeff {s : ℕ}
       positivity
     · exact Finset.mem_range.2 hk
   have hbound := norm_normalizedFrobeniusCoeff_mul_pow_le_mul_choose t.val_nonneg hM hN1 hq hm hB
-  exact ⟨B, m, fun n ↦ by simpa only [ofScalars_norm] using hbound n⟩
+  refine ⟨B, m, fun n ↦ ?_⟩
+  rw [ofScalars_norm]
+  exact hbound n
 
 /-- The reindexed derivative coefficients of any scalar power series are normally summable
 on a closed disc strictly inside its convergence radius. -/
@@ -492,7 +504,11 @@ theorem summable_descFactorial_norm_of_lt_radius {c : ℕ → ℂ} (d : ℕ)
     {ρ : ℝ≥0} (hρ : (ρ : ℝ≥0∞) < (ofScalars ℂ c).radius) :
     Summable (fun k : ℕ ↦ ((k + d).descFactorial d : ℝ) *
       ‖c (k + d)‖ * (ρ : ℝ) ^ k) := by
-  have hρ' : ‖(ρ : ℂ)‖ₑ < (ofScalars ℂ c).radius := by simpa using hρ
+  have hnorm : ‖(ρ : ℂ)‖₊ = ρ := by
+    ext
+    simp only [coe_nnnorm, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg]
+  have hρ' : ‖(ρ : ℂ)‖ₑ < (ofScalars ℂ c).radius := by
+    simpa only [enorm_eq_nnnorm, hnorm] using hρ
   have h := (hasSum_iteratedDeriv_tsum_mul_pow c hρ' d).summable.norm
   have htail := (summable_nat_add_iff d).2 h
   simpa only [norm_mul, Complex.norm_natCast, norm_pow, Complex.norm_real,
@@ -675,8 +691,9 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
   have hcpow : AnalyticAt ℂ (fun z : ℂ ↦ z ^ α) q :=
     analyticAt_id.cpow analyticAt_const hqS
   have hf : AnalyticAt ℂ (frobeniusSlitSolution s u α) q := by
-    simpa only [frobeniusSlitSolution_apply] using
-      hcpow.mul (hfactor.analyticAt_of_mem (mem_eball_zero_iff.mpr hqr))
+    convert hcpow.mul (hfactor.analyticAt_of_mem (mem_eball_zero_iff.mpr hqr)) using 1
+    funext z
+    exact frobeniusSlitSolution_apply s u α z
   exact (hf.eulerDeriv_iterate d).differentiableAt.differentiableWithinAt
 
 /-- The normalized holomorphic factor has constant coefficient one. -/
