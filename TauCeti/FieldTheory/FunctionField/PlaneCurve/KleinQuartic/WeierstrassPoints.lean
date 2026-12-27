@@ -8,15 +8,15 @@ module
 public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 
-import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.RingTheory.Polynomial.RationalRoot
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.FieldTheory.FunctionField.Differential.Weierstrass.TotalWeight
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.RatFunc.Transcendental
+import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -154,27 +154,22 @@ section RatFunc
 variable {k : Type*} [Field k]
 
 /-- Over `k(X)`, the affine Klein quartic `Y³ + X³ Y + X` is irreducible as a polynomial in `Y`:
-a root would be integral over `k[X]`, hence a polynomial `p` with `p³ + X³ p + X = 0`, and
-evaluating at `X = 0` twice rules this out. -/
+over `k[X]` it is Eisenstein at `X`, and Gauss's lemma passes to `k(X)`. -/
 private theorem irreducible_kleinQuartic_ratFunc :
     Irreducible (X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X : (RatFunc k)[X]) := by
-  refine irreducible_of_degree_le_three_of_not_isRoot ?_ fun r hr ↦ ?_
-  · rw [natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide : 2 ≤ 3)]
-    decide
-  -- The root `r` is a polynomial `p`, by the integral root theorem.
   have hmon : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).Monic := by monicity!
-  have hr' : aeval r (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]) = 0 := by
-    simpa [RatFunc.algebraMap_X] using hr
-  obtain ⟨p, rfl⟩ := isInteger_of_is_root_of_monic hmon hr'
-  have hp : p ^ 3 + X ^ 3 * p + X = 0 := by
-    apply IsFractionRing.injective k[X] (RatFunc k)
-    simpa using hr'
-  -- Evaluating at `0` shows `X ∣ p`, and then `X ∣ 1`.
-  have h0 : p.coeff 0 = 0 := by
-    simpa [coeff_zero_eq_eval_zero] using congrArg (eval 0) hp
-  obtain ⟨q, rfl⟩ := X_dvd_iff.mpr h0
-  have hq : X * (X ^ 2 * q ^ 3 + X ^ 3 * q + 1) = 0 := by linear_combination hp
-  simpa using congrArg (eval 0) ((mul_eq_zero.mp hq).resolve_left X_ne_zero)
+  have hE : (X ^ 3 + C (X ^ 3) * X + C X : k[X][X]).IsEisensteinAt (Ideal.span {X}) :=
+    isEisensteinAt_X_pow_add_C_mul_X_add_C
+      (Ideal.mem_span_singleton.mpr (dvd_pow_self X three_ne_zero))
+      (Ideal.mem_span_singleton_self X)
+      (by
+        rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+        exact fun h ↦ by simpa using natDegree_le_of_dvd h X_ne_zero)
+      (by decide)
+  have hirr := hE.irreducible ((Ideal.span_singleton_prime X_ne_zero).mpr prime_X)
+    hmon.isPrimitive (by rw [natDegree_X_pow_add_C_mul_X_add_C _ _ (by decide : 2 ≤ 3)]; decide)
+  simpa [RatFunc.algebraMap_X] using
+    (hmon.irreducible_iff_irreducible_map_fraction_map (K := RatFunc k)).mp hirr
 
 end RatFunc
 
