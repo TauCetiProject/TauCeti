@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
-import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.RingTheory.HahnSeries.Inverse
 import Mathlib.RingTheory.HahnSeries.Valuation
 
 /-!
@@ -46,18 +46,6 @@ namespace TauCeti.ModularForm
 
 variable {N : ℕ} [NeZero N]
 
-/-- The Laurent expansions of `Δ` and `Δ⁻¹` at period `N` are inverse. -/
-theorem laurentQExpansion_discriminant_mul_inv :
-    laurentQExpansion N discriminant * laurentQExpansion N discriminant⁻¹ = 1 := by
-  have hne : laurentQExpansion N discriminant ≠ 0 := by
-    intro h
-    have hord := orderTop_laurentQExpansion_discriminant_pow (N := N) 1
-    simp only [pow_one] at hord
-    rw [h, HahnSeries.orderTop_zero] at hord
-    exact WithTop.top_ne_coe hord
-  rw [laurentQExpansion_inv
-    (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt, mul_inv_cancel₀ hne]
-
 /-- **`Δ⁻¹` has a pole of order `N` at period `N`.** -/
 @[simp]
 theorem orderTop_laurentQExpansion_inv_discriminant :
@@ -70,31 +58,21 @@ theorem orderTop_laurentQExpansion_inv_discriminant :
     horder]
   simp
 
-private theorem laurentQExpansion_discriminant_mem_lattice :
-    laurentQExpansion N discriminant ∈ TauCeti.LaurentSeries.lattice ℂ ℂ N :=
-  TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.mpr
-    (by simpa using (orderTop_laurentQExpansion_discriminant_pow (N := N) 1).ge)
-
-private theorem laurentQExpansion_inv_discriminant_mem_lattice :
-    laurentQExpansion N discriminant⁻¹ ∈ TauCeti.LaurentSeries.lattice ℂ ℂ (-(N : ℤ)) :=
-  TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.mpr
-    (orderTop_laurentQExpansion_inv_discriminant (N := N)).ge
-
 /-- **The expansion of `Δ⁻¹` begins with `q⁻ᴺ`**: its coefficient of `q⁻ᴺ` is `1`. -/
 @[simp]
 theorem laurentQExpansion_inv_discriminant_coeff_neg :
     (laurentQExpansion N discriminant⁻¹).coeff (-(N : ℤ)) = 1 := by
-  have hcoeff :
-      (laurentQExpansion N discriminant).coeff (N : ℤ) =
-        (qExpansion N discriminant).coeff N := by
-    rw [laurentQExpansion_of_analyticAt (analyticAt_cuspFunction_discriminant (N := N))]
+  have hΔ := analyticAt_cuspFunction_discriminant (N := N)
+  rw [laurentQExpansion_inv hΔ.meromorphicAt]
+  have horder : (laurentQExpansion N discriminant).order = (N : ℤ) := by
+    rw [laurentQExpansion_of_analyticAt hΔ, PowerSeries.order_coe,
+      qExpansion_natCast_discriminant_order]
     simp
-  have h := TauCeti.LaurentSeries.coeff_mul_of_mem_lattice
-    (laurentQExpansion_discriminant_mem_lattice (N := N))
-    (laurentQExpansion_inv_discriminant_mem_lattice (N := N))
-  rw [add_neg_cancel, laurentQExpansion_discriminant_mul_inv, HahnSeries.coeff_one,
-    hcoeff, qExpansion_natCast_discriminant_coeff_self, one_mul] at h
-  simpa using h.symm
+  rw [show (-(N : ℤ) : ℤ) = (laurentQExpansion N discriminant)⁻¹.order by
+      rw [HahnSeries.order_inv, horder],
+    ← HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_inv, HahnSeries.leadingCoeff_eq,
+    horder, laurentQExpansion_of_analyticAt hΔ]
+  simp
 
 /-! ### The normalized discriminant and its inverse recurrence -/
 
@@ -174,21 +152,20 @@ theorem laurentQExpansion_one_inv_discriminant_coeff_one :
     (laurentQExpansion 1 discriminant⁻¹).coeff 1 = 324 := by
   simpa using (coeff_divXPowOrder_inv 2).symm.trans coeff_two_divXPowOrder_inv
 
-private theorem laurentQExpansion_one_inv_discriminant_coeff_of_lt {n : ℤ} (hn : n < -1) :
-    (laurentQExpansion 1 discriminant⁻¹).coeff n = 0 := by
-  simpa using (TauCeti.LaurentSeries.mem_lattice_iff.mp
-    (laurentQExpansion_inv_discriminant_mem_lattice (N := 1))) n (by simpa using hn)
-
 /-- **The inclusive principal part of `Δ⁻¹`** at period `1` is `q⁻¹ + 24`. -/
 @[simp]
 theorem principalPart_inv_discriminant :
     principalPart 1 discriminant⁻¹ = Finsupp.single 1 1 + Finsupp.single 0 24 := by
+  have horder : (laurentQExpansion 1 discriminant⁻¹).orderTop = ((-1 : ℤ) : WithTop ℤ) := by
+    simpa using orderTop_laurentQExpansion_inv_discriminant (N := 1)
   ext n
   rw [principalPart_apply]
   rcases n with _ | _ | n
   · simp
   · simpa using laurentQExpansion_inv_discriminant_coeff_neg (N := 1)
-  · rw [laurentQExpansion_one_inv_discriminant_coeff_of_lt (by omega)]
+  · rw [HahnSeries.coeff_eq_zero_of_lt_orderTop (by
+      rw [horder]
+      exact WithTop.coe_lt_coe.mpr (by omega))]
     simp
 
 /-- **The principal map on weight `-12` weak forms sends `Δ⁻¹` to `q⁻¹ + 24`.** -/
