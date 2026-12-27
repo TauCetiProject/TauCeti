@@ -12,7 +12,6 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Topology
-import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The free locus of a discrete subgroup of `PU(1, q)`
@@ -100,14 +99,11 @@ theorem exists_isSubBall_fixedBy_ball {γ : ProjectiveIndefiniteUnitaryGroup (Fi
     have hW := fixedBy_ball_mk_eq_subBall (mem_fixedBy_ball_mk.1 hw)
     set W := End.eigenspace (g : GL (Fin 1 ⊕ q) 𝕜).val.mulVecLin
       (ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) (w : EuclideanSpace 𝕜 q))
-    have hpos : 0 < finrank 𝕜 W := by
-      rw [hW, mem_subBall_iff] at hw
-      have : Nontrivial W := ⟨⟨_, hw⟩, 0, fun h ↦ Sum.elim_one_ne_zero _ (congrArg Subtype.val h)⟩
-      exact finrank_pos
-    have hm : IsSubBall (finrank 𝕜 W - 1)
+    obtain ⟨m, hWm⟩ := exists_finrank_eq_add_one (hW ▸ ⟨w, hw⟩ : (subBall W).Nonempty)
+    have hm : IsSubBall m
         (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1)
           (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)) :=
-      isSubBall_iff.2 ⟨⟨w, hw⟩, W, by omega, hW.symm⟩
+      isSubBall_iff.2 ⟨⟨w, hw⟩, W, hWm, hW.symm⟩
     refine ⟨_, hm.le_card.lt_of_ne fun hcard ↦ hγ ?_, hm⟩
     rw [hcard, isSubBall_card_iff] at hm
     refine FaithfulSMul.eq_of_smul_eq_smul (α := ball (0 : EuclideanSpace 𝕜 q) 1) fun x ↦ ?_
@@ -130,17 +126,9 @@ theorem dense_freeLocus_ball (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (F
     Dense (freeLocus Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :
       Set (ball (0 : EuclideanSpace 𝕜 q) 1)) := by
   have : Countable Γ := countable_of_Lindelof_of_discrete
-  have h : (freeLocus Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :
-      Set (ball (0 : EuclideanSpace 𝕜 q) 1)) =
-      ⋂ γ : {γ : Γ // γ ≠ 1}, (fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) (γ : Γ))ᶜ := by
-    rw [← compl_iUnion, ← compl_freeLocus_eq_iUnion_fixedBy, compl_compl]
-  rw [h]
   -- the action of an element of `Γ` is by definition the action of its image in `PU(1, q)`
-  exact dense_iInter_of_isOpen
-    (fun γ ↦
-      (isClosed_fixedBy (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)).isOpen_compl)
-    fun γ ↦ interior_eq_empty_iff_dense_compl.1 <|
-      interior_fixedBy_ball_eq_empty fun h ↦ γ.property (Subtype.ext h)
+  exact dense_freeLocus_of_interior_fixedBy_eq_empty Γ _ fun _ hγ ↦
+    interior_fixedBy_ball_eq_empty fun h ↦ hγ (Subtype.ext h)
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 

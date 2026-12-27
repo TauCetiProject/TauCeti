@@ -33,7 +33,8 @@ element `γ ≠ 1` of `PU(1, q)` is a null set.
 
 * `TauCeti.Matrix.ballVolume_eq_withDensity`: the density with respect to Lebesgue measure.
 * `TauCeti.Matrix.instSMulInvariantMeasureBallVolume`: the volume is `PU(1, q)`-invariant.
-* `TauCeti.Matrix.ballVolume_subBall`: proper sub-balls are null sets.
+* `TauCeti.Matrix.ballVolume_subBall`, `TauCeti.IsSubBall.ballVolume_eq_zero`: proper sub-balls are
+  null sets.
 * `TauCeti.Matrix.ballVolume_fixedBy_eq_zero`: so are the sets of fixed points.
 
 ## References
@@ -93,13 +94,12 @@ theorem ballVolume_eq_withDensity :
     preimage_image_eq _ Subtype.val_injective]
 
 /-- The volume of the ball is finite on compact sets. -/
-instance instIsFiniteMeasureOnCompactsBallVolume : IsFiniteMeasureOnCompacts (ballVolume q) where
-  lt_top_of_isCompact K hK := by
-    rw [ballVolume_def, (homeomorphBall _).measurableEmbedding.map_apply]
-    have : IsLocallyFiniteMeasure
-        (riemannianVolume 𝓘(ℝ, EuclideanSpace ℂ q) (ComplexUnitBall (EuclideanSpace ℂ q))) :=
-      isLocallyFiniteMeasure_riemannianVolume
-    exact ((homeomorphBall _).isCompact_preimage.2 hK).measure_lt_top
+instance instIsFiniteMeasureOnCompactsBallVolume : IsFiniteMeasureOnCompacts (ballVolume q) := by
+  have : IsLocallyFiniteMeasure
+      (riemannianVolume 𝓘(ℝ, EuclideanSpace ℂ q) (ComplexUnitBall (EuclideanSpace ℂ q))) :=
+    isLocallyFiniteMeasure_riemannianVolume
+  rw [ballVolume_def]
+  exact Measure.IsFiniteMeasureOnCompacts.map _ (homeomorphBall _)
 
 /-- The volume of the ball is locally finite. -/
 instance instIsLocallyFiniteMeasureBallVolume : IsLocallyFiniteMeasure (ballVolume q) :=
@@ -130,17 +130,24 @@ theorem ballVolume_subBall {W : Submodule ℂ (Fin 1 ⊕ q → ℂ)} (hW : W ≠
   refine measure_mono_null ?_ (Measure.addHaar_affineSubspace volume A fun hA ↦ hW ?_)
   · rw [subBall_affineSectionSubspace]
     rintro _ ⟨x, hx, rfl⟩
-    exact hx
+    -- `A` is the affine subspace `w + D`, regarded as a real one
+    rw [mem_preimage, SetLike.mem_coe, AffineSubspace.mem_mk'] at hx
+    rwa [SetLike.mem_coe, AffineSubspace.mem_mk', Submodule.restrictScalars_mem]
   · have hD : D = ⊤ := by
       have h := congrArg AffineSubspace.direction hA
       rwa [AffineSubspace.direction_mk', AffineSubspace.direction_top,
         Submodule.restrictScalars_eq_top_iff] at h
-    rw [eq_top_iff]
-    intro z _
-    rw [mem_affineSectionSubspace_iff, hD]
-    exact Submodule.mem_top
+    rw [hD, affineSectionSubspace_top]
 
 variable [DecidableEq q]
+
+/-- A sub-ball of dimension less than the dimension of the ball is a null set for the invariant
+volume. -/
+theorem _root_.TauCeti.IsSubBall.ballVolume_eq_zero {m : ℕ}
+    {S : Set (ball (0 : EuclideanSpace ℂ q) 1)} (h : IsSubBall m S) (hm : m < Fintype.card q) :
+    ballVolume q S = 0 := by
+  obtain ⟨W, hW, rfl⟩ := h.exists_ne_top hm
+  exact ballVolume_subBall hW
 
 /-- **The volume of the ball is invariant under `PU(1, q)`.** -/
 instance instSMulInvariantMeasureBallVolume :
@@ -162,11 +169,7 @@ theorem ballVolume_fixedBy_eq_zero {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1
   rcases (fixedBy (ball (0 : EuclideanSpace ℂ q) 1) γ).eq_empty_or_nonempty with h | h
   · rw [h, measure_empty]
   obtain ⟨m, hm, hS⟩ := ProjectiveIndefiniteUnitaryGroup.exists_isSubBall_fixedBy_ball hγ h
-  obtain ⟨-, W, hW, hWS⟩ := isSubBall_iff.1 hS
-  rw [← hWS]
-  refine ballVolume_subBall fun htop ↦ ?_
-  rw [htop, finrank_top, finrank_fintype_fun_eq_card, Fintype.card_sum, Fintype.card_fin] at hW
-  omega
+  exact hS.ballVolume_eq_zero hm
 
 end Matrix
 

@@ -38,12 +38,19 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
 * `isFundamentalDomain_preimage_smul_origin`: its preimage under the orbit map is a fundamental
   domain for left multiplication.
 * `covolume_op_ballHaar`: the covolume for `ballHaar` is the volume of the quotient of the ball.
-* `isLattice_iff_covolume_ball_lt_top`: the criterion for lattices by the covolume on the ball.
+* `isLattice_iff_discreteTopology_and_covolume_ball_lt_top`: the criterion for lattices by the
+  covolume on the ball.
 * `isLattice_iff_ballVolume_lt_top`: the criterion by the volume of any fundamental domain.
-* `isLattice_iff_exists_isFundamentalDomain`: the description of lattices by fundamental domains
-  for left multiplication.
-* `isUniformLattice_iff_compactSpace_orbitRelQuotient_ball`: a subgroup is a uniform lattice exactly
-  when it is discrete and the orbit space of the ball is compact.
+* `isUniformLattice_iff_discreteTopology_and_compactSpace_orbitRelQuotient_ball`: a subgroup is a
+  uniform lattice exactly when it is discrete and the orbit space of the ball is compact.
+
+The description of lattices by fundamental domains for left multiplication holds in general:
+`Subgroup.isLattice_iff_discreteTopology_and_exists_isFundamentalDomain_measure_lt_top`.
+
+The declarations `ballVolume_compl_freeLocus`, `exists_isFundamentalDomain_ball`,
+`hasFundamentalDomain_ball` and `covolume_ball_pos` follow their counterparts for Kleinian groups in
+`TauCeti/Geometry/Manifold/Riemannian/Hyperbolic/Kleinian/Covolume.lean` and for Fuchsian groups in
+`TauCeti/Analysis/Complex/Fuchsian/Covolume.lean`.
 
 ## References
 
@@ -176,12 +183,13 @@ variable {μ : Measure (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)} [μ.IsH
 
 /-- **Lattices and the volume of the quotient of the ball**: a subgroup of `PU(1, q)` is a lattice
 exactly when it is discrete and its covolume on the ball is finite. -/
-theorem isLattice_iff_covolume_ball_lt_top :
+theorem isLattice_iff_discreteTopology_and_covolume_ball_lt_top :
     Γ.IsLattice μ ↔ DiscreteTopology Γ ∧
       covolume Γ (ball (0 : EuclideanSpace ℂ q) 1) (ballVolume q) < ∞ := by
   have h : Γ.IsLattice μ ↔ Γ.IsLattice (ballHaar q) :=
     ⟨fun h ↦ h.of_isHaarMeasure, fun h ↦ h.of_isHaarMeasure⟩
-  exact h.trans <| Subgroup.isLattice_iff_covolume_lt_top_of_measurePreserving_smul_const
+  rw [h]
+  exact Subgroup.isLattice_iff_discreteTopology_and_covolume_lt_top_of_measurePreserving_smul_const
     measurePreserving_smul_origin_ballHaar fun _ ↦ hasFundamentalDomain_ball Γ
 
 /-- **The criterion for lattices by fundamental domains in the ball**: a discrete subgroup of
@@ -190,30 +198,12 @@ theorem isLattice_iff_ballVolume_lt_top [DiscreteTopology Γ]
     {F : Set (ball (0 : EuclideanSpace ℂ q) 1)} (hF : IsFundamentalDomain Γ F (ballVolume q)) :
     Γ.IsLattice μ ↔ ballVolume q F < ∞ := by
   have : Countable Γ := countable_of_Lindelof_of_discrete
-  rw [isLattice_iff_covolume_ball_lt_top, and_iff_right ‹_›, hF.covolume_eq_volume]
-
-/-- **Lattices by left multiplication**: a subgroup of `PU(1, q)` is a lattice exactly when it is
-discrete and its action on `PU(1, q)` by left multiplication has a fundamental domain of finite
-measure. -/
-theorem isLattice_iff_exists_isFundamentalDomain :
-    Γ.IsLattice μ ↔ DiscreteTopology Γ ∧
-      ∃ s : Set (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ),
-        IsFundamentalDomain Γ s μ ∧ μ s < ∞ := by
-  have := Measure.isInvInvariant_of_isMulRightInvariant μ
-  refine ⟨fun h ↦ ⟨h.discreteTopology, ?_⟩, fun ⟨_, s, hs, hμs⟩ ↦
-    Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top hs hμs⟩
-  have := h.discreteTopology
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  obtain ⟨F, -, -, hF⟩ := exists_isFundamentalDomain_ball Γ
-  have hs := (isFundamentalDomain_preimage_smul_origin hF).mono
-    (Measure.absolutelyContinuous_isHaarMeasure μ (ballHaar q))
-  refine ⟨_, hs, ?_⟩
-  rw [← hs.covolume_eq_volume, ← Subgroup.covolume_op_eq_covolume (hs.hasFundamentalDomain _)]
-  exact h.covolume_lt_top
+  rw [isLattice_iff_discreteTopology_and_covolume_ball_lt_top, and_iff_right ‹_›,
+    hF.covolume_eq_volume]
 
 /-- **Uniform lattices and compact quotients of the ball**: a subgroup of `PU(1, q)` is a uniform
 lattice exactly when it is discrete and the orbit space of its action on the ball is compact. -/
-theorem isUniformLattice_iff_compactSpace_orbitRelQuotient_ball :
+theorem isUniformLattice_iff_discreteTopology_and_compactSpace_orbitRelQuotient_ball :
     Γ.IsUniformLattice μ ↔ DiscreteTopology Γ ∧
       CompactSpace (orbitRel.Quotient Γ (ball (0 : EuclideanSpace ℂ q) 1)) := by
   rw [Subgroup.isUniformLattice_iff_discreteTopology_and_compactSpace,
@@ -222,6 +212,7 @@ theorem isUniformLattice_iff_compactSpace_orbitRelQuotient_ball :
 /-- A discrete subgroup of `PU(1, q)` with compact orbit space in the ball is a lattice. -/
 theorem isLattice_of_compactSpace_orbitRelQuotient_ball [DiscreteTopology Γ]
     [CompactSpace (orbitRel.Quotient Γ (ball (0 : EuclideanSpace ℂ q) 1))] : Γ.IsLattice μ :=
-  (isUniformLattice_iff_compactSpace_orbitRelQuotient_ball.2 ⟨‹_›, ‹_›⟩).toIsLattice
+  (isUniformLattice_iff_discreteTopology_and_compactSpace_orbitRelQuotient_ball.2
+    ⟨‹_›, ‹_›⟩).toIsLattice
 
 end TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup

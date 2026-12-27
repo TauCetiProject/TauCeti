@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -26,7 +27,9 @@ search.
 
 The complement of the free locus is the union of the sets of fixed points of the elements `g ≠ 1`
 (`TauCeti.compl_freeLocus_eq_iUnion_fixedBy`), and this union is locally finite
-(`TauCeti.locallyFinite_fixedBy`).
+(`TauCeti.locallyFinite_fixedBy`). So the free locus is dense if the group is countable, the space
+is a Hausdorff Baire space and these sets have empty interior
+(`TauCeti.dense_freeLocus_of_interior_fixedBy_eq_empty`).
 -/
 
 public section
@@ -107,6 +110,17 @@ instance freeLocus.instSecondCountableTopologyQuotient [TopologicalSpace X]
   have : SecondCountableTopology (freeLocus G X) :=
     inferInstanceAs (SecondCountableTopology (freeLocus G X : Set X))
   ContinuousConstSMul.secondCountableTopology
+
+/-- **Density of the free locus**: if a countable group acts by continuous maps on a Hausdorff Baire
+space and the fixed points of every element `g ≠ 1` have empty interior, then the points with
+trivial stabilizer are dense. -/
+theorem dense_freeLocus_of_interior_fixedBy_eq_empty [Countable G] [TopologicalSpace X] [T2Space X]
+    [BaireSpace X] [ContinuousConstSMul G X]
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅) :
+    Dense (freeLocus G X : Set X) := by
+  rw [← compl_compl (freeLocus G X : Set X), compl_freeLocus_eq_iUnion_fixedBy, Set.compl_iUnion]
+  exact dense_iInter_of_isOpen (fun g ↦ (isClosed_fixedBy (g : G)).isOpen_compl)
+    fun g ↦ interior_eq_empty_iff_dense_compl.1 (h g g.property)
 
 /-- The sets of fixed points of the elements of a group acting properly discontinuously on a weakly
 locally compact space form a locally finite family. -/

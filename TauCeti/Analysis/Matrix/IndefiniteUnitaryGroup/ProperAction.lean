@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
+public import TauCeti.Topology.Algebra.ConstMulAction
+public import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
@@ -41,7 +43,9 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
 * `instNoncompactSpace`: `PU(1, q)` is not compact, for nonempty `q`.
 * `properlyDiscontinuousSMul_ball_iff_discreteTopology`: a subgroup acts properly discontinuously
   on the ball exactly when it is discrete.
-* `finite_stabilizer_ball`: the stabilizers of the points in a discrete subgroup are finite.
+* `instProperlyDiscontinuousSMulBall`: a discrete subgroup acts properly discontinuously, so the
+  stabilizers of the points in it are finite, by the instance
+  `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`.
 * `isCancelSMul_ball_of_isMulTorsionFree`: a torsion-free discrete subgroup acts freely.
 * `exists_isOpen_stabilizer_invariant_ball`: precisely invariant neighbourhoods.
 * `compactSpace_quotient_iff_compactSpace_orbitRelQuotient_ball`: `G ⧸ Γ` is compact exactly when
@@ -100,10 +104,6 @@ instance instNoncompactSpace [Nonempty q] :
 
 /-! ### Discrete subgroups -/
 
-/-- The unit ball is locally compact, being open in a finite-dimensional space. -/
-instance instLocallyCompactSpaceBall : LocallyCompactSpace (ball (0 : EuclideanSpace 𝕜 q) 1) :=
-  isOpen_ball.locallyCompactSpace
-
 variable (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜))
 
 /-- **Discreteness and proper discontinuity**: a subgroup of `PU(1, q)` acts properly
@@ -118,20 +118,10 @@ instance instProperlyDiscontinuousSMulBall [DiscreteTopology Γ] :
     ProperlyDiscontinuousSMul Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :=
   (properlyDiscontinuousSMul_ball_iff_discreteTopology Γ).2 ‹_›
 
-/-- **The stabilizer of a point of the ball in a discrete subgroup is finite.** -/
-instance finite_stabilizer_ball [DiscreteTopology Γ] (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
-    Finite (stabilizer Γ w) :=
-  ProperlyDiscontinuousSMul.finite_stabilizer w
-
 /-- **A torsion-free discrete subgroup of `PU(1, q)` acts freely on the open unit ball.** -/
 instance isCancelSMul_ball_of_isMulTorsionFree [DiscreteTopology Γ] [IsMulTorsionFree Γ] :
     IsCancelSMul Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :=
   ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree
-
-/-- The stabilizers of the points of the ball in a torsion-free discrete subgroup are trivial. -/
-theorem stabilizer_ball_eq_bot [DiscreteTopology Γ] [IsMulTorsionFree Γ]
-    (w : ball (0 : EuclideanSpace 𝕜 q) 1) : stabilizer Γ w = ⊥ :=
-  isCancelSMul_iff_stabilizer_eq_bot.1 inferInstance w
 
 /-- **Precisely invariant neighbourhoods.** Let `Γ` be a discrete subgroup of `PU(1, q)`. Every
 neighbourhood `V` of a point `w` of the ball contains an open neighbourhood `U` of `w` which the
@@ -144,15 +134,7 @@ theorem exists_isOpen_stabilizer_invariant_ball [DiscreteTopology Γ]
       ∀ γ ∉ stabilizer Γ w, Disjoint ((γ • ·) '' U) U := by
   have : ProperSMul Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :=
     properlyDiscontinuousSMul_iff_properSMul.1 inferInstance
-  obtain ⟨U, hUo, hwU, hUV, hU⟩ := ProperSMul.exists_slice Γ w hV
-  refine ⟨U, hUV, hUo, hwU, fun γ hγ ↦ ?_, fun γ hγ ↦ ?_⟩
-  · refine Subset.antisymm ?_ fun x hx ↦
-      ⟨γ⁻¹ • x, U.smul_mem ⟨γ⁻¹, inv_mem hγ⟩ hx, smul_inv_smul γ x⟩
-    rintro _ ⟨x, hx, rfl⟩
-    exact U.smul_mem ⟨γ, hγ⟩ hx
-  · rw [Set.disjoint_left]
-    rintro _ ⟨x, hx, rfl⟩ hx'
-    exact hγ (hU γ x hx hx')
+  exact ProperSMul.exists_isOpen_image_smul_eq_and_disjoint Γ w hV
 
 /-- **Cocompactness on the ball**: for a subgroup `Γ` of `G = PU(1, q)`, the coset space `G ⧸ Γ` is
 compact exactly when the orbit space `Γ \ B` of the open unit ball `B` is compact. -/

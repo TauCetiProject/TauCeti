@@ -252,6 +252,13 @@ def affineSectionSubspace (p : EuclideanSpace 𝕜 q) (D : Submodule 𝕜 (Eucli
   D.comap (subSMul p)
 
 omit [Fintype q] [DecidableEq q] in
+/-- The subspace attached to `p` and the whole space is the whole space. -/
+@[simp]
+theorem affineSectionSubspace_top (p : EuclideanSpace 𝕜 q) :
+    affineSectionSubspace p (⊤ : Submodule 𝕜 (EuclideanSpace 𝕜 q)) = ⊤ :=
+  Submodule.comap_top _
+
+omit [Fintype q] [DecidableEq q] in
 @[simp]
 theorem mem_affineSectionSubspace_iff {p : EuclideanSpace 𝕜 q}
     {D : Submodule 𝕜 (EuclideanSpace 𝕜 q)} {z : Fin 1 ⊕ q → 𝕜} :
@@ -504,7 +511,7 @@ private theorem exists_finset_card_eq [Finite q] {m : ℕ} (hm : finrank 𝕜 W 
 
 omit [DecidableEq q] in
 /-- A subspace whose sub-ball is nonempty has positive dimension. -/
-private theorem exists_finrank_eq_add_one (hW : (subBall W).Nonempty) :
+theorem exists_finrank_eq_add_one (hW : (subBall W).Nonempty) :
     ∃ m, finrank 𝕜 W = m + 1 := by
   obtain ⟨w, hw⟩ := hW
   have : Nontrivial W := ⟨⟨_, hw⟩, 0, fun h ↦ Sum.elim_one_ne_zero _ (congrArg Subtype.val h)⟩
@@ -661,6 +668,15 @@ theorem isSubBall_card_iff : IsSubBall (Fintype.card q) S ↔ S = univ := by
     rw [Submodule.eq_top_of_finrank_eq (hW.trans hcard.symm), subBall_top]
   · rintro rfl
     exact ⟨⟨⟨0, mem_ball_self one_pos⟩, mem_univ _⟩, ⊤, (finrank_top _ _).trans hcard, subBall_top⟩
+
+/-- A sub-ball of dimension less than the dimension of the ball is the sub-ball of a proper
+subspace. -/
+theorem IsSubBall.exists_ne_top (h : IsSubBall m S) (hm : m < Fintype.card q) :
+    ∃ W : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜), W ≠ ⊤ ∧ subBall W = S := by
+  have ⟨W, _, hWS⟩ := h
+  refine ⟨W, ?_, hWS⟩
+  rintro rfl
+  exact hm.ne (h.eq_of_isSubBall (isSubBall_card_iff.2 (hWS.symm.trans subBall_top)))
 
 /-- **A nonempty intersection of sub-balls is a sub-ball.** -/
 theorem IsSubBall.exists_le_isSubBall_inter {m' : ℕ} (h : IsSubBall m S) (h' : IsSubBall m' S')

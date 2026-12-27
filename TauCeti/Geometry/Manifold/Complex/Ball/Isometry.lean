@@ -75,6 +75,7 @@ instance instMulAction :
 
 /-- The homeomorphism `homeomorphBall` carries the action of `g ∈ U(1, q)` on the manifold
 `ComplexUnitBall` to the action of the class of `g` in `PU(1, q)` on the ball. -/
+@[simp]
 theorem homeomorphBall_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
     homeomorphBall _ (g • x) =

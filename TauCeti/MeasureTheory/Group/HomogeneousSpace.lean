@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 
 /-!
 # Haar measures and invariant measures on homogeneous spaces with compact stabilizers
@@ -22,12 +25,19 @@ of total mass `1` on `K`.
 
 Let `Γ` be a subgroup of `G`, and let `μ` be the Haar measure on `G` with image `ν`. The preimage
 under `p` of a fundamental domain for `Γ` in `X` is a fundamental domain for the action of `Γ` on
-`G` by left multiplication, of the same measure. So the covolumes of `Γ` for its actions on `G` and
-on `X` are equal, and a discrete subgroup of a unimodular group `G` is a lattice exactly when it has
-finite covolume on `X`.
+`G` by left multiplication, of the same measure. So if `Γ` is countable and has a fundamental domain
+in `X`, its covolumes on `G` and on `X` are equal. If moreover `G` is unimodular and `Γ` is
+discrete, then `Γ` is a lattice exactly when it has finite covolume on `X`.
+
+The construction of the Haar measure and the proof that it is left invariant generalize the case of
+`SL(2, ℝ)` acting on the upper half-plane, the Haar measure
+`Matrix.SpecialLinearGroup.instMeasureSpaceSL2R` of
+`TauCeti/MeasureTheory/Measure/Haar/Matrix/SpecialLinearTwo.lean`.
 
 ## Main results
 
+* `MeasureTheory.Measure.isHaarMeasure_map_prod_stabilizer`: the image of `ν ⊗ κ` is a Haar measure.
+* `MeasureTheory.Measure.map_smul_const_map_prod_stabilizer`: its image under the orbit map is `ν`.
 * `MeasureTheory.Measure.exists_isHaarMeasure_map_smul_const_eq`: existence of a Haar measure with a
   given invariant image.
 * `MeasureTheory.Measure.eq_of_map_smul_const_eq`: uniqueness of this Haar measure.
@@ -35,8 +45,8 @@ finite covolume on `X`.
   the orbit map.
 * `Subgroup.covolume_eq_covolume_of_measurePreserving_smul_const`,
   `Subgroup.covolume_op_eq_covolume_of_measurePreserving_smul_const`: equality of the covolumes.
-* `Subgroup.isLattice_iff_covolume_lt_top_of_measurePreserving_smul_const`: the criterion for
-  lattices.
+* `Subgroup.isLattice_iff_discreteTopology_and_covolume_lt_top_of_measurePreserving_smul_const`: the
+  criterion for lattices.
 
 ## References
 
@@ -63,56 +73,51 @@ theorem IsFundamentalDomain.preimage_smul_const {Γ : Subgroup G} {μ : Measure 
 
 namespace Measure
 
+/-- Let `s` be a measurable section of the orbit map `g ↦ g • x₀`, and `κ` a probability measure on
+the stabilizer `K` of `x₀`. The orbit map carries the image of `ν ⊗ κ` under `(x, k) ↦ s x * k` to
+`ν`. -/
+theorem map_smul_const_map_prod_stabilizer [MeasurableMul₂ G] {x₀ : X}
+    (hp : Measurable fun g : G ↦ g • x₀) {s : X → G} (hs : Measurable s)
+    (hsx : ∀ x, s x • x₀ = x) (ν : Measure X)
+    (κ : Measure (stabilizer G x₀)) [IsProbabilityMeasure κ] :
+    ((ν.prod κ).map fun y ↦ s y.1 * y.2).map (fun g ↦ g • x₀) = ν := by
+  have hm : Measurable fun y : X × stabilizer G x₀ ↦ s y.1 * y.2 :=
+    (hs.comp measurable_fst).mul (measurable_subtypeVal.comp measurable_snd)
+  have h : (fun g : G ↦ g • x₀) ∘ (fun y : X × stabilizer G x₀ ↦ s y.1 * y.2) = Prod.fst :=
+    funext fun y ↦ by
+      rw [Function.comp_apply, mul_smul, mem_stabilizer_iff.1 y.2.property, hsx]
+  rw [map_map hp hm, h, map_fst_prod, measure_univ, one_smul]
+
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [BorelSpace G] [TopologicalSpace X] [BorelSpace X]
   {x₀ : X}
 
-omit [MeasurableSpace G] [MeasurableSpace X] [LocallyCompactSpace G] [SecondCountableTopology G]
-  [BorelSpace G] [BorelSpace X] in
-/-- If an orbit map is a quotient map, the group acts by continuous maps. -/
-private theorem continuousConstSMul_of_isQuotientMap_smul_const
-    (hp : IsQuotientMap fun g : G ↦ g • x₀) : ContinuousConstSMul G X :=
-  ⟨fun g ↦ hp.continuous_iff.2 <| (hp.continuous.comp (continuous_const_mul g)).congr fun h ↦
-    mul_smul g h x₀⟩
-
-/-- **A Haar measure with a given invariant image**: let the orbit map `g ↦ g • x₀` be proper with a
-measurable section. Then every nonzero invariant measure on `X` which is finite on compact sets is
-its image of a Haar measure on `G`. -/
-theorem exists_isHaarMeasure_map_smul_const_eq
+/-- **The Haar measure attached to an invariant measure on a homogeneous space**: let the orbit map
+`g ↦ g • x₀` be proper with a measurable section `s`, let `ν` be a nonzero invariant measure on `X`
+which is finite on compact sets, and let `κ` be the invariant probability measure on the
+stabilizer `K` of `x₀`. Then the image of `ν ⊗ κ` under `(x, k) ↦ s x * k` is a Haar measure. -/
+theorem isHaarMeasure_map_prod_stabilizer
     (hp : IsProperMap fun g : G ↦ g • x₀) {s : X → G} (hs : Measurable s)
     (hsx : ∀ x, s x • x₀ = x) (ν : Measure X) [SMulInvariantMeasure G X ν]
-    [IsFiniteMeasureOnCompacts ν] [NeZero ν] :
-    ∃ μ : Measure G, μ.IsHaarMeasure ∧ μ.map (fun g ↦ g • x₀) = ν := by
+    [IsFiniteMeasureOnCompacts ν] [NeZero ν] (κ : Measure (stabilizer G x₀))
+    [κ.IsMulLeftInvariant] [IsProbabilityMeasure κ] :
+    ((ν.prod κ).map fun y ↦ s y.1 * y.2).IsHaarMeasure := by
   -- the orbit map is a quotient map, so `X` inherits its properties from `G`
   have hsurj : Function.Surjective fun g : G ↦ g • x₀ := fun x ↦ ⟨s x, hsx x⟩
-  have : ContinuousConstSMul G X := continuousConstSMul_of_isQuotientMap_smul_const <|
-    hp.isClosedMap.isQuotientMap hp.continuous hsurj
+  have : ContinuousSMul G X := (hp.isClosedMap.isQuotientMap hp.continuous hsurj).continuousSMul
   have : SigmaCompactSpace X := isSigmaCompact_univ_iff.1 <| by
     simpa [hsurj.range_eq] using isSigmaCompact_range hp.continuous
-  -- the normalized Haar measure `κ` of the compact stabilizer
-  let K := stabilizer G x₀
-  have hK : IsCompact (K : Set G) := hp.isCompact_preimage isCompact_singleton
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have : SecondCountableTopology K :=
-    TopologicalSpace.Subtype.secondCountableTopology (K : Set G)
-  let κ : Measure K := haarMeasure ⊤
-  have hκ : κ univ = 1 := by
-    simpa using haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts K))
-  have : IsProbabilityMeasure κ := ⟨hκ⟩
-  let m : X × K → G := fun y ↦ s y.1 * y.2
+  have : SecondCountableTopology (stabilizer G x₀) :=
+    TopologicalSpace.Subtype.secondCountableTopology (stabilizer G x₀ : Set G)
+  have hμν := map_smul_const_map_prod_stabilizer hp.continuous.measurable hs hsx ν κ
+  let m : X × stabilizer G x₀ → G := fun y ↦ s y.1 * y.2
   have hm : Measurable m := (hs.comp measurable_fst).mul (measurable_subtypeVal.comp measurable_snd)
-  have hmp (y : X × K) : m y • x₀ = y.1 := by
-    rw [mul_smul, mem_stabilizer_iff.1 y.2.property, hsx]
-  let μ : Measure G := (ν.prod κ).map m
-  have hμp : μ.map (fun g ↦ g • x₀) = ν := by
-    rw [map_map hp.continuous.measurable hm,
-      show (fun g : G ↦ g • x₀) ∘ m = Prod.fst from funext hmp, map_fst_prod, hκ, one_smul]
   -- left translation by `g` is `(x, k) ↦ (g • x, c x * k)` in the coordinates `m`
-  have hinv : μ.IsMulLeftInvariant := by
+  have hinv : ((ν.prod κ).map m).IsMulLeftInvariant := by
     refine ⟨fun g ↦ ?_⟩
-    have hcK (x : X) : (s (g • x))⁻¹ * (g * s x) ∈ K := by
+    have hcK (x : X) : (s (g • x))⁻¹ * (g * s x) ∈ stabilizer G x₀ := by
       rw [mem_stabilizer_iff, mul_smul, mul_smul, hsx, inv_smul_eq_iff, hsx]
-    let c : X → K := fun x ↦ ⟨(s (g • x))⁻¹ * (g * s x), hcK x⟩
+    let c : X → stabilizer G x₀ := fun x ↦ ⟨(s (g • x))⁻¹ * (g * s x), hcK x⟩
     have hc : Measurable c :=
       ((hs.comp (measurable_const_smul g)).inv.mul (hs.const_mul g)).subtype_mk
     have hT := (measurePreserving_smul g ν).skew_product (g := fun x k ↦ c x * k)
@@ -123,14 +128,25 @@ theorem exists_isHaarMeasure_map_smul_const_eq
       ext y
       simp [m, c, mul_assoc]
     rw [map_map (measurable_const_mul g) hm, hcomm, ← map_map hm hT.measurable, hT.map_eq]
-  have hfin : IsFiniteMeasureOnCompacts μ := ⟨fun C hC ↦ by
-    have hpC := hC.closure.image hp.continuous
-    refine (measure_mono (subset_closure.trans
-      (subset_preimage_image (fun g : G ↦ g • x₀) (closure C)))).trans_lt ?_
-    rw [← map_apply hp.continuous.measurable (hp.isClosedMap _ isClosed_closure).measurableSet, hμp]
-    exact hpC.measure_lt_top⟩
-  have : NeZero μ := ⟨fun h ↦ NeZero.ne ν (by rw [← hμp, h, Measure.map_zero])⟩
-  exact ⟨μ, {}, hμp⟩
+  have hfin : IsFiniteMeasureOnCompacts ((ν.prod κ).map m) :=
+    have : IsFiniteMeasureOnCompacts (((ν.prod κ).map m).map fun g ↦ g • x₀) := hμν.symm ▸ ‹_›
+    isFiniteMeasureOnCompacts_of_map _ hp.continuous hp.continuous.measurable.aemeasurable
+  have : NeZero ((ν.prod κ).map m) :=
+    ⟨fun h ↦ NeZero.ne ν (by rw [← hμν, show (ν.prod κ).map _ = 0 from h, Measure.map_zero])⟩
+  exact {}
+
+/-- **A Haar measure with a given invariant image**: let the orbit map `g ↦ g • x₀` be proper with a
+measurable section. Then every nonzero invariant measure on `X` which is finite on compact sets is
+the image under this map of a Haar measure on `G`. -/
+theorem exists_isHaarMeasure_map_smul_const_eq
+    (hp : IsProperMap fun g : G ↦ g • x₀) {s : X → G} (hs : Measurable s)
+    (hsx : ∀ x, s x • x₀ = x) (ν : Measure X) [SMulInvariantMeasure G X ν]
+    [IsFiniteMeasureOnCompacts ν] [NeZero ν] :
+    ∃ μ : Measure G, μ.IsHaarMeasure ∧ μ.map (fun g ↦ g • x₀) = ν :=
+  have : CompactSpace (stabilizer G x₀) :=
+    isCompact_iff_compactSpace.1 (hp.isCompact_preimage isCompact_singleton)
+  ⟨_, isHaarMeasure_map_prod_stabilizer hp hs hsx ν (haarMeasure ⊤),
+    map_smul_const_map_prod_stabilizer hp.continuous.measurable hs hsx ν _⟩
 
 /-- **A Haar measure is determined by its image under a proper orbit map.** -/
 theorem eq_of_map_smul_const_eq (hp : IsProperMap fun g : G ↦ g • x₀) (μ μ' : Measure G)
@@ -203,9 +219,9 @@ theorem covolume_op_eq_covolume_of_measurePreserving_smul_const [Countable Γ] [
 bi-invariant Haar measure `μ` on `G` to `ν`, and suppose that `Γ` has a fundamental domain in `X` if
 it is discrete. Then `Γ` is a lattice exactly when it is discrete and its covolume on `X` is
 finite. -/
-theorem isLattice_iff_covolume_lt_top_of_measurePreserving_smul_const [TopologicalSpace G]
-    [IsTopologicalGroup G] [BorelSpace G] [T2Space G] [LocallyCompactSpace G]
-    [SecondCountableTopology G] [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
+theorem isLattice_iff_discreteTopology_and_covolume_lt_top_of_measurePreserving_smul_const
+    [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G] [T2Space G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
     (hp : MeasurePreserving (fun g : G ↦ g • x₀) μ ν)
     (h : DiscreteTopology Γ → HasFundamentalDomain Γ X ν) :
     Γ.IsLattice μ ↔ DiscreteTopology Γ ∧ covolume Γ X ν < ∞ := by
