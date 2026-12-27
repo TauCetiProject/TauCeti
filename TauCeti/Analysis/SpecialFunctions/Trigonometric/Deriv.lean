@@ -24,8 +24,9 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 The derivative of `t ↦ sin (c t)` is `c cos (c t)` (`TauCeti.deriv_sin_mul`), so for `c ≠ 0`
 that of `t ↦ sin (c t) / c` is `cos (c t)` (`TauCeti.deriv_sin_mul_div`). The first and
 second derivatives of `t ↦ cos (c t)` are `-c sin (c t)` and `-c² cos (c t)`
-(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`). For a `C²` function `ζ`, the second
-derivative of `t ↦ ζ(t) cos(k t + θ)` is
+(`TauCeti.deriv_cos_mul`, `TauCeti.deriv_deriv_cos_mul`), and the second derivative of
+`t ↦ sin (c t)` is `-c² sin (c t)` (`TauCeti.deriv_deriv_sin_mul`). For a `C²` function `ζ`, the
+second derivative of `t ↦ ζ(t) cos(k t + θ)` is
 `ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)` (`TauCeti.iteratedDeriv_two_mul_cos`).
 The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have derivatives
 `c cos (c (t - a))` and `-c sin (c (t - a))` (`TauCeti.hasDerivAt_sin_mul_sub`,
@@ -197,6 +198,12 @@ theorem deriv_deriv_cos_mul (c t : ℝ) :
     funext (deriv_cos_mul c)
   rw [hderiv, deriv.fun_neg, deriv_const_mul _ (by fun_prop), deriv_comp_mul_left (f := sin),
     Real.deriv_sin, smul_eq_mul]
+  ring
+
+/-- The second derivative of `t ↦ sin (c t)` is `-c² sin (c t)`. -/
+theorem deriv_deriv_sin_mul (c t : ℝ) :
+    deriv (deriv fun s ↦ sin (c * s)) t = -(c ^ 2 * sin (c * t)) := by
+  rw [funext (deriv_sin_mul c), deriv_const_mul _ (by fun_prop), deriv_cos_mul]
   ring
 
 /-- The second derivative of a `C²` function modulated by a cosine, `t ↦ ζ(t) cos(k t + θ)`, is

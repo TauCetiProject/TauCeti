@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Telegraph.Equation
-import Mathlib.Probability.Distributions.Gamma
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Renewal.Exponential.Basic
 
@@ -22,7 +21,8 @@ For a function `f` on the line put
 For a continuously differentiable `f` one has `∂_t u = v` at every time, with
 `∂_t u(0, x) = c E[σ] f′(x)`. Here `σ` may be any bounded random variable, and it may depend on the
 holding times: at a fixed time almost no path has a switch, so almost every path is differentiable
-there with derivative `V_t`.
+there with derivative `V_t`. This is all the proof needs, so the first derivative is stated for any
+holding times that almost surely have no switch at the time `t`.
 
 If `σ = ±1` is independent of the holding times and `f` is twice continuously differentiable, then
 `∂_t v = c² E f''(x + X_t) - 2a v` for `t ≥ 0`, with the right derivative at zero. Since
@@ -37,9 +37,12 @@ times those at the speeds `c` and `-c` with the constant sign `1`.
 
 ## Main statements
 
-* `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition`: `∂_t u = v`.
+* `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition`: `∂_t u = v` at a time at
+  which almost surely no switch happens, and
+  `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition_of_expMeasure`: the same at
+  every time for exponential holding times.
 * `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition_zero`:
-  `∂_t u(0, x) = c E[σ] f′(x)`.
+  `∂_t u(0, x) = c E[σ] f′(x)` if the first holding time is almost surely positive.
 * `TauCeti.Probability.hasDerivWithinAt_telegraph_equation`: `∂_t v = c² E f''(x + X_t) - 2a v`.
 
 ## References
@@ -62,34 +65,16 @@ variable {Ω : Type*}
 variable [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0} {σ : Ω → ℝ} {C : ℝ}
   {f g : ℝ → ℝ}
 
-/-- For independent exponential holding times almost every path has the derivative `V_t` at the
-fixed time `t`. -/
-theorem ae_hasDerivAt_telegraphPosition (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P) (c : ℝ) (σ : Ω → ℝ) (t : ℝ) :
-    ∀ᵐ ω ∂P, HasDerivAt (fun s ↦ telegraphPosition c σ T s ω) (telegraphVelocity c σ T t ω) t := by
-  have h (n : ℕ) : ∀ᵐ ω ∂P, arrival T (n + 1) ω ≠ t.toNNReal := by
-    have hne : ∀ᵐ x ∂gammaMeasure (n + 1 : ℕ) a, x ≠ (t.toNNReal : ℝ) :=
-      withDensity_absolutelyContinuous _ _ (Measure.ae_ne volume _)
-    filter_upwards [((hasLaw_arrival_gammaMeasure hindep hlaw n.succ_ne_zero).ae_iff
-      (measurableSet_setOfPred.1 (measurableSet_singleton _).compl)).2 hne] with ω hω h
-    exact hω (congrArg _ h)
-  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw, ae_all_iff.2 h] with ω h₁ h₂
-  exact hasDerivAt_telegraphPosition c σ T h₁ h₂
-
 /-! ### The first time derivative -/
 
-/-- **The first time derivative.** Let the holding times be independent with exponential law of rate
-`a`, let the initial sign be bounded, and let `f` be continuously differentiable. The derivative of
-`E f(x + X_s)` at every time `s = t` is `E[V_t f′(x + X_t)]`. The sign may depend on the holding
-times. -/
-theorem hasDerivAt_time_integral_comp_telegraphPosition (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P) (hσm : AEMeasurable σ P)
-    (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) (hf : ContDiff ℝ 1 f) (c x t : ℝ) :
+/-- **The first time derivative.** Let the initial sign be bounded, let almost surely no switch
+happen at the time `t`, and let `f` be continuously differentiable. The derivative of `E f(x + X_s)`
+at `s = t` is `E[V_t f′(x + X_t)]`. The holding times and the sign may depend on each other. -/
+theorem hasDerivAt_time_integral_comp_telegraphPosition [IsFiniteMeasure P]
+    (hT : ∀ n, AEMeasurable (T n) P) {t : ℝ} (ht : ∀ᵐ ω ∂P, ∀ n, (arrival T (n + 1) ω : ℝ) ≠ t)
+    (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) (hf : ContDiff ℝ 1 f) (c x : ℝ) :
     HasDerivAt (fun s ↦ ∫ ω, f (x + telegraphPosition c σ T s ω) ∂P)
       (∫ ω, telegraphVelocity c σ T t ω * deriv f (x + telegraphPosition c σ T t ω) ∂P) t := by
-  have := hindep.isProbabilityMeasure
-  have hT (n : ℕ) : AEMeasurable (T n) P :=
-    aemeasurable_coe_nnreal_real_iff.1 (hlaw n).aemeasurable
   have hf' := hf.continuous_deriv le_rfl
   have hint (s : ℝ) := integrable_comp_add_telegraphPosition hT hσm hσ hf.continuous c s x
   -- Where the position can be up to time `|t| + 1`, the function `f` is Lipschitz.
@@ -121,24 +106,40 @@ theorem hasDerivAt_time_integral_comp_telegraphPosition (hindep : iIndepFun T P)
           gcongr
           exact (abs_telegraphPosition_sub_le c σ T r s ω).trans (by gcongr)
       _ = M * (|c| * C) * |s - r| := by ring
-  · filter_upwards [ae_hasDerivAt_telegraphPosition hindep hlaw c σ t] with ω hω
+  · filter_upwards [ht] with ω hω
     rw [mul_comm]
-    exact (hf.differentiable one_ne_zero _).hasDerivAt.comp t (hω.const_add x)
+    exact (hf.differentiable one_ne_zero _).hasDerivAt.comp t
+      ((hasDerivAt_telegraphPosition c σ T hω).const_add x)
 
-/-- **The initial velocity.** Under the hypotheses of
-`TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition`, the derivative of
-`E f(x + X_s)` at time `0` is `c E[σ] f′(x)`. -/
-theorem hasDerivAt_time_integral_comp_telegraphPosition_zero (hindep : iIndepFun T P)
+/-- **The first time derivative for exponential holding times.** For independent holding times with
+exponential law, `TauCeti.Probability.hasDerivAt_time_integral_comp_telegraphPosition` applies at
+every time `t`. -/
+theorem hasDerivAt_time_integral_comp_telegraphPosition_of_expMeasure (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P) (hσm : AEMeasurable σ P)
+    (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) (hf : ContDiff ℝ 1 f) (c x t : ℝ) :
+    HasDerivAt (fun s ↦ ∫ ω, f (x + telegraphPosition c σ T s ω) ∂P)
+      (∫ ω, telegraphVelocity c σ T t ω * deriv f (x + telegraphPosition c σ T t ω) ∂P) t :=
+  have := hindep.isProbabilityMeasure
+  hasDerivAt_time_integral_comp_telegraphPosition
+    (fun n ↦ aemeasurable_coe_nnreal_real_iff.1 (hlaw n).aemeasurable)
+    (ae_arrival_succ_ne_of_expMeasure hindep hlaw t) hσm hσ hf c x
+
+/-- **The initial velocity.** Let the first holding time be almost surely positive, let the initial
+sign be bounded, and let `f` be continuously differentiable. The derivative of `E f(x + X_s)` at
+time `0` is `c E[σ] f′(x)`. -/
+theorem hasDerivAt_time_integral_comp_telegraphPosition_zero [IsFiniteMeasure P]
+    (hT : ∀ n, AEMeasurable (T n) P) (hT₀ : ∀ᵐ ω ∂P, 0 < T 0 ω) (hσm : AEMeasurable σ P)
     (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) (hf : ContDiff ℝ 1 f) (c x : ℝ) :
     HasDerivAt (fun s ↦ ∫ ω, f (x + telegraphPosition c σ T s ω) ∂P)
       (c * (∫ ω, σ ω ∂P) * deriv f x) 0 := by
-  refine (hasDerivAt_time_integral_comp_telegraphPosition hindep hlaw hσm hσ hf c x
-    0).congr_deriv ?_
+  have ht : ∀ᵐ ω ∂P, ∀ n, (arrival T (n + 1) ω : ℝ) ≠ 0 := hT₀.mono fun ω hω n ↦
+    NNReal.coe_ne_zero.2 (hω.trans_le (by
+      simpa [arrival_succ] using monotone_arrival T ω (Nat.le_add_left 1 n))).ne'
+  refine (hasDerivAt_time_integral_comp_telegraphPosition hT ht hσm hσ hf c x).congr_deriv ?_
   rw [← integral_const_mul, ← integral_mul_const]
   refine integral_congr_ae ?_
-  filter_upwards [ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0)] with ω hω
-  simp [telegraphVelocity_def, hω]
+  filter_upwards [hT₀] with ω hω
+  simp [telegraphVelocity_def, renewalCountNat_eq_zero_of_lt hω]
 
 /-! ### The telegraph equation -/
 
@@ -153,8 +154,8 @@ private theorem hasDerivWithinAt_telegraph_equation_const (hT : ∀ n, Measurabl
         2 * a * ∫ ω, telegraphVelocity c (fun _ ↦ 1) T t ω *
           deriv f (x + telegraphPosition c (fun _ ↦ 1) T t ω) ∂P) (Ici 0) t := by
   have hv {s : ℝ} (hs : 0 ≤ s) := (uniqueDiffOn_Ici (0 : ℝ) s hs).eq_deriv _
-    (hasDerivAt_time_integral_comp_telegraphPosition hindep hlaw (σ := fun _ ↦ 1) (C := 1)
-      aemeasurable_const (.of_forall fun _ ↦ by simp) hf.of_succ c x s).hasDerivWithinAt
+    (hasDerivAt_time_integral_comp_telegraphPosition_of_expMeasure hindep hlaw (σ := fun _ ↦ 1)
+      (C := 1) aemeasurable_const (.of_forall fun _ ↦ by simp) hf.of_succ c x s).hasDerivWithinAt
     (hasDerivWithinAt_integral_comp_telegraphPosition hT hindep hlaw hf.of_succ c x hs)
   rw [hv ht]
   exact (hasDerivWithinAt_telegraph_equation_one hT hindep hlaw hf c x ht).congr

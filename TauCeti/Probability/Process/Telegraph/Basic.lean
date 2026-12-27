@@ -182,15 +182,24 @@ theorem continuous_telegraphPosition (ω : Ω) : Continuous fun t ↦ telegraphP
   (LipschitzWith.of_dist_le_mul (K := ‖c * σ ω‖₊) fun t s ↦ by
     simpa [Real.dist_eq] using abs_telegraphPosition_sub_le c σ T s t ω).continuous
 
-/-- **The derivative of a path.** On a nonexplosive path the position is differentiable, with
-derivative `V_t`, at every time `t` that is not the time of a switch. -/
-theorem hasDerivAt_telegraphPosition {ω : Ω}
-    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) {t : ℝ}
-    (ht : ∀ n, arrival T (n + 1) ω ≠ t.toNNReal) :
+/-- **The derivative of a path.** The position is differentiable, with derivative `V_t`, at every
+time `t` that is not the time of a switch. The path may be explosive, and `t` may be negative. -/
+theorem hasDerivAt_telegraphPosition {ω : Ω} {t : ℝ}
+    (ht : ∀ n, (arrival T (n + 1) ω : ℝ) ≠ t) :
     HasDerivAt (fun s ↦ telegraphPosition c σ T s ω) (telegraphVelocity c σ T t ω) t := by
   -- The number of switches is constant near `t`.
   have hev : (fun s ↦ telegraphVelocity c σ T s ω) =ᶠ[𝓝 t]
       fun _ ↦ telegraphVelocity c σ T t ω := by
+    rcases lt_or_ge t 0 with ht₀ | ht₀
+    · filter_upwards [gt_mem_nhds ht₀] with s hs
+      simp only [telegraphVelocity_def, Real.toNNReal_of_nonpos hs.le,
+        Real.toNNReal_of_nonpos ht₀.le]
+    by_cases hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop
+    swap
+    · simp only [telegraphVelocity_def, renewalCountNat_eq_zero_of_not_tendsto T hω]
+      exact EventuallyEq.rfl
+    have ht' (n : ℕ) : arrival T (n + 1) ω ≠ t.toNNReal := fun h ↦
+      ht n (by rw [h, Real.coe_toNNReal t ht₀])
     obtain ⟨h₁, h₂⟩ := (renewalCountNat_eq_iff hω).1 (rfl : renewalCountNat T t.toNNReal ω = _)
     have h₁' : ∀ᶠ s : ℝ in 𝓝 t, arrival T (renewalCountNat T t.toNNReal ω) ω ≤ s.toNNReal := by
       cases hn : renewalCountNat T t.toNNReal ω with
@@ -198,7 +207,7 @@ theorem hasDerivAt_telegraphPosition {ω : Ω}
       | succ n =>
         rw [hn] at h₁
         exact ((continuous_real_toNNReal.tendsto t).eventually
-          (lt_mem_nhds (h₁.lt_of_ne (ht n)))).mono fun _ hs ↦ hs.le
+          (lt_mem_nhds (h₁.lt_of_ne (ht' n)))).mono fun _ hs ↦ hs.le
     filter_upwards [h₁', (continuous_real_toNNReal.tendsto t).eventually (gt_mem_nhds h₂)]
       with s hs hs'
     rw [telegraphVelocity_def, telegraphVelocity_def, (renewalCountNat_eq_iff hω).2 ⟨hs, hs'⟩]

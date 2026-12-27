@@ -19,8 +19,8 @@ import TauCeti.Probability.Process.Telegraph.CharFun
 A particle that moves with speed `c` and reverses its direction at rate `a` behaves like a Brownian
 particle on long time scales. If the rates `a m` tend to infinity and `c m ^ 2 / a m` tends to `s`,
 then the position at time `t ≥ 0` converges in distribution to the centred Gaussian law of variance
-`s t` (`TauCeti.Probability.tendstoInDistribution_telegraphPosition`), whatever the laws of the
-initial signs are.
+`s t` (`TauCeti.Probability.tendstoInDistribution_telegraphPosition`). The initial signs `±1` may
+have any laws, but each has to be independent of its holding times.
 
 The proof goes through the characteristic function
 `TauCeti.Probability.charFun_map_telegraphPosition`. For large `m` its root
@@ -78,15 +78,15 @@ private theorem tendsto_div_mul_mul_inv {a c e ρ : ℕ → ℝ} {s ξ : ℝ} (h
     Tendsto (fun m ↦ c m / a m * ξ * e m * (ρ m)⁻¹) atTop (𝓝 0) := by
   have h : Tendsto (fun m ↦ c m / a m * ξ * e m) atTop (𝓝 0) :=
     Tendsto.zero_mul_isBoundedUnder_le
-      (by simpa using (tendsto_div_zero_of_tendsto_sq_div ha hc).mul_const ξ)
+      (by simpa using (ha.div_zero_of_tendsto_sq_div hc).mul_const ξ)
       (isBoundedUnder_of ⟨1, he⟩)
   simpa using h.mul (hρ.inv₀ one_ne_zero)
 
 /-- The limit of the right-hand side of `exp_mul_cosh_add_eq` for `a → ∞`, `c² / a → s` and
 `ρ → 1`. -/
-private theorem tendsto_exp_add_exp {a c e ρ : ℕ → ℝ} {s ξ t : ℝ} (ha₀ : ∀ m, 0 ≤ a m)
+private theorem tendsto_exp_add_exp {a c e ρ : ℕ → ℝ} {s ξ t : ℝ}
     (ha : Tendsto a atTop atTop) (hc : Tendsto (fun m ↦ c m ^ 2 / a m) atTop (𝓝 s))
-    (he : ∀ m, ‖e m‖ ≤ 1) (hρ₀ : ∀ m, 0 ≤ ρ m) (hρ : Tendsto ρ atTop (𝓝 1)) (ht : 0 ≤ t) :
+    (he : ∀ m, ‖e m‖ ≤ 1) (hρ : Tendsto ρ atTop (𝓝 1)) (ht : 0 ≤ t) :
     Tendsto (fun m ↦ (Real.exp (-(c m ^ 2 / a m * ξ ^ 2 / (1 + ρ m)) * t) : ℂ) *
           ((1 + ((ρ m)⁻¹ : ℝ) + Complex.I * (c m / a m * ξ * e m * (ρ m)⁻¹ : ℝ)) / 2) +
         (Real.exp (-(a m * ρ m + a m) * t) : ℂ) *
@@ -100,14 +100,15 @@ private theorem tendsto_exp_add_exp {a c e ρ : ℕ → ℝ} {s ξ t : ℝ} (ha�
     rwa [one_add_one_eq_two] at h
   have h₁ := hexp.ofReal.mul (((tendsto_const_nhds (x := (1 : ℂ))).add hinv.ofReal).add
     (hca.ofReal.const_mul Complex.I) |>.div_const 2)
-  -- The second exponential is at most `1`, and its factor tends to `0`.
+  -- The second exponential is at most `1` for large `m`, and its factor tends to `0`.
   have h₂ : Tendsto (fun m ↦ (Real.exp (-(a m * ρ m + a m) * t) : ℂ) *
       ((1 - ((ρ m)⁻¹ : ℝ) - Complex.I * (c m / a m * ξ * e m * (ρ m)⁻¹ : ℝ)) / 2))
       atTop (𝓝 0) := by
-    refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of ⟨1, fun m ↦ ?_⟩) ?_
-    · simp only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp]
+    refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of_eventually_le (a := 1) ?_) ?_
+    · filter_upwards [ha.eventually_gt_atTop 0, hρ.eventually (lt_mem_nhds one_pos)] with m hm hρm
+      simp only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp]
       exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg
-        (neg_nonpos.2 (add_nonneg (mul_nonneg (ha₀ m) (hρ₀ m)) (ha₀ m))) ht)
+        (neg_nonpos.2 (add_pos (mul_pos hm hρm) hm).le) ht)
     · simpa using (((tendsto_const_nhds (x := (1 : ℂ))).sub hinv.ofReal).sub
         (hca.ofReal.const_mul Complex.I)).div_const (2 : ℂ)
   have h := h₁.add h₂
@@ -144,8 +145,7 @@ theorem tendstoInDistribution_telegraphPosition {Ω : ℕ → Type*} [∀ m, Mea
     refine (norm_integral_le_of_norm_le_const (C := 1) ?_).trans_eq (by simp)
     filter_upwards [hσ m] with ω hω
     rcases hω with h | h <;> simp [h]
-  have hlim := tendsto_exp_add_exp (fun m ↦ (a m).coe_nonneg) haR hc he
-    (fun m ↦ Real.sqrt_nonneg _) hρ ht (ξ := ξ)
+  have hlim := tendsto_exp_add_exp haR hc he hρ ht (ξ := ξ)
   have hval : (Real.exp (-(s * ξ ^ 2 / 2) * t) : ℂ) =
       Complex.exp (ξ * (0 : ℝ) * Complex.I - (s * t.toNNReal : ℝ≥0) * ξ ^ 2 / 2) := by
     have : ((s * t.toNNReal : ℝ≥0) : ℝ) = s * t := by simp [ht]

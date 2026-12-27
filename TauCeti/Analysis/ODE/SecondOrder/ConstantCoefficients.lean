@@ -15,11 +15,11 @@ import TauCeti.Analysis.Complex.RealDeriv
 /-!
 # Second-order linear equations with constant coefficients
 
-For complex `a` and `r` the equation `φ'' + 2a φ' + (a² - r²) φ = 0` on `[0, ∞)` has the solution
+For complex `a` and `r` every solution of `φ'' + 2a φ' + (a² - r²) φ = 0` on `[0, ∞)` has the form
 
 `φ t = e^(-at) (φ(0) cosh (r t) + (φ′(0) + a φ(0)) S)`,
 
-where `S = sinh (r t) / r` for `r ≠ 0` and `S = t` for `r = 0`, and no other solution has the same
+where `S = sinh (r t) / r` for `r ≠ 0` and `S = t` for `r = 0`, so it is determined by its
 initial values (`TauCeti.secondOrder_const_eq_of_hasDerivWithinAt`). Every equation
 `φ'' + p φ' + q φ = 0` with constant coefficients has this form, with `a = p / 2` and a root `r` of
 `a² - q`. Both sides are even in `r`, so the choice of the root does not matter.

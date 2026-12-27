@@ -54,7 +54,7 @@ then `c / a → 0`.
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
-* `TauCeti.tendsto_div_zero_of_tendsto_sq_div`: if `a → ∞` and `c ^ 2 / a` converges, then
+* `Filter.Tendsto.div_zero_of_tendsto_sq_div`: if `a → ∞` and `c ^ 2 / a` converges, then
   `c / a → 0`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
@@ -293,8 +293,8 @@ theorem tendsto_inv_natCast_add_one_pow_atTop_nhds_zero {𝕜 : Type*} [Semifiel
     (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop))
 
 /-- If `a → ∞` and `c ^ 2 / a` converges, then `c / a → 0`. -/
-theorem tendsto_div_zero_of_tendsto_sq_div {α : Type*} {l : Filter α} {a c : α → ℝ} {s : ℝ}
-    (ha : Tendsto a l atTop) (hc : Tendsto (fun x ↦ c x ^ 2 / a x) l (nhds s)) :
+theorem _root_.Filter.Tendsto.div_zero_of_tendsto_sq_div {α : Type*} {l : Filter α} {a c : α → ℝ}
+    {s : ℝ} (ha : Tendsto a l atTop) (hc : Tendsto (fun x ↦ c x ^ 2 / a x) l (nhds s)) :
     Tendsto (fun x ↦ c x / a x) l (nhds 0) := by
   rw [tendsto_zero_iff_abs_tendsto_zero, ← Real.sqrt_zero]
   refine (hc.div_atTop ha).sqrt.congr fun x ↦ ?_

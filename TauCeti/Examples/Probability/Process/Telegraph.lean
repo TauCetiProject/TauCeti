@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Telegraph.CharFun
 public import TauCeti.Probability.Process.Telegraph.DiffusiveLimit
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Examples for the telegraph equation and the diffusive limit
@@ -56,16 +57,11 @@ example (c ξ x : ℝ) : ∃ v : ℝ → ℝ,
     (∀ t, HasDerivAt (fun s ↦ ∫ ω, Real.cos (ξ * (x + telegraphPosition c σ T s ω)) ∂P) (v t) t) ∧
       ∀ t ≥ 0, HasDerivWithinAt v (-(c ^ 2 * ξ ^ 2 *
         ∫ ω, Real.cos (ξ * (x + telegraphPosition c σ T t ω)) ∂P) - 2 * a * v t) (Ici 0) t := by
-  have hlin (y : ℝ) : HasDerivAt (fun y ↦ ξ * y) ξ y := by simpa using (hasDerivAt_id y).const_mul ξ
-  have h₁ : deriv (fun y ↦ Real.cos (ξ * y)) = fun y ↦ -ξ * Real.sin (ξ * y) :=
-    deriv_eq fun y ↦ (hlin y).cos.congr_deriv (by ring)
-  have h₂ : deriv (fun y ↦ -ξ * Real.sin (ξ * y)) = fun y ↦ -ξ ^ 2 * Real.cos (ξ * y) :=
-    deriv_eq fun y ↦ ((hlin y).sin.const_mul (-ξ)).congr_deriv (by ring)
   have hf : ContDiff ℝ 2 fun y ↦ Real.cos (ξ * y) := by fun_prop
-  refine ⟨_, hasDerivAt_time_integral_comp_telegraphPosition hindep hlaw hσm (C := 1)
+  refine ⟨_, hasDerivAt_time_integral_comp_telegraphPosition_of_expMeasure hindep hlaw hσm (C := 1)
     (hσ.mono fun ω h ↦ by rcases h with h | h <;> simp [h]) hf.of_succ c x, fun t _ ↦ ?_⟩
   refine (hasDerivWithinAt_telegraph_equation hindep hlaw hσm hσ hσT hf c x t).congr_deriv ?_
-  simp only [h₁, h₂, integral_const_mul]
+  simp only [deriv_deriv_cos_mul, integral_neg, integral_const_mul]
   ring
 
 /-- For a symmetric start and rate `2`, speed `1`, the characteristic function at `1` is
