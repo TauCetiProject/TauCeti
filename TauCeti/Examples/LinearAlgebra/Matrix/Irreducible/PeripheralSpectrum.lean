@@ -115,7 +115,7 @@ theorem peripheral_chordedCycle :
       (r := s) (fun j ↦ by fin_cases j <;> simp [hs])
       (by
         ext j
-        fin_cases j <;> simp [chordedCycle_eq, mulVec, dotProduct, Fin.sum_univ_four]
+        fin_cases j <;> simp [chordedCycle_def, mulVec, dotProduct, Fin.sum_univ_four]
         · linear_combination -hs4
         all_goals ring)).1
   have hs : √Real.goldenRatio ^ 2 = Real.goldenRatio := Real.sq_sqrt Real.goldenRatio_pos.le

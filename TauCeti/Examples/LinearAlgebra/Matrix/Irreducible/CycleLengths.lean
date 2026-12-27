@@ -62,7 +62,7 @@ theorem period_twoThreeCycles (i : Fin 3) : twoThreeCycles.period i = 1 := by
       three_mem_cycleLengths_twoThreeCycles)
 
 /-- The shortest closed walk at the index `0` of `[[0, 1, 0], [1, 0, 1], [1, 0, 0]]` has length
-two, while the period of this index is one. -/
+two. -/
 theorem isLeast_returnLengths_twoThreeCycles : IsLeast (twoThreeCycles.returnLengths 0) 2 := by
   refine ⟨mem_returnLengths.mpr
     ⟨two_pos, by simp [twoThreeCycles, sq, Matrix.mul_apply, Fin.sum_univ_three]⟩, fun k hk ↦ ?_⟩
@@ -78,7 +78,7 @@ def loopOnly : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, 0; 0, 0]
 
 /-- The entries of the matrix `[[1, 0], [0, 0]]`. -/
-theorem loopOnly_eq : loopOnly = !![1, 0; 0, 0] :=
+theorem loopOnly_def : loopOnly = !![1, 0; 0, 0] :=
   (rfl)
 
 /-- The matrix `[[1, 0], [0, 0]]` is idempotent. -/
@@ -134,7 +134,7 @@ theorem period_loopSwap_of_ne_zero {i : Fin 3} (hi : i ≠ 0) : loopSwap.period 
     fin_cases i <;> simp [loopSwap] at hi hk
 
 /-- The gcd of the cycle lengths of `[[1, 0, 0], [0, 0, 1], [0, 1, 0]]` is one, the length of its
-loop, and it differs from the period of the indices `1` and `2`. -/
+loop. -/
 theorem setGcd_cycleLengths_loopSwap : Nat.setGcd loopSwap.cycleLengths = 1 :=
   Nat.dvd_one.mp <| Nat.setGcd_dvd_of_mem <|
     mem_cycleLengths.mpr ⟨one_pos, ![0], by decide, fun t ↦ by simp [loopSwap]⟩

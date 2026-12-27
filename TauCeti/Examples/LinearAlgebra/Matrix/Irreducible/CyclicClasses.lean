@@ -99,7 +99,7 @@ theorem forall_eq_add_one_cycleMatrix_iff {c : Fin m → ZMod m} :
 
 omit [NeZero m] in
 /-- The `k`-th power of the directed `m`-cycle is the permutation matrix of the `k`-th power of
-the rotation `finRotate m`, since `Matrix.permMatrixHom` is a monoid hom. -/
+the rotation `finRotate m`. -/
 theorem cycleMatrix_pow (k : ℕ) : cycleMatrix m ^ k = (finRotate m ^ k).permMatrix ℝ := by
   have h (σ : Equiv.Perm (Fin m)) : σ.permMatrix ℝ = permMatrixHom (R := ℝ) σ⁻¹ := by simp
   rw [cycleMatrix, h, h, ← map_pow, inv_pow]
@@ -123,7 +123,7 @@ def chordedCycle : Matrix (Fin 4) (Fin 4) ℝ :=
   !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0]
 
 /-- The entries of the 4-cycle with the arrow `0 → 3`. -/
-theorem chordedCycle_eq : chordedCycle = !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0] :=
+theorem chordedCycle_def : chordedCycle = !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0] :=
   (rfl)
 
 /-- The 4-cycle with the arrow `0 → 3` is irreducible. -/
@@ -244,7 +244,7 @@ first index rules out every cyclic labelling by `ZMod 2`. -/
 theorem dvd_period_loopOnly_and_not_exists_forall_eq_add_one :
     2 ∣ loopOnly.period 1 ∧ ¬∃ c : Fin 2 → ZMod 2, ∀ j k, 0 < loopOnly j k → c k = c j + 1 := by
   refine ⟨period_loopOnly_one ▸ dvd_zero 2, fun ⟨c, hc⟩ ↦ ?_⟩
-  have h := hc 0 0 (by simp [loopOnly_eq])
+  have h := hc 0 0 (by simp [loopOnly_def])
   exact one_ne_zero (left_eq_add.mp h)
 
 end TauCeti.CyclicClassesExamples
