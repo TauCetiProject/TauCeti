@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Convolution.Support
 import TauCeti.MeasureTheory.Group.Opposite
 
 /-!
@@ -51,7 +52,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
   `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`; and
   `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
-  on an s-finite `ν` and a left-invariant s-finite `μ`.
+  on an s-finite `ν` and a left-invariant s-finite `μ`; and
+  `MeasureTheory.mconvolution_assoc_apply_of_hasCompactSupport`: pointwise associativity for
+  continuous compactly supported `f` and `g` and continuous `h` on a topological group, for
+  measures finite on compact sets, with no σ-finiteness or integrability hypothesis.
 * `MeasureTheory.mconvolution_congr_ae`, `MeasureTheory.mconvolution_congr_ae_left`, and
   `MeasureTheory.mconvolution_congr_ae_right`: almost everywhere equal factors have almost
   everywhere equal convolutions (and pointwise equal convolutions when only one factor changes
@@ -374,5 +378,41 @@ theorem mconvolution_assoc (hf : Integrable f ν) (hg : Integrable g μ) (hh : I
   exact mconvolution_assoc_apply (f := f) (g := g) (h := h) (x := x) hx
 
 end Group
+
+section IsTopologicalGroup
+
+variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [OpensMeasurableSpace G]
+  [MeasurableMul G] {f g h : G → 𝕜} {μ ν : Measure G}
+
+/-- Pointwise associativity of convolution for continuous compactly supported `f` and `g` and
+continuous `h` on a topological group, for a measure `ν` finite on compact sets and a
+left-invariant measure `μ` finite on compact sets: the two parenthesizations of
+`f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at every `x`. Unlike `MeasureTheory.mconvolution_assoc_apply`, no
+σ-finiteness, measurability of the group operations or integrability is assumed: the Fubini swap
+uses only that the triple integrand is continuous with compact support. -/
+theorem mconvolution_assoc_apply_of_hasCompactSupport [IsFiniteMeasureOnCompacts ν]
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (hf : Continuous f)
+    (h'f : HasCompactSupport f) (hg : Continuous g) (h'g : HasCompactSupport g)
+    (hh : Continuous h) (x : G) :
+    ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
+  -- Translating by `y⁻¹`: `(g ⋆ₘ[μ] h) (y⁻¹ * x) = ∫ z, g (y⁻¹ * z) * h (z⁻¹ * x) ∂μ`.
+  have hin (y : G) : (g ⋆ₘ[μ] h) (y⁻¹ * x) = ∫ z, g (y⁻¹ * z) * h (z⁻¹ * x) ∂μ :=
+    (congrFun (mconvolution_comp_mul_left (f := g) (g := h) (μ := μ) y⁻¹) x).trans
+      (mconvolution_def x)
+  -- The integrand `(z, y) ↦ f y * g (y⁻¹ * z) * h (z⁻¹ * x)` is continuous with compact support.
+  have hc : Continuous (Function.uncurry fun z y : G ↦ f y * g (y⁻¹ * z) * h (z⁻¹ * x)) := by
+    fun_prop
+  have hs : HasCompactSupport (Function.uncurry fun z y : G ↦ f y * g (y⁻¹ * z) * h (z⁻¹ * x)) :=
+    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'g fun _ _ hne ↦
+      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
+        (by intro h0; simp [h0])
+  calc ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = ∫ z, ∫ y, f y * g (y⁻¹ * z) * h (z⁻¹ * x) ∂ν ∂μ := by
+        simp only [mconvolution_def, ← integral_mul_const]
+    _ = ∫ y, ∫ z, f y * g (y⁻¹ * z) * h (z⁻¹ * x) ∂μ ∂ν :=
+      integral_integral_swap_of_hasCompactSupport hc hs
+    _ = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
+      simp only [mconvolution_def (f := f), hin, mul_assoc, integral_const_mul]
+
+end IsTopologicalGroup
 
 end MeasureTheory

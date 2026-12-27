@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
-public import TauCeti.MeasureTheory.Group.Convolution.Support
 
 /-!
 # Spherical functions and the spherical transform
@@ -246,30 +245,6 @@ theorem mconvolution_eq_smul (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFu
         ring)
     _ = (μ.sphericalTransform φ f • φ) x := by
       rw [Pi.smul_apply, smul_eq_mul, Measure.sphericalTransform_def]
-
-/-- Associativity of convolution at a point for continuous compactly supported `f` and `h` and
-continuous `ψ`: the Fubini swap needs only compact support of the triple integrand. -/
-private theorem mconvolution_assoc_apply_of_hasCompactSupport {f h ψ : G → 𝕜} (hf : Continuous f)
-    (h'f : HasCompactSupport f) (hh : Continuous h) (h'h : HasCompactSupport h)
-    (hψ : Continuous ψ) (x : G) :
-    ((f ⋆ₘ[μ] h) ⋆ₘ[μ] ψ) x = (f ⋆ₘ[μ] (h ⋆ₘ[μ] ψ)) x := by
-  -- Translating by `y⁻¹`: `(h ⋆ₘ[μ] ψ) (y⁻¹ * x) = ∫ z, h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ`.
-  have hin (y : G) : (h ⋆ₘ[μ] ψ) (y⁻¹ * x) = ∫ z, h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ :=
-    (congrFun (mconvolution_comp_mul_left (f := h) (g := ψ) (μ := μ) y⁻¹) x).trans
-      (mconvolution_def x)
-  -- The integrand `(z, y) ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)` is continuous with compact support.
-  have hc : Continuous (Function.uncurry fun z y : G ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)) := by
-    fun_prop
-  have hs : HasCompactSupport (Function.uncurry fun z y : G ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)) :=
-    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'h fun _ _ hne ↦
-      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
-        (by intro h0; simp [h0])
-  calc ((f ⋆ₘ[μ] h) ⋆ₘ[μ] ψ) x = ∫ z, ∫ y, f y * h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ ∂μ := by
-        simp only [mconvolution_def, ← integral_mul_const]
-    _ = ∫ y, ∫ z, f y * h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ ∂μ :=
-      integral_integral_swap_of_hasCompactSupport hc hs
-    _ = (f ⋆ₘ[μ] (h ⋆ₘ[μ] ψ)) x := by
-      simp only [mconvolution_def (f := f), hin, mul_assoc, integral_const_mul]
 
 /-- **Multiplicativity of the spherical transform.** For compact `K`, a spherical function `φ`, a
 left invariant measure `μ` that is finite on compact sets, and continuous compactly supported
