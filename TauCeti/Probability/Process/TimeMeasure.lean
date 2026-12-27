@@ -121,6 +121,12 @@ theorem toReal_timeMeasure_Ioc_of_le (T : ℝ≥0) {s t : ℝ≥0} (hst : s ≤ 
   rw [← Set.uIoc_of_le hst, timeMeasure_uIoc, abs_of_nonpos (sub_nonpos.mpr hmin), neg_sub,
     ENNReal.toReal_ofReal (sub_nonneg.mpr hmin)]
 
+/-- For `s ≤ t ≤ T` the measure of the interval `(s, t]` is its length `t - s`. -/
+theorem measureReal_timeMeasure_Ioc_of_le {s t T : ℝ≥0} (hst : s ≤ t) (ht : t ≤ T) :
+    (timeMeasure T).real (Ioc s t) = t - s := by
+  rw [measureReal_def, toReal_timeMeasure_Ioc_of_le T hst, min_eq_left ht,
+    min_eq_left (hst.trans ht)]
+
 /-- An initial closed interval has its length clipped at the horizon; time zero is null. -/
 @[simp]
 theorem timeMeasure_Iic (T t : ℝ≥0) : timeMeasure T (Iic t) = (min t T : ℝ≥0) := by
