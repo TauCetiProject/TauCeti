@@ -175,19 +175,20 @@ variable [ChartedSpace (ℝ × E) (SmoothMappingTorus φ)]
 
 include hd hmin in
 /-- **Orbit tori are square-zero tori for the orientation by `J`.** Let `φ` be a diffeomorphism of a
-compact surface preserving a nondegenerate two-form `σ`, let `x` be a periodic point of `φ` of least
-period `d > 0`, and let `J` be an almost complex structure on `X_φ = (ℝ / ℤ)_s × Y_φ` tamed by
-`Ω = ds ∧ dt + σ_v` which sends `∂_s` to the suspension vector field `T` along the orbit torus of
-`x`. Then the image of the orbit torus is a square-zero torus of `J`, for the intersection form of
-`X_φ` oriented by `J`. -/
+compact surface preserving a two-form `σ`, let `x` be a periodic point of `φ` of least period
+`d > 0`, and let `J` be an almost complex structure on `X_φ = (ℝ / ℤ)_s × Y_φ` tamed by
+`Ω = ds ∧ dt + σ_v`, so that `σ` is nondegenerate, which sends `∂_s` to the suspension vector field
+`T` along the orbit torus of `x`. Then the image of the orbit torus is a square-zero torus of `J`,
+for the intersection form of `X_φ` oriented by `J`. -/
 theorem range_orbitTorus_mem_squareZeroTorusImages (hJΩ : (suspensionForm φ σ hσ).Tames J)
-    (hσn : σ.IsNondegenerate) (hW : finrank ℝ (ℝ × (ℝ × E)) = 4)
+    (hW : finrank ℝ (ℝ × (ℝ × E)) = 4)
     (hJ : ∀ y ∈ range (orbitTorus φ hx),
       J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     range (orbitTorus φ hx) ∈ squareZeroTorusImages J
       (((J.orientation hW).toHomologicalOrientation hW).intersectionForm hW rfl) := by
-  rw [toHomologicalOrientation_orientation_eq_prod_of_tames hJΩ hσn hW]
+  rw [toHomologicalOrientation_orientation_eq_prod_of_tames hJΩ
+    (isNondegenerate_suspensionForm_iff.1 hJΩ.isNondegenerate) hW]
   exact range_orbitTorus_mem_squareZeroTorusImages_prod hx hd hmin _
     (by rw [finrank_prod, finrank_self, finrank_eq_two_of_finrank_prod_prod hW]) hJ
 

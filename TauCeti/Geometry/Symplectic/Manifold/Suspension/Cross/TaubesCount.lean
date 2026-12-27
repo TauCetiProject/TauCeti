@@ -92,22 +92,30 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
       (fiberForm φ σ hσ)) q v (J q v))
 
+include hJs hJV hJtame in
+/-- The fibre form `σ` is symplectic when a block almost complex structure has vertical restriction
+tamed by `ω_v`: it is closed because the fibre is a surface, and nondegenerate by tameness. -/
+private theorem isSymplectic_of_block (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
+  ⟨SmoothForm.isClosed_of_finrank_le (finrank_eq_two_of_finrank_prod_prod hW).le σ,
+    isNondegenerate_suspensionForm_iff.1
+      (tames_suspensionForm_of_block hJV hJs hJtame).isNondegenerate⟩
+
 variable [I.Boundaryless]
   [RiemannianBundle (fun y : UnitAddCircle × SmoothMappingTorus φ ↦
     TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
   [IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ (ℝ × (ℝ × E))
     (fun y : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y)]
-  (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) (hσc : σ.IsClosed) (hσn : σ.IsNondegenerate)
+  (hW : finrank ℝ (ℝ × (ℝ × E)) = 4)
 
-include hJs hJtame hσn in
+include hJs hJtame in
 /-- **The weight of an orbit torus in Taubes's count.** Let `φ` be a diffeomorphism of a compact
-surface preserving a nondegenerate two-form `σ`, and let `J` be an almost complex structure on
-`X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed by `ω_v`. Let `x` be
-a point of least period `d > 0`, let `D = d(φ^[d])_x`, and suppose that the vertical restriction of
-`J` does not depend on `s` along the orbit torus of `x`. For the intersection form of `X_φ` oriented
-by `J` and all signs `ε` of the ordinary components, the orbit torus of `x` has the torus weights
-`w_(±, i)`, with sign `+` if `det (1 - D) > 0` and `-` otherwise, and `i = 1` if `det (1 + D) < 0`,
-`i = 0` otherwise. -/
+surface preserving a two-form `σ`, and let `J` be an almost complex structure on
+`X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed by `ω_v`, so that `σ`
+is nondegenerate. Let `x` be a point of least period `d > 0`, let `D = d(φ^[d])_x`, and suppose that
+the vertical restriction of `J` does not depend on `s` along the orbit torus of `x`. For the
+intersection form of `X_φ` oriented by `J` and all signs `ε` of the ordinary components, the orbit
+torus of `x` has the torus weights `w_(±, i)`, with sign `+` if `det (1 - D) > 0` and `-` otherwise,
+and `i = 1` if `det (1 + D) < 0`, `i = 0` otherwise. -/
 theorem embeddedCurveWeight_range_orbitTorus_of_block {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x)
     (hd : 0 < d) (hmin : minimalPeriod φ x = d)
     (hJx : ∀ s t, verticalFamily J hJV ((s, t), x) = verticalFamily J hJV ((0, t), x))
@@ -122,7 +130,7 @@ theorem embeddedCurveWeight_range_orbitTorus_of_block {d : ℕ} {x : M} (hx : Is
           then 1 else 0) := by
   rw [← embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame hW hx hd hmin hJx]
   exact funext <| embeddedCurveWeight_of_mem <| range_orbitTorus_mem_squareZeroTorusImages hx hd
-    hmin (tames_suspensionForm_of_block hJV hJs hJtame) hσn hW fun y _ ↦ hJs y
+    hmin (tames_suspensionForm_of_block hJV hJs hJtame) hW fun y _ ↦ hJs y
 
 variable {P : Type*} [IsEmpty P] (y : P → UnitAddCircle × SmoothMappingTorus φ)
   {ι : Type*} {x : ι → M} {d : ι → ℕ} (hxd : ∀ i, IsPeriodicPt φ (d i) (x i))
@@ -134,14 +142,14 @@ section AllPeriods
 variable (hφ : ∀ N, IsNondegenerateUpToPeriod I φ N)
   (hJx : ∀ i s t, verticalFamily J hJV ((s, t), x i) = verticalFamily J hJV ((0, t), x i))
 
-include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
+include hJs hJtame hd hmin hrep hφ hJx in
 /-- **Taubes's invariant count in the class `χ c` is a coefficient of the Euler product of the
-closed orbits.** Let `φ` be a diffeomorphism of a compact surface preserving a closed nondegenerate
-two-form `σ`, nondegenerate up to every period, and let `J` be an almost complex structure on
-`X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed by `ω_v`. Let `x i`
-be points of least periods `d i > 0`, one on each periodic orbit of `φ`, and suppose that along the
-orbit torus of each `x i` the vertical restriction of `J` does not depend on `s`. Then for every
-class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, Taubes's count
+closed orbits.** Let `φ` be a diffeomorphism of a compact surface which preserves a two-form
+`σ` and is nondegenerate up to every period, and let `J` be an almost complex structure on
+`X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed by `ω_v`, so that `σ`
+is a symplectic form. Let `x i` be points of least periods `d i > 0`, one on each periodic orbit of
+`φ`, and suppose that along the orbit torus of each `x i` the vertical restriction of `J` does not
+depend on `s`. Then for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, Taubes's count
 (`TauCeti.SmoothAlmostComplexStructure.taubesCount`) without points of the class
 `χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
 `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))`, with `D i = d(φ^[d i])_(x i)`,
@@ -162,10 +170,11 @@ theorem taubesCount_circleCrossHom_eq_coeff_eulerProduct
   (J.taubesCount_of_isEmpty hW y _).trans <|
     configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct hJs hJV
       hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV
-        hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two_of_finrank_prod_prod hW)
-      hσc hσn c
+        hJtame hW (hxd i) (hd i) (hmin i) (hJx i) _) (finrank_eq_two_of_finrank_prod_prod hW)
+      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate c
 
-include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
+include hJs hJtame hd hmin hrep hφ hJx in
 /-- **Taubes's invariant count in the class `χ c` is a coefficient of the zeta function.** Under the
 hypotheses of `TauCeti.SmoothMappingTorus.taubesCount_circleCrossHom_eq_coeff_eulerProduct`, over
 any `ℚ`-algebra `K` and for every class `c ∈ H₁(Y_φ; ℤ)`, Taubes's count without points of the
@@ -181,10 +190,12 @@ theorem intCast_taubesCount_circleCrossHom_eq_coeff_orbitZeta
   (congrArg _ (J.taubesCount_of_isEmpty hW y _)).trans <|
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta
       hJs hJV hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs
-        hJV hJtame hW hσn (hxd i) (hd i) (hmin i) (hJx i) _)
-      (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn K c
+        hJV hJtame hW (hxd i) (hd i) (hmin i) (hJx i) _)
+      (finrank_eq_two_of_finrank_prod_prod hW)
+      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate K c
 
-include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
+include hJs hJtame hd hmin hrep hφ hJx in
 /-- **Taubes's invariant count in the Poincaré dual of a pulled-back class is a coefficient of the
 zeta function.** Under the hypotheses of
 `TauCeti.SmoothMappingTorus.taubesCount_circleCrossHom_eq_coeff_eulerProduct`, orient `Y_φ` by `dt`
@@ -193,7 +204,7 @@ for every class `ψ ∈ H²(Y_φ; ℤ)`, torsion classes included, Taubes's coun
 class `PD_X(pr₂^* ψ)` is the coefficient at `-PD_Y(ψ)` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)`. -/
 theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
-    (K : Type*) [CommRing K] [Algebra ℚ K]
+    (hσn : σ.IsNondegenerate) (K : Type*) [CommRing K] [Algebra ℚ K]
     (ψ : (TopCat.of (SmoothMappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     (J.taubesCount hW y
@@ -212,28 +223,29 @@ theorem intCast_taubesCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
                   (by simp [finrank_eq_two_of_finrank_prod_prod hW])) ψ) := by
   have hE := finrank_eq_two_of_finrank_prod_prod hW
   -- The orbit tori have the prescribed weights for the orientation by `J`, which is a product.
-  have hw i := embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW hσn (hxd i) (hd i)
+  have hw i := embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW (hxd i) (hd i)
     (hmin i) (hJx i) fun S ↦ J.pointIncidenceSign hW y S
   rw [J.taubesCount_of_isEmpty hW y]
   rw [toHomologicalOrientation_orientation_eq_prod_of_tames
     (tames_suspensionForm_of_block hJV hJs hJtame) hσn hW] at hw ⊢
   exact intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta hJs hJV hJtame _
-    (by rw [finrank_prod, finrank_self, hE]) hxd hφ hd hmin hrep hw hE hσc hσn K ψ
+    (by rw [finrank_prod, finrank_self, hE]) hxd hφ hd hmin hrep hw hE
+    (SmoothForm.isClosed_of_finrank_le hE.le σ) hσn K ψ
 
 end AllPeriods
 
-include hJs hJtame hxd hd hmin hrep hσc hσn in
+include hJs hJtame hxd hd hmin hrep in
 /-- **Taubes's invariant count on a suspension, summed over a period, is the Lefschetz zeta
-function.** Let `φ` be a diffeomorphism of a compact surface preserving a closed nondegenerate
-two-form, nondegenerate up to period `T`, homotopic to a continuous map `f`, and let `J` be an
-almost complex structure on `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction
-tamed by `ω_v`. Let `x i` be points of least periods `d i > 0`, one on each periodic orbit of `φ`,
-and suppose that along the orbit torus of each `x i` with `d i ≤ T` the vertical restriction of `J`
-does not depend on `s`. Then over a field `k` of characteristic zero, for every `a ≤ T`, the sum of
-Taubes's counts without points of the classes `χ c = -[ℝ / ℤ] × c`, over the classes
-`c ∈ H₁(Y_φ; ℤ)` of time period `a`, is the coefficient of `tᵃ` in the Lefschetz zeta function
-`exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. For `φ` nondegenerate up to every period, `T = a` gives every
-coefficient. -/
+function.** Let `φ` be a diffeomorphism of a compact surface which preserves a two-form `σ`, is
+nondegenerate up to period `T` and is homotopic to a continuous map `f`, and let `J` be an almost
+complex structure on `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed
+by `ω_v`, so that `σ` is a symplectic form. Let `x i` be points of least periods `d i > 0`, one on
+each periodic orbit of `φ`, and suppose that along the orbit torus of each `x i` with `d i ≤ T` the
+vertical restriction of `J` does not depend on `s`. Then over a field `k` of characteristic zero,
+for every `a ≤ T`, the sum of Taubes's counts without points of the classes `χ c = -[ℝ / ℤ] × c`,
+over the classes `c ∈ H₁(Y_φ; ℤ)` of time period `a`, is the coefficient of `tᵃ` in the Lefschetz
+zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. For `φ` nondegenerate up to every period,
+`T = a` gives every coefficient. -/
 theorem finsum_taubesCount_circleCrossHom_eq_coeff_lefschetzZeta_of_le
     (k : Type) [Field k] [Algebra ℚ k] {f : C(M, M)}
     (hf : (⟨φ, φ.continuous⟩ : C(M, M)).Homotopic f)
@@ -245,8 +257,10 @@ theorem finsum_taubesCount_circleCrossHom_eq_coeff_lefschetzZeta_of_le
       PowerSeries.coeff a (f.lefschetzZeta k) := by
   simp only [J.taubesCount_of_isEmpty hW y]
   exact finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le hJs
-    hJV hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn k hf hφT
-      (fun i hi ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW hσn (hxd i) (hd i)
+    hJV hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW)
+      (isSymplectic_of_block hJs hJV hJtame hW).isClosed
+      (isSymplectic_of_block hJs hJV hJtame hW).isNondegenerate k hf hφT
+      (fun i hi ↦ embeddedCurveWeight_range_orbitTorus_of_block hJs hJV hJtame hW (hxd i) (hd i)
         (hmin i) (hJx i hi) _) ha
 
 end TauCeti.SmoothMappingTorus
