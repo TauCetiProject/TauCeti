@@ -82,7 +82,7 @@ instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.
 
 /-- Precomposing the morphism `Y ⟶ Spec ℤ[n]` given by functions `v` on `Y` with `f : X ⟶ Y` gives
 the morphism given by the pullbacks of these functions along `f`. -/
-@[simp]
+-- Not a simp lemma: `toSpecMvPolyIntEquiv_symm_apply` already rewrites the left-hand side.
 lemma comp_toSpecMvPolyIntEquiv_symm {n : Type u} {X Y : Scheme.{u}} (f : X ⟶ Y)
     (v : n → Γ(Y, ⊤)) :
     f ≫ (toSpecMvPolyIntEquiv n).symm v =
