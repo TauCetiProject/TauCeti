@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Combinatorics.SimpleGraph.ConnectionEnergy.Vanishing
+public import TauCeti.LinearAlgebra.Pi.SignChange
 
 /-!
 # The kernels of the connection energies and their exchange on a bipartite graph
@@ -89,23 +89,11 @@ theorem mem_oppositeEnergyKer_iff :
 
 namespace Coloring
 
-variable (R) in
-/-- Negation of a Hermitian field on the colour class `true`, as a linear involution. -/
-private def negTrue (c : G.Coloring Bool) :
-    (V → selfAdjoint.submodule R (Matrix n n 𝕜)) ≃ₗ[R]
-      (V → selfAdjoint.submodule R (Matrix n n 𝕜)) :=
-  LinearEquiv.piCongrRight fun v ↦ bif c v then LinearEquiv.neg R else LinearEquiv.refl R _
-
-omit [Fintype V] [Fintype n] [IsScalarTower R 𝕜 𝕜] [SMulCommClass R 𝕜 𝕜] [DecidableRel G.Adj] in
-private theorem coe_negTrue_apply (c : G.Coloring Bool)
-    (D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) (v : V) :
-    (negTrue R c D v : Matrix n n 𝕜) = if c v then -(D v : Matrix n n 𝕜) else D v := by
-  cases h : c v <;> simp [negTrue, h]
-
-private theorem negTrue_mem_oppositeEnergyKer_iff (c : G.Coloring Bool) :
-    negTrue R c D ∈ G.oppositeEnergyKer R A ↔ D ∈ G.connectionEnergyKer R A := by
+private theorem piSignChange_mem_oppositeEnergyKer_iff (c : G.Coloring Bool) :
+    TauCeti.piSignChange R (fun v ↦ c v = true) D ∈ G.oppositeEnergyKer R A ↔
+      D ∈ G.connectionEnergyKer R A := by
   simp only [mem_oppositeEnergyKer_iff, mem_connectionEnergyKer_iff, oppositeEnergy_eq_zero_iff,
-    connectionEnergy_eq_zero_iff, coe_negTrue_apply]
+    connectionEnergy_eq_zero_iff, TauCeti.piSignChange_apply]
   refine forall₃_congr fun i j h ↦ ?_
   have hc := c.valid h
   cases hi : c i <;> cases hj : c j <;> simp_all
@@ -116,11 +104,12 @@ Hermitian field on one colour class is a linear equivalence from the fields with
 connection energy to those with vanishing opposite energy. -/
 def connectionEnergyKerEquiv (c : G.Coloring Bool) :
     G.connectionEnergyKer R A ≃ₗ[R] G.oppositeEnergyKer R A :=
-  (negTrue R c).ofSubmodules _ _ <| by
-    rw [← Submodule.map_comap_eq_of_surjective (negTrue R c).surjective (G.oppositeEnergyKer R A)]
+  (TauCeti.piSignChange R (fun v ↦ c v = true)).ofSubmodules _ _ <| by
+    rw [← Submodule.map_comap_eq_of_surjective
+      (TauCeti.piSignChange R (fun v ↦ c v = true)).surjective (G.oppositeEnergyKer R A)]
     exact congrArg _ (by
       ext D
-      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, negTrue_mem_oppositeEnergyKer_iff])
+      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, piSignChange_mem_oppositeEnergyKer_iff])
 
 /-- `connectionEnergyKerEquiv` negates a field on one colour class. -/
 @[simp]
@@ -130,7 +119,8 @@ theorem coe_connectionEnergyKerEquiv_apply (c : G.Coloring Bool) (D : G.connecti
         Matrix n n 𝕜) =
       if c v then -((D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v : Matrix n n 𝕜)
       else (D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v := by
-  rw [connectionEnergyKerEquiv, LinearEquiv.ofSubmodules_apply, coe_negTrue_apply]
+  rw [connectionEnergyKerEquiv, LinearEquiv.ofSubmodules_apply, TauCeti.piSignChange_apply]
+  split_ifs <;> simp only [Submodule.coe_neg]
 
 /-- The inverse of `connectionEnergyKerEquiv` negates a field on the same colour class. -/
 @[simp]
@@ -140,9 +130,9 @@ theorem coe_connectionEnergyKerEquiv_symm_apply (c : G.Coloring Bool)
         Matrix n n 𝕜) =
       if c v then -((D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v : Matrix n n 𝕜)
       else (D : V → selfAdjoint.submodule R (Matrix n n 𝕜)) v := by
-  obtain ⟨E, rfl⟩ := (c.connectionEnergyKerEquiv R A).surjective D
-  rw [LinearEquiv.symm_apply_apply, coe_connectionEnergyKerEquiv_apply]
-  split_ifs <;> simp
+  rw [connectionEnergyKerEquiv, LinearEquiv.ofSubmodules_symm_apply, TauCeti.piSignChange_symm,
+    TauCeti.piSignChange_apply]
+  split_ifs <;> simp only [Submodule.coe_neg]
 
 end Coloring
 
