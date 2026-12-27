@@ -21,8 +21,9 @@ commutative ring `k`, let `A` be a commutative algebra over `k` and over `R`, le
 the `A`-points of `H`, and let `η : W_K → Q` have open kernel. The basic case is `k = R`; another is
 `k = ℚ_ℓ` with `R = ℤ_ℓ`. A Langlands parameter with values in the `A`-points of `H` is a crossed
 cocycle `c` of `W_K`, for the action through `η`, that is continuous in the sense of Fargues and
-Scholze. We use only the continuity on `P_K`: the function `x ↦ c x h` on `P_K` is FG-continuous
-over `R` for each `h ∈ H`.
+Scholze. For finite wild ramification we use only the continuity on `P_K`: the function `x ↦ c x h`
+on `P_K` is FG-continuous over `R` for each `h ∈ H`. The last result below uses the continuity on
+the whole inertia group.
 
 The group `P_K` is a compact pro-`p` group, so its pro-order is invertible in `R`. Hence the wild
 cutoff of `c`, the subgroup of `P_K` where `c` and `η` are trivial, is open in `P_K`. It is normal
@@ -46,8 +47,9 @@ The following are in the namespace `TauCeti.ClassFieldTheory`.
   crossed cocycle that is continuous on the inertia group over `ℤ_ℓ` is trivial on `J ∩ ker t_ℓ` for
   an open subgroup `J` of inertia and the `ℓ`-adic tame character `t_ℓ`.
 
-The last result is stronger than finite wild ramification for `ℤ_ℓ`: the kernel of `t_ℓ` contains
-wild inertia and the prime-to-`ℓ` part of tame inertia, and it also has pro-order prime to `ℓ`
+The last result assumes continuity over `ℤ_ℓ` on the whole inertia group, and it gives more than
+finite wild ramification: `c` is trivial on an open subgroup of `ker t_ℓ`. This kernel contains wild
+inertia and the prime-to-`ℓ` part of tame inertia, and it also has pro-order prime to `ℓ`
 (`TauCeti.hasUnitProOrder_ker_inertiaPadicTameCharacter`).
 
 ## References
