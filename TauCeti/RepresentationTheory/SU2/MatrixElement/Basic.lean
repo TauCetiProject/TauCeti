@@ -283,6 +283,21 @@ theorem repMatrix_inv (g : SU2) : repMatrix d g⁻¹ = (repMatrix d g)ᴴ := by
   rw [repMatrix_apply, matrixElement_inv, Matrix.conjTranspose_apply, repMatrix_apply,
     Complex.star_def]
 
+/-- The columns of `D(g)` are orthonormal: `D(g)ᴴ D(g) = 1`. -/
+@[simp]
+theorem conjTranspose_repMatrix_mul_self (g : SU2) : (repMatrix d g)ᴴ * repMatrix d g = 1 := by
+  rw [← repMatrix_inv, ← repMatrix_mul, inv_mul_cancel, repMatrix_one]
+
+/-- The rows of `D(g)` are orthonormal: `D(g) D(g)ᴴ = 1`. -/
+@[simp]
+theorem repMatrix_mul_conjTranspose_self (g : SU2) : repMatrix d g * (repMatrix d g)ᴴ = 1 := by
+  rw [← repMatrix_inv, ← repMatrix_mul, mul_inv_cancel, repMatrix_one]
+
+/-- `D(g)` is a unitary matrix. -/
+theorem repMatrix_mem_unitaryGroup (g : SU2) :
+    repMatrix d g ∈ Matrix.unitaryGroup (Fin (d + 1)) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, repMatrix_mul_conjTranspose_self]
+
 /-- The columns of `D(g)` are orthonormal. -/
 theorem sum_conj_matrixElement_mul_matrixElement (i j : Fin (d + 1)) (g : SU2) :
     ∑ k, conj (matrixElement d k i g) * matrixElement d k j g = if i = j then 1 else 0 := by
@@ -308,6 +323,7 @@ theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
 
 /-- The torus acts diagonally in matrix form: `D(diag(e^{iθ}, e^{-iθ}))` is the diagonal matrix
 with entries `e^{2imθ}`. -/
+@[simp]
 theorem repMatrix_torusExp (θ : ℝ) :
     repMatrix d (torusExp θ) =
       Matrix.diagonal fun i : Fin (d + 1) ↦
