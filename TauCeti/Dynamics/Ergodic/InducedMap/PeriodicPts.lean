@@ -14,7 +14,9 @@ Let `T : X → X` and `A : Set X`. Every periodic point of `T` in `A` returns to
 a periodic point of the first-return map `TauCeti.inducedMap T A`
 (`TauCeti.mem_periodicPts_inducedMap`): the orbit of `T` comes back to the point, and its visits to
 `A` are iterates of the induced map. So the induced map is a bijection of the periodic points of
-`T` in `A` (`TauCeti.bijOn_inducedMap_inter_periodicPts`).
+`T` in `A` (`TauCeti.bijOn_inducedMap_inter_periodicPts`). On a finite type every point of an
+injective map is periodic, so the first return of an injective self-map to a set is injective on
+that set (`TauCeti.injOn_inducedMap_of_injective`).
 
 For a permutation `σ` all of whose cycles are finite, this makes the first return of `σ` to `A` a
 permutation of `A` with finite cycles. This is how a set of darts, closed under the edge
@@ -54,6 +56,11 @@ theorem mem_periodicPts_inducedMap (hx : x ∈ periodicPts T) (hxA : x ∈ A) :
 theorem injOn_inducedMap_inter_periodicPts : InjOn (inducedMap T A) (A ∩ periodicPts T) :=
   fun _ hx _ hy ↦ (bijOn_periodicPts (f := inducedMap T A)).injOn
     (mem_periodicPts_inducedMap hx.2 hx.1) (mem_periodicPts_inducedMap hy.2 hy.1)
+
+/-- On a finite type, the first return under an injective map to a set is injective on that set. -/
+theorem injOn_inducedMap_of_injective [Finite X] (hT : Injective T) :
+    InjOn (inducedMap T A) A := fun _ hx _ hy h ↦
+  injOn_inducedMap_inter_periodicPts ⟨hx, hT.mem_periodicPts _⟩ ⟨hy, hT.mem_periodicPts _⟩ h
 
 /-- Every periodic point of `T` in `A` is the first return of a periodic point of `T` in `A`. -/
 theorem surjOn_inducedMap_inter_periodicPts :

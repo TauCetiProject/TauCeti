@@ -63,6 +63,30 @@ private theorem cherry_T3_1 : (cherry.facePerm.symm^[3]) 1 = 2 := by rw [cherry_
 
 private theorem cherry_T3_3 : (cherry.facePerm.symm^[3]) 3 = 0 := by rw [cherry_T]; decide
 
+private theorem inducedMap_eq_of_positiveReturnTime_eq {S : Set (Fin (2 * 2))}
+    {x y : Fin (2 * 2)} {n : ℕ} (hn : 0 < n) (hpow : (cherry.facePerm.symm^[n]) x = y)
+    (hy : y ∈ S) (hmin : ∀ i, 0 < i → i < n → (cherry.facePerm.symm^[i]) x ∉ S) :
+    inducedMap cherry.facePerm.symm S x = y := by
+  have htime : positiveReturnTime cherry.facePerm.symm S x = n :=
+    (positiveReturnTime_eq_coe_iff hn).mpr ⟨by rw [hpow]; exact hy, hmin⟩
+  rw [inducedMap_eq_iterate_of_positiveReturnTime_eq htime, hpow]
+
+private theorem cherry_inducedMap_cornerSet2_1 :
+    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 2) 1 = 2 :=
+  inducedMap_eq_of_positiveReturnTime_eq (n := 3) (by norm_num) cherry_T3_1
+    (by rw [mem_cherryCornerSet2]; exact Or.inr rfl) (by
+      intro i _ hi3; interval_cases i
+      · rw [cherry_T1_1, mem_cherryCornerSet2]; decide
+      · rw [cherry_T2_1, mem_cherryCornerSet2]; decide)
+
+private theorem cherry_inducedMap_cornerSet0_3 :
+    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 0) 3 = 0 :=
+  inducedMap_eq_of_positiveReturnTime_eq (n := 3) (by norm_num) cherry_T3_3
+    (by rw [mem_cherryCornerSet0]; exact Or.inl rfl) (by
+      intro i _ hi3; interval_cases i
+      · rw [cherry_T1_3, mem_cherryCornerSet0]; decide
+      · rw [cherry_T2_3, mem_cherryCornerSet0]; decide)
+
 private theorem cherryClosure_σ_true {d j y : Fin (2 * 2)} (hσ : cherry.σ d = j)
     (hret : inducedMap cherry.facePerm.symm
       (cherry.closureCornerSet cherryLabel univ j) j = y)
@@ -81,11 +105,22 @@ private theorem cherryClosure_σ_true {d j y : Fin (2 * 2)} (hσ : cherry.σ d =
   rw [hret]
 
 private theorem cherryClosure_σ_false {d j : Fin (2 * 2)}
-    (hsucc : cherry.closureSucc cherryLabel univ d = some j)
-    (hret : inducedMap cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ j) d = j) :
+    (hsucc : cherry.closureSucc cherryLabel univ d = some j) :
     cherryClosure.σ (⟨⟨d, mem_univ _⟩, false⟩) =
       (⟨⟨j, mem_univ _⟩, true⟩) := by
+  have hret : inducedMap cherry.facePerm.symm
+      (cherry.closureCornerSet cherryLabel univ j) d = j := by
+    have hs := hsucc
+    rw [closureSucc_cherry] at hs
+    fin_cases d
+    · simp at hs
+    · have hj : j = 2 := by simpa using hs.symm
+      subst hj
+      exact cherry_inducedMap_cornerSet2_1
+    · simp at hs
+    · have hj : j = 0 := by simpa using hs.symm
+      subst hj
+      exact cherry_inducedMap_cornerSet0_3
   rw [cherryClosure, closureMap_σ_apply,
     closureRotation_false_of_closureSucc_eq_some (T := cherry) (ℓ := cherryLabel)
       (A := (univ : Set (Fin (2 * 2)))) (i := ⟨d, mem_univ _⟩) (j := j) hsucc]
@@ -97,58 +132,32 @@ private theorem cherryClosure_σ_false {d j : Fin (2 * 2)}
 private theorem cherryClosure_σ_0T :
     cherryClosure.σ (⟨⟨0, mem_univ _⟩, true⟩) = (⟨⟨1, mem_univ _⟩, false⟩) := by
   have hσ0 : cherry.σ 0 = 2 := by rw [cherry_σ]; decide
-  have htime : positiveReturnTime cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 2) 2 = 1 :=
-    (positiveReturnTime_eq_coe_iff one_pos).mpr
-      ⟨by rw [cherry_T1_2, mem_cherryCornerSet2]; exact Or.inl rfl, fun i _ hi ↦ by omega⟩
   have hret : inducedMap cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 2) 2 = 1 := by
-    rw [inducedMap_eq_iterate_of_positiveReturnTime_eq htime, cherry_T1_2]
+      (cherry.closureCornerSet cherryLabel univ 2) 2 = 1 :=
+    inducedMap_eq_of_positiveReturnTime_eq (n := 1) one_pos cherry_T1_2
+      (by rw [mem_cherryCornerSet2]; exact Or.inl rfl) (fun i _ hi ↦ by omega)
   exact cherryClosure_σ_true (d := 0) (j := 2) (y := 1) hσ0 hret (by decide)
 
 private theorem cherryClosure_σ_2T :
     cherryClosure.σ (⟨⟨2, mem_univ _⟩, true⟩) = (⟨⟨3, mem_univ _⟩, false⟩) := by
   have hσ2 : cherry.σ 2 = 0 := by rw [cherry_σ]; decide
-  have htime : positiveReturnTime cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 0) 0 = 1 :=
-    (positiveReturnTime_eq_coe_iff one_pos).mpr
-      ⟨by rw [cherry_T1_0, mem_cherryCornerSet0]; exact Or.inr rfl, fun i _ hi ↦ by omega⟩
   have hret : inducedMap cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 0) 0 = 3 := by
-    rw [inducedMap_eq_iterate_of_positiveReturnTime_eq htime, cherry_T1_0]
+      (cherry.closureCornerSet cherryLabel univ 0) 0 = 3 :=
+    inducedMap_eq_of_positiveReturnTime_eq (n := 1) one_pos cherry_T1_0
+      (by rw [mem_cherryCornerSet0]; exact Or.inr rfl) (fun i _ hi ↦ by omega)
   exact cherryClosure_σ_true (d := 2) (j := 0) (y := 3) hσ2 hret (by decide)
 
 private theorem cherryClosure_σ_1F :
     cherryClosure.σ (⟨⟨1, mem_univ _⟩, false⟩) = (⟨⟨2, mem_univ _⟩, true⟩) := by
   have hsucc : cherry.closureSucc cherryLabel univ 1 = some 2 := by
     have := closureSucc_cherry 1; simpa using this
-  have htime : positiveReturnTime cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 2) 1 = 3 :=
-    (positiveReturnTime_eq_coe_iff (by norm_num)).mpr
-      ⟨by rw [cherry_T3_1, mem_cherryCornerSet2]; exact Or.inr rfl, by
-        intro i _ hi3; interval_cases i
-        · rw [cherry_T1_1, mem_cherryCornerSet2]; decide
-        · rw [cherry_T2_1, mem_cherryCornerSet2]; decide⟩
-  have hret : inducedMap cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 2) 1 = 2 := by
-    rw [inducedMap_eq_iterate_of_positiveReturnTime_eq htime, cherry_T3_1]
-  exact cherryClosure_σ_false (d := 1) (j := 2) hsucc hret
+  exact cherryClosure_σ_false (d := 1) (j := 2) hsucc
 
 private theorem cherryClosure_σ_3F :
     cherryClosure.σ (⟨⟨3, mem_univ _⟩, false⟩) = (⟨⟨0, mem_univ _⟩, true⟩) := by
   have hsucc : cherry.closureSucc cherryLabel univ 3 = some 0 := by
     have := closureSucc_cherry 3; simpa using this
-  have htime : positiveReturnTime cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 0) 3 = 3 :=
-    (positiveReturnTime_eq_coe_iff (by norm_num)).mpr
-      ⟨by rw [cherry_T3_3, mem_cherryCornerSet0]; exact Or.inl rfl, by
-        intro i _ hi3; interval_cases i
-        · rw [cherry_T1_3, mem_cherryCornerSet0]; decide
-        · rw [cherry_T2_3, mem_cherryCornerSet0]; decide⟩
-  have hret : inducedMap cherry.facePerm.symm
-      (cherry.closureCornerSet cherryLabel univ 0) 3 = 0 := by
-    rw [inducedMap_eq_iterate_of_positiveReturnTime_eq htime, cherry_T3_3]
-  exact cherryClosure_σ_false (d := 3) (j := 0) hsucc hret
+  exact cherryClosure_σ_false (d := 3) (j := 0) hsucc
 
 /-- **The rotation at the root of the closure of the cherry** is the `4`-cycle
 `(0, true) → (1, false) → (2, true) → (3, false) → (0, true)`. -/
