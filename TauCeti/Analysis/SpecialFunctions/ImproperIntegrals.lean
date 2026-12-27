@@ -47,6 +47,8 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for every `k : ℕ` and `0 ≤ c`.
+* `TauCeti.lintegral_Ici_ofReal_inv_pow_succ`: the same value for the Lebesgue integral
+  `∫⁻ x in Ici c, ofReal (x ^ (k + 1))⁻¹`, for `k ≠ 0` and `0 < c`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
   `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: a finite sum `∑_{m ∈ s} x^-(m+2) b m` with
   vector coefficients is integrable on `(c, ∞)` iff `0 < c` or all coefficients on `s` vanish,
@@ -169,6 +171,16 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
     ← Nat.cast_add_one, funext fun x ↦ Real.rpow_neg_natCast_eq_inv_pow x (k + 1)] at h
   rw [h]
   field_simp
+
+/-- **The improper integral of a natural inverse power**, as a Lebesgue integral:
+`∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for `k ≠ 0` and `0 < c`. -/
+theorem lintegral_Ici_ofReal_inv_pow_succ {k : ℕ} (hk : k ≠ 0) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ x in Ici c, ENNReal.ofReal (x ^ (k + 1))⁻¹ = ENNReal.ofReal (k * c ^ k)⁻¹ := by
+  rw [← integral_Ioi_inv_pow_succ k hc.le, ← setLIntegral_congr Ioi_ae_eq_Ici,
+    ofReal_integral_eq_lintegral_ofReal
+      (integrableOn_Ioi_inv_pow_iff.2 ⟨by lia, hc⟩)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
+        inv_nonneg.2 (pow_nonneg (hc.trans hx).le _))]
 
 -- Clearing the largest denominator gives a polynomial with constant coefficient `b M`.
 private theorem tendsto_smul_sum_inv_pow_add_two {E : Type*} [NormedAddCommGroup E]

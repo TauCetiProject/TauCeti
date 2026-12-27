@@ -46,6 +46,14 @@ def IsCentral (a : H →ₐc[R] LaurentPolynomial R) : Prop :=
 theorem isCentral_iff : IsCentral a ↔ HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) :=
   Iff.rfl
 
+variable (R H) in
+/-- The trivial cocharacter is central. In particular the zeroth power of
+every cocharacter is central. -/
+@[simp]
+theorem isCentral_trivialCocharacter : IsCentral (trivialCocharacter R H) := by
+  rw [isCentral_iff, BialgHom.toAlgHom_convOne]
+  exact HopfAlgebra.isCentralPoint_one
+
 /-- Every cocharacter of a commutative group scheme is central. -/
 theorem isCentral_of_isCocomm [Coalgebra.IsCocomm R H] : IsCentral a :=
   isCentral_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm _)

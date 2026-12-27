@@ -32,6 +32,8 @@ and `TauCeti.PDE.IsUniformlyEllipticAE` (almost everywhere).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`: `‖A(x)‖ ≤ Λ` a.e.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.norm_toLp_toEuclideanCLM_le`: the norm of `A` in `L^∞(μ)`
   is at most `Λ`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.norm_operatorMultiplication_apply_le`: multiplication by
+  `A` multiplies the norm of `L^p(μ; ℂ^ι)`, `1 ≤ p ≤ ∞`, by at most the factor `Λ`.
 * `TauCeti.PDE.mul_norm_sq_le_re_inner_operatorMultiplication_of_ae`: if `A` is essentially bounded
   and `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x` and all `ξ`, then `c ‖F‖² ≤ Re ⟪A F, F⟫` on
   `L²(μ; ℂ^ι)`.
@@ -137,6 +139,14 @@ theorem norm_toLp_toEuclideanCLM_le (hA : IsUniformlyEllipticComplex μ A lam La
     with x hT hx
   rw [hT]
   exact hx
+
+/-- Multiplication by a uniformly elliptic field `A` on `L^p(μ; ℂ^ι)`, for `1 ≤ p ≤ ∞`, has norm at
+most the upper ellipticity constant of `A`: `‖A F‖ ≤ Λ ‖F‖` for every `F`. -/
+theorem norm_operatorMultiplication_apply_le (hA : IsUniformlyEllipticComplex μ A lam Lam)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (F : Lp (EuclideanSpace ℂ ι) p μ) :
+    ‖Lp.operatorMultiplication p (hA.memLp_top_toEuclideanCLM.toLp _) F‖ ≤ Lam * ‖F‖ :=
+  (Lp.norm_operatorMultiplication_apply_le _ _).trans
+    (mul_le_mul_of_nonneg_right hA.norm_toLp_toEuclideanCLM_le (norm_nonneg _))
 
 /-- Multiplication by a uniformly elliptic field `A` is coercive on `L²(μ; ℂ^ι)`, with the lower
 ellipticity constant of `A`: `λ ‖F‖² ≤ Re ⟪A F, F⟫` for every `F`. -/
