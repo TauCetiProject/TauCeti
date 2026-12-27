@@ -252,18 +252,13 @@ open DiagonalTensorPower
 
 variable {K : Type u} [Field K] [NeZero n] (ζ : K) (hζ : IsPrimitiveRoot ζ n)
 
-/-- In `μₙ^{⊗2}`, the tensor `ζ ⊗ c_ζ(x ⊗ y)` is `x ⊗ y`: if `x = ζ ^ i`, both are `i • (ζ ⊗ y)`. -/
-private theorem tmulPairing_generator_kummerCoeffPairing (x y : KummerCoeff K n) :
-    tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
-        ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ))
-        (kummerCoeffPairing (kummerCupPairing ζ hζ) x y) =
-      tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) x y := by
-  obtain ⟨i, rfl⟩ : ∃ i : ℕ,
-      i • (galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ) = x := by
-    refine ⟨(muNRepEquivZMod ζ hζ (galRepOfModuleEquiv (ZMod n) K _ x)).val, ?_⟩
-    rw [← map_nsmul, AddEquiv.symm_apply_eq, ← Nat.cast_smul_eq_nsmul (ZMod n),
-      ZMod.natCast_zmod_val, muNRepEquivZMod_smul_generator]
-  simp only [map_nsmul, smul_apply, kummerCoeffPairing_kummerCupPairing_generator]
+/-- In `μₙ`, the contraction `c_ζ(ζ ⊗ y)` is `y`. -/
+private theorem tmulLift_tmulPairing_muNRepGenerator (y : KummerCoeff K n) :
+    tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ))
+      (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
+        ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ)) y) =
+      y := by
+  simp [kummerCoeffPairing_kummerCupPairing_generator]
 
 /-- **The root contraction** `c_ζ : μₙ^{⊗2} ≃+ μₙ`, `ζ^i ⊗ ζ^j ↦ ζ^(i j)`, of a primitive `n`-th
 root of unity `ζ ∈ K`, on the coefficients `μₙ^{⊗2}` of the Galois symbol: the lift of the pairing
@@ -273,12 +268,11 @@ def kummerTensorContraction :
   __ := tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ))
   invFun := tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
     ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ))
-  left_inv := DFunLike.congr_fun (f := (tmulPairing _ _ _).comp (tmulLift _)) (g := .id _) <| by
-    ext x
-    rw [AddMonoidHom.comp_apply, tmulLift_tprod, tmulPairing_generator_kummerCoeffPairing,
-      tmulPairing_apply, AddMonoidHom.id_apply]
-    exact congrArg DiagonalTensorPower.tprod (FinVec.etaExpand_eq x)
-  right_inv y := by simp [kummerCoeffPairing_kummerCupPairing_generator]
+  left_inv := Function.LeftInverse.rightInverse_of_surjective
+    (tmulLift_tmulPairing_muNRepGenerator ζ hζ)
+    (tmulPairing_bijective <| hζ.mem_zmultiples_kummerCoeff
+      (coe_galRepOfModuleEquiv_symm_muNRepGenerator hζ)).surjective
+  right_inv := tmulLift_tmulPairing_muNRepGenerator ζ hζ
 
 /-- The root contraction is the lift of the pairing of the root. -/
 theorem kummerTensorContraction_apply

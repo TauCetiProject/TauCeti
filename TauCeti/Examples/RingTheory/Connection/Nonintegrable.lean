@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import TauCeti.RingTheory.Connection.Integrable
+public import TauCeti.RingTheory.Connection.Integrable.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -27,14 +27,13 @@ public abbrev A : Type _ := MvPolynomial (Fin 2) k
 
 /-- The connection `∇ f = df + f y dx` on `k[x, y]`. -/
 public noncomputable def connection : ModuleConnection (D k (A k)) (A k) :=
-  (D k (A k)).moduleConnection.addLinear
-    ((TensorProduct.mk (A k) (A k) Ω[A k⁄k]).flip ((X 1 : A k) • D k (A k) (X 0)))
+  (D k (A k)).rankOneConnection ((X 1 : A k) • D k (A k) (X 0))
 
 /-- The value of the connection on a polynomial. -/
 @[simp]
 public theorem connection_apply (f : A k) :
     connection k f = 1 ⊗ₜ D k (A k) f + f ⊗ₜ ((X 1 : A k) • D k (A k) (X 0)) := by
-  simp [connection, Derivation.moduleConnection_apply]
+  simp [connection]
 
 /-- The covariant derivative along a derivation `E` is `f ↦ E f + y E(x) f`. -/
 @[simp]
