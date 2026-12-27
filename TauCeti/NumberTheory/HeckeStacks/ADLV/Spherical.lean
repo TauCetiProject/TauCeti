@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePositionLocus
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Locus
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Translate
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 import TauCeti.Algebra.CharP.Lemmas

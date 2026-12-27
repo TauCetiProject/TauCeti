@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 
 /-!
 # Loci of bounded relative position
 
 Let `k` be a commutative ring, `p` a prime, and `F` a functor on perfect `k`-algebras of
 characteristic `p`. For families of morphisms `α i` and `β i` from `F` to the Witt vector affine
-Grassmannian and bounds `μ i : Fin n → ℤ`, the points `x` of `F` such that `α i x` and `β i x` are in
-relative position at most `μ i` at every perfect field point, for all `i`, form a closed subfunctor
-of `F`. Bounded chains of lattices and the bounded spherical affine Deligne–Lusztig loci are of this
-form.
+Grassmannian and bounds `μ i : Fin n → ℤ`, the points `x` of `F` such that `α i x` and `β i x` are
+in relative position at most `μ i` at every perfect field point, for all `i`, form a closed
+subfunctor of `F`. Bounded chains of lattices and the bounded spherical affine Deligne–Lusztig loci
+are of this form.
 
 ## Main definitions
 
@@ -44,8 +44,8 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {n : ℕ} {I : Type*
   {F : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory ⥤ Type w}
   {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
-/-- The points `x` of `F` such that the lattices `α i x` and `β i x` are in relative position at most
-`μ i` at every perfect field point, for all `i`. -/
+/-- The points `x` of `F` such that the lattices `α i x` and `β i x` are in relative position at
+most `μ i` at every perfect field point, for all `i`. -/
 noncomputable def wittRelativePositionLELocus (μ : I → Fin n → ℤ)
     (α β : I → (F ⟶ perfectAlgebraWittLatticeFunctor.{u, w} p n k)) : Subfunctor F where
   obj S := {x | ∀ i, HasWittRelativePositionLE (μ i) ((α i).app S x) ((β i).app S x)}

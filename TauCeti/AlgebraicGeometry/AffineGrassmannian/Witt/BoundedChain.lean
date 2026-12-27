@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePositionLocus
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Locus
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
