@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Restriction
-public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 
 /-!
