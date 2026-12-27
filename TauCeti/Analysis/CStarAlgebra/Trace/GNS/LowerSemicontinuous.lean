@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Trace.GNS.Basic
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The GNS data of a lower semicontinuous trace
@@ -66,7 +67,7 @@ norm and their classes converge in `ℓ² = H_τ`, but `(1 / n) ∉ 𝔫_τ`. No
 
 public section
 
-open scoped ENNReal NNReal
+open scoped CStarAlgebra ENNReal NNReal
 open Filter Topology MulOpposite
 
 namespace TauCeti
@@ -221,28 +222,6 @@ private theorem toGNS_mem_closure_range (hτ : IsTrace τ)
   filter_upwards [hmem] with e he
   exact ⟨⟨e, he⟩, by simp⟩
 
-/-- Operators `T a`, eventually bounded in norm, that converge strongly to the identity on a set
-of vectors whose closure contains `v` converge strongly to the identity at `v`. -/
-private theorem tendsto_apply_self_of_mem_closure {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] {α : Type*} {l : Filter α} {T : α → E →L[ℂ] E} {C : ℝ}
-    (hT : ∀ᶠ a in l, ‖T a‖ ≤ C) {v : E}
-    (hv : v ∈ closure {w | Tendsto (fun a ↦ T a w) l (𝓝 w)}) :
-    Tendsto (fun a ↦ T a v) l (𝓝 v) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  have hD : 0 < ε / (max C 0 + 2) := div_pos hε (by positivity)
-  obtain ⟨w, hw, hvw⟩ := Metric.mem_closure_iff.1 hv _ hD
-  filter_upwards [hT, Metric.tendsto_nhds.1 hw _ hD] with a ha hwa
-  -- `dist (T a v) v ≤ ‖T a‖ dist v w + dist (T a w) w + dist w v`.
-  have h1 : dist (T a v) (T a w) ≤ max C 0 * (ε / (max C 0 + 2)) := by
-    rw [dist_eq_norm, ← map_sub]
-    exact ((T a).le_of_opNorm_le (ha.trans (le_max_left C 0)) _).trans
-      (mul_le_mul_of_nonneg_left (by rw [← dist_eq_norm]; exact hvw.le) (le_max_right C 0))
-  have h2 : max C 0 * (ε / (max C 0 + 2)) + ε / (max C 0 + 2) + ε / (max C 0 + 2) = ε := by
-    field_simp
-    ring
-  linarith [dist_triangle4 (T a v) (T a w) w v, dist_comm v w]
-
 /-- For a lower semicontinuous trace and a filter of elements `e` that is eventually bounded
 in norm, with `e x → x`, `π_τ(e) Λ_τ(x) = Λ_τ(e x) → Λ_τ(x)`. -/
 theorem tendsto_gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
@@ -250,16 +229,15 @@ theorem tendsto_gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ)
     (he : ∀ᶠ e in l, ‖e‖ ≤ C) (x : hτ.sqIntegrableSubmodule)
     (hex : Tendsto (· * (x : B)) l (𝓝 x)) :
     Tendsto (fun e ↦ hτ.gnsNonUnitalStarAlgHom e (hτ.toGNS x)) l (𝓝 (hτ.toGNS x)) := by
-  refine tendsto_apply_self_of_mem_closure
-    (he.mono fun e he ↦ (NonUnitalStarAlgHom.norm_apply_le _ e).trans he)
-    (closure_mono ?_ (hτ.toGNS_mem_closure_range hlsc x))
+  refine tendsto_of_mem_closure_of_lipschitzWith (K := C.toNNReal) (f := id)
+    (he.mono fun e he ↦ (hτ.gnsNonUnitalStarAlgHom e).lipschitzWith.weaken
+      (NNReal.le_toNNReal_of_coe_le ((NonUnitalStarAlgHom.norm_apply_le _ e).trans he)))
+    continuousWithinAt_id ?_ (hτ.toGNS_mem_closure_range hlsc x)
   -- `π_τ(e) π_τ(x) Λ_τ(f) = π_τ(e x) Λ_τ(f) → π_τ(x) Λ_τ(f)`.
   rintro _ ⟨f, rfl⟩
   have hc : Continuous fun a : B ↦ hτ.gnsNonUnitalStarAlgHom a (hτ.toGNS f) :=
-    (AddMonoidHomClass.continuous_of_bound hτ.gnsNonUnitalStarAlgHom 1 fun a ↦ by
-      simpa only [one_mul] using NonUnitalStarAlgHom.norm_apply_le _ a).clm_apply
-      continuous_const
-  simpa only [Set.mem_ofPred_eq, Function.comp_def, map_mul, ContinuousLinearMap.mul_def,
+    (map_continuous hτ.gnsNonUnitalStarAlgHom).clm_apply continuous_const
+  simpa only [id, Function.comp_def, map_mul, ContinuousLinearMap.mul_def,
     ContinuousLinearMap.comp_apply] using hc.continuousAt.tendsto.comp hex
 
 /-- For a lower semicontinuous trace and a filter of elements `e` that is eventually bounded
