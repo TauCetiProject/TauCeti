@@ -137,10 +137,10 @@ theorem inertiaIndex_affineLine (v w : V) (r s t : ℝ) :
 This specializes the four-term identity in Guillermou, §10.6, proof of Lemma 10.6.1.
 The chart need not be symplectic or even injective. -/
 theorem inertiaIndex_affineLine_cocycle (v w : V) (r s t u : ℝ) :
-    let L := fun a : ℝ ↦ ℝ ∙ (a • v + w)
-    σ.inertiaIndex (L r) (L s) (L t) - σ.inertiaIndex (L s) (L t) (L u) +
-      σ.inertiaIndex (L t) (L u) (L r) - σ.inertiaIndex (L u) (L r) (L s) = 0 := by
-  dsimp only
+    σ.inertiaIndex (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) -
+      σ.inertiaIndex (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) (ℝ ∙ (u • v + w)) +
+      σ.inertiaIndex (ℝ ∙ (t • v + w)) (ℝ ∙ (u • v + w)) (ℝ ∙ (r • v + w)) -
+      σ.inertiaIndex (ℝ ∙ (u • v + w)) (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) = 0 := by
   simp only [inertiaIndex_affineLine]
   rw [← neg_sub r t, ← neg_sub s u, neg_mul, neg_mul, Left.sign_neg, Left.sign_neg]
   simp only [SignType.coe_neg]
