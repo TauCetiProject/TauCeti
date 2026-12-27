@@ -10,7 +10,6 @@ public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.RingTheory.Nilpotent.Exp
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 

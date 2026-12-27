@@ -10,10 +10,11 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.ODE.ExistUnique
 
 /-!
-# Phase-field comparison for normalized parabolic modes
+# Phase-field comparison for parabolic modes
 
-This file turns the second-order vector equation into a first-order phase flow and applies the
-native ODE uniqueness theorem to the normalized fundamental modes.
+This file turns the second-order vector equation into a first-order phase flow. Phase trajectories
+that agree at one positive height agree at every positive height, and every solution is the
+`vectorSolution` determined by its height-one Cauchy data for any commuting kernel primitive.
 -/
 
 public section
@@ -29,24 +30,24 @@ namespace ParabolicFundamentalModes
 variable {ι : Type*} [Fintype ι]
 
 /-- First-order phase vector field associated to the fixed-height second-order mode equation. -/
-def parabolicPhaseField (k y : ℝ) (B : Block ι)
+def parabolicPhaseField (k y : ℝ) (B : Matrix ι ι ℂ)
     (uv : (ι → ℂ) × (ι → ℂ)) : (ι → ℂ) × (ι → ℂ) :=
   (uv.2, -(k / y) • uv.2 - (2 * Real.pi * k / y) • Matrix.mulVec B uv.1 +
     (4 * Real.pi ^ 2) • Matrix.mulVec (B * B) uv.1)
 
 @[simp]
-theorem parabolicPhaseField_fst (k y : ℝ) (B : Block ι) (uv : (ι → ℂ) × (ι → ℂ)) :
+theorem parabolicPhaseField_fst (k y : ℝ) (B : Matrix ι ι ℂ) (uv : (ι → ℂ) × (ι → ℂ)) :
     (parabolicPhaseField k y B uv).1 = uv.2 := (rfl)
 
 @[simp]
-theorem parabolicPhaseField_snd (k y : ℝ) (B : Block ι) (uv : (ι → ℂ) × (ι → ℂ)) :
+theorem parabolicPhaseField_snd (k y : ℝ) (B : Matrix ι ι ℂ) (uv : (ι → ℂ) × (ι → ℂ)) :
     (parabolicPhaseField k y B uv).2 = -(k / y) • uv.2 - (2 * Real.pi * k / y) •
       Matrix.mulVec B uv.1 + (4 * Real.pi ^ 2) • Matrix.mulVec (B * B) uv.1 := (rfl)
 
 /-- If a vector function has derivative `f' y` and `f'` has derivative `f''` at the height `y`,
 and these satisfy the mode equation there, then the phase pair `(f, f')` has derivative given
 by the phase vector field at `y`. -/
-theorem hasDerivAt_phase_of_vectorModeODE {k y : ℝ} {B : Block ι}
+theorem hasDerivAt_phase_of_vectorModeODE {k y : ℝ} {B : Matrix ι ι ℂ}
     {f f' : ℝ → (ι → ℂ)} {f'' : ι → ℂ}
     (hf : HasDerivAt f (f' y) y) (hf' : HasDerivAt f' f'' y)
     (hode : vectorModeODE k y B (f y) (f' y) f'' = 0) :
@@ -60,14 +61,14 @@ theorem hasDerivAt_phase_of_vectorModeODE {k y : ℝ} {B : Block ι}
   exact (hf.prodMk hf').congr_deriv (Prod.ext rfl hsecond)
 
 /-- The phase field is continuously differentiable at every nonzero time. -/
-private theorem contDiffAt_parabolicPhaseField (k : ℝ) (B : Block ι)
+private theorem contDiffAt_parabolicPhaseField (k : ℝ) (B : Matrix ι ι ℂ)
     (p : ℝ × ((ι → ℂ) × (ι → ℂ))) (hp : p.1 ≠ 0) :
     ContDiffAt ℝ 1 (fun q : ℝ × ((ι → ℂ) × (ι → ℂ)) ↦
       parabolicPhaseField k q.1 B q.2) p := by
   have ht : ContDiffAt ℝ 1 Prod.fst p := contDiff_fst.contDiffAt
   have hf : ContDiffAt ℝ 1 (fun q ↦ q.2.1) p := (contDiff_fst.comp contDiff_snd).contDiffAt
   have hg : ContDiffAt ℝ 1 (fun q ↦ q.2.2) p := (contDiff_snd.comp contDiff_snd).contDiffAt
-  have hmul (A : Block ι) : ContDiffAt ℝ 1 (fun q ↦ A.mulVec q.2.1) p := by
+  have hmul (A : Matrix ι ι ℂ) : ContDiffAt ℝ 1 (fun q ↦ A.mulVec q.2.1) p := by
     exact ((Matrix.mulVecLin A).restrictScalars ℝ).toContinuousLinearMap.contDiff.contDiffAt.comp
       p hf
   unfold parabolicPhaseField
@@ -77,7 +78,7 @@ private theorem contDiffAt_parabolicPhaseField (k : ℝ) (B : Block ι)
 
 /-- Two phase trajectories on positive heights that agree at a positive base height agree at every
 positive height. -/
-theorem phase_solution_unique_of_eq (k : ℝ) (B : Block ι)
+theorem phase_solution_unique_of_eq (k : ℝ) (B : Matrix ι ι ℂ)
     {u v : ℝ → (ι → ℂ) × (ι → ℂ)}
     (hu : ∀ y, 0 < y → HasDerivAt u (parabolicPhaseField k y B (u y)) y)
     (hv : ∀ y, 0 < y → HasDerivAt v (parabolicPhaseField k y B (v y)) y)
@@ -93,7 +94,7 @@ variable [DecidableEq ι]
 
 /-- Every twice differentiable solution on positive heights is the fundamental combination
 with its height-one Cauchy data, for any commuting primitive of the reduction kernel. -/
-theorem eq_vectorSolution_of_vectorModeODE (k : ℝ) (B : Block ι) (J : ℝ → Block ι)
+theorem eq_vectorSolution_of_vectorModeODE (k : ℝ) (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ)
     (hJ : ∀ y, 0 < y → ∀ i j,
       HasDerivAt (fun t ↦ J t i j) (reductionKernel k B y i j) y)
     (hBJ : ∀ y, 0 < y → Commute B (J y)) {f f' f'' : ℝ → (ι → ℂ)}

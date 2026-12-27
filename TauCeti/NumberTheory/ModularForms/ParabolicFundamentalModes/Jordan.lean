@@ -31,20 +31,21 @@ namespace TauCeti
 namespace ParabolicFundamentalModes
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- A matrix with scalar semisimple part and a chosen nilpotent part. -/
-def exponentBlock (β : ℂ) (N : Block ι) : Block ι := Matrix.scalar ι β + N
+/-- The matrix `β I + N`. In applications `N` is nilpotent; results that need this assume
+`N ^ ell = 0`. -/
+def exponentBlock (β : ℂ) (N : Matrix ι ι ℂ) : Matrix ι ι ℂ := Matrix.scalar ι β + N
 
-theorem exponentBlock_def (β : ℂ) (N : Block ι) :
+theorem exponentBlock_def (β : ℂ) (N : Matrix ι ι ℂ) :
     exponentBlock β N = Matrix.scalar ι β + N := (rfl)
 
 @[simp] theorem exponentBlock_zero_nilpotent_part (β : ℂ) :
-    exponentBlock β (0 : Block ι) = Matrix.scalar ι β := by simp [exponentBlock]
+    exponentBlock β (0 : Matrix ι ι ℂ) = Matrix.scalar ι β := by simp [exponentBlock]
 
-@[simp] theorem exponentBlock_zero_scalar_part (N : Block ι) :
+@[simp] theorem exponentBlock_zero_scalar_part (N : Matrix ι ι ℂ) :
     exponentBlock 0 N = N := by simp [exponentBlock]
 
 /-- Under a nilpotence bound, the real-rate exponential has a finite block expansion. -/
-theorem modeExp_exponentBlock_eq (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ)
+theorem modeExp_exponentBlock_eq (β : ℂ) (N : Matrix ι ι ℂ) (ell : ℕ) (c y : ℝ)
     (hN : N ^ ell = 0) :
     modeExp (exponentBlock β N) c y =
       Complex.exp (β * ((c * y : ℝ) : ℂ)) • Matrix.expSeries N ell ((c * y : ℝ) : ℂ) := by
@@ -62,7 +63,8 @@ theorem modeExp_exponentBlock_eq (β : ℂ) (N : Block ι) (ell : ℕ) (c y : �
     ← Matrix.expSeries_eq_exp N ell z hN, smul_mul_assoc, Matrix.one_mul, mul_comm]
 
 /-- At positive height, each kernel entry is a finite sum of powers times the same exponential. -/
-theorem reductionKernel_exponentBlock_apply_eq_sum (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) {t : ℝ}
+theorem reductionKernel_exponentBlock_apply_eq_sum (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ)
+    (ell : ℕ) {t : ℝ}
     (ht : 0 < t) (hN : N ^ ell = 0) (i j : ι) :
     reductionKernel k (exponentBlock β N) t i j = ∑ m ∈ Finset.range ell,
       ((((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial) * (N ^ m) i j) *
@@ -80,7 +82,7 @@ theorem reductionKernel_exponentBlock_apply_eq_sum (k : ℝ) (β : ℂ) (N : Blo
 /-- For a negative frequency, every matrix entry of the kernel is integrable on every positive
 half-line. -/
 theorem integrableOn_reductionKernel_exponentBlock_apply {k : ℝ} {β : ℂ} (hβ : β.re < 0)
-    (N : Block ι) (ell : ℕ) (hN : N ^ ell = 0) {y : ℝ} (hy : 0 < y) (i j : ι) :
+    (N : Matrix ι ι ℂ) (ell : ℕ) (hN : N ^ ell = 0) {y : ℝ} (hy : 0 < y) (i j : ι) :
     IntegrableOn (fun t ↦ reductionKernel k (exponentBlock β N) t i j) (Ioi y) := by
   have hz : 0 < (-(((4 * Real.pi : ℝ) : ℂ) * β)).re := by
     simpa using mul_neg_of_pos_of_neg (mul_pos (by norm_num) Real.pi_pos) hβ
@@ -96,32 +98,56 @@ theorem integrableOn_reductionKernel_exponentBlock_apply {k : ℝ} {β : ℂ} (h
     (reductionKernel_exponentBlock_apply_eq_sum k β N ell (hy.trans ht) hN i j).symm
 
 /-- The primitive normalized at infinity for negative real part, and at height one otherwise. -/
-def normalizedPrimitive (k : ℝ) (β : ℂ) (N : Block ι) (y : ℝ) : Block ι :=
+def normalizedPrimitive (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (y : ℝ) : Matrix ι ι ℂ :=
   if β.re < 0 then primitiveAtTop k (exponentBlock β N) y
   else primitiveAtOne k (exponentBlock β N) y
 
 /-- The normalized second mode for the chosen exponent block. -/
-def normalizedSecondMode (k : ℝ) (β : ℂ) (N : Block ι) (y : ℝ) : Block ι :=
+def normalizedSecondMode (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (y : ℝ) : Matrix ι ι ℂ :=
   secondMode (exponentBlock β N) (normalizedPrimitive k β N) y
 
+theorem normalizedSecondMode_def (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (y : ℝ) :
+    normalizedSecondMode k β N y =
+      firstMode (exponentBlock β N) y * normalizedPrimitive k β N y := by
+  rw [normalizedSecondMode, secondMode_def]
+
 @[simp] theorem normalizedPrimitive_of_re_neg {k : ℝ} {β : ℂ} (hβ : β.re < 0)
-    (N : Block ι) (y : ℝ) :
+    (N : Matrix ι ι ℂ) (y : ℝ) :
     normalizedPrimitive k β N y = primitiveAtTop k (exponentBlock β N) y := by
   simp only [normalizedPrimitive, ite_eq_left hβ]
 
 @[simp] theorem normalizedPrimitive_of_re_nonneg {k : ℝ} {β : ℂ} (hβ : 0 ≤ β.re)
-    (N : Block ι) (y : ℝ) :
+    (N : Matrix ι ι ℂ) (y : ℝ) :
     normalizedPrimitive k β N y = primitiveAtOne k (exponentBlock β N) y := by
   simp only [normalizedPrimitive, ite_eq_right (not_lt.mpr hβ)]
 
+/-- For negative real part, the normalized second mode is the general second mode built from the
+tail primitive. -/
+@[simp] theorem normalizedSecondMode_of_re_neg {k : ℝ} {β : ℂ} (hβ : β.re < 0)
+    (N : Matrix ι ι ℂ) (y : ℝ) :
+    normalizedSecondMode k β N y =
+      secondMode (exponentBlock β N) (primitiveAtTop k (exponentBlock β N)) y := by
+  rw [normalizedSecondMode_def, secondMode_def, normalizedPrimitive_of_re_neg hβ]
+
+/-- For nonnegative real part, the normalized second mode is the general second mode built from
+the height-one primitive. -/
+@[simp] theorem normalizedSecondMode_of_re_nonneg {k : ℝ} {β : ℂ} (hβ : 0 ≤ β.re)
+    (N : Matrix ι ι ℂ) (y : ℝ) :
+    normalizedSecondMode k β N y =
+      secondMode (exponentBlock β N) (primitiveAtOne k (exponentBlock β N)) y := by
+  rw [normalizedSecondMode_def, secondMode_def, normalizedPrimitive_of_re_nonneg hβ]
+
+/-- For negative real part, the normalized primitive tends to zero at infinity. -/
 theorem tendsto_normalizedPrimitive_atTop {k : ℝ} {β : ℂ} (hβ : β.re < 0)
-    (N : Block ι) : Tendsto (normalizedPrimitive k β N) atTop (𝓝 0) := by
+    (N : Matrix ι ι ℂ) : Tendsto (normalizedPrimitive k β N) atTop (𝓝 0) := by
   have hfun : normalizedPrimitive k β N = primitiveAtTop k (exponentBlock β N) :=
     funext (normalizedPrimitive_of_re_neg hβ N)
   rw [hfun]
   exact tendsto_primitiveAtTop_atTop k (exponentBlock β N)
 
-theorem hasDerivAt_normalizedPrimitive_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
+/-- Under the nilpotence bound, every entry of the normalized primitive differentiates to the
+corresponding reduction-kernel entry at positive heights. -/
+theorem hasDerivAt_normalizedPrimitive_apply (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (ell : ℕ)
     (hN : N ^ ell = 0) {y : ℝ} (hy : 0 < y) (i j : ι) :
     HasDerivAt (fun t ↦ normalizedPrimitive k β N t i j)
       (reductionKernel k (exponentBlock β N) y i j) y := by
@@ -132,7 +158,9 @@ theorem hasDerivAt_normalizedPrimitive_apply (k : ℝ) (β : ℂ) (N : Block ι)
   · simpa only [normalizedPrimitive_of_re_nonneg (not_lt.mp hβ)] using
       hasDerivAt_primitiveAtOne_apply k (exponentBlock β N) hy i j
 
-theorem commute_normalizedPrimitive (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
+/-- Under the nilpotence bound, the exponent matrix commutes with the normalized primitive at
+positive heights. -/
+theorem commute_normalizedPrimitive (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (ell : ℕ)
     (hN : N ^ ell = 0) {y : ℝ} (hy : 0 < y) :
     Commute (exponentBlock β N) (normalizedPrimitive k β N y) := by
   by_cases hβ : β.re < 0
@@ -142,11 +170,13 @@ theorem commute_normalizedPrimitive (k : ℝ) (β : ℂ) (N : Block ι) (ell : �
   · rw [normalizedPrimitive_of_re_nonneg (not_lt.mp hβ)]
     exact commute_primitiveAtOne k (exponentBlock β N) hy
 
-@[simp] theorem normalizedSecondMode_one_of_re_nonneg (k : ℝ) {β : ℂ}
-    (hβ : 0 ≤ β.re) (N : Block ι) : normalizedSecondMode k β N 1 = 0 := by
+@[simp] theorem normalizedSecondMode_height_one_of_re_nonneg (k : ℝ) {β : ℂ}
+    (hβ : 0 ≤ β.re) (N : Matrix ι ι ℂ) : normalizedSecondMode k β N 1 = 0 := by
   simp [normalizedSecondMode, secondMode_def, normalizedPrimitive_of_re_nonneg hβ]
 
-theorem hasDerivAt_normalizedSecondMode_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
+/-- Under the nilpotence bound, every entry of the normalized second mode has the derivative
+specified by `secondModeDeriv` at positive heights. -/
+theorem hasDerivAt_normalizedSecondMode_apply (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (ell : ℕ)
     (hN : N ^ ell = 0) {y : ℝ} (hy : 0 < y) (i j : ι) :
     HasDerivAt (fun t ↦ normalizedSecondMode k β N t i j)
       (secondModeDeriv k (exponentBlock β N) (normalizedPrimitive k β N y) y i j) y := by

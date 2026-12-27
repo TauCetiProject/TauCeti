@@ -9,9 +9,10 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Compar
 public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Scalar
 
 /-!
-# Normalized parabolic fundamental modes
+# Parabolic fundamental modes
 
-This module assembles the normalized fundamental modes, their phase-field uniqueness theorem,
-the scalar modes and their identification with the matrix modes for zero nilpotent part, and the
-nilpotent power/logarithm formula at zero semisimple exponent.
+This module assembles the arbitrary-matrix fundamental modes, their differential equation,
+Wronskian, height-one Cauchy-data equivalence and phase-field uniqueness theorem. It also provides
+the Jordan-block normalization, scalar specializations, and the nilpotent power/logarithm formula
+at zero semisimple exponent.
 -/
