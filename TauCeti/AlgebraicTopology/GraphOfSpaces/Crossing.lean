@@ -50,11 +50,11 @@ first, so the loop `γ · δ` is the element `δ * γ`.
 
 ## Main statements
 
-* `TauCeti.GraphOfSpaces.Basing.crossing_rev`: `P_{rev e}` is homotopic to `P_e⁻¹`.
-* `TauCeti.GraphOfSpaces.Basing.pathAlong_comp`: the path along a composite path of `Γ` is
-  homotopic to the concatenation of the paths along its pieces.
-* `TauCeti.GraphOfSpaces.Basing.treePath_tgt`: `τ_{tgt e}` is homotopic to `τ_{src e} · P_e` for
-  a dart `e` of the tree.
+* `TauCeti.GraphOfSpaces.Basing.crossing_rev_homotopic`: `P_{rev e}` is homotopic to `P_e⁻¹`.
+* `TauCeti.GraphOfSpaces.Basing.pathAlong_comp_homotopic`: the path along a composite path of
+  `Γ` is homotopic to the concatenation of the paths along its pieces.
+* `TauCeti.GraphOfSpaces.Basing.treePath_tgt_homotopic`: `τ_{tgt e}` is homotopic to
+  `τ_{src e} · P_e` for a dart `e` of the tree.
 * `TauCeti.GraphOfSpaces.Basing.fundamentalGroupMulEquivOfPath_crossing_map_α`: the cylinder
   relation `P_e⁻¹ · α_e#(c) · P_e ≃ ω_e#(c)`.
 * `TauCeti.GraphOfSpaces.Basing.vanKampenHom_of`, `TauCeti.GraphOfSpaces.Basing.vanKampenHom_edge`:
@@ -189,18 +189,18 @@ private theorem crossing_rev_eq (e : Γ.E) :
 
 /-- **Reversal of crossing paths.** The crossing path `P_{rev e}`, read as a path to the base
 point over `tgt (rev e) = src e`, is homotopic to `P_e⁻¹`. -/
-theorem crossing_rev (e : Γ.E) :
+theorem crossing_rev_homotopic (e : Γ.E) :
     ((b.crossing (Γ.rev e)).cast rfl (by rw [Γ.tgt_rev])).Homotopic (b.crossing e).symm := by
   rw [crossing_rev_eq, crossing_def, Path.trans_symm, Path.trans_symm, Path.symm_symm]
   exact (Path.Homotopic.trans_assoc _ _ _).symm
 
 /-- **Reversal of crossing paths.** The crossing path of the reverse of an arrow `f` is homotopic
 to the reverse of the crossing path of `f`. -/
-theorem crossingOf_reverse {a c : Γ.V} (f : a ⟶ c) :
+theorem crossingOf_reverse_homotopic {a c : Γ.V} (f : a ⟶ c) :
     (b.crossingOf (Quiver.reverse f)).Homotopic (b.crossingOf f).symm := by
   obtain ⟨e, rfl, rfl⟩ := f
   rw [b.crossingOf_eq_cast _ (Γ.reverse_val _), b.crossingOf_eq_cast _ rfl, Path.cast_rfl_rfl]
-  exact b.crossing_rev e
+  exact b.crossing_rev_homotopic e
 
 /-! ### The cylinder relation -/
 
@@ -214,12 +214,13 @@ theorem fundamentalGroupMulEquivOfPath_crossing_map_α (e : Γ.E)
           (b.π₁Graph.α e c)) =
       FundamentalGroup.map (X.vertexIncl (Γ.tgt e)) (b.vertexPoint (Γ.tgt e))
         (b.π₁Graph.ω e c) := by
-  rw [π₁Graph_α_apply, π₁Graph_ω_apply, map_fundamentalGroupMulEquivOfPath,
-    map_fundamentalGroupMulEquivOfPath, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-    ← FundamentalGroup.map_comp, ← FundamentalGroup.map_comp,
-    ← (X.cylinderHomotopy e).fundamentalGroupMulEquivOfPath_evalAt_map, ← MulEquiv.trans_apply,
-    ← MulEquiv.trans_apply, ← fundamentalGroupMulEquivOfPath_trans,
-    ← fundamentalGroupMulEquivOfPath_trans]
+  have hcyl := (X.cylinderHomotopy e).fundamentalGroupMulEquivOfPath_evalAt_map
+    (b.edgePoint (Γ.toGeomEdge e)) c
+  simp only [FundamentalGroup.map_comp, MonoidHom.comp_apply] at hcyl
+  -- Rewriting `ω_e#(c)` by the cylinder homotopy, both sides become basepoint changes of
+  -- `α_e#(c)` along a single path.
+  simp only [π₁Graph_α_apply, π₁Graph_ω_apply, map_fundamentalGroupMulEquivOfPath, ← hcyl,
+    ← MulEquiv.trans_apply, ← fundamentalGroupMulEquivOfPath_trans]
   refine DFunLike.congr_fun (Path.Homotopic.fundamentalGroupMulEquivOfPath_eq ?_) _
   -- `β_{rev e}⁻¹ · (β_{rev e} · ε_e · β_e⁻¹)` cancels to `ε_e · β_e⁻¹`.
   refine Path.Homotopic.Quotient.exact ?_
@@ -246,7 +247,7 @@ noncomputable def pathAlong {a : Γ.V} : {c : Γ.V} → Γ.Path a c →
 
 /-- The path along a composite path of `Γ` is homotopic to the concatenation of the paths along
 its pieces. -/
-theorem pathAlong_comp {a c d : Γ.V} (p : Γ.Path a c) (q : Γ.Path c d) :
+theorem pathAlong_comp_homotopic {a c d : Γ.V} (p : Γ.Path a c) (q : Γ.Path c d) :
     (b.pathAlong (p.comp q)).Homotopic ((b.pathAlong p).trans (b.pathAlong q)) := by
   induction q with
   | nil => simpa using (Path.Homotopic.trans_refl _).symm
@@ -272,13 +273,13 @@ theorem treePath_def (T : Γ.SpanningTree) (v₀ v : Γ.V) :
 /-- **Tree paths and tree darts.** For a dart `e` of the spanning tree, the tree path to the
 terminal vertex of `e` is homotopic to the tree path to its source followed by the crossing path
 of `e`. -/
-theorem treePath_tgt (T : Γ.SpanningTree) (v₀ : Γ.V) {e : Γ.E} (he : e ∈ T.darts) :
+theorem treePath_tgt_homotopic (T : Γ.SpanningTree) (v₀ : Γ.V) {e : Γ.E} (he : e ∈ T.darts) :
     (b.treePath T v₀ (Γ.tgt e)).Homotopic ((b.treePath T v₀ (Γ.src e)).trans (b.crossing e)) := by
   rcases T.path_eq_cons_or_path_eq_cons_reverse v₀ (Γ.dart e) (by simpa using he) with h | h
   · rw [treePath_def (v := Γ.tgt e), h, pathAlong_cons, crossingOf_dart, ← treePath_def]
   -- Otherwise `τ_{src e} = τ_{tgt e} · P_{rev e} ≃ τ_{tgt e} · P_e⁻¹`.
   refine Path.Homotopic.Quotient.exact ?_
-  have hrev := Path.Homotopic.Quotient.eq.mpr (b.crossingOf_reverse (Γ.dart e))
+  have hrev := Path.Homotopic.Quotient.eq.mpr (b.crossingOf_reverse_homotopic (Γ.dart e))
   open Path.Homotopic.Quotient in
   rw [treePath_def (v := Γ.src e), h, pathAlong_cons, mk_trans, mk_trans, hrev, crossingOf_dart,
     mk_symm, trans_assoc, symm_trans, trans_refl, ← treePath_def]
@@ -307,13 +308,16 @@ private theorem edgeElem_congr {a c a' c' : Γ.V} (f : a ⟶ c) (g : a' ⟶ c')
 /-- The loop of the reverse of an arrow is the inverse of the loop of the arrow. -/
 private theorem edgeElem_reverse {a c : Γ.V} (f : a ⟶ c) :
     b.edgeElem T v₀ (Quiver.reverse f) = (b.edgeElem T v₀ f)⁻¹ := by
-  have hrev := Path.Homotopic.Quotient.eq.mpr (b.crossingOf_reverse f)
+  have hrev := (b.crossingOf_reverse_homotopic f).symm₂
+  rw [Path.symm_symm] at hrev
   rw [edgeElem, edgeElem, FundamentalGroup.inv_def]
   congr 1
   open Path.Homotopic.Quotient in
-  rw [asHom_fromPath, ← mk_symm, Path.trans_symm, Path.trans_symm, Path.symm_symm, Path.symm_symm,
-    mk_trans, mk_trans, mk_symm, hrev, mk_symm, mk_trans, mk_trans, trans_assoc,
-    Path.Homotopic.Quotient.symm_symm]
+  rw [asHom_fromPath, ← mk_symm, Path.Homotopic.Quotient.eq]
+  -- `τ_a · P_{rev f}⁻¹ · τ_c⁻¹ ≃ τ_a · P_f · τ_c⁻¹`, the reverse of `τ_c · P_f⁻¹ · τ_a⁻¹`.
+  simp only [Path.trans_symm, Path.symm_symm]
+  exact ((Path.Homotopic.refl _).hcomp (hrev.hcomp (.refl _))).trans
+    (Path.Homotopic.trans_assoc _ _ _).symm
 
 /-- The image of a vertex group: `g ∈ π₁(X_v, x_v)` goes to the class of `τ_v · g · τ_v⁻¹`. -/
 private noncomputable def vertexHom (v : Γ.V) :
@@ -325,16 +329,10 @@ private noncomputable def vertexHom (v : Γ.V) :
 /-- The loop of a dart of the tree is trivial. -/
 private theorem edgeElem_dart_eq_one {e : Γ.E} (he : e ∈ T.darts) :
     b.edgeElem T v₀ (Γ.dart e) = 1 := by
-  rw [edgeElem, crossingOf_dart, fromPath_mk_eq_one_iff]
-  refine Path.Homotopic.Quotient.exact ?_
-  -- With `τ_{tgt e} ≃ τ_{src e} · P_e`, the loop `τ_{tgt e} · P_e⁻¹ · τ_{src e}⁻¹` cancels.
-  open Path.Homotopic.Quotient in
-  rw [mk_trans, Path.Homotopic.Quotient.eq.mpr (b.treePath_tgt T v₀ he)]
-  open Path.Homotopic.Quotient in
-  simp only [mk_trans, mk_symm, mk_refl, ← trans_assoc]
-  open Path.Homotopic.Quotient in
-  rw [trans_assoc (Path.Homotopic.Quotient.mk (b.treePath T v₀ (Γ.src e))), trans_symm,
-    trans_refl, trans_symm]
+  rw [edgeElem, crossingOf_dart, fromPath_mk_eq_one_iff, ← Path.trans_symm]
+  -- With `τ_{tgt e} ≃ τ_{src e} · P_e`, the loop is `τ_{tgt e} · (τ_{src e} · P_e)⁻¹ ≃ 1`.
+  have h := b.treePath_tgt_homotopic T v₀ he
+  exact (h.hcomp (.refl _)).trans (Path.Homotopic.trans_symm _)
 
 /-- The loops of the darts satisfy the edge relations of `π₁(b.π₁Graph, T)`, by the cylinder
 relation. -/
@@ -343,19 +341,13 @@ private theorem edgeElem_mul_vertexHom_ω_mul_inv (e : Γ.E)
     b.edgeElem T v₀ (Γ.dart e) * b.vertexHom T v₀ (Γ.tgt e) (b.π₁Graph.ω e c) *
         (b.edgeElem T v₀ (Γ.dart e))⁻¹ =
       b.vertexHom T v₀ (Γ.src e) (b.π₁Graph.α e c) := by
-  rw [edgeElem, crossingOf_dart, ← fundamentalGroupMulEquivOfPath_loop_apply, vertexHom,
-    vertexHom, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.coe_toMonoidHom, ← fundamentalGroupMulEquivOfPath_crossing_map_α,
-    ← MulEquiv.trans_apply, ← fundamentalGroupMulEquivOfPath_trans, ← MulEquiv.trans_apply,
-    ← fundamentalGroupMulEquivOfPath_trans]
-  refine DFunLike.congr_fun (Path.Homotopic.fundamentalGroupMulEquivOfPath_eq ?_) _
-  -- `P_e · τ_{tgt e}⁻¹ · (τ_{tgt e} · P_e⁻¹ · τ_{src e}⁻¹)` cancels to `τ_{src e}⁻¹`.
-  refine Path.Homotopic.Quotient.exact ?_
-  open Path.Homotopic.Quotient in
-  simp only [mk_trans, mk_symm, ← trans_assoc]
-  open Path.Homotopic.Quotient in
-  rw [trans_assoc (Path.Homotopic.Quotient.mk (b.crossing e)), symm_trans, trans_refl,
-    trans_symm, refl_trans]
+  rw [edgeElem, crossingOf_dart, ← fundamentalGroupMulEquivOfPath_loop_apply]
+  simp only [vertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [← fundamentalGroupMulEquivOfPath_crossing_map_α]
+  -- Changing base point along `τ_{tgt e} · P_e⁻¹ · τ_{src e}⁻¹` after `τ_{tgt e}⁻¹` and `P_e`
+  -- is changing it along `τ_{src e}⁻¹`.
+  simp only [fundamentalGroupMulEquivOfPath_trans, fundamentalGroupMulEquivOfPath_symm,
+    MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply]
 
 /-- **The van Kampen homomorphism** of a basing `b`, a spanning tree `T` and a base vertex `v₀`:
 the homomorphism from the fundamental group `π₁(b.π₁Graph, T)` of the pre-graph of groups of `b`
