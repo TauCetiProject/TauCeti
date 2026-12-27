@@ -34,9 +34,9 @@ constant, the integrand is at most `A ρ`, so it is bounded by the energy whatev
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact`:
   the integral of a continuous two-form over a part of a Floer solution lying over a compact set of
   parameters and domain points is bounded in terms of the energy.
-* `exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity` in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`: a continuous two-form along the unperturbed
-  part of a Floer solution is bounded pointwise by a multiple of the energy density.
+* `TauCeti.SmoothTwoForm.Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity`:
+  a continuous two-form along the unperturbed part of a Floer solution is bounded pointwise by a
+  multiple of the energy density.
 
 ## References
 
@@ -110,18 +110,18 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact
   gcongr
   exact hD'.measure_lt_top.ne
 
-/-- **Two-forms along the unperturbed part of a Floer solution.** Let `ω` be a nondegenerate
-two-form on a closed manifold `M`, taming a smooth almost complex structure `J₀`. For every
-continuous two-form `φ` on `M` there is a constant `A ≥ 0` such that `‖φ(∂ₛu, ∂ₜu)‖ ≤ A ρ` at every
-point `z` where the perturbation `K` vanishes and `u` solves the Floer equation `(du - X_K)^{0,1} =
-0` for `J₀`; here `ρ` is the energy density of `u` at `z`.
+/-- **Two-forms along the unperturbed part of a Floer solution.** Let `ω` be a two-form
+on a closed manifold `M`, taming a smooth almost complex structure `J₀`. For every continuous
+two-form `φ` on `M` there is a constant `A ≥ 0` such that `‖φ(∂ₛu, ∂ₜu)‖ ≤ A ρ` at every point `z`
+where the perturbation `K` vanishes and `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for
+`J₀`; here `ρ` is the energy density of `u` at `z`.
 
 In contrast to the bound `A (ρ + 1)` of
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity` for a
-perturbed equation, the right hand side is integrable over domains of infinite area. -/
-theorem IsNondegenerate.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity
-    (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 0 φ) {J₀ : SmoothAlmostComplexStructure I M}
-    (hJ₀ : ω.Tames J₀) :
+perturbed equation, the right hand side is integrable wherever the energy density is. So for a
+solution of finite energy it is integrable even over a domain of infinite area. -/
+theorem Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity
+    {J₀ : SmoothAlmostComplexStructure I M} (hJ₀ : ω.Tames J₀) (hφ : IsSmoothForm I 0 φ) :
     ∃ A, 0 ≤ A ∧ ∀ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄ ⦃Ks Kt : ℝ × ℝ → M → ℝ⦄, Ks z = 0 → Kt z = 0 →
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
@@ -130,6 +130,7 @@ theorem IsNondegenerate.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensi
         A * ω.floerEnergyDensity Ks Kt u z := by
   rcases isEmpty_or_nonempty M with hM | hM
   · exact ⟨0, le_rfl, fun u ↦ (hM.false (u 0)).elim⟩
+  have hω := hJ₀.isNondegenerate
   have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
   -- Present `M` as a retract of an open subset of a Euclidean space.
   obtain ⟨W, -, hKW, n, e, he, V, hV, heV, r, hr, -, hre⟩ :=

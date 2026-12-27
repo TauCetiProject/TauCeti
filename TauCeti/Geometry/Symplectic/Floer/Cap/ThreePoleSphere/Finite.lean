@@ -34,8 +34,6 @@ first one may be dense in `ℝ`. A bound on the area of the classes alone would 
 
 ## Main results
 
-* `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff`: the input loops of a
-  smooth map of the whole plane have smooth based caps.
 * `TauCeti.Floer.finite_range_threePoleSphereClass_of_forall_norm_integral_le`: maps of the
   three-pole sphere with bounded integrals of all closed two-forms represent finitely many classes.
 
@@ -53,23 +51,6 @@ open scoped Topology _root_.Manifold
 namespace TauCeti.Floer
 
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture TauCeti.Complex
-
-section InputLoop
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
-
-/-- **Smooth caps of the input loops of a map of the plane.** For a smooth map `u` of the plane the
-loop of `u` at height `0` of an input end `q` has a smooth based cap: it contracts to the value of
-`u` at the pole of the end, along the circles around the pole. -/
-theorem exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u) {q : Puncture} (hq : q ≠ .inf) :
-    ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuous.continuousOn hq) v :=
-  exists_isSmoothBasedCap_pairOfPantsInputLoop hu.contMDiffOn hq
-    (tendsto_comp_endChart_of_continuousAt hu.continuous.continuousAt) (Path.Homotopic.refl _)
-
-end InputLoop
 
 -- De Rham's theorem is available for model spaces in `Type`.
 variable {E HM : Type} {ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

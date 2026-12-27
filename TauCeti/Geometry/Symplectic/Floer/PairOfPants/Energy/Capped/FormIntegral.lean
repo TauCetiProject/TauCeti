@@ -13,7 +13,9 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Rotation
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -36,8 +38,7 @@ The domain is cut into parts on which the energy bounds the integral of `φ` for
 * **The unperturbed part.** Outside the truncation `S_(L + 3)`, where `L` is the neck length, the
   perturbation vanishes and the structure is `J₀`. There `‖φ(∂ₛu, ∂ₜu)‖` is at most a multiple of
   the energy density
-  (`exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity` in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`).
+  (`TauCeti.SmoothTwoForm.Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity`).
   So the density of `φ` is integrable near the pole `∞`, and no chart at `∞` is needed.
 * **The core.** For `R ≤ 3` the truncation `S_(L + 3)` lies in `S_5`, and the pairs `(R, z)` with
   `R ∈ [0, 3]` and `z ∈ S_5` form a compact set, over which the energy bounds the integral of every
@@ -132,70 +133,7 @@ theorem Compatible.exists_forall_norm_setIntegral_le_cappedComparison_of_isCompa
       α).continuousOn.mono (prod_mono_left (subset_univ D)))
     (fun _ _ x ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ x) E₀
 
-/-- **Two-forms along the negative PSS plane over a compact set.** Let `D` be a compact set of end
-coordinates of the end at `∞` of the negative PSS plane. For every continuous two-form `φ` on the
-closed manifold `M` and every `E₀` there is a constant `C` such that `‖∫_S g^* φ‖ ≤ C` for every
-measurable `S ⊆ D` and every map `g` that solves on `S` the Floer equation of the negative PSS plane
-datum of `Hq` and the negative plane structure of `Jq` in the end coordinates, with energy at most
-`E₀` over `S`. -/
-theorem Compatible.exists_forall_norm_setIntegral_le_negative_endComponent_of_isCompact
-    (h₀ : ω.Compatible J₀) {Jq : ℝ → SmoothAlmostComplexStructure I M}
-    (hJq : ∀ t, ω.Tames (Jq t)) (hJqp : Periodic Jq 1)
-    (hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((Jq p.1).toEndomorphism p.2)))
-    {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1)
-    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hq))
-    (hφ : IsSmoothForm I 0 φ) {D : Set (ℝ × ℝ)} (hD : IsCompact D) (E₀ : ℝ) :
-    ∃ C, ∀ ⦃S : Set (ℝ × ℝ)⦄, MeasurableSet S → S ⊆ D →
-      ∀ ⦃g : ℝ × ℝ → M⦄, (∀ z ∈ S, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I g z) →
-      (∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        ((h₀.negativePlaneAlmostComplex Jq hJq
-          (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt (g z))
-        (ω.perturbedMFDeriv (PSSPlane.negative.endComponent Hq 1)
-          (PSSPlane.negative.endComponent Hq Complex.I) g z).toLinearMap) →
-      ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity (PSSPlane.negative.endComponent Hq 1)
-        (PSSPlane.negative.endComponent Hq Complex.I) g z) ≤ ENNReal.ofReal E₀ →
-      ‖∫ z in S, φ (g z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)]‖ ≤ C := by
-  have hX (v : ℂ) (α : M) := continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit)
-    (T := (univ ×ˢ D) ×ˢ (extChartAt I α).target)
-    (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-      (fun _ _ _ ↦ (PSSPlane.negative.contMDiff_uncurry_endComponent (n := 3) hHq hHqs
-        v).contMDiffAt) α).continuousOn fun _ hp ↦ ⟨mem_univ _, hp.2⟩
-  -- The plane structure is smooth on the whole plane of end coordinates.
-  have hf : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℂ) 2
-      (fun p : (ℝ × ℝ) × M ↦ inf.cylindricalEndLift (equivRealProdCLM.symm p.1)) :=
-    ((((inf.contDiff_cylindricalEndLift 2).restrict_scalars ℝ).comp
-      equivRealProdCLM.symm.contDiff).contMDiff).comp contMDiff_fst
-  obtain ⟨C, hC⟩ := h₀.isNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact hφ
-    (isCompact_univ.prod hD) (hX 1) (hX Complex.I)
-    (J := fun (_ : Unit) z ↦ (h₀.negativePlaneAlmostComplex Jq hJq
-      (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt)
-    (fun α ↦ continuousOn_almostComplexInChartAt_uncurry_const
-      (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (U := univ)
-        (fun z _ x ↦ h₀.contMDiff_negativePlaneAlmostComplex Jq hJq hJqp hJqs hf contMDiff_snd
-          (z, x)) α).continuousOn fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun _ _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex Jq hJq _) x) E₀
-  exact ⟨C, fun S hS hSD g hg hfl hE ↦ hC (p := ()) hS (fun z hz ↦ ⟨mem_univ _, hSD hz⟩) hg hfl hE⟩
-
 /-! ### Necks and caps -/
-
-/-- The energy over a closed band `S × [0, 1]` is bounded by the integral over `T × [0, 1)`, for
-`S ⊆ T` and a density which is integrable and nonnegative on `T × [0, 1)`. -/
-private theorem setLIntegral_prod_Icc_ofReal_le {f : ℝ × ℝ → ℝ} {S T : Set ℝ} (hST : S ⊆ T)
-    (hT : MeasurableSet T) (hf : IntegrableOn f (T ×ˢ Ico 0 1)) (hf₀ : ∀ z ∈ T ×ˢ Ico 0 1, 0 ≤ f z)
-    {E₀ : ℝ} (hE : ∫ z in T ×ˢ Ico 0 1, f z ≤ E₀) :
-    ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (f z) ≤ ENNReal.ofReal E₀ := by
-  have hae : (S ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] S ×ˢ Ico 0 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
-  rw [setLIntegral_congr hae]
-  refine (lintegral_mono_set (prod_mono_left hST)).trans ?_
-  rw [← ofReal_integral_eq_lintegral_ofReal hf
-    (ae_restrict_of_forall_mem (hT.prod measurableSet_Ico) hf₀)]
-  exact ENNReal.ofReal_le_ofReal hE
 
 /-- The solutions over which the integrals are bounded: `u` is a `C³` solution of the Floer equation
 of the member `R` of the comparison family, with integrable symplectic area density and area at most
@@ -333,8 +271,9 @@ private theorem exists_forall_norm_rectangleIntegral_neck_le (hφ : IsSmoothForm
   exact hC (a := 2 - 3) (b := R + 1 - 3) hv'.contMDiffOn
     (fun s _ t ↦ by simp only [comp_apply, Prod.mk_add_mk, add_zero, positiveEndChart_add_one])
     (fun z hz ↦ hfl z (Ioo_subset_Icc_self hz.1))
-    (setLIntegral_prod_Icc_ofReal_le Ioo_subset_Icc_self measurableSet_Icc hint
-      (fun z hz ↦ floerEnergyDensity_nonneg hω (hω.tames_iff.1 (hJ q _) _) (hfl z hz.1)) hE)
+    (setLIntegral_prod_Icc_ofReal_le Ioo_subset_Icc_self hint
+      (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Ico) fun z hz ↦
+        floerEnergyDensity_nonneg hω (hω.tames_iff.1 (hJ q _) _) (hfl z hz.1)) hE)
     0 ⟨by norm_num, by linarith⟩ (R - 5 / 2) ⟨by linarith, by linarith⟩ (by linarith)
 
 /-- **The bound over the caps of the comparison family.** For `R ≥ 3` the integrals of a continuous
@@ -371,9 +310,10 @@ private theorem exists_forall_norm_rectangleIntegral_cap_le (hφ : IsSmoothForm 
     rw [mem_Ici]; linarith [hs.1]
   exact hC (measurableSet_Icc.prod measurableSet_Icc) subset_rfl
     (fun z _ ↦ hv'.mdifferentiable one_ne_zero z) (fun z hz ↦ hfl z (hsub hz.1))
-    (setLIntegral_prod_Icc_ofReal_le hsub measurableSet_Ici hint
-      (fun z hz ↦ floerEnergyDensity_nonneg hω
-        (hω.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex _ _ _) _) (hfl z hz.1)) hE)
+    (setLIntegral_prod_Icc_ofReal_le hsub hint
+      (ae_restrict_of_forall_mem (measurableSet_Ici.prod measurableSet_Ico) fun z hz ↦
+        floerEnergyDensity_nonneg hω
+          (hω.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex _ _ _) _) (hfl z hz.1)) hE)
 
 /-- **The bound over the support of the perturbation.** The perturbation `K_R` of the comparison
 family vanishes outside the truncation `S_(L + 3)`, where `L` is the length of the necks. The
@@ -478,7 +418,7 @@ theorem Compatible.exists_forall_integrable_and_norm_integral_le_cappedCompariso
   choose B hB using fun q ↦ (hH q).exists_bound_of_continuous_uncurry one_ne_zero (hHs q).continuous
   obtain ⟨C, hC⟩ := exists_forall_norm_setIntegral_truncation_le h₀ hJ hJp hJs hH hHs hB hφ hdφ
     hiso A
-  obtain ⟨a, ha₀, ha⟩ := hω.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity hφ₀ h₀.tames
+  obtain ⟨a, ha₀, ha⟩ := h₀.tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity hφ₀
   refine ⟨C + a * (A + 2 * ∑ q, B q), fun R hR u hu hfl hA harea ↦ ?_⟩
   have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.of_le (by norm_num)
   set S := equivRealProdCLM.symm ⁻¹' truncation (comparisonNeckLength R + 3)
