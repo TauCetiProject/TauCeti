@@ -641,6 +641,20 @@ theorem polynomialAction_blockDiagonal_X {m o S : Type*} [Fintype m] [Fintype o]
     simp [Matrix.blockDiagonal_apply_ne _ _ _ hs']
   · simp
 
+/-- Substituting standard vectors by a block diagonal matrix commutes with renaming into a single
+block. -/
+theorem polynomialAction_blockDiagonal_rename {m o S : Type*} [Fintype m] [Fintype o]
+    [DecidableEq o] [CommSemiring S] (M : o → Matrix m m S) (s : o) (p : MvPolynomial m S) :
+    polynomialAction (Matrix.blockDiagonal M) (rename (fun b : m ↦ (b, s)) p) =
+      rename (fun b : m ↦ (b, s)) (polynomialAction (M s) p) := by
+  have h : (polynomialAction (Matrix.blockDiagonal M)).comp (rename (fun b : m ↦ (b, s))) =
+      (rename (fun b : m ↦ (b, s))).comp (polynomialAction (M s)) := by
+    refine MvPolynomial.algHom_ext fun c ↦ ?_
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, polynomialAction_blockDiagonal_X,
+      polynomialAction_X, map_sum]
+    simp [rename_X]
+  exact AlgHom.congr_fun h p
+
 /-- The block diagonal matrix of identity matrices acts trivially. -/
 @[simp]
 theorem polynomialAction_blockDiagonal_one {m o S : Type*} [Fintype m] [Fintype o] [DecidableEq m]

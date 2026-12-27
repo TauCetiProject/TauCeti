@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
+import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Localization
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.GeneralLinearGroup
 
 /-!
 # Integral algebraic modular forms with given values at a free level
@@ -27,6 +30,9 @@ by the embeddings `j ∘ conj ∘ Φ_τ`, the range of this linear map is the mo
 ## Main results
 
 * `TauCeti.CMType.range_formOfIntegralValues`: these forms are exactly the integral forms.
+* `TauCeti.CMType.exists_prodSchurMatrix_eq_map_of_integral`: if `γ ∈ GL_n(E)` is integral at
+  the induced `p`-adic prime of every nonempty place in `S`, its multi-place Schur matrix on `S`
+  is the image of an invertible matrix over `𝒪`.
 
 ## Provenance
 
@@ -39,7 +45,7 @@ level of the source forms.
 
 public section
 
-open NumberField TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
+open HeckeRing.GLn NumberField TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
 
 namespace TauCeti.CMType
 
@@ -103,5 +109,58 @@ theorem range_formOfIntegralValues
     exact (f q A).property
   · exact (X).algebraicModularFormsOfLevel_ext ρ c hc fun q ↦ WeylCoord.ext <| funext fun A ↦
       Φ.coords_formOfIntegralValues_apply_rep μ e j hK hc hfree _ q A
+
+omit [IsCMField E] in
+/-- If `γ ∈ GL_n(E)` is integral at the induced `p`-adic prime of every `τ ∈ S` whose diagram
+`μ τ` is nonempty, then its multi-place Schur matrix on `S` is the image of an invertible matrix
+over `𝒪`. -/
+theorem exists_prodSchurMatrix_eq_map_of_integral {S : InfinitePlace E → Prop} [DecidablePred S]
+    (γ : GL (Fin n) E)
+    (hγ : ∀ τ : Subtype S, μ τ.val = ⊥ ∨
+      Matrix.GeneralLinearGroup.map
+          (algebraMap E ((RingHom.padicPrime
+            (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ.val))) p).adicCompletion E))
+          γ ∈
+        integralGL ((RingHom.padicPrime
+            (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ.val)))
+              p).adicCompletionIntegers E)
+          ((RingHom.padicPrime
+            (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ.val))) p).adicCompletion E)
+          (Fin n)) :
+    ∃ M : GL (∀ τ : Subtype S, BoundedSSYT n (μ τ.val)) 𝒪,
+      prodSchurMatrix (fun τ : Subtype S ↦ μ τ.val)
+          (fun τ ↦ (γ : Matrix (Fin n) (Fin n) E).map
+            (ComplexEmbedding.conjugate (Φ.embedding τ.val))) =
+        (M : Matrix _ _ 𝒪).map (𝒪).subtype := by
+  have hplace (τ : Subtype S) : ∃ m : GL (Fin n) 𝒪,
+      schurMatrix (μ τ.val) ((γ : Matrix (Fin n) (Fin n) E).map
+        (ComplexEmbedding.conjugate (Φ.embedding τ.val))) =
+      schurMatrix (μ τ.val) ((m : Matrix (Fin n) (Fin n) 𝒪).map (𝒪).subtype) := by
+    rcases hγ τ with hbot | hint
+    · refine ⟨1, ?_⟩
+      clear hγ
+      generalize hμτ : μ τ.val = μ₀ at hbot ⊢
+      subst hbot
+      simp
+    · obtain ⟨u, hu⟩ := MonoidHom.mem_range.mp hint
+      let vτ := RingHom.padicPrime
+        (RingHom.comp j (ComplexEmbedding.conjugate (Φ.embedding τ.val))) p
+      obtain ⟨g, hg, -⟩ := vτ.exists_gl_localization_of_map_eq γ u hu.symm
+      let ι : Localization.AtPrime vτ.asIdeal →+* 𝒪 :=
+        RingHom.localizationToIntegralScalars (ComplexEmbedding.conjugate (Φ.embedding τ.val)) j p
+      refine ⟨Matrix.GeneralLinearGroup.map ι g, ?_⟩
+      congr 1
+      ext i k
+      simp only [Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_apply, ι]
+      rw [Subring.coe_subtype, RingHom.coe_localizationToIntegralScalars,
+        ← Matrix.map_apply (f := algebraMap _ E), ← Matrix.GeneralLinearGroup.val_map_apply, hg]
+  choose m hm using hplace
+  refine ⟨prodSchurRep (N := fun _ ↦ n) (fun τ : Subtype S ↦ μ τ.val) 0 m, ?_⟩
+  ext A B
+  rw [Matrix.map_apply, prodSchurMatrix_apply, coe_prodSchurRep_apply]
+  simp only [Pi.zero_apply, zpow_zero, Finset.prod_const_one, Units.val_one, one_smul,
+    prodSchurMatrix_apply, map_prod, hm]
+  refine Finset.prod_congr rfl fun x _ ↦ ?_
+  rw [schurMatrix_map, Matrix.map_apply]
 
 end TauCeti.CMType

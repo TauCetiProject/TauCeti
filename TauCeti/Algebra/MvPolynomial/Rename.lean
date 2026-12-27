@@ -12,8 +12,11 @@ public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Data.Finsupp.Fin
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+import Mathlib.Algebra.MvPolynomial.Variables
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Data.Finsupp.Fin
+import TauCeti.Data.Finsupp.Filter
 
 /-!
 # Renaming variables, and discarding the ones outside the range
@@ -72,6 +75,11 @@ discarding `X a` and renaming back.
   support of `rename τ P` to that on the support of `P` when `b ∘ τ = a`.
 * `MvPolynomial.apply_eval₂_intCastRingHom_of_comp_eq`: a ring homomorphism moving the points
   along a map of indices carries the value of an integral polynomial to that of its renaming.
+* `MvPolynomial.second_mem_of_coeff_prod_rename_ne_zero`: a product of polynomials renamed into
+  disjoint variable blocks `(·, s)` for `s ∈ S` is supported on exponents whose second coordinates
+  lie in `S`.
+* `MvPolynomial.coeff_prod_rename_mapDomain`: extracting the coefficient of a sum of disjoint
+  block-exponents from such a product factors as the product of the individual coefficients.
 * `Polynomial.map_eval_map_rename`: for a polynomial family with coefficients in `MvPolynomial`,
   specializing after renaming the parameters along `f` is specializing at the composite point.
 -/
@@ -313,6 +321,57 @@ theorem apply_eval₂_intCastRingHom_of_comp_eq {ι κ L L' : Type*} [CommRing L
     φ (eval₂ (Int.castRingHom L) x Ψ) = eval₂ (Int.castRingHom L') y (rename π Ψ) := by
   rw [hom_eval₂, eval₂_rename, ← h, RingHom.ext_int (φ.comp _) (Int.castRingHom L')]
   rfl
+
+/-- A product of polynomials renamed into disjoint variable blocks `(·, s)` for `s ∈ S` is
+supported on exponents whose second coordinates lie in `S`. -/
+theorem second_mem_of_coeff_prod_rename_ne_zero {ι κ R : Type*} [CommSemiring R]
+    (S : Finset κ) (p : κ → MvPolynomial ι R) {v : ι × κ →₀ ℕ}
+    (hv : (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)).coeff v ≠ 0)
+    {x : ι × κ} (hx : x ∈ v.support) : x.2 ∈ S := by
+  classical
+  have hvar : x ∈ (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)).vars :=
+    support_subset_vars_of_mem_support (mem_support_iff.mpr hv) hx
+  obtain ⟨s, hs, hxs⟩ := Finset.mem_biUnion.mp (vars_prod (s := S) _ hvar)
+  obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp (vars_rename _ _ hxs)
+  exact hs
+
+/-- Extracting the coefficient of a sum of disjoint block-exponents from a product of polynomials
+renamed into disjoint variable blocks `(·, s)` factors as the product of the individual
+coefficients. -/
+theorem coeff_prod_rename_mapDomain {ι κ R : Type*} [CommSemiring R]
+    (S : Finset κ) (p : κ → MvPolynomial ι R) (d : κ → (ι →₀ ℕ)) :
+    (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)).coeff
+        (∑ s ∈ S, (d s).mapDomain (fun b : ι ↦ (b, s))) =
+      ∏ s ∈ S, (p s).coeff (d s) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert s S hs ih =>
+    rw [Finset.prod_insert hs, Finset.sum_insert hs, Finset.prod_insert hs, ← ih]
+    set p₁ : MvPolynomial (ι × κ) R := rename (fun b : ι ↦ (b, s)) (p s)
+    set p₂ : MvPolynomial (ι × κ) R := ∏ t ∈ S, rename (fun b : ι ↦ (b, t)) (p t)
+    set u₁ : ι × κ →₀ ℕ := (d s).mapDomain (fun b : ι ↦ (b, s))
+    set u₂ : ι × κ →₀ ℕ := ∑ t ∈ S, (d t).mapDomain (fun b : ι ↦ (b, t))
+    have hdisj : Disjoint {x : ι × κ | x.2 = s} {x : ι × κ | x.2 ∈ S} :=
+      Set.disjoint_left.mpr fun x (hxs : x.2 = s) (hxS : x.2 ∈ S) ↦ hs (hxs ▸ hxS)
+    have hu₁ : ↑u₁.support ⊆ {x : ι × κ | x.2 = s} := fun x hx ↦ by
+      obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hx)
+      rfl
+    have hu₂ : ↑u₂.support ⊆ {x : ι × κ | x.2 ∈ S} := fun x hx ↦ by
+      rw [Finset.mem_coe, Finsupp.mem_support_iff, _root_.sum_apply] at hx
+      obtain ⟨t, ht, hxt⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+      obtain ⟨b, -, rfl⟩ := Finset.mem_image.mp
+        (Finsupp.mapDomain_support (Finsupp.mem_support_iff.mpr hxt))
+      exact ht
+    have huniq : UniqueAdd p₁.support p₂.support u₁ u₂ := fun v₁ v₂ hv₁ hv₂ hsum ↦ by
+      have h1 : ↑v₁.support ⊆ {x : ι × κ | x.2 = s} := fun x hx ↦
+        Finset.mem_singleton.mp (second_mem_of_coeff_prod_rename_ne_zero {s} p
+          (by simpa [p₁] using mem_support_iff.mp hv₁) hx)
+      have h2 : ↑v₂.support ⊆ {x : ι × κ | x.2 ∈ S} := fun x hx ↦
+        second_mem_of_coeff_prod_rename_ne_zero S p (mem_support_iff.mp hv₂) hx
+      exact Prod.mk.inj (Finsupp.injOn_add_of_disjoint hdisj ⟨h1, h2⟩ ⟨hu₁, hu₂⟩ hsum)
+    rw [AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd huniq,
+      coeff_rename_mapDomain _ (Prod.mk_left_injective s)]
 
 end MvPolynomial
 

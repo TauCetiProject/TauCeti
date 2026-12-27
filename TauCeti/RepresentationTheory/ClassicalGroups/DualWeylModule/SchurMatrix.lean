@@ -444,6 +444,14 @@ theorem schurMatrix_smul (t : R) (z : Matrix (Fin N') (Fin N) R) :
   simp only [diagonal_mul, Finset.prod_pow_eq_pow_sum, BoundedSSYT.sum_weight, Matrix.smul_apply,
     smul_eq_mul]
 
+/-- The Schur matrix of the empty diagram `⊥` for any square matrix is the identity matrix. -/
+@[simp]
+theorem schurMatrix_bot (z : Matrix (Fin N) (Fin N) R) :
+    schurMatrix (⊥ : YoungDiagram) z = 1 := by
+  have h (w : Matrix (Fin N) (Fin N) R) : schurMatrix (⊥ : YoungDiagram) w = schurMatrix ⊥ 0 := by
+    simpa [YoungDiagram.card] using (schurMatrix_smul (μ := ⊥) (0 : R) w).symm
+  rw [h z, ← h 1, schurMatrix_one]
+
 /-- **The character is the Schur polynomial.** The trace of the Schur matrix of `diagonal x` is the
 Schur polynomial of `μ` in `N` variables evaluated at `x`. -/
 theorem trace_schurMatrix_diagonal (x : Fin N → R) :

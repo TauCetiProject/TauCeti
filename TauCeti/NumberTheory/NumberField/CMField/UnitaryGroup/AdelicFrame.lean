@@ -1143,6 +1143,16 @@ theorem coe_finiteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
   rw [coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
 
+/-- On the standard definite space, the component at a finite place `w` of
+`finiteRationalEmbedding γ` is the image of `γ` under `algebraMap E (w.adicCompletion E)`. -/
+@[simp]
+theorem proj_finiteRationalEmbedding_standard {w : HeightOneSpectrum (𝓞 E)}
+    (γ : unitaryGroupOf (standard E ι).gram) :
+    finiteAdelicUnitaryGroup.proj E ι w ((standard E ι).finiteRationalEmbedding γ) =
+      GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) γ.val := by
+  rw [(standard E ι).proj_finiteRationalEmbedding, frame_standard]
+  simp
+
 /-- The archimedean rational embedding of the standard space maps the matrix entries into `E_∞`:
 its frame is `1`. -/
 theorem coe_infiniteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :

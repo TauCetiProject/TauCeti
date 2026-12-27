@@ -120,6 +120,12 @@ theorem weight_apply (T : BoundedSSYT N μ) (i : Fin N) :
     weight T i = SemistandardYoungTableau.content T.val i :=
   Finsupp.comapDomain_apply _ _ _ _
 
+/-- Casting a bounded tableau along an equality of shapes preserves its weight. -/
+@[simp]
+theorem weight_cast {μ₁ μ₂ : YoungDiagram} (h : μ₁ = μ₂) (T : BoundedSSYT N μ₁) :
+    (cast (congrArg (BoundedSSYT N) h) T).weight = T.weight := by
+  subst h; rfl
+
 /-- Extending the weight of a bounded tableau by zero recovers its content: no letter outside the
 alphabet occurs. -/
 theorem mapDomain_weight (T : BoundedSSYT N μ) :

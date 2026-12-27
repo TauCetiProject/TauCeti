@@ -272,6 +272,14 @@ theorem Exponent.equivPiSym_symm_apply_val [NeZero N] (k n : ℕ)
       (β p.2 : Multiset (Fin k)).count p.1 := by
   simp [Exponent.equivPiSym]
 
+@[simp]
+theorem Exponent.equivPiSym_apply_count [NeZero N] (k n : ℕ)
+    (β : Exponent N k n) (s : ZMod N) (b : Fin k) :
+    ((Exponent.equivPiSym (N := N) k n β s : Sym (Fin k) n) : Multiset (Fin k)).count b =
+      β.val (b, s) := by
+  have h := Exponent.equivPiSym_symm_apply_val (N := N) k n (Exponent.equivPiSym k n β) (b, s)
+  simpa using h.symm
+
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
 theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
@@ -559,6 +567,29 @@ theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
     letI := T.neZero
     blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
   rfl
+
+/-- `blockLetterRep` of a diagonal family `diag(c ^ (if IsDeep then 1 else 0))` is the diagonal
+matrix `diag(c ^ depth)`. -/
+theorem blockLetterRep_diagonal_isDeep {S : Type*} [CommSemiring S] {r : ℕ} (a : ℕ) (c : S) :
+    letI := T.neZero
+    blockLetterRep a (fun s : ZMod N ↦
+        diagonal (fun i : Fin k ↦ c ^ (if T.IsDeep r (i, s) then 1 else 0))) =
+      diagonal (fun β : Exponent N k a ↦ c ^ T.depth r β.val) := by
+  classical
+  have := T.neZero
+  ext α β
+  rw [blockLetterRep_apply, diagonal_apply,
+    Matrix.blockDiagonal_diagonal (fun s i ↦ c ^ (if T.IsDeep r (i, s) then 1 else 0)),
+    polynomialAction_diagonal, rescale_monomial, coeff_monomial]
+  have hprod : (β.val.prod fun x e ↦ (c ^ (if T.IsDeep r x then 1 else 0)) ^ e) =
+      c ^ T.depth r β.val := by
+    rw [T.depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum]
+    refine Finset.prod_congr rfl fun x _ ↦ ?_
+    split_ifs <;> simp
+  rw [hprod, mul_one]
+  by_cases h : α = β
+  · subst h; simp
+  · simp [h, Subtype.ext_iff.not.mp h]
 
 /-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
 theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :
