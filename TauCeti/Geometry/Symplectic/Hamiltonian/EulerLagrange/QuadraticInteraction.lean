@@ -92,7 +92,8 @@ theorem quadraticInteractionLagrangian_apply (g : ℝ) (x : E × E) :
     quadraticInteractionLagrangian g x = ‖x.2‖ ^ 2 / 2 + g * ‖x.2‖ ^ 2 :=
   (rfl)
 
-private theorem quadraticInteractionLagrangian_eq (g : ℝ) :
+/-- The interaction changes the kinetic mass to `1 + 2 * g`, with zero potential. -/
+theorem quadraticInteractionLagrangian_eq_kinetic_sub_potential (g : ℝ) :
     quadraticInteractionLagrangian (E := E) g =
       fun x ↦ (1 + 2 * g) / 2 * ‖x.2‖ ^ 2 - (0 : E → ℝ) x.1 := by
   funext x
@@ -107,13 +108,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem linearLegendreMap_quadraticInteractionLagrangian (g : ℝ) (x : E × E) :
     linearLegendreMap (quadraticInteractionLagrangian g) x =
       (x.1, (1 + 2 * g) • innerSL ℝ x.2) := by
-  rw [quadraticInteractionLagrangian_eq, linearLegendreMap_kinetic_sub_potential]
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential,
+    linearLegendreMap_kinetic_sub_potential]
 
 /-- The energy is half the momentum-velocity pairing. -/
 theorem linearLagrangianEnergy_quadraticInteractionLagrangian (g : ℝ) (x : E × E) :
     linearLagrangianEnergy (quadraticInteractionLagrangian g) x =
       (linearLegendreMap (quadraticInteractionLagrangian g) x).2 x.2 / 2 := by
-  rw [quadraticInteractionLagrangian_eq, linearLagrangianEnergy_kinetic_sub_potential,
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential,
+    linearLagrangianEnergy_kinetic_sub_potential,
     linearLegendreMap_kinetic_sub_potential]
   simp only [Pi.zero_apply, add_zero, smul_apply, innerSL_apply_apply, smul_eq_mul,
     real_inner_self_eq_norm_sq]
@@ -123,7 +126,7 @@ theorem linearLagrangianEnergy_quadraticInteractionLagrangian (g : ℝ) (x : E �
 theorem linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough (g : ℝ) :
     Function.FactorsThrough (linearLagrangianEnergy (quadraticInteractionLagrangian (E := E) g))
       (linearLegendreMap (quadraticInteractionLagrangian g)) := by
-  rw [quadraticInteractionLagrangian_eq]
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
   exact linearLagrangianEnergy_kinetic_sub_potential_factorsThrough _ _
 
 variable (g : ℝ)
@@ -137,7 +140,8 @@ theorem norm_sq_eq_mul_legendreImageHamiltonian_quadraticInteractionLagrangian
           (linearLagrangianEnergy_quadraticInteractionLagrangian_factorsThrough g) z := by
   obtain ⟨x, rfl⟩ := rangeFactorization_surjective z
   rw [legendreImageHamiltonian_rangeFactorization, subtypeVal_rangeFactorization,
-    quadraticInteractionLagrangian_eq, norm_sq_linearLegendreMap_kinetic_sub_potential,
+    quadraticInteractionLagrangian_eq_kinetic_sub_potential,
+    norm_sq_linearLegendreMap_kinetic_sub_potential,
     Pi.zero_apply, sub_zero]
 
 /-- At zero momentum the energy vanishes, even when the kinetic coefficient vanishes. -/
@@ -186,7 +190,7 @@ theorem linearLegendreMap_quadraticInteractionLagrangian_toDual_symm [CompleteSp
     (hg : 1 + 2 * g ≠ 0) (z : E × StrongDual ℝ E) :
     linearLegendreMap (quadraticInteractionLagrangian g)
       (z.1, (1 + 2 * g)⁻¹ • (toDual ℝ E).symm z.2) = z := by
-  rw [quadraticInteractionLagrangian_eq]
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
   exact linearLegendreMap_kinetic_sub_potential_toDual_symm hg 0 z
 
 /-- The Hamiltonian computed using the interacting velocity on the whole phase space. -/
@@ -194,7 +198,7 @@ theorem legendreHamiltonian_quadraticInteractionLagrangian [CompleteSpace E]
     (hg : 1 + 2 * g ≠ 0) (z : E × StrongDual ℝ E) :
     legendreHamiltonian (quadraticInteractionLagrangian g)
       (fun p ↦ (1 + 2 * g)⁻¹ • (toDual ℝ E).symm p.2) z = ‖z.2‖ ^ 2 / (2 * (1 + 2 * g)) := by
-  rw [quadraticInteractionLagrangian_eq]
+  rw [quadraticInteractionLagrangian_eq_kinetic_sub_potential]
   simpa using legendreHamiltonian_kinetic_sub_potential hg 0 z
 
 end TauCeti

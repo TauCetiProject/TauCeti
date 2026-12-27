@@ -70,6 +70,19 @@ theorem legendreImageHamiltonian_rangeFactorization
       linearLagrangianEnergy L x :=
   (existsUnique_rangeFactorization_eq_linearLagrangianEnergy_iff.mpr h).exists.choose_spec x
 
+/-- A function on the Legendre image is determined by its pullback to velocities. -/
+theorem eq_legendreImageHamiltonian_iff
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
+    {H : range (linearLegendreMap L) → ℝ} :
+    H = legendreImageHamiltonian h ↔
+      ∀ x, H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x := by
+  constructor
+  · rintro rfl
+    exact legendreImageHamiltonian_rangeFactorization h
+  · intro hH
+    exact (existsUnique_rangeFactorization_eq_linearLagrangianEnergy_iff.mpr h).unique hH
+      (legendreImageHamiltonian_rangeFactorization h)
+
 /-- Evaluate the Hamiltonian at an explicit image point, for any membership proof. -/
 @[simp]
 theorem legendreImageHamiltonian_mk

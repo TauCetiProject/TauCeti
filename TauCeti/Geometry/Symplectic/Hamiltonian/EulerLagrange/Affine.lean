@@ -16,9 +16,9 @@ The Legendre image of `α(q)(v) − U(q)` is the graph of the one-form `α`. Eve
 allowed above a point of this graph and the Hamiltonian there is `U`.
 
 For an ordinary commuting complex spinor the temporal kinetic term is `i ψ† v`.
-Its complex derivative in the velocity is `i ψ†`. Taking the real part gives a real
-velocity-affine density on the underlying real vector space. Its real momentum determines
-the original complex covector. All spatial terms are held fixed in the velocity derivative.
+Taking the real part gives a velocity-affine density on the underlying real vector space.
+The real momentum determines the complex covector `i ψ†` by extension of real-linear
+functionals. All spatial terms are held fixed in the velocity derivative.
 The Grassmann extension would require a choice of odd derivative.
 -/
 
@@ -102,13 +102,6 @@ section Dirac
 open Complex (I)
 
 variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-
-/-- The velocity derivative of the commuting Dirac density, with any velocity-independent
-spatial and mass terms. -/
-theorem hasFDerivAt_I_mul_inner_sub_const (ψ v : S) (u : ℂ) :
-    HasFDerivAt (fun w ↦ I * inner ℂ ψ w - u) (I • innerSL ℂ ψ) v := by
-  simpa only [innerSL_apply_apply] using
-    (((innerSL ℂ ψ).hasFDerivAt (x := v)).const_mul I).sub_const u
 
 variable [NormedSpace ℝ S] [IsScalarTower ℝ ℂ S]
 
