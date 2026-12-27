@@ -57,10 +57,9 @@ residual value there is a unique `(|k| - 1)`-st root of unity. Without it, a lif
 * `MonoidHom.isVexingAt_iff_dvd`: in characteristic `p`, the congruence `ℓ ≡ -1 mod p`.
 * `MonoidHom.isVexingAt_smul_iff`, `MonoidHom.isVexingAt_conj_iff`: being vexing does not depend
   on the prime in a Galois orbit, nor on conjugating `ρbar`.
-* `TauCeti.det_comp_eq_teichmullerCharacter_iff`,
-  `MonoidHom.IsMinimalLift.det_comp_eq_teichmullerCharacter`: over a Henselian local ring with
-  finite residue field, the determinant of a lift of any rank is the Teichmüller lift of `det ρbar`
-  exactly when its values are `(|k| - 1)`-st roots of unity, as they are for a minimal lift.
+* `MonoidHom.IsMinimalLift.det_comp_eq_teichmullerCharacter`: over a Henselian local ring with
+  finite residue field, the determinant of a minimal lift is the Teichmüller lift of `det ρbar`,
+  by `TauCeti.det_comp_eq_teichmullerCharacter_iff`.
 * `MonoidHom.IsMinimalLift.bijOn_image_inertia`: at a vexing prime, reduction identifies the
   inertial image of `ρ` with that of `ρbar`.
 * `MonoidHom.isMinimalLift_conj_iff`: conjugating `ρ` by a matrix over `A` and `ρbar` by its
@@ -290,20 +289,6 @@ section Teichmuller
 
 variable {A k : Type*} [CommRing A] [HenselianLocalRing A] [Finite (ResidueField A)] [Field k]
   {e : ResidueField A ≃+* k}
-
-/-- **The determinant is the Teichmüller lift.** Let `A` be a Henselian local ring with finite
-residue field and `ρ : G →* GL_n(A)` a lift of `ρbar : G →* GL_n(k)` through `e`. Then `det ρ` is
-the Teichmüller lift of the residual determinant `det ρbar`, read in the residue field of `A`
-through `e`, exactly when the determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
-theorem _root_.TauCeti.det_comp_eq_teichmullerCharacter_iff {n : Type*} [Fintype n] [DecidableEq n]
-    {ρ : G →* GL n A} {ρbar : G →* GL n k}
-    (hmap : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar) :
-    GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
-        ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) ↔
-      ∀ g, GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1 := by
-  rw [TauCeti.eq_teichmullerCharacter_iff, Nat.card_congr e.toEquiv]
-  exact and_iff_left <| MonoidHom.ext fun g ↦ Units.ext <| by
-    simp [← hmap, GeneralLinearGroup.map_det]
 
 /-- **The determinant of a minimal lift is the Teichmüller lift** of the residual determinant,
 over a Henselian local ring with finite residue field. -/
