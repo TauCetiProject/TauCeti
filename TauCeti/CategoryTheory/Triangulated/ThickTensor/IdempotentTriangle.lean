@@ -7,9 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Adjoint
-import TauCeti.CategoryTheory.Triangulated.DualizableIdempotent
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 import TauCeti.CategoryTheory.Triangulated.Orthogonal.Decomposition
+import TauCeti.CategoryTheory.Triangulated.Triangle.Tensor
 
 /-!
 # Idempotent triangles

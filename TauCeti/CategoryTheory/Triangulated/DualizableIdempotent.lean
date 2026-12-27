@@ -9,23 +9,20 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.Triangulated.Functor
 import TauCeti.CategoryTheory.Monoidal.Rigid.ZeroTensor
 import TauCeti.CategoryTheory.Triangulated.HomExact
+import TauCeti.CategoryTheory.Triangulated.Triangle.Tensor
 import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 /-!
 # Dualizable idempotents split the tensor unit
 
-Tensoring a distinguished triangle with an object `X` such that `X ⊗ -` is triangulated gives a
-distinguished triangle, so `X ◁ f` is an isomorphism for its first morphism `f` exactly when `X`
-tensored with its third object is zero, and similarly for the second morphism.
-
 Let `C` be a pretriangulated category with a monoidal structure, let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a
 distinguished triangle with first morphism `i` and second morphism `u`, and suppose that `A ⊗ -` is
 triangulated and that `A ◁ u` is an isomorphism.
 
-Then `A ⊗ I = 0`. In a braided category, if `I ⊗ -` is also triangulated, then `I ◁ i` is an
-isomorphism. If `A` has a dual in the braided category, the triangle splits, also without the
-condition on `I ⊗ -`: there is a unique isomorphism `M ≅ I ⊞ A` that is compatible with `i` and
-`u`.
+Then `A ⊗ I = 0`, by `CategoryTheory.Pretriangulated.Triangle.isIso_whiskerLeft_mor₂_iff`. In a
+braided category, if `I ⊗ -` is also triangulated, then `I ◁ i` is an isomorphism. If `A` has a
+dual in the braided category, the triangle splits, also without the condition on `I ⊗ -`: there is
+a unique isomorphism `M ≅ I ⊞ A` that is compatible with `i` and `u`.
 
 The main case is `M = 𝟙_ C`. Then `u` is an idempotent morphism, so that `A ≅ A ⊗ A`, and `A` and
 `I` are complementary direct factors of the unit. The projection `𝟙_ C ⟶ I` is again idempotent, as
@@ -40,9 +37,6 @@ but `R` is indecomposable as a bimodule; here there is no braiding.
 
 ## Main results
 
-* `CategoryTheory.Pretriangulated.Triangle.isIso_whiskerLeft_mor₁_iff` and
-  `CategoryTheory.Pretriangulated.Triangle.isIso_whiskerLeft_mor₂_iff`: tensoring the morphisms of
-  a distinguished triangle with an object. The second one gives `A ⊗ I = 0`.
 * `TauCeti.isIso_whiskerLeft_mor₁_of_isIso_whiskerLeft_mor₂`: `I ◁ i` is an isomorphism.
 * `TauCeti.mor₃_eq_zero_of_isIso_whiskerLeft`: if `A` has a dual, the
   morphism `A ⟶ I⟦1⟧` is zero.
@@ -56,44 +50,6 @@ but `R` is indecomposable as a bimodule; here there is no braiding.
 -/
 
 public section
-
-namespace CategoryTheory.Pretriangulated.Triangle
-
-open Limits MonoidalCategory
-
-variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
-  [∀ n : ℤ, (CategoryTheory.shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
-  (T : Triangle C) (hT : T ∈ distTriang C) (X : C) [(tensorLeft X).CommShift ℤ]
-  [(tensorLeft X).IsTriangulated]
-include hT
-
-/-- Tensoring the first morphism of a distinguished triangle on the left with `X` gives an
-isomorphism if and only if `X` tensored with the third object is zero. -/
-theorem isIso_whiskerLeft_mor₁_iff : IsIso (X ◁ T.mor₁) ↔ IsZero (X ⊗ T.obj₃) :=
-  (isZero₃_iff_isIso₁ _ ((tensorLeft X).map_distinguished T hT)).symm
-
-/-- Tensoring the second morphism of a distinguished triangle on the left with `X` gives an
-isomorphism if and only if `X` tensored with the first object is zero. -/
-theorem isIso_whiskerLeft_mor₂_iff : IsIso (X ◁ T.mor₂) ↔ IsZero (X ⊗ T.obj₁) :=
-  (isZero₁_iff_isIso₂ _ ((tensorLeft X).map_distinguished T hT)).symm
-
-variable [BraidedCategory C]
-
-/-- In a braided category, tensoring the first morphism of a distinguished triangle on the right
-with `X` gives an isomorphism if and only if the third object tensored with `X` is zero. -/
-theorem isIso_whiskerRight_mor₁_iff : IsIso (T.mor₁ ▷ X) ↔ IsZero (T.obj₃ ⊗ X) := by
-  rw [← isIso_comp_right_iff _ (β_ X T.obj₂).inv, BraidedCategory.braiding_inv_naturality_left,
-    isIso_comp_left_iff, isIso_whiskerLeft_mor₁_iff T hT]
-  exact ⟨fun h ↦ h.of_iso (β_ _ _), fun h ↦ h.of_iso (β_ _ _)⟩
-
-/-- In a braided category, tensoring the second morphism of a distinguished triangle on the right
-with `X` gives an isomorphism if and only if the first object tensored with `X` is zero. -/
-theorem isIso_whiskerRight_mor₂_iff : IsIso (T.mor₂ ▷ X) ↔ IsZero (T.obj₁ ⊗ X) := by
-  rw [← isIso_comp_right_iff _ (β_ X T.obj₃).inv, BraidedCategory.braiding_inv_naturality_left,
-    isIso_comp_left_iff, isIso_whiskerLeft_mor₂_iff T hT]
-  exact ⟨fun h ↦ h.of_iso (β_ _ _), fun h ↦ h.of_iso (β_ _ _)⟩
-
-end CategoryTheory.Pretriangulated.Triangle
 
 open CategoryTheory Limits MonoidalCategory Pretriangulated
 
