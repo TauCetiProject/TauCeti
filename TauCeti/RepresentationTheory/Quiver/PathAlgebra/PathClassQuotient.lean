@@ -89,6 +89,22 @@ theorem quotQuotEquiv_mk_push
       Ideal.Quotient.mk _ x := by
   rw [← quotQuotEquiv_symm_mk, AlgEquiv.apply_symm_apply]
 
+@[simp]
+theorem quotQuotEquiv_mk_ofPath
+    (p : Quiver.TotalPath (SurvivingQuiver (K.comap (Ideal.Quotient.mk I)))) :
+    quotQuotEquiv I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I
+      (ofPath ((inclusion (K.comap (Ideal.Quotient.mk I))).mapTotalPath p)))) =
+      Ideal.Quotient.mk _ (ofPath p) := by
+  rw [← push_ofPath _ p, quotQuotEquiv_mk_push]
+
+@[simp]
+theorem quotQuotEquiv_mk_vertexIdempotent
+    (i : SurvivingQuiver (K.comap (Ideal.Quotient.mk I))) :
+    quotQuotEquiv I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I
+      (vertexIdempotent k (Subtype.val i)))) =
+      Ideal.Quotient.mk _ (vertexIdempotent k i) := by
+  rw [← push_vertexIdempotent _ i, quotQuotEquiv_mk_push]
+
 end SurvivingQuiver
 
 end TauCeti.PathAlgebra

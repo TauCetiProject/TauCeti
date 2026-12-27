@@ -133,6 +133,11 @@ theorem push_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
     push I (ofArrow a) = ofArrow ((inclusion I).map a) :=
   mapNonUnitalAlgHom_ofArrow k (inclusion I) Subtype.val_injective a
 
+/-- Distinct linear combinations of surviving paths have distinct images. -/
+theorem push_injective : Function.Injective (push I) :=
+  mapNonUnitalAlgHom_injective k (inclusion I) Subtype.val_injective
+    ((inclusion I).mapTotalPath_injective Subtype.val_injective (inclusion_star_injective I))
+
 /-- The coefficient of an included path is unchanged. -/
 theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
     (p : Quiver.TotalPath (SurvivingQuiver I)) :
@@ -237,6 +242,18 @@ theorem quotientEquiv_mk (x : pathAlgebra k (SurvivingQuiver I)) :
 theorem quotientEquiv_symm_mk_push (x : pathAlgebra k (SurvivingQuiver I)) :
     (quotientEquiv I).symm (Ideal.Quotient.mk I (push I x)) = Ideal.Quotient.mk (ideal I) x := by
   rw [AlgEquiv.symm_apply_eq, quotientEquiv_mk]
+
+@[simp]
+theorem quotientEquiv_symm_mk_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
+    (quotientEquiv I).symm (Ideal.Quotient.mk I (ofPath ((inclusion I).mapTotalPath p))) =
+      Ideal.Quotient.mk (ideal I) (ofPath p) := by
+  rw [← push_ofPath I p, quotientEquiv_symm_mk_push]
+
+@[simp]
+theorem quotientEquiv_symm_mk_vertexIdempotent (i : SurvivingQuiver I) :
+    (quotientEquiv I).symm (Ideal.Quotient.mk I (vertexIdempotent k (Subtype.val i))) =
+      Ideal.Quotient.mk (ideal I) (vertexIdempotent k i) := by
+  rw [← push_vertexIdempotent I i, quotientEquiv_symm_mk_push]
 
 variable {I}
 

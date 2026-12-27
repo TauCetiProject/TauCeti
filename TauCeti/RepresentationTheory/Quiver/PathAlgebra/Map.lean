@@ -128,9 +128,8 @@ open Prefunctor
 
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
 
-variable (k : Type w) [CommSemiring k] [Finite Q] [Finite R] [Finite S]
+variable (k : Type w) [CommSemiring k]
 
-omit [Finite Q] [Finite R] in
 /-- Pushing paths along a prefunctor turns concatenation into concatenation. -/
 private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp (φ : Q ⥤q R)
     {a b c : Q} (p : Quiver.Path a b)
@@ -140,7 +139,6 @@ private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_comp (φ : Q ⥤q
   rw [mapTotalPath_mk, mapTotalPath_mk, ofPath_mul_ofPath_of_comp, mapTotalPath_mk,
     Prefunctor.mapPath_comp]
 
-omit [Finite Q] in
 /-- A prefunctor injective on vertices preserves noncomposability. -/
 private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable (φ : Q ⥤q R)
     (hφ : Function.Injective φ.obj)
@@ -148,9 +146,6 @@ private theorem ofPath_mapTotalPath_mul_ofPath_mapTotalPath_of_not_composable (�
     (ofPath (mapTotalPath φ x) : pathAlgebra k R) * ofPath (mapTotalPath φ y) = 0 :=
   ofPath_mul_ofPath_of_not_composable fun hc ↦ h (hφ (by
     simpa only [Prefunctor.mapTotalPath_snd_fst, Prefunctor.mapTotalPath_fst] using hc))
-
-section
-omit [Finite Q]
 
 /-- A prefunctor injective on vertices induces a multiplicative linear path map.
 The image may omit vertices, so the map need not preserve the unit. -/
@@ -204,7 +199,45 @@ theorem repr_mapNonUnitalAlgHom (φ : Q ⥤q R) (hφ : Function.Injective φ.obj
     simp only [mapNonUnitalAlgHom_single,
       pathAlgebraBasis_repr_single, Finsupp.single_apply, hp.eq_iff]
 
-end
+/-- The induced homomorphism is injective when distinct paths have distinct images. -/
+theorem mapNonUnitalAlgHom_injective (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+    (hp : Function.Injective φ.mapTotalPath) :
+    Function.Injective (mapNonUnitalAlgHom k φ hφ) := by
+  intro x y h
+  apply (pathAlgebraBasis k Q).repr.injective
+  apply Finsupp.ext
+  intro p
+  rw [← repr_mapNonUnitalAlgHom k φ hφ hp x p, h, repr_mapNonUnitalAlgHom k φ hφ hp]
+
+/-- Equal prefunctors induce equal non-unital homomorphisms. -/
+theorem mapNonUnitalAlgHom_congr {φ φ' : Q ⥤q R} (h : φ = φ') (hφ : Function.Injective φ.obj)
+    (hφ' : Function.Injective φ'.obj) :
+    mapNonUnitalAlgHom k φ hφ = mapNonUnitalAlgHom k φ' hφ' := by
+  subst h
+  rfl
+
+-- Expose the object projections of identity and composition to use function injectivity.
+/-- The identity prefunctor induces the identity on the path algebra. -/
+@[simp]
+theorem mapNonUnitalAlgHom_id :
+    mapNonUnitalAlgHom k (Prefunctor.id Q) (by
+      change Function.Injective (id : Q → Q)
+      exact Function.injective_id) =
+      NonUnitalAlgHom.id k (pathAlgebra k Q) :=
+  nonUnitalAlgHom_ext k fun x ↦ by
+    rw [mapNonUnitalAlgHom_ofPath, mapTotalPath_id, NonUnitalAlgHom.coe_id]
+
+/-- Pushing along a composite is the composite of the two non-unital maps. -/
+theorem mapNonUnitalAlgHom_comp (φ : Q ⥤q R) (ψ : R ⥤q S) (hφ : Function.Injective φ.obj)
+    (hψ : Function.Injective ψ.obj) :
+    mapNonUnitalAlgHom k (φ.comp ψ) (by
+      change Function.Injective (ψ.obj ∘ φ.obj)
+      exact hψ.comp hφ) =
+      (mapNonUnitalAlgHom k ψ hψ).comp (mapNonUnitalAlgHom k φ hφ) :=
+  nonUnitalAlgHom_ext k fun x ↦ by
+    simp only [NonUnitalAlgHom.comp_apply, mapNonUnitalAlgHom_ofPath, mapTotalPath_comp_apply]
+
+variable [Finite Q] [Finite R] [Finite S]
 
 /-- The images of the trivial paths under a prefunctor bijective on vertices enumerate the vertex
 idempotents of the target without repetition, so their sum is its unit. This is the `hone`
