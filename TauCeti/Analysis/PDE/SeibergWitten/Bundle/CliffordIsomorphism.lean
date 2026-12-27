@@ -72,6 +72,8 @@ The fibre maps `C_x` and `τ_x` are smooth bundle maps
   part of a two-form acts on `W⁺_x`.
 * `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_of_mem_selfDualForms`:
   `‖C_x(α) ψ‖ = √2 ‖α‖ ‖ψ‖` for self-dual `α`.
+* `TauCeti.SpinCStructure.re_inner_cliffordRestriction_apply_of_mem_selfDualForms`:
+  `Re⟪C_x(α) ψ, C_x(β) ψ⟫ = 2 ⟪α, β⟫ ‖ψ‖²` for self-dual `α` and `β`.
 * `TauCeti.SpinCStructure.cliffordRestriction_apply_of_selfDualPart_eq`: if `α` has self-dual part
   `q_x(ψ) + η`, then `C_x(α) ψ = (‖ψ‖² / 2) ψ + C_x(η) ψ`.
 * `TauCeti.SpinCStructure.trace_cliffordRestriction_mul`,
@@ -262,6 +264,23 @@ theorem norm_cliffordRestriction_apply_of_mem_selfDualForms (s : SpinCStructure 
     LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
     ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]
   exact SeibergWitten.norm_cliffordRestriction_apply_of_hodgeStar_eq_self o hQ hρ hkl hα' _
+
+/-- **The self-dual two-forms act conformally on a fixed half-spinor**: if `α, β ∈ Λ⁺_x`, then
+`Re⟪C_x(α) ψ, C_x(β) ψ⟫ = 2 ⟪α, β⟫ ‖ψ‖²`. -/
+theorem re_inner_cliffordRestriction_apply_of_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
+    {α β : ⋀[ℝ]^2 (E x)} (hα : α ∈ s.selfDualForms o b x) (hβ : β ∈ s.selfDualForms o b x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (⟪s.cliffordRestriction o hQ b ρ hρ x α ψ, s.cliffordRestriction o hQ b ρ hρ x β ψ⟫_ℂ).re =
+      2 * ⟪α, β⟫_ℝ * ‖ψ‖ ^ 2 := by
+  have h := re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two (𝕜 := ℂ)
+    (s.cliffordRestriction o hQ b ρ hρ x α ψ) (s.cliffordRestriction o hQ b ρ hρ x β ψ)
+  rw [← add_apply, ← map_add, norm_cliffordRestriction_apply_of_mem_selfDualForms s hα,
+    norm_cliffordRestriction_apply_of_mem_selfDualForms s hβ,
+    norm_cliffordRestriction_apply_of_mem_selfDualForms s (add_mem hα hβ),
+    RCLike.re_to_complex] at h
+  rw [h, real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
+  linear_combination (‖α + β‖ ^ 2 - ‖α‖ ^ 2 - ‖β‖ ^ 2) * ‖ψ‖ ^ 2 / 2 *
+    Real.mul_self_sqrt zero_le_two
 
 /-- **The Clifford action of a two-form with self-dual part `q_x(ψ) + η`.** In complex rank two, if
 `(α + ⋆α) / 2 = q_x(ψ) + η`, as for the curvature two-form `α` of a solution of the Seiberg–Witten

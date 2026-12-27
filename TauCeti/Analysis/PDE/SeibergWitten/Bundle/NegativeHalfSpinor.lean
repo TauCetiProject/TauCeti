@@ -270,29 +270,15 @@ model positive half-spinors have complex dimension two and `u ≠ 0`. -/
 private theorem bijective_cliffordMulCanonicalSpinorLinearMap :
     Function.Bijective
       (cliffordMulCanonicalSpinorLinearMap hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu x hJc) := by
-  -- Transport the model equivalence along a unitary frame.
-  have p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x := Classical.arbitrary _
-  let q := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
-  have hψ₀ : (toEigenspace u : W) ≠ 0 := fun h ↦
-    hu₀ (toEigenspace.map_eq_zero_iff.1 (Subtype.ext h))
-  have hr : finrank ℂ (eigenspace (ρ (chirality Q o)) 1) = 2 := by
-    rwa [← positiveHalfSpinors_eq_eigenspace]
-  let f := cliffordMulEquiv o hQ (toEigenspace u).property hψ₀ hr
-  have hb := (AssociatedBundle.mk_bijective (G := SpinC)
-    (F := o.HalfSpinModel hQ b ρ hρ (-1)) q).comp
-    (toEigenspace.symm.bijective.comp (f.bijective.comp
-      (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b q).bijective.comp
-        (Jc.fiberEquiv x).bijective)))
-  convert hb using 1
+  have h := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).bijective_cliffordMul_apply
+    (o := o) (hQ := hQ) (b := b) (hρ := hρ) (ε' := -1) rfl
+    (by rwa [← positiveHalfSpinors_eq_eigenspace])
+    (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀ x)
+  convert h.comp (Jc.fiberEquiv x).bijective using 1
   funext v
   simp only [Function.comp_apply, cliffordMulCanonicalSpinorLinearMap,
     LinearMap.coe_complexOfMapISmul, LinearMap.comp_apply, LinearMap.flip_apply,
-    cliffordMul_canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p]
-  congr 1
-  apply toEigenspace.injective
-  apply Subtype.ext
-  rw [LinearIsometryEquiv.apply_symm_apply, coe_toEigenspace_cliffordMul]
-  exact (coe_cliffordMulEquiv_apply o hQ (toEigenspace u).property hψ₀ hr _).symm
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- **The negative half-spinors of the canonical `Spinᶜ` structure are `(E, J)`**: Clifford
 multiplication on the canonical spinor, `v ↦ c(v) u₀(x)`, is a complex linear isomorphism from `E x`
