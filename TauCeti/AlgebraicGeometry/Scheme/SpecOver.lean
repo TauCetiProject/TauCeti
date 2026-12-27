@@ -51,6 +51,9 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.IsAffineOpen.fromSpecOver`: the canonical affine open chart as a morphism
   over the affine base.
+* `AlgebraicGeometry.IsAffineOpen.exists_isOpenImmersion_range_eq`: an affine open of a scheme over
+  `Spec R` is the image of an open immersion `Spec A ⟶ X` over `Spec R`;
+  `AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range` gives one through each point.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
@@ -221,7 +224,29 @@ instance isOpenImmersion_fromSpecOver (hU : IsAffineOpen U) :
   rw [fromSpecOver_left]
   infer_instance
 
+omit [X.Over (Spec (.of R))] in
+/-- Every affine open subset `U` of a scheme `X` over `Spec R` is the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`, namely `IsAffineOpen.fromSpec` for the `R`-algebra structure on
+`Γ(X, U)` coming from the structure morphism. -/
+theorem exists_isOpenImmersion_range_eq (hU : IsAffineOpen U) (π : X ⟶ Spec (.of R)) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      Set.range ι = U :=
+  letI := π.sectionsAlgebra U
+  ⟨Γ(X, U), _, _, hU.fromSpec, inferInstance, π.fromSpec_toSpec hU, hU.range_fromSpec⟩
+
 end AlgebraicGeometry.IsAffineOpen
+
+/-- Every point of a scheme `X` over `Spec R` lies in the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (π : X ⟶ Spec (.of R)) (x : X) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      x ∈ Set.range ι := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
+  obtain ⟨A, _, _, ι, _, hι, hr⟩ := hU.exists_isOpenImmersion_range_eq π
+  exact ⟨A, _, _, ι, inferInstance, hι, hr ▸ hxU⟩
 
 namespace AlgebraicGeometry.Spec
 
