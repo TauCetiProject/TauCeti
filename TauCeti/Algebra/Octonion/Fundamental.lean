@@ -71,8 +71,8 @@ Faithfulness, however, holds over every commutative ring by
   submodule of `𝕆`.**
 * `TauCeti.Octonion.isIrreducible_imaginaryLieSubmodule`: **`Im 𝕆` is an irreducible representation
   of `Der 𝕆`**, with `TauCeti.Octonion.instIsIrreducibleImaginaryLieSubmodule` its instance form.
-* `TauCeti.Octonion.not_isIrreducible_imaginaryLieSubmodule_of_two_eq_zero`: it is **not irreducible**
-  where `2` vanishes, so the hypothesis on `2` is necessary.
+* `TauCeti.Octonion.not_isIrreducible_imaginaryLieSubmodule_of_two_eq_zero`: it is
+  **not irreducible** where `2` vanishes, so the hypothesis on `2` is necessary.
 
 ## Implementation notes
 
