@@ -15,8 +15,12 @@ import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.GroupTheory.OrderOfElement.GroupWithZero
+import TauCeti.LinearAlgebra.Charpoly.Semiconj
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 
 /-!
 # Local polynomials of Artin representations
@@ -226,10 +230,6 @@ theorem localPolynomial_eq_reverse_charpoly (ρ : ArtinRep F V) (v : HeightOneSp
   rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ, coeff_zero_reverse]
   exact (ρ.frobeniusOnInertiaInvariants hσ).charpoly_monic
 
-private theorem isOfFinOrder_inv_iff₀ {G : Type*} [GroupWithZero G] {z : G} :
-    IsOfFinOrder z⁻¹ ↔ IsOfFinOrder z := by
-  simp only [isOfFinOrder_iff_pow_eq_one, inv_pow, inv_eq_one]
-
 /-- Every root of the Artin local polynomial is a root of unity. -/
 theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
     {z : ℂ} (hz : (ρ.localPolynomial v).IsRoot z) : IsOfFinOrder z := by
@@ -312,23 +312,13 @@ private theorem charpoly_frobeniusOnInertiaInvariants_eq_of_equiv {ρ : ArtinRep
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     (ρ.frobeniusOnInertiaInvariants hσ).charpoly =
       (τ.frobeniusOnInertiaInvariants hσ).charpoly := by
-  have hφ (g : Field.absoluteGaloisGroup F) (x : V) :
-      φ.toLinearEquiv (ρ.toRepresentation g x) = τ.toRepresentation g (φ.toLinearEquiv x) :=
-    φ.toIntertwiningMap.isIntertwining _ _ g x
-  have hmap : (ρ.inertiaInvariants Q).map (φ.toLinearEquiv : V →ₗ[ℂ] W) =
-      τ.inertiaInvariants Q := by
-    ext y
-    obtain ⟨x, rfl⟩ := φ.toLinearEquiv.surjective y
-    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-    simp only [mem_inertiaInvariants_iff, ← hφ, φ.toLinearEquiv.injective.eq_iff]
-  let e := φ.toLinearEquiv.ofSubmodules _ _ hmap
-  rw [← e.charpoly_conj (ρ.frobeniusOnInertiaInvariants hσ)]
-  congr 1
-  ext y : 1
-  obtain ⟨x, rfl⟩ := e.surjective y
-  apply Subtype.ext
-  rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply]
-  simp only [e, LinearEquiv.ofSubmodules_apply, coe_frobeniusOnInertiaInvariants_apply, hφ]
+  let e := ((φ.res (decompositionGroup F Q).subtype).res
+    (Q.inertia (decompositionGroup F Q)).subtype).invariantsLinearEquiv
+  refine LinearEquiv.charpoly_eq_of_semiconj e fun x ↦ Subtype.ext ?_
+  refine Eq.trans ?_ (τ.coe_frobeniusOnInertiaInvariants_apply hσ (e x)).symm
+  simp only [e, Representation.Equiv.coe_invariantsLinearEquiv_apply,
+    Representation.Equiv.res_apply]
+  exact φ.toIntertwiningMap.isIntertwining _ _ σ x
 
 /-- The Artin local polynomial depends only on the isomorphism class of the representation. -/
 theorem localPolynomial_eq_of_equiv (ρ : ArtinRep F V) {τ : ArtinRep F W}
@@ -382,11 +372,10 @@ theorem localPolynomial_ofLinearCharacter_of_not_le_ker (χ : Field.absoluteGalo
     (v : HeightOneSpectrum (𝓞 F)) {Q : Ideal O} [Q.IsPrime] (hQ : Q.under (𝓞 F) = v.asIdeal)
     (hχ : ¬ inertiaGroup F Q ≤ χ.ker) :
     (ofLinearCharacter χ).localPolynomial v = 1 := by
-  obtain ⟨s, hs, hs'⟩ := not_le_iff_exists_mem_notMem.mp hχ
-  refine (localPolynomial_eq_one_iff _ v hQ).mpr ((Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_)
-  have h := (mem_inertiaInvariants_iff _).mp hx s hs
-  rw [toRepresentation_apply, ofLinearCharacter_apply] at h
-  by_contra hx0
-  exact hs' (Units.ext (mul_right_cancel₀ hx0 (h.trans (one_mul x).symm)))
+  rw [localPolynomial_eq_one_iff _ v hQ, inertiaInvariants_def, toRepresentation_ofLinearCharacter,
+    Ideal.inertia, ← AddSubgroup.subgroupOf_inertia,
+    Representation.invariants_comp_subtype_subgroupOf _
+      (show inertiaGroup F Q ≤ decompositionGroup F Q from Q.inertia_le_stabilizer)]
+  exact (Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff _).mpr hχ
 
 end TauCeti.ArtinRep
