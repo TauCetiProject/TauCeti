@@ -146,7 +146,7 @@ private theorem eventually_initialClass_eq (hn : n ≤ ∞)
     have hPr : P r = p (x.2 * r) * (p (x.1 * r))⁻¹ := rfl
     rw [hPr, map_mul, map_inv, map_mul_eq_timeSlice_initialPart ι hp,
       map_mul_eq_timeSlice_initialPart ι hp]
-    simp [mul_def, inv_def, Diffeomorph.mul_def, Diffeomorph.inv_def]
+    rw [timeSlice_mul, timeSlice_inv]
   rw [← hf P _ (mem_sliceSubgroup_of_trace ι (hS P) hP) hP fun r ↦ hx r trivial, initialClass,
     initialClass, ← map_mul]
   congr 1
@@ -209,6 +209,6 @@ theorem homotopicWith_of_path_homotopic (hn : n ≤ ∞) {W : Set G} (hW : W ∈
   refine hWS pc ((pa.mul pb).cast (one_mul 1).symm rfl) _ _ hpc (fun t ↦ ?_)
     (fun t ↦ hVW' (hpcV t)) fun t ↦ hVW _ (hpaV t) _ (hpbV t)
   rw [Path.cast_coe, Path.mul_apply, map_mul, hpa, hpb]
-  simp [mul_def, Diffeomorph.mul_def]
+  simp
 
 end TauCeti.Diffeotopy
