@@ -56,7 +56,6 @@ private theorem exists_mem_inf_natDegree_eq_lcm {G H A : F[X]}
       P.natDegree = G.natDegree.lcm H.natDegree := by
   have hGA := natDegree_dvd_of_mem_adjoin hmem.1
   have hHA := natDegree_dvd_of_mem_adjoin hmem.2
-  have hA0 : A.natDegree ≠ 0 := fun h ↦ hA (by rw [h, Nat.cast_zero])
   -- All three polynomials may be assumed monic.
   obtain ⟨G', hG, hGG'⟩ := G.exists_isMonicOfDegree_adjoin_eq
   obtain ⟨H', hH, hHH'⟩ := H.exists_isMonicOfDegree_adjoin_eq

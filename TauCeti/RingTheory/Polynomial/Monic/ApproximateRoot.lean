@@ -23,9 +23,9 @@ polynomial `C` of degree `m` whose `r`-th power agrees with `A` in all degrees a
 * `Polynomial.IsMonicOfDegree.exists_degree_sub_pow_lt`: existence, for `r` invertible.
 * `Polynomial.IsMonicOfDegree.eq_of_degree_sub_pow_lt`: uniqueness, for `r` not a zero divisor.
 
-* `Polynomial.IsMonicOfDegree.exists_comp_isMonicOfDegree_degree_sub_pow_lt` shows that an
-  approximate root of a composite retains its right component when its degree is divisible by
-  the degree of that component.
+* `Polynomial.IsMonicOfDegree.exists_comp_isMonicOfDegree_degree_sub_pow_lt` shows that over a
+  commutative ring, an approximate root of a composite retains the monic right component
+  when the degree of that component divides the degree of the root.
 
 ## References
 
@@ -97,8 +97,8 @@ theorem IsMonicOfDegree.eq_of_degree_sub_pow_lt {A C D : R[X]} {r m : ℕ}
   rw [← sub_sub_sub_cancel_left _ _ A]
   exact (degree_sub_le _ _).trans_lt (max_lt hAD hAC)
 
-/-- If `Q = U ∘ G` is monic of degree `L * r`, `G` is monic of degree dividing `L` and `r` is
-invertible, then the approximate `r`-th root of `Q` has the form `C ∘ G`. -/
+/-- Over a commutative ring, if `Q = U ∘ G` is monic of degree `L * r`, `G` is monic of degree
+dividing `L` and `r` is invertible, then the approximate `r`-th root of `Q` has the form `C ∘ G`. -/
 theorem IsMonicOfDegree.exists_comp_isMonicOfDegree_degree_sub_pow_lt
     {S : Type*} [CommRing S] {G U Q : S[X]} {n L r : ℕ}
     (hG : G.IsMonicOfDegree n) (hnL : n ∣ L) (hU : Q = U.comp G)
