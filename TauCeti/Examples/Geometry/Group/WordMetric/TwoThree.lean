@@ -25,8 +25,9 @@ namespace TauCeti
 def twoThreeGenerators : AddGroup.Generators ℤ Bool where
   val b := bif b then 3 else 2
   closure_eq_top := by
-    rw [Bool.range_eq]
-    exact (Int.closure_eq_zmultiples 2 3).trans Int.zmultiples_one
+    have hg : (Int.gcd 2 3 : ℤ) = 1 := by rfl
+    rw [Bool.range_eq, Bool.cond_false, Bool.cond_true, Int.closure_eq_zmultiples, hg,
+      Int.zmultiples_one]
 
 /-- Evaluate the generating family at either Boolean index. -/
 @[simp] theorem twoThreeGenerators_val (b : Bool) :
