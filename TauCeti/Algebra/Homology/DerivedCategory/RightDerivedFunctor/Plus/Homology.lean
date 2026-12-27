@@ -25,7 +25,9 @@ localization it is identified with the single functor through the quasi-isomorph
 `F(I) ⟶ RF⁺(I)` is an isomorphism on it because the terms of `I` are injective. The cohomology of
 `F(I)` is then identified with `RⁿF(X)` as for the unbounded right derived functor
 (`CategoryTheory.Functor.extendInjectiveResolutionsHomologyIso`); the comparison is described by
-`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`.
+`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`. In particular `RF⁺(X[0])` has
+no cohomology in degrees `> N` if `RᵠF(X) = 0` for `q > N`
+(`CategoryTheory.Functor.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj`).
 
 The analogous comparison for the unbounded right derived functor, which needs K-injective
 resolutions of all complexes, is `CategoryTheory.Functor.rightDerivedFunctorHomologyIso`.
@@ -151,5 +153,14 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
   simp only [← whiskerLeft_app, ← NatIso.isIso_inv_app, Functor.map_comp]
   -- The components of the whiskered isomorphisms in the definition evaluate by definition.
   exact (Category.assoc _ _ _).symm
+
+/-- If the classical right derived functors `RᵠF(X)` vanish for `q > N`, then `RF⁺(X[0])` has no
+cohomology in degrees greater than `N`. -/
+lemma isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj {X : C} {N : ℕ}
+    (h : ∀ q, N < q → Limits.IsZero ((F.rightDerived q).obj X)) :
+    (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)).IsLE N :=
+  (Plus.isLE_ι_obj_iff _ _).1 <| (isLE_iff _ _).2 fun q hq ↦ by
+    lift q to ℕ using by omega
+    exact (h q (by omega)).of_iso ((F.rightDerivedFunctorPlusHomologyIso q).app X)
 
 end CategoryTheory.Functor
