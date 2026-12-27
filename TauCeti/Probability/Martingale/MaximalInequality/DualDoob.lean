@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # The dual Doob inequality

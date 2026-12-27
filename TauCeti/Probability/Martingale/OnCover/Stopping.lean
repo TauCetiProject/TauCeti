@@ -9,7 +9,7 @@ public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.LeafDistribution
 public import TauCeti.Probability.Process.StoppedValue
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Stopping
 

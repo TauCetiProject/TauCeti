@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!

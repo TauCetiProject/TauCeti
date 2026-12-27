@@ -312,12 +312,6 @@ private theorem neg_negInner_apply (X Y : S.NormedLieAlgebra) :
   simp
 
 omit [FiniteDimensional ℝ E] in
-private theorem bilinearWedgePow_negInner_eq_neg (T : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
-    S.negInner.bilinearWedgePow T = -(-S.negInner).bilinearWedgePow T := by
-  rw [← neg_one_smul ℝ S.negInner, ContinuousMultilinearMap.smul_bilinearWedgePow, neg_one_smul,
-    neg_neg]
-
-omit [FiniteDimensional ℝ E] in
 /-- The density of `-⟨T ∧ T⟩` is minus the wedge density `⋆⟨T' ∧ T'⟩`, where `T'` is `T` read as a
 linear map on bivectors. -/
 theorem bilinearWedgePow_negInner_eq_neg_wedgeDensity
@@ -325,7 +319,7 @@ theorem bilinearWedgePow_negInner_eq_neg_wedgeDensity
     (hT : ∀ v w, T' (ιMulti ℝ 2 ![v, w]) = T v w) (e : OrthonormalBasis (Fin 4) ℝ E) :
     S.negInner.bilinearWedgePow T e =
       -LinearMap.BilinForm.wedgeDensity (innerₗ S.NormedLieAlgebra) e T' := by
-  rw [bilinearWedgePow_negInner_eq_neg, _root_.neg_apply,
+  rw [← neg_neg S.negInner, ContinuousMultilinearMap.neg_bilinearWedgePow, _root_.neg_apply,
     ContinuousMultilinearMap.bilinearWedgePow_eq_wedgeDensity neg_negInner_apply
       ⟨fun X Y ↦ real_inner_comm Y X⟩ hT]
 
@@ -341,8 +335,8 @@ theorem abs_bilinearWedgePow_negInner_le {T : E →L[ℝ] E →L[ℝ] S.NormedLi
     rw [alternatingMapLinearEquiv_apply_ιMulti, ContinuousAlternatingMap.coe_toAlternatingMap,
       ContinuousAlternatingMap.inv_two_smul_alternatizeBilinCLM_apply_of_skew hT]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [bilinearWedgePow_negInner_eq_neg, _root_.neg_apply, abs_neg,
-    ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT',
+  rw [← neg_neg S.negInner, ContinuousMultilinearMap.neg_bilinearWedgePow, _root_.neg_apply,
+    abs_neg, ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner hT',
     inv_mul_cancel_left₀ two_ne_zero]
   exact ContinuousMultilinearMap.abs_bilinearWedgePow_le neg_negInner_apply
     ⟨fun X Y ↦ real_inner_comm Y X⟩ ⟨fun _ ↦ real_inner_self_nonneg⟩ hT' e

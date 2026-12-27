@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!

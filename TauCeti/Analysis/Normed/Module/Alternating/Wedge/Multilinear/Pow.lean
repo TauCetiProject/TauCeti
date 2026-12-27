@@ -310,6 +310,18 @@ theorem zero_multilinearWedgePow (φ : E [⋀^Fin m]→L[ℝ] V) :
     (0 : V [×k]→L[ℝ] W).multilinearWedgePow φ = 0 := by
   simpa using smul_multilinearWedgePow 0 (0 : V [×k]→L[ℝ] W) φ
 
+/-- `f(φ ∧ ⋯ ∧ φ)` changes sign with the multilinear map `f`. -/
+@[simp]
+theorem neg_multilinearWedgePow (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (-f).multilinearWedgePow φ = -f.multilinearWedgePow φ := by
+  simpa using smul_multilinearWedgePow (-1) f φ
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is subtractive in the multilinear map `f`. -/
+@[simp]
+theorem sub_multilinearWedgePow (f f' : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
+    (f - f').multilinearWedgePow φ = f.multilinearWedgePow φ - f'.multilinearWedgePow φ := by
+  rw [sub_eq_add_neg, add_multilinearWedgePow, neg_multilinearWedgePow, sub_eq_add_neg]
+
 /-! ### Size and dependence on the form -/
 
 /-- **Norm bound**: `‖f(φ ∧ ⋯ ∧ φ)‖ ≤ (m k)! / (m!)ᵏ ‖f‖ ‖φ‖ᵏ` for a form `φ` of degree `m`. -/

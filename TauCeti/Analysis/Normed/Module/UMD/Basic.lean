@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
 
 /-!

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Coordinates
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Process.Filtration.TruncTop
 

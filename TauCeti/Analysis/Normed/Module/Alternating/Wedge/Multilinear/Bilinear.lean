@@ -203,6 +203,18 @@ theorem zero_bilinearWedgePow (T : E →L[ℝ] E →L[ℝ] V) :
     (0 : V [×k]→L[ℝ] W).bilinearWedgePow T = 0 :=
   zero_multilinearWedgePow _
 
+/-- `f(T ∧ ⋯ ∧ T)` changes sign with the multilinear map `f`. -/
+@[simp]
+theorem neg_bilinearWedgePow (f : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    (-f).bilinearWedgePow T = -f.bilinearWedgePow T :=
+  neg_multilinearWedgePow f _
+
+/-- `f(T ∧ ⋯ ∧ T)` is subtractive in the multilinear map `f`. -/
+@[simp]
+theorem sub_bilinearWedgePow (f f' : V [×k]→L[ℝ] W) (T : E →L[ℝ] E →L[ℝ] V) :
+    (f - f').bilinearWedgePow T = f.bilinearWedgePow T - f'.bilinearWedgePow T :=
+  sub_multilinearWedgePow f f' _
+
 /-- A continuous linear map `L` applied to the values of `T` moves onto the arguments of `f`:
 `f(L T ∧ ⋯ ∧ L T) = (f ∘ (L, …, L))(T ∧ ⋯ ∧ T)`. -/
 theorem bilinearWedgePow_compL_comp (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] V)
