@@ -29,7 +29,8 @@ of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
 Fibrewise transitivity suffices for two points of the total space over the same base point to differ
 by the right action (`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`). For a principal
-bundle the action is also free (`TauCeti.PrincipalBundle.instIsCancelSMul`).
+bundle the action on each fibre is free (`TauCeti.PrincipalBundle.isCancelSMul`), so the action
+on the total space is free (`TauCeti.ManifoldTotalSpace.instIsCancelSMul`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -206,18 +207,6 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
   fun x ↦ (hp x).totalSpaceMk_smul (hg x)
 
 namespace TauCeti.PrincipalBundle
-
-/-- **The right action on the charted total space of a principal bundle is free.** -/
-@[simp]
-theorem op_smul_eq_op_smul_iff {x : ManifoldTotalSpace G P} {g h : G} :
-    op g • x = op h • x ↔ g = h := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.smul_homeomorph,
-    (ManifoldTotalSpace.homeomorph G P).injective.eq_iff, TotalSpace.mk_inj, smul_eq_smul_iff]
-
-/-- The action of the structure group on the charted total space of a principal bundle is free. -/
-instance instIsCancelSMul : IsCancelSMul Gᵐᵒᵖ (ManifoldTotalSpace G P) where
-  right_cancel' _ _ _ hx := unop_injective (op_smul_eq_op_smul_iff.1 hx)
 
 /-- **The right action on the charted total space is jointly continuous** whenever multiplication
 of `G` is: it is the right action on the total space

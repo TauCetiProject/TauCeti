@@ -450,6 +450,34 @@ theorem proj_smul {α : Type*} [∀ b, SMul α (E b)] (a : α) (x : ManifoldTota
     proj F E (a • x) = proj F E x := by
   rw [proj, homeomorph_symm_smul_eq, TotalSpace.proj_smul]
 
+/-- If scalar multiplication is cancellative on each fibre, it is cancellative on the
+charted total space. In particular, a group acting freely on each fibre acts freely here. -/
+instance instIsCancelSMul {α : Type*} [∀ b, SMul α (E b)] [∀ b, IsCancelSMul α (E b)] :
+    IsCancelSMul α (ManifoldTotalSpace F E) where
+  left_cancel' a x y h := by
+    obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph F E).surjective x
+    obtain ⟨⟨c, q⟩, rfl⟩ := (homeomorph F E).surjective y
+    have hbc := congrArg (proj F E) h
+    simp only [proj_smul, proj_homeomorph] at hbc
+    subst hbc
+    rw [smul_homeomorph, smul_homeomorph, (homeomorph F E).injective.eq_iff,
+      TotalSpace.mk_inj] at h
+    rw [IsCancelSMul.left_cancel a p q h]
+  right_cancel' a b x h := by
+    obtain ⟨⟨c, p⟩, rfl⟩ := (homeomorph F E).surjective x
+    rw [smul_homeomorph, smul_homeomorph, (homeomorph F E).injective.eq_iff,
+      TotalSpace.mk_inj] at h
+    exact IsCancelSMul.right_cancel a b p h
+
+open MulOpposite in
+/-- Two right translations agree at a point of the charted total space exactly when their
+scalars agree, provided scalar multiplication is cancellative. -/
+@[simp]
+theorem op_smul_eq_op_smul_iff {α : Type*} [∀ b, SMul αᵐᵒᵖ (E b)]
+    [IsCancelSMul αᵐᵒᵖ (ManifoldTotalSpace F E)] {x : ManifoldTotalSpace F E} {g h : α} :
+    op g • x = op h • x ↔ g = h :=
+  ⟨fun hgh ↦ op_injective (IsCancelSMul.right_cancel _ _ x hgh), fun hgh ↦ hgh ▸ rfl⟩
+
 open MulOpposite in
 /-- If the right action is transitive on each fibre, any two points of the charted total space
 with the same projection differ by a right translation. -/

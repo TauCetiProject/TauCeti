@@ -102,6 +102,7 @@ noncomputable section
 
 open Bundle Set Function MulOpposite Topology Filter
 open scoped Manifold ContDiff
+open TauCeti.ManifoldTotalSpace (op_smul_eq_op_smul_iff)
 
 namespace MonoidHom
 

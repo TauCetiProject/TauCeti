@@ -237,6 +237,7 @@ theorem eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero [PreconnectedSpa
   rw [Subsingleton.elim v 0]
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
   obtain ⟨γ, -, -, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
   rw [← hg, hξ.apply_op_smul_zero, apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd,
     h]
   exact map_zero _

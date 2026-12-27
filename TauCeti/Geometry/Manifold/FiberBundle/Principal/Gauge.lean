@@ -193,6 +193,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (op_smul_eq_op_smul_iff)
 
 namespace TauCeti.PrincipalBundle
 

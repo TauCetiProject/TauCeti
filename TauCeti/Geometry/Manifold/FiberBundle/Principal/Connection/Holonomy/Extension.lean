@@ -82,7 +82,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj)
+open TauCeti.ManifoldTotalSpace (proj op_smul_eq_op_smul_iff)
 
 namespace TauCeti
 

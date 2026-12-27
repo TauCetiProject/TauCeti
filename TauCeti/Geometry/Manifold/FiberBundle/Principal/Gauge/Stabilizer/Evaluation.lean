@@ -212,6 +212,7 @@ theorem eq_one_of_mem_gaugeStabilizer_of_apply_eq_one [PreconnectedSpace B]
   refine Subtype.ext (funext fun y ↦ ?_)
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
   obtain ⟨γ, -, -, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
+    (by simp [PreconnectedSpace.connectedComponent_eq_univ])
   rw [← hg, apply_op_smul_of_mem_gaugeGroup u.property,
     hA.apply_horizontalLift_of_mem_gaugeStabilizer hu, h]
   simp

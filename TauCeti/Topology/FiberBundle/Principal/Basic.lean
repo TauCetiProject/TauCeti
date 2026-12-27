@@ -30,7 +30,7 @@ class `TauCeti.PrincipalBundle` asks for it on every trivialization of the atlas
 preferred trivialization at each point. No second topology is put on the total space.
 
 From equivariance alone each fibre is a `G`-torsor: the action is free
-(`TauCeti.PrincipalBundle.smul_eq_smul_iff`) and transitive
+(`TauCeti.PrincipalBundle.smul_eq_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
 (`TauCeti.PrincipalBundle.isPretransitive`). The *division map*
 `TauCeti.PrincipalBundle.division G p q` is the unique `g` with `p • g = q`; in any equivariant
 trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (e q).2`. Coordinate
@@ -224,6 +224,10 @@ theorem smul_eq_smul_iff {p : P b} {g h : G} : op g • p = op h • p ↔ g = h
   have hb := mem_baseSet_trivializationAt G P b
   have := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
   simpa only [(trivializationAt G P b).snd_apply_smul hb, mul_right_inj] using this
+
+/-- The right action on each principal fibre is free. -/
+instance isCancelSMul (b : B) : IsCancelSMul Gᵐᵒᵖ (P b) where
+  right_cancel' _ _ _ h := unop_injective (smul_eq_smul_iff.1 h)
 
 /-- An element of `G` fixes a point of a fibre only if it is `1`. -/
 @[simp]

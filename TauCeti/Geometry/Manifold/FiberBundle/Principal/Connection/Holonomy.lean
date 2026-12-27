@@ -112,7 +112,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold Pointwise
-open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj op_smul_eq_op_smul_iff)
 
 namespace TauCeti
 

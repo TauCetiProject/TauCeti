@@ -98,8 +98,8 @@ a map of bases, using the pullback connection on the source
   concatenation of `C²` paths resting at their junction, from a point over the start.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
   differentiable horizontally constant maps are invariant under parallel transport.
-* `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
-  base, every point is a right translate of a parallel transport of a given point.
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
+  connected component of the base are related by parallel transport and right translation.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: for a connection form,
   transport along a differentiable path in the open domain of a horizontal section follows it
   when started on that section.
@@ -955,15 +955,15 @@ theorem op_smul_horizontalLift_curveConcat_of_rest (hA : IsConnectionForm A)
   · rw [hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ (h₀ 0 le_rfl).symm, ← hk,
       hA.horizontalLift_op_smul]
 
-/-- **Every point is a right translate of a parallel transport.** Over a preconnected base, for
-points `x₀` and `y` of the total space there are a `C²` path `γ` with `γ 0` the base point of `x₀`
-and an element `g` of `G` such that `y = z · g` for the parallel transport `z` of `x₀` along `γ`
-from time `0` to time `1`. -/
-theorem exists_op_smul_horizontalLift_eq [PreconnectedSpace B] (hA : IsConnectionForm A)
-    (x₀ y : ManifoldTotalSpace G P) :
+/-- **Transport within a connected component.** Assume the group model is complete. If the base
+points of `x₀` and `y` lie in the same connected component, there is a `C²` path from the first to
+the second such that `y` is a right translate of the parallel transport of `x₀` along this path. -/
+theorem exists_op_smul_horizontalLift_eq (hA : IsConnectionForm A) (x₀ y : ManifoldTotalSpace G P)
+    (hy : proj G P y ∈ connectedComponent (proj G P x₀)) :
     ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ proj G P x₀ = γ 0 ∧
       ∃ g : G, op g • horizontalLift A γ 0 x₀ 1 = y := by
-  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
+  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := isPreconnected_connectedComponent.exists_contMDiff_curve
+    (I := IB) (n := 2) mem_connectedComponent hy
   have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
   exact ⟨γ, hγ, hp₀, ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
