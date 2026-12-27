@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Topology.Sets.Clopens
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import Mathlib.Tactic.Ring
 
@@ -16,7 +17,8 @@ Idempotents of a commutative ring correspond to clopen subsets of its prime spec
 (`PrimeSpectrum.isIdempotentElemEquivClopens`), and a ring homomorphism `f : R →+* S` sends the
 clopen set `D(e)` of an idempotent `e` to its preimage `D(f e)` under `Spec S → Spec R`: the
 idempotent of the preimage of a clopen set is the image of its idempotent
-(`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`).
+(`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`, and
+`PrimeSpectrum.isIdempotentElemEquivClopens_symm_comap` for `TopologicalSpace.Clopens.comap`).
 Consequently, topological properties of the spectral map control how `f` acts on idempotents:
 
 * if `Spec S → Spec R` is surjective, then `f` is injective on idempotents;
@@ -65,6 +67,17 @@ theorem isIdempotentElemEquivClopens_symm_preimage {R S : Type*} [CommRing R] [C
   rw [coe_isIdempotentElemEquivClopens_apply, ← comap_basicOpen,
     basicOpen_isIdempotentElemEquivClopens_symm]
   simp
+
+/-- The idempotent of the pullback `Clopens.comap (Spec f) U` of a clopen set `U` is `f e_U`. This
+is `PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage` for the bundled preimage. -/
+theorem isIdempotentElemEquivClopens_symm_comap {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (U : Clopens (PrimeSpectrum R)) :
+    (isIdempotentElemEquivClopens.symm (Clopens.comap ⟨comap f, continuous_comap f⟩ U)).val =
+      f (isIdempotentElemEquivClopens.symm U).val := by
+  rw [show Clopens.comap ⟨comap f, continuous_comap f⟩ U =
+      ⟨comap f ⁻¹' U, U.isClopen.preimage (continuous_comap f)⟩
+    from Clopens.ext (Clopens.coe_comap _ _)]
+  exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
 
 /-- Every clopen subset of `PrimeSpectrum S` is the preimage under `PrimeSpectrum.comap f` of a
 clopen subset of `PrimeSpectrum R` if and only if `f` maps the idempotents of `R` onto the

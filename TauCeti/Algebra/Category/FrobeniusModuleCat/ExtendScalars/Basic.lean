@@ -141,6 +141,14 @@ theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carr
   exact (ModuleCat.ExtendScalars.map_tmul f M.linearization.hom 1 _).trans
     (congrArg _ (frobenius_apply M m).symm)
 
+/-- The canonical semilinear map to a scalar extension commutes with Frobenius. -/
+@[simp] theorem extendScalars_frobenius_oneTmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalars f h).obj M).frobenius (ModuleCat.ExtendScalars.oneTmul f M.carrier m) =
+      ModuleCat.ExtendScalars.oneTmul f M.carrier (M.frobenius m) := by
+  -- The scalar extension and the carrier of its Frobenius module share the tensor product.
+  erw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact extendScalars_frobenius_one_tmul f h M m
+
 /-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
 @[simp]
 theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M.carrier) :

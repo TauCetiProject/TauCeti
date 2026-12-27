@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Presented
+public import TauCeti.CategoryTheory.Preadditive.Mat.Karoubi
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
 import TauCeti.CategoryTheory.Idempotents.Karoubi
@@ -225,12 +226,6 @@ theorem proj_of_isFiniteFree {F : ModCat.{v} C} (hF : isFiniteFree C F) : proj C
   proj_iff_projective_and_isFinitelyPresentedFunctor.2
     ⟨projective_of_isFiniteFree hF, isFinitelyPresentedFunctor_of_isFiniteFree hF⟩
 
-private theorem proj_liftToBiproducts_yoneda_obj (X : Mat_ C) :
-    proj C ((yoneda C).liftToBiproducts.obj X) := by
-  apply proj_of_isFiniteFree
-  rw [isFiniteFree_eq_essImage_liftToBiproducts]
-  exact (yoneda C).liftToBiproducts.obj_mem_essImage X
-
 /-- A module has a finite presentation exactly when it is a cokernel of a morphism between
 finitely generated projective modules. -/
 theorem isFinitelyPresentedFunctor_iff_presented_proj (F : ModCat.{v} C) :
@@ -324,55 +319,39 @@ abbrev projYoneda : C ⥤ (proj C).FullSubcategory :=
   (proj C).lift (yoneda C) fun X ↦ proj_iff.2
     ⟨inferInstance, isFinitelyGeneratedFunctor_preadditiveYoneda_obj X⟩
 
-private def matToProj (C : Type u) [Category.{v} C] [Preadditive C] :
-    Mat_ C ⥤ (proj C).FullSubcategory :=
-  (proj C).lift ((yoneda C).liftToBiproducts) proj_liftToBiproducts_yoneda_obj
-
-private def matToProjFullyFaithful : (matToProj C).FullyFaithful :=
-  let h := (Functor.FullyFaithful.ofFullyFaithful (yoneda C)).liftToBiproducts
-  let : ((yoneda C).liftToBiproducts).Full := h.full
-  let : ((yoneda C).liftToBiproducts).Faithful := h.faithful
-  Functor.FullyFaithful.ofFullyFaithful
-    ((proj C).lift ((yoneda C).liftToBiproducts) proj_liftToBiproducts_yoneda_obj)
+/-- Every finitely generated projective module is a retract, among the finitely generated projective
+modules, of a finite biproduct of representables. -/
+theorem exists_retract_biproduct_projYoneda (P : (proj C).FullSubcategory) :
+    ∃ (n : ℕ) (X : Fin n → C), Nonempty (Retract P (⨁ fun i ↦ (projYoneda C).obj (X i))) := by
+  obtain ⟨F, hF, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.mp P.property
+  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.mp hF
+  -- The inclusion into the module category preserves the biproduct, and sends `projYoneda` to
+  -- `yoneda`.
+  let c : (proj C).ι.obj (⨁ fun i ↦ (projYoneda C).obj (X i)) ≅ ⨁ (yoneda C).obj ∘ X :=
+    (proj C).ι.mapBiproduct fun i ↦ (projYoneda C).obj (X i)
+  let s := r.trans (e ≪≫ c.symm).retract
+  exact ⟨n, X,
+    ⟨⟨ObjectProperty.homMk s.i, ObjectProperty.homMk s.r, ObjectProperty.hom_ext _ s.retract⟩⟩⟩
 
 variable (C) in
 /-- The Karoubi envelope of the matrix category is equivalent to the category of finitely
 generated projective modules. On objects embedded by `toKaroubi`, the forward functor recovers
 the finite sum of representables up to `karoubiMatEquivProjRestrictIso` after inclusion into the
 ambient module category. -/
-def karoubiMatEquivProj : Karoubi (Mat_ C) ≌ (proj C).FullSubcategory := by
-  let G := (functorExtension (Mat_ C) (proj C).FullSubcategory).obj (matToProj C)
-  let hG : G.FullyFaithful := (matToProjFullyFaithful (C := C)).functorExtension
-  let : G.Full := hG.full
-  let : G.Faithful := hG.faithful
-  let : G.EssSurj := ⟨fun P ↦ by
-    rw [(matToProjFullyFaithful (C := C)).essImage_functorExtension]
-    obtain ⟨Q, hQ, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 P.property
-    rw [isFiniteFree_eq_essImage_liftToBiproducts] at hQ
-    obtain ⟨X, ⟨e⟩⟩ := hQ
-    let r' := r.trans e.symm.retract
-    refine ⟨(matToProj C).obj X, (matToProj C).obj_mem_essImage X, ⟨?_⟩⟩
-    exact ⟨ObjectProperty.homMk r'.i, ObjectProperty.homMk r'.r,
-      ObjectProperty.hom_ext _ r'.retract⟩⟩
-  let : G.IsEquivalence := {}
-  exact G.asEquivalence
+def karoubiMatEquivProj : Karoubi (Mat_ C) ≌ (proj C).FullSubcategory :=
+  have : (projYoneda C).envelopeExtension.IsEquivalence :=
+    (Functor.FullyFaithful.ofFullyFaithful (projYoneda C)).isEquivalence_envelopeExtension_iff.mpr
+      fun P ↦
+        let ⟨n, X, r⟩ := exists_retract_biproduct_projYoneda P
+        ⟨Fin n, inferInstance, X, r⟩
+  (projYoneda C).envelopeExtension.asEquivalence
 
 variable (C) in
-/-- The forward functor of `karoubiMatEquivProj C` is the extension to `Karoubi (Mat_ C)` of
-`matToProj C`. -/
+/-- The forward functor of `karoubiMatEquivProj C` is the extension of projective Yoneda to
+`Karoubi (Mat_ C)`. -/
 private theorem karoubiMatEquivProj_functor :
-    (karoubiMatEquivProj C).functor =
-      (functorExtension (Mat_ C) (proj C).FullSubcategory).obj (matToProj C) :=
+    (karoubiMatEquivProj C).functor = (projYoneda C).envelopeExtension :=
   rfl
-
-variable (C) in
-/-- Restricting the equivalence along `toKaroubi` and including into the ambient module
-category gives a functor naturally isomorphic to the biproduct extension of Yoneda. -/
-def karoubiMatEquivProjRestrictIso :
-    (toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor) ⋙ (proj C).ι ≅
-      (yoneda C).liftToBiproducts :=
-  Functor.isoWhiskerRight ((matToProj C).toKaroubiCompFunctorExtensionIso) (proj C).ι ≪≫
-    (proj C).liftCompιIso ((yoneda C).liftToBiproducts) proj_liftToBiproducts_yoneda_obj
 
 variable (C) in
 /-- Restricting the Karoubi equivalence to matrices gives the biproduct extension of
@@ -380,13 +359,20 @@ projective Yoneda, as a functor into finitely generated projectives. -/
 def karoubiMatEquivProjLiftIso :
     toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor ≅
       (projYoneda C).liftToBiproducts :=
-  let ι := (proj C).ι
-  let e := (yoneda C).liftToBiproductsUnique ((projYoneda C).liftToBiproducts ⋙ ι)
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight ((projYoneda C).embeddingLiftToBiproductsIso) ι ≪≫
-      (proj C).liftCompιIso _ _)
-  ((proj C).fullyFaithfulι.whiskeringRight _).preimageIso
-    (karoubiMatEquivProjRestrictIso C ≪≫ e.symm)
+  -- By `karoubiMatEquivProj_functor`, the functor is the extension of `projYoneda C`.
+  (projYoneda C).liftToBiproducts.toKaroubiCompFunctorExtensionIso
+
+variable (C) in
+/-- Restricting the equivalence along `toKaroubi` and including into the ambient module
+category gives a functor naturally isomorphic to the biproduct extension of Yoneda. -/
+def karoubiMatEquivProjRestrictIso :
+    (toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor) ⋙ (proj C).ι ≅
+      (yoneda C).liftToBiproducts :=
+  Functor.isoWhiskerRight (karoubiMatEquivProjLiftIso C) (proj C).ι ≪≫
+    (yoneda C).liftToBiproductsUnique ((projYoneda C).liftToBiproducts ⋙ (proj C).ι)
+      ((Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight (projYoneda C).embeddingLiftToBiproductsIso (proj C).ι ≪≫
+          (proj C).liftCompιIso _ _)
 
 variable (C) in
 /-- The one-term families in the additive idempotent completion correspond to the representable
@@ -445,8 +431,6 @@ instance projYoneda_linear : (projYoneda C).Linear R where
 /-- For an `R`-linear category `C`, the equivalence `Karoubi (Mat_ C) ≌ proj C` is
 `R`-linear. -/
 instance karoubiMatEquivProj_functor_linear : (karoubiMatEquivProj C).functor.Linear R :=
-  haveI : (matToProj C).Linear R :=
-    ⟨fun f r ↦ ObjectProperty.hom_ext _ ((yoneda C).liftToBiproducts.map_smul r f)⟩
   karoubiMatEquivProj_functor C ▸ inferInstance
 
 end Linear

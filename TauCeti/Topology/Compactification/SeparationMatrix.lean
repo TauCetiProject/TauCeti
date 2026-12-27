@@ -185,6 +185,11 @@ theorem transpose : IsSeparationMatrix fun i j ↦ D j i where
   apply_add i j k h₁ h₂ := by
     rw [hD.apply_add k j i h₂.symm h₁.symm, add_comm]
 
+/-- Reindexing an extended separation matrix along any map of index types gives one. -/
+theorem comp {T : Type*} (f : T → S) : IsSeparationMatrix fun i j ↦ D (f i) (f j) where
+  apply_swap i j := hD.apply_swap (f i) (f j)
+  apply_add i j k := hD.apply_add (f i) (f j) (f k)
+
 theorem apply_self (i : S) : D i i = 0 := by
   have h := hD.apply_swap i i
   generalize D i i = x at h ⊢
@@ -225,6 +230,13 @@ private theorem apply_ne_top_and_ne_bot_eq {i j : S} {x : ℝ} (hx : D i j = x) 
   rw [hD.apply_eq_coe_add hx k]
   generalize D j k = y
   induction y using EReal.rec <;> simp [← EReal.coe_add]
+
+/-- The relation "the separation of `i` and `j` is smaller in `D` than in `D'`" is transitive. -/
+theorem apply_lt_apply_trans {D' : S → S → EReal} (hD' : IsSeparationMatrix D') {i j k : S}
+    (h₁ : D i j < D' i j) (h₂ : D j k < D' j k) : D i k < D' i k := by
+  rw [hD.apply_add i j k (.inl h₁.ne_top) (.inr h₂.ne_top),
+    hD'.apply_add i j k (.inr h₂.ne_bot) (.inl h₁.ne_bot)]
+  exact EReal.add_lt_add h₁ h₂
 
 /-- An index infinitely far ahead of `j` is infinitely far ahead of more indices than `j`. -/
 theorem ncard_lt_of_apply_eq_top [Finite S] {i j : S} (h : D i j = ⊤) :

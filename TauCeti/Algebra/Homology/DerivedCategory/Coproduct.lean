@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Coproducts in the derived category
 
@@ -77,8 +79,7 @@ instance [HasExactColimitsOfShape (Discrete J) C] (n : ℤ) :
     have : PreservesColimitsOfShape (Discrete J) (Q ⋙ homologyFunctor C n) :=
       preservesColimitsOfShape_of_natIso (homologyFunctorFactors C n).symm
     have : PreservesColimit (K ⋙ Q) (homologyFunctor C n) :=
-      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves Q (colimit.isColimit K))
-        (isColimitOfPreserves (Q ⋙ homologyFunctor C n) (colimit.isColimit K))
+      TauCeti.preservesColimit_comp_of_preservesColimit Q _
     exact preservesColimit_of_iso_diagram _ e
 
 end

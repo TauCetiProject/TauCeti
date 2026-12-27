@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -21,6 +22,7 @@ public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.Algebra.Module.Rat
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -52,6 +54,9 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   and density of the natural-number scalars give stability under all `ℤ_[p]`-scalars.
 * `TauCeti.map_padicInt_smul`: a continuous additive map between topological `ℤ_[p]`-modules
   with Hausdorff codomain commutes with scalar multiplication by `ℤ_[p]`.
+* `TauCeti.map_padic_smul` gives the corresponding result for topological `ℚ_[p]`-modules.
+* `AddMonoidHom.toPadicLinearMap` bundles this map over `ℚ_[p]`, and
+  `AddMonoidHom.coe_toPadicLinearMap` recovers the original function.
 * `AddMonoidHom.toPadicIntLinearMap`, `AddEquiv.toPadicIntLinearEquiv`: the resulting continuous
   `ℤ_[p]`-linear map and continuous `ℤ_[p]`-linear equivalence.
 * `AddEquiv.finrank_padicInt_eq`: a continuous additive isomorphism preserves the `ℤ_[p]`-rank.
@@ -85,6 +90,35 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
 -/
 
 public section
+
+section
+
+variable {p : ℕ} [Fact p.Prime]
+  {E : Type*} [AddCommGroup E] [Module ℚ_[p] E] [TopologicalSpace E] [ContinuousSMul ℚ_[p] E]
+  {F : Type*} [AddCommGroup F] [Module ℚ_[p] F] [TopologicalSpace F] [ContinuousSMul ℚ_[p] F]
+  [T2Space F]
+
+/-- A continuous additive map between topological `ℚ_[p]`-modules with Hausdorff codomain
+is `ℚ_[p]`-linear. -/
+theorem TauCeti.map_padic_smul {G : Type*} [FunLike G E F] [AddMonoidHomClass G E F]
+    (f : G) (hf : Continuous f) (c : ℚ_[p]) (x : E) : f (c • x) = c • f x := by
+  refine (Padic.denseRange_ratCast p).induction_on c (isClosed_eq (by fun_prop) (by fun_prop)) ?_
+  exact fun r ↦ map_ratCast_smul f ℚ_[p] ℚ_[p] r x
+
+variable (p)
+
+/-- View a continuous additive homomorphism between topological `ℚ_[p]`-modules with
+Hausdorff codomain as a continuous `ℚ_[p]`-linear map. -/
+def AddMonoidHom.toPadicLinearMap (f : E →+ F) (hf : Continuous f) : E →L[ℚ_[p]] F :=
+  { f with cont := hf, map_smul' := TauCeti.map_padic_smul f hf }
+
+/-- Bundling a continuous additive homomorphism over `ℚ_[p]` preserves its underlying function. -/
+@[simp]
+theorem AddMonoidHom.coe_toPadicLinearMap (f : E →+ F) (hf : Continuous f) :
+    ⇑(f.toPadicLinearMap p hf) = f :=
+  (rfl)
+
+end
 
 variable {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
   {F : Type*} [AddCommMonoid F] [TopologicalSpace F] [T2Space F]
@@ -353,6 +387,22 @@ theorem PadicInt.map_smul_of_pow_smul_eq_zero {N F : Type*} [AddCommGroup N] [Mo
   have hfx : (p : ℤ_[p]) ^ n • f x = 0 := by
     simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, map_zero] using congrArg f hx
   rw [a.smul_eq_appr_nsmul hx, map_nsmul, a.smul_eq_appr_nsmul hfx]
+
+variable {p} in
+/-- Every additive map between `ℤ_[p]`-modules with `p`-adically separated target commutes
+with scalar multiplication. No continuity assumption is needed. -/
+theorem PadicInt.map_smul_of_isHausdorff {N F : Type*} [AddCommGroup N] [Module ℤ_[p] N]
+    [IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) N] [FunLike F M N] [AddMonoidHomClass F M N]
+    (f : F) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by
+  apply (IsHausdorff.eq_iff_smodEq (I := IsLocalRing.maximalIdeal ℤ_[p])).mpr
+  intro k
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec k c)
+  rw [SModEq.sub_mem, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+    show c = (c.appr k : ℤ_[p]) + (p : ℤ_[p]) ^ k * b from sub_eq_iff_eq_add'.mp hb]
+  simp only [add_smul, mul_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_add,
+    map_nsmul, add_sub_add_left_eq_sub]
+  rw [← smul_sub, ← Nat.cast_smul_eq_nsmul ℤ_[p]]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
 
 namespace TauCeti
 

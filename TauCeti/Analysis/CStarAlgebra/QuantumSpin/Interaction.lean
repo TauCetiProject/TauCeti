@@ -22,7 +22,13 @@ inclusion of `H_Φ(Λ)` plus the interactions of `Λ'` that leave `Λ`,
 `QuantumSpin.Interaction.localHamiltonian_eq_inclusion_add`. Only interactions meeting the
 support of an observable fail to commute with it, so the commutator `[H_Φ(Λ'), a]` with an
 observable `a` of `A_Λ` is the sum of the commutators `[Φ X, a]` over the regions `X ⊆ Λ'` that
-meet `Λ`, `QuantumSpin.Interaction.localHamiltonian_mul_inclusion_sub_inclusion_mul`.
+meet `Λ`, `QuantumSpin.Interaction.localHamiltonian_mul_inclusion_sub_inclusion_mul`. For
+disjoint regions `Λ₁` and `Λ₂`, the local Hamiltonian of `Λ₁ ∪ Λ₂` is the sum of those of `Λ₁` and
+`Λ₂` and of the interactions of the subregions contained in neither,
+`QuantumSpin.Interaction.localHamiltonian_union`. Over `ℂ` the operator norm of `H_Φ(Λ)` is at
+most `∑_{X ⊆ Λ} ‖Φ X‖`, `QuantumSpin.Interaction.norm_localHamiltonian_le`, and that of
+`H_Φ(Λ) - H_Ψ(Λ)` at most `∑_{X ⊆ Λ} ‖Φ X - Ψ X‖`,
+`QuantumSpin.Interaction.norm_localHamiltonian_sub_le`.
 
 Over `ℂ` the local Hamiltonian generates the *local dynamics*
 `τ^Λ_t a = exp (it H_Φ(Λ)) a exp (-it H_Φ(Λ))` on `A_Λ`,
@@ -152,6 +158,21 @@ theorem localHamiltonian_empty (Φ : Interaction R L S) : Φ.localHamiltonian �
   obtain rfl : X = ∅ := by simpa using hX
   simp
 
+/-- For regions `Λ ⊆ Λ'`, the local Hamiltonian of `Λ`, included into the local algebra of `Λ'`,
+is the sum of the interactions of the subregions of `Λ'` contained in `Λ`. -/
+theorem inclusion_localHamiltonian (Φ : Interaction R L S) (h : Λ ⊆ Λ') :
+    inclusion h (Φ.localHamiltonian Λ) =
+      ∑ X ∈ Λ'.powerset.attach.filter fun X : Λ'.powerset => (X : Finset L) ⊆ Λ,
+        inclusion (Finset.mem_powerset.1 X.property) (Φ X) := by
+  rw [localHamiltonian_def, map_sum]
+  -- the subregions of `Λ'` contained in `Λ` are the subregions of `Λ`
+  refine Finset.sum_bij'
+    (fun X _ => ⟨X, Finset.mem_powerset.2 ((Finset.mem_powerset.1 X.property).trans h)⟩)
+    (fun X hX => ⟨X, Finset.mem_powerset.2 (Finset.mem_filter.1 hX).2⟩)
+    (fun X _ => Finset.mem_filter.2 ⟨Finset.mem_attach _ _, Finset.mem_powerset.1 X.property⟩)
+    (fun _ _ => Finset.mem_attach _ _) (fun _ _ => rfl) (fun _ _ => rfl) fun X _ => ?_
+  rw [inclusion_inclusion]
+
 /-- For regions `Λ ⊆ Λ'`, the local Hamiltonian of `Λ'` is the local Hamiltonian of `Λ`, included
 into the local algebra of `Λ'`, plus the interactions of the subregions of `Λ'` not contained in
 `Λ`. -/
@@ -161,14 +182,29 @@ theorem localHamiltonian_eq_inclusion_add (Φ : Interaction R L S) (h : Λ ⊆ �
         inclusion (Finset.mem_powerset.1 X.property) (Φ X) := by
   rw [localHamiltonian_def,
     ← Finset.sum_filter_add_sum_filter_not _ fun X : Λ'.powerset => (X : Finset L) ⊆ Λ,
-    localHamiltonian_def, map_sum]
-  -- the subregions of `Λ'` contained in `Λ` are the subregions of `Λ`
-  congr 1
-  refine Finset.sum_bij' (fun X hX => ⟨X, Finset.mem_powerset.2 (Finset.mem_filter.1 hX).2⟩)
-    (fun X _ => ⟨X, Finset.mem_powerset.2 ((Finset.mem_powerset.1 X.property).trans h)⟩)
-    (fun _ _ => Finset.mem_attach _ _) (fun X _ => Finset.mem_filter.2 ⟨Finset.mem_attach _ _,
-      Finset.mem_powerset.1 X.property⟩) (fun _ _ => rfl) (fun _ _ => rfl) fun X _ => ?_
-  rw [inclusion_inclusion]
+    Φ.inclusion_localHamiltonian h]
+
+/-- **The local Hamiltonian of a union of disjoint regions.** For disjoint regions `Λ₁` and `Λ₂`,
+the local Hamiltonian of `Λ₁ ∪ Λ₂` is the sum of the included local Hamiltonians of `Λ₁` and of
+`Λ₂` and of the interactions of the subregions of `Λ₁ ∪ Λ₂` contained in neither of them, the
+interaction energy between the two regions. -/
+theorem localHamiltonian_union (Φ : Interaction R L S) {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂) :
+    Φ.localHamiltonian (Λ₁ ∪ Λ₂) =
+      inclusion Finset.subset_union_left (Φ.localHamiltonian Λ₁) +
+        inclusion Finset.subset_union_right (Φ.localHamiltonian Λ₂) +
+        ∑ X ∈ (Λ₁ ∪ Λ₂).powerset.attach.filter
+            fun X : (Λ₁ ∪ Λ₂).powerset => ¬(X : Finset L) ⊆ Λ₁ ∧ ¬(X : Finset L) ⊆ Λ₂,
+          inclusion (Finset.mem_powerset.1 X.property) (Φ X) := by
+  rw [inclusion_localHamiltonian, inclusion_localHamiltonian, Finset.sum_filter, Finset.sum_filter,
+    Finset.sum_filter,
+    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, localHamiltonian_def]
+  refine Finset.sum_congr rfl fun ⟨X, hX⟩ _ => ?_
+  by_cases h₁ : X ⊆ Λ₁ <;> by_cases h₂ : X ⊆ Λ₂ <;> simp only [h₁, h₂, ↓reduceIte, not_true,
+    not_false_eq_true, and_self, and_false, false_and, add_zero, zero_add]
+  -- a subregion of both disjoint regions is empty and carries no energy
+  obtain rfl : X = ∅ :=
+    Finset.subset_empty.1 fun x hx => (Finset.disjoint_left.1 hd (h₁ hx) (h₂ hx)).elim
+  simp
 
 end LocalHamiltonian
 
@@ -196,6 +232,28 @@ end Commutator
 end
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
+
+section Norm
+
+/-- The local Hamiltonian is bounded in the operator norm by the total norm of the interactions
+inside the region: `‖H_Φ(Λ)‖ ≤ ∑_{X ⊆ Λ} ‖Φ X‖`. -/
+theorem norm_localHamiltonian_le (Φ : Interaction ℂ L S) (Λ : Finset L) :
+    ‖Φ.localHamiltonian Λ‖ ≤ ∑ X ∈ Λ.powerset, ‖Φ X‖ := by
+  rw [localHamiltonian_def, ← Finset.sum_attach Λ.powerset fun X => ‖Φ X‖]
+  exact (norm_sum_le _ _).trans
+    (Finset.sum_le_sum fun X _ => NonUnitalStarAlgHom.norm_apply_le _ _)
+
+/-- The local Hamiltonians of two interactions differ in the operator norm by at most
+`∑_{X ⊆ Λ} ‖Φ X - Ψ X‖`. -/
+theorem norm_localHamiltonian_sub_le (Φ Ψ : Interaction ℂ L S) (Λ : Finset L) :
+    ‖Φ.localHamiltonian Λ - Ψ.localHamiltonian Λ‖ ≤ ∑ X ∈ Λ.powerset, ‖Φ X - Ψ X‖ := by
+  rw [localHamiltonian_def, localHamiltonian_def, ← Finset.sum_sub_distrib,
+    ← Finset.sum_attach Λ.powerset fun X => ‖Φ X - Ψ X‖]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun X _ => ?_)
+  rw [← map_sub]
+  exact NonUnitalStarAlgHom.norm_apply_le _ _
+
+end Norm
 
 section Dynamics
 

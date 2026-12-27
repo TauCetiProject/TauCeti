@@ -8,8 +8,10 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Kato
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import TauCeti.Analysis.Calculus.LogDerivUniformlyOn
+import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.Data.Int.Cast.Divisibility
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
@@ -35,12 +37,19 @@ and writing `u = m / N` turns the result into the double series
 which regroups by `n = c m` into the nonconstant part of the `q`-expansion of `F^(2)_(α,β)`
 (`TauCeti.EisensteinSeries.qExpansion_katoEisensteinF2_coeff`). Changing the lift `b`
 multiplies `g_(α,β)` by a constant (`TauCeti.ModularForm.siegelFunction_add_intCast`), which does
-not change its logarithmic derivative.
+not change its logarithmic derivative. The argument follows Mathlib's level-one analogue for the
+Dedekind eta function and `E₂`, `ModularForm.logDeriv_eta_eq_E2`, whose corollary
+`ModularForm.deriv_eta_eq_E2_mul_eta` is the model for
+`TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction`.
 
 ## Main results
 
 * `TauCeti.ModularForm.logDeriv_siegelFunction_eq_katoEisensteinF2`:
   `g_(b/N)' / g_(b/N) = -2πi F^(2)_(b/N)` on the upper half-plane, for every `b ∈ ℤ²`.
+* `TauCeti.ModularForm.logDeriv_siegelFunction_val_eq_katoEisensteinF2`: the same identity for
+  `a : (ℤ/N)²`, indexed by the least nonnegative representatives of `a`.
+* `TauCeti.ModularForm.deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction`: the same
+  identity as `g_(a/N)' = -2πi F^(2)_(a/N) g_(a/N)`.
 
 ## References
 
@@ -68,20 +77,13 @@ private noncomputable def lambertTerm (s t : ℝ) (τ : ℂ) : ℂ :=
 lies in the upper half-plane. -/
 private lemma norm_exp_lt_one {s : ℝ} (hs : 0 < s) (t : ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
     ‖cexp (2 * π * I * (s * τ + t))‖ < 1 :=
-  norm_exp_two_pi_I_lt_one ⟨s * τ + t, by simpa using mul_pos hs hτ⟩
+  TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul_add_lt_one hs (y := t) (by simp) ⟨τ, hτ⟩
 
 /-- The logarithmic derivative of `τ ↦ 1 - e^{2πi (s τ + t)}` is `-2πi s w / (1 - w)`. -/
 private lemma logDeriv_one_sub_exp (s t : ℝ) (τ : ℂ) :
     logDeriv (fun τ ↦ 1 - cexp (2 * π * I * (s * τ + t))) τ =
       -(2 * π * I) * lambertTerm s t τ := by
-  have hd : HasDerivAt (fun τ : ℂ ↦ 1 - cexp (2 * π * I * (s * τ + t)))
-      (-(cexp (2 * π * I * (s * τ + t)) * (2 * π * I * s))) τ := by
-    have h : HasDerivAt (fun τ : ℂ ↦ 2 * π * I * (s * τ + t)) (2 * π * I * s) τ := by
-      simpa using (((hasDerivAt_id τ).const_mul (s : ℂ)).add_const (t : ℂ)).const_mul
-        (2 * π * I : ℂ)
-    exact (h.cexp).const_sub 1
-  rw [logDeriv_apply, hd.deriv, lambertTerm]
-  ring
+  rw [Complex.logDeriv_one_sub_exp_two_pi_mul_I_mul_add, lambertTerm]
 
 /-- The geometric expansion `s w / (1 - w) = ∑_{c ≥ 1} s w^c` for `w = e^{2πi (s τ + t)}`. -/
 private lemma hasSum_lambertTerm {s : ℝ} (hs : 0 < s) (t : ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
@@ -280,15 +282,15 @@ private lemma katoEisensteinF2_apply_eq {a : Fin 2 → ZMod N} (ha : a ≠ 0) (�
   · simp [qExpansion_katoEisensteinF2_coeff_zero ha]
   · simp [qExpansion_katoEisensteinF2_coeff ha, hn, hw, Finset.mul_sum, q]
 
-/-- `dlog g = -F^(2)` for the least nonnegative lift `(a₀, a₁)` of `a`, for which
-`0 ≤ a₀ / N < 1`, so that the product formula of the Siegel function applies. -/
-private lemma logDeriv_siegelFunction_val (a : Fin 2 → ZMod N) (τ : ℍ) :
+/-- **`dlog g = -F^(2)` for residues modulo `N`.** For `a : (ℤ/N)²` and the torsion index
+`(α, β) = (a₀ / N, a₁ / N)` given by the least nonnegative representatives `0 ≤ a₀, a₁ < N`,
+the logarithmic derivative of `g_(α,β)` is `-2πi F^(2)_(α,β)`. At `a = 0` both sides vanish. -/
+theorem logDeriv_siegelFunction_val_eq_katoEisensteinF2 (a : Fin 2 → ZMod N) (τ : ℍ) :
     logDeriv (siegelFunction fun i ↦ ((a i).val : ℝ) / N) τ =
       -(2 * π * I) * katoEisensteinF2 a τ := by
   obtain rfl | ha := eq_or_ne a 0
   · -- the Siegel function of the integral index `0` vanishes identically
-    rw [katoEisensteinF2_zero, logDeriv_apply]
-    simp [siegelFunction_def]
+    simp [← Pi.zero_def, logDeriv_apply]
   set r : Fin 2 → ℝ := fun i ↦ ((a i).val : ℝ) / N with hr
   have hζ : ZMod.stdAddChar (a 1) = cexp (2 * π * I * r 1) := by
     have h := ZMod.stdAddChar_coe (N := N) ((a 1).val : ℤ)
@@ -317,11 +319,8 @@ private lemma logDeriv_siegelFunction_val (a : Fin 2 → ZMod N) (τ : ℍ) :
       (∑' p, halfTerm (a 0).val (a 1) τ p - lambertTerm (r 0) (r 1) τ) := by
     have := (hasSum_nat_add_iff' 1).mpr Hpos
     simpa [Finset.sum_range_one] using this
-  have hr' : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ) := by
-    simpa only [Int.cast_natCast] using Int.fun_cast_div_natCast_ne_fun_cast (K := ℝ) (N := N)
-      (a := fun i ↦ ((a i).val : ℤ)) fun h ↦ ha <| funext fun i ↦ by
-        rw [← ZMod.natCast_zmod_val (a i)]
-        exact (ZMod.natCast_eq_zero_iff _ N).mpr (by exact_mod_cast h i)
+  have hr' : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ) :=
+    ZMod.fun_val_div_natCast_ne_fun_intCast ha
   rw [logDeriv_siegelFunction_eq_tsum hr' τ.im_pos,
     katoEisensteinF2_apply_eq ha,
     (Hpos'.add Hneg).tsum_eq]
@@ -357,7 +356,19 @@ theorem logDeriv_siegelFunction_eq_katoEisensteinF2 (b : Fin 2 → ℤ) (τ : �
     rw [hb, siegelFunction_add_intCast _ _ hτ']
   rw [(logDeriv_congr_nhds hev).eq_of_nhds, logDeriv_const_mul _ _ (mul_ne_zero
     (zpow_ne_zero _ (by norm_num)) (Complex.exp_ne_zero _))]
-  exact logDeriv_siegelFunction_val a τ
+  exact logDeriv_siegelFunction_val_eq_katoEisensteinF2 a τ
+
+/-- **Kato's `dlog g = -F^(2)`, differentiated form.** For a torsion index
+`(α, β) = (a₀ / N, a₁ / N)` with `0 ≤ a₀, a₁ < N`, `g_(α,β)' = -2πi F^(2)_(α,β) g_(α,β)` on the
+upper half-plane. -/
+theorem deriv_siegelFunction_eq_katoEisensteinF2_mul_siegelFunction (a : Fin 2 → ZMod N) (τ : ℍ) :
+    deriv (siegelFunction fun i ↦ ((a i).val : ℝ) / N) τ =
+      -(2 * π * I) * katoEisensteinF2 a τ * siegelFunction (fun i ↦ ((a i).val : ℝ) / N) τ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [← Pi.zero_def]
+  rw [← logDeriv_siegelFunction_val_eq_katoEisensteinF2, logDeriv_apply,
+    div_mul_cancel₀ _
+      (siegelFunction_ne_zero (ZMod.fun_val_div_natCast_ne_fun_intCast ha) τ.coe_im_pos)]
 
 end KatoEisensteinF2
 

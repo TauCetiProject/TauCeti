@@ -394,6 +394,22 @@ theorem chartwiseAnalyticOn_model_refl_iff {f : (Fin n → 𝕜) → F} {s : Set
 
 end Out
 
+/-- The identity theorem on a preconnected analytic submanifold. Agreement is only required
+on a relative neighbourhood of a point of the submanifold. -/
+theorem AnalyticOnSubmanifold.eqOn_of_preconnected_of_eventuallyEq [LocallyConnectedSpace 𝕜]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f g : (Fin n → 𝕜) → F}
+    {S : Set (Fin n → 𝕜)} {x : Fin n → 𝕜} (hf : AnalyticOnSubmanifold d f S)
+    (hg : AnalyticOnSubmanifold d g S) (hS : IsPreconnected S) (hx : x ∈ S)
+    (he : f =ᶠ[𝓝[S] x] g) : EqOn f g S := by
+  have := isPreconnected_iff_preconnectedSpace.mp hS
+  obtain ⟨charts, hM, hval⟩ := (isMAnalyticSubmanifold_model_refl_iff.mpr
+    (hf.isAnalyticSubmanifold ⟨x, hx⟩)).exists_isManifold
+  rw [nhdsWithin_eq_map_subtypeVal hx, Filter.eventuallyEq_map] at he
+  have h := ((contMDiffOn_iff_contDiffOn.mpr hf.contDiffOn).comp_contMDiff hval
+    Subtype.property).eq_of_eventuallyEq
+      ((contMDiffOn_iff_contDiffOn.mpr hg.contDiffOn).comp_contMDiff hval Subtype.property) he
+  exact fun y hy ↦ congrFun h ⟨y, hy⟩
+
 end TauCeti
 
 namespace Diffeomorph

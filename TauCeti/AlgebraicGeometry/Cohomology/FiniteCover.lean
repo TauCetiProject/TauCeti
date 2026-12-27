@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 
 /-!
 # Vanishing of cohomology above the size of a finite cover
@@ -39,7 +40,7 @@ The case of two opens is
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise III.4.8 and the proof of Theorem III.5.2.
-* The Stacks Project, Lemma 30.4.2 (tag 01XD).
+* The Stacks Project, Lemma 30.4.2 (tag 01XI).
 -/
 
 public section
@@ -54,43 +55,45 @@ open TauCeti TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} (M : X.Modules) {ι : Type*}
 
-/-- **Vanishing above the size of a finite Leray cover.** Let `s` be a nonempty finite set of
-indices of open subsets `U i` such that every nonempty finite intersection of the `U i` with
-`i ∈ s` has no cohomology with coefficients in `M` in positive degrees. Then the union of the
-`U i` with `i ∈ s` has no cohomology in degrees `n ≥ #s`. -/
-theorem subsingleton_cohomologyOn_sup_of_card_le {s : Finset ι} (hs : s.Nonempty)
-    (U : ι → X.Opens)
+/-- **Vanishing above the size of a finite Leray cover.** Let `s` be a finite set of indices of
+open subsets `U i` such that every nonempty finite intersection of the `U i` with `i ∈ s` has no
+cohomology with coefficients in `M` in positive degrees. Then the union of the `U i` with `i ∈ s`
+has no cohomology in degrees `n ≥ #s`. If `s` is empty, this is the vanishing of all cohomology on
+the empty open. -/
+theorem subsingleton_cohomologyOn_sup_of_card_le {s : Finset ι} (U : ι → X.Opens)
     (hU : ∀ t ⊆ s, t.Nonempty → ∀ i, Subsingleton (cohomologyOn M (i + 1) (t.inf U)))
     (n : ℕ) (hn : s.card ≤ n) : Subsingleton (cohomologyOn M n (s.sup U)) := by
-  obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := hs.card_pos; omega⟩
   -- Induct on `s`, for all families `U` and all degrees at once: the inductive step applies the
   -- hypothesis for the smaller index set to both `U` and the family of intersections `U a ⊓ U i`.
-  induction hs using Finset.Nonempty.cons_induction generalizing U n with
-  | singleton a =>
-    simpa using hU {a} subset_rfl (Finset.singleton_nonempty a) n
-  | cons a s ha hs ih =>
+  induction s using Finset.cons_induction generalizing U n with
+  | empty =>
+    have : IsEmpty (⊥ : X.Opens) := ⟨fun x ↦ x.property⟩
+    have := subsingleton_cohomology_of_isEmpty (M.restrict (⊥ : X.Opens).ι) n
+    rw [Finset.sup_empty, ← (⊥ : X.Opens).opensRange_ι]
+    exact (cohomologyOnOpensRangeIso (⊥ : X.Opens).ι M n).addCommGroupIsoToAddEquiv.toEquiv
+      |>.subsingleton
+  | cons a s ha ih =>
     rw [Finset.card_cons] at hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := hs.card_pos; omega⟩
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     have hsub : s ⊆ Finset.cons a s ha := Finset.subset_cons ha
     rw [Finset.sup_cons]
-    refine subsingleton_cohomologyOn_sup_succ M (m + 1) ?_ ?_ ?_
+    refine subsingleton_cohomologyOn_sup_succ M m ?_ ?_ ?_
     · rw [Finset.sup_inf_distrib_left]
       refine ih (fun i ↦ U a ⊓ U i) (fun t ht ht' j ↦ ?_) m (by omega)
       have h := hU (Finset.cons a t (fun h ↦ ha (ht h))) (Finset.cons_subset_cons.mpr ht)
         (Finset.cons_nonempty _) j
       rwa [Finset.inf_cons, ← Finset.inf_const ht' (U a), ← Finset.inf_inf] at h
-    · simpa using hU {a} (by simp) (Finset.singleton_nonempty a) (m + 1)
+    · simpa using hU {a} (by simp) (Finset.singleton_nonempty a) m
     · exact ih U (fun t ht ↦ hU t (ht.trans hsub)) (m + 1) (by omega)
 
 /-- **Vanishing above the size of a finite Leray cover of `X`.** If `X` is covered by the open
-subsets `U i` with `i` in a nonempty finite set `s`, and every nonempty finite intersection of
-these has no cohomology with coefficients in `M` in positive degrees, then `Hⁿ(X, M) = 0` for every
-`n ≥ #s`. -/
-theorem subsingleton_cohomology_of_card_le {s : Finset ι} (hs : s.Nonempty) (U : ι → X.Opens)
+subsets `U i` with `i` in a finite set `s`, and every nonempty finite intersection of these has no
+cohomology with coefficients in `M` in positive degrees, then `Hⁿ(X, M) = 0` for every `n ≥ #s`. -/
+theorem subsingleton_cohomology_of_card_le {s : Finset ι} (U : ι → X.Opens)
     (hcover : s.sup U = ⊤)
     (hU : ∀ t ⊆ s, t.Nonempty → ∀ i, Subsingleton (cohomologyOn M (i + 1) (t.inf U)))
     (n : ℕ) (hn : s.card ≤ n) : Subsingleton (Cohomology M n) := by
-  have h := subsingleton_cohomologyOn_sup_of_card_le M hs U hU n hn
+  have h := subsingleton_cohomologyOn_sup_of_card_le M U hU n hn
   rw [hcover] at h
   exact (cohomologyOnTopIso M n).symm.addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
@@ -99,9 +102,9 @@ with affine diagonal (for instance a separated one) which is covered by `r` affi
 cohomology in degrees `n ≥ r`. -/
 theorem subsingleton_cohomology_of_isAffineOpen_of_card_le
     [IsAffineHom (pullback.diagonal (terminal.from X))] [M.IsQuasicoherent]
-    {s : Finset ι} (hs : s.Nonempty) (U : ι → X.Opens) (hU : ∀ i ∈ s, IsAffineOpen (U i))
+    {s : Finset ι} (U : ι → X.Opens) (hU : ∀ i ∈ s, IsAffineOpen (U i))
     (hcover : s.sup U = ⊤) (n : ℕ) (hn : s.card ≤ n) : Subsingleton (Cohomology M n) := by
-  refine subsingleton_cohomology_of_card_le M hs U hcover (fun t ht ht' i ↦ ?_) n hn
+  refine subsingleton_cohomology_of_card_le M U hcover (fun t ht ht' i ↦ ?_) n hn
   have hW : IsAffineOpen (t.inf U) := by
     rw [Finset.inf_eq_iInf]
     exact IsAffineOpen.biInf _ t.finite_toSet ht' fun j hj ↦ hU j (ht hj)

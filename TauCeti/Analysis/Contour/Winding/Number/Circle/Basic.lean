@@ -379,7 +379,7 @@ theorem integral_circleMap_index_lower_arc {s : ℂ} (hR : 0 ≤ R) (him : c.im 
   rw [integral_index_eq_log_sub_log (h := circleMap c R) (by linarith)
     (continuous_circleMap c R).continuousOn
     (fun t _ => (differentiable_circleMap c R) t)
-    (Complex.continuous_deriv_circleMap c R).continuousOn
+    ((Complex.continuous_deriv_circleMap c R).intervalIntegrable _ _)
     (fun θ hθ => Or.inr (ne_of_lt ?_)) (fun _ _ => rfl) rfl rfl, hRC, hnRC]
   rw [Complex.sub_im, circleMap_im]
   have := mul_nonpos_of_nonneg_of_nonpos hR (sin_nonpos_of_pi_le_of_le_two_pi hθ.1 hθ.2)

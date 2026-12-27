@@ -10,38 +10,42 @@ public import TauCeti.LowDimTopology.Heegaard.FirstHomology
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
+import TauCeti.LowDimTopology.Handlebody.HigherHomology
 
 /-!
-# The second homology of a manifold with a genus-one Heegaard splitting
+# The second homology of a manifold with a Heegaard splitting
 
-Let `M` be a `3`-manifold without boundary with a Heegaard splitting into two solid tori `H₁` and
-`H₂`, given by homeomorphisms `φ` and `ψ` onto `D² × S¹`, meeting in the Heegaard torus
-`Σ = H₁ ∩ H₂`. Let `[α]` and `[β]` be the classes in `H₁(Σ; ℤ)` of the meridians of `φ` and `ψ`,
-the attaching curves of the genus-one Heegaard diagram. Then
+Let `M` be a `3`-manifold without boundary with a Heegaard splitting of genus `g` into two
+handlebodies `H₁` and `H₂` meeting in the Heegaard surface `Σ = H₁ ∩ H₂`, and let `Kᵢ` be the
+kernel of the map `H₁(Σ; ℤ) → H₁(Hᵢ; ℤ)` induced by the inclusion. Then
 
-  `H₂(M; ℤ) ≅ ⟨[α]⟩ ⊓ ⟨[β]⟩ ⊆ H₁(Σ; ℤ)`
+  `H₂(M; ℤ) ≅ K₁ ⊓ K₂ ⊆ H₁(Σ; ℤ)`
 
-(`TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_inf_span`), through an injective
+(`TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_ker_inf_ker`), through an injective
 map `H₂(M; ℤ) → H₁(Σ; ℤ)` with that range
-(`TauCeti.HeegaardSplitting.exists_injective_range_eq_inf_span`). Informally, a class
-of `M` goes to the class in `Σ` of its intersection with the Heegaard surface, which bounds a
-multiple of the meridian disc on either side. This is the homological content of Ozsváth and
-Szabó's identification of the periodic domains of a singly pointed Heegaard diagram with
-`H₂(M; ℤ)`: the boundary of a periodic domain is a combination of `α` curves which is homologous
-in `Σ` to a combination of `β` curves.
+(`TauCeti.HeegaardSplitting.exists_injective_range_eq_ker_inf_ker`). Informally, a class of `M`
+goes to the class in `Σ` of its intersection with the Heegaard surface, which bounds in either
+handlebody. This is the homological content of Ozsváth and Szabó's identification of the periodic
+domains of a singly pointed Heegaard diagram with `H₂(M; ℤ)`: the boundary of a periodic domain is
+a combination of `α` curves which is homologous in `Σ` to a combination of `β` curves, and these
+curves bound compression discs in `H₁` and in `H₂`. Together with the first homology
+`H₁(M; ℤ) ≅ H₁(Σ; ℤ) ⧸ (K₁ ⊔ K₂)` (`TauCeti.HeegaardSplitting.firstHomologyEquiv`), this reads the
+homology of `M` in degrees one and two off the two kernels.
 
 An isomorphism is given by the connecting map of the Mayer–Vietoris sequence
 `H₂(U) ⊕ H₂(V) → H₂(M) → H₁(U ∩ V) → H₁(U) ⊕ H₁(V)`
 for open thickenings `U ⊇ H₁` and `V ⊇ H₂` whose inclusions, and that of `Σ` into `U ∩ V`, are
-homotopy equivalences (`TauCeti.HeegaardSplitting.exists_isOpen_homotopyEquiv_inclusion`). In any
-genus, if neither handlebody has homology in degree two, the connecting map is injective and its
-image is the set of classes of `Σ` vanishing in both handlebodies
-(`TauCeti.HeegaardSplitting.exists_injective_range_eq_ker_inf_ker`). The solid torus has no
-homology in degree two (`TauCeti.SolidTorus.isZero_singularHomology_of_two_le`), and the kernels
-of the maps `H₁(Σ) → H₁(Hᵢ)` are spanned by the meridians
-(`TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_left`,
-`TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_right`).
+homotopy equivalences (`TauCeti.HeegaardSplitting.exists_isOpen_homotopyEquiv_inclusion`). A
+handlebody has no homology in degree two (`TauCeti.isZero_singularHomology_handlebody`), so neither
+do the thickenings, and the connecting map is injective with image the classes of `Σ` vanishing in
+both thickenings, which are those vanishing in both handlebodies.
 
+**Genus one.** When the two handlebodies are solid tori, given by homeomorphisms `φ` and `ψ` onto
+`D² × S¹`, the kernels are spanned by the classes `[α]` and `[β]` of the meridians of `φ` and
+`ψ`, the attaching curves of the genus-one Heegaard diagram
+(`TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_left`,
+`TauCeti.HeegaardSplitting.ker_singularHomologyMap_inclusion_inter_right`), so
+`H₂(M; ℤ) ≅ ⟨[α]⟩ ⊓ ⟨[β]⟩` (`TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_inf_span`).
 Reading `[β]` in the parametrization of `Σ` by the first solid torus as the `(p, q)` curve, as for
 the first homology `H₁(M; ℤ) ≅ ℤ / q` (`TauCeti.HeegaardSplitting.firstHomologyEquivZMod`):
 
@@ -53,9 +57,10 @@ the first homology `H₁(M; ℤ) ≅ ℤ / q` (`TauCeti.HeegaardSplitting.firstH
 
 ## Main results
 
-* `TauCeti.HeegaardSplitting.exists_injective_range_eq_ker_inf_ker`: in any genus, if neither
-  handlebody has second homology, `H₂(M; ℤ)` maps injectively onto the classes of `Σ` vanishing
-  in both handlebodies.
+* `TauCeti.HeegaardSplitting.exists_injective_range_eq_ker_inf_ker`: in any genus, `H₂(M; ℤ)`
+  maps injectively onto the classes of `Σ` vanishing in both handlebodies.
+* `TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_ker_inf_ker`: in any genus,
+  `H₂(M; ℤ) ≃ K₁ ⊓ K₂`.
 * `TauCeti.HeegaardSplitting.exists_injective_range_eq_inf_span`: for a genus-one splitting,
   `H₂(M; ℤ)` maps injectively onto `⟨[α]⟩ ⊓ ⟨[β]⟩`.
 * `TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_inf_span`:
@@ -104,16 +109,12 @@ private theorem singularHomologyMap_inclusion_eq_zero_iff {S A W U : Set M} (hAU
     h.eq_iff' (map_zero _)]
 
 include hE in
-/-- **The Mayer–Vietoris sequence of a Heegaard splitting in degree two.** If neither handlebody
-has integral homology in degree two, the second homology of the manifold maps injectively into
+/-- **The Mayer–Vietoris sequence of a Heegaard splitting in degree two.** For a Heegaard splitting
+of a `3`-manifold of any genus, the second integral homology of the manifold maps injectively into
 the first homology of the Heegaard surface, onto the classes vanishing in both handlebodies. The
 map is obtained in the proof from the Mayer–Vietoris connecting map of open thickenings of the two
 handlebodies. -/
-theorem exists_injective_range_eq_ker_inf_ker
-    (hL : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-      (TopCat.of s.left)))
-    (hR : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-      (TopCat.of s.right))) :
+theorem exists_injective_range_eq_ker_inf_ker :
     ∃ f : ((singularChains ℤ).obj (TopCat.of M)).homology 2 →ₗ[ℤ]
         ((singularChains ℤ).obj (TopCat.of ↥(s.left ∩ s.right))).homology 1,
       Function.Injective f ∧ LinearMap.range f =
@@ -131,11 +132,15 @@ theorem exists_injective_range_eq_ker_inf_ker
   let δ : ((singularChains ℤ).obj (TopCat.of M)).homology 2 →ₗ[ℤ]
       ((singularChains ℤ).obj (TopCat.of ↥(U ∩ V))).homology 1 :=
     (TopCat.mayerVietorisδ (X := TopCat.of M) R hU hV hUV 2 1).hom
-  -- The thickenings have no homology in degree two, so the connecting map is injective.
+  -- The handlebodies, hence their thickenings, have no homology in degree two, so the connecting
+  -- map is injective.
   have hUV₂ : IsZero ((TopCat.toSSet.obj (TopCat.of U)).homology R 2 ⊞
       (TopCat.toSSet.obj (TopCat.of V)).homology R 2) :=
     (biprod_isZero_iff _ _).2
-      ⟨hL.of_iso (eU.singularHomologyIso R 2).symm, hR.of_iso (eV.singularHomologyIso R 2).symm⟩
+      ⟨(isZero_singularHomology_handlebody R le_rfl).of_iso ((eU.symm.trans
+          s.nonempty_homeomorph_left.some.toHomotopyEquiv).singularHomologyIso R 2),
+        (isZero_singularHomology_handlebody R le_rfl).of_iso ((eV.symm.trans
+          s.nonempty_homeomorph_right.some.toHomotopyEquiv).singularHomologyIso R 2)⟩
   have hδ : Function.Injective δ := by
     refine (injective_iff_map_eq_zero δ).2 fun x hx ↦ ?_
     obtain ⟨y, rfl⟩ := (hex₃ x).1 hx
@@ -178,17 +183,28 @@ theorem exists_injective_range_eq_ker_inf_ker
     exact neg_eq_zero.trans
       (singularHomologyMap_inclusion_eq_zero_iff hRV inter_subset_right _ _ hV₁ y)
 
+include hE in
+/-- **The second homology of a Heegaard splitting.** For a Heegaard splitting of a `3`-manifold
+`M` of any genus, the second integral homology of `M` is isomorphic to the group `K₁ ⊓ K₂` of
+classes of the Heegaard surface `H₁ ∩ H₂` vanishing in both handlebodies, where `Kᵢ` is the kernel
+of the map `H₁(H₁ ∩ H₂; ℤ) → H₁(Hᵢ; ℤ)` induced by the inclusion. -/
+theorem nonempty_homology_two_linearEquiv_ker_inf_ker :
+    Nonempty (((singularChains ℤ).obj (TopCat.of M)).homology 2 ≃ₗ[ℤ]
+      ↥(LinearMap.ker (singularHomologyMap ℤ 1
+          (inclusion (inter_subset_left (s := s.left) (t := s.right)))) ⊓
+        LinearMap.ker (singularHomologyMap ℤ 1
+          (inclusion (inter_subset_right (s := s.left) (t := s.right)))))) := by
+  obtain ⟨f, hf, hr⟩ := s.exists_injective_range_eq_ker_inf_ker hE
+  rw [← hr]
+  -- Over `ℤ`, instance search gives the range its module structure as an additive group, not the
+  -- submodule structure produced by `LinearEquiv.ofInjective`, so compose with the submodule
+  -- structure and pass through `≃+`.
+  let := (LinearMap.range f).module
+  exact ⟨(LinearEquiv.ofInjective f hf).toAddEquiv.toIntLinearEquiv⟩
+
 /-! ### Genus-one splittings -/
 
 variable (φ : s.left ≃ₜ SolidTorus) (ψ : s.right ≃ₜ SolidTorus)
-
-/-- A space homeomorphic to the solid torus has no integral homology in degree two. -/
-private theorem isZero_singularHomology_two_of_homeomorph {A : Type} [TopologicalSpace A]
-    (e : A ≃ₜ SolidTorus) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-      (TopCat.of A)) :=
-  (SolidTorus.isZero_singularHomology_of_two_le _ le_rfl).of_iso
-    (e.toHomotopyEquiv.singularHomologyIso _ 2)
 
 /-- **The second homology of a genus-one Heegaard splitting embeds in the Heegaard torus.** For a
 Heegaard splitting of a `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ`
@@ -204,7 +220,6 @@ theorem exists_injective_range_eq_inf_span :
   rw [← s.ker_singularHomologyMap_inclusion_inter_left hE φ,
     ← s.ker_singularHomologyMap_inclusion_inter_right hE ψ]
   exact s.exists_injective_range_eq_ker_inf_ker hE
-    (isZero_singularHomology_two_of_homeomorph φ) (isZero_singularHomology_two_of_homeomorph ψ)
 
 /-- **The second homology of a genus-one Heegaard splitting.** For a Heegaard splitting of a
 `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ` onto `D² × S¹`, the
@@ -213,13 +228,9 @@ subgroups of `H₁(H₁ ∩ H₂; ℤ)` spanned by the meridian classes of `φ` 
 theorem nonempty_homology_two_linearEquiv_inf_span :
     Nonempty (((singularChains ℤ).obj (TopCat.of M)).homology 2 ≃ₗ[ℤ]
       ↥((ℤ ∙ s.leftMeridian hE φ) ⊓ (ℤ ∙ s.rightMeridian hE ψ))) := by
-  obtain ⟨f, hf, hr⟩ := s.exists_injective_range_eq_inf_span hE φ ψ
-  -- Over `ℤ`, instance search gives the intersection its module structure as an additive group,
-  -- not the submodule structure produced by `LinearEquiv.ofEq`, so compose with the submodule
-  -- structure and pass through `≃+`.
-  let := ((ℤ ∙ s.leftMeridian hE φ) ⊓ (ℤ ∙ s.rightMeridian hE ψ)).module
-  exact ⟨((LinearEquiv.ofInjective f hf).trans
-    (LinearEquiv.ofEq _ _ hr)).toAddEquiv.toIntLinearEquiv⟩
+  rw [← s.ker_singularHomologyMap_inclusion_inter_left hE φ,
+    ← s.ker_singularHomologyMap_inclusion_inter_right hE ψ]
+  exact s.nonempty_homology_two_linearEquiv_ker_inf_ker hE
 
 /-- **A genus-one splitting with `q ≠ 0` has no second homology.** For a Heegaard splitting of a
 `3`-manifold `M` into two solid tori, given by homeomorphisms `φ` and `ψ` onto `D² × S¹`, suppose

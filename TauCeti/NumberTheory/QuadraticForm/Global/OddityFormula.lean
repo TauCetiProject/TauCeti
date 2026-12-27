@@ -8,10 +8,11 @@ module
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Excess
 import TauCeti.NumberTheory.HilbertSymbol.Archimedean
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 
 /-!
-# The oddity formula for rank-one forms over `ℚ`
+# The oddity formula for diagonal forms over `ℚ`
 
 For a nonzero rational number `a`, the oddity formula of Conway and Sloane for the rank-one form
 `⟨a⟩` reads
@@ -32,16 +33,26 @@ multiplicativity of the local term is four times the indicator of `(a, b)_v = -1
 the product formula. Hence `D` is a homomorphism `ℚˣ → ZMod 8`, and it vanishes on its generators
 `-1`, `2` and the odd primes, where it is computed directly.
 
-This is the rank-one case of the oddity formula for the genus symbol of an integral lattice.
-Summed over a diagonalization `⟨a₁, …, aₙ⟩` of the rational form of a lattice, it becomes the
-formula for the lattice once the `p`-adic symbols of the lattice are compared with the local
-terms of the `aᵢ`.
+Summed over the weights of a diagonal form `⟨a₁, …, aₙ⟩` over `ℚ`, it is the oddity formula
+
+`∑ᵢ o(aᵢ) ≡ ∑ᵢ sign(aᵢ) + ∑_{p odd} ∑ᵢ e_p(aᵢ)  (mod 8)`
+
+for the form: `∑ᵢ sign(aᵢ)` is its signature, and the sums `∑ᵢ o(aᵢ)` and `∑ᵢ e_p(aᵢ)` are its
+oddity and its `p`-excess, which do not depend on the diagonalization over `ℚ_2` or `ℚ_p`
+(`TauCeti.sum_padicTwoOddity_eq_of_equivalent`, `TauCeti.sum_padicExcess_eq_of_equivalent`). The
+odd primes may be restricted to any finite set outside which the excess of the form vanishes. For
+the rational form of a nondegenerate integral lattice, the odd primes dividing its determinant
+form such a set, since at any other odd prime the lattice is unimodular and has a diagonal basis
+of units.
 
 ## Main results
 
 * `TauCeti.padicTwoOddity_eq_sign_add_sum_padicExcess`: the oddity formula for `⟨a⟩`, `a ∈ ℚˣ`,
   summing the odd excesses over any finite set of primes containing the odd primes at which `a`
   has nonzero valuation.
+* `TauCeti.sum_padicTwoOddity_eq_sum_sign_add_sum_sum_padicExcess`: the oddity formula for a
+  diagonal form `⟨a₁, …, aₙ⟩` over `ℚ`, summing the excesses over any finite set of odd primes
+  outside which the excess of the form vanishes.
 
 ## References
 
@@ -349,5 +360,39 @@ theorem padicTwoOddity_eq_sign_add_sum_padicExcess (a : ℚˣ) {S : Finset Nat.P
   · rw [ite_eq_left ha] at h
     rw [sign_pos ha, SignType.coe_one]
     linear_combination -h
+
+/-- Every `a ∈ ℚˣ` has nonzero valuation at only finitely many odd primes. -/
+private theorem exists_finset_covers (a : ℚˣ) :
+    ∃ T : Finset Nat.Primes, (∀ p ∈ T, (p : ℕ) ≠ 2) ∧ Covers T a := by
+  have hfin : {p : Nat.Primes | (p : ℕ) ≠ 2 ∧ padicValRat p (a : ℚ) ≠ 0}.Finite :=
+    (padicValRat.finite_setOf_ne_zero (a : ℚ)).subset fun _ hp ↦ hp.2
+  exact ⟨hfin.toFinset, fun p hp ↦ (hfin.mem_toFinset.mp hp).1,
+    fun p hp hv ↦ hfin.mem_toFinset.mpr ⟨hp, hv⟩⟩
+
+/-- **The oddity formula for diagonal forms over `ℚ`.** For a diagonal form `⟨w i⟩` with weights
+`w i ∈ ℚˣ` and a finite set `S` of odd primes outside which its `p`-excess `∑ᵢ e_p(w i)`
+vanishes, the oddity `∑ᵢ o(w i)` of the form in `ℚ_2` is its signature `∑ᵢ sign(w i)` plus the
+sum over `p ∈ S` of its `p`-excesses, modulo eight. -/
+theorem sum_padicTwoOddity_eq_sum_sign_add_sum_sum_padicExcess {ι : Type*} [Fintype ι]
+    (w : ι → ℚˣ) {S : Finset Nat.Primes} (hS : ∀ p ∈ S, (p : ℕ) ≠ 2)
+    (hw : ∀ p : Nat.Primes, (p : ℕ) ≠ 2 → p ∉ S →
+      ∑ i, padicExcess p (Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i)) = 0) :
+    ∑ i, padicTwoOddity (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom (w i)) =
+      ∑ i, (SignType.sign (w i : ℚ) : ZMod 8) +
+        ∑ p ∈ S, ∑ i, padicExcess p (Units.map (algebraMap ℚ ℚ_[p]).toMonoidHom (w i)) := by
+  classical
+  -- Enlarge `S` by the odd primes at which some weight has nonzero valuation.
+  choose T hT2 hTw using fun i ↦ exists_finset_covers (w i)
+  have hT'2 : ∀ p ∈ S ∪ univ.biUnion T, (p : ℕ) ≠ 2 := by
+    intro p hp
+    rcases mem_union.mp hp with hp | hp
+    · exact hS p hp
+    · obtain ⟨i, -, hi⟩ := mem_biUnion.mp hp
+      exact hT2 i p hi
+  -- Sum the rank-one formulas, then drop the primes outside `S`, where the excess vanishes.
+  have h i := padicTwoOddity_eq_sign_add_sum_padicExcess (w i) hT'2
+    fun p hp hv ↦ mem_union_right _ (mem_biUnion.mpr ⟨i, mem_univ i, hTw i p hp hv⟩)
+  rw [sum_congr rfl fun i _ ↦ h i, sum_add_distrib, sum_comm,
+    ← sum_subset subset_union_left fun p hp hpS ↦ hw p (hT'2 p hp) hpS]
 
 end TauCeti

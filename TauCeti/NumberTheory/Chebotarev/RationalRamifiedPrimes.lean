@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Ramified primes of a number field over `ℚ`, as places and as rational primes

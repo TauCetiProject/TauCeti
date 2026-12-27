@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 import TauCeti.Analysis.Analytic.Inverse
-import TauCeti.Analysis.Complex.OneAddOfRealMul
+import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.Basic.Complex.OfRealSub

@@ -116,6 +116,12 @@ theorem predCov_succ (k : ℕ) :
 theorem filtCov_def (k : ℕ) : M.filtCov k = measurementUpdate (M.C k) (M.R k) (M.predCov k) :=
   (rfl)
 
+/-- The predicted covariance is the time update `P(k+1|k) = A(k) P(k|k) A(k)ᵀ + Q(k)` of the
+filtered covariance. -/
+theorem predCov_succ_eq_timeUpdate (k : ℕ) :
+    M.predCov (k + 1) = timeUpdate (M.A k) (M.Q k) (M.filtCov k) := by
+  rw [predCov_succ, riccatiMap_def, filtCov_def]
+
 theorem gain_def (k : ℕ) : M.gain k = kalmanGain (M.C k) (M.R k) (M.predCov k) := (rfl)
 
 /-! ### Positivity of the covariances -/

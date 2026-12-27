@@ -47,6 +47,17 @@ the colimit is the Čech hypercohomology of the graded piece of the filtration a
 `s`, and whose Čech hypercohomology is therefore the Čech cohomology of `P^s` shifted by `s`
 (`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`). Below the internal degree, the
 first page vanishes (`TauCeti.Topology.isZero_cechHypercohomologySpectralSequence_page_two_X`).
+Under the same exactness assumptions, the first differential from `(p, q + 1)` to `(p + 2, q)`
+is the connecting map of the long exact Čech hypercohomology sequence of the graded pieces
+`σ^{≥ -q-1} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q-1} P`
+(`TauCeti.CategoryTheory.cechTotalSpectralSequence_first_page_d_eq`, which applies to
+`TauCeti.Topology.cechHypercohomologySpectralSequence` directly). The outer graded pieces are
+concentrated in the adjacent internal degrees `-q-2` and `-q-1`, so through the identifications of
+the first page with Čech cohomology this connecting map is the map
+`H^t(X; P^{-q-2}) ⟶ H^t(X; P^{-q-1})` induced by the differential of `P`, without sign
+(`TauCeti.Topology.cechHypercohomologySpectralSequence_page_two_d_eq`, from
+`TauCeti.CategoryTheory.cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom`). In the
+classical indexing, `d₁ : E₁^{s,t} ⟶ E₁^{s+1,t}` is induced by `d : P^s ⟶ P^{s+1}`.
 
 ## Main definitions
 
@@ -54,6 +65,11 @@ first page vanishes (`TauCeti.Topology.isZero_cechHypercohomologySpectralSequenc
   covers of the spectral sequences of the internal-degree filtrations of total Čech complexes.
 * `TauCeti.Topology.cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht`: its first page
   at `(p, q)` is the degree `t` Čech cohomology of the terms of `P` in the internal degree `-q-1`.
+
+## Main results
+
+* `TauCeti.Topology.cechHypercohomologySpectralSequence_page_two_d_eq`: the first differential is
+  induced on Čech cohomology by the differential of `P`.
 
 ## References
 
@@ -148,5 +164,41 @@ example (R : Type u) [Ring R] (P : (Opens X)ᵒᵖ ⥤ CochainComplex (ModuleCat
   cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht
 
 end FirstPage
+
+/-! ### The first differential -/
+
+section FirstDifferential
+
+variable {X A} [AB4OfSize.{0} A] [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → X)) A]
+  (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ) (p q : ℤ)
+
+/-- **The first differential of the internal-degree spectral sequence.** Read through the
+identifications `cechHypercohomologySpectralSequenceFirstPageXIso` of the first page with Čech
+cohomology, the differential of the first page (page `2` in Mathlib's numbering) from `(p, q + 1)`
+to `(p + 2, q)` is the map `H^t(X; P^s) ⟶ H^t(X; P^{s+1})` induced on Čech cohomology by the
+differential of `P` from the internal degree `s = -q-2` to `s + 1 = -q-1`, without sign. In the
+classical indexing this is `d₁ : E₁^{s,t} ⟶ E₁^{s+1,t}`. -/
+theorem cechHypercohomologySpectralSequence_page_two_d_eq (t : ℕ)
+    (ht : -(q + 1 + 1) + t = p + (q + 1)) :
+    ((cechHypercohomologySpectralSequence X A P).page 2).d (p, q + 1) (p + 2, q) =
+      (cechHypercohomologySpectralSequenceFirstPageXIso P p (q + 1) t ht).hom ≫
+        (cechCohomology (TopCat.of X) A t).map
+          (Functor.whiskerLeft P (HomologicalComplex.dNatTrans A _ (-(q + 1 + 1)) (-(q + 1)))) ≫
+        (cechHypercohomologySpectralSequenceFirstPageXIso P (p + 2) q t (by lia)).inv := by
+  have key := cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom
+    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
+    (fun j ↦ shortExact_cokernelCompSequence_map_cechTotalComplexFunctor (j.toFormalCoproduct).obj
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le))
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le)))
+    (-(q + 1 + 1)) (-(q + 1)) (by lia)
+    (fun Y _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q Y hi)
+    (fun Y _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P (q + 1) Y hi)
+    (p + (q + 1)) (p + 2 + q) (by lia) t ht
+  rw [presheafStupidFiltrationGradedPieceSequence_connecting_eq, ← Iso.eq_comp_inv] at key
+  rw [cechTotalSpectralSequence_first_page_d_eq, key]
+  simp only [cechHypercohomologySpectralSequenceFirstPageXIso, Iso.trans_hom, Iso.trans_inv,
+    Functor.mapIso_hom, Functor.mapIso_inv, Functor.map_comp, Category.assoc]
+
+end FirstDifferential
 
 end TauCeti.Topology

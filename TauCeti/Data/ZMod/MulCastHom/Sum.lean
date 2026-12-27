@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TauCeti.Data.ZMod.MulCastHom
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Data.ZMod.Cast
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -27,6 +28,8 @@ modulo `M`.
 * `ZMod.sum_comp_castHom`: summing a function of the reduction modulo `k` over `ι → ZMod n`.
 * `ZMod.card_filter_castHom_comp_mem`: a set of vectors modulo `k` has `m ^ #ι` times as many
   lifts modulo `n`.
+* `ZMod.card_filter_forall_natCast_pow_dvd_sub`: the vectors modulo `p ^ M` congruent to a given
+  one modulo `p ^ j` number `p ^ ((M - j) #ι)`, with truncated subtraction `M - j`.
 * `ZMod.sum_ite_natCast_smul_eq_zero`: summing over the vectors of `ι → ZMod n` killed by `m`.
 -/
 
@@ -65,6 +68,28 @@ theorem card_filter_castHom_comp_mem [NeZero k] [NeZero n] (X : Finset (ι → Z
   have hsum := sum_comp_castHom (R := ℕ) k h fun y ↦ if y ∈ X then 1 else 0
   simpa only [sum_boole, Nat.cast_id, filter_mem_eq_inter, univ_inter, Function.comp_def,
     smul_eq_mul] using hsum
+
+open scoped Classical in
+/-- **Counting a congruence class.** The vectors modulo `p ^ M` congruent to a given vector `y`
+modulo `p ^ j` number `p ^ ((M - j) #ι)`; for `j ≥ M` this is the singleton `{y}`. -/
+theorem card_filter_forall_natCast_pow_dvd_sub {p M j : ℕ} [NeZero p] (y : ι → ZMod (p ^ M)) :
+    #{b : ι → ZMod (p ^ M) | ∀ i, (p : ZMod (p ^ M)) ^ j ∣ b i - y i} =
+      p ^ ((M - j) * Fintype.card ι) := by
+  rcases le_or_gt j M with hj | hj
+  · have h : p ^ (M - j) * p ^ j = p ^ M := by rw [← pow_add, Nat.sub_add_cancel hj]
+    have hcard := card_filter_castHom_comp_mem (ι := ι) (p ^ j) h
+      {castHom (Dvd.intro_left _ h) (ZMod (p ^ j)) ∘ y}
+    rw [card_singleton, mul_one, ← pow_mul] at hcard
+    rw [← hcard]
+    congr 1
+    ext b
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, funext_iff, Function.comp_apply,
+      castHom_apply, cast_eq_cast_iff_natCast_dvd_sub (pow_dvd_pow p hj), Nat.cast_pow]
+  · -- Beyond the modulus, `p ^ j = 0` and the congruence class is `{y}`.
+    rw [Nat.sub_eq_zero_of_le hj.le, zero_mul, pow_zero, card_eq_one]
+    refine ⟨y, ext fun b ↦ ?_⟩
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, natCast_pow_eq_zero_of_le p hj.le,
+      zero_dvd_iff, sub_eq_zero, funext_iff]
 
 /-- **Summing over the vectors killed by `m`.** For `n = m * k`, the vectors `x ∈ (ℤ/n)^ι` with
 `m • x = 0` are exactly the images of the vectors `w ∈ (ℤ/m)^ι` under the coordinatewise

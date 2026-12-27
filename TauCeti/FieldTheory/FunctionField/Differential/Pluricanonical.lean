@@ -111,14 +111,10 @@ theorem weilDifferentialMultiplier_pow_mul_apply_mem_riemannRochSpace (n : ℕ)
     (σ : F ≃ₐ[k] F) {f : F}
     (hf : f ∈ riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     weilDifferentialMultiplier hF hex hmem hω σ ^ n * σ f ∈
-      riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) := by
-  have hσ := (mem_riemannRochSpace_smul_iff σ _).mpr hf
-  have h := mul_mem_riemannRochSpace_sub_principal hF
-    (Units.mk0 _ (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ) ^ n) hσ
-  rw [← zpow_natCast, Divisor.principal_zpow, natCast_zsmul,
-    principal_weilDifferentialMultiplier, smul_sub] at h
-  simpa only [zpow_natCast, Units.val_pow_eq_pow_val, Units.val_mk0,
-    smul_comm σ n, sub_sub_cancel] using h
+      riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) :=
+  Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul σ hF
+    (Units.mk0 _ (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
+    (by rw [principal_weilDifferentialMultiplier, sub_sub_cancel]) n hf
 
 /-- The action on rational `n`-canonical coefficients in the frame `ω^n`. -/
 def rationalPluricanonicalRepresentation (n : ℕ) : Representation k (F ≃ₐ[k] F) F where

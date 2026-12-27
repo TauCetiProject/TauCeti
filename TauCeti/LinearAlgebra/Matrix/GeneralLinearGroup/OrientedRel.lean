@@ -43,6 +43,8 @@ relation with `t ∈ I`. The results here are the properties of the relation use
 
 * `Ideal.OrientedRel.det_eq`: related matrices have the same determinant, by
   `det (1 + U D) = det (1 + D U)`.
+* `Ideal.orientedRel_transvectionUnit_col`: the elementary matrices `e_{i,i₀}(t c)` and
+  `e_{i,i₀}(c)` are related.
 * `Ideal.OrientedRel.mul`: the relation is preserved by products, provided the first matrix has
   its `i₀`-th row congruent to the standard row modulo `I` off the diagonal.
 * `Ideal.OrientedRel.fromBlocksGL_inv_mul_mem_commutator`: if `g` and `h` are invertible and
@@ -153,6 +155,20 @@ theorem orientedRel_one_iff : I.OrientedRel i₀ 1 g h ↔ g = h ∧ g i₀ i₀
     simpa using hU
   · rintro ⟨rfl, hg⟩
     exact ⟨g - 1, by simpa using hg, by simp, by simp⟩
+
+/-- The elementary matrices `e_{i,i₀}(t c)` and `e_{i,i₀}(c)` of the `i₀`-th column are in oriented
+relation. -/
+theorem orientedRel_transvectionUnit_col {i : ι} (hi : i ≠ i₀) (t c : A) :
+    I.OrientedRel i₀ t (transvectionUnit hi (t * c) : Matrix ι ι A)
+      (transvectionUnit hi c : Matrix ι ι A) := by
+  have h (c : A) (k l : ι) : (transvectionUnit hi c : Matrix ι ι A) k l =
+      (1 : Matrix ι ι A) k l + if i = k ∧ i₀ = l then c else 0 := by
+    rw [coe_transvectionUnit_eq_one_add_single, Matrix.add_apply, Matrix.single_apply]
+  refine orientedRel_iff.2 ⟨⟨0, I.zero_mem, by simp [h, hi], by simp [h, hi]⟩, fun k hk ↦ ?_,
+    fun l hl ↦ ?_, fun k l _ hl ↦ ?_⟩
+  · simp [h, Matrix.one_apply_ne hk]
+  · simp [h, hi, Matrix.one_apply_ne hl.symm]
+  · simp [h, hl.symm]
 
 namespace OrientedRel
 
@@ -314,14 +330,14 @@ theorem fromBlocksGL_inv_mul_mem_commutator {g h : GL ι A}
     upperBlockGL_mem_commutator_elementarySubgroup_ker hn fun i _ ↦ by
       by_cases hi : i = i₀
       · exact hi ▸ hU
-      · simpa [← hhU, Pi.mulSingle_apply, hi, Matrix.one_apply_ne hi] using
-          (Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hh i i₀
+      · simpa [← hhU, Pi.mulSingle_apply, hi] using
+          Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hh hi
   have hv : lowerBlockGL (of fun (_ : Unit) j ↦ if j = i₀ then 0 else U i₀ j) ∈ ⁅E, K⁆ :=
     lowerBlockGL_mem_commutator_elementarySubgroup_ker hn fun _ j ↦ by
       by_cases hj : j = i₀
       · simp [hj]
       · simpa [← hgU, Pi.mulSingle_apply, hj, Matrix.one_apply_ne' hj] using
-          (Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hg i₀ j
+          Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (Ne.symm hj)
   obtain ⟨j, hj⟩ := exists_ne i₀
   have hs := transvectionUnit_mem_commutator_elementarySubgroup_ker (I := I)
     (Sum.inl_ne_inr (a := i₀) (b := ())) (Sum.inl_injective.ne hj.symm) Sum.inl_ne_inr hU
@@ -365,13 +381,9 @@ include hrel in
 relation at `i₀` relates the identity to `e_{i,i₀}(c)`. -/
 theorem map_eq_one_of_coe_eq_transvectionUnit_col {i : ι} (hi : i ≠ i₀) {c : A}
     (x : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 := by
-  refine ((hrel 0 I.zero_mem 1 x <| orientedRel_def.2 ⟨Matrix.single i i₀ c,
-    by rw [Matrix.single_apply_of_row_ne hi]; exact I.zero_mem, ?_, ?_⟩).symm.trans (map_one κ))
-  · rw [single_mul_diagonal, Pi.mulSingle_eq_same, mul_zero, Matrix.single_zero, add_zero,
-      OneMemClass.coe_one, Units.val_one]
-  · rw [hx, coe_transvectionUnit_eq_one_add_single, diagonal_mul_single,
-      Pi.mulSingle_eq_of_ne hi, one_mul]
+    (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 :=
+  (hrel 0 I.zero_mem 1 x
+    (by simpa [hx] using orientedRel_transvectionUnit_col (I := I) hi 0 c)).symm.trans (map_one κ)
 
 include hrel hconj in
 /-- **`κ` kills the elementary matrices at level `I`.** The elementary matrices of the `i₀`-th
@@ -387,8 +399,8 @@ theorem map_eq_one_of_coe_eq_transvectionUnit {i j : ι} (hij : i ≠ j) {c : A}
   rcases eq_or_ne j i₀ with rfl | hj
   · exact map_eq_one_of_coe_eq_transvectionUnit_col hrel hij x hx
   have hc : c ∈ I := by
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 x.property i j
-    rwa [hx, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at this
+    have := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk x.property hij
+    rwa [hx, coe_transvectionUnit_apply_same] at this
   have hX := transvectionUnit_mem_ker_map_quotientMk hi hc
   have hY := (MonoidHom.normal_ker _).conj_mem _ (inv_mem hX) (transvectionUnit hj.symm 1)
   have hcomm := commutatorElement_transvectionUnit hi hj.symm hij c 1

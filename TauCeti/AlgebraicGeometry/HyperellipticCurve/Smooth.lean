@@ -43,6 +43,9 @@ while the model `y² + y = x⁵` is smooth over `𝔽₂`; there the hypothesis 
 * `CoordChange.isSmooth_smul_iff`: changes of coordinates preserve smoothness.
 * `Model.isSmooth_iff_separable`: over a field with `2 ≠ 0`, a model is smooth exactly when its
   Weierstrass form is separable of degree at least `2g + 1`.
+* `Model.separable_weierstrassForm`, `Model.squarefree_weierstrassForm` and
+  `Model.two_mul_add_one_le_natDegree_weierstrassForm`: the two halves of this criterion for a
+  smooth model.
 * `Model.isSmooth_iff_separable_of_h_eq_zero`: the same for `y² = f(x)` in terms of `f`.
 
 ## References
@@ -110,6 +113,23 @@ theorem isSmooth_iff_separable {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) (W : M
   rw [isSmooth_iff_Δ_ne_zero, ← mul_ne_zero_iff_left (pow_ne_zero (4 * (g + 1)) h2),
     two_pow_mul_Δ, formDiscr_ne_zero_iff (by omega) W.natDegree_weierstrassForm_le,
     show 2 * g + 2 - 1 = 2 * g + 1 by omega]
+
+/-- Away from characteristic `2`, the Weierstrass form `4f + h²` of a smooth model is separable. -/
+theorem separable_weierstrassForm {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) (W : Model k g)
+    [W.IsSmooth] : W.weierstrassForm.Separable :=
+  ((isSmooth_iff_separable h2 W).1 ‹_›).1
+
+/-- Away from characteristic `2`, the Weierstrass form `4f + h²` of a smooth model is
+squarefree. -/
+theorem squarefree_weierstrassForm {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) (W : Model k g)
+    [W.IsSmooth] : Squarefree W.weierstrassForm :=
+  (W.separable_weierstrassForm h2).squarefree
+
+/-- Away from characteristic `2`, the Weierstrass form `4f + h²` of a smooth model has degree at
+least `2g + 1`. -/
+theorem two_mul_add_one_le_natDegree_weierstrassForm {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)
+    (W : Model k g) [W.IsSmooth] : 2 * g + 1 ≤ W.weierstrassForm.natDegree :=
+  ((isSmooth_iff_separable h2 W).1 ‹_›).2
 
 /-- **The smoothness criterion for `y² = f(x)`.** Over a field in which `2 ≠ 0`, a model with
 `h = 0` is smooth exactly when `f` is separable of degree `2g + 1` or `2g + 2`. -/

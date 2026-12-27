@@ -13,8 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 
 A schematically dominant homomorphism of affine groups over a field carries the source center
 into the target center. This gives a restricted homomorphism of the represented centers,
-compatible with identity and composition. Dominance is essential: an arbitrary subgroup's
-center need not be central in the ambient group.
+compatible with identity and composition. The corresponding statement for central points is
+`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`. Dominance is essential: an arbitrary
+subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
 equal to the full scheme-theoretic source center. In particular, a central isogeny onto an
@@ -34,7 +35,7 @@ public section
 
 open _root_.CommHopfAlgCat
 
-open CategoryTheory
+open CategoryTheory WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -48,6 +49,13 @@ theorem centerDefiningIdeal_le_comap (f : H ⟶ K) (hf : Function.Injective f.ho
     centerDefiningIdeal H ≤ (centerDefiningIdeal K).comap f.hom :=
   (centerDefiningIdeal_le_iff H _).mpr
     ((isCentral_centerDefiningIdeal K).comap_of_injective f.hom hf)
+
+/-- The inverse image of the target center under a dominant affine-group homomorphism contains
+the source center. This is `centerDefiningIdeal_le_comap` stated with the extended ideal. -/
+theorem map_centerDefiningIdeal_le (f : H ⟶ K) (hf : Function.Injective f.hom) :
+    (centerDefiningIdeal H).map f.hom ≤ centerDefiningIdeal K :=
+  HopfIdeal.map_le_iff.mpr fun _ hx ↦
+    HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap f hf hx)
 
 /-- The coordinate morphism of the restriction of a dominant homomorphism to the represented
 centers. As usual, the coordinate arrow points opposite to the group homomorphism. -/

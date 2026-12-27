@@ -66,8 +66,6 @@ to `(γ, δ) = (α, β)` gives the required criterion `α ≠ β`.
 
 ## Main statements
 
-* `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl`: conjugating a diagonal matrix by the Weyl
-  element swaps its two entries.
 * `TauCeti.GL2Borel.nonempty_iso_mackey_weyl_iff`: the two Weyl-cell restrictions are isomorphic
   exactly when their parameter pairs are swapped.
 * `TauCeti.GL2Borel.mackeyDisjoint_weyl_iff`: the single Mackey condition, at the Weyl element,
@@ -139,17 +137,6 @@ namespace GL2Borel
 section CommRing
 
 variable {R : Type*} [CommRing R]
-
-/-- **Conjugating a diagonal matrix by the Weyl element swaps its two entries.** This is the whole
-geometric content of the Mackey condition for the principal series: the `w`-conjugate of the
-character `α ⊗ β` is `β ⊗ α`. -/
-theorem inv_weyl_mul_torusHom_mul_weyl (p : Rˣ × Rˣ) :
-    (GL2WeylElement R)⁻¹ * ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R
-      = ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
-  rw [gl2WeylElement_inv, coe_torusHom, coe_torusHom]
-  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
-  fin_cases i <;> fin_cases j <;>
-    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **The diagonal matrices lie in the Mackey subgroup at the Weyl element.** They are upper
 triangular, and so are their `w`-conjugates, which are again diagonal. -/

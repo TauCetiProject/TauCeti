@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Transporting almost complex structures along linear equivalences
@@ -69,6 +70,22 @@ lemma transport_toLinearMap (J : AlmostComplexStructure V) (e : V ≃ₗ[ℝ] W)
 @[simp]
 lemma transport_apply (J : AlmostComplexStructure V) (e : V ≃ₗ[ℝ] W) (w : W) :
     J.transport e w = e (J (e.symm w)) := rfl
+
+/-- Transport by a unit of the continuous endomorphism algebra acts by conjugation. -/
+theorem toContinuousLinearMap_transport_unitsEquiv {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+    [FiniteDimensional ℝ E] (J : AlmostComplexStructure E)
+    {P : E →L[ℝ] E} (hP : IsUnit P) :
+    LinearMap.toContinuousLinearMap
+        (J.transport (ContinuousLinearEquiv.unitsEquiv ℝ E hP.unit).toLinearEquiv).toLinearMap =
+      P * LinearMap.toContinuousLinearMap J.toLinearMap * Ring.inverse P := by
+  have hi (v : E) : (ContinuousLinearEquiv.unitsEquiv ℝ E hP.unit).symm v = Ring.inverse P v := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, ContinuousLinearEquiv.unitsEquiv_apply,
+      IsUnit.unit_spec, ← mul_apply_eq_comp, Ring.mul_inverse_cancel _ hP, one_apply_eq_self]
+  ext v
+  simp only [LinearMap.coe_toContinuousLinearMap', mul_apply_eq_comp, transport_apply,
+    ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    hi, ContinuousLinearEquiv.unitsEquiv_apply, IsUnit.unit_spec]
 
 /-- Transporting back along `e.symm` conjugates by `e` the other way round. This is
 `transport_apply` with `e.symm.symm` already simplified; it is not a simp lemma, since `simp`

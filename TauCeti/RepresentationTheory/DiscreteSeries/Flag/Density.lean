@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -27,11 +29,22 @@ integrated over unitary groups through the unitary factor of `G B`
   `isFlagDensity_def` and `isFlagDensity_zero_iff`.
 * Closure under sums, scalar multiples, left translation (`IsFlagDensity.comp_mul_left`) and
   real linear maps (`IsFlagDensity.linearMap_comp`).
+* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_div`: for an injective order `o`, a
+  weight `w` antitone along `o` and `w' = w - 2ρ`, the quotients
+  `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` of products of principal minors are densities on flags. This
+  follows from the equivariance of `y ↦ m_w(yᴴ M y)` under `B` for `w` antitone along `o`,
+  `TauCeti.DiscreteSeries.principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup`.
 
 ## Attribution
 
 Adapted from `New.IsFlagDensity` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
 [lsernau/grh-lean][grh] at `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+The equivariance of products of principal minors and their quotients are adapted from
+`New.weightMinors_conjTranspose_mul_mul_borel` and `New.diagChar_div_diagChar_eq_twoRho` in
+`src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC). Here the weights and matrices are general.
 
 [grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean
 -/
@@ -103,6 +116,54 @@ theorem IsFlagDensity.linearMap_comp {E' : Type*} [AddCommMonoid E] [Module ℝ 
 theorem IsFlagDensity.comp_mul_left [SMul ℝ E] {F : Matrix n n ℂ → E} (hF : IsFlagDensity o F)
     (x : GL n ℂ) : IsFlagDensity o fun y ↦ F ((x : Matrix n n ℂ) * y) :=
   ⟨hF.1, fun y b hb ↦ by simpa [Matrix.mul_assoc] using hF.2 (x * y) b hb⟩
+
+/-- For `b` upper triangular for the injective order `o` and a weight `w` antitone along `o`,
+`m_w((y b)ᴴ M (y b)) = |∏ i, b i i ^ w i| ^ 2 * m_w(yᴴ M y)`. -/
+theorem principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup {w : n → ℤ}
+    (ho : o.Injective) (hw : IsKDominant (1 : n → ℤˣ) o w) (M y : Matrix n n ℂ) {b : GL n ℂ}
+    (hb : b ∈ blockTriangularGroup ℂ o) :
+    ((y * (b : Matrix n n ℂ))ᴴ * M * (y * (b : Matrix n n ℂ))).principalMinorProd w =
+      (‖diagChar w (b : Matrix n n ℂ)‖ ^ 2 : ℝ) * (yᴴ * M * y).principalMinorProd w := by
+  have hd := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ hb ho
+  have hbt : (b : Matrix n n ℂ).BlockTriangular o := mem_blockTriangularGroup_iff.1 hb
+  have hstar : diagChar w (b : Matrix n n ℂ)ᴴ = star (diagChar w (b : Matrix n n ℂ)) := by
+    simp [diagChar_def]
+  have h : (y * (b : Matrix n n ℂ))ᴴ * M * (y * (b : Matrix n n ℂ)) =
+      (b : Matrix n n ℂ)ᴴ * (yᴴ * M * y * (b : Matrix n n ℂ)) := by
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  rw [h, hw.principalMinorProd_mul_left ho (by simp) hbt.conjTranspose (by simpa using hd),
+    hw.principalMinorProd_mul_right ho (by simp) hbt hd, hstar, Complex.star_def,
+    Complex.ofReal_pow, ← Complex.conj_mul']
+  ring
+
+/-- **Quotients of principal minors as densities on flags.** Let `o` be injective, `w` a
+weight antitone along `o` and `w' = w - 2ρ` with `2ρ = twoRhoOn o ⊤`; then `w'` is antitone along
+`o` too. For all matrices `M` and `A`, `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` is a density on the flags
+of `o`. -/
+theorem isFlagDensity_principalMinorProd_div {w w' : n → ℤ} (ho : o.Injective)
+    (hw : IsKDominant (1 : n → ℤˣ) o w)
+    (hρ : w = w' + twoRhoOn o fun _ _ ↦ True) (M A : Matrix n n ℂ) :
+    IsFlagDensity o fun y ↦
+      (yᴴ * M * y).principalMinorProd w / (yᴴ * A * y).principalMinorProd w' := by
+  -- `w' = w - 2ρ` is antitone along `o`, as `w` is and `2ρ` is monotone along `o`.
+  have hw' : IsKDominant (1 : n → ℤˣ) o w' := isKDominant_iff.2 fun i j hij hlt ↦ by
+    have h := twoRhoOn_sub_twoRhoOn o (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hlt.le
+    have hle := isKDominant_iff.1 hw i j hij hlt
+    simp only [hρ, Pi.add_apply] at hle
+    omega
+  refine isFlagDensity_def.2 ⟨ho, fun y b hb ↦ ?_⟩
+  have hd := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ hb ho
+  have h0 : (‖diagChar w' (b : Matrix n n ℂ)‖ : ℂ) ≠ 0 := by
+    simpa [diagChar_def, Finset.prod_eq_zero_iff] using fun i ↦ zpow_ne_zero _ (hd i)
+  have hadd : ‖diagChar w (b : Matrix n n ℂ)‖ = ‖diagChar w' (b : Matrix n n ℂ)‖ *
+      ‖diagChar (twoRhoOn o fun _ _ ↦ True) (b : Matrix n n ℂ)‖ := by
+    rw [hρ, diagChar_add hd, norm_mul]
+  rw [Units.val_mul,
+    principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup ho hw M _ hb,
+    principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup ho hw' A _ hb,
+    hadd, Complex.real_smul]
+  push_cast
+  field_simp
 
 /- A nonzero density on flags: on two indices with the increasing order,
 `y ↦ ‖det y‖ ^ 2 / ‖y e₀‖ ^ 4`, with the sup norm on `Fin 2 → ℂ`, transforms with `2ρ = (-1, 1)`

@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -276,9 +277,8 @@ theorem house_sum_le {ι : Type*} (s : Finset ι) {f : ι → F}
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
-    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) := by
-      rw [← mem_algebraicClosure_iff]
-      exact sum_mem fun i hi ↦ mem_algebraicClosure_iff.mpr (hf i (Finset.mem_cons_of_mem hi))
+    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) :=
+      IsAlgebraic.sum fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)
     rw [Finset.sum_cons, Finset.sum_cons]
     linarith [house_add_le (hf a (Finset.mem_cons_self a s)) halg_sum,
       ih fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)]
@@ -426,8 +426,9 @@ nonzero integer. -/
 theorem _root_.NumberField.one_le_norm_mul_house_pow {K : Type*} [Field K] [NumberField K]
     {x : K} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) (σ : K →+* ℂ) :
     1 ≤ ‖σ x‖ * NumberField.house x ^ (Module.finrank ℚ K - 1) := by
-  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| :=
-    NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩) fun h ↦ h0 (congr_arg Subtype.val h)
+  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| := by
+    exact_mod_cast NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩)
+      fun h ↦ h0 (congr_arg Subtype.val h)
   rw [← Real.norm_eq_abs, Rat.norm_cast_real] at h1
   exact h1.trans (NumberField.norm_norm_le_norm_mul_house_pow x σ)
 

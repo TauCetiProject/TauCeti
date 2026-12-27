@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.VectorBundle.PointwiseContinuity
 
 /-!
 # The orthonormal frame bundle of a Riemannian or Hermitian vector bundle
@@ -347,20 +348,10 @@ theorem continuousOn_coord [FiniteDimensional 𝕜 V] (e : Trivialization F (π 
 /-- Applying frames to vectors is jointly continuous. -/
 theorem continuous_totalSpaceMk_frame_apply [FiniteDimensional 𝕜 V] :
     Continuous fun q : OrthonormalFrameBundle 𝕜 F E V × V ↦
-      (⟨q.1.proj, q.1.frame q.2⟩ : TotalSpace F E) := by
-  refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-  let e := trivializationAt F E q₀.1.proj
-  have hU : proj ⁻¹' e.baseSet ∈ 𝓝 q₀.1 :=
-    (e.open_baseSet.preimage continuous_proj).mem_nhds (mem_baseSet_trivializationAt F E _)
-  rw [FiberBundle.continuousAt_totalSpace]
-  refine ⟨(continuous_proj.comp continuous_fst).continuousAt, ?_⟩
-  -- Near `q₀`, the coordinates in `e` are the application of the continuous family `coord e`.
-  have hc : ContinuousAt (fun q : OrthonormalFrameBundle 𝕜 F E V × V ↦ coord e q.1 q.2) q₀ :=
-    (((continuousOn_coord e).continuousAt hU).comp continuous_fst.continuousAt).clm_apply
-      continuous_snd.continuousAt
-  refine hc.congr ?_
-  filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds hU] with q hq
-  exact coord_apply hq q.2
+      (⟨q.1.proj, q.1.frame q.2⟩ : TotalSpace F E) :=
+  (continuous_totalSpaceMk_apply_of_forall (f := proj)
+    (φ := fun p ↦ (p.frame.toContinuousLinearEquiv : V →L[𝕜] E p.proj))
+    continuous_totalSpaceMk_frame).congr fun _ ↦ rfl
 
 /-- **Vectors read in orthonormal frames depend continuously on both.** For a bundle with
 continuous fibre norms, a family of frames `f y` and of vectors `w y` over the same base points,
@@ -418,8 +409,10 @@ open TauCeti OrthonormalFrameBundle
 
 namespace Bundle.Trivialization
 
-variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace (TotalSpace F E)]
-  [TopologicalSpace B] [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
+section OrthonormalFrame
+
+variable [TopologicalSpace F] [AddCommMonoid F] [Module 𝕜 F]
+  [TopologicalSpace (TotalSpace F E)] [TopologicalSpace B]
   (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
   {ι : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
   (c : Module.Basis ι 𝕜 F) (b : OrthonormalBasis ι 𝕜 V)
@@ -430,21 +423,18 @@ basis `b` of `V`. -/
 def orthonormalFrame (y : e.baseSet) : V ≃ₗᵢ[𝕜] E y :=
   b.equiv (e.orthonormalBasis c y) (Equiv.refl ι)
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The local orthonormal frame sends `v` to the combination of the Gram–Schmidt basis vectors
 with the coordinates of `v` in `b`. -/
 theorem orthonormalFrame_apply (y : e.baseSet) (v : V) :
     e.orthonormalFrame c b y v = ∑ i, ⟪b i, v⟫_𝕜 • e.orthonormalBasis c y i := by
   simp [orthonormalFrame, OrthonormalBasis.equiv_apply, OrthonormalBasis.repr_apply_apply]
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The inverse of the local orthonormal frame reads a vector of the fibre through its coordinates
 in the Gram–Schmidt basis. -/
 theorem orthonormalFrame_symm_apply (y : e.baseSet) (x : E y) :
     (e.orthonormalFrame c b y).symm x = ∑ i, ⟪e.orthonormalBasis c y i, x⟫_𝕜 • b i := by
   simp [orthonormalFrame, OrthonormalBasis.equiv_apply, OrthonormalBasis.repr_apply_apply]
 
-omit [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] in
 /-- The local orthonormal frame sends the basis `b` to the Gram–Schmidt basis. -/
 @[simp]
 theorem orthonormalFrame_apply_basis (y : e.baseSet) (i : ι) :
@@ -452,7 +442,8 @@ theorem orthonormalFrame_apply_basis (y : e.baseSet) (i : ι) :
   simp [orthonormalFrame]
 
 /-- The local orthonormal frame is a continuous local section of the orthonormal frame bundle. -/
-theorem continuous_orthonormalFrame :
+theorem continuous_orthonormalFrame [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    [ContinuousFiberNorm F E] :
     Continuous fun y : e.baseSet ↦
       (⟨y, e.orthonormalFrame c b y⟩ : OrthonormalFrameBundle 𝕜 F E V) := by
   refine OrthonormalFrameBundle.continuous_iff.2 fun v ↦ ?_
@@ -468,9 +459,17 @@ theorem continuous_orthonormalFrame :
   -- coordinates of the Gram–Schmidt basis vectors.
   have hsum : ∑ i, ⟪b i, v⟫_𝕜 • (e ⟨y, e.orthonormalBasis c y i⟩).2 =
       (e ⟨y, e.orthonormalFrame c b y v⟩).2 := by
-    simp only [← e.continuousLinearMapAt_apply_of_mem (R := 𝕜) y.property, orthonormalFrame_apply,
+    simp only [← e.linearEquivAt_apply (R := 𝕜) y y.property, orthonormalFrame_apply,
       map_sum, map_smul]
   simp [hsum, e.symm_apply_apply_mk y.property]
+
+end OrthonormalFrame
+
+variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace (TotalSpace F E)]
+  [TopologicalSpace B] [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
+  (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
+  {ι : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
+  (c : Module.Basis ι 𝕜 F) (b : OrthonormalBasis ι 𝕜 V)
 
 /-- Reading a vector of the total space over the base set of `e` in the local orthonormal frame is
 continuous. -/

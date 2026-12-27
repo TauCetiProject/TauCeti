@@ -96,6 +96,11 @@ union of the images of the two kinds of composition maps
   is the union of the images of the composition maps.
 * `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseContinuationSpaceBoundary`: the
   unbroken part is a copy of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`.
+* `TauCeti.IsAdaptedPseudoGradient.exists_apply_le_and_le_apply_of_mem_morseContinuationSpace`:
+  a configuration from `p` to `r` passes through a point `m` with `f₀ m ≤ f₀ p` and
+  `f₁ r ≤ f₁ (φ m)`; so if `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, there is no configuration from
+  the sublevel `{f₀ ≤ a}` to a point above `b`
+  (`TauCeti.IsAdaptedPseudoGradient.isEmpty_morseContinuationSpace_of_mapsTo`).
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseContinuationSpace`: for
   Morse functions `f₀`, `f₁` with Morse–Smale pseudo-gradients, and countably many levels `c₀`,
   `c₁` containing no critical points of `f₀` and of `f₁`, the continuation spaces are compact.
@@ -256,6 +261,31 @@ theorem exists_homeomorph_compl_morseContinuationSpaceBoundary (p : M) (r : M') 
         exact ((((continuous_subtypeVal.comp hcont₀).subtype_mk _).prodMk
           ((continuous_subtypeVal.comp hcont₁).subtype_mk _)).subtype_mk _).subtype_mk _ },
     fun _ ↦ rfl⟩
+
+/-- **The levels along a continuation configuration.** A configuration of the continuation space
+along `φ` from `p` to `r` passes through a point `m` of `M` with `f₀ m ≤ f₀ p` and
+`f₁ r ≤ f₁ (φ m)`: the end of its broken half-trajectory of `f₀` leaving `p`, which `φ` sends to the
+start of its broken half-trajectory of `f₁` arriving at `r`. -/
+theorem exists_apply_le_and_le_apply_of_mem_morseContinuationSpace {p : M} {r : M'}
+    {uv : hX₀.morseLatourCell c₀ p × (hX₁.neg hf₁).morseLatourCell (-c₁) r}
+    (huv : uv ∈ hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
+    ∃ m, f₀ m ≤ f₀ p ∧ f₁ r ≤ f₁ (φ m) := by
+  have hu := mem_morseLatourCell.1 uv.1.property
+  have hv := mem_morseLatourCell.1 uv.2.property
+  refine ⟨uv.1.val.1, hX₀.value_fst_le_of_mem_morseBrokenUnstableRecords hu, ?_⟩
+  have h := (hX₁.neg hf₁).value_fst_le_of_mem_morseBrokenUnstableRecords hv
+  rw [mem_morseContinuationSpace.1 huv]
+  simpa only [Pi.neg_apply, neg_le_neg_iff] using h
+
+/-- **Continuation spaces of a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, the
+continuation space along `φ` from a point `p` with `f₀ p ≤ a` to a point `r` with `b < f₁ r` is
+empty. -/
+theorem isEmpty_morseContinuationSpace_of_mapsTo {a b : ℝ}
+    (hφ : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {p : M} {r : M'} (hp : f₀ p ≤ a)
+    (hr : b < f₁ r) : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  refine ⟨fun uv ↦ ?_⟩
+  obtain ⟨m, hm, hmr⟩ := exists_apply_le_and_le_apply_of_mem_morseContinuationSpace uv.property
+  exact (hmr.trans (hφ (hm.trans hp))).not_gt hr
 
 end Space
 

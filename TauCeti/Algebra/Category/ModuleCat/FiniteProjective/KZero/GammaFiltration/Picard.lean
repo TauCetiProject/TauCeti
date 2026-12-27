@@ -1,0 +1,258 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Determinant
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Basic
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
+import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.LambdaRing.Binomial
+import TauCeti.RingTheory.LambdaRing.Gamma.FirstQuotient
+
+/-!
+# The first graded quotient of the γ-filtration of projective `K₀`
+
+Let `R` be a commutative ring and `Fⁿ` the γ-filtration of `K₀(R)` for the exterior pre-λ structure
+and the rank augmentation. Its first step `F¹` is reduced `K₀`, the kernel of the rank. This file
+computes the second step and the first graded quotient: a class lies in `F²` if and only if its rank
+and its determinant are both trivial, and the determinant induces an isomorphism
+
+```text
+gr¹ = F¹ / F² ≃ Pic R,      with inverse  L ↦ [L] - 1.
+```
+
+This holds for every commutative ring; `Spec R` need not be connected, nor `R` Noetherian.
+
+* The determinant vanishes on `F²`. For `x` of rank zero, `det (λᵏ x) = (-1)ᵏ⁺¹ det x` for `k ≥ 1`.
+  Since `γᵏ x` is a combination of the `λʲ x`, `1 ≤ j ≤ k`, with binomial coefficients, its
+  determinant is an alternating sum that vanishes for `k ≥ 2`. The determinant also vanishes on
+  products of two classes of rank zero (`TauCeti.FiniteProjectiveModules.det_mul`).
+* Conversely, every class `x` of rank zero is congruent to `[det x] - 1` modulo `F²`. Write
+  `x = [P] - p` with `P` of constant rank `p ≥ 1`. Then `det P = ⋀ᵖ P` has class `λᵖ (x + p)`,
+  which is congruent to `1 + x`.
+
+## Main definitions
+
+* `TauCeti.FiniteProjectiveModules.gammaFiltrationOneQuotientTwoEquivPic`: the isomorphism
+  `F¹ / F² ≃+ Pic R` induced by the determinant.
+
+## Main results
+
+* `TauCeti.FiniteProjectiveModules.det_lambda_of_mem_reducedK0`: `det (λᵏ x) = (-1)ᵏ⁺¹ det x` for
+  `x` of rank zero and `k ≥ 1`.
+* `TauCeti.FiniteProjectiveModules.sub_of_det_sub_one_mem_gammaFiltration_two`:
+  `x ≡ [det x] - 1` modulo `F²` for `x` of rank zero.
+* `TauCeti.FiniteProjectiveModules.mem_gammaFiltration_two_iff`: `F²` is the simultaneous kernel of
+  the rank and the determinant.
+* `TauCeti.FiniteProjectiveModules.gammaFiltrationOneQuotientTwoEquivPic_extend`: naturality of
+  `gr¹ ≃ Pic R` under extension of scalars.
+
+## References
+
+* C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II, Proposition 2.6
+  (the determinant) and §4 (the γ-filtration).
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory Module CommRing
+
+universe u
+
+namespace TauCeti.FiniteProjectiveModules
+
+variable {R : Type u} [CommRing R]
+
+/-! ### The λ-operations -/
+
+/-- The determinant of `λᵏ ([P] - p)` for `P` of constant rank `p ≥ 1`. It is found by recursion on
+`k`, comparing the determinant of `⋀ᵏ P` with the expansion of `λᵏ (([P] - p) + p)`. -/
+private theorem det_lambda_sub_natCast {P : (finiteProjectiveModules R).FullSubcategory} {p : ℕ}
+    (hp : p ≠ 0) (hP : rank R (SplitK0.of.{u} P) = p) {k : ℕ} (hk : k ≠ 0) :
+    det R ((exteriorLambda R).lambda k (SplitK0.of.{u} P - p)) =
+      (-1 : ℤ) ^ (k + 1) • det R (SplitK0.of.{u} P - p) := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
+  set y := SplitK0.of.{u} P - (p : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)
+  have hdet : det R (SplitK0.of.{u} P) = det R y := by simp [y, -det_of]
+  -- the determinant of `λⁿ⁺¹ (y + p)`, computed from `⋀ⁿ⁺¹ P` and from the operations on `y`
+  have h : ((p - 1).choose n : ℤ) • det R y = ∑ i ∈ Finset.range (n + 1),
+      (p.choose (n + 1 - (i + 1)) : ℤ) • det R ((exteriorLambda R).lambda (i + 1) y) := by
+    have h1 : det R ((exteriorLambda R).lambda (n + 1) (SplitK0.of.{u} P)) =
+        (p - 1).choose n • det R (SplitK0.of.{u} P) := by
+      rw [exteriorLambda_lambda_of, det_of, det_of, ← ofMul_pow]
+      -- `(exteriorPower P k).obj` is `⋀[R]^k P.obj` by definition (`exteriorPower_obj`); the
+      -- instances on the module depend on it, so it cannot be rewritten
+      exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_exteriorPower
+        ((rank_of_eq_natCast_iff P p).1 hP) n.succ_pos)
+    rw [natCast_zsmul, ← hdet, ← h1, ← sub_add_cancel (SplitK0.of.{u} P) (p : SplitK0 _),
+      PreLambdaStructure.lambda_add_natCast_of_isLine_one (isLine_exteriorLambda_one R),
+      map_add, det_natCast, zero_add, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mul_comm, ← nsmul_eq_mul, map_nsmul, natCast_zsmul]
+  have hZ := Int.sum_range_neg_one_pow_mul_choose_sub hp hk
+  rw [Nat.add_sub_cancel] at hZ
+  rw [← hZ, Finset.sum_smul, Finset.sum_range_succ,
+    Finset.sum_range_succ, Finset.sum_congr rfl fun i hi ↦ ?_] at h
+  · simpa [pow_add] using (add_left_cancel h).symm
+  · rw [ih (i + 1) (by simpa using hi) i.succ_ne_zero, smul_smul]
+    congr 1; ring
+
+/-- **The determinant of the λ-operations on reduced `K₀`**: `det (λᵏ x) = (-1)ᵏ⁺¹ det x` for `x`
+of rank zero and `k ≥ 1`. -/
+theorem det_lambda_of_mem_reducedK0 {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory}
+    (hx : x ∈ reducedK0 R) {k : ℕ} (hk : k ≠ 0) :
+    det R ((exteriorLambda R).lambda k x) = (-1 : ℤ) ^ (k + 1) • det R x := by
+  obtain ⟨p, P, hp, hP, rfl⟩ := mem_reducedK0_iff_exists.1 hx
+  exact det_lambda_sub_natCast hp hP hk
+
+/-- The determinant of the γ-operations on reduced `K₀` vanishes in degrees `k ≥ 2`. -/
+private theorem det_gamma_lambda_of_mem_reducedK0
+    {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} (hx : x ∈ reducedK0 R) {k : ℕ}
+    (hk : 2 ≤ k) : det R ((exteriorLambda R).gamma.lambda k x) = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hk
+  have halt := Int.alternating_sum_range_choose_of_ne (n := n + 1) n.succ_ne_zero
+  rw [show 2 + n = n + 1 + 1 by ring, PreLambdaStructure.gamma_lambda_succ, map_sum,
+    ← zero_smul ℤ (det R x), ← halt, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← nsmul_eq_mul, map_nsmul, det_lambda_of_mem_reducedK0 hx j.succ_ne_zero, ← natCast_zsmul,
+    smul_smul, Nat.succ_eq_add_one]
+  congr 1
+  ring
+
+variable (R) in
+/-- The ideal of classes of rank zero and trivial determinant. -/
+private noncomputable def kerRankDet :
+    Ideal (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) where
+  carrier := {x | x ∈ reducedK0 R ∧ det R x = 0}
+  zero_mem' := ⟨zero_mem _, map_zero _⟩
+  add_mem' := fun ⟨h₁, h₂⟩ ⟨h₃, h₄⟩ ↦ ⟨add_mem h₁ h₃, by rw [map_add, h₂, h₄, add_zero]⟩
+  smul_mem' a x := fun ⟨h₁, h₂⟩ ↦ ⟨Ideal.mul_mem_left _ a h₁, by
+    rw [smul_eq_mul, det_mul, h₂, mem_reducedK0_iff.1 h₁, smul_zero, zero_smul, add_zero]⟩
+
+variable (R) in
+/-- `F²` consists of classes of rank zero and trivial determinant. -/
+private theorem gammaFiltration_two_le :
+    (exteriorLambda R).gammaFiltration (reducedK0 R) 2 ≤ kerRankDet R := by
+  have hI := isLambdaIdeal_reducedK0 R
+  have hmem {p : ℕ × SplitK0.{u} (finiteProjectiveModules R).FullSubcategory}
+      (hp : 1 ≤ p.1 ∧ p.2 ∈ reducedK0 R) :
+      (exteriorLambda R).gamma.lambda p.1 p.2 ∈ reducedK0 R :=
+    hI.gamma_lambda_mem (Nat.one_le_iff_ne_zero.1 hp.1) hp.2
+  refine PreLambdaStructure.gammaFiltration_le_iff.2 fun l hl hn ↦ ?_
+  match l with
+  | [] => simp at hn
+  | [p] =>
+    have hp := hl p (by simp)
+    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
+    exact ⟨hmem hp, det_gamma_lambda_of_mem_reducedK0 hp.2 (by simpa using hn)⟩
+  | p :: q :: l =>
+    have hp := hmem (hl p (by simp))
+    have hq := hmem (hl q (by simp))
+    simp only [List.map_cons, List.prod_cons]
+    exact ⟨Ideal.mul_mem_right _ _ hp, det_mul_of_mem_reducedK0 hp (Ideal.mul_mem_right _ _ hq)⟩
+
+/-- The class `[L] - 1` of an invertible module `L` lies in `F¹`. -/
+theorem of_invertible_sub_one_mem_gammaFiltration_one (L : Type u) [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] :
+    SplitK0.of.{u} (of R L) - 1 ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 1 :=
+  PreLambdaStructure.le_gammaFiltration_one (of_invertible_sub_one_mem_reducedK0 L)
+
+/-- **Reduced classes modulo `F²` are line bundles**: a class `x` of rank zero is congruent to
+`[det x] - 1` modulo `F²`. -/
+theorem sub_of_det_sub_one_mem_gammaFiltration_two
+    {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} (hx : x ∈ reducedK0 R) :
+    x - (SplitK0.of.{u} (of R (det R x).toMul) - 1) ∈
+      (exteriorLambda R).gammaFiltration (reducedK0 R) 2 := by
+  obtain ⟨p, P, hp, hP, rfl⟩ := mem_reducedK0_iff_exists.1 hx
+  -- the determinant line of `P` is `⋀ᵖ P`, of class `λᵖ [P]`, and `λᵖ (x + p) ≡ 1 + x` for
+  -- `x = [P] - p`
+  have hdet : SplitK0.of.{u} (of R (det R (SplitK0.of.{u} P - p)).toMul) =
+      (exteriorLambda R).lambda p (SplitK0.of.{u} P) := by
+    rw [exteriorLambda_lambda_of, map_sub, det_natCast, sub_zero, det_of, toMul_ofMul]
+    refine SplitK0.of_congr (ObjectProperty.isoMk _ (LinearEquiv.toModuleIso ?_))
+    -- by definition, `(of R L).obj` is `L` and `(exteriorPower P p).obj` is `⋀[R]^p P.obj`
+    -- (`exteriorPower_obj`)
+    exact (Pic.mk.linearEquiv R _).trans
+      (LinearEquiv.ofEq _ _ (projectiveDeterminant_constantRank
+        ((rank_of_eq_natCast_iff P p).1 hP)))
+  have h := (exteriorLambda R).lambda_add_natCast_sub_mem_gammaFiltration_two
+    (isLine_exteriorLambda_one R) hx hp hp
+  rw [sub_add_cancel, ← hdet, Nat.choose_self, Nat.choose_self, Nat.cast_one, one_mul] at h
+  convert neg_mem h using 1
+  ring
+
+/-- **The second step of the γ-filtration of projective `K₀`** consists of the classes of rank zero
+and trivial determinant. -/
+@[simp]
+theorem mem_gammaFiltration_two_iff
+    {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} :
+    x ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 ↔ rank R x = 0 ∧ det R x = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · obtain ⟨h₁, h₂⟩ := gammaFiltration_two_le R h
+    exact ⟨mem_reducedK0_iff.1 h₁, h₂⟩
+  · have h := sub_of_det_sub_one_mem_gammaFiltration_two (mem_reducedK0_iff.2 h₁)
+    rwa [h₂, toMul_zero, splitK0_of_pic_one, sub_self, sub_zero] at h
+
+/-- The class `[L] - 1` of an invertible module `L` lies in `F²` if and only if the Picard class of
+`L` is trivial. -/
+theorem of_invertible_sub_one_mem_gammaFiltration_two_iff {L : Type u} [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] :
+    SplitK0.of.{u} (of R L) - 1 ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 ↔
+      Pic.mk R L = 1 := by
+  rw [mem_gammaFiltration_two_iff, ← mem_reducedK0_iff,
+    and_iff_right (of_invertible_sub_one_mem_reducedK0 L), map_sub, det_of_invertible,
+    det_one, sub_zero, ofMul_eq_zero]
+
+variable (R) in
+/-- **`gr¹ = Pic R`.** The determinant induces an isomorphism from the first γ-graded quotient
+`F¹ / F²` of projective `K₀` to the Picard group. Its inverse sends `L` to the class of
+`[L] - 1`. -/
+noncomputable def gammaFiltrationOneQuotientTwoEquivPic :
+    (↥((exteriorLambda R).gammaFiltration (reducedK0 R) 1) ⧸
+      ((exteriorLambda R).gammaFiltration (reducedK0 R) 2).submoduleOf
+        ((exteriorLambda R).gammaFiltration (reducedK0 R) 1)) ≃+ Additive (Pic R) :=
+  let φ := (det R).comp ((exteriorLambda R).gammaFiltration (reducedK0 R) 1).subtype.toAddMonoidHom
+  -- `F²` is the kernel of the determinant `φ` on `F¹`, and `L ↦ [L] - 1` is a right inverse of `φ`.
+  -- The quotient by a submodule is by definition the quotient by its additive subgroup
+  -- (`Submodule.hasQuotient`), so Mathlib's isomorphisms for `QuotientAddGroup` apply to it.
+  (QuotientAddGroup.quotientAddEquivOfEq (AddSubgroup.ext fun x ↦ by
+    have hx := mem_reducedK0_iff.1 ((gammaFiltration_reducedK0_one R).le x.property)
+    simp [φ, Submodule.mem_submoduleOf, hx])).trans
+      (QuotientAddGroup.quotientKerEquivOfRightInverse φ
+        (fun L ↦ ⟨SplitK0.of.{u} (of R L.toMul) - 1,
+          of_invertible_sub_one_mem_gammaFiltration_one L.toMul⟩)
+        fun L ↦ by simp [φ])
+
+/-- The inverse of `gr¹ ≃ Pic R` sends a Picard class `L` to the class of `[L] - 1`. -/
+@[simp]
+theorem gammaFiltrationOneQuotientTwoEquivPic_symm_apply (L : Additive (Pic R)) :
+    (gammaFiltrationOneQuotientTwoEquivPic R).symm L = Submodule.Quotient.mk
+      ⟨SplitK0.of.{u} (of R L.toMul) - 1,
+        of_invertible_sub_one_mem_gammaFiltration_one L.toMul⟩ :=
+  -- the inverse is the right inverse `L ↦ [L] - 1` followed by the quotient map, by definition
+  (rfl)
+
+/-- The isomorphism `gr¹ ≃ Pic R` is induced by the determinant. -/
+@[simp]
+theorem gammaFiltrationOneQuotientTwoEquivPic_mk
+    (x : (exteriorLambda R).gammaFiltration (reducedK0 R) 1) :
+    gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk x) = det R x :=
+  -- the isomorphism is the map that `det` induces on the quotient, by definition
+  (rfl)
+
+/-- The isomorphism `gr¹ ≃ Pic R` is natural for extension of scalars. -/
+theorem gammaFiltrationOneQuotientTwoEquivPic_extend {S : Type u} [CommRing S] (f : R →+* S)
+    (x : (exteriorLambda R).gammaFiltration (reducedK0 R) 1) :
+    gammaFiltrationOneQuotientTwoEquivPic S (Submodule.Quotient.mk
+        ⟨f.finiteProjectiveModulesSplitK0Extend x,
+          extend_mem_gammaFiltration_reducedK0 f x.property⟩) =
+      (Pic.mapRingHom f).toAdditive
+        (gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk x)) := by
+  simp
+
+end TauCeti.FiniteProjectiveModules

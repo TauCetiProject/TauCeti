@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 import TauCeti.Analysis.Distribution.Constancy.Basic
+import TauCeti.Analysis.Distribution.Support
 
 /-!
 # The constancy theorem for top-degree currents
@@ -19,6 +21,7 @@ on the test `m`-forms `𝓓(Ω, E [⋀^Fin m]→L[ℝ] ℝ)`, and its boundary i
 where `[[Ω]]` is the oriented integration current `Orientation.integrationCurrent o Ω`.
 Conversely `[[Ω]]` has zero boundary, so this characterizes the top-degree currents without
 boundary on a connected open set. No order-zero or finite-mass assumption is made on `T`.
+A nonzero current with zero boundary has support containing the entire open set.
 
 In degree zero the space `E` is a point, the boundary condition is vacuous (the current complex is
 zero in negative degrees), and every `0`-current on the connected set `Ω = E` is a multiple of the
@@ -39,6 +42,8 @@ says `T = c • [[Ω]]`.
 * `Orientation.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero`: a top-degree
   current with zero boundary on a connected open set is a unique constant multiple of the
   integration current.
+* `Distribution.subset_dsupport_of_comp_extDerivCLM_eq_zero`: a nonzero top-degree current
+  with zero boundary is supported at every point of the preconnected domain.
 * `Orientation.comp_extDerivCLM_eq_zero_iff`: zero boundary characterizes these multiples.
 * `Orientation.existsUnique_comp_monoCLM_eq_smul_integrationCurrent`: the local form, on connected
   open subsets of an arbitrary open set.
@@ -114,6 +119,25 @@ theorem existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero {k :
     simp
   rw [hg]
   exact map_postcompCLM_toSpanSingleton_lineDerivOp_eq_zero hT hE.le _ v g
+
+open Distribution in
+/-- A nonzero top-degree current with zero boundary on a preconnected open set in a
+finite-dimensional real normed space is supported at every point of that set. -/
+theorem _root_.Distribution.subset_dsupport_of_comp_extDerivCLM_eq_zero
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    {k : ℕ} {U : Opens V}
+    (hV : finrank ℝ V = k + 1) (hU : IsPreconnected (U : Set V))
+    {P : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hP : P ∘L extDerivCLM = 0) (hP₀ : P ≠ 0) : (U : Set V) ⊆ dsupport P := by
+  rcases (U : Set V).eq_empty_or_nonempty with h | h
+  · simp [h]
+  borelize V
+  let o := (finBasisOfFinrankEq ℝ V hV).orientation
+  obtain ⟨c, hc, -⟩ :=
+    o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hV ⟨h, hU⟩ hP
+  have hc₀ : c ≠ 0 := fun hzero ↦ hP₀ (by simpa only [hzero, zero_smul] using hc)
+  rw [hc, FunLike.coe_smul, dsupport_smul_of_ne_zero hc₀]
+  exact o.subset_dsupport_integrationCurrent (n := ⊤) hV U
 
 /-- On a connected open subset of an oriented real vector space of dimension `k + 1`, a top-degree
 current has zero boundary if and only if it is a (necessarily unique) real multiple of the oriented

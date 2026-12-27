@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
+public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 
@@ -25,6 +26,10 @@ These results specialize Jacobi orthogonality at `α = β = 0`, using
 `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`. At these parameters the Jacobi measure is
 Lebesgue measure on `(-1, 1)` and its squared norm is `2/(2n + 1)`.
 
+On `[0, 1]`, Mathlib's shifted polynomial is `Pₙ(1 - 2x)` by
+`Polynomial.shiftedLegendre_map_eq_jacobi_comp`. This change of variable reverses the
+endpoints and halves the squared norm to `1/(2n + 1)`.
+
 ## Main results
 
 * `Polynomial.integral_eval_mul_legP_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real polynomial
@@ -32,6 +37,10 @@ Lebesgue measure on `(-1, 1)` and its squared norm is `2/(2n + 1)`.
 * `TauCeti.Real.integral_legP_mul_legP_of_ne`, `TauCeti.Real.integral_legP_mul_self`: orthogonality
   and the norms `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
 * `TauCeti.Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
+* `Polynomial.integral_jacobi_zero_zero_mul_jacobi_zero_zero`: the same relation for
+  `jacobi 0 0 n` on `[-1, 1]`.
+* `Polynomial.integral_shiftedLegendre_mul_shiftedLegendre`: orthogonality on `[0, 1]` with
+  squared norms `1/(2n + 1)` for `shiftedLegendre n`.
 * `TauCeti.Complex.integral_legP_mul_legP`: the orthogonality relation for complex values,
   used in the rest of the Legendre theory.
 
@@ -93,6 +102,30 @@ theorem integral_legP_mul_self (n : ℕ) :
   simp [integral_legP_mul_legP]
 
 end TauCeti.Real
+
+namespace Polynomial
+
+/-- The Jacobi polynomials with `α = β = 0` are orthogonal on `[-1, 1]` with squared norms
+`2/(2n + 1)` (DLMF 14.17.6 at order zero). -/
+theorem integral_jacobi_zero_zero_mul_jacobi_zero_zero (m n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, (jacobi (0 : ℝ) 0 m).eval x * (jacobi (0 : ℝ) 0 n).eval x =
+      if m = n then 2 / (2 * (n : ℝ) + 1) else 0 := by
+  simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_inv_mul] using
+    TauCeti.Real.integral_legP_mul_legP m n
+
+/-- The shifted Legendre polynomials are orthogonal on `[0, 1]` with squared norms
+`1/(2n + 1)` (DLMF Table 18.3.1). -/
+theorem integral_shiftedLegendre_mul_shiftedLegendre (m n : ℕ) :
+    ∫ x in (0 : ℝ)..1, aeval x (shiftedLegendre m) * aeval x (shiftedLegendre n) =
+      if m = n then 1 / (2 * (n : ℝ) + 1) else 0 := by
+  simp only [← eval_map_algebraMap, RingHom.eq_intCast', shiftedLegendre_map_eq_jacobi_comp,
+    eval_comp, eval_sub, eval_one, eval_mul, eval_ofNat, eval_X]
+  rw [integral_comp_sub_mul
+    (fun x ↦ (jacobi (0 : ℝ) 0 m).eval x * (jacobi (0 : ℝ) 0 n).eval x) two_ne_zero 1]
+  norm_num [integral_jacobi_zero_zero_mul_jacobi_zero_zero, smul_eq_mul, mul_ite,
+    ← mul_div_assoc]
+
+end Polynomial
 
 namespace TauCeti.Complex
 

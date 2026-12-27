@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -47,25 +51,39 @@ the value is the image of the germ of `s` under Mathlib's
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_app_ΓSpecIso_inv`: for a morphism `g : X ⟶ Spec A`,
   the value at `x` of the pull-back along `g` of the function of `c : A` is the image of `c` under
   the ring homomorphism of `x ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_baseRingToGlobalSections`: on a scheme over `Spec k`,
+  the function of a constant `c : k` takes the value `c` at every section of the structure morphism.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_of_apply_closedPoint_mem`: for a local ring `R` and a
   point mapping the closed point into `U`, the value is the image of the germ.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_fromSpecStalk`: the value at the canonical point
+  `Spec 𝒪_{X, x} ⟶ X` is the germ at `x`.
 * `AlgebraicGeometry.Scheme.Hom.apply_closedPoint_mem_basicOpen_iff`: for a local ring `R`, the
   point `x` maps the closed point into the basic open of `s` exactly when it maps it into the
   domain of `s` and the value of `s` is a unit.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_eq_descResidueField_evaluation`: at a point with
   values in a field `K`, the value is the image in `K` of Mathlib's value in the residue field.
+* `AlgebraicGeometry.Scheme.eq_of_sectionValue_eq_of_denseRange`: on a reduced scheme, a regular
+  function is determined by its values at a dense family of field-valued points.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp_fromSpec` and
   `AlgebraicGeometry.Scheme.Hom.ext_of_sectionValue_eq`: the point of an affine open `U` given by
   a ring homomorphism `ρ : Γ(X, U) ⟶ R` has the values `ρ s`, and a point that factors through an
   affine open is determined by the values of the regular functions on it.
 * `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_top_of_isUnit_sectionValue`: a point at
   which the value of a regular function `s` is a unit factors through the basic open of `s`.
+* `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen`: conversely, a regular
+  function `a` pulls back to a unit on every open that a morphism maps into the basic open of `a`.
+* `AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen`: a point with values
+  in a local ring whose closed point lies in a basic open `D(f)` of an affine open `W` factors
+  through `Spec Γ(X, W)[1/f]`.
 * `AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq`: near a point of an affine open
   `U`, the values of a regular function are quotients `b / a ^ n` of values of regular functions
   on `U`.
+* `AlgebraicGeometry.IsAffineOpen.exists_algebra_residueField_primeIdealOf`: on an affine open `V`
+  around `s`, the pull-back of regular functions along `Spec κ(s) ⟶ X` factors through the residue
+  field of the prime of `Γ(X, V)` corresponding to `s`.
 -/
 
 public section
@@ -206,6 +224,16 @@ theorem sectionValue_app_ΓSpecIso_inv {A : CommRingCat.{u}} (g : X ⟶ Spec A) 
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (x ≫ g)
   rw [← sectionValue_comp, ← hφ, sectionValue_specMap, Iso.inv_hom_id_apply, Spec.preimage_map]
 
+/-- On a scheme over `Spec k`, the function of a constant `c : k` takes the value `c` at every
+`k`-valued point over `Spec k`. -/
+theorem sectionValue_baseRingToGlobalSections {k : Type u} [CommRing k] [X.Over (Spec (.of k))]
+    {x : Spec (.of k) ⟶ X} (hx : x ≫ X ↘ Spec (.of k) = 𝟙 _) (c : k) :
+    x.sectionValue (Scheme.Modules.baseRingToGlobalSections k X c) = c := by
+  rw [Scheme.Modules.baseRingToGlobalSections_apply]
+  refine (sectionValue_app_ΓSpecIso_inv x (X ↘ Spec (.of k)) c).trans ?_
+  rw [hx, Spec.preimage_id]
+  simp
+
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`
 with values in `S` is the image under `φ` of its value at `x`. -/
@@ -228,6 +256,14 @@ theorem sectionValue_of_apply_closedPoint_mem (h : x (closedPoint R) ∈ U) (s :
   rw [sectionValue_of_preimage_eq_top x (preimage_eq_top_of_closedPoint_mem x h),
     germ_stalkClosedPointTo]
   simp [Scheme.Hom.app_eq_appLE]
+
+/-- The value of a regular function on `U` at the canonical point `Spec 𝒪_{X, p} ⟶ X` of a point
+`p` of `U` is its germ at `p`. -/
+theorem sectionValue_fromSpecStalk {p : X} (hp : p ∈ U) (s : Γ(X, U)) :
+    (X.fromSpecStalk p).sectionValue s = X.presheaf.germ U p hp s := by
+  rw [sectionValue_of_apply_closedPoint_mem _ (by simpa using hp), stalkClosedPointTo_fromSpecStalk]
+  exact X.presheaf.germ_stalkSpecializes_apply _
+    (specializes_of_eq X.fromSpecStalk_closedPoint.symm) s
 
 /-- For a local ring `R`, at a point that does not map the closed point into `U`, the value of a
 regular function on `U` is `0`. -/
@@ -281,6 +317,14 @@ theorem preimage_basicOpen_eq_top_of_isUnit_sectionValue {s : Γ(X, U)}
     have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
     exact SetLike.ext fun p ↦ isEmptyElim p
 
+/-- A regular function `a` on `V` pulls back along `g : T ⟶ X` to a unit on every open `W` that `g`
+maps into the basic open of `a`. -/
+theorem isUnit_appLE_of_le_preimage_basicOpen {T : Scheme.{u}} (g : T ⟶ X) {V : X.Opens}
+    (a : Γ(X, V)) {W : T.Opens} (hWV : W ≤ g ⁻¹ᵁ V) (hW : W ≤ g ⁻¹ᵁ X.basicOpen a) :
+    IsUnit (g.appLE V W hWV a) := by
+  rw [← g.map_appLE hW (homOfLE (X.basicOpen_le a)).op, CommRingCat.comp_apply]
+  exact (RingedSpace.isUnit_res_basicOpen _ a).map (g.appLE (X.basicOpen a) W hW).hom
+
 /-! ### Points of an affine open -/
 
 section IsAffineOpen
@@ -307,6 +351,28 @@ theorem eq_specMap_comp_fromSpec (hU : IsAffineOpen U) (h : x ⁻¹ᵁ U = ⊤) 
   rw [Spec.map_comp, Category.assoc, hU.SpecMap_appLE_fromSpec x (isAffineOpen_top _) h.ge,
     IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc]
   simp
+
+/-- A point `y` of `X` with values in a local ring whose closed point lies in the basic open of a
+function `f` on an affine open `W` factors through `Spec Γ(X, W)[1/f]`. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen
+    {W : X.Opens} (hW : IsAffineOpen W) (f : Γ(X, W)) {T : CommRingCat.{u}} [IsLocalRing T]
+    (y : Spec T ⟶ X) (hy : y (closedPoint T) ∈ X.basicOpen f) :
+    ∃ θ : CommRingCat.of (Localization.Away f) ⟶ T,
+      Spec.map θ ≫ Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫
+        hW.fromSpec = y := by
+  let c := Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫ hW.fromSpec
+  have hc : c.opensRange = X.basicOpen f := by
+    rw [Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_localizationAway,
+      hW.fromSpec_image_basicOpen]
+  have h_range : Set.range y ⊆ Set.range c := by
+    have h_top := Scheme.preimage_eq_top_of_closedPoint_mem y hy
+    rintro _ ⟨p, rfl⟩
+    have hp : p ∈ y ⁻¹ᵁ X.basicOpen f := by
+      rw [h_top]
+      trivial
+    exact (SetLike.ext_iff.mp hc _).mpr hp
+  obtain ⟨θ, hθ⟩ := Scheme.Hom.exists_specMap_comp_eq_of_range_subset c y h_range
+  exact ⟨CommRingCat.ofHom θ, hθ⟩
 
 /-- Two points at which every regular function on an affine open `U` has the same value are equal,
 if one of them factors through `U`. -/
@@ -341,6 +407,55 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_sectionValue_mul_pow_eq {V 
   simpa only [sectionValue_mul, sectionValue_pow _ hy, sectionValue_res _ _ hy]
     using congrArg y.sectionValue hb'
 
+/-- For an affine open `V` containing `s`, the pull-back of regular functions on `V` along
+`Spec κ(s) ⟶ X` factors through the residue field of the prime of `Γ(X, V)` corresponding to `s`:
+`Γ(Spec κ(s), ⊤)` is an algebra over this residue field, compatibly with the pull-back. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_algebra_residueField_primeIdealOf
+    {V : X.Opens} (hV : IsAffineOpen V) {s : X} (hs : s ∈ V)
+    (hle : ⊤ ≤ X.fromSpecResidueField s ⁻¹ᵁ V) :
+    letI := ((X.fromSpecResidueField s).appLE V ⊤ hle).hom.toAlgebra
+    ∃ _ : Algebra (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField Γ(Spec (X.residueField s), ⊤),
+      IsScalarTower Γ(X, V) (hV.primeIdealOf ⟨s, hs⟩).asIdeal.ResidueField
+        Γ(Spec (X.residueField s), ⊤) := by
+  let p := hV.primeIdealOf ⟨s, hs⟩
+  let g := X.fromSpecResidueField s
+  let φ := g.appLE V ⊤ hle
+  -- The prime `p` is killed by the pull-back and its complement is inverted.
+  have h₀ : p.asIdeal ≤ RingHom.ker φ.hom := fun a ha ↦ by
+    have hs' : s ∉ X.basicOpen a := fun h ↦
+      (hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mp h ha
+    refine (basicOpen_eq_bot_iff (φ a)).mp ?_
+    rw [Scheme.basicOpen_appLE, top_inf_eq, eq_bot_iff]
+    intro z hz
+    rw [Scheme.Hom.mem_preimage, Scheme.fromSpecResidueField_apply] at hz
+    exact (hs' hz).elim
+  have h₁ : p.asIdeal.primeCompl ≤ (IsUnit.submonoid _).comap φ.hom := fun a ha ↦
+    isUnit_appLE_of_le_preimage_basicOpen g a hle (Scheme.fromSpecResidueField_preimage_eq_top s
+      ((hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha)).ge
+  let := φ.hom.toAlgebra
+  let := (Ideal.ResidueField.lift p.asIdeal φ.hom h₀ h₁).toAlgebra
+  exact ⟨this, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ h₀ h₁ r).symm⟩
+
 end IsAffineOpen
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+/-- On a reduced scheme, two regular functions on an open subset with the same values at a family
+of points with values in fields `K i` are equal, if the images of these points are dense. The
+fields may vary with the point, as for the closed points of `Spec ℤ`. -/
+theorem eq_of_sectionValue_eq_of_denseRange {X : Scheme.{u}} [IsReduced X] {U : X.Opens}
+    {ι : Type*} {K : ι → Type u} [∀ i, Field (K i)] {x : ∀ i, Spec (.of (K i)) ⟶ X}
+    (hx : DenseRange fun i ↦ x i default) {s t : Γ(X, U)}
+    (hst : ∀ i, (x i).sectionValue s = (x i).sectionValue t) : s = t := by
+  have hx' : DenseRange fun i ↦ x i (closedPoint (K i)) :=
+    (funext fun i ↦ congrArg (x i) (Subsingleton.elim _ _) :
+      (fun i ↦ x i default) = fun i ↦ x i (closedPoint (K i))) ▸ hx
+  refine sub_eq_zero.1 (X.eq_zero_of_evaluation_eq_zero_on_dense (s - t) hx' ?_)
+  rintro _ ⟨i, rfl⟩ hU
+  refine (map_eq_zero_iff _ (X.descResidueField (stalkClosedPointTo (x i))).hom.injective).1 ?_
+  exact (Hom.sectionValue_eq_descResidueField_evaluation (x i) hU (s - t)).symm.trans
+    (by rw [Hom.sectionValue_sub, hst, sub_self])
+
+end AlgebraicGeometry.Scheme

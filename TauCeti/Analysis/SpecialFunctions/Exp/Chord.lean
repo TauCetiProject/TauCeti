@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
+import TauCeti.Analysis.Convex.SupportingChord
+
 /-!
 # The chord of the real exponential
 
@@ -22,8 +24,14 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 * `Real.chord_exp_mul_le_one`: for `0 ≤ a * b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
   at most `1`.
-* `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
-  `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
+* `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_def`,
+  `Real.expChordSlope_def`, `Real.expChordIntercept_of_lt`, `Real.expChordIntercept_self`,
+  `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`, `Real.expChordSlope_self`,
+  `Real.expChordSlope_of_gt`: the intercept and slope of the piecewise affine chord of
+  `t ↦ exp (d t)` over `[c₁, c₂]` and their defining and case formulas.
+* `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
+  `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
+  lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 * `Real.exists_chord_mul_exp_add_mul_exp`: for `a < b < c` and `c₁ ≤ c₂` a positive combination of
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
 
@@ -107,47 +115,114 @@ theorem chord_exp_mul_le_one {a b : ℝ} (hab : 0 ≤ a * b) (t : ℝ) :
     convert h using 2
     ring
 
+/-- The intercept `k₀` of the piecewise affine chord `t ↦ k₀ + k₁ t` of `t ↦ exp (d * t)` over
+`[c₁, c₂]`: the secant intercept through `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for
+`c₁ < c₂`, the tangent intercept at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁`. -/
+noncomputable def expChordIntercept (d c₁ c₂ : ℝ) : ℝ :=
+  if c₂ < c₁ then 0 else if c₁ < c₂ then
+    (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
+  else exp (d * c₁) - d * exp (d * c₁) * c₁
+
+/-- Defining equation of `Real.expChordIntercept`. -/
+theorem expChordIntercept_def (d c₁ c₂ : ℝ) :
+    expChordIntercept d c₁ c₂ =
+      if c₂ < c₁ then 0 else if c₁ < c₂ then
+        (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁)
+      else exp (d * c₁) - d * exp (d * c₁) * c₁ := (rfl)
+
+/-- The slope `k₁` of the piecewise affine chord `t ↦ k₀ + k₁ t` of `t ↦ exp (d * t)` over
+`[c₁, c₂]`: the secant slope through `(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for `c₁ < c₂`,
+the tangent slope at `c₁` for `c₁ = c₂`, and `0` for `c₂ < c₁`. -/
+noncomputable def expChordSlope (d c₁ c₂ : ℝ) : ℝ :=
+  if c₂ < c₁ then 0 else if c₁ < c₂ then
+    (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
+  else d * exp (d * c₁)
+
+/-- Defining equation of `Real.expChordSlope`. -/
+theorem expChordSlope_def (d c₁ c₂ : ℝ) :
+    expChordSlope d c₁ c₂ =
+      if c₂ < c₁ then 0 else if c₁ < c₂ then
+        (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁)
+      else d * exp (d * c₁) := (rfl)
+
+/-- For `c₁ < c₂`, `Real.expChordIntercept d c₁ c₂` is the secant intercept through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
+theorem expChordIntercept_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
+    expChordIntercept d c₁ c₂ = (c₂ * exp (d * c₁) - c₁ * exp (d * c₂)) / (c₂ - c₁) := by
+  simp only [expChordIntercept_def, h.not_gt, h, ↓reduceIte]
+
+/-- At a double point `c₁ = c₂`, `Real.expChordIntercept d c c` is the tangent intercept of
+`t ↦ exp (d * t)` at `c`. -/
+@[simp]
+theorem expChordIntercept_self (d c : ℝ) :
+    expChordIntercept d c c = exp (d * c) - d * exp (d * c) * c := by
+  simp only [expChordIntercept_def, lt_irrefl, ↓reduceIte]
+
+/-- For `c₂ < c₁`, `Real.expChordIntercept d c₁ c₂` is `0`. -/
+@[simp]
+theorem expChordIntercept_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
+    expChordIntercept d c₁ c₂ = 0 := by
+  simp only [expChordIntercept_def, h, ↓reduceIte]
+
+/-- For `c₁ < c₂`, `Real.expChordSlope d c₁ c₂` is the secant slope through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))`. -/
+theorem expChordSlope_of_lt {d c₁ c₂ : ℝ} (h : c₁ < c₂) :
+    expChordSlope d c₁ c₂ = (exp (d * c₂) - exp (d * c₁)) / (c₂ - c₁) := by
+  simp only [expChordSlope_def, h.not_gt, h, ↓reduceIte]
+
+/-- At a double point `c₁ = c₂`, `Real.expChordSlope d c c` is the tangent slope of
+`t ↦ exp (d * t)` at `c`. -/
+@[simp]
+theorem expChordSlope_self (d c : ℝ) :
+    expChordSlope d c c = d * exp (d * c) := by
+  simp only [expChordSlope_def, lt_irrefl, ↓reduceIte]
+
+/-- For `c₂ < c₁`, `Real.expChordSlope d c₁ c₂` is `0`. -/
+@[simp]
+theorem expChordSlope_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
+    expChordSlope d c₁ c₂ = 0 := by
+  simp only [expChordSlope_def, h, ↓reduceIte]
+
+/-- **Explicit chord of an exponential.** For real `d`, `c₁`, `c₂`, the piecewise affine function
+`t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t` — the secant through
+`(c₁, exp (d * c₁))` and `(c₂, exp (d * c₂))` for `c₁ < c₂`, the tangent line at `c₁` for
+`c₁ = c₂`, and `0` for `c₂ < c₁` — lies above `t ↦ exp (d * t)` on `[c₁, c₂]` and below it
+outside `(c₁, c₂)`. -/
+theorem exp_mul_le_add_mul_and_add_mul_le_exp_mul (d c₁ c₂ t : ℝ) :
+    (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t →
+        expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t ≤ exp (d * t)) := by
+  rcases lt_or_ge c₂ c₁ with hc | hc
+  · simp only [expChordIntercept_of_gt hc, expChordSlope_of_gt hc, zero_mul, add_zero]
+    exact ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ (exp_pos _).le⟩
+  rcases hc.lt_or_eq with hc | rfl
+  · simp only [expChordIntercept_of_lt hc, expChordSlope_of_lt hc]
+    refine ⟨fun h₁ h₂ ↦ exp_mul_le_add_mul hc ⟨h₁, h₂⟩ d, fun h ↦ ?_⟩
+    have hconv : ConvexOn ℝ Set.univ fun s ↦ exp (d * s) :=
+      convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
+    have hsec := hconv.add_secant_mul_sub_le (Set.mem_univ c₁) (Set.mem_univ c₂) (Set.mem_univ t)
+      hc.ne' (fun ht ↦ (ht.trans hc).le) (fun ht ↦ h.resolve_left ht.not_ge)
+    have hne : c₂ - c₁ ≠ 0 := sub_ne_zero.2 hc.ne'
+    refine le_trans (le_of_eq ?_) hsec
+    field_simp [hne]
+    ring
+  · simp only [expChordIntercept_self, expChordSlope_self]
+    refine ⟨fun h₁ h₂ ↦ ?_, fun _ ↦ ?_⟩
+    · obtain rfl := le_antisymm h₂ h₁
+      linarith
+    · calc exp (d * c₁) - d * exp (d * c₁) * c₁ + d * exp (d * c₁) * t
+          = exp (d * c₁) * (d * (t - c₁) + 1) := by ring
+        _ ≤ exp (d * c₁) * exp (d * (t - c₁)) := by gcongr; exact add_one_le_exp _
+        _ = exp (d * t) := by rw [← exp_add]; ring_nf
+
 /-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
 lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the
 two endpoints when `c₁ < c₂`, the tangent line at `c₁` when `c₁ = c₂`, and the zero function when
 `c₂ < c₁`. -/
 theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
     ∃ k₀ k₁ : ℝ, ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
-      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) := by
-  rcases lt_or_ge c₂ c₁ with hc | hc
-  · exact ⟨0, 0, fun t ↦ ⟨fun h₁ h₂ ↦ absurd (h₁.trans h₂) hc.not_ge, fun _ ↦ by
-      simpa using (exp_pos _).le⟩⟩
-  rcases hc.lt_or_eq with hc | rfl
-  · set G : ℝ → ℝ := fun t ↦ exp (d * t)
-    have hconv : ConvexOn ℝ Set.univ G := convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ d)
-    -- The three-point form of convexity, with non-strict inequalities.
-    have h3 {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z) (hxz : x < z) :
-        (z - x) * G y ≤ (z - y) * G x + (y - x) * G z := by
-      rcases hxy.lt_or_eq with hxy | rfl
-      · rcases hyz.lt_or_eq with hyz | rfl
-        · exact hconv.secant_mono_aux1 (Set.mem_univ x) (Set.mem_univ z) hxy hyz
-        · nlinarith
-      · nlinarith
-    have hpos : 0 < c₂ - c₁ := by linarith
-    -- On `[c₁, c₂]` this is the chord inequality `exp_mul_le_add_mul`.
-    refine ⟨(c₂ * G c₁ - c₁ * G c₂) / (c₂ - c₁), (G c₂ - G c₁) / (c₂ - c₁),
-      fun t ↦ ⟨fun h₁ h₂ ↦ exp_mul_le_add_mul hc ⟨h₁, h₂⟩ d, fun h ↦ ?_⟩⟩
-    have key : ((c₂ * G c₁ - c₁ * G c₂) / (c₂ - c₁) + (G c₂ - G c₁) / (c₂ - c₁) * t) *
-        (c₂ - c₁) = (c₂ - t) * G c₁ + (t - c₁) * G c₂ := by
-      field_simp
-      ring
-    rw [← mul_le_mul_iff_of_pos_right hpos, key]
-    rcases h with h | h
-    · nlinarith [h3 h hc.le (h.trans_lt hc)]
-    · nlinarith [h3 hc.le h (hc.trans_le h)]
-  · refine ⟨exp (d * c₁) - d * exp (d * c₁) * c₁, d * exp (d * c₁), fun t ↦ ⟨fun h₁ h₂ ↦ ?_, ?_⟩⟩
-    · obtain rfl := le_antisymm h₂ h₁
-      linarith
-    · intro _
-      calc exp (d * c₁) - d * exp (d * c₁) * c₁ + d * exp (d * c₁) * t
-          = exp (d * c₁) * (d * (t - c₁) + 1) := by ring
-        _ ≤ exp (d * c₁) * exp (d * (t - c₁)) := by gcongr; exact add_one_le_exp _
-        _ = exp (d * t) := by rw [← exp_add]; ring_nf
+      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)) :=
+  ⟨_, _, exp_mul_le_add_mul_and_add_mul_le_exp_mul d c₁ c₂⟩
 
 /-- The two-exponential chord for `x < 0 < y` over `[c₁, c₂]` with `c₁ < c₂`: the convex
 combination `A exp (x t) + B exp (y t)` through `(c₁, 1)` and `(c₂, 1)`. -/
@@ -180,29 +255,12 @@ private lemma exists_chord_mul_exp_add_mul_exp_of_lt {x y : ℝ} (hx : x < 0) (h
   have hconvy : ConvexOn ℝ Set.univ fun t ↦ exp (y * t) :=
     convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ y)
   have hconv : ConvexOn ℝ Set.univ G := (hconvx.smul hA.le).add (hconvy.smul hB.le)
-  -- The three-point form of convexity, with non-strict inequalities.
-  have h3 {u v w : ℝ} (huv : u ≤ v) (hvw : v ≤ w) (huw : u < w) :
-      (w - u) * G v ≤ (w - v) * G u + (v - u) * G w := by
-    rcases huv.lt_or_eq with huv | rfl
-    · rcases hvw.lt_or_eq with hvw | rfl
-      · exact hconv.secant_mono_aux1 (Set.mem_univ u) (Set.mem_univ w) huv hvw
-      · nlinarith
-    · nlinarith
-  -- Three-point convexity with `G = 1` at `c₁` and `c₂`, divided by `c₂ - c₁ > 0`.
-  have hc' : 0 < c₂ - c₁ := sub_pos.2 hc
   have hin (t : ℝ) (h₁ : c₁ ≤ t) (h₂ : t ≤ c₂) : G t ≤ 1 := by
-    have := h3 h₁ h₂ hc
-    rw [hG.1, hG.2] at this
-    exact le_of_mul_le_mul_left (by linarith) hc'
+    simpa [hG.1, hG.2] using hconv.le_on_segment (Set.mem_univ c₁) (Set.mem_univ c₂)
+      ((segment_eq_Icc hc.le).symm ▸ ⟨h₁, h₂⟩)
   have hout (t : ℝ) (h : t ≤ c₁ ∨ c₂ ≤ t) : 1 ≤ G t := by
-    refine le_of_mul_le_mul_left ?_ hc'
-    rcases h with h | h
-    · have := h3 h hc.le (h.trans_lt hc)
-      rw [hG.1, hG.2] at this
-      linarith
-    · have := h3 hc.le h (hc.trans_le h)
-      rw [hG.1, hG.2] at this
-      linarith
+    simpa [hG.1, hG.2] using hconv.add_secant_mul_sub_le (Set.mem_univ c₁) (Set.mem_univ c₂)
+      (Set.mem_univ t) hc.ne' (fun ht ↦ (ht.trans hc).le) (fun ht ↦ h.resolve_left ht.not_ge)
   exact ⟨_, _, hA, hB, fun t ↦ ⟨hin t, hout t⟩⟩
 
 /-- The two-exponential chord for `x < 0 < y` at a double point `c`: the combination

@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 public import TauCeti.RingTheory.Idempotents.Semiperfect
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
+import TauCeti.CategoryTheory.Idempotents.OrthogonalFamily
 
 /-!
 # Krull-Schmidt categories and semiperfect endomorphism rings
@@ -69,31 +70,11 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_iso_biproduct_of_isLocalRing
     {f : Fin n → End X} (hf : CompleteOrthogonalIdempotents f)
     (hloc : ∀ i, IsLocalRing (hf.idem i).Corner) :
     ∃ P : Fin n → C, (∀ i, IsLocalRing (End (P i))) ∧ Nonempty (X ≅ ⨁ P) := by
-  classical
-  choose P ι π hιπ hπι using fun i ↦
-    IsIdempotentComplete.idempotents_split X (f i).asHom (congrArg End.asHom (hf.idem i).eq)
-  refine ⟨P, fun i ↦ ?_, ⟨?_⟩⟩
-  · have := hloc i
-    exact ((hf.idem i).endRingEquivCorner (ι i) (π i) (hιπ i) (hπι i)).symm.isLocalRing
-  -- `ι a ≫ π b = ι a ≫ (fₐ ≫ f_b) ≫ π b = 0` for `a ≠ b`.
-  have key (a b : Fin n) (hab : a ≠ b) : ι a ≫ π b = 0 := by
-    have h0 : (π a ≫ ι a) ≫ (π b ≫ ι b) = 0 := by
-      rw [hπι, hπι]
-      simpa using congrArg End.asHom (hf.ortho hab.symm)
-    have : ι a ≫ π b = ι a ≫ ((π a ≫ ι a) ≫ (π b ≫ ι b)) ≫ π b := by
-      simp [reassoc_of% (hιπ a), hιπ b]
-    rw [this, h0, zero_comp, comp_zero]
-  -- `X ≅ ⨁ Pᵢ`, with components `π i` and `ι i`.
-  refine ⟨biproduct.lift π, biproduct.desc ι, ?_, ?_⟩
-  · have := congrArg End.asHom hf.complete
-    simpa [biproduct.lift_desc, End.sum_asHom, hπι] using this
-  · ext j k
-    simp only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π, Category.id_comp,
-      biproduct.ι_π]
-    split_ifs with h
-    · subst h
-      simp [hιπ]
-    · exact key _ _ h
+  refine ⟨fun i ↦ (hf.idem i).image, fun i ↦ ?_,
+    ⟨biproduct.uniqueUpToIso _ hf.imageBiconeIsBilimit⟩⟩
+  have := hloc i
+  exact ((hf.idem i).endRingEquivCorner _ _ (hf.idem i).imageι_comp_imageπ
+    (hf.idem i).imageπ_comp_imageι).symm.isLocalRing
 
 /-- In an idempotent-complete preadditive category with finite biproducts, an object whose
 endomorphism ring is semiperfect is a finite biproduct of objects with local endomorphism rings. -/

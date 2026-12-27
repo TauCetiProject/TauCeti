@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # Base change of the coordinate ring of a finite constant group
@@ -42,6 +43,8 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
   `K ⊗[k] (G → k) ≃ (G → K)`.
 * `TauCeti.ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul`: it sends `a ⊗ f`
   to the function `g ↦ a * f g`.
+* `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta`: it sends indicator
+  functions to indicator functions.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`: the same equivalence as an
   isomorphism of commutative Hopf algebras over `K`.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality`: it is natural in
@@ -190,6 +193,18 @@ theorem functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul (a : K) (f : coordi
       a * algebraMap k K (functionAlgEquiv k G f g) := by
   rw [baseChangeCoordinateBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
   exact functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul k K G a f g
+
+/-- `baseChangeCoordinateBialgEquiv` sends `1 ⊗ δ_g` to `δ_g`, for `δ_g` the indicator function of
+`g`. -/
+@[simp]
+theorem baseChangeCoordinateBialgEquiv_one_tmul_delta (g : G) :
+    baseChangeCoordinateBialgEquiv k K G (1 ⊗ₜ[k] delta k G g) = delta K G g := by
+  classical
+  apply (functionAlgEquiv K G).injective
+  funext h
+  rw [functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul, functionAlgEquiv_delta,
+    functionAlgEquiv_delta, one_mul]
+  exact congrFun (Pi.single_one_eq_algebraMap_comp k (A := K) g).symm h
 
 end BialgEquiv
 

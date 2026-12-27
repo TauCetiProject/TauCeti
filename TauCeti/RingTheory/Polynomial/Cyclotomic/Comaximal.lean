@@ -15,6 +15,9 @@ import Mathlib.RingTheory.Ideal.Maximal
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -41,6 +44,8 @@ So `Φ_m` and `Φ_n` are coprime in `R[X]` exactly when the adjacency index is a
 (`TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`), for orders that are not both zero.
 As the adjacency index of distinct orders divides their product, this is the case for distinct
 orders that are units of `R` (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
+For all orders, the ideal `(Φ_m, Φ_n)` contains the adjacency index
+(`TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic`).
 These ideal computations are what relate adjacency of orders to the comparison of the
 cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
@@ -62,12 +67,23 @@ in its class exactly when its cyclotomic polynomial is coprime to those of all o
 `ℤ` the orders `1` and `2` lie in one class, as `Φ_1 = q - 1` and `Φ_2 = q + 1` are not coprime,
 while `{1}` and `{6}` are the two classes of `{1, 6}`.
 
+Over a nonzero ring, positive orders `m`, `n` that are adjacent (`TauCeti.CycloAdjacent R m n`) have
+non-coprime `Φ_m` and `Φ_n`: `R` is separated at their adjacency index, which is thus not a unit.
+The converse holds if `R` is `p`-adically separated for every prime `p` that is not a unit of `R`,
+for instance if `R` is a Noetherian domain, by Krull's intersection theorem. Then the comaximal
+classes of `S` are the adjacency components: two orders are in the same class exactly when they are
+joined by a chain of adjacent orders inside `S`, and every class is connected. This can fail for
+other rings, even Noetherian ones: over `ℤ × ℚ` the orders `1` and `2` are not adjacent, but `Φ_1`
+and `Φ_2` are not coprime.
+
 ## Main results
 
 * `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_not_dvd`,
   `TauCeti.C_dvd_cyclotomic_mul_prime_pow_sub_pow_of_dvd`: the congruence
   `Φ_{n p ^ e} ≡ Φ_n ^ d (mod p)`, with some `d ≠ 0` in either case
   (`TauCeti.exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow`).
+* `TauCeti.exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow`: modulo an ideal containing `p`,
+  each `Φ_{n p ^ k}` divides a power of `Φ_n`.
 * `TauCeti.C_eval_one_cyclotomic_mem_span_cyclotomic_mul`: `Φ_m(1) ∈ (Φ_n, Φ_{n m})`; in
   particular `p ∈ (Φ_n, Φ_{n p ^ e})`.
 * `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
@@ -89,6 +105,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   when the adjacency index is a unit.
 * `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
   prime that is a unit of `R` have coprime cyclotomic polynomials.
+* `TauCeti.isCoprime_cyclotomic_mul_prime_pow_of_ne`: orders whose prime-to-`p` parts are distinct
+  units of `R` have coprime cyclotomic polynomials.
 * `TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`: distinct orders that are units of `R`
   have coprime cyclotomic polynomials.
 * `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
@@ -101,6 +119,19 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
 * `TauCeti.cycloComaximalClass_eq_singleton_iff`, `TauCeti.cycloComaximalClass_eq_singleton_zero`:
   an order is alone in its class exactly when its cyclotomic polynomial is coprime to those of the
   other orders, as `0` is.
+* `TauCeti.CycloAdjacent.not_isCoprime_cyclotomic`,
+  `TauCeti.cycloAdjacent_iff_not_isCoprime_cyclotomic`: over a nonzero ring, adjacent orders that
+  are not both zero have non-coprime cyclotomic polynomials, and conversely if `R` is separated at
+  every prime that is not a unit.
+* `TauCeti.cycloComaximalSetoid_iff_reflTransGen`,
+  `TauCeti.cycloComaximalSetoid_iff_reflTransGen_of_isNoetherianRing`,
+  `TauCeti.cycloComaximalClass_mk_eq_setOf_reflTransGen`: for such `R`, the comaximal classes are
+  the adjacency components.
+* `TauCeti.isCycloAdjConnected_cycloComaximalClass`,
+  `TauCeti.IsCycloAdjConnected.subset_cycloComaximalClass`,
+  `TauCeti.isCycloAdjConnected_iff_cycloComaximalSetoid_eq_top`: for such `R`, the classes are
+  connected, every connected subset lies in one class, and a nonempty set is connected exactly when
+  it is one class.
 
 ## References
 
@@ -178,6 +209,18 @@ theorem cyclotomic_mul_prime_pow_mem_span (n : ℕ) {p : ℕ} (hp : p.Prime) (e 
   exact Ideal.add_mem _ (Ideal.mem_of_dvd _ hdvd (Ideal.subset_span (by simp)))
     (Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) d (Nat.pos_of_ne_zero hd))
 
+/-- If the prime `p` lies in the ideal `J`, then modulo `J` every `Φ_m` with `m` in the `p`-chain
+`{n p ^ k | k ≥ 0}` divides a power of `Φ_n`. -/
+theorem exists_cyclotomic_dvd_pow_of_mem_range_mul_prime_pow {J : Ideal R} (n : ℕ) {p : ℕ}
+    (hp : p.Prime) (hpJ : (p : R) ∈ J) :
+    ∀ m ∈ Set.range fun k ↦ n * p ^ k,
+      ∃ d, cyclotomic m (R ⧸ J) ∣ cyclotomic n (R ⧸ J) ^ d := by
+  rintro _ ⟨k, rfl⟩
+  obtain ⟨d, -, hd⟩ := exists_C_dvd_cyclotomic_mul_prime_pow_sub_pow (R := R ⧸ J) n hp k
+  have hp0 : (p : R ⧸ J) = 0 := by simpa using Ideal.Quotient.eq_zero_iff_mem.2 hpJ
+  rw [hp0, C_0, zero_dvd_iff, sub_eq_zero] at hd
+  exact ⟨d, hd.dvd⟩
+
 /-- If `m` does not divide `n`, then modulo `Φ_n` the cyclotomic polynomial `Φ_m` is a multiple of
 the adjacency index of `n` and `m`. -/
 theorem natCast_cycloAdjIndex_dvd_mk_cyclotomic {m n : ℕ} (h : ¬m ∣ n) :
@@ -239,7 +282,8 @@ theorem exists_cyclotomic_pow_dvd_cyclotomic_of_charP {p : ℕ} [hp : Fact p.Pri
   -- `Φ_n ^ k ∣ Φ_n ^ (p ^ e) ∣ Φ_m`.
   obtain ⟨m, ⟨hmT, hm⟩, hkm⟩ := hadj.exists_gt (n * p ^ k)
   have hnm : n < m := (Nat.le_mul_of_pos_right n (pow_pos hp.out.pos k)).trans_lt hkm
-  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP hp.out hnm.ne).1 hm
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.out.ne_one
+  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP (R := R) hp.out hnm.ne).1 hm
   · exact (hnm.not_ge (h ▸ Nat.le_mul_of_pos_right m (pow_pos hp.out.pos a))).elim
   have hka : k < a :=
     (pow_lt_pow_iff_right₀ hp.out.one_lt).1 (Nat.lt_of_mul_lt_mul_left hkm)
@@ -341,6 +385,20 @@ theorem isCoprime_cyclotomic_of_cycloAdjIndex_eq_one {m n : ℕ} (h : cycloAdjIn
     have := congr_arg (eval (Ideal.Quotient.mk M X)) huv
     simp [hxm.eq_zero, hxn.eq_zero] at this
 
+/-- For all orders `m`, `n`, the ideal `(Φ_m, Φ_n)` contains the adjacency index. -/
+theorem natCast_cycloAdjIndex_mem_span_cyclotomic (m n : ℕ) :
+    (cycloAdjIndex m n : R[X]) ∈ Ideal.span {cyclotomic m R, cyclotomic n R} := by
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h | h | hp
+  · simp [h]
+  · rw [h, Nat.cast_one]
+    exact Ideal.mem_span_pair.2 (isCoprime_cyclotomic_of_cycloAdjIndex_eq_one h)
+  · generalize h : cycloAdjIndex m n = p at hp ⊢
+    obtain ⟨-, a, ha, rfl | rfl⟩ := (cycloAdjIndex_eq_iff_of_prime hp).1 h
+    · rw [Set.pair_comm, span_cyclotomic_mul_prime_pow_eq n hp ha.ne']
+      exact Ideal.subset_span (by simp)
+    · rw [span_cyclotomic_mul_prime_pow_eq m hp ha.ne']
+      exact Ideal.subset_span (by simp)
+
 /-- For `n ≠ 0`, a prime `p` and `e ≠ 0`, the polynomials `Φ_n` and `Φ_{n p ^ e}` are coprime
 exactly when `p` is a unit of `R`. -/
 theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp : p.Prime)
@@ -351,8 +409,7 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   · intro h
     set I := Ideal.span {(p : R)}
     have hC : (p : (R ⧸ I)[X]) = 0 := by
-      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.mk_singleton_self,
-        C_0]
+      rw [← C_eq_natCast, Ideal.Quotient.natCast_singleton_self, C_0]
     -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
     have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
       simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using
@@ -393,6 +450,28 @@ theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p :
   · rw [h1, Nat.cast_one]
     exact isUnit_one
   · rwa [← eq_cycloAdjIndex_of_factorization_ne h1 h]
+
+/-- Let `p` be a prime and let `m ≠ n` be units of `R` that are not divisible by `p`. The cyclotomic
+polynomials of `m p ^ i` and `n p ^ j` are coprime, also if `p` is not a unit of `R`. -/
+theorem isCoprime_cyclotomic_mul_prime_pow_of_ne {m n p : ℕ} (hp : p.Prime)
+    (hmR : IsUnit (m : R)) (hnR : IsUnit (n : R)) (hm : ¬p ∣ m) (hn : ¬p ∣ n) (hmn : m ≠ n)
+    (i j : ℕ) : IsCoprime (cyclotomic (m * p ^ i) R) (cyclotomic (n * p ^ j) R) := by
+  have hm0 : m ≠ 0 := by rintro rfl; exact hm (dvd_zero p)
+  have hn0 : n ≠ 0 := by rintro rfl; exact hn (dvd_zero p)
+  -- The multiplicities of `m` and `n` differ at a number `q ≠ p`, which divides `m` or `n`.
+  obtain ⟨q, hq⟩ : ∃ q, m.factorization q ≠ n.factorization q := by
+    by_contra! h
+    exact hmn (Nat.eq_of_factorization_eq hm0 hn0 h)
+  have hqp : q ≠ p := by
+    rintro rfl
+    rw [Nat.factorization_eq_zero_of_not_dvd hm, Nat.factorization_eq_zero_of_not_dvd hn] at hq
+    exact hq rfl
+  have hqR : IsUnit (q : R) := by
+    rcases hq.ne_or_ne 0 with h | h
+    · exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_of_factorization_pos h)) hmR
+    · exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_of_factorization_pos h)) hnR
+  refine isCoprime_cyclotomic_of_factorization_ne hqR ?_
+  simpa [Nat.factorization_mul, hm0, hn0, hp.ne_zero, hp.factorization, hqp.symm] using hq
 
 /-- Distinct orders that are units of `R` have coprime cyclotomic polynomials: their adjacency
 index divides their product, which is a unit. -/
@@ -518,6 +597,136 @@ theorem cycloComaximalClass_eq_singleton_zero {c : Quotient (cycloComaximalSetoi
   (cycloComaximalClass_eq_singleton_iff h0).2 fun _ _ _ ↦ by
     rw [cyclotomic_zero]
     exact isCoprime_one_right
+
+/-! ### Comaximal components and adjacency -/
+
+/-- Over a nonzero ring, adjacent orders that are not both zero have non-coprime cyclotomic
+polynomials. -/
+theorem CycloAdjacent.not_isCoprime_cyclotomic [Nontrivial R] {m n : ℕ} (h : CycloAdjacent R m n)
+    (h0 : m ≠ 0 ∨ n ≠ 0) : ¬IsCoprime (cyclotomic m R) (cyclotomic n R) := by
+  rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex h0]
+  exact (cycloAdjacent_iff_isHausdorff.1 h).not_isUnit_of_span_singleton
+
+/-- If `R` is `p`-adically separated for every prime `p` that is not a unit of `R` and at which `m`
+and `n` have different multiplicities, for instance if `R` is a Noetherian domain, and if `Φ_m` and
+`Φ_n` are not coprime, then the orders `m` and `n` are adjacent. -/
+theorem cycloAdjacent_of_not_isCoprime_cyclotomic {m n : ℕ}
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → m.factorization p ≠ n.factorization p →
+      IsHausdorff (Ideal.span {(p : R)}) R)
+    (h : ¬IsCoprime (cyclotomic m R) (cyclotomic n R)) : CycloAdjacent R m n := by
+  rcases eq_or_ne m n with rfl | hmn
+  · exact cycloAdjacent_refl m
+  rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (hmn.ne_or_ne 0)] at h
+  rw [cycloAdjacent_iff_isHausdorff (R := R)]
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h0 | h1 | hp
+  · exact absurd (cycloAdjIndex_eq_zero_iff.1 h0) hmn
+  · simp [h1] at h
+  · exact hR _ hp h (factorization_ne_of_cycloAdjIndex_eq_prime hp rfl)
+
+/-- Let `m` and `n` be orders that are not both zero, and let `R` be a nonzero ring that is
+`p`-adically separated for every prime `p` that is not a unit of `R` and at which `m` and `n` have
+different multiplicities, for instance a Noetherian domain. Then `m` and `n` are adjacent exactly
+when their cyclotomic polynomials are not coprime. -/
+theorem cycloAdjacent_iff_not_isCoprime_cyclotomic [Nontrivial R] {m n : ℕ}
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → m.factorization p ≠ n.factorization p →
+      IsHausdorff (Ideal.span {(p : R)}) R)
+    (h0 : m ≠ 0 ∨ n ≠ 0) :
+    CycloAdjacent R m n ↔ ¬IsCoprime (cyclotomic m R) (cyclotomic n R) :=
+  ⟨fun h ↦ h.not_isCoprime_cyclotomic h0, cycloAdjacent_of_not_isCoprime_cyclotomic hR⟩
+
+/-- Over a nonzero ring, orders of `S` joined by a chain of adjacent orders inside `S` are related
+by the comaximal component relation. -/
+theorem cycloComaximalSetoid_of_reflTransGen [Nontrivial R] {m n : S}
+    (h : Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) (m : ℕ) n) :
+    cycloComaximalSetoid R S m n := by
+  have h' := Relation.reflTransGen_le_eqvGen _ _ _ (Relation.reflTransGen_subtype_iff.2 h)
+  refine Setoid.eqvGen_le (s := cycloComaximalSetoid R S) (fun a b hab ↦ ?_) h'
+  by_cases h0 : (a : ℕ) ≠ 0 ∨ (b : ℕ) ≠ 0
+  · exact cycloComaximalSetoid_apply.2 (.rel _ _ (hab.not_isCoprime_cyclotomic h0))
+  · rw [not_or, not_ne_iff, not_ne_iff] at h0
+    rw [Subtype.ext (h0.1.trans h0.2.symm)]
+
+/-- If orders of `S` with non-coprime cyclotomic polynomials are adjacent, then orders of `S`
+related by the comaximal component relation are joined by a chain of adjacent orders inside `S`. -/
+theorem reflTransGen_of_cycloComaximalSetoid
+    (hS : ∀ m ∈ S, ∀ n ∈ S, ¬IsCoprime (cyclotomic m R) (cyclotomic n R) → CycloAdjacent R m n)
+    {m n : S} (h : cycloComaximalSetoid R S m n) :
+    Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) (m : ℕ) n := by
+  have : Std.Symm fun a b : S ↦ CycloAdjacent R (a : ℕ) b := ⟨fun _ _ ↦ CycloAdjacent.symm⟩
+  rw [← Relation.reflTransGen_subtype_iff, ← Relation.eqvGen_eq_reflTransGen]
+  exact (cycloComaximalSetoid_apply.1 h).mono fun (a b : S) ↦ hS a a.prop b b.prop
+
+/-- **Comaximal components are adjacency components.** If a nonzero ring `R` is `p`-adically
+separated for every prime `p` that is not a unit of `R`, for instance if `R` is a Noetherian domain,
+then the comaximal component relation on `S` relates two orders exactly when they are joined by a
+chain of adjacent orders inside `S`. -/
+theorem cycloComaximalSetoid_iff_reflTransGen [Nontrivial R]
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R) {m n : S} :
+    cycloComaximalSetoid R S m n ↔
+      Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) (m : ℕ) n :=
+  ⟨reflTransGen_of_cycloComaximalSetoid
+    fun _ _ _ _ ↦ cycloAdjacent_of_not_isCoprime_cyclotomic fun p hp hu _ ↦ hR p hp hu,
+    cycloComaximalSetoid_of_reflTransGen⟩
+
+/-- Over a Noetherian domain, the comaximal component relation on `S` relates two orders exactly
+when they are joined by a chain of adjacent orders inside `S`. -/
+theorem cycloComaximalSetoid_iff_reflTransGen_of_isNoetherianRing [IsDomain R] [IsNoetherianRing R]
+    {m n : S} :
+    cycloComaximalSetoid R S m n ↔
+      Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) (m : ℕ) n :=
+  cycloComaximalSetoid_iff_reflTransGen fun _ _ ↦ isHausdorff_span_singleton_iff_not_isUnit.2
+
+/-- If a nonzero ring `R` is `p`-adically separated for every prime `p` that is not a unit of `R`,
+then the comaximal class of an order `m` of `S` consists of the orders joined to `m` by a chain of
+adjacent orders inside `S`. -/
+theorem cycloComaximalClass_mk_eq_setOf_reflTransGen [Nontrivial R]
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R) {m : ℕ}
+    (hm : m ∈ S) :
+    cycloComaximalClass R S (Quotient.mk _ ⟨m, hm⟩) =
+      {n | Relation.ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n} := by
+  ext n
+  refine ⟨fun hn ↦ ?_, fun hn ↦ ?_⟩
+  · obtain ⟨hnS, h⟩ := mem_cycloComaximalClass.1 hn
+    exact (cycloComaximalSetoid_iff_reflTransGen hR).1 (Quotient.exact h.symm)
+  · exact mem_cycloComaximalClass.2 ⟨Relation.ReflTransGen.mem_of_mem hn hm,
+      Quotient.sound ((cycloComaximalSetoid R S).symm
+        ((cycloComaximalSetoid_iff_reflTransGen hR).2 hn))⟩
+
+/-- If `R` is `p`-adically separated for every prime `p` that is not a unit of `R`, for instance if
+`R` is a Noetherian domain, then every comaximal class is a connected set of orders. -/
+theorem isCycloAdjConnected_cycloComaximalClass
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R)
+    (c : Quotient (cycloComaximalSetoid R S)) :
+    IsCycloAdjConnected R (cycloComaximalClass R S c) := by
+  obtain ⟨⟨m, hm⟩, rfl⟩ := Quotient.exists_rep c
+  rcases subsingleton_or_nontrivial R with h | h
+  · -- Over the zero ring all polynomials are coprime, and the class is `{m}`.
+    rw [(cycloComaximalClass_eq_singleton_iff (mem_cycloComaximalClass_mk hm)).2
+      fun _ _ _ ↦ ⟨0, 0, Subsingleton.elim _ _⟩]
+    exact Relation.isChainConnectedOn_singleton m
+  · rw [cycloComaximalClass_mk_eq_setOf_reflTransGen hR hm]
+    exact Relation.isChainConnectedOn_setOf_reflTransGen S m
+
+/-- Over a nonzero ring, a connected set of orders `T ⊆ S` lies in every comaximal class of `S` that
+it meets. -/
+theorem IsCycloAdjConnected.subset_cycloComaximalClass [Nontrivial R] {T : Set ℕ}
+    (hT : IsCycloAdjConnected R T) (hTS : T ⊆ S) {c : Quotient (cycloComaximalSetoid R S)}
+    (hc : (T ∩ cycloComaximalClass R S c).Nonempty) : T ⊆ cycloComaximalClass R S c := by
+  obtain ⟨m, hmT, hm⟩ := hc
+  obtain ⟨hmS, rfl⟩ := mem_cycloComaximalClass.1 hm
+  refine fun n hn ↦ mem_cycloComaximalClass.2 ⟨hTS hn, Quotient.sound ?_⟩
+  exact cycloComaximalSetoid_of_reflTransGen <| Relation.ReflTransGen.mono
+    (fun _ _ h ↦ ⟨hTS h.1, hTS h.2.1, h.2.2⟩) _ _ (hT.reflTransGen hn hmT)
+
+/-- If a nonzero ring `R` is `p`-adically separated for every prime `p` that is not a unit of `R`,
+then a nonempty set of orders `S` is connected exactly when it is a single comaximal class. -/
+theorem isCycloAdjConnected_iff_cycloComaximalSetoid_eq_top [Nontrivial R]
+    (hR : ∀ p : ℕ, p.Prime → ¬IsUnit (p : R) → IsHausdorff (Ideal.span {(p : R)}) R)
+    (hS : S.Nonempty) : IsCycloAdjConnected R S ↔ cycloComaximalSetoid R S = ⊤ := by
+  refine ⟨fun h ↦ Setoid.eq_top_iff.2 fun m n ↦
+    cycloComaximalSetoid_of_reflTransGen (h.reflTransGen m.prop n.prop), fun h ↦ ⟨hS, ?_⟩⟩
+  exact fun m hm n hn ↦ (cycloComaximalSetoid_iff_reflTransGen hR (m := ⟨m, hm⟩) (n := ⟨n, hn⟩)).1
+    (Setoid.eq_top_iff.1 h _ _)
 
 end ComaximalComponent
 

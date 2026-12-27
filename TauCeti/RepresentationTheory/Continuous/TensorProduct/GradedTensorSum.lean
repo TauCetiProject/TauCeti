@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Prod
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Core
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.HermitianDilation
@@ -50,6 +51,9 @@ operator `D_P ⊗ 1 + Γ ⊗ D_Q` by which Atiyah and Singer form the external p
   total grading `Γ ⊗ Γ`, for `Γ = 1 ⊕ -1`, commutes with `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)`.
 * `ContRepresentation.continuous_externalTensorCompletion_withLpProd_apply`: for strongly
   continuous unitary representations, `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)` is strongly continuous.
+* `ContRepresentation.evenOddIsometryCompletion_externalTensorCompletion_withLpProd_apply`: the
+  splitting into even and odd parts carries `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)` to
+  `(π₀ ⊠̂ ρ₀ ⊕ π₁ ⊠̂ ρ₁) ⊕ (π₁ ⊠̂ ρ₀ ⊕ π₀ ⊠̂ ρ₁)`.
 
 ## References
 
@@ -180,6 +184,25 @@ theorem commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion (g 
       ((π₀.withLpProd 2 π₁).externalTensorCompletion (ρ₀.withLpProd 2 ρ₁) g) :=
   commute_mapLCompletion_externalTensorCompletion (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
     (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁) g
+
+variable (π₀ : ContRepresentation 𝕜 G V₀) (π₁ : ContRepresentation 𝕜 G V₁)
+  (ρ₀ : ContRepresentation 𝕜 H W₀) (ρ₁ : ContRepresentation 𝕜 H W₁) in
+/-- **The splitting into even and odd parts is equivariant.** The splitting of
+`(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` into `((V₀ ⊗̂ W₀) ⊕ (V₁ ⊗̂ W₁)) ⊕ ((V₁ ⊗̂ W₀) ⊕ (V₀ ⊗̂ W₁))`
+(`TensorProduct.evenOddIsometryCompletion`) carries `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)` to
+`(π₀ ⊠̂ ρ₀ ⊕ π₁ ⊠̂ ρ₁) ⊕ (π₁ ⊠̂ ρ₀ ⊕ π₀ ⊠̂ ρ₁)`. -/
+theorem evenOddIsometryCompletion_externalTensorCompletion_withLpProd_apply (g : G × H)
+    (z : Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) :
+    evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁
+        ((π₀.withLpProd 2 π₁).externalTensorCompletion (ρ₀.withLpProd 2 ρ₁) g z) =
+      WithLp.toLp 2
+        (((π₀.externalTensorCompletion ρ₀).withLpProd 2 (π₁.externalTensorCompletion ρ₁)) g
+          (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁ z).fst,
+        ((π₁.externalTensorCompletion ρ₀).withLpProd 2 (π₀.externalTensorCompletion ρ₁)) g
+          (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁ z).snd) := by
+  rw [externalTensorCompletion_apply, withLpProd_apply_eq_withLpProdMap,
+    withLpProd_apply_eq_withLpProdMap, evenOddIsometryCompletion_mapLCompletion_withLpProdMap]
+  simp [ContinuousLinearMap.withLpProdMap_apply]
 
 variable {π₀ : ContRepresentation 𝕜 G V₀} {π₁ : ContRepresentation 𝕜 G V₁}
   {ρ₀ : ContRepresentation 𝕜 H W₀} {ρ₁ : ContRepresentation 𝕜 H W₁}

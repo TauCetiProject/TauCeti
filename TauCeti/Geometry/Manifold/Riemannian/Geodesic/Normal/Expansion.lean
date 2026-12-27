@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Jet
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bianchi
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -19,7 +18,7 @@ import TauCeti.LinearAlgebra.Multilinear.Polarization
 /-!
 # Uniform quadratic and cubic expansions of the exponential metric
 
-The exponential pullback metric at `p` has Taylor expansion
+At `p` the exponential pullback metric has Taylor expansion
 `⟪w, z⟫ - ⅓ ⟪R(w, v)v, z⟫ - ⅙ ⟪(∇_v R)(w, v)v, z⟫` at the origin, with quadratic remainder bounded
 by `C * ‖v‖³ * ‖w‖ * ‖z‖` and cubic remainder bounded by `C * ‖v‖⁴ * ‖w‖ * ‖z‖` on a sufficiently
 small tangent ball, using one constant for all input vectors and requiring no completeness
@@ -58,75 +57,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The dual norm on a tangent space, cached: nested operator-space synthesis otherwise exceeds
-the default instance-search limits. -/
-local instance instNormedAddCommGroupTangentSpaceDual (p : M) :
-    NormedAddCommGroup (TangentSpace I p →L[ℝ] ℝ) :=
-  inferInstance
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The dual normed-space structure on a tangent space, cached alongside its norm. -/
-local instance instNormedSpaceTangentSpaceDual (p : M) :
-    NormedSpace ℝ (TangentSpace I p →L[ℝ] ℝ) :=
-  inferInstance
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The operator norm on continuous bilinear forms on a tangent space, cached so third Fréchet
-derivatives of `riemannianExpPullbackMetric` elaborate within default instance-search limits. -/
-local instance instNormedAddCommGroupTangentSpaceBilin (p : M) :
-    NormedAddCommGroup (TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ) :=
-  inferInstance
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The normed-space structure on continuous bilinear forms on a tangent space, cached alongside
-its norm. -/
-local instance instNormedSpaceTangentSpaceBilin (p : M) :
-    NormedSpace ℝ (TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ) :=
-  inferInstance
-
-variable (I M) in
-/-- The exponential pullback metric at `p`, as a map from `T_pM` to the fixed space of continuous
-bilinear forms on `T_pM`: `v` is sent to `(w, z) ↦ ⟪d exp_p(v) w, d exp_p(v) z⟫`. -/
-def riemannianExpPullbackMetric (p : M) (v : TangentSpace I p) :
-    TangentSpace I p →L[ℝ] TangentSpace I p →L[ℝ] ℝ :=
-  let L := mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v
-  (innerSL ℝ).bilinearComp L L
-
-omit [I.Boundaryless] [T2Space M] in
-/-- Evaluating the exponential pullback metric on two vectors. -/
-@[simp]
-theorem riemannianExpPullbackMetric_apply (p : M) (v w z : TangentSpace I p) :
-    riemannianExpPullbackMetric I M p v w z =
-      inner ℝ (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w)
-        (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v z) := (rfl)
-
-/-- At the origin, the exponential pullback metric is the metric of `T_pM`. -/
-@[simp]
-theorem riemannianExpPullbackMetric_zero (p : M) :
-    riemannianExpPullbackMetric I M p 0 = innerSL ℝ := by
-  ext w z
-  simp only [riemannianExpPullbackMetric_apply, mfderiv_riemannianExp_apply_zero]
-  rw [riemannianExp_zero, innerSL_apply_apply]
-
-/-- The exponential pullback metric is smooth at the origin, as a map to the fixed space of
-continuous bilinear forms. -/
-theorem contDiffAt_riemannianExpPullbackMetric (p : M) :
-    ContDiffAt ℝ ∞ (riemannianExpPullbackMetric I M p) 0 := by
-  apply contMDiffAt_iff_contDiffAt.mp
-  apply contMDiffAt_clm_apply.mpr
-  intro w
-  apply contMDiffAt_clm_apply.mpr
-  intro z
-  rw [funext fun v ↦ riemannianExpPullbackMetric_apply p v w z]
-  exact contMDiffAt_iff_contDiffAt.mpr
-    (((contMDiffOn_riemannianExp (I := I) p).contDiffOn_inner_mfderiv (m := ∞) (by simp)
-      (isOpen_expDomain p) w z).contDiffAt
-        ((isOpen_expDomain p).mem_nhds (zero_mem_expDomain p)))
+attribute [local instance] instNormedAddCommGroupTangentSpaceDual instNormedSpaceTangentSpaceDual
+  instNormedAddCommGroupTangentSpaceBilin instNormedSpaceTangentSpaceBilin
 
 /-- The first derivative of the exponential pullback metric vanishes at the origin. -/
 @[simp]
