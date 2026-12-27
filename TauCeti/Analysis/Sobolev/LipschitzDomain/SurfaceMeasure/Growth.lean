@@ -267,35 +267,26 @@ theorem IsLipschitzDomainWith.exists_forall_lintegral_infDist_mul_rpow_le {F : T
     (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) :
     ∃ C : ℝ≥0, ∀ x : WithLp 2 (ℝ × F), ∫⁻ y, ENNReal.ofReal
       (infDist x (frontier Ω) * ‖x - y‖ ^ (-((finrank ℝ F : ℝ) + 1))) ∂boundaryMeasure Ω ≤ C := by
-  rcases (frontier Ω).eq_empty_or_nonempty with hempty | hne
-  · exact ⟨0, by simp [boundaryMeasure_def, hempty]⟩
-  have := hΩ.isLipschitzDomain.finiteDimensional_of_isCompact_frontier hc hne
-  obtain ⟨A, hA⟩ := hΩ.exists_forall_boundaryMeasure_closedBall_le hc
-  set n : ℝ := (finrank ℝ F : ℝ)
-  set B : ℝ := 2 ^ n / (1 - 2 ^ (n - (n + 1)))
-  refine ⟨A * (B * 2).toNNReal, fun x ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hΩ.exists_lintegral_compl_closedBall_rpow_neg_le hc one_pos
+  refine ⟨C * 2, fun x ↦ ?_⟩
   rcases (infDist_nonneg (x := x) (s := frontier Ω)).eq_or_lt with hδ | hδ
   · simp [← hδ]
   set δ := infDist x (frontier Ω)
   -- Every boundary point is at distance more than `δ / 2` from `x`.
-  have hσ : boundaryMeasure Ω = (boundaryMeasure Ω).restrict {y | δ / 2 < dist y x} := by
-    refine (Measure.restrict_eq_self_of_ae_mem ?_).symm
+  have hσ : (boundaryMeasure Ω).restrict (closedBall x (δ / 2))ᶜ = boundaryMeasure Ω := by
+    refine Measure.restrict_eq_self_of_ae_mem ?_
     filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     have := infDist_le_dist_of_mem (x := x) hy
-    rw [dist_comm]
+    rw [mem_compl_iff, mem_closedBall, not_le, dist_comm]
     linarith
-  have htail := setLIntegral_ofReal_dist_rpow_neg_le (μ := boundaryMeasure Ω) (y := x)
-    (R := δ / 2) (n := n) (s := n + 1) (A := A)
-    (fun r hr ↦ (measure_mono ball_subset_closedBall).trans (hA x r (by linarith)))
-    (lt_add_one n) (half_pos hδ)
-  rw [← hσ] at htail
-  simp_rw [ENNReal.ofReal_mul hδ.le, ← dist_eq_norm, dist_comm x]
+  have htail := hC x (δ / 2) (half_pos hδ)
+  rw [hσ] at htail
+  simp_rw [ENNReal.ofReal_mul hδ.le]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine (mul_le_mul_right htail _).trans_eq ?_
-  rw [mul_left_comm, ← ENNReal.ofReal_mul hδ.le, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
-  have hpow : (δ / 2) ^ (n - (n + 1)) = 2 / δ := by
-    rw [sub_add_cancel_left, Real.rpow_neg_one, inv_div]
-  have hB : δ * (B * (2 / δ)) = B * 2 := by field_simp
-  rw [hpow, hB]
+  have hδC : δ * (C * (δ / 2) ^ (-1 : ℝ)) = (C * 2 : ℝ≥0) := by
+    rw [Real.rpow_neg_one, NNReal.coe_mul, NNReal.coe_ofNat]
+    field_simp
+  rw [← ENNReal.ofReal_mul hδ.le, hδC, ENNReal.ofReal_coe_nnreal]
 
 end Set

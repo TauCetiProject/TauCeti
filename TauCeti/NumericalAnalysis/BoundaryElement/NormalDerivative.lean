@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryOperators
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # The normal derivative of the single-layer potential near the boundary
@@ -532,10 +533,9 @@ theorem tendstoUniformly_inner_gradient_singleLayerPotential_add_doubleLayerPote
       (by simp)).mono_left nhdsWithin_le_nhds
   have hsmall : ∀ᶠ t : ℝ in 𝓝[≠] 0, |t| ≤ δ :=
     nhdsWithin_le_nhds ((continuous_abs.tendsto' 0 0 abs_zero).eventually_le_const hδ)
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hlim.eventually_lt_const hε, hsmall, self_mem_nhdsWithin] with t ht htδ ht0 x
-  rw [dist_comm, Real.dist_eq]
-  exact (hC φ hφ x t ht0 htδ).trans_lt ht
+  refine tendstoUniformly_of_eventually_norm_sub_le hlim ?_
+  filter_upwards [hsmall, self_mem_nhdsWithin] with t ht ht0 x
+  exact hC φ hφ x t ht0 ht
 
 /-- **The jump relations of the two potentials are equivalent**, uniformly on a set `s`. On a `C²`
 domain with compact boundary, in the plane and in space, and for an essentially bounded density
@@ -553,9 +553,8 @@ theorem tendstoUniformlyOn_inner_gradient_singleLayerPotential_iff
           doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ
             (x + t • Ω.outerUnitNormal x))
         (fun x ↦ doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x - g x) l s := by
-  have h : TendstoUniformlyOn _ _ l s := fun u hu ↦ hl <|
-    (hΩ.tendstoUniformly_inner_gradient_singleLayerPotential_add_doubleLayerPotential hc hdim
-      hφ).tendstoUniformlyOn u hu
+  have h := ((hΩ.tendstoUniformly_inner_gradient_singleLayerPotential_add_doubleLayerPotential hc
+    hdim hφ).tendstoUniformlyOn (s := s)).filter_mono hl
   constructor <;> intro h'
   · refine ((h.sub h').congr (.of_forall fun t x _ ↦ ?_)).congr_right fun x _ ↦ ?_
     · simp
