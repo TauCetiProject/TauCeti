@@ -31,6 +31,10 @@ objects, and the embedding into the idempotent completion. No additivity is need
 
 * `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: monoidality can be
   checked after restriction along `P`.
+* `CategoryTheory.NatTrans.isMonoidal_of_app_eq` and
+  `CategoryTheory.NatTrans.isMonoidal_of_app_comp_eq`: comparisons of functors extended along
+  such functors with an identity functor or with a composite are monoidal when they are induced by
+  monoidal transformations of the original functors, as for the comparisons of derived functors.
 * `CategoryTheory.Functor.faithful_precomposeLaxMonoidal_of_retractClosure_eq_top` and
   `CategoryTheory.Functor.full_precomposeLaxMonoidal_of_retractClosure_eq_top`: restriction of lax
   monoidal functors along `P` is faithful, and it is full when `P` is full and its tensorators are
@@ -79,6 +83,51 @@ theorem CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_
       _ = ((τ.app (P.obj A) ⊗ₘ τ.app (P.obj B)) ≫ μ G _ _) ≫ G.map (r.r ⊗ₘ s.r) := by rw [h]
       _ = _ := by
         simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+
+/-- Let `Q` be a strong monoidal functor such that every object of `D` is a retract of an object
+`Q.obj X`, and suppose that `L : D ⥤ D` extends `F : A ⥤ A` along `Q`, by a monoidal natural
+transformation `h`. If `τ : L ⟶ 𝟭 D` restricts to the transformation induced by a monoidal
+`c : F ⟶ 𝟭 A`, then `τ` is monoidal. -/
+theorem CategoryTheory.NatTrans.isMonoidal_of_app_eq {A D : Type*} [Category* A] [Category* D]
+    [MonoidalCategory A] [MonoidalCategory D] {Q : A ⥤ D} [Q.Monoidal]
+    (hQ : Q.essImage.retractClosure = ⊤) {L : D ⥤ D} [L.LaxMonoidal] {F : A ⥤ A} [F.LaxMonoidal]
+    (h : Q ⋙ L ⟶ F ⋙ Q) [NatTrans.IsMonoidal h] (c : F ⟶ 𝟭 A) [NatTrans.IsMonoidal c]
+    (τ : L ⟶ 𝟭 D) (hτ : ∀ X, τ.app (Q.obj X) = h.app X ≫ Q.map (c.app X)) :
+    NatTrans.IsMonoidal τ := by
+  refine (NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hQ τ).1 ?_
+  have : whiskerLeft Q τ = h ≫ whiskerRight c Q ≫ Q.leftUnitor.hom ≫ Q.rightUnitor.inv := by
+    ext X
+    simp [hτ]
+  rw [this]
+  infer_instance
+
+/-- Suppose that the lax monoidal functors `L₁`, `L₂` and `L` extend `F₁`, `F₂` and `F` along
+`Q₁`, `Q₂` and `Q₃`, by monoidal natural transformations `h₁`, `h₂` and `h`, and that `Q₁` is strong
+monoidal and every object of `D₁` is a retract of an object `Q₁.obj X`. If `τ : L ⟶ L₁ ⋙ L₂`
+restricts to the transformation induced by a monoidal `c : F ⟶ F₁ ⋙ F₂`, then `τ` is monoidal. -/
+theorem CategoryTheory.NatTrans.isMonoidal_of_app_comp_eq {A₁ A₂ A₃ D₁ D₂ D₃ : Type*}
+    [Category* A₁] [Category* A₂] [Category* A₃] [Category* D₁] [Category* D₂] [Category* D₃]
+    [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory A₃]
+    [MonoidalCategory D₁] [MonoidalCategory D₂] [MonoidalCategory D₃]
+    {Q₁ : A₁ ⥤ D₁} {Q₂ : A₂ ⥤ D₂} {Q₃ : A₃ ⥤ D₃} [Q₁.Monoidal] [Q₂.LaxMonoidal] [Q₃.LaxMonoidal]
+    (hQ₁ : Q₁.essImage.retractClosure = ⊤)
+    {L₁ : D₁ ⥤ D₂} {L₂ : D₂ ⥤ D₃} {L : D₁ ⥤ D₃} [L₁.LaxMonoidal] [L₂.LaxMonoidal] [L.LaxMonoidal]
+    {F₁ : A₁ ⥤ A₂} {F₂ : A₂ ⥤ A₃} {F : A₁ ⥤ A₃} [F₁.LaxMonoidal] [F₂.LaxMonoidal] [F.LaxMonoidal]
+    (h₁ : Q₁ ⋙ L₁ ≅ F₁ ⋙ Q₂) [NatTrans.IsMonoidal h₁.hom]
+    (h₂ : Q₂ ⋙ L₂ ≅ F₂ ⋙ Q₃) [NatTrans.IsMonoidal h₂.hom]
+    (h : Q₁ ⋙ L ⟶ F ⋙ Q₃) [NatTrans.IsMonoidal h]
+    (c : F ⟶ F₁ ⋙ F₂) [NatTrans.IsMonoidal c] (τ : L ⟶ L₁ ⋙ L₂)
+    (hτ : ∀ X, τ.app (Q₁.obj X) ≫ L₂.map (h₁.hom.app X) ≫ h₂.hom.app (F₁.obj X) =
+      h.app X ≫ Q₃.map (c.app X)) :
+    NatTrans.IsMonoidal τ := by
+  refine (NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hQ₁ τ).1 ?_
+  have : whiskerLeft Q₁ τ = h ≫ whiskerRight c Q₃ ≫ (associator F₁ F₂ Q₃).hom ≫
+      whiskerLeft F₁ h₂.inv ≫ (associator F₁ Q₂ L₂).inv ≫ whiskerRight h₁.inv L₂ ≫
+        (associator Q₁ L₁ L₂).hom := by
+    ext X
+    simp [← reassoc_of% hτ, ← Functor.map_comp]
+  rw [this]
+  infer_instance
 
 namespace CategoryTheory.Functor
 

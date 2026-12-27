@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletedBaseChange
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletedBaseChange.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete.RestrictScalars
 import TauCeti.CategoryTheory.Equivalence.Trans
 

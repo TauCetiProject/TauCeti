@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalars.Comp
 public import TauCeti.CategoryTheory.ObjectProperty.Reflective
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 import Mathlib.RingTheory.Flat.Localization

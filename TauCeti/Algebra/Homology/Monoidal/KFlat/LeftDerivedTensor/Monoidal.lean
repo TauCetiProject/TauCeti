@@ -165,6 +165,19 @@ theorem derivedTensorIsoCurriedTensor_hom_app_app (K L : KFlat C) :
   (Localization.Monoidal.isoCurriedTensor_hom_app_app ..).trans
     congr($(derivedTensorKFlatIso_hom_app_app K L) ≫ _)
 
+/-- The isomorphism `derivedTensorIsoCurriedTensor` is natural in both variables at once: it takes
+the map of derived tensor products induced by `f` and `g` to `f ⊗ₘ g`. -/
+@[reassoc]
+theorem derivedTensorIsoCurriedTensor_hom_app_app_comp_tensorHom {X X' Y Y' : DerivedCategory C}
+    (f : X ⟶ X') (g : Y ⟶ Y') :
+    ((derivedTensorIsoCurriedTensor C).hom.app X).app Y ≫ (f ⊗ₘ g) =
+      ((derivedTensor C).map f).app Y ≫ ((derivedTensor C).obj X').map g ≫
+        ((derivedTensorIsoCurriedTensor C).hom.app X').app Y' := by
+  have h₁ := NatTrans.congr_app ((derivedTensorIsoCurriedTensor C).hom.naturality f) Y
+  have h₂ := ((derivedTensorIsoCurriedTensor C).hom.app X').naturality g
+  simp only [NatTrans.comp_app, curriedTensor_map_app, curriedTensor_obj_map] at h₁ h₂
+  rw [tensorHom_def, ← reassoc_of% h₁, h₂]
+
 /-- The isomorphism `derivedTensorIsoCurriedTensor` takes the braiding of the derived tensor product
 to the braiding of the derived category. -/
 @[reassoc]
