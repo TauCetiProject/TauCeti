@@ -261,8 +261,8 @@ theorem tendsto_limsup_ncard_exists_prime_div_pow_atTop_zero
     ((eventually_gt_atTop 1).mono fun M hM ↦ (hb M hM).1)
     ((eventually_gt_atTop 1).mono fun M hM ↦ (hb M hM).2)
 
-/-- **Common large prime divisors of two polynomial values.** If the polynomials have no
-common factor of positive degree over `ℚ`, the locus where their values share a prime divisor
+/-- **Common large prime divisors of two polynomial values.** If every common divisor of the
+polynomials over `ℚ` is a unit, the locus where their values share a prime divisor
 above `M` has the codimension-two sieve bound. -/
 theorem exists_ncard_exists_prime_dvd_eval_le_of_isRelPrime {f g : MvPolynomial ι ℤ}
     (hfg : IsRelPrime (map (Int.castRingHom ℚ) f) (map (Int.castRingHom ℚ) g))
