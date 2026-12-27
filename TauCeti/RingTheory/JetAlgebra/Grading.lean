@@ -42,6 +42,8 @@ invariant polynomial of degree `d` on a Lie algebra has jet coordinates of weigh
 
 ## Main results
 
+* `TauCeti.ArcAlgebra.mem_weightGrading_iff_exists`: the weight-`n` piece consists of the
+  evaluations at the jet coordinates of weighted homogeneous polynomials of weight `n`.
 * `TauCeti.ArcAlgebra.jetCoord_ι_mem_weightGrading`: `x⁽ᵏ⁾` has weight `k + 1` for `x ∈ M`.
 * `TauCeti.ArcAlgebra.mem_weightGrading_iff`: in the coordinates of a basis, the weight-`n` piece
   consists of the weighted homogeneous polynomials of weight `n`.
@@ -76,6 +78,15 @@ def weightGrading (n : ℕ) : Submodule R (ArcAlgebra R (SymmetricAlgebra R M)) 
     (aeval fun p : M × ℕ ↦ jetCoord R ⊤ (SymmetricAlgebra.ι R M p.1) p.2).toLinearMap
 
 variable {R M}
+
+/-- **The weight grading without a basis.** An element of the arc algebra of `S(M)` has weight `n`
+exactly when it is the evaluation, at the jet coordinates `x⁽ᵏ⁾`, of a polynomial in variables
+`X (x, k)`, `x ∈ M`, that is weighted homogeneous of weight `n` for the weights `(x, k) ↦ k + 1`. -/
+theorem mem_weightGrading_iff_exists {n : ℕ} {x : ArcAlgebra R (SymmetricAlgebra R M)} :
+    x ∈ weightGrading R M n ↔
+      ∃ P ∈ weightedHomogeneousSubmodule R (fun p : M × ℕ ↦ p.2 + 1) n,
+        aeval (fun p : M × ℕ ↦ jetCoord R ⊤ (SymmetricAlgebra.ι R M p.1) p.2) P = x :=
+  Iff.rfl
 
 /-- The jet coordinate `x⁽ᵏ⁾` of a linear function `x ∈ M` has weight `k + 1`. -/
 theorem jetCoord_ι_mem_weightGrading (x : M) (k : ℕ) :

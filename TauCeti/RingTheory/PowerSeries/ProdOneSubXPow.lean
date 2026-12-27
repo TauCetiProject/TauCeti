@@ -17,8 +17,7 @@ For a finite family of positive integers `d i`, the product `∏ i, (1 - X ^ d i
 `R⟦X⟧`, and its inverse `∏ i, (1 - X ^ d i)⁻¹` counts the solutions of `∑ i, e i * d i = n` in
 natural numbers: its `n`-th coefficient is the number of `e : ι →₀ ℕ` of weight `n` for the
 weights `d` (`Finsupp.weight d e = n`). This is the Hilbert series of a polynomial algebra whose
-generators have the degrees `d i`. The same holds for infinitely many positive weights, finitely
-many of them below each bound, with the infinite product taken in the coefficientwise topology.
+generators have the degrees `d i`.
 
 Conversely, the product `∏ i, (1 - X ^ d i)` determines the multiset of the positive integers
 `d i`, over any coefficient ring of characteristic zero. If every exponent is at least `n > 0`, the
@@ -35,8 +34,6 @@ multiset of the weights `d i`.
   antidiagonal.
 * `PowerSeries.mk_natCard_weight_mul_prod_one_sub_X_pow`: the series counting the
   `e : ι →₀ ℕ` of each weight for positive weights `d` is the inverse of `∏ i, (1 - X ^ d i)`.
-* `PowerSeries.hasProd_invOfUnit_one_sub_X_pow_natCard_weight`: the same series is the convergent
-  infinite product `∏ i, (1 - X ^ d i)⁻¹` when only finitely many weights lie below each bound.
 * `Multiset.eq_of_prod_map_one_sub_X_pow_eq`: the product `∏ d ∈ s, (1 - X ^ d)` over a
   multiset `s` of positive integers determines `s`, in characteristic zero.
 * `Multiset.map_univ_eq_of_natCard_weight_eq`: the counting functions of the weights determine
@@ -89,33 +86,6 @@ theorem mk_natCard_weight_mul_prod_one_sub_X_pow {ι : Type*} [Fintype ι] {d : 
     rw [coeff_mk, hcard, coeff_prod_expand_mk_one]
   rw [hmk, ← prod_mul_distrib]
   exact prod_eq_one fun i _ ↦ expand_mk_one_mul_one_sub_X_pow (m i) _
-
-open scoped WithPiTopology in
-/-- **Counting solutions of `∑ i, e i * d i = n` for infinitely many weights.** If the weights
-`d i` are positive and only finitely many of them are at most `n`, for each `n`, then the series
-whose `n`-th coefficient is the number of `e : ι →₀ ℕ` of weight `n` is the convergent product
-`∏ i, (1 - X ^ d i)⁻¹`, for the coefficientwise topology on `R⟦X⟧` and any topology on `R`. -/
-theorem hasProd_invOfUnit_one_sub_X_pow_natCard_weight [TopologicalSpace R] {ι : Type*}
-    {d : ι → ℕ} (hd : ∀ i, d i ≠ 0) (hfin : ∀ n, {i | d i ≤ n}.Finite) :
-    HasProd (fun i ↦ invOfUnit (1 - X ^ d i : R⟦X⟧) 1)
-      (mk fun n ↦ (Nat.card {e : ι →₀ ℕ // Finsupp.weight d e = n} : R)) := by
-  let m : ι → ℕ+ := fun i ↦ ⟨d i, Nat.pos_of_ne_zero (hd i)⟩
-  -- The factors are the expanded geometric series, whose products are counted by
-  -- `coeff_prod_expand_mk_one`.
-  have hinv (i : ι) : invOfUnit (1 - X ^ d i : R⟦X⟧) 1 = expand (m i) (m i).ne_zero (mk 1) :=
-    (left_inv_eq_right_inv (expand_mk_one_mul_one_sub_X_pow (m i) (m i).ne_zero)
-      (mul_invOfUnit _ _ (by simp [m, hd i]))).symm
-  -- `(m i : ℕ)` is `d i` by the definition of `m`.
-  have hm (n : ℕ) : {i | (m i : ℕ) ≤ n}.Finite := hfin n
-  have hcoeff (n : ℕ) :
-      coeff n (∏ i ∈ (hm n).toFinset, expand (m i) (m i).ne_zero (mk 1 : R⟦X⟧)) =
-        (Nat.card {e : ι →₀ ℕ // Finsupp.weight d e = n} : R) := by
-    rw [coeff_prod_expand_mk_one, ← Nat.card_eq_finsetCard]
-    exact congrArg _ (Nat.card_congr (Equiv.subtypeEquivRight fun e ↦
-      mem_weightedFinsuppAntidiag_iff_weight_eq (m := m) fun i hi ↦ by simpa using hi))
-  have h := hasProd_expand hm (f := fun _ ↦ (mk 1 : R⟦X⟧)) (fun _ ↦ by simp)
-  simp_rw [hcoeff] at h
-  rwa [funext hinv]
 
 /-- If every exponent in the multiset `s` is at least `n > 0`, the coefficient of `X ^ n` in
 `∏ d ∈ s, (1 - X ^ d)` is minus the number of exponents equal to `n`. -/

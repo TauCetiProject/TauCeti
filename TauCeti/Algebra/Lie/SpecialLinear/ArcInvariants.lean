@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.CompanionSlice
 public import TauCeti.RingTheory.JetAlgebra.Grading
 public import TauCeti.RingTheory.JetAlgebra.Slice
 public import TauCeti.Algebra.Lie.GeneralLinear.Finrank
-public import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
+public import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
@@ -50,9 +50,9 @@ and for `sl₃`, with generators of degrees `2` and `3`, its coefficient of `q ^
 * `TauCeti.currentInvariants_sl_eq_adjoin`, `TauCeti.algebraicIndependent_jetCoord_charpoly_coeff`:
   the jet coordinates of the coefficients of the characteristic polynomial generate the invariants
   on arcs, and are algebraically independent.
-* `TauCeti.finrank_currentInvariants_inf_weightGrading`,
-  `TauCeti.hasProd_finrank_currentInvariants_inf_weightGrading`: the ranks of the weight pieces of
-  the invariants, and their generating series, the character of the invariants.
+* `TauCeti.finrank_currentInvariants_sl_inf_weightGrading`,
+  `TauCeti.hasProd_finrank_currentInvariants_sl_inf_weightGrading`: the ranks of the weight
+  pieces of the invariants, and their generating series, the character of the invariants.
 
 ## References
 
@@ -160,7 +160,7 @@ theorem isHomogeneous_currentInvariants_sl :
 /-- **The dimensions of the invariants of `sl_(m+1)⟦u⟧` on arcs.** The rank of the invariants of
 weight `n` is the number of monomials of weight `n` in the generators `P_(i,k)`, for `i < m` and
 `k ≥ 0`, where `P_(i,k)` has weight `m + 1 - i + k`. -/
-theorem finrank_currentInvariants_inf_weightGrading [Nontrivial R] (n : ℕ) :
+theorem finrank_currentInvariants_sl_inf_weightGrading [Nontrivial R] (n : ℕ) :
     Module.finrank R ↥(Subalgebra.toSubmodule (currentInvariants adDer) ⊓
         weightGrading R (sl (Fin (m + 1)) R) n) =
       Nat.card {e : Fin m × ℕ →₀ ℕ //
@@ -187,13 +187,13 @@ of the weight pieces of the invariants is the convergent product
 topological ring `S`. The coefficients of the characteristic polynomial have the degrees
 `2, …, m + 1`, the exponents of `sl_(m+1)` plus one, so this is
 `∏ᵢ ∏_(k ≥ 0) (1 - q ^ (dᵢ + 1 + k))⁻¹` for the exponents `dᵢ = 1, …, m`. -/
-theorem hasProd_finrank_currentInvariants_inf_weightGrading [Nontrivial R] (S : Type*)
+theorem hasProd_finrank_currentInvariants_sl_inf_weightGrading [Nontrivial R] (S : Type*)
     [CommRing S] [TopologicalSpace S] :
     HasProd (fun p : Fin m × ℕ ↦
         PowerSeries.invOfUnit (1 - PowerSeries.X ^ (m + 1 - p.1 + p.2) : PowerSeries S) 1)
       (PowerSeries.mk fun n ↦ (Module.finrank R ↥(Subalgebra.toSubmodule (currentInvariants adDer) ⊓
         weightGrading R (sl (Fin (m + 1)) R) n) : S)) := by
-  simp_rw [finrank_currentInvariants_inf_weightGrading]
+  simp_rw [finrank_currentInvariants_sl_inf_weightGrading]
   refine PowerSeries.hasProd_invOfUnit_one_sub_X_pow_natCard_weight
     (fun p ↦ by have := p.1.isLt; omega) fun n ↦ ?_
   refine (Set.finite_univ.prod (Set.finite_le_nat n)).subset fun p hp ↦ ⟨trivial, ?_⟩
