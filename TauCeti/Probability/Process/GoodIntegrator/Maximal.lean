@@ -92,7 +92,7 @@ private theorem measure_exists_mem_finset_le_norm_integral_le (hX : StronglyAdap
   obtain ⟨hvD, hCv⟩ := Finset.mem_filter.1 (Finset.mem_of_min hv.symm)
   rw [Set.mem_ofPred_eq, V.integral_stop,
     stoppedProcess_eq_of_ge (hv ▸ WithTop.coe_le_coe.2 (hD v hvD)), ← hv]
-  exact hCv
+  simpa only [WithTop.untopA, WithTop.untopD_coe, Set.mem_ofPred_eq] using hCv
 
 /-- **Maximal inequality for the elementary integral.** Let `X` be an adapted process such that the
 elementary integrals at time `T` of the simple processes bounded by `1` have norm at least `C` with
@@ -106,14 +106,9 @@ theorem measure_exists_le_norm_integral_le (hX : StronglyAdapted 𝓕 X)
       {ω | ∃ u ∈ S ∩ Set.Iic T, C ≤ ‖(V ●[B] X) u ω‖} := by
     simp only [Set.mem_inter_iff, Set.mem_Iic, and_assoc]
   rw [hset, ← one_mul (P _)]
-  refine mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ u ∈ S, C ≤ ‖(V ●[B] X) u ω‖})
-    (fun _ _ h _ ⟨u, hu, hCu⟩ ↦ ⟨u, h hu, hCu⟩) (hS.mono Set.inter_subset_left) ?_ fun D hD ↦
-      (one_mul _).trans_le <|
-        measure_exists_mem_finset_le_norm_integral_le hX h V hV D fun _ hu ↦ (hD hu).2
-  ext ω
-  simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-  exact ⟨fun ⟨u, hu, hCu⟩ ↦ ⟨⟨{u}, by simpa using hu⟩, u, by simp, hCu⟩,
-    fun ⟨D, u, hu, hCu⟩ ↦ ⟨u, D.property hu, hCu⟩⟩
+  exact mul_measure_exists_mem_le_of_forall_finset (hS.mono Set.inter_subset_left) fun D hD ↦
+    (one_mul _).trans_le <|
+      measure_exists_mem_finset_le_norm_integral_le hX h V hV D fun _ hu ↦ (hD hu).2
 
 section RightContinuous
 

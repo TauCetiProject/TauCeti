@@ -65,6 +65,9 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
   along a countably generated filter, then `μ (G i)` tends to `μ univ`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
+* `TauCeti.mul_measure_exists_mem_le_of_forall_finset`: in particular, a bound on the measure of
+  the points satisfying `p i` for some `i` in a countable set follows from the same bound for its
+  finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
   above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
 -/
@@ -260,6 +263,19 @@ theorem mul_measure_le_of_forall_finset {ι : Type*} {G : Set ι → Set X} (hG 
       hG (by simp), hG (by simp)⟩
   rw [hGS, hdir.measure_iUnion, ENNReal.mul_iSup]
   exact iSup_le fun F ↦ h F.val F.property
+
+/-- A bound on `c * μ {x | ∃ i ∈ F, p i x}` which holds for every finite subset `F` of a countable
+set `S` of indices also holds for `S`. -/
+theorem mul_measure_exists_mem_le_of_forall_finset {ι : Type*} {p : ι → X → Prop} {S : Set ι}
+    (hS : S.Countable) {c K : ℝ≥0∞}
+    (h : ∀ F : Finset ι, ↑F ⊆ S → c * μ {x | ∃ i ∈ F, p i x} ≤ K) :
+    c * μ {x | ∃ i ∈ S, p i x} ≤ K := by
+  refine mul_measure_le_of_forall_finset (G := fun S ↦ {x | ∃ i ∈ S, p i x})
+    (fun _ _ hST _ ⟨i, hi, hx⟩ ↦ ⟨i, hST hi, hx⟩) hS ?_ h
+  ext x
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+  exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨⟨{i}, by simpa using hi⟩, i, by simp, hx⟩,
+    fun ⟨F, i, hi, hx⟩ ↦ ⟨i, F.property hi, hx⟩⟩
 
 /-- If almost every path `t ↦ f t x` of a family of functions into an archimedean ordered semiring
 is bounded above, then the measure of the set of points whose whole path lies below `n` tends to
