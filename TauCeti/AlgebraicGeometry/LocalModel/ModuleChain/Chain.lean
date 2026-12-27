@@ -248,6 +248,10 @@ instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.Projective O Λ.t
 instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) : Module.Finite R (M.obj Λ) :=
   M.isLocallyStandard.finite Λ
 
+instance (M : ModuleChain.{u, w} D R) (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
+    Module.FinitePresentation R (M.obj Λ) :=
+  M.isLocallyStandard.finitePresentation Λ
+
 /-- The extension of scalars `Λ ↦ S ⊗ M_Λ` of a chain of modules along a map `R → S` of
 `O`-algebras. -/
 @[expose, simps toPeriodicSystem]

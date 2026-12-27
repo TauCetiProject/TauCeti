@@ -64,17 +64,13 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRi
 
 section LatticePolarization
 
-private theorem toSubmodule_le_dualSubmodule_dual (Λ : D.Lattice) :
-    Λ.toSubmodule ≤ D.form.dualSubmodule (D.dual Λ).toSubmodule := by
-  rw [← toSubmodule_dual]
-  exact ELDatum.Lattice.toSubmodule_le_toSubmodule.2 (D.le_dual_dual Λ)
-
 /-- The pairing `Λ × Λ* → O` given by the form of a PEL datum. -/
 noncomputable def latticePairing [FaithfulSMul O K] (Λ : D.Lattice) :
     Λ.toSubmodule →ₗ[O] (D.dual Λ).toSubmodule →ₗ[O] O :=
   have := IsDomain.of_faithfulSMul O K
   D.form.dualSubmoduleToDual (D.dual Λ).toSubmodule ∘ₗ
-    Submodule.inclusion (D.toSubmodule_le_dualSubmodule_dual Λ)
+    Submodule.inclusion ((ELDatum.Lattice.toSubmodule_le_toSubmodule.2 (D.le_dual_dual Λ)).trans_eq
+      (D.toSubmodule_dual _))
 
 @[simp]
 theorem algebraMap_latticePairing [FaithfulSMul O K] (Λ : D.Lattice) (v : Λ.toSubmodule)
