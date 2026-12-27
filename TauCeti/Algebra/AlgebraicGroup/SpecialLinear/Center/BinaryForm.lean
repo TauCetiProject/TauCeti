@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Involution
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
+import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.ScalarPoint
 
 /-!
 # The centre of `SLₙ` on polynomial functions, and of `SL₂` on binary forms
@@ -48,39 +49,29 @@ theorem endOfPoint_rootsOfUnityScalarPoints_tmul_of_isHomogeneous {R : Type u} [
     {p : MvPolynomial (Fin n) R} (hp : p.IsHomogeneous d) :
     letI := polynomialComodule R n
     Comodule.endOfPoint (MvPolynomial (Fin n) R) (rootsOfUnityScalarPoints n f).ofConv (1 ⊗ₜ p) =
-      ((((RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) n f)⁻¹ : Aˣ) : A) ^ d) ⊗ₜ p := by
-  refine (MvPolynomial.algebraTensorAlgEquiv R A).injective ?_
-  rw [algebraTensorAlgEquiv_endOfPoint_polynomialComodule, pointsMulEquiv_rootsOfUnityScalarPoints,
-    ← map_inv, coe_rootsOfUnityScalarSL, MvPolynomial.algebraTensorAlgEquiv_tmul]
-  -- The substitution multiplies every variable by the inverse root of unity.
-  have h : (fun i ↦ ∑ j, MvPolynomial.C (Matrix.scalar (Fin n)
-      (((RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) n f)⁻¹ : Aˣ) : A) i j) *
-        MvPolynomial.X j) =
-      (((RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) n f)⁻¹ : Aˣ) : A) •
-        (MvPolynomial.X : Fin n → MvPolynomial (Fin n) A) := by
-    funext i
-    simp [Matrix.scalar_apply, Matrix.diagonal_apply, MvPolynomial.smul_eq_C_mul, apply_ite]
-  rw [← MvPolynomial.aeval_map_algebraMap A]
-  refine (congrArg (MvPolynomial.aeval · _) h).trans ?_
-  rw [(hp.map (algebraMap R A)).aeval_smul, MvPolynomial.aeval_X_left_apply]
+      ((((RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) n f)⁻¹ : Aˣ) : A) ^ d) • (1 ⊗ₜ p) := by
+  let _ := standardComodule R n
+  refine Comodule.endOfPoint_polynomial_tmul_of_isHomogeneous _ ?_ hp
+  rw [← map_inv, endOfPoint_rootsOfUnityScalarPoints, map_inv, InvMemClass.coe_inv]
 
 variable (R : Type u) [CommRing R]
 
 attribute [local instance] polynomialComodule in
 /-- **The central involution of `SL₂` acts on the binary forms of degree `d` by `(-1)ᵈ`.** -/
+@[simp]
 theorem centralInvolution_hom_app_binaryForms (d : ℕ) :
     (centralInvolution R).hom.app (FGComoduleCat.of (binaryForms R d)) =
       ((-1 : R) ^ d) • 𝟙 (FGComoduleCat.of (binaryForms R d) :
         FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) := by
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
-  rw [centralInvolution_hom_app_apply, FGComoduleCat.smul_apply]
-  refine Eq.trans ?_ (congrArg ((-1 : R) ^ d • ·)
-    (ConcreteCategory.id_apply (X := FGComoduleCat.of (binaryForms R d)) p).symm)
-  refine Subtype.ext ((Subcomodule.coe_basePointsRepresentation _ _ p).trans ?_)
-  rw [Comodule.basePointsRepresentation_apply, negOnePoint_def,
-    endOfPoint_rootsOfUnityScalarPoints_tmul_of_isHomogeneous 2 _
-      (mem_binaryForms.mp p.property), MulEquiv.apply_symm_apply, TensorProduct.lid_tmul]
-  simp
+  have h (p : binaryForms R d) :
+      Comodule.basePointsRepresentation (H := coordinateHopfAlgebra R 2) (binaryForms R d)
+        (negOnePoint R) p = (-1 : R) ^ d • p := by
+    refine Subtype.ext ((Subcomodule.coe_basePointsRepresentation _ _ p).trans ?_)
+    rw [Comodule.basePointsRepresentation_apply, negOnePoint_def,
+      endOfPoint_rootsOfUnityScalarPoints_tmul_of_isHomogeneous 2 _ (mem_binaryForms.mp p.property),
+      MulEquiv.apply_symm_apply, map_smul, TensorProduct.lid_tmul, one_smul]
+    simp
+  exact centralInvolution_hom_app_eq_smul_id h
 
 /-- **The trace of the central involution on the binary forms of degree `d`** is the quantum integer
 `[d + 1]` for `[2] = -2`, that is `(-1) ^ d * (d + 1)`. -/
