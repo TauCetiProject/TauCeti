@@ -19,8 +19,9 @@ is even (`Polynomial.exists_intervalSignVariations_eq_countP_add_two_mul`): for 
 positive roots of the transformed polynomial correspond to the roots of `f` in `(a, b)`, and
 Descartes' rule of signs over a real closed field,
 `Polynomial.exists_signVariations_eq_countP_pos_add_two_mul`, applies to it. In particular
-`V_{a,b}(f) = 1` isolates exactly one root of `f` in `(a, b)`, which is simple; this is what
-makes `V_{a,b}` usable for root isolation by bisection.
+`V_{a,b}(f) = 1` isolates exactly one root of `f` in `(a, b)`, which is simple, and
+`V_{a,b}(f) = 0` excludes roots there (`Polynomial.countP_roots_Ioo_eq_intervalSignVariations`);
+this is what makes `V_{a,b}` usable for root isolation by bisection.
 
 For root isolation the polynomial has coefficients in an ordered ring `K`, such as an archimedean
 ordered field, and its real roots are those of its image in a real closed field `R`, such as `ℝ`,
@@ -56,11 +57,12 @@ theorem exists_intervalSignVariations_eq_countP_add_two_mul (f : R[X]) {a b : R}
   rw [intervalSignVariations_def, ← countP_pos_roots_homogSubst f hab]
   exact exists_signVariations_eq_countP_pos_add_two_mul _
 
-/-- Over a real closed field and for `a ≤ b`, a polynomial with Descartes bound `V_{a,b}(f) = 1`
-has exactly one root in `(a, b)`, counted with multiplicity; in particular that root is simple. -/
-theorem countP_roots_Ioo_eq_one_of_intervalSignVariations_eq_one {f : R[X]} {a b : R}
-    (hab : a ≤ b) (hf : intervalSignVariations f a b = 1) :
-    f.roots.countP (fun x => a < x ∧ x < b) = 1 := by
+/-- Over a real closed field and for `a ≤ b`, a polynomial with Descartes bound `V_{a,b}(f) ≤ 1`
+has exactly `V_{a,b}(f)` roots in `(a, b)`, counted with multiplicity: a single root, which is
+simple, when `V_{a,b}(f) = 1`, and none when `V_{a,b}(f) = 0`. -/
+theorem countP_roots_Ioo_eq_intervalSignVariations {f : R[X]} {a b : R} (hab : a ≤ b)
+    (hV : intervalSignVariations f a b ≤ 1) :
+    f.roots.countP (fun x => a < x ∧ x < b) = intervalSignVariations f a b := by
   obtain ⟨k, hk⟩ := exists_intervalSignVariations_eq_countP_add_two_mul f hab
   omega
 
@@ -73,9 +75,7 @@ theorem countP_roots_map_Ioo_eq_intervalSignVariations {K : Type*} [CommSemiring
     (hV : intervalSignVariations f a b ≤ 1) :
     (f.map ι).roots.countP (fun x ↦ ι a < x ∧ x < ι b) = intervalSignVariations f a b := by
   rw [← intervalSignVariations_map hι] at hV ⊢
-  obtain ⟨k, hk⟩ :=
-    exists_intervalSignVariations_eq_countP_add_two_mul (f.map ι) (hι.monotone hab)
-  omega
+  exact countP_roots_Ioo_eq_intervalSignVariations (hι.monotone hab) hV
 
 /-- **Root isolation by sign variations.** Let `ι : K →+* R` be a strictly monotone ring
 homomorphism into a real closed field and let `t 0 < t 1 < ⋯ < t M` in `K` be such that every
@@ -91,17 +91,18 @@ some `N` gives `V ≤ 1` everywhere when `f` is squarefree
 (`Polynomial.exists_forall_intervalSignVariations_le_one`). -/
 theorem countP_roots_map_Icc_eq_sum_intervalSignVariations_add_sum_rootMultiplicity {K : Type*}
     [CommRing K] [LinearOrder K] {ι : K →+* R} (hι : StrictMono ι) (f : K[X]) {t : ℕ → K}
-    (ht : StrictMono t) {M : ℕ} (hV : ∀ k < M, intervalSignVariations f (t k) (t (k + 1)) ≤ 1) :
+    {M : ℕ} (ht : ∀ k < M, t k < t (k + 1))
+    (hV : ∀ k < M, intervalSignVariations f (t k) (t (k + 1)) ≤ 1) :
     (f.map ι).roots.countP (fun x ↦ ι (t 0) ≤ x ∧ x ≤ ι (t M)) =
       ∑ k ∈ Finset.range M, intervalSignVariations f (t k) (t (k + 1)) +
         ∑ k ∈ Finset.range (M + 1), f.rootMultiplicity (t k) := by
   classical
   rw [Multiset.countP_Icc_eq_sum_countP_Ioo_add_sum_count (t := fun k ↦ ι (t k)) _
-    (hι.comp ht) M]
+    fun k hk ↦ hι (ht k hk)]
   congr 1
   · refine Finset.sum_congr rfl fun k hk ↦ ?_
-    exact countP_roots_map_Ioo_eq_intervalSignVariations hι (ht (Nat.lt_succ_self k)).le
-      (hV k (Finset.mem_range.1 hk))
+    have hk := Finset.mem_range.1 hk
+    exact countP_roots_map_Ioo_eq_intervalSignVariations hι (ht k hk).le (hV k hk)
   · refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [count_roots, ← eq_rootMultiplicity_map hι.injective]
 

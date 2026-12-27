@@ -69,7 +69,7 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
 between `t 0` and `t M` are those in the open intervals `(t k, t (k + 1))` for `k < M`, together
 with those equal to some `t k` for `k ≤ M`, counted with multiplicity. -/
 theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α] (s : Multiset α)
-    {t : ℕ → α} (ht : StrictMono t) (M : ℕ) :
+    {t : ℕ → α} {M : ℕ} (ht : ∀ k < M, t k < t (k + 1)) :
     s.countP (fun x ↦ t 0 ≤ x ∧ x ≤ t M) =
       ∑ k ∈ Finset.range M, s.countP (fun x ↦ t k < x ∧ x < t (k + 1)) +
         ∑ k ∈ Finset.range (M + 1), s.count (t k) := by
@@ -83,9 +83,15 @@ theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α]
       grind
   | succ M ih =>
     -- Cut `[t 0, t (M + 1)]` into `[t 0, t M]`, `(t M, t (M + 1))` and `{t (M + 1)}`.
-    have h0 : t 0 ≤ t M := ht.monotone (Nat.zero_le M)
-    have h1 : t M < t (M + 1) := ht (Nat.lt_succ_self M)
-    rw [Finset.sum_range_succ, Finset.sum_range_succ _ (M + 1), add_add_add_comm, ← ih]
+    have h0 : t 0 ≤ t M := by
+      suffices ∀ m ≤ M, t 0 ≤ t m from this M le_rfl
+      intro m hm
+      induction m with
+      | zero => exact le_rfl
+      | succ m ihm => exact (ihm (by omega)).trans (ht m (by omega)).le
+    have h1 : t M < t (M + 1) := ht M (Nat.lt_succ_self M)
+    rw [Finset.sum_range_succ, Finset.sum_range_succ _ (M + 1), add_add_add_comm,
+      ← ih fun k hk ↦ ht k (by omega)]
     clear ih
     induction s using Multiset.induction_on with
     | empty => simp
