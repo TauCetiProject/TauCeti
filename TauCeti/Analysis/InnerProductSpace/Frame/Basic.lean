@@ -72,6 +72,10 @@ with eigenvalues assume `E` finite-dimensional.
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
   (`TauCeti.adjoint_synthesisMap_comp_synthesisMap`).
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
+* `TauCeti.norm_frameOperator_apply_le`, `TauCeti.sum_norm_inner_sq_le`: the operator-norm and
+  quadratic-form shapes of the upper frame bound, `‖Sᵥ x‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖` and
+  `∑ᵢ ‖⟪vᵢ, x⟫‖² ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖²`, with `TauCeti.norm_frameOperator_apply_le_of_forall_norm_sq_le`
+  the uniform-bound form `‖Sᵥ x‖ ≤ (card ι) B ‖x‖`.
 * `TauCeti.frameOperator_eq_zero_iff`: the frame operator is zero only for the zero family.
 * `TauCeti.gram_mul_gram_of_frameOperator_eq_smul_id`: if the frame operator is `c I`, then the
   Gram matrix `G` satisfies `G * G = c • G`.
@@ -333,6 +337,43 @@ theorem isPositive_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsPositiv
 /-- The Gram operator is symmetric. -/
 theorem isSymmetric_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsSymmetric :=
   (isPositive_gramOperator v).isSymmetric
+
+/-! ### The upper frame bound -/
+
+/-- The frame operator is bounded by the total squared norm of the family:
+`‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖`. So `∑ᵢ ‖vᵢ‖²` bounds its operator norm. -/
+theorem norm_frameOperator_apply_le (v : ι → E) (x : E) :
+    ‖frameOperator 𝕜 v x‖ ≤ (∑ i, ‖v i‖ ^ 2) * ‖x‖ := by
+  rw [frameOperator_apply, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [norm_smul]
+  calc ‖⟪v i, x⟫_𝕜‖ * ‖v i‖
+      ≤ ‖v i‖ * ‖x‖ * ‖v i‖ := by gcongr; exact norm_inner_le_norm (v i) x
+    _ = ‖v i‖ ^ 2 * ‖x‖ := by ring
+
+/-- **The upper frame bound.** The analysis coefficients of a finite family are controlled by its
+total squared norm: `∑ᵢ ‖⟪vᵢ, x⟫‖² ≤ (∑ᵢ ‖vᵢ‖²) ‖x‖²`. This is the counterpart of the lower frame
+bound `TauCeti.mul_norm_sq_le_sum_norm_inner_sq_of_le_eigenvalues_gramOperator`, with the explicit
+bound `∑ᵢ ‖vᵢ‖²` always available. -/
+theorem sum_norm_inner_sq_le (v : ι → E) (x : E) :
+    ∑ i, ‖⟪v i, x⟫_𝕜‖ ^ 2 ≤ (∑ i, ‖v i‖ ^ 2) * ‖x‖ ^ 2 := by
+  rw [← re_inner_frameOperator_apply_self]
+  calc RCLike.re ⟪frameOperator 𝕜 v x, x⟫_𝕜
+      ≤ ‖⟪frameOperator 𝕜 v x, x⟫_𝕜‖ := RCLike.re_le_norm _
+    _ ≤ ‖frameOperator 𝕜 v x‖ * ‖x‖ := norm_inner_le_norm _ _
+    _ ≤ (∑ i, ‖v i‖ ^ 2) * ‖x‖ * ‖x‖ := by gcongr; exact norm_frameOperator_apply_le v x
+    _ = (∑ i, ‖v i‖ ^ 2) * ‖x‖ ^ 2 := by ring
+
+/-- If the vectors of the family are uniformly bounded, `‖vᵢ‖² ≤ B`, the frame operator is bounded
+by `(card ι) B`: `‖∑ᵢ ⟪vᵢ, x⟫ vᵢ‖ ≤ (card ι) B ‖x‖`. -/
+theorem norm_frameOperator_apply_le_of_forall_norm_sq_le {v : ι → E} {B : ℝ}
+    (hv : ∀ i, ‖v i‖ ^ 2 ≤ B) (x : E) :
+    ‖frameOperator 𝕜 v x‖ ≤ (Fintype.card ι : ℝ) * B * ‖x‖ := by
+  refine (norm_frameOperator_apply_le v x).trans ?_
+  gcongr
+  calc ∑ i, ‖v i‖ ^ 2
+      ≤ ∑ _i : ι, B := Finset.sum_le_sum fun i _ ↦ hv i
+    _ = (Fintype.card ι : ℝ) * B := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-! ### Transport of frame operators along maps -/
 
