@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
@@ -41,6 +43,8 @@ with weights multiplied by `n`.
   `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_weightSpace`.
 * `TauCeti.SlopeProtorus.exists_intCast_eq_mul_of_weightSpace_ne_bot`: if `r ν` is a cocharacter,
   then `q r` is an integer for every weight `q` of `ν`.
+* `TauCeti.SlopeProtorus.isCentralPoint_of_character_one_comp_eq`: if `ν` is central and `r ν` is a
+  cocharacter, then this cocharacter is central.
 
 ## References
 
@@ -50,7 +54,7 @@ with weights multiplied by `n`.
 
 public section
 
-open Multiplicative
+open Multiplicative WithConv
 
 namespace TauCeti.SlopeProtorus
 
@@ -210,5 +214,19 @@ theorem exists_pos_existsUnique_character_one_comp_eq [Algebra.FiniteType R H]
       BialgHom.eq_codRestrictOfInjective hinj hrange hl⟩
 
 end Bialgebra
+
+/-- If a multiple `r ν` of a central homomorphism `ν : D → G` is a cocharacter `l`, then `l` is
+central. -/
+theorem isCentralPoint_of_character_one_comp_eq {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] {ν : H →ₐc[R] CoordinateRing R}
+    {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ}
+    (h : (character R 1).comp l = (scale R r).comp ν)
+    (hν : HopfAlgebra.IsCentralPoint (toConv (ν : H →ₐ[R] CoordinateRing R))) :
+    HopfAlgebra.IsCentralPoint (toConv (l : H →ₐ[R] LaurentPolynomial R)) := by
+  obtain ⟨ρ, hρ⟩ := exists_comp_character_eq_id R one_ne_zero
+  refine (HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
+    ((LinearMap.isPure_of_comp_eq_id hρ).rTensor_injective H)).1 ?_
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, h] using
+    hν.mapValue (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R)
 
 end TauCeti.SlopeProtorus
