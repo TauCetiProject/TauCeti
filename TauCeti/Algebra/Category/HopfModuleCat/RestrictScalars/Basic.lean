@@ -38,9 +38,10 @@ section CommSemiring
 variable {k : Type u} [CommSemiring k] {H : Type v} [Ring H] [Algebra k H] {H' : Type v'}
   [Ring H'] [Algebra k H'] (g : H →ₐ[k] H')
 
-/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. -/
--- The body is exposed: `MonoidHom.hopfModuleCatTensorAction` identifies this functor with the
--- functors of the twisting action on `ModuleCat H`, which restrict scalars by definition.
+/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. The body is exposed, so that
+this functor agrees by definition with `ModuleCat.restrictScalars`, for which adjoints are
+defined. The twisting action on modules also uses this identification to obtain its functors
+by restriction along the inverse bialgebra automorphisms. -/
 @[expose]
 def restrictScalars : HopfModuleCat k H' ⥤ HopfModuleCat k H :=
   ModuleCat.restrictScalars g.toRingHom
@@ -72,6 +73,10 @@ instance : (restrictScalars g).Additive :=
 
 instance : (restrictScalars g).Faithful :=
   inferInstanceAs (ModuleCat.restrictScalars g.toRingHom).Faithful
+
+open scoped ModuleCat.Algebra in
+instance : (restrictScalars g).Linear k :=
+  inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
 
 end CommSemiring
 
@@ -109,9 +114,6 @@ theorem restrictScalarsEquiv_map {M N : HopfModuleCat k H'} (f : M ⟶ N)
     restrictScalarsEquiv g N (((restrictScalars g).map f).hom m) =
       f.hom (restrictScalarsEquiv g M m) := by
   simp only [restrictScalarsEquiv_apply, cast_restrictScalars_map]
-
-instance : (restrictScalars g).Linear k :=
-  inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
 
 end Field
 

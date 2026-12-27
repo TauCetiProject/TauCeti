@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
+public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor.Basic
 
 /-!
 # Tensor zero-divisors from torsion

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.Hom.RingAut
 public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.Twist
 public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # The tensor action of a group of bialgebra automorphisms on modules
@@ -75,15 +76,15 @@ instance additive_actionLeft_hopfModuleCatMonoidalLeftAction (c : Discrete G) :
     (actionLeft (HopfModuleCat k H) c).Additive :=
   inferInstanceAs (restrictScalars (φ c.as⁻¹ : H →ₐ[k] H)).Additive
 
-end Action
-
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (φ : G →* (H →ₐc[k] H))
-
 /-- Twisting is linear because each bialgebra automorphism fixes the scalars. -/
 instance linear_actionLeft_hopfModuleCatMonoidalLeftAction (c : Discrete G) :
     letI := φ.hopfModuleCatMonoidalLeftAction
     (actionLeft (HopfModuleCat k H) c).Linear k :=
   (inferInstance : (restrictScalars (φ c.as⁻¹ : H →ₐ[k] H)).Linear k)
+
+end Action
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (φ : G →* (H →ₐc[k] H))
 
 /-- The twisting functors are monoidal, because `φ g⁻¹` is a map of bialgebras. -/
 @[instance_reducible]
@@ -113,7 +114,8 @@ private theorem ε_eq_twistElem (c : Discrete G) (y : (𝟙_ (HopfModuleCat k H)
   rw [restrictScalarsEquiv_apply] at h
   exact h
 
-/- The associator and the twist of a morphism act as the identity on the common carriers.
+/- The associator is the identity on the common carriers. Twisting a morphism leaves its
+underlying map unchanged.
 We compare both composites there. The tensor map on the composite functor first applies
 the comparison for `c` and then the twist of the comparison for `d`. -/
 private theorem map_μ_twistElem_tmul (c d : Discrete G) (M N : HopfModuleCat k H)
@@ -144,22 +146,13 @@ def hopfModuleCatTensorAction :
   letI := φ.hopfModuleCatMonoidalLeftAction
   letI := φ.monoidalActionLeft
   .ofIsDiscrete fun c d =>
-    { unit := by
-        ext y
-        rw [Functor.LaxMonoidal.comp_ε, actionLeftTensorIso_hom_app]
-        refine (congrArg (αₗ c d (𝟙_ (HopfModuleCat k H))).hom.hom
-          (φ.ε_eq_twistElem (c ⊗ d) y)).trans ?_
-        symm
-        refine (congrArg (c ⊴ₗ Functor.LaxMonoidal.ε (actionLeft (HopfModuleCat k H) d)).hom
-          (φ.ε_eq_twistElem c y)).trans ?_
-        exact congrArg (φ.bialgHomToRingAut.twistElem c) (φ.ε_eq_twistElem d y)
-      tensor M N := by
-        ext m n
-        rw [Functor.LaxMonoidal.comp_μ, actionLeftTensorIso_hom_app, actionLeftTensorIso_hom_app,
-          actionLeftTensorIso_hom_app]
-        exact (congrArg (αₗ c d (M ⊗ N)).hom.hom
-          (φ.μ_twistElem_tmul (c ⊗ d) M N m n)).trans
-            (φ.map_μ_twistElem_tmul c d M N m n).symm }
+    NatTrans.IsMonoidal.of_tensor (actionLeftTensorIso (HopfModuleCat k H) c d).hom fun M N => by
+      ext m n
+      rw [Functor.LaxMonoidal.comp_μ, actionLeftTensorIso_hom_app, actionLeftTensorIso_hom_app,
+        actionLeftTensorIso_hom_app]
+      exact (congrArg (αₗ c d (M ⊗ N)).hom.hom
+        (φ.μ_twistElem_tmul (c ⊗ d) M N m n)).trans
+          (φ.map_μ_twistElem_tmul c d M N m n).symm
 
 section Comparison
 
