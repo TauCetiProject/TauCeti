@@ -72,6 +72,10 @@ structure IsoOver (V : X.Opens) (C : FramedModificationChain n A)
 
 namespace IsoOver
 
+-- `comm` is not a `simp` lemma: its left-hand side does not determine the inclusion `W ≤ A' j`.
+attribute [reassoc] comm
+attribute [reassoc (attr := simp)] trivialization_comp_app_last
+
 /-- To give an isomorphism over `V`, it suffices to check compatibility with the `j`-th
 modifications over one open `W j` which contains the part of `V` on which both are defined. -/
 def mkOfLE {W : Fin k → X.Opens} (hV : ∀ j, W j ≤ V) (hA : ∀ j, W j ≤ A j) (hA' : ∀ j, W j ≤ A' j)
@@ -143,7 +147,7 @@ def trans (e : IsoOver V C D) (e' : IsoOver V D E) (h : ∀ j, V ⊓ A j ⊓ A''
     have h₂ := e'.comm j hV hA' hA''
     simp only [Iso.trans_hom, restrictOpenHom_comp, Category.assoc, ← h₂, reassoc_of% h₁]
   trivialization_comp_app_last := by
-    rw [Iso.trans_hom, reassoc_of% e.trivialization_comp_app_last, e'.trivialization_comp_app_last]
+    rw [Iso.trans_hom, e.trivialization_comp_app_last_assoc, e'.trivialization_comp_app_last]
 
 @[simp] lemma trans_app (e : IsoOver V C D) (e' : IsoOver V D E)
     (h : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) (j : Fin (k + 1)) :
@@ -314,7 +318,7 @@ theorem exists_glue (hV : V ⊔ V' = ⊤) (hU : ∀ j, V ⊓ V' ≤ U j) (hA : �
       simp only [restrictOpenHom_comp, restrictOpenHom_trans] at h
       simp only [Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv, restrictOpenHom_comp,
         restrictOpenHom_trans, restrictOpenHom_inv, ← h, Category.assoc, IsIso.inv_comp,
-        ← reassoc_of% e.comm j hW (hW.trans (hC j)) (hW.trans (hD j)), IsIso.hom_inv_id_assoc])
+        ← e.comm_assoc j hW (hW.trans (hC j)) (hW.trans (hD j)), IsIso.hom_inv_id_assoc])
   -- So do the trivializations.
   obtain ⟨φ, hφ, hφ'⟩ := exists_iso_pullback_map_eq_of_sup_eq_top hV
     ((FiniteLocallyFreeSheaf.pullback (ι V)).mapIso C.trivialization ≪≫ (s (Fin.last k)).symm)

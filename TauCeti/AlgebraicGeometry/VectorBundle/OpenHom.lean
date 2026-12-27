@@ -69,20 +69,6 @@ theorem toModuleHom_restrictOpenHom (h : V ≤ U)
   simp [restrictOpenHom, restrictOpenIso, toModuleHom_def, pullback_map_hom, eqToHom_map,
     pullbackComp_app_hom_hom, pullbackComp_inv_app_hom]
 
-/-- On underlying modules, restriction to a smaller open is conjugation of the pullback by the
-comparisons `Scheme.Modules.pullbackComp` and `Scheme.Modules.pullbackCongr`. -/
-theorem toModuleHom_restrictOpenHom_eq_pullbackCongr (h : V ≤ U)
-    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
-    toModuleHom (restrictOpenHom h f) =
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).inv.app E.obj ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι U)).inv.app E.obj ≫
-      (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom f) ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι U)).hom.app F.obj ≫
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).hom.app F.obj := by
-  rw [toModuleHom_restrictOpenHom]
-  simp only [Scheme.Modules.pullbackCongr, eqToIso.inv, eqToIso.hom,
-    CategoryTheory.eqToHom_app]
-
 @[simp] lemma restrictOpenHom_rfl (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom le_rfl f = f :=
   hom_ext_of_toModuleHom_eq <| (toModuleHom_restrictOpenHom le_rfl f).trans <|

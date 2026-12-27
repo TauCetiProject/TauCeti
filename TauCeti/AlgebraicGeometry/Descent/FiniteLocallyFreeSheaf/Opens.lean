@@ -58,21 +58,22 @@ private lemma pullbackConj_comp_eq_of_glue {X U V W : Scheme.{u}} {f : U ⟶ X} 
           ((Scheme.Modules.pullbackCongr hb).app N).symm ≪≫
           ((Scheme.Modules.pullbackComp b g).app N).symm).hom =
       (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app P ≫ (Scheme.Modules.pullback b).map t) :
-    ((Scheme.Modules.pullbackCongr ha).inv.app P ≫
+    (eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj P) ha.symm) ≫
       (Scheme.Modules.pullbackComp a f).inv.app P ≫ (Scheme.Modules.pullback a).map s ≫
       (Scheme.Modules.pullbackComp a f).hom.app M ≫
-      (Scheme.Modules.pullbackCongr ha).hom.app M) ≫ e.hom =
-    (Scheme.Modules.pullbackCongr hb).inv.app P ≫
+      eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj M) ha)) ≫ e.hom =
+    eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj P) hb.symm) ≫
       (Scheme.Modules.pullbackComp b g).inv.app P ≫ (Scheme.Modules.pullback b).map t ≫
       (Scheme.Modules.pullbackComp b g).hom.app N ≫
-      (Scheme.Modules.pullbackCongr hb).hom.app N := by
+      eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj N) hb) := by
   subst hb
   have h' := congrArg (· ≫ (Scheme.Modules.pullbackComp b g).hom.app N) h
   simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Iso.app_inv, Category.assoc,
     Iso.inv_hom_id_app, Category.comp_id, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app,
-    Scheme.Modules.pullbackCongr_refl, Iso.refl_inv, NatTrans.id_app, Functor.comp_obj] at h'
-  simp only [Category.assoc, h', Iso.inv_hom_id_app_assoc, Scheme.Modules.pullbackCongr_refl,
-    Iso.refl_inv, Iso.refl_hom, NatTrans.id_app, Category.id_comp, Category.comp_id]
+    Scheme.Modules.pullbackCongr, eqToIso.inv, eqToIso.hom, eqToHom_app, eqToHom_refl,
+    NatTrans.id_app, Functor.comp_obj] at h'
+  simp only [Category.assoc, h', Iso.inv_hom_id_app_assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp, Category.comp_id]
 
 namespace FiniteLocallyFreeSheaf
 
@@ -105,13 +106,20 @@ private noncomputable abbrev overOfLE (h : V ≤ W) : Over.mk (ι V) ⟶ Over.mk
 private lemma map_toPresheafHom (h : V ≤ W)
     (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
     (Descent.qcohPseudofunctor.presheafHom _ _).map (overOfLE h).op (toPresheafHom W g) =
-      toPresheafHom V (restrictOpenHom h g) :=
+      toPresheafHom V (restrictOpenHom h g) := by
+  have hg : toModuleHom (restrictOpenHom h g) =
+      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).inv.app E.obj ≫
+      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).inv.app E.obj ≫
+      (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom g) ≫
+      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).hom.app F.obj ≫
+      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).hom.app F.obj := by
+    simp only [toModuleHom_restrictOpenHom, Scheme.Modules.pullbackCongr, eqToIso.inv, eqToIso.hom,
+      eqToHom_app]
   -- Restriction in `presheafHom` is `pullHom` by definition (`Pseudofunctor.presheafHom_map`). `rw`
   -- can't use that lemma here, because the values of `qcohPseudofunctor` are categories of
   -- quasi-coherent sheaves only by definition.
-  ObjectProperty.hom_ext _ ((Descent.qcohPseudofunctor_pullHom_hom_eq (toPresheafHom W g)
-    (X.homOfLE h) (ι V) (ι V) (X.homOfLE_ι h) (X.homOfLE_ι h)).trans
-      (toModuleHom_restrictOpenHom_eq_pullbackCongr h g).symm)
+  exact ObjectProperty.hom_ext _ ((Descent.qcohPseudofunctor_pullHom_hom_eq (toPresheafHom W g)
+    (X.homOfLE h) (ι V) (ι V) (X.homOfLE_ι h) (X.homOfLE_ι h)).trans hg.symm)
 
 /-- **Morphisms of finite locally free sheaves glue over two opens.** If `W` is the union of `V` and
 `V'`, two morphisms over `V` and `V'` which agree over `V ⊓ V'` are the restrictions of a unique
@@ -226,8 +234,7 @@ theorem exists_glue_of_sup_eq_top (hV : V ⊔ V' = ⊤) (E F : FiniteLocallyFree
   have hs' : toModuleHom s'.hom = s.hom := by simp [toModuleHom_def, s']
   have ht' : toModuleHom t'.hom = t.hom := by simp [toModuleHom_def, t']
   refine ⟨G, s', t', hom_ext_of_toModuleHom_eq ?_⟩
-  rw [toModuleHom_comp, toModuleHom_restrictOpenHom_eq_pullbackCongr,
-    toModuleHom_restrictOpenHom_eq_pullbackCongr, hs', ht']
+  rw [toModuleHom_comp, toModuleHom_restrictOpenHom, toModuleHom_restrictOpenHom, hs', ht']
   exact pullbackConj_comp_eq_of_glue _ _ _ s.hom t.hom (asIso (toModuleHom e.hom)) hst
 
 /-- **Vector bundles of rank `n` glue along two opens.** The sheaf obtained in
