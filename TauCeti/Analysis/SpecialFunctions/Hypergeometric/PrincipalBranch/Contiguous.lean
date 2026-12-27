@@ -16,8 +16,6 @@ The three-term relations of DLMF §15.5(ii) generate recurrences for integer shi
 parameters. In regularized form they involve no division and remain valid at the poles of
 `Gamma`. They also hold off the cut plane, where all three functions vanish.
 
-We derive six contiguous relations from the parameter shifts in `PrincipalBranch.Basic`.
-
 We continue the disk identities of
 `TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous` in the argument.
 The ordinary formulas below follow the normalization of the disk relations in the same module.
@@ -25,6 +23,11 @@ They apply to the principal branch throughout the cut plane. At a pole of the lo
 `gaussHypergeometric` is zero by convention. Thus only shifts across the boundary between
 zero and one can obstruct the Gamma recurrence. For DLMF 15.5.16_5 even that exception
 disappears because the quotient form of the recurrence holds at zero.
+
+Six further relations from the parameter shifts in `PrincipalBranch.Basic` express
+`z`, `1 - z` or `z (1 - z)` times the derivative `a b 𝐅(a + 1, b + 1; c + 1; z)` in terms of
+`𝐅(a, b; c; z)` and one shifted function. They yield the derivative formulas for products
+with powers in DLMF §15.5(i).
 
 See also Andrews, Askey and Roy, *Special Functions*, §2.5.
 -/

@@ -27,7 +27,9 @@ also proves the derivative formulas DLMF 13.3.16–13.3.21 for all `n : ℕ`, in
 where the operator `(z d/dz z)ⁿ` is the `n`-th iterate of `g ↦ (z ↦ z (d/dz)(z g(z)))` and the
 powers `z ^ s` are principal, with `z` in the slit plane.
 
-All identities follow from the relations already on hand,
+DLMF 13.3.17 and its first step specialize the regularized DLMF 16.3.3
+(`Complex.iterate_cpow_mul_16_3_3`) and its first step to one upper and one lower parameter.
+The other identities follow from the relations already on hand,
 `𝐌(a + 1, b, z) − 𝐌(a, b, z) = z 𝐌(a + 1, b + 1, z)` (DLMF 13.3.4),
 `𝐌(a, b, z) − b 𝐌(a, b + 1, z) = a z 𝐌(a + 1, b + 2, z)`,
 `𝐌(a, b, z) = (b − a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.3) and the derivative

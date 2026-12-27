@@ -287,7 +287,10 @@ theorem thetaShift_regularizedGeneralizedHypergeometric_bottom {b₀ : ℂ} {a b
     (Multiset.mem_cons_self b₀ b), Multiset.erase_cons_head]
   ring
 
-/-- The first step of DLMF 16.3.3 raises the distinguished upper parameter by one. -/
+/-- The first step of DLMF 16.3.3 in regularized form:
+`(d/dz)(z · z^{γ − 1} 𝐅(γ, 𝐚; 𝐛; z)) = γ z^{γ − 1} 𝐅(γ + 1, 𝐚; 𝐛; z)`
+on the intersection of the slit plane and the principal domain, with at most one more
+upper parameter than lower parameters. -/
 theorem hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b : Multiset ℂ}
     (h : a.card ≤ b.card) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain (γ ::ₘ a) b) :
     HasDerivAt (fun w => w * (w ^ (γ - 1) * regularizedGeneralizedHypergeometric (γ ::ₘ a) b w))
@@ -302,8 +305,10 @@ theorem hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} 
     (γ - 1) * regularizedGeneralizedHypergeometric (γ ::ₘ a) b z *
       mul_cpow_sub_one (slitPlane_ne_zero hz) (γ - 1) + z ^ (γ - 1) * hθ
 
-/-- **DLMF 16.3.3** in regularized form. On the slit plane intersected with the principal
-domain, each application of `z d/dz z` raises the upper parameter and exponent by one. -/
+/-- **DLMF 16.3.3** in regularized form:
+`(z d/dz z)ⁿ (z^{γ − 1} 𝐅(γ, 𝐚; 𝐛; z)) = (γ)ₙ z^{γ + n − 1} 𝐅(γ + n, 𝐚; 𝐛; z)`
+on the intersection of the slit plane and the principal domain, with at most one more
+upper parameter than lower parameters. Here `(γ)ₙ` is the rising factorial. -/
 theorem iterate_cpow_mul_16_3_3 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ b.card)
     (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain (γ ::ₘ a) b) :
     (fun g : ℂ → ℂ => fun w => w * deriv (fun v => v * g v) w)^[n]

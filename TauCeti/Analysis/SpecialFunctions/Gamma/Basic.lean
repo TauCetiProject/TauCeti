@@ -452,7 +452,7 @@ theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
   apply inv_injective
   rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
 
-/-- The downward Gamma recurrence holds whenever the Pochhammer factor is nonzero,
+/-- The downward Gamma recurrence `Γ(c) = (c - n)ₙ Γ(c - n)` holds whenever `(c - n)ₙ ≠ 0`,
 including at the poles of `Γ(c)`. -/
 theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ}
     (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) :
