@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Toric.Delzant.VertexCone
 import TauCeti.Analysis.Convex.LocalToGlobal.ExtremePoints
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-import TauCeti.Geometry.Manifold.Etale.Proper.Coarse
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
@@ -60,13 +59,17 @@ which form a basis of `𝔤` over `ℝ` but need not generate the lattice.
   `μ x - ½ Σₖ |zₖ|² αₖ` in a chart with values in `ℂⁿ`, `n = dim G`. If all the weights `αₖ` vanish
   on `ξ`, the component `μ'^ξ` is constant near the class of `x`. Local minima of the components are
   global, so `μ'^ξ` is constant, `ξ` lies in every isotropy algebra, and `ξ = 0` as the kernel of
-  the action is finite. For an effective action on a connected manifold, the density of the locally
-  free points gives this directly (`TauCeti.bijective_pi_of_mfderiv_eq`).
+  the action is finite
+  (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker`). For an
+  effective action on a connected manifold, the density of the locally free points gives this
+  directly (`TauCeti.bijective_pi_of_mfderiv_eq`).
 * **The corner is rational.** So the image near `μ x` is the cone of the covectors `μ x + ν` with
   `ν (bₖ) ≤ 0`, for the basis `b` of `𝔤` dual to the weights. The weights are integral on the
-  periods of `G`, so a multiple of each `bₖ` lies in the lattice
-  (`Module.Basis.exists_pos_nsmul_mem_closure`), and the inward normals are the primitive vectors
-  on the rays of the `-bₖ` (`TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`).
+  periods of `G`, so a sublattice of the lattice lies in the lattice spanned by `b`. Hence a
+  multiple of each `bₖ` lies in the lattice
+  (`TauCeti.Toric.IsIntegralLattice.exists_nsmul_mem_range`), and the inward normals are the
+  primitive vectors on the rays of the `-bₖ`
+  (`TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`).
 * A compact convex set with finitely many extreme points and such corners is a rational simple
   polytope (`TauCeti.Toric.existsUnique_isRationalSimple_facetPolyhedron_eq`).
 
@@ -234,8 +237,16 @@ private theorem eq_zero_of_forall_weight_eq_zero [Finite (toPermHom G C).ker]
     refine h.isMinOn_of_map_nhds_eq J hσ hG hμ' hmap ?_ (mem_univ p)
     rintro _ ⟨z, rfl⟩
     simp [weightMomentMap_apply, hζ]
-  refine Lie.eq_zero_of_forall_mem_isotropy_of_finite_ker (I := I) (I' := I') (G := G) (M := C)
-    fun x ↦ ?_
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  -- `ξ` lies in every isotropy algebra, so in the kernel of `ξ ↦ ξ_M`, which is trivial.
+  suffices hiso : ∀ x : C, ξ ∈ (InfinitesimalAction.fundamental I G I' C).isotropy x by
+    have hker := (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff (I' := I') (M := C)).2
+      fun t x ↦ Lie.mem_isotropy_fundamental_iff.1 (hiso x) t
+    rw [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker] at hker
+    exact (Submodule.mem_bot ℝ).1 hker
+  intro x
   refine h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
     (.of_forall fun y ↦ ?_) BoundarylessManifold.isInteriorPoint
   have h₁ := hle (-ξ) (fun k ↦ by rw [map_neg, hξ, neg_zero]) (Quotient.mk _ x)
@@ -379,26 +390,27 @@ theorem extremePoints_range_isomorphismClasses_eq_image_fixedPoints [Preconnecte
     simp only [hμ'] at hv ⊢
     exact ⟨x, h.mem_fixedPoints_of_mem_extremePoints_isomorphismClasses J hσ hG hμ' hv, rfl⟩
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨s, -, -, hspan, hle, -⟩ := h.exists_corner_of_mem_fixedPoints_isomorphismClasses J hσ hG
-    hμ' hdim (isIntegralLattice_periodLatticeMap I G) (fun n ↦ by
+  obtain ⟨s, -, hli, hspan, hle, -⟩ := h.exists_corner_of_mem_fixedPoints_isomorphismClasses J hσ
+    hG hμ' hdim (isIntegralLattice_periodLatticeMap I G) (fun n ↦ by
       rw [(mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 (mem_range_self n)]
       exact IsOfFinOrder.one) hx
-  refine mem_extremePoints_iff_left.2 ⟨⟨Quotient.mk _ x, by simp only [hμ']⟩, ?_⟩
-  rintro _ ⟨p, rfl⟩ _ ⟨p', rfl⟩ ⟨a, a', ha, ha', haa', hsum⟩
-  -- The valid inequalities at `μ x` are equalities at `μ' p`, and their normals span `𝔤`.
-  refine ContinuousLinearMap.coe_injective (LinearMap.ext_on hspan ?_)
-  rintro _ ⟨n, hn, rfl⟩
-  have h₀ := congrArg (fun ν : StrongDual ℝ E ↦ ν (periodLatticeMap I G n)) hsum
-  simp only [add_apply, smul_apply, smul_eq_mul] at h₀
+  have : Finite s := LinearIndependent.finite hli
+  set v := (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)
+  -- The image lies in the polyhedron of the valid inequalities at `v`, all of which are active
+  -- at `v` and have spanning normals, so `v` is a vertex of this polyhedron.
+  let P := Toric.facetPolyhedron (periodLatticeMap I G) (Subtype.val : s → _)
+    fun n ↦ v (periodLatticeMap I G n)
+  have hv : v ∈ P.extremePoints ℝ := by
+    refine Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top.2
+      ⟨Toric.mem_facetPolyhedron.2 fun _ ↦ le_rfl, ?_⟩
+    rwa [eq_univ_of_forall fun _ ↦ Toric.mem_activeSet_facetPairing.2 rfl, image_univ,
+      range_comp' (periodLatticeMap I G), Subtype.range_coe]
+  refine inter_extremePoints_subset_extremePoints_of_subset ?_
+    ⟨⟨Quotient.mk _ x, by simp only [hμ']⟩, hv⟩
+  rintro _ ⟨p, rfl⟩
   -- `GroupLieAlgebra I G` is `E` by definition, and `LinearMap.toContinuousLinearMap` does not
   -- change values.
-  change a * μ' p (periodLatticeMap I G n) + a' * μ' p' (periodLatticeMap I G n) =
-    μ x (periodLatticeMap I G n) at h₀
-  have h₁ := hle p n hn
-  have h₂ := hle p' n hn
-  change μ' p (periodLatticeMap I G n) = μ x (periodLatticeMap I G n)
-  obtain rfl : a' = 1 - a := by linarith
-  nlinarith
+  exact Toric.mem_facetPolyhedron.2 fun n ↦ hle p n n.property
 
 /-- **The moment image of a symplectic toric orbifold is a rational simple polytope**
 (Lerman–Tolman). Let `C` be a nonempty proper étale Lie groupoid with compact preconnected coarse

@@ -110,8 +110,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
   exactly when every `exp (t ξ)` acts trivially.
-* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`: for a faithful action,
-  `ξ ↦ ξ_M` is injective.
+* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker`: if the kernel
+  of the action is finite, `ξ ↦ ξ_M` is injective; in particular for a faithful action
+  (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`).
 * `TauCeti.finiteDimensional_of_isotropy_fundamental_eq_bot`: a Lie group acting locally freely
   at a point of a finite-dimensional manifold is finite-dimensional.
 
@@ -1141,15 +1142,33 @@ theorem InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff {ξ : GroupLieAl
   rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap, fundamental_apply, forall_comm]
   exact funext_iff.trans (forall_congr' fun _ ↦ mulInvariantExp_smul_smul_eq_iff.symm)
 
-/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
-action `ξ ↦ ξ_M` is injective: if `ξ_M` vanishes, every `exp (t ξ)` acts trivially, hence is the
-identity, and the exponential line of `ξ` is constant, so `ξ = 0`. -/
-theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+/-- **Actions with finite kernel are infinitesimally effective.** If the kernel `⋂ₓ G_x` of the
+action is finite, the infinitesimal action `ξ ↦ ξ_M` is injective: if `ξ_M` vanishes, every
+`exp (t ξ)` lies in the kernel, so `exp (t ξ) = exp ((t / n) ξ) ^ n = 1` for the order `n` of the
+kernel, and the exponential line of `ξ` is constant, so `ξ = 0`. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker
+    [Finite (MulAction.toPermHom G M).ker] :
     LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
   refine eq_bot_iff.2 fun ξ hξ ↦ ?_
   rw [mem_ker_toLinearMap_fundamental_iff] at hξ
-  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-    FaithfulSMul.eq_of_smul_eq_smul fun x ↦ (hξ t x).trans (one_smul G x).symm
+  have hker (t : ℝ) : mulInvariantExp (I := I) (t • ξ) ∈ (MulAction.toPermHom G M).ker :=
+    MonoidHom.mem_ker.2 (Equiv.ext (hξ t))
+  refine forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦ ?_
+  set n := Nat.card (MulAction.toPermHom G M).ker
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h := congrArg Subtype.val
+    (pow_card_eq_one' (x := (⟨_, hker (t / n)⟩ : (MulAction.toPermHom G M).ker)))
+  rw [Subgroup.coe_pow, Subgroup.coe_one, ← mulInvariantExp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ,
+    smul_smul, mul_div_cancel₀ _ hn] at h
+  exact h
+
+/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
+action `ξ ↦ ξ_M` is injective, since the kernel of the action is trivial. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+    LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : Subsingleton (MulAction.toPermHom G M).ker :=
+    ⟨fun g g' ↦ Subtype.ext (MulAction.toPerm_injective (g.property.trans g'.property.symm))⟩
+  exact ker_toLinearMap_fundamental_eq_bot_of_finite_ker
 
 end Kernel
 

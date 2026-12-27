@@ -17,7 +17,6 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
-import TauCeti.LinearAlgebra.Basis.IntegralCoordinates
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -474,26 +473,44 @@ theorem IsIntegralLattice.exists_isPrimitive_eq_smul {ι : Type*}
     (hb : ∀ n, ∃ m : ℕ, 0 < m ∧ ∀ k, ∃ z : ℤ, b.repr (i (m • n)) k = z) (k : ι) :
     ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, c < 0 ∧ i u = c • b k := by
   have := h.free
+  have := h.finite
   have := h.finiteDimensional
   have : Finite ι := Module.Finite.finite_basis b
   choose m hm hint using hb
-  have hspan : Submodule.span ℝ (Set.range fun n ↦ i (m n • n)) = ⊤ := by
-    refine eq_top_iff.2 (h.span_range_eq_top.ge.trans (Submodule.span_le.2 ?_))
+  -- Scaling a `ℤ`-basis `c` of `N` by the `m (c j)` gives a sublattice `i ∘ f` of the lattice
+  -- spanned by `b`, which therefore contains a multiple of `b k`.
+  let c := Module.Free.chooseBasis ℤ N
+  let f : N →ₗ[ℤ] N := c.constr ℤ fun j ↦ m (c j) • c j
+  have hf : IsIntegralLattice (i.comp f.toAddMonoidHom) := by
+    refine isIntegralLattice_of_basis c ((h.isBaseChange.basis c).isUnitSMul fun j ↦
+      (Nat.cast_ne_zero.2 (hm (c j)).ne' : (m (c j) : ℝ) ≠ 0).isUnit) fun j ↦ ?_
+    rw [Module.Basis.isUnitSMul_apply, IsBaseChange.basis_apply, AddMonoidHom.comp_apply,
+      LinearMap.toAddMonoidHom_coe, c.constr_basis, map_nsmul, Nat.cast_smul_eq_nsmul]
+    simp
+  let L := Submodule.span ℤ (Set.range b)
+  have hL : IsIntegralLattice L.subtype.toAddMonoidHom :=
+    isIntegralLattice_of_basis (b.restrictScalars ℤ) b (b.restrictScalars_apply ℤ)
+  have hle : (i.comp f.toAddMonoidHom).range ≤ L.subtype.toAddMonoidHom.range := by
+    have hfL : ⊤ ≤ L.comap (i.toIntLinearMap ∘ₗ f) := by
+      rw [← c.span_eq, Submodule.span_le]
+      rintro _ ⟨j, rfl⟩
+      change i (f (c j)) ∈ L
+      rw [c.constr_basis]
+      refine (b.mem_span_iff_repr_mem ℤ _).2 fun k ↦ ?_
+      obtain ⟨z, hz⟩ := hint (c j) k
+      exact ⟨z, by rw [hz, algebraMap_int_eq, eq_intCast]⟩
     rintro _ ⟨n, rfl⟩
-    have hmn : (m n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hm n).ne'
-    rw [SetLike.mem_coe, ← inv_smul_smul₀ hmn (i n), Nat.cast_smul_eq_nsmul, ← map_nsmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
-  obtain ⟨d, hd, hmem⟩ := b.exists_pos_nsmul_mem_closure hspan (Set.forall_mem_range.2 hint) k
-  obtain ⟨n, hn⟩ : d • b k ∈ i.range :=
-    (AddSubgroup.closure_le i.range).2 (Set.range_subset_iff.2 fun n ↦ ⟨_, rfl⟩) hmem
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  obtain ⟨e, w, he, hw, rfl⟩ := exists_eq_nsmul_isPrimitive (v := n) <| by
-    rintro rfl
-    rw [map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
+    exact ⟨⟨_, hfL Submodule.mem_top⟩, rfl⟩
+  obtain ⟨d, hd, n, hn⟩ := hf.exists_nsmul_mem_range hL hle ⟨b k, Submodule.subset_span ⟨k, rfl⟩⟩
+  replace hn : i (f n) = d • b k := hn
+  have hd' : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero hd
+  obtain ⟨e, w, he, hw, hew⟩ := exists_eq_nsmul_isPrimitive (v := f n) <| by
+    intro h0
+    rw [h0, map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
     exact hn.elim hd'.ne' (b.ne_zero k)
   have he' : (0 : ℝ) < e := by exact_mod_cast he
   refine ⟨-w, hw.neg, -(d / e), neg_lt_zero.2 (by positivity), ?_⟩
-  rw [map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
+  rw [hew, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
   rw [map_neg, neg_smul, div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
 
 /-- Every additive real-valued function on the integral characters is evaluation at a point of

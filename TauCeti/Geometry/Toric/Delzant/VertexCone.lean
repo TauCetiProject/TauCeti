@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Toric.Delzant.Irredundant
 import Mathlib.Analysis.Convex.Extrema
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.KreinMilman
-import TauCeti.Analysis.Convex.Polyhedron.TangentCone
 import TauCeti.Geometry.Toric.Delzant.TangentCone
 
 /-!
