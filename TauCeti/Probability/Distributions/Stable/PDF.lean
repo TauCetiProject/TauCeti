@@ -69,6 +69,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   singular with respect to Lebesgue measure.
 * `TauCeti.Probability.not_isDegenerate_stableMeasure`: a stable law of positive scale is not a
   point mass.
+* `TauCeti.Probability.tendsto_stablePDFReal_cocompact`: the density tends to zero at infinity.
 * `TauCeti.Probability.hasPDF_of_hasLaw_stableMeasure`,
   `TauCeti.Probability.pdf_eq_stablePDF_of_hasLaw_stableMeasure` and
   `TauCeti.Probability.rnDeriv_stableMeasure`: the density interfaces.
@@ -258,6 +259,11 @@ theorem stablePDFReal_affine (α β : ℝ) (s : ℝ≥0) (m a b x : ℝ) :
 theorem continuous_stablePDFReal (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
     Continuous (stablePDFReal α β s m) :=
   Measure.continuous_charFunDensity
+
+/-- The stable density tends to `0` at infinity for all parameters. -/
+theorem tendsto_stablePDFReal_cocompact (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
+    Filter.Tendsto (stablePDFReal α β s m) (Filter.cocompact ℝ) (nhds 0) :=
+  Measure.tendsto_charFunDensity_cocompact
 
 @[fun_prop]
 theorem measurable_stablePDFReal (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
