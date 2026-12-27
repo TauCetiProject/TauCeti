@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.Algebra.Homology.EulerCharacteristic.RightDerivedFunctor
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.GlobalSections
@@ -72,34 +70,6 @@ open CategoryTheory Limits MonoidalCategory TopologicalSpace
 open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
-
-/-- Global sections as modules over the base ring preserve finite limits. -/
-instance preservesFiniteLimits_globalSectionsBaseFunctor :
-    PreservesFiniteLimits (globalSectionsBaseFunctor R X) := by
-  have : PreservesFiniteLimits
-      (globalSectionsBaseFunctor R X ⋙ forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) :=
-    -- Both functors send `M` to the abelian group `Γ(X, M)`, by definition.
-    inferInstanceAs (PreservesFiniteLimits
-      (sectionsFunctor (⊤ : X.Opens) ⋙ forget₂ (ModuleCat Γ(X, ⊤)) AddCommGrpCat.{u}))
-  exact preservesFiniteLimits_of_reflects_of_preserves _
-    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
-
-variable {X} in
-/-- A sheaf of modules without cohomology in positive degrees is right acyclic for global sections,
-as modules over the base ring. -/
-theorem isRightAcyclic_globalSectionsBaseFunctor [HasDerivedCategory X.Modules]
-    [HasDerivedCategory (ModuleCat.{u} R)] (M : X.Modules)
-    [h : ∀ n, Subsingleton (Cohomology M (n + 1))] :
-    (globalSectionsBaseFunctor R X).IsRightAcyclic M :=
-  (Functor.isRightAcyclic_iff _ _).2 fun n ↦
-    (@ModuleCat.isZero_of_subsingleton R _ (.of R (Cohomology M (n + 1))) (h n)).of_iso
-      ((rightDerivedGlobalSectionsBaseFunctorIso R X (n + 1)).app M)
-
-end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme.Hom
 

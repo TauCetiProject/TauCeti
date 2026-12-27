@@ -9,19 +9,20 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
-public import TauCeti.AlgebraicGeometry.Modules.GenericRank
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import Mathlib.FieldTheory.Relrank
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.HigherDirectImage
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.GenericRank
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GenericFrame
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -54,9 +55,10 @@ less than `|ι|` (`AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pullback
 The proof expresses the Euler characteristic of a twist by a pullback through higher direct images,
 which gives `(∏ᵢ f^* aᵢ · M) = ∑_q (-1)^q (∏ᵢ aᵢ · R^q f_* M)` for coherent `M`. On an integral
 scheme `Y` of dimension at most `|ι|`, the intersection number with a coherent module is its generic
-rank times `(∏ᵢ aᵢ)_Y`. When `K(X)` is finite over `K(Y)`, the morphism `f` is finite over a
-neighbourhood of the generic point of `Y`, so `R^q f_* 𝒪_X` has generic rank zero for `q > 0`,
-and `f_* 𝒪_X` has generic rank `[K(X) : K(Y)]`.
+rank times `(∏ᵢ aᵢ)_Y`
+(`AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_genericRank_mul`). When `K(X)` is
+finite over `K(Y)`, the morphism `f` is finite over a neighbourhood of the generic point of `Y`, so
+`R^q f_* 𝒪_X` has generic rank zero for `q > 0`, and `f_* 𝒪_X` has generic rank `[K(X) : K(Y)]`.
 
 ## Main results
 
@@ -64,8 +66,6 @@ and `f_* 𝒪_X` has generic rank `[K(X) : K(Y)]`.
   intersection numbers of pullbacks in terms of higher direct images.
 * `AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pullback_eq_zero_of_lt`: vanishing when the
   image of `f` has dimension less than `|ι|`.
-* `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_genericRank_mul`: intersection
-  numbers with a coherent module on an integral scheme.
 * `LineBundleClass.eulerIntersectionNumber_pullback_of_isDominant`:
   the projection formula for a dominant morphism of integral schemes.
 * `LineBundleClass.eulerIntersectionNumber_pullback_eq_residueDegree_mul`:
@@ -142,27 +142,6 @@ theorem eulerIntersectionNumber_pullback_eq_zero_of_lt
 
 end AlgebraicGeometry.Scheme.Hom
 
-namespace AlgebraicGeometry.Scheme.Modules
-
-variable {ι : Type*} [Fintype ι] (k : Type u) [Field k] {X : Scheme.{u}}
-  [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
-
-/-- **Intersection numbers with a coherent module on an integral scheme.** On an integral scheme
-`X`, proper over a field, of dimension at most `|ι|`, the intersection numbers with a coherent
-module `M` are its generic rank times those of `𝒪_X`. -/
-theorem eulerIntersectionNumber_eq_genericRank_mul (hX : topologicalKrullDim X ≤ Fintype.card ι)
-    (M : X.Modules) [M.IsFinitePresentation] (a : ι → LineBundleClass X) :
-    eulerIntersectionNumber k M a =
-      M.genericRank * LineBundleClass.eulerIntersectionNumber k a := by
-  obtain ⟨U, hU, hηU, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (Opens.mem_top (genericPoint X))
-  obtain ⟨b, hb, ⟨B⟩⟩ := M.exists_basicOpen_basis_genericRank hU hηU
-  refine eulerIntersectionNumber_eq_mul_of_basis k hX M (hU.basicOpen b) (fun C hC ↦ ?_) B a
-  rw [irreducibleComponents_eq_singleton, Set.mem_singleton_iff] at hC
-  exact ⟨genericPoint X, by simp [hC], hb⟩
-
-end AlgebraicGeometry.Scheme.Modules
-
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {ι : Type*} [Fintype ι] (k : Type u) [Field k] {X Y : Scheme.{u}}
@@ -198,10 +177,8 @@ theorem eulerIntersectionNumber_pullback_of_isDominant
         eulerIntersectionNumber k a := by
   have := f.isProper_of_isOver (Spec (.of k))
   have : IsNoetherian Y := isNoetherian_of_finiteType (Y ↘ Spec (.of k))
-  have hsurj : Function.Surjective f := by
-    rw [← Set.range_eq_univ, ← f.isClosedMap.isClosed_range.closure_eq, f.denseRange.closure_eq]
   have hYX : topologicalKrullDim Y ≤ topologicalKrullDim X :=
-    f.isClosedMap.specializingMap.topologicalKrullDim_le_of_surjective hsurj
+    f.isClosedMap.specializingMap.topologicalKrullDim_le_of_surjective f.surjective
   obtain hY | hY := (hYX.trans hX).lt_or_eq
   · -- The dimension of `Y` is less than `|ι|`, and both sides vanish.
     rw [eulerIntersectionNumber_eq_zero_of_lt k hY, mul_zero,
@@ -211,7 +188,7 @@ theorem eulerIntersectionNumber_pullback_of_isDominant
   have hfin := f.finite_functionFieldMap_of_topologicalKrullDim_eq k
     ((hX.trans hY.ge).antisymm hYX)
   have : (𝟙_ X.Modules).IsFinitePresentation :=
-    inferInstanceAs ((SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation)
+    (SheafOfModules.isMonoidal_isFinitePresentation (R := X.sheaf)).prop_unit
   rw [eulerIntersectionNumber_def, Scheme.Modules.eulerIntersectionNumber_congr
     (InvertibleSheaf.trivialObjIsoUnit X),
     f.eulerIntersectionNumber_pullback_eq_finsum_higherDirectImage k, finsum_eq_single _ 0]
@@ -232,10 +209,11 @@ number as their pullbacks to `X`. -/
 theorem eulerIntersectionNumber_pullback_of_isIso_functionFieldMap [IsIso f.functionFieldMap]
     (hX : topologicalKrullDim X ≤ Fintype.card ι) (a : ι → LineBundleClass Y) :
     eulerIntersectionNumber k (fun i ↦ pullback f (a i)) = eulerIntersectionNumber k a := by
-  have h : f.functionFieldMap.hom.fieldRange = ⊤ :=
-    RingHom.fieldRange_eq_top_iff.2 (ConcreteCategory.bijective_of_isIso f.functionFieldMap).2
-  rw [eulerIntersectionNumber_pullback_of_isDominant k f hX, h,
-    ← Subfield.relfinrank_top_right, Subfield.relfinrank_top_left, Nat.cast_one, one_mul]
+  have h : f.toRationalMap.topologicalDegree = 1 :=
+    (Scheme.RationalMap.topologicalDegree_eq_one_iff_isIso _).2 <| by
+      rw [Scheme.Hom.functionFieldMap_toRationalMap]; infer_instance
+  rw [eulerIntersectionNumber_pullback_of_isDominant k f hX,
+    ← Scheme.Hom.topologicalDegree_toRationalMap, h, Nat.cast_one, one_mul]
 
 end Dominant
 
@@ -260,24 +238,11 @@ theorem eulerIntersectionNumber_pullback_eq_residueDegree_mul (x : X)
   set I := vanishingIdeal (⟨closure {x}, isClosed_closure⟩ : Closeds X)
   set J := vanishingIdeal (⟨closure {f x}, isClosed_closure⟩ : Closeds Y)
   -- `f` restricts to a dominant morphism `g` from the reduced closure of `x` to that of `f x`.
-  have hle : J ≤ I.map f :=
-    vanishingIdeal_le_map_vanishingIdeal f ((Set.mapsTo_singleton.mpr rfl).closure f.continuous)
-  let g := subschemeMap I J f hle
-  have hg : g ≫ J.subschemeι = I.subschemeι ≫ f := subschemeMap_subschemeι I J f hle
-  have : g.IsOver (Spec (.of k)) := ⟨by
-    rw [← comp_over J.subschemeι, ← Category.assoc, hg]
-    simp⟩
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [over_eq_subschemeι_comp]; infer_instance
-  have : IsProper (J.subscheme ↘ Spec (.of k)) := by
-    rw [over_eq_subschemeι_comp]; infer_instance
-  have : IsDominant g := isDominant_subschemeMap_vanishingIdeal_closure_singleton f rfl hle
+  let g : I.subscheme ⟶ J.subscheme := f.closureMap x
+  have hg : g ≫ J.subschemeι = I.subschemeι ≫ f := f.closureMap_subschemeι x
   have hI : topologicalKrullDim I.subscheme ≤ Fintype.card ι := by
-    refine le_trans ?_ hx
-    have hr : Set.range I.subschemeι = closure {x} := by
-      simp [I]
-    exact (I.subschemeι.isEmbedding.toHomeomorph.trans
-      (Homeomorph.setCongr hr)).isInducing.topologicalKrullDim_le
+    rwa [← topologicalKrullDim_range_of_isPreimmersion I.subschemeι, range_subschemeι,
+      coe_support_vanishingIdeal]
   have h := eulerIntersectionNumber_pullback_of_isDominant k g hI
     fun i ↦ pullback J.subschemeι (a i)
   rw [g.finrank_fieldRange_functionFieldMap_eq_residueDegree,

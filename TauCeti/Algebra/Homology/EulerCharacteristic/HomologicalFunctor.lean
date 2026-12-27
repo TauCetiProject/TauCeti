@@ -131,6 +131,23 @@ theorem lengthEulerChar_shift (X : C) (m : ℤ) :
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological] {T : Triangle C} (hT : T ∈ distTriang C)
 
+/-- The Euler characteristic of a zero object is zero. -/
+theorem lengthEulerChar_of_isZero {X : C} (h : IsZero X) : F.lengthEulerChar X = 0 := by
+  rw [lengthEulerChar_def]
+  refine finsum_eq_zero_of_forall_eq_zero fun n ↦ ?_
+  have := ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h)
+  simp [Module.length_eq_zero]
+
+variable {F} in
+/-- A zero object has finite length cohomology. -/
+theorem HasFiniteLengthCohomology.of_isZero {X : C} (h : IsZero X) :
+    F.HasFiniteLengthCohomology X where
+  isFiniteLength n :=
+    have := ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h)
+    .of_subsingleton
+  finite_nontrivial := Set.finite_empty.subset fun n (_ : Nontrivial _) ↦
+    not_subsingleton _ (ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h))
+
 section
 
 include hT
@@ -152,20 +169,6 @@ private lemma exact₁ (n : ℤ) : Function.Exact (F.homologySequenceδ T n (n +
     ((F.shift (n + 1)).map T.mor₁).hom :=
   (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
     (F.homologySequence_exact₁ T hT n (n + 1) rfl)
-
-/-- The degree-`n` relation behind additivity: the long exact sequence is cut at the kernels of
-`Fⁿ(T.mor₁)` and `Fⁿ⁺¹(T.mor₁)`. -/
-private lemma length_add_length (n : ℤ) :
-    Module.length R ((F.shift n).obj T.obj₁) + Module.length R ((F.shift n).obj T.obj₃) =
-      Module.length R ((F.shift n).obj T.obj₂) +
-        (Module.length R (LinearMap.ker ((F.shift n).map T.mor₁).hom) +
-          Module.length R (LinearMap.ker ((F.shift (n + 1)).map T.mor₁).hom)) := by
-  rw [((F.shift n).map T.mor₁).hom.length_eq_length_ker_add_length_range,
-    ((F.shift n).map T.mor₂).hom.length_eq_length_ker_add_length_range,
-    (F.homologySequenceδ T n (n + 1) rfl).hom.length_eq_length_ker_add_length_range,
-    (F.exact₂ hT n).linearMap_ker_eq, (F.exact₃ hT n).linearMap_ker_eq,
-    (F.exact₁ hT n).linearMap_ker_eq]
-  ac_rfl
 
 variable {F}
 
@@ -200,8 +203,8 @@ theorem HasFiniteLengthCohomology.obj₁ (h₂ : F.HasFiniteLengthCohomology T.o
 
 variable (F)
 
-/-- The relation `length_add_length` for objects with finite length cohomology, as an equality of
-integers. -/
+/-- The degree-`n` relation behind additivity: the long exact sequence is cut at the kernels of
+`Fⁿ(T.mor₁)` and `Fⁿ⁺¹(T.mor₁)`. -/
 private lemma toNat_length_add_toNat_length (h₁ : F.HasFiniteLengthCohomology T.obj₁)
     (h₃ : F.HasFiniteLengthCohomology T.obj₃) (n : ℤ) :
     ((Module.length R ((F.shift n).obj T.obj₁)).toNat : ℤ) +
@@ -209,18 +212,16 @@ private lemma toNat_length_add_toNat_length (h₁ : F.HasFiniteLengthCohomology 
       (Module.length R ((F.shift n).obj T.obj₂)).toNat +
         ((Module.length R (LinearMap.ker ((F.shift n).map T.mor₁).hom)).toNat +
           (Module.length R (LinearMap.ker ((F.shift (n + 1)).map T.mor₁).hom)).toNat) := by
-  have hker (m : ℤ) : Module.length R (LinearMap.ker ((F.shift m).map T.mor₁).hom) ≠ ⊤ :=
-    ne_top_of_le_ne_top (Module.length_ne_top_iff.mpr (h₁.isFiniteLength m))
-      (Module.length_le_of_injective _ (Submodule.subtype_injective _))
-  have h := congrArg ENat.toNat (F.length_add_length hT n)
-  rw [ENat.toNat_add (Module.length_ne_top_iff.mpr (h₁.isFiniteLength n))
-      (Module.length_ne_top_iff.mpr (h₃.isFiniteLength n)),
-    ENat.toNat_add (n := Module.length R (LinearMap.ker ((F.shift n).map T.mor₁).hom) +
-        Module.length R (LinearMap.ker ((F.shift (n + 1)).map T.mor₁).hom))
-      (Module.length_ne_top_iff.mpr ((h₁.obj₂ hT h₃).isFiniteLength n))
-      (WithTop.add_ne_top.mpr ⟨hker n, hker (n + 1)⟩),
-    ENat.toNat_add (hker n) (hker (n + 1))] at h
-  exact_mod_cast h
+  have e₁ := ((F.shift n).map T.mor₁).hom.length_toNat_eq_length_ker_toNat_add_length_range_toNat
+    (Module.length_ne_top_iff.mpr (h₁.isFiniteLength n))
+  have e₂ := ((F.shift n).map T.mor₂).hom.length_toNat_eq_length_ker_toNat_add_length_range_toNat
+    (Module.length_ne_top_iff.mpr ((h₁.obj₂ hT h₃).isFiniteLength n))
+  have e₃ := (F.homologySequenceδ T n (n + 1) rfl).hom
+    |>.length_toNat_eq_length_ker_toNat_add_length_range_toNat
+      (Module.length_ne_top_iff.mpr (h₃.isFiniteLength n))
+  rw [(F.exact₂ hT n).linearMap_ker_eq] at e₂
+  rw [(F.exact₃ hT n).linearMap_ker_eq, ← (F.exact₁ hT n).linearMap_ker_eq] at e₃
+  omega
 
 /-- **Additivity of the Euler characteristic on distinguished triangles.** If `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`
 is a distinguished triangle and `X₁` and `X₃` have finite length cohomology for the homological

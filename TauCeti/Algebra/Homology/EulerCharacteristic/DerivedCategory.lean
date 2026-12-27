@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import TauCeti.Algebra.Homology.EulerCharacteristic.HomologicalFunctor
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.Plus.TStructure
 
 /-!
 # Euler characteristics on the bounded derived category
@@ -41,65 +41,8 @@ namespace CategoryTheory.Functor
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
-/-- Splitting off the top cohomology object: if `K` is `≥ a` and `≤ b`, there is a distinguished
-triangle `L ⟶ K ⟶ M ⟶ L⟦1⟧` in `D⁺(C)`, where `M` is `Hᵇ(K)` placed in degree `b`, and `L` is `≥ a`
-and `≤ b - 1` with the same cohomology as `K` in degrees `< b`. It is the truncation triangle
-`τ_{<b} K ⟶ K ⟶ τ_{≥b} K`. -/
-private lemma exists_distTriang_top (K : DerivedCategory.Plus C) (a b : ℤ) [K.IsGE a] [K.IsLE b] :
-    ∃ (L M : DerivedCategory.Plus C) (f : L ⟶ K) (g : K ⟶ M) (h : M ⟶ L⟦(1 : ℤ)⟧),
-      Triangle.mk f g h ∈ distTriang (DerivedCategory.Plus C) ∧ L.IsGE a ∧ L.IsLE (b - 1) ∧
-        Nonempty (((Plus.singleFunctor C 0).obj ((Plus.homologyFunctor C b).obj K))⟦-b⟧ ≅ M) ∧
-        ∀ q < b, Nonempty
-          ((Plus.homologyFunctor C q).obj L ≅ (Plus.homologyFunctor C q).obj K) := by
-  let K' := Plus.ι.obj K
-  let L : DerivedCategory.Plus C := ⟨(TStructure.t.truncLT b).obj K', a, inferInstance⟩
-  let M : DerivedCategory.Plus C := ⟨(TStructure.t.truncGE b).obj K', b, inferInstance⟩
-  let f : L ⟶ K := ObjectProperty.homMk ((TStructure.t.truncLTι b).app K')
-  let g : K ⟶ M := ObjectProperty.homMk ((TStructure.t.truncGEπ b).app K')
-  let h : M ⟶ L⟦(1 : ℤ)⟧ := ObjectProperty.homMk
-    (((TStructure.t.triangleLTGE b).obj K').mor₃ ≫ (Plus.ι.commShiftIso (1 : ℤ)).inv.app L)
-  have e : Plus.ι.mapTriangle.obj (Triangle.mk f g h) ≅ (TStructure.t.triangleLTGE b).obj K' := by
-    refine Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ <;>
-      simp [f, g, h, K', L, M]
-  refine ⟨L, M, f, g, h, (Plus.ι.map_distinguished_iff _).1 (isomorphic_distinguished _
-      (TStructure.t.triangleLTGE_distinguished b K') _ e),
-    (Plus.isGE_ι_obj_iff L a).1 (inferInstanceAs (((TStructure.t.truncLT b).obj K').IsGE a)),
-    (Plus.isLE_ι_obj_iff L (b - 1)).1
-      (inferInstanceAs (((TStructure.t.truncLT b).obj K').IsLE (b - 1))), ⟨?_⟩, fun q hq ↦ ?_⟩
-  · -- `τ_{≥b} K` is concentrated in degree `b`, where its cohomology is that of `K`
-    have hM (q : ℤ) (hq : b ≤ q) := isIso_homologyFunctor_map_truncGEπ_app K' hq
-    have : ((TStructure.t.truncGE b).obj K').IsLE b := (isLE_iff _ _).2 fun q hq ↦
-      have := hM q hq.le
-      (K'.isZero_of_isLE b q hq).of_iso
-        (asIso ((homologyFunctor C q).map ((TStructure.t.truncGEπ b).app K'))).symm
-    have := hM b le_rfl
-    have e := asIso ((homologyFunctor C b).map ((TStructure.t.truncGEπ b).app K'))
-    exact ((Plus.singleFunctors C).shiftIso (-b) b 0 (by lia)).app _ ≪≫ Plus.ι.preimageIso
-      ((singleFunctor C b).mapIso e ≪≫
-        (isoSingleFunctorHomology ((TStructure.t.truncGE b).obj K') b).symm)
-  · have := isIso_homologyFunctor_map_truncLTι_app K' hq
-    have e := asIso ((homologyFunctor C q).map ((TStructure.t.truncLTι b).app K'))
-    exact ⟨e⟩
-
 variable {R : Type*} [Ring R] (F : DerivedCategory.Plus C ⥤ ModuleCat R) [F.ShiftSequence ℤ]
   [F.IsHomological]
-
-/-- The contribution of a zero cohomology object vanishes. -/
-private lemma lengthEulerChar_of_isZero {X : DerivedCategory.Plus C} (h : IsZero X) :
-    F.lengthEulerChar X = 0 := by
-  rw [lengthEulerChar_def]
-  refine finsum_eq_zero_of_forall_eq_zero fun n ↦ ?_
-  have := ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h)
-  simp [Module.length_eq_zero]
-
-private lemma hasFiniteLengthCohomology_of_isZero {X : DerivedCategory.Plus C} (h : IsZero X) :
-    F.HasFiniteLengthCohomology X where
-  isFiniteLength n := by
-    have := ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h)
-    exact .of_subsingleton
-  finite_nontrivial := by
-    refine Set.finite_empty.subset fun n (hn : Nontrivial _) ↦ ?_
-    exact (not_subsingleton _ (ModuleCat.subsingleton_of_isZero ((F.shift n).map_isZero h))).elim
 
 /-- If `K` is `≥ a` and `≤ b`, the sum over its cohomology objects runs over the interval
 `[a, b]`. -/
@@ -130,19 +73,19 @@ private lemma aux (m : ℕ) : ∀ (b : ℤ) (K : DerivedCategory.Plus C) [K.IsLE
   | zero =>
     intro b K _ hK _
     have hK0 : IsZero K := Plus.TStructure.t.isZero K b (b - (0 : ℕ) + 1) (by lia)
-    refine ⟨F.hasFiniteLengthCohomology_of_isZero hK0, ?_⟩
+    refine ⟨.of_isZero hK0, ?_⟩
     rw [F.lengthEulerChar_of_isZero hK0, finsum_eq_zero_of_forall_eq_zero fun q ↦ ?_]
     rw [h0 ((Plus.homologyFunctor C q).map_isZero hK0), mul_zero]
   | succ m ih =>
     intro b K _ hK h
     obtain ⟨L, M, f, g, δ, hT, hLa, hLb, ⟨eb⟩, eL⟩ :=
-      exists_distTriang_top K (b - (m + 1 : ℕ) + 1) b
+      Plus.exists_distTriang_top K (b - (m + 1 : ℕ) + 1) b
     have : L.IsGE (b - 1 - m + 1) := by convert hLa using 1; push_cast; ring
     have hLzero (q : ℤ) (hq : b ≤ q) := L.isZero_homology_of_isLE (b - 1) q (by lia)
     obtain ⟨hL, hχL⟩ := ih (b - 1) L fun q ↦ by
       obtain hq | hq := lt_or_ge q b
       · exact (h q).of_iso ((Plus.singleFunctor C 0).mapIso (eL q hq).some.symm)
-      · exact F.hasFiniteLengthCohomology_of_isZero
+      · exact .of_isZero
           ((Plus.singleFunctor C 0).map_isZero (hLzero q hq))
     have hM : F.HasFiniteLengthCohomology M := ((h b).shift (-b)).of_iso eb
     refine ⟨hL.obj₂ hT hM, ?_⟩

@@ -27,7 +27,9 @@ localization it is identified with the single functor through the quasi-isomorph
 (`CategoryTheory.Functor.extendInjectiveResolutionsHomologyIso`); the comparison is described by
 `CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`. In particular `RF⁺(X[0])` has
 no cohomology in negative degrees
-(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`).
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`), and none in degrees
+`> N` if `RᵠF(X) = 0` for `q > N`
+(`CategoryTheory.Functor.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj`).
 
 The analogous comparison for the unbounded right derived functor, which needs K-injective
 resolutions of all complexes, is `CategoryTheory.Functor.rightDerivedFunctorHomologyIso`.
@@ -157,7 +159,8 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
 /-- `RF⁺(X[0])` has no cohomology in negative degrees: up to isomorphism it is `F` applied to an
 injective resolution of `X`, which vanishes in negative degrees. -/
 instance isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj (X : C) :
-    (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X))).IsGE 0 := by
+    (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)).IsGE 0 := by
+  rw [← Plus.isGE_ι_obj_iff]
   let K := (TauCeti.injectiveResolutionsPlus C).obj X
   let M := (F.mapHomologicalComplex _).obj (injectiveResolution X).cochainComplex
   have : CochainComplex.IsStrictlyGE M 0 := (CochainComplex.isStrictlyGE_iff M 0).2 fun j hj ↦
@@ -169,5 +172,14 @@ instance isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj (X : C) :
   exact TStructure.t.isGE_of_iso (Plus.ι.mapIso
     ((asIso (F.rightDerivedFunctorPlusUnith.app K)) ≪≫ F.rightDerivedFunctorPlus.mapIso
       ((TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).app X).symm)) 0
+
+/-- If the classical right derived functors `RᵠF(X)` vanish for `q > N`, then `RF⁺(X[0])` has no
+cohomology in degrees greater than `N`. -/
+lemma isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj {X : C} {N : ℕ}
+    (h : ∀ q, N < q → Limits.IsZero ((F.rightDerived q).obj X)) :
+    (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj X)).IsLE N :=
+  (Plus.isLE_ι_obj_iff _ _).1 <| (isLE_iff _ _).2 fun q hq ↦ by
+    lift q to ℕ using by omega
+    exact (h q (by omega)).of_iso ((F.rightDerivedFunctorPlusHomologyIso q).app X)
 
 end CategoryTheory.Functor
