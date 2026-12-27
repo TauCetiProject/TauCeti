@@ -30,8 +30,9 @@ theorem (`friedberg_muchnik`) and its Turing-degree corollaries strictly between
    satisfaction in both stabilization regimes.
 4. `not_requiresAttention_of_forall_zero_notMem_eval` and
    `exists_forall_requiresAttention_of_zero_mem_eval_none`: a requirement whose functional never
-   outputs `0` never acts, while one whose functional outputs `0` without queries requires
-   attention as soon as the stage bound admits that computation.
+   outputs `0` never acts, while one whose functional outputs `0` at `x` without queries requires
+   attention from some stage on, at every stage where `x` is its witness and is not yet
+   enumerated.
 
 ## References
 

@@ -21,8 +21,8 @@ downstream module without unfolding stage-machine definitions:
 * existence of incomparable c.e. sets and Turing degrees strictly between `0` and `0'`;
 * the two single-requirement cases of a functional `Φ_e` ignoring its oracle: constantly `1`,
   where `R_{2e}` never requires attention and its witnesses stay out of `A`, and constantly `0`,
-  where `R_{2e}` requires attention once the stage bound admits the query-free computation, and
-  its last witness enters `A` while `Φ^B_e` gives `0` there, whatever `B` becomes.
+  where `R_{2e}` requires attention from some stage on while its witness `x` is not yet in `A_s`,
+  and its last witness enters `A` while `Φ^B_e` gives `0` there, whatever `B` becomes.
 -/
 
 open Denumerable TauCeti TauCeti.FriedbergMuchnik TauCeti.Priority TauCeti.Oracle.Single
