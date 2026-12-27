@@ -399,8 +399,8 @@ private theorem exp_neg_le_one_sub_pow {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ 1
 
 /-- **The rate for bounded mean degree.** On `n ≥ 2` vertices and for `0 < p ≤ 1 / 2`, the
 standardized number of isolated vertices of `G(V, p)`, with standard deviation `s`, is within
-`3 (n p + 2) e ^ (4 n p) / s` of the standard normal law in the `1`-Wasserstein distance. This is of
-order `1 / s` as long as `n p` is bounded. -/
+`3 (n p + 2) e ^ (4 n p) / s` of the standard normal law in the `1`-Wasserstein distance. This
+bound is of order `1 / s` as long as `n p` is bounded. -/
 theorem wassersteinEDist_isolatedCount_le_exp_div [Nontrivial V] (hp₀ : 0 < (p : ℝ))
     (hp : (p : ℝ) ≤ 1 / 2) :
     wassersteinEDist 1 (G(V, p).map fun G ↦

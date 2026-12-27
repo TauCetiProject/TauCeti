@@ -28,8 +28,8 @@ of `(T - C(n, 3) q) / s` is within
 of the standard normal law in the `1`-Wasserstein distance.
 
 For `n ≥ 3` and `0 < p < 1` this is at most `31 / (n √(p⁹ (1 - p)))`, so for fixed `p` the distance
-is of order `1 / n`, and it tends to `0` whenever `n² p⁹ (1 - p) → ∞`. In particular the triangle
-count is asymptotically normal when `n ^ α p` tends to a positive constant for some
+is at most of order `1 / n`, and it tends to `0` whenever `n² p⁹ (1 - p) → ∞`. In particular the
+triangle count is asymptotically normal when `n ^ α p` tends to a positive constant for some
 `0 < α < 2 / 9`.
 
 The count is the sum over the three-element sets `α` of vertices of the indicator `Y_α` that `α` is
@@ -239,10 +239,6 @@ section Rate
 
 variable {n c D x s : ℝ}
 
-/-- The failure probability of a triangle is at most the expected number of its missing edges. -/
-private theorem one_sub_cube_le (hx₀ : 0 ≤ x) : 1 - x ^ 3 ≤ 3 * (1 - x) := by
-  nlinarith [mul_nonneg (sq_nonneg (1 - x)) (by linarith : 0 ≤ x + 2)]
-
 /-- The third-moment term of the bound for the triangle count, in terms of the number `n` of
 vertices and the edge probability `x`. Here `c` is the number of triangle indicators, `D` the size
 of a neighbourhood and `s²` the variance. -/
@@ -254,7 +250,8 @@ private theorem third_moment_term_le (hn : 0 < n) (hc : 0 < c) (hD : 0 < D) (hx�
   have := sub_pos.2 hx₁
   have hq₀ : 0 < x ^ 3 := by positivity
   have hq₁ : x ^ 3 ≤ 1 := pow_le_one₀ hx₀.le hx₁.le
-  have hq := one_sub_cube_le hx₀.le
+  have hq : 1 - x ^ 3 ≤ 3 * (1 - x) := by
+    linear_combination one_add_mul_sub_le_pow (by linarith : -1 ≤ x) 3
   have hmom : (1 - x ^ 3) * ((1 - x ^ 3) ^ 2 + (x ^ 3) ^ 2) ≤ 3 * (1 - x) :=
     (mul_le_of_le_one_right (sub_nonneg.2 hq₁) (by nlinarith)).trans hq
   -- the comparison of squares, by `s⁶ ≥ (c D x⁵ (1 - x))³`
@@ -288,7 +285,8 @@ private theorem fourth_moment_term_le (hn : 0 < n) (hc : 0 < c) (hD : 0 < D) (hx
   have := sub_pos.2 hx₁
   have hq₀ : 0 < x ^ 3 := by positivity
   have hq₁ : x ^ 3 ≤ 1 := pow_le_one₀ hx₀.le hx₁.le
-  have hq := one_sub_cube_le hx₀.le
+  have hq : 1 - x ^ 3 ≤ 3 * (1 - x) := by
+    linear_combination one_add_mul_sub_le_pow (by linarith : -1 ≤ x) 3
   have hmom : (1 - x ^ 3) * ((1 - x ^ 3) ^ 3 + (x ^ 3) ^ 3) ≤ 3 * (1 - x) :=
     (mul_le_of_le_one_right (sub_nonneg.2 hq₁) (by nlinarith)).trans hq
   -- the comparison of squares, by `s⁴ ≥ (c D x⁵ (1 - x))²` and `π ≥ 3`
@@ -320,7 +318,7 @@ end Rate
 /-- **The rate of the normal approximation of the triangle count.** On `n ≥ 3` vertices and for
 `0 < p < 1`, the standardized number of triangles of `G(V, p)` is within
 `31 / (n √(p⁹ (1 - p)))` of the standard normal law in the `1`-Wasserstein distance. For fixed `p`
-this is of order `1 / n`. -/
+this bound is of order `1 / n`. -/
 theorem wassersteinEDist_triangleCount_le_div (hn : 3 ≤ Fintype.card V) (hp₀ : 0 < (p : ℝ))
     (hp₁ : (p : ℝ) < 1) :
     wassersteinEDist 1 (G(V, p).map fun G ↦
