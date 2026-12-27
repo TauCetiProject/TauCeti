@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.LSeries.Basic
+import TauCeti.Analysis.MellinTransform.EdgeBounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Endpoint
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.HalfInterval
@@ -184,16 +185,26 @@ theorem exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le :
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hxy hE) (sq_nonneg A)) hT.le
     _ = _ := by ring
 
-private theorem arsinh_div_le_three_mul_log {x σ : ℝ} (hx : 3 ≤ x) (hσ : 1 / 2 ≤ σ) :
-    Real.arsinh (x / σ) ≤ 3 * Real.log x := by
+private theorem norm_integral_mul_perronIntegrand_left_le {F : ℂ → ℂ} {x σ M : ℝ}
+    (hx : 3 ≤ x) (hσ : 1 / 2 ≤ σ) (hM : 0 ≤ M)
+    (hF : ∀ t ∈ Icc (-x) x, ‖F (σ + t * I)‖ ≤ M) :
+    ‖∫ t in -x..x, F (σ + t * I) * perronIntegrand x σ t‖ ≤
+      8 * M * x ^ σ * Real.log x := by
   have hx₀ : 0 < x := by linarith
   have hσ₀ : 0 < σ := by linarith
-  have hd : x / σ ≤ 2 * x := (div_le_iff₀ hσ₀).mpr (by nlinarith)
-  have hs : √(1 + (x / σ) ^ 2) ≤ 1 + x / σ :=
-    Real.sqrt_le_iff.mpr ⟨by positivity, by nlinarith [div_nonneg hx₀.le hσ₀.le]⟩
-  rw [← Real.exp_le_exp, Real.exp_arsinh, show (3 : ℝ) = ↑(3 : ℕ) by norm_num,
-    ← Real.log_pow, Real.exp_log (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_left (show 9 ≤ x ^ 2 by nlinarith) hx₀.le]
+  simp_rw [perronIntegrand_def]
+  refine (norm_intervalIntegral_vertical_le (f := fun s ↦ F s * ((x : ℂ) ^ s / s))
+    (K := M * x ^ σ) hσ₀ hx₀.le ?_).trans ?_
+  · intro t ht
+    rw [norm_mul, norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hx₀, ← mul_div_assoc]
+    simp only [add_re, ofReal_re, mul_I_re, ofReal_im, neg_zero, add_zero]
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (hF t ht)
+      (by positivity)) (norm_nonneg _)
+  · have hd : x / σ ≤ 2 * x := (div_le_iff₀ hσ₀).mpr (by nlinarith)
+    have he := Real.log_le_log (show 0 < 1 + x / σ by positivity)
+      (show 1 + x / σ ≤ x ^ 2 by nlinarith)
+    rw [Real.log_pow, Nat.cast_ofNat] at he
+    linarith only [mul_le_mul_of_nonneg_left he (show 0 ≤ M * x ^ σ by positivity)]
 
 -- At full height the horizontal edges cost only O(M), while the left edge
 -- costs O(M x^σ log x). The multiplier need only be controlled up to height x.
@@ -202,42 +213,41 @@ private theorem norm_integral_mul_perronIntegrand_le_at_height_self {F : ℂ →
     (hpow : x ^ c ≤ x * Real.exp 1)
     (hF : ∀ s : ℂ, σ ≤ s.re → |s.im| ≤ x → DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) :
     ‖∫ t in -x..x, F (c + t * I) * perronIntegrand x c t‖ ≤
-      (6 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
+      (8 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
   have hx₁ : 1 < x := by linarith
   have hx₀ := zero_lt_one.trans hx₁
   have hσ₀ : 0 < σ := by linarith
   have hM : 0 ≤ M := (norm_nonneg _).trans (hF σ (by simp) (by simpa using hx₀.le)).2
   have hlog := (Real.one_lt_log_of_three_le hx).le
-  have hedges := norm_integral_mul_perronIntegrand_sub_le_of_differentiableOn
+  have hedges := norm_integral_mul_perronIntegrand_sub_integral_le_of_differentiableOn
     (F := F) hx₁ hσ₀ hσc hx₀ (fun s hs ↦ ((hF s (mem_reProdIm.mp hs).1.1
       (abs_le.mpr (mem_reProdIm.mp hs).2)).1).differentiableWithinAt)
     (fun s hs ht ↦ (hF s hs.1 ht.le).2)
-  have hleft := norm_integral_mul_perronIntegrand_le (F := F) hx₀.le hσ₀.ne' hx₀.le
+  have hleft := norm_integral_mul_perronIntegrand_left_le (F := F) hx hσ hM
     (fun t ht ↦ (hF _ (by simp) (by simpa using abs_le.mpr ht)).2)
-  rw [abs_of_pos hσ₀] at hleft
   have hinv := inv_le_one_of_one_le₀ hlog
   have hsum : (Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2 ≤ 2 := by
     nlinarith [inv_nonneg.mpr (zero_le_one.trans hlog)]
   refine (norm_le_norm_sub_add ..).trans ((add_le_add hedges hleft).trans ?_)
   calc
-    _ ≤ 2 * (M / x * (x * Real.exp 1 * 2)) + M * (2 * x ^ σ * (3 * Real.log x)) := by
-      have := arsinh_div_le_three_mul_log hx hσ
+    _ ≤ 2 * (M / x * (x * Real.exp 1 * 2)) + 8 * M * x ^ σ * Real.log x := by
       gcongr
-    _ = 4 * Real.exp 1 * M + 6 * M * x ^ σ * Real.log x := by field_simp; ring
+    _ = 4 * Real.exp 1 * M + 8 * M * x ^ σ * Real.log x := by field_simp; ring
     _ ≤ _ := by
       have hp := one_le_mul_of_one_le_of_one_le (Real.one_le_rpow hx₁.le hσ₀.le) hlog
       linarith [mul_le_mul_of_nonneg_left hp (show 0 ≤ 4 * Real.exp 1 * M by positivity)]
 
-/-- A bounded holomorphic continuation of a Dirichlet series in the half-strip
-`σ ≤ Re s`, `|Im s| ≤ x` controls its sharp partial sum at the real cutoff `x`.
-The constant is independent of the coefficients, the abscissa and the multiplier bound. -/
-theorem exists_norm_sum_Ioc_floor_le_of_differentiableAt_LSeries :
+/-- Suppose `‖f n‖ ≤ Λ n` for positive n, and F continues the Dirichlet series of f
+holomorphically with `‖F‖ ≤ M` on `σ ≤ Re s`, `|Im s| ≤ x`, where `1/2 ≤ σ ≤ 1` and
+`3 ≤ x`. Then the sum through `⌊x⌋₊` has norm at most
+`C log² x + (8 + 4e) M x^σ log x`, with C uniform in f, F, σ and M. -/
+theorem exists_norm_sum_Ioc_floor_le_of_eq_LSeries_of_differentiableAt :
     ∃ C > (0 : ℝ), ∀ (f : ℕ → ℂ), (∀ n, 0 < n → ‖f n‖ ≤ Λ n) →
       ∀ (F : ℂ → ℂ), (∀ s : ℂ, 1 < s.re → LSeries f s = F s) →
       ∀ {x σ M : ℝ}, 3 ≤ x → 1 / 2 ≤ σ → σ ≤ 1 →
         (∀ s : ℂ, σ ≤ s.re → |s.im| ≤ x → DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) →
         ‖∑ n ∈ Ioc 0 ⌊x⌋₊, f n‖ ≤
-          C * Real.log x ^ 2 + (6 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
+          C * Real.log x ^ 2 + (8 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
   obtain ⟨C, hC, hperron⟩ := exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le
   refine ⟨25 * C, by positivity, fun f hf F he {x σ M} hx hσ hσ₁ hF ↦ ?_⟩
   have hx₀ : 0 < x := by linarith
