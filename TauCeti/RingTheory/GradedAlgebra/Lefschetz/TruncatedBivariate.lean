@@ -49,9 +49,9 @@ primitive pieces reduces the Hodge–Riemann relations for their tensor product 
 * `TauCeti.TruncatedBivariate.grading_eq_bot_of_lt` and
   `TauCeti.TruncatedBivariate.eq_zero_of_forall_deg_mul_eq_zero`: the pieces vanish above the
   top degree `a + b`, and the degree pairing between complementary degrees is nondegenerate.
-* `TauCeti.TruncatedBivariate.eq_of_mem_grading` and
-  `TauCeti.TruncatedBivariate.eq_of_mem_grading₂`: linear and bilinear maps agreeing on monomials
-  agree on the homogeneous pieces.
+* `TauCeti.TruncatedBivariate.linearMap_apply_eq_of_mem_grading` and
+  `TauCeti.TruncatedBivariate.linearMap₂_apply_eq_of_mem_grading`: linear and bilinear maps
+  agreeing on monomials agree on the homogeneous pieces.
 * `TauCeti.TruncatedBivariate.powMul_bijective`: hard Lefschetz for `x + y`.
 * `TauCeti.TruncatedBivariate.posDef_restrict_primitive`: the Hodge–Riemann relations for
   `x + y`.
@@ -313,7 +313,7 @@ theorem span_x_pow_mul_y_pow (n : ℕ) :
 
 /-- Two linear maps out of `K[x, y] / (x ^ (a + 1), y ^ (b + 1))` agree on the degree-`m` piece if
 they agree on the monomials `x ^ i * y ^ (m - i)` with `i ≤ m`. -/
-theorem eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M] {m : ℕ}
+theorem linearMap_apply_eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M] {m : ℕ}
     {f g : TruncatedBivariate K a b →ₗ[K] M}
     (h : ∀ i ≤ m, f (x ^ i * y ^ (m - i)) = g (x ^ i * y ^ (m - i)))
     {t : TruncatedBivariate K a b} (ht : t ∈ grading K a b m) : f t = g t := by
@@ -325,14 +325,15 @@ theorem eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M] {m : ℕ}
 `K[x, y] / (x ^ (a' + 1), y ^ (b' + 1))` agree on the pieces of degrees `m` and `m'` if they agree
 on the pairs of monomials `x ^ i * y ^ (m - i)` and `x ^ j * y ^ (m' - j)` with `i ≤ m` and
 `j ≤ m'`. -/
-theorem eq_of_mem_grading₂ {M : Type*} [AddCommMonoid M] [Module K M] {a' b' m m' : ℕ}
+theorem linearMap₂_apply_eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M]
+    {a' b' m m' : ℕ}
     {f g : TruncatedBivariate K a b →ₗ[K] TruncatedBivariate K a' b' →ₗ[K] M}
     (h : ∀ i ≤ m, ∀ j ≤ m', f (x ^ i * y ^ (m - i)) (x ^ j * y ^ (m' - j)) =
       g (x ^ i * y ^ (m - i)) (x ^ j * y ^ (m' - j)))
     {t : TruncatedBivariate K a b} (ht : t ∈ grading K a b m)
     {t' : TruncatedBivariate K a' b'} (ht' : t' ∈ grading K a' b' m') : f t t' = g t t' :=
-  eq_of_mem_grading (f := f.flip t') (g := g.flip t')
-    (fun i hi ↦ eq_of_mem_grading (h i hi) ht') ht
+  linearMap_apply_eq_of_mem_grading (f := f.flip t') (g := g.flip t')
+    (fun i hi ↦ linearMap_apply_eq_of_mem_grading (h i hi) ht') ht
 
 variable (K a b)
 

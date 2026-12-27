@@ -236,7 +236,7 @@ private theorem deg_blockMap_mul_blockMap_of_ne
     (LinearMap.mul' K K ∘ₗ TensorProduct.map deg₁ deg₂)
       (blockMap v₁ v₂ k t * blockMap v₁ v₂ k' t') = 0 := by
   -- Both sides are bilinear in `(t, t')`, so it suffices to compare them on monomials.
-  have := eq_of_mem_grading₂ (g := 0)
+  have := linearMap₂_apply_eq_of_mem_grading (g := 0)
     (f := ((LinearMap.mul K (R₁ ⊗[K] R₂)).compr₂
       (LinearMap.mul' K K ∘ₗ TensorProduct.map deg₁ deg₂)).compl₁₂
         (blockMap v₁ v₂ k) (blockMap v₁ v₂ k'))
@@ -258,7 +258,7 @@ private theorem deg_blockMap_mul_blockMap
         form ℓ₂ deg₂ r₂ k.2.1 (v₂ k.2.1 k.2.2) (v₂ k.2.1 k.2.2))) *
         deg K (r₁ - 2 * k.1.1) (r₂ - 2 * k.2.1) (t * t') := by
   -- Both sides are bilinear in `(t, t')`, so it suffices to compare them on monomials.
-  have := eq_of_mem_grading₂
+  have := linearMap₂_apply_eq_of_mem_grading
     (g := ((-1) ^ (k.1.1 + k.2.1) * (form ℓ₁ deg₁ r₁ k.1.1 (v₁ k.1.1 k.1.2) (v₁ k.1.1 k.1.2) *
       form ℓ₂ deg₂ r₂ k.2.1 (v₂ k.2.1 k.2.2) (v₂ k.2.1 k.2.2))) •
       (LinearMap.mul K (TruncatedBivariate K (r₁ - 2 * k.1.1) (r₂ - 2 * k.2.1))).compr₂
