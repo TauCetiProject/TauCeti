@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Manifold
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic
 import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic.Projection
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.ExtChartAt.ModelCoordinate
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
