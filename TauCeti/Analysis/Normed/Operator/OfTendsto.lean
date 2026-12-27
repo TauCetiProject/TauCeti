@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Separation.Hausdorff
@@ -20,7 +21,10 @@ module, and let `S i : V →ₗ[𝕜] Y` be linear maps on a seminormed space `V
 injective, and continuous by the bound.
 
 This is how a map defined by a series, such as a sum of Littlewood–Paley blocks converging in
-the tempered distributions, becomes a bounded operator into a normed space embedded in them.
+the tempered distributions, becomes a bounded operator into a normed space embedded in them. The
+same holds for bilinear maps `S i : V →ₗ[𝕜] W →ₗ[𝕜] Y` whose values `S i v w` converge to `e x` with
+`‖x‖ ≤ C ‖v‖ ‖w‖` (`ContinuousLinearMap.ofTendstoOfInjective₂`), such as the partial sums of a
+paraproduct.
 
 ## Main declarations
 
@@ -28,6 +32,9 @@ the tempered distributions, becomes a bounded operator into a normed space embed
 * `ContinuousLinearMap.ofTendstoOfInjective_apply_eq_iff`: its value at `v` is the unique `x`
   with `S i v → e x`.
 * `ContinuousLinearMap.norm_ofTendstoOfInjective_apply_le`: it satisfies `‖x‖ ≤ C ‖v‖`.
+* `ContinuousLinearMap.ofTendstoOfInjective₂`: the continuous bilinear map `(v, w) ↦ x`, with
+  `ContinuousLinearMap.tendsto_ofTendstoOfInjective₂` and
+  `ContinuousLinearMap.norm_ofTendstoOfInjective₂_le`.
 -/
 
 public section
@@ -73,5 +80,45 @@ theorem ofTendstoOfInjective_apply_eq_iff {v : V} {x : X} :
 theorem norm_ofTendstoOfInjective_apply_le (v : V) :
     ‖ofTendstoOfInjective e he S h v‖ ≤ C * ‖v‖ :=
   (h v).choose_spec.2
+
+section Bilinear
+
+variable {𝕜 V W X Y G α : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] [SeminormedAddCommGroup X]
+  [NormedSpace 𝕜 X] [AddCommMonoid Y] [Module 𝕜 Y] [TopologicalSpace Y] [T2Space Y]
+  [ContinuousAdd Y] [ContinuousConstSMul 𝕜 Y] [FunLike G X Y] [LinearMapClass G 𝕜 X Y] (e : G)
+  (he : Function.Injective e) {l : Filter α} [l.NeBot] (S : α → V →ₗ[𝕜] W →ₗ[𝕜] Y) {C : ℝ}
+  (h : ∀ v w, ∃ x : X, Tendsto (fun i ↦ S i v w) l (𝓝 (e x)) ∧ ‖x‖ ≤ C * ‖v‖ * ‖w‖)
+
+/-- A map of two variables in seminormed spaces `V` and `W` with values in a seminormed space `X`,
+embedded injectively and linearly in a Hausdorff topological module by `e`, characterised by
+`S i v w → e x` along `l` for bilinear maps `S i` and bounded by `‖x‖ ≤ C ‖v‖ ‖w‖`, is a continuous
+bilinear map. -/
+def ofTendstoOfInjective₂ : V →L[𝕜] W →L[𝕜] X :=
+  have key (v : V) (w : W) : Tendsto (fun i ↦ S i v w) l (𝓝 (e (h v w).choose)) :=
+    (h v w).choose_spec.1
+  LinearMap.mkContinuous₂
+    (LinearMap.mk₂ 𝕜 (fun v w ↦ (h v w).choose)
+      (fun v v' w ↦ he <| tendsto_nhds_unique (key (v + v') w) <| by
+        simpa only [map_add, LinearMap.add_apply] using (key v w).add (key v' w))
+      (fun c v w ↦ he <| tendsto_nhds_unique (key (c • v) w) <| by
+        simpa only [map_smul, LinearMap.smul_apply] using (key v w).const_smul c)
+      (fun v w w' ↦ he <| tendsto_nhds_unique (key v (w + w')) <| by
+        simpa only [map_add] using (key v w).add (key v w'))
+      (fun c v w ↦ he <| tendsto_nhds_unique (key v (c • w)) <| by
+        simpa only [map_smul] using (key v w).const_smul c))
+    C fun v w ↦ (h v w).choose_spec.2
+
+/-- The values `S i v w` converge to `e x` for `x = ofTendstoOfInjective₂ e he S h v w`. -/
+theorem tendsto_ofTendstoOfInjective₂ (v : V) (w : W) :
+    Tendsto (fun i ↦ S i v w) l (𝓝 (e (ofTendstoOfInjective₂ e he S h v w))) :=
+  (h v w).choose_spec.1
+
+/-- The operator norm of `ofTendstoOfInjective₂ e he S h` is at most the constant `C` in the bound
+`‖x‖ ≤ C ‖v‖ ‖w‖` it was built from. -/
+theorem norm_ofTendstoOfInjective₂_le (hC : 0 ≤ C) : ‖ofTendstoOfInjective₂ e he S h‖ ≤ C :=
+  LinearMap.mkContinuous₂_norm_le _ hC fun v w ↦ (h v w).choose_spec.2
+
+end Bilinear
 
 end ContinuousLinearMap

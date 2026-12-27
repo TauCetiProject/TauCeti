@@ -44,6 +44,8 @@ almost everywhere the trigonometric polynomial `∑ n ∈ s, mFourier n • mFou
 * `TauCeti.UnitAddTorus.coeFn_ae_eq_sum_mFourier_smul_mFourierCoeff`: the same for elements of
   `L²(𝕋ᵈ)` taken for the product of the Haar probability measures, the space of Mathlib's
   `UnitAddTorus.mFourierBasis`.
+* `TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq`: elements of `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`, with the same
+  Fourier coefficients are equal.
 -/
 
 public section
@@ -144,5 +146,19 @@ theorem coeFn_ae_eq_sum_mFourier_smul_mFourierCoeff
   rw [← volume_eq_pi_haarAddCircle] at hf
   have h := hf.ae_eq_sum_mFourier_smul_mFourierCoeff hs
   rwa [volume_eq_pi_haarAddCircle] at h
+
+/-- **Uniqueness of Fourier coefficients in `Lᵖ(𝕋ᵈ)`:** two elements of `Lᵖ(𝕋ᵈ)`, `1 ≤ p ≤ ∞`,
+with the same Fourier coefficients are equal. -/
+theorem eq_of_mFourierCoeff_eq {p : ENNReal} [Fact (1 ≤ p)]
+    {f g : Lp ℂ p (volume : Measure (UnitAddTorus d))} (h : mFourierCoeff f = mFourierCoeff g) :
+    f = g := by
+  have hint (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+      Integrable (f : UnitAddTorus d → ℂ) (Measure.pi fun _ ↦ AddCircle.haarAddCircle) :=
+    (Lp.memLp f).integrable Fact.out
+  have hae := Integrable.ae_eq_of_forall_mFourierCoeff_eq (f := f) (g := g)
+    (by rw [volume_eq_pi_haarAddCircle]; exact hint f)
+    (by rw [volume_eq_pi_haarAddCircle]; exact hint g) (congrFun h)
+  rw [volume_eq_pi_haarAddCircle] at hae
+  exact Lp.ext hae
 
 end TauCeti.UnitAddTorus
