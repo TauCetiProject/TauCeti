@@ -89,8 +89,7 @@ theorem MartingaleTypeBound.surjective_inclusionInDoubleDual {t r : ℝ} {C : �
   exact surjective_inclusionInDoubleDual_of_strongDual
     (hd.surjective_inclusionInDoubleDual ht'.symm.pos ht'.symm.pos)
 
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
-  [IsScalarTower ℝ 𝕜 G] [CompleteSpace G]
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G]
 
 /-- Every Banach space finitely representable in a space of finite martingale cotype
 is reflexive, for any positive inner and outer exponents. -/
@@ -98,6 +97,7 @@ theorem MartingaleCotypeBound.surjective_inclusionInDoubleDual_of_finitelyRepres
     {q r : ℝ} {C : ℝ≥0} (h : MartingaleCotypeBound E q r C) (hq : 0 < q) (hr : 0 < r)
     (hG : FinitelyRepresentable 𝕜 G E) :
     Function.Surjective (inclusionInDoubleDual 𝕜 G) :=
+  letI := NormedSpace.restrictScalars ℝ 𝕜 G
   (h.finitelyRepresentable hG hq).surjective_inclusionInDoubleDual hq hr
 
 /-- Every Banach space finitely representable in a space of martingale type with both
@@ -106,6 +106,7 @@ theorem MartingaleTypeBound.surjective_inclusionInDoubleDual_of_finitelyRepresen
     {t r : ℝ} {C : ℝ≥0} (h : MartingaleTypeBound E t r C) (ht : 1 < t) (hr : 1 < r)
     (hG : FinitelyRepresentable 𝕜 G E) :
     Function.Surjective (inclusionInDoubleDual 𝕜 G) :=
+  letI := NormedSpace.restrictScalars ℝ 𝕜 G
   (h.finitelyRepresentable hG (zero_lt_one.trans ht)).surjective_inclusionInDoubleDual ht hr
 
 end TauCeti
