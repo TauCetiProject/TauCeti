@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.LongestElement
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Symmetrizer
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.TwoRho
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.WeightForm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
@@ -140,23 +139,11 @@ end IsFiniteType
 
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {D' : CartanDatum ι X' Y'}
 
-/-- A morphism of Cartan data preserves finite type. -/
-theorem Hom.isFiniteType (f : D.Hom D') (hD : D.IsFiniteType) : D'.IsFiniteType := by
-  rw [isFiniteType_iff, f.cartan_eq]
-  exact D.isFiniteType_iff.mp hD
-
 /-- A morphism of Cartan data carries the canonical coweight to the canonical coweight.
 Thus the pivotal exponent is unchanged on pulling back weights. -/
 @[simp]
 theorem Hom.map_twoRho (f : D.Hom D') (hD : D.IsFiniteType) :
-    f.toLinearMap hD.twoRho = (f.isFiniteType hD).twoRho := by
-  rw [← (f.isFiniteType hD).isTwoRho_iff_eq_twoRho, isTwoRho_iff]
-  refine ⟨?_, fun i => by rw [f.pairing_root_map, hD.isTwoRho_twoRho.pairing_root,
-    f.symmetrizer_eq]⟩
-  refine (Submodule.image_span_subset f.toLinearMap (Set.range D.simpleTorus) _).mpr ?_
-    ⟨_, hD.isTwoRho_twoRho.mem_span_simpleTorus, rfl⟩
-  rintro _ ⟨i, rfl⟩
-  rw [f.map_simpleTorus]
-  exact Submodule.subset_span (Set.mem_range_self i)
+    f.toLinearMap hD.twoRho = (f.isFiniteType_iff.mpr hD).twoRho :=
+  (f.isFiniteType_iff.mpr hD).isTwoRho_iff_eq_twoRho.mp (hD.isTwoRho_twoRho.map f)
 
 end TauCeti.CartanDatum

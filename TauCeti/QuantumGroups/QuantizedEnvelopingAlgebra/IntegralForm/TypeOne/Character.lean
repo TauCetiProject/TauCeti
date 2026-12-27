@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 public import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 
 /-!
@@ -35,6 +37,9 @@ isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
 * `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a `U_k`-submodule
   and the quotient by it.
+* `SatisfiesWeightLaws.trace_specializedK` evaluates the character along a coweight to compute
+  the trace of `K_y`. In finite type, `SatisfiesWeightLaws.trace_specializedK_weylGroup` shows
+  that for a Weyl-invariant character this trace is constant on Weyl orbits.
 
 ## References
 
@@ -43,7 +48,7 @@ isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 
 public section
 
-open LaurentPolynomial
+open AddMonoidAlgebra LaurentPolynomial
 
 namespace TauCeti
 
@@ -85,6 +90,31 @@ theorem SatisfiesWeightLaws.formalCharacter_submodule_add_quotient
     (G.submodule U (h.isHomogeneous_submodule U)).formalCharacter +
         (G.quotient U (h.isHomogeneous_submodule U)).formalCharacter = G.formalCharacter :=
   G.formalCharacter_submodule_add_quotient U (h.isHomogeneous_submodule U)
+
+/-- **Toral trace formula.** The trace of `K_y` is the evaluation of the character
+at `e^μ ↦ q^⟨μ,y⟩` over every field and for every specialization. -/
+theorem SatisfiesWeightLaws.trace_specializedK (h : SatisfiesWeightLaws D M G.piece) (y : Y) :
+    LinearMap.trace k M (Algebra.lsmul k k M (specializedK D k y)) =
+      algebraMap ℤ[T;T⁻¹] k (mapDomain (D.pairing.flip y) G.formalCharacter) := by
+  classical
+  let b := G.isInternal.collectedBasis fun μ => Module.finBasis k (G.piece μ)
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite (Σ μ, Fin (Module.finrank k (G.piece μ)))
+  have hb (a) : b a ∈ G.piece a.1 := G.isInternal.collectedBasis_mem _ a
+  rw [LinearMap.trace_eq_matrix_trace k b, Matrix.trace,
+    G.formalCharacter_eq_sum_of_basis b Sigma.fst hb]
+  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, Algebra.lsmul_apply, h.k_smul (hb a) y]
+  simp [single_eq_C_mul_T]
+
+/-- For a Weyl-invariant character the trace of `K_y` is constant on the Weyl orbit of `y`. -/
+theorem SatisfiesWeightLaws.trace_specializedK_weylGroup [Fintype ι]
+    (h : SatisfiesWeightLaws D M G.piece) (hD : D.IsFiniteType)
+    (hf : IsWeylInvariant hD.toRootPairing G.formalCharacter) (w : D.weylGroup) (y : Y) :
+    LinearMap.trace k M (Algebra.lsmul k k M (specializedK D k ((w : Y ≃ₗ[ℤ] Y) y))) =
+      LinearMap.trace k M (Algebra.lsmul k k M (specializedK D k y)) := by
+  rw [h.trace_specializedK, h.trace_specializedK, hD.mapDomain_pairing_weylGroup hf]
 
 end QuantizedEnvelopingAlgebra
 
