@@ -320,8 +320,14 @@ private theorem exists_norm_iteratedFDeriv_cutoff_le {u : C^∞⟮𝓘(ℝ, E), 
     {r : ℕ} (hflat : ∀ i ≤ r, iteratedFDeriv ℝ i u y = 0) :
     ∃ K, ∀ ε : ℝ, 0 < ε → ε ≤ 1 → ∀ i ≤ r, ∀ z,
       ‖iteratedFDeriv ℝ i (cutoff y ε u) z‖ ≤ K * ε :=
-  TauCeti.exists_norm_iteratedFDeriv_smul_le_mul unitBump.contDiff unitBump.tsupport_eq.subset
-    (u.contMDiff.contDiff.of_le (by exact_mod_cast le_top)) hflat
+  have hu : ContDiff ℝ (r + 1 : ℕ) u := u.contMDiff.contDiff.of_le (by exact_mod_cast le_top)
+  let ⟨M, hM⟩ := (isCompact_closedBall y 1).exists_bound_of_continuousOn
+    (hu.continuous_iteratedFDeriv le_rfl).continuousOn
+  let ⟨C, hC, hCu⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := F) (r := r)
+    unitBump.contDiff unitBump.tsupport_eq.subset
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM y (mem_closedBall_self zero_le_one))
+  ⟨C * M, fun ε hε hε1 i hi z ↦ (hCu hu hflat hM ε hε hε1 i hi z).trans <|
+    mul_le_mul_of_nonneg_left (pow_le_of_le_one hε.le hε1 (by omega)) (mul_nonneg hC hM0)⟩
 
 /-- Localizing `u` at `y ∈ U` does not change `(P u) y`. -/
 private theorem apply_cutoff (P : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯ →ₗ[ℝ] E → G)

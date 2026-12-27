@@ -107,6 +107,9 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   `Pₖ` with `k ∉ (a, b]` and is the sum of the others;
   `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn`: with spectrum in
   `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` it is its own block `Pⱼ`.
+* `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus`:
+  a distribution with spectrum in the annulus `2^j a ≤ ‖ξ‖ ≤ 2^j b` has no blocks `Pₖ` with
+  `|j - k| ≥ L`, where `L` depends only on `φ`, `a` and `b`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm`: the blocks
@@ -683,6 +686,41 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add (u : 𝓢'(E, F))
   filter_upwards [sum_homogeneousLittlewoodPaleyBlock_Ioc_eventuallyEq φ u] with ab hab
   rw [Function.comp_apply, Function.comp_apply, hab]
   abel
+
+/-- **Blocks away from a dyadic annulus of arbitrary radii vanish.** Let `a > 0` and `b : ℝ`. There
+is `L`, depending only on `φ`, `a` and `b`, with the following property. If the Fourier transform
+of `u` vanishes outside the closed ball of radius `2^j b` and on the open ball of radius `2^j a`,
+then `Pₖ u = 0` whenever `k + L ≤ j` or `j + L ≤ k`. -/
+theorem exists_homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    ∃ L : ℕ, ∀ (j k : ℤ) (u : 𝓢'(E, F)),
+      IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.closedBall 0 (2 ^ j * b))ᶜ →
+        IsVanishingOn (𝓕 u : 𝓢'(E, F)) (Metric.ball 0 (2 ^ j * a)) →
+          k + L ≤ j ∨ j + L ≤ k → homogeneousLittlewoodPaleyBlock F φ k u = 0 := by
+  obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (max (φ.rOut / a) (b / φ.rIn)) one_lt_two
+  obtain ⟨hMa, hMb⟩ := max_lt_iff.1 hM
+  rw [div_lt_iff₀ ha] at hMa
+  rw [div_lt_iff₀ φ.rIn_pos] at hMb
+  refine ⟨M + 1, fun j k u hub hua hjk ↦ ?_⟩
+  push_cast at hjk
+  rcases hjk with hjk | hjk
+  · -- The cutoff `ψₖ` lives where `‖ξ‖ ≤ 2^k φ.rOut < 2^j a`.
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hua fun ξ hξ ↦
+      mem_ball_zero_iff.2 ((φ.tsupport_littlewoodPaley_subset k hξ).2.trans_lt ?_)
+    calc 2 ^ k * φ.rOut < 2 ^ k * (2 ^ M * a) := by gcongr
+      _ = 2 ^ (k + M) * a := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
+      _ ≤ 2 ^ j * a := by gcongr <;> [exact one_le_two; omega]
+  · -- The cutoff `ψₖ` lives where `2^j b < 2^{k-1} φ.rIn ≤ ‖ξ‖`.
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hub fun ξ hξ ↦ ?_
+    rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le]
+    refine lt_of_lt_of_le ?_ (φ.tsupport_littlewoodPaley_subset k hξ).1
+    calc 2 ^ j * b < 2 ^ j * (2 ^ M * φ.rIn) := by gcongr
+      _ = 2 ^ (j + M) * φ.rIn := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
+      _ ≤ 2 ^ (k - 1) * φ.rIn := by
+          gcongr
+          · exact φ.rIn_pos.le
+          · exact one_le_two
+          · omega
 
 /-- **Change of bump function.** The homogeneous blocks `Pₖ` and `P'ⱼ` built from two bump functions
 `φ` and `φ'` interact only at nearby indices: there is `L`, depending only on `F`, `φ` and `φ'`,

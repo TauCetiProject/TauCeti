@@ -278,9 +278,11 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
       atTop (𝓝 0) := by
   have hφc : HasCompactSupport φ :=
     (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport φ) hφs
-  obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (r := N)
-    (hφ.of_le (mod_cast le_top)) hφs (f.smooth _) hf
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 1 one_pos le_rfl 0 (Nat.zero_le _) x)
+  obtain ⟨C₀, hC₀, hC₀f⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := F) (r := N)
+    (hφ.of_le (mod_cast le_top)) hφs
+  set C := C₀ * f.seminorm ℝ 0 (N + 1)
+  have hC := hC₀f (f.smooth _) hf fun z _ ↦ f.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z
+  have hC0 : 0 ≤ C := mul_nonneg hC₀ (apply_nonneg _ _)
   refine squeeze_zero' (g := fun t : ℝ ↦ (‖x‖ + 1) ^ k * C * t⁻¹)
     (.of_forall fun _ ↦ apply_nonneg _ _) ?_
     (by simpa using tendsto_inv_atTop_zero.const_mul ((‖x‖ + 1) ^ k * C))
@@ -288,7 +290,8 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   have ht0 : 0 < t := one_pos.trans_le ht
   have ht1 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
-  have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
+  have hy := (hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y).trans <| mul_le_mul_of_nonneg_left
+    (pow_le_of_le_one (inv_nonneg.2 ht0.le) ht1 (by omega)) hC0
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
   simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
