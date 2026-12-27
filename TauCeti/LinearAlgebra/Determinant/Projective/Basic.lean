@@ -36,11 +36,6 @@ arbitrary base change, is invariant under conjugation by linear equivalences, an
 invertibility. It is the determinant underlying the norm of a finite locally free algebra,
 `Algebra.projectiveNorm`.
 
-A semilinear equivalence `M ≃ M'` over a ring isomorphism `σ : R ≃ R'` carries the determinant over
-`R` to the determinant over `R'` (`LinearMap.projectiveDet_eq_of_semilinearEquiv`). For instance,
-over a commutative ring the determinant does not depend on whether a module is regarded as a left or
-as a right module.
-
 ## Main definitions
 
 * `LinearMap.projectiveDet`: the determinant of an endomorphism of a finite projective module.
@@ -58,10 +53,6 @@ as a right module.
   ring homomorphism.
 * `LinearMap.projectiveDet_conj`: the determinant is invariant under conjugation by a linear
   equivalence.
-* `LinearMap.projectiveDet_eq_of_semilinearEquiv`: the determinant is compatible with semilinear
-  equivalences over a ring isomorphism.
-* `LinearMap.projectiveDet_mulVecBilin`: the determinant of a square matrix acting on columns, as a
-  map of right modules.
 * `LinearMap.isUnit_iff_isUnit_projectiveDet`: an endomorphism is invertible if and only if its
   determinant is a unit.
 
@@ -186,40 +177,6 @@ theorem projectiveDet_conj [Module.Finite R N] [Module.Projective R N] (f : Modu
   ext x
   simp
 
-open TensorProduct in
-/-- **The determinant and change of coefficients along a ring isomorphism.** Let `σ : R ≃ R'` and
-let `e : M ≃ M'` be a `σ`-semilinear equivalence between a finite projective `R`-module and a finite
-projective `R'`-module. If `e` intertwines the endomorphisms `f` and `g`, then `det g = σ (det f)`.
-The conjugate `g` of `f` by a linear equivalence is the case `σ = id`
-(`LinearMap.projectiveDet_conj`). -/
-theorem projectiveDet_eq_of_semilinearEquiv {R R' M M' : Type*} [CommRing R] [CommRing R']
-    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-    [AddCommGroup M'] [Module R' M'] [Module.Finite R' M'] [Module.Projective R' M']
-    {σ : R →+* R'} {σ' : R' →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-    (e : M ≃ₛₗ[σ] M') (f : Module.End R M) (g : Module.End R' M')
-    (h : ∀ x, g (e x) = e (f x)) : projectiveDet g = σ (projectiveDet f) := by
-  let := σ.toAlgebra
-  let := Module.compHom M' σ
-  have : IsScalarTower R R' M' := .of_algebraMap_smul fun _ _ ↦ rfl
-  let e₁ : M →ₗ[R] M' := { e with map_smul' := fun r x ↦ e.map_smulₛₗ r x }
-  have he₁ (x : M) : e₁.liftBaseChange R' (1 ⊗ₜ x) = e x :=
-    (LinearMap.liftBaseChange_tmul ..).trans (one_smul R' _)
-  have hs : Function.Surjective (TensorProduct.mk R R' M 1) :=
-    TensorProduct.mk_surjective R M R' fun r ↦ ⟨σ' r, RingHomInvPair.comp_apply_eq₂⟩
-  have hb : Function.Bijective (e₁.liftBaseChange R') := by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun y ↦
-      ⟨1 ⊗ₜ e.symm y, by rw [he₁, e.apply_symm_apply]⟩⟩
-    obtain ⟨x, rfl⟩ := hs z
-    rw [TensorProduct.mk_apply, he₁, e.map_eq_zero_iff] at hz
-    rw [hz, map_zero]
-  let E := LinearEquiv.ofBijective _ hb
-  have hE : g = (E : R' ⊗[R] M →ₗ[R'] M') ∘ₗ f.baseChange R' ∘ₗ (E.symm : M' →ₗ[R'] _) := by
-    rw [← LinearMap.comp_assoc, LinearEquiv.eq_comp_toLinearMap_symm]
-    refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
-    ext x
-    exact (congrArg g (he₁ x)).trans ((h x).trans (he₁ (f x)).symm)
-  rw [hE, projectiveDet_conj, projectiveDet_baseChange, RingHom.algebraMap_toAlgebra]
-
 /-- An endomorphism of a finite projective module is invertible if and only if its determinant is
 a unit. -/
 theorem isUnit_iff_isUnit_projectiveDet (f : Module.End R M) :
@@ -236,21 +193,5 @@ theorem projectiveDet_eq_det [Module.Free R M] (f : Module.End R M) :
     projectiveDet f = LinearMap.det f := by
   rw [projectiveDet_eq_det_of_comp_eq_id id id (id_comp _)]
   simp [Module.End.one_eq_id]
-
-/-- The determinant of the action of a square matrix on columns, as a map of right modules. A right
-module over `R` is a module over `Rᵐᵒᵖ`, so the determinant is an element of `Rᵐᵒᵖ`. -/
-@[simp]
-theorem projectiveDet_mulVecBilin {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [Module.Finite Rᵐᵒᵖ (ι → R)] [Module.Projective Rᵐᵒᵖ (ι → R)] (u : Matrix ι ι R) :
-    projectiveDet (Matrix.mulVecBilin R Rᵐᵒᵖ u) = .op u.det := by
-  let := RingHomInvPair.of_ringEquiv (RingEquiv.toOpposite R)
-  let := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
-  -- the identity of `ι → R`, from left modules to right modules
-  let e : (ι → R) ≃ₛₗ[(RingEquiv.toOpposite R : R →+* Rᵐᵒᵖ)] (ι → R) :=
-    { AddEquiv.refl (ι → R) with map_smul' := fun r v ↦ funext fun i ↦ mul_comm r (v i) }
-  have he (v : ι → R) : e v = v := rfl
-  have h := projectiveDet_eq_of_semilinearEquiv e u.mulVecLin (Matrix.mulVecBilin R Rᵐᵒᵖ u)
-    fun v ↦ by rw [he, he, Matrix.mulVecBilin_apply, Matrix.mulVecLin_apply]
-  rw [h, projectiveDet_eq_det, Matrix.det_mulVecLin, RingHom.coe_coe, RingEquiv.toOpposite_apply]
 
 end LinearMap

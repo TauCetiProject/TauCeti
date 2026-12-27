@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Action
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRank
 public import TauCeti.RingTheory.Norm.Projective
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Units
+import TauCeti.LinearAlgebra.Determinant.Projective.Semilinear
 
 /-!
 # Determinants of classes in `K₁` of a commutative ring
@@ -38,8 +39,9 @@ This file computes it on the classes which are given by projective modules rathe
   `TauCeti.AlgebraicK1.toAdditive_det_splitK0_of_smul` is the case of a module of constant rank.
 * `TauCeti.AlgebraicK1.smul_mem_specialAlgebraicK1`: the action of `K₀(A)` preserves `SK₁(B)`.
 * `RingHom.det_algebraicK1Transfer`: `det (f_* x) = N_{S/R} (det x)`.
-* `RingHom.toAdditive_det_algebraicK1Transfer_map`: `det (f_* (f^* x)) = (det x) ^ [S : R]`;
-  `RingHom.det_algebraicK1Transfer_map_of_free` is the case of a free algebra.
+* `RingHom.toAdditive_det_algebraicK1Transfer_map`: `det (f_* (f^* x)) = (det x) ^ [S : R]`.
+  For an algebra with a finite basis, `RingHom.algebraicK1Transfer_map_of_basis` gives
+  `f_* (f^* x) = x ^ [S : R]` already in `K₁(R)`.
 
 ## References
 
@@ -158,8 +160,6 @@ end TauCeti.AlgebraicK1
 
 namespace RingHom
 
-section Projective
-
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
@@ -194,6 +194,7 @@ theorem unop_projectiveDet_finiteProjectiveModulesRestrictScalars_map
   let f : Module.End S X.obj :=
     { a.hom.hom.toAddMonoidHom with
       map_smul' := fun s x ↦ map_smul a.hom.hom (MulOpposite.op s) x }
+  -- `eS` is the identity on elements, and `f` is `a` as a function
   have hS := LinearMap.projectiveDet_eq_of_semilinearEquiv eS f a.hom.hom fun _ ↦ rfl
   have heR (x : X.obj) : (F.map a).hom.hom (eR x) = eR (f.restrictScalars R x) := by
     -- `eR` is `eR₀` followed by `i⁻¹`, and `eR₀` is the identity on elements
@@ -237,23 +238,5 @@ theorem toAdditive_det_algebraicK1Transfer_map (x : Additive (AlgebraicK1 R)) :
       FiniteProjectiveModules.rank R (SplitK0.of.{u} (FiniteProjectiveModules.of R S)) •
         (AlgebraicK1.det R).toAdditive x := by
   rw [algebraicK1Transfer_map, AlgebraicK1.toAdditive_det_smul_self]
-
-end Projective
-
-section Free
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
-  [Module.Free R S]
-
-/-- For a free `R`-algebra `S` of rank `d`, the determinant of the transfer of the image of
-`x ∈ K₁(R)` is `(det x)ᵈ`. -/
-theorem det_algebraicK1Transfer_map_of_free (x : AlgebraicK1 R) :
-    AlgebraicK1.det R ((algebraMap R S).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
-        (projective_op_algebraMap_iff.2 inferInstance) (AlgebraicK1.map (algebraMap R S) x)) =
-      AlgebraicK1.det R x ^ Module.finrank R S := by
-  ext
-  simp [Algebra.projectiveNorm_eq_norm, Algebra.norm_algebraMap]
-
-end Free
 
 end RingHom
