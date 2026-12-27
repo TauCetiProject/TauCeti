@@ -84,7 +84,7 @@ variable {p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))}
 
 include hισ hp in
 /-- In a frame adapted to `σ`, the last coordinate of `ι w` is `⟪σ, ι w⟫ = 0`. -/
-theorem frame_symm_apply_last (w : W p.proj) :
+theorem frame_symm_apply_last_eq_zero (w : W p.proj) :
     p.frame.symm (ι p.proj w) (Fin.last n) = 0 := by
   have h := p.frame.inner_map_eq_flip (EuclideanSpace.single (Fin.last n) (1 : ℝ)) (ι p.proj w)
   rw [EuclideanSpace.inner_single_left, map_one, one_mul] at h
@@ -98,7 +98,7 @@ theorem toLp_snoc_complementCoord (w : W p.proj) :
       p.frame.symm (ι p.proj w) := by
   have h : (complementCoord ι p w).ofLp = Fin.init (p.frame.symm (ι p.proj w)).ofLp :=
     funext (complementCoord_apply p w)
-  rw [h, ← frame_symm_apply_last hισ hp w, Fin.snoc_init_self]
+  rw [h, ← frame_symm_apply_last_eq_zero hισ hp w, Fin.snoc_init_self]
 
 include hισ hp in
 /-- In a frame adapted to `σ`, the coordinates of `ι w` other than the last have the norm of
