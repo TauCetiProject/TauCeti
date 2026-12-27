@@ -140,6 +140,11 @@ theorem _root_.LinearIndependent.mem_span_range_iff_existsUnique {v : ι → M}
     simpa only [Finsupp.linearCombination_apply] using hb.trans ha.symm
   · exact ExistsUnique.exists
 
+/-- A linear combination of constant ones is the sum of its coefficients. -/
+theorem Finsupp.linearCombination_one_apply (l : ι →₀ R) :
+    Finsupp.linearCombination R (1 : ι → R) l = l.sum (fun _ a ↦ a) := by
+  simp [Finsupp.linearCombination_apply, smul_eq_mul]
+
 /-- A linear combination depends only on the vectors indexed by the support of its
 coefficients. -/
 theorem Finsupp.linearCombination_congr {v v' : ι → M} {l : ι →₀ R}
