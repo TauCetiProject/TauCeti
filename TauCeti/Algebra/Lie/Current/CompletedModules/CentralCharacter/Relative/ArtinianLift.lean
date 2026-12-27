@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BasePoint
-public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.PointLift
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Family
-public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Relative.Pullback
 public import TauCeti.RingTheory.Deformation.NilpotencyOrder
 
@@ -25,26 +24,23 @@ the critical level given by the oper `p`. It is conjectured that the categories 
 with central character `χ k p` depend only on the local system, coherently and equivariantly for the
 loop group.
 
-This file defines the types of three kinds of coherent and linear data of this form:
+This file defines the types of two kinds of coherent and linear data of this form:
 
 * over all of `Art_k` (`TauCeti.CurrentAlgebra.ArtinianLift`): functors `C_R(p) ⥤ C_R(q)` for the
   arrows `p ⟶ q` of `Γ R`, coherently compatible with composition, with the twists by loops with
   coefficients in `R` and with base change in `R`, and linear over `R`;
-* over the algebras in `Art_k` whose maximal ideal has `n`-th power zero
-  (`TauCeti.CurrentAlgebra.JetLift`), which for `n = 3` are the coefficients of two-jets;
-* over the point `k` only (`TauCeti.CurrentAlgebra.PointLift`), for any category of parameters with
-  characters `Z → k`.
+* over the algebras in `Art_k` whose maximal ideal has `(n + 1)`-st power zero, the coefficients of
+  jets of order `n` (`TauCeti.CurrentAlgebra.JetLift`).
 
-Data over `Art_k` restrict to each of the others. No lift is constructed, and none is asserted to
-exist. The hypotheses require the loops to fix the center, which holds for `SLₙ`
+Data over `Art_k` restrict to jets, and have a value at the residue field `k`, which is a linear
+lift of the character fibers of `Û` itself (`TauCeti.CurrentAlgebra.PointLift`). No lift is
+constructed, and none is asserted to exist. The hypotheses require the loops to fix the center,
+which holds for `SLₙ` over a field of characteristic zero
 (`TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_one_tmul`).
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.loopCharacterAction`: the action of the loops over `k` on the discrete
-  `Û`-modules with a given central character.
-* `TauCeti.CurrentAlgebra.PointLift`, `TauCeti.CurrentAlgebra.ArtinianLift`,
-  `TauCeti.CurrentAlgebra.JetLift`: the three types of lifts.
+* `TauCeti.CurrentAlgebra.ArtinianLift`, `TauCeti.CurrentAlgebra.JetLift`: the two types of lifts.
 * `TauCeti.CurrentAlgebra.ArtinianLift.toJetLift`,
   `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`: the forgetful maps. The transport functors of
   the image in `PointLift` are described by
@@ -82,65 +78,6 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   (hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k H)))
   (hΦs : Φ.IsSymm) (a : k)
 
-/-! ### Lifts over the point -/
-
-section Point
-
-variable
-  (hz₀ : ∀ (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ)
-    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
-    (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g
-      (z : CompletedEnveloping Φ hΦ hΦs a) = z)
-
-include hz₀ in
-/-- Loops which fix the center preserve every character `χ₀` of the center. -/
-theorem comp_centerCongr_completedEnvelopingAut_symm
-    (χ₀ : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k)
-    (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ) :
-    χ₀.comp (Subalgebra.centerCongr
-      ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ₀ :=
-  Subalgebra.comp_centerCongr_symm_of_forall_apply_eq (hz₀ g) χ₀
-
-/-- **The loop action on a character fiber.** The action by twists of the loops over `k` which
-preserve `Φ` on the discrete modules over the completed enveloping algebra with central character
-`χ₀`, as a pseudofunctor. The hypothesis `hz₀` says that the loops fix the center. -/
-abbrev loopCharacterAction
-    (χ₀ : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k) :
-    LocallyDiscrete (SingleObj (Derivation.adjointFormStabilizer k⸨X⸩ Φ)) ⥤ᵖ
-      Cat.{u, max (u + 1) v} :=
-  letI := ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs
-    a).discreteCentralCharacterMonoidalLeftAction.{u} χ₀
-      ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-      (comp_centerCongr_completedEnvelopingAut_symm hΦ hΦs a hz₀ χ₀)
-  pseudofunctor _ (discreteCentralCharacterModules.{u} χ₀).FullSubcategory
-
-variable {Γ₀ : Type u₁} [Category.{v₁} Γ₀]
-  (χ₀ : Γ₀ → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k))
-
-/-- The categories of the loop action on the character fibers are preadditive, as full subcategories
-of modules. -/
-instance preadditiveFiberLoopCharacterAction (p : Γ₀) :
-    Preadditive (EquivariantGroupoidLift.fiber
-      (fun p ↦ loopCharacterAction hΦ hΦs a hz₀ (χ₀ p)) p) :=
-  inferInstanceAs (Preadditive (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory)
-
-/-- The categories of the loop action on the character fibers are `k`-linear, as full subcategories
-of modules. -/
-instance linearFiberLoopCharacterAction (p : Γ₀) :
-    CategoryTheory.Linear k (EquivariantGroupoidLift.fiber
-      (fun p ↦ loopCharacterAction hΦ hΦs a hz₀ (χ₀ p)) p) :=
-  inferInstanceAs
-    (CategoryTheory.Linear k (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory)
-
-/-- **Linear lifts of the character fibers.** For a category `Γ₀` with characters
-`χ₀ p : Z → k` of the center, the coherent systems of `k`-linear functors, equivariant for the
-loops, between the categories of discrete modules with central characters `χ₀ p` and `χ₀ q`, for the
-arrows `p ⟶ q` of `Γ₀`. -/
-abbrev PointLift : Type _ :=
-  {L : EquivariantGroupoidLift Γ₀ fun p ↦ loopCharacterAction hΦ hΦs a hz₀ (χ₀ p) // L.IsLinear k}
-
-end Point
-
 /-! ### Lifts over Artinian coefficients -/
 
 section Artinian
@@ -164,40 +101,43 @@ abbrev ArtinianLift : Type _ :=
   {L : RelativeEquivariantLift (loopCharacterFamily hΦ hΦs a χ hz hχ) //
     L.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R}
 
-/-- The categories prescribed over the algebras `R` with `𝔪 ^ n = 0` are `R`-linear. -/
-instance linearFiberJet (n : ℕ) (R : (ArtinLocalAlg.maximalIdealPowEqBot k k n).FullSubcategory)
-    (p : ((ArtinLocalAlg.maximalIdealPowEqBot k k n).ι ⋙ Γ).obj R) :
+/-- The categories prescribed over the algebras `R` with `𝔪 ^ (n + 1) = 0` are `R`-linear. -/
+instance linearFiberJet (n : ℕ)
+    (R : (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).FullSubcategory)
+    (p : ((ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι ⋙ Γ).obj R) :
     CategoryTheory.Linear ((ArtinLocalAlg.forget k k).obj R.obj) (EquivariantGroupoidLift.fiber
       (prescribedAction
-        ((prescribedParametersPre (ArtinLocalAlg.maximalIdealPowEqBot k k n).ι).toPseudofunctor.comp
-          (loopCharacterFamily hΦ hΦs a χ hz hχ)) R) p) :=
+        ((prescribedParametersPre
+          (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι).toPseudofunctor.comp
+            (loopCharacterFamily hΦ hΦs a χ hz hχ)) R) p) :=
   RelativeEquivariantLift.linearFiberPullback _ (fun R ↦ (ArtinLocalAlg.forget k k).obj R) R p
 
-/-- **Linear lifts over jets.** The relative equivariant lifts of the restriction of the family of
-affine character fibers to the local Artinian `k`-algebras `R` whose maximal ideal has `n`-th power
-zero, whose transport functors over `R` are `R`-linear. For `n = 3` these are the lifts over the
-coefficients of two-jets. -/
+/-- **Linear lifts over jets of order `n`.** The relative equivariant lifts of the restriction of
+the family of affine character fibers to the local Artinian `k`-algebras `R` whose maximal ideal has
+`(n + 1)`-st power zero, whose transport functors over `R` are `R`-linear. For `n = 2` these are the
+lifts over the coefficients of two-jets, whose maximal ideal has cube zero. -/
 abbrev JetLift (n : ℕ) : Type _ :=
   {L : RelativeEquivariantLift
-      ((prescribedParametersPre (ArtinLocalAlg.maximalIdealPowEqBot k k n).ι).toPseudofunctor.comp
-        (loopCharacterFamily hΦ hΦs a χ hz hχ)) //
+      ((prescribedParametersPre
+        (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι).toPseudofunctor.comp
+          (loopCharacterFamily hΦ hΦs a χ hz hχ)) //
     L.IsLinear fun R ↦ (ArtinLocalAlg.forget k k).obj R.obj}
 
 namespace ArtinianLift
 
 variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
 
-/-- The restriction of a lift over all Artinian coefficients to the algebras whose maximal ideal
-has `n`-th power zero. -/
+/-- The restriction of a lift over all Artinian coefficients to the coefficients of jets of order
+`n`, the algebras whose maximal ideal has `(n + 1)`-st power zero. -/
 def toJetLift (n : ℕ) : JetLift hΦ hΦs a χ hz hχ n :=
   have := L.property
-  ⟨L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k n).ι,
-    RelativeEquivariantLift.isLinear_pullback (ArtinLocalAlg.maximalIdealPowEqBot k k n).ι L.val
-      fun R ↦ (ArtinLocalAlg.forget k k).obj R⟩
+  ⟨L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι,
+    RelativeEquivariantLift.isLinear_pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι
+      L.val fun R ↦ (ArtinLocalAlg.forget k k).obj R⟩
 
 @[simp]
 theorem toJetLift_val (n : ℕ) :
-    (L.toJetLift n).val = L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k n).ι :=
+    (L.toJetLift n).val = L.val.pullback (ArtinLocalAlg.maximalIdealPowEqBot k k (n + 1)).ι :=
   (rfl)
 
 end ArtinianLift
@@ -205,8 +145,7 @@ end ArtinianLift
 /-! ### The value at the residue field -/
 
 /-- The characters `Z → k` attached to the parameters over the residue field. -/
--- Exposed because the types of the prescribed categories depend on the character.
-@[expose] def residueCharacter (p : Γ.obj (ArtinLocalAlg.residue k k)) :
+def residueCharacter (p : Γ.obj (ArtinLocalAlg.residue k k)) :
     Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k :=
   (ArtinLocalAlg.residue k k).augmentation.comp (χ (ArtinLocalAlg.residue k k) p)
 
@@ -216,7 +155,7 @@ theorem residueCharacter_apply (p : Γ.obj (ArtinLocalAlg.residue k k))
     (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)) :
     residueCharacter hΦ hΦs a χ p z =
       (ArtinLocalAlg.residue k k).augmentation (χ (ArtinLocalAlg.residue k k) p z) :=
-  rfl
+  (rfl)
 
 omit [Module.Finite k (Bialgebra.CotangentSpace k H)] in
 /-- The character `Z → k` at `p` induces the character of `p` with values in the residue field. -/
@@ -265,6 +204,23 @@ def toPointLift : PointLift hΦ hΦs a (completedEnvelopingAut_apply_eq_self_of_
       (hΦs := hΦs) (a := a) g 1)).2 (L.property.isLinear_lift (ArtinLocalAlg.residue k k))
   ⟨_, h⟩
 
+/-- The lift underlying the value at the point is the value of the relative lift at the residue
+field, in the sense of `TauCeti.RelativeEquivariantLift.basePoint`. -/
+@[simp]
+theorem toPointLift_val :
+    L.toPointLift.val = L.val.basePoint (F := ArtinLocalAlg.forget k k) (χ := χ)
+      (R := ArtinLocalAlg.residue k k)
+      (ha := map_loopStabilizerFunctor_baseChangeLoopCompletedEnvelopingRingAut hΦ hΦs a) (hχ := hχ)
+      (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a) Function.bijective_id
+      (ofId_comp_residueCharacter hΦ hΦs a χ)
+      ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
+      (fun p ↦ comp_centerCongr_completedEnvelopingAut_symm hΦ hΦs a
+        (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz)
+        (residueCharacter hΦ hΦs a χ p))
+      (fun g ↦ baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ)
+        (hΦs := hΦs) (a := a) g 1) :=
+  (rfl)
+
 /-- The transport functors of the value at the point are those of the lift over the residue field,
 under the equivalences between the character fibers of `k ⊗[k] Û` and those of `Û`. -/
 def toPointLiftTransportIso {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p ⟶ q) :
@@ -278,25 +234,5 @@ def toPointLiftTransportIso {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p �
 end ArtinianLift
 
 end Artinian
-
-/-! ### Special linear groups -/
-
-/-- **The loops of `SLₙ` with Artinian coefficients fix the center.** Over a field of characteristic
-zero, the hypothesis on the center in `TauCeti.CurrentAlgebra.ArtinianLift` and
-`TauCeti.CurrentAlgebra.JetLift` holds for `SLₙ`, for every invariant symmetric form `Φ` and every
-central value `a`. -/
-theorem baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_one_tmul {K : Type u}
-    [Field K] [CharZero K] {n : ℕ} {Φ : LinearMap.BilinForm K
-      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
-    (hΦ : Φ.lieInvariant
-      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n))))
-    (hΦs : Φ.IsSymm) (a : K) (R : ArtinLocalAlg K K)
-    (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget K K).obj R)⸨X⸩ Φ)
-    (z : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)) :
-    baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget K K).obj R) hΦ hΦs a g
-      ((1 : (ArtinLocalAlg.forget K K).obj R) ⊗ₜ[K] (z : CompletedEnveloping Φ hΦ hΦs a)) =
-        1 ⊗ₜ[K] (z : CompletedEnveloping Φ hΦ hΦs a) :=
-  letI : Algebra ℚ ((ArtinLocalAlg.forget K K).obj R) := Algebra.compHom _ (algebraMap ℚ K)
-  baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul hΦ hΦs a g z
 
 end TauCeti.CurrentAlgebra

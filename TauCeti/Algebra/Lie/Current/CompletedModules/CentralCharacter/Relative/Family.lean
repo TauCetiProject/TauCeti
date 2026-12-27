@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Action
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Family
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 
 /-!

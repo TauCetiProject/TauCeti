@@ -123,7 +123,7 @@ variable {H : Type*} [Monoid H] {a : H →* RingAut (R ⊗[k] Λ)} {b : H →* (
 with `Λ → R ⊗[k] Λ`, the equivalence of the relative character fiber with the character fiber is
 equivariant for the twisting actions. The lineators are those of
 `RingHom.leftLinearRestrictScalars`, which are identity maps. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb hχb
@@ -143,6 +143,26 @@ noncomputable def relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear :
       (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom)
     (fun M ↦ ((relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor.obj
       M).property)
+
+/-- The lax lineators of the equivalence over the base ring are identity maps.
+
+Not a simp lemma: `simp` first rewrites the objects in the types of the left-hand side, by
+`TauCeti.relativeDiscreteCentralCharacterModulesEquivalence_functor_obj_obj`. -/
+lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom (c : Discrete H)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
+    letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb hχb
+    letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w}
+      hk hχ ha hR hz hb hχb hab
+    (μₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
+      m := by
+  let := a.restrictScalarsMonoidalLeftAction.{w}
+  let := ((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp
+    b).restrictScalarsMonoidalLeftAction.{w}
+  exact RingHom.leftLinearRestrictScalars_μₗ_apply.{w}
+    (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
+      (a := (MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b) (b := a)
+      (fun h x ↦ (hab h x).symm) c M.obj m
 
 /-- The oplax lineators of the equivalence over the base ring are identity maps.
 
@@ -193,8 +213,7 @@ variable (χ a hR ha hc hz hχ) in
 action of `H R` on `C_R(p)` prescribed by the family of relative character fibers is carried by
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence` to the twisting action on the discrete
 `Λ`-modules with central character `χ₀ p`. -/
--- The body is exposed so that the component is definitionally the functor of the equivalence.
-@[expose] noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
+noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
     letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb (hχb p)
     Pseudofunctor.StrongTrans (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R p)
       (pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory) :=
@@ -216,7 +235,7 @@ lemma prescribedActionCharacterFamilyBasePoint_app_toFunctor (p : Γ.obj R)
         x).toFunctor =
       (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor :=
   -- The component is the composite of the identity functor with the equivalence.
-  rfl
+  (rfl)
 
 namespace RelativeEquivariantLift
 
@@ -227,7 +246,7 @@ the family of character fibers `(R, p) ↦ C_R(p)`, and let `R` be a coefficient
 `k → F R` bijective. Then `L` gives an equivariant lift, over the category `Γ R` of parameters, of
 the actions of `H R` by twists on the categories of discrete `Λ`-modules with central character
 `χ₀ p`. -/
-@[expose] noncomputable def basePoint :
+noncomputable def basePoint :
     EquivariantGroupoidLift (Γ.obj R) fun p ↦
       letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb (hχb p)
       pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory :=
