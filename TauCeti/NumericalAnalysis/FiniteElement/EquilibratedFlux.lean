@@ -104,10 +104,10 @@ private theorem inner_value_sub_inner_gradient_le [NeZero d] (v : W1p volume M.d
   have hgrad : ‖W1p.gradient v‖ =
       √(∑ i, √(∫ x in (M.cell i).closedInterior, ‖W1p.gradient v x‖ ^ 2) ^ 2) := by
     simp_rw [Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
-    rw [← M.integral_domainOpens_eq_sum (Lp.integrable_sq_norm (W1p.gradient v)),
+    rw [← M.setIntegral_domainOpens_eq_sum (Lp.integrable_sq_norm (W1p.gradient v)),
       Lp.integral_norm_sq_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
   rw [M.inner_eq_sum_setIntegral_mul (fun _ ↦ .rfl) (fun _ ↦ .rfl), L2.inner_def,
-    M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
+    M.setIntegral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
     ← Finset.sum_sub_distrib, hgrad]
   refine (Finset.sum_le_sum fun i _ ↦ ?_).trans (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
   have h1 := (abs_le.1 (hcs i)).1

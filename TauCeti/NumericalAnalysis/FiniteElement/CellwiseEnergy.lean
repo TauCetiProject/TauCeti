@@ -156,7 +156,7 @@ theorem energyFormH1_zero_zero_eq_sum_setIntegral
     M.integrableOn_domain_iff.2 fun i ↦
       (M.integrable_inner_toEuclideanCLM_gradient i (D i) w v).congr (hae i).symm
   rw [energyFormH1_zero_zero_eq_setIntegral_inner,
-    M.integral_domainOpens_eq_sum (hint.mono_set M.domainOpens_subset_domain)]
+    M.setIntegral_domainOpens_eq_sum (hint.mono_set M.domainOpens_subset_domain)]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
 
 /-- The energy form of a cellwise constant coefficient field is subtractive in its left

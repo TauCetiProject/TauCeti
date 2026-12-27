@@ -508,8 +508,8 @@ theorem exists_map_eq_identityComponentIdempotent
       kernelHopfIdeal f := by
     intro x hx
     exact (mkQuotient_eq_zero_iff G (kernelHopfIdeal f) x).mp
-      (identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-        (mkQuotient G (kernelHopfIdeal f)) hx)
+      (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+        (mkQuotient G (kernelHopfIdeal f)).hom hx)
   have hcoinv : ∀ x, (FiniteTypeCommHopfAlgCat.componentCoordinateHom H).hom x ∈
       (kernelHopfIdeal f).coinvariants := by
     apply (HopfIdeal.forall_hom_mem_coinvariants_iff _).mpr

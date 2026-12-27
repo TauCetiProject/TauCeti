@@ -37,10 +37,11 @@ disjointness condition is vacuous and a zero-dimensional mesh may repeat the sam
 
 We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
 shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
-by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
-null sets, so the cell decomposition gives an additive formula for integrals over the domain;
-this fails in dimension zero, where repeated cells would be counted more than once. A point of an
-open simplex lies in no other closed cell
+by closed facets contained in the frontier. The internal edges of a cell are those not contained in
+the frontier; they span the space as soon as the cell has a vertex off the frontier. In positive
+dimension the closed cells overlap only on null sets, so the cell decomposition gives an additive
+formula for integrals over the domain; this fails in dimension zero, where repeated cells would be
+counted more than once. A point of an open simplex lies in no other closed cell
 (`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
@@ -236,6 +237,32 @@ theorem mem_frontier_domain_iff [NeZero d] {x : EuclideanSpace ℝ (Fin d)} :
   obtain ⟨i, j, he⟩ := M.exists_eq_range_faceOpposite_points_of_mem_faces hs hc
   rw [he, Affine.Simplex.convexHull_eq_closedInterior] at hx hsub
   exact ⟨i, j, hx, hsub⟩
+
+/-- The vectors `pₐ - p_b` along the internal edges of a cell with vertices `pₐ`: the edges
+`[pₐ, p_b]` that are not contained in the frontier of the mesh region. Both orientations of an edge
+occur, and the zero vector occurs, as a degenerate edge, if some vertex is not on the frontier. -/
+def internalEdgeVectors (i : Fin M.numCells) : Set (EuclideanSpace ℝ (Fin d)) :=
+  {w | ∃ a b, ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
+    (M.cell i).points a - (M.cell i).points b = w}
+
+@[simp]
+theorem mem_internalEdgeVectors {i : Fin M.numCells} {w : EuclideanSpace ℝ (Fin d)} :
+    w ∈ M.internalEdgeVectors i ↔ ∃ a b,
+      ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
+        (M.cell i).points a - (M.cell i).points b = w :=
+  Iff.rfl
+
+/-- The internal edges of a cell with a vertex off the frontier of the mesh region span the
+space. -/
+theorem span_internalEdgeVectors_eq_top_of_notMem_frontier {i : Fin M.numCells} {a : Fin (d + 1)}
+    (ha : (M.cell i).points a ∉ frontier M.domain) :
+    Submodule.span ℝ (M.internalEdgeVectors i) = ⊤ := by
+  have h := AffineSubspace.direction_top ℝ (EuclideanSpace ℝ (Fin d)) (EuclideanSpace ℝ (Fin d))
+  rw [← M.affineSpan_cell_eq_top i, direction_affineSpan,
+    vectorSpan_range_eq_span_range_vsub_right ℝ _ a] at h
+  refine top_unique (h.ge.trans (Submodule.span_mono ?_))
+  rintro _ ⟨b, rfl⟩
+  exact ⟨b, a, fun hs ↦ ha (hs (right_mem_segment ℝ _ _)), rfl⟩
 
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior
@@ -511,19 +538,19 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
 
 /-- In positive dimension, the integral of an integrable function over the mesh region is the sum
 of its integrals over the closed cells. -/
-theorem integral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem setIntegral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domain) :
     ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
   rw [IntegrableOn, M.restrict_domain] at hf
   rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
 
-/-- In positive dimension, the integral of a function integrable on the open mesh domain is the sum
-of its integrals over the closed cells. -/
-theorem integral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+/-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
+the closed cells. -/
+theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
     ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
   rw [IntegrableOn, M.restrict_domainOpens] at hf
-  rw [M.restrict_domainOpens, M.integral_domain_eq_sum hf]
+  rw [M.restrict_domainOpens, M.setIntegral_domain_eq_sum hf]
 
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
@@ -535,7 +562,8 @@ theorem inner_eq_sum_setIntegral_mul
     ⟪f, g⟫ = ∑ i, ∫ x in (M.cell i).closedInterior, u i x * v i x := by
   have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
     (Lp.memLp f).integrable_mul (Lp.memLp g)
-  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), M.integral_domainOpens_eq_sum hint]
+  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
+  rw [M.setIntegral_domainOpens_eq_sum hint]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
