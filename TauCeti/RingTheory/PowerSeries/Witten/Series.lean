@@ -419,10 +419,8 @@ theorem rescale_neg_one_wittenSeries : rescale (-1) (wittenSeries A) = wittenSer
 theorem coeff_wittenSeries_of_odd {j : ℕ} (hj : Odd j) : coeff j (wittenSeries A) = 0 := by
   have h := congrArg (coeff j) (rescale_neg_one_wittenSeries A)
   rw [coeff_rescale, hj.neg_one_pow, neg_one_mul] at h
-  have h2 : (2 : ℚ) • coeff j (wittenSeries A) = 0 := by
-    rw [two_smul]
-    linear_combination -h
-  simpa using h2
+  have := HasUniqueDiv.of_module_rat A⟦X⟧
+  exact neg_eq_self.mp h
 
 /-- The characteristic series is the series `P` of its even coefficients evaluated at `x²`,
 `Q(x, q) = P(x², q)`. The multiplicative sequence of `P` expresses the Witten class in the

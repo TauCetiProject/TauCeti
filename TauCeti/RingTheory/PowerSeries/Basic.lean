@@ -526,8 +526,7 @@ theorem _root_.LinearMap.map_coeff_C_mul_map_algebraMap {A S T : Type*} [CommSem
     [Semiring S] [Semiring T] [Algebra A S] [Algebra A T] (φ : S →ₗ[A] T) (x : S) (g : A⟦X⟧)
     (n : ℕ) :
     φ (coeff n (C x * map (algebraMap A S) g)) = coeff n (C (φ x) * map (algebraMap A T) g) := by
-  rw [coeff_C_mul, coeff_C_mul, coeff_map, coeff_map, ← Algebra.commutes, ← Algebra.smul_def,
-    map_smul, Algebra.smul_def, Algebra.commutes]
+  simp only [coeff_C_mul, coeff_map, LinearMap.map_mul_algebraMap]
 
 end AlgebraMap
 

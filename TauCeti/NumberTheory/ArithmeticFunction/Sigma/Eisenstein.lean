@@ -34,7 +34,7 @@ open scoped ArithmeticFunction.sigma
 
 namespace TauCeti
 
-variable (A : Type*) [CommRing A] [Algebra ℚ A]
+variable (A : Type*) [Semiring A] [Algebra ℚ A]
 
 /-- The **Bernoulli-normalized Eisenstein series** `Gₖ(q) = -Bₖ / (2k) + ∑_{n ≥ 1} σₖ₋₁(n) qⁿ`,
 as a formal power series. For even `k ≥ 4` it is the `q`-expansion of the level-one Eisenstein
@@ -63,7 +63,7 @@ theorem constantCoeff_eisensteinGSeries (k : ℕ) :
 variable {A} in
 /-- The series `Gₖ` is compatible with change of coefficients. -/
 @[simp]
-theorem _root_.RingHom.map_eisensteinGSeries {B : Type*} [CommRing B] [Algebra ℚ B]
+theorem _root_.RingHom.map_eisensteinGSeries {B : Type*} [Semiring B] [Algebra ℚ B]
     (f : A →+* B) (k : ℕ) : map f (eisensteinGSeries A k) = eisensteinGSeries B k := by
   ext n
   rw [coeff_map, coeff_eisensteinGSeries, coeff_eisensteinGSeries]

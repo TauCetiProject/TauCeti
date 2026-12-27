@@ -44,6 +44,9 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 
 ## Main results
 
+* `MvPowerSeries.mapLinearMap_zero`, `MvPowerSeries.mapLinearMap_add`,
+  `MvPowerSeries.mapLinearMap_smul`, `MvPowerSeries.mapLinearMap_comp`: `mapLinearMap σ g` is linear
+  and functorial in `g`.
 * `MvPowerSeries.toLinearMap_baseChange`: `baseChange σ R S` is `TensorProduct.piScalarRightHom`.
 * `MvPowerSeries.baseChange_bijective`: `baseChange σ R S` is bijective when `S` is finite and
   free over `R`.
@@ -107,6 +110,36 @@ theorem coeff_mapLinearMap {A B : Type*} [Semiring A] [Module R A] [Semiring B] 
     (g : A →ₗ[R] B) (F : MvPowerSeries σ A) (n : σ →₀ ℕ) :
     coeff n (mapLinearMap σ g F) = g (coeff n F) :=
   (rfl)
+
+section MapLinearMap
+
+variable {A B D : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
+  [AddCommMonoid D] [Module R D]
+
+/-- Applying the zero map to every coefficient gives the zero series. -/
+@[simp]
+theorem mapLinearMap_zero : mapLinearMap σ (0 : A →ₗ[R] B) = 0 :=
+  (rfl)
+
+/-- Applying a linear map to every coefficient is additive in the map. -/
+@[simp]
+theorem mapLinearMap_add (g h : A →ₗ[R] B) :
+    mapLinearMap σ (g + h) = mapLinearMap σ g + mapLinearMap σ h :=
+  (rfl)
+
+/-- Applying a linear map to every coefficient commutes with scalar multiplication of the map. -/
+@[simp]
+theorem mapLinearMap_smul {T : Type*} [Semiring T] [Module T B] [SMulCommClass R T B] (c : T)
+    (g : A →ₗ[R] B) (F : MvPowerSeries σ A) :
+    mapLinearMap σ (c • g) F = c • mapLinearMap σ g F :=
+  (rfl)
+
+/-- Applying a composition of linear maps to every coefficient is applying one after the other. -/
+theorem mapLinearMap_comp (h : B →ₗ[R] D) (g : A →ₗ[R] B) :
+    mapLinearMap σ (h ∘ₗ g) = mapLinearMap σ h ∘ₗ mapLinearMap σ g :=
+  (rfl)
+
+end MapLinearMap
 
 section FiniteFree
 
