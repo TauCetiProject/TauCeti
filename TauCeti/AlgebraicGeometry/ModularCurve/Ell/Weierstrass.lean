@@ -14,7 +14,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 # Weierstrass equations in the category of elliptic curves
 
 An elliptic Weierstrass equation over `R` gives an object of `Ell/Spec R` over the identity
-(`toEllObj`). Changes of variables induce isomorphisms of these objects
+(`toEllObj`). Over any base scheme, a ring homomorphism `φ` induces an arrow from the elliptic curve
+of the equation `W.map φ` to that of `W` (`mapEllObjHom`).
+
+Changes of variables induce isomorphisms of the objects over the identity
 (`toEllObjVariableChangeIso`). Every arrow between them comes from a unique change of variables
 (`EllObj.Hom.existsUnique_variableChange_of_toEllObj_hom`). The formulas for the isomorphism and
 its inverse identify their maps on total spaces with the maps on projective models. In particular a
@@ -50,19 +53,38 @@ theorem toEllObj_congr {V W : WeierstrassCurve R} [V.IsElliptic] [W.IsElliptic] 
   subst h
   rfl
 
+/-- **Base change of a Weierstrass equation in `Ell/B`.** For a ring homomorphism `φ : R →+* R'`,
+the arrow of `Ell/B` over `Spec φ` from the elliptic curve of the equation `W.map φ` to that of `W`.
+On projective models it is the base change morphism `W.projModelBaseChange φ`. -/
+noncomputable def mapEllObjHom {B : Scheme.{u}} (b : Spec (.of R) ⟶ B) {R' : Type u} [CommRing R']
+    (φ : R →+* R') :
+    (⟨_, Spec.map (CommRingCat.ofHom φ) ≫ b, (W.map φ).toEllipticCurveGeom⟩ : EllObj B) ⟶
+      ⟨_, b, W.toEllipticCurveGeom⟩ where
+  base := Spec.map (CommRingCat.ofHom φ)
+  base_structureMap := rfl
+  total := (W.map φ).toEllipticCurveGeomIso.hom ≫ W.projModelBaseChange φ ≫
+    W.toEllipticCurveGeomIso.inv
+  isPullback := W.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ
+  zero_total := W.zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ
+
+@[simp]
+theorem mapEllObjHom_base {B : Scheme.{u}} (b : Spec (.of R) ⟶ B) {R' : Type u} [CommRing R']
+    (φ : R →+* R') : (W.mapEllObjHom b φ).base = Spec.map (CommRingCat.ofHom φ) :=
+  (rfl)
+
+/-- On projective models, `mapEllObjHom` is the base change morphism. -/
+@[reassoc (attr := simp)]
+theorem mapEllObjHom_total {B : Scheme.{u}} (b : Spec (.of R) ⟶ B) {R' : Type u} [CommRing R']
+    (φ : R →+* R') : (W.mapEllObjHom b φ).total ≫ W.toEllipticCurveGeomIso.hom =
+      (W.map φ).toEllipticCurveGeomIso.hom ≫ W.projModelBaseChange φ := by
+  simp [mapEllObjHom]
+
 variable (C : VariableChange R)
 
 /-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`, given on
 total spaces by `toEllipticCurveGeomVariableChangeIso`. -/
 noncomputable def toEllObjVariableChangeIso : (C • W).toEllObj ≅ W.toEllObj :=
-  let f : (C • W).toEllObj ⟶ W.toEllObj := {
-    base := 𝟙 _
-    base_structureMap := Category.id_comp _
-    total := (toEllipticCurveGeomVariableChangeIso rfl).hom
-    isPullback := IsPullback.of_horiz_isIso ⟨by simp⟩
-    zero_total := by simp }
-  have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr (by simp only [f]; infer_instance)
-  asIso f
+  EllObj.isoOfPointedIso (𝟙 _) (toEllipticCurveGeomVariableChangeIso rfl) (by simp) (by simp)
 
 /-- On projective models the isomorphism is the usual coordinate substitution. -/
 @[reassoc (attr := simp)]
