@@ -187,6 +187,7 @@ private theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
       ⟨by simp [Fin.append_left_eq_cons], by simp [Fin.append_left_eq_cons]⟩)
   have hW (a y : ℝ) : !![1, -1 / c; 0, 1] *ᵥ ![a, y] = ![a - y / c, y] := by
     have hy : a + -1 / c * y = a - y / c := by ring
+    -- `mulVec_cons` expands the product by columns; the entry identity `hy` needs the rows.
     simpa [-mulVec_cons] using hy
   convert h using 1
   funext z
