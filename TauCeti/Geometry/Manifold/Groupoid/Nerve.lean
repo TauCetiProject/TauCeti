@@ -168,7 +168,7 @@ private theorem contMDiff_mk₀ :
   exact (exists_zero I J C _ (by simp)).choose_spec
 
 /-- Splitting off the first arrow embeds the strings smoothly in the product of the
-arrow space and the space of tails. Its image is cut out by the matching endpoint equation. -/
+arrow space and the space of tails. -/
 theorem isSmoothEmbedding_first_tail (n : ℕ) :
     letI := nerveChartedSpace I J C n
     letI := nerveChartedSpace I J C (n + 1)
@@ -211,8 +211,8 @@ theorem contMDiffOn_iff_first_tail (hr : r ≤ ∞) {n : ℕ}
     contMDiffOn_prod_iff]
   rfl
 
-/-- A family of strings is `C^r` on a set iff each of its arrows, including identity arrows,
-is `C^r` there. Including the identities makes the criterion work in degree zero. -/
+/-- For `r ≤ ∞`, a family of strings is `C^r` on a set iff each of its arrows is `C^r` there.
+Including identity arrows makes the criterion work in degree zero. -/
 theorem contMDiffOn_nerve_iff (hr : r ≤ ∞) {n : ℕ} {f : X → ComposableArrows C n} :
     letI := nerveChartedSpace I J C n
     ContMDiffOn K (nerveModel E E' n) r f s ↔
@@ -235,12 +235,7 @@ theorem contMDiffOn_nerve_iff (hr : r ≤ ∞) {n : ℕ} {f : X → ComposableAr
     let := nerveChartedSpace I J C n
     let := nerveChartedSpace I J C (n + 1)
     rw [contMDiffOn_iff_first_tail I J C hr, ih]
-    -- The tail is reindexing along successor.
-    have tail (i j : Fin (n + 1)) (h : i ≤ j) (x : X) :
-        (f x).δ₀.totalArrow i j h =
-          (f x).totalArrow i.succ j.succ (Fin.succ_le_succ_iff.mpr h) :=
-      (f x).totalArrow_whiskerLeft (Fin.succFunctor (n + 1)) i j h
-    simp only [tail]
+    simp only [totalArrow_δ₀]
     refine ⟨fun ⟨ha, ht⟩ i j hij ↦ ?_, fun h ↦ ⟨h _ _ _, fun _ _ _ ↦ h _ _ _⟩⟩
     cases i using Fin.cases <;> cases j using Fin.cases
     · simp only [totalArrow_self]
@@ -290,9 +285,10 @@ theorem contMDiffOn_nerve_succ_iff (hr : r ≤ ∞) {n : ℕ}
     let := nerveChartedSpace I J C (n + 2)
     rw [contMDiffOn_iff_first_tail I J C hr]
     refine ⟨h 0, ih fun i ↦ (h i.succ).congr fun x _ ↦ ?_⟩
-    exact (f x).totalArrow_whiskerLeft (Fin.succFunctor (n + 2)) _ _ _
+    exact (f x).totalArrow_δ₀ i.castSucc i.succ i.castSucc_le_succ
 
-/-- A family of positive-length strings is `C^r` iff its consecutive arrows are `C^r`. -/
+/-- For `r ≤ ∞`, a family of positive-length strings is `C^r` iff its consecutive arrows
+are `C^r`. -/
 theorem contMDiff_nerve_succ_iff (hr : r ≤ ∞) {n : ℕ}
     {f : X → ComposableArrows C (n + 1)} :
     letI := nerveChartedSpace I J C (n + 1)
@@ -400,12 +396,11 @@ def nerveOneDiffeomorph :
         dsimp only
         rw [totalArrow_def]
         exact mk₁_hom F
-      right_inv := fun a ↦ by simp only [totalArrow_def]; rfl
+      right_inv := fun a ↦ totalArrow_mk₁ a.hom
       contMDiff_toFun := contMDiff_totalArrow I J C 0 1 _
       contMDiff_invFun := (contMDiff_nerve_succ_iff I J C le_rfl).2 fun i ↦ ?_ }
   obtain rfl := Fin.eq_zero i
-  simp only [totalArrow_def]
-  exact contMDiff_id
+  exact contMDiff_id.congr fun a ↦ totalArrow_mk₁ a.hom
 
 @[simp]
 theorem nerveOneDiffeomorph_apply (F : ComposableArrows C 1) :
@@ -431,9 +426,9 @@ def nerveTwoDiffeomorph :
     mk₂ (p.val.1.hom ≫ eqToHom p.property) p.val.2.hom
   have h₀ (p) : (join p).totalArrow 0 1 (by decide) = p.val.1 :=
     totalArrow_precomp_zero_one p.val.1 (mk₁ p.val.2.hom) p.property
-  have h₁ (p) : (join p).totalArrow 1 2 (by decide) = p.val.2 := by
-    rw [totalArrow_def]
-    rfl
+  have h₁ (p) : (join p).totalArrow 1 2 (by decide) = p.val.2 :=
+    (totalArrow_precomp_succ_succ (mk₁ p.val.2.hom) (p.val.1.hom ≫ eqToHom p.property)
+      0 1 (Fin.zero_le _)).trans (totalArrow_mk₁ p.val.2.hom)
   refine
     { toFun F := ⟨(F.totalArrow 0 1 (by decide), F.totalArrow 1 2 (by decide)), by simp⟩
       invFun := join
@@ -475,9 +470,7 @@ theorem nerveOneDiffeomorph_δ_one
   let := nerveChartedSpace I J C 2
   let := composablePairsChartedSpace I J C
   rw [nerveTwoDiffeomorph_symm_apply, nerve.δ₁_mk₂_eq, nerveOneDiffeomorph_apply,
-    totalArrow_def, Quiver.Total.comp_def]
-  exact congrArg (fun f ↦ (⟨p.val.1.left, p.val.2.right, f⟩ : Quiver.Total C))
-    (Category.assoc _ _ _)
+    totalArrow_mk₁, Quiver.Total.comp_def, Category.assoc]
 
 /-! ### Functoriality -/
 
@@ -491,7 +484,8 @@ variable {V W V' W' : Type*}
   [TopologicalSpace (Quiver.Total D)] [ChartedSpace W' (Quiver.Total D)]
   [IsManifold J' ∞ (Quiver.Total D)] [IsLieGroupoid I' J' D]
 
-/-- A functor is `C^r` exactly when it induces `C^r` maps at every level of the nerve. -/
+/-- For `r ≤ ∞`, a functor is `C^r` exactly when it induces `C^r` maps at every level
+of the nerve. -/
 theorem _root_.CategoryTheory.Functor.isContMDiff_iff_contMDiff_mapComposableArrows
     {r : ℕ∞ω} (hr : r ≤ ∞) (Φ : C ⥤ D) :
     Φ.IsContMDiff I I' J J' r ↔ ∀ n : ℕ,
