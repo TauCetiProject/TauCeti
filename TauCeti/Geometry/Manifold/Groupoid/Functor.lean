@@ -46,9 +46,9 @@ morphisms that the Lie functor differentiates to morphisms of Lie algebroids.
   target maps.
 * `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_left`,
   `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_right`: the chain rule along the source and
-  target maps for a functor into a Lie groupoid whose source category has a local diffeomorphism
-  as source map (and is a Lie groupoid, for the target map). Only differentiability on total
-  arrows is assumed.
+  target maps at an arrow `a`, when the source (resp. target) map of the source category is a
+  local diffeomorphism at `a` and that of the target category is differentiable at `K.map a`.
+  Only differentiability on total arrows is assumed of the functor.
 
 For the examples of `TauCeti.Geometry.Manifold.Groupoid.Examples`, smoothness of a functor is
 smoothness of the underlying map: a functor between unit groupoids or between pair groupoids is
@@ -126,6 +126,41 @@ def IsContMDiff.objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
 theorem IsContMDiff.coe_objContMDiffMap {K : C ⥤ D} (hK : K.IsContMDiff I I' J J' n) :
     ⇑hK.objContMDiffMap = K.obj :=
   (rfl)
+
+/-- The derivative of the object map of a functor `K`, composed with the derivative of the source
+at an arrow `a`, is the derivative of the source at `K.map a` composed with the derivative of the
+map `K` induces on total arrows, when the source of the source category is a `C^n` local
+diffeomorphism at `a` (`n ≠ 0`), the source of the target category is differentiable at `K.map a`,
+and `K` is differentiable on total arrows at `a`. Both sides are the derivative of
+`K.obj ∘ s = s ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_left {K : C ⥤ D} {x y : C} (a : x ⟶ y) (hn : n ≠ 0)
+    (hs : IsLocalDiffeomorphAt J I n (Quiver.Total.left : Quiver.Total C → C) ⟨x, y, a⟩)
+    (hs' : MDifferentiableAt J' I' (Quiver.Total.left : Quiver.Total D → D)
+      (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D))
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj x).comp (mfderiv J I Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- The chain rule along the local diffeomorphism `s` holds whether or not `K.obj` is
+  -- differentiable.
+  (hs.mfderiv_comp hn K.obj).symm.trans (mfderiv_comp (⟨x, y, a⟩ : Quiver.Total C) hs' hKa)
+
+/-- The derivative of the object map of a functor `K`, composed with the derivative of the target
+at an arrow `a`, is the derivative of the target at `K.map a` composed with the derivative of the
+map `K` induces on total arrows, when the target of the source category is a `C^n` local
+diffeomorphism at `a` (`n ≠ 0`), the target of the target category is differentiable at `K.map a`,
+and `K` is differentiable on total arrows at `a`. Both sides are the derivative of
+`K.obj ∘ t = t ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_right {K : C ⥤ D} {x y : C} (a : x ⟶ y) (hn : n ≠ 0)
+    (ht : IsLocalDiffeomorphAt J I n (Quiver.Total.right : Quiver.Total C → C) ⟨x, y, a⟩)
+    (ht' : MDifferentiableAt J' I' (Quiver.Total.right : Quiver.Total D → D)
+      (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D))
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj y).comp (mfderiv J I Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.right (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- As for the source, the chain rule along the local diffeomorphism `t`.
+  (ht.mfderiv_comp hn K.obj).symm.trans (mfderiv_comp (⟨x, y, a⟩ : Quiver.Total C) ht' hKa)
 
 variable {E'' H'' F'' G'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} [NormedAddCommGroup F'']
@@ -362,37 +397,6 @@ theorem isContMDiff_iff_of_natTrans (hn : n ≤ ∞)
   have : IsIso α := NatIso.isIso_of_isIso_app α
   exact ⟨fun hK ↦ hK.of_natTrans hn hs ht α hα, fun hL ↦ hL.of_natTrans hn hs ht
     (CategoryTheory.inv α) (contMDiff_inv_totalApp (I' := I') hn hα)⟩
-
-/-- The derivative of the object map of a functor `K` into a Lie groupoid, composed with the
-derivative of the source at an arrow `a`, is the derivative of the source at `K.map a` composed
-with the derivative of the map `K` induces on total arrows, when the source of the source category
-is a local diffeomorphism at `a` and `K` is differentiable on total arrows at `a`. Both sides are
-the derivative of `K.obj ∘ s = s ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
-theorem mfderiv_obj_comp_mfderiv_left {K : C ⥤ D} {x y : C} (a : x ⟶ y)
-    (hs : IsLocalDiffeomorphAt J I ∞ (Quiver.Total.left : Quiver.Total C → C) ⟨x, y, a⟩)
-    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
-    (mfderiv I I' K.obj x).comp (mfderiv J I Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total C)) =
-      (mfderiv J' I' Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
-        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
-  -- The chain rule along the local diffeomorphism `s` holds whether or not `K.obj` is
-  -- differentiable.
-  (hs.mfderiv_comp (by simp) K.obj).symm.trans
-    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_source I' J' D).mdifferentiableAt (by simp)) hKa)
-
-/-- The derivative of the object map of a functor `K` into a Lie groupoid, composed with the
-derivative of the target at an arrow `a`, is the derivative of the target at `K.map a` composed
-with the derivative of the map `K` induces on total arrows, when the target of the source category
-is a local diffeomorphism at `a` and `K` is differentiable on total arrows at `a`. Both sides are
-the derivative of `K.obj ∘ t = t ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
-theorem mfderiv_obj_comp_mfderiv_right {K : C ⥤ D} {x y : C} (a : x ⟶ y)
-    (ht : IsLocalDiffeomorphAt J I ∞ (Quiver.Total.right : Quiver.Total C → C) ⟨x, y, a⟩)
-    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
-    (mfderiv I I' K.obj y).comp (mfderiv J I Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total C)) =
-      (mfderiv J' I' Quiver.Total.right (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
-        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
-  -- As for the source, the chain rule along the local diffeomorphism `t`.
-  (ht.mfderiv_comp (by simp) K.obj).symm.trans
-    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_target I' J' D).mdifferentiableAt (by simp)) hKa)
 
 end CategoryTheory.Functor
 

@@ -323,7 +323,8 @@ theorem tangent_act_map_comp_mfderiv {K : D ⥤ C} {x y : D} (a : x ⟶ y)
       _ = ((tangent I J C hs).act (K.map a)).comp
           ((mfderiv J I Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C)).comp
             (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D))) :=
-          congrArg _ (Functor.mfderiv_obj_comp_mfderiv_left a (hs' _) hKa)
+          congrArg _ (Functor.mfderiv_obj_comp_mfderiv_left a (by simp) (hs' _)
+            ((IsLieGroupoid.contMDiff_source I J C).mdifferentiableAt (by simp)) hKa)
       _ = (((tangent I J C hs).act (K.map a)).comp
           (mfderiv J I Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C))).comp
             (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :=
@@ -335,8 +336,9 @@ theorem tangent_act_map_comp_mfderiv {K : D ⥤ C} {x y : D} (a : x ⟶ y)
             (tangent_act_comp_mfderiv_left hs (K.map a))
       _ = (mfderiv I' I K.obj y).comp
             (mfderiv J' I' Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total D)) :=
-          (Functor.mfderiv_obj_comp_mfderiv_right a
-            ((IsLieGroupoid.isLocalDiffeomorph_source_iff_target I' J' D).1 hs' _) hKa).symm
+          (Functor.mfderiv_obj_comp_mfderiv_right a (by simp)
+            ((IsLieGroupoid.isLocalDiffeomorph_source_iff_target I' J' D).1 hs' _)
+            ((IsLieGroupoid.contMDiff_target I J C).mdifferentiableAt (by simp)) hKa).symm
       _ = (mfderiv I' I K.obj y).comp (((tangent I' J' D hs').act a).comp
             (mfderiv J' I' Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total D))) :=
           congrArg _ (tangent_act_comp_mfderiv_left hs' a).symm
