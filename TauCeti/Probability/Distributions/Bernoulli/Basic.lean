@@ -50,6 +50,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: two distinct coordinates under a
+  product of Boolean Bernoulli laws are both true with the product of their probabilities;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
   `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
   `map_pi_bernoulliMeasure`, `integrable_pi_bernoulliMeasure`,
@@ -201,6 +203,20 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     (measurePreserving_eval (fun a ↦ bernoulliMeasure true false (q a)) a).map_eq,
     ← measureReal_def]
   simp
+
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, two distinct
+coordinates `a` and `b` are both `true` with probability `q a * q b`. -/
+theorem measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true {α : Type*} [Fintype α]
+    (q : α → unitInterval) {a b : α} (hab : a ≠ b) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x | x a = true ∧ x b = true} =
+      q a * q b := by
+  have h := (iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a)) (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id).indepFun hab
+  have h' := congrArg ENNReal.toReal (indepFun_iff_measure_inter_preimage_eq_mul.1 h {true} {true}
+    (measurableSet_singleton _) (measurableSet_singleton _))
+  rw [ENNReal.toReal_mul] at h'
+  simpa only [← measureReal_def, id_eq, Set.preimage, Set.mem_singleton_iff, ← Set.ofPred_and,
+    measureReal_pi_bernoulliMeasure_eval_eq_true] using h'
 
 /-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
 has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
