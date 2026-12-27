@@ -13,7 +13,6 @@ public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
-import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -205,10 +204,9 @@ theorem integers_infty_eq_of_comap_eq [Algebra.IsAlgebraic k k']
   have hXA : RatFunc.X ∉ A := by
     rw [← hX, ← ValuationSubring.mem_comap, hA]
     exact X_notMem_integers_iff_eq_infty.2 rfl
-  -- So `A` is the valuation ring of a place of `k'(X)`, at which `X` has a pole.
-  obtain ⟨Q, rfl, -⟩ := existsUnique_integers_eq (.ratFunc k') hk
-    fun h ↦ hXA (h ▸ ValuationSubring.mem_top _)
-  rw [X_notMem_integers_iff_eq_infty.1 hXA]
+  have : A.valuation.IsTrivialOn k' := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  rw [← valuationSubring_eq_integers_infty_of_one_lt_valuation_X (w := A.valuation)
+    (not_le.1 fun h ↦ hXA ((A.valuation_le_one_iff _).1 h)), A.valuationSubring_valuation]
 
 end Place
 

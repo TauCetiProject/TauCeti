@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.GroupTheory.Divisible.Prime
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Surjective
@@ -651,13 +652,11 @@ theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x
     rw [map_one, one_mul] at hy
     exact hy ▸ y.property
   obtain ⟨M, hM, hdM⟩ := Ideal.exists_le_maximal _ hden
-  have hOM : (maximalIdeal O).map (algebraMap O R) ≤ M := by
-    rw [← eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := O) M)]
-    exact Ideal.map_comap_le
   -- A valuation subring `W ⊇ R` with `x ∉ W` whose nonunits contain the maximal ideal of `O`
   -- restricts to `O`.
   obtain ⟨W, hRW, hxW, hW⟩ := Subring.exists_le_valuationSubring_notMem_valuation_lt_one R
-    (ne_top_of_le_ne_top hM.ne_top (sup_le hdM hOM))
+    (ne_top_of_le_ne_top hM.ne_top (sup_le hdM
+      (TauCeti.IsLocalRing.map_maximalIdeal_le_of_isMaximal (R := O) hM)))
   exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O R) R.subtype le_rfl
     (fun b ↦ hRW b.property) (fun b hb ↦ W.mem_nonunits_iff.2 (hW b hb)) (algebraMap K L)
     fun _ ↦ rfl

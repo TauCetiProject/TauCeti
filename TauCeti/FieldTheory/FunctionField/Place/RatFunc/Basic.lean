@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.RatFunc.Ostrowski
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.RingTheory.Polynomial.HeightOneSpectrum
+import TauCeti.FieldTheory.RatFunc.Map
 
 /-!
 # The places of the rational function field
@@ -572,6 +573,26 @@ theorem adicOfIrreducibleResidueFieldEquivValuationSubring_symm_residue_algebraM
     (adicOfIrreducibleResidueFieldEquivValuationSubring hq).symm
       (IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) r, h⟩) = Ideal.Quotient.mk _ r := by
   rw [RingEquiv.symm_apply_eq, adicOfIrreducibleResidueFieldEquivValuationSubring_mk]
+
+/-- The isomorphisms of `k[X] / (p)` and `k'[X] / (q)` with the residue fields at `p` and `q` are
+compatible with `k → k'`, for every `k(X)`-algebra structure on `k'(X)` that is compatible with
+`k → k'`, sends `X` to `X`, and along which the valuation at `q` extends that at `p`. -/
+theorem adicOfIrreducibleResidueFieldEquivValuationSubring_quotientMap {k' : Type*} [Field k']
+    [Algebra k k'] [Algebra (RatFunc k) (RatFunc k')] [IsScalarTower k (RatFunc k) (RatFunc k')]
+    (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) {p : k[X]} {q : k'[X]}
+    (hp : Irreducible p) (hq : Irreducible q)
+    [(adicOfIrreducible hp).valuation.HasExtension (adicOfIrreducible hq).valuation]
+    (h : Ideal.span {p} ≤ (Ideal.span {q}).comap (mapRingHom (algebraMap k k')))
+    (x : k[X] ⧸ Ideal.span {p}) :
+    adicOfIrreducibleResidueFieldEquivValuationSubring hq (Ideal.quotientMap _ _ h x) =
+      algebraMap _ _ (adicOfIrreducibleResidueFieldEquivValuationSubring hp x) := by
+  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [Ideal.quotientMap_mk, adicOfIrreducibleResidueFieldEquivValuationSubring_mk,
+    adicOfIrreducibleResidueFieldEquivValuationSubring_mk,
+    IsLocalRing.ResidueField.algebraMap_residue]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq,
+    algebraMap_ratFunc_algebraMap_polynomial hX, coe_mapRingHom]
 
 /-- The function `x` has no pole at the finite place of an irreducible polynomial. -/
 theorem X_mem_integers_adicOfIrreducible {q : k[X]} (hq : Irreducible q) :

@@ -539,10 +539,10 @@ section ConstantExtension
 variable {F' : Type*} [Field F'] [Algebra F F']
 
 /-- Read through `F[t]/(p)` and `F'[t]/(q)`, the residue-field embedding at a place `q` of `F'(t)`
-over the place `p` of `F(t)` is the map induced by `F → F'`: both send the residue of a polynomial
-`g` to the class of `g` in `F'[t]/(q)`. -/
+over the place `p` of `F(t)` is the map induced by `F → F'`. -/
 private theorem quotientEquiv_symm_comp_algebraMap [Algebra (RatFunc F) (RatFunc F')]
-    (hψ : algebraMap (RatFunc F) (RatFunc F') = ratFuncMapRingHom F F') {p : F[X]} {q : F'[X]}
+    [IsScalarTower F (RatFunc F) (RatFunc F')]
+    (hX : algebraMap (RatFunc F) (RatFunc F') RatFunc.X = RatFunc.X) {p : F[X]} {q : F'[X]}
     (hp : Irreducible p) (hq : Irreducible q)
     [(adicOfIrreducible hp).valuation.HasExtension (adicOfIrreducible hq).valuation]
     (hqp : q ∣ p.map (algebraMap F F')) :
@@ -553,24 +553,10 @@ private theorem quotientEquiv_symm_comp_algebraMap [Algebra (RatFunc F) (RatFunc
         (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)).comp
           (adicOfIrreducibleResidueFieldEquivValuationSubring hp).symm.toRingHom := by
   refine RingHom.ext fun z ↦ ?_
-  obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective
-    ((adicOfIrreducibleResidueFieldEquivValuationSubring hp).symm z)
-  have hgp := integers_def (adicOfIrreducible hp) ▸ algebraMap_mem_integers_adicOfIrreducible hp g
-  have hgq := integers_def (adicOfIrreducible hq) ▸
-    algebraMap_mem_integers_adicOfIrreducible hq (g.map (algebraMap F F'))
-  -- `z` is the residue of the polynomial `g`, whose image in `F'(t)` is `g` read over `F'`.
-  obtain rfl : z = IsLocalRing.residue _ ⟨_, hgp⟩ :=
-    (adicOfIrreducibleResidueFieldEquivValuationSubring hp).symm.injective
-      (hg.symm.trans
-        (adicOfIrreducibleResidueFieldEquivValuationSubring_symm_residue_algebraMap hp g hgp).symm)
-  have hmap : algebraMap (adicOfIrreducible hp).valuation.valuationSubring
-      (adicOfIrreducible hq).valuation.valuationSubring ⟨_, hgp⟩ = ⟨_, hgq⟩ :=
-    Subtype.ext (by simp only [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, hψ,
-      ratFuncMapRingHom_algebraMap])
+  obtain ⟨x, rfl⟩ := (adicOfIrreducibleResidueFieldEquivValuationSubring hp).surjective z
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-    Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap, hmap,
-    adicOfIrreducibleResidueFieldEquivValuationSubring_symm_residue_algebraMap,
-    Ideal.quotientMap_mk, coe_mapRingHom]
+    ← adicOfIrreducibleResidueFieldEquivValuationSubring_quotientMap hX hp hq
+      (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp), RingEquiv.symm_apply_apply]
 
 /-- **Residues at a place over a finite place.** Let `F' / F` be a field extension, `p` an
 irreducible polynomial over `F` and `q` an irreducible polynomial over `F'` dividing `p` in `F'[t]`
@@ -585,6 +571,7 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
         map (Ideal.quotientMap _ (mapRingHom (algebraMap F F'))
           (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)) (ratFuncResidue F hp y) := by
   let _ := ratFuncMapAlgebra F F'
+  have := isScalarTower_ratFuncMapAlgebra F F'
   -- The place of `q` lies over the place of `p`, with ramification index `e`.
   have hord (r : RatFunc F) :
       (adicOfIrreducible hq).valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
@@ -601,7 +588,7 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
     (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hp) _ (ord_polyUnit_self hq) hord y
   rw [algebraMap_ratFuncMapAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map (quotientEquiv_symm_comp_algebraMap
-    (algebraMap_ratFuncMapAlgebra F F') hp hq hqp))
+    (algebraMap_ratFuncMapAlgebra F F' ▸ ratFuncMapRingHom_X F F') hp hq hqp))
     ((adicOfIrreducible hp).valuation.milnorResidue _ (ord_polyUnit_self hp) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply,
@@ -655,9 +642,7 @@ theorem ratFuncInftyResidue_map_ratFuncMapRingHom (y : MilnorK (RatFunc F)) :
     ratFuncInftyResidue F' (map (ratFuncMapRingHom F F') y) =
       map (algebraMap F F') (ratFuncInftyResidue F y) := by
   let _ := ratFuncMapAlgebra F F'
-  have : IsScalarTower F (RatFunc F) (RatFunc F') := .of_algebraMap_eq fun c ↦ by
-    simp [algebraMap_ratFuncMapAlgebra, RatFunc.algebraMap_eq_C,
-      IsScalarTower.algebraMap_apply F F' (RatFunc F')]
+  have := isScalarTower_ratFuncMapAlgebra F F'
   have hord (r : RatFunc F) : (infty F').valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
       1 * (infty F).valuation.ord r := by
     rw [Place.ord_valuation, Place.ord_valuation, algebraMap_ratFuncMapAlgebra,
