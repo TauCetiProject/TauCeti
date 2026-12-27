@@ -28,6 +28,8 @@ independent after any specialization `v ↦ q`, including roots of unity.
   functions `n ↦ uₖⁿ [n choose k]_v`, `k < M`, that holds for all large `n` is trivial.
 * `TauCeti.eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero`: the same for relations
   with coefficients in a module in which no `uₖ` kills a nonzero element.
+* `TauCeti.eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero`: the case of one term, that
+  `y = 0` if `[n choose a]_v • y = 0` for all large `n`.
 * `TauCeti.span_laurentQuantumBinomial_row_eq_top`: for units `uₖ`, the rows
   `(uₖⁿ [n choose k]_v)`, `k < M`, for large `n` span `R^M`.
 * `TauCeti.exists_algebraMap_laurentQuantumBinomial_ne_zero`: in a nontrivial `ℤ[v, v⁻¹]`-algebra,
@@ -132,6 +134,14 @@ theorem eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero {M n₀ : 
       · simp only [b, ih j hj (hj.trans hk), smul_zero]
       · simp [b, laurentQuantumBinomial_eq_zero_of_lt hj]
 
+/-- If `[n choose a] • y = 0` for all large `n`, then `y = 0`, for an element `y` of a module over a
+commutative `ℤ[v, v⁻¹]`-algebra. -/
+theorem eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (a : ℕ) {n₀ : ℕ} {y : Q}
+    (h : ∀ n, n₀ ≤ n → algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n a) • y = 0) : y = 0 := by
+  simpa using eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := R) (M := a + 1)
+    (n₀ := n₀) (φ := fun k => if k = a then y else 0) (u := 1) (fun _ _ => .one Q)
+    (fun n hn => by simp [h n hn]) (Nat.lt_succ_self a)
+
 end Module
 
 /-- The functions `n ↦ uₖⁿ [n choose k]`, for elements `uₖ` of a commutative `ℤ[v, v⁻¹]`-algebra
@@ -183,9 +193,7 @@ for arbitrarily large `n`. -/
 theorem exists_algebraMap_laurentQuantumBinomial_ne_zero [Nontrivial R] (a n₀ : ℕ) :
     ∃ n, n₀ ≤ n ∧ algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n a) ≠ 0 := by
   by_contra! h
-  refine one_ne_zero (α := R) ?_
-  simpa using eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero (M := a + 1) (n₀ := n₀)
-    (φ := fun k => if k = a then (1 : R) else 0) (u := 1)
-    (fun _ _ => one_mem _) (fun n hn => by simp [h n hn]) (Nat.lt_succ_self a)
+  exact one_ne_zero (eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (R := R) a
+    (y := (1 : R)) fun n hn => by rw [h n hn, zero_smul])
 
 end TauCeti
