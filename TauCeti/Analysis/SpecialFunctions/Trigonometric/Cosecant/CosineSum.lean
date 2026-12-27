@@ -118,14 +118,10 @@ theorem neg_le_sum_cos_mul_inv_sin {q : ℕ} (n : ℤ) :
   let c (b : ℕ) : ℝ := cos (2 * π * b * n / q)
   have hharm : -log 2 - 1 / 2 ≤ ∑ b ∈ Ico 1 q, c b / b := by
     have h := neg_log_two_sub_one_div_two_mul_lt_sum_Icc_cos_mul_div (2 * π * n / q) (q - 1)
-    have hIcc : Icc 1 (q - 1) = Ico 1 q := by
-      ext b
-      simp only [mem_Icc, mem_Ico]
-      omega
     have hsmall : 1 / (2 * ((q - 1 : ℕ) : ℝ)) ≤ 1 / 2 := by
       rw [Nat.cast_sub hq.le, Nat.cast_one]
       exact one_div_le_one_div_of_le two_pos (by linarith)
-    rw [hIcc] at h
+    rw [Icc_sub_one_right_eq_Ico_of_not_isMin (not_isMin_of_lt hq) 1] at h
     have hc : ∑ b ∈ Ico 1 q, cos (b * (2 * π * n / q)) / b = ∑ b ∈ Ico 1 q, c b / b :=
       sum_congr rfl fun b _ ↦ by simp only [c]; ring_nf
     linarith

@@ -16,7 +16,6 @@ import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Periodic
 import Mathlib.NumberTheory.AbelSummation
-import TauCeti.Analysis.Normed.Group.ZMod
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -257,12 +256,6 @@ theorem maxIntervalSum_le_level : χ.maxIntervalSum ≤ q := by
   exact h ▸ (χ.norm_intervalSum_le M N).trans (Nat.cast_le.mpr hN)
 
 variable {χ}
-
-/-- An interval sum of a nonprincipal character has norm at most half the level. -/
-theorem norm_intervalSum_le_half_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
-    ‖χ.intervalSum M N‖ ≤ q / 2 := by
-  rw [intervalSum_eq_sum_range]
-  exact ZMod.norm_sum_range_add_le_half χ.norm_le_one (MulChar.sum_eq_zero_of_ne_one hχ) _ N
 
 /-- An interval sum of a nonprincipal character has norm at most the level. -/
 theorem norm_intervalSum_le_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) : ‖χ.intervalSum M N‖ ≤ q := by

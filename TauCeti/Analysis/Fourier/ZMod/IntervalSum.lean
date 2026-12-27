@@ -20,7 +20,8 @@ import TauCeti.Analysis.Normed.Group.ZMod
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.CosineSum
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Ico
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -103,40 +104,6 @@ private theorem freqSin_natCast {b : ℕ} (hb : b < q) :
     freqSin (b : ZMod q) = Real.sin (π * b / q) := by
   rw [freqSin, val_natCast_of_lt hb]
 
-omit [NeZero q] in
-private theorem natCast_ne_zero_of_le_half {b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b ≤ q / 2) :
-    (b : ZMod q) ≠ 0 := by
-  rw [Ne, natCast_eq_zero_iff]
-  exact Nat.not_dvd_of_pos_of_lt hb₁ (by omega)
-
-/-- A nonnegative sum over the nonzero frequencies is at most the sum over `±b`, `b ≤ q / 2`. -/
-private theorem sum_erase_zero_le {G : ZMod q → ℝ} (hG : ∀ a, 0 ≤ G a) :
-    ∑ a ∈ univ.erase (0 : ZMod q), G a ≤ ∑ b ∈ Icc 1 (q / 2), (G b + G (-b)) := by
-  classical
-  have hinj : Set.InjOn (Nat.cast : ℕ → ZMod q) (Icc 1 (q / 2) : Finset ℕ) := by
-    intro b hb c hc h
-    simp only [coe_Icc, Set.mem_Icc] at hb hc
-    have := congrArg val h
-    rwa [val_natCast_of_lt (by omega), val_natCast_of_lt (by omega)] at this
-  have hsub : univ.erase (0 : ZMod q) ⊆ (Icc 1 (q / 2)).image (Nat.cast : ℕ → ZMod q) ∪
-      (Icc 1 (q / 2)).image fun b : ℕ ↦ -(b : ZMod q) := by
-    intro a ha
-    have ha₀ : a ≠ 0 := (mem_erase.mp ha).1
-    have hv := Nat.pos_of_ne_zero ((val_ne_zero a).mpr ha₀)
-    have hlt := a.val_lt
-    simp only [mem_union, mem_image, mem_Icc]
-    rcases le_or_gt a.val (q / 2) with h | h
-    · exact .inl ⟨a.val, ⟨hv, h⟩, natCast_zmod_val a⟩
-    · refine .inr ⟨q - a.val, ⟨by omega, by omega⟩, ?_⟩
-      rw [Nat.cast_sub hlt.le, natCast_self, natCast_zmod_val, zero_sub, neg_neg]
-  calc _ ≤ ∑ a ∈ (Icc 1 (q / 2)).image (Nat.cast : ℕ → ZMod q) ∪
-        (Icc 1 (q / 2)).image (fun b : ℕ ↦ -(b : ZMod q)), G a :=
-        sum_le_sum_of_subset_of_nonneg hsub fun a _ _ ↦ hG a
-    _ ≤ _ := by
-      rw [sum_add_distrib, ← sum_image hinj, ← sum_image (f := G) (g := fun b : ℕ ↦ -(b : ZMod q))
-        fun b hb c hc h ↦ hinj hb hc (neg_injective h), ← sum_union_inter]
-      exact le_add_of_nonneg_right (sum_nonneg fun a _ ↦ hG a)
-
 /-! ### The Fejér weight -/
 
 /-- The unnormalized Fejér weight `‖∑_{j < H} e(a j / q)‖ ^ 2`. -/
@@ -172,7 +139,7 @@ private theorem fejerWeight_div_freqSin_le {H b : ℕ} (hH : 0 < H) (hb : b ∈ 
     fejerWeight H (b : ZMod q) / freqSin (b : ZMod q) ≤ H ^ 2 * majorant q H b := by
   obtain ⟨hb₁, hb₂⟩ := mem_Icc.mp hb
   have hbq : b < q := by omega
-  have hb₀ := natCast_ne_zero_of_le_half hb₁ hb₂
+  have hb₀ := natCast_ne_zero_of_mem_Ico (mem_Ico.mpr ⟨hb₁, hbq⟩)
   have hs := freqSin_pos hb₀
   have hP := norm_sum_range_stdAddChar_mul_add_le_min 0 (b : ZMod q) H hb₀
   have _ : (0 : ℝ) < H := by exact_mod_cast hH
@@ -190,7 +157,7 @@ private theorem sin_pi_mul_div_pos {b : ℕ} (hb₁ : 1 ≤ b) (hb₂ : b ≤ q 
     0 < Real.sin (π * b / q) := by
   have hbq : b < q := by omega
   rw [← freqSin_natCast hbq]
-  exact freqSin_pos (natCast_ne_zero_of_le_half hb₁ hb₂)
+  exact freqSin_pos (natCast_ne_zero_of_mem_Ico (mem_Ico.mpr ⟨hb₁, by omega⟩))
 
 private theorem pi_mul_div_le_pi_div_two {b : ℕ} (hb : b ≤ q / 2) : π * b / q ≤ π / 2 := by
   have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
@@ -299,7 +266,7 @@ private theorem sum_norm_sq_dft_mul_le {F : ZMod q → ℂ}
     {H : ℕ} (hH : 0 < H) :
     ∑ a ∈ univ.erase (0 : ZMod q), ‖F a‖ ^ 2 * (fejerWeight H a / freqSin a) ≤
       H ^ 2 * (2 * q * ∑ b ∈ Icc 1 (q / 2), majorant q H b) := by
-  refine (sum_erase_zero_le fun a ↦
+  refine (sum_erase_zero_le_sum_Icc_half fun a ↦
     mul_nonneg (sq_nonneg _) (fejerWeight_div_freqSin_nonneg H a)).trans ?_
   calc _ ≤ ∑ b ∈ Icc 1 (q / 2), H ^ 2 * (majorant q H b * (‖F b‖ ^ 2 + ‖F (-b)‖ ^ 2)) := by
         refine sum_le_sum fun b hb ↦ ?_
@@ -329,20 +296,14 @@ private theorem neg_le_sum_re_stdAddChar_div (n : ℤ) :
     -(2 * q / π * (Real.log 2 + 3 / 2)) ≤
       ∑ a ∈ univ.erase (0 : ZMod q), (stdAddChar (a * (n : ZMod q)) : ℂ).re / freqSin a := by
   let g (b : ℕ) : ℝ := Real.cos (2 * π * b * n / q) * (Real.sin (π * b / q))⁻¹
-  have hg : g 0 = 0 := by simp [g]
   refine (Real.neg_le_sum_cos_mul_inv_sin n).trans_eq ?_
-  calc ∑ b ∈ Ico 1 q, g b = ∑ b ∈ range q, g b := by
-        rw [sum_range_eq_add_Ico _ (NeZero.pos q), hg, zero_add]
-    _ = ∑ a : ZMod q, g a.val := (sum_val_eq_sum_range g).symm
-    _ = ∑ a ∈ univ.erase (0 : ZMod q), g a.val := by
-        rw [← sum_erase_add _ _ (mem_univ (0 : ZMod q)), val_zero, hg, add_zero]
-    _ = _ := by
-        refine sum_congr rfl fun a _ ↦ ?_
-        rw [stdAddChar_mul_intCast, Real.fourierChar_apply, Complex.exp_ofReal_mul_I_re,
-          div_eq_mul_inv, freqSin]
-        simp only [g]
-        congr 2
-        ring
+  rw [← sum_val_erase_zero_eq_sum_Ico g]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [stdAddChar_mul_intCast, Real.fourierChar_apply, Complex.exp_ofReal_mul_I_re,
+    div_eq_mul_inv, freqSin]
+  simp only [g]
+  congr 2
+  ring
 
 /-- The part with `sin²`, written as `(1 - cos) / 2`. -/
 private theorem sum_one_sub_re_mul_le {H : ℕ} (hH : 0 < H) (N : ℕ) :
@@ -352,7 +313,7 @@ private theorem sum_one_sub_re_mul_le {H : ℕ} (hH : 0 < H) (N : ℕ) :
         2 * q / π * (Real.log 2 + 3 / 2)) := by
   have hmain : ∑ a ∈ univ.erase (0 : ZMod q), fejerWeight H a / freqSin a ≤
       H ^ 2 * (2 * ∑ b ∈ Icc 1 (q / 2), majorant q H b) := by
-    refine (sum_erase_zero_le (fejerWeight_div_freqSin_nonneg H)).trans ?_
+    refine (sum_erase_zero_le_sum_Icc_half (fejerWeight_div_freqSin_nonneg H)).trans ?_
     rw [mul_sum, mul_sum]
     refine sum_le_sum fun b hb ↦ ?_
     rw [fejerWeight_neg, freqSin_neg]
