@@ -121,8 +121,8 @@ theorem cov_gradient_radius_schwarzschildBaseMetric (hk : 1 ≤ k)
       ((schwarzschildRadii m).isOpen.mem_nhds p.2.property)).differentiableAt (by simp)),
     deriv_factor, mul_div_cancel_left₀ _ two_ne_zero]
 
-/-- Every Levi-Civita connection of the Schwarzschild plane is smooth, whatever the class `C^k` of the
-metric. -/
+/-- Every Levi-Civita connection of the Schwarzschild plane is smooth, whatever the class `C^k` of
+the metric. -/
 theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D) :
     ContMDiffCovariantDerivative D ∞ :=
@@ -157,8 +157,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (fun p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1 ↦
       TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) p)}
 
-/-- Every Levi-Civita connection of the Schwarzschild exterior is smooth, whatever the class `C^k` of
-the metric. -/
+/-- Every Levi-Civita connection of the Schwarzschild exterior is smooth, whatever the class `C^k`
+of the metric. -/
 theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
     ContMDiffCovariantDerivative cov ∞ :=
@@ -169,8 +169,8 @@ theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExte
 
 variable [ContMDiffCovariantDerivative cov ∞]
 
-/-- **The Schwarzschild exterior is Ricci flat.** The Ricci tensor is defined for smooth connections;
-every Levi-Civita connection `cov` of the exterior is smooth by
+/-- **The Schwarzschild exterior is Ricci flat.** The Ricci tensor is defined for smooth
+connections; every Levi-Civita connection `cov` of the exterior is smooth by
 `contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric`. -/
 theorem isRicciFlat_schwarzschildExteriorMetric (hk : 2 ≤ k)
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
