@@ -41,7 +41,8 @@ closed pieces about a point are compact.
 * `IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq`: near `Z` there are finitely many
   solutions at each parameter at which they are nondegenerate.
 * `HasStrictFDerivAt.eventually_isCompact_and_exists_isOpenEmbedding_levelSet`: near a regular
-  point, small closed pieces of the level set are compact and small open pieces are open subsets of `𝕜ⁿ`.
+  point, small closed pieces of the level set are compact and small open pieces are open subsets
+  of `𝕜ⁿ`.
 
 ## References
 
@@ -110,7 +111,8 @@ surjective Fredholm derivative whose kernel has dimension `n`. Then, for all sma
 part of the level set of `f` through `a` in the closed ball of radius `r` about `a` is compact, and
 its part in the open ball is homeomorphic to an open subset of `𝕜ⁿ`. -/
 theorem _root_.HasStrictFDerivAt.eventually_isCompact_and_exists_isOpenEmbedding_levelSet
-    {f : E → F} {f' : E →L[𝕜] F} {a : E} (hf : HasStrictFDerivAt f f' a) (hf' : Surjective f') (hFred : f'.IsFredholm) {n : ℕ}
+    {f : E → F} {f' : E →L[𝕜] F} {a : E} (hf : HasStrictFDerivAt f f' a) (hf' : Surjective f')
+    (hFred : f'.IsFredholm) {n : ℕ}
     (hn : Module.finrank 𝕜 f'.ker = n) :
     ∀ᶠ r in 𝓝[>] (0 : ℝ), IsCompact (closedBall a r ∩ {x | f x = f a}) ∧
       ∃ e : ↥(ball a r ∩ {x | f x = f a}) → (Fin n → 𝕜), IsOpenEmbedding e := by
