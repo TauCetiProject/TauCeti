@@ -97,15 +97,14 @@ theorem exists_discreteQuotient_prod [CompactSpace T] {ι : Type*} [Finite ι]
   -- The quotients identify the points at which the curried functions agree.
   let P := (curryEquiv F).discreteQuotient
   let Q := (curryEquiv F').discreteQuotient
-  have key (i : ι) (x y : T × S) (h₁ : P.proj x.1 = P.proj y.1) (h₂ : Q.proj x.2 = Q.proj y.2) :
-      f i x = f i y := by
-    have e₁ : curryEquiv F x.1 = curryEquiv F y.1 := congrArg (curryEquiv F).lift h₁
-    have e₂ : curryEquiv F' x.2 = curryEquiv F' y.2 := congrArg (curryEquiv F').lift h₂
-    calc f i x = F (y.1, x.2) i := congrFun (DFunLike.congr_fun e₁ x.2) i
-      _ = f i y := congrFun (DFunLike.congr_fun e₂ y.1) i
-  refine ⟨P, Q, fun i ↦ ⟨fun q ↦ f i (Function.surjInv P.proj_surjective q.1,
-    Function.surjInv Q.proj_surjective q.2), funext fun x ↦ key i _ _ ?_ ?_⟩⟩
-  · exact (Function.surjInv_eq P.proj_surjective _).symm
-  · exact (Function.surjInv_eq Q.proj_surjective _).symm
+  refine ⟨P, Q, fun i ↦ ⟨fun q ↦ Quotient.liftOn₂' q.1 q.2
+    (fun t s ↦ f i (t, s)) ?_, rfl⟩⟩
+  intro t s t' s' ht hs
+  have e₁ : curryEquiv F t = curryEquiv F t' :=
+    congrArg (curryEquiv F).lift (Quotient.sound ht)
+  have e₂ : curryEquiv F' s = curryEquiv F' s' :=
+    congrArg (curryEquiv F').lift (Quotient.sound hs)
+  calc f i (t, s) = F (t', s) i := congrFun (DFunLike.congr_fun e₁ s) i
+    _ = f i (t', s') := congrFun (DFunLike.congr_fun e₂ t') i
 
 end LocallyConstant

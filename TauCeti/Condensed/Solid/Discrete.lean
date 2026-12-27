@@ -238,6 +238,13 @@ theorem locallyConstantIntDual_exists_finset_hom_app_eq_zero
 
 attribute [local instance] discreteTopology_toProfinite_obj
 
+/-- A surjection onto a discrete profinite space has a continuous section. -/
+private theorem exists_section_of_discrete {F : Profinite.{u}} [DiscreteTopology F]
+    (p : S ⟶ F) (hp : Function.Surjective p) : ∃ sec : F ⟶ S, sec ≫ p = 𝟙 F := by
+  let sec : F ⟶ S := ConcreteCategory.ofHom
+    (ContinuousMap.equivFnOfDiscrete.symm (Function.surjInv hp) : C(F, S))
+  refine ⟨sec, ConcreteCategory.hom_ext _ _ fun x ↦ Function.surjInv_eq hp x⟩
+
 /-- Let `g` be a morphism from the measures on `S` to a discrete condensed module that vanishes on
 the measures vanishing on `s`. If every function in `s` is pulled back along a map `p : S ⟶ F` with
 section `sec`, then `g` is the pushforward of measures along `p`, followed by the pushforward along
@@ -279,12 +286,7 @@ private theorem exists_eq_locallyConstantIntDualMap_comp
         g = locallyConstantIntDualMap R j.hom ≫ locallyConstantIntDualMap R sec ≫ g := by
   obtain ⟨s, hs⟩ := locallyConstantIntDual_exists_finset_hom_app_eq_zero g
   obtain ⟨j, hj, hjs⟩ := S.exists_structuredArrow_surjective_forall_comap_eq s
-  let F := FintypeCat.toProfinite.obj j.right
-  let sec : F ⟶ S :=
-    ConcreteCategory.ofHom (⟨Function.surjInv hj, continuous_of_discreteTopology⟩ : C(F, S))
-  have hsec : sec ≫ j.hom = 𝟙 F := by
-    ext x
-    exact Function.surjInv_eq hj x
+  obtain ⟨sec, hsec⟩ := exists_section_of_discrete j.hom hj
   exact ⟨j, sec, hsec, eq_locallyConstantIntDualMap_comp g hs hsec hjs⟩
 
 /-- A morphism from `R[S × T]^solid` to a discrete condensed module factors through
@@ -311,14 +313,10 @@ theorem exists_profiniteSolid_map_prodMap_comp_eq {T : Profinite.{u}}
     funext fun x ↦ by simp [ContinuousMap.prodMap_apply]
   let p : Profinite.of (S × T) ⟶ F := CompHausLike.ofHom _
     (P.projContinuousMap.prodMap Q.projContinuousMap)
-  have hp : Function.Surjective (P.projContinuousMap.prodMap Q.projContinuousMap) := fun x ↦ by
-    obtain ⟨y, hy⟩ := P.proj_surjective.prodMap Q.proj_surjective x
-    exact ⟨y, by simpa [ContinuousMap.prodMap_apply] using hy⟩
-  let sec : F ⟶ Profinite.of (S × T) :=
-    CompHausLike.ofHom _
-      (⟨Function.surjInv hp, continuous_of_discreteTopology⟩ : C(P × Q, S × T))
-  have hsec : sec ≫ p = 𝟙 F :=
-    ConcreteCategory.hom_ext _ _ fun x ↦ Function.surjInv_eq hp x
+  have hp : Function.Surjective (P.projContinuousMap.prodMap Q.projContinuousMap) := by
+    rw [hp']
+    exact P.proj_surjective.prodMap Q.proj_surjective
+  obtain ⟨sec, hsec⟩ := exists_section_of_discrete p hp
   have hg : e.inv ≫ g = locallyConstantIntDualMap R p ≫ locallyConstantIntDualMap R sec ≫
       e.inv ≫ g := by
     refine eq_locallyConstantIntDualMap_comp _ hs hsec fun f hf ↦ ?_
