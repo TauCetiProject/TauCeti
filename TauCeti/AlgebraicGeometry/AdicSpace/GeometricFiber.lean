@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.CompletedAlgClosure
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
@@ -83,31 +84,31 @@ abbrev geometricFiber : AdicSpace.{u} := pullback p (adicPoint K)
 
 /-- **The action of a Galois automorphism on `X_C`**: the morphism `σ_X = id_X × Spa(σ)`. -/
 def geometricFiberGalois (σ : Field.absoluteGaloisGroup K) : geometricFiber p ⟶ geometricFiber p :=
-  pullback.map _ _ _ _ (𝟙 X) σ.toAdicPointHom (𝟙 _) (by simp) (by simp)
+  pullback.mapSnd p (adicPoint K) (adicPoint K) σ.toAdicPointHom (toAdicPointHom_comp_adicPoint σ)
 
 /-- `σ_X` is a morphism over `X`. -/
 @[reassoc (attr := simp)]
 theorem geometricFiberGalois_fst (σ : Field.absoluteGaloisGroup K) :
-    geometricFiberGalois p σ ≫ pullback.fst p (adicPoint K) = pullback.fst p (adicPoint K) := by
-  simp [geometricFiberGalois]
+    geometricFiberGalois p σ ≫ pullback.fst p (adicPoint K) = pullback.fst p (adicPoint K) :=
+  pullback.mapSnd_fst ..
 
 /-- `σ_X` covers the automorphism `Spa(σ)` of `Spa(C, C°)`. -/
 @[reassoc (attr := simp)]
 theorem geometricFiberGalois_snd (σ : Field.absoluteGaloisGroup K) :
     geometricFiberGalois p σ ≫ pullback.snd p (adicPoint K) =
       pullback.snd p (adicPoint K) ≫ σ.toAdicPointHom :=
-  pullback.lift_snd ..
+  pullback.mapSnd_snd ..
 
 /-- The identity of `G_K` acts on `X_C` as the identity. -/
 @[simp]
 theorem geometricFiberGalois_one :
     geometricFiberGalois p (1 : Field.absoluteGaloisGroup K) = 𝟙 _ := by
-  simp only [geometricFiberGalois, toAdicPointHom_one, pullback.map_id]
+  simp only [geometricFiberGalois, toAdicPointHom_one, pullback.mapSnd_id]
 
 /-- `(στ)_X` is `σ_X` followed by `τ_X`: the action of `G_K` on `X_C` is a right action. -/
 theorem geometricFiberGalois_mul (σ τ : Field.absoluteGaloisGroup K) :
     geometricFiberGalois p (σ * τ) = geometricFiberGalois p σ ≫ geometricFiberGalois p τ := by
-  simp only [geometricFiberGalois, toAdicPointHom_mul, pullback.map_comp, Category.comp_id]
+  simp only [geometricFiberGalois, toAdicPointHom_mul, pullback.mapSnd_comp]
 
 @[reassoc (attr := simp)]
 theorem geometricFiberGalois_comp_inv (σ : Field.absoluteGaloisGroup K) :
@@ -122,7 +123,7 @@ theorem geometricFiberGalois_inv_comp (σ : Field.absoluteGaloisGroup K) :
 /-- `σ_X` is an isomorphism. Its inverse is `(σ⁻¹)_X`, by `inv_geometricFiberGalois`. -/
 instance isIso_geometricFiberGalois (σ : Field.absoluteGaloisGroup K) :
     IsIso (geometricFiberGalois p σ) := by
-  rw [geometricFiberGalois]
+  rw [geometricFiberGalois, pullback.mapSnd_def]
   infer_instance
 
 /-- The inverse of `σ_X` is `(σ⁻¹)_X`. -/
@@ -135,7 +136,7 @@ theorem inv_geometricFiberGalois (σ : Field.absoluteGaloisGroup K) :
 theorem isPullback_geometricFiberGalois (σ : Field.absoluteGaloisGroup K) :
     IsPullback (geometricFiberGalois p σ) (pullback.snd p (adicPoint K))
       (pullback.snd p (adicPoint K)) σ.toAdicPointHom :=
-  .of_horiz_isIso ⟨geometricFiberGalois_snd p σ⟩
+  isPullback_mapSnd_snd σ.toAdicPointHom (adicPoint K) (toAdicPointHom_comp_adicPoint σ) p
 
 /-- **The Galois action on `X_C`**, as the homomorphism `σ ↦ σ_X` from the absolute Galois group of
 `K` to the opposite of the group of automorphisms of `X_C` over `X`. -/
@@ -200,10 +201,8 @@ theorem geometricFiberMap_comp (g : X'' ⟶ X') (f : X' ⟶ X) (hg : g ≫ p' = 
 /-- `f_C` is the base change of `f` along the projection `X_C ⟶ X`. -/
 theorem isPullback_geometricFiberMap (f : X' ⟶ X) (hf : f ≫ p = p') :
     IsPullback (geometricFiberMap p p' f hf) (pullback.fst p' (adicPoint K))
-      (pullback.fst p (adicPoint K)) f := by
-  subst hf
-  exact .of_right (by simpa using IsPullback.of_hasPullback (f ≫ p) (adicPoint K) |>.flip)
-    (geometricFiberMap_fst p _ f rfl) (IsPullback.of_hasPullback p (adicPoint K)).flip
+      (pullback.fst p (adicPoint K)) f :=
+  .pullback_map_fst (by simp [hf]) .of_id_snd
 
 /-- **Naturality of the Galois action on `X_C`**: for a morphism `f : X' ⟶ X` over `K`, the
 morphism `f_C` intertwines `σ_{X'}` and `σ_X`. -/
@@ -212,8 +211,8 @@ theorem geometricFiberGalois_geometricFiberMap (f : X' ⟶ X) (hf : f ≫ p = p'
     (σ : Field.absoluteGaloisGroup K) :
     geometricFiberGalois p' σ ≫ geometricFiberMap p p' f hf =
       geometricFiberMap p p' f hf ≫ geometricFiberGalois p σ := by
-  simp only [geometricFiberGalois, geometricFiberMap, pullback.map_comp, Category.comp_id,
-    Category.id_comp]
+  simp only [geometricFiberGalois, geometricFiberMap, pullback.mapSnd_def, pullback.map_comp,
+    Category.comp_id, Category.id_comp]
 
 end Map
 
