@@ -51,6 +51,8 @@ limits of the normal derivative.
 
 ## Main results
 
+* `Set.IsC2Domain.inner_gradient_singleLayerPotential_eq`: off the boundary,
+  `⟪n, ∇ S φ z⟫ = ∫ ⟪ν y - n, G(z - y)⟫ φ y dσ(y) - D φ z` for every vector `n`.
 * `Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential_of_memLp_top`: the jump relation at
   a boundary point at which an essentially bounded density is continuous along the boundary.
 * `Set.IsC2Domain.tendsto_normalDerivative_singleLayerPotential`: the jump relation, for a density
@@ -170,9 +172,11 @@ private theorem tendsto_integral_inner_sub_outerUnitNormal (hΩ : Ω.IsC2Domain)
   exact ((continuousAt_const.inner hG).mul continuousAt_const).tendsto
 
 /-- **The normal derivative of the single-layer potential off the boundary**, written with the
-double-layer potential: for a point `z` off the boundary and any vector `n`,
-`⟪n, ∇ S φ z⟫ = ∫ ⟪ν y - n, G(z - y)⟫ φ y dσ(y) - D φ z`. -/
-private theorem inner_gradient_singleLayerPotential_eq (hΩ : Ω.IsC2Domain)
+double-layer potential. On a `C²` domain with compact frontier in the plane or in space, for a
+density `φ` essentially bounded on the boundary, a point `z` off the boundary and any vector `n`,
+`⟪n, ∇ S φ z⟫ = ∫ ⟪ν y - n, G(z - y)⟫ φ y dσ(y) - D φ z`, where
+`G = TauCeti.divergenceKernel volume`. -/
+theorem inner_gradient_singleLayerPotential_eq (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2)
     (hφ : MemLp φ ∞ (boundaryMeasure Ω)) {z : WithLp 2 (ℝ × E)} (hz : z ∉ frontier Ω)
     (n : WithLp 2 (ℝ × E)) :
@@ -184,21 +188,8 @@ private theorem inner_gradient_singleLayerPotential_eq (hΩ : Ω.IsC2Domain)
   have hF : finrank ℝ (WithLp 2 (ℝ × E)) = 2 ∨ finrank ℝ (WithLp 2 (ℝ × E)) = 3 := by
     have : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
     omega
-  have hae : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ frontier Ω := by
-    simpa using measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)
-  -- `G(z - ·)` is bounded on the boundary, so `φ G(z - ·)` is integrable.
-  have hGc : ContinuousOn (fun y ↦ divergenceKernel volume (z - y)) (frontier Ω) := fun y hy ↦
-    ((volume.contDiffAt_divergenceKernel (n := 0)
-      (sub_ne_zero.2 fun h ↦ hz (by rw [h]; exact hy))).continuousAt.comp
-      (continuous_sub_left z).continuousAt).continuousWithinAt
-  obtain ⟨C, hC⟩ := hc.exists_bound_of_continuousOn hGc
-  have hvec : Integrable (fun y ↦ φ y • divergenceKernel volume (z - y)) (boundaryMeasure Ω) :=
-    Integrable.mono' ((hφ.integrable le_top).norm.mul_const C)
-      (hφ.aestronglyMeasurable.smul ((measurable_divergenceKernel volume).comp
-        (continuous_sub_left z).measurable).aestronglyMeasurable)
-      (hae.mono fun y hy ↦ by
-        rw [norm_smul]
-        exact mul_le_mul_of_nonneg_left (hC y hy) (norm_nonneg _))
+  have hvec := integrable_smul_divergenceKernel_sub isClosed_frontier
+    (boundaryMeasure_compl_frontier Ω) (hφ.integrable le_top) hz
   have hsplit : ∀ y, ⟪Ω.outerUnitNormal y - n, divergenceKernel volume (z - y)⟫ * φ y =
       doubleLayerKernel Ω.outerUnitNormal z y * φ y -
         ⟪n, φ y • divergenceKernel volume (z - y)⟫ := fun y ↦ by
