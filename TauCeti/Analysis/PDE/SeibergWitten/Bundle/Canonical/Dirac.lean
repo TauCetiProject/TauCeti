@@ -212,10 +212,6 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
       (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0 := by
   have hA := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).isConnectionForm_connectionForm hs _ A'
     (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
-  have := AssociatedBundle.contMDiffVectorBundle (n := 1) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ 1)
-  have := AssociatedBundle.contMDiffVectorBundle (n := 1) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ (-1))
   -- Read the data at `x` in the frame `[p, 1]` of a unitary frame `p`; apply the `W⁺ → W⁻` case.
   obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := ⟨Classical.arbitrary _⟩
   set p' := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
@@ -461,8 +457,6 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
     2 * ‖D‖ = ‖(canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorDiracOperator o hQ b ρ hρ
       hs (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
         (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a))) cov rfl hcov β x‖ := by
-  have := AssociatedBundle.contMDiffVectorBundle (n := 1) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ 1)
   -- Read the data at `x` in the frame `[p, 1]` of a unitary frame `p`; apply the `W⁺ → W⁻` case.
   obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := ⟨Classical.arbitrary _⟩
   set p' := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p

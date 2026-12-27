@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.MeasureTheory.Measure.Comap
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -56,6 +57,8 @@ infinity, since its integral is one over a ball of vanishing measure.
   and, in finite dimension, compact support for arbitrary measures.
 * `MeasureTheory.exists_contDiff_bump` gives a nonnegative smooth bump of mass one supported
   inside any ball of positive radius.
+* `MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one`: in finite dimension, a smooth
+  complex function with compact support and integral one.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
 * `ContDiffBump.integrable_normed_mul_id`, `ContDiffBump.integral_normed_mul_id`,
   `ContDiffBump.integral_normed_mul_sub`: a centered real bump has zero first moment,
@@ -455,6 +458,18 @@ theorem MeasureTheory.exists_contDiff_bump {E : Type*} [NormedAddCommGroup E] [N
     (ae_of_all _ b.nonneg_normed),
     b.setIntegral_normed_of_integral_ne_zero hpos.ne' (ball_subset_closedBall.trans (hbr.trans hU)),
     ENNReal.ofReal_one]
+
+/-- In a finite-dimensional real normed space with a locally finite measure positive on nonempty
+open sets, there is a smooth complex function with compact support and integral one (a normalized
+bump function). -/
+theorem MeasureTheory.exists_contDiff_hasCompactSupport_integral_eq_one {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] :
+    ∃ τ : E → ℂ, ContDiff ℝ ∞ τ ∧ HasCompactSupport τ ∧ ∫ x, τ x ∂μ = 1 := by
+  let f : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨fun x ↦ (f.normed μ x : ℂ), Complex.ofRealCLM.contDiff.comp f.contDiff_normed,
+    f.hasCompactSupport_normed.comp_left Complex.ofReal_zero, ?_⟩
+  rw [integral_complex_ofReal, f.integral_normed, Complex.ofReal_one]
 
 namespace TauCeti
 

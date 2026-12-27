@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 import TauCeti.Algebra.Star.BigOperators
@@ -98,6 +99,33 @@ theorem freePairing_prod_ofFn_eq_mul_freePairing_inv_star {n : ℕ}
     exact freePairing_prod_ofFn_inv_rev χ i j
   · rw [freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn,
       freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn, mul_zero]
+
+/-- Inverting the braiding and reversing the second argument relates the two forms, with the first
+argument a word given as a list, by the braiding weight `List.pairProd` of the word. -/
+theorem freePairing_list_prod_eq_mul_freePairing_inv_star (w : List I) (z : FreeAlgebra R I) :
+    freePairing (fun a b => (χ a b : R)) (w.map (ι R)).prod z =
+      ↑(w.pairProd χ) *
+        freePairing (fun a b => (↑((χ a b)⁻¹) : R)) (w.map (ι R)).prod (star z) := by
+  have h := freePairing_prod_ofFn_eq_mul_freePairing_inv_star χ (fun a : Fin w.length => w[a]) z
+  simp only [Fin.getElem_fin, List.ofFn_getElem_eq_map] at h
+  rw [h, List.pairProd_eq_prod_prod_Ioi, Finset.prod_filter, Fintype.prod_prod_type]
+  simp only [← Finset.prod_filter, Finset.filter_lt_eq_Ioi, Fin.getElem_fin]
+
+omit χ in
+/-- The forms for a braiding and for its pointwise inverse on a word, with the second argument
+reversed. This is `TauCeti.freePairing_list_prod_eq_mul_freePairing_inv_star` for a braiding with
+values in the ring. -/
+theorem freePairing_list_prod_eq_mul_freePairing_star {χ χ' : I → I → R}
+    (hinv : ∀ i j, χ' i j * χ i j = 1) (w : List I) (y : FreeAlgebra R I) :
+    freePairing χ (w.map (ι R)).prod y =
+      w.pairProd χ * freePairing χ' (w.map (ι R)).prod (star y) := by
+  -- `χ` consists of units with inverses `χ'`.
+  obtain ⟨u, rfl, rfl⟩ : ∃ u : I → I → Rˣ, (fun i j => ↑(u i j)) = χ ∧
+      (fun i j => ↑(u i j)⁻¹) = χ' :=
+    ⟨fun i j => ⟨χ i j, χ' i j, by rw [mul_comm, hinv], hinv i j⟩, rfl, rfl⟩
+  rw [freePairing_list_prod_eq_mul_freePairing_inv_star]
+  -- `Units.coeHom R` is the coercion `Rˣ → R`, by definition
+  exact congrArg (· * _) (map_list_pairProd (Units.coeHom R) u w)
 
 private theorem halfRadical_inv_le (hχ : ∀ i j, χ i j = χ j i) :
     halfRadical (fun i j => (↑((χ i j)⁻¹) : R)) ≤ halfRadical (fun i j => (χ i j : R)) := by

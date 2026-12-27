@@ -24,7 +24,9 @@ Throughout, `X` is a compact space whose measurable sets include the open sets
 (`OpensMeasurableSpace X`). On such a space, every continuous function is integrable against a
 finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrable`), as is its
 product with an integrable function against any measure
-(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
+(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). Likewise a function continuous on a
+compact set `K` is integrable against every finite measure on the subtype `K`
+(`ContinuousOn.integrable_subtype_of_isCompact`). When the finite measure is positive on
 nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
 (`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
 `u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
@@ -75,6 +77,15 @@ theorem Continuous.integrable_of_compactSpace {E : Type*} [NormedAddCommGroup E]
 theorem ContinuousMap.integrable {E : Type*} [NormedAddCommGroup E] (f : C(X, E))
     (μ : Measure X) [IsFiniteMeasure μ] : Integrable f μ :=
   f.continuous.integrable_of_compactSpace
+
+/-- A function continuous on a compact set `K` is integrable against every finite measure on the
+subtype `K`. -/
+theorem ContinuousOn.integrable_subtype_of_isCompact {Y E : Type*} [TopologicalSpace Y]
+    [NormedAddCommGroup E] {K : Set Y} [MeasurableSpace K] [OpensMeasurableSpace K] {f : Y → E}
+    (hf : ContinuousOn f K) (hK : IsCompact K) {μ : Measure K} [IsFiniteMeasure μ] :
+    Integrable (fun y : K ↦ f y) μ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  exact hf.domRestrict.integrable_of_compactSpace
 
 /-- On a compact space, the product of an integrable function with a continuous function is
 integrable. -/

@@ -5,16 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DeltaRing.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Etale.Basic
 
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Defs
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
+import TauCeti.RingTheory.Unramified.Field
 
 /-!
 # The Frobenius of the completion of an étale algebra
@@ -55,13 +65,19 @@ ring with a Frobenius lift intertwines the two Frobenius maps as soon as it does
 * `TauCeti.DeltaRing.IsFrobeniusLift.semiconj_completedEtaleFrobenius`,
   `TauCeti.DeltaRing.IsFrobeniusLift.semiconj_completedEtaleFrobenius_of_semiconj`: naturality, for
   maps to a ring with a Frobenius lift and for maps of pairs `(A, R) → (A', R')`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_comp_mapₐ`: it commutes with the map of
+  completions induced by an `A`-algebra homomorphism.
 * `TauCeti.DeltaRing.IsFrobeniusLift.eq_completedEtaleFrobenius_pow`: the `n`-th iterate is the
   unique endomorphism which extends `ψ ^ n` and lifts the `p ^ n`-th power map.
 * `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_isFrobeniusLift`: if `R`
   itself has a Frobenius lift extending that of `A`, the completed étale Frobenius extends it.
 * `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one`: it sends
   a root of unity `ζ` of `R` of order prime to `p` to `ζ ^ p`.
-* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_int`: over `ℤ` it is the identity.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_bijective`,
+  `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int`: it is
+  bijective if `p` is regular in `R` and `R ⧸ p` is perfect, and so for every étale `ℤ`-algebra.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_eq_id`: over `ℤ` and its localizations
+  it is the identity.
 
 ## References
 
@@ -89,9 +105,7 @@ theorem exists_adicCompletion [hp : Fact p.Prime] [Algebra.FormallySmooth A R]
     ∃ φ : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : R)}) R,
       φ.comp (algebraMap A _) = (algebraMap A _).comp ψ ∧ IsFrobeniusLift p φ := by
   set T := AdicCompletion (span {(p : R)}) R
-  have hp0 : (p : T ⧸ span {(p : T)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
+  have hp0 : (p : T ⧸ span {(p : T)}) = 0 := Ideal.Quotient.natCast_singleton_self p
   -- On `A`, the `p`-th power map modulo `p` is the reduction of `ψ`.
   have hψT (a : A) : Ideal.Quotient.mk (span {(p : T)}) (algebraMap A T a) ^ p =
       Ideal.Quotient.mk _ (algebraMap A T (ψ a)) := by
@@ -185,6 +199,16 @@ theorem semiconj_completedEtaleFrobenius_of_semiconj {A' R' : Type*} [CommRing A
   intro a
   simp [hf a]
 
+/-- The completed étale Frobenius commutes with the map of `p`-adic completions induced by a
+homomorphism `g : R →ₐ[A] S` of formally étale `A`-algebras. -/
+theorem completedEtaleFrobenius_comp_mapₐ {S : Type*} [CommRing S] [Algebra A S]
+    [Algebra.FormallyEtale A S] (g : R →ₐ[A] S)
+    (hg : span {(p : R)} ≤ (span {(p : S)}).comap g) :
+    (hψ.completedEtaleFrobenius S).comp (AdicCompletion.mapₐ g hg : _ →+* _) =
+      (AdicCompletion.mapₐ g hg : _ →+* _).comp (hψ.completedEtaleFrobenius R) :=
+  RingHom.ext fun x ↦ (hψ.semiconj_completedEtaleFrobenius_of_semiconj hψ (f := RingHom.id A)
+    (fun _ ↦ rfl) (RingHom.ext fun a ↦ by simp) x).symm
+
 /-- **Uniqueness of the completed étale Frobenius.** Every Frobenius lift of the `p`-adic completion
 of `R` which extends `ψ` is the completed étale Frobenius. -/
 theorem eq_completedEtaleFrobenius
@@ -239,14 +263,43 @@ theorem completedEtaleFrobenius_algebraMap_of_pow_eq_one {n : ℕ} (hn : n.Copri
   exact (hψ.isFrobeniusLift_completedEtaleFrobenius R).apply_eq_pow_of_pow_eq_one hn
     (by rw [← map_pow, hζ, map_one])
 
-/-- Over `ℤ` the completed étale Frobenius is the identity. -/
+/-- The completed étale Frobenius is bijective if `p` is regular in `R` and `R ⧸ p` is a perfect
+ring. -/
+theorem completedEtaleFrobenius_bijective (hp : IsRegular (p : R))
+    [PerfectRing (R ⧸ span {(p : R)}) p] : Bijective (hψ.completedEtaleFrobenius R) := by
+  -- The completion has the same reduction modulo `p` as `R`.
+  let e : (AdicCompletion (span {(p : R)}) R ⧸ span {(p : AdicCompletion (span {(p : R)}) R)}) ≃+*
+      R ⧸ span {(p : R)} :=
+    (quotEquivOfEq (by rw [pow_one, map_span_natCast])).trans <|
+      (AdicCompletion.quotientMapPowAlgEquiv
+        (Submodule.fg_span_singleton (p : R)) 1).toRingEquiv.trans (quotEquivOfEq (pow_one _))
+  have key := (e.symm.toMulEquiv.perfectRing p).bijective_frobenius
+  have hφ := hψ.isFrobeniusLift_completedEtaleFrobenius R
+  refine ⟨hφ.injective ?_ key.injective, hφ.surjective key.surjective⟩
+  simpa using hp.adicCompletion
+
+variable (p R) in
+/-- For an étale `ℤ`-algebra `R` the Frobenius of its `p`-adic completion is bijective. -/
+theorem completedEtaleFrobenius_bijective_of_etale_int [Algebra.Etale ℤ R] :
+    Bijective (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R) := by
+  have := Module.isTorsionFree_int_iff_hasUniqueDiv.mp (inferInstance : Module.IsTorsionFree ℤ R)
+  exact isFrobeniusLift_id_int.completedEtaleFrobenius_bijective
+    (isRegular_natCast_of_ne_zero hp.out.ne_zero)
+
+/-- The completed étale Frobenius of an epi `A`-algebra, such as a localization of `A`, is the
+identity if the Frobenius lift of `A` is. This applies to every localization of `ℤ`. -/
 @[simp]
-theorem completedEtaleFrobenius_int :
-    isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) ℤ = RingHom.id _ :=
-  (isFrobeniusLift_id_int.eq_completedEtaleFrobenius (Subsingleton.elim _ _) <|
-    isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ by
-      simpa using map_dvd (algebraMap ℤ (AdicCompletion (span {(p : ℤ)}) ℤ))
-        (isFrobeniusLift_id_int.dvd_sub_pow x)).symm
+theorem completedEtaleFrobenius_eq_id [Algebra.IsEpi A R] (hA : IsFrobeniusLift p (RingHom.id A)) :
+    hA.completedEtaleFrobenius R = RingHom.id _ := by
+  -- A ring homomorphism out of `R` is determined on `A`, so the Frobenius fixes the image of `R`.
+  have key (x : R) : hA.completedEtaleFrobenius R (algebraMap R _ x) = algebraMap R _ x := by
+    refine RingHom.congr_fun (f := (hA.completedEtaleFrobenius R).comp (algebraMap R _)) ?_ x
+    exact Algebra.IsEpi.ringHom_ext (R := A)
+      (RingHom.ext fun a ↦ by simp [← IsScalarTower.algebraMap_apply])
+  refine (hA.eq_completedEtaleFrobenius (by ext; simp) ?_).symm
+  refine isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ ?_
+  have := (hA.isFrobeniusLift_completedEtaleFrobenius R).dvd_sub_pow (algebraMap R _ x)
+  rwa [key x] at this
 
 end IsFrobeniusLift
 

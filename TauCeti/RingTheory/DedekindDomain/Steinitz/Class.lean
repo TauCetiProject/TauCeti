@@ -8,9 +8,16 @@ module
 public import Mathlib.Algebra.Module.Torsion.Prod
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
+public import TauCeti.RingTheory.ClassGroup.RelNorm
 public import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.LinearAlgebra.Prod.FiberProduct
+import TauCeti.RingTheory.DedekindDomain.Steinitz.Basic
+import TauCeti.RingTheory.Ideal.Norm.FittingIdeal
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # The Steinitz class of a finite projective module over a Dedekind domain
@@ -30,6 +37,21 @@ trivial on free modules, and the class of a nonzero ideal is its ideal class. Th
 decomposition computes the rank: `M ≃ J₁ × ⋯ × Jₙ` has `finrank R M = n`
 (`Module.finrank_eq_card_of_linearEquiv_pi`).
 
+## Restriction of scalars
+
+Let `S` be a Dedekind domain which is a finite torsion-free algebra over `R`. A finite flat
+`S`-module `M` of rank `n` is also finite flat over `R`, and its two Steinitz classes are related by
+the relative norm of ideal classes (`Module.steinitzClass_restrictScalars`):
+
+`st_R(M) = N_{S/R}(st_S(M)) · st_R(S)ⁿ`.
+
+The factor `st_R(S)ⁿ` is needed because `S` need not be free over `R`. The proof reduces to a
+nonzero ideal `I` of `S`, where the formula is `st_R(I) = N_{S/R}(I) · st_R(S)`. Both sides are
+multiplicative in `I` up to the same correction, because `I × J ≃ S × I J`, so `I` may be taken to
+be a prime `P`, over `p` say. Then `S ⧸ P` and `(R ⧸ p)ᶠ` are isomorphic `R`-modules, for `f` the
+inertia degree, and Schanuel's lemma compares the presentations `0 → P → S → S ⧸ P → 0` and
+`0 → pᶠ → Rᶠ → (R ⧸ p)ᶠ → 0` (`Module.steinitzClass_mul_eq_mul_of_exact`).
+
 ## Main definitions
 
 * `Module.steinitzClass R M`: the Steinitz class of a finite flat module over a Dedekind domain.
@@ -43,13 +65,19 @@ decomposition computes the rank: `M ≃ J₁ × ⋯ × Jₙ` has `finrank R M = 
 * `Module.steinitzClass_congr`, `Module.steinitzClass_prod`, `Module.steinitzClass_eq_one_of_free`
   and `Module.steinitzClass_ideal`: invariance under isomorphism, multiplicativity, and the values
   on free modules and on nonzero ideals.
+* `Module.steinitzClass_pi`, `Module.steinitzClass_eq_mul_of_exact`: multiplicativity on finite
+  products and on short exact sequences.
+* `Module.steinitzClass_mul_eq_mul_of_exact`: the Steinitz classes in two presentations of the same
+  module.
+* `Module.steinitzClass_restrictScalars_ideal`, `Module.steinitzClass_restrictScalars`: the Steinitz
+  class over `R` of a nonzero ideal of `S` and of a finite flat `S`-module.
 
 ## References
 
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288, Springer, 2021,
   Theorem 9.3.9 and Exercise 9.7 (the Steinitz class and its well-definedness).
 * C. A. Weibel, *The K-book: an introduction to algebraic K-theory*, Chapter I, §3,
-  Propositions 3.4–3.5.
+  Propositions 3.4–3.5, and Chapter II, Exercise 2.2 (restriction of scalars).
 -/
 
 public section
@@ -228,5 +256,131 @@ theorem steinitzClass_ideal (I : (Ideal R)⁰) :
     steinitzClass R (I : Ideal R) = ClassGroup.mk0 I := by
   rw [steinitzClass_eq_of_linearEquiv_pi R (I : Ideal R) (J := fun _ : Unit ↦ I)
     (LinearEquiv.piUnique R fun _ : Unit ↦ (I : Ideal R)).symm, Fintype.prod_unique]
+
+/-- The Steinitz class is multiplicative on finite products. -/
+@[simp]
+theorem steinitzClass_pi {ι : Type*} [Fintype ι] (M : ι → Type*) [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] [∀ i, Module.Finite R (M i)] [∀ i, Module.Flat R (M i)] :
+    steinitzClass R ((i : ι) → M i) = ∏ i, steinitzClass R (M i) := by
+  choose n J e using fun i ↦ exists_linearEquiv_pi_nonZeroDivisors R (M i)
+  let e' : ((i : ι) → M i) ≃ₗ[R] (x : (i : ι) × Fin (n i)) → (J x.1 x.2 : Ideal R) :=
+    (LinearEquiv.piCongrRight fun i ↦ (e i).some).trans
+      (LinearEquiv.piCurry R fun i k ↦ (J i k : Ideal R)).symm
+  rw [steinitzClass_eq_of_linearEquiv_pi R _ (J := fun x : (i : ι) × Fin (n i) ↦ J x.1 x.2) e',
+    Fintype.prod_sigma, map_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ (steinitzClass_eq_of_linearEquiv_pi R _ (e i).some).symm
+
+section Exact
+
+variable {R} {U X V Y T : Type*} [AddCommGroup U] [Module R U] [AddCommGroup X] [Module R X]
+  [AddCommGroup V] [Module R V] [AddCommGroup Y] [Module R Y] [AddCommGroup T] [Module R T]
+  [Module.Finite R U] [Module.Flat R U] [Module.Finite R X] [Module.Flat R X]
+  [Module.Finite R V] [Module.Flat R V] [Module.Finite R Y] [Module.Flat R Y]
+  {f : U →ₗ[R] X} {α : X →ₗ[R] T} {g : V →ₗ[R] Y} {β : Y →ₗ[R] T}
+
+/-- The Steinitz class is multiplicative on short exact sequences `0 → U → X → Y → 0`. -/
+theorem steinitzClass_eq_mul_of_exact {g : X →ₗ[R] Y} (hfg : Function.Exact f g)
+    (hf : Function.Injective f) (hg : Function.Surjective g) :
+    steinitzClass R X = steinitzClass R U * steinitzClass R Y := by
+  have := finitePresentation_of_finite R Y
+  have : Projective R Y := Flat.projective_of_finitePresentation
+  obtain ⟨e, -⟩ := hfg.exists_linearEquiv_prod_of_projective hf hg
+  rw [steinitzClass_congr e, steinitzClass_prod]
+
+/-- **Schanuel's lemma for Steinitz classes.** Two presentations `0 → U → X → T → 0` and
+`0 → V → Y → T → 0` of the same module satisfy `st(U) st(Y) = st(V) st(X)`. -/
+theorem steinitzClass_mul_eq_mul_of_exact (hfα : Function.Exact f α) (hf : Function.Injective f)
+    (hα : Function.Surjective α) (hgβ : Function.Exact g β) (hg : Function.Injective g)
+    (hβ : Function.Surjective β) :
+    steinitzClass R U * steinitzClass R Y = steinitzClass R V * steinitzClass R X := by
+  -- both sides are the Steinitz class of the fibre product `X ×_T Y`
+  rw [← steinitzClass_eq_mul_of_exact (LinearMap.exact_fiberProductInlOfComp β hfα)
+      (LinearMap.fiberProductInlOfComp_injective _ _ hf)
+      (LinearMap.surjective_snd_comp_subtype_ker_coprod_neg β hα),
+    ← steinitzClass_eq_mul_of_exact (LinearMap.exact_fiberProductInlOfComp α hgβ)
+      (LinearMap.fiberProductInlOfComp_injective _ _ hg)
+      (LinearMap.surjective_snd_comp_subtype_ker_coprod_neg α hβ)]
+  exact steinitzClass_congr (((LinearEquiv.prodComm R X Y).submoduleMap _).trans
+    (.ofEq _ _ (LinearMap.map_prodComm_ker_coprod_neg α β)))
+
+end Exact
+
+section RestrictScalars
+
+variable {S : Type*} [CommRing S] [IsDedekindDomain S]
+  [Algebra R S] [Module.Finite R S] [IsTorsionFree R S]
+
+/-- The isomorphism `I × J ≃ S × I J` on Steinitz classes over `R`. -/
+private theorem steinitzClass_mul_steinitzClass_ideal {I J : Ideal S} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
+    steinitzClass R I * steinitzClass R J =
+      steinitzClass R S * steinitzClass R (I * J : Ideal S) := by
+  obtain ⟨e⟩ := Ideal.nonempty_prod_linearEquiv_prod_mul hI hJ
+  rw [← steinitzClass_prod, ← steinitzClass_prod, steinitzClass_congr (e.restrictScalars R)]
+
+/-- The case of a nonzero prime ideal in `Module.steinitzClass_restrictScalars_ideal`. -/
+private theorem steinitzClass_ideal_of_isPrime (P : (Ideal S)⁰) [hP : (P : Ideal S).IsPrime] :
+    steinitzClass R (P : Ideal S) =
+      ClassGroup.relNorm R (ClassGroup.mk0 P) * steinitzClass R S := by
+  obtain ⟨P, hP0⟩ := P
+  have hP0' : P ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp hP0
+  have : P.IsMaximal := hP.isMaximal hP0'
+  let n := P.inertiaDeg R
+  obtain ⟨e⟩ : Nonempty ((S ⧸ P) ≃ₗ[R] (Fin n → R ⧸ P.under R)) :=
+    Ideal.nonempty_quotient_linearEquiv_pi_inertiaDeg (P.under R) P
+  let p : (Ideal R)⁰ :=
+    ⟨P.under R, mem_nonZeroDivisors_of_ne_zero (Ideal.IsIntegral.under_ne_bot R hP0')⟩
+  have hN : Ideal.relNorm0 R ⟨P, hP0⟩ = p ^ n :=
+    Subtype.ext (by simp [p, n, Ideal.relNorm_eq_pow_inertiaDeg])
+  -- compare `0 → P → S → S ⧸ P → 0` with `0 → pⁿ → Rⁿ → (R ⧸ p)ⁿ → 0`
+  have h := steinitzClass_mul_eq_mul_of_exact
+    (α := e.toLinearMap ∘ₗ P.mkQ.restrictScalars R) (β := (P.under R).mkQ.compLeft (Fin n))
+    (f := P.subtype.restrictScalars R) (g := (P.under R).subtype.compLeft (Fin n))
+    (fun x ↦ by simp [Ideal.Quotient.eq_zero_iff_mem]) P.injective_subtype
+    (e.surjective.comp P.mkQ_surjective)
+    (.piMap fun _ ↦ LinearMap.exact_subtype_mkQ (P.under R))
+    (P.under R).injective_subtype.comp_left (P.under R).mkQ_surjective.comp_left
+  have hp : steinitzClass R (P.under R) = ClassGroup.mk0 p := steinitzClass_ideal R p
+  simpa [hp, hN] using h
+
+/-- **The Steinitz class of an ideal over a smaller Dedekind domain.** For a finite torsion-free
+extension `S` of `R`, a nonzero ideal `I` of `S` has Steinitz class `N_{S/R}(I) · st_R(S)` over
+`R`. -/
+theorem steinitzClass_restrictScalars_ideal (I : (Ideal S)⁰) :
+    steinitzClass R (I : Ideal S) =
+      ClassGroup.relNorm R (ClassGroup.mk0 I) * steinitzClass R S := by
+  obtain ⟨I, hI⟩ := I
+  induction I using UniqueFactorizationMonoid.induction_on_prime with
+  | h₁ => exact absurd rfl (mem_nonZeroDivisors_iff_ne_zero.mp hI)
+  | h₂ I h =>
+    obtain rfl : I = 1 := by rw [Ideal.one_eq_top, Ideal.isUnit_iff.mp h]
+    rw [(Submonoid.mk_eq_one _).mpr rfl, map_one, map_one, one_mul]
+    exact steinitzClass_congr (((LinearEquiv.ofEq _ _ Ideal.one_eq_top).trans
+      Submodule.topEquiv).restrictScalars R)
+  | h₃ J P hJ hP ih =>
+    lift J to (Ideal S)⁰ using mem_nonZeroDivisors_of_ne_zero hJ
+    lift P to (Ideal S)⁰ using mem_nonZeroDivisors_of_ne_zero hP.ne_zero
+    have : (P : Ideal S).IsPrime := Ideal.isPrime_of_prime hP
+    have h := steinitzClass_mul_steinitzClass_ideal R hP.ne_zero hJ
+    rw [steinitzClass_ideal_of_isPrime, ih J.property] at h
+    rw [← MulMemClass.mk_mul_mk _ _ _ P.property J.property, map_mul, map_mul]
+    refine mul_left_cancel (a := steinitzClass R S) (h.symm.trans ?_)
+    simp only [Subtype.coe_eta]
+    ac_rfl
+
+/-- **The Steinitz class under restriction of scalars.** For a finite torsion-free extension `S` of
+`R`, a finite flat `S`-module `M` of rank `n` has Steinitz class `N_{S/R}(st_S(M)) · st_R(S)ⁿ` over
+`R`. For `M` a Dedekind domain, this is the formula for the Steinitz class in a tower. -/
+theorem steinitzClass_restrictScalars [Module S M] [IsScalarTower R S M] [Module.Finite S M]
+    [Module.Flat S M] :
+    steinitzClass R M =
+      ClassGroup.relNorm R (steinitzClass S M) * steinitzClass R S ^ finrank S M := by
+  obtain ⟨n, J, ⟨e⟩⟩ := exists_linearEquiv_pi_nonZeroDivisors S M
+  rw [steinitzClass_congr (e.restrictScalars R), steinitzClass_pi,
+    steinitzClass_eq_of_linearEquiv_pi S M e,
+    finrank_eq_card_of_linearEquiv_pi (fun i ↦ nonZeroDivisors.coe_ne_zero (J i)) e,
+    Fintype.card_fin]
+  simp [steinitzClass_restrictScalars_ideal, Finset.prod_mul_distrib]
+
+end RestrictScalars
 
 end Module

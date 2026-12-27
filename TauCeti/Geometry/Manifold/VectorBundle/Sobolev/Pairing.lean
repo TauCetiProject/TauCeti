@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.Analysis.Sobolev.BesselPotential.RangeClosure
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
+import TauCeti.Geometry.Manifold.Measure.SmoothDensity.CutoffPairing
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
@@ -407,10 +409,8 @@ end Hermitian
 `x` of `H^s(M; E)` is the pairing of `x` with a smooth section of `E`. -/
 private theorem exists_sectionChartSobolevPairing_eq_inner [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
     (s : ℝ) (ik : ι × κ) (c : 𝓢(CoordinateSpace n, ℂ)) :
-    ∃ w, ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b s,
-      sectionChartSobolevPairing μ he ψ t ρ hρ b w s x =
-        ⟪(SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 c).toLp,
-          ((x : PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) ik).toLp⟫_ℂ := by
+    ∃ w, sectionChartSobolevPairing μ he ψ t ρ hρ b w s =
+      (sectionChartReading he ψ t ρ hρ b s).rangeClosurePairing ik c := by
   -- `∫ ⟪c, ψᵢ (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)⟫ dy` is `∫ ⟪g, ρᵢ b_k*(tᵢ u)⟫ dμ`, a pairing with a section.
   obtain ⟨g, hg⟩ := exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz (he ik.1) hμ
     (ψ ik.1) c
@@ -418,21 +418,9 @@ private theorem exists_sectionChartSobolevPairing_eq_inner [IsManifold 𝓘(ℝ,
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
   obtain ⟨w, hw⟩ := exists_complexInnerSection_eq t ρ hρ b ik.1 ik.2
     (fun x ↦ hσ x (mem_univ x)) g
-  -- The right side is continuous in `x`.
-  let L : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] ℂ :=
-    innerSL ℂ (SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 c).toLp ∘L
-      (BesselPotentialSpace.toLpₗᵢ (CoordinateSpace n) ℂ s 2).toLinearIsometry.toContinuousLinearMap
-      ∘L PiLp.proj 2 _ ik ∘L (sectionChartSobolevSpace he ψ t ρ hρ b s).subtypeL
-  have hL : sectionChartSobolevPairing μ he ψ t ρ hρ b w s = L :=
-    sectionChartSobolevPairing_eq hμ hψ hρψ L fun u ↦ by
-      simp only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-        LinearMap.coe_toRangeClosure, PiLp.proj_apply, sectionChartReading_apply,
-        LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-        BesselPotentialSpace.toLpₗᵢ_apply, innerSL_apply_apply, hw, hg]
-      exact SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg s c _
-  refine ⟨w, fun x ↦ ?_⟩
-  rw [hL]
-  simp [L]
+  exact ⟨w, sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
+    simp only [LinearMap.rangeClosurePairing_apply, LinearMap.coe_toRangeClosure,
+      sectionChartReading_apply, SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg, hw, hg]⟩
 
 /-- **The pairings determine the elements of `H^s(M; E)`.** On a compact manifold read through
 charts, trivializations and cutoffs whose readings add up to `1`, with a finite measure `μ` having a
@@ -444,9 +432,8 @@ theorem eq_of_forall_sectionChartSobolevPairing_eq [IsManifold 𝓘(ℝ, Coordin
     (h : ∀ v, sectionChartSobolevPairing μ he ψ t ρ hρ b v s x =
       sectionChartSobolevPairing μ he ψ t ρ hρ b v s y) : x = y := by
   rw [← sub_eq_zero]
-  refine Subtype.ext (PiLp.ext fun ik ↦ ?_)
   -- Each component of `x - y` is orthogonal to all Schwartz functions, read in `H^{-s}(ℝⁿ)`.
-  refine BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero _ fun c ↦ ?_
+  refine LinearMap.eq_zero_of_forall_rangeClosurePairing_eq_zero fun ik c ↦ ?_
   obtain ⟨w, hw⟩ := exists_sectionChartSobolevPairing_eq_inner (t := t) (hρ := hρ) (b := b) hμ hψ
     hρψ s ik c
   rw [← hw, map_sub, h, sub_self]

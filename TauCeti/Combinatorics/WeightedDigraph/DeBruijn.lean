@@ -71,11 +71,9 @@ private theorem card_pow_mul_arborescenceSum_adjacency (hα : Fintype.card α �
   -- The de Bruijn graph is balanced, so all the arborescence sums agree.
   have hbal : ∀ v, ∑ u, w v u = ∑ u, w u v := by simp [w, ← Nat.cast_sum]
   have hτ : ((arborescenceSum (fun u v ↦ adjacency (α := α) n u v) r : ℕ) : ℚ) =
-      arborescenceSum w r := by
-    simpa using map_arborescenceSum (Nat.castRingHom ℚ) (fun u v ↦ adjacency (α := α) n u v) r
+      arborescenceSum w r := natCast_arborescenceSum _ r
   rw [← hL, det_outLaplacian_add_const, one_mul,
-    sum_congr rfl fun s _ ↦ arborescenceSum_eq_of_sum_eq_sum hbal s r, sum_const, card_univ,
-    nsmul_eq_mul, ← hτ, hcard] at hdet
+    sum_arborescenceSum_of_sum_eq_sum hbal r, ← hτ, hcard] at hdet
   have hN : ((Fintype.card α ^ n : ℕ) : ℚ) ≠ 0 := by exact_mod_cast pow_ne_zero n hα
   exact_mod_cast mul_left_cancel₀ hN hdet
 
@@ -109,9 +107,7 @@ theorem det_submatrix_outLaplacian_adjacency {R : Type*} [CommRing R] (r : Fin n
     ((outLaplacian fun u v ↦ (adjacency (α := α) n u v : R)).submatrix
       ((↑) : {v // v ≠ r} → Fin n → α) (↑)).det =
       (Fintype.card α : R) ^ (Fintype.card α ^ n - n - 1) := by
-  have := map_arborescenceSum (Nat.castRingHom R) (fun u v ↦ adjacency (α := α) n u v) r
-  rw [arborescenceSum_adjacency] at this
-  rw [det_submatrix_outLaplacian]
-  simpa using this.symm
+  have := natCast_arborescenceSum (R := R) (fun u v ↦ adjacency (α := α) n u v) r
+  rw [det_submatrix_outLaplacian, ← this, arborescenceSum_adjacency, Nat.cast_pow]
 
 end TauCeti.DeBruijn

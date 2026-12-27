@@ -34,7 +34,8 @@ of a short exact sequence of finite `𝔽_p[G]`-modules.
   `homAction_neg` and `homAction_sub`.
 * `TauCeti.InternalHom`: the carrier `M →+ N` equipped with that action, as a `DistribMulAction`
   instance. Its `TauCeti.InternalHom.of` and `TauCeti.InternalHom.toAddMonoidHom` translate to and
-  from `M →+ N`.
+  from `M →+ N`; together they are the bijection `TauCeti.InternalHom.toAddMonoidHomEquiv`,
+  which is additive (`TauCeti.InternalHom.toAddMonoidHomAddEquiv`).
 * `TauCeti.InternalHom.evalPairing`: the evaluation pairing, the additive homomorphism
   `InternalHom G M N →+ (M →+ N)` whose value at `φ` and `m` is the evaluation `φ m`; its
   equivariance is `TauCeti.InternalHom.evalPairing_equivariant`, and that of the opposite pairing
@@ -64,7 +65,9 @@ of a short exact sequence of finite `𝔽_p[G]`-modules.
 * `TauCeti.homAction_eq_self_iff`: `g` fixes `φ` exactly when `φ` commutes with the action of `g`
   (`TauCeti.InternalHom.smul_eq_self_iff` on the carrier); so `φ` is fixed by all of `G` exactly
   when it is `G`-equivariant (`TauCeti.forall_homAction_eq_self_iff`, and
-  `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier).
+  `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier, and
+  `TauCeti.InternalHom.fixedPointsEquiv` as a bijection onto `M →+[G] N`, with
+  `TauCeti.InternalHom.fixedPointsSubgroupEquiv` for the invariants under a subgroup).
 * `TauCeti.homAction_apply_eq_of_smul_eq_nsmul`: if `g` multiplies `m` and all of `N` by the same
   `n`, then evaluation at `m` is invariant under `g`.
 * `TauCeti.InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`: if `g` acts by negation on
@@ -108,19 +111,18 @@ on the source (`homAction_eq_smul_of_smul_eq_self`).
 The group `G` is a phantom parameter of `InternalHom G M N`: the type of its single field does not
 mention `G`, so it is formed for bare additive monoids, and `Group G` and the two
 `DistribMulAction`s are hypotheses of the action instances only, as `AddCommMonoid N` is a
-hypothesis of the additive ones. The additive structure is transported from `M →+ N` along the
-`of`/`toAddMonoidHom` equivalence, as an `AddCommMonoid` in general and as an `AddCommGroup` when
-`N` is one. That equivalence is written inline in the two instances rather than given a name, so
-that the only bundled form of the carrier map in the public surface is `evalPairing`; the
+hypothesis of the additive ones. The additive structure is transported from `M →+ N` along
+`toAddMonoidHomEquiv`, as an `AddCommMonoid` in general and as an `AddCommGroup` when `N` is one.
+The bundled additive forms of the carrier map are `evalPairing` and `toAddMonoidHomAddEquiv`. The
 transported structure is meant to be used only through the interface lemmas below
 (`toAddMonoidHom_zero`, `toAddMonoidHom_add`, `toAddMonoidHom_nsmul`, `of_zero`, `of_add`,
 `of_nsmul` and their group-level counterparts), which hold by `rfl` on the transported instance.
 
-Two theorems are instead written `(rfl)` rather than `rfl`: `homAction_apply` and
-`evalPairing_apply`. The module system rejects a bare `rfl` for an *exported* theorem whose proof
-unfolds a definition that is not `@[expose]`d, and those two unfold `homAction` and `evalPairing`,
-which nothing here needs to be exposed. The parenthesized form elaborates the same proof as an
-ordinary term, without that check.
+Some theorems, such as `homAction_apply` and `evalPairing_apply`, are instead written `(rfl)` rather
+than `rfl`. The module system rejects a bare `rfl` for an *exported* theorem whose proof unfolds a
+definition that is not `@[expose]`d, such as `homAction` or `evalPairing`, which nothing here needs
+to be exposed. The parenthesized form elaborates the same proof as an ordinary term, without that
+check.
 
 Continuity in the group variable (`continuous_homAction_apply`) needs only that `φ` itself be
 continuous, the two actions occurring in `g • φ (g⁻¹ • m)` being continuous by hypothesis, together
@@ -337,6 +339,15 @@ variable {G : Type*} {M : Type*} [AddMonoid M] {N : Type*} [AddMonoid N]
 @[simp]
 theorem of_toAddMonoidHom (φ : InternalHom G M N) : of G φ.toAddMonoidHom = φ := rfl
 
+variable (G M N) in
+/-- Forgetting the action is a bijection from the internal hom to the additive homomorphisms. -/
+@[expose, simps]
+def toAddMonoidHomEquiv : InternalHom G M N ≃ (M →+ N) where
+  toFun := toAddMonoidHom
+  invFun := of G
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 /-- The internal hom always carries the discrete topology, by definition; see the implementation
 notes for when that is the intended topology. -/
 instance : TopologicalSpace (InternalHom G M N) := ⊥
@@ -360,8 +371,7 @@ section Additive
 variable (G) {N : Type*} [AddCommMonoid N]
 
 instance : AddCommMonoid (InternalHom G M N) :=
-  fast_instance% (⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩ :
-    InternalHom G M N ≃ (M →+ N)).addCommMonoid
+  fast_instance% (toAddMonoidHomEquiv G M N).addCommMonoid
 
 /-- The evaluation pairing out of the internal hom: the additive homomorphism that
 forgets the action, so that `evalPairing G φ m` is the evaluation `φ m`. Its equivariance is
@@ -396,6 +406,21 @@ theorem toAddMonoidHom_nsmul (n : ℕ) (φ : InternalHom G M N) :
 @[simp]
 theorem of_nsmul (n : ℕ) (φ : M →+ N) : of G (n • φ) = n • of G φ := rfl
 
+variable (G M N) in
+/-- The bijection `toAddMonoidHomEquiv` as an additive equivalence. As a homomorphism it is
+`evalPairing`. -/
+def toAddMonoidHomAddEquiv : InternalHom G M N ≃+ (M →+ N) where
+  toEquiv := toAddMonoidHomEquiv G M N
+  map_add' := toAddMonoidHom_add
+
+@[simp]
+theorem toAddMonoidHomAddEquiv_apply (φ : InternalHom G M N) :
+    toAddMonoidHomAddEquiv G M N φ = φ.toAddMonoidHom := (rfl)
+
+@[simp]
+theorem toAddMonoidHomAddEquiv_symm_apply (φ : M →+ N) :
+    (toAddMonoidHomAddEquiv G M N).symm φ = of G φ := (rfl)
+
 /-- A natural number killing the codomain kills the internal hom. -/
 theorem nsmul_eq_zero {n : ℕ} (hN : ∀ x : N, n • x = 0) (φ : InternalHom G M N) : n • φ = 0 := by
   ext m
@@ -416,8 +441,7 @@ variable {N : Type*} [AddCommGroup N]
 /-- For a codomain that is an additive commutative group, so is the internal hom; together with the
 discrete topology below this supplies coefficients for continuous cohomology. -/
 instance : AddCommGroup (InternalHom G M N) :=
-  fast_instance% (⟨toAddMonoidHom, of G, fun _ => rfl, fun _ => rfl⟩ :
-    InternalHom G M N ≃ (M →+ N)).addCommGroup
+  fast_instance% (toAddMonoidHomEquiv G M N).addCommGroup
 
 @[simp]
 theorem toAddMonoidHom_neg (φ : InternalHom G M N) :
@@ -548,6 +572,45 @@ theorem evalPairing_flip_equivariant (g : G) (m : M) (φ : InternalHom G M N) :
   evalPairing_equivariant g φ m
 
 end Distrib
+
+/-- **The invariants of the internal hom are the equivariant homomorphisms**: `mem_fixedPoints_iff`
+as a bijection onto `M →+[G] N`. -/
+def fixedPointsEquiv {N : Type*} [AddCommGroup N] [DistribMulAction G N] :
+    FixedPoints.addSubgroup G (InternalHom G M N) ≃ (M →+[G] N) where
+  toFun φ := { φ.val.toAddMonoidHom with
+    map_smul' := mem_fixedPoints_iff.1 φ.property }
+  invFun f := ⟨of G (f : M →+ N), mem_fixedPoints_iff.2 (map_smul f)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem fixedPointsEquiv_apply {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (φ : FixedPoints.addSubgroup G (InternalHom G M N)) (m : M) :
+    fixedPointsEquiv φ m = φ.val.toAddMonoidHom m := (rfl)
+
+@[simp]
+theorem coe_fixedPointsEquiv_symm {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (f : M →+[G] N) : (fixedPointsEquiv.symm f : InternalHom G M N) = of G (f : M →+ N) := (rfl)
+
+/-- **The invariants of the internal hom under a subgroup `U` are the `U`-equivariant
+homomorphisms.** -/
+def fixedPointsSubgroupEquiv {N : Type*} [AddCommGroup N] [DistribMulAction G N] (U : Subgroup G) :
+    FixedPoints.addSubgroup U (InternalHom G M N) ≃ (M →+[U] N) where
+  toFun φ := { φ.val.toAddMonoidHom with
+    map_smul' := fun u => smul_eq_self_iff.1 (φ.property u) }
+  invFun f := ⟨of G (f : M →+ N), fun u => smul_eq_self_iff.2 (map_smul f u)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem fixedPointsSubgroupEquiv_apply {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (U : Subgroup G) (φ : FixedPoints.addSubgroup U (InternalHom G M N)) (m : M) :
+    fixedPointsSubgroupEquiv U φ m = φ.val.toAddMonoidHom m := (rfl)
+
+@[simp]
+theorem coe_fixedPointsSubgroupEquiv_symm {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+    (U : Subgroup G) (f : M →+[U] N) :
+    ((fixedPointsSubgroupEquiv U).symm f : InternalHom G M N) = of G (f : M →+ N) := (rfl)
 
 end Action
 
@@ -854,6 +917,15 @@ theorem zmodEquiv_apply (φ : InternalHom G (ZMod n) A) :
 theorem zmodEquiv_symm_apply (a : A) (x : ZMod n) :
     ((zmodEquiv G).symm a).toAddMonoidHom x = x • a :=
   (rfl)
+
+omit [Module (ZMod n) A] in
+/-- For a cyclic group `M ≃+ ZMod n` and a group `A` killed by `n`, there are as many
+homomorphisms `M → A` as elements of `A`. -/
+theorem natCard_of_addEquiv_zmod_left {M : Type*} [AddMonoid M] (e : M ≃+ ZMod n)
+    (hA : ∀ a : A, n • a = 0) : Nat.card (InternalHom G M A) = Nat.card A :=
+  let _ : Module (ZMod n) A := AddCommGroup.zmodModule hA
+  Nat.card_congr <| (toAddMonoidHomEquiv G M A).trans <| e.addMonoidHomCongrLeftEquiv.trans <|
+    (toAddMonoidHomEquiv G (ZMod n) A).symm.trans (zmodEquiv G).toEquiv
 
 section TrivialAction
 

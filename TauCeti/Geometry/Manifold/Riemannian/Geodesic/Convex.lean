@@ -246,17 +246,18 @@ private theorem iteratedDeriv_two_riemannianLog_sq_self {p₀ : M} {R : ℝ} (hR
     norm_num [iteratedDeriv_mul_const_field, iteratedDeriv_pow]
   exact (hev.iteratedDeriv_eq 2).trans hderiv_quad
 
-/-- Compactness on the unit sphere in `E` yields an open neighbourhood `W ⊆ W₀` of `p₀` on which
-`‖e.symmL ℝ q u‖²` is bounded above by the second `τ`-derivative at `0` for all `u ∈ sphere 0 1`. -/
-private theorem exists_isOpen_mem_le_iteratedDeriv_two_on_sphere {p₀ : M} {W₀ : Set M} {R : ℝ}
-    (hR : 0 < R) (hW₀ : IsOpen W₀) (hp₀ : p₀ ∈ W₀)
+/-- Compactness on the unit sphere in `E` yields, for `c < 2`, an open neighbourhood `W ⊆ W₀` of
+`p₀` on which `c ‖e.symmL ℝ q u‖²` is bounded above by the second `τ`-derivative at `0` for all
+`u ∈ sphere 0 1`. -/
+private theorem exists_isOpen_mem_le_iteratedDeriv_two_on_sphere {p₀ : M} {W₀ : Set M} {R c : ℝ}
+    (hc : c < 2) (hR : 0 < R) (hW₀ : IsOpen W₀) (hp₀ : p₀ ∈ W₀)
     (hW₀_base : W₀ ⊆ (trivializationAt E (TangentSpace I) p₀).baseSet)
     (hnorm : ∀ p ∈ W₀, IsNormalDomain I M p (Metric.ball 0 R) ∧
       W₀ ⊆ riemannianExp I M p '' Metric.ball 0 R) :
     let e := trivializationAt E (TangentSpace I) p₀
     ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧ W ⊆ W₀ ∧
       ∀ p ∈ W, ∀ q ∈ W, ∀ u ∈ sphere (0 : E) 1,
-        ‖e.symmL ℝ q u‖ ^ 2 ≤
+        c * ‖e.symmL ℝ q u‖ ^ 2 ≤
           iteratedDeriv 2
             (fun τ : ℝ ↦
               ‖riemannianLog I M p (Metric.ball 0 R)
@@ -270,8 +271,9 @@ private theorem exists_isOpen_mem_le_iteratedDeriv_two_on_sphere {p₀ : M} {W�
         ‖riemannianLog I M z.1.1 (Metric.ball 0 R)
           (riemannianExp I M z.1.2 (τ • e.symmL ℝ z.1.2 z.2))‖ ^ 2) 0
   set N : (M × M) × E → ℝ := fun z ↦ ‖e.symmL ℝ z.1.2 z.2‖ ^ 2
-  -- At `(p₀, p₀)` and unit `w`, `Q = 2 * N > N`, so continuity gives `N ≤ Q` near `((p₀, p₀), w)`.
-  have hev : ∀ w ∈ sphere (0 : E) 1, ∀ᶠ z : (M × M) × E in 𝓝 ((p₀, p₀), w), N z ≤ Q z := by
+  -- At `(p₀, p₀)` and unit `w`, `Q = 2 * N > c * N`, so continuity gives `c * N ≤ Q` near
+  -- `((p₀, p₀), w)`.
+  have hev : ∀ w ∈ sphere (0 : E) 1, ∀ᶠ z : (M × M) × E in 𝓝 ((p₀, p₀), w), c * N z ≤ Q z := by
     intro w hw
     have hw_ne : w ≠ 0 := by
       rw [mem_sphere_zero_iff_norm] at hw
@@ -279,22 +281,22 @@ private theorem exists_isOpen_mem_le_iteratedDeriv_two_on_sphere {p₀ : M} {W�
     have hv_ne : e.symmL ℝ p₀ w ≠ 0 := fun hv0 ↦
       hw_ne (by simpa [e.continuousLinearMapAt_symmL (hW₀_base hp₀)] using
         congrArg (e.continuousLinearMapAt ℝ p₀) hv0)
-    have hpos : N ((p₀, p₀), w) < Q ((p₀, p₀), w) := by
+    have hpos : c * N ((p₀, p₀), w) < Q ((p₀, p₀), w) := by
       have hQN : Q ((p₀, p₀), w) = 2 * N ((p₀, p₀), w) :=
         iteratedDeriv_two_riemannianLog_sq_self hR (hnorm p₀ hp₀).1 (e.symmL ℝ p₀ w)
       have hNpos : 0 < N ((p₀, p₀), w) := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hv_ne)
-      linarith
+      nlinarith
     have hcontQ := continuousAt_iteratedDeriv_two_riemannianLog_sq hW₀ hp₀ hnorm w
     have hcontN : ContinuousAt N ((p₀, p₀), w) :=
       (e.continuousAt_norm_symmL (b := fun z : (M × M) × E ↦ z.1.2) (w := Prod.snd)
         (x₀ := ((p₀, p₀), w)) (continuous_snd.comp continuous_fst).continuousAt
         continuous_snd.continuousAt (hW₀_base hp₀)).pow 2
-    exact (tendsto_order.1 (hcontQ.sub hcontN)).1 0 (sub_pos.2 hpos) |>.mono fun _ hz ↦
-      (sub_pos.1 hz).le
+    exact (tendsto_order.1 (hcontQ.sub (hcontN.const_mul c))).1 0 (sub_pos.2 hpos) |>.mono
+      fun _ hz ↦ (sub_pos.1 hz).le
   -- By compactness of the unit sphere, upgrade the tube bound to a neighbourhood of `(p₀, p₀)`.
-  have hunif : ∀ᶠ pq in 𝓝 (p₀, p₀), ∀ u ∈ sphere (0 : E) 1, N (pq, u) ≤ Q (pq, u) :=
+  have hunif : ∀ᶠ pq in 𝓝 (p₀, p₀), ∀ u ∈ sphere (0 : E) 1, c * N (pq, u) ≤ Q (pq, u) :=
     (isCompact_sphere (0 : E) 1).eventually_forall_of_forall_eventually
-      (P := fun pq u ↦ N (pq, u) ≤ Q (pq, u)) hev
+      (P := fun pq u ↦ c * N (pq, u) ≤ Q (pq, u)) hev
   obtain ⟨A₁, hA₁, A₂, hA₂, hAA⟩ := mem_nhds_prod_iff.1 hunif
   refine ⟨interior (A₁ ∩ A₂) ∩ W₀, isOpen_interior.inter hW₀,
     ⟨mem_interior_iff_mem_nhds.2 (inter_mem hA₁ hA₂), hp₀⟩, inter_subset_right,
@@ -316,15 +318,15 @@ private theorem iteratedDeriv_two_riemannianLog_sq_smul (p q : M) (R c : ℝ)
       ‖riemannianLog I M p (Metric.ball 0 R) (riemannianExp I M q (τ • u))‖ ^ 2) 0
 
 /-- Lower bound on the second derivative of squared logarithmic distance along exponential rays
-near a point `p₀`: there is an open neighbourhood `W` of `p₀` such that for all `p, q ∈ W` and
-every `v : TangentSpace I q`, the second `τ`-derivative at `0` of
-`τ ↦ ‖log_p (exp_q (τ • v))‖²` is at least `‖v‖²`. -/
-theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
+near a point `p₀`: for every `c < 2` there is an open neighbourhood `W` of `p₀` such that for all
+`p, q ∈ W` and every `v : TangentSpace I q`, the second `τ`-derivative at `0` of
+`τ ↦ ‖log_p (exp_q (τ • v))‖²` is at least `c ‖v‖²`. At `p = q` this derivative is `2 ‖v‖²`. -/
+theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) {c : ℝ} (hc : c < 2) :
     ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
       (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧
         W ⊆ riemannianExp I M p '' Metric.ball 0 R) ∧
       ∀ p ∈ W, ∀ q ∈ W, ∀ v : TangentSpace I q,
-        ‖v‖ ^ 2 ≤ iteratedDeriv 2
+        c * ‖v‖ ^ 2 ≤ iteratedDeriv 2
           (fun τ : ℝ ↦
             ‖riemannianLog I M p (Metric.ball 0 R) (riemannianExp I M q (τ • v))‖ ^ 2) 0 := by
   obtain ⟨R, hR, W', hW', hnorm'⟩ := exists_mem_nhds_forall_isNormalDomain_ball (I := I) (M := M) p₀
@@ -338,7 +340,7 @@ theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
     ⟨(hnorm' p (interior_subset hp.1)).1,
       (inter_subset_left.trans interior_subset).trans (hnorm' p (interior_subset hp.1)).2⟩
   obtain ⟨W, hW_open, hp₀W, hWW₀, hsphere⟩ :=
-    exists_isOpen_mem_le_iteratedDeriv_two_on_sphere hR hW₀ hp₀ inter_subset_right hnorm
+    exists_isOpen_mem_le_iteratedDeriv_two_on_sphere hc hR hW₀ hp₀ inter_subset_right hnorm
   refine ⟨R, hR, W, hW_open, hp₀W, fun p hp ↦ ⟨(hnorm p (hWW₀ hp)).1,
       hWW₀.trans (hnorm p (hWW₀ hp)).2⟩, fun p hp q hq v ↦ ?_⟩
   rcases eq_or_ne v 0 with rfl | hv0
@@ -351,17 +353,17 @@ theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
   · set w : E := e.continuousLinearMapAt ℝ q v
     have hsymm_w : e.symmL ℝ q w = v := e.symmL_continuousLinearMapAt (hWW₀ hq).2 v
     have hw0 : w ≠ 0 := fun h0 ↦ hv0 (hsymm_w ▸ by simp [h0])
-    set c : ℝ := ‖w‖
-    have hc : 0 < c := norm_pos_iff.2 hw0
-    set u : E := c⁻¹ • w
-    have hu_sphere : u ∈ sphere (0 : E) 1 := by simp [u, c, norm_smul, inv_mul_cancel₀ hc.ne']
-    have hv_eq : v = c • e.symmL ℝ q u := by
+    set a : ℝ := ‖w‖
+    have ha : 0 < a := norm_pos_iff.2 hw0
+    set u : E := a⁻¹ • w
+    have hu_sphere : u ∈ sphere (0 : E) 1 := by simp [u, a, norm_smul, inv_mul_cancel₀ ha.ne']
+    have hv_eq : v = a • e.symmL ℝ q u := by
       rw [← hsymm_w]
-      simp [u, smul_smul, mul_inv_cancel₀ hc.ne']
-    have hnorm_eq : ‖v‖ ^ 2 = c ^ 2 * ‖e.symmL ℝ q u‖ ^ 2 := by
-      simp [hv_eq, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-    rw [hv_eq, iteratedDeriv_two_riemannianLog_sq_smul p q R c (e.symmL ℝ q u), ← hv_eq, hnorm_eq]
-    exact mul_le_mul_of_nonneg_left (hsphere p hp q hq u hu_sphere) (sq_nonneg c)
+      simp [u, smul_smul, mul_inv_cancel₀ ha.ne']
+    have hnorm_eq : c * ‖v‖ ^ 2 = a ^ 2 * (c * ‖e.symmL ℝ q u‖ ^ 2) := by
+      simp [hv_eq, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, mul_left_comm]
+    rw [hv_eq, iteratedDeriv_two_riemannianLog_sq_smul p q R a (e.symmL ℝ q u), ← hv_eq, hnorm_eq]
+    exact mul_le_mul_of_nonneg_left (hsphere p hp q hq u hu_sphere) (sq_nonneg a)
 
 variable [IsRiemannianManifold I M]
 
@@ -440,7 +442,7 @@ theorem exists_isOpen_mem_strictConvexOn_toReal_edist_sq (p₀ : M) :
         MapsTo γ (Icc a b) W → (∃ t ∈ Icc a b, γ t ≠ γ a) →
         StrictConvexOn ℝ (Icc a b) (fun t ↦ (edist p (γ t)).toReal ^ 2) := by
   obtain ⟨R, hR, W, hW_open, hp₀W, hnorm, hderiv2⟩ :=
-    exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀
+    exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀ one_lt_two
   refine ⟨R, hR, W, hW_open, hp₀W, fun p hp ↦ ?_, fun p hp {a b γ} hab hγ hγW hnonconst ↦ ?_⟩
   · refine ⟨(hnorm p hp).1, ?_⟩
     rw [← (hnorm p hp).1.image_riemannianExp_ball subset_rfl]
@@ -452,7 +454,7 @@ theorem exists_isOpen_mem_strictConvexOn_toReal_edist_sq (p₀ : M) :
       simp only [Function.comp_apply, f, hdom_p.edist_eq_enorm_riemannianLog_of_mem_ball
         subset_rfl hmem, toReal_eNorm]
     exact (strictConvexOn_norm_riemannianLog_sq_comp_geodesic hdom_p (hnorm p hp).2
-      (hderiv2 p hp) hab hγ hγW hnonconst).congr hf_eq.symm
+      (fun q hq v ↦ by simpa using hderiv2 p hp q hq v) hab hγ hγW hnonconst).congr hf_eq.symm
 
 end StrictConvexDistance
 

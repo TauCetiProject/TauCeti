@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
 # Expansions and contractions against orthonormal families and bases
@@ -43,6 +44,10 @@ curvature:
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
 * `OrthonormalBasis.sum_erase_norm_repr_sq_eq`: Parseval with one coordinate removed,
   `∑ j ≠ i₀, ‖b.repr x j‖ ^ 2 = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2`.
+* `OrthonormalBasis.apply_apply_eq_sum`: a bilinear map `B` with values in a module satisfies
+  `B x y = ∑ i, ∑ j, (⟪u i, x⟫ * ⟪v j, y⟫) • B (u i) (v j)` in a pair of orthonormal bases.
+* `OrthonormalBasis.sum_sum_smul_apply_apply`: the same sum over orthonormal bases of two subspaces
+  is the value of `B` at the orthogonal projections of `x` and `y`.
 * `OrthonormalBasis.sum_apply_mul_inner_mul_inner`: a scalar-valued bilinear map `B` satisfies
   `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y` in a pair of orthonormal bases.
 * `OrthonormalBasis.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection`: the same expansion
@@ -52,6 +57,14 @@ curvature:
   times the corresponding rank-one operators.
 * `OrthonormalBasis.sum_sum_inner_mul_inner_mul_inner`: the two-basis expansion
   `⟪x, T y⟫ = ∑ᵢ ∑ⱼ ⟪x, uᵢ⟫ ⟪uᵢ, T vⱼ⟫ ⟪vⱼ, y⟫`.
+
+## Provenance
+
+`OrthonormalBasis.sum_sum_smul_apply_apply` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne, declaration
+`sum_sum_evalL_mul_inner`, stated there for continuous bilinear forms on a real Hilbert space.
 -/
 
 public section
@@ -189,13 +202,36 @@ section TwoBases
 variable {𝕜 E F ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype ι] [Fintype κ]
 
+section Module
+
+variable {G : Type*} [AddCommMonoid G] [Module 𝕜 G]
+
+/-- A bilinear map in the coordinates of two orthonormal bases. -/
+theorem apply_apply_eq_sum (u : OrthonormalBasis ι 𝕜 E) (v : OrthonormalBasis κ 𝕜 F)
+    (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (x : E) (y : F) :
+    B x y = ∑ i, ∑ j, (⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜) • B (u i) (v j) := by
+  conv_lhs => rw [← u.sum_repr' x, ← v.sum_repr' y]
+  simpa only [mul_smul] using B.apply_sum_smul_sum_smul Finset.univ Finset.univ _ u _ v
+
+/-- For orthonormal bases of two subspaces, the sum of the values of a bilinear map on the basis
+vectors, weighted by the coordinates of `x` and `y`, is its value at the orthogonal projections of
+`x` and `y`. -/
+theorem sum_sum_smul_apply_apply {U : Submodule 𝕜 E} {V : Submodule 𝕜 F}
+    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] (u : OrthonormalBasis ι 𝕜 U)
+    (v : OrthonormalBasis κ 𝕜 V) (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (x : E) (y : F) :
+    ∑ i, ∑ j, (⟪(u i : E), x⟫_𝕜 * ⟪(v j : F), y⟫_𝕜) • B (u i) (v j) =
+      B (U.starProjection x) (V.starProjection y) := by
+  simpa using (u.apply_apply_eq_sum v (B.compl₁₂ U.subtype V.subtype)
+    (U.orthogonalProjectionOnto x) (V.orthogonalProjectionOnto y)).symm
+
+end Module
+
 /-- A scalar-valued bilinear map is recovered from its values on a pair of orthonormal bases:
 `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y`. -/
 theorem sum_apply_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
     (v : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (x : E) (y : F) :
     ∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B x y := by
-  simp_rw [mul_right_comm _ ⟪u _, x⟫_𝕜, ← Finset.sum_mul, v.sum_apply_mul_inner]
-  exact u.sum_apply_mul_inner (B.flip y) x
+  simp only [u.apply_apply_eq_sum v B x y, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
 
 /-- **Splitting a bilinear map along `ν` and the subspace orthogonal to it.** For orthonormal bases
 `(uᵢ)` of `E` and `(vⱼ)` of `F`,

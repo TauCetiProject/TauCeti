@@ -31,6 +31,8 @@ a Gröbner basis decide ideal membership.
 
 * `MonomialOrder.exists_isRemainder`: remainders exist when every nonzero divisor has a unit
   leading coefficient; this is `MonomialOrder.div_set`.
+* `MonomialOrder.isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors`: a polynomial
+  whose leading coefficient is a non-zero-divisor forms a Gröbner basis of its principal ideal.
 * `MonomialOrder.IsGroebnerBasis.exists_degree_le_degree`: the leading monomial of every nonzero
   element of `I` is divisible by the leading monomial of a nonzero element of a Gröbner basis.
 * `MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree`: the converse, for a family
@@ -288,6 +290,19 @@ theorem IsGroebnerBasis.span_leadingTerm_image (h : m.IsGroebnerBasis G I) :
 /-- An ideal is a Gröbner basis of itself. -/
 theorem isGroebnerBasis_self (I : Ideal (MvPolynomial σ R)) : m.IsGroebnerBasis (I : Set _) I :=
   .mk subset_rfl rfl
+
+variable (m) in
+/-- A single polynomial whose leading coefficient is a non-zero-divisor forms a Gröbner
+basis of the ideal it generates. -/
+theorem isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors
+    (hf : m.leadingCoeff f ∈ nonZeroDivisors R) :
+    m.IsGroebnerBasis {f} (Ideal.span {f}) := by
+  refine .mk Ideal.subset_span (le_antisymm ?_ (Ideal.span_mono (Set.image_mono Ideal.subset_span)))
+  rw [Ideal.span_le, Set.image_singleton]
+  rintro _ ⟨p, hp, rfl⟩
+  obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
+  rw [leadingTerm_mul_of_left_mem_nonZeroDivisors hf]
+  exact Ideal.mem_span_singleton.mpr (dvd_mul_right _ _)
 
 /-- Adjoining further elements of `I` to a Gröbner basis of `I` gives a Gröbner basis of `I`. -/
 theorem IsGroebnerBasis.mono (h : m.IsGroebnerBasis G I) (hGG' : G ⊆ G') (hG'I : G' ⊆ I) :
