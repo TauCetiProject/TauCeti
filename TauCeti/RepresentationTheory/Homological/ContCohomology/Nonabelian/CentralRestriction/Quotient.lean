@@ -13,9 +13,12 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Centra
 /-!
 # Classes with a central restriction and cohomology of the quotient
 
-Let `1 → M → B → C → 1` be an extension of topological `G`-groups, and let `N` be a normal subgroup
-of `G`. A class in `H¹(N → G, M → B)` has a representative that maps `N` into `M`. Its projection
+Let `1 → K → B → C → 1` be an extension of topological `G`-groups, and let `N` be a normal subgroup
+of `G`. A class in `H¹(N → G, K → B)` has a representative that maps `N` into `K`. Its projection
 to `C` descends to a class on `G ⧸ N` with values in the fixed subgroup `Cᴺ`.
+
+The kernel `K` need not be abelian. For the fibre and lifting results, write `M` for a central
+kernel in additive notation.
 
 In Kaletha's example, `G` is an extension of the absolute Galois group of a local field by
 `N = u`, and `M = Z` is a finite central subgroup of an algebraic group `B`. Surjectivity lifts
@@ -25,7 +28,7 @@ the map from this set to `H¹(G ⧸ N, B_ad)`, as in Kaletha, Corollary 3.8 for 
 ## Main definitions
 
 * `TauCeti.NonabelianH1.IsGroupExtension.centralRestrictionQuotient`:
-  the map `H¹(N → G, M → B) → H¹(G ⧸ N, Cᴺ)`.
+  the map `H¹(N → G, K → B) → H¹(G ⧸ N, Cᴺ)`.
 
 ## Main results
 
@@ -51,16 +54,18 @@ open Multiplicative
 
 namespace TauCeti.NonabelianH1.IsGroupExtension
 
-variable {G B C M : Type*} [Group G] [TopologicalSpace G]
+variable {G B C : Type*} [Group G] [TopologicalSpace G]
   [Group B] [TopologicalSpace B] [MulDistribMulAction G B]
   [Group C] [TopologicalSpace C] [MulDistribMulAction G C]
-  [AddCommGroup M] [TopologicalSpace M] [DistribMulAction G M]
-  {i : Multiplicative M →ₜ* B} {p : B →ₜ* C} (hE : IsGroupExtension G i p)
-  (hcent : i.toMonoidHom.range ≤ Subgroup.center B)
   {N : Subgroup G} [N.Normal]
 
+section
+
+variable {K : Type*} [Group K] [TopologicalSpace K] [MulDistribMulAction G K]
+  {i : K →ₜ* B} {p : B →ₜ* C} (hE : IsGroupExtension G i p)
+
 /-- Projection to `C` followed by descent gives a map
-`H¹(N → G, M → B) → H¹(G ⧸ N, Cᴺ)` for the extension `1 → M → B → C → 1`. -/
+`H¹(N → G, K → B) → H¹(G ⧸ N, Cᴺ)` for the extension `1 → K → B → C → 1`. -/
 noncomputable def centralRestrictionQuotient
     (x : (centralRestriction N i.toMonoidHom.range : Set (NonabelianH1 G B))) :
     NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N C) :=
@@ -78,7 +83,7 @@ theorem infl_centralRestrictionQuotient
       map (ContinuousMonoidHom.id G) p hE.compatible_right x := by
   rw [centralRestrictionQuotient, infl_centralRestrictionBotEquiv_symm_apply]
 
-/-- If `N` acts trivially on `C`, a class of `H¹(G, B)` has a representative mapping `N` to `M`
+/-- If `N` acts trivially on `C`, a class of `H¹(G, B)` has a representative mapping `N` to `K`
 exactly when its projection to `H¹(G, C)` is inflated from `G ⧸ N`. -/
 theorem mem_centralRestriction_iff (hNC : ∀ n ∈ N, ∀ c : C, n • c = c)
     {x : NonabelianH1 G B} :
@@ -94,7 +99,7 @@ theorem mem_centralRestriction_iff (hNC : ∀ n ∈ N, ∀ c : C, n • c = c)
       ⟨f, fun n hn ↦ (hE.mulExact (f n)).1 (by simpa [Subgroup.mem_bot] using hf n hn), rfl⟩
 
 /-- If `N` acts trivially on `C`, a class of `H¹(G ⧸ N, Cᴺ)` is in the image of
-`H¹(N → G, M → B)` exactly when its inflation lifts to `H¹(G, B)`. -/
+`H¹(N → G, K → B)` exactly when its inflation lifts to `H¹(G, B)`. -/
 theorem mem_range_centralRestrictionQuotient_iff (hNC : ∀ n ∈ N, ∀ c : C, n • c = c)
     {y : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N C)} :
     y ∈ Set.range (hE.centralRestrictionQuotient (N := N)) ↔
@@ -113,6 +118,11 @@ theorem centralRestrictionQuotient_one :
   apply infl_injective N
   rw [infl_centralRestrictionQuotient, map_one, infl_one]
 
+end
+
+variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DistribMulAction G M]
+  {i : Multiplicative M →ₜ* B} {p : B →ₜ* C} (hE : IsGroupExtension G i p)
+  (hcent : i.toMonoidHom.range ≤ Subgroup.center B)
 variable [IsTopologicalGroup B] [ContinuousSMul G B] [IsTopologicalAddGroup M] [ContinuousSMul G M]
 
 /-- **Fibres.** For central `M`, two classes of `H¹(N → G, M → B)` have the same
