@@ -132,14 +132,14 @@ end OrderedTree
 
 namespace ButcherTree
 
-open RootedTree (finiteRootedTreeSetoid finiteRootedTreeSetoid_r)
+open RootedTree (finiteRootedTreeSetoid finiteRootedTreeSetoid_apply)
 
 private theorem class_out_mk (τ : OrderedTree) :
     Quotient.mk finiteRootedTreeSetoid (mk τ).out.toFiniteRootedTree =
       Quotient.mk _ τ.toFiniteRootedTree :=
   apply_out_mk_of_swap (fun t ↦ Quotient.mk finiteRootedTreeSetoid t.toFiniteRootedTree)
     (fun _ _ h ↦
-      Quotient.sound (finiteRootedTreeSetoid_r.mpr h.nonempty_orderIso_toFiniteRootedTree)) τ
+      Quotient.sound (finiteRootedTreeSetoid_apply.mpr h.nonempty_orderIso_toFiniteRootedTree)) τ
 
 /-- Unordered trees correspond to isomorphism classes of finite rooted ancestry orders. -/
 def equivFiniteRootedTree : ButcherTree ≃ Quotient finiteRootedTreeSetoid :=
@@ -147,14 +147,14 @@ def equivFiniteRootedTree : ButcherTree ≃ Quotient finiteRootedTreeSetoid :=
     constructor
     · intro t u h
       have h' := OrderedTree.mk_eq_of_nonempty_orderIso_toFiniteRootedTree
-        (finiteRootedTreeSetoid_r.mp (Quotient.exact h))
+        (finiteRootedTreeSetoid_apply.mp (Quotient.exact h))
       simpa only [mk_out] using h'
     · intro q
       induction q using Quotient.inductionOn with
       | _ T =>
         have := T.property
         obtain ⟨τ, hτ⟩ := OrderedTree.exists_nonempty_orderIso_toFiniteRootedTree T.val
-        exact ⟨mk τ, (class_out_mk τ).trans (Quotient.sound (finiteRootedTreeSetoid_r.mpr hτ))⟩)
+        exact ⟨mk τ, (class_out_mk τ).trans (Quotient.sound (finiteRootedTreeSetoid_apply.mpr hτ))⟩)
 
 @[simp] theorem equivFiniteRootedTree_mk (τ : OrderedTree) :
     equivFiniteRootedTree (mk τ) = Quotient.mk _ τ.toFiniteRootedTree :=
@@ -165,7 +165,7 @@ theorem order_eq_card_of_equivFiniteRootedTree_eq {t : ButcherTree}
     {T : {T : RootedTree.{0} // Finite T}} (h : equivFiniteRootedTree t = Quotient.mk _ T) :
     t.order = Nat.card T.val := by
   obtain ⟨τ, rfl⟩ := mk_surjective t
-  rw [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_r] at h
+  rw [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_apply] at h
   rw [order_mk, ← OrderedTree.card_toFiniteRootedTree]
   exact Nat.card_congr h.some.toEquiv
 
@@ -177,8 +177,28 @@ theorem equivFiniteRootedTree_mk_node_eq_iff (m : ℕ) (ch : Fin m → OrderedTr
       ∃ r : Fin m ≃ T.val.subtrees, ∀ i, equivFiniteRootedTree (mk (ch i)) =
         Quotient.mk _ ⟨SubRootedTree.coeTree (r i).val,
           by have := T.property; exact Subtype.finite⟩ := by
-  simp only [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_r]
+  simp only [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_apply]
   exact OrderedTree.nonempty_orderIso_toFiniteRootedTree_node_iff m ch T.val
+
+/-- A finite rooted tree represents a node exactly when its immediate subtrees give
+the multiset of children, counting isomorphic subtrees with their multiplicities. -/
+@[simp] theorem equivFiniteRootedTree_node_eq_iff (s : Multiset ButcherTree)
+    (T : {T : RootedTree.{0} // Finite T}) :
+    equivFiniteRootedTree (node s) = Quotient.mk _ T ↔
+      letI := T.property
+      letI := Fintype.ofFinite T.val.subtrees
+      s = Finset.univ.val.map fun x : T.val.subtrees ↦
+        equivFiniteRootedTree.symm
+          (Quotient.mk _ ⟨SubRootedTree.coeTree x.val, Subtype.finite⟩) := by
+  have := T.property
+  let := Fintype.ofFinite T.val.subtrees
+  obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (equivFiniteRootedTree.symm (Quotient.mk _ T))
+  obtain ⟨r, hr⟩ := (equivFiniteRootedTree_mk_node_eq_iff m ch T).mp
+    (equivFiniteRootedTree.eq_symm_apply.mp h)
+  rw [← Equiv.eq_symm_apply, ← h, mk_node, node_inj, ← Fin.univ_val_map,
+    ← Multiset.map_univ_val_equiv r, Multiset.map_map]
+  simp only [← Equiv.eq_symm_apply] at hr
+  simp only [Function.comp_def, hr]
 
 end ButcherTree
 
@@ -188,6 +208,6 @@ end ButcherTree
       ButcherTree.mk τ = ButcherTree.mk υ := by
   rw [← ButcherTree.equivFiniteRootedTree.apply_eq_iff_eq,
     ButcherTree.equivFiniteRootedTree_mk, ButcherTree.equivFiniteRootedTree_mk,
-    Quotient.eq, RootedTree.finiteRootedTreeSetoid_r]
+    Quotient.eq, RootedTree.finiteRootedTreeSetoid_apply]
 
 end TauCeti
