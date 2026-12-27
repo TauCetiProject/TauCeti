@@ -22,7 +22,9 @@ direct sum of the orthogonal complement of its range and its source
 (`TauCeti.AdjointableMap.orthogonalRangeProdUnitary`).
 
 An adjointable map agreeing with an orthogonal projection is a star projection
-(`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`).
+(`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`), and the
+orthogonally complemented submodules are exactly the ranges of star projections
+(`TauCeti.CStarSubmodule.isOrthogonallyComplemented_iff_exists_isStarProjection`).
 
 ## References
 
@@ -48,6 +50,41 @@ theorem isStarProjection_of_forall_apply_eq {P : AdjointableMap B E E}
 
 end TauCeti.CStarSubmodule.IsOrthogonallyComplemented
 
+/-- A star projection is a self-adjoint idempotent for the `B`-valued inner product. -/
+private theorem TauCeti.AdjointableMap.selfAdjoint_idempotent_of_isStarProjection {B E : Type*}
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul B E]
+    [CStarModule B E] {p : AdjointableMap B E E} (hp : IsStarProjection p) :
+    LinearMap.IsAdjointPair (CStarModule.innerₛₗ (A := B) (E := E)).flip
+        (CStarModule.innerₛₗ (A := B) (E := E)).flip p p ∧ ∀ x, p (p x) = p x := by
+  refine ⟨?_, fun x ↦ by simpa [mul_def] using DFunLike.congr_fun hp.isIdempotentElem.eq x⟩
+  have h := p.isAdjointPair
+  rwa [← star_eq_adjoint, hp.isSelfAdjoint.star_eq] at h
+
+namespace TauCeti.CStarSubmodule
+
+open AdjointableMap
+
+variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul B E] [CStarModule B E]
+
+/-- A C⋆-submodule is orthogonally complemented if and only if it is the range of a star projection
+in the C⋆-algebra of adjointable operators. -/
+theorem isOrthogonallyComplemented_iff_exists_isStarProjection {M : CStarSubmodule B E} :
+    M.IsOrthogonallyComplemented ↔
+      ∃ p : AdjointableMap B E E, IsStarProjection p ∧ p.rangeSubmodule = M := by
+  refine ⟨fun hM ↦ ?_, ?_⟩
+  · let p : AdjointableMap B E E :=
+      ⟨hM.starProjection, hM.starProjection,
+        CStarModule.isAdjointPair_inner_iff.mp hM.isAdjointPair_starProjection⟩
+    exact ⟨p, hM.isStarProjection_of_forall_apply_eq fun x ↦ mk_apply .., toSubmodule_injective <|
+      (toSubmodule_rangeSubmodule p).trans hM.range_starProjection⟩
+  · rintro ⟨p, hp, rfl⟩
+    obtain ⟨hadj, hidem⟩ := selfAdjoint_idempotent_of_isStarProjection hp
+    exact isOrthogonallyComplemented_iff_exists_selfAdjoint_idempotent.mpr
+      ⟨p, hadj, hidem, (coe_rangeSubmodule p).symm⟩
+
+end TauCeti.CStarSubmodule
+
 namespace TauCeti.AdjointableMap
 
 variable {B E F : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
@@ -62,12 +99,10 @@ private theorem selfAdjoint_idempotent_self_comp_adjoint (hV : V.adjoint.comp V 
         (CStarModule.innerₛₗ (A := B) (E := F)).flip (V.comp V.adjoint) (V.comp V.adjoint) ∧
       (∀ x, V.comp V.adjoint (V.comp V.adjoint x) = V.comp V.adjoint x) ∧
       Set.range (V.comp V.adjoint) = (V.rangeSubmodule : Set F) := by
-  have hP := isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id hV
-  refine ⟨?_, fun x ↦ ?_, ?_⟩
-  · have h := (V.comp V.adjoint).isAdjointPair
-    rwa [← star_eq_adjoint (V.comp V.adjoint), hP.isSelfAdjoint.star_eq] at h
-  · simpa [mul_def] using DFunLike.congr_fun hP.isIdempotentElem.eq x
-  · rw [range_self_comp_adjoint_of_adjoint_comp_self_eq_id hV, coe_rangeSubmodule]
+  obtain ⟨hadj, hidem⟩ := selfAdjoint_idempotent_of_isStarProjection
+    (isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id hV)
+  exact ⟨hadj, hidem, by
+    rw [range_self_comp_adjoint_of_adjoint_comp_self_eq_id hV, coe_rangeSubmodule]⟩
 
 /-- The range of an adjointable isometry `V` (`V* ∘ V = id`) is orthogonally complemented, with
 orthogonal projection `V ∘ V*`

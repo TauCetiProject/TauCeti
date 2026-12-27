@@ -289,6 +289,16 @@ theorem isStarProjection_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
   rw [adjoint_analysis]
   exact hx.synthesis_comp_analysis_eq_id
 
+/-- The projection of a Parseval frame on the standard module has the range of the analysis
+operator. -/
+theorem rangeSubmodule_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
+    ((analysis A x).comp (synthesis A x)).rangeSubmodule = (analysis A x).rangeSubmodule := by
+  refine SetLike.coe_injective ?_
+  rw [coe_rangeSubmodule, coe_rangeSubmodule, ← adjoint_analysis]
+  refine range_self_comp_adjoint_of_adjoint_comp_self_eq_id ?_
+  rw [adjoint_analysis]
+  exact hx.synthesis_comp_analysis_eq_id
+
 end CStarModule.IsParsevalFrame
 
 namespace CStarMatrix

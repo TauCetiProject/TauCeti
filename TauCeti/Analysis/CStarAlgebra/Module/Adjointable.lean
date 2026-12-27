@@ -255,6 +255,20 @@ theorem map_smul_coeff (T : AdjointableMap A E F) (a : A) (x : E) :
     T (a • x) = a • T x :=
   T.isAdjointPair.map_smul_coeff_cstarModule a x
 
+/-- Over a unital coefficient ring, an adjointable operator is a linear map of `A`-modules. -/
+def toCoeffLinearMap {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
+    (T : AdjointableMap A E F) : E →ₗ[A] F :=
+  { T.toContinuousLinearMap.toAddMonoidHom with map_smul' := T.map_smul_coeff }
+
+@[simp]
+theorem coe_toCoeffLinearMap {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
+    [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
+    (T : AdjointableMap A E F) : ⇑T.toCoeffLinearMap = T :=
+  (rfl)
+
 /-- Vectors in the range of an adjointable operator `T` and the kernel of its adjoint `T.adjoint`
 are orthogonal for the `A`-valued inner product. -/
 theorem inner_eq_zero_of_mem_range_of_adjoint_apply_eq_zero {T : AdjointableMap A E F}
