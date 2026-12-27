@@ -77,7 +77,8 @@ theorem gaugeDist_singleEdge_swap_movedNorm :
     (singleEdge (complete (Fin 3)) 0 2 (swap (1 : Fin 3) 2)).gaugeDist (movedNorm (Fin 3)) =
       2 := by
   rw [← iInf_cost_apply_eq_one isConjInvariant_movedNorm _ 0,
-    iInf_cost_apply_eq_one_complete_fin_three, defect_complete_fin_three, holonomy_singleEdge_swap]
+    iInf_cost_apply_eq_one_eq_defect_complete_fin_three, defect_complete_fin_three,
+    holonomy_singleEdge_swap]
   exact (swap_isSwap_iff.mpr (by decide : (1 : Fin 3) ≠ 2)).movedNorm
 
 end TauCeti.Sym3

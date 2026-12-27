@@ -18,8 +18,7 @@ attained by a right translate of the star gauge. Thus the unrestricted gauge dis
 infimum of the norm on the conjugacy class of the holonomy, even for infinite coefficient groups.
 
 Pinning at any fixed vertex preserves gauge distance for all triangle cochains exactly when
-the norm is conjugation invariant. On any complex containing a filled triangle, gauge
-invariance of defect gives the same characterization.
+the norm is conjugation invariant.
 -/
 
 public section
@@ -67,7 +66,7 @@ theorem isLeast_cost_apply_eq_complete_fin_three (x : Fin 3) (g : G) :
     exact (map_mul_le_add ℓ _ _).trans (add_le_add (map_mul_le_add ℓ _ _) le_rfl)
 
 /-- Pinning the gauge at `0` to the identity gives exactly the defect, for every group norm. -/
-theorem iInf_cost_apply_eq_one_complete_fin_three :
+theorem iInf_cost_apply_eq_one_eq_defect_complete_fin_three :
     (⨅ β : {β : Fin 3 → G // β 0 = 1}, α.cost ℓ β.val) = α.defect ℓ := by
   rw [defect_complete_fin_three, iInf]
   simpa only [inv_one, one_mul, mul_one, zero_add] using
@@ -86,41 +85,6 @@ theorem gaugeDist_complete_fin_three :
 end TauCeti.Cochain
 
 namespace GroupNorm
-
-/-- On a complex with a filled triangle, gauge invariance of defect characterizes
-conjugation invariance of the norm. -/
-theorem isConjInvariant_iff_defect_smul {V : Type*} [Fintype V] [LinearOrder V]
-    {X : TwoComplex V} (ℓ : GroupNorm G) (hX : X.triangles.Nonempty) :
-    ℓ.toGroupSeminorm.IsConjInvariant ↔
-      ∀ (α : Cochain X G) (β : V → G), (β • α).defect ℓ = α.defect ℓ := by
-  refine ⟨fun h α β => α.defect_smul h β, fun h => ?_⟩
-  refine (GroupSeminorm.isConjInvariant_iff _).mpr fun g k => ?_
-  obtain ⟨t, ht⟩ := hX
-  obtain ⟨u, v, w, huv, hvw, rfl⟩ := X.exists_increasing_of_mem_triangles ht
-  -- Only the triangle (u, v, w) starts at u and contains the labelled edge (v, w).
-  let α := Cochain.singleEdge X v w g
-  let β := fun a => if a = u then k⁻¹ else 1
-  have hsmul {a b c : V} (hab : a < b) (hbc : b < c) (hp : {a, b, c} ∈ X.triangles) :
-      (β • α).holonomy a b c = (β a)⁻¹ * α.holonomy a b c * β a :=
-    Cochain.holonomy_smul β α (X.adj_of_mem_triangles hp (by simp) (by simp) hab.ne)
-      (X.adj_of_mem_triangles hp (by simp) (by simp) hbc.ne)
-      (X.adj_of_mem_triangles hp (by simp) (by simp) (hab.trans hbc).ne')
-  have he := sub_eq_zero.mpr (h α β)
-  rw [Cochain.defect_def, Cochain.defect_def, ← sum_sub_distrib,
-    sum_eq_single_of_mem (u, v, w) (by simp [huv, hvw, ht])] at he
-  · have hvw' := X.adj_of_mem_triangles ht (by simp) (by simp) hvw.ne
-    rw [hsmul huv hvw ht] at he
-    simpa [α, β, Cochain.holonomy_def, hvw', huv.ne, (huv.trans hvw).ne] using sub_eq_zero.mp he
-  · rintro ⟨a, b, c⟩ hp hne
-    obtain ⟨hab, hbc, hp⟩ := (mem_filter.mp hp).2
-    dsimp only at hab hbc hp ⊢
-    rw [hsmul hab hbc hp]
-    by_cases ha : a = u
-    · subst a
-      have hbc₁ : ¬ (b = v ∧ c = w) := by grind
-      have hbc₂ : ¬ (b = w ∧ c = v) := by grind
-      simp [α, Cochain.holonomy_def, huv.ne, (huv.trans hvw).ne, hbc₁, hbc₂]
-    · simp [β, ha]
 
 /-- Pinning a gauge at a fixed vertex `x` preserves the optimum for every cochain on the
 filled triangle exactly when the group norm is conjugation invariant. -/
