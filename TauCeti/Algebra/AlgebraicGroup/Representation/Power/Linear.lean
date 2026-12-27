@@ -32,8 +32,8 @@ are the formulation of this library. The data give the comparison morphism `M �
 and do not ask that it is an isomorphism. Because `M` has a dual, this is expected to follow, but
 this file does not prove it.
 
-For a finite group `Q` with its constant affine group, `q` is the composite of a homomorphism
-`Γ →* Q` and `TauCeti.ConstantGroup.toPoints`.
+For a finite group `Q` with its constant affine group, a homomorphism `Γ →* Q` gives such a `q` by
+composition with `TauCeti.ConstantGroup.toPoints`.
 
 ## Main definitions
 

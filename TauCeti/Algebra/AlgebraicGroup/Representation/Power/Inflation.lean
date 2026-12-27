@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Pullback
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 
 /-!
 # Inflation of representations of the powers of an affine group
@@ -19,7 +20,8 @@ that it commutes with the pullbacks along the maps of finite types.
 
 ## Main definitions
 
-* `CommHopfAlgCat.repInflateProjective R p I`: the inflation functor. It is monoidal.
+* `CommHopfAlgCat.repInflateProjective R p I`: the inflation functor. It is monoidal, additive and
+  linear.
 * `CommHopfAlgCat.repInflateProjectivePullbackIso`: inflation commutes with the pullback along a map
   of finite types. The comparison is monoidal.
 
@@ -53,6 +55,16 @@ homomorphism `G ⟶ Q` with the map `p : K ⟶ H` of coordinate Hopf algebras. -
 noncomputable instance : (repInflateProjective R p I).Monoidal :=
   inferInstanceAs (corestrictProjective.{u, u, u, u}
     (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom).Monoidal
+
+/-- The inflation functor is additive. -/
+instance : (repInflateProjective R p I).Additive :=
+  inferInstanceAs (corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom).Additive
+
+/-- The inflation functor is linear. -/
+instance : (repInflateProjective R p I).Linear R :=
+  inferInstanceAs ((corestrictProjective.{u, u, u, u}
+    (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom).Linear R)
 
 /-- The representation under an inflated representation is the corestriction along the coordinate
 map of `G^I ⟶ Q^I`. -/

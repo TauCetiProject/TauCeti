@@ -35,7 +35,6 @@ representations of `Q^I`. This additional datum is the structure
 
 * `TauCeti.PowerRepAction`: the structure.
 * `TauCeti.PowerRepAction.underlying`: the functor for `I`, without the action of `I → Γ`.
-* `TauCeti.PowerRepAction.underlyingPullbackIso`: the comparison for `f`, without the actions.
 * `TauCeti.PowerRepAction.externalTensorIso`: the functor for `I ⊕ J` takes the external tensor
   product of `V` and `W` to the external product of the two actions.
 * `TauCeti.PowerRepAction.diagonalFusionIso`: at the pullback of the external tensor product of `V`
@@ -117,26 +116,6 @@ variable (I) in
 -- An abbreviation, so that the monoidal structure of the composite is found by its users.
 noncomputable abbrev underlying : PowerRep R H I ⥤ E :=
   T.functor I ⋙ Action.forget E (I → Γ)
-
-/-- The functor for `J` at the pullback along `f : I → J` is the functor for `I`, without the
-actions of `J → Γ` and `I → Γ`. -/
-noncomputable def underlyingPullbackIso (f : I → J) :
-    repPullbackProjective R H f ⋙ T.underlying J ≅ T.underlying I :=
-  -- `Action.res` does not change the objects and morphisms in `E`, so the isomorphism has this
-  -- type.
-  Functor.isoWhiskerRight (T.pullbackIso f) (Action.forget E (J → Γ))
-
-/-- The components of `underlyingPullbackIso` are the underlying morphisms of `pullbackIso`. -/
-@[simp]
-theorem underlyingPullbackIso_hom_app (f : I → J) (V : PowerRep R H I) :
-    (T.underlyingPullbackIso f).hom.app V = ((T.pullbackIso f).hom.app V).hom :=
-  (rfl)
-
-/-- The components of the inverse are the underlying morphisms of the inverse of `pullbackIso`. -/
-@[simp]
-theorem underlyingPullbackIso_inv_app (f : I → J) (V : PowerRep R H I) :
-    (T.underlyingPullbackIso f).inv.app V = ((T.pullbackIso f).inv.app V).hom :=
-  (rfl)
 
 /-- The monoid `I → Γ` acts trivially on the value at the trivial representation. -/
 @[simp]

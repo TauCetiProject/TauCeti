@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Diagonal
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Inflation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
 
 /-!
 # Restriction of representations of the powers of an affine group to a subgroup
@@ -93,5 +95,52 @@ theorem repRestrictProjective_δ_apply :
 noncomputable abbrev repDiagonalRestrictProjective (I : Type) [Finite I] :
     PowerRep R H I ⥤ (isProjective.{u, u, u} R N).FullSubcategory :=
   PowerRep.diagonal R H I ⋙ repRestrictProjective n
+
+/-! ### Representations on which the subgroup acts trivially -/
+
+variable {n} {K : CommHopfAlgCat.{u} R} {p : K ⟶ H} {I : Type} [Finite I]
+  (hn : ∀ x, n.hom (p.hom x) = algebraMap R N (Coalgebra.counit (R := R) x))
+include hn
+
+private theorem map_diagonalHom_eq : iteratedTensorProductMap R (fun _ : I ↦ p) ≫
+    iteratedTensorProductReindex R (fun _ : Unit ↦ H) (fun _ : I ↦ ()) ≫ diagonalHom n Unit =
+      ofHom ((Bialgebra.unitBialgHom R N).comp (Bialgebra.counitBialgHom R _)) := by
+  rw [iteratedTensorProductReindex_diagonalHom]
+  refine iteratedTensorProduct_hom_ext R _ fun i ↦ ?_
+  rw [← Category.assoc, includeFactor_iteratedTensorProductMap, Category.assoc,
+    includeFactor_diagonalHom]
+  refine hom_ext (BialgHom.ext fun x ↦ (hn x).trans (congrArg (algebraMap R N) ?_))
+  exact (CoalgHomClass.counit_comp_apply (includeFactor R (fun _ : I ↦ K) i).hom x).symm
+
+/-- If the composite `N → G → Q` is trivial, `N` acts trivially on the inflation of a representation
+of `Q^I`: each element is the image of `1` under a morphism from the unit. -/
+theorem exists_apply_one_eq (M : PowerRep R K I) (m : M.obj) :
+    ∃ α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj ((repInflateProjective R p I).obj M),
+      α.hom.hom.toLinearMap (1 : R) = m := by
+  let V := (repDiagonalRestrictProjective n I).obj ((repInflateProjective R p I).obj M)
+  have hm : (Comodule.coact (R := R) (C := N) (m : V.obj) : V.obj ⊗[R] N) = m ⊗ₜ[R] 1 := by
+    have h1 : (iteratedTensorProductMap R (fun _ : I ↦ p) ≫ iteratedTensorProductReindex R
+        (fun _ : Unit ↦ H) (fun _ : I ↦ ()) ≫ diagonalHom n Unit).hom.toCoalgHom.toLinearMap.lTensor
+          M.obj (Comodule.coact (R := R) (C := tensorPower R K I) m) = m ⊗ₜ[R] 1 := by
+      have h2 := congrArg ((Algebra.linearMap R N).lTensor M.obj)
+        (Comodule.lTensor_counit_coact (R := R) (C := tensorPower R K I) m)
+      rw [← LinearMap.lTensor_comp_apply, LinearMap.lTensor_tmul, Algebra.linearMap_apply,
+        map_one] at h2
+      rw [map_diagonalHom_eq hn]
+      exact h2
+    -- By definition an iterated corestriction has the iterated image of the coaction.
+    change (diagonalHom n Unit).hom.toCoalgHom.toLinearMap.lTensor M.obj
+      ((iteratedTensorProductReindex R (fun _ : Unit ↦ H)
+        (fun _ : I ↦ ())).hom.toCoalgHom.toLinearMap.lTensor M.obj
+          ((iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom.toLinearMap.lTensor M.obj
+            (Comodule.coact (R := R) (C := tensorPower R K I) m))) = m ⊗ₜ[R] 1
+    rw [← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply]
+    exact h1
+  refine ⟨ObjectProperty.homMk (FGComoduleCat.ofFixed (Y := V.obj)
+    fixedSubcomodule_tensorUnit_eq_top (LinearMap.toSpanSingleton R V.obj m) fun r ↦
+      SMulMemClass.smul_mem (s := Comodule.fixedSubcomodule R N V.obj) r
+        (Comodule.mem_fixedSubcomodule.mpr hm)), ?_⟩
+  exact (LinearMap.congr_fun (FGComoduleCat.ofFixed_hom_toLinearMap _ _ _) _).trans
+    (LinearMap.toSpanSingleton_apply_one R V.obj m)
 
 end CommHopfAlgCat

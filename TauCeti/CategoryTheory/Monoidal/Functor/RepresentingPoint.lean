@@ -24,8 +24,9 @@ these properties that sends `d` to `c`.
 ## Main definitions
 
 * `CategoryTheory.Functor.tensorPoint`: the insertion of a point, as a morphism `F(V) ⟶ F(V ⊗ C)`.
-* `CategoryTheory.Functor.IsCentralPoint`: a point that is compatible with a counit, a
-  comultiplication and the braiding.
+* `CategoryTheory.Functor.IsGroupLikePoint`: a point that is compatible with a counit and a
+  comultiplication.
+* `CategoryTheory.Functor.IsCentralPoint`: a group-like point that is compatible with the braiding.
 * `CategoryTheory.Functor.IsRepresentingPoint`: a point that represents the morphisms between the
   values of a functor.
 * `CategoryTheory.Functor.IsRepresentingPoint.extend` and
@@ -123,13 +124,25 @@ theorem tensorPoint_whiskerRight (c : 𝟙_ E ⟶ F.obj C) (s : C ⊗ Z ⟶ Z �
       F.obj U ◁ ((λ_ _).inv ≫ c ▷ F.obj Z) := by monoidal
   have h5 : (ρ_ (F.obj U ⊗ F.obj Z)).inv ≫ (F.obj U ⊗ F.obj Z) ◁ c ≫ (α_ _ _ _).hom =
       F.obj U ◁ ((ρ_ _).inv ≫ F.obj Z ◁ c) := by monoidal
-  rw [μ_comp_tensorPoint, h2, reassoc_of% h5, tensorPoint, ← Category.assoc (ρ_ (F.obj U)).inv,
-    comp_whiskerRight, F.map_comp, F.map_comp, Category.assoc,
-    Functor.LaxMonoidal.associativity_assoc, reassoc_of% h4, ← μ_natural_right_assoc,
-    ← MonoidalCategory.whiskerLeft_comp_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
-    ← MonoidalCategory.whiskerLeft_comp_assoc]
-  congr 2
-  simpa only [tensorPoint, Category.assoc] using hs
+  calc
+    _ = ((ρ_ (F.obj U)).inv ≫ F.obj U ◁ c) ▷ F.obj Z ≫
+        (μ F U C ▷ F.obj Z ≫ μ F (U ⊗ C) Z ≫ F.map (α_ U C Z).hom) ≫
+          F.map (U ◁ s) ≫ F.map (α_ U Z C).inv := by
+      simp only [tensorPoint, comp_whiskerRight, F.map_comp, Category.assoc]
+    _ = (((ρ_ (F.obj U)).inv ≫ F.obj U ◁ c) ▷ F.obj Z ≫ (α_ _ _ _).hom) ≫ F.obj U ◁ μ F C Z ≫
+        (μ F U (C ⊗ Z) ≫ F.map (U ◁ s)) ≫ F.map (α_ U Z C).inv := by
+      simp only [Functor.LaxMonoidal.associativity, Category.assoc]
+    _ = F.obj U ◁ ((λ_ (F.obj Z)).inv ≫ c ▷ F.obj Z ≫ μ F C Z ≫ F.map s) ≫
+        μ F U (Z ⊗ C) ≫ F.map (α_ U Z C).inv := by
+      rw [h4, ← μ_natural_right]
+      simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    _ = F.obj U ◁ ((ρ_ _).inv ≫ F.obj Z ◁ c) ≫ F.obj U ◁ μ F Z C ≫
+        μ F U (Z ⊗ C) ≫ F.map (α_ U Z C).inv := by
+      rw [hs]
+      simp only [tensorPoint, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+    _ = _ := by
+      rw [← h5, μ_comp_tensorPoint, h2]
+      simp only [Category.assoc]
 
 /-- The composite of the insertion of a point and a morphism `V ⊗ C ⟶ U` respects the tensor
 product with an object on the left. -/
@@ -155,9 +168,15 @@ theorem tensorPoint_comp_map_leftUnitor (c : 𝟙_ E ⟶ F.obj C) :
     F.tensorPoint (𝟙_ A) c ≫ F.map (λ_ C).hom = η F ≫ c := by
   have h : μ F (𝟙_ A) C ≫ F.map (λ_ C).hom = η F ▷ F.obj C ≫ (λ_ (F.obj C)).hom := by
     rw [Functor.Monoidal.map_leftUnitor, μ_δ_assoc]
-  have h1 : (ρ_ (𝟙_ E)).inv ≫ (λ_ (𝟙_ E)).hom = 𝟙 _ := by monoidal
-  rw [tensorPoint, Category.assoc, Category.assoc, h, whisker_exchange_assoc,
-    ← rightUnitor_inv_naturality_assoc, leftUnitor_naturality, reassoc_of% h1]
+  calc
+    _ = (ρ_ (F.obj (𝟙_ A))).inv ≫ F.obj (𝟙_ A) ◁ c ≫ η F ▷ F.obj C ≫ (λ_ (F.obj C)).hom := by
+      simp only [tensorPoint, Category.assoc, h]
+    _ = ((ρ_ (F.obj (𝟙_ A))).inv ≫ η F ▷ 𝟙_ E) ≫ 𝟙_ E ◁ c ≫ (λ_ (F.obj C)).hom := by
+      simp only [whisker_exchange_assoc, Category.assoc]
+    _ = η F ≫ ((ρ_ (𝟙_ E)).inv ≫ (λ_ (𝟙_ E)).hom) ≫ c := by
+      rw [← rightUnitor_inv_naturality, leftUnitor_naturality]
+      simp only [Category.assoc]
+    _ = η F ≫ c := by monoidal
 
 end TensorPoint
 
@@ -168,47 +187,60 @@ variable {A : Type u₀} [Category.{v₀} A] [MonoidalCategory A]
   {E : Type u₂} [Category.{v₂} E] [MonoidalCategory E]
   {C : A} {e : C ⟶ 𝟙_ A} {Δ : C ⟶ C ⊗ C}
 
-/-- A morphism `c : 𝟙 ⟶ F(C)` is a central point for the morphisms `e : C ⟶ 𝟙` and
-`Δ : C ⟶ C ⊗ C` if it is compatible with them, and with the braiding of `C` with each object. The
-first two conditions are those of `IsComonHom`, but `e` and `Δ` satisfy no comonoid laws here. -/
-structure IsCentralPoint [BraidedCategory A] (F : A ⥤ E) [F.LaxMonoidal] (e : C ⟶ 𝟙_ A)
-    (Δ : C ⟶ C ⊗ C) (c : 𝟙_ E ⟶ F.obj C) : Prop where
+/-- A morphism `c : 𝟙 ⟶ F(C)` is a group-like point for the morphisms `e : C ⟶ 𝟙` and
+`Δ : C ⟶ C ⊗ C` if it is compatible with them. The conditions are those of `IsComonHom`, but `e` and
+`Δ` satisfy no comonoid laws here. -/
+structure IsGroupLikePoint (F : A ⥤ E) [F.LaxMonoidal] (e : C ⟶ 𝟙_ A) (Δ : C ⟶ C ⊗ C)
+    (c : 𝟙_ E ⟶ F.obj C) : Prop where
   /-- The point is compatible with the morphism `e`. -/
   comp_counit : c ≫ F.map e = ε F
   /-- The point is compatible with the morphism `Δ`. -/
   comp_comul : c ≫ F.map Δ = (λ_ _).inv ≫ (c ⊗ₘ c) ≫ μ F C C
+
+/-- A group-like point `c : 𝟙 ⟶ F(C)` is a central point if the braiding of `C` with each object is
+compatible with it. -/
+structure IsCentralPoint [BraidedCategory A] (F : A ⥤ E) [F.LaxMonoidal] (e : C ⟶ 𝟙_ A)
+    (Δ : C ⟶ C ⊗ C) (c : 𝟙_ E ⟶ F.obj C) : Prop extends F.IsGroupLikePoint e Δ c where
   /-- The braiding exchanges the point with each object. -/
   comp_braiding (Z : A) :
     (λ_ (F.obj Z)).inv ≫ c ▷ F.obj Z ≫ μ F C Z ≫ F.map (β_ C Z).hom = F.tensorPoint Z c
 
-namespace IsCentralPoint
+section GroupLike
 
-variable [BraidedCategory A] {F : A ⥤ E} [F.LaxMonoidal] {c : 𝟙_ E ⟶ F.obj C}
-  (h : F.IsCentralPoint e Δ c) {V U Y : A}
+variable {F : A ⥤ E} [F.LaxMonoidal] {c : 𝟙_ E ⟶ F.obj C} {V U Y : A}
+
+namespace IsGroupLikePoint
+
+variable (h : F.IsGroupLikePoint e Δ c)
 include h
 
-/-- With a central point, the insertion of `C` followed by the counit has no effect. -/
+/-- With a group-like point, the insertion of `C` followed by the counit has no effect. -/
 theorem tensorPoint_map (j : V ⟶ U) :
     F.tensorPoint V c ≫ F.map (V ◁ e ≫ (ρ_ V).hom ≫ j) = F.map j := by
   rw [F.map_comp, F.map_comp, ← Category.assoc, tensorPoint_comp_map_whiskerLeft, h.comp_counit,
     tensorPoint_ε, ← F.map_comp_assoc, Iso.inv_hom_id, F.map_id, Category.id_comp]
 
-/-- With a central point, the composite of two values is the value of the composite that uses the
+/-- With a group-like point, the composite of two values is the value of the composite that uses the
 comultiplication of `C`. -/
 theorem tensorPoint_map_comp (b : V ⊗ C ⟶ U) (b' : U ⊗ C ⟶ Y) :
     F.tensorPoint V c ≫ F.map (V ◁ Δ ≫ (α_ V C C).inv ≫ b ▷ C ≫ b') =
       (F.tensorPoint V c ≫ F.map b) ≫ F.tensorPoint U c ≫ F.map b' := by
-  have h1 : F.tensorPoint V c ≫ F.map (V ◁ Δ) ≫ F.map (α_ V C C).inv =
-      F.tensorPoint V c ≫ F.tensorPoint (V ⊗ C) c := by
-    rw [← Category.assoc, tensorPoint_comp_map_whiskerLeft, h.comp_comul,
-      ← tensorPoint_comp_tensorPoint, Category.assoc, Category.assoc, ← F.map_comp,
-      Iso.hom_inv_id, F.map_id, Category.comp_id]
-  rw [F.map_comp, F.map_comp, F.map_comp, reassoc_of% h1, Category.assoc,
-    ← reassoc_of% (tensorPoint_comp_map_whiskerRight c b)]
+  calc
+    _ = (F.tensorPoint V c ≫ F.map (V ◁ Δ)) ≫ F.map (α_ V C C).inv ≫ F.map (b ▷ C) ≫ F.map b' := by
+      simp only [F.map_comp, Category.assoc]
+    _ = F.tensorPoint V c ≫ (F.tensorPoint (V ⊗ C) c ≫ F.map (b ▷ C)) ≫ F.map b' := by
+      rw [tensorPoint_comp_map_whiskerLeft, h.comp_comul, ← tensorPoint_comp_tensorPoint]
+      simp only [Category.assoc, Iso.hom_inv_id_map_assoc]
+    _ = _ := by
+      rw [tensorPoint_comp_map_whiskerRight]
+      simp only [Category.assoc]
+
+end IsGroupLikePoint
 
 /-- With a central point, the value of a morphism `V ⊗ C ⟶ U` respects the tensor product with an
 object on the right. -/
-theorem tensorPoint_map_whiskerRight (b : V ⊗ C ⟶ U) (Z : A) :
+theorem IsCentralPoint.tensorPoint_map_whiskerRight [BraidedCategory A]
+    (h : F.IsCentralPoint e Δ c) (b : V ⊗ C ⟶ U) (Z : A) :
     μ F V Z ≫ F.tensorPoint (V ⊗ Z) c ≫
         F.map ((α_ V Z C).hom ≫ V ◁ (β_ C Z).inv ≫ (α_ V C Z).inv ≫ b ▷ Z) =
       (F.tensorPoint V c ≫ F.map b) ▷ F.obj Z ≫ μ F U Z := by
@@ -220,7 +252,7 @@ theorem tensorPoint_map_whiskerRight (b : V ⊗ C ⟶ U) (Z : A) :
   rw [← reassoc_of% (Functor.tensorPoint_whiskerRight (U := V) c _ (h.comp_braiding Z)), hb,
     comp_whiskerRight, Category.assoc, μ_natural_left]
 
-end IsCentralPoint
+end GroupLike
 
 /-- The point `d : 𝟙 ⟶ K(C)` represents the morphisms between the values of `K`: each morphism
 `K(V) ⟶ K(U)` comes from exactly one morphism `V ⊗ C ⟶ U`. -/
@@ -305,7 +337,7 @@ theorem extendLinearMap_apply (a : K.obj V ⟶ K.obj U) :
 
 end Linear
 
-variable [BraidedCategory A] (hd : K.IsCentralPoint e Δ d) (hc : F.IsCentralPoint e Δ c)
+variable (hd : K.IsGroupLikePoint e Δ d) (hc : F.IsGroupLikePoint e Δ c)
 include hd hc
 
 /-- The extension agrees with `F` on the values of `K`. -/
@@ -333,6 +365,18 @@ variable {K : A ⥤ D} [K.Monoidal] {d : 𝟙_ D ⟶ K.obj C} (hr : K.IsRepresen
 /-- The extension sends the point `d` to the point `c`. -/
 theorem extend_point [F.Monoidal] : hr.extend F c (η K ≫ d) = η F ≫ c := by
   rw [← tensorPoint_comp_map_leftUnitor, extend_tensorPoint_map, tensorPoint_comp_map_leftUnitor]
+
+include hr in
+/-- A representing point represents the functor `U ↦ (𝟙 ⟶ K(U))`: each morphism `𝟙 ⟶ K(U)` comes
+from exactly one morphism `C ⟶ U`. -/
+theorem bijective_comp_map (U : A) : Function.Bijective fun f : C ⟶ U ↦ d ≫ K.map f := by
+  have h (f : C ⟶ U) :
+      K.tensorPoint (𝟙_ A) d ≫ K.map ((λ_ C).hom ≫ f) = η K ≫ d ≫ K.map f := by
+    rw [K.map_comp, ← Category.assoc, tensorPoint_comp_map_leftUnitor, Category.assoc]
+  refine ⟨fun f f' hf ↦ ?_, fun a ↦ ⟨(λ_ C).inv ≫ hr.lift (η K ≫ a), ?_⟩⟩
+  · rw [← cancel_epi (λ_ C).hom, ← hr.lift_eq (h f), ← hr.lift_eq (h f')]
+    exact congrArg (fun a ↦ hr.lift (η K ≫ a)) hf
+  · rw [← cancel_epi (η K), ← h, Iso.hom_inv_id_assoc, hr.tensorPoint_map_lift]
 
 /-- The extension respects the tensor product with an object on the left. -/
 theorem extend_whiskerLeft [F.LaxMonoidal] (Z : A) (a : K.obj V ⟶ K.obj U) :
@@ -374,8 +418,8 @@ end IsRepresentingPoint
 end Extension
 
 attribute [reassoc] tensorPoint_comp_map_whiskerLeft tensorPoint_comp_map_whiskerRight
-  tensorPoint_comp_map_leftUnitor whiskerLeft_tensorPoint IsCentralPoint.comp_counit
-  IsCentralPoint.comp_comul IsCentralPoint.comp_braiding IsRepresentingPoint.extend_comp
+  tensorPoint_comp_map_leftUnitor whiskerLeft_tensorPoint IsGroupLikePoint.comp_counit
+  IsGroupLikePoint.comp_comul IsCentralPoint.comp_braiding IsRepresentingPoint.extend_comp
 
 attribute [simp] tensorPoint_ε IsRepresentingPoint.extend_tensorPoint_map
   IsRepresentingPoint.extendLinearMap_apply

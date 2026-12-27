@@ -143,12 +143,18 @@ theorem isCentralPoint_unitMap :
     rw [Functor.LaxMonoidal.comp_ε, Category.assoc, ← Functor.map_comp, Functor.Monoidal.ε_η,
       CategoryTheory.Functor.map_id, Category.comp_id]
   comp_comul := by
-    have h1 := L.unitMap_naturality (regularRepComul R Q) (regularRepSingle R Q 1)
-    rw [regularRepComul_apply_one, L.unitMap_tmul] at h1
-    rw [inflatedRegularRepComul_def, Functor.map_comp, ← Category.assoc]
-    refine (congrArg (· ≫ _) h1.symm).trans ?_
-    rw [Functor.LaxMonoidal.comp_μ, Category.assoc, Category.assoc, Category.assoc,
-      ← Functor.map_comp, Functor.Monoidal.μ_δ, CategoryTheory.Functor.map_id, Category.comp_id]
+    let x := L.unitMap Unit (regularRep R Q) (regularRepSingle R Q 1)
+    calc
+      _ = (x ≫ (T.underlying Unit).map
+          ((repInflateProjective R p Unit).map (regularRepComul R Q))) ≫
+          (T.underlying Unit).map (δ (repInflateProjective R p Unit) _ _) := by
+        simp only [inflatedRegularRepComul_def, Functor.map_comp, Category.assoc, x]
+      _ = ((λ_ _).inv ≫ (x ⊗ₘ x) ≫ μ (repInflateProjective R p Unit ⋙ T.underlying Unit) _ _) ≫
+          (T.underlying Unit).map (δ (repInflateProjective R p Unit) _ _) := by
+        rw [← L.unitMap_naturality, regularRepComul_apply_one, L.unitMap_tmul]
+      _ = _ := by
+        simp only [Functor.LaxMonoidal.comp_μ, Category.assoc, ← Functor.map_comp,
+          Functor.Monoidal.μ_δ, CategoryTheory.Functor.map_id, Category.comp_id, x]
   comp_braiding Z :=
     (L.unitMap_braiding (regularRep R Q) (regularRepSingle R Q 1) Z).trans
       (Functor.tensorPoint_def _ _ _).symm
@@ -172,23 +178,26 @@ theorem extension_apply (a : (repRestrictProjective n).obj V ⟶ (repRestrictPro
 theorem extension_map (j : V ⟶ U) :
     L.extension h hp V U ((repRestrictProjective n).map j) = (T.underlying Unit).map j :=
   (L.extension_apply h hp _).trans
-    ((h.isRepresentingPoint_regularRepPoint hp).extend_map (isCentralPoint_regularRepPoint _)
-      L.isCentralPoint_unitMap j)
+    ((h.isRepresentingPoint_regularRepPoint hp).extend_map
+      (isCentralPoint_regularRepPoint _).toIsGroupLikePoint
+        L.isCentralPoint_unitMap.toIsGroupLikePoint j)
 
 /-- The extension respects the identity morphisms. -/
 -- Not a `simp` lemma: `simp` first unfolds the object `(T.underlying Unit).obj V` in its type.
 theorem extension_id (V : PowerRep R H Unit) : L.extension h hp V V (𝟙 _) = 𝟙 _ :=
   (L.extension_apply h hp _).trans
-    ((h.isRepresentingPoint_regularRepPoint hp).extend_id (isCentralPoint_regularRepPoint _)
-      L.isCentralPoint_unitMap V)
+    ((h.isRepresentingPoint_regularRepPoint hp).extend_id
+      (isCentralPoint_regularRepPoint _).toIsGroupLikePoint
+        L.isCentralPoint_unitMap.toIsGroupLikePoint V)
 
 /-- The extension respects composition. -/
 theorem extension_comp (a : (repRestrictProjective n).obj V ⟶ (repRestrictProjective n).obj U)
     (a' : (repRestrictProjective n).obj U ⟶ (repRestrictProjective n).obj Y) :
     L.extension h hp V Y (a ≫ a') = L.extension h hp V U a ≫ L.extension h hp U Y a' := by
   simp only [extension_apply]
-  exact (h.isRepresentingPoint_regularRepPoint hp).extend_comp (isCentralPoint_regularRepPoint _)
-    L.isCentralPoint_unitMap a a'
+  exact (h.isRepresentingPoint_regularRepPoint hp).extend_comp
+    (isCentralPoint_regularRepPoint _).toIsGroupLikePoint
+      L.isCentralPoint_unitMap.toIsGroupLikePoint a a'
 
 /-- The extension respects the tensor product with a representation on the left. -/
 theorem extension_whiskerLeft (Z : PowerRep R H Unit)
@@ -215,9 +224,9 @@ variable {I : Type} [Finite I]
 /-- The creation map `1 ⟶ T_I V` of an `N`-equivariant map `α : 1 ⟶ V`, linear in `α`. -/
 noncomputable def creation (V : PowerRep R H I) :
     (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) →ₗ[R] (𝟙_ E ⟶ (T.underlying I).obj V) :=
-  Linear.rightComp R _ ((T.underlyingPullbackIso fun _ : I ↦ ()).hom.app V) ∘ₗ
+  Linear.rightComp R _ (T.diagonalIso V).hom ∘ₗ
     Linear.leftComp R _ (ε (T.underlying Unit)) ∘ₗ
-      L.extension h hp (𝟙_ _) ((repPullbackProjective R H (fun _ : I ↦ ())).obj V) ∘ₗ
+      L.extension h hp (𝟙_ _) ((PowerRep.diagonal R H I).obj V) ∘ₗ
         Linear.leftComp R _ (η (repRestrictProjective n))
 
 /-- The creation map is the value of the extension at `α`, between the unit map and the comparison
@@ -225,24 +234,24 @@ with the functor for `I`. -/
 theorem creation_apply (V : PowerRep R H I)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) :
     L.creation h hp V α = (ε (T.underlying Unit) ≫
-      L.extension h hp (𝟙_ _) ((repPullbackProjective R H (fun _ : I ↦ ())).obj V)
-        (η (repRestrictProjective n) ≫ α)) ≫ (T.underlyingPullbackIso fun _ : I ↦ ()).hom.app V :=
+      L.extension h hp (𝟙_ _) ((PowerRep.diagonal R H I).obj V)
+        (η (repRestrictProjective n) ≫ α)) ≫ (T.diagonalIso V).hom :=
   (rfl)
 
 /-- The annihilation map `T_I V ⟶ 1` of an `N`-equivariant map `β : V ⟶ 1`, linear in `β`. -/
 noncomputable def annihilation (V : PowerRep R H I) :
     ((repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) →ₗ[R] ((T.underlying I).obj V ⟶ 𝟙_ E) :=
-  Linear.leftComp R _ ((T.underlyingPullbackIso fun _ : I ↦ ()).inv.app V) ∘ₗ
+  Linear.leftComp R _ (T.diagonalIso V).inv ∘ₗ
     Linear.rightComp R _ (η (T.underlying Unit)) ∘ₗ
-      L.extension h hp ((repPullbackProjective R H (fun _ : I ↦ ())).obj V) (𝟙_ _) ∘ₗ
+      L.extension h hp ((PowerRep.diagonal R H I).obj V) (𝟙_ _) ∘ₗ
         Linear.rightComp R _ (ε (repRestrictProjective n))
 
 /-- The annihilation map is the value of the extension at `β`, between the comparison with the
 functor for `I` and the counit map. -/
 theorem annihilation_apply (V : PowerRep R H I)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
-    L.annihilation h hp V β = (T.underlyingPullbackIso fun _ : I ↦ ()).inv.app V ≫
-      L.extension h hp ((repPullbackProjective R H (fun _ : I ↦ ())).obj V) (𝟙_ _)
+    L.annihilation h hp V β = (T.diagonalIso V).inv ≫
+      L.extension h hp ((PowerRep.diagonal R H I).obj V) (𝟙_ _)
         (β ≫ ε (repRestrictProjective n)) ≫ η (T.underlying Unit) :=
   (rfl)
 
@@ -251,27 +260,31 @@ theorem creation_comp_map {V V' : PowerRep R H I} (g : V ⟶ V')
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) :
     L.creation h hp V α ≫ (T.underlying I).map g =
       L.creation h hp V' (α ≫ (repDiagonalRestrictProjective n I).map g) := by
-  have h1 := (T.underlyingPullbackIso fun _ : I ↦ ()).hom.naturality g
   have h2 := L.extension_comp h hp (η (repRestrictProjective n) ≫ α)
-    ((repRestrictProjective n).map ((repPullbackProjective R H (fun _ : I ↦ ())).map g))
+    ((repRestrictProjective n).map ((PowerRep.diagonal R H I).map g))
   rw [extension_map, Category.assoc] at h2
-  rw [creation_apply, creation_apply, Category.assoc, ← h1]
-  refine Eq.trans ?_ (congrArg (fun z ↦ (_ ≫ z) ≫ _) h2.symm)
-  simp only [Category.assoc, Functor.comp_map]
+  rw [creation_apply, creation_apply]
+  refine ((Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (T.diagonalIso_hom_naturality g).symm)).trans ?_
+  refine (Category.assoc _ _ _).symm.trans (congrArg (· ≫ (T.diagonalIso V').hom) ?_)
+  exact (Category.assoc _ _ _).trans (congrArg (ε (T.underlying Unit) ≫ ·) h2.symm)
 
 /-- The annihilation map is natural in the representation. -/
 theorem map_comp_annihilation {V V' : PowerRep R H I} (g : V ⟶ V')
     (β : (repDiagonalRestrictProjective n I).obj V' ⟶ 𝟙_ _) :
     (T.underlying I).map g ≫ L.annihilation h hp V' β =
       L.annihilation h hp V ((repDiagonalRestrictProjective n I).map g ≫ β) := by
-  have h1 := (T.underlyingPullbackIso fun _ : I ↦ ()).inv.naturality g
+  have h1 := (Iso.inv_comp_eq (T.diagonalIso V)).mpr (((Iso.eq_comp_inv (T.diagonalIso V')).mpr
+    (T.diagonalIso_hom_naturality g)).trans (Category.assoc _ _ _))
   have h2 := L.extension_comp h hp
-    ((repRestrictProjective n).map ((repPullbackProjective R H (fun _ : I ↦ ())).map g))
+    ((repRestrictProjective n).map ((PowerRep.diagonal R H I).map g))
     (β ≫ ε (repRestrictProjective n))
   rw [extension_map, ← Category.assoc] at h2
-  rw [annihilation_apply, annihilation_apply, ← Category.assoc, h1, Category.assoc]
-  refine Eq.trans ?_ (congrArg (fun z ↦ _ ≫ z ≫ _) h2.symm)
-  simp only [Category.assoc, Functor.comp_map]
+  rw [annihilation_apply, annihilation_apply]
+  refine ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ L.extension h hp _ _
+    (β ≫ ε (repRestrictProjective n)) ≫ η (T.underlying Unit)) h1.symm)).trans ?_
+  refine (Category.assoc _ _ _).trans (congrArg ((T.diagonalIso V).inv ≫ ·) ?_)
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ η (T.underlying Unit)) h2.symm)
 
 /-- The creation map of `α`, followed by the annihilation map of `β`, is the value of the extension
 at `α ≫ β`. -/
@@ -285,8 +298,12 @@ theorem creation_comp_annihilation (V : PowerRep R H I)
   have h2 := L.extension_comp h hp (η (repRestrictProjective n) ≫ α)
     (β ≫ ε (repRestrictProjective n))
   rw [creation_apply, annihilation_apply]
-  simp only [Category.assoc, Iso.hom_inv_id_app_assoc] at h2 ⊢
-  rw [h2, Category.assoc]
+  simp only [Category.assoc] at h2
+  refine (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (Iso.hom_inv_id_assoc (T.diagonalIso V) _)).trans ?_)
+  refine (Category.assoc _ _ _).trans (congrArg (ε (T.underlying Unit) ≫ ·) ?_)
+  rw [Category.assoc α β]
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ η (T.underlying Unit)) h2.symm)
 
 /-- The excursion operator of the representation `V` of `G^I` at the tuple `γ`: the creation map of
 `α`, the action of `γ` on `T_I V`, and the annihilation map of `β`. It is linear in `α` and in
@@ -412,7 +429,7 @@ theorem creation_eq_unitMap (M : PowerRep R (.of R (coordinateRing R Q)) I)
         (η (repRestrictProjective n) ≫ α') ≫ (T.underlying Unit).map e.hom :=
     (congrArg (L.extension h hp (𝟙_ _) _) h1).trans
       ((L.extension_comp h hp _ _).trans (congrArg (_ ≫ ·) (L.extension_map h hp e.hom)))
-  rw [creation_apply, underlyingPullbackIso_hom_app]
+  rw [creation_apply, diagonalIso_hom]
   refine (congrArg (fun z ↦ (ε (T.underlying Unit) ≫ z) ≫ _) h3).trans ?_
   refine Eq.trans ?_ (L.unitMap_pullback (fun _ : I ↦ ()) M _)
   refine Eq.trans ?_ (congrArg (· ≫ _) ((L.ε_comp_extension_eq_unitMap h hp
@@ -430,7 +447,9 @@ theorem excursion_repInflateProjective (M : PowerRep R (.of R (coordinateRing R 
           ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R R)
             fun _ : I ↦ .of R (coordinateRing R Q)).symm fun i ↦ q (γ i))
               (α.hom.hom.toLinearMap (1 : R))) : R) • 1 := by
-  obtain ⟨α', hα'⟩ := exists_apply_one_eq (apply_eq_eval_one hp) M
+  obtain ⟨α', hα'⟩ := exists_apply_one_eq (n := n) (p := p)
+    (fun x ↦ (apply_eq_eval_one hp x).trans
+      (congrArg (algebraMap R N) (DFunLike.congr_fun (eval_one_eq_counitAlgHom R Q) x))) M
     (Comodule.basePointsRepresentation (H := tensorPower R (.of R (coordinateRing R Q)) I) M.obj
       ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R R)
         fun _ : I ↦ .of R (coordinateRing R Q)).symm fun i ↦ q (γ i))
@@ -490,7 +509,7 @@ theorem isExtension_iff {S : ∀ V U : PowerRep R H Unit,
       (hS.unitMap M α).trans (congrArg (L.unitMap Unit M) hα)
     rw [← h1 (regularRep R Q) (regularRepSingle R Q 1) (regularRepPoint (apply_eq_eval_one hp))
       ((regularRepPoint_apply_one (apply_eq_eval_one hp)).trans
-        ((inflatedRegularRepSingle_def p 1).trans (regularRepSingle_def R Q 1).symm)),
+        (regularRepSingle_def R Q 1).symm),
       Functor.Monoidal.η_ε_assoc]
   · obtain rfl : S = fun V U a ↦ L.extension h hp V U a :=
       funext fun V ↦ funext fun U ↦ funext (hS V U)
