@@ -12,12 +12,12 @@ import TauCeti.LinearAlgebra.LinearMap.FlagCompatible
 /-!
 # Representations stabilizing a flag of graded subspaces
 
-Let `V` be a family of vector spaces indexed by the vertices of a quiver `Q`, and `E_V` its
-representation space. A *flag of type* `(c, m)`, for a sequence `c = (c₀, …, c_(n-1))` of vertices
-and multiplicities `m = (m₀, …, m_(n-1))`, is an increasing sequence `0 = W 0 ⊆ ⋯ ⊆ W n = V` of
-graded subspaces whose `l`-th step `W (l + 1) / W l` has dimension `m l` at the vertex `c l` and
-`0` at every other vertex. A point `x ∈ E_V` *stabilizes* the flag when every `W l` is a
-subrepresentation, `x e (W l a) ⊆ W l b` for every arrow `e : a ⟶ b`.
+Let `V` be a family of finite-dimensional vector spaces indexed by the vertices of a quiver `Q`, and
+`E_V` its representation space. A *flag of type* `(c, m)`, for a sequence `c = (c₀, …, c_(n-1))` of
+vertices and multiplicities `m = (m₀, …, m_(n-1))`, is an increasing sequence
+`0 = W 0 ⊆ ⋯ ⊆ W n = V` of graded subspaces whose `l`-th step `W (l + 1) / W l` has dimension `m l`
+at the vertex `c l` and `0` at every other vertex. A point `x ∈ E_V` *stabilizes* the flag when
+every `W l` is a subrepresentation, `x e (W l a) ⊆ W l b` for every arrow `e : a ⟶ b`.
 
 The pairs `(x, W)` with `W` of type `(c, m)` stabilized by `x` form Lusztig's variety
 `\tilde F_(c,m)`, whose projection to `E_V` is the map `π_(c,m)` that defines Lusztig's sheaves.
@@ -180,7 +180,8 @@ variable {n : ℕ}
 /-- `W` is a **flag of type** `(c, m)` in the graded space `V`, for a sequence `c : Fin n → Q` of
 vertices and multiplicities `m : Fin n → ℕ`: an increasing sequence of graded subspaces from
 `W 0 = 0` to `W n = V` whose `l`-th step `W (l + 1) / W l` has dimension `m l` at the vertex `c l`
-and vanishes at every other vertex. -/
+and vanishes at every other vertex. The definition is meant for finite-dimensional `V i`: dimensions
+are taken as `Module.finrank`, which is `0` for a space of infinite dimension. -/
 structure IsFlagOfType (W : ℕ → ∀ i, Submodule k (V i)) (c : Fin n → Q) (m : Fin n → ℕ) :
     Prop where
   /-- The flag is increasing. -/

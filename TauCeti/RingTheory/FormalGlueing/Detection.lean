@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.FormalGlueing.Torsion
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Joint detection in formal glueing
@@ -196,17 +196,11 @@ theorem bijective_of_baseChange_and_localized_of_quotientMap_bijective {R' R₂ 
     · refine (Submodule.baseChange_eq_top_iff_subsingleton _ (LinearMap.range g)).mp ?_
       rw [← LinearMap.range_baseChange]
       exact LinearMap.range_eq_top.mpr (by first | exact h'.2 | exact h₂.2)
-  -- Since `N` is flat, both extensions of the kernel of `g` inject into those of `M`, where
-  -- they are killed by the injective extensions of `g`.
-  rw [LinearMap.baseChange_eq_lTensor] at h' h₂
+  -- Since `N` is flat and the extensions of `g` are injective, those of the kernel vanish.
   refine ⟨?_, hs⟩
   rw [← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-  refine TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective hq
-    (R₂ := R₂) ?_ ?_ <;>
-  · refine subsingleton_of_forall_eq 0 fun y ↦ LinearMap.lTensor_injective_of_exact_of_flat g hs _
-      Subtype.val_injective (LinearMap.exact_subtype_ker_map g) _ ?_
-    refine (show Injective (g.lTensor _) by first | exact h'.1 | exact h₂.1) ?_
-    rw [← LinearMap.lTensor_comp_apply, LinearMap.comp_ker_subtype, LinearMap.lTensor_zero,
-      LinearMap.zero_apply, map_zero, map_zero]
+  exact TauCeti.subsingleton_of_baseChange_and_localized_of_quotientMap_bijective hq (R₂ := R₂)
+    (LinearMap.subsingleton_tensorProduct_ker hs h'.1)
+    (LinearMap.subsingleton_tensorProduct_ker hs h₂.1)
 
 end LinearMap
