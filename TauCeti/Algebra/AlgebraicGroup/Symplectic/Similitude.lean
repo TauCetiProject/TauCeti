@@ -51,6 +51,8 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
 * `TauCeti.SymplecticSimilitude.pointsSubgroup` and
   `TauCeti.SymplecticSimilitude.pointsMulEquiv`: the group of points, natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquiv_mapValue`).
+* `TauCeti.SymplecticSimilitude.mk_diagonal_mem_pointsSubgroup_iff`: `(diag(x), c)` is a point
+  exactly when the two entries of each hyperbolic pair multiply to `c`.
 * `TauCeti.SymplecticSimilitude.multiplierPoints` and
   `TauCeti.SymplecticSimilitude.mem_ker_multiplierPoints_iff`: the multiplier on points; a point
   is in its kernel exactly when it is a pair `(h, 1)` with `h` symplectic
@@ -129,6 +131,15 @@ theorem mem_pointsSubgroup_iff' (p : GL (Fin (m + m)) A × Aˣ) :
   have := transpose_mul_JFin_mul_eq_smul (M := (p.1 : Matrix _ _ A)ᵀ) p.2
     (by rwa [Matrix.transpose_transpose])
   rwa [Matrix.transpose_transpose] at this
+
+/-- **Diagonal similitudes**: `(diag(x), c)` lies in `GSp₂ₘ(A)` exactly when the entries
+`x_i` and `x_(m+i)` of each hyperbolic pair multiply to `c`. This is the `JFin` counterpart of
+`TauCeti.ConstantFormSimilitude.mk_diagonal_mem_pointsSubgroup_JAntidiag_iff`. -/
+theorem mk_diagonal_mem_pointsSubgroup_iff {x : Fin (m + m) → Aˣ} {c : Aˣ} :
+    (GeneralLinearGroup.diagonal x, c) ∈ pointsSubgroup R m A ↔
+      ∀ i : Fin m, x (Fin.castAdd m i) * x (i.addNat m) = c := by
+  simp only [mem_pointsSubgroup_iff, GeneralLinearGroup.coe_diagonal_apply,
+    diagonal_mul_JFin_mul_transpose_eq_smul_iff, ← Units.val_mul, Units.val_inj]
 
 variable (R m A)
 

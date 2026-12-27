@@ -7,25 +7,33 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
-# Base change of the points with their Galois action
+# Galois points and the extended group
 
-Let `A` be a Hopf algebra over `k`, with affine group `G = Spec A`, let `K` be a `k`-algebra and let
-`τ : L →ₐ[k] M` be a homomorphism into a `K`-algebra `M`. A point of `G` over `L` gives a point of
-`G_K = Spec (K ⊗[k] A)` over `M`. This is the coefficient map of the restriction maps
-`H¹(k, G) → H¹(K, G_K)`.
+Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L` be a commutative
+`k`-algebra. The points `G(L)` are also the `L`-valued points of the extended group `G_L`, whose
+coordinate algebra is `L ⊗[k] H`. This file records this identification for the group
+`TauCeti.GaloisPoints k H L`, which carries the action of `Gal(L/k)`.
+
+For a `k`-algebra map `τ : L → M` into a `K`-algebra `M`, `baseChange` gives the coefficient
+map for restriction in Galois cohomology.
 
 ## Main definitions
 
-* `TauCeti.GaloisPoints.baseChange`: the homomorphism `G(L) → G_K(M)` along `τ`.
+* `TauCeti.GaloisPoints.baseChangeEquiv`: the identification of `G(L)` with the group of `L`-valued
+  points of `G_L`.
+
+* `TauCeti.GaloisPoints.baseChange`: the map `G(L) → G_K(M)` along `τ`.
 
 ## Main results
 
-* `TauCeti.GaloisPoints.baseChange_smul`: the homomorphism is equivariant for automorphisms that `τ`
-  intertwines.
-* `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: the change of `τ` by an automorphism of `L`.
-* `TauCeti.GaloisPoints.map_baseChange`: the homomorphism is natural in `G`.
+* `TauCeti.GaloisPoints.baseChangeEquiv_map`: naturality in the affine group over `k`.
+* `TauCeti.GaloisPoints.baseChangeEquiv_ofRational`: the extension of a rational point.
+* `TauCeti.GaloisPoints.baseChange_smul`: equivariance for automorphisms intertwined by `τ`.
+* `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: change of `τ` by an automorphism of `L`.
+* `TauCeti.GaloisPoints.map_baseChange`: naturality in the group.
 -/
 
 public section
@@ -33,6 +41,64 @@ public section
 open TensorProduct WithConv
 
 namespace TauCeti.GaloisPoints
+
+section Identification
+
+variable {k L H H' : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
+  [Semiring H] [HopfAlgebra k H] [Semiring H'] [HopfAlgebra k H']
+
+variable (k L H) in
+/-- The identification of `G(L)` with the group of `L`-valued points of the extended group `G_L`,
+whose coordinate algebra is `L ⊗[k] O(G)`. -/
+noncomputable def baseChangeEquiv : GaloisPoints k H L ≃* WithConv (L ⊗[k] H →ₐ[L] L) :=
+  (equiv k H L).symm.trans AlgHom.baseChangePointsMulEquiv
+
+/-- The extension to `G_L` of a point of `G` is its base change as a homomorphism of algebras. -/
+theorem baseChangeEquiv_apply (g : GaloisPoints k H L) :
+    baseChangeEquiv k L H g = AlgHom.baseChangePointsMulEquiv ((equiv k H L).symm g) :=
+  (rfl)
+
+/-- The point of `G` corresponding to a point of `G_L` is its restriction to `O(G)`. -/
+theorem baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) :
+    (baseChangeEquiv k L H).symm x = equiv k H L (AlgHom.baseChangePointsMulEquiv.symm x) :=
+  (rfl)
+
+/-- The value on a pure tensor of the extension to `G_L` of a point of `G`. -/
+@[simp]
+theorem baseChangeEquiv_apply_tmul (g : GaloisPoints k H L) (s : L) (a : H) :
+    (baseChangeEquiv k L H g).ofConv (s ⊗ₜ a) = s * ((equiv k H L).symm g).ofConv a := by
+  rw [baseChangeEquiv_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    AlgHom.liftEquiv_tmul, smul_eq_mul]
+
+/-- The values of the point of `G` corresponding to a point of `G_L`. -/
+@[simp]
+theorem equiv_symm_baseChangeEquiv_symm_apply (x : WithConv (L ⊗[k] H →ₐ[L] L)) (a : H) :
+    ((equiv k H L).symm ((baseChangeEquiv k L H).symm x)).ofConv a = x.ofConv (1 ⊗ₜ a) := by
+  obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective x
+  rw [MulEquiv.symm_apply_apply, baseChangeEquiv_apply_tmul, one_mul]
+
+/-- **Naturality in the group**: for a homomorphism `f : G → G'` over `k`, the extension to `G'_L`
+of `f(g)` is the image under `f` of the extension of `g` to `G_L`. -/
+@[simp]
+theorem baseChangeEquiv_map (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) :
+    baseChangeEquiv k L H' (map L φ g) =
+      BialgHom.mapDomain (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)
+        (baseChangeEquiv k L H g) := by
+  obtain ⟨g, rfl⟩ := (equiv k H L).surjective g
+  rw [map_equiv, baseChangeEquiv_apply, baseChangeEquiv_apply, MulEquiv.symm_apply_apply,
+    MulEquiv.symm_apply_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
+
+/-- The extension to `G_L` of a rational point is its base change. -/
+@[simp]
+theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
+    baseChangeEquiv k L H (ofRational k H L g) = AlgHom.pointsBaseChange L g := by
+  rw [baseChangeEquiv_apply, ofRational_apply, MulEquiv.symm_apply_apply,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
+
+end Identification
+
+section Extension
 
 variable {k : Type*} (K : Type*) (A : Type*) {L M : Type*} [CommSemiring k] [CommSemiring K]
   [Algebra k K] [Semiring A] [_root_.HopfAlgebra k A] [CommSemiring L] [Algebra k L]
@@ -63,7 +129,7 @@ theorem ext_one_tmul {x y : GaloisPoints K (K ⊗[k] A) M}
     (h : ∀ a : A, ((equiv K (K ⊗[k] A) M).symm x).ofConv (1 ⊗ₜ a) =
       ((equiv K (K ⊗[k] A) M).symm y).ofConv (1 ⊗ₜ a)) : x = y :=
   (equiv K (K ⊗[k] A) M).symm.injective <| WithConv.ext <|
-    Algebra.TensorProduct.ext (Subsingleton.elim _ _) (AlgHom.ext h)
+    Algebra.TensorProduct.ext_ring (AlgHom.ext h)
 
 /-- The base change along `τ` is equivariant for automorphisms `σ` of `L` and `g` of `M` that `τ`
 intertwines. -/
@@ -83,5 +149,7 @@ theorem map_baseChange {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A
     map M (Bialgebra.TensorProduct.map (BialgHom.id K K) φ) (baseChange K B τ x) =
       baseChange K A τ (map L φ x) :=
   ext_one_tmul K fun a ↦ by simp
+
+end Extension
 
 end TauCeti.GaloisPoints
