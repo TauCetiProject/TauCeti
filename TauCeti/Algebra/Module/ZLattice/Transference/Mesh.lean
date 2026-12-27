@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.LinearAlgebra.Matrix.Dual
-import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.ZLattice.RationalSubspace
 import TauCeti.Algebra.Module.ZLattice.Transference.Euclidean
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
@@ -104,26 +102,6 @@ private theorem exists_forall_abs_le_forall_lt_abs_sub {S T : Submodule ℂ (I �
   refine ⟨m, Eq.trans ?_ hm⟩
   simp [PiLp.inner_apply, meshMap_apply, mul_comm]
 
-/-- **Integral forms on integer points.** A real form `g` that takes integer values on the integer
-points of a complex subspace `T` of `ℂ^I` agrees there with an integral form on `ℤ^I`, since these
-points form a saturated subgroup of `ℤ^I`. -/
-private theorem exists_int_forall_sum_mul_eq {T : Submodule ℂ (I → ℂ)} {g : I → ℝ}
-    (hg : ∀ d : I → ℤ, (fun i ↦ (d i : ℂ)) ∈ T → ∃ m : ℤ, ∑ i, g i * d i = m) :
-    ∃ f : I → ℤ, ∀ d : I → ℤ, (fun i ↦ (d i : ℂ)) ∈ T →
-      ∑ i, (f i : ℝ) * d i = ∑ i, g i * d i := by
-  classical
-  -- The form `d ↦ g ⬝ d` on `ℤ^I` is integral on the integer points of `T`, whose quotient is
-  -- torsion-free, hence free and projective; so it agrees there with an integral form.
-  obtain ⟨ψ, hψ⟩ := Submodule.exists_forall_apply_eq_of_projective_quotient
-    (W := T.intPoints) (j := Algebra.linearMap ℤ ℝ) (FaithfulSMul.algebraMap_injective ℤ ℝ)
-    (g := (dotProductEquiv ℝ I g).restrictScalars ℤ ∘ₗ LinearMap.compLeft (Algebra.linearMap ℤ ℝ) I)
-    fun d hd ↦ by
-      obtain ⟨m, hm⟩ := hg d (mem_intPoints.1 hd)
-      exact ⟨m, by simpa [dotProduct] using hm.symm⟩
-  obtain ⟨f, rfl⟩ := (dotProductEquiv ℤ I).surjective ψ
-  refine ⟨f, fun d hd ↦ ?_⟩
-  simpa [dotProduct] using hψ d (mem_intPoints.2 hd)
-
 /-- **Mesh separation.** Let `S ≤ T` be complex subspaces of `ℂ^I`, `Y ∈ ℝ^I`, `D` and `Q`
 natural numbers with `Q > 0`, and `H > 0` and `B` reals with `|I| H B < D`. Suppose that no
 integer point `z` of `S` and integer point `d` of `T` have `|Y i - z i / D - Q d i| ≤ |I|² / H` for
@@ -145,13 +123,15 @@ theorem exists_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub
             ∑ i, f i • x i = 0 := by
   obtain ⟨y, hyH, hyY, hyΓ⟩ := exists_forall_abs_le_forall_lt_abs_sub hH hfar
   -- The form `g = Q y` takes integer values on the integer points of `T`, as `Q d` is in the mesh.
-  obtain ⟨f, hfg⟩ := exists_int_forall_sum_mul_eq (T := T) (g := fun i ↦ Q * y i) fun d hd ↦ by
-    obtain ⟨m, hm⟩ := hyΓ 0 d (by simp only [Pi.zero_apply, Int.cast_zero]; exact S.zero_mem) hd
-    exact ⟨m, by simpa [Finset.mul_sum, mul_left_comm, mul_assoc] using hm⟩
+  obtain ⟨f, hfg⟩ := exists_int_forall_sum_mul_eq_of_mem_intPoints (V := T)
+    (g := fun i ↦ (Q * y i : ℝ)) fun d hd ↦ by
+      obtain ⟨m, hm⟩ := hyΓ 0 d (by simp only [Pi.zero_apply, Int.cast_zero]; exact S.zero_mem)
+        (mem_intPoints.1 hd)
+      exact ⟨m, by simpa [Finset.mul_sum, mul_left_comm, mul_assoc] using hm⟩
   have hgH (i : I) : |(Q : ℝ) * y i| ≤ Q * H := by
     rw [abs_mul, Nat.abs_cast]
     exact mul_le_mul_of_nonneg_left (hyH i) (Nat.cast_nonneg Q)
-  refine ⟨fun i ↦ Q * y i, hgH, ?_, f, hfg, fun F _ _ x hx ↦ ?_⟩
+  refine ⟨fun i ↦ Q * y i, hgH, ?_, f, fun d hd ↦ hfg d (mem_intPoints.2 hd), fun F _ _ x hx ↦ ?_⟩
   · -- `g ⬝ Y = Q (y ⬝ Y)`, and `y ⬝ Y` is more than `1 / 8` away from `0`.
     have h0 := hyY 0
     simp_rw [mul_assoc, ← Finset.mul_sum]
@@ -164,7 +144,7 @@ theorem exists_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub
   have hD : (0 : ℝ) < D := hHB.trans_le' (by positivity)
   have hfS (c : I → ℤ) (hc : (fun i ↦ (c i : ℂ)) ∈ S) :
       ∑ i, (f i : ℝ) * c i = ∑ i, Q * y i * c i :=
-    hfg c (hST hc)
+    hfg c (mem_intPoints.2 (hST hc))
   -- The algebraic step with `N = Q D`, since `|g ⬝ σ (x)| ≤ |I| Q H B < Q D`.
   refine NumberField.sum_smul_eq_zero_of_forall_dvd_of_forall_norm_lt (V := S) (N := Q * D)
     (g := fun i ↦ ((Q * y i : ℝ) : ℂ)) (fun c hc ↦ ?_) (fun c hc ↦ ?_) (fun σ ↦ (hx σ).1) fun σ ↦ ?_
