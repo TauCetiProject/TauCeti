@@ -37,7 +37,7 @@ theorem AlgebraicGeometry.Scheme.Hom.existsUnique_lift_of_dense_preimage_isoLocu
   let U := f ⁻¹ᵁ q.isoLocus
   have := Opens.isDominant_ι hd
   have hr : Set.range (U.ι ≫ f) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
-  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isIntegralHom
+  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isOpenImmersion
     (by simpa only [Scheme.Opens.range_ι, U] using hX) f q
     (q.liftOfRangeSubsetIsoLocus _ hr) (q.liftOfRangeSubsetIsoLocus_comp _ hr)
   exact ⟨a, ha.1, fun b hb ↦ hu b ⟨hb,

@@ -47,7 +47,7 @@ dominant open immersion, `T` is normal at the points outside `W`, and `T` is int
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 A lift through an integral morphism extends uniquely along any quasi-compact, quasi-separated
 morphism with trivial relative normalization (`Hom.existsUnique_extension_of_isIso_fromNormalization`).
-The open-immersion case is `Hom.existsUnique_extension_of_isIntegralHom`.
+The open-immersion case is `Hom.existsUnique_extension_of_isOpenImmersion`.
 
 ## References
 
@@ -237,7 +237,7 @@ theorem Hom.existsUnique_extension_of_isIso_fromNormalization {U X Y S : Scheme.
 /-- Let `j : U ⟶ X` be a dominant quasi-compact open immersion with integrally closed
 local domains outside its image. A lift of `j ≫ f` through an integral morphism `q` extends
 uniquely to a lift of `f`. -/
-theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
+theorem Hom.existsUnique_extension_of_isOpenImmersion {U X Y S : Scheme.{u}}
     (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
     (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
       IsIntegrallyClosed (X.presheaf.stalk x))
