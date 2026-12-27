@@ -59,13 +59,13 @@ theorem barycenter_def (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
 /-- The barycentre as a sum over the finitely many rays. -/
 theorem barycenter_eq_sum (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
     [Fintype (ToricRay σ)] : barycenter hi hσ = ∑ ρ, primitiveGenerator hi hσ ρ :=
-  finsum_eq_sum_of_fintype _
+  (barycenter_def hi hσ).trans (finsum_eq_sum_of_fintype _)
 
 /-- The barycentre of the zero cone, which has no rays, is zero. -/
 @[simp]
 theorem barycenter_bot (hi : IsIntegralLattice i) (hσ : IsToricCone i (⊥ : PointedCone ℝ V)) :
     barycenter hi hσ = 0 :=
-  finsum_of_isEmpty _
+  (barycenter_def hi hσ).trans (finsum_of_isEmpty _)
 
 /-- The barycentre of a face `τ` of a toric cone `σ` is the sum of the primitive generators of
 the rays of `σ` contained in `τ`. -/

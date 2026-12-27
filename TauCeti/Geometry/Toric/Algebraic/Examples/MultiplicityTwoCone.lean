@@ -95,9 +95,10 @@ noncomputable def multiplicityTwoConeRayEquiv : Fin 2 ≃ ToricRay multiplicityT
 @[simp]
 theorem multiplicityTwoConeGenerator_mem_multiplicityTwoConeRayEquiv (k : Fin 2) :
     (Int.castAddHom ℝ).compLeft (Fin 2) (multiplicityTwoConeGenerator k) ∈
-      multiplicityTwoConeRayEquiv k :=
-  (apply_mem_iff_toricRayEquivOfLinearIndependent _ linearIndependent_multiplicityTwoConeGenerator
-    multiplicityTwoCone_def _ k).2 (Equiv.apply_symm_apply _ k).symm
+      multiplicityTwoConeRayEquiv k := by
+  rw [apply_mem_iff_toricRayEquivOfLinearIndependent _
+    linearIndependent_multiplicityTwoConeGenerator multiplicityTwoCone_def,
+    multiplicityTwoConeRayEquiv, Equiv.apply_symm_apply]
 
 /-- The generators `(1, 0)` and `(1, 2)` are the primitive ray generators of the cone they span. -/
 @[simp]

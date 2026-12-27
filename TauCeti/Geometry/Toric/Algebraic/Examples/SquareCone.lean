@@ -116,7 +116,7 @@ private theorem squareCone_inf_ker (k : Fin 4) :
   · rintro ⟨⟨l, rfl⟩, -, hl⟩
     rw [(squareConeRayFunctional_eq_zero_iff k l).1 hl]
   · rintro rfl
-    exact ⟨⟨k, rfl⟩, PointedCone.subset_hull ⟨k, rfl⟩,
+    exact ⟨⟨k, rfl⟩, by rw [squareCone_def]; exact PointedCone.subset_hull ⟨k, rfl⟩,
       (squareConeRayFunctional_eq_zero_iff k k).2 rfl⟩
 
 /-- The ray of the cone over the square through the `k`-th generator. -/
@@ -136,9 +136,11 @@ private theorem bijective_squareConeRay : Function.Bijective squareConeRay := by
     -- functional vanishes.
     have hl : squareConeVertex l ∈ (squareConeRay k).toPointedCone := by
       rw [hkl, toPointedCone_squareConeRay]
-      exact PointedCone.subset_hull rfl
-    rw [toPointedCone_squareConeRay, ← squareCone_inf_ker k] at hl
-    exact ((squareConeRayFunctional_eq_zero_iff k l).1 hl.2).symm
+      exact PointedCone.subset_hull (Set.mem_singleton _)
+    rw [toPointedCone_squareConeRay, ← squareCone_inf_ker k, Submodule.mem_inf,
+      PointedCone.mem_ofSubmodule_iff, LinearMap.mem_ker,
+      squareConeRayFunctional_eq_zero_iff] at hl
+    exact hl.2.symm
   · -- A ray is spanned by the generators it contains, so it contains one of them.
     have hρ := ρ.val.isFaceOf.eq_hull_inter_of_eq_hull squareCone_def
     obtain ⟨_, ⟨k, rfl⟩, hk⟩ : (Set.range squareConeVertex ∩ ρ.toPointedCone).Nonempty := by
