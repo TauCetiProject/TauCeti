@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
 public import TauCeti.RepresentationTheory.TriangularGroup.SignedMellin
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.MellinTransform.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.MellinTransform.AEInversion
@@ -52,6 +53,11 @@ product, since on the line the modulus of `|e^τ εx + a|^{-μ}` is `|e^τ εx +
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §5.1.3.
+
+The name and statement of `TauCeti.signedMellin_triangularAction` follow B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), commit `2a512fe`,
+`SFVK/AffineHeisenberg/Triangular.lean` (`signedMellin_triangularAction`). The proof here was
+written independently from Vilenkin–Klimyk, on Tau Ceti's Mellin inversion API; no code was adapted.
 -/
 
 public section
@@ -79,11 +85,10 @@ private theorem ae_eq_mellinInv_signedMellin (ε η : ℤˣ)
     ∀ᵐ x ∂volume.restrict {x : ℝ | 0 < x ∧ 0 < η * (Real.exp g.τ * (ε * x) + g.a)},
       f (Real.exp g.τ * (ε * x) + g.a) =
         mellinInv c (signedMellin f η) |Real.exp g.τ * (ε * x) + g.a| := by
-  have hη : ((η : ℤ) : ℝ) * η = 1 := by rcases Int.units_eq_one_or η with rfl | rfl <;> simp
-  have hm : ((η : ℤ) : ℝ) * Real.exp g.τ * ε ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero ?_ (Real.exp_pos _).ne') ?_ <;>
-      [rcases Int.units_eq_one_or η with rfl | rfl; rcases Int.units_eq_one_or ε with rfl | rfl]
-        <;> simp
+  have hη : ((η : ℤ) : ℝ) * η = 1 := Int.cast_units_mul_self η
+  have hm : ((η : ℤ) : ℝ) * Real.exp g.τ * ε ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (Int.cast_units_ne_zero η) (Real.exp_pos _).ne')
+      (Int.cast_units_ne_zero ε)
   -- the affine map `x ↦ η(e^τ εx + a)` carries null sets to null sets
   have hq : QuasiMeasurePreserving (fun x ↦ η * (Real.exp g.τ * (ε * x) + g.a)) volume volume := by
     convert (measurePreserving_add_right volume ((η : ℝ) * g.a)).quasiMeasurePreserving.comp
@@ -195,8 +200,7 @@ private theorem union_triangularKernel_domain_ae_eq (ε : ℤˣ) (g : Triangular
       exacts [.inr ⟨hx, h⟩, .inl ⟨hx, h⟩]
   -- the affine function `x ↦ e^τ εx + a` has at most one zero
   have hnull : volume {x : ℝ | Real.exp g.τ * (ε * x) + g.a = 0} = 0 := by
-    have hα : Real.exp g.τ * ε ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' <| by
-      rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+    have hα : Real.exp g.τ * ε ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' (Int.cast_units_ne_zero ε)
     refine Subsingleton.measure_zero (fun x hx y hy ↦ mul_left_cancel₀ hα ?_) _
     simp only [mem_ofPred_eq] at hx hy
     linarith
@@ -225,7 +229,8 @@ theorem hasMellin_triangularAction (hσ : σ.re = 0) (ω : ℂ) (ε : ℤˣ) (ha
     simp only [mem_ofPred_eq, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg] at hx hx'
     linarith [hx.2, hx'.2]
   rw [UnitsInt.univ, Finset.sum_pair (by decide)]
-  refine ⟨(h₁.union h₂).congr_set_ae hae.symm, ?_⟩
+  refine ⟨by simpa only [MellinConvergent, smul_eq_mul] using
+    (h₁.union h₂).congr_set_ae hae.symm, ?_⟩
   rw [mellin, ← setIntegral_congr_set hae]
   simp only [smul_eq_mul]
   rw [setIntegral_union hdisj (measurableSet_triangularKernel_domain ε (-1) g) h₁ h₂]
@@ -244,7 +249,7 @@ theorem signedMellin_triangularAction (hσ : σ.re = 0) (ω : ℂ) (hf : ContDif
   -- each `x ↦ f(ηx)` is `C²` with compact positive closed support
   have key (η : ℤˣ) : ContDiffOn ℝ 2 (fun x ↦ f (η * x)) (Ioi 0) ∧
       IsCompact (tsupport (fun x ↦ f (η * x)) ∩ Ioi 0) := by
-    have hη0 : ((η : ℤ) : ℝ) ≠ 0 := by rcases Int.units_eq_one_or η with rfl | rfl <;> simp
+    have hη0 : ((η : ℤ) : ℝ) ≠ 0 := Int.cast_units_ne_zero η
     have hc' : HasCompactSupport fun x ↦ f (η * x) := by
       simpa only [smul_eq_mul] using hfc.comp_smul hη0
     have h0 : (0 : ℝ) ∉ tsupport fun x ↦ f (η * x) := fun h ↦ hf0 <| by

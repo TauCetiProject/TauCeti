@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.RepresentationTheory.TriangularGroup
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -122,8 +123,7 @@ theorem integrableOn_triangularKernel_integrand {σ : ℂ} (hσ : σ.re = 0) (ω
     IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (w - 1) * triangularCocycle σ ω g (ε * x) *
       ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z)) (Ioi 0) := by
   set α : ℝ := Real.exp g.τ * ε with hα
-  have hα0 : α ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' <| by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+  have hα0 : α ≠ 0 := mul_ne_zero (Real.exp_pos _).ne' (Int.cast_units_ne_zero ε)
   -- `|α x + a| = |α| |x + a / α|`, with the constant `|α|^{-z}` in front
   have hfac (x : ℝ) : ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z) =
       ((|α| : ℝ) : ℂ) ^ (-z) * ((|x + g.a / α| : ℝ) : ℂ) ^ (-z) := by

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # Mellin decay on vertical strips
@@ -214,17 +215,10 @@ theorem _root_.ContDiffOn.verticalIntegrable_mellin {f : ℝ → E}
     Complex.VerticalIntegrable (mellin f) σ := by
   obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le hf hc
     (isCompact_singleton (x := σ))
-  have hi : Integrable (fun t : ℝ ↦ (1 + ‖t‖) ^ (-(2 : ℝ))) :=
-    integrable_one_add_norm (by norm_num)
-  refine (hi.const_mul C).mono' ((hc.differentiable_mellin_of_tsupport_inter_Ioi.continuous.comp
-    (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun t ↦ ?_)
-  have h := hC (σ + t * Complex.I) (by simp)
-  simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
-    Complex.I_im, mul_one, Complex.I_re, mul_zero, add_zero, zero_add] at h
-  have hp : 0 < (1 + |t|) ^ 2 := by positivity
-  rw [Real.norm_eq_abs, Real.rpow_neg (by positivity), Real.rpow_two, le_mul_inv_iff₀ hp,
-    mul_comm]
-  exact h
+  exact integrable_of_one_add_abs_sq_mul_norm_le
+    (hc.differentiable_mellin_of_tsupport_inter_Ioi.continuous.comp
+      (by fun_prop)).aestronglyMeasurable
+    (ae_of_all _ fun t ↦ by simpa using hC (σ + t * Complex.I) (by simp))
 
 /-- For a `C¹` function `f : ℝ → ℂ` on `(0, ∞)` with compact positive closed support,
 `s ↦ mellin f s / s` is integrable on every vertical line `Re s = σ` with `σ ≠ 0`. -/
