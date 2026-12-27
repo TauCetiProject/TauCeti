@@ -152,8 +152,9 @@ theorem covariantDerivative_comp_of_apply_mk_eq_mk {F' : Type*} [NormedAddCommGr
     (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v]
   have hpot : mpullback (F := EH) IB (IB.prod IH)
       (fun y ↦ ManifoldTotalSpace.homeomorph H Q ⟨y, s' y⟩) A'.val x ![v] =
-      ρ.groupLieAlgebraMap IG IH ξ :=
-    mpullback_apply_of_mpullback_eq_mapCoeff hAA' hs v
+      ρ.groupLieAlgebraMap IG IH ξ := by
+    rw [hs's]
+    exact SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff hAA' hs ![v]
   -- Both sides are the class of `L` applied to the same coefficient, in the frame `s'`: `L`
   -- commutes with the derivative of `w`, and carries the action of `ξ` to that of `dρ ξ`.
   rw [covariantDerivative_apply_of_eventuallyEq_mk hA' hs' (L.mdifferentiableAt.comp x hw) hΨσ,

@@ -100,7 +100,8 @@ theorem contMDiff_fiberwiseMap_mk_iff :
   exact Bundle.Prod.contMDiff_iff (P := P) (Q := Q)
 
 /-- Pairing two total-space families over the same base, `x ↦ p x` in `P` and `x ↦ q x` in `Q`,
-each differentiable at a point, is differentiable there, as a family in the fibre product. -/
+each differentiable at a point, is differentiable there, as a family in the fibre product. This
+is `MDifferentiableAt.totalSpaceMk_prodMk` for the fibrewise product. -/
 theorem _root_.MDifferentiableAt.totalSpaceMk_fiberProdMk [ContMDiffFiberBundle 1 G P IB IG]
     [ContMDiffFiberBundle 1 H Q IB IH] {M EM HM : Type*} [NormedAddCommGroup EM]
     [NormedSpace 𝕜 EM] [TopologicalSpace HM] {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M]
@@ -110,26 +111,10 @@ theorem _root_.MDifferentiableAt.totalSpaceMk_fiberProdMk [ContMDiffFiberBundle 
     (hq : MDifferentiableAt IM (IB.prod IH)
       (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨g x, q x⟩) x₀) :
     MDifferentiableAt IM (IB.prod (IG.prod IH))
-      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨g x, mk (p x) (q x)⟩) x₀ := by
-  -- The base point and the fibre coordinates in the preferred trivializations at `g x₀` are
-  -- differentiable at `x₀`.
-  have hg : MDifferentiableAt IM IB g x₀ :=
-    ((ManifoldTotalSpace.mdifferentiableAt_proj _).comp x₀ hp).congr_of_eventuallyEq
-      (.of_forall fun x ↦ by simp)
-  have hcP := ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hp
-  have hcQ := ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hq
-  -- The pair is the `C¹` inverse of the preferred trivialization of the fibre product at `g x₀`
-  -- applied to these coordinates.
-  set e := trivializationAt (G × H) (FiberProd P Q) (g x₀)
-  have hx₀ : g x₀ ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
-  have hsymm := ((ManifoldTotalSpace.contMDiffOn_trivialization_symm (n := 1) (IB := IB)
-    (IF := IG.prod IH) e).contMDiffAt (e.open_target.mem_nhds (e.mem_target
-      (x := (g x₀, (trivializationAt G P (g x₀) ⟨g x₀, p x₀⟩).2,
-        (trivializationAt H Q (g x₀) ⟨g x₀, q x₀⟩).2)).2 hx₀))).mdifferentiableAt one_ne_zero
-  refine (hsymm.comp x₀ (hg.prodMk (hcP.prodMk hcQ))).congr_of_eventuallyEq ?_
-  filter_upwards [hg.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx₀)] with x hx
-  exact congrArg (ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q))
-    (e.symm_apply_mk_proj (x := ⟨g x, mk (p x) (q x)⟩) (e.mem_source.2 hx)).symm
+      (fun x ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨g x, mk (p x) (q x)⟩) x₀ :=
+  let : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  let : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  hp.totalSpaceMk_prodMk (P := P) (Q := Q) hq
 
 end Pair
 

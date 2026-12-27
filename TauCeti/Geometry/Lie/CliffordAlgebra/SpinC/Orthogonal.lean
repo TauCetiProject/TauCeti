@@ -72,10 +72,11 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 * `CliffordAlgebra.spinCGroup.exists_groupLieAlgebraMap_ofCircle_eq`: an element of `spinᶜ(n)`
   with zero `o(n)`-component is tangent to the central circle.
 * `CliffordAlgebra.spinCGroup.realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle_apply`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_groupLieAlgebraMap_mulCircle`: multiplication
-  by the central circle `μ (a, w) = a [1, w]` does not change the rotation part, and satisfies
-  `d det (dμ (ξ, v)) = d det ξ + 2 v`. These identities give the connection of a twisted `Spinᶜ`
-  structure.
+  by the central circle `μ (a, w) = a [1, w]` does not change the rotation part, `π ∘ μ = π ∘ pr₁`
+  and `dπ (dμ (ξ, v)) = dπ ξ`, and satisfies `d det (dμ (ξ, v)) = d det ξ + 2 v`. These identities
+  give the connection of a twisted `Spinᶜ` structure.
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_chargeConj_comp_self`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_comp_chargeConj`: the differential `dχ` of
@@ -358,6 +359,32 @@ theorem realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle :
     Subtype.ext ((coe_realToSpecialOrthogonalRange_apply n hQ _).trans
       ((congrArg _ (toSpecialOrthogonal_mulCircle _ hQ g)).trans
         (coe_realToSpecialOrthogonalRange_apply n hQ g.1).symm))
+
+/-- **Multiplication by the central circle does not change the rotation part**, infinitesimally:
+`dπ (dμ ζ) = dπ (d pr₁ ζ)` for the rotation part `π : Spinᶜ(n) → O(n)` and `μ (a, w) = a [1, w]`.
+-/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle_apply
+    (ζ : GroupLieAlgebra ((IC).prod (𝓡 1)) (G × Circle)) :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((mulCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((MonoidHom.fst G Circle).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) := by
+  have hπ := (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange
+    n hQ).mdifferentiableAt (x := 1) (by simp)
+  have hfst : MDifferentiableAt ((IC).prod (𝓡 1)) IC (MonoidHom.fst G Circle) 1 := by
+    rw [MonoidHom.coe_fst]
+    exact mdifferentiableAt_fst
+  have h := congrArg (fun φ ↦ φ.groupLieAlgebraMap ((IC).prod (𝓡 1))
+    (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ζ)
+    (realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle n hQ)
+  simpa only [MonoidHom.groupLieAlgebraMap_comp _ _ hπ
+      ((contMDiff_realMulCircle n hQ).mdifferentiableAt (by simp)),
+    MonoidHom.groupLieAlgebraMap_comp _ _ hπ hfst,
+    ContinuousLinearMap.comp_apply] using h
 
 /-- **The determinant doubles the central direction**: `d det` sends the tangent vector `v` of the
 central circle `[1, z]` to `2 v`, since `det [1, z] = z²`. -/

@@ -132,32 +132,36 @@ theorem covariantDerivative_apply_of_eventuallyEq_mk_fiberProd (hC : IsConnectio
             ((μ.comp (MonoidHom.inr G H)).groupLieAlgebraMap IH IK
               (mpullback (F := EH) IB (IB.prod IH)
                 (fun y ↦ ManifoldTotalSpace.homeomorph H Q ⟨y, t y⟩) A'.val x ![v])) (u x))) := by
-  -- The section `r = f(s, t)` of `R` is the image under `f` of the section `z = (s, t)`.
+  -- The pair `z = (s, t)` is a section of the fibre product, differentiable at `x`.
   have hz : MDifferentiableAt IB (IB.prod (IG.prod IH)) (fun y ↦
       ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) ⟨y, FiberProd.mk (s y) (t y)⟩) x :=
     hs.totalSpaceMk_fiberProdMk ht
+  -- The section `r = f(s, t)` of `R` is the image under `f` of `z`.
+  have hrz : (fun y ↦ ManifoldTotalSpace.homeomorph K R ⟨y, f y (FiberProd.mk (s y) (t y))⟩) =
+      fiberwiseMap f ∘ (fun y ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)
+        ⟨y, FiberProd.mk (s y) (t y)⟩) :=
+    funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, FiberProd.mk (s y) (t y)⟩).symm
   have hr : MDifferentiableAt IB (IB.prod IK)
       (fun y ↦ ManifoldTotalSpace.homeomorph K R ⟨y, f y (FiberProd.mk (s y) (t y))⟩) x := by
-    rw [show (fun y ↦ ManifoldTotalSpace.homeomorph K R ⟨y, f y (FiberProd.mk (s y) (t y))⟩) =
-        fiberwiseMap f ∘ (fun y ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)
-          ⟨y, FiberProd.mk (s y) (t y)⟩) from
-      funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, FiberProd.mk (s y) (t y)⟩).symm]
+    rw [hrz]
     exact ((hf _).mdifferentiableAt (by simp)).comp x hz
   -- The local potential of `C` along `r` is `dμ` of the potential `ζ` of `(A, A')` along `z`,
   -- and the components of `ζ` are the potentials of `A` along `s` and of `A'` along `t`.
-  have h₁ := mpullback_apply_of_mpullback_eq_mapCoeff (V := EG)
-    (hf := FiberProd.contMDiff_fiberwiseMap_fst) (FiberProd.mapCoeff_fst_prodForm A A').symm hz v
-  have h₂ := mpullback_apply_of_mpullback_eq_mapCoeff (V := EH)
-    (hf := FiberProd.contMDiff_fiberwiseMap_snd) (FiberProd.mapCoeff_snd_prodForm A A').symm hz v
-  simp only [FiberProd.fst_mk, FiberProd.snd_mk] at h₁ h₂
+  have h₁ := SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff
+    (hf := FiberProd.contMDiff_fiberwiseMap_fst) (FiberProd.mapCoeff_fst_prodForm A A').symm hz ![v]
+  have h₂ := SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff
+    (hf := FiberProd.contMDiff_fiberwiseMap_snd) (FiberProd.mapCoeff_snd_prodForm A A').symm hz ![v]
+  simp only [Function.comp_def, fiberwiseMap_homeomorph, FiberProd.fst_mk, FiberProd.snd_mk]
+    at h₁ h₂
   -- The potential `ζ` lives in `EG × EH`, which is the Lie algebra of `G × H` only by definition.
   set ζ : GroupLieAlgebra (IG.prod IH) (G × H) := mpullback (F := EG × EH) IB
     (IB.prod (IG.prod IH)) (fun y ↦ ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)
       ⟨y, FiberProd.mk (s y) (t y)⟩) (FiberProd.prodForm A A').val x ![v]
   have hpot : mpullback (F := EK) IB (IB.prod IK)
       (fun y ↦ ManifoldTotalSpace.homeomorph K R ⟨y, f y (FiberProd.mk (s y) (t y))⟩) C.val x ![v] =
-      μ.groupLieAlgebraMap (IG.prod IH) IK ζ :=
-    mpullback_apply_of_mpullback_eq_mapCoeff hfC hz v
+      μ.groupLieAlgebraMap (IG.prod IH) IK ζ := by
+    rw [hrz]
+    exact SmoothForm.mpullback_comp_apply_of_mpullback_eq_mapCoeff hfC hz ![v]
   rw [covariantDerivative_apply_of_eventuallyEq_mk hC hr hu hρ, hpot,
     μ.groupLieAlgebraMap_apply_eq_add_of_prod hμ, map_add, MonoidHom.groupLieAlgebraMap_fst,
     MonoidHom.groupLieAlgebraMap_snd, h₁, h₂, LinearMap.add_apply]

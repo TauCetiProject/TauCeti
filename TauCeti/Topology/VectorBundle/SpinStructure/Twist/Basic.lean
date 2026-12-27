@@ -125,13 +125,6 @@ theorem twistInl_def (x : X) (z : FiberProd s.P L x) :
       Extend.inl (spinCGroup.mulCircle _ hQ) (spinCGroup.continuous_mulCircle _ hQ) z :=
   (rfl)
 
-variable (L) in
-/-- `s.twistInl L` is the map `z ↦ [z, 1]`, as a whole function into the twist. -/
-theorem twistInl_eq :
-    s.twistInl L = fun x z ↦ (Extend.inl (spinCGroup.mulCircle _ hQ)
-      (spinCGroup.continuous_mulCircle _ hQ) z : (s.twist L).P x) :=
-  (rfl)
-
 /-- The canonical map `(p, l) ↦ [(p, l), 1]` is equivariant along `μ (a, w) = a [1, w]`. -/
 @[simp]
 theorem twistInl_op_smul (x : X) (z : FiberProd s.P L x)
@@ -145,9 +138,7 @@ theorem twistInl_op_smul (x : X) (z : FiberProd s.P L x)
 theorem frameAt_twist_twistInl (x : X) (z : FiberProd s.P L x) :
     (s.twist L).frameAt (s.twistInl L x z) = s.frameAt z.fst := by
   rw [← FiberProd.mk_fst_snd z, FiberProd.fst_mk, twistInl_def]
-  exact OrthonormalFrameBundle.mk_eq_mk_iff.1 <|
-    ((s.twist L).toFrame_mk _).symm.trans <|
-      (OrthonormalFrameLift.toFrame_twist_inl s _ _ _ _ _ x z.fst z.snd).trans (s.toFrame_mk _)
+  exact OrthonormalFrameLift.frameAt_twist_inl s _ _ _ _ _ z.fst z.snd
 
 /-- The frame of `[(p, l), 1]` in the twist of a `Spinᶜ` structure is the frame of `p`, as a
 point of the fibre of the frame bundle. -/

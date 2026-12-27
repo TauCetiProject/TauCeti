@@ -165,7 +165,7 @@ a principal `K`-bundle, equivariant along a `C^n` homomorphism `χ : H →* K`. 
 soon as its restriction `p ↦ f [p, 1]` to `P` is. -/
 theorem contMDiff_fiberwiseMap_of_comp_inl {K EK HK : Type*} [NormedAddCommGroup EK]
     [NormedSpace 𝕜 EK] [TopologicalSpace HK] {IK : ModelWithCorners 𝕜 EK HK} [Group K]
-    [TopologicalSpace K] [ChartedSpace HK K] [LieGroup IK n K]
+    [TopologicalSpace K] [ChartedSpace HK K] [ContMDiffMul IK n K]
     {R : B → Type*} [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
     [FiberBundle K R] [∀ b, MulAction Kᵐᵒᵖ (R b)] [PrincipalBundle K R]
     (χ : H →* K) (hχ : ContMDiff IH IK n χ) (f : ∀ b, Extend P ρ hρ b → R b)

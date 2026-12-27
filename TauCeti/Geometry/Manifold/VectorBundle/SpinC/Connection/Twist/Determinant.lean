@@ -214,13 +214,15 @@ theorem mpullback_fiberwiseMap_frameFiber_twist_eq_mapCoeff_twistConnectionForm
       (fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
         (fun b ↦ (s.twist L).frameFiber b ∘ s.twistInl L b)) :=
     hj ▸ hs.comp FiberProd.contMDiff_fiberwiseMap_fst
-  -- `π ∘ μ = π ∘ pr₁`, so on `P ×_B L` both sides pull back to `pr₁^* (dπ ∘ C)`.
+  -- `dπ ∘ dμ = dπ ∘ d pr₁`, so on `P ×_B L` both sides pull back to `pr₁^* (dπ ∘ C)`.
   have hd (ζ : GroupLieAlgebra (IC(n).prod (𝓡 1)) (SpinC(n) × Circle)) :
       rot(n).groupLieAlgebraMap IC(n) IO(n) ζ.1 =
         (rot(n).comp μ(n)).groupLieAlgebraMap (IC(n).prod (𝓡 1)) IO(n) ζ := by
-    rw [realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle,
-      MonoidHom.groupLieAlgebraMap_comp _ _ (hrot.mdifferentiableAt (by simp))
-        mdifferentiableAt_fst, MonoidHom.groupLieAlgebraMap_fst]
+    rw [MonoidHom.groupLieAlgebraMap_comp _ _ (hrot.mdifferentiableAt (by simp))
+        ((contMDiff_realMulCircle n _).mdifferentiableAt (by simp)),
+      ContinuousLinearMap.comp_apply,
+      groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle_apply,
+      MonoidHom.groupLieAlgebraMap_fst]
     -- `(dπ ∘ fst) ζ` is `dπ ζ.1` by the definitions of composition and of the linear projection.
     rfl
   have hpull : SmoothForm.mpullback _ hjs A =
