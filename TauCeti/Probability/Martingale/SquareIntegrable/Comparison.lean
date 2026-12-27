@@ -25,6 +25,11 @@ increments of `A` by those of a process `K` with nondecreasing right-continuous 
 Then almost surely `K - A` is nondecreasing: `A t - A s ≤ K t - K s` for all `s ≤ t`, outside a
 single null set.
 
+The inner product of the space of values is needed: it makes `E[1_S ‖Y b - Y a‖²]` the increment of
+`E[1_S ‖Y‖²]`. In `ℝ²` with the `ℓ¹` norm the statement fails for the martingale with
+`Y 0 = (1, 0)` and `Y 1 = (1, ε)`, where `ε = ±1` with probability `1/2`. There `‖Y‖²` increases
+from `1` to `4`, but `‖Y 1 - Y 0‖² = 1`.
+
 For instance, if `Y` is a stochastic integral `∫ V dM`, such bounds of the second moments of its
 increments follow from the Itô isometry, and the comparison bounds `⟨Y⟩` path by path.
 

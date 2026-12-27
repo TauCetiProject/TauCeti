@@ -47,9 +47,10 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_iSup`,
   `isFiniteMeasure_doleansMeasureOfMono_of_integral_le`: the total mass is the supremum of the
   expectations of `A t - A ⊥`, so the measure is finite if these are bounded.
-* `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_of_forall_Ioc_prod`: the Doléans measures of
-  two processes can be compared on the predictable σ-algebra by comparing the masses of the
-  rectangles `(s, t] × F` with `F ∈ 𝓕 s`.
+* `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_of_forall_Ioc_prod`: if the Doléans measure
+  of `B` gives finite mass to the sets `(⊥, t] × Ω`, then the Doléans measure of `A` is at most the
+  one of `B` on the predictable σ-algebra as soon as this holds for the masses of the rectangles
+  `(s, t] × F` with `F ∈ 𝓕 s`.
 * `MeasureTheory.Submartingale.trim_doleansMeasureOfMono_le`: if `A` and `B` have nondecreasing
   right-continuous paths, the increments `A t - A ⊥` are integrable and `B - A` is a submartingale
   for a σ-finite filtration, then the Doléans measure of `A` is at most the one of `B` on

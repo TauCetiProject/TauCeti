@@ -38,17 +38,6 @@ does, and it may have a last element.
 * `MeasureTheory.doob_meyer_unique`, `MeasureTheory.doob_meyer_unique_of_integrable`: uniqueness of
   the Doob–Meyer decomposition.
 
-## Proof
-
-If `N = A - B` is a predictable martingale, then `N` and `-N` are predictable submartingales, both
-differences of processes with nondecreasing right-continuous paths. Such a submartingale has almost
-surely nondecreasing paths (`MeasureTheory.Submartingale.ae_monotone_of_isStronglyPredictable_sub`),
-so `N` is almost surely constant in time.
-
-The usual proofs identify the jumps of `N` at predictable times, or use an exact change of variables
-formula, which involves the left limits of `N`. Here neither predictable times nor left limits
-appear.
-
 ## Provenance
 
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
@@ -56,7 +45,8 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `BrownianMotion/StochasticIntegral/DoobMeyerUniqueness.lean` by Rémy Degenne, declarations
 `ae_eq_top_of_martingale_sub`, `indistinguishable_of_martingale_sub`, `doob_meyer_unique` and
 `doob_meyer_unique_of_integrable`. The bounded test function `x ^ 2 / (1 + x ^ 2)` and the exact
-increment formula of that file are replaced here by the comparison of submartingales above.
+increment formula of that file are replaced here by
+`MeasureTheory.Submartingale.ae_monotone_of_isStronglyPredictable_sub`.
 
 ## References
 
