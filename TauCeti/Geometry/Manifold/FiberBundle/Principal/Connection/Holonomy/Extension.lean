@@ -179,11 +179,12 @@ theorem horizontalExtension_op_smul_self (hc : ∀ h ∈ holonomySet A x₀, ∀
   have hloop : γ 1 = γ 0 := by rw [h₁ 1 le_rfl, ManifoldTotalSpace.proj_smul, h₀ 0 le_rfl]
   have hmem : holonomy A γ 0 1 x₀ ∈ holonomySet A x₀ :=
     mem_holonomySet.2 ⟨γ, 0, 1, hγ.of_le (by norm_cast), h₀ 0 le_rfl, hloop, rfl⟩
-  have hx := mem_baseSet_trivializationAt G P (proj G P x₀)
-  rw [he, ← hc _ hmem j, hj, ManifoldTotalSpace.proj_smul,
-    horizontalLift_eq_op_holonomy_smul hloop, fiberCoord_op_smul (x := x₀) hx,
-    fiberCoord_op_smul (x := x₀) hx, mul_inv_rev, ← mul_assoc, mul_inv_cancel_left,
-    inv_mul_cancel_left]
+  have hkj : holonomy A γ 0 1 x₀ * j = k := by
+    have hx := mem_baseSet_trivializationAt G P (proj G P x₀)
+    simp only [hj, ManifoldTotalSpace.proj_smul, horizontalLift_eq_op_holonomy_smul hloop,
+      fiberCoord_op_smul (x := x₀) hx]
+    group
+  rw [he, ← hc _ hmem j, hkj]
 
 /-- The horizontal extension of a holonomy-invariant `c` at `x₀` is `c 1`. -/
 theorem horizontalExtension_self (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k) :
