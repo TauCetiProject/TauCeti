@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -509,15 +510,14 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_adjointRemainder_le_rpow
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
   obtain ⟨s, C, hC0, hC⟩ := exists_norm_mixedDeriv_adjointRemainder_le_sum_seminorm (V := V)
     (W := W) (m := m) r N α β
-  choose D hD using hc.exists_norm_mixedDeriv_le
-  refine ⟨C * ∑ p ∈ s, max (D p.1 p.2) 0, mul_nonneg hC0 (Finset.sum_nonneg fun _ _ ↦
-    le_max_right _ _), fun i x ξ ↦ ?_⟩
+  choose D hD0 hD using hc.isUniformFamily.exists_nonneg_norm_mixedDeriv_le
+  refine ⟨C * ∑ p ∈ s, D p.1 p.2, mul_nonneg hC0 (Finset.sum_nonneg fun p _ ↦ hD0 p.1 p.2),
+    fun i x ξ ↦ ?_⟩
   refine (hC ⟨closedBall (z i) r, isCompact_closedBall _ _⟩ (z i) subset_rfl (c i)
     (hc.hasCompactSpatialSupport i) (fun y hy η ↦ hc.coefficient_eq_zero i y η
       (not_le.1 fun h ↦ hy (mem_closedBall.2 h))) x ξ).trans ?_
   gcongr with p
-  exact seminorm_le_bound _ _ _ _ (le_max_right _ _) fun y _ η ↦
-    (hD p.1 p.2 i y η).trans (by gcongr; exact le_max_left _ _)
+  exact seminorm_le_bound _ _ _ _ (hD0 p.1 p.2) fun y _ η ↦ hD p.1 p.2 i y η
 
 /-- **The remainders decay away from the centres.** For a ball family `c` of order `m`, every mixed
 derivative `∂ₓ^α ∂_ξ^β` of the remainder `cᵢ* - ∑_{k < N} adjointTerm cᵢ k` is bounded by
@@ -607,25 +607,21 @@ theorem IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq
   refine ⟨r, hr, funext fun q ↦ ?_⟩
   simpa using (ha.hasSum_coefficient_adjointRemainder_latticePiece hb h N q).unique (hrsum q)
 
-/-- **The remainders of the adjoint expansion on bounded families.** Let `aᵢ` be symbols of order
-`m` whose estimates hold with constants independent of the position and of `i`, and let `bᵢ` be the
-uniform symbols of order `m` whose quantizations are the formal adjoints of the `Op(aᵢ)`, tested on
-compactly supported Schwartz functions. Then, for every `N`, the estimates of order `m - N` of the
-remainders `bᵢ - ∑_{k < N} adjointTerm aᵢ k` hold with constants independent of the position and
-of `i`. -/
+/-- **The remainders of the adjoint expansion on bounded families.** Let `aᵢ` be a uniform family of
+symbols of order `m` (`TauCeti.Symbol.IsUniformFamily`), and let `bᵢ` be the uniform symbols of
+order `m` whose quantizations are the formal adjoints of the `Op(aᵢ)`, tested on compactly supported
+Schwartz functions. Then, for every `N`, the estimates of order `m - N` of the remainders
+`bᵢ - ∑_{k < N} adjointTerm aᵢ k` hold with constants independent of the position and of `i`. -/
 theorem exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le {ι : Type*} {a : ι → Symbol n V W m}
-    (ha : ∀ i, (a i).IsUniform)
-    (hbd : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
-    {b : ι → Symbol n W V m} (hb : ∀ i, (b i).IsUniform)
+    (ha : IsUniformFamily a) {b : ι → Symbol n W V m} (hb : ∀ i, (b i).IsUniform)
     (h : ∀ i (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
       HasCompactSupport v →
-        ∫ x, inner ℂ (quantizeUniformCLM (a i) (ha i) u x) (v x) =
+        ∫ x, inner ℂ (quantizeUniformCLM (a i) (ha.isUniform i) u x) (v x) =
           ∫ x, inner ℂ (u x) (quantizeUniformCLM (b i) (hb i) v x)) (N : ℕ) (α β : List (Fin n)) :
     ∃ C, ∀ i x ξ, ‖mixedDeriv α β
       ((b i).coefficient - ∑ k ∈ Finset.range N, ((a i).adjointTerm k).coefficient) x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  have hfam := isBallFamily_latticePiece_of_forall_exists_le hbd
+  have hfam := ha.isBallFamily_latticePiece
   have hle := hfam.exists_norm_mixedDeriv_adjointRemainder_le N
   obtain ⟨C, hC0, hC⟩ := hle α β
   exact ⟨_, fun i ↦ norm_mixedDeriv_le_of_hasSum_coefficient
@@ -634,7 +630,7 @@ theorem exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le {ι : Type*} {a : �
     exists_summable_forall_one_add_norm_sub_latticePoint_sq_pow_inv_le
     tsum_one_add_norm_sub_latticePoint_sq_pow_inv_le
     (fun α β ↦ (hle α β).imp fun _ hD ↦ ⟨hD.1, fun j ↦ hD.2 (i, j)⟩)
-    ((ha i).hasSum_coefficient_adjointRemainder_latticePiece (hb i) (h i) N) hC0
+    ((ha.isUniform i).hasSum_coefficient_adjointRemainder_latticePiece (hb i) (h i) N) hC0
     fun j ↦ hC (i, j)⟩
 
 /-- **Adjoints of uniform symbols.** For a symbol `a` of order `m` whose estimates hold uniformly
