@@ -66,8 +66,7 @@ theorem sum_range_regularizedHGFunCoeff_mul_ascPochhammer_eq (a₁ : ℂ) (a b :
   refine sum_congr rfl fun k hk => ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
   -- `(a₁)ₙ = (a₁)ₖ (a₁ + k)ₙ₋ₖ` and `(−n)ₖ/n! = (−1)ᵏ/(n − k)!`
-  have hsplit := TauCeti.ascPochhammer_add_eval a₁ k (n - k)
-  rw [Nat.add_sub_cancel' hkn] at hsplit
+  have hsplit := TauCeti.ascPochhammer_eval_eq_mul_of_le a₁ hkn
   have hch := Nat.inv_factorial_mul_choose (K := ℂ) n k (n - k) (Nat.add_sub_cancel' hkn)
   have hk0 : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   have hneg : (n ! : ℂ)⁻¹ * (ascPochhammer ℂ k).eval (-(n : ℂ)) = (-1) ^ k * ((n - k)! : ℂ)⁻¹ := by
