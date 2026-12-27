@@ -22,7 +22,7 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # The recursion `□R(α + 2) = R(α)` for Minkowski Riesz functions
 
-On Minkowski space `ℝ × E`, `n = dim E`, the Riesz functions `R(α)` of
+On Minkowski space `ℝ × E` with `n = dim E ≥ 1`, the Riesz functions `R(α)` of
 `TauCeti.Minkowski.rieszFunction` satisfy `□R(α + 2) = R(α)` as distributions on the half-plane
 `Re α > n - 1` where both are locally integrable: for every compactly supported `C²` function `φ`,
 
@@ -47,9 +47,9 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `integral_rieszFunction_mul_comp_smul`: `∫ R(α)(p) φ(c p) dp = c^{-α} ∫ R(α) φ` for `c > 0` and
   any Haar measure.
 * `integral_rieszFunction_mul_fderiv_apply_self`: Euler's identity
-  `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ` for `Re α > n - 1`.
+  `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ` for `n = dim E ≥ 1` and `Re α > n - 1`.
 * `integral_rieszFunction_add_two_mul_waveOp`: the recursion `∫ R(α + 2) □φ = ∫ R(α) φ` for
-  `Re α > n - 1`.
+  `n = dim E ≥ 1` and `Re α > n - 1`.
 
 ## Implementation notes
 
@@ -287,9 +287,9 @@ private theorem hasDerivAt_integral_rieszFunction_mul_comp_smul {α : ℂ}
       simpa using h)).2
   simpa only [one_smul] using hderiv
 
-/-- **Euler's identity for the Riesz pairing.** For `Re α > n - 1` and a compactly supported `C¹`
-test function `φ`, pairing `R(α)` with the radial derivative `p ↦ ∂φ(p) p` gives
-`∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ`: the derivative at `c = 1` of the scaling law
+/-- **Euler's identity for the Riesz pairing.** For `n = dim E ≥ 1`, `Re α > n - 1` and a
+compactly supported `C¹` test function `φ`, pairing `R(α)` with the radial derivative
+`p ↦ ∂φ(p) p` gives `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ`: the derivative at `c = 1` of the scaling law
 `TauCeti.Minkowski.integral_rieszFunction_mul_comp_smul`. -/
 theorem integral_rieszFunction_mul_fderiv_apply_self {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re)
     {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
@@ -361,9 +361,9 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
         simp [neg_mul, inv_mul_cancel_left₀ hα0]
 
 /-- **The recursion of the Riesz functions**, `□R(α + 2) = R(α)` tested against functions: for
-`Re α > n - 1` and a compactly supported `C²` function `φ` on Minkowski space `ℝ × E`,
-`∫ R(α + 2) □φ = ∫ R(α) φ`, with `□ = ∂ₜ² - Δ` the wave operator `TauCeti.waveOp` and the
-product of Lebesgue measure in `t` and any Haar measure in `x`. Both sides are holomorphic on
+`n = dim E ≥ 1`, `Re α > n - 1` and a compactly supported `C²` function `φ` on Minkowski space
+`ℝ × E`, `∫ R(α + 2) □φ = ∫ R(α) φ`, with `□ = ∂ₜ² - Δ` the wave operator `TauCeti.waveOp` and
+the product of Lebesgue measure in `t` and any Haar measure in `x`. Both sides are holomorphic on
 this half-plane, so it is the starting point of the analytic continuation of `R(α)` by
 `R(α)[φ] = R(α + 2k)[□ᵏφ]`. -/
 theorem integral_rieszFunction_add_two_mul_waveOp {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re)
