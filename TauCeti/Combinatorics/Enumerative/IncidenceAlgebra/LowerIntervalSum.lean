@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MultiplicativeSequence
-public import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential
+public import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential.Basic
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
-public import TauCeti.Order.Partition.Coarsen
+import TauCeti.Algebra.BigOperators.TriangularInversion
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # Lower-interval sums of incidence functions on the partition lattices
@@ -170,18 +171,7 @@ lower-interval sum at `(#s, k)`. -/
 theorem sum_finpartition_prod_eq_lowerIntervalSum {α : Type*} [DecidableEq α]
     (hF : F.IsMultiplicativeWith f) (s : Finset α) (k : ℕ) :
     ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, f #B = F.lowerIntervalSum #s k := by
-  -- Both sides are sums of one function of the multiset of part sizes.
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m ↦ if Multiset.card m = k then (m.map f).prod else 0
-  simpa only [hF.lowerIntervalSum_eq_sum, Multiset.card_map, card_val, Multiset.map_map,
-    Function.comp_def, ← prod_eq_multiset_prod, ← sum_filter] using h
-
-/-- On an upper interval, a multiplicative sequence is a product over the sizes of the parts of the
-partition of the set of parts of `τ` that defines the coarser partition. -/
-theorem apply_coarsen (hF : F.IsMultiplicativeWith f) (τ : Finpartition (univ : Finset (Fin n)))
-    (ρ : Finpartition τ.parts) : F n τ (τ.coarsen ρ) = ∏ u ∈ ρ.parts, f #u := by
-  rw [hF.apply_of_le (τ.le_coarsen ρ), τ.prod_parts_coarsen]
-  exact prod_congr rfl fun u hu ↦ by rw [τ.filter_le_sup_id_eq (ρ.le hu)]
+  rw [sum_finpartition_card_parts_eq_prod_eq_sum_fin, hF.lowerIntervalSum_eq_sum]
 
 end IsMultiplicativeWith
 
@@ -228,48 +218,40 @@ theorem IsMultiplicativeWith.lowerIntervalSum_eq_expRiordanArray [Algebra ℚ R]
   -- The value `f 0` plays no role, so it may be replaced by `0`.
   have hF' : F.IsMultiplicativeWith fun m ↦ if m = 0 then 0 else f m :=
     hF.isMultiplicativeWith_iff.2 fun m hm ↦ (ite_eq_right hm).symm
-  refine (expRiordanArray_eq_of_factorial_smul_egf_eq
-    (c := fun m ↦ F.lowerIntervalSum m k) ?_ n).symm
-  rw [one_mul, ← egf_factorial_mul_coeff (egf _ ^ k), ← egf_smul, egf_inj]
-  funext m
-  rw [factorial_mul_coeff_egf_pow (fun m ↦ if m = 0 then 0 else f m) (by simp),
-    ← hF'.lowerIntervalSum_eq_sum, Pi.smul_apply, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+  rw [hF'.lowerIntervalSum_eq_sum]
+  refine (sum_finpartition_prod_eq_of_smul_egf_eq_pow univ (c := fun m ↦ if m = 0 then 0 else f m)
+    (a := fun n ↦ expRiordanArray 1 (egf fun m ↦ if m = 0 then 0 else f m) n k) (by simp) ?_).trans
+    (by rw [card_fin])
+  rw [factorial_smul_egf_expRiordanArray, one_mul]
 
 end CommSemiring
 
 /-- **Signed Stirling numbers of the first kind.** The sum of the Möbius function values `μ(⊥, π)`
 over the partitions `π` of `Fin n` into `k` parts is `s(n, k)`. -/
 @[simp]
-theorem lowerIntervalSum_mu [CommRing R] (n k : ℕ) :
+theorem lowerIntervalSum_mu [NonAssocRing R] (n k : ℕ) :
     lowerIntervalSum (fun _ ↦ IncidenceAlgebra.mu R : PartitionIncidence R) n k =
       signedStirlingFirst n k := by
-  set M : PartitionIncidence R := fun _ ↦ IncidenceAlgebra.mu R
+  -- Both sides are images of integers, so the case `R = ℤ` suffices.
+  suffices h : lowerIntervalSum (fun _ ↦ IncidenceAlgebra.mu ℤ : PartitionIncidence ℤ) n k =
+      signedStirlingFirst n k by
+    simp_rw [← h, lowerIntervalSum_def, Int.cast_sum, ← Int.coe_castAddHom,
+      IncidenceAlgebra.map_mu (Int.castAddHom R) (by simp)]
+  set M : PartitionIncidence ℤ := fun _ ↦ IncidenceAlgebra.mu ℤ
   -- The product rule for `μ * ζ = 1`.
-  have hmul (m : ℕ) : ∑ j ∈ range (n + 1), M.lowerIntervalSum n j * (Nat.stirlingSecond j m : R) =
+  have hmul (n m : ℕ) : ∑ j ∈ range (n + 1), M.lowerIntervalSum n j * (Nat.stirlingSecond j m : ℤ) =
       if n = m then 1 else 0 := by
-    have h : M * (fun _ ↦ IncidenceAlgebra.zeta R) = 1 :=
-      funext fun _ ↦ IncidenceAlgebra.mu_mul_zeta R _
+    have h : M * (fun _ ↦ IncidenceAlgebra.zeta ℤ) = 1 :=
+      funext fun _ ↦ IncidenceAlgebra.mu_mul_zeta ℤ _
     simpa [h] using (M.lowerIntervalSum_mul isMultiplicativeWith_zeta.isMultiplicative n m).symm
-  -- Orthogonality of the Stirling numbers, over `R` and with a common range of summation.
-  have horth {j : ℕ} (hj : j ∈ range (n + 1)) :
-      ∑ m ∈ range (n + 1), (Nat.stirlingSecond j m : R) * signedStirlingFirst m k =
-        if j = k then 1 else 0 := by
-    have h := congrArg (Int.cast (R := R)) (sum_stirlingSecond_mul_signedStirlingFirst j k)
-    push_cast at h
-    rw [← h]
-    refine (sum_subset (range_subset_range.2 (by grind)) fun m _ hm ↦ ?_).symm
-    rw [Nat.stirlingSecond_eq_zero_of_lt (by grind), Nat.cast_zero, zero_mul]
-  calc M.lowerIntervalSum n k
-      = ∑ j ∈ range (n + 1), M.lowerIntervalSum n j * if j = k then 1 else 0 := by
-        rcases le_or_gt k n with h | h
-        · simp [Nat.lt_succ_of_le h]
-        · simp [h.not_ge, M.lowerIntervalSum_eq_zero_of_lt h]
-    _ = ∑ m ∈ range (n + 1), (∑ j ∈ range (n + 1),
-          M.lowerIntervalSum n j * (Nat.stirlingSecond j m : R)) * signedStirlingFirst m k := by
-        simp_rw [sum_mul, mul_assoc]
-        rw [sum_comm]
-        exact sum_congr rfl fun j hj ↦ by rw [← mul_sum, horth hj]
-    _ = signedStirlingFirst n k := by simp [hmul]
+  -- Invert the orthogonality relation `δ_{nk} = ∑ S(n, j) s(j, k)`.
+  rw [eq_sum_of_eq_sum_of_lowerTriangular (u := M.lowerIntervalSum)
+    (v := fun i j ↦ (Nat.stirlingSecond i j : ℤ)) (a := fun j ↦ signedStirlingFirst j k)
+    (fun i j h ↦ by rw [Nat.stirlingSecond_eq_zero_of_lt h, Nat.cast_zero]) (fun n m _ ↦ hmul n m)
+    (fun n ↦ (sum_stirlingSecond_mul_signedStirlingFirst n k).symm) n]
+  rcases le_or_gt k n with h | h
+  · simp [Nat.lt_succ_of_le h]
+  · simp [h.not_ge, M.lowerIntervalSum_eq_zero_of_lt h]
 
 end PartitionIncidence
 

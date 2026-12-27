@@ -163,19 +163,19 @@ theorem le_coarsen (P : Finpartition a) (R : Finpartition P.parts) : P ≤ P.coa
     obtain ⟨u, hu, hcu⟩ := R.exists_mem hc
     exact ⟨u.sup id, mem_parts_coarsen.2 ⟨u, hu, rfl⟩, le_sup (f := id) hcu⟩
 
-omit [IsModularLattice α] in
-/-- Distinct parts of a partition of the set of parts of `P` have distinct suprema. -/
-theorem injOn_sup_id_parts (P : Finpartition a) (R : Finpartition P.parts) :
-    Set.InjOn (·.sup id) (R.parts : Set (Finset α)) := by
+omit [IsModularLattice α] [DecidableEq α] in
+/-- Distinct sets of parts of `P` have distinct suprema. -/
+theorem injOn_sup_id (P : Finpartition a) :
+    Set.InjOn (·.sup id) (P.parts.powerset : Set (Finset α)) := by
   classical
   intro u hu v hv (huv : u.sup id = v.sup id)
-  rw [← P.filter_le_sup_id_eq (R.le hu), huv, P.filter_le_sup_id_eq (R.le hv)]
+  rw [← P.filter_le_sup_id_eq (mem_powerset.1 hu), huv, P.filter_le_sup_id_eq (mem_powerset.1 hv)]
 
 /-- The coarsening of `P` along `R` has as many parts as `R`. -/
 @[simp]
 theorem card_parts_coarsen (P : Finpartition a) (R : Finpartition P.parts) :
     #(P.coarsen R).parts = #R.parts := by
-  rw [parts_coarsen, card_image_of_injOn (P.injOn_sup_id_parts R)]
+  rw [parts_coarsen, card_image_of_injOn (P.injOn_sup_id.mono fun _ hu => mem_powerset.2 (R.le hu))]
 
 /-- A product over the parts of the coarsening of `P` along `R` is the product over the parts of `R`
 of the values at their suprema. -/
@@ -184,7 +184,7 @@ of `R` of the values at their suprema. -/]
 theorem prod_parts_coarsen {M : Type*} [CommMonoid M] (P : Finpartition a)
     (R : Finpartition P.parts) (φ : α → M) :
     ∏ d ∈ (P.coarsen R).parts, φ d = ∏ u ∈ R.parts, φ (u.sup id) := by
-  rw [parts_coarsen, prod_image (P.injOn_sup_id_parts R)]
+  rw [parts_coarsen, prod_image (P.injOn_sup_id.mono fun _ hu => mem_powerset.2 (R.le hu))]
 
 /-- Two coarsenings of `P` are ordered by refinement as the partitions of the set of parts of `P`
 that define them. -/

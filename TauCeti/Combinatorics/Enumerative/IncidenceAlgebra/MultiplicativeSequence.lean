@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Order.Partition.Coarsen
 public import TauCeti.Order.Partition.Refinement
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.Tactic.LinearCombination
@@ -142,6 +143,13 @@ theorem apply_top (hF : F.IsMultiplicativeWith f) (hn : n ≠ 0)
   have : NeZero n := ⟨hn⟩
   rw [hF.apply_of_le le_top, Finpartition.parts_top univ_nonempty.ne_empty, prod_singleton,
     filter_true_of_mem fun C _ ↦ C.subset_univ]
+
+/-- On an upper interval, a multiplicative sequence is a product over the sizes of the parts of the
+partition of the set of parts of `τ` that defines the coarser partition. -/
+theorem apply_coarsen (hF : F.IsMultiplicativeWith f) (τ : Finpartition (univ : Finset (Fin n)))
+    (ρ : Finpartition τ.parts) : F n τ (τ.coarsen ρ) = ∏ u ∈ ρ.parts, f #u := by
+  rw [hF.apply_of_le (τ.le_coarsen ρ), τ.prod_parts_coarsen]
+  exact prod_congr rfl fun u hu ↦ by rw [τ.filter_le_sup_id_eq (ρ.le hu)]
 
 /-- Away from `0`, the function of a multiplicative sequence is given by the values at
 `(⊥, ⊤)`. -/
