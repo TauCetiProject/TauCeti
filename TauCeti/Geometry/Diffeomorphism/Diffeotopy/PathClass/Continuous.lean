@@ -90,25 +90,12 @@ theorem HomotopicWith.path_homotopic [IsManifold J n M]
     · simp [hk, hK0]
     · simpa [hk, hK1, final_apply] using congr($(hp 1) y).symm
 
-/-- The reparametrization `r ↦ t r` of the unit interval. -/
-private noncomputable def scale (t : I) : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯ :=
-  ⟨(t * ·), contMDiff_mul_left⟩
-
-private theorem scale_apply (t r : I) : scale (n := n) t r = t * r := (rfl)
-
-/-- The time slices of the initial part of a diffeotopy up to the time `t`. -/
-private theorem timeSlice_reparam_scale (Φ : Diffeotopy J n M) (t r : I) :
-    (Φ.reparam (scale t)).timeSlice r = Φ.timeSlice (t * r) := by
-  ext x
-  rw [timeSlice_apply, reparam_apply_of_map_zero _ (by simp [scale_apply]), scale_apply,
-    timeSlice_apply]
-
 /-- The initial part of a diffeotopy tracing the path `p`, up to the time `t`, traces the initial
 part of `p`. -/
-private theorem map_mul_eq_timeSlice_reparam_scale {g : G} {p : Path 1 g}
+private theorem map_mul_eq_timeSlice_initialPart {g : G} {p : Path 1 g}
     (hp : ∀ t, ι (p t) = Φ.timeSlice t) (t r : I) :
-    ι (p (t * r)) = (Φ.reparam (scale t)).timeSlice r := by
-  rw [hp, timeSlice_reparam_scale]
+    ι (p (t * r)) = (Φ.initialPart t).timeSlice r := by
+  rw [hp, timeSlice_initialPart]
 
 /-- A diffeotopy tracing a path in a group of elements of `S` is a diffeotopy through `S`. -/
 private theorem mem_sliceSubgroup_of_trace (hS : ∀ g, ι g ∈ S) {g : G} {p : Path 1 g}
@@ -118,19 +105,17 @@ private theorem mem_sliceSubgroup_of_trace (hS : ∀ g, ι g ∈ S) {g : G} {p :
 /-- The class of the initial part of a diffeotopy through `S` up to the time `t`. -/
 private noncomputable def initialClass (hn : n ≤ ∞) (hΦ : Φ ∈ sliceSubgroup S) (t : I) :
     PathClass S hn :=
-  PathClass.mk S hn ⟨Φ.reparam (scale t), reparam_mem_sliceSubgroup hΦ _⟩
+  PathClass.mk S hn ⟨Φ.initialPart t, initialPart_mem_sliceSubgroup hΦ t⟩
 
 private theorem initialClass_zero (hn : n ≤ ∞) (hΦ : Φ ∈ sliceSubgroup S) :
     initialClass hn hΦ 0 = 1 := by
   rw [initialClass, ← map_one (PathClass.mk S hn)]
   congr 2
-  ext p
-  rw [reparam_apply_of_map_zero _ (by simp [scale_apply]), scale_apply]
-  simp [one_def]
+  rw [initialPart_zero, one_def]
 
 private theorem initialClass_one (hn : n ≤ ∞) (hΦ : Φ ∈ sliceSubgroup S) :
-    initialClass hn hΦ 1 = PathClass.mk S hn ⟨Φ, hΦ⟩ :=
-  PathClass.mk_reparam ⟨Φ, hΦ⟩ (by simp [scale_apply]) (by simp [scale_apply])
+    initialClass hn hΦ 1 = PathClass.mk S hn ⟨Φ, hΦ⟩ := by
+  simp only [initialClass, initialPart_one]
 
 variable [IsTopologicalGroup G]
 
@@ -155,11 +140,10 @@ private theorem eventually_initialClass_eq (hn : n ≤ ∞) (hS : ∀ g, ι g �
       continuous_toFun := hc.comp (by fun_prop : Continuous fun r : I ↦ (x, r))
       source' := by simp
       target' := by simp }
-  have hP (r : I) : ι (P r) =
-      (Φ.reparam (scale x.2) * (Φ.reparam (scale x.1))⁻¹).timeSlice r := by
-    change ι (_ * _⁻¹) = _
-    rw [map_mul, map_inv, map_mul_eq_timeSlice_reparam_scale ι hp,
-      map_mul_eq_timeSlice_reparam_scale ι hp]
+  have hP (r : I) : ι (P r) = (Φ.initialPart x.2 * (Φ.initialPart x.1)⁻¹).timeSlice r := by
+    have hPr : P r = p (x.2 * r) * (p (x.1 * r))⁻¹ := rfl
+    rw [hPr, map_mul, map_inv, map_mul_eq_timeSlice_initialPart ι hp,
+      map_mul_eq_timeSlice_initialPart ι hp]
     simp [mul_def, inv_def, Diffeomorph.mul_def, Diffeomorph.inv_def]
   rw [← hf P _ (mem_sliceSubgroup_of_trace ι hS hP) hP fun r ↦ hx r trivial, initialClass,
     initialClass, ← map_mul]
@@ -212,8 +196,7 @@ theorem homotopicWith_of_path_homotopic (hn : n ≤ ∞) (hS : ∀ g, ι g ∈ S
     PathClass.mk_eq_mk_iff]
   refine hWS pc ((pa.mul pb).cast (one_mul 1).symm rfl) _ _ hpc (fun t ↦ ?_)
     (fun t ↦ hVW' (hpcV t)) fun t ↦ hVW _ (hpaV t) _ (hpbV t)
-  change ι (pa t * pb t) = _
-  rw [map_mul, hpa, hpb]
+  rw [Path.cast_coe, Path.mul_apply, map_mul, hpa, hpb]
   simp [mul_def, Diffeomorph.mul_def]
 
 end TauCeti.Diffeotopy

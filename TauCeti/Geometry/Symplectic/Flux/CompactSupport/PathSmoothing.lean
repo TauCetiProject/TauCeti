@@ -167,25 +167,6 @@ theorem exists_diffeotopy_path_homotopic_compactIsotopyStabilizer (hσ : σ.IsSy
     (Diffeotopy.mem_sliceSubgroup.2 fun t ↦ hp t ▸ (p t).val.property)⟩, hp,
     hσ.path_homotopic_compactIsotopyStabilizer hK h (fun t ↦ (hγ' t).symm) fun _ ↦ rfl⟩
 
-omit [I.Boundaryless] [SigmaCompactSpace M] in
-/-- A path in `Symp_(c,0)(M, σ)`, continuous for the inductive limit topology, all of whose points
-are the identity outside `K` is a path among the symplectomorphisms equal to the identity outside
-`K`, continuous for the weak Whitney topology. -/
-private theorem exists_path_subgroupOf_fixingSubgroup_of_forall_mem {K : Set M}
-    {g : SmoothForm.compactIsotopyStabilizer σ} (p : Path 1 g)
-    (hpK : ∀ t, (p t : M ≃ₘ⟮I, I⟯ M) ∈ Diffeomorph.fixingSubgroup Kᶜ)
-    {g' : (SmoothForm.diffeomorphStabilizer σ).subgroupOf
-      (Diffeomorph.fixingSubgroup (I := I) (n := ∞) Kᶜ)} (hg' : g'.val.val = g) :
-    ∃ p' : Path 1 g', ∀ t, (p' t).val.val = p t := by
-  have hc : Continuous fun t ↦ (p t : M ≃ₘ⟮I, I⟯ M).toContMDiffMap :=
-    Diffeomorph.continuous_compactSupportTopology_toContMDiffMap.comp p.continuous
-  exact ⟨{
-    toFun := fun t ↦ ⟨⟨p t, hpK t⟩, (le_inf_iff.1
-      SmoothForm.compactIsotopyStabilizer_le_inf_compactSupportSubgroup).1 (p t).property⟩
-    continuous_toFun := (Diffeomorph.continuous_fixingSubgroup_iff.2 hc).subtype_mk _
-    source' := by ext; simp
-    target' := by ext; simp [hg'] }, fun _ ↦ rfl⟩
-
 /-- **Isotopies in `Symp_(c,0)` are smoothly homotopic exactly when they are continuously
 homotopic.** Let `σ` be a symplectic form on a σ-compact manifold `M`, which need not be compact,
 and let `Φ` and `Ψ` be smooth isotopies tracing paths `p` and `q` from the identity to `g` in
@@ -213,9 +194,9 @@ theorem path_homotopic_iff_exists_homotopicWith (hσ : σ.IsSymplectic)
     obtain ⟨g', hg'⟩ : ∃ g' : (SmoothForm.diffeomorphStabilizer σ).subgroupOf
         (Diffeomorph.fixingSubgroup (I := I) (n := ∞) Kᶜ), g'.val.val = g :=
       ⟨⟨⟨g, by simpa using hFK (0, 1)⟩, hle.1 g.property⟩, rfl⟩
-    obtain ⟨p', hp'⟩ := exists_path_subgroupOf_fixingSubgroup_of_forall_mem p
+    obtain ⟨p', hp'⟩ := Diffeomorph.exists_path_subgroupOf_fixingSubgroup_of_forall_mem hle.1 p
       (fun t ↦ by simpa using hFK (0, t)) hg'
-    obtain ⟨q', hq'⟩ := exists_path_subgroupOf_fixingSubgroup_of_forall_mem q
+    obtain ⟨q', hq'⟩ := Diffeomorph.exists_path_subgroupOf_fixingSubgroup_of_forall_mem hle.1 q
       (fun t ↦ by simpa using hFK (1, t)) hg'
     refine ⟨K, hK, (hσ.path_homotopic_iff_homotopicWith_of_isCompact hK
       (fun t ↦ (hp' t).trans (hp t)) fun t ↦ (hq' t).trans (hq t)).1 ⟨{
@@ -232,9 +213,9 @@ theorem path_homotopic_iff_exists_homotopicWith (hσ : σ.IsSymplectic)
     obtain ⟨g', hg'⟩ : ∃ g' : (SmoothForm.diffeomorphStabilizer σ).subgroupOf
         (Diffeomorph.fixingSubgroup (I := I) (n := ∞) Kᶜ), g'.val.val = g :=
       ⟨⟨⟨g, p.target ▸ hp 1 ▸ (hΦ 1).2⟩, hle.1 g.property⟩, rfl⟩
-    obtain ⟨p', hp'⟩ := exists_path_subgroupOf_fixingSubgroup_of_forall_mem p
+    obtain ⟨p', hp'⟩ := Diffeomorph.exists_path_subgroupOf_fixingSubgroup_of_forall_mem hle.1 p
       (fun t ↦ hp t ▸ (hΦ t).2) hg'
-    obtain ⟨q', hq'⟩ := exists_path_subgroupOf_fixingSubgroup_of_forall_mem q
+    obtain ⟨q', hq'⟩ := Diffeomorph.exists_path_subgroupOf_fixingSubgroup_of_forall_mem hle.1 q
       (fun t ↦ hq t ▸ (hΨ t).2) hg'
     exact hσ.path_homotopic_compactIsotopyStabilizer hK
       ((hσ.path_homotopic_iff_homotopicWith_of_isCompact hK
