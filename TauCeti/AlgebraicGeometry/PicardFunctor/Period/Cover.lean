@@ -24,13 +24,14 @@ degrees of the `S`-rational effective divisors on `Y`, multiplied by `n`, are de
 
 In particular, a cover of degree `n` of a curve of index one, such as `ℙ¹_k` or any smooth curve
 with a rational point (`TauCeti.AlgebraicGeometry.curveIndex_eq_one_of_comp_eq_id`), has index
-dividing `n`. If a cover of rank `n` carries an `S`-rational effective divisor whose degree is
-prime to `n`, its index divides that of the base
+dividing `n`. If the `curveIndexSubgroup` of a cover of rank `n`, the integer combinations of
+degrees of `S`-rational effective divisors (such as the degree of a difference of two of them),
+contains an integer prime to `n`, then the index of the cover divides that of the base
 (`TauCeti.AlgebraicGeometry.curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime`), so a cover of a
-curve of index one with such a divisor has index one.
-For a hyperelliptic curve over a field `k`, a double cover `π : X ⟶ ℙ¹_k`, this says that an
-effective rational divisor of odd degree forces index one: the fibres of `π` over rational points
-are rational divisors of degree two.
+curve of index one with such a degree has index one.
+For a hyperelliptic curve over a field `k`, a double cover `π : X ⟶ ℙ¹_k`, this says that a
+rational divisor of odd degree, written as a difference of effective ones, forces index one: the
+fibres of `π` over rational points are rational divisors of degree two.
 
 ## References
 
@@ -94,16 +95,18 @@ theorem curveIndex_dvd_mul_curveIndex_of_finrank_eq (hπ : π ≫ g = f) {n : �
   exact Int.natCast_dvd_natCast.mp h
 
 /-- **A divisor of degree prime to the rank.** Let `π : X ⟶ Y` be a finite flat morphism of
-constant rank `n` between proper families of curves over `S`. If `X` carries a relative effective
-Cartier divisor over `S` whose degree is prime to `n`, then the index of `X` divides the index of
-`Y`. In particular, if `Y` has index one, for instance `Y = ℙ¹_k` over a field `k`, then so has
-`X`; for a double cover of `ℙ¹_k`, an effective rational divisor of odd degree suffices. -/
+constant rank `n` between proper families of curves over `S`. If some `d ∈ curveIndexSubgroup f`,
+an integer combination of degrees of relative effective Cartier divisors on `X` over `S`, is prime
+to `n`, then the index of `X` divides the index of `Y`. In particular, if `Y` has index one, for
+instance `Y = ℙ¹_k` over a field `k`, then so has `X`; for a double cover of `ℙ¹_k`, a rational
+divisor of odd degree, written as a difference of effective ones, suffices. -/
 theorem curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime (hπ : π ≫ g = f) {n : ℕ}
-    (hn : ∀ y, π.finrank y = n) {d : ℕ}
-    (h : ((relativeEffectiveCartierDegreeSubfunctor f d).obj (op (Over.mk (𝟙 S)))).Nonempty)
-    (hd : d.Coprime n) : curveIndex f ∣ curveIndex g :=
-  (hd.coprime_dvd_left (curveIndex_dvd f h)).dvd_of_dvd_mul_left
-    (curveIndex_dvd_mul_curveIndex_of_finrank_eq f g π hπ hn)
+    (hn : ∀ y, π.finrank y = n) {d : ℤ} (h : d ∈ curveIndexSubgroup f)
+    (hd : IsCoprime d n) : curveIndex f ∣ curveIndex g := by
+  have hmul : (curveIndex f : ℤ) ∣ n * curveIndex g := mod_cast
+    curveIndex_dvd_mul_curveIndex_of_finrank_eq f g π hπ hn
+  exact Int.natCast_dvd_natCast.mp
+    ((hd.of_isCoprime_of_dvd_left ((curveIndex_dvd_iff f).2 h)).dvd_of_dvd_mul_left hmul)
 
 end
 
