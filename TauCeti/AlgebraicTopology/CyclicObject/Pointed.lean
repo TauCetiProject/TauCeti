@@ -71,6 +71,7 @@ variable {X}
 lemma reducedCyclicOperator_mk (y : X.toSimplicial _⦋n⦌) :
     X.reducedCyclicOperator k n (reducedFreeMk y) =
       (-1 : k) ^ n • reducedFreeMk ((X.t n).asHom.toFun y) := by
+  -- The cyclic operator of `X.map (reducedFree k)` is the image of that of `X` by definition.
   have hT : ((X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom =
     (-1 : ℤ) ^ n • (reducedFree k).map (X.t n).asHom := PrecyclicObject.cyclicOperator_asHom _ _
   have ht : ((-1 : ℤ) ^ n • (reducedFree k).map (X.t n).asHom).hom (reducedFreeMk y) =
@@ -99,6 +100,7 @@ lemma cyclicNorm_map_reducedFree_apply (x : (reducedFree k).obj (X.toSimplicial 
     ((X.map (reducedFree k)).toPrecyclic.cyclicNorm_def n)
   rw [map_sum] at h
   simp only [map_pow] at h
+  -- The equivalence `ModuleCat.endRingEquiv` sends an endomorphism to its linear map by definition.
   exact (LinearMap.congr_fun h x).trans (LinearMap.sum_apply _ _ _)
 
 variable (X) in

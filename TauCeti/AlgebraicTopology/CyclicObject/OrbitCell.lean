@@ -254,6 +254,9 @@ theorem quasiIso_orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpli
     (fun x hx ↦ ?_) (fun z ↦ ?_) (fun x _ hx ↦ ?_) fun z hz ↦ ?_)
     (quasiIso_doubleToMixedComplex _ n (fun m hm ↦ have := h m hm; isZero_map_reducedFree_obj k)
       (X.isCompl_range_extraDegeneracy_degenerateChains k hs hs') fun m hm ↦ ?_)
+  -- The morphisms of `orbitCellHom` are given by linear maps, whose values on `x : k` are the
+  -- multiples by `x` below, and the operator `1 - T` and the degenerate chains of
+  -- `X.map (reducedFree k)` are those of the reduced free modules, all by definition.
   · obtain ⟨c, hc⟩ := (hc.smul_mem_range_one_sub_iff hp hε (a := x)).1 hx
     exact ⟨c, hc.symm⟩
   · exact hc.exists_sub_smul_mem_range_one_sub z

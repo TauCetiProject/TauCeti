@@ -141,6 +141,7 @@ lemma cyclicOperator_extraDegeneracy_mem_degenerateChains (x : X.toSimplicial _�
   have h : (X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom) x =
       (-1 : ℤ) ^ (n + 1) • X.toSimplicial.σ 0 ((X.t n).asHom x) := by
     rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul]
+    -- The multiples of a morphism of modules are those of its underlying linear map by definition.
     exact congr((-1 : ℤ) ^ (n + 1) • $(ConcreteCategory.congr_hom (X.extraDegeneracy_comp_t n) x))
   rw [← ModuleCat.comp_apply, h]
   exact zsmul_mem (X.toSimplicial.σ_mem_degenerateChains _ _) _
@@ -186,6 +187,8 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
     have hx := (X.normalization_f_apply_eq_zero_iff _ _).2
       (X.cyclicOperator_extraDegeneracy_mem_degenerateChains n x)
     rw [ModuleCat.comp_apply, ModuleCat.comp_apply, End.sub_asHom, End.one_asHom]
+    -- The identity and the difference of morphisms of modules are those of linear maps by
+    -- definition.
     exact (map_sub ((X.normalization).f (n + 1)).hom _ _).trans (by rw [hx]; exact sub_zero _)
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero (ModuleCat.Hom.hom _)).2 fun x hx ↦ ?_

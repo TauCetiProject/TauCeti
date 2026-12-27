@@ -346,6 +346,7 @@ theorem quasiIso_wordPartHom : MixedComplex.quasiIso _ (wordPartHom w hn k hω h
     (fun _ hz ↦ exists_iterate_t_wordPartCyclic_eq hω hn (wordSimplex_ne_point w hn) hz)
     (exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq hω hn)
     (eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ hω hn)
+    -- The degeneracies of `wordPartCyclic ω` are those of `wordPart ω` by definition.
     (fun m hm z ↦ exists_wordPart_map_σ_eq (n := m) (by rw [Cycle.length_coe]; omega) z)
     ((minimalPeriod_t_wordSimplex w hn).trans hs) hi
 
@@ -420,7 +421,6 @@ private lemma eq_length_div : i = w.length / s :=
 
 /-- The equivalence `wordPartHomologyEquiv` is that of the two-term mixed complex of `wordPartHom`,
 under the isomorphism `wordPartHomologyIso`. -/
-@[simp]
 lemma wordPartHomologyEquiv_wordPartHomologyIso_hom
     (z : (MixedComplex.scalarDouble n
       (one_sub_mul_geom_sum_of_pow_eq_one (neg_one_pow_mul_pow_eq_one k hi))).complex.homology n) :
@@ -432,7 +432,6 @@ lemma wordPartHomologyEquiv_wordPartHomologyIso_hom
 
 /-- The equivalence `wordPartHomologySuccEquiv` is that of the two-term mixed complex of
 `wordPartHom`, under the isomorphism `wordPartHomologyIso`. -/
-@[simp]
 lemma wordPartHomologySuccEquiv_wordPartHomologyIso_hom
     (z : (MixedComplex.scalarDouble n
       (one_sub_mul_geom_sum_of_pow_eq_one (neg_one_pow_mul_pow_eq_one k hi))).complex.homology

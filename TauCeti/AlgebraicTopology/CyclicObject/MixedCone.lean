@@ -500,6 +500,7 @@ lemma mixedComplexHomologyIso_hom_homologyπ {R : Type*} [Ring R]
       cyclesMap X.hochschildComplexIso.hom n) z = c := by
     refine moduleCat_iCycles_injective _ n (Eq.trans ?_ hc.symm)
     rw [← ModuleCat.comp_apply, Category.assoc, cyclesMap_i, hochschildComplexIso_hom_f]
+    -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
     exact ConcreteCategory.congr_hom ((congrArg _ (Category.comp_id _)).trans
       (extendCyclesIso_hom_iCycles _ e (embeddingDownNatDownInt_f n))) z
   rw [← ModuleCat.comp_apply, homologyπ_mixedComplexHomologyIso_hom, ← Category.assoc,
