@@ -28,6 +28,20 @@ pulls back to the original local ring. Spreading out these equations gives a poi
 
 Applied to the abelian scheme quotient of an elliptic curve, this works even when the order
 of the subgroup is not invertible on the base.
+
+## Provenance
+
+The fibre and local model arguments generalise SmwYin's proofs for subgroup quotients in
+[#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
+[#72081](https://github.com/TauCetiProject/TauCeti/pull/72081).
+As in SmwYin's AI-assisted local draft N14 of contribution 21, we pass from equations over
+the stalks to a pointed atlas. We use the spreading-out theorem from
+[#71262](https://github.com/TauCetiProject/TauCeti/pull/71262) for this step.
+Noetherian descent for abelian schemes replaces the draft's level-three cover.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §§2.1–2.2.
 -/
 
 public section
