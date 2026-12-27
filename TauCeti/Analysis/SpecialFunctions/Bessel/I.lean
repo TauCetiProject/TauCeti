@@ -93,14 +93,6 @@ theorem besselI_def (ν x : ℝ) :
       (((x : ℂ) / 2) ^ (ν : ℂ) * Complex.regularizedHGFun 0 {(ν : ℂ) + 1} (((x : ℂ) / 2) ^ 2)).re :=
   (rfl)
 
-/-- The real part of a complex power times a regularized `₀F₁` with real parameters
-and argument factors through the real power. -/
-theorem re_cpow_mul_regularizedHGFun (ν b x y : ℝ) :
-    ((x : ℂ) ^ (ν : ℂ) * Complex.regularizedHGFun 0 {(b : ℂ)} y).re =
-      x ^ ν * (Complex.regularizedHGFun 0 {(b : ℂ)} y).re := by
-  rw [rpow_def, Complex.mul_re, Complex.regularizedHGFun_zero_singleton_ofReal_im,
-    mul_zero, sub_zero]
-
 /-- `I_ν(x) = (x / 2) ^ ν * ₀F₁(; ν + 1; (x / 2) ^ 2)`, with the real power `Real.rpow` and the
 (real) value of `₀F₁` at a real argument. -/
 theorem besselI_eq_rpow_mul (ν x : ℝ) :
@@ -221,24 +213,6 @@ theorem measurable_besselI : Measurable fun p : ℝ × ℝ => besselI p.1 p.2 :=
   simp_rw [besselI_eq_rpow_mul]
   exact ((measurable_snd.div_const 2).pow measurable_fst).mul
     continuous_regularizedHGFun_besselI.measurable
-
-/-- Differentiate the real Bessel series with argument `c * (x / 2) ^ 2` in the
-regularized `₀F₁`. The cases `c = 1` and `c = -1` give the derivatives of `I_ν` and `J_ν`. -/
-theorem hasDerivAt_of_eq_rpow_mul_regularizedHGFun (f : ℝ → ℝ → ℝ) (c : ℝ)
-    (hf : ∀ ν x, f ν x = (x / 2) ^ ν *
-      (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (c * (x / 2) ^ 2 : ℝ)).re)
-    (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (f ν) (ν / x * f ν x + c * f (ν + 1) x) x := by
-  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
-  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
-  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
-    (c * (x / 2) ^ 2)).comp x ((((hasDerivAt_id' x).div_const 2).fun_pow 2).const_mul c)
-  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
-  · simp only [Pi.mul_apply, Function.comp_apply, hf]
-  rw [hf, hf, rpow_sub_one hx2, rpow_add_one hx2]
-  simp only [Function.comp_apply]
-  push_cast
-  field_simp
 
 /-- The derivative `I_ν'(x) = I_{ν+1}(x) + (ν / x) I_ν(x)` for `x ≠ 0`. -/
 theorem hasDerivAt_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
