@@ -49,8 +49,8 @@ polynomial algebra `R[X]` satisfies the hypothesis.
 
 * `TauCeti.normalizedHochschildChains.quasiIso_hkrMixedMap_iff`: `μ` is a quasi-isomorphism exactly
   when every `ε_n` is bijective.
-* `TauCeti.normalizedHochschildChains.cyclicHomologyDeRhamIso_inv_cyclicHomologyS`: the map `S`
-  under the decomposition of `HC_n(A/R)`.
+* `cyclicHomologyDeRhamIso_inv_cyclicHomologyS_homologyMap_cyclicMap`, in the namespace
+  `TauCeti.normalizedHochschildChains`: the map `S` under the decomposition of `HC_n(A/R)`.
 * `TauCeti.normalizedHochschildChains.mixedComplexMap_hkrMixedMap`: `μ` is natural in `A`.
 * `TauCeti.normalizedHochschildChains.quasiIso_hkrMixedMap_polynomial`: `μ` is a quasi-isomorphism
   for `R[X]`.
@@ -77,7 +77,6 @@ variable (R : Type u) (A : Type v) [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The de Rham complex of `A` over `R`, with its terms lifted to the universe of the normalized
 Hochschild chains. -/
-@[expose]
 def deRhamComplex : CochainComplex (ModuleCat.{max u v} R) ℕ :=
   ((ModuleCat.uliftFunctor.{u, v} R).mapHomologicalComplex _).obj (DeRham.complex R A)
 
@@ -189,7 +188,7 @@ lemma hkrMixedMap_hom_f_apply_down {n : ℕ} {i : ℤ} (h : embeddingDownNatDown
   -- (`mixedComplex_complex`)
   exact congrArg (fun y ↦ ((deRhamComplexXIso R A n).hom y).down) <| ConcreteCategory.congr_hom
     ((Iso.eq_comp_inv _).1 <| (MixedComplex.extendNatToOfCochainComplex_hom_f
-      _ _ _ _ _ _ _ h h').trans (Category.assoc _ _ _).symm) x
+      (h := h) (h' := h') ..).trans (Category.assoc _ _ _).symm) x
 
 private lemma descHomology_hkrMixedComponent_apply (n : ℕ) (x : (chainComplex R A).homology n) :
     ((deRhamComplexXIso R A n).hom ((chainComplex R A).descHomology (hkrMixedComponent R A n)
@@ -218,10 +217,9 @@ private lemma chainMap_f_hkrMixedComponent {A' : Type v} [CommRing A'] [Algebra 
       hkrMixedComponent R A n ≫ (deRhamComplexMap f).f n := by
   rw [← cancel_mono (deRhamComplexXIso R A' n).hom]
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ULift.down_injective ?_
-  refine (hkrMixedComponent_apply R A' n _).trans <| Eq.trans ?_
-    (deRhamComplexXIso_hom_deRhamComplexMap_f_apply_down f n _).symm
-  refine Eq.trans ?_ (congrArg _ (hkrMixedComponent_apply R A n x)).symm
-  rw [← hkrScaledProjection_map]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [hkrMixedComponent_apply, deRhamComplexXIso_hom_deRhamComplexMap_f_apply_down,
+    hkrMixedComponent_apply, ← hkrScaledProjection_map]
   exact congrArg _ (ConcreteCategory.congr_hom (chainMap_f f n) x)
 
 /-- The morphism `μ` of mixed complexes is natural in the algebra. -/
@@ -230,13 +228,13 @@ theorem mixedComplexMap_hkrMixedMap {A' : Type v} [CommRing A'] [Algebra R A'] (
     mixedComplexMap f ≫ hkrMixedMap R A' =
       hkrMixedMap R A ≫ (MixedComplex.ofCochainComplex _).map
         (HomologicalComplex.extendMap (deRhamComplexMap f) embeddingUpNat) := by
-  have h : mixedComplexMap f = MixedComplex.extendNatMap _ _ _ _ _ _ _ _ (chainMap f)
-      (chainMap_f_BFamily f) := by
+  have h : mixedComplexMap f = MixedComplex.extendNatMap (φ := chainMap f)
+      (comm := chainMap_f_BFamily f) .. := by
     ext1
     exact (mixedComplexMap_hom f).trans (MixedComplex.extendNatMap_hom ..).symm
   rw [h]
-  exact MixedComplex.extendNatMap_extendNatToOfCochainComplex _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (chainMap_f_hkrMixedComponent R A f)
+  exact MixedComplex.extendNatMap_extendNatToOfCochainComplex
+    (h := chainMap_f_hkrMixedComponent R A f) ..
 
 /-- **Cyclic homology in characteristic zero**: if the Hochschild–Kostant–Rosenberg map `ε_n` is
 bijective for every `n`, then
@@ -263,8 +261,9 @@ lemma cyclicHomologyDeRhamIso_hom_cyclicHomologyIso_hom
 /-- **The map `S` in characteristic zero**: when every `ε_n` is bijective, Connes' map
 `S : HC_n(A/R) ⟶ HC_{n - 2}(A/R)` is, under the decompositions of both sides, the projection
 `Ωⁿ / dΩⁿ⁻¹ ⊕ H^{n - 2}_dR ⊕ H^{n - 4}_dR ⊕ ⋯ → H^{n - 2}_dR ⊕ H^{n - 4}_dR ⊕ ⋯` followed by the
-inclusion of `H^{n - 2}_dR` into `Ωⁿ⁻² / dΩⁿ⁻³` and the identity on the other summands. -/
-theorem cyclicHomologyDeRhamIso_inv_cyclicHomologyS
+inclusion of `H^{n - 2}_dR` into `Ωⁿ⁻² / dΩⁿ⁻³` and the identity on the other summands. The
+formula is stated in `HC_{n - 2}(Ω^•, 0, d)`, to which `HC_{n - 2}(A/R)` is mapped by `μ`. -/
+theorem cyclicHomologyDeRhamIso_inv_cyclicHomologyS_homologyMap_cyclicMap
     (h : ∀ n, Bijective (hkrAntisymmetrization R A n)) (n : ℤ) :
     (cyclicHomologyDeRhamIso R A h n).inv ≫ (mixedComplex R A).cyclicHomologyS n ≫
         HomologicalComplex.homologyMap (MixedComplex.cyclicMap (hkrMixedMap R A)) (n - 2) =

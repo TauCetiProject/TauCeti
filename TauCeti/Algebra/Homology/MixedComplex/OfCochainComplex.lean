@@ -93,8 +93,7 @@ lemma ofCochainComplex_map_hom_f {K L : CochainComplex C ℤ} (f : K ⟶ L) (n :
 instance : (ofCochainComplex C).Additive where
   map_add {K L f g} := by
     ext n
-    exact (ofCochainComplex_map_hom_f (f + g) n).trans <| congrArg₂ _
-      (ofCochainComplex_map_hom_f f n).symm (ofCochainComplex_map_hom_f g n).symm
+    simp only [ofCochainComplex_map_hom_f, add_hom, HomologicalComplex.add_f_apply]
 
 instance : (ofCochainComplex C).Faithful where
   map_injective {K L f g} h := by
@@ -143,7 +142,8 @@ end Homology
 
 section ExtendNat
 
-open ComplexShape (embeddingDownNatDownInt embeddingDownNatDownInt_f embeddingUpNat)
+open ComplexShape (embeddingDownNatDownInt embeddingDownNatDownInt_f embeddingUpNat
+  embeddingUpNat_f)
 
 variable [HasZeroObject C] {K : ChainComplex C ℕ} {BK : ∀ a b : ℕ, K.X a ⟶ K.X b}
   (shape_BK : ∀ a b, a + 1 ≠ b → BK a b = 0) (BK_BK : ∀ a b c, BK a b ≫ BK b c = 0)
@@ -166,8 +166,9 @@ private lemma extendNatToOfCochainComplexF_eq {n : ℕ} {i : ℤ}
     extendNatToOfCochainComplexF φ i =
       (K.extendXIso embeddingDownNatDownInt h).hom ≫ φ n ≫
         (L.extendXIso embeddingUpNat h').inv := by
-  subst h
-  exact dite_eq_left (Int.natCast_nonneg n)
+  have hi : i = n := h.symm.trans (embeddingDownNatDownInt_f n)
+  obtain rfl : i.toNat = n := by rw [hi, Int.toNat_natCast]
+  rw [extendNatToOfCochainComplexF, dite_eq_left (by omega)]
 
 private lemma d_extendNatToOfCochainComplexF (hd : ∀ n, K.d (n + 1) n ≫ φ n = 0) (i : ℤ) :
     (K.extend embeddingDownNatDownInt).d (i + 1) i ≫ extendNatToOfCochainComplexF φ i = 0 := by
@@ -175,8 +176,7 @@ private lemma d_extendNatToOfCochainComplexF (hd : ∀ n, K.d (n + 1) n ≫ φ n
   · rw [(K.isZero_extend_embeddingDownNatDownInt_X hi).eq_zero_of_src
       (extendNatToOfCochainComplexF φ i), comp_zero]
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-    have h : embeddingUpNat.f n = n := rfl
-    rw [extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f n) h,
+    rw [extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f n) (embeddingUpNat_f n),
       K.extend_d_eq _ (i := n + 1) (by simp) (embeddingDownNatDownInt_f n)]
     simp [reassoc_of% hd n]
 
@@ -186,10 +186,10 @@ private lemma extendNatToOfCochainComplexF_d
       ((K.extendXIso embeddingDownNatDownInt (embeddingDownNatDownInt_f n)).hom ≫ BK n (n + 1) ≫
         (K.extendXIso embeddingDownNatDownInt (embeddingDownNatDownInt_f (n + 1))).inv) ≫
           extendNatToOfCochainComplexF φ (n + 1 : ℕ) := by
-  have h (n : ℕ) : embeddingUpNat.f n = n := rfl
-  rw [extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f n) (h n),
-    extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f (n + 1)) (h (n + 1)),
-    L.extend_d_eq _ (h n) (h (n + 1))]
+  rw [extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f n) (embeddingUpNat_f n),
+    extendNatToOfCochainComplexF_eq φ (embeddingDownNatDownInt_f (n + 1))
+      (embeddingUpNat_f (n + 1)),
+    L.extend_d_eq _ (embeddingUpNat_f n) (embeddingUpNat_f (n + 1))]
   simp [reassoc_of% hB n]
 
 /-- The morphism of mixed complexes `(K, b, B) ⟶ (L, 0, d)`, for a mixed complex `K` graded by `ℕ`
@@ -203,6 +203,7 @@ noncomputable def extendNatToOfCochainComplex (hd : ∀ n, K.d (n + 1) n ≫ φ 
     { f := extendNatToOfCochainComplexF φ
       comm' i j hij := by
         obtain rfl : j + 1 = i := hij
+        -- the differential of `(L, 0, d)` is zero by definition (`ofCochainComplex_obj_complex_d`)
         exact comp_zero.trans (d_extendNatToOfCochainComplexF φ hd j).symm }
   comm_B i j := by
     obtain hi | hi := lt_or_ge i 0
@@ -256,7 +257,7 @@ theorem quasiIso_extendNatToOfCochainComplex_iff [CategoryWithHomology C] :
   have key (n : ℕ) : IsIso (homologyMap f.hom n) ↔
       IsIso (K.descHomology (φ n) (n + 1) (ChainComplex.prev ℕ n) (hd n)) := by
     have h := homologyMap_extendNatToOfCochainComplex_hom shape_BK BK_BK d_BK_add_BK_d BK_d_zero φ
-      hd hB (embeddingDownNatDownInt_f n) rfl
+      hd hB (embeddingDownNatDownInt_f n) (embeddingUpNat_f n)
     rw [← isIso_comp_left_iff (K.extendHomologyIso embeddingDownNatDownInt
       (embeddingDownNatDownInt_f n)).hom, ← h]
     exact (isIso_comp_right_iff _ _).symm
@@ -292,14 +293,12 @@ lemma extendNatMap_extendNatToOfCochainComplex {K' : ChainComplex C ℕ}
   obtain hi | hi := lt_or_ge i 0
   · exact (K.isZero_extend_embeddingDownNatDownInt_X hi).eq_of_src _ _
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-  have hn : embeddingUpNat.f n = n := rfl
-  -- the components of the two composites are the composites of the components by definition
-  refine (congrArg₂ (· ≫ ·)
-    ((congr_hom (extendNatMap_hom ..) _).trans (extendMap_f f _ (embeddingDownNatDownInt_f n)))
-    (extendNatToOfCochainComplex_hom_f _ _ _ _ _ _ _ (embeddingDownNatDownInt_f n) hn)).trans <|
-    Eq.trans ?_ (congrArg₂ (· ≫ ·)
-      (extendNatToOfCochainComplex_hom_f _ _ _ _ _ _ _ (embeddingDownNatDownInt_f n) hn)
-      ((ofCochainComplex_map_hom_f _ _).trans (extendMap_f g _ hn))).symm
+  have hn := embeddingDownNatDownInt_f n
+  have hn' := embeddingUpNat_f n
+  rw [comp_hom, comp_hom, comp_f, comp_f, extendNatMap_hom, extendMap_f f _ hn,
+    extendNatToOfCochainComplex_hom_f (h := hn) (h' := hn'),
+    extendNatToOfCochainComplex_hom_f (h := hn) (h' := hn'), ofCochainComplex_map_hom_f,
+    extendMap_f g _ hn']
   simp [reassoc_of% h n]
 
 end ExtendNat

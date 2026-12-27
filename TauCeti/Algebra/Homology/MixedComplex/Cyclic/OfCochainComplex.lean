@@ -121,7 +121,7 @@ lemma columnι_cyclicS_f_zero (n m : ℤ) (h : m + 2 * (0 : ℕ) = n) :
 
 /-- Multiplication by `u` is the identity from the column of `u ^ (-(i + 1))` in degree `n` to that
 of `u ^ (-i)` in degree `n - 2`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma columnι_cyclicS_f_succ (n : ℤ) (i : ℕ) (m : ℤ)
     (h : m + 2 * (i + 1 : ℕ) = n) :
     columnι K n (i + 1) m h ≫ ((ofCochainComplex C).obj K).cyclicS.f n =
@@ -131,7 +131,7 @@ lemma columnι_cyclicS_f_succ (n : ℤ) (i : ℕ) (m : ℤ)
 
 variable {K} in
 /-- The inclusions of the columns are natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma columnι_naturality {L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ) (i : ℕ) (m : ℤ)
     (h : m + 2 * i = n) :
     columnι K n i m h ≫ (cyclicMap ((ofCochainComplex C).map f)).f n =
@@ -165,7 +165,7 @@ noncomputable def homologyToCyclicHomology (n : ℤ) (i : ℕ) (m : ℤ)
 
 /-- `homologyToCyclicHomology` sends the class of a cocycle to the class of the cycle consisting of
 this cocycle in the column of `u ^ (-(i + 1))`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyπ_homologyToCyclicHomology (n : ℤ) (i : ℕ) (m : ℤ)
     (h : m + 2 * (i + 1 : ℕ) = n) :
     K.homologyπ m ≫ homologyToCyclicHomology K n i m h =
@@ -215,7 +215,7 @@ lemma homologyMap_toCyclic (n : ℤ) :
 
 variable {K} in
 /-- `opcyclesToCyclicHomology` is natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma opcyclesToCyclicHomology_naturality {L : CochainComplex C ℤ} (f : K ⟶ L) (n m : ℤ)
     (h : m = n) :
     opcyclesToCyclicHomology K n m h ≫ homologyMap (cyclicMap ((ofCochainComplex C).map f)) n =
@@ -227,7 +227,7 @@ lemma opcyclesToCyclicHomology_naturality {L : CochainComplex C ℤ} (f : K ⟶ 
 
 variable {K} in
 /-- `homologyToCyclicHomology` is natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyToCyclicHomology_naturality {L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ) (i : ℕ)
     (m : ℤ) (h : m + 2 * (i + 1 : ℕ) = n) :
     homologyToCyclicHomology K n i m h ≫ homologyMap (cyclicMap ((ofCochainComplex C).map f)) n =
@@ -251,7 +251,7 @@ lemma opcyclesToCyclicHomology_cyclicHomologyS (n m : ℤ) (h : m = n) :
 
 /-- On the summand `H^{n - 2}(K)`, the map `S` is the inclusion of `H^{n - 2}(K)` into
 `K_{n - 2} / d K_{n - 3}`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyToCyclicHomology_cyclicHomologyS_zero (n m : ℤ) (h : m + 2 * (0 + 1 : ℕ) = n) :
     homologyToCyclicHomology K n 0 m h ≫ ((ofCochainComplex C).obj K).cyclicHomologyS n =
       K.homologyι m ≫ opcyclesToCyclicHomology K (n - 2) m (by omega) := by
@@ -262,7 +262,7 @@ lemma homologyToCyclicHomology_cyclicHomologyS_zero (n m : ℤ) (h : m + 2 * (0 
 
 /-- On the summand `H^m(K)` with `m = n - 2 (i + 2)`, the map `S` is the identity onto the same
 summand of `HC_{n - 2}`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyToCyclicHomology_cyclicHomologyS_succ (n : ℤ) (i : ℕ) (m : ℤ)
     (h : m + 2 * (i + 1 + 1 : ℕ) = n) :
     homologyToCyclicHomology K n (i + 1) m h ≫ ((ofCochainComplex C).obj K).cyclicHomologyS n =
@@ -370,10 +370,8 @@ private noncomputable def cyclicColumnsDesc (ι : ∀ i, cyclicColumn K n i ⟶ 
     | succ i =>
       dsimp only [cyclicColumnG] at h₁
       dsimp only [shortComplexFunctor_obj_g]
-      rw [columnι_d_succ_assoc K _ _ i m (m + 1) h (by omega),
-        columnι_desc, columnι_desc_assoc, descComponent₂,
-        descComponent₃, Category.assoc, h₁, d_comp_XIsoOfEq_hom_assoc,
-        XIsoOfEq_hom_comp_d_assoc]
+      rw [columnι_d_succ_assoc K _ _ i m (m + 1) h (by omega)]
+      simp [descComponent₂, descComponent₃, h₁]
 
 private lemma cyclicColumnι_desc (ι : ∀ i, cyclicColumn K n i ⟶ S) (i : ℕ) :
     cyclicColumnι K n i ≫ cyclicColumnsDesc K ι = ι i := by
@@ -479,13 +477,14 @@ private lemma isIso_desc (n : ℤ) :
   · rw [biprod.inr_desc_assoc, Sigma.ι_comp_desc_assoc, h₁, Category.comp_id]
   · cases i with
     | zero =>
-      refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₀).trans ?_)
-      rw [Category.assoc, biprod.inl_desc, he, e.inv_hom_id_assoc]
-      exact (Category.comp_id _).symm
+      -- the maps of the cofan `hc` are those of the columns by definition
+      change ShortComplex.homologyMap (cyclicColumnι K n 0) ≫ d ≫ _ =
+        ShortComplex.homologyMap (cyclicColumnι K n 0) ≫ 𝟙 _
+      rw [reassoc_of% h₀, biprod.inl_desc, he, e.inv_hom_id_assoc, Category.comp_id]
     | succ i =>
-      refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) (h₁ i)).trans ?_)
-      rw [Category.assoc, biprod.inr_desc, Sigma.ι_comp_desc]
-      exact (Category.comp_id _).symm
+      -- the columns `i + 1` of `cyclicColumn` and of `cyclicColumnMap` agree by definition
+      change b i ≫ d ≫ _ = b i ≫ 𝟙 _
+      rw [reassoc_of% h₁ i, biprod.inr_desc, Sigma.ι_comp_desc, Category.comp_id]
 
 /-- **Cyclic homology of a mixed complex with `b = 0`**:
 `HC_n(K, 0, d) ≅ K_n / d K_{n - 1} ⊕ H^{n - 2}(K) ⊕ H^{n - 4}(K) ⊕ ⋯`. The summands are included by
