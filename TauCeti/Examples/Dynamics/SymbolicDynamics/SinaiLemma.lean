@@ -11,10 +11,11 @@ public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Sinai
 # Worked examples: Sinai's lemma
 
 The potential `φ x = p (x (-1))` on a two-sided subshift of finite type reads a negative coordinate.
-It is Lipschitz for every `d_θ`, `θ > 0`, and here the decomposition of Sinai's lemma is explicit:
-`φ = ψ + u ∘ σ - u` for the function `ψ x = p (x 0)` of the future and `u = -φ`. On the full shift
-over an alphabet with two symbols that `p` separates, `φ` itself is not a function of the future, so
-the coboundary cannot be omitted.
+For every `p` it has the explicit decomposition `φ = ψ + u ∘ σ - u` for the function `ψ x = p (x 0)`
+of the future and `u = -φ`. If `p` is bounded, for instance if the alphabet is finite, then `φ` is
+Lipschitz for every `d_θ`, `θ > 0`, and this is a decomposition as in Sinai's lemma. On the full
+shift over an alphabet with two symbols that `p` separates, `φ` itself is not a function of the
+future, so the coboundary cannot be omitted.
 -/
 
 public section

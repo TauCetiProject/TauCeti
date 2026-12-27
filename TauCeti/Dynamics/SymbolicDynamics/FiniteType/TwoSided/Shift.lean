@@ -17,10 +17,10 @@ subshift of finite type `sftTwoSided A`, and a homeomorphism
 at the nonnegative coordinates is a map `TauCeti.sftFuture` to the one-sided subshift
 `sftOneSided A` that intertwines the shifts (`TauCeti.semiconj_sftFuture`).
 
-A point `z` of `sftTwoSided A` and a point `y` of `sftOneSided A` with the same symbol at `0` splice
-to the point `(…, z (-2), z (-1), y 0, y 1, …)` with the past of `z` and the future `y`
-(`TauCeti.sftTwoSidedSplice`). So `y` is the future of a point of `sftTwoSided A` exactly when its
-first symbol occurs at the coordinate `0` of such a point
+If a point `z` of `sftTwoSided A` and a point `y` of `sftOneSided A` have the same symbol at `0`,
+then `(…, z (-2), z (-1), y 0, y 1, …)` is a point with the past of `z` and the future `y`
+(`TauCeti.exists_sftFuture_eq_of_apply_zero_eq`). So `y` is the future of a point of
+`sftTwoSided A` exactly when its first symbol occurs at the coordinate `0` of such a point
 (`TauCeti.mem_range_sftFuture_iff`). Choosing one past for every such symbol gives a continuous
 right inverse of `TauCeti.sftFuture` on its range
 (`TauCeti.exists_continuous_sftFuture_section`).
@@ -30,7 +30,6 @@ right inverse of `TauCeti.sftFuture` on its range
 * `TauCeti.sftTwoSidedShift A`: the shift as a permutation of `sftTwoSided A`.
 * `TauCeti.sftFuture`: the map `sftTwoSided A → sftOneSided A` that forgets the negative
   coordinates.
-* `TauCeti.sftTwoSidedSplice z y h`: the point with the past of `z` and the future `y`.
 -/
 
 public section
@@ -119,51 +118,28 @@ theorem continuous_sftFuture [TopologicalSpace α] : Continuous (sftFuture (A :=
     simp only [comp_apply, sftFuture_apply]
     exact (continuous_apply (k : ℤ)).comp continuous_subtypeVal
 
-/-! ### Splicing -/
+/-! ### Points with a given future -/
 
-/-- The point `(…, z (-2), z (-1), y 0, y 1, …)` of a two-sided subshift of finite type, for a point
-`z` and a point `y` of the one-sided subshift with `z 0 = y 0`. -/
-def sftTwoSidedSplice (z : sftTwoSided A) (y : sftOneSided A) (h : z.val 0 = y.val 0) :
-    sftTwoSided A :=
-  ⟨fun k ↦ if 0 ≤ k then y.val k.toNat else z.val k, mem_sftTwoSided.2 fun k ↦ by
-    rcases lt_trichotomy k (-1) with hk | rfl | hk
-    · simpa [show ¬ 0 ≤ k by omega, show ¬ 0 ≤ k + 1 by omega] using
-        mem_sftTwoSided.1 z.property k
-    · simpa [← h] using mem_sftTwoSided.1 z.property (-1)
-    · simpa [show 0 ≤ k by omega, show 0 ≤ k + 1 by omega,
-        show (k + 1).toNat = k.toNat + 1 by omega] using mem_sftOneSided.1 y.property k.toNat⟩
+variable {y : sftOneSided A}
 
-variable {z : sftTwoSided A} {y : sftOneSided A}
-
-@[simp]
-theorem sftTwoSidedSplice_apply_natCast (h : z.val 0 = y.val 0) (k : ℕ) :
-    (sftTwoSidedSplice z y h).val k = y.val k := by
-  simp [sftTwoSidedSplice]
-
-@[simp]
-theorem sftTwoSidedSplice_apply_of_neg (h : z.val 0 = y.val 0) {k : ℤ} (hk : k < 0) :
-    (sftTwoSidedSplice z y h).val k = z.val k :=
-  ite_eq_right hk.not_ge
-
-@[simp]
-theorem sftFuture_sftTwoSidedSplice (h : z.val 0 = y.val 0) :
-    sftFuture (sftTwoSidedSplice z y h) = y :=
-  sftFuture_eq_iff.2 (sftTwoSidedSplice_apply_natCast h)
-
-/-- Splicing the past of `z` to the future of `z` gives back `z`. -/
-@[simp]
-theorem sftTwoSidedSplice_sftFuture (h : z.val 0 = (sftFuture z).val 0) :
-    sftTwoSidedSplice z (sftFuture z) h = z :=
-  Subtype.ext <| funext fun k ↦ by
-    rcases lt_or_ge k 0 with hk | hk
-    · exact sftTwoSidedSplice_apply_of_neg h hk
-    · lift k to ℕ using hk
-      rw [sftTwoSidedSplice_apply_natCast, sftFuture_apply]
+/-- If `z` and `y` have the same symbol at `0`, some point of the two-sided subshift of finite type
+has the past of `z` and the future `y`. -/
+theorem exists_sftFuture_eq_of_apply_zero_eq {z : sftTwoSided A} (h : z.val 0 = y.val 0) :
+    ∃ x : sftTwoSided A, sftFuture x = y ∧ ∀ k ≤ 0, x.val k = z.val k := by
+  obtain ⟨x, hx, hxy, hxz⟩ := exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip y.property
+    (z := fun n ↦ z.val (-n))
+    (mem_sftOneSided.2 fun k ↦ by simpa [flip] using mem_sftTwoSided.1 z.property (-(k + 1)))
+    (by simpa using h.symm)
+  refine ⟨⟨x, hx⟩, Subtype.ext hxy, fun k hk ↦ ?_⟩
+  obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hk
+  exact hxz n
 
 /-- A point of the one-sided subshift is the future of a point of the two-sided one if and only if
 its first symbol is the symbol at `0` of a point of the two-sided one. -/
 theorem mem_range_sftFuture_iff : y ∈ range sftFuture ↔ ∃ z : sftTwoSided A, z.val 0 = y.val 0 :=
-  ⟨fun ⟨z, hz⟩ ↦ ⟨z, sftFuture_eq_iff.1 hz 0⟩, fun ⟨_, hz⟩ ↦ ⟨_, sftFuture_sftTwoSidedSplice hz⟩⟩
+  ⟨fun ⟨z, hz⟩ ↦ ⟨z, sftFuture_eq_iff.1 hz 0⟩, fun ⟨_, hz⟩ ↦
+    let ⟨x, hx, _⟩ := exists_sftFuture_eq_of_apply_zero_eq hz
+    ⟨x, hx⟩⟩
 
 /-- **Choice of a past for every symbol.** There is a continuous map `s` from the one-sided to the
 two-sided subshift of finite type such that `s y` has the future `y` whenever `y` is the future of
@@ -180,32 +156,38 @@ theorem exists_continuous_sftFuture_section [TopologicalSpace α] [DiscreteTopol
   let q : α → sftTwoSided A := invFun fun z ↦ z.val 0
   have hq (z : sftTwoSided A) : (q (z.val 0)).val 0 = z.val 0 :=
     invFun_eq (f := fun z : sftTwoSided A ↦ z.val 0) ⟨z, rfl⟩
-  let s (y : sftOneSided A) : sftTwoSided A :=
-    if h : (q (y.val 0)).val 0 = y.val 0 then sftTwoSidedSplice (q (y.val 0)) y h else q (y.val 0)
+  -- `s y` has the past of `q (y 0)`, and the future `y` if `q (y 0)` has the symbol `y 0` at `0`.
+  have hex (y : sftOneSided A) : ∃ x : sftTwoSided A, (∀ k ≤ 0, x.val k = (q (y.val 0)).val k) ∧
+      if (q (y.val 0)).val 0 = y.val 0 then sftFuture x = y else x = q (y.val 0) := by
+    split_ifs with h
+    · obtain ⟨x, hx, hxq⟩ := exists_sftFuture_eq_of_apply_zero_eq h
+      exact ⟨x, hxq, hx⟩
+    · exact ⟨_, fun _ _ ↦ rfl, rfl⟩
+  choose s hpast hfut using hex
   have hs (m : ℕ) (y y' : sftOneSided A) (hm : 0 < m) (hy : ∀ k < m, y.val k = y'.val k) (k : ℤ)
       (hk : k < m) : (s y).val k = (s y').val k := by
     have h0 := hy 0 hm
-    by_cases h : (q (y.val 0)).val 0 = y.val 0
-    · have h' : (q (y'.val 0)).val 0 = y'.val 0 := by rwa [← h0]
-      simp only [s, h, h', ↓reduceDIte]
-      rcases lt_or_ge k 0 with hk₀ | hk₀
-      · rw [sftTwoSidedSplice_apply_of_neg h hk₀, sftTwoSidedSplice_apply_of_neg h' hk₀, h0]
-      · lift k to ℕ using hk₀
-        simpa using hy k (by exact_mod_cast hk)
-    · have h' : ¬ (q (y'.val 0)).val 0 = y'.val 0 := by rwa [← h0]
-      simp only [s, h', ↓reduceDIte, h0]
+    rcases le_or_gt k 0 with hk₀ | hk₀
+    · rw [hpast y k hk₀, hpast y' k hk₀, h0]
+    have h := hfut y
+    have h' := hfut y'
+    rw [← h0] at h'
+    split_ifs at h h'
+    · lift k to ℕ using hk₀.le
+      rw [sftFuture_eq_iff.1 h, sftFuture_eq_iff.1 h', hy k (by exact_mod_cast hk)]
+    · rw [h, h']
   refine ⟨s, ?_, fun x ↦ ?_, hs⟩
   · refine continuous_induced_rng.2 <| continuous_pi fun k ↦
       continuous_iff_continuousAt.2 fun y ↦ ?_
     -- The coordinate `k` of `s y` depends only on the first `k + 1` coordinates of `y`.
     have hagree : ∀ᶠ y' : sftOneSided A in 𝓝 y, ∀ i ∈ Finset.range (k.toNat + 1),
-        y'.val i = y.val i := (Finset.eventually_all _).2 fun i _ ↦
-      ((continuous_apply i).comp continuous_subtypeVal).continuousAt.eventually_mem
-        ((isOpen_discrete {y.val i}).mem_nhds rfl)
+        y'.val i = y.val i :=
+      ((isOpen_cylinder _ y.val).preimage continuous_subtypeVal).mem_nhds
+        (mem_cylinder.2 fun _ _ ↦ rfl)
     exact tendsto_const_nhds.congr' <| hagree.mono fun y' hy' ↦
       (hs _ y' y (Nat.succ_pos _) (fun i hi ↦ hy' i (Finset.mem_range.2 hi)) k (by omega)).symm
   · have h : (q ((sftFuture x).val 0)).val 0 = (sftFuture x).val 0 := by simpa using hq x
-    simp only [s, h, ↓reduceDIte, sftFuture_sftTwoSidedSplice]
+    simpa only [h, ↓reduceIte] using hfut (sftFuture x)
 
 /-- If every symbol has a predecessor, every point of the one-sided subshift is the future of a
 point of the two-sided one. -/

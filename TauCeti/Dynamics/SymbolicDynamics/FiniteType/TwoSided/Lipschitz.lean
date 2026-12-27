@@ -31,21 +31,11 @@ future is a Lipschitz function of the future, for the same `θ`
 
 public section
 
-open Filter Topology
+open Filter SymbolicDynamics.FullShift Topology
 
 namespace TauCeti
 
 variable {α : Type*} {A : α → α → Bool} {θ : ℝ}
-
-/-- For `θ < 0`, a function with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree at the
-coordinates `k` with `|k| < m` is constant. -/
-private theorem apply_eq_of_abs_sub_le_mul_pow_natAbs_of_neg {f : sftTwoSided A → ℝ} {K : ℝ}
-    (hθ : θ < 0) (hf : ∀ (m : ℕ) (x y : sftTwoSided A),
-      (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m)
-    (a b : sftTwoSided A) : f a = f b := by
-  have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 a a fun _ _ ↦ rfl) hθ
-  have h : |f a - f b| ≤ K := by simpa using hf 0 a b (by simp)
-  exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
 
 section Submodule
 
@@ -57,54 +47,35 @@ for some `K`, whenever `x` and `y` agree at the coordinates `k` with `|k| < m`. 
 these are the functions that are Lipschitz for the distance `d_θ x y = θ ^ min {|k| | x k ≠ y k}`,
 a metric if `0 < θ`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the
 constant functions. -/
-def sftTwoSidedLipschitz (θ : ℝ) : Submodule ℝ C(sftTwoSided A, ℝ) where
-  carrier := {f | ∃ K, ∀ (m : ℕ) (x y : sftTwoSided A),
-    (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m}
-  zero_mem' := ⟨0, fun m x y _ ↦ by simp⟩
-  add_mem' := by
-    rintro f g ⟨K, hK⟩ ⟨M, hM⟩
-    refine ⟨K + M, fun m x y h ↦ ?_⟩
-    rw [add_apply, add_apply, add_sub_add_comm, add_mul]
-    exact (abs_add_le _ _).trans (add_le_add (hK m x y h) (hM m x y h))
-  smul_mem' := by
-    rintro c f ⟨K, hK⟩
-    refine ⟨|c| * K, fun m x y h ↦ ?_⟩
-    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub, abs_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hK m x y h) (abs_nonneg c)
+def sftTwoSidedLipschitz (θ : ℝ) : Submodule ℝ C(sftTwoSided A, ℝ) :=
+  relLipschitz (fun m x y ↦ ∀ k : ℤ, k.natAbs < m → x.val k = y.val k) θ
 
 theorem mem_sftTwoSidedLipschitz_iff {f : C(sftTwoSided A, ℝ)} :
     f ∈ sftTwoSidedLipschitz A θ ↔ ∃ K, ∀ (m : ℕ) (x y : sftTwoSided A),
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m :=
-  Iff.rfl
+  mem_relLipschitz_iff
 
 /-- The constant functions are Lipschitz for `d_θ`. -/
 theorem const_mem_sftTwoSidedLipschitz (c : ℝ) :
     ContinuousMap.const (sftTwoSided A) c ∈ sftTwoSidedLipschitz A θ :=
-  ⟨0, fun m x y _ ↦ by simp⟩
+  mem_sftTwoSidedLipschitz_iff.2 ⟨0, fun m x y _ ↦ by simp⟩
 
 /-- For `θ < 0` only the constant functions are Lipschitz for `d_θ`. -/
 theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_neg {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : θ < 0) (x y : sftTwoSided A) : f x = f y :=
   let ⟨_, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hf
-  apply_eq_of_abs_sub_le_mul_pow_natAbs_of_neg hθ hK x y
+  apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ hK x y
 
 /-- A Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if `θ ≤ θ'`. -/
 theorem sftTwoSidedLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') :
-    sftTwoSidedLipschitz A θ ≤ sftTwoSidedLipschitz A θ' := by
-  intro f hf
-  rcases lt_or_ge θ 0 with hθ | hθ
-  · refine ⟨0, fun m x y _ ↦ ?_⟩
-    rw [apply_eq_of_mem_sftTwoSidedLipschitz_of_neg hf hθ x y, sub_self, abs_zero, zero_mul]
-  obtain ⟨K, hK⟩ := hf
-  refine ⟨|K|, fun m x y hxy ↦ (hK m x y hxy).trans ?_⟩
-  gcongr
-  exact le_abs_self K
+    sftTwoSidedLipschitz A θ ≤ sftTwoSidedLipschitz A θ' :=
+  relLipschitz_mono (by simp) (fun _ _ _ ↦ rfl) h
 
 /-- For `θ ≤ 0`, a Lipschitz function for `d_θ` depends only on the symbol at the coordinate `0`. -/
 theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_nonpos {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : θ ≤ 0) {x y : sftTwoSided A}
     (hxy : x.val 0 = y.val 0) : f x = f y := by
-  obtain ⟨K, hK⟩ := sftTwoSidedLipschitz_mono hθ hf
+  obtain ⟨K, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 (sftTwoSidedLipschitz_mono hθ hf)
   have h := hK 1 x y fun k hk ↦ by rwa [show k = 0 by omega]
   rw [pow_one, mul_zero] at h
   exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
@@ -114,8 +85,8 @@ theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_nonpos {f : C(sftTwoSided A, ℝ
 theorem comp_sftTwoSidedShift_mem_sftTwoSidedLipschitz {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : 0 < θ) :
     f.comp ⟨sftTwoSidedShift A, continuous_sftTwoSidedShift⟩ ∈ sftTwoSidedLipschitz A θ := by
-  obtain ⟨K, hK⟩ := hf
-  refine ⟨K * (1 + θ⁻¹), fun m x y hxy ↦ ?_⟩
+  obtain ⟨K, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hf
+  refine mem_sftTwoSidedLipschitz_iff.2 ⟨K * (1 + θ⁻¹), fun m x y hxy ↦ ?_⟩
   have hK₀ : 0 ≤ K := by simpa using hK 0 x x fun _ _ ↦ rfl
   have h := hK (m - 1) (sftTwoSidedShift A x) (sftTwoSidedShift A y) fun k hk ↦ by
     simpa using hxy (k + 1) (by omega)
@@ -132,7 +103,8 @@ theorem comp_sftFuture_mem_sftTwoSidedLipschitz {f : C(sftOneSided A, ℝ)}
     (hf : f ∈ sftLipschitz A θ) :
     f.comp ⟨sftFuture, continuous_sftFuture⟩ ∈ sftTwoSidedLipschitz A θ := by
   obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hf
-  exact ⟨K, fun m x y hxy ↦ hK m _ _ fun k hk ↦ by simpa using hxy k (by simpa using hk)⟩
+  exact mem_sftTwoSidedLipschitz_iff.2
+    ⟨K, fun m x y hxy ↦ hK m _ _ fun k hk ↦ by simpa using hxy k (by simpa using hk)⟩
 
 end Submodule
 
@@ -147,15 +119,15 @@ theorem continuous_of_forall_abs_sub_le_mul_pow_natAbs {f : sftTwoSided A → �
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m) :
     Continuous f := by
   rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · exact continuous_of_const (apply_eq_of_abs_sub_le_mul_pow_natAbs_of_neg hθ₀ hf)
+  · exact continuous_of_const 
+      (apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ₀ hf)
   refine Metric.continuous_iff'.2 fun x ε hε ↦ ?_
   have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
   obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
   have hagree : ∀ᶠ y : sftTwoSided A in 𝓝 x, ∀ k ∈ Finset.Ioo (-m : ℤ) m, y.val k = x.val k :=
-    (Finset.eventually_all _).2 fun k _ ↦
-      ((continuous_apply k).comp continuous_subtypeVal).continuousAt.eventually_mem
-        ((isOpen_discrete {x.val k}).mem_nhds rfl)
+    ((isOpen_cylinder _ x.val).preimage continuous_subtypeVal).mem_nhds
+      (mem_cylinder.2 fun _ _ ↦ rfl)
   filter_upwards [hagree] with y hy
   exact (hf m y x fun k hk ↦ hy k (Finset.mem_Ioo.2 (by omega))).trans_lt hm
 
@@ -170,7 +142,7 @@ theorem exists_mem_sftLipschitz_forall_eq_sftFuture {f : C(sftTwoSided A, ℝ)}
   rcases isEmpty_or_nonempty (sftTwoSided A) with hX | hX
   · exact ⟨0, zero_mem _, fun x ↦ hX.elim x⟩
   obtain ⟨s, hs, hfuture, hagree⟩ := exists_continuous_sftFuture_section (A := A)
-  obtain ⟨K, hK⟩ := hf
+  obtain ⟨K, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hf
   refine ⟨f.comp ⟨s, hs⟩, mem_sftLipschitz_iff.2 ⟨K, fun m y y' hy ↦ hK m _ _ fun k hk ↦ ?_⟩,
     fun x ↦ hfut _ _ (hfuture x).symm⟩
   exact hagree m y y' (by omega) hy k (by omega)
