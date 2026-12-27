@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.TightFrameProduct
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Translate
-import TauCeti.Analysis.Normed.Ring.Multiset
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 
 /-!
 # Conjugates of a resolution product of translated theta functions are bounded
@@ -17,20 +15,21 @@ Let `E` be a CM field with CM type `Φ` and Weil data `W`, let `L` be a period p
 `t a₁ : ℂ`. Suppose `F ∈ W.finitePart 1` is a resolution product of the degree-one theta sections
 `L.monomialSection t a₁ 1 0 0`, which equal `L.translatedTheta t`, along a frame `w` whose frame
 matrix carries every rational real image into a torsion point of `L.lattice`. If `M` bounds the
-conjugates of the values at `0` of the twisted translates of `L.translatedTheta t` by the points
-`cmEmbedding d x * Ω₀`, `Ω₀ ∈ L.lattice`, then `M ^ Fintype.card (I × n)` bounds the absolute
-value of every field-automorphism conjugate of the finite adelic theta values of `F`.
+conjugates of the values at `0` of the twisted translates of `L.translatedTheta t` by every torsion
+point of `L.lattice`, then `M ^ Fintype.card (I × n)` bounds the absolute value of every
+field-automorphism conjugate of the finite adelic theta values of `F`.
 
 The finite values of `F` are products of the values at `0` of twisted translates of
-`L.translatedTheta t` by torsion periods
-(`TauCeti.WeilData.IsResolutionProduct.theta_translate`). A torsion period is a rational multiple
-of a lattice period, so each factor is a translate by `cmEmbedding d x · Ω₀` with `x` in the
-quadratic base and `Ω₀ ∈ L.lattice`, and the factor hypothesis `hM` bounds its conjugates by `M`.
-The product over the frame then has the explicit bound `M ^ Fintype.card (I × n)`,
-independent of the automorphism and the finite point.
+`L.translatedTheta t` by torsion points of `L.lattice`
+(`TauCeti.WeilData.IsResolutionProduct.theta_translate`, using that the frame matrix sends rational
+real images into `L.lattice.torsionPoints`). The factor hypothesis `hM` bounds the conjugate of
+each such factor by `M`, and the product over the frame then has the explicit bound
+`M ^ Fintype.card (I × n)`, independent of the automorphism and the finite point, via the general
+product estimate `TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le`.
 
 The hypothesis `hM` concerns only the given `L` and `t`. When `(L, t, a₁)` is a CM lattice for
-`ω = (1 + √-d) / 2` with `d` squarefree and `d ≡ 7 mod 8`, it is supplied by
+`ω = (1 + √-d) / 2` with `d` squarefree and `d ≡ 7 mod 8`, it is supplied (after writing a torsion
+point as a rational multiple of a lattice period) by
 `PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, with an `M`
 depending only on `d`; keeping `M` explicit then lets a consumer track how the bound grows with the
 frame size across levels. This is the archimedean half of the input to the vacuum scale criterion
@@ -62,22 +61,22 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 /-- **Conjugates of a resolution product of degree-one sections are bounded.** Let `F` be a
 resolution product of the degree-one theta sections `L.monomialSection t a₁ 1 0 0` along a frame `w`
 whose frame matrix carries every rational real image into a torsion point of `L.lattice`. If `M`
-bounds the conjugates of the values at `0` of the twisted translates of `L.translatedTheta t` by the
-points `cmEmbedding d x * Ω₀`, `Ω₀ ∈ L.lattice` (the hypothesis `hM`), then
-`M ^ Fintype.card (I × n)` bounds `‖σ (θ (ϱ(finVec y) F))‖` over every automorphism `σ` of `ℂ`
-and every finite adelic vector `y`.
+bounds the conjugates of the values at `0` of the twisted translates of `L.translatedTheta t` by
+every torsion point of `L.lattice` (the hypothesis `hM`), then `M ^ Fintype.card (I × n)` bounds
+`‖σ (θ (ϱ(finVec y) F))‖` over every automorphism `σ` of `ℂ` and every finite adelic vector `y`.
 
 For a CM lattice `(L, t, a₁)` with `d` squarefree and `d ≡ 7 mod 8`, the hypothesis `hM` is supplied
-by `PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, whose `M`
+(writing a torsion point as a rational multiple of a lattice period) by
+`PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`, whose `M`
 depends only on `d`, so the explicit base `M` exposes how the bound grows with the frame size,
 uniformly across levels. Taking `B := M ^ Fintype.card (I × n)` supplies the conjugate-bound
-hypothesis consumed by `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`. -/
+hypothesis consumed by `TauCeti.WeilData.exists_isVacuumScale_of_forall_norm_le`. The product step
+reuses the general estimate `IsResolutionProduct.norm_map_apply_finVec_le`. -/
 theorem IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection
-    {L : PeriodPair} {d : ℕ} {t a₁ b : ℂ} {M : ℝ} {w : I → E}
+    {L : PeriodPair} {t a₁ b : ℂ} {M : ℝ} {w : I → E}
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {F : W.spaceOfData (1 : n → ℤˣ)}
-    (hM : ∀ Ω₀ ∈ L.lattice, ∀ (σ : ℂ ≃+* ℂ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0),
-      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
-        (L.translatedTheta t) 0)‖ ≤ M)
+    (hM : ∀ p ∈ L.lattice.torsionPoints, ∀ (σ : ℂ ≃+* ℂ),
+      ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate p (L.translatedTheta t) 0)‖ ≤ M)
     (hF : W.IsResolutionProduct L b w (fun _ ↦ 1) θ (fun _ ↦ L.monomialSection t a₁ 1 0 0) F)
     (htors : ∀ (γ : n → E) (i : I × n),
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints) :
@@ -87,28 +86,10 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_of_monomialSection
   have hmono : L.monomialSection t a₁ 1 0 0 = L.translatedTheta t := by
     funext z; simp
   intro σ y
-  -- Replace `y` by a rational vector `γ`, where the value factors along the frame.
-  obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
-  rw [← hγ, hF.theta_translate γ, map_prod]
-  -- Each conjugated factor is a translated torsion value, bounded by `M`.
-  have hfactor (i : I × n) :
-      ‖σ ((1 • ZLattice.sigmaSignData L.lattice).twistedTranslate
-          (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (L.monomialSection t a₁ 1 0 0) 0)‖ ≤ M := by
-    obtain ⟨k, hk, hmem⟩ := Submodule.mem_torsionPoints_iff.mp (htors γ i)
-    have hk' : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
-    -- The torsion period is a rational multiple of the lattice period `k • p`.
-    have hΩ₀ : (k : ℂ) * (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice := by
-      rw [← nsmul_eq_mul]; exact hmem
-    set x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 := algebraMap ℚ _ (-(k : ℚ)⁻¹) with hx
-    have hxval : cmEmbedding d x = -(k : ℂ)⁻¹ := by
-      rw [hx, ← RingHom.comp_apply, eq_ratCast]
-      push_cast; ring
-    have heq : -(W.frameMatrix n b w *ᵥ W.realImage γ) i =
-        cmEmbedding d x * ((k : ℂ) * (W.frameMatrix n b w *ᵥ W.realImage γ) i) := by
-      rw [hxval, neg_mul, inv_mul_cancel_left₀ hk']
-    rw [one_nsmul, hmono, heq]
-    exact hM _ hΩ₀ σ x
-  -- The product over the frame inherits the uniform factor bound.
-  exact Finset.univ.val.norm_prod_map_le_pow_card _ fun i _ ↦ hfactor i
+  -- The general product estimate reduces the bound to the conjugate of each translated factor.
+  refine hF.norm_map_apply_finVec_le (σ : ℂ →+* ℂ) (fun γ i ↦ ?_) y
+  -- Each factor is a translate of `L.translatedTheta t` by a torsion point, bounded by `M`.
+  rw [one_nsmul, hmono, RingHom.coe_coe]
+  exact hM _ (L.lattice.torsionPoints.neg_mem (htors γ i)) σ
 
 end TauCeti.WeilData
