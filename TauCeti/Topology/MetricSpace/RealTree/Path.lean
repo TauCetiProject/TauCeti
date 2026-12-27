@@ -66,11 +66,9 @@ theorem injective_iff_existsUnique_orderIso {f : Icc (0 : ℝ) (dist a b) → T}
   refine ⟨fun hq ↦ hT.existsUnique_orderIso_of_injective (hp.2 (isArcBetween_range hq).ne) hq,
     fun ⟨φ, hφ, hu⟩ ↦ ?_⟩
   rcases eq_or_ne a b with rfl | hab
-  · -- `[0, d(a, a)]` is a point, so every `ψ` is suitable
-    have hconst (s t : I) : hf.toPath h0 h1 s = hf.toPath h0 h1 t := by
-      simp only [Isometry.toPath_apply, dist_self, mul_zero]
+  · -- `hf.toPath h0 h1` is constant, so every `ψ` is suitable
     obtain ⟨ψ, hψ⟩ := exists_ne φ
-    exact absurd (hu ψ fun t ↦ (hφ t).trans (hconst _ _)) hψ
+    exact absurd (hu ψ fun t ↦ by simpa using hφ t) hψ
   · rw [show ⇑q = hf.toPath h0 h1 ∘ φ from funext hφ]
     exact (hp.2 hab).comp φ.injective
 

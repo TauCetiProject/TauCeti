@@ -22,6 +22,7 @@ run at constant speed, is a path from `a` to `b` on `[0, 1]`.
 
 ## Main results
 
+* `Isometry.toPath_eq_refl`: for `a = b` this path is the constant path.
 * `Isometry.injective_toPath_iff`: this path is injective if and only if `a ≠ b`.
 -/
 
@@ -49,16 +50,25 @@ theorem Isometry.toPath_apply (hf : Isometry f)
     hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
   (rfl)
 
+/-- The path along an isometry from `a` to `a`, whose domain `[0, d(a, a)]` is a point, is the
+constant path. -/
+@[simp]
+theorem Isometry.toPath_eq_refl {f : Icc (0 : ℝ) (dist a a) → X} (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a a, right_mem_Icc.2 dist_nonneg⟩ = a) :
+    hf.toPath hf0 hf1 = Path.refl a := by
+  ext t
+  simpa using hf0
+
 /-- The path along an isometry from `a` to `b` is injective if and only if `a ≠ b`. For `a = b` it
-is constant. -/
+is constant, by `Isometry.toPath_eq_refl`. -/
 @[simp]
 theorem Isometry.injective_toPath_iff (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     Function.Injective (hf.toPath hf0 hf1) ↔ a ≠ b := by
-  have hd (hab : a ≠ b) : dist a b ≠ 0 := fun h0 ↦
-    hab (hf0.symm.trans ((congrArg f (Subtype.ext h0.symm)).trans hf1))
-  refine ⟨fun h ↦ (TauCeti.isArcBetween_range h).ne,
-    fun hab s t h ↦ Subtype.ext (mul_right_cancel₀ (hd hab) ?_)⟩
-  rw [hf.toPath_apply, hf.toPath_apply] at h
-  exact congrArg Subtype.val (hf.injective h)
+  refine ⟨fun h ↦ (TauCeti.isArcBetween_range h).ne, fun hab ↦ ?_⟩
+  convert hf.injective.comp <| Icc.convexComb_injective fun h ↦
+    hab (hf0.symm.trans ((congrArg f h).trans hf1)) using 1
+  ext t
+  simp [Icc.convexComb]

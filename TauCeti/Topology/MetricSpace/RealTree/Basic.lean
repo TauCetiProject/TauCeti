@@ -9,7 +9,6 @@ public import Mathlib.Topology.MetricSpace.GromovProduct
 public import TauCeti.Topology.MetricSpace.Isometry.Path
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.Path.Basic
-import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Real trees, segments, most recent common ancestors and the four-point condition
