@@ -47,6 +47,11 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsOpen.isOpen_constructibleTopology` — on a prespectral space the constructible
   topology refines the given one; hence `IsClosed.isProConstructible`, and on a T₀ prespectral
   space `TauCeti.isProConstructible_singleton`.
+* `TauCeti.setOfPred_specializes_eq_sInter` identifies the generalizations of a point of a
+  prespectral space with the intersection of its quasi-compact open neighbourhoods.
+  They form a pro-constructible subset by `TauCeti.isProConstructible_setOfPred_specializes`.
+  Under the same hypothesis, `Continuous.existsUnique_lift_setOfPred_specializes_iff`
+  characterizes continuous maps from any topological space that lift uniquely to this subset.
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
@@ -94,6 +99,7 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 11.31, for localization at a point.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §3.
 * The Stacks Project, tag 08YF.
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.4 and 2.5 and the
@@ -191,17 +197,41 @@ theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs 
     IsProConstructible s :=
   hs.preimage (continuous_ofTopology_withConstructibleTopology X)
 
+/-- The generalizations of a point of a prespectral space are exactly the points in
+every compact open neighbourhood of that point. -/
+theorem setOfPred_specializes_eq_sInter [PrespectralSpace X] (x : X) :
+    {y : X | y ⤳ x} = ⋂₀ {U : Set X | IsOpen U ∧ IsCompact U ∧ x ∈ U} := by
+  ext y
+  simpa only [mem_ofPred_eq, mem_sInter, and_assoc] using
+    (PrespectralSpace.isTopologicalBasis (X := X)).nhds_hasBasis.specializes_iff
+      (x := y) (y := x)
+
 /-- The generalizations of a point of a prespectral space form a pro-constructible subset.
 They are the intersection of the compact open neighbourhoods of that point. -/
 theorem isProConstructible_setOfPred_specializes [PrespectralSpace X] (x : X) :
     IsProConstructible {y : X | y ⤳ x} := by
-  have heq : {y : X | y ⤳ x} = ⋂₀ {U : Set X | IsOpen U ∧ IsCompact U ∧ x ∈ U} := by
-    ext y
-    simpa only [mem_ofPred_eq, mem_sInter, and_assoc] using
-      (PrespectralSpace.isTopologicalBasis (X := X)).nhds_hasBasis.specializes_iff
-        (x := y) (y := x)
-  rw [heq]
+  rw [setOfPred_specializes_eq_sInter]
   exact IsProConstructible.sInter fun U hU ↦ hU.2.1.isProConstructible hU.1
+
+/-- A continuous map to a prespectral space factors uniquely by a continuous map through
+the generalizations of `x` if and only if its range lies in every compact open neighbourhood
+of `x`. -/
+theorem _root_.Continuous.existsUnique_lift_setOfPred_specializes_iff
+    [PrespectralSpace X] {f : Y → X}
+    (hf : Continuous f) (x : X) :
+    (∃! g : Y → {y : X | y ⤳ x}, Continuous g ∧ Subtype.val ∘ g = f) ↔
+      ∀ U : Set X, IsOpen U → IsCompact U → x ∈ U → range f ⊆ U := by
+  constructor
+  · rintro ⟨g, ⟨_, rfl⟩, _⟩ U hU _ hx
+    rintro _ ⟨z, rfl⟩
+    exact (g z).property.mem_open hU hx
+  · intro h
+    have hs : range f ⊆ {y : X | y ⤳ x} := by
+      rw [setOfPred_specializes_eq_sInter]
+      exact subset_sInter fun U hU ↦ h U hU.1 hU.2.1 hU.2.2
+    refine ⟨_, ⟨hf.subtype_mk fun z ↦ hs (mem_range_self z), rfl⟩, ?_⟩
+    intro g hg
+    exact funext fun z ↦ Subtype.ext (congrFun hg.2 z)
 
 /-- Every singleton in a T₀ prespectral space is pro-constructible, as the constructible topology
 is Hausdorff. -/
