@@ -155,7 +155,7 @@ variable (E) in
 theorem intersectionMap_id : intersectionMap h (𝟙 E) = 𝟙 _ :=
   (E.bicartesianSq_intersection h).toIsPullback.hom_ext (by simp) (by simp)
 
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem intersectionMap_comp (φ : E ⟶ E') (ψ : E' ⟶ E'') :
     intersectionMap h (φ ≫ ψ) = intersectionMap h φ ≫ intersectionMap h ψ :=
   (E''.bicartesianSq_intersection h).toIsPullback.hom_ext (by simp) (by simp)
@@ -272,7 +272,7 @@ variable (E) in
 theorem amalgamMap_id : amalgamMap hp h (𝟙 E) = 𝟙 _ :=
   (E.bicartesianSq_amalgam hp h).toIsPushout.hom_ext (by simp) (by simp)
 
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem amalgamMap_comp (φ : E ⟶ E') (ψ : E' ⟶ E'') :
     amalgamMap hp h (φ ≫ ψ) = amalgamMap hp h φ ≫ amalgamMap hp h ψ :=
   (E.bicartesianSq_amalgam hp h).toIsPushout.hom_ext (by simp) (by simp)
@@ -313,7 +313,7 @@ def partialFrobeniusZero (hz : qPowerFrobeniusOver k a ha S ≫ zero = zero')
           ← Functor.map_comp_assoc, intersectionMap_intersectionFst]
       frobeniusIso_comm := by simp }
   map_id E := hom_ext (intersectionMap_id E h) rfl (by simp)
-  map_comp φ ψ := hom_ext (intersectionMap_comp h φ ψ) rfl (by simp [intersectionMap_comp])
+  map_comp φ ψ := hom_ext (intersectionMap_comp h φ ψ) rfl (by simp)
 
 /-- **The partial Frobenius at the pole**, for shtukas whose zero is disjoint from
 `pole' = Frob_S ≫ pole`, given up to propositional equality. It sends `E₀ ⟶ E₁ ⟵ E₂` to
