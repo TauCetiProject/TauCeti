@@ -5,49 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
-# Smoothness of adjoints of operator families
+# Iterated derivatives of adjoints of operator families
 
-The family of Hilbert space adjoints `x ↦ (f x)†` of a `C^n` family of operators between complete
-inner product spaces over `ℝ` or `ℂ` is `C^n` over `ℝ` (`ContDiff.adjoint`), since the adjoint is a
-real-linear isometry (`ContinuousLinearMap.adjointRealCLM`). For the same reason its iterated
-derivatives are the adjoints of the iterated derivatives of `f`, with no differentiability
-assumption (`TauCeti.iteratedFDeriv_adjoint_apply`, `TauCeti.iteratedDeriv_adjoint`).
+The Hilbert space adjoint of operators between complete inner product spaces over `ℝ` or `ℂ` is a
+real-linear isometry (`ContinuousLinearMap.adjointRealLinearIsometryEquiv`). Hence the iterated
+derivatives of the family of adjoints `x ↦ (f x)†` are the adjoints of the iterated derivatives of
+`f`, with no differentiability assumption (`TauCeti.iteratedFDeriv_adjoint_apply`,
+`TauCeti.iteratedDeriv_adjoint`). Smoothness of the family of adjoints is `ContDiff.clm_adjoint`.
 -/
 
 public section
-
-open scoped ContDiff
 
 open ContinuousLinearMap
 
 variable {𝕜 X V W : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
   [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [NormedSpace ℝ W]
-  [IsScalarTower ℝ 𝕜 W] [CompleteSpace W] {f : X → V →L[𝕜] W} {s : Set X} {x : X} {n : ℕ∞ω}
-
-/-- The adjoints of a `C^n` family of operators form a `C^n` family. -/
-theorem ContDiffWithinAt.adjoint (hf : ContDiffWithinAt ℝ n f s x) :
-    ContDiffWithinAt ℝ n (fun y ↦ adjoint (f y)) s x := by
-  have h := adjointRealCLM.contDiff.comp_contDiffWithinAt hf
-  simp only [Function.comp_def, adjointRealCLM_apply] at h
-  exact h
-
-/-- The adjoints of a `C^n` family of operators form a `C^n` family. -/
-theorem ContDiffAt.adjoint (hf : ContDiffAt ℝ n f x) : ContDiffAt ℝ n (fun y ↦ adjoint (f y)) x :=
-  ContDiffWithinAt.adjoint hf
-
-/-- The adjoints of a `C^n` family of operators form a `C^n` family. -/
-theorem ContDiffOn.adjoint (hf : ContDiffOn ℝ n f s) : ContDiffOn ℝ n (fun y ↦ adjoint (f y)) s :=
-  fun y hy ↦ (hf y hy).adjoint
-
-/-- The adjoints of a `C^n` family of operators form a `C^n` family. -/
-theorem ContDiff.adjoint (hf : ContDiff ℝ n f) : ContDiff ℝ n fun y ↦ adjoint (f y) :=
-  contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.adjoint
+  [IsScalarTower ℝ 𝕜 W] [CompleteSpace W] {f : X → V →L[𝕜] W}
 
 namespace TauCeti
 
