@@ -28,8 +28,9 @@ such that
   projective resolution of `K.homology q`
   (`ChainComplex.cartanEilenbergResolution.homologyResolution`).
 
-These are the properties of a Cartan–Eilenberg resolution (Weibel, Definition 5.7.1) that the
-Künneth spectral sequence uses: tensoring `Q` with a complex `L` gives a bicomplex whose rows
+We use a variant of Weibel's Definition 5.7.1 that omits the requirement that the column over
+a zero term vanish. The properties above suffice for the Künneth spectral sequence. Tensoring
+`Q` with a complex `L` gives a bicomplex whose rows
 satisfy the Künneth formula, because they have projective terms and projective homology, and
 whose homology in the resolution direction is then computed by the resolutions of the homology
 objects of `K`, giving `Tor`.
@@ -224,12 +225,15 @@ open cartanEilenbergResolution HomologicalComplex
 
 variable (K : ChainComplex C ℕ)
 
-/-- **The Cartan–Eilenberg resolution of a chain complex.** Its row `p` is the cover of the
+/-- **A variant of the Cartan–Eilenberg resolution.** Its row `p` is the cover of the
 `p`-th successive kernel, and its differential `p + 1 ⟶ p` maps the cover of the `(p + 1)`-st
 kernel onto that kernel, which sits inside the cover of the `p`-th kernel.
 
-Weibel's Definition 5.7.1 also asks that the boundaries and the cycles of the rows form projective
-resolutions of the boundaries and cycles of `K`. Those conditions hold for this construction too,
+Weibel's Definition 5.7.1(1) requires the column over each zero term to vanish. Here the disk
+part of row zero contains `Projective.over (K.X (q + 1))` in degree `q`, even when `K.X q` is zero.
+
+Part (2) requires projective resolutions on boundaries and homology. The corresponding statement
+for cycles is in Exercise 5.7.1. The boundary and cycle statements hold here too,
 since each short exact sequence `0 ⟶ ker ⟶ cover M ⟶ M ⟶ 0` is exact on boundaries and cycles
 and the cover has projective boundaries and cycles, but they are not proved in this file. -/
 -- The body is exposed so that its rows are the covers of the kernels, which the column and

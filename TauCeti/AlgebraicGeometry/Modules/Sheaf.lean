@@ -77,6 +77,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((f ≫ g).val.app (.op U) m = g.val.app (.op U) (f.val.app (.op U) m)) := rfl
 
+/-- A composite of morphisms of scheme modules acts on a local section by applying its factors in
+turn. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_app_apply
+    {X : Scheme.{u}} {M N P : X.Modules} (f : M ⟶ N) (g : N ⟶ P) {U : X.Opens} (s : Γ(M, U)) :
+    (f ≫ g).app U s = g.app U (f.app U s) := by
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+
 /-- Two sectionwise evaluations give the evaluation of the composite. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply_of_eq
     {X : Scheme.{u}} {M N P : X.Modules} {f : M ⟶ N} {g : N ⟶ P} (U : X.Opens)

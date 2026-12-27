@@ -59,6 +59,8 @@ fixed by that element.
 * `RootPairing.root'_newtonPoint` and `RootPairing.root'_indexEquiv_symm_newtonPoint`: the values of
   the roots on the Newton point, and their invariance under `w δ`, the automorphism `δ` followed by
   the finite part of `w`, if `σ` is conjugation by `δ`.
+* `RootPairing.root'_newtonPoint_nonneg_iff`: the sign of a root on the Newton point can be read off
+  from a twisted norm which is a translation.
 * `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: let `σ` be conjugation by an
   automorphism `δ` of `P` which preserves the base. If the twisted norm of `w` for an admissible
   exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
@@ -180,6 +182,15 @@ theorem root'_newtonPoint (h : P.extendedAffineWeylGroup.subtype.IsNormTranslati
     (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) =
       P.root' j x / n := by
   rw [h.newtonPoint_eq, baseChange_root'_tmul, eq_intCast, div_eq_inv_mul]
+
+/-- If a twisted norm of `w` is the translation by `x`, the root `αⱼ` is nonnegative on the Newton
+point of `w` exactly when it is nonnegative on `x`. -/
+theorem root'_newtonPoint_nonneg_iff
+    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) {j : ι} :
+    0 ≤ (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ w) ↔
+      0 ≤ P.root' j x := by
+  have hn : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h.ne_zero)
+  rw [root'_newtonPoint h, le_div_iff₀ hn, zero_mul, Int.cast_nonneg_iff]
 
 /-- **The root functionals `αⱼ` and `(w δ)⁻¹ αⱼ` agree on the Newton point of `w`**, if `σ` is
 conjugation by the automorphism `δ` and `w` acts on the roots through its finite part. So `w δ`
