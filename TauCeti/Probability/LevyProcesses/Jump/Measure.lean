@@ -20,8 +20,9 @@ measure of its jumps, which the Lévy–Itô decomposition identifies as a Poiss
 The main result, `TauCeti.measurable_levyJumpMeasure`, says that the jump measure is a random
 measure: if every coordinate `X t` is measurable and every path is càdlàg, then
 `ω ↦ levyJumpMeasure X ω` is measurable for the Giry σ-algebra on measures on `ℝ≥0 × E`. Integrals
-against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMeasure`), and a window
-of times holds only finitely many jumps with size in a set bounded away from `0`
+against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMeasure`; for a Banach
+space valued function vanishing near `0`, `IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod`), and a
+window of times holds only finitely many jumps with size in a set bounded away from `0`
 (`TauCeti.levyJumpMeasure_Ioc_prod_lt_top`).
 
 ## References
@@ -53,6 +54,13 @@ theorem levyJumpMeasure_def [TopologicalSpace E] [Sub E] [MeasurableSpace E]
     (X : ℝ≥0 → Ω → E) (ω : Ω) :
     levyJumpMeasure X ω = (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure :=
   (rfl)
+
+/-- At an outcome with càdlàg path, the jump measure is the jump point measure of the path. -/
+theorem _root_.IsCadlag.levyJumpMeasure_eq_jumpPointMeasure [TopologicalSpace E] [Sub E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) :
+    levyJumpMeasure X ω = (⟨_, hc⟩ : Cadlag E).jumpPointMeasure := by
+  rw [levyJumpMeasure_def]
+  exact congrArg _ (Cadlag.ofFun_coe (⟨_, hc⟩ : Cadlag E))
 
 /-- On a càdlàg path, the jump measure of a measurable set `A` counts the jump times `s` with
 `(s, X s ω - X (s-) ω) ∈ A`. -/
@@ -100,6 +108,16 @@ theorem setLIntegral_levyJumpMeasure_Ioc_prod (hc : IsCadlag fun t ↦ X t ω) {
         (∑ᶠ s ∈ Ioc a b, (h (X s ω - Function.leftLim (fun t ↦ X t ω) s) : ℝ)) := by
   simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
     (Cadlag.ofFun fun t ↦ X t ω).setLIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
+
+/-- On a càdlàg path, the integral over a window of a Banach space valued function of the jump size
+which vanishes near `0` is the finite sum of its values at the jumps in the window. -/
+theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (hc : IsCadlag fun t ↦ X t ω) {h : E → F}
+    (hh : StronglyMeasurable h) (h0 : ∀ᶠ r in 𝓝 0, h r = 0) (a b : ℝ≥0) :
+    ∫ p in Ioc a b ×ˢ univ, h p.2 ∂levyJumpMeasure X ω =
+      ∑ᶠ s ∈ Ioc a b, h (X s ω - Function.leftLim (fun t ↦ X t ω) s) := by
+  simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
+    (Cadlag.ofFun fun t ↦ X t ω).setIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
 
 /-- On a càdlàg path, the number of jumps in a window with size in a set bounded away from `0` is
 the sum of the indicator of the set over the jumps in the window. -/

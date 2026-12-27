@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.RingTheory.Ideal.Operations.LinearEquiv
 
 /-!
 # d-sequences and the Goto–Yamagishi identities
@@ -152,17 +153,13 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isDSequence {rs : List R}
 /-- d-sequences are invariant under linear equivalences. -/
 theorem LinearEquiv.isDSequence_congr (e : M ≃ₗ[R] N) (rs : List R) :
     IsDSequence M rs ↔ IsDSequence N rs := by
-  have key : ∀ (I : Ideal R) (x : M),
-      e x ∈ (I • ⊤ : Submodule R N) ↔ x ∈ (I • ⊤ : Submodule R M) := fun I x =>
-    ⟨fun hx => by simpa using smul_top_le_comap_smul_top I e.symm.toLinearMap hx,
-      fun hx => smul_top_le_comap_smul_top I e.toLinearMap hx⟩
   simp only [isDSequence_iff_forall_mem_of_smul_mem]
   refine forall₂_congr fun i hi => ⟨fun h y hy hry => ?_, fun h x hx hrx => ?_⟩
   · obtain ⟨x, rfl⟩ := e.surjective y
     rw [← map_smul] at hry
-    rw [key] at hy hry ⊢
+    rw [e.apply_mem_smul_top_iff] at hy hry ⊢
     exact h _ hy hry
-  · rw [← key] at hx hrx ⊢
+  · rw [← e.apply_mem_smul_top_iff] at hx hrx ⊢
     exact h _ hx (by rwa [← map_smul])
 
 namespace TauCeti

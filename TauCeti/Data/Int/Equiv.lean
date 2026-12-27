@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Basic
 public import Mathlib.Logic.Equiv.Defs
+import Mathlib.Logic.Equiv.Basic
 import Mathlib.Tactic.SplitIfs
 
 /-!
@@ -15,8 +16,9 @@ import Mathlib.Tactic.SplitIfs
 `TauCeti.parityEquivProd` partitions `ℤ × ℤ` by the parity of the sum of the coordinates.
 The two copies of `ℤ × ℤ` parametrize the even and odd parts by sum and difference.
 This reindexes double sums by sum and difference, as in Watson's theta identities.
+`TauCeti.parityEquivPi` applies this splitting in each coordinate of a pair of integer vectors.
 
-The equivalence is adapted from `parityEquivProd` in
+`TauCeti.parityEquivProd` is adapted from the equivalence of the same name in
 `DLMF/Theta/Identities/AdditionAndLanden.lean` of B. Braams' lean-DLMF
 (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
 -/
@@ -71,5 +73,45 @@ theorem parityEquivProd_symm_apply_even (j k : ℤ) :
 theorem parityEquivProd_symm_apply_odd (j k : ℤ) :
     parityEquivProd.symm (j + k + 1, j - k) = Sum.inr (j, k) := by
   rw [← parityEquivProd_inr (j, k), Equiv.symm_apply_apply]
+
+/-- The coordinatewise parity splitting `{0, 1}^ι × (ℤ^ι)² ≃ (ℤ^ι)²`, sending `(a, p, q)` to
+`(p + q + a, p − q)`. The vector `a` is the parity of the sum of the two vectors in the image. -/
+def parityEquivPi (ι : Type*) :
+    (ι → Fin 2) × (ι → ℤ) × (ι → ℤ) ≃ (ι → ℤ) × (ι → ℤ) :=
+  ((Equiv.refl _).prodCongr (Equiv.arrowProdEquivProdArrow ι _ _).symm).trans <|
+    (Equiv.arrowProdEquivProdArrow ι _ _).symm.trans <|
+      (Equiv.piCongrRight fun _ ↦ (finTwoEquiv.prodCongr (Equiv.refl _)).trans <|
+        (Equiv.boolProdEquivSum _).trans parityEquivProd).trans <|
+          Equiv.arrowProdEquivProdArrow ι _ _
+
+/-- The coordinates of the pair with parity vector `a` and parameters `p`. -/
+@[simp]
+theorem parityEquivPi_apply {ι : Type*} (a : ι → Fin 2) (p : (ι → ℤ) × (ι → ℤ)) :
+    parityEquivPi ι (a, p) = (fun i ↦ p.1 i + p.2 i + (a i : ℕ), fun i ↦ p.1 i - p.2 i) := by
+  have key (b : Fin 2) (x : ℤ × ℤ) :
+      parityEquivProd (Equiv.boolProdEquivSum _ (finTwoEquiv b, x)) =
+        (x.1 + x.2 + (b : ℕ), x.1 - x.2) := by
+    match b with
+    | 0 => simp [finTwoEquiv]
+    | 1 => simp [finTwoEquiv]
+  exact Prod.ext (funext fun i ↦ congrArg Prod.fst (key (a i) (p.1 i, p.2 i)))
+    (funext fun i ↦ congrArg Prod.snd (key (a i) (p.1 i, p.2 i)))
+
+/-- Recover the parity vector and the parameters of a pair from its image. -/
+@[simp]
+theorem parityEquivPi_symm_apply_add_sub {ι : Type*} (a : ι → Fin 2) (p q : ι → ℤ) :
+    (parityEquivPi ι).symm (fun i ↦ p i + q i + (a i : ℕ), fun i ↦ p i - q i) = (a, p, q) := by
+  rw [← parityEquivPi_apply a (p, q), Equiv.symm_apply_apply]
+
+/-- The inverse of the coordinatewise parity splitting: the parity vector of `(n, m)` is the parity
+of `n + m`, and the parameters are the integer parts of `(n + m) / 2` and `(n − m) / 2`. -/
+theorem parityEquivPi_symm_apply {ι : Type*} (p : (ι → ℤ) × (ι → ℤ)) :
+    (parityEquivPi ι).symm p =
+      (fun i ↦ if (p.1 i + p.2 i) % 2 = 0 then 0 else 1,
+        fun i ↦ (p.1 i + p.2 i) / 2, fun i ↦ (p.1 i - p.2 i) / 2) := by
+  rw [Equiv.symm_apply_eq, parityEquivPi_apply]
+  ext i <;> dsimp only
+  · split_ifs <;> simp <;> omega
+  · omega
 
 end TauCeti
