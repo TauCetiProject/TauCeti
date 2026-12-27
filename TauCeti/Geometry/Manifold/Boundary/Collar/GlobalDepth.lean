@@ -35,7 +35,7 @@ Neat embeddings of a compact collared manifold use the global depth as their las
   `(-∞, 1 / 4]` and constant `1 / 2` on `[1 / 2, ∞)`; it maps `[0, ∞)` into `[0, 1 / 2]`.
 * `TauCeti.SmoothCollar.globalDepth`: the global depth, a function on `M`.
 * `TauCeti.SmoothCollar.depthCutoff`: a cut-off `M → [0, 1]` built from the global depth. It is
-  `1` on the part of the collar of depth less than `1 / 8` and `0` outside the part of depth less
+  `1` on the part of the collar of depth at most `1 / 8` and `0` outside the part of depth less
   than `3 / 8`.
 
 ## Main results
