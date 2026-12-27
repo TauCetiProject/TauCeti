@@ -7,27 +7,27 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
-public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.Hom.Monoid
-public import Mathlib.Data.Int.Interval
 public import Mathlib.GroupTheory.GroupAction.Defs
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.GroupTheory.Perm.Partition
 
 /-!
 # Divisors on an orbit set and invariant divisors
 
-Let `φ` be a permutation of a type `Y`, and let `r : Y → 𝕜` be a positive function with values in
-an Archimedean ordered field such that `r (φ y) = q * r y` for a constant `q > 1`. A *band* is a
-set `r ⁻¹' Set.Icc a b` with `0 < a`. Under these hypotheses, pullback along the orbit map
-identifies the Weil divisors on the set of `φ`-orbits with the `φ`-invariant integer functions on
-`Y` that have finite support in every band. This is the description of divisors on a curve
-`Y / φ^ℤ` by divisors on `Y`.
+Let `φ` be a permutation of a type `Y`, and let `r : Y → 𝕜` be a positive function with values in an
+Archimedean linearly ordered semifield, such as `ℝ` or `ℝ≥0`, such that `r (φ y) = q * r y` for a
+constant `q > 1`. A *band* is a set `r ⁻¹' Set.Icc a b` with `0 < a`. Under these hypotheses,
+pullback along the orbit map identifies the Weil divisors on the set of `φ`-orbits with the
+`φ`-invariant integer functions on `Y` that have finite support in every band. This is the
+description of divisors on a curve `Y / φ^ℤ` by divisors on `Y`.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.WeilDivisor.invariantLocallyFinite`: the group of `φ`-invariant
-  integer functions with finite support in every band.
+* `Equiv.Perm.invariantLocallyFinite`: the group of `φ`-invariant integer functions with
+  finite support in every band.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.orbitPullbackEquiv`: under the hypotheses above, the
   order isomorphism from the divisors on the orbit set to this group.
 
@@ -39,13 +39,9 @@ identifies the Weil divisors on the set of `φ`-orbits with the `φ`-invariant i
 
 public section
 
-namespace TauCeti
+namespace Equiv.Perm
 
-namespace AlgebraicGeometry
-
-namespace WeilDivisor
-
-variable {Y 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+variable {Y 𝕜 : Type*} [Zero 𝕜] [Preorder 𝕜]
 
 /-- The group of `φ`-invariant integer functions on `Y` whose support meets each set
 `r ⁻¹' Set.Icc a b` with `0 < a` in a finite set. -/
@@ -67,32 +63,22 @@ theorem mem_invariantLocallyFinite {φ : Equiv.Perm Y} {r : Y → 𝕜} {f : Y �
       ∀ a b, 0 < a → (Function.support f ∩ r ⁻¹' Set.Icc a b).Finite :=
   Iff.rfl
 
-variable [IsStrictOrderedRing 𝕜] {φ : Equiv.Perm Y} {r : Y → 𝕜} {q : 𝕜}
+/-- An element of `invariantLocallyFinite φ r` has the same value at `φ y` and at `y`. -/
+@[simp]
+theorem invariantLocallyFinite_apply_apply {φ : Equiv.Perm Y} {r : Y → 𝕜}
+    (f : invariantLocallyFinite φ r) (y : Y) : (f : Y → ℤ) (φ y) = (f : Y → ℤ) y :=
+  (mem_invariantLocallyFinite.mp f.property).1 y
 
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
-private theorem apply_zpow_apply (hq : q ≠ 0) (hφ : ∀ y, r (φ y) = q * r y) (n : ℤ) (y : Y) :
-    r ((φ ^ n) y) = q ^ n * r y := by
-  simpa only [Equiv.Perm.smul_def, Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0,
-    smul_eq_mul] using TauCeti.apply_zpow_smul (f := r) (a := φ) (b := Units.mk0 q hq) hφ n y
+end Equiv.Perm
 
-variable [Archimedean 𝕜]
+namespace TauCeti
 
-/-- Only finitely many integers `n` satisfy `q ^ n * c ∈ Set.Icc a b`, if `q > 1`, `c > 0` and
-`a > 0`. -/
-private theorem finite_zpow_mul_mem_Icc {a b c : 𝕜} (hq : 1 < q) (hc : 0 < c) (ha : 0 < a) :
-    {n : ℤ | q ^ n * c ∈ Set.Icc a b}.Finite := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (b / c) hq
-  obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (c / a) hq
-  refine (Set.finite_Icc (-(M : ℤ)) N).subset fun n hn => ⟨?_, ?_⟩
-  · have h : q ^ (-(M : ℤ)) * c < q ^ n * c := by
-      refine lt_of_lt_of_le ?_ hn.1
-      rw [zpow_neg, zpow_natCast, inv_mul_lt_iff₀ (by positivity)]
-      exact (div_lt_iff₀ ha).mp hM
-    exact ((zpow_lt_zpow_iff_right₀ hq).mp (lt_of_mul_lt_mul_right h hc.le)).le
-  · have h : q ^ n * c < q ^ (N : ℤ) * c := by
-      rw [zpow_natCast]
-      exact hn.2.trans_lt ((div_lt_iff₀ hc).mp hN)
-    exact ((zpow_lt_zpow_iff_right₀ hq).mp (lt_of_mul_lt_mul_right h hc.le)).le
+namespace AlgebraicGeometry
+
+namespace WeilDivisor
+
+variable {Y 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜]
+  [Archimedean 𝕜] {φ : Equiv.Perm Y} {r : Y → 𝕜} {q : 𝕜}
 
 /-- The pullback of a divisor on the orbit set has finite support in every band. -/
 private theorem finite_support_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
@@ -106,14 +92,15 @@ private theorem finite_support_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
     refine ((finite_zpow_mul_mem_Icc (b := b) hq (hr z) ha).image
       fun n : ℤ => (φ ^ n) z).subset fun y hy => ?_
     obtain ⟨n, rfl⟩ := φ.sameCycle_iff_mem_orbit_zpowers.mpr (Quotient.exact' hy.1)
-    exact ⟨n, by simpa [← apply_zpow_apply (zero_lt_one.trans hq).ne' hφ] using hy.2, rfl⟩
+    exact ⟨n, by
+      simpa [← apply_zpow_apply_eq_zpow_mul (zero_lt_one.trans hq).ne' hφ] using hy.2, rfl⟩
   exact (D.support.finite_toSet.biUnion fun x _ => horbit x).subset fun y hy =>
     Set.mem_biUnion (Finsupp.mem_support_iff.mpr hy.1) ⟨rfl, hy.2⟩
 
-/-- A function on the orbit set whose pullback lies in `invariantLocallyFinite φ r` has finite
+/-- A function on the orbit set whose pullback lies in `φ.invariantLocallyFinite r` has finite
 support, since every orbit meets the band `1 ≤ r y ≤ q`. -/
 private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
-    (hφ : ∀ y, r (φ y) = q * r y) (f : invariantLocallyFinite φ r)
+    (hφ : ∀ y, r (φ y) = q * r y) (f : φ.invariantLocallyFinite r)
     (g : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ)
     (hg : ∀ y, g (Quotient.mk'' y) = f.val y) : (Function.support g).Finite := by
   refine ((f.property.2 1 q one_pos).image Quotient.mk'').subset fun x hx => ?_
@@ -121,7 +108,7 @@ private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
   obtain ⟨n, hn⟩ := exists_mem_Ico_zpow (hr y) hq
   have hmem : r ((φ ^ (-n)) y) ∈ Set.Icc 1 q := by
     have hpos : (0 : 𝕜) < q ^ n := zpow_pos (zero_lt_one.trans hq) n
-    rw [apply_zpow_apply (zero_lt_one.trans hq).ne' hφ, zpow_neg]
+    rw [apply_zpow_apply_eq_zpow_mul (zero_lt_one.trans hq).ne' hφ, zpow_neg]
     refine ⟨(le_inv_mul_iff₀ hpos).mpr (by simpa using hn.1),
       (inv_mul_le_iff₀ hpos).mpr ?_⟩
     rw [← zpow_add_one₀ (zero_lt_one.trans hq).ne']
@@ -139,13 +126,13 @@ functions on `Y` with finite support in every band. -/
 noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
     (hφ : ∀ y, r (φ y) = q * r y) :
     WeilDivisor (MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y) ≃+o
-      invariantLocallyFinite φ r :=
+      φ.invariantLocallyFinite r :=
   have hmk (y : Y) : (Quotient.mk'' (φ y) :
       MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y) = Quotient.mk'' y :=
     MulAction.orbitRel.Quotient.quotient_smul_eq
       (g := (⟨φ, Subgroup.mem_zpowers φ⟩ : Subgroup.zpowers φ))
   let pull (D : WeilDivisor (MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)) :
-      invariantLocallyFinite φ r :=
+      φ.invariantLocallyFinite r :=
     ⟨fun y => D (Quotient.mk'' y), fun y => congrArg D (hmk y),
       finite_support_comp_orbit hr hq hφ D⟩
   have hbij : Function.Bijective pull := by
@@ -173,7 +160,7 @@ theorem coe_orbitPullbackEquiv_apply (hr : ∀ y, 0 < r y) (hq : 1 < q)
 /-- The coefficient at the orbit of `y` of the divisor that corresponds to `f` is `f y`. -/
 @[simp]
 theorem coeff_orbitPullbackEquiv_symm_mk (hr : ∀ y, 0 < r y) (hq : 1 < q)
-    (hφ : ∀ y, r (φ y) = q * r y) (f : invariantLocallyFinite φ r) (y : Y) :
+    (hφ : ∀ y, r (φ y) = q * r y) (f : φ.invariantLocallyFinite r) (y : Y) :
     coeff ((orbitPullbackEquiv hr hq hφ).symm f) (Quotient.mk'' y) = (f : Y → ℤ) y := by
   rw [← coe_orbitPullbackEquiv_apply hr hq hφ, OrderAddMonoidIso.apply_symm_apply]
 
