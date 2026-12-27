@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.NumberTheory.Real.GoldenRatio
 
 /-!
-# Decimal bounds for the square roots of two and five and the golden ratio
+# Decimal bounds for the square roots of two and five
 
-The intervals for `√2` and `√5` have widths `10⁻⁶` and `10⁻⁷`, respectively, and the interval
-for the golden ratio has width `10⁻⁷`. The bounds for the square roots give enough precision to
-round the scaled errors at the convergents `7/5` of `√2` and `8/5` of the golden ratio to four
-decimal places.
+The intervals for `√2` and `√5` have widths `10⁻⁶` and `10⁻⁷`, respectively.
+They give enough precision to round the scaled errors at the convergents
+`7/5` of `√2` and `8/5` of the golden ratio to four decimal places.
 -/
 
 public section
@@ -38,15 +36,5 @@ theorem sqrt_five_gt_d7 : 2.2360679 < √5 :=
 /-- The square root of five is less than `2.236068`. -/
 theorem sqrt_five_lt_d6 : √5 < 2.236068 :=
   (sqrt_lt' (by norm_num)).2 (by norm_num)
-
-/-- The golden ratio is greater than `1.6180339`. -/
-theorem goldenRatio_gt_d7 : 1.6180339 < goldenRatio := by
-  rw [goldenRatio]
-  linarith [sqrt_five_gt_d7]
-
-/-- The golden ratio is less than `1.618034`. -/
-theorem goldenRatio_lt_d6 : goldenRatio < 1.618034 := by
-  rw [goldenRatio]
-  linarith [sqrt_five_lt_d6]
 
 end TauCeti
