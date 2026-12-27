@@ -12,8 +12,9 @@ import TauCeti.Analysis.Sobolev.Wkp.Interval
 /-!
 # The `W^{2,p}` Dirichlet problem on an interval
 
-Let `a < b`, `1 ≤ p < ∞`, and let `σ` be a measurable coefficient on `(a, b)` with `λ ≤ σ` almost
-everywhere for some `λ > 0`. This file proves that for every `f ∈ Lᵖ(a, b)` the Dirichlet problem
+Let `a b : ℝ`, `1 ≤ p < ∞`, and let `σ` be a measurable coefficient on `(a, b)` with `λ ≤ σ`
+almost everywhere for some `λ > 0`; when `b ≤ a` the interval is empty and the statements below are
+trivial. This file proves that for every `f ∈ Lᵖ(a, b)` the Dirichlet problem
 
 `-σ u'' = f` on `(a, b)`, `u ∈ W^{2,p}(a, b) ∩ W^{1,p}_0(a, b)`,
 
