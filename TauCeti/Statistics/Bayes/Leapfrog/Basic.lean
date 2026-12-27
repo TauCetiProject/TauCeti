@@ -129,6 +129,13 @@ theorem hamiltonian_momentumFlip (U : E → ℝ) (z : E × E) :
     hamiltonian U (momentumFlip z) = hamiltonian U z := by
   simp [hamiltonian_apply]
 
+/-- **The energy bounds the momentum.** If the potential is at least `m`, then a state with energy
+at most `m + V ^ 2 / 2` has a momentum of norm at most `V`. -/
+theorem norm_snd_le_of_hamiltonian_le {U : E → ℝ} {z : E × E} {m V : ℝ}
+    (hm : m ≤ U z.1) (hV0 : 0 ≤ V) (hV : hamiltonian U z ≤ m + V ^ 2 / 2) : ‖z.2‖ ≤ V := by
+  rw [hamiltonian_apply] at hV
+  exact le_of_sq_le_sq (by linarith) hV0
+
 /-- The Hamiltonian of a measurable potential is measurable. -/
 theorem measurable_hamiltonian [MeasurableSpace E] [OpensMeasurableSpace E] {U : E → ℝ}
     (hU : Measurable U) : Measurable (hamiltonian U) := by

@@ -205,9 +205,7 @@ theorem LipschitzSmoothWith.of_hasFDerivAt_innerSL {f : E → ℝ} {g : E → E}
     LipschitzSmoothWith ℝ K f := by
   refine .of_lipschitzWith_fderiv (fun x ↦ (hf x).differentiableAt) ?_
   rw [funext fun x ↦ (hf x).fderiv]
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [dist_eq_norm, ← map_sub, innerSL_apply_norm, ← dist_eq_norm]
-  exact hg.dist_le_mul x y
+  exact ((InnerProductSpace.toDualMap ℝ E).isometry.lipschitzWith_iff K).2 hg
 
 open EuclideanGeometry in
 /-- For a `K`-smooth function on a real inner product space, the derivatives at `x` and `y`

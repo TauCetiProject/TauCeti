@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.HamiltonianFlow
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
-import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Error bounds for the leapfrog method
@@ -48,121 +47,87 @@ error, `θ = √L * |h|` and `s = √(1 + θ ^ 2 / 4)`. One step multiplies `max
 public section
 
 open Set
-open scoped InnerProductSpace NNReal
+open scoped NNReal
 
 namespace TauCeti
 
+section Stability
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {g : E → E} {L : ℝ≥0}
+
+/-- **Stability of the leapfrog step**, the position part: if `g` is `L`-Lipschitz, one step
+increases the distance of the positions to at most `(1 + L * h ^ 2 / 2) * a + |h| * b`, where `a`
+and `b` are the distances of the positions and of the momenta before it. -/
+theorem _root_.LipschitzWith.norm_fst_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
+    (z w : E × E) :
+    ‖(leapfrogStep g h z).1 - (leapfrogStep g h w).1‖ ≤
+      (1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ := by
+  have hsplit : (leapfrogStep g h z).1 - (leapfrogStep g h w).1 =
+      (z.1 - w.1) + h • (z.2 - w.2) - (h ^ 2 / 2) • (g z.1 - g w.1) := by
+    simp only [leapfrogStep_apply]
+    module
+  rw [hsplit]
+  calc _ ≤ ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ + h ^ 2 / 2 * (L * ‖z.1 - w.1‖) := by
+        refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans_eq ?_) ?_)
+        · rw [norm_smul, Real.norm_eq_abs]
+        · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+          gcongr
+          exact hg.norm_sub_le _ _
+    _ = _ := by ring
+
+/-- **Stability of the leapfrog step**, the momentum part: if `g` is `L`-Lipschitz, one step
+increases the distance of the momenta to at most
+`L * |h| * (1 + L * h ^ 2 / 4) * a + (1 + L * h ^ 2 / 2) * b`, where `a` and `b` are the distances
+of the positions and of the momenta before it. -/
+theorem _root_.LipschitzWith.norm_snd_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
+    (z w : E × E) :
+    ‖(leapfrogStep g h z).2 - (leapfrogStep g h w).2‖ ≤
+      L * |h| * (1 + L * h ^ 2 / 4) * ‖z.1 - w.1‖ + (1 + L * h ^ 2 / 2) * ‖z.2 - w.2‖ := by
+  have hsplit : (leapfrogStep g h z).2 - (leapfrogStep g h w).2 =
+      (z.2 - w.2) - ((h / 2) • (g z.1 - g w.1) +
+        (h / 2) • (g (leapfrogStep g h z).1 - g (leapfrogStep g h w).1)) := by
+    simp only [leapfrogStep_apply]
+    module
+  have hhalf : ‖h / 2‖ = |h| / 2 := by rw [Real.norm_eq_abs, abs_div, abs_two]
+  rw [hsplit]
+  calc _ ≤ ‖z.2 - w.2‖ + (|h| / 2 * (L * ‖z.1 - w.1‖) + |h| / 2 *
+        (L * ((1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖))) := by
+        refine (norm_sub_le _ _).trans (add_le_add_right ((norm_add_le _ _).trans ?_) _)
+        rw [norm_smul, norm_smul, hhalf]
+        gcongr
+        · exact hg.norm_sub_le _ _
+        · exact (hg.norm_sub_le _ _).trans (by gcongr; exact hg.norm_fst_leapfrogStep_sub_le h z w)
+    _ = _ := by linear_combination L * ‖z.2 - w.2‖ / 2 * sq_abs h
+
+end Stability
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {U : E → ℝ} {g : E → E}
   {L : ℝ≥0} {m : ℝ}
-
-section Energy
-
-omit [InnerProductSpace ℝ E] in
-/-- **The energy bounds the momentum.** If the potential is at least `m`, then a state with energy
-at most `m + V ^ 2 / 2` has a momentum of norm at most `V`. -/
-theorem norm_snd_le_of_hamiltonian_le {z : E × E} {V : ℝ} (hm : m ≤ U z.1) (hV0 : 0 ≤ V)
-    (hV : hamiltonian U z ≤ m + V ^ 2 / 2) : ‖z.2‖ ≤ V := by
-  rw [hamiltonian_apply] at hV
-  exact le_of_sq_le_sq (by linarith) hV0
-
-/-- **The energy bounds the force.** If the gradient `g` of the potential is `L`-Lipschitz and the
-potential is at least `m`, then in a state with energy at most `m + V ^ 2 / 2` the gradient has norm
-at most `√L * V`. -/
-theorem norm_apply_fst_le_of_hamiltonian_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
-    (hg : LipschitzWith L g) (hm : ∀ x, m ≤ U x) {z : E × E} {V : ℝ} (hV0 : 0 ≤ V)
-    (hV : hamiltonian U z ≤ m + V ^ 2 / 2) : ‖g z.1‖ ≤ √L * V := by
-  have h := (LipschitzSmoothWith.of_hasFDerivAt_innerSL hU hg).norm_fderiv_sq_le hm z.1
-  rw [(hU z.1).fderiv, innerSL_apply_norm] at h
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, Real.sq_sqrt L.coe_nonneg]
-  rw [hamiltonian_apply] at hV
-  refine h.trans ?_
-  rw [mul_right_comm, mul_comm _ (L : ℝ)]
-  refine mul_le_mul_of_nonneg_left ?_ L.coe_nonneg
-  linarith [sq_nonneg ‖z.2‖]
-
-end Energy
 
 section Local
 
 variable {γ : ℝ → E × E} {V : ℝ}
 
-omit [InnerProductSpace ℝ E] in
-private theorem hasDerivAt_fst_of_solution [NormedSpace ℝ E]
-    (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t) (t : ℝ) :
-    HasDerivAt (fun s ↦ (γ s).1) (γ t).2 t := by
-  simpa using (hγ t).hasFDerivAt.fst.hasDerivAt
-
-omit [InnerProductSpace ℝ E] in
-private theorem hasDerivAt_snd_of_solution [NormedSpace ℝ E]
-    (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t) (t : ℝ) :
-    HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := by
-  simpa using (hγ t).hasFDerivAt.snd.hasDerivAt
-
-/-- Along a solution of energy at most `m + V ^ 2 / 2` the position is `V`-Lipschitz in time. -/
-private theorem lipschitzWith_fst_of_solution {V : ℝ≥0}
-    (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q) (hm : ∀ x, m ≤ U x)
-    (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t)
-    (hV : hamiltonian U (γ 0) ≤ m + (V : ℝ) ^ 2 / 2) : LipschitzWith V fun t ↦ (γ t).1 := by
-  refine lipschitzWith_of_nnNorm_deriv_le
-    (fun t ↦ (hasDerivAt_fst_of_solution hγ t).differentiableAt) fun t ↦ ?_
-  rw [(hasDerivAt_fst_of_solution hγ t).deriv]
-  exact norm_snd_le_of_hamiltonian_le (hm _) V.coe_nonneg
-    ((hamiltonian_eq_of_hasDerivAt hγ (fun _ ↦ hU _) t).trans_le hV)
-
-/-- **The local error of the position.** Let the gradient `g` of the potential `U ≥ m` be
-`L`-Lipschitz. Along a solution of Hamilton's equations of energy at most `m + V ^ 2 / 2`, one
-leapfrog step of size `h`, of either sign, has a position error of at most `L * V * |h| ^ 3 / 6`. -/
-theorem norm_fst_sub_leapfrogStep_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
-    (hg : LipschitzWith L g) (hm : ∀ x, m ≤ U x)
+/-- **The local error of the position.** Let `g` be `L`-Lipschitz. Along a solution of Hamilton's
+equations of energy at most `m + V ^ 2 / 2`, one leapfrog step of size `h`, of either sign, has a
+position error of at most `L * V * |h| ^ 3 / 6`. It suffices that `g` is the gradient of the
+potential `U`, and that `m ≤ U`, along the solution. -/
+theorem norm_fst_sub_leapfrogStep_le (hU : ∀ t, HasFDerivAt U (innerSL ℝ (g (γ t).1)) (γ t).1)
+    (hg : LipschitzWith L g) (hm : ∀ t, m ≤ U (γ t).1)
     (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t) (hV0 : 0 ≤ V)
     (hV : hamiltonian U (γ 0) ≤ m + V ^ 2 / 2) (h : ℝ) :
     ‖(γ h).1 - (leapfrogStep g h (γ 0)).1‖ ≤ L * V * |h| ^ 3 / 6 := by
   lift V to ℝ≥0 using hV0
-  have hq (t : ℝ) : HasDerivAt (fun s ↦ (γ s).1) (γ t).2 t := hasDerivAt_fst_of_solution hγ t
-  have hp (t : ℝ) : HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := hasDerivAt_snd_of_solution hγ t
-  have hqL := lipschitzWith_fst_of_solution hU hm hγ hV
+  have hq (t : ℝ) := (hγ t).fst_of_separableHamiltonianField
+  have hp (t : ℝ) := (hγ t).snd_of_separableHamiltonianField
+  have hqL := lipschitzWith_fst_of_hamiltonian_le hU hm hγ hV
   have hmem : (0 : ℝ) ∈ Icc (-|h|) |h| := by simp
   have key := norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith (fun r _ ↦ (hq r).hasDerivWithinAt)
     (fun r _ ↦ (hp r).hasDerivWithinAt) ((hg.comp hqL).neg.lipschitzOnWith (s := Icc (-|h|) |h|))
     hmem (abs_le.1 le_rfl)
-  convert key using 2
-  · simp only [leapfrogStep_apply, sub_zero]
-    module
-  · simp
-
-/-- Along a solution of energy at most `m + V ^ 2 / 2` the second derivative of the momentum is
-Lipschitz in time, if the gradient of the potential has an `M`-Lipschitz derivative. -/
-private theorem lipschitzWith_deriv_deriv_snd_of_solution {g' : E → E →L[ℝ] E} {M V : ℝ≥0}
-    (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
-    (hg : LipschitzWith L g) (hg' : ∀ q, HasFDerivAt g (g' q) q) (hM : LipschitzWith M g')
-    (hm : ∀ x, m ≤ U x) (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t)
-    (hV : hamiltonian U (γ 0) ≤ m + (V : ℝ) ^ 2 / 2) :
-    LipschitzWith (M * V * V + L * (NNReal.sqrt L * V)) fun t ↦ -(g' (γ t).1) (γ t).2 := by
-  have hp (t : ℝ) : HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := hasDerivAt_snd_of_solution hγ t
-  have hqL := lipschitzWith_fst_of_solution hU hm hγ hV
-  have hE (t : ℝ) : hamiltonian U (γ t) ≤ m + (V : ℝ) ^ 2 / 2 :=
-    (hamiltonian_eq_of_hasDerivAt hγ (fun _ ↦ hU _) t).trans_le hV
-  have hpL : LipschitzWith (NNReal.sqrt L * V) fun t ↦ (γ t).2 := by
-    refine lipschitzWith_of_nnNorm_deriv_le (fun t ↦ (hp t).differentiableAt) fun t ↦ ?_
-    rw [(hp t).deriv, nnNorm_neg, ← NNReal.coe_le_coe]
-    simpa using norm_apply_fst_le_of_hamiltonian_le hU hg hm V.coe_nonneg (hE t)
-  refine (LipschitzWith.of_dist_le_mul fun s t ↦ ?_).neg
-  have h₁ : ‖g' (γ s).1 - g' (γ t).1‖ ≤ M * V * dist s t := by
-    simpa [dist_eq_norm] using (hM.comp hqL).dist_le_mul s t
-  have h₂ : ‖(γ s).2 - (γ t).2‖ ≤ √L * V * dist s t := by
-    simpa [dist_eq_norm] using hpL.dist_le_mul s t
-  have h₃ : ‖g' (γ t).1‖ ≤ L := (hg' _).le_of_lipschitz hg
-  have h₄ : ‖(γ s).2‖ ≤ V := norm_snd_le_of_hamiltonian_le (hm _) V.coe_nonneg (hE s)
-  calc dist (g' (γ s).1 (γ s).2) (g' (γ t).1 (γ t).2)
-      = ‖(g' (γ s).1 - g' (γ t).1) (γ s).2 + g' (γ t).1 ((γ s).2 - (γ t).2)‖ := by
-        rw [dist_eq_norm, map_sub]
-        simp
-    _ ≤ M * V * dist s t * V + L * (√L * V * dist s t) :=
-        (norm_add_le _ _).trans <| add_le_add
-          ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
-          ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
-    _ = _ := by push_cast; ring
+  refine (congrArg norm ?_).trans_le (key.trans_eq (by simp))
+  simp only [leapfrogStep_apply, sub_zero]
+  module
 
 /-- **The local error of the momentum.** Let the gradient `g` of the potential `U ≥ m` be
 `L`-Lipschitz, with an `M`-Lipschitz derivative `g'`. Along a solution of Hamilton's equations of
@@ -175,11 +140,11 @@ theorem norm_snd_sub_leapfrogStep_le {g' : E → E →L[ℝ] E} {M : ℝ≥0}
     (hV0 : 0 ≤ V) (hV : hamiltonian U (γ 0) ≤ m + V ^ 2 / 2) (h : ℝ) :
     ‖(γ h).2 - (leapfrogStep g h (γ 0)).2‖ ≤
       (M * V ^ 2 + L * √L * V) * |h| ^ 3 / 12 + L ^ 2 * V * h ^ 4 / 12 := by
-  have hloc := norm_fst_sub_leapfrogStep_le hU hg hm hγ hV0 hV h
+  have hloc := norm_fst_sub_leapfrogStep_le (fun _ ↦ hU _) hg (fun _ ↦ hm _) hγ hV0 hV h
   lift V to ℝ≥0 using hV0
-  have hq (t : ℝ) : HasDerivAt (fun s ↦ (γ s).1) (γ t).2 t := hasDerivAt_fst_of_solution hγ t
-  have hp (t : ℝ) : HasDerivAt (fun s ↦ (γ s).2) (-g (γ t).1) t := hasDerivAt_snd_of_solution hγ t
-  have hK := lipschitzWith_deriv_deriv_snd_of_solution hU hg hg' hM hm hγ hV
+  have hq (t : ℝ) := (hγ t).fst_of_separableHamiltonianField
+  have hp (t : ℝ) := (hγ t).snd_of_separableHamiltonianField
+  have hK := lipschitzWith_neg_apply_snd_of_hamiltonian_le hU hg hg' hM hm hγ hV
   have hmem : (0 : ℝ) ∈ Icc (-|h|) |h| := by simp
   have key := norm_sub_sub_half_smul_add_le_of_lipschitzOnWith
     (fun r _ ↦ (hp r).hasDerivWithinAt)
@@ -209,48 +174,6 @@ end Local
 
 section Global
 
-/-- **Stability of the leapfrog step**, the position part: if `g` is `L`-Lipschitz, one step
-increases the distance of the positions to at most `(1 + L * h ^ 2 / 2) * a + |h| * b`, where `a`
-and `b` are the distances of the positions and of the momenta before it. -/
-theorem norm_fst_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ) (z w : E × E) :
-    ‖(leapfrogStep g h z).1 - (leapfrogStep g h w).1‖ ≤
-      (1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ := by
-  have hsplit : (leapfrogStep g h z).1 - (leapfrogStep g h w).1 =
-      (z.1 - w.1) + h • (z.2 - w.2) - (h ^ 2 / 2) • (g z.1 - g w.1) := by
-    simp only [leapfrogStep_apply]
-    module
-  rw [hsplit]
-  calc _ ≤ ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ + h ^ 2 / 2 * (L * ‖z.1 - w.1‖) := by
-        refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans_eq ?_) ?_)
-        · rw [norm_smul, Real.norm_eq_abs]
-        · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-          gcongr
-          exact hg.norm_sub_le _ _
-    _ = _ := by ring
-
-/-- **Stability of the leapfrog step**, the momentum part: if `g` is `L`-Lipschitz, one step
-increases the distance of the momenta to at most
-`L * |h| * (1 + L * h ^ 2 / 4) * a + (1 + L * h ^ 2 / 2) * b`, where `a` and `b` are the distances
-of the positions and of the momenta before it. -/
-theorem norm_snd_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ) (z w : E × E) :
-    ‖(leapfrogStep g h z).2 - (leapfrogStep g h w).2‖ ≤
-      L * |h| * (1 + L * h ^ 2 / 4) * ‖z.1 - w.1‖ + (1 + L * h ^ 2 / 2) * ‖z.2 - w.2‖ := by
-  have hsplit : (leapfrogStep g h z).2 - (leapfrogStep g h w).2 =
-      (z.2 - w.2) - ((h / 2) • (g z.1 - g w.1) +
-        (h / 2) • (g (leapfrogStep g h z).1 - g (leapfrogStep g h w).1)) := by
-    simp only [leapfrogStep_apply]
-    module
-  have hhalf : ‖h / 2‖ = |h| / 2 := by rw [Real.norm_eq_abs, abs_div, abs_two]
-  rw [hsplit]
-  calc _ ≤ ‖z.2 - w.2‖ + (|h| / 2 * (L * ‖z.1 - w.1‖) + |h| / 2 *
-        (L * ((1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖))) := by
-        refine (norm_sub_le _ _).trans (add_le_add_right ((norm_add_le _ _).trans ?_) _)
-        rw [norm_smul, norm_smul, hhalf]
-        gcongr
-        · exact hg.norm_sub_le _ _
-        · exact (hg.norm_sub_le _ _).trans (by gcongr; exact norm_fst_leapfrogStep_sub_le hg h z w)
-    _ = _ := by linear_combination L * ‖z.2 - w.2‖ / 2 * sq_abs h
-
 /-- The bound of `TauCeti.sqrt_mul_norm_fst_sub_iterate_leapfrogStep_le` for the error of `n`
 leapfrog steps of size `h`: `h ^ 2` times a factor that grows exponentially with the time `n * h`.
 It is for a potential whose gradient is `L`-Lipschitz with an `M`-Lipschitz derivative, and for
@@ -267,6 +190,27 @@ theorem leapfrogErrorBound_def (L M V h : ℝ) (n : ℕ) :
 theorem leapfrogErrorBound_zero_right (L M V h : ℝ) : leapfrogErrorBound L M V h 0 = 0 := by
   simp [leapfrogErrorBound_def]
 
+/-- For `L = 0` the bound is `0`: the leapfrog method is exact for a constant gradient. -/
+@[simp]
+theorem leapfrogErrorBound_zero_left (M V h : ℝ) (n : ℕ) : leapfrogErrorBound 0 M V h n = 0 := by
+  simp [leapfrogErrorBound_def]
+
+/-- For `V = 0` the bound is `0`: a solution of least energy is at rest. -/
+@[simp]
+theorem leapfrogErrorBound_zero_energy (L M h : ℝ) (n : ℕ) : leapfrogErrorBound L M 0 h n = 0 := by
+  simp [leapfrogErrorBound_def]
+
+/-- Steps of size `0` have no error. -/
+@[simp]
+theorem leapfrogErrorBound_zero_step (L M V : ℝ) (n : ℕ) : leapfrogErrorBound L M V 0 n = 0 := by
+  simp [leapfrogErrorBound_def]
+
+/-- The bound does not depend on the direction of time. -/
+@[simp]
+theorem leapfrogErrorBound_neg_step (L M V h : ℝ) (n : ℕ) :
+    leapfrogErrorBound L M V (-h) n = leapfrogErrorBound L M V h n := by
+  simp [leapfrogErrorBound_def]
+
 /-- The error bound is nonnegative. No sign of `L` is needed, since for `L ≤ 0` the bound is `0`. -/
 theorem leapfrogErrorBound_nonneg {M V : ℝ} (L : ℝ) (hM : 0 ≤ M) (hV : 0 ≤ V) (h : ℝ) (n : ℕ) :
     0 ≤ leapfrogErrorBound L M V h n := by
@@ -275,16 +219,6 @@ theorem leapfrogErrorBound_nonneg {M V : ℝ} (L : ℝ) (hM : 0 ≤ M) (hV : 0 �
   · simp [Real.sqrt_eq_zero_of_nonpos hL]
   · have : 0 ≤ Real.exp (√L * n * |h|) - 1 := sub_nonneg.2 (Real.one_le_exp (by positivity))
     positivity
-
-/-- The growth factor of one step is at most `exp θ`. -/
-private theorem one_add_sq_div_two_add_mul_sqrt_le_exp {θ : ℝ} (hθ : 0 ≤ θ) :
-    1 + θ ^ 2 / 2 + θ * √(1 + θ ^ 2 / 4) ≤ Real.exp θ := by
-  have hs : √(1 + θ ^ 2 / 4) ≤ 1 + θ ^ 2 / 8 :=
-    Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [sq_nonneg (θ ^ 2)]⟩
-  have he := Real.sum_le_exp_of_nonneg hθ 4
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at he
-  norm_num at he
-  nlinarith [mul_le_mul_of_nonneg_left hs hθ, pow_nonneg hθ 3]
 
 /-- The error bound absorbs one more step: with `θ = √L * |h|`, `s = √(1 + θ ^ 2 / 4)` and a local
 error of `T`, `(1 + θ ^ 2 / 2 + θ * s) * B n + T ≤ B (n + 1)`. -/
@@ -389,14 +323,14 @@ private theorem iterate_leapfrogStep_error_le_aux (hU : ∀ q, HasFDerivAt U (in
       leapfrogStep_error_le_aux L.coe_nonneg M.coe_nonneg hV0 h rfl ha hb
     -- The solution, started again at the time `n * h`, has the same energy.
     have hγ' (t : ℝ) : HasDerivAt (fun r ↦ γ (n * h + r))
-        (separableHamiltonianField g (γ (n * h + t))) t := by
-      simpa [Function.comp_def] using (hγ _).scomp t ((hasDerivAt_id' t).const_add (n * h))
+        (separableHamiltonianField g (γ (n * h + t))) t :=
+      HasDerivAt.comp_const_add (n * h) t (hγ _)
     have hV' : hamiltonian U (γ (n * h + 0)) ≤ m + V ^ 2 / 2 :=
       (hamiltonian_eq_of_hasDerivAt hγ (fun _ ↦ hU _) _).trans_le hV
-    have hl₁ := norm_fst_sub_leapfrogStep_le hU hg hm hγ' hV0 hV' h
+    have hl₁ := norm_fst_sub_leapfrogStep_le (fun _ ↦ hU _) hg (fun _ ↦ hm _) hγ' hV0 hV' h
     have hl₂ := norm_snd_sub_leapfrogStep_le hU hg hg' hM hm hγ' hV0 hV' h
-    have hs₁ := norm_fst_leapfrogStep_sub_le hg h z w
-    have hs₂ := norm_snd_leapfrogStep_sub_le hg h z w
+    have hs₁ := hg.norm_fst_leapfrogStep_sub_le h z w
+    have hs₂ := hg.norm_snd_leapfrogStep_sub_le h z w
     simp only [add_zero, ← hz] at hl₁ hl₂
     have hnode : ((n + 1 : ℕ) : ℝ) * h = n * h + h := by push_cast; ring
     rw [hnode]
@@ -447,31 +381,6 @@ theorem norm_snd_sub_iterate_leapfrogStep_le (hU : ∀ q, HasFDerivAt U (innerSL
     ‖(γ (n * h)).2 - ((leapfrogStep g h)^[n] (γ 0)).2‖ ≤
       √(1 + L * h ^ 2 / 4) * leapfrogErrorBound L M V h n :=
   (iterate_leapfrogStep_error_le hU hg hg' hM hm hγ hV0 hV h n).2
-
-/-- **The energy is locally Lipschitz.** If the gradient of the potential `U ≥ m` is `L`-Lipschitz
-and the state `z` has energy at most `m + V ^ 2 / 2`, where `0 ≤ V`, then the energy of a state `w`
-differs from that of `z` by at most `V * (a + b) + (a ^ 2 + b ^ 2) / 2`, where `a` is `√L` times the
-distance of the positions and `b` the distance of the momenta. -/
-theorem abs_hamiltonian_sub_hamiltonian_le (hU : ∀ q, HasFDerivAt U (innerSL ℝ (g q)) q)
-    (hg : LipschitzWith L g) (hm : ∀ x, m ≤ U x) (hV0 : 0 ≤ V) {z w : E × E}
-    (hV : hamiltonian U z ≤ m + V ^ 2 / 2) :
-    |hamiltonian U w - hamiltonian U z| ≤ V * (√L * ‖w.1 - z.1‖ + ‖w.2 - z.2‖) +
-      ((√L * ‖w.1 - z.1‖) ^ 2 + ‖w.2 - z.2‖ ^ 2) / 2 := by
-  have h₁ := (LipschitzSmoothWith.of_hasFDerivAt_innerSL hU hg).fderiv_norm_le z.1 w.1
-  rw [(hU z.1).fderiv, innerSL_apply_apply, Real.norm_eq_abs, dist_comm, dist_eq_norm] at h₁
-  have h₂ : |⟪g z.1, w.1 - z.1⟫_ℝ| ≤ √L * V * ‖w.1 - z.1‖ :=
-    (abs_real_inner_le_norm _ _).trans
-      (by gcongr; exact norm_apply_fst_le_of_hamiltonian_le hU hg hm hV0 hV)
-  have h₃ : |⟪z.2, w.2 - z.2⟫_ℝ| ≤ V * ‖w.2 - z.2‖ :=
-    (abs_real_inner_le_norm _ _).trans
-      (by gcongr; exact norm_snd_le_of_hamiltonian_le (hm _) hV0 hV)
-  have h₄ : ‖w.2‖ ^ 2 = ‖z.2‖ ^ 2 + 2 * ⟪z.2, w.2 - z.2⟫_ℝ + ‖w.2 - z.2‖ ^ 2 := by
-    rw [← norm_add_sq_real, add_sub_cancel]
-  have h₅ : (√L * ‖w.1 - z.1‖) ^ 2 = L * ‖w.1 - z.1‖ ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt L.coe_nonneg]
-  rw [hamiltonian_apply, hamiltonian_apply, h₄, h₅]
-  rw [abs_le] at *
-  constructor <;> nlinarith [h₁.1, h₁.2, h₂.1, h₂.2, h₃.1, h₃.2, sq_nonneg ‖w.2 - z.2‖]
 
 /-- **The global error of the energy.** Under the hypotheses of
 `TauCeti.sqrt_mul_norm_fst_sub_iterate_leapfrogStep_le`, `n` leapfrog steps of size `h` change the
