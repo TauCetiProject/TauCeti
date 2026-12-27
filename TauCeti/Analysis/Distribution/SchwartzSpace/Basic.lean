@@ -15,6 +15,7 @@ import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Weighted bounds and integrability of Schwartz functions
@@ -406,8 +407,9 @@ theorem ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm (f : 𝓢(E, 
     ENNReal.ofReal (∫ x, ‖x‖ * ‖f x‖ ∂μ) = ∫⁻ x, ‖x‖ₑ * ‖f x‖ₑ ∂μ := by
   have hint : Integrable (fun x ↦ ‖x‖ * ‖f x‖) μ := by
     simpa only [Real.rpow_one] using f.integrable_norm_rpow_mul_norm (μ := μ) zero_le_one
-  rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
-  simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+  simpa only [ofReal_norm] using
+    TauCeti.MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul hint
+      (.of_forall fun x ↦ norm_nonneg (f x))
 
 omit [SecondCountableTopology E] in
 /-- The norms of the derivatives of a Schwartz function are integrable. -/
