@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Henselian.Strict
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -64,13 +63,13 @@ theorem exists_isRoot_comap_fixedField_of_le_inertiaGroup [HenselianLocalRing B]
     (by rwa [eval_map]) (by rw [derivative_map, eval_map]; exact h₁.map _)
   -- `b` is fixed by `H`, being the only root of `p` in its residue class
   have hbE : (b : L) ∈ fixedField H := by
-    rintro ⟨σ, hσ⟩
+    refine (mem_fixedField_iff _ _).2 fun σ hσ ↦ ?_
     have hσ' := (isFrob_iff _ B).1 ((mem_inertiaGroup_iff _ B).1 (hH hσ))
     have hσb : σ b ∈ B := smul_mem_of_mem_decompositionGroup _ B hσ'.1 b.property
     refine congrArg Subtype.val (huniq ⟨σ b, hσb⟩ ⟨?_, ?_⟩)
     · -- `σ` fixes the coefficients of `p`, which lie in the fixed field
       have hfix : (σ : L →+* L).comp (B.subtype.comp f) = B.subtype.comp f :=
-        RingHom.ext fun c ↦ (c : fixedField H).property ⟨σ, hσ⟩
+        RingHom.ext fun c ↦ (mem_fixedField_iff _ _).1 (c : fixedField H).property σ hσ
       have key (z : B) : (((p.map f).eval z : B) : L) = p.eval₂ (B.subtype.comp f) z := by
         rw [eval_map]
         exact hom_eval₂ p f B.subtype z
@@ -120,4 +119,5 @@ theorem isStrictlyHenselianLocalRing_comap_fixedField_of_le_inertiaGroup
       rw [← hres, ← derivative_map]
       exact hsep.eval₂_derivative_ne_zero _ hy))
   exact ⟨residue C a, by rw [eval_map, eval₂_hom, ha.eq_zero, map_zero]⟩
+
 end ValuationSubring

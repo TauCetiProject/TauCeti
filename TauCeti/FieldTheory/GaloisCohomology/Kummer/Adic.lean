@@ -9,6 +9,7 @@ public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -42,8 +43,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
 * `TauCeti.explicitCoeff1_tateTwistProj_padicTateTwistKummerMap`: the reduction of the adic
   Kummer class to level `ℓʳ` is the Kummer class.
 * `TauCeti.exists_continuousMonoidHom_padicInt_eq_one_iff`: if `ℓ` is prime and `K` contains the
-  `ℓ`-power roots of unity, the Kummer cocycle of `a` is a homomorphism `G_K → ℤ_ℓ`, whose kernel
-  fixes a compatible system of `ℓ`-power roots of `a`.
+  `ℓ`-power roots of unity, there are a compatible system of `ℓ`-power roots of `a` in `Kˢ` and a
+  continuous homomorphism `G_K → ℤ_ℓ` whose kernel is the subgroup fixing all these roots.
 
 ## References
 
@@ -139,8 +140,7 @@ theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ
 /-- **The Kummer homomorphism to `ℤ_ℓ`.** Let `ℓ` be a prime and `K` a field containing primitive
 `ℓ ^ n`-th roots of unity for all `n`; in particular `ℓ` is invertible in `K`. For `a ∈ Kˣ` there
 are a compatible system `α₀ = a`, `αₙ₊₁ ^ ℓ = αₙ` of `ℓ`-power roots of `a` in `Kˢ` and a continuous
-homomorphism `φ : G_K → ℤ_ℓ` such that `φ g = 0` exactly when `g` fixes every `αₙ`. It is the
-cocycle `g ↦ (g αₙ / αₙ)ₙ`, read through an isomorphism `ℤ_ℓ(1) ≃ ℤ_ℓ`. -/
+homomorphism `φ : G_K → ℤ_ℓ` such that `φ g = 0` exactly when `g` fixes every `αₙ`. -/
 theorem exists_continuousMonoidHom_padicInt_eq_one_iff [Fact ℓ.Prime]
     [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (a : Kˣ) :
     ∃ (φ : AbsoluteGaloisGroup K →ₜ* Multiplicative ℤ_[ℓ]) (α : ℕ → SeparableClosure K),
@@ -165,8 +165,7 @@ theorem exists_continuousMonoidHom_padicInt_eq_one_iff [Fact ℓ.Prime]
   rw [Z1EquivOfSmulEqSelf_apply, ofAdd_eq_one, TateModule.ext_iff]
   refine forall_congr' fun n ↦ ?_
   rw [Subtype.ext_iff, coe_proj_tateKummerCocycle, map_zero, AddSubgroup.coe_zero, sub_eq_zero,
-    ← Additive.toMul.injective.eq_iff, Units.ext_iff, Additive.toMul_smul,
-    AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+    ← Additive.toMul.injective.eq_iff, Units.ext_iff, AlgEquiv.coe_toMul_smul]
 
 end TauCeti
 

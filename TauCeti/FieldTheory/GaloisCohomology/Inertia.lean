@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RingTheory.Henselian.Strict
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
@@ -40,20 +41,23 @@ kernel of the homomorphism has `ℓ`-cohomological dimension zero, and `cd_ℓ G
 
 For a place `B` of `Kˢ`, with no hypothesis on `K` other than the one on the value group, the fixed
 field of the inertia group is strictly henselian, and the bound applies to it. In particular
-`H²(I, M) = 0` for the inertia group `I` and a discrete `I`-module `M` killed by an integer
-invertible in `B`. For a henselian discrete valuation ring this makes the Hochschild–Serre edge map
-`ker (H²(G_K, M) → H²(I, M)) → H¹(G_K ⧸ I, H¹(I, M))`, which is
+`Hⁱ(I, M) = 0` for `i > 1`, the inertia group `I` and a discrete `I`-module `M` in which every
+element is killed by an integer invertible in `B`. For a henselian discrete valuation ring this
+makes the Hochschild–Serre edge map `ker (H²(G_K, M) → H²(I, M)) → H¹(G_K ⧸ I, H¹(I, M))`, which is
 `TauCeti.ContCohomology.hochschildSerreEdge`, defined on all of `H²(G_K, M)`.
 
 ## Main results
 
-* `TauCeti.cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_isStrictlyHenselianLocalRing`:
+The following are in the namespace `ValuationSubring`.
+
+* `cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_isStrictlyHenselianLocalRing`:
   `cd_ℓ G_K ≤ 1` for a strictly henselian valuation subring of `K`.
-* `TauCeti.cohomologicalDimensionAt_inertiaGroup_le_one`: `cd_ℓ I ≤ 1` for the inertia group `I` of
-  a place of `Kˢ`.
-* `TauCeti.cohomologicalDimensionAt_inertiaGroup_le_one_of_isDiscreteValuationRing`: the case of a
-  place over a discrete valuation ring.
-* `TauCeti.subsingleton_H2_inertiaGroup`: `H²(I, M) = 0` in the discrete case.
+* `cohomologicalDimensionAt_inertiaGroup_le_one`: `cd_ℓ I ≤ 1` for the inertia group `I` of a place
+  of `Kˢ`.
+* `cohomologicalDimensionAt_inertiaGroup_le_one_of_isDiscreteValuationRing`: the case of a place
+  over a discrete valuation ring.
+* `subsingleton_continuousCohomology_inertiaGroup`: `Hⁱ(I, M) = 0` for `i > 1`.
+* `subsingleton_H2_inertiaGroup`: `H²(I, M) = 0` for a place over a discrete valuation ring.
 
 ## References
 
@@ -63,9 +67,9 @@ invertible in `B`. For a henselian discrete valuation ring this makes the Hochsc
 
 public section
 
-namespace TauCeti
+open TauCeti ContCohomology IntermediateField
 
-open ContCohomology IntermediateField
+namespace ValuationSubring
 
 universe u
 
@@ -88,8 +92,9 @@ theorem cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_isStrictlyHenseli
     refine cohomologicalDimensionAt_eq_zero_of_forall_exists_pow_eq hℓK
       (isClosed_singleton.preimage φ.continuous) fun F hF ↦ ?_
     -- `F` contains the roots `α n`, which the kernel fixes
-    have hαF (n : ℕ) : α n ∈ F := hF fun ⟨g, hg⟩ ↦ (hφ g).1 hg n
-    exact ValuationSubring.exists_pow_eq_of_forall_pow_succ_eq hℓ h
+    have hαF (n : ℕ) : α n ∈ F := hF <| (mem_fixedField_iff _ _).2 fun g hg ↦
+      (hφ g).1 (MonoidHom.mem_ker.1 hg) n
+    exact exists_pow_eq_of_forall_pow_succ_eq hℓ h
       (α := fun n ↦ (⟨α n, hαF n⟩ : F)) (Subtype.ext hα0) fun n ↦ Subtype.ext (hα n)
   exact (cohomologicalDimensionAt_le_ker_add_one φ).trans (by rw [hker, zero_add])
 
@@ -109,9 +114,7 @@ theorem cohomologicalDimensionAt_inertiaGroup_le_one (B : ValuationSubring (Sepa
   have : IsStrictlyHenselianLocalRing B :=
     ValuationRing.isStrictlyHenselianLocalRing B (SeparableClosure K)
   have : IsStrictlyHenselianLocalRing C :=
-    ValuationSubring.isStrictlyHenselianLocalRing_comap_fixedField_of_le_inertiaGroup le_rfl
-  have hC : C.comap (algebraMap K E) = B.comap (algebraMap K (SeparableClosure K)) := by
-    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+    isStrictlyHenselianLocalRing_comap_fixedField_of_le_inertiaGroup le_rfl
   have hℓC : IsUnit (ℓ : C) := by
     have := B.isLocalHom_restrict (algebraMap E (SeparableClosure K)) rfl
     exact (isUnit_map_iff ((algebraMap E (SeparableClosure K)).restrict C B fun _ hx ↦ hx) _).1
@@ -122,7 +125,7 @@ theorem cohomologicalDimensionAt_inertiaGroup_le_one (B : ValuationSubring (Sepa
   rw [← hI, ← cohomologicalDimensionAt_congr (absoluteGaloisGroupEquivFixingSubgroup K E E.val)]
   exact cohomologicalDimensionAt_absoluteGaloisGroup_le_one_of_isStrictlyHenselianLocalRing C hℓC
     (Units.map (algebraMap K E).toMonoidHom ϖ) fun _ hx ↦
-      ValuationSubring.exists_valuation_pow_eq_zpow_of_comap_eq hC h hx
+      exists_valuation_pow_eq_zpow_of_comap_eq B.comap_comap_algebraMap h hx
 
 /-- **The inertia group of a place of `Kˢ` over a discrete valuation ring has `ℓ`-cohomological
 dimension at most one**, for every prime `ℓ` invertible at the place. -/
@@ -131,39 +134,57 @@ theorem cohomologicalDimensionAt_inertiaGroup_le_one_of_isDiscreteValuationRing
     [IsDiscreteValuationRing (B.comap (algebraMap K (SeparableClosure K)))]
     (hℓ : IsUnit (ℓ : B)) :
     cohomologicalDimensionAt.{u} ℓ (B.inertiaGroup (AbsoluteGaloisGroup K)) ≤ 1 := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible
-    (B.comap (algebraMap K (SeparableClosure K)))
-  refine cohomologicalDimensionAt_inertiaGroup_le_one B hℓ
-    (Units.mk0 (ϖ : K) (by simpa using hϖ.ne_zero)) fun x hx ↦ ⟨1, one_ne_zero, ?_⟩
-  simpa using ValuationSubring.exists_valuation_eq_zpow_of_irreducible _ hϖ hx
+  obtain ⟨ϖ, hϖ⟩ := (B.comap (algebraMap K (SeparableClosure K))).exists_forall_valuation_eq_zpow
+  exact B.cohomologicalDimensionAt_inertiaGroup_le_one hℓ ϖ
+    fun x hx ↦ ⟨1, one_ne_zero, by simpa using hϖ x hx⟩
+
+omit [Fact ℓ.Prime] in
+/-- **The cohomology of inertia vanishes above degree one.** Let `I` be the inertia group of a place
+of `Kˢ`, and `M` a discrete `I`-module in which every element is killed by an integer invertible at
+the place. If the value group of the induced valuation of `K` has rational rank at most one, in the
+sense of `ValuationSubring.cohomologicalDimensionAt_inertiaGroup_le_one`, then `Hⁱ(I, M) = 0` for
+every `i > 1`. -/
+theorem subsingleton_continuousCohomology_inertiaGroup (B : ValuationSubring (SeparableClosure K))
+    (ϖ : Kˣ)
+    (h : ∀ x : K, x ≠ 0 → ∃ n : ℕ, n ≠ 0 ∧ ∃ k : ℤ,
+      (B.comap (algebraMap K (SeparableClosure K))).valuation x ^ n =
+        (B.comap (algebraMap K (SeparableClosure K))).valuation ϖ ^ k)
+    {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (B.inertiaGroup (AbsoluteGaloisGroup K)) M]
+    [ContinuousSMul (B.inertiaGroup (AbsoluteGaloisGroup K)) M]
+    (hM : ∀ x : M, ∃ m : ℕ, IsUnit (m : B) ∧ m • x = 0) {i : ℕ} (hi : 1 < i) :
+    Subsingleton (continuousCohomology i
+      (ofDiscreteModule ℤ (B.inertiaGroup (AbsoluteGaloisGroup K)) M)) := by
+  have : CompactSpace (B.inertiaGroup (AbsoluteGaloisGroup K)) :=
+    isCompact_iff_compactSpace.1 B.isClosed_inertiaGroup_algEquiv.isCompact
+  refine subsingleton_continuousCohomology_of_forall_addOrderOf_eq (fun x ↦ ?_)
+    (fun p hp ⟨x, hx⟩ ↦ ?_) hi
+  · obtain ⟨m, hm, hmx⟩ := hM x
+    refine isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨m, Nat.pos_of_ne_zero ?_, hmx⟩
+    rintro rfl
+    simp at hm
+  · obtain ⟨m, hm, hmx⟩ := hM x
+    have : Fact p.Prime := ⟨hp⟩
+    have hpm : p ∣ m := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero hmx
+    exact B.cohomologicalDimensionAt_inertiaGroup_le_one
+      (isUnit_of_dvd_unit (Nat.cast_dvd_cast hpm) hm) ϖ h
 
 omit [Fact ℓ.Prime] in
 /-- **`H²` of inertia vanishes.** Let `I` be the inertia group of a place of `Kˢ` over a discrete
-valuation ring, and `M` a discrete `I`-module killed by an integer `m` invertible at the place. Then
-`H²(I, M) = 0`. -/
+valuation ring, and `M` a discrete `I`-module in which every element is killed by an integer
+invertible at the place. Then `H²(I, M) = 0`. -/
 theorem subsingleton_H2_inertiaGroup (B : ValuationSubring (SeparableClosure K))
     [IsDiscreteValuationRing (B.comap (algebraMap K (SeparableClosure K)))]
-    {m : ℕ} (hm : IsUnit (m : B)) {M : Type u} [AddCommGroup M] [TopologicalSpace M]
-    [DiscreteTopology M] [DistribMulAction (B.inertiaGroup (AbsoluteGaloisGroup K)) M]
-    [ContinuousSMul (B.inertiaGroup (AbsoluteGaloisGroup K)) M] (hM : ∀ x : M, m • x = 0) :
+    {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (B.inertiaGroup (AbsoluteGaloisGroup K)) M]
+    [ContinuousSMul (B.inertiaGroup (AbsoluteGaloisGroup K)) M]
+    (hM : ∀ x : M, ∃ m : ℕ, IsUnit (m : B) ∧ m • x = 0) :
     Subsingleton (H2 (B.inertiaGroup (AbsoluteGaloisGroup K)) M) := by
-  have hI : IsClosed (B.inertiaGroup (AbsoluteGaloisGroup K) : Set (AbsoluteGaloisGroup K)) :=
-    B.isClosed_inertiaGroup_algEquiv
-  have : CompactSpace (B.inertiaGroup (AbsoluteGaloisGroup K)) :=
-    isCompact_iff_compactSpace.1 hI.isCompact
   have : LocallyCompactSpace (B.inertiaGroup (AbsoluteGaloisGroup K)) :=
-    hI.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  have hm0 : 0 < m := Nat.pos_of_ne_zero <| by
-    rintro rfl
-    simp at hm
-  have := subsingleton_continuousCohomology_of_forall_addOrderOf_eq (n := 1)
-    (G := B.inertiaGroup (AbsoluteGaloisGroup K)) (M := M)
-    (fun x ↦ isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨m, hm0, hM x⟩)
-    (fun p hp ⟨x, hx⟩ ↦ by
-      have : Fact p.Prime := ⟨hp⟩
-      have hpm : p ∣ m := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (hM x)
-      exact cohomologicalDimensionAt_inertiaGroup_le_one_of_isDiscreteValuationRing B
-        (isUnit_of_dvd_unit (Nat.cast_dvd_cast hpm) hm)) one_lt_two
+    B.isClosed_inertiaGroup_algEquiv.isClosedEmbedding_subtypeVal.locallyCompactSpace
+  obtain ⟨ϖ, hϖ⟩ := (B.comap (algebraMap K (SeparableClosure K))).exists_forall_valuation_eq_zpow
+  have := B.subsingleton_continuousCohomology_inertiaGroup ϖ
+    (fun x hx ↦ ⟨1, one_ne_zero, by simpa using hϖ x hx⟩) hM one_lt_two
   exact (explicitH2AddEquivContinuousCohomology _ M).toEquiv.subsingleton
 
-end TauCeti
+end ValuationSubring

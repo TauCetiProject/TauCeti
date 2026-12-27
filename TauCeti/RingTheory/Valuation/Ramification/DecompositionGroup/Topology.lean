@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
-import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Closedness of decomposition and inertia groups at a place of a fixed closure

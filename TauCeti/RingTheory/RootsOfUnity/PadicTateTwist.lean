@@ -432,8 +432,7 @@ theorem galois_smul_eq_self {K : Type*} [CommRing K] [IsDomain K] [Algebra F K] 
   have hx := (mem_rootsOfUnity' _ _).1 (proj n x).toMul.property
   obtain ⟨i, -, hi⟩ :=
     (hζ.map_of_injective (FaithfulSMul.algebraMap_injective F K)).eq_pow_of_pow_eq_one hx
-  rw [TateModule.coe_proj_smul, Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map,
-    MonoidHom.coe_ofClass, ← coe_proj, ← hi, map_pow, σ.commutes]
+  rw [TateModule.coe_proj_smul, AlgEquiv.coe_toMul_smul, ← coe_proj, ← hi, map_pow, σ.commutes]
 
 end Action
 

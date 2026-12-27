@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Henselian.Strict
-import TauCeti.Algebra.Group.Coprime
 import TauCeti.Data.Nat.GCD
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ValueGroupMap
@@ -113,8 +113,8 @@ theorem exists_pow_eq_of_forall_pow_succ_eq {m : ℕ} {A : ValuationSubring K}
     exact pow_ne_zero _ (pow_ne_zero _ hx) ht.symm
   -- hence they differ by a root of unity, which has value `1` and is an `m`-th power
   have hroot : B.valuation (x ^ e / t ^ m) = 1 :=
-    (pow_eq_one_iff_of_nonneg zero_le (pow_ne_zero N hm0)).1 (by
-      rw [← map_pow, div_pow, ht, div_self (pow_ne_zero _ (pow_ne_zero _ hx)), map_one])
+    B.valuation.map_eq_one_of_pow_eq_one (pow_ne_zero N hm0) (by
+      rw [div_pow, ht, div_self (pow_ne_zero _ (pow_ne_zero _ hx))])
   obtain ⟨z, hz⟩ := exists_pow_eq_of_valuation_eq_one (by simpa using hmB 1) hroot
   have hxe : x ^ e = (z * t) ^ m := by rw [mul_pow, hz, div_mul_cancel₀ _ ht0]
   obtain ⟨y, hy, -⟩ := ((Commute.all _ _).pow_eq_pow_iff_of_coprime he).1 hxe
