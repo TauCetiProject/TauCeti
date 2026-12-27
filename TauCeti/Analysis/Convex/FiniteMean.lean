@@ -28,9 +28,9 @@ used for sample means and scatter operators: the sum of a family is its size tim
 deviations `zᵢ - m` sum to zero (also when each member is centred at the mean of its group), the
 means of the fibres of a map weighted by the fibre sizes sum to `card ι • m`, for a scalar family
 the squared deviations from `m` sum to the squared deviations from any point `c` less
-`card ι (m - c)²`, subtracting a constant `c` from a nonempty family subtracts it from the mean,
-and appending a point `y` to a family of `n` points moves the mean by `(n + 1)⁻¹ (y - m)`,
-including for `n = 0`.
+`card ι (m - c)²`, linear and affine maps commute with the mean (linear maps unconditionally, and
+affine maps and constant shifts on nonempty families), and appending a point `y` to a family of `n`
+points moves the mean by `(n + 1)⁻¹ (y - m)`, including for `n = 0`.
 
 The sample variance of a scalar family `x : ι → R` is `s² = (r - 1)⁻¹ ∑ᵢ (x i - m)²`, where `r`
 is the number of samples and `m` the mean. Through total inversion it is `0` for `r ≤ 1`. Over a
@@ -41,6 +41,8 @@ of the mean. Its unbiasedness and strong consistency are proved in
 ## Main declarations
 
 * `TauCeti.finiteMean`: the mean of a finite family.
+* `TauCeti.finiteMean_add` and `TauCeti.map_finiteMean`: additivity and commutation with `R`-linear
+  maps.
 * `TauCeti.finiteMean_of_isEmpty`: the mean of the empty family is `0`.
 * `TauCeti.sum_eq_card_smul_finiteMean`: `∑ i, z i = card ι • m`.
 * `TauCeti.sum_sub_finiteMean`: `∑ i, (z i - m) = 0`.
@@ -50,7 +52,9 @@ of the mean. Its unbiasedness and strong consistency are proved in
   sum to `card ι • m`.
 * `TauCeti.sum_sub_finiteMean_sq`: `∑ i, (z i - m) ^ 2 = ∑ i, (z i - c) ^ 2 - card ι * (m - c) ^ 2`
   for a scalar family.
-* `TauCeti.finiteMean_sub_const`: the mean of the deviations `zᵢ - c` is `m - c`.
+* `TauCeti.finiteMean_const`, `TauCeti.finiteMean_const_add`, `TauCeti.finiteMean_add_const`,
+  `TauCeti.finiteMean_sub_const`, and `AffineMap.map_finiteMean`: constant, translation, and
+  affine-map transport of the mean of a nonempty family.
 * `TauCeti.finiteMean_snoc`: the mean after appending a point.
 * `TauCeti.sampleVariance`: the sample variance with divisor `r - 1`.
 * `TauCeti.continuous_sampleVariance`: continuity over a topological field.
@@ -106,6 +110,17 @@ theorem finiteMean_comm {κ : Type*} [Fintype κ] (f : ι → κ → E) :
 theorem finiteMean_comp_equiv {κ : Type*} [Fintype κ] (f : κ → E) (e : ι ≃ κ) :
     finiteMean R (fun i ↦ f (e i)) = finiteMean R f := by
   simp only [finiteMean_eq_inv_smul_sum, Fintype.card_congr e, e.sum_comp]
+
+/-- Taking the finite mean is additive in the family. -/
+theorem finiteMean_add (f g : ι → E) :
+    finiteMean R (fun i ↦ f i + g i) = finiteMean R f + finiteMean R g := by
+  simp only [finiteMean_eq_inv_smul_sum, sum_add_distrib, smul_add]
+
+/-- Applying an `R`-linear map commutes with taking the finite mean. -/
+theorem map_finiteMean {F G : Type*} [AddCommGroup F] [Module R F] [FunLike G E F]
+    [LinearMapClass G R E F] (L : G) (z : ι → E) :
+    L (finiteMean R z) = finiteMean R (fun i ↦ L (z i)) := by
+  rw [finiteMean_eq_inv_smul_sum, finiteMean_eq_inv_smul_sum, map_smul, map_sum]
 
 /-- The finite mean of a scalar family is monotone in its entries. -/
 @[gcongr]
@@ -223,6 +238,21 @@ theorem sum_sub_finiteMean_sq (z : ι → R) (c : R) :
     card_univ]
   ring
 
+/-- The mean of a nonempty constant family is that constant. -/
+@[simp]
+theorem finiteMean_const [Nonempty ι] (c : E) : finiteMean R (fun _ : ι ↦ c) = c := by
+  simp [finiteMean_eq_inv_smul_sum, ← Nat.cast_smul_eq_nsmul R, smul_smul]
+
+/-- Adding a constant on the left to every member of a nonempty family adds it to the mean. -/
+theorem finiteMean_const_add [Nonempty ι] (c : E) (z : ι → E) :
+    finiteMean R (fun i ↦ c + z i) = c + finiteMean R z := by
+  rw [finiteMean_add, finiteMean_const]
+
+/-- Adding a constant on the right to every member of a nonempty family adds it to the mean. -/
+theorem finiteMean_add_const [Nonempty ι] (z : ι → E) (c : E) :
+    finiteMean R (fun i ↦ z i + c) = finiteMean R z + c := by
+  rw [finiteMean_add, finiteMean_const]
+
 /-- Subtracting a constant from every member of a nonempty family subtracts it from the mean. -/
 theorem finiteMean_sub_const [Nonempty ι] (z : ι → E) (c : E) :
     finiteMean R (fun i ↦ z i - c) = finiteMean R z - c := by
@@ -263,6 +293,16 @@ theorem sampleVariance_eq_mul_finiteMean_sub (x : ι → R) :
   ring
 
 end TauCeti
+
+/-- Applying an affine map commutes with taking the finite mean of a nonempty family. -/
+theorem AffineMap.map_finiteMean {R E F ι : Type*} [Field R] [CharZero R] [AddCommGroup E]
+    [Module R E] [AddCommGroup F] [Module R F] [Fintype ι] [Nonempty ι] (f : E →ᵃ[R] F)
+    (z : ι → E) :
+    f (TauCeti.finiteMean R z) = TauCeti.finiteMean R (fun i ↦ f (z i)) := by
+  have hdecomp (x : E) : f x = f.linear x + f 0 := by
+    simpa [vadd_eq_add] using congrFun f.decomp x
+  rw [hdecomp (TauCeti.finiteMean R z), TauCeti.map_finiteMean, ← TauCeti.finiteMean_add_const]
+  exact congrArg (TauCeti.finiteMean R) (funext fun i ↦ (hdecomp (z i)).symm)
 
 /-- Jensen's inequality for the mean of a nonempty finite family in a convex set. -/
 theorem ConvexOn.map_finiteMean_le {R E F ι : Type*} [Field R] [LinearOrder R]

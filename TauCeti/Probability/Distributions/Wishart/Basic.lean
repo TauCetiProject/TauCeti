@@ -15,6 +15,7 @@ import Mathlib.Probability.ProductMeasure
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Determinant
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Rank
 
@@ -46,6 +47,8 @@ a density definition cannot.
   quadratic forms of its vectors.
 * `TauCeti.Probability.det_coe_wishartGram` — for a square family the determinant of the Gram sum
   is the square of the determinant of the family.
+* `TauCeti.Probability.wishartGram_comp_equiv` — reindexing a finite family leaves its Gram sum
+  unchanged.
 * `TauCeti.Probability.isProbabilityMeasure_wishartGramMeasure` — it is a probability measure,
   at every degree and every scale matrix.
 * `TauCeti.Probability.hasLaw_wishartGram_gaussian` — the Gram sum of an independent centred
@@ -59,6 +62,9 @@ a density definition cannot.
   the law of scale `S` to the law of scale `M * S * Mᵀ`, and
   `TauCeti.Probability.wishartGramMeasure_eq_map_sqrt` specializes it to the square root of the
   scale.
+* `TauCeti.Probability.map_smul_wishartGramMeasure` and
+  `ProbabilityTheory.HasLaw.smul_wishartGramMeasure` — nonnegative scalar multiplication scales the
+  scale matrix of a Gaussian-Gram Wishart law.
 * `TauCeti.Probability.wishartGramMeasure_conv_wishartGramMeasure` — the degrees add under
   convolution.
 * `TauCeti.Probability.wishartGramMeasure_setOf_posSemidef` — the law is carried by the
@@ -177,6 +183,15 @@ theorem wishartGram_toEuclideanLin {q : ℕ} (M : Matrix (Fin q) (Fin p) ℝ)
   rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.vecMul_transpose]
   simp only [Matrix.ofLp_toLpLin]
 
+/-- Reindexing a finite family of Euclidean vectors by an equivalence leaves its Gram sum
+unchanged. -/
+theorem wishartGram_comp_equiv {κ : Type*} [Fintype κ] (X : κ → EuclideanSpace ℝ (Fin p))
+    (e : ι ≃ κ) :
+    wishartGram (fun i ↦ X (e i)) = wishartGram X := by
+  refine Subtype.ext ?_
+  rw [coe_wishartGram, coe_wishartGram]
+  exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
+
 /-- The Gram sum is continuous in the family of vectors. -/
 theorem continuous_wishartGram : Continuous (wishartGram (p := p) (ι := ι)) := by
   refine continuous_induced_rng.2 ?_
@@ -294,6 +309,45 @@ theorem wishartGramMeasure_eq_map_sqrt (ν : ℕ) (hS : S.PosSemidef) :
   rw [map_symmetricCongruenceLinearMap_wishartGramMeasure ν _ Matrix.PosSemidef.one]
   refine congrArg _ ?_
   rw [Matrix.mul_one, hS.sqrt_mul_transpose_sqrt]
+
+/-- Scaling a Gaussian-Gram Wishart random matrix by a nonnegative real `c` scales its scale
+matrix by `c`. No positive-semidefiniteness assumption on `S` is needed. -/
+theorem map_smul_wishartGramMeasure (ν : ℕ) (S : Matrix (Fin p) (Fin p) ℝ) {c : ℝ}
+    (hc : 0 ≤ c) :
+    (wishartGramMeasure ν S).map (c • ·) = wishartGramMeasure ν (c • S) := by
+  rcases hc.eq_or_lt with rfl | hcpos
+  · have h0 : (fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦ (0 : ℝ) • A) =
+        fun _ ↦ 0 := funext fun _ ↦ zero_smul ℝ _
+    rw [h0, zero_smul, Measure.map_const]
+    simp only [measure_univ, one_smul, wishartGramMeasure_eq_map_pi,
+      multivariateGaussian_zero_right, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac,
+      Measure.map_dirac' measurable_wishartGram]
+    exact congrArg Measure.dirac (Subtype.ext (by simp))
+  · by_cases hS : S.PosSemidef
+    · let M : Matrix (Fin p) (Fin p) ℝ := Real.sqrt c • (1 : Matrix (Fin p) (Fin p) ℝ)
+      have hcong : (c • · : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → _) =
+          ⇑(Matrix.symmetricCongruenceLinearMap M) := by
+        funext A
+        refine Subtype.ext ?_
+        rw [Matrix.coe_symmetricCongruenceLinearMap_apply]
+        simp [M, smul_smul, Real.mul_self_sqrt hcpos.le]
+      have hscale : M * S * Mᵀ = c • S := by
+        simp [M, smul_smul, Real.mul_self_sqrt hcpos.le]
+      rw [hcong, map_symmetricCongruenceLinearMap_wishartGramMeasure ν M hS, hscale]
+    · have hS' : ¬ (c • S).PosSemidef := (Matrix.posSemidef_smul_iff_of_pos hcpos).not.2 hS
+      rw [wishartGramMeasure_of_not_posSemidef ν hS, wishartGramMeasure_of_not_posSemidef ν hS',
+        Measure.map_dirac' (by fun_prop), smul_zero]
+
+/-- Scaling a Gaussian-Gram Wishart random matrix by a nonnegative real `c` scales its scale
+matrix by `c`. -/
+theorem _root_.ProbabilityTheory.HasLaw.smul_wishartGramMeasure
+    {p : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {W : Ω → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)}
+    {ν : ℕ} {S : Matrix (Fin p) (Fin p) ℝ}
+    (hW : HasLaw W (wishartGramMeasure ν S) P) {c : ℝ} (hc : 0 ≤ c) :
+    HasLaw (fun ω ↦ c • W ω) (wishartGramMeasure ν (c • S)) P := by
+  have hlaw := (hasLaw_map (X := (c • ·)) (by fun_prop)).comp hW
+  rwa [map_smul_wishartGramMeasure ν S hc] at hlaw
 
 /-! ### Support, rank and singularity -/
 
