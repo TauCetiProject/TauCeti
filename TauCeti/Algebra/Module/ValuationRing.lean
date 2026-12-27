@@ -14,7 +14,9 @@ public import TauCeti.Algebra.Module.Presentation.Quadratic
 
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.LinearAlgebra.Submodule.Fin
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -49,6 +51,10 @@ and free over the local Bézout domain `V`, and of rank `n` because `M` has rank
   isomorphic to `∏ i : Fin n, V ⧸ (x i)`.
 * `TauCeti.exists_linearEquiv_pi_quotient_span_singleton_of_isTorsion`: a finitely presented
   torsion `V`-module is isomorphic to `∏ i : Fin n, V ⧸ (x i)` with all `x i ≠ 0`.
+* `TauCeti.exists_reflTransGen_submodule_eq`: in a family of submodules `⊇ 𝔪 M` of a finitely
+  presented module `M`, no two of them strictly comparable, which is closed under moves by
+  square-zero endomorphisms, any two members are linked by chains of moves to members which are
+  equal as submodules.
 
 ## References
 
@@ -96,10 +102,8 @@ private theorem exists_linearEquiv_pivot {n : ℕ} {N : Submodule V (Fin (n + 1)
   choose u hu using hdvd k₀ hk₀
   have hu₀ : u j₀ = 1 := mul_left_cancel₀ ha (by rw [mul_one, ← hu])
   -- The transvection `y ↦ y + y j₀ • (e_{j₀} - u)` sends `u` to `e_{j₀}`.
-  let T : (Fin (n + 1) → V) ≃ₗ[V] (Fin (n + 1) → V) := .ofLinearMap
-    (LinearMap.id + (proj j₀).smulRight (Pi.single j₀ 1 - u))
-    (LinearMap.id + (proj j₀).smulRight (u - Pi.single j₀ 1))
-    (by ext y j; simp [hu₀]; ring) (by ext y j; simp [hu₀]; ring)
+  let T : (Fin (n + 1) → V) ≃ₗ[V] (Fin (n + 1) → V) :=
+    ((proj j₀).smulRight (Pi.single j₀ 1 - u)).idAddEquiv (by ext; simp [hu₀])
   have hT (y : Fin (n + 1) → V) (j) :
       T y j = y j + y j₀ * ((Pi.single j₀ (1 : V) : Fin (n + 1) → V) j - u j) := by
     simp [T]
@@ -217,5 +221,132 @@ theorem exists_linearEquiv_pi_quotient_span_singleton_of_isTorsion [Module.Finit
     simpa [Algebra.smul_def, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] using
       congr_fun h i
   exact nonZeroDivisors.ne_zero ha (zero_dvd_iff.1 (hi ▸ h'))
+
+/-! ### Submodules moved by square-zero endomorphisms -/
+
+/-- Generators `e 0, e 1, …` of a finitely presented module `M` over a valuation ring, of
+decreasing annihilators, with their coordinates: every `m : M` is `∑ i, y i • e i`, and if the
+coefficient of `e l` in some expression of `m` is a unit, then `m` can be moved to any earlier
+generator `e j` by a square-zero endomorphism that kills the generators before `e l`. -/
+private theorem exists_generators [Module.FinitePresentation V M] :
+    ∃ (n : ℕ) (e : Fin n → M) (coord : M → Fin n → V), (∀ m, m = ∑ i, coord m i • e i) ∧
+      ∀ m, ∀ j l, j < l → IsUnit (coord m l) →
+        ∃ φ : M →ₗ[V] M, φ ∘ₗ φ = 0 ∧ (∀ i < l, φ (e i) = 0) ∧ φ m = e j := by
+  classical
+  obtain ⟨n, x, ⟨E⟩⟩ := exists_linearEquiv_pi_quotient_span_singleton (V := V) (M := M)
+  -- Order the factors `V ⧸ (x i)` so that the ideals `(x i)` decrease.
+  let σ := Tuple.sort fun i ↦ OrderDual.toDual (Ideal.span {x i})
+  have hσ {i j : Fin n} (h : i ≤ j) : Ideal.span {x (σ j)} ≤ Ideal.span {x (σ i)} :=
+    Tuple.monotone_sort (fun i ↦ OrderDual.toDual (Ideal.span {x i})) h
+  choose coord hcoord using fun (m : M) (i : Fin n) ↦ Ideal.Quotient.mk_surjective (E m (σ i))
+  refine ⟨n, fun i ↦ E.symm (Pi.single (σ i) 1), coord, fun m ↦ E.injective ?_,
+    fun m j l hjl hu ↦ ?_⟩
+  · rw [map_sum]
+    simp only [map_smul, LinearEquiv.apply_symm_apply]
+    ext k
+    obtain ⟨k, rfl⟩ := σ.surjective k
+    rw [← hcoord, Finset.sum_apply, Finset.sum_eq_single k _ (by simp)]
+    · simp [Algebra.smul_def]
+    · intro b _ hb
+      simp [Pi.single_eq_of_ne (σ.injective.ne hb.symm)]
+  · obtain ⟨u, hu⟩ := hu
+    -- Project to the `l`-th factor, divide by `u`, and map to the `j`-th factor.
+    refine ⟨E.symm.toLinearMap ∘ₗ LinearMap.single V _ (σ j) ∘ₗ
+      (((u⁻¹ : Vˣ) : V) • (Ideal.Quotient.factorₐ V (hσ hjl.le)).toLinearMap) ∘ₗ
+        LinearMap.proj (σ l) ∘ₗ E.toLinearMap, ?_, fun i hi ↦ ?_, ?_⟩
+    · ext m
+      simp [Pi.single_eq_of_ne (σ.injective.ne hjl.ne')]
+    · simp [Pi.single_eq_of_ne (σ.injective.ne hi.ne')]
+    · simp [← hcoord, ← hu, Algebra.smul_def, ← map_mul]
+
+open IsLocalRing in
+/-- **Moving submodules by square-zero endomorphisms.** A finitely presented module `M` over a
+valuation ring `V` has generators `e 0, e 1, …` such that for a submodule `L ⊇ 𝔪 M` which contains
+the `e i` with `i < j` but not `e j`, either `L` is the smallest submodule containing `𝔪 M` and the
+`e i` with `i < j`, or some square-zero endomorphism of `M` kills these `e i` and sends an element
+of `L` to `e j`. -/
+private theorem exists_generators_le_or_exists_apply_eq [Module.FinitePresentation V M] :
+    ∃ (n : ℕ) (e : Fin n → M), span V (Set.range e) = ⊤ ∧
+      ∀ (L : Submodule V M) (j : Fin n), maximalIdeal V • ⊤ ≤ L → (∀ i < j, e i ∈ L) → e j ∉ L →
+        (∀ L' : Submodule V M, maximalIdeal V • ⊤ ≤ L' → (∀ i < j, e i ∈ L') → L ≤ L') ∨
+        ∃ φ : M →ₗ[V] M, φ ∘ₗ φ = 0 ∧ (∀ i < j, φ (e i) = 0) ∧ ∃ w ∈ L, φ w = e j := by
+  classical
+  obtain ⟨n, e, coord, hcoord, hφ⟩ := exists_generators (V := V) (M := M)
+  refine ⟨n, e, top_le_iff.1 fun m _ ↦ ?_, fun L j hL hlt hj ↦ ?_⟩
+  · rw [hcoord m]
+    exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
+  by_cases hw : ∃ w ∈ L, ∃ l > j, IsUnit (coord w l)
+  · obtain ⟨w, hw, l, hl, hu⟩ := hw
+    obtain ⟨φ, hφ, hφ', hφw⟩ := hφ w j l hl hu
+    exact .inr ⟨φ, hφ, fun i hi ↦ hφ' i (hi.trans hl), w, hw, hφw⟩
+  push Not at hw
+  refine .inl fun L' hL' hlt' m hm ↦ ?_
+  -- The coordinates of `m` after `j` lie in the maximal ideal, and hence so does the `j`-th one.
+  have hmem {i} (hi : coord m i ∈ maximalIdeal V) :
+      coord m i • e i ∈ (maximalIdeal V • ⊤ : Submodule V M) :=
+    smul_mem_smul hi trivial
+  have hjj : coord m j ∈ maximalIdeal V := fun hu ↦ hj <| (L.smul_mem_iff_of_isUnit hu).1 <| by
+    have := hcoord m
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), ← sub_eq_iff_eq_add] at this
+    rw [← this]
+    refine L.sub_mem hm (sum_mem fun i hi ↦ ?_)
+    rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase hi) with h | h
+    · exact L.smul_mem _ (hlt i h)
+    · exact hL (hmem (hw m hm i h))
+  rw [hcoord m]
+  refine sum_mem fun i _ ↦ ?_
+  rcases lt_trichotomy i j with h | rfl | h
+  · exact L'.smul_mem _ (hlt' i h)
+  · exact hL' (hmem hjj)
+  · exact hL' (hmem (hw m hm i h))
+
+open IsLocalRing in
+/-- **Linking submodules by square-zero endomorphisms.** Let `M` be a finitely presented module over
+a valuation ring `V`, and let `s x ⊇ 𝔪 M` be submodules of `M` indexed by a type `X`, no two of them
+strictly comparable. Let `r` be a relation on `X` such that for every `x` and every square-zero
+endomorphism `φ` of `M`, there is `y` with `r x y`, `φ (s x) ⊆ s y` and `s x ∩ ker φ ⊆ s y`. Then
+from any `x` and `y` chains of `r` lead to elements `x'` and `y'` with `s x' = s y'`.
+
+For the subspaces of a fixed dimension of a vector space, the hypothesis holds for `s y` the limit
+of `(1 + t φ) (s x)` as `t → ∞`. -/
+theorem exists_reflTransGen_submodule_eq [Module.FinitePresentation V M] {X : Type*}
+    {r : X → X → Prop} (s : X → Submodule V M) (hs : ∀ x, maximalIdeal V • ⊤ ≤ s x)
+    (hs' : ∀ x y, s x ≤ s y → s x = s y)
+    (H : ∀ φ : M →ₗ[V] M, φ ∘ₗ φ = 0 → ∀ x, ∃ y, r x y ∧
+      ∀ w ∈ s x, φ w ∈ s y ∧ (φ w = 0 → w ∈ s y)) (x y : X) :
+    ∃ x' y', Relation.ReflTransGen r x x' ∧ Relation.ReflTransGen r y y' ∧ s x' = s y' := by
+  obtain ⟨n, e, he, h⟩ := exists_generators_le_or_exists_apply_eq (V := V) (M := M)
+  by_contra! hne
+  -- If `s x` and `s y` are different and contain `e i` for `i < j`, then a chain leads from
+  -- `x` to some `x'` for which `s x'` also contains `e j`.
+  have move (j : Fin n) (x y) (hxy : s x ≠ s y) (hx : ∀ i < j, e i ∈ s x)
+      (hy : ∀ i < j, e i ∈ s y) : ∃ x', Relation.ReflTransGen r x x' ∧ ∀ i ≤ j, e i ∈ s x' := by
+    by_cases hj : e j ∈ s x
+    · exact ⟨x, .refl, fun i hi ↦ hi.eq_or_lt.elim (· ▸ hj) (hx i)⟩
+    obtain h | ⟨φ, hφ, hφ', w, hw, hwj⟩ := h (s x) j (hs x) hx hj
+    · exact (hxy (hs' _ _ (h _ (hs y) hy))).elim
+    · obtain ⟨x', hx', H⟩ := H φ hφ x
+      exact ⟨x', .single hx', fun i hi ↦ hi.eq_or_lt.elim (fun h ↦ h ▸ hwj ▸ (H w hw).1)
+        fun hi ↦ (H _ (hx i hi)).2 (hφ' i hi)⟩
+  have key (m : ℕ) : ∃ x' y', Relation.ReflTransGen r x x' ∧ Relation.ReflTransGen r y y' ∧
+      ∀ i : Fin n, i < m → e i ∈ s x' ∧ e i ∈ s y' := by
+    induction m with
+    | zero => exact ⟨x, y, .refl, .refl, by simp⟩
+    | succ m ih =>
+      obtain ⟨x', y', hx, hy, hxy⟩ := ih
+      by_cases hm : m < n
+      · obtain ⟨x'', hx', hx''⟩ := move ⟨m, hm⟩ x' y' (hne _ _ hx hy) (fun i hi ↦ (hxy i hi).1)
+          fun i hi ↦ (hxy i hi).2
+        obtain ⟨y'', hy', hy''⟩ := move ⟨m, hm⟩ y' x' (hne _ _ hx hy).symm
+          (fun i hi ↦ (hxy i hi).2) fun i hi ↦ (hxy i hi).1
+        exact ⟨x'', y'', hx.trans hx', hy.trans hy', fun i hi ↦
+          ⟨hx'' i (Nat.le_of_lt_succ hi), hy'' i (Nat.le_of_lt_succ hi)⟩⟩
+      · exact ⟨x', y', hx, hy, fun i _ ↦ hxy i (by omega)⟩
+  -- At the end both submodules contain all generators, so they are equal.
+  obtain ⟨x', y', hx, hy, hxy⟩ := key n
+  have top (z) (hz : ∀ i, e i ∈ s z) : s z = ⊤ :=
+    top_le_iff.1 (he ▸ span_le.2 (Set.range_subset_iff.2 hz))
+  exact hne x' y' hx hy
+    ((top x' fun i ↦ (hxy i i.isLt).1).trans (top y' fun i ↦ (hxy i i.isLt).2).symm)
 
 end TauCeti

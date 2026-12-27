@@ -142,11 +142,12 @@ theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
   le_trans _ _ _ := stratumEssentialLE_trans
   le_antisymm _ _ := stratumEssentialLE_antisymm hρ hι
 
+/-- The underlying relation of the essential order on strata. -/
 @[simp]
 theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
     (hι : ∀ i, IsEssentialMono (ι i)) :
     (stratumEssentialOrder hρ hι).le = stratumEssentialLE D ι ρ :=
-  rfl
+  (rfl)
 
 end Bounds
 
@@ -257,7 +258,8 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     funext fun i ↦ funext fun j ↦ propext (Iso.homExtStep_congr (e j).some (e i).some)
   rw [h.stratumEssentialLE_eq_properCostandard hι ρ, he]
   have hP (i : I) : IsFiniteLength R (D.P i) := by
-    refine (h.hasFiniteFlag_P i).induction_on (motive := fun X ↦ IsFiniteLength R X) ?_ ?_
+    refine (h.hasFiniteFlag_P i).induction_on
+      (motive := fun X : ModuleCat.{v} R ↦ IsFiniteLength R X) ?_ ?_
     · intro X hX
       have := ModuleCat.subsingleton_of_isZero hX
       exact IsFiniteLength.of_subsingleton

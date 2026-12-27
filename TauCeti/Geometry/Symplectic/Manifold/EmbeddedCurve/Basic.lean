@@ -406,6 +406,12 @@ theorem embeddedCurveClass_of_not {S : Set X} (hS : ¬IsEmbeddedPseudoholomorphi
     embeddedCurveClass J S = 0 :=
   dite_eq_right hS
 
+/-- A subset of nonzero class is an embedded pseudoholomorphic image: every other subset has
+class `0`. -/
+theorem isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_ne_zero {S : Set X}
+    (h : embeddedCurveClass J S ≠ 0) : IsEmbeddedPseudoholomorphicImage J S :=
+  not_not.1 fun hS ↦ h (embeddedCurveClass_of_not hS)
+
 variable {A : secondHomology X} {l : Set X →₀ ℕ}
 
 /-- A configuration in class `A` is a finitely supported multiplicity function on pairwise

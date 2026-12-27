@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
+import TauCeti.Algebra.Module.ProjectiveCover.Ext
 import TauCeti.Algebra.Module.ProjectiveCover.HomDetection
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
@@ -73,7 +74,10 @@ private theorem simple_ext_two (h : IsPrestandardlyStratified D)
     refine (D.supportedOn _).prop_of_mono (kernel.ι p) ?_
     rw [D.supportedOn_inter]
     exact ⟨hΔ, supportedOn_standardQuotient D j⟩
-  have hy0 := D.ext_eq_zero_of_supportedOn hm (fun k hk ↦ he k hk.1 hk.2) y
+  have hy0 : y = 0 := by
+    by_contra hy'
+    obtain ⟨k, hk, z, hz⟩ := D.exists_simple_ext_ne_zero_of_supportedOn hm hy'
+    exact hz (he k hk.1 hk.2 z)
   rw [hy0, Ext.comp_zero] at hy
   exact hy.symm
 
@@ -104,7 +108,10 @@ private theorem simple_ext_of_lower (hlen : IsFiniteLength R (properCostandard �
     rw [D.supportedOn_inter]
     exact ⟨hm, hl⟩
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₁ hs _ x (show 1 + 1 = 2 from rfl)
-    (D.ext_eq_zero_of_supportedOn hb (fun k hk ↦ (ih k hk.2 hk.1 i hi).2) _)
+    (by
+      by_contra hx
+      obtain ⟨k, hk, z, hz⟩ := D.exists_simple_ext_ne_zero_of_supportedOn hb hx
+      exact hz ((ih k hk.2 hk.1 i hi).2 z))
   rw [he i hi y, Ext.comp_zero] at hy
   exact hy.symm
 
@@ -153,9 +160,11 @@ theorem supportedOn_iff_properCostandard_vanishing (h : IsPrestandardlyStratifie
   constructor
   · intro hs i hi j hj
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2
-    exact ⟨D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
-      (hs j hj).2 hi, D.ext_eq_zero_of_supportedOn (hs j hj).2
-        (fun k hk ↦ h.simple_ext_one hι hi (hs k hk).1)⟩
+    refine ⟨D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
+      (hs j hj).2 hi, fun x ↦ ?_⟩
+    by_contra hx
+    obtain ⟨k, hk, y, hy⟩ := D.exists_simple_ext_ne_zero_of_supportedOn (hs j hj).2 hx
+    exact hy (h.simple_ext_one hι hi (hs k hk).1 y)
   · intro hv j hj
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).1
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp (hlen j hj).2

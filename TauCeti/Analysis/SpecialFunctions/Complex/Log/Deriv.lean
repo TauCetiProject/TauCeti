@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Derivatives of the complex logarithm
@@ -33,6 +34,8 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
   at `u : ℝ` when `(u : ℂ) + z ∈ Complex.slitPlane`.
 * `Complex.iteratedDeriv_log_ofReal_add`: for `k ≥ 1` and `(u : ℂ) + z ∈ Complex.slitPlane`,
   `iteratedDeriv k (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) u = (-1)^(k - 1) * (k - 1)! / (u + z)^k`.
+* `HasDerivWithinAt.tendsto_clog_sub_clog`: for `f : ℝ → ℂ` with one-sided derivatives in the slit
+  plane at `x`, the limit of `log (f (x + ε) - f x) - log (f x - f (x - ε))` as `ε → 0⁺`.
 -/
 
 public section
@@ -65,12 +68,14 @@ theorem deriv_mul_log {u : ℂ → ℂ} {z : ℂ} (hu : DifferentiableAt ℂ u z
     deriv (fun y ↦ u y * log y) z = deriv u z * log z + u z * z⁻¹ :=
   (hu.hasDerivAt.mul (hasDerivAt_log hz)).deriv
 
-/-- At a point `z` of the slit plane near which `u` is differentiable and at which `u'` is
-differentiable, the second derivative of `u * log` is `u'' log + 2 u' / z - u / z²`. -/
+/-- At a point `z` of the slit plane near which `u` is differentiable, and hence holomorphic, the
+second derivative of `u * log` is `u'' log + 2 u' / z - u / z²`. -/
 theorem deriv_deriv_mul_log {u : ℂ → ℂ} {z : ℂ} (hu : ∀ᶠ y in 𝓝 z, DifferentiableAt ℂ u y)
-    (hu' : DifferentiableAt ℂ (deriv u) z) (hz : z ∈ slitPlane) :
+    (hz : z ∈ slitPlane) :
     deriv (deriv fun y ↦ u y * log y) z =
       deriv (deriv u) z * log z + 2 * deriv u z * z⁻¹ - u z * (z ^ 2)⁻¹ := by
+  have hu' : DifferentiableAt ℂ (deriv u) z :=
+    (analyticAt_iff_eventually_differentiableAt.2 hu).deriv.differentiableAt
   have hev : deriv (fun y ↦ u y * log y) =ᶠ[𝓝 z] fun y ↦ deriv u y * log y + u y * y⁻¹ :=
     (hu.and (isOpen_slitPlane.mem_nhds hz)).mono fun y hy ↦ deriv_mul_log hy.1 hy.2
   have hd := (hu'.hasDerivAt.fun_mul (hasDerivAt_log hz)).fun_add
@@ -102,5 +107,31 @@ theorem iteratedDeriv_log_ofReal_add {k : ℕ} (hk : 1 ≤ k) {u : ℝ} {z : ℂ
     _root_.iteratedDeriv_succ_log h, Nat.add_sub_cancel]
   have hexp : -(m : ℤ) - 1 = -((m + 1 : ℕ) : ℤ) := by omega
   rw [hexp, zpow_neg, zpow_natCast, div_eq_mul_inv]
+
+/-- If `f : ℝ → ℂ` has a left derivative `d₁` and a right derivative `d₂` at `x`, both in the slit
+plane, then the logarithms of the increments of `f` over `[x, x + ε]` and `[x - ε, x]` differ by
+`log d₂ - log d₁` in the limit `ε → 0⁺`. -/
+theorem _root_.HasDerivWithinAt.tendsto_clog_sub_clog {f : ℝ → ℂ} {d₁ d₂ : ℂ} {x : ℝ}
+    (h₁ : HasDerivWithinAt f d₁ (Set.Iio x) x) (h₂ : HasDerivWithinAt f d₂ (Set.Ioi x) x)
+    (hd₁ : d₁ ∈ slitPlane) (hd₂ : d₂ ∈ slitPlane) :
+    Tendsto (fun ε : ℝ ↦ log (f (x + ε) - f x) - log (f x - f (x - ε))) (𝓝[>] 0)
+      (𝓝 (log d₂ - log d₁)) := by
+  have hright : Tendsto (fun ε : ℝ ↦ ε⁻¹ • (f (x + ε) - f x)) (𝓝[>] 0) (𝓝 d₂) := by
+    simpa only [Function.comp_def, slope_def_module, add_sub_cancel_left] using
+      ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Ioi).1 h₂).comp
+        (TauCeti.tendsto_const_add_nhdsGT_zero x)
+  have hleft : Tendsto (fun ε : ℝ ↦ ε⁻¹ • (f x - f (x - ε))) (𝓝[>] 0) (𝓝 d₁) := by
+    have hx : Tendsto (x - ·) (𝓝[>] 0) (𝓝[<] x) := by rw [Tendsto, map_subLeft_nhdsGT, sub_zero]
+    simpa only [Function.comp_def, slope_def_module, sub_sub_cancel_left, inv_neg, neg_smul,
+      ← smul_neg, neg_sub] using
+      ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Iio).1 h₁).comp hx
+  have hlog {w : ℂ} {ε : ℝ} (hε : 0 < ε) (hw : ε⁻¹ • w ≠ 0) :
+      log (ε⁻¹ • w) = log w - Real.log ε := by
+    rw [real_smul, log_ofReal_mul (inv_pos.2 hε) (right_ne_zero_of_smul hw), Real.log_inv,
+      ofReal_neg, neg_add_eq_sub]
+  refine ((hright.clog hd₂).sub (hleft.clog hd₁)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin, hright.eventually_ne (slitPlane_ne_zero hd₂),
+    hleft.eventually_ne (slitPlane_ne_zero hd₁)] with ε hε hne₂ hne₁
+  rw [hlog hε hne₂, hlog hε hne₁, sub_sub_sub_cancel_right]
 
 end Complex

@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Power
 
 /-!
 # Ideal property and invariances of the extended Schatten gauge
@@ -188,6 +189,11 @@ theorem schattenGauge_linearIsometryEquiv_comp_comp_symm (U : F ≃ₗᵢ[𝕜] 
   rw [← LinearIsometryEquiv.adjoint_eq_symm]
   exact schattenGauge_linearIsometry_comp_comp_adjoint p U.toLinearIsometry X W.toLinearIsometry
 
+/-- The extended Schatten `∞`-gauge of a finite-rank operator is its operator norm. -/
+theorem schattenGauge_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
+    schattenGauge ∞ X = ‖X‖ₑ :=
+  schattenGauge_top_of_isCompactOperator (isCompactOperator_of_rank_le hX)
+
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
     schattenGauge p X < ∞ := by
@@ -209,6 +215,15 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
     (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- The Schatten classes of operators between nonzero Hilbert spaces are nonzero, since they contain
+the operators of rank one. -/
+instance [Nontrivial E] [Nontrivial F] : Nontrivial (SchattenClass 𝕜 p E F) := by
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  obtain ⟨f, hf⟩ := exists_ne (0 : F)
+  refine ⟨⟨⟨InnerProductSpace.rankOne 𝕜 f e, mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p
+    (k := 1) (by exact_mod_cast InnerProductSpace.rank_rankOne_le f e)⟩, 0, fun h ↦ ?_⟩⟩
+  simpa [he, hf] using congrArg OperatorGauge.Carrier.toContinuousLinearMap h
 
 /-- Every operator into a finite-dimensional space belongs to every Schatten class `S_p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional [FiniteDimensional 𝕜 F]
@@ -303,7 +318,7 @@ theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_com
     intro n
     have hn : (X.singularValue n : ℝ≥0∞) ^ 2 ≤
         ((X† ∘L X).singularValue n : ℝ≥0∞) := by
-      exact_mod_cast X.sq_singularValue_le_singularValue_adjoint_comp_self n
+      exact_mod_cast (X.singularValue_adjoint_comp_self n).ge
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.rpow_mul,
       ENNReal.rpow_two] using ENNReal.rpow_le_rpow hn hpR.le
   exact (pow_le_pow_left₀ (by positivity) (schattenGauge_le_of_le (2 * p) hpq X) 2).trans hsq

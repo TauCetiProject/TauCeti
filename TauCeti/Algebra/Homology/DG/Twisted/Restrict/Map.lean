@@ -186,14 +186,9 @@ theorem ofRestrict_continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom (S :
           (TwistingCocycle.map_restrict_eq f e S (m.mul_eq_zero_of_forall_eq_zero hS)
             (m₁.mul_eq_zero_of_forall_eq_zero hS₁)) M).hom ≫
         (ofRestrict m₁ hB.map_one_eq_zero S hS₁).continuationHom M.isDGRightModule :=
-  TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ by
-    funext y
-    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-      TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f,
-      continuationHom_f_apply, continuationMap_ofRestrict_apply]
-    split_ifs
-    · rfl
-    · exact _root_.map_zero _
+  continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom f _ _ _ _ (fun x y ↦ by
+    rw [ofRestrict_ν, ofRestrict_ν, Matrix.one_apply, Matrix.one_apply, apply_ite f, map_one,
+      _root_.map_zero]) M
 
 /-- Reading restricted coefficients through an image cocycle commutes with the projections onto
 quotient complexes: both are restriction of the underlying functions. -/
@@ -208,11 +203,9 @@ theorem toRestrict_continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom (T :
             (m₁.mul_eq_zero_of_forall_eq_zero' hT₁)) M).hom =
       (TwistingCocycle.twistedCochainComplexIsoOfMapEq f e M).hom ≫
         (toRestrict m₁ hB.map_one_eq_zero T hT₁).continuationHom M.isDGRightModule :=
-  TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ by
-    funext y
-    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-      TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f,
-      continuationHom_f_apply, continuationMap_toRestrict_apply]
+  continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom f _ _ _ _ (fun x y ↦ by
+    rw [toRestrict_ν, toRestrict_ν, Matrix.one_apply, Matrix.one_apply, apply_ite f, map_one,
+      _root_.map_zero]) M
 
 end ContinuationCocycle
 

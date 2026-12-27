@@ -51,6 +51,8 @@ way keeps every type non-dependent, so the resulting sum decomposition
 
 ## Main results
 
+* `YoungDiagram.interlacedBy_iff_le_and_forall_mem`: interlacing in terms of cells, `ν ≤ μ` and at
+  most one cell of `μ / ν` in each column.
 * `YoungDiagram.sum_interlacingShapes_eq_sum_piFinset`: the shapes with at most `n` rows
   interlacing a shape with at most `n + 1` rows are parametrized by their row lengths, the `j`-th
   drawn freely from `[μ_{j+1}, μ_j]`.
@@ -128,6 +130,15 @@ theorem InterlacedBy.mem_of_lt (h : InterlacedBy μ ν) {i₁ i₂ j : ℕ} (hi 
   _root_.YoungDiagram.mem_iff_lt_rowLen.mpr
     ((_root_.YoungDiagram.mem_iff_lt_rowLen.mp hc).trans_le
       ((μ.rowLen_anti (i₁ + 1) i₂ hi).trans (h.rowLen_succ_le i₁)))
+
+/-- **Interlacing in terms of cells**: `ν` interlaces `μ` exactly when it is a sub-diagram
+containing the cell directly above each cell of `μ` below the first row, that is, when `μ / ν` has
+at most one cell in each column. -/
+theorem interlacedBy_iff_le_and_forall_mem :
+    InterlacedBy μ ν ↔ ν ≤ μ ∧ ∀ i j, ((i + 1, j) : ℕ × ℕ) ∈ μ → ((i, j) : ℕ × ℕ) ∈ ν :=
+  ⟨fun h => ⟨h.le, fun i _ => h.mem_of_lt i.lt_succ_self⟩,
+    fun ⟨hle, h⟩ => interlacedBy_iff.mpr fun i => ⟨le_rowLen_iff_forall_mem.mpr fun j hj =>
+      h i j (_root_.YoungDiagram.mem_iff_lt_rowLen.mpr hj), rowLen_le_of_le hle i⟩⟩
 
 /-- **A horizontal strip is no longer than the first row of the larger shape**: if `ν` interlaces
 `μ`, then `μ / ν` has at most `μ₀` cells, since it has at most one cell in each column. -/
@@ -477,12 +488,10 @@ carries an entry at most `n`, so column strictness makes the entry of the cell d
 smaller than `n`, and that cell is therefore small: this is the inequality `μᵢ₊₁ ≤ νᵢ`. -/
 theorem interlacedBy_restrictShape (T : BoundedSSYT (n + 1) μ) :
     YoungDiagram.InterlacedBy μ (restrictShape T) :=
-  fun i => ⟨YoungDiagram.le_rowLen_iff_forall_mem.mpr fun j hj => by
-      have hc : ((i + 1, j) : ℕ × ℕ) ∈ μ := _root_.YoungDiagram.mem_iff_lt_rowLen.mpr hj
-      have hlt : T.val i j < T.val (i + 1) j := T.val.col_strict (Nat.lt_succ_self i) hc
-      have hbound : T.val (i + 1) j < n + 1 := entry_lt T hc
-      exact mem_restrictShape.mpr ⟨μ.up_left_mem (Nat.le_succ i) le_rfl hc, by omega⟩,
-    YoungDiagram.rowLen_le_of_le (restrictShape_le T) i⟩
+  YoungDiagram.interlacedBy_iff_le_and_forall_mem.mpr ⟨restrictShape_le T, fun i j hc => by
+    have hlt : T.val i j < T.val (i + 1) j := T.val.col_strict (Nat.lt_succ_self i) hc
+    have hbound : T.val (i + 1) j < n + 1 := entry_lt T hc
+    exact mem_restrictShape.mpr ⟨μ.up_left_mem (Nat.le_succ i) le_rfl hc, by omega⟩⟩
 
 /-- **The sub-shape of small entries is written in `n` letters**, so it has at most `n` rows: the
 entry in row `i` is at least `i`. -/

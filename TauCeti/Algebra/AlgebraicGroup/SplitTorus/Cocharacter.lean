@@ -225,6 +225,13 @@ theorem pairing_eq_dotPairing (ψ : Multiplicative (σ →₀ ℤ) →* Multipli
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) ψ = dotPairing m (cocharEquiv ψ) := by
   rw [pairing_ofAdd_eq, dotPairing_apply]
 
+/-- The cocharacter that `dotPairing` assigns to `v : σ → ℤ` has the coordinates `v`. -/
+@[simp]
+theorem cocharEquiv_coweightCocharacter_dotPairing (v : σ → ℤ) :
+    cocharEquiv (dotPairing.coweightCocharacter v) = v := by
+  funext i
+  simp
+
 /-- **The split-torus character–cocharacter pairing is perfect (finite rank).** For a
 finite-rank split torus (`Finite σ`), the dot-product pairing `dotPairing` between the character
 lattice `X*(T) = σ →₀ ℤ` and the cocharacter lattice `X_*(T) = σ → ℤ` is a perfect pairing in the
