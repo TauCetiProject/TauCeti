@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Tietze
-public import Mathlib.Geometry.Manifold.SmoothApprox
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Topology.Homotopy.Basic
-public import Mathlib.Topology.MetricSpace.HausdorffDimension
+public import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 
 import TauCeti.Analysis.Calculus.Sard.NonvanishingApprox
 
