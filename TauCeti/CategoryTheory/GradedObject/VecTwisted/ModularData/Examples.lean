@@ -34,14 +34,16 @@ def ordinaryAbelianCocycle (k H : Type u) [CommRing k] [CommGroup H] :
 variable {k H : Type u} [Field k] [IsAlgClosed k] [CommGroup H]
   [DecidableEq H] [Fintype H]
 
+omit [Fintype H] in
 /-- The ordinary symmetric pointed category has the all-ones S-matrix. -/
-theorem ordinary_pointedSMatrix_apply (g h : H) :
+theorem ordinary_pointedSMatrix_apply [Finite H] (g h : H) :
     pointedSMatrix (ordinaryAbelianCocycle k H) g h = 1 := by
   rw [pointedSMatrix_apply]
   simp [ordinaryAbelianCocycle, GradedObject.AbelianCocycle.bicharacter_apply_apply]
 
+omit [Fintype H] in
 /-- More generally, a symmetric pointed category has the all-ones S-matrix. -/
-theorem symmetric_pointedSMatrix_apply
+theorem symmetric_pointedSMatrix_apply [Finite H]
     (τ : GradedObject.AbelianCocycle (Additive H) k)
     (hsym : ∀ g h : H, (τ.bicharacter (.ofMul g) (.ofMul h) : k) = 1)
     (g h : H) : pointedSMatrix τ g h = 1 := by

@@ -21,11 +21,14 @@ public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 /-!
 # Canonical modular data of braided pointed categories
 
-This file computes the canonical twist, pivotal traces, and modular matrices of a braided
-pointed category `VecTwisted k G σ.toTwistingCocycle`.  The formulas retain the arbitrary
+This is the basic categorical layer of the pointed modular-data API. It computes the canonical
+twist, pivotal traces, and modular matrices of a braided pointed category
+`VecTwisted k G σ.toTwistingCocycle`. The formulas retain the arbitrary
 associator represented by the abelian cocycle `σ`; in particular, the cancellation between the
 coevaluation scalar and the canonical pivotal comparison is not obtained by replacing `σ.ω` by
-the trivial cocycle.
+the trivial cocycle. Bicharacter algebra, categorical nondegeneracy, and concrete consumers live
+in the sibling `ModularData.Algebra`, `ModularData.Nondegenerate`, and `ModularData.Examples`
+modules.
 
 ## References
 
@@ -600,13 +603,15 @@ theorem canonicalQuantumDim_eq_sum_finrank (X : VecTwisted k G τ.toTwistingCocy
     ModuleCat.hom_id]
   rw [LinearMap.trace_id]
 
+omit [Fintype G] in
 /-- Every graded line has canonical quantum dimension one. -/
 @[simp]
-theorem canonicalQuantumDim_delta (g : G) :
+theorem canonicalQuantumDim_delta [Finite G] (g : G) :
     letI := canonicalPivotalCategory τ.toTwistingCocycle
     letI := canonicalSphericalCategory τ
     quantumDim (delta (c := τ.toTwistingCocycle) g) =
       𝟙 (𝟙_ (VecTwisted k G τ.toTwistingCocycle)) := by
+  let _ := Fintype.ofFinite G
   let _ := canonicalPivotalCategory τ.toTwistingCocycle
   let _ := canonicalSphericalCategory τ
   rw [canonicalQuantumDim_eq_sum_finrank]
@@ -648,11 +653,13 @@ instance isFiniteSemisimpleCategory :
     IsFiniteSemisimpleCategory (VecTwisted k G c) :=
   (isSplitSimpleFamily_delta c).isFiniteSemisimpleCategory
 
+omit [DecidableEq G] in
 /-- Hom spaces of the pointed carrier are finite-dimensional, directly from the split simple
 decomposition of the carrier. -/
 instance finiteDimensional_hom (X Y : VecTwisted k G c) :
-    FiniteDimensional k (X ⟶ Y) :=
-  (isSplitSimpleFamily_delta c).moduleFinite_hom X Y
+    FiniteDimensional k (X ⟶ Y) := by
+  let _ := Classical.decEq G
+  exact (isSplitSimpleFamily_delta c).moduleFinite_hom X Y
 
 /-- The tensor unit is simple because it is the graded line in the neutral degree. -/
 instance simple_tensorUnit : Simple (𝟙_ (VecTwisted k G c)) :=
@@ -697,9 +704,11 @@ noncomputable def pointedDualMatrix : Matrix G G k :=
   (dualMatrix k (VecTwisted k G τ.toTwistingCocycle)).submatrix
     (simpleClassesEquiv τ.toTwistingCocycle) (simpleClassesEquiv τ.toTwistingCocycle)
 
+omit [Fintype G] in
 /-- The reindexed S-matrix is the bicharacter matrix. -/
-theorem pointedSMatrix_apply (g h : G) :
+theorem pointedSMatrix_apply [Finite G] (g h : G) :
     pointedSMatrix τ g h = (τ.bicharacter (.ofMul g) (.ofMul h) : k) := by
+  let _ := Fintype.ofFinite G
   let _ := braidedCategory τ
   let _ := canonicalPivotalCategory τ.toTwistingCocycle
   let _ := canonicalSphericalCategory τ

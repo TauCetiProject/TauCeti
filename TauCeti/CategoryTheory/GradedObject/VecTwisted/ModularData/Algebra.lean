@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!

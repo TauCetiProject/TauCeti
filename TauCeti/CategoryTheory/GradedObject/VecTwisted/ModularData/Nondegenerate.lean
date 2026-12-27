@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData.Basic
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.ModularData.Algebra
 
 /-!
@@ -34,9 +34,9 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CharZero k]
   [CommGroup H] [DecidableEq H] [Fintype H]
   (τ : GradedObject.AbelianCocycle (Additive H) k)
 
-omit [CharZero k] in
+omit [CharZero k] [Fintype H] in
 /-- The categorical pointed S-matrix is exactly the bicharacter matrix. -/
-theorem pointedSMatrix_eq_bicharacterMatrix :
+theorem pointedSMatrix_eq_bicharacterMatrix [Finite H] :
     pointedSMatrix τ = bicharacterMatrix τ := by
   ext g h
   rw [pointedSMatrix_apply, bicharacterMatrix_apply, scalarBicharacter_apply]
