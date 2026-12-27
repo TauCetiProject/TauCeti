@@ -27,7 +27,9 @@ functor's action on `X ⟶ X` read through `End.homEquiv`
 (`CategoryTheory.Functor.coe_mapEnd_eq_comp`), so it is injective, surjective or bijective exactly
 when the functor is so on `X ⟶ X`
 (`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
-`CategoryTheory.Functor.mapEnd_bijective_iff`).
+`CategoryTheory.Functor.mapEnd_bijective_iff`). If it is surjective, then the functor is surjective
+on `X ⟶ Y` for every object `Y` isomorphic to `X`
+(`CategoryTheory.Functor.map_surjective_of_mapEnd_surjective`).
 
 An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`), and
 conversely a nonzero object in a category with zero morphisms has more than one endomorphism
@@ -125,6 +127,14 @@ theorem mapEnd_surjective_iff (F : C ⥤ D) (X : C) :
       Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
   rw [coe_mapEnd_eq_comp]
   exact (End.homEquiv.symm.comp_surjective _).trans (End.homEquiv.surjective_comp F.map)
+
+/-- If a functor is surjective on the endomorphisms of `X`, then it is surjective on the morphisms
+from `X` to every object isomorphic to `X`. -/
+theorem map_surjective_of_mapEnd_surjective (F : C ⥤ D) {X Y : C} (e : X ≅ Y)
+    (h : Function.Surjective (F.mapEnd X)) :
+    Function.Surjective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) := fun p ↦ by
+  obtain ⟨f, hf⟩ := (F.mapEnd_surjective_iff X).1 h (p ≫ F.map e.inv)
+  exact ⟨f ≫ e.hom, by simp [hf]⟩
 
 /-- The induced monoid homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/

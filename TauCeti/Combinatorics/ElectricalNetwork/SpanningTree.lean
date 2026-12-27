@@ -140,12 +140,12 @@ theorem prod_edgeCond_pos {F : Finset (Sym2 V)} (hF : F ⊆ N.graph.edgeFinset) 
 
 omit [DecidableEq V] in
 /-- The total weight `∑_T ∏_{e ∈ T} c e` of the spanning trees of a network is positive exactly
-when the network is connected. -/
+when the network is connected; otherwise there is no spanning tree and it is `0`. -/
 theorem sum_prod_edgeCond_pos_iff :
-    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected := by
-  rw [← numSpanningTrees_pos_iff, numSpanningTrees_def, card_pos]
-  refine ⟨fun h => nonempty_of_sum_ne_zero h.ne', fun h => sum_pos (fun T hT => ?_) h⟩
-  exact N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1
+    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected :=
+  ⟨fun h => spanningTrees_nonempty_iff.1 (nonempty_of_sum_ne_zero h.ne'),
+    fun h => sum_pos (fun _ hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
+      (spanningTrees_nonempty_iff.2 h)⟩
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/

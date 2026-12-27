@@ -10,14 +10,17 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Infinite sums over words
 
-Two rearrangements of infinite sums over words, used to pass between weighted and unweighted counts.
+Rearrangements of infinite sums over words, used to pass between weighted and unweighted counts.
 A sum over the lists of natural numbers with a given length and a given sum is a sum over functions
 on `Fin n`. A sum of product weights over words depends only on the number of words with each
-multiset of letters, since the product weight does not depend on the order of the letters.
+multiset of letters, since the product weight does not depend on the order of the letters. The sum
+of the product weights of all words of length `k` is the `k`-th power of the total weight of the
+letters, so a sum over all words is a power series in this total weight.
 
 ## Main statements
 
@@ -25,6 +28,8 @@ multiset of letters, since the product weight does not depend on the order of th
   on `Fin n`.
 * `TauCeti.tsum_prod_map_eq_tsum_natCard_mul`: a sum of product weights, grouped by the multiset of
   letters.
+* `TauCeti.tsum_length_mul_prod_map`: a sum of product weights over all words, with a factor
+  depending on the length, as a power series.
 -/
 
 public section
@@ -73,5 +78,15 @@ theorem tsum_prod_map_eq_tsum_natCard_mul {α β : Type*} (w : α → ℝ≥0∞
       rw [Set.mem_preimage, Set.mem_singleton_iff])
   rw [tsum_congr hword, ENNReal.tsum_const, hcard, ← ENat.toENNReal_coe,
     ← ENat.card_eq_coe_natCard]
+
+/-- The sum over all words of a factor `w k` depending on the length `k` times the product weight of
+the word is the power series with coefficients `w k` at the total weight of the letters. -/
+theorem tsum_length_mul_prod_map {α : Type*} (w : ℕ → ℝ≥0∞) (f : α → ℝ≥0∞) :
+    ∑' l : List α, w l.length * (l.map f).prod = ∑' k, w k * (∑' a, f a) ^ k := by
+  rw [← List.equivSigmaTuple.symm.tsum_eq, tsum_sigma']
+  refine tsum_congr fun k ↦ ?_
+  simp only [List.equivSigmaTuple_symm_apply, List.length_ofFn, List.map_ofFn, List.prod_ofFn,
+    Function.comp_apply]
+  rw [ENNReal.tsum_mul_left, ← ENNReal.prod_tsum, Fin.prod_const]
 
 end TauCeti

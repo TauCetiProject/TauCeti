@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.PNat.Prime
-public import TauCeti.RingTheory.WittVector.Big.Frobenius
+public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 
 import Mathlib.Algebra.Module.Torsion.Free
 import Mathlib.RingTheory.Ideal.Maps
@@ -38,7 +38,9 @@ endomorphisms `ψ_n` such that each `ψ_p` lifts the `p`-th power map modulo `p`
 * `TauCeti.BigWittVector.frobeniusEnd_sub_pow_mem_span`: `F_p(x) ≡ x ^ p` modulo `p`.
 * `TauCeti.BigWittVector.exists_ghostComponent_eq`: Dwork's criterion for the sequences
   `n ↦ ψ_n(a)`.
-* `TauCeti.BigWittVector.coeff_natCast_mul`: the `p`-th coordinate of the integer `p * m`.
+* `TauCeti.BigWittVector.coeff_natCast_self_mul`: the `p`-th coordinate of `p * x`; for an
+  integer `x = m` this is `TauCeti.BigWittVector.coeff_natCast_mul`.
+* `TauCeti.BigWittVector.frobeniusEnd_teichmuller`: `F_n([r]) = [r ^ n]`.
 
 ## References
 
@@ -88,20 +90,40 @@ theorem eq_of_ghostComponent_eq [HasUniqueDiv R] {x y : BigWittVector ⊤ R}
     (fun _ _ hp _ _ hab ↦ nsmul_right_injective hp.ne_zero (by simpa using hab))
     (funext fun n ↦ h ⟨n, TruncationSet.mem_top.1 n.property⟩)
 
+/-- The ghost components of a Teichmüller representative are the powers of the coefficient. -/
+@[simp]
+theorem ghostComponent_teichmuller (n : ℕ+) (r : R) :
+    ghostComponent n (teichmuller ⊤ r) = r ^ (n : ℕ) :=
+  ghostMap_teichmuller r _
+
+/-- The `p`-th Witt coordinate of `p * x`, for a prime `p`, is `w_p(x) - p ^ (p - 1) * x_1 ^ p`. -/
+theorem coeff_natCast_self_mul {p : ℕ+} (hp : p.Prime) (x : BigWittVector ⊤ R) :
+    ((p : BigWittVector ⊤ R) * x).coeff p =
+      ghostComponent p x - p ^ ((p : ℕ) - 1) * x.coeff 1 ^ (p : ℕ) := by
+  -- Reduce to the torsion-free ring `ℤ[R]`, where `w_p(p * x) = p * w_p(x)` can be divided by `p`.
+  obtain ⟨x, rfl⟩ := map_surjective (S := ⊤) (counit R) (counit_surjective R) x
+  suffices h : ((p : BigWittVector ⊤ (MvPolynomial R ℤ)) * x).coeff p =
+      ghostComponent p x - p ^ ((p : ℕ) - 1) * x.coeff 1 ^ (p : ℕ) by
+    have h' := congrArg (counit R) h
+    rw [← coeff_map, map_mul, map_natCast] at h'
+    simpa using h'
+  have h₁ := ghostComponent_prime hp ((p : BigWittVector ⊤ (MvPolynomial R ℤ)) * x)
+  rw [map_mul, map_natCast, ← ghostComponent_one, map_mul, map_natCast, ghostComponent_one,
+    mul_pow] at h₁
+  refine nsmul_right_injective (M := MvPolynomial R ℤ) p.ne_zero ?_
+  simp only [nsmul_eq_mul]
+  rw [mul_sub, ← mul_assoc, mul_pow_sub_one p.ne_zero]
+  exact eq_sub_of_add_eq' h₁.symm
+
 /-- The `p`-th Witt coordinate of the integer `p * m`, for a prime `p`: it is
 `((p * m) - (p * m) ^ p) / p`. -/
 theorem coeff_natCast_mul {p : ℕ} (hp : p.Prime) (m : ℕ) :
     ((p * m : ℕ) : BigWittVector ⊤ R).coeff p = m - m * (p * m : R) ^ (p - 1) := by
-  have h : ((p * m : ℕ) : BigWittVector ⊤ ℤ).coeff p = m - m * (p * m : ℤ) ^ (p - 1) := by
-    have h₁ : ((p * m : ℕ) : BigWittVector ⊤ ℤ).coeff 1 = p * m := by
-      rw [← ghostComponent_one, map_natCast, Nat.cast_mul]
-    have h₂ := ghostComponent_prime (p := ⟨p, hp.pos⟩) hp ((p * m : ℕ) : BigWittVector ⊤ ℤ)
-    rw [map_natCast, h₁, Nat.cast_mul] at h₂
-    refine mul_left_cancel₀ (Nat.cast_ne_zero.2 hp.ne_zero) ?_
-    rw [mul_sub, ← mul_assoc, mul_pow_sub_one hp.ne_zero]
-    exact eq_sub_of_add_eq' h₂.symm
-  rw [← map_natCast (map (Int.castRingHom R)), coeff_map, h]
-  simp
+  have h := coeff_natCast_self_mul (p := ⟨p, hp.pos⟩) hp (m : BigWittVector ⊤ R)
+  rw [map_natCast, ← ghostComponent_one, map_natCast, PNat.mk_coe] at h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one.2 hp.pos
+  rw [Nat.cast_mul, h, Nat.add_sub_cancel]
+  ring
 
 /-- The Frobenius `F_n`, for a positive integer `n`, as an endomorphism of the full big Witt
 vectors `W(R)`. -/
@@ -111,6 +133,12 @@ def frobeniusEnd (n : ℕ+) : BigWittVector ⊤ R →+* BigWittVector ⊤ R :=
 theorem frobeniusEnd_apply (n : ℕ+) (x : BigWittVector ⊤ R) :
     frobeniusEnd n x = restrict (TruncationSet.top_div n.ne_zero).ge (frobenius n x) :=
   (rfl)
+
+/-- Frobenius raises the coefficient of a Teichmüller representative to its `n`-th power. -/
+@[simp]
+theorem frobeniusEnd_teichmuller (n : ℕ+) (r : R) :
+    frobeniusEnd n (teichmuller ⊤ r) = teichmuller ⊤ (r ^ (n : ℕ)) := by
+  rw [frobeniusEnd_apply, frobenius_teichmuller, restrict_teichmuller]
 
 /-- Frobenius shifts ghost components: `w_m(F_n(x)) = w_{mn}(x)`. -/
 @[simp]

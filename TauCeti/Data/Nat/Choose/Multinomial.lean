@@ -10,9 +10,12 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Data.MultiIndex
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Data.Fin.Tuple.NatAntidiagonal
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -28,8 +31,10 @@ import TauCeti.Data.Fintype.Fiber.Basic
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
-  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
-  `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Likewise the maps from a finite
+  type `N` with fibres of prescribed sizes `v b` number `Nat.multinomial univ v` when
+  `∑ b, v b = card N` (`Nat.card_subtype_card_fiber_eq_multinomial`). Summing `∏ j, f (t j)` over
+  the `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
@@ -48,6 +53,18 @@ import TauCeti.Data.Fintype.Fiber.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
+* Pascal's rule: unless all parts are `0`, a multinomial coefficient is the sum of those obtained
+  by lowering one nonzero part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
+* Indexing the multinomial theorem for `(1 + x₁ + ⋯ + xₘ)^d` by the multi-indices
+  `j ∈ TauCeti.MultiIndex m d` of degree at most `d`, the coefficient of `x₁ ^ j₁ ⋯ xₘ ^ jₘ` is the
+  multinomial coefficient of `d - |j|, j₁, …, jₘ` (`TauCeti.sum_multinomial_mul_prod_pow`). These
+  `m + 1` parts sum to `d` (`TauCeti.MultiIndex.sum_option_elim'_eq`).
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University Press, 2012,
+  §1.2, (1.23) (p. 27 of the author's version of 15 July 2011), for the maps with prescribed fibre
+  sizes.
 -/
 
 public section
@@ -175,6 +192,49 @@ namespace Nat
 
 open Finset
 
+/-- **Maps with prescribed fibre sizes.** If the sizes `v b` add up to the number of elements of
+`N`, the maps `f : N → X` with exactly `v b` points over each `b` number the multinomial coefficient
+`(card N)! / ∏ b, (v b)!`. -/
+theorem card_subtype_card_fiber_eq_multinomial {N X : Type*} [Fintype N] [Fintype X]
+    [DecidableEq X] {v : X → ℕ} (hv : ∑ b, v b = Fintype.card N) :
+    Nat.card {f : N → X // ∀ b, #{a | f a = b} = v b} = multinomial univ v := by
+  -- Number the elements of `N`, so that the maps become words.
+  let e : {f : N → X // ∀ b, #{a | f a = b} = v b} ≃
+      {w : Fin (Fintype.card N) → X // ∀ b, #{i | w i = b} = v b} :=
+    ((Fintype.equivFin N).arrowCongr (Equiv.refl X)).subtypeEquiv fun f ↦ forall_congr' fun b ↦ by
+      rw [card_equiv (Fintype.equivFin N) (t := {i | f ((Fintype.equivFin N).symm i) = b})
+        (by simp)]
+      simp [Equiv.arrowCongr_apply]
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    card_filter_forall_card_filter_eq, ite_eq_left hv]
+
+/-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
+coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words
+with prescribed numbers of occurrences of each letter, this sorts them by their first letter. -/
+theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {f : ι → ℕ} (hf : ∑ i ∈ s, f i ≠ 0) :
+    Nat.multinomial s f = ∑ i ∈ s with f i ≠ 0, Nat.multinomial s (f - Pi.single i 1) := by
+  -- Multiply both sides by the factorials of the parts.
+  refine Nat.eq_of_mul_eq_mul_left (Finset.prod_pos fun i (_ : i ∈ s) => (f i).factorial_pos) ?_
+  rw [Nat.multinomial_spec, Finset.mul_sum]
+  have key : ∀ i ∈ s.filter (f · ≠ 0), (∏ j ∈ s, (f j).factorial) *
+      Nat.multinomial s (f - Pi.single i 1) = f i * (∑ j ∈ s, f j - 1).factorial := by
+    intro i hi
+    obtain ⟨his, hi0⟩ := Finset.mem_filter.1 hi
+    have hi' : (f - Pi.single i 1 : ι → ℕ) i = f i - 1 := by simp
+    have hj' {j : ι} (hj : j ∈ s.erase i) : (f - Pi.single i 1 : ι → ℕ) j = f j := by
+      simp [Finset.ne_of_mem_erase hj]
+    have hsum : ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 :=
+      sum_sub_pi_single_one his hi0
+    have hprod : ∏ j ∈ s, (f j).factorial =
+        f i * ∏ j ∈ s, ((f - Pi.single i 1 : ι → ℕ) j).factorial := by
+      rw [← Finset.mul_prod_erase _ _ his, ← Finset.mul_prod_erase _ _ his, ← mul_assoc, hi',
+        Nat.mul_factorial_pred hi0]
+      exact congrArg _ (Finset.prod_congr rfl fun j hj => by rw [hj' hj])
+    rw [hprod, mul_assoc, Nat.multinomial_spec, hsum]
+  rw [Finset.sum_congr rfl key, ← Finset.sum_mul, Finset.sum_filter_ne_zero,
+    Nat.mul_factorial_pred hf]
+
 /-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
 `k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,
 times the `card κ`-th power of the original coefficient: both count the words of length
@@ -246,5 +306,28 @@ theorem sum_filter_card_filter_finSigmaFinEquiv_prod_eq {ι R : Type*} [Fintype 
   · intro w _
     rw [← finSigmaFinEquiv.prod_comp, Fintype.prod_sigma]
     simp [hΦ]
+
+/-- The `m + 1` parts `d - |j|, j₁, …, jₘ` of a multi-index `j` of degree at most `d`, indexed by
+`Option (Fin m)` with `none` for `d - |j|`, sum to `d`. -/
+theorem MultiIndex.sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
+    ∑ i : Option (Fin m), (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) i = d := by
+  simpa [Fintype.sum_option] using Nat.sub_add_cancel j.property
+
+/-- **The multinomial theorem** indexed by multi-indices of degree at most `d`, in a commutative
+semiring: with `wⱼ` the multinomial coefficient of `d - |j|, j₁, …, jₘ`,
+`∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
+theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x : Fin m → R) :
+    ∑ j : MultiIndex m d,
+      (Nat.multinomial univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) : R) *
+        ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
+  have h1 : 1 + ∑ k, x k = ∑ i : Fin (m + 1), (Fin.cons 1 x : Fin (m + 1) → R) i := by
+    simp [Fin.sum_univ_succ]
+  rw [h1, Finset.sum_pow_eq_sum_piAntidiag, piAntidiag_univ_fin_eq_antidiagonalTuple,
+    ← Finset.sum_coe_sort (Nat.antidiagonalTuple _ _)]
+  -- Pass to the exponent vectors of degree `≤ d`, then add the slack `d - |j|` as a coordinate.
+  refine Fintype.sum_equiv ((MultiIndex.equivDegreeLE m d).trans
+    (Nat.antidiagonalTupleEquivDegreeLE m d).symm) _ _ fun j ↦ ?_
+  simp [Nat.multinomial, Finsupp.degree_eq_sum, Fintype.sum_option, Fintype.prod_option,
+    Fin.sum_univ_succ, Fin.prod_univ_succ]
 
 end TauCeti

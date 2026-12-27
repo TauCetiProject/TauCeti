@@ -12,12 +12,15 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 /-!
 # Exactness of functors between abelian categories
 
-## Right exact functors preserving monomorphisms are exact
+## Right exact functors
 
 A functor between abelian categories which preserves finite colimits preserves cokernels and
-binary biproducts, hence is additive. Such a functor preserves homology as soon as it preserves
-monomorphisms (Mathlib's `Functor.preservesHomology_of_preservesMonos_and_cokernels`), hence
-preserves finite limits.
+binary biproducts, hence is additive (Mathlib's `preservesFiniteColimits_le_additiveFunctor`). If it
+kills the first morphism of an exact sequence `X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, it sends the second one to an
+isomorphism (`ShortComplex.Exact.isIso_map_g_of_map_f_eq_zero`).
+
+Such a functor preserves homology as soon as it preserves monomorphisms (Mathlib's
+`Functor.preservesHomology_of_preservesMonos_and_cokernels`), hence preserves finite limits.
 
 For example, tensoring with a fixed object `M` in a closed abelian monoidal category is a left
 adjoint, so `M` is flat, in the sense that `M ⊗ -` is exact, as soon as `M ⊗ -` preserves
@@ -43,9 +46,7 @@ preserves finite limits: being right exact, preserving monomorphisms makes it ex
 lemma preservesFiniteLimits_of_preservesMonomorphisms {C D : Type*} [Category* C] [Category* D]
     [Abelian C] [Abelian D] (F : C ⥤ D) [PreservesFiniteColimits F] [F.PreservesMonomorphisms] :
     PreservesFiniteLimits F := by
-  -- Preserving binary coproducts, `F` preserves binary biproducts, so it is additive.
-  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts F
-  have := F.additive_of_preservesBinaryBiproducts
+  have : F.Additive := preservesFiniteColimits_le_additiveFunctor _ _ F ‹_›
   have := F.preservesHomology_of_preservesMonos_and_cokernels
   exact F.preservesFiniteLimits_of_preservesHomology
 
@@ -91,6 +92,16 @@ end CategoryTheory.Functor
 namespace CategoryTheory.ShortComplex
 
 variable {C D : Type*} [Category* C] [Category* D] [Abelian D]
+
+/-- If a right exact functor `F` kills the first morphism of an exact sequence
+`X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, it sends the second one to an isomorphism. -/
+theorem Exact.isIso_map_g_of_map_f_eq_zero [Abelian C] {S : ShortComplex C} (hS : S.Exact)
+    [Epi S.g] (F : C ⥤ D) [PreservesFiniteColimits F] (hf : F.map S.f = 0) :
+    IsIso (F.map S.g) := by
+  have : F.Additive := preservesFiniteColimits_le_additiveFunctor _ _ F ‹_›
+  have : Mono (F.map S.g) := (ShortComplex.exact_iff_mono _ hf).1
+    (hS.map_of_epi_of_preservesCokernel F ‹_› inferInstance)
+  exact isIso_of_mono_of_epi _
 
 /-- If `α : F ⟶ G` is objectwise the kernel of `β : G ⟶ K`, then it induces on the images of a short
 complex `S` a kernel in the category of short complexes. -/

@@ -63,12 +63,16 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero`: a null set of an outer
+  regular measure is contained in a null `Gδ` set.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of
   finite measure transfers to `Additive α` for Borel spaces.
 * `MeasureTheory.NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq`: a null measurable set
   contains a σ-compact subset of full measure.
+* `IsSigmaCompact.exists_isCompact_subset_measure_ne_zero`: a σ-compact set of nonzero measure
+  contains a compact set of nonzero measure, for every measure.
 * `MeasureTheory.Measure.MutuallySingular.exists_isCompact_subset_isOpen`: mutually singular
   measures are separated by a compact set and an open set containing it.
 * `MeasureTheory.Measure.dirac.innerRegular`: a Dirac measure is inner regular.
@@ -147,6 +151,16 @@ theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ 
   refine Measure.le_iff'.2 fun A ↦ ?_
   rw [A.measure_eq_iInf_isOpen ν]
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
+/-- A null set for an outer regular measure is contained in a null `Gδ` set. -/
+theorem OuterRegular.exists_isGδ_superset_measure_eq_zero [OuterRegular μ] {s : Set α}
+    (hs : μ s = 0) : ∃ t, s ⊆ t ∧ IsGδ t ∧ μ t = 0 := by
+  choose U hsU hUo hU using fun n : ℕ =>
+    s.exists_isOpen_lt_of_lt (μ := μ) ((n : ℝ≥0∞) + 1)⁻¹ (by simp [hs])
+  refine ⟨⋂ n, U n, subset_iInter hsU, .iInter_of_isOpen hUo, ?_⟩
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_inv_nat_nhds_zero.comp
+    (Filter.tendsto_add_atTop_nat 1)) fun n => ?_) zero_le
+  simpa using (measure_mono (iInter_subset U n)).trans (hU n).le
 
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
@@ -356,6 +370,15 @@ theorem NullMeasurableSet.exists_isSigmaCompact_subset_ae_eq [OpensMeasurableSpa
   exact (ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 htu], hnull⟩).trans hsu
 
 end MeasureTheory
+
+/-- A σ-compact set of nonzero measure contains a compact set of nonzero measure. The measure is
+arbitrary: no regularity is needed. -/
+theorem IsSigmaCompact.exists_isCompact_subset_measure_ne_zero {α : Type*} [MeasurableSpace α]
+    [TopologicalSpace α] {μ : Measure α} {s : Set α} (hs : IsSigmaCompact s) (h : μ s ≠ 0) :
+    ∃ K ⊆ s, IsCompact K ∧ μ K ≠ 0 := by
+  obtain ⟨K, hK, rfl⟩ := hs
+  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
+  exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
 
 namespace Measurable
 
