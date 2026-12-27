@@ -35,6 +35,8 @@ of the recurrence, but never raise it.
 ## Main results
 
 * `Matrix.sum_coeff_charpolyRev_smul_pow_eq_zero`: `∑_{k ≤ m} c_k A ^ (m - k) = 0` for `d ≤ m`.
+* `Matrix.mul_pow_mul_recurrence_charpoly`: the sequence `C * A ^ k * B` satisfies the
+  recurrence given by the characteristic polynomial of `A`.
 * `Matrix.sum_coeff_charpolyRev_mul_trace_pow`: `∑_{k ≤ m} c_k S_(m-k) = (d - m) c_m` for every `m`.
 * `Matrix.sum_coeff_charpolyRev_mul_trace_pow_eq_zero`: the recurrence `∑_{k ≤ m} c_k S_(m-k) = 0`
   for `d ≤ m`.
@@ -79,6 +81,28 @@ theorem sum_coeff_charpolyRev_smul_pow_eq_zero (A : Matrix n n R) {m : ℕ}
   have hj : j ≤ d := by rw [mem_range] at hj; omega
   rw [show d + 1 - 1 - j = d - j by omega, coeff_charpolyRev_card_sub A hj, mul_smul_comm,
     ← pow_add, show m - d + j = m - (d - j) by omega]
+
+/-- **Cayley–Hamilton recurrence for Markov parameters.** This direction allows
+arbitrary input and output sets and does not require minimality. -/
+theorem mul_pow_mul_recurrence_charpoly {m p : Type*}
+    (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
+    C * A ^ (k + Fintype.card n) * B =
+      ∑ j : Fin (Fintype.card n), -(A.charpoly.coeff j) • (C * A ^ (k + j.val) * B) := by
+  set d := Fintype.card n
+  have h := A.sum_coeff_charpolyRev_smul_pow_eq_zero (m := d) le_rfl
+  rw [← Finset.sum_range_reflect, Finset.sum_range_succ] at h
+  simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.sub_zero, coeff_charpolyRev_zero, one_smul] at h
+  have hsum : ∑ j ∈ range d, A.charpolyRev.coeff (d - j) • A ^ (d - (d - j)) =
+      ∑ j ∈ range d, A.charpoly.coeff j • A ^ j := by
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj' := (Finset.mem_range.mp hj).le
+    rw [A.coeff_charpolyRev_card_sub hj', Nat.sub_sub_self hj']
+  rw [hsum, add_comm, add_eq_zero_iff_eq_neg, ← Fin.sum_univ_eq_sum_range,
+    ← Finset.sum_neg_distrib] at h
+  simp only [← neg_smul] at h
+  rw [pow_add, h]
+  simp only [pow_add, Matrix.mul_sum, Matrix.sum_mul, Matrix.smul_mul, Matrix.mul_smul,
+    Matrix.mul_assoc]
 
 /-- **Newton's identities with the zeroth power sum.** If `c k` are the coefficients of
 `det (1 - X A)` for a `d × d` matrix `A`, then in every degree `m`,

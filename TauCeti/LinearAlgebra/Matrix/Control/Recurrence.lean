@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.LinearRecurrence.SolutionShift
 public import TauCeti.Algebra.LinearRecurrence.NatShift
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 
 /-!
 # Shortest recurrences for Markov parameters
@@ -30,11 +30,11 @@ the other channel set need not be finite.
 
 public section
 
-open Matrix Polynomial
+open Matrix
 
 namespace TauCeti
 
-variable {R m n p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
+variable {R m p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
 /-- **Realization from scalar recurrences with at most one output.** Use the response
 to each input as an initial state in the common solution space. -/
@@ -77,24 +77,6 @@ theorem exists_mul_pow_mul_of_recurrence [CommSemiring R]
     simpa only [transpose_mul, transpose_pow, transpose_transpose, Matrix.mul_assoc] using
       congrArg Matrix.transpose (hA k)
   · exact exists_mul_pow_mul_of_recurrence_of_subsingleton_output h
-
-/-- **Cayley–Hamilton recurrence for Markov parameters.** This direction allows
-arbitrary input and output sets and does not require minimality. -/
-theorem _root_.Matrix.mul_pow_mul_recurrence_charpoly
-    [CommRing R] [Fintype n] [DecidableEq n]
-    (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (k : ℕ) :
-    C * A ^ (k + Fintype.card n) * B =
-      ∑ j : Fin (Fintype.card n), -(A.charpoly.coeff j) • (C * A ^ (k + j.val) * B) := by
-  nontriviality R
-  have h := A.aeval_self_charpoly
-  have hsum := A.charpoly_monic.as_sum
-  rw [charpoly_natDegree_eq_dim, ← Fin.sum_univ_eq_sum_range] at hsum
-  conv_lhs at h => rw [hsum]
-  simp only [map_add, map_sum, map_mul, map_pow, aeval_C, aeval_X, ← Algebra.smul_def,
-    add_eq_zero_iff_eq_neg, ← Finset.sum_neg_distrib, ← neg_smul] at h
-  rw [pow_add, h]
-  simp only [pow_add, Matrix.mul_sum, Matrix.sum_mul, Matrix.smul_mul, Matrix.mul_smul,
-    Matrix.mul_assoc]
 
 variable {K : Type*} [Field K] {S : ℕ → Matrix p m K} {r : ℕ}
 
