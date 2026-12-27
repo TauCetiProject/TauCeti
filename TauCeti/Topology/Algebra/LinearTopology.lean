@@ -34,12 +34,12 @@ open Topology
 /-- The topology induced by a semilinear map `f : M → N` over a ring homomorphism `R →+* S` into a
 module with an `S`-linear topology is `R`-linear: the preimages of the submodules which are
 neighbourhoods of zero form a basis of neighbourhoods of zero. -/
-theorem Topology.IsInducing.isLinearTopology {R S M N : Type*} [Ring R] [Ring S] {σ : R →+* S}
+theorem Topology.IsInducing.isLinearTopology {R S M N F : Type*} [Ring R] [Ring S] {σ : R →+* S}
     [AddCommGroup M] [Module R M] [TopologicalSpace M] [AddCommGroup N] [Module S N]
-    [TopologicalSpace N] [IsLinearTopology S N] {f : M →ₛₗ[σ] N} (hf : IsInducing f) :
-    IsLinearTopology R M := by
+    [TopologicalSpace N] [IsLinearTopology S N] [FunLike F M N] [SemilinearMapClass F σ M N] {f : F}
+    (hf : IsInducing f) : IsLinearTopology R M := by
   refine .mk_of_hasBasis R (p := fun U : Submodule S N ↦ (U : Set N) ∈ 𝓝 0)
-    (s := fun U ↦ U.comap f) ?_
+    (s := fun U ↦ U.comap (f : M →ₛₗ[σ] N)) ?_
   rw [hf.nhds_eq_comap, map_zero]
   exact (IsLinearTopology.hasBasis_submodule S).comap _
 

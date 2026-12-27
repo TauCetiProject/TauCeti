@@ -137,7 +137,7 @@ private theorem exists_shrink_retract {I J : Type*} [TopologicalSpace (I →₀ 
     (ContinuousLinearMap.leftInverse_of_comp h).isEmbedding r.continuous i.continuous
   have := hi.isInducing.isTopologicalAddGroup i
   have := hi.t2Space
-  have : IsLinearTopology R M := hi.isInducing.isLinearTopology (f := i.toLinearMap)
+  have : IsLinearTopology R M := hi.isInducing.isLinearTopology
   -- `I'` consists of the indices which occur in the first component of a vector of `M`.
   let A : Set I := ⋃ m : M, (i m).1.support
   -- `J'` contains, for every open submodule `U`, enough indices to control `r` modulo `U`.
