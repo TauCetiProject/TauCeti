@@ -65,9 +65,8 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- Degree-one Tor against a flat left module vanishes. -/
-theorem Flat.isZero_tor_one [EssentiallySmall.{v} C] {F : ModCat.{v} C} [F.Flat]
-    (G : ModCat.{v} Cᵒᵖ) :
+private theorem Flat.isZero_tor_one_of_same_universe [EssentiallySmall.{v} C]
+    {F : ModCat.{v} C} [F.Flat] (G : ModCat.{v} Cᵒᵖ) :
     IsZero (((tor 1).obj G).obj F) := by
   have hS := Projective.kernelShortComplex_shortExact G
   have h₂ := isZero_tor_succ_of_projective_right (Projective.kernelShortComplex G).X₂ F 0
@@ -86,7 +85,12 @@ theorem Flat.isZero_tor_succ [EssentiallySmall.{w} C] {F : ModCat.{w} C} [F.Flat
   have : Flat (E.restrictModCat.functor.obj F) :=
     (E.flat_restrictModCat_functor_iff F).mpr inferInstance
   exact (E.isZero_tor_restrictModCat_iff _ G F).mp
-    (isZero_tor_succ_of_le Flat.isZero_tor_one n.zero_le _)
+    (isZero_tor_succ_of_le Flat.isZero_tor_one_of_same_universe n.zero_le _)
+
+/-- Degree-one Tor against a flat left module vanishes. -/
+theorem Flat.isZero_tor_one [EssentiallySmall.{w} C] {F : ModCat.{w} C} [F.Flat]
+    (G : ModCat.{w} Cᵒᵖ) : IsZero (((tor 1).obj G).obj F) :=
+  Flat.isZero_tor_succ 0 G
 
 variable [EssentiallySmall.{v} C] {F : ModCat.{v} C}
 

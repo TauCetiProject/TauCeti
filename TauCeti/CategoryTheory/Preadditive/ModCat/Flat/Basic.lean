@@ -76,6 +76,7 @@ theorem IsTrivialRelation.map {F G : ModCat.{w} C} {X : C} {n : ℕ} {Y : Fin n 
   rw [← map_relation_sum, hy j]
 
 /-- The zero family gives a trivial relation for any row of morphisms. -/
+@[simp]
 theorem IsTrivialRelation.zero {X : C} {n : ℕ} {Y : Fin n → C} (β : ∀ j, X ⟶ Y j) :
     F.IsTrivialRelation β (fun _ ↦ 0) :=
   isTrivialRelation_def.mpr
