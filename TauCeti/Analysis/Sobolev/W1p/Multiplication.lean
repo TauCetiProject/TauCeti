@@ -92,12 +92,11 @@ the restricted measure is zero. -/
 theorem W1p.memLp_smul_value (hpsi : ContDiff ℝ ∞ psi)
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (u : W1p mu Omega p) :
     MemLp (fun x => psi x • W1p.value u x) p (mu.restrict Omega) := by
-  refine MemLp.of_le ((Lp.memLp (W1p.value u)).const_mul M) ?_ ?_
-  · exact hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
-  · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    rw [smul_eq_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul,
-      abs_of_nonneg ((abs_nonneg _).trans (hpsiM x hx))]
-    exact mul_le_mul_of_nonneg_right (hpsiM x hx) (abs_nonneg _)
+  refine (Lp.memLp (W1p.value u)).of_le_mul (c := M)
+    (hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)) ?_
+  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_right (hpsiM x hx) (norm_nonneg _)
 
 /-- The gradient component `ψ ∇u + u ∇ψ` of the product is `Lᵖ`, because `ψ` and `∇ψ` are
 bounded. As for `TauCeti.W1p.memLp_smul_value`, no sign condition on `M` is needed. -/
@@ -106,19 +105,16 @@ theorem W1p.memLp_smul_gradient (hpsi : ContDiff ℝ ∞ psi)
     (u : W1p mu Omega p) :
     MemLp (fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x) p (mu.restrict Omega) := by
   refine MemLp.add ?_ ?_
-  · refine MemLp.of_le ((Lp.memLp (W1p.gradient u)).const_smul M) ?_ ?_
-    · exact hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)
-    · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-      rw [norm_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-        abs_of_nonneg ((abs_nonneg _).trans (hpsiM x hx))]
-      exact mul_le_mul_of_nonneg_right (hpsiM x hx) (norm_nonneg _)
-  · refine MemLp.of_le ((Lp.memLp (W1p.value u)).const_mul M) ?_ ?_
-    · exact (Lp.aestronglyMeasurable _).smul
-        (ContDiff.continuous_gradient hpsi (by simp)).aestronglyMeasurable
-    · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-      rw [norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul,
-        abs_of_nonneg ((abs_nonneg _).trans (hpsiM x hx)), mul_comm M]
-      exact mul_le_mul_of_nonneg_left (hgradM x hx) (abs_nonneg _)
+  · refine (Lp.memLp (W1p.gradient u)).of_le_mul (c := M)
+      (hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)) ?_
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (hpsiM x hx) (norm_nonneg _)
+  · refine (Lp.memLp (W1p.value u)).of_le_mul (c := M) ((Lp.aestronglyMeasurable _).smul
+      (ContDiff.continuous_gradient hpsi (by simp)).aestronglyMeasurable) ?_
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    rw [norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hgradM x hx) (norm_nonneg _)
 
 /-! ### The product -/
 

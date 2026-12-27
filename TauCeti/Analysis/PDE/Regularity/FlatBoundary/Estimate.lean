@@ -83,7 +83,7 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
     (hH : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) H H) (hΩH : Omega ≤ H) (hVΩ : V ≤ Omega)
     {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
     (hψV : EqOn ψ 1 V) (hψs : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
-    {N : ℝ} (hN : 0 ≤ N) (hψN : ∀ x, |ψ x| ≤ N) (hgradN : ∀ x, ‖∇ ψ x‖ ≤ N)
+    {N : ℝ} (hψN : ∀ x, |ψ x| ≤ N) (hgradN : ∀ x, ‖∇ ψ x‖ ≤ N)
     (lam Lam M : ℝ) (K : ℝ≥0) (hlam : 0 < lam) (hLam : lam ≤ Lam) (hM₀ : 0 ≤ M) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
       UniformlyEllipticOn H a lam Lam →
@@ -96,6 +96,7 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
           w1p0Submodule mu Omega 2 →
         ∃ W : Wkp mu V 2 2, Wkp.lowerOrder 1 W = W1p.restrictL hVΩ u ∧
           ‖W‖ ≤ C * (‖f‖ + ‖u‖) := by
+  have hN : 0 ≤ N := (abs_nonneg _).trans (hψN 0)
   obtain ⟨L, hL⟩ := (hψ.gradient_right (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport
     hψc.gradient (by simp)
   let A : ℝ := (Fintype.card ι : ℝ) ^ 2 * (Fintype.card ι + 2) ^ 2 * (1 + Lam / lam) / lam
@@ -186,11 +187,11 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo {U : Opens (Euclide
     (fun x hx => by
       rw [hΩU]
       exact ⟨hx.2, hχs hx.1⟩) hlam hLam
-  obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
+  obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, -, hψN, hgradN⟩ :=
     hV.exists_contDiff_cutoff_with_bounds W.isOpen hχ1
   obtain ⟨C, hC, hest⟩ := exists_norm_le_cutoff_restrictL_of_mapsTo (mu := mu)
     hν hH hΩWH hΩV hψ hψc (fun _ hx => interior_subset (hψ1 (subset_closure hx.2)))
-    (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN hψN hgradN lam Lam M K' hlam hLam hM
+    (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hψN hgradN lam Lam M K' hlam hLam hM
   refine ⟨C, hC, ?_⟩
   intro a ha hK f u hu hu0
   obtain ⟨a', ha', hM', hK', haa'⟩ := hext ha hK

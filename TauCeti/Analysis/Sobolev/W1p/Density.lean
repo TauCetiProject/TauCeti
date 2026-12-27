@@ -143,79 +143,80 @@ local instance : (mu.restrict ((⊤ : Opens E) : Set E)).IsAddHaarMeasure := by
 
 /-- The truncation `ψ(x / (n + 1)) u` of a Sobolev function, with `C` bounding the gradients of
 all the cutoffs. -/
-private def truncate {C : ℝ} (hC : 0 ≤ C) (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C)
+private def truncate {C : ℝ} (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C)
     (n : ℕ) (u : W1p mu ⊤ p) : W1p mu ⊤ p :=
   W1p.contDiffSMul (truncCutoff n) (contDiff_truncCutoff n) (M := 1 + C)
     (fun x _ => by
       rw [abs_of_nonneg (truncCutoff_nonneg n x)]
-      linarith [truncCutoff_le_one n x])
+      linarith [truncCutoff_le_one n x, (norm_nonneg _).trans (hbound n x)])
     (fun x _ => by linarith [hbound n x]) u
 
 /-- The value of the truncation is `ψ(x / (n + 1)) u`. -/
-private theorem value_truncate_ae {C : ℝ} (hC : 0 ≤ C)
+private theorem value_truncate_ae {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
-      W1p.value (truncate hC hbound n u) x = truncCutoff n x • W1p.value u x := by
+      W1p.value (truncate hbound n u) x = truncCutoff n x • W1p.value u x := by
   rw [truncate]
   exact W1p.value_contDiffSMul_ae _ _ _ u
 
 /-- The weak gradient of the truncation is `ψ(x / (n + 1)) ∇u + u ∇ψ(x / (n + 1))`. -/
-private theorem gradient_truncate_ae {C : ℝ} (hC : 0 ≤ C)
+private theorem gradient_truncate_ae {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
-      W1p.gradient (truncate hC hbound n u) x
+      W1p.gradient (truncate hbound n u) x
         = truncCutoff n x • W1p.gradient u x + W1p.value u x • ∇ (truncCutoff n) x := by
   rw [truncate]
   exact W1p.gradient_contDiffSMul_ae _ _ _ u
 
 /-- The truncation `ψ(x / (n + 1)) u` vanishes outside the ball of radius `2 (n + 1)`. -/
-private theorem truncate_ae_eq_zero {C : ℝ} (hC : 0 ≤ C)
+private theorem truncate_ae_eq_zero {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)), x ∉ closedBall (0 : E) (2 * ((n : ℝ) + 1)) →
-      (truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x = 0 := by
-  filter_upwards [W1p.value_apply_ae (truncate hC hbound n u),
-    W1p.gradient_apply_ae (truncate hC hbound n u), value_truncate_ae hC hbound n u,
-    gradient_truncate_ae hC hbound n u] with x hv hg hvT hgT hx
+      (truncate hbound n u : Sobolev1JetLp mu ⊤ p) x = 0 := by
+  filter_upwards [W1p.value_apply_ae (truncate hbound n u),
+    W1p.gradient_apply_ae (truncate hbound n u), value_truncate_ae hbound n u,
+    gradient_truncate_ae hbound n u] with x hv hg hvT hgT hx
   have hx' : 2 * ((n : ℝ) + 1) < ‖x‖ := by
     simpa only [mem_closedBall_zero_iff, not_le] using hx
   have hpsi := truncCutoff_eventuallyEq_zero hx'
-  have hfst : ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x).fst = 0 := by
+  have hfst : ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x).fst = 0 := by
     rw [← hv, hvT, hpsi.eq_of_nhds, zero_smul]
-  have hsnd : ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x).snd = 0 := by
+  have hsnd : ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x).snd = 0 := by
     rw [← hg, hgT, hpsi.eq_of_nhds, hpsi.gradient_eq.trans (gradient_fun_const _ _),
       zero_smul, smul_zero, add_zero]
   exact (WithLp.ext_iff _).2 (Prod.ext hfst hsnd)
 
 /-- The value of the truncation error `ψ(x / (n + 1)) u - u` is `(ψ(x / (n + 1)) - 1) u`. -/
-private theorem fst_coe_truncate_sub_ae {C : ℝ} (hC : 0 ≤ C)
+private theorem fst_coe_truncate_sub_ae {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
-      ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x).fst
+      ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x).fst
         = (truncCutoff n x - 1) • W1p.value u x := by
-  filter_upwards [W1p.value_apply_ae (truncate hC hbound n u), W1p.value_apply_ae u,
-    value_truncate_ae hC hbound n u] with x hvT hvu hvn
+  filter_upwards [W1p.value_apply_ae (truncate hbound n u), W1p.value_apply_ae u,
+    value_truncate_ae hbound n u] with x hvT hvu hvn
   rw [WithLp.sub_fst, ← hvT, ← hvu, hvn, sub_smul, one_smul]
 
 /-- The weak gradient of the truncation error `ψ(x / (n + 1)) u - u` is
 `(ψ(x / (n + 1)) - 1) ∇u + u ∇ψ(x / (n + 1))`. -/
-private theorem snd_coe_truncate_sub_ae {C : ℝ} (hC : 0 ≤ C)
+private theorem snd_coe_truncate_sub_ae {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
-      ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x).snd
+      ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x).snd
         = (truncCutoff n x - 1) • W1p.gradient u x + W1p.value u x • ∇ (truncCutoff n) x := by
-  filter_upwards [W1p.gradient_apply_ae (truncate hC hbound n u), W1p.gradient_apply_ae u,
-    gradient_truncate_ae hC hbound n u] with x hgT hgu hgn
+  filter_upwards [W1p.gradient_apply_ae (truncate hbound n u), W1p.gradient_apply_ae u,
+    gradient_truncate_ae hbound n u] with x hgT hgu hgn
   rw [WithLp.sub_snd, ← hgT, ← hgu, hgn, sub_smul, one_smul]
   abel
 
 /-- The truncation error is at most `(2 + C)` times the jet of `u`, uniformly in `n`. -/
-private theorem norm_coe_truncate_sub_le {C : ℝ} (hC : 0 ≤ C)
+private theorem norm_coe_truncate_sub_le {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (n : ℕ) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
-      ‖(truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x‖
+      ‖(truncate hbound n u : Sobolev1JetLp mu ⊤ p) x - (u : Sobolev1JetLp mu ⊤ p) x‖
         ≤ (2 + C) * ‖(u : Sobolev1JetLp mu ⊤ p) x‖ := by
-  filter_upwards [fst_coe_truncate_sub_ae hC hbound n u, snd_coe_truncate_sub_ae hC hbound n u,
+  filter_upwards [fst_coe_truncate_sub_ae hbound n u, snd_coe_truncate_sub_ae hbound n u,
     W1p.value_apply_ae u, W1p.gradient_apply_ae u] with x hfst hsnd hvu hgu
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hbound 0 0)
   set a := W1p.value u x
   set G := W1p.gradient u x
   set s := truncCutoff n x
@@ -241,18 +242,18 @@ private theorem norm_coe_truncate_sub_le {C : ℝ} (hC : 0 ≤ C)
 
 /-- At each point the truncations are eventually equal to `u`: the cutoff is one on the ball of
 radius `n + 1`. -/
-private theorem eventually_coe_truncate_eq {C : ℝ} (hC : 0 ≤ C)
+private theorem eventually_coe_truncate_eq {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (u : W1p mu ⊤ p) :
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)), ∀ᶠ n in atTop,
-      (truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x = (u : Sobolev1JetLp mu ⊤ p) x := by
-  filter_upwards [ae_all_iff.2 fun n => fst_coe_truncate_sub_ae hC hbound n u,
-    ae_all_iff.2 fun n => snd_coe_truncate_sub_ae hC hbound n u] with x hfst hsnd
+      (truncate hbound n u : Sobolev1JetLp mu ⊤ p) x = (u : Sobolev1JetLp mu ⊤ p) x := by
+  filter_upwards [ae_all_iff.2 fun n => fst_coe_truncate_sub_ae hbound n u,
+    ae_all_iff.2 fun n => snd_coe_truncate_sub_ae hbound n u] with x hfst hsnd
   filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop ‖x‖] with n hn
   have hpsi := truncCutoff_eventuallyEq_one (E := E) (n := n) (x := x) (by linarith)
-  have hfst0 : ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x
+  have hfst0 : ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x
       - (u : Sobolev1JetLp mu ⊤ p) x).fst = 0 := by
     rw [hfst n, hpsi.eq_of_nhds, sub_self, zero_smul]
-  have hsnd0 : ((truncate hC hbound n u : Sobolev1JetLp mu ⊤ p) x
+  have hsnd0 : ((truncate hbound n u : Sobolev1JetLp mu ⊤ p) x
       - (u : Sobolev1JetLp mu ⊤ p) x).snd = 0 := by
     rw [hsnd n, hpsi.eq_of_nhds, hpsi.gradient_eq.trans (gradient_fun_const _ _), sub_self,
       zero_smul, smul_zero, add_zero]
@@ -260,19 +261,20 @@ private theorem eventually_coe_truncate_eq {C : ℝ} (hC : 0 ≤ C)
 
 /-- **The truncations converge.**  The truncated jet agrees with the jet of `u` on the ball of
 radius `n + 1`, and differs from it by at most `(2 + C)` times its norm. -/
-private theorem tendsto_truncate (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
+private theorem tendsto_truncate (hp : p ≠ ∞) {C : ℝ}
     (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C) (u : W1p mu ⊤ p) :
-    Tendsto (fun n => truncate hC hbound n u) atTop (𝓝 u) := by
+    Tendsto (fun n => truncate hbound n u) atTop (𝓝 u) := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hbound 0 0)
   rw [tendsto_subtype_rng, Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   exact tendsto_eLpNorm_sub_of_ae_tendsto (C := (2 + C).toNNReal) hp
     (Eventually.of_forall fun n => Lp.aestronglyMeasurable _)
     (Lp.memLp (u : Sobolev1JetLp mu ⊤ p))
     (Eventually.of_forall fun n =>
-      (norm_coe_truncate_sub_le hC hbound n u).mono fun _ hx => by
+      (norm_coe_truncate_sub_le hbound n u).mono fun _ hx => by
         simpa only [ofReal_norm, ENNReal.ofNNReal_toNNReal,
           ENNReal.ofReal_mul (by linarith : (0 : ℝ) ≤ 2 + C)] using
           ENNReal.ofReal_le_ofReal hx)
-    ((eventually_coe_truncate_eq hC hbound u).mono fun _ hx ↦
+    ((eventually_coe_truncate_eq hbound u).mono fun _ hx ↦
       (tendsto_congr' hx).mpr tendsto_const_nhds)
 
 /-! ### Density -/
@@ -281,20 +283,20 @@ private theorem tendsto_truncate (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
 by rescaled cutoffs, then mollify the compactly supported truncations. -/
 theorem W1p.mem_w1p0Submodule_top (hp : p ≠ ∞) (u : W1p mu ⊤ p) :
     u ∈ w1p0Submodule mu ⊤ p := by
-  obtain ⟨C, hC, hbound⟩ := exists_norm_fderiv_unitBump_le (E := E)
+  obtain ⟨C, -, hbound⟩ := exists_norm_fderiv_unitBump_le (E := E)
   have hgrad := norm_gradient_truncCutoff_le hbound
   let phi : ℕ → ContDiffBump (0 : E) := fun k =>
     ⟨1 / ((k : ℝ) + 1) / 2, 1 / ((k : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
   have hphi : Tendsto (fun k => (phi k).rOut) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat
   have hclosed := (w1p0Submodule mu ⊤ p).isClosed
-  have htrunc (n : ℕ) : truncate hC hgrad n u ∈ w1p0Submodule mu ⊤ p :=
+  have htrunc (n : ℕ) : truncate hgrad n u ∈ w1p0Submodule mu ⊤ p :=
     hclosed.mem_of_tendsto (W1p.tendsto_normedBumpL hp hphi _) (Eventually.of_forall fun k => by
       obtain ⟨Phi, hPhi⟩ := W1p.normedBumpL_mem_range_of_ae_eq_zero hp (phi k)
-        (isCompact_closedBall (0 : E) (2 * ((n : ℝ) + 1))) (truncate_ae_eq_zero hC hgrad n u)
+        (isCompact_closedBall (0 : E) (2 * ((n : ℝ) + 1))) (truncate_ae_eq_zero hgrad n u)
       rw [← hPhi]
       exact W1p.ofTestFunctionₗ_mem_w1p0Submodule Phi)
-  exact hclosed.mem_of_tendsto (tendsto_truncate hp hC hgrad u) (Eventually.of_forall htrunc)
+  exact hclosed.mem_of_tendsto (tendsto_truncate hp hgrad u) (Eventually.of_forall htrunc)
 
 /-- **`W^{1,p}_0(ℝⁿ) = W^{1,p}(ℝⁿ)`** for `1 ≤ p < ∞`: on the whole space the zero-boundary
 condition is no condition at all.  Both restrictions are needed when `E` has positive dimension:
