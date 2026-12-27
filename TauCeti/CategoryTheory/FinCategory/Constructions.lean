@@ -32,6 +32,6 @@ instance Functor.finite {J : Type*} [Category* J] {C : Type*} [Category* C]
 /-- The codiscrete category on a finite type is a finite category. -/
 instance finCategoryCodiscrete (X : Type) [Fintype X] : FinCategory (Codiscrete X) where
   fintypeObj := Fintype.ofEquiv X codiscreteEquiv.symm
-  fintypeHom _ _ := inferInstanceAs (Fintype Unit)
+  fintypeHom _ _ := inferInstance
 
 end CategoryTheory

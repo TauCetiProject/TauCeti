@@ -44,11 +44,7 @@ theorem isFinitelyPresentable_of_finite {C : Type u} [SmallCategory C] [FinCateg
   have (x y : P.Elementsᵒᵖ) : Finite (x ⟶ y) :=
     Finite.of_injective (fun f ↦ (Functor.Elements.π P).map f.unop) fun _ _ h ↦
       Quiver.Hom.unop_inj ((Functor.Elements.π P).map_injective h)
-  have : Finite (Arrow P.Elementsᵒᵖ) :=
-    Finite.of_injective (β := Σ x y : P.Elementsᵒᵖ, x ⟶ y) (fun f ↦ ⟨f.left, f.right, f.hom⟩) <| by
-      rintro ⟨⟩ ⟨⟩ h
-      cases h
-      rfl
+  have : Finite (Arrow P.Elementsᵒᵖ) := .of_equiv _ (Arrow.equivSigma P.Elementsᵒᵖ).symm
   have : HasLimitsOfShape P.Elementsᵒᵖᵒᵖ (Type (max w u)) := inferInstance
   have (x : P.Elementsᵒᵖ) : IsCardinalPresentable
       (((Functor.Elements.π P).leftOp ⋙ uliftYoneda.{w}).obj x) Cardinal.aleph0.{max w u} := by
