@@ -12,8 +12,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Topology.MetricSpace.Algebra
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
 # Uniform derivative convergence after composition
@@ -23,9 +24,19 @@ map whose derivative is bounded on the set in question. A right inverse gives th
 as limiting derivative. Uniform convergence of the derivatives also survives multiplication
 by a fixed scalar function bounded with bounded derivative on the set, provided the values also
 converge uniformly, by the product rule (`TendstoUniformlyOn.fderiv_smul`). No completeness is
-required. On an open subset of a locally compact space, multiplication by a fixed `C¹` scalar
-function therefore preserves locally uniform convergence of values and derivatives together
-(`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn`).
+required. On an open set, multiplication by a fixed `C¹` scalar function therefore preserves
+locally uniform convergence of values and derivatives together to a differentiable limit
+(`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn`). Where the scalar function vanishes
+nothing is needed of the maps, so cutoffs extend the convergence to larger open sets
+(`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_eqOn_zero`). These lemmas ask the maps to be
+eventually differentiable near each point, jointly in the index and the point, which follows from
+their being eventually differentiable on the open set
+(`Filter.Eventually.eventually_prod_nhds_differentiableAt`).
+
+Locally uniform convergence of values and derivatives together, on any set, only depends on the maps
+near each point (`TendstoLocallyUniformlyOn.and_fderiv_congr_of_eventually_eq`), and on an open set
+it passes to the composites with a fixed `C¹` map
+(`TendstoLocallyUniformlyOn.comp_and_fderiv_comp_of_contDiffOn`).
 
 ## References
 
@@ -121,35 +132,143 @@ theorem TendstoUniformlyOn.fderiv_smul
           (norm_smul_le (c x) (fderiv 𝕜 (fseq k) x - fderiv 𝕜 f x)) _
     _ < ε := by linarith [half_lt_self hε, h₂, h₃, h₄]
 
-/-- If differentiable maps and their derivatives converge locally uniformly on an open set `U` of a
-locally compact space, then after multiplying by a fixed scalar function `c`, `C¹` on `U`, the
-values and the derivatives still converge locally uniformly, to `c • f` and its derivative. -/
+/-- Maps eventually differentiable on an open set `U` are, near each point of `U`, eventually
+differentiable jointly in the index and the point. This is the differentiability hypothesis of
+`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn` and its relatives. -/
+theorem Filter.Eventually.eventually_prod_nhds_differentiableAt
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {ι : Type*} {l : Filter ι} {U : Set E} {fseq : ι → E → F}
+    (h : ∀ᶠ k in l, DifferentiableOn 𝕜 (fseq k) U) (hU : IsOpen U) :
+    ∀ x ∈ U, ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, DifferentiableAt 𝕜 (fseq p.1) p.2 := fun x hx ↦ by
+  filter_upwards [h.prod_mk (hU.mem_nhds hx)] with p hp
+  exact hp.1.differentiableAt (hU.mem_nhds hp.2)
+
+/-- If maps and their derivatives converge locally uniformly on an open set `U` to a map
+differentiable on `U` and its derivative, the maps being eventually differentiable near each point
+of `U`, then after multiplying by a fixed scalar function `c`, `C¹` on `U`, the values and the
+derivatives still converge locally uniformly, to `c • f` and its derivative. -/
 theorem TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {ι : Type*} {l : Filter ι} {U : Set E} {f : E → F} {fseq : ι → E → F} {c : E → 𝕜}
     (h : TendstoLocallyUniformlyOn fseq f l U)
     (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k)) (fderiv 𝕜 f) l U)
     (hU : IsOpen U) (hc : ContDiffOn 𝕜 1 c U) (hf : DifferentiableOn 𝕜 f U)
-    (hs : ∀ᶠ k in l, DifferentiableOn 𝕜 (fseq k) U) :
+    (hs : ∀ x ∈ U, ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, DifferentiableAt 𝕜 (fseq p.1) p.2) :
     TendstoLocallyUniformlyOn (fun k x ↦ c x • fseq k x) (fun x ↦ c x • f x) l U ∧
       TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 fun x ↦ c x • fseq k x)
         (fderiv 𝕜 fun x ↦ c x • f x) l U := by
-  have hd' {g : E → F} (hg : DifferentiableOn 𝕜 g U) {x : E} (hx : x ∈ U) :
-      DifferentiableAt 𝕜 g x :=
-    hg.differentiableAt (hU.mem_nhds hx)
-  refine ⟨(TauCeti.tendstoLocallyUniformly_const c).tendstoLocallyUniformlyOn.smul₀ h
-    hc.continuousOn hf.continuousOn, ?_⟩
-  rw [tendstoLocallyUniformlyOn_iff_forall_isCompact hU] at h hd ⊢
-  intro K hKU hK
-  obtain ⟨B₀, hB₀⟩ := hK.exists_bound_of_continuousOn (hc.continuousOn.mono hKU)
-  obtain ⟨B₁, hB₁⟩ := hK.exists_bound_of_continuousOn
-    ((hc.continuousOn_fderiv_of_isOpen hU le_rfl).mono hKU)
-  exact (h K hKU hK).fderiv_smul (hd K hKU hK)
-    (fun x hx ↦ ((hc.differentiableOn one_ne_zero).differentiableAt (hU.mem_nhds (hKU hx))))
-    (fun x hx ↦ hd' hf (hKU hx)) (hs.mono fun k hk x hx ↦ hd' hk (hKU hx)) (B := max B₀ B₁)
-    fun x hx ↦ ⟨(hB₀ x hx).trans (le_max_left _ _), (hB₁ x hx).trans (le_max_right _ _)⟩
+  rw [hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub] at h hd ⊢
+  rw [hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub]
+  have hc₀ {x : E} (hx : x ∈ U) : Tendsto (fun p : ι × E ↦ c p.2) (l ×ˢ 𝓝 x) (𝓝 (c x)) :=
+    (hc.continuousOn.continuousAt (hU.mem_nhds hx)).tendsto.comp tendsto_snd
+  have hc₁ {x : E} (hx : x ∈ U) :
+      Tendsto (fun p : ι × E ↦ fderiv 𝕜 c p.2) (l ×ˢ 𝓝 x) (𝓝 (fderiv 𝕜 c x)) :=
+    ((hc.continuousOn_fderiv_of_isOpen hU le_rfl).continuousAt (hU.mem_nhds hx)).tendsto.comp
+      tendsto_snd
+  refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · simpa only [smul_sub, smul_zero] using (hc₀ hx).smul (h x hx)
+  -- By the product rule the difference of the derivatives is
+  -- `c • (∂fseq k - ∂f) + ∂c ⊗ (fseq k - f)`, and both terms tend to zero.
+  have hr : Continuous fun q : (E →L[𝕜] 𝕜) × F ↦ q.1.smulRight q.2 := by fun_prop
+  have hlim := ((hc₀ hx).smul (hd x hx)).add
+    ((hr.tendsto _).comp ((hc₁ hx).prodMk_nhds (h x hx)))
+  rw [smul_zero, ContinuousLinearMap.smulRight_zero, add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hs x hx, tendsto_snd.eventually (hU.mem_nhds hx)] with p hp hpU
+  have hcp := (hc.differentiableOn one_ne_zero).differentiableAt (hU.mem_nhds hpU)
+  rw [fderiv_fun_smul hcp hp, fderiv_fun_smul hcp (hf.differentiableAt (hU.mem_nhds hpU))]
+  ext v
+  simp only [Function.comp_apply, add_apply, sub_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, smul_sub]
+  abel
+
+/-- **Cutting off a locally uniform `C¹` convergence.** Let maps and their derivatives converge
+locally uniformly on an open set `U` to a map differentiable on `U` and its derivative, the maps
+being eventually differentiable near each point of `U`. If a scalar function `c`, `C¹` on `U`,
+vanishes on an open set `U'`, then the products with `c` and their derivatives converge locally
+uniformly on `U ∪ U'`, whatever the maps are on `U'`. -/
+theorem TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_eqOn_zero
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {ι : Type*} {l : Filter ι} {U U' : Set E} {f : E → F} {fseq : ι → E → F} {c : E → 𝕜}
+    (h : TendstoLocallyUniformlyOn fseq f l U)
+    (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k)) (fderiv 𝕜 f) l U)
+    (hU : IsOpen U) (hU' : IsOpen U') (hc : ContDiffOn 𝕜 1 c U) (hc' : EqOn c 0 U')
+    (hf : DifferentiableOn 𝕜 f U)
+    (hs : ∀ x ∈ U, ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, DifferentiableAt 𝕜 (fseq p.1) p.2) :
+    TendstoLocallyUniformlyOn (fun k x ↦ c x • fseq k x) (fun x ↦ c x • f x) l (U ∪ U') ∧
+      TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 fun x ↦ c x • fseq k x)
+        (fderiv 𝕜 fun x ↦ c x • f x) l (U ∪ U') := by
+  -- On `U'` all the products and their derivatives vanish.
+  have hz (g : E → F) {x : E} (hx : x ∈ U') : (fun x ↦ c x • g x) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+    filter_upwards [hU'.mem_nhds hx] with y hy
+    rw [hc' hy, Pi.zero_apply, zero_smul]
+  obtain ⟨H₀, H₁⟩ := h.smul_and_fderiv_smul_of_contDiffOn hd hU hc hf hs
+  exact ⟨H₀.union hU hU' ((TauCeti.tendstoLocallyUniformly_const _).tendstoLocallyUniformlyOn.congr
+      fun k x hx ↦ (hz f hx).eq_of_nhds.trans (hz (fseq k) hx).eq_of_nhds.symm),
+    H₁.union hU hU' ((TauCeti.tendstoLocallyUniformly_const _).tendstoLocallyUniformlyOn.congr
+      fun k x hx ↦ (hz f hx).fderiv_eq.trans (hz (fseq k) hx).fderiv_eq.symm)⟩
+
+/-- **Locally uniform `C¹` convergence depends only on the maps near each point.** Let the maps
+`fseq k` and their derivatives converge locally uniformly on a set `U`. If near each point of `U`
+the maps `gseq k` eventually agree with `fseq k`, then they and their derivatives converge locally
+uniformly on `U` to the same limits. The neighbourhood and the index from which the maps
+agree may depend on the point. -/
+theorem TendstoLocallyUniformlyOn.and_fderiv_congr_of_eventually_eq
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {ι : Type*} {l : Filter ι} {U : Set E} {f : E → F}
+    {f' : E → E →L[𝕜] F} {fseq gseq : ι → E → F}
+    (h : TendstoLocallyUniformlyOn fseq f l U)
+    (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k)) f' l U)
+    (hg : ∀ x ∈ U, ∀ᶠ p : ι × E in l ×ˢ 𝓝 x, gseq p.1 p.2 = fseq p.1 p.2) :
+    TendstoLocallyUniformlyOn gseq f l U ∧
+      TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (gseq k)) f' l U := by
+  have hle (x : E) : l ×ˢ 𝓝[U] x ≤ l ×ˢ 𝓝 x := prod_mono le_rfl nhdsWithin_le_nhds
+  refine ⟨h.congr_eventually fun x hx ↦ ((hg x hx).mono fun p hp ↦ hp.symm).filter_mono (hle x),
+    hd.congr_eventually fun x hx ↦ .filter_mono (hle x) ?_⟩
+  -- The derivatives agree wherever the maps agree on a neighbourhood.
+  obtain ⟨A, hA, V, hV, hAV⟩ := eventually_prod_iff.1 (hg x hx)
+  filter_upwards [hA.prod_mk (eventually_eventually_nhds.2 hV)] with p hp
+  rw [Filter.EventuallyEq.fderiv_eq (hp.2.mono fun y hy ↦ hAV hp.1 hy : gseq p.1 =ᶠ[𝓝 p.2] _)]
+
+/-- **Reading a locally uniform `C¹` convergence through a fixed map.** Let maps and their
+derivatives converge locally uniformly on an open set `s` to a map differentiable on `s` and its
+derivative, the maps being eventually differentiable near each point of `s`. If `g` is a `C¹` map
+sending an open set `t` into `s`, then the composites with `g` and their derivatives converge
+locally uniformly on `t`. -/
+theorem TendstoLocallyUniformlyOn.comp_and_fderiv_comp_of_contDiffOn
+    {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {ι : Type*} {l : Filter ι} {s : Set E} {t : Set D} {f : E → F} {fseq : ι → E → F} {g : D → E}
+    (h : TendstoLocallyUniformlyOn fseq f l s)
+    (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k)) (fderiv 𝕜 f) l s)
+    (hs : IsOpen s) (ht : IsOpen t) (hgt : MapsTo g t s) (hg : ContDiffOn 𝕜 1 g t)
+    (hf : DifferentiableOn 𝕜 f s)
+    (hfs : ∀ y ∈ s, ∀ᶠ p : ι × E in l ×ˢ 𝓝 y, DifferentiableAt 𝕜 (fseq p.1) p.2) :
+    TendstoLocallyUniformlyOn (fun k ↦ fseq k ∘ g) (f ∘ g) l t ∧
+      TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (fseq k ∘ g)) (fderiv 𝕜 (f ∘ g)) l t := by
+  refine ⟨h.comp g hgt hg.continuousOn, ?_⟩
+  rw [ht.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub]
+  rw [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto_sub] at hd
+  intro x hx
+  have hg' := hg.continuousOn_fderiv_of_isOpen ht le_rfl
+  have hdiff {φ : E → F} {x : D} (hx : x ∈ t) (hφ : DifferentiableAt 𝕜 φ (g x)) :
+      fderiv 𝕜 (φ ∘ g) x = (fderiv 𝕜 φ (g x)).comp (fderiv 𝕜 g x) :=
+    fderiv_comp x hφ ((hg.differentiableOn one_ne_zero).differentiableAt (ht.mem_nhds hx))
+  have hgx : Tendsto (fun p : ι × D ↦ (p.1, g p.2)) (l ×ˢ 𝓝 x) (l ×ˢ 𝓝 (g x)) :=
+    tendsto_fst.prodMk ((hg.continuousOn.continuousAt (ht.mem_nhds hx)).tendsto.comp tendsto_snd)
+  -- By the chain rule the difference of the derivatives is `(∂fseq k - ∂f) ∘ ∂g`.
+  have hc : Continuous fun L : (E →L[𝕜] F) × (D →L[𝕜] E) ↦ L.1.comp L.2 := by fun_prop
+  have hlim := (hc.tendsto _).comp (((hd _ (hgt hx)).comp hgx).prodMk_nhds
+    ((hg'.continuousAt (ht.mem_nhds hx)).tendsto.comp tendsto_snd))
+  rw [ContinuousLinearMap.zero_comp] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hgx.eventually (hfs _ (hgt hx)), tendsto_snd.eventually (ht.mem_nhds hx)]
+    with p hp hpt
+  rw [hdiff hpt hp, hdiff hpt (hf.differentiableAt (hs.mem_nhds (hgt hpt)))]
+  simp only [Function.comp_apply, ContinuousLinearMap.sub_comp]
 
 /-- Composing with a right inverse makes the composite derivatives converge uniformly
 to the identity when the derivative of the right inverse is bounded. -/

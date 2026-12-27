@@ -54,6 +54,8 @@ domain.
 
 * `TauCeti.Floer.perturbationPullback_comp`: pullback is compatible with composition of
   coordinate changes.
+* `TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian `G(t)` which is a
+  component of `φ^*K` along a line `s = s₀` is as smooth as `K`.
 * `TauCeti.Floer.fderiv_perturbationPullback_sub_fderiv_perturbationPullback`: the domain-derivative
   part `∂_s K_t - ∂_t K_s` of the curvature scales by `det dφ`, for any target.
 * `TauCeti.Floer.perturbationPullback_realChart`: the pullback of a datum on `ℂ` along a
@@ -211,6 +213,26 @@ theorem perturbationPullback_comp_add_right (φ : ℝ × ℝ → ℝ × ℝ) (Ks
       perturbationPullback φ Ks Kt v (w + c) := by
   funext x
   simp only [perturbationPullback_apply, fderiv_comp_add_right]
+
+/-- **Hamiltonians read off a perturbation are as regular.** Let `K_s` and `K_t` be `Cⁿ` jointly on
+`U × X`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line `s = s₀` into `U`.
+If on that line a component of the pullback `φ^*K` is `G(t)`, then `G` is `Cⁿ` jointly in `(t, x)`.
+For the chart of a cylindrical end on which `φ^*K = H(t) dt`, the `dt` component is `H`. -/
+theorem contDiff_uncurry_of_perturbationPullback_eq [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {φ : ℝ × ℝ → ℝ × ℝ} {Ks Kt : ℝ × ℝ → X → ℝ} {G : ℝ → X → ℝ} {U : Set (ℝ × ℝ)} {s₀ : ℝ}
+    {v : ℝ × ℝ} {n : WithTop ℕ∞} (hφ : ContDiff ℝ (n + 1) φ) (hφU : ∀ t, φ (s₀, t) ∈ U)
+    (hKs : ContDiffOn ℝ n (uncurry Ks) (U ×ˢ univ)) (hKt : ContDiffOn ℝ n (uncurry Kt) (U ×ˢ univ))
+    (h : ∀ t, perturbationPullback φ Ks Kt v (s₀, t) = G t) : ContDiff ℝ n (uncurry G) := by
+  have hχ : ContDiff ℝ n fun q : ℝ × X ↦ ((s₀, q.1) : ℝ × ℝ) := contDiff_const.prodMk contDiff_fst
+  have hφ' := ((hφ.of_le le_self_add).comp hχ).prodMk contDiff_snd
+  have hdφ : ContDiff ℝ n fun q : ℝ × X ↦ fderiv ℝ φ (s₀, q.1) v :=
+    ((hφ.fderiv_right le_rfl).clm_apply contDiff_const).comp hχ
+  have hmem (q : ℝ × X) : (φ (s₀, q.1), q.2) ∈ U ×ˢ (univ : Set X) := ⟨hφU q.1, mem_univ _⟩
+  convert (hdφ.fst.mul (hKs.comp_contDiff hφ' hmem)).add
+    (hdφ.snd.mul (hKt.comp_contDiff hφ' hmem)) using 1
+  funext ⟨t, x⟩
+  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
+  rfl
 
 /-- The domain derivative of a component of the pullback `φ^*K`, by the product and chain rules:
 the second derivative of `φ` falls on the coefficient and the first derivative of `φ` on `K`. -/
