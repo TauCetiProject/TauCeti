@@ -95,6 +95,13 @@ theorem adapted_forestHeight : Adapted forestWalkFiltration (fun n x ↦ forestH
 theorem measurable_forestHeight : Measurable forestHeight :=
   measurable_pi_iff.mpr fun n ↦ adapted_forestHeight.measurable (i := n)
 
+/-- The restarted height at time `t` after a cut at `i` is known from the walk history at
+time `i + t`. -/
+theorem measurable_restartedForestHeight (i t : ℕ) :
+    Measurable[forestWalkFiltration (i + t)] fun x ↦ restartedForestHeight x i t := by
+  rw [forestWalkFiltration_apply, drawFiltration_apply]
+  exact (dependsOn_restartedForestHeight i t).measurable_cylinderEvents (finite_Iio _)
+
 end TauCeti
 
 namespace MeasureTheory.IsStoppingTime
@@ -137,7 +144,7 @@ theorem indep_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration �
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     Indep (MeasurableSpace.comap (fun x ↦ restartedForestHeight x (τ x).untopA) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_restartedForestHeight hA
 
 end MeasureTheory.IsStoppingTime

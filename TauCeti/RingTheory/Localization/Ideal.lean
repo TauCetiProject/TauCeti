@@ -162,11 +162,11 @@ theorem exists_mem_mul_mem_of_map_le_algebra (M : Submonoid R)
 end Algebra
 
 /-- An inclusion of ideals after localization at a submonoid holds after inverting a single
-element of the submonoid, provided the smaller ideal is finitely generated. -/
+element of the submonoid in any semiring, provided the smaller ideal is finitely generated. -/
 theorem exists_mem_map_le_of_map_le {A : Type*} [CommSemiring A] {M : Submonoid A}
     {I J : Ideal A} (hI : I.FG) (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization M S]
     (h : I.map (algebraMap A S) ≤ J.map (algebraMap A S)) :
-    ∃ r ∈ M, ∀ {B : Type*} [CommSemiring B] (f : A →+* B), IsUnit (f r) → I.map f ≤ J.map f := by
+    ∃ r ∈ M, ∀ {B : Type*} [Semiring B] (f : A →+* B), IsUnit (f r) → I.map f ≤ J.map f := by
   let _ : IsLocalization (Algebra.algebraMapSubmonoid A M) S := by
     rwa [Algebra.algebraMapSubmonoid_self]
   obtain ⟨r, hr, hkill⟩ := exists_mem_mul_mem_of_map_le_algebra (R := A) M hI h
@@ -175,17 +175,17 @@ theorem exists_mem_map_le_of_map_le {A : Type*} [CommSemiring A] {M : Submonoid 
   exact (unit_mul_mem_iff_mem _ hu).mp (map_mul f r x ▸ mem_map_of_mem f hx')
 
 /-- An equality of two finitely generated ideals after localization at a submonoid holds
-after inverting a single element of that submonoid. -/
+after inverting a single element of that submonoid in any semiring. -/
 theorem exists_mem_map_eq_of_map_eq {A : Type*} [CommSemiring A] {M : Submonoid A}
     {I J : Ideal A} (hI : I.FG) (hJ : J.FG) (S : Type*)
     [CommSemiring S] [Algebra A S] [IsLocalization M S]
     (h : I.map (algebraMap A S) = J.map (algebraMap A S)) :
-    ∃ r ∈ M, ∀ {B : Type*} [CommSemiring B] (f : A →+* B), IsUnit (f r) → I.map f = J.map f := by
+    ∃ r ∈ M, ∀ {B : Type*} [Semiring B] (f : A →+* B), IsUnit (f r) → I.map f = J.map f := by
   obtain ⟨r, hr, hIJ⟩ := exists_mem_map_le_of_map_le (M := M) hI S h.le
   obtain ⟨s, hs, hJI⟩ := exists_mem_map_le_of_map_le (M := M) hJ S h.ge
-  refine ⟨r * s, M.mul_mem hr hs, fun f hu ↦ le_antisymm (hIJ f ?_) (hJI f ?_)⟩
-  · exact isUnit_of_dvd_unit (map_dvd f (dvd_mul_right r s)) hu
-  · exact isUnit_of_dvd_unit (map_dvd f (dvd_mul_left s r)) hu
+  refine ⟨r * s, M.mul_mem hr hs, fun f hu ↦ ?_⟩
+  rw [map_mul, ((Commute.all r s).map f).isUnit_mul_iff] at hu
+  exact le_antisymm (hIJ f hu.1) (hJI f hu.2)
 
 /-- **Spreading out generators.** Let `P` be a prime of `A` and `S` the localization of `A` at
 `P`. If a finitely generated ideal `q` generates in `S` an ideal contained in the principal ideal

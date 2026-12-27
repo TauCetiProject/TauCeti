@@ -7,34 +7,33 @@ module
 
 public import TauCeti.Analysis.Complex.ContinuousLog.Basic
 public import Mathlib.Topology.Path
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Primitive
-import TauCeti.Analysis.Normed.Field.Inversion
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
+import TauCeti.Analysis.Contour.Winding.Number.AbsolutelyContinuous
 
 /-!
 # Continuous logarithms of a Borsuk map off a connected set
 
 For two points `p` and `q` of the plane, the Borsuk map `z ↦ (z - p) / (z - q)` has a continuous
-logarithm off any path from `p` to `q`, and more generally off the closure of a bounded connected
-set that contains `p` in its closure and accumulates at `q`. The classical reason is that a closed
-curve avoiding such a set winds equally often around `p` and `q`. The main statements are:
+logarithm off any path from `p` to `q`, and more generally off any closed preconnected set that
+contains both points. The classical reason is that a closed curve avoiding such a set winds equally
+often around `p` and `q`. The main statements are:
 
-* `TauCeti.hasContinuousLogOn_sub_div_sub_compl_closure`: if `C` is bounded and preconnected,
-  `q ∈ closure C \ C` and `p ∈ closure C`, then the Borsuk map has a continuous logarithm on
-  `(closure C)ᶜ`;
+* `TauCeti.hasContinuousLogOn_sub_div_sub_compl`: if `K` is closed and preconnected and
+  `p, q ∈ K`, then the Borsuk map has a continuous logarithm on `Kᶜ`;
 * `Path.hasContinuousLogOn_sub_div_sub_compl_range`: the Borsuk map of the two endpoints of any
   path has a continuous logarithm off the range of that path.
 
 These are dual to `TauCeti.hasContinuousLogOn_sub_div_sub`, which produces a logarithm on a closed
 set when the two points are joined in its complement.
 
-The proof inverts about `q`. Writing `w = (z - q)⁻¹`, the Borsuk map becomes the affine function
-`w ↦ 1 + (q - p) * w`, whose only zero `(p - q)⁻¹` is the image of `p`. The image `A` of
-`closure C \ {q}` under the inversion is closed by
-`TauCeti.isClosed_setOf_ne_zero_and_add_inv_mem`. The image of `C` is preconnected, unbounded
-by `TauCeti.isBounded_image_inv_sub_iff`, and dense in `A`, so every connected
-component of `A` is unbounded. Thus the complement of `A` has no holes, and the affine function
-has a holomorphic logarithm there by
-`TauCeti.Contour.exists_differentiableOn_eqOn_exp_comp_of_filledHull_subset`.
+The logarithmic derivative of the Borsuk map is `(z - p)⁻¹ - (z - q)⁻¹`. Its integral along a
+closed curve in `Kᶜ` is `2πi` times the difference of the winding numbers of the curve about `p`
+and `q`, which vanishes because the winding number is constant on the preconnected set `K`. So the
+logarithmic derivative has a primitive on `Kᶜ`, by
+`TauCeti.Contour.isExactOn_of_forall_closed_integral_eq_zero`, and the Borsuk map has a holomorphic
+logarithm there, by `TauCeti.Contour.exists_differentiableOn_eqOn_exp_comp_of_isExactOn`.
 
 ## References
 
@@ -47,60 +46,47 @@ public section
 
 namespace TauCeti
 
-open Bornology Metric Set Topology
+open Set
 
-variable {C : Set ℂ} {p q : ℂ}
+variable {K : Set ℂ} {p q : ℂ}
 
-/-- **The Borsuk map has a continuous logarithm off a connected set joining its two points.** Let
-`C` be bounded and preconnected, with `q` in its closure but not in `C`, and with `p ≠ q` in its
-closure. Then `z ↦ (z - p) / (z - q)` has a continuous logarithm on the complement of
-`closure C`. -/
-theorem hasContinuousLogOn_sub_div_sub_compl_closure (hCc : IsPreconnected C)
-    (hCb : IsBounded C) (hqC : q ∈ closure C) (hqC' : q ∉ C) (hpC : p ∈ closure C)
-    (hpq : p ≠ q) : HasContinuousLogOn (fun z => (z - p) / (z - q)) (closure C)ᶜ := by
-  set A : Set ℂ := {w : ℂ | w ≠ 0 ∧ q + w⁻¹ ∈ closure C}
-  have hA : IsClosed A := isClosed_setOf_ne_zero_and_add_inv_mem isClosed_closure hCb.closure q
-  -- the inversion of `C` is a preconnected unbounded subset of `A`, dense in `A`
-  set D : Set ℂ := (fun z => (z - q)⁻¹) '' C
-  have hqz : ∀ z ∈ C, z - q ≠ 0 := fun z hz h0 => hqC' (sub_eq_zero.mp h0 ▸ hz)
-  have hDA : D ⊆ A := by
-    rintro _ ⟨z, hz, rfl⟩
-    exact ⟨inv_ne_zero (hqz z hz), by simpa using subset_closure hz⟩
-  have hDc : IsPreconnected D :=
-    hCc.image _ ((continuousOn_id.sub continuousOn_const).inv₀ hqz)
-  have hDb : ¬ IsBounded D := fun h => (isBounded_image_inv_sub_iff hqC').mp h hqC
-  have hfill : filledHull Aᶜ ⊆ Aᶜ := by
-    intro w hw hwA
-    have hwD : w ∈ closure D := by
-      have hw' : (fun z => (z - q)⁻¹) (q + w⁻¹) = w := by simp
-      rw [← hw']
-      refine mem_closure_image ?_ hwA.2
-      exact ((continuous_id.sub continuous_const).continuousAt).inv₀ (by simpa using hwA.1)
-    have hsub : insert w D ⊆ connectedComponentIn A w :=
-      (hDc.subset_closure (subset_insert w D) (insert_subset hwD subset_closure)
-        ).subset_connectedComponentIn (mem_insert w D) (insert_subset hwA hDA)
-    rw [mem_filledHull_iff, compl_compl] at hw
-    exact hDb (hw.subset ((subset_insert w D).trans hsub))
-  -- after inversion the Borsuk map is affine, with its only zero in `A`
-  have hzero : 0 ∉ (fun w => 1 + (q - p) * w) '' Aᶜ := by
-    rintro ⟨w, hwA, hw0⟩
-    have hw : w = (p - q)⁻¹ := eq_inv_of_mul_eq_one_left (by linear_combination -hw0)
-    exact hwA ⟨by simpa [hw] using sub_ne_zero.mpr hpq, by simpa [hw] using hpC⟩
-  obtain ⟨L, hLd, hL⟩ := Contour.exists_differentiableOn_eqOn_exp_comp_of_filledHull_subset
-    (g := fun w => 1 + (q - p) * w) hA.isOpen_compl hfill ((differentiable_const _).add
-      ((differentiable_const _).mul differentiable_id)).differentiableOn hzero
-  have hmaps : MapsTo (fun z => (z - q)⁻¹) (closure C)ᶜ Aᶜ := by
-    intro z hz hzA
-    exact hz (by simpa using hzA.2)
-  have hzq : ∀ z ∈ (closure C)ᶜ, z - q ≠ 0 := fun z hz h0 => hz (sub_eq_zero.mp h0 ▸ hqC)
-  refine hasContinuousLogOn_iff.mpr ⟨fun z => L (z - q)⁻¹,
-    hLd.continuousOn.comp ((continuousOn_id.sub continuousOn_const).inv₀ hzq) hmaps,
-    fun z hz => ?_⟩
-  have h := hL (hmaps hz)
-  simp only [Function.comp_apply] at h
-  rw [h]
-  field_simp [hzq z hz]
-  ring
+/-- **The Borsuk map has a continuous logarithm off a closed connected set joining its two
+points.** Let `K` be closed and preconnected, with `p, q ∈ K`. Then `z ↦ (z - p) / (z - q)` has a
+continuous logarithm on the complement of `K`. -/
+theorem hasContinuousLogOn_sub_div_sub_compl (hK : IsClosed K) (hKc : IsPreconnected K)
+    (hp : p ∈ K) (hq : q ∈ K) : HasContinuousLogOn (fun z => (z - p) / (z - q)) Kᶜ := by
+  have hU : IsOpen Kᶜ := hK.isOpen_compl
+  have hne : ∀ w ∈ K, ∀ z ∈ Kᶜ, z - w ≠ 0 := fun w hw z hz h => hz (sub_eq_zero.mp h ▸ hw)
+  have hcont : ∀ w ∈ K, ContinuousOn (fun z : ℂ => (z - w)⁻¹) Kᶜ := fun w hw =>
+    (continuousOn_id.sub continuousOn_const).inv₀ (hne w hw)
+  -- a closed curve off `K` has the same winding number about `p` and about `q`
+  have hex : Complex.IsExactOn (fun z => (z - p)⁻¹ - (z - q)⁻¹) Kᶜ := by
+    refine Contour.isExactOn_of_forall_closed_integral_eq_zero hU ((hcont p hp).sub (hcont q hq))
+      fun γ a b hγ hγU hclosed => ?_
+    have hac := hγ.absolutelyContinuousOnInterval
+    have hsub : K ⊆ (γ '' uIcc a b)ᶜ := subset_compl_comm.mp (image_subset_iff.mpr hγU)
+    have hw := hac.windingNumber_eq_of_mem_connectedComponentIn hclosed
+      (hKc.subset_connectedComponentIn hp hsub hq)
+    rw [hac.windingNumber_eq_integral (hsub hq), hac.windingNumber_eq_integral (hsub hp),
+      mul_right_inj' (inv_ne_zero Complex.two_pi_I_ne_zero)] at hw
+    simp_rw [smul_eq_mul, mul_sub, mul_comm (deriv γ _)]
+    rw [intervalIntegral.integral_sub (hac.intervalIntegrable_inv_sub_mul_deriv (hsub hp))
+      (hac.intervalIntegrable_inv_sub_mul_deriv (hsub hq)), hw, sub_self]
+  have hlog : EqOn (fun z => (z - p)⁻¹ - (z - q)⁻¹)
+      (logDeriv fun z => (z - p) / (z - q)) Kᶜ := by
+    intro z hz
+    rw [logDeriv_fun_div (f := fun z => z - p) (g := fun z => z - q) z (hne p hp z hz)
+      (hne q hq z hz) (by fun_prop) (by fun_prop)]
+    simp [logDeriv_apply]
+  obtain ⟨F, hF⟩ := hex
+  obtain ⟨L, hLd, hL⟩ := Contour.exists_differentiableOn_eqOn_exp_comp_of_isExactOn
+    (g := fun z => (z - p) / (z - q)) hU
+    ((differentiableOn_id.sub_const p).div (differentiableOn_id.sub_const q) (hne q hq))
+    (by
+      rintro ⟨z, hz, h0⟩
+      exact div_ne_zero (hne p hp z hz) (hne q hq z hz) h0)
+    ⟨F, fun z hz => hlog hz ▸ hF z hz⟩
+  exact hasContinuousLogOn_iff.mpr ⟨L, hLd.continuousOn, fun z hz => hL hz⟩
 
 end TauCeti
 
@@ -114,43 +100,8 @@ variable {p q : ℂ}
 any path `γ` from `p` to `q`, the map `z ↦ (z - p) / (z - q)` has a continuous logarithm on the
 complement of `range γ`. The path need not be injective. -/
 theorem hasContinuousLogOn_sub_div_sub_compl_range (γ : Path p q) :
-    HasContinuousLogOn (fun z => (z - p) / (z - q)) (range γ)ᶜ := by
-  rcases eq_or_ne p q with rfl | hpq
-  · refine hasContinuousLogOn_iff.mpr ⟨fun _ => 0, continuousOn_const, fun z hz => ?_⟩
-    have hz : z - p ≠ 0 := sub_ne_zero.mpr fun h => hz ⟨0, by rw [γ.source, h]⟩
-    simp [div_self hz]
-  -- the first time `τ` at which the extended path reaches `q`
-  set T : Set ℝ := Icc 0 1 ∩ γ.extend ⁻¹' {q}
-  have hT : IsClosed T := isClosed_Icc.inter (isClosed_singleton.preimage γ.continuous_extend)
-  have hTne : T.Nonempty := ⟨1, ⟨le_refl _ |>.trans' zero_le_one, le_rfl⟩, by simp⟩
-  set τ := sInf T
-  have hτ : τ ∈ T := hT.csInf_mem hTne ⟨0, fun t ht => ht.1.1⟩
-  have hτ0 : 0 < τ := by
-    refine lt_of_le_of_ne hτ.1.1 fun h0 => hpq ?_
-    have := hτ.2
-    rw [← h0, mem_preimage, Path.extend_zero, mem_singleton_iff] at this
-    exact this
-  set C : Set ℂ := γ.extend '' Ico 0 τ
-  have hqC' : q ∉ C := by
-    rintro ⟨t, ht, htq⟩
-    exact not_le.mpr ht.2 (csInf_le ⟨0, fun s hs => hs.1.1⟩
-      ⟨⟨ht.1, ht.2.le.trans hτ.1.2⟩, htq⟩)
-  have hqC : q ∈ closure C := by
-    have := hτ.2
-    rw [mem_preimage, mem_singleton_iff] at this
-    rw [← this]
-    refine mem_closure_image γ.continuous_extend.continuousAt ?_
-    rw [closure_Ico hτ0.ne]
-    exact right_mem_Icc.mpr hτ0.le
-  have hpC : p ∈ closure C :=
-    subset_closure ⟨0, left_mem_Ico.mpr hτ0, Path.extend_zero γ⟩
-  have hCrange : closure C ⊆ range γ := by
-    refine closure_minimal ?_ (isCompact_range γ.continuous).isClosed
-    rintro _ ⟨t, -, rfl⟩
-    exact γ.extend_range ▸ mem_range_self t
-  refine (hasContinuousLogOn_sub_div_sub_compl_closure
-    (isPreconnected_Ico.image _ γ.continuous_extend.continuousOn)
-    ((isCompact_range γ.continuous).isBounded.subset (subset_closure.trans hCrange))
-    hqC hqC' hpC hpq).mono (compl_subset_compl.mpr hCrange)
+    HasContinuousLogOn (fun z => (z - p) / (z - q)) (range γ)ᶜ :=
+  hasContinuousLogOn_sub_div_sub_compl (isCompact_range γ.continuous).isClosed
+    (isPreconnected_range γ.continuous) γ.source_mem_range γ.target_mem_range
 
 end Path

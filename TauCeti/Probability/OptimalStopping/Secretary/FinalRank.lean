@@ -229,7 +229,7 @@ private theorem condExp_indicator_rankAfter_eq_finalRankProb (hR : ∀ j, Measur
       (h.indep_comap_rankFiltration hR (by omega) (by omega))
       (f := fun p : ℕ × ℕ ↦ finalRankProb (i + L + 1) m (i + l + 1)
         (p.1 + if p.2 ≤ p.1 then 1 else 0))
-      (measurable_of_countable _).stronglyMeasurable hf).trans ?_
+      (measurable_of_countable _).aestronglyMeasurable hf).trans ?_
     filter_upwards [hrank] with ω hω
     rw [integral_map (hR _).aemeasurable (measurable_of_countable _).aestronglyMeasurable,
       h.integral_comp_rank (hR _).aemeasurable (by omega)

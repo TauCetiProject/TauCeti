@@ -187,12 +187,14 @@ theorem isSMulRegular_natCast_p {M : Type*} [AddCommMonoid M] [Module ℤ_[p] M]
     [Module.IsTorsionFree ℤ_[p] M] : IsSMulRegular M (p : ℤ_[p]) :=
   .of_ne_zero (NeZero.ne _)
 
-/-- Scalar multiplication by `(p : ℤ_[p])` is injective on every `ℚ_p`-module: such a module has
-no `p`-torsion, whatever its `ℤ_p`-module structure. -/
-theorem isSMulRegular_natCast_p_of_module_padic {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
-    [Module ℚ_[p] M] : IsSMulRegular M (p : ℤ_[p]) := fun x y hxy ↦ by
-  have hp0 : (p : ℚ_[p]) ≠ 0 := NeZero.ne _
-  simp only [Nat.cast_smul_eq_nsmul ℤ_[p], ← Nat.cast_smul_eq_nsmul ℚ_[p]] at hxy
+/-- Scalar multiplication by `(p : ℤ_[p])` is injective on every module over a field `𝕜` in which
+`p ≠ 0`, for instance a `ℚ_p`-module: such a module has no `p`-torsion, whatever its `ℤ_p`-module
+structure. -/
+theorem isSMulRegular_natCast_p_of_module (𝕜 : Type*) [Field 𝕜] [NeZero (p : 𝕜)] {M : Type*}
+    [AddCommGroup M] [Module ℤ_[p] M] [Module 𝕜 M] : IsSMulRegular M (p : ℤ_[p]) := by
+  intro x y hxy
+  have hp0 : (p : 𝕜) ≠ 0 := NeZero.ne _
+  simp only [Nat.cast_smul_eq_nsmul ℤ_[p], ← Nat.cast_smul_eq_nsmul 𝕜] at hxy
   rw [← inv_smul_smul₀ hp0 x, hxy, inv_smul_smul₀ hp0 y]
 
 /-- `(p : ℤ_[p])` is a nonzerodivisor of `ℤ_p`. -/

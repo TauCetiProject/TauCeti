@@ -62,10 +62,11 @@ change its iterated derivatives of positive order (`TauCeti.iteratedFDeriv_succ_
 at any order, the distance between the iterated derivatives of two functions shifted by the same
 constant (`TauCeti.dist_iteratedFDeriv_add_const`). The iterated derivatives of a scalar multiple
 are the scalar multiples of the iterated derivatives, without differentiability assumptions
-(`TauCeti.iteratedFDeriv_fun_const_smul_apply`). The
-iterated derivatives of a constant `c` have norm at most `‖c‖`
-(`TauCeti.norm_iteratedFDeriv_const_le`), and those of positive order of the identity have norm at
-most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as have those of right translations
+(`TauCeti.iteratedFDeriv_fun_const_smul_apply`). The iterated derivatives of a function with
+finite range have norm at most its norm at the point
+(`TauCeti.norm_iteratedFDeriv_le_of_finite_range`), so those of a constant `c` have norm at most
+`‖c‖` (`TauCeti.norm_iteratedFDeriv_const_le`). Those of positive order of the identity have norm
+at most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as have those of right translations
 (`TauCeti.norm_iteratedFDeriv_addRight_le`). The iterated derivatives of positive order of
 a continuous linear map `L` are constant (`ContinuousLinearMap.iteratedFDeriv_succ_eq`), so
 adding `L` to a differentiable function adds them to its derivatives of positive order
@@ -329,12 +330,31 @@ theorem norm_iteratedFDeriv_fun_neg (f : E → F) (n : ℕ) (x : E) :
     ‖iteratedFDeriv 𝕜 n (fun y ↦ -f y) x‖ = ‖iteratedFDeriv 𝕜 n f x‖ := by
   rw [← Pi.neg_def, iteratedFDeriv_neg_apply, norm_neg]
 
+/-- A function with finite range has all its derivatives bounded by its norm at the point:
+wherever it is differentiable it is locally constant. -/
+theorem norm_iteratedFDeriv_le_of_finite_range {g : E → F} (hg : (Set.range g).Finite) (n : ℕ)
+    (x : E) : ‖iteratedFDeriv 𝕜 n g x‖ ≤ ‖g x‖ := by
+  have hderiv : fderiv 𝕜 g = 0 := by
+    funext y
+    by_cases hd : DifferentiableAt 𝕜 g y
+    · have hconst : g =ᶠ[𝓝 y] fun _ ↦ g y := by
+        have hs : (Set.range g \ {g y}).Finite := hg.subset Set.sdiff_subset
+        filter_upwards [hd.continuousAt (hs.isClosed.isOpen_compl.mem_nhds (by simp))] with z hz
+        by_contra h
+        exact hz ⟨Set.mem_range_self z, h⟩
+      rw [hconst.fderiv_eq, fderiv_const_apply, Pi.zero_apply]
+    · exact fderiv_zero_of_not_differentiableAt hd
+  cases n with
+  | zero => rw [norm_iteratedFDeriv_zero]
+  | succ n =>
+    rw [← norm_iteratedFDeriv_fderiv, hderiv, iteratedFDeriv_zero, Pi.zero_apply, norm_zero]
+    exact norm_nonneg _
+
 /-- The iterated derivatives of a constant function `c` have norm at most `‖c‖`. -/
 theorem norm_iteratedFDeriv_const_le (n : ℕ) (c : F) (x : E) :
-    ‖iteratedFDeriv 𝕜 n (fun _ : E ↦ c) x‖ ≤ ‖c‖ := by
-  rcases n with _ | n
-  · simp
-  · simp [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero n)]
+    ‖iteratedFDeriv 𝕜 n (fun _ : E ↦ c) x‖ ≤ ‖c‖ :=
+  norm_iteratedFDeriv_le_of_finite_range
+    ((Set.finite_singleton c).subset Set.range_const_subset) n x
 
 /-- The iterated derivatives of positive order of the identity have norm at most one. -/
 theorem norm_iteratedFDeriv_id_le_one {n : ℕ} (hn : 1 ≤ n) (x : E) :

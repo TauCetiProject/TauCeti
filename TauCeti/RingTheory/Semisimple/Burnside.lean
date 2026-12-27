@@ -71,13 +71,7 @@ theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (
   choose b hb using fun i => hs i (f i)
   -- The isotypic projections of `∏ j, T_j` are actions of elements `e i`, which separate the
   -- factors.
-  choose e he using fun i => exists_forall_smul_eq_ite (R := A) (M := ∀ i, T i) (T i)
-  have hδ (i j : ι) (y : T j) : e i • y = if i = j then y else 0 := by
-    rw [smul_eq_ite_of_injective (he i) (LinearMap.single A T j) (Pi.single_injective j)]
-    by_cases hij : i = j
-    · subst hij
-      rw [ite_eq_left ⟨LinearEquiv.refl A _⟩, ite_eq_left rfl]
-    · rw [ite_eq_right fun ⟨e⟩ => (hT hij).false e, ite_eq_right hij]
+  choose e hδ using exists_forall_smul_eq_ite_of_pairwise (R := A) hT
   refine ⟨∑ i, e i * b i, fun j => LinearMap.ext fun x => ?_⟩
   simpa [Finset.sum_smul, mul_smul, hδ] using LinearMap.congr_fun (hb j) x
 

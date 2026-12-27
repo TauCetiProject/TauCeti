@@ -35,10 +35,10 @@ theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_support [Finite V(G)]
     ∃ c : G.toSimpleGraph.Walk u u, c.IsCycle ∧ v ∈ c.support :=
   SimpleGraph.IsVertexConnected.exists_isCycle_mem_support hG huv
 
-/-- On a finite actual vertex set with at least three vertices, two-vertex-connectivity of a
+/-- When `Nat.card V(G)` is at least three, so that `V(G)` is finite, two-vertex-connectivity of a
 multigraph is equivalent to every pair of distinct actual vertices lying on a common cycle of its
 simplification. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_support [Finite V(G)]
+theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_support
     (hcard : 3 ≤ Nat.card V(G)) :
     G.IsVertexConnected 2 ↔ ∀ u v, u ≠ v →
       ∃ c : G.toSimpleGraph.Walk u u, c.IsCycle ∧ v ∈ c.support :=
@@ -52,9 +52,9 @@ theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_edges [Finite V(G)]
     ∃ c : G.toSimpleGraph.Walk x x, c.IsCycle ∧ e ∈ c.edges :=
   SimpleGraph.IsVertexConnected.exists_isCycle_mem_edges hG x he
 
-/-- For a connected multigraph with at least three actual vertices, two-vertex-connectivity is
+/-- For a connected multigraph with `Nat.card V(G)` at least three, two-vertex-connectivity is
 equivalent to every actual vertex and every edge of the simplification lying on a common cycle. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_edges [Finite V(G)]
+theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_edges
     (hconn : G.Connected) (hcard : 3 ≤ Nat.card V(G)) :
     G.IsVertexConnected 2 ↔
       ∀ (x : V(G)) {e : Sym2 V(G)}, e ∈ G.toSimpleGraph.edgeSet →
@@ -70,10 +70,9 @@ theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_edges_mem_edges [Fini
     ∃ c : G.toSimpleGraph.Walk x x, c.IsCycle ∧ e ∈ c.edges ∧ f ∈ c.edges :=
   SimpleGraph.IsVertexConnected.exists_isCycle_mem_edges_mem_edges hG he hf hx
 
-/-- For a connected multigraph with at least three actual vertices, two-vertex-connectivity is
+/-- For a connected multigraph with `Nat.card V(G)` at least three, two-vertex-connectivity is
 equivalent to every pair of distinct edges of the simplification lying on a common cycle. -/
 theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_edges_mem_edges
-    [Finite V(G)]
     (hconn : G.Connected) (hcard : 3 ≤ Nat.card V(G)) :
     G.IsVertexConnected 2 ↔
       ∀ ⦃e f : Sym2 V(G)⦄, e ∈ G.toSimpleGraph.edgeSet →
