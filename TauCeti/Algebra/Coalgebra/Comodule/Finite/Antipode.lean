@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # Detecting bijectivity of the antipode by left duals
 
-In an exact pairing of finite projective comodules, the coefficient space of the right
+In an exact pairing of finitely generated comodules, the coefficient space of the right
 member is the antipode image of that of the left member. This gives the inverse-antipode
 formula for the coefficients of any left dual when the antipode is bijective.
 
-Conversely, if every finite-dimensional right comodule over a Hopf algebra has a left
+Over a semisimple commutative ring, if every finitely generated right comodule has a left
 dual, the antipode is bijective. Every element is a matrix coefficient, so the formula
 immediately gives surjectivity. For injectivity we apply left duality to a subcomodule
 of the ordinary right dual, the kernel of a coefficient map. Its inclusion transposes to
@@ -44,26 +44,21 @@ attribute [local instance] Comodule.dual Comodule.tensor
 section Pairing
 
 variable {k : Type u} [CommSemiring k] {H : Type v} [Semiring H] [HopfAlgebra k H]
-variable {M N : FGComoduleCat.{u, v, u} k H} [Module.Projective k M]
+variable {M N : FGComoduleCat.{u, v, u} k H}
 
-/-- The mate of a map of antipode-twisted duals acts by transposition. -/
-@[simp]
-theorem TauCeti.FGComoduleCat.apply_leftMate_dual [Module.Projective k N]
-    (f : dual k H N ⟶ dual k H M) (φ : dual k H N) (m : M) :
-    φ (leftMate (instExactPairingDual k H N) (instExactPairingDual k H M) f m) = f φ m := by
-  have h := leftMate_comp_evaluation (instExactPairingDual k H N)
-    (instExactPairingDual k H M) f
-  rw [evaluation_dual, evaluation_dual] at h
-  have he := ConcreteCategory.congr_hom h (φ ⊗ₜ[k] m)
-  simp only [ConcreteCategory.comp_apply, whiskerLeft_tmul, whiskerRight_tmul] at he
-  exact (dualEvaluation_apply k H N φ _).symm.trans
-    (he.trans (dualEvaluation_apply k H M (f φ) m))
-
-/-- In any exact pairing with projective left member, the coefficient space of the right
-member is the antipode image of the coefficient space of the left member. -/
+/-- In any exact pairing, the coefficient space of the right member is the antipode image
+of the coefficient space of the left member. -/
 theorem CategoryTheory.ExactPairing.matrixCoefficientSubmodule_right (p : ExactPairing M N) :
     Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := N) =
       (Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := M)).map (antipode k) := by
+  have : Module.Projective k M := by
+    refine Module.Projective.of_zigzag (t := η_ M N (1 : k)) (e := (ε_ M N).hom.toLinearMap) ?_
+    intro x
+    have h := ConcreteCategory.congr_hom (evaluation_coevaluation M N) (1 ⊗ₜ[k] x)
+    simp only [ConcreteCategory.comp_apply, whiskerRight_tmul, leftUnitor_hom_apply,
+      one_smul, rightUnitor_inv_apply] at h
+    simp only [← hom_toLinearMap_apply, whiskerLeft_toLinearMap, associator_hom_toLinearMap] at h
+    exact (TensorProduct.rid k M).eq_symm_apply.mp h
   rw [matrixCoefficientSubmodule_eq_of_iso (rightDualIso p (instExactPairingDual k H M)),
     Comodule.matrixCoefficientSubmodule_def, Comodule.matrixCoefficientSubmodule_def,
     Submodule.map_span, ← Comodule.matrixCoefficientSet_dual]
@@ -75,22 +70,25 @@ theorem CategoryTheory.ExactPairing.matrixCoefficientSubmodule_left (p : ExactPa
     Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := M) =
       (Comodule.matrixCoefficientSubmodule (R := k) (C := H) (M := N)).map
         (TauCeti.HopfAlgebra.inverseAntipode hS) := by
-  rw [p.matrixCoefficientSubmodule_right, ← Submodule.map_comp]
-  have h : TauCeti.HopfAlgebra.inverseAntipode hS ∘ₗ antipode k = LinearMap.id :=
-    LinearMap.ext (TauCeti.HopfAlgebra.inverseAntipode_antipode hS)
-  rw [h, Submodule.map_id]
+  let e : H ≃ₗ[k] H := ⟨antipode k, TauCeti.HopfAlgebra.inverseAntipode hS,
+    TauCeti.HopfAlgebra.inverseAntipode_antipode hS,
+    TauCeti.HopfAlgebra.antipode_inverseAntipode hS⟩
+  exact ((Submodule.map_symm_eq_iff e).mpr p.matrixCoefficientSubmodule_right.symm).symm
 
 end Pairing
 
 namespace TauCeti.FGComoduleCat
 
-variable {k H : Type u} [Field k] [Ring H] [HopfAlgebra k H]
+variable {k H : Type u} [CommRing k] [IsSemisimpleRing k] [Semiring H] [HopfAlgebra k H]
 
 private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero
     (h : ∀ X : FGComoduleCat.{u, u, u} k H, HasLeftDual X)
     (M : FGComoduleCat.{u, u, u} k H) (φ : Module.Dual k M) (m : M)
     (hm : antipode k (Comodule.matrixCoefficient (C := H) φ m) = 0) :
     Comodule.matrixCoefficient (C := H) φ m = 0 := by
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
+  have : Module.Projective k H := Module.projective_of_isSemisimpleRing k H
+  have : Module.Projective k M := Module.projective_of_isSemisimpleRing k M
   let p := Comodule.matrixCoefficientHom (C := H) (M := Module.Dual k M) (Module.Dual.eval k M m)
   have hp (ψ : dual k H M) : p ψ = antipode k (Comodule.matrixCoefficient (C := H) ψ m) :=
     (Comodule.matrixCoefficientHom_apply _ _).trans (Comodule.matrixCoefficient_dual_eval ψ m)
@@ -99,6 +97,7 @@ private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero
   let i : K ⟶ dual k H M := ObjectProperty.homMk p.ker.subtype
   have hi (y : p.ker) : i y = y.val := p.ker.subtype_apply y
   let L := (h K).leftDual
+  have : Module.Projective k L := Module.projective_of_isSemisimpleRing k L
   let e : dual k H L ≅ K := rightDualIso (instExactPairingDual k H L) (h K).exact
   let f := e.hom ≫ i
   let g := leftMate (instExactPairingDual k H L) (instExactPairingDual k H M) f
@@ -127,11 +126,13 @@ private theorem matrixCoefficient_eq_zero_of_antipode_eq_zero
   exact (congrArg (Comodule.matrixCoefficient (C := H) ψ) hg).trans
     (Comodule.matrixCoefficient_zero ψ)
 
-/-- If every finite-dimensional right comodule has a left dual, the antipode is bijective.
-The Hopf algebra itself may be infinite-dimensional. -/
+/-- Over a semisimple commutative ring, if every finitely generated right comodule has a left
+dual, the antipode is bijective. The Hopf algebra need not be finite as a module. -/
 theorem antipode_bijective_of_hasLeftDual
     (h : ∀ X : FGComoduleCat.{u, u, u} k H, HasLeftDual X) :
     Function.Bijective (antipode k : H →ₗ[k] H) := by
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
+  have : Module.Projective k H := Module.projective_of_isSemisimpleRing k H
   constructor
   · apply (injective_iff_map_eq_zero _).2
     intro a ha

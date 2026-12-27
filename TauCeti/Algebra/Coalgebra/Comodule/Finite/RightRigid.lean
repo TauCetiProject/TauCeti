@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Right rigidity of finite projective comodules
@@ -150,6 +150,22 @@ theorem evaluation_dual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M
 theorem coevaluation_dual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
     η_ M (dual k H M) = dualCoevaluation k H M :=
   (rfl)
+
+variable {k H} in
+open ExactPairing in
+/-- The mate of a map of antipode-twisted duals acts by transposition. -/
+@[simp]
+theorem apply_leftMate_dual {M N : FGComoduleCat.{u, v, u} k H}
+    [Module.Projective k M] [Module.Projective k N]
+    (f : dual k H N ⟶ dual k H M) (φ : dual k H N) (m : M) :
+    φ (leftMate (instExactPairingDual k H N) (instExactPairingDual k H M) f m) = f φ m := by
+  have h := leftMate_comp_evaluation (instExactPairingDual k H N)
+    (instExactPairingDual k H M) f
+  rw [evaluation_dual, evaluation_dual] at h
+  have he := ConcreteCategory.congr_hom h (φ ⊗ₜ[k] m)
+  simp only [ConcreteCategory.comp_apply, whiskerLeft_tmul, whiskerRight_tmul] at he
+  exact (dualEvaluation_apply k H N φ _).symm.trans
+    (he.trans (dualEvaluation_apply k H M (f φ) m))
 
 /-- Every finite projective comodule has the antipode-twisted linear dual as a right dual. -/
 noncomputable instance instHasRightDual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
