@@ -92,7 +92,7 @@ theorem tensorAdjunction_right_triangle (af : f ⊣ f') (ag : g ⊣ g') :
     _ = (ρ_ s).hom ≫ e.hom ≫ e.inv ≫ (λ_ s).inv := by
       rw [adj.right_triangle]
       bicategory
-    _ = _ := by simp
+    _ = _ := by simp [s]
 
 /-- Tensor two adjunctions using the standard tensor word for both legs. -/
 @[expose]
