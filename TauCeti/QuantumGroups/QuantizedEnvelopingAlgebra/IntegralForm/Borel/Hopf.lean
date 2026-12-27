@@ -37,7 +37,12 @@ is a homomorphism of bialgebras, `Subalgebra.IsHopfSubalgebra.valBialgHom`.
 * `isHopfSubalgebra_adjoin_union_range_specializedToral`: a criterion for the subalgebras generated
   by the toral generators and a set `s`, on the elements of `s`.
 * `comul_specializedNegativeBorel_dividedF`, `comul_specializedPositiveBorel_dividedE` and the
-  lemmas with the suffixes `_k` and `_toralBinomial`: the comultiplication on the generators.
+  lemmas with the suffixes `_k`, `_toralBinomial` and `_simpleToralBinomial`: the comultiplication
+  on the divided powers, on `K_y`, on `[K_y; c choose m]` and on `[Kᵢ; 0 choose m]`.
+* `Subalgebra.IsHopfSubalgebra.comul_specializedK`,
+  `Subalgebra.IsHopfSubalgebra.comul_specializedToralBinomial`,
+  `Subalgebra.IsHopfSubalgebra.comul_specializedSimpleToralBinomial`: the last three for every flat
+  Hopf subalgebra of `U_R` that contains the toral generators in the formula.
 
 ## References
 
@@ -55,34 +60,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-section Flat
-
-variable (k : Type*) [Field k] [Algebra ℤ[T;T⁻¹] k]
-
-/-- Algebras over a field are flat. This and `flat_subalgebra` are stated for variables, because
-instance search does not find them for `U_k` and its subalgebras. -/
-private theorem flat_algebra {F A : Type*} [Field F] [Ring A] [Algebra F A] : Module.Flat F A :=
-  inferInstance
-
-/-- Subalgebras over a field are flat. -/
-private theorem flat_subalgebra {F A : Type*} [Field F] [Ring A] [Algebra F A]
-    (S : Subalgebra F A) : Module.Flat F S :=
-  inferInstance
-
-/-- Over a field, `U_k` is flat. -/
-instance flat_integralFormBaseChange_of_field : Module.Flat k (IntegralFormBaseChange D k) :=
-  flat_algebra
-
-/-- Over a field, `B_k` is flat. -/
-instance flat_specializedNegativeBorel : Module.Flat k (specializedNegativeBorel D k) :=
-  flat_subalgebra _
-
-/-- Over a field, `B_k⁺` is flat. -/
-instance flat_specializedPositiveBorel : Module.Flat k (specializedPositiveBorel D k) :=
-  flat_subalgebra _
-
-end Flat
 
 variable [IsIntegralFormTensorSeparated D R]
 
@@ -175,6 +152,49 @@ private theorem map_val_sum_smul_tmul (B : Subalgebra R (IntegralFormBaseChange 
   rw [← algebraMap_smul R (c a) (x a ⊗ₜ[R] y a), map_smul, algebraMap_smul,
     Algebra.TensorProduct.map_tmul, Subalgebra.coe_val]
 
+section Restricted
+
+variable {D R} [Module.Flat R (IntegralFormBaseChange D R)]
+  {B : Subalgebra R (IntegralFormBaseChange D R)} [Module.Flat R B] (hB : B.IsHopfSubalgebra)
+include hB
+
+/-- `Δ(K_y) = K_y ⊗ K_y` in every Hopf subalgebra `B` of `U_R` that contains `K_y`, if `U_R` and `B`
+are flat over `R`. -/
+theorem _root_.Subalgebra.IsHopfSubalgebra.comul_specializedK {y : Y}
+    (hy : specializedK D R y ∈ B) :
+    letI := hB.hopfAlgebra
+    Coalgebra.comul (R := R) (⟨_, hy⟩ : B) = ⟨_, hy⟩ ⊗ₜ[R] ⟨_, hy⟩ :=
+  (hB.comul_eq_iff _ _).mpr (by simp)
+
+/-- `Δ([K_y; c choose m]) = ∑ₐ v^(c(m - a)) [K_y; c choose a] K_y^(m - a) ⊗
+K_y^(-a) [K_y; 0 choose m - a]` in every Hopf subalgebra `B` of `U_R` that contains the `K_z` and
+the `[K_y; c choose n]`, if `U_R` and `B` are flat over `R`. -/
+theorem _root_.Subalgebra.IsHopfSubalgebra.comul_specializedToralBinomial {y : Y}
+    (hK : ∀ z, specializedK D R z ∈ B) (hb : ∀ c n, specializedToralBinomial D R y c n ∈ B)
+    (c : ℤ) (m : ℕ) :
+    letI := hB.hopfAlgebra
+    Coalgebra.comul (R := R) (⟨_, hb c m⟩ : B) =
+      ∑ a ∈ range (m + 1), (T (c * (m - a : ℕ)) : ℤ[T;T⁻¹]) •
+        ((⟨_, hb c a⟩ * ⟨_, hK ((m - a) • y)⟩) ⊗ₜ[R] (⟨_, hK (-(a • y))⟩ * ⟨_, hb 0 (m - a)⟩)) :=
+  (hB.comul_eq_iff _ _).mpr <|
+    (map_val_sum_smul_tmul _ _ _ _ _).trans
+      (QuantizedEnvelopingAlgebra.comul_specializedToralBinomial D R y c m).symm
+
+/-- `Δ([Kᵢ; 0 choose m]) = ∑ₐ [Kᵢ; 0 choose a] Kᵢ^(m - a) ⊗ Kᵢ^(-a) [Kᵢ; 0 choose m - a]` in every
+Hopf subalgebra `B` of `U_R` that contains the `K_z` and the `[Kᵢ; 0 choose n]`, if `U_R` and `B`
+are flat over `R`. -/
+theorem _root_.Subalgebra.IsHopfSubalgebra.comul_specializedSimpleToralBinomial {i : ι}
+    (hK : ∀ z, specializedK D R z ∈ B) (hb : ∀ n, specializedSimpleToralBinomial D R i n ∈ B)
+    (m : ℕ) :
+    letI := hB.hopfAlgebra
+    Coalgebra.comul (R := R) (⟨_, hb m⟩ : B) =
+      ∑ a ∈ range (m + 1), (⟨_, hb a⟩ * ⟨_, hK ((m - a) • D.simpleTorus i)⟩) ⊗ₜ[R]
+        (⟨_, hK (-(a • D.simpleTorus i))⟩ * ⟨_, hb (m - a)⟩) :=
+  (hB.comul_eq_iff _ _).mpr <| by
+    simp [QuantizedEnvelopingAlgebra.comul_specializedSimpleToralBinomial]
+
+end Restricted
+
 section Negative
 
 variable [Module.Flat R (IntegralFormBaseChange D R)] [Module.Flat R (specializedNegativeBorel D R)]
@@ -198,12 +218,13 @@ theorem comul_specializedNegativeBorel_dividedF (i : ι) (n : ℕ) :
     (map_val_sum_smul_tmul _ _ _ _ _).trans (comul_specializedDividedF D R i n).symm
 
 /-- `Δ(K_y) = K_y ⊗ K_y` in `B_R`. -/
+@[simp high]
 theorem comul_specializedNegativeBorel_k (y : Y) :
     Coalgebra.comul (R := R) (⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ :
         specializedNegativeBorel D R) =
       ⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ ⊗ₜ[R]
         ⟨_, specializedK_mem_specializedNegativeBorel D R y⟩ :=
-  ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr (by simp)
+  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedK _
 
 /-- `Δ([K_y; c choose m]) = ∑ₐ v^(c(m - a)) [K_y; c choose a] K_y^(m - a) ⊗
 K_y^(-a) [K_y; 0 choose m - a]` in `B_R`. -/
@@ -215,8 +236,24 @@ theorem comul_specializedNegativeBorel_toralBinomial (y : Y) (c : ℤ) (m : ℕ)
             ⟨_, specializedK_mem_specializedNegativeBorel D R ((m - a) • y)⟩) ⊗ₜ[R]
           (⟨_, specializedK_mem_specializedNegativeBorel D R (-(a • y))⟩ *
             ⟨_, specializedToralBinomial_mem_specializedNegativeBorel D R y 0 (m - a)⟩)) :=
-  ((isHopfSubalgebra_specializedNegativeBorel D R).comul_eq_iff _ _).mpr <|
-    (map_val_sum_smul_tmul _ _ _ _ _).trans (comul_specializedToralBinomial D R y c m).symm
+  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedToralBinomial
+    (specializedK_mem_specializedNegativeBorel D R)
+    (specializedToralBinomial_mem_specializedNegativeBorel D R y) c m
+
+/-- `Δ([Kᵢ; 0 choose m]) = ∑ₐ [Kᵢ; 0 choose a] Kᵢ^(m - a) ⊗ Kᵢ^(-a) [Kᵢ; 0 choose m - a]` in
+`B_R`. -/
+theorem comul_specializedNegativeBorel_simpleToralBinomial (i : ι) (m : ℕ) :
+    Coalgebra.comul (R := R)
+        (⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i m⟩ :
+          specializedNegativeBorel D R) =
+      ∑ a ∈ range (m + 1),
+        (⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i a⟩ *
+          ⟨_, specializedK_mem_specializedNegativeBorel D R ((m - a) • D.simpleTorus i)⟩) ⊗ₜ[R]
+        (⟨_, specializedK_mem_specializedNegativeBorel D R (-(a • D.simpleTorus i))⟩ *
+          ⟨_, specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i (m - a)⟩) :=
+  (isHopfSubalgebra_specializedNegativeBorel D R).comul_specializedSimpleToralBinomial
+    (specializedK_mem_specializedNegativeBorel D R)
+    (specializedSimpleToralBinomial_mem_specializedNegativeBorel D R i) m
 
 end Negative
 
@@ -243,12 +280,13 @@ theorem comul_specializedPositiveBorel_dividedE (i : ι) (n : ℕ) :
     (map_val_sum_smul_tmul _ _ _ _ _).trans (comul_specializedDividedE D R i n).symm
 
 /-- `Δ(K_y) = K_y ⊗ K_y` in `B_R⁺`. -/
+@[simp high]
 theorem comul_specializedPositiveBorel_k (y : Y) :
     Coalgebra.comul (R := R) (⟨_, specializedK_mem_specializedPositiveBorel D R y⟩ :
         specializedPositiveBorel D R) =
       ⟨_, specializedK_mem_specializedPositiveBorel D R y⟩ ⊗ₜ[R]
         ⟨_, specializedK_mem_specializedPositiveBorel D R y⟩ :=
-  ((isHopfSubalgebra_specializedPositiveBorel D R).comul_eq_iff _ _).mpr (by simp)
+  (isHopfSubalgebra_specializedPositiveBorel D R).comul_specializedK _
 
 /-- `Δ([K_y; c choose m]) = ∑ₐ v^(c(m - a)) [K_y; c choose a] K_y^(m - a) ⊗
 K_y^(-a) [K_y; 0 choose m - a]` in `B_R⁺`. -/
@@ -260,8 +298,24 @@ theorem comul_specializedPositiveBorel_toralBinomial (y : Y) (c : ℤ) (m : ℕ)
             ⟨_, specializedK_mem_specializedPositiveBorel D R ((m - a) • y)⟩) ⊗ₜ[R]
           (⟨_, specializedK_mem_specializedPositiveBorel D R (-(a • y))⟩ *
             ⟨_, specializedToralBinomial_mem_specializedPositiveBorel D R y 0 (m - a)⟩)) :=
-  ((isHopfSubalgebra_specializedPositiveBorel D R).comul_eq_iff _ _).mpr <|
-    (map_val_sum_smul_tmul _ _ _ _ _).trans (comul_specializedToralBinomial D R y c m).symm
+  (isHopfSubalgebra_specializedPositiveBorel D R).comul_specializedToralBinomial
+    (specializedK_mem_specializedPositiveBorel D R)
+    (specializedToralBinomial_mem_specializedPositiveBorel D R y) c m
+
+/-- `Δ([Kᵢ; 0 choose m]) = ∑ₐ [Kᵢ; 0 choose a] Kᵢ^(m - a) ⊗ Kᵢ^(-a) [Kᵢ; 0 choose m - a]` in
+`B_R⁺`. -/
+theorem comul_specializedPositiveBorel_simpleToralBinomial (i : ι) (m : ℕ) :
+    Coalgebra.comul (R := R)
+        (⟨_, specializedSimpleToralBinomial_mem_specializedPositiveBorel D R i m⟩ :
+          specializedPositiveBorel D R) =
+      ∑ a ∈ range (m + 1),
+        (⟨_, specializedSimpleToralBinomial_mem_specializedPositiveBorel D R i a⟩ *
+          ⟨_, specializedK_mem_specializedPositiveBorel D R ((m - a) • D.simpleTorus i)⟩) ⊗ₜ[R]
+        (⟨_, specializedK_mem_specializedPositiveBorel D R (-(a • D.simpleTorus i))⟩ *
+          ⟨_, specializedSimpleToralBinomial_mem_specializedPositiveBorel D R i (m - a)⟩) :=
+  (isHopfSubalgebra_specializedPositiveBorel D R).comul_specializedSimpleToralBinomial
+    (specializedK_mem_specializedPositiveBorel D R)
+    (specializedSimpleToralBinomial_mem_specializedPositiveBorel D R i) m
 
 end Positive
 

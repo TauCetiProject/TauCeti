@@ -26,9 +26,13 @@ involution of `U_k` exchanges them.
 
 * `specializedNegativeBorel_le_iff`, `specializedPositiveBorel_le_iff`: containment of `B_k` and
   `B_k⁺` in a subalgebra, on generators.
+* `mem_specializedNegativeBorel_iff`, `mem_specializedPositiveBorel_iff`: the elements of `B_k` and
+  `B_k⁺` are the linear combinations of products of generators.
 * `map_specializedChevalleyInvolution_specializedNegativeBorel`,
   `map_specializedChevalleyInvolution_specializedPositiveBorel`: the Chevalley involution exchanges
   `B_k` and `B_k⁺`.
+* `flat_specializedNegativeBorel`, `flat_specializedPositiveBorel`: over a field `k`, `B_k` and
+  `B_k⁺` are flat.
 -/
 
 public section
@@ -60,6 +64,15 @@ theorem specializedNegativeBorel_le_iff {S : Subalgebra k (IntegralFormBaseChang
   rw [specializedNegativeBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
     Set.range_subset_iff, Set.range_subset_iff, Prod.forall]
   rfl
+
+variable {D k} in
+/-- An element of `U_k` is in `B_k` if and only if it is a linear combination of products of
+divided powers `Fᵢ^(n)` and toral generators. -/
+theorem mem_specializedNegativeBorel_iff {x : IntegralFormBaseChange D k} :
+    x ∈ specializedNegativeBorel D k ↔ x ∈ Submodule.span k (Submonoid.closure
+      (Set.range (fun p : ι × ℕ => specializedDividedF D k p.1 p.2) ∪
+        Set.range (specializedToral D k)) : Set (IntegralFormBaseChange D k)) := by
+  rw [specializedNegativeBorel_def, ← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span]
 
 @[simp]
 theorem specializedDividedF_mem_specializedNegativeBorel (i : ι) (n : ℕ) :
@@ -111,6 +124,15 @@ theorem specializedPositiveBorel_le_iff {S : Subalgebra k (IntegralFormBaseChang
     Set.range_subset_iff, Set.range_subset_iff, Prod.forall]
   rfl
 
+variable {D k} in
+/-- An element of `U_k` is in `B_k⁺` if and only if it is a linear combination of products of
+divided powers `Eᵢ^(n)` and toral generators. -/
+theorem mem_specializedPositiveBorel_iff {x : IntegralFormBaseChange D k} :
+    x ∈ specializedPositiveBorel D k ↔ x ∈ Submodule.span k (Submonoid.closure
+      (Set.range (fun p : ι × ℕ => specializedDividedE D k p.1 p.2) ∪
+        Set.range (specializedToral D k)) : Set (IntegralFormBaseChange D k)) := by
+  rw [specializedPositiveBorel_def, ← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span]
+
 @[simp]
 theorem specializedDividedE_mem_specializedPositiveBorel (i : ι) (n : ℕ) :
     specializedDividedE D k i n ∈ specializedPositiveBorel D k :=
@@ -153,6 +175,7 @@ private theorem specializedPositiveBorel_le_comap : specializedPositiveBorel D k
     specializedToral_mem_of_toralBinomial_mem fun y c n => by simp [Subalgebra.mem_comap]⟩
 
 /-- **The Chevalley involution maps `B_k` onto `B_k⁺`.** -/
+@[simp]
 theorem map_specializedChevalleyInvolution_specializedNegativeBorel :
     (specializedNegativeBorel D k).map (specializedChevalleyInvolution D k).toAlgHom =
       specializedPositiveBorel D k :=
@@ -161,11 +184,30 @@ theorem map_specializedChevalleyInvolution_specializedNegativeBorel :
       specializedChevalleyInvolution_specializedChevalleyInvolution x⟩
 
 /-- **The Chevalley involution maps `B_k⁺` onto `B_k`.** -/
+@[simp]
 theorem map_specializedChevalleyInvolution_specializedPositiveBorel :
     (specializedPositiveBorel D k).map (specializedChevalleyInvolution D k).toAlgHom =
       specializedNegativeBorel D k :=
   le_antisymm (Subalgebra.map_le.2 (specializedPositiveBorel_le_comap D k)) fun x hx =>
     ⟨_, specializedNegativeBorel_le_comap D k hx,
       specializedChevalleyInvolution_specializedChevalleyInvolution x⟩
+
+/-! ### Flatness over a field -/
+
+section Flat
+
+variable (k : Type*) [Field k] [Algebra ℤ[T;T⁻¹] k]
+
+/-- Over a field, `B_k` is flat. -/
+instance flat_specializedNegativeBorel : Module.Flat k (specializedNegativeBorel D k) :=
+  have := Module.Free.of_divisionRing k (specializedNegativeBorel D k)
+  .of_free
+
+/-- Over a field, `B_k⁺` is flat. -/
+instance flat_specializedPositiveBorel : Module.Flat k (specializedPositiveBorel D k) :=
+  have := Module.Free.of_divisionRing k (specializedPositiveBorel D k)
+  .of_free
+
+end Flat
 
 end TauCeti.QuantizedEnvelopingAlgebra
