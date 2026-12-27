@@ -22,7 +22,8 @@ the future path `(X (n + k))ₖ = (shift α)^[n] X` is a chain with law `ℙ_{X 
 
 This file proves it in the following forms.
 
-* As a joint law (`MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd`):
+* As a joint law, for an s-finite initial measure
+  (`MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd`):
   the pair formed by the prefix `(X 0, …, X n)` and the future path has law
   `prefixLaw ⊗ₘ (u ↦ ℙ_{u n})`. This is the strongest form, and the one transported to processes
   on arbitrary probability spaces (`ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw`).
@@ -206,11 +207,8 @@ theorem markovChainLaw_dirac_preimage_shift_iterate (n : ℕ) {E : Set (ℕ → 
     markovChainLaw_dirac_map_shift_iterate, Measure.bind_apply hE (Kernel.aemeasurable _)]
   simp only [Kernel.markovChainKernel_apply]
 
-/-- **The Markov property at time `n`, for an observation of the history.** Let `W` be a function of
-the history `(X 0, …, X n)` that determines the state at time `n`, as `X n = e W`. Under
-`markovChainLaw ν κ`, the pair of `W` and the future path `(X (n + k))ₖ` has the law of `W`
-composed with the kernel `w ↦ ℙ_{e w}`. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prodMk_shift_iterate_eq_compProd
+/-- The Markov property for an observation of the history, for a finite initial measure. -/
+private theorem markovChainLaw_map_prodMk_shift_iterate_of_isFiniteMeasure
     [IsFiniteMeasure ν] (n : ℕ) {T : Type*} [MeasurableSpace T] {W : (ℕ → α) → T}
     (hW : Measurable[Filtration.piLE n] W) {e : T → α} (he : Measurable e)
     (heW : ∀ x, e (W x) = x n) :
@@ -233,11 +231,29 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prodMk_shift_iterate_eq_
     lintegral_map (Kernel.measurable_coe _ hB) (measurable_pi_apply n)]
   simp [Kernel.comap_apply, heW]
 
+/-- **The Markov property at time `n`, for an observation of the history.** Let `W` be a function of
+the history `(X 0, …, X n)` that determines the state at time `n`, as `X n = e W`. Under
+`markovChainLaw ν κ`, the pair of `W` and the future path `(X (n + k))ₖ` has the law of `W`
+composed with the kernel `w ↦ ℙ_{e w}`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prodMk_shift_iterate_eq_compProd
+    [SFinite ν] (n : ℕ) {T : Type*} [MeasurableSpace T] {W : (ℕ → α) → T}
+    (hW : Measurable[Filtration.piLE n] W) {e : T → α} (he : Measurable e)
+    (heW : ∀ x, e (W x) = x n) :
+    (markovChainLaw ν κ).map (fun x => (W x, (shift α)^[n] x)) =
+      ((markovChainLaw ν κ).map W) ⊗ₘ κ.markovChainKernel.comap e he := by
+  have hW' : Measurable W := hW.mono (Filtration.piLE.le n) le_rfl
+  -- Split `ν` into finite pieces, on each of which the finite-measure form applies.
+  rw [← sum_sfiniteSeq ν, Measure.markovChainLaw_sum,
+    Measure.map_sum (hW'.prodMk (measurable_shift_iterate n)).aemeasurable,
+    Measure.map_sum hW'.aemeasurable, Measure.compProd_sum_left]
+  exact congrArg Measure.sum (funext fun i =>
+    markovChainLaw_map_prodMk_shift_iterate_of_isFiniteMeasure _ κ n hW he heW)
+
 /-- **The Markov property at time `n`, as a joint law.** Under `markovChainLaw ν κ`, the prefix
 `(X 0, …, X n)` and the future path `(X (n + k))ₖ` have joint law the prefix law composed with the
 kernel `u ↦ ℙ_{u n}` sending a prefix to the law of the chain started at its last state. -/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd
-    [IsFiniteMeasure ν] (n : ℕ) :
+    [SFinite ν] (n : ℕ) :
     (markovChainLaw ν κ).map (fun x => ((fun i : Fin (n + 1) => x i.val), (shift α)^[n] x)) =
       ((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) => x i.val) ⊗ₘ
         κ.markovChainKernel.comap (fun w : Fin (n + 1) → α => w (Fin.last n))
@@ -246,9 +262,10 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_
     (by rw [Filtration.piLE_eq_comap_prefix]; exact comap_measurable _) _ fun x => by
       simp only [Fin.val_last]
 
-/-- The `k`-step Markov property for a finite initial measure, read off the joint law of the
-prefix and the future path. -/
-private theorem markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure [IsFiniteMeasure ν]
+/-- **The `k`-step Markov property of the chain.** The joint law of the prefix `(X 0, …, X n)` and
+of the state `X (n + k)` is the prefix law extended by the `k`-step kernel `κ ^ k` out of the last
+coordinate of the prefix. For `k = 0` the state is the last coordinate itself. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd [SFinite ν]
     (n k : ℕ) :
     (markovChainLaw ν κ).map (fun x => ((fun i : Fin (n + 1) => x i.val), x (n + k))) =
       ((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) => x i.val) ⊗ₘ
@@ -264,23 +281,6 @@ private theorem markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure [IsFiniteM
     Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd,
     ← Measure.compProd_map (measurable_pi_apply k),
     ← Kernel.comap_map_comm _ _ (measurable_pi_apply k), Kernel.markovChainKernel_map_eval]
-
-/-- **The `k`-step Markov property of the chain.** The joint law of the prefix `(X 0, …, X n)` and
-of the state `X (n + k)` is the prefix law extended by the `k`-step kernel `κ ^ k` out of the last
-coordinate of the prefix. For `k = 0` the state is the last coordinate itself. -/
-theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_eval_add_eq_compProd [SFinite ν]
-    (n k : ℕ) :
-    (markovChainLaw ν κ).map (fun x => ((fun i : Fin (n + 1) => x i.val), x (n + k))) =
-      ((markovChainLaw ν κ).map fun x (i : Fin (n + 1)) => x i.val) ⊗ₘ
-        (κ ^ k).comap (fun w : Fin (n + 1) → α => w (Fin.last n)) (measurable_pi_apply _) := by
-  have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + 1) => x i.val := by fun_prop
-  have hg : Measurable fun x : ℕ → α => ((fun i : Fin (n + 1) => x i.val), x (n + k)) :=
-    hpre.prodMk (measurable_pi_apply _)
-  -- Split `ν` into finite pieces, on each of which the finite-measure form applies.
-  rw [← sum_sfiniteSeq ν, Measure.markovChainLaw_sum, Measure.map_sum hg.aemeasurable,
-    Measure.map_sum hpre.aemeasurable, Measure.compProd_sum_left]
-  exact congrArg Measure.sum
-    (funext fun i => markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure _ κ n k)
 
 /-- **The `k`-step Markov property, for events.** For any initial measure, an event `B` of the
 history `X 0, …, X n` and a measurable set `C` of states,
@@ -309,7 +309,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_inter_preimage_eval_add
       (fun x : ℕ → α => ((fun i : Fin (n + 1) => x i.val), x (n + k))) ⁻¹' (A ×ˢ C) :=
     (Set.mk_preimage_prod _ _).symm
   rw [hfib, ← Measure.map_apply (hpre.prodMk (measurable_pi_apply _)) (hA.prod hC),
-    markovChainLaw_map_prefix_eval_add_of_isFiniteMeasure]
+    Measure.markovChainLaw_map_prefix_eval_add_eq_compProd]
   simpa only [prefixLaw_def, blockLaw_def] using
     prefixLaw_compProd_apply_prod (κ ^ k) (μ := markovChainLaw (Measure.dirac x) κ)
       (X := fun i ω => ω i) (fun i => measurable_pi_apply i) n hA hC

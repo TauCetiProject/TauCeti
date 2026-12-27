@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-public import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.MeasureTheory.Integral.Bool
-import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # The path law of a two-state chain

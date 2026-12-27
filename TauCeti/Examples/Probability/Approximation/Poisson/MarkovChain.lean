@@ -49,11 +49,10 @@ private theorem measureReal_threeStates (hν : ν.real {true} = 1 / 10) (ha : (a
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
     ξ.real {x | x 0 = true} = 1 / 10 ∧ ξ.real {x | x 1 = true} = 11 / 100 ∧
       ξ.real {x | x 2 = true} = 111 / 1000 := by
-  have h (i : Fin 3) : ξ.real {x | x i = true} =
-      (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} := by
-    rw [hξ, map_measureReal_apply (by fun_prop) .of_discrete]
-    rfl
-  rw [h, h, h, Measure.markovChainLaw_twoStateChain_real_eval_true,
+  have hlaw : HasLaw (fun ω (i : Fin 3) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  have h (i : Fin 3) := hlaw.measureReal_eq (p := fun x ↦ x i = true) .of_discrete
+  rw [← h, ← h, ← h, Measure.markovChainLaw_twoStateChain_real_eval_true,
     Measure.markovChainLaw_twoStateChain_real_eval_true,
     Measure.markovChainLaw_twoStateChain_real_eval_true, hν, ha, hb]
   norm_num
@@ -65,9 +64,11 @@ private theorem measureReal_threeStates_and (hν : ν.real {true} = 1 / 10) (ha 
     ξ.real {x | x 0 = true ∧ x 1 = true} = 1 / 50 ∧
       ξ.real {x | x 1 = true ∧ x 2 = true} = 11 / 500 := by
   obtain ⟨h0, h1, -⟩ := measureReal_threeStates hν ha hb hξ
-  rw [hξ, map_measureReal_apply (by fun_prop) .of_discrete] at h0 h1 ⊢
-  rw [map_measureReal_apply (by fun_prop) .of_discrete]
-  simp only [Set.preimage_ofPred_eq, Fin.val_zero, Fin.val_one, Fin.val_two] at h0 h1 ⊢
+  have hlaw : HasLaw (fun ω (i : Fin 3) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  rw [← hlaw.measureReal_eq .of_discrete] at h0 h1 ⊢
+  rw [← hlaw.measureReal_eq .of_discrete]
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two] at h0 h1 ⊢
   have h01 := Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ ν a b 0
   have h12 := Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ ν a b 1
   rw [h0, hb] at h01

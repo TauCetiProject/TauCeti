@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-public import TauCeti.Probability.Process.MarkovChain
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.Bool
@@ -92,14 +91,9 @@ private theorem integral_abs_condExp_eval_sub_le {n m : ℕ} (i : Fin n) {s : Fi
       · rw [← tailFamily_coord_eq_comap_shift_iterate]
         exact (measurable_tailFamily_of_le (X := fun k (ω : ℕ → Bool) ↦ ω k)
           (by omega)).comap_le.trans le_sup_right
-    have hint : Integrable (fun ω : ℕ → Bool ↦ ((ω i).toNat : ℝ) -
-        (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true})
-        (markovChainLaw ν (twoStateChain a b)) :=
-      (measurable_pi_apply i.val).aemeasurable.integrable_toNat_sub _
     refine (Measure.integral_abs_condExp_markovChainLaw_le ν (twoStateChain a b) h𝓕 hle
       ((measurable_of_finite fun x : Bool ↦ (x.toNat : ℝ) - _).comp
-        (Filtration.adapted_piLE i.val)).stronglyMeasurable.aestronglyMeasurable
-      hint).trans_eq ?_
+        (Filtration.adapted_piLE i.val)).stronglyMeasurable.aestronglyMeasurable).trans_eq ?_
     refine congrArg (_ + ·) ?_
     refine (congrArg₂ (· * ·) (twoStateChain_tvBetweenStarts a b (m + 1))
       (Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain ν a b i)).trans ?_
@@ -154,21 +148,6 @@ section Law
 
 variable {n : ℕ} {ξ : Measure (Fin n → Bool)}
 
-omit [IsProbabilityMeasure ν] in
-/-- The success probabilities under the law of the first `n` states of the chain. -/
-private theorem measureReal_eq_of_eq_map
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin n) ↦ ω i) (i : Fin n) :
-    ξ.real {x | x i = true} = (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} := by
-  rw [hξ, map_measureReal_apply (by fun_prop) .of_discrete]
-  rfl
-
-/-- The law of the first `n` states of the chain is a probability measure. -/
-private theorem isProbabilityMeasure_of_eq_map
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin n) ↦ ω i) :
-    IsProbabilityMeasure ξ := by
-  rw [hξ, Measure.isProbabilityMeasure_map_iff (Measurable.aemeasurable (by fun_prop))]
-  infer_instance
-
 /-- The conditional means of the indicators, computed on path space. -/
 private theorem integral_abs_condExp_sub_eq
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin n) ↦ ω i) (i : Fin n)
@@ -180,11 +159,11 @@ private theorem integral_abs_condExp_sub_eq
         (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} |
           MeasurableSpace.comap (fun (ω : ℕ → Bool) (j : {j // j ∉ s}) ↦ ω j) inferInstance] ω|
           ∂markovChainLaw ν (twoStateChain a b) := by
-  rw [measureReal_eq_of_eq_map ν a b hξ]
   set P := markovChainLaw ν (twoStateChain a b)
-  set p := P.real {ω | ω i = true}
   have hρ : MeasurePreserving (fun (ω : ℕ → Bool) (i : Fin n) ↦ ω i) P ξ := ⟨by fun_prop, hξ.symm⟩
-  have := isProbabilityMeasure_of_eq_map ν a b hξ
+  have := hρ.hasLaw.isProbabilityMeasure_iff.1 inferInstance
+  rw [← hρ.hasLaw.measureReal_eq (p := fun x ↦ x i = true) .of_discrete]
+  set p := P.real {ω | ω i = true}
   have hres : Measurable fun (x : Fin n → Bool) (j : {j // j ∉ s}) ↦ x j := by fun_prop
   have hcomap := hρ.condExp_comap hres.comap_le (f := fun x ↦ ((x i).toNat : ℝ)) .of_discrete
   rw [MeasurableSpace.comap_comp] at hcomap
@@ -194,8 +173,7 @@ private theorem integral_abs_condExp_sub_eq
     (integrable_const p)
     (MeasurableSpace.comap (fun (ω : ℕ → Bool) (j : {j // j ∉ s}) ↦ ω j) inferInstance)
   rw [condExp_const hrestrict.comap_le] at hsub
-  conv_lhs => rw [← hρ.map_eq]
-  rw [integral_map hρ.aemeasurable .of_discrete, hρ.map_eq]
+  rw [← hρ.hasLaw.integral_comp .of_discrete]
   refine integral_congr_ae ?_
   filter_upwards [hcomap, hsub] with ω h1 h2
   exact congrArg abs ((congrArg (· - p) h1.symm).trans h2.symm)
@@ -219,8 +197,11 @@ theorem _root_.MeasureTheory.Measure.sum_integral_abs_condExp_sub_le_of_twoState
       4 * |1 - (a : ℝ) - b| ^ (m + 1) *
         ∑ i ∈ Finset.univ.filter fun i : Fin n ↦ (i : ℕ) + m + 1 < n,
           ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}) := by
+  have hlaw : HasLaw (fun ω (i : Fin n) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  have hp (i : Fin n) := hlaw.measureReal_eq (p := fun x ↦ x i = true) .of_discrete
   simp only [integral_abs_condExp_sub_eq ν a b hξ]
-  simp only [measureReal_eq_of_eq_map ν a b hξ]
+  simp only [← hp]
   refine (Finset.sum_le_sum fun i _ ↦ integral_abs_condExp_eval_sub_le_add ν a b i (m := m)
     fun j hj ↦ ?_).trans_eq ?_
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
@@ -264,7 +245,9 @@ theorem _root_.MeasureTheory.Measure.tvDist_occurrences_le_of_twoStateChain
         min 1 ((intensity ξ : ℝ) ^ (-(1 / 2 : ℝ))) * (4 * |1 - (a : ℝ) - b| ^ (m + 1) *
           ∑ i ∈ Finset.univ.filter fun i : Fin n ↦ (i : ℕ) + m + 1 < n,
             ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}))) := by
-  have := isProbabilityMeasure_of_eq_map ν a b hξ
+  have hlaw : HasLaw (fun ω (i : Fin n) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  have := hlaw.isProbabilityMeasure_iff.1 inferInstance
   refine tvDist_le_of_integral_stein_le ξ fun A ↦ (le_abs_self _).trans
     ((abs_integral_stein_le_of_neighbourhoods ξ
       (fun i ↦ Finset.univ.filter fun j : Fin n ↦ (j : ℕ) ≤ (i : ℕ) + m ∧ (i : ℕ) ≤ (j : ℕ) + m)

@@ -222,8 +222,8 @@ private theorem integral_abs_condExp_le_of_measurable [Countable α] [IsFiniteMe
   exact (congrArg abs h).trans ((hDG _).trans (congrArg (· • G (U ω, (shift α)^[n + r] ω)) h.symm))
 
 /-- **Conditioning on the past and on the distant future.** Let `X` be a homogeneous Markov chain
-on a countable state space, started from a finite measure, let `Z` be an integrable function of the
-history `X 0, …, X n`, and let `𝓕` be a σ-algebra of events of that history. Conditioning `Z` on `𝓕`
+on a countable state space, started from a finite measure, let `Z` be a function of the history
+`X 0, …, X n`, and let `𝓕` be a σ-algebra of events of that history. Conditioning `Z` on `𝓕`
 together with the path from time `n + r` on, or on any smaller σ-algebra `𝓖`, gives
 
 `E |E[Z | 𝓖]| ≤ E |E[Z | 𝓕]| + κ.tvBetweenStarts r * E |Z|`.
@@ -235,12 +235,16 @@ theorem _root_.MeasureTheory.Measure.integral_abs_condExp_markovChainLaw_le [Cou
     [IsFiniteMeasure ν] {n r : ℕ} {𝓕 𝓖 : MeasurableSpace (ℕ → α)}
     (h𝓕 : 𝓕 ≤ Filtration.piLE n)
     (h𝓖 : 𝓖 ≤ 𝓕 ⊔ MeasurableSpace.comap (shift α)^[n + r] MeasurableSpace.pi) {Z : (ℕ → α) → ℝ}
-    (hZ : AEStronglyMeasurable[Filtration.piLE n] Z (markovChainLaw ν κ))
-    (hZi : Integrable Z (markovChainLaw ν κ)) :
+    (hZ : AEStronglyMeasurable[Filtration.piLE n] Z (markovChainLaw ν κ)) :
     ∫ ω, |(markovChainLaw ν κ)[Z | 𝓖] ω| ∂markovChainLaw ν κ ≤
       ∫ ω, |(markovChainLaw ν κ)[Z | 𝓕] ω| ∂markovChainLaw ν κ +
         κ.tvBetweenStarts r * ∫ ω, |Z ω| ∂markovChainLaw ν κ := by
   set P := markovChainLaw ν κ
+  -- without integrability, both conditional expectations are `0` by convention
+  by_cases hZi : Integrable Z P
+  swap
+  · simpa [condExp_of_not_integrable hZi] using
+      mul_nonneg Kernel.tvBetweenStarts_nonneg (integral_nonneg fun ω ↦ abs_nonneg (Z ω))
   set 𝓗 := 𝓕 ⊔ MeasurableSpace.comap (shift α)^[n + r] MeasurableSpace.pi
   have h𝓗 : 𝓗 ≤ MeasurableSpace.pi :=
     sup_le (h𝓕.trans (Filtration.piLE.le n)) (measurable_shift_iterate (n + r)).comap_le
