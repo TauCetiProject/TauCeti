@@ -342,24 +342,8 @@ theorem _root_.ContinuousMonoidHom.explicitMap1_mem_unramifiedH1_iff {G : Type*}
     explicitMap1 G N (AbsoluteGaloisGroup K) M φ f hcont hequiv c ∈ unramifiedH1 K M ↔
       explicitRes1 G N ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
         c = 0 := by
-  refine ⟨fun hc ↦ ?_, fun hc ↦ mem_unramifiedH1_iff.2 <|
-    φ.explicitRes1_explicitMap1_eq_zero_of_map_le f hcont hequiv le_rfl hc⟩
-  induction c using QuotientAddGroup.induction_on with
-  | H z =>
-  rw [mem_unramifiedH1_iff, explicitMap1_mk, explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hc
-  rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff]
-  -- A coboundary of `M` on `I_K` comes from one of `N` on `φ(I_K)`, since `f` is bijective.
-  obtain ⟨m, hm⟩ := hc
-  obtain ⟨n, rfl⟩ := hf.2 m
-  refine ⟨n, ?_⟩
-  rintro ⟨s, hs⟩
-  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 hs
-  apply hf.1
-  have := hm ⟨g, hg⟩
-  simp only [cocyclesMap1_apply, AddMonoidHom.id_apply,
-    ContinuousMonoidHom.subgroupSubtype_apply, Subgroup.mk_smul] at this ⊢
-  rw [map_sub]
-  exact (congrArg (· - f n) (hequiv g n)).trans this
+  rw [mem_unramifiedH1_iff]
+  exact φ.explicitRes1_explicitMap1_eq_zero_iff hf hcont hequiv _
 
 section Inflation
 

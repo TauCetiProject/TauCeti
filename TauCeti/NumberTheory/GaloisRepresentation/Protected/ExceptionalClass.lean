@@ -15,9 +15,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.UnipotentD
 Let `p` be an odd prime, `G` a topological group (for instance the absolute Galois group `G_F` of a
 number field) and `ρ : G →* GL₂(k)` a representation whose image is conjugate to `SL(2, 𝔽_p)`. For
 `p = 5` the group `H¹(SL(2, 𝔽₅), ad⁰)` is one-dimensional, and its inflation to `G` is a class of
-`H¹(G, ad⁰ ρ)` that vanishes on the kernel of `ρ`. It is locally trivial at every place where
-the image of a Frobenius has order prime to five, so Taylor–Wiles places cannot remove it from a
-dual Selmer group. A *protected* place does.
+`H¹(G, ad⁰ ρ)` that vanishes on the kernel of `ρ`. It is locally trivial at every place where `ρ` is
+unramified and the image of a Frobenius has order prime to five, so Taylor–Wiles places cannot
+remove it from a dual Selmer group. A *protected* place does.
 
 Let `K` be a nonarchimedean local field and `φ : G_K → G` a continuous homomorphism, for instance
 the map `TauCeti.absoluteGaloisGroupMap` from the absolute Galois group of the completion `F_v` at a
