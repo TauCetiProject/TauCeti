@@ -94,11 +94,15 @@ theorem ker_loopOrder :
     intro x
     rw [MonoidAlgebra.lift_unique g.ofConv x, Finsupp.sum]
     refine Subalgebra.sum_mem _ fun m _ ↦ Subalgebra.smul_mem _ ?_ _
-    have hm : pointsMulEquiv (R := k) g m ∈ (LaurentSeries.unitOrderHom R).ker :=
-      DFunLike.congr_fun h m
+    have hm : pointsMulEquiv (R := k) g m ∈ (LaurentSeries.unitOrderHom R).ker := by
+      rw [MonoidHom.mem_ker, LaurentSeries.unitOrderHom_apply, ← loopOrder_apply,
+        MonoidHom.mem_ker.1 h, one_apply]
     rw [LaurentSeries.ker_unitOrderHom] at hm
     obtain ⟨v, hv⟩ := hm
-    exact ⟨v, congrArg Units.val hv⟩
+    have hv' := congrArg Units.val hv
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, pointsMulEquiv_apply,
+      charOfPoint_apply_coe] at hv'
+    exact ⟨v, by simpa [HahnSeries.coe_ofPowerSeriesAlg] using hv'⟩
   · rintro ⟨p, rfl⟩
     refine MonoidHom.mem_ker.2 (MonoidHom.ext fun m ↦ ?_)
     rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply,
