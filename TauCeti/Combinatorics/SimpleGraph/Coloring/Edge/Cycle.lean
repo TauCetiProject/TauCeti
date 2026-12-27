@@ -21,7 +21,9 @@ upper bound of three.
 
 public section
 
-namespace SimpleGraph
+namespace TauCeti
+
+open SimpleGraph
 
 variable {n : ℕ}
 
@@ -44,4 +46,4 @@ theorem chromaticIndex_cycleGraph_of_odd (hn : 3 ≤ n) (ho : Odd n) :
   (chromaticIndex_cycleGraph_eq_chromaticNumber hn).trans
     (chromaticNumber_cycleGraph_of_odd n (by omega) ho)
 
-end SimpleGraph
+end TauCeti

@@ -21,9 +21,9 @@ colourings of the cycle can be transported to edge colourings.
 
 public section
 
-namespace SimpleGraph
+namespace TauCeti
 
-open TauCeti TauCeti.DoubledQuiver.Orientation
+open SimpleGraph DoubledQuiver.Orientation
 
 /-- Identify a cycle with its line graph by sending each vertex to the edge from it to its
 cyclic successor. -/
@@ -66,4 +66,4 @@ theorem coe_cycleGraphIsoLineGraph_apply (n : ℕ) (i : Fin (n + 3)) :
     (cycleGraphIsoLineGraph n i : Sym2 (Fin (n + 3))) = s(i, i + 1) :=
   (cyclicOrientation n).coe_edgeEquiv_apply _
 
-end SimpleGraph
+end TauCeti
