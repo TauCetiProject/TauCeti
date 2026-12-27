@@ -61,8 +61,10 @@ function of a probability law and `c ≠ 0`, then such an expansion with `α > 1
   `|φ|` near the origin.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure`:
   convergence in distribution of `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` to the stable law.
-* `iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one`: for `α ≠ 1`,
-  the same with centering constants linear in `n`.
+* `iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one`: for `α ≠ 1`
+  and centering constants `n * μ` linear in `n`, where `μ = stableS1Location α β s m`, the limit is
+  `stableMeasure α β s (m - μ)`, the translate of the stable law whose location in Nolan's `S₁`
+  parametrization is zero.
 
 ## References
 

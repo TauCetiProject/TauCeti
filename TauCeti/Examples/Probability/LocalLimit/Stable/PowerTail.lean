@@ -272,14 +272,26 @@ private theorem tendsto_tails_of_hasLaw_paretoMeasure {Z : Ω → ℝ}
     rw [hZ.measureReal_eq (p := fun y ↦ y < -x) measurableSet_Iio, measureReal_def, h0,
       ENNReal.toReal_zero, mul_zero]
 
-/-- **Pareto summands with a tail of index `0 < α < 1`.** No centering is needed. -/
-example (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 α) P) (hα0 : 0 < α)
-    (hα : α < 1) (H : ℝ) :
+/-- **Pareto summands with a tail of index `0 < α < 1`.** No centering is needed. The bound `0 < α`
+follows from the hypotheses: for `α ≤ 0` the measure `paretoMeasure 1 α` is zero, so it is not the
+law of a random variable on a probability space. -/
+private theorem _root_.ProbabilityTheory.iIndepFun.localLimit_paretoMeasure_of_lt_one
+    (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 α) P) (hα : α < 1) (H : ℝ) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
       |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc x (x + h)} -
         h * stablePDFReal α 1 (latticeParetoScale α 1) (latticeParetoScale α 1 * tan (π * α / 2))
           (x / (n : ℝ) ^ α⁻¹)| ≤ ε := by
-  have := isProbabilityMeasure_paretoMeasure one_pos hα0
+  have := (hlaw 0).isProbabilityMeasure_iff.1 hindep.isProbabilityMeasure
+  have hα0 : 0 < α := by
+    by_contra! hα0
+    have hpdf (x : ℝ) : paretoPDFReal 1 α x ≤ 0 := by
+      rw [paretoPDFReal]
+      split_ifs with hx
+      · rw [one_rpow, mul_one]
+        exact mul_nonpos_of_nonpos_of_nonneg hα0 (rpow_nonneg (zero_le_one.trans hx) _)
+      · exact le_rfl
+    refine IsProbabilityMeasure.ne_zero (paretoMeasure 1 α) ?_
+    simp [paretoMeasure_eq_withDensity_ofReal, ENNReal.ofReal_of_nonpos (hpdf _)]
   have hα2 : α ∈ Ioo 0 2 := ⟨hα0, by linarith⟩
   have h := tendsto_tails_of_hasLaw_paretoMeasure (hlaw 0) hα2
   simpa only [one_mul] using hindep.localLimit_nonlattice_of_tendsto_tails_of_lt_one
@@ -312,30 +324,26 @@ example (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (paretoMeasure 1 2�
     Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 *
       P.real {ω | ∑ i ∈ Finset.range n, Y i ω ∈ Icc ((n : ℝ) ^ 2) ((n : ℝ) ^ 2 + 1)}) atTop
       (𝓝 (exp (-π / 4) / 2)) := by
-  have := isProbabilityMeasure_paretoMeasure one_pos (inv_pos.2 two_pos)
-  have htan : tan (π * 2⁻¹ / 2) = 1 := by rw [show π * 2⁻¹ / 2 = π / 4 by ring, tan_pi_div_four]
   -- The scale `s = π / 2` solves `2 C s ^ (1 / 2) = 1` for `C = 1 / √(2 π)`.
-  have hsq : (2 * (√(2 * π))⁻¹) ^ 2 = 2 / π := by
-    rw [mul_pow, inv_pow, sq_sqrt (by positivity)]
-    field_simp
   have hscale : (latticeParetoScale 2⁻¹ 1 : ℝ) = π / 2 := by
-    rw [coe_latticeParetoScale (by norm_num), stableTailConstant_one_half, Nat.cast_one, one_mul,
-      inv_inv, rpow_neg (by positivity), rpow_two, hsq, inv_div]
-  have hdens : stablePDFReal 2⁻¹ 1 (latticeParetoScale 2⁻¹ 1) (latticeParetoScale 2⁻¹ 1) 1 =
-      exp (-π / 4) / 2 := by
+    rw [coe_latticeParetoScale (by norm_num), stableTailConstant_one_half, inv_inv,
+      rpow_neg (by positivity)]
+    norm_num [mul_pow, pi_pos.le]
+    ring
+  have hdens : levyPDFReal 0 (latticeParetoScale 2⁻¹ 1) 1 = exp (-π / 4) / 2 := by
     have hsqrt : √(π / 2 / (2 * π)) = 1 / 2 := by
       rw [show π / 2 / (2 * π) = (1 / 2) ^ 2 by field_simp, sqrt_sq (by norm_num)]
-    rw [stablePDFReal_one_half_one, sub_self, levyPDFReal_of_lt one_pos, hscale, hsqrt, sub_zero,
-      one_rpow, mul_one, mul_one, show -(π / 2) / 2 = -π / 4 by ring, one_div_mul_eq_div]
-  have h := tendsto_tails_of_hasLaw_paretoMeasure (hlaw 0) (by norm_num)
-  have h := hindep.localLimit_nonlattice_of_tendsto_tails_of_lt_one
-    (fun i ↦ (hlaw i).identDistrib (hlaw 0))
-    ((hlaw 0).map_eq ▸ Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _))
-    (latticeParetoScale_pos (by norm_num) one_pos) (by norm_num) (by norm_num) h.1 h.2 1
+    rw [levyPDFReal_of_lt one_pos, hscale, hsqrt]
+    simp only [sub_zero, one_rpow, mul_one]
+    ring_nf
   refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
-  filter_upwards [h ε hε, eventually_ne_atTop 0] with n hn hn0
+  filter_upwards [hindep.localLimit_paretoMeasure_of_lt_one hlaw (by norm_num) 1 ε hε,
+    eventually_ne_atTop 0] with n hn hn0
+  have htan : tan (π * 2⁻¹ / 2) = 1 := by rw [show π * 2⁻¹ / 2 = π / 4 by ring, tan_pi_div_four]
+  have hn2 : (n : ℝ) ^ 2 / (n : ℝ) ^ 2 = 1 := div_self (by positivity)
   have h₁ := hn ((n : ℝ) ^ 2) 1 ⟨zero_le_one, le_rfl⟩
-  rw [htan, inv_inv, rpow_two, one_mul, one_mul, mul_one, div_self (by positivity), hdens] at h₁
+  simp only [inv_inv, rpow_two, hn2, htan, one_mul, mul_one, stablePDFReal_one_half_one, sub_self,
+    hdens] at h₁
   rwa [Metric.mem_closedBall, Real.dist_eq]
 
 /-- **Symmetric summands with a tail of index one.** If `P(Y i > x) = 1 / (2 x)` for `x ≥ 1`, so
@@ -355,23 +363,20 @@ example (hindep : iIndepFun Y P) (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P)
     simp only [htail' x hx, htail' y hy]
     gcongr
   have hC : stableTailConstant 1 * (π / 2) = 1 / 2 := by
-    rw [stableTailConstant_def, Gamma_one, mul_one, sin_pi_div_two]
+    rw [stableTailConstant_one]
     field_simp
   have hdens : cauchyPDFReal 0 (NNReal.pi / 2) 0 = 2 / π ^ 2 := by
-    rw [cauchyPDFReal_def', sub_self, zero_div, zero_pow two_ne_zero, add_zero, inv_one, mul_one,
-      NNReal.coe_inv, NNReal.coe_div, NNReal.coe_real_pi, NNReal.coe_ofNat]
+    simp [cauchyPDFReal_def']
     field_simp
   have h := hindep.localLimit_nonlattice_of_tendsto_tail_of_symmetric (α := 1)
     (s := NNReal.pi / 2) hident hlattice (half_pos NNReal.pi_pos) (by norm_num) hsymm ?_ 1
   · refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
     filter_upwards [h ε hε] with n hn
-    have h₁ := hn 0 1 ⟨zero_le_one, le_rfl⟩
-    rw [stablePDFReal_one_zero, inv_one, rpow_one, zero_add, one_mul, zero_div, hdens] at h₁
-    rwa [Metric.mem_closedBall, Real.dist_eq]
-  · rw [NNReal.coe_div, NNReal.coe_real_pi, NNReal.coe_ofNat, rpow_one, hC]
+    simpa [stablePDFReal_one_zero, hdens, Real.dist_eq] using hn 0 1 ⟨zero_le_one, le_rfl⟩
+  · simp only [NNReal.coe_div, NNReal.coe_real_pi, NNReal.coe_ofNat, rpow_one, hC]
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop 1] with x hx
-    rw [htail x hx, rpow_one]
+    rw [htail x hx]
     field_simp
 
 end TauCeti.Examples.LocalLimitPowerTail

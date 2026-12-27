@@ -13,6 +13,7 @@ import TauCeti.Probability.Distributions.Stable.Asymptotics
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.NormalAttraction
 import TauCeti.Probability.IdentDistrib.Basic
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
 # Stable limit theorems for summands with power-law tails
@@ -72,20 +73,7 @@ open scoped NNReal Topology
 namespace ProbabilityTheory
 
 variable {α β : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- A limit of `x ^ α P(Y > x)` as `x → ∞`, in terms of the law of `Y`. -/
-private theorem tendsto_rpow_mul_map_real_Ioi {Y : Ω → ℝ} (hY : AEMeasurable Y P) {l : Filter ℝ}
-    (h : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < Y ω}) atTop l) :
-    Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Ioi x)) atTop l := by
-  simpa only [map_measureReal_apply_of_aemeasurable hY measurableSet_Ioi, preimage, mem_Ioi] using h
-
-/-- A limit of `x ^ α P(Y < -x)` as `x → ∞`, in terms of the law of `Y`. -/
-private theorem tendsto_rpow_mul_map_real_Iio_neg {Y : Ω → ℝ} (hY : AEMeasurable Y P)
-    {l : Filter ℝ} (h : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | Y ω < -x}) atTop l) :
-    Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Iio (-x))) atTop l := by
-  simpa only [map_measureReal_apply_of_aemeasurable hY measurableSet_Iio, preimage, mem_Iio] using h
-
-variable [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+  [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
 
 /-- **Stable limit theorem for power-law tails of index `0 < α < 1`.** Let `X 0, X 1, …` be
 independent identically distributed real random variables with
@@ -111,7 +99,8 @@ theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails_of_lt_one
   have h := hindep.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one
     (m := β * s * tan (π * α / 2)) hident hα.ne
     (isLittleO_charFun_sub_of_tendsto_tails_of_lt_one hα
-      (tendsto_rpow_mul_map_real_Ioi hX hright) (tendsto_rpow_mul_map_real_Iio_neg hX hleft)
+      (hX.tendsto_rpow_mul_map_real_Ioi_iff.2 hright)
+      (hX.tendsto_rpow_mul_map_real_Iio_neg_iff.2 hleft)
       (tendsto_rpow_mul_stableMeasure_real_Ioi hα2 hβ)
       (tendsto_rpow_mul_stableMeasure_real_Iio_neg hα2 hβ))
   simpa only [hS, mul_zero, sub_zero] using h
@@ -143,7 +132,8 @@ theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails_of_one_lt
   have := isProbabilityMeasure_stableMeasure hα0 hβ s m
   have h := hindep.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one
     (m := m) hident hα1.ne' (isLittleO_charFun_sub_of_tendsto_tails_of_one_lt hα1 hα
-      (tendsto_rpow_mul_map_real_Ioi hX hright) (tendsto_rpow_mul_map_real_Iio_neg hX hleft)
+      (hX.tendsto_rpow_mul_map_real_Ioi_iff.2 hright)
+      (hX.tendsto_rpow_mul_map_real_Iio_neg_iff.2 hleft)
       (tendsto_rpow_mul_stableMeasure_real_Ioi hα2 hβ)
       (tendsto_rpow_mul_stableMeasure_real_Iio_neg hα2 hβ)
       (by rw [integral_id_stableMeasure ⟨hα1, hα.le⟩ hβ, hS,
@@ -171,7 +161,7 @@ theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tail_of_symmetr
   simpa only [stableCentering_zero_skew_zero_location, sub_zero] using
     hindep.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure (β := 0) (m := 0) hident
       (isLittleO_charFun_sub_of_tendsto_tail_of_isNegInvariant hα
-        (tendsto_rpow_mul_map_real_Ioi hX htail)
+        (hX.tendsto_rpow_mul_map_real_Ioi_iff.2 htail)
         (by simpa using tendsto_rpow_mul_stableMeasure_real_Ioi (s := s) (m := 0) ⟨hα0.1, hα⟩ hβ))
 
 end ProbabilityTheory
