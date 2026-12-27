@@ -143,16 +143,11 @@ theorem eventually_eq_of_mem_floerPlanes_of_injective
       hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
   -- Convergence in `W^{1,3}` is uniform convergence, by Morrey's estimate.
   have : Fact ((1 : ℝ≥0∞) ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-  obtain ⟨M, hM⟩ := hasBoundedGeometry_cylindricalWeight.exists_enorm_le_mul_eLpNorm_orthonormalJet
-    (V := V) (p := 3) (by norm_num)
-  have hunif : TendstoUniformlyOn w v l univ := by
-    refine EMetric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-    have h0 := ENNReal.Tendsto.const_mul (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2
-      (.inr (ENNReal.coe_ne_top (r := M)))
-    rw [mul_zero] at h0
-    filter_upwards [h0.eventually (Iio_mem_nhds hε)] with k hk z hz
-    rw [edist_comm, eDist_eq_eNorm_sub]
-    exact (hM (w k - v) (((hs (hw k)).sub (hs hv)).of_le one_le_two).contDiffOn z hz).trans_lt hk
+  have hunif : TendstoUniformlyOn w v l univ :=
+    hasBoundedGeometry_cylindricalWeight.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
+      (p := 3) (by norm_num)
+      (.of_forall fun k ↦ (((hs (hw k)).sub (hs hv)).of_le one_le_two).contDiffOn)
+      (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2
   -- The error of the linearization at `v` is quadratic, uniformly on the plane.
   obtain ⟨C, hC⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes
     hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv

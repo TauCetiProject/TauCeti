@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
