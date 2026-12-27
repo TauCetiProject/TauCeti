@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Degree sums in weakly admissible filtered isocrystals
@@ -84,8 +85,8 @@ private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional 
     fun t ↦ Subtype.ext <| by
       rw [Submodule.coe_smul, hB, ← hbs, ← hB]
       exact (semiconj_subtype_restrict hW).iterate_right s (B t)
-  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
-    neg_neg, sum_const, card_univ, nsmul_eq_mul] at hN
+  simp only [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, neg_neg, sum_const, card_univ,
+    nsmul_eq_mul] at hN
   -- Its Hodge number is at least the sum of the degrees.
   have hinj : Injective ((Submodule.span L (Set.range b)).subtype.baseChange K) :=
     (baseChange_injective_iff L _).2 (Submodule.injective_subtype _)
@@ -116,8 +117,7 @@ theorem IsWeaklyAdmissible.birkhoffSum_filtrationJump_le [FiniteDimensional L N]
   · -- For the period zero, `π ^ k = 1` and hence `k = 0`.
     have h1 : π ^ k = 1 := smul_left_injective L hx (by simpa using hΦ.symm)
     have hk := congrArg (fun y ↦ WithZero.log (v y)) h1
-    simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, map_one,
-      WithZero.log_one, smul_eq_mul] at hk
+    simp only [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, map_one, WithZero.log_one] at hk
     simp only [birkhoffSum_zero_apply]
     omega
   obtain ⟨n, hn⟩ := Φ.exists_linearIndependent_iterate_add hs (zpow_ne_zero k hπ) hx hΦ

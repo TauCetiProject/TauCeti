@@ -11,31 +11,34 @@ public import TauCeti.Algebra.Module.Filtration.Basis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.DegreeSum
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Span.UnitsSMul
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Weakly admissible filtrations on standard Frobenius blocks
 
-Let `L` be a field with an automorphism `σ` fixing `π ≠ 0`, let `D(s, r)` be the standard block, on
-which the Frobenius sends `e_i` to `e_(i+1)` for `i < r - 1` and `e_(r-1)` to `π ^ s • e_0`, and let
-`K` be a field extension of `L`. For integers `d_0, …, d_(r-1)`, this file studies the filtration of
-`K ⊗ D(s, r)` whose member at `j` is spanned by the vectors `1 ⊗ e_i` with `j ≤ d_i`. The jump of
-`1 ⊗ e_i` is `d_i`.
+Let `L` be a field with an automorphism `σ` and a `σ`-invariant discrete valuation, and let `π` be
+an element of `L` fixed by `σ`, of additive valuation `1`. Let `r > 0`, and let `D(s, r)` be the
+standard block, on which the Frobenius sends `e_i` to `e_(i+1)` for `i < r - 1` and `e_(r-1)` to
+`π ^ s • e_0`. Let `K` be a field extension of `L`. For integers `d_0, …, d_(r-1)`, this file
+studies the filtration of `K ⊗ D(s, r)` whose member at `j` is spanned by the vectors `1 ⊗ e_i` with
+`j ≤ d_i`. The jump of `1 ⊗ e_i` is `d_i`.
 
 For `s = ∑ i, d_i` the result is the filtered isocrystal `X(d_0, …, d_(r-1))` of Chen. The elements
-`a` of `L` fixed by `σ ^ r`, which for the completed maximal unramified extension of `ℚ_p` form the
-unramified extension `ℚ_{p^r}` of degree `r`, act on it by `e_i ↦ σ ^ i a • e_i`
+`a` of `L` fixed by `σ ^ r` act on it by `e_i ↦ σ ^ i a • e_i`
 (`TauCeti.FiniteIsocrystal.standardBlockDiagonal`). This action is diagonal, so it preserves the
-filtration, and `X(d)` is an object of rank one with coefficients in `ℚ_{p^r}`.
+filtration. In the case where `L` is the completed maximal unramified extension of `ℚ_p` and `σ` is
+its Frobenius, these `a` form the unramified extension `ℚ_{p^r}` of degree `r` of `ℚ_p`, and `X(d)`
+is an object of rank one with coefficients in `ℚ_{p^r}`.
 
-Let `r > 0`, and let `L` have a `σ`-invariant discrete valuation for which `π` has additive
-valuation `1`. The main result is that the filtration is weakly admissible exactly when
-`s = ∑ i, d_i`. The individual jumps are arbitrary: only their sum over a period of the Frobenius
-matters. The Newton number is `s` and the Hodge number is `∑ i, d_i`, so the condition is necessary.
-For the converse, `Φ ^ m e_j` is a nonzero multiple of `e_(j+m)`, with indices modulo `r`. So the
-filtration is given by the weights `d_(j+m)` in the basis `Φ ^ m e_j`, and their average over
-`m < r` is the slope `s / r`. The criterion `LinearMap.isWeaklyAdmissible_of_forall_eq_span` then
-applies.
+The main result is that the filtration is weakly admissible exactly when `s = ∑ i, d_i`. The
+individual jumps are arbitrary: only their sum over a period of the Frobenius matters. The Newton
+number is `s` and the Hodge number is `∑ i, d_i`, so the condition is necessary. For the converse,
+`Φ ^ m e_j` is a nonzero multiple of `e_(j+m)`, with indices modulo `r`. So the filtration is given
+by the weights `d_(j+m)` in the basis `Φ ^ m e_j`, and their average over `m < r` is the slope
+`s / r`. The criterion `LinearMap.isWeaklyAdmissible_of_forall_eq_span` then applies.
 
 ## Main definitions
 
@@ -78,14 +81,6 @@ theorem filtrationJump_standardBlockFiltration_one_tmul_single (d : Fin r → �
     filtrationJump (standardBlockFiltration K d) ((1 : K) ⊗ₜ[L] Pi.single i 1) = d i := by
   simpa using ((Pi.basisFun L (Fin r)).baseChange K).filtrationJump_jumpFiltration (w := d) i
 
-/-- The basis vector `e_i` has the jump `d i` for the trace on `D(s, r)` of the filtration with
-jumps `d`. -/
-theorem filtrationJump_tensorTraceFiltration_standardBlockFiltration_single (d : Fin r → ℤ)
-    (i : Fin r) :
-    filtrationJump (tensorTraceFiltration L (standardBlockFiltration K d)) (Pi.single i 1) =
-      d i := by
-  simp
-
 /-- Let `σ` preserve the valuation `v` and let `π` be fixed by `σ` and have additive valuation `1`.
 The Newton number of the standard block `D(s, r)`, for `r ≠ 0`, is `s`. -/
 theorem newtonNumber_standardBlockFrobenius [NeZero r] {v : Valuation L ℤᵐ⁰}
@@ -96,8 +91,8 @@ theorem newtonNumber_standardBlockFrobenius [NeZero r] {v : Valuation L ℤᵐ�
     (fun _ ↦ zpow_ne_zero s (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero))) fun i ↦ by
       simpa [Nat.div_self (NeZero.pos r)] using
         standardBlockFrobenius_iterate_single_of_dvd (s := s) hσπ dvd_rfl i
-  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
-    neg_neg, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+  simp only [v.map_zpow_of_eq_exp_neg_one hvπ, WithZero.log_exp, neg_neg, sum_const, card_univ,
+    Fintype.card_fin, nsmul_eq_mul] at h
   exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne r)) h
 
 section Shift
@@ -122,22 +117,17 @@ private theorem standardBlockFiltration_eq_span_iterate [NeZero r] (hπ : π ≠
     standardBlockFiltration K d i = Submodule.span K
       ((fun j ↦ 1 ⊗ₜ[L] (standardBlockFrobenius σ π s r)^[m] (Pi.basisFun L (Fin r) j)) ''
         {j | i ≤ d (j + (m : Fin r))}) := by
-  rw [standardBlockFiltration, Basis.jumpFiltration_def]
-  apply le_antisymm <;> rw [Submodule.span_le]
-  · rintro _ ⟨j, hj, rfl⟩
-    obtain ⟨c, hc, h⟩ := exists_iterate_single_eq (s := s) hπ hσπ m (j - (m : Fin r))
-    rw [sub_add_cancel] at h
-    have hj' : (1 : K) ⊗ₜ[L] (Pi.single j 1 : Fin r → L) = algebraMap L K c⁻¹ •
-        1 ⊗ₜ[L] (standardBlockFrobenius σ π s r)^[m] (Pi.single (j - (m : Fin r)) 1) := by
-      rw [h, algebraMap_smul, ← TensorProduct.tmul_smul, inv_smul_smul₀ hc]
-    rw [SetLike.mem_coe, Basis.baseChange_apply, Pi.basisFun_apply, hj']
-    exact Submodule.smul_mem _ _ (Submodule.subset_span
-      ⟨j - (m : Fin r), by simpa using hj, by simp⟩)
-  · rintro _ ⟨j, hj, rfl⟩
-    obtain ⟨c, -, h⟩ := exists_iterate_single_eq (s := s) hπ hσπ m j
-    simp only [Pi.basisFun_apply, h]
-    rw [TensorProduct.tmul_smul, ← algebraMap_smul K c, SetLike.mem_coe]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j + (m : Fin r), hj, by simp⟩)
+  choose c hc h using exists_iterate_single_eq (s := s) (r := r) hπ hσπ m
+  let u (j : Fin r) : Kˣ := Units.mk0 (algebraMap L K (c j)) ((map_ne_zero _).2 (hc j))
+  let b := (Pi.basisFun L (Fin r)).baseChange K
+  have hu : (fun j ↦ 1 ⊗ₜ[L] (standardBlockFrobenius σ π s r)^[m] (Pi.basisFun L (Fin r) j)) =
+      fun j ↦ u j • (b ∘ Equiv.addRight (m : Fin r)) j := by
+    funext j
+    simp [u, b, h, Units.smul_def, TensorProduct.tmul_smul, -Pi.smul_single_one]
+  rw [standardBlockFiltration, Basis.jumpFiltration_def, hu, Submodule.span_image_units_smul,
+    Set.image_comp]
+  exact congrArg (fun t ↦ Submodule.span K (b '' t))
+    (Set.image_preimage_eq {j | i ≤ d j} (Equiv.addRight (m : Fin r)).surjective).symm
 
 /-- **Weak admissibility of the rank-one objects.** Let `σ` preserve the valuation `v` and let `π`
 be a fixed element of additive valuation `1`. The filtration of `K ⊗ D(s, r)` with the jumps `d`,
@@ -174,8 +164,8 @@ theorem single_zero_mem_newtonHodgeVectors_standardBlockFrobenius [NeZero r]
   · rw [standardBlockFrobenius_iterate_rank_single_zero, Pi.smul_single_one]
   · rw [birkhoffSum, ← Fin.sum_univ_eq_sum_range, ← hd]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [standardBlockFrobenius_iterate_single_zero,
-      filtrationJump_tensorTraceFiltration_standardBlockFiltration_single]
+    simp only [standardBlockFrobenius_iterate_single_zero, filtrationJump_tensorTraceFiltration,
+      filtrationJump_standardBlockFiltration_one_tmul_single]
 
 /-! ### Examples -/
 
@@ -197,8 +187,7 @@ is not weakly admissible. The image of `e_0 + e_1` is nonzero but has the jump `
 satisfy the equations. -/
 example {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
     (hσπ : σ π = π) :
-    let Φ : (Fin 2 → L) →ₛₗ[(σ : L →+* L)] (Fin 2 → L) :=
-      { toFun x i := σ (x i), map_add' _ _ := by ext; simp, map_smul' _ _ := by ext; simp }
+    let Φ := (σ : L →+* L).toSemilinearMap.compLeftSemilinear (Fin 2)
     let Fil := ((Pi.basisFun L (Fin 2)).baseChange K).jumpFiltration ![0, 1]
     let Fil' := standardBlockFiltration K (L := L) ![1]
     let f : (Fin 2 → L) →ₗ[L] (Fin 1 → L) := LinearMap.funLeft L L fun _ ↦ 1
@@ -227,8 +216,8 @@ example {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x) (hvπ : v π = 
         hjump.filtrationJump_eq
           (tensorTraceFiltration_antitone (Basis.jumpFiltration_antitone _ _))]
   · have hsum := (LinearMap.mem_newtonHodgeVectors.1 h).2.2
-    rw [birkhoffSum_one_apply, hf1,
-      filtrationJump_tensorTraceFiltration_standardBlockFiltration_single] at hsum
+    simp only [birkhoffSum_one_apply, hf1, Fil', filtrationJump_tensorTraceFiltration,
+      filtrationJump_standardBlockFiltration_one_tmul_single] at hsum
     exact one_ne_zero hsum
 
 end TauCeti

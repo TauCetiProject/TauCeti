@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Basis.Basic
 Let `b` be a basis of a module and let `w` be a family of integers with the same index type. The
 decreasing filtration `b.jumpFiltration w` has as its member at `i` the span of the basis
 vectors `b j` with `i ≤ w j`. A vector lies in it exactly when its coordinates at the `j` with
-`w j < i` vanish. The vector `b j` has the jump `w j`, and over a field the filtration has type
-`w`, so its Hodge number is the sum of `w`.
+`w j < i` vanish. If the scalar semiring is nontrivial, the vector `b j` has the jump `w j`. If the
+basis is finite and the scalars form a division ring, the filtration has type `w`
+(`Module.Basis.hasFiltrationType_span`), so its Hodge number is the sum of `w`.
 
 This is the general form of a split filtration of a finite-dimensional space. For the standard basis
 of a standard Frobenius block it gives the Hodge filtration of a rank-one filtered isocrystal with
@@ -32,12 +33,14 @@ coefficients.
 ## Main results
 
 * `Module.Basis.mem_jumpFiltration_iff`: membership in terms of coordinates.
-* `Module.Basis.hasFiltrationJump_jumpFiltration`: `b j` has the jump `w j`.
-* `Module.Basis.hasFiltrationType_jumpFiltration`: the type of the filtration is `w`.
-* `Module.Basis.jumpFiltration_le_comap_iff`: a linear map is filtered exactly when it is so on the
-  basis vectors.
-* `Module.Basis.sum_le_hodgeNumber`: a lower bound for the Hodge number of a filtration, given by a
-  basis whose vectors lie in prescribed members.
+* `Module.Basis.hasFiltrationJump_jumpFiltration`: over a nontrivial semiring, `b j` has the jump
+  `w j`.
+* `Module.Basis.hodgeNumber_jumpFiltration`: for a finite basis over a division ring, the Hodge
+  number of the filtration is the sum of `w`.
+* `Module.Basis.jumpFiltration_le_comap_iff`: a semilinear map to a module with a decreasing
+  filtration is filtered exactly when it is so on the basis vectors.
+* `Module.Basis.sum_le_hodgeNumber`: a lower bound for the Hodge number of a decreasing separated
+  filtration, given by a finite basis whose vectors lie in prescribed members.
 -/
 
 public section
@@ -87,10 +90,10 @@ theorem filtrationJump_jumpFiltration [Nontrivial R] (j : ι) :
   (hasFiltrationJump_jumpFiltration j).filtrationJump_eq (b.jumpFiltration_antitone w)
 
 /-- A filtration with prescribed jumps on a basis is contained in the pullback of a decreasing
-filtration along a linear map exactly when the images of the basis vectors lie in the prescribed
+filtration along a semilinear map exactly when the images of the basis vectors lie in the prescribed
 members. -/
-theorem jumpFiltration_le_comap_iff {N : Type*} [AddCommMonoid N] [Module R N]
-    {F : ℤ → Submodule R N} (hF : Antitone F) (f : M →ₗ[R] N) :
+theorem jumpFiltration_le_comap_iff {S N : Type*} [Semiring S] [AddCommMonoid N] [Module S N]
+    {τ : R →+* S} {F : ℤ → Submodule S N} (hF : Antitone F) (f : M →ₛₗ[τ] N) :
     (∀ i, b.jumpFiltration w i ≤ (F i).comap f) ↔ ∀ j, f (b j) ∈ F (w j) := by
   refine ⟨fun h j ↦ h _ (Submodule.subset_span ⟨j, le_refl (w j), rfl⟩), fun h i ↦ ?_⟩
   rw [jumpFiltration_def, Submodule.span_le]
@@ -101,17 +104,12 @@ end Semiring
 
 variable {ι K V : Type*} [Fintype ι] [DivisionRing K] [AddCommGroup V] [Module K V]
 
-/-- The filtration with prescribed jumps `w` on a basis is of type `w`. -/
-theorem hasFiltrationType_jumpFiltration (b : Basis ι K V) (w : ι → ℤ) :
-    HasFiltrationType (b.jumpFiltration w) w :=
-  b.hasFiltrationType_span w
-
 /-- The Hodge number of the filtration with prescribed jumps on a basis is the sum of the jumps. -/
 @[simp]
 theorem hodgeNumber_jumpFiltration (b : Basis ι K V) (w : ι → ℤ) :
     hodgeNumber (b.jumpFiltration w) = ∑ j, w j :=
   have := Module.Finite.of_basis b
-  (b.hasFiltrationType_jumpFiltration w).hodgeNumber_eq
+  (b.hasFiltrationType_span w).hodgeNumber_eq
 
 /-- If the vectors of a basis `b` lie in the members `Fil (w j)` of a decreasing separated
 filtration, then the sum of the integers `w j` is at most the Hodge number. -/
@@ -119,7 +117,7 @@ theorem sum_le_hodgeNumber (b : Basis ι K V) {Fil : ℤ → Submodule K V} {w :
     (hFil : Antitone Fil) (hbot : ⨅ i, Fil i = ⊥) (hb : ∀ j, b j ∈ Fil (w j)) :
     ∑ j, w j ≤ hodgeNumber Fil := by
   have := Module.Finite.of_basis b
-  have hT := b.hasFiltrationType_jumpFiltration w
+  have hT : HasFiltrationType (b.jumpFiltration w) w := b.hasFiltrationType_span w
   obtain ⟨c, hc⟩ := Submodule.exists_forall_inf_eq_bot_of_antitone ⊤ Fil hFil hbot
   rw [← b.hodgeNumber_jumpFiltration w]
   exact hodgeNumber_mono hT.antitone hFil ((jumpFiltration_le_comap_iff hFil .id).2 hb)

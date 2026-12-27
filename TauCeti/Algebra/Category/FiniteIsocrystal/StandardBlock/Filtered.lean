@@ -77,13 +77,15 @@ theorem standardBlockFiltration_le_comap_iff (hv : ∀ x, v (σ x) = v x)
   have hx : f.hom (Pi.single 0 1) ≠ 0 := fun h0 ↦ hf (standardBlock_hom_ext (by simpa using h0))
   constructor
   · intro hfil i
-    have hdFil := ((Pi.basisFun L (Fin r)).baseChange K).hasFiltrationType_jumpFiltration d
+    have hdFil : HasFiltrationType (standardBlockFiltration (L := L) K d) d := by
+      simpa only [← Module.Basis.jumpFiltration_def] using
+        ((Pi.basisFun L (Fin r)).baseChange K).hasFiltrationType_span d
     refine (h.filtrationJump_iterate_apply_eq (Φ := standardBlockFrobenius σ.toRingEquiv π s r)
       hv hvπ hσπ hFil htop hbot hdFil.antitone hdFil.iSup_eq_top
       f.hom_frobenius hfil (single_zero_mem_newtonHodgeVectors_standardBlockFrobenius K hd) hx
       i.isLt).trans ?_
-    rw [standardBlockFrobenius_iterate_single_zero,
-      filtrationJump_tensorTraceFiltration_standardBlockFiltration_single]
+    simp only [standardBlockFrobenius_iterate_single_zero, filtrationJump_tensorTraceFiltration,
+      filtrationJump_standardBlockFiltration_one_tmul_single]
   · intro hjump
     refine (Module.Basis.jumpFiltration_le_comap_iff hFil _).2 fun i ↦ ?_
     have hne : D.frobenius^[i] (f.hom (Pi.single 0 1)) ≠ 0 := fun h0 ↦

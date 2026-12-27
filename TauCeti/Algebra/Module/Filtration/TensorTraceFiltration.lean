@@ -26,9 +26,11 @@ measures the vectors of the isocrystal itself, for instance along an orbit of th
 
 ## Main results
 
-* `TauCeti.tensorTraceFiltration_antitone`, `TauCeti.iSup_tensorTraceFiltration_eq_top`,
-  `TauCeti.iInf_tensorTraceFiltration_eq_bot`: the trace of a decreasing, exhaustive or separated
-  filtration is again so.
+* `TauCeti.tensorTraceFiltration_antitone`: the trace of a decreasing filtration is decreasing.
+* `TauCeti.iSup_tensorTraceFiltration_eq_top`: the trace of a decreasing exhaustive filtration is
+  exhaustive.
+* `TauCeti.iInf_tensorTraceFiltration_eq_bot`: if `x ↦ 1 ⊗ x` is injective, the trace of a separated
+  filtration is separated.
 * `TauCeti.hasFiltrationJump_tensorTraceFiltration_iff`,
   `TauCeti.filtrationJump_tensorTraceFiltration`: the jump of `x` for the trace is that of `1 ⊗ x`.
 -/
@@ -48,6 +50,12 @@ def tensorTraceFiltration (Fil : ℤ → Submodule K (K ⊗[L] N)) (i : ℤ) : S
   (Fil i).comap (TensorProduct.mkSemilinear L K)
 
 variable {L} {Fil : ℤ → Submodule K (K ⊗[L] N)} {i d : ℤ} {x : N}
+
+variable (L Fil i) in
+/-- The member at `i` of the trace of a filtration is the pullback of its member at `i` along the
+semilinear map `x ↦ 1 ⊗ x`. -/
+theorem tensorTraceFiltration_def :
+    tensorTraceFiltration L Fil i = (Fil i).comap (TensorProduct.mkSemilinear L K) := (rfl)
 
 /-- A vector `x` lies in the trace of a filtration of `K ⊗[L] N` when `1 ⊗ x` lies in the
 filtration. -/

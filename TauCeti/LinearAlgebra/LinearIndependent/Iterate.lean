@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.LinearMap
+import TauCeti.LinearAlgebra.LinearMap.Semiconj
 
 /-!
 # Independent initial segments of an orbit
@@ -28,9 +29,9 @@ this segment along the orbit is independent as well, and its span is stable unde
   the independent initial segment from a dependent orbit.
 * `Function.exists_linearIndependent_iterate_mem_span`: some initial segment `v, …, Fⁿ v` of the
   orbit is linearly independent and spans `Fⁿ⁺¹ v`.
-* `LinearMap.exists_linearIndependent_iterate_add`: for a semilinear `φ` with `φˢ x = c • x` and
-  `c ≠ 0`, all shifts `φʲ x, …, φʲ⁺ⁿ x` of an initial segment are linearly independent with
-  `φ`-stable span.
+* `LinearMap.exists_linearIndependent_iterate_add`: for a semilinear `φ` and a nonzero vector `x`
+  with `φˢ x = c • x`, where `s > 0` and `c ≠ 0`, all shifts `φʲ x, …, φʲ⁺ⁿ x` of an initial segment
+  are linearly independent with `φ`-stable span.
 -/
 
 public section
@@ -84,53 +85,43 @@ theorem exists_linearIndependent_iterate_mem_span [FiniteDimensional K V] (F : V
 
 end Function
 
-/-- **Shifts of a cyclic basis.** Let `φ` be a semilinear endomorphism of a finite-dimensional space
-with `φ ^ s x = c • x` for a nonzero vector `x`, a nonzero scalar `c` and `s > 0`. Then for some `n`
-all the families `φʲ x, …, φʲ⁺ⁿ x` are linearly independent and have `φ`-stable span. -/
+/-- **Shifts of a cyclic basis.** Let `φ` be a semilinear endomorphism with `φ ^ s x = c • x` for a
+nonzero vector `x`, a nonzero scalar `c` and `s > 0`. Then for some `n` all the families
+`φʲ x, …, φʲ⁺ⁿ x` are linearly independent and have `φ`-stable span. The ambient space may be
+infinite-dimensional. -/
 theorem LinearMap.exists_linearIndependent_iterate_add {K V : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {σ : K →+* K} (φ : V →ₛₗ[σ] V) {s : ℕ}
-    (hs : 0 < s) {c : K} (hc : c ≠ 0) {x : V} (hx : x ≠ 0) (hφ : φ^[s] x = c • x) :
+    [AddCommGroup V] [Module K V] {σ : K →+* K} (φ : V →ₛₗ[σ] V) {s : ℕ} (hs : 0 < s) {c : K}
+    (hc : c ≠ 0) {x : V} (hx : x ≠ 0) (hφ : φ^[s] x = c • x) :
     ∃ n : ℕ, ∀ j : ℕ, LinearIndependent K (fun t : Fin (n + 1) ↦ φ^[t + j] x) ∧
       ∀ y ∈ span K (Set.range fun t : Fin (n + 1) ↦ φ^[t + j] x),
         φ y ∈ span K (Set.range fun t : Fin (n + 1) ↦ φ^[t + j] x) := by
-  obtain ⟨n, hli, hmem⟩ := exists_linearIndependent_iterate_mem_span (K := K) φ hx
+  obtain ⟨n, hli, hmem⟩ :=
+    exists_linearIndependent_iterate_mem_span_of_not_linearIndependent (K := K) φ hx fun h ↦
+      h.notMem_span_image (s := {0}) (x := s) (by simpa using hs.ne') <| by
+        simpa [hφ] using smul_mem _ c (mem_span_singleton_self x)
   refine ⟨n, fun j ↦ ?_⟩
-  let W := span K (Set.range fun t : Fin (n + 1) ↦ φ^[t + j] x)
-  have hW : W ≤ W.comap φ := span_le.2 <| by
+  let W := span K (Set.range fun t : Fin (n + 1) ↦ φ^[t] x)
+  have hW : ∀ y ∈ W, φ y ∈ W := by
+    refine span_le (p := W.comap φ).2 ?_
     rintro _ ⟨t, rfl⟩
     rw [SetLike.mem_coe, mem_comap, ← iterate_succ_apply' φ]
-    rcases (Nat.lt_succ_iff.1 t.isLt).lt_or_eq with ht | ht
-    · exact subset_span ⟨⟨t + 1, by omega⟩, by simp only [add_right_comm]⟩
-    · -- `φⁿ⁺¹⁺ʲ x` is the image under `φʲ` of a combination of `x, …, φⁿ x`.
-      let φj := φ.semilinearIterate (τ := σ ^ j) (RingHom.coe_pow σ j).symm
-      have hspan : span K (Set.range fun i : Fin (n + 1) ↦ φ^[i] x) ≤ W.comap φj :=
-        span_le.2 <| by
-          rintro _ ⟨t, rfl⟩
-          exact subset_span ⟨t, by simp [φj, ← iterate_add_apply, add_comm]⟩
-      have := hspan hmem
-      rwa [mem_comap, LinearMap.semilinearIterate_apply, ← iterate_add_apply, add_comm,
-        add_right_comm, ← ht] at this
-  refine ⟨?_, hW⟩
-  have hσ (m : ℕ) {a : K} (ha : a ≠ 0) : σ^[m] a ≠ 0 := by
-    rw [← RingHom.coe_pow]
-    exact (map_ne_zero _).2 ha
-  have hmul (m : ℕ) : ∃ a : K, a ≠ 0 ∧ φ^[s * m] x = a • x := by
-    induction m with
-    | zero => exact ⟨1, one_ne_zero, by simp⟩
-    | succ m ih =>
-      obtain ⟨a, ha, h⟩ := ih
-      refine ⟨σ^[s * m] c * a, mul_ne_zero (hσ _ hc) ha, ?_⟩
-      rw [Nat.mul_succ, iterate_add_apply, hφ, TauCeti.iterate_map_smulₛₗ, h, mul_smul]
-  -- Going round `j` more periods, the span contains `x, …, φⁿ x`.
-  have hle : span K (Set.range fun t : Fin (n + 1) ↦ φ^[t] x) ≤ W := by
-    refine span_le.2 ?_
-    rintro _ ⟨t, rfl⟩
-    have hj : φ^[j] x ∈ W := subset_span ⟨0, by simp⟩
-    have hmaps : Set.MapsTo φ W W := fun _ hy ↦ hW hy
-    have := hmaps.iterate (t + (s * j - j)) hj
-    obtain ⟨a, ha, h⟩ := hmul j
-    rw [← iterate_add_apply, add_assoc, Nat.sub_add_cancel (Nat.le_mul_of_pos_left j hs),
-      iterate_add_apply, h, TauCeti.iterate_map_smulₛₗ] at this
-    exact (W.smul_mem_iff (hσ _ ha)).1 this
-  rw [linearIndependent_iff_card_le_finrank_span]
-  exact (linearIndependent_iff_card_le_finrank_span.1 hli).trans (finrank_mono hle)
+    obtain ht | ht := (Nat.succ_le_of_lt t.isLt).lt_or_eq
+    · exact subset_span ⟨⟨t + 1, ht⟩, rfl⟩
+    · rwa [ht]
+  let b : Basis (Fin (n + 1)) K W := Basis.span hli
+  have hb (t) : (b t : V) = φ^[t] x := congrArg Subtype.val (Basis.span_apply hli t)
+  have hiter (m : ℕ) (y : W) : ((φ.restrict hW)^[m] y : V) = φ^[m] y :=
+    (semiconj_subtype_restrict hW).iterate_right m y
+  -- `φ ^ s` acts on the basis `x, …, φⁿ x` of `W` by nonzero scalars, so `φ ^ j` carries this basis
+  -- to a basis.
+  obtain ⟨b', hb'⟩ := exists_basis_iterate_apply_eq_of_iterate_eq_smul (Φ := φ.restrict hW) b
+    hs.ne' (c := fun t ↦ σ^[t] c)
+    (fun t ↦ by rw [← RingHom.coe_pow]; exact (map_ne_zero _).2 hc)
+    (fun t ↦ Subtype.ext <| by
+      rw [hiter, Submodule.coe_smul, hb, ← iterate_add_apply, add_comm, iterate_add_apply, hφ,
+        TauCeti.iterate_map_smulₛₗ]) j
+  have hcoe : (fun t : Fin (n + 1) ↦ φ^[t + j] x) = fun t ↦ (b' t : V) := by
+    funext t
+    rw [hb', hiter, hb, ← iterate_add_apply, add_comm]
+  rw [hcoe, b'.span_range_coe]
+  exact ⟨b'.linearIndependent_coe_basis, hW⟩
