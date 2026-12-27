@@ -8,8 +8,11 @@ module
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Atoms
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Order.Atoms.Linked
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Data.Finset.Card
+import TauCeti.Order.Partition.Refinement
 
 /-!
 # Atoms of the partition lattice
@@ -19,12 +22,17 @@ partitions with one part `{i, j}`, `i ≠ j`, and singletons elsewhere. Such an 
 exactly when `i` and `j` share a part of `Q`, so `Q` lies above `∑ (#B).choose 2` atoms, the sum
 over its parts `B`. In particular the lattice has `(#s).choose 2` atoms.
 
+The two atoms with parts `{i, j}` and `{j, k}`, for different `i`, `j`, `k`, are linked: a partition
+above both is above the atom with part `{i, k}`. So any two atoms are joined by a chain of linked
+atoms.
+
 ## Main results
 
 * `Finpartition.isAtom_iff_exists_pairPartition`: the atoms are the partitions
   `pairPartition s i j` with `i ≠ j`.
 * `Finpartition.natCard_isAtom_and_le`: the number of atoms below a partition.
 * `Finpartition.natCard_isAtom`: the number of atoms.
+* `Finpartition.reflTransGen_linkedAtoms`: any two atoms are joined by a chain of linked atoms.
 
 ## References
 
@@ -39,22 +47,11 @@ over its parts `B`. In particular the lattice has `(#s).choose 2` atoms.
 
 public section
 
-open Finset
+open Finset Relation
 
 namespace Finpartition
 
 variable {α : Type*} [DecidableEq α] {s : Finset α} {i j : α}
-
-/-- A partition other than the partition into singletons is refined by a partition with a single
-pair part. -/
-theorem exists_pairPartition_le {P : Finpartition s} (hP : P ≠ ⊥) :
-    ∃ i j, ∃ hij : {i, j} ⊆ s, i ≠ j ∧ pairPartition s i j hij ≤ P := by
-  obtain ⟨B, hB, hB1⟩ : ∃ B ∈ P.parts, #B ≠ 1 := by
-    simpa [eq_bot_iff_forall_card_eq_one] using hP
-  obtain ⟨i, hi, j, hj, hij⟩ := one_lt_card.1
-    ((one_le_card.2 (P.nonempty_of_mem_parts hB)).lt_of_ne hB1.symm)
-  exact ⟨i, j, insert_subset (P.le hB hi) (singleton_subset_iff.2 (P.le hB hj)), hij,
-    pairPartition_le_iff.2 (P.part_eq_of_mem hB hi ▸ hj)⟩
 
 /-- The partition with the part `{i, j}` and singletons elsewhere is an atom of the partition
 lattice if and only if `i ≠ j`. -/
@@ -71,7 +68,7 @@ theorem isAtom_pairPartition_iff {hij : {i, j} ⊆ s} :
   have hl := pairPartition_le_iff.1 (hle.trans hR.le)
   have hpair := eq_pair_of_mem_parts_pairPartition (part_mem _ |>.2 hks) hk hl hne'
   rw [hpair] at hk hl
-  have heq : ({k, l} : Finset α) = {i, j} := by grind
+  have heq := (eq_pair_of_card_eq_two_of_mem (card_pair hne) hne' hk hl).symm
   exact hR.not_ge ((pairPartition_eq_pairPartition_iff hne').2 heq ▸ hle)
 
 /-- **Atoms of the partition lattice.** They are the partitions with one part `{i, j}`, `i ≠ j`,
@@ -97,11 +94,9 @@ theorem natCard_isAtom_and_le (Q : Finpartition s) :
     obtain ⟨i, j, hne, rfl⟩ := card_eq_two.1 ht2
     exact ⟨_, i, j, htB.trans (Q.le hB), hne, rfl, rfl⟩
   choose F hF using hF
-  have hdisj : (Q.parts : Set (Finset α)).PairwiseDisjoint (powersetCard 2) := by
-    refine fun B hB C hC hBC => disjoint_left.2 fun t htB htC => ?_
-    obtain ⟨htB, ht2⟩ := mem_powersetCard.1 htB
-    obtain ⟨x, hx⟩ := card_pos.1 (by omega : 0 < #t)
-    exact hBC (Q.eq_of_mem_parts hB hC (htB hx) ((mem_powersetCard.1 htC).1 hx))
+  have hdisj : (Q.parts : Set (Finset α)).PairwiseDisjoint (powersetCard 2) :=
+    fun _ hB _ hC hBC =>
+      (Q.disjoint hB hC hBC).powersetCard_powersetCard_finset (Or.inl two_ne_zero)
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← sum_congr rfl fun B _ =>
     card_powersetCard 2 B, ← card_biUnion hdisj]
   symm
@@ -141,5 +136,36 @@ theorem natCard_isAtom : Nat.card {P : Finpartition s // IsAtom P} = (#s).choose
 theorem nonempty_isAtom_iff : Nonempty {P : Finpartition s // IsAtom P} ↔ 1 < #s := by
   rw [← _root_.Finite.card_pos_iff, natCard_isAtom, Nat.pos_iff_ne_zero, ne_eq,
     Nat.choose_eq_zero_iff, not_lt, Nat.succ_le_iff]
+
+/-- The atoms of a partition lattice with parts `{i, j}` and `{j, k}` are equal or linked. -/
+private theorem reflTransGen_linkedAtoms_pairPartition {i j k : α} {hij : {i, j} ⊆ s}
+    {hjk : {j, k} ⊆ s} (hne : i ≠ j) (hne' : j ≠ k) :
+    ReflTransGen TauCeti.LinkedAtoms (pairPartition s i j hij) (pairPartition s j k hjk) := by
+  obtain rfl | hik := eq_or_ne i k
+  · rw [(pairPartition_eq_pairPartition_iff (hkl := hjk) hne).2 (pair_comm i j)]
+  refine .single (TauCeti.linkedAtoms_iff.2 ⟨isAtom_pairPartition_iff.2 hne,
+    isAtom_pairPartition_iff.2 hne', fun R hR hR' => ?_⟩)
+  have hsub : {i, k} ⊆ s := by grind
+  rw [pairPartition_le_iff] at hR hR'
+  refine ⟨pairPartition s i k hsub, isAtom_pairPartition_iff.2 hik, pairPartition_le_iff.2 ?_,
+    (pairPartition_eq_pairPartition_iff hik).not.2 fun h => ?_,
+    (pairPartition_eq_pairPartition_iff hik).not.2 fun h => ?_⟩
+  · rwa [← R.part_eq_of_mem (R.part_mem.2 (hsub (mem_insert_self i _))) hR]
+  -- The point `j` lies in `{i, j}` and in `{j, k}`, but not in `{i, k}`.
+  all_goals
+    have := Finset.ext_iff.1 h j
+    grind
+
+/-- Any two atoms of a partition lattice are joined by a chain of linked atoms. -/
+theorem reflTransGen_linkedAtoms {P Q : Finpartition s} (hP : IsAtom P) (hQ : IsAtom Q) :
+    ReflTransGen TauCeti.LinkedAtoms P Q := by
+  obtain ⟨i, j, hij, hne, rfl⟩ := isAtom_iff_exists_pairPartition.1 hP
+  obtain ⟨k, l, hkl, hne', rfl⟩ := isAtom_iff_exists_pairPartition.1 hQ
+  obtain rfl | hjk := eq_or_ne j k
+  · exact reflTransGen_linkedAtoms_pairPartition hne hne'
+  · -- The atom with part `{j, k}` is linked to both.
+    have hsub : {j, k} ⊆ s := by grind
+    exact (reflTransGen_linkedAtoms_pairPartition (hjk := hsub) hne hjk).trans
+      (reflTransGen_linkedAtoms_pairPartition hjk hne')
 
 end Finpartition

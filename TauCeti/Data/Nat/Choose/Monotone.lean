@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Set.Defs
+import TauCeti.Data.Nat.Choose.Lex
 
 /-!
 # Monotonicity of binomial and multichoose coefficients
@@ -31,12 +32,9 @@ namespace Nat
 `n = k - 1` on. -/
 theorem strictMonoOn_choose {k : ℕ} (hk : k ≠ 0) :
     StrictMonoOn (fun n => n.choose k) (Set.Ici (k - 1)) := by
-  intro a ha b _ hab
+  intro a ha b hb hab
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  calc a.choose (k + 1) < a.choose k + a.choose (k + 1) :=
-        Nat.lt_add_of_pos_left (choose_pos ha)
-    _ = (a + 1).choose (k + 1) := (choose_succ_succ a k).symm
-    _ ≤ b.choose (k + 1) := choose_le_choose _ hab
+  exact (choose_add_lt_choose_add_iff (choose_pos ha) (choose_pos hb)).2 (.inl hab)
 
 /-- `C(a + b, a)` is monotone in both `a` and `b`. -/
 theorem choose_add_le_choose_add {a b c d : ℕ} (hac : a ≤ c) (hbd : b ≤ d) :

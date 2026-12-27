@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import TauCeti.Order.Atoms.Linked
 public import TauCeti.Order.Partition.Finpartition
-import TauCeti.Algebra.BigOperators.Multiset.Count
+import TauCeti.Algebra.BigOperators.Multiset.Filter
+import TauCeti.Data.Multiset.Fintype
 import TauCeti.Data.Nat.Choose.Monotone
+import TauCeti.Order.Atoms.Linked
 import TauCeti.Order.Partition.Atoms
 
 /-!
@@ -22,16 +23,13 @@ Sets with at most one point have only one partition, so their number is not dete
 product; it is once the sets are nonempty and `∑ #s_i = ∑ #t_k` is known. This is the reason why
 the elements of an exponential structure have a well-defined type.
 
-The two atoms of `Π(s)` with parts `{i, j}` and `{j, k}`, for different `i`, `j`, `k`, are linked:
-a partition above both is above the atom with part `{i, k}`. So any two atoms of `Π(s)` are joined
-by a chain of linked atoms, and an isomorphism of products matches the factors that have atoms,
-together with their atoms. Such a factor `Π(s)` has `(#s).choose 2` atoms, which determines
-`#s ≥ 2`.
+Any two atoms of `Π(s)` are joined by a chain of linked atoms
+(`Finpartition.reflTransGen_linkedAtoms`), so an isomorphism of products matches the factors that
+have atoms, together with their atoms. Such a factor `Π(s)` has `(#s).choose 2` atoms, which
+determines `#s ≥ 2`.
 
 ## Main results
 
-* `Finpartition.reflTransGen_linkedAtoms`: any two atoms of a partition lattice are joined by a
-  chain of linked atoms.
 * `OrderIso.exists_equiv_card_eq_of_pi_finpartition`: isomorphic products of partition lattices have
   matching factors, apart from those of sets with at most one point.
 * `OrderIso.map_card_eq_of_pi_finpartition`: the multisets of sizes agree if the sets are nonempty
@@ -53,44 +51,7 @@ together with their atoms. Such a factor `Π(s)` has `(#s).choose 2` atoms, whic
 
 public section
 
-open Finset Relation
-
-namespace Finpartition
-
-variable {α : Type*} [DecidableEq α] {s : Finset α}
-
-/-- The atoms of a partition lattice with parts `{i, j}` and `{j, k}` are equal or linked. -/
-private theorem reflTransGen_linkedAtoms_pairPartition {i j k : α} {hij : {i, j} ⊆ s}
-    {hjk : {j, k} ⊆ s} (hne : i ≠ j) (hne' : j ≠ k) :
-    ReflTransGen TauCeti.LinkedAtoms (pairPartition s i j hij) (pairPartition s j k hjk) := by
-  obtain rfl | hik := eq_or_ne i k
-  · rw [(pairPartition_eq_pairPartition_iff (hkl := hjk) hne).2 (pair_comm i j)]
-  refine .single (TauCeti.linkedAtoms_iff.2 ⟨isAtom_pairPartition_iff.2 hne,
-    isAtom_pairPartition_iff.2 hne', fun R hR hR' => ?_⟩)
-  have hsub : {i, k} ⊆ s := by grind
-  rw [pairPartition_le_iff] at hR hR'
-  refine ⟨pairPartition s i k hsub, isAtom_pairPartition_iff.2 hik, pairPartition_le_iff.2 ?_,
-    (pairPartition_eq_pairPartition_iff hik).not.2 fun h => ?_,
-    (pairPartition_eq_pairPartition_iff hik).not.2 fun h => ?_⟩
-  · rwa [← R.part_eq_of_mem (R.part_mem.2 (hsub (mem_insert_self i _))) hR]
-  -- The point `j` lies in `{i, j}` and in `{j, k}`, but not in `{i, k}`.
-  all_goals
-    have := Finset.ext_iff.1 h j
-    grind
-
-/-- Any two atoms of a partition lattice are joined by a chain of linked atoms. -/
-theorem reflTransGen_linkedAtoms {P Q : Finpartition s} (hP : IsAtom P) (hQ : IsAtom Q) :
-    ReflTransGen TauCeti.LinkedAtoms P Q := by
-  obtain ⟨i, j, hij, hne, rfl⟩ := isAtom_iff_exists_pairPartition.1 hP
-  obtain ⟨k, l, hkl, hne', rfl⟩ := isAtom_iff_exists_pairPartition.1 hQ
-  obtain rfl | hjk := eq_or_ne j k
-  · exact reflTransGen_linkedAtoms_pairPartition hne hne'
-  · -- The atom with part `{j, k}` is linked to both.
-    have hsub : {j, k} ⊆ s := by grind
-    exact (reflTransGen_linkedAtoms_pairPartition (hjk := hsub) hne hjk).trans
-      (reflTransGen_linkedAtoms_pairPartition hjk hne')
-
-end Finpartition
+open Finset
 
 section Pi
 
@@ -128,8 +89,7 @@ theorem OrderIso.map_card_eq_of_pi_finpartition [Fintype ι] [Fintype κ]
   have hbig : (univ.val.map fun i => #(s i)).filter (1 < ·) =
       (univ.val.map fun k => #(t k)).filter (1 < ·) := by
     simp only [Multiset.filter_map, ← filter_val, ← univ_val_map_subtype_restrict]
-    rw [← Multiset.map_univ_val_equiv σ, Multiset.map_map]
-    exact Multiset.map_congr rfl fun i _ => (hσ i).symm
+    exact Multiset.map_univ_val_eq_of_equiv σ fun i => (hσ i).symm
   have hfilter (m : Multiset ℕ) (hm : ∀ a ∈ m, 0 < a) : m.filter (· ≠ 1) = m.filter (1 < ·) :=
     Multiset.filter_congr fun a ha => by have := hm a ha; omega
   -- The sizes different from `1` agree, and the sum determines the number of sizes equal to `1`.
