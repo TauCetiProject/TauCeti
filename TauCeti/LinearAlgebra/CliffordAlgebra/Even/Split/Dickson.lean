@@ -53,8 +53,8 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 * `TauCeti.splitEvenDickson_eq_zero_of_eq_smul`: scalars have Dickson invariant `0`.
 * `TauCeti.splitEvenDickson_eq_zero_of_forall_ι_eq_conj`: conjugation by an even unit of the
   Clifford algebra has Dickson invariant `0`, since it fixes the centre of `C₀(q)`.
-  `TauCeti.splitEvenDickson_eq_zero_of_isometryEquiv` is the same statement for an even unit of
-  `C(Q)`, transported along an isometry from `Q` to `q`.
+  `TauCeti.splitEvenDickson_eq_zero_of_isometryEquiv_of_forall_ι_eq_conj` is the same statement for
+  an even unit of `C(Q)`, transported along an isometry from `Q` to `q`.
 * `TauCeti.splitEvenDickson_of_splitEvenSpaceBaseChange`: compatibility with base change.
 * `TauCeti.splitEvenDickson_splitEvenSwap`: the swap `sⱼ` (`TauCeti.splitEvenSwap`) has Dickson
   invariant `1`.
@@ -260,8 +260,9 @@ theorem splitEvenDickson_eq_zero_of_forall_ι_eq_conj
 /-- **Conjugation by an even Clifford unit has Dickson invariant `0`, in split coordinates**: if `e`
 is an isometry from `Q` to the split form, and `g(e(v)) = e(f(v))` where `f` is conjugation by an
 even unit of `C(Q)`, then `g` has Dickson invariant `0`. -/
-theorem splitEvenDickson_eq_zero_of_isometryEquiv {M : Type*} [AddCommGroup M] [Module R M]
-    {Q : QuadraticForm R M} (e : Q.IsometryEquiv (splitEvenForm R n))
+theorem splitEvenDickson_eq_zero_of_isometryEquiv_of_forall_ι_eq_conj
+    {M : Type*} [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
+    (e : Q.IsometryEquiv (splitEvenForm R n))
     {g : QuadraticMap.orthogonalGroup (splitEvenForm R n)} {f : M → M}
     (hg : ∀ v, (g : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) (e v) = e (f v))
     {u : (CliffordAlgebra Q)ˣ} (hu : (u : CliffordAlgebra Q) ∈ even Q)

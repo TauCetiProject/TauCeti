@@ -92,9 +92,10 @@ theorem baseChangeFormMap_ι (m : n → A) :
 
 /-- To prove a property of `C(q_A)`, it is enough to prove it for the elements `a • x_A` with
 `x ∈ C(q)` and for sums. -/
-theorem baseChangeForm_induction {p : CliffordAlgebra (baseChangeForm q A) → Prop}
-    (smul : ∀ (a : A) (x : CliffordAlgebra q), p (a • baseChangeHom q A x))
-    (add : ∀ x y, p x → p y → p (x + y)) (x : CliffordAlgebra (baseChangeForm q A)) : p x := by
+theorem baseChangeForm_induction {motive : CliffordAlgebra (baseChangeForm q A) → Prop}
+    (smul : ∀ (a : A) (x : CliffordAlgebra q), motive (a • baseChangeHom q A x))
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (x : CliffordAlgebra (baseChangeForm q A)) : motive x := by
   obtain ⟨y, rfl⟩ := (baseChangeFormEquiv q A).surjective x
   induction y using TensorProduct.inductionOn with
   | tmul a x => simpa only [baseChangeFormEquiv_tmul] using smul a x

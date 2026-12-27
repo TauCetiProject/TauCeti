@@ -89,8 +89,8 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
       rw [LinearMap.mem_ker, LinearMap.comp_apply]
       rcases lt_or_ge l L.length with hl | hl
       · rw [← List.ofFn_get L, ← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
-          ExteriorAlgebra.ιMulti_eq_zero_of_span_eq_top b.span_eq (by simpa using hl), map_zero,
-          map_zero]
+          ExteriorAlgebra.ιMulti_eq_zero_of_span_eq_top_of_card_lt b.span_eq (by simpa using hl),
+          map_zero, map_zero]
       · cases l with
         | zero => rw [List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl)]; simp
         | succ l =>

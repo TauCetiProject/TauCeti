@@ -57,7 +57,7 @@ private theorem vectorActionMap_dicksonMap_delta_eq_zero_of_isSplitting {A : Typ
       ((QuadraticOrthogonal.dicksonMap hq).hom
         (ConstantGroup.delta R (Multiplicative (ZMod 2)) (Multiplicative.ofAdd 1))) = 0 := by
   rw [QuadraticOrthogonal.dicksonMap_delta_eq_splitEvenDickson hq hP]
-  refine splitEvenDickson_eq_zero_of_isometryEquiv
+  refine splitEvenDickson_eq_zero_of_isometryEquiv_of_forall_ι_eq_conj
     (hP.isometryEquiv.trans (splitFormIsometryEquiv A n)) (fun v ↦ ?_)
     (mem_specialCliffordGroup_iff.mp (pointsMulEquiv b A p).property).2
     (ι_mulVec_toConv_comp_vectorActionMap b p)

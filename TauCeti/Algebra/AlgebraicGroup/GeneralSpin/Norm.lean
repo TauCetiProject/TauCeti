@@ -29,7 +29,8 @@ of `Spin(q)` with values in a commutative `R`-algebra `A` are `CliffordAlgebra.n
 * `TauCeti.GeneralSpin.spinGroupScheme`, `TauCeti.GeneralSpin.spinInclusion`: the group scheme
   `Spin(q) = ker ν` and its closed immersion into `GSpin(q)`.
 * `TauCeti.GeneralSpin.spinPointsMulEquiv`: the points of `Spin(q)` with values in `A` are
-  `CliffordAlgebra.normOneSpinGroup` of `q_A`.
+  `CliffordAlgebra.normOneSpinGroup` of `q_A`, and a change of `A` acts through
+  `CliffordAlgebra.baseChangeFormMap` (`TauCeti.GeneralSpin.coe_spinPointsMulEquiv_mapValue`).
 
 ## References
 
@@ -45,7 +46,7 @@ open scoped LaurentPolynomial
 
 namespace TauCeti.GeneralSpin
 
-universe u w
+universe u w w'
 
 variable {R : Type u} [CommRing R] {n N : ℕ} {q : QuadraticForm R (Fin n → R)}
   (hq : IsDiscrNondegenerate q) (b : Module.Basis (Fin N) R (CliffordAlgebra q))
@@ -158,6 +159,17 @@ theorem coe_spinPointsMulEquiv
   exact congrArg Subtype.val
     (CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A) _
       (mem_quotientPointsSubgroup_spinHopfIdeal_iff hq b) p)
+
+/-- **Naturality in the value algebra**: a homomorphism `φ : A → B` acts on the points of `Spin(q)`
+through `CliffordAlgebra.baseChangeFormMap`. -/
+theorem coe_spinPointsMulEquiv_mapValue {B : Type w'} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := spinCoordinateHopfAlgebra hq b) (CommAlgCat.of R A)) :
+    (spinPointsMulEquiv hq b B (AlgHom.mapValue (H := spinCoordinateHopfAlgebra hq b) φ p) :
+        (CliffordAlgebra (baseChangeForm q B))ˣ) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
+        CliffordAlgebra (baseChangeForm q B)) (spinPointsMulEquiv hq b A p) := by
+  rw [coe_spinPointsMulEquiv, coe_spinPointsMulEquiv, ← CommHopfAlgCat.mapValue_quotientPointsHom,
+    coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap]
 
 end Points
 

@@ -32,7 +32,8 @@ resulting morphism of group schemes `N : GPin(q) ⟶ 𝔾_m` and its kernel `Pin
 * `TauCeti.GeneralPin.pinGroupScheme`, `TauCeti.GeneralPin.pinInclusion`: the kernel `Pin(q)` of `N`
   and its closed immersion into `GPin(q)`.
 * `TauCeti.GeneralPin.pinPointsMulEquiv`: the points of `Pin(q)` with values in `A` are
-  `CliffordAlgebra.normOnePinGroup` of `q_A`.
+  `CliffordAlgebra.normOnePinGroup` of `q_A`, and a change of `A` acts through
+  `CliffordAlgebra.baseChangeFormMap` (`TauCeti.GeneralPin.coe_pinPointsMulEquiv_mapValue`).
 
 ## References
 
@@ -171,5 +172,16 @@ theorem coe_pinPointsMulEquiv
   exact congrArg Subtype.val
     (CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A) _
       (mem_quotientPointsSubgroup_pinHopfIdeal_iff hq b) p)
+
+/-- **Naturality in the value algebra**: a homomorphism `φ : A → B` acts on the points of `Pin(q)`
+through `CliffordAlgebra.baseChangeFormMap`. -/
+theorem coe_pinPointsMulEquiv_mapValue {B : Type w'} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := pinCoordinateHopfAlgebra hq b) (CommAlgCat.of R A)) :
+    (pinPointsMulEquiv hq b B (AlgHom.mapValue (H := pinCoordinateHopfAlgebra hq b) φ p) :
+        (CliffordAlgebra (baseChangeForm q B))ˣ) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
+        CliffordAlgebra (baseChangeForm q B)) (pinPointsMulEquiv hq b A p) := by
+  rw [coe_pinPointsMulEquiv, coe_pinPointsMulEquiv, ← CommHopfAlgCat.mapValue_quotientPointsHom,
+    coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap]
 
 end TauCeti.GeneralPin
