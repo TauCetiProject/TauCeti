@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Restriction
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 
 /-!
 # First cohomology and primitive elements
@@ -59,55 +59,24 @@ theorem hochschildDifferential_one_tmul_eq_zero_iff (a : H) :
     TensorProduct.lid_tmul, one_smul, map_zero]
   rw [sub_add_eq_add_sub, sub_eq_zero, eq_comm]
 
-/-- A primitive element gives a degree-one class represented by its tensor with one. -/
-private def primitiveClass : Coalgebra.skewPrimitive R (1 : H) 1 →ₗ[R] cohomology R H R 1 :=
-  let c (a : Coalgebra.skewPrimitive R (1 : H) 1) :=
-    cocyclesMk (R := R) (H := H) (M := R) (n := 1) (1 ⊗ₜ[R] (a : H))
-      ((hochschildDifferential_one_tmul_eq_zero_iff h a).2 a.property)
-  -- After applying iCycles, addition and scalar multiplication on degree-one
-  -- cochains reduce to the corresponding operations on the tensor product.
-  ((hochschildComplex R H R).homologyπ 1).hom.comp
-    ({ toFun := c
-       map_add' := by
-         intro a b
-         apply (hochschildComplex R H R).moduleCat_iCycles_injective 1
-         simp [c, TensorProduct.tmul_add]
-         rfl
-       map_smul' := by
-         intro r a
-         apply (hochschildComplex R H R).moduleCat_iCycles_injective 1
-         simp [c, TensorProduct.tmul_smul]
-         rfl } : Coalgebra.skewPrimitive R (1 : H) 1 →ₗ[R] (hochschildComplex R H R).cycles 1)
-
-private theorem primitiveClass_bijective : Function.Bijective (primitiveClass h) := by
-  -- The inverse left unitor sends a to 1 ⊗ a, the representative used by primitiveClass.
-  constructor
-  · intro a b hab
-    obtain ⟨r, hr⟩ := (homologyπ_cocyclesMk_eq_iff (R := R) (H := H) (M := R) (n := 0)
-      (1 ⊗ₜ[R] (a : H)) (1 ⊗ₜ[R] (b : H))
-      ((hochschildDifferential_one_tmul_eq_zero_iff h a).2 a.property)
-      ((hochschildDifferential_one_tmul_eq_zero_iff h b).2 b.property)).mp hab
-    rw [hochschildDifferential_zero_apply, h, sub_self, add_zero] at hr
-    exact Subtype.ext ((TensorProduct.lid R H).symm.injective hr.symm)
-  · intro z
-    obtain ⟨x, hx, rfl⟩ := exists_homologyπ_cocyclesMk_eq z
-    obtain ⟨a, rfl⟩ := (TensorProduct.lid R H).symm.surjective x
-    exact ⟨⟨a, (hochschildDifferential_one_tmul_eq_zero_iff h a).1 hx⟩, rfl⟩
-
 /-- First Hochschild cohomology with trivial scalar coefficients is the module of
 primitive elements. -/
 def cohomologyOneEquivPrimitiveElements :
-    cohomology R H R 1 ≃ₗ[R] Coalgebra.skewPrimitive R (1 : H) 1 :=
-  (LinearEquiv.ofBijective (primitiveClass h) (primitiveClass_bijective h)).symm
-
-/-- A primitive element corresponds to the class of its tensor with one. -/
-theorem cohomologyOneEquivPrimitiveElements_symm_apply
-    (a : Coalgebra.skewPrimitive R (1 : H) 1) :
-    (cohomologyOneEquivPrimitiveElements h).symm a =
-      ((hochschildComplex R H R).homologyπ 1).hom
-        (cocyclesMk (n := 1) (1 ⊗ₜ[R] (a : H))
-          ((hochschildDifferential_one_tmul_eq_zero_iff h a).2 a.property)) :=
-  (rfl)
+    cohomology R H R 1 ≃ₗ[R] Coalgebra.skewPrimitive R (1 : H) 1 := by
+  letI : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
+  -- In degrees zero and one the cochains reduce to R and R ⊗[R] H.
+  refine (hochschildComplex R H R).homologyEquivOfIncomingDEqZero
+    (i := 0) (j := 1) (k := 2) (by simp) (by simp) (TensorProduct.lid R H) ?_ ?_
+  · rw [hochschildComplex_d R H R 0]
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro r
+    change hochschildDifferential R H R 0 r = 0
+    rw [hochschildDifferential_zero_apply, h, sub_self]
+  · ext a
+    rw [hochschildComplex_d R H R 1]
+    refine (Submodule.mem_map_equiv (e := TensorProduct.lid R H) _).trans ?_
+    exact hochschildDifferential_one_tmul_eq_zero_iff h a
 
 /-- Extract the primitive element of a class by multiplying out the scalar factor
 of any representative. -/
@@ -117,32 +86,42 @@ theorem coe_cohomologyOneEquivPrimitiveElements_homologyπ_cocyclesMk
     (cohomologyOneEquivPrimitiveElements h
       (((hochschildComplex R H R).homologyπ 1).hom (cocyclesMk (n := 1) x hx)) : H) =
       TensorProduct.lid R H x := by
-  obtain ⟨a, rfl⟩ := (TensorProduct.lid R H).symm.surjective x
-  let p : Coalgebra.skewPrimitive R (1 : H) 1 :=
-    ⟨a, (hochschildDifferential_one_tmul_eq_zero_iff h a).1 hx⟩
-  rw [LinearEquiv.apply_symm_apply]
-  have hp := (cohomologyOneEquivPrimitiveElements h).apply_symm_apply p
-  rw [cohomologyOneEquivPrimitiveElements_symm_apply] at hp
-  exact congrArg Subtype.val hp
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
+  -- Reduce degree-one cochains to the tensor product and concrete morphisms to their maps.
+  unfold cohomologyOneEquivPrimitiveElements
+  erw [HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ]
+  rw [iCycles_cocyclesMk]
+  rfl
+
+/-- A primitive element corresponds to the class of its tensor with one. -/
+theorem cohomologyOneEquivPrimitiveElements_symm_apply
+    (a : Coalgebra.skewPrimitive R (1 : H) 1) :
+    (cohomologyOneEquivPrimitiveElements h).symm a =
+      ((hochschildComplex R H R).homologyπ 1).hom
+        (cocyclesMk (n := 1) (1 ⊗ₜ[R] (a : H))
+          ((hochschildDifferential_one_tmul_eq_zero_iff h a).2 a.property)) := by
+  apply (cohomologyOneEquivPrimitiveElements h).symm_apply_eq.mpr
+  apply Subtype.ext
+  simp
 
 end Primitive
 
 section Restriction
 
-variable [Semiring H] [Bialgebra R H] [Semiring K] [Bialgebra R K]
-
-attribute [local instance] trivial
+variable [Semiring H] [Bialgebra R H] [Semiring K] [Bialgebra R K] [Comodule R H R]
 
 /-- Pullback in degree one sends each primitive element to its image. -/
-@[simp]
-theorem coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict (φ : H →ₐc[R] K)
+theorem _root_.BialgHom.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict
+    (φ : H →ₐc[R] K)
+    (h : ∀ r : R, coact (R := R) (C := H) r = r ⊗ₜ[R] (1 : H))
     (z : cohomology R H R 1) :
     letI := Corestrict (M := R) φ.toCoalgHom
     (cohomologyOneEquivPrimitiveElements (R := R) (H := K) (by
       intro r
-      rw [corestrict_coact, corestrictCoact_trivial, trivial_coact_apply])
+      rw [corestrict_coact_apply φ.toCoalgHom, h, TensorProduct.map_tmul]
+      exact congrArg (TensorProduct.tmul R r) (map_one φ))
       ((cohomologyRestrict R φ 1).hom z) : K) =
-        φ (cohomologyOneEquivPrimitiveElements (trivial_coact_apply (C := H) (R := R)) z) := by
+        φ (cohomologyOneEquivPrimitiveElements h z) := by
   let := Corestrict (M := R) φ.toCoalgHom
   obtain ⟨x, hx, rfl⟩ := exists_homologyπ_cocyclesMk_eq z
   rw [cohomologyRestrict_homologyπ_cocyclesMk,
@@ -153,15 +132,17 @@ theorem coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict (φ : H →�
 
 /-- Inflation along an injective bialgebra map is injective on first cohomology
 with trivial scalar coefficients. -/
-theorem cohomologyRestrict_one_injective (φ : H →ₐc[R] K) (hφ : Function.Injective φ) :
+theorem _root_.BialgHom.cohomologyRestrict_one_injective (φ : H →ₐc[R] K)
+    (h : ∀ r : R, coact (R := R) (C := H) r = r ⊗ₜ[R] (1 : H))
+    (hφ : Function.Injective φ) :
     letI := Corestrict (M := R) φ.toCoalgHom
     Function.Injective (cohomologyRestrict R φ 1).hom := by
   intro x y he
-  apply (cohomologyOneEquivPrimitiveElements (trivial_coact_apply (C := H) (R := R))).injective
+  apply (cohomologyOneEquivPrimitiveElements h).injective
   apply Subtype.ext
   apply hφ
-  rw [← coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict,
-    ← coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict, he]
+  rw [← φ.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict h,
+    ← φ.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict h, he]
 
 end Restriction
 
@@ -198,24 +179,24 @@ end AdditiveCharacter
 
 section Pullback
 
-variable [CommSemiring H] [Bialgebra R H] [CommSemiring K] [Bialgebra R K]
-
-attribute [local instance] trivial
+variable [CommSemiring H] [Bialgebra R H] [CommSemiring K] [Bialgebra R K] [Comodule R H R]
 
 /-- Pullback of a first cohomology class composes the coordinate map of its
 additive character with the given bialgebra map. -/
-@[simp]
-theorem cohomologyOneEquivAdditiveCharacter_cohomologyRestrict (φ : H →ₐc[R] K)
+theorem _root_.BialgHom.cohomologyOneEquivAdditiveCharacter_cohomologyRestrict
+    (φ : H →ₐc[R] K)
+    (h : ∀ r : R, coact (R := R) (C := H) r = r ⊗ₜ[R] (1 : H))
     (z : cohomology R H R 1) :
     letI := Corestrict (M := R) φ.toCoalgHom
     cohomologyOneEquivAdditiveCharacter (R := R) (H := K) (by
       intro r
-      rw [corestrict_coact, corestrictCoact_trivial, trivial_coact_apply])
+      rw [corestrict_coact_apply φ.toCoalgHom, h, TensorProduct.map_tmul]
+      exact congrArg (TensorProduct.tmul R r) (map_one φ))
       ((cohomologyRestrict R φ 1).hom z) =
-        φ.comp (cohomologyOneEquivAdditiveCharacter (trivial_coact_apply (C := H)) z) := by
+        φ.comp (cohomologyOneEquivAdditiveCharacter h z) := by
   apply SymmetricAlgebra.bialgHomEquivPrimitive.injective
   ext
-  simp
+  simp [φ.coe_cohomologyOneEquivPrimitiveElements_cohomologyRestrict h]
 
 end Pullback
 
