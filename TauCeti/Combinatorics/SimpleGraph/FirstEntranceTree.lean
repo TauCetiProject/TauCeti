@@ -46,6 +46,8 @@ first-entrance tree has the law of the weighted uniform spanning tree.
   `s(ω (n + 1), ω n)` at the times `n` at which the path enters a new vertex.
 * `TauCeti.firstEntranceTree_congr`: the first-entrance tree of a path depends only on the path up
   to the time by which it has visited every vertex.
+* `TauCeti.firstEntranceTree_comp`: a path that stays put for some steps has the same first-entrance
+  tree as the path without these steps.
 * `TauCeti.firstEntranceTree_eq_image`: for a path visiting every vertex, the first-entrance tree is
   the image of the vertices other than `ω 0` under `u ↦ s(u, ω (τ_u - 1))`.
 * `TauCeti.isTree_firstEntranceTree`: the first-entrance tree of a path visiting every vertex is a
@@ -147,6 +149,51 @@ theorem firstEntranceTree_congr {ω ω' : ℕ → V} {m : ℕ} (hcover : ∀ u, 
     refine ⟨n, fun k hk => ?_, by rw [h (n + 1) hn, h n (by omega)]⟩
     rw [h k (by omega), h (n + 1) hn]
     exact hnew k hk
+
+/-- **Staying put does not change the first-entrance tree.** If `φ` is monotone and surjective, the
+path `ω ∘ φ` visits the states of `ω` in the same order, but may stay at each of them for several
+steps. It has the same first-entrance tree as `ω`. -/
+theorem firstEntranceTree_comp {φ : ℕ → ℕ} (hφ : Monotone φ) (hφ' : Function.Surjective φ)
+    (ω : ℕ → V) : firstEntranceTree (ω ∘ φ) = firstEntranceTree ω := by
+  -- At each step the time change `φ` stays put or advances by one.
+  have hstep (n : ℕ) : φ (n + 1) ≤ φ n + 1 := by
+    obtain ⟨m, hm⟩ := hφ' (φ n + 1)
+    have hnm : n < m := hφ.reflect_lt (by omega)
+    exact (hφ hnm).trans_eq hm
+  ext e
+  simp only [mem_firstEntranceTree, Function.comp_apply]
+  constructor
+  · rintro ⟨n, hnew, rfl⟩
+    -- The path `ω ∘ φ` moves at time `n`, so `φ` advances there.
+    have hne : φ (n + 1) ≠ φ n := fun h => hnew n le_rfl (by rw [h])
+    have hn : φ (n + 1) = φ n + 1 := by
+      have := hφ (Nat.le_add_right n 1)
+      have := hstep n
+      omega
+    refine ⟨φ n, fun k hk => ?_, by rw [hn]⟩
+    obtain ⟨j, rfl⟩ := hφ' k
+    rw [← hn]
+    have hj : j < n + 1 := hφ.reflect_lt (by omega)
+    exact hnew j (by omega)
+  · rintro ⟨m, hnew, rfl⟩
+    -- Take the first time at which `φ` reaches `m + 1`.
+    classical
+    have hm := Nat.find_spec (hφ' (m + 1))
+    obtain ⟨n, hn⟩ : ∃ n, Nat.find (hφ' (m + 1)) = n + 1 := by
+      refine Nat.exists_eq_add_one_of_ne_zero fun h0 => ?_
+      obtain ⟨j, hj⟩ := hφ' 0
+      have := hφ j.zero_le
+      rw [h0] at hm
+      omega
+    rw [hn] at hm
+    have hlt : φ n ≠ m + 1 := Nat.find_min (hφ' (m + 1)) (by omega)
+    have hnm : φ n = m := by
+      have := hφ (Nat.le_add_right n 1)
+      have := hstep n
+      omega
+    refine ⟨n, fun k hk => ?_, by rw [hm, hnm]⟩
+    rw [hm]
+    exact hnew _ (hnm ▸ hφ hk)
 
 section Covering
 
