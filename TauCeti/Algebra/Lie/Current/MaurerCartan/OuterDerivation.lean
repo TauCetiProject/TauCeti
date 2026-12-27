@@ -21,8 +21,8 @@ morphism `θ` from the differentials of the center of `Û` to the continuous out
 
 Let a monoid `M` act on `Û` through a Maurer–Cartan action, for instance by loops, and suppose that
 it fixes the center pointwise. Then `M` fixes every class `θ ξ`. This file lifts that statement
-from classes to elements. For every derivation `D` in the class `θ ξ` there are elements `b g` of
-`Û` with
+from classes to elements. For every continuous derivation `D` in the class `θ ξ` there are elements
+`b g` of `Û` with
 
 `g ∘ D ∘ g⁻¹ = D + ad (b g)` and `b (g h) = b g + g (b h)`.
 
@@ -35,8 +35,8 @@ is a perfect group this homomorphism is zero, and `D` determines `b`.
 
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.isInnerCorrection_levelDividedDerivation`: the
   divided changes of `x` correct `δ_x`.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.exists_isInnerCorrection_of_mkQ_eq`: every derivation
-  in a class `θ ξ` has a correction.
+* `TauCeti.CurrentAlgebra.MaurerCartanAction.exists_isInnerCorrection_of_mkQ_eq`: if `M` fixes the
+  center pointwise, every continuous derivation in a class `θ ξ` has a correction.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.existsUnique_isInnerCorrection_of_mkQ_eq`: it is unique
   for perfect groups.
 

@@ -21,9 +21,10 @@ Let `L` be a finite-dimensional Lie algebra over a field `K` whose Killing form 
 nondegenerate, and let `2 a Φ = κ_L`, the critical level. The Segal--Sugawara modes `Sₙ` are central
 in the completed enveloping algebra `Û`, and they lift to the modes `Sₙ(ℏ)` of the deformation `A_ℏ`
 in the level. Let a group `M` act through a Maurer–Cartan action `(φ, θ)`, for instance by loops
-with `φ = Ad` and `θ = dlog`, and suppose that it fixes the center of `Û` pointwise. Then `g` fixes
-`Sₙ` but it moves the lift `Sₙ(ℏ)`, by a multiple of `ℏ`. This file computes the change to first
-order in `ℏ`:
+with `φ = Ad` and `θ = dlog`. Suppose that `M` fixes the center of `Û` pointwise, and that it acts
+on currents by automorphisms which commute with multiplication by `t^{n+1}`, as `Ad` does. Then `g`
+fixes `Sₙ` but it can move the lift `Sₙ(ℏ)`, by a multiple of `ℏ`. This file computes the change to
+first order in `ℏ`:
 
 `(g · Sₙ(ℏ) - Sₙ(ℏ)) / ℏ mod ℏ = a⁻¹ (a / 2 · Res(t^{n+1} Φ(θ g, θ g) dt) - ι(t^{n+1} θ g))`
 
