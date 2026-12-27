@@ -68,29 +68,13 @@ variable {d : ℕ}
 
 /-- The cone of the vectors `y` of `coneSpan d` with `4 (d + 1) yᵢ + y_n ≥ 0` for `i ≤ n - 1` and
 `4 yᵢ ≤ 3 y_n` for `i ≤ n - 2`. It contains the ordered cone. -/
-private def wideCone (d : ℕ) : PointedCone ℝ (Fin (d + 2) → ℝ) where
-  carrier := {y | y ∈ coneSpan d ∧
-    (∀ i : Fin (d + 1), 0 ≤ 4 * (d + 1) * y i.castSucc + y (Fin.last (d + 1))) ∧
-    ∀ i : Fin d, 0 ≤ 3 * y (Fin.last (d + 1)) - 4 * y i.castSucc.castSucc}
-  add_mem' {y z} hy hz := by
-    refine ⟨add_mem hy.1 hz.1, fun i => ?_, fun i => ?_⟩
-    · have := hy.2.1 i
-      have := hz.2.1 i
-      simp only [Pi.add_apply]
-      linarith
-    · have := hy.2.2 i
-      have := hz.2.2 i
-      simp only [Pi.add_apply]
-      linarith
-  zero_mem' := ⟨zero_mem _, by simp, by simp⟩
-  smul_mem' c {y} hy := by
-    refine ⟨(coneSpan d).smul_mem (c : ℝ) hy.1, fun i => ?_, fun i => ?_⟩
-    · have := mul_nonneg c.val_nonneg (hy.2.1 i)
-      simp only [Pi.smul_apply, ← Nonneg.coe_smul, smul_eq_mul]
-      linarith
-    · have := mul_nonneg c.val_nonneg (hy.2.2 i)
-      simp only [Pi.smul_apply, ← Nonneg.coe_smul, smul_eq_mul]
-      linarith
+private def wideCone (d : ℕ) : PointedCone ℝ (Fin (d + 2) → ℝ) :=
+  PointedCone.ofSubmodule (coneSpan d) ⊓
+    ((PointedCone.nonneg ℝ (Fin (d + 1) → ℝ)).comap (LinearMap.pi fun i =>
+        (4 * (d + 1) : ℝ) • LinearMap.proj i.castSucc + LinearMap.proj (Fin.last (d + 1))) ⊓
+      (PointedCone.nonneg ℝ (Fin d → ℝ)).comap (LinearMap.pi fun i =>
+        (3 : ℝ) • LinearMap.proj (Fin.last (d + 1)) -
+          (4 : ℝ) • LinearMap.proj i.castSucc.castSucc))
 
 private theorem mem_wideCone_iff {y : Fin (d + 2) → ℝ} :
     y ∈ wideCone d ↔ y ∈ coneSpan d ∧
@@ -344,9 +328,6 @@ private theorem simplexLift_mem_wideCone {x : Fin d → ℝ} (hx : x ∈ ordered
     linarith [h₁ i]
   · rw [simplexLift_castSucc, simplexLift_last, simplexPoint_castSucc]
     linarith [h₂ i]
-
-private theorem simplexLift_ne_zero (x : Fin d → ℝ) : simplexLift x ≠ 0 := fun h => by
-  simpa using congrFun h (Fin.last _)
 
 /-- On the ordered simplex the distance is at most the Hilbert distance of the lifts. -/
 private theorem edist_le_hilbertProjectiveDist {x x' : Fin d → ℝ} (hx : x ∈ orderedSimplex d)
