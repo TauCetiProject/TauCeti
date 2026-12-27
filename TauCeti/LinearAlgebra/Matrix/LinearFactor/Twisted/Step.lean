@@ -351,6 +351,26 @@ theorem map_C_mul_twistedProd_sub_nat (q : Rˣ) (L : (Matrix n n R)ˣ)
     exact twistedSeq_coe_fin q L X ⟨r.val, by omega⟩
   rw [hl, hr, map_C_mul_charmatrixProd_twistMatrix]
 
+/-- The ordered product over a window of the twisted sequence is a monic matrix polynomial. -/
+theorem monic_matPolyEquiv_twistedProd (q : Rˣ) (L : (Matrix n n R)ˣ)
+    (X : Fin d → Matrix n n R) (a : ℤ) (m : ℕ) :
+    (matPolyEquiv (twistedProd q L X a m)).Monic := by
+  rw [twistedProd_def]
+  exact monic_matPolyEquiv_charmatrixProd _
+
+/-- The ordered product over a window of length `m` of the twisted sequence has degree `m`. -/
+@[simp] theorem natDegree_matPolyEquiv_twistedProd [Nontrivial R] [Nonempty n] (q : Rˣ)
+    (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) (a : ℤ) (m : ℕ) :
+    (matPolyEquiv (twistedProd q L X a m)).natDegree = m := by
+  rw [twistedProd_def, natDegree_matPolyEquiv_charmatrixProd]
+
+/-- The determinant of the ordered product over a window of the twisted sequence is the product
+of the characteristic polynomials of its entries. -/
+@[simp] theorem det_twistedProd (q : Rˣ) (L : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R)
+    (a : ℤ) (m : ℕ) :
+    (twistedProd q L X a m).det = ∏ r : Fin m, (twistedSeq q L X (a + r)).charpoly := by
+  simp [twistedProd_def]
+
 end TwistedProd
 
 section TwistedReindexPresentation
@@ -661,6 +681,25 @@ theorem twistedProd_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
       twistedProd q L X ((i : ℤ) - d) d := by
   rw [twistedProd, twistedWindow_schlesingerStep, List.charmatrixProd_wordFactorSwap h, twistedProd]
 
+/-- The step equation of `T_i` extends to twisted windows of `m` periods translated by `k`
+periods: the window of `T_i X` at `i + 1 - d + k d` has the same product as that of `X` at
+`i - d + k d`. -/
+theorem twistedProd_schlesingerStep_add_mul (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
+    {X : Fin d → Matrix n n K} (h : CanSchlesingerStep q L i X) (k : ℤ) (m : ℕ) :
+    twistedProd q L (schlesingerStep q L i X) ((i : ℤ) + 1 - d + k * d) (m * d) =
+      twistedProd q L X ((i : ℤ) - d + k * d) (m * d) := by
+  induction m generalizing k with
+  | zero => simp
+  | succ m ih =>
+    have hstep : twistedProd q L (schlesingerStep q L i X) ((i : ℤ) + 1 - d + (k + m) * d) d =
+        twistedProd q L X ((i : ℤ) - d + (k + m) * d) d := by
+      rw [twistedProd_add_mul, twistedProd_add_mul q L X, twistedProd_schlesingerStep q L i h]
+    rw [Nat.succ_mul, twistedProd_add, twistedProd_add, ih k,
+      show (i : ℤ) + 1 - d + k * d + ((m * d : ℕ) : ℤ) = (i : ℤ) + 1 - d + (k + m) * d by
+        push_cast; ring,
+      show (i : ℤ) - d + k * d + ((m * d : ℕ) : ℤ) = (i : ℤ) - d + (k + m) * d by push_cast; ring,
+      hstep]
+
 /-- The explicit step equation for `T_i` with `L` in the middle. -/
 theorem charmatrixProd_mul_map_C_mul_charmatrixProd_schlesingerStep (q : Kˣ)
     (L : (Matrix n n K)ˣ) (i : Fin d) {X : Fin d → Matrix n n K} (h : CanSchlesingerStep q L i X) :
@@ -711,6 +750,20 @@ theorem charpoly_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
       have hl : (i : ℤ) + 1 - d + ((j.val + d - i.val - 1 : ℕ) : ℤ) = j.val := by omega
       have hr : (i : ℤ) - d + ((j.val + d - i.val - 1 : ℕ) : ℤ) + 1 = j.val := by omega
       simpa only [← add_assoc, hl, hr, twistedSeq_coe_fin, ite_eq_right hji] using h1
+
+/-- The entry of the twisted sequence of `T_i X` at `k d + r` has the characteristic polynomial of
+the entry of the twisted sequence of `X` at the same place, except in slot `i`, where it is the
+entry one period earlier. -/
+theorem charpoly_twistedSeq_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
+    {X : Fin d → Matrix n n K} (h : CanSchlesingerStep q L i X) (k : ℤ) (r : Fin d) :
+    (twistedSeq q L (schlesingerStep q L i X) (k * d + r)).charpoly =
+      (twistedSeq q L X ((if r = i then k - 1 else k) * d + r)).charpoly := by
+  rw [add_comm (k * (d : ℤ)), twistedSeq_add_mul, twistedSeq_coe_fin, charpoly_twistMatrix,
+    charpoly_smul_congr (charpoly_schlesingerStep q L i h r), add_comm _ (r : ℤ),
+    twistedSeq_add_mul, twistedSeq_coe_fin, charpoly_twistMatrix]
+  split_ifs
+  · rw [smul_smul, ← Units.val_mul, ← zpow_sub_one]
+  · rfl
 
 /-- A forward step lands in the backward domain whenever the initial tuple is in the forward
 domain. -/

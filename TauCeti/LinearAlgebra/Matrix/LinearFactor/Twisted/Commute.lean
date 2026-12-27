@@ -20,16 +20,15 @@ steps commute: `T_j (T_i X) = T_i (T_j X)` whenever `X` has separated orbits and
 involved are admissible (`Units.schlesingerStep_comm`). This is the commutation of the
 transformations `T_i` underlying the action of `ℤ^d` by discrete Schlesinger transformations.
 
-Along the way, the characteristic polynomial of every entry of the twisted sequence of `T_i X` is
-read off from `X` (`Units.charpoly_twistedSeq_schlesingerStep`), and the step equation is extended
-from one period to windows of any number of periods (`Units.twistedProd_schlesingerStep_add_mul`).
-
 ## Implementation notes
 
 Let `i < j`, `X' = T_i X`, `Y = T_j X'`, `X'' = T_j X` and `Z = T_i X''`. The product of the
 twisted window of `X` of length `3d` starting at `j - 2d` factors in two ways. Via `X'` and `Y` it
 is `A_Y * M_Y * R_Y`, where `M_Y` is the window of `Y` of length `d` at `j + 1 - d`. Via `X''` and
-`Z` it is `A_Z * M_Z * R_Z`, where `M_Z` is the window of `Z` at the same place. Separated orbits
+`Z` it is `A_Z * M_Z * R_Z`, where `M_Z` is the window of `Z` at the same place. Both
+factorizations use the step equation on windows of several periods
+(`Units.twistedProd_schlesingerStep_add_mul`), and the spectra of the twisted sequences after a
+step (`Units.charpoly_twistedSeq_schlesingerStep`). Separated orbits
 make every characteristic polynomial occurring in `R_Z` coprime to every one in `A_Y * M_Y`, and
 those of `M_Z` coprime to those of `A_Y`. Uniqueness of monic right divisors
 (`Matrix.eq_and_eq_of_mul_eq_mul_of_isCoprime`), applied first to `R` and then to `M`, gives
@@ -49,39 +48,6 @@ open Polynomial Matrix TauCeti
 namespace Units
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
-
-/-- The entry of the twisted sequence of `T_i X` at `k d + r` has the characteristic polynomial of
-the entry of the twisted sequence of `X` at the same place, except in slot `i`, where it is the
-entry one period earlier. -/
-theorem charpoly_twistedSeq_schlesingerStep (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
-    {X : Fin d → Matrix n n K} (h : CanSchlesingerStep q L i X) (k : ℤ) (r : Fin d) :
-    (twistedSeq q L (schlesingerStep q L i X) (k * d + r)).charpoly =
-      (twistedSeq q L X ((if r = i then k - 1 else k) * d + r)).charpoly := by
-  rw [add_comm (k * (d : ℤ)), twistedSeq_add_mul, twistedSeq_coe_fin, charpoly_twistMatrix,
-    charpoly_smul_congr (charpoly_schlesingerStep q L i h r), add_comm _ (r : ℤ),
-    twistedSeq_add_mul, twistedSeq_coe_fin, charpoly_twistMatrix]
-  split_ifs
-  · rw [smul_smul, ← Units.val_mul, ← zpow_sub_one]
-  · rfl
-
-/-- The step equation of `T_i` extends to twisted windows of `m` periods translated by `k`
-periods: the window of `T_i X` at `i + 1 - d + k d` has the same product as that of `X` at
-`i - d + k d`. -/
-theorem twistedProd_schlesingerStep_add_mul (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
-    {X : Fin d → Matrix n n K} (h : CanSchlesingerStep q L i X) (k : ℤ) (m : ℕ) :
-    twistedProd q L (schlesingerStep q L i X) ((i : ℤ) + 1 - d + k * d) (m * d) =
-      twistedProd q L X ((i : ℤ) - d + k * d) (m * d) := by
-  induction m generalizing k with
-  | zero => simp
-  | succ m ih =>
-    have hstep : twistedProd q L (schlesingerStep q L i X) ((i : ℤ) + 1 - d + (k + m) * d) d =
-        twistedProd q L X ((i : ℤ) - d + (k + m) * d) d := by
-      rw [twistedProd_add_mul, twistedProd_add_mul q L X, twistedProd_schlesingerStep q L i h]
-    rw [Nat.succ_mul, twistedProd_add, twistedProd_add, ih k,
-      show (i : ℤ) + 1 - d + k * d + ((m * d : ℕ) : ℤ) = (i : ℤ) + 1 - d + (k + m) * d by
-        push_cast; ring,
-      show (i : ℤ) - d + k * d + ((m * d : ℕ) : ℤ) = (i : ℤ) - d + (k + m) * d by push_cast; ring,
-      hstep]
 
 /-! ### The commutation theorem -/
 
@@ -124,12 +90,11 @@ private lemma isCoprime_det_twistedProd {q : Kˣ} {L : (Matrix n n K)ˣ}
       (twistedSeq q L Y₂ t).charpoly = (twistedSeq q L X (s₂ t)).charpoly)
     (hne : ∀ t₁ t₂, a₁ ≤ t₁ → t₁ < a₁ + m₁ → a₂ ≤ t₂ → t₂ < a₂ + m₂ → s₁ t₁ ≠ s₂ t₂) :
     IsCoprime (twistedProd q L Y₁ a₁ m₁).det (twistedProd q L Y₂ a₂ m₂).det := by
-  rw [twistedProd_def, twistedProd_def, det_charmatrixProd, det_charmatrixProd]
+  rw [det_twistedProd, det_twistedProd]
   refine IsCoprime.prod_left fun r₁ _ ↦ IsCoprime.prod_right fun r₂ _ ↦ ?_
   have := r₁.isLt
   have := r₂.isLt
-  rw [twistedWindow_apply, twistedWindow_apply, h₁ _ (by omega) (by omega),
-    h₂ _ (by omega) (by omega)]
+  rw [h₁ _ (by omega) (by omega), h₂ _ (by omega) (by omega)]
   exact hsep.pairwise_twistedSeq L (hne _ _ (by omega) (by omega) (by omega) (by omega))
 
 private lemma twistedProd_add_of_eq (q : Kˣ) (L : (Matrix n n K)ˣ) {Y : Fin d → Matrix n n K}
@@ -197,8 +162,9 @@ private lemma twistedProd_eq_mul_schlesingerStep_schlesingerStep' {q : Kˣ}
       (by omega) (by push_cast; omega)]
   simp only [mul_assoc]
 
-/-- Characteristic polynomials of the twisted sequences of `T_i X`, `T_j (T_i X)`, `T_j X` and
-`T_i (T_j X)` in terms of that of `X`, on the range of positions used below. -/
+/-- For `-2d ≤ t < 2d`, the entry at `t` of the twisted sequence of `T_j (T_i X)` has the
+characteristic polynomial of the entry of the twisted sequence of `X` at
+`stepSource d i (stepSource d j t)`. -/
 private lemma charpoly_twistedSeq_schlesingerStep_schlesingerStep {q : Kˣ}
     {L : (Matrix n n K)ˣ} {X : Fin d → Matrix n n K} {i j : Fin d}
     (hi : CanSchlesingerStep q L i X) (hij : CanSchlesingerStep q L j (schlesingerStep q L i X))
@@ -300,18 +266,12 @@ private lemma schlesingerStep_comm_of_lt {q : Kˣ} {L : (Matrix n n K)ˣ}
   have : (i : ℕ) < j := hlt
   obtain ⟨u, hu⟩ : ∃ u, (j : ℕ) = i + 1 + u := ⟨j - i - 1, by omega⟩
   obtain ⟨w, hw⟩ : ∃ w, d = j + 1 + w := ⟨d - j - 1, by have := j.isLt; omega⟩
-  have hmonic (Y : Fin d → Matrix n n K) (a : ℤ) (m : ℕ) :
-      (matPolyEquiv (twistedProd q L Y a m)).Monic := by
-    rw [twistedProd_def]
-    exact monic_matPolyEquiv_charmatrixProd _
-  have hdeg (Y : Fin d → Matrix n n K) (a : ℤ) (m : ℕ) :
-      (matPolyEquiv (twistedProd q L Y a m)).natDegree = m := by
-    rw [twistedProd_def]
-    exact natDegree_matPolyEquiv_charmatrixProd _
+  have hmonic := monic_matPolyEquiv_twistedProd (R := K) (n := n) (d := d) q L
   have hdeg₂ (Y₁ Y₂ : Fin d → Matrix n n K) (a₁ a₂ : ℤ) (m₁ m₂ : ℕ) :
       (matPolyEquiv (twistedProd q L Y₁ a₁ m₁ * twistedProd q L Y₂ a₂ m₂)).natDegree =
         m₁ + m₂ := by
-    rw [map_mul, (hmonic Y₁ a₁ m₁).natDegree_mul (hmonic Y₂ a₂ m₂), hdeg, hdeg]
+    rw [map_mul, (hmonic Y₁ a₁ m₁).natDegree_mul (hmonic Y₂ a₂ m₂),
+      natDegree_matPolyEquiv_twistedProd, natDegree_matPolyEquiv_twistedProd]
   -- The window of `X` of length `3d` at `j - 2d` factored through `T_i` and through `T_j`.
   have hpath := (twistedProd_eq_mul_schlesingerStep_schlesingerStep hu hw hi hij).symm.trans
     (twistedProd_eq_mul_schlesingerStep_schlesingerStep' hu hw hj hji)
@@ -321,7 +281,7 @@ private lemma schlesingerStep_comm_of_lt {q : Kˣ} {L : (Matrix n n K)ˣ}
     (by rw [map_mul]; exact (hmonic _ _ _).mul (hmonic _ _ _)) (by rw [hdeg₂, hdeg₂]; omega)
     (isCoprime_det_right hu hw hsep hi hj hij hji)
   obtain ⟨hM, -⟩ := eq_and_eq_of_mul_eq_mul_of_isCoprime hAM (hmonic _ _ _) (hmonic _ _ _)
-    (by rw [hdeg, hdeg]) (isCoprime_det_middle hu hw hsep hi hj hji)
+    (by simp) (isCoprime_det_middle hu hw hsep hi hj hji)
   exact eq_of_twistedProd_eq hM
     (charpoly_schlesingerStep_schlesingerStep_eq hlt.ne hi hj hij hji)
     (((hsep.schlesingerStep hi).schlesingerStep hij).pairwise_twistedWindow L _ _)

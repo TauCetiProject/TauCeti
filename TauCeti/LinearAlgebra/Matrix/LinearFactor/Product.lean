@@ -91,7 +91,7 @@ theorem monic_matPolyEquiv_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R)
     exact (monic_X_sub_C _).mul (ih _)
 
 /-- The ordered product of `d` monic linear matrix factors has degree `d`. -/
-theorem natDegree_matPolyEquiv_charmatrixProd [Nontrivial R] [Nonempty n] {d : ℕ}
+@[simp] theorem natDegree_matPolyEquiv_charmatrixProd [Nontrivial R] [Nonempty n] {d : ℕ}
     (X : Fin d → Matrix n n R) : (matPolyEquiv (charmatrixProd X)).natDegree = d := by
   induction d with
   | zero => simp
