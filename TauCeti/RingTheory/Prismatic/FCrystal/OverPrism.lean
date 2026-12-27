@@ -18,7 +18,8 @@ Let `(A, I)` be a prism with Frobenius `φ`, and let `L = A[1/I]` be the ring of
 finite projective `A`-module `M` together with an isomorphism of `L`-modules
 `φ_M : (φ^* M)[1/I] ≅ M[1/I]`, where `φ^* M = A ⊗_{φ,A} M`. Since
 `(φ^* M)[1/I] = L ⊗_{A, φ} M` and `M[1/I] = L ⊗_A M`, this is an `L`-linear isomorphism
-`L ⊗_{A,φ} M ≅ L ⊗_A M` (`TauCeti.Prismatic.FCrystal.OverPrism.linearization`). No bound on the
+`L ⊗_{A,φ} M ≅ L ⊗_A M`
+(`TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.identification`). No bound on the
 zeros or poles of `φ_M` along `I` is part of the data. These objects form the category
 `Vect^φ(A, I)`; over the Breuil–Kisin prism `(W(k)⟦u⟧, (E))` they are the Breuil–Kisin modules.
 
@@ -59,13 +60,14 @@ to `A`-modules is faithful and reflects isomorphisms.
 
 * `TauCeti.Prismatic.FCrystal.OverPrism φ L`: the category of F-crystals over `(A, φ)` with
   coefficients in `L`.
-* `TauCeti.Prismatic.FCrystal.OverPrism.of`: the F-crystal of a finite projective module with an
-  isomorphism `L ⊗_{A,φ} M ≅ L ⊗_A M`.
+* `TauCeti.BaseChangeIdentifiedFiniteProjectiveModules.of`: the F-crystal of a finite projective
+  module with an isomorphism `L ⊗_{A,φ} M ≅ L ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.frobenius`: the semilinear Frobenius `M → L ⊗_A M`.
 * `TauCeti.Prismatic.FCrystal.OverPrism.ofFrobenius`: the F-crystal of a semilinear map with
   invertible linearization.
 * `TauCeti.Prismatic.FCrystal.OverPrism.IsEffective`: the Frobenius has no poles.
-* `TauCeti.Prismatic.FCrystal.OverPrism.forget`: the forgetful functor to `A`-modules.
+* `TauCeti.Prismatic.FCrystal.OverPrism.forget`: the braided monoidal forgetful functor
+  to `A`-modules.
 * `TauCeti.Prismatic.FCrystal.OverPrism.rankOne φ L u`: the free F-crystal of rank one with
   Frobenius `a ↦ u • (1 ⊗ φ a)`, and `TauCeti.Prismatic.FCrystal.OverPrism.unit φ L`, the case
   `u = 1`.
@@ -95,7 +97,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 open scoped ChangeOfRings
 
 universe u
@@ -122,34 +124,6 @@ variable {φ L}
 abbrev carrier (M : OverPrism φ L) : ModuleCat.{u} A :=
   M.obj.obj
 
-/-- The linearized Frobenius `L ⊗_{A,φ} M ≅ L ⊗_A M` of an F-crystal. -/
-def linearization (M : OverPrism φ L) :
-    (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M.carrier ≅
-      (ModuleCat.extendScalars (algebraMap A L)).obj M.carrier :=
-  M.identification
-
-theorem linearization_hom (M : OverPrism φ L) : M.linearization.hom = M.obj.hom :=
-  M.identification_hom
-
-/-- The F-crystal on a finite projective `A`-module `M` with linearized Frobenius
-`e : L ⊗_{A,φ} M ≅ L ⊗_A M`. -/
-@[expose] def of (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
-    (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
-      (ModuleCat.extendScalars (algebraMap A L)).obj M) : OverPrism φ L :=
-  BaseChangeIdentifiedFiniteProjectiveModules.of M e
-
-@[simp] theorem of_carrier (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
-    (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
-      (ModuleCat.extendScalars (algebraMap A L)).obj M) :
-    (of M e).carrier = M := (rfl)
-
-@[simp] theorem of_linearization (M : ModuleCat.{u} A) [Module.Finite A M]
-    [Module.Projective A M]
-    (e : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).obj M ≅
-      (ModuleCat.extendScalars (algebraMap A L)).obj M) :
-    (of M e).linearization = e :=
-  BaseChangeIdentifiedFiniteProjectiveModules.identification_of M e
-
 /-! ### The Frobenius -/
 
 section Frobenius
@@ -161,10 +135,10 @@ variable (M : OverPrism φ L)
 def frobenius :
     M.carrier →ₛₗ[(algebraMap A L).comp φ] (ModuleCat.extendScalars (algebraMap A L)).obj
       M.carrier :=
-  ModuleCat.extendScalarsHomEquivSemilinearMap _ _ _ M.linearization.hom
+  ModuleCat.extendScalarsHomEquivSemilinearMap _ _ _ M.identification.hom
 
 theorem frobenius_apply (m : M.carrier) :
-    M.frobenius m = M.linearization.hom ((1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] m) :=
+    M.frobenius m = M.identification.hom ((1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] m) :=
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ m
 
 /-- The Frobenius is `φ`-semilinear: `F (a • m) = φ a • F m`. -/
@@ -174,29 +148,29 @@ theorem frobenius_smul (a : A) (m : M.carrier) :
 
 /-- The linearization is the linearization of the Frobenius. -/
 theorem linearization_hom_eq :
-    M.linearization.hom =
+    M.identification.hom =
       (ModuleCat.extendScalarsHomEquivSemilinearMap _ _ _).symm M.frobenius :=
   ((ModuleCat.extendScalarsHomEquivSemilinearMap _ _ _).symm_apply_apply _).symm
 
 /-- The linearization in terms of the Frobenius: `φ_M (s ⊗ m) = s • F m`. -/
 @[simp]
 theorem linearization_hom_tmul (s : L) (m : M.carrier) :
-    M.linearization.hom (s ⊗ₜ[A,(algebraMap A L).comp φ] m) = s • M.frobenius m := by
-  rw [linearization_hom_eq]
+    M.obj.hom (s ⊗ₜ[A,(algebraMap A L).comp φ] m) = s • M.frobenius m := by
+  rw [← M.identification_hom, linearization_hom_eq]
   exact ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_tmul _ M.frobenius s m
 
 /-- The inverse of the linearization sends `F m` to `1 ⊗ m`. -/
 @[simp]
 theorem linearization_inv_frobenius (m : M.carrier) :
-    M.linearization.inv.hom (M.frobenius m) = (1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] m := by
-  rw [frobenius_apply]
-  exact M.linearization.hom_inv_id_apply _
+    (inv M.obj.hom).hom (M.frobenius m) = (1 : L) ⊗ₜ[A,(algebraMap A L).comp φ] m := by
+  rw [← M.identification_inv, frobenius_apply]
+  exact M.identification.hom_inv_id_apply _
 
 /-- The image of the Frobenius spans `L ⊗_A M`: the linearization is surjective. -/
 theorem span_range_frobenius : Submodule.span L (Set.range M.frobenius) = ⊤ := by
   rw [← ModuleCat.range_extendScalarsHomEquivSemilinearMap_symm, ← linearization_hom_eq,
     LinearMap.range_eq_top]
-  exact M.linearization.toLinearEquiv.surjective
+  exact M.identification.toLinearEquiv.surjective
 
 /-- The Frobenius of an F-crystal vanishes only when `L ⊗_A M` is zero. -/
 theorem frobenius_eq_zero_iff :
@@ -226,14 +200,15 @@ variable (M : ModuleCat.{u} A) [Module.Finite A M] [Module.Projective A M]
 /-- The F-crystal defined by a semilinear map `F : M → L ⊗_A M` whose linearization
 `s ⊗ m ↦ s • F m` is an isomorphism. -/
 @[expose] def ofFrobenius : OverPrism φ L :=
-  of M (asIso ((ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F))
+  BaseChangeIdentifiedFiniteProjectiveModules.of M
+    (asIso ((ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F))
 
 @[simp] theorem ofFrobenius_carrier : (ofFrobenius M F).carrier = M := (rfl)
 
 theorem ofFrobenius_linearization_hom :
-    (ofFrobenius M F).linearization.hom =
+    (ofFrobenius M F).identification.hom =
       (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _).symm F :=
-  congrArg Iso.hom (of_linearization _ _)
+  congrArg Iso.hom (BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _)
 
 @[simp] theorem frobenius_ofFrobenius : (ofFrobenius M F).frobenius = F :=
   (congrArg (ModuleCat.extendScalarsHomEquivSemilinearMap _ M _)
@@ -264,7 +239,7 @@ theorem ofFrobenius_frobenius (M : OverPrism φ L) : ofFrobenius M.carrier M.fro
   -- Both inserter objects have the same underlying module, and the linearization of the Frobenius
   -- is the structure map of `M`.
   ObjectProperty.FullSubcategory.ext <| congrArg Inserter.mk <|
-    M.linearization_hom_eq.symm.trans M.linearization_hom
+    M.linearization_hom_eq.symm.trans M.identification_hom
 
 /-! ### Morphisms -/
 
@@ -272,11 +247,11 @@ variable {M N : OverPrism φ L}
 
 /-- The underlying module map of a morphism of F-crystals intertwines the linearized
 Frobenii: `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
-@[reassoc (attr := simp, grind _=_)]
+@[reassoc (attr := grind _=_)]
 theorem comm (f : M ⟶ N) :
-    (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f.hom.hom ≫ N.linearization.hom =
-      M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f.hom.hom := by
-  simpa only [linearization_hom] using f.hom.comm
+    (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f.hom.hom ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f.hom.hom := by
+  simpa only [BaseChangeIdentifiedFiniteProjectiveModules.identification_hom] using f.hom.comm
 
 /-- Two morphisms of F-crystals agree when their underlying module maps agree. -/
 @[ext]
@@ -285,9 +260,10 @@ theorem hom_ext {f g : M ⟶ N} (h : f.hom.hom = g.hom.hom) : f = g :=
 
 /-- A morphism of F-crystals from a module map intertwining the linearized Frobenii. -/
 def homMk (f : M.carrier ⟶ N.carrier)
-    (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f ≫ N.linearization.hom =
-      M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f) : M ⟶ N :=
-  ObjectProperty.homMk ⟨f, by simpa only [linearization_hom] using h⟩
+    (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f) : M ⟶ N :=
+  ObjectProperty.homMk ⟨f, by
+    simpa only [BaseChangeIdentifiedFiniteProjectiveModules.identification_hom] using h⟩
 
 @[simp] theorem homMk_hom_hom (f : M.carrier ⟶ N.carrier) (h) : (homMk f h).hom.hom = f :=
   (rfl)
@@ -295,8 +271,8 @@ def homMk (f : M.carrier ⟶ N.carrier)
 /-- A module map intertwines the linearized Frobenii exactly when it intertwines the Frobenii:
 `(L ⊗ f) (F_M m) = F_N (f m)`. -/
 theorem map_comp_linearization_hom_iff (f : M.carrier ⟶ N.carrier) :
-    (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f ≫ N.linearization.hom =
-        M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f ↔
+    (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f ≫ N.identification.hom =
+        M.identification.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f ↔
       ∀ m, (ModuleCat.extendScalars (algebraMap A L)).map f (M.frobenius m) =
         N.frobenius (f m) := by
   rw [M.linearization_hom_eq, N.linearization_hom_eq]
@@ -322,9 +298,10 @@ def homMkOfFrobenius (f : M.carrier ⟶ N.carrier)
 /-- An isomorphism of F-crystals from a module isomorphism intertwining the linearized
 Frobenii. -/
 def isoMk (e : M.carrier ≅ N.carrier)
-    (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map e.hom ≫ N.linearization.hom =
-      M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map e.hom) : M ≅ N :=
-  ObjectProperty.isoMk _ (Inserter.mkIso e (by simpa only [linearization_hom] using h))
+    (h : (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map e.hom ≫ N.identification.hom =
+      M.identification.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map e.hom) : M ≅ N :=
+  ObjectProperty.isoMk _ (Inserter.mkIso e (by
+    simpa only [BaseChangeIdentifiedFiniteProjectiveModules.identification_hom] using h))
 
 @[simp] theorem isoMk_hom_hom_hom (e : M.carrier ≅ N.carrier) (h) :
     (isoMk e h).hom.hom.hom = e.hom :=
@@ -357,6 +334,28 @@ variable (φ L) in
 @[simp] theorem forget_obj (M : OverPrism φ L) : (forget φ L).obj M = M.carrier := (rfl)
 
 @[simp] theorem forget_map (f : M ⟶ N) : (forget φ L).map f = f.hom.hom := (rfl)
+
+/-- The forgetful functor preserves the tensor product and unit. -/
+instance : (forget φ L).Monoidal :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Monoidal
+
+/-- The forgetful functor preserves the braiding. -/
+instance : (forget φ L).Braided :=
+  inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Braided
+
+/-- The unit map of the forgetful functor is the identity. -/
+@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget φ L) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+
+/-- The inverse unit map of the forgetful functor is the identity. -/
+@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget φ L) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
+
+/-- The tensor map of the forgetful functor is the identity. -/
+@[simp] theorem forget_μ (M N : OverPrism φ L) :
+    Functor.LaxMonoidal.μ (forget φ L) M N = 𝟙 (M.carrier ⊗ N.carrier) := (rfl)
+
+/-- The inverse tensor map of the forgetful functor is the identity. -/
+@[simp] theorem forget_δ (M N : OverPrism φ L) :
+    Functor.OplaxMonoidal.δ (forget φ L) M N = 𝟙 (M.carrier ⊗ N.carrier) := (rfl)
 
 instance : (forget φ L).Faithful :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Faithful

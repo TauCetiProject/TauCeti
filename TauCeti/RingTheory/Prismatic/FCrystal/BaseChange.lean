@@ -106,7 +106,7 @@ def baseChangeLinearization (M : OverPrism φ L) :
       (ModuleCat.extendScalars (algebraMap B L')).obj ((ModuleCat.extendScalars f).obj M.carrier) :=
   (ModuleCat.extendScalarsSquareIso f ((algebraMap B L').comp ψ) ((algebraMap A L).comp φ) g
       (baseChange_comm_frobenius f g hf hg)).app M.carrier ≪≫
-    (ModuleCat.extendScalars g).mapIso M.linearization ≪≫
+    (ModuleCat.extendScalars g).mapIso M.identification ≪≫
       ((ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g hg).app
         M.carrier).symm
 
@@ -143,8 +143,8 @@ theorem baseChangeLinearization_hom_one_tmul (M : OverPrism φ L) (m : M.carrier
     ((algebraMap A L).comp φ) g (baseChange_comm_frobenius f g hf hg) M.carrier 1 m
   refine congrArg ((ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g
     hg).inv.app M.carrier) ?_
-  refine (congrArg ((ModuleCat.extendScalars g).map M.linearization.hom) h₁).trans ?_
-  exact (ModuleCat.ExtendScalars.map_tmul g M.linearization.hom 1 _).trans
+  refine (congrArg ((ModuleCat.extendScalars g).map M.identification.hom) h₁).trans ?_
+  exact (ModuleCat.ExtendScalars.map_tmul g M.identification.hom 1 _).trans
     (congrArg _ (frobenius_apply M m).symm)
 
 /-- **Base change of F-crystals** along a morphism `f : A →+* B` with `f ∘ φ = ψ ∘ f` and a
@@ -153,9 +153,11 @@ morphism of coefficient algebras `g : L →+* L'` over `f`: the extension of sca
 `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization` and Frobenius
 `b ⊗ m ↦ ψ b • g_*(F m)`. -/
 @[expose] def baseChange : OverPrism φ L ⥤ OverPrism ψ L' where
-  obj M := of ((ModuleCat.extendScalars f).obj M.carrier) (baseChangeLinearization f g hf hg M)
+  obj M := BaseChangeIdentifiedFiniteProjectiveModules.of
+    ((ModuleCat.extendScalars f).obj M.carrier) (baseChangeLinearization f g hf hg M)
   map {M N} α := homMk ((ModuleCat.extendScalars f).map α.hom.hom) <| by
-    rw [of_linearization, of_linearization]
+    rw [BaseChangeIdentifiedFiniteProjectiveModules.identification_of,
+      BaseChangeIdentifiedFiniteProjectiveModules.identification_of]
     exact baseChangeLinearization_hom_naturality f g hf hg α
   -- `homMk` is not exposed, so its module map is read off with `homMk_hom_hom`.
   map_id M := hom_ext ((homMk_hom_hom _ _).trans ((ModuleCat.extendScalars f).map_id M.carrier))
@@ -178,8 +180,8 @@ theorem baseChange_map_hom_hom {M N : OverPrism φ L} (α : M ⟶ N) :
 `TauCeti.Prismatic.FCrystal.OverPrism.baseChangeLinearization`. -/
 @[simp]
 theorem baseChange_obj_linearization (M : OverPrism φ L) :
-    ((baseChange f g hf hg).obj M).linearization = baseChangeLinearization f g hf hg M :=
-  of_linearization _ _
+    ((baseChange f g hf hg).obj M).identification = baseChangeLinearization f g hf hg M :=
+  BaseChangeIdentifiedFiniteProjectiveModules.identification_of _ _
 
 /-- The Frobenius of the base change sends `1 ⊗ m` to `g_*(F m)`. -/
 theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :

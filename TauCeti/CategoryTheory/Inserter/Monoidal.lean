@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 import TauCeti.CategoryTheory.Monoidal.Functor.StructureMorphism
 
 /-!
@@ -24,7 +25,7 @@ is `X ⊗ Y` with the structure morphism
   oplax monoidal and `G` lax monoidal.
 * `CategoryTheory.Inserter.projMonoidal`: the projection `Inserter F G ⥤ C` is monoidal.
 * `CategoryTheory.Inserter.symmetricCategory`: the inserter is symmetric monoidal, for `F` braided,
-  `G` lax braided, and `C` and `D` symmetric.
+  `G` lax braided, with `C` symmetric and `D` braided.
 
 ## Main results
 
@@ -71,22 +72,15 @@ instance monoidalCategoryStruct : MonoidalCategoryStruct (Inserter F G) where
   leftUnitor x := mkIso (λ_ x.obj) (by exact Functor.map_leftUnitor_hom_comp x.hom)
   rightUnitor x := mkIso (ρ_ x.obj) (by exact Functor.map_rightUnitor_hom_comp x.hom)
 
-variable (F G) in
-/-- The data that induces the monoidal structure on an inserter from its projection, which preserves
-the tensor product and the unit strictly. -/
-def projInducingFunctorData : Monoidal.InducingFunctorData (proj F G) where
-  μIso _ _ := .refl _
-  εIso := .refl _
-
 /-- The monoidal structure on the inserter of an oplax monoidal functor `F` and a lax monoidal
 functor `G`. The structure morphism of `x ⊗ y` is
 `F (X ⊗ Y) ⟶ F X ⊗ F Y ⟶ G X ⊗ G Y ⟶ G (X ⊗ Y)`. -/
 instance monoidalCategory : MonoidalCategory (Inserter F G) :=
-  Monoidal.induced (proj F G) (projInducingFunctorData F G)
+  Monoidal.induced (proj F G) { μIso := fun _ _ ↦ .refl _, εIso := .refl _ }
 
 /-- The projection of an inserter to the source category is a monoidal functor. -/
 instance projMonoidal : (proj F G).Monoidal :=
-  Monoidal.fromInducedMonoidal (proj F G) (projInducingFunctorData F G)
+  Monoidal.fromInducedMonoidal (proj F G) { μIso := fun _ _ ↦ .refl _, εIso := .refl _ }
 
 @[simp] theorem proj_ε : ε (proj F G) = 𝟙 (𝟙_ C) := (rfl)
 
@@ -105,9 +99,8 @@ variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.
 private theorem braiding_comm (x y : Inserter F G) :
     F.map (β_ x.obj y.obj).hom ≫ (y ⊗ x).hom = (x ⊗ y).hom ≫ G.map (β_ x.obj y.obj).hom := by
   simp only [monoidalCategoryStruct_tensorObj_hom, Category.assoc]
-  rw [Functor.map_braiding, Functor.LaxBraided.braided]
-  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc]
-  rw [BraidedCategory.braiding_naturality_assoc]
+  rw [← Functor.δ_braiding_assoc, Functor.LaxBraided.braided,
+    BraidedCategory.braiding_naturality_assoc]
 
 /-- The braiding on the inserter of a braided functor and a lax braided functor. -/
 instance braidedCategory : BraidedCategory (Inserter F G) :=
@@ -124,9 +117,9 @@ instance projBraided : (proj F G).Braided where
 
 end Braided
 
-/-- The inserter of a braided functor and a lax braided functor between symmetric monoidal
-categories is symmetric monoidal. -/
-instance symmetricCategory [SymmetricCategory C] [SymmetricCategory D] {F G : C ⥤ D}
+/-- The inserter of a braided functor and a lax braided functor from a symmetric monoidal
+category to a braided monoidal category is symmetric monoidal. -/
+instance symmetricCategory [SymmetricCategory C] [BraidedCategory D] {F G : C ⥤ D}
     [F.Braided] [G.LaxBraided] : SymmetricCategory (Inserter F G) :=
   .ofFaithful (proj F G)
 

@@ -58,10 +58,10 @@ theorem map_associator_hom_comp_δ_tensorHom_μ {X Y Z : A} {X' Y' Z' : C}
         G.map (α_ X' Y' Z').hom := by
   have hr : x ⊗ₘ (δ F Y Z ≫ (y ⊗ₘ z) ≫ μ G Y' Z') =
       F.obj X ◁ δ F Y Z ≫ (x ⊗ₘ y ⊗ₘ z) ≫ G.obj X' ◁ μ G Y' Z' := by
-    simp only [← id_tensorHom, tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+    rw [← whiskerLeft_comp_tensorHom, ← tensorHom_comp_whiskerLeft]
   have hl : (δ F X Y ≫ (x ⊗ₘ y) ≫ μ G X' Y') ⊗ₘ z =
       δ F X Y ▷ F.obj Z ≫ ((x ⊗ₘ y) ⊗ₘ z) ≫ μ G X' Y' ▷ G.obj Z' := by
-    simp only [← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+    rw [← whiskerRight_comp_tensorHom, ← tensorHom_comp_whiskerRight]
   simp only [hr, hl, Category.assoc, LaxMonoidal.associativity]
   rw [← OplaxMonoidal.associativity_assoc, associator_naturality_assoc]
 
@@ -69,20 +69,16 @@ theorem map_associator_hom_comp_δ_tensorHom_μ {X Y Z : A} {X' Y' Z' : C}
 theorem map_leftUnitor_hom_comp {X : A} {X' : C} (x : F.obj X ⟶ G.obj X') :
     F.map (λ_ X).hom ≫ x =
       (δ F (𝟙_ A) X ≫ ((η F ≫ ε G) ⊗ₘ x) ≫ μ G (𝟙_ C) X') ≫ G.map (λ_ X').hom := by
-  have h : (η F ≫ ε G) ⊗ₘ x = η F ▷ F.obj X ≫ 𝟙_ D ◁ x ≫ ε G ▷ G.obj X' := by
-    simp only [← id_tensorHom, ← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp,
-      Category.comp_id]
-  simp only [h, Category.assoc, ← LaxMonoidal.left_unitality, leftUnitor_naturality]
+  rw [← whiskerRight_comp_tensorHom, Category.assoc, Category.assoc, Category.assoc,
+    ← LaxMonoidal.tensorUnit_whiskerLeft_comp_leftUnitor_hom, leftUnitor_naturality]
   simp
 
 /-- The tensor product of `x` with the unit `F 𝟙 ⟶ 𝟙 ⟶ G 𝟙` is `x` up to the right unitors. -/
 theorem map_rightUnitor_hom_comp {X : A} {X' : C} (x : F.obj X ⟶ G.obj X') :
     F.map (ρ_ X).hom ≫ x =
       (δ F X (𝟙_ A) ≫ (x ⊗ₘ (η F ≫ ε G)) ≫ μ G X' (𝟙_ C)) ≫ G.map (ρ_ X').hom := by
-  have h : x ⊗ₘ (η F ≫ ε G) = F.obj X ◁ η F ≫ x ▷ 𝟙_ D ≫ G.obj X' ◁ ε G := by
-    simp only [← id_tensorHom, ← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp,
-      Category.comp_id]
-  simp only [h, Category.assoc, ← LaxMonoidal.right_unitality, rightUnitor_naturality]
+  rw [← whiskerLeft_comp_tensorHom, Category.assoc, Category.assoc, Category.assoc,
+    ← LaxMonoidal.whiskerRight_tensorUnit_comp_rightUnitor_hom, rightUnitor_naturality]
   simp
 
 end CategoryTheory.Functor
