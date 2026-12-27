@@ -14,9 +14,13 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 Let `E 0, E 1, …` be relations on a space `X`, where `E m x y` says that `x` and `y` are close to
 the order `m`. The continuous functions `f` with `|f x - f y| ≤ K θ ^ m`, for some `K`, whenever
-`E m x y` form the submodule `TauCeti.relLipschitz E θ` of `C(X, ℝ)`. If `E m x y` means that two
-sequences `x` and `y` agree on the first `m` coordinates, these are the functions that are Lipschitz
-for the metric `θ ^ min {k | x k ≠ y k}` of symbolic dynamics.
+`E m x y` form the submodule `TauCeti.relLipschitz E θ` of `C(X, ℝ)`.
+
+The example in symbolic dynamics is the relation `E m x y` that two sequences `x` and `y` agree on
+the first `m` coordinates. For `0 < θ < 1`, the functions in `relLipschitz E θ` are then those that
+are Lipschitz for the metric `θ ^ min {k | x k ≠ y k}`. For `θ = 0` this formula is the pseudometric
+that only compares `x 0` and `y 0`. For `θ < 0` it is no distance, and `relLipschitz E θ` consists
+of the constant functions.
 
 ## Main definitions
 
@@ -25,8 +29,11 @@ for the metric `θ ^ min {k | x k ≠ y k}` of symbolic dynamics.
 
 ## Main results
 
-* `TauCeti.apply_eq_of_abs_sub_le_mul_pow_of_neg`: for `θ < 0` such a function is constant.
-* `TauCeti.relLipschitz_mono`: the submodule is monotone in `θ`.
+Both results assume that `E 0` relates any two points and that `E 1` is reflexive.
+
+* `TauCeti.apply_eq_of_abs_sub_le_mul_pow_of_neg`: for `θ < 0`, a function with
+  `|f x - f y| ≤ K θ ^ m` whenever `E m x y` is constant.
+* `TauCeti.relLipschitz_mono`: the submodule `relLipschitz E θ` is monotone in `θ`.
 -/
 
 public section

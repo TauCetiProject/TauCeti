@@ -14,23 +14,29 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 /-!
 # Sinai's lemma: potentials that depend only on the future
 
-Let `φ` be a function on the two-sided subshift of finite type `sftTwoSided A` that is Lipschitz for
-`d_θ`, `θ < 1`. **Sinai's lemma** (`TauCeti.exists_eq_sftFuture_add_coboundary`) says that `φ` is
-cohomologous to a function of the future `(x 0, x 1, …)`: there are `ψ` on `sftOneSided A` and `u`
-on `sftTwoSided A`, both Lipschitz for `d_√θ`, with
+Let `0 < θ < 1`, and let `φ` be a function on the two-sided subshift of finite type `sftTwoSided A`,
+over a discrete alphabet, that is Lipschitz for the metric `d_θ x y = θ ^ min {|k| | x k ≠ y k}`.
+**Sinai's lemma** (`TauCeti.exists_eq_sftFuture_add_coboundary`) says that `φ` is cohomologous to a
+function of the future `(x 0, x 1, …)`: there are `ψ` on `sftOneSided A` and `u` on `sftTwoSided A`,
+both Lipschitz for `d_√θ`, with
 
 `φ x = ψ (x 0, x 1, …) + u (σ x) - u x`.
 
 So `φ` and `ψ` have the same Birkhoff sums up to a bounded error
-(`TauCeti.exists_abs_birkhoffSum_sub_le_of_mem_sftTwoSidedLipschitz`), and the thermodynamic
-formalism of the two-sided shift reduces to that of the one-sided shift and its transfer operator.
+(`TauCeti.exists_abs_birkhoffSum_sub_le_of_mem_sftTwoSidedLipschitz`). For a finite alphabet, where
+the one-sided shift has a transfer operator, this is a step towards reducing the thermodynamic
+formalism of the two-sided shift to that of the one-sided shift.
 
-For the proof, let `r x` have the future of `x` and a past that depends only on `x 0`. Then
-`u x = -∑' n, (φ (σ^n x) - φ (σ^n (r x)))` converges, since `σ^n x` and `σ^n (r x)` agree at every
-coordinate `≥ -n`, and `φ - u ∘ σ + u` depends only on the future. If `x` and `y` agree at the
-coordinates `k` with `|k| < m`, the `n`-th terms for `x` and `y` differ by at most a constant times
-`min (θ ^ n) (θ ^ (m - n))`, and the sum of these is at most a constant times `θ ^ (m / 2)`: this is
-the loss from `θ` to `√θ`.
+The theorems are stated for every `θ < 1`, with the classes `TauCeti.sftTwoSidedLipschitz A θ` and
+`TauCeti.sftLipschitz A √θ`. For `θ ≤ 0`, where `√θ = 0`, a function `φ` in the first class depends
+only on `x 0` (and is constant if `θ < 0`), so it is already a function of the future.
+
+For the proof with `0 < θ < 1`, let `r x` have the future of `x` and a past that depends only on
+`x 0`. Then `u x = -∑' n, (φ (σ^n x) - φ (σ^n (r x)))` converges, since `σ^n x` and `σ^n (r x)`
+agree at every coordinate `≥ -n`, and `φ - u ∘ σ + u` depends only on the future. If `x` and `y`
+agree at the coordinates `k` with `|k| < m`, the `n`-th terms for `x` and `y` differ by at most a
+constant times `min (θ ^ n) (θ ^ (m - n))`, and the sum of these is at most a constant times
+`θ ^ (m / 2)`: this is the loss from `θ` to `√θ`.
 
 ## References
 
@@ -77,12 +83,12 @@ private theorem summable_sub_iterate_of_sftFuture_eq (hφ : ∀ (m : ℕ) (x y :
     (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1) {x y : sftTwoSided A} (hxy : sftFuture x = sftFuture y) :
     Summable fun n ↦ φ ((sftTwoSidedShift A)^[n] x) - φ ((sftTwoSidedShift A)^[n] y) :=
   .of_norm_bounded ((summable_geometric_of_lt_one hθ₀ hθ₁).mul_left K)
-    (abs_sub_iterate_le_of_sftFuture_eq hφ hxy)
+    fun n ↦ by simpa only [Real.norm_eq_abs] using abs_sub_iterate_le_of_sftFuture_eq hφ hxy n
 
-/-- The series `∑' n, (φ (σ^n x) - φ (σ^n (r x)))` is Lipschitz for `d_t` as a function of `x` if
-`φ` is Lipschitz for `d_(t ^ 2)`. Here `r x` has the future of `x`, and its past depends only on
-`x 0`. -/
-private theorem abs_tsum_sub_tsum_le {t : ℝ} (hK : 0 ≤ K) (ht₀ : 0 ≤ t) (ht₁ : t < 1)
+/-- For `0 ≤ t < 1`, the series `∑' n, (φ (σ^n x) - φ (σ^n (r x)))` is Lipschitz for `d_t` as a
+function of `x` if `φ` is Lipschitz for `d_(t ^ 2)`. Here `r x` has the future of `x`, and its past
+depends only on `x 0`. -/
+private theorem abs_tsum_sub_tsum_le {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1)
     (hφ : ∀ (m : ℕ) (x y : sftTwoSided A),
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |φ x - φ y| ≤ K * (t ^ 2) ^ m)
     {r : sftTwoSided A → sftTwoSided A} (hr : ∀ x, sftFuture (r x) = sftFuture x)
@@ -92,6 +98,7 @@ private theorem abs_tsum_sub_tsum_le {t : ℝ} (hK : 0 ≤ K) (ht₀ : 0 ≤ t) 
     |∑' n, (φ ((sftTwoSidedShift A)^[n] x) - φ ((sftTwoSidedShift A)^[n] (r x))) -
       ∑' n, (φ ((sftTwoSidedShift A)^[n] y) - φ ((sftTwoSidedShift A)^[n] (r y)))| ≤
         2 * K * (∑' j : ℤ, t ^ j.natAbs) * t ^ m := by
+  have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
   have hsum (x : sftTwoSided A) := summable_sub_iterate_of_sftFuture_eq hφ (by positivity)
     (pow_lt_one₀ ht₀ ht₁ two_ne_zero) (hr x).symm
   have hinj : Injective fun n : ℕ ↦ ((m / 2 : ℕ) : ℤ) - n := fun a b h ↦ by simpa using h
@@ -132,15 +139,13 @@ private theorem exists_forall_sub_eq_tsum [Nonempty (sftTwoSided A)] {t : ℝ} (
         (w x - w y) := by
   obtain ⟨s, -, hs, hs'⟩ := exists_continuous_sftFuture_section (A := A)
   obtain ⟨K, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hφ
-  have hK₀ : 0 ≤ K := by
-    simpa using hK 0 (Classical.arbitrary _) (Classical.arbitrary _) fun _ _ ↦ rfl
   have hsum {x y : sftTwoSided A} := summable_sub_iterate_of_sftFuture_eq (x := x) (y := y)
     hK (by positivity) (pow_lt_one₀ ht₀ ht₁ two_ne_zero)
   let v (x : sftTwoSided A) : ℝ := ∑' n,
     (φ ((sftTwoSidedShift A)^[n] x) - φ ((sftTwoSidedShift A)^[n] (s (sftFuture x))))
   have hv : ∀ (m : ℕ) (x y : sftTwoSided A), (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) →
       |v x - v y| ≤ 2 * K * (∑' j : ℤ, t ^ j.natAbs) * t ^ m := fun m x y hxy ↦
-    abs_tsum_sub_tsum_le hK₀ ht₀ ht₁ hK (r := fun x ↦ s (sftFuture x)) hs
+    abs_tsum_sub_tsum_le ht₀ ht₁ hK (r := fun x ↦ s (sftFuture x)) hs
       (fun m x y hxy k hk ↦ hs' m _ _ (by omega)
         (fun i hi ↦ by simpa using hxy i (by simpa using hi)) k (by omega)) hxy
   refine ⟨⟨v, continuous_of_forall_abs_sub_le_mul_pow_natAbs ht₁ hv⟩,
@@ -148,9 +153,11 @@ private theorem exists_forall_sub_eq_tsum [Nonempty (sftTwoSided A)] {t : ℝ} (
   simpa only [ContinuousMap.coe_mk, v, hxy, sub_sub_sub_cancel_right] using
     (hsum (hs x).symm).hasSum.sub (hsum (hs y).symm).hasSum
 
-/-- **Sinai's lemma.** On a two-sided subshift of finite type, every function `φ` that is Lipschitz
-for `d_θ`, `θ < 1`, is cohomologous to a function `ψ` of the future `(x 0, x 1, …)`:
-`φ x = ψ (x 0, x 1, …) + u (σ x) - u x`, with `ψ` and `u` Lipschitz for `d_√θ`. -/
+/-- **Sinai's lemma.** On a two-sided subshift of finite type over a discrete alphabet, every
+function `φ` in `sftTwoSidedLipschitz A θ`, `θ < 1`, is cohomologous to a function `ψ` of the future
+`(x 0, x 1, …)`: `φ x = ψ (x 0, x 1, …) + u (σ x) - u x`, with `ψ` in `sftLipschitz A √θ` and `u` in
+`sftTwoSidedLipschitz A √θ`. For `0 < θ`, this says that `φ` is Lipschitz for the metric `d_θ`, and
+`ψ` and `u` for `d_√θ`; for `θ ≤ 0`, `φ` itself depends only on `x 0`. -/
 theorem exists_eq_sftFuture_add_coboundary (hθ₁ : θ < 1) {φ : C(sftTwoSided A, ℝ)}
     (hφ : φ ∈ sftTwoSidedLipschitz A θ) :
     ∃ ψ ∈ sftLipschitz A √θ, ∃ u ∈ sftTwoSidedLipschitz A √θ, ∀ x,
@@ -188,9 +195,10 @@ theorem exists_eq_sftFuture_add_coboundary (hθ₁ : θ < 1) {φ : C(sftTwoSided
   simp only [neg_apply]
   linarith
 
-/-- On a two-sided subshift of finite type, the Birkhoff sums of a function that is Lipschitz for
-`d_θ`, `θ < 1`, are, up to a bounded error, those of a function on the one-sided subshift that is
-Lipschitz for `d_√θ`. -/
+/-- On a two-sided subshift of finite type over a discrete alphabet, the Birkhoff sums of a function
+in `sftTwoSidedLipschitz A θ`, `θ < 1`, are, up to a bounded error, those of a function on the
+one-sided subshift in `sftLipschitz A √θ`. For `0 < θ`, these are the functions that are Lipschitz
+for the metrics `d_θ` and `d_√θ`. -/
 theorem exists_abs_birkhoffSum_sub_le_of_mem_sftTwoSidedLipschitz (hθ₁ : θ < 1)
     {φ : C(sftTwoSided A, ℝ)} (hφ : φ ∈ sftTwoSidedLipschitz A θ) :
     ∃ ψ ∈ sftLipschitz A √θ, ∃ C, ∀ (n : ℕ) (x : sftTwoSided A),

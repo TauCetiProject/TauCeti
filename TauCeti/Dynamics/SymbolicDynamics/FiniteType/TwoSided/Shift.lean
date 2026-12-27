@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
+import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 /-!
 # The shift of a two-sided subshift of finite type
@@ -21,8 +22,9 @@ If a point `z` of `sftTwoSided A` and a point `y` of `sftOneSided A` have the sa
 then `(…, z (-2), z (-1), y 0, y 1, …)` is a point with the past of `z` and the future `y`
 (`TauCeti.exists_sftFuture_eq_of_apply_zero_eq`). So `y` is the future of a point of
 `sftTwoSided A` exactly when its first symbol occurs at the coordinate `0` of such a point
-(`TauCeti.mem_range_sftFuture_iff`). Choosing one past for every such symbol gives a continuous
-right inverse of `TauCeti.sftFuture` on its range
+(`TauCeti.mem_range_sftFuture_iff`). If the alphabet is discrete and `sftTwoSided A` is nonempty,
+choosing one past for every such symbol gives a continuous map on all of `sftOneSided A` that is a
+right inverse of `TauCeti.sftFuture` on the range of `TauCeti.sftFuture`
 (`TauCeti.exists_continuous_sftFuture_section`).
 
 ## Main definitions
@@ -69,12 +71,8 @@ theorem sftTwoSidedShift_symm_apply (x : sftTwoSided A) (k : ℤ) :
 @[simp]
 theorem sftTwoSidedShift_iterate_apply (n : ℕ) (x : sftTwoSided A) (k : ℤ) :
     ((sftTwoSidedShift A)^[n] x).val k = x.val (k + n) := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply, ih, sftTwoSidedShift_apply]
-    push_cast
-    rw [add_assoc]
+  rw [coe_sftTwoSidedShift, MapsTo.coe_iterate_restrict, shift_iterate, shift_apply, nsmul_eq_mul,
+    mul_one, add_comm]
 
 section Topology
 
@@ -99,9 +97,14 @@ the one-sided subshift. -/
 def sftFuture (x : sftTwoSided A) : sftOneSided A :=
   ⟨restrictNat 0 x.val, restrictNat_mem_sftOneSided x.property 0⟩
 
+/-- The sequence underlying `sftFuture x` is the restriction of `x` to the nonnegative
+coordinates. -/
+theorem coe_sftFuture (x : sftTwoSided A) : (sftFuture x).val = restrictNat 0 x.val :=
+  (rfl)
+
 @[simp]
-theorem sftFuture_apply (x : sftTwoSided A) (k : ℕ) : (sftFuture x).val k = x.val k :=
-  (restrictNat_apply 0 x.val k).trans (by rw [zero_add])
+theorem sftFuture_apply (x : sftTwoSided A) (k : ℕ) : (sftFuture x).val k = x.val k := by
+  rw [coe_sftFuture, restrictNat_apply, zero_add]
 
 theorem sftFuture_eq_iff {x : sftTwoSided A} {y : sftOneSided A} :
     sftFuture x = y ↔ ∀ k : ℕ, x.val k = y.val k := by
@@ -109,7 +112,9 @@ theorem sftFuture_eq_iff {x : sftTwoSided A} {y : sftOneSided A} :
 
 /-- The future intertwines the two-sided and the one-sided shift. -/
 theorem semiconj_sftFuture : Semiconj sftFuture (sftTwoSidedShift A) (sftShift A) := fun x ↦
-  sftFuture_eq_iff.2 fun k ↦ by simp
+  Subtype.ext <| by
+    rw [coe_sftShift, coe_sftFuture, coe_sftFuture, coe_sftTwoSidedShift, MapsTo.val_restrict_apply]
+    exact semiconj_restrictNat 0 x.val
 
 /-- The future is a continuous function of the point. -/
 @[fun_prop]
@@ -130,7 +135,7 @@ theorem exists_sftFuture_eq_of_apply_zero_eq {z : sftTwoSided A} (h : z.val 0 = 
     (z := fun n ↦ z.val (-n))
     (mem_sftOneSided.2 fun k ↦ by simpa [flip] using mem_sftTwoSided.1 z.property (-(k + 1)))
     (by simpa using h.symm)
-  refine ⟨⟨x, hx⟩, Subtype.ext hxy, fun k hk ↦ ?_⟩
+  refine ⟨⟨x, hx⟩, Subtype.ext ((coe_sftFuture _).trans hxy), fun k hk ↦ ?_⟩
   obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hk
   exact hxz n
 
@@ -141,11 +146,12 @@ theorem mem_range_sftFuture_iff : y ∈ range sftFuture ↔ ∃ z : sftTwoSided 
     let ⟨x, hx, _⟩ := exists_sftFuture_eq_of_apply_zero_eq hz
     ⟨x, hx⟩⟩
 
-/-- **Choice of a past for every symbol.** There is a continuous map `s` from the one-sided to the
-two-sided subshift of finite type such that `s y` has the future `y` whenever `y` is the future of
-some point, and whose value at `y` has a past that depends only on the symbol `y 0`: if `y` and `y'`
-agree on the first `m > 0` coordinates, then `s y` and `s y'` agree at every coordinate below
-`m`. -/
+/-- **Choice of a past for every symbol.** Over a discrete alphabet, if the two-sided subshift of
+finite type is nonempty, there is a continuous map `s` to it from the whole one-sided subshift with
+the following properties. If `y` is the future of some point, then `s y` has the future `y`; nothing
+is claimed about the future of `s y` for the other `y`. For every `y`, the past of `s y` depends
+only on the symbol `y 0`, and if `y` and `y'` agree on the first `m > 0` coordinates, then `s y` and
+`s y'` agree at every coordinate below `m`. -/
 theorem exists_continuous_sftFuture_section [TopologicalSpace α] [DiscreteTopology α]
     [Nonempty (sftTwoSided A)] : ∃ s : sftOneSided A → sftTwoSided A, Continuous s ∧
       (∀ x : sftTwoSided A, sftFuture (s (sftFuture x)) = sftFuture x) ∧
@@ -193,6 +199,6 @@ theorem exists_continuous_sftFuture_section [TopologicalSpace α] [DiscreteTopol
 point of the two-sided one. -/
 theorem sftFuture_surjective (hcol : ∀ j, ∃ i, A i j) : Surjective (sftFuture (A := A)) := fun y ↦
   let ⟨x, hx, hxy⟩ := exists_mem_sftTwoSided_restrictNat_eq hcol 0 y.property
-  ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+  ⟨⟨x, hx⟩, Subtype.ext ((coe_sftFuture _).trans hxy)⟩
 
 end TauCeti

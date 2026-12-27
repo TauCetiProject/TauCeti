@@ -16,10 +16,10 @@ import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 /-!
 # Lipschitz functions on a one-sided subshift of finite type
 
-For `θ ∈ [0, 1)`, the functions on `sftOneSided A` that are Lipschitz for the metric
-`d_θ x y = θ ^ min {k | x k ≠ y k}` are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
-agree on the first `m` coordinates. They form the submodule `TauCeti.sftLipschitz A θ` of the
-continuous functions.
+For `θ ∈ [0, 1)`, the functions on `sftOneSided A` that are Lipschitz for the distance
+`d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric if `0 < θ` and a pseudometric if `θ = 0`, are those
+with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m` coordinates. They form the
+submodule `TauCeti.sftLipschitz A θ` of the continuous functions.
 
 For a potential with such a bound, the Birkhoff sums over `n` steps at two points that agree on the
 first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
@@ -31,8 +31,7 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 
 ## Main results
 
-* `TauCeti.sftLipschitz_mono`: a Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if
-  `θ ≤ θ'`.
+* `TauCeti.sftLipschitz_mono`: the submodule `sftLipschitz A θ` is monotone in `θ`.
 * `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums.
 * `TauCeti.mul_mem_sftLipschitz`: products of Lipschitz functions are Lipschitz.
 * `TauCeti.dense_sftLipschitz`: for `0 < θ` over a finite alphabet, the Lipschitz functions are
@@ -52,8 +51,9 @@ variable [TopologicalSpace α]
 variable (A) in
 /-- The functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`, for some `K`,
 whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the functions
-that are Lipschitz for the metric `d_θ x y = θ ^ min {k | x k ≠ y k}`; for `1 ≤ θ` they are the
-bounded continuous functions, and for `θ < 0` the constant functions. -/
+that are Lipschitz for the distance `d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric if `0 < θ` and a
+pseudometric if `θ = 0`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the
+constant functions. -/
 def sftLipschitz (θ : ℝ) : Submodule ℝ C(sftOneSided A, ℝ) :=
   relLipschitz (fun m x y ↦ ∀ k < m, x.val k = y.val k) θ
 
@@ -62,7 +62,7 @@ theorem mem_sftLipschitz_iff {θ : ℝ} {f : C(sftOneSided A, ℝ)} :
       |f x - f y| ≤ K * θ ^ m :=
   mem_relLipschitz_iff
 
-/-- A Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if `θ ≤ θ'`. -/
+/-- The submodule `sftLipschitz A θ` is monotone in `θ`. -/
 theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ ≤ sftLipschitz A θ' :=
   relLipschitz_mono (by simp) (fun _ _ _ ↦ rfl) h
 

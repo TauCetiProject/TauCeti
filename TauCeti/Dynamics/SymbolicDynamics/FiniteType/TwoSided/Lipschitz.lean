@@ -11,22 +11,25 @@ public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Shift
 /-!
 # Lipschitz functions on a two-sided subshift of finite type
 
-For `θ ∈ [0, 1)`, the functions on `sftTwoSided A` that are Lipschitz for the distance
-`d_θ x y = θ ^ min {|k| | x k ≠ y k}` are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
-agree at the coordinates `k` with `|k| < m`. They form the submodule
-`TauCeti.sftTwoSidedLipschitz A θ` of the continuous functions, the two-sided form of
-`TauCeti.sftLipschitz A θ`. For `θ ≠ 0` it is invariant under the shift
+The continuous functions `f` on `sftTwoSided A` with `|f x - f y| ≤ K θ ^ m`, for some `K`, whenever
+`x` and `y` agree at the coordinates `k` with `|k| < m` form the submodule
+`TauCeti.sftTwoSidedLipschitz A θ`, the two-sided form of `TauCeti.sftLipschitz A θ`. For
+`0 < θ < 1` they are the functions that are Lipschitz for the metric
+`d_θ x y = θ ^ min {|k| | x k ≠ y k}`. For `θ = 0` this formula is the pseudometric that only
+compares `x 0` and `y 0`, and for `θ < 0`, where there is no distance `d_θ`, the submodule consists
+of the constant functions. For `θ > 0` it is invariant under the shift
 (`TauCeti.comp_sftTwoSidedShift_mem_sftTwoSidedLipschitz`).
 
-A Lipschitz function of the future `(x 0, x 1, …)` is Lipschitz on `sftTwoSided A`. Conversely, a
-Lipschitz function on `sftTwoSided A` that takes the same value at any two points with the same
-future is a Lipschitz function of the future, for the same `θ`
+A function of the future `(x 0, x 1, …)` in `sftLipschitz A θ` gives one in
+`sftTwoSidedLipschitz A θ`. Conversely, a function in `sftTwoSidedLipschitz A θ` that takes the same
+value at any two points with the same future is a function of the future in `sftLipschitz A θ`
 (`TauCeti.exists_mem_sftLipschitz_forall_eq_sftFuture`).
 
 ## Main definitions
 
-* `TauCeti.sftTwoSidedLipschitz A θ`: the submodule of continuous functions that are Lipschitz for
-  the two-sided distance `d_θ`.
+* `TauCeti.sftTwoSidedLipschitz A θ`: the submodule of the continuous functions `f` with
+  `|f x - f y| ≤ K θ ^ m`, for some `K`, whenever `x` and `y` agree at the coordinates `k` with
+  `|k| < m`.
 -/
 
 public section
@@ -44,9 +47,9 @@ variable [TopologicalSpace α]
 variable (A) in
 /-- The continuous functions on a two-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`,
 for some `K`, whenever `x` and `y` agree at the coordinates `k` with `|k| < m`. For `0 ≤ θ < 1`
-these are the functions that are Lipschitz for the distance `d_θ x y = θ ^ min {|k| | x k ≠ y k}`,
-a metric if `0 < θ`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the
-constant functions. -/
+these are the functions that are Lipschitz for the distance `d_θ x y = θ ^ min {|k| | x k ≠ y k}`, a
+metric if `0 < θ` and a pseudometric if `θ = 0`; for `1 ≤ θ` they are the bounded continuous
+functions, and for `θ < 0` the constant functions. -/
 def sftTwoSidedLipschitz (θ : ℝ) : Submodule ℝ C(sftTwoSided A, ℝ) :=
   relLipschitz (fun m x y ↦ ∀ k : ℤ, k.natAbs < m → x.val k = y.val k) θ
 
@@ -55,23 +58,24 @@ theorem mem_sftTwoSidedLipschitz_iff {f : C(sftTwoSided A, ℝ)} :
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m :=
   mem_relLipschitz_iff
 
-/-- The constant functions are Lipschitz for `d_θ`. -/
+/-- The constant functions are in `sftTwoSidedLipschitz A θ`, for every `θ`. -/
 theorem const_mem_sftTwoSidedLipschitz (c : ℝ) :
     ContinuousMap.const (sftTwoSided A) c ∈ sftTwoSidedLipschitz A θ :=
   mem_sftTwoSidedLipschitz_iff.2 ⟨0, fun m x y _ ↦ by simp⟩
 
-/-- For `θ < 0` only the constant functions are Lipschitz for `d_θ`. -/
+/-- For `θ < 0`, a function in `sftTwoSidedLipschitz A θ` is constant. -/
 theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_neg {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : θ < 0) (x y : sftTwoSided A) : f x = f y :=
   let ⟨_, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hf
   apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ hK x y
 
-/-- A Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if `θ ≤ θ'`. -/
+/-- The submodule `sftTwoSidedLipschitz A θ` is monotone in `θ`. -/
 theorem sftTwoSidedLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') :
     sftTwoSidedLipschitz A θ ≤ sftTwoSidedLipschitz A θ' :=
   relLipschitz_mono (by simp) (fun _ _ _ ↦ rfl) h
 
-/-- For `θ ≤ 0`, a Lipschitz function for `d_θ` depends only on the symbol at the coordinate `0`. -/
+/-- For `θ ≤ 0`, a function in `sftTwoSidedLipschitz A θ` depends only on the symbol at the
+coordinate `0`. -/
 theorem apply_eq_of_mem_sftTwoSidedLipschitz_of_nonpos {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ) (hθ : θ ≤ 0) {x y : sftTwoSided A}
     (hxy : x.val 0 = y.val 0) : f x = f y := by
@@ -98,7 +102,8 @@ theorem comp_sftTwoSidedShift_mem_sftTwoSidedLipschitz {f : C(sftTwoSided A, ℝ
   · rw [Nat.add_sub_cancel, pow_succ', add_mul, inv_mul_cancel_left₀ hθ.ne']
     exact le_add_of_nonneg_left (by positivity)
 
-/-- A Lipschitz function of the future is Lipschitz on the two-sided subshift of finite type. -/
+/-- A function of the future in `sftLipschitz A θ` is, as a function on the two-sided subshift of
+finite type, in `sftTwoSidedLipschitz A θ`. -/
 theorem comp_sftFuture_mem_sftTwoSidedLipschitz {f : C(sftOneSided A, ℝ)}
     (hf : f ∈ sftLipschitz A θ) :
     f.comp ⟨sftFuture, continuous_sftFuture⟩ ∈ sftTwoSidedLipschitz A θ := by
@@ -119,7 +124,7 @@ theorem continuous_of_forall_abs_sub_le_mul_pow_natAbs {f : sftTwoSided A → �
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m) :
     Continuous f := by
   rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · exact continuous_of_const 
+  · exact continuous_of_const
       (apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ₀ hf)
   refine Metric.continuous_iff'.2 fun x ε hε ↦ ?_
   have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
@@ -129,12 +134,13 @@ theorem continuous_of_forall_abs_sub_le_mul_pow_natAbs {f : sftTwoSided A → �
     ((isOpen_cylinder _ x.val).preimage continuous_subtypeVal).mem_nhds
       (mem_cylinder.2 fun _ _ ↦ rfl)
   filter_upwards [hagree] with y hy
+  rw [Real.dist_eq]
   exact (hf m y x fun k hk ↦ hy k (Finset.mem_Ioo.2 (by omega))).trans_lt hm
 
-/-- **Lipschitz functions of the future.** Let `f` be Lipschitz for `d_θ` on a two-sided subshift of
-finite type, with `f x = f y` whenever `x` and `y` have the same future, that is, agree at the
-nonnegative coordinates. Then `f` is a function of the future that is Lipschitz for `d_θ` on the
-one-sided subshift. -/
+/-- **Lipschitz functions of the future.** Let `f` be a function in `sftTwoSidedLipschitz A θ` with
+`f x = f y` whenever `x` and `y` have the same future, that is, agree at the nonnegative
+coordinates. Then `f` is a function of the future that is in `sftLipschitz A θ`. For `0 < θ < 1`,
+both classes consist of the functions that are Lipschitz for the metric `d_θ`. -/
 theorem exists_mem_sftLipschitz_forall_eq_sftFuture {f : C(sftTwoSided A, ℝ)}
     (hf : f ∈ sftTwoSidedLipschitz A θ)
     (hfut : ∀ x y : sftTwoSided A, sftFuture x = sftFuture y → f x = f y) :
