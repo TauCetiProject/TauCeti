@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
+import TauCeti.Analysis.Convex.Body
+import TauCeti.Analysis.Normed.Module.Homogeneous
 
 /-!
 # Star bodies and admissible lattices
@@ -36,12 +38,14 @@ convex and bounded is a convex body.
 * `TauCeti.StarBody`: a star body, given by a continuous nonnegative positively homogeneous gauge.
 * `TauCeti.StarBody.IsAdmissible K L`: every nonzero vector of `L` has gauge at least `1`.
 * `TauCeti.StarBody.IsFiniteType K`: some discrete full lattice is admissible for `K`.
-* `a • K`: the dilate of a star body by `a : ℝ`, with gauge `x ↦ K.gauge (a⁻¹ • x)`.
+* `a • K`: the dilate of a star body by `a : ℝ`, with gauge `x ↦ K.gauge (a⁻¹ • x)`; dilation is a
+  `MulAction` of `ℝ`.
 * `ConvexBody.toStarBody`: the star body of a convex body with `0` in its interior.
 * `TauCeti.StarBody.toConvexBody`: the convex body of a star body with convex bounded body.
 
 ## Main statements
 
+* `TauCeti.StarBody.interior_coe`: the interior of the body is `{x | p x < 1}`.
 * `TauCeti.StarBody.exists_ball_subset`: some ball around `0` lies in `{x | p x < 1}`.
 * `TauCeti.StarBody.exists_pos_forall_le_norm_of_isAdmissible`: the nonzero vectors of all
   admissible lattices are uniformly bounded away from `0`.
@@ -144,13 +148,19 @@ theorem zero_mem : (0 : E) ∈ K := by simp
 theorem isClosed_coe : IsClosed (K : Set E) :=
   isClosed_le K.continuous_gauge continuous_const
 
-/-- The open sublevel set `{x | K.gauge x < 1}` lies in the interior of the body. -/
-theorem setOf_gauge_lt_one_subset_interior : {x | K.gauge x < 1} ⊆ interior (K : Set E) :=
-  K.isOpen_setOf_gauge_lt_one.subset_interior_iff.2 fun _ hx ↦ (mem_iff K).2 (le_of_lt hx)
+/-- The interior of the body of a star body is the open sublevel set `{x | K.gauge x < 1}`. -/
+theorem interior_coe : interior (K : Set E) = {x | K.gauge x < 1} := by
+  refine (K.isOpen_setOf_gauge_lt_one.subset_interior_iff.2 fun _ hx ↦
+    (mem_iff K).2 (le_of_lt hx)).antisymm' ?_
+  simpa only [gauge_coe] using interior_subset_gauge_lt_one (K : Set E)
+
+/-- A point lies in the interior of a star body exactly when its gauge is less than `1`. -/
+theorem mem_interior_iff {x : E} : x ∈ interior (K : Set E) ↔ K.gauge x < 1 := by
+  rw [interior_coe, mem_ofPred_eq]
 
 /-- The body of a star body is a neighbourhood of the origin. -/
 theorem coe_mem_nhds_zero : (K : Set E) ∈ 𝓝 0 :=
-  mem_interior_iff_mem_nhds.1 <| K.setOf_gauge_lt_one_subset_interior (by simp)
+  mem_interior_iff_mem_nhds.1 <| (mem_interior_iff K).2 (by simp)
 
 /-- The body of a star body is absorbent. -/
 theorem absorbent_coe : Absorbent ℝ (K : Set E) :=
@@ -189,6 +199,11 @@ noncomputable instance : SMul ℝ (StarBody E) where
 /-- The gauge of the dilate `a • K` at `x` is the gauge of `K` at `a⁻¹ • x`. -/
 @[simp]
 theorem gauge_smul_left_apply (a : ℝ) (x : E) : (a • K).gauge x = K.gauge (a⁻¹ • x) := rfl
+
+/-- Dilation of star bodies is an action of the multiplicative monoid of `ℝ`. -/
+noncomputable instance : MulAction ℝ (StarBody E) where
+  one_smul K := by ext x; rw [gauge_smul_left_apply, inv_one, one_smul]
+  mul_smul a b K := by ext x; simp only [gauge_smul_left_apply, mul_inv_rev, mul_smul]
 
 /-- For `a ≥ 0` the dilate `a • K` has gauge `a⁻¹ * K.gauge`. -/
 theorem gauge_smul_left_of_nonneg {a : ℝ} (ha : 0 ≤ a) (x : E) :
@@ -246,6 +261,11 @@ theorem IsFiniteType.mono {H : StarBody E} (hKH : K ≤ H) (hH : H.IsFiniteType)
     K.IsFiniteType :=
   let ⟨L, hd, hz, hL⟩ := hH
   ⟨L, hd, hz, hL.mono hKH⟩
+
+/-- A lattice admissible for a body is admissible for every smaller lattice. -/
+theorem IsAdmissible.of_le {L M : Submodule ℤ E} (hLM : L ≤ M) (hM : K.IsAdmissible M) :
+    K.IsAdmissible L := fun x hx hx0 ↦
+  hM x (hLM hx) hx0
 
 /-- Dilation transports admissible lattices: `a • L` is admissible for `a • K` exactly when `L` is
 admissible for `K`. -/
@@ -307,24 +327,13 @@ theorem isBounded_iff (K : StarBody E) :
   refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
   · rw [← K.gauge_coe]
     exact (gauge_pos K.absorbent_coe (NormedSpace.isVonNBounded_iff ℝ |>.2 h)).2 hx
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (Set.toFinite _).isBounded
-  -- The gauge attains a positive minimum `m` on the unit sphere, so the body lies in the ball of
+  -- A definite gauge is at least `m * ‖x‖` for some `m > 0`, so the body lies in the ball of
   -- radius `m⁻¹`.
-  obtain ⟨y, hy, hmin⟩ := (isCompact_sphere (0 : E) 1).exists_isMinOn
-    (NormedSpace.sphere_nonempty.2 zero_le_one) K.continuous_gauge.continuousOn
-  have hy0 : y ≠ 0 := ne_zero_of_mem_unit_sphere ⟨y, hy⟩
-  have hm := h y hy0
-  refine (isBounded_closedBall (x := (0 : E)) (r := (K.gauge y)⁻¹)).subset fun x hx ↦ ?_
-  rw [mem_closedBall_zero_iff]
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simpa using (inv_pos.2 hm).le
-  have hnx : 0 < ‖x‖ := norm_pos_iff.2 hx0
-  have hsph : ‖x‖⁻¹ • x ∈ sphere (0 : E) 1 := by simp [norm_smul, hnx.ne']
-  have hle : K.gauge y ≤ ‖x‖⁻¹ * K.gauge x := by
-    simpa [K.gauge_smul_of_nonneg (inv_nonneg.2 hnx.le)] using hmin hsph
-  rw [le_inv_comm₀ hnx hm]
-  exact hle.trans (mul_le_of_le_one_right (inv_nonneg.2 hnx.le) hx)
+  obtain ⟨m, hm, hmK⟩ := K.continuous_gauge.exists_pos_mul_norm_le (fun x hx ↦ (h x hx).ne')
+    fun c hc x ↦ K.gauge_smul_of_nonneg hc x
+  refine (isBounded_closedBall (x := (0 : E)) (r := m⁻¹)).subset fun x hx ↦ ?_
+  rw [mem_closedBall_zero_iff, ← one_div, le_div_iff₀' hm]
+  exact (hmK x).trans ((Real.norm_of_nonneg (K.gauge_nonneg x)).trans_le hx)
 
 /-- **Bounded star bodies are of finite type.** A star body with bounded body has an admissible
 discrete full lattice. -/
@@ -347,7 +356,7 @@ noncomputable def toConvexBody (K : StarBody E) (hc : Convex ℝ (K : Set E))
     (hb : Bornology.IsBounded (K : Set E)) : ConvexBody E where
   carrier := K
   convex' := hc
-  isCompact' := hb.isCompact_closure.of_isClosed_subset K.isClosed_coe subset_closure
+  isCompact' := Metric.isCompact_of_isClosed_isBounded K.isClosed_coe hb
   nonempty' := ⟨0, K.zero_mem⟩
 
 /-- The convex body of a star body has the same underlying set. -/
@@ -356,6 +365,12 @@ theorem coe_toConvexBody (K : StarBody E) (hc : Convex ℝ (K : Set E))
     (hb : Bornology.IsBounded (K : Set E)) : (K.toConvexBody hc hb : Set E) = K := by
   rw [toConvexBody]
   rfl
+
+/-- A point lies in the convex body of a star body exactly when it lies in the star body. -/
+@[simp]
+theorem mem_toConvexBody (K : StarBody E) (hc : Convex ℝ (K : Set E))
+    (hb : Bornology.IsBounded (K : Set E)) {x : E} : x ∈ K.toConvexBody hc hb ↔ x ∈ K := by
+  rw [← SetLike.mem_coe, coe_toConvexBody, SetLike.mem_coe]
 
 end StarBody
 
@@ -391,6 +406,11 @@ theorem coe_toStarBody : ((K.toStarBody h : StarBody E) : Set E) = K := by
     gauge_le_one_iff_mem_closure K.convex (mem_interior_iff_mem_nhds.1 h),
     K.isCompact.isClosed.closure_eq]
 
+/-- A point lies in the star body of a convex body exactly when it lies in the convex body. -/
+@[simp high]
+theorem mem_toStarBody {x : E} : x ∈ K.toStarBody h ↔ x ∈ K := by
+  rw [← SetLike.mem_coe, coe_toStarBody, SetLike.mem_coe]
+
 /-- The star body of a convex body, viewed again as a convex body, is the original convex body. -/
 @[simp]
 theorem toConvexBody_toStarBody [FiniteDimensional ℝ E]
@@ -401,10 +421,7 @@ theorem toConvexBody_toStarBody [FiniteDimensional ℝ E]
 
 /-- The star body of a convex body with `0` in its interior is of finite type. -/
 theorem isFiniteType_toStarBody : (K.toStarBody h).IsFiniteType := by
-  -- A compact neighbourhood of `0` forces `E` to be finite-dimensional (Riesz's theorem).
-  have : LocallyCompactSpace E :=
-    K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 h)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have := ConvexBody.finiteDimensional_of_zero_mem_interior h
   exact StarBody.isFiniteType_of_isBounded (by rw [coe_toStarBody]; exact K.isCompact.isBounded)
 
 end ConvexBody

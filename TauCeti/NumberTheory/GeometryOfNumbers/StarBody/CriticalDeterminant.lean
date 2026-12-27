@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.StarBody.Basic
+import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 
@@ -78,13 +79,13 @@ theorem criticalDeterminant_def (K : StarBody E) (μ : Measure E) :
 private theorem bddBelow_covolumes (K : StarBody E) (μ : Measure E) :
     BddBelow {d | ∃ (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
       K.IsAdmissible L ∧ ZLattice.covolume L μ = d} :=
-  ⟨0, by rintro _ ⟨L, _, _, -, rfl⟩; exact ENNReal.toReal_nonneg⟩
+  ⟨0, by rintro _ ⟨L, _, _, -, rfl⟩; exact ZLattice.covolume_nonneg L μ⟩
 
 /-- The critical determinant is nonnegative. -/
 theorem criticalDeterminant_nonneg (K : StarBody E) (μ : Measure E) :
     0 ≤ K.criticalDeterminant μ := by
   rw [criticalDeterminant_def]
-  exact Real.sInf_nonneg (by rintro _ ⟨L, _, _, -, rfl⟩; exact ENNReal.toReal_nonneg)
+  exact Real.sInf_nonneg (by rintro _ ⟨L, _, _, -, rfl⟩; exact ZLattice.covolume_nonneg L μ)
 
 /-- The critical determinant of a star body that is not of finite type is `0`. -/
 theorem criticalDeterminant_of_not_isFiniteType (hK : ¬K.IsFiniteType) :
