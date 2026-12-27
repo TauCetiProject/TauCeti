@@ -30,10 +30,9 @@ public section
 
 namespace TauCeti
 
-variable {G R : Type*} [Group G] [Fintype G] [CommSemiring R] [MulSemiringAction G R]
-
 /-- The elementary symmetric functions of an orbit are invariant: each `g` permutes the orbit. -/
-theorem smul_esymm_map_univ_smul (g : G) (a : R) (n : ℕ) :
+theorem smul_esymm_map_univ_smul {G R : Type*} [Group G] [Fintype G] [CommSemiring R]
+    [MulSemiringAction G R] (g : G) (a : R) (n : ℕ) :
     g • (Finset.univ.val.map fun h : G ↦ h • a).esymm n =
       (Finset.univ.val.map fun h : G ↦ h • a).esymm n := by
   rw [← MulSemiringAction.toRingHom_apply, ← Multiset.esymm_map, Multiset.map_map]
@@ -43,8 +42,9 @@ theorem smul_esymm_map_univ_smul (g : G) (a : R) (n : ℕ) :
   simp [mul_smul]
 
 /-- The elementary symmetric functions of the orbit of a fixed element `a`, the multiset of `|G|`
-copies of `a`, are the binomial multiples `(|G| choose n) aⁿ`. -/
-theorem esymm_map_univ_smul_of_forall_smul_eq {a : R} (ha : ∀ g : G, g • a = a) (n : ℕ) :
+copies of `a`, are the binomial multiples `(|G| choose n) aⁿ`. This uses no axiom of the action. -/
+theorem esymm_map_univ_smul_of_forall_smul_eq {G R : Type*} [Fintype G] [CommSemiring R]
+    [SMul G R] {a : R} (ha : ∀ g : G, g • a = a) (n : ℕ) :
     (Finset.univ.val.map fun h : G ↦ h • a).esymm n = (Fintype.card G).choose n * a ^ n := by
   rw [funext ha, Multiset.map_const', Finset.card_val, Finset.card_univ, Multiset.esymm_replicate]
 

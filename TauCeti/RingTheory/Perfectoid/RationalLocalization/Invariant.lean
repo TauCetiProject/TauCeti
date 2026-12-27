@@ -7,13 +7,13 @@ module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Invariant
 public import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
-import Mathlib.Algebra.CharP.Subring
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.Perfect
-import TauCeti.RingTheory.Invariant.OrbitEsymm
+import TauCeti.RingTheory.Invariant.Orbit.Esymm
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.Perfect.Action
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Invariants of rational localisations in characteristic `p`
@@ -121,8 +121,8 @@ theorem denseRange_ratLocFixedPointsHom_of_perfectRing (hp0 : (p : A) = 0) :
   suffices h : ∀ x ∈ FixedPoints.subring (ratLoc P (T.map (Function.Embedding.subtype _)) (s : A)
       hden) G, x ∈ ρ.range.topologicalClosure by
     intro x
-    rw [closure_subtype, ← Set.range_comp]
-    exact h x x.property
+    simpa only [closure_subtype, ← Set.range_comp, ← SetLike.mem_coe, ρ, RingHom.coe_range,
+      Subring.coe_topologicalClosure, RingHom.coe_comp, Subring.coe_subtype] using h x x.property
   intro x hx
   rcases subsingleton_or_nontrivial (ratLoc P (T.map (Function.Embedding.subtype _)) (s : A) hden)
     with _ | _
@@ -160,10 +160,10 @@ theorem denseRange_ratLocFixedPointsHom_of_perfectRing (hp0 : (p : A) = 0) :
     (R := ratLoc P (T.map (Function.Embedding.subtype _)) (s : A) hden) (p := p)
     (Fintype.card_ne_zero (α := G))
   -- so `x ^ pᵏ` lies in the closure of the image of `ρ`, which is perfect
-  have hxk : x ^ p ^ k ∈ ρ.range.topologicalClosure := by
-    rw [← one_mul (x ^ _), ← hd, mul_assoc, ← hFx, ← map_natCast ρ]
-    exact Subring.mul_mem _ (subset_closure ⟨_, rfl⟩) hFS
-  exact ρ.mem_topologicalClosure_range_of_pow_mem p k hxk
+  have := ρ.perfectRing_topologicalClosure_range p
+  refine PerfectRing.mem_of_pow_mem (p := p) ρ.range.topologicalClosure k ?_
+  rw [← one_mul (x ^ _), ← hd, mul_assoc, ← hFx, ← map_natCast ρ]
+  exact Subring.mul_mem _ (subset_closure ⟨_, rfl⟩) hFS
 
 omit [IsTateRing A] [Finite G] in
 /-- The completed rational localisation `Aᴳ⟨T/s⟩` of the invariants is perfectoid, hence

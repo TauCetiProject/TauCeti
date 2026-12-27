@@ -28,6 +28,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   `p`-th power map.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
   submonoid of a perfect monoid.
+* `PerfectRing.mem_of_pow_mem`: a perfect submonoid of a perfect monoid is closed under
+  `p ^ k`-th roots.
 * `AlgHom.perfectRing_range`: the range of an algebra homomorphism between perfect rings is
   perfect.
 * `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
@@ -118,6 +120,21 @@ theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
     Function.Injective fun x : t ↦ x ^ p := fun _ _ h ↦
   Subtype.ext <| (PerfectRing.bijective_frobenius (R := A) (p := p)).injective <| by
     simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val h
+
+/-- A perfect submonoid `S` of a perfect monoid is closed under `p ^ k`-th roots: if `x ^ p ^ k`
+lies in `S`, so does `x`. -/
+theorem PerfectRing.mem_of_pow_mem {A T : Type*} [Monoid A] [SetLike T A] [SubmonoidClass T A]
+    {p : ℕ} [PerfectRing A p] (S : T) [PerfectRing S p] (k : ℕ) {x : A} (hx : x ^ p ^ k ∈ S) :
+    x ∈ S := by
+  induction k with
+  | zero => simpa using hx
+  | succ k ih =>
+    rw [pow_succ, pow_mul] at hx
+    obtain ⟨z, hz⟩ := (PerfectRing.bijective_frobenius (R := S) (p := p)).surjective ⟨_, hx⟩
+    have hz' : (z : A) ^ p = (x ^ p ^ k) ^ p := by
+      simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val hz
+    have hzx := (PerfectRing.bijective_frobenius (R := A) (p := p)).injective hz'
+    exact ih (hzx ▸ z.property)
 
 /-- The range of an algebra homomorphism between perfect rings is perfect. -/
 instance AlgHom.perfectRing_range {S R A : Type*} [CommSemiring S] [CommSemiring R]
