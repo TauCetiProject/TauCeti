@@ -5,6 +5,8 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
@@ -20,16 +22,19 @@ The kernel of a homomorphism from a group with separately continuous multiplicat
 when the homomorphism is `1` near `1` (`MonoidHom.isOpen_ker_iff_eventually_eq_one`, with its
 additive form). Such a homomorphism whose kernel is open is locally constant, even when its codomain
 is only a `MulOneClass` (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open
-kernels are preserved by taking integer multiples of additive homomorphisms into an additive
-commutative group. On a compact group a homomorphism with open kernel has finite range
-(`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a commutative monoid it has
-finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a compact subgroup is finite
-when the kernel is open relative to it (`MonoidHom.finite_image_of_isOpen_preimage_ker`).
-Conversely, a continuous homomorphism to a `T₁` space with finite range has open kernel
-(`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group the kernel is open exactly when the
-range is finite (`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
+kernels are preserved by composition with a homomorphism out of the codomain
+(`MonoidHom.isOpen_ker_comp_left`, with its additive form) and by taking integer multiples of
+additive homomorphisms into an additive commutative group. On a compact group a homomorphism with
+open kernel has finite range (`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a
+commutative monoid it has finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a
+compact subgroup is finite when the kernel is open relative to it
+(`MonoidHom.finite_image_of_isOpen_preimage_ker`). Conversely, a continuous homomorphism to a
+`T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
+compact group the kernel is open exactly when the range is finite
+(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
 The pointwise inverse of a locally constant homomorphism to a commutative group is locally constant
-(`IsLocallyConstant.monoidHom_inv`).
+(`IsLocallyConstant.monoidHom_inv`). If a character becomes locally constant after extending
+scalars, it stays locally constant under further algebra maps (`IsLocallyConstant.map_algebraMap`).
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
 the neighbourhood on which it is constant depends on the point. On a *compact* group the
@@ -47,8 +52,10 @@ invariance under small left translations
 compactly supported locally constant function under any jointly continuous family of maps
 `act · g` with `act z 1 = z` and `act (act z g) g⁻¹ = z`, for `g` near `1`
 (`TauCeti.eventually_forall_apply_act_eq_of_hasCompactSupport`). Conversely, on any group with
-separately continuous multiplication, a function whose right-translation stabilizer is open is
-locally constant (`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`).
+continuous left translations, a function fixed by right translation by an open subgroup is
+locally constant (`TauCeti.isLocallyConstant_of_le_rightTranslationStabilizer`). In particular,
+it suffices that the right-translation stabilizer itself be open
+(`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`).
 
 Uniform local constancy is what makes the coinduced module of locally constant equivariant maps a
 *discrete* `G`-module, its right-translation stabilizers being open. Since an open subgroup of a
@@ -86,6 +93,15 @@ variable {G A : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G
 theorem isOpen_ker_iff_eventually_eq_one [MulOneClass A] (χ : G →* A) :
     IsOpen (χ.ker : Set G) ↔ ∀ᶠ g in nhds (1 : G), χ g = 1 :=
   ⟨fun h ↦ h.mem_nhds χ.ker.one_mem, χ.ker.isOpen_of_mem_nhds⟩
+
+/-- Composing a homomorphism `f` with open kernel with any homomorphism `g` gives a homomorphism
+`g ∘ f` with open kernel, since its kernel contains that of `f`. -/
+@[to_additive /-- Composing an additive homomorphism `f` with open kernel with any additive
+homomorphism `g` gives an additive homomorphism `g ∘ f` with open kernel, since its kernel contains
+that of `f`. -/]
+theorem isOpen_ker_comp_left {B : Type*} [MulOneClass A] [MulOneClass B] {f : G →* A}
+    (hf : IsOpen (f.ker : Set G)) (g : A →* B) : IsOpen ((g.comp f).ker : Set G) :=
+  Subgroup.isOpen_mono (fun x hx ↦ by simp [mem_ker.mp hx]) hf
 
 /-- A homomorphism with open kernel is locally constant. -/
 @[to_additive /-- An additive homomorphism with open kernel is locally constant. -/]
@@ -174,6 +190,20 @@ theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpa
   rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext (inv_apply μ)]
   exact hμ.inv
 
+/-- Local constancy of a base character after scalar extension persists along algebra maps. -/
+theorem IsLocallyConstant.map_algebraMap {Λ A B G : Type*} [CommSemiring Λ]
+    [Semiring A] [Semiring B] [Algebra Λ A] [Algebra Λ B] [Monoid G] [TopologicalSpace G]
+    {χ : G →* Λˣ} (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A : Λ →* A)).comp χ))
+    (f : A →ₐ[Λ] B) :
+    IsLocallyConstant ((Units.map (algebraMap Λ B : Λ →* B)).comp χ) := by
+  let φ := Units.map (f : A →* B)
+  have he : (Units.map (algebraMap Λ B : Λ →* B)).comp χ =
+      φ.comp ((Units.map (algebraMap Λ A : Λ →* A)).comp χ) := by
+    ext g
+    simp [φ]
+  rw [he]
+  exact hχ.comp φ
+
 namespace IsLocallyConstant
 
 variable {G : Type*} [Mul G] [TopologicalSpace G] [ContinuousMul G] {A : Type*}
@@ -236,16 +266,48 @@ theorem rightTranslationStabilizer_le_comp {B : Type*} (f : G → A) (a : A → 
   fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
     simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
 
-/-- A function whose right-translation stabilizer is open is locally constant: it is constant on
-the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/
-theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {f : G → A} (hf : IsOpen (rightTranslationStabilizer f : Set G)) :
-    IsLocallyConstant f := by
+section
+
+open scoped Pointwise
+
+variable {J : Subgroup G} {f g : G → A}
+
+@[to_additive (dont_translate := G)]
+theorem le_rightTranslationStabilizer_mul [Mul A]
+    (hf : J ≤ rightTranslationStabilizer f) (hg : J ≤ rightTranslationStabilizer g) :
+    J ≤ rightTranslationStabilizer (f * g) :=
+  fun _ hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦
+    congrArg₂ (· * ·) (mem_rightTranslationStabilizer.mp (hf hu) x)
+      (mem_rightTranslationStabilizer.mp (hg hu) x)
+
+/-- Right translation by `y` carries right level `J` to `y J y⁻¹`. -/
+theorem smul_le_rightTranslationStabilizer_comp_mul_right
+    (hf : J ≤ rightTranslationStabilizer f) (y : G) :
+    MulAut.conj y • J ≤ rightTranslationStabilizer (fun x ↦ f (x * y)) := by
+  intro u hu
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
+    MulAut.conj_apply, inv_inv] at hu
+  refine mem_rightTranslationStabilizer.mpr fun x ↦ ?_
+  simpa only [mul_assoc, mul_inv_cancel_left] using
+    mem_rightTranslationStabilizer.mp (hf hu) (x * y)
+
+end
+
+/-- If right translation by an open subgroup `J` fixes `f`, then `f` is locally constant.
+Indeed, the coset `x J` is an open neighbourhood of `x` on which `f` takes the value `f x`. -/
+theorem isLocallyConstant_of_le_rightTranslationStabilizer [TopologicalSpace G]
+    [ContinuousConstSMul G G] {J : Subgroup G} {f : G → A}
+    (hJ : IsOpen (J : Set G)) (h : J ≤ rightTranslationStabilizer f) : IsLocallyConstant f := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  have hU : IsOpen ((x⁻¹ * ·) ⁻¹' (rightTranslationStabilizer f : Set G)) :=
-    hf.preimage (continuous_const_mul _)
+  have hU : IsOpen ((x⁻¹ * ·) ⁻¹' (J : Set G)) := hJ.preimage (continuous_const_smul x⁻¹)
   filter_upwards [hU.mem_nhds (by simp [one_mem])] with y hy
-  simpa using mem_rightTranslationStabilizer.1 hy x
+  simpa using mem_rightTranslationStabilizer.mp (h hy) x
+
+/-- A function whose right-translation stabilizer is open is locally constant. -/
+theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
+    [ContinuousConstSMul G G] {f : G → A} (hf : IsOpen (rightTranslationStabilizer f : Set G)) :
+    IsLocallyConstant f :=
+  isLocallyConstant_of_le_rightTranslationStabilizer hf le_rfl
 
 /-- A locally constant function on a compact topological group is *uniformly* locally constant:
 its right-translation stabilizer is an open subgroup, so a single open neighbourhood of `1` makes

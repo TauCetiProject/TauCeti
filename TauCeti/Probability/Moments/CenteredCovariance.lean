@@ -46,7 +46,8 @@ All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
-  centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`.
+  centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
+  `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
@@ -148,6 +149,12 @@ theorem inner_centeredCovariance_eq_covarianceBilin {X : Ω → H} (hXm : AEMeas
     covarianceBilin_apply ((memLp_map_measure_iff aestronglyMeasurable_id hXm).2 hX),
     integral_map hXm (by fun_prop), integral_map hXm aestronglyMeasurable_id]
   simp_rw [id, real_inner_comm x, real_inner_comm y]
+
+/-- The bilinear form of the centered covariance operator of a finite measure `ν` on `H` is
+Mathlib's centered covariance form `ProbabilityTheory.covarianceBilin ν`. -/
+theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) [IsFiniteMeasure ν]
+    (x y : H) : ⟪centeredCovariance ν id x, y⟫ = covarianceBilin ν x y := by
+  rw [inner_centeredCovariance_eq_covarianceBilin ν aemeasurable_id, Measure.map_id]
 
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :

@@ -89,7 +89,11 @@ singular chains.
   is the map `Hₙ(X (q + 1), X q; R) ⟶ Hₙ(X (q + 1), X q; R')` induced by `φ` on relative singular
   chains (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIso_hom_coefficient_naturality`), so if
   these maps are isomorphisms, the morphism of spectral sequences is an isomorphism
-  (`TauCeti.isIso_filteredSpaceSpectralSequenceCoefficientMap`). It commutes with the
+  (`TauCeti.isIso_filteredSpaceSpectralSequenceCoefficientMap`). On the pieces of
+  the filtration of the abutment, the underlying morphism of spectral objects is the restriction of
+  the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')` induced by `φ`
+  (`TauCeti.spectralObjectMap_filteredSpaceCoefficientFiltrationMap_comp_abutmentFiltrationι`).
+  The morphism of spectral sequences commutes with the
   morphisms induced by maps of filtered spaces
   (`TauCeti.filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoefficientMap`),
   so the spectral sequence is functorial in the pair of the filtered space and the coefficients.
@@ -628,6 +632,18 @@ lemma filteredSpaceSpectralSequenceMap_def :
         (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) hX hX' g hg)) :=
   (rfl)
 
+variable {R hX hX' g hg} in
+/-- Whether a map of filtered spaces induces an isomorphism on a page does not depend on how the
+filtrations are written. It passes between families of subsets which are equal, but not by
+unfolding, such as `TauCeti.preimageSkeleton` and the preimages of skeleta. -/
+theorem isIso_filteredSpaceSpectralSequenceMap_hom_congr {X₁ : ℤ → Set Y} {X₁' : ℤ → Set Y'}
+    {hX₁ : Monotone X₁} {hX₁' : Monotone X₁'} {hg₁ : ∀ q, Set.MapsTo g (X₁ q) (X₁' q)}
+    (h : X = X₁) (h' : X' = X₁') (r : ℤ) (hr : 2 ≤ r)
+    (hi : IsIso ((filteredSpaceSpectralSequenceMap R hX hX' g hg).hom r hr)) :
+    IsIso ((filteredSpaceSpectralSequenceMap R hX₁ hX₁' g hg₁).hom r hr) := by
+  subst h h'
+  exact hi
+
 /-- The identity of a filtered space induces the identity of its spectral sequence. -/
 @[simp]
 lemma filteredSpaceSpectralSequenceMap_id
@@ -962,6 +978,27 @@ lemma filteredSpaceCoefficientFiltrationMap_comp :
     filteredSpaceCoefficientFiltrationMap_app_comp_assoc, ← extendMap_comp,
     CategoryTheory.Functor.map_comp]
 
+/-- **The maps of the pieces of the filtrations are the restrictions of the map in homology induced
+by the coefficients.** Under the identifications `TauCeti.chainFiltrationAbutmentIso` of the
+abutments in degree `-n` with `Hₙ(Y; R)` and `Hₙ(Y; R')`, the map `F_q Hₙ(Y; R) ⟶ F_q Hₙ(Y; R')`
+induced by the morphism of spectral objects of `φ : R ⟶ R'`, followed by the inclusion into
+`Hₙ(Y; R')`, is the inclusion into `Hₙ(Y; R)` followed by the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')` induced by
+`φ`. -/
+@[reassoc]
+theorem spectralObjectMap_filteredSpaceCoefficientFiltrationMap_comp_abutmentFiltrationι (q : ℤ)
+    (n : ℕ) :
+    Abelian.SpectralObject.opcyclesMapOfHom
+        (CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) (-n) ≫
+        (filteredSpaceSpectralObject R' hX).abutmentFiltrationι q (-n) ≫
+          (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R') hX n).hom =
+      (filteredSpaceSpectralObject R hX).abutmentFiltrationι q (-n) ≫
+        (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R) hX n).hom ≫
+          ((singularHomologyFunctor A n).map φ).app Y := by
+  rw [filteredSpaceCoefficientFiltrationMap,
+    Abelian.SpectralObject.abutmentFiltrationι_naturality_assoc]
+  exact congrArg (_ ≫ ·) (spectralObjectMap_chainFiltrationMap_abutment_comp _ hX n)
+
 /-- **The morphism of spectral sequences induced by a morphism of coefficients.** A morphism
 `φ : R ⟶ R'` induces a morphism from the spectral sequence of the filtration of `Y` by the `X q`
 with coefficients in `R` to the one with coefficients in `R'`. On the first page it is the map
@@ -1186,3 +1223,34 @@ theorem isZero_singularHomology_ofInclusion_of_forall_mem_Ico {A : Type*} [Categ
       (h b (Finset.mem_Ico.2 ⟨hab, lt_add_one b⟩))
 
 end Monotone
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A] [Abelian A] {Y : TopCat.{w}} [HasCoproducts.{w} A] (R : A)
+  {X : ℤ → Set Y} (hX : Monotone X)
+
+/-- **A constant step contributes nothing to the spectral sequence of a filtered space.** If
+`X (b + 1) = X b`, the object at `(a, b)` of every page of the spectral sequence of the filtration
+`X` vanishes. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : X (pq.2 + 1) = X pq.2) :
+    IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  CochainComplex.isZero_spectralSequence_page_X_of_eq _ _ r hr pq
+    ((chainFiltration_mono _ h.subset).antisymm (chainFiltration_mono _ h.superset))
+
+/-- **The spectral sequence of a filtration of the empty space vanishes**: every object of every
+page is zero. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty [IsEmpty Y] (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) : IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  isZero_filteredSpaceSpectralSequence_page_X_of_eq R hX r hr pq (Subsingleton.elim _ _)
+
+/-- The abutment of the spectral sequence of a filtration of the empty space vanishes
+in every integer degree. -/
+theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (m : ℤ) :
+    IsZero ((filteredSpaceSpectralObject R hX).abutment m) := by
+  refine IsZero.of_iso ?_ (CochainComplex.filtrationAbutmentIso _ _ m)
+  exact (HomologicalComplex.homologyFunctor A _ m).map_isZero
+    ((ComplexShape.embeddingDownNat.extendFunctor A).map_isZero
+      ((TopCat.toSSet.obj Y).isZero_chainComplex R))
+
+end TauCeti

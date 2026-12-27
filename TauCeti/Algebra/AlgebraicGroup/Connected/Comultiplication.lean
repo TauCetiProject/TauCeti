@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
@@ -41,6 +41,8 @@ identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H
   component.
 * `TauCeti.HopfAlgebra.map_identityComponentHopfIdeal_le`: a homomorphism of affine groups maps
   the identity component into the identity component.
+* `TauCeti.HopfAlgebra.identityComponentHomEquiv`: homomorphisms from a connected affine group or
+  monoid to an affine group of finite type are the same as homomorphisms to its identity component.
 
 ## References
 
@@ -87,28 +89,6 @@ variable {k : Type u} [Field k]
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
 
 omit [Algebra.FiniteType k H] in
-private theorem map_tensorSquare_comul_apply
-    {B : Type v} [CommRing B] [Algebra k B]
-    (q : H →ₐ[k] B) (f : (B ⊗[k] B) →ₐ[k] k) (x : H) :
-    f (Algebra.TensorProduct.map q q (Coalgebra.comul (R := k) x)) =
-      ((WithConv.toConv
-          ((f.comp (Algebra.TensorProduct.includeLeft
-            (R := k) (S := k) (A := B) (B := B))).comp q)) *
-        WithConv.toConv
-          ((f.comp (Algebra.TensorProduct.includeRight
-            (R := k) (A := B) (B := B))).comp q)).ofConv x := by
-  rw [AlgHom.convMul_apply]
-  induction Coalgebra.comul (R := k) x using TensorProduct.inductionOn with
-  | add x y hx hy => simp [hx, hy]
-  | tmul x y =>
-      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lift_tmul]
-      -- The convolution wrappers reduce to the two restrictions of `f` only after application.
-      change f (q x ⊗ₜ[k] q y) = f (q x ⊗ₜ[k] 1) * f (1 ⊗ₜ[k] q y)
-      rw [← map_mul]
-      congr 1
-      simp
-
-omit [Algebra.FiniteType k H] in
 private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_one
     [LocallyConnectedSpace (PrimeSpectrum H)] :
     Algebra.TensorProduct.map
@@ -135,14 +115,11 @@ private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_
         (_root_.Bialgebra.comulAlgHom k H).toRingHom).map F.toRingHom
   -- The idempotent `F (Δ e)` is zero or one; it is one at the identity point of the square.
   let f : (B ⊗[k] B) →ₐ[k] k := Algebra.TensorProduct.lift ε ε fun _ _ ↦ Commute.all _ _
-  have hf : ∀ g : B →ₐ[k] B ⊗[k] B, f.comp g = ε →
-      (f.comp g).comp q = (1 : WithConv (H →ₐ[k] k)).ofConv := fun g hg ↦ by
-    rw [hg, Bialgebra.ofConv_one_eq_counitAlgHom]
-    exact AlgHom.kernelPointConnectedComponentAlgHom_comp_mk _
+  have hε : ε.comp q = _root_.Bialgebra.counitAlgHom k H :=
+    AlgHom.kernelPointConnectedComponentAlgHom_comp_mk _
   have heval : f (F (Coalgebra.comul (R := k) e)) = 1 := by
-    rw [map_tensorSquare_comul_apply q f e,
-      hf _ (Algebra.TensorProduct.lift_comp_includeLeft ε ε _),
-      hf _ (Algebra.TensorProduct.lift_comp_includeRight' ε ε _), WithConv.toConv_ofConv, mul_one]
+    refine (AlgHom.toConv_comp_convMul_toConv_comp_apply ε q ε q e).symm.trans ?_
+    rw [hε, Bialgebra.toConv_counitAlgHom, mul_one, Bialgebra.ofConv_one_eq_counitAlgHom]
     exact AlgHom.map_connectedComponentIdempotent_kernelPoint_eq_one
       (_root_.Bialgebra.counitAlgHom k H)
   refine ha_idem.eq_zero_or_eq_one_of_preconnectedSpace.resolve_left fun h ↦ ?_
@@ -316,25 +293,57 @@ theorem map_identityComponentHopfIdeal_le {K : Type*} [CommRing K] [_root_.HopfA
       identityComponentHopfIdeal (k := k) (H := K) :=
   HopfIdeal.map_le_iff.mpr fun _ hx ↦ apply_mem_identityComponentHopfIdeal f hx
 
-end TauCeti.HopfAlgebra
-
-namespace TauCeti.CommHopfAlgCat
-
-universe u v
-
-variable {k : Type u} [Field k]
-
-/-- The ideal of the identity component of a finite-type affine group is killed by every
-homomorphism to a connected affine group. Contravariantly, the image of a connected group
-containing the identity lies in the identity component. -/
-theorem identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-    {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
-    {K : _root_.CommHopfAlgCat.{v} k} [ConnectedSpace (PrimeSpectrum K)]
-    (f : H ⟶ K) :
-    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
-      RingHom.ker f.hom.toAlgHom.toRingHom := by
+/-- The Hopf ideal of the identity component is killed by every morphism to a bialgebra with
+connected spectrum. Contravariantly, a homomorphism from a connected affine group or monoid has
+image in the identity component. -/
+theorem identityComponentHopfIdeal_toIdeal_le_ker {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) :
+    (identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
+      RingHom.ker f.toAlgHom.toRingHom := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← f.hom.comap_augmentationPoint]
+  rw [identityComponentHopfIdeal_toIdeal, ← f.comap_augmentationPoint]
   exact PrimeSpectrum.connectedComponentIdeal_comap_le_ker _ _
 
-end TauCeti.CommHopfAlgCat
+variable (H) in
+/-- **Homomorphisms from a connected group factor through the identity component.** For a
+bialgebra `B` with connected spectrum, composition with the inclusion `G° → G` is a bijection from
+the homomorphisms `Spec B → G°` to the homomorphisms `Spec B → G`. -/
+noncomputable def identityComponentHomEquiv (B : Type*) [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] :
+    (H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) ≃ (H →ₐc[k] B) where
+  toFun f := f.comp (Bialgebra.Quotient.mkBialgHom _)
+  invFun f := Bialgebra.Quotient.liftBialgHom _ f (identityComponentHopfIdeal_toIdeal_le_ker f)
+  left_inv f := (Bialgebra.Quotient.liftBialgHom_unique _ _ _ f rfl).symm
+  right_inv f := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ f _
+
+/-- The bijection composes a homomorphism to `G°` with the inclusion `G° → G`. -/
+@[simp]
+theorem identityComponentHomEquiv_apply {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)]
+    (f : H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) :
+    identityComponentHomEquiv H B f = f.comp (Bialgebra.Quotient.mkBialgHom _) :=
+  (rfl)
+
+/-- The homomorphism to `G°` attached to `f`, composed with the inclusion `G° → G`, is `f`. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_comp_mkBialgHom {B : Type*} [CommRing B]
+    [_root_.Bialgebra k B] [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) :
+    ((identityComponentHomEquiv H B).symm f).comp (Bialgebra.Quotient.mkBialgHom _) = f :=
+  (identityComponentHomEquiv H B).apply_symm_apply f
+
+/-- The homomorphism to `G°` attached to the composite of `f` with the inclusion `G° → G` is `f`. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_comp {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)]
+    (f : H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) :
+    (identityComponentHomEquiv H B).symm (f.comp (Bialgebra.Quotient.mkBialgHom _)) = f :=
+  (identityComponentHomEquiv H B).symm_apply_apply f
+
+/-- The homomorphism to `G°` attached to `f` takes the value of `f` on quotient classes. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_apply_mk {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) (x : H) :
+    (identityComponentHomEquiv H B).symm f (Ideal.Quotient.mk _ x) = f x :=
+  Bialgebra.Quotient.liftBialgHom_mk _ f (identityComponentHopfIdeal_toIdeal_le_ker f) x
+
+end TauCeti.HopfAlgebra

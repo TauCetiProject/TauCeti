@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Homology.ShortComplex.Opposite
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Split
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Abelian.ShortExact
+import TauCeti.CategoryTheory.Exact.Biproduct
 
 /-!
 # Functors between exact categories
@@ -35,6 +37,8 @@ finite-colimit exactness.
   admissible morphisms.
 * `TauCeti.ExactStructure.IsConflationExact.id`, `.comp`, and `.of_iso`: identity, composition,
   and natural-isomorphism invariance.
+* `TauCeti.ExactStructure.IsConflationExact.biprod`: the biproduct of two conflation-exact functors
+  is conflation-exact.
 * `TauCeti.ExactStructure.IsConflationExact.op`: opposite-category duality.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
   conflations, with the corresponding composition, natural-isomorphism and duality API
@@ -46,6 +50,8 @@ finite-colimit exactness.
   lifts, up to isomorphism of the middle term, is essentially surjective.
 * `TauCeti.ExactStructure.isConflationExact_split`: every additive functor preserves split
   conflations.
+* `TauCeti.ExactStructure.isConflationExact_of_isZero`: a functor whose values are zero objects is
+  conflation-exact.
 * `TauCeti.ExactStructure.isConflationExact_id_split` and
   `TauCeti.ExactStructure.reflectsConflations_id_split_iff`: the identity functor from the split
   structure to an exact structure `E` is conflation-exact, and reflects conflations exactly when
@@ -130,6 +136,15 @@ theorem of_iso [F.Additive] [G.Additive] (hF : E.IsConflationExact E' F) (e : F 
 theorem iff_of_iso [F.Additive] [G.Additive] (e : F ≅ G) :
     E.IsConflationExact E' F ↔ E.IsConflationExact E' G :=
   ⟨fun hF ↦ hF.of_iso e, fun hG ↦ hG.of_iso e.symm⟩
+
+/-- **The biproduct of two conflation-exact functors is conflation-exact**, since a direct sum of
+two conflations is a conflation. -/
+theorem biprod [F.Additive] [G.Additive] (hF : E.IsConflationExact E' F)
+    (hG : E.IsConflationExact E' G) : E.IsConflationExact E' (F ⊞ G) :=
+  .of_iso (F := (pointwiseBinaryBicone F G).pt)
+    -- The image of `S` under the pointwise biproduct is `(S.map F).biprod (S.map G)` by definition.
+    ⟨fun hS ↦ E'.conflation_biprod (hF.map_conflation hS) (hG.map_conflation hS)⟩
+    (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
 
 /-- Passing to opposite categories preserves conflation-exactness. -/
 theorem op [F.Additive] (hF : E.IsConflationExact E' F) :
@@ -221,6 +236,17 @@ theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :
   map_conflation {S} hS := by
     obtain ⟨s⟩ := (split_conflation S).mp hS
     exact (split_conflation (S.map F)).mpr ⟨s.map F⟩
+
+/-- An additive functor whose values are zero objects is conflation-exact, for any two exact
+structures. -/
+theorem isConflationExact_of_isZero {E : ExactStructure C} {E' : ExactStructure D} {F : C ⥤ D}
+    [F.Additive] (h : ∀ X, IsZero (F.obj X)) : E.IsConflationExact E' F where
+  map_conflation _ := E'.conflation_of_splitting
+    { r := 0
+      s := 0
+      f_r := (h _).eq_of_src _ _
+      s_g := (h _).eq_of_src _ _
+      id := (h _).eq_of_src _ _ }
 
 /-- **The identity functor from the split exact structure to any exact structure `E` is
 conflation-exact**: a split short complex is a conflation of every exact structure. -/

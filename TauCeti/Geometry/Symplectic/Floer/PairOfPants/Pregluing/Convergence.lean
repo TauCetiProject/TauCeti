@@ -259,7 +259,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
         (orthonormalJet cylindricalWeight (w k - preglueEnd q x u v (R k))) p
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   set μ := areaMeasure thricePuncturedSphereReal cylindricalWeight
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   set F : ι → ℝ × ℝ → V × V × V :=
     fun k ↦ orthonormalJet cylindricalWeight (w k - preglueEnd q x u v (R k))
   -- Once `R_k ≥ 1`, the differences are `C¹` on `S`, so their orthonormal jets are measurable.
@@ -281,27 +280,18 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
           preglueEnd_eventuallyEq_of_ne hrq hzS (one_pos.trans hz) hk) hwu hdwu (huy r hrq)
         (hwy r hrq)
   -- On the core they tend to zero by uniform convergence; the core and the ends cover `S`.
-  have hsum : Tendsto (fun k ↦ eLpNorm
-      ((Complex.equivRealProdCLM.symm ⁻¹' truncation 1).indicator (F k)) p μ +
-        ∑ r, eLpNorm ({z | 1 < (positiveEndCoord r z).1}.indicator (F k)) p μ) l (𝓝 0) := by
-    -- On the truncation `S₁` the pre-glued pair of pants is `u` once `R_k > 2`.
-    have hg : ∀ᶠ k in l, ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation 1,
-        preglueEnd q x u v (R k) =ᶠ[𝓝 z] u := by
-      filter_upwards [hR.eventually (eventually_gt_atTop 2)] with k hk z hz
-      refine preglueEnd_eventuallyEq_of_lt
-        (ne_endCenter (preimage_truncation_subset_thricePuncturedSphereReal 1 hz) q) ?_
-      have := (mem_truncation.1 hz).2.2 q
-      rw [fst_positiveEndCoord]
-      linarith
-    simpa using (isWeight_cylindricalWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub
-      (isCompact_preimage_truncation 1) (preimage_truncation_subset_thricePuncturedSphereReal 1) p
-      hu hw hFm hwu hdwu hg).add (tendsto_finsetSum Finset.univ fun r _ ↦ hend r)
-  have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-      (.of_forall fun _ ↦ bot_le)
-      (.of_forall fun k ↦ eLpNorm_le_indicator_truncation_add_sum (F k) 1)
-  refine ⟨?_, htend⟩
-  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
-  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
+  refine eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator ?_ hend
+  -- On the truncation `S₁` the pre-glued pair of pants is `u` once `R_k > 2`.
+  have hg : ∀ᶠ k in l, ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation 1,
+      preglueEnd q x u v (R k) =ᶠ[𝓝 z] u := by
+    filter_upwards [hR.eventually (eventually_gt_atTop 2)] with k hk z hz
+    refine preglueEnd_eventuallyEq_of_lt
+      (ne_endCenter (preimage_truncation_subset_thricePuncturedSphereReal 1 hz) q) ?_
+    have := (mem_truncation.1 hz).2.2 q
+    rw [fst_positiveEndCoord]
+    linarith
+  simpa using isWeight_cylindricalWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub
+    (isCompact_preimage_truncation 1) (preimage_truncation_subset_thricePuncturedSphereReal 1) p
+    hu hw hFm hwu hdwu hg
 
 end TauCeti.Floer

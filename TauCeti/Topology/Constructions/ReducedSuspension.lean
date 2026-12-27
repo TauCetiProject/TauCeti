@@ -475,16 +475,32 @@ namespace TauCeti.ReducedSuspension
 
 variable {X : Type u} [TopologicalSpace X] {x₀ : X} {Y : Type v} [TopologicalSpace Y] {y₀ : Y}
 
-/-- **Reparametrizing meridians.** Let `g : X → Y` send `x₀` to `y₀`, and let `r` be a family of
-self-maps of the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by
-`[x, s] ↦ [g x, r (0, s)]` and `[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint,
-through `[x, s] ↦ [g x, r (t, s)]`. -/
-theorem homotopicRel_of_reparam (g : C(X, Y)) (hg : g x₀ = y₀) (r : C(I × I, I))
+/-- **Reparametrizing meridians.** Let `g : X → Y` be a map, and let `r` be a family of self-maps of
+the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by `[x, s] ↦ [g x, r (0, s)]` and
+`[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint: through
+`[x, s] ↦ [g x, r (t, s)]` if `g x₀ = y₀`, while otherwise both maps are constant. -/
+theorem homotopicRel_of_reparam (g : C(X, Y)) (r : C(I × I, I))
     (h0 : ∀ t, r (t, 0) = 0 ∨ r (t, 0) = 1) (h1 : ∀ t, r (t, 1) = 0 ∨ r (t, 1) = 1)
     {k₀ k₁ : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
     (hk₀ : ∀ p, k₀ (mk p) = mk (g p.1, r (0, p.2)))
     (hk₁ : ∀ p, k₁ (mk p) = mk (g p.1, r (1, p.2))) :
     k₀.HomotopicRel k₁ {basepoint} := by
+  by_cases hg : g x₀ = y₀
+  swap
+  · -- The maps are constant on `{x₀} × I`, so `r (0, ·)` and `r (1, ·)` take values in `{0, 1}`.
+    have hconst {i : I} {k : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
+        (hk : ∀ p, k (mk p) = mk (g p.1, r (i, p.2))) (z) : k z = basepoint := by
+      have hb : k basepoint = basepoint := by
+        rw [← mk_basepoint (x₀ := x₀) 0, hk]
+        exact mk_eq_basepoint (Or.inr (h0 i))
+      obtain ⟨p, rfl⟩ := mk_surjective z
+      have h := hk (x₀, p.2)
+      rw [mk_basepoint, hb] at h
+      rw [hk]
+      exact mk_eq_basepoint
+        (Or.inr ((mem_reducedSuspensionLocus.1 (mk_eq_basepoint_iff.1 h.symm)).resolve_left hg))
+    rw [show k₀ = k₁ from ContinuousMap.ext fun z ↦ (hconst hk₀ z).trans (hconst hk₁ z).symm]
+    exact .refl _
   have hlocus (t : I) (p : X × I) (hp : p ∈ reducedSuspensionLocus X x₀) :
       (g p.1, r (t, p.2)) ∈ reducedSuspensionLocus Y y₀ := by
     rcases hp with h | h | h

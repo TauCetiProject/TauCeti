@@ -9,10 +9,12 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Invertible matrices over subalgebras
@@ -37,6 +39,8 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem`: descent to a subalgebra is
   also equivalent to membership of the entries of the matrix and of the inverse of its
   determinant.
+* `Matrix.GeneralLinearGroup.exists_fg_le_range_map_val`: a finitely generated group of
+  invertible matrices comes from a finitely generated subalgebra.
 * `Matrix.GeneralLinearGroup.units_toSubmonoid_bot_matrix`: for `R → A` injective, the units of
   `M_n(R)` inside `GL_n(A)` are the image of `GL_n(R)`.
 * `Matrix.GeneralLinearGroup.coe_map_val_mem_matrix`: the image of a matrix over the subalgebra
@@ -45,6 +49,8 @@ endomorphisms of algebras over finite fields, including the zero ring.
   preserves the matrices coming from it.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
+* `Matrix.GeneralLinearGroup.forall_mul_mem_iff`: multiplying a rectangular matrix on the right by
+  a matrix coming from the subalgebra keeps its entries in the subalgebra, and only then.
 * `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
 * `Matrix.GeneralLinearGroup.mem_map_map_val_iff`: entrywise membership in the image of a subgroup
   of the general linear group over the subalgebra.
@@ -89,6 +95,23 @@ theorem mem_range_map_val_iff (S : Subalgebra R A) (g : Matrix.GeneralLinearGrou
     ⟨fun ⟨b, hb⟩ ↦ hb ▸ b.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
   simpa only [MonoidHom.mem_range, hS] using
     mem_range_map_iff_of_injective (n := ι) (f := (S.val : ↥S →+* A)) Subtype.val_injective (g := g)
+
+/-- **Finitely generated groups of invertible matrices come from finitely generated subalgebras**:
+the entries of the generators and of their inverses generate such a subalgebra. -/
+theorem exists_fg_le_range_map_val {Λ : Subgroup (Matrix.GeneralLinearGroup ι A)} (hΛ : Λ.FG) :
+    ∃ S : Subalgebra R A, S.FG ∧
+      Λ ≤ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range := by
+  obtain ⟨s, rfl, hs⟩ := (Subgroup.fg_iff Λ).mp hΛ
+  let t : Set A := ⋃ g ∈ s, Set.range (fun p : ι × ι ↦ (g : Matrix ι ι A) p.1 p.2) ∪
+    Set.range fun p : ι × ι ↦ ((g⁻¹ : Matrix.GeneralLinearGroup ι A) : Matrix ι ι A) p.1 p.2
+  have ht : t.Finite := hs.biUnion fun g _ ↦
+    (Set.finite_range _).union (Set.finite_range _)
+  refine ⟨Algebra.adjoin R t, ⟨ht.toFinset, by simp⟩, ?_⟩
+  rw [Subgroup.closure_le]
+  intro g hg
+  refine (mem_range_map_val_iff _ g).mpr ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · exact Algebra.subset_adjoin (Set.mem_biUnion hg (.inl ⟨(i, j), rfl⟩))
+  · exact Algebra.subset_adjoin (Set.mem_biUnion hg (.inr ⟨(i, j), rfl⟩))
 
 /-- **Descent to a subalgebra through the determinant**: an invertible matrix comes from a
 subalgebra exactly when its entries and the inverse of its determinant lie in it. The entries of
@@ -158,15 +181,22 @@ subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, a
 theorem forall_mulVec_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGroup ι A}
     (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) {v : ι → A} :
     (∀ i, ((g : Matrix ι ι A) *ᵥ v) i ∈ S) ↔ ∀ i, v i ∈ S := by
-  -- A matrix with entries in `S` carries vectors over `S` to vectors over `S`.
-  have key {M : Matrix ι ι A} (hM : ∀ i j, M i j ∈ S) {w : ι → A} (hw : ∀ i, w i ∈ S) (i : ι) :
-      (M *ᵥ w) i ∈ S :=
-    Subalgebra.sum_mem _ fun j _ ↦ Subalgebra.mul_mem _ (hM i j) (hw j)
   obtain ⟨hg, hg'⟩ := (MonoidHom.mem_range.trans (mem_range_map_val_iff S g)).1 hg
-  refine ⟨fun h i ↦ ?_, fun h ↦ key hg h⟩
-  have h' := key hg' h i
+  refine ⟨fun h i ↦ ?_, fun h ↦ Matrix.mulVec_apply_mem hg h⟩
+  have h' := Matrix.mulVec_apply_mem hg' h i
   rwa [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
     Matrix.one_mulVec] at h'
+
+/-- **Matrices over a subalgebra preserve the matrices over it, on the right.** For `g` coming from
+the subalgebra `S` and a rectangular matrix `M`, the product `M g` has its entries in `S` exactly
+when `M` does, as the entries of `g` and of `g⁻¹` lie in `S`. -/
+theorem forall_mul_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGroup ι A}
+    (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) {m : Type*}
+    {M : Matrix m ι A} : (∀ i j, (M * (g : Matrix ι ι A)) i j ∈ S) ↔ ∀ i j, M i j ∈ S := by
+  obtain ⟨hg, hg'⟩ := (MonoidHom.mem_range.trans (mem_range_map_val_iff S g)).1 hg
+  refine ⟨fun h i j ↦ ?_, fun h ↦ Matrix.mul_apply_mem h hg⟩
+  have h' := Matrix.mul_apply_mem h hg' i j
+  rwa [Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one] at h'
 
 /-- **Entrywise membership in the image of a subgroup** `H` of the general linear group over a
 subalgebra `S`, when membership in `H` is a condition `P` on the matrix entries: entries and

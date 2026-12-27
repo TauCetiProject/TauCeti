@@ -78,6 +78,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `(b'ᵢ)` with `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, the coefficient of `bᵢ ⊗ ·` in `Δ x` is `b'ᵢ^⊥ x`, so
   `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`. For the Schur basis, which is its own dual, this is
   `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+* `TauCeti.SymmetricFunction.comul_of_eq_sum_stableSchur_tmul_skew`: for `g` of degree `n`,
+  `Δ g = ∑_μ s_μ ⊗ s_μ^⊥ g` over the partitions `μ` of size at most `n`.
 * `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`,
   `TauCeti.SymmetricFunction.comul_skew_apply_eq_lTensor`: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)` and
   `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`.
@@ -296,6 +298,18 @@ theorem comul_eq_sum_tmul_skew
   simp only [equivFinsuppOfBasisLeft_comul hb]
 
 end DualBasis
+
+/-- **The coproduct of a homogeneous symmetric function in the Schur functions**: for `g` of degree
+`n`, `Δ g = ∑_(|μ| ≤ n) s_μ ⊗ s_μ^⊥ g`, the sum running over the partitions `μ` of size at most
+`n`. -/
+theorem comul_of_eq_sum_stableSchur_tmul_skew {n : ℕ} (g : stableSymmetricSubmodule R n) :
+    Coalgebra.comul (R := R) (of _ n g : SymmetricFunction R) =
+      ∑ k ∈ Finset.range (n + 1), ∑ μ : k.Partition,
+        of _ k (stableSchur R μ) ⊗ₜ[R] skew R (of _ k (stableSchur R μ)) (of _ n g) := by
+  rw [comul_eq_sum_tmul_skew hallInner_schurBasis _
+    (S := (Finset.range (n + 1)).sigma fun _ => Finset.univ) fun μ hμ => ?_, Finset.sum_sigma]
+  · simp only [schurBasis_apply]
+  · rw [schurBasis_apply, skew_of_of_eq_zero_of_lt _ g (by simpa using hμ)]
 
 /-- The skewing operator `f^⊥` is the matrix coefficient map of `⟨f, ·⟩` for the regular comodule
 `Λ_R` over itself, whose coaction is `Δ`. -/

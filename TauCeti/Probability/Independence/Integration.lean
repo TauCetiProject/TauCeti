@@ -12,6 +12,9 @@ public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.Algebra.Notation.Indicator
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Data.Finset.Card
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -31,10 +34,16 @@ singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
-measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
-`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`). For independent real
-variables under any measure, if `exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every
-`c < b` (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
+strongly measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for
+`p = ∞`), then `Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+Thus an independent sum belongs to `Lᵖ` exactly when both summands do
+(`ProbabilityTheory.IndepFun.memLp_add_iff`). More generally, a finite sum of independent, a.e.
+strongly measurable random vectors is in `Lᵖ` if and only if every summand is
+(`ProbabilityTheory.iIndepFun.memLp_sum_iff`); no symmetry, separability or completeness is
+needed, and every exponent is allowed. Independence is essential: a random vector and its negative
+always sum to zero. For independent real variables under any measure, if `exp (b (Y + Z)²)` is
+integrable then so is `exp (c Y²)` for every `c < b`
+(`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
@@ -52,6 +61,9 @@ own tests at every conjugate exponent pair (Hytönen–van Neerven–Veraar–We
 Banach Spaces II*, Proposition 6.3.4 and Remark 6.3.6).
 The integral of a measurable function of two independent variables is the iterated integral
 against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
+If the sections of an event of two independent variables have probability at most `b`, restricting
+to this event multiplies the integral of a nonnegative function of the first variable by at most `b`
+(`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -63,6 +75,17 @@ used to evaluate expected products of entries of random matrices along trace wor
 member read is read at least twice, with moments controlled by the number of readings, the
 expected product is bounded accordingly
 (`ProbabilityTheory.iIndepFun.norm_integral_fun_prod_comp_le_of_no_singleton_fiber`).
+
+For finitely many independent integrable real or complex variables `X i`, the mean of
+`∏_{i ∈ s} X i · ∏_{i ∉ s} (1 - X i)` is the same expression in the means
+(`ProbabilityTheory.iIndepFun.integral_prod_mul_prod_compl`). Hence, for variables with values in
+`[0, 1]` and a function `φ` that is convex on the cube, the mean of the positive part of `φ(X)` is
+at most its mean for independent Bernoulli variables with the same means
+(`ProbabilityTheory.iIndepFun.lintegral_ofReal_comp_le_sum_indicator_one`; A. Maurer, *A note on
+the PAC Bayesian theorem*, arXiv:cs/0411099 (2004), Lemma 3, p. 4). For variables with values in
+`{0, 1}` and any function `φ` with values in `ℝ≥0∞`, the mean of `φ(X)` is the sum of the values of
+`φ` at the vertices of the cube, with the product weights at the means
+(`ProbabilityTheory.iIndepFun.lintegral_comp_eq_sum_indicator_one`).
 
 For sub-σ-algebras `m₁` and `m₂` of the ambient σ-algebra that are independent under `μ`, the
 integral over an event `A` of `m₁` of a function `f` that is almost everywhere strongly
@@ -215,28 +238,48 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
 
 /-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
 `Lᵖ`. -/
-theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
-    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
     (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  -- Switch to the Borel σ-algebra so the product-law and strong-measurability lemmas
+  -- have a `BorelSpace` instance. `MemLp` on `Ω` does not depend on the σ-algebra on `E`.
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have h : IndepFun Y Z μ := h.comp hid hid
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact memLp_measure_zero
   have hne : (ae (μ.map Z)).NeBot :=
-    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ.aemeasurable).not.2 (NeZero.ne μ))
   -- By independence, the joint law of `(Z, Y)` is the product of the laws, so `(z, y) ↦ y + z`
   -- is in `Lᵖ` of that product, and for some `z` its section `y ↦ y + z` is in `Lᵖ` of the law
   -- of `Y`.
-  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
+  have hadd := hY.aestronglyMeasurable_id_map.comp_snd.add
+    hZ.aestronglyMeasurable_id_map.comp_fst
+  have hprod := h.symm.map_prod_eq_prod_map_map hZ.aemeasurable hY.aemeasurable
   have hmem : MemLp (fun x : E × E ↦ x.2 + x.1) p ((μ.map Z).prod (μ.map Y)) := by
-    rw [← hprod, memLp_map_measure_iff (by fun_prop) (hZ.prodMk hY)]
-    exact hYZ
+    rw [← hprod] at hadd ⊢
+    exact (memLp_map_measure_iff hadd (hZ.aemeasurable.prodMk hY.aemeasurable)).2 hYZ
   obtain ⟨z, hz⟩ := hmem.ae_memLp_prod_right.exists
   -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
-  have hYz : MemLp (fun ω ↦ Y ω + z) p μ := (memLp_map_measure_iff (by fun_prop) hY).1 hz
-  convert hYz.sub (memLp_const z) using 1
-  ext ω
-  simp
+  have hYz : MemLp (fun ω ↦ Y ω + z) p μ :=
+    (memLp_map_measure_iff (hY.aestronglyMeasurable_id_map.add_const z) hY.aemeasurable).1 hz
+  simpa only [Pi.add_def, add_neg_cancel_right] using
+    hYz.add (memLp_const_eNorm (c := -z) eNorm_ne_top)
+
+/-- An independent sum under a finite measure belongs to `Lᵖ` exactly when both summands do.
+No symmetry or scalar multiplication is needed, for any exponent including infinity. -/
+theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) (p : ℝ≥0∞) :
+    MemLp (Y + Z) p μ ↔ MemLp Y p μ ∧ MemLp Z p μ := by
+  refine ⟨fun hadd ↦ ⟨h.memLp_left_of_memLp_add hY hZ hadd, ?_⟩,
+    fun hmem ↦ hmem.1.add hmem.2⟩
+  exact h.symm.memLp_left_of_memLp_add hZ hY (by simpa only [add_comm] using hadd)
 
 /-- If `Y` and `Z` are independent real variables and `exp (b (Y + Z)²)` is integrable, then
 `exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of a sum passes to its
@@ -330,6 +373,36 @@ theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
     ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
   rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
     lintegral_prod _ hG.aemeasurable]
+
+/-- Let `X` and `Y` be independent. If almost every section `{y | (x, y) ∈ s}` has probability at
+most `b` under the law of `Y`, then the integral of `f (X)` on the event `(X, Y) ∈ s` is at most `b`
+times its integral on the whole space. -/
+theorem setLIntegral_comp_le_mul_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {f : α → ℝ≥0∞} (hf : Measurable f) {b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂P.map X, P.map Y (Prod.mk x ⁻¹' s) ≤ b) :
+    ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P ≤ b * ∫⁻ ω, f (X ω) ∂P := by
+  have hsection (x : α) : ∫⁻ y, s.indicator (fun p ↦ f p.1) (x, y) ∂P.map Y =
+      P.map Y (Prod.mk x ⁻¹' s) * f x := by
+    rw [mul_comm, ← lintegral_indicator_const (measurable_prodMk_left hs)]
+    exact lintegral_congr fun y ↦
+      (Set.indicator_comp_right (Prod.mk x) (g := fun p : α × β ↦ f p.1)).symm
+  calc ∫⁻ ω in (fun ω ↦ (X ω, Y ω)) ⁻¹' s, f (X ω) ∂P
+      = ∫⁻ ω, s.indicator (fun p ↦ f p.1) (X ω, Y ω) ∂P := by
+        rw [← lintegral_indicator₀ ((hX.prodMk hY).nullMeasurable hs)]
+        exact lintegral_congr fun ω ↦
+          Set.indicator_comp_right (fun ω ↦ (X ω, Y ω)) (g := fun p : α × β ↦ f p.1)
+    _ = ∫⁻ x, P.map Y (Prod.mk x ⁻¹' s) * f x ∂P.map X := by
+        rw [hXY.lintegral_comp_prodMk_eq_lintegral_lintegral hX hY
+          (G := s.indicator fun p ↦ f p.1) ((hf.comp measurable_fst).indicator hs)]
+        simp only [hsection]
+    _ ≤ ∫⁻ x, b * f x ∂P.map X := by
+        refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
+        gcongr
+    _ = b * ∫⁻ ω, f (X ω) ∂P := by
+        rw [lintegral_const_mul _ hf, lintegral_map' hf.aemeasurable hX]
 
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/
@@ -567,6 +640,142 @@ theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 :
         rw [prod_mul_distrib, prod_const, prod_pow_eq_pow_sum, mul_comm]
         congr 2
         omega
+
+/-- A finite sum of members of an independent family belongs to `Lᵖ` exactly when every summand
+does. This includes all exponents below one and infinity, and requires neither symmetry nor
+separability or completeness of the seminormed additive commutative target, whose σ-algebra need
+only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
+contraction estimates when only the total sum is known to have a finite moment
+(Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
+`ProbabilityTheory.IndepFun.memLp_add_iff`. -/
+theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
+    (hZ : ∀ i ∈ s, AEStronglyMeasurable (Z i) μ) :
+    MemLp (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ↔ ∀ i ∈ s, MemLp (Z i) p μ := by
+  classical
+  refine ⟨fun hsum i hs ↦ ?_, fun h ↦ memLp_finsetSum s h⟩
+  have := hi.isProbabilityMeasure
+  -- Independence passes to the coarser Borel σ-algebra, on which strong measurability gives
+  -- measurability; membership in `Lᵖ` does not depend on the σ-algebra of the target.
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hi : iIndepFun Z μ := hi.comp (fun _ ↦ id) fun _ ↦ hid
+  -- Integer scalar multiplication suffices to localize the summands indexed by `s` to a
+  -- separable additive subgroup.
+  obtain ⟨V, -, hsep, r, hr, -, heq⟩ :=
+    TauCeti.exists_separable_submodule_measurable_retraction (R := ℤ)
+      (f := fun k : s ↦ Z k) fun k ↦ hZ k k.property
+  have : TopologicalSpace.SeparableSpace V := hsep.separableSpace
+  let W : s → Ω → V := fun k ω ↦ r (Z k ω)
+  have hm (k : s) : AEMeasurable (W k) μ := hr.comp_aemeasurable (hZ k k.property).aemeasurable
+  have hW : iIndepFun W μ := (hi.precomp Subtype.val_injective).comp _ fun _ ↦ hr
+  have hsumW : AEStronglyMeasurable (fun ω ↦ ∑ k, W k ω) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hm k).aestronglyMeasurable
+  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖ₑ) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ₑ := by
+    filter_upwards [ae_all_iff.2 heq] with ω hω
+    simp only [← ofReal_norm, ← Submodule.norm_coe, Submodule.coe_sum, W, hω]
+    rw [Finset.sum_coe_sort s fun i ↦ Z i ω]
+  have hmem := hsum.congr_eNorm hsumW hnorm.symm
+  -- This coordinate is independent of the sum of the remaining coordinates.
+  let j : s := ⟨i, hs⟩
+  have hind := (hW.indepFun_finsetSum_of_notMem₀ hm
+    (Finset.notMem_erase j Finset.univ)).symm
+  have hadd : MemLp (W j + ∑ k ∈ Finset.univ.erase j, W k) p μ := by
+    rw [Finset.add_sum_erase Finset.univ W (Finset.mem_univ j), Finset.sum_fn]
+    exact hmem
+  have hWj := hind.memLp_left_of_memLp_add (hm j).aestronglyMeasurable
+    (Finset.aemeasurable_sum _ fun k _ ↦ hm k).aestronglyMeasurable hadd
+  exact hWj.congr_eNorm (hZ i hs) ((heq j).mono fun ω hω ↦ by
+    simpa only [← ofReal_norm, Submodule.norm_coe] using
+      congrArg (fun x ↦ ENNReal.ofReal ‖x‖) hω)
+
+section BernoulliComparison
+
+open Set
+
+variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- For independent integrable real or complex variables `X i`, the mean of
+`∏_{i ∈ s} X i · ∏_{i ∉ s} (1 - X i)` is the same expression in the means. -/
+theorem integral_prod_mul_prod_compl {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {X : ι → Ω → 𝕜} (h_indep : iIndepFun X μ) (hX : ∀ i, Integrable (X i) μ) (s : Finset ι) :
+    ∫ ω, (∏ i ∈ s, X i ω) * ∏ i ∈ sᶜ, (1 - X i ω) ∂μ =
+      (∏ i ∈ s, μ[X i]) * ∏ i ∈ sᶜ, (1 - μ[X i]) := by
+  have := h_indep.isProbabilityMeasure
+  simp_rw [Finset.prod_mul_prod_compl_eq_prod_ite]
+  rw [h_indep.integral_fun_prod_comp (f := fun i x ↦ if i ∈ s then x else 1 - x)
+    (fun i ↦ (hX i).aemeasurable) fun i ↦ by split_ifs <;> fun_prop]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ s
+  · simp only [hi, ite_true]
+  · simp [hi, integral_sub (integrable_const 1) (hX i)]
+
+variable {X : ι → Ω → ℝ}
+
+/-- For independent, almost everywhere measurable variables with values in `[0, 1]` almost surely,
+the mean of the sum of the vertex values `c s` in `ℝ≥0∞`, with the product weights of the vertices
+at the variables, is the same sum with the product weights at the means. -/
+private lemma lintegral_ofReal_sum_prod_mul_prod_compl (h_indep : iIndepFun X μ)
+    (hX : ∀ i, AEMeasurable (X i) μ) (h01 : ∀ i, ∀ᵐ ω ∂μ, X i ω ∈ Icc 0 1)
+    (c : Finset ι → ℝ≥0∞) :
+    ∫⁻ ω, ∑ s, ENNReal.ofReal ((∏ i ∈ s, X i ω) * ∏ i ∈ sᶜ, (1 - X i ω)) * c s ∂μ =
+      ∑ s, ENNReal.ofReal ((∏ i ∈ s, μ[X i]) * ∏ i ∈ sᶜ, (1 - μ[X i])) * c s := by
+  have := h_indep.isProbabilityMeasure
+  rw [lintegral_finsetSum' _ fun s _ ↦ by fun_prop]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  have hw : ∀ᵐ ω ∂μ, (∏ i ∈ s, X i ω) * ∏ i ∈ sᶜ, (1 - X i ω) ∈ Icc 0 1 := by
+    filter_upwards [ae_all_iff.2 h01] with ω hω
+    exact unitInterval.mul_mem (unitInterval.prod_mem fun i _ ↦ hω i)
+      (unitInterval.prod_mem fun i _ ↦ Icc.mem_iff_one_sub_mem.1 (hω i))
+  rw [lintegral_mul_const'' _ (by fun_prop), ← ofReal_integral_eq_lintegral_ofReal
+    (Integrable.of_mem_Icc 0 1 (by fun_prop) hw) (hw.mono fun _ h ↦ h.1),
+    h_indep.integral_prod_mul_prod_compl fun i ↦ Integrable.of_mem_Icc 0 1 (hX i) (h01 i)]
+
+/-- **Comparison with Bernoulli variables.** Let the `X i` be independent and almost everywhere
+measurable, with values in `[0, 1]` almost surely, and let `φ` be convex on the cube `[0, 1]^ι`.
+Then the mean of the positive part of `φ(X)` is at most
+`∑ s, ∏_{i ∈ s} E X i · ∏_{i ∉ s} (1 - E X i) · max (φ 1_s) 0`, over the vertices `1_s`, `s ⊆ ι`:
+the mean of the positive part of `φ` at independent Bernoulli variables with the means of the
+`X i`. -/
+theorem lintegral_ofReal_comp_le_sum_indicator_one
+    (h_indep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ)
+    (h01 : ∀ i, ∀ᵐ ω ∂μ, X i ω ∈ Icc 0 1) {φ : (ι → ℝ) → ℝ} (hφ : ConvexOn ℝ (Icc 0 1) φ) :
+    ∫⁻ ω, ENNReal.ofReal (φ fun i ↦ X i ω) ∂μ ≤
+      ∑ s : Finset ι, ENNReal.ofReal ((∏ i ∈ s, μ[X i]) * ∏ i ∈ sᶜ, (1 - μ[X i])) *
+        ENNReal.ofReal (φ ((s : Set ι).indicator 1)) := by
+  rw [← lintegral_ofReal_sum_prod_mul_prod_compl h_indep hX h01]
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_all_iff.2 h01] with ω hω
+  refine (ENNReal.ofReal_le_ofReal (hφ.map_le_sum_indicator_one
+    ⟨fun i ↦ (hω i).1, fun i ↦ (hω i).2⟩)).trans ((Finset.le_sum_of_subadditive ENNReal.ofReal
+      ENNReal.ofReal_zero.le (fun _ _ ↦ ENNReal.ofReal_add_le) _ _).trans_eq ?_)
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [smul_eq_mul, ENNReal.ofReal_mul (mul_nonneg (Finset.prod_nonneg fun i _ ↦ (hω i).1)
+    (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hω i).2))]
+
+/-- **Bernoulli variables.** Let the `X i` be independent and almost everywhere measurable, with
+values in `{0, 1}` almost surely. Then, for every function `φ` with values in `ℝ≥0∞`, the mean of
+`φ(X)` is `∑ s, ∏_{i ∈ s} E X i · ∏_{i ∉ s} (1 - E X i) · φ 1_s`, over the vertices `1_s`, `s ⊆ ι`,
+of the cube `[0, 1]^ι`. -/
+theorem lintegral_comp_eq_sum_indicator_one
+    (h_indep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ)
+    (h01 : ∀ i, ∀ᵐ ω ∂μ, X i ω = 0 ∨ X i ω = 1) (φ : (ι → ℝ) → ℝ≥0∞) :
+    ∫⁻ ω, φ (fun i ↦ X i ω) ∂μ =
+      ∑ s : Finset ι, ENNReal.ofReal ((∏ i ∈ s, μ[X i]) * ∏ i ∈ sᶜ, (1 - μ[X i])) *
+        φ ((s : Set ι).indicator 1) := by
+  rw [← lintegral_ofReal_sum_prod_mul_prod_compl h_indep hX fun i ↦ (h01 i).mono fun ω h ↦ by
+    rcases h with h | h <;> simp [h]]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 h01] with ω hω
+  -- `X ω` is the vertex of the set of indices at which it takes the value `1`.
+  obtain ⟨t, h⟩ := Set.exists_finset_eq_indicator_one hω
+  have ht (i : ι) : X i ω = (t : Set ι).indicator 1 i := congrFun h i
+  simp [ht, Finset.prod_indicator_mul_prod_compl_eq_ite, apply_ite ENNReal.ofReal]
+
+end BernoulliComparison
 
 end ProbabilityTheory.iIndepFun
 

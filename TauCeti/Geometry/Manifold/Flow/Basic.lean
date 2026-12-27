@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 
 /-!
@@ -21,10 +22,15 @@ as time followed by initial point.  The domain and value are adapters for
 domain-aware group law records both the value equation and the condition that the composite time
 remains in the interval of existence.
 
-For complete normed model spaces, the existing smooth-dependence theorem for maximal integral
-curves gives joint openness of the domain and joint smoothness of the flow, so flowing a `C^n`
-family of points for a `C^n` family of times is again `C^n`.  At time zero, the derivative of the
-flow is the field in the time direction and the identity in the space directions, so flowing for a
+On a Hausdorff `C¹` manifold with or without boundary, a prescribed global integral curve agrees
+with the maximal flow through its initial point if the field is `C¹` at each point of that curve
+(`IsMIntegralCurve.flowOf_eq`). The group law assumes a globally `C¹` field.
+
+On a boundaryless Hausdorff manifold with complete model space, a globally `C¹` field has open
+flow domain. For `n ≥ 1`, a `C^n` field on a `C^n` manifold has a jointly `C^n` flow on that
+domain. Thus flowing a `C^n` family of points for a `C^n` family of times in the domain gives a
+`C^n` family. At time zero, the derivative of the flow is the field in the time direction and
+the identity in the space directions, so flowing for a
 time `τ` vanishing at `x` has derivative `w ↦ w + dτ_x(w) • v x` at `x`.  Along a trajectory, a
 function changes at the rate of its derivative in the direction of the vector field.  The escape
 theorem says that a maximal trajectory approaching a finite right endpoint eventually leaves every
@@ -37,6 +43,9 @@ compact set.
   `TauCeti.flowOf_of_notMem`.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
+* `TauCeti.flowOf_mem_connectedComponent`: the flow keeps every point in its connected component.
+* `MDifferentiable.apply_flowOf_of_mfderiv_apply_eq_zero`: the flow preserves every differentiable
+  first integral, including for incomplete fields.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
   domain.
 * `TauCeti.mfderiv_flowOf_trajectory_apply`, `TauCeti.mfderiv_flowOf_trajectory_zero_apply`: the
@@ -44,8 +53,8 @@ compact set.
 * `TauCeti.hasDerivAt_comp_flowOf`: the time derivative of a function along a trajectory.
 * `TauCeti.lt_apply_flowOf_of_le_apply`, `TauCeti.apply_flowOf_lt_of_apply_le`: a trajectory
   crosses a level transverse to the field only in the direction of the field.
-* `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
-  times of the flow through a point of a trajectory.
+* `TauCeti.flowOf_add` and `TauCeti.mem_flowDomain_flowOf_iff`: for a globally `C¹` field, the
+  domain-aware group law and the times of the flow through a point of a trajectory.
 * `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
   time. More generally, one can restart at any time in the flow domain.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
@@ -57,8 +66,9 @@ compact set.
   period `T₀` are the positive multiples of `T₀`.
 * `TauCeti.flowOf_ne_flowOf_of_lt`: a trajectory that does not return to its base point on
   `(0, T₀)` has no self-intersections on `(0, T₀]`.
-* `TauCeti.isOpen_flowDomain`: openness of the domain for complete model spaces.
-* `TauCeti.contMDiffOn_flowOf`: joint regularity of the flow for complete model spaces.
+* `TauCeti.isOpen_flowDomain`: a `C¹` field on a boundaryless Banach manifold has open flow domain.
+* `TauCeti.contMDiffOn_flowOf`: in this setting, joint `C^n` regularity on the domain for a `C^n`
+  field and atlas, `n ≥ 1`.
 * `TauCeti.contMDiffAt_flowOf_comp`: flowing `C^n` families of points for `C^n` families of times.
 * `TauCeti.mdifferentiableAt_flowOf_prod`, `TauCeti.mdifferentiableAt_flowOf_apply`: joint
   differentiability of the maximal flow and differentiability of its time-`t` maps.
@@ -104,6 +114,8 @@ compact set.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
 * `TauCeti.mem_flowDomain_of_isCompact_of_mapsTo`: a trajectory that stays in a compact set on
   `[0, t)` is defined at time `t`, and `TauCeti.mem_flowDomain_of_mapsTo` the same on `[0, t]`.
+* `IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`: an integral curve of a `C¹` field on a closed
+  time segment is a trajectory of the maximal flow, which is therefore defined at its endpoint.
 * `TauCeti.isClosed_setOf_mapsTo`: the pairs `(t, x)` whose trajectory stays in a compact set on
   `[0, t]` form a closed set, and `TauCeti.isClosed_setOf_mapsTo_flowOf_eq` so do the closed orbits
   among them through points with velocity in a closed set.
@@ -205,6 +217,38 @@ theorem uIcc_subset_setOf_mem_flowDomain {v : (x : M) → TangentSpace I x} {t :
     (ht : (t, x) ∈ flowDomain v) : uIcc 0 t ⊆ {s | (s, x) ∈ flowDomain v} :=
   (ordConnected_setOf_mem_flowDomain v x).uIcc_subset (mem_flowDomain_zero_of_mem ht) ht
 
+/-- The maximal flow keeps every point in its connected component. At a time of the flow domain,
+the point and its image lie on a common integral curve; at any other time the flow takes the junk
+value `x`. No hypothesis on `M` or `v` is needed. -/
+theorem flowOf_mem_connectedComponent (v : (x : M) → TangentSpace I x) (t : ℝ) (x : M) :
+    flowOf v t x ∈ connectedComponent x := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    rw [flowOf_apply, hγt]
+    exact (isPreconnected_uIcc.image γ (hγ.continuousOn.mono
+      (ordConnected_Ioo.uIcc_subset h0 htab))).subset_connectedComponent
+      ⟨0, left_mem_uIcc, rfl⟩ ⟨t, right_mem_uIcc, rfl⟩
+  · rw [flowOf_of_notMem ht]
+    exact mem_connectedComponent
+
+/-- **The maximal flow preserves first integrals.** If the derivative of `g` vanishes on `v`,
+then `g` takes the same value at `x` and at `flowOf v t x`. In the flow domain this follows along
+an integral curve through `x`. Outside the domain the flow returns `x` by definition. -/
+theorem _root_.MDifferentiable.apply_flowOf_of_mfderiv_apply_eq_zero {F H' N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {g : M → N}
+    {v : (x : M) → TangentSpace I x} (hg : MDifferentiable I J g)
+    (hvg : ∀ y, mfderiv I J g y (v y) = 0) (t : ℝ) (x : M) :
+    g (flowOf v t x) = g x := by
+  by_cases ht : (t, x) ∈ flowDomain v
+  · obtain ⟨γ, a, b, hγ, rfl, h0, ht', heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+    rw [flowOf_apply, heq]
+    exact hγ.apply_eq_of_mfderiv_apply_eq_zero isPreconnected_Ioo
+      (fun _ _ ↦ hg _) (fun _ _ ↦ hvg _) h0 ht'
+  rw [flowOf_of_notMem ht]
+
 /-- If a trajectory is defined on `(0, b)` with `0 < b` but not at `b`, then `b` is the least
 upper bound of its flow-domain times. -/
 theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} {b : ℝ} {x : M}
@@ -221,7 +265,7 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
 
 section FlowLaw
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x}
 
 /-- The trajectory `t ↦ flowOf v t x` is an integral curve on its maximal interval of
@@ -246,11 +290,10 @@ theorem isMIntegralCurveAt_flowOf
       isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp ht)
   exact (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt hdom
 
-/-- A global integral curve of a `C¹` field is the maximal flow through its initial value.
-No completeness hypothesis is needed on the field or the model space. -/
-theorem flowOf_eq_of_isMIntegralCurve
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
+/-- A global integral curve is the maximal flow through its initial value if the field is C¹ at
+each point of the curve. No boundary or completeness hypothesis is needed. -/
+theorem _root_.IsMIntegralCurve.flowOf_eq {γ : ℝ → M} (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u)) (t : ℝ) :
     flowOf v t (γ 0) = γ t := by
   rw [flowOf_apply]
   exact hγ.maximalIntegralCurve_eq hv t
@@ -544,8 +587,8 @@ section CompleteModel
 
 variable [T2Space M] [BoundarylessManifold I M] [CompleteSpace E]
 
-/-- On a complete normed model space, the domain of the maximal flow is jointly open in time
-and initial point. -/
+/-- On a boundaryless Banach manifold the maximal flow of a `C¹` field has domain jointly open
+in time and initial point. -/
 theorem isOpen_flowDomain [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
@@ -553,8 +596,8 @@ theorem isOpen_flowDomain [IsManifold I 1 M]
   simpa only [flowDomain] using
     (isOpen_maximalIntegralCurveFlowDomain hv).preimage continuous_swap
 
-/-- On a complete normed model space, a `C^n` vector field has a jointly `C^n` maximal flow on
-its domain. -/
+/-- On a boundaryless `C^n` Banach manifold with `n ≥ 1`, a `C^n` vector field has a jointly
+`C^n` maximal flow on its domain. -/
 theorem contMDiffOn_flowOf {n : ℕ∞} (hn : 1 ≤ n)
     [IsManifold I 1 M] [IsManifold I n M] {v : (x : M) → TangentSpace I x}
     (hv : CMDiff n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
@@ -749,11 +792,10 @@ theorem mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
     {F : M → ℝ} {x : M} (hF : MDifferentiableAt I 𝓘(ℝ) F x)
     (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp s * F x) :
     mvfderiv I F x (v x) = F x := by
-  have hcurve := hasDerivAt_comp_flowOf hv (mem_flowDomain_zero (hv x))
-    (by rwa [flowOf_zero v])
-  rw [flowOf_zero v] at hcurve
-  refine hcurve.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-  simpa using (Real.hasDerivAt_exp 0).mul_const (F x)
+  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv x))
+  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := 1)
+  simp only [flowOf_zero, sub_zero, one_mul, smul_eq_mul] at h
+  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-- **A function translated by a flow has unit derivative along the field.** If `F` is
 differentiable at `x` and `F(φ_s x) = F(x) + s` for `s` near `0`, then `dF(v) = 1` at `x`. -/
@@ -1038,6 +1080,33 @@ theorem mem_flowDomain_of_mapsTo
     {t : ℝ} {x : M} (ht : 0 ≤ t) (hmaps : MapsTo (fun s ↦ flowOf v s x) (Icc 0 t) K) :
     (t, x) ∈ flowDomain v :=
   mem_flowDomain_of_isCompact_of_mapsTo hv hK ht fun _ hs ↦ hmaps (Ico_subset_Icc_self hs.2)
+
+/-- **An integral curve on a closed time segment is a trajectory of the maximal flow.** Let `v` be
+a `C¹` field on a manifold modelled on a complete space, with maximal flow `ψ`. If `γ` is an
+integral curve of `v` on `[[0, t]]` with `γ 0 = y`, then `ψₜ y` is defined and equals `γ t`. -/
+theorem _root_.IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq {γ : ℝ → M} {t : ℝ} {y : M}
+    (hγ : IsMIntegralCurveOn γ v (uIcc 0 t))
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (h0 : γ 0 = y) :
+    (t, y) ∈ flowDomain v ∧ flowOf v t y = γ t := by
+  -- By uniqueness, the trajectory of `v` through `y` agrees with `γ` wherever it is defined.
+  have heq : EqOn (fun τ ↦ flowOf v τ y) γ ({τ | (τ, y) ∈ flowDomain v} ∩ uIcc 0 t) :=
+    ((isMIntegralCurveOn_flowOf hv y).mono inter_subset_left).eqOn_of_isPreconnected
+      (hγ.mono inter_subset_right)
+      ((ordConnected_setOf_mem_flowDomain v y).inter ordConnected_uIcc).isPreconnected
+      ⟨mem_flowDomain_zero (hv y), left_mem_uIcc⟩ (fun _ _ ↦ hv _) (by rw [flowOf_zero, h0])
+  -- So it stays in the compact set `γ [[0, t]]` and cannot escape before time `t`.
+  have hmaps : MapsTo (maximalIntegralCurve v y) (maximalIntegralCurveInterval v y ∩ uIcc 0 t)
+      (γ '' uIcc 0 t) := fun τ hτ ↦
+    ⟨τ, hτ.2, (heq ⟨mem_flowDomain.2 hτ.1, hτ.2⟩).symm.trans (flowOf_apply v τ y)⟩
+  have hK := isCompact_uIcc.image_of_continuousOn hγ.continuousOn
+  have ht : (t, y) ∈ flowDomain v := by
+    rw [mem_flowDomain]
+    rcases le_total 0 t with h | h
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc ⟨hτ.1, hτ.2.le⟩))
+    · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hv hK h
+        (hmaps.mono_left (inter_subset_inter_right _ fun τ hτ ↦ Icc_subset_uIcc' ⟨hτ.1.le, hτ.2⟩))
+  exact ⟨ht, heq ⟨ht, right_mem_uIcc⟩⟩
 
 /-- The pairs `(t, x)`, `t ≥ 0`, whose trajectory stays in the compact set `K` up to time `t` form
 a closed set. -/

@@ -78,10 +78,14 @@ restriction. Inflation, the other named instance, is in
   is functorial.
 * `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
   inverse on classes.
+* `TauCeti.NonabelianH1.Cocycle.apply_eq_of_equiv_of_mem_center`: cohomologous cocycles have the
+  same value at an element that acts trivially, if this value is central.
 * `TauCeti.NonabelianH1.Cocycle.apply_eq_one_of_res_eq_one`: a cocycle whose class restricts to
   the base point on `S` is `1` at each element of `S` that acts trivially.
 * The instances `TauCeti.NonabelianH1.Cocycle.instFinite` and `TauCeti.NonabelianH1.instFinite`:
   for `G` and `A` finite there are finitely many cocycles and classes.
+* `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
+  with values in a Hausdorff group is determined by its values on a topological generating set.
 
 ## References
 
@@ -172,6 +176,22 @@ theorem apply_one (f : Cocycle G A) : f 1 = 1 :=
 theorem apply_inv (f : Cocycle G A) (g : G) : f g⁻¹ = g⁻¹ • (f g)⁻¹ :=
   (f.toCrossedCocycle toMulAut_apply_eq_smul).apply_inv g
 
+/-- **Cocycles are determined by their values on a topological generating set.** Two continuous
+cocycles with values in a Hausdorff `G`-group that agree on a set `s` whose generated subgroup is
+dense in `G` are equal. -/
+theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space A] {s : Set G}
+    (hs : (Subgroup.closure s).topologicalClosure = ⊤) {f f' : Cocycle G A}
+    (h : Set.EqOn f f' s) : f = f' := by
+  have hcl : Set.EqOn f f' (Subgroup.closure s) := fun g hg ↦ by
+    induction hg using Subgroup.closure_induction with
+    | mem g hg => exact h hg
+    | one => simp
+    | mul g k _ _ hg hk => rw [apply_mul, apply_mul, hg, hk]
+    | inv g _ hg => rw [apply_inv, apply_inv, hg]
+  have htop := hcl.closure f.continuous f'.continuous
+  rw [← Subgroup.topologicalClosure_coe, hs] at htop
+  exact ext fun g ↦ htop (Subgroup.mem_top g)
+
 /-- The trivial cocycle `g ↦ 1`; its underlying crossed cocycle is the unit crossed cocycle
 (`TauCeti.NonabelianH1.Cocycle.toCrossedCocycle_one`). -/
 instance : One (Cocycle G A) :=
@@ -202,6 +222,25 @@ instance setoid : Setoid (Cocycle G A) where
 
 theorem equiv_iff {f f' : Cocycle G A} : f ≈ f' ↔ ∃ a : A, ∀ g, f' g = a⁻¹ * f g * g • a :=
   Iff.rfl
+
+/-- If `n` acts trivially on `A` and the value at `n` of a cocycle is central, then each
+cohomologous cocycle has the same value at `n`. -/
+theorem apply_eq_of_equiv_of_mem_center {f f' : Cocycle G A} (h : f ≈ f') {n : G}
+    (hn : ∀ a : A, n • a = a) (hf : f n ∈ Subgroup.center A) : f' n = f n := by
+  obtain ⟨a, ha⟩ := equiv_iff.1 h
+  rw [ha, hn, mul_assoc, ← Subgroup.mem_center_iff.1 hf a, inv_mul_cancel_left]
+
+/-- If the value of a cocycle at `n` is central and the conjugate `w n w⁻¹` acts trivially, then the
+value at `w n w⁻¹` is the translate by `w` of the value at `n`. -/
+theorem apply_conj_of_mem_center (f : Cocycle G A) (w : G) {n : G}
+    (hn : ∀ a : A, (w * n * w⁻¹) • a = a) (hf : f n ∈ Subgroup.center A) :
+    f (w * n * w⁻¹) = w • f n := by
+  have hc (b : A) : b * w • f n = w • f n * b := by
+    simpa [smul_mul'] using congrArg (w • ·) (Subgroup.mem_center_iff.1 hf (w⁻¹ • b))
+  refine mul_right_cancel (b := f w) ?_
+  calc f (w * n * w⁻¹) * f w = f (w * n * w⁻¹ * w) := by rw [f.apply_mul (w * n * w⁻¹) w, hn]
+    _ = f w * w • f n := by rw [inv_mul_cancel_right, f.apply_mul]
+    _ = w • f n * f w := hc _
 
 section Twist
 

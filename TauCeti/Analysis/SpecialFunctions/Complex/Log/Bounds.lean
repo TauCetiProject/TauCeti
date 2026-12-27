@@ -64,6 +64,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `∑' i, -log (1 - r i)` (both sides are `0` when `r` is not summable).
 * `Complex.norm_log_one_sub_le_neg_log_one_sub_norm`: for `‖z‖ < 1`,
   `‖log (1 - z)‖ ≤ -Real.log (1 - ‖z‖)`.
+* `Complex.exists_eq_mul_exp_of_norm_sub_le`: a number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is
+  `z₀ e^δ` with `‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`.
 * `Complex.norm_log_one_sub_inv_sub_sum_Icc_le`: the truncation error of the same Taylor series
   for a single `z`, with its `n`-th partial sum `∑ j ∈ Icc 1 n, z ^ j / j`.
 * `Complex.norm_log_one_sub_div_inv_sub_sum_Icc_le`: the same truncation error at `z = w / p`,
@@ -177,6 +179,26 @@ theorem norm_log_one_sub_le_neg_log_one_sub_norm {z : ℂ} (hz : ‖z‖ < 1) :
   refine (hasSum_taylorSeries_neg_log' hz).norm_le_of_bounded
     (Real.hasSum_pow_div_log_of_abs_lt_one (by rwa [abs_norm])) fun j ↦ ?_
   rw [norm_div, norm_pow, ← Nat.cast_add_one, norm_natCast, Nat.cast_add_one]
+
+/-- A complex number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is `z₀ e^δ` for some `δ` with
+`‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`. -/
+theorem exists_eq_mul_exp_of_norm_sub_le {z z₀ : ℂ} (h : ‖z - z₀‖ ≤ ‖z₀‖ / 2) :
+    ∃ δ : ℂ, z = z₀ * exp δ ∧ ‖δ‖ ≤ 3 / 2 * (‖z - z₀‖ / ‖z₀‖) := by
+  rcases eq_or_ne z₀ 0 with rfl | hz₀
+  · exact ⟨0, by simpa using h, by simp⟩
+  have hx : ‖(z - z₀) / z₀‖ ≤ 1 / 2 := by
+    rw [norm_div, div_le_iff₀ (norm_pos_iff.2 hz₀)]
+    linarith
+  have h1 : 1 + (z - z₀) / z₀ = z / z₀ := by
+    field_simp
+    ring
+  have hz : z / z₀ ≠ 0 := fun h0 ↦ by
+    rw [← neg_eq_of_add_eq_zero_right (h1.trans h0), norm_neg, norm_one] at hx
+    norm_num at hx
+  refine ⟨log (1 + (z - z₀) / z₀), ?_, ?_⟩
+  · rw [h1, exp_log hz, mul_div_cancel₀ _ hz₀]
+  · rw [← norm_div]
+    exact norm_log_one_add_half_le_self hx
 
 /-- **The truncation error of the Taylor series of `log (1 - z)⁻¹`.** For `‖z‖ < 1`, the partial
 sum `∑ j ∈ Icc 1 n, z ^ j / j` approximates `log (1 - z)⁻¹ = -log (1 - z)` to within

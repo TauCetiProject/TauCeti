@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Coaction
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
@@ -68,6 +68,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
   into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
   value at the identity.
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
+* `TauCeti.SpecialLinear.coe_binaryForms_one_eq`: a binary form of degree one is a combination of
+  `x` and `y`.
 * `TauCeti.SpecialLinear.binaryFormsMonomial`: the monomial `xᵈ⁻ⁱ yⁱ` as a binary form of degree
   `d`.
 * `TauCeti.SpecialLinear.binaryFormsMonomialBasis`: the monomial basis of the binary forms of degree
@@ -256,6 +258,17 @@ theorem X_zero_pow_mem_binaryForms {d : ℕ} :
 theorem X_one_pow_mem_binaryForms {d : ℕ} :
     (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) R) ∈ binaryForms R d :=
   mem_binaryForms.mpr (MvPolynomial.isHomogeneous_X_pow 1 d)
+
+/-- A binary form of degree one is the combination of the two coordinate functions with its
+coefficients. -/
+theorem coe_binaryForms_one_eq (f : binaryForms R 1) :
+    (f : MvPolynomial (Fin 2) R) =
+      (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1) • MvPolynomial.X 0 +
+        (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1) • MvPolynomial.X 1 := by
+  have h := sum_coeff_smul_polynomialMonomial (mem_binaryForms.mp f.property)
+  rw [Finset.sum_range_succ, Finset.sum_range_one, polynomialMonomial_zero_right,
+    polynomialMonomial_self] at h
+  simpa using h.symm
 
 section Monomial
 

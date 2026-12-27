@@ -23,8 +23,10 @@ On a flat inner product space with its standard Riemannian metric, the manifold 
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
 length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has gradient `2 (x - c)`, of length
 `2 ‖x - c‖`, the negated squared norm has gradient `-2x`, the negated squared distance has
-gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, and
-the quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`.
+gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, the
+quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`, and
+the linear functional `x ↦ ⟪e, x⟫` has gradient `e`, of length `‖e‖`. The unit gradient of the
+squared norm is the radial field `x / ‖x‖`.
 For an arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates
 through its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the
 metric coefficient field `g`.
@@ -34,9 +36,10 @@ metric. In particular, the first-coordinate function has nonzero gradient, whose
 gives the inward unit normal of a linear boundary chart. These nonvanishing results are ported
 from Riccardo Brasca's original `ForTauCeti` formalization.
 
-The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), so the manifold
-results on gradient flows apply to it, and a classical solution of `γ' = -∇ f (γ)` on an open
-interval around `0` is the maximal integral curve of `-grad f` there
+The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`). On a finite-dimensional
+real inner product space, suppose `γ` solves `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at every point of `γ` on that interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`
 (`TauCeti.Manifold.eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt`).
 -/
 
@@ -97,6 +100,28 @@ theorem norm_mgradient_eq_norm_gradient_of_eq {F : Type*} [NormedAddCommGroup F]
   subst hg
   exact norm_tangentSpace_vectorSpace
 
+/-- In the standard flat metric, the gradient of `f` has the length of the Fréchet derivative. -/
+theorem norm_mgradient_eq_norm_fderiv {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [FiniteDimensional ℝ F] (f : F → ℝ) (x : F) :
+    ‖mgradient 𝓘(ℝ, F) f x‖ = ‖fderiv ℝ f x‖ :=
+  (norm_mgradient_eq_norm_gradient_of_eq rfl f x).trans (norm_gradient_eq_norm_fderiv f x)
+
+/-- In the standard flat metric, the gradient of the linear functional `x ↦ ⟪e, x⟫`, read in `F`,
+is `e`. -/
+@[simp]
+theorem fromTangentSpace_mgradient_inner_const_left_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (e x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ e y) x) = e := by
+  rw [mgradient_eq_gradient_of_eq rfl, gradient_inner_const_left]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- In the standard flat metric, the gradient of the linear functional `x ↦ ⟪e, x⟫` has length
+`‖e‖`. -/
+theorem norm_mgradient_inner_const_left_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (e x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ e y) x‖ = ‖e‖ := by
+  rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_inner_const_left_model_space]
+
 /-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K`, read in `F`, is `2 P x`. -/
 theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : Type*}
@@ -150,6 +175,16 @@ theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
   dsimp only
   rw [norm_tangentSpace_vectorSpace, fromTangentSpace_mgradient_norm_sq_model_space, norm_smul,
     Real.norm_two]
+
+/-- In the standard flat metric, the unit gradient of the squared norm, read in `F`, is
+`x / ‖x‖`. -/
+theorem fromTangentSpace_normalize_mgradient_norm_sq_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (x : F) :
+    NormedSpace.fromTangentSpace x
+        (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ (2 : ℕ)) x)) =
+      NormedSpace.normalize x := by
+  rw [fromTangentSpace_normalize, fromTangentSpace_mgradient_norm_sq_model_space,
+    NormedSpace.normalize_smul_of_pos two_pos]
 
 /-- In the standard flat metric, the gradient of the squared distance to `c`, read in `F`, is
 `2 (x - c)`. -/
@@ -271,16 +306,16 @@ theorem norm_mgradient_sq_model_space {F : Type*} [NormedAddCommGroup F] [Normed
   rw [← h, hinv.inverse_apply_self, ← real_inner_self_eq_norm_sq, hg]
 
 /-- **Negative gradient trajectories of a flat space.** On a finite-dimensional real inner product
-space with its standard metric, let `f` be `C²` and let `γ` solve `γ' = -∇ f (γ)` on an open
-interval around `0`. Then `γ` is the maximal integral curve of `-grad f` through `γ 0` on that
-interval. -/
+space with its standard metric, let `γ` solve `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at the points of `γ` on this interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`. -/
 theorem eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} (hf : ContDiff ℝ 2 f)
-    {γ : ℝ → F} {a b : ℝ} (h0 : (0 : ℝ) ∈ Ioo a b)
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} {γ : ℝ → F} {a b : ℝ}
+    (hf : ∀ t ∈ Ioo a b, ContDiffAt ℝ 2 f (γ t)) (h0 : (0 : ℝ) ∈ Ioo a b)
     (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (-gradient f (γ t)) t) :
     EqOn (maximalIntegralCurve (-mgradient 𝓘(ℝ, F) f) (γ 0)) γ (Ioo a b) := by
   refine IsMIntegralCurveOn.eqOn_maximalIntegralCurve
-    (contMDiff_neg_mgradient_one hf.contMDiff) ?_ h0 rfl
+    ?_ (fun t ht ↦ (hf t ht).contMDiffAt.neg_mgradient_one) h0 rfl
   rw [isMIntegralCurveOn_iff_isIntegralCurveOn]
   intro t ht
   -- The tangent space of `F` at `γ t` is `F` itself, with the same negation.

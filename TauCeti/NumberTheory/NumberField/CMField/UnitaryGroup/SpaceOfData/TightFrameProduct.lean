@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.ThetaPullback
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Series
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Lines
@@ -24,9 +24,10 @@ with multiplicities `m : I → ℕ` for `Φ`. We package the resolution-product 
 (`TauCeti.WeilData.IsResolutionProduct`) for a vector `F ∈ W.finitePart 1` whose rational
 translates have entire theta functions equal to products of twisted translates of entire functions
 along `W.frameMatrix`, and prove that its rational theta values are products of the translated
-values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that uniform factor-norm
-bounds at rational translates imply norm bounds at all finite adelic vectors
-(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one`), and that for monomial
+values at `0` (`TauCeti.WeilData.IsResolutionProduct.theta_translate`), that a uniform factor-norm
+bound `B` at rational translates gives the bound `B ^ #(I × n)` at all finite adelic vectors
+(`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le`, with the integrality case `B = 1`
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one`), and that for monomial
 sections of weighted degree `m i.1` of a normalised pointed lattice `(L, t, a₁)` along a frame
 whose rows map every rational real image into torsion points of `L.lattice`, all finite adelic
 values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`
@@ -34,7 +35,8 @@ values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64
 
 The jet series of the rational translates of a resolution product are the products of the Taylor
 series of the translated factors along the rows of the frame matrix
-(`TauCeti.WeilData.IsResolutionProduct.jetSeries_translate`). Resolution products of factors in
+(`TauCeti.WeilData.IsResolutionProduct.jetSeries_translate`, and at the zero translate
+`TauCeti.WeilData.IsResolutionProduct.jetSeries_eq`). Resolution products of factors in
 the degree-`m i.1` theta spaces of a CM point `(L, t)` exist
 (`TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace`, and
 `TauCeti.WeilData.exists_isResolutionProduct_monomialSection` for monomial sections), and their
@@ -44,7 +46,9 @@ the frame is tight and its scale `b` fits the covolume of `L`; `δ ≠ 0`; the r
 matrix carry the real images of `star δ • 𝔞₀ⁿ` into `L.lattice`; and `θ` is a lattice-invariant
 form with `Θ_vac ≠ 0`. The invariance holds because the normalized translations for
 multiplication by `conj ω` distribute over the rows of the frame
-(`TauCeti.IsRiemannTuple.normalizedTranslate_prod`) and fix each factor.
+(`TauCeti.IsRiemannTuple.normalizedTranslate_prod`) and fix each factor. For monomial sections,
+`TauCeti.WeilData.exists_jetSeries_eq_prod_monomialSection` collects the jet series, the
+integrality of the finite-point values, the entire theta function and its periodicity.
 
 ## Provenance
 
@@ -55,6 +59,13 @@ Adapted from `New.Parameters.IsResolutionProduct`,
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized from `New.Parameters` and `ℂ_[p]` to arbitrary
 `WeilData`, `PeriodPair`, and seminormed / ultrametric rings.
+`TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le` generalizes the product-norm step of
+the conjugate bound in `New.Parameters.exists_mul_vacElem_integral_bounded`, which is `h_value` in
+its proof in `grh/src/New/Derivatives/Vacuum/IntegralVacuum.lean` of lsernau/grh-lean at the same
+commit and the private lemma `New.Parameters.norm_gal_thetaProduct_le` in
+`src/New/Derivatives/Vacuum/IntegralVacuum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6`. There the
+factors are torsion values of one theta function and the norm is that of their conjugates in `ℂ`.
 `TauCeti.WeilData.IsResolutionProduct.jetSeries_translate` and
 `TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace` are adapted from
 `New.Parameters.IsResolutionProduct.jetSeries_translate` and
@@ -67,6 +78,11 @@ descended from lsernau/grh-lean). There the CM lattice, the scale and the frame 
 fixed parameters, and the integrality of the values is part of the existence statement; here they
 are hypotheses, and integrality is
 `TauCeti.WeilData.IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection`.
+`TauCeti.WeilData.exists_jetSeries_eq_prod_monomialSection` is adapted from
+`New.Data.exists_integral_isThetaFunction_twelveTaylor_eq` in
+`src/New/Derivatives/Sharpness/BoundAttained.lean` of the same repository and revision. There the
+space is that of the `12 × 1` matrices and the product is regrouped into twelve copies of the
+series `∏ y(μ_i z) ^ e θ(μ_i z) ^ c`; here it stays indexed by the rows of the frame matrix.
 
 ## References
 
@@ -127,8 +143,26 @@ theorem IsResolutionProduct.theta_translate {W : WeilData Φ} {L : PeriodPair} {
     zero_div, Complex.exp_zero, mul_one, mulVec_zero] using h0
 
 /-- **Norm bound for finite values of a resolution product.** If every twisted-translated factor
-at a rational vector has image of norm at most `1` under `ι : ℂ →+* K`, then `‖ι (θ (ϱ(finVec y)
-F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`. -/
+at a rational vector has image of norm at most `B` under `ι : ℂ →+* K`, then
+`‖ι (θ (ϱ(finVec y) F))‖ ≤ B ^ #(I × n)` for every finite adelic vector `y ∈ 𝔸_f^n`: the theta
+value is a product of `#(I × n)` such factors. -/
+theorem IsResolutionProduct.norm_map_apply_finVec_le {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
+    {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
+    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F)
+    {K : Type*} [SeminormedCommRing K] [NormOneClass K] (ι : ℂ →+* K) {B : ℝ}
+    (hbound : ∀ (γ : n → E) (i : I × n),
+      ‖ι ((m i.1 • ZLattice.sigmaSignData L.lattice).twistedTranslate
+        (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i) 0)‖ ≤ B)
+    (y : n → 𝔸ᶠ[E]) :
+    ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ B ^ Fintype.card (I × n) := by
+  obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
+  rw [← hγ, hF.theta_translate γ, map_prod]
+  exact Finset.univ.val.norm_prod_map_le_pow_card _ fun i _ ↦ hbound γ i
+
+/-- **Unit-ball bound for finite values of a resolution product.** If every twisted-translated
+factor at a rational vector has image of norm at most `1` under `ι : ℂ →+* K`, then
+`‖ι (θ (ϱ(finVec y) F))‖ ≤ 1` for every finite adelic vector `y ∈ 𝔸_f^n`.
+This is the case `B = 1` of `IsResolutionProduct.norm_map_apply_finVec_le`. -/
 theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : PeriodPair} {b : ℂ}
     {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
     {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F)
@@ -138,9 +172,7 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one {W : WeilData Φ} {L : 
         (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i) 0)‖ ≤ 1)
     (y : n → 𝔸ᶠ[E]) :
     ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ 1 := by
-  obtain ⟨γ, -, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart y
-  rw [← hγ, hF.theta_translate γ, map_prod]
-  exact TauCeti.norm_prod_le_one fun i _ ↦ hbound γ i
+  simpa using hF.norm_map_apply_finVec_le ι hbound y
 
 /-- **Ultrametric integrality of finite values of a monomial resolution product.** If `F` is a
 resolution product of monomial sections of weighted degree `m i.1` of a normalised pointed lattice
@@ -293,9 +325,7 @@ theorem IsResolutionProduct.jetSeries_translate [DecidableEq (InfinitePlace E)]
       ∏ i : I × n, (taylorSeries ((m i.1 • ZLattice.sigmaSignData L.lattice).twistedTranslate
           (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i)) 0).subst
         (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p) := by
-  have hmem : W.dataHeisenbergRep 1 (W.finVec (W.finImage γ)) F ∈ W.finitePart 1 := by
-    rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-    exact (W.finitePart 1).smul_mem _ (W.finHeisenbergOp_mem_finitePart 1 _ hF.mem_finitePart)
+  have hmem := W.dataHeisenbergRep_finVec_mem_finitePart 1 (W.finImage γ) hF.mem_finitePart
   refine W.jetSeries_eq_prod_of_entireTheta_smul θ
     (W.projReal_eq_self_of_mem_finitePart 1 hmem)
     (fun i ↦ (AppellHumbertData.differentiable_twistedTranslate _
@@ -303,6 +333,63 @@ theorem IsResolutionProduct.jetSeries_translate [DecidableEq (InfinitePlace E)]
   rw [hF.entireTheta_translate]
   refine Finset.prod_congr rfl fun i _ ↦ congrArg _ ?_
   exact (dotProduct_smul c (W.frameMatrix n b w i) z).trans (smul_dotProduct c _ _).symm
+
+/-- **Jet series of a resolution product.** The jet series at scale `c` of a resolution product
+`F` is the product of the Taylor series at `0` of the factors, each evaluated at the linear form
+given by the corresponding row of `c • W.frameMatrix n b w`. -/
+theorem IsResolutionProduct.jetSeries_eq [DecidableEq (InfinitePlace E)]
+    {W : WeilData Φ} {L : PeriodPair} {b : ℂ} {w : I → E}
+    {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
+    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F) (c : ℂ) :
+    W.jetSeries θ c F =
+      ∏ i : I × n, (taylorSeries (f i) 0).subst
+        (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p) := by
+  simpa using IsResolutionProduct.jetSeries_translate W hF 0 c
+
+/-- **Lifting monomial sections along a tight frame.** In the setting of
+`TauCeti.WeilData.exists_isResolutionProduct_monomialSection`, let `(L, t, a₁)` be normalized
+pointed, let the rows of the frame matrix carry every rational real image into torsion points of
+`L.lattice`, and let `ι : ℂ →+* K` be ultrametric with `‖ι a₁ ^ 4 - 64‖ = 1`. Then there is a
+vector `F` whose jet series at every scale `c` is the product of the Taylor series at `0` of the
+monomial sections along the rows of `c • W.frameMatrix n b w`, whose finite-point theta values are
+integral at `ι`, and whose theta function is entire and fixed by the signed translations along
+`star δ • 𝔞₀ⁿ`. -/
+theorem exists_jetSeries_eq_prod_monomialSection [DecidableEq (InfinitePlace E)]
+    {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} (hcm : L.IsCMPoint d t) (hd : d % 8 = 7)
+    (hpt : L.IsNormalizedPointed t a₁)
+    (hω : ∀ τ, Φ.embedding τ W.traceOne = cmOmega d)
+    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
+    (hw : ∀ τ₁ τ₂ : InfinitePlace E,
+      ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
+        if τ₁ = τ₂ then (M : ℂ) else 0)
+    (harea : ∀ τ : InfinitePlace E,
+      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j))
+    (x : I × n → ℕ × ℕ × ℕ) (hx : ∀ i, (x i).1 + 2 * (x i).2.1 + 3 * (x i).2.2 = m i.1)
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      (FramedHermitianSpace.standard E n).rationalVectors θ)
+    (hne : W.entireTheta θ (W.dataVacuum 1) ≠ 0)
+    {δ : E} (hδ : δ ≠ 0)
+    (hL : ∀ γ ∈ star δ • W.idealLattice n, ∀ i,
+      (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice)
+    (htors : ∀ (γ : n → E) (i : I × n),
+      (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints)
+    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) :
+    ∃ F : W.spaceOfData (1 : n → ℤˣ),
+      (∀ c : ℂ, W.jetSeries θ c F = ∏ i : I × n,
+        (taylorSeries (L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2) 0).subst
+          (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p)) ∧
+      (∀ y : n → 𝔸ᶠ[E], ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ 1) ∧
+      Differentiable ℂ (W.entireTheta θ F) ∧
+      ∀ γ ∈ star δ • W.idealLattice n, (W.semichar (W.finImage γ) : ℂ) •
+        (W.thetaDatum n).twistedTranslate (W.realImage γ) (W.entireTheta θ F) =
+          W.entireTheta θ F := by
+  obtain ⟨F, hF, hinv⟩ := W.exists_isResolutionProduct_monomialSection hcm hd hω hw harea x hx hθ
+    hne hδ hL
+  exact ⟨F, hF.jetSeries_eq,
+    IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection hpt hx hF htors ι hdisc,
+    W.differentiable_entireTheta θ (W.projReal_eq_self_of_mem_finitePart 1 hF.mem_finitePart),
+    hinv⟩
 
 end ResolutionProduct
 

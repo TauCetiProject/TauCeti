@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Topology.Separation.Connected
+import TauCeti.GroupTheory.LambdaTree.MetricSpace
 import TauCeti.Topology.Path.Basic
 import TauCeti.Topology.UnitInterval.Basic
 
@@ -31,9 +33,14 @@ four-point condition satisfied by real trees.
 
 ## Main results
 
+* `IsometryEquiv.isRealTree_iff`: being a real tree is invariant under isometric equivalence.
 * `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
   space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
   `treeSegment a b` at distance `s` from `a`.
+* `Set.InjOn.existsUnique_isometry_of_treeSegment`: in a geodesic space, if the points of
+  `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
+  `[0, d(a, b)] → T` from `a` to `b`.
+* `Real.treeSegment_eq_uIcc`: the segments of `ℝ` are the closed intervals.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
@@ -44,6 +51,7 @@ four-point condition satisfied by real trees.
 * `TauCeti.IsRealTree.pathConnectedSpace`, `TauCeti.IsRealTree.locallyPathConnectedSpace` and
   `TauCeti.IsRealTree.isGeodesicSpace`. Path connectedness of balls of positive radius follows
   from `TauCeti.IsLengthSpace.isPathConnected_ball`.
+* `TauCeti.IsRealTree.infinite`: a real tree with at least two points is infinite.
 * `TauCeti.RealTree.isPartialOrder_isAncestor`: the ancestral relation is a partial order in every
   metric space.
 * `TauCeti.IsRealTree.existsUnique_treeSegment_inter`: the most recent common ancestor, the unique
@@ -52,6 +60,8 @@ four-point condition satisfied by real trees.
   `d(a, b) = d(ρ, a) + d(ρ, b) - 2 d(ρ, c)`.
 * `TauCeti.fourPointCondition_iff_gromovProduct`: the four-point condition says
   `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for Gromov products.
+* `TauCeti.FourPointCondition.of_isometry`: the four-point condition passes to isometrically
+  embedded spaces.
 * `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`: under the four-point
   condition, a preconnected set containing `a` and `b` contains `[[a, b]]`.
 * `TauCeti.IsRealTree.fourPointCondition`: real trees satisfy the four-point condition. Hence a
@@ -109,6 +119,39 @@ structure IsRealTree (T : Type*) [MetricSpace T] : Prop where
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : range q = range f
 
+/-- A metric space isometric to a real tree is a real tree. -/
+theorem IsRealTree.of_isometryEquiv {X : Type*} [MetricSpace X] (hT : IsRealTree T)
+    (e : T ≃ᵢ X) : IsRealTree X where
+  nonempty := hT.nonempty.map e
+  existsUnique_isometry a b := by
+    -- the interval `[0, d(a, b)]` is only propositionally that of the preimages of `a` and `b`
+    have key (d : ℝ) (h0 : 0 ≤ d) (hd : dist (e.symm a) (e.symm b) = d) :
+        ∃! f : Icc (0 : ℝ) d → T, Isometry f ∧ f ⟨0, left_mem_Icc.2 h0⟩ = e.symm a ∧
+          f ⟨d, right_mem_Icc.2 h0⟩ = e.symm b := by
+      subst hd
+      exact hT.existsUnique_isometry _ _
+    obtain ⟨f, ⟨hf, hf0, hf1⟩, huniq⟩ := key _ dist_nonneg (e.symm.dist_eq a b)
+    refine ⟨e ∘ f, ⟨e.isometry.comp hf, by simp [hf0], by simp [hf1]⟩, fun g ⟨hg, hg0, hg1⟩ => ?_⟩
+    rw [← huniq (e.symm ∘ g) ⟨e.symm.isometry.comp hg, by simp [hg0], by simp [hg1]⟩]
+    ext s
+    simp
+  range_eq_of_injective a b q hq f hf hf0 hf1 := by
+    have key (d : ℝ) (h0 : 0 ≤ d) (hd : dist (e.symm a) (e.symm b) = d) (g : Icc (0 : ℝ) d → T)
+        (hg : Isometry g) (hg0 : g ⟨0, left_mem_Icc.2 h0⟩ = e.symm a)
+        (hg1 : g ⟨d, right_mem_Icc.2 h0⟩ = e.symm b) :
+        range (q.map e.symm.continuous) = range g := by
+      subst hd
+      exact hT.range_eq_of_injective _ _ _ (e.symm.injective.comp hq) g hg hg0 hg1
+    have h := key _ dist_nonneg (e.symm.dist_eq a b) (e.symm ∘ f) (e.symm.isometry.comp hf)
+      (by simp [hf0]) (by simp [hf1])
+    rw [Path.map_coe, range_comp, range_comp] at h
+    exact e.symm.injective.image_injective h
+
+/-- Being a real tree is invariant under isometric equivalence. -/
+theorem _root_.IsometryEquiv.isRealTree_iff {X : Type*} [MetricSpace X] (e : T ≃ᵢ X) :
+    IsRealTree T ↔ IsRealTree X :=
+  ⟨fun h => h.of_isometryEquiv e, fun h => h.of_isometryEquiv e.symm⟩
+
 /-- The points between `a` and `b`, those `x` with `d(a, x) + d(x, b) = d(a, b)`; in a real tree
 this is the segment `[[a, b]]`. -/
 def treeSegment (a b : T) : Set T :=
@@ -143,6 +186,12 @@ theorem treeSegment_self (a : T) : treeSegment a a = {a} := by
   · rintro rfl
     simp
 
+/-- The segments of the real line are the closed intervals. -/
+@[simp]
+theorem _root_.Real.treeSegment_eq_uIcc (a b : ℝ) : treeSegment a b = uIcc a b := by
+  ext x
+  rw [mem_treeSegment, dist_add_dist_eq_iff, ← mem_segment_iff_wbtw, segment_eq_uIcc]
+
 /-- A point of `[[a, b]]` lies at distance at most `d(a, b)` from `a`. -/
 theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
     dist a x ≤ dist a b := by
@@ -168,6 +217,20 @@ theorem _root_.Isometry.range_subset_treeSegment {a b : T} {f : Icc (0 : ℝ) (d
       hf.dist_eq s ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩
   rw [mem_treeSegment, hf.dist_apply_of_apply_zero hf0, h₂]
   ring
+
+/-- In a geodesic space, if the points of `treeSegment a b` are determined by their distances to
+`a`, then `a` and `b` are joined by a unique isometry from `[0, d(a, b)]`. -/
+theorem _root_.Set.InjOn.existsUnique_isometry_of_treeSegment [IsGeodesicSpace T] {a b : T}
+    (h : InjOn (dist a) (treeSegment a b)) :
+    ∃! f : Icc (0 : ℝ) (dist a b) → T, Isometry f ∧ f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a ∧
+      f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b := by
+  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment a b
+  obtain ⟨g, hf, hf0, hf1, -⟩ := LambdaMetric.isSegment_ofDist_iff.1
+    (LambdaMetric.isSegment_ofDist_iff_exists_isGeodesicSegment.2 ⟨γ, hγ, rfl⟩)
+  refine ⟨g, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
+  exact h (hf'.range_subset_treeSegment hf0' hf1' (mem_range_self s))
+    (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
+    ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
 
 /-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every metric space. -/
 theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
@@ -266,6 +329,13 @@ theorem fourPointCondition_iff_gromovProduct {X : Type*} [PseudoMetricSpace X] :
     · left; linarith
 
 namespace FourPointCondition
+
+/-- The four-point condition passes to a space that embeds isometrically, in particular to every
+subspace. -/
+theorem of_isometry {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    (h : FourPointCondition Y) {f : X → Y} (hf : Isometry f) : FourPointCondition X where
+  dist_add_dist_le_max x y z w := by
+    simpa only [hf.dist_eq] using h.dist_add_dist_le_max (f x) (f y) (f z) (f w)
 
 variable (h : FourPointCondition T)
 include h
@@ -532,6 +602,11 @@ theorem pathConnectedSpace : PathConnectedSpace T := by
   have := hT.isGeodesicSpace
   have := hT.nonempty
   exact IsLengthSpace.pathConnectedSpace
+
+/-- A real tree with at least two points is infinite. -/
+protected theorem infinite [Nontrivial T] : Infinite T :=
+  have := hT.pathConnectedSpace
+  PreconnectedSpace.infinite
 
 /-- A real tree is locally path connected. -/
 theorem locallyPathConnectedSpace : LocallyPathConnectedSpace T := by

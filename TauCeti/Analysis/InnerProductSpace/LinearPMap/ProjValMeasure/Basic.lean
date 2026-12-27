@@ -75,6 +75,7 @@ conversely the resolvent set is open, and `P_A` vanishes on resolvent points. So
 
 * `LinearPMap.spectralPVM A hA`: the spectral measure of a self-adjoint partial linear map, a
   projection-valued measure on `ℝ`.
+* `LinearPMap.spectralPVM_congr`: equal operators have equal spectral measures.
 * `LinearPMap.cayley_spectralPVM_proj_singleton_one`,
   `LinearPMap.cayley_diagMeasure_singleton_one`: the spectral measure of the Cayley transform
   does not charge the point `1`.
@@ -144,6 +145,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- **The Cayley singular point carries no spectral mass.** If `-i` is a resolvent point of `A`
 and its Cayley transform is normal, the spectral projection of `{1}` vanishes, since `1` is not
 an eigenvalue of the Cayley transform. -/
+@[simp]
 theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley]
     (h : -I ∈ A.continuousResolventSet) :
     A.cayley.spectralPVM.proj (Subtype.val ⁻¹' {1}) (measurableSet_preimage_val_singleton 1) =
@@ -153,6 +155,7 @@ theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley]
 
 /-- Every diagonal measure of the spectral measure of the Cayley transform assigns mass zero to
 the singular point `1`. -/
+@[simp]
 theorem cayley_diagMeasure_singleton_one [IsStarNormal A.cayley] (h : -I ∈ A.continuousResolventSet)
     (ξ : H) : A.cayley.diagMeasure ξ (Subtype.val ⁻¹' {1}) = 0 := by
   rw [← ContinuousLinearMap.spectralPVM_diag]
@@ -166,6 +169,13 @@ mass of `U` (`LinearPMap.cayley_spectralPVM_proj_singleton_one`). -/
 def spectralPVM (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : TauCeti.ProjValMeasure ℝ H :=
   haveI := hA.isStarNormal_cayley
   A.cayley.spectralPVM.map (fun w => inverseCayleyCoord w) (by fun_prop)
+
+/-- Equal self-adjoint partial linear maps have equal spectral measures. Use this to replace an
+operator by an equal one, since the proof of self-adjointness depends on the operator. -/
+theorem spectralPVM_congr {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
+    (h : A = B) : A.spectralPVM hA = B.spectralPVM hB := by
+  subst h
+  rfl
 
 /-- The spectral measure of `A` is the pushforward of the spectral measure of its Cayley transform
 along the real inverse Cayley coordinate. -/

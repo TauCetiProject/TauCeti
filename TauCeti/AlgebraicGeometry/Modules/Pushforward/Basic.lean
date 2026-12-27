@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 
 /-!
 # Pushforward and restriction of modules on schemes
@@ -17,6 +18,12 @@ to its preimage. Both comparisons have formulas on sections.
 
 A module pushed forward from an open subscheme has only the zero section over any disjoint
 open. This supplies the vanishing factors for products supported on disjoint open sets.
+
+For an isomorphism `c : P' ≅ P` of schemes whose inverse factors as `v ≫ m`, an isomorphism
+`c_* N' ≅ N` assembled from isomorphisms `N' ⟶ m_* K` and `K ⟶ v_* N` has a formula on sections.
+
+Pushforward along a morphism which is topologically inducing, for instance a preimmersion, is
+faithful, because the open subsets of the source are the preimages of open subsets of the target.
 
 These comparisons use Mathlib's module pushforward and restriction API.
 -/
@@ -43,6 +50,25 @@ theorem subsingleton_sections_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.
 
 end AlgebraicGeometry.Scheme.Modules
 
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Pushforward of module sheaves along a morphism which is inducing on the underlying topological
+spaces is faithful. -/
+theorem faithful_pushforward_of_isInducing {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (hf : Topology.IsInducing f) : (Scheme.Modules.pushforward f).Faithful where
+  map_injective {M N φ ψ} h := by
+    ext U : 1
+    obtain ⟨V, hV, hVU⟩ := hf.isOpen_iff.mp U.isOpen
+    obtain rfl : f ⁻¹ᵁ ⟨V, hV⟩ = U := TopologicalSpace.Opens.ext hVU
+    rw [← Scheme.Modules.pushforward_map_app, h, Scheme.Modules.pushforward_map_app]
+
+/-- Pushforward of module sheaves along a preimmersion is faithful. -/
+instance faithful_pushforward_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsPreimmersion f] : (Scheme.Modules.pushforward f).Faithful :=
+  f.faithful_pushforward_of_isInducing f.isEmbedding.isInducing
+
+end AlgebraicGeometry.Scheme.Hom
+
 namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
@@ -50,6 +76,34 @@ noncomputable section
 open _root_.AlgebraicGeometry.Scheme.Modules
 
 variable {X Y : Scheme.{u}}
+
+/-- Let `c : P' ≅ P` be an isomorphism of schemes with `c⁻¹ = v ≫ m`, and `E : c_* N' ≅ N` the
+isomorphism given by isomorphisms `α : N' ⟶ m_* K` and `β : K ⟶ v_* N`. On sections over `W`, `E`
+applies `α`, then `β`, then restricts to `W`. -/
+theorem pushforward_mapIso_trans_hom_app_apply {P P' V : Scheme.{u}} {c : P' ≅ P} {v : P ⟶ V}
+    {m : V ⟶ P'} {hc : v ≫ m = c.inv} {N' : P'.Modules} {K : V.Modules} {N : P.Modules}
+    {α : N' ⟶ (pushforward m).obj K} {_ : IsIso α}
+    {β : K ⟶ (pushforward v).obj N} {_ : IsIso β}
+    {E : (pushforward c.hom).obj N' ≅ N}
+    (hE : E = (pushforward c.hom).mapIso
+        (asIso α ≪≫ (pushforward m).mapIso (asIso β) ≪≫
+          (pushforwardComp v m).app N ≪≫ (pushforwardCongr hc).app N) ≪≫
+      (pushforwardComp c.inv c.hom).app _ ≪≫ (pushforwardCongr c.inv_hom_id).app _ ≪≫
+        (pushforwardId _).app _)
+    {W : P.Opens} (i : W ⟶ v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W) {s : Γ(N', c.hom ⁻¹ᵁ W)}
+    {z : Γ(K, m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hz : α.app (c.hom ⁻¹ᵁ W) s = z)
+    {y : Γ(N, v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hy : β.app (m ⁻¹ᵁ c.hom ⁻¹ᵁ W) z = y)
+    {x : Γ(N, W)} (hx : N.presheaf.map i.op y = x) : E.hom.app W s = x := by
+  subst hE hz hy hx
+  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, asIso_hom,
+    Hom.comp_app, pushforward_map_app, pushforwardComp_hom_app_app, pushforwardCongr_hom_app_app,
+    pushforwardId_hom_app_app]
+  -- The remaining `𝟙 _` factors and the composites applied to `s` are removed by definitional
+  -- unfolding: `Category.id_comp` and `ConcreteCategory.comp_apply` do not rewrite here, as the
+  -- composites are typed through the pushforward functors. What is left is that the restrictions
+  -- along the equalities of opens `v ≫ m = c⁻¹` and `c⁻¹ ≫ c = 𝟙` compose to the restriction
+  -- along `i`.
+  exact (N.presheaf.map_comp_apply _ _ _).symm
 
 /-- Forgetting the module structure commutes with direct image. -/
 lemma pushforward_comp_toSheaf (f : X ⟶ Y) :

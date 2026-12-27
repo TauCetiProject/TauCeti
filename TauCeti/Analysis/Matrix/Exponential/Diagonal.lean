@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
-# Real diagonal matrices in the image of the exponential
+# The exponential and real diagonal matrices
+
+The exponential of a real diagonal matrix is the diagonal matrix of the exponentials of its entries.
 
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
@@ -18,6 +20,7 @@ The distinctness assumption matters: repeated negative entries can have real mat
 
 ## Main results
 
+* `Matrix.IsDiag.exp_eq_diagonal`: the exponential of a real diagonal matrix, entrywise.
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
 
 ## References
@@ -33,19 +36,22 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- The exponential of a real diagonal matrix is the diagonal matrix of the exponentials of its
+entries. -/
+theorem IsDiag.exp_eq_diagonal {A : Matrix n n ℝ} (hA : A.IsDiag) :
+    NormedSpace.exp A = diagonal fun i ↦ Real.exp (A i i) := by
+  conv_lhs => rw [← hA.diagonal_diag, exp_diagonal]
+  congr 1
+  ext i
+  simp [Real.exp_eq_exp_ℝ]
+
 /-- A real diagonal exponential with pairwise distinct entries has strictly positive entries. -/
 theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
     (hd : Function.Injective d) (hA : NormedSpace.exp A = diagonal d) (i : n) : 0 < d i := by
   have hc : Commute (NormedSpace.exp A) A := (Commute.refl A).exp_left
   rw [hA] at hc
-  have hdiag := TauCeti.isDiag_of_commute_diagonal hd hc
-  have he : NormedSpace.exp (diagonal (diag A)) = diagonal d := by
-    rw [hdiag.diagonal_diag]
-    exact hA
-  rw [exp_diagonal] at he
-  have hi := congrArg (fun M : Matrix n n ℝ => M i i) he
-  simp only [diagonal_apply_eq, Pi.coe_exp, diag_apply] at hi
-  rw [← hi, ← Real.exp_eq_exp_ℝ]
+  rw [(TauCeti.isDiag_of_commute_diagonal hd hc).exp_eq_diagonal] at hA
+  rw [← congrFun (diagonal_injective hA) i]
   exact Real.exp_pos (A i i)
 
 end Matrix

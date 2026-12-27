@@ -129,6 +129,12 @@ noncomputable def frontSpacing (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : 
 theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : frontSpacing W u p =
     ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
 
+/-- The spacing is positive wherever the spatial differential is nonzero. -/
+theorem frontSpacing_pos {p : ℝ × E}
+    (hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : 0 < frontSpacing W u p := by
+  rw [frontSpacing_def]
+  exact inv_pos.mpr (norm_pos_iff.mpr hd)
+
 /-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
 theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
     (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
@@ -206,7 +212,7 @@ end Fronts
 `L u = 0`. At an interior point where `u` is differentiable, `fderivWithin_of_mem_nhds` and
 `TauCeti.gradient_slice_right` identify the gradient in `nullGenerator_def` with the gradient of
 `x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
-theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero [CompleteSpace E]
+@[simp] theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
     fderivWithin ℝ u W p (nullGenerator κ W u p) = 0 := by
   obtain ⟨g, hg⟩ : ∃ g : E, ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫ :=
@@ -567,5 +573,28 @@ theorem EquationOfState.acousticalCone_comp (e : EquationOfState) {n : ℕ}
     (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :
     e.acousticalCone (fun q ↦ U (f q)) = fun q ↦ e.acousticalCone U (f q) := (rfl)
+
+/-- The acoustical cone field of a constant state is constant. -/
+theorem EquationOfState.acousticalCone_const (e : EquationOfState) {n : ℕ}
+    (U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.acousticalCone (fun _ ↦ U₀) = fun _ ↦ (e.soundSpeed (U₀.1, U₀.2.2), U₀.2.1) := (rfl)
+
+/-- The acoustical cone field of a classical solution is continuous. -/
+theorem EquationOfState.IsSolution.continuousOn_acousticalCone {e : EquationOfState} {n : ℕ}
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsSolution D U) : ContinuousOn (e.acousticalCone U) D := by
+  have hU := h.contDiffOn.continuousOn
+  have hs : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hU.fst.prodMk hU.snd.snd
+  exact ((e.contDiffOn_soundSpeed.continuousOn.comp hs h.mem_domain).prodMk hU.snd.fst).congr
+    fun q _ ↦ e.acousticalCone_apply U q
+
+/-- The sound speed of a classical solution is positive. -/
+theorem EquationOfState.IsSolution.acousticalCone_fst_pos {e : EquationOfState} {n : ℕ}
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsSolution D U) {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ D) :
+    0 < (e.acousticalCone U q).1 := by
+  simpa using e.soundSpeed_pos (h.mem_domain q hq)
 
 end TauCeti.CompressibleEuler

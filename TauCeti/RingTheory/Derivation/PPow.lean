@@ -95,9 +95,6 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
   commutative rings `R` and `A`).
-* `Derivation.ad_pow_apply_smul_one_of_leibniz`: if an operator `X` on an `A`-module satisfies the
-  Leibniz rule along `D`, then `(ad X) ^ n` sends multiplication by `c` to multiplication by
-  `D^[n] c` (for a commutative ring `R`, in any characteristic).
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
   and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
@@ -115,15 +112,17 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
   `KaehlerDifferential.D R A (s i) = b i` vanish.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
+* `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
 
 ## Implementation notes
 
 Expanding `(a • D)^[p] = ∑ k ≤ p, smulIterCoeff D a p k • D^[k]`, Hochschild's formula says that
 the coefficients for `2 ≤ k < p` vanish. These coefficients are natural along ring homomorphisms
 intertwining the derivations (`map_smulIterCoeff`), so it suffices to prove their vanishing after
-lifting `D` to `D.mapCoeffsToPolynomial + d/dX` on `A[X]`. There `(C a • D')^[p]` is a derivation,
-so its constant term at `X ^ k` (`2 ≤ k < p`) vanishes by the Leibniz rule, while the expansion
-gives `smulIterCoeff D a p k * k !`, and `k !` is a unit in `A` for `k < p`.
+lifting `D` to `D' = D.implicitDeriv 1 = D.mapCoeffsToPolynomial + d/dX` on `A[X]`. There
+`(C a • D')^[p]` is a derivation, so its constant term at `X ^ k` (`2 ≤ k < p`) vanishes by the
+Leibniz rule, while the expansion gives `smulIterCoeff D a p k * k !`, and `k !` is a unit in `A`
+for `k < p`.
 
 ## References
 
@@ -239,12 +238,11 @@ commutative semiring `A`. -/
 theorem smulIterCoeff_eq_zero_of_mem_Ico (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (b : A) {k : ℕ} (hk : k ∈ Finset.Ico 2 p) :
     smulIterCoeff D b p k = 0 := by
-  -- Lift `D` to `D' = D.mapCoeffsToPolynomial + d/dX` on `A[X]`, and compute the constant
+  -- Lift `D` to `D' = D.implicitDeriv 1`, sending `X` to `1`, on `A[X]`, and compute the constant
   -- coefficient of `((C b • D').pPow p) (X ^ k)` in two ways: by the Leibniz rule it vanishes
   -- (since `2 ≤ k`), while `iterate_smul_apply_eq_sum` and `map_smulIterCoeff` isolate
   -- `smulIterCoeff D b p k * k!`; finally cancel the unit `k!`.
-  let D' : Derivation R A[X] A[X] :=
-    D.mapCoeffsToPolynomial + (Polynomial.derivative' (R := A)).restrictScalars R
+  let D' : Derivation R A[X] A[X] := D.implicitDeriv 1
   have hD'C (x : A) : D' (Polynomial.C x) = Polynomial.C (D x) := by
     simp [D']
   have hD'X_eval : D' (Polynomial.X : A[X]) = 1 := by
@@ -330,24 +328,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R A M : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [AddCommGroup M] [Module A M]
   [Module R M]
-
-/-- **Iterated commutators with a Leibniz operator.** If an operator `X` on an `A`-module
-satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a derivation `D`, then the
-commutator of `X` with multiplication by `c` is multiplication by `D c`, so the `n`-fold iterated
-commutator is multiplication by `D^[n] c`. Examples of `X` are covariant derivatives of a
-connection and Lie derivatives on Kähler differentials. -/
-theorem ad_pow_apply_smul_one_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
-    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (n : ℕ) (c : A) :
-    (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) = D^[n] c • (1 : Module.End R M) := by
-  induction n generalizing c with
-  | zero => simp
-  | succ n ih =>
-    have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) = D c • (1 : Module.End R M) := by
-      rw [LieAlgebra.ad_apply, Ring.lie_def]
-      refine LinearMap.ext fun m ↦ ?_
-      simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
-        one_apply_eq_self, hX, add_sub_cancel_left]
-    rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
 
 /-- **The Leibniz rule for the `p`-th power of an operator.** In exponential characteristic `p`,
 if an operator `X` on an `A`-module satisfies the Leibniz rule `X (c • m) = c • X m + D c • m`
@@ -519,6 +499,32 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
   rw [pPow_apply, Function.iterate_fixed hX, hX]
 
 end Polynomial
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- The `p`-th power of a compatible derivation pair `P : Derivation.couple k R S` in exponential
+characteristic `p`. -/
+def Compatible.pPow (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (P.val.1.pPow p) (P.val.2.pPow p) <| funext fun r ↦ by
+    simpa [Derivation.pPow_apply] using Compatible.iterate_apply P p r
+
+/-- The upper derivation of `Compatible.pPow p P` is `P.val.1.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_left (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.1 = P.val.1.pPow p :=
+  Compatible.mk_left _ _ _
+
+/-- The base derivation of `Compatible.pPow p P` is `P.val.2.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_right (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.2 = P.val.2.pPow p :=
+  Compatible.mk_right _ _ _
+
+end Compatible
 
 end Derivation
 

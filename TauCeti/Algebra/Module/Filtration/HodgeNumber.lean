@@ -22,6 +22,8 @@ import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.Order.Monotone.FiberCard
 
 /-!
@@ -47,6 +49,7 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 
 * `TauCeti.hodgeNumber_eq_mul_finrank_add_sum`: if `Filᵃ = V` and `Filᵇ = 0`, then
   `t_H(V) = a dim V + ∑_{a < i ≤ b} dim Filⁱ`.
+* `TauCeti.hodgeNumber_mono`: the Hodge number is monotone in the filtration.
 * `TauCeti.exists_antitone_hasFiltrationType_iff`: a filtration has a type exactly when it is
   decreasing, exhaustive and separated.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
@@ -56,6 +59,10 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 * `TauCeti.HasFiltrationType.eq_of_antitone`: the type listed in decreasing order is unique.
 * `Module.Basis.hasFiltrationType_flag`: the members of the flag of a basis can be indexed so as to
   form a filtration of any given type.
+* `Module.Basis.hasFiltrationType_span`: the basis vectors of weight at least `i`, for given
+  integral weights `w`, span the members of a filtration of type `w`.
+* `Module.Basis.hodgeNumber_comap_span_le`: an upper bound for the Hodge number of the filtration
+  induced on a subspace by the weights of a basis.
 * `TauCeti.hodgeNumber_comap_linearEquiv`, `TauCeti.HasFiltrationType.comap_linearEquiv`: the
   Hodge number and the type are invariant under linear equivalences.
 * `TauCeti.HasFiltrationType.sum_sub_prefixSum_le_hodgeNumber_comap`,
@@ -93,11 +100,9 @@ theorem hodgeNumber_comap_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V
     hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil := by
   rw [hodgeNumber_def, hodgeNumber_def]
   refine finsum_congr fun i ↦ ?_
-  rw [(Submodule.Quotient.equiv _ ((Fil (i + 1)).comap (Fil i).subtype) (g.ofSubmodule' (Fil i))
-    ?_).finrank_eq]
-  ext x
-  rw [Submodule.mem_map_equiv]
-  simp
+  rw [(Submodule.Subquotient.congr g
+    (Submodule.map_comap_eq_of_surjective g.surjective (Fil i))
+    (Submodule.map_comap_eq_of_surjective g.surjective (Fil (i + 1)))).finrank_eq]
 
 section
 
@@ -133,6 +138,19 @@ theorem hodgeNumber_eq_mul_finrank_add_sum (hFil : Antitone Fil) {a b : ℤ} (ha
     · rw [le_bot_iff.1 ((hFil h).trans hb.le),
         le_bot_iff.1 ((hFil (h.trans (Int.le_add_one le_rfl))).trans hb.le), sub_self, mul_zero]
 
+/-- **The Hodge number is monotone.** Let `Fil` and `Fil'` be decreasing filtrations such that some
+member of `Fil` is `V` and some member of `Fil'` is `0`. If every member of `Fil` lies in the
+corresponding member of `Fil'`, then the Hodge number of `Fil` is at most that of `Fil'`. -/
+theorem hodgeNumber_mono {Fil' : ℤ → Submodule K V} (hFil : Antitone Fil) (hFil' : Antitone Fil')
+    (h : ∀ i, Fil i ≤ Fil' i) (ha : ∃ a, Fil a = ⊤) (hb : ∃ b, Fil' b = ⊥) :
+    hodgeNumber Fil ≤ hodgeNumber Fil' := by
+  obtain ⟨a, ha⟩ := ha
+  obtain ⟨b, hb⟩ := hb
+  rw [hodgeNumber_eq_mul_finrank_add_sum hFil ha (le_bot_iff.1 ((h b).trans hb.le)),
+    hodgeNumber_eq_mul_finrank_add_sum hFil' (top_le_iff.1 (ha.ge.trans (h a))) hb]
+  gcongr with i
+  exact Submodule.finrank_mono (h i)
+
 end
 
 /-- The decreasing filtration `Fil` is of **type** `w`, for a family `w` of integers indexed by a
@@ -156,6 +174,15 @@ theorem _root_.Module.Basis.hasFiltrationType_flag {n : ℕ} (b : Basis (Fin n) 
     card_le_card fun j ↦ by simpa using h.trans
   finrank_eq_card := finrank_eq_card_basis b
   finrank_eq i := by simp [b.finrank_flag]
+
+/-- **The filtration by the weights of a basis.** If the vectors of a basis are given integral
+weights `w`, the spans of the basis vectors of weight at least `i` form a filtration of type `w`. -/
+theorem _root_.Module.Basis.hasFiltrationType_span {ι : Type*} [Fintype ι] (b : Basis ι K V)
+    (w : ι → ℤ) : HasFiltrationType (fun i ↦ Submodule.span K (b '' {j | i ≤ w j})) w where
+  antitone _ _ h := Submodule.span_mono (Set.image_mono fun _ ↦ h.trans)
+  finrank_eq_card := finrank_eq_card_basis b
+  finrank_eq i := by
+    rw [b.linearIndependent.finrank_span_image, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 namespace HasFiltrationType
 
@@ -237,6 +264,33 @@ theorem hodgeNumber_eq (h : HasFiltrationType Fil w) : hodgeNumber Fil = ∑ j, 
   simp [mul_comm]
 
 end
+
+omit [FiniteDimensional K V] in
+/-- **Upper bound for the Hodge number of an induced filtration.** Let `V` be filtered by the
+weights `w` of a basis `e`, let `U` be finite-dimensional and let `f : U → V` be linear. If the
+coordinates of `x` in some basis of `U` are the `e`-coordinates of `f x` at the indices `g j`, then
+the Hodge number of the filtration induced on `U` is at most the sum of the weights `w (g j)`. -/
+theorem _root_.Module.Basis.hodgeNumber_comap_span_le {ι κ U : Type*} [Fintype κ]
+    [AddCommGroup U] [Module K U] {f : U →ₗ[K] V} {g : κ → ι} (e : Basis ι K V) (b : Basis κ K U)
+    (hb : ∀ x j, b.repr x j = e.repr (f x) (g j)) (w : ι → ℤ) :
+    hodgeNumber (fun i ↦ (Submodule.span K (e '' {j | i ≤ w j})).comap f) ≤ ∑ j, w (g j) := by
+  have := Module.Finite.of_basis b
+  have hT := b.hasFiltrationType_span fun j ↦ w (g j)
+  rw [← hT.hodgeNumber_eq]
+  refine hodgeNumber_mono (fun i i' h ↦ Submodule.comap_mono <| Submodule.span_mono <|
+    Set.image_mono fun _ ↦ h.trans) hT.antitone (fun i x hx ↦ ?_) ?_ ?_
+  · rw [Submodule.mem_comap, Basis.mem_span_image] at hx
+    refine (Basis.mem_span_image _).2 fun j hj ↦ hx ?_
+    rwa [SetLike.mem_coe, Finsupp.mem_support_iff, ← hb, ← Finsupp.mem_support_iff]
+  · -- The images of the basis vectors of `U` involve only finitely many members of `e`.
+    obtain ⟨a, ha⟩ := ((Set.finite_iUnion fun j ↦
+      (e.repr (f (b j))).support.finite_toSet).image w).bddBelow
+    refine ⟨a, top_le_iff.1 ?_⟩
+    rw [← b.span_eq, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact e.mem_span_image.2 fun i hi ↦ ha ⟨i, Set.mem_iUnion.2 ⟨j, hi⟩, rfl⟩
+  · obtain ⟨c, hc⟩ := (Set.finite_range fun j ↦ w (g j)).bddAbove
+    exact ⟨c + 1, hT.eq_bot fun j ↦ Int.lt_add_one_of_le (hc ⟨j, rfl⟩)⟩
 
 section Comap
 

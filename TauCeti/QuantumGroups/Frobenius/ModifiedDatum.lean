@@ -52,8 +52,8 @@ unchanged (`TauCeti.CartanDatum.frobeniusOrder_normalizeSymmetrizer`,
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §2.2.4, §35.1.
-* K. McGerty, *Generalized `q`-Schur algebras and quantum Frobenius*, Adv. Math. 214 (2007),
-  116–131 (arXiv:math/0601511), §4.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010),
+  181–206 (arXiv:math/0601150), §2.
 -/
 
 public section
@@ -217,6 +217,19 @@ theorem Nondivisible.mem_modifiedWeightLattice_iff {D : CartanDatum ι X Y} {L :
   rw [CartanDatum.mem_modifiedWeightLattice_iff]
   exact forall_congr' fun i ↦ by rw [h.frobeniusOrder_eq i]
 
+/-- If `L` is coprime to the symmetrizers and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly
+one weight `λ`, as for a simply connected semisimple root datum, then `X* = L X`. -/
+theorem Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul {D : CartanDatum ι X Y} {L : ℕ}
+    (h : D.Nondivisible L) (hD : Function.Bijective D.coweight) {x : X} :
+    x ∈ D.modifiedWeightLattice L ↔ ∃ y, L • y = x := by
+  refine ⟨fun hx => ?_, ?_⟩
+  · choose c hc using (h.mem_modifiedWeightLattice_iff x).1 hx
+    obtain ⟨y, hy⟩ := hD.2 c
+    refine ⟨y, hD.1 (funext fun i => ?_)⟩
+    rw [coweight_nsmul, hy, coweight_def, hc, nsmul_eq_mul]
+  · rintro ⟨y, rfl⟩
+    exact D.nsmul_mem_modifiedWeightLattice L y
+
 /-- On a finite index type and for `L > 0`, the modified weight lattice `X*` has finite index in
 `X`. -/
 theorem finiteIndex_modifiedWeightLattice [Finite ι] {L : ℕ} (hL : 0 < L) :
@@ -359,8 +372,7 @@ datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the m
 lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
-  have : IsTorsionFree ℤ X :=
-    D.pairing.toPerfPair.injective.moduleIsTorsionFree _ D.pairing.toPerfPair.map_smul
+  have : IsReflexive ℤ X := .of_isPerfPair D.pairing
   infer_instance
 
 /-- For `L ≠ 0`, the modified weight lattice `X*` is reflexive over `ℤ` with no finiteness
@@ -445,6 +457,21 @@ theorem cartan_modifiedDatum (L : ℕ) (hL : 0 < L) :
 theorem toSymmetrizableDatum_modifiedDatum (L : ℕ) (hL : 0 < L) :
     (D.modifiedDatum L hL).toSymmetrizableDatum = D.toSymmetrizableDatum.modifiedDatum L hL := by
   ext <;> simp
+
+/-- If `ζ^(2 L) = 1` in a ring without zero divisors, `L ≥ 1`, then every `ζᵢ* = ζ^(dᵢ ℓᵢ²)` is a
+sign `σᵢ`. -/
+theorem exists_pow_modifiedDatum_symmetrizer_eq {R : Type*} [Ring R] [NoZeroDivisors R] {ζ : R}
+    {L : ℕ} (hL : 0 < L) (hζ : ζ ^ (2 * L) = 1) :
+    ∃ σ : ι → ℤˣ, ∀ i, ζ ^ (D.modifiedDatum L hL).symmetrizer i = ((σ i : ℤ) : R) := by
+  have h (i : ι) : ∃ σ : ℤˣ, ζ ^ (D.modifiedDatum L hL).symmetrizer i = ((σ : ℤ) : R) := by
+    have h := D.toSymmetrizableDatum.frobeniusTarget_eq_one_or_neg_one hζ i
+    rw [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer ζ L hL,
+      ← D.toSymmetrizableDatum_modifiedDatum L hL, toSymmetrizableDatum_symmetrizer] at h
+    obtain h | h := h
+    · exact ⟨1, by rw [h, Units.val_one, Int.cast_one]⟩
+    · exact ⟨-1, by rw [h, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]⟩
+  choose σ hσ using h
+  exact ⟨σ, hσ⟩
 
 /-- Every simple reflection of the modified datum `D*` agrees with the restriction of the
 corresponding simple reflection of `D` to `X*`. -/

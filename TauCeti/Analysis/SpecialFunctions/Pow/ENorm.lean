@@ -14,9 +14,17 @@ A weighted geometric-mean bound `‖x‖ ≤ c ‖x₀‖ ^ (1 - θ) ‖x₁‖ 
 holds for the norms exactly when it holds for the extended norms
 (`TauCeti.enorm_le_ofReal_mul_rpow_mul_rpow_iff`). Interpolation inequalities on the intersection
 of a compatible couple have this form, and Hölder's inequality takes them for extended norms.
+Likewise a linear bound `‖a‖ ≤ M ‖b‖` with `M : ℝ≥0` holds for the norms exactly when it holds
+for the extended norms (`TauCeti.enorm_le_coe_mul_enorm_iff`).
+
+A bound `‖u‖ ≤ A dist(x, x') ^ β (a + b)` on an increment, such as that of a singular kernel between
+two poles `x` and `x'`, gives the same bound for the extended norm and the extended distance
+(`TauCeti.eNorm_le_mul_edist_rpow_mul_add`). Hölder conditions are stated in extended distances.
 -/
 
 public section
+
+open scoped NNReal
 
 namespace TauCeti
 
@@ -31,5 +39,32 @@ theorem enorm_le_ofReal_mul_rpow_mul_rpow_iff {E E₀ E₁ : Type*} [SeminormedA
     ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (sub_nonneg.2 hθ.2),
     ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.1, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul hc, ENNReal.ofReal_le_ofReal_iff (by positivity)]
+
+/-- A linear bound `‖a‖ ≤ M ‖b‖`, for `M : ℝ≥0`, holds for the extended norms exactly when it
+holds for the norms. -/
+theorem enorm_le_coe_mul_enorm_iff {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
+    (a : E) (b : F) (M : ℝ≥0) : ‖a‖ₑ ≤ M * ‖b‖ₑ ↔ ‖a‖ ≤ M * ‖b‖ := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul M.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (by positivity)]
+
+/-- A bound `‖u‖ ≤ A dist(x, x') ^ β (a + b)` on a norm passes to the extended norm and the extended
+distance. The exponent `β` and the numbers `a` and `b` can have any sign. -/
+theorem eNorm_le_mul_edist_rpow_mul_add {X E : Type*} [PseudoMetricSpace X] [SeminormedAddGroup E]
+    {x x' : X} {u : E} {A : ℝ≥0} {a b β : ℝ} (h : ‖u‖ ≤ A * dist x x' ^ β * (a + b)) :
+    ‖u‖ₑ ≤ A * edist x x' ^ β * (ENNReal.ofReal a + ENNReal.ofReal b) := by
+  have hd : ENNReal.ofReal (dist x x' ^ β) ≤ edist x x' ^ β := by
+    rw [edist_dist]
+    rcases (dist_nonneg (x := x) (y := x')).eq_or_lt with h0 | h0
+    · rcases le_or_gt 0 β with hβ | hβ
+      · exact (ENNReal.ofReal_rpow_of_nonneg dist_nonneg hβ).ge
+      · simp [← h0, ENNReal.zero_rpow_of_neg hβ]
+    · exact (ENNReal.ofReal_rpow_of_pos h0).ge
+  calc ‖u‖ₑ ≤ ENNReal.ofReal (A * dist x x' ^ β * (a + b)) := by
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal h
+    _ = A * ENNReal.ofReal (dist x x' ^ β) * ENNReal.ofReal (a + b) := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul A.coe_nonneg,
+          ENNReal.ofReal_coe_nnreal]
+    _ ≤ _ := by gcongr; exact ENNReal.ofReal_add_le
 
 end TauCeti

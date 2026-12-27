@@ -40,8 +40,8 @@ individual lifts.
 
 ## Main results
 
-* `AdmissibleData.isRamified_of_hasWeightTamePart_pow`: a critical pair with tame part `ω ^ n`,
-  `q₂ ∤ n`, is ramified.
+* `AdmissibleData.isRamified_of_hasWeightTamePart_zpow`: a critical pair with tame part `ω ^ n`,
+  `n ∈ ℤ`, `q₂ ∤ |n|`, is ramified; `isRamified_of_hasWeightTamePart_pow` is the case `n ∈ ℕ`.
 * `AdmissibleData.IsMainPair.isRamified`: a main pair is ramified.
 * `AdmissibleData.IsMainPair.ten_le_point`, `AdmissibleData.IsMainPair.lowerPoint`: the point
   bound, and lowering the point.
@@ -122,17 +122,30 @@ theorem IsMainPair.lowerPoint {p : CriticalPair (P.hostCMType s) D.auxiliaryPrim
   le_negWeight w := by simpa using hp.le_negWeight w
 
 variable {D} in
-/-- A critical pair whose character has tame part `ω ^ n` with `q₂ ∤ n` is ramified: no chosen place
-is conjugate to a chosen place, and `ω` has order `q₂` at every chosen place. -/
+/-- A critical pair whose character has tame part `ω ^ n` for an integer `n` with `q₂ ∤ |n|` is
+ramified: no chosen place is conjugate to a chosen place, and `ω` has order `q₂` at every chosen
+place. -/
+theorem isRamified_of_hasWeightTamePart_zpow
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {c : InfinitePlace E → ℕ} {n : ℤ}
+    (hn : ¬ P.q₂ s ∣ n.natAbs)
+    (h : (P.hostCMType s).HasWeightTamePart (fun w ↦ -(c w : ℤ))
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) p.character) :
+    p.IsRamified := by
+  obtain rfl := p.negWeight_eq_of_hasWeightTamePart h
+  refine p.isRamified_iff.2
+    ⟨fun w hw ↦ D.conjPlace_notMem_auxiliaryPrimePlaces hw, _, h, fun w ↦ ?_⟩
+  have h_ne := (D.completedAuxiliaryResidueChar_pow_ne_one_iff w n.natAbs).2 ⟨w.property, hn⟩
+  rcases Int.natAbs_eq n with h_eq | h_eq <;> rw [h_eq] <;> simpa using h_ne
+
+variable {D} in
+/-- A critical pair whose character has tame part `ω ^ n` with `q₂ ∤ n` is ramified. -/
 theorem isRamified_of_hasWeightTamePart_pow
     {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {c : InfinitePlace E → ℕ} {n : ℕ}
     (hn : ¬ P.q₂ s ∣ n)
     (h : (P.hostCMType s).HasWeightTamePart (fun w ↦ -(c w : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) p.character) :
-    p.IsRamified := by
-  obtain rfl := p.negWeight_eq_of_hasWeightTamePart h
-  exact p.isRamified_iff.2 ⟨fun w hw ↦ D.conjPlace_notMem_auxiliaryPrimePlaces hw, _, h,
-    fun w ↦ (D.completedAuxiliaryResidueChar_pow_ne_one_iff w n).2 ⟨w.property, hn⟩⟩
+    p.IsRamified :=
+  isRamified_of_hasWeightTamePart_zpow (n := n) (by simpa using hn) (by simpa using h)
 
 variable {D} in
 /-- **A main pair is ramified.** Its tame part is `ω ^ j`, and `1 ≤ j ≤ m < q₂`. -/
