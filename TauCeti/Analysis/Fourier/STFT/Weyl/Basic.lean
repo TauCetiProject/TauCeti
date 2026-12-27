@@ -116,13 +116,6 @@ def weylUnitary : K ≃ₗᵢ[ℂ] SchattenClass ℂ 2 H H :=
   rw [weylUnitary, LinearIsometryEquiv.trans_apply, kernelUnitary_apply,
     toContinuousLinearMap_integralOperatorL2S2, weyl_apply]
 
-/-- Weyl quantization is injective: a square-integrable symbol is determined by its operator. -/
-theorem weyl_injective : Function.Injective (weyl (E := E)) := fun a b hab ↦
-  weylUnitary.injective <| OperatorGauge.Carrier.toContinuousLinearMap_injective <| by
-    simpa only [toContinuousLinearMap_weylUnitary] using hab
-
-@[simp] theorem weyl_inj {a b : K} : weyl a = weyl b ↔ a = b := weyl_injective.eq_iff
-
 @[simp] theorem kernel_weylUnitary (a : K) : kernel (weylUnitary a) = weylKernel a := by
   rw [weylUnitary, LinearIsometryEquiv.trans_apply, kernelUnitary_apply,
     kernel_integralOperatorL2S2]

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Localization.Trace
 public import TauCeti.Analysis.Fourier.STFT.Weyl.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Convolution.Pairing
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.Analysis.Fourier.STFT.Weyl.Translation
 
 /-!
 # The Weyl symbol of a localization operator
@@ -59,21 +61,6 @@ local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 
 local notation "M" => Lp ℂ 1 (volume : Measure (E × E))
 
-/-- Pairing the cross-Wigner distribution `W(h, g)` translated by `w` with `W(f, k)` gives the
-product of the coefficients of `f` and `k` at `w`, with windows `g` and `h`. This is the weak
-form of the rank-one operator with output vector `π(w) h` and test vector `π(w) g`. -/
-theorem integral_wigner_sub_mul_wigner (g h f k : H) (w : E × E) :
-    ∫ z, wigner h g (z - w) * wigner f k z = stft g f w * conj (stft h k w) :=
-  calc ∫ z, wigner h g (z - w) * wigner f k z
-      = ∫ z, wignerL2 (shift w h) (shift w g) z * wigner f k z :=
-        integral_congr_ae ((coeFn_wignerL2 (shift w h) (shift w g)).mono fun z hz ↦ by
-          dsimp only
-          rw [hz, wigner_shift_shift])
-    _ = ⟪k, weyl (wignerL2 (shift w h) (shift w g)) f⟫_ℂ := (inner_weyl_eq_integral _ k f).symm
-    _ = stft g f w * conj (stft h k w) := by
-        rw [weyl_wignerL2, InnerProductSpace.rankOne_apply, inner_smul_right, stft_apply,
-          stft_apply, inner_conj_symm]
-
 /-- The Weyl operator of any `L²` representative of `m ⋆ W(h, g)` satisfies the weak
 localization formula with analysis window `g` and synthesis window `h`, for every integrable
 mask `m`. -/
@@ -105,69 +92,37 @@ theorem memLp_convolution_wigner (g h : H) {m : E × E → ℂ} (hm : Integrable
     MemLp (m ⋆[ContinuousLinearMap.mul ℂ ℂ] wigner h g) 2 :=
   hm.memLp_convolution _ (memLp_wigner h g) one_le_two
 
-/-- Young's inequality for the symbol: `‖m ⋆ W(h, g)‖₂ ≤ ‖m‖₁ ‖g‖₂ ‖h‖₂`. -/
-private theorem norm_toLp_convolution_wigner_le (g h : H) (m : M) :
-    ‖(memLp_convolution_wigner g h (L1.integrable_coeFn m)).toLp _‖ ≤ ‖g‖ * ‖h‖ * ‖m‖ := by
-  have hb : eLpNorm (wigner h g) 2 volume = ENNReal.ofReal (‖g‖ * ‖h‖) := by
-    rw [← eLpNorm_congr_ae (coeFn_wignerL2 h g), ← norm_wignerL2, Lp.norm_def,
-      ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-  have hY := eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ)
-    (Lp.aestronglyMeasurable m) (memLp_wigner h g).aestronglyMeasurable one_le_two
-  have hfin : ‖ContinuousLinearMap.mul ℂ ℂ‖ₑ * eLpNorm m 1 volume *
-      eLpNorm (wigner h g) 2 volume ≠ ∞ := by
-    rw [hb]
-    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top (Lp.eLpNorm_ne_top m))
-      ENNReal.ofReal_ne_top
-  rw [Lp.norm_toLp]
-  refine (ENNReal.toReal_mono hfin hY).trans ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, toReal_eNorm, hb,
-    ENNReal.toReal_ofReal (by positivity), ← Lp.norm_def]
-  calc ‖ContinuousLinearMap.mul ℂ ℂ‖ * ‖m‖ * (‖g‖ * ‖h‖) ≤ 1 * ‖m‖ * (‖g‖ * ‖h‖) := by
-        gcongr
-        exact ContinuousLinearMap.opNorm_mul_le ℂ ℂ
-    _ = ‖g‖ * ‖h‖ * ‖m‖ := by ring
-
-private theorem weyl_toLp_convolution_wigner (g h : H) (m : M) :
-    weyl ((memLp_convolution_wigner g h (L1.integrable_coeFn m)).toLp _) =
-      (localizationL1 g h m).toContinuousLinearMap :=
-  (isLocalization_weyl_of_ae_eq_convolution g h (L1.integrable_coeFn m)
-    (MemLp.coeFn_toLp _)).unique
-    (isLocalization_localizationL1 g h m)
-
 /-- The Weyl symbol `m ⋆ W(h, g)` of localization with analysis window `g`, synthesis window `h`
 and an integrable mask `m`, as a bounded linear map into `L²` of phase space. -/
 def localizationSymbol (g h : H) : M →L[ℂ] K :=
-  LinearMap.mkContinuous
-    { toFun m := (memLp_convolution_wigner g h (L1.integrable_coeFn m)).toLp _
-      map_add' m n := weyl_injective <| by
-        rw [map_add, weyl_toLp_convolution_wigner, weyl_toLp_convolution_wigner,
-          weyl_toLp_convolution_wigner, map_add, OperatorGauge.Carrier.toContinuousLinearMap_add]
-      map_smul' c m := weyl_injective <| by
-        rw [RingHom.id_apply, map_smul, weyl_toLp_convolution_wigner,
-          weyl_toLp_convolution_wigner, map_smul,
-          OperatorGauge.Carrier.toContinuousLinearMap_smul] }
-    (‖g‖ * ‖h‖) (norm_toLp_convolution_wigner_le g h)
+  (Lp.addConvolutionL volume 2).flip (wignerL2 h g)
 
 theorem localizationSymbol_apply (g h : H) (m : M) :
-    localizationSymbol g h m = (memLp_convolution_wigner g h (L1.integrable_coeFn m)).toLp _ :=
+    localizationSymbol g h m = Lp.addConvolutionL volume 2 m (wignerL2 h g) :=
   (rfl)
 
 /-- Almost everywhere the symbol is the convolution of the mask with `W(h, g)`. -/
 theorem coeFn_localizationSymbol (g h : H) (m : M) :
     ⇑(localizationSymbol g h m) =ᵐ[volume] ⇑m ⋆[ContinuousLinearMap.mul ℂ ℂ] wigner h g := by
-  rw [localizationSymbol_apply]
-  exact MemLp.coeFn_toLp _
+  have hL : ContinuousLinearMap.lsmul ℂ ℂ = ContinuousLinearMap.mul ℂ ℂ := by
+    ext
+    simp
+  rw [localizationSymbol_apply, ← hL, ← convolution_congr _ .rfl (coeFn_wignerL2 h g)]
+  exact Lp.coeFn_addConvolutionL _ _
 
 /-- Young's inequality bounds the symbol by both window norms. -/
 theorem norm_localizationSymbol_le (g h : H) : ‖localizationSymbol g h‖ ≤ ‖g‖ * ‖h‖ :=
-  LinearMap.mkContinuous_norm_le _ (by positivity) _
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun m ↦ by
+    simpa only [localizationSymbol_apply, norm_wignerL2, mul_comm ‖m‖] using
+      Lp.norm_addConvolutionL_apply_le m (wignerL2 h g)
 
 /-- **The Weyl symbol of localization.** The trace-class localization operator with analysis
 window `g`, synthesis window `h` and integrable mask `m` is the Weyl quantization of
 `m ⋆ W(h, g)`. -/
-theorem weyl_localizationSymbol (g h : H) (m : M) :
+@[simp] theorem weyl_localizationSymbol (g h : H) (m : M) :
     weyl (localizationSymbol g h m) = (localizationL1 g h m).toContinuousLinearMap :=
-  weyl_toLp_convolution_wigner g h m
+  (isLocalization_weyl_of_ae_eq_convolution g h (L1.integrable_coeFn m)
+    (coeFn_localizationSymbol g h m)).unique (isLocalization_localizationL1 g h m)
 
 /-- For a mask that is both integrable and essentially bounded, the compression of the
 multiplication operator by the analysis maps is the Weyl quantization of `m ⋆ W(h, g)`. -/

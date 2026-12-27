@@ -103,34 +103,18 @@ theorem integral_bilin_convolution_eq_integral_integral [NormedSpace ℝ F] [Nor
     hx.integrable_swap).symm
 
 /-- The integrand of the pairing with the kernel at the outer variable is integrable on the
-product. -/
+product: it is the integrand of `integrable_bilin_convolution_integrand` composed with the
+measure-preserving shear `(x, y) ↦ (x, x - y)`. -/
 private theorem integrable_bilin_convolution_integrand_comp_sub (hk : Integrable k μ)
     (hf : MemLp f p μ) (hψ : MemLp ψ q μ) (B : H →L[𝕜] F →L[𝕜] K) (L : E →L[𝕜] E' →L[𝕜] F) :
     Integrable (fun z : G × G ↦ B (ψ z.1) (L (k z.2) (f (z.1 - z.2)))) (μ.prod μ) := by
-  have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
-  have hm : AEStronglyMeasurable (fun z : G × G ↦ B (ψ z.1) (L (k z.2) (f (z.1 - z.2))))
-      (μ.prod μ) :=
-    B.aestronglyMeasurable_comp₂ hψ.aestronglyMeasurable.comp_fst
-      (hk.aestronglyMeasurable.convolution_integrand L hf.aestronglyMeasurable)
-  have hbound (x y : G) : ‖B (ψ x) (L (k y) (f (x - y)))‖ ≤
-      ‖B‖ * ‖L‖ * ‖ψ x‖ * (‖k y‖ * ‖f (x - y)‖) :=
-    calc ‖B (ψ x) (L (k y) (f (x - y)))‖
-        ≤ ‖B‖ * ‖ψ x‖ * (‖L‖ * ‖k y‖ * ‖f (x - y)‖) :=
-          B.le_of_opNorm₂_le_of_le le_rfl le_rfl (L.le_opNorm₂ _ _)
-      _ = _ := by ring
-  -- The convolution of `‖k‖` and `‖f‖` is in `Lᵖ`, so its product with `‖ψ‖` is integrable.
-  have hN : MemLp ((fun x ↦ ‖k x‖) ⋆[mul ℝ ℝ, μ] fun x ↦ ‖f x‖) p μ :=
-    hk.norm.memLp_convolution (mul ℝ ℝ) hf.norm hp
-  have hψN := (hψ.norm.integrable_mul hN).const_mul (‖B‖ * ‖L‖)
-  have hex := hk.norm.ae_convolution_exists_of_memLp (mul ℝ ℝ) hf.norm hp
-  refine (integrable_prod_iff hm).2 ⟨?_, hψN.mono' hm.norm.integral_prod_right' ?_⟩
-  · filter_upwards [hex, hm.prodMk_left] with x hx hmx
-    exact (hx.integrable.const_mul (‖B‖ * ‖L‖ * ‖ψ x‖)).mono' hmx (.of_forall (hbound x))
-  · filter_upwards [hex] with x hx
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _), Pi.mul_apply, ← mul_assoc,
-      convolution_def, ← integral_const_mul]
-    exact integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-      (hx.integrable.const_mul _) (.of_forall (hbound x))
+  have : μ.IsNegInvariant := isNegInvariant_of_isAddRightInvariant μ
+  have hmp : MeasurePreserving (fun z : G × G ↦ (z.1, z.1 - z.2)) (μ.prod μ) (μ.prod μ) := by
+    simpa only [Function.comp_def, Prod.map, id, sub_eq_add_neg] using
+      (measurePreserving_prod_add μ μ).comp
+        ((MeasurePreserving.id μ).prod (measurePreserving_neg μ))
+  simpa only [Function.comp_def, sub_sub_cancel] using
+    hmp.integrable_comp_of_integrable (hk.integrable_bilin_convolution_integrand hf hψ B L)
 
 /-- **Pairing a convolution with a function in the dual space, by translates.** For an integrable
 kernel `k`, `f ∈ Lᵖ` and `ψ ∈ L^q` with conjugate exponents `1 ≤ p, q ≤ ∞`, Fubini's theorem gives
