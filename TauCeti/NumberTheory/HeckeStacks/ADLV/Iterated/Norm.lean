@@ -336,6 +336,7 @@ theorem wittPartialNorm_twistedConj (h : Fin (m + 1) → GL (Fin n) (Localizatio
 
 /-- **Compatibility with changes of framing.** The norm chain carries the translation of `Λ_i` by
 `h_i`, for each `i`, to the translation of all the lattices of the chain by `h₀`. -/
+@[reassoc]
 theorem piMap_wittTranslateHom_comp_wittNormChainHom
     (h : Fin (m + 1) → GL (Fin n) (Localization.Away (p : 𝕎 k))) :
     FunctorToTypes.piMap (fun i ↦ wittTranslateHom.{w} (h i)) ≫

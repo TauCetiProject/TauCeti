@@ -437,6 +437,7 @@ theorem inv_wittTranslateHom (h : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
 
 /-- The translations by `h'` and `h` intertwine the Frobenius twists by `b` and by
 `h b σ(h')⁻¹`. -/
+@[reassoc]
 theorem wittTranslateHom_comp_wittFrobeniusTwistHom
     (h h' b : GL (Fin n) (Localization.Away (p : 𝕎 k))) :
     wittTranslateHom.{w} h' ≫
