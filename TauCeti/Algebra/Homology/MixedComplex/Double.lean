@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.MixedComplex.HomologyB
-import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
+import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
 # Mixed complexes concentrated in two consecutive degrees
@@ -38,6 +38,9 @@ degree `n` and the kernel of `d` in degree `n + 1`, with Connes' operator induce
 * `TauCeti.MixedComplex.doubleHomologySuccEquiv_homologyB`,
   `TauCeti.MixedComplex.scalarDoubleHomologySuccEquiv_homologyB`: Connes' operator on homology is
   induced by `β`, and is the multiplication by `b` for `scalarDouble`.
+* `TauCeti.MixedComplex.doubleHomologyEquiv_homologyMap_doubleMap`,
+  `TauCeti.MixedComplex.coe_doubleHomologySuccEquiv_homologyMap_doubleMap`: the maps on homology
+  induced by a morphism of two-term mixed complexes of modules.
 * `TauCeti.MixedComplex.quasiIso_doubleMap`: a criterion for a morphism of two-term mixed complexes
   of modules to be a quasi-isomorphism.
 -/
@@ -53,7 +56,8 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] {X₀ X₁ : C} (n : ℤ)
   (d : X₁ ⟶ X₀) (β : X₀ ⟶ X₁) (hdβ : d ≫ β = 0) (hβd : β ≫ d = 0)
 
-private lemma down_rel (n : ℤ) : (ComplexShape.down ℤ).Rel (n + 1) n := rfl
+private lemma down_rel (n : ℤ) : (ComplexShape.down ℤ).Rel (n + 1) n :=
+  ComplexShape.down_mk _ _ rfl
 
 /-- The mixed complex with `X₀` in degree `n`, `X₁` in degree `n + 1` and zero in the other degrees,
 with `b` given by `d : X₁ ⟶ X₀` and `B` given by `β : X₀ ⟶ X₁`. -/
@@ -206,7 +210,8 @@ end Map
 /-- The homology of `double n d β` vanishes in the degrees other than `n` and `n + 1`. -/
 lemma isZero_homology_double {i : ℤ} [(double n d β hdβ hβd).complex.HasHomology i] (h₀ : i ≠ n)
     (h₁ : i ≠ n + 1) : IsZero ((double n d β hdβ hβd).complex.homology i) :=
-  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_double_complex_X n d β hdβ hβd h₀ h₁)
+  have : (HomologicalComplex.double d (down_rel n)).HasHomology i := ‹_›
+  HomologicalComplex.isZero_double_homology d (down_rel n) i h₁ h₀
 
 /-! ### Two-term mixed complexes of modules -/
 
@@ -215,168 +220,141 @@ section ModuleCat
 variable {R : Type*} [Ring R] {X₀ X₁ : ModuleCat.{v} R} (n : ℤ) (d : X₁ ⟶ X₀) (β : X₀ ⟶ X₁)
   (hdβ : d ≫ β = 0) (hβd : β ≫ d = 0)
 
-private lemma double_complex_d_apply (x : (double n d β hdβ hβd).complex.X (n + 1)) :
-    (doubleXIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.d (n + 1) n x) =
-      d ((doubleXSuccIso n d β hdβ hβd).hom x) := by
-  simp only [← ModuleCat.comp_apply, double_complex_d, Category.assoc, Iso.inv_hom_id,
-    Category.comp_id]
-
-private lemma double_complex_d_apply_eq_zero_iff (x : (double n d β hdβ hβd).complex.X (n + 1)) :
-    (double n d β hdβ hβd).complex.d (n + 1) n x = 0 ↔
-      d ((doubleXSuccIso n d β hdβ hβd).hom x) = 0 := by
-  rw [← double_complex_d_apply]
-  exact ((doubleXIso n d β hdβ hβd).toLinearEquiv.map_eq_zero_iff).symm
-
-private lemma mem_range_double_complex_d_iff (x : (double n d β hdβ hβd).complex.X n) :
-    x ∈ LinearMap.range ((double n d β hdβ hβd).complex.d (n + 1) n).hom ↔
-      (doubleXIso n d β hdβ hβd).hom x ∈ LinearMap.range d.hom := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact ⟨_, (double_complex_d_apply n d β hdβ hβd y).symm⟩
-  · rintro ⟨y, hy⟩
-    refine ⟨(doubleXSuccIso n d β hdβ hβd).inv y,
-      (doubleXIso n d β hdβ hβd).toLinearEquiv.injective ?_⟩
-    refine (double_complex_d_apply n d β hdβ hβd _).trans (Eq.trans ?_ hy)
-    exact congr(d $((doubleXSuccIso n d β hdβ hβd).inv_hom_id_apply y))
-
-private lemma double_complex_d_pred_apply (x : (double n d β hdβ hβd).complex.X n) :
-    (double n d β hdβ hβd).complex.d n (n - 1) x = 0 :=
-  have := ModuleCat.subsingleton_of_isZero
-    (isZero_double_complex_X n d β hdβ hβd (i := n - 1) (by omega) (by omega))
-  Subsingleton.elim _ _
-
-private lemma mem_range_double_complex_d_succ_iff
-    (x : (double n d β hdβ hβd).complex.X (n + 1)) :
-    x ∈ LinearMap.range ((double n d β hdβ hβd).complex.d (n + 1 + 1) (n + 1)).hom ↔ x = 0 := by
-  rw [(isZero_double_complex_X n d β hdβ hβd (i := n + 1 + 1) (by omega) (by omega)).eq_of_src
-    ((double n d β hdβ hβd).complex.d (n + 1 + 1) (n + 1)) 0]
-  simp
-
 /-- The homology of `double n d β` in degree `n` is the cokernel of `d`. -/
 noncomputable def doubleHomologyEquiv :
     (double n d β hdβ hβd).complex.homology n ≃ₗ[R] X₀ ⧸ LinearMap.range d.hom :=
-  homologyLinearEquivOfSurjective _ (m := n - 1) (p := n + 1) (by simp) (by simp)
-    ((LinearMap.range d.hom).mkQ ∘ₗ (doubleXIso n d β hdβ hβd).toLinearEquiv.toLinearMap ∘ₗ
-      Submodule.subtype _)
-    (fun y ↦ by
-      obtain ⟨x, rfl⟩ := (LinearMap.range d.hom).mkQ_surjective y
-      exact ⟨⟨(doubleXIso n d β hdβ hβd).inv x, double_complex_d_pred_apply ..⟩,
-        congr((LinearMap.range d.hom).mkQ $((doubleXIso n d β hdβ hβd).inv_hom_id_apply x))⟩)
-    (fun z ↦ by
-      rw [mem_range_double_complex_d_iff]
-      exact (Submodule.Quotient.mk_eq_zero _))
+  (HomologicalComplex.doubleHomologyIso₁ (hi₀₁ := down_rel n) (by simp)
+    (ModuleCat.cokernelIsColimit d)).toLinearEquiv
 
-/-- The equivalence `doubleHomologyEquiv` sends the class of `z` to the class of the element of `X₀`
-given by `z`. -/
+/-- The equivalence `doubleHomologyEquiv` sends the class of a cycle `z` to the class of the element
+of `X₀` given by `z`. -/
 @[simp]
-lemma doubleHomologyEquiv_moduleCatKerHomologyClass {m : ℤ}
-    (hm : (ComplexShape.down ℤ).next n = m)
-    (z : LinearMap.ker ((double n d β hdβ hβd).complex.d n m).hom) :
-    doubleHomologyEquiv n d β hdβ hβd
-        ((double n d β hdβ hβd).complex.moduleCatKerHomologyClass hm z) =
+lemma doubleHomologyEquiv_homologyπ (z : (double n d β hdβ hβd).complex.cycles n) :
+    doubleHomologyEquiv n d β hdβ hβd ((double n d β hdβ hβd).complex.homologyπ n z) =
       Submodule.Quotient.mk
-        ((doubleXIso n d β hdβ hβd).hom (z : (double n d β hdβ hβd).complex.X n)) := by
-  obtain rfl : m = n - 1 := by simp at hm; omega
-  exact homologyLinearEquivOfSurjective_moduleCatKerHomologyClass ..
+        ((doubleXIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles n z)) :=
+  ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_doubleHomologyIso₁_hom
+    (hi₀₁ := down_rel n) (by simp) (ModuleCat.cokernelIsColimit d)) z
 
 /-- The homology of `double n d β` in degree `n + 1` is the kernel of `d`. -/
 noncomputable def doubleHomologySuccEquiv :
     (double n d β hdβ hβd).complex.homology (n + 1) ≃ₗ[R] LinearMap.ker d.hom :=
-  homologyLinearEquivOfSurjective _ (m := n) (p := n + 1 + 1) (by simp) (by simp)
-    (((doubleXSuccIso n d β hdβ hβd).toLinearEquiv.toLinearMap ∘ₗ Submodule.subtype _).codRestrict _
-      fun z ↦ (double_complex_d_apply_eq_zero_iff n d β hdβ hβd z).1 z.property)
-    (fun y ↦ by
-      have h := (doubleXSuccIso n d β hdβ hβd).inv_hom_id_apply (y : X₁)
-      exact ⟨⟨(doubleXSuccIso n d β hdβ hβd).inv y,
-        (double_complex_d_apply_eq_zero_iff n d β hdβ hβd _).2 (by rw [h]; exact y.property)⟩,
-        Subtype.ext h⟩)
-    (fun z ↦ by
-      rw [mem_range_double_complex_d_succ_iff, Subtype.ext_iff]
-      exact (doubleXSuccIso n d β hdβ hβd).toLinearEquiv.map_eq_zero_iff)
+  (HomologicalComplex.doubleHomologyIso₀ (hi₀₁ := down_rel n) (by simp)
+    (ModuleCat.kernelIsLimit d)).toLinearEquiv
 
-/-- The equivalence `doubleHomologySuccEquiv` sends the class of `z` to the element of `X₁` given by
-`z`. -/
+/-- The equivalence `doubleHomologySuccEquiv` sends the class of a cycle `z` to the element of `X₁`
+given by `z`. -/
 @[simp]
-lemma coe_doubleHomologySuccEquiv_moduleCatKerHomologyClass
-    (hm : (ComplexShape.down ℤ).next (n + 1) = n)
-    (z : LinearMap.ker ((double n d β hdβ hβd).complex.d (n + 1) n).hom) :
+lemma coe_doubleHomologySuccEquiv_homologyπ
+    (z : (double n d β hdβ hβd).complex.cycles (n + 1)) :
     (doubleHomologySuccEquiv n d β hdβ hβd
-        ((double n d β hdβ hβd).complex.moduleCatKerHomologyClass hm z) : X₁) =
-      (doubleXSuccIso n d β hdβ hβd).hom (z : (double n d β hdβ hβd).complex.X (n + 1)) :=
-  congrArg Subtype.val (homologyLinearEquivOfSurjective_moduleCatKerHomologyClass ..)
+        ((double n d β hdβ hβd).complex.homologyπ (n + 1) z) : X₁) =
+      (doubleXSuccIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles (n + 1) z) :=
+  ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι
+    (hi₀₁ := down_rel n) (by simp) (ModuleCat.kernelIsLimit d)) z
 
 /-- Connes' operator on the homology of `double n d β` sends the class of `x : X₀` to `β x`. -/
 theorem doubleHomologySuccEquiv_homologyB (x : X₀) :
     ((doubleHomologySuccEquiv n d β hdβ hβd ((double n d β hdβ hβd).homologyB n (n + 1)
       ((doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x))) :
         LinearMap.ker d.hom) : X₁) = β x := by
-  have h := (doubleXIso n d β hdβ hβd).inv_hom_id_apply x
-  have hx : (doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x) =
-      (double n d β hdβ hβd).complex.moduleCatKerHomologyClass (m := n - 1) (by simp)
-        ⟨(doubleXIso n d β hdβ hβd).inv x, double_complex_d_pred_apply ..⟩ := by
-    rw [LinearEquiv.symm_apply_eq, doubleHomologyEquiv_moduleCatKerHomologyClass]
-    exact congr((LinearMap.range d.hom).mkQ $h).symm
-  rw [hx, homologyB_moduleCatKerHomologyClass _ (by simp) (j' := n) (by simp),
-    coe_doubleHomologySuccEquiv_moduleCatKerHomologyClass]
-  have hB := ConcreteCategory.congr_hom
-    (double_B n d β hdβ hβd =≫ (doubleXSuccIso n d β hdβ hβd).hom)
-    ((doubleXIso n d β hdβ hβd).inv x)
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id] at hB
-  exact hB.trans congr(β $h)
+  obtain ⟨z, hz⟩ := (double n d β hdβ hβd).complex.moduleCat_homologyπ_surjective n
+    ((doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x))
+  have hx := (LinearEquiv.eq_symm_apply _).1 hz
+  rw [doubleHomologyEquiv_homologyπ, Submodule.Quotient.eq] at hx
+  obtain ⟨y, hy⟩ := hx
+  have hβ : β ((doubleXIso n d β hdβ hβd).hom ((double n d β hdβ hβd).complex.iCycles n z)) =
+      β x := by
+    rw [← sub_eq_zero, ← map_sub, ← hy]
+    exact ConcreteCategory.congr_hom hdβ y
+  rw [← hz, ← hβ, ← ModuleCat.comp_apply, homologyπ_homologyB, ModuleCat.comp_apply,
+    coe_doubleHomologySuccEquiv_homologyπ]
+  simp only [← ModuleCat.comp_apply, cyclesB_iCycles_assoc, double_B, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
+
+section Map
 
 variable {n d β}
+variable {Y₀ Y₁ : ModuleCat.{v} R} {d' : Y₁ ⟶ Y₀} {β' : Y₀ ⟶ Y₁} (hdβ' : d' ≫ β' = 0)
+  (hβd' : β' ≫ d' = 0) (α₀ : X₀ ⟶ Y₀) (α₁ : X₁ ⟶ Y₁) (hd : α₁ ≫ d' = d ≫ α₀)
+  (hβ : α₀ ≫ β' = β ≫ α₁)
+
+/-- On the homology in degree `n`, the morphism `doubleMap` is induced by `α₀`: if `x : X₀`
+represents a class, then `α₀ x` represents its image. -/
+lemma doubleHomologyEquiv_homologyMap_doubleMap
+    {z : (double n d β hdβ hβd).complex.homology n} {x : X₀}
+    (hx : doubleHomologyEquiv n d β hdβ hβd z = Submodule.Quotient.mk x) :
+    doubleHomologyEquiv n d' β' hdβ' hβd'
+        (homologyMap (doubleMap n hdβ hβd hdβ' hβd' α₀ α₁ hd hβ).hom n z) =
+      Submodule.Quotient.mk (α₀ x) := by
+  obtain ⟨z, rfl⟩ := (double n d β hdβ hβd).complex.moduleCat_homologyπ_surjective n z
+  rw [doubleHomologyEquiv_homologyπ, Submodule.Quotient.eq] at hx
+  obtain ⟨y, hy⟩ := hx
+  rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply,
+    doubleHomologyEquiv_homologyπ, Submodule.Quotient.eq]
+  refine ⟨α₁ y, (ConcreteCategory.congr_hom hd y).trans ((congrArg α₀ hy).trans ?_)⟩
+  rw [map_sub]
+  simp only [← ModuleCat.comp_apply, cyclesMap_i_assoc, doubleMap_hom_f, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
+
+/-- On the homology in degree `n + 1`, the morphism `doubleMap` is the restriction of `α₁`. -/
+@[simp]
+lemma coe_doubleHomologySuccEquiv_homologyMap_doubleMap
+    (z : (double n d β hdβ hβd).complex.homology (n + 1)) :
+    (doubleHomologySuccEquiv n d' β' hdβ' hβd'
+        (homologyMap (doubleMap n hdβ hβd hdβ' hβd' α₀ α₁ hd hβ).hom (n + 1) z) : Y₁) =
+      α₁ (doubleHomologySuccEquiv n d β hdβ hβd z : X₁) := by
+  obtain ⟨z, rfl⟩ := (double n d β hdβ hβd).complex.moduleCat_homologyπ_surjective (n + 1) z
+  rw [← ModuleCat.comp_apply, homologyπ_naturality, ModuleCat.comp_apply,
+    coe_doubleHomologySuccEquiv_homologyπ, coe_doubleHomologySuccEquiv_homologyπ]
+  simp only [← ModuleCat.comp_apply, cyclesMap_i_assoc, doubleMap_hom_f_succ, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id]
 
 /-- A morphism of two-term mixed complexes of modules which induces bijections between the cokernels
 and between the kernels of the differentials is a quasi-isomorphism. -/
-theorem quasiIso_doubleMap {Y₀ Y₁ : ModuleCat.{v} R} {d' : Y₁ ⟶ Y₀} {β' : Y₀ ⟶ Y₁}
-    (hdβ' : d' ≫ β' = 0) (hβd' : β' ≫ d' = 0) (α₀ : X₀ ⟶ Y₀) (α₁ : X₁ ⟶ Y₁)
-    (hd : α₁ ≫ d' = d ≫ α₀) (hβ : α₀ ≫ β' = β ≫ α₁)
+theorem quasiIso_doubleMap
     (h₀ : ∀ x, α₀ x ∈ LinearMap.range d'.hom → x ∈ LinearMap.range d.hom)
     (h₀' : ∀ y, ∃ x, y - α₀ x ∈ LinearMap.range d'.hom)
     (h₁ : ∀ x, d x = 0 → α₁ x = 0 → x = 0)
     (h₁' : ∀ y, d' y = 0 → ∃ x, d x = 0 ∧ α₁ x = y) :
     quasiIso _ (doubleMap n hdβ hβd hdβ' hβd' α₀ α₁ hd hβ) := by
-  have hf (x : (double n d β hdβ hβd).complex.X n) : (doubleXIso n d' β' hdβ' hβd').hom
-      ((doubleMap n hdβ hβd hdβ' hβd' α₀ α₁ hd hβ).hom.f n x) =
-        α₀ ((doubleXIso n d β hdβ hβd).hom x) := by
-    simp only [doubleMap_hom_f, ← ModuleCat.comp_apply, Category.assoc, Iso.inv_hom_id,
-      Category.comp_id]
-  have hf' (x : (double n d β hdβ hβd).complex.X (n + 1)) : (doubleXSuccIso n d' β' hdβ' hβd').hom
-      ((doubleMap n hdβ hβd hdβ' hβd' α₀ α₁ hd hβ).hom.f (n + 1) x) =
-        α₁ ((doubleXSuccIso n d β hdβ hβd).hom x) := by
-    simp only [doubleMap_hom_f_succ, ← ModuleCat.comp_apply, Category.assoc, Iso.inv_hom_id,
-      Category.comp_id]
-  rw [mem_quasiIso_iff, quasiIso_iff]
-  intro i
+  refine (mem_quasiIso_iff_isIso_homologyMap _).2 fun i ↦ ?_
   by_cases hi : i = n
   · subst i
-    rw [moduleCat_quasiIsoAt_iff _ (p := n + 1) (m := n - 1) (by simp) (by simp)]
-    refine ⟨fun y _ ↦ ?_, fun x _ b hb ↦ ?_⟩
-    · obtain ⟨x, hx⟩ := h₀' ((doubleXIso n d' β' hdβ' hβd').hom y)
-      refine ⟨(doubleXIso n d β hdβ hβd).inv x, double_complex_d_pred_apply .., ?_⟩
-      refine (mem_range_double_complex_d_iff n d' β' hdβ' hβd' _).2 ?_
-      rwa [map_sub, hf, Iso.inv_hom_id_apply]
-    · refine (mem_range_double_complex_d_iff n d β hdβ hβd x).2 (h₀ _ ?_)
-      rw [← hf]
-      exact (mem_range_double_complex_d_iff n d' β' hdβ' hβd' _).1 ⟨b, hb⟩
+    refine (ConcreteCategory.isIso_iff_bijective _).2
+      ⟨(injective_iff_map_eq_zero (ConcreteCategory.hom _)).2 fun z hz ↦ ?_, fun w ↦ ?_⟩
+    · obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (doubleHomologyEquiv n d β hdβ hβd z)
+      have h := doubleHomologyEquiv_homologyMap_doubleMap hdβ hβd hdβ' hβd' α₀ α₁ hd hβ hx.symm
+      rw [hz, map_zero, eq_comm, Submodule.Quotient.mk_eq_zero] at h
+      rw [← (doubleHomologyEquiv n d β hdβ hβd).map_eq_zero_iff, ← hx,
+        Submodule.Quotient.mk_eq_zero]
+      exact h₀ x h
+    · obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (doubleHomologyEquiv n d' β' hdβ' hβd' w)
+      obtain ⟨x, hx⟩ := h₀' y
+      refine ⟨(doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x),
+        (doubleHomologyEquiv n d' β' hdβ' hβd').injective ?_⟩
+      rw [doubleHomologyEquiv_homologyMap_doubleMap hdβ hβd hdβ' hβd' α₀ α₁ hd hβ
+        (LinearEquiv.apply_symm_apply _ _), ← hy, eq_comm, Submodule.Quotient.eq]
+      exact hx
   by_cases hi' : i = n + 1
   · subst i
-    rw [moduleCat_quasiIsoAt_iff _ (p := n + 1 + 1) (m := n) (by simp) (by simp)]
-    refine ⟨fun y hy ↦ ?_, fun x hx b hb ↦ ?_⟩
-    · obtain ⟨x, hx, hxy⟩ := h₁' _ ((double_complex_d_apply_eq_zero_iff n d' β' hdβ' hβd' y).1 hy)
-      refine ⟨(doubleXSuccIso n d β hdβ hβd).inv x,
-        (double_complex_d_apply_eq_zero_iff n d β hdβ hβd _).2 (by rwa [Iso.inv_hom_id_apply]),
-        (mem_range_double_complex_d_succ_iff n d' β' hdβ' hβd' _).2 (sub_eq_zero.2 ?_)⟩
-      refine (doubleXSuccIso n d' β' hdβ' hβd').toLinearEquiv.injective (hxy.symm.trans ?_)
-      exact ((hf' _).trans congr(α₁ $((doubleXSuccIso n d β hdβ hβd).inv_hom_id_apply x))).symm
-    · refine (mem_range_double_complex_d_succ_iff n d β hdβ hβd x).2 ?_
-      refine (doubleXSuccIso n d β hdβ hβd).toLinearEquiv.map_eq_zero_iff.1
-        (h₁ _ ((double_complex_d_apply_eq_zero_iff n d β hdβ hβd x).1 hx) ?_)
-      have h := (mem_range_double_complex_d_succ_iff n d' β' hdβ' hβd' _).1 ⟨b, hb⟩
-      exact (hf' x).symm.trans (by rw [h, map_zero])
-  · rw [quasiIsoAt_iff_isIso_homologyMap]
-    exact (isZero_homology_double n d β hdβ hβd hi hi').isIso
+    have hE := coe_doubleHomologySuccEquiv_homologyMap_doubleMap (n := n) hdβ hβd hdβ' hβd' α₀ α₁
+      hd hβ
+    refine (ConcreteCategory.isIso_iff_bijective _).2
+      ⟨(injective_iff_map_eq_zero (ConcreteCategory.hom _)).2 fun z hz ↦ ?_, fun w ↦ ?_⟩
+    · have h := hE z
+      rw [hz, map_zero, Submodule.coe_zero] at h
+      rw [← (doubleHomologySuccEquiv n d β hdβ hβd).map_eq_zero_iff]
+      exact Subtype.ext (h₁ _ (doubleHomologySuccEquiv n d β hdβ hβd z).property h.symm)
+    · obtain ⟨x, hx, hxw⟩ := h₁' _ (doubleHomologySuccEquiv n d' β' hdβ' hβd' w).property
+      refine ⟨(doubleHomologySuccEquiv n d β hdβ hβd).symm ⟨x, hx⟩,
+        (doubleHomologySuccEquiv n d' β' hdβ' hβd').injective (Subtype.ext ?_)⟩
+      rw [hE, LinearEquiv.apply_symm_apply]
+      exact hxw
+  · exact (isZero_homology_double n d β hdβ hβd hi hi').isIso
       (isZero_homology_double n d' β' hdβ' hβd' hi hi') _
+
+end Map
 
 end ModuleCat
 

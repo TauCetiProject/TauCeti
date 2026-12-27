@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.Combinatorics.Words.Primitive
 import TauCeti.Data.List.Chain
 import TauCeti.Data.List.Rotate
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The reduced homology of the word parts of the cyclic bar construction of the coordinate axes
@@ -163,11 +164,6 @@ private lemma iterate_t_eq_iff {v v' : Fin (n + 1) → ι} (hz : IsTuple z fun i
 
 end IsTuple
 
-private lemma finRotate_symm_succ {m : ℕ} (i : Fin m) :
-    (finRotate (m + 1)).symm i.succ = i.castSucc := by
-  rw [Equiv.symm_apply_eq]
-  exact Fin.ext (by rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last i).ne]; rfl)
-
 private lemma extraDegeneracy_toFun (y : (wordPartCyclic ω).toSimplicial _⦋n⦌) :
     ((wordPartCyclic ω).extraDegeneracy n).toFun y = ((wordPartCyclic ω).t (n + 1)).asHom.toFun
       (((wordPartCyclic ω).toSimplicial.σ (Fin.last n)).toFun y) := by
@@ -201,7 +197,7 @@ private lemma exists_extraDegeneracy_eq_or_exists_σ_eq (hω : ω.Chain (· ≠ 
           fun i _ ↦ h i, Finset.card_univ, Fintype.card_fin] at hn
       simp at hn
     obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 fun h ↦ hl (h ▸ hj)
-    exact .inr ⟨i, hwx.t.exists_σ_eq (by rwa [Function.comp_apply, finRotate_symm_succ])⟩
+    exact .inr ⟨i, hwx.t.exists_σ_eq (by rwa [Function.comp_apply, Fin.finRotate_symm_succ])⟩
 
 /-- Only the basepoint is both degenerate and a value of the extra degeneracy. -/
 private lemma eq_point_of_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn : ω.length = n + 1)
@@ -219,7 +215,7 @@ private lemma eq_point_of_extraDegeneracy_eq_σ (hω : ω.Chain (· ≠ ·)) (hn
     cases j using Fin.lastCases <;> simp
   rw [extraDegeneracy_toFun, (hv.σ (Fin.last n)).t.eq_iff (hx.σ i) fun j ↦ hne _] at h
   have hi := congrFun h i.succ
-  rw [Function.comp_apply, finRotate_symm_succ, Fin.insertNth_apply_same, Fin.succ_last,
+  rw [Function.comp_apply, Fin.finRotate_symm_succ, Fin.insertNth_apply_same, Fin.succ_last,
     Fin.insertNth_last', Fin.snoc_castSucc] at hi
   exact X_ne_one _ hi
 

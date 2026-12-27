@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.End.CyclicNorm
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 
 /-!
@@ -120,32 +120,6 @@ complex `1 - f : M ⟶ M` is equivalent to `1 - ε : R ⟶ R`: the cokernel of `
 
 section PowSmul
 
-/-- If `fⁿ v = ε v`, then `1 - f` sends the sum `∑_{i < n} fⁱ v` to `(1 - ε) v`. -/
-theorem _root_.Module.End.one_sub_apply_sum_pow_apply {R M : Type*} [Ring R] [AddCommGroup M]
-    [Module R M] {f : Module.End R M} {ε : R} {v : M} {n : ℕ} (hε : (f ^ n) v = ε • v) :
-    (1 - f) (∑ i ∈ Finset.range n, (f ^ i) v) = (1 - ε) • v := by
-  rw [← LinearMap.sum_apply, ← mul_apply_eq_comp, mul_neg_geom_sum, LinearMap.sub_apply, hε,
-    one_apply_eq_self, sub_smul, one_smul]
-
-/-- If `fⁿ v = ε v`, then `∑_{i < n q} fⁱ v = (∑_{j < q} εʲ) • ∑_{i < n} fⁱ v`. -/
-theorem _root_.Module.End.sum_range_mul_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {f : Module.End R M} {ε : R} {v : M} {n : ℕ} (hε : (f ^ n) v = ε • v) (q : ℕ) :
-    ∑ i ∈ Finset.range (n * q), (f ^ i) v =
-      (∑ j ∈ Finset.range q, ε ^ j) • ∑ i ∈ Finset.range n, (f ^ i) v := by
-  have hq (j : ℕ) : (f ^ (n * j)) v = ε ^ j • v := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [mul_add_one, pow_add, mul_apply_eq_comp, hε, map_smul, ih, smul_smul, pow_succ']
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [mul_add_one, Finset.sum_range_add, ih, Finset.sum_range_succ, add_smul,
-      Finset.smul_sum (r := ε ^ q)]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [add_comm (n * q) i, pow_add, mul_apply_eq_comp, hq, map_smul]
-
 variable {f : Module.End R M} {ε : R}
 
 private theorem IsCyclicVector.basis_eq_pow_apply (h : IsCyclicVector R f.toAddMonoidHom n v)
@@ -158,14 +132,10 @@ private theorem IsCyclicVector.basis_eq_pow_apply (h : IsCyclicVector R f.toAddM
 theorem IsCyclicVector.exists_sub_smul_mem_range_one_sub
     (h : IsCyclicVector R f.toAddMonoidHom n v) (x : M) :
     ∃ a : R, x - a • v ∈ LinearMap.range (1 - f) := by
-  refine ⟨∑ i, h.basis.repr x i, ?_⟩
+  refine ⟨∑ i, h.basis.repr x i, (Submodule.Quotient.eq _).1 ?_⟩
   nth_rw 1 [← h.basis.sum_repr x]
-  rw [Finset.sum_smul, ← Finset.sum_sub_distrib]
-  refine sum_mem fun i _ ↦ ?_
-  rw [← smul_sub, h.basis_eq_pow_apply]
-  refine Submodule.smul_mem _ _ ⟨-∑ l ∈ Finset.range i, (f ^ l) v, ?_⟩
-  rw [map_neg, ← LinearMap.sum_apply, ← mul_apply_eq_comp, mul_neg_geom_sum, LinearMap.sub_apply,
-    one_apply_eq_self, neg_sub]
+  simp only [← Submodule.mkQ_apply, map_sum, map_smul, Finset.sum_smul]
+  simp only [Submodule.mkQ_apply, h.basis_eq_pow_apply, Module.End.mk_range_one_sub_pow_apply]
 
 /-- If `v` is a cyclic vector of positive rank `n`, then only the zero multiple of
 `∑_{i < n} fⁱ v` vanishes. -/
@@ -221,7 +191,7 @@ theorem IsCyclicVector.smul_mem_range_one_sub_iff (h : IsCyclicVector R f.toAddM
   obtain ⟨r₀, r₁, -, hv, hr, -⟩ := h.exists_retraction hn hε
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨r₁ y, ?_⟩, fun ⟨c, hc⟩ ↦ ⟨c • ∑ i ∈ Finset.range n, (f ^ i) v, ?_⟩⟩
   · rw [← hr, hy, map_smul, hv, smul_eq_mul, mul_one]
-  · rw [map_smul, Module.End.one_sub_apply_sum_pow_apply hε, smul_smul, hc, mul_comm]
+  · rw [map_smul, f.one_sub_apply_sum_pow_apply, hε, hc, mul_comm, mul_smul, sub_smul, one_smul]
 
 /-- If `v` is a cyclic vector of rank `n` and `fⁿ v = ε v`, then the fixed vectors of `f` are the
 multiples `a • ∑_{i < n} fⁱ v` with `(1 - ε) a = 0`. -/
@@ -238,8 +208,8 @@ theorem IsCyclicVector.mem_ker_one_sub_iff (h : IsCyclicVector R f.toAddMonoidHo
     rw [LinearMap.mem_ker] at hx
     exact ⟨r₁ x, by rw [← hr, hx, map_zero], by rw [← sub_eq_zero, ← hs, hx, map_zero]⟩
   · rintro ⟨a, ha, rfl⟩
-    rw [LinearMap.mem_ker, map_smul, Module.End.one_sub_apply_sum_pow_apply hε, smul_smul,
-      mul_comm, ha, zero_smul]
+    rw [LinearMap.mem_ker, map_smul, f.one_sub_apply_sum_pow_apply, hε, ← zero_smul R v, ← ha,
+      mul_comm, mul_smul, sub_smul, one_smul]
 
 end PowSmul
 

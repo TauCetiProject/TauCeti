@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
 public import TauCeti.AlgebraicTopology.CyclicObject.TwoDegrees
 public import TauCeti.LinearAlgebra.CyclicVector
+import TauCeti.LinearAlgebra.End.CyclicNorm
 
 /-!
 # Cyclic pointed sets with one orbit of cells
@@ -243,8 +244,11 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
       (∑ j ∈ Finset.range s, (X.reducedCyclicOperator k n ^ j) (reducedFreeMk y))))
     (by
       refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
-      have h := Module.End.one_sub_apply_sum_pow_apply
-        (reducedCyclicOperator_pow_mk_of_iterate_eq k hy)
+      have h : (1 - X.reducedCyclicOperator k n) (∑ j ∈ Finset.range s,
+          (X.reducedCyclicOperator k n ^ j) (reducedFreeMk y)) =
+            (1 - (-1 : k) ^ (n * s)) • reducedFreeMk y := by
+        rw [Module.End.one_sub_apply_sum_pow_apply,
+          reducedCyclicOperator_pow_mk_of_iterate_eq k hy, sub_smul, one_smul]
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         LinearMap.toSpanSingleton_apply, LinearMap.lsmul_apply, smul_eq_mul, mul_one]
       exact (one_sub_cyclicOperator_apply k X _).trans ((congrArg _ (one_smul k _)).trans h))
