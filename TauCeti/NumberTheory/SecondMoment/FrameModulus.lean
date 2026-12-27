@@ -234,26 +234,33 @@ theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 
 
 /-! ### Counting bounds for integral matrices and the three-round budget -/
 
+/-- Shared reduction for the matrix-counting bounds: if the entries of every matrix in `A` have
+absolute value at most `S.b ^ m` at every infinite place and `(m + 1) · 2 · #ι₁ · #ι₂ ≤ N`, then
+`A` has at most `b ^ (N f)` elements. -/
+private theorem encard_matrix_le_b_pow_of_le {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] {m N : ℕ}
+    {A : Set (Matrix ι₁ ι₂ (𝓞 E))}
+    (hA : ∀ Z ∈ A, ∀ a b (v : InfinitePlace E), v (Z a b) ≤ S.b ^ m)
+    (hmN : (m + 1) * (2 * (Nat.card ι₁ * Nat.card ι₂)) ≤ N) :
+    A.encard ≤ ENNReal.ofReal (S.b ^ (N * Fintype.card (InfinitePlace E))) := by
+  have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
+  refine (RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le
+    (by linarith [S.thousand_le_b]) hA).trans
+    (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hb ?_))
+  rw [← mul_assoc]
+  gcongr
+
 /-- Any set of `(ϱ + 1) × (ϱ + 1)` integral matrices over `𝓞 E` whose entries have absolute value
 at most `S.b ^ (134 (ϱ + 1))` at every infinite place has at most `b ^ (270 (ϱ + 1) ^ 3 f)`
 elements. -/
 theorem encard_matrix_fin_succ_le_b_pow {A : Set (Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) (𝓞 E))}
     (hA : ∀ Z ∈ A, ∀ a b (v : InfinitePlace E), v (Z a b) ≤ S.b ^ (134 * (ϱ + 1))) :
     A.encard ≤ ENNReal.ofReal (S.b ^ (270 * (ϱ + 1) ^ 3 * Fintype.card (InfinitePlace E))) := by
-  have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  refine (RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le
-    (by linarith [S.thousand_le_b]) hA).trans
-    (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hb ?_))
+  refine S.encard_matrix_le_b_pow_of_le hA ?_
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
-  have hbase : (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1))) ≤ 270 * (ϱ + 1) ^ 3 := by
-    have h1 : 134 * (ϱ + 1) + 1 ≤ 135 * (ϱ + 1) := by omega
-    calc (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1)))
-        ≤ 135 * (ϱ + 1) * (2 * ((ϱ + 1) * (ϱ + 1))) := Nat.mul_le_mul_right _ h1
-      _ = 270 * (ϱ + 1) ^ 3 := by ring
-  calc (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1)) * Fintype.card (InfinitePlace E))
-      = (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1))) * Fintype.card (InfinitePlace E) :=
-          (mul_assoc _ _ _).symm
-    _ ≤ 270 * (ϱ + 1) ^ 3 * Fintype.card (InfinitePlace E) := Nat.mul_le_mul_right _ hbase
+  have h1 : 134 * (ϱ + 1) + 1 ≤ 135 * (ϱ + 1) := by omega
+  calc (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1)))
+      ≤ 135 * (ϱ + 1) * (2 * ((ϱ + 1) * (ϱ + 1))) := Nat.mul_le_mul_right _ h1
+    _ = 270 * (ϱ + 1) ^ 3 := by ring
 
 /-- Any set of `ϱ × (ϱ + 1)` integral matrices over `𝓞 E` whose entries have absolute value at most
 `S.b ^ (182 (ϱ + 1) ^ 2)` at every infinite place has at most `b ^ (366 (ϱ + 1) ^ 4 f)`
@@ -261,25 +268,16 @@ elements. -/
 theorem encard_matrix_fin_le_b_pow {A : Set (Matrix (Fin ϱ) (Fin (ϱ + 1)) (𝓞 E))}
     (hA : ∀ M ∈ A, ∀ a k (v : InfinitePlace E), v (M a k) ≤ S.b ^ (182 * (ϱ + 1) ^ 2)) :
     A.encard ≤ ENNReal.ofReal (S.b ^ (366 * (ϱ + 1) ^ 4 * Fintype.card (InfinitePlace E))) := by
-  have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  refine (RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le
-    (by linarith [S.thousand_le_b]) hA).trans
-    (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hb ?_))
+  refine S.encard_matrix_le_b_pow_of_le hA ?_
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
-  have hbase : (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1))) ≤ 366 * (ϱ + 1) ^ 4 := by
-    have h1 : 182 * (ϱ + 1) ^ 2 + 1 ≤ 183 * (ϱ + 1) ^ 2 := by
-      linarith [Nat.one_le_pow 2 (ϱ + 1) (Nat.succ_pos ϱ)]
-    have h2 : ϱ * (ϱ + 1) ≤ (ϱ + 1) ^ 2 := by
-      rw [sq]
-      exact Nat.mul_le_mul_right _ (Nat.le_succ ϱ)
-    calc (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1)))
-        ≤ 183 * (ϱ + 1) ^ 2 * (2 * (ϱ + 1) ^ 2) :=
-          Nat.mul_le_mul h1 (Nat.mul_le_mul_left 2 h2)
-      _ = 366 * (ϱ + 1) ^ 4 := by ring
-  calc (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1)) * Fintype.card (InfinitePlace E))
-      = (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1))) * Fintype.card (InfinitePlace E) :=
-          (mul_assoc _ _ _).symm
-    _ ≤ 366 * (ϱ + 1) ^ 4 * Fintype.card (InfinitePlace E) := Nat.mul_le_mul_right _ hbase
+  have h1 : 182 * (ϱ + 1) ^ 2 + 1 ≤ 183 * (ϱ + 1) ^ 2 := by
+    linarith [Nat.one_le_pow 2 (ϱ + 1) (Nat.succ_pos ϱ)]
+  have h2 : ϱ * (ϱ + 1) ≤ (ϱ + 1) ^ 2 := by
+    rw [sq]
+    exact Nat.mul_le_mul_right _ (Nat.le_succ ϱ)
+  calc (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1)))
+      ≤ 183 * (ϱ + 1) ^ 2 * (2 * (ϱ + 1) ^ 2) := Nat.mul_le_mul h1 (Nat.mul_le_mul_left 2 h2)
+    _ = 366 * (ϱ + 1) ^ 4 := by ring
 
 /-- `ϱ + 2 ≤ b ^ (2 f)`. -/
 theorem add_two_le_b_pow : ((ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2 * Fintype.card (InfinitePlace E)) := by
