@@ -18,8 +18,9 @@ coefficient rings. A deformation problem on Artinian coefficients cuts out a sub
 a class satisfies the problem when its representative satisfies it at every Artinian truncation.
 Strict conjugation preserves this condition.
 
-The conjugation and restriction constructions follow the Artinian API in
-`TauCeti.RingTheory.Deformation.Lift` and `TauCeti.RingTheory.Deformation.Restriction`.
+The conjugation action follows the Artinian API in `TauCeti.RingTheory.Deformation.Lift`, and it
+commutes with the restriction `TauCeti.Deformation.ContinuousLift.restrict` along a continuous
+homomorphism.
 Continuity is checked at each truncation, using the existing `ContinuousLift` interface.
 
 ## References
@@ -225,46 +226,10 @@ theorem truncation_smul (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (m 
   simp only [map_mul, map_inv]
   rfl
 
-/-- Restriction of a continuous lift along a continuous homomorphism. -/
-def restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
-    ContinuousLift (ρbar.comp (ι : H →* G)) A where
-  toMonoidHom := ρ.toMonoidHom.comp (ι : H →* G)
-  isLocallyConstant_map_mk' m :=
-    (ρ.isLocallyConstant_map_mk m).comp_continuous (map_continuous ι)
-  map_augmentation_comp' := MonoidHom.ext fun h ↦ by simp
-
-@[simp]
-theorem restrict_apply (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (h : H) :
-    ρ.restrict ι h = ρ (ι h) :=
-  (rfl)
-
-/-- Restriction along the identity is the identity. -/
-@[simp]
-theorem restrict_id (ρ : ContinuousLift ρbar A) :
-    ρ.restrict (ContinuousMonoidHom.id G) = ρ :=
-  ext fun _ ↦ rfl
-
-/-- Restricting along `ι` and then along `ι'` is restricting along `ι ∘ ι'`. -/
-@[simp]
-theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
-    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (ρ : ContinuousLift ρbar A) :
-    (ρ.restrict ι).restrict ι' = ρ.restrict (ι.comp ι') :=
-  ext fun _ ↦ rfl
-
-/-- Restriction commutes with pushforward. -/
-theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
-    (ρ.map f).restrict ι = (ρ.restrict ι).map f :=
-  ext fun _ ↦ by simp
-
 @[simp]
 theorem restrict_smul (ι : H →ₜ* G) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :
     (a • ρ).restrict ι = a • ρ.restrict ι :=
-  ext fun _ ↦ rfl
-
-@[simp]
-theorem truncation_restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (m : ℕ) :
-    (ρ.restrict ι).truncation m = (ρ.truncation m).restrict ι :=
-  Lift.ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by simp; rfl
+  ext fun _ ↦ by rw [restrict_apply, smul_apply, smul_apply, restrict_apply]
 
 end ContinuousLift
 
@@ -391,15 +356,6 @@ theorem smul_mem_continuousLiftSubfunctor_obj_iff (a : A.strictKernel n)
     a • ρ ∈ D.continuousLiftSubfunctor.obj A ↔ ρ ∈ D.continuousLiftSubfunctor.obj A := by
   simp only [mem_continuousLiftSubfunctor_obj_iff, ContinuousLift.truncation_smul,
     D.smul_mem_iff]
-
-/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
-the original problem. -/
-theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type w'} [Monoid H] [TopologicalSpace H]
-    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
-    {ρ : ContinuousLift ρbar A} :
-    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
-      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
-  simp
 
 /-- A determinant condition on every Artinian truncation is the determinant condition over
 the complete ring. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Alcove
 
@@ -44,17 +45,27 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 * `RootPairing.coweightAffineHom_mem_extendedAffineWeylGroup`: the extended affine Weyl group
   contains the Weyl group, acting on the coweight space.
+* `RootPairing.coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff`: for `x` and `y`
+  in the Weyl group, `x t_v y` lies in the extended affine Weyl group exactly when `v` lies in the
+  coweight lattice.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
+* `RootPairing.coweightAffineHom_mul_affineCoreflection_mul_inv`: an automorphism `g` conjugates the
+  affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
+* `RootPairing.coe_conjExtendedAffineWeylGroup_neg_of_eq_mul`: `-1` carries `x t_v y`, for `x` and
+  `y` automorphisms of `P`, to `x t_{-v} y`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
   affine Weyl group is periodic under conjugation by an automorphism of finite order.
+* `RootPairing.ncard_separatingAffineRoots_coweightAffineHom`: automorphisms preserve the number of
+  affine roots separating two points.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
   automorphisms maps a set into itself, then each maps it onto itself.
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
-  fundamental alcove.
+  fundamental alcove; `RootPairing.image_coweightAffineHom_closedFundamentalAlcove` is the version
+  for the closed alcove.
 * `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
   opposite `-A` of the fundamental alcove.
 * `RootPairing.map_basedAut_le_normalizer_fundamentalAlcoveStabilizer`: the based automorphisms
@@ -89,6 +100,18 @@ theorem coweightAffineHom_mem_extendedAffineWeylGroup {w : P.Aut} (hw : w ∈ P.
   rw [SetLike.mem_coe, Subgroup.mem_comap, coweightAffineHom_reflection]
   exact P.toAffineEquiv_mem_extendedAffineWeylGroup (Subgroup.subset_closure ⟨i, rfl⟩)
 
+variable {P} in
+/-- **An element `x t_v y` with `x` and `y` in the Weyl group lies in the extended affine Weyl group
+exactly when its translation part `v` lies in the coweight lattice.** -/
+@[simp]
+theorem coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff
+    {x y : P.weylGroup} {v : N} :
+    P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y ∈
+      P.extendedAffineWeylGroup ↔ v ∈ P.coweightLattice := by
+  rw [Subgroup.mul_mem_cancel_right _ (coweightAffineHom_mem_extendedAffineWeylGroup y.property),
+    Subgroup.mul_mem_cancel_left _ (coweightAffineHom_mem_extendedAffineWeylGroup x.property),
+    constVAdd_mem_extendedAffineWeylGroup_iff]
+
 /-! ### Automorphisms normalize the extended affine Weyl group -/
 
 /-- **The automorphisms of a root pairing normalize the extended affine Weyl group** `P∨ ⋊ W`:
@@ -108,6 +131,15 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
     simp only [AffineEquiv.coe_mul, Function.comp_apply, ← map_inv, coweightAffineHom_apply,
       map_zero]
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
+
+/-- **An automorphism `g` conjugates the affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.** -/
+@[simp]
+theorem coweightAffineHom_mul_affineCoreflection_mul_inv (g : P.Aut) (i : ι) (c : R) :
+    P.coweightAffineHom g * P.affineCoreflection i c * (P.coweightAffineHom g)⁻¹ =
+      P.affineCoreflection (g.indexEquiv i) c := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext x
+  simp [affineCoreflection_apply_eq_sub, Equiv.root'_coweightEquiv_symm_apply]
 
 /-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
 conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through
@@ -150,6 +182,18 @@ theorem coe_conjExtendedAffineWeylGroup_of_eq_constVAdd (g : P.Aut) {f : P.exten
     linear_coweightAffineHom]
 
 variable {P} in
+/-- **Conjugation by `-1` carries `x t_v y` to `x t_{-v} y`**, for automorphisms `x` and `y` of the
+root pairing. -/
+theorem coe_conjExtendedAffineWeylGroup_neg_of_eq_mul {f : P.extendedAffineWeylGroup} {x y : P.Aut}
+    {v : N} (hf : (f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y) :
+    (P.conjExtendedAffineWeylGroup (Equiv.neg P) f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N (-v) * P.coweightAffineHom y := by
+  rw [coe_conjExtendedAffineWeylGroup_apply, hf, mul_inv_eq_iff_eq_mul]
+  ext z
+  simp [add_comm]
+
+variable {P} in
 /-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element
 of the extended affine Weyl group is periodic under `σ`. -/
 theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
@@ -172,6 +216,17 @@ theorem image_coweightAffineHom_eq_of_mapsTo {H : Subgroup P.Aut} {s : Set N}
   rw [map_inv, AffineEquiv.inv_def]
   exact AffineEquiv.apply_symm_apply _ y
 
+/-- **Automorphisms preserve the number of affine roots separating two points**: `g` carries the
+affine root `αⱼ - k` to `α_{g j} - k`. -/
+theorem ncard_separatingAffineRoots_coweightAffineHom [Preorder R] (g : P.Aut) (x y : N) :
+    (P.separatingAffineRoots (P.coweightAffineHom g x) (P.coweightAffineHom g y)).ncard =
+      (P.separatingAffineRoots x y).ncard := by
+  have h : P.separatingAffineRoots (P.coweightAffineHom g x) (P.coweightAffineHom g y) =
+      (g.indexEquiv.symm.prodCongr (.refl ℤ)) ⁻¹' P.separatingAffineRoots x y := by
+    ext p
+    simp [Equiv.root'_coweightEquiv_symm_apply]
+  rw [h, ncard_preimage_of_injective_subset_range (_root_.Equiv.injective _) (by simp)]
+
 /-! ### Based automorphisms normalize `Ω` -/
 
 section Alcove
@@ -179,27 +234,46 @@ section Alcove
 variable [CharZero R] [Finite ι] [Nonempty ι] [Preorder R] [IsDomain R] [P.IsCrystallographic]
   [P.IsReduced] [P.IsIrreducible] {P} {b : P.Base}
 
-/-- A based automorphism carries the fundamental alcove into itself: it permutes the simple roots
-and fixes the highest root. -/
+omit [Preorder R] in
+/-- A based automorphism permutes the simple roots and fixes the highest root. -/
+private lemma indexEquiv_symm_highestRoot_and_mem_support {g : P.Aut} (hg : g ∈ b.basedAut) :
+    g.indexEquiv.symm b.highestRoot = b.highestRoot ∧
+      ∀ i ∈ b.support, g.indexEquiv.symm i ∈ b.support := by
+  refine ⟨g.indexEquiv.symm_apply_eq.mpr
+    (b.indexEquiv_highestRoot g (Base.mem_basedAut_iff_forall_mem_support.mp hg)).symm,
+      fun i hi ↦ ?_⟩
+  rw [← Finset.mem_coe, ← Base.mem_basedAut_iff.mp hg] at hi
+  obtain ⟨j, hj, rfl⟩ := hi
+  rwa [_root_.Equiv.symm_apply_apply]
+
+/-- A based automorphism carries the fundamental alcove into itself. -/
 private lemma coweightAffineHom_apply_mem_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut)
     {x : N} (hx : x ∈ fundamentalAlcove P b) : P.coweightAffineHom g x ∈ fundamentalAlcove P b := by
-  have hθ : g.indexEquiv.symm b.highestRoot = b.highestRoot := g.indexEquiv.symm_apply_eq.mpr
-    (b.indexEquiv_highestRoot g (Base.mem_basedAut_iff_forall_mem_support.mp hg)).symm
-  rw [mem_fundamentalAlcove] at hx
-  refine (mem_fundamentalAlcove P b).2 ⟨fun i hi ↦ ?_, ?_⟩
-  · rw [← Finset.mem_coe, ← Base.mem_basedAut_iff.mp hg] at hi
-    obtain ⟨j, hj, rfl⟩ := hi
-    rw [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply,
-      _root_.Equiv.symm_apply_apply]
-    exact hx.1 j hj
-  · rw [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
-    exact hx.2
+  obtain ⟨hθ, hsupp⟩ := indexEquiv_symm_highestRoot_and_mem_support hg
+  rw [mem_fundamentalAlcove] at hx ⊢
+  simp only [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
+  exact ⟨fun i hi ↦ hx.1 _ (hsupp i hi), hx.2⟩
+
+/-- A based automorphism carries the closed fundamental alcove into itself. -/
+private lemma coweightAffineHom_apply_mem_closedFundamentalAlcove {g : P.Aut}
+    (hg : g ∈ b.basedAut) {x : N} (hx : x ∈ closedFundamentalAlcove P b) :
+    P.coweightAffineHom g x ∈ closedFundamentalAlcove P b := by
+  obtain ⟨hθ, hsupp⟩ := indexEquiv_symm_highestRoot_and_mem_support hg
+  rw [mem_closedFundamentalAlcove] at hx ⊢
+  simp only [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
+  exact ⟨fun i hi ↦ hx.1 _ (hsupp i hi), hx.2⟩
 
 /-- **A based automorphism preserves the fundamental alcove.** -/
 theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
     P.coweightAffineHom g '' fundamentalAlcove P b = fundamentalAlcove P b :=
   image_coweightAffineHom_eq_of_mapsTo P
     (fun _ hg _ ↦ coweightAffineHom_apply_mem_fundamentalAlcove hg) hg
+
+/-- **A based automorphism preserves the closed fundamental alcove.** -/
+theorem image_coweightAffineHom_closedFundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
+    P.coweightAffineHom g '' closedFundamentalAlcove P b = closedFundamentalAlcove P b :=
+  image_coweightAffineHom_eq_of_mapsTo P
+    (fun _ hg _ ↦ coweightAffineHom_apply_mem_closedFundamentalAlcove hg) hg
 
 open Pointwise in
 /-- **A based automorphism preserves the opposite `-A` of the fundamental alcove**, since it acts

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.Galois
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # The cyclotomic submodule of a Tate curve
@@ -124,9 +125,9 @@ theorem tateCyclotomicMap_galoisRepresentation (σ : L ≃ₐ[K] L) (hσ : Conti
   rw [map_tateUnitHom q hq σ.toAlgHom hσ]
   congr 2
   apply Units.ext
-  simpa only [PadicTateTwist.coe_proj, Units.coe_map, AlgEquiv.coe_toAlgHom,
-    AlgHom.coe_toMonoidHom] using
-    PadicTateTwist.coe_tateModuleProj_galoisRepresentation σ x n
+  simp only [PadicTateTwist.coe_proj, PadicTateTwist.galoisRepresentation_apply,
+    TateModule.coe_proj_smul, AlgEquiv.coe_toMul_smul, Units.coe_map, AlgEquiv.coe_toAlgHom,
+    AlgHom.coe_toMonoidHom]
 
 /-- Every Galois displacement lies in the cyclotomic submodule, so the induced action on the
 quotient by this submodule is trivial. -/

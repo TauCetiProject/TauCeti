@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Fibers
+import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 
 /-!
 # The special fibre as the fibre at the closed point
@@ -214,6 +215,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_cl
     (toBase : X ⟶ Spec (.of R)) {x : X} (hx : toBase x = closedPoint R) :
     closure {x} ⊆ toBase ⁻¹' {closedPoint R} :=
   ((isClosed_singleton_closedPoint R).preimage toBase.continuous).mem_iff_closure_subset.mp hx
+
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} in
+/-- Over a local ring, an open of a universally closed scheme containing the entire
+closed fibre is the whole scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.eq_top_of_closedFiber_subset
+    (p : X ⟶ Spec (.of R)) [UniversallyClosed p] (U : X.Opens)
+    (h : ∀ x : X, p x = closedPoint R → x ∈ U) : U = ⊤ := by
+  have ht := (closedPoint_mem_iff (p.fiberSubsetOpen U)).mp ((p.mem_fiberSubsetOpen U _).mpr h)
+  exact top_unique ((p.le_fiberSubsetOpen_iff U ⊤).mp ht.ge)
 
 section DimensionLEOne
 

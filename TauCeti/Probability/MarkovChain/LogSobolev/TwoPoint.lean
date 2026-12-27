@@ -29,7 +29,10 @@ the logarithmic Sobolev constant of every kernel on `Bool`; for a point mass tha
 
 * `Real.twoPointConstant`: the two-point constant `c(p)`, with `c(1 - p) = c(p)`,
   `c(0) = c(1) = 0`, `c(1/2) = 1/2`, `0 ≤ c(p)` on `[0, 1]` and `0 < c(p) ≤ 1/2` for `0 < p < 1`;
-  it is continuous on `(0, 1)` and monotone on `(0, 1/2]`.
+  it is continuous on `(0, 1)` and monotone on `(0, 1/2]`, and `c(p) ≤ c(q)` for
+  `0 ≤ p ≤ q ≤ 1 - p`.
+* `Real.twoPointConstant_mul_entropy_le`: the two-point entropy inequality for `0 ≤ p ≤ 1` and two
+  real values.
 * `Real.twoPointConstant_eq_logMean`: `c(p)` is the logarithmic mean `TauCeti.logMean (1 - p) p`.
 * `MeasureTheory.Measure.twoPointConstant_mul_entropy_sq_le_variance`: for a probability
   measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`.
@@ -195,6 +198,20 @@ theorem monotoneOn_twoPointConstant : MonotoneOn twoPointConstant (Ioc 0 (1 / 2)
   · exact (twoPointConstant_le_half hp.1.le (by linarith [hp.2])).trans_eq
       twoPointConstant_half.symm
 
+/-- For `0 ≤ p ≤ q ≤ 1 - p`, `c(p) ≤ c(q)`: the two-point constant is larger at the point nearer
+to `1/2`. -/
+theorem twoPointConstant_le_of_mem_Icc {p q : ℝ} (hp : 0 ≤ p) (hq : q ∈ Icc p (1 - p)) :
+    twoPointConstant p ≤ twoPointConstant q := by
+  rcases hp.eq_or_lt with rfl | hp
+  · rw [twoPointConstant_zero]
+    exact twoPointConstant_nonneg hq.1 (by linarith [hq.2])
+  have hp2 : p ≤ 1 / 2 := by linarith [hq.1, hq.2]
+  rcases le_total q (1 / 2) with hq2 | hq2
+  · exact monotoneOn_twoPointConstant ⟨hp, hp2⟩ ⟨hp.trans_le hq.1, hq2⟩ hq.1
+  · rw [← twoPointConstant_one_sub q]
+    exact monotoneOn_twoPointConstant ⟨hp, hp2⟩ ⟨by linarith [hq.2], by linarith⟩
+      (by linarith [hq.2])
+
 /-- The two-point constant is continuous on `(0, 1)`; in particular `c(p) → 1/2` as `p → 1/2`. -/
 theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) := by
   intro p hp
@@ -321,12 +338,16 @@ private theorem entropy_le_of_exp_neg_le {p γ : ℝ} (hp0 : 0 < p) (h : exp (-�
   rw [log_mul hp0.ne' (pow_ne_zero 2 ha)]
   nlinarith [mul_le_mul_of_nonneg_left hlp (by positivity : (0 : ℝ) ≤ p * a ^ 2)]
 
-/-- The two-point entropy inequality: for `0 < p < 1`, `q = 1 - p` and real `a, b`,
+/-- The two-point entropy inequality: for `0 ≤ p ≤ 1`, `q = 1 - p` and real `a, b`,
 `c(p) (p a² log a² + q b² log b² - m log m) ≤ p q (a - b)²`, where `m = p a² + q b²`. -/
-private theorem twoPointConstant_mul_entropy_le {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (a b : ℝ) :
+theorem twoPointConstant_mul_entropy_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a b : ℝ) :
     twoPointConstant p * (p * (a ^ 2 * log (a ^ 2)) + (1 - p) * (b ^ 2 * log (b ^ 2)) -
       (p * a ^ 2 + (1 - p) * b ^ 2) * log (p * a ^ 2 + (1 - p) * b ^ 2)) ≤
       p * (1 - p) * (a - b) ^ 2 := by
+  rcases hp0.eq_or_lt with rfl | hp0
+  · simp
+  rcases hp1.eq_or_lt with rfl | hp1
+  · simp
   set q := 1 - p with hq
   have hq0 : 0 < q := by linarith
   have hc := twoPointConstant_pos hp0 hp1
@@ -369,17 +390,8 @@ probability measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`, w
 two-point constant. -/
 theorem twoPointConstant_mul_entropy_sq_le_variance [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Real.twoPointConstant (π.real {false}) * π.entropy (fun x => f x ^ 2) ≤ Var[f; π] := by
-  have hq := probReal_singleton_true_eq_one_sub (μ := π)
-  have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
-  have hp1 : π.real {false} ≤ 1 := by linarith [(measureReal_nonneg : 0 ≤ π.real {true})]
-  rcases hp0.lt_or_eq with hp0 | hp0
-  · rcases hp1.lt_or_eq with hp1 | hp1
-    · rw [entropy_bool, variance_bool, hq]
-      exact Real.twoPointConstant_mul_entropy_le hp0 hp1 (f false) (f true)
-    · rw [hp1, Real.twoPointConstant_one, zero_mul]
-      exact variance_nonneg f π
-  · rw [← hp0, Real.twoPointConstant_zero, zero_mul]
-    exact variance_nonneg f π
+  rw [entropy_bool, variance_bool, probReal_singleton_true_eq_one_sub]
+  exact Real.twoPointConstant_mul_entropy_le measureReal_nonneg measureReal_le_one _ _
 
 end MeasureTheory.Measure
 

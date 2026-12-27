@@ -38,4 +38,5 @@ example : ¬ IsIntegrallyClosedIn ℝ (RatFunc ℂ) := by
 attribute [local instance high] Algebra.toModule
 
 example : ¬ IsDomain (ℂ ⊗[ℝ] RatFunc ℂ) :=
-  not_isDomain_complex_tensorProduct (RatFunc ℂ)
+  not_isDomain_complex_tensorProduct (RatFunc ℂ) (i := algebraMap ℂ (RatFunc ℂ) Complex.I)
+    (by rw [← map_mul, Complex.I_mul_I, map_neg, map_one])

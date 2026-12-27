@@ -144,6 +144,9 @@ On the dyadic block `2^k ≤ y ≤ 2^{k+1}` in `ℝ≥0∞`, the power `y^t` lie
 of `2^{tk}`, for every real `t`; this compares a weight `(n + 1)^t` with its dyadic condensation.
 The real counterparts on dyadic intervals `[2^{-(k+1)}, 2^{-k}]` are in `Pow/Scaling.lean`.
 
+For `r ≥ 0`, the decay profile `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is antitone on `[0, ∞)`,
+as needed for radially decreasing majorants of kernels.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
@@ -178,6 +181,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_mul_rpow_one_sub`: `x ^ p * x ^ (1 - p) = x` for `p ∈ [0, 1]`.
 * `ENNReal.mul_rpow_one_sub_mul_mul_rpow`:
   `(a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c` for `θ ∈ [0, 1]`.
+* `ENNReal.coe_mul_rpow_one_sub_mul_coe_mul_rpow`: its form
+  `(c a) ^ (1 - θ) * (c b) ^ θ = c a ^ (1 - θ) b ^ θ` for `a b c : ℝ≥0` coerced to `ℝ≥0∞`.
 * `ENNReal.zero_rpow_mul_zero_rpow_one_sub`: `0 ^ α * 0 ^ (1 - α) = 0` for every real `α`.
 * `ENNReal.mul_rpow_of_ne_zero_of_ne_top`: `(c * r) ^ z = c ^ z * r ^ z` for `r ≠ 0, ∞`.
 * `ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow`:
@@ -208,7 +213,11 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
   `c ≠ 0, ∞` and `s ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
+* `ENNReal.toReal_ofReal_rpow_one_div_toReal_le`: `C ^ (1 / p) ≤ C` for real `C ≥ 1` and
+  `1 ≤ p ≤ ∞`.
 * `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
+* `ENNReal.rpow_inv_one_sub_rpow_ne_top`: `(1 - x ^ p)⁻¹ ^ (1 / p)` is finite for `x < 1` and any
+  real `p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
   `a ^ p ≤ b ^ (p - q) * a ^ q` for `a ≠ ∞` and `0 < p`.
 * `ENNReal.eventually_forall_mem_Icc_rpow_le_add`: `y ^ d ≤ x ^ d + ε` for `y ∈ [x, z]` and `z`
@@ -248,6 +257,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
+* `TauCeti.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
+  antitone on `[0, ∞)` for `0 ≤ r`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
 * `TauCeti.bddAbove_setOf_ofReal_rpow_mul_le`: `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above for
   `γ > 0`, a monotone `a` that is nonzero somewhere and a finite cutoff `ENNReal.ofReal b`
@@ -455,6 +466,16 @@ theorem mul_rpow_one_sub_mul_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : �
     (a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c := by
   rw [mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), mul_rpow_of_nonneg _ _ hθ₀, mul_mul_mul_comm,
     mul_comm (c ^ (1 - θ)), rpow_mul_rpow_one_sub c hθ₀ hθ₁]
+
+/-- For `0 ≤ θ ≤ 1` and `a b c : ℝ≥0`, the powers `1 - θ` and `θ` of `c * a` and `c * b`, taken
+in `ℝ≥0∞`, multiply to `c * (a ^ (1 - θ) * b ^ θ)`. This combines interpolated constants which
+share a factor, such as the factor `2` of twice a martingale type constant. -/
+theorem coe_mul_rpow_one_sub_mul_coe_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)
+    (a b c : ℝ≥0) :
+    (↑(c * a) : ℝ≥0∞) ^ (1 - θ) * (↑(c * b) : ℝ≥0∞) ^ θ = ↑(c * (a ^ (1 - θ) * b ^ θ)) := by
+  rw [mul_comm c a, mul_comm c b, mul_comm c]
+  simp only [coe_mul, coe_rpow_of_nonneg _ (sub_nonneg.2 hθ₁), coe_rpow_of_nonneg _ hθ₀]
+  exact mul_rpow_one_sub_mul_mul_rpow hθ₀ hθ₁ _ _ _
 
 /-- For every real `α`, `0 ^ α * 0 ^ (1 - α) = 0` in `ℝ≥0∞`: one of the two exponents is
 positive. -/
@@ -725,6 +746,16 @@ theorem rpow_le_rpow_neg_mul_of_le_mul {a b c : ℝ≥0∞} {s : ℝ} (hc₀ : c
 theorem rpow_le_self_of_one_le {x : ℝ≥0∞} {z : ℝ} (hx : 1 ≤ x) (hz : z ≤ 1) : x ^ z ≤ x :=
   (rpow_le_rpow_of_exponent_le hx hz).trans_eq (rpow_one x)
 
+/-- The norm factor `C ^ (1 / p)` of a change of measure by `C ≥ 1` in `Lᵖ`, for `1 ≤ p ≤ ∞`, is at
+most `C`. -/
+theorem toReal_ofReal_rpow_one_div_toReal_le {C : ℝ} (hC : 1 ≤ C) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (ENNReal.ofReal C ^ (1 / p).toReal).toReal ≤ C := by
+  have hp' : (1 / p).toReal ≤ 1 := by
+    simpa using ENNReal.toReal_mono one_ne_top
+      (show 1 / p ≤ 1 by simpa using ENNReal.inv_le_one.2 hp)
+  exact toReal_le_of_le_ofReal (by linarith)
+    (rpow_le_self_of_one_le (one_le_ofReal.2 hC) hp')
+
 /-- For finite `a` and exponents `0 < q ≤ p` in `ℝ≥0∞`, the power `a ^ (1/q - 1/p)` is finite,
 since the exponent is nonnegative (with `1/∞` read as `0`). With `a = |Ω|` it is the factor of
 Hölder's inequality comparing the `L^q` and `Lᵖ` norms on a domain of finite measure. -/
@@ -735,6 +766,17 @@ theorem rpow_inv_sub_inv_ne_top {a : ℝ≥0∞} (ha : a ≠ ∞) {q p : ℝ≥0
   · simp
   · exact inv_anti₀ (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp))
       (ENNReal.toReal_mono hp hqp)
+
+/-- For `x < 1` and every real `p`, the constant `(1 - x ^ p)⁻¹ ^ (1 / p)` is finite. For
+`p = p'.toReal` with `p' ≠ 0` it is the `ℓ^{p'}` norm of the geometric sequence `(x ^ k)_k`
+(`MeasureTheory.eLpNorm_count_pow`), so that sequence lies in every `ℓ^{p'}`. -/
+theorem rpow_inv_one_sub_rpow_ne_top {x : ℝ≥0∞} (hx : x < 1) (p : ℝ) :
+    (1 - x ^ p)⁻¹ ^ (1 / p) ≠ ∞ := by
+  rw [Ne, ENNReal.rpow_eq_top_iff, ENNReal.inv_eq_zero, ENNReal.inv_eq_top, one_div_pos,
+    tsub_eq_zero_iff_le]
+  rintro (⟨h, -⟩ | ⟨h, hp⟩)
+  · exact ENNReal.sub_ne_top ENNReal.one_ne_top h
+  · exact (ENNReal.rpow_lt_one hx hp).not_ge h
 
 /-- Since `a ^ p = a ^ (p - q) * a ^ q` for `a ≠ 0, ∞`, a bound `a ^ (p - q) ≤ b ^ (p - q)` gives
 `a ^ p ≤ b ^ (p - q) * a ^ q`, trading the power `p` of `a` for the power `q`. For `0 < p` the
@@ -1172,6 +1214,12 @@ theorem eNorm_abs_rpow_of_ne_zero {y : ℝ} (hy : y ≠ 0) (s : ℝ) : ‖|y| ^ 
 end Real
 
 namespace TauCeti
+
+/-- For `0 ≤ r`, the profile `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is antitone on `[0, ∞)`. -/
+theorem antitoneOn_ofReal_one_add_rpow_neg {r : ℝ} (hr : 0 ≤ r) :
+    AntitoneOn (fun s : ℝ ↦ ENNReal.ofReal ((1 + s) ^ (-r))) (Set.Ici 0) :=
+  fun a ha b _ hab ↦ ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos
+    (by linarith [Set.mem_Ici.1 ha]) (by linarith) (neg_nonpos.2 hr))
 
 /-- For a positive exponent `a`, the map `x ↦ c * ‖x‖₊ ^ a` on a seminormed group tends to `0`
 at `0`. -/

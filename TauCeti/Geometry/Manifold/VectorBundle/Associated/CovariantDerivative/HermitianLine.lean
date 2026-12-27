@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -43,7 +42,7 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   (`TauCeti.AssociatedBundle.covariantDerivative`) is metric, so `(V, J, ∇)` is a Hermitian line
   (`TauCeti.AssociatedBundle.isHermitianLine_covariantDerivative`).
 * **Its curvature.** The curvature of `∇` is `ρ_*(F_A)`
-  (`TauCeti.AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk`), which here
+  (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`), which here
   is `R(a, b) = c_L(A)(a, b) J`
   (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul`). So the real curvature
   form `f` of the Hermitian line, with `R = f J`, is `c_L(A)`
@@ -138,41 +137,13 @@ theorem curvatureTensor_covariantDerivative_eq_smul
       (hA.curvaturePairing hβ hL).val x ![a, b] • continuousLinearMap (P := P) J₀ hJ₀ x w := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have : ContMDiffSMul IG 𝓘(ℝ, F) (minSmoothness ℝ 2) G F :=
-    ContMDiffSMul.of_le (by rw [minSmoothness_of_isRCLikeNormedField])
-  -- Evaluate the curvature operator on smooth fields and a smooth section through `a`, `b`, `w`.
-  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ a
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ b
-  obtain ⟨σ, hσ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ w
-  rw [CovariantDerivative.curvatureTensor_apply _ x hX hY hσ]
-  -- Read `σ` in the preferred frame of `P` at `x`.
-  have hs : ContMDiffAt IB (IB.prod IG) 2 (fun y ↦ ManifoldTotalSpace.homeomorph G P
-      ⟨y, (trivializationAt G P x).symm y 1⟩) x :=
-    PrincipalBundle.preferredSection_def (G := G) (P := P) x ▸
-      PrincipalBundle.contMDiffAt_preferredSection (IB := IB) (IG := IG) x
-  have hu : ContMDiffAt IB 𝓘(ℝ, F) 2
-      (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
-    ((contMDiffAt_section_iff x).1 (hσ x)).of_le ENat.LEInfty.out
-  have hσ' := eventually_eq_mk_symm_one_trivializationAt_snd
-    (mem_baseSet_trivializationAt G P x) σ
-  rw [curvatureOperator_covariantDerivative_of_eventuallyEq_mk β hβ hA hs hu
-    ((hX x).mdifferentiableAt (by simp)) ((hY x).mdifferentiableAt (by simp)) hσ',
-    hLJ, mk_smul_scalar]
-  conv_rhs => rw [hσ'.self_of_nhds, continuousLinearMap_mk]
-  congr 1
-  -- The scalar is `L` applied to the curvature of `A` on the lifts of `X x` and `Y x` along the
-  -- preferred section, which the projection carries back to `X x` and `Y x`.
-  have hpt : ∀ (y : B), y = x → ∀ v : Fin 2 → EB,
-      (hA.curvaturePairing hβ hL).val y v = (hA.curvaturePairing hβ hL).val x v := by
-    rintro _ rfl v
-    rfl
-  rw [mpullback_apply_pair,
-    ← PrincipalBundle.IsConnectionForm.curvaturePairing_apply_mfderiv (hβ := hβ) (hL := hL) hA]
-  refine (hpt _ (ManifoldTotalSpace.proj_homeomorph G x _) _).trans ?_
-  congr 1
-  funext i
-  fin_cases i <;> simpa using
-    ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk (hs.mdifferentiableAt (by simp)) _
+  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (G := G) (P := P) (IB := IB)
+    (IG := IG) x
+  rw [PrincipalBundle.preferredSection_def] at hs
+  -- Read `w` in the preferred frame of `P` at `x`.
+  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) ((trivializationAt G P x).symm x 1)).2 w
+  rw [curvatureTensor_covariantDerivative_mk hβ hA, hLJ, mk_smul_scalar, continuousLinearMap_mk,
+    PrincipalBundle.preferredSection_def, hA.curvaturePairing_apply_eq_mpullback hs]
 
 end Curvature
 
@@ -347,17 +318,10 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass Complex.finrank_real_complex) = 0 := by
   have : ContMDiffVectorBundle ∞ ℂ (AssociatedBundle Circle P ℂ) IB := contMDiffVectorBundle (𝓡 1)
-  have hJ₀ : ∀ (z : Circle) (w : ℂ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (z • w) =
-      z • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun z w ↦ by
-    simp only [ContinuousLinearMap.lsmul_apply, smul_comm Complex.I z w]
-  have hJ : ∀ x (v : AssociatedBundle Circle P ℂ x),
-      continuousLinearMap (P := P) (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) hJ₀ x v =
-        Complex.I • v := fun x v ↦ by
-    obtain ⟨p, v, rfl⟩ := exists_mk v
-    rw [continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply, mk_smul_scalar]
   -- The circle acts on `ℂ` by multiplication: `J₀ = i`, and `ξ_ℂ = Im (ι_* ξ) i` for the
   -- inclusion `ι : U(1) → ℂ` (`TauCeti.mvfderiv_coe_circle_eq_smul_I`).
-  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero hJ₀
+  refine evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero
+    (lsmul_apply_smul ℝ Complex.I)
     Complex.finrank_real_complex (fun a b ↦ ?_) (fun a ↦ ?_) hβ hA hflat
     (L := LinearMap.toContinuousLinearMap imCircleLieAlgebra) (fun ξ v ↦ ?_) hX oN o
     (fun x ↦ ?_) g
@@ -369,7 +333,7 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     -- `LinearMap.toContinuousLinearMap` and `ContinuousLinearMap.lsmul`.
     exact (congrArg (· • v) (mvfderiv_coe_circle_eq_smul_I _)).trans (smul_assoc _ _ _)
   · obtain ⟨b, hb, hb'⟩ := hJo x
-    exact ⟨b, hb, by rw [hJ, hb']⟩
+    exact ⟨b, hb, by rw [continuousLinearMap_lsmul, hb']⟩
 
 end Circle
 
@@ -411,18 +375,14 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
         (o.eulerClass (CharacterLine.finrank_real_eq_two χ))).down) := by
   have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
     contMDiffVectorBundle IG
-  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
-      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
   refine
-    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass hJ₀
-    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
-    (fun a ↦ by simp [smul_smul])
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
+    (lsmul_apply_smul ℝ Complex.I) (CharacterLine.finrank_real_eq_two χ)
+    CharacterLine.real_inner_I_smul_left (fun a ↦ by simp [smul_smul])
     hβ hA (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) hX oN o (fun x ↦ ?_) g
   -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
   obtain ⟨b, hb, hb'⟩ := hJo x
-  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
-  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
-    mk_smul_scalar]⟩
+  exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
 
 /-- **The line of a character of a flat bundle has degree zero on every closed surface.** Let
 `χ : G → U(1)` be a continuous character and `V = P ×_G ℂ_χ` its line, oriented as a complex line

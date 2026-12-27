@@ -87,7 +87,7 @@ private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n,
   have havoid {d : ℝ} (hd : d ≠ 0) (n : ℕ) :=
     ae_telegraph_sum_notMem hT hindep n (hlaw n) hnull hd t
   apply measure_eq_zero_iff_ae_notMem.mpr
-  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw,
+  filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl,
     ae_all_iff.mpr (havoid hc), ae_all_iff.mpr (havoid (neg_ne_zero.mpr hc)), hσ]
     with ω hω hp hm hs
   rintro ⟨hmem, hfirst⟩

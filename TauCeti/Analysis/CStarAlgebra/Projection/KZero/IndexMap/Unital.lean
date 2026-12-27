@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 public import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.Algebra.Algebra.Unitization
 
@@ -18,7 +19,9 @@ of `Q` has a class in `K₁(Q)` (`TauCeti.UnitizationKOne.ofUnits`). If `u` lift
 `A` such that `1 - v⋆v` and `1 - vv⋆` are projections of `J`, then the index map sends this class to
 `[1 - v⋆v] - [1 - vv⋆]` in `K₀(J)` (`TauCeti.UnitizationKOne.coe_indexMap_ofUnits`). This is the
 partial isometry formula `TauCeti.UnitizationKOne.coe_unitaryIndex_eq_of_map_eq_one_sub`, stated in
-`A` and `Q` themselves instead of their unitizations.
+`A` and `Q` themselves instead of their unitizations. In terms of the classes of projections of `J`
+defined by `TauCeti.UnitizationKZero.projectionClass` it is
+`TauCeti.UnitizationKOne.indexMap_ofUnits`.
 
 ## References
 
@@ -89,5 +92,19 @@ theorem coe_indexMap_ofUnits (hι : Function.Injective ι) (hπ : Function.Surje
     simp [Pi.star_def, ← map_star, ← map_mul, ← hsub, hfv, ← diagonal_one, diagonal_sub]
   · rw [diagonal_map (map_zero _), star_eq_conjTranspose, diagonal_conjTranspose]
     simp [Pi.star_def, ← map_star, ← map_mul, ← hsub, hf'v, ← diagonal_one, diagonal_sub]
+
+/-- **The partial isometry formula for units**, in terms of the classes
+`TauCeti.UnitizationKZero.projectionClass` of the defect projections of `J`:
+`δ₁[u] = [f] - [f']`. -/
+theorem indexMap_ofUnits {J : Type*} [NonUnitalRing J] [StarRing J] [Module ℂ J]
+    [IsScalarTower ℂ J J] [SMulCommClass ℂ J J] [StarModule ℂ J] {ι : J →⋆ₙₐ[ℂ] A}
+    (hι : Function.Injective ι) (hπ : Function.Surjective π) (h : Function.Exact ι π) {u : Qˣ}
+    {v : A} (hvu : π v = u) {f f' : J} (hf : IsStarProjection f) (hf' : IsStarProjection f')
+    (hfv : ι f = 1 - star v * v) (hf'v : ι f' = 1 - v * star v) :
+    indexMap ι π hι hπ h (.ofMul (ofUnits ℂ Q u)) =
+      UnitizationKZero.projectionClass ℂ hf - UnitizationKZero.projectionClass ℂ hf' :=
+  Subtype.ext <| by
+    rw [coe_indexMap_ofUnits hι hπ h hvu hf hf' hfv hf'v, AddSubgroupClass.coe_sub,
+      UnitizationKZero.coe_projectionClass, UnitizationKZero.coe_projectionClass]
 
 end TauCeti.UnitizationKOne
