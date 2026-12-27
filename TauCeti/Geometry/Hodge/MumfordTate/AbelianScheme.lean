@@ -16,6 +16,7 @@ import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric.Dual
 import TauCeti.Geometry.Hodge.MumfordTate.HodgeGeneric.Integral
 import TauCeti.Geometry.Hodge.SelfDuality
 import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus.DimensionOne
+import TauCeti.LinearAlgebra.Dual.Transpose
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Isogeny
 
 /-!
@@ -103,15 +104,6 @@ theorem IsHodgeGeneric.relativeDimension_pos (h : A.IsHodgeGeneric) :
 
 /-! ### Independence of the models and of the polarization -/
 
-/-- If a composite `f ∘ g` of integral maps is multiplication by `m`, then so is the composite of
-the dual maps. -/
-private theorem dualMap_comp_dualMap_eq_zsmul {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-    {f : M →ₗ[ℤ] N} {g : N →ₗ[ℤ] M} {m : ℤ} (h : f ∘ₗ g = m • LinearMap.id) :
-    g.dualMap ∘ₗ f.dualMap = m • LinearMap.id := by
-  rw [LinearMap.dualMap_comp_dualMap, h]
-  ext φ x
-  simp
-
 /-- Two polarizations of the cohomological Hodge structures of `A` and `B` are Hodge generic at the
 same time if a homomorphism `f : A ⟶ B` is invertible up to a nonzero integer on the period
 lattices. -/
@@ -126,8 +118,10 @@ private theorem polarization_isHodgeGeneric_iff (hℚ : IsBaseChange ℚ ιℚ) 
       P.IsHodgeGeneric (isBaseChange_dualLatticeMap hℚ) := by
   refine Polarization.isHodgeGeneric_iff_of_comp_eq_zsmul P' P _ _ (cohomologicalHodgeMap hℂ hℂ' f)
     g.dualMap hm ?_ ?_
-  · rw [cohomologicalHodgeMap_toIntLinearMap, dualMap_comp_dualMap_eq_zsmul hfg]
-  · rw [cohomologicalHodgeMap_toIntLinearMap, dualMap_comp_dualMap_eq_zsmul hgf]
+  · rw [cohomologicalHodgeMap_toIntLinearMap, LinearMap.dualMap_comp_dualMap, hfg,
+      LinearMap.dualMap_smul, LinearMap.dualMap_id]
+  · rw [cohomologicalHodgeMap_toIntLinearMap, LinearMap.dualMap_comp_dualMap, hgf,
+      LinearMap.dualMap_smul, LinearMap.dualMap_id]
 
 /-- If a homomorphism `f : A ⟶ B` is invertible up to a nonzero integer on the period lattices and
 the cohomological Hodge structure of `A` is polarizable, then so is that of `B`. -/
@@ -137,8 +131,9 @@ private theorem isPolarizable_of_comp_eq_zsmul {hℂ : IsBaseChange ℂ ιℂ} {
     (hfg : periodLatticeMap f ∘ₗ g = m • LinearMap.id) :
     IsPolarizable (isBaseChange_dualLatticeMap hℂ') (B.cohomologicalHodgeStructure hℂ') := by
   refine h.of_injective (cohomologicalHodgeMap hℂ hℂ' f) ?_
-  rw [cohomologicalHodgeMap_toIntLinearMap]
-  exact LinearMap.injective_of_comp_eq_smul_id (.of_ne_zero hm) (dualMap_comp_dualMap_eq_zsmul hfg)
+  refine LinearMap.injective_of_comp_eq_smul_id (g := g.dualMap) (.of_ne_zero hm) ?_
+  rw [cohomologicalHodgeMap_toIntLinearMap, LinearMap.dualMap_comp_dualMap, hfg,
+    LinearMap.dualMap_smul, LinearMap.dualMap_id]
 
 /-- **Hodge genericity of a complex abelian scheme can be tested on any polarization**, and for any
 models of its rational and complex homology: for a polarization `P` of the weight-one Hodge
@@ -258,9 +253,7 @@ theorem IsHodgeGeneric.exists_toOverHom_eq_mulBy (h : A.IsHodgeGeneric) (f : A �
   rw [cohomologicalHodgeMap_toIntLinearMap] at hm
   refine ⟨m, periodLatticeMap_eq_zsmul_iff.1 <|
     (Module.dualMap_dualMap_eq_iff ℤ _).1 (congrArg _ ?_)⟩
-  rw [hm]
-  ext φ x
-  simp
+  rw [hm, LinearMap.dualMap_smul, LinearMap.dualMap_id]
 
 /-- **A product of two complex abelian schemes of positive relative dimension is not Hodge
 generic.** -/
