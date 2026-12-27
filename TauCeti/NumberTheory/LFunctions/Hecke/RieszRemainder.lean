@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.DedekindZeta.EulerKronecker
 public import TauCeti.NumberTheory.LFunctions.Hecke.Conjugate
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.VonMangoldtCoeff
 
 /-!
@@ -90,6 +91,49 @@ theorem rieszRemainder_of_ne_one (ψ : PrimitiveRayClassCharacter K) (hψ : ψ �
     ψ.rieszRemainder y =
       rieszSum ψ.rieszCoeff y + (y : ℂ) * logDeriv (heckeLFunctionC ψ.character) 1 := by
   simp [rieszRemainder, hψ]
+
+open Classical in
+/-- The sharp sum of norm-grouped von Mangoldt coefficients is an exact unit finite
+difference of the first Riesz remainder, with an explicit logarithmic correction only
+for the trivial character. The linear term at the pole cancels. -/
+theorem sum_rieszCoeff_eq_unit_step (ψ : PrimitiveRayClassCharacter K) (n : ℕ) :
+    ∑ k ∈ Finset.Ioc 0 n, ψ.rieszCoeff k =
+      (n : ℂ) * (ψ.rieszRemainder (n + 1) - ψ.rieszRemainder n) - ψ.rieszRemainder n +
+        if ψ = 1 then
+          (((n : ℝ) * (n + 1) * (Real.log (n + 1) - Real.log n) : ℝ) : ℂ)
+        else 0 := by
+  rw [← rieszSum_unit_increment_sub_eq_sum]
+  by_cases h : ψ = 1
+  · simp only [rieszRemainder, ite_eq_left h, ofReal_sub, ofReal_mul, ofReal_add,
+      ofReal_natCast, ofReal_one]
+    ring
+  · simp only [rieszRemainder_of_ne_one ψ h, ite_eq_right h, ofReal_add, ofReal_natCast,
+      ofReal_one]
+    ring
+
+open Classical in
+/-- Bound the error after subtracting `x` for the trivial character and zero otherwise.
+Only the trivial character pays for rounding the main term at a real cutoff. -/
+theorem norm_sum_rieszCoeff_sub_le_unit_step (ψ : PrimitiveRayClassCharacter K)
+    {x : ℝ} (hx : 0 ≤ x) :
+    let n := (⌊x⌋₊ : ℝ)
+    ‖(∑ k ∈ Finset.Ioc 0 ⌊x⌋₊, ψ.rieszCoeff k) - (if ψ = 1 then (x : ℂ) else 0)‖ ≤
+      n * ‖ψ.rieszRemainder (n + 1) - ψ.rieszRemainder n‖ + ‖ψ.rieszRemainder n‖ +
+        if ψ = 1 then 1 else 0 := by
+  intro n
+  have he :
+      ‖(if ψ = 1 then ((n * (n + 1) * (Real.log (n + 1) - Real.log n) : ℝ) : ℂ) else 0) -
+        (if ψ = 1 then (x : ℂ) else 0)‖ ≤ if ψ = 1 then 1 else 0 := by
+    by_cases h : ψ = 1
+    · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+      have hnx : x ∈ Icc n (n + 1) := ⟨Nat.floor_le hx, (Nat.lt_floor_add_one x).le⟩
+      have hn : 0 ≤ n := Nat.cast_nonneg _
+      simpa using Real.abs_mul_mul_log_sub_log_sub_le_sq hn hnx
+    · simp [h]
+  rw [sum_rieszCoeff_eq_unit_step, add_sub_assoc]
+  refine norm_add_le_of_le ?_ he
+  refine norm_sub_le_of_le ?_ le_rfl
+  rw [norm_mul, Complex.norm_natCast]
 
 /-- The first Riesz remainder is continuous, including at the integer cutoffs and at `0`. -/
 @[fun_prop] theorem continuous_rieszRemainder (ψ : PrimitiveRayClassCharacter K) :
