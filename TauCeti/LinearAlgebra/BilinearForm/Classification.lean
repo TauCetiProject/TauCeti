@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 
 /-!
 # Classification of symmetric forms when every scalar is a square
 
 A nondegenerate symmetric form over a field in which every element is a square is determined
-by its dimension and whether it is alternating. The alternating case uses symplectic bases;
-the other case uses orthonormal bases. In particular this applies over finite fields of
-characteristic two and separates the two kinds of symmetric pairing on elementary abelian
-two-groups. Nondegenerate alternating forms are determined by the dimension over every field.
+by its dimension and whether it is alternating. The alternating case is Witt's extension
+theorem for the zero subspace; the other case uses orthonormal bases. In particular this applies
+over finite fields of characteristic two and separates the two kinds of symmetric pairing on
+elementary abelian two-groups. Nondegenerate alternating forms are determined by the dimension
+over every field.
 
 ## References
 
@@ -36,14 +37,9 @@ variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
 field. -/
 theorem IsAlt.equivalent_of_finrank_eq (hB : B.IsAlt) (hC : C.IsAlt) (hndB : B.Nondegenerate)
     (hndC : C.Nondegenerate) (hdim : finrank K V = finrank K W) : B.Equivalent C := by
-  obtain ⟨m, b, hbm⟩ := hB.exists_basis_toMatrix_eq_J hndB
-  obtain ⟨n, c, hcn⟩ := hC.exists_basis_toMatrix_eq_J hndC
-  have hmn : m = n := by
-    rw [finrank_eq_card_basis b, finrank_eq_card_basis c] at hdim
-    simp only [Fintype.card_sum, Fintype.card_fin] at hdim
-    omega
-  subst n
-  exact ⟨b.isometryEquivOfToMatrixEq c (hbm.trans hcn.symm)⟩
+  obtain ⟨e, -⟩ := hB.exists_isometryEquiv_extend hndB hC hndC hdim (S := ⊥) 0
+    (Function.injective_of_subsingleton _) fun x y ↦ by simp [Subsingleton.elim x 0]
+  exact ⟨e⟩
 
 /-- Over a field in which every scalar is a square, nondegenerate symmetric forms of the
 same dimension and the same alternation type are equivalent. -/

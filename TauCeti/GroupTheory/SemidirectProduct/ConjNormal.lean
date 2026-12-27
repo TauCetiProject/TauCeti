@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct.Graph
 
 /-!
 # Semidirect products with a normal subgroup acting through the ambient group
@@ -64,6 +65,16 @@ theorem conjNormalLift_inl (s : W →* K) (n : N) : conjNormalLift N s (inl n) =
 theorem conjNormalLift_inr (s : W →* K) (w : W) : conjNormalLift N s (inr w) = s w :=
   lift_inr ..
 
+/-- The restriction of `conjNormalLift` to the normal factor is the inclusion. -/
+@[simp]
+theorem conjNormalLift_comp_inl (s : W →* K) : (conjNormalLift N s).comp inl = N.subtype :=
+  lift_comp_inl ..
+
+/-- The restriction of `conjNormalLift` to `W` is `s`. -/
+@[simp]
+theorem conjNormalLift_comp_inr (s : W →* K) : (conjNormalLift N s).comp inr = s :=
+  lift_comp_inr ..
+
 variable {s : W →* K} {φ ψ : L →* N ⋊[MulAut.conjNormal.comp s] W}
 
 /-- An element of `N ⋊ W` is determined by its projection to `W` and its image in `K`. -/
@@ -88,13 +99,13 @@ theorem exists_conjNormalLift_comp_eq_iff {p : L →* W} {ρ : L →* K} :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨φ, rfl, rfl⟩ g
     simp [conjNormalLift_apply]
-  · refine ⟨⟨⟨fun g ↦ ⟨⟨_, h g⟩, p g⟩, ?_⟩, fun g g' ↦ ?_⟩, ?_, ?_⟩
-    · exact ext_of_conjNormalLift_eq (by simp) (by simp [conjNormalLift_apply])
-    · exact ext_of_conjNormalLift_eq (by simp) (by simp [conjNormalLift_apply, mul_assoc])
-    · ext g
-      simp
-    · ext g
-      simp [conjNormalLift_apply]
+  · -- The pair `(ρ, p)` takes values in the graph subgroup, which is isomorphic to `N ⋊ W`.
+    have hN (w : W) : s w ∈ Subgroup.normalizer (N : Set K) := by
+      simp [Subgroup.normalizer_eq_top]
+    refine ⟨(map (.id N) (.id W) fun w ↦ by ext; simp).comp
+      ((N.semidirectGraphMulEquiv s hN).symm.toMonoidHom.comp ((ρ.prod p).codRestrict _
+        fun g ↦ Subgroup.mem_semidirectGraph_iff_mul_inv_mem.mpr (h g))), ?_, ?_⟩ <;>
+    ext g <;> simp [conjNormalLift_apply]
 
 /-- Two homomorphisms to `N ⋊ W` with the same projection to `W` are conjugate by an element `n` of
 `N` if and only if their composites with `conjNormalLift` are conjugate by `n`. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Subgroup.Center
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Determinant
 import Mathlib.LinearAlgebra.RootSystem.OfBilinear
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.InvertingInvolution
@@ -33,15 +33,14 @@ compare, in characteristic different from two.
 
 ## Main results
 
-* `LinearMap.BilinForm.isometryDet_eq_one_or_eq_neg_one`: an isometry has determinant `1` or `-1`.
-* `LinearMap.BilinForm.IsAlt.specialIsometryWithin_eq_top`: an isometry of a nondegenerate
-  alternating form has determinant `1`.
 * `LinearMap.BilinForm.IsSymm.index_specialIsometryWithin`: the determinant-one subgroup has index
   two in the isometry group of a nonzero symmetric form.
-* `LinearMap.BilinForm.specialIsometryWithin_sup_center_of_odd_finrank`: in odd dimension the
+* `LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank`: in odd dimension the
   determinant-one subgroup and the centre generate the isometry group.
 * `LinearMap.BilinForm.conj_eq_inv_of_finrank_eq_two`: in dimension two, conjugation by an isometry
   of determinant `-1` inverts an isometry of determinant one.
+* `LinearMap.BilinForm.conjNormal_eq_inv_of_finrank_eq_two`: the same for the action by conjugation
+  on the determinant-one subgroup.
 * `LinearMap.BilinForm.IsSymm.isMulCommutative_specialIsometryWithin_of_finrank_eq_two`: the
   special orthogonal group of a plane is commutative.
 -/
@@ -52,44 +51,15 @@ open Module TauCeti.BilinForm
 
 namespace LinearMap.BilinForm
 
-/-- The determinant-one isometries form a normal subgroup of the isometry group. -/
-instance specialIsometryWithin_normal {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (B : LinearMap.BilinForm R M) : B.specialIsometryWithin.Normal :=
-  specialIsometryWithin_eq_subgroupOf (B := B) ▸ inferInstance
-
 section IsDomain
 
 variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
   {B : LinearMap.BilinForm R M}
 
-/-- An isometry of a left-separating form has determinant `1` or `-1`. -/
-theorem isometryDet_eq_one_or_eq_neg_one (hB : B.SeparatingLeft) (g : B.isometryGroup) :
-    B.isometryDet g = 1 ∨ B.isometryDet g = -1 := by
-  classical
-  by_cases H : ∃ t : Finset M, Nonempty (Basis t R M)
-  · obtain ⟨t, ⟨b⟩⟩ := H
-    have h := (mem_isometryGroup.mp g.property).det_sq_eq_one b
-      (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero b).mp hB))
-    rw [sq, mul_self_eq_one_iff] at h
-    simpa [Units.ext_iff] using h
-  · -- Without a finite basis the determinant is `1` by convention.
-    exact .inl (Units.ext (by simp [LinearMap.coe_det, H]))
-
-/-- An isometry of a left-separating form lies outside the determinant-one subgroup if and only if
-its determinant is `-1`, away from characteristic two. -/
-theorem notMem_specialIsometryWithin_iff (h2 : (2 : R) ≠ 0) (hB : B.SeparatingLeft)
-    {g : B.isometryGroup} : g ∉ B.specialIsometryWithin ↔ B.isometryDet g = -1 := by
-  have h : (-1 : Rˣ) ≠ 1 := fun h ↦ h2 <| by
-    have := congrArg Units.val h
-    rw [Units.val_neg, Units.val_one] at this
-    linear_combination -this
-  rcases isometryDet_eq_one_or_eq_neg_one hB g with hg | hg <;>
-    simp [mem_specialIsometryWithin_iff, ← isometryDet_apply, hg, h, h.symm]
-
 /-- In odd rank, the determinant-one subgroup and the centre generate the isometry group of a
 left-separating form, because `-1` is central of determinant `-1`. -/
-theorem specialIsometryWithin_sup_center_of_odd_finrank (hB : B.SeparatingLeft)
-    (hodd : Odd (finrank R M)) :
+theorem _root_.LinearMap.SeparatingLeft.specialIsometryWithin_sup_center_of_odd_finrank
+    (hB : B.SeparatingLeft) (hodd : Odd (finrank R M)) :
     B.specialIsometryWithin ⊔ Subgroup.center B.isometryGroup = ⊤ := by
   rw [Subgroup.eq_top_iff']
   intro g
@@ -101,7 +71,7 @@ theorem specialIsometryWithin_sup_center_of_odd_finrank (hB : B.SeparatingLeft)
       (Units.ext (by simp [LinearMap.coe_det, H])))
   obtain ⟨t, ⟨b⟩⟩ := H
   have := Module.Free.of_basis b
-  rcases isometryDet_eq_one_or_eq_neg_one hB g with hg | hg
+  rcases hB.isometryDet_eq_one_or_eq_neg_one g with hg | hg
   · exact Subgroup.mem_sup_left (by rwa [mem_specialIsometryWithin_iff, ← isometryDet_apply])
   · let z : B.isometryGroup := ⟨LinearEquiv.neg R, B.neg_mem_isometryGroup⟩
     have hz : z ∈ Subgroup.center B.isometryGroup :=
@@ -124,13 +94,6 @@ section Field
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {B : LinearMap.BilinForm K V}
 
-omit [FiniteDimensional K V] in
-/-- Every isometry of a nondegenerate alternating form has determinant one. -/
-theorem IsAlt.specialIsometryWithin_eq_top (hB : B.IsAlt) (hnd : B.Nondegenerate) :
-    B.specialIsometryWithin = ⊤ := by
-  refine (Subgroup.eq_top_iff' _).mpr fun g ↦ mem_specialIsometryWithin_iff.mpr (Units.ext ?_)
-  simpa using (mem_isometryGroup.mp g.property).det_eq_one_of_isAlt hB hnd
-
 /-- A symmetric form on a nonzero space has an isometry of determinant `-1`. In characteristic
 different from two and for a nonzero form, the reflection in a vector that is not isotropic is
 one. -/
@@ -140,10 +103,8 @@ theorem IsSymm.exists_isometryDet_eq_neg_one [Nontrivial V] (hB : B.IsSymm) :
   · exact ⟨1, Units.ext (by rw [map_one]; push_cast; linear_combination h2)⟩
   rcases eq_or_ne B 0 with rfl | hB₀
   · -- Every automorphism preserves the zero form.
-    obtain ⟨x, hx⟩ := exists_ne (0 : V)
-    obtain ⟨f, hf⟩ := Projective.exists_dual_eq_one K hx
-    exact ⟨⟨Module.reflection (x := x) (f := (2 : K) • f) (by simp [hf]),
-      mem_isometryGroup_iff.mpr fun _ _ ↦ by simp⟩, by rw [isometryDet_apply, det_reflection]⟩
+    obtain ⟨g, hg⟩ := Module.exists_det_eq_neg_one (R := K) (M := V) Module.finrank_pos
+    exact ⟨⟨g, mem_isometryGroup_iff.mpr fun _ _ ↦ by simp⟩, by rwa [isometryDet_apply]⟩
   have := invertibleOfNonzero h2
   obtain ⟨x, hx⟩ := exists_bilinForm_self_ne_zero hB₀ (isSymm_iff.mp hB)
   have hr : IsReflective B x := ⟨.of_ne_zero hx, fun y ↦ (isUnit_iff_ne_zero.mpr hx).dvd⟩
@@ -171,10 +132,9 @@ theorem mul_self_eq_one_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegen
   let f' : End K V := ((r⁻¹ : B.isometryGroup) : V ≃ₗ[K] V)
   have hf : f' * f = 1 := by ext; simp [f, f']
   have hdet : LinearMap.det f = -1 := by simpa [f] using congrArg Units.val hr
-  have htr : trace K V f' = trace K V f := by
-    refine trace_eq_of_charpoly_eq (IsAdjointPair.charpoly_eq hnd fun x y ↦ ?_)
-    rw [← mem_isometryGroup_iff.mp (r⁻¹).property (f x) y]
-    exact congrArg (B · (f' y)) (LinearMap.congr_fun hf x)
+  have htr : trace K V f' = trace K V f :=
+    (trace_eq_of_charpoly_eq (IsAdjointPair.charpoly_eq hnd
+      ((mem_isometryGroup.mp r⁻¹.property).isAdjointPair_of_mul_eq_one hf))).symm
   have ht : trace K V f = 0 := by
     have := det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two hV hf 1
     rw [mul_one, mul_one, trace_one, hdet, htr, hV] at this
@@ -197,6 +157,16 @@ theorem conj_eq_inv_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerat
     rw [map_mul, hr, isometryDet_apply, mem_specialIsometryWithin_iff.mp hg, mul_one])
   rw [inv_eq_of_mul_eq_one_left (mul_self_eq_one_of_finrank_eq_two h2 hnd hV hr)]
   exact eq_inv_of_mul_eq_one_left (by rw [← hrg, mul_assoc])
+
+omit [FiniteDimensional K V] in
+/-- In dimension two, conjugation by an isometry of determinant `-1` acts on the determinant-one
+subgroup by inversion, in characteristic different from two. -/
+theorem conjNormal_eq_inv_of_finrank_eq_two (h2 : (2 : K) ≠ 0) (hnd : B.Nondegenerate)
+    (hV : finrank K V = 2) {r : B.isometryGroup} (hr : B.isometryDet r = -1)
+    (n : B.specialIsometryWithin) : MulAut.conjNormal r n = n⁻¹ :=
+  Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, conj_eq_inv_of_finrank_eq_two h2 hnd hV hr n.property,
+      Subgroup.coe_inv]
 
 omit [FiniteDimensional K V] in
 /-- The determinant-one isometries of a nondegenerate symmetric form in dimension two commute, in

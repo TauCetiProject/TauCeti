@@ -40,15 +40,15 @@ orthogonal group of an even-dimensional space, the second to an odd-dimensional 
 
 public section
 
-/-- If a normal subgroup `N` and the centre of `K` generate `K`, then two homomorphisms to `K` that
+/-- If a subgroup `N` and the centre of `K` generate `K`, then two homomorphisms to `K` that
 are conjugate are conjugate by an element of `N`. -/
 theorem MonoidHom.conjugacyClass_eq_iff_of_sup_center_eq_top {G K : Type*} [Monoid G] [Group K]
-    {N : Subgroup K} [N.Normal] (h : N ⊔ Subgroup.center K = ⊤) {φ ψ : G →* K} :
+    {N : Subgroup K} (h : N ⊔ Subgroup.center K = ⊤) {φ ψ : G →* K} :
     φ.conjugacyClass = ψ.conjugacyClass ↔
       ∃ n : N, φ = (MulAut.conj (n : K)).toMonoidHom.comp ψ := by
   refine conjugacyClass_eq_iff.trans ⟨?_, fun ⟨n, hn⟩ ↦ ⟨n, hn⟩⟩
   rintro ⟨k, rfl⟩
-  obtain ⟨n, hn, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp (h.ge (Subgroup.mem_top k))
+  obtain ⟨n, hn, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.mp (h.ge (Subgroup.mem_top k))
   refine ⟨⟨n, hn⟩, MonoidHom.ext fun g ↦ ?_⟩
   simp [mul_assoc, ← Subgroup.mem_center_iff.mp hz (ψ g)]
 
@@ -56,13 +56,25 @@ namespace MonoidHom.ConjugacyClass
 
 variable {G K : Type*} [Monoid G] [Group K] {N : Subgroup K}
 
+/-- If `N` and the centre of `K` generate `K`, then two homomorphisms into `N` that are conjugate
+in `K` are already conjugate in `N`. -/
+theorem postcomp_subtype_injective (h : N ⊔ Subgroup.center K = ⊤) :
+    Function.Injective (postcomp N.subtype : ConjugacyClass G N → ConjugacyClass G K) := by
+  refine fun c d ↦ c.induction_on fun φ ↦ d.induction_on fun ψ hφψ ↦ ?_
+  rw [postcomp_conjugacyClass, postcomp_conjugacyClass,
+    conjugacyClass_eq_iff_of_sup_center_eq_top h] at hφψ
+  obtain ⟨n, hn⟩ := hφψ
+  exact conjugacyClass_eq_iff.mpr ⟨n, MonoidHom.ext fun g ↦ Subtype.ext <| by
+    simpa using DFunLike.congr_fun hn g⟩
+
 section Normal
 
 variable [N.Normal]
 
 /-- Conjugating an `N`-class by an element of `K` does not change the `K`-class it generates. -/
+@[simp]
 theorem postcomp_subtype_postcomp_conjNormal (k : K) (c : ConjugacyClass G N) :
-    postcomp N.subtype (postcomp (MulAut.conjNormal k : MulAut N).toMonoidHom c) =
+    postcomp N.subtype (postcomp ((MulAut.conjNormal k : MulAut N) : N →* N) c) =
       postcomp N.subtype c := by
   refine c.induction_on fun φ ↦ ?_
   simp only [postcomp_conjugacyClass]
@@ -70,9 +82,9 @@ theorem postcomp_subtype_postcomp_conjNormal (k : K) (c : ConjugacyClass G N) :
 
 /-- Conjugation by a product is successive conjugation. -/
 theorem postcomp_conjNormal_mul (k l : K) (c : ConjugacyClass G N) :
-    postcomp (MulAut.conjNormal (k * l) : MulAut N).toMonoidHom c =
-      postcomp (MulAut.conjNormal k : MulAut N).toMonoidHom
-        (postcomp (MulAut.conjNormal l : MulAut N).toMonoidHom c) := by
+    postcomp ((MulAut.conjNormal (k * l) : MulAut N) : N →* N) c =
+      postcomp ((MulAut.conjNormal k : MulAut N) : N →* N)
+        (postcomp ((MulAut.conjNormal l : MulAut N) : N →* N) c) := by
   rw [← postcomp_comp, map_mul]
   exact congrArg (postcomp · c) (MonoidHom.ext fun _ ↦ MulAut.mul_apply ..)
 
@@ -80,7 +92,7 @@ theorem postcomp_conjNormal_mul (k l : K) (c : ConjugacyClass G N) :
 they are conjugate by an element of `K`. -/
 theorem postcomp_subtype_eq_iff {c d : ConjugacyClass G N} :
     postcomp N.subtype c = postcomp N.subtype d ↔
-      ∃ k : K, c = postcomp (MulAut.conjNormal k : MulAut N).toMonoidHom d := by
+      ∃ k : K, c = postcomp ((MulAut.conjNormal k : MulAut N) : N →* N) d := by
   refine ⟨?_, ?_⟩
   · refine c.induction_on fun φ ↦ d.induction_on fun ψ h ↦ ?_
     simp only [postcomp_conjugacyClass] at h ⊢
@@ -93,9 +105,9 @@ theorem postcomp_subtype_eq_iff {c d : ConjugacyClass G N} :
 /-- An element `k` of `K` fixes the `N`-conjugacy class of `φ` if and only if an element of `k N`
 centralizes the image of `φ`. -/
 theorem postcomp_conjNormal_eq_self_iff {φ : G →* N} {k : K} :
-    postcomp (MulAut.conjNormal k : MulAut N).toMonoidHom φ.conjugacyClass = φ.conjugacyClass ↔
+    postcomp ((MulAut.conjNormal k : MulAut N) : N →* N) φ.conjugacyClass = φ.conjugacyClass ↔
       ∃ z ∈ Subgroup.centralizer (Set.range (N.subtype.comp φ)), k⁻¹ * z ∈ N := by
-  have hconj (n : N) : (MulAut.conjNormal k : MulAut N).toMonoidHom.comp φ =
+  have hconj (n : N) : ((MulAut.conjNormal k : MulAut N) : N →* N).comp φ =
       (MulAut.conj n).toMonoidHom.comp φ ↔ ∀ g, k * φ g * k⁻¹ = n * φ g * (n : K)⁻¹ := by
     simp [MonoidHom.ext_iff, Subtype.ext_iff]
   simp only [postcomp_conjugacyClass, conjugacyClass_eq_iff, hconj, Subgroup.mem_centralizer_iff,
@@ -116,21 +128,11 @@ theorem postcomp_conjNormal_eq_self_iff {φ : G →* N} {k : K} :
           simp only [mul_assoc, mul_inv_rev, inv_inv]
 
 /-- Elements of `N` fix every `N`-conjugacy class. -/
+@[simp]
 theorem postcomp_conjNormal_of_mem {n : K} (hn : n ∈ N) (c : ConjugacyClass G N) :
-    postcomp (MulAut.conjNormal n : MulAut N).toMonoidHom c = c :=
+    postcomp ((MulAut.conjNormal n : MulAut N) : N →* N) c = c :=
   c.induction_on fun _ ↦ postcomp_conjNormal_eq_self_iff.mpr
     ⟨1, one_mem _, by simpa using inv_mem hn⟩
-
-/-- If `N` and the centre of `K` generate `K`, then two homomorphisms into `N` that are conjugate
-in `K` are already conjugate in `N`. -/
-theorem postcomp_subtype_injective (h : N ⊔ Subgroup.center K = ⊤) :
-    Function.Injective (postcomp N.subtype : ConjugacyClass G N → ConjugacyClass G K) := by
-  refine fun c d ↦ c.induction_on fun φ ↦ d.induction_on fun ψ hφψ ↦ ?_
-  rw [postcomp_conjugacyClass, postcomp_conjugacyClass,
-    conjugacyClass_eq_iff_of_sup_center_eq_top h] at hφψ
-  obtain ⟨n, hn⟩ := hφψ
-  exact conjugacyClass_eq_iff.mpr ⟨n, MonoidHom.ext fun g ↦ Subtype.ext <| by
-    simpa using DFunLike.congr_fun hn g⟩
 
 end Normal
 
@@ -141,7 +143,7 @@ section IndexTwo
 theorem preimage_postcomp_subtype_of_index_eq_two [N.Normal] (hN : N.index = 2) {r : K}
     (hr : r ∉ N) (c : ConjugacyClass G N) :
     postcomp N.subtype ⁻¹' {postcomp N.subtype c} =
-      {c, postcomp (MulAut.conjNormal r : MulAut N).toMonoidHom c} := by
+      {c, postcomp ((MulAut.conjNormal r : MulAut N) : N →* N) c} := by
   ext d
   rw [Set.mem_preimage, Set.mem_singleton_iff, postcomp_subtype_eq_iff, Set.mem_insert_iff,
     Set.mem_singleton_iff]
@@ -159,7 +161,7 @@ theorem preimage_postcomp_subtype_of_index_eq_two [N.Normal] (hN : N.index = 2) 
 an element outside `N` centralizes the image of `φ`. -/
 theorem postcomp_conjNormal_eq_self_iff_of_index_eq_two [N.Normal] (hN : N.index = 2) {r : K}
     (hr : r ∉ N) {φ : G →* N} :
-    postcomp (MulAut.conjNormal r : MulAut N).toMonoidHom φ.conjugacyClass = φ.conjugacyClass ↔
+    postcomp ((MulAut.conjNormal r : MulAut N) : N →* N) φ.conjugacyClass = φ.conjugacyClass ↔
       ¬ Subgroup.centralizer (Set.range (N.subtype.comp φ)) ≤ N := by
   simp only [postcomp_conjNormal_eq_self_iff, not_le_iff_exists_mem_notMem,
     Subgroup.mul_mem_iff_of_index_two hN, inv_mem_iff, hr, false_iff]
@@ -172,7 +174,7 @@ theorem ncard_preimage_postcomp_subtype_eq_one_or_two (hN : N.index = 2) (c : Co
   have := Subgroup.normal_of_index_eq_two hN
   obtain ⟨r, hr⟩ := SetLike.exists_notMem_of_ne_top N (by rintro rfl; simp at hN)
   rw [preimage_postcomp_subtype_of_index_eq_two hN hr]
-  rcases eq_or_ne c (postcomp (MulAut.conjNormal r : MulAut N).toMonoidHom c) with h | h
+  rcases eq_or_ne c (postcomp ((MulAut.conjNormal r : MulAut N) : N →* N) c) with h | h
   · rw [← h, Set.pair_eq_singleton, Set.ncard_singleton]
     exact .inl rfl
   · exact .inr (Set.ncard_pair h)
