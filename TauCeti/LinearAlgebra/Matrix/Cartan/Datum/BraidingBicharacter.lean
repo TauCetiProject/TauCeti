@@ -117,12 +117,8 @@ theorem map_root_root (i j : ι) :
 @[simp]
 theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
     β (D.degreeWeight ν) μ = ↑(q ^ D.pairing μ (D.degreeTorus ν)) := by
-  -- The character `x ↦ β(x, μ)`.
-  let ev := FunLike.evalMonoidHom (AddChar X M) μ
-  have hev (x : X) : ev.compAddChar β.toBichar x = β x μ :=
-    congrFun (MonoidHom.coe_compAddChar ev β.toBichar) x
-  rw [← hev]
-  exact addChar_degreeWeight (fun i => (hev _).trans (β.map_root_left i μ)) ν
+  rw [D.degreeWeight_def, D.pairing_degreeTorus,
+    AddChar.map_linearCombination_apply_eq_zpow fun i => β.map_root_left i μ]
 
 /-- The values of `β` on `X × Q⁺` are forced: `β(μ, ∑ᵢ νᵢ αᵢ) = q^⟨μ, κ(ν)⟩`, where
 `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ`. -/
