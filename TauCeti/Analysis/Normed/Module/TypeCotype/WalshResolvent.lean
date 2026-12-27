@@ -72,18 +72,6 @@ private theorem norm_toLp_le_mul_norm_toLp_iff {E : Type*} [SeminormedAddCommGro
   rw [norm_toLp_eq_rpow_mul_cubeNorm hr, norm_toLp_eq_rpow_mul_cubeNorm hr, mul_left_comm,
     mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hN _)]
 
-/-- A linear operator on functions on the cube, acting on `ℓʳ`. -/
-private noncomputable def piLpMap {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] (r : ℝ) (A : Module.End 𝕜 ((ι → ZMod 2) → E)) :
-    Module.End 𝕜 (PiLp (.ofReal r) fun _ : ι → ZMod 2 ↦ E) :=
-  (WithLp.linearEquiv (.ofReal r) 𝕜 ((ι → ZMod 2) → E)).symm.toLinearMap ∘ₗ A ∘ₗ
-    (WithLp.linearEquiv (.ofReal r) 𝕜 ((ι → ZMod 2) → E)).toLinearMap
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem piLpMap_toLp {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] (A : Module.End 𝕜 ((ι → ZMod 2) → E)) (f : (ι → ZMod 2) → E) :
-    piLpMap r A (WithLp.toLp (.ofReal r) f) = WithLp.toLp (.ofReal r) (A f) := rfl
-
 section Gap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -102,9 +90,9 @@ private theorem tau_piLp_le {κ : Type*} [Fintype κ] [Fact (1 ≤ ENNReal.ofRea
   exact (PiLp.toLpCount (ι := κ) (.ofReal r) ℝ E).tau_le.trans h
 
 /-- A coordinate average contracts the `ℓʳ` norm. -/
-private theorem norm_piLpMap_coordinateAverage_le (hr : 1 ≤ r) (s : Finset ι)
+private theorem norm_withLpMap_coordinateAverage_le (hr : 1 ≤ r) (s : Finset ι)
     (v : PiLp (.ofReal r) fun _ : ι → ZMod 2 ↦ E) :
-    ‖piLpMap r (coordinateAverage s) v‖ ≤ 1 * ‖v‖ :=
+    ‖(coordinateAverage s).withLpMap (.ofReal r) v‖ ≤ 1 * ‖v‖ :=
   (norm_toLp_le_mul_norm_toLp_iff (one_pos.trans_le hr)
     (f := coordinateAverage s v.ofLp) (g := v.ofLp)).2 <| by
       simpa using cubeNorm_norm_coordinateAverage_le s hr v.ofLp
@@ -121,8 +109,9 @@ theorem cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise (hp : 1 < p) (hpr : p �
   have hr : 1 ≤ r := hp.le.trans hpr
   have : Fact (1 ≤ ENNReal.ofReal r) := ⟨ENNReal.one_le_ofReal.2 hr⟩
   -- The coordinate averages as commuting contractive projections of `ℓʳ`.
-  let P (s : Finset ι) := (piLpMap r (coordinateAverage (E := E) s)).mkContinuous 1
-    (norm_piLpMap_coordinateAverage_le hr s)
+  let P (s : Finset ι) :=
+    ((coordinateAverage (E := E) s).withLpMap (.ofReal r)).mkContinuous 1
+      (norm_withLpMap_coordinateAverage_le hr s)
   have hP (s : Finset ι) (g : (ι → ZMod 2) → E) :
       P s (WithLp.toLp (.ofReal r) g) = WithLp.toLp (.ofReal r) (coordinateAverage s g) := rfl
   have hmul (s t : Finset ι) : P s * P t = P (s ∪ t) :=
@@ -213,15 +202,16 @@ private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
   have hb (t : ℝ) (f : (ι → ZMod 2) → E) :
       walshMultiplier (b t) f = cubeNoise (Real.exp (-t)) f := walshMultiplier_exp_neg_mul_card t f
   have hS (t : ℝ) (ht : 0 ≤ t) (w : PiLp (.ofReal r) fun _ : ι → ZMod 2 ↦ E) :
-      ‖piLpMap r (walshMultiplier (b t)) w‖ ≤ ‖w‖ := by
+      ‖(walshMultiplier (b t)).withLpMap (.ofReal r) w‖ ≤ ‖w‖ := by
     have h := (norm_toLp_le_mul_norm_toLp_iff hr₀ (C := 1) (g := w.ofLp)).2 <| by
       simpa using cubeNorm_norm_cubeNoise_le (ρ := Real.exp (-t))
         (by rw [Real.abs_exp]; exact Real.exp_le_one_iff.2 (neg_nonpos.2 ht)) hr w.ofLp
-    rwa [one_mul, ← hb, ← piLpMap_toLp] at h
+    rwa [one_mul, ← hb] at h
   let v (S : Finset ι) := WithLp.toLp (.ofReal r) (fun x ↦ walsh S x • walshCoeff g S)
   have hv (t : ℝ) (S : Finset ι) :
-      piLpMap r (walshMultiplier (b t)) (v S) = Complex.exp (-(t * #S)) • v S := by
-    rw [piLpMap_toLp, walshMultiplier_walsh_smul, ← WithLp.toLp_smul]
+      (walshMultiplier (b t)).withLpMap (.ofReal r) (v S) = Complex.exp (-(t * #S)) • v S := by
+    rw [LinearMap.coe_withLpMap, WithLp.map, WithLp.ofLp_toLp, walshMultiplier_walsh_smul,
+      ← WithLp.toLp_smul]
     congr 1
     funext x
     exact smul_comm _ _ _
@@ -238,8 +228,8 @@ private theorem norm_toLp_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
     rw [Finset.sum_apply, walshMultiplier_apply]
     exact sum_congr rfl fun S _ ↦ smul_comm _ _ _
   have hgap (t : ℝ) (ht : 0 ≤ t) : ‖∑ S, v S‖ ≤ 4 * (2 * T) ^ p.conjExponent *
-      ‖∑ S, v S + piLpMap r (walshMultiplier (b t)) (∑ S, v S)‖ := by
-    rw [hg, piLpMap_toLp, hb, ← WithLp.toLp_add]
+      ‖∑ S, v S + (walshMultiplier (b t)).withLpMap (.ofReal r) (∑ S, v S)‖ := by
+    rw [hg, LinearMap.coe_withLpMap, WithLp.map, WithLp.ofLp_toLp, hb, ← WithLp.toLp_add]
     exact (norm_toLp_le_mul_norm_toLp_iff hr₀).2
       (cubeNorm_norm_le_mul_cubeNorm_norm_add_cubeNoise hp hpr hT (Real.exp_pos _).le
         (Real.exp_le_one_iff.2 (neg_nonpos.2 ht)) g)

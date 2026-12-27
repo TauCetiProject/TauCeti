@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.MeanValue.Exp
 
 /-!
 # Sectorial resolvent bounds from a gap estimate
@@ -59,23 +59,24 @@ distance to `x` is at most `‖z x - y‖` times the integral of `exp (t * Re z)
 private theorem norm_exp_smul_apply_sub_le (hS : ∀ t, 0 ≤ t → ∀ v, ‖S t v‖ ≤ ‖v‖)
     (hS0 : S 0 x = x)
     (hd : ∀ t, 0 ≤ t → HasDerivWithinAt (fun u ↦ S u x) (-S t y) (Ici 0) t) (z : ℂ)
-    {B : ℝ → ℝ} (hB0 : B 0 = 0) (hB : ∀ t, HasDerivAt B (Real.exp (t * z.re)) t)
-    {t : ℝ} (ht : 0 ≤ t) : ‖exp (t * z) • S t x - x‖ ≤ B t * ‖z • x - y‖ := by
+    {t : ℝ} (ht : 0 ≤ t) :
+    ‖exp (t * z) • S t x - x‖ ≤ gronwallBound 0 z.re ‖z • x - y‖ t := by
   have hderiv (u : ℝ) (hu : 0 ≤ u) :
-      HasDerivWithinAt (fun u : ℝ ↦ exp (u * z) • S u x - x)
+      HasDerivWithinAt (fun u : ℝ ↦ exp (u * z) • S u x)
         (exp (u * z) • S u (z • x - y)) (Ici 0) u := by
     have he : HasDerivAt (fun u : ℝ ↦ exp (u * z)) (exp (u * z) * z) u := by
       simpa using ((hasDerivAt_id' u).ofReal_comp.mul_const z).cexp
-    refine ((he.hasDerivWithinAt.smul (hd u hu)).sub_const x).congr_deriv ?_
+    refine (he.hasDerivWithinAt.smul (hd u hu)).congr_deriv ?_
     simp only [map_sub, map_smul, smul_sub, smul_neg, smul_smul]
     abel
-  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := t)
+  have hb (u : ℝ) (hu : u ∈ Ico 0 t) :
+      ‖exp (u * z) • S u (z • x - y)‖ ≤ ‖z • x - y‖ * Real.exp (z.re * (u - 0)) := by
+    rw [norm_smul, norm_exp, re_ofReal_mul, sub_zero, mul_comm z.re, mul_comm]
+    gcongr
+    exact hS u hu.1 _
+  simpa [hS0] using norm_sub_le_gronwallBound_of_norm_deriv_right_le
     (fun u hu ↦ (hderiv u hu.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun u hu ↦ (hderiv u hu.1).mono (Ici_subset_Ici.2 hu.1)) (by simp [hS0, hB0])
-    (fun u ↦ (hB u).mul_const _) (fun u hu ↦ ?_) ⟨ht, le_rfl⟩
-  rw [norm_smul, norm_exp, re_ofReal_mul]
-  gcongr
-  exact hS u hu.1 _
+    (fun u hu ↦ (hderiv u hu.1).mono (Ici_subset_Ici.2 hu.1)) hb t ⟨ht, le_rfl⟩
 
 /-- **Contractive semigroups in the left half-plane.** If the operators `S t`, `t ≥ 0`, are
 contractions and the orbit of `x` has derivative `-S t y`, then `-Re z * ‖x‖ ≤ ‖z x - y‖`. For
@@ -89,11 +90,7 @@ theorem neg_re_mul_norm_le_norm_smul_sub (hS : ∀ t, 0 ≤ t → ∀ v, ‖S t 
   · exact (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hz) (norm_nonneg x)).trans
       (norm_nonneg _)
   -- Compare the rotated orbit at times zero and one.
-  have hB (t : ℝ) : HasDerivAt (fun t ↦ (Real.exp (t * z.re) - 1) / z.re)
-      (Real.exp (t * z.re)) t := by
-    have h := ((((hasDerivAt_id t).mul_const z.re).exp).sub_const 1).div_const z.re
-    simpa [mul_div_assoc, div_self hz.ne] using h
-  have h := norm_exp_smul_apply_sub_le hS hS0 hd z (by simp) hB zero_le_one
+  have h := norm_exp_smul_apply_sub_le hS hS0 hd z zero_le_one
   have hexp : Real.exp z.re < 1 := Real.exp_lt_one_iff.2 hz
   have hone : ‖exp z • S 1 x‖ ≤ Real.exp z.re * ‖x‖ := by
     rw [norm_smul, norm_exp]
@@ -101,10 +98,10 @@ theorem neg_re_mul_norm_le_norm_smul_sub (hS : ∀ t, 0 ≤ t → ∀ v, ‖S t 
     exact hS 1 zero_le_one x
   have htri : ‖x‖ ≤ ‖exp z • S 1 x‖ + ‖exp z • S 1 x - x‖ := by
     simpa using norm_sub_le (exp z • S 1 x) (exp z • S 1 x - x)
-  simp only [ofReal_one, one_mul] at h
+  simp only [ofReal_one, one_mul, gronwallBound_of_K_ne_0 hz.ne, mul_one, zero_mul, zero_add] at h
   have hmain : (1 - Real.exp z.re) * ‖x‖ ≤ (1 - Real.exp z.re) * (‖z • x - y‖ / -z.re) := by
-    calc (1 - Real.exp z.re) * ‖x‖ ≤ (Real.exp z.re - 1) / z.re * ‖z • x - y‖ := by linarith
-      _ = _ := by field_simp; ring
+    rw [div_neg]
+    linarith
   have hle := le_of_mul_le_mul_left hmain (sub_pos.2 hexp)
   rwa [le_div_iff₀ (neg_pos.2 hz), mul_comm] at hle
 
@@ -128,10 +125,10 @@ theorem abs_mul_norm_le_of_forall_norm_le_mul_norm_add
     · rw [h, ← mul_assoc, ← ofReal_mul, div_mul_cancel₀ _ hs, exp_pi_mul_I]
     · rw [h, ← mul_assoc, ← ofReal_mul, div_neg, neg_mul, div_mul_cancel₀ _ hs, ofReal_neg,
         neg_mul, exp_neg, exp_pi_mul_I, inv_neg, inv_one]
-  have h := norm_exp_smul_apply_sub_le hS hS0 hd (s * I) (B := fun t ↦ t) rfl
-    (fun t ↦ by simpa using hasDerivAt_id' t) ht
+  have h := norm_exp_smul_apply_sub_le hS hS0 hd (s * I) ht
   have hnorm : ‖x + S (π / |s|) x‖ ≤ π / |s| * ‖(s * I) • x - y‖ := by
-    rwa [hexp, neg_one_smul, ← neg_add', norm_neg, add_comm] at h
+    rw [hexp, neg_one_smul, ← neg_add', norm_neg, add_comm, re_ofReal_mul, I_re, mul_zero] at h
+    simpa only [gronwallBound_K0, zero_add, mul_comm (π / |s|)] using h
   calc |s| * ‖x‖ ≤ |s| * (M * (π / |s| * ‖(s * I) • x - y‖)) := by
         gcongr
         exact (hgap _ ht).trans (by gcongr)
