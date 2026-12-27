@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import TauCeti.CategoryTheory.Adjunction.Evaluation
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
@@ -154,17 +155,10 @@ morphisms out of `X` do. -/
 instance preservesMonomorphisms_evaluationLeftAdjoint (X : C)
     [∀ Y : C, (colim (J := Discrete (X ⟶ Y)) (C := A)).PreservesMonomorphisms] :
     (evaluationLeftAdjoint A X).PreservesMonomorphisms where
-  preserves {V W} f _ := by
-    suffices ∀ Y, Mono (((evaluationLeftAdjoint A X).map f).app Y) from NatTrans.mono_of_mono_app _
-    intro Y
-    let φ : Discrete.functor (fun _ : X ⟶ Y ↦ V) ⟶ Discrete.functor fun _ : X ⟶ Y ↦ W :=
-      Discrete.natTrans fun _ ↦ f
-    have h : ((evaluationLeftAdjoint A X).map f).app Y = colim.map φ :=
-      Sigma.hom_ext _ _ fun g ↦ (Sigma.ι_comp_desc _ _).trans (ι_colimMap φ ⟨g⟩).symm
-    have : ∀ j, Mono (φ.app j) := fun _ ↦ ‹Mono f›
-    have : Mono φ := NatTrans.mono_of_mono_app _
-    rw [h]
-    exact (colim (J := Discrete (X ⟶ Y)) (C := A)).map_mono φ
+  preserves f _ :=
+    have (Y : C) : Mono (((evaluationLeftAdjoint A X).map f).app Y) :=
+      inferInstanceAs (Mono (Limits.Sigma.map (fun _ : X ⟶ Y ↦ f)))
+    NatTrans.mono_of_mono_app _
 
 end
 
