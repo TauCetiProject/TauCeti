@@ -18,7 +18,8 @@ skew-symmetric map is alternating as soon as doubling is injective on its values
 asked of the scalars or of the values, so this holds over commutative semirings and for values in
 any module that is an additive group. It is a module-valued, semiring form of the reverse
 direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-valued forms over a
-`CharZero` integral domain.
+`CharZero` integral domain. Without a condition on doubling, a map with `ω x y + ω y x = 0` for all
+`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set.
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
@@ -46,6 +47,8 @@ the form written in new coordinates.
   skew-Hermitian.
 * `LinearMap.IsAlt.of_neg_eq_flip`: a skew-symmetric sesquilinear map is alternating when doubling
   is injective on its values.
+* `LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top`: a sesquilinear map with `ω x y + ω y x = 0` for
+  all `x` and `y` is alternating when `ω x x = 0` for the `x` in a spanning set.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
   involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
@@ -90,6 +93,19 @@ theorem of_neg_eq_flip {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
     (h : ∀ x y, -ω x y = ω y x) : ω.IsAlt := fun x ↦ by
   apply h2
   simpa only [two_nsmul, smul_zero, h x x] using neg_add_cancel (ω x x)
+
+/-- A sesquilinear map `ω` with `ω x y + ω y x = 0` for all `x` and `y` is alternating when
+`ω x x = 0` for all `x` in a set that spans the module. Doubling need not be injective on the
+values, as it must be for `LinearMap.IsAlt.of_neg_eq_flip`. -/
+theorem of_add_eq_zero_of_span_eq_top {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
+    [AddCommMonoid M] [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R}
+    {ω : M →ₛₗ[I₁] M →ₛₗ[I₂] N} {s : Set M} (hs : Submodule.span R₁ s = ⊤)
+    (h : ∀ x y, ω x y + ω y x = 0) (h0 : ∀ x ∈ s, ω x x = 0) : ω.IsAlt := fun x ↦ by
+  induction hs ▸ Submodule.mem_top (x := x) using Submodule.span_induction with
+  | mem x hx => exact h0 x hx
+  | zero => rw [map_zero]
+  | add x y _ _ hx hy => simp [hx, hy, h]
+  | smul c x _ hx => simp [hx]
 
 end IsAlt
 

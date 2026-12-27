@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gl
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Basic
 import TauCeti.Analysis.Normed.Module.Orientation.LinearMapSign
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.YSliceOrientation
@@ -199,7 +200,7 @@ private theorem tendsto_exp_smul_prod_stableNormal_comp {φe : MorseChart E g e}
   have h₂ := tendsto_exp_smul_stableNormal_comp_mfderiv_flow_of_targetBroken hφp hφe hf₀ hg hφr hv
     ⟨hwe, hwr⟩ hu hup hT hu' hur
   rw [morseYComparison_eq_prod]
-  exact ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
+  exact h₁.clm_prod h₂
 
 variable (hφp : ∀ y ∈ φp.toChart.source,
     φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =

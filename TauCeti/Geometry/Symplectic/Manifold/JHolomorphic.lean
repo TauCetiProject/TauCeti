@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
@@ -43,6 +45,8 @@ model vector space, so the naming records a difference of setting, not of mathem
   pseudoholomorphic map intertwines the two structures, and their within-set analogues.
 * `TauCeti.IsPseudoholomorphicAt.comp`: pseudoholomorphic maps compose;
   `TauCeti.IsPseudoholomorphic.contMDiffMap_comp` is the global statement for bundled maps.
+* `TauCeti.IsPseudoholomorphicOn.comp_add_mul`: a map pseudoholomorphic on a round disc of `ℂ`, read
+  in the affine coordinate of the disc, is pseudoholomorphic on the unit disc.
 * `TauCeti.IsPseudoholomorphicAt.of_comp`: a map whose composite with a pseudoholomorphic
   immersion is pseudoholomorphic is pseudoholomorphic.
 * `OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm`: the inverse of a
@@ -670,6 +674,20 @@ theorem isPseudoholomorphicOn_constSmooth_iff (Jv : AlmostComplexStructure V)
   refine forall₂_congr fun x _ ↦
     Iff.trans (isPseudoholomorphicWithinAt_constSmooth_iff Jv Jw u s x) ?_
   exact isConstStructureJHolomorphicWithinAt_iff Jv Jw u s x
+
+/-- The restriction to a round disc `B(c, r)` of a map `u` pseudoholomorphic on a set containing it,
+for multiplication by `i` on the source, read in the coordinate `w ↦ c + r w`, is pseudoholomorphic
+on the unit disc. -/
+theorem IsPseudoholomorphicOn.comp_add_mul {u : ℂ → M'} {s : Set ℂ}
+    (hu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u s)
+    {c : ℂ} {r : ℝ} (hr : 0 < r) (hs : Metric.ball c r ⊆ s) :
+    IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (fun w : ℂ ↦ u (c + r * w)) (Metric.ball 0 1) := by
+  refine hu.comp ((isPseudoholomorphicOn_constSmooth_iff _ _ _ _).2
+    (DifferentiableOn.isConstStructureJHolomorphicOn_ofComplexModule (by fun_prop)))
+    fun w hw ↦ hs ?_
+  rw [mem_ball_zero_iff] at hw
+  simpa [abs_of_pos hr] using mul_lt_mul_of_pos_left hw hr
 
 /-- For the constant smooth structures of two pointwise almost complex structures on model vector
 spaces, global pseudoholomorphicity is the flat, constant-structure predicate. -/

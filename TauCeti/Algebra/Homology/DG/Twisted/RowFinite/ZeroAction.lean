@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Twisted complexes whose cocycle acts by zero on the coefficients
@@ -311,16 +312,11 @@ def isBilimitCoefficientBicone : (coefficientBicone hM hm).IsBilimit :=
   isBilimitOfTotal _ (sum_coefficientEval_comp_single hM hm)
 
 /-- The image of `TauCeti.RowFiniteTwistingCocycle.coefficientBicone` in cohomology of degree `n`
-is a biproduct: the cohomology functor is additive, and evaluating and inserting at all generators
-sums to the identity. -/
+is a biproduct, since the cohomology functor is additive. -/
 def isBilimitHomologyMapCoefficientBicone (n : ℤ) :
     ((HomologicalComplex.homologyFunctor (ModuleCat.{max uP uM} R) (ComplexShape.up ℤ) n).mapBicone
       (coefficientBicone hM hm)).IsBilimit :=
-  isBilimitOfTotal _ <| by
-    have key := (HomologicalComplex.homologyFunctor (ModuleCat.{max uP uM} R) (ComplexShape.up ℤ)
-      n).map_sum (fun x : P ↦ coefficientEval hM hm x ≫ coefficientSingle hM hm x) Finset.univ
-    rw [sum_coefficientEval_comp_single, CategoryTheory.Functor.map_id] at key
-    exact (Finset.sum_congr rfl fun x _ ↦ (Functor.map_comp _ _ _).symm).trans key.symm
+  isBilimitOfPreserves _ (isBilimitCoefficientBicone hM hm)
 
 /-- **The cohomology of a twisted complex whose cocycle acts by zero**: in total degree `n` it is
 the product over the generators `x` of the cohomology of `shiftedModuleComplex hM (ind x)` in

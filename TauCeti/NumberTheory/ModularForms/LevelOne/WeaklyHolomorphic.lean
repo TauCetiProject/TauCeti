@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
@@ -43,6 +44,7 @@ which is `0`.
 
 ## Main results
 
+* `TauCeti.ModularForm.isWeakForm_j`: `j` is a weak form of weight `0` on `SL₂(ℤ)`.
 * `Polynomial.laurentQExpansion_aeval_j`: the Laurent `q`-expansion of `P(j)` is `P`
   evaluated at the Laurent `q`-expansion of `j`.
 * `Polynomial.laurentQExpansion_aeval_j_coeff_mem`: the Laurent `q`-coefficients of
@@ -126,6 +128,14 @@ end Polynomial
 namespace TauCeti.ModularForm
 
 /-! ### Weakly holomorphic modular functions -/
+
+/-- The modular invariant `j` is a weak form of weight `0` on `SL₂(ℤ)`. -/
+theorem isWeakForm_j : IsWeakForm ⊤ 0 j :=
+  isWeakForm_iff_meromorphicAt_cuspFunction.mpr ⟨j_mdifferentiable,
+    fun γ _ ↦ by rw [ModularForm.SL_slash_zero]; exact funext (j_smul_SL2Z γ),
+    fun γ ↦ ⟨1, one_pos, by
+    rw [ModularForm.SL_slash_zero, funext (j_smul_SL2Z γ)]
+    simpa using ⟨periodic_j_comp_ofComplex, meromorphicAt_cuspFunction_j⟩⟩⟩
 
 /-- A weakly holomorphic modular function without a pole at `i∞` is constant: its cusp function is
 analytic at `0`, so it has a limit at `i∞`. -/

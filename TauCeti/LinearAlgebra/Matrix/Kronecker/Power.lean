@@ -23,9 +23,9 @@ case of `Matrix.kroneckerPi`, and the matrix of `A` acting in every factor of th
 tensor power in the monomial bases.
 
 The Kronecker power is multiplicative and commutes with transposition, so if `Aᵀ * A = 1` then
-the Kronecker power satisfies the same identity. The Kronecker power of a diagonal matrix is
-diagonal, and that of the matrix of an equivalence `f` is the matrix of the equivalence
-`v ↦ f ∘ v` of index functions.
+the Kronecker power satisfies the same identity. The same holds for the conjugate transpose. The
+Kronecker power of a diagonal matrix is diagonal, and that of the matrix of an equivalence `f` is
+the matrix of the equivalence `v ↦ f ∘ v` of index functions.
 
 ## Main definitions
 
@@ -40,6 +40,8 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
   commutes with transposition and reindexing.
 * `Matrix.transpose_kroneckerPower_mul_self`: the Kronecker power of a matrix with `Aᵀ * A = 1`
   satisfies the same identity.
+* `Matrix.conjTranspose_kroneckerPower`, `Matrix.conjTranspose_kroneckerPower_mul_self`: the
+  Kronecker power commutes with conjugate transposition, and preserves the identity `Aᴴ * A = 1`.
 * `Matrix.toMatrix_piTensorProductMap_mulVecLin`: the Kronecker power is the matrix of `A` acting
   in every factor of the tensor power, in the monomial basis.
 * `Matrix.apply_comp_mul_prod_of_commute_kroneckerPower`: a matrix commuting with the Kronecker
@@ -108,6 +110,19 @@ theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [Decidabl
     [Fintype κ] [DecidableEq κ] {A : Matrix n n R} (hA : Aᵀ * A = 1) :
     (A.kroneckerPower κ)ᵀ * A.kroneckerPower κ = 1 := by
   rw [transpose_kroneckerPower, ← kroneckerPower_mul, hA, kroneckerPower_one]
+
+/-- The Kronecker power commutes with conjugate transposition. -/
+@[simp]
+theorem conjTranspose_kroneckerPower [CommMonoid R] [StarMul R] [Fintype κ] (A : Matrix m n R) :
+    (A.kroneckerPower κ)ᴴ = Aᴴ.kroneckerPower κ := by
+  simp only [kroneckerPower_eq_kroneckerPi, conjTranspose_kroneckerPi]
+
+/-- The Kronecker power of a matrix `A` with `Aᴴ * A = 1`, that is, with orthonormal columns,
+satisfies the same identity. -/
+theorem conjTranspose_kroneckerPower_mul_self [CommSemiring R] [StarMul R] [Fintype m]
+    [DecidableEq n] [Fintype κ] [DecidableEq κ] {A : Matrix m n R} (hA : Aᴴ * A = 1) :
+    (A.kroneckerPower κ)ᴴ * A.kroneckerPower κ = 1 := by
+  rw [conjTranspose_kroneckerPower, ← kroneckerPower_mul, hA, kroneckerPower_one]
 
 /-- **The Kronecker power is the matrix of the tensor power.** The matrix of `A` acting in every
 factor of the `κ`-indexed tensor power of `m → R`, in the monomial basis built from the standard

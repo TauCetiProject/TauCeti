@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
+public import TauCeti.Algebra.Homology.Involution.HomotopyOrbits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import TauCeti.Algebra.Homology.ChainComplex.Opposite
 import TauCeti.Algebra.Homology.HomologicalComplex.Refinements
+import TauCeti.Algebra.Homology.Involution.Opposite
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Products
 
 /-!
-# Homotopy fixed points preserve quasi-isomorphisms
+# Homotopy fixed points and homotopy orbits preserve quasi-isomorphisms
 
 Let `f : X ⟶ Y` be a chain map between complexes with involutions which commutes with the
 involutions. If `f` is a quasi-isomorphism of the underlying complexes, then so is the induced map
@@ -32,8 +36,15 @@ of symmetric structures on `C`. A homotopy equivalence `C ⟶ C'` induces a quas
 to homotopies commuting with transposition. The theorem of this file applies nevertheless, and
 gives the invariance of the groups of symmetric structures under homotopy equivalences.
 
-The complexes take values in an abelian category with exact countable products
-(`CategoryTheory.Limits.CountableAB4Star`), such as modules over a ring or abelian groups.
+For homotopy fixed points the complexes take values in an abelian category with exact countable
+products (`CategoryTheory.Limits.CountableAB4Star`), such as modules over a ring or abelian groups.
+
+**Homotopy orbits.** The same holds for the homotopy orbits `X_{hC₂} ⟶ Y_{hC₂}`
+(`ChainComplex.quasiIso_homotopyOrbitsMap`), now in an abelian category with exact countable
+coproducts (`CategoryTheory.Limits.CountableAB4`). Here the homology in degree `n` only depends on
+the degrees at most `n`: the map is a quasi-isomorphism in degree `n` as soon as `f` is one in all
+degrees at most `n` (`ChainComplex.quasiIsoAt_homotopyOrbitsMap`). Applied to `Hom_R(DC, C)`, this
+gives the invariance of Ranicki's groups of quadratic structures under homotopy equivalences.
 
 ## Main results
 
@@ -45,6 +56,11 @@ The complexes take values in an abelian category with exact countable products
   quasi-isomorphisms.
 * `ChainComplex.exactAt_homotopyFixedPoints`, `ChainComplex.acyclic_homotopyFixedPoints`: vanishing
   of the homology of the homotopy fixed points.
+* `ChainComplex.epi_homologyMap_homotopyOrbitsMap`: the map `X_{hC₂} ⟶ Y_{hC₂}` is an epimorphism
+  on `H_n` when `f` is a quasi-isomorphism in all degrees below `n` and an epimorphism on `H_n`.
+* `ChainComplex.quasiIsoAt_homotopyOrbitsMap`, `ChainComplex.quasiIso_homotopyOrbitsMap`,
+  `ChainComplex.exactAt_homotopyOrbits`, `ChainComplex.acyclic_homotopyOrbits`: the analogues for
+  homotopy orbits.
 
 ## Implementation notes
 
@@ -384,13 +400,80 @@ theorem exactAt_homotopyFixedPoints {n : ℤ} (h : ∀ j, n ≤ j → X.ExactAt 
   -- zero endomorphism of `X^{hC₂}` in degree `n`.
   have := quasiIsoAt_homotopyFixedPointsMap hT hT (0 : X ⟶ X) (by simp) fun j hj ↦
     (quasiIsoAt_iff_exactAt _ j (h j hj)).2 (h j hj)
-  rw [homotopyFixedPointsMap_zero] at this
-  rw [exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero,
-    ← cancel_mono (homologyMap (0 : X.homotopyFixedPoints T hT ⟶ X.homotopyFixedPoints T hT) n),
-    homologyMap_zero, comp_zero, comp_zero]
+  rw [homotopyFixedPointsMap_zero, quasiIsoAt_iff_isIso_homologyMap, homologyMap_zero] at this
+  exact (exactAt_iff_isZero_homology _ _).2 <|
+    (IsZero.iff_id_eq_zero _).2 (isIsoZeroSelfEquiv _ this)
 
 /-- The homotopy fixed points of an acyclic complex are acyclic. -/
 theorem acyclic_homotopyFixedPoints (h : X.Acyclic) : (X.homotopyFixedPoints T hT).Acyclic :=
   fun _ ↦ exactAt_homotopyFixedPoints hT fun _ _ ↦ h _
+
+/-! ### Homotopy orbits
+
+The opposite of the homotopy orbits of an involution is the complex of homotopy fixed points of the
+opposite involution (`ChainComplex.homotopyOrbitsOpIso`), so the statements for homotopy orbits
+follow from those above in the opposite category. -/
+
+section Orbits
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasCountableCoproducts C]
+  {X Y : ChainComplex C ℤ} {T : X ⟶ X} {T' : Y ⟶ Y} (hT : T ≫ T = 𝟙 X) (hT' : T' ≫ T' = 𝟙 Y)
+  (f : X ⟶ Y) (hf : T ≫ f = f ≫ T')
+
+variable [CountableAB4 C]
+
+/-- Let `f : X ⟶ Y` be a chain map commuting with the involutions. If `H_n(f)` is an epimorphism and
+`f` is a quasi-isomorphism in all degrees below `n`, then the map `X_{hC₂} ⟶ Y_{hC₂}` induces an
+epimorphism on `H_n`. -/
+theorem epi_homologyMap_homotopyOrbitsMap {n : ℤ} [Epi (homologyMap f n)]
+    (h : ∀ j < n, QuasiIsoAt f j) : Epi (homologyMap (homotopyOrbitsMap hT hT' f hf) n) := by
+  obtain ⟨n, rfl⟩ := neg_surjective n
+  have := (mono_homologyMap_opEquivalence_map_iff f n).2 inferInstance
+  have := mono_homologyMap_homotopyFixedPointsMap (opEquivalence_map_op_comp_self hT')
+    (opEquivalence_map_op_comp_self hT) ((opEquivalence C).functor.map f.op)
+    (opEquivalence_map_op_comm hf) (n := n)
+    fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
+  rw [← mono_homologyMap_opEquivalence_map_iff,
+    ← mono_comp_iff_of_mono _ (homologyMap (homotopyOrbitsOpIso hT).hom n), ← homologyMap_comp,
+    homotopyOrbitsOpIso_hom_naturality hT hT' f hf, homologyMap_comp]
+  exact mono_comp _ _
+
+/-- **Homotopy orbits and homology, one degree at a time.** Let `f : X ⟶ Y` be a chain map commuting
+with the involutions. If `f` is a quasi-isomorphism in all degrees at most `n`, then the induced map
+`X_{hC₂} ⟶ Y_{hC₂}` is a quasi-isomorphism in degree `n`. -/
+theorem quasiIsoAt_homotopyOrbitsMap {n : ℤ} (h : ∀ j ≤ n, QuasiIsoAt f j) :
+    QuasiIsoAt (homotopyOrbitsMap hT hT' f hf) n := by
+  obtain ⟨n, rfl⟩ := neg_surjective n
+  have := quasiIsoAt_homotopyFixedPointsMap (opEquivalence_map_op_comp_self hT')
+    (opEquivalence_map_op_comp_self hT) ((opEquivalence C).functor.map f.op)
+    (opEquivalence_map_op_comm hf) (n := n)
+    fun j hj ↦ (quasiIsoAt_opEquivalence_map_iff f j).2 (h _ (by omega))
+  rw [← quasiIsoAt_opEquivalence_map_iff,
+    ← quasiIsoAt_iff_comp_right _ (homotopyOrbitsOpIso hT).hom,
+    homotopyOrbitsOpIso_hom_naturality hT hT' f hf]
+  exact quasiIsoAt_comp _ _ _
+
+/-- **Homotopy orbits preserve quasi-isomorphisms.** A quasi-isomorphism `f : X ⟶ Y` commuting with
+the involutions induces a quasi-isomorphism `X_{hC₂} ⟶ Y_{hC₂}`. -/
+instance quasiIso_homotopyOrbitsMap [QuasiIso f] : QuasiIso (homotopyOrbitsMap hT hT' f hf) where
+  quasiIsoAt _ := quasiIsoAt_homotopyOrbitsMap hT hT' f hf fun _ _ ↦ inferInstance
+
+/-- The homology of `X_{hC₂}` vanishes in degree `n` when that of `X` vanishes in all degrees at
+most `n`. -/
+theorem exactAt_homotopyOrbits {n : ℤ} (h : ∀ j ≤ n, X.ExactAt j) :
+    (X.homotopyOrbits T hT).ExactAt n := by
+  -- The zero endomorphism of `X` is a quasi-isomorphism in degrees at most `n`, hence so is the
+  -- zero endomorphism of `X_{hC₂}` in degree `n`.
+  have := quasiIsoAt_homotopyOrbitsMap hT hT (0 : X ⟶ X) (by simp) fun j hj ↦
+    (quasiIsoAt_iff_exactAt _ j (h j hj)).2 (h j hj)
+  rw [homotopyOrbitsMap_zero, quasiIsoAt_iff_isIso_homologyMap, homologyMap_zero] at this
+  exact (exactAt_iff_isZero_homology _ _).2 <|
+    (IsZero.iff_id_eq_zero _).2 (isIsoZeroSelfEquiv _ this)
+
+/-- The homotopy orbits of an acyclic complex are acyclic. -/
+theorem acyclic_homotopyOrbits (h : X.Acyclic) : (X.homotopyOrbits T hT).Acyclic :=
+  fun _ ↦ exactAt_homotopyOrbits hT fun _ _ ↦ h _
+
+end Orbits
 
 end ChainComplex

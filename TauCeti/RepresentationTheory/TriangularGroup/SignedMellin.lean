@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.MellinTransform.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The signed Mellin realization of the triangular group
@@ -106,17 +107,13 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
   have hr2 : (r : ℂ) * r = 1 := by
     simpa only [hr, ofReal_intCast, Int.cast_mul, Int.cast_one] using
       congrArg (Int.cast : ℤ → ℂ) (Int.units_coe_mul_self ε)
-  have hr0 : r ≠ 0 := fun h ↦ by simp [h] at hr2
   have hcoord : (r : ℂ) = ((ε : ℤ) : ℂ) := ofReal_intCast _
   set F : ℝ → ℂ := fun x => f (r * x) with hFdef
   constructor
   · intro hf hfc hf0
     have hFc : ContDiff ℝ 1 F := hf.comp (contDiff_const.mul contDiff_id)
-    have hFcs : HasCompactSupport F := by
-      simpa only [hFdef, smul_eq_mul] using hfc.comp_smul hr0
-    have hF0 : (0 : ℝ) ∉ tsupport F := fun h ↦ hf0 <| by
-      simpa only [Set.mem_preimage, mul_zero] using
-        tsupport_comp_subset_preimage (f := fun x : ℝ ↦ r * x) f (by fun_prop) h
+    have hFcs := hfc.comp_mul_left (image_eq_zero_of_notMem_tsupport hf0) r
+    have hF0 := zero_notMem_tsupport_comp_mul_left hf0 r
     -- the chain rule: `F' x = r f'(r x)`, and `r² = 1`
     have hder (x : ℝ) : deriv f (r * x) = (r : ℂ) • deriv F x := by
       rw [hFdef, deriv_comp_mul_left r f x, Complex.real_smul, smul_eq_mul, ← mul_assoc,
