@@ -84,8 +84,8 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
-A product of copies of one factor `p` in `ℝ≥0∞` always converges and is monotone in `p`; over a
-finite type it is `p ^ Nat.card ι`, and over an infinite type it vanishes when `p < 1`.
+A product of copies of one factor `p` in `ℝ≥0∞` always converges and is monotone in `p`, and over
+an infinite type it vanishes when `p < 1`.
 
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
@@ -146,7 +146,7 @@ infinite.
 * `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
   Cauchy product of finitely many series, and the power of a single series, grouped by the total
   degree `n = ∑ i, m i` of the multi-indices `m`.
-* `ENNReal.multipliable_const`, `ENNReal.monotone_tprod_const`, `ENNReal.tprod_const_of_finite`,
+* `ENNReal.multipliable_const`, `ENNReal.monotone_tprod_const`,
   `ENNReal.tprod_const_eq_zero_of_lt_one`: products of a constant factor.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
@@ -822,11 +822,6 @@ theorem multipliable_const (p : ℝ≥0∞) : Multipliable fun _ : ι ↦ p := b
 theorem monotone_tprod_const : Monotone fun p : ℝ≥0∞ ↦ ∏' _ : ι, p :=
   fun p q hpq ↦ hasProd_le (fun _ ↦ hpq) (multipliable_const p).hasProd
     (multipliable_const q).hasProd
-
-/-- Over a finite type, the product of copies of `p` is `p ^ Nat.card ι`. -/
-theorem tprod_const_of_finite [Finite ι] (p : ℝ≥0∞) : ∏' _ : ι, p = p ^ Nat.card ι := by
-  have := Fintype.ofFinite ι
-  rw [tprod_fintype, Finset.prod_const, Finset.card_univ, Fintype.card_eq_nat_card]
 
 /-- Over an infinite type, the product of copies of `p < 1` vanishes. -/
 theorem tprod_const_eq_zero_of_lt_one [Infinite ι] {p : ℝ≥0∞} (hp : p < 1) :

@@ -72,6 +72,6 @@ theorem fieldLaw_noneOrInfinite_extinction : fieldLaw noneOrInfinite extinction 
   refine le_antisymm (fieldLaw_extinction_le (offspringPGF_noneOrInfinite ?_).le) ?_
   · exact ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top |>.trans_eq' (by simp)
   · rw [fieldLaw_extinction_eq_iSup]
-    exact le_iSup_of_le 1 (by simp [offspringPGF_noneOrInfinite])
+    exact le_iSup_of_le 1 (offspringPGF_noneOrInfinite zero_lt_one).ge
 
 end TauCeti.Examples.BranchingRandomWalk

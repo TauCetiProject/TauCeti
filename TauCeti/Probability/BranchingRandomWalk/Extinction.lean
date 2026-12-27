@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 import TauCeti.Probability.GaltonWatson.Extinction
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -91,7 +92,7 @@ theorem tprod_occupied_of_ne_top {f : Family} (h : numChildren f ≠ ⊤) (p : �
     ∏' _ : {i // f i ≠ none}, p = p ^ (numChildren f).toNat := by
   have : Finite {i // f i ≠ none} :=
     (Set.encard_ne_top_iff.1 (numChildren_def f ▸ h)).to_subtype
-  rw [ENNReal.tprod_const_of_finite, numChildren_def, ← Set.ncard_def]
+  rw [tprod_const_of_finite, numChildren_def, ← Set.ncard_def]
   exact congrArg (p ^ ·) (Nat.card_coe_set_eq {i | f i ≠ none})
 
 /-- For a family with infinitely many children, the product of `p < 1` over its occupied slots
@@ -140,7 +141,7 @@ theorem monotone_offspringPGF : Monotone (offspringPGF L) := fun _ _ h ↦
   simp [offspringPGF_def]
 
 /-- At zero, the offspring generating function is the probability of having no children. -/
-theorem offspringPGF_zero : offspringPGF L 0 = L {f | numChildren f = 0} := by
+@[simp] theorem offspringPGF_zero : offspringPGF L 0 = L {f | numChildren f = 0} := by
   rw [offspringPGF_def, ← lintegral_indicator_one (s := {f | numChildren f = 0})
     (measurable_numChildren (measurableSet_singleton 0))]
   refine lintegral_congr fun f ↦ ?_
@@ -170,11 +171,6 @@ theorem offspringPGF_iSup_of_lt_one {p : ℕ → ℝ≥0∞} (hp : Monotone p) (
     simp [tprod_occupied_of_eq_top h ((le_iSup p _).trans_lt h1)]
   · simp_rw [tprod_occupied_of_ne_top h]
     exact ENNReal.iSup_pow p _
-
-/-- The event that a family has finitely many children is measurable. -/
-theorem measurableSet_numChildren_ne_top :
-    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
-  (measurable_numChildren (measurableSet_singleton ⊤)).compl
 
 /-- Below one, the offspring generating function only sees the families with finitely many
 children `N`: it is the integral of `p ^ N` over the event `N < ∞`. -/
@@ -329,14 +325,6 @@ private noncomputable def finiteLaw (L : Measure Family) : Measure ℕ :=
 /-- The law of the number of children truncated at `K`. -/
 private noncomputable def truncatedLaw (L : Measure Family) (K : ℕ) : Measure ℕ :=
   L.map fun f ↦ (min (numChildren f) K).toNat
-
-private theorem measurable_toNat_numChildren :
-    Measurable fun f : Family ↦ (numChildren f).toNat :=
-  (measurable_of_countable ENat.toNat).comp measurable_numChildren
-
-private theorem measurable_toNat_min_numChildren (K : ℕ) :
-    Measurable fun f : Family ↦ (min (numChildren f) K).toNat :=
-  (measurable_of_countable fun N : ℕ∞ ↦ (min N K).toNat).comp measurable_numChildren
 
 private instance [IsProbabilityMeasure L] (K : ℕ) : IsProbabilityMeasure (truncatedLaw L K) := by
   unfold truncatedLaw

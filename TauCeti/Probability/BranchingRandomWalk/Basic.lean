@@ -120,6 +120,24 @@ theorem measurable_numChildren : Measurable numChildren :=
   measurable_encard.comp <| measurable_set_iff.2 fun i ↦ measurableSet_setOfPred.1
     (measurableSet_slot i)
 
+/-- The event that a family has finitely many children is measurable. -/
+theorem measurableSet_numChildren_ne_top :
+    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
+  (measurable_numChildren (measurableSet_singleton ⊤)).compl
+
+/-- The number of children, read as `0` for an infinite family, is a measurable function of the
+family. -/
+@[fun_prop]
+theorem measurable_toNat_numChildren :
+    Measurable fun f : Family ↦ (numChildren f).toNat :=
+  (measurable_of_countable ENat.toNat).comp measurable_numChildren
+
+/-- The number of children truncated at `K` is a measurable function of the family. -/
+@[fun_prop]
+theorem measurable_toNat_min_numChildren (K : ℕ∞) :
+    Measurable fun f : Family ↦ (min (numChildren f) K).toNat :=
+  (measurable_of_countable fun N : ℕ∞ ↦ (min N K).toNat).comp measurable_numChildren
+
 /-! ### The field law and subtrees -/
 
 /-- The field law: for a probability measure `L`, independent families of law `L` at all
