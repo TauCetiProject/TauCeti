@@ -67,12 +67,13 @@ theorem markovChainLaw_setOf_eventually_even_sub (ν : Measure (Multiplicative �
   -- The parity, as a homomorphism to `ℤ / 2ℤ`, takes the value `1` at every step.
   let φ : Multiplicative ℤ →* Multiplicative (ZMod 2) :=
     AddMonoidHom.toMultiplicative (Int.castAddHom (ZMod 2))
-  have hφ (x : Multiplicative ℤ) : φ x = Multiplicative.ofAdd (x.toAdd : ZMod 2) := rfl
+  have hφ (x : Multiplicative ℤ) : φ x = Multiplicative.ofAdd (x.toAdd : ZMod 2) := by
+    simp [φ]
   have key (x : Multiplicative ℤ) (n : ℕ) :
       φ x * (Multiplicative.ofAdd 1 ^ n)⁻¹ ∈ ({1} : Set _) ↔ Even (x.toAdd - n) := by
-    rw [← ZMod.intCast_eq_zero_iff_even, Set.mem_singleton_iff, mul_inv_eq_one, hφ, ← ofAdd_nsmul,
-      Multiplicative.ofAdd.injective.eq_iff, Int.cast_sub, sub_eq_zero]
-    simp
+    rw [← ZMod.intCast_eq_zero_iff_even, Set.mem_singleton_iff,
+      ← Multiplicative.toAdd.injective.eq_iff]
+    simp [hφ, sub_eq_add_neg]
   have h := markovChainLaw_multiplicativeWalk_setOf_eventually_map_mul_inv_mem ν (φ := φ)
     (c := Multiplicative.ofAdd 1) .of_discrete
     (hμ.mono fun g hg ↦ by rw [hφ, hg.intCast_zmod_two]) (measurableSet_singleton 1)
@@ -86,8 +87,8 @@ theorem markovChainLaw_setOf_eventually_even_sub (ν : Measure (Multiplicative �
 private theorem ae_odd_toAdd_bernoulliMeasure (p : unitInterval) :
     ∀ᵐ g ∂bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p,
       Odd g.toAdd := by
-  rw [bernoulliMeasure_def, ae_add_measure_iff]
-  exact ⟨ae_smul_measure (by simp) _, ae_smul_measure (by simp) _⟩
+  rw [ae_iff]
+  exact bernoulliMeasure_apply_of_notMem_of_notMem p .of_discrete (by simp) (by simp)
 
 /-- **From a point, the tail is trivial.** The nearest-neighbour walk on `ℤ` that steps to the right
 with probability `p`, started at any point, gives every tail event probability `0` or `1`. For

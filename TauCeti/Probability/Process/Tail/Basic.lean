@@ -96,9 +96,9 @@ theorem measurableSet_tailProcess_setOf_eventually_mem (X : (k : ℕ) → Ω →
   -- The event does not change if the coordinates before time `n` are ignored.
   have h : {ω | ∀ᶠ k in atTop, X k ω ∈ s k} =
       liminf (fun k => X (k + n) ⁻¹' s (k + n)) atTop := by
+    rw [liminf_nat_add (fun k => X k ⁻¹' s k) n]
     ext ω
-    simp only [mem_liminf_iff_eventually_mem, Set.mem_ofPred_eq, Set.mem_preimage]
-    rw [← eventually_map (m := (· + n)) (P := fun k => X k ω ∈ s k), map_add_atTop_eq_nat]
+    simp [mem_liminf_iff_eventually_mem]
   rw [h]
   let : MeasurableSpace Ω := tailFamily X n
   exact MeasurableSet.measurableSet_liminf fun k =>
