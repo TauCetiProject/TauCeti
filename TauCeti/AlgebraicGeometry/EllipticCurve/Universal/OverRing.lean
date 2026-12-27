@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
@@ -32,6 +34,8 @@ coefficients of `W`.
   `WeierstrassCurve.evalElliptic_map_ellipticCurveOver`: the universal property of the curve.
 * `WeierstrassCurve.Universal.noZeroDivisors_tensorProduct_ellipticRing`: the ring
   `R[a₁, a₂, a₃, a₄, a₆][Δ⁻¹]` has no zero divisors if `R` has none.
+* `WeierstrassCurve.exists_isElliptic_j_eq_algebraMap_X`: there is an elliptic Weierstrass curve
+  over `R[X][1 / (X(X - 1728))]` with `j`-invariant `X`.
 -/
 
 public section
@@ -44,12 +48,13 @@ universe u v
 
 namespace WeierstrassCurve
 
-open Universal
-
 /-- The `ℤ`-algebra structure on `ℤ[a₁, ⋯, a₆][Δ⁻¹]` used in `R ⊗[ℤ] EllipticRing` is the canonical
-one of a ring. It takes precedence over the structure which `Localization` carries. -/
-instance (priority := high) Universal.instAlgebraIntEllipticRing : Algebra ℤ EllipticRing :=
+one of a ring. Where the namespace `WeierstrassCurve.Universal` is open, it takes precedence over
+the structure which `Localization` carries. -/
+scoped instance (priority := high) Universal.instAlgebraIntEllipticRing : Algebra ℤ EllipticRing :=
   Ring.toIntAlgebra _
+
+open Universal
 
 variable (R : Type u) [CommRing R] {S : Type v} [CommRing S] [Algebra R S]
   (W : WeierstrassCurve S) [W.IsElliptic]
@@ -148,5 +153,16 @@ instance Universal.noZeroDivisors_tensorProduct_ellipticRing [NoZeroDivisors R] 
     (MvPolynomial.algebraTensorAlgEquiv ℤ R).toMulEquiv.noZeroDivisors
   exact (IsLocalization.Away.tensorProductEquivTMulRight ℤ R curve.Δ
     EllipticRing).toMulEquiv.noZeroDivisors
+
+/-- There is an elliptic Weierstrass curve with `j`-invariant `X` over the localization `S` of
+`R[X]` in which `X(X - 1728)` is inverted. -/
+theorem exists_isElliptic_j_eq_algebraMap_X (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R[X] S] [IsLocalization.Away (X * (X - C 1728) : R[X]) S] :
+    ∃ (E : WeierstrassCurve S) (_ : E.IsElliptic), E.j = algebraMap R[X] S X := by
+  have h := IsLocalization.Away.algebraMap_isUnit (S := S) (X * (X - C 1728) : R[X])
+  rw [map_mul, map_sub, map_ofNat C, map_ofNat, IsUnit.mul_iff] at h
+  have := Fact.mk h.1
+  have := Fact.mk h.2
+  exact ⟨ofJNe0Or1728 _, inferInstance, ofJNe0Or1728_j _⟩
 
 end WeierstrassCurve

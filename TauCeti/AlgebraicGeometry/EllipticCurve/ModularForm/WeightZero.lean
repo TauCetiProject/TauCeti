@@ -164,27 +164,13 @@ theorem aeval_j_mem_modularFunctions (p : R[X]) :
 
 /-! ### Polynomials in the `j`-invariant -/
 
-/-- The curve with `j`-invariant `X` over `R[X][1 / (X(X - 1728))]`. -/
-private theorem exists_isElliptic_j_eq_algebraMap_X {q : R[X]} (hq : q = X * (X - C 1728)) :
-    ∃ (E : WeierstrassCurve (Localization.Away q)) (_ : E.IsElliptic),
-      E.j = algebraMap R[X] _ X := by
-  have h := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away q) q
-  have h' : algebraMap R[X] (Localization.Away q) q =
-      algebraMap R[X] _ X * (algebraMap R[X] _ X - 1728) := by
-    conv_lhs => arg 2; rw [hq]
-    rw [map_mul, map_sub, map_ofNat C, map_ofNat]
-  rw [h'] at h
-  have : Fact (IsUnit (algebraMap R[X] (Localization.Away q) X)) := ⟨isUnit_of_mul_isUnit_left h⟩
-  have : Fact (IsUnit (algebraMap R[X] (Localization.Away q) X - 1728)) :=
-    ⟨isUnit_of_mul_isUnit_right h⟩
-  exact ⟨ofJNe0Or1728 _, inferInstance, ofJNe0Or1728_j _⟩
-
 variable (R) in
 /-- The `j`-invariant of the universal elliptic Weierstrass curve over `R` is algebraically
 independent over `R`. -/
 theorem _root_.WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective : Function.Injective
     (aeval (ellipticCurveOver R).j : R[X] →ₐ[R] R ⊗[ℤ] EllipticRing) := by
-  obtain ⟨E, _, hE⟩ := exists_isElliptic_j_eq_algebraMap_X (R := R) rfl
+  obtain ⟨E, _, hE⟩ := exists_isElliptic_j_eq_algebraMap_X R
+    (Localization.Away (X * (X - C 1728) : R[X]))
   have hq : (X * (X - C 1728) : R[X]).Monic := monic_X.mul (monic_X_sub_C _)
   refine .of_comp (f := E.evalElliptic R) ?_
   convert IsLocalization.injective (Localization.Away (X * (X - C 1728) : R[X]))
@@ -229,7 +215,8 @@ private theorem exists_aeval_j_pow_mul_eq {x : R ⊗[ℤ] EllipticRing}
   have : IsDomain (R ⊗[ℤ] EllipticRing) := NoZeroDivisors.to_isDomain _
   obtain ⟨q, hqX⟩ : ∃ q : R[X], q = X * (X - C 1728) := ⟨_, rfl⟩
   have hq : q ≠ 0 := hqX ▸ (monic_X.mul (monic_X_sub_C _)).ne_zero
-  obtain ⟨E, _, hE⟩ := exists_isElliptic_j_eq_algebraMap_X hqX
+  have : IsLocalization.Away (X * (X - C 1728) : R[X]) (Localization.Away q) := hqX ▸ inferInstance
+  obtain ⟨E, _, hE⟩ := exists_isElliptic_j_eq_algebraMap_X R (Localization.Away q)
   obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj q (E.evalElliptic R x)
   refine ⟨n, p, hqX ▸ ?_⟩
   -- compare at the generic elliptic curve, over an algebraically closed field `K`
