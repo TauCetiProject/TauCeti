@@ -16,8 +16,8 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.Topology.Category.TopCat.Limits.Products
 import TauCeti.AlgebraicTopology.Cellular.SkeletonNeighborhood
+import TauCeti.AlgebraicTopology.Disk
 import TauCeti.AlgebraicTopology.Sphere.Equator
-import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Annulus
@@ -320,12 +320,13 @@ theorem Hom.isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f :
       rw [← Set.preimage_union,
         TauCeti.compl_singleton_union_compl_singleton_neg one_ne_zero p, Set.preimage_univ]
     have hfPole (q : S) (k : ι) :
-        IsIso ((f.hom k).app (TopCat.of (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X))) :=
-      have := TauCeti.contractibleSpace_sphere_compl_singleton q
-      have := (Homeomorph.ulift.subtype
-        (p := (· ∈ (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X)))
-        (q := (· ∈ ({q}ᶜ : Set S))) fun _ ↦ Iff.rfl).contractibleSpace
-      Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
+        IsIso ((f.hom k).app (TopCat.of (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X))) := by
+      have hq : (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X) = ({ULift.up q}ᶜ : Set X) := by
+        ext x; exact ULift.ext_iff.not.symm
+      rw [hq]
+      have : ContractibleSpace (TopCat.of ({ULift.up q}ᶜ : Set X)) :=
+        TauCeti.contractibleSpace_diskBoundary_compl_singleton (ULift.up q)
+      exact Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
     have hfUV (k : ι) : IsIso ((f.hom k).app (TopCat.of (U ∩ V : Set X))) := by
       have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) = n + 1) :=
         ⟨finrank_euclideanSpace_fin⟩
