@@ -155,6 +155,15 @@ lemma columnHomologyComplexSingularCochainBicomplexIso_hom_f (t s : ℕ) :
       𝟙 ((X.obj (op ⦋s⦌)).singularCohomology R k M t) :=
   alternatingCofaceMapComplexCompMapHomologicalComplexIso_hom_app_f _ _ s
 
+/-- The inverse of the comparison of the complex of vertical cohomology modules with the
+alternating coface map complex of the cosimplicial module of cohomology is the identity in every
+degree. -/
+@[simp]
+lemma columnHomologyComplexSingularCochainBicomplexIso_inv_f (t s : ℕ) :
+    (X.columnHomologyComplexSingularCochainBicomplexIso R k M t).inv.f s =
+      𝟙 ((X.obj (op ⦋s⦌)).singularCohomology R k M t) :=
+  alternatingCofaceMapComplexCompMapHomologicalComplexIso_inv_app_f _ _ s
+
 /-- **The second page** of the filtration of the bicomplex of singular cochains by the simplicial
 degree is the cohomology of the cosimplicial module of cohomology:
 `E₂^{s,s+t} ≅ Hˢ(s ↦ Hᵗ(X_s; M))`. -/

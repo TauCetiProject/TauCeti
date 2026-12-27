@@ -170,6 +170,14 @@ lemma alternatingCofaceMapComplexCompMapHomologicalComplexIso_hom_app_f {D : Typ
       𝟙 (F.obj (X.obj ⦋n⦌)) :=
   (rfl)
 
+/-- In every degree the inverse of the comparison is the identity. -/
+@[simp]
+lemma alternatingCofaceMapComplexCompMapHomologicalComplexIso_inv_app_f {D : Type*} [Category* D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] (X : CosimplicialObject C) (n : ℕ) :
+    ((alternatingCofaceMapComplexCompMapHomologicalComplexIso F).inv.app X).f n =
+      𝟙 (F.obj (X.obj ⦋n⦌)) :=
+  (rfl)
+
 namespace AlternatingCofaceMapComplex
 
 /-- A morphism from a constant cosimplicial object equalizes the two cofaces in degree `0`, so
