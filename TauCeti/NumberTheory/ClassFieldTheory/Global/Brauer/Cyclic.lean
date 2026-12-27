@@ -69,11 +69,12 @@ theorem exists_isCyclic_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K]
   obtain ⟨L, _, _, _, hgal, hcyc, hL, hloc, hcomplex⟩ :=
     exists_isCyclic_forall_finrank_adicCompletion_eq K (brauerSupport K x) hp
   exact ⟨L, inferInstance, inferInstance, inferInstance, hgal, hcyc, hL,
-    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even K L hx
+    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
       (fun w hv ↦ (hloc _ hv w).symm.dvd) hcomplex⟩
 
 /-- The splitting field of prime degree, for a number field and an algebra in `Type`, where the
-local invariants are defined. It is cyclic because it is Galois of prime degree. -/
+local invariants are defined. The algebra is finite-dimensional, central and simple. The field
+is cyclic because it is Galois of prime degree. -/
 private theorem exists_isGalois_isSplittingField_of_type (K : Type) [Field K] [NumberField K]
     (D : Type) [Ring D] [Algebra K D] [Algebra.IsCentral K D] [IsSimpleRing D]
     [FiniteDimensional K D] (hp : (Algebra.deg K D).Prime) :
@@ -136,7 +137,8 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
   have : IsScalarTower K₀ K L :=
     .of_algebraMap_eq fun c ↦ congrArg (algebraMap K₀ L) (e.symm_apply_apply c).symm
   obtain ⟨f, hf⟩ : ∃ f : L →ₐ[K] D₀, ∀ x, f x = f₀ x :=
-    ⟨f₀.extendScalarsOfSurjective hsurj, fun _ ↦ rfl⟩
+    ⟨f₀.extendScalarsOfSurjective hsurj, fun x ↦
+      DFunLike.congr_fun (AlgHom.restrictScalars_extendScalarsOfSurjective hsurj f₀) x⟩
   have hKL : finrank K₀ L = finrank K L :=
     _root_.Algebra.finrank_eq_of_equiv_equiv e (.refl L) (RingHom.ext fun c ↦
       (IsScalarTower.algebraMap_apply K₀ K L c).symm)
@@ -147,10 +149,11 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
     ψ.toAlgHom.comp f, inferInstance,
     isCyclic_of_prime_card ((IsGalois.card_aut_eq_finrank K L).trans hcard), hcard, fun g hg ↦ ?_⟩
   have hg₀ (σ : Gal(L/K₀)) : σ ∈ Subgroup.zpowers (g.restrictScalars K₀) := by
-    obtain ⟨n, hn⟩ := hg (σ.extendScalarsOfSurjective hsurj)
-    exact ⟨n, ((map_zpow (AlgEquiv.restrictScalarsHom K₀) g n).symm.trans
-      (congrArg (AlgEquiv.restrictScalarsHom K₀) hn)).trans (AlgEquiv.ext fun _ ↦ rfl)⟩
-  obtain ⟨a, u, hconj, hpow, hbasis⟩ := hsplit.exists_cyclic_generator_of_algHom
+    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hg (σ.extendScalarsOfSurjective hsurj))
+    refine Subgroup.mem_zpowers_iff.mpr ⟨n, ?_⟩
+    rw [← AlgEquiv.restrictScalarsHom_apply, ← map_zpow, hn,
+      AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_extendScalarsOfSurjective]
+  obtain ⟨a, u, -, hconj, hpow, hbasis⟩ := hsplit.exists_cyclic_generator_of_algHom
     (by rw [hL, Algebra.deg_sq]) hg₀ f₀
   rw [hKL] at hpow hbasis
   refine ⟨Units.map (algebraMap K₀ K) a, Units.map (ψ : D₀ →* D) u, fun x ↦ ?_, ?_, fun y ↦ ?_⟩

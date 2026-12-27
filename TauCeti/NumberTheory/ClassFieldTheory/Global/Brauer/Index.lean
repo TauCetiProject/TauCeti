@@ -68,7 +68,7 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
   obtain ⟨L, _, _, _, hL, hloc, hreal⟩ :=
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
   exact ⟨L, inferInstance, inferInstance, inferInstance, hL,
-    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even K L hx
+    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
       (fun w hv ↦ (hloc _ hv w).symm.dvd) hreal⟩
 
 end TauCeti.ClassFieldTheory

@@ -105,17 +105,20 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
     simpa using hbij.existsUnique y
 
 /-- **The generator for a given embedding**: in the situation of
-`Algebra.IsSplittingField.exists_cyclic_generator`, each embedding `f : L → A` has a unit `u` with
-`u f(x) u⁻¹ = f(g x)`, `u ^ n ∈ Kˣ` and the basis `1, u, …, u ^ (n - 1)` of `A` over `L`. Thus one
-embedding serves all generators `g` of the Galois group. -/
+`Algebra.IsSplittingField.exists_cyclic_generator`, for each embedding `f : L → A` there are
+`a ∈ Kˣ` and a unit `u` with
+`u f(x) u⁻¹ = f(g x)`, `u ^ n = a` and the basis `1, u, …, u ^ (n - 1)` of `A` over `L`. Thus one
+embedding serves all generators `g` of the Galois group. For the same `a`, the algebra `A` is
+isomorphic to the crossed product of `TwoCocycle.cyclic hg a`. -/
 theorem Algebra.IsSplittingField.exists_cyclic_generator_of_algHom
     (h : Algebra.IsSplittingField K A L) (hdim : finrank K A = finrank K L ^ 2)
     (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (f : L →ₐ[K] A) :
     ∃ (a : Kˣ) (u : Aˣ),
+      Nonempty (A ≃ₐ[K] CrossedProduct (TwoCocycle.cyclic hg a)) ∧
       (∀ x, (u : A) * f x * (↑u⁻¹ : A) = f (g x)) ∧
       (u : A) ^ finrank K L = algebraMap K A a ∧
       ∀ y, ∃! c : Fin (finrank K L) → L, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y := by
-  obtain ⟨a, f', u, -, hconj, hpow, hbasis⟩ := h.exists_cyclic_generator hdim hg
+  obtain ⟨a, f', u, he, hconj, hpow, hbasis⟩ := h.exists_cyclic_generator hdim hg
   have := h.finiteDimensional
   have := h.isCentral
   have := IsGalois.finiteDimensional_of_zpowers_eq_top g ((Subgroup.eq_top_iff' _).2 hg)
@@ -124,9 +127,11 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator_of_algHom
   obtain ⟨c, hc⟩ := skolemNoether_of_isCentral_right K f' f
   -- Conjugation by `c` carries `f'` to `f`, and it carries `u` to the required unit.
   let φ : A ≃ₐ[K] A := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct c)
-  have hφ (y : A) : φ y = c * y * (↑c⁻¹ : A) := ConjAct.units_smul_def _ y
+  have hφ (y : A) : φ y = c * y * (↑c⁻¹ : A) := by
+    simp only [φ, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct]
   have hf (x : L) : f x = φ (f' x) := (hc x).trans (hφ _).symm
-  refine ⟨a, Units.map (φ : A →* A) u, fun x ↦ ?_, ?_, fun y ↦ ?_⟩
+  refine ⟨a, Units.map (φ : A →* A) u, he, fun x ↦ ?_, ?_, fun y ↦ ?_⟩
   · simpa [hf] using congrArg φ (hconj x)
   · simpa using congrArg φ hpow
   · simpa [hf, ← map_pow, ← map_mul, ← map_sum, ← φ.eq_symm_apply] using hbasis (φ.symm y)

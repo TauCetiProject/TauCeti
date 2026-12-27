@@ -28,7 +28,8 @@ gives a criterion in terms of the local invariants over `K`.
 * `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`: an extension splits
   a Brauer class killed by `n` if its local degrees above the support of the class are multiples
   of `n` and the archimedean invariants over the extension vanish.
-* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even`: the
+* `brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex`:
+  the
   archimedean condition holds if the extension is totally complex or `n` is odd.
 
 ## References
@@ -80,7 +81,8 @@ theorem isSplittingField_iff_local (K L : Type) [Field K] [NumberField K] [Field
 /-- An extension splits a class killed by `n` if its local degrees above the finite support
 are multiples of `n` and the extended class has trivial archimedean invariants. -/
 theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
+    [Field L] [NumberField L] [Algebra K L]
+    {n : ℕ} {x : Br K} (hx : n • x = 0)
     (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
       n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
     (hinf : ∀ w, infiniteInvAt L w (brBaseChange K L x) = 0) : brBaseChange K L x = 0 := by
@@ -94,8 +96,9 @@ theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K
 /-- An extension splits a class killed by `n` if its local degrees above the finite support
 are multiples of `n` and it is totally complex in the case that `n` is even. For odd `n` the
 archimedean invariants vanish, because they are killed by `2`. -/
-theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even (K L : Type) [Field K]
-    [NumberField K] [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
+theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex
+    (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+    {n : ℕ} {x : Br K} (hx : n • x = 0)
     (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
       n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
     (hcomplex : Even n → IsTotallyComplex L) : brBaseChange K L x = 0 := by
