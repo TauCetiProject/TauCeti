@@ -74,16 +74,18 @@ theorem iff_of_isPullback_yoneda [P.IsStableUnderBaseChange] {S S' : Scheme.{u}}
 
 /-- **Fpqc descent over an algebraic space.** Let `f : F ⟶ G` be a morphism of algebraic spaces and
 `b : G' ⟶ G` a morphism representable by fpqc covers. If the base change of `f` along `b` has `P`
-étale locally, then so does `f`. -/
+étale locally, then so does `f`. Of `F` and `G` only étale atlases and the representable diagonal of
+`G` are needed. -/
 theorem of_pullback_snd_of_isFpqcCover [P.IsStableUnderBaseChange] {F G G' : SchemePresheaf.{u}}
     {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b)
-    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (hG : IsAlgebraicSpace G)
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
+    (hG : ∃ (V : Scheme.{u}) (c : yoneda.obj V ⟶ G), EtaleAtlas c) (hG' : RepresentableDiagonal G)
     {f : F ⟶ G} (h : EtaleLocal P (pullback.snd f b)) : EtaleLocal P f := by
-  obtain ⟨V, c, hc⟩ := hG.exists_etaleAtlas
+  obtain ⟨V, c, hc⟩ := hG
   have := hb.property_snd c
   -- Over the atlas `V` use the fpqc cover `V ×_G G' ⟶ V` of schemes.
   refine (iff_pullback_snd_of_etaleAtlas hc).2 (of_isPullback_yoneda_of_fpqc (hb.rep.snd c)
-    (.of_hasPullback _ _) (hG.representableDiagonal.exists_etaleAtlas_pullback hF
+    (.of_hasPullback _ _) (hG'.exists_etaleAtlas_pullback hF
       ⟨V, 𝟙 _, .of_isIso _⟩ f c) ?_)
   have sq := (IsPullback.of_hasPullback (pullback.snd f c) (yoneda.map (hb.rep.snd c))).paste_horiz
     (.of_hasPullback f c)

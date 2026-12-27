@@ -126,18 +126,6 @@ theorem yoneda_map_iff {X Y : Scheme.{u}} {f : X ⟶ Y} :
     IsProperSpace (yoneda.map f) ↔ IsProper f :=
   (iff_presheaf ⟨Y, 𝟙 _, .of_isIso _⟩ (.map yoneda f)).trans relative_map_iff
 
-/-- **Composites** of proper morphisms are proper (Stacks, Lemma 67.40.4 (04XY)). The intermediate
-presheaf `G` needs an étale atlas and `H` a representable diagonal; both hold for algebraic
-spaces. -/
-@[stacks 04XY]
-theorem comp {f : F ⟶ G} {g : G ⟶ H} (hf : IsProperSpace f) (hg : IsProperSpace g)
-    (hG : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ G), EtaleAtlas a) (hH : RepresentableDiagonal H) :
-    IsProperSpace (f ≫ g) :=
-  isProperSpace_iff.2 ⟨hf.isSeparatedSpace.comp hg.isSeparatedSpace,
-    hf.locallyOfFiniteTypeSpace.comp hg.locallyOfFiniteTypeSpace,
-    hf.quasiCompactSpace.comp hg.quasiCompactSpace hG hH,
-    hf.universallyClosedSpace.comp hg.universallyClosedSpace⟩
-
 /-- The identity of an algebraic space is proper. -/
 theorem id (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) : IsProperSpace (𝟙 F) :=
   isProperSpace_iff.2 ⟨IsSeparatedSpace.isMultiplicative.id_mem F, .id hF,
@@ -162,14 +150,38 @@ theorem pullback_snd {f : F ⟶ H} (hf : IsProperSpace f)
     IsProperSpace (pullback.snd f g) :=
   hf.of_isPullback (.of_hasPullback f g) hG
 
-/-- If `f ≫ g` is proper and `g` is a separated morphism of algebraic spaces, then `f` is proper. -/
-theorem of_comp (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
-    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) (hH : IsAlgebraicSpace H)
-    {f : F ⟶ G} {g : G ⟶ H} (hfg : IsProperSpace (f ≫ g)) (hg : IsSeparatedSpace g) :
-    IsProperSpace f :=
+/-- The source of a proper morphism has an étale atlas. -/
+theorem exists_etaleAtlas {f : F ⟶ G} (hf : IsProperSpace f) :
+    ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a := by
+  have h := hf.locallyOfFiniteTypeSpace
+  rw [locallyOfFiniteTypeSpace_def] at h
+  obtain ⟨U, _, a, _, _, ha, _⟩ := EtaleLocal.iff_exists_square.1 h
+  exact ⟨U, a, ha⟩
+
+/-- **Composites** of proper morphisms are proper (Stacks, Lemma 67.40.4 (04XY)). -/
+@[stacks 04XY]
+theorem comp {f : F ⟶ G} {g : G ⟶ H} (hf : IsProperSpace f) (hg : IsProperSpace g) :
+    IsProperSpace (f ≫ g) :=
+  isProperSpace_iff.2 ⟨hf.isSeparatedSpace.comp hg.isSeparatedSpace,
+    hf.locallyOfFiniteTypeSpace.comp hg.locallyOfFiniteTypeSpace,
+    hf.quasiCompactSpace.comp_of_exists_etaleAtlas_pullback hg.quasiCompactSpace fun T _ t ↦
+      (hg.pullback_snd ⟨T, 𝟙 _, .of_isIso _⟩ t).exists_etaleAtlas,
+    hf.universallyClosedSpace.comp hg.universallyClosedSpace⟩
+
+/-- Proper morphisms are stable under composition. -/
+instance isStableUnderComposition : IsProperSpace.{u}.IsStableUnderComposition :=
+  ⟨fun _ _ hf hg ↦ hf.comp hg⟩
+
+/-- If `f ≫ g` is proper and `g` is a separated morphism of algebraic spaces, then `f` is proper
+(Stacks, Lemma 67.40.6 (04NX)). Of `G` and `H` only étale atlases are needed. -/
+@[stacks 04NX]
+theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b)
+    (hH : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ H), EtaleAtlas c) {f : F ⟶ G} {g : G ⟶ H}
+    (hfg : IsProperSpace (f ≫ g)) (hg : IsSeparatedSpace g) : IsProperSpace f :=
   isProperSpace_iff.2 ⟨hfg.isSeparatedSpace.of_comp,
-    hfg.locallyOfFiniteTypeSpace.of_comp hF hG hH.exists_etaleAtlas,
-    hfg.quasiCompactSpace.of_comp hg.isQuasiSeparatedSpace hF hH.representableDiagonal,
+    hfg.locallyOfFiniteTypeSpace.of_comp hfg.exists_etaleAtlas hG hH,
+    hfg.quasiCompactSpace.of_comp_of_exists_etaleAtlas_pullback hg.isQuasiSeparatedSpace
+      fun T _ t ↦ (hfg.pullback_snd ⟨T, 𝟙 _, .of_isIso _⟩ t).exists_etaleAtlas,
     hfg.universallyClosedSpace.of_comp hg⟩
 
 /-- If `p : E ⟶ F` is surjective on points and `p ≫ f` is proper, then `f` is proper as soon as it
@@ -182,32 +194,39 @@ theorem of_comp_surjective {E : SchemePresheaf.{u}} {p : E ⟶ F} {f : F ⟶ G}
     h.universallyClosedSpace.of_comp_surjective hp⟩
 
 /-- If the base change of a morphism `f : F ⟶ G` of algebraic spaces along a morphism `b : G' ⟶ G`
-representable by fpqc covers is proper, then so is `f`. -/
-theorem of_pullback_snd_of_isFpqcCover (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G)
-    {G' : SchemePresheaf.{u}} {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b)
+representable by fpqc covers is proper, then so is `f`. Of `F` and `G` only étale atlases and
+representable diagonals are needed. -/
+theorem of_pullback_snd_of_isFpqcCover
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (hF' : RepresentableDiagonal F)
+    (hG : ∃ (V : Scheme.{u}) (c : yoneda.obj V ⟶ G), EtaleAtlas c) (hG' : RepresentableDiagonal G)
+    {E : SchemePresheaf.{u}} {b : E ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b)
     {f : F ⟶ G} (h : IsProperSpace (pullback.snd f b)) : IsProperSpace f := by
-  refine isProperSpace_iff.2 ⟨(IsSeparatedSpace.iff_pullback_snd_of_isFpqcCover
-      hF.representableDiagonal hb).2 h.isSeparatedSpace, ?_,
+  refine isProperSpace_iff.2 ⟨(IsSeparatedSpace.iff_pullback_snd_of_isFpqcCover hF' hb).2
+      h.isSeparatedSpace, ?_,
     (QuasiCompactSpace.iff_pullback_snd_of_isFpqcCover hb).2 h.quasiCompactSpace,
     (UniversallyClosedSpace.iff_pullback_snd_of_isFpqcCover hb).2 h.universallyClosedSpace⟩
   have h' := h.locallyOfFiniteTypeSpace
   rw [locallyOfFiniteTypeSpace_def] at h' ⊢
-  exact EtaleLocal.of_pullback_snd_of_isFpqcCover hb hF.exists_etaleAtlas hG h'
+  exact EtaleLocal.of_pullback_snd_of_isFpqcCover hb hF hG hG' h'
 
-/-- **Locality on the target.** Let `b : G' ⟶ G` be a morphism of algebraic spaces representable by
+/-- **Locality on the target.** Let `b : E ⟶ G` be a morphism of algebraic spaces representable by
 fpqc covers, for instance by fppf covers (`presheaf_isFpqcCover_of_fppf`). Then a morphism
 `f : F ⟶ G` of algebraic spaces is proper exactly when its base change along `b` is. -/
-theorem iff_pullback_snd_of_isFpqcCover (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G)
-    {G' : SchemePresheaf.{u}} (hG' : ∃ (V : Scheme.{u}) (a : yoneda.obj V ⟶ G'), EtaleAtlas a)
-    {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b) {f : F ⟶ G} :
+theorem iff_pullback_snd_of_isFpqcCover
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (hF' : RepresentableDiagonal F)
+    (hG : ∃ (V : Scheme.{u}) (c : yoneda.obj V ⟶ G), EtaleAtlas c) (hG' : RepresentableDiagonal G)
+    {E : SchemePresheaf.{u}} (hE : ∃ (W : Scheme.{u}) (e : yoneda.obj W ⟶ E), EtaleAtlas e)
+    {b : E ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b) {f : F ⟶ G} :
     IsProperSpace f ↔ IsProperSpace (pullback.snd f b) :=
-  ⟨fun h ↦ h.pullback_snd hG' b, of_pullback_snd_of_isFpqcCover hF hG hb⟩
+  ⟨fun h ↦ h.pullback_snd hE b, of_pullback_snd_of_isFpqcCover hF hF' hG hG' hb⟩
 
 /-- **Locality on the target**, for an étale atlas. -/
-theorem iff_pullback_snd_of_etaleAtlas (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G)
-    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) {f : F ⟶ G} :
-    IsProperSpace f ↔ IsProperSpace (pullback.snd f b) :=
-  iff_pullback_snd_of_isFpqcCover hF hG ⟨V, 𝟙 _, .of_isIso _⟩ hb.presheaf_isFpqcCover
+theorem iff_pullback_snd_of_etaleAtlas
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (hF' : RepresentableDiagonal F)
+    (hG' : RepresentableDiagonal G) {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b)
+    {f : F ⟶ G} : IsProperSpace f ↔ IsProperSpace (pullback.snd f b) :=
+  iff_pullback_snd_of_isFpqcCover hF hF' ⟨V, b, hb⟩ hG' ⟨V, 𝟙 _, .of_isIso _⟩
+    hb.presheaf_isFpqcCover
 
 end IsProperSpace
 
@@ -224,8 +243,7 @@ identities. -/
 instance isProperSpace_isMultiplicative :
     (IsProperSpace.inverseImage toPresheaf.{u}).IsMultiplicative where
   id_mem F := .id F.property.exists_etaleAtlas
-  comp_mem {_ G H} _ _ hf hg :=
-    IsProperSpace.comp hf hg G.property.exists_etaleAtlas H.property.representableDiagonal
+  comp_mem _ _ hf hg := IsProperSpace.comp hf hg
 
 end AlgSpace
 

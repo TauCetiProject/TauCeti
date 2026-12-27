@@ -166,20 +166,28 @@ instance containsIdentities : QuasiCompactSpace.{u}.ContainsIdentities where
     have : RespectsIso @QuasiCompact.{u} := IsStableUnderBaseChange.respectsIso
     (iff_presheaf (.of_isIso _ _)).2 ((relative_isMultiplicative (F := yoneda) _).id_mem F)
 
+/-- A composite `f ≫ g` of quasi-compact morphisms is quasi-compact if the base changes of the
+source of `g` to affine schemes have étale atlases. -/
+theorem comp_of_exists_etaleAtlas_pullback {f : F ⟶ G} {g : G ⟶ H} (hf : QuasiCompactSpace f)
+    (hg : QuasiCompactSpace g)
+    (hG : ∀ ⦃T : Scheme.{u}⦄ [IsAffine T] (t : yoneda.obj T ⟶ H),
+      ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ pullback g t), EtaleAtlas a) :
+    QuasiCompactSpace (f ≫ g) := fun T _ t ↦ by
+  -- `F ×_H T` is the fibre product of `F` and `G ×_H T` over `G`.
+  have := hg t
+  have := hf.compactSpace_of_isPullback (hG t) (.of_hasPullback f (pullback.fst g t))
+  exact (SurjectiveOnPoints.of_isIso ((IsPullback.of_hasPullback f (pullback.fst g t)).paste_vert
+    (.of_hasPullback g t)).isoPullback.hom).compactSpace
+
 /-- **Composites** of quasi-compact morphisms are quasi-compact (Stacks, Lemma 67.8.5 (03HG)). The
 intermediate presheaf `G` needs an étale atlas and `H` a representable diagonal; both hold for
 algebraic spaces. -/
 @[stacks 03HG]
 theorem comp {f : F ⟶ G} {g : G ⟶ H} (hf : QuasiCompactSpace f) (hg : QuasiCompactSpace g)
     (hG : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ G), EtaleAtlas a) (hH : RepresentableDiagonal H) :
-    QuasiCompactSpace (f ≫ g) := fun T _ t ↦ by
-  -- `F ×_H T` is the fibre product of `F` and `G ×_H T` over `G`.
-  have := hg t
-  have := hf.compactSpace_of_isPullback
-    (hH.exists_etaleAtlas_pullback hG ⟨T, 𝟙 _, .of_isIso _⟩ g t)
-    (.of_hasPullback f (pullback.fst g t))
-  exact (SurjectiveOnPoints.of_isIso ((IsPullback.of_hasPullback f (pullback.fst g t)).paste_vert
-    (.of_hasPullback g t)).isoPullback.hom).compactSpace
+    QuasiCompactSpace (f ≫ g) :=
+  hf.comp_of_exists_etaleAtlas_pullback hg fun T _ t ↦
+    hH.exists_etaleAtlas_pullback hG ⟨T, 𝟙 _, .of_isIso _⟩ g t
 
 /-- If `p : E ⟶ F` is surjective on points and `p ≫ f` is quasi-compact, then so is `f` (Stacks,
 Lemma 67.8.6 (040W)). -/
@@ -194,19 +202,29 @@ theorem of_comp_surjective {E : SchemePresheaf.{u}} {p : E ⟶ F} {f : F ⟶ G}
     .of_bot (by simpa using IsPullback.of_hasPullback (p ≫ f) t) (by simp) (.of_hasPullback f t)
   exact (SurjectiveOnPoints.isStableUnderBaseChange.of_isPullback sq hp).compactSpace
 
+/-- If `f ≫ g` is quasi-compact and `g` is quasi-separated, then `f` is quasi-compact, provided that
+the base changes of the source of `f ≫ g` to affine schemes have étale atlases. -/
+theorem of_comp_of_exists_etaleAtlas_pullback {f : F ⟶ G} {g : G ⟶ H}
+    (hfg : QuasiCompactSpace (f ≫ g)) (hg : IsQuasiSeparatedSpace g)
+    (hF : ∀ ⦃T : Scheme.{u}⦄ [IsAffine T] (t : yoneda.obj T ⟶ H),
+      ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ pullback (f ≫ g) t), EtaleAtlas a) :
+    QuasiCompactSpace f := fun T _ t ↦ by
+  -- `F ×_G T ⟶ F ×_H T` is a base change of the diagonal of `g`.
+  have := hfg (t ≫ g)
+  have hd := IsQuasiSeparatedSpace.iff_diagonal.1 hg
+  have hk := (iff_presheaf hd.rep).2 hd
+  exact (isStableUnderBaseChange.of_isPullback (pullback_map_diagonal_isPullback f t g) hk
+    ).compactSpace (hF _)
+
 /-- If `f ≫ g` is quasi-compact and `g` is quasi-separated, then `f` is quasi-compact (Stacks, Lemma
 67.8.9 (03KS)). The source `F` needs an étale atlas and `H` a representable diagonal; both hold for
 algebraic spaces. -/
 @[stacks 03KS]
 theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (hfg : QuasiCompactSpace (f ≫ g))
     (hg : IsQuasiSeparatedSpace g) (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
-    (hH : RepresentableDiagonal H) : QuasiCompactSpace f := fun T _ t ↦ by
-  -- `F ×_G T ⟶ F ×_H T` is a base change of the diagonal of `g`.
-  have := hfg (t ≫ g)
-  have hd := IsQuasiSeparatedSpace.iff_diagonal.1 hg
-  have hk := (iff_presheaf hd.rep).2 hd
-  exact (isStableUnderBaseChange.of_isPullback (pullback_map_diagonal_isPullback f t g) hk
-    ).compactSpace (hH.exists_etaleAtlas_pullback hF ⟨T, 𝟙 _, .of_isIso _⟩ _ _)
+    (hH : RepresentableDiagonal H) : QuasiCompactSpace f :=
+  hfg.of_comp_of_exists_etaleAtlas_pullback hg fun T _ t ↦
+    hH.exists_etaleAtlas_pullback hF ⟨T, 𝟙 _, .of_isIso _⟩ _ t
 
 /-- **Quasi-compact morphisms to an affine scheme.** A morphism `F ⟶ h_S` to an affine scheme, from
 a presheaf with an étale atlas, for instance an algebraic space, is quasi-compact exactly when the
