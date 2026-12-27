@@ -19,11 +19,12 @@ size `N` is `Z + G + E`, with the entries of `Z` in `p ^ (-b) ℤ`, those of `G`
 small error `E`: `rank Z ≥ (q N - ε₁ log_p e) / (q + b)` for `ε₁ = ∑ i j, |E i j|`. This file gives
 the examples showing that this bound is asymptotically sharp, and that it must depend on `b`.
 
-Both rest on the `m × m` matrix `zpowSub x m = (x ^ (i - j))_{i, j < m}`. For `x ≠ 0` it is the
-rank-one matrix `vecMulVec (x ^ i) (x⁻¹ ^ j)`. For a nonzero integer `a`, its entries lie in
-`a ^ (-(m - 1)) ℤ`. It is `1` on the diagonal, its entries below the diagonal lie in `a ℤ`, and
-those above the diagonal are at most `|a|⁻¹` in absolute value. So `1 = zpowSub a m + G + E` with
-the entries of `G` in `a ℤ` and those of `E` at most `|a|⁻¹` in absolute value.
+Both rest on the `m × m` matrix `zpowSub x m = (x ^ (i - j))_{i, j < m}`. For `x ≠ 0` it is
+`vecMulVec (x ^ i) (x⁻¹ ^ j)`, which has rank one for `m > 0`. For a nonzero integer `a`, its
+entries lie in `a ^ (-(m - 1)) ℤ`. It is `1` on the diagonal, its entries below the diagonal lie in
+`a ℤ`, and those above the diagonal are at most `|a|⁻¹` in absolute value. So
+`1 = zpowSub a m + G + E` with the entries of `G` in `a ℤ` and those of `E` at most `|a|⁻¹` in
+absolute value.
 
 * *The role of `b`.* For `a = p ^ c` this writes the identity matrix of size `m` as a matrix of
   rank one with entries in `p ^ (-c (m - 1)) ℤ`, plus a matrix in `p ^ c ℤ`, plus an error with
@@ -70,8 +71,8 @@ section DivInvMonoid
 
 variable {K : Type*} [DivInvMonoid K]
 
-/-- The `m × m` matrix `(x ^ (i - j))_{i, j < m}`, with integer exponents. For `x ≠ 0` it has rank
-one (`Matrix.rank_zpowSub`). -/
+/-- The `m × m` matrix `(x ^ (i - j))_{i, j < m}`, with integer exponents. For `x ≠ 0` and `m > 0`
+it has rank one (`Matrix.rank_zpowSub`). -/
 def zpowSub (x : K) (m : ℕ) : Matrix (Fin m) (Fin m) K :=
   of fun i j ↦ x ^ ((i : ℤ) - j)
 
@@ -142,6 +143,7 @@ theorem rank_zpowSub {x : K} (hx : x ≠ 0) (hm : 0 < m) : (zpowSub x m).rank = 
 
 /-- For `x ≠ 0` and `m > 0`, the block diagonal matrix with blocks `zpowSub x m` indexed by `ι`
 has rank `Fintype.card ι`. -/
+@[simp]
 theorem rank_blockDiagonal_zpowSub {ι : Type*} [Fintype ι] [DecidableEq ι] {x : K} (hx : x ≠ 0)
     (hm : 0 < m) : (blockDiagonal fun _ : ι ↦ zpowSub x m).rank = Fintype.card ι := by
   simp [rank_blockDiagonal fun _ ↦ eRank_ne_top_of_finite_width _, rank_zpowSub hx hm]
@@ -162,11 +164,11 @@ theorem abs_zpowSub_apply_le_of_lt {x : K} (hx : 1 ≤ |x|) {i j : Fin m} (h : i
 
 /-- **The identity as `zpowSub a m` plus two errors.** For an integer `a`, the identity matrix of
 size `m` is `zpowSub a m + G + E`, with the entries of `G` in `a ℤ` and those of `E` at most `|a|⁻¹`
-in absolute value. Here `G` and `E` are minus the parts of `zpowSub a m` below and above the
-diagonal. -/
+in absolute value. -/
 theorem exists_zpowSub_add_add_eq_one (a : ℤ) :
     ∃ G E : Matrix (Fin m) (Fin m) K, zpowSub (a : K) m + G + E = 1 ∧
       (∀ i j, ∃ k : ℤ, G i j = a * k) ∧ ∀ i j, |E i j| ≤ |(a : K)|⁻¹ := by
+  -- `G` and `E` are minus the parts of `zpowSub a m` below and above the diagonal.
   refine ⟨of fun i j ↦ if j < i then -zpowSub (a : K) m i j else 0,
     of fun i j ↦ if i < j then -zpowSub (a : K) m i j else 0, ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
   · ext i j
@@ -240,12 +242,9 @@ theorem tendsto_mul_card_sub_sum_abs_mul_logb_div_atTop {n : Type*} [Fintype n] 
     calc ∑ i, ∑ j, |E q i j| ≤ ∑ _i : n, ∑ _j : n, C :=
           Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hE q i j
       _ = N * N * C := by simp [N, mul_assoc]
-  have hzero : Tendsto (fun q : ℕ ↦ (∑ i, ∑ j, |E q i j|) * L / (q * m)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ((eventually_gt_atTop 0).mono fun q hq ↦ ?_)
-      ((tendsto_const_nhds (x := N * N * C * |L|)).div_atTop hqm)
-    have hq0 : (0 : ℝ) < q * m := mul_pos (by exact_mod_cast hq) hm0
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos hq0]
-    exact div_le_div_of_nonneg_right (hε q) hq0.le
+  have hzero : Tendsto (fun q : ℕ ↦ (∑ i, ∑ j, |E q i j|) * L / (q * m)) atTop (𝓝 0) :=
+    tendsto_bdd_div_atTop_nhds_zero (.of_forall fun q ↦ (abs_le.1 (hε q)).1)
+      (.of_forall fun q ↦ (abs_le.1 (hε q)).2) hqm
   -- For `q > 0` the bound is `N / m - ε₁ L / (q m)`.
   refine (by simpa using tendsto_const_nhds.sub hzero :
     Tendsto (fun q : ℕ ↦ N / m - (∑ i, ∑ j, |E q i j|) * L / (q * m)) atTop (𝓝 (N / m))).congr'

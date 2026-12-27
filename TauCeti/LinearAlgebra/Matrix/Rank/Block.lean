@@ -26,7 +26,7 @@ A sum of finitely many matrices with pairwise disjoint sets of nonzero rows and 
 sets of nonzero columns is block diagonal up to permutations of the rows and of the columns. Its
 rank in `ℕ∞` is the sum of their ranks, for index types of any size; for the ranks in `ℕ`, the
 matrices have finite rank in `ℕ∞`. In particular the rank of a block diagonal matrix
-`Matrix.blockDiagonal M` with finitely many blocks is the sum of the ranks of its blocks.
+`Matrix.blockDiagonal' M` with finitely many blocks is the sum of the ranks of its blocks.
 
 ## Main statements
 
@@ -45,9 +45,11 @@ matrices have finite rank in `ℕ∞`. In particular the rank of a block diagona
   pairwise disjoint nonzero rows and pairwise disjoint nonzero columns is the sum of their ranks.
 * `Matrix.rank_sum_of_pairwise_disjoint`: the same for the ranks in `ℕ`, for matrices of finite rank
   in `ℕ∞`.
-* `Matrix.eRank_blockDiagonal`: the rank in `ℕ∞` of a block diagonal matrix with finitely many
-  blocks is the sum of the ranks of the blocks.
-* `Matrix.rank_blockDiagonal`: the same for the ranks in `ℕ`, for blocks of finite rank in `ℕ∞`.
+* `Matrix.eRank_blockDiagonal'`: the rank in `ℕ∞` of a block diagonal matrix with finitely many
+  blocks is the sum of the ranks of the blocks; `Matrix.eRank_blockDiagonal` is the case of blocks
+  of the same size.
+* `Matrix.rank_blockDiagonal'`, `Matrix.rank_blockDiagonal`: the same for the ranks in `ℕ`, for
+  blocks of finite rank in `ℕ∞`.
 -/
 
 public section
@@ -216,43 +218,50 @@ section BlockDiagonal
 
 variable {o : Type*} [DecidableEq o]
 
-/-- The rows `α × o` of a block diagonal matrix, with the rows of the block `k` listed first. -/
-private def sumNeEquivProd (α : Type*) (k : o) : α ⊕ {x : α × o // x.2 ≠ k} ≃ α × o :=
-  (Equiv.sumCongr
-    { toFun i := ⟨(i, k), rfl⟩, invFun x := x.val.1, left_inv _ := rfl,
-      right_inv := by rintro ⟨⟨i, _⟩, rfl⟩; rfl } (Equiv.refl _)).trans
-    (Equiv.sumCompl fun x : α × o ↦ x.2 = k)
+/-- The rows `Σ k, α k` of a block diagonal matrix, with the rows of the block `k` listed first. -/
+private def sumNeEquivSigma (α : o → Type*) (k : o) :
+    α k ⊕ {x : Σ l, α l // x.1 ≠ k} ≃ Σ l, α l :=
+  ((Equiv.sigmaSubtype k).symm.sumCongr (Equiv.refl _)).trans
+    (Equiv.sumCompl fun x : Σ l, α l ↦ x.1 = k)
 
 variable [IsDomain R] [Fintype o]
 
 /-- **Rank of a block diagonal matrix.** Over a commutative domain, the rank in `ℕ∞` of the block
-diagonal matrix with finitely many blocks `M k` is the sum of their ranks, for blocks of any
-size. -/
-theorem eRank_blockDiagonal (M : o → Matrix m n R) :
-    (blockDiagonal M).eRank = ∑ k, (M k).eRank := by
-  -- `blockDiagonal M` is the sum of the matrices with the single block `M k` at the place `k`,
+diagonal matrix with finitely many blocks `M k`, of possibly different sizes, is the sum of their
+ranks. The blocks can have any size. -/
+@[simp]
+theorem eRank_blockDiagonal' {m' n' : o → Type*} (M : ∀ k, Matrix (m' k) (n' k) R) :
+    (blockDiagonal' M).eRank = ∑ k, (M k).eRank := by
+  -- `blockDiagonal' M` is the sum of the matrices with the single block `M k` at the place `k`,
   -- which have pairwise disjoint nonzero rows and columns.
-  have hsum : blockDiagonal M = ∑ k, blockDiagonal (Pi.single k (M k)) := by
+  have hsum : blockDiagonal' M = ∑ k, blockDiagonal' (Pi.single k (M k)) := by
     simpa [Finset.univ_sum_single] using
-      (map_sum (blockDiagonalAddMonoidHom m n o R) (fun k ↦ Pi.single k (M k)) Finset.univ)
-  set S : o → Matrix (m × o) (n × o) R := fun k ↦ blockDiagonal (Pi.single k (M k))
-  have hrow (k : o) {x : m × o} (hx : x ∈ Function.support (S k).row) : x.2 = k := by
+      (map_sum (blockDiagonal'AddMonoidHom m' n' R) (fun k ↦ Pi.single k (M k)) Finset.univ)
+  set S : o → Matrix (Σ k, m' k) (Σ k, n' k) R := fun k ↦ blockDiagonal' (Pi.single k (M k))
+  -- Outside the block `k`, the entries of `S k` are zero.
+  have hS (k : o) {x : Σ l, m' l} {y : Σ l, n' l} (h : x.1 ≠ k ∨ y.1 ≠ k) : S k x y = 0 := by
+    obtain ⟨l, i⟩ := x
+    obtain ⟨l', j⟩ := y
+    rcases eq_or_ne l l' with rfl | hl
+    · have hl : l ≠ k := by simpa using h
+      simp [S, hl]
+    · exact blockDiagonal'_apply_ne _ _ _ hl
+  have hrow (k : o) {x : Σ l, m' l} (hx : x ∈ Function.support (S k).row) : x.1 = k := by
     by_contra h
-    exact hx (funext fun y ↦ by simp [S, blockDiagonal_apply, h])
-  have hcol (k : o) {y : n × o} (hy : y ∈ Function.support (S k).col) : y.2 = k := by
+    exact hx (funext fun y ↦ hS k (.inl h))
+  have hcol (k : o) {y : Σ l, n' l} (hy : y ∈ Function.support (S k).col) : y.1 = k := by
     by_contra h
-    exact hy (funext fun x ↦ by
-      by_cases hxy : x.2 = y.2 <;> simp [S, blockDiagonal_apply, h, hxy])
+    exact hy (funext fun x ↦ hS k (.inr h))
   -- Listing the block `k` first, the matrix with the single block `M k` is `[[M k, 0], [0, 0]]`.
   have hsingle (k : o) : (S k).eRank = (M k).eRank := by
-    let em := sumNeEquivProd m k
-    let en := sumNeEquivProd n k
+    let em := sumNeEquivSigma m' k
+    let en := sumNeEquivSigma n' k
     have h : (S k).submatrix em en = fromBlocks (M k) 0 0 0 := by
-      ext (i | ⟨⟨i, l⟩, hl⟩) (j | ⟨⟨j, l'⟩, hl'⟩)
-      · simp [S, em, en, sumNeEquivProd]
-      · simp [S, em, en, sumNeEquivProd, blockDiagonal_apply', Ne.symm hl']
-      · simp [S, em, en, sumNeEquivProd, blockDiagonal_apply', hl]
-      · simp [S, em, en, sumNeEquivProd, blockDiagonal_apply', hl]
+      ext (i | i) (j | j)
+      · simp [S, em, en, sumNeEquivSigma, Equiv.sigmaSubtype]
+      · simpa [em, en, sumNeEquivSigma] using hS k (.inr j.property)
+      · simpa [em, en, sumNeEquivSigma] using hS k (.inl i.property)
+      · simpa [em, en, sumNeEquivSigma] using hS k (.inl i.property)
     rw [← eRank_submatrix _ em en, h, eRank_fromBlocks_zero₁₂_zero₂₁, eRank_zero, add_zero]
   rw [hsum, eRank_sum_of_pairwise_disjoint (M := S)
     (fun k k' hk ↦ Set.disjoint_left.2 fun x hx hx' ↦ hk ((hrow k hx).symm.trans (hrow k' hx')))
@@ -260,9 +269,25 @@ theorem eRank_blockDiagonal (M : o → Matrix m n R) :
   exact Finset.sum_congr rfl fun k _ ↦ hsingle k
 
 /-- **Rank of a block diagonal matrix.** Over a commutative domain, the rank of the block diagonal
-matrix with finitely many blocks `M k` of finite rank in `ℕ∞` is the sum of their ranks. The
-finiteness holds when there are finitely many columns (`Matrix.eRank_ne_top_of_finite_width`) or
-finitely many rows (`Matrix.eRank_ne_top_of_finite_height`). -/
+matrix with finitely many blocks `M k` of finite rank in `ℕ∞`, of possibly different sizes, is the
+sum of their ranks. The finiteness holds when each block has finitely many columns
+(`Matrix.eRank_ne_top_of_finite_width`) or finitely many rows
+(`Matrix.eRank_ne_top_of_finite_height`). -/
+theorem rank_blockDiagonal' {m' n' : o → Type*} {M : ∀ k, Matrix (m' k) (n' k) R}
+    (hM : ∀ k, (M k).eRank ≠ ⊤) : (blockDiagonal' M).rank = ∑ k, (M k).rank := by
+  simp only [← eRank_toNat_eq_rank]
+  rw [eRank_blockDiagonal', ENat.toNat_sum fun k _ ↦ hM k]
+
+/-- `Matrix.eRank_blockDiagonal'` for blocks of the same size. -/
+@[simp]
+theorem eRank_blockDiagonal (M : o → Matrix m n R) :
+    (blockDiagonal M).eRank = ∑ k, (M k).eRank := by
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← eRank_blockDiagonal']
+  -- The two equivalences are `Prod.toSigma ∘ Prod.swap` by definition.
+  exact eRank_submatrix _ ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
+    ((Equiv.prodComm n o).trans (Equiv.sigmaEquivProd o n).symm)
+
+/-- `Matrix.rank_blockDiagonal'` for blocks of the same size. -/
 theorem rank_blockDiagonal {M : o → Matrix m n R} (hM : ∀ k, (M k).eRank ≠ ⊤) :
     (blockDiagonal M).rank = ∑ k, (M k).rank := by
   simp only [← eRank_toNat_eq_rank]
