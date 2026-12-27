@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology.Norm
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Infinite products of rescaled power series over a normed ring
@@ -55,11 +56,13 @@ theorem hasProd_rescale_pow {R : Type*} [SeminormedCommRing R] {r : R} {F Z : R�
       rw [← pow_mul]
       exact (norm_pow_le' r (by positivity)).trans
         (pow_le_pow_of_le_one (norm_nonneg r) hr.le (Nat.le_mul_of_pos_right _ (by positivity)))
-  -- Both sides may be compared over the completion, where the product converges. The function
-  -- underlying `φ` is by definition the inclusion of `R` into its completion.
+  -- Both sides may be compared over the completion, where the product converges.
   let φ : R →+* UniformSpace.Completion R := UniformSpace.Completion.coeRingHom
-  have hφ : Topology.IsInducing φ := (UniformSpace.Completion.isUniformInducing_coe R).isInducing
-  have hnorm (x : R) : ‖φ x‖ = ‖x‖ := UniformSpace.Completion.norm_coe x
+  have hcoe : ⇑φ = ((↑) : R → UniformSpace.Completion R) :=
+    funext UniformSpace.Completion.coeRingHom_apply
+  have hφ : Topology.IsInducing φ :=
+    hcoe ▸ (UniformSpace.Completion.isUniformInducing_coe R).isInducing
+  have hnorm (x : R) : ‖φ x‖ = ‖x‖ := by rw [hcoe, UniformSpace.Completion.norm_coe]
   rw [← (isInducing_map hφ).hasProd_iff]
   have hmult : Multipliable (PowerSeries.map φ ∘ fun i : ℕ ↦ rescale (r ^ (i + 1)) Z) := by
     have := multipliable_one_add_of_summable_norm_coeff

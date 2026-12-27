@@ -143,14 +143,9 @@ theorem continuous_map {R A : Type*} [Semiring R] [Semiring A]
 coefficientwise topology of `R⟦X⟧` is induced by the corresponding map of formal power series. -/
 theorem isInducing_map {R A : Type*} [Semiring R] [Semiring A]
     [TopologicalSpace R] [TopologicalSpace A] {φ : R →+* A}
-    (hφ : Topology.IsInducing φ) : Topology.IsInducing (PowerSeries.map φ) := by
-  refine Topology.isInducing_iff_nhds.mpr fun f ↦
-    le_antisymm ((continuous_map hφ.continuous).tendsto f).le_comap ?_
-  rw [← Filter.tendsto_id', tendsto_iff_coeff_tendsto]
-  intro n
-  rw [hφ.tendsto_nhds_iff, ← coeff_map]
-  exact (((continuous_coeff A n).tendsto (PowerSeries.map φ f)).comp Filter.tendsto_comap).congr
-    fun g ↦ coeff_map φ n g
+    (hφ : Topology.IsInducing φ) : Topology.IsInducing (PowerSeries.map φ) :=
+  -- A power series is the function of its coefficients, and `map φ` applies `φ` to each of them.
+  Topology.IsInducing.piMap fun _ : Unit →₀ ℕ ↦ hφ
 
 /-- The formal derivative `d⁄dX` is continuous for the coefficientwise topology, since each
 coefficient of `d⁄dX f` is a multiple of a coefficient of `f`. -/
