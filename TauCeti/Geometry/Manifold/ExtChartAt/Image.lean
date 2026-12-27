@@ -37,12 +37,17 @@ closed balls of a common radius, intersected with the range of the model, with t
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
 closed ball inside the chart target
 (`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
+
+For a map `Φ` of a set `s` into `M`, for any model, the image `Φ '' s` read in an extended chart is
+the image of the part of `s` over the chart source under `Φ` read in the chart
+(`image_extChartAt_comp`, `image_extChartAt_comp_eventuallyEqSet`), and a left inverse of `Φ` on `s`
+gives one of `Φ` read in the chart (`Set.LeftInvOn.comp_extChartAt_symm`).
 -/
 
 public section
 
 open Set
-open scoped Manifold
+open scoped Manifold Topology
 
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M]
@@ -141,6 +146,36 @@ theorem Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt [ProperSpace
   have h' := h _ hx₁.2 _ hx₂.2 (by rwa [dist_eq_norm])
   rwa [Function.comp_apply, Function.comp_apply, (extChartAt I x).left_inv hx₁.1,
     (extChartAt I x).left_inv hx₂.1] at h'
+
+section Comp
+
+variable {α : Type*} {Φ : α → M} {g : M → α} {s : Set α}
+
+omit [I.Boundaryless] in
+/-- The image of a set under a map into a manifold, read in an extended chart. -/
+theorem image_extChartAt_comp (x : M) :
+    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =
+      (extChartAt I x).symm ⁻¹' (Φ '' s) ∩ (extChartAt I x).target := by
+  rw [image_comp, image_inter_preimage, inter_comm, (extChartAt I x).image_source_inter_eq',
+    inter_comm]
+
+omit [I.Boundaryless] in
+/-- Near the image of the base point, the image of `image_extChartAt_comp` is the set within which
+derivatives on the manifold are taken. -/
+theorem image_extChartAt_comp_eventuallyEqSet (x : M) :
+    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =ᶠ[𝓝 (extChartAt I x x)]
+      ((extChartAt I x).symm ⁻¹' (Φ '' s) ∩ range I : Set E) := by
+  rw [image_extChartAt_comp, ← nhdsWithin_eq_iff_eventuallyEqSet, nhdsWithin_inter,
+    nhdsWithin_inter, nhdsWithin_extChartAt_target_eq]
+
+omit [I.Boundaryless] in
+/-- A left inverse of `Φ`, read in an extended chart. -/
+theorem Set.LeftInvOn.comp_extChartAt_symm (hg : LeftInvOn g Φ s) (x : M) :
+    LeftInvOn (g ∘ (extChartAt I x).symm) (extChartAt I x ∘ Φ)
+      (s ∩ Φ ⁻¹' (extChartAt I x).source) := fun v hv ↦ by
+  simp only [Function.comp_apply, (extChartAt I x).left_inv hv.2, hg hv.1]
+
+end Comp
 
 namespace TauCeti
 

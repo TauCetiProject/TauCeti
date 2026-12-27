@@ -21,6 +21,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -148,6 +149,19 @@ theorem norm_apply_eq (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
   refine h.norm_eq_of_mem_aroots (mem_aroots.mpr ⟨minpoly.ne_zero h.isIntegral, ?_⟩)
   have := aeval_algHom_apply σ.toRatAlgHom α (minpoly ℚ α)
   rwa [minpoly.aeval, map_zero] at this
+
+/-- Every field embedding into `ℝ` sends a Weil `q`-number of weight `n` to a square root of
+`q ^ n`. -/
+theorem apply_sq_eq (h : IsWeilNumber q n α) (σ : K →+* ℝ) : σ α ^ 2 = q ^ n := by
+  have hσ := h.norm_apply_eq (Complex.ofRealHom.comp σ)
+  rw [RingHom.comp_apply, Complex.ofRealHom_eq_coe, Complex.norm_real, Real.norm_eq_abs] at hσ
+  rw [← sq_abs, hσ, Real.rpow_div_two_sq h.pos.le, Real.rpow_intCast]
+
+/-- In a field with an embedding into `ℝ`, a Weil `q`-number of weight `n` is a square root of
+`q ^ n`, for a rational base `q`. -/
+theorem sq_eq_of_ringHom_real {q : ℚ} {n : ℤ} (h : IsWeilNumber (q : ℝ) n α) (σ : K →+* ℝ) :
+    α ^ 2 = (q : K) ^ n :=
+  σ.injective (by simpa using h.apply_sq_eq σ)
 
 /-- A root of a nonzero rational polynomial all of whose complex roots have absolute value
 `q ^ (n / 2)` is a Weil `q`-number of weight `n`. The polynomial need not be irreducible. -/

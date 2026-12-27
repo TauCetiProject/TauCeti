@@ -25,8 +25,8 @@ For a Young tableau `t`, this file defines the row symmetrizer `a_t`, the column
 antisymmetrizer `b_t`, and the Young symmetrizer `c_t = a_t b_t` in the group algebra of the
 symmetric group on the entries of `t` over any commutative ring.
 
-The defining coefficient formulas are accompanied by the translation laws that characterize
-the two factors: the row group fixes `a_t`, while the column group acts on `b_t` through the
+The defining coefficient formulas are accompanied by the translation laws satisfied by the
+two factors: the row group fixes `a_t`, while the column group acts on `b_t` through the
 sign character.  In particular, each factor squares to its subgroup order times itself.
 Both factors are instances of a single construction: the character sum
 `∑_{h ∈ H} χ(h) h` of a multiplicative character over a finite subgroup,

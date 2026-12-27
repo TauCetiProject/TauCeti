@@ -71,11 +71,7 @@ theorem Floer.eq_pairOfPantsPerturbation_of_notMem_truncation
     K (Complex.equivRealProdCLM.symm z) =
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) := by
   obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzR
-  rw [fst_positiveEndCoord] at hq
-  have h := (hR.trans_lt hq).le
-  funext x
-  rw [hKH q _ x ((le_max_left _ _).trans h),
-    pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans h) x]
+  exact eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH q) (hR.trans hq.le)
 
 namespace SmoothTwoForm
 

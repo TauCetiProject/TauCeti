@@ -47,7 +47,8 @@ labels are such identifications.
 
 Finally, the circles of a disjoint union (`TauCeti.PDCode.disjointUnion`) are the circles of the
 two summands, smoothed by the two restrictions of the state
-(`TauCeti.PDCode.disjointUnionResolvedCircleEquiv`).
+(`TauCeti.PDCode.disjointUnionResolvedCircleEquiv`). A coarsening of the union acts separately
+on the two summands (`TauCeti.PDCode.disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap`).
 
 ## Main definitions
 
@@ -77,11 +78,21 @@ two summands, smoothed by the two restrictions of the state
   bijections commute with saddle correspondences.
 * `TauCeti.PDCode.eqvGen_circleStep_disjointUnion_iff`: two half-edges of a disjoint union lie on
   one circle exactly when they do so within one summand.
+* `TauCeti.PDCode.map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd` and
+  `TauCeti.PDCode.map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd`: the circles through a
+  crossing are carried onto the corresponding summand circle set.
+* `TauCeti.PDCode.card_circlesAt_disjointUnion_castAdd` and
+  `TauCeti.PDCode.card_circlesAt_disjointUnion_natAdd`: a crossing meets the same number of circles
+  in its summand and in the disjoint union.
+* `TauCeti.PDCode.disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap`: a coarsening
+  acts independently on the two summands.
 
 ## References
 
 * M. Khovanov, *A categorification of the Jones polynomial*, Duke Math. J. 101 (2000), 359-426,
   §2 (the circles of a resolution).
+* D. Bar-Natan, *Khovanov’s homology for tangles and cobordisms*, Geom. Topol. 9 (2005), §2.6
+  (the product away from the saddle).
 -/
 
 public section
@@ -959,6 +970,117 @@ theorem disjointUnionResolvedCircleEquiv_symm_inr_inr (j : Fin E.crossinglessCom
       .inr (finCongr (D.disjointUnion_crossinglessComponentCount E).symm
         (Fin.natAdd D.crossinglessComponentCount j)) := by
   simp [disjointUnionResolvedCircleEquiv]
+
+/-- The crossing-free circles of the first summand are carried forward to the first block. -/
+@[simp]
+theorem disjointUnionResolvedCircleEquiv_inr_castAdd
+    (i : Fin D.crossinglessComponentCount) :
+    D.disjointUnionResolvedCircleEquiv E s
+        (.inr (Fin.cast (D.disjointUnion_crossinglessComponentCount E).symm
+          (Fin.castAdd E.crossinglessComponentCount i))) =
+      .inl (.inr i) := by
+  exact ((D.disjointUnionResolvedCircleEquiv E s).symm_apply_eq.mp
+    (D.disjointUnionResolvedCircleEquiv_symm_inl_inr E s i)).symm
+
+/-- The crossing-free circles of the second summand are carried forward to the second block. -/
+@[simp]
+theorem disjointUnionResolvedCircleEquiv_inr_natAdd
+    (j : Fin E.crossinglessComponentCount) :
+    D.disjointUnionResolvedCircleEquiv E s
+        (.inr (Fin.cast (D.disjointUnion_crossinglessComponentCount E).symm
+          (Fin.natAdd D.crossinglessComponentCount j))) =
+      .inr (.inr j) := by
+  exact ((D.disjointUnionResolvedCircleEquiv E s).symm_apply_eq.mp
+    (D.disjointUnionResolvedCircleEquiv_symm_inr_inr E s j)).symm
+
+/-- The circles through a crossing of the first summand are transported to exactly the circles
+through that crossing in the first diagram. -/
+theorem map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd
+    (t : Fin (n + m) → Bool) (j : Fin n) :
+    ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).map
+        (D.disjointUnionCrossingCircleEquiv E t).toEmbedding =
+      (D.circlesAt (t ∘ Fin.castAdd m) j).map Function.Embedding.inl := by
+  ext C
+  simp only [Finset.mem_map, mem_circlesAt]
+  constructor
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨⟦D.crossing j k⟧, ⟨k, rfl⟩, by
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inl_apply,
+        crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨⟦(D.disjointUnion E).crossing (Fin.castAdd m j) k⟧, ⟨k, rfl⟩, by
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inl_apply,
+        crossing_disjointUnion_castAdd, disjointUnionCrossingCircleEquiv_mk_inl]⟩
+
+/-- The circles through a crossing of the second summand are transported to exactly the circles
+through that crossing in the second diagram. -/
+theorem map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd
+    (t : Fin (n + m) → Bool) (j : Fin m) :
+    ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).map
+        (D.disjointUnionCrossingCircleEquiv E t).toEmbedding =
+      (E.circlesAt (t ∘ Fin.natAdd n) j).map Function.Embedding.inr := by
+  ext C
+  simp only [Finset.mem_map, mem_circlesAt]
+  constructor
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨⟦E.crossing j k⟧, ⟨k, rfl⟩, by
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inr_apply,
+        crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨⟦(D.disjointUnion E).crossing (Fin.natAdd n j) k⟧, ⟨k, rfl⟩, by
+      rw [Equiv.toEmbedding_apply, Function.Embedding.inr_apply,
+        crossing_disjointUnion_natAdd, disjointUnionCrossingCircleEquiv_mk_inr]⟩
+
+/-- A crossing in the first summand meets the same number of circles before and after forming the
+disjoint union. -/
+@[simp]
+theorem card_circlesAt_disjointUnion_castAdd (t : Fin (n + m) → Bool) (j : Fin n) :
+    ((D.disjointUnion E).circlesAt t (Fin.castAdd m j)).card =
+      (D.circlesAt (t ∘ Fin.castAdd m) j).card := by
+  have h := congrArg Finset.card
+    (D.map_disjointUnionCrossingCircleEquiv_circlesAt_castAdd E t j)
+  simpa only [Finset.card_map] using h
+
+/-- A crossing in the second summand meets the same number of circles before and after forming the
+disjoint union. -/
+@[simp]
+theorem card_circlesAt_disjointUnion_natAdd (t : Fin (n + m) → Bool) (j : Fin m) :
+    ((D.disjointUnion E).circlesAt t (Fin.natAdd n j)).card =
+      (E.circlesAt (t ∘ Fin.natAdd n) j).card := by
+  have h := congrArg Finset.card
+    (D.map_disjointUnionCrossingCircleEquiv_circlesAt_natAdd E t j)
+  simpa only [Finset.card_map] using h
+
+
+variable {s} {t : Fin (n + m) → Bool}
+
+/-- A coarsening of a disjoint union acts separately on the resolved circles of each summand.
+In particular, a merge saddle in one summand leaves the circles of an unchanged summand fixed.
+The coarsening hypotheses on the two restrictions follow from the hypothesis on the union. -/
+@[simp]
+theorem disjointUnionResolvedCircleEquiv_coarseningResolvedCircleMap
+    (h : ∀ j, s j ≠ t j → ((D.disjointUnion E).circlesAt t j).card = 1)
+    (C : (D.disjointUnion E).ResolvedCircle s) :
+    D.disjointUnionResolvedCircleEquiv E t
+        ((D.disjointUnion E).coarseningResolvedCircleMap h C) =
+      Sum.map
+        (D.coarseningResolvedCircleMap (fun j hj ↦ by simpa using h (Fin.castAdd m j) hj))
+        (E.coarseningResolvedCircleMap (fun j hj ↦ by simpa using h (Fin.natAdd n j) hj))
+        (D.disjointUnionResolvedCircleEquiv E s C) := by
+  rcases C with C | i
+  · induction C using Quotient.inductionOn with | h x => ?_
+    obtain ⟨x | x, rfl⟩ := (disjointUnionHalfEdgeEquiv n m).surjective x <;>
+      simp only [coarseningResolvedCircleMap_inl_mk, disjointUnionResolvedCircleEquiv_inl_mk_inl,
+        disjointUnionResolvedCircleEquiv_inl_mk_inr, Sum.map_inl, Sum.map_inr]
+  · obtain ⟨j | j, rfl⟩ :=
+      (finSumFinEquiv.trans
+        (finCongr (D.disjointUnion_crossinglessComponentCount E).symm)).surjective i
+    · simp only [Equiv.trans_apply, finSumFinEquiv_apply_left, finCongr_apply,
+        coarseningResolvedCircleMap_inr,
+        D.disjointUnionResolvedCircleEquiv_inr_castAdd E, Sum.map_inl]
+    · simp only [Equiv.trans_apply, finSumFinEquiv_apply_right, finCongr_apply,
+        coarseningResolvedCircleMap_inr,
+        D.disjointUnionResolvedCircleEquiv_inr_natAdd E, Sum.map_inr]
 
 end DisjointUnion
 

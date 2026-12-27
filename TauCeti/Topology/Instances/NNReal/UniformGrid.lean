@@ -12,7 +12,9 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.MetricSpace.Pseudo.Constructions
+import TauCeti.Topology.Order.GridCell
 
 /-!
 # Finite grids in nonnegative real intervals
@@ -26,6 +28,18 @@ lie above their argument, are zero at zero and compare with rounding down by
 `NNReal.ceilGrid_le_iff`. They are at most `m + 1` when their argument is and converge pointwise
 to the identity.
 The floor-grid index is below `(m + 1)²` exactly before the same horizon.
+
+The distance between consecutive grid points `(i + 1) / n` and `i / n` is `1 / n`
+(`NNReal.dist_add_one_div_div`).
+
+The uniform grids `i / n`, `i ≤ N * n`, of `[0, N]` are fine
+(`NNReal.eventually_exists_le_div_mem`): this is the fineness hypothesis `hfine` of
+`TauCeti.exists_forall_eventually_mem_Ioc` and its companions in `TauCeti.Topology.Order.GridCell`
+instantiated at uniform grids.
+
+For every `t ∈ (0, N]`, there is a sequence of grid indices that are eventually below `N * n`,
+such that `i n / n` approaches `t` from below and `(i n + 1) / n` approaches `t` from above, with
+`t` eventually between them (`NNReal.exists_tendsto_grid_div`).
 
 On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
 points (`NNReal.dist_succ_le_of_monotoneOn`). Refining a grid by the midpoints of its cells with
@@ -130,6 +144,82 @@ theorem tendsto_ceilGrid_atTop (t : ℝ≥0) :
   filter_upwards with m
   rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
 
+/-- The distance between consecutive grid points `(i + 1) / n` and `i / n` is `1 / n`. -/
+@[simp]
+theorem dist_add_one_div_div (i n : ℕ) :
+    dist ((i + 1 : ℝ≥0) / n) (i / n) = (n : ℝ)⁻¹ := by
+  rw [NNReal.dist_eq]
+  have h : ((i : ℝ) + 1) / (n : ℝ) - (i : ℝ) / (n : ℝ) = (n : ℝ)⁻¹ := by
+    rw [← _root_.sub_div, add_sub_cancel_left, one_div]
+  push_cast
+  rw [h, abs_of_nonneg (inv_nonneg.2 (Nat.cast_nonneg n))]
+
+/-- The uniform grids `i / n`, `i ≤ N * n`, of `[0, N]` become fine as `n → ∞`: every right
+neighbourhood within `[0, N]` of a point `s` eventually contains a grid point at or after `s`.
+This supplies the fineness hypothesis `hfine` of `TauCeti.exists_forall_eventually_mem_Ioc` and
+its companions in `TauCeti.Topology.Order.GridCell` for the uniform grids, with `u n i = i / n`,
+`N n = N * n` and `J = Icc 0 N`. -/
+theorem eventually_exists_le_div_mem (N : ℕ) :
+    ∀ s ∈ Icc (0 : ℝ≥0) (N : ℝ≥0), ∀ U ∈ 𝓝[Icc (0 : ℝ≥0) (N : ℝ≥0) ∩ Ici s] s,
+      ∀ᶠ n : ℕ in atTop,
+        ∃ i ≤ N * n, s ≤ (i : ℝ≥0) / (n : ℝ≥0) ∧ (i : ℝ≥0) / (n : ℝ≥0) ∈ U := by
+  intro s hs U hU
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  -- At the shifted index `m + 1`, the least grid point at or after `s` is `ceilGrid m s`.
+  rw [← map_add_atTop_eq_nat 1, eventually_map]
+  filter_upwards [(tendsto_ceilGrid_atTop s).eventually hV] with m hm
+  have hbound : ⌈((m + 1 : ℕ) : ℝ≥0) * s⌉₊ ≤ N * (m + 1) := by
+    refine Nat.ceil_le.2 ?_
+    rw [Nat.cast_mul, mul_comm]
+    gcongr
+    exact hs.2
+  have hle : ceilGrid m s ≤ N := by
+    rw [ceilGrid_def]
+    exact NNReal.div_le_of_le_mul (by exact_mod_cast hbound)
+  refine ⟨_, hbound, ?_⟩
+  rw [← ceilGrid_def]
+  exact ⟨le_ceilGrid m s, hVU ⟨hm, ⟨zero_le, hle⟩, le_ceilGrid m s⟩⟩
+
+/-- For a time `t ∈ (0, N]` there is a sequence of grid indices, eventually below `N * n`, whose
+grid points `i n / n` approach `t` from below and `(i n + 1) / n` approach `t` from above. -/
+theorem exists_tendsto_grid_div {t : ℝ≥0} (ht0 : 0 < t) {N : ℕ} (htN : t ≤ N) :
+    ∃ i : ℕ → ℕ, (∀ᶠ n : ℕ in atTop, i n < N * n) ∧
+      Tendsto (fun n ↦ (i n : ℝ≥0) / (n : ℝ≥0)) atTop (𝓝[<] t) ∧
+      Tendsto (fun n ↦ ((i n : ℝ≥0) + 1) / (n : ℝ≥0)) atTop (𝓝[≥] t) := by
+  let u : ℕ → ℕ → ℝ≥0 := fun n i ↦ (i : ℝ≥0) / (n : ℝ≥0)
+  let M : ℕ → ℕ := fun n ↦ N * n
+  have hu : ∀ n, MonotoneOn (u n) (Iic (M n)) := by
+    intro n i _ j _ hij
+    exact div_le_div_of_nonneg_right (by exact_mod_cast hij) (Nat.cast_nonneg n)
+  have huJ : ∀ n, ∀ i ≤ M n, u n i ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) := by
+    intro n i hi
+    exact ⟨by positivity, NNReal.div_le_of_le_mul (by exact_mod_cast hi)⟩
+  have hfine := eventually_exists_le_div_mem N
+  obtain ⟨j, hj⟩ := TauCeti.exists_forall_eventually_mem_Ioc
+    (J := Icc (0 : ℝ≥0) (N : ℝ≥0)) (S := {t}) (r := 0) (u := u) (N := M)
+    (show (0 : ℝ≥0) ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) from ⟨le_rfl, zero_le⟩)
+    (fun s hs ↦ by
+      rw [mem_singleton_iff.1 hs]
+      exact ⟨⟨ht0.le, htN⟩, ht0⟩)
+    hu hfine
+  let i : ℕ → ℕ := fun n ↦ j ⟨t, rfl⟩ n
+  have hji : ∀ᶠ n : ℕ in atTop, i n < M n ∧ t ∈ Ioc (u n (i n)) (u n (i n + 1)) := by
+    simpa only [i] using hj ⟨t, rfl⟩
+  have hleft : Tendsto (fun n : ℕ ↦ (i n : ℝ≥0) / (n : ℝ≥0)) atTop (𝓝[<] t) := by
+    have h := TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
+      (J := Icc (0 : ℝ≥0) (N : ℝ≥0)) (r := 0) (u := u) (N := M)
+      (show (0 : ℝ≥0) ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) from ⟨le_rfl, zero_le⟩)
+      hu hfine ⟨⟨ht0.le, htN⟩, ht0⟩ hji
+    rw [map_coe_Iio_atTop t] at h
+    simpa only [u] using h
+  have hright : Tendsto (fun n : ℕ ↦ ((i n : ℝ≥0) + 1) / (n : ℝ≥0)) atTop (𝓝[≥] t) := by
+    have h := TauCeti.tendsto_nhdsWithin_inter_Ici_of_mem_Ioc
+      (J := Icc (0 : ℝ≥0) (N : ℝ≥0)) (u := u) (N := M)
+      hu huJ hfine (show t ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) from ⟨ht0.le, htN⟩) hji
+    have h' := h.mono_right (nhdsWithin_mono t inter_subset_right)
+    simpa only [u, Nat.cast_add, Nat.cast_one] using h'
+  exact ⟨i, hji.mono fun n hn ↦ by simpa [M] using hn.1, hleft, hright⟩
+
 /-- On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
 grid points. -/
 theorem dist_succ_le_of_monotoneOn {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
@@ -201,9 +291,7 @@ theorem ContinuousOn.eventually_forall_dist_div_lt {E : Type*} [PseudoMetricSpac
     Metric.uniformContinuousOn_iff.1 (isCompact_Icc.uniformContinuousOn_of_continuous hf) ε hε
   filter_upwards [(tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const hδ] with n hn i hi
   have hi' : (i + 1 : ℝ≥0) ≤ n := by exact_mod_cast hi
-  have hdist : dist ((i + 1 : ℝ≥0) / n) (i / n) = (n : ℝ)⁻¹ := by
-    rw [NNReal.dist_eq]
-    push_cast
-    rw [← sub_div, add_sub_cancel_left, one_div, abs_of_nonneg (by positivity)]
+  have hdist : dist ((i + 1 : ℝ≥0) / n) (i / n) = (n : ℝ)⁻¹ :=
+    NNReal.dist_add_one_div_div i n
   exact hosc _ ⟨zero_le, div_le_one_of_le₀ hi' zero_le⟩ _
     ⟨zero_le, div_le_one_of_le₀ (le_self_add.trans hi') zero_le⟩ (hdist.trans_lt hn)
