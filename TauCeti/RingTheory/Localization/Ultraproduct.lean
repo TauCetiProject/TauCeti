@@ -73,9 +73,8 @@ instance isLocalRing_eventuallyOne [∀ i, CommSemiring (B i)] [∀ i, IsLocalRi
     ← U.eventually_or]
   exact h.mono fun _ hi ↦ IsLocalRing.isUnit_or_isUnit_of_isUnit_add hi
 
-/-- An ultraproduct of henselian local rings is a henselian local ring. The product of the pairs
-`(B i, maximalIdeal (B i))` is a henselian pair, and its image in the ultraproduct is the pair
-given by the maximal ideal. -/
+/-- The localization of `∀ i, B i` at `Submonoid.eventuallyOne U B` is a henselian local ring
+when each `B i` is a henselian local ring. -/
 instance henselianLocalRing_eventuallyOne [∀ i, CommRing (B i)] [∀ i, HenselianLocalRing (B i)] :
     HenselianLocalRing (Localization (Submonoid.eventuallyOne (U : Filter ι) B)) := by
   classical

@@ -134,7 +134,8 @@ namespace Bialgebra.CounitAlgebra
 
 /-- The coefficient synonym is a module over the coefficients, inherited from `B`.
 Its lower priority lets `Algebra.toModule` remain canonical when the coefficient and base rings
-coincide. -/
+coincide. Do not take `B` to be `A` itself: `A` acts on the synonym through the counit, and this
+action by multiplication is a different one. -/
 instance (priority := 100) [Semiring B] : Module B (CounitAlgebra R A B) :=
   inferInstanceAs (Module B B)
 
@@ -235,7 +236,8 @@ variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [Bialgebra R A]
 
 /-- Counit-valued derivations carry their pointwise `B`-module structure through the
 coefficient type synonym. This keeps the coefficient action compatible with the base action
-when the two rings coincide. -/
+when `B` is `R`. Do not take `B` to be `A` itself: `A` already acts through the counit, and the
+two actions differ. -/
 noncomputable instance : Module B
     (Derivation R A (Bialgebra.CounitAlgebra R A B)) := by
   letI : Algebra A B :=
