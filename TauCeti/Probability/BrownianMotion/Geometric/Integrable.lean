@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Geometric.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Probability.BrownianMotion.Integral.Exponential
 
 /-!
 # Expected square energy of geometric Brownian motion
@@ -24,8 +23,9 @@ Predictability is explicit: almost-sure continuity of an adapted raw version alo
 make that raw version predictable. The predictable Brownian replacement theorem can supply
 this hypothesis without completing or changing the filtration.
 
-The proof uses Tonelli's theorem and the existing explicit second moment, not a path-supremum
-estimate or a new stochastic-integral construction.
+The process is the exponential martingale times a deterministic factor that is bounded on bounded
+time intervals, so the result follows from the one for the exponential martingale
+(`ProbabilityTheory.IsPreBrownianReal.brownianIntegrable_exponentialMartingale`).
 
 ## References
 
@@ -73,27 +73,15 @@ needed. -/
 theorem brownianIntegrable_geometricBrownianMotion (hW : IsPreBrownianReal W P)
     (hp : IsStronglyPredictable ℱ W)
     (s μ σ : ℝ) : BrownianIntegrable ℱ P (geometricBrownianMotion s μ σ W) := by
-  have hpred := hp.geometricBrownianMotion s μ σ
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  refine ⟨hpred, fun T ↦ ?_⟩
-  have hm : AEStronglyMeasurable (Function.uncurry (geometricBrownianMotion s μ σ W))
-      (((volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ)).prod P) :=
-    (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
-  refine (memLp_two_iff_integrable_sq hm).2 ((integrable_prod_iff (hm.pow 2)).2 ⟨?_, ?_⟩)
-  · exact Eventually.of_forall fun t ↦
-      (hW.memLp_geometricBrownianMotion s μ σ t (by simp)).integrable_sq
-  · have hmoment (t : ℝ≥0) :
-        ∫ ω, ‖geometricBrownianMotion s μ σ W t ω ^ 2‖ ∂P =
-          s ^ 2 * exp ((2 * μ + σ ^ 2) * t) := by
-      simp only [Real.norm_eq_abs, abs_pow, sq_abs]
-      exact hW.integral_sq_geometricBrownianMotion s μ σ t
-    simp only [Pi.pow_apply, Function.uncurry_apply_pair, hmoment]
-    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc]
-    have hcont : Continuous (fun t : ℝ≥0 ↦ s ^ 2 * exp ((2 * μ + σ ^ 2) * t)) := by
-      fun_prop
-    refine hcont.continuousOn.integrableOn_of_subset_isCompact isCompact_Icc
-      measurableSet_Ioc Ioc_subset_Icc_self ?_
-    rw [← TauCeti.nnvolume_def, TauCeti.nnvolume_Ioc]
-    exact ENNReal.coe_ne_top
+  -- This is the exponential martingale times the deterministic factor `s * exp (μ t)`, which is
+  -- continuous and so bounded on `(0, T]`.
+  have hK : IsStronglyPredictable ℱ (fun t _ ↦ s * exp (μ * t)) :=
+    ((ℱ.measurable_fst_predictable.coe_nnreal_real.const_mul μ).exp.const_mul s).stronglyMeasurable
+  have h := (hW.brownianIntegrable_exponentialMartingale hp σ).mul hK fun T ↦ ?_
+  · simpa only [mul_comm, ← geometricBrownianMotion_eq_mul_exponentialMartingale] using h
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hc : Continuous fun t : ℝ≥0 ↦ s * exp (μ * t) := by fun_prop
+  exact (hc.memLp_timeMeasure ∞ T).comp_fst P
 
 end ProbabilityTheory.IsPreBrownianReal
