@@ -10,6 +10,7 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 import TauCeti.CategoryTheory.ObjectProperty.Subobject
+import TauCeti.Order.WellFounded.Set
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 import Mathlib.Algebra.Homology.ShortComplex.Pullback
 
@@ -286,17 +287,12 @@ theorem isWF_range_im_of_discreteTopology
     ext
     simp [H]
   rw [hH] at h
-  rw [Set.isWF_iff_no_descending_seq]
-  intro f hf hmem
-  -- A strictly decreasing sequence of imaginary parts is an infinite subset of `H ∩ [0, f 0]`.
-  refine Set.infinite_range_of_injective hf.injective
-    ((H.finite_inter (Metric.isBounded_Icc 0 (f 0))).subset ?_)
-  rintro _ ⟨n, rfl⟩
-  obtain ⟨X, hX⟩ := hmem n
+  -- The imaginary parts up to `a` lie in the finite set `H ∩ [0, a]`.
+  refine (Set.IsPWO.of_finite_inter_Iic fun a _ ↦
+    (H.finite_inter (Metric.isBounded_Icc 0 a)).subset ?_).isWF
+  rintro _ ⟨⟨X, rfl⟩, hX⟩
   rw [← hH]
-  refine ⟨⟨?_, hf.antitone (Nat.zero_le n)⟩, AbelianK0.of X, hX⟩
-  rw [← hX]
-  exact W.im_centralCharge_nonneg X
+  exact ⟨⟨W.im_centralCharge_nonneg X, hX⟩, AbelianK0.of X, rfl⟩
 
 /-- **Macrì–Schmidt, Remark 4.14.** If every object is Noetherian and the image of `Im Z` is
 discrete in `ℝ`, then `W` has the Harder–Narasimhan property. -/

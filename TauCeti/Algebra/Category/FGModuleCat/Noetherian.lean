@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Noetherian
 import TauCeti.CategoryTheory.Subobject.FullSubcategory
+import Mathlib.Algebra.Category.ModuleCat.Subobject
 
 /-!
 # Noetherian modules as Noetherian objects of `FGModuleCat`
@@ -57,13 +58,10 @@ theorem isNoetherianObject_iff (M : FGModuleCat.{u} R) :
   let f (N : {N : Submodule R M // N.FG}) : Subobject M := Subobject.mk (ofHom N.val.subtype)
   suffices h : ∀ N N', f N ≤ f N' ↔ N ≤ N' from
     (OrderEmbedding.ofMapLEIff f h).strictMono.wellFoundedGT
-  refine fun N N' ↦ ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
-  · have hx' : ((Subobject.ofMkLEMk _ _ h).hom.hom ⟨x, hx⟩ : N'.val).val = x :=
-      congr($(Subobject.ofMkLEMk_comp h) ⟨x, hx⟩)
-    rw [← hx']
-    exact SetLike.coe_mem _
-  · -- Both sides are the inclusion of `N` into `M`, by unfolding `ofHom`. The lemma `hom_hom_ofHom`
-    -- does not rewrite here: it is about maps to `of R M`, and the target is `M`.
-    exact Subobject.mk_le_mk_of_comm (ofHom (Submodule.inclusion h)) rfl
+  intro N N'
+  -- compare the subobjects in `ModuleCat R`, where they are submodules
+  rw [← ((ModuleCat.isFG R).subobjectOrderEmbedding M).le_iff_le,
+    ObjectProperty.subobjectOrderEmbedding_mk, ObjectProperty.subobjectOrderEmbedding_mk]
+  exact (ModuleCat.subobjectModule M.obj).symm.le_iff_le
 
 end FGModuleCat

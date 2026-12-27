@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
-import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
+import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -74,11 +74,7 @@ instance : ObjectProperty.HomVanishing W.IsSemistable W.slope :=
 @[simp]
 theorem slope_chain_one (F : W.HNFiltration X) :
     W.slope (F.chain 1 : C) = W.slope (F.factor 0) := by
-  have h₀ : TauCeti.AbelianK0.of (F.chain 0 : C) = 0 :=
-    TauCeti.AbelianK0.of_eq_zero_of_isZero (by
-      rw [F.chain_zero]
-      exact (isZero_zero C).of_iso Subobject.botCoeIsoZero)
-  rw [W.slope_def, W.slope_def, TauCeti.AbelianK0.of_cokernel_ofLE, h₀, sub_zero]
+  rw [W.slope_def, W.slope_def, F.abelianK0_of_chain_eq_sum_factor 1, Finset.sum_range_one]
 
 /-- A morphism to `X` from an object of slope `⊤` factors through the first step of any
 Harder–Narasimhan filtration of `X`. -/
