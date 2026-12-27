@@ -62,8 +62,8 @@ theorem isLeast_cost_apply_eq_complete_fin_three (x : Fin 3) (g : G) :
     simp
   · rintro _ ⟨⟨β, rfl⟩, rfl⟩
     dsimp only
-    rw [cost_complete_fin_three _ _ _ x, ← holonomy_smul_complete, holonomy_def]
-    exact (map_mul_le_add ℓ _ _).trans (add_le_add (map_mul_le_add ℓ _ _) le_rfl)
+    rw [← holonomy_smul_complete]
+    exact α.norm_holonomy_smul_le_cost ℓ β (by simp) (by simp) (by simp)
 
 /-- Pinning the gauge at `0` to the identity gives exactly the defect, for every group norm. -/
 theorem iInf_cost_apply_eq_one_eq_defect_complete_fin_three :
