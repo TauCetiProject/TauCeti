@@ -50,8 +50,9 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
   `TauCeti.abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator`: a step function
   `c + ∑ aⱼ 1_{Sⱼ}` above `f` bounds its outer integral by `c μ(univ) + ∑ aⱼ μ(Sⱼ)`, with outer
   measures, and a pointwise `a + b 1_S` difference bound transfers to outer integrals.
-* `TauCeti.abs_outerIntegral_comp_le_mul_norm` and `TauCeti.abs_outerIntegral_comp_le_norm`:
-  norm bounds on `|outerIntegral μ (f ∘ Z)|` for bounded continuous `f`.
+* `BoundedContinuousFunction.abs_outerIntegral_comp_le_mul_norm` and
+  `BoundedContinuousFunction.abs_outerIntegral_comp_le_norm`: norm bounds on
+  `|outerIntegral μ (f ∘ Z)|` for bounded continuous `f`.
 * `TauCeti.abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith`: for a bounded `K`-Lipschitz
   `f`, the outer integrals of `f ∘ Y` and `f ∘ X` differ by at most
   `K η + 2 ‖f‖ μ(η ≤ dist Y X)`.
@@ -739,12 +740,24 @@ measurable) set `S`, then under a finite measure
 theorem abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator {μ : Measure α} [IsFiniteMeasure μ]
     {f g : α → ℝ} (hfu : ∃ u, Measurable u ∧ Integrable u μ ∧ f ≤ u)
     (hfl : ∃ l, Measurable l ∧ Integrable l μ ∧ l ≤ f)
-    (hgu : ∃ u, Measurable u ∧ Integrable u μ ∧ g ≤ u)
-    (hgl : ∃ l, Measurable l ∧ Integrable l μ ∧ l ≤ g)
     {a b : ℝ} (hb : 0 ≤ b) {S : Set α}
     (h : ∀ ω, |f ω - g ω| ≤ a + b * S.indicator 1 ω) :
     |outerIntegral μ f - outerIntegral μ g| ≤ a * μ.real univ + b * μ.real S := by
-  refine (abs_outerIntegral_sub_le hfu hfl hgu hgl).trans ?_
+  have hdiff (ω : α) : |f ω - g ω| ≤ a + b := by
+    refine (h ω).trans (add_le_add_right ?_ a)
+    by_cases hω : ω ∈ S
+    · simp [hω]
+    · simpa [hω] using hb
+  obtain ⟨u, hu_meas, hu_int, hfu'⟩ := hfu
+  obtain ⟨l, hl_meas, hl_int, hfl'⟩ := hfl
+  have hgu : ∃ u', Measurable u' ∧ Integrable u' μ ∧ g ≤ u' :=
+    ⟨fun ω ↦ u ω + (a + b), hu_meas.add measurable_const, hu_int.add (integrable_const _),
+      fun ω ↦ by linarith [(abs_le.1 (hdiff ω)).1, hfu' ω]⟩
+  have hgl : ∃ l', Measurable l' ∧ Integrable l' μ ∧ l' ≤ g :=
+    ⟨fun ω ↦ l ω - (a + b), hl_meas.sub measurable_const, hl_int.sub (integrable_const _),
+      fun ω ↦ by linarith [(abs_le.1 (hdiff ω)).2, hfl' ω]⟩
+  refine (abs_outerIntegral_sub_le ⟨u, hu_meas, hu_int, hfu'⟩
+    ⟨l, hl_meas, hl_int, hfl'⟩ hgu hgl).trans ?_
   have hbound := outerIntegral_le_of_le_add_sum_indicator (μ := μ)
     (f := fun ω ↦ |f ω - g ω|)
     ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩ a {()}
@@ -768,8 +781,8 @@ theorem _root_.BoundedContinuousFunction.exists_le_comp {E : Type*} [Topological
 
 /-- Under a finite measure, the outer integral of `f ∘ Z` for a bounded continuous `f` has
 absolute value at most `μ.real univ * ‖f‖`. -/
-theorem abs_outerIntegral_comp_le_mul_norm {E : Type*} [TopologicalSpace E]
-    {μ : Measure α} [IsFiniteMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
+theorem _root_.BoundedContinuousFunction.abs_outerIntegral_comp_le_mul_norm {E : Type*}
+    [TopologicalSpace E] {μ : Measure α} [IsFiniteMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
     |outerIntegral μ (fun ω ↦ f (Z ω))| ≤ μ.real univ * ‖f‖ := by
   refine (abs_outerIntegral_le_outerIntegral_abs (f.exists_le_comp μ Z)).trans ?_
   have hle := outerIntegral_le_integral (μ := μ) (f := fun ω ↦ |f (Z ω)|) (g := fun _ ↦ ‖f‖)
@@ -779,10 +792,10 @@ theorem abs_outerIntegral_comp_le_mul_norm {E : Type*} [TopologicalSpace E]
 
 /-- Under a probability measure, the outer integral of `f ∘ Z` for a bounded continuous `f` has
 absolute value at most `‖f‖`. -/
-theorem abs_outerIntegral_comp_le_norm {E : Type*} [TopologicalSpace E]
-    {μ : Measure α} [IsProbabilityMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
+theorem _root_.BoundedContinuousFunction.abs_outerIntegral_comp_le_norm {E : Type*}
+    [TopologicalSpace E] {μ : Measure α} [IsProbabilityMeasure μ] (f : E →ᵇ ℝ) (Z : α → E) :
     |outerIntegral μ (fun ω ↦ f (Z ω))| ≤ ‖f‖ := by
-  simpa using abs_outerIntegral_comp_le_mul_norm (μ := μ) f Z
+  simpa using f.abs_outerIntegral_comp_le_mul_norm (μ := μ) Z
 
 /-- **Lipschitz coupling estimate for outer integrals.** For a bounded `K`-Lipschitz `f` and
 arbitrary (not necessarily measurable) maps `X Y` under a probability measure, the outer integrals
@@ -796,7 +809,7 @@ theorem abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith {E : Type*} [Pse
   -- Off the set where `Y` and `X` are `η`-apart the integrand is at most `K η`, and on it at most
   -- the oscillation `2 ‖f‖` of `f`.
   simpa only [probReal_univ, mul_one] using abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
-    (f.exists_comp_le μ Y) (f.exists_le_comp μ Y) (f.exists_comp_le μ X) (f.exists_le_comp μ X)
+    (f.exists_comp_le μ Y) (f.exists_le_comp μ Y)
     (b := 2 * ‖f‖) (by positivity) (S := {ω | η ≤ dist (Y ω) (X ω)}) fun ω ↦ by
       by_cases hω : η ≤ dist (Y ω) (X ω)
       · rw [indicator_of_mem hω, Pi.one_apply, mul_one, ← Real.dist_eq]

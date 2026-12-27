@@ -7,11 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
-import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Topology.TietzeExtension
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Tight
+import TauCeti.Topology.ContinuousMap.Bounded.CompactApprox
 import TauCeti.Topology.Sequences.Basic
 
 /-!
@@ -54,44 +52,6 @@ section Helpers
 
 variable {E : Type*} [MetricSpace E]
 
-/-- Given a sequence of compact sets `K m ⊆ E`, there exists a countable family `ℱ ⊆ E →ᵇ ℝ`
-that approximates every `f : E →ᵇ ℝ` uniformly on each `K m` within `ε` by some `g ∈ ℱ` with
-`‖g‖ ≤ ‖f‖ + ε`. -/
-private theorem exists_countable_dense_extensions (K : ℕ → Set E) (hK : ∀ m, IsCompact (K m)) :
-    ∃ ℱ : Set (E →ᵇ ℝ), ℱ.Countable ∧
-      ∀ (m : ℕ) (f : E →ᵇ ℝ) {ε : ℝ}, 0 < ε →
-        ∃ g ∈ ℱ, (∀ x ∈ K m, |f x - g x| < ε) ∧ ‖g‖ ≤ ‖f‖ + ε := by
-  have hex (m : ℕ) : ∃ D : Set (E →ᵇ ℝ), D.Countable ∧
-      ∀ (f : E →ᵇ ℝ) {ε : ℝ}, 0 < ε →
-        ∃ g ∈ D, (∀ x ∈ K m, |f x - g x| < ε) ∧ ‖g‖ ≤ ‖f‖ + ε := by
-    have : CompactSpace (K m) := isCompact_iff_compactSpace.1 (hK m)
-    obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense C(K m, ℝ)
-    choose ext h_norm h_res using fun h : C(K m, ℝ) ↦
-      (BoundedContinuousFunction.mkOfCompact h).exists_norm_eq_domRestrict_eq_of_closed
-        (hK m).isClosed
-    refine ⟨ext '' S, hS_count.image ext, fun f ε hε ↦ ?_⟩
-    let fK : C(K m, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
-    obtain ⟨h, hhS, hdist⟩ := Metric.mem_closure_iff.1 (hS_dense fK) ε hε
-    refine ⟨ext h, mem_image_of_mem ext hhS, fun x hx ↦ ?_, ?_⟩
-    · have hgx : ext h x = h ⟨x, hx⟩ := by
-        simpa only [BoundedContinuousFunction.domRestrict_apply,
-          BoundedContinuousFunction.mkOfCompact_apply] using
-          DFunLike.congr_fun (h_res h) ⟨x, hx⟩
-      rw [hgx, ← Real.dist_eq]
-      exact (ContinuousMap.dist_apply_le_dist ⟨x, hx⟩).trans_lt hdist
-    · have hfK_le : ‖fK‖ ≤ ‖f‖ :=
-        (ContinuousMap.norm_le fK (norm_nonneg f)).2 fun x ↦ f.norm_coe_le_norm x.val
-      have hh_le : ‖h‖ ≤ ‖fK‖ + ε := by
-        have := norm_sub_norm_le h fK
-        rw [← dist_eq_norm, dist_comm] at this
-        linarith
-      rw [h_norm h, BoundedContinuousFunction.norm_mkOfCompact]
-      linarith
-  choose D hD_count hD_approx using hex
-  exact ⟨⋃ m, D m, Set.countable_iUnion hD_count, fun m f ε hε ↦
-    let ⟨g, hgD, hfg, hgn⟩ := hD_approx m f hε
-    ⟨g, mem_iUnion.2 ⟨m, hgD⟩, hfg, hgn⟩⟩
-
 /-- Approximating the outer integral of `f ∘ Y` by that of `g ∘ Y` when `|f - g| < η` on a
 nonempty compact set `K`. -/
 private theorem exists_pos_abs_outerIntegral_sub_le_of_isCompact {K : Set E} (hK : IsCompact K)
@@ -104,7 +64,7 @@ private theorem exists_pos_abs_outerIntegral_sub_le_of_isCompact {K : Set E} (hK
   obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hU_open hfg
   refine ⟨δ, hδ, fun {Ω₀} _ ν _ Y ↦ ?_⟩
   simpa only [probReal_univ, mul_one] using abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
-    (f.exists_comp_le ν Y) (f.exists_le_comp ν Y) (g.exists_comp_le ν Y) (g.exists_le_comp ν Y)
+    (f.exists_comp_le ν Y) (f.exists_le_comp ν Y)
     (b := ‖f - g‖) (norm_nonneg _) (S := {ω | δ ≤ Metric.infDist (Y ω) K}) fun ω ↦ by
       by_cases hω : δ ≤ Metric.infDist (Y ω) K
       · rw [indicator_of_mem hω, Pi.one_apply, mul_one]
@@ -155,14 +115,12 @@ private theorem exists_tendsto_outerIntegral_of_dense {Ωn : ℕ → Type*}
     have := mul_lt_mul_of_pos_left hm hpos
     have hsimp : (2 * ‖f‖ + 1) * (ε / (6 * (2 * ‖f‖ + 1))) = ε / 6 := by field_simp
     linarith
-  rw [Real.dist_eq]
-  have htri := abs_sub_le (outerIntegral (μ (φ i)) (fun ω ↦ f (X (φ i) ω)))
+  have htri := dist_triangle4_right
+    (outerIntegral (μ (φ i)) (fun ω ↦ f (X (φ i) ω)))
+    (outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω)))
     (outerIntegral (μ (φ i)) (fun ω ↦ g (X (φ i) ω)))
-    (outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω)))
-  have htri2 := abs_sub_le (outerIntegral (μ (φ i)) (fun ω ↦ g (X (φ i) ω)))
     (outerIntegral (μ (φ j)) (fun ω ↦ g (X (φ j) ω)))
-    (outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω)))
-  rw [abs_sub_comm (outerIntegral (μ (φ j)) (fun ω ↦ g (X (φ j) ω)))] at htri2
+  simp only [Real.dist_eq] at htri ⊢
   linarith
 
 /-- Under asymptotic measurability, the pointwise limit of outer integrals is linear on
@@ -227,11 +185,12 @@ private theorem exists_linearMap_tendsto_outerIntegral {Ωn : ℕ → Type*}
         ∀ f : E →ᵇ ℝ, 0 ≤ f → (∀ x, f x ≤ 1) → (∀ x ∈ K, f x = 0) → L f ≤ ε) := by
   choose K hK_comp hK_ne hK_tail using fun m : ℕ ↦
     isAsymptoticallyTight_iff.1 htight (1 / (m + 1 : ℝ)) (by positivity)
-  obtain ⟨ℱ, hℱ_count, hℱ_approx⟩ := exists_countable_dense_extensions K hK_comp
+  obtain ⟨ℱ, hℱ_count, hℱ_approx⟩ := BoundedContinuousFunction.exists_countable_approx_on_compacts
+    K hK_comp fun m ↦ (hK_comp m).isSeparable.secondCountableTopology
   obtain ⟨φ, hφ, hφ_lim⟩ := hℱ_count.exists_strictMono_forall_tendsto
     (K := fun f ↦ Set.Icc (-‖f‖) ‖f‖) (fun _ _ ↦ isCompact_Icc)
     (g := fun n f ↦ outerIntegral (μ n) (fun ω ↦ f (X n ω)))
-    fun n f _ ↦ abs_le.1 (abs_outerIntegral_comp_le_norm f (X n))
+    fun n f _ ↦ abs_le.1 (f.abs_outerIntegral_comp_le_norm (X n))
   choose l hl using fun f : E →ᵇ ℝ ↦
     exists_tendsto_outerIntegral_of_dense hK_comp hK_ne hK_tail hℱ_approx hφ
       (fun g hg ↦ let ⟨c, _, hc⟩ := hφ_lim g hg; ⟨c, hc⟩) f

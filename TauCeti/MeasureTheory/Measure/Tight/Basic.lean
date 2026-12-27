@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
@@ -32,8 +33,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
   countably many events of arbitrarily small mass can be removed so that what remains is relatively
   compact.
-* `TauCeti.isTightMeasureSet_singleton_of_isClosed_isSeparable`: a finite Borel measure on a
-  completely metrizable space carried by a closed separable set is tight.
+* `TopologicalSpace.IsSeparable.isTightMeasureSet_singleton`: a finite Borel measure on a
+  completely pseudometrizable space carried by a separable set is tight.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -109,25 +110,34 @@ theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Co
     _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
     _ ≤ η := hsum.le
 
-/-- A finite Borel measure on a completely metrizable space concentrated on a closed separable set
-`T` is tight. -/
-theorem isTightMeasureSet_singleton_of_isClosed_isSeparable {β : Type*} [TopologicalSpace β]
-    [TopologicalSpace.IsCompletelyMetrizableSpace β] [MeasurableSpace β] [BorelSpace β]
-    {ρ : Measure β} [IsFiniteMeasure ρ] {T : Set β} (hT_closed : IsClosed T)
-    (hT_sep : TopologicalSpace.IsSeparable T) (hρTc : ρ Tᶜ = 0) :
+/-- A finite Borel measure on a completely pseudometrizable space concentrated on a separable set
+`T` (meaning `ρ T = ρ univ`) is tight. -/
+theorem _root_.TopologicalSpace.IsSeparable.isTightMeasureSet_singleton {β : Type*}
+    [TopologicalSpace β] [TopologicalSpace.IsCompletelyPseudoMetrizableSpace β]
+    [MeasurableSpace β] [BorelSpace β] {ρ : Measure β} [IsFiniteMeasure ρ] {T : Set β}
+    (hT : TopologicalSpace.IsSeparable T) (hρT : ρ T = ρ univ) :
     IsTightMeasureSet {ρ} := by
-  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace T :=
-    hT_closed.isCompletelyPseudoMetrizableSpace
-  have : SecondCountableTopology T := hT_sep.secondCountableTopology
-  let ν : Measure T := ρ.comap Subtype.val
+  have hρcl_eq : ρ (closure T) = ρ univ :=
+    le_antisymm (measure_mono (subset_univ _)) (hρT ▸ measure_mono subset_closure)
+  have hρcl : ρ (closure T)ᶜ = 0 := by
+    rw [measure_compl isClosed_closure.measurableSet (measure_ne_top ρ _), hρcl_eq, tsub_self]
+  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace (closure T) :=
+    isClosed_closure.isCompletelyPseudoMetrizableSpace
+  have : SecondCountableTopology (closure T) := hT.closure.secondCountableTopology
+  let ν : Measure (closure T) := ρ.comap Subtype.val
   have hmap : ν.map Subtype.val = ρ := by
-    rw [map_comap_subtypeVal hT_closed.measurableSet,
-      Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hρTc)]
-  have : IsFiniteMeasure ν := ⟨by
-    have h := Measure.map_apply (μ := ν) measurable_subtypeVal .univ
-    rw [hmap, preimage_univ] at h
-    exact h ▸ measure_lt_top ρ univ⟩
-  simpa [hmap] using (isTightMeasureSet_singleton (μ := ν)).map continuous_subtypeVal
+    rw [map_comap_subtypeVal isClosed_closure.measurableSet,
+      Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hρcl)]
+  refine isTightMeasureSet_singleton_of_innerRegularWRT fun s hs r hr ↦ ?_
+  have hreg := innerRegular_isCompact_isClosed_measurableSet_of_finite ν
+  rw [← hmap, Measure.map_apply measurable_subtypeVal hs] at hr
+  obtain ⟨K, hKs, ⟨hKc, hKcl⟩, hKμ⟩ := hreg (hs.preimage measurable_subtypeVal) r hr
+  have hcl : IsClosed ((Subtype.val : closure T → β) '' K) :=
+    isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap K hKcl
+  refine ⟨Subtype.val '' K, image_subset_iff.2 hKs, ⟨hKc.image continuous_subtypeVal, hcl⟩, ?_⟩
+  rw [← hmap, Measure.map_apply measurable_subtypeVal hcl.measurableSet,
+    preimage_image_eq _ Subtype.val_injective]
+  exact hKμ
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated

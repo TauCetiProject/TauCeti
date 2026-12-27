@@ -9,9 +9,9 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.Topology.MetricSpace.Completion
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Measure.Tight.Basic
-import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.MeasureTheory.Measure.Tight.Completion
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz
 
 /-!
 # Uniform bounded-Lipschitz characterization of outer weak convergence
@@ -29,20 +29,27 @@ of both outer and inner integrals and hence asymptotic measurability
 
 For the forward direction, `E` is mapped isometrically into its completion `Completion E`, where
 the pushforward of `L` is concentrated on a closed separable (hence Polish) subspace and is
-therefore tight. Extending each `f ∈ BL₁` to `Completion E` and applying the Arzelà–Ascoli theorem
-on a compact set of large mass produces a finite uniform approximation of `BL₁`, and the
-closed-set portmanteau theorem controls the remaining tail.
+therefore tight (`TopologicalSpace.IsSeparable.isTightMeasureSet_singleton_map_completion`).
+Extending each `f ∈ BL₁` to `Completion E` and applying the Arzelà–Ascoli theorem on a compact
+set of large mass produces a finite uniform approximation of `BL₁`
+(`IsCompact.exists_finset_approx_completion_extension`), and the closed-set portmanteau theorem
+controls the remaining tail.
 
 ## Main results
 
-* `TauCeti.tendstoInOuterDistribution_of_tendsto_iSup_boundedLipschitz`: uniform convergence of
-  outer integrals over `BL₁` implies weak convergence (without any separability assumption on `L`).
+* `TauCeti.bddAbove_range_abs_outerIntegral_sub_integral_boundedLipschitz`: the `BL₁`
+  discrepancies are bounded above (by `2`).
+* `TauCeti.abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz`: each admissible `f ∈ BL₁`
+  has discrepancy bounded by the `BL₁` supremum.
+* `Filter.Tendsto.tendstoInOuterDistribution_of_iSup_boundedLipschitz`: uniform convergence of
+  outer integrals over `BL₁` implies weak convergence on any extended pseudometric space (without
+  any separability assumption on `L`).
 * `TauCeti.TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz`: weak convergence to a limit
   concentrated on a separable set implies uniform convergence over `BL₁`.
 * `TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz`: the equivalence for a
   limit concentrated on a separable set.
-* `TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTightMeasureSet`: the
-  equivalence for a tight limit.
+* `MeasureTheory.IsTightMeasureSet.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz`:
+  the equivalence for a tight limit.
 
 ## References
 
@@ -57,27 +64,79 @@ open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace TauCeti
 
+section PseudoEMetric
+
+variable {E : Type*} [PseudoEMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- The discrepancies `|outerIntegral ν (f ∘ Y) - ∫ f dL|` over the unit ball `BL₁` of
+`1`-Lipschitz functions bounded by `1` are bounded above (by `2`). -/
+theorem bddAbove_range_abs_outerIntegral_sub_integral_boundedLipschitz {Ω₀ : Type*}
+    [MeasurableSpace Ω₀] {ν : Measure Ω₀} [IsProbabilityMeasure ν] {L : Measure E}
+    [IsProbabilityMeasure L] (Y : Ω₀ → E) :
+    BddAbove (range fun u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u} ↦
+      |outerIntegral ν (fun ω ↦ u.val (Y ω)) - ∫ x, u.val x ∂L|) := by
+  refine ⟨2, ?_⟩
+  rintro _ ⟨u, rfl⟩
+  have h1 : |outerIntegral ν (fun ω ↦ u.val (Y ω))| ≤ 1 :=
+    (u.val.abs_outerIntegral_comp_le_norm Y).trans u.property.1
+  have h2 : |∫ x, u.val x ∂L| ≤ 1 := by
+    simpa only [Real.norm_eq_abs] using (u.val.norm_integral_le_norm L).trans u.property.1
+  linarith [abs_sub (outerIntegral ν (fun ω ↦ u.val (Y ω))) (∫ x, u.val x ∂L)]
+
+/-- Each admissible `f ∈ BL₁` has discrepancy `|outerIntegral ν (f ∘ Y) - ∫ f dL|` bounded by
+the `BL₁` supremum. -/
+theorem abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz {Ω₀ : Type*}
+    [MeasurableSpace Ω₀] {ν : Measure Ω₀} [IsProbabilityMeasure ν] {L : Measure E}
+    [IsProbabilityMeasure L] (Y : Ω₀ → E) {f : E →ᵇ ℝ} (hf_norm : ‖f‖ ≤ 1)
+    (hf_lip : LipschitzWith 1 f) :
+    |outerIntegral ν (fun ω ↦ f (Y ω)) - ∫ x, f x ∂L| ≤
+      ⨆ u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u},
+        |outerIntegral ν (fun ω ↦ u.val (Y ω)) - ∫ x, u.val x ∂L| :=
+  le_ciSup (bddAbove_range_abs_outerIntegral_sub_integral_boundedLipschitz Y)
+    ⟨f, hf_norm, hf_lip⟩
+
+/-- **Bounded-Lipschitz criterion (sufficiency)**: if the outer integrals of `f ∘ X i` converge
+to `∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`, then
+`X i` converges weakly to `L` in the sense of Hoffmann-Jørgensen. No separability assumption on
+`L` is needed for this direction, and `E` may be any extended pseudometric space. -/
+theorem _root_.Filter.Tendsto.tendstoInOuterDistribution_of_iSup_boundedLipschitz
+    {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
+    (h : Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
+      |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0)) :
+    TendstoInOuterDistribution X l L μ := by
+  refine tendstoInOuterDistribution_iff_forall_lipschitz.2 fun g ⟨K, hK⟩ ↦ ?_
+  obtain ⟨c, f, hcpos, hf_norm, hf_lip, hcf⟩ :=
+    hK.exists_pos_smul_norm_le_one_lipschitzWith_one
+  have hf_lim :
+      Tendsto (fun i ↦ outerIntegral (μ i) (fun ω ↦ f (X i ω))) l (𝓝 (∫ x, f x ∂L)) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    filter_upwards [Metric.tendsto_nhds.1 h ε hε] with i hi
+    rw [Real.dist_eq]
+    have hle := abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz (ν := μ i) (L := L)
+      (X i) hf_norm hf_lip
+    have hi' : abs (⨆ u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u},
+        |outerIntegral (μ i) (fun ω ↦ u.val (X i ω)) - ∫ x, u.val x ∂L|) < ε := by
+      simpa [Real.dist_eq] using hi
+    exact hle.trans_lt ((le_abs_self _).trans_lt hi')
+  have hmul := hf_lim.const_mul c
+  have hleft : (fun i ↦ c * outerIntegral (μ i) (fun ω ↦ f (X i ω))) =
+      fun i ↦ outerIntegral (μ i) (fun ω ↦ g (X i ω)) := by
+    ext i
+    rw [← outerIntegral_const_mul (μ i) hcpos.le, ← hcf]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+  have hright : c * ∫ x, f x ∂L = ∫ x, g x ∂L := by
+    rw [← integral_const_mul, ← hcf]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rwa [hleft, hright] at hmul
+
+end PseudoEMetric
+
 section Helpers
 
 variable {E : Type*} [PseudoMetricSpace E]
-
-/-- Pointwise bound `|outerIntegral ν (f ∘ Y) - ∫ f dL| ≤ 2` for `‖f‖ ≤ 1`. -/
-private theorem abs_outerIntegral_sub_integral_le_two {Ω₀ : Type*} [MeasurableSpace Ω₀]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure Ω₀} [IsProbabilityMeasure ν]
-    {L : Measure E} [IsProbabilityMeasure L] (Y : Ω₀ → E) {f : E →ᵇ ℝ} (hf : ‖f‖ ≤ 1) :
-    |outerIntegral ν (fun ω ↦ f (Y ω)) - ∫ x, f x ∂L| ≤ 2 := by
-  have h1 : |outerIntegral ν (fun ω ↦ f (Y ω))| ≤ 1 :=
-    (abs_outerIntegral_comp_le_norm f Y).trans hf
-  have h2 : |∫ x, f x ∂L| ≤ 1 := by
-    simpa only [Real.norm_eq_abs] using (f.norm_integral_le_norm L).trans hf
-  linarith [abs_sub (outerIntegral ν (fun ω ↦ f (Y ω))) (∫ x, f x ∂L)]
-
-private theorem bddAbove_abs_outerIntegral_sub_integral {Ω₀ : Type*} [MeasurableSpace Ω₀]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure Ω₀} [IsProbabilityMeasure ν]
-    {L : Measure E} [IsProbabilityMeasure L] (Y : Ω₀ → E) :
-    BddAbove (range fun u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u} ↦
-      |outerIntegral ν (fun ω ↦ u.val (Y ω)) - ∫ x, u.val x ∂L|) :=
-  ⟨2, by rintro _ ⟨u, rfl⟩; exact abs_outerIntegral_sub_integral_le_two Y u.property.1⟩
 
 /-- A Borel probability measure `L` on `E` concentrated on a separable set pushes forward to a tight
 measure on `UniformSpace.Completion E`, so for every `δ > 0` there is a nonempty compact
@@ -92,15 +151,7 @@ private theorem exists_compact_completion_measure_compl_lt [MeasurableSpace E]
   have : BorelSpace (UniformSpace.Completion E) := ⟨rfl⟩
   let ι : E → UniformSpace.Completion E := (↑)
   have hι_cont : Continuous ι := UniformSpace.Completion.continuous_coe E
-  let T : Set (UniformSpace.Completion E) := closure (ι '' S)
-  have hLι_T : (L.map ι) T = 1 := by
-    refine le_antisymm prob_le_one ?_
-    rw [Measure.map_apply hι_cont.measurable isClosed_closure.measurableSet, ← hSL]
-    exact measure_mono fun x hx ↦ subset_closure (mem_image_of_mem ι hx)
-  have hLι_Tc : (L.map ι) Tᶜ = 0 :=
-    (prob_compl_eq_zero_iff isClosed_closure.measurableSet).2 hLι_T
-  have htight := isTightMeasureSet_singleton_of_isClosed_isSeparable isClosed_closure
-    (hS_sep.image hι_cont).closure hLι_Tc
+  have htight := hS_sep.isTightMeasureSet_singleton_map_completion (hSL.trans measure_univ.symm)
   let δ' : ℝ≥0∞ := min (ENNReal.ofReal δ) (1 / 2)
   have hδ'_pos : 0 < δ' := lt_min (ENNReal.ofReal_pos.2 hδ) (by simp)
   obtain ⟨K, hK_comp, hK_le⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1
@@ -117,41 +168,13 @@ private theorem exists_compact_completion_measure_compl_lt [MeasurableSpace E]
   rw [← Measure.map_apply hι_cont.measurable hK_comp.isClosed.measurableSet.compl]
   exact hK_compl_lt.trans_le (min_le_left _ _)
 
-/-- Finite uniform approximation of `BL₁` on a compact subset `K ⊆ Completion E`, via the
-Arzelà–Ascoli theorem. -/
-private theorem exists_finset_approx_boundedLipschitz {K : Set (UniformSpace.Completion E)}
-    (hK : IsCompact K) {η : ℝ} (hη : 0 < η) :
-    ∃ F : Finset {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
-      ∀ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}, ∃ g ∈ F, ∀ y ∈ K,
-        |UniformSpace.Completion.extension f.val y -
-          UniformSpace.Completion.extension g.val y| < η := by
-  let g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} → UniformSpace.Completion E → ℝ :=
-    fun f ↦ UniformSpace.Completion.extension f.val
-  have hmem_Icc (f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}) (y : UniformSpace.Completion E) :
-      g f y ∈ Set.Icc (-1 : ℝ) 1 := by
-    refine UniformSpace.Completion.induction_on y
-      (isClosed_Icc.preimage (UniformSpace.Completion.continuous_extension (f := f.val))) fun x ↦ ?_
-    dsimp only [g]
-    rw [UniformSpace.Completion.extension_coe f.property.2.uniformContinuous]
-    exact abs_le.1 ((f.val.norm_coe_le_norm x).trans f.property.1)
-  have hequi : EquicontinuousOn g K :=
-    (LipschitzWith.uniformEquicontinuous g 1 fun f ↦
-      f.property.2.completion_extension).equicontinuous.equicontinuousOn K
-  obtain ⟨t, ht_fin, ht_cov⟩ := hequi.exists_finite_approx_of_isCompact hK
-    (fun y _ ↦ isCompact_Icc.totallyBounded.subset (range_subset_iff.2 fun f ↦ hmem_Icc f y))
-    (Metric.dist_mem_uniformity hη)
-  refine ⟨ht_fin.toFinset, fun f ↦ ?_⟩
-  obtain ⟨u, hut, hu⟩ := ht_cov f
-  exact ⟨u, ht_fin.mem_toFinset.2 hut, fun y hy ↦ by
-    simpa only [g, mem_ofPred_eq, Real.dist_eq] using hu y hy⟩
-
 /-- Pointwise bound on `|f x - g x|` when the extensions of `f, g ∈ BL₁` differ by `< η` on a
 nonempty compact set `K ⊆ Completion E`. -/
 private theorem abs_sub_le_of_completion_approx {K : Set (UniformSpace.Completion E)}
     (hKne : K.Nonempty) {f g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}} {η : ℝ}
     (hη : 0 < η)
-    (hfg : ∀ y ∈ K, |UniformSpace.Completion.extension f.val y -
-      UniformSpace.Completion.extension g.val y| < η) (x : E) :
+    (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f.val y)
+      (UniformSpace.Completion.extension g.val y) < η) (x : E) :
     |f.val x - g.val x| ≤ 3 * η +
       2 * {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}.indicator 1 x := by
   by_cases hx : η ≤ Metric.infDist (x : UniformSpace.Completion E) K
@@ -161,7 +184,7 @@ private theorem abs_sub_le_of_completion_approx {K : Set (UniformSpace.Completio
     have hg : |g.val x| ≤ 1 := by
       simpa [Real.norm_eq_abs] using (g.val.norm_coe_le_norm x).trans g.property.1
     linarith [abs_sub (f.val x) (g.val x)]
-  · rw [indicator_of_notMem hx, mul_zero, add_zero]
+  · rw [indicator_of_notMem hx, mul_zero, add_zero, ← Real.dist_eq]
     obtain ⟨y, hyK, hy⟩ := (Metric.infDist_lt_iff hKne).1 (not_le.1 hx)
     have hfl := f.property.2.completion_extension.dist_le_mul (x : UniformSpace.Completion E) y
     have hgl := g.property.2.completion_extension.dist_le_mul y (x : UniformSpace.Completion E)
@@ -169,16 +192,30 @@ private theorem abs_sub_le_of_completion_approx {K : Set (UniformSpace.Completio
       NNReal.coe_one, one_mul] at hfl
     rw [UniformSpace.Completion.extension_coe g.property.2.uniformContinuous,
       NNReal.coe_one, one_mul, dist_comm y] at hgl
-    have h1 : |f.val x - UniformSpace.Completion.extension f.val y| < η := by
-      rw [← Real.dist_eq]; exact hfl.trans_lt hy
-    have h2 : |UniformSpace.Completion.extension g.val y - g.val x| < η := by
-      rw [← Real.dist_eq]; exact hgl.trans_lt hy
-    have h3 : |UniformSpace.Completion.extension f.val y -
-        UniformSpace.Completion.extension g.val y| < η := hfg y hyK
-    have htri := abs_sub_le (f.val x) (UniformSpace.Completion.extension f.val y) (g.val x)
-    have htri2 := abs_sub_le (UniformSpace.Completion.extension f.val y)
+    have htri := dist_triangle4 (f.val x) (UniformSpace.Completion.extension f.val y)
       (UniformSpace.Completion.extension g.val y) (g.val x)
-    linarith
+    linarith [hfl.trans_lt hy, hgl.trans_lt hy, hfg y hyK]
+
+/-- Outer-integral difference bound for `f, g ∈ BL₁` approximated on a nonempty compact
+`K ⊆ Completion E`. -/
+private theorem abs_outerIntegral_sub_le_of_completion_approx {Ω' : Type*} [MeasurableSpace Ω']
+    {ρ : Measure Ω'} [IsProbabilityMeasure ρ] {Z : Ω' → E} {K : Set (UniformSpace.Completion E)}
+    (hKne : K.Nonempty) {η δ : ℝ} (hη : 0 < η)
+    {f g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}}
+    (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f.val y)
+      (UniformSpace.Completion.extension g.val y) < η)
+    (hρC : ρ.real (Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ δ) :
+    |outerIntegral ρ (fun ω ↦ f.val (Z ω)) - outerIntegral ρ (fun ω ↦ g.val (Z ω))| ≤
+      3 * η + 2 * δ := by
+  have hpt := abs_sub_le_of_completion_approx hKne hη hfg
+  have hb := abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
+    (f.val.exists_comp_le ρ Z) (f.val.exists_le_comp ρ Z)
+    (a := 3 * η) (b := 2) zero_le_two
+    (S := Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) fun ω ↦
+      (hpt (Z ω)).trans_eq (by
+        by_cases hω : η ≤ Metric.infDist (Z ω : UniformSpace.Completion E) K <;> simp [hω])
+  simp only [probReal_univ, mul_one] at hb
+  linarith
 
 /-- Transferring a closeness estimate on `g ∈ BL₁` to any `f ∈ BL₁` approximated by `g` on `K`. -/
 private theorem abs_outerIntegral_sub_integral_le_of_approx {Ω₀ : Type*} [MeasurableSpace Ω₀]
@@ -186,73 +223,21 @@ private theorem abs_outerIntegral_sub_integral_le_of_approx {Ω₀ : Type*} [Mea
     {L : Measure E} [IsProbabilityMeasure L] {Y : Ω₀ → E} {K : Set (UniformSpace.Completion E)}
     (hKne : K.Nonempty) {η δ : ℝ} (hη : 0 < η)
     {f g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}}
-    (hfg : ∀ y ∈ K, |UniformSpace.Completion.extension f.val y -
-      UniformSpace.Completion.extension g.val y| < η)
+    (hfg : ∀ y ∈ K, dist (UniformSpace.Completion.extension f.val y)
+      (UniformSpace.Completion.extension g.val y) < η)
     (hνC : ν.real (Y ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) ≤ δ)
     (hLC : L.real {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K} ≤ δ)
     (hg : |outerIntegral ν (fun ω ↦ g.val (Y ω)) - ∫ x, g.val x ∂L| < η) :
     |outerIntegral ν (fun ω ↦ f.val (Y ω)) - ∫ x, f.val x ∂L| ≤ 7 * η + 4 * δ := by
-  let C : Set E := {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}
-  have hC_closed : IsClosed C :=
-    isClosed_le continuous_const
-      ((Metric.continuous_infDist_pt K).comp (UniformSpace.Completion.continuous_coe E))
-  have hpt := abs_sub_le_of_completion_approx hKne hη hfg
-  have hout : |outerIntegral ν (fun ω ↦ f.val (Y ω)) - outerIntegral ν (fun ω ↦ g.val (Y ω))| ≤
-      3 * η + 2 * δ := by
-    have hb := abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
-      (f.val.exists_comp_le ν Y) (f.val.exists_le_comp ν Y)
-      (g.val.exists_comp_le ν Y) (g.val.exists_le_comp ν Y)
-      (a := 3 * η) (b := 2) zero_le_two (S := Y ⁻¹' C) fun ω ↦
-        (hpt (Y ω)).trans_eq (by
-          by_cases hω : η ≤ Metric.infDist (Y ω : UniformSpace.Completion E) K <;> simp [C, hω])
-    simp only [probReal_univ, mul_one] at hb
-    linarith
+  have hout := abs_outerIntegral_sub_le_of_completion_approx hKne hη hfg hνC
   have hint : |∫ x, f.val x ∂L - ∫ x, g.val x ∂L| ≤ 3 * η + 2 * δ := by
-    rw [← integral_sub (f.val.integrable L) (g.val.integrable L)]
-    calc |∫ x, (f.val x - g.val x) ∂L| ≤ ∫ x, |f.val x - g.val x| ∂L :=
-          abs_integral_le_integral_abs
-      _ ≤ ∫ x, (3 * η + 2 * C.indicator (fun _ ↦ (1 : ℝ)) x) ∂L :=
-          integral_mono (f.val.integrable L |>.sub (g.val.integrable L)).abs
-            ((integrable_const _).add (((integrable_const (1 : ℝ)).indicator
-              hC_closed.measurableSet).const_mul 2)) fun x ↦ by
-                simpa only [Pi.one_def] using hpt x
-      _ = 3 * η + 2 * L.real C := by
-          rw [integral_add (integrable_const _) (((integrable_const (1 : ℝ)).indicator
-            hC_closed.measurableSet).const_mul 2), integral_const_mul 2,
-            integral_indicator_const _ hC_closed.measurableSet]
-          simp
-      _ ≤ 3 * η + 2 * δ := by linarith
-  have htri := abs_sub_le (outerIntegral ν (fun ω ↦ f.val (Y ω)))
-    (outerIntegral ν (fun ω ↦ g.val (Y ω))) (∫ x, f.val x ∂L)
-  have htri2 := abs_sub_le (outerIntegral ν (fun ω ↦ g.val (Y ω)))
-    (∫ x, g.val x ∂L) (∫ x, f.val x ∂L)
-  rw [abs_sub_comm (∫ x, g.val x ∂L)] at htri2
+    rw [← outerIntegral_eq_integral_of_measurable f.val.continuous.measurable (f.val.integrable L),
+      ← outerIntegral_eq_integral_of_measurable g.val.continuous.measurable (g.val.integrable L)]
+    exact abs_outerIntegral_sub_le_of_completion_approx (Z := id) hKne hη hfg hLC
+  have htri := dist_triangle4_right (outerIntegral ν (fun ω ↦ f.val (Y ω))) (∫ x, f.val x ∂L)
+    (outerIntegral ν (fun ω ↦ g.val (Y ω))) (∫ x, g.val x ∂L)
+  simp only [Real.dist_eq] at htri
   linarith
-
-/-- Rescaling a nonzero bounded `K`-Lipschitz function into the unit ball `BL₁`. -/
-private theorem exists_pos_smul_mem_boundedLipschitz {g : E →ᵇ ℝ} {K : ℝ≥0} (hK : LipschitzWith K g)
-    (hg : g ≠ 0) :
-    ∃ (c : ℝ) (f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}), 0 < c ∧ c • f.val = g := by
-  set c : ℝ := max ‖g‖ (K : ℝ)
-  have hcpos : 0 < c := lt_of_lt_of_le (norm_pos_iff.2 hg) (le_max_left _ _)
-  let f : E →ᵇ ℝ := c⁻¹ • g
-  have hfx (x : E) : f x = c⁻¹ * g x := by simp [f]
-  have hf_norm : ‖f‖ ≤ 1 := by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hcpos.le), inv_mul_le_iff₀ hcpos, mul_one]
-    exact le_max_left _ _
-  have hf_lip : LipschitzWith 1 f := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    have hdist : dist (f x) (f y) = c⁻¹ * dist (g x) (g y) := by
-      rw [hfx, hfx, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul,
-        abs_of_nonneg (inv_nonneg.2 hcpos.le)]
-    rw [hdist, NNReal.coe_one, one_mul]
-    calc c⁻¹ * dist (g x) (g y) ≤ c⁻¹ * ((K : ℝ) * dist x y) :=
-          mul_le_mul_of_nonneg_left (hK.dist_le_mul x y) (inv_nonneg.2 hcpos.le)
-      _ = (c⁻¹ * (K : ℝ)) * dist x y := (mul_assoc _ _ _).symm
-      _ ≤ 1 * dist x y := mul_le_mul_of_nonneg_right
-          ((inv_mul_le_iff₀ hcpos).2 (by rw [mul_one]; exact le_max_right _ _)) dist_nonneg
-      _ = dist x y := one_mul _
-  exact ⟨c, ⟨f, hf_norm, hf_lip⟩, hcpos, by ext x; rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-    hfx, mul_inv_cancel_left₀ hcpos.ne']⟩
 
 end Helpers
 
@@ -262,41 +247,6 @@ variable {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
   [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
   {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
-
-/-- **Bounded-Lipschitz criterion (sufficiency)**: if the outer integrals of `f ∘ X i` converge
-to `∫ f dL` uniformly over the unit ball `BL₁` of `1`-Lipschitz functions bounded by `1`, then
-`X i` converges weakly to `L` in the sense of Hoffmann-Jørgensen. No separability assumption on
-`L` is needed for this direction. -/
-theorem tendstoInOuterDistribution_of_tendsto_iSup_boundedLipschitz
-    (h : Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
-      |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0)) :
-    TendstoInOuterDistribution X l L μ := by
-  refine tendstoInOuterDistribution_iff_forall_lipschitz.2 fun g ⟨K, hK⟩ ↦ ?_
-  by_cases hg0 : g = 0
-  · simp only [hg0, FunLike.coe_zero, Pi.zero_apply, outerIntegral_zero, integral_zero]
-    exact tendsto_const_nhds
-  · obtain ⟨c, f, hcpos, hcf⟩ := exists_pos_smul_mem_boundedLipschitz hK hg0
-    have hf_lim :
-        Tendsto (fun i ↦ outerIntegral (μ i) (fun ω ↦ f.val (X i ω))) l (𝓝 (∫ x, f.val x ∂L)) := by
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      filter_upwards [Metric.tendsto_nhds.1 h ε hε] with i hi
-      rw [Real.dist_eq]
-      have hle := le_ciSup (bddAbove_abs_outerIntegral_sub_integral (ν := μ i) (L := L) (X i)) f
-      have hi' : abs (⨆ u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u},
-          |outerIntegral (μ i) (fun ω ↦ u.val (X i ω)) - ∫ x, u.val x ∂L|) < ε := by
-        simpa [Real.dist_eq] using hi
-      exact hle.trans_lt ((le_abs_self _).trans_lt hi')
-    have hmul := hf_lim.const_mul c
-    have hleft : (fun i ↦ c * outerIntegral (μ i) (fun ω ↦ f.val (X i ω))) =
-        fun i ↦ outerIntegral (μ i) (fun ω ↦ g (X i ω)) := by
-      ext i
-      rw [← outerIntegral_const_mul (μ i) hcpos.le, ← hcf]
-      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    have hright : c * ∫ x, f.val x ∂L = ∫ x, g x ∂L := by
-      rw [← integral_const_mul, ← hcf]
-      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rwa [hleft, hright] at hmul
 
 /-- **Bounded-Lipschitz criterion (necessity)**: if `X i` converges weakly to a Borel probability
 measure `L` concentrated on a separable set, then the outer integrals of `f ∘ X i` converge to
@@ -313,7 +263,7 @@ theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
   have hη : 0 < η := by positivity
   have hδ : 0 < δ := by positivity
   obtain ⟨K, hK_comp, hK_ne, hKL⟩ := exists_compact_completion_measure_compl_lt hsep hδ
-  obtain ⟨F, hF⟩ := exists_finset_approx_boundedLipschitz hK_comp hη
+  obtain ⟨F, hF⟩ := hK_comp.exists_finset_approx_completion_extension (F := ℝ) 1 1 hη
   let C : Set E := {x : E | η ≤ Metric.infDist (x : UniformSpace.Completion E) K}
   have hC_closed : IsClosed C :=
     isClosed_le continuous_const
@@ -331,15 +281,17 @@ theorem TendstoInOuterDistribution.tendsto_iSup_boundedLipschitz
     (Filter.eventually_all_finset F).2 fun g _ ↦ by
       simpa [Real.dist_eq] using
         Metric.tendsto_nhds.1 (tendstoInOuterDistribution_iff.1 h g.val) η hη
-  have h0BL : (0 : E →ᵇ ℝ) ∈ {f : E →ᵇ ℝ | ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} :=
-    ⟨by simp, by simpa only [FunLike.coe_zero, Pi.zero_def] using
-      (LipschitzWith.const (0 : ℝ)).weaken zero_le_one⟩
-  have : Nonempty {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} := ⟨⟨0, h0BL⟩⟩
+  have h0_norm : ‖(0 : E →ᵇ ℝ)‖ ≤ 1 := by simp
+  have h0_lip : LipschitzWith 1 (0 : E →ᵇ ℝ) := by
+    simpa only [FunLike.coe_zero, Pi.zero_def] using
+      (LipschitzWith.const (0 : ℝ)).weaken zero_le_one
+  have : Nonempty {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} := ⟨⟨0, h0_norm, h0_lip⟩⟩
   filter_upwards [hev_C, hev_F] with i hiC hiF
   have hsup_nonneg : 0 ≤ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
       |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L| :=
     (abs_nonneg _).trans
-      (le_ciSup (bddAbove_abs_outerIntegral_sub_integral (ν := μ i) (L := L) (X i)) ⟨0, h0BL⟩)
+      (abs_outerIntegral_sub_integral_le_iSup_boundedLipschitz (ν := μ i) (L := L)
+        (X i) h0_norm h0_lip)
   have hsup_le : (⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
       |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) ≤ 7 * η + 4 * δ :=
     ciSup_le fun f ↦
@@ -358,24 +310,34 @@ theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
       Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
         |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0) :=
   ⟨fun h ↦ h.tendsto_iSup_boundedLipschitz hsep,
-    tendstoInOuterDistribution_of_tendsto_iSup_boundedLipschitz⟩
+    Filter.Tendsto.tendstoInOuterDistribution_of_iSup_boundedLipschitz⟩
+
+end BoundedLipschitz
+
+end TauCeti
+
+namespace MeasureTheory.IsTightMeasureSet
+
+open TauCeti
 
 /-- **Bounded-Lipschitz characterization for a tight limit**: if `L` is a tight Borel probability
 measure on `E`, then `TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of
 outer integrals over the unit ball `BL₁`. -/
-theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTightMeasureSet
+theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
+    {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {l : Filter ι} {L : Measure E} [IsProbabilityMeasure L]
     (hL : IsTightMeasureSet {L}) :
     TendstoInOuterDistribution X l L μ ↔
       Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
         |outerIntegral (μ i) (fun ω ↦ f.val (X i ω)) - ∫ x, f.val x ∂L|) l (𝓝 0) := by
   obtain ⟨K, hKc, -, hKL⟩ := hL.exists_seq_isCompact_measure_compl_le
-  refine tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
+  refine TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
     ⟨⋃ j, closure (K j), .iUnion fun j ↦ (hKc j).isSeparable.closure, ?_⟩
   have hcompl : L (⋃ j, closure (K j))ᶜ = 0 := le_antisymm
     ((measure_mono (compl_subset_compl.2 (iUnion_mono fun _ ↦ subset_closure))).trans
       (hKL L rfl).le) zero_le
   exact (prob_compl_eq_zero_iff (.iUnion fun _ ↦ isClosed_closure.measurableSet)).1 hcompl
 
-end BoundedLipschitz
-
-end TauCeti
+end MeasureTheory.IsTightMeasureSet

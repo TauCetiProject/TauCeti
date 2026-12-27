@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.Compactification.StoneCech
 import Mathlib.Topology.TietzeExtension
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # The Riesz–Markov–Kakutani theorem for tight functionals on `E →ᵇ ℝ`
@@ -196,46 +197,31 @@ private def compactFunctional [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
     C_c(K, ℝ) →ₚ[ℝ] ℝ :=
   CompactlySupportedContinuousMap.toRealPositiveLinear (compactUpperNNReal L hpos hK)
 
+/-- Evaluation of `compactFunctional` on a nonnegative compactly supported function recovers
+`compactUpper`. -/
+private theorem compactFunctional_apply_of_nonneg [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
+    (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K : Set E} (hK : IsCompact K)
+    {g : C_c(K, ℝ)} (hg : 0 ≤ g) :
+    compactFunctional L hpos hK g = compactUpper L K g.toContinuousMap := by
+  rw [compactFunctional, CompactlySupportedContinuousMap.toRealPositiveLinear_apply,
+    CompactlySupportedContinuousMap.nnrealPart_neg_eq_zero_of_nonneg hg, map_zero,
+    NNReal.coe_zero, sub_zero, compactUpperNNReal_apply]
+  congr 1
+  ext x
+  simp [Real.coe_toNNReal _ (hg x)]
+
 /-- Monotonicity of `compactFunctional` under inclusion of compact sets. -/
 private theorem compactFunctional_comp_inclusion_le [T35Space E]
     (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ) (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K₁ K₂ : Set E}
     [CompactSpace K₁] [CompactSpace K₂] (h₁₂ : K₁ ⊆ K₂) {g : C_c(K₂, ℝ)} (hg : 0 ≤ g) :
     compactFunctional L hpos (isCompact_iff_compactSpace.2 ‹CompactSpace K₁›)
-        (CompactlySupportedContinuousMap.continuousMapEquiv
-          (g.toContinuousMap.comp ⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩)) ≤
+        (g.comp ⟨⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩,
+          by rw [cocompact_eq_bot]; exact tendsto_bot⟩) ≤
       compactFunctional L hpos (isCompact_iff_compactSpace.2 ‹CompactSpace K₂›) g := by
-  let ι : C(K₁, K₂) := ⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩
-  let gNN : C_c(K₂, ℝ≥0) := g.nnrealPart
-  let g₁NN : C_c(K₁, ℝ≥0) :=
-    CompactlySupportedContinuousMap.continuousMapEquiv (gNN.toContinuousMap.comp ι)
-  have hg_eq : g = gNN.toReal := by
-    ext x
-    rw [CompactlySupportedContinuousMap.toReal_apply,
-      CompactlySupportedContinuousMap.nnrealPart_apply, Real.coe_toNNReal _ (hg x)]
-  have hg₁_eq : CompactlySupportedContinuousMap.continuousMapEquiv (g.toContinuousMap.comp ι) =
-      g₁NN.toReal := by
-    ext x
-    rw [CompactlySupportedContinuousMap.toReal_apply,
-      ← CompactlySupportedContinuousMap.continuousMapEquiv_symm_apply_apply,
-      Equiv.symm_apply_apply,
-      ← CompactlySupportedContinuousMap.continuousMapEquiv_symm_apply_apply g₁NN,
-      Equiv.symm_apply_apply]
-    simp only [ContinuousMap.comp_apply, CompactlySupportedContinuousMap.coe_toContinuousMap,
-      gNN, CompactlySupportedContinuousMap.nnrealPart_apply, Real.coe_toNNReal _ (hg (ι x))]
-  rw [hg₁_eq, hg_eq, compactFunctional, compactFunctional,
-    CompactlySupportedContinuousMap.eq_toRealPositiveLinear_toReal,
-    CompactlySupportedContinuousMap.eq_toRealPositiveLinear_toReal,
-    compactUpperNNReal_apply, compactUpperNNReal_apply]
+  rw [compactFunctional_apply_of_nonneg L hpos _ fun x ↦ hg (Set.inclusion h₁₂ x),
+    compactFunctional_apply_of_nonneg L hpos _ hg]
   exact le_compactUpper L (isCompact_iff_compactSpace.2 ‹CompactSpace K₂›) fun f hf hgf ↦
-    compactUpper_le L hpos hf fun x ↦ by
-      have hx : g₁NN.toReal.toContinuousMap x =
-          gNN.toReal.toContinuousMap ⟨x.val, h₁₂ x.property⟩ := by
-        simp only [CompactlySupportedContinuousMap.coe_toContinuousMap,
-          CompactlySupportedContinuousMap.toReal_apply,
-          ← CompactlySupportedContinuousMap.continuousMapEquiv_symm_apply_apply g₁NN,
-          g₁NN, Equiv.symm_apply_apply, ContinuousMap.comp_apply, ι, ContinuousMap.coe_mk]
-      rw [hx]
-      exact hgf ⟨x.val, h₁₂ x.property⟩
+    compactUpper_le L hpos hf fun x ↦ hgf ⟨x.val, h₁₂ x.property⟩
 
 /-- Lower bound for `compactUpper` on `K` using the tightness of `L` on `K`. -/
 private theorem sub_le_compactUpper_of_tight (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
@@ -298,21 +284,12 @@ private theorem exists_add_measure_of_subset (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
   have hK₂ : IsCompact K₂ := isCompact_iff_compactSpace.2 inferInstance
   let μ₁ := RealRMK.rieszMeasure (compactFunctional L hpos hK₁)
   let μ₂ := RealRMK.rieszMeasure (compactFunctional L hpos hK₂)
-  let ι : C(K₁, K₂) := ⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩
-  let pull (g : C_c(K₂, ℝ)) : C_c(K₁, ℝ) :=
-    CompactlySupportedContinuousMap.continuousMapEquiv (g.toContinuousMap.comp ι)
+  let ι : CocompactMap K₁ K₂ :=
+    ⟨⟨Set.inclusion h₁₂, continuous_inclusion h₁₂⟩, by rw [cocompact_eq_bot]; exact tendsto_bot⟩
+  let pull : C_c(K₂, ℝ) →ₗ[ℝ] C_c(K₁, ℝ) := CompactlySupportedContinuousMap.compLinearMap ι
   let Δ : C_c(K₂, ℝ) →ₚ[ℝ] ℝ := PositiveLinearMap.mk₀
-    { toFun g := compactFunctional L hpos hK₂ g - compactFunctional L hpos hK₁ (pull g)
-      map_add' g₁ g₂ := by
-        have hcomp : pull (g₁ + g₂) = pull g₁ + pull g₂ := by
-          ext x
-          simp [pull]
-        rw [hcomp, map_add, map_add]; ring
-      map_smul' c g := by
-        have hcomp : pull (c • g) = c • pull g := by
-          ext x
-          simp [pull]
-        rw [hcomp, map_smul, map_smul]; dsimp; ring }
+    ((compactFunctional L hpos hK₂).toLinearMap -
+      (compactFunctional L hpos hK₁).toLinearMap.comp pull)
     fun g hg ↦ sub_nonneg.2 (compactFunctional_comp_inclusion_le L hpos h₁₂ hg)
   let ρ := RealRMK.rieszMeasure Δ
   have : IsFiniteMeasure (μ₁.map (Set.inclusion h₁₂)) :=
@@ -338,33 +315,6 @@ private theorem exists_add_measure_of_subset (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
     rfl
   rw [h2, h1, h3, hΔ_apply]
   ring
-
-omit [T35Space E] in
-/-- Telescoping lower-integral identity for the monotone limit measure `ν 0 + Measure.sum ρ`. -/
-private theorem lintegral_ofReal_telescoping {ν ρ : ℕ → Measure E} [∀ m, IsFiniteMeasure (ν m)]
-    (hν_step : ∀ m, ν (m + 1) = ν m + ρ m) {f : E →ᵇ ℝ} (hf : 0 ≤ f) {c : ℝ}
-    (hlim : Tendsto (fun m ↦ ∫ x, f x ∂(ν m)) atTop (𝓝 c)) :
-    ∫⁻ x, ENNReal.ofReal (f x) ∂(ν 0 + Measure.sum ρ) = ENNReal.ofReal c := by
-  have hpartial (m : ℕ) :
-      ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m) =
-        ∫⁻ x, ENNReal.ofReal (f x) ∂(ν 0) +
-          ∑ j ∈ Finset.range m, ∫⁻ x, ENNReal.ofReal (f x) ∂(ρ j) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [hν_step m, lintegral_add_measure, ih, Finset.sum_range_succ, add_assoc]
-  have hlim_sum : Tendsto (fun m ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m)) atTop
-      (𝓝 (∫⁻ x, ENNReal.ofReal (f x) ∂(ν 0 + Measure.sum ρ))) := by
-    rw [lintegral_add_measure, lintegral_sum_measure]
-    exact (tendsto_const_nhds.add (ENNReal.tendsto_nat_tsum _)).congr fun m ↦ (hpartial m).symm
-  have hlim_c : Tendsto (fun m ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m)) atTop
-      (𝓝 (ENNReal.ofReal c)) := by
-    have hconv (m : ℕ) : ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m) =
-        ENNReal.ofReal (∫ x, f x ∂(ν m)) :=
-      (ofReal_integral_eq_lintegral_ofReal (f.integrable (ν m)) (ae_of_all _ hf)).symm
-    simp_rw [hconv]
-    exact (ENNReal.continuous_ofReal.tendsto _).comp hlim
-  exact tendsto_nhds_unique hlim_sum hlim_c
 
 /-- Construct telescoping inner-regular finite measures `ν (m + 1) = ν m + ρ m` whose integrals
 approximate `L f` from below within `(1 / (m + 1)) * ‖f‖` on every nonnegative `f : E →ᵇ ℝ`. -/
@@ -401,22 +351,16 @@ private theorem exists_telescoping_measures (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
         (continuous_inclusion _).measurable,
       show (Subtype.val : K (m + 1) → E) ∘ Set.inclusion (Set.monotone_accumulate (Nat.le_succ m)) =
         (Subtype.val : K m → E) by ext x; simp]
-  · let fNN : C_c(K m, ℝ≥0) := CompactlySupportedContinuousMap.continuousMapEquiv
-      ⟨fun x : K m ↦ Real.toNNReal (f x.val),
-        continuous_real_toNNReal.comp (f.continuous.comp continuous_subtypeVal)⟩
-    have hfeq : (fun x : K m ↦ f x.val) = fun x ↦ fNN.toReal x := funext fun x ↦ by
-      rw [CompactlySupportedContinuousMap.toReal_apply,
-        ← CompactlySupportedContinuousMap.continuousMapEquiv_symm_apply_apply fNN,
-        Equiv.symm_apply_apply, ContinuousMap.coe_mk, Real.coe_toNNReal (f x.val) (hf x.val)]
+  · let fK : C_c(K m, ℝ) := CompactlySupportedContinuousMap.continuousMapEquiv
+      (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩)
     have hν_int : ∫ x, f x ∂(ν m) =
         compactUpper L (K m) (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩) := by
       rw [integral_map continuous_subtypeVal.aemeasurable f.continuous.aestronglyMeasurable,
-        hfeq, RealRMK.integral_rieszMeasure, compactFunctional,
-        CompactlySupportedContinuousMap.eq_toRealPositiveLinear_toReal, compactUpperNNReal_apply,
-        show fNN.toReal.toContinuousMap =
-          f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ by
-            ext x; simpa [CompactlySupportedContinuousMap.coe_toContinuousMap] using
-              (congrFun hfeq x).symm]
+        show (fun x : K m ↦ f x.val) = fK by ext x; simp [fK],
+        RealRMK.integral_rieszMeasure,
+        compactFunctional_apply_of_nonneg L hpos (hK_comp m) (fun x ↦ hf x.val),
+        show fK.toContinuousMap = f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ by
+          ext x; simp [fK]]
     rw [hν_int]
     exact ⟨sub_le_compactUpper_of_tight L hpos (hK_comp m) (hK_tight m) hf,
       compactUpper_le L hpos hf fun _ ↦ le_rfl⟩
@@ -440,9 +384,17 @@ theorem exists_isTightMeasureSet_integral_eq (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
     have hlow : Tendsto (fun m : ℕ ↦ L f - (1 / (m + 1 : ℝ)) * ‖f‖) atTop (𝓝 (L f)) := by
       simpa [sub_zero, zero_mul] using tendsto_const_nhds.sub
         ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mul_const ‖f‖)
-    exact lintegral_ofReal_telescoping hν_step hf <|
+    have hlim : Tendsto (fun m ↦ ∫ x, f x ∂(ν m)) atTop (𝓝 (L f)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds
         (fun m ↦ (hν_bounds m f hf).1) (fun m ↦ (hν_bounds m f hf).2)
+    have hlim_l : Tendsto (fun m ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m)) atTop
+        (𝓝 (ENNReal.ofReal (L f))) := by
+      have hconv (m : ℕ) : ∫⁻ x, ENNReal.ofReal (f x) ∂(ν m) =
+          ENNReal.ofReal (∫ x, f x ∂(ν m)) :=
+        (ofReal_integral_eq_lintegral_ofReal (f.integrable (ν m)) (ae_of_all _ hf)).symm
+      simp_rw [hconv]
+      exact (ENNReal.continuous_ofReal.tendsto _).comp hlim
+    exact tendsto_nhds_unique (TauCeti.tendsto_lintegral_of_add_step hν_step _) hlim_l
   have hμ_univ : μ univ = ENNReal.ofReal (L 1) := by
     simpa using hμ_lintegral 1 (fun _ ↦ zero_le_one)
   have hμ_fin : IsFiniteMeasure μ := ⟨by rw [hμ_univ]; exact ENNReal.ofReal_lt_top⟩
