@@ -21,7 +21,7 @@ therefore maps homogeneous elements of degree `ν` to operators lowering weights
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbeddingSmul`: the linear map `P ↦ κ(P) m`; for the
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbeddingSMul`: the linear map `P ↦ κ(P) m`; for the
   highest vector `m = u_λ` of `V(λ)` this is Kashiwara's map `π_λ : f → V(λ)`.
 
 ## Main results
@@ -61,15 +61,15 @@ theorem kashiwaraEquiv_negativeHalf_smul (hq : q ≠ 0) {mu : X} {m : M}
 /-- The linear map `P ↦ κ(P) m` from Kashiwara's half algebra, the half algebra of the bicharacter
 `q^(-(αᵢ, αⱼ))`, to a `U`-module, where `κ` is Kashiwara's embedding. For the highest vector of
 `V(λ)` this is Kashiwara's map `π_λ`. -/
-noncomputable def kashiwaraEmbeddingSmul (hq : q ≠ 0) (m : M) :
+noncomputable def kashiwaraEmbeddingSMul (hq : q ≠ 0) (m : M) :
     Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) →ₗ[K] M :=
   ((LinearMap.toSpanSingleton (QuantizedEnvelopingAlgebra D q) M m).restrictScalars K) ∘ₗ
     (kashiwaraEmbedding D hq).toLinearMap
 
 @[simp]
-theorem kashiwaraEmbeddingSmul_apply (hq : q ≠ 0) (m : M)
+theorem kashiwaraEmbeddingSMul_apply (hq : q ≠ 0) (m : M)
     (x : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
-    kashiwaraEmbeddingSmul D hq m x = kashiwaraEmbedding D hq x • m := (rfl)
+    kashiwaraEmbeddingSMul D hq m x = kashiwaraEmbedding D hq x • m := (rfl)
 
 /-- For `x` of degree `ν` in Kashiwara's half algebra, the half algebra of the bicharacter
 `q^(-(αᵢ, αⱼ))`, Kashiwara's embedding satisfies `κ(x) m = q^(c(ν) + ⟨μ, κ_ν⟩) x⁻ m` for every

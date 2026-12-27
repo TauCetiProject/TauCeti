@@ -37,9 +37,9 @@ preserve the left ideal which defines `V(λ)`, so they induce maps of `V(λ)` fi
   dominant and `q ≠ 0`, `κ(P) u_λ = 0` exactly when `P ∈ Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_kashiwaraEmbedding_smul_highestVector_eq`: every
   vector of `V(λ)` is `κ(P) u_λ` for some `P`.
-* `TauCeti.QuantizedEnvelopingAlgebra.ker_kashiwaraEmbeddingSmul_highestVector`,
-  `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbeddingSmul_highestVector_surjective`: the same
-  statements for the linear map `π_λ` (`kashiwaraEmbeddingSmul`).
+* `TauCeti.QuantizedEnvelopingAlgebra.ker_kashiwaraEmbeddingSMul_highestVector`,
+  `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEmbeddingSMul_highestVector_surjective`: the same
+  statements for the linear map `π_λ` (`kashiwaraEmbeddingSMul`).
 
 The weights of `κ(P) u_λ` are given by `kashiwaraEmbedding_smul_mem_weightSpace`.
 
@@ -61,23 +61,6 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 /-! ### Kashiwara's change of generators on `V(λ)` -/
 
-/-- If a ring endomorphism of `U` maps `Fᵢ` to `Fᵢ K_y`, it maps every power `Fᵢⁿ` into the left
-ideal `U Fᵢⁿ`. -/
-private theorem map_f_pow_mem_span_of_map_f {σ : U →+* U} {i : ι} {y : Y}
-    (hσ : σ (f D q i) = f D q i * k D q y) (n : ℕ) :
-    σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n} := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 ih
-    have h : σ (f D q i ^ (n + 1)) =
-        (q ^ D.pairing (D.root i) y) ^ (n + 1) • ((a * k D q y) * f D q i ^ (n + 1)) := by
-      rw [pow_succ, map_mul, ← ha, hσ, smul_eq_mul, mul_assoc, ← mul_assoc (f D q i ^ n),
-        ← pow_succ, f_pow_mul_k, mul_smul_comm, mul_assoc]
-    rw [h]
-    exact Submodule.smul_of_tower_mem _ _
-      (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-
 /-- The automorphism `Φ : Eᵢ ↦ Kᵢ⁻¹ Eᵢ, Fᵢ ↦ Fᵢ Kᵢ` of `U` preserves the left ideal which defines
 `V(λ)`. -/
 theorem span_integrableRelations_le_comap_kashiwaraEquiv :
@@ -89,7 +72,7 @@ theorem span_integrableRelations_le_comap_kashiwaraEquiv :
     (fun i => by
       rw [RingHom.coe_coe, kashiwaraEquiv_e, normalizedE_def]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-    (fun i => map_f_pow_mem_span_of_map_f D (y := D.simpleTorus i) (by
+    (fun i => map_f_pow_mem_span_of_map_f (y := D.simpleTorus i) (by
       rw [RingHom.coe_coe, kashiwaraEquiv_f, normalizedF_def, simpleK_def]))
 
 /-- The inverse automorphism `Eᵢ ↦ Kᵢ Eᵢ, Fᵢ ↦ Fᵢ Kᵢ⁻¹` of `U` preserves the left ideal which
@@ -103,11 +86,12 @@ theorem span_integrableRelations_le_comap_kashiwaraEquiv_symm :
     (fun i => by
       rw [RingHom.coe_coe, kashiwaraEquiv_symm_e]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-    (fun i => map_f_pow_mem_span_of_map_f D (y := -D.simpleTorus i) (by
+    (fun i => map_f_pow_mem_span_of_map_f (y := -D.simpleTorus i) (by
       rw [RingHom.coe_coe, kashiwaraEquiv_symm_f, simpleKInv_def]))
 
 /-- The annihilator of `u_λ` is stable under the automorphism `Φ : Eᵢ ↦ Kᵢ⁻¹ Eᵢ, Fᵢ ↦ Fᵢ Kᵢ`:
 `Φ(x) u_λ = 0` if and only if `x u_λ = 0`. -/
+@[simp]
 theorem kashiwaraEquiv_smul_highestVector_eq_zero_iff (x : U) :
     kashiwaraEquiv D q x • highestVector D q lam = 0 ↔ x • highestVector D q lam = 0 := by
   constructor
@@ -181,15 +165,15 @@ theorem exists_kashiwaraEmbedding_smul_highestVector_eq (hq : q ≠ 0)
 
 /-- **The kernel of `π_λ`**: for `λ` dominant and `q ≠ 0`, the kernel of Kashiwara's map
 `π_λ : f → V(λ)`, `P ↦ κ(P) u_λ`, is the left ideal `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`. -/
-theorem ker_kashiwaraEmbeddingSmul_highestVector (hq : q ≠ 0) (hlam : D.IsDominant lam) :
-    LinearMap.ker (kashiwaraEmbeddingSmul D hq (highestVector D q lam)) =
+theorem ker_kashiwaraEmbeddingSMul_highestVector (hq : q ≠ 0) (hlam : D.IsDominant lam) :
+    LinearMap.ker (kashiwaraEmbeddingSMul D hq (highestVector D q lam)) =
       (integrableKernel D q⁻¹ lam).restrictScalars K := by
   ext P
   simp [kashiwaraEmbedding_smul_highestVector_eq_zero_iff D hq hlam]
 
 /-- For `q ≠ 0`, Kashiwara's map `π_λ : f → V(λ)`, `P ↦ κ(P) u_λ`, is onto. -/
-theorem kashiwaraEmbeddingSmul_highestVector_surjective (hq : q ≠ 0) :
-    Function.Surjective (kashiwaraEmbeddingSmul D hq (highestVector D q lam)) := fun v => by
+theorem kashiwaraEmbeddingSMul_highestVector_surjective (hq : q ≠ 0) :
+    Function.Surjective (kashiwaraEmbeddingSMul D hq (highestVector D q lam)) := fun v => by
   simpa using exists_kashiwaraEmbedding_smul_highestVector_eq D hq v
 
 end TauCeti.QuantizedEnvelopingAlgebra

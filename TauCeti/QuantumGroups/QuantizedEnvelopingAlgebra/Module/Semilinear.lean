@@ -17,7 +17,8 @@ left ideals they generate. This file proves that `x u_λ ↦ σ(x) u_λ` is a we
 It is determined by its value on `u_λ` (`IrreducibleIntegrable.hom_ext`), and it preserves every
 weight space (`map_mem_weightSpace_of_semilinear`). Lusztig's and Kashiwara's bar maps of `U` have
 these properties. The left ideal is also preserved by `K`-linear endomorphisms which fix every
-`K_y`, such as Kashiwara's change of generators `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ`.
+`K_y` and map `Eᵢ` and the powers of `Fᵢ` into the left ideals they generate, such as Kashiwara's
+change of generators `Eᵢ ↦ Kᵢ⁻¹ Eᵢ`, `Fᵢ ↦ Fᵢ Kᵢ`.
 
 ## Main definitions and results
 
@@ -26,7 +27,8 @@ these properties. The left ideal is also preserved by `K`-linear endomorphisms w
 * `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap`: a criterion for `σ` to
   preserve this ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap_of_map_k`: the same for a
-  `K`-linear `σ` which fixes every `K_y`.
+  `K`-linear `σ` which fixes every `K_y` and maps `Eᵢ` and the powers of `Fᵢ` into the left ideals
+  they generate.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.semilinear_ext_of_f_smul`: a map of
   `V(λ)` which is semilinear over `K` is determined by its value on `u_λ` and by its behaviour
   under the `Fᵢ` on weight vectors.

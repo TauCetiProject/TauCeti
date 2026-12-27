@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.LinearAlgebra.Span.Basic
 
@@ -14,9 +13,10 @@ public import Mathlib.LinearAlgebra.Span.Basic
 
 Let `V` be a module over `K` with a family of `K`-linear operators `Fₖ`, and let `O → K` be a ring
 map. For a vector `v ∈ V`, the `O`-submodule `wordLattice O F v` is spanned by the vectors
-`F_(k₁) ⋯ F_(kₗ) v`; it is the smallest `O`-submodule that contains `v` and is stable under every
-`Fₖ`. Kashiwara's lattices `L(λ) ⊆ V(λ)` and `L(∞) ⊆ f` are of this form, for his lowering
-operators, the ring `O` of rational functions regular at `q = 0` and the vectors `u_λ` and `1`.
+`F_(k₁) ⋯ F_(kₗ) v`; it is contained in every `O`-submodule that contains `v` and is stable under
+every `Fₖ`, and when `O → K → V` is a scalar tower it is itself such a submodule. Kashiwara's
+lattices `L(λ) ⊆ V(λ)` and `L(∞) ⊆ f` are of this form, for his lowering operators, the ring `O` of
+rational functions regular at `q = 0` and the vectors `u_λ` and `1`.
 
 If `v` lies in one of a family of subspaces `P_μ` and each `Fₖ` maps every `P_μ` into some `P_μ'`,
 then the lattice is the sum of its intersections with the `P_μ`, one of the conditions in
@@ -28,8 +28,8 @@ then the lattice is the sum of its intersections with the `P_μ`, one of the con
 
 ## Main results
 
-* `TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`: the lattice contains `v` and is
-  stable under the operators.
+* `TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`: the lattice contains `v`, and
+  it is stable under the operators when `O → K → V` is a scalar tower.
 * `TauCeti.wordLattice_le`: it is contained in every `O`-submodule with these two properties.
 * `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`.
 * `TauCeti.map_wordLattice`: a linear map intertwining two families of operators carries one lattice
@@ -51,8 +51,10 @@ namespace TauCeti
 variable {κ K O V : Type*} [Semiring O] [Semiring K] [AddCommMonoid V] [Module K V] [Module O V]
 
 variable (O) in
-/-- The `O`-submodule spanned by the vectors `F_(k₁) ⋯ F_(kₗ) v` for all words `k₁ ⋯ kₗ`. It is the
-smallest `O`-submodule containing `v` and stable under every `Fₖ` (`TauCeti.wordLattice_le`). -/
+/-- The `O`-submodule spanned by the vectors `F_(k₁) ⋯ F_(kₗ) v` for all words `k₁ ⋯ kₗ`. It is
+contained in every `O`-submodule containing `v` and stable under every `Fₖ`
+(`TauCeti.wordLattice_le`), and it is itself such a submodule when `IsScalarTower O K V` holds
+(`TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`). -/
 def wordLattice (F : κ → End K V) (v : V) : Submodule O V :=
   Submodule.span O (Set.range fun w : List κ => (w.map F).prod v)
 
