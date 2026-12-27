@@ -9,10 +9,10 @@ public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 public import Mathlib.RingTheory.PicardGroup
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
+import TauCeti.NumberTheory.EffectiveBounds.WorkedExamples
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ClassNumber
-import TauCeti.NumberTheory.QuadraticOrder.NormOne
-import TauCeti.RingTheory.PicardGroup.BaseChange
+import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
 
 /-!
 # The Gaussian order of conductor three
@@ -22,13 +22,17 @@ with the complex quadratic order of discriminant `-36`. Its only units are the t
 Its Picard group also has two elements, with the nonidentity class represented by
 `(2, 1 + 3i)`. Thus replacing the input order by the maximal order loses ideal classes.
 
-See A. Sutherland, *18.783 Lecture 16* (2023), §16.4, for invertible ideals of orders,
-and J. Milne, *Complex Multiplication*, §9, footnote 25, for the conductor restriction.
+The conductor is `3 𝓞 K`. Its contraction strictly contains the principal ideal `(3)`
+of the input order. Thus extension followed by contraction need not recover an ideal
+that is not prime to the conductor.
 
-For a related statement about the span of the ideal generators in an abstract order, see
-Caleb L. Geiger, LeanPool, `SingularModuli/QuadraticOrder/CanonicalForm.lean` at commit
-`f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0` (statement reference only). Here we work
-directly in the embedded order and compute the quotient using reduction modulo two.
+See A. Sutherland, *18.783 Lecture 16* (2023), §16.4, for invertible ideals of orders,
+and J. Milne, *Complex Multiplication*, §9, footnote 25, for the prime-to-conductor hypothesis.
+
+Caleb L. Geiger's result in LeanPool, `SingularModuli/QuadraticOrder/CanonicalForm.lean`
+at commit `f8b9b721d616a2cc0b22fc226e4a9e3dd6cea2d0`, describes the `ℤ`-span of the
+ideal generators in an abstract order. Here the ideal in the embedded order has norm two,
+is invertible and represents the nontrivial Picard class.
 -/
 
 public section
@@ -59,32 +63,28 @@ theorem mem_complexOrder_neg_thirty_six_iff {z : ℂ} :
   · rintro ⟨m, n, rfl⟩
     exact ⟨m + 18 * n, n, by push_cast; ring⟩
 
-/-- The selected embedding carries the input order onto the complex order of
-discriminant `-36`. -/
-theorem map_conductorThreeOrder :
-    conductorThreeOrder.map φ.toIntAlgHom = O := by
-  ext z
-  -- The cyclotomic ℤ-algebra and the canonical integer action agree by reduction.
-  erw [Subalgebra.mem_map, mem_complexOrder_neg_thirty_six_iff]
-  have hφ (m n : ℤ) : φ.toIntAlgHom (m + 3 * n * ζ) = m + 3 * n * Complex.I := by
-    simp only [RingHom.toIntAlgHom_apply, map_add, map_mul, map_intCast, map_ofNat, φ_ζ]
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨m, n, rfl⟩ := mem_conductorThreeOrder_iff.mp hx
-    exact ⟨m, n, hφ m n⟩
-  · rintro ⟨m, n, rfl⟩
-    exact ⟨_, mem_conductorThreeOrder_iff.mpr ⟨m, n, rfl⟩, hφ m n⟩
-
 attribute [local instance] instIsCyclotomicExtensionK
 
 /-- The Gaussian input order is the standard order `ℤ + 3 𝓞 K`. -/
 theorem conductorThreeOrder_eq_intAddMulOrder :
     conductorThreeOrder = (intAddMulOrder K 3).toSubalgebra := by
-  have : IsCyclotomicExtension {2 ^ 2} ℚ K := instIsCyclotomicExtensionK
-  have hd : NumberField.discr K = -4 :=
-    (IsCyclotomicExtension.Rat.discr_prime_pow 2 2 K).trans (by decide)
-  apply Subalgebra.map_injective φ.toIntAlgHom.injective
-  rw [map_conductorThreeOrder,
+  have hζ (y : 𝓞 K) : ∃ m n : ℤ, y = m + n * isPrimitiveRoot_ζ.toInteger := by
+    obtain ⟨m, n, h⟩ := isPrimitiveRoot_ζ.exists_intCast_add_intCast_mul_toInteger_eq
+      (by decide) y
+    exact ⟨m, n, h.symm⟩
+  apply Subalgebra.ext
+  intro x
+  -- The cyclotomic ℤ-algebra and the canonical integer action agree by reduction.
+  erw [mem_conductorThreeOrder_iff,
+    NumberFieldOrder.mem_intAddMulOrder_iff_exists_of_forall_exists hζ]
+  simp only [isPrimitiveRoot_ζ.coe_toInteger, Nat.cast_ofNat, mul_left_comm, mul_assoc]
+
+/-- The selected embedding carries the input order onto the complex order of
+discriminant `-36`. -/
+theorem map_conductorThreeOrder :
+    conductorThreeOrder.map φ.toIntAlgHom = O := by
+  have hd : NumberField.discr K = -4 := WorkedExamples.discr_cyclotomicField_four
+  rw [conductorThreeOrder_eq_intAddMulOrder,
     map_toSubalgebra_intAddMulOrder_eq_complexOrder
       finrank_eq_two_of_isCyclotomicExtension_four (by omega)]
   simp [hd]
@@ -97,58 +97,32 @@ theorem conductor_eq_span_three {A : NumberFieldOrder K}
   simpa using
     NumberFieldOrder.conductor_intAddMulOrder finrank_eq_two_of_isCyclotomicExtension_four 3
 
-/-- Extension to the maximal order and contraction strictly enlarge the principal ideal
-`3O`. The conductor also contains `3i`, even though `i` does not belong to the order. -/
+/-- In `ℤ + 3 𝓞 K`, the ideal generated by three is strictly contained in the
+contraction of the conductor `3 𝓞 K`. -/
 theorem span_three_lt_comap_conductor :
     Ideal.span {(3 : (intAddMulOrder K 3).toRingOfIntegers)} <
       (intAddMulOrder K 3).conductor.comap
         (intAddMulOrder K 3).toRingOfIntegers.val.toRingHom := by
-  let A := intAddMulOrder K 3
-  let j := A.toRingOfIntegers.val.toRingHom
-  have hj : j 3 = 3 := map_ofNat j 3
-  have hmem : (3 : 𝓞 K) ∈ A.conductor := by
-    rw [conductor_eq_span_three conductorThreeOrder_eq_intAddMulOrder.symm]
-    exact Ideal.subset_span (by simp)
-  refine lt_of_le_not_ge ?_ ?_
-  · rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
-    exact hj.symm ▸ hmem
-  intro hle
-  let i : 𝓞 K := ⟨ζ, isPrimitiveRoot_ζ.isIntegral (by decide)⟩
-  have hi := A.conductor.mul_mem_right i hmem
-  let x : A.toRingOfIntegers := ⟨3 * i, A.conductor_le_toRingOfIntegers hi⟩
-  have hx : x ∈ A.conductor.comap j := Ideal.mem_comap.mpr hi
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp (hle hx)
-  have he : 3 * i = 3 * j y := by
-    exact (congrArg j hy).trans (by rw [map_mul, hj])
-  have hm : i ∈ A.toRingOfIntegers :=
-    (mul_left_cancel₀ (by norm_num : (3 : 𝓞 K) ≠ 0) he).symm ▸ y.property
-  apply ζ_notMem_conductorThreeOrder
-  rw [conductorThreeOrder_eq_intAddMulOrder]
-  exact A.mem_toRingOfIntegers.mp hm
+  apply NumberFieldOrder.span_singleton_lt_comap_conductor _ (by norm_num)
+  · rw [conductor_eq_span_three conductorThreeOrder_eq_intAddMulOrder.symm]
+    exact Ideal.subset_span (Set.mem_singleton _)
+  · have hK : 1 < Module.finrank ℚ K := by
+      rw [finrank_eq_two_of_isCyclotomicExtension_four]
+      decide
+    rw [← NumberFieldOrder.intAddMulOrder_one, ne_eq, NumberFieldOrder.intAddMulOrder_inj hK]
+    decide
 
 /-- The embedded order has exactly two units. -/
-theorem card_units_complexOrder_neg_thirty_six : Nat.card Oˣ = 2 := by
-  let e := equivComplexOrder (-36) (by decide) (by decide)
-  rw [← Nat.card_congr (Units.mapEquiv e.toRingEquiv.toMulEquiv).toEquiv]
-  exact card_units_of_neg_of_ne _ _ (by decide) (by decide) (by decide)
+theorem card_units_complexOrder_neg_thirty_six : Nat.card Oˣ = 2 :=
+  card_units_complexOrder (-36) (by decide) (by decide)
 
 /-- Every unit of the embedded order is a sign. -/
-theorem units_complexOrder_neg_thirty_six (u : Oˣ) : u = 1 ∨ u = -1 := by
-  have h := (Nat.card_eq_two_iff' (1 : Oˣ)).mp card_units_complexOrder_neg_thirty_six
-  exact or_iff_not_imp_left.mpr fun hu ↦ h.unique hu (by
-    intro he
-    have := congrArg (fun v : Oˣ ↦ ((v : O) : ℂ)) he
-    norm_num at this)
+theorem units_complexOrder_neg_thirty_six_eq_one_or_neg_one (u : Oˣ) : u = 1 ∨ u = -1 :=
+  units_complexOrder_eq_one_or_neg_one (-36) (by decide) (by decide) (by decide) (by decide) u
 
-/-- The two primitive reduced forms of discriminant `-36` give two ideal classes
-in the actual embedded order. -/
+/-- The Picard group of the complex order of discriminant `-36` has exactly two elements. -/
 theorem card_pic_complexOrder_neg_thirty_six : Nat.card (CommRing.Pic O) = 2 := by
-  let e := equivComplexOrder (-36) (by decide) (by decide)
-  rw [← Nat.card_congr (CommRing.Pic.mapRingEquiv e.toRingEquiv).toEquiv]
-  have h := BinaryQuadraticForm.nat_card_pic 36 (by decide)
-  rw [GlobalNumberFields.Pic, Nat.card_congr (ClassGroup.equivPic _).toEquiv,
-    numberFieldOrder_toSubalgebra] at h
-  refine h.trans ?_
+  refine (BinaryQuadraticForm.nat_card_pic_complexOrder 36 (by decide)).trans ?_
   decide +kernel
 
 /-- The second generator of the ideal above two in `ℤ[3i]`. -/
@@ -162,30 +136,36 @@ noncomputable def idealAboveTwo : Ideal O := Ideal.span {2, oneAddThreeI}
 
 theorem idealAboveTwo_eq_span : idealAboveTwo = Ideal.span {2, oneAddThreeI} := (rfl)
 
-private theorem oneAddThreeI_sq : oneAddThreeI ^ 2 = 2 * oneAddThreeI - 10 := by
-  apply (show Function.Injective (O).val from Subtype.val_injective)
-  simp only [map_pow, map_sub, map_mul, map_ofNat, Subalgebra.val_apply, coe_oneAddThreeI]
-  norm_num [add_sq, mul_pow, Complex.I_sq]
-  ring
+open scoped QuadraticAlgebra
+
+local notation "R" => QuadraticAlgebra ℤ ((-36 - (-36) ^ 2) / 4) (-36)
+
+private noncomputable def modelEquiv : R ≃+* O :=
+  ((equivToSubalgebra (-36) (by decide)).trans
+    (equivComplexOrder (-36) (by decide) (by decide))).toRingEquiv
+
+private theorem idealAboveTwo_eq_map :
+    idealAboveTwo = Ideal.map modelEquiv.toRingHom
+      (Ideal.span {((2 : ℕ) : R), ω - ((-19 : ℤ) : R)}) := by
+  have h : (modelEquiv ω : ℂ) = complexGenerator (-36) := by
+    rw [modelEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply,
+      coe_equivComplexOrder_apply, coe_equivToSubalgebra_apply, lift_omega,
+      complexEmbedding_generator]
+  rw [idealAboveTwo_eq_span, Ideal.map_span, Set.image_insert_eq, Set.image_singleton]
+  have hg : modelEquiv (ω - ((-19 : ℤ) : R)) = oneAddThreeI := by
+    apply Subtype.ext
+    rw [map_sub, map_intCast, Subalgebra.coe_sub, h, complexGenerator_neg_thirty_six,
+      coe_oneAddThreeI]
+    rw [SubringClass.coe_intCast]
+    norm_num
+    ring
+  rw [RingEquiv.coe_toRingHom, map_natCast, Nat.cast_ofNat, hg]
 
 /-- The square of the ideal above two is the principal ideal `(2)`. -/
 theorem idealAboveTwo_sq : idealAboveTwo ^ 2 = Ideal.span {(2 : O)} := by
-  apply le_antisymm
-  · rw [idealAboveTwo_eq_span, sq, Ideal.span_pair_mul_span_pair, Ideal.span_le]
-    simp only [Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe,
-      Ideal.mem_span_singleton]
-    refine ⟨dvd_mul_right _ _, dvd_mul_right _ _, dvd_mul_left _ _, ?_⟩
-    rw [← sq, oneAddThreeI_sq]
-    exact dvd_sub (dvd_mul_right _ _) ⟨5, by norm_num⟩
-  · rw [Ideal.span_singleton_le_iff_mem]
-    have h₂ : (2 : O) ∈ idealAboveTwo := Ideal.subset_span (by simp)
-    have hx : oneAddThreeI ∈ idealAboveTwo := Ideal.subset_span (by simp)
-    have h : (2 : O) = 2 * oneAddThreeI - oneAddThreeI * oneAddThreeI - 2 * (2 * 2) := by
-      rw [← sq, oneAddThreeI_sq]
-      ring
-    rw [sq, h]
-    exact sub_mem (sub_mem (Ideal.mul_mem_mul h₂ hx) (Ideal.mul_mem_mul hx hx))
-      (Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul h₂ h₂))
+  rw [idealAboveTwo_eq_map, ← Ideal.map_pow,
+    (QuadraticAlgebra.span_natCast_omega_sub_sq_eq_iff (by decide) (by decide)).mpr
+      (by decide), Ideal.map_span, Set.image_singleton, map_natCast, Nat.cast_ofNat]
 
 private theorem normSq_ne_two (x : O) : Complex.normSq (x : ℂ) ≠ 2 := by
   obtain ⟨m, n, h⟩ := mem_complexOrder_neg_thirty_six_iff.mp x.property
@@ -200,7 +180,7 @@ private theorem normSq_ne_two (x : O) : Complex.normSq (x : ℂ) ≠ 2 := by
   simp only [map_add, map_mul, map_ofNat, hthree, zero_mul, add_zero] at hmod
   exact (by decide : ∀ a : ZMod 3, a * a ≠ 2) _ hmod
 
-/-- The ideal above two is not principal. A generator would have squared modulus two. -/
+/-- The ideal above two is not principal. -/
 theorem not_isPrincipal_idealAboveTwo : ¬ idealAboveTwo.IsPrincipal := by
   intro hp
   obtain ⟨x, hx⟩ := Submodule.IsPrincipal.principal idealAboveTwo
@@ -209,35 +189,15 @@ theorem not_isPrincipal_idealAboveTwo : ¬ idealAboveTwo.IsPrincipal := by
   obtain ⟨u, hu⟩ := hs
   have h : Complex.normSq (x : ℂ) ^ 2 = 2 * 2 := by
     have he := congrArg (fun y ↦ Complex.normSq ((O).val y)) hu
-    rcases units_complexOrder_neg_thirty_six u with rfl | rfl <;>
+    rcases units_complexOrder_neg_thirty_six_eq_one_or_neg_one u with rfl | rfl <;>
       simpa only [Units.val_neg, Units.val_one, mul_neg, mul_one, map_neg, map_pow,
         map_ofNat, Complex.normSq_neg, Complex.normSq_ofNat, Subalgebra.val_apply] using he
   exact normSq_ne_two x (by nlinarith [Complex.normSq_nonneg (x : ℂ)])
 
-private theorem exists_int_add_mul_oneAddThreeI (x : O) :
-    ∃ m n : ℤ, x = m + n * oneAddThreeI := by
-  obtain ⟨m, n, h⟩ := mem_complexOrder_neg_thirty_six_iff.mp x.property
-  refine ⟨m - n, n, ?_⟩
-  apply (show Function.Injective (O).val from Subtype.val_injective)
-  simp only [map_add, map_mul, map_intCast, Subalgebra.val_apply, h, coe_oneAddThreeI,
-    Int.cast_sub, Subalgebra.coe_sub, SubringClass.coe_intCast]
-  ring
-
 /-- The ideal `(2, 1 + 3i)` has norm two, computed as the cardinality of its quotient. -/
 theorem card_quotient_idealAboveTwo : Nat.card (O ⧸ idealAboveTwo) = 2 := by
-  have : Nontrivial (O ⧸ idealAboveTwo) := Ideal.Quotient.nontrivial_iff.mpr fun h ↦
-    not_isPrincipal_idealAboveTwo ⟨1, h.trans Ideal.span_singleton_one.symm⟩
-  refine Nat.card_eq_two_iff.mpr ⟨0, 1, zero_ne_one, Set.eq_univ_of_forall fun y ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  obtain ⟨m, n, rfl⟩ := exists_int_add_mul_oneAddThreeI x
-  have h₂ : (2 : O ⧸ idealAboveTwo) = 0 := by
-    rw [← map_ofNat (Ideal.Quotient.mk idealAboveTwo) 2]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
-  have hx : Ideal.Quotient.mk idealAboveTwo oneAddThreeI = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
-  simp only [map_add, map_mul, map_intCast, hx, mul_zero, add_zero, Set.mem_insert_iff,
-    Set.mem_singleton_iff]
-  rcases Int.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩ <;> simp [← two_mul, h₂]
+  rw [← Nat.card_congr (Ideal.quotientEquiv _ _ modelEquiv idealAboveTwo_eq_map).toEquiv]
+  exact QuadraticAlgebra.card_quotient_span_natCast_omega_sub (by decide)
 
 variable (F : Type*) [Field F] [Algebra O F] [IsFractionRing O F]
 
