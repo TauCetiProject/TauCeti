@@ -165,10 +165,7 @@ example : ∃ d, HasDerivAt (deriv gaussianIsoperimetricProfile) d 0.3 ∧
 
 /-- `Φ(1) = 0.841345`. -/
 example : |cdf (gaussianReal 0 1) 1 - 0.841345| < 5e-7 := by
-  have hlo := le_cdf (r := 1) (c := 0.84134460) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
-  have hhi := cdf_le (r := 1) (c := 0.84134490) (by norm_num) (by norm_num)
-    (by norm_num [sum_range_succ, Nat.factorial]) (by norm_num [sum_range_succ, Nat.factorial])
+  obtain ⟨hlo, hhi⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
   rw [abs_sub_lt_iff]
   constructor <;> linarith
 

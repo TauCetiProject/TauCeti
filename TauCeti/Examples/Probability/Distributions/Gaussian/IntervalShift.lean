@@ -61,13 +61,8 @@ theorem abs_gaussianPDFReal_zero_add_gaussianPDFReal_one_sub_lt :
 
 /-- `γ¹((0, 1)) = Φ(1) − Φ(0) = 0.341345`. -/
 example : |(cdf (gaussianReal 0 1) 1 - cdf (gaussianReal 0 1) 0) - 0.341345| < 5e-7 := by
-  obtain ⟨hlo, hhi⟩ := cdf_bounds (r := 1) (by norm_num) (by norm_num)
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  obtain ⟨hlo, hhi⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
   rw [cdf_gaussianReal_self 0 one_ne_zero, abs_sub_lt_iff]
-  rw [one_div √(2 * π)] at hlo hhi
-  generalize (√(2 * π))⁻¹ = s at hlo hhi h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi h1 h2 ⊢
   constructor <;> linarith
 
 /-- `γ¹((0.408796, ∞)) = 1 − Φ(0.408796) = 0.341345`, up to `10⁻⁶`. -/

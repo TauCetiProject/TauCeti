@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.UniformOn
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.ConditionalExpectation
@@ -52,6 +53,8 @@ module.
 * `TauCeti.Probability.condExp_eval_ae_eq_sum_of_indep`: for `Y` with finitely many values, the
   conditional expectation of `h (Y ω) ω`, with each branch `h y` known to `m`, is the average of
   the branches against the law of `Y`.
+* `TauCeti.Probability.condExp_eval_uniformOn_univ_ae_eq_sum_div_card`: given the sum of finitely
+  many variables, a uniformly chosen one of them has their average as conditional expectation.
 * `ProbabilityTheory.Indep.condExp_eq_of_le_of_stronglyMeasurable_sup`: extra information
   independent of the future does not change the conditional prediction of a past/future observable.
 * `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
@@ -168,6 +171,48 @@ theorem condExp_eval_ae_eq_sum_of_indep [Fintype β] [MeasurableSingletonClass �
   simp only [id_eq] at hω
   rw [hω, integral_fintype .of_finite]
   simp [map_measureReal_apply hY (measurableSet_singleton _)]
+
+/-- **A uniformly chosen summand.** Choose one of finitely many integrable variables `X i`
+uniformly at random and independently of them. Given the sum `∑ i, X i`, the chosen variable has
+conditional expectation the average `(∑ i, X i) / n`. The variables need not be exchangeable or
+independent. -/
+theorem condExp_eval_uniformOn_univ_ae_eq_sum_div_card {Ω ι : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {X : ι → Ω → ℝ} (hX : ∀ i, Measurable (X i))
+    (hint : ∀ i, Integrable (X i) P) :
+    (P.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
+        MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance]
+      =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
+  cases isEmpty_or_nonempty ι
+  · exact .of_forall isEmptyElim
+  have hind : Indep (MeasurableSpace.comap (Prod.snd : Ω × ι → ι) inferInstance)
+      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance)
+      (P.prod (uniformOn (Set.univ : Set ι))) :=
+    (IndepFun_iff_Indep _ _ _).1 (indepFun_prod measurable_id measurable_id).symm
+  -- given all the variables, only the index is averaged
+  have hfst : (P.prod (uniformOn (Set.univ : Set ι)))[fun z ↦ X z.2 z.1 |
+        MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance]
+      =ᵐ[P.prod (uniformOn (Set.univ : Set ι))] fun z ↦ (∑ i, X i z.1) / Fintype.card ι := by
+    refine (condExp_eval_ae_eq_sum_of_indep measurable_fst.comap_le measurable_snd hind
+      (h := fun i z ↦ X i z.1)
+      (fun i ↦ ((hX i).comp (comap_measurable Prod.fst)).stronglyMeasurable)
+      fun i ↦ (hint i).comp_fst _).trans (.of_forall fun z ↦ ?_)
+    have hw (i : ι) : (P.prod (uniformOn (Set.univ : Set ι))).real (Prod.snd ⁻¹' {i}) =
+        (Fintype.card ι : ℝ)⁻¹ := by
+      rw [measurePreserving_snd.measureReal_preimage (measurableSet_singleton i).nullMeasurableSet]
+      simp [measureReal_def, uniformOn_univ]
+    simp only [hw, smul_eq_mul, ← Finset.mul_sum]
+    exact inv_mul_eq_div _ _
+  -- the average is already a function of the sum
+  have hS : Measurable fun ω ↦ ∑ i, X i ω := Finset.measurable_fun_sum _ fun i _ ↦ hX i
+  have hle : MeasurableSpace.comap (fun z : Ω × ι ↦ ∑ i, X i z.1) inferInstance ≤
+      MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance :=
+    (hS.comp (comap_measurable Prod.fst)).comap_le
+  refine (condExp_condExp_of_le hle measurable_fst.comap_le).symm.trans
+    ((condExp_congr_ae hfst).trans (.of_eq ?_))
+  exact condExp_of_stronglyMeasurable (hle.trans measurable_fst.comap_le)
+    ((comap_measurable fun z : Ω × ι ↦ ∑ i, X i z.1).div_const _).stronglyMeasurable
+    (((integrable_finsetSum _ fun i _ ↦ hint i).div_const _).comp_fst _)
 
 end TauCeti.Probability
 
