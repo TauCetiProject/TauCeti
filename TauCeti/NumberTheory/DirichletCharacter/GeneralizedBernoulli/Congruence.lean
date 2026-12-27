@@ -91,9 +91,8 @@ theorem exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli (hN : 
     simp only [Int.cast_natCast] at this
     rw [ht, zpow_sub_one₀ hN0, zpow_natCast]
     push_cast [c]
-    rw [← this]
     field_simp
-    ring
+    linear_combination (D : ℚ) ^ t * this
   -- each `c a` is congruent to `aⁿ` modulo `N`
   have hdvd (a : ZMod N) : (N : ℤ) ∣ c a - (a.val : ℤ) ^ n := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]

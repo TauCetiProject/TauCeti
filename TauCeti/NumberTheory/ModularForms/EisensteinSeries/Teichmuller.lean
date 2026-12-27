@@ -124,8 +124,7 @@ theorem exists_map_eq_qExpansion_natCast_smul_normalizedCharEisensteinSeriesMF_a
         ∑ d ∈ n.divisors, (ω ^ i)⁻¹ d * (d : integralClosure ℤ ℂ) ^ (i - 1), ?_, by simp⟩
       rw [map_mul, map_natCast, map_sum]
       refine congrArg _ (Finset.sum_congr rfl fun d _ ↦ ?_)
-      rw [MulChar.one_apply (isUnit_of_subsingleton _), one_mul, map_mul (algebraMap _ ℂ),
-        map_pow (algebraMap _ ℂ), map_natCast (algebraMap _ ℂ), hφ, MulChar.ringHomComp_apply]
+      simp [hφ, MulChar.one_apply (isUnit_of_subsingleton _)]
   choose z hz hred using hcoeff
   refine ⟨2 * i * ℓ * D, PowerSeries.mk z, ?_, ?_⟩ <;> ext n
   · rw [PowerSeries.coeff_map, PowerSeries.coeff_mk, hz, FunLike.coe_smul,

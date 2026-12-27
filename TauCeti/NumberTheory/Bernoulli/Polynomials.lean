@@ -353,12 +353,11 @@ theorem exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq {N : 
   -- each `2 P Bᵢ Nⁱ` with `1 ≤ i ≤ k` is divisible by `N`, using `B₁ = -1 / 2` at `i = 1`
   have hterm (i : ℕ) (hi : i < k) :
       ∃ c : ℤ, 2 * (P : ℚ) * bernoulli (i + 1) * N ^ (i + 1) = N * c := by
-    rcases Nat.eq_zero_or_pos i with rfl | hi0
+    rcases i with _ | j
     · exact ⟨-P, by rw [zero_add, bernoulli_one]; push_cast; ring⟩
-    · refine ⟨2 * z (i + 1) * N ^ (i - 1), ?_⟩
+    · refine ⟨2 * z (j + 2) * N ^ j, ?_⟩
       push_cast
-      rw [hz (i + 1) (by omega), ← Nat.sub_add_cancel hi0, pow_succ]
-      simp only [Nat.add_sub_cancel]
+      rw [hz _ (by omega)]
       ring
   choose! c hc using hterm
   refine ⟨∑ i ∈ range k, (k.choose (i + 1) : ℤ) * x ^ (k - (i + 1)) * c i, ?_⟩
