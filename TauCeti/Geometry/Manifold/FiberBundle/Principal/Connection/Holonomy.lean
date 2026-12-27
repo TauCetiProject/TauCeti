@@ -53,7 +53,7 @@ loop above. A smooth map `f` from the total space of `P` to that of a principal 
 covering a map `h` of the bases and carrying the horizontal vectors of `A` to horizontal vectors
 of `A'`, carries the horizontal lifts of `A` to those of `A'` along `h ∘ γ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`); if `f` is
-equivariant along `φ : G →* H`, then `hol^(A')_(f p)(h ∘ γ) = φ (hol^A_p(γ))`
+equivariant on the orbit of `p` along `φ : G → H`, then `hol^(A')_(f p)(h ∘ γ) = φ (hol^A_p(γ))`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`). In particular a
 smooth equivariant map `f` between the total spaces of principal `G`-bundles carries the
 horizontal lifts of `f^* A` to those of `A` along `h ∘ γ`
@@ -437,11 +437,11 @@ theorem _root_.TauCeti.PrincipalBundle.holonomy_apply_of_horizontalLift_eq
 
 /-- **Holonomy along a horizontal map.** Let `f` be as in
 `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
-along a homomorphism `φ : G →* H` on the orbit of `p`. Suppose the source group model is complete
+along a function `φ : G → H` on the orbit of `p`. Suppose the source group model is complete
 and `γ` is a `C²` path with `γ t = γ s` and `p` lies over `γ s`. Then the holonomy of `A'` along
 `h ∘ γ` based at `f p` is the image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
 theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
-    (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f) {φ : G →* H}
+    (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f) {φ : G → H}
     (hfφ : ∀ g : G, f (op g • p) = op (φ g) • f p)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
     (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
@@ -495,11 +495,10 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
     (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (hts : γ t = γ s) :
-    holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
-  rw [(hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' (hf.mdifferentiable (by simp))
-    (φ := MonoidHom.id G)
-    (fun g ↦ by rw [MonoidHom.id_apply, hfg]) hfh
-    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts, MonoidHom.id_apply]
+    holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) :=
+  ((hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' (hf.mdifferentiable (by simp))
+    (φ := id) (fun g ↦ hfg g p) hfh
+    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts).symm
 
 end Naturality
 

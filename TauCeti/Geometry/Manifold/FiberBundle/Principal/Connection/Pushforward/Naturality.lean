@@ -21,7 +21,8 @@ be a smooth fibrewise map equivariant along `φ`. Let `A` and `A'` be connection
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm`). Then `f` carries horizontal
 vectors to horizontal vectors. For horizontal vectors, lifts, holonomy and periods, any continuous
 linear map `D` can replace `dφ` in the pullback equation. Only the holonomy comparison among these
-four needs equivariance along `φ`. The following comparisons hold.
+four needs equivariance, and there the orbit equation at `p` for a function `φ : G → H` suffices.
+The following comparisons hold.
 
 * When the source group model is complete, `f` carries the horizontal lift of a `C²` path through
   `p` to the horizontal lift through `f(p)`. The holonomy of `A'` based at `f(p)` is then the image
@@ -136,20 +137,23 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
       (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
 /-- **Holonomy along an equivariant map.** Suppose the source group model is complete and a
-smooth fibrewise map `f` equivariant along `φ` on the orbit of `p` satisfies `f^* A' = D ∘ A` for a
-continuous linear map `D` and connection forms `A` and `A'`. The holonomy of `A'` along a `C²` path
-based at `f(p)` is the image under `φ` of the holonomy of `A` based at `p`. -/
+smooth fibrewise map `f` satisfies `f^* A' = D ∘ A` for a continuous linear map `D` and connection
+forms `A` and `A'`. If `f(p · g) = f(p) · φ(g)` for a function `φ : G → H` and every `g`,
+then the holonomy of `A'` along a `C²` path based at `f(p)` is the image under `φ` of the holonomy
+of `A` based at `p`. -/
 theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff D A)
-    (hfφ : ∀ g : G, fiberwiseMap f (op g • p) =
+    {φ : G → H} (hfφ : ∀ g : G, fiberwiseMap f (op g • p) =
       op (φ g) • fiberwiseMap (F := G) (F' := H) f p)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
   by_cases hts : γ t = γ s
   · exact holonomy_apply_of_horizontalLift_eq (φ := φ) hfφ
       (hA.fiberwiseMap_horizontalLift hA' hAA' hγ t) hts
-  · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
+  · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts]
+    apply (op_smul_eq_op_smul_iff (x := fiberwiseMap (F := G) (F' := H) f p)).mp
+    simpa only [op_one, one_smul] using hfφ 1
 
 /-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
 and `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
