@@ -220,6 +220,7 @@ theorem eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback (k : Type u)
 
 /-- On the residue fibre at any prime of the affine base of a smooth proper curve,
 the line bundle of the multiple `n s` of a section has degree `n`. -/
+@[simp]
 theorem eulerDegree_residueFiber_sectionDivisorLineBundle
     {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
     [IsProper (X ↘ Spec (.of R))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))]

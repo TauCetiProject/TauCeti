@@ -21,7 +21,9 @@ isomorphism over the base to an elliptic Weierstrass model. It imposes no condit
 image of the section. Translating its image to the origin gives a pointed atlas in
 `nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`.
 
-Sections with poles of order at most three define the cubic map.
+In `exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation` the sections of
+weights one, two and three give both the monomial basis and the cubic map. The coefficients
+of the equation are the unique coordinates of `y²` in that basis.
 The degree of its first coordinate identifies the curves on the closed fibre. The local
 isomorphism criterion `WeierstrassCurve.isIso_of_reduction` lifts this to the entire base.
 
@@ -49,13 +51,29 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 
 include hs hg
 
-/-- A smooth proper curve over a Noetherian local ring with geometrically connected
-fibres, genus one on the closed fibre and a section is isomorphic over the base
-to the projective model of an elliptic Weierstrass equation. The isomorphism is unpointed. -/
-theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
-    ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : X ≅ W.projModel),
-      e.hom ≫ W.projModelOver = X ↘ Spec (.of R) := by
-  obtain ⟨z, x, y, c, _, _, hz, _, _, h, hgen, hF⟩ :=
+/-- On a smooth proper family with geometrically connected fibres, a section and genus one on
+the closed fibre over a Noetherian local ring, the six pole monomials form a basis for a
+suitable choice of sections. The unique coefficients of `y²` in this basis give an elliptic
+Weierstrass equation, and its cubic coordinates induce an isomorphism over the base. -/
+theorem exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation :
+    let L := sectionDivisorLineBundle hs 1
+    let M := tensorPow L.obj 6
+    let φ := baseRingToGlobalSections R X
+    ∃ (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤)) (y : Γ(tensorPow L.obj 3, ⊤))
+      (b : Module.Basis (Fin 6) R (Cohomology M 0)) (c : Fin 6 → R),
+      (∀ i, b i = (cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i)) ∧
+      (∀ d : Fin 6 → R, mulTensorPowSections y y = ∑ i,
+        φ (d i) • weierstrassPoleMonomials z x y i ↔ d = c) ∧
+      IsUnit (c 5) ∧
+      let W := weierstrassCurveOfPoleRelation c
+      let v := weierstrassPoleCoordinates (φ (c 5)) z x y
+      W.IsElliptic ∧
+      ∃ (h : W.SectionEquation (L.objTensorPow 3) v φ)
+        (hgen : (⨆ i, (tensorPow L.obj 3).nonvanishingLocus (v i)) = ⊤)
+        (e : X ≅ W.projModel),
+        e.hom = W.projModelMapOfSections (L.objTensorPow 3) v φ h hgen ∧
+        e.hom ≫ W.projModelOver = X ↘ Spec (.of R) := by
+  obtain ⟨z, x, y, c, h5, ⟨b, hb⟩, hc, hz, _, _, h, hgen, hF⟩ :=
     exists_generating_weierstrassPoleRelation hs hg
   let L := sectionDivisorLineBundle hs 1
   let φ := baseRingToGlobalSections R X
@@ -86,7 +104,18 @@ theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
       (φ (c 5)) z x y hz h hgen l hl
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
   have := W.isIso_of_reduction H F hF' l hl hlq
-  exact ⟨W, (WeierstrassCurve.isElliptic_map_iff ρ).mp hW, asIso F, hF'⟩
+  exact ⟨z, x, y, b, c, hb, hc, h5, (WeierstrassCurve.isElliptic_map_iff ρ).mp hW,
+    h, hgen, asIso F, rfl, hF'⟩
+
+/-- A smooth proper curve over a Noetherian local ring with geometrically connected
+fibres, genus one on the closed fibre and a section is isomorphic over the base
+to the projective model of an elliptic Weierstrass equation. The isomorphism is unpointed. -/
+theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
+    ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : X ≅ W.projModel),
+      e.hom ≫ W.projModelOver = X ↘ Spec (.of R) := by
+  obtain ⟨_, _, _, _, c, _, _, _, hW, _, _, e, _, he⟩ :=
+    exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation hs hg
+  exact ⟨weierstrassCurveOfPoleRelation c, hW, e, he⟩
 
 /-- A smooth proper curve over a Noetherian local ring with geometrically connected fibres,
 genus one on the closed fibre and a section admits a pointed Weierstrass atlas taking the

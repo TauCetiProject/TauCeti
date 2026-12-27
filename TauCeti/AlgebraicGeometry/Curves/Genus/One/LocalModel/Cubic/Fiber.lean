@@ -38,21 +38,6 @@ attribute [local instance high] Scheme.functionFieldBaseAlgebra
 variable {R : Type u} [CommRing R] [IsLocalRing R]
   {X : Scheme.{u}} {π : X ⟶ Spec (.of R)} {s : Spec (.of R) ⟶ X} (hs : s ≫ π = 𝟙 _)
 
-include hs in
-private theorem preimage_eq_compl_singleton_on_closedFiber {Y : Scheme.{u}} {g : Y ⟶ X}
-    {f : Y ⟶ Spec (.of (IsLocalRing.ResidueField R))}
-    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) (D : X.Opens)
-    (hD : ∀ q, π q = IsLocalRing.closedPoint R → (q ∈ D ↔ q ≠ s (IsLocalRing.closedPoint R))) :
-    ∃ a : Y, ∀ q : Y, q ∈ g ⁻¹ᵁ D ↔ q ≠ a := by
-  have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) :=
-    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
-  have : IsClosedImmersion g := MorphismProperty.of_isPullback H.flip inferInstance
-  have hr := range_fst_of_isPullback_residue H
-  obtain ⟨a, ha⟩ : s (IsLocalRing.closedPoint R) ∈ Set.range g :=
-    hr.ge (section_apply hs _)
-  refine ⟨a, fun q ↦ ?_⟩
-  rw [Scheme.Hom.mem_preimage, hD _ (hr.le ⟨q, rfl⟩), ← ha, g.isClosedEmbedding.injective.ne_iff]
-
 /-- If the weight-one section cuts out the marked point on the closed genus-one fibre,
 the induced morphism of that fibre to the Weierstrass cubic is an isomorphism and the
 reduced equation is elliptic. -/
@@ -91,7 +76,9 @@ theorem isElliptic_and_isIso_closedFiber_projModelMapOfSections [IsSeparated π]
   have hD : D = L.obj.nonvanishingLocus z :=
     (congrArg M.obj.nonvanishingLocus (weierstrassPoleCoordinates_two u z x y)).trans
       (nonvanishingLocus_tensorPowSection z (by decide : 0 < 3))
-  obtain ⟨a, ha⟩ := preimage_eq_compl_singleton_on_closedFiber hs H D (hD.symm ▸ hz)
+  obtain ⟨a, _, hpre⟩ := preimage_eq_compl_singleton_on_closedFiber (section_apply hs _) H D
+    (hD.symm ▸ hz)
+  have ha (q : Y) : q ∈ g ⁻¹ᵁ D ↔ q ≠ a := Set.ext_iff.mp hpre q
   obtain ⟨b, hba⟩ := exists_ne a
   have hb : b ∈ g ⁻¹ᵁ D := (ha b).mpr hba
   have : Nonempty (g ⁻¹ᵁ D) := ⟨b, hb⟩

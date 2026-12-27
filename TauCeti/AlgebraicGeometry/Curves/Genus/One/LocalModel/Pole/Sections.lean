@@ -17,7 +17,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
 Lift the canonical section `z` of the marked point on the closed fibre. Choose `x` and `y` of
 weights two and three nonvanishing there. The different vanishing orders give six independent
-monomials of weight six on the fibre, hence a basis by Riemann–Roch.
+monomials of weight six on the fibre, hence a basis by Riemann–Roch. These same monomials
+form a basis over the local ring.
 -/
 
 public section
@@ -39,9 +40,9 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 include hg
 
 /-- On a genus-one family over a Noetherian local ring, weighted sections `z,x,y` can be
-chosen so that their six pole monomials reduce to a basis and the square of `y` has a
-unique expansion in them over the base ring. The zero locus of `z` on the closed fibre is
-exactly its marked point, where `x,y` are nonvanishing. -/
+chosen so that their six pole monomials form a basis over the local ring and on the
+closed fibre. The square of `y` has a unique expansion in them over the base ring. On the
+closed fibre, `z` vanishes precisely at the marked point, where `x,y` are nonvanishing. -/
 theorem exists_weierstrassPole_sections
     {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.ResidueField R)))] {g : Y ⟶ X}
     (H : IsPullback g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
@@ -56,6 +57,8 @@ theorem exists_weierstrassPole_sections
         (Cohomology ((Scheme.Modules.pullback g).obj M) 0),
         ∀ i, b i = g.cohomologyPullback M 0
           ((cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i))) ∧
+      (∃ b : Basis (Fin 6) R (Cohomology M 0),
+        ∀ i, b i = (cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i)) ∧
       ∃! c : Fin 6 → R, mulTensorPowSections y y = ∑ i,
         baseRingToGlobalSections R X (c i) • weierstrassPoleMonomials z x y i := by
   let k := IsLocalRing.ResidueField R
@@ -102,6 +105,6 @@ theorem exists_weierstrassPole_sections
   have hb (i : Fin 6) : b i = v i :=
     congrFun (coe_basisOfLinearIndependentOfCardEqFinrank hlin hcard) i
   exact ⟨z, x, y, hD, hx, hy, ⟨b, hb⟩,
-    existsUnique_weierstrassPoleRelation hs hg H z x y b (fun i ↦ (hb i).symm)⟩
+    exists_basis_and_existsUnique_weierstrassPoleRelation hs hg H z x y b (fun i ↦ (hb i).symm)⟩
 
 end TauCeti.AlgebraicGeometry

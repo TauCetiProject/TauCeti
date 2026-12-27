@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Pole.Sections
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Coordinates
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
@@ -28,23 +29,6 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-private theorem mem_iff_ne_section_on_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
-    {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R)} [IsSeparated π] {s : Spec (.of R) ⟶ X}
-    (hs : s ≫ π = 𝟙 _) {g : Y ⟶ X} {f : Y ⟶ Spec (.of (IsLocalRing.ResidueField R))}
-    (H : IsPullback g f π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
-    (D : X.Opens) (hD : g ⁻¹ᵁ D = g ⁻¹ᵁ s.ker.support.compl)
-    (q : X) (hq : π q = IsLocalRing.closedPoint R) :
-    q ∈ D ↔ q ≠ s (IsLocalRing.closedPoint R) := by
-  have := Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
-  obtain ⟨v, rfl⟩ : q ∈ Set.range g := (range_fst_of_isPullback_residue H).ge hq
-  rw [← Scheme.Hom.mem_preimage, hD, Scheme.Hom.mem_preimage]
-  apply not_congr
-  rw [Scheme.Hom.support_ker, s.isClosedEmbedding.isClosed_range.closure_eq]
-  refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
-  rintro ⟨x, hx⟩
-  rw [← hx] at hq ⊢
-  exact congrArg s ((section_apply hs x).symm.trans hq)
-
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
@@ -55,14 +39,17 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 include hg
 
 /-- Over a Noetherian local ring, a genus-one family with section `s` admits
-a weight-six relation with unit leading coefficient. The three associated
-weight-three coordinates generate the line bundle `𝒪(3 s)` on the entire family. -/
+a basis of weight-six monomials and a unique expansion of `y²` with unit coefficient
+of `x³`. The three associated weight-three coordinates generate `𝒪(3 s)` everywhere. -/
 theorem exists_generating_weierstrassPoleRelation :
     let L := sectionDivisorLineBundle hs 1
+    let M := tensorPow L.obj 6
     ∃ (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤)) (y : Γ(tensorPow L.obj 3, ⊤))
       (c : Fin 6 → R), IsUnit (c 5) ∧
-      mulTensorPowSections y y = ∑ i,
-        baseRingToGlobalSections R X (c i) • weierstrassPoleMonomials z x y i ∧
+      (∃ b : Module.Basis (Fin 6) R (Cohomology M 0),
+        ∀ i, b i = (cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i)) ∧
+      (∀ d : Fin 6 → R, mulTensorPowSections y y = ∑ i,
+        baseRingToGlobalSections R X (d i) • weierstrassPoleMonomials z x y i ↔ d = c) ∧
       (∀ q, (X ↘ Spec (.of R)) q = IsLocalRing.closedPoint R →
         (q ∈ L.obj.nonvanishingLocus z ↔ q ≠ s (IsLocalRing.closedPoint R))) ∧
       s (IsLocalRing.closedPoint R) ∈ (tensorPow L.obj 2).nonvanishingLocus x ∧
@@ -84,8 +71,9 @@ theorem exists_generating_weierstrassPoleRelation :
   let p := s (IsLocalRing.closedPoint R)
   have hp : (X ↘ Spec (.of R)) p = IsLocalRing.closedPoint R :=
     section_apply hs _
-  obtain ⟨z, x, y, hD, hx, hy, _, c, hc, _⟩ :=
+  obtain ⟨z, x, y, hD, hx, hy, _, hb, c, hc, huniq⟩ :=
     exists_weierstrassPole_sections hs hg H
+  have := Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
   have hz := mem_iff_ne_section_on_closedFiber hs H (L.obj.nonvanishingLocus z) hD
   let φ := baseRingToGlobalSections R X
   have hpu := mem_basicOpen_of_weierstrassPoleRelation L p z x y (φ ∘ c) hc
@@ -105,7 +93,9 @@ theorem exists_generating_weierstrassPoleRelation :
     by_cases hqp : q = p
     · exact Or.inr (hqp ▸ hy)
     · exact Or.inl ((hz q hq).mpr hqp)
-  refine ⟨z, x, y, c, h5, hc, hz, hx, hy, hw, hgen, ?_⟩
+  refine ⟨z, x, y, c, h5, hb, fun d ↦ ⟨huniq d, ?_⟩, hz, hx, hy, hw, hgen, ?_⟩
+  · rintro rfl
+    exact hc
   rw [W.projModelMapOfSections_projModelOver]
   exact X.toSpecΓ_SpecMap_baseRingToGlobalSections R
 

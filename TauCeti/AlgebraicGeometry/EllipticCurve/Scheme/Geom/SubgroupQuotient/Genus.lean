@@ -54,6 +54,7 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback {S : Scheme.{u}}
 
 /-- At every point of the base, the first cohomology of the structure sheaf on the fibre
 of a subgroup quotient has dimension one over the residue field. -/
+@[simp↓]
 theorem fiberCohomologyFinrank_one_trivial_eq_one {S : Scheme.{u}}
     {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} (Q : E.SubgroupQuotient I) (p : S) :
     fiberCohomologyFinrank (InvertibleSheaf.trivial Q.carrier).obj Q.structureMap 1 p = 1 := by

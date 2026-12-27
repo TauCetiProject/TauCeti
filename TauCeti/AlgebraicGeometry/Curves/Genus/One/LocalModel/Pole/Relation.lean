@@ -35,8 +35,9 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 include hg
 
 /-- Over a Noetherian local ring, if the six weighted monomials restrict to a basis on
-the closed fibre, the square of the weight-three section has a unique expansion in them. -/
-theorem existsUnique_weierstrassPoleRelation
+the closed fibre, they form a basis over the base ring and the square of the weight-three
+section has a unique expansion in this basis. -/
+theorem exists_basis_and_existsUnique_weierstrassPoleRelation
     {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.ResidueField R)))] {g : Y ⟶ X}
     (H : IsPullback g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
@@ -48,8 +49,9 @@ theorem existsUnique_weierstrassPoleRelation
     ∀ (b : Module.Basis (Fin 6) (IsLocalRing.ResidueField R)
       (Cohomology ((Scheme.Modules.pullback g).obj M) 0)),
       (∀ i, g.cohomologyPullback M 0 (v i) = b i) →
-      ∃! c : Fin 6 → R, mulTensorPowSections y y = ∑ i,
-        baseRingToGlobalSections R X (c i) • weierstrassPoleMonomials z x y i := by
+      (∃ B : Module.Basis (Fin 6) R (Cohomology M 0), ∀ i, B i = v i) ∧
+        ∃! c : Fin 6 → R, mulTensorPowSections y y = ∑ i,
+          baseRingToGlobalSections R X (c i) • weierstrassPoleMonomials z x y i := by
   intro M v b hb
   let y' := (cohomologyZeroEquiv M).symm (mulTensorPowSections y y)
   obtain ⟨_, _, _, _, hbc⟩ :=
@@ -79,7 +81,7 @@ theorem existsUnique_weierstrassPoleRelation
   have hy : σ y' = mulTensorPowSections y y :=
     (cohomologyZeroBaseLinearEquiv_apply R X M _).trans
       ((cohomologyZeroEquiv M).apply_symm_apply _)
-  refine ⟨c, ?_, ?_⟩
+  refine ⟨⟨b', hb'⟩, c, ?_, ?_⟩
   · exact (hy.symm.trans (congrArg σ (b'.sum_repr y')).symm).trans (hsum c)
   · intro d hd
     have h : ∑ i, d i • b' i = y' := σ.injective ((hsum d).trans (hd.symm.trans hy.symm))
