@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FaceMap
 
 /-!
 # The cup product on Čech complexes
@@ -161,12 +162,14 @@ theorem map_cechFace {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1) �
     (σ : Fin (l + 1) → Fin (m + 1)) (c : (cechAlgebraComplex U F).X l) :
     (F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (τ x)).op).hom (cechFace (k ∘ τ) σ c) =
       cechFace k (τ ∘ σ) c := by
-  have : (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (τ x)) ≫
-      (Pi.lift fun x ↦ Pi.π (fun j ↦ U ((k ∘ τ) j)) (σ x)) =
-      Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) ((τ ∘ σ) x) :=
-    Pi.hom_ext _ _ fun _ ↦ by simp
-  rw [cechFace_apply, cechFace_apply, ← AlgCat.comp_apply, ← F.map_comp, ← op_comp]
-  exact congrArg (fun g ↦ (F.map g.op).hom (cechComponent (k ∘ τ ∘ σ) c)) this
+  have h := (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)).cechFaceMap_map (U := U) k τ σ
+  rw [Functor.cechFaceMap_def, Functor.cechFaceMap_def,
+    cechXIso_hom_π_assoc, cechXIso_hom_π_assoc] at h
+  have h := congrArg (fun g ↦ g.hom c) h
+  erw [ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp] at h
+  rw [Functor.comp_map, Functor.comp_map, Functor.comp_map,
+    AlgCat.forget₂_module_map, AlgCat.forget₂_module_map, AlgCat.forget₂_module_map] at h
+  exact h
 
 /-- Reading a factor formula of a map of Čech complexes on cochains: if the factor indexed by `k` of
 a map `f` is the combination `∑ i ∈ s, z i • (π_(k ∘ σ i) ≫ F(σ i))` of projections followed by
