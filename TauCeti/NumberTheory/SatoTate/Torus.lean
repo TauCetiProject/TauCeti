@@ -277,7 +277,8 @@ variable (g) in
 subset of `USp(g + g)` containing `1` and that element. -/
 theorem isConnected_USp : IsConnected (USp (g + g) : Set (U (g + g))) := by
   refine ⟨⟨1, one_mem _⟩, isPreconnected_of_forall 1 fun x hx ↦ ?_⟩
-  obtain ⟨h, hh, u, hu⟩ := exists_conj_mem_uSpTorus hx
+  obtain ⟨h, hh, ht⟩ := exists_conj_mem_uSpTorus hx
+  obtain ⟨u, hu⟩ := mem_uSpTorus_iff_exists_uSpTorusHom.1 ht
   refine ⟨Set.range fun v ↦ h⁻¹ * uSpTorusHom g v * h, ?_, ⟨1, by simp⟩,
     ⟨u, by simp [hu, mul_assoc]⟩,
     isPreconnected_range ((continuous_const.mul (continuous_uSpTorusHom (g := g))).mul
