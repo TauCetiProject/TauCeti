@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 
 /-!
 # Maps with symplectic tangent images
@@ -34,9 +33,9 @@ predicate applies to embedded and immersed submanifolds alike, through any param
 * A smooth map pulls `σ` back to a nondegenerate form exactly when its differentials are injective
   and its tangent images are symplectic (`isNondegenerate_mpullback_iff`). So an immersion with
   symplectic tangent images pulls a symplectic form back to a symplectic form; for embeddings
-  this is the condition defining symplectic submanifolds. Conversely, for a compatible pair
-  `(σ, J)`, a pseudoholomorphic immersion pulls `σ` back to a nondegenerate form, so it has
-  symplectic tangent images.
+  this is the condition defining symplectic submanifolds.
+* If `σ` tames an almost complex structure `J`, every pseudoholomorphic map has symplectic tangent
+  images: they are `J`-invariant, and `σ(w, J w) > 0` for `w ≠ 0`.
 * The predicate depends only on the tangent images, hence not on the parametrization, and it is
   transported by symplectomorphisms of the target.
 * A symplectic tangent image has even dimension, so a map with symplectic tangent images and an
@@ -59,8 +58,8 @@ predicate applies to embedded and immersed submanifolds alike, through any param
   two-form back to a nondegenerate form has injective differentials.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.HasSymplecticTangentImages.isSymplectic_mpullback`: such a
   map pulls a symplectic form back to a symplectic form.
-* `TauCeti.SmoothTwoForm.Compatible.hasSymplecticTangentImages_of_isPseudoholomorphic`:
-  pseudoholomorphic immersions have symplectic tangent images.
+* `TauCeti.SmoothTwoForm.Tames.hasSymplecticTangentImages_of_isPseudoholomorphic`:
+  pseudoholomorphic maps have symplectic tangent images.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasSymplecticTangentImages_comp_diffeomorph_iff` and
   `hasSymplecticTangentImages_diffeomorph_comp_iff`: reparametrization and transport.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.HasSymplecticTangentImages.even_finrank`: the source
@@ -162,15 +161,18 @@ theorem HasSymplecticTangentImages.isSymplectic_mpullback [IsManifold J ∞ N]
     SmoothTwoForm.IsSymplectic (SmoothForm.mpullback f hf σ) :=
   ⟨hσs.isClosed.mpullback f hf, (isNondegenerate_mpullback_iff hf).2 ⟨h, hinj⟩⟩
 
-/-- **Pseudoholomorphic immersions are symplectic.** For a compatible pair `(σ, K)` on `M` and a
-smooth almost complex structure `j` on `N`, the images of the differential of a smooth
-pseudoholomorphic immersion `f : N → M` are symplectic subspaces. -/
-theorem _root_.TauCeti.SmoothTwoForm.Compatible.hasSymplecticTangentImages_of_isPseudoholomorphic
+/-- **Pseudoholomorphic maps have symplectic tangent images.** If `σ` tames the almost complex
+structure `K` on `M`, the images of the differential of a pseudoholomorphic map `f : N → M` are
+symplectic subspaces. The map may have critical points, as a branched cover does. -/
+theorem _root_.TauCeti.SmoothTwoForm.Tames.hasSymplecticTangentImages_of_isPseudoholomorphic
     [IsManifold J ∞ N] {j : SmoothAlmostComplexStructure J N} {K : SmoothAlmostComplexStructure I M}
-    (hc : σ.Compatible K) (hf : ContMDiff J I ∞ f) (hK : IsPseudoholomorphic j K f)
-    (hinj : ∀ x, Function.Injective (mfderiv J I f x)) :
-    hc.isNondegenerate.HasSymplecticTangentImages J f :=
-  ((isNondegenerate_mpullback_iff hf).1 (hc.mpullback hf hK hinj).isNondegenerate).1
+    (ht : σ.Tames K) (hf : IsPseudoholomorphic j K f) :
+    ht.isNondegenerate.HasSymplecticTangentImages J f := by
+  refine hasSymplecticTangentImages_iff.2 fun x v hv ↦ by_contra fun h0 ↦ ?_
+  -- The tangent image is `K`-invariant, so it contains `K (df v)`, and `σ(df v, K (df v)) > 0`.
+  have h := hv (j x v)
+  rw [(isPseudoholomorphic_iff.1 hf x).mfderiv_apply_commute] at h
+  exact (SmoothTwoForm.tames_iff.1 ht _ _ h0).ne' h
 
 /-- A map whose differentials are all surjective, such as a local diffeomorphism, has symplectic
 tangent images. -/

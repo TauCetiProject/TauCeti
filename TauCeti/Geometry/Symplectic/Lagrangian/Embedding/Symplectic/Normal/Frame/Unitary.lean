@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 Let `σ` be a two-form on a manifold `N` with a compatible almost complex structure `J`, and let
 `f : M → N` be a pseudoholomorphic embedding. Its image is a symplectic submanifold
-(`TauCeti.SmoothTwoForm.Compatible.hasSymplecticTangentImages_of_isPseudoholomorphic`), so every
+(`TauCeti.SmoothTwoForm.Tames.hasSymplecticTangentImages_of_isPseudoholomorphic`), so every
 class `e` in the quotient normal space `T_(f x) N / T_x M` has a unique representative `r`
 orthogonal to the submanifold. When `e` is a nowhere vanishing smooth normal field, `σ(r, J r)` is
 positive, and `v = r / √σ(r, J r)` is a smooth normal field for which `(v, J v)` is a symplectic
@@ -77,8 +77,7 @@ theorem exists_isNormalFamily_of_isPseudoholomorphic (f : SmoothEmbedding I I' �
     ∃ v : Π x, TangentSpace I' (f x),
       σ.IsNormalFamily I f !![0, 1; -1, 0] ![v, fun x ↦ J (f x) (v x)] := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  have hi := hσ.hasSymplecticTangentImages_of_isPseudoholomorphic f.contMDiff hJ
-    fun x ↦ f.isImmersion.mfderiv_injective hn x
+  have hi := hσ.tames.hasSymplecticTangentImages_of_isPseudoholomorphic hJ
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   let := f.normalSpaceFiberBundle hn hdim
   let r (x : M) : TangentSpace I' (f x) := f.symplecticNormalRepresentative hi x hn (e x)
