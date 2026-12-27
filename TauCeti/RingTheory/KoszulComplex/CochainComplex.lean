@@ -204,11 +204,9 @@ theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n
 instance isStrictlySupported_koszulCochainComplex :
     (koszulCochainComplex D hD).IsStrictlySupported ComplexShape.embeddingUpNat where
   isZero i hi := by
-    have hneg : i < 0 := by
-      by_contra h
-      exact hi i.toNat (by simpa using not_lt.mp h)
+    rw [← ComplexShape.embeddingUpIntGE_zero, ComplexShape.notMem_range_embeddingUpIntGE_iff] at hi
     have : Subsingleton (koszulCochainsInt R ι M i) := by
-      rw [koszulCochainsInt_eq_bot hneg]
+      rw [koszulCochainsInt_eq_bot hi]
       infer_instance
     rw [koszulCochainComplex_X]
     exact ModuleCat.isZero_of_subsingleton _

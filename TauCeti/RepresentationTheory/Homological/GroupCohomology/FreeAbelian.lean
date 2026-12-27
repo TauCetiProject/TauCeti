@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
+public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RingTheory.KoszulComplex.CochainComplex
-import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -34,18 +34,25 @@ cohomology of `G` with coefficients in `A` is the cohomology of their Koszul com
 
 The Koszul complex of the family `γ i - 1` in the group algebra `k[G]` is a projective resolution
 of the trivial module `k`. A `G`-equivariant map from `⋀ⁿ k[G]^d` to `A` is determined by its values
-on the exterior monomials `e_J` with `#J = n`, which are the coefficients of a Koszul cochain. In
-rank one this is the computation of
+on the exterior monomials `e_J` with `#J = n`, which are the coefficients of a Koszul cochain. The
+isomorphism is therefore induced by a quasi-isomorphism from the Koszul complex, in nonnegative
+degrees, to the inhomogeneous cochains. In rank one this is the computation of
 `TauCeti.RepresentationTheory.Homological.GroupCohomology.InfiniteCyclic`.
 
 ## Main definitions
 
+* `Rep.koszulToInhomogeneousCochains`: the cochain map from `K_A(γ₁ - 1, …, γ_d - 1)`, in
+  nonnegative degrees, to the inhomogeneous cochains of `G` with values in `A`.
 * `Rep.groupCohomologyIsoKoszul`: for a finite `ℤ`-basis `γ` of `G`, the isomorphism
   `Hⁿ(G, A) ≅ Hⁿ(K_A(γ₁ - 1, …, γ_d - 1))`.
 
 ## Main results
 
-* `Rep.groupCohomologyIsoKoszul_hom_naturality`: this isomorphism is natural in `A`.
+* `Rep.quasiIso_koszulToInhomogeneousCochains`: this cochain map is a quasi-isomorphism.
+* `Rep.koszulToInhomogeneousCochains_naturality`: it is natural in `A`.
+* `Rep.homologyMap_koszulToInhomogeneousCochains`: on cohomology it is the inverse of
+  `Rep.groupCohomologyIsoKoszul`, up to the reindexing from `ℕ` to `ℤ`.
+* `Rep.groupCohomologyIsoKoszul_hom_naturality`: the isomorphism on cohomology is natural in `A`.
 * `Rep.isZero_groupCohomology_of_card_lt`: if `G` has a `ℤ`-basis with `d` elements, then
   `Hⁿ(G, A) = 0` for `n > d`.
 
@@ -228,10 +235,45 @@ private theorem linearYonedaObjMap_comp_linearYonedaObjKoszulResolutionIso_hom {
   exact (congrFun (koszulCochainComplexMap_f_apply_val φ.hom.toLinearMap
     (fun _ ↦ φ.hom.toLinearMap_comp_sub_one _) n (koszulResolutionCochainEquiv b A n f)) J).symm
 
+/-- **The comparison of the Koszul complex with the inhomogeneous cochains.** Let `b` be a finite
+`ℤ`-basis of the commutative group `G` and let `A` be a representation of `G`. This is a cochain map
+from the Koszul complex of the commuting operators `ρ(b i) - 1` on `A`, in nonnegative degrees, to
+the inhomogeneous cochains of `G` with values in `A`. It is a quasi-isomorphism
+(`Rep.quasiIso_koszulToInhomogeneousCochains`), natural in `A`
+(`Rep.koszulToInhomogeneousCochains_naturality`). -/
+def koszulToInhomogeneousCochains :
+    (koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
+      fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _)).restriction embeddingUpNat ⟶
+      groupCohomology.inhomogeneousCochains A :=
+  (linearYonedaObjKoszulResolutionIso b A).inv ≫
+    linearYonedaObjToInhomogeneousCochains A (koszulResolution k b)
+
+/-- The comparison of the Koszul complex with the inhomogeneous cochains is a quasi-isomorphism. -/
+instance quasiIso_koszulToInhomogeneousCochains :
+    QuasiIso (koszulToInhomogeneousCochains b A) :=
+  quasiIso_comp (hφ := inferInstance)
+    (hφ' := quasiIso_linearYonedaObjToInhomogeneousCochains A (koszulResolution k b))
+
+/-- The comparison of the Koszul complex with the inhomogeneous cochains is natural in the
+coefficients: applying `φ : A ⟶ B` to the coefficients of a Koszul cochain corresponds to Mathlib's
+`groupCohomology.cochainsMap (MonoidHom.id G) φ`. -/
+@[reassoc]
+theorem koszulToInhomogeneousCochains_naturality {A B : Rep.{u} k G} (φ : A ⟶ B) :
+    HomologicalComplex.restrictionMap (koszulCochainComplexMap φ.hom.toLinearMap
+        fun _ ↦ φ.hom.toLinearMap_comp_sub_one _) embeddingUpNat ≫
+        koszulToInhomogeneousCochains b B =
+      koszulToInhomogeneousCochains b A ≫ groupCohomology.cochainsMap (MonoidHom.id G) φ := by
+  rw [koszulToInhomogeneousCochains, koszulToInhomogeneousCochains, Category.assoc,
+    ← linearYonedaObjToInhomogeneousCochains_naturality, Iso.eq_inv_comp,
+    ← reassoc_of% linearYonedaObjMap_comp_linearYonedaObjKoszulResolutionIso_hom b φ,
+    Iso.hom_inv_id_assoc]
+
 /-- **The Koszul complex computes the cohomology of a free abelian group.** Let `b` be a finite
 `ℤ`-basis of the commutative group `G` and let `A` be a representation of `G`. Then `Hⁿ(G, A)` is
 the cohomology in degree `n` of the Koszul complex of the commuting operators `ρ(b i) - 1` on
-`A`. The isomorphism is natural in `A` (`Rep.groupCohomologyIsoKoszul_hom_naturality`). -/
+`A`. The inverse is induced by `Rep.koszulToInhomogeneousCochains`
+(`Rep.homologyMap_koszulToInhomogeneousCochains`), and the isomorphism is natural in `A`
+(`Rep.groupCohomologyIsoKoszul_hom_naturality`). -/
 def groupCohomologyIsoKoszul (n : ℕ) :
     groupCohomology A n ≅
       (koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
@@ -239,10 +281,25 @@ def groupCohomologyIsoKoszul (n : ℕ) :
   letI K := koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
     fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _)
   haveI : K.IsStrictlySupported embeddingUpNat := isStrictlySupported_koszulCochainComplex _ _
-  groupCohomologyIso A n (koszulResolution k b) ≪≫
-    HomologicalComplex.homologyMapIso (linearYonedaObjKoszulResolutionIso b A) n ≪≫
+  (isoOfQuasiIsoAt (koszulToInhomogeneousCochains b A) n).symm ≪≫
     ((K.restriction embeddingUpNat).extendHomologyIso embeddingUpNat rfl).symm ≪≫
     HomologicalComplex.homologyMapIso (asIso (K.ιStupidTrunc embeddingUpNat)) (n : ℤ)
+
+/-- The map induced on cohomology by `Rep.koszulToInhomogeneousCochains` is the inverse of
+`Rep.groupCohomologyIsoKoszul`, after the identification of the cohomology of the Koszul complex
+in nonnegative degrees with the cohomology of the `ℤ`-indexed Koszul complex. -/
+@[reassoc]
+theorem homologyMap_koszulToInhomogeneousCochains (n : ℕ) :
+    HomologicalComplex.homologyMap (koszulToInhomogeneousCochains b A) n =
+      (((koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
+          fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _)).restriction embeddingUpNat).extendHomologyIso
+          embeddingUpNat (j' := (n : ℤ)) rfl).inv ≫
+        HomologicalComplex.homologyMap ((koszulCochainComplex (fun i ↦ A.ρ (b i).toMul - 1)
+          fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _)).ιStupidTrunc embeddingUpNat) (n : ℤ) ≫
+        (groupCohomologyIsoKoszul b A n).inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv, ← isoOfQuasiIsoAt_hom]
+  simp only [groupCohomologyIsoKoszul, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc,
+    HomologicalComplex.homologyMapIso_hom, asIso_hom]
 
 /-- **The Koszul description of the cohomology of a free abelian group is natural in the
 coefficients**: for a morphism `φ : A ⟶ B` of representations, `Rep.groupCohomologyIsoKoszul`
@@ -254,6 +311,15 @@ theorem groupCohomologyIsoKoszul_hom_naturality {A B : Rep.{u} k G} (φ : A ⟶ 
       (groupCohomologyIsoKoszul b A n).hom ≫
         HomologicalComplex.homologyMap (koszulCochainComplexMap φ.hom.toLinearMap
           fun _ ↦ φ.hom.toLinearMap_comp_sub_one _) (n : ℤ) := by
+  have hq : groupCohomology.map (MonoidHom.id G) φ n ≫
+        (isoOfQuasiIsoAt (koszulToInhomogeneousCochains b B) n).inv =
+      (isoOfQuasiIsoAt (koszulToInhomogeneousCochains b A) n).inv ≫
+        HomologicalComplex.homologyMap (HomologicalComplex.restrictionMap
+          (koszulCochainComplexMap φ.hom.toLinearMap
+            fun _ ↦ φ.hom.toLinearMap_comp_sub_one _) embeddingUpNat) n := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, isoOfQuasiIsoAt_hom,
+      isoOfQuasiIsoAt_hom, ← HomologicalComplex.homologyMap_comp,
+      ← HomologicalComplex.homologyMap_comp, koszulToInhomogeneousCochains_naturality]
   have h := HomologicalComplex.extendHomologyIso_hom_naturality
     (HomologicalComplex.restrictionMap (koszulCochainComplexMap
       (hD := fun _ _ _ ↦ A.ρ.commute_sub_one (.all _ _))
@@ -263,12 +329,9 @@ theorem groupCohomologyIsoKoszul_hom_naturality {A B : Rep.{u} k G} (φ : A ⟶ 
   rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at h
   simp only [groupCohomologyIsoKoszul, Iso.trans_hom, Iso.symm_hom,
     HomologicalComplex.homologyMapIso_hom, asIso_hom, Category.assoc]
-  rw [TauCeti.Rep.groupCohomologyIso_hom_naturality_assoc,
-    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.ιStupidTrunc_naturality,
-    HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp_assoc,
-    linearYonedaObjMap_comp_linearYonedaObjKoszulResolutionIso_hom,
-    HomologicalComplex.homologyMap_comp_assoc, HomologicalComplex.stupidTruncMap,
-    ← reassoc_of% h]
+  rw [reassoc_of% hq, ← HomologicalComplex.homologyMap_comp,
+    ← HomologicalComplex.ιStupidTrunc_naturality, HomologicalComplex.homologyMap_comp,
+    HomologicalComplex.stupidTruncMap, ← reassoc_of% h]
 
 /-- **The cohomology of a free abelian group vanishes above its rank**: if `G` has a finite
 `ℤ`-basis indexed by `σ`, then `Hⁿ(G, A) = 0` for `n > #σ`. -/

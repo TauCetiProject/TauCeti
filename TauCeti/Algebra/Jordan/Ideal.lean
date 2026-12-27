@@ -26,6 +26,10 @@ In a nonunital nonassociative commutative semiring where only zero has square ze
 these ideals are independent and there are finitely many of them whenever their
 sum is finitely generated.
 
+A Jordan ideal with a complementary Jordan ideal annihilates that complement, so a
+submodule of it stable under multiplication by its own elements is a Jordan ideal of
+the whole algebra (`Submodule.IsJordanIdeal.isJordanIdeal_of_isCompl`).
+
 If left multiplications are self-adjoint for a sesquilinear pairing, the right
 orthogonal complement of an ideal or a sum of ideals is an ideal
 (`Submodule.IsJordanIdeal.orthogonalBilin` and `Submodule.IsJordanIdeal.orthogonalBilin_sSup`).
@@ -183,6 +187,16 @@ protected theorem IsJordanIdeal.sSup {S : Set (Submodule R J)} (hS : ∀ I ∈ S
     (sSup S).IsJordanIdeal := by
   rw [sSup_eq_iSup']
   exact .iSup fun I ↦ hS I I.property
+
+/-- If a Jordan ideal `I` has a complementary Jordan ideal, then a submodule of `I` that is
+stable under multiplication by the elements of `I` is a Jordan ideal of the whole algebra. -/
+theorem IsJordanIdeal.isJordanIdeal_of_isCompl {I T L : Submodule R J}
+    (hI : I.IsJordanIdeal) (hT : T.IsJordanIdeal) (hIT : IsCompl I T) (hLI : L ≤ I)
+    (hL : ∀ x ∈ I, ∀ y ∈ L, x * y ∈ L) : L.IsJordanIdeal where
+  mul_mem_left x y hy := by
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.mp (hIT.sup_eq_top ▸ mem_top : x ∈ I ⊔ T)
+    rw [right_distrib, hT.mul_eq_zero_of_disjoint hI hIT.disjoint.symm hb (hLI hy), add_zero]
+    exact hL a ha y hy
 
 end Sums
 
