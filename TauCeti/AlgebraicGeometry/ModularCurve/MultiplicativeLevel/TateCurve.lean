@@ -36,11 +36,14 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
 * `TauCeti.specialize_tateMarkedCurve_curve`: the values of integral polynomials in the coefficients
   of the curve.
 * `TauCeti.exists_tateMarkedCurve_eq_ofPoint`: the coordinates of the marked point.
-* `TauCeti.map_tateMarkedCurve`: compatibility with extensions of the coefficient field.
-* `TauCeti.tateMarkedCurve_pow`: the effect of changing the primitive section.
+* `TauCeti.map_tateMarkedCurve`, `TauCeti.map_expand_tateMarkedCurve`: compatibility with
+  extensions of the coefficient field and with the substitutions `X ↦ X ^ n`.
+* `TauCeti.tateMarkedCurve_eq_of_eq_pow`: the effect of changing the primitive section.
 * `TauCeti.cuspTateMarkedCurve`: the marked Tate curve at the cusp of a matrix in `SL₂(ℤ)`.
 * `TauCeti.canonicalTateMarkedCurveOfRoot`: the Tate curve with the canonical marking `μ_N ⊆ 𝔾_m`,
   over a field which contains a primitive `N`-th root of unity.
+* `TauCeti.map_expand_canonicalTateMarkedCurveOfRoot`: the substitution `X ↦ X ^ N` carries it to
+  the marked Tate curve at the cusp of the identity matrix.
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of the one at a cusp.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
@@ -112,6 +115,18 @@ theorem map_tateCuspParameter {L' : Type*} [CommRing L'] (σ : L →+* L') (ζ :
         Units.map (algebraMap L' L'⸨X⸩ : L' →* L'⸨X⸩) (Units.map (σ : L →* L') ζ) :=
     Units.ext (by simp [algebraMap_eq_C])
   simp only [tateCuspParameter_def, map_mul, map_zpow, hζ, map_mapRingHom_unitX]
+
+/-- The substitution `X ↦ X ^ n` on the parameters. -/
+@[simp]
+theorem map_expand_tateCuspParameter (n : ℕ+) (ζ : Lˣ) (d b : ℤ) :
+    Units.map (_root_.LaurentSeries.expand L n : L⸨X⸩ →* L⸨X⸩) (tateCuspParameter ζ d b) =
+      tateCuspParameter ζ d (n * b) := by
+  have hζ : Units.map (_root_.LaurentSeries.expand L n : L⸨X⸩ →* L⸨X⸩)
+      (Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) ζ) =
+        Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) ζ :=
+    Units.ext ((_root_.LaurentSeries.expand L n).commutes ζ)
+  simp only [tateCuspParameter_def, map_mul, map_zpow, hζ,
+    _root_.LaurentSeries.map_expand_unitX, zpow_mul, zpow_natCast]
 
 /-- The order of `ζ ^ d X ^ b` modulo the powers of `X ^ M`, through its multiples. -/
 private theorem orderOf_mk_tateCuspParameter_dvd_iff {N M : ℕ} [NeZero N]
@@ -206,25 +221,18 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
 
 end Order
 
+/-- On the Tate curve of a complete ultrametric normed field, the point of a class of order `N`
+modulo `q^ℤ` has exact order `N`. -/
+theorem mk_tateUniformization_mem_exactOrder {K : Type*} [NormedField K] [CompleteSpace K]
+    [IsUltrametricDist K] [DecidableEq K] (q : Kˣ) (hq : ‖(q : K)‖ < 1) {N : ℕ}
+    {x : Kˣ ⧸ Subgroup.zpowers q} (hx : orderOf x = N) :
+    (⟨tateCurveAt q hq, tateUniformization q hq x⟩ : PointedWeierstrassCurve K) ∈
+      PointedWeierstrassCurve.exactOrder K N :=
+  (PointedWeierstrassCurve.mem_exactOrder_iff _).mpr
+    ⟨isElliptic_tateCurveAt q hq, (addOrderOf_tateUniformization q hq x).trans hx⟩
+
 variable {L : Type u} [Field L] {N : ℕ} [NeZero N]
   {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
-
-omit [NeZero N] in
-open scoped Classical in
-/-- The point of a parameter of order `N` has exact order `N` on the Tate curve. -/
-theorem mk_tateUniformization_mem_exactOrder (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
-    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N) :
-    letI := xAdicNormedField L
-    letI := xAdicNormedField_completeSpace (K := L)
-    letI := xAdicNormedField_isUltrametricDist (K := L)
-    (⟨tateCurveAt (unitX ^ M) (xAdicNormedField_norm_unitX_pow_lt_one M),
-      tateUniformization _ _ u⟩ : PointedWeierstrassCurve L⸨X⸩) ∈
-        PointedWeierstrassCurve.exactOrder L⸨X⸩ N := by
-  let _ := xAdicNormedField L
-  let _ := xAdicNormedField_completeSpace (K := L)
-  let _ := xAdicNormedField_isUltrametricDist (K := L)
-  exact (PointedWeierstrassCurve.mem_exactOrder_iff _).mpr
-    ⟨isElliptic_tateCurveAt _ _, (addOrderOf_tateUniformization _ _ _).trans hu⟩
 
 open scoped Classical in
 /-- **The marked Tate curve** over `L⸨X⸩` with parameter `q = X ^ M`: its marking carries the
@@ -232,15 +240,25 @@ primitive section `ξ` of `μ_N` to the point of `u ∈ 𝔾_m / q^ℤ`, a class
 noncomputable def tateMarkedCurve (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] (u : L⸨X⸩ˣ)
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N) :
     MuMarkedWeierstrassCurve L⸨X⸩ N :=
-  MuMarkedWeierstrassCurve.ofPoint hξ ⟨_, mk_tateUniformization_mem_exactOrder M hu⟩
+  letI := xAdicNormedField L
+  letI := xAdicNormedField_completeSpace (K := L)
+  letI := xAdicNormedField_isUltrametricDist (K := L)
+  MuMarkedWeierstrassCurve.ofPoint hξ
+    ⟨⟨tateCurveAt (unitX ^ M) (xAdicNormedField_norm_unitX_pow_lt_one M),
+      tateUniformization _ _ u⟩, mk_tateUniformization_mem_exactOrder _ _ hu⟩
 
 open scoped Classical in
 /-- The defining formula of the marked Tate curve: it is the marked curve given by the primitive
 section `ξ` and the point of `u` on the Tate curve with parameter `X ^ M`. -/
 theorem tateMarkedCurve_def (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N) :
+    letI := xAdicNormedField L
+    letI := xAdicNormedField_completeSpace (K := L)
+    letI := xAdicNormedField_isUltrametricDist (K := L)
     tateMarkedCurve hξ M u hu =
-      MuMarkedWeierstrassCurve.ofPoint hξ ⟨_, mk_tateUniformization_mem_exactOrder M hu⟩ := (rfl)
+      MuMarkedWeierstrassCurve.ofPoint hξ
+        ⟨⟨tateCurveAt (unitX ^ M) (xAdicNormedField_norm_unitX_pow_lt_one M),
+          tateUniformization _ _ u⟩, mk_tateUniformization_mem_exactOrder _ _ hu⟩ := (rfl)
 
 variable (hξ : IsPrimitiveSection ξ) (M : ℕ) [NeZero M] {u : L⸨X⸩ˣ}
   (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N)
@@ -254,7 +272,7 @@ theorem tateMarkedCurve_congr {u' : L⸨X⸩ˣ}
 open scoped MonObj in
 /-- **Change of the primitive section.** The marking which carries `ξ'` to the point of `u'` carries
 `ξ' ^ j` to the point of `u' ^ j`. -/
-theorem tateMarkedCurve_pow {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
+theorem tateMarkedCurve_eq_of_eq_pow {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X}
     (hξ' : IsPrimitiveSection ξ') {j : ℕ} (hj : ξ = ξ' ^ j) {u' : L⸨X⸩ˣ}
     (hu' : orderOf (u' : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N)
     (h : (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = (u' ^ j : L⸨X⸩ˣ)) :
@@ -263,7 +281,7 @@ theorem tateMarkedCurve_pow {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (S
   let _ := xAdicNormedField L
   let _ := xAdicNormedField_completeSpace (K := L)
   let _ := xAdicNormedField_isUltrametricDist (K := L)
-  refine MuMarkedWeierstrassCurve.ofPoint_pow hξ' hξ hj _ _ ?_
+  refine MuMarkedWeierstrassCurve.ofPoint_eq_of_eq_pow hξ' hξ hj _ _ ?_
   rw [h, QuotientGroup.mk_pow]
   exact tateUniformization_pow _ _ _ _
 
@@ -286,8 +304,8 @@ theorem tateMarkedCurve_curve : (tateMarkedCurve hξ M u hu).curve =
       (_root_.LaurentSeries.expand L M.toPNat' : L⸨X⸩ →+* L⸨X⸩) := by
   classical
   have h : Units.map ((_root_.LaurentSeries.expand L M.toPNat' : L⸨X⸩ →+* L⸨X⸩) :
-      L⸨X⸩ →* L⸨X⸩) unitX = unitX ^ M :=
-    Units.ext (by simp [PNat.toPNat'_coe (NeZero.pos M)])
+      L⸨X⸩ →* L⸨X⸩) unitX = unitX ^ M := by
+    simp [PNat.toPNat'_coe (NeZero.pos M)]
   let _ := xAdicNormedField L
   let _ := xAdicNormedField_completeSpace (K := L)
   let _ := xAdicNormedField_isUltrametricDist (K := L)
@@ -322,7 +340,8 @@ theorem exists_tateMarkedCurve_eq_ofPoint (hN : N ≠ 1) :
   let _ := xAdicNormedField_isUltrametricDist (K := L)
   have hu' : u ∉ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ) := fun h ↦ hN <| by
     rw [← hu, (QuotientGroup.eq_one_iff u).mpr h, orderOf_one]
-  have hP := mk_tateUniformization_mem_exactOrder M hu
+  have hP := mk_tateUniformization_mem_exactOrder (unitX ^ M : L⸨X⸩ˣ)
+    (xAdicNormedField_norm_unitX_pow_lt_one M) hu
   have hpt := tateUniformization_mk_of_notMem_zpowers (unitX ^ M : L⸨X⸩ˣ) u
     (xAdicNormedField_norm_unitX_pow_lt_one M) hu'
   have h := Affine.equation_iff_nonsingular.mp
@@ -334,18 +353,25 @@ theorem exists_tateMarkedCurve_eq_ofPoint (hN : N ≠ 1) :
 
 section Map
 
-variable {L' : Type u} [Field L'] (σ : L →+* L')
+variable {L' : Type u} [Field L']
 
-/-- **Extension of the coefficient field.** An embedding `σ : L → L'` carries the marked Tate curve
-with parameter `u` to the one with parameter `σ u`. -/
-theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (Spec (.of L'⸨X⸩)) N).X}
-    (hξ' : IsPrimitiveSection ξ')
-    (hσ : muSectionPullback N (Spec.map (CommRingCat.ofHom
-      (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩))) ξ = ξ') :
-    (tateMarkedCurve hξ M u hu).map (HahnSeries.mapRingHom σ) =
-      tateMarkedCurve hξ' M
-        (Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩) u)
-        ((orderOf_mk_map_mapRingHom σ.injective M _).trans hu) := by
+/-- The marked Tate curve under an extension `σ` of the coefficient field, followed by the
+substitution `X ↦ X ^ n`. -/
+private theorem map_tateMarkedCurve_of_eq_comp (σ : L →+* L') (n : ℕ+) {φ : L⸨X⸩ →+* L'⸨X⸩}
+    (hφ : φ = (_root_.LaurentSeries.expand L' n : L'⸨X⸩ →+* L'⸨X⸩).comp (HahnSeries.mapRingHom σ))
+    {M' : ℕ} [NeZero M'] (hM : n * M = M')
+    {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (Spec (.of L'⸨X⸩)) N).X} (hξ' : IsPrimitiveSection ξ')
+    (hσ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ξ')
+    (hu' : orderOf (Units.map (φ : L⸨X⸩ →* L'⸨X⸩) u :
+      L'⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M' : L'⸨X⸩ˣ)) = N) :
+    (tateMarkedCurve hξ M u hu).map φ =
+      tateMarkedCurve hξ' M' (Units.map (φ : L⸨X⸩ →* L'⸨X⸩) u) hu' := by
+  have hX : Units.map (φ : L⸨X⸩ →* L'⸨X⸩) (unitX ^ M) = unitX ^ M' :=
+    Units.ext (by simp [hφ, ← hM, pow_mul])
+  have hcont : Continuous φ := by
+    rw [hφ]
+    exact (_root_.LaurentSeries.continuous_expand n).comp
+      (_root_.TauCeti.LaurentSeries.continuous_mapRingHom σ)
   classical
   let _ := xAdicNormedField L
   let _ := xAdicNormedField_completeSpace (K := L)
@@ -353,13 +379,9 @@ theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (
   let _ := xAdicNormedField L'
   let _ := xAdicNormedField_completeSpace (K := L')
   let _ := xAdicNormedField_isUltrametricDist (K := L')
-  have hX : Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩)
-      (unitX ^ M) = unitX ^ M := by rw [map_pow, map_mapRingHom_unitX]
-  have hcont := _root_.TauCeti.LaurentSeries.continuous_mapRingHom σ
   have hq := xAdicNormedField_norm_unitX_pow_lt_one (K := L) M
-  have hq' := xAdicNormedField_norm_unitX_pow_lt_one (K := L') M
-  have hW : (tateCurveAt (unitX ^ M) hq).map (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) =
-      tateCurveAt (unitX ^ M) hq' := by
+  have hq' := xAdicNormedField_norm_unitX_pow_lt_one (K := L') M'
+  have hW : (tateCurveAt (unitX ^ M) hq).map φ = tateCurveAt (unitX ^ M') hq' := by
     rw [map_tateCurveAt_of_continuous _ hcont _ hq (by exact hX ▸ hq')]
     simp only [hX]
   obtain rfl | hN := eq_or_ne N 1
@@ -367,14 +389,40 @@ theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (
       simpa only [MuMarkedWeierstrassCurve.map_curve, tateMarkedCurve_curve_eq_tateCurveAt]
         using hW)
   obtain ⟨h, hP, he⟩ := exists_tateMarkedCurve_eq_ofPoint hξ M hu hN
-  obtain ⟨h', hP', he'⟩ := exists_tateMarkedCurve_eq_ofPoint hξ' M
-    ((orderOf_mk_map_mapRingHom σ.injective M _).trans hu) hN
+  obtain ⟨h', hP', he'⟩ := exists_tateMarkedCurve_eq_ofPoint hξ' M' hu' hN
   rw [he, he']
   refine MuMarkedWeierstrassCurve.map_ofPoint_some hξ' hξ h hP _ hσ hW ?_ ?_ h' hP'
   · rw [map_tateUniformizationX _ hcont _ _ hq]
     exact congrArg (tateUniformizationX · _) hX
   · rw [map_tateUniformizationY _ hcont _ _ hq]
     exact congrArg (tateUniformizationY · _) hX
+
+/-- **Extension of the coefficient field.** An embedding `σ : L → L'` carries the marked Tate curve
+with parameter `u` to the one with parameter `σ u`. -/
+theorem map_tateMarkedCurve (σ : L →+* L')
+    {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (Spec (.of L'⸨X⸩)) N).X}
+    (hξ' : IsPrimitiveSection ξ')
+    (hσ : muSectionPullback N (Spec.map (CommRingCat.ofHom
+      (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩))) ξ = ξ') :
+    (tateMarkedCurve hξ M u hu).map (HahnSeries.mapRingHom σ) =
+      tateMarkedCurve hξ' M
+        (Units.map ((HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) : L⸨X⸩ →* L'⸨X⸩) u)
+        ((orderOf_mk_unitsMap _ (RingHom.injective _)
+          (by rw [map_pow, map_mapRingHom_unitX]) u).trans hu) :=
+  map_tateMarkedCurve_of_eq_comp hξ M hu σ 1 (by ext; simp) (by simp) hξ' hσ _
+
+/-- **The substitution `X ↦ X ^ n`** carries the marked Tate curve with `q = X ^ M` and parameter
+`u` to the one with `q = X ^ (n * M)` and the image of `u` as its parameter. -/
+theorem map_expand_tateMarkedCurve (n : ℕ+) {M' : ℕ} [NeZero M'] (hM : n * M = M')
+    {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ' : IsPrimitiveSection ξ')
+    (hn : muSectionPullback N (Spec.map (CommRingCat.ofHom
+      (_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩))) ξ = ξ') :
+    (tateMarkedCurve hξ M u hu).map (_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) =
+      tateMarkedCurve hξ' M'
+        (Units.map ((_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) : L⸨X⸩ →* L⸨X⸩) u)
+        ((orderOf_mk_unitsMap _ (RingHom.injective _)
+          (by simp [← hM, pow_mul]) u).trans hu) :=
+  map_tateMarkedCurve_of_eq_comp hξ M hu (RingHom.id L) n (by ext; simp) hM hξ' hn _
 
 end Map
 
@@ -438,9 +486,21 @@ theorem canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot :
   obtain ⟨j, -, -, hj⟩ := hζ.isPrimitiveRoot_iff.mp hζ'
   have hroot : hζ'.toRootsOfUnity = hζ.toRootsOfUnity ^ j :=
     Subtype.ext (Units.ext (by simp [hj]))
-  refine tateMarkedCurve_pow _ _ _ _ (j := j) (by rw [hroot, map_pow, map_pow]) _ ?_
+  refine tateMarkedCurve_eq_of_eq_pow _ _ _ _ (j := j) (by rw [hroot, map_pow, map_pow]) _ ?_
   rw [tateCuspParameter_pow, hroot]
   simp only [tateCuspParameter_def, Subgroup.coe_pow, zpow_one, one_mul, zero_mul, zpow_natCast]
+
+/-- **The canonical marking and the cusp `i∞`.** The substitution `X ↦ X ^ N` carries the Tate curve
+with the canonical marking to the marked Tate curve at the cusp of the identity matrix. -/
+theorem map_expand_canonicalTateMarkedCurveOfRoot :
+    (canonicalTateMarkedCurveOfRoot hζ).map
+      (_root_.LaurentSeries.expand L N.toPNat' : L⸨X⸩ →+* L⸨X⸩) = cuspTateMarkedCurve hζ 1 := by
+  rw [canonicalTateMarkedCurveOfRoot_def, cuspTateMarkedCurve_def]
+  refine (map_expand_tateMarkedCurve _ 1 _ N.toPNat' (M' := N)
+    (by simp [PNat.toPNat'_coe (NeZero.pos N)]) (hζ.isPrimitiveSection.pullback _)
+    (muSectionPullback_algebraMap _ (_root_.LaurentSeries.expand L N.toPNat'))).trans
+      (tateMarkedCurve_congr _ N _ ?_)
+  simp
 
 end Cusp
 
@@ -475,7 +535,7 @@ theorem exists_tateMarkedCurve_eq_map {K L : Type u} [Field K] [Field L] (σ : K
     (hζ'.map_of_injective (Units.map_injective (f := (σ : K →* L)) σ.injective)) hu'
   refine ⟨γ, ?_⟩
   rw [cuspTateMarkedCurve_def, map_tateMarkedCurve _ N _ σ hξ' rfl,
-    tateMarkedCurve_pow hξ N hu hξ' hpow hu' (by simp only [QuotientGroup.mk_pow, hm])]
+    tateMarkedCurve_eq_of_eq_pow hξ N hu hξ' hpow hu' (by simp only [QuotientGroup.mk_pow, hm])]
   exact tateMarkedCurve_congr hξ' N hu' (by rw [hγ, map_tateCuspParameter])
 
 end TauCeti

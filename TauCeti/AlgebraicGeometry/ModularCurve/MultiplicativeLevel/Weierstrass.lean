@@ -31,8 +31,8 @@ Over a base with a primitive section `ζ` of `μ_N`, a marking is the same as a 
 the pointed curves of exact order `N`, compatibly with changes of variables
 (`MuMarkedWeierstrassCurve.ofPoint`, `MuMarkedWeierstrassCurve.ofPoint_bijective`), with base change
 (`MuMarkedWeierstrassCurve.map_ofPoint_some`) and with powers of `ζ`
-(`MuMarkedWeierstrassCurve.ofPoint_pow`). At level one the marking is no datum: every elliptic
-Weierstrass curve has exactly one (`MuMarkedWeierstrassCurve.ofCurve`,
+(`MuMarkedWeierstrassCurve.ofPoint_eq_of_eq_pow`). At level one the marking is no datum: every
+elliptic Weierstrass curve has exactly one (`MuMarkedWeierstrassCurve.ofCurve`,
 `MuMarkedWeierstrassCurve.eq_of_curve_eq`).
 
 ## References
@@ -483,7 +483,7 @@ theorem map_ofPoint_some {F' : Type u} [Field F'] [DecidableEq F']
 
 /-- **Change of the primitive section**: the marking which carries `ζ` to `P` carries `ζ ^ d` to
 `d • P`. -/
-theorem ofPoint_pow {d : ℕ} {ξ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X}
+theorem ofPoint_eq_of_eq_pow {d : ℕ} {ξ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X}
     (hξ : IsPrimitiveSection ξ) (hd : ξ = ζ ^ d) {W : WeierstrassCurve F} {P Q : W.toAffine.Point}
     (hP : (⟨W, P⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N)
     (hQ : (⟨W, Q⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N)

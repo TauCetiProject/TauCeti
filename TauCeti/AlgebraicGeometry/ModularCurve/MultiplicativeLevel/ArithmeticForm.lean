@@ -34,6 +34,12 @@ If `K` contains a primitive `N`-th root of unity `ζ`, it is enough to test the 
 (`TauCeti.IsWeakArithmeticForm.isArithmeticForm_iff`,
 `TauCeti.IsWeakArithmeticForm.isArithmeticCuspForm_iff`).
 
+The condition also bounds the expansion at the Tate curve with parameter `q` itself and the
+canonical marking `μ_N ⊆ 𝔾_m`, over fields which contain a primitive `N`-th root of unity
+(`TauCeti.IsArithmeticForm.zero_le_orderTop_canonicalTateMarkedCurveOfRoot`,
+`TauCeti.IsArithmeticCuspForm.zero_lt_orderTop_canonicalTateMarkedCurveOfRoot`): under `q = X ^ N`
+it becomes the one at the cusp of the identity matrix.
+
 The definitions assume that `N` is not zero in `K`. Otherwise no field over `K` contains a primitive
 `N`-th root of unity, there are no Tate expansions of the above form, and the conditions at the
 cusps would hold for every weak form.
@@ -92,6 +98,57 @@ theorem IsArithmeticCuspForm.isArithmeticForm (hf : IsArithmeticCuspForm k f) :
   toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm
   zero_le_orderTop L _ _ _ hξ u hu := (hf.zero_lt_orderTop L hξ u hu).le
 
+omit [NeZero (N : K)] in
+/-- Scalars do not lower the order of a Laurent series. -/
+private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Algebra K L] (a : K)
+    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
+    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
+    HahnSeries.orderTop (f (.of K L⸨X⸩) X) ≤ HahnSeries.orderTop ((a • f) (.of K L⸨X⸩) X) := by
+  have h (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A N) :
+      (a • f) A Y = algebraMap K A a * f A Y := by
+    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
+  rw [h, laurentSeries_algebraMap_mul_eq_smul]
+  exact HahnSeries.orderTop_le_orderTop_smul a _
+
+/-- The zero rule is an arithmetic modular form of every weight. -/
+theorem IsArithmeticForm.zero : IsArithmeticForm (K := K) (N := N) k 0 where
+  toIsWeakArithmeticForm := .zero
+  zero_le_orderTop _ _ _ _ _ _ _ := by simp
+
+/-- The sum of arithmetic modular forms of the same weight. -/
+theorem IsArithmeticForm.add (hf : IsArithmeticForm k f) (hg : IsArithmeticForm k g) :
+    IsArithmeticForm k (f + g) where
+  toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.add hg.toIsWeakArithmeticForm
+  zero_le_orderTop L _ _ _ hξ u hu :=
+    (le_min (hf.zero_le_orderTop L hξ u hu) (hg.zero_le_orderTop L hξ u hu)).trans
+      HahnSeries.min_orderTop_le_orderTop_add
+
+/-- A scalar multiple of an arithmetic modular form. -/
+theorem IsArithmeticForm.smul (hf : IsArithmeticForm k f) (a : K) : IsArithmeticForm k (a • f) where
+  toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
+  zero_le_orderTop L _ _ _ hξ u hu :=
+    (hf.zero_le_orderTop L hξ u hu).trans (orderTop_apply_le_orderTop_smul_apply a f _)
+
+/-- The zero rule is an arithmetic cusp form of every weight. -/
+theorem IsArithmeticCuspForm.zero : IsArithmeticCuspForm (K := K) (N := N) k 0 where
+  toIsWeakArithmeticForm := .zero
+  zero_lt_orderTop _ _ _ _ _ _ _ := by simp
+
+/-- The sum of arithmetic cusp forms of the same weight. -/
+theorem IsArithmeticCuspForm.add (hf : IsArithmeticCuspForm k f) (hg : IsArithmeticCuspForm k g) :
+    IsArithmeticCuspForm k (f + g) where
+  toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.add hg.toIsWeakArithmeticForm
+  zero_lt_orderTop L _ _ _ hξ u hu :=
+    (lt_min (hf.zero_lt_orderTop L hξ u hu) (hg.zero_lt_orderTop L hξ u hu)).trans_le
+      HahnSeries.min_orderTop_le_orderTop_add
+
+/-- A scalar multiple of an arithmetic cusp form. -/
+theorem IsArithmeticCuspForm.smul (hf : IsArithmeticCuspForm k f) (a : K) :
+    IsArithmeticCuspForm k (a • f) where
+  toIsWeakArithmeticForm := hf.toIsWeakArithmeticForm.smul a
+  zero_lt_orderTop L _ _ _ hξ u hu :=
+    (hf.zero_lt_orderTop L hξ u hu).trans_le (orderTop_apply_le_orderTop_smul_apply a f _)
+
 /-- The constant rule `1` is an arithmetic modular form of weight `0`. -/
 theorem IsArithmeticForm.one : IsArithmeticForm (K := K) (N := N) 0 1 where
   toIsWeakArithmeticForm := .one
@@ -113,29 +170,14 @@ theorem IsArithmeticCuspForm.mul (hf : IsArithmeticCuspForm k f) (hg : IsArithme
     (add_pos_of_pos_of_nonneg (hf.zero_lt_orderTop L hξ u hu)
       (hg.zero_le_orderTop L hξ u hu)).trans_le HahnSeries.orderTop_add_le_mul
 
-omit [NeZero (N : K)] in
-/-- Scalars do not lower the order of a Laurent series. -/
-private theorem orderTop_apply_le_orderTop_smul_apply {L : Type u} [Field L] [Algebra K L] (a : K)
-    (f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)
-    (X : MuMarkedWeierstrassCurve L⸨X⸩ N) :
-    HahnSeries.orderTop (f (.of K L⸨X⸩) X) ≤ HahnSeries.orderTop ((a • f) (.of K L⸨X⸩) X) := by
-  have h (A : CommAlgCat.{u} K) (Y : MuMarkedWeierstrassCurve A N) :
-      (a • f) A Y = algebraMap K A a * f A Y := by
-    rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def]
-  rw [h, laurentSeries_algebraMap_mul_eq_smul]
-  exact HahnSeries.orderTop_le_orderTop_smul a _
-
 variable (K N) in
 /-- The `K`-module of arithmetic modular forms of weight `k`. -/
 def arithmeticForms (k : ℤ) :
     Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) where
   carrier := {f | IsArithmeticForm k f}
-  add_mem' hf hg := ⟨hf.toIsWeakArithmeticForm.add hg.toIsWeakArithmeticForm,
-    fun L _ _ _ hξ u hu ↦ (le_min (hf.zero_le_orderTop L hξ u hu)
-      (hg.zero_le_orderTop L hξ u hu)).trans HahnSeries.min_orderTop_le_orderTop_add⟩
-  zero_mem' := ⟨.zero, fun _ _ _ _ _ _ _ ↦ by simp⟩
-  smul_mem' a f hf := ⟨hf.toIsWeakArithmeticForm.smul a, fun L _ _ _ hξ u hu ↦
-    (hf.zero_le_orderTop L hξ u hu).trans (orderTop_apply_le_orderTop_smul_apply a f _)⟩
+  add_mem' hf hg := hf.add hg
+  zero_mem' := .zero
+  smul_mem' a _ hf := hf.smul a
 
 @[simp]
 theorem mem_arithmeticForms : f ∈ arithmeticForms K N k ↔ IsArithmeticForm k f := Iff.rfl
@@ -154,12 +196,9 @@ variable (K N) in
 def arithmeticCuspForms (k : ℤ) :
     Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) where
   carrier := {f | IsArithmeticCuspForm k f}
-  add_mem' hf hg := ⟨hf.toIsWeakArithmeticForm.add hg.toIsWeakArithmeticForm,
-    fun L _ _ _ hξ u hu ↦ (lt_min (hf.zero_lt_orderTop L hξ u hu)
-      (hg.zero_lt_orderTop L hξ u hu)).trans_le HahnSeries.min_orderTop_le_orderTop_add⟩
-  zero_mem' := ⟨.zero, fun _ _ _ _ _ _ _ ↦ by simp⟩
-  smul_mem' a f hf := ⟨hf.toIsWeakArithmeticForm.smul a, fun L _ _ _ hξ u hu ↦
-    (hf.zero_lt_orderTop L hξ u hu).trans_le (orderTop_apply_le_orderTop_smul_apply a f _)⟩
+  add_mem' hf hg := hf.add hg
+  zero_mem' := .zero
+  smul_mem' a _ hf := hf.smul a
 
 @[simp]
 theorem mem_arithmeticCuspForms : f ∈ arithmeticCuspForms K N k ↔ IsArithmeticCuspForm k f :=
@@ -213,6 +252,40 @@ theorem IsWeakArithmeticForm.isArithmeticCuspForm_iff (hf : IsWeakArithmeticForm
   obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom hζ L hξ hu
   rw [he, HahnSeries.orderTop_mapRingHom_of_injective _ (algebraMap K L).injective]
   exact h γ
+
+/-! ### The canonical Tate expansion -/
+
+omit [NeZero (N : K)] in
+/-- The value of a weak form at the Tate curve with the canonical marking becomes, under
+`X ↦ X ^ N`, its value at the cusp of the identity matrix. -/
+theorem IsWeakArithmeticForm.expand_apply_canonicalTateMarkedCurveOfRoot
+    (hf : IsWeakArithmeticForm k f) (L : Type u) [Field L] [Algebra K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ N) :
+    _root_.LaurentSeries.expand L N.toPNat' (f (.of K L⸨X⸩) (canonicalTateMarkedCurveOfRoot hζ)) =
+      f (.of K L⸨X⸩) (cuspTateMarkedCurve hζ 1) := by
+  rw [← map_expand_canonicalTateMarkedCurveOfRoot]
+  exact (hf.apply_map (A := .of K L⸨X⸩) (B := .of K L⸨X⸩)
+    ((_root_.LaurentSeries.expand L N.toPNat').restrictScalars K) _).symm
+
+/-- The canonical Tate expansion of an arithmetic modular form, its value at the Tate curve with
+parameter `q` and the marking `μ_N ⊆ 𝔾_m`, has no negative powers of `q`. -/
+theorem IsArithmeticForm.zero_le_orderTop_canonicalTateMarkedCurveOfRoot
+    (hf : IsArithmeticForm k f) (L : Type u) [Field L] [Algebra K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ N) :
+    0 ≤ HahnSeries.orderTop (f (.of K L⸨X⸩) (canonicalTateMarkedCurveOfRoot hζ)) := by
+  have h := cuspTateMarkedCurve_def hζ 1 ▸ hf.zero_le_orderTop L _ _ _
+  rwa [← hf.expand_apply_canonicalTateMarkedCurveOfRoot, _root_.LaurentSeries.orderTop_expand,
+    nsmul_nonneg_iff (PNat.ne_zero _)] at h
+
+/-- The canonical Tate expansion of an arithmetic cusp form, its value at the Tate curve with
+parameter `q` and the marking `μ_N ⊆ 𝔾_m`, has only positive powers of `q`. -/
+theorem IsArithmeticCuspForm.zero_lt_orderTop_canonicalTateMarkedCurveOfRoot
+    (hf : IsArithmeticCuspForm k f) (L : Type u) [Field L] [Algebra K L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ N) :
+    0 < HahnSeries.orderTop (f (.of K L⸨X⸩) (canonicalTateMarkedCurveOfRoot hζ)) := by
+  have h := cuspTateMarkedCurve_def hζ 1 ▸ hf.zero_lt_orderTop L _ _ _
+  rwa [← hf.expand_apply_canonicalTateMarkedCurveOfRoot, _root_.LaurentSeries.orderTop_expand,
+    nsmul_pos_iff (PNat.ne_zero _)] at h
 
 /-! ### Forms of level one -/
 

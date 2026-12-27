@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.IntegralClosure.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
-import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
@@ -19,7 +18,7 @@ to every positive index for a uniformizer. Constant units inject whenever the pe
 order, and more generally whenever the period is trivial or nonconstant.
 
 For the period `X ^ M`, a monomial `a X ^ n` is trivial in the quotient exactly when `a = 1` and
-`M ∣ n`, and injective maps of coefficients preserve the orders of classes.
+`M ∣ n`.
 -/
 
 public section
@@ -114,7 +113,7 @@ end Units
 
 namespace TauCeti.LaurentSeries
 
-variable {R S : Type*} [CommSemiring R] [CommSemiring S]
+variable {R : Type*} [CommSemiring R]
 
 /-- A monomial `a X ^ n` is a power of `X ^ M` exactly when `a = 1` and `M ∣ n`. -/
 theorem map_algebraMap_mul_unitX_zpow_mem_zpowers_iff [Nontrivial R] {M : ℕ} {a : Rˣ} {n : ℤ} :
@@ -134,18 +133,5 @@ theorem map_algebraMap_mul_unitX_zpow_mem_zpowers_iff [Nontrivial R] {M : ℕ} {
     exact ⟨Units.ext (HahnSeries.single_injective _ hk).symm, dvd_mul_right _ _⟩
   · rintro ⟨rfl, k, rfl⟩
     exact ⟨k, by rw [map_one, one_mul, ← zpow_natCast, ← zpow_mul]⟩
-
-/-- An injective map of coefficients preserves orders modulo the powers of `X ^ M`. -/
-theorem orderOf_mk_map_mapRingHom {σ : R →+* S} (hσ : Function.Injective σ) (M : ℕ)
-    (u : R⸨X⸩ˣ) :
-    orderOf (QuotientGroup.mk
-      (Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩) u) :
-        S⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : S⸨X⸩ˣ)) =
-      orderOf (u : R⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : R⸨X⸩ˣ)) := by
-  have hX : Units.map ((HahnSeries.mapRingHom σ : R⸨X⸩ →+* S⸨X⸩) : R⸨X⸩ →* S⸨X⸩)
-      (unitX ^ M) = unitX ^ M := by rw [map_pow, map_mapRingHom_unitX]
-  refine QuotientGroup.orderOf_mk_apply _ ?_ u
-  rw [← hX, ← MonoidHom.map_zpowers, Subgroup.comap_map_eq_self_of_injective
-    (Units.map_injective (HahnSeries.mapRingHom_injective hσ))]
 
 end TauCeti.LaurentSeries
