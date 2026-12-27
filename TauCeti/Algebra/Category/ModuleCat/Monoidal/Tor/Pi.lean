@@ -35,15 +35,9 @@ theorem isZero_Tor_pi_iff {ι : Type} [Finite ι] {M : ι → ModuleCat.{u} A} {
   refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
   · -- `Torₙ(M i, N)` is a retract of `Torₙ(∏ M i, N)`.
     let F := (Tor (ModuleCat.{u} A) n).flip.obj N
-    have hid : ofHom (LinearMap.single A (fun i ↦ M i) i) ≫ ofHom (LinearMap.proj i) = 𝟙 (M i) := by
-      ext x
-      simp
-    rw [IsZero.iff_id_eq_zero]
-    calc 𝟙 (F.obj (M i))
-        = F.map (ofHom (LinearMap.single A (fun i ↦ M i) i)) ≫
-            F.map (ofHom (LinearMap.proj i)) := by
-          rw [← F.map_comp, hid, F.map_id]
-      _ = 0 := by rw [IsZero.eq_zero_of_tgt h (F.map _), zero_comp]
+    let r : Retract (M i) (of A (∀ i, M i)) :=
+      ⟨ofHom (LinearMap.single A (fun i ↦ M i) i), ofHom (LinearMap.proj i), by ext x; simp⟩
+    exact IsZero.of_epi (r.map F).r h
   · induction ι using Finite.induction_empty_option with
     | @of_equiv α β e ih =>
       exact (ih fun i ↦ h (e i)).of_iso

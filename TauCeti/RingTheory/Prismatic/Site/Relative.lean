@@ -51,8 +51,8 @@ site of a formal scheme that is not affine is not treated here.
   generate covering sieves.
 * `TauCeti.RelativePrismCat.flatTopology_eq_inducedTopology_toOver`,
   `TauCeti.RelativePrismCat.flatTopology_eq_inducedTopology_restrict_op`: the topology is also
-  induced along the functors to the slice and along restriction, so these functors preserve covers,
-  are continuous and are cocontinuous.
+  induced along the functors to the slice and along restriction, so these functors are continuous
+  and cocontinuous. That they preserve covers is `CategoryTheory.CoverPreserving.of_isContinuous`.
 * `TauCeti.RelativePrismCat.isInitialBase`: `(A, id, id)` is initial for `R = A ⧸ I`, hence final
   in the site.
 * `TauCeti.RelativePrismCat.isEquivalence_toUnder`: for `R = A ⧸ I` the category is the category of
@@ -295,11 +295,6 @@ instance isCocontinuous_forget_op :
     (forget A R).op.IsCocontinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) :=
   inferInstanceAs ((forget A R).op.IsCocontinuous ((forget A R).op.inducedTopology _) _)
 
-/-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms preserves covers. -/
-theorem coverPreserving_forget_op :
-    CoverPreserving (flatTopology A R) (BoundedPrismCat.flatTopology p) (forget A R).op :=
-  .of_isContinuous _ _ _
-
 /-- The topology of `(R/A)_Δ` is induced from the slice over `(A, I)` of the site of bounded
 prisms. -/
 theorem flatTopology_eq_inducedTopology_toOver : flatTopology A R =
@@ -320,12 +315,6 @@ instance isCocontinuous_toOver : (toOver A R).IsCocontinuous (flatTopology A R)
     ((BoundedPrismCat.flatTopology p).over (op A)) := by
   rw [flatTopology_eq_inducedTopology_toOver]
   infer_instance
-
-/-- The functor from `(R/A)_Δ` to the slice over `(A, I)` of the site of bounded prisms preserves
-covers. -/
-theorem coverPreserving_toOver : CoverPreserving (flatTopology A R)
-    ((BoundedPrismCat.flatTopology p).over (op A)) (toOver A R) :=
-  .of_isContinuous _ _ _
 
 end Topology
 
@@ -403,11 +392,6 @@ instance isCocontinuous_restrict_op :
     (restrict φ).op.IsCocontinuous (flatTopology A S) (flatTopology A R) := by
   rw [flatTopology_eq_inducedTopology_restrict_op φ]
   infer_instance
-
-/-- Restriction `(S/A)_Δ → (R/A)_Δ` preserves covers. -/
-theorem coverPreserving_restrict_op :
-    CoverPreserving (flatTopology A S) (flatTopology A R) (restrict φ).op :=
-  .of_isContinuous _ _ _
 
 end Restrict
 
