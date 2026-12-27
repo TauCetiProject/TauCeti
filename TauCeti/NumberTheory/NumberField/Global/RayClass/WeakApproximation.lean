@@ -59,8 +59,7 @@ public theorem Modulus.denseRange_embedding_isCongrOne (𝔪 : Modulus K)
     obtain ⟨u, hu, he⟩ := hx ⟨v, (𝔪.mem_support_iff v).mpr hd⟩ (mem_univ _)
     have h := ((mem_unitFiltration_adicCompletion_iff v).mp hu).2
     rw [he, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub,
-      HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
-      Algebra.algebraMap_self_apply, valuedAdicCompletion_eq_valuation'] at h
+      v.valuedAdicCompletion_algebraMap] at h
     exact h
   refine ⟨_, hVU ?_, ⟨⟨Units.mk0 x hx0, mem_congruenceSubgroup.mpr hc⟩, rfl⟩⟩
   intro w _
