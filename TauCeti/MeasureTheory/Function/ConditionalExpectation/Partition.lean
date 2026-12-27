@@ -11,8 +11,10 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.Algebra.BigOperators.Finset.Fiber.Average
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.MeasurableSpace.CountablePartition
 import TauCeti.MeasureTheory.MeasurableSpace.Discrete
 import TauCeti.MeasureTheory.Measure.Trim
 
@@ -26,12 +28,16 @@ fibres of finite measure, the nonnegative conditional expectation `MeasureTheory
 almost everywhere with the average over the fibre of each point; dyadic filtrations are of this
 kind.
 
-More generally, let `a` be a sub-σ-algebra containing finitely many disjoint cells `D i` such
-that every set of `a` agrees almost everywhere with a union of cells, for instance the levels of
-a dyadic filtration (`TauCeti.DyadicLevel`). For a finite measure, the conditional expectation
-with respect to `a` is almost everywhere the function equal on each cell to the average over it.
-In particular it has a version with finitely many values. The σ-algebra `a` may contain further
-null sets, so it need not be the σ-algebra pulled back along the index of the cells.
+More generally, let `a` be a sub-σ-algebra containing countably many disjoint cells `D i` of finite
+measure such that every set of `a` agrees almost everywhere with a union of cells, for instance the
+levels of a dyadic filtration (`TauCeti.DyadicLevel`) or a countable cylinder partition. Then the
+conditional expectation of an integrable Banach-valued `f` with respect to `a` is almost everywhere
+the `tsum` over the cells of the indicator of the average of `f` over each cell
+(`TauCeti.condExp_ae_eq_tsum_indicator_setAverage`), hence agrees almost everywhere on each cell
+`D i` with `⨍ x in D i, f x ∂μ` (`TauCeti.condExp_ae_restrict_eq_setAverage`). When `ι` is finite
+this specializes to a finite sum (`TauCeti.condExp_ae_eq_sum_indicator_setAverage`), giving a
+version with finitely many values. The σ-algebra `a` may contain further null sets, so it need not
+be the σ-algebra pulled back along the index of the cells.
 
 The same cell averages produce operator-measurable representatives of operator fields. Let
 `v : Ω → E →L[𝕜] Y` be an operator field whose orbits `ω ↦ v ω x` are almost everywhere strongly
@@ -56,10 +62,17 @@ scalar matrix.
 * `TauCeti.condLExp_comap_ae_eq_setLAverage`: for a countable partition into fibres of finite
   measure, the nonnegative conditional expectation of any `[0, ∞]`-valued function agrees almost
   everywhere with its average over the fibre of each point.
-* `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
-  `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
-  the average of `f` over each cell.
-* `TauCeti.exists_finite_range_ae_eq_condExp`: in the same situation, `μ[f | a]` has an
+* `TauCeti.ae_eq_biUnion_of_measurableSet_generateFrom_range`: when a pairwise-disjoint family
+  covers a conull domain, every set measurable for its generated σ-algebra agrees almost everywhere
+  with a union of cells.
+* `TauCeti.condExp_ae_eq_tsum_indicator_setAverage`, `TauCeti.condExp_ae_restrict_eq_setAverage`,
+  `TauCeti.condExp_indicator_ae_restrict_eq_div`, `TauCeti.ae_le_condExp_indicator_of_forall_cell`:
+  for countably many finite-measure disjoint cells generating `a` up to null sets, `μ[f | a]` is
+  almost everywhere the `tsum` of indicator cell averages, equals `⨍ x in D i, f x ∂μ` on each
+  cell, and satisfies cellwise density lower bounds for indicators.
+* `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: finite-index specialization of
+  `TauCeti.condExp_ae_eq_tsum_indicator_setAverage`.
+* `TauCeti.exists_finite_range_ae_eq_condExp`: in the finite-index situation, `μ[f | a]` has an
   `a`-strongly measurable version with finitely many values.
 * `TauCeti.exists_stronglyMeasurable_clm_ae_apply_eq`: for cells generating `a` up to null sets,
   an operator field with almost everywhere strongly `a`-measurable bounded orbits agrees orbitwise
@@ -155,10 +168,179 @@ end CountablePartition
 
 section AePartition
 
-open Function Set
+open Filter Function Set
 
 variable {Ω ι E : Type*} {a m : MeasurableSpace Ω} {μ : Measure Ω} {D : ι → Set Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- When a pairwise-disjoint family `C` covers a conull domain, every set measurable for
+`MeasurableSpace.generateFrom (Set.range C)` agrees almost everywhere with a union of cells. No
+countability assumption on `ι` is needed. -/
+theorem ae_eq_biUnion_of_measurableSet_generateFrom_range {C : ι → Set Ω}
+    (hdisj : Pairwise (Disjoint on C)) (hcov : μ (⋃ i, C i)ᶜ = 0) {A : Set Ω}
+    (hA : MeasurableSet[MeasurableSpace.generateFrom (range C)] A) :
+    ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, C i := by
+  obtain ⟨I, rfl | rfl⟩ :=
+    exists_eq_biUnion_or_union_compl_of_measurableSet_generateFrom_range hdisj hA
+  · exact ⟨I, .rfl⟩
+  · refine ⟨I, ?_⟩
+    filter_upwards [mem_ae_iff.mpr hcov] with x hx
+    exact ⟨fun h ↦ h.resolve_right fun h' ↦ h' hx, Or.inl⟩
+
+private theorem tsum_indicator_apply_of_mem {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+    (hdisj : Pairwise (Disjoint on D)) (c : ι → E) {i : ι} {ω : Ω} (hω : ω ∈ D i) :
+    (∑' j, (D j).indicator (fun _ ↦ c j) ω) = c i := by
+  rw [tsum_eq_single i fun j hji ↦ indicator_of_notMem ((hdisj hji.symm).notMem_of_mem_left hω) _,
+    indicator_of_mem hω]
+
+private theorem tsum_indicator_apply_of_notMem {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
+    (c : ι → E) {ω : Ω} (hω : ∀ i, ω ∉ D i) :
+    (∑' j, (D j).indicator (fun _ ↦ c j) ω) = 0 := by
+  rw [tsum_congr fun j ↦ indicator_of_notMem (hω j) _, tsum_zero]
+
+private theorem measure_compl_iUnion_eq_zero_of_ae_biUnion
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) :
+    μ (⋃ i, D i)ᶜ = 0 := by
+  obtain ⟨I, hI⟩ := hae univ MeasurableSet.univ
+  exact measure_mono_null (compl_subset_compl.mpr (iUnion₂_subset fun i _ ↦ subset_iUnion D i))
+    (ae_eq_univ.mp hI.symm)
+
+private theorem sigmaFinite_trim_of_ae_biUnion [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hfin : ∀ i, μ (D i) ≠ ∞)
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) :
+    SigmaFinite (μ.trim ha) := by
+  let _ := Encodable.ofCountable (Option ι)
+  let S : ℕ → Set Ω := fun n ↦ match Encodable.decode₂ (Option ι) n with
+    | none => ∅
+    | some none => (⋃ i, D i)ᶜ
+    | some (some i) => D i
+  have hSfin (n : ℕ) : μ.trim ha (S n) < ∞ := by
+    dsimp only [S]
+    cases Encodable.decode₂ (Option ι) n with
+    | none => simp
+    | some o => cases o with
+      | none =>
+        rw [trim_measurableSet_eq ha (MeasurableSet.iUnion hD).compl,
+          measure_compl_iUnion_eq_zero_of_ae_biUnion hae]
+        exact ENNReal.zero_lt_top
+      | some i => rw [trim_measurableSet_eq ha (hD i)]; exact (hfin i).lt_top
+  refine ⟨⟨{ set := S, set_mem := fun _ ↦ mem_univ _, finite := hSfin, spanning := ?_ }⟩⟩
+  refine eq_univ_of_forall fun ω ↦ mem_iUnion.mpr ?_
+  by_cases hω : ∃ i, ω ∈ D i
+  · obtain ⟨i, hi⟩ := hω
+    exact ⟨Encodable.encode (some i), by simpa [S, Encodable.decode₂_encode] using hi⟩
+  · exact ⟨Encodable.encode (none : Option ι), by simpa [S, Encodable.decode₂_encode] using hω⟩
+
+private theorem integrable_tsum_indicator_setAverage [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    {f : Ω → E} (hf : Integrable f μ) :
+    Integrable (fun ω ↦ ∑' i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω) μ := by
+  let g : Ω → E := fun ω ↦ ∑' i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω
+  have hsm : StronglyMeasurable[a] g :=
+    @StronglyMeasurable.tsum Ω E ι a _ _ _ _ _ _ _ _ _ fun i ↦
+      stronglyMeasurable_const.indicator (hD i)
+  refine ⟨(hsm.mono ha).aestronglyMeasurable, ?_⟩
+  have hU : MeasurableSet[m] (⋃ i, D i) := MeasurableSet.iUnion fun i ↦ ha _ (hD i)
+  have h0 : ∫⁻ ω in (⋃ i, D i)ᶜ, ‖g ω‖ₑ ∂μ = 0 :=
+    setLIntegral_eq_zero hU.compl fun ω hω ↦ by
+      have hnot : ∀ i, ω ∉ D i := fun i hi ↦ hω (mem_iUnion.mpr ⟨i, hi⟩)
+      simp [g, tsum_indicator_apply_of_notMem _ hnot]
+  have hcell (i : ι) : ∫⁻ ω in D i, ‖g ω‖ₑ ∂μ ≤ ∫⁻ ω in D i, ‖f ω‖ₑ ∂μ := by
+    rw [setLIntegral_congr_fun (ha _ (hD i)) (fun _ hω ↦ by
+        rw [show g _ = ⨍ x in D i, f x ∂μ from tsum_indicator_apply_of_mem hdisj _ hω]),
+      setLIntegral_const, mul_comm]
+    exact TauCeti.measure_mul_enorm_setAverage_le μ f (D i)
+  have hle : ∫⁻ ω, ‖g ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖f ω‖ₑ ∂μ := calc
+    ∫⁻ ω, ‖g ω‖ₑ ∂μ = ∑' i, ∫⁻ ω in D i, ‖g ω‖ₑ ∂μ := by
+      rw [← lintegral_add_compl _ hU, h0, add_zero, lintegral_iUnion (fun i ↦ ha _ (hD i)) hdisj]
+    _ ≤ ∑' i, ∫⁻ ω in D i, ‖f ω‖ₑ ∂μ := tsum_le_tsum hcell
+    _ ≤ ∫⁻ ω, ‖f ω‖ₑ ∂μ := by
+      rw [← lintegral_iUnion (fun i ↦ ha _ (hD i)) hdisj]
+      exact setLIntegral_le_lintegral _ _
+  exact hle.trans_lt hf.hasFiniteIntegral
+
+/-- **The conditional expectation for countably many cells generating a σ-algebra up to null
+sets.** Let countably many disjoint finite-measure cells `D i` of a sub-σ-algebra `a` generate `a`
+up to `μ`-null sets: every set of `a` agrees almost everywhere with a union of cells. Then the
+conditional expectation of an integrable Banach-valued `f` is almost everywhere the `tsum` over the
+cells of the indicator of the average of `f` over each cell. -/
+theorem condExp_ae_eq_tsum_indicator_setAverage [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hfin : ∀ i, μ (D i) ≠ ∞)
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}
+    (hf : Integrable f μ) :
+    μ[f | a] =ᵐ[μ] fun ω ↦ ∑' i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω := by
+  have : SigmaFinite (μ.trim ha) := sigmaFinite_trim_of_ae_biUnion ha hD hfin hae
+  set g : Ω → E := fun ω ↦ ∑' i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω
+  have hg : Integrable g μ := integrable_tsum_indicator_setAverage ha hD hdisj hf
+  have hcell (i : ι) : ∫ x in D i, g x ∂μ = ∫ x in D i, f x ∂μ := by
+    rw [setIntegral_congr_fun (ha _ (hD i)) fun _ hω ↦ tsum_indicator_apply_of_mem hdisj _ hω,
+      setIntegral_const, setAverage_eq]
+    rcases eq_or_ne (μ (D i)) 0 with h0 | hpos
+    · rw [measureReal_def, h0, ENNReal.toReal_zero, zero_smul, setIntegral_measure_zero _ h0]
+    · rw [smul_smul, mul_inv_cancel₀ (show μ.real (D i) ≠ 0 from
+        (ENNReal.toReal_pos hpos (hfin i)).ne'), one_smul]
+  refine (ae_eq_condExp_of_forall_setIntegral_eq (g := g) ha hf (fun _ _ _ ↦ hg.integrableOn)
+    (fun s hs _ ↦ ?_) (@StronglyMeasurable.tsum Ω E ι a _ _ _ _ _ _ _ _ _ fun i ↦
+      stronglyMeasurable_const.indicator (hD i)).aestronglyMeasurable).symm
+  obtain ⟨I, hI⟩ := hae s hs
+  have hsplit (u : Ω → E) (hu : Integrable u μ) :
+      ∫ x in s, u x ∂μ = ∑' j : I, ∫ x in D j, u x ∂μ := by
+    rw [setIntegral_congr_set hI, biUnion_eq_iUnion,
+      integral_iUnion (fun j : I ↦ ha _ (hD j))
+        (fun _ _ hjk ↦ hdisj (Subtype.coe_ne_coe.mpr hjk)) hu.integrableOn]
+  rw [hsplit g hg, hsplit f hf]
+  exact tsum_congr fun j ↦ hcell j
+
+/-- **Cellwise conditional expectation for a countable partition.** In the situation of
+`TauCeti.condExp_ae_eq_tsum_indicator_setAverage`, `μ[f | a]` agrees almost everywhere on each cell
+`D i` with the set average `⨍ x in D i, f x ∂μ`. -/
+theorem condExp_ae_restrict_eq_setAverage [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hfin : ∀ i, μ (D i) ≠ ∞)
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}
+    (hf : Integrable f μ) (i : ι) :
+    ∀ᵐ ω ∂μ.restrict (D i), μ[f | a] ω = ⨍ x in D i, f x ∂μ := by
+  filter_upwards [ae_restrict_of_ae
+      (condExp_ae_eq_tsum_indicator_setAverage ha hD hdisj hfin hae hf),
+    ae_restrict_mem (ha _ (hD i))] with ω hω hωi
+  rw [hω, tsum_indicator_apply_of_mem hdisj _ hωi]
+
+/-- **Conditional expectation of an indicator on a partition cell.** Under a countable
+finite-measure partition generating `a` modulo null sets, `μ[1_B | a]` equals
+`μ.real (B ∩ D i) / μ.real (D i)` almost everywhere on each cell `D i`. -/
+theorem condExp_indicator_ae_restrict_eq_div [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hfin : ∀ i, μ (D i) ≠ ∞)
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i)
+    {B : Set Ω} (hB : MeasurableSet[m] B) (hBfin : μ B ≠ ∞) (i : ι) :
+    ∀ᵐ ω ∂μ.restrict (D i),
+      μ[B.indicator (fun _ ↦ (1 : ℝ)) | a] ω = μ.real (B ∩ D i) / μ.real (D i) := by
+  have hint : Integrable (B.indicator (fun _ ↦ (1 : ℝ))) μ :=
+    (integrableOn_const hBfin).integrable_indicator hB
+  filter_upwards [condExp_ae_restrict_eq_setAverage ha hD hdisj hfin hae hint i] with ω hω
+  rw [hω, setAverage_eq, setIntegral_indicator hB, setIntegral_const, smul_eq_mul, smul_eq_mul,
+    mul_one, div_eq_inv_mul, inter_comm]
+
+/-- A uniform lower bound `c * μ.real (D i) ≤ μ.real (B ∩ D i)` across every cell of a countable
+finite-measure partition generating `a` modulo null sets yields `c ≤ μ[1_B | a]` almost
+everywhere. -/
+theorem ae_le_condExp_indicator_of_forall_cell [Countable ι] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hfin : ∀ i, μ (D i) ≠ ∞)
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i)
+    {B : Set Ω} (hB : MeasurableSet[m] B) (hBfin : μ B ≠ ∞) {c : ℝ}
+    (hc : ∀ i, c * μ.real (D i) ≤ μ.real (B ∩ D i)) :
+    ∀ᵐ ω ∂μ, c ≤ μ[B.indicator (fun _ ↦ (1 : ℝ)) | a] ω := by
+  suffices ∀ᵐ ω ∂μ.restrict (⋃ i, D i), c ≤ μ[B.indicator (fun _ ↦ (1 : ℝ)) | a] ω by
+    rwa [Measure.restrict_eq_self_of_ae_mem
+      (mem_ae_iff.mpr (measure_compl_iUnion_eq_zero_of_ae_biUnion hae))] at this
+  refine (ae_restrict_iUnion_iff D _).mpr fun i ↦ ?_
+  rcases eq_or_ne (μ (D i)) 0 with h0 | hpos
+  · rw [Measure.restrict_eq_zero.mpr h0]; simp
+  · filter_upwards [condExp_indicator_ae_restrict_eq_div ha hD hdisj hfin hae hB hBfin i] with ω hω
+    rw [hω, le_div_iff₀ (show 0 < μ.real (D i) from ENNReal.toReal_pos hpos (hfin i))]
+    exact hc i
 
 /-- **The conditional expectation for cells generating a σ-algebra up to null sets.** Let the
 disjoint cells `D i` of a sub-σ-algebra `a` generate `a` up to `μ`-null sets: every set of `a`
@@ -169,26 +351,8 @@ theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ]
     (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}
     (hf : Integrable f μ) :
     μ[f | a] =ᵐ[μ] fun ω ↦ ∑ i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω := by
-  classical
-  set g : Ω → E := fun ω ↦ ∑ i, (D i).indicator (fun _ ↦ ⨍ x in D i, f x ∂μ) ω
-  have hg : Integrable g μ :=
-    integrable_finsetSum _ fun i _ ↦ (integrable_const _).indicator (ha _ (hD i))
-  -- On a cell, `g` and `f` have the same integral.
-  have hcell (i : ι) : ∫ x in D i, g x ∂μ = ∫ x in D i, f x ∂μ := by
-    rw [setIntegral_congr_fun (ha _ (hD i)) fun ω hω ↦ Finset.sum_indicator_apply_of_mem
-        (hdisj.set_pairwise _) (Finset.mem_univ i) hω _, setIntegral_setAverage]
-  refine (ae_eq_condExp_of_forall_setIntegral_eq (g := g) ha hf
-    (fun _ _ _ ↦ hg.integrableOn) (fun s hs _ ↦ ?_) (Finset.stronglyMeasurable_fun_sum (m := a)
-      _ fun i _ ↦ stronglyMeasurable_const.indicator (hD i)).aestronglyMeasurable).symm
-  -- A set of `a` is almost everywhere a union of cells, so its integrals split along the cells.
-  obtain ⟨I, hI⟩ := hae s hs
-  have hsplit (u : Ω → E) (hu : Integrable u μ) :
-      ∫ x in s, u x ∂μ = ∑ i ∈ I.toFinset, ∫ x in D i, u x ∂μ := by
-    rw [setIntegral_congr_set hI, ← integral_biUnion_finset _ (fun i _ ↦ ha _ (hD i))
-      (fun i _ j _ hij ↦ hdisj hij) fun i _ ↦ hu.integrableOn]
-    simp
-  rw [hsplit g hg, hsplit f hf]
-  exact Finset.sum_congr rfl fun i _ ↦ hcell i
+  simpa only [tsum_fintype] using
+    condExp_ae_eq_tsum_indicator_setAverage ha hD hdisj (fun _ ↦ measure_ne_top μ _) hae hf
 
 /-- In the situation of `TauCeti.condExp_ae_eq_sum_indicator_setAverage`, the conditional
 expectation of any function has an `a`-strongly measurable version with finitely many values. -/
