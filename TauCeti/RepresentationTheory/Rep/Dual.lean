@@ -20,8 +20,8 @@ in the representation; for example, this applies to representations on finite pr
 modules. The contragredient may also be twisted by a character of the group (`Rep.twistedDual`); the
 Tate dual `V^∨(1)` is the twist by the cyclotomic character.
 
-Let `S` be a normal subgroup whose order is invertible in the coefficients. Then the twisted
-contragredient commutes with the functor of `S`-invariants
+Let `S` be a normal subgroup of `G` whose order is invertible in the coefficients. Then the
+contragredient twisted by a character of `G ⧸ S` commutes with the functor of `S`-invariants
 (`Rep.quotientToInvariantsTwistedDualIso`).
 -/
 

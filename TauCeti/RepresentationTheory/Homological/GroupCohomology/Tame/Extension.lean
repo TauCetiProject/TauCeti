@@ -22,13 +22,20 @@ the wild inertia.
 
 Let `A` be a representation of `W` over a commutative ring `k` in which the order of `P` is
 invertible. Then inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`, and `A^P` is a direct
-summand of `A`. So the results for the tame group give the same results for `W`: the derived
-cohomology `RΓ(W, A)` is perfect if `A` is finite projective, has Tor amplitude in `[0, 2]` if `A`
-is flat, and satisfies the analogue `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]` of local Tate duality. Over a
-field, the Euler characteristic of the cohomology is zero, and the tame complex of `A^P` computes
-the dimension of `H¹(W, A)`.
+summand of `A`. So the results for the tame group give the same results for `W`. The derived
+cohomology `RΓ(W, A)`
+
+* is perfect if `A` is finite projective,
+* has Tor amplitude in `[0, 2]` if `A` is flat,
+* satisfies the analogue `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]` of local Tate duality if `A` is finite
+  projective and `W ⧸ P` has a character `χ` with values in `kˣ` such that `χ F = q` and `χ τ = 1`.
+
+If `k` is a field and `A` is finite-dimensional, then the Euler characteristic of the cohomology is
+zero, and the tame complex of `A^P` computes the dimension of `H¹(W, A)`.
 
 ## Main results
+
+The hypotheses on `P`, `k` and `A` are those above.
 
 * `TauCeti.TameCohomology.isPerfect_derivedCochains_of_quotient`: `RΓ(W, A)` is perfect.
 * `TauCeti.TameCohomology.torAmplitude_derivedCochains_of_quotient`: it has Tor amplitude in

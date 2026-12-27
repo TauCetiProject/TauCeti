@@ -78,8 +78,8 @@ the tensor product of the duals is the dual of the tensor product, through
   are the dual of the invariants of `Y`**. This isomorphism is
   `Representation.coinvariantsQuotTorsionEquiv`.
 * `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
-  invariants as the representation** whenever `|G|` is invertible in `k`. Over a commutative ring
-  the invariants of the dual are the dual of the invariants, by
+  invariants as the representation** whenever `|G|` is invertible in the field `k`. If `|G|`
+  is invertible in a commutative ring, the invariants of the dual are the dual of the invariants, by
   `Representation.dualInvariantsEquivOfIsUnit`.
 * `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
   invariant functionals with its dual when precomposition by the action preserves the projection

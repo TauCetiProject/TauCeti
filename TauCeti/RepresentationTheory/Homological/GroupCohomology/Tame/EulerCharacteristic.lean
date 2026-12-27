@@ -62,7 +62,8 @@ private theorem finrank_complexBaseChange_extend_tameComplex_X (n : ℕ) :
     ((tameComplex h A).extendXIso embeddingUpNat rfl) ≪≫
       ModuleCat.extendScalarsAlgebraMapIso _).toLinearEquiv.finrank_eq
 
-/-- The Euler characteristic of the scalar extension of the tame complex to a field is zero. -/
+/-- The Euler characteristic of the scalar extension to a field of the tame complex of a finite
+module is zero. -/
 theorem finrank_homology_complexBaseChange_extend_tameComplex [Module.Finite k A] :
     finrank K (((complexBaseChange (algebraMap k K)).obj
         ((tameComplex h A).extend embeddingUpNat)).homology 0) +
