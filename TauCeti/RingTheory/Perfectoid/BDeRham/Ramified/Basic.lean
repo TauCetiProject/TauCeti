@@ -40,8 +40,9 @@ the theorems about generators hold for every generator of the ideal of the until
 * `TauCeti.RamifiedWittVector.untiltIdeal`: the ideal of the untilt in `W_π(R^(♭,Q))[1/π]`.
 * `TauCeti.RamifiedWittVector.BDeRhamPlus`: the completed local period ring `B_dR⁺`.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusIdeal`: the ideal of the untilt in `B_dR⁺`.
-* `TauCeti.RamifiedWittVector.fontaineThetaAway`, `TauCeti.RamifiedWittVector.thetaBDeRhamPlus`:
-  Fontaine's map on `W_π(R^(♭,Q))[1/π]` and on `B_dR⁺`, with values in any model of `R[1/π]`.
+* `TauCeti.RamifiedWittVector.fontaineThetaAway`,
+  `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus`: Fontaine's map on `W_π(R^(♭,Q))[1/π]` and
+  on `B_dR⁺`, with values in any model of `R[1/π]`.
 * `TauCeti.RamifiedWittVector.BDeRham`: the period ring `B_dR`.
 * `TauCeti.RamifiedWittVector.quotientBDeRhamPlusIdealPowEquiv`: the finite thickenings of the
   untilt computed before completion.
@@ -52,12 +53,16 @@ the theorems about generators hold for every generator of the ideal of the until
   `π` is the ideal of the untilt.
 * `TauCeti.RamifiedWittVector.isLocalization_away_bDeRham`: `B_dR = B_dR⁺[1/t]` for every generator
   `t` of the ideal of the untilt.
+* `TauCeti.RamifiedWittVector.isAdicComplete_bDeRhamPlus_of_fg` and
+  `TauCeti.RamifiedWittVector.ker_fontaineThetaBDeRhamPlus_of_fg`: completeness and the kernel of
+  Fontaine's map if the ideal of the untilt is finitely generated before completion.
 
 For `R` integral perfectoid:
 
 * `TauCeti.RamifiedWittVector.isAdicComplete_bDeRhamPlus`: `B_dR⁺` is complete for the ideal of the
   untilt.
-* `TauCeti.RamifiedWittVector.ker_thetaBDeRhamPlus`: that ideal is the kernel of Fontaine's map.
+* `TauCeti.RamifiedWittVector.ker_fontaineThetaBDeRhamPlus`: that ideal is the kernel of Fontaine's
+  map.
 * `TauCeti.RamifiedWittVector.mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span` and
   `TauCeti.RamifiedWittVector.associated_of_bDeRhamPlusIdeal_eq_span`: its generators are
   nonzerodivisors, and any two of them differ by a unit.
@@ -146,7 +151,7 @@ theorem bDeRhamPlusIdeal_eq_span {ξ : W} (hξ : kerθ = Ideal.span {ξ}) :
   rw [bDeRhamPlusIdeal_eq_map, hξ, Ideal.map_span, Set.image_singleton]
 
 /-- The uniformizer `π` is invertible in `B_dR⁺`, so `B_dR⁺` is an algebra over `O[1/π]`. -/
-theorem isUnit_algebraMap_bDeRhamPlus : IsUnit (algebraMap O B⁺ π) := by
+theorem isUnit_algebraMap_uniformizer_bDeRhamPlus : IsUnit (algebraMap O B⁺ π) := by
   rw [IsScalarTower.algebraMap_apply O L B⁺, IsScalarTower.algebraMap_apply O W L]
   exact (IsLocalization.Away.algebraMap_isUnit _).map _
 
@@ -180,44 +185,51 @@ theorem surjective_fontaineThetaAway (h : Function.Surjective θ) :
   IsLocalization.Away.mapₐ_surjective_of_surjective _ h
 
 /-- **Fontaine's map on `B_dR⁺`**, with values in a localization `C` of `R` away from `π`. -/
-noncomputable def thetaBDeRhamPlus : B⁺ →ₐ[O] C :=
+noncomputable def fontaineThetaBDeRhamPlus : B⁺ →ₐ[O] C :=
   (Ideal.Quotient.liftₐ (untiltIdeal π R p f Q) (fontaineThetaAway π R p f Q C) fun x hx ↦ by
     rwa [← ker_fontaineThetaAway π R p f Q C, RingHom.mem_ker, RingHom.coe_coe] at hx).comp
     ((AdicCompletion.evalOneₐ (untiltIdeal π R p f Q)).restrictScalars O)
 
 /-- Fontaine's map on `B_dR⁺` is computed on any representative modulo the ideal of the untilt. -/
-theorem thetaBDeRhamPlus_eq_of_evalOneₐ {x : B⁺} {y : L}
+theorem fontaineThetaBDeRhamPlus_eq_of_evalOneₐ {x : B⁺} {y : L}
     (h : AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x = Ideal.Quotient.mk _ y) :
-    thetaBDeRhamPlus π R p f Q C x = fontaineThetaAway π R p f Q C y := by
-  rw [thetaBDeRhamPlus, AlgHom.comp_apply, AlgHom.restrictScalars_apply, h]
-  exact Ideal.Quotient.lift_mk _ _ _
+    fontaineThetaBDeRhamPlus π R p f Q C x = fontaineThetaAway π R p f Q C y := by
+  rw [fontaineThetaBDeRhamPlus, AlgHom.comp_apply, AlgHom.restrictScalars_apply, h,
+    ← Ideal.Quotient.mkₐ_eq_mk O, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
 
 /-- Fontaine's map on `B_dR⁺` extends the one on `W_π(R^(♭,Q))[1/π]`. -/
 @[simp]
-theorem thetaBDeRhamPlus_algebraMap_away (x : L) :
-    thetaBDeRhamPlus π R p f Q C (algebraMap L B⁺ x) = fontaineThetaAway π R p f Q C x :=
-  thetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C (AdicCompletion.evalOneₐ_of _ x)
+theorem fontaineThetaBDeRhamPlus_algebraMap_away (x : L) :
+    fontaineThetaBDeRhamPlus π R p f Q C (algebraMap L B⁺ x) = fontaineThetaAway π R p f Q C x :=
+  fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C (AdicCompletion.evalOneₐ_of _ x)
 
 /-- Fontaine's map on `B_dR⁺` extends `θ_Q`. -/
 @[simp]
-theorem thetaBDeRhamPlus_algebraMap (x : W) :
-    thetaBDeRhamPlus π R p f Q C (algebraMap W B⁺ x) = algebraMap R C (θ x) := by
-  rw [IsScalarTower.algebraMap_apply W L B⁺, thetaBDeRhamPlus_algebraMap_away,
+theorem fontaineThetaBDeRhamPlus_algebraMap (x : W) :
+    fontaineThetaBDeRhamPlus π R p f Q C (algebraMap W B⁺ x) = algebraMap R C (θ x) := by
+  rw [IsScalarTower.algebraMap_apply W L B⁺, fontaineThetaBDeRhamPlus_algebraMap_away,
     fontaineThetaAway_algebraMap]
 
 /-- If `θ_Q` is surjective, so is Fontaine's map on `B_dR⁺`. -/
-theorem surjective_thetaBDeRhamPlus (h : Function.Surjective θ) :
-    Function.Surjective (thetaBDeRhamPlus π R p f Q C) := fun c ↦
+theorem surjective_fontaineThetaBDeRhamPlus (h : Function.Surjective θ) :
+    Function.Surjective (fontaineThetaBDeRhamPlus π R p f Q C) := fun c ↦
   let ⟨x, hx⟩ := surjective_fontaineThetaAway π R p f Q C h c
-  ⟨algebraMap L B⁺ x, by rw [thetaBDeRhamPlus_algebraMap_away, hx]⟩
+  ⟨algebraMap L B⁺ x, by rw [fontaineThetaBDeRhamPlus_algebraMap_away, hx]⟩
 
 /-- If `untiltIdeal` is finitely generated, the kernel of Fontaine's map on `B_dR⁺` is
 `bDeRhamPlusIdeal`. -/
-theorem ker_thetaBDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :
-    RingHom.ker (thetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q := by
+theorem ker_fontaineThetaBDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :
+    RingHom.ker (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q := by
   rw [bDeRhamPlusIdeal_def, ← AdicCompletion.ker_evalOneₐ_eq_map _ h]
   have hker := ker_fontaineThetaAway π R p f Q C
-  exact RingHom.ker_comp_of_injective _ ((Ideal.injective_lift_iff fun _ hx ↦ hker.ge hx).2 hker)
+  have hzero (y : L) (hy : y ∈ untiltIdeal π R p f Q) :
+      (fontaineThetaAway π R p f Q C : L →+* C) y = 0 := RingHom.mem_ker.1 (hker.ge hy)
+  have hlift : (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) =
+      (Ideal.Quotient.lift _ _ hzero).comp
+        (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q)).toRingHom := RingHom.ext fun x ↦ by
+    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ _ x)
+    simp [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm, ← hy]
+  rw [hlift, RingHom.ker_comp_of_injective _ ((Ideal.injective_lift_iff hzero).2 hker)]
 
 end Theta
 
@@ -252,6 +264,43 @@ theorem isLocalization_away_bDeRham {t : B⁺}
 
 end Generator
 
+section FG
+
+variable {π R p f Q}
+
+/-- **`B_dR⁺` is complete** for the ideal of the untilt, if that ideal is finitely generated before
+completion. -/
+theorem isAdicComplete_bDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :
+    IsAdicComplete (bDeRhamPlusIdeal π R p f Q) B⁺ :=
+  AdicCompletion.isAdicComplete_self _ h
+
+/-- **The finite thickenings of the untilt**: completing does not change the quotients by powers of
+the ideal of the untilt, `B_dR⁺ ⧸ Filⁿ ≃ W_π(R^(♭,Q))[1/π] ⧸ (ker θ)ⁿ`, if that ideal is finitely
+generated. For `R` integral perfectoid, this holds by `fg_untiltIdeal`. -/
+noncomputable def quotientBDeRhamPlusIdealPowEquiv (h : (untiltIdeal π R p f Q).FG) (n : ℕ) :
+    (B⁺ ⧸ bDeRhamPlusIdeal π R p f Q ^ n) ≃ₐ[L] L ⧸ untiltIdeal π R p f Q ^ n :=
+  (Ideal.quotientEquivAlgOfEq L (Ideal.map_pow _ _ n).symm).trans
+    (AdicCompletion.quotientMapPowAlgEquiv h n)
+
+/-- The identification of the finite thickenings sends the class of `x` to its projection. -/
+@[simp]
+theorem quotientBDeRhamPlusIdealPowEquiv_mk (h : (untiltIdeal π R p f Q).FG) (n : ℕ) (x : B⁺) :
+    quotientBDeRhamPlusIdealPowEquiv h n (Ideal.Quotient.mk _ x) =
+      AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x := by
+  rw [quotientBDeRhamPlusIdealPowEquiv, AlgEquiv.trans_apply]
+  exact (congrArg _ (Ideal.quotientEquivAlgOfEq_mk _ _ x)).trans
+    (AdicCompletion.quotientMapPowAlgEquiv_mk h n x)
+
+/-- The inverse identification of the finite thickenings is induced by the map
+`W_π(R^(♭,Q))[1/π] → B_dR⁺`. -/
+@[simp]
+theorem quotientBDeRhamPlusIdealPowEquiv_symm_mk (h : (untiltIdeal π R p f Q).FG) (n : ℕ) (x : L) :
+    (quotientBDeRhamPlusIdealPowEquiv h n).symm (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (algebraMap L B⁺ x) :=
+  (quotientBDeRhamPlusIdealPowEquiv h n).symm.commutes x
+
+end FG
+
 section IntegralPerfectoid
 
 variable [IsIntegralPerfectoid p R]
@@ -262,16 +311,16 @@ theorem fg_untiltIdeal : (untiltIdeal π R p f Q).FG := by
     (p := p) (f := f) (Q := Q)
   exact untiltIdeal_eq_span π R p f Q hξ ▸ Submodule.fg_span_singleton _
 
-/-- **`B_dR⁺` is complete** for the ideal of the untilt. -/
+/-- **`B_dR⁺` is complete** for the ideal of the untilt, for `R` integral perfectoid. -/
 instance isAdicComplete_bDeRhamPlus : IsAdicComplete (bDeRhamPlusIdeal π R p f Q) B⁺ :=
-  AdicCompletion.isAdicComplete_self _ (fg_untiltIdeal π R p f Q)
+  isAdicComplete_bDeRhamPlus_of_fg (fg_untiltIdeal π R p f Q)
 
 /-- The kernel of Fontaine's map on `B_dR⁺` is `bDeRhamPlusIdeal`. -/
 @[simp]
-theorem ker_thetaBDeRhamPlus (C : Type*) [CommRing C] [Algebra O C] [Algebra R C]
+theorem ker_fontaineThetaBDeRhamPlus (C : Type*) [CommRing C] [Algebra O C] [Algebra R C]
     [IsScalarTower O R C] [IsLocalization.Away (algebraMap O R π) C] :
-    RingHom.ker (thetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q :=
-  ker_thetaBDeRhamPlus_of_fg π R p f Q C (fg_untiltIdeal π R p f Q)
+    RingHom.ker (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q :=
+  ker_fontaineThetaBDeRhamPlus_of_fg π R p f Q C (fg_untiltIdeal π R p f Q)
 
 variable {π R p f Q}
 
@@ -324,10 +373,9 @@ theorem associated_of_bDeRhamPlusIdeal_eq_span {t t' : B⁺}
 theorem pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff {t : B⁺}
     (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) (n : ℕ) (b : B⁺) :
     t ^ n * b ∈ bDeRhamPlusIdeal π R p f Q ^ (n + 1) ↔ b ∈ bDeRhamPlusIdeal π R p f Q := by
-  rw [ht, Ideal.span_singleton_pow, Ideal.mem_span_singleton, Ideal.mem_span_singleton, pow_succ]
-  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩, mul_dvd_mul_left _⟩
-  exact (mul_cancel_left_mem_nonZeroDivisors
-    (pow_mem (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) n)).1 (by rw [hc, mul_assoc])
+  rw [ht, Ideal.span_singleton_pow, Ideal.mem_span_singleton, Ideal.mem_span_singleton, pow_succ,
+    dvd_cancel_left_mem_nonZeroDivisors
+      (pow_mem (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) n)]
 
 /-- `B_dR⁺` embeds in `B_dR`. -/
 theorem algebraMap_bDeRham_injective : Function.Injective (algebraMap B⁺ (BDeRham π R p f Q)) := by
@@ -336,31 +384,6 @@ theorem algebraMap_bDeRham_injective : Function.Injective (algebraMap B⁺ (BDeR
   have := isLocalization_away_bDeRham (bDeRhamPlusIdeal_eq_span π R p f Q hξ)
   exact (IsLocalization.Away.injective_iff_isRegular (algebraMap W B⁺ ξ)).2
     (isRegular_iff_mem_nonZeroDivisors.2 (algebraMap_mem_nonZeroDivisors_bDeRhamPlus hξ))
-
-/-- **The finite thickenings of the untilt**: completing does not change the quotients by powers of
-the ideal of the untilt, `B_dR⁺ ⧸ Filⁿ ≃ W_π(R^(♭,Q))[1/π] ⧸ (ker θ)ⁿ`. -/
-noncomputable def quotientBDeRhamPlusIdealPowEquiv (n : ℕ) :
-    (B⁺ ⧸ bDeRhamPlusIdeal π R p f Q ^ n) ≃ₐ[L] L ⧸ untiltIdeal π R p f Q ^ n :=
-  (Ideal.quotientEquivAlgOfEq L (Ideal.map_pow _ _ n).symm).trans
-    (AdicCompletion.quotientMapPowAlgEquiv (fg_untiltIdeal π R p f Q) n)
-
-/-- The identification of the finite thickenings sends the class of `x` to its projection. -/
-@[simp]
-theorem quotientBDeRhamPlusIdealPowEquiv_mk (n : ℕ) (x : B⁺) :
-    quotientBDeRhamPlusIdealPowEquiv (π := π) (R := R) (p := p) (f := f) (Q := Q) n
-        (Ideal.Quotient.mk _ x) =
-      AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x := by
-  rw [quotientBDeRhamPlusIdealPowEquiv, AlgEquiv.trans_apply]
-  exact (congrArg _ (Ideal.quotientEquivAlgOfEq_mk _ _ x)).trans
-    (AdicCompletion.quotientMapPowAlgEquiv_mk (fg_untiltIdeal π R p f Q) n x)
-
-/-- The inverse identification of the finite thickenings is induced by the map
-`W_π(R^(♭,Q))[1/π] → B_dR⁺`. -/
-@[simp]
-theorem quotientBDeRhamPlusIdealPowEquiv_symm_mk (n : ℕ) (x : L) :
-    (quotientBDeRhamPlusIdealPowEquiv (π := π) (R := R) (p := p) (f := f) (Q := Q) n).symm
-      (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (algebraMap L B⁺ x) :=
-  (quotientBDeRhamPlusIdealPowEquiv (π := π) (R := R) (p := p) (f := f) (Q := Q) n).symm.commutes x
 
 end IntegralPerfectoid
 

@@ -320,8 +320,8 @@ variable {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebr
   [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
 
 /-- **Naturality of `θ_Q`.** For an `O`-algebra map `g : R → S`, `θ_Q` for `S` composed with the
-induced map on Witt vectors of twisted pretilts is `g` composed with `θ_Q` for `R`. -/
-@[simp]
+induced map on Witt vectors of twisted pretilts is `g` composed with `θ_Q` for `R`. The `simp` lemma
+is `fontaineTheta_map_mapOfResidueField`, for two polynomials. -/
 theorem fontaineTheta_map (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
     fontaineTheta (RamifiedWittVector.map
       (mapOfResidueField (P := Q.map (algebraMap O R)) (P' := Q.map (algebraMap O S)) g) x) =

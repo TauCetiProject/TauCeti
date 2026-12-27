@@ -38,8 +38,8 @@ available as instances.
   ring.
 * `TauCeti.RamifiedWittVector.maximalIdeal_bDeRhamPlus`: its maximal ideal is the ideal of the
   untilt.
-* `TauCeti.RamifiedWittVector.isUnit_bDeRhamPlus_iff`: its units are the elements that Fontaine's
-  map does not kill.
+* `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero`: its units are the
+  elements that Fontaine's map does not kill.
 * `TauCeti.RamifiedWittVector.isFractionRing_bDeRham`: `B_dR` is its fraction field.
 
 ## References
@@ -87,8 +87,9 @@ theorem isMaximal_untiltIdeal : (untiltIdeal π R p f Q).IsMaximal :=
 include C in
 /-- If `R[1/π]` is a field, the ideal of the untilt is maximal in `B_dR⁺`. -/
 theorem isMaximal_bDeRhamPlusIdeal : (bDeRhamPlusIdeal π R p f Q).IsMaximal :=
-  ker_thetaBDeRhamPlus π R p f Q C ▸ RingHom.ker_isMaximal_of_surjective _
-    (surjective_thetaBDeRhamPlus π R p f Q C surjective_fontaineTheta_of_isIntegralPerfectoid)
+  ker_fontaineThetaBDeRhamPlus π R p f Q C ▸ RingHom.ker_isMaximal_of_surjective _
+    (surjective_fontaineThetaBDeRhamPlus π R p f Q C
+      surjective_fontaineTheta_of_isIntegralPerfectoid)
 
 include C in
 private theorem exists_isDomain_isDiscreteValuationRing :
@@ -124,11 +125,12 @@ theorem maximalIdeal_bDeRhamPlus [IsLocalRing B⁺] :
 
 /-- If `R[1/π]` is a field, an element of `B_dR⁺` is a unit exactly when its image under Fontaine's
 map is not zero. -/
-theorem isUnit_bDeRhamPlus_iff (x : B⁺) : IsUnit x ↔ thetaBDeRhamPlus π R p f Q C x ≠ 0 := by
+theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero (x : B⁺) :
+    IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 := by
   have := isDomain_bDeRhamPlus π R p f Q C
   have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
   rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_bDeRhamPlus π R p f Q C,
-    ← ker_thetaBDeRhamPlus π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
+    ← ker_fontaineThetaBDeRhamPlus π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
 
 include C in
 /-- **`B_dR` is a field**, the fraction field of `B_dR⁺`, if `R[1/π]` is a field. -/
@@ -141,22 +143,24 @@ theorem isFractionRing_bDeRham : IsFractionRing B⁺ (BDeRham π R p f Q) := by
 
 /-- **The residue field of `B_dR⁺`** is `R[1/π]`, through Fontaine's map. -/
 noncomputable def residueFieldBDeRhamPlusEquiv [IsLocalRing B⁺] : ResidueField B⁺ ≃ₐ[O] C :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq (f := thetaBDeRhamPlus π R p f Q C)
-    (surjective_thetaBDeRhamPlus π R p f Q C surjective_fontaineTheta_of_isIntegralPerfectoid)
-    ((ker_thetaBDeRhamPlus π R p f Q C).trans (maximalIdeal_bDeRhamPlus π R p f Q C).symm)
+  TauCeti.Ideal.quotientAlgEquivOfKerEq (f := fontaineThetaBDeRhamPlus π R p f Q C)
+    (surjective_fontaineThetaBDeRhamPlus π R p f Q C
+      surjective_fontaineTheta_of_isIntegralPerfectoid)
+    ((ker_fontaineThetaBDeRhamPlus π R p f Q C).trans (maximalIdeal_bDeRhamPlus π R p f Q C).symm)
 
 /-- `residueFieldBDeRhamPlusEquiv` sends the residue class of `x` to its image under Fontaine's
 map. -/
 @[simp]
 theorem residueFieldBDeRhamPlusEquiv_residue [IsLocalRing B⁺] (x : B⁺) :
-    residueFieldBDeRhamPlusEquiv π R p f Q C (residue B⁺ x) = thetaBDeRhamPlus π R p f Q C x :=
+    residueFieldBDeRhamPlusEquiv π R p f Q C (residue B⁺ x) =
+      fontaineThetaBDeRhamPlus π R p f Q C x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk ..
 
 /-- The inverse of `residueFieldBDeRhamPlusEquiv` sends the image of `x` under Fontaine's map to the
 residue class of `x`. -/
 @[simp]
 theorem residueFieldBDeRhamPlusEquiv_symm_apply [IsLocalRing B⁺] (x : B⁺) :
-    (residueFieldBDeRhamPlusEquiv π R p f Q C).symm (thetaBDeRhamPlus π R p f Q C x) =
+    (residueFieldBDeRhamPlusEquiv π R p f Q C).symm (fontaineThetaBDeRhamPlus π R p f Q C x) =
       residue B⁺ x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
 
@@ -164,19 +168,21 @@ end Field
 
 section PreValuationRing
 
-/-- An integral perfectoid ring is reduced, so it is a domain if its divisibility is total. -/
-private theorem isDomain_of_preValuationRing (A : Type*) [CommRing A] (p : ℕ) [Fact p.Prime]
-    [IsIntegralPerfectoid p A] [PreValuationRing A] (x : A) [NeZero x] : IsDomain A := by
-  have := IsIntegralPerfectoid.isReduced p (A := A)
-  have := nontrivial_of_ne _ _ (NeZero.ne x)
-  have := Ideal.IsRadical.isPrime_of_ne_top (Ideal.isRadical_bot (R := A)) bot_ne_top
-  exact IsDomain.of_bot_isPrime A
-
 variable [PreValuationRing R] [NeZero (algebraMap O R π)]
+
+omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [CharP (R ⧸ Ideal.span {algebraMap O R π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O R π}) R] in
+include π p in
+/-- The integral perfectoid ring `R` is reduced, so it is a domain as its divisibility is total. -/
+private theorem isDomain_of_neZero_algebraMap : IsDomain R :=
+  have := IsIntegralPerfectoid.isReduced p (A := R)
+  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
+  PreValuationRing.isDomain_of_isReduced R
 
 /-- `B_dR⁺` is a domain if `R` is a valuation ring in which `π` is not zero. -/
 instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
-  have := isDomain_of_preValuationRing R p (algebraMap O R π)
+  have := isDomain_of_neZero_algebraMap π R p
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isDomain_bDeRhamPlus π R p f Q (FractionRing R)
@@ -185,7 +191,7 @@ instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
 such as the ring of integers of a perfectoid field over `O[1/π]`. -/
 instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
     IsDiscreteValuationRing B⁺ :=
-  have := isDomain_of_preValuationRing R p (algebraMap O R π)
+  have := isDomain_of_neZero_algebraMap π R p
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isDiscreteValuationRing_bDeRhamPlus π R p f Q (FractionRing R)
@@ -193,7 +199,7 @@ instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
 /-- `B_dR` is the fraction field of `B_dR⁺` if `R` is a valuation ring in which `π` is not zero. -/
 instance isFractionRing_bDeRham_of_preValuationRing :
     IsFractionRing B⁺ (BDeRham π R p f Q) :=
-  have := isDomain_of_preValuationRing R p (algebraMap O R π)
+  have := isDomain_of_neZero_algebraMap π R p
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isFractionRing_bDeRham π R p f Q (FractionRing R)

@@ -25,8 +25,8 @@ gives the result.
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.wittVectorPreTiltEquiv`: the isomorphism
-  `W_O(R^(♭,Q)) ≃+* W(PreTilt R p)`.
+* `TauCeti.RamifiedWittVector.awayWittVectorPreTiltEquiv`: the isomorphism
+  `TauCeti.RamifiedWittVector.wittVectorPreTiltEquiv` after inverting `p`.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusEquivPTypical`: the isomorphism of completed local period
   rings.
 
@@ -66,25 +66,6 @@ local notation "W" => RamifiedWittVector (p : O)
 local notation "L" => Localization.Away (algebraMap O W p)
 local notation "𝕎" => _root_.WittVector p (PreTilt R p)
 
-/-- For uniformizer `p` and residue field `𝔽_p`, the isomorphism `W_O(R^(♭,Q)) ≃ W(PreTilt R p)`
-along which `θ_Q` is Mathlib's Fontaine map. -/
-noncomputable def wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) : W ≃+* 𝕎 :=
-  (ringEquivWittVector hq).trans (_root_.WittVector.mapEquiv preTiltEquiv)
-
-/-- `wittVectorPreTiltEquiv` acts on each Witt coordinate by `preTiltEquiv`. -/
-@[simp]
-theorem coeff_wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) (x : W) (n : ℕ) :
-    (wittVectorPreTiltEquiv hq x).coeff n = preTiltEquiv (x.coeff n) := by
-  rw [wittVectorPreTiltEquiv, RingEquiv.trans_apply, _root_.WittVector.coeff_mapEquiv,
-    coeff_ringEquivWittVector]
-
-/-- `wittVectorPreTiltEquiv` intertwines `θ_Q` with Mathlib's Fontaine map. -/
-@[simp]
-theorem fontaineTheta_wittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) (x : W) :
-    _root_.WittVector.fontaineTheta R p (wittVectorPreTiltEquiv hq x) = fontaineTheta x := by
-  rw [wittVectorPreTiltEquiv, RingEquiv.trans_apply, _root_.WittVector.mapEquiv_apply,
-    fontaineTheta_eq_wittVector_fontaineTheta hq x, RingEquiv.toRingHom_eq_coe]
-
 /-- `wittVectorPreTiltEquiv` after inverting `p`. -/
 noncomputable def awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p) :
     L ≃+* Localization.Away (p : 𝕎) :=
@@ -98,7 +79,10 @@ theorem awayWittVectorPreTiltEquiv_algebraMap (hq : Nat.card (ResidueField O) = 
       algebraMap 𝕎 (Localization.Away (p : 𝕎)) (wittVectorPreTiltEquiv hq x) :=
   IsLocalization.ringEquivOfRingEquiv_eq _ _
 
-local instance : IsLocalization.Away (algebraMap O R p) (Localization.Away (p : R)) := by
+/-- `R[1/p]` is the localization of `R` away from the image of the uniformizer `p` of `O`; this is
+the form of the assumption that `fontaineThetaAway` and `fontaineThetaBDeRhamPlus` use. -/
+instance isLocalization_away_algebraMap_natCast :
+    IsLocalization.Away (algebraMap O R p) (Localization.Away (p : R)) := by
   rw [map_natCast]
   infer_instance
 
@@ -125,23 +109,36 @@ theorem map_untiltIdeal_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField 
   rw [← ker_fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R))]
   exact congrArg RingHom.ker (RingHom.ext (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq))
 
+/-- `W(PreTilt R p)[1/p]` as an algebra along `awayWittVectorPreTiltEquiv`. This is only used to apply
+the lemmas about `AdicCompletion.congrₐ`, which are stated for algebra isomorphisms. -/
+private noncomputable abbrev awayWittVectorPreTiltAlgebra (hq : Nat.card (ResidueField O) = p) :
+    Algebra L (Localization.Away (p : 𝕎)) :=
+  (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
+
+/-- `awayWittVectorPreTiltEquiv` as an isomorphism of algebras. It commutes with the structure maps
+by the definition of `awayWittVectorPreTiltAlgebra`. -/
+private noncomputable abbrev awayWittVectorPreTiltAlgEquiv (hq : Nat.card (ResidueField O) = p) :
+    letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
+    L ≃ₐ[L] Localization.Away (p : 𝕎) :=
+  letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
+  .ofCommutes (awayWittVectorPreTiltEquiv hq) fun _ ↦ rfl
+
 /-- **For uniformizer `p` and residue field `𝔽_p`, `B_dR⁺` is Mathlib's `BDeRhamPlus R p`**, for
 every polynomial `Q ≡ X ^ p` modulo `p`. -/
 noncomputable def bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p) :
     BDeRhamPlus (p : O) R p f Q ≃+* _root_.BDeRhamPlus R p :=
-  letI := (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
+  letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
   (AdicCompletion.congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
-    (.ofCommutes (awayWittVectorPreTiltEquiv hq) fun _ ↦ rfl)
-    (map_untiltIdeal_awayWittVectorPreTiltEquiv hq)).toRingEquiv
+    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq)).toRingEquiv
 
 /-- `bDeRhamPlusEquivPTypical` extends `awayWittVectorPreTiltEquiv`. -/
 @[simp]
 theorem bDeRhamPlusEquivPTypical_algebraMap_away (hq : Nat.card (ResidueField O) = p) (x : L) :
     bDeRhamPlusEquivPTypical hq (algebraMap L (BDeRhamPlus (p : O) R p f Q) x) =
       algebraMap _ (_root_.BDeRhamPlus R p) (awayWittVectorPreTiltEquiv hq x) :=
-  letI := (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
+  letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
   AdicCompletion.congrₐ_of (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
-    (.ofCommutes (awayWittVectorPreTiltEquiv hq) fun _ ↦ rfl) _ x
+    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) x
 
 /-- `bDeRhamPlusEquivPTypical` extends `wittVectorPreTiltEquiv`. -/
 @[simp]
@@ -155,18 +152,16 @@ theorem bDeRhamPlusEquivPTypical_algebraMap (hq : Nat.card (ResidueField O) = p)
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p)
     (x : BDeRhamPlus (p : O) R p f Q) :
-    fontaineThetaBDeRhamPlus R p (bDeRhamPlusEquivPTypical hq x) =
-      thetaBDeRhamPlus (p : O) R p f Q (Localization.Away (p : R)) x := by
+    TauCeti.fontaineThetaBDeRhamPlus R p (bDeRhamPlusEquivPTypical hq x) =
+      fontaineThetaBDeRhamPlus (p : O) R p f Q (Localization.Away (p : R)) x := by
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalₐ (untiltIdeal (p : O) R p f Q) 1 x)
-  rw [thetaBDeRhamPlus_eq_of_evalOneₐ (p : O) R p f Q _
-    (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one hy.symm)]
-  refine (fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p _ _
-    (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one ?_)).trans
-      (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq y)
-  let := (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
-  refine (AdicCompletion.evalₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
-    (.ofCommutes (awayWittVectorPreTiltEquiv hq) fun _ ↦ rfl) _ 1 x).trans ?_
+    (AdicCompletion.evalOneₐ (untiltIdeal (p : O) R p f Q) x)
+  rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ (p : O) R p f Q _ hy.symm,
+    ← fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq]
+  refine TauCeti.fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p _ _ ?_
+  let := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
+  refine (AdicCompletion.evalOneₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
+    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) x).trans ?_
   rw [← hy]
   exact Ideal.quotientMap_mk ..
 

@@ -24,14 +24,16 @@ local equation of the untilt stays one after base change, and the map extends to
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.mapUntiltAway`: the map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]`.
+* `TauCeti.RamifiedWittVector.mapAway`: the map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]`.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusMap`: the map of completed local period rings.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusMapEquiv`: the isomorphism induced by an isomorphism.
-* `TauCeti.RamifiedWittVector.bDeRhamMap`: the map of rings `B_dR`, for integral perfectoid rings.
+* `TauCeti.RamifiedWittVector.bDeRhamMap`, `TauCeti.RamifiedWittVector.bDeRhamMapEquiv`: the map of
+  rings `B_dR`, for integral perfectoid rings, and the isomorphism induced by an isomorphism.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.thetaBDeRhamPlus_bDeRhamPlusMap`: naturality of Fontaine's map.
+* `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusMap`: naturality of Fontaine's
+  map.
 * `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal`: for integral perfectoid rings, the ideal of the
   untilt commutes with base change.
 
@@ -66,39 +68,39 @@ local notation "W[" A ", " P "]" => RamifiedWittVector π T[A, P]
 local notation "L[" A ", " P "]" => Localization.Away (algebraMap O W[A, P] π)
 
 /-- The map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]` induced by an `O`-algebra map `g : R → S`. -/
-noncomputable def mapUntiltAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
+noncomputable def mapAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
   let φ : W[R, Q] →ₐ[O] W[S, Q'] := map (mapOfResidueField g)
   have : IsLocalization.Away (φ (algebraMap O W[R, Q] π)) L[S, Q'] := by
     rw [AlgHom.commutes]
     infer_instance
   IsLocalization.Away.mapₐ L[R, Q] L[S, Q'] φ (algebraMap O W[R, Q] π)
 
-/-- `mapUntiltAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
+/-- `mapAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
 @[simp]
-theorem mapUntiltAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
-    mapUntiltAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
+theorem mapAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
+    mapAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
       algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
-  simp [mapUntiltAway, IsLocalization.Away.map]
+  simp [mapAway, IsLocalization.Away.map]
 
 /-- The identity induces the identity. -/
 @[simp]
-theorem mapUntiltAway_id : mapUntiltAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] :=
+theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] :=
   IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
     simp [Algebra.algHom]
 
-/-- `mapUntiltAway` respects composition. -/
-theorem mapUntiltAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
-    mapUntiltAway π p f Q Q'' (h.comp g) =
-      (mapUntiltAway π p f Q' Q'' h).comp (mapUntiltAway π p f Q Q' g) :=
+/-- `mapAway` respects composition. -/
+theorem mapAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
+    mapAway π p f Q Q'' (h.comp g) =
+      (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) :=
   IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
     simp [Algebra.algHom, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g]
 
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
-theorem untiltIdeal_le_comap_mapUntiltAway (g : R →ₐ[O] S) :
-    untiltIdeal π R p f Q ≤ (untiltIdeal π S p f Q').comap (mapUntiltAway π p f Q Q' g) := by
+theorem untiltIdeal_le_comap_mapAway (g : R →ₐ[O] S) :
+    untiltIdeal π R p f Q ≤ (untiltIdeal π S p f Q').comap (mapAway π p f Q Q' g) := by
   rw [untiltIdeal_def, Ideal.map_le_iff_le_comap]
   intro x hx
-  rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, mapUntiltAway_algebraMap, untiltIdeal_def]
+  rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, mapAway_algebraMap, untiltIdeal_def]
   rw [RingHom.mem_ker, RingHom.coe_coe] at hx
   refine Ideal.mem_map_of_mem _ ?_
   rw [RingHom.mem_ker, RingHom.coe_coe, fontaineTheta_map_mapOfResidueField, hx, map_zero]
@@ -107,13 +109,13 @@ theorem untiltIdeal_le_comap_mapUntiltAway (g : R →ₐ[O] S) :
 polynomials `Q, Q' ≡ X ^ q` modulo `π`. -/
 noncomputable def bDeRhamPlusMap (g : R →ₐ[O] S) :
     BDeRhamPlus π R p f Q →ₐ[O] BDeRhamPlus π S p f Q' :=
-  AdicCompletion.mapₐ (mapUntiltAway π p f Q Q' g) (untiltIdeal_le_comap_mapUntiltAway π p f Q Q' g)
+  AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g)
 
-/-- `bDeRhamPlusMap` extends `mapUntiltAway`. -/
+/-- `bDeRhamPlusMap` extends `mapAway`. -/
 @[simp]
 theorem bDeRhamPlusMap_algebraMap_away (g : R →ₐ[O] S) (x : L[R, Q]) :
     bDeRhamPlusMap π p f Q Q' g (algebraMap _ (BDeRhamPlus π R p f Q) x) =
-      algebraMap _ (BDeRhamPlus π S p f Q') (mapUntiltAway π p f Q Q' g x) :=
+      algebraMap _ (BDeRhamPlus π S p f Q') (mapAway π p f Q Q' g x) :=
   AdicCompletion.mapₐ_of _ _ x
 
 /-- `bDeRhamPlusMap` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
@@ -123,14 +125,14 @@ theorem bDeRhamPlusMap_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
       algebraMap _ (BDeRhamPlus π S p f Q')
         (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
   rw [IsScalarTower.algebraMap_apply W[R, Q] L[R, Q], bDeRhamPlusMap_algebraMap_away,
-    mapUntiltAway_algebraMap, ← IsScalarTower.algebraMap_apply]
+    mapAway_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 /-- The identity induces the identity of `B_dR⁺`. -/
 @[simp]
 theorem bDeRhamPlusMap_id :
     bDeRhamPlusMap π p f Q Q (AlgHom.id O R) = AlgHom.id O (BDeRhamPlus π R p f Q) :=
   AlgHom.ext fun x ↦ (AdicCompletion.mapₐ_congr (f₂ := AlgHom.id O L[R, Q])
-    (hf₂ := Ideal.comap_id _ |>.ge) (fun y ↦ by rw [mapUntiltAway_id]) x).trans
+    (hf₂ := Ideal.comap_id _ |>.ge) (fun y ↦ by rw [mapAway_id]) x).trans
       congr($(AdicCompletion.mapₐ_id _) x)
 
 /-- `bDeRhamPlusMap` respects composition, for any choice of polynomials. -/
@@ -138,7 +140,7 @@ theorem bDeRhamPlusMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     bDeRhamPlusMap π p f Q Q'' (h.comp g) =
       (bDeRhamPlusMap π p f Q' Q'' h).comp (bDeRhamPlusMap π p f Q Q' g) :=
   AlgHom.ext fun x ↦ (AdicCompletion.mapₐ_congr
-    (fun y ↦ by rw [mapUntiltAway_comp π p f Q Q' Q'']) x).trans
+    (fun y ↦ by rw [mapAway_comp π p f Q Q' Q'']) x).trans
       (AdicCompletion.mapₐ_mapₐ _ _ _ _ x).symm
 
 section Theta
@@ -148,30 +150,29 @@ variable {C D : Type*} [CommRing C] [Algebra O C] [Algebra R C] [IsScalarTower O
   [IsScalarTower O S D] [IsLocalization.Away (algebraMap O S π) D]
 
 /-- **Naturality of Fontaine's map after inverting `π`.** -/
-theorem fontaineThetaAway_mapUntiltAway (g : R →ₐ[O] S) (h : C →+* D)
+theorem fontaineThetaAway_mapAway (g : R →ₐ[O] S) (h : C →+* D)
     (hgh : ∀ r, h (algebraMap R C r) = algebraMap S D (g r)) (x : L[R, Q]) :
-    fontaineThetaAway π S p f Q' D (mapUntiltAway π p f Q Q' g x) =
+    fontaineThetaAway π S p f Q' D (mapAway π p f Q Q' g x) =
       h (fontaineThetaAway π R p f Q C x) := by
   have key : (fontaineThetaAway π S p f Q' D : L[S, Q'] →+* D).comp
-      (mapUntiltAway π p f Q Q' g : L[R, Q] →+* L[S, Q']) =
+      (mapAway π p f Q Q' g : L[R, Q] →+* L[S, Q']) =
         h.comp (fontaineThetaAway π R p f Q C : L[R, Q] →+* C) :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W[R, Q] π)) <| RingHom.ext fun y ↦ by
-      simp [hgh, fontaineTheta_map_mapOfResidueField]
+      simp [hgh]
   exact congr($key x)
 
 /-- **Naturality of Fontaine's map on `B_dR⁺`**: over a map `h : R[1/π] → S[1/π]` extending `g`,
 the map induced by `g` intertwines Fontaine's maps. -/
-theorem thetaBDeRhamPlus_bDeRhamPlusMap (g : R →ₐ[O] S) (h : C →+* D)
+theorem fontaineThetaBDeRhamPlus_bDeRhamPlusMap (g : R →ₐ[O] S) (h : C →+* D)
     (hgh : ∀ r, h (algebraMap R C r) = algebraMap S D (g r)) (x : BDeRhamPlus π R p f Q) :
-    thetaBDeRhamPlus π S p f Q' D (bDeRhamPlusMap π p f Q Q' g x) =
-      h (thetaBDeRhamPlus π R p f Q C x) := by
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (untiltIdeal π R p f Q) 1 x)
-  rw [thetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C
-      (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one hy.symm),
-    ← fontaineThetaAway_mapUntiltAway π p f Q Q' g h hgh]
-  refine thetaBDeRhamPlus_eq_of_evalOneₐ π S p f Q' D
-    (AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one ?_)
-  exact (AdicCompletion.evalₐ_mapₐ _ _ 1 x).trans (by rw [← hy]; exact Ideal.quotientMap_mk ..)
+    fontaineThetaBDeRhamPlus π S p f Q' D (bDeRhamPlusMap π p f Q Q' g x) =
+      h (fontaineThetaBDeRhamPlus π R p f Q C x) := by
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
+    (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x)
+  rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm,
+    ← fontaineThetaAway_mapAway π p f Q Q' g h hgh]
+  refine fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π S p f Q' D ?_
+  rw [bDeRhamPlusMap, AdicCompletion.evalOneₐ_mapₐ, ← hy, Ideal.quotientMap_mk, RingHom.coe_coe]
 
 end Theta
 
@@ -256,6 +257,24 @@ theorem bDeRhamMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
       (bDeRhamMap π p f Q' Q'' h).comp (bDeRhamMap π p f Q Q' g) :=
   IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
     simp [Algebra.algHom, bDeRhamPlusMap_comp π p f Q Q' Q'']
+
+/-- **`B_dR` is an invariant of `R`**: an isomorphism `R ≃ S` of integral perfectoid `O`-algebras
+induces an isomorphism of `B_dR`, for any two polynomials. For the identity of `R`, this says that
+`B_dR` does not depend on `Q`. -/
+noncomputable def bDeRhamMapEquiv (e : R ≃ₐ[O] S) : BDeRham π R p f Q ≃ₐ[O] BDeRham π S p f Q' :=
+  AlgEquiv.ofAlgHom (bDeRhamMap π p f Q Q' e) (bDeRhamMap π p f Q' Q e.symm)
+    (by rw [← bDeRhamMap_comp, AlgEquiv.comp_symm, bDeRhamMap_id])
+    (by rw [← bDeRhamMap_comp, AlgEquiv.symm_comp, bDeRhamMap_id])
+
+/-- `bDeRhamMapEquiv` is the map induced by the isomorphism. -/
+@[simp]
+theorem bDeRhamMapEquiv_apply (e : R ≃ₐ[O] S) (x : BDeRham π R p f Q) :
+    bDeRhamMapEquiv π p f Q Q' e x = bDeRhamMap π p f Q Q' (e : R →ₐ[O] S) x := (rfl)
+
+/-- The inverse of `bDeRhamMapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem bDeRhamMapEquiv_symm (e : R ≃ₐ[O] S) :
+    (bDeRhamMapEquiv π p f Q Q' e).symm = bDeRhamMapEquiv π p f Q' Q e.symm := (rfl)
 
 end IntegralPerfectoid
 

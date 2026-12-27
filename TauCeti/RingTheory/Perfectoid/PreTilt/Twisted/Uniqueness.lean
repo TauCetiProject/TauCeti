@@ -99,6 +99,7 @@ theorem fontaineTheta_map_changePolynomial (x : RamifiedWittVector π T) :
 /-- **Naturality of `θ` in the ring and the polynomial.** An `O`-algebra map `g : R → S` induces a
 map `R^(♭,Q) → S^(♭,Q')` for any two polynomials `Q, Q' ≡ X ^ q` modulo `π`, and `θ_{Q'}` for `S`
 restricts along it to `g ∘ θ_Q`. For `Q' = Q` this is `fontaineTheta_map`. -/
+@[simp]
 theorem fontaineTheta_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O S]
     [CharP (S ⧸ Ideal.span {algebraMap O S π}) p] [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
     (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
