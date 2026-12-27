@@ -9,12 +9,13 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
-# Integrals over initial intervals of the half-line as interval integrals
+# Integrals over intervals of the half-line as interval integrals
 
 The integral over `[0, t]` of a function of a nonnegative real variable, for Lebesgue measure
 `TauCeti.nnvolume` on `ℝ≥0`, is the interval integral from `0` to `t` of its extension to `ℝ` by
 `Real.toNNReal`. For the restriction to `ℝ≥0` of a function on the real line, it is the interval
-integral of this function. This gives access to the fundamental theorem of calculus.
+integral of this function, and similarly for the integral over `(s, t]`. This gives access to the
+fundamental theorem of calculus.
 -/
 
 public section
@@ -50,5 +51,18 @@ theorem setIntegral_Iic_nnvolume_comp_coe {E : Type*} [NormedAddCommGroup E] [No
   refine intervalIntegral.integral_congr fun x hx ↦ ?_
   rw [uIcc_of_le t.coe_nonneg] at hx
   simp only [Real.coe_toNNReal x hx.1]
+
+/-- For `s ≤ t`, the integral over `(s, t]` of the restriction to `ℝ≥0` of a function `f` on the
+real line, for Lebesgue measure on `ℝ≥0`, is the interval integral of `f` from `s` to `t`. -/
+theorem setIntegral_Ioc_nnvolume_comp_coe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) {s t : ℝ≥0} (hst : s ≤ t) :
+    ∫ u in Ioc s t, f u ∂nnvolume = ∫ x in (s : ℝ)..t, f x := by
+  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioc (s : ℝ) t = Ioc s t := by
+    ext u
+    simp
+  have hsub : Ioc (s : ℝ) t ⊆ Ici 0 := fun _ hx ↦ s.coe_nonneg.trans hx.1.le
+  rw [← hpre, ← NNReal.isClosedEmbedding_coe.measurableEmbedding.setIntegral_map, map_coe_nnvolume,
+    Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.2 hsub,
+    intervalIntegral.integral_of_le (NNReal.coe_le_coe.2 hst)]
 
 end TauCeti

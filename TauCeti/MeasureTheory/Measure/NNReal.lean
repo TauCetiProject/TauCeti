@@ -100,6 +100,10 @@ theorem nnvolume_Iic (t : ℝ≥0) : nnvolume (Iic t) = (t : ℝ≥0∞) := by
   rw [nnvolume_apply, NNReal.image_coe_Iic, Real.volume_Icc]
   simp
 
+/-- The restriction of half-line Lebesgue measure to a closed initial interval is finite. -/
+instance (t : ℝ≥0) : IsFiniteMeasure (nnvolume.restrict (Iic t)) :=
+  ⟨by simp⟩
+
 /-- The length of an initial interval with an extended endpoint, including infinity. -/
 @[simp]
 theorem nnvolume_setOf_coe_le (t : ℝ≥0∞) :

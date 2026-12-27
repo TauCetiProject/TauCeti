@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
+public import TauCeti.Probability.Process.Filtration.Comap
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.Distributions.Poisson.Basic
@@ -19,6 +20,7 @@ import TauCeti.Probability.Distributions.Poisson.Tail
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Process.Filtration.Natural
 
@@ -60,6 +62,9 @@ The rate may be zero, in which case the process vanishes almost surely at every 
   property passes to every smaller filtration to which `N` is adapted, in particular to the natural
   filtration, to the enlargement by an independent filtration, and to the augmentation by
   ambient-measurable null sets.
+* `IsFilteredPoissonProcess.comp_measurePreserving`: the property passes to the pullback of the
+  process and of the filtration along a measure-preserving map, for instance to an enlargement of
+  the sample space.
 * `IsFilteredPoissonProcess.indep_comap_shift`, `shift`: the future increment process
   `(N (s + u) - N s)_u` is independent of `ℱ s` and is a Poisson process of the same rate for
   its own natural filtration.
@@ -346,6 +351,22 @@ theorem ambientNullAugmentation (h : IsFilteredPoissonProcess ℱ α N P) :
   eval_zero_ae_eq_zero := h.eval_zero_ae_eq_zero
   hasLaw_sub _ _ hst := h.hasLaw_sub hst
   indep_sub _ _ hst := (h.indep_sub hst).ambientNullAugmentation_right
+
+/-- If `N` is a Poisson process relative to `ℱ` and `f` is measure preserving, then `N t ∘ f` is a
+Poisson process of the same rate relative to the pullback of `ℱ` along `f`. -/
+theorem comp_measurePreserving {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : Measure Ω'}
+    (h : IsFilteredPoissonProcess ℱ α N P) {f : Ω' → Ω} (hf : MeasurePreserving f Q P) :
+    IsFilteredPoissonProcess (ℱ.comap hf.measurable) α (fun t ω ↦ N t (f ω)) Q where
+  stronglyAdapted t := by
+    rw [Filtration.comap_apply]
+    exact (h.stronglyAdapted t).comp_measurable (comap_measurable f)
+  eval_zero_ae_eq_zero := hf.quasiMeasurePreserving.ae h.eval_zero_ae_eq_zero
+  hasLaw_sub _ _ hst := (h.hasLaw_sub hst).comp hf.hasLaw
+  indep_sub s t hst := by
+    rw [Filtration.comap_apply]
+    simpa only [MeasurableSpace.comap_comp, Pi.sub_def, Function.comp_def] using
+      (h.indep_sub hst).comap_of_measurePreserving
+        ((h.measurable t).sub (h.measurable s)).comap_le (ℱ.le s) hf
 
 /-- Fixed-time almost-sure equality preserves the Poisson property, provided the replacement is
 adapted to the same filtration. Adaptedness is not inferred from almost-sure equality on a raw
