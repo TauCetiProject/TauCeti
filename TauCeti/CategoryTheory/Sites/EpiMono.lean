@@ -52,7 +52,8 @@ under `p ≫ i` is the image sieve of `y` under `p`
 
 Finally, a monomorphism of sheaves with values in a concrete category whose forgetful functor
 preserves pullbacks is injective on the sections over every object
-(`CategoryTheory.Sheaf.injective_app_of_mono`).
+(`CategoryTheory.Sheaf.injective_app_of_mono`), and a section of the target comes from the source if
+it does so locally (`CategoryTheory.Sheaf.mem_range_app_iff_imageSieve_mem_of_mono`).
 -/
 
 public section
@@ -197,6 +198,27 @@ theorem injective_app_of_mono (f : F ⟶ G) [Mono f] (W : Dᵒᵖ) :
   have : Mono f.hom := (sheafToPresheaf J C).map_mono f
   have : Mono (f.hom.app W) := inferInstance
   exact ConcreteCategory.injective_of_mono_of_preservesPullback (f.hom.app W)
+
+/-- **The image of a monomorphism of sheaves is local.** Let `f : F ⟶ G` be a monomorphism of
+sheaves of a concrete category, whose forgetful functor preserves pullbacks and sheaves. A section
+`y` of `G` comes from a section of `F` if and only if it does so locally. -/
+theorem mem_range_app_iff_imageSieve_mem_of_mono [J.HasSheafCompose (forget C)] (f : F ⟶ G)
+    [Mono f] {W : D} (y : ToType (G.obj.obj (Opposite.op W))) :
+    y ∈ Set.range (f.hom.app (Opposite.op W)) ↔ Presheaf.imageSieve f.hom y ∈ J W := by
+  refine ⟨?_, fun hy ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [Presheaf.imageSieve_app]
+    exact J.top_mem W
+  · have hF := (isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J (forget C)).obj F).property
+    have hG := (isSheaf_iff_isSheaf_of_type _ _).1 ((sheafCompose J (forget C)).obj G).property
+    choose x hx using fun (V : D) (g : V ⟶ W) (hg : Presheaf.imageSieve f.hom y g) ↦ hg
+    obtain ⟨t, ht, -⟩ := hF _ hy x <| (Presieve.compatible_iff_sieveCompatible _).2
+      fun V V' g h hg ↦ injective_app_of_mono f _ <| by
+        refine (hx _ _ _).trans (.trans ?_ (NatTrans.naturality_apply f.hom h.op _).symm)
+        rw [hx, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
+    refine ⟨t, (hG.isSeparated _ hy).ext fun V g hg ↦ ?_⟩
+    exact (NatTrans.naturality_apply f.hom g.op t).symm.trans
+      ((congrArg _ (ht g hg)).trans (hx V g hg))
 
 end Mono
 

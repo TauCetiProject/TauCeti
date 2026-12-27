@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
@@ -41,6 +42,8 @@ relative to a fixed family of objects; here no covering is chosen.
   sets between torsors whose image is stable under the action is locally surjective.
 * `CategoryTheory.Sheaf.Torsor.isIso_hom`: a morphism of `G`-torsors is an isomorphism of
   sheaves, so the category of `G`-torsors is a groupoid.
+* `CategoryTheory.Sheaf.Torsor.exists_smul_eq_of_locally`: two sections which locally differ by a
+  section of a subsheaf of groups `K` of `G` differ by a section of `K`.
 * `CategoryTheory.Sheaf.Torsor.trivial G`: the trivial torsor, `G` acting on itself by left
   multiplication.
 * `CategoryTheory.Sheaf.Torsor.toSheaf` and `CategoryTheory.Sheaf.Torsor.isoMk`: the faithful
@@ -204,6 +207,19 @@ lemma sdiv_smul_eq_sdiv_div (p q : P.sheaf.obj.obj U) (g : G.obj.obj U) :
 lemma map_sdiv {U V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
     G.obj.map f (P.sdiv p q) = P.sdiv (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) :=
   P.eq_sdiv_of_smul_eq (by rw [← P.map_smul, sdiv_smul])
+
+/-- Let `i : K ⟶ G` be a monomorphism. Two sections of a `G`-torsor over the same object differ by
+a section of `K` as soon as they do so locally. -/
+lemma exists_smul_eq_of_locally {K : Sheaf J GrpCat.{w}} (i : K ⟶ G) [Mono i] {U : C}
+    {p q : P.sheaf.obj.obj (op U)} {S : Sieve U} (hS : S ∈ J U)
+    (h : ∀ ⦃V : C⦄ (f : V ⟶ U), S f → ∃ k : K.obj.obj (op V),
+      i.hom.app (op V) k • P.sheaf.obj.map f.op p = P.sheaf.obj.map f.op q) :
+    ∃ k : K.obj.obj (op U), i.hom.app (op U) k • p = q := by
+  obtain ⟨k, hk⟩ := (mem_range_app_iff_imageSieve_mem_of_mono i (P.sdiv q p)).2 <|
+    J.superset_covering (fun V f hf ↦ by
+      obtain ⟨k, hk⟩ := h f hf
+      exact ⟨k, (P.eq_sdiv_of_smul_eq hk).trans (P.map_sdiv f.op _ _).symm⟩) hS
+  exact ⟨k, by rw [hk, sdiv_smul]⟩
 
 end Action
 

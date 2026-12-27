@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Topology.Category.TopCat.Yoneda
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.CategoryTheory.Sites.VTopology
 import TauCeti.Topology.Spectral.CompactOpenCovered
 
@@ -20,6 +22,17 @@ v-sheaf attached to the topological space `T`.
 
 Mathlib's `equalizerCondition_yonedaPresheaf` treats covers by a single map and assumes that `F`
 preserves the pullbacks. Here covers are arbitrary, and points only have to lift to pullbacks.
+
+If `G` is a topological group, then `X ↦ C(F X, G)` is a sheaf of groups under the same conditions,
+functorial in `G` for continuous homomorphisms.
+
+## Main definitions
+
+* `ContinuousMap.yonedaGrpPresheaf F G`: the presheaf of groups `X ↦ C(F X, G)`.
+* `ContinuousMap.yonedaGrpSheaf F G hG`: the sheaf of groups `X ↦ C(F X, G)`.
+* `ContinuousMap.yonedaGrpSheafMap`: the morphism of sheaves of groups given by a continuous
+  homomorphism. It is a monomorphism if the homomorphism is injective
+  (`ContinuousMap.mono_yonedaGrpSheafMap`).
 
 ## Main results
 
@@ -37,13 +50,13 @@ preserves the pullbacks. Here covers are arbitrary, and points only have to lift
 
 public section
 
-universe w w'
+universe w w' v u
 
 open CategoryTheory Topology TauCeti
 
 namespace ContinuousMap
 
-variable {C : Type*} [Category* C] {F : C ⥤ TopCat.{w}}
+variable {C : Type u} [Category.{v} C] {F : C ⥤ TopCat.{w}}
 
 /-- **Descent of continuous maps.** Let `J` be a Grothendieck topology on a category `C` with an
 underlying space functor `F : C ⥤ TopCat`. Suppose that for each `J`-covering sieve on `X`, the map
@@ -93,5 +106,64 @@ theorem isSheaf_vTopology_yonedaPresheaf [F.vPrecoverage.HasPullbacks]
     isQuotientMap_sigma_of_isCompactOpenCovered (hF X) (fun _ ↦ hF _) (fun _ ↦ hmap _)
       (fun _ ↦ hgen _) fun U hUo hUc ↦
         Functor.mem_vPrecoverage_iff.1 (Functor.mem_vTopology_iff.1 hS) ⟨U, hUo⟩ hUc) hlift T
+
+section Group
+
+variable (F) (G H : Type w') [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] {J : GrothendieckTopology C}
+
+/-- The presheaf of groups `X ↦ C(F X, G)`, for a topological group `G`, with pointwise
+multiplication. Its underlying presheaf of sets is `ContinuousMap.yonedaPresheaf F G`. -/
+@[expose, simps]
+def yonedaGrpPresheaf : Cᵒᵖ ⥤ GrpCat.{max w w'} where
+  obj X := .of C(F.obj X.unop, G)
+  map f := GrpCat.ofHom (compMonoidHom' (F.map f.unop).hom)
+
+/-- The sheaf of groups `X ↦ C(F X, G)`, for a topological group `G`, if the presheaf of sets
+`X ↦ C(F X, G)` is a sheaf. -/
+@[expose, simps]
+def yonedaGrpSheaf (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) :
+    Sheaf J GrpCat.{max w w'} where
+  obj := yonedaGrpPresheaf F G
+  property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat) hG
+
+variable {F G H}
+
+/-- The morphism of sheaves of groups from `X ↦ C(F X, G)` to `X ↦ C(F X, H)` given by composition
+with a continuous homomorphism `φ : G → H`. -/
+@[expose, simps]
+def yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
+    (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) (φ : G →ₜ* H) :
+    yonedaGrpSheaf F G hG ⟶ yonedaGrpSheaf F H hH where
+  hom :=
+    { app X := GrpCat.ofHom (MonoidHom.compLeftContinuous (F.obj X.unop) (φ : G →* H) φ.continuous)
+      naturality _ _ _ := rfl }
+
+/-- The identity homomorphism induces the identity morphism. -/
+@[simp]
+theorem yonedaGrpSheafMap_id (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) :
+    yonedaGrpSheafMap hG hG (ContinuousMonoidHom.id G) = 𝟙 (yonedaGrpSheaf F G hG) :=
+  rfl
+
+/-- The morphism induced by a composite of homomorphisms is the composite of the induced
+morphisms. -/
+@[reassoc]
+theorem yonedaGrpSheafMap_comp {K : Type w'} [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+    (hG : Presheaf.IsSheaf J (yonedaPresheaf F G)) (hH : Presheaf.IsSheaf J (yonedaPresheaf F H))
+    (hK : Presheaf.IsSheaf J (yonedaPresheaf F K)) (φ : G →ₜ* H) (ψ : H →ₜ* K) :
+    yonedaGrpSheafMap hG hK (ψ.comp φ) =
+      yonedaGrpSheafMap hG hH φ ≫ yonedaGrpSheafMap hH hK ψ :=
+  rfl
+
+/-- Composition with an injective continuous homomorphism is a monomorphism of sheaves. -/
+theorem mono_yonedaGrpSheafMap (hG : Presheaf.IsSheaf J (yonedaPresheaf F G))
+    (hH : Presheaf.IsSheaf J (yonedaPresheaf F H)) {φ : G →ₜ* H} (hφ : Function.Injective φ) :
+    Mono (yonedaGrpSheafMap hG hH φ) := by
+  have (X : Cᵒᵖ) : Mono (((sheafToPresheaf J _).map (yonedaGrpSheafMap hG hH φ)).app X) :=
+    ConcreteCategory.mono_of_injective _ fun f g hfg ↦
+      ContinuousMap.ext fun x ↦ hφ (ContinuousMap.congr_fun hfg x)
+  exact (sheafToPresheaf J _).mono_of_mono_map (NatTrans.mono_of_mono_app _)
+
+end Group
 
 end ContinuousMap

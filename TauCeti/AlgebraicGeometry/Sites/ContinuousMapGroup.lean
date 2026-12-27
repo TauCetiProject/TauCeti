@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Sites.ContinuousMap
 
 /-!
 # Sheaves of continuous maps to topological groups on schemes
@@ -35,9 +36,8 @@ namespace AlgebraicGeometry
 The body is exposed because the sections over `T` are, by definition, the continuous maps
 `C(T, G)`. Use `continuousMapPresheafGrp_map_apply` rather than unfolding the restrictions. -/
 @[expose] def continuousMapPresheafGrp (G : Type v) [TopologicalSpace G] [Group G]
-    [IsTopologicalGroup G] : Scheme.{u}ᵒᵖ ⥤ GrpCat.{max v u} where
-  obj T := .of C(T.unop, G)
-  map f := GrpCat.ofHom (ContinuousMap.compMonoidHom' f.unop.base.hom)
+    [IsTopologicalGroup G] : Scheme.{u}ᵒᵖ ⥤ GrpCat.{max v u} :=
+  ContinuousMap.yonedaGrpPresheaf Scheme.forgetToTop G
 
 /-- Restriction along `f` in `continuousMapPresheafGrp G` is precomposition with `f`. -/
 @[simp]
