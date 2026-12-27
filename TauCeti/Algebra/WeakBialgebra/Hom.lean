@@ -17,7 +17,8 @@ structures on `A` and `B`, so they serve as the morphisms and isomorphisms of we
 without change.
 
 We show that such morphisms intertwine the target and source counital maps, and hence map the
-target and source base algebras into each other, onto them when the morphism is surjective.
+target (resp. source) base algebra of `A` into the target (resp. source) base algebra of `B`, onto
+it when the morphism is surjective.
 
 ## Main results
 

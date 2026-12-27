@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Equiv
-public import Mathlib.RingTheory.Coalgebra.Convolution
+public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.WeakBialgebra.Hom
 public import TauCeti.Algebra.WeakHopfAlgebra.Basic
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Uniqueness of the antipode and morphisms of weak Hopf algebras
@@ -44,12 +44,6 @@ namespace TauCeti.WeakHopfAlgebra
 
 open WeakBialgebra
 
-/-- In a semigroup, `x` with `x f x = x` is determined by the products `x f` and `f x`. -/
-private theorem eq_of_mul_mul_self {M : Type*} [Semigroup M] {f x y : M} (hx : x * f * x = x)
-    (hy : y * f * y = y) (hl : x * f = y * f) (hr : f * x = f * y) : x = y :=
-  calc x = y * (f * y) := by rw [← hr, ← mul_assoc, ← hl, hx]
-    _ = y := by rw [← mul_assoc, hy]
-
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
 
 section Convolution
@@ -58,19 +52,22 @@ variable [WeakHopfAlgebra R A]
 
 /-- The antipode axiom `a₁ S(a₂) = ε_t(a)` in the convolution semigroup: `id * S = ε_t`. -/
 theorem id_mul_antipode :
-    toConv LinearMap.id * toConv (antipode R (A := A)) = toConv (targetCounit R) :=
-  congrArg toConv mul_antipode_lTensor_comul
+    toConv LinearMap.id * toConv (antipode R (A := A)) = toConv (targetCounit R) := by
+  rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ← LinearMap.lTensor_def,
+    mul_antipode_lTensor_comul]
 
 /-- The antipode axiom `S(a₁) a₂ = ε_s(a)` in the convolution semigroup: `S * id = ε_s`. -/
 theorem antipode_mul_id :
-    toConv (antipode R (A := A)) * toConv LinearMap.id = toConv (sourceCounit R) :=
-  congrArg toConv mul_antipode_rTensor_comul
+    toConv (antipode R (A := A)) * toConv LinearMap.id = toConv (sourceCounit R) := by
+  rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ← LinearMap.rTensor_def,
+    mul_antipode_rTensor_comul]
 
 /-- The antipode axiom `S(a₁) a₂ S(a₃) = S(a)` in the convolution semigroup: `S * id * S = S`. -/
 theorem antipode_mul_id_mul_antipode :
     toConv (antipode R (A := A)) * toConv LinearMap.id * toConv (antipode R) =
-      toConv (antipode R) :=
-  congrArg toConv antipode_mul_mul_antipode
+      toConv (antipode R) := by
+  simp only [LinearMap.convMul_def]
+  rw [← LinearMap.rTensor_def, antipode_mul_mul_antipode]
 
 /-- The antipode of a weak Hopf algebra is the unique linear map `S` with `id * S = ε_t`,
 `S * id = ε_s` and `S * id * S = S` in the convolution semigroup. -/
@@ -84,27 +81,6 @@ theorem eq_antipode {S : A →ₗ[R] A}
 
 end Convolution
 
-section Distrib
-
-variable [WeakBialgebra R A] [WeakBialgebra R B] {F : Type*} [FunLike F A B]
-  [BialgHomClass F R A B]
-
-/-- Postcomposition with an algebra morphism distributes over convolution. -/
-private theorem toConv_comp_mul (φ : F) (f g : A →ₗ[R] A) :
-    toConv ((φ : A →ₗ[R] B) ∘ₗ (toConv f * toConv g).ofConv) =
-      toConv ((φ : A →ₗ[R] B) ∘ₗ f) * toConv ((φ : A →ₗ[R] B) ∘ₗ g) :=
-  congrArg toConv
-    (LinearMap.algHom_comp_convMul_distrib (AlgHom.ofClass φ) (toConv f) (toConv g))
-
-/-- Precomposition with a coalgebra morphism distributes over convolution. -/
-private theorem toConv_mul_comp (φ : F) (f g : B →ₗ[R] B) :
-    toConv ((toConv f * toConv g).ofConv ∘ₗ (φ : A →ₗ[R] B)) =
-      toConv (f ∘ₗ (φ : A →ₗ[R] B)) * toConv (g ∘ₗ (φ : A →ₗ[R] B)) :=
-  congrArg toConv (LinearMap.convMul_comp_coalgHom_distrib (toConv f) (toConv g)
-    (CoalgHom.ofClass φ))
-
-end Distrib
-
 section Hom
 
 variable [WeakHopfAlgebra R A] [WeakHopfAlgebra R B] {F : Type*} [FunLike F A B]
@@ -114,22 +90,27 @@ variable [WeakHopfAlgebra R A] [WeakHopfAlgebra R B] {F : Type*} [FunLike F A B]
 about linear maps. -/
 theorem coe_comp_antipode (φ : F) :
     (φ : A →ₗ[R] B) ∘ₗ antipode R = antipode R ∘ₗ (φ : A →ₗ[R] B) := by
-  -- Both maps solve `x * φ * x = x`, with `x * φ = ε_s ∘ φ` and `φ * x = ε_t ∘ φ`.
-  have hpost (g h : A →ₗ[R] A) := toConv_comp_mul (B := B) φ g h
-  have hpre (g h : B →ₗ[R] B) := toConv_mul_comp (A := A) φ g h
-  have hS := hpost (antipode R) LinearMap.id
-  have hT := hpost LinearMap.id (antipode R)
-  have hS' := hpre (antipode R) LinearMap.id
-  have hT' := hpre LinearMap.id (antipode R)
-  rw [LinearMap.comp_id] at hS hT
-  rw [LinearMap.id_comp] at hS' hT'
+  -- Both maps solve `x * φ * x = x`, with `x * φ = ε_s ∘ φ` and `φ * x = ε_t ∘ φ`. Postcomposing
+  -- and precomposing with `φ` are algebra maps of convolution algebras.
+  let P := (AlgHom.ofClass φ).convPostcomp (C := A)
+  let Q := (CoalgHom.ofClass φ).convPrecomp (A := B)
+  have hP (g : A →ₗ[R] A) : P (toConv g) = toConv ((φ : A →ₗ[R] B) ∘ₗ g) := rfl
+  have hQ (g : B →ₗ[R] B) : Q (toConv g) = toConv (g ∘ₗ (φ : A →ₗ[R] B)) := rfl
+  have hP₁ : P (toConv LinearMap.id) = toConv (φ : A →ₗ[R] B) := by rw [hP, LinearMap.comp_id]
+  have hQ₁ : Q (toConv LinearMap.id) = toConv (φ : A →ₗ[R] B) := by rw [hQ, LinearMap.id_comp]
   refine toConv_injective <| eq_of_mul_mul_self (f := toConv (φ : A →ₗ[R] B)) ?_ ?_ ?_ ?_
-  · rw [← hS, ← hpost, toConv_ofConv, antipode_mul_id_mul_antipode, ofConv_toConv]
-  · rw [← hS', ← hpre, toConv_ofConv, antipode_mul_id_mul_antipode, ofConv_toConv]
-  · rw [← hS, ← hS', antipode_mul_id, antipode_mul_id, ofConv_toConv, ofConv_toConv,
-      coe_comp_sourceCounit]
-  · rw [← hT, ← hT', id_mul_antipode, id_mul_antipode, ofConv_toConv, ofConv_toConv,
-      coe_comp_targetCounit]
+  · rw [← hP, ← hP₁, ← map_mul, ← map_mul, antipode_mul_id_mul_antipode]
+  · rw [← hQ, ← hQ₁, ← map_mul, ← map_mul, antipode_mul_id_mul_antipode]
+  · calc toConv ((φ : A →ₗ[R] B) ∘ₗ antipode R) * toConv (φ : A →ₗ[R] B)
+        = toConv ((φ : A →ₗ[R] B) ∘ₗ sourceCounit R) := by
+          rw [← hP, ← hP₁, ← map_mul, antipode_mul_id, hP]
+      _ = toConv (antipode R ∘ₗ (φ : A →ₗ[R] B)) * toConv (φ : A →ₗ[R] B) := by
+          rw [← hQ, ← hQ₁, ← map_mul, antipode_mul_id, hQ, coe_comp_sourceCounit]
+  · calc toConv (φ : A →ₗ[R] B) * toConv ((φ : A →ₗ[R] B) ∘ₗ antipode R)
+        = toConv ((φ : A →ₗ[R] B) ∘ₗ targetCounit R) := by
+          rw [← hP, ← hP₁, ← map_mul, id_mul_antipode, hP]
+      _ = toConv (φ : A →ₗ[R] B) * toConv (antipode R ∘ₗ (φ : A →ₗ[R] B)) := by
+          rw [← hQ, ← hQ₁, ← map_mul, id_mul_antipode, hQ, coe_comp_targetCounit]
 
 /-- A bialgebra morphism between weak Hopf algebras commutes with the antipodes:
 `φ(S(a)) = S(φ(a))`. -/
@@ -143,21 +124,6 @@ section Transport
 
 variable [WeakHopfAlgebra R A] [WeakBialgebra R B]
 
-/-- Conjugation by a bialgebra isomorphism is multiplicative for convolution. -/
-private theorem toConv_conj_mul (e : A ≃ₐc[R] B) (f g : A →ₗ[R] A) :
-    toConv (LinearMap.ofClass e ∘ₗ f ∘ₗ LinearMap.ofClass e.symm) *
-        toConv (LinearMap.ofClass e ∘ₗ g ∘ₗ LinearMap.ofClass e.symm) =
-      toConv (LinearMap.ofClass e ∘ₗ (toConv f * toConv g).ofConv ∘ₗ
-        LinearMap.ofClass e.symm) := by
-  have he : LinearMap.ofClass e.symm ∘ₗ LinearMap.ofClass e = LinearMap.id :=
-    LinearMap.ext fun a ↦ e.symm_apply_apply a
-  have key := toConv_mul_comp e (LinearMap.ofClass e ∘ₗ f ∘ₗ LinearMap.ofClass e.symm)
-    (LinearMap.ofClass e ∘ₗ g ∘ₗ LinearMap.ofClass e.symm)
-  simp only [LinearMap.comp_assoc, he, LinearMap.comp_id] at key
-  rw [← toConv_comp_mul] at key
-  refine WithConv.ext <| (LinearMap.cancel_right (g := LinearMap.ofClass e) e.surjective).1 ?_
-  simpa only [LinearMap.comp_assoc, he, LinearMap.comp_id] using toConv_injective key
-
 /-- A weak bialgebra isomorphic to a weak Hopf algebra `A` through `e : A ≃ₐc[R] B` is a weak
 Hopf algebra, with antipode `e ∘ S ∘ e⁻¹`. -/
 @[instance_reducible, expose]
@@ -170,20 +136,23 @@ def ofBialgEquiv (e : A ≃ₐc[R] B) : WeakHopfAlgebra R B :=
     LinearMap.ext fun b ↦ by simp
   { antipode := LinearMap.ofClass e ∘ₗ antipode R ∘ₗ LinearMap.ofClass e.symm
     mul_antipode_lTensor_comul := by
-      have := toConv_conj_mul e LinearMap.id (antipode R)
-      rw [hid, id_mul_antipode, ofConv_toConv, ht] at this
-      exact congrArg ofConv this
+      have := map_mul e.convConj (toConv LinearMap.id) (toConv (antipode R))
+      rw [id_mul_antipode] at this
+      simp only [BialgEquiv.convConj_apply, ht, hid, LinearMap.convMul_def] at this
+      rw [← LinearMap.lTensor_def] at this
+      exact (toConv_injective this).symm
     mul_antipode_rTensor_comul := by
-      have := toConv_conj_mul e (antipode R) LinearMap.id
-      rw [hid, antipode_mul_id, ofConv_toConv, hs] at this
-      exact congrArg ofConv this
+      have := map_mul e.convConj (toConv (antipode R)) (toConv LinearMap.id)
+      rw [antipode_mul_id] at this
+      simp only [BialgEquiv.convConj_apply, hs, hid, LinearMap.convMul_def] at this
+      rw [← LinearMap.rTensor_def] at this
+      exact (toConv_injective this).symm
     antipode_mul_mul_antipode := by
-      have h₁ := toConv_conj_mul e (antipode R) LinearMap.id
-      have h₂ := toConv_conj_mul e (toConv (antipode R (A := A)) * toConv LinearMap.id).ofConv
-        (antipode R)
-      rw [hid] at h₁
-      rw [← h₁, toConv_ofConv, antipode_mul_id_mul_antipode, ofConv_toConv] at h₂
-      exact congrArg ofConv h₂ }
+      have := map_mul e.convConj (toConv (antipode R) * toConv LinearMap.id) (toConv (antipode R))
+      rw [antipode_mul_id_mul_antipode, map_mul] at this
+      simp only [BialgEquiv.convConj_apply, hid, LinearMap.convMul_def] at this
+      rw [← LinearMap.rTensor_def] at this
+      exact (toConv_injective this).symm }
 
 /-- The antipode transported along `e : A ≃ₐc[R] B` is `e ∘ S ∘ e⁻¹`. -/
 theorem antipode_ofBialgEquiv (e : A ≃ₐc[R] B) :
