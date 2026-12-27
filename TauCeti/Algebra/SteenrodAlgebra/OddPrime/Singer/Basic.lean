@@ -659,7 +659,8 @@ def map (f : M →ₗ[OddPrimeSteenrodAlgebra p] N) :
       · simp
       · simp [coeff_two_mul_add_one_reducedPower_succ_smul]))
 
-private theorem coe_map (f : M →ₗ[OddPrimeSteenrodAlgebra p] N) :
+/-- The induced map is `mapAddHom` as a function. -/
+theorem coe_map (f : M →ₗ[OddPrimeSteenrodAlgebra p] N) :
     ⇑(map f) = mapAddHom f.toAddMonoidHom :=
   funext fun v ↦ by rw [map, linearMapOfOperations_apply]
 
