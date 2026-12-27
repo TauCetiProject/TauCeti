@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Steinhaus.Basic
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.AdditiveEnergy
 import TauCeti.Combinatorics.Additive.Sidon.Basic
 import TauCeti.Probability.Distributions.Steinhaus.Comparison
