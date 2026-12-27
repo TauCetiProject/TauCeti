@@ -55,6 +55,22 @@ theorem parameterDegree_add (m : α → ℕ) (s t : Multiset (α × ℕ)) :
     parameterDegree m (s + t) = parameterDegree m s + parameterDegree m t := by
   simp [parameterDegree_def]
 
+/-- Relabelling blocks pulls the degree function back along the label map. -/
+@[simp]
+theorem parameterDegree_map_prodMap {β : Type*} (m : β → ℕ) (d : α → β)
+    (s : Multiset (α × ℕ)) :
+    parameterDegree m (s.map (Prod.map d id)) = parameterDegree (m ∘ d) s := by
+  rw [parameterDegree_def, map_map, parameterDegree_def]
+  rfl
+
+/-- Repeating a formal sum multiplies its degree by the multiplicity. -/
+@[simp]
+theorem parameterDegree_nsmul (m : α → ℕ) (k : ℕ) (s : Multiset (α × ℕ)) :
+    parameterDegree m (k • s) = k * parameterDegree m s := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [succ_nsmul, parameterDegree_add, ih, Nat.succ_mul]
+
 /-- Expanding the blocks into twists preserves total degree, since every twist has the
 degree of its cuspidal label. -/
 theorem sum_map_isobaricTwists (m : α → ℕ) (s : Multiset (α × ℕ)) :
