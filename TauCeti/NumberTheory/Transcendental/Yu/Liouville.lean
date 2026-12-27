@@ -117,8 +117,10 @@ private theorem exists_intCast_eq_mul_eval_mul_prod_eval (k : ℕ) {e E : ℕ} (
   ring
 
 /-- At a natural number `s`, Yu's auxiliary function with coefficients `a_i σ(ξ_i)`, `a_i ∈ ℤ` and
-`ξ_i ∈ F`, is the image under `σ` of an element of `F`. -/
-private theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_map [CompleteSpace K] {F : Type*} [Field F]
+`ξ_i ∈ F`, is the image under `σ` of an element of `F`, namely of
+`∑ i ∈ t, a_i ξ_i Λ_i ∏ j, (β_j ^ N ζ ^ r_j) ^ (l_{i j} s)` with the rational values
+`Λ_i = Δ(x_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`. -/
+theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_map [CompleteSpace K] {F : Type*} [Field F]
     (σ : F →+* K) {t : Finset κ} (a : κ → ℤ) (ξ : κ → F) (β : Option ι → F) (ζ : F) {N : ℕ}
     {r : Option ι → ℕ} (hα : ∀ j, ‖σ (β j) ^ N * σ ζ ^ r j - 1‖ < amiceRadius p 0)
     (b : Option ι → ℤ) {l : κ → Option ι → ℤ} (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j) (u : ℤ_[p])

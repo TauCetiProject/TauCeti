@@ -99,7 +99,8 @@ variable [Fintype D]
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
 
 /-- The equations constructed over a number field become exactly the stage-zero exponential
-sums of the induction after applying the chosen `p`-adic embedding. -/
+sums of the induction after applying the chosen `p`-adic embedding. This is the transport
+`TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_map` with `u = 1` and `m_i = λ₋₁`. -/
 private theorem auxiliary_initial_vanishing [CompleteSpace K]
     {E F : Type*} [Field E] [Field F] [Algebra E F]
     (σ : F →+* K) {δ : E} {β : Option ι → E} {ζ : F} {N : ℕ} {r : Option ι → ℕ}
@@ -123,39 +124,17 @@ private theorem auxiliary_initial_vanishing [CompleteSpace K]
             (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) *
       exp ((s : K) * ∑ j, ((i.1.2.2 j : ℤ) : K) *
         log (σ (algebraMap E F (β j)) ^ N * σ ζ ^ r j)) = 0 := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have h := congrArg σ hz
-  rw [map_zero, map_sum] at h
-  rw [sum_product]
-  simp only [PadicInt.coe_add, PadicInt.coe_natCast]
-  convert h using 1
-  apply sum_congr rfl
-  intro l _
-  rw [map_sum]
-  apply sum_congr rfl
-  intro d _
-  have hexp := Finset.exp_sum_intCast_mul_log (p := p) univ (fun j _ ↦ hα j)
-    (fun j ↦ ((l.2.2 j * s : ℕ) : ℤ))
-  simp only [Nat.cast_mul, Int.cast_mul, Int.cast_natCast, map_mul, map_pow] at hexp
-  simp only [← Int.natCast_mul, zpow_natCast] at hexp
-  rw [mul_sum]
-  simp_rw [Int.cast_natCast, mul_left_comm (s : K), ← mul_assoc]
-  rw [hexp]
+  have h := sum_mul_aeval_hasseDeriv_mul_exp_eq_map σ (t := u ×ˢ univ) (fun i ↦ a i.1 i.2)
+    (fun i ↦ ∏ o : Option (Option ι), (o.elim (algebraMap E F δ) (algebraMap E F ∘ β)) ^
+      (o.elim (e₀ i.2) (k i.2)))
+    (fun j ↦ algebraMap E F (β j)) ζ (fun j ↦ by simpa only [map_mul, map_pow] using hα j) b
+    (l := fun i j ↦ (i.1.2.2 j : ℤ)) (fun _ _ _ ↦ Int.natCast_nonneg _) 1 (fun i ↦ (i.1.1 : ℤ_[p]))
+    L₁ (fun i ↦ i.1.2.1 + 1) s (x := fun i ↦ ((s + i.1.1 : ℕ) : ℚ)) (fun _ _ ↦ by push_cast; ring)
+    τ₀ τ
+  rw [one_mul] at h
+  rw [h, ← map_zero σ, ← hz, sum_product]
   simp only [Fintype.prod_option, Option.elim_none, Option.elim_some, Function.comp_apply,
-    map_mul, map_pow, map_prod, map_intCast, map_ratCast, Rat.cast_mul, Rat.cast_prod]
-  have hcast (P : ℚ[X]) (x : ℚ) :
-      algebraMap ℚ_[p] K (aeval (x : ℚ_[p]) P) = ((P.eval x : ℚ) : K) := by
-    rw [← eq_ratCast (algebraMap ℚ ℚ_[p]) x,
-      aeval_algebraMap_apply_eq_algebraMap_eval, eq_ratCast, map_ratCast]
-  have hcastN (P : ℚ[X]) (n : ℕ) :
-      algebraMap ℚ_[p] K (aeval (n : ℚ_[p]) P) = ((P.eval (n : ℚ) : ℚ) : K) := by
-    simpa only [Rat.cast_natCast] using hcast P (n : ℚ)
-  have hcastZ (P : ℚ[X]) (z : ℤ) :
-      algebraMap ℚ_[p] K (aeval (z : ℚ_[p]) P) = ((P.eval (z : ℚ) : ℚ) : K) := by
-    simpa only [Rat.cast_intCast] using hcast P (z : ℚ)
-  simp only [← Nat.cast_add, hcastN, hcastZ]
-  push_cast
-  ring
+    map_mul, map_pow, map_prod, map_ratCast, ← Nat.cast_mul, Int.toNat_natCast, mul_assoc]
 
 /-- **The contradiction from Yu's auxiliary system.** Construct the integer coefficients by
 Yu's Lemma 2.1 over `E`, then apply the main induction over the number field `F ⊇ E`.
