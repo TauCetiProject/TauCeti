@@ -202,8 +202,8 @@ theorem mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top (f : Module.End K V
     (f.eigenspace_le_maxGenEigenspace hz.1) ?_)
   exact hle ▸ Submodule.mem_top
 
-/-- If a nonzero vector of a generalized eigenspace of `f` for `μ` is an eigenvector of `f`, then its
-eigenvalue is `μ`. -/
+/-- If a nonzero vector of a generalized eigenspace of `f` for `μ` is an eigenvector of `f`, then
+its eigenvalue is `μ`. -/
 theorem eq_of_mem_genEigenspace_of_apply_eq_smul {f : Module.End K V} {μ ν : K} {k : ℕ∞} {x : V}
     (hx : x ∈ f.genEigenspace μ k) (hx₀ : x ≠ 0) (h : f x = ν • x) : μ = ν := by
   by_contra hne

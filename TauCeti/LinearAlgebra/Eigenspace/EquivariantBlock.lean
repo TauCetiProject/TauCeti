@@ -319,6 +319,7 @@ theorem occursAt_iff_nontrivial :
   rw [occursAt_iff_multiplicitySubmodule_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
     (ρ.multiplicitySubmoduleEquiv M χ).toEquiv.nontrivial_congr]
 
+variable (ρ M) in
 /-- If the multiplicity space is Noetherian, then `M` occurs in only finitely many blocks. This
 applies if `M` is finitely generated over `H` and `V` is Noetherian over `R`, by
 `TauCeti.isNoetherian_linearMap_of_finite`. -/
@@ -407,6 +408,7 @@ theorem exists_occursAt [FiniteDimensional K (M →ₗ[H] V)] [Nontrivial (M →
   simp only [occursAt_iff_multiplicitySubmodule_ne_bot, not_not] at h
   simp [h] at htop
 
+variable (M) in
 /-- Over an algebraically closed field, a module with a nonzero multiplicity space of finite
 dimension occurs in the block of at least one character of `A`. -/
 theorem exists_occursAt_of_isAlgClosed [IsAlgClosed K] [FiniteDimensional K (M →ₗ[H] V)]

@@ -158,6 +158,7 @@ theorem exists_belongsTo [FiniteDimensional K (M →ₗ[H] V)] [Nontrivial (M �
   obtain ⟨c, rfl⟩ := hρ χ h.maxGenCharSubmodule_ne_bot
   exact ⟨c, h⟩
 
+variable (M) in
 /-- Let `K` be algebraically closed, and suppose that each character of the invariant word algebra
 with a nonzero block in `V` is the evaluation at a parameter. Then each `H`-module with a nonzero
 multiplicity space of finite dimension belongs to at least one parameter. -/

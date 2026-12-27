@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Algebra.Subalgebra.Pi
 
 /-!
 # Elements with prescribed values under finitely many algebra maps
@@ -61,13 +62,13 @@ theorem AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero {R A : Type*} [
     [IsDomain R] [Semiring A] [Algebra R A] {χ : A →ₐ[R] R} {s : Finset (A →ₐ[R] R)}
     (hs : χ ∉ s) : ∃ a, χ a ≠ 0 ∧ ∀ ψ ∈ s, ψ a = 0 := by
   classical
-  let _ : Ring A := Algebra.semiringToRing R
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp⟩
-  | insert ψ s _ ih =>
-    rw [Finset.mem_insert, not_or] at hs
-    obtain ⟨a, ha, has⟩ := ih hs.2
-    obtain ⟨b, hb⟩ := DFunLike.ne_iff.mp hs.1
-    refine ⟨a * (b - algebraMap R A (ψ b)), ?_, ?_⟩
-    · simpa [ha, sub_eq_zero] using hb
-    · simpa using fun θ hθ ↦ Or.inl (has θ hθ)
+  -- The values of `A` at the finitely many maps in `insert χ s` form an algebra of functions.
+  obtain ⟨⟨_, a, rfl⟩, ha, hχ⟩ :=
+    Subalgebra.exists_mem_supportedIdeal_singleton_apply_ne_zero
+      (A := (AlgHom.pi fun ψ : (insert χ s : Finset (A →ₐ[R] R)) ↦ ψ.val).range)
+      (x := ⟨χ, s.mem_insert_self χ⟩) fun ψ hψ ↦ by
+        obtain ⟨b, hb⟩ := DFunLike.ne_iff.mp (Subtype.coe_ne_coe.mpr hψ).symm
+        exact ⟨_, ⟨b, rfl⟩, hb⟩
+  refine ⟨a, by simpa using hχ, fun ψ hψ ↦ ?_⟩
+  simpa using Subalgebra.mem_supportedIdeal.mp ha ⟨ψ, Finset.mem_insert_of_mem hψ⟩
+    fun h ↦ hs (Subtype.mk.inj h ▸ hψ)
