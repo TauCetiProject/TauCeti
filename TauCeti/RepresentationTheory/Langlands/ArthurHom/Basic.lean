@@ -508,10 +508,11 @@ theorem isConj_langlandsHom_inv (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     IsConj (ψ.langlandsHom χ w) (ψ.langlandsHom χ⁻¹ w) := by
   refine isConj_iff.mpr
     ⟨ψ.sl2Points (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1), ?_⟩
-  rw [langlandsHom_apply, langlandsHom_apply, pointsHom_cocharacter, pointsHom_cocharacter,
-    inv_apply, ← Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv _ 1,
-    map_mul, map_mul, map_inv, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-    (ψ.commute_weil_sl2Points w _).eq]
+  have hc := ψ.commute_weil_sl2Points w
+    (Matrix.SpecialLinearGroup.transvectionWeylUnit zero_ne_one 1)
+  simp only [langlandsHom_apply, pointsHom_cocharacter, inv_apply]
+  rw [← Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv zero_ne_one 1 (χ w)]
+  simp only [map_mul, map_inv, ← mul_assoc, hc.eq]
 
 /-- The Langlands homomorphism is natural in the affine group. -/
 @[simp]

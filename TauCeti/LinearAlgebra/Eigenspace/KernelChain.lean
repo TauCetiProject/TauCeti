@@ -128,8 +128,9 @@ theorem smul_pow_apply_of_apply_eq_smul_add {R M : Type*} [Semiring R] [AddCommM
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, ← map_smul, ih, map_add, map_smul, map_smul, hv, hu, smul_add,
-      smul_smul, smul_smul, ← pow_succ, mul_assoc, ← pow_succ, Nat.cast_succ, add_one_mul, add_smul,
-      add_assoc, add_comm (_ • u)]
+    simp only [pow_succ' f, mul_apply_eq_comp, ← map_smul, ih]
+    simp only [map_add, map_smul, hv, hu, smul_add, smul_smul, mul_assoc, ← pow_succ, Nat.cast_succ,
+      add_one_mul, add_smul]
+    abel
 
 end Module.End

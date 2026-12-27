@@ -10,8 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # The Lie algebra of a representation kernel
@@ -97,13 +96,10 @@ theorem eq_zero_iff_forall_differential_eq_zero {k : Type u} {H : Type v} [Field
     d = 0 ↔ ∀ (V : Type v) [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Finite k V],
       differential (R := k) (H := H) (M := V) d = 0 := by
   refine ⟨fun h _ ↦ by simp [h], fun h ↦ ext fun a ↦ ?_⟩
-  obtain ⟨N, hN, ha⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a
-  have : Module.Finite k N := hN
+  obtain ⟨M, ξ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := k) a
+  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   apply (Bialgebra.CounitAlgebra.algEquivSelf k H k).injective
-  have hc := matrixCoefficient_counit_comp_subtype (R := k) (C := H) N ⟨a, ha⟩
-  have hd := d.apply_matrixCoefficient (Coalgebra.counit.comp (SMulMemClass.subtype N)) ⟨a, ha⟩
-  rwa [hc, h N, LinearMap.zero_apply, map_zero,
-    ← map_zero (Bialgebra.CounitAlgebra.algEquivSelf k H k)] at hd
+  rw [d.apply_matrixCoefficient ξ m, h M, LinearMap.zero_apply, map_zero, zero_apply, map_zero]
 
 end Derivation
 

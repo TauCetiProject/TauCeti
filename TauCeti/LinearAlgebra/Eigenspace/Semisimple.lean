@@ -175,7 +175,8 @@ theorem IsSemisimple.of_baseChange {K V : Type*} (L : Type*) [Field K] [CommRing
   let T : V →ₗ[K] p := LinearMap.codRestrict p
     (π ∘ₗ (p.baseChange L).subtype.restrictScalars K ∘ₗ Q.restrictScalars K ∘ₗ
       TensorProduct.mk K L V 1) fun v ↦ hπp _
-  have hTv (v : V) : (T v : V) = π (Q (1 ⊗ₜ v)) := rfl
+  have hTv (v : V) : (T v : V) = π (Q (1 ⊗ₜ v)) :=
+    (LinearMap.codRestrict_apply p _ v).trans (by simp)
   have hT (x : p) : T x = x := by
     have hx := LinearMap.congr_fun hQ ⟨1 ⊗ₜ x, Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩
     simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.id_apply] at hx

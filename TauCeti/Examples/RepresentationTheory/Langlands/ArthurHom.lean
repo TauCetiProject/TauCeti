@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Prediction
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 import TauCeti.NumberTheory.WeilNumber.Power

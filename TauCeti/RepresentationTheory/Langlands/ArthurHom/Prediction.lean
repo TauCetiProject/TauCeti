@@ -137,9 +137,10 @@ theorem IsLocalPrediction.smul (h : ψ.IsLocalPrediction C χ ι q w s)
   refine ⟨h.isMixedPoint, ⟨x * g⁻¹, C.mul_mem hx (C.inv_mem hg), ?_⟩, ?_⟩
   · rw [langlandsHom_smul_apply, ← hs]
     group
-  · have : (g • ψ).weil = (MulAut.conj g).toMonoidHom.comp ψ.weil := by ext1 v; simp
-    rw [this]
-    exact (HopfAlgebra.isIotaBoundedHom_conj_comp_iff g).mpr h.isIotaBoundedHom
+  · have : (g • ψ).weil = (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k)).comp
+        ψ.weil := by ext1 v; simp
+    rw [this, HopfAlgebra.isIotaBoundedHom_conj_comp_iff]
+    exact h.isIotaBoundedHom
 
 /-- The prediction depends only on the `C`-conjugacy class of `ψ`. -/
 theorem isLocalPrediction_smul_iff {g : WithConv (H →ₐ[k] k)} (hg : g ∈ C) :
@@ -383,8 +384,7 @@ private theorem isIotaBoundedHom_weil_of_forall_isPure
   have : CharZero k := algebraRat.charZero k
   obtain ⟨ι', rfl⟩ : ∃ ι' : AlgebraicClosure k →+* ℂ, ι'.comp (algebraMap k _) = ι :=
     ⟨_, NumberField.ComplexEmbedding.lift_comp_algebraMap _ ι⟩
-  refine (HopfAlgebra.isIotaBoundedHom_mapValue_comp_iff
-    (Algebra.ofId k (AlgebraicClosure k))).mp ?_
+  rw [← Algebra.toRingHom_ofId, ← HopfAlgebra.isIotaBoundedHom_mapValue_comp_iff]
   refine (HopfAlgebra.isIotaBoundedHom_iff_forall_hasEigenvalue
     (MonoidHom.finite_image_comp hd _) hw (hs.mapValue _)).mpr fun V _ _ _ _ α hα ↦ ?_
   have hα' := isPure_iff_forall_hasEigenvalue.mp ((Comodule.isPure_endOfPoint_comp_iff

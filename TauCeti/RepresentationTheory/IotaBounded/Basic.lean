@@ -147,7 +147,7 @@ theorem isIotaBounded_baseChange_iff {L : Type*} [Field L] [Algebra E L] {ι : L
     have hv (w : W) : ξ (a ⊗ₜ ρ w v) = ∑ i, algebraMap E L (c i (ρ w v)) * ξ (a ⊗ₜ (b i : V)) := by
       let y : (cyclicSubrepresentation ρ v).toSubmodule :=
         ⟨ρ w v, Subrepresentation.apply_mem_toSubmodule _ w (mem_cyclicSubrepresentation_self v)⟩
-      have hcy (i) : c i (ρ w v) = b.repr y i := congr($(hc i) y)
+      have hcy (i) : c i (ρ w v) = b.repr y i := by simpa [y] using congr($(hc i) y)
       have hy : ρ w v = ∑ i, c i (ρ w v) • (b i : V) := by
         simpa only [Submodule.coe_sum, Submodule.coe_smul, ← hcy] using
           congr(($(b.sum_repr y) : V)).symm
@@ -227,7 +227,9 @@ theorem IsIotaBounded.isSemisimple (h : ρ.IsIotaBounded ι) (w : W) :
   rw [← S.toRepresentation_apply]
   let _ : Algebra E ℂ := ι.toAlgebra
   have hb : (S.toRepresentation.baseChange ℂ).IsIotaBounded (RingHom.id ℂ) :=
-    isIotaBounded_baseChange_iff.mpr (h.of_injective S.subtype S.subtype_injective)
+    isIotaBounded_baseChange_iff.mpr <| by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.id_comp]
+      exact h.of_injective S.subtype S.subtype_injective
   refine .of_baseChange ℂ (TauCeti.isSemisimple_of_iSup_eigenspace_eq_top ?_)
   simp only [← baseChange_apply, ← hb.maxGenEigenspace_eq_eigenspace w]
   exact Module.End.iSup_maxGenEigenspace_eq_top _
