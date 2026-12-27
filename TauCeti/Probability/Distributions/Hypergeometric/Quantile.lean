@@ -61,41 +61,48 @@ theorem quantile_map_cast_hypergeometricMeasure_eq_iff (hK : K ≤ N) (hn : n �
   · simpa only [hcumulative] using h
   · simpa only [hcumulative] using h
 
-private theorem hypergeometricMeasure_real_singleton_pos (hK : K ≤ N) (hn : n ≤ N)
+private theorem hypergeometricMeasure_real_singleton_pos (hK : K ≤ N)
     {k : ℕ} (hk : k ≤ K ∧ k ≤ n ∧ n - k ≤ N - K) :
     0 < (hypergeometricMeasure N K n).real {k} := by
   rw [measureReal_def, hypergeometricMeasure_singleton hK]
   exact ENNReal.toReal_pos ((hypergeometricWeight_ne_zero_iff N K n k).2 hk)
-    (hypergeometricWeight_ne_top N K n k hn)
+    (hypergeometricWeight_ne_top N K n k (by omega))
 
-/-- At sufficiently small positive levels, a valid hypergeometric quantile is the lower support
-endpoint `n - (N - K)`. -/
-theorem quantile_map_cast_hypergeometricMeasure_eq_lower (hK : K ≤ N) (hn : n ≤ N)
-    (hu : u ∈ Ioo 0 1)
+/-- At a level `0 < u < 1` no greater than the mass at the lower support endpoint `n - (N - K)`,
+the hypergeometric quantile is that endpoint. This level bound forces the parameters to be valid,
+since at invalid parameters the law is the zero measure. -/
+theorem quantile_map_cast_hypergeometricMeasure_eq_lower (hu : u ∈ Ioo 0 1)
     (hlevel : u ≤ (hypergeometricMeasure N K n).real {n - (N - K)}) :
     ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)).quantile u =
       (n - (N - K) : ℕ) := by
-  let _ := isProbabilityMeasure_hypergeometricMeasure hK hn
+  have h : K ≤ N ∧ n ≤ N := by
+    by_contra h
+    rw [hypergeometricMeasure_eq_zero_of_invalid h, measureReal_zero_apply] at hlevel
+    exact hu.1.not_ge hlevel
+  let _ := isProbabilityMeasure_hypergeometricMeasure h.1 h.2
   rw [Measure.quantile_map_natCast_eq_iff _ hu]
   constructor
   · exact hlevel.trans (measureReal_mono (by simp))
   · intro j hj
     simp only [Set.mem_ofPred_eq] at hj
     by_contra hnot
-    have hzero := hypergeometricMeasure_real_Iic_eq_zero_of_lt_lower hK
-      (lt_of_not_ge hnot)
+    have hzero := hypergeometricMeasure_real_Iic_eq_zero_of_lt_lower (lt_of_not_ge hnot)
     rw [hzero] at hj
     exact hu.1.not_ge hj
 
-/-- Above one minus the mass at the upper support endpoint, a valid hypergeometric quantile is
-`min K n`. -/
-theorem quantile_map_cast_hypergeometricMeasure_eq_upper (hK : K ≤ N) (hn : n ≤ N)
-    (hu : u ∈ Ioo 0 1)
+/-- At a level `0 < u < 1` above one minus the mass at the upper support endpoint `min K n`, the
+hypergeometric quantile is that endpoint. This level bound forces the parameters to be valid, since
+at invalid parameters the law is the zero measure. -/
+theorem quantile_map_cast_hypergeometricMeasure_eq_upper (hu : u ∈ Ioo 0 1)
     (hlevel : 1 - (hypergeometricMeasure N K n).real {min K n} < u) :
     ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)).quantile u = min K n := by
-  let _ := isProbabilityMeasure_hypergeometricMeasure hK hn
+  have h : K ≤ N ∧ n ≤ N := by
+    by_contra h
+    rw [hypergeometricMeasure_eq_zero_of_invalid h, measureReal_zero_apply, sub_zero] at hlevel
+    exact hu.2.not_gt hlevel
+  let _ := isProbabilityMeasure_hypergeometricMeasure h.1 h.2
   exact Measure.quantile_map_natCast_eq_of_measureReal_Iic_eq_one _ hu
-    (hypergeometricMeasure_real_Iic_eq_one_of_upper_le hK hn le_rfl) hlevel
+    (hypergeometricMeasure_real_Iic_eq_one_of_upper_le h.1 h.2 le_rfl) hlevel
 
 /-- As the level tends to zero from above, valid hypergeometric quantiles tend to the smallest
 possible marked count `n - (N - K)`. -/
@@ -109,13 +116,13 @@ theorem tendsto_quantile_map_cast_hypergeometricMeasure_nhdsGT_zero
   have hlower : n - (N - K) ≤ K ∧ n - (N - K) ≤ n ∧
       n - (n - (N - K)) ≤ N - K := by omega
   have hmass : 0 < (hypergeometricMeasure N K n).real {n - (N - K)} :=
-    hypergeometricMeasure_real_singleton_pos hK hn hlower
+    hypergeometricMeasure_real_singleton_pos hK hlower
   have hmass_le : (hypergeometricMeasure N K n).real {n - (N - K)} ≤ 1 :=
     (measureReal_mono (subset_univ _)).trans_eq probReal_univ
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT hmass] with u hu
   have hu' : u ∈ Ioo (0 : ℝ) 1 := ⟨hu.1, hu.2.trans_le hmass_le⟩
-  rw [quantile_map_cast_hypergeometricMeasure_eq_lower hK hn hu' hu.2.le]
+  rw [quantile_map_cast_hypergeometricMeasure_eq_lower hu' hu.2.le]
   norm_cast
 
 /-- As the level tends to one from below, valid hypergeometric quantiles tend to the largest
@@ -130,13 +137,13 @@ theorem tendsto_quantile_map_cast_hypergeometricMeasure_nhdsLT_one
   have hupper : min K n ≤ K ∧ min K n ≤ n ∧ n - min K n ≤ N - K := by
     omega
   have hmass : 0 < (hypergeometricMeasure N K n).real {min K n} :=
-    hypergeometricMeasure_real_singleton_pos hK hn hupper
+    hypergeometricMeasure_real_singleton_pos hK hupper
   have hmass_le : (hypergeometricMeasure N K n).real {min K n} ≤ 1 :=
     (measureReal_mono (subset_univ _)).trans_eq probReal_univ
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [Ioo_mem_nhdsLT (sub_lt_self 1 hmass)] with u hu
   have hu' : u ∈ Ioo (0 : ℝ) 1 := ⟨(sub_nonneg.mpr hmass_le).trans_lt hu.1, hu.2⟩
-  rw [quantile_map_cast_hypergeometricMeasure_eq_upper hK hn hu' hu.1]
+  rw [quantile_map_cast_hypergeometricMeasure_eq_upper hu' hu.1]
   norm_cast
 
 end TauCeti.Probability

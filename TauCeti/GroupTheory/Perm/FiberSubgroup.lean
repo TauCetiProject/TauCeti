@@ -35,7 +35,8 @@ restricting a fiber-preserving permutation to each fiber,
 
 together with the two formulas reading that isomorphism, and its inverse, through a family of
 equivalences `{a // f a = i} ≃ β i` of the fibers, which is how a concrete description of the
-fibers is fed into it.
+fibers is fed into it. The cycles of a fiber-preserving permutation inside a fiber are those of its
+restriction to that fiber (`TauCeti.sameCycle_fiberSubgroupMulEquivPiPerm_iff`).
 
 The subgroup determines which points of `α` lie in a common fiber
 (`TauCeti.fiberSubgroup_eq_fiberSubgroup_iff`), so its normalizer in `Equiv.Perm α` consists of the
@@ -80,6 +81,11 @@ A map to a linear order can be sorted on each fiber of `f` by a permutation in `
 `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
+
+The comparison of cycles `TauCeti.sameCycle_fiberSubgroupMulEquivPiPerm_iff` is adapted from
+`EnumerativeCombinatorics/ExponentialFormula/PermutationFormula.lean` of
+https://github.com/AxiomMath/EnumerativeCombinatorics at commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0, Copyright 2026 Colin Defant).
 -/
 
 public section
@@ -405,6 +411,16 @@ theorem fiberSubgroupMulEquivPiPerm_symm_apply (f : α → ι)
     ((fiberSubgroupMulEquivPiPerm f).symm σ : Equiv.Perm α) a = (σ (f a) ⟨a, rfl⟩ : α) := by
   conv_rhs => rw [← (fiberSubgroupMulEquivPiPerm f).apply_symm_apply σ]
   rw [fiberSubgroupMulEquivPiPerm_apply_coe]
+
+/-- Two points of a fiber of `f` lie on a common cycle of the restriction of a fiber-preserving
+permutation to that fiber exactly when they lie on a common cycle of the permutation itself. -/
+@[simp]
+theorem sameCycle_fiberSubgroupMulEquivPiPerm_iff (f : α → ι) (σ : fiberSubgroup f) (i : ι)
+    {x y : {a // f a = i}} :
+    (fiberSubgroupMulEquivPiPerm f σ i).SameCycle x y ↔ (σ : Equiv.Perm α).SameCycle x y := by
+  simp only [Equiv.Perm.SameCycle, Subtype.ext_iff]
+  refine exists_congr fun k => ?_
+  rw [← Pi.pow_apply, ← map_zpow, fiberSubgroupMulEquivPiPerm_apply_coe, Subgroup.coe_zpow]
 
 section Transport
 

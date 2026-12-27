@@ -65,7 +65,8 @@ consumer may rely on that.
   classes of `X - x` and `Y - y` are `genericX - x` and `genericY - y`.
 * `WeierstrassCurve.Affine.transcendental_genericX` and
   `WeierstrassCurve.Affine.genericX_ne_algebraMap`: the coordinate `x` is transcendental
-  over the base field, so it takes no constant value.
+  over the base field, so it takes no constant value;
+  `WeierstrassCurve.Affine.genericX_add_algebraMap_ne_zero` is the form `x + c ≠ 0`.
 * `WeierstrassCurve.Affine.genericY_ne_zero`: the generic ordinate is a nonzero rational function.
 * `WeierstrassCurve.Affine.evalEval_polynomialY_genericX_genericY_ne_zero`: on an elliptic curve
   over a field the partial derivative `W_Y` is nonzero at the generic point.
@@ -296,6 +297,11 @@ theorem algebraMap_YClass (y : F) :
 /-- **The coordinate function `x` takes no constant value**, being transcendental. -/
 theorem genericX_ne_algebraMap (x₁ : F) : genericX W ≠ algebraMap F W.FunctionField x₁ :=
   fun hc ↦ transcendental_genericX W (hc ▸ isAlgebraic_algebraMap _)
+
+/-- The function `x + c`, for a constant `c`, is not zero. -/
+theorem genericX_add_algebraMap_ne_zero (c : F) :
+    genericX W + algebraMap F W.FunctionField c ≠ 0 := fun h ↦
+  genericX_ne_algebraMap W (-c) (by rw [map_neg]; exact eq_neg_of_add_eq_zero_left h)
 
 /-- `W_Y` stays nonzero in the coordinate ring: its degree is below `deg W`, so it is not a
 multiple of `W`. -/
