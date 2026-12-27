@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero
 import TauCeti.CategoryTheory.Sites.LocallyBijective
-import Mathlib.CategoryTheory.Adjunction.Triple
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -156,10 +156,10 @@ instance isIso_pullbackPushforwardAdjunction_unit_overMap
     [(pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv).IsRightAdjoint] :
     IsIso (pullbackPushforwardAdjunction.{v} (F := Over.map i)
       (Sheaf.pushforwardOverMapIso R i).inv).unit := by
-  let t : Adjunction.Triple _ (overMap.{v} R i) _ :=
-    ⟨pullbackPushforwardAdjunction (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv,
-      overMapPushforwardAdj R i⟩
-  exact t.isIso_unit_iff_isIso_counit.mpr (isIso_overMapPushforwardAdj_counit R i)
+  let adj : pushforward.{v} (F := Over.map i) (Sheaf.pushforwardOverMapIso R i).inv ⊣
+      overPullback R i := overMapPushforwardAdj R i
+  have : IsIso adj.counit := isIso_overMapPushforwardAdj_counit R i
+  exact isIso_pullbackPushforwardAdjunction_unit_of_isIso_counit adj
 
 end OverMap
 
