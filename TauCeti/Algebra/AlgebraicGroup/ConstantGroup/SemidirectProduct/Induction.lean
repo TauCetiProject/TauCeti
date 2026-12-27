@@ -20,9 +20,10 @@ of a dual group with the action of the Galois group of an extension `E` of a fie
 group with the action of the Galois group of `F`.
 
 Representatives in `Γ` of the right cosets of the image of `Δ` are a right transversal, in the sense
-of `BialgHom.IsRightTransversal`. So the rank of the representation induced from `M` is `[Γ : Δ]`
-times the rank of `M`, and its restriction to the normal factor `Spec H` is the direct sum over the
-representatives `γ` of the conjugates of `M`, on which `n` acts as `γ n γ⁻¹` does on `M`.
+of `BialgHom.IsRightTransversal`. So the restriction of the representation induced from `M` to the
+normal factor `Spec H` is the direct sum over the representatives `γ` of the conjugates of `M`, on
+which `n` acts as `γ n γ⁻¹` does on `M`. If `M` is free, then the rank of the induced representation
+is `[Γ : Δ]` times the rank of `M`.
 
 ## Main definitions
 
@@ -163,8 +164,9 @@ variable {j : Δ →* Γ} (hj : Function.Injective j) {M : Type*} [AddCommMonoid
 
 variable (M) in
 include hj in
-/-- **The rank of an induced representation.** The representation of `Spec H ⋊ Γ_R` induced from a
-representation `M` of `Spec H ⋊ Δ_R` has rank `[Γ : Δ]` times the rank of `M`. -/
+/-- **The rank of an induced representation.** Let `Δ → Γ` be injective, and let `M` be a
+representation of `Spec H ⋊ Δ_R` that is free over `R`. The representation of `Spec H ⋊ Γ_R` induced
+from `M` has rank `[Γ : Δ]` times the rank of `M`. -/
 theorem finrank_induced_restrictActing [StrongRankCondition R] [Module.Free R M] :
     Module.finrank R (induced (restrictActing ρ j).hom.toCoalgHom M) =
       j.range.index * Module.finrank R M := by
@@ -173,12 +175,13 @@ theorem finrank_induced_restrictActing [StrongRankCondition R] [Module.Free R M]
 
 variable (M) in
 include hj in
-/-- The representation of `Spec H ⋊ Γ_R` induced from a finite representation of `Spec H ⋊ Δ_R` is
-finite. -/
+/-- If `Δ → Γ` is injective, then the representation of `Spec H ⋊ Γ_R` induced from a representation
+of `Spec H ⋊ Δ_R` that is finite over `R` is finite over `R`. -/
 theorem finite_induced_restrictActing [Module.Finite R M] :
     Module.Finite R (induced (restrictActing ρ j).hom.toCoalgHom M) := by
   obtain ⟨T, hT, -⟩ := j.range.exists_isComplement_right 1
-  exact finite_induced M (isRightTransversal_restrictActing_of_isComplement ρ hj hT)
+  exact finite_induced_of_bijective
+    (isRightTransversal_restrictActing_of_isComplement ρ hj hT).bijective_map_comp_comul
 
 variable (M) (j) in
 /-- **The restriction of an induced representation to the normal factor.** The restriction to

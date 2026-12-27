@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Cotensor induction from a subgroup of finite index
@@ -27,8 +28,8 @@ This file describes the representation `TauCeti.Comodule.induced f M` of `G` ind
 representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` with
 `F(h g) = h • F(g)`, so they are determined by the values `F(s i)`, which are arbitrary.
 
-* As a module, `Ind M` is the direct sum of copies of `M` indexed by `ι`. In particular its rank is
-  `|ι|` times the rank of `M`.
+* As a module, `Ind M` is the direct sum of copies of `M` indexed by `ι`. In particular, if `M`
+  is free, then the rank of `Ind M` is `|ι|` times the rank of `M`.
 * Let `N → G` be a homomorphism such that `s i n = θ i (n) s i` for homomorphisms `θ i : N → H`, for
   example the inclusion of a normal subgroup of `G` that is contained in `H`. Then the restriction
   of `Ind M` to `N` is the direct sum of the restrictions of `M` along the `θ i`.
@@ -131,16 +132,11 @@ theorem mem_induced_iff_lTensor_restrictMulRight {t : M ⊗[R] C} :
 theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
     (u : Hom R D M M') (F : induced f.toCoalgHom M) (i : ι) :
     inducedEquivPi M' hs (inducedMap f.toCoalgHom u F) i = u (inducedEquivPi M hs F i) := by
-  rw [inducedEquivPi_apply, inducedEquivPi_apply, coe_inducedMap_apply, pointCochain_rTensor]
-  induction pointCochain M (s i).ofConv (F : M ⊗[R] C) with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r m => simp
-
-variable (M) in
-include hs in
-/-- Induction from a subgroup of finite index preserves finite modules. -/
-theorem finite_induced [Module.Finite R M] : Module.Finite R (induced f.toCoalgHom M) :=
-  .equiv (inducedEquivPi M hs).symm
+  classical
+  let := Fintype.ofFinite ι
+  rw [inducedEquivPi, inducedEquivPi, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    inducedEquivTensorProduct_inducedMap, TensorProduct.piScalarRight_rTensor R,
+    Function.comp_apply, Hom.coe_toLinearMap]
 
 variable (M) in
 include hs in
@@ -151,7 +147,7 @@ theorem free_induced [Module.Free R M] : Module.Free R (induced f.toCoalgHom M) 
 variable (M) in
 include hs in
 /-- **The rank of an induced module.** Induction from a subgroup of finite index multiplies the rank
-by the index. -/
+of a free module by the index. -/
 theorem finrank_induced [StrongRankCondition R] [Module.Free R M] :
     Module.finrank R (induced f.toCoalgHom M) = Nat.card ι * Module.finrank R M := by
   rw [(inducedEquivPi M hs).finrank_eq, Module.finrank_fun_eq_nat_card_mul]

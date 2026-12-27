@@ -23,9 +23,9 @@ additive form). Such a homomorphism whose kernel is open is locally constant, ev
 is only a `MulOneClass` (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open
 kernels are preserved by composition with a homomorphism out of the codomain
 (`MonoidHom.isOpen_ker_comp_left`, with its additive form) and by taking integer multiples of
-additive homomorphisms into an additive commutative group. On a compact group a homomorphism with open kernel has finite range
-(`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a commutative monoid it has
-finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a compact subgroup is finite
+additive homomorphisms into an additive commutative group. On a compact group a homomorphism with
+open kernel has finite range (`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a
+commutative monoid it has finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a compact subgroup is finite
 when the kernel is open relative to it (`MonoidHom.finite_image_of_isOpen_preimage_ker`).
 Conversely, a continuous homomorphism to a `T₁` space with finite range has open kernel
 (`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group the kernel is open exactly when the

@@ -153,12 +153,12 @@ variable [Module.Flat k H] [Module.Finite k M] {K : Type u} [Field K] [Algebra k
   {W W' N : Type*} [Group W] [Group W'] [CommGroup N] {φ : W →* LGroup ρ K}
   {φ' : W' →* LGroup (ρ.comp j) K} {ψ : W' →* W} {d : W →* N} {q : ℝ} {f : ℕ}
 
-/-- **Integer weights under induction.** Let `φ' : W' → G(K) ⋊ Δ` be the restriction of
-`φ : W → G(K) ⋊ Γ`, with finite image on the kernel of `d ∘ ψ`, for a homomorphism `d` from `W` to a
-commutative group whose values on `W'` are the `f`-th powers of its values on `W`. Then the
-representation of `G ⋊ Γ` induced from a finite-dimensional representation `M` of `G ⋊ Δ` has
-integer weights relative to `q` on `φ` exactly when `M` has integer weights relative to `q ^ f` on
-`φ'`. -/
+/-- **Integer weights under induction.** Let `Δ → Γ` be injective, and let `φ' : W' → G(K) ⋊ Δ` be
+the restriction of `φ : W → G(K) ⋊ Γ`, with finite image on the kernel of `d ∘ ψ`, for a
+homomorphism `d` from `W` to a commutative group whose values on `W'` are the `f`-th powers of its
+values on `W`. Let `f ≠ 0` and `q ≥ 0`. Then the representation of `G ⋊ Γ` induced from a
+finite-dimensional representation `M` of `G ⋊ Δ` has integer weights relative to `q` on `φ` exactly
+when `M` has integer weights relative to `q ^ f` on `φ'`. -/
 theorem isGeometric_representation_induced_comp_iff (hj : Function.Injective j)
     (h : IsRestriction φ φ' ψ) (hd : (φ' '' ((d.comp ψ).ker : Set W')).Finite) (hf : f ≠ 0)
     (hq : 0 ≤ q) (hdψ : (d.comp ψ).range = (d ^ f).range) :
@@ -201,11 +201,12 @@ variable [Module.Flat k H] [Module.Finite k M] {K : Type u} [Field K] [Algebra k
   [ValuativeExtension F E] {ι : E →ₐ[F] SeparableClosure F} {φ : WeilGroup F →* LGroup ρ K}
   {φ' : WeilGroup E →* LGroup (ρ.comp j) K}
 
-/-- **Integer weights under induction, for a finite extension of local fields.** Let `φ'` be the
-restriction to `W_E` of a homomorphism `φ` from `W_F` to an L-group, with open kernel, and let `M`
-be a finite-dimensional representation of `G ⋊ Δ`. The induced representation of `G ⋊ Γ` has integer
-weights on `φ` relative to the cardinality `q_F` of the residue field of `F` exactly when `M` has
-integer weights on `φ'` relative to `q_E`. -/
+/-- **Integer weights under induction, for a finite extension of local fields.** Let
+`Δ → Γ` be injective, let `φ'` be the restriction to `W_E` of a homomorphism `φ` from `W_F` to an
+L-group, let the kernel of `φ'` be open, and let `M` be a finite-dimensional representation of
+`G ⋊ Δ`. The induced representation of `G ⋊ Γ` has integer weights on `φ` relative to the
+cardinality `q_F` of the residue field of `F` exactly when `M` has integer weights on `φ'` relative
+to the cardinality `q_E` of that of `E`. -/
 theorem isGeometric_representation_induced_weilTransfer_iff (hj : Function.Injective j)
     (h : IsRestriction φ φ' (weilTransfer F E ι)) (hφ' : IsOpen (φ'.ker : Set (WeilGroup E))) :
     haveI := finite_induced_restrictActing ρ hj M
@@ -217,7 +218,8 @@ theorem isGeometric_representation_induced_weilTransfer_iff (hj : Function.Injec
   exact (inducedCompEquiv ρ M hj h).isGeometric_iff.trans <|
     isGeometric_coind_weilTransfer_iff ι (MonoidHom.isOpen_ker_comp_left hφ' _)
 
-/-- **The weights of an induced representation, for a finite extension of local fields.** Let
+/-- **The weights of an induced representation, for a finite extension of local fields.** In the
+situation of `TauCeti.Langlands.LGroup.isGeometric_representation_induced_weilTransfer_iff`, let
 `w ∈ W_F` and `w' ∈ W_E` have the same degree. The weights of the induced representation at `φ w`
 relative to `q_F` are those of `M` at `φ' w'` relative to `q_E`, each with its multiplicity
 multiplied by `[E : F]`. -/
