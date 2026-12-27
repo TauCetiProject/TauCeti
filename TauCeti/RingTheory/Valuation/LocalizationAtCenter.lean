@@ -55,6 +55,8 @@ and its equivariance `ValuationSubring.IsCenteredAt.smul` are in
 
 ## Main results
 
+* `Ideal.exists_mul_eq_or_exists_mul_eq`: when `B_P` is a valuation ring, every `x ∈ L` lies in
+  `B_P`, or `x⁻¹` lies in its maximal ideal.
 * `ValuationSubring.IsCenteredAt.eq_valuationSubringAtPrime`: a valuation subring centred at `P`
   is `B_P`.
 * `ValuationSubring.IsCenteredAt.residueFieldEquiv`: the residue field of a valuation subring
@@ -155,6 +157,33 @@ theorem mem_valuationSubringAtPrime_iff {x : L} :
     Subalgebra.mem_toSubring, Localization.subalgebra.mem_ofField_iff]
   simp only [Ideal.mem_primeCompl_iff]
 
+variable (P) in
+/-- **Elements of `L` at a prime whose localization is a valuation ring.** When `B_P` is a
+valuation ring, every `x ∈ L` either satisfies `x s = a` for some `a, s ∈ B` with `s ∉ P`, that is
+`x ∈ B_P`, or satisfies `x a = s` for some `a ∈ P` and `s ∉ P`, that is `x⁻¹` lies in the maximal
+ideal of `B_P`. For a Dedekind domain `B`, `IsIntegralClosure.preValuationRing_atPrime` supplies
+the valuation ring hypothesis at every prime. -/
+theorem exists_mul_eq_or_exists_mul_eq (x : L) :
+    (∃ a s : B, s ∉ P ∧ x * algebraMap B L s = algebraMap B L a) ∨
+      ∃ a s : B, a ∈ P ∧ s ∉ P ∧ x * algebraMap B L a = algebraMap B L s := by
+  by_cases hx : x = 0
+  · exact .inl ⟨0, 1, P.primeCompl.one_mem, by simp [hx]⟩
+  rcases (P.valuationSubringAtPrime L).mem_or_inv_mem x with h | h
+  · obtain ⟨a, s, hs, rfl⟩ := mem_valuationSubringAtPrime_iff.mp h
+    exact .inl ⟨a, s, hs, by rw [inv_mul_cancel_right₀ (algebraMap_ne_zero_of_notMem hs)]⟩
+  obtain ⟨a, s, hs, hxa⟩ := mem_valuationSubringAtPrime_iff.mp h
+  have ha0 : algebraMap B L a ≠ 0 := by
+    rintro h0
+    rw [h0, zero_mul, inv_eq_zero] at hxa
+    exact hx hxa
+  have hxa' : x * algebraMap B L a = algebraMap B L s := by
+    rw [inv_eq_iff_eq_inv] at hxa
+    rw [hxa]
+    field_simp
+  by_cases ha : a ∈ P
+  · exact .inr ⟨a, s, ha, hs, hxa'⟩
+  · exact .inl ⟨s, a, ha, hxa'⟩
+
 /-- `B_P`, realized inside `L`, is a `B`-algebra through the algebra map `B → L`, which lands in
 `B_P`. -/
 noncomputable instance : Algebra B (P.valuationSubringAtPrime L) :=
@@ -232,21 +261,13 @@ variable [IsFractionRing B L] {A : ValuationSubring L} {P : Ideal B}
 theorem exists_eq_mul_inv (h : A.IsCenteredAt P) [P.IsPrime]
     [PreValuationRing (Localization.AtPrime P)] {x : L} (hx : x ∈ A) :
     ∃ a, ∃ s ∉ P, x = algebraMap B L a * (algebraMap B L s)⁻¹ := by
-  rcases (P.valuationSubringAtPrime L).mem_or_inv_mem x with hx' | hx'
-  · exact Ideal.mem_valuationSubringAtPrime_iff.mp hx'
-  obtain ⟨a, s, hs, hxa⟩ := Ideal.mem_valuationSubringAtPrime_iff.mp hx'
-  by_cases hx0 : x = 0
-  · exact ⟨0, 1, P.primeCompl.one_mem, by rw [hx0, map_zero, zero_mul]⟩
-  refine ⟨s, a, fun ha ↦ hs ?_, ?_⟩
-  · -- `s = x * a` is a nonunit of `A`, as `x ∈ A` and `a` is a nonunit of `A`
-    rw [← h.valuation_algebraMap_lt_one_iff] at ha ⊢
-    have hs0 : algebraMap B L s ≠ 0 := Ideal.algebraMap_ne_zero_of_notMem hs
-    have hsx : algebraMap B L s = x * algebraMap B L a := by
-      field_simp at hxa
-      linear_combination hxa
-    rw [hsx, map_mul]
-    exact (mul_le_of_le_one_left' ((A.valuation_le_one_iff x).mpr hx)).trans_lt ha
-  · rw [← inv_inv x, hxa, mul_inv, inv_inv, mul_comm]
+  rcases P.exists_mul_eq_or_exists_mul_eq x with ⟨a, s, hs, hxs⟩ | ⟨a, s, ha, hs, hxa⟩
+  · exact ⟨a, s, hs, by rw [← hxs, mul_inv_cancel_right₀ (Ideal.algebraMap_ne_zero_of_notMem hs)]⟩
+  -- otherwise `s = x * a` would be a nonunit of `A`, as `x ∈ A` and `a` is a nonunit of `A`
+  refine absurd ?_ hs
+  rw [← h.valuation_algebraMap_lt_one_iff] at ha ⊢
+  rw [← hxa, map_mul]
+  exact (mul_le_of_le_one_left' ((A.valuation_le_one_iff x).mpr hx)).trans_lt ha
 
 /-- **A valuation subring centred at `P` is the localization `B_P`**, when `B_P` is a valuation
 ring. -/

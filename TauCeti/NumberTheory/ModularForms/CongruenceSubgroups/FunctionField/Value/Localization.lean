@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
-import TauCeti.RingTheory.DedekindDomain.Localization.Basic
+import TauCeti.RingTheory.DedekindDomain.Prufer
 
 /-!
 # Functions finite at a point are quotients of functions holomorphic on `ℍ`
@@ -115,7 +115,11 @@ theorem exists_div_eq_of_apply_ne_infty
     integralClosure.isFractionRing_of_finite_extension
       (A := Algebra.adjoin k {modularFunctionJ N k}) k⟮modularFunctionJ N k⟯ E
   have := RingHom.ker_isPrime ev
-  rcases Ideal.exists_mul_eq_or_exists_mul_eq (A := C) (K := E) (RingHom.ker ev)
+  -- `C_𝔭` is a valuation ring at `𝔭 = ker ev` (a field if `𝔭 = 0`, a DVR otherwise). The tower
+  -- `C → C → E` is given explicitly: instance search for it times out looking for `SMul E C`.
+  have : IsScalarTower C C E := .left C
+  have := IsIntegralClosure.preValuationRing_atPrime C E E (B := C) (RingHom.ker ev)
+  rcases Ideal.exists_mul_eq_or_exists_mul_eq (B := C) (RingHom.ker ev)
     (⟨F, mem_coeffIntermediateField.mpr hF⟩ : E) with ⟨a, s, hs, h⟩ | ⟨a, s, ha, hs, h⟩
   · rw [RingHom.mem_ker] at hs
     have hs' : ι s x ≠ ((0 : ℂ) : OnePoint ℂ) := by

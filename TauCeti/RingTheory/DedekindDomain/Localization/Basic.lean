@@ -9,8 +9,6 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Localization.Defs
 -- Proof-only: `IsLocalization.isDedekindDomain`.
 import Mathlib.RingTheory.DedekindDomain.Dvr
-import TauCeti.RingTheory.DedekindDomain.Prufer
-import TauCeti.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.Localization.Defs
 
 /-!
@@ -22,18 +20,10 @@ the second case, if `A` is a Dedekind domain then so is `B` (Mathlib's
 `IsLocalization.isDedekindDomain`, which takes the condition `M ≤ A⁰` and the domain `B`). The
 statement here takes `Nontrivial B` instead.
 
-At a prime `𝔭` of a Dedekind domain `A` with fraction field `K`, the localization `A_𝔭` is a
-valuation ring: a field if `𝔭 = 0`, and a discrete valuation ring otherwise. Read inside `K`, every
-`x ∈ K` is a quotient `a / s` of elements of `A` with `s ∉ 𝔭`, unless `x⁻¹` is such a quotient
-with `a ∈ 𝔭`.
-
 ## Main results
 
 * `TauCeti.IsLocalization.isDedekindDomain_of_nontrivial`: a nontrivial localization of a
   Dedekind domain is a Dedekind domain.
-* `Ideal.exists_mul_eq_or_exists_mul_eq`: at a prime `𝔭` of a Dedekind domain, every element
-  `x` of the fraction field lies in the localization `A_𝔭`, or `x⁻¹` lies in its maximal ideal
-  `𝔭 A_𝔭`.
 -/
 
 public section
@@ -52,36 +42,3 @@ theorem isDedekindDomain_of_nontrivial : IsDedekindDomain B :=
   _root_.IsLocalization.isDedekindDomain A hM B
 
 end TauCeti.IsLocalization
-
-namespace Ideal
-
-/-- **Elements of the fraction field at a prime of a Dedekind domain.** Let `𝔭` be a prime of a
-Dedekind domain `A` with fraction field `K`. Every `x ∈ K` either satisfies `x s = a` for some
-`a, s ∈ A` with `s ∉ 𝔭`, that is `x ∈ A_𝔭`, or satisfies `x a = s` for some `a ∈ 𝔭` and
-`s ∉ 𝔭`, that is `x⁻¹` lies in the maximal ideal of `A_𝔭`. This is the valuation ring property of
-the localization `A_𝔭`. -/
-theorem exists_mul_eq_or_exists_mul_eq {A K : Type*} [CommRing A] [IsDedekindDomain A] [Field K]
-    [Algebra A K] [IsFractionRing A K] (𝔭 : Ideal A) [𝔭.IsPrime] (x : K) :
-    (∃ a s : A, s ∉ 𝔭 ∧ x * algebraMap A K s = algebraMap A K a) ∨
-      ∃ a s : A, a ∈ 𝔭 ∧ s ∉ 𝔭 ∧ x * algebraMap A K a = algebraMap A K s := by
-  by_cases hx : x = 0
-  · exact .inl ⟨0, 1, 𝔭.primeCompl.one_mem, by simp [hx]⟩
-  -- `A_𝔭`, realized inside `K`, is a valuation subring (also when `𝔭 = 0`).
-  have := IsIntegralClosure.preValuationRing_atPrime A K K 𝔭
-  rcases (𝔭.valuationSubringAtPrime K).mem_or_inv_mem x with h | h
-  · obtain ⟨a, s, hs, rfl⟩ := Ideal.mem_valuationSubringAtPrime_iff.mp h
-    exact .inl ⟨a, s, hs, by rw [inv_mul_cancel_right₀ (algebraMap_ne_zero_of_notMem hs)]⟩
-  obtain ⟨a, s, hs, hxa⟩ := Ideal.mem_valuationSubringAtPrime_iff.mp h
-  have ha0 : algebraMap A K a ≠ 0 := by
-    rintro h0
-    rw [h0, zero_mul, inv_eq_zero] at hxa
-    exact hx hxa
-  have hxa' : x * algebraMap A K a = algebraMap A K s := by
-    rw [inv_eq_iff_eq_inv] at hxa
-    rw [hxa]
-    field_simp
-  by_cases ha : a ∈ 𝔭
-  · exact .inr ⟨a, s, ha, hs, hxa'⟩
-  · exact .inl ⟨s, a, ha, hxa'⟩
-
-end Ideal
