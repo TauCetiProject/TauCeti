@@ -336,30 +336,17 @@ theorem serreClass_mul_inv_eq_of_snd_eq_sq_mul {u : Aˣ} (hu : ¬ IsOfFinOrder u
     QuotientGroup.mk_inv] using key
 
 omit [Ring.HasFiniteQuotients A] in
-/-- The Mennicke pair `(a, i s)` of level `(i)`, for `a ≡ 1` modulo `i` and `s` prime to `a`. -/
-@[simps]
-private def ofMul {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
-    MennickePair (span {i}) where
-  fst := a
-  snd := i * s
-  fst_sub_one_mem := ha
-  snd_mem := Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self i)
-  isCoprime := by
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 ha
-    exact IsCoprime.mul_right ⟨1, -c, by linear_combination hc⟩ hs
-
-omit [Ring.HasFiniteQuotients A] in
 /-- The class of `(a, i s)` depends on `s` only modulo `a`. -/
-private theorem serreClass_ofMul_congr {i a s s' : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s)
-    (hs' : IsCoprime a s') (h : a ∣ s - s') :
-    (ofMul ha hs).serreClass = (ofMul ha hs').serreClass := by
+private theorem serreClass_ofSpanSingleton_congr {i a s s' : A} (ha : a - 1 ∈ span {i})
+    (hs : IsCoprime a s) (hs' : IsCoprime a s') (h : a ∣ s - s') :
+    (ofSpanSingleton ha hs).serreClass = (ofSpanSingleton ha hs').serreClass := by
   obtain ⟨d, hd⟩ := h
-  rw [← serreClass_shiftSnd (ofMul ha hs') (i * d)
+  rw [← serreClass_shiftSnd (ofSpanSingleton ha hs') (i * d)
     (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self i))]
   congr 1
   ext
   · simp
-  · simp only [shiftSnd_snd, ofMul_snd, ofMul_fst]
+  · simp only [shiftSnd_snd, ofSpanSingleton_snd, ofSpanSingleton_fst]
     linear_combination i * hd
 
 /-- **A criterion for a power of a class to be trivial.** Make the assumptions of
@@ -381,30 +368,31 @@ theorem serreClass_pow_eq_one {u : Aˣ} (hu : ¬ IsOfFinOrder u)
     exact (IsCoprime.pow_right_iff (m := k) (Nat.pos_of_ne_zero hk₀)).1
       ⟨-d, 1, by linear_combination hd⟩
   have h₁ : IsCoprime a 1 := isCoprime_one_right
-  have hone : (ofMul ha h₁).serreClass = 1 :=
+  have hone : (ofSpanSingleton ha h₁).serreClass = 1 :=
     serreClass_eq_one_of_snd_dvd (by simpa [Ideal.mem_span_singleton] using ha)
-  have hneg : (ofMul ha h₁.neg_right).serreClass = 1 :=
+  have hneg : (ofSpanSingleton ha h₁.neg_right).serreClass = 1 :=
     serreClass_eq_one_of_snd_dvd (by simpa [Ideal.mem_span_singleton] using ha)
   -- multiplying `s` by `n²` multiplies the class of `(a, i s)` by that of `(a, i n²)`
-  have hmul {s : A} (hs : IsCoprime a s) : (ofMul ha (hna.mul_right hs)).serreClass =
-      (ofMul ha hs).serreClass * (ofMul ha hna).serreClass := by
-    have h := serreClass_mul_inv_eq_of_snd_eq_sq_mul hu hc (n := n) (p := ofMul ha hs)
-      (p' := ofMul ha h₁) (q := ofMul ha (hna.mul_right hs)) (q' := ofMul ha hna)
+  have hmul {s : A} (hs : IsCoprime a s) : (ofSpanSingleton ha (hna.mul_right hs)).serreClass =
+      (ofSpanSingleton ha hs).serreClass * (ofSpanSingleton ha hna).serreClass := by
+    have h := serreClass_mul_inv_eq_of_snd_eq_sq_mul hu hc (n := n) (p := ofSpanSingleton ha hs)
+      (p' := ofSpanSingleton ha h₁) (q := ofSpanSingleton ha (hna.mul_right hs))
+      (q' := ofSpanSingleton ha hna)
       (by simp) (by simp) (by simp) (by simp [mul_left_comm]) (by simp [mul_comm])
     rwa [hone, inv_one, mul_one, mul_inv_eq_iff_eq_mul] at h
-  have hpow (m : ℕ) : (ofMul ha (hna.pow_right (n := m))).serreClass =
-      (ofMul ha hna).serreClass ^ m := by
+  have hpow (m : ℕ) : (ofSpanSingleton ha (hna.pow_right (n := m))).serreClass =
+      (ofSpanSingleton ha hna).serreClass ^ m := by
     induction m with
     | zero => simpa using hone
     | succ m ih => simp only [pow_succ' (n ^ 2) m, hmul hna.pow_right, ih, ← pow_succ]
   have hs : IsCoprime a r := (hr ▸ p.isCoprime).of_mul_right_right
-  have hP : p.serreClass = (ofMul ha hna).serreClass := by
-    rw [show p = ofMul ha hs by ext <;> simp [a, hr]]
+  have hP : p.serreClass = (ofSpanSingleton ha hna).serreClass := by
+    rw [show p = ofSpanSingleton ha hs by ext <;> simp [a, hr]]
     rcases hn with h | h
-    · exact serreClass_ofMul_congr _ _ _ h
-    · rw [serreClass_ofMul_congr ha hs (hna.mul_right h₁.neg_right) (by simpa using h),
+    · exact serreClass_ofSpanSingleton_congr _ _ _ h
+    · rw [serreClass_ofSpanSingleton_congr ha hs (hna.mul_right h₁.neg_right) (by simpa using h),
         hmul h₁.neg_right, hneg, one_mul]
-  rw [hP, ← hpow, serreClass_ofMul_congr ha _ h₁ hk, hone]
+  rw [hP, ← hpow, serreClass_ofSpanSingleton_congr ha _ h₁ hk, hone]
 
 end Square
 

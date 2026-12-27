@@ -103,16 +103,14 @@ private theorem exists_prime_and_shiftFst_fst_eq {ℓ : ℕ} (hℓ : ℓ.Prime) 
     (hℓj : ((4 * ℓ : ℕ) : A) ∣ j) (p : MennickePair (span {j})) (hp : p.snd ≠ 0) :
     ∃ q : ℕ, q.Prime ∧ q % 4 = 3 ∧ ¬ ℓ ∣ (q - 1) / 2 ∧
       ∃ t : A, (p.shiftFst t).fst = -((q : ℤ) : A) := by
-  have ha : IsUnit (Ideal.Quotient.mk (span {p.snd}) (-p.fst)) := by
-    obtain ⟨x, y, hxy⟩ := p.isCoprime
-    refine .of_mul_eq_one (Ideal.Quotient.mk _ (-x)) ?_
-    rw [← map_mul, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, Ideal.mem_span_singleton]
-    exact ⟨-y, by linear_combination hxy⟩
+  have ha : IsUnit (Ideal.Quotient.mk (span {p.snd}) (-p.fst)) :=
+    Ideal.Quotient.isUnit_mk_span_singleton_iff.2 p.isCoprime.symm.neg_right
   have hak : ((4 * ℓ : ℕ) : A) ∣ -p.fst - ((-1 : ℤ) : A) := by
     rw [← dvd_neg, show -(-p.fst - ((-1 : ℤ) : A)) = p.fst - 1 by push_cast; ring]
     exact hℓj.trans (Ideal.mem_span_singleton.1 p.fst_sub_one_mem)
   obtain ⟨q, -, hq, hqℓ, hqa⟩ := exists_prime_gt_and_zmodEq_and_sub_mem M (by simpa using hp) ha
-    (mul_ne_zero four_ne_zero hℓ.ne_zero) isCoprime_one_left.neg_left hak 0
+    (mul_ne_zero four_ne_zero hℓ.ne_zero) isCoprime_one_left.neg_left
+    (Ideal.mem_sup_right (Ideal.mem_span_singleton.2 hak)) 0
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton.1 hqa
   obtain ⟨c, hc⟩ := hqℓ.dvd
   push_cast at hc

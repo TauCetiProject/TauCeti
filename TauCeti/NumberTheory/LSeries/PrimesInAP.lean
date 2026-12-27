@@ -126,20 +126,6 @@ section IsLocalization
 variable {A : Type*} [CommRing A] (M : Submonoid ℤ) [IsLocalization M A] {B : Ideal A}
 include M
 
-/-- An integer that is congruent to an invertible element modulo `B` is prime to the generator `m`
-of the ideal `B ∩ ℤ`. -/
-private theorem isCoprime_of_intCast_sub_mem (hB : B ≠ ⊥) {m : ℕ}
-    (hm : ∀ z : ℤ, (z : A) ∈ B ↔ (m : ℤ) ∣ z) {a : A} (ha : IsUnit (Ideal.Quotient.mk B a)) {z : ℤ}
-    (hz : (z : A) - a ∈ B) : IsCoprime z m := by
-  rw [← Ideal.Quotient.eq.2 hz] at ha
-  obtain ⟨b, hb⟩ := ha.exists_right_inv
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  obtain ⟨w, hw⟩ := TauCeti.exists_intCast_sub_mem_of_isLocalization_int M hB b
-  obtain ⟨c, hc⟩ : (m : ℤ) ∣ z * w - 1 := by
-    rw [← hm, ← Ideal.Quotient.eq_zero_iff_mem, Int.cast_sub, Int.cast_mul, map_sub, map_mul,
-      Ideal.Quotient.eq.2 hw, hb, Int.cast_one, map_one, sub_self]
-  exact ⟨w, -c, by linear_combination hc⟩
-
 /-- **Primes up to sign in a residue class of a localization of `ℤ`.** Let `A` be a localization of
 `ℤ`, let `B` be a nonzero ideal of `A`, let `a` be invertible modulo `B` and let `ℓ ≠ 1`. There are
 an odd prime `q` and a sign `ε` such that `ε q ≡ a` modulo `B` and `ℓ` does not divide
@@ -150,31 +136,34 @@ theorem exists_prime_units_mul_sub_mem_and_not_dvd_half (hB : B ≠ ⊥) {a : A}
   obtain ⟨m, hm₀, -, hm⟩ := TauCeti.exists_eq_span_natCast_of_isLocalization_int M hB
   obtain ⟨z, hz⟩ := TauCeti.exists_intCast_sub_mem_of_isLocalization_int M hB a
   obtain ⟨q, hq, hodd, hℓq, ε, hε⟩ := Nat.exists_prime_units_mul_modEq_and_not_dvd_half hm₀ hℓ
-    (isCoprime_of_intCast_sub_mem M hB hm ha hz)
+    (TauCeti.isCoprime_of_intCast_sub_mem_of_isLocalization_int M hB hm ha hz)
   refine ⟨q, hq, hodd, hℓq, ε, ?_⟩
   simpa using B.add_mem ((hm _).2 hε.symm.dvd) hz
 
 /-- **Primes in a residue class of a localization of `ℤ` that meet an integral congruence.** Let
 `A` be a localization of `ℤ`, let `B` be a nonzero ideal of `A` and let `a` be invertible modulo
-`B`. Let `k` be a positive integer and `r` an integer prime to `k` such that `a ≡ r` modulo `k A`.
+`B`. Let `k` be a positive integer and `r` an integer prime to `k` such that `a ≡ r` modulo
+`B + k A`.
 There are arbitrarily large primes `q` such that `q ≡ a` modulo `B` and `q ≡ r` modulo `k`, the
 second congruence being one of integers. -/
 theorem exists_prime_gt_and_zmodEq_and_sub_mem (hB : B ≠ ⊥) {a : A}
     (ha : IsUnit (Ideal.Quotient.mk B a)) {k : ℕ} (hk : k ≠ 0) {r : ℤ} (hr : IsCoprime r k)
-    (hak : (k : A) ∣ a - r) (n : ℕ) :
+    (hak : a - r ∈ B ⊔ Ideal.span {(k : A)}) (n : ℕ) :
     ∃ q > n, q.Prime ∧ q ≡ r [ZMOD k] ∧ (q : A) - a ∈ B := by
   obtain ⟨m, hm₀, -, hm⟩ := TauCeti.exists_eq_span_natCast_of_isLocalization_int M hB
-  -- write `a = r + k y`, and replace `y` by an integer `w` modulo `B`
-  obtain ⟨y, hy⟩ := hak
+  -- write `a = r + b + k y` with `b ∈ B`, and replace `y` by an integer `w` modulo `B`
+  obtain ⟨b, hb, _, hky, hy⟩ := Submodule.mem_sup.1 hak
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 hky
   obtain ⟨w, hw⟩ := TauCeti.exists_intCast_sub_mem_of_isLocalization_int M hB y
   have hz : ((r + k * w : ℤ) : A) - a ∈ B := by
-    convert B.mul_mem_left (k : A) hw using 1
+    convert B.sub_mem (B.mul_mem_left (k : A) hw) hb using 1
     push_cast
-    linear_combination -hy
+    linear_combination hy
   obtain ⟨q, hq, hqp, hqz⟩ := Nat.forall_exists_prime_gt_and_zmodEq n (q := m * k) (by positivity)
     (a := r + k * w) (by
       push_cast
-      exact (isCoprime_of_intCast_sub_mem M hB hm ha hz).mul_right (hr.add_mul_left_left w))
+      exact (TauCeti.isCoprime_of_intCast_sub_mem_of_isLocalization_int M hB hm ha hz).mul_right
+        (hr.add_mul_left_left w))
   rw [Nat.cast_mul] at hqz
   refine ⟨q, hq, hqp, (hqz.of_mul_left _).trans (by simp [Int.ModEq]), ?_⟩
   simpa using B.add_mem ((hm _).2 (hqz.of_mul_right _).symm.dvd) hz
