@@ -37,6 +37,7 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 
 ## Main results
 
+* `Submodule.notMem_orthogonal_span_singleton_self`: a nonzero vector is not orthogonal to itself.
 * `TauCeti.disjoint_orthogonal_span_singleton_of_inner_ne_zero`: the integer line through a
   vector pairing nontrivially with the normal is disjoint from the hyperplane.
 * `TauCeti.disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero`: the same line is disjoint
@@ -101,6 +102,11 @@ theorem LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one {𝕜 V 
     have h := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ ν)
     rw [finrank_span_singleton hν] at h
     omega
+
+/-- A nonzero vector does not lie in the hyperplane orthogonal to it. -/
+theorem Submodule.notMem_orthogonal_span_singleton_self {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {v : E} (hv : v ≠ 0) : v ∉ (𝕜 ∙ v)ᗮ :=
+  fun h ↦ hv (inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 h))
 
 namespace TauCeti
 
