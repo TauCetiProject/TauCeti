@@ -507,9 +507,8 @@ one, then it fixes its readings. -/
 @[simp]
 theorem mapCLM_conj_chartReading (h𝕜 : ∀ a : 𝕜, conj (algebraMap 𝕜 ℂ a) = algebraMap 𝕜 ℂ a)
     (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) (α : M) :
-    mapCLM Complex.conjCLE.toContinuousLinearMap (T.chartReading α) = T.chartReading α := by
-  ext φ
-  simp [h𝕜]
+    mapCLM Complex.conjCLE.toContinuousLinearMap (T.chartReading α) = T.chartReading α :=
+  Trivialization.mapCLM_conj_chartComponent _ _ _ _ h𝕜 T _
 
 /-- The readings of `T` do not depend on the field `T` is taken to have values in: they do not
 change when `T` is read as a distribution with values in a larger field `𝕜'`, for instance `ℂ`. -/
@@ -517,10 +516,8 @@ theorem chartReading_algebraMap_postcomp {𝕜' : Type} [NormedField 𝕜'] [Nor
     [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ] [NormedAlgebra 𝕜 𝕜'] [IsScalarTower ℝ 𝕜 𝕜']
     [IsScalarTower 𝕜 𝕜' ℂ] (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) (α : M) :
     chartReading (((algebraMapCLM 𝕜 𝕜').restrictScalars ℝ).postcompCompactConvergenceCLM _ T) α =
-      T.chartReading α := by
-  ext φ
-  simp only [chartReading_apply, postcompCompactConvergenceCLM_apply_apply, coe_restrictScalars',
-    algebraMapCLM_apply, ← IsScalarTower.algebraMap_apply 𝕜 𝕜' ℂ]
+      T.chartReading α :=
+  Trivialization.chartComponent_algebraMap_postcomp _ _ _ _ T _
 
 /-- The readings of the conjugate `s ↦ conj (T s)` of a complex-valued scalar distribution are the
 conjugates of its readings. -/

@@ -69,7 +69,10 @@ where `Σ_x(S)` is the set of covectors `ξ` at `x` with `(x, ξ) ∈ WF(S)`
 (`TauCeti.BundleDistribution.singularSupport_product_subset`).
 
 The product extends multiplication by smooth functions. A smooth function `f` has empty wave
-front set, also when it is read with values in `𝕜`, so it has no opposite covectors with any `T`
+front set, also when it is read with values in `𝕜`
+(`TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`,
+`TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`), so it has no
+opposite covectors with any `T`
 (`TauCeti.BundleDistribution.noOppositeCovectors_ofSection_left`,
 `TauCeti.BundleDistribution.noOppositeCovectors_algebraMap_postcomp_ofSection_left`), and its
 product with `T` is the multiple `f T : s ↦ T (f s)` (`TauCeti.BundleTest.smulLeftDualCLM`) of `T`
@@ -541,16 +544,8 @@ section OfSection
 
 variable [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
 
-/-- A smooth function, viewed as a scalar distribution, has empty wave front set. -/
-private theorem waveFrontSet_ofSection_contMDiffMap (f : C^∞⟮I, M; ℝ⟯) :
-    BundleTest.waveFrontSet I (ofSection I ℝ (W := Trivial M ℝ) f) = ∅ :=
-  waveFrontSet_ofSection_eq_empty fun y ↦ by
-    simp only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
-      Trivial.trivialization_apply]
-    exact f.contMDiff.contMDiffAt
-
 /-- A smooth function has no opposite covectors with any scalar distribution, since its wave front
-set is empty. -/
+set is empty (`TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`). -/
 theorem noOppositeCovectors_ofSection_left (f : C^∞⟮I, M; ℝ⟯)
     (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
     NoOppositeCovectors (ofSection I ℝ (W := Trivial M ℝ) f) T :=
@@ -563,20 +558,14 @@ theorem noOppositeCovectors_ofSection_right (f : C^∞⟮I, M; ℝ⟯)
   (noOppositeCovectors_ofSection_left f S).symm
 
 /-- A smooth function, viewed as a scalar distribution with values in `𝕜`, has no opposite
-covectors with any scalar distribution with values in `𝕜`, since its wave front set is empty, as
-that of the real function is (`TauCeti.BundleTest.waveFrontSet_algebraMap_postcomp`). -/
+covectors with any scalar distribution with values in `𝕜`, since its wave front set is empty
+(`TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`). -/
 theorem noOppositeCovectors_algebraMap_postcomp_ofSection_left (f : C^∞⟮I, M; ℝ⟯)
     (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
     NoOppositeCovectors (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM
-      _ (ofSection I ℝ (W := Trivial M ℝ) f)) T := by
-  refine noOppositeCovectors_of_waveFrontSet_eq_empty_left ?_ T
-  -- Read with values in `ℂ`, the function with values in `𝕜` is the function with values in `ℝ`.
-  rw [← BundleTest.waveFrontSet_algebraMap_postcomp, ← waveFrontSet_ofSection_contMDiffMap f,
-    ← BundleTest.waveFrontSet_algebraMap_postcomp (𝕜 := ℝ)]
-  congr 1
-  ext s
-  simp only [postcompCompactConvergenceCLM_apply_apply, coe_restrictScalars', algebraMapCLM_apply,
-    ← IsScalarTower.algebraMap_apply ℝ 𝕜 ℂ]
+      _ (ofSection I ℝ (W := Trivial M ℝ) f)) T :=
+  noOppositeCovectors_of_waveFrontSet_eq_empty_left
+    (waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap f) T
 
 /-- No scalar distribution with values in `𝕜` has opposite covectors with a smooth function viewed
 as a scalar distribution with values in `𝕜`. -/
