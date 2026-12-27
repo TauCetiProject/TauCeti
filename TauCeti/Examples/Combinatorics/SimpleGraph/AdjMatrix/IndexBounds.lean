@@ -7,7 +7,6 @@ module
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.TriangleFree
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Examples of Nosal's and Hofmeister's bounds

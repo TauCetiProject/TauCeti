@@ -47,12 +47,6 @@ open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkFlo
 
 /-! ### Unit cycles -/
 
-/-- The edges of the unit cycle, as a network, are those of the cycle graph. -/
-private theorem edgeFinset_graph_cycleGraph {n : ℕ}
-    [DecidableRel (cycleGraph n).unitNetwork.graph.Adj] :
-    (cycleGraph n).unitNetwork.graph.edgeFinset = (cycleGraph n).edgeFinset := by
-  ext; simp
-
 /-- On the unit cycle on `n ≥ 3` vertices no edge is a bridge, and the resistances of the edges add
 up to `n`. -/
 private theorem sum_inv_edgeCond_cycleGraph {n : ℕ} (hn : 3 ≤ n)
@@ -62,29 +56,25 @@ private theorem sum_inv_edgeCond_cycleGraph {n : ℕ} (hn : 3 ≤ n)
         ¬(cycleGraph n).unitNetwork.graph.IsBridge f,
       ((cycleGraph n).unitNetwork.edgeCond f)⁻¹ = n := by
   rw [filter_true_of_mem fun f _ => by simpa using not_isBridge_cycleGraph hn f,
-    edgeFinset_graph_cycleGraph, sum_congr rfl fun f hf => ?_, sum_const,
-    card_edgeFinset_cycleGraph hn, nsmul_one]
-  induction f with | _ x y
-  simpa using hf
+    edgeFinset_graph_unitNetwork, sum_congr rfl fun f hf => by
+      rw [edgeCond_unitNetwork_of_mem_edgeSet _ (mem_edgeFinset.1 hf), inv_one],
+    sum_const, card_edgeFinset_cycleGraph hn, nsmul_one]
 
 /-- The unit cycle on `n ≥ 3` vertices has as many edges as vertices. -/
 private theorem card_edgeFinset_graph_cycleGraph {n : ℕ} (hn : 3 ≤ n)
     [DecidableRel (cycleGraph n).unitNetwork.graph.Adj] :
     #(cycleGraph n).unitNetwork.graph.edgeFinset = Fintype.card (Fin n) := by
-  rw [edgeFinset_graph_cycleGraph, card_edgeFinset_cycleGraph hn, Fintype.card_fin]
+  rw [edgeFinset_graph_unitNetwork, card_edgeFinset_cycleGraph hn, Fintype.card_fin]
 
 /-- **The uniform spanning tree of a cycle.** On the unit cycle on `n ≥ 3` vertices, the uniform
 spanning tree is the cycle without the edge `e` with probability `1/n`, for every edge `e`. -/
 theorem ust_cycleGraph {n : ℕ} (hn : 3 ≤ n) {e : Sym2 (Fin n)} (he : e ∈ (cycleGraph n).edgeSet) :
     (cycleGraph n).unitNetwork.ust.real {(cycleGraph n).edgeFinset.erase e} = 1 / n := by
   classical
-  have hc : (cycleGraph n).unitNetwork.edgeCond e = 1 := by
-    induction e with | _ x y
-    simpa using he
-  rw [← edgeFinset_graph_cycleGraph, ust_real_singleton_erase_edgeFinset
+  rw [← edgeFinset_graph_unitNetwork, ust_real_singleton_erase_edgeFinset
     (by simpa using preconnected_cycleGraph) (card_edgeFinset_graph_cycleGraph hn)
     (by simpa using he) (by simpa using not_isBridge_cycleGraph hn e),
-    sum_inv_edgeCond_cycleGraph hn, hc, inv_one]
+    sum_inv_edgeCond_cycleGraph hn, edgeCond_unitNetwork_of_mem_edgeSet _ he, inv_one]
 
 /-- On the unit cycle on `n ≥ 3` vertices, each edge lies in the uniform spanning tree with
 probability `1 - 1/n`. -/
@@ -93,14 +83,11 @@ theorem ust_cycleGraph_mem {n : ℕ} (hn : 3 ≤ n) {e : Sym2 (Fin n)}
     (cycleGraph n).unitNetwork.ust.real {T | e ∈ T} = 1 - 1 / n := by
   classical
   have hG : (cycleGraph n).unitNetwork.graph.Preconnected := by simpa using preconnected_cycleGraph
-  have hc : (cycleGraph n).unitNetwork.edgeCond e = 1 := by
-    induction e with | _ x y
-    simpa using he
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have := (cycleGraph n).unitNetwork.isProbabilityMeasure_ust ⟨hG⟩
   have h := ust_real_notMem_of_not_isBridge hG (card_edgeFinset_graph_cycleGraph hn)
     (e := e) (by simpa using he) (by simpa using not_isBridge_cycleGraph hn e)
-  rw [sum_inv_edgeCond_cycleGraph hn, hc, inv_one] at h
+  rw [sum_inv_edgeCond_cycleGraph hn, edgeCond_unitNetwork_of_mem_edgeSet _ he, inv_one] at h
   rw [← h, ← probReal_compl_eq_one_sub (Set.toFinite _).measurableSet]
   congr 1
   ext; simp
@@ -197,12 +184,24 @@ edge `12`, with their ends. -/
 def multiTriangleEnds : Fin 4 → Sym2 (Fin 3) :=
   ![s(0, 1), s(0, 1), s(0, 2), s(1, 2)]
 
+/-- The ends of the four edges of the multigraph with two parallel edges `01`. -/
+theorem multiTriangleEnds_apply (i : Fin 4) :
+    multiTriangleEnds i = ![s(0, 1), s(0, 1), s(0, 2), s(1, 2)] i :=
+  (rfl)
+
 /-- The spanning trees of the multigraph with edges `multiTriangleEnds`: the sets of edges that
 contain no two parallel edges and whose pairs of ends form a spanning tree of the triangle, the
 cycle graph on three vertices. -/
 def multiTriangleSpanningTrees : Set (Finset (Fin 4)) :=
   {S | Set.InjOn multiTriangleEnds S ∧
     S.image multiTriangleEnds ∈ (cycleGraph 3).spanningTrees}
+
+/-- A set of edges is a spanning tree of the multigraph exactly when it contains no two parallel
+edges and its pairs of ends form a spanning tree of the triangle. -/
+theorem mem_multiTriangleSpanningTrees_iff {S : Finset (Fin 4)} :
+    S ∈ multiTriangleSpanningTrees ↔ Set.InjOn multiTriangleEnds S ∧
+      S.image multiTriangleEnds ∈ (cycleGraph 3).spanningTrees :=
+  Iff.rfl
 
 /-- The multigraph with two parallel edges `01` has five spanning trees: the pairs of its four edges
 other than the two parallel ones. -/
@@ -211,7 +210,7 @@ theorem multiTriangleSpanningTrees_eq :
       (({{0, 2}, {1, 2}, {0, 3}, {1, 3}, {2, 3}} : Finset (Finset (Fin 4))) :
         Set (Finset (Fin 4))) := by
   ext S
-  rw [multiTriangleSpanningTrees, Set.mem_ofPred_eq, spanningTrees_cycleGraph le_rfl, mem_coe]
+  rw [mem_multiTriangleSpanningTrees_iff, spanningTrees_cycleGraph le_rfl, mem_coe]
   revert S
   decide
 
@@ -263,7 +262,7 @@ theorem ust_doubledTriangle_eq_map_uniformOn :
       filter_eq_empty_iff.2 fun S hS h => hT ?_]
     · simp
     · rw [← mem_coe, ← multiTriangleSpanningTrees_eq] at hS
-      exact h ▸ hS.2
+      exact h ▸ (mem_multiTriangleSpanningTrees_iff.1 hS).2
 
 /-! ### A bridge -/
 
