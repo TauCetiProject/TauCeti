@@ -26,6 +26,8 @@ entries are themselves differential operators.
 
 * `Derivation.matrixConnection_matrixGauge`: the gauge transform of `A` by `g` corresponds to
   conjugating the connection operator by `g`.
+* `Derivation.matrixGauge_inv_apply_of_matrixConnection_col`: the columns of the gauge transform by
+  `g⁻¹` for which the connection operator carries a column of `g` to another one.
 * `Derivation.matrixConnection_comp`, `Derivation.map_matrixConnection`: the connection operator is
   natural in the module and in the coefficient ring.
 -/
@@ -63,6 +65,30 @@ theorem matrixConnection_eq (A : Matrix ι ι B) (y : ι → B) :
     D.matrixConnection A y = D ∘ y + A.mulVec y := by
   ext i
   simp [matrixConnection_apply, Matrix.mulVec, dotProduct]
+
+/-- **The Leibniz rule** for the connection operator on vectors with entries in `B`. -/
+theorem matrixConnection_smul (A : Matrix ι ι B) (b : B) (y : ι → B) :
+    D.matrixConnection A (b • y) = D b • y + b • D.matrixConnection A y := by
+  rw [matrixConnection_eq, matrixConnection_eq, Matrix.mulVec_smul]
+  ext i
+  simp
+  ring
+
+/-- If the connection operator `D + A` carries the `j`-th column of `g` to the `k`-th, then the
+`j`-th column of the gauge transform of `A` by `g⁻¹` is the `k`-th standard basis vector. The gauge
+transform by `g⁻¹` is the matrix of `D + A` in the basis formed by the columns of `g`. -/
+theorem matrixGauge_inv_apply_of_matrixConnection_col {A : Matrix ι ι B}
+    {g : Matrix.GeneralLinearGroup ι B} {j k : ι}
+    (h : D.matrixConnection A ((g : Matrix ι ι B).col j) = (g : Matrix ι ι B).col k) (i : ι) :
+    D.matrixGauge g⁻¹ A i j = (1 : Matrix ι ι B) i k := by
+  have h' : (A * (g : Matrix ι ι B) + (g : Matrix ι ι B).map D).col j =
+      (g : Matrix ι ι B).col k := by
+    rw [← h, matrixConnection_eq, add_comm]
+    ext i
+    simp [Matrix.mulVec, Matrix.mul_apply, dotProduct]
+  rw [matrixGauge_inv, Matrix.mul_assoc, ← mul_add, ← Units.inv_mul g]
+  simpa [Matrix.mulVec, Matrix.mul_apply, dotProduct] using
+    congrArg (fun v ↦ (↑g⁻¹ : Matrix ι ι B).mulVec v i) h'
 
 /-- The connection operator commutes with maps of modules over the differential operators. -/
 theorem matrixConnection_comp {M' : Type*} [AddCommGroup M'] [Module D.OperatorRing M']

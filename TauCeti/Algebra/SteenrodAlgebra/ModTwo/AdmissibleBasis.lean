@@ -21,9 +21,10 @@ file proves the theorems of Serre–Cartan and Milnor on its structure:
 * sending `Sq^i` to the functional dual to `ξ₁ ^ i` identifies `A` with the graded dual of the
   Milnor Hopf algebra `𝔽₂[ξ₁, ξ₂, …]`.
 
-The graded dual is the union of finite subalgebras, the duals of finite quotient Hopf algebras of
-`𝔽₂[ξ₁, ξ₂, …]` (`TauCeti.MilnorHopfAlgebra.chainHopfIdeal`), so the second statement also exhibits
-`A` as the union of an increasing sequence of finite subalgebras.
+The graded dual (`TauCeti.MilnorHopfAlgebra.gradedDual`) is the union of finite subalgebras, the
+duals of finite quotient Hopf algebras of `𝔽₂[ξ₁, ξ₂, …]`
+(`TauCeti.MilnorHopfAlgebra.chainHopfIdeal`), so the second statement also exhibits `A` as the
+union of an increasing sequence of finite subalgebras.
 
 ## The proof
 
@@ -125,9 +126,7 @@ theorem toMilnorDual_injective : Function.Injective toMilnorDual := by
 those in the graded dual of the Milnor Hopf algebra, which is the union of the duals of its finite
 quotients `𝔽₂[ξ₁, ξ₂, …] ⧸ (ξₛ ^ 2 ^ r | r + s ≥ N)`. -/
 theorem range_toMilnorDual :
-    toMilnorDual.range =
-      ⨆ N, ((MilnorHopfAlgebra.chainHopfIdeal (ZMod 2) 2 N).toIdeal.restrictScalars
-        (ZMod 2)).dualAnnihilatorSubalgebra := by
+    toMilnorDual.range = MilnorHopfAlgebra.gradedDual (ZMod 2) 2 := by
   have h : Subalgebra.toSubmodule toMilnorDual.range =
       Submodule.map toMilnorDual.toLinearMap ⊤ := by
     ext
@@ -139,9 +138,7 @@ theorem range_toMilnorDual :
 /-- **Milnor's isomorphism** from the mod 2 Steenrod algebra to the graded dual of the Milnor Hopf
 algebra `𝔽₂[ξ₁, ξ₂, …]`, sending `Sq^i` to the functional dual to `ξ₁ ^ i`. -/
 noncomputable def equivMilnorGradedDual :
-    ModTwoSteenrodAlgebra ≃ₐ[ZMod 2]
-      ↥(⨆ N, ((MilnorHopfAlgebra.chainHopfIdeal (ZMod 2) 2 N).toIdeal.restrictScalars
-        (ZMod 2)).dualAnnihilatorSubalgebra) :=
+    ModTwoSteenrodAlgebra ≃ₐ[ZMod 2] MilnorHopfAlgebra.gradedDual (ZMod 2) 2 :=
   (AlgEquiv.ofInjective toMilnorDual toMilnorDual_injective).trans
     (Subalgebra.equivOfEq _ _ range_toMilnorDual)
 

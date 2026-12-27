@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Normed.Operator.Pseudospectrum.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.CStarAlgebra.Spectrum.Perturbation
 import TauCeti.Analysis.InnerProductSpace.NormalOperator
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
@@ -32,16 +31,14 @@ file shows that normality is exactly the case of equality.
   `Matrix.pseudospectrum_toEuclideanCLM_eq_iUnion_ball_iff_isStarNormal`: the resulting
   characterization of normal operators and of normal matrices acting on Euclidean space.
 
-For the converse, the hypothesis gives, at an eigenvalue `λ` and a point `z = λ + t` with `t > 0`
-smaller than half the distance from `λ` to the rest of the spectrum, the lower bound
-`t ‖u‖ ≤ ‖z u - T u‖` for every vector `u`. Testing it on `u = x + s y` with `x` a
-`λ`-eigenvector and `s` real gives a quadratic inequality in `s` with no constant term, whose
-linear coefficient, a multiple of the real part of `⟪x, (T - λ) y⟫`, must therefore vanish;
-rotating `y` by a complex phase shows that `⟪x, (T - λ) y⟫ = 0`. Hence every `λ`-eigenvector of
-`T` is a `conj λ`-eigenvector of `T⋆`, and such an operator is normal
-(`ContinuousLinearMap.isStarNormal_of_forall_adjoint_apply_eq_smul`): it has no Jordan chains of
-length two, so its eigenvectors span the space, and on each eigenvector `T⋆ T` and `T T⋆` both
-act as `|λ|²`.
+For the converse, choose a disc centred at `z` that touches the spectrum at just one eigenvalue
+`μ`. The inclusion excludes `z` from the pseudospectrum of radius `‖z - μ‖`, so the shift
+`S = z • 1 - T` satisfies `‖S v‖ ≥ ‖z - μ‖ * ‖v‖` for every `v`. At a `μ`-eigenvector equality
+holds. A norm-controlled preimage under the adjoint of `S` and equality in Cauchy–Schwarz then
+give the conjugate eigenvector equation for the adjoint of `T`
+(`ContinuousLinearMap.adjoint_apply_eq_smul_of_notMem_pseudospectrum`). This local argument
+works on real and complex Hilbert spaces. In finite complex dimension the eigenvector equations
+imply normality (`ContinuousLinearMap.isStarNormal_of_forall_adjoint_apply_eq_smul`).
 
 The converse needs finite dimension: the unilateral shift `S` on `ℓ²` is not normal, but its
 spectrum is the closed unit disc and `‖(z - S)⁻¹‖ = 1 / (‖z‖ - 1)` outside it, so its
@@ -55,9 +52,37 @@ pseudospectra are the neighbourhoods of its spectrum.
 
 public section
 
-open scoped InnerProductSpace
+open scoped ComplexConjugate
 
 namespace ContinuousLinearMap
+
+/-- If the pseudospectrum at radius `‖z - μ‖ > 0` misses `z`, every eigenvector for `μ`
+is an eigenvector of the adjoint for `conj μ`. -/
+theorem adjoint_apply_eq_smul_of_notMem_pseudospectrum {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] {T : E →L[𝕜] E}
+    {μ z : 𝕜} {x : E} (hx : T x = μ • x) (hne : z ≠ μ)
+    (hz : z ∉ T.pseudospectrum ‖z - μ‖) : adjoint T x = conj μ • x := by
+  let S := z • (1 : E →L[𝕜] E) - T
+  have hp := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
+  have hS (v : E) : ‖v‖ ≤ ‖z - μ‖⁻¹ * ‖S v‖ := by
+    rw [le_inv_mul_iff₀ hp]
+    by_cases hv : v = 0
+    · simp [hv]
+    simp only [S, sub_apply, smul_apply, one_apply_eq_self]
+    exact le_of_not_gt fun h ↦ hz (mem_pseudospectrum_iff_exists_ne_zero.mpr (.inr ⟨v, hv, h⟩))
+  obtain ⟨y, hy, hnorm⟩ := exists_adjoint_apply_eq_and_norm_le hS (conj (z - μ) • x)
+  -- The controlled preimage must be x itself, by equality in Cauchy–Schwarz.
+  have hyx : y = x := by
+    apply eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := 𝕜)
+    · simpa only [norm_smul, RCLike.norm_conj, inv_mul_cancel_left₀ hp.ne'] using hnorm
+    have hsx : S x = (z - μ) • x := by simp [S, hx, sub_smul]
+    have h := adjoint_inner_left S x y
+    rw [hy, hsx, inner_smul_left, inner_smul_right, starRingEnd_self_apply] at h
+    rw [← mul_left_cancel₀ (sub_ne_zero.mpr hne) h, inner_self_eq_norm_sq]
+  rw [hyx, ← star_eq_adjoint] at hy
+  simp only [S, star_sub, star_smul, star_one, star_eq_adjoint, sub_apply, smul_apply,
+    one_apply_eq_self, map_sub, sub_smul] at hy
+  exact sub_right_injective hy
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
@@ -71,99 +96,34 @@ theorem pseudospectrum_eq_iUnion_ball_of_isStarNormal [CompleteSpace E] (T : E �
   obtain ⟨μ, hμ, hzμ⟩ := TauCeti.exists_mem_spectrum_norm_sub_le_of_isStarNormal hz
   exact Set.mem_biUnion hμ (by rw [Metric.mem_ball, dist_eq_norm]; exact hzμ.trans_lt hΔ)
 
-/-- If `t > 0` and `t ‖x + s y‖ ≤ ‖t (x + s y) - s w‖` for every real `s`, then `x` and `w` are
-orthogonal in the real sense: `re ⟪x, w⟫ = 0`. Expanding the square gives
-`0 ≤ (‖w‖² - 2 t re ⟪y, w⟫) s² - 2 t re ⟪x, w⟫ s` for every `s`, a quadratic inequality with no
-constant term, so the linear coefficient vanishes. -/
-private theorem re_inner_eq_zero_of_forall_le {x y w : E} {t : ℝ} (ht : 0 < t)
-    (h : ∀ s : ℝ, t * ‖x + (s : ℂ) • y‖ ≤ ‖(t : ℂ) • (x + (s : ℂ) • y) - (s : ℂ) • w‖) :
-    RCLike.re ⟪x, w⟫_ℂ = 0 := by
-  have hq : ∀ s : ℝ, 0 ≤ (‖w‖ ^ 2 - 2 * t * RCLike.re ⟪y, w⟫_ℂ) * (s * s) +
-      (-2 * t * RCLike.re ⟪x, w⟫_ℂ) * s + 0 := by
-    intro s
-    have hs := h s
-    have hsq := pow_le_pow_left₀ (mul_nonneg ht.le (norm_nonneg _)) hs 2
-    rw [norm_sub_sq (𝕜 := ℂ), norm_smul, norm_smul, Complex.norm_real, Complex.norm_real,
-      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos ht] at hsq
-    simp only [inner_smul_left, inner_smul_right, inner_add_left, Complex.conj_ofReal] at hsq
-    have hre : RCLike.re ((s : ℂ) * ((t : ℂ) * (⟪x, w⟫_ℂ + (s : ℂ) * ⟪y, w⟫_ℂ))) =
-        t * s * (RCLike.re ⟪x, w⟫_ℂ + s * RCLike.re ⟪y, w⟫_ℂ) := by
-      simp only [RCLike.re_to_complex, Complex.mul_re, Complex.add_re, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.add_im, Complex.mul_im]
-      ring
-    rw [hre] at hsq
-    nlinarith [sq_abs s, sq_nonneg s]
-  have hd := discrim_le_zero hq
-  rw [discrim, mul_zero, sub_zero] at hd
-  have : (-2 * t * RCLike.re ⟪x, w⟫_ℂ) = 0 := pow_eq_zero_iff (n := 2) two_ne_zero |>.1
-    (le_antisymm hd (sq_nonneg _))
-  simpa [ht.ne'] using this
-
 variable [FiniteDimensional ℂ E]
-
-/-- If every `ε`-pseudospectrum of `T` lies in the `ε`-neighbourhood of the spectrum, then for each
-`λ` there is `t > 0` with `t ‖u‖ ≤ ‖(λ + t) u - T u‖` for every vector `u`: half the radius of a
-disc about `λ` that meets the spectrum at most in `λ` will do. -/
-private theorem exists_pos_forall_mul_norm_le {T : E →L[ℂ] E}
-    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) (lam : ℂ) :
-    ∃ t : ℝ, 0 < t ∧ ∀ u : E, t * ‖u‖ ≤ ‖(lam + t) • u - T u‖ := by
-  -- A ball about `lam` meeting the spectrum at most in `lam`.
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1
-    ((T.finite_spectrum ℂ).sdiff (t := {lam})).isClosed.isOpen_compl lam (by simp)
-  refine ⟨r / 2, by positivity, fun u ↦ le_of_not_gt fun hlt ↦ ?_⟩
-  have hu : u ≠ 0 := by
-    rintro rfl
-    simp at hlt
-  have hz : lam + ((r / 2 : ℝ) : ℂ) ∈ T.pseudospectrum (r / 2) :=
-    mem_pseudospectrum_iff_exists_ne_zero.2 (.inr ⟨u, hu, by linarith⟩)
-  obtain ⟨μ, hμ, hzμ⟩ := Set.mem_iUnion₂.1 (h _ (by positivity) hz)
-  rw [Metric.mem_ball] at hzμ
-  have hzl : dist (lam + ((r / 2 : ℝ) : ℂ)) lam = r / 2 := by
-    rw [dist_eq_norm, add_sub_cancel_left, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  have hμl : μ ≠ lam := by
-    rintro rfl
-    exact hzμ.ne hzl
-  refine hball ?_ ⟨hμ, hμl⟩
-  rw [Metric.mem_ball]
-  calc dist μ lam ≤ dist μ (lam + ((r / 2 : ℝ) : ℂ)) + dist (lam + ((r / 2 : ℝ) : ℂ)) lam :=
-        dist_triangle _ _ _
-    _ < r / 2 + r / 2 := by rw [dist_comm, hzl]; gcongr
-    _ = r := add_halves r
-
-/-- If every `ε`-pseudospectrum of `T` lies in the `ε`-neighbourhood of the spectrum, then every
-`λ`-eigenvector `x` of `T` is orthogonal to the range of `T - λ`. -/
-private theorem inner_apply_sub_smul_eq_zero {T : E →L[ℂ] E}
-    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) {lam : ℂ} {x : E}
-    (hx : T x = lam • x) (y : E) : ⟪x, T y - lam • y⟫_ℂ = 0 := by
-  obtain ⟨t, ht, hlow⟩ := exists_pos_forall_mul_norm_le h lam
-  have hre (y : E) : RCLike.re ⟪x, T y - lam • y⟫_ℂ = 0 := by
-    refine re_inner_eq_zero_of_forall_le (y := y) ht fun s ↦ ?_
-    convert hlow (x + (s : ℂ) • y) using 2
-    rw [map_add, map_smul, hx]
-    module
-  -- Rotate `y` by the conjugate of the inner product to see its modulus.
-  set c := ⟪x, T y - lam • y⟫_ℂ
-  have hc := hre ((starRingEnd ℂ) c • y)
-  rw [map_smul, smul_comm lam, ← smul_sub, inner_smul_right, RCLike.conj_mul] at hc
-  have hc' : ‖c‖ ^ 2 = 0 := by simpa [← Complex.ofReal_pow] using hc
-  simpa using hc'
-
-/-- If every `ε`-pseudospectrum of `T` lies in the `ε`-neighbourhood of the spectrum, then every
-`λ`-eigenvector of `T` is a `conj λ`-eigenvector of its adjoint. -/
-private theorem adjoint_apply_eq_of_apply_eq [CompleteSpace E] {T : E →L[ℂ] E}
-    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) {lam : ℂ} {x : E}
-    (hx : T x = lam • x) : adjoint T x = (starRingEnd ℂ) lam • x := by
-  refine ext_inner_right ℂ fun v ↦ ?_
-  have := inner_apply_sub_smul_eq_zero h hx v
-  rw [inner_sub_right, inner_smul_right, sub_eq_zero] at this
-  rw [adjoint_inner_left, inner_smul_left, RCLike.conj_conj, this]
 
 /-- **Normality from pseudospectra.** On a finite-dimensional complex inner product space, an
 operator whose `ε`-pseudospectrum lies in the open `ε`-neighbourhood of its spectrum for every
 `ε > 0` is normal. -/
 theorem isStarNormal_of_pseudospectrum_subset_iUnion_ball [CompleteSpace E] (T : E →L[ℂ] E)
-    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) : IsStarNormal T :=
-  isStarNormal_of_forall_adjoint_apply_eq_smul fun _ _ hx ↦ adjoint_apply_eq_of_apply_eq h hx
+    (h : ∀ ε > 0, T.pseudospectrum ε ⊆ ⋃ μ ∈ spectrum ℂ T, Metric.ball μ ε) : IsStarNormal T := by
+  apply isStarNormal_of_forall_adjoint_apply_eq_smul
+  intro μ x hx
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp
+    ((T.finite_spectrum ℂ).sdiff (t := {μ})).isClosed.isOpen_compl μ (by simp)
+  -- The disc of radius r/2 centred at z touches μ and lies inside the ball of radius r.
+  let z := μ + (↑(r / 2) : ℂ)
+  have hd : ‖z - μ‖ = r / 2 := by simp [z, hr.le]
+  have hp : 0 < ‖z - μ‖ := hd.symm ▸ half_pos hr
+  apply adjoint_apply_eq_smul_of_notMem_pseudospectrum hx (sub_ne_zero.mp (norm_pos_iff.mp hp))
+  intro hz
+  obtain ⟨ν, hν, hlt⟩ := Set.mem_iUnion₂.mp (h _ hp hz)
+  rw [Metric.mem_ball, dist_eq_norm] at hlt
+  have hne : ν ≠ μ := by
+    rintro rfl
+    exact lt_irrefl _ hlt
+  refine hball ?_ ⟨hν, hne⟩
+  rw [Metric.mem_ball]
+  calc
+    dist ν μ ≤ dist ν z + dist z μ := dist_triangle _ _ _
+    _ < ‖z - μ‖ + ‖z - μ‖ := by rw [dist_comm ν z, dist_eq_norm, dist_eq_norm]; gcongr
+    _ = r := by rw [hd, add_halves]
 
 /-- **Normality is equality.** On a finite-dimensional complex inner product space, the
 `ε`-pseudospectra of an operator are the open `ε`-neighbourhoods of its spectrum for every
