@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Coprod
-import TauCeti.Algebra.Homology.Ext.EquivFor
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 
 /-!
 # The Leray–Hirsch property of forms on a represented Hodge pair

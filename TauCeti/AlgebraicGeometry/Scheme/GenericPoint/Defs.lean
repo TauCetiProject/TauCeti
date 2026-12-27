@@ -20,6 +20,10 @@ public import Mathlib.AlgebraicGeometry.Stalk
   `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is everything.
 * `Scheme.fromSpecFunctionField_app` computes the germ map on nonempty opens, and
   `Scheme.fromSpecFunctionField_preimage` identifies their preimage with the whole spectrum.
+* `AlgebraicGeometry.Scheme.specFunctionFieldToSpecStalk` is the morphism `Spec K(X) ⟶ Spec 𝒪_{X,x}`
+  from the generic point to the local scheme at `x`, and
+  `AlgebraicGeometry.Scheme.specFunctionFieldToSpecStalk_fromSpecStalk` says that the generic point
+  factors through it.
 -/
 
 public section
@@ -80,5 +84,17 @@ theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
   rw [fromSpecFunctionField_def]
   exact fromSpecStalk_preimage_eq_top (genericPoint_mem U)
+
+/-- The morphism `Spec K(X) ⟶ Spec 𝒪_{X,x}` from the generic point of an irreducible scheme `X` to
+the local scheme at a point `x`. -/
+noncomputable abbrev specFunctionFieldToSpecStalk (x : X) :
+    Spec X.functionField ⟶ Spec (X.presheaf.stalk x) :=
+  Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x))
+
+/-- The generic point of `X` factors through the local scheme at `x`. -/
+@[reassoc]
+theorem specFunctionFieldToSpecStalk_fromSpecStalk (x : X) :
+    X.specFunctionFieldToSpecStalk x ≫ X.fromSpecStalk x = X.fromSpecStalk (genericPoint X) :=
+  SpecMap_stalkSpecializes_fromSpecStalk _
 
 end AlgebraicGeometry.Scheme

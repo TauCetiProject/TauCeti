@@ -87,6 +87,17 @@ theorem sign_mem_heightZeroCharacters_b₀ :
       heightZeroCharacters K 2 π (b₀ O : MonoidAlgebra O S₃) :=
   mem_heightZeroCharacters_iff.2 ⟨sign_mem_blockCharacters_b₀, characterHeight_linear 2 _ _⟩
 
+/-- The two characters of the block `b₀` of `S₃` have height zero, at every prime. -/
+theorem heightZeroCharacters_b₀ {k : Type*} [CommSemiring k] (p : ℕ) (π : O →+* k) :
+    heightZeroCharacters K p π (b₀ O : MonoidAlgebra O S₃) =
+      blockCharacters K (b₀ O : MonoidAlgebra O S₃) := by
+  refine (heightZeroCharacters_subset_blockCharacters K p π _).antisymm fun χ hχ ↦
+    mem_heightZeroCharacters_iff.2 ⟨hχ, ?_⟩
+  rw [blockCharacters_b₀] at hχ
+  rcases hχ with rfl | rfl
+  · exact characterHeight_const_one p _
+  · exact characterHeight_linear p _ _
+
 /-- `S₃`, `p = 2`: the standard character is a character of height zero of the block `b₁`. -/
 theorem character_standard_mem_heightZeroCharacters_b₁ :
     (standardRepresentation K (Fin 3)).character ∈

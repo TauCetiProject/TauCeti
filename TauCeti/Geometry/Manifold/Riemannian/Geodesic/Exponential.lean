@@ -44,7 +44,7 @@ defined for all time.
 * `TauCeti.Manifold.expDomain`: the natural domain of the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp_eq_exp_leviCivitaConnection`: the exponential map is that of the
-  Levi-Civita connection, `CovariantDerivative.exp`. On a manifold without boundary,
+  Levi-Civita connection, `CovariantDerivative.exp`, and
   `TauCeti.Manifold.expDomain_eq_expDomain_leviCivitaConnection` identifies its domain with
   `CovariantDerivative.expDomain`.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
@@ -57,8 +57,11 @@ defined for all time.
   `TauCeti.Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc`: `exp_p (t • v)` is the maximal
   geodesic at time `t`, on and off its natural interval (where both sides take the junk value), and
   therefore satisfies the geodesic equation on `geodesicInterval` and its closed subintervals.
-* `TauCeti.Manifold.mem_expDomain_of_norm_le_dist`: a vector with `‖v‖ ≤ dist p (exp_p v)` lies
-  in the domain, since off it `exp_p v` is the junk value `p`.
+* `TauCeti.Manifold.mem_expDomain_of_enorm_le_riemannianEDist`,
+  `TauCeti.Manifold.mem_expDomain_of_enorm_le_edist` and
+  `TauCeti.Manifold.mem_expDomain_of_norm_le_dist`: a vector `v` whose norm is at most the
+  intrinsic distance `riemannianEDist I p (exp_p v)`, `edist p (exp_p v)` or `dist p (exp_p v)`
+  lies in the domain, since off it `exp_p v` is the junk value `p`.
 * `TauCeti.Manifold.starConvex_expDomain`: the domain is star-shaped at `0`.
 * `TauCeti.Manifold.mem_expDomain_of_injective_mfderiv_riemannianExp`: an injective differential
   forces membership in the natural domain.
@@ -177,23 +180,13 @@ theorem mem_expDomain_congr {q p : M} (h : q = p) {w : TangentSpace I q} {v : Ta
 theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
   simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
 
-section Boundaryless
-
-variable [I.Boundaryless]
-
-/-- On a manifold without boundary, the domain of the Riemannian exponential map is that of the
-exponential map of the Levi-Civita connection. -/
+/-- The domain of the Riemannian exponential map is that of the exponential map of the
+Levi-Civita connection. -/
 theorem expDomain_eq_expDomain_leviCivitaConnection (p : M) :
     expDomain I M p = (leviCivitaConnection I M).expDomain p := by
   ext v
   rw [mem_expDomain_iff, CovariantDerivative.mem_expDomain_iff,
     geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
-
-/-- The exponential map sends the zero vector to the base point. -/
-@[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
-    riemannianExp I M p 0 = p := by
-  rw [riemannianExp_eq_exp_leviCivitaConnection]
-  exact (leviCivitaConnection I M).exp_zero p
 
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
@@ -202,21 +195,55 @@ theorem expDomain_eq_expDomain_leviCivitaConnection (p : M) :
   rw [riemannianExp_eq_exp_leviCivitaConnection]
   exact (leviCivitaConnection I M).exp_of_notMem hv
 
+/-- A tangent vector `v` with `‖v‖ₑ ≤ riemannianEDist I p (exp_p v)` lies in the domain of `exp_p`:
+off the domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
+theorem mem_expDomain_of_enorm_le_riemannianEDist {p : M} {v : TangentSpace I p}
+    (hmin : ‖v‖ₑ ≤ riemannianEDist I p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
+  by_contra hv
+  rw [riemannianExp_of_notMem_expDomain hv, riemannianEDist_self, nonpos_iff_eq_zero,
+    eNorm_eq_zero] at hmin
+  exact hv (hmin ▸ zero_mem_expDomain p)
+
+section EMetric
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- A tangent vector `v` with `‖v‖ₑ ≤ edist p (exp_p v)` lies in the domain of `exp_p`: off the
+domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
+theorem mem_expDomain_of_enorm_le_edist {p : M} {v : TangentSpace I p}
+    (hmin : ‖v‖ₑ ≤ edist p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
+  by_contra hv
+  rw [riemannianExp_of_notMem_expDomain hv, edist_self, nonpos_iff_eq_zero, eNorm_eq_zero] at hmin
+  exact hv (hmin ▸ zero_mem_expDomain p)
+
+end EMetric
+
 section Metric
 
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- A tangent vector `v` with `‖v‖ ≤ dist p (exp_p v)` lies in the domain of `exp_p`: off the
 domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
 theorem mem_expDomain_of_norm_le_dist {p : M} {v : TangentSpace I p}
-    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
-  by_contra hv
-  rw [riemannianExp_of_notMem_expDomain hv, dist_self, norm_le_zero_iff] at hmin
-  exact hv (hmin ▸ zero_mem_expDomain p)
+    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) : v ∈ expDomain I M p :=
+  mem_expDomain_of_enorm_le_edist (by
+    rw [← ofReal_norm, edist_dist]
+    exact ENNReal.ofReal_le_ofReal hmin)
 
 end Metric
+
+/-- The exponential map sends the zero vector to the base point. -/
+@[simp] theorem riemannianExp_zero (p : M) :
+    riemannianExp I M p 0 = p := by
+  rw [riemannianExp_def, maximalGeodesic_zero_velocity]
+
+section Boundaryless
+
+variable [I.Boundaryless]
 
 /-! ### Homogeneity -/
 
@@ -291,6 +318,7 @@ theorem starConvex_expDomain (p : M) : StarConvex ℝ (0 : TangentSpace I p) (ex
     exact ordConnected_geodesicInterval.out (zero_mem_geodesicInterval_of_mem hv1) hv1
       ⟨hb, by linarith⟩
 
+omit [I.Boundaryless] in
 /-- An injective differential of the totalized exponential map forces the vector to belong
 to its natural domain. -/
 theorem mem_expDomain_of_injective_mfderiv_riemannianExp {p : M} {v : TangentSpace I p}
@@ -329,6 +357,7 @@ theorem mem_expDomain_of_injective_mfderiv_riemannianExp {p : M} {v : TangentSpa
   have hvzero : v = 0 := hinj (hdv.trans (map_zero _).symm)
   exact hv (hvzero ▸ zero_mem_expDomain p)
 
+omit [I.Boundaryless] in
 /-- If the exponential differential is injective on a tangent ball, the whole ball is in
 the natural domain of the exponential map. -/
 theorem ball_subset_expDomain_of_injective_mfderiv_riemannianExp {p : M} {R : ℝ}
@@ -649,6 +678,7 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
   funext fun t ↦ by rw [hF, zero_smul, add_zero]
 
+omit [I.Boundaryless] [T2Space M] in
 /-- Every curve of the radial variation starts at `p`. -/
 theorem radialVariation_apply_zero
     (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) : F u 0 = p := by

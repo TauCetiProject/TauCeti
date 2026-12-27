@@ -39,6 +39,8 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.notMem_range_trivialSection_of_supp_eq` : a continuous point with
+  the support of an analytic point is not a trivial valuation.
 * `TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing` : over a Tate ring every point of
   `Spv A` (and hence `Spa(A, A⁺)`) is analytic.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_spa_of_isTateRing` : **Wedhorn Remark 7.40(3)**,
@@ -63,6 +65,11 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic` :
   **Wedhorn Remark 7.42(2)**, an analytic point has a height-one vertical generization in every
   adic spectrum containing it.
+* `TauCeti.ValuationSpectrum.exists_specializes_isRankLeOne` : every point of `Spa(A, A⁺)` has a
+  generization in `Spa(A, A⁺)` of rank at most one with the same support.
+* `TauCeti.ValuationSpectrum.isRankLeOne_iff_forall_specializes_imp_eq` : an analytic point of
+  `Spa(A, A⁺)` has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than
+  itself; over a Tate ring these are the maximal points of `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_biUnion_rationalSubset` : generators of an ideal of
   definition give a finite rational cover of the analytic locus.
 * `TauCeti.ValuationSpectrum.exists_mem_rationalSubset_isTopologicallyNilpotent_of_mem_spaAnalytic`:
@@ -235,6 +242,16 @@ theorem IsContinuous.supp_eq_of_specializes [IsHuberRing A] {x x' : Spv A} (hx :
     rw [← valuation_le_iff, map_pow] at hle
     exact hle.not_gt hn
 
+omit [IsTopologicalRing A] in
+/-- A continuous point with the support of an analytic point is not a trivial valuation. -/
+theorem notMem_range_trivialSection_of_supp_eq
+    {z v : Spv A} (hz : z.IsContinuous) (hv : v.IsAnalyticPoint) (hsupp : z.supp = v.supp) :
+    z ∉ Set.range trivialSection := by
+  rintro ⟨p, rfl⟩
+  have hopen := (isContinuous_trivialSection_iff p).mp hz
+  rw [← supp_trivialSection p, hsupp] at hopen
+  exact (isAnalyticPoint_def _).mp hv hopen
+
 /-- An analytic point supplies an element of an ideal of definition which is outside its
 support. Unlike an arbitrary element of the extended ideal, this witness is topologically
 nilpotent because it comes from the ring of definition itself. -/
@@ -326,6 +343,59 @@ theorem IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic [IsHuberRing A]
       (mem_powerBoundedSubring.mp (hAplus ha))
   · rw [isAnalyticPoint_def, hsupp]
     exact hana
+
+/-! ### Points of rank at most one are the maximal points
+
+Every point of `Spa(A, A⁺)` has a generization of rank at most one in `Spa(A, A⁺)`: a microbial
+coarsening if the point is analytic, and otherwise the trivial valuation with the same, open,
+support. An analytic point of rank at most one has no other generization, since a generization of
+an analytic point is vertical and not a trivial valuation. Over a Tate ring the points of rank at
+most one are therefore exactly the maximal points of `Spa(A, A⁺)` for the specialization order.
+Analyticity cannot be dropped: at a point of rank one with open support, such as a `p`-adic
+valuation of the discrete ring `ℤ`, the trivial valuation with the same support is a proper
+generization. -/
+
+/-- **Generizations of rank at most one.** Every point `x` of the adic spectrum `Spa(A, A⁺)` of a
+Huber ring has a generization in `Spa(A, A⁺)` of rank at most one with the same support. -/
+theorem exists_specializes_isRankLeOne [IsHuberRing A] {Aplus : Subring A} (x : spa Aplus) :
+    ∃ y : spa Aplus, y ⤳ x ∧ (y : Spv A).supp = (x : Spv A).supp ∧
+      @ValuativeRel.IsRankLeOne A _ (y : Spv A).toValuativeRel := by
+  by_cases hx : IsAnalyticPoint x.val
+  · -- an analytic point is microbial, so it has a nontrivial vertical generization of rank one
+    obtain ⟨a, hax, hsupp, hrank, htriv⟩ := isMicrobial_iff_exists_specializes.mp
+      (hx.isMicrobial ((mem_spa_iff Aplus x.val).mp x.property).1)
+    exact ⟨⟨a, mem_spa_of_specializes_of_supp_eq x.property hax hsupp htriv⟩,
+      (subtype_specializes_iff _ _).mpr hax, hsupp, hrank⟩
+  · -- otherwise the trivial valuation with the same support lies in `Spa(A, A⁺)`
+    exact ⟨⟨trivialSection (suppFun x.val), (trivialSection_suppFun_mem_spa_iff Aplus _).mpr hx⟩,
+      (subtype_specializes_iff _ _).mpr (trivialSection_suppFun_specializes _),
+      by rw [supp_trivialSection, suppFun_asIdeal], isRankLeOne_trivialSection _⟩
+
+/-- **Analytic points of rank at most one are maximal.** In the adic spectrum `Spa(A, A⁺)` of a
+Huber ring, an analytic point `x` of rank at most one has no generization other than itself. -/
+theorem eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint [IsHuberRing A] {Aplus : Subring A}
+    {x y : spa Aplus} (h : y ⤳ x) (hxa : IsAnalyticPoint (x : Spv A))
+    (hx : @ValuativeRel.IsRankLeOne A _ (x : Spv A).toValuativeRel) : y = x := by
+  have h' : (y : Spv A) ⤳ x := (subtype_specializes_iff _ _).mp h
+  have hsupp := IsContinuous.supp_eq_of_specializes ((mem_spa_iff Aplus y.val).mp y.property).1
+    hxa h'
+  -- a trivial valuation in `Spa(A, A⁺)` has an open support, unlike the analytic point `x`
+  have htriv : (y : Spv A) ∉ Set.range trivialSection := by
+    rintro ⟨p, hp⟩
+    refine (isAnalyticPoint_def _).mp hxa ?_
+    rw [← hsupp, ← hp, supp_trivialSection]
+    exact (trivialSection_mem_spa_iff Aplus p).mp (hp ▸ y.property)
+  exact Subtype.ext (eq_of_specializes_of_isRankLeOne h' hsupp hx htriv)
+
+/-- **The maximal points of `Spa(A, A⁺)`.** An analytic point of the adic spectrum of a Huber ring
+has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than itself. Over a
+Tate ring every point is analytic (`TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing`). -/
+theorem isRankLeOne_iff_forall_specializes_imp_eq [IsHuberRing A] {Aplus : Subring A}
+    {x : spa Aplus} (hxa : IsAnalyticPoint (x : Spv A)) :
+    @ValuativeRel.IsRankLeOne A _ (x : Spv A).toValuativeRel ↔ ∀ y : spa Aplus, y ⤳ x → y = x := by
+  refine ⟨fun hx _ h ↦ eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint h hxa hx, fun h ↦ ?_⟩
+  obtain ⟨y, hyx, -, hy⟩ := exists_specializes_isRankLeOne x
+  exact h y hyx ▸ hy
 
 /-- The analytic locus is open in the adic spectrum. It is the union, over the extended ideal of
 definition, of the loci on which an element does not vanish. -/

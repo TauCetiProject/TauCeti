@@ -14,21 +14,24 @@ public import TauCeti.Topology.Algebra.Module.Quotient
 /-!
 # Kernel and cokernel representations of intertwining maps
 
-Let a group `G` act on Hilbert spaces `E` and `F` by unitary representations `π` and `ρ` that are
-only *strongly* continuous, as the translation actions on spaces of `L²` sections are, and let
-`T : E → F` be a bounded operator intertwining them. The kernel of `T` is `π`-invariant and its
-range is `ρ`-invariant, so `G` acts on the kernel and on the cokernel `F ⧸ range T`. This file shows
-that when `T` is Fredholm these actions are *genuine* continuous finite-dimensional
-representations, continuous for the operator norm and not only strongly continuous. These are the
-two representations whose difference `[ker T] - [coker T]` is the equivariant index of `T`.
+An intertwining continuous linear map has an invariant kernel and range, giving representations
+on the kernel and cokernel. Strong continuity restricts to the kernel and descends to the
+quotient. Over a complete nontrivially normed field, finite-dimensionality upgrades these actions
+to continuity for the operator norm. The Fredholm specializations obtain finite-dimensionality
+and closedness of the range from the Fredholm hypothesis; they do not require unitarity or an
+inner product.
+
+For unitary group representations on Hilbert spaces these constructions give the two
+representations entering the equivariant index `[ker T] - [coker T]`.
 
 The continuity is the finite-dimensional upgrade of strong continuity, Mathlib's
 `continuous_clm_apply`, applied to the kernel and to the quotient by
-the closed range. It needs neither unitarity nor an inner product. When `ρ` is unitary the cokernel
-is moreover identified, equivariantly and isometrically, with the orthogonal complement of the
-closed range, a subrepresentation of `ρ` which is invariant because `ρ` is unitary. That complement
-is the kernel of the adjoint, which intertwines `ρ` with `π`, so the cokernel representation is also
-the kernel representation of the adjoint.
+the closed range. It needs neither unitarity nor an inner product. Over an `RCLike` field, when
+`ρ` is unitary and the range admits an orthogonal projection, the cokernel is equivariantly
+identified with the orthogonal complement of the range. Norm preservation and isometry follow
+from the general quotient/complement API. This comparison does not itself require a Fredholm
+hypothesis. For unitary source and target representations on complete inner-product spaces,
+the separate adjoint construction identifies the cokernel with the kernel of the adjoint.
 
 The kernel and cokernel actions are `ContIntertwiningMap.kerRepresentation` and
 `ContIntertwiningMap.cokerRepresentation`, the representations underlying the objects `TopRep.ker`
@@ -64,6 +67,9 @@ by `e` and does not change the cokernel.
 * `ContIntertwiningMap.continuous_kerRepresentation_of_isFredholm` and
   `ContIntertwiningMap.continuous_cokerRepresentation_of_isFredholm`: both apply to equivariant
   Fredholm operators between normed spaces.
+* `ContIntertwiningMap.cokerEquivOrthogonalRange_apply_mk` and
+  `ContIntertwiningMap.cokerEquivOrthogonalRange_symm_apply`: forward evaluation takes a class
+  to its orthogonal representative; inverse evaluation takes an orthogonal vector to its class.
 * `ContIntertwiningMap.isometry_cokerEquivOrthogonalRange` and
   `ContIntertwiningMap.isometry_cokerEquivKerAdjoint`: the identifications of the cokernel preserve
   norms.
@@ -246,8 +252,8 @@ variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup E] [No
 range of an intertwining map `T : π →ⁱL ρ`, which is invariant because the range is. -/
 def orthogonalRangeRepresentation (hρ : ρ.IsUnitary) :
     ContRepresentation 𝕜 G T.toContinuousLinearMap.rangeᗮ :=
-  ρ.subrepresentation _ fun g _ hv ↦
-    hρ.apply_mem_orthogonal (fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw) g hv
+  hρ.orthogonalRepresentation (W := T.toContinuousLinearMap.range) fun g _ hw ↦
+    T.toIntertwiningMap.range.apply_mem_toSubmodule g hw
 
 /-- The representation on the orthogonal complement of the range acts as `ρ` on the underlying
 vectors. -/
@@ -281,19 +287,13 @@ representation with the representation on the orthogonal complement. Its inverse
 the orthogonal complement to its class (`cokerEquivOrthogonalRange_symm_apply`). -/
 noncomputable def cokerEquivOrthogonalRange (hρ : ρ.IsUnitary) :
     T.cokerRepresentation.Equiv (T.orthogonalRangeRepresentation hρ) :=
-  (ContRepresentation.Equiv.mk
-    T.toContinuousLinearMap.range.quotientEquivOrthogonal.symm.toContinuousLinearEquiv
+  ContRepresentation.Equiv.mk
+    (hρ.quotientEquivOrthogonal (W := T.toContinuousLinearMap.range)
+      fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw).toContinuousLinearEquiv
     fun g ↦ by
-      ext ⟨v, hv⟩
-      simp [Submodule.quotientEquivOrthogonal_symm_eq_mk]).symm
-
-/-- The identification of the orthogonal complement of the range with the cokernel sends a vector
-to its class. -/
-@[simp]
-theorem cokerEquivOrthogonalRange_symm_apply (hρ : ρ.IsUnitary)
-    (v : T.toContinuousLinearMap.rangeᗮ) :
-    (T.cokerEquivOrthogonalRange hρ).symm v = Submodule.Quotient.mk (v : F) := by
-  simp [cokerEquivOrthogonalRange]
+      rw [T.cokerRepresentation_eq_quotient]
+      exact (hρ.quotientEquivOrthogonal (W := T.toContinuousLinearMap.range)
+        fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw).isIntertwining g
 
 /-- The identification of the cokernel with the orthogonal complement of the range sends the class
 of `w` to the orthogonal projection of `w` onto that complement. -/
@@ -301,15 +301,42 @@ of `w` to the orthogonal projection of `w` onto that complement. -/
 theorem cokerEquivOrthogonalRange_apply_mk (hρ : ρ.IsUnitary) (w : F) :
     T.cokerEquivOrthogonalRange hρ (Submodule.Quotient.mk w) =
       T.toContinuousLinearMap.rangeᗮ.orthogonalProjectionOnto w := by
-  simp [cokerEquivOrthogonalRange, Submodule.orthogonalProjectionOnto_apply_eq_projectionOnto]
+  simpa only [cokerEquivOrthogonalRange, ContRepresentation.Equiv.mk_apply,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_apply,
+    ContRepresentation.Equiv.coe_toContIntertwiningMap] using
+    hρ.quotientEquivOrthogonal_apply_mk (W := T.toContinuousLinearMap.range)
+      (fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw) w
 
-/-- The identification of the cokernel with the orthogonal complement of the range preserves
-norms, since it is Mathlib's isometry `Submodule.quotientEquivOrthogonal`. -/
+/-- The inverse of the cokernel-to-orthogonal-complement equivalence sends an orthogonal vector
+to its quotient class, by specializing the general quotient inverse formula. -/
+@[simp]
+theorem cokerEquivOrthogonalRange_symm_apply (hρ : ρ.IsUnitary)
+    (v : T.toContinuousLinearMap.rangeᗮ) :
+    (T.cokerEquivOrthogonalRange hρ).symm v = Submodule.Quotient.mk (v : F) := by
+  let e := hρ.quotientEquivOrthogonal (W := T.toContinuousLinearMap.range)
+    (fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw)
+  calc
+    (T.cokerEquivOrthogonalRange hρ).symm v = e.toLinearEquiv.symm v := by
+      simp only [cokerEquivOrthogonalRange, ContRepresentation.Equiv.mk_symm,
+        ContRepresentation.Equiv.mk_apply]
+      exact (congrFun (ContinuousLinearEquiv.coe_symm_toLinearEquiv e.toContinuousLinearEquiv)
+        v).symm
+    _ = e.symm v := congrFun (ContRepresentation.Equiv.coe_symm e) v
+    _ = Submodule.Quotient.mk (v : F) :=
+      hρ.quotientEquivOrthogonal_symm_apply (W := T.toContinuousLinearMap.range)
+        (fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw) v
+
+/-- The cokernel-to-orthogonal-complement equivalence preserves norms by specializing
+`IsUnitary.norm_quotientEquivOrthogonal_apply` to the range. -/
 @[simp]
 theorem norm_cokerEquivOrthogonalRange_apply (hρ : ρ.IsUnitary)
     (x : F ⧸ T.toContinuousLinearMap.range) :
-    ‖(T.cokerEquivOrthogonalRange hρ x : F)‖ = ‖x‖ :=
-  T.toContinuousLinearMap.range.quotientEquivOrthogonal.norm_map x
+    ‖(T.cokerEquivOrthogonalRange hρ x : F)‖ = ‖x‖ := by
+  simpa only [cokerEquivOrthogonalRange, ContRepresentation.Equiv.mk_apply,
+    ContRepresentation.Equiv.toContinuousLinearEquiv_apply,
+    ContRepresentation.Equiv.coe_toContIntertwiningMap] using
+    hρ.norm_quotientEquivOrthogonal_apply (W := T.toContinuousLinearMap.range)
+      (fun g _ hw ↦ T.toIntertwiningMap.range.apply_mem_toSubmodule g hw) x
 
 /-- The identification of the cokernel with the orthogonal complement of the range is an
 isometry. -/

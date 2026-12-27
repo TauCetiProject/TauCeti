@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 
 /-!
 # Base change of relative differentials
@@ -172,27 +173,14 @@ variable (R) in
 isomorphism. -/
 theorem isIso_cotangentCokernelPullbackHom (H : IsPullback g f' f h) :
     IsIso (cotangentCokernelPullbackHom R H.w) := by
-  let ι := {p : Y.affineOpens × Y'.affineOpens × X.affineOpens //
-    p.snd.fst.val ≤ h ⁻¹ᵁ p.fst.val ∧ p.snd.snd.val ≤ f ⁻¹ᵁ p.fst.val}
-  let V (p : ι) : X'.Opens := g ⁻¹ᵁ p.val.snd.snd.val ⊓ f' ⁻¹ᵁ p.val.snd.fst.val
-  -- Each `V p` is affine: it is the fiber product of the affine schemes `U` and `W'` over `W`.
-  have hA (p : ι) : IsAffineOpen (V p) := by
-    have : IsAffine p.val.fst.val := p.val.fst.property
-    have : IsAffine p.val.snd.fst.val := p.val.snd.fst.property
-    have : IsAffine p.val.snd.snd.val := p.val.snd.snd.property
-    exact .of_isIso
-      (Scheme.Hom.isPullback_resLE H p.property.left p.property.right rfl).isoPullback.hom
-  refine Scheme.Modules.Hom.isIso_of_bijective_app _ (U := V) hA (eq_top_iff.mpr fun x _ ↦ ?_)
-    fun p ↦ bijective_cotangentCokernelPullbackHom_app H p.val.fst.property
-      p.val.snd.fst.property p.property.left p.val.snd.snd.property p.property.right (hA p)
-  obtain ⟨W, hW, hxW, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top (h (f' x)))
-  obtain ⟨W', hW', hxW', hW'W⟩ :=
-    exists_isAffineOpen_mem_and_subset (h.mem_preimage.mpr hxW)
-  have hgx : g x ∈ f ⁻¹ᵁ W := by
-    rw [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply]
-    exact hxW
-  obtain ⟨U, hU, hxU, hUW⟩ := exists_isAffineOpen_mem_and_subset hgx
-  exact Opens.mem_iSup.mpr ⟨⟨(⟨W, hW⟩, ⟨W', hW'⟩, ⟨U, hU⟩), hW'W, hUW⟩, ⟨hxU, hxW'⟩⟩
+  have hV {W : Y.affineOpens} {U : X.affineOpens} {W' : Y'.affineOpens}
+      (hUW : U.val ≤ f ⁻¹ᵁ W.val) (hW'W : W'.val ≤ h ⁻¹ᵁ W.val) :
+      IsAffineOpen (g ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val) :=
+    H.isAffineOpen_preimage_inf_preimage W.property U.property W'.property hUW hW'W
+  exact Scheme.Modules.Hom.isIso_of_bijective_app _ (fun p ↦ hV p.property.left p.property.right)
+    H.toCommSq.iSup_preimage_inf_preimage_affineOpens_eq_top
+    fun ⟨⟨W, U, W'⟩, hUW, hW'W⟩ ↦ bijective_cotangentCokernelPullbackHom_app H W.property
+      W'.property hW'W U.property hUW (hV hUW hW'W)
 
 variable (R) in
 /-- **Base change of relative differentials**: for a cartesian square `X' = X ×_Y Y'` of schemes

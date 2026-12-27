@@ -8,11 +8,14 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
 public import TauCeti.RingTheory.PowerSeries.Swap
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Depressed
 import TauCeti.Algebra.Polynomial.Derivative
@@ -85,6 +88,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
+* `PowerSeries.exists_algebraicIndependent_coeff_pow`: for `n` invertible in `K`, the `n`-th
+  power of some power series over an extension field has algebraically independent coefficients
+  over `K`.
 * `PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`: if `R` has
   characteristic `p` and the constant coefficient of `v ∈ R⟦t⟧` is `b ^ p - b`, then `v` is
   `w ^ p - w` for some `w` with constant coefficient `b`. Hence
@@ -515,6 +521,30 @@ theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {
     exact (isUnit_iff_constantCoeff.mp hu).ne_zero hc.symm
   obtain ⟨v, hv, -⟩ := exists_pow_eq_of_constantCoeff_eq_pow hn hc0 hc.symm
   exact ⟨v, hv⟩
+
+universe u in
+/-- **Powers of power series with independent coefficients.** If `n` is invertible in the field `K`,
+then over some extension field `F` of `K` there is a power series `f` such that the coefficients of
+`f ^ n` are algebraically independent over `K`. -/
+theorem exists_algebraicIndependent_coeff_pow (K : Type u) [Field K] {n : ℕ} (hn : (n : K) ≠ 0) :
+    ∃ (F : Type u) (_ : Field F) (_ : Algebra K F) (f : F⟦X⟧),
+      AlgebraicIndependent K fun p : ℕ ↦ coeff p (f ^ n) := by
+  -- take a root of the generic power series over an algebraically closed field
+  let F := AlgebraicClosure (FractionRing (MvPolynomial ℕ K))
+  let φ : MvPolynomial ℕ K →ₐ[K] F := IsScalarTower.toAlgHom K _ F
+  have hφ : Function.Injective φ :=
+    (FaithfulSMul.algebraMap_injective (FractionRing (MvPolynomial ℕ K)) F).comp
+      (IsFractionRing.injective (MvPolynomial ℕ K) (FractionRing (MvPolynomial ℕ K)))
+  have hu : IsUnit (mk fun p ↦ φ (MvPolynomial.X p)) := by
+    rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk, isUnit_iff_ne_zero]
+    exact (map_ne_zero_iff φ hφ).2 (MvPolynomial.X_ne_zero 0)
+  have hnF : (n : F) ≠ 0 := by
+    rw [← map_natCast (algebraMap K F)]
+    exact (map_ne_zero _).2 hn
+  obtain ⟨f, hf⟩ := exists_pow_eq_of_isUnit hnF hu
+  refine ⟨F, inferInstance, inferInstance, f, ?_⟩
+  simp only [hf, coeff_mk]
+  exact (MvPolynomial.algebraicIndependent_X ℕ K).map' hφ
 
 open Polynomial in
 /-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and the constant

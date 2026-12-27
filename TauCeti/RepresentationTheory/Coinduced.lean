@@ -106,6 +106,18 @@ theorem resCoindAdjunction_homEquiv_apply {k : Type u} {G : Type v} {H : Type w}
     Representation.IntertwiningMap.comp_apply, resCoindAdjunction_counit_app_hom_apply,
     resMap_hom_apply, resCoindToHom_hom_apply_coe, map_one, one_apply_eq_self]
 
+/-- The adjunct `Rep.resCoindToHom φ B A f` of `f : Res_φ B ⟶ A`, restricted along `φ` and followed
+by the counit of restriction–coinduction, is `f`. This is not a `simp` lemma, because
+`CategoryTheory.Adjunction.mkOfHomEquiv_counit_app` rewrites the counit on its left-hand side. -/
+@[reassoc]
+theorem resMap_resCoindToHom_comp_counit {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Monoid G] [Monoid H] (φ : G →* H)
+    (B : Rep.{max w t} k H) (A : Rep.{max w t} k G) (f : res φ B ⟶ A) :
+    resMap φ (resCoindToHom φ B A f) ≫ (resCoindAdjunction.{t} k φ).counit.app A = f := by
+  rw [← resCoindAdjunction_homEquiv_apply]
+  exact ((resCoindAdjunction.{t} k φ).homEquiv_counit B A _).symm.trans
+    (Equiv.symm_apply_apply _ f)
+
 variable {G : Type v} [Group G]
 
 /-- Subgroup coinduction preserves homology of short complexes of representations. -/
