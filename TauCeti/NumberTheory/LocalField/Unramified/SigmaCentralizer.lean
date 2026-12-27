@@ -123,6 +123,23 @@ noncomputable def sigmaCentralizerPointsMulEquiv (A : Type u) [CommRing A] [Alge
       AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A b :=
   CommHopfAlgCat.twistedCentralizerPointsMulEquiv _ b A
 
+variable (A : Type u) [CommRing A] [Algebra E A] in
+/-- The identification `sigmaCentralizerPointsMulEquiv` is the general identification
+`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv` for the Frobenius of `Breve E` and the
+point `b`. -/
+theorem sigmaCentralizerPointsMulEquiv_def : sigmaCentralizerPointsMulEquiv b A =
+    CommHopfAlgCat.twistedCentralizerPointsMulEquiv
+      (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b A := (rfl)
+
+/-- The point of `G(A ⊗[E] Breve E)` that corresponds to a point `x` of `sigmaCentralizer b` is the
+image under `x ⊗ id` of the universal point `TauCeti.CommHopfAlgCat.twistedCentralizerPoint`. -/
+theorem coe_sigmaCentralizerPointsMulEquiv {A : Type u} [CommRing A] [Algebra E A]
+    (x : WithConv (sigmaCentralizer b →ₐ[E] A)) :
+    (sigmaCentralizerPointsMulEquiv b A x : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      AlgHom.mapValue (Algebra.TensorProduct.map x.ofConv (.id E (Breve E)))
+        (CommHopfAlgCat.twistedCentralizerPoint _ b) :=
+  CommHopfAlgCat.coe_twistedCentralizerPointsMulEquiv _ b x
+
 /-- The identification `sigmaCentralizerPointsMulEquiv` is natural in the `E`-algebra `A`. -/
 theorem mapValue_sigmaCentralizerPointsMulEquiv {A B : Type u} [CommRing A] [Algebra E A]
     [CommRing B] [Algebra E B] (φ : A →ₐ[E] B) (x : WithConv (sigmaCentralizer b →ₐ[E] A)) :
@@ -216,16 +233,62 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
   rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
   exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
 
+/-- The points of `frobeniusCentralizer b₀` as elements of the twisted centralizer of the image of
+`b₀` in `G(Breve E)`. -/
+private noncomputable def frobeniusCentralizerEquiv (A : CommAlgCat.{u} E) :
+    HopfAlgebra.points (R := E) (H := frobeniusCentralizer b₀) A ≃*
+      AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
+  (frobeniusCentralizerPointsMulEquiv h hϖ A).trans
+    (.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm)
+
 /-- If `b₀` is a point of `G(E_r)` whose image `b` in `G(Breve E)` is decent of period `r` for a
 unit of `E` whose valuation is not `1`, then the `σ`-centralizer of `b` is isomorphic to the
-`σ`-centralizer of `b₀` for the finite extension `E_r / E`. -/
+`σ`-centralizer of `b₀` for the finite extension `E_r / E`. The isomorphism matches the points that
+correspond to the same `g ∈ G(A ⊗[E] Breve E)`
+(`sigmaCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_hom`). -/
 noncomputable def sigmaCentralizerIsoFrobeniusCentralizer :
     sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) ≅
       frobeniusCentralizer b₀ :=
-  CommHopfAlgCat.twistedCentralizerIsoOfPoints _ _ _
-    (fun A ↦ (frobeniusCentralizerPointsMulEquiv h hϖ A).trans
-      (.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm))
+  CommHopfAlgCat.twistedCentralizerIsoOfPoints _ _ _ (frobeniusCentralizerEquiv h hϖ)
     fun φ x ↦ mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x
+
+variable {A : Type u} [CommRing A] [Algebra E A]
+
+/-- Precomposition with `sigmaCentralizerIsoFrobeniusCentralizer` sends a point of
+`frobeniusCentralizer b₀` to the point of the `σ`-centralizer of `b` that corresponds to the same
+`g ∈ G(A ⊗[E] Breve E)`. -/
+theorem sigmaCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_hom
+    (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
+    (sigmaCentralizerPointsMulEquiv (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) A
+      (toConv (x.ofConv.comp ((sigmaCentralizerIsoFrobeniusCentralizer h hϖ).hom.hom :
+        sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) →ₐ[E]
+          frobeniusCentralizer b₀))) : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      frobeniusCentralizerPointsMulEquiv h hϖ A x := by
+  unfold sigmaCentralizerIsoFrobeniusCentralizer
+  exact congrArg Subtype.val
+    (CommHopfAlgCat.twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom _ _ _
+      (frobeniusCentralizerEquiv h hϖ)
+      (fun φ x ↦ mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x) (.of E A) x)
+
+/-- Precomposition with the inverse of `sigmaCentralizerIsoFrobeniusCentralizer` sends a point of
+the `σ`-centralizer of `b` to the point of `frobeniusCentralizer b₀` that corresponds to the same
+`g ∈ G(A ⊗[E] Breve E)`. -/
+theorem frobeniusCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_inv
+    (y : WithConv
+      (sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) →ₐ[E] A)) :
+    (frobeniusCentralizerPointsMulEquiv h hϖ A
+      (toConv (y.ofConv.comp ((sigmaCentralizerIsoFrobeniusCentralizer h hϖ).inv.hom :
+        frobeniusCentralizer b₀ →ₐ[E]
+          sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)))) :
+        WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      sigmaCentralizerPointsMulEquiv (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) A
+        y := by
+  unfold sigmaCentralizerIsoFrobeniusCentralizer
+  exact congrArg Subtype.val
+    (CommHopfAlgCat.apply_comp_twistedCentralizerIsoOfPoints_inv _ _ _
+      (frobeniusCentralizerEquiv h hϖ)
+      (fun φ x ↦ mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x) (.of E A) y)
 
 end Points
 

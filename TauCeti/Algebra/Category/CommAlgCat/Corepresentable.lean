@@ -7,12 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Module.Projective
-public import Mathlib.CategoryTheory.Yoneda
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
-import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Contraction
 import TauCeti.RingTheory.FittingIdeal.TensorProduct
 
 /-!
@@ -50,27 +46,6 @@ universe u v w
 
 namespace CategoryTheory.Functor
 
-/-- A finitely generated submodule `W` of a projective module `V` has finitely many vectors and
-functionals on `V` that reconstruct every tensor in the image of `M ⊗[R] W`, for every `M`. -/
-private theorem exists_forall_sum_tensorComponent_tmul_eq {R : Type u} [CommRing R] {V : Type v}
-    [AddCommGroup V] [Module R V] [Module.Projective R V] {W : Submodule R V} (hW : W.FG) :
-    ∃ (n : ℕ) (v : Fin n → V) (c : Fin n → Module.Dual R V),
-      ∀ {M : Type w} [AddCommGroup M] [Module R M] {z : M ⊗[R] V},
-        z ∈ LinearMap.range (W.subtype.lTensor M) →
-          ∑ j, LinearMap.tensorComponent (c j) z ⊗ₜ[R] v j = z := by
-  have := Module.Finite.iff_fg.2 hW
-  obtain ⟨n, c, v, h⟩ := W.subtype.exists_comp_comp_eq_self_of_projective
-  have hv (d : W) : ∑ j, c d j • v (Pi.single j 1) = d := by
-    simp_rw [← map_smul, ← _root_.map_sum, ← pi_eq_sum_univ']
-    exact LinearMap.congr_fun h d
-  refine ⟨n, fun j ↦ v (Pi.single j 1), fun j ↦ .proj j ∘ₗ c, ?_⟩
-  rintro M _ _ _ ⟨t, rfl⟩
-  induction t with
-  | tmul m d =>
-    simp only [LinearMap.lTensor_tmul, LinearMap.tensorComponent_tmul, smul_tmul, ← tmul_sum]
-    exact congrArg _ (hv d)
-  | add s t hs ht => simp only [_root_.map_add, add_tmul, Finset.sum_add_distrib, hs, ht]
-
 /-- **A bounded closed functor of functions with values in `A ⊗[R] V` is corepresentable.** Let `V`
 be a projective `R`-module, let `F` be a functor on commutative `R`-algebras, and let `ev` identify
 the elements of `F(A)`, naturally in `A`, with certain functions from `X` to `A ⊗[R] V`. Suppose
@@ -98,7 +73,7 @@ theorem isCorepresentable_of_forall_mem_range_lTensor {R : Type u} [CommRing R]
   have hcoord (x : X) : ∃ (n : ℕ) (v : Fin n → V) (c : Fin n → Module.Dual R V),
       ∀ A a, ∑ j, LinearMap.tensorComponent (c j) (ev A a x) ⊗ₜ[R] v j = ev A a x := by
     obtain ⟨W, hW, hev⟩ := hfg x
-    obtain ⟨n, v, c, h⟩ := exists_forall_sum_tensorComponent_tmul_eq hW
+    obtain ⟨n, v, c, h⟩ := hW.exists_forall_sum_tensorComponent_tmul_eq
     exact ⟨n, v, c, fun A a ↦ h (hev A a)⟩
   choose n v c hc using hcoord
   -- The generic values, over the polynomial ring in all these coordinates.

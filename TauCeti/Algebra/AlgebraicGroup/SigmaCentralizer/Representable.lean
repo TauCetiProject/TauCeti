@@ -5,21 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Corepresentable
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Basic
-import Mathlib.LinearAlgebra.Contraction
-import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.RingTheory.Coalgebra.Convolution
-import Mathlib.RingTheory.FiniteType
-import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 import TauCeti.Algebra.Category.CommAlgCat.Corepresentable
+import TauCeti.Algebra.Coalgebra.Convolution.TwistedCommutator
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
-import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Representability of the twisted centralizer over an infinite extension
@@ -40,7 +37,8 @@ not obtained as a closed subgroup of a Weil restriction. The point is that the e
 `g b = b σ(g)` bounds `g`. Let `C` be a finite-dimensional subcoalgebra of `H`. The linear maps
 `v : C → L` with `v * b = b * σ(v)` for the convolution product form a `K`-subspace of
 `Hom_K(C, L)`. As in Galois descent, elements of this subspace that are linearly independent over
-`K` are linearly independent over `L`, so the subspace has a finite basis `d₁, …, dₙ` over `K`. The
+`K` are linearly independent over `L`, so the subspace has a finite basis `d₁, …, dₙ` over `K`
+(`AlgHom.exists_linearIndependent_forall_exists_sum_tmul_of_isUnit`). The
 restriction to `C` of a point `g ∈ J_b(A)` is then `∑ aⱼ ⊗ dⱼ` for some `aⱼ ∈ A`
 (`AlgHom.exists_linearIndependent_forall_exists_sum_tmul`). So `g` is determined by finitely many
 coordinates for each element of `H`, and representability follows from
@@ -89,123 +87,9 @@ universe u v w
 
 namespace AlgHom
 
-section Coalgebra
-
-variable {K L C : Type*} [Field K] [Field L] [Algebra K L] [AddCommGroup C] [Module K C]
-  [Coalgebra K C] (σ : L →ₐ[K] L)
-
-/-- For a linear map `b : C → L` on a coalgebra, the `K`-linear endomorphism
-`v ↦ v * b - b * σ(v)` of the convolution algebra of linear maps `C → L`. -/
-private noncomputable def convTwistedCommutator (b : WithConv (C →ₗ[K] L)) :
-    WithConv (C →ₗ[K] L) →ₗ[K] WithConv (C →ₗ[K] L) :=
-  LinearMap.mulRight K b - LinearMap.mulLeft K b ∘ₗ σ.convPostcomp.toLinearMap
-
-private theorem convTwistedCommutator_apply (b v : WithConv (C →ₗ[K] L)) :
-    convTwistedCommutator σ b v = v * b - b * σ.convPostcomp v := (rfl)
-
-variable {σ}
-
-/-- **Descent.** Linear maps `v` with `v * b = b * σ(v)` that are linearly independent over `K` are
-linearly independent over `L`, if `b` is invertible for the convolution product. -/
-private theorem linearIndependent_coe_ker_convTwistedCommutator
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) {b : WithConv (C →ₗ[K] L)}
-    (hb : IsUnit b) {ι : Type*} {v : ι → LinearMap.ker (convTwistedCommutator σ b)}
-    (hv : LinearIndependent K v) : LinearIndependent L fun i ↦ (v i : WithConv (C →ₗ[K] L)) := by
-  let P : WithConv (C →ₗ[K] L) →ₛₗ[(σ : L →+* L)] WithConv (C →ₗ[K] L) :=
-    { toFun v := b * σ.convPostcomp v
-      map_add' v w := by rw [map_add, mul_add]
-      map_smul' l v := by
-        have : σ.convPostcomp (l • v) = σ l • σ.convPostcomp v := by ext; simp
-        rw [this, mul_smul_comm]; rfl }
-  have : IsScalarTower K L (WithConv (C →ₗ[K] L)) :=
-    ⟨fun a l v ↦ WithConv.ext (smul_assoc a l v.ofConv)⟩
-  exact (hv.map' _ (Submodule.ker_subtype _)).extend_scalars_of_semilinear_eq
-    (fun x hx ↦ (hσ x hx).imp fun a ha ↦ by simpa [Algebra.smul_def] using ha) P
-    (LinearMap.mulRight L b) hb.mul_left_injective fun i ↦ (sub_eq_zero.1 (v i).property).symm
-
-/-- If `C` is finite-dimensional, then so is the space of the linear maps `v` with
-`v * b = b * σ(v)`. -/
-private theorem finite_ker_convTwistedCommutator [Module.Finite K C]
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
-    {b : WithConv (C →ₗ[K] L)} (hb : IsUnit b) :
-    Module.Finite K (LinearMap.ker (convTwistedCommutator σ b)) := by
-  have : Module.Finite L (WithConv (C →ₗ[K] L)) :=
-    .equiv (WithConv.linearEquiv L (C →ₗ[K] L)).symm
-  let B := Module.Basis.ofVectorSpace K (LinearMap.ker (convTwistedCommutator σ b))
-  have := (linearIndependent_coe_ker_convTwistedCommutator hσ hb B.linearIndependent).finite
-  exact .of_basis B
-
-omit [Coalgebra K C] in
-/-- Evaluation at `c`, as a linear map. -/
-private noncomputable def convEval (c : C) : WithConv (C →ₗ[K] L) →ₗ[K] L :=
-  LinearMap.applyₗ c ∘ₗ (WithConv.linearEquiv K (C →ₗ[K] L)).toLinearMap
-
-/-- Taking linear maps `v` with `v * b = b * σ(v)` commutes with the flat base change from `K` to
-`A`: a solution `g` with values in `A ⊗[K] L` comes from a tensor in `A ⊗[K] ker`. -/
-private theorem exists_forall_eq_lTensor_convEval [Module.Finite K C] {A : Type*} [CommRing A]
-    [Algebra K A] {b : WithConv (C →ₗ[K] L)} {g : WithConv (C →ₗ[K] A ⊗[K] L)}
-    (hg : g * Algebra.TensorProduct.includeRight.convPostcomp b =
-      Algebra.TensorProduct.includeRight.convPostcomp b *
-        (Algebra.TensorProduct.map (.id K A) σ).convPostcomp g) :
-    ∃ t : A ⊗[K] LinearMap.ker (convTwistedCommutator σ b), ∀ c,
-      g c = (convEval c ∘ₗ (LinearMap.ker (convTwistedCommutator σ b)).subtype).lTensor A t := by
-  let Φ : A ⊗[K] WithConv (C →ₗ[K] L) ≃ₗ[K] WithConv (C →ₗ[K] A ⊗[K] L) :=
-    (WithConv.linearEquiv K (C →ₗ[K] L)).lTensor A ≪≫ₗ
-      lTensorHomEquivHomLTensor K C A L ≪≫ₗ (WithConv.linearEquiv K _).symm
-  have hΦ (a : A) (v : WithConv (C →ₗ[K] L)) (c : C) : Φ (a ⊗ₜ v) c = a ⊗ₜ[K] v c := by
-    simp [Φ]
-  have hΦ' (t : A ⊗[K] WithConv (C →ₗ[K] L)) (c : C) : Φ t c = (convEval c).lTensor A t := by
-    induction t with
-    | tmul a v => simp [hΦ, convEval]
-    | add s t hs ht => simp [← hs, ← ht]
-  have hδ (t : A ⊗[K] WithConv (C →ₗ[K] L)) : Φ ((convTwistedCommutator σ b).lTensor A t) =
-      Φ t * Algebra.TensorProduct.includeRight.convPostcomp b -
-      Algebra.TensorProduct.includeRight.convPostcomp b *
-        (Algebra.TensorProduct.map (AlgHom.id K A) σ).convPostcomp (Φ t) := by
-    induction t with
-    | tmul a v =>
-      ext c
-      let 𝓡 := Coalgebra.Repr.arbitrary K c
-      simp [hΦ, convTwistedCommutator_apply, 𝓡.convMul_apply, TensorProduct.tmul_sub,
-        TensorProduct.tmul_sum]
-    | add s t hs ht =>
-      simp only [map_add, hs, ht, add_mul, mul_add]
-      abel
-  obtain ⟨t, rfl⟩ := Φ.surjective g
-  have ht : t ∈ LinearMap.ker ((convTwistedCommutator σ b).lTensor A) := by
-    rw [LinearMap.mem_ker, ← Φ.map_eq_zero_iff, hδ, hg, sub_self]
-  rw [LinearMap.exact_iff.1 (Module.Flat.lTensor_exact A
-    (LinearMap.exact_subtype_ker_map (convTwistedCommutator σ b)))] at ht
-  obtain ⟨s, rfl⟩ := ht
-  exact ⟨s, fun c ↦ by rw [hΦ', LinearMap.lTensor_comp, LinearMap.comp_apply]⟩
-
-/-- The form of the solutions of `g * b = b * σ(g)` with values in `A ⊗[K] L`, on a
-finite-dimensional coalgebra. -/
-private theorem exists_linearIndependent_forall_exists_sum_tmul_of_isUnit [Module.Finite K C]
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) {b : WithConv (C →ₗ[K] L)}
-    (hb : IsUnit b) :
-    ∃ (n : ℕ) (d : Fin n → C → L), LinearIndependent L d ∧
-      ∀ (A : Type w) [CommRing A] [Algebra K A] (g : WithConv (C →ₗ[K] A ⊗[K] L)),
-        g * Algebra.TensorProduct.includeRight.convPostcomp b =
-          Algebra.TensorProduct.includeRight.convPostcomp b *
-            (Algebra.TensorProduct.map (.id K A) σ).convPostcomp g →
-        ∃ a : Fin n → A, ∀ c, g c = ∑ j, a j ⊗ₜ[K] d j c := by
-  have := finite_ker_convTwistedCommutator hσ hb
-  let B := Module.finBasis K (LinearMap.ker (convTwistedCommutator σ b))
-  let toFun : WithConv (C →ₗ[K] L) →ₗ[L] C → L :=
-    { toFun v := v, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  refine ⟨_, fun j c ↦ (B j).val c, ?_, fun A _ _ g hg ↦ ?_⟩
-  · exact (linearIndependent_coe_ker_convTwistedCommutator hσ hb B.linearIndependent).map'
-      toFun (LinearMap.ker_eq_bot.2 fun v w h ↦ WithConv.ext (DFunLike.coe_injective h))
-  obtain ⟨t, ht⟩ := exists_forall_eq_lTensor_convEval hg
-  obtain ⟨a, rfl⟩ := TensorProduct.eq_repr_basis_right B t
-  exact ⟨a, fun c ↦ by simp [ht, Finsupp.sum_fintype, convEval]⟩
-
-end Coalgebra
-
 section Points
 
-variable {K : Type u} {H : Type u} {L : Type v} [Field K] [Field L] [Algebra K L] [Ring H]
+variable {K H L : Type*} [Field K] [Field L] [Algebra K L] [Ring H]
   [HopfAlgebra K H] {σ : L →ₐ[K] L}
 
 /-- The equation `g * b = b * σ(g)` that defines the twisted centralizer, in the convolution algebra
@@ -220,13 +104,14 @@ private theorem mem_twistedCentralizerBaseChange_iff_toLinearMap {A : Type*} [Co
   rw [mem_twistedCentralizerBaseChange_iff, mapValue_apply, mapValue_apply, WithConv.ext_iff,
     ← AlgHom.toLinearMap_injective.eq_iff, ← toConv_injective.eq_iff,
     toLinearMap_convMul, toLinearMap_convMul]
-  rfl
+  simp only [WithConv.ext_iff, convPostcomp_apply_ofConv, comp_toLinearMap,
+    LinearMap.convMul_def]
 
 /-- **The points of the twisted centralizer are bounded.** Suppose that the elements of `L` fixed by
 `σ` lie in `K`, and let `b ∈ G(L)`. Every `h : H` lies in a subspace `C` of `H` with finitely many
 functions `d₁, …, dₙ : C → L`, linearly independent over `L`, such that for every `K`-algebra `A`
 the restriction to `C` of a point `g ∈ J_b(A)` is `∑ aⱼ ⊗ dⱼ` for some `aⱼ ∈ A`. -/
-theorem exists_linearIndependent_forall_exists_sum_tmul
+theorem exists_linearIndependent_forall_exists_sum_tmul (σ : L →ₐ[K] L)
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) (b : WithConv (H →ₐ[K] L)) (h : H) :
     ∃ (C : Submodule K H) (n : ℕ) (d : Fin n → C → L), h ∈ C ∧ LinearIndependent L d ∧
       ∀ (A : Type w) [CommRing A] [Algebra K A], ∀ g ∈ twistedCentralizerBaseChange σ A b,
@@ -237,7 +122,7 @@ theorem exists_linearIndependent_forall_exists_sum_tmul
   have hb : IsUnit (toConv b.ofConv.toLinearMap) := isUnit_iff_exists.2
     ⟨_, algHom_toConv_mul_toConv_inv b, algHom_toConv_inv_mul_toConv b⟩
   obtain ⟨n, d, hd, hgd⟩ :=
-    exists_linearIndependent_forall_exists_sum_tmul_of_isUnit.{w} hσ (hb.map ι.convPrecomp)
+    exists_linearIndependent_forall_exists_sum_tmul_of_isUnit.{w} σ hσ (hb.map ι.convPrecomp)
   refine ⟨D.toSubmodule, n, d, hh, hd, fun A _ _ g hg ↦ ?_⟩
   have hg := congrArg ι.convPrecomp (mem_twistedCentralizerBaseChange_iff_toLinearMap.1 hg)
   rw [map_mul, map_mul] at hg
@@ -247,15 +132,15 @@ theorem exists_linearIndependent_forall_exists_sum_tmul
 /-- Suppose that the elements of `L` fixed by `σ` lie in `K`. For an `L`-algebra `A`, a point
 `g ∈ G(A ⊗[K] L)` with `g b = b σ(g)` is determined by its image in `G(A)` under the map
 `A ⊗[K] L → A`, `a ⊗ l ↦ l a`. -/
-theorem injective_mapValue_productMap_twistedCentralizerBaseChange
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) (b : WithConv (H →ₐ[K] L)) (A : Type w)
+theorem injective_mapValue_productMap_twistedCentralizerBaseChange (σ : L →ₐ[K] L)
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) (b : WithConv (H →ₐ[K] L)) (A : Type*)
     [CommRing A] [Algebra K A] [Algebra L A] [IsScalarTower K L A] :
     Function.Injective fun g : twistedCentralizerBaseChange σ A b ↦
       mapValue (Algebra.TensorProduct.productMap (.id K A) (IsScalarTower.toAlgHom K L A))
         (g : WithConv (H →ₐ[K] A ⊗[K] L)) := by
   intro g g' hgg'
   refine Subtype.ext (WithConv.ext (AlgHom.ext fun h ↦ ?_))
-  obtain ⟨C, n, d, hh, hd, hC⟩ := exists_linearIndependent_forall_exists_sum_tmul.{u, v, w} hσ b h
+  obtain ⟨C, n, d, hh, hd, hC⟩ := σ.exists_linearIndependent_forall_exists_sum_tmul hσ b h
   obtain ⟨a, ha⟩ := hC A g.val g.property
   obtain ⟨a', ha'⟩ := hC A g'.val g'.property
   -- The relation `∑ dⱼ(c) • (aⱼ - a'ⱼ) = 0` for all `c` forces `a = a'`.
@@ -299,7 +184,8 @@ private theorem mem_twistedCentralizerBaseChange_iff_twistedDefect {b : WithConv
   refine forall_congr' fun h ↦ ?_
   let 𝓡 := Coalgebra.Repr.arbitrary K h
   rw [twistedDefect, Finset.sum_sub_distrib, sub_eq_zero, 𝓡.convMul_apply, 𝓡.convMul_apply]
-  rfl
+  simp only [convPostcomp_apply_ofConv, LinearMap.comp_apply, toLinearMap_apply,
+    Algebra.TensorProduct.includeRight_apply, 𝓡]
 
 /-- **The twisted centralizer is representable.** Let `L / K` be an extension of fields and let `σ`
 be an endomorphism of `L` over `K` whose fixed elements lie in `K`. For every affine group
@@ -308,7 +194,8 @@ corepresentable.
 
 The hypothesis on `σ` cannot be dropped: for `σ = id`, `b = 1` and the additive group the functor is
 `A ↦ A ⊗[K] L`, which does not commute with infinite products if `L / K` is infinite. -/
-theorem isCorepresentable_twistedCentralizerFunctor
+theorem isCorepresentable_twistedCentralizerFunctor {K H : Type u} {L : Type v} [Field K]
+    [Ring H] [HopfAlgebra K H] [Field L] [Algebra K L] (σ : L →ₐ[K] L)
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) (b : WithConv (H →ₐ[K] L)) :
     (twistedCentralizerFunctor.{u, u, u, v} σ b ⋙ forget GrpCat).IsCorepresentable := by
   refine Functor.isCorepresentable_of_forall_mem_range_lTensor (V := L) (X := H)
@@ -318,8 +205,8 @@ theorem isCorepresentable_twistedCentralizerFunctor
   · exact Subtype.ext (WithConv.ext (AlgHom.ext (congrFun hgg')))
   · have := congr(($(coe_twistedCentralizerBaseChangeMap_apply σ b φ.hom g)).ofConv h)
     rw [mapValue_apply] at this
-    exact this
-  · obtain ⟨C, n, d, hh, -, hd⟩ := exists_linearIndependent_forall_exists_sum_tmul.{u} hσ b h
+    exact this.trans (φ.hom.rTensor_toLinearMap_apply L _).symm
+  · obtain ⟨C, n, d, hh, -, hd⟩ := σ.exists_linearIndependent_forall_exists_sum_tmul.{u} hσ b h
     refine ⟨.span K (Set.range fun j ↦ d j ⟨h, hh⟩), Submodule.fg_span (Set.finite_range _),
       fun A g ↦ ?_⟩
     obtain ⟨a, ha⟩ := hd A g.val g.property
@@ -328,10 +215,8 @@ theorem isCorepresentable_twistedCentralizerFunctor
       Set.range (fun p : H × H ↦ f (p.1 * p.2) - f p.1 * f p.2) ∪
       Set.range (fun r : K ↦ f (algebraMap K H r) - algebraMap K _ r) ∪
       Set.range (twistedDefect σ b f), fun B φ ↦ ?_⟩
-    let ψ := Algebra.TensorProduct.map φ.hom (.id K L)
-    have hψ : φ.hom.toLinearMap.rTensor L = ψ.toLinearMap := by ext; simp [ψ]
-    simp only [hψ, Set.mem_union, or_imp, forall_and, Set.forall_mem_range, Prod.forall,
-      AlgHom.toLinearMap_apply, map_sub, sub_eq_zero, map_add, map_mul, AlgHom.commutes, ψ,
+    simp only [AlgHom.rTensor_toLinearMap_apply, Set.mem_union, or_imp, forall_and,
+      Set.forall_mem_range, Prod.forall, map_sub, sub_eq_zero, map_add, map_mul, AlgHom.commutes,
       map_twistedDefect]
     refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨⟨⟨hadd, hmul⟩, hK⟩, hb⟩ ↦ ?_⟩
     · simp only [← hg, map_add, map_mul, AlgHom.commutes, implies_true, true_and]
@@ -361,7 +246,7 @@ and `σ` an endomorphism of `L` over `K` whose fixed elements lie in `K`. For an
 `G = Spec H` over `K` and `b ∈ G(L)`, this is the affine group over `K` whose points over `A` are
 the `g ∈ G(A ⊗[K] L)` with `g b = b σ(g)` (`twistedCentralizerPointsMulEquiv`). -/
 noncomputable def twistedCentralizer : _root_.CommHopfAlgCat.{u} K :=
-  haveI := AlgHom.isCorepresentable_twistedCentralizerFunctor hσ b
+  haveI := σ.isCorepresentable_twistedCentralizerFunctor hσ b
   (AlgHom.twistedCentralizerFunctor σ b).commHopfAlgCatOfCorepresentableBy
     (Functor.corepresentableBy _)
 
@@ -376,6 +261,39 @@ noncomputable def twistedCentralizerPointsIso :
 noncomputable def twistedCentralizerPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A] :
     WithConv (twistedCentralizer hσ b →ₐ[K] A) ≃* AlgHom.twistedCentralizerBaseChange σ A b :=
   ((twistedCentralizerPointsIso hσ b).app (CommAlgCat.of K A)).groupIsoToMulEquiv
+
+/-- The components of the isomorphism `twistedCentralizerPointsIso` are the identifications
+`twistedCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem twistedCentralizerPointsIso_hom_app (A : CommAlgCat.{u} K) :
+    (twistedCentralizerPointsIso hσ b).hom.app A =
+      GrpCat.ofHom (twistedCentralizerPointsMulEquiv hσ b A).toMonoidHom :=
+  (rfl)
+
+/-- The components of the inverse of `twistedCentralizerPointsIso` are the inverses of the
+identifications `twistedCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem twistedCentralizerPointsIso_inv_app (A : CommAlgCat.{u} K) :
+    (twistedCentralizerPointsIso hσ b).inv.app A =
+      GrpCat.ofHom (twistedCentralizerPointsMulEquiv hσ b A).symm.toMonoidHom :=
+  (rfl)
+
+/-- The isomorphism `twistedCentralizerPointsIso` sends a point `x` of `twistedCentralizer hσ b` to
+the element that corresponds to `x` under `twistedCentralizerPointsMulEquiv`. -/
+-- Not `@[simp]`, like the next lemma: `simp` rewrites the group
+-- `(AlgHom.twistedCentralizerFunctor σ b).obj A` in the left-hand side first.
+theorem twistedCentralizerPointsIso_hom_app_apply (A : CommAlgCat.{u} K)
+    (x : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
+    (twistedCentralizerPointsIso hσ b).hom.app A x = twistedCentralizerPointsMulEquiv hσ b A x :=
+  (rfl)
+
+/-- The inverse of `twistedCentralizerPointsIso` sends an element `g` of the twisted centralizer to
+the point that corresponds to `g` under `twistedCentralizerPointsMulEquiv`. -/
+theorem twistedCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{u} K)
+    (g : AlgHom.twistedCentralizerBaseChange σ A b) :
+    (twistedCentralizerPointsIso hσ b).inv.app A g =
+      (twistedCentralizerPointsMulEquiv hσ b A).symm g :=
+  (rfl)
 
 variable {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
@@ -417,19 +335,14 @@ theorem eq_top_of_forall_twistedCentralizerPoint_mem_range
       (Algebra.TensorProduct.map S.val (.id K L)).range) : S = ⊤ := by
   let ψ := Algebra.TensorProduct.map S.val (.id K L)
   have hψ : Function.Injective ψ :=
-    Module.Flat.rTensor_preserves_injective_linearMap S.val.toLinearMap Subtype.val_injective
+    Algebra.TensorProduct.map_id_injective S.val Subtype.val_injective
   obtain ⟨u, hu⟩ := (AlgHom.mem_mrange_mapValue_iff hψ).2 hS
   have hu_mem : u ∈ AlgHom.twistedCentralizerBaseChange σ S b := by
-    have h₁ : ψ.comp Algebra.TensorProduct.includeRight = Algebra.TensorProduct.includeRight :=
-      Algebra.TensorProduct.map_comp_includeRight _ _
-    have h₂ : ψ.comp (Algebra.TensorProduct.map (.id K S) σ) =
-        (Algebra.TensorProduct.map (.id K _) σ).comp ψ :=
-      Algebra.TensorProduct.map_comp_map_of_comp_eq_left σ rfl
-    have := (AlgHom.mem_twistedCentralizerBaseChange_iff σ).1 (twistedCentralizerPoint_mem hσ b)
-    rw [AlgHom.mem_twistedCentralizerBaseChange_iff]
-    refine AlgHom.mapValue_injective hψ ?_
-    rwa [map_mul, map_mul, AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, h₁, h₂,
-      ← AlgHom.mapValue_mapValue, hu]
+    have hmem := twistedCentralizerPoint_mem hσ b
+    rw [AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup, mem_fixedSubgroup] at hmem ⊢
+    refine AlgHom.mapValue_injective hψ (Eq.trans ?_ hu.symm)
+    have := DFunLike.congr_fun (AlgHom.mapValue_map_id_comp_innerTwist S.val σ b) u
+    rwa [MonoidHom.comp_apply, MonoidHom.comp_apply, hu, hmem] at this
   let r := (twistedCentralizerPointsMulEquiv hσ b S).symm ⟨u, hu_mem⟩
   have hr : AlgHom.mapValue S.val r = toConv (.id K _) := by
     refine (twistedCentralizerPointsMulEquiv hσ b _).injective (Subtype.ext ?_)
@@ -454,8 +367,13 @@ instance finiteType_twistedCentralizer [Algebra.FiniteType K H] :
         (twistedCentralizerPoint hσ b).ofConv := by
     refine Algebra.adjoin_le fun h hh ↦ ?_
     obtain ⟨z, hz⟩ := hsM ⟨h, hh, rfl⟩
-    refine ⟨(Submodule.inclusion (Algebra.span_le_adjoin K _)).rTensor L z, Eq.trans ?_ hz⟩
-    exact (LinearMap.rTensor_comp_apply L S.val.toLinearMap _ z).symm
+    have hle : Submodule.span K (t : Set (twistedCentralizer hσ b)) ≤ Subalgebra.toSubmodule S :=
+      Algebra.span_le_adjoin K _
+    have hS : S.val.toLinearMap ∘ₗ Submodule.inclusion hle = Submodule.subtype _ :=
+      LinearMap.ext (Submodule.coe_inclusion hle)
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, ← hz, ← hS, LinearMap.rTensor_comp_apply,
+      AlgHom.rTensor_toLinearMap_apply]
+    exact AlgHom.mem_range_self _ _
   exact this (hs ▸ Algebra.mem_top)
 
 end Representability
@@ -483,16 +401,12 @@ private theorem mapValue_baseChangePointsHom {A B : Type u} [CommRing A] [Algebr
     (φ : A →ₐ[L] B) (x : WithConv (L ⊗[K] twistedCentralizer hσ b →ₐ[L] A)) :
     AlgHom.mapValue φ (baseChangePointsHom hσ b A x) =
       baseChangePointsHom hσ b B (AlgHom.mapValue φ x) := by
-  have h : (φ.restrictScalars K).comp
-      (Algebra.TensorProduct.productMap (.id K A) (IsScalarTower.toAlgHom K L A)) =
-      (Algebra.TensorProduct.productMap (.id K B) (IsScalarTower.toAlgHom K L B)).comp
-        (Algebra.TensorProduct.map (φ.restrictScalars K) (.id K L)) := by
-    ext <;> simp
   simp only [baseChangePointsHom, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass, Subgroup.subtype_apply]
   rw [AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.baseChangePointsMulEquiv_symm_mapValue,
-    ← mapValue_twistedCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue,
-    h]
+    ← mapValue_twistedCentralizerPointsMulEquiv,
+    HopfAlgebra.mapValue_productMap_mapValue_map (φ := φ.restrictScalars K) (ψ := .id K L)
+      (by simp)]
 
 /-- **The homomorphism from the base change of the twisted centralizer to `G_L`**, as a map of
 coordinate rings `L ⊗[K] H → L ⊗[K] K[J_b]`. On points over an `L`-algebra `A` it sends
@@ -530,10 +444,8 @@ private theorem baseChangePointsHom_apply_tmul {A : Type u} [CommRing A] [Algebr
   generalize (twistedCentralizerPoint hσ b).ofConv h = t
   induction t with
   | tmul j m =>
-    have : (m ⊗ₜ[K] j : L ⊗[K] twistedCentralizer hσ b) = m • 1 ⊗ₜ j := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.comm_tmul,
-      this, map_smul]
+      TensorProduct.tmul_eq_smul_one_tmul m j, map_smul]
     simp [Algebra.smul_def, mul_comm]
   | add s t hs ht => simp only [map_add, hs, ht]
 
@@ -580,10 +492,11 @@ theorem toBaseChangeTwistedCentralizer_surjective :
   let R := (toBaseChangeTwistedCentralizer hσ b).hom.toAlgHom.range
   let S : Subalgebra K (twistedCentralizer hσ b) :=
     (R.restrictScalars K).comap Algebra.TensorProduct.includeRight
+  have hmem_S (j : twistedCentralizer hσ b) : j ∈ S ↔ (1 : L) ⊗ₜ[K] j ∈ R := by simp [S]
   have hS : S = ⊤ := by
     refine eq_top_of_forall_twistedCentralizerPoint_mem_range hσ b fun h ↦ ?_
     obtain ⟨C, n, d, hh, hd, hg⟩ :=
-      AlgHom.exists_linearIndependent_forall_exists_sum_tmul.{u} hσ b h
+      σ.exists_linearIndependent_forall_exists_sum_tmul.{u} hσ b h
     obtain ⟨a, ha⟩ := hg _ _ (twistedCentralizerPoint_mem hσ b)
     have ha_mem (j : Fin n) : a j ∈ S := by
       let T : (Fin n → L) →ₗ[L] L ⊗[K] twistedCentralizer hσ b :=
@@ -594,19 +507,11 @@ theorem toBaseChangeTwistedCentralizer_surjective :
         rintro _ ⟨c, rfl⟩
         refine ⟨1 ⊗ₜ c, (toBaseChangeTwistedCentralizer_tmul hσ b 1 c).trans ?_⟩
         simp [T, ha, Fintype.linearCombination_apply, TensorProduct.smul_tmul', flip]
-      change (1 : L) ⊗ₜ[K] a j ∈ R
-      simpa [T] using hT ⟨Pi.single j 1, rfl⟩
+      simpa [hmem_S, T] using hT ⟨Pi.single j 1, rfl⟩
     exact ⟨∑ j, ⟨a j, ha_mem j⟩ ⊗ₜ d j ⟨h, hh⟩, by simp [ha ⟨h, hh⟩]⟩
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul l j =>
-    obtain ⟨y, hy⟩ : (1 : L) ⊗ₜ[K] j ∈ R := (hS ▸ Algebra.mem_top : j ∈ S)
-    refine ⟨l • y, (map_smul _ l y).trans ((congrArg (l • ·) hy).trans ?_)⟩
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  | add x y hx hy =>
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    exact ⟨x + y, map_add _ x y⟩
+  exact LinearMap.surjective_of_one_tmul_mem_range
+    (toBaseChangeTwistedCentralizer hσ b).hom.toAlgHom.toLinearMap
+    fun j ↦ (hmem_S j).1 (hS ▸ Algebra.mem_top)
 
 end BaseChange
 
@@ -652,17 +557,73 @@ theorem twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom
     (fun A ↦ AlgHom.twistedCentralizerBaseChange σ A b) e
     (fun A ↦ twistedCentralizerPointsMulEquiv hσ b A) (points_naturality hσ b J e he) A x
 
+/-- Precomposition with the inverse of `twistedCentralizerIsoOfPoints` sends a point of the twisted
+centralizer to the point of `J` that corresponds to the same `g ∈ G(A ⊗[K] L)`. -/
+theorem apply_comp_twistedCentralizerIsoOfPoints_inv (A : CommAlgCat.{u} K)
+    (y : HopfAlgebra.points (R := K) (H := twistedCentralizer hσ b) A) :
+    e A (toConv (y.ofConv.comp
+      ((twistedCentralizerIsoOfPoints hσ b J e he).inv.hom : J →ₐ[K] twistedCentralizer hσ b))) =
+        twistedCentralizerPointsMulEquiv hσ b A y := by
+  unfold twistedCentralizerIsoOfPoints
+  exact apply_comp_isoOfPoints_inv_self
+    (fun A ↦ AlgHom.twistedCentralizerBaseChange σ A b) e
+    (fun A ↦ twistedCentralizerPointsMulEquiv hσ b A) (points_naturality hσ b J e he) A y
+
 end Uniqueness
 
+section Finite
+
+variable {K H L : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Field L] [Algebra K L]
+  [Module.Finite K L] {σ : L →ₐ[K] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
+  (b : WithConv (H →ₐ[K] L))
+
+/-- The points of `sigmaCentralizer σ b` as elements of the twisted centralizer of `b`. -/
+private noncomputable def sigmaCentralizerEquiv (A : CommAlgCat.{u} K) :
+    HopfAlgebra.points (R := K) (H := sigmaCentralizer σ b) A ≃*
+      AlgHom.twistedCentralizerBaseChange σ A b :=
+  (sigmaCentralizerPointsMulEquiv σ b A).trans
+    (.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup σ b).symm)
+
 /-- If `L / K` is finite, the twisted centralizer of `b` is isomorphic to the closed subgroup
-`sigmaCentralizer σ b` of the Weil restriction of `G_L`. -/
-noncomputable def twistedCentralizerIsoSigmaCentralizer {K H L : Type u} [Field K] [CommRing H]
-    [HopfAlgebra K H] [Field L] [Algebra K L] [Module.Finite K L] {σ : L →ₐ[K] L}
-    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) (b : WithConv (H →ₐ[K] L)) :
+`sigmaCentralizer σ b` of the Weil restriction of `G_L`. The isomorphism matches the points that
+correspond to the same `g ∈ G(A ⊗[K] L)`
+(`twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSigmaCentralizer_hom`). -/
+noncomputable def twistedCentralizerIsoSigmaCentralizer :
     twistedCentralizer hσ b ≅ sigmaCentralizer σ b :=
-  twistedCentralizerIsoOfPoints hσ b _
-    (fun A ↦ (sigmaCentralizerPointsMulEquiv σ b A).trans
-      (.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup σ b).symm))
+  twistedCentralizerIsoOfPoints hσ b _ (sigmaCentralizerEquiv b)
     fun φ x ↦ mapValue_sigmaCentralizerPointsMulEquiv σ b φ.hom x
+
+variable {A : Type u} [CommRing A] [Algebra K A]
+
+/-- Precomposition with `twistedCentralizerIsoSigmaCentralizer` sends a point of
+`sigmaCentralizer σ b` to the point of the twisted centralizer that corresponds to the same
+`g ∈ G(A ⊗[K] L)`. -/
+theorem twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSigmaCentralizer_hom
+    (x : WithConv (sigmaCentralizer σ b →ₐ[K] A)) :
+    (twistedCentralizerPointsMulEquiv hσ b A (toConv (x.ofConv.comp
+      ((twistedCentralizerIsoSigmaCentralizer hσ b).hom.hom :
+        twistedCentralizer hσ b →ₐ[K] sigmaCentralizer σ b))) : WithConv (H →ₐ[K] A ⊗[K] L)) =
+      sigmaCentralizerPointsMulEquiv σ b A x := by
+  unfold twistedCentralizerIsoSigmaCentralizer
+  exact congrArg Subtype.val
+    (twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom hσ b _
+      (sigmaCentralizerEquiv b)
+      (fun φ x ↦ mapValue_sigmaCentralizerPointsMulEquiv σ b φ.hom x) (.of K A) x)
+
+/-- Precomposition with the inverse of `twistedCentralizerIsoSigmaCentralizer` sends a point of the
+twisted centralizer to the point of `sigmaCentralizer σ b` that corresponds to the same
+`g ∈ G(A ⊗[K] L)`. -/
+theorem sigmaCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSigmaCentralizer_inv
+    (y : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
+    (sigmaCentralizerPointsMulEquiv σ b A (toConv (y.ofConv.comp
+      ((twistedCentralizerIsoSigmaCentralizer hσ b).inv.hom :
+        sigmaCentralizer σ b →ₐ[K] twistedCentralizer hσ b))) : WithConv (H →ₐ[K] A ⊗[K] L)) =
+      twistedCentralizerPointsMulEquiv hσ b A y := by
+  unfold twistedCentralizerIsoSigmaCentralizer
+  exact congrArg Subtype.val (apply_comp_twistedCentralizerIsoOfPoints_inv hσ b _
+    (sigmaCentralizerEquiv b)
+    (fun φ x ↦ mapValue_sigmaCentralizerPointsMulEquiv σ b φ.hom x) (.of K A) y)
+
+end Finite
 
 end TauCeti.CommHopfAlgCat
