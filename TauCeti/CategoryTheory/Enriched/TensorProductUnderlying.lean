@@ -95,7 +95,6 @@ lemma tensorEnrichedCategoryUnderlying_map
   rfl
 
 /-- After an enriched functor, its map on the whole tensor Hom object acts on the paired point. -/
-@[simp]
 lemma tensorEnrichedCategoryUnderlying_comp_map {E : Type u₃} [EnrichedCategory V E]
     (H : EnrichedFunctor V (C × D) E)
     {X Y : ForgetEnrichment V C × ForgetEnrichment V D} (f : X ⟶ Y) :
