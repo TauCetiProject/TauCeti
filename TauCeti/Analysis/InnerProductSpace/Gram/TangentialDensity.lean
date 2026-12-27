@@ -42,22 +42,22 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
   have hB : ‖B - 1‖ ≤ ‖A - 1‖ := by
     have heval : B - 1 = S.orthogonalProjectionOnto ∘L (A - 1) ∘L S.subtypeL := by
       ext z : 1
-      change (B - 1) z = S.orthogonalProjectionOnto ((A - 1) (z : E))
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
       simp [B, sub_apply, map_sub, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
     rw [heval]
     exact S.norm_orthogonalProjectionOnto_comp_comp_subtypeL_le S (A - 1)
   -- In an orthonormal basis of the plane, compare the matrix of the compression with `1`.
   let b := (stdOrthonormalBasis ℝ S).reindex (finCongr hr)
   let M := LinearMap.toMatrix b.toBasis b.toBasis (B : S →ₗ[ℝ] S)
-  have hone : LinearMap.toMatrix b.toBasis b.toBasis ((1 : S →L[ℝ] S) : S →ₗ[ℝ] S) = 1 :=
-    LinearMap.toMatrix_one b.toBasis
+  have hone : LinearMap.toMatrix b.toBasis b.toBasis ((1 : S →L[ℝ] S) : S →ₗ[ℝ] S) = 1 := by
+    rw [ContinuousLinearMap.toLinearMap_one, LinearMap.toMatrix_one]
   have hsub : ‖M - 1‖ ≤ ‖A - 1‖ := by
     rw [← hone, ← map_sub, ← ContinuousLinearMap.toLinearMap_sub, l2_opNorm_toMatrix]
     exact hB
   have hM : ‖M‖ ≤ 2 := by
     linarith [norm_le_norm_sub_add M 1, Matrix.l2_opNorm_one_le (n := Fin r) (𝕜 := ℝ)]
-  have hdet : M.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) :=
-    LinearMap.det_toMatrix b.toBasis _
+  have hdet : M.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) := by
+    simp only [M, B, LinearMap.coe_toContinuousLinearMap, LinearMap.det_toMatrix]
   rw [S.detRatio_innerₗ_comp_eq_det_orthogonalCompression A.toLinearMap, ← hdet]
   have hpow : max ‖M‖ ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ^ (r - 1) ≤ 2 ^ (r - 1) :=
     pow_le_pow_left₀ (by positivity) (max_le hM (Matrix.l2_opNorm_one_le.trans one_le_two)) _

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
-public import TauCeti.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
