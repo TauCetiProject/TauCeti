@@ -140,9 +140,9 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
     isLeftRegular_iff, isSMulRegular_C_iff]
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
-theorem X_mul_C_mem_nonZeroDivisors_iff {R : Type*} [CommSemiring R] {r : R} :
+theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :
     X * C r ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
-  rw [mul_comm, ← pow_one X, ← monomial_eq_C_mul_X_pow]
+  rw [X_mul, ← pow_one X, ← monomial_eq_C_mul_X_pow]
   exact MvPowerSeries.monomial_mem_nonZeroDivisors
 
 /-- Over a commutative semiring, a natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only
