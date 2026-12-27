@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
-import TauCeti.Algebra.Bialgebra.Hom.Basic
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Data.Rat.ZMultiples
@@ -38,7 +40,8 @@ with weights multiplied by `n`.
   homomorphism from the slope protorus to an affine group of finite type is a cocharacter.**
 * `TauCeti.SlopeProtorus.weightSpace_scale_comp` and
   `TauCeti.SlopeProtorus.weightSpace_character_comp`: the weights of `r ν`, and of a cocharacter
-  regarded as a homomorphism from the slope protorus.
+  regarded as a homomorphism from the slope protorus. For the base change of the latter, see
+  `TauCeti.SlopeProtorus.weightSpace_monoidAlgebraBaseChange_character_comp`.
 * `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_of_character_one_comp_eq`: the weight spaces of
   the cocharacter `r ν`, for `r ≠ 0`. For any `r`, see
   `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_weightSpace`.
@@ -106,9 +109,10 @@ theorem weightSpace_le_weightSpace_toDiagonalizable_comp {X : Type*} [AddCommMon
     DiagonalizableGroup.weightSpace V π.toCoalgHom (ofAdd x) ≤
       DiagonalizableGroup.weightSpace V ((toDiagonalizable R ν).comp π).toCoalgHom
         (ofAdd (ν x)) := by
-  rw [toDiagonalizable_def, BialgHom.comp_toCoalgHom,
-    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
-  exact le_iSup₂_of_le (ofAdd x) (by simp) le_rfl
+  simpa only [toDiagonalizable_def, BialgHom.comp_toCoalgHom,
+    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd] using
+      DiagonalizableGroup.weightSpace_le_weightSpace_mapDomainBialgHom_comp V π.toCoalgHom
+        (AddMonoidHom.toMultiplicative ν) (ofAdd x)
 
 /-- For `q ≠ 0`, regard a cocharacter `l` as a homomorphism from the slope protorus through the
 character of slope `q`. Its vectors of weight `m q` are the vectors of weight `m` for `l`. -/
@@ -122,6 +126,18 @@ theorem weightSpace_character_comp (l : H →ₐc[R] LaurentPolynomial R) {q : �
     DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
       ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq)),
     BialgHom.cocharacterWeightSpace_def]
+
+open scoped TensorProduct in
+/-- For `q ≠ 0`, regard a cocharacter `l` of `G` as a homomorphism from the slope protorus through
+the character of slope `q`. Over an extension `S` of the base, the vectors of weight `m q` for its
+base change are the base change of the vectors of weight `m` for `l`. -/
+theorem weightSpace_monoidAlgebraBaseChange_character_comp {S : Type*} [CommSemiring S]
+    [Algebra R S] (l : H →ₐc[R] LaurentPolynomial R) {q : ℚ} (hq : q ≠ 0) (m : ℤ) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    DiagonalizableGroup.weightSpace (S ⊗[R] V)
+      (((character R q).comp l).monoidAlgebraBaseChange S).toCoalgHom (ofAdd (m * q)) =
+        (l.cocharacterWeightSpace V m).baseChange S := by
+  rw [DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange, weightSpace_character_comp V l hq]
 
 /-- If the multiple `r ν` with `r ≠ 0` is the cocharacter `l`, then the vectors of weight `m` for
 `l` are the vectors of weight `m / r` for `ν`. -/
@@ -172,10 +188,9 @@ character of slope `q`, is the trivial homomorphism. -/
 theorem character_comp_trivialCocharacter (q : ℚ) :
     (character R q).comp (trivialCocharacter R H) =
       (Bialgebra.unitBialgHom R (CoordinateRing R)).comp (Bialgebra.counitBialgHom R H) := by
-  ext x : 1
-  rw [BialgHom.comp_apply, trivialCocharacter_apply, LaurentPolynomial.C_eq_algebraMap,
-    AlgHomClass.commutes, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
-    Bialgebra.unitBialgHom_apply]
+  -- There is only one morphism from `R` to a bialgebra.
+  rw [trivialCocharacter_def, ← BialgHom.comp_assoc]
+  exact congrArg (BialgHom.comp · _) BialgHom.ext_of_ring
 
 /-- The power `l ^ n` of a cocharacter, regarded as a homomorphism from the slope protorus through
 the character of slope `q`, is `l` regarded as one through the character of slope `n q`. -/

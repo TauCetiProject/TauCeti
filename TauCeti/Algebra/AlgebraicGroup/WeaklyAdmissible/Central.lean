@@ -11,9 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
+import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Existence
@@ -108,16 +108,6 @@ theorem IsWeaklyAdmissiblePair.slopeSpace_eq_top {g : WithConv (K ⊗[E] H →�
   exact (hs.slopeSpace_eq_top_iff (σ := (σ : L →+* L)) hv (v.ne_zero_iff.1 (by simp [hvϖ]))
     (by simp [hvϖ, ← WithZero.exp_zero])).2 (congrFun hmaj)
 
-/-- The vectors of weight `n` for `l`, regarded as a homomorphism `D → G_L`, are the vectors of
-weight `n` for `l`. -/
-private theorem weightSpace_character_one_comp (V : Type*) [AddCommGroup V] [Module E V]
-    [Comodule E H V] (n : ℤ) :
-    DiagonalizableGroup.weightSpace (L ⊗[E] V)
-      (((SlopeProtorus.character E 1).comp l).monoidAlgebraBaseChange L).toCoalgHom
-        (ofAdd (n : ℚ)) = (l.cocharacterWeightSpace V n).baseChange L := by
-  rw [DiagonalizableGroup.weightSpace_monoidAlgebraBaseChange, ← mul_one (n : ℚ),
-    SlopeProtorus.weightSpace_character_comp _ _ one_ne_zero]
-
 variable (hv : ∀ x, v (σ x) = v x) (hvϖ : v ϖ = WithZero.exp (-1)) (hϖ : ϖ ≠ 0) (hσϖ : σ ϖ = ϖ)
   (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace ϖ))
 include hv hvϖ
@@ -142,7 +132,8 @@ theorem IsWeaklyAdmissiblePair.newtonHom_eq
   have hν : (1 ⊗ₜ x : L ⊗[E] H) ∈ DiagonalizableGroup.weightSpace (L ⊗[E] H)
       (((SlopeProtorus.character E 1).comp l).monoidAlgebraBaseChange L).toCoalgHom
         (ofAdd (n : ℚ)) := by
-    rw [weightSpace_character_one_comp]
+    rw [← mul_one (n : ℚ), SlopeProtorus.weightSpace_monoidAlgebraBaseChange_character_comp _ _
+      one_ne_zero]
     exact Submodule.tmul_mem_baseChange_of_mem _ hx
   have hN : (1 ⊗ₜ x : L ⊗[E] H) ∈ DiagonalizableGroup.weightSpace (L ⊗[E] H)
       (SlopeProtorus.newtonHom hϖ hσϖ h).toCoalgHom (ofAdd (n : ℚ)) := by
@@ -176,7 +167,8 @@ theorem isWeaklyAdmissiblePair_of_newtonHom_eq
   obtain ⟨ι, _, f, w, hf⟩ := l.exists_basis_mem_cocharacterWeightSpace (Fin n → E)
   have hweight (m : ℤ) : (Comodule.semilinearEndOfPoint (Fin n → E) σ b).slopeSpace ϖ m =
       (l.cocharacterWeightSpace (Fin n → E) m).baseChange L := by
-    rw [← SlopeProtorus.weightSpace_newtonHom _ hϖ hσϖ h, hl, weightSpace_character_one_comp]
+    rw [← SlopeProtorus.weightSpace_newtonHom _ hϖ hσϖ h, hl, ← mul_one (m : ℚ),
+      SlopeProtorus.weightSpace_monoidAlgebraBaseChange_character_comp _ _ one_ne_zero]
   -- The weights of `l` are the Newton slopes. Choose a corresponding decent basis `e`.
   have hs : (Comodule.semilinearEndOfPoint (Fin n → E) σ b).HasNewtonSlopes ϖ fun i ↦ (w i : ℚ) :=
     SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom hϖ hσϖ h

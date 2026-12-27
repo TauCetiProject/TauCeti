@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
@@ -475,13 +476,9 @@ theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V]
     ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
   -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
   rw [iSup_slopeSpace] at h
-  obtain ⟨t, hts, hspan, hli⟩ :=
-    exists_linearIndependent L {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}
-  let e : Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, h])
-  have := Module.Finite.finite_basis e
-  choose r c hr hrc using fun i : t ↦ hts i.property
-  exact ⟨_, (hasNewtonSlopes_of_forall_iterate_eq hσπ e hr fun i ↦ by
-    simpa only [e, Basis.mk_apply] using hrc i).comp_equiv ((finBasis L V).indexEquiv e)⟩
+  obtain ⟨e, he⟩ := (finBasis L V).exists_forall_mem_of_span_eq_top h
+  choose r c hr he using he
+  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq hσπ e hr he⟩
 
 end AddCommGroup
 
