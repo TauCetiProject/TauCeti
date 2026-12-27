@@ -390,7 +390,7 @@ theorem exponentialMap_of_mk (hι : Function.Injective ι) (hπ : Function.Surje
     exponentialMap ι π hι hπ h (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k u) := by
   subst hx
-  rw [exponentialMap, GrothendieckAddGroup.lift_apply_of, expProjectionMonoid_mk,
+  rw [exponentialMap, GrothendieckAddGroup.lift_of, expProjectionMonoid_mk,
     expClass_eq hι hπ (fun a ↦ (h a).1) he (.refl he) hu]
 
 /-- The exponential map vanishes on the class of a projection over `Q⁺` which lifts to an idempotent
