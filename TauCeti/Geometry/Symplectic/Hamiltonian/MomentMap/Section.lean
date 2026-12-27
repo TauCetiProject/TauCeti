@@ -543,7 +543,7 @@ theorem exists_contDiffOn_eval₂_mfderiv_torusAngleMap_section_eq_zero (h : σ.
 /-- **Isotropic sections through free points.** Let `σ` be symplectic, and let the action be free
 near `x`. Then over a neighbourhood `U` of `μ x` there is a smooth isotropic section `s` of the
 moment map through `x`, through points with trivial stabilizer. -/
-theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless] [T2Space M]
+theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless]
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) {x : M}
     (hx : ∀ᶠ y in 𝓝 x, MulAction.stabilizer G y = ⊥) :
     ∃ U : Set (StrongDual ℝ E), IsOpen U ∧
@@ -555,12 +555,7 @@ theorem exists_contMDiffOn_section_eval₂_mfderiv_eq_zero [I'.Boundaryless] [T2
         ∀ c ∈ U, ∀ b b' : StrongDual ℝ E, SmoothBundleForm.eval₂ σ (s c)
           (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b) (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b') = 0 := by
   -- A free point is a regular point of the moment map, so `μ` has a smooth section `s₀` through it.
-  have hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-    have : Subsingleton (MulAction.stabilizer G x) := by
-      rw [hx.self_of_nhds]
-      infer_instance
-    exact (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')).1
-      inferInstance
+  have hiso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot (I := I) (I' := I') hx.self_of_nhds
   have hsurj := (h.toIsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff
     (hσ.isNondegenerate.nondegenerate_bilinFormAt x)).2 hiso
   obtain ⟨U₁, hU₁, hxU₁, s₀, hs₀x, hs₀, hμs₀⟩ :=
