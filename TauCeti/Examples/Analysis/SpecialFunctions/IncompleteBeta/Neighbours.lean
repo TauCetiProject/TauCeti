@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
 
 /-!
-# Examples: the incomplete beta kernel at the slope `(1/3, 1/3)`
+# Examples: the incomplete beta kernel at the slopes `(1/3, 1/3)` and `(1/2, t)`
 
-At `s = t = 1/3` the complex slope is `ξ = e^{πi/3}`, of modulus `1`. The kernel between the
-vertical neighbours `(0, 0)` and `(0, 1)` is `-1/3` going up and `1/3 - √3/(2π)` going down, and
-along a row the kernel is the discrete sine kernel `sin(πm/3) / (πm)`.
+At `s = t = 1/3` the complex slope is `ξ = e^{πi/3}`, with `|ξ| = |1 - ξ| = 1`. The kernel between
+the vertical neighbours `(0, 0)` and `(0, 1)` is `-1/3` going up and `1/3 - √3/(2π)` going down,
+and along a row the kernel is the discrete sine kernel `sin(πm/3) / (πm)`.
+
+At slope `(1/2, t)` the two-point determinant of the kernel at the adjacent points `(0, 0)` and
+`(1, 0)` of a row is `1/4 - 1/π²`.
 -/
 
 public section
@@ -38,6 +42,10 @@ example : complexSlope (1 / 3) (1 / 3) = exp (↑(π / 3) * I) := by
 /-- At `s = t = 1/3` the complex slope has modulus `1`. -/
 theorem norm_complexSlope_third : ‖complexSlope (1 / 3) (1 / 3)‖ = 1 := by
   rw [norm_complexSlope pos pos sum_lt, sin_ratio]
+
+/-- At `s = t = 1/3` the complex slope `ξ` satisfies `|1 - ξ| = 1`. -/
+theorem norm_one_sub_complexSlope_third : ‖1 - complexSlope (1 / 3) (1 / 3)‖ = 1 := by
+  rw [norm_one_sub_complexSlope pos pos sum_lt, sin_ratio]
 
 /-- At `s = t = 1/3` the complex slope has imaginary part `√3 / 2`. -/
 theorem im_complexSlope_third : (complexSlope (1 / 3) (1 / 3)).im = √3 / 2 := by
@@ -69,5 +77,39 @@ example (v : ℤ × ℤ) {m : ℤ} (hm : m ≠ 0) :
     arg_complexSlope pos pos sum_lt]
   congr 2
   ring_nf
+
+/-! ### A row at `s = 1/2` -/
+
+/-- At slope `(1/2, t)` the determinant of the incomplete beta kernel at two adjacent points of a
+row is `1/4 - 1/π²`. -/
+theorem det_incompleteBetaKernel_half_row {t : ℝ} (ht : 0 < t) (ht' : t < 1 / 2) :
+    (Matrix.of fun i j => incompleteBetaKernel (complexSlope (1 / 2) t)
+      ((![(0, 0), (1, 0)] : Fin 2 → ℤ × ℤ) i) (![(0, 0), (1, 0)] j)).det =
+      ((1 / 4 - 1 / π ^ 2 : ℝ) : ℂ) := by
+  have hs : (0 : ℝ) < 1 / 2 := by norm_num
+  have hst : 1 / 2 + t < 1 := by linarith
+  have him := im_complexSlope_pos hs ht hst
+  have harg := arg_complexSlope hs ht hst
+  have hn : ‖complexSlope (1 / 2) t‖ ≠ 0 := norm_ne_zero_iff.2 fun h => by
+    rw [h, zero_im] at him
+    exact him.false
+  have hself (v : ℤ × ℤ) : incompleteBetaKernel (complexSlope (1 / 2) t) v v = 1 / 2 := by
+    rw [incompleteBetaKernel_self (mem_slitPlane_iff.2 (Or.inr him.ne')), harg]
+    push_cast
+    field_simp
+  have h₁ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (0, 0) one_ne_zero
+  have h₂ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (1, 0) (m := -1) (by norm_num)
+  rw [harg, Prod.mk_add_mk] at h₁ h₂
+  simp only [zero_add, add_zero, add_neg_cancel, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
+    mul_one, mul_neg, zpow_one, zpow_neg_one, Real.sin_neg, mul_one_div,
+    Real.sin_pi_div_two] at h₁ h₂
+  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hself,
+    h₁, h₂]
+  rw [← ofReal_mul]
+  have : ‖complexSlope (1 / 2) t‖ / π * (-‖complexSlope (1 / 2) t‖⁻¹ / -π) = 1 / π ^ 2 := by
+    field_simp
+  rw [this]
+  push_cast
+  ring
 
 end TauCeti.IncompleteBetaNeighboursExample

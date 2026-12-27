@@ -107,7 +107,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`: for `α ∈ [0, π]`, a function on
   `(0, 2π]` equal to `g θ` where `cos θ < cos α` and to `0` where `cos θ > cos α`
   integrates to `∫_α^{2π−α} g θ dθ`, the level set `cos θ = cos α` being null.
-* `TauCeti.setIntegral_Ioc_eq_intervalIntegral_symm_arc`: for the complementary arc, a
+* `TauCeti.setIntegral_Ioc_eq_intervalIntegral_neg_arc`: for the complementary arc, a
   `2π`-periodic function equal to `g θ` where `cos α < cos θ` and to `0` where `cos θ < cos α`
   integrates over `(0, 2π]` to `∫_{−α}^{α} g θ dθ`.
 * `TauCeti.setIntegral_cexp_intCast_mul_add_intCast_mul_mul_I`:
@@ -828,7 +828,7 @@ open scoped Real in
 /-- A `2π`-periodic integrand that equals `g θ` where `cos α < cos θ` and `0` where
 `cos θ < cos α` integrates over a period to `∫_{−α}^{α} g θ dθ`, for `α ∈ [0, π]`. The arc
 complementary to that of `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`. -/
-theorem setIntegral_Ioc_eq_intervalIntegral_symm_arc {E : Type*} [NormedAddCommGroup E]
+theorem setIntegral_Ioc_eq_intervalIntegral_neg_arc {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
     (hper : Function.Periodic f (2 * π))
     (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos α < Real.cos θ then g θ else 0) :

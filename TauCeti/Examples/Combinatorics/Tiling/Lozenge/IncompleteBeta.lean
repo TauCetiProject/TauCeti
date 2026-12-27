@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.IncompleteBeta
-import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
 import TauCeti.Examples.Analysis.SpecialFunctions.IncompleteBeta.Neighbours
 import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
 
@@ -19,7 +18,6 @@ import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
 * At a general slope the factor is not a sign: the ratios `w₁ G_w(0, −2) / K_ξ((0, 1); (0, 0))`,
   `w₁ G_w(−2, −1) / K_ξ((2, 0); (0, 0))` and `w₁ G_w(−1, −2) / K_ξ((1, 1); (0, 0))` are
   `−1/|1 − ξ|`, `|ξ|²` and `|ξ|/|1 − ξ|`.
-* At slope `(1/2, t)` two adjacent type-1 lozenges of a row have determinant `1/4 − 1/π²`.
 -/
 
 public section
@@ -32,12 +30,6 @@ open scoped Real
 namespace TauCeti.Examples.LozengeIncompleteBeta
 
 /-! ### The slope `(1/3, 1/3)` -/
-
-/-- `|1 − ξ(1/3, 1/3)| = 1`. -/
-theorem norm_one_sub_complexSlope_third : ‖1 - complexSlope (1 / 3) (1 / 3)‖ = 1 := by
-  rw [norm_one_sub_complexSlope (by norm_num) (by norm_num) (by norm_num),
-    show (1 : ℝ) - 1 / 3 - 1 / 3 = 1 / 3 by norm_num, mul_one_div, Real.sin_pi_div_three]
-  exact div_self (by positivity)
 
 /-- For uniform weights and `ξ = ξ(1/3, 1/3)` the comparison is the conjugation by `(−1)^{x+y}`. -/
 theorem lozengeKernel_one_one_one_eq (u v : ℤ × ℤ) :
@@ -132,39 +124,5 @@ theorem sin_mul_lozengeKernel_neg_one_neg_two (hs : 0 < s) (ht : 0 < t) (hst : s
     sin_mul_lozengeKernel_eq_mul_incompleteBetaKernel hs ht hst (0, 0) (1, 1)
 
 end Factors
-
-/-! ### A row at `s = 1/2` -/
-
-/-- At slope `(1/2, t)` the determinant of the incomplete beta kernel at two adjacent points of a
-row is `1/4 − 1/π²`. -/
-theorem det_incompleteBetaKernel_half_row {t : ℝ} (ht : 0 < t) (ht' : t < 1 / 2) :
-    (Matrix.of fun i j => incompleteBetaKernel (complexSlope (1 / 2) t)
-      ((![(0, 0), (1, 0)] : Fin 2 → ℤ × ℤ) i) (![(0, 0), (1, 0)] j)).det =
-      ((1 / 4 - 1 / π ^ 2 : ℝ) : ℂ) := by
-  have hs : (0 : ℝ) < 1 / 2 := by norm_num
-  have hst : 1 / 2 + t < 1 := by linarith
-  have him := im_complexSlope_pos hs ht hst
-  have harg := arg_complexSlope hs ht hst
-  have hn : ‖complexSlope (1 / 2) t‖ ≠ 0 := norm_ne_zero_iff.2 fun h => by
-    rw [h, zero_im] at him
-    exact him.false
-  have hself (v : ℤ × ℤ) : incompleteBetaKernel (complexSlope (1 / 2) t) v v = 1 / 2 := by
-    rw [incompleteBetaKernel_self (mem_slitPlane_iff.2 (Or.inr him.ne')), harg]
-    push_cast
-    field_simp
-  have h₁ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (0, 0) one_ne_zero
-  have h₂ := incompleteBetaKernel_add_row (complexSlope (1 / 2) t) (1, 0) (m := -1) (by norm_num)
-  rw [harg, Prod.mk_add_mk] at h₁ h₂
-  simp only [zero_add, add_zero, add_neg_cancel, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-    mul_one, mul_neg, zpow_one, zpow_neg_one, Real.sin_neg, mul_one_div,
-    Real.sin_pi_div_two] at h₁ h₂
-  simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hself,
-    h₁, h₂]
-  rw [← ofReal_mul]
-  have : ‖complexSlope (1 / 2) t‖ / π * (-‖complexSlope (1 / 2) t‖⁻¹ / -π) = 1 / π ^ 2 := by
-    field_simp
-  rw [this]
-  push_cast
-  ring
 
 end TauCeti.Examples.LozengeIncompleteBeta

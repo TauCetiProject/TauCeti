@@ -11,9 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.PathIndependence
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Combinatorics.Tiling.Lozenge.Integrable
 
 /-!
@@ -74,12 +74,6 @@ variable {w₁ w₂ w₃ : ℝ} {ξ : ℂ}
 
 /-! ### Weights proportional to the sides of the triangle `0, 1, ξ` -/
 
-/-- The law of cosines in the triangle `0, 1, ξ`. -/
-private theorem sq_norm_one_sub (ξ : ℂ) : ‖1 - ξ‖ ^ 2 = 1 - 2 * ξ.re + ‖ξ‖ ^ 2 := by
-  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply]
-  simp only [sub_re, one_re, sub_im, one_im]
-  ring
-
 /-- For `ξ` in the upper half-plane, weights proportional to the sides `|1 − ξ|`, `|ξ|`, `1` of the
 triangle `0, 1, ξ` are liquid. -/
 theorem isLiquidWeights_of_eq_mul_norm (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h₁ : w₁ = w₃ * ‖1 - ξ‖)
@@ -87,7 +81,7 @@ theorem isLiquidWeights_of_eq_mul_norm (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h₁
   have hre : |ξ.re| < ‖ξ‖ := abs_re_lt_norm.2 hξ.ne'
   have hre' : |1 - ξ.re| < ‖1 - ξ‖ := by
     simpa using abs_re_lt_norm (z := 1 - ξ).2 (by simpa using hξ.ne')
-  have hsq := sq_norm_one_sub ξ
+  have hsq : ‖1 - ξ‖ ^ 2 = 1 - 2 * ξ.re + ‖ξ‖ ^ 2 := RCLike.norm_one_sub_sq ξ
   obtain ⟨hl, hr⟩ := abs_lt.1 hre
   obtain ⟨hl', hr'⟩ := abs_lt.1 hre'
   have := norm_nonneg ξ
@@ -109,7 +103,7 @@ private theorem circleMap_lozengeZeroAngleFst (hξ : 0 < ξ.im) (h₃ : 0 < w₃
   have hw := isLiquidWeights_of_eq_mul_norm hξ h₃ h₁ h₂
   set θ₀ := lozengeZeroAngleFst w₁ w₂ w₃ with hθ₀
   have hξ₀ : 0 < ‖ξ‖ := norm_pos_iff.2 fun h => by simp [h] at hξ
-  have hsq := sq_norm_one_sub ξ
+  have hsq : ‖1 - ξ‖ ^ 2 = 1 - 2 * ξ.re + ‖ξ‖ ^ 2 := RCLike.norm_one_sub_sq ξ
   have hcos : ‖ξ‖ * Real.cos θ₀ = -ξ.re := by
     rw [hθ₀, hw.cos_lozengeZeroAngleFst, h₁, h₂]
     field_simp
@@ -131,20 +125,7 @@ private theorem circleMap_lozengeZeroAngleFst (hξ : 0 < ξ.im) (h₃ : 0 < w₃
       add_zero, conj_im]
     linarith
 
-/-- A point of the circle `|z| = R` lies on the real axis only at `sin θ = 0`. -/
-private theorem sin_eq_zero_of_circleMap_im_eq_zero {R θ : ℝ} (hR : R ≠ 0)
-    (h : (circleMap 0 R θ).im = 0) : Real.sin θ = 0 := by
-  rw [circleMap_zero, mul_im, ofReal_re, ofReal_im, exp_ofReal_mul_I_im, zero_mul,
-    add_zero] at h
-  exact (mul_eq_zero.1 h).resolve_left hR
-
 /-! ### The comparison -/
-
-/-- The sign `(−1)^{m−k}` splits as `(−1)^m (−1)^k`. -/
-private theorem neg_one_zpow_add_neg (m k : ℤ) :
-    (-1 : ℂ) ^ (m + -k) = (-1) ^ m * (-1) ^ k := by
-  rw [← zpow_add₀ (by norm_num)]
-  exact neg_one_zpow_eq_of_even_sub ⟨-k, by ring⟩
 
 /-- The conjugating factor `(−1)^{(u₁−v₁)+(u₂−v₂)} a^{v₁−u₁} b^{u₂−v₂}` is `κ(u) κ(v)⁻¹` for
 `κ(x, y) = (−1)^{x+y} a^{−x} b^y`. -/
@@ -231,6 +212,35 @@ private theorem periodic_integral_lozengeKernel_integrand (w₁ w₂ w₃ : ℝ)
   beta_reduce
   rw [lozengeCharFun_def, lozengeCharFun_def, e, e']
 
+/-- The conjugating factor of the comparison, on any arc of the circle `|z| = |ξ|`. With
+`m = u₁ − v₁` and `k = v₂ − u₂`, the integral over `θ` left by the inner integrals, multiplied by
+`w₁` and the normalising constant `(4π²)⁻¹` of the kernel, is the factor times
+`(2πi)⁻¹ ∫ (1 − z)^k z^{m−1} dz`. -/
+private theorem mul_smul_intervalIntegral_eq (hξ : 0 < ξ.im) (h₃ : 0 < w₃)
+    (h₁ : w₁ = w₃ * ‖1 - ξ‖) (h₂ : w₂ = w₃ * ‖ξ‖) (u v : ℤ × ℤ) (α β : ℝ) :
+    (w₁ : ℂ) * (((4 * π ^ 2)⁻¹ : ℝ) • ∫ θ in α..β,
+        2 * π * (-1) ^ (v.2 - u.2) * (w₁ : ℂ)⁻¹ *
+          (exp ((u.1 - v.1 : ℤ) * θ * I) *
+            ((w₃ + w₂ * exp (θ * I)) ^ (v.2 - u.2) * (w₁ : ℂ) ^ (-(v.2 - u.2))))) =
+      (-1) ^ ((u.1 - v.1) + (u.2 - v.2)) * (‖ξ‖ : ℂ) ^ (v.1 - u.1) *
+        (‖1 - ξ‖ : ℂ) ^ (u.2 - v.2) * ((2 * π * I)⁻¹ *
+          ∫ θ in α..β, deriv (circleMap 0 (-‖ξ‖)) θ •
+            ((1 - circleMap 0 (-‖ξ‖) θ) ^ (v.2 - u.2) *
+              circleMap 0 (-‖ξ‖) θ ^ (u.1 - v.1 - 1))) := by
+  have h₀ : ξ ≠ 0 := fun h => by simp [h] at hξ
+  have hw₁ : (w₁ : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (isLiquidWeights_of_eq_mul_norm hξ h₃ h₁ h₂).pos_fst.ne'
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hI := I_ne_zero
+  simp_rw [integrand_eq h₀ h₃ h₁ h₂]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, real_smul,
+    show u.1 - v.1 + (u.2 - v.2) = u.1 - v.1 - (v.2 - u.2) by ring,
+    neg_one_zpow_sub (u.1 - v.1), neg_sub u.1, neg_sub v.2, ofReal_inv]
+  generalize (∫ θ in α..β, deriv (circleMap 0 (-‖ξ‖)) θ • _ : ℂ) = X
+  push_cast
+  field_simp
+  ring
+
 /-- The comparison for `k = v₂ − u₂ ≥ 0`: the arc crosses the real axis at `|ξ|`. -/
 private theorem mul_lozengeKernel_of_le (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h₁ : w₁ = w₃ * ‖1 - ξ‖)
     (h₂ : w₂ = w₃ * ‖ξ‖) {u v : ℤ × ℤ} (huv : u.2 ≤ v.2) :
@@ -239,7 +249,6 @@ private theorem mul_lozengeKernel_of_le (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h�
         (‖1 - ξ‖ : ℂ) ^ (u.2 - v.2) * incompleteBetaKernel ξ v u := by
   have hw := isLiquidWeights_of_eq_mul_norm hξ h₃ h₁ h₂
   have h₀ : ξ ≠ 0 := fun h => by simp [h] at hξ
-  have h₀' : 1 - ξ ≠ 0 := fun h => by simpa [hξ.ne'] using congrArg im h
   have hw₁ : (w₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 hw.pos_fst.ne'
   have hθ₀ := hw.lozengeZeroAngleFst_mem_Ioo
   have hγ₀ := circleMap_lozengeZeroAngleFst hξ h₃ h₁ h₂
@@ -251,22 +260,13 @@ private theorem mul_lozengeKernel_of_le (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h�
     setIntegral_Ioc_eq_intervalIntegral_arc (lozengeZeroAngleFst_mem_Icc w₁ w₂ w₃)
       fun θ hθ => integral_lozengeKernel_integrand_of_neg hw.pos_fst hw.pos_snd h₃ hd hθ]
   · simp_rw [integrand_of_neg hw₁ (d := u - v - (0, 1)) (m := u.1 - v.1) (k := v.2 - u.2) (by simp)
-      (by simp only [Prod.snd_sub]; ring), integrand_eq h₀ h₃ h₁ h₂]
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, real_smul]
-    set X := ∫ θ in lozengeZeroAngleFst w₁ w₂ w₃..2 * π - lozengeZeroAngleFst w₁ w₂ w₃,
-      deriv (circleMap 0 (-‖ξ‖)) θ • ((1 - circleMap 0 (-‖ξ‖) θ) ^ (v.2 - u.2) *
-        circleMap 0 (-‖ξ‖) θ ^ (u.1 - v.1 - 1))
-    rw [show u.2 - v.2 = -(v.2 - u.2) by ring, neg_one_zpow_add_neg, neg_sub u.1 v.1,
-      ofReal_inv]
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    have hI := I_ne_zero
-    push_cast
-    field_simp
-    ring
+      (by simp only [Prod.snd_sub]; ring)]
+    exact mul_smul_intervalIntegral_eq hξ h₃ h₁ h₂ u v _ _
   · rw [sub_eq_neg_add, (periodic_circleMap 0 _) _, ← conj_circleMap_zero, hγ₀, conj_conj]
   · intro θ hθ him
     rw [uIcc_of_le (by linarith [hθ₀.2])] at hθ
-    have hsin := sin_eq_zero_of_circleMap_im_eq_zero (neg_ne_zero.2 (norm_ne_zero_iff.2 h₀)) him
+    rw [circleMap_zero_im] at him
+    have hsin := (mul_eq_zero.1 him).resolve_left (neg_ne_zero.2 (norm_ne_zero_iff.2 h₀))
     have hθπ : θ = π := by
       by_contra hne
       rcases lt_or_gt_of_ne hne with h | h
@@ -285,7 +285,6 @@ private theorem mul_lozengeKernel_of_lt (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h�
         (‖1 - ξ‖ : ℂ) ^ (u.2 - v.2) * incompleteBetaKernel ξ v u := by
   have hw := isLiquidWeights_of_eq_mul_norm hξ h₃ h₁ h₂
   have h₀ : ξ ≠ 0 := fun h => by simp [h] at hξ
-  have h₀' : 1 - ξ ≠ 0 := fun h => by simpa [hξ.ne'] using congrArg im h
   have hw₁ : (w₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 hw.pos_fst.ne'
   have hθ₀ := hw.lozengeZeroAngleFst_mem_Ioo
   have hγ₀ := circleMap_lozengeZeroAngleFst hξ h₃ h₁ h₂
@@ -294,27 +293,19 @@ private theorem mul_lozengeKernel_of_lt (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h�
       (.of_contDiffOn (contDiff_circleMap 0 (-‖ξ‖)).contDiffOn) hγ₀
       (b := -lozengeZeroAngleFst w₁ w₂ w₃) ?_ ?_,
     lozengeKernel_eq_integral_integral hw.integrableOn_inv_lozengeCharFun,
-    setIntegral_Ioc_eq_intervalIntegral_symm_arc (lozengeZeroAngleFst_mem_Icc w₁ w₂ w₃)
+    setIntegral_Ioc_eq_intervalIntegral_neg_arc (lozengeZeroAngleFst_mem_Icc w₁ w₂ w₃)
       (periodic_integral_lozengeKernel_integrand w₁ w₂ w₃ _)
       fun θ hθ => integral_lozengeKernel_integrand_of_nonneg hw.pos_fst hw.pos_snd h₃ hd hθ,
     intervalIntegral.integral_symm (-lozengeZeroAngleFst w₁ w₂ w₃)]
   · simp_rw [integrand_of_nonneg hw₁ (d := u - v - (0, 1)) (m := u.1 - v.1) (k := v.2 - u.2)
-      (by simp) (by simp only [Prod.snd_sub]; ring), integrand_eq h₀ h₃ h₁ h₂]
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, real_smul]
-    set X := ∫ θ in -lozengeZeroAngleFst w₁ w₂ w₃..lozengeZeroAngleFst w₁ w₂ w₃,
-      deriv (circleMap 0 (-‖ξ‖)) θ • ((1 - circleMap 0 (-‖ξ‖) θ) ^ (v.2 - u.2) *
-        circleMap 0 (-‖ξ‖) θ ^ (u.1 - v.1 - 1))
-    rw [show u.2 - v.2 = -(v.2 - u.2) by ring, neg_one_zpow_add_neg, neg_sub u.1 v.1,
-      ofReal_inv]
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    have hI := I_ne_zero
-    push_cast
-    field_simp
-    ring
+      (by simp) (by simp only [Prod.snd_sub]; ring), neg_mul]
+    rw [intervalIntegral.integral_neg, smul_neg, mul_neg, mul_neg, mul_neg]
+    exact congrArg Neg.neg (mul_smul_intervalIntegral_eq hξ h₃ h₁ h₂ u v _ _)
   · rw [← conj_circleMap_zero, hγ₀, conj_conj]
   · intro θ hθ him
     rw [uIcc_of_ge (by linarith [hθ₀.1])] at hθ
-    have hsin := sin_eq_zero_of_circleMap_im_eq_zero (neg_ne_zero.2 (norm_ne_zero_iff.2 h₀)) him
+    rw [circleMap_zero_im] at him
+    have hsin := (mul_eq_zero.1 him).resolve_left (neg_ne_zero.2 (norm_ne_zero_iff.2 h₀))
     have hθz : θ = 0 := (Real.sin_eq_zero_iff_of_lt_of_lt (by linarith [hθ.1, hθ₀.2])
       (by linarith [hθ.2, hθ₀.2])).1 hsin
     simpa [hθz, circleMap_zero] using h₀
@@ -361,9 +352,10 @@ theorem det_mul_lozengeKernel_eq_det_incompleteBetaKernel {ι : Type*} [Fintype 
     Matrix.det_diagonal, Finset.prod_inv_distrib, mul_right_comm,
     mul_inv_cancel₀ (Finset.prod_ne_zero_iff.2 fun i _ => hκ₀ i), one_mul]
 
-/-- The form in which the correlations of the determinantal measure of `w` are stated, with the
-edge weights in front: `w₁^m det [G_w(v_i − v_j − e₂)] = det [K_ξ(v_i; v_j)]` for a family of `m`
-points. -/
+/-- **The determinants of the two kernels agree, with the weights in front.** Let `ξ` lie in the
+upper half-plane and let `w` be proportional to the sides `(|1 − ξ|, |ξ|, 1)` of the triangle
+`0, 1, ξ`. For every family `v` of `m` points of `ℤ²`,
+`w₁^m det [G_w(v_i − v_j − e₂)] = det [K_ξ(v_i; v_j)]`. -/
 theorem pow_card_mul_det_lozengeKernel_eq_det_incompleteBetaKernel {ι : Type*} [Fintype ι]
     [DecidableEq ι] (hξ : 0 < ξ.im) (h₃ : 0 < w₃) (h₁ : w₁ = w₃ * ‖1 - ξ‖) (h₂ : w₂ = w₃ * ‖ξ‖)
     (v : ι → ℤ × ℤ) :
@@ -374,18 +366,6 @@ theorem pow_card_mul_det_lozengeKernel_eq_det_incompleteBetaKernel {ι : Type*} 
   exact congrArg Matrix.det (Matrix.ext fun i j => by simp)
 
 /-! ### Sine weights and general liquid weights -/
-
-/-- On the open triangle of slopes, the sine weights `(sin πs, sin πt, sin π(1 − s − t))` are
-proportional to the sides `(|1 − ξ|, |ξ|, 1)` of the triangle `0, 1, ξ` for `ξ = ξ(s, t)`. -/
-theorem sin_eq_mul_norm_complexSlope {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
-    0 < Real.sin (π * (1 - s - t)) ∧
-      Real.sin (π * s) = Real.sin (π * (1 - s - t)) * ‖1 - complexSlope s t‖ ∧
-      Real.sin (π * t) = Real.sin (π * (1 - s - t)) * ‖complexSlope s t‖ := by
-  have h : 0 < Real.sin (π * (1 - s - t)) := sin_pi_mul_pos_of_pos_of_lt_one (by linarith)
-    (by linarith)
-  rw [norm_one_sub_complexSlope hs ht hst, norm_complexSlope hs ht hst,
-    mul_div_cancel₀ _ h.ne', mul_div_cancel₀ _ h.ne']
-  exact ⟨h, rfl, rfl⟩
 
 /-- On the open triangle of slopes, the sine weights are liquid. -/
 theorem isLiquidWeights_sin {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < 1) :
@@ -411,8 +391,12 @@ opposite `w₁`, `w₂` in the triangle with sides `w₁, w₂, w₃`, then `ξ 
 upper half-plane and `w` is proportional to the sides `(|1 − ξ|, |ξ|, 1)` of the triangle
 `0, 1, ξ`. -/
 theorem IsLiquidWeights.eq_mul_norm_complexSlope (hw : IsLiquidWeights w₁ w₂ w₃) :
-    let ξ := complexSlope (lozengeTriangleAngle w₁ w₂ w₃ / π) (lozengeTriangleAngle w₂ w₁ w₃ / π)
-    0 < ξ.im ∧ w₁ = w₃ * ‖1 - ξ‖ ∧ w₂ = w₃ * ‖ξ‖ := by
+    0 < (complexSlope (lozengeTriangleAngle w₁ w₂ w₃ / π)
+        (lozengeTriangleAngle w₂ w₁ w₃ / π)).im ∧
+      w₁ = w₃ * ‖1 - complexSlope (lozengeTriangleAngle w₁ w₂ w₃ / π)
+        (lozengeTriangleAngle w₂ w₁ w₃ / π)‖ ∧
+      w₂ = w₃ * ‖complexSlope (lozengeTriangleAngle w₁ w₂ w₃ / π)
+        (lozengeTriangleAngle w₂ w₁ w₃ / π)‖ := by
   obtain ⟨ha, hb, hc⟩ := isLiquidWeights_iff.1 hw
   have p₁ := hw.pos_fst
   have p₂ := hw.pos_snd
