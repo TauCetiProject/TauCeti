@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Noetherian
 public import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 public import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Module.FinitePresentation
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
@@ -39,8 +40,8 @@ the closure, that is `N.topologicalClosure = N`, and `N` is closed because its c
 * `TauCeti.Huber.isClosed_of_isNoetherian`: in a noetherian module, *every* submodule is closed.
 * `TauCeti.Huber.isNoetherian_iff_forall_isClosed` and
   `TauCeti.Huber.isNoetherianRing_iff_forall_isClosed`: Wedhorn's Proposition 6.17, that a complete
-  Hausdorff first-countable module over a complete Hausdorff Tate ring, and in particular the ring
-  itself, is noetherian exactly when all of its submodules are closed. The converse direction is
+  Hausdorff first-countable module over a complete Tate ring is noetherian exactly when all of its
+  submodules are closed. The ring specialization assumes a Hausdorff ring. The converse direction is
   `TauCeti.isNoetherian_of_forall_isClosed`.
 * `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap`: over a complete
   noetherian Tate ring, a finite module with its module topology has a presentation

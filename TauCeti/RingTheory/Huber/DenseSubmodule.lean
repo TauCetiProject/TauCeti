@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Perturbation
-import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
-# Dense submodules of a module-finite complete Tate-module
+# Dense submodules of a module-finite Baire module over a Tate ring
 
-A dense submodule of a module-finite, complete, metrisable module over a complete Tate ring is
+A dense submodule of a module-finite Hausdorff Baire module over a complete Tate ring is
 the whole module. This is Bosch–Güntzer–Remmert §3.7.2/1 in its intrinsic form, and it is the
 step that makes finitely generated submodules closed on the route to Wedhorn 6.17/6.18.
 
@@ -21,8 +20,8 @@ the module, and a family close enough to a generating family generates
 
 ## Main results
 
-* `TauCeti.Huber.eq_top_of_dense_of_module_finite`: a dense submodule of a module-finite complete
-  Tate-module is everything.
+* `TauCeti.Huber.eq_top_of_dense_of_module_finite`: a dense submodule of a module-finite
+  Hausdorff Baire module over a complete Tate ring is everything.
 
 ## References
 
@@ -39,7 +38,6 @@ is replaced by the stability of generating families under small perturbations.
 -/
 
 open Filter Topology
-open scoped Uniformity
 
 public section
 
@@ -47,16 +45,16 @@ namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
   [IsTopologicalRing A] [IsTateRing A]
-  {V : Type*} [AddCommGroup V] [UniformSpace V] [IsUniformAddGroup V] [CompleteSpace V]
-  [(𝓤 V).IsCountablyGenerated] [T0Space V] [Module A V] [ContinuousSMul A V]
+  {V : Type*} [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [BaireSpace V] [T0Space V] [Module A V] [ContinuousSMul A V]
 
-/-- **A dense submodule of a module-finite complete Tate-module is everything**
+/-- **A dense submodule of a module-finite Hausdorff Baire module is everything**
 (Bosch–Güntzer–Remmert §3.7.2/1).
 
 `N` is a submodule of `V` whose closure is all of `V`; the conclusion is that `N` was already all
 of `V`. The hypotheses are carried by the ambient instances: `A` is a complete Tate
-ring, `V` is a complete `T0` topological `A`-module with countably generated uniformity and
-continuous scalar action, and `V` is *module-finite* over `A`. Module-finiteness is what makes
+ring, `V` is a `T0` Baire topological `A`-module with continuous scalar action, and `V` is
+*module-finite* over `A`. Module-finiteness is what makes
 the statement true — a dense submodule of an infinite-dimensional complete module need not be
 everything. -/
 theorem eq_top_of_dense_of_module_finite [Module.Finite A V] (N : Submodule A V)

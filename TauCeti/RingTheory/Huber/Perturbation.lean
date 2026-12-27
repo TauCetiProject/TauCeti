@@ -14,7 +14,7 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 /-!
 # Small perturbations of surjections over a Tate ring
 
-A continuous surjective linear map from a complete, first-countable nonarchimedean module over a
+A continuous surjective linear map from a complete nonarchimedean module over a
 Tate ring to a Hausdorff Baire module stays surjective under small perturbations. So a finite
 generating family of a Hausdorff Baire module over a complete Tate ring stays generating when its
 members move a little. These are analogues over a Tate ring of Kiehl's Lemma 1.3: smallness is
@@ -43,7 +43,7 @@ namespace LinearMap
 
 variable {A M N : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
-  [NonarchimedeanAddGroup M] [(𝓝 (0 : M)).IsCountablyGenerated] [Module A M] [ContinuousSMul A M]
+  [NonarchimedeanAddGroup M] [Module A M] [ContinuousSMul A M]
   [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T0Space N] [BaireSpace N]
   [Module A N] [ContinuousConstSMul A N]
 
@@ -58,6 +58,17 @@ theorem exists_mem_nhds_forall_surjective_sub (f : M →ₗ[A] N) (hf : Continuo
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
   have hpow (U : Set M) (hU : U ∈ 𝓝 0) : ∀ᶠ k in atTop, ∀ m ∈ S, ϖ ^ k • m ∈ U :=
     hS.eventually_smul_mem hϖ.isTopologicallyNilpotent hU
+  have hmem (k : ℕ) : ϖ ^ k • S ∈ 𝓝 0 := by
+    simpa using (hϖ.isUnit.pow k).smul_mem_nhds_smul_iff.mpr hS₀
+  have hb : (𝓝 (0 : M)).HasBasis (fun _ : ℕ ↦ True) (fun k ↦ ϖ ^ k • S) := by
+    rw [Filter.hasBasis_iff]
+    intro U
+    refine ⟨fun hU ↦ ?_, fun ⟨k, _, hk⟩ ↦ mem_of_superset (hmem k) hk⟩
+    obtain ⟨k, hk⟩ := (hpow U hU).exists
+    refine ⟨k, trivial, ?_⟩
+    rintro _ ⟨m, hm, rfl⟩
+    exact hk m hm
+  have : (𝓝 (0 : M)).IsCountablyGenerated := hb.isCountablyGenerated
   have hfS : f '' S ∈ 𝓝 (0 : N) :=
     map_zero f ▸ (f.isOpenMap_of_isTateRing hsurj hf.continuousAt).image_mem_nhds hS₀
   refine ⟨ϖ • f '' S, by simpa using hϖ.isUnit.smul_mem_nhds_smul_iff.mpr hfS, fun ε hεS ↦ ?_⟩
@@ -71,8 +82,7 @@ theorem exists_mem_nhds_forall_surjective_sub (f : M →ₗ[A] N) (hf : Continuo
     intro W hW
     have hfW : f ⁻¹' W ∈ 𝓝 0 := hf.continuousAt.preimage_mem_nhds (by rwa [map_zero])
     obtain ⟨k, hk⟩ := ((tendsto_add_atTop_nat 1).eventually (hpow _ hfW)).exists
-    have hkS : ϖ ^ k • S ∈ 𝓝 0 := by simpa using (hϖ.isUnit.pow k).smul_mem_nhds_smul_iff.mpr hS₀
-    refine mem_map.mpr (mem_of_superset hkS ?_)
+    refine mem_map.mpr (mem_of_superset (hmem k) ?_)
     rintro _ ⟨m, hm, rfl⟩
     obtain ⟨m', hm', h⟩ := hεf m hm
     simpa only [mem_preimage, map_smul, h, pow_succ, mul_smul] using hk m' hm'

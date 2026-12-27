@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Huber.FiniteModuleTopology
 /-!
 # Strict morphisms out of a finite module over a Tate ring
 
-Let `A` be a complete Hausdorff Tate ring, let `M` be a finite `A`-module and let `N` be a
+Let `A` be a complete Tate ring, let `M` be a finite `A`-module and let `N` be a
 noetherian `A`-module, each carrying a complete Hausdorff first-countable topology making it a
 topological `A`-module. This file proves that every linear map `M →ₗ[A] N` is strict: it is open
 onto its image, and in particular continuous, with no continuity hypothesis imposed on it. This is

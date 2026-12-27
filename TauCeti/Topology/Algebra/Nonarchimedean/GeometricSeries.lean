@@ -209,15 +209,10 @@ theorem surjective_sub_of_forall_exists (f ε : M →ₗ[R] N) (hf : Continuous 
     refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
     rw [Nat.cofinite_eq_atTop]
     exact fun U hU ↦ (hS U hU).mono fun n hn ↦ hn _ (Subtype.coe_prop _)
-  have hfx := hx.hasSum.map f hf
-  have hsum := hfx.sub ((hasSum_nat_add_iff' 1).mpr hfx)
-  have hεsum : HasSum (fun n ↦ f (x n) - f (x (n + 1))) ((f - ε) (∑' n, x n)) := by
-    have h := hfx.sub (hx.hasSum.map ε hε)
-    rw [LinearMap.sub_apply]
-    simpa only [Function.comp_def, hεx] using h
+  have key := hx.hasSum.map_eq_map_add_map_zero (L := f.toAddMonoidHom)
+    (M := ε.toAddMonoidHom) hf hε fun n ↦ (hεx n).symm
   have h0 : (f - ε) (∑' n, x n) = ϖ ^ k • y := by
-    refine hεsum.unique ?_
-    simpa [Function.comp_def, x, hfm] using hsum
+    simpa [LinearMap.sub_apply, x, hfm] using sub_eq_iff_eq_add'.2 key
   obtain ⟨u, hu⟩ := hϖ.pow k
   refine ⟨(↑u⁻¹ : R) • ∑' n, x n, ?_⟩
   rw [map_smul, h0, ← hu, smul_smul, Units.inv_mul, one_smul]

@@ -39,7 +39,7 @@ sums, negations and nonarchimedean additive subgroup closures are new.
   linear maps, send bounded subsets of modules to bounded subsets.
 * `TauCeti.isModuleBounded_prod_iff`: a subset of a product of two modules is bounded exactly
   when both of its projections are.
-* `TauCeti.isModuleBounded_univ_pi`: a product of finitely many bounded sets is bounded.
+* `TauCeti.isModuleBounded_univ_pi`: an arbitrary product of bounded sets is bounded.
 * `TauCeti.IsModuleBounded.eventually_smul_mem`: scalars tending to zero move a bounded set into
   every neighbourhood of zero.
 * `TauCeti.IsModuleBounded.smul`: in a scalar tower, a bounded set of scalars times a bounded
@@ -180,17 +180,18 @@ theorem isModuleBounded_prod_iff [Zero N] [SMul R N] {S : Set (M × N)} :
     exact hU ⟨hVS₁ (Set.smul_mem_smul hv.1 ⟨s, hs, rfl⟩),
       hVS₂ (Set.smul_mem_smul hv.2 ⟨s, hs, rfl⟩)⟩
 
-/-- A product of finitely many bounded sets is bounded. -/
-theorem isModuleBounded_univ_pi {ι : Type*} [Finite ι] {M : ι → Type*}
+/-- An arbitrary product of bounded sets is bounded in the product topology. -/
+theorem isModuleBounded_univ_pi {ι : Type*} {M : ι → Type*}
     [∀ i, TopologicalSpace (M i)] [∀ i, Zero (M i)] [∀ i, SMul R (M i)] {S : ∀ i, Set (M i)}
     (hS : ∀ i, IsModuleBounded R (S i)) : IsModuleBounded R (Set.univ.pi S) := by
   intro U hU
   rw [nhds_pi, Filter.mem_pi'] at hU
   obtain ⟨I, W, hW, hWU⟩ := hU
   choose V hV hVS using fun i ↦ hS i (W i) (hW i)
-  refine ⟨⋂ i, V i, iInter_mem.mpr hV, ?_⟩
+  refine ⟨⋂ i ∈ I, V i, (Filter.biInter_finset_mem I).mpr fun i _ ↦ hV i, ?_⟩
   rintro _ ⟨v, hv, s, hs, rfl⟩
-  exact hWU fun i _ ↦ hVS i (Set.smul_mem_smul (Set.mem_iInter.mp hv i) (hs i (Set.mem_univ i)))
+  exact hWU fun i hi ↦ hVS i (Set.smul_mem_smul
+    (Set.mem_iInter.mp (Set.mem_iInter.mp hv i) hi) (hs i (Set.mem_univ i)))
 
 /-- The product of two bounded sets is bounded. -/
 theorem IsModuleBounded.prod [Zero N] [SMul R N] {S : Set M} {T : Set N}
