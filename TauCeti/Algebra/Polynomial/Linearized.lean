@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Algebra.MonoidAlgebra.Module
 import TauCeti.Algebra.Polynomial.Roots
 
@@ -14,8 +15,8 @@ import TauCeti.Algebra.Polynomial.Roots
 
 A *`q`-polynomial*, or linearized polynomial, is a polynomial `L = ∑ aᵢ X ^ (q ^ i)`: every exponent
 that occurs in it is a power of `q`. The `q`-polynomials over a semiring are closed under sums,
-finite sums and scalar multiples, and over a ring under negation and differences. The trailing
-degree of a nonzero `q`-polynomial is a power of `q`.
+finite sums, scalar multiples and coefficient maps, and over a ring under negation and differences.
+The trailing degree of a nonzero `q`-polynomial is a power of `q`.
 
 The finite-field theory of `q`-polynomials, for `q` the number of elements of a finite field, is
 in `TauCeti.FieldTheory.Finite.Linearized`.
@@ -27,7 +28,8 @@ in `TauCeti.FieldTheory.Finite.Linearized`.
 ## Main results
 
 * `Polynomial.IsLinearized.add`, `Polynomial.IsLinearized.C_mul`, `Polynomial.isLinearized_sum`,
-  `Polynomial.IsLinearized.neg`, `Polynomial.IsLinearized.sub`: closure properties.
+  `Polynomial.IsLinearized.map`, `Polynomial.IsLinearized.neg`, `Polynomial.IsLinearized.sub`:
+  closure properties.
 * `Polynomial.IsLinearized.exists_natTrailingDegree_eq_pow`: the trailing degree of a nonzero
   `q`-polynomial is a power of `q`.
 * `Polynomial.IsLinearized.natTrailingDegree_eq_one_iff`: for `q ≠ 0`, the trailing degree is `1`
@@ -72,7 +74,7 @@ theorem isLinearized_zero (q : ℕ) : IsLinearized q (0 : R[X]) :=
 /-- The monomials `a X ^ (q ^ i)` are `q`-polynomials. -/
 @[simp]
 theorem isLinearized_monomial (q i : ℕ) (a : R) : IsLinearized q (monomial (q ^ i) a) :=
-  Finsupp.single_mem_supported R (s := {n : ℕ | ∃ j : ℕ, n = q ^ j}) a ⟨i, rfl⟩
+  fun _ hn ↦ ⟨i, Finset.mem_singleton.1 (support_monomial_subset _ _ hn)⟩
 
 /-- The powers `X ^ (q ^ i)` are `q`-polynomials. -/
 @[simp]
@@ -93,6 +95,11 @@ theorem IsLinearized.add (hL : IsLinearized q L) (hM : IsLinearized q M) :
 theorem IsLinearized.C_mul (hL : IsLinearized q L) (a : R) : IsLinearized q (C a * L) := by
   rw [← smul_eq_C_mul]
   exact (linearizedSubmodule R q).smul_mem a hL
+
+/-- Mapping the coefficients of a `q`-polynomial preserves linearization. -/
+theorem IsLinearized.map {S : Type*} [Semiring S] (hL : IsLinearized q L) (f : R →+* S) :
+    IsLinearized q (L.map f) :=
+  fun n hn ↦ hL n (support_map_subset f L hn)
 
 /-- Finite sums of `q`-polynomials are `q`-polynomials. -/
 theorem isLinearized_sum {ι : Type*} (s : Finset ι) {f : ι → R[X]}
