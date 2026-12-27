@@ -98,10 +98,8 @@ the coefficients of its inverse `g`, except the constant one, are negative. -/
 theorem coeff_neg_of_mul_eq_one_of_sq_lt (hf : ∀ n, 0 ≤ coeff n f)
     (hlog : ∀ n, coeff (n + 1) f ^ 2 < coeff n f * coeff (n + 2) f) (h : f * g = 1) {n : ℕ}
     (hn : n ≠ 0) : coeff n g < 0 := by
-  replace hf (n : ℕ) : 0 < coeff n f := (hf n).lt_of_ne' fun h₀ ↦ by
-    have := hlog n
-    rw [h₀, zero_mul] at this
-    exact this.not_ge (sq_nonneg _)
+  replace hf (n : ℕ) : 0 < coeff n f :=
+    pos_of_mul_pos_left ((sq_nonneg _).trans_lt (hlog n)) (hf (n + 2))
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn

@@ -114,8 +114,7 @@ private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) {q
   -- Multiply by the series of `z / artanh z` and divide by `2 z`.
   have h₃ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣
       ((C 2 * X * q - C 2 * T * s : ℝ[X]) : ℝ⟦X⟧) := by
-    obtain ⟨u, hu⟩ := h₁
-    exact ⟨u, by rw [hu]; simp⟩
+    simpa using map_dvd Polynomial.coeToPowerSeries.ringHom h₁
   have h₄ := (h₃.add (h₂.mul_right (PowerSeries.C 2 * (s : ℝ⟦X⟧)))).mul_left
     (PowerSeries.C (1 / 2 : ℝ) * divArtanhSeries ℝ)
   have h₅ : PowerSeries.C (1 / 2 : ℝ) * PowerSeries.C 2 = 1 := by

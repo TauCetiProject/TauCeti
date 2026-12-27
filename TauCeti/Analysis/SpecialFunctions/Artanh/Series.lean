@@ -57,6 +57,12 @@ theorem coeff_artanhSeries (n : ℕ) :
     PowerSeries.coeff n (artanhSeries K) = if Odd n then (n : K)⁻¹ else 0 :=
   PowerSeries.coeff_mk _ _
 
+/-- The power series of `artanh` has no constant term. -/
+@[simp]
+theorem constantCoeff_artanhSeries : PowerSeries.constantCoeff (artanhSeries K) = 0 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_artanhSeries]
+  simp
+
 -- The power series of `artanh x / x` in the variable `x ^ 2`.
 private noncomputable def artanhDivSeries : K⟦X⟧ :=
   PowerSeries.mk fun i ↦ (2 * i + 1 : K)⁻¹

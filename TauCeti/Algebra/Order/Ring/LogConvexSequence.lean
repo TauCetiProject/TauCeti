@@ -69,10 +69,7 @@ theorem mul_succ_le_succ_mul_of_sq_le_mul (ha : ∀ n, 0 ≤ a n)
 theorem mul_succ_lt_succ_mul_of_sq_lt_mul (ha : ∀ n, 0 ≤ a n)
     (hlog : ∀ n, a (n + 1) ^ 2 < a n * a (n + 2)) {i n : ℕ} (hin : i < n) :
     a n * a (i + 1) < a (n + 1) * a i := by
-  have hi : 0 < a i := (ha i).lt_of_ne' fun h₀ ↦ by
-    have := hlog i
-    rw [h₀, zero_mul] at this
-    exact this.not_ge (sq_nonneg _)
+  have hi : 0 < a i := pos_of_mul_pos_left ((sq_nonneg _).trans_lt (hlog i)) (ha (i + 2))
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hin)
   refine lt_of_mul_lt_mul_left ?_ (ha n)
   have h₁ := mul_le_mul_of_nonneg_left (mul_succ_le_succ_mul_of_sq_le_mul ha
