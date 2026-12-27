@@ -44,6 +44,9 @@ a finite locally free sheaf `Y`, it is
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.3.6.
+* J. Flake, R. Laugwitz, S. Posur, [*Projection formulas and induced
+  functors*](https://arxiv.org/abs/2402.10094v1), Equation (3.1), Lemma 3.7, and Corollary 3.19.
+  Their left dual has the evaluation order of Lean's `ExactPairing Z Z'`.
 * The construction and the proof of the transpose formula generalize
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardTensorLeftIso` in
   `TauCeti/AlgebraicGeometry/VectorBundle/ProjectionFormula.lean`, whose canonical comparison
