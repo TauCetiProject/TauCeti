@@ -111,8 +111,7 @@ theorem eq_ker_zero_pow (h : E.IsSupersingular N)
     (subschemeι_comp_mulBy_of_finrank hgrp hfinite inferInstance hN)) default
   rwa [hN] at this
 
-/-- **The only Drinfeld basis of a connected `E[N]` is the zero homomorphism.** So the zero
-homomorphism is a Drinfeld basis here, although it is not injective for `N ≠ 1`. -/
+/-- **The only Drinfeld basis of a connected `E[N]` is the zero homomorphism**, which is one. -/
 theorem isDrinfeldBasis_iff_eq_one (h : E.IsSupersingular N)
     {φ : Multiplicative (ZMod N × ZMod N) →*
       (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)} :

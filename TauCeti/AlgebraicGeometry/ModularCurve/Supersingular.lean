@@ -47,18 +47,21 @@ open ModuliProblem
 variable {B : Scheme.{u}} {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
   (s : Spec (.of K) ⟶ B) {N : ℕ} [NeZero N]
 
-/-- **If `E[N]` is connected, `E` has exactly one `[Γ(N)]`-structure**: the zero homomorphism. For
-`N = p ^ n`, connectedness of `E[N]` follows from that of `E[p]` (`IsSupersingular.pow`). -/
+/-- **If `E[N]` is connected, `E` has exactly one `[Γ(N)]`-structure.** The corresponding Drinfeld
+basis is identified in `IsSupersingular.isDrinfeldBasis_iff_eq_one`. For `N = p ^ n`, connectedness
+of `E[N]` follows from that of `E[p]` (`IsSupersingular.pow`). -/
 theorem nonempty_unique_gamma_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gamma B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
   ⟨((gammaEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isDrinfeldBasis_iff_eq_one)).unique⟩
 
-/-- **If `E[N]` is connected, `E` has exactly one `[Γ₁(N)]`-structure**: the zero section. -/
+/-- **If `E[N]` is connected, `E` has exactly one `[Γ₁(N)]`-structure.** The corresponding point is
+identified in `IsSupersingular.isOfExactOrder_iff_eq_one`. -/
 theorem nonempty_unique_gammaOne_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gammaOne B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
   ⟨((gammaOneEquiv _).trans (.subtypeEquivRight fun _ ↦ h.isOfExactOrder_iff_eq_one)).unique⟩
 
-/-- **If `E[N]` is connected, `E` has exactly one `[Γ₀(N)]`-structure**: the divisor `N [0]`. -/
+/-- **If `E[N]` is connected, `E` has exactly one `[Γ₀(N)]`-structure.** The corresponding subgroup
+is identified in `IsSupersingular.isCyclicSubgroup_iff_eq_ker_zero_pow`. -/
 theorem nonempty_unique_gammaZero_obj (h : E.IsSupersingular N) :
     Nonempty (Unique ((gammaZero B N).obj (op ⟨Spec (.of K), s, E⟩))) :=
   ⟨((gammaZeroEquiv _).trans
