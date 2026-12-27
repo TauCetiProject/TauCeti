@@ -139,10 +139,8 @@ theorem covariantDerivative_halfSpinorBundleTwistEquiv_symm_tmul
         mul_smul g, Orientation.HalfSpinModel.ofCircle_smul, Circle.smul_def, smul_comm g (_ : ℂ),
         smul_smul, smul_eq_mul])
     (fun y φ₀ σ₀ ↦ (s.halfSpinorBundleTwistEquiv L o hqf b ρ hρ ε y).symm (φ₀ ⊗ₜ[ℂ] σ₀))
-    -- The comparison reads the class in the extension of the fibre product, which is
-    -- `(s.twist L).P` by definition of the twist; `rfl` closes this difference.
     (fun y p q ψ z ↦ (s.halfSpinorBundleTwistEquiv_symm_tmul L o hqf b ρ hρ ε p q ψ z).trans
-      (by rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]; rfl))
+      (by rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]))
     (isConnectionForm_twistConnectionForm hC ha) (mpullback_twistConnectionForm hC ha) hφ hσ v
 
 end HalfSpinor
@@ -185,10 +183,8 @@ theorem covariantDerivative_determinantLineTwistEquiv_symm_tmul
         smul_eq_mul]
       ring_nf)
     (fun y δ₀ σ₀ τ₀ ↦ (s.determinantLineTwistEquiv L y).symm (δ₀ ⊗ₜ[ℂ] (σ₀ ⊗ₜ[ℂ] τ₀)))
-    -- As for half-spinors, `rfl` identifies the extension of the fibre product with
-    -- `(s.twist L).P`.
     (fun y p q w z z' ↦ (s.determinantLineTwistEquiv_symm_tmul L p q w z z').trans
-      (by rw [determinantModelMul_apply, smul_smul]; rfl))
+      (by rw [determinantModelMul_apply, smul_smul]))
     (isConnectionForm_twistConnectionForm hC ha) (mpullback_twistConnectionForm hC ha) hδ hσ hτ v
   rw [h, map_add, TensorProduct.tmul_add, map_add, add_assoc]
 

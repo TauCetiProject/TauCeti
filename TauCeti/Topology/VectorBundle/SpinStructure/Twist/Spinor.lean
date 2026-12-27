@@ -114,6 +114,7 @@ local notation "hμ" => spinCGroup.continuous_mulCircle (realCliffordForm n 0) h
 
 /-! ### Bundles associated to the twist -/
 
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V] in
 /-- **Changing frames in a bundle associated to the twist**: for `(p, q) = (p₀ g, q₀ u)`,
 `[[(p, q), h], w] = [[(p₀, q₀), 1], (g [1, u] h) w]`. -/
 theorem twist_associatedBundleMk_op_smul {M : Type*} [TopologicalSpace M] [MulAction SpinC M]
@@ -121,10 +122,8 @@ theorem twist_associatedBundleMk_op_smul {M : Type*} [TopologicalSpace M] [MulAc
     (g : SpinC) (u : Circle) (h : SpinC) (w : M) :
     AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ hμ) SpinC
         (Extend.mk μ hμ (FiberProd.mk (op g • p₀) (op u • q₀)) h) w =
-      AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ hμ) SpinC
-        (s.twistInl Q x (FiberProd.mk p₀ q₀)) ((μ (g, u) * h) • w) := by
-  rw [← FiberProd.op_smul_mk, Extend.mk_smul, ← Extend.smul_inl, AssociatedBundle.mk_smul,
-    twistInl_def]
+      AssociatedBundle.mk SpinC (Extend.inl μ hμ (FiberProd.mk p₀ q₀)) ((μ (g, u) * h) • w) := by
+  rw [← FiberProd.op_smul_mk, Extend.mk_smul, ← Extend.smul_inl, AssociatedBundle.mk_smul]
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V] in
 /-- **Continuity out of a bundle associated to the twist**: its total space is an open quotient of
@@ -213,7 +212,7 @@ private theorem determinantLineTwistLinearEquiv_mk (s : SpinCStructure F V n) {x
   -- Write `(p, q) = (p₀, q₀) • (g, u)`; then `[[(p, q), h], w] = [[(p₀, q₀), 1], g [1, u] h w]`.
   obtain ⟨g, rfl⟩ : ∃ g, op g • p₀ = p := ⟨_, smul_division (G := SpinC) p₀ p⟩
   obtain ⟨u, rfl⟩ : ∃ u, op u • q₀ = q := ⟨_, smul_division (G := Circle) q₀ q⟩
-  rw [twist_associatedBundleMk_op_smul (M := DeterminantModel n) Q s, twistInl_def,
+  rw [twist_associatedBundleMk_op_smul (M := DeterminantModel n) Q s,
     determinantLineTwistLinearEquiv_apply,
     AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk, division_self, one_smul]
   -- `[1, u]` acts on the determinant model by `u²`, and `[q₀ u, 1] = [q₀, u] = u [q₀, 1]`.
@@ -254,11 +253,12 @@ theorem determinantLineTwistEquiv_mk (s : SpinCStructure F V n) {x : X} (p : s.P
 theorem determinantLineTwistEquiv_mk_twistInl (s : SpinCStructure F V n) {x : X} (p : s.P x)
     (q : Q x) (w : DeterminantModel n) :
     s.determinantLineTwistEquiv Q x
-        (AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ hμ) SpinC
-          (s.twistInl Q x (FiberProd.mk p q)) w) =
+        (AssociatedBundle.mk SpinC (s.twistInl Q x (FiberProd.mk p q)) w) =
       AssociatedBundle.mk SpinC p w ⊗ₜ[ℂ]
         (AssociatedBundle.mk Circle q (1 : ℂ) ⊗ₜ[ℂ] AssociatedBundle.mk Circle q (1 : ℂ)) := by
-  rw [twistInl_def, Extend.inl_def, determinantLineTwistEquiv_mk, one_smul]
+  -- `(s.twist Q).P` is the extension of the fibre product by definition of the twist.
+  rw [twistInl_def, Extend.inl_def]
+  exact (determinantLineTwistEquiv_mk Q s p q 1 w).trans (by rw [one_smul])
 
 /-- **The inverse comparison of determinant lines on pure tensors**:
 `[p, w] ⊗ ([q, a] ⊗ [q, c]) ↦ [[(p, q), 1], a c w]`. -/
@@ -268,8 +268,7 @@ theorem determinantLineTwistEquiv_symm_tmul (s : SpinCStructure F V n) {x : X} (
     (s.determinantLineTwistEquiv Q x).symm
         (AssociatedBundle.mk SpinC p w ⊗ₜ[ℂ]
           (AssociatedBundle.mk Circle q a ⊗ₜ[ℂ] AssociatedBundle.mk Circle q c)) =
-      AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ hμ) SpinC
-        (s.twistInl Q x (FiberProd.mk p q)) ((a * c) • w) := by
+      AssociatedBundle.mk SpinC (s.twistInl Q x (FiberProd.mk p q)) ((a * c) • w) := by
   refine (ContinuousLinearEquiv.symm_apply_eq _).2
     ((?_ : _ = _).trans (determinantLineTwistEquiv_mk_twistInl Q s p q _).symm)
   -- `[q, a] = a [q, 1]` and `[q, c] = c [q, 1]`.
@@ -370,7 +369,7 @@ private theorem halfSpinorBundleTwistLinearEquiv_mk (s : SpinCStructure F V 4) {
   -- Write `(p, q) = (p₀, q₀) • (g, u)`; then `[[(p, q), h], ψ] = [[(p₀, q₀), 1], g [1, u] h ψ]`.
   obtain ⟨g, rfl⟩ : ∃ g, op g • p₀ = p := ⟨_, smul_division (G := SpinC₄) p₀ p⟩
   obtain ⟨u, rfl⟩ : ∃ u, op u • q₀ = q := ⟨_, smul_division (G := Circle) q₀ q⟩
-  rw [twist_associatedBundleMk_op_smul, twistInl_def, halfSpinorBundleTwistLinearEquiv_apply,
+  rw [twist_associatedBundleMk_op_smul, halfSpinorBundleTwistLinearEquiv_apply,
     AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk, division_self, one_smul]
   -- `[1, u]` acts on the half-spinors by `u`, and `[q₀ u, 1] = u [q₀, 1]`.
   simp [AssociatedBundle.mk_smul, Circle.smul_def, mul_smul,
@@ -409,10 +408,11 @@ theorem halfSpinorBundleTwistEquiv_mk (s : SpinCStructure F V 4) {x : X} (p : s.
 theorem halfSpinorBundleTwistEquiv_mk_twistInl (s : SpinCStructure F V 4) {x : X} (p : s.P x)
     (q : Q x) (ψ : o.HalfSpinModel hqf b ρ hρ ε) :
     s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x
-        (AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ₄ hμ₄) SpinC₄
-          (s.twistInl Q x (FiberProd.mk p q)) ψ) =
+        (AssociatedBundle.mk SpinC₄ (s.twistInl Q x (FiberProd.mk p q)) ψ) =
       AssociatedBundle.mk SpinC₄ p ψ ⊗ₜ[ℂ] AssociatedBundle.mk Circle q (1 : ℂ) := by
-  rw [twistInl_def, Extend.inl_def, halfSpinorBundleTwistEquiv_mk, one_smul]
+  -- `(s.twist Q).P` is the extension of the fibre product by definition of the twist.
+  rw [twistInl_def, Extend.inl_def]
+  exact (halfSpinorBundleTwistEquiv_mk Q o hqf b ρ hρ ε s p q 1 ψ).trans (by rw [one_smul])
 
 /-- **The inverse comparison of half-spinor bundles on pure tensors**:
 `[p, ψ] ⊗ [q, a] ↦ [[(p, q), 1], a ψ]`. -/
@@ -421,8 +421,7 @@ theorem halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X} 
     (q : Q x) (ψ : o.HalfSpinModel hqf b ρ hρ ε) (a : ℂ) :
     (s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm
         (AssociatedBundle.mk SpinC₄ p ψ ⊗ₜ[ℂ] AssociatedBundle.mk Circle q a) =
-      AssociatedBundle.mk (P := Extend (FiberProd s.P Q) μ₄ hμ₄) SpinC₄
-        (s.twistInl Q x (FiberProd.mk p q)) (a • ψ) := by
+      AssociatedBundle.mk SpinC₄ (s.twistInl Q x (FiberProd.mk p q)) (a • ψ) := by
   refine (ContinuousLinearEquiv.symm_apply_eq _).2
     ((?_ : _ = _).trans (halfSpinorBundleTwistEquiv_mk_twistInl Q o hqf b ρ hρ ε s p q _).symm)
   -- `[q, a] = a [q, 1]`.
