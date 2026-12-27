@@ -415,6 +415,24 @@ open HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C]
 
+/-- If cofibrations and trivial fibrations form a weak factorization system on `C`, then they do
+so on `Over X`. -/
+instance isWeakFactorizationSystem_cofibrations_trivialFibrations [CategoryWithCofibrations C]
+    [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)] (X : C) :
+    IsWeakFactorizationSystem (cofibrations (Over X)) (trivialFibrations (Over X)) := by
+  rw [cofibrations_over_def, trivialFibrations_over_eq]
+  infer_instance
+
+/-- If trivial cofibrations and fibrations form a weak factorization system on `C`, then they do
+so on `Over X`. -/
+instance isWeakFactorizationSystem_trivialCofibrations_fibrations [CategoryWithCofibrations C]
+    [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)] (X : C) :
+    IsWeakFactorizationSystem (trivialCofibrations (Over X)) (fibrations (Over X)) := by
+  rw [trivialCofibrations_over_eq, fibrations_over_def]
+  infer_instance
+
 /-- For a morphism `x : X ⟶ X'` in a category `C` with cofibrations and weak equivalences,
 postcomposition with `x` is left Quillen from `Over X` to `Over X'`. -/
 instance isLeftQuillen_map [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
