@@ -132,10 +132,13 @@ variable [FiniteDimensional ℝ EB] [T2Space B] [LocallyPathConnectedSpace B]
 /-- **Reduction of the horizontal lift**: the horizontal lift of the universal cover to `Q` based at
 a point of the image of `P` takes its values in the image of `P`, because along every smooth path it
 is the image of a horizontal lift to `P`. -/
-private theorem exists_fiberwiseMap_eq [CompleteSpace EG] (h : IsFlatCompanion β β' A A' f φ N r)
+private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r)
     (e : UniversalCover b₀) :
     ∃ p : ManifoldTotalSpace G P,
       fiberwiseMap f p = universalCoverLift hp (fiberwiseMap f x₀) hx₀ e := by
+  have : CompleteSpace EH := FiniteDimensional.completeSpace ℝ EH
+  have : CompleteSpace EG :=
+    ContinuousLinearMap.HasLeftInverse.completeSpace (L := N) ⟨r, h.retract⟩
   obtain ⟨c, -, hc⟩ := (PathConnectedSpace.somePath
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
@@ -150,8 +153,7 @@ private theorem exists_fiberwiseMap_eq [CompleteSpace EG] (h : IsFlatCompanion �
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/
-private theorem horizontalPrimitive_eq [CompleteSpace EG]
-    (h : IsFlatCompanion β β' A A' f φ N r) {T : EH →L[ℝ] EH}
+private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r) {T : EH →L[ℝ] EH}
     {η η' : LinearMap.ker (adCovariantExtDeriv h.lie' h.isConnectionForm')}
     (hη : SmoothForm.mpullback _ h.contMDiff η'.val.val =
       SmoothForm.mapCoeff T (SmoothForm.mpullback _ h.contMDiff η.val.val))

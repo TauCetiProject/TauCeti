@@ -404,7 +404,7 @@ theorem liftPath_apply_eq_mk_horizontalLift_of_proj (hA : IsConnectionForm A)
     (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
       (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
   have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
-    ⟨hcont, funext hproj, by simp⟩
+    ⟨hcont, funext fun t ↦ (proj_mk _).trans (hproj t), by simp⟩
   exact (congrFun h t).symm
 
 /-- If the leaf projection of a principal connection is a covering, two horizontal lifts from
@@ -417,7 +417,8 @@ theorem horizontalLift_eq_of_homotopicRel_of_proj (hA : IsConnectionForm A)
     (hproj' : ∀ t : I, ManifoldTotalSpace.proj G P (horizontalLift A c' 0 x₀ t) = γ' t) :
     horizontalLift A c 0 x₀ 1 = horizontalLift A c' 0 x₀ 1 := by
   have he := hp.liftPath_apply_one_eq_of_homotopicRel h ⟨x₀⟩
-    (by simpa using (hproj 0).symm) (by simpa using (hproj' 0).symm)
+    (by simpa only [proj_mk, Set.Icc.coe_zero, horizontalLift_self] using (hproj 0).symm)
+    (by simpa only [proj_mk, Set.Icc.coe_zero, horizontalLift_self] using (hproj' 0).symm)
   rw [liftPath_apply_eq_mk_horizontalLift_of_proj hA hp _ hproj,
     liftPath_apply_eq_mk_horizontalLift_of_proj hA hp _ hproj', Set.Icc.coe_one] at he
   exact congrArg toTotalSpace he
@@ -432,7 +433,8 @@ theorem liftPath_apply_eq_mk_horizontalLift [CompleteSpace EG] (hA : IsConnectio
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
     (hx₀ : γ 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A)) (t : I) :
     hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
-  have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by simpa [hγc] using hx₀.symm
+  have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by
+    simpa only [proj_mk, hγc, Set.Icc.coe_zero] using hx₀.symm
   exact liftPath_apply_eq_mk_horizontalLift_of_proj hA hp hx₀
     (fun u ↦ (hA.proj_horizontalLift hc hx₀c u).trans (hγc u).symm) t
 

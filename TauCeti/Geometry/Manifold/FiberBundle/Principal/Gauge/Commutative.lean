@@ -88,11 +88,15 @@ private def compProjMonoidHom : C^∞⟮IB, B; IG, G⟯ →* gaugeGroup G P IB I
   map_one' := (rfl)
   map_mul' _ _ := (rfl)
 
+private theorem compProjMonoidHom_apply (f : C^∞⟮IB, B; IG, G⟯) (x : ManifoldTotalSpace G P) :
+    (compProjMonoidHom G P IB IG f : ManifoldTotalSpace G P → G) x = f (proj G P x) :=
+  (rfl)
+
 private theorem compProjMonoidHom_injective :
     Injective (compProjMonoidHom G P IB IG) := fun f f' h ↦
   ContMDiffMap.ext fun b ↦ by
     obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-    exact congrFun (congrArg Subtype.val h) x
+    simpa only [compProjMonoidHom_apply] using congrFun (congrArg Subtype.val h) x
 
 section
 
@@ -109,11 +113,11 @@ private theorem compProjMonoidHom_surjective :
     exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu g x).symm
   obtain ⟨f, ⟨hf, hfu⟩, -⟩ := ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq
     (contMDiff_of_mem_gaugeGroup hu) fun x y hxy ↦ hfac (by rwa [proj_homeomorph, proj_homeomorph])
-  refine ⟨⟨f, hf⟩, Subtype.ext (funext fun x ↦ ?_)⟩
+  let f' : C^∞⟮IB, B; IG, G⟯ := ⟨f, hf⟩
+  refine ⟨f', Subtype.ext (funext fun x ↦ ?_)⟩
   obtain ⟨x, rfl⟩ := (homeomorph G P).surjective x
-  change f (proj G P (homeomorph G P x)) = _
-  rw [proj_homeomorph]
-  exact hfu x
+  rw [compProjMonoidHom_apply, proj_homeomorph]
+  simpa only [f', ContMDiffMap.coeFn_mk, Subtype.coe_mk] using hfu x
 
 variable (G P IB IG) in
 /-- **The gauge group of a commutative structure group is the group of smooth maps from the base
